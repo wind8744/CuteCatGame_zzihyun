@@ -11,7 +11,7 @@
 2. **공통 코드는 로컬 UPM 패키지로 공유한다.** 복사·붙여넣기 금지. 두 게임 이상에서 쓰이는 코드는 `Shared/` 패키지로 승격한다.
 3. **고양이는 공통 자산이다.** 캐릭터 정의(`CatDefinition`), 스킨, 애니메이션 규격은 `com.catgames.cats` 패키지에서만 관리하고 모든 게임이 가져다 쓴다.
 4. **데이터는 ScriptableObject, 로직은 C#, 배치는 Prefab.** 숫자(밸런스, 스펙)를 코드에 하드코딩하지 않는다.
-5. **모바일 우선.** 저사양 Android 기기 기준으로 성능을 판단한다. GC 할당, 드로우콜, 텍스처 메모리를 항상 의식한다.
+5. **모바일 우선.** 구형 iPhone과 나중에 추가될 저사양 Android 기기를 기준으로 성능을 판단한다. GC 할당, 드로우콜, 텍스처 메모리를 항상 의식한다.
 
 ---
 
@@ -148,7 +148,7 @@ Games/CatRunner/
 | 비동기 | `async/await` + `Awaitable` (Unity 6) | 코루틴은 애니메이션 보조용으로만 |
 | 테스트 | Unity Test Framework (NUnit) | §7 참고 |
 | 직렬화 | JSON (`JsonUtility` 또는 Newtonsoft) | 세이브는 `core/Save` 경유 |
-| 타깃 | Android (API 24+), iOS (15+) | 세로 모드 기본. 가로 게임은 게임 문서에 명시 |
+| 타깃 | **iOS (15+) 우선.** Android (API 24+)는 나중에 추가 | 세로 모드 기본. 가로 게임은 게임 문서에 명시. 지금은 iOS만 빌드·검증하되, 나중에 Android를 붙일 수 있게 플랫폼 전용 코드는 인터페이스 뒤에 둔다 (§5.2) |
 
 - 에셋 직렬화는 **Force Text**, 메타 파일은 **Visible Meta Files**. 프로젝트 생성 시 반드시 확인한다.
 
