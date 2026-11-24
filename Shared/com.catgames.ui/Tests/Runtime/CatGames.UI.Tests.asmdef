@@ -1,7 +1,24 @@
 {
   "name": "CatGames.UI.Tests",
   "rootNamespace": "CatGames.UI.Tests",
-  "references": ["CatGames.Core","CatGames.Cats","CatGames.UI"],
-  "optionalUnityReferences": ["TestAssemblies"],
-  "defineConstraints": ["UNITY_INCLUDE_TESTS"]
+  "references": [
+    "UnityEngine.TestRunner",
+    "UnityEditor.TestRunner",
+    "CatGames.Core",
+    "CatGames.Cats",
+    "CatGames.UI"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "nunit.framework.dll"
+  ],
+  "autoReferenced": false,
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS"
+  ],
+  "versionDefines": [],
+  "noEngineReferences": false
 }

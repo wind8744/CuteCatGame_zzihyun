@@ -67,7 +67,24 @@ Shared/com.catgames.core/
 - 패키지 간 의존 방향은 한 방향만 허용한다: `services → core`, `cats → core`, `ui → core`, `ui → cats`. `core`는 다른 패키지를 참조하지 않는다.
 - 게임 프로젝트는 패키지를 참조하지만, 패키지는 절대 게임 프로젝트를 참조하지 않는다.
 
-### 2.2 게임 프로젝트 내부 구조
+### 2.2 공통 패키지 구현 현황
+
+이 문서의 §5.2, §6.1은 **목표 설계**다. 아래 표에서 상태가 "예정"인 API는 아직 코드가 없다. 존재한다고 가정하고 호출하지 말고, 필요해지면 해당 패키지에 먼저 구현한 뒤 이 표를 "완료"로 갱신한다.
+
+| 패키지 | 계획된 API | 상태 |
+|---|---|---|
+| `core` | `Services.Get<T>()` 서비스 로케이터 | 예정 |
+| `core` | `SceneFlow` 씬 전환 | 예정 |
+| `core` | 타입 안전 이벤트 버스 (`Events`) | 예정 |
+| `core` | `ISaveable`, 세이브 시스템 (`Save`) | 예정 |
+| `core` | `CatLog` 로깅 래퍼 (`Logging`) | 예정 |
+| `core` | 오브젝트 풀 (`Pooling`), 오디오 (`Audio`) | 예정 |
+| `cats` | `CatDefinition` ScriptableObject | 예정 |
+| `cats` | `CatFace` 표정 컴포넌트, 표준 애니메이터 | 예정 |
+| `ui` | 팝업, 토스트, 세이프에어리어, 로딩 화면 | 예정 |
+| `services` | 광고 / IAP / 분석 / 알림 인터페이스 | 예정 |
+
+### 2.3 게임 프로젝트 내부 구조
 
 ```
 Games/CatRunner/
@@ -109,13 +126,13 @@ Games/CatRunner/
 │   └── StreamingAssets/
 ├── Packages/
 │   └── manifest.json             # "com.catgames.core": "file:../../../Shared/com.catgames.core"
-├── ProjectSettings/
-└── .gitignore                    # 루트 .gitignore를 그대로 적용 (심볼릭 링크 금지, 복사)
+└── ProjectSettings/
 ```
 
 - 외부 에셋은 `ThirdParty/`에 격리하고 **직접 수정하지 않는다.** 수정이 필요하면 상속·래핑한다.
 - `Resources/`는 로딩 시간을 늘리므로 거의 쓰지 않는다. 런타임 동적 로딩은 Addressables를 쓴다.
-- 새 게임은 `Docs/new-game-checklist.md`(없으면 이 문서 §9)를 따라 생성한다.
+- 새 게임은 §9 체크리스트를 따라 생성한다.
+- `.gitignore`는 저장소 루트에 하나만 둔다. 루트 패턴이 모든 `Games/<Name>/`에 적용되므로 게임 폴더에 복사하지 않는다.
 
 ---
 
@@ -191,6 +208,7 @@ Games/CatRunner/
 ### 5.1 MonoBehaviour
 
 ```csharp
+using System;
 using UnityEngine;
 
 namespace CatGames.CatRunner.Gameplay
@@ -199,47 +217,58 @@ namespace CatGames.CatRunner.Gameplay
     [RequireComponent(typeof(Rigidbody2D))]
     public sealed class CatJump : MonoBehaviour
     {
-        // 1. 직렬화 필드 (Inspector)
+        // 1. 상수
+        private const float GroundCheckRadius = 0.1f;
+
+        // 2. 직렬화 필드 (Inspector)
         [Header("Jump")]
         [SerializeField, Min(0f)] private float _jumpForce = 12f;
+        [SerializeField] private Transform _groundCheck;
         [SerializeField] private LayerMask _groundMask;
 
-        // 2. 비직렬화 private 필드
+        // 3. 비직렬화 private 필드
         private Rigidbody2D _rigidbody;
         private bool _isGrounded;
 
-        // 3. 프로퍼티·이벤트
+        // 4. 프로퍼티·이벤트
         public bool IsGrounded => _isGrounded;
-        public event System.Action Landed;
+        public event Action Landed;
 
-        // 4. Unity 메시지 (실행 순서대로)
+        // 5. Unity 메시지 (실행 순서대로, 실제로 쓰는 것만 선언)
         private void Awake()
         {
             _rigidbody = GetComponent<Rigidbody2D>();
         }
 
-        private void OnEnable() { }
-        private void Start() { }
-        private void Update() { }
-        private void OnDisable() { }
-        private void OnDestroy() { }
+        private void FixedUpdate()
+        {
+            UpdateGrounded();
+        }
 
-        // 5. public 메서드
+        // 6. public 메서드
         public void Jump()
         {
             if (!_isGrounded) return;
             _rigidbody.AddForce(Vector2.up * _jumpForce, ForceMode2D.Impulse);
         }
 
-        // 6. private 메서드
-        private void CheckGround() { }
+        // 7. private 메서드
+        private void UpdateGrounded()
+        {
+            bool wasGrounded = _isGrounded;
+            _isGrounded = Physics2D.OverlapCircle(_groundCheck.position, GroundCheckRadius, _groundMask);
+            if (_isGrounded && !wasGrounded)
+            {
+                Landed?.Invoke();
+            }
+        }
     }
 }
 ```
 
-- 멤버 순서: 직렬화 필드 → private 필드 → 프로퍼티/이벤트 → Unity 메시지 → public 메서드 → private 메서드.
+- 멤버 순서: 상수 → 직렬화 필드 → private 필드 → 프로퍼티/이벤트 → Unity 메시지 → public 메서드 → private 메서드.
 - 상속을 전제하지 않는 클래스는 `sealed`.
-- Unity 메시지(`Awake`, `Update` 등)는 `private`. 빈 메시지 메서드는 남기지 않는다 (호출 비용 발생).
+- Unity 메시지(`Awake`, `Update` 등)는 `private`. 실제로 쓰는 메시지만 선언하고 빈 메시지 메서드는 남기지 않는다 (호출 비용 발생).
 - `Awake`에서 자기 컴포넌트 참조, `Start`에서 다른 오브젝트 참조. `OnEnable`/`OnDisable`에서 이벤트 구독/해제를 **쌍으로**.
 - `GetComponent`, `Find*`, `Camera.main`은 `Update` 계열에서 호출 금지. 캐싱한다.
 - `[SerializeField] private` 사용. `public` 필드로 Inspector에 노출하지 않는다.
@@ -249,6 +278,8 @@ namespace CatGames.CatRunner.Gameplay
 - 코루틴보다 `async Awaitable`. 취소는 `destroyCancellationToken` 사용.
 
 ### 5.2 아키텍처
+
+> 여기서 언급하는 `core` API는 목표 설계다. 구현 여부는 §2.2 표를 확인한다.
 
 - **씬 흐름**: 모든 게임은 `Boot → Title → Game` 기본 구조. `Boot`에서 서비스 초기화 후 `core/SceneFlow`로 전환한다.
 - **싱글턴 최소화**: 전역 접근은 `core`의 서비스 로케이터(`Services.Get<T>()`) 하나로 통일한다. 각 매니저가 자기 `Instance`를 갖지 않는다.
@@ -277,6 +308,8 @@ namespace CatGames.CatRunner.Gameplay
 
 ### 6.1 공통 시스템 (`com.catgames.cats`)
 
+> `CatDefinition`, `CatFace`는 목표 설계다. 구현 여부는 §2.2 표를 확인한다.
+
 - `CatDefinition` (ScriptableObject): 이름, 종(털 색·무늬), 성격 태그, 기본 표정 세트, 음성(SFX) 세트, 스킨 목록. 모든 게임은 이 SO를 그대로 쓰고 게임별 능력치는 **별도 SO로 확장**한다 (`CatRunnerStats`가 `CatDefinition`을 참조).
 - 표준 애니메이션 상태 이름 (모든 고양이 애니메이터가 반드시 가짐): `Idle`, `Walk`, `Run`, `Jump`, `Fall`, `Land`, `Happy`, `Sad`, `Sleep`, `Hurt`. 게임 고유 상태는 추가만 하고 표준 상태를 빼지 않는다.
 - 표준 표정: `Neutral`, `Happy`, `Surprised`, `Sleepy`, `Angry`, `Love`. `CatFace` 컴포넌트로 교체한다.
@@ -297,11 +330,11 @@ namespace CatGames.CatRunner.Gameplay
 - 공통 패키지는 **반드시** `Tests/`에 테스트를 갖는다. 순수 로직(세이브 직렬화, 이벤트 버스, 풀)은 EditMode 테스트, MonoBehaviour 동작은 PlayMode 테스트.
 - 게임 프로젝트는 밸런스 계산, 상태 머신 전이 등 순수 로직을 테스트한다. 렌더링·입력은 수동 QA.
 - 테스트 클래스는 `<대상>Tests`, 메서드는 `<메서드>_<조건>_<기대결과>` (`Jump_WhenAirborne_DoesNothing`).
-- 테스트 asmdef는 `UNITY_INCLUDE_TESTS` 제약을 건다.
-- 실행:
+- 테스트 asmdef는 `UnityEngine.TestRunner`, `UnityEditor.TestRunner`를 참조하고 `precompiledReferences`에 `nunit.framework.dll`을 지정하며 `UNITY_INCLUDE_TESTS` 제약을 건다. 폐기된 `optionalUnityReferences`는 쓰지 않는다. `Shared/com.catgames.core/Tests/`의 asmdef를 본보기로 삼는다.
+- 커맨드라인 실행 (`-runTests`에는 `-quit`을 붙이지 않는다. 테스트가 끝나기 전에 에디터가 종료될 수 있다):
 
 ```bash
-"/Applications/Unity/Hub/Editor/$(cat UNITY_VERSION)/Unity.app/Contents/MacOS/Unity" -batchmode -projectPath Games/CatRunner -runTests -testPlatform EditMode -testResults /tmp/results.xml -quit
+"/Applications/Unity/Hub/Editor/$(cat UNITY_VERSION)/Unity.app/Contents/MacOS/Unity" -batchmode -projectPath Games/CatRunner -runTests -testPlatform EditMode -testResults /tmp/results.xml
 ```
 
 ---
@@ -333,18 +366,19 @@ namespace CatGames.CatRunner.Gameplay
    "com.catgames.ui": "file:../../../Shared/com.catgames.ui",
    "com.catgames.services": "file:../../../Shared/com.catgames.services"
    ```
-4. `Assets/_Project/` 하위 폴더를 §2.2대로 생성, `Scripts/Runtime/<GameName>.asmdef` 와 `Editor`, `Tests` asmdef 생성.
+   공통 패키지 테스트가 Test Runner에 확실히 뜨도록 같은 파일 최상위에 `"testables": ["com.catgames.core", "com.catgames.cats", "com.catgames.ui", "com.catgames.services"]`도 추가한다.
+4. `Assets/_Project/` 하위 폴더를 §2.3대로 생성, `Scripts/Runtime/<GameName>.asmdef` 와 `Editor`, `Tests` asmdef 생성.
 5. `Boot`, `Title`, `Game` 씬 생성 후 Build Settings에 `Boot`를 0번으로 등록.
 6. 세로/가로, 타깃 프레임레이트, 안드로이드 최소 API를 `ProjectSettings`에 설정.
-7. 루트 `.gitignore`를 프로젝트 폴더에 복사 (`cp .gitignore Games/<Name>/`).
-8. `Docs/<GameName>.md`에 장르·핵심 루프·등장 고양이를 한 페이지로 기록.
-9. `README.md` 게임 목록에 추가.
+7. `Docs/<GameName>.md`에 장르·핵심 루프·등장 고양이를 한 페이지로 기록.
+8. `README.md` 게임 목록에 추가.
 
 ---
 
 ## 10. Claude 작업 지침
 
 - 코드를 작성하기 전에 해당 기능이 `Shared/` 패키지에 이미 있는지 먼저 확인한다 (`grep -r "class <Name>" Shared/`).
+- §2.2 표에서 "예정"인 API는 존재하지 않는다. 필요하면 패키지에 먼저 구현하고 테스트를 붙인 뒤 표를 "완료"로 바꾼다.
 - 두 게임 이상에서 같은 코드가 필요해지면 복사하지 말고 패키지로 승격하는 변경을 제안한다.
 - Unity 에디터 없이 생성한 에셋(.asset, .prefab, .unity)은 YAML을 손으로 쓰지 않는다. 에디터 스크립트(`Editor/`)로 생성하거나 사용자에게 에디터 작업을 요청한다. 단, `.cs`, `.asmdef`, `.json`, `.uss/.uxml`은 직접 작성한다.
 - 새 `.cs` 파일을 만들면 Unity가 `.meta`를 생성하므로, 커밋 전 에디터를 한 번 열어 meta가 생성됐는지 확인하도록 안내한다.

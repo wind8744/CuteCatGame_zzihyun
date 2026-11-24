@@ -1,9 +1,14 @@
 {
   "name": "com.catgames.ui",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "displayName": "Cat Games UI",
   "description": "공통 UI 키트: 팝업, 토스트, 버튼, 세이프에어리어",
   "unity": "6000.0",
-  "author": { "name": "Cat Games" },
-  "dependencies": {"com.catgames.core": "0.1.0","com.catgames.cats": "0.1.0"}
+  "author": {
+    "name": "Cat Games"
+  },
+  "dependencies": {
+    "com.catgames.core": "0.1.1",
+    "com.catgames.cats": "0.1.1"
+  }
 }
