@@ -1,0 +1,353 @@
+# Cat Games 모노레포
+
+귀여운 고양이 캐릭터가 등장하는 **서로 다른 장르의 모바일 게임**을 여러 개 만드는 Unity 저장소입니다.
+모든 게임은 이 문서의 폴더 구조와 코드 규칙을 따릅니다. 규칙과 코드가 충돌하면 이 문서를 우선하고, 문서를 바꿔야 한다면 코드보다 문서를 먼저 고칩니다.
+
+---
+
+## 1. 핵심 원칙
+
+1. **게임 1개 = Unity 프로젝트 1개.** 각 게임은 독립적으로 빌드/배포되는 앱이다. 한 프로젝트에 여러 게임을 씬으로 섞지 않는다.
+2. **공통 코드는 로컬 UPM 패키지로 공유한다.** 복사·붙여넣기 금지. 두 게임 이상에서 쓰이는 코드는 `Shared/` 패키지로 승격한다.
+3. **고양이는 공통 자산이다.** 캐릭터 정의(`CatDefinition`), 스킨, 애니메이션 규격은 `com.catgames.cats` 패키지에서만 관리하고 모든 게임이 가져다 쓴다.
+4. **데이터는 ScriptableObject, 로직은 C#, 배치는 Prefab.** 숫자(밸런스, 스펙)를 코드에 하드코딩하지 않는다.
+5. **모바일 우선.** 저사양 Android 기기 기준으로 성능을 판단한다. GC 할당, 드로우콜, 텍스처 메모리를 항상 의식한다.
+
+---
+
+## 2. 저장소 폴더 구조
+
+```
+Cat/
+├── CLAUDE.md                     # 이 문서
+├── README.md                     # 외부용 소개
+├── .gitignore / .gitattributes / .editorconfig
+├── UNITY_VERSION                 # 모든 프로젝트가 쓰는 Unity 버전 (한 줄)
+│
+├── Shared/                       # 공통 로컬 UPM 패키지 (게임이 file: 경로로 참조)
+│   ├── com.catgames.core/        # 공통 런타임: 씬 로딩, 세이브, 오디오, 오브젝트 풀, 이벤트 버스
+│   ├── com.catgames.cats/        # 고양이 캐릭터 시스템: CatDefinition, 스킨, 애니 규격, 표정
+│   ├── com.catgames.ui/          # 공통 UI 키트: 팝업, 토스트, 버튼, 세이프에어리어, 로딩 화면
+│   └── com.catgames.services/    # 광고 / IAP / 분석 / 알림 래퍼 (SDK 직접 의존은 여기서만)
+│
+├── Games/                        # 게임별 Unity 프로젝트
+│   ├── CatRunner/                # 예: 러너
+│   ├── CatPuzzle/                # 예: 퍼즐
+│   └── <GameName>/               # PascalCase, 접두어 Cat 권장
+│
+├── Art/                          # 원본 작업 파일 (.psd, .aseprite, .blend, .ai). Unity가 읽지 않음
+│   ├── Cats/                     # 고양이 원본 (캐릭터별 하위 폴더)
+│   ├── Shared/
+│   └── <GameName>/
+│
+└── Docs/                         # 기획서, 아트 가이드, 아키텍처 결정 기록(ADR)
+    ├── art-style-guide.md
+    ├── cat-roster.md             # 등장 고양이 목록과 성격
+    └── adr/
+```
+
+### 2.1 공통 패키지 내부 구조 (Unity 패키지 레이아웃 표준)
+
+```
+Shared/com.catgames.core/
+├── package.json                  # name: "com.catgames.core", 버전은 SemVer
+├── README.md
+├── CHANGELOG.md
+├── Runtime/
+│   ├── CatGames.Core.asmdef
+│   └── <기능별 하위 폴더>/        # SceneFlow/, Save/, Audio/, Pooling/, Events/
+├── Editor/
+│   └── CatGames.Core.Editor.asmdef
+├── Tests/
+│   ├── Runtime/  CatGames.Core.Tests.asmdef
+│   └── Editor/   CatGames.Core.Editor.Tests.asmdef
+└── Documentation~/               # 물결표: Unity가 임포트하지 않음
+```
+
+- 패키지 간 의존 방향은 한 방향만 허용한다: `services → core`, `cats → core`, `ui → core`, `ui → cats`. `core`는 다른 패키지를 참조하지 않는다.
+- 게임 프로젝트는 패키지를 참조하지만, 패키지는 절대 게임 프로젝트를 참조하지 않는다.
+
+### 2.2 게임 프로젝트 내부 구조
+
+```
+Games/CatRunner/
+├── Assets/
+│   ├── _Project/                 # 이 게임 고유 에셋 전부. 언더스코어로 최상단 고정
+│   │   ├── Art/
+│   │   │   ├── Sprites/
+│   │   │   ├── Animations/       # .anim, .controller
+│   │   │   ├── Materials/
+│   │   │   ├── Fonts/
+│   │   │   └── VFX/
+│   │   ├── Audio/
+│   │   │   ├── BGM/
+│   │   │   └── SFX/
+│   │   ├── Data/                 # ScriptableObject 인스턴스 (.asset)
+│   │   ├── Prefabs/
+│   │   │   ├── Gameplay/
+│   │   │   ├── UI/
+│   │   │   └── Environment/
+│   │   ├── Scenes/
+│   │   │   ├── Boot.unity        # 항상 첫 씬. 초기화 후 Title로 이동
+│   │   │   ├── Title.unity
+│   │   │   └── Game.unity
+│   │   ├── Scripts/
+│   │   │   ├── Runtime/          # CatRunner.asmdef
+│   │   │   │   ├── Core/         # 게임 상태 머신, 부트스트랩
+│   │   │   │   ├── Gameplay/
+│   │   │   │   ├── UI/
+│   │   │   │   └── Data/         # ScriptableObject 클래스 정의
+│   │   │   ├── Editor/           # CatRunner.Editor.asmdef
+│   │   │   └── Tests/
+│   │   │       ├── Runtime/
+│   │   │       └── Editor/
+│   │   ├── Settings/             # URP 에셋, Input Actions, Addressables 설정
+│   │   └── UI/                   # UI Toolkit .uxml/.uss (사용 시)
+│   ├── Plugins/                  # 네이티브 플러그인, 외부 DLL
+│   ├── ThirdParty/               # 에셋스토어 등 외부 에셋. 절대 수정하지 않음
+│   ├── Resources/                # 최소화. Boot 씬에서 쓰는 설정 1~2개만
+│   └── StreamingAssets/
+├── Packages/
+│   └── manifest.json             # "com.catgames.core": "file:../../../Shared/com.catgames.core"
+├── ProjectSettings/
+└── .gitignore                    # 루트 .gitignore를 그대로 적용 (심볼릭 링크 금지, 복사)
+```
+
+- 외부 에셋은 `ThirdParty/`에 격리하고 **직접 수정하지 않는다.** 수정이 필요하면 상속·래핑한다.
+- `Resources/`는 로딩 시간을 늘리므로 거의 쓰지 않는다. 런타임 동적 로딩은 Addressables를 쓴다.
+- 새 게임은 `Docs/new-game-checklist.md`(없으면 이 문서 §9)를 따라 생성한다.
+
+---
+
+## 3. 기술 스택 (모든 게임 동일)
+
+| 항목 | 선택 | 비고 |
+|---|---|---|
+| Unity | `UNITY_VERSION` 파일의 LTS 버전 | 모든 프로젝트 동일 버전. 올릴 때는 전체 동시 |
+| 렌더 파이프라인 | URP (2D Renderer) | 3D 게임이면 URP 3D. Built-in 금지 |
+| 입력 | Input System (신규) | 레거시 `Input.GetKey` 금지 |
+| UI | UGUI + TextMeshPro | 복잡한 에디터 툴만 UI Toolkit |
+| 에셋 로딩 | Addressables | 공통 설정은 `com.catgames.core` |
+| 비동기 | `async/await` + `Awaitable` (Unity 6) | 코루틴은 애니메이션 보조용으로만 |
+| 테스트 | Unity Test Framework (NUnit) | §7 참고 |
+| 직렬화 | JSON (`JsonUtility` 또는 Newtonsoft) | 세이브는 `core/Save` 경유 |
+| 타깃 | Android (API 24+), iOS (15+) | 세로 모드 기본. 가로 게임은 게임 문서에 명시 |
+
+- 에셋 직렬화는 **Force Text**, 메타 파일은 **Visible Meta Files**. 프로젝트 생성 시 반드시 확인한다.
+
+---
+
+## 4. 네이밍 규칙
+
+### 4.1 C# 코드
+
+| 대상 | 규칙 | 예 |
+|---|---|---|
+| 네임스페이스 | `CatGames.<Package>` / `CatGames.<GameName>.<Area>` | `CatGames.Core.Save`, `CatGames.CatRunner.Gameplay` |
+| 클래스·구조체·열거형 | PascalCase | `CatController` |
+| 인터페이스 | `I` + PascalCase | `ISaveable` |
+| 메서드·프로퍼티·이벤트 | PascalCase | `Jump()`, `IsGrounded`, `Landed` |
+| public 필드 | 사용 금지 → 프로퍼티 사용 | |
+| private/protected 필드 | `_camelCase` | `_rigidbody` |
+| `[SerializeField]` 필드 | `_camelCase` (private 유지) | `[SerializeField] private float _jumpForce;` |
+| static 필드 | `s_camelCase` | `s_instance` |
+| 상수·static readonly | PascalCase | `MaxLives` |
+| 지역 변수·매개변수 | camelCase | `deltaTime` |
+| 열거형 멤버 | PascalCase | `CatMood.Sleepy` |
+| 비동기 메서드 | `Async` 접미사 | `LoadSceneAsync()` |
+| 이벤트 핸들러 | `On` + 대상 + 동작 | `OnJumpButtonClicked` |
+| 제네릭 타입 매개변수 | `T` 또는 `T` + 명사 | `TState` |
+| 파일명 | 클래스명과 동일, 파일 1개에 public 타입 1개 | `CatController.cs` |
+| asmdef | 네임스페이스 루트와 동일 | `CatGames.Core.asmdef` |
+
+### 4.2 에셋
+
+접두어로 종류를 구분한다. 띄어쓰기 금지, 단어는 PascalCase, 구분은 `_`.
+
+| 종류 | 형식 | 예 |
+|---|---|---|
+| 씬 | `<Name>` | `Boot`, `Title`, `Game` |
+| 프리팹 | `P_<Name>` | `P_CatPlayer`, `P_Coin` |
+| 스프라이트 | `SPR_<Subject>_<State>` | `SPR_Mochi_Idle`, `SPR_Icon_Coin` |
+| 스프라이트 아틀라스 | `ATL_<Group>` | `ATL_Cats` |
+| 애니메이션 클립 | `ANIM_<Subject>_<Action>` | `ANIM_Mochi_Jump` |
+| 애니메이터 컨트롤러 | `AC_<Subject>` | `AC_Cat` |
+| 머티리얼 | `MAT_<Name>` | `MAT_CatOutline` |
+| 셰이더 | `SH_<Name>` | `SH_SpriteOutline` |
+| 오디오 BGM | `BGM_<Name>` | `BGM_Title` |
+| 오디오 SFX | `SFX_<Subject>_<Event>` | `SFX_Cat_Meow`, `SFX_UI_Click` |
+| ScriptableObject | `SO_<Type>_<Name>` | `SO_Cat_Mochi`, `SO_Level_01` |
+| UI 프리팹 | `UI_<Screen>` | `UI_TitleScreen`, `UI_PausePopup` |
+| 폰트 | `FNT_<Name>` | `FNT_RoundedBold` |
+| Input Actions | `IA_<Context>` | `IA_Gameplay` |
+
+- 고양이 이름은 `Docs/cat-roster.md`에 등록된 이름만 사용한다. 새 고양이는 먼저 등록한다.
+- 폴더 이름도 PascalCase, 공백·한글·특수문자 금지 (문서 폴더 `Docs/`는 예외).
+
+---
+
+## 5. C# 코딩 규칙
+
+### 5.1 MonoBehaviour
+
+```csharp
+using UnityEngine;
+
+namespace CatGames.CatRunner.Gameplay
+{
+    /// <summary>플레이어 고양이의 점프와 착지를 담당한다.</summary>
+    [RequireComponent(typeof(Rigidbody2D))]
+    public sealed class CatJump : MonoBehaviour
+    {
+        // 1. 직렬화 필드 (Inspector)
+        [Header("Jump")]
+        [SerializeField, Min(0f)] private float _jumpForce = 12f;
+        [SerializeField] private LayerMask _groundMask;
+
+        // 2. 비직렬화 private 필드
+        private Rigidbody2D _rigidbody;
+        private bool _isGrounded;
+
+        // 3. 프로퍼티·이벤트
+        public bool IsGrounded => _isGrounded;
+        public event System.Action Landed;
+
+        // 4. Unity 메시지 (실행 순서대로)
+        private void Awake()
+        {
+            _rigidbody = GetComponent<Rigidbody2D>();
+        }
+
+        private void OnEnable() { }
+        private void Start() { }
+        private void Update() { }
+        private void OnDisable() { }
+        private void OnDestroy() { }
+
+        // 5. public 메서드
+        public void Jump()
+        {
+            if (!_isGrounded) return;
+            _rigidbody.AddForce(Vector2.up * _jumpForce, ForceMode2D.Impulse);
+        }
+
+        // 6. private 메서드
+        private void CheckGround() { }
+    }
+}
+```
+
+- 멤버 순서: 직렬화 필드 → private 필드 → 프로퍼티/이벤트 → Unity 메시지 → public 메서드 → private 메서드.
+- 상속을 전제하지 않는 클래스는 `sealed`.
+- Unity 메시지(`Awake`, `Update` 등)는 `private`. 빈 메시지 메서드는 남기지 않는다 (호출 비용 발생).
+- `Awake`에서 자기 컴포넌트 참조, `Start`에서 다른 오브젝트 참조. `OnEnable`/`OnDisable`에서 이벤트 구독/해제를 **쌍으로**.
+- `GetComponent`, `Find*`, `Camera.main`은 `Update` 계열에서 호출 금지. 캐싱한다.
+- `[SerializeField] private` 사용. `public` 필드로 Inspector에 노출하지 않는다.
+- `[RequireComponent]`로 의존 컴포넌트를 명시한다.
+- 문자열 비교 태그/애니메이터 파라미터는 `Animator.StringToHash`, `CompareTag`를 쓴다.
+- `Update`에서 매 프레임 할당(`new`, LINQ, 문자열 보간, 박싱) 금지. 리스트는 재사용한다.
+- 코루틴보다 `async Awaitable`. 취소는 `destroyCancellationToken` 사용.
+
+### 5.2 아키텍처
+
+- **씬 흐름**: 모든 게임은 `Boot → Title → Game` 기본 구조. `Boot`에서 서비스 초기화 후 `core/SceneFlow`로 전환한다.
+- **싱글턴 최소화**: 전역 접근은 `core`의 서비스 로케이터(`Services.Get<T>()`) 하나로 통일한다. 각 매니저가 자기 `Instance`를 갖지 않는다.
+- **이벤트**: 시스템 간 통신은 `core/Events`의 타입 안전 이벤트 버스. UI는 게임플레이를 직접 참조하지 않고 이벤트를 구독한다.
+- **데이터**: 밸런스·스펙·고양이 정보는 `ScriptableObject`. 런타임에 SO 인스턴스를 수정하지 않는다 (복사해서 쓴다).
+- **세이브**: `core/Save`의 `ISaveable`을 구현하고 직접 `PlayerPrefs`/파일 IO를 하지 않는다. 세이브 데이터는 버전 필드를 갖는다.
+- **서비스 SDK**(광고·IAP·분석)는 `com.catgames.services` 인터페이스 뒤에만 존재한다. 게임 코드가 SDK 네임스페이스를 `using`하면 잘못된 것이다.
+- **플랫폼 분기**는 `#if UNITY_ANDROID` 같은 전처리기보다 런타임 인터페이스 구현 교체를 우선한다.
+
+### 5.3 일반 C#
+
+- `var`는 우변에서 타입이 명백할 때만. 숫자 리터럴은 접미사 명시 (`1f`, `0.5f`).
+- 중괄호는 항상 새 줄 (Allman). 한 줄 `if`도 중괄호를 쓰되 early return은 `if (x) return;` 허용.
+- `using` 순서: `System*` → `Unity*` → `CatGames.*` → 그 외. 사용하지 않는 `using` 삭제.
+- public API에는 `/// <summary>` 한 줄. 주석은 **왜**를 쓰고 **무엇**은 코드로 말한다.
+- 매직 넘버 금지. 상수 또는 SO 필드로.
+- `Debug.Log`는 `core/Logging`의 `CatLog` 래퍼를 통해서만 (릴리스에서 스트립). 커밋에 임시 로그를 남기지 않는다.
+- 예외는 복구 가능한 곳에서만 잡는다. `catch {}` 빈 블록 금지.
+- `.editorconfig`를 따른다 (4칸 스페이스, UTF-8, LF, 파일 끝 개행).
+
+---
+
+## 6. 고양이 캐릭터 규칙
+
+모든 게임에 등장하는 캐릭터는 **고양이**다. 이 규칙은 장르와 무관하게 적용된다.
+
+### 6.1 공통 시스템 (`com.catgames.cats`)
+
+- `CatDefinition` (ScriptableObject): 이름, 종(털 색·무늬), 성격 태그, 기본 표정 세트, 음성(SFX) 세트, 스킨 목록. 모든 게임은 이 SO를 그대로 쓰고 게임별 능력치는 **별도 SO로 확장**한다 (`CatRunnerStats`가 `CatDefinition`을 참조).
+- 표준 애니메이션 상태 이름 (모든 고양이 애니메이터가 반드시 가짐): `Idle`, `Walk`, `Run`, `Jump`, `Fall`, `Land`, `Happy`, `Sad`, `Sleep`, `Hurt`. 게임 고유 상태는 추가만 하고 표준 상태를 빼지 않는다.
+- 표준 표정: `Neutral`, `Happy`, `Surprised`, `Sleepy`, `Angry`, `Love`. `CatFace` 컴포넌트로 교체한다.
+- 고양이 울음 SFX는 고양이별로 `SFX_<Cat>_Meow`, `SFX_<Cat>_Purr`, `SFX_<Cat>_Hiss` 최소 3종.
+
+### 6.2 아트·톤 가이드 (요약, 상세는 `Docs/art-style-guide.md`)
+
+- **귀여움 우선**: 둥근 실루엣, 큰 눈, 짧은 다리, 파스텔 톤. 사실적 비율 금지.
+- 고양이는 **죽지 않는다.** 실패 연출은 "기절", "낮잠", "도망"으로 표현한다. 피·상처 표현 금지.
+- 적이나 장애물도 고양이거나 고양이 세계관 소품(털뭉치, 청소기, 오이)이다. 인간은 손·발 정도만 등장한다.
+- 로스터 고양이는 게임을 넘어 성격이 일관되어야 한다. 성격·말투·좋아하는 것은 `Docs/cat-roster.md`가 단일 진실이다.
+- 스프라이트 기준 해상도: 1 Unity 유닛 = 100 px, 캐릭터 기본 크기 256×256 px. 아틀라스 최대 2048.
+
+---
+
+## 7. 테스트
+
+- 공통 패키지는 **반드시** `Tests/`에 테스트를 갖는다. 순수 로직(세이브 직렬화, 이벤트 버스, 풀)은 EditMode 테스트, MonoBehaviour 동작은 PlayMode 테스트.
+- 게임 프로젝트는 밸런스 계산, 상태 머신 전이 등 순수 로직을 테스트한다. 렌더링·입력은 수동 QA.
+- 테스트 클래스는 `<대상>Tests`, 메서드는 `<메서드>_<조건>_<기대결과>` (`Jump_WhenAirborne_DoesNothing`).
+- 테스트 asmdef는 `UNITY_INCLUDE_TESTS` 제약을 건다.
+- 실행:
+
+```bash
+"/Applications/Unity/Hub/Editor/$(cat UNITY_VERSION)/Unity.app/Contents/MacOS/Unity" -batchmode -projectPath Games/CatRunner -runTests -testPlatform EditMode -testResults /tmp/results.xml -quit
+```
+
+---
+
+## 8. Git 규칙
+
+- 브랜치: `main` (항상 빌드 가능) ← `feat/<game>-<topic>`, `fix/<game>-<topic>`, `shared/<package>-<topic>`.
+- 커밋 메시지: `<scope>: <요약>` 형식. scope는 게임 폴더명 소문자 또는 패키지 짧은 이름.
+  - `runner: 더블 점프 추가`
+  - `core: SaveSystem 버전 마이그레이션`
+  - `cats: Mochi 표정 세트 추가`
+  - `repo: .gitignore 갱신`
+- 바이너리 에셋(png, psd, wav, fbx 등)은 **Git LFS**. `.gitattributes`가 관리한다.
+- `.meta` 파일은 반드시 함께 커밋한다. 에셋 이동은 Unity 에디터 안에서만 (meta GUID 유지).
+- `Library/`, `Temp/`, `Logs/`, `UserSettings/`, `*.csproj`, `*.sln`은 커밋하지 않는다.
+- 씬·프리팹 충돌을 피하기 위해 **한 씬은 한 사람이** 수정한다. 큰 씬은 프리팹으로 쪼갠다.
+- 공통 패키지 변경은 `CHANGELOG.md`에 한 줄 추가하고 `package.json` 버전을 SemVer로 올린다.
+
+---
+
+## 9. 새 게임 추가 체크리스트
+
+1. Unity Hub에서 `UNITY_VERSION` 버전, **2D (URP)** 템플릿으로 `Games/<CatName>` 생성.
+2. `Edit > Project Settings > Editor`: Asset Serialization = Force Text, Version Control = Visible Meta Files.
+3. `Packages/manifest.json`에 공통 패키지 추가:
+   ```json
+   "com.catgames.core": "file:../../../Shared/com.catgames.core",
+   "com.catgames.cats": "file:../../../Shared/com.catgames.cats",
+   "com.catgames.ui": "file:../../../Shared/com.catgames.ui",
+   "com.catgames.services": "file:../../../Shared/com.catgames.services"
+   ```
+4. `Assets/_Project/` 하위 폴더를 §2.2대로 생성, `Scripts/Runtime/<GameName>.asmdef` 와 `Editor`, `Tests` asmdef 생성.
+5. `Boot`, `Title`, `Game` 씬 생성 후 Build Settings에 `Boot`를 0번으로 등록.
+6. 세로/가로, 타깃 프레임레이트, 안드로이드 최소 API를 `ProjectSettings`에 설정.
+7. 루트 `.gitignore`를 프로젝트 폴더에 복사 (`cp .gitignore Games/<Name>/`).
+8. `Docs/<GameName>.md`에 장르·핵심 루프·등장 고양이를 한 페이지로 기록.
+9. `README.md` 게임 목록에 추가.
+
+---
+
+## 10. Claude 작업 지침
+
+- 코드를 작성하기 전에 해당 기능이 `Shared/` 패키지에 이미 있는지 먼저 확인한다 (`grep -r "class <Name>" Shared/`).
+- 두 게임 이상에서 같은 코드가 필요해지면 복사하지 말고 패키지로 승격하는 변경을 제안한다.
+- Unity 에디터 없이 생성한 에셋(.asset, .prefab, .unity)은 YAML을 손으로 쓰지 않는다. 에디터 스크립트(`Editor/`)로 생성하거나 사용자에게 에디터 작업을 요청한다. 단, `.cs`, `.asmdef`, `.json`, `.uss/.uxml`은 직접 작성한다.
+- 새 `.cs` 파일을 만들면 Unity가 `.meta`를 생성하므로, 커밋 전 에디터를 한 번 열어 meta가 생성됐는지 확인하도록 안내한다.
+- 고양이 이름·성격·표정을 새로 만들 때는 `Docs/cat-roster.md`를 먼저 읽고 등록한다.
+- 성능 민감 코드(Update, 물리 콜백)를 수정했다면 할당 여부를 리뷰 코멘트에 명시한다.
+- 응답과 문서는 한국어, 코드 식별자·커밋 scope는 영어.

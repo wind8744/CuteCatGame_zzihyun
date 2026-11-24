@@ -1,0 +1,9 @@
+{
+  "name": "com.catgames.cats",
+  "version": "0.1.0",
+  "displayName": "Cat Games Cats",
+  "description": "고양이 캐릭터 정의, 스킨, 애니메이션 규격, 표정",
+  "unity": "6000.0",
+  "author": { "name": "Cat Games" },
+  "dependencies": {"com.catgames.core": "0.1.0"}
+}

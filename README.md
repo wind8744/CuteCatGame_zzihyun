@@ -1,0 +1,25 @@
+# Cat Games
+
+귀여운 고양이들이 주인공인 모바일 게임 모음 저장소입니다.
+구조와 규칙은 [CLAUDE.md](CLAUDE.md)를 따릅니다.
+
+## 게임 목록
+
+| 게임 | 장르 | 폴더 | 상태 |
+|---|---|---|---|
+| (추가 예정) | | `Games/` | |
+
+## 공통 패키지
+
+| 패키지 | 역할 |
+|---|---|
+| `com.catgames.core` | 씬 흐름, 세이브, 오디오, 풀링, 이벤트 버스, 로깅 |
+| `com.catgames.cats` | 고양이 캐릭터 정의·스킨·애니 규격·표정 |
+| `com.catgames.ui` | 공통 UI 키트 |
+| `com.catgames.services` | 광고 / IAP / 분석 래퍼 |
+
+## 시작하기
+
+1. `UNITY_VERSION`에 적힌 Unity LTS 버전을 Unity Hub로 설치합니다.
+2. `git lfs install` 후 클론합니다.
+3. `Games/<GameName>`을 Unity Hub에 추가해 엽니다.

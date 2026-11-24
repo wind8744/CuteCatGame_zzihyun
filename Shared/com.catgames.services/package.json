@@ -1,0 +1,9 @@
+{
+  "name": "com.catgames.services",
+  "version": "0.1.0",
+  "displayName": "Cat Games Services",
+  "description": "광고 / IAP / 분석 / 알림 SDK 래퍼",
+  "unity": "6000.0",
+  "author": { "name": "Cat Games" },
+  "dependencies": {"com.catgames.core": "0.1.0"}
+}

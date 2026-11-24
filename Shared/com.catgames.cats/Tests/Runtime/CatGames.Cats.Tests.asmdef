@@ -1,0 +1,7 @@
+{
+  "name": "CatGames.Cats.Tests",
+  "rootNamespace": "CatGames.Cats.Tests",
+  "references": ["CatGames.Core","CatGames.Cats"],
+  "optionalUnityReferences": ["TestAssemblies"],
+  "defineConstraints": ["UNITY_INCLUDE_TESTS"]
+}

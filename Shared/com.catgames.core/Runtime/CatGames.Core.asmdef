@@ -1,0 +1,7 @@
+{
+  "name": "CatGames.Core",
+  "rootNamespace": "CatGames.Core",
+  "references": [],
+  "autoReferenced": true,
+  "noEngineReferences": false
+}
