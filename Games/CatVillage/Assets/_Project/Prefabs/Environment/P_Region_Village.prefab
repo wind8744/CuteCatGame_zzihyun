@@ -1408,6 +1408,37 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: CatGames.CatVillage::CatGames.CatVillage.Gameplay.SpawnPoint
   _id: Start
+--- !u!1 &5152761159258300150
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7913511711015348478}
+  m_Layer: 0
+  m_Name: Interactables
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7913511711015348478
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5152761159258300150}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 6843464460796412976}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &6077447672304092811
 GameObject:
   m_ObjectHideFlags: 0
@@ -5066,6 +5097,7 @@ Transform:
   - {fileID: 6761092169054546439}
   - {fileID: 28723873908084550}
   - {fileID: 4907306328776011278}
+  - {fileID: 7913511711015348478}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &639706335310707904
@@ -5089,3 +5121,5 @@ MonoBehaviour:
   - {fileID: 6925769947228359541}
   _portals:
   - {fileID: 7145593721955461972}
+  _defaultSpawnId: Start
+  _interactables: []

@@ -1,7 +1,7 @@
 using System;
+using UnityEngine;
 using CatGames.Core;
 using CatGames.Core.Scenes;
-using UnityEngine;
 
 namespace CatGames.CatVillage.Core
 {
@@ -10,17 +10,20 @@ namespace CatGames.CatVillage.Core
     {
         private const int TargetFrameRate = 60;
 
+        private ISceneFlow _sceneFlow;
+
         private void Awake()
         {
             Application.targetFrameRate = TargetFrameRate;
             GameServices.EnsureRegistered();
+            _sceneFlow = Services.Get<ISceneFlow>();
         }
 
         private async void Start()
         {
             try
             {
-                await Services.Get<ISceneFlow>().LoadAsync(SceneNames.Title);
+                await _sceneFlow.LoadAsync(SceneNames.Title);
             }
             catch (Exception exception)
             {

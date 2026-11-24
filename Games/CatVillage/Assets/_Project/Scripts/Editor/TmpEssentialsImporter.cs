@@ -1,6 +1,6 @@
-using TMPro;
 using UnityEditor;
 using UnityEngine;
+using TMPro;
 
 namespace CatGames.CatVillage.Editor
 {

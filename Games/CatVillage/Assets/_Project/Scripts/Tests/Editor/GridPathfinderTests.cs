@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
+using UnityEngine;
 using CatGames.CatVillage.Gameplay;
 using NUnit.Framework;
-using UnityEngine;
 
 namespace CatGames.CatVillage.Editor.Tests
 {

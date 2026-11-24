@@ -4,7 +4,7 @@ using UnityEngine.Tilemaps;
 namespace CatGames.CatVillage.Gameplay
 {
     /// <summary>
-    /// 지역 프리팹의 루트. 타일맵에서 걸을 수 있는 칸을 계산하고 스폰 지점과 포털을 찾아 준다.
+    /// 지역 프리팹의 루트. 타일맵에서 걸을 수 있는 칸을 계산하고 스폰 지점, 포털, 상호작용 대상을 찾아 준다.
     /// 바닥 타일이 있고 장애물 타일이 없는 칸만 걸을 수 있다.
     /// </summary>
     public sealed class Region : MonoBehaviour
@@ -15,6 +15,8 @@ namespace CatGames.CatVillage.Gameplay
         [SerializeField] private Tilemap _obstacles;
         [SerializeField] private SpawnPoint[] _spawnPoints;
         [SerializeField] private RegionPortal[] _portals;
+        [SerializeField] private string _defaultSpawnId;
+        [SerializeField] private Interactable[] _interactables;
 
         private WalkGrid _walkGrid;
 
@@ -76,6 +78,12 @@ namespace CatGames.CatVillage.Gameplay
             return false;
         }
 
+        /// <summary>불러온 칸을 쓸 수 없을 때 고양이를 놓는 기본 스폰 지점의 위치.</summary>
+        public bool TryGetDefaultSpawnPosition(out Vector3 position)
+        {
+            return TryGetSpawnPosition(_defaultSpawnId, out position);
+        }
+
         public bool TryGetPortalAt(Vector2Int cell, out RegionPortal portal)
         {
             for (int i = 0; i < _portals.Length; i++)
@@ -88,6 +96,22 @@ namespace CatGames.CatVillage.Gameplay
             }
 
             portal = null;
+            return false;
+        }
+
+        /// <summary>그 칸을 차지한 상호작용 대상을 찾는다.</summary>
+        public bool TryGetInteractableAt(Vector2Int cell, out Interactable interactable)
+        {
+            for (int i = 0; i < _interactables.Length; i++)
+            {
+                if (WorldToCell(_interactables[i].transform.position) == cell)
+                {
+                    interactable = _interactables[i];
+                    return true;
+                }
+            }
+
+            interactable = null;
             return false;
         }
 

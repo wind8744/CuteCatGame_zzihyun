@@ -1,0 +1,461 @@
+using System;
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.Tilemaps;
+using static CatGames.CatVillage.Editor.EditorAssetUtil;
+using Object = UnityEngine.Object;
+
+namespace CatGames.CatVillage.Editor
+{
+    /// <summary>임시 그림(16 × 16 픽셀)을 코드로 그려 스프라이트와 타일 에셋으로 만든다. 진짜 그림이 오면 같은 경로의 PNG 를 바꾼다.</summary>
+    internal static class PlaceholderArt
+    {
+        internal const string TileSpritesFolder = PlaceholderWorldBuilder.ProjectRoot + "/Art/Sprites/Tiles";
+        internal const string CatSpritesFolder = PlaceholderWorldBuilder.ProjectRoot + "/Art/Sprites/Cats";
+        internal const string TilesFolder = PlaceholderWorldBuilder.ProjectRoot + "/Art/Tiles";
+        internal const string CatSpritePath = CatSpritesFolder + "/SPR_Cat_Player.png";
+
+        private const int TileSize = 16;
+
+        internal static TileSet BuildTiles()
+        {
+            var grass = new Color32(126, 200, 120, 255);
+            var grassDark = new Color32(104, 180, 104, 255);
+            var path = new Color32(226, 204, 160, 255);
+            var pathDark = new Color32(208, 186, 142, 255);
+
+            return new TileSet
+            {
+                Grass = CreateTile("Grass", PaintSpeckled(grass, grassDark, 1)),
+                Path = CreateTile("Path", PaintSpeckled(path, pathDark, 2)),
+                Soil = CreateTile("Soil", PaintSoil()),
+                Water = CreateTile("Water", PaintWater()),
+                Tree = CreateTile("Tree", PaintTree()),
+                Wall = CreateTile("Wall", PaintWall()),
+                Fence = CreateTile("Fence", PaintFence()),
+                Portal = CreateTile("Portal", PaintPortal(path, pathDark)),
+                Floor = CreateTile("Floor", PaintFloor()),
+                InnerWall = CreateTile("InnerWall", PaintInnerWall()),
+                Bed = CreateTile("Bed", PaintBed()),
+                Door = CreateTile("Door", PaintDoor()),
+            };
+        }
+
+        internal static Sprite BuildCatSprite()
+        {
+            return CreateSprite(CatSpritePath, PaintCat());
+        }
+
+        private static Tile CreateTile(string name, Color32[] pixels)
+        {
+            Sprite sprite = CreateSprite(TileSpritesFolder + "/SPR_Tile_" + name + ".png", pixels);
+            var tile = LoadOrCreateAsset<Tile>(TilesFolder + "/TILE_" + name + ".asset");
+            tile.sprite = sprite;
+            tile.colliderType = Tile.ColliderType.None;
+            EditorUtility.SetDirty(tile);
+            return tile;
+        }
+
+        private static Sprite CreateSprite(string path, Color32[] pixels)
+        {
+            var texture = new Texture2D(TileSize, TileSize, TextureFormat.RGBA32, false);
+            texture.SetPixels32(pixels);
+            texture.Apply();
+            File.WriteAllBytes(path, texture.EncodeToPNG());
+            Object.DestroyImmediate(texture);
+
+            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+            importer.textureType = TextureImporterType.Sprite;
+            importer.spriteImportMode = SpriteImportMode.Single;
+            importer.spritePixelsPerUnit = TileSize;
+            importer.filterMode = FilterMode.Point;
+            importer.textureCompression = TextureImporterCompression.Uncompressed;
+            importer.mipmapEnabled = false;
+            importer.alphaIsTransparency = true;
+            importer.SaveAndReimport();
+
+            var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(path);
+            if (sprite == null)
+            {
+                throw new InvalidOperationException("스프라이트를 불러올 수 없다: " + path);
+            }
+
+            return sprite;
+        }
+
+        private static Color32[] NewCanvas(Color32 fill)
+        {
+            var pixels = new Color32[TileSize * TileSize];
+            for (int i = 0; i < pixels.Length; i++)
+            {
+                pixels[i] = fill;
+            }
+
+            return pixels;
+        }
+
+        // (x, y) 는 왼쪽 아래가 원점이다.
+        private static void SetPixel(Color32[] pixels, int x, int y, Color32 color)
+        {
+            if (x >= 0 && x < TileSize && y >= 0 && y < TileSize)
+            {
+                pixels[y * TileSize + x] = color;
+            }
+        }
+
+        private static bool IsSpeckle(int x, int y, int seed)
+        {
+            int hash = (x * 73856093) ^ (y * 19349663) ^ (seed * 83492791);
+            return (hash & 0x7fffffff) % 9 == 0;
+        }
+
+        private static Color32[] PaintSpeckled(Color32 baseColor, Color32 speckle, int seed)
+        {
+            Color32[] pixels = NewCanvas(baseColor);
+            for (int y = 0; y < TileSize; y++)
+            {
+                for (int x = 0; x < TileSize; x++)
+                {
+                    if (IsSpeckle(x, y, seed))
+                    {
+                        SetPixel(pixels, x, y, speckle);
+                    }
+                }
+            }
+
+            return pixels;
+        }
+
+        private static Color32[] PaintSoil()
+        {
+            var soil = new Color32(156, 112, 84, 255);
+            var furrow = new Color32(128, 90, 66, 255);
+            Color32[] pixels = NewCanvas(soil);
+            for (int y = 1; y < TileSize; y += 4)
+            {
+                for (int x = 0; x < TileSize; x++)
+                {
+                    SetPixel(pixels, x, y, furrow);
+                }
+            }
+
+            return pixels;
+        }
+
+        private static Color32[] PaintWater()
+        {
+            var water = new Color32(112, 178, 230, 255);
+            var wave = new Color32(176, 216, 246, 255);
+            Color32[] pixels = NewCanvas(water);
+            for (int y = 3; y < TileSize; y += 6)
+            {
+                int offset = y % 4;
+                for (int x = offset; x < TileSize; x += 8)
+                {
+                    SetPixel(pixels, x, y, wave);
+                    SetPixel(pixels, x + 1, y, wave);
+                    SetPixel(pixels, x + 2, y + 1, wave);
+                }
+            }
+
+            return pixels;
+        }
+
+        private static Color32[] PaintTree()
+        {
+            var clear = new Color32(0, 0, 0, 0);
+            var trunk = new Color32(120, 84, 60, 255);
+            var leaf = new Color32(62, 140, 84, 255);
+            var leafLight = new Color32(96, 174, 104, 255);
+            Color32[] pixels = NewCanvas(clear);
+
+            for (int y = 0; y < 5; y++)
+            {
+                SetPixel(pixels, 7, y, trunk);
+                SetPixel(pixels, 8, y, trunk);
+            }
+
+            for (int y = 3; y < TileSize; y++)
+            {
+                for (int x = 0; x < TileSize; x++)
+                {
+                    float dx = x - 7.5f;
+                    float dy = y - 9.5f;
+                    float distance = dx * dx + dy * dy;
+                    if (distance <= 39f)
+                    {
+                        bool isHighlight = dx < -1f && dy > 1f && distance <= 22f;
+                        SetPixel(pixels, x, y, isHighlight ? leafLight : leaf);
+                    }
+                }
+            }
+
+            return pixels;
+        }
+
+        private static Color32[] PaintWall()
+        {
+            var wall = new Color32(244, 190, 170, 255);
+            var mortar = new Color32(214, 150, 132, 255);
+            Color32[] pixels = NewCanvas(wall);
+            for (int y = 0; y < TileSize; y++)
+            {
+                for (int x = 0; x < TileSize; x++)
+                {
+                    int brickRow = y / 4;
+                    bool isHorizontalLine = y % 4 == 3;
+                    bool isVerticalLine = (x + (brickRow % 2 == 0 ? 0 : 4)) % 8 == 7;
+                    if (isHorizontalLine || isVerticalLine)
+                    {
+                        SetPixel(pixels, x, y, mortar);
+                    }
+                }
+            }
+
+            return pixels;
+        }
+
+        private static Color32[] PaintFence()
+        {
+            var clear = new Color32(0, 0, 0, 0);
+            var wood = new Color32(214, 170, 120, 255);
+            var woodDark = new Color32(176, 132, 90, 255);
+            Color32[] pixels = NewCanvas(clear);
+
+            for (int x = 0; x < TileSize; x++)
+            {
+                SetPixel(pixels, x, 5, woodDark);
+                SetPixel(pixels, x, 6, wood);
+                SetPixel(pixels, x, 9, woodDark);
+                SetPixel(pixels, x, 10, wood);
+            }
+
+            for (int y = 2; y <= 12; y++)
+            {
+                SetPixel(pixels, 3, y, wood);
+                SetPixel(pixels, 4, y, woodDark);
+                SetPixel(pixels, 11, y, wood);
+                SetPixel(pixels, 12, y, woodDark);
+            }
+
+            return pixels;
+        }
+
+        private static Color32[] PaintPortal(Color32 path, Color32 pathDark)
+        {
+            var glow = new Color32(255, 240, 150, 255);
+            Color32[] pixels = PaintSpeckled(path, pathDark, 2);
+            for (int i = 0; i <= 5; i++)
+            {
+                // 마름모 테두리.
+                SetPixel(pixels, 7 - i, 2 + i, glow);
+                SetPixel(pixels, 8 + i, 2 + i, glow);
+                SetPixel(pixels, 7 - i, 13 - i, glow);
+                SetPixel(pixels, 8 + i, 13 - i, glow);
+            }
+
+            return pixels;
+        }
+
+        // 나무 바닥. 네 줄마다 가로 이음선이 있고, 판자마다 세로 이음이 엇갈린다.
+        private static Color32[] PaintFloor()
+        {
+            var board = new Color32(222, 184, 135, 255);
+            var seam = new Color32(196, 156, 110, 255);
+            Color32[] pixels = NewCanvas(board);
+            for (int y = 0; y < TileSize; y++)
+            {
+                if (y % 4 == 3)
+                {
+                    for (int x = 0; x < TileSize; x++)
+                    {
+                        SetPixel(pixels, x, y, seam);
+                    }
+                }
+                else
+                {
+                    int boardRow = y / 4;
+                    SetPixel(pixels, boardRow % 2 == 0 ? 5 : 11, y, seam);
+                }
+            }
+
+            return pixels;
+        }
+
+        // 실내 벽. 아래 세 줄은 걸레받이, 맨 윗줄은 살짝 어두운 띠.
+        private static Color32[] PaintInnerWall()
+        {
+            var wall = new Color32(250, 240, 220, 255);
+            var baseboard = new Color32(170, 120, 90, 255);
+            var topEdge = new Color32(232, 220, 198, 255);
+            Color32[] pixels = NewCanvas(wall);
+            for (int x = 0; x < TileSize; x++)
+            {
+                for (int y = 0; y <= 2; y++)
+                {
+                    SetPixel(pixels, x, y, baseboard);
+                }
+
+                SetPixel(pixels, x, 15, topEdge);
+            }
+
+            return pixels;
+        }
+
+        // 위에서 내려다본 침대. 바닥 타일 위에 겹쳐 그리므로 둘레는 투명하다. 베개가 위쪽이다.
+        private static Color32[] PaintBed()
+        {
+            var clear = new Color32(0, 0, 0, 0);
+            var frame = new Color32(150, 104, 72, 255);
+            var blanket = new Color32(255, 182, 193, 255);
+            var sheet = new Color32(255, 244, 238, 255);
+            var pillow = new Color32(255, 255, 255, 255);
+            Color32[] pixels = NewCanvas(clear);
+            for (int y = 1; y <= 14; y++)
+            {
+                for (int x = 2; x <= 13; x++)
+                {
+                    Color32 color;
+                    if (x == 2 || x == 13 || y == 1 || y == 14)
+                    {
+                        color = frame;
+                    }
+                    else if (y <= 9)
+                    {
+                        color = blanket;
+                    }
+                    else if (y >= 11 && x >= 4 && x <= 11)
+                    {
+                        color = pillow;
+                    }
+                    else
+                    {
+                        color = sheet;
+                    }
+
+                    SetPixel(pixels, x, y, color);
+                }
+            }
+
+            return pixels;
+        }
+
+        // 문. 양옆과 위가 문틀이고 맨 아랫줄이 문턱이다.
+        private static Color32[] PaintDoor()
+        {
+            var door = new Color32(176, 124, 84, 255);
+            var frame = new Color32(92, 64, 51, 255);
+            var threshold = new Color32(208, 186, 142, 255);
+            var knob = new Color32(255, 220, 110, 255);
+            Color32[] pixels = NewCanvas(door);
+            for (int x = 1; x <= 14; x++)
+            {
+                SetPixel(pixels, x, 0, threshold);
+            }
+
+            for (int i = 0; i < TileSize; i++)
+            {
+                SetPixel(pixels, 0, i, frame);
+                SetPixel(pixels, 15, i, frame);
+                SetPixel(pixels, i, 15, frame);
+            }
+
+            SetPixel(pixels, 11, 7, knob);
+            SetPixel(pixels, 11, 8, knob);
+            return pixels;
+        }
+
+        private static Color32[] PaintCat()
+        {
+            // 맨 윗줄이 그림의 위쪽이다.
+            string[] rows =
+            {
+                "................",
+                "..oo........oo..",
+                ".owwo......owwo.",
+                ".owpwo....owpwo.",
+                ".owwwwoooowwwwo.",
+                ".owwwwwwwwwwwwo.",
+                "owwwwwwwwwwwwwwo",
+                "owweewwwwwweewwo",
+                "owweewwwwwweewwo",
+                "owwwwwwppwwwwwwo",
+                "owcwwwowwowwwcwo",
+                ".owwwwwoowwwwwo.",
+                ".owwwwwwwwwwwwo.",
+                "..owwwwwwwwwwo..",
+                "..owwoooooowwo..",
+                "...oo......oo...",
+            };
+
+            var clear = new Color32(0, 0, 0, 0);
+            var outline = new Color32(92, 64, 51, 255);
+            var fur = new Color32(255, 250, 240, 255);
+            var pink = new Color32(255, 170, 180, 255);
+            var eye = new Color32(60, 45, 40, 255);
+            var cheek = new Color32(255, 204, 208, 255);
+
+            if (rows.Length != TileSize)
+            {
+                throw new InvalidOperationException("고양이 그림의 줄 수가 " + TileSize + " 이 아니다");
+            }
+
+            Color32[] pixels = NewCanvas(clear);
+            for (int row = 0; row < TileSize; row++)
+            {
+                if (rows[row].Length != TileSize)
+                {
+                    throw new InvalidOperationException("고양이 그림의 " + row + "번째 줄 길이가 다르다");
+                }
+
+                for (int x = 0; x < TileSize; x++)
+                {
+                    Color32 color;
+                    switch (rows[row][x])
+                    {
+                        case 'o':
+                            color = outline;
+                            break;
+                        case 'w':
+                            color = fur;
+                            break;
+                        case 'p':
+                            color = pink;
+                            break;
+                        case 'e':
+                            color = eye;
+                            break;
+                        case 'c':
+                            color = cheek;
+                            break;
+                        default:
+                            color = clear;
+                            break;
+                    }
+
+                    SetPixel(pixels, x, TileSize - 1 - row, color);
+                }
+            }
+
+            return pixels;
+        }
+
+        internal sealed class TileSet
+        {
+            public Tile Grass { get; set; }
+            public Tile Path { get; set; }
+            public Tile Soil { get; set; }
+            public Tile Water { get; set; }
+            public Tile Tree { get; set; }
+            public Tile Wall { get; set; }
+            public Tile Fence { get; set; }
+            public Tile Portal { get; set; }
+            public Tile Floor { get; set; }
+            public Tile InnerWall { get; set; }
+            public Tile Bed { get; set; }
+            public Tile Door { get; set; }
+        }
+    }
+}

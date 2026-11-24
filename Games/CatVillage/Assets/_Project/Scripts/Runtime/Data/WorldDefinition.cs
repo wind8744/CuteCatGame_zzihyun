@@ -2,17 +2,25 @@ using UnityEngine;
 
 namespace CatGames.CatVillage.Data
 {
-    /// <summary>월드를 이루는 지역 목록과 시작 위치.</summary>
+    /// <summary>월드를 이루는 지역 목록과 시작 위치, 자고 일어나는 위치.</summary>
     [CreateAssetMenu(fileName = "SO_World_New", menuName = "CatGames/CatVillage/World Definition")]
     public sealed class WorldDefinition : ScriptableObject
     {
         [SerializeField] private RegionDefinition[] _regions;
         [SerializeField] private RegionDefinition _startRegion;
         [SerializeField] private string _startSpawnId;
+        [SerializeField] private RegionDefinition _homeRegion;
+        [SerializeField] private string _wakeSpawnId;
 
         public RegionDefinition StartRegion => _startRegion;
 
         public string StartSpawnId => _startSpawnId;
+
+        /// <summary>자고 일어나는 지역 (집).</summary>
+        public RegionDefinition HomeRegion => _homeRegion;
+
+        /// <summary>집 지역에서 깨어나는 스폰 지점 (침대 옆).</summary>
+        public string WakeSpawnId => _wakeSpawnId;
 
         public int RegionCount => _regions.Length;
 

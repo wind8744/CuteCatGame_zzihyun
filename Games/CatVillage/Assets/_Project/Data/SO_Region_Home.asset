@@ -1,0 +1,18 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1d2a31cc8f479447eb5cd28691ac4420, type: 3}
+  m_Name: SO_Region_Home
+  m_EditorClassIdentifier: CatGames.CatVillage::CatGames.CatVillage.Data.RegionDefinition
+  _id: Home
+  _displayName: Home
+  _prefab: {fileID: 7893693425119771775, guid: c9c6fc8c942cd4d90b66d28dd0c3c9e9, type: 3}
+  _isIndoor: 1

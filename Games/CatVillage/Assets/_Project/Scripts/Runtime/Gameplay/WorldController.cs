@@ -1,34 +1,54 @@
 using System;
+using System.IO;
+using System.Threading;
+using UnityEngine;
 using CatGames.CatVillage.Core;
 using CatGames.CatVillage.Data;
 using CatGames.CatVillage.UI;
 using CatGames.Core;
-using UnityEngine;
+using CatGames.Core.Events;
+using CatGames.Core.Save;
 
 namespace CatGames.CatVillage.Gameplay
 {
-    /// <summary>현재 지역을 관리한다. 지역 프리팹을 띄우고, 고양이가 포털에 도착하면 다음 지역으로 넘긴다.</summary>
-    public sealed class WorldController : MonoBehaviour
+    /// <summary>현재 지역을 관리한다. 지역 프리팹을 띄우고, 고양이가 포털에 도착하면 다음 지역으로 넘기고, 위치를 저장하고 되돌린다.</summary>
+    public sealed class WorldController : MonoBehaviour, ISaveable
     {
+        private const string SaveSectionId = "world";
+        private const int SaveSectionVersion = 1;
+
         [SerializeField] private WorldDefinition _world;
         [SerializeField] private CatMover _player;
         [SerializeField] private CameraFollow _cameraFollow;
         [SerializeField] private ScreenFader _fader;
         [SerializeField, Min(0f)] private float _fadeDuration = 0.25f;
 
+        private readonly GridPathfinder _pathfinder = new GridPathfinder();
+
+        private EventBus _bus;
+        private SaveSystem _saves;
         private Region _currentRegion;
+        private RegionDefinition _currentDefinition;
         private bool _isTransitioning;
+        private bool _hasSavedLocation;
+        private string _savedRegionId;
+        private Vector2Int _savedCell;
 
         public Region CurrentRegion => _currentRegion;
 
         public bool IsTransitioning => _isTransitioning;
 
-        /// <summary>새 지역에 들어가 고양이가 놓인 뒤에 호출된다.</summary>
-        public event Action<Region> RegionChanged;
+        public string SaveId => SaveSectionId;
+
+        public int SaveVersion => SaveSectionVersion;
 
         private void Awake()
         {
-            GameServices.EnsureRegistered();
+            _bus = Services.Get<EventBus>();
+            _saves = Services.Get<SaveSystem>();
+
+            // 등록하는 이 호출 안에서 RestoreState 가 불린다. 값만 받아 두고 지역은 Start 에서 띄운다.
+            _saves.Register(this);
         }
 
         private void OnEnable()
@@ -38,6 +58,16 @@ namespace CatGames.CatVillage.Gameplay
 
         private void Start()
         {
+            if (_hasSavedLocation)
+            {
+                if (_world.TryGetRegion(_savedRegionId, out RegionDefinition saved) && TryEnterSavedLocation(saved))
+                {
+                    return;
+                }
+
+                CatLog.Warn("[World] SavedLocationFallback: 저장된 지역을 쓸 수 없어 시작 지역에서 시작한다: " + _savedRegionId, this);
+            }
+
             EnterRegion(_world.StartRegion, _world.StartSpawnId);
         }
 
@@ -46,7 +76,12 @@ namespace CatGames.CatVillage.Gameplay
             _player.Arrived -= OnPlayerArrived;
         }
 
-        /// <summary>화면을 어둡게 한 뒤 지정한 지역의 스폰 지점으로 옮긴다.</summary>
+        private void OnDestroy()
+        {
+            _saves.Unregister(this);
+        }
+
+        /// <summary>화면을 어둡게 한 뒤 지정한 지역의 스폰 지점으로 옮기고, 화면이 가려진 동안 저장한다.</summary>
         public async Awaitable TransitionToAsync(string regionId, string spawnId)
         {
             if (_isTransitioning)
@@ -60,17 +95,108 @@ namespace CatGames.CatVillage.Gameplay
                 return;
             }
 
+            // 파괴된 뒤에는 읽을 수 없으므로 첫 await 전에 지역 변수에 담는다.
+            CancellationToken token = destroyCancellationToken;
             _isTransitioning = true;
             try
             {
-                await _fader.FadeAsync(1f, _fadeDuration, destroyCancellationToken);
+                await _fader.FadeAsync(1f, _fadeDuration, token);
                 EnterRegion(region, spawnId);
-                await _fader.FadeAsync(0f, _fadeDuration, destroyCancellationToken);
+                _saves.Save();
+                await _fader.FadeAsync(0f, _fadeDuration, token);
+            }
+            catch (Exception exception) when (!(exception is OperationCanceledException))
+            {
+                // 검은 화면에 갇히지 않게 바로 걷는다. 길이가 0 이면 그 자리에서 끝난다. 예외는 부른 쪽이 기록한다.
+                if (_fader != null)
+                {
+                    await _fader.FadeAsync(0f, 0f);
+                }
+
+                throw;
             }
             finally
             {
                 _isTransitioning = false;
             }
+        }
+
+        /// <summary>
+        /// 페이드 없이 그 자리에서 지역을 바꾸고 스폰 지점에 놓는다. 화면이 가려져 있을 때와 테스트에서만 쓴다.
+        /// 저장하지 않는다. 월드에 없는 지역이거나 전환 중이면 오류를 남기고 false 를 돌려준다.
+        /// </summary>
+        public bool WarpTo(string regionId, string spawnId)
+        {
+            if (_isTransitioning)
+            {
+                CatLog.Error("지역 전환 중에는 옮길 수 없다: " + regionId, this);
+                return false;
+            }
+
+            if (!_world.TryGetRegion(regionId, out RegionDefinition region))
+            {
+                CatLog.Error("월드에 없는 지역이다: " + regionId, this);
+                return false;
+            }
+
+            EnterRegion(region, spawnId);
+            return true;
+        }
+
+        /// <summary>
+        /// 집의 침대 옆(깨어나는 자리)으로 옮긴다. 이미 집에 있으면 지역을 다시 만들지 않고 자리만 옮긴다.
+        /// 화면이 가려져 있을 때만 부른다. 저장하지 않는다.
+        /// </summary>
+        public bool PlaceAtWakeSpot()
+        {
+            RegionDefinition home = _world.HomeRegion;
+            if (home == null)
+            {
+                CatLog.Error("월드에 집 지역이 정해져 있지 않다", this);
+                return false;
+            }
+
+            if (_currentRegion == null || _currentDefinition != home)
+            {
+                return WarpTo(home.Id, _world.WakeSpawnId);
+            }
+
+            if (!_currentRegion.TryGetSpawnPosition(_world.WakeSpawnId, out Vector3 position))
+            {
+                CatLog.Error("지역 " + home.Id + " 에 스폰 지점이 없다: " + _world.WakeSpawnId, this);
+                return false;
+            }
+
+            PlacePlayer(position);
+            return true;
+        }
+
+        public string CaptureState()
+        {
+            if (_currentRegion == null)
+            {
+                // 아직 지역을 띄우기 전이다. 저장돼 있던 값을 그대로 둔다.
+                return null;
+            }
+
+            Vector2Int cell = _currentRegion.WorldToCell(_player.transform.position);
+            return JsonUtility.ToJson(new WorldSaveData(_currentDefinition.Id, cell.x, cell.y));
+        }
+
+        public void RestoreState(int version, string json)
+        {
+            // 여기서 던지면 SaveSystem.Register 가 기록하고, 위치는 시작 위치로 남고, 원본 파일은 덮어쓰기 전에 보존된다.
+            // 잘못된 JSON 이면 FromJson 이 던진다.
+            WorldSaveData data = JsonUtility.FromJson<WorldSaveData>(json);
+            if (data == null || string.IsNullOrEmpty(data.RegionId))
+            {
+                // 이 게임은 지역 id 없이 저장하지 않는다.
+                throw new InvalidDataException("world 섹션에 지역 id 가 없다");
+            }
+
+            _savedRegionId = data.RegionId;
+            _savedCell = new Vector2Int(data.CellX, data.CellY);
+            _hasSavedLocation = true;
         }
 
         private async void OnPlayerArrived()
@@ -100,27 +226,74 @@ namespace CatGames.CatVillage.Gameplay
             }
         }
 
-        private void EnterRegion(RegionDefinition definition, string spawnId)
+        // 저장된 지역을 띄우고 저장된 칸(쓸 수 없으면 가까운 칸, 그것도 없으면 그 지역의 기본 스폰)에 놓는다.
+        // 그 지역에 기본 스폰이 없으면 false 를 돌려주고, 부른 쪽이 시작 지역으로 물러난다.
+        private bool TryEnterSavedLocation(RegionDefinition definition)
         {
-            if (_currentRegion != null)
+            SpawnRegion(definition);
+            if (!_currentRegion.TryGetDefaultSpawnPosition(out Vector3 anchor))
             {
-                Destroy(_currentRegion.gameObject);
+                return false;
             }
 
-            _currentRegion = Instantiate(definition.Prefab, transform);
-            _currentRegion.name = definition.Prefab.name;
+            Vector3 position = anchor;
+            Vector2Int anchorCell = _currentRegion.WorldToCell(anchor);
+            if (SavedLocationResolver.TryResolve(
+                    _currentRegion.WalkGrid, _pathfinder, _savedCell, anchorCell, out Vector2Int cell))
+            {
+                position = _currentRegion.CellToWorld(cell);
+                if (cell != _savedCell)
+                {
+                    CatLog.Warn("[World] SavedLocationFallback: 저장된 칸을 쓸 수 없어 가까운 칸에 놓는다: " + _savedCell, this);
+                }
+            }
+            else
+            {
+                CatLog.Warn("[World] SavedLocationFallback: 저장된 칸을 쓸 수 없어 기본 스폰에 놓는다: " + _savedCell, this);
+            }
 
+            PlacePlayer(position);
+            AnnounceRegion();
+            return true;
+        }
+
+        private void EnterRegion(RegionDefinition definition, string spawnId)
+        {
+            SpawnRegion(definition);
             if (!_currentRegion.TryGetSpawnPosition(spawnId, out Vector3 spawnPosition))
             {
                 CatLog.Error("지역 " + definition.Id + " 에 스폰 지점이 없다: " + spawnId, this);
                 spawnPosition = _currentRegion.WorldBounds.center;
             }
 
-            _player.Teleport(spawnPosition);
+            PlacePlayer(spawnPosition);
+            AnnounceRegion();
+        }
+
+        private void SpawnRegion(RegionDefinition definition)
+        {
+            if (_currentRegion != null)
+            {
+                // Destroy 는 프레임 끝에 일어난다. 그때까지 이전 지역이 검색에 잡히지 않게 먼저 끈다.
+                _currentRegion.gameObject.SetActive(false);
+                Destroy(_currentRegion.gameObject);
+            }
+
+            _currentRegion = Instantiate(definition.Prefab, transform);
+            _currentRegion.name = definition.Prefab.name;
+            _currentDefinition = definition;
+        }
+
+        private void PlacePlayer(Vector3 position)
+        {
+            _player.Teleport(position);
             _cameraFollow.SetBounds(_currentRegion.WorldBounds);
             _cameraFollow.SnapToTarget();
+        }
 
-            RegionChanged?.Invoke(_currentRegion);
+        private void AnnounceRegion()
+        {
+            _bus.Publish(new RegionEntered(_currentDefinition.Id, _currentDefinition.IsIndoor));
         }
     }
 }

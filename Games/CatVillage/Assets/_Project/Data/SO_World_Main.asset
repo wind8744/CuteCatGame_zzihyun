@@ -15,5 +15,8 @@ MonoBehaviour:
   _regions:
   - {fileID: 11400000, guid: 53fda7e44066d41e0bdfe2f16d9de968, type: 2}
   - {fileID: 11400000, guid: 4ba1f5d1098f743a5b3b53353226be89, type: 2}
+  - {fileID: 11400000, guid: 61683f97f7bb84493a4b4d208fb97e6b, type: 2}
   _startRegion: {fileID: 11400000, guid: 53fda7e44066d41e0bdfe2f16d9de968, type: 2}
   _startSpawnId: Start
+  _homeRegion: {fileID: 11400000, guid: 61683f97f7bb84493a4b4d208fb97e6b, type: 2}
+  _wakeSpawnId: BedSide

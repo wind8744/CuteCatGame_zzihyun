@@ -1,0 +1,753 @@
+using System;
+using System.Collections.Generic;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.Tilemaps;
+using CatGames.CatVillage.Gameplay;
+using static CatGames.CatVillage.Editor.EditorAssetUtil;
+using Object = UnityEngine.Object;
+
+namespace CatGames.CatVillage.Editor
+{
+    /// <summary>
+    /// 지역의 지도(문자열 격자)와 그 검증, 지역 프리팹 조립. 글자는 그 지역의 마커 표에서 먼저 찾고 없으면 공통 지형 표에서 찾는다.
+    /// 맨 윗줄이 북쪽이고 칸 좌표는 왼쪽 아래가 (0, 0) 이다.
+    /// </summary>
+    internal static class PlaceholderRegions
+    {
+        internal const string EnvironmentPrefabsFolder = PlaceholderWorldBuilder.ProjectRoot + "/Prefabs/Environment";
+
+        internal const string VillageId = "Village";
+        internal const string FarmId = "Farm";
+        internal const string HomeId = "Home";
+        internal const string StartSpawnId = "Start";
+        internal const string FromFarmSpawnId = "FromFarm";
+        internal const string FromVillageSpawnId = "FromVillage";
+        internal const string FromHomeSpawnId = "FromHome";
+        internal const string BedSideSpawnId = "BedSide";
+
+        // 공통 지형 표의 글자를 걸을 수 있는지로 나눈 것. Validate 는 타일 에셋이 생기기 전에 돌기 때문에 글자만으로 판단한다.
+        // TryGetTerrain 의 case 와 같아야 하고, 어긋나면 GetTerrain 이 조립을 멈춘다.
+        private const string WalkableTerrain = "gpsoPD";
+        private const string BlockedTerrain = "wTHfW";
+
+        // 마커의 바닥으로만 쓰는 글자. 지도에 직접 쓰지 않는다.
+        private const string MarkerOnlyTerrain = "PD";
+
+        /// <summary>세 지역의 지도. Village, Farm, Home 순서다.</summary>
+        internal static RegionSpec[] CreateSpecs()
+        {
+            return new[] { CreateVillageSpec(), CreateFarmSpec(), CreateHomeSpec() };
+        }
+
+        /// <summary>지도와 마커가 서로 맞는지 확인한다. 하나라도 어긋나면 InvalidOperationException 이다. 에셋을 건드리지 않는다.</summary>
+        internal static void Validate(RegionSpec[] specs)
+        {
+            var regionIds = new HashSet<string>();
+            for (int i = 0; i < specs.Length; i++)
+            {
+                RegionSpec spec = specs[i];
+                if (string.IsNullOrEmpty(spec.Id))
+                {
+                    throw new InvalidOperationException(i + "번째 지역에 id 가 없다");
+                }
+
+                if (!regionIds.Add(spec.Id))
+                {
+                    throw Invalid(spec, "지역 id 가 겹친다");
+                }
+
+                ValidateRows(spec);
+                ValidateMarkers(spec);
+                ValidateSpawns(spec);
+            }
+
+            // 다른 지역을 가리키는 규칙은 모든 지역이 혼자서 맞는 것을 확인한 뒤에 본다.
+            for (int i = 0; i < specs.Length; i++)
+            {
+                ValidatePortals(specs[i], specs);
+                ValidateBeds(specs[i]);
+            }
+
+            RequireSpawn(specs, VillageId, StartSpawnId);
+            RequireSpawn(specs, HomeId, BedSideSpawnId);
+
+            RegionSpec home = FindSpec(specs, HomeId);
+            int homeBedCount = CountMarkers(home, MarkerKind.Bed);
+            if (homeBedCount != 1)
+            {
+                throw Invalid(home, "침대가 정확히 하나가 아니다: " + homeBedCount);
+            }
+        }
+
+        /// <summary>공통 지형 표. 글자 하나가 Ground 타일 하나와 (막힌 칸이면) Obstacles 타일 하나를 정한다.</summary>
+        internal static bool TryGetTerrain(char symbol, PlaceholderArt.TileSet tiles, out Tile ground, out Tile obstacle)
+        {
+            obstacle = null;
+            switch (symbol)
+            {
+                case 'g':
+                    ground = tiles.Grass;
+                    return true;
+                case 'p':
+                    ground = tiles.Path;
+                    return true;
+                case 's':
+                    ground = tiles.Soil;
+                    return true;
+                case 'w':
+                    ground = tiles.Grass;
+                    obstacle = tiles.Water;
+                    return true;
+                case 'T':
+                    ground = tiles.Grass;
+                    obstacle = tiles.Tree;
+                    return true;
+                case 'H':
+                    ground = tiles.Grass;
+                    obstacle = tiles.Wall;
+                    return true;
+                case 'f':
+                    ground = tiles.Grass;
+                    obstacle = tiles.Fence;
+                    return true;
+                case 'o':
+                    ground = tiles.Floor;
+                    return true;
+                case 'W':
+                    ground = tiles.Floor;
+                    obstacle = tiles.InnerWall;
+                    return true;
+                case 'P':
+                    ground = tiles.Portal;
+                    return true;
+                case 'D':
+                    ground = tiles.Door;
+                    return true;
+                default:
+                    ground = null;
+                    return false;
+            }
+        }
+
+        /// <summary>지역 프리팹을 조립해 저장한다. Validate 를 통과한 지도만 받는다.</summary>
+        internal static Region BuildRegionPrefab(RegionSpec spec, PlaceholderArt.TileSet tiles)
+        {
+            int height = spec.Rows.Length;
+            int width = spec.Rows[0].Length;
+
+            var root = new GameObject(spec.PrefabName);
+            var region = root.AddComponent<Region>();
+
+            var gridObject = new GameObject("Grid");
+            gridObject.transform.SetParent(root.transform, false);
+            var grid = gridObject.AddComponent<Grid>();
+
+            Tilemap ground = CreateTilemap(gridObject.transform, "Ground", 0);
+            Tilemap obstacles = CreateTilemap(gridObject.transform, "Obstacles", 1);
+
+            Transform spawnsRoot = CreateGroup(root.transform, "Spawns");
+            Transform portalsRoot = CreateGroup(root.transform, "Portals");
+            Transform interactablesRoot = CreateGroup(root.transform, "Interactables");
+
+            var spawns = new List<Object>();
+            var portals = new List<Object>();
+            var interactables = new List<Object>();
+
+            for (int row = 0; row < height; row++)
+            {
+                string line = spec.Rows[row];
+                for (int x = 0; x < width; x++)
+                {
+                    int y = height - 1 - row;
+                    var cell = new Vector3Int(x, y, 0);
+                    var center = new Vector3(x + 0.5f, y + 0.5f, 0f);
+
+                    MarkerSpec marker = FindMarker(spec, line[x]);
+                    char terrain = marker != null ? marker.Ground : line[x];
+                    GetTerrain(spec, terrain, tiles, out Tile groundTile, out Tile obstacleTile);
+                    ground.SetTile(cell, groundTile);
+                    if (obstacleTile != null)
+                    {
+                        obstacles.SetTile(cell, obstacleTile);
+                    }
+
+                    if (marker == null)
+                    {
+                        continue;
+                    }
+
+                    switch (marker.Kind)
+                    {
+                        case MarkerKind.Spawn:
+                            spawns.Add(CreateSpawn(spawnsRoot, marker.SpawnId, center));
+                            break;
+                        case MarkerKind.Portal:
+                            portals.Add(CreatePortal(portalsRoot, marker, center));
+                            break;
+                        case MarkerKind.Bed:
+                            // 침대 칸은 막힌 칸이다. 고양이는 옆 칸까지만 간다.
+                            obstacles.SetTile(cell, tiles.Bed);
+                            interactables.Add(CreateBed(interactablesRoot, center));
+                            break;
+                        default:
+                            throw Invalid(spec, "모르는 마커 종류다: " + marker.Kind);
+                    }
+                }
+            }
+
+            SetString(region, "_id", spec.Id);
+            SetObject(region, "_grid", grid);
+            SetObject(region, "_ground", ground);
+            SetObject(region, "_obstacles", obstacles);
+            SetObjectArray(region, "_spawnPoints", spawns);
+            SetObjectArray(region, "_portals", portals);
+            SetString(region, "_defaultSpawnId", spec.DefaultSpawnId);
+            SetObjectArray(region, "_interactables", interactables);
+
+            string path = EnvironmentPrefabsFolder + "/" + spec.PrefabName + ".prefab";
+            GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, path);
+            Object.DestroyImmediate(root);
+            return prefab.GetComponent<Region>();
+        }
+
+        // ------------------------------------------------------------------ 지도
+
+        // M1 과 같다. 기존 테스트가 포털이 하나라는 점과 Start·FromFarm 의 위치에 기댄다.
+        private static RegionSpec CreateVillageSpec()
+        {
+            return new RegionSpec
+            {
+                Id = VillageId,
+                PrefabName = "P_Region_Village",
+                IsIndoor = false,
+                DefaultSpawnId = StartSpawnId,
+                Rows = new[]
+                {
+                    "TTTTTTTTTTTTTTTTTTTTTTTT",
+                    "TggggggggggggTTggggggggT",
+                    "TggHHHHggggggggggHHHHggT",
+                    "TggHHHHggggggggggHHHHggT",
+                    "TggggpgggggwwwgggggpgggT",
+                    "TggggpgggggwwwgggggpgggT",
+                    "Tpppppppppppppppppppppa1",
+                    "TggggpgggggggggggggpgggT",
+                    "TggggpggffffffgggggpgggT",
+                    "TggggpggfssssfgggggpgggT",
+                    "TggggSggfssssfgggggpgggT",
+                    "TggggggggggggggggggggggT",
+                    "TggTggggggTgggggTggggggT",
+                    "TTTTTTTTTTTTTTTTTTTTTTTT",
+                },
+                Markers = new[]
+                {
+                    MarkerSpec.Spawn('S', 'p', StartSpawnId),
+                    MarkerSpec.Spawn('a', 'p', FromFarmSpawnId),
+                    MarkerSpec.Portal('1', 'P', FarmId, FromVillageSpawnId),
+                },
+            };
+        }
+
+        // 오른쪽 아래의 집(H)은 아랫줄 가운데가 문(2)이고, 길이 문 앞(b)까지 이어진다.
+        private static RegionSpec CreateFarmSpec()
+        {
+            return new RegionSpec
+            {
+                Id = FarmId,
+                PrefabName = "P_Region_Farm",
+                IsIndoor = false,
+                DefaultSpawnId = FromVillageSpawnId,
+                Rows = new[]
+                {
+                    "TTTTTTTTTTTTTTTTTTTT",
+                    "TggggggggggggggggggT",
+                    "TggssssssggggwwwwggT",
+                    "TggssssssggggwwwwggT",
+                    "TggssssssggggwwwwggT",
+                    "TggggggggggggggggggT",
+                    "1apppppppppppppggggT",
+                    "TgggggggggggggpggggT",
+                    "TggffffffgggggpHHHgT",
+                    "TgggggggggggggpH2HgT",
+                    "TgggggggggggggppbggT",
+                    "TTTTTTTTTTTTTTTTTTTT",
+                },
+                Markers = new[]
+                {
+                    MarkerSpec.Portal('1', 'P', VillageId, FromFarmSpawnId),
+                    MarkerSpec.Spawn('a', 'p', FromVillageSpawnId),
+                    MarkerSpec.Portal('2', 'D', HomeId, FromFarmSpawnId),
+
+                    // 문 바로 아래. 집에서 나오자마자 문을 다시 밟지 않는다.
+                    MarkerSpec.Spawn('b', 'p', FromHomeSpawnId),
+                },
+            };
+        }
+
+        // 화면보다 작은 실내. 침대(B) 바로 아래가 강제 취침 뒤 깨어나는 자리(b)다.
+        private static RegionSpec CreateHomeSpec()
+        {
+            return new RegionSpec
+            {
+                Id = HomeId,
+                PrefabName = "P_Region_Home",
+                IsIndoor = true,
+                DefaultSpawnId = FromFarmSpawnId,
+                Rows = new[]
+                {
+                    "WWWWWWWWW",
+                    "WBooooooW",
+                    "WbooooooW",
+                    "WoooooooW",
+                    "WoooooooW",
+                    "WoooaoooW",
+                    "WWWW1WWWW",
+                },
+                Markers = new[]
+                {
+                    MarkerSpec.Bed('B', 'o'),
+                    MarkerSpec.Spawn('b', 'o', BedSideSpawnId),
+                    MarkerSpec.Spawn('a', 'o', FromFarmSpawnId),
+                    MarkerSpec.Portal('1', 'D', FarmId, FromHomeSpawnId),
+                },
+            };
+        }
+
+        // ------------------------------------------------------------------ 검증
+
+        private static void ValidateRows(RegionSpec spec)
+        {
+            if (spec.Rows == null || spec.Rows.Length == 0 || string.IsNullOrEmpty(spec.Rows[0]))
+            {
+                throw Invalid(spec, "지도가 비어 있다");
+            }
+
+            int width = spec.Rows[0].Length;
+            for (int row = 0; row < spec.Rows.Length; row++)
+            {
+                string line = spec.Rows[row];
+                if (line == null || line.Length != width)
+                {
+                    throw Invalid(
+                        spec, row + "번째 줄 길이가 다르다: " + (line == null ? 0 : line.Length) + " != " + width);
+                }
+            }
+        }
+
+        private static void ValidateMarkers(RegionSpec spec)
+        {
+            if (spec.Markers == null)
+            {
+                throw Invalid(spec, "마커 표가 없다");
+            }
+
+            var symbols = new HashSet<char>();
+            for (int i = 0; i < spec.Markers.Length; i++)
+            {
+                MarkerSpec marker = spec.Markers[i];
+                if (IsTerrain(marker.Symbol))
+                {
+                    throw Invalid(spec, "마커 글자가 지형 글자와 겹친다: '" + marker.Symbol + "'");
+                }
+
+                if (!symbols.Add(marker.Symbol))
+                {
+                    throw Invalid(spec, "마커 글자가 겹친다: '" + marker.Symbol + "'");
+                }
+
+                if (!IsWalkableTerrain(marker.Ground))
+                {
+                    throw Invalid(
+                        spec, "마커 '" + marker.Symbol + "' 의 바닥이 걸을 수 있는 지형이 아니다: '" + marker.Ground + "'");
+                }
+            }
+
+            for (int row = 0; row < spec.Rows.Length; row++)
+            {
+                string line = spec.Rows[row];
+                for (int x = 0; x < line.Length; x++)
+                {
+                    char symbol = line[x];
+                    if (symbols.Contains(symbol))
+                    {
+                        continue;
+                    }
+
+                    if (!IsTerrain(symbol))
+                    {
+                        throw Invalid(spec, "모르는 글자가 있다: '" + symbol + "'");
+                    }
+
+                    if (MarkerOnlyTerrain.IndexOf(symbol) >= 0)
+                    {
+                        throw Invalid(spec, "마커의 바닥으로만 쓰는 글자가 지도에 직접 나온다: '" + symbol + "'");
+                    }
+                }
+            }
+
+            for (int i = 0; i < spec.Markers.Length; i++)
+            {
+                int count = CountSymbol(spec, spec.Markers[i].Symbol);
+                if (count != 1)
+                {
+                    throw Invalid(
+                        spec, "마커 '" + spec.Markers[i].Symbol + "' 가 지도에 정확히 한 번 나오지 않는다: " + count);
+                }
+            }
+        }
+
+        private static void ValidateSpawns(RegionSpec spec)
+        {
+            var spawnIds = new HashSet<string>();
+            for (int i = 0; i < spec.Markers.Length; i++)
+            {
+                MarkerSpec marker = spec.Markers[i];
+                if (marker.Kind != MarkerKind.Spawn)
+                {
+                    continue;
+                }
+
+                if (string.IsNullOrEmpty(marker.SpawnId) || !spawnIds.Add(marker.SpawnId))
+                {
+                    throw Invalid(spec, "스폰 id 가 없거나 겹친다: " + marker.SpawnId);
+                }
+            }
+
+            if (!HasSpawn(spec, spec.DefaultSpawnId))
+            {
+                throw Invalid(spec, "기본 스폰이 이 지역에 없다: " + spec.DefaultSpawnId);
+            }
+        }
+
+        private static void ValidatePortals(RegionSpec spec, RegionSpec[] specs)
+        {
+            var targetRegionIds = new HashSet<string>();
+            for (int i = 0; i < spec.Markers.Length; i++)
+            {
+                MarkerSpec marker = spec.Markers[i];
+                if (marker.Kind != MarkerKind.Portal)
+                {
+                    continue;
+                }
+
+                RegionSpec target = FindSpec(specs, marker.TargetRegionId);
+                if (target == null)
+                {
+                    throw Invalid(spec, "포털의 대상 지역이 없다: " + marker.TargetRegionId);
+                }
+
+                if (!HasSpawn(target, marker.TargetSpawnId))
+                {
+                    throw Invalid(
+                        spec, "포털의 대상 스폰이 없다: " + marker.TargetRegionId + "/" + marker.TargetSpawnId);
+                }
+
+                // 오브젝트 이름 Portal_To<Region> 이 한 지역 안에서 유일해야 한다.
+                if (!targetRegionIds.Add(marker.TargetRegionId))
+                {
+                    throw Invalid(spec, "같은 지역으로 가는 포털이 둘 이상이다: " + marker.TargetRegionId);
+                }
+            }
+        }
+
+        // 침대는 막힌 칸이라 옆 칸에서 쓴다. 옆에 설 자리가 있어야 하고, 그 자리가 포털이면 다가가다 지역이 바뀐다.
+        private static void ValidateBeds(RegionSpec spec)
+        {
+            for (int i = 0; i < spec.Markers.Length; i++)
+            {
+                MarkerSpec marker = spec.Markers[i];
+                if (marker.Kind != MarkerKind.Bed)
+                {
+                    continue;
+                }
+
+                Vector2Int cell = FindCell(spec, marker.Symbol);
+                bool hasWalkableNeighbour = false;
+                for (int dy = -1; dy <= 1; dy++)
+                {
+                    for (int dx = -1; dx <= 1; dx++)
+                    {
+                        if (dx == 0 && dy == 0)
+                        {
+                            continue;
+                        }
+
+                        int x = cell.x + dx;
+                        int y = cell.y + dy;
+                        if (IsPortalCell(spec, x, y))
+                        {
+                            throw Invalid(spec, "침대 옆 칸이 포털이다: (" + x + ", " + y + ")");
+                        }
+
+                        hasWalkableNeighbour |= IsWalkableCell(spec, x, y);
+                    }
+                }
+
+                if (!hasWalkableNeighbour)
+                {
+                    throw Invalid(spec, "침대 옆에 걸을 수 있는 칸이 없다: (" + cell.x + ", " + cell.y + ")");
+                }
+            }
+        }
+
+        private static void RequireSpawn(RegionSpec[] specs, string regionId, string spawnId)
+        {
+            RegionSpec spec = FindSpec(specs, regionId);
+            if (spec == null)
+            {
+                throw new InvalidOperationException("지역이 없다: " + regionId);
+            }
+
+            if (!HasSpawn(spec, spawnId))
+            {
+                throw Invalid(spec, "스폰이 없다: " + spawnId);
+            }
+        }
+
+        private static bool IsTerrain(char symbol)
+        {
+            return IsWalkableTerrain(symbol) || BlockedTerrain.IndexOf(symbol) >= 0;
+        }
+
+        private static bool IsWalkableTerrain(char symbol)
+        {
+            return WalkableTerrain.IndexOf(symbol) >= 0;
+        }
+
+        private static RegionSpec FindSpec(RegionSpec[] specs, string regionId)
+        {
+            for (int i = 0; i < specs.Length; i++)
+            {
+                if (specs[i].Id == regionId)
+                {
+                    return specs[i];
+                }
+            }
+
+            return null;
+        }
+
+        private static MarkerSpec FindMarker(RegionSpec spec, char symbol)
+        {
+            for (int i = 0; i < spec.Markers.Length; i++)
+            {
+                if (spec.Markers[i].Symbol == symbol)
+                {
+                    return spec.Markers[i];
+                }
+            }
+
+            return null;
+        }
+
+        private static bool HasSpawn(RegionSpec spec, string spawnId)
+        {
+            for (int i = 0; i < spec.Markers.Length; i++)
+            {
+                if (spec.Markers[i].Kind == MarkerKind.Spawn && spec.Markers[i].SpawnId == spawnId)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static int CountMarkers(RegionSpec spec, MarkerKind kind)
+        {
+            int count = 0;
+            for (int i = 0; i < spec.Markers.Length; i++)
+            {
+                if (spec.Markers[i].Kind == kind)
+                {
+                    count++;
+                }
+            }
+
+            return count;
+        }
+
+        private static int CountSymbol(RegionSpec spec, char symbol)
+        {
+            int count = 0;
+            for (int row = 0; row < spec.Rows.Length; row++)
+            {
+                string line = spec.Rows[row];
+                for (int x = 0; x < line.Length; x++)
+                {
+                    if (line[x] == symbol)
+                    {
+                        count++;
+                    }
+                }
+            }
+
+            return count;
+        }
+
+        // 지도에 정확히 한 번 나오는 글자의 칸.
+        private static Vector2Int FindCell(RegionSpec spec, char symbol)
+        {
+            for (int row = 0; row < spec.Rows.Length; row++)
+            {
+                int x = spec.Rows[row].IndexOf(symbol);
+                if (x >= 0)
+                {
+                    return new Vector2Int(x, spec.Rows.Length - 1 - row);
+                }
+            }
+
+            throw Invalid(spec, "지도에 없는 글자다: '" + symbol + "'");
+        }
+
+        private static bool TryGetSymbol(RegionSpec spec, int x, int y, out char symbol)
+        {
+            int row = spec.Rows.Length - 1 - y;
+            if (row < 0 || row >= spec.Rows.Length || x < 0 || x >= spec.Rows[row].Length)
+            {
+                symbol = default;
+                return false;
+            }
+
+            symbol = spec.Rows[row][x];
+            return true;
+        }
+
+        private static bool IsWalkableCell(RegionSpec spec, int x, int y)
+        {
+            if (!TryGetSymbol(spec, x, y, out char symbol))
+            {
+                return false;
+            }
+
+            // 마커의 바닥은 걸을 수 있는 지형이다 (ValidateMarkers). 침대만 그 위를 막는다.
+            MarkerSpec marker = FindMarker(spec, symbol);
+            return marker != null ? marker.Kind != MarkerKind.Bed : IsWalkableTerrain(symbol);
+        }
+
+        private static bool IsPortalCell(RegionSpec spec, int x, int y)
+        {
+            if (!TryGetSymbol(spec, x, y, out char symbol))
+            {
+                return false;
+            }
+
+            MarkerSpec marker = FindMarker(spec, symbol);
+            return marker != null && marker.Kind == MarkerKind.Portal;
+        }
+
+        private static InvalidOperationException Invalid(RegionSpec spec, string problem)
+        {
+            return new InvalidOperationException(spec.Id + " 지역의 지도가 틀렸다. " + problem);
+        }
+
+        // ------------------------------------------------------------------ 프리팹 조립
+
+        private static void GetTerrain(
+            RegionSpec spec, char symbol, PlaceholderArt.TileSet tiles, out Tile ground, out Tile obstacle)
+        {
+            if (!TryGetTerrain(symbol, tiles, out ground, out obstacle)
+                || (obstacle == null) != IsWalkableTerrain(symbol))
+            {
+                throw Invalid(spec, "지형 표의 글자 목록과 타일 표가 어긋난다: '" + symbol + "'");
+            }
+        }
+
+        private static Transform CreateGroup(Transform parent, string name)
+        {
+            var groupObject = new GameObject(name);
+            groupObject.transform.SetParent(parent, false);
+            return groupObject.transform;
+        }
+
+        private static Tilemap CreateTilemap(Transform parent, string name, int sortingOrder)
+        {
+            var tilemapObject = new GameObject(name);
+            tilemapObject.transform.SetParent(parent, false);
+            var tilemap = tilemapObject.AddComponent<Tilemap>();
+            var renderer = tilemapObject.AddComponent<TilemapRenderer>();
+            renderer.sortingOrder = sortingOrder;
+            return tilemap;
+        }
+
+        private static SpawnPoint CreateSpawn(Transform parent, string id, Vector3 position)
+        {
+            var spawnObject = new GameObject("Spawn_" + id);
+            spawnObject.transform.SetParent(parent, false);
+            spawnObject.transform.localPosition = position;
+            var spawn = spawnObject.AddComponent<SpawnPoint>();
+            SetString(spawn, "_id", id);
+            return spawn;
+        }
+
+        private static RegionPortal CreatePortal(Transform parent, MarkerSpec marker, Vector3 position)
+        {
+            var portalObject = new GameObject("Portal_To" + marker.TargetRegionId);
+            portalObject.transform.SetParent(parent, false);
+            portalObject.transform.localPosition = position;
+            var portal = portalObject.AddComponent<RegionPortal>();
+            SetString(portal, "_targetRegionId", marker.TargetRegionId);
+            SetString(portal, "_targetSpawnId", marker.TargetSpawnId);
+            return portal;
+        }
+
+        private static Bed CreateBed(Transform parent, Vector3 position)
+        {
+            var bedObject = new GameObject("Bed");
+            bedObject.transform.SetParent(parent, false);
+            bedObject.transform.localPosition = position;
+            return bedObject.AddComponent<Bed>();
+        }
+
+        internal enum MarkerKind
+        {
+            Spawn = 0,
+            Portal = 1,
+            Bed = 2,
+        }
+
+        /// <summary>지도의 글자 하나가 만드는 오브젝트. 그 칸의 바닥은 Ground 가 가리키는 지형 글자다.</summary>
+        internal sealed class MarkerSpec
+        {
+            public char Symbol { get; private set; }
+            public MarkerKind Kind { get; private set; }
+            public char Ground { get; private set; }
+            public string SpawnId { get; private set; }
+            public string TargetRegionId { get; private set; }
+            public string TargetSpawnId { get; private set; }
+
+            public static MarkerSpec Spawn(char symbol, char ground, string spawnId)
+            {
+                return new MarkerSpec { Symbol = symbol, Kind = MarkerKind.Spawn, Ground = ground, SpawnId = spawnId };
+            }
+
+            public static MarkerSpec Portal(char symbol, char ground, string targetRegionId, string targetSpawnId)
+            {
+                return new MarkerSpec
+                {
+                    Symbol = symbol,
+                    Kind = MarkerKind.Portal,
+                    Ground = ground,
+                    TargetRegionId = targetRegionId,
+                    TargetSpawnId = targetSpawnId,
+                };
+            }
+
+            public static MarkerSpec Bed(char symbol, char ground)
+            {
+                return new MarkerSpec { Symbol = symbol, Kind = MarkerKind.Bed, Ground = ground };
+            }
+        }
+
+        /// <summary>지역 하나의 지도와 마커 표.</summary>
+        internal sealed class RegionSpec
+        {
+            public string Id { get; set; }
+            public string PrefabName { get; set; }
+            public bool IsIndoor { get; set; }
+            public string DefaultSpawnId { get; set; }
+            public string[] Rows { get; set; }
+            public MarkerSpec[] Markers { get; set; }
+        }
+    }
+}

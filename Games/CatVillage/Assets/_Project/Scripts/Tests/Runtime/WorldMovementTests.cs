@@ -2,25 +2,22 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
-using CatGames.CatVillage.Core;
-using CatGames.CatVillage.Gameplay;
-using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
+using CatGames.CatVillage.Core;
+using CatGames.CatVillage.Gameplay;
+using NUnit.Framework;
 using Object = UnityEngine.Object;
 
 namespace CatGames.CatVillage.Tests
 {
-    public sealed class WorldMovementTests
+    public sealed class WorldMovementTests : SceneTestBase
     {
         private const float TestTimeScale = 8f;
         private const float ArriveTolerance = 0.01f;
         private const string StartSpawnId = "Start";
         private const string FromFarmSpawnId = "FromFarm";
-        private const string CaptureDirectoryVariable = "CATVILLAGE_CAPTURE_DIR";
-        private const int CaptureWidth = 1334;
-        private const int CaptureHeight = 750;
 
         private WorldController _world;
         private PlayerController _player;
@@ -133,22 +130,22 @@ namespace CatGames.CatVillage.Tests
         [UnityTest]
         public IEnumerator Capture_SavesScreenshotsWhenRequested()
         {
-            string directory = Environment.GetEnvironmentVariable(CaptureDirectoryVariable);
+            string directory = Environment.GetEnvironmentVariable(PlayModeTestHelpers.CaptureDirectoryVariable);
             if (string.IsNullOrEmpty(directory))
             {
-                Assert.Ignore(CaptureDirectoryVariable + " 환경 변수가 없어 화면 캡처를 건너뛴다");
+                Assert.Ignore(PlayModeTestHelpers.CaptureDirectoryVariable + " 환경 변수가 없어 화면 캡처를 건너뛴다");
             }
 
             Directory.CreateDirectory(directory);
             Region village = _world.CurrentRegion;
             yield return null;
-            Capture(Path.Combine(directory, "1_village_start.png"));
+            PlayModeTestHelpers.Capture(Path.Combine(directory, "1_village_start.png"), false);
 
             Assert.IsTrue(village.TryGetSpawnPosition(FromFarmSpawnId, out Vector3 nearPortal));
             Assert.IsTrue(_player.RequestMoveTo(nearPortal));
             yield return PlayModeTestHelpers.WaitUntil(
                 () => Vector3.Distance(_player.transform.position, nearPortal) < 6f, "포털 근처까지 이동");
-            Capture(Path.Combine(directory, "2_village_walking.png"));
+            PlayModeTestHelpers.Capture(Path.Combine(directory, "2_village_walking.png"), false);
             yield return WalkUntilStopped(village);
 
             RegionPortal portal = Object.FindAnyObjectByType<RegionPortal>();
@@ -157,7 +154,7 @@ namespace CatGames.CatVillage.Tests
             yield return PlayModeTestHelpers.WaitUntil(
                 () => _world.CurrentRegion.Id == targetRegionId && !_world.IsTransitioning, "지역 전환");
             yield return null;
-            Capture(Path.Combine(directory, "3_farm_arrived.png"));
+            PlayModeTestHelpers.Capture(Path.Combine(directory, "3_farm_arrived.png"), false);
         }
 
         private IEnumerator LoadGameScene()
@@ -221,31 +218,6 @@ namespace CatGames.CatVillage.Tests
         {
             Assert.AreEqual(expected.x, actual.x, ArriveTolerance, "x 좌표");
             Assert.AreEqual(expected.y, actual.y, ArriveTolerance, "y 좌표");
-        }
-
-        private void Capture(string path)
-        {
-            Camera camera = Camera.main;
-            CameraFollow follow = camera.GetComponent<CameraFollow>();
-            var renderTexture = new RenderTexture(CaptureWidth, CaptureHeight, 24);
-            RenderTexture previousActive = RenderTexture.active;
-
-            camera.targetTexture = renderTexture;
-            follow.SnapToTarget();
-            camera.Render();
-
-            RenderTexture.active = renderTexture;
-            var texture = new Texture2D(CaptureWidth, CaptureHeight, TextureFormat.RGB24, false);
-            texture.ReadPixels(new Rect(0, 0, CaptureWidth, CaptureHeight), 0, 0);
-            texture.Apply();
-            File.WriteAllBytes(path, texture.EncodeToPNG());
-
-            RenderTexture.active = previousActive;
-            camera.targetTexture = null;
-            follow.SnapToTarget();
-            Object.Destroy(texture);
-            renderTexture.Release();
-            Object.Destroy(renderTexture);
         }
     }
 }
