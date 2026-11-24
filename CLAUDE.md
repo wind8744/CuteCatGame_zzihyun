@@ -75,8 +75,8 @@ Shared/com.catgames.core/
 |---|---|---|
 | `core` | `Services` 서비스 로케이터 (`CatGames.Core`) | 완료 |
 | `core` | `ISceneFlow` / `SceneFlow` 씬 전환 (`CatGames.Core.Scenes`) | 완료 |
-| `core` | 타입 안전 이벤트 버스 (`Events`) | 예정 |
-| `core` | `ISaveable`, 세이브 시스템 (`Save`) | 예정 |
+| `core` | 타입 안전 이벤트 버스 `EventBus` (`CatGames.Core.Events`) | 완료 |
+| `core` | `ISaveable`, `SaveSystem` 세이브 시스템 (`CatGames.Core.Save`) | 완료 |
 | `core` | `CatLog` 로깅 래퍼 (`CatGames.Core`) | 완료 |
 | `core` | 오브젝트 풀 (`Pooling`), 오디오 (`Audio`) | 예정 |
 | `cats` | `CatDefinition` ScriptableObject | 예정 |
@@ -277,7 +277,8 @@ namespace CatGames.CatRunner.Gameplay
 - `[RequireComponent]`로 의존 컴포넌트를 명시한다.
 - 문자열 비교 태그/애니메이터 파라미터는 `Animator.StringToHash`, `CompareTag`를 쓴다.
 - `Update`에서 매 프레임 할당(`new`, LINQ, 문자열 보간, 박싱) 금지. 리스트는 재사용한다.
-- 코루틴보다 `async Awaitable`. 취소는 `destroyCancellationToken` 사용.
+- 코루틴보다 `async Awaitable`. 취소는 `destroyCancellationToken` 사용 (파괴된 뒤에는 읽을 수 없으므로 첫 `await` 전에 지역 변수에 담는다).
+- Unity 메시지(`Start` 등)와 이벤트·버튼 핸들러는 `async Awaitable` 로 선언하지 않는다. 그 안에서 난 예외가 기록 없이 사라진다 (Unity 6.6 에서 실측). `await` 가 필요하면 `async void` 로 선언하고 본문을 `try`/`catch` 로 감싸 `CatLog.Exception` 으로 남긴다. 그 밖의 비동기 메서드는 `Awaitable` 을 돌려주고 호출한 쪽이 `await` 한다.
 
 ### 5.2 아키텍처
 
@@ -382,6 +383,8 @@ namespace CatGames.CatRunner.Gameplay
 - 테스트 asmdef는 `UnityEngine.TestRunner`, `UnityEditor.TestRunner`를 참조하고 `precompiledReferences`에 `nunit.framework.dll`을 지정하며 `UNITY_INCLUDE_TESTS` 제약을 건다. 폐기된 `optionalUnityReferences`는 쓰지 않는다. `Shared/com.catgames.core/Tests/`의 asmdef를 본보기로 삼는다.
 - PlayMode 테스트는 실제 씬(`Boot`, `Title`, `Game`)을 불러와 검증한다. 화면을 그리는 테스트가 있으면 `-nographics` 없이 실행한다.
 - 입력 테스트는 `InputTestFixture`를 쓰지 않는다 (이 버전에서 플레이 모드 내부 오류가 난다). 가상 기기를 `InputSystem.AddDevice`로 추가하고 `InputSystem.QueueStateEvent`로 상태를 넣는다. `Games/CatVillage`의 `TapInputTests`를 본보기로 삼는다.
+- 세이브를 읽거나 쓰는 씬을 띄우는 PlayMode 테스트는 씬을 불러오기 전에 임시 폴더의 `SaveSystem` 을 `Services` 에 올린다. 어떤 테스트도 실제 `Application.persistentDataPath` 를 읽거나 쓰지 않는다. 테스트가 끝나면 `Time.timeScale` 과 가상 입력 기기를 되돌리고 씬의 오브젝트를 비운다. `Games/CatVillage` 의 `SceneTestBase` 를 본보기로 삼는다.
+- 배치 모드의 PlayMode 테스트는 프레임 속도 제한이 없으면 초당 수천 프레임으로 돌고, `OnApplicationFocus`/`OnApplicationPause` 가 오지 않는다. 그래서 프레임 수가 아니라 조건이나 실제 시간으로 기다리고, 수명주기 콜백에 걸린 동작은 공개 메서드를 직접 불러 검증한다. 정확한 게임 시각을 단언하는 테스트는 `Time.timeScale = 0` 으로 시계를 멈춘 채 실행한다 (씬 로드와 unscaled 시간의 연출은 그대로 진행된다).
 - 커맨드라인 실행 (`-runTests`에는 `-quit`을 붙이지 않는다. 테스트가 끝나기 전에 에디터가 종료될 수 있다):
 
 ```bash
@@ -435,6 +438,7 @@ namespace CatGames.CatRunner.Gameplay
 - 두 게임 이상에서 같은 코드가 필요해지면 복사하지 말고 패키지로 승격하는 변경을 제안한다.
 - Unity 에디터 없이 생성한 에셋(.asset, .prefab, .unity)은 YAML을 손으로 쓰지 않는다. 에디터 스크립트(`Editor/`)로 생성하거나 사용자에게 에디터 작업을 요청한다. 단, `.cs`, `.asmdef`, `.json`, `.uss/.uxml`은 직접 작성한다.
 - 에디터 스크립트에서 씬을 열거나 새로 만들면 그 전에 불러온 에셋 참조가 무효가 된다. 씬을 연 뒤에 `AssetDatabase.LoadAssetAtPath`로 다시 불러온다.
+- 한 프로젝트는 Unity 프로세스 하나만 열 수 있다. 여러 에이전트가 나눠 작업할 때 Unity 실행(컴파일, 에디터 스크립트, 테스트)은 한 곳에서만 하고, 나머지는 Unity 를 띄우지 않는다.
 - 새 `.cs` 파일을 만들면 Unity가 `.meta`를 생성하므로, 커밋 전 에디터를 한 번 열어 meta가 생성됐는지 확인하도록 안내한다.
 - 고양이 이름·성격·표정을 새로 만들 때는 `Docs/cat-roster.md`를 먼저 읽고 등록한다.
 - static 필드·이벤트를 추가하면 §5.4의 속성을 반드시 붙이고 타입을 `partial`로 선언한다.
