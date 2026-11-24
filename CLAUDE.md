@@ -140,7 +140,7 @@ Games/CatRunner/
 
 | 항목 | 선택 | 비고 |
 |---|---|---|
-| Unity | `UNITY_VERSION` 파일의 LTS 버전 | 모든 프로젝트 동일 버전. 올릴 때는 전체 동시 |
+| Unity | `UNITY_VERSION` 파일의 버전 (현재 6000.6.3f1) | 모든 프로젝트 동일 버전. 올릴 때는 전체 동시. Unity 6.6은 LTS가 아닌 Supported 릴리스이므로 다음 LTS가 나오면 전환을 검토한다 |
 | 렌더 파이프라인 | URP (2D Renderer) | 3D 게임이면 URP 3D. Built-in 금지 |
 | 입력 | Input System (신규) | 레거시 `Input.GetKey` 금지 |
 | UI | UGUI + TextMeshPro | 복잡한 에디터 툴만 UI Toolkit |

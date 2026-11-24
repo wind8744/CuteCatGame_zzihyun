@@ -20,6 +20,6 @@
 
 ## 시작하기
 
-1. `UNITY_VERSION`에 적힌 Unity LTS 버전을 Unity Hub로 설치합니다.
+1. `UNITY_VERSION`에 적힌 Unity 버전을 Unity Hub로 설치합니다. Android Build Support와 iOS Build Support 모듈도 함께 설치합니다.
 2. `git lfs install` 후 클론합니다.
 3. `Games/<GameName>`을 Unity Hub에 추가해 엽니다.
