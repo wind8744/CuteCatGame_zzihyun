@@ -167,7 +167,7 @@ Games/CatRunner/
 | public 필드 | 사용 금지 → 프로퍼티 사용 | |
 | private/protected 필드 | `_camelCase` | `_rigidbody` |
 | `[SerializeField]` 필드 | `_camelCase` (private 유지) | `[SerializeField] private float _jumpForce;` |
-| static 필드 | `s_camelCase` | `s_instance` |
+| static 필드 | `s_camelCase` (§5.4 속성 필수) | `s_nextSpawnId` |
 | 상수·static readonly | PascalCase | `MaxLives` |
 | 지역 변수·매개변수 | camelCase | `deltaTime` |
 | 열거형 멤버 | PascalCase | `CatMood.Sleepy` |
@@ -282,7 +282,7 @@ namespace CatGames.CatRunner.Gameplay
 > 여기서 언급하는 `core` API는 목표 설계다. 구현 여부는 §2.2 표를 확인한다.
 
 - **씬 흐름**: 모든 게임은 `Boot → Title → Game` 기본 구조. `Boot`에서 서비스 초기화 후 `core/SceneFlow`로 전환한다.
-- **싱글턴 최소화**: 전역 접근은 `core`의 서비스 로케이터(`Services.Get<T>()`) 하나로 통일한다. 각 매니저가 자기 `Instance`를 갖지 않는다.
+- **싱글턴 최소화**: 전역 접근은 `core`의 서비스 로케이터(`Services.Get<T>()`) 하나로 통일한다. 각 매니저가 자기 `Instance`를 갖지 않는다. static 상태가 필요하면 §5.4를 따른다.
 - **이벤트**: 시스템 간 통신은 `core/Events`의 타입 안전 이벤트 버스. UI는 게임플레이를 직접 참조하지 않고 이벤트를 구독한다.
 - **데이터**: 밸런스·스펙·고양이 정보는 `ScriptableObject`. 런타임에 SO 인스턴스를 수정하지 않는다 (복사해서 쓴다).
 - **세이브**: `core/Save`의 `ISaveable`을 구현하고 직접 `PlayerPrefs`/파일 IO를 하지 않는다. 세이브 데이터는 버전 필드를 갖는다.
@@ -299,6 +299,53 @@ namespace CatGames.CatRunner.Gameplay
 - `Debug.Log`는 `core/Logging`의 `CatLog` 래퍼를 통해서만 (릴리스에서 스트립). 커밋에 임시 로그를 남기지 않는다.
 - 예외는 복구 가능한 곳에서만 잡는다. `catch {}` 빈 블록 금지.
 - `.editorconfig`를 따른다 (4칸 스페이스, UTF-8, LF, 파일 끝 개행).
+
+### 5.4 static 상태와 플레이 모드
+
+Unity 6.6부터 새 프로젝트는 플레이 모드에 들어갈 때 **씬만 다시 로드**한다 (`Project Settings > Editor > Enter Play Mode Settings = Reload Scene only`). 도메인 리로드가 없으므로 static 필드 값과 static 이벤트 구독이 이전 플레이에서 그대로 넘어온다. Unity는 이 기본값을 유지하라고 권장하므로, 도메인 리로드를 다시 켜서 해결하지 않는다.
+
+- static 상태는 꼭 필요할 때만 만든다. 인스턴스 필드, ScriptableObject, `core` 서비스로 해결되는지 먼저 본다.
+- `const`가 아닌 **모든 static 필드·프로퍼티·이벤트**에는 `[AutoStaticsCleanup]` 또는 `[NoAutoStaticsCleanup]` 중 하나를 반드시 붙인다 (`using Unity.Scripting.LifecycleManagement;`). 붙이지 않은 static은 리뷰에서 반려한다.
+- 속성을 쓰는 타입은 `partial`로 선언한다 (코드 생성기가 정리 코드를 주입한다).
+- `[AutoStaticsCleanup]`을 쓰는 타입에는 static 생성자를 두지 않는다. 초기화는 필드 이니셜라이저로 하거나 `[OnEnteringPlayMode]` 메서드로 옮긴다.
+
+| static의 종류 | 속성 | 이유 |
+|---|---|---|
+| 이벤트, 델리게이트 | `[AutoStaticsCleanup]` | 이전 플레이의 구독자가 남으면 파괴된 오브젝트를 호출한다 |
+| Unity 객체 참조 (`MonoBehaviour`, `ScriptableObject`) | `[AutoStaticsCleanup]` | 이전 플레이의 객체는 이미 파괴됐다 |
+| 서비스 레지스트리, 게임 객체 컬렉션 | `[AutoStaticsCleanup]` | 플레이마다 빈 상태에서 시작해야 한다 |
+| 점수·카운트 같은 플레이 상태 | `[AutoStaticsCleanup]` | 플레이마다 초기값이어야 한다 |
+| 고유 ID 발급 카운터 | `[NoAutoStaticsCleanup]` | 플레이 사이에도 겹치지 않아야 한다 |
+| 불변 캐시 (해시, 읽기 전용 테이블) | `[NoAutoStaticsCleanup]` | 다시 만들 필요가 없다 |
+
+```csharp
+using System;
+using Unity.Scripting.LifecycleManagement;
+
+namespace CatGames.CatRunner.Gameplay
+{
+    public static partial class RunStats
+    {
+        // 플레이마다 0에서 시작한다.
+        [AutoStaticsCleanup]
+        private static int s_fishCollected;
+
+        // 이전 플레이의 구독자를 비운다.
+        [AutoStaticsCleanup]
+        public static event Action FishCollected;
+
+        // 고유 ID는 플레이 사이에도 이어서 발급한다.
+        [NoAutoStaticsCleanup]
+        private static int s_nextSpawnId;
+    }
+}
+```
+
+- 초기화 방식: `[AutoStaticsCleanup]`은 필드 이니셜라이저를 다시 적용한다 (없으면 기본값). `readonly` 컬렉션은 인스턴스를 유지한 채 `Clear()`만 호출한다.
+- 이니셜라이저로 표현할 수 없는 초기화·정리는 매개변수 없는 `static void` 메서드에 `[OnEnteringPlayMode]` / `[OnExitingPlayMode]`를 붙여 처리한다.
+- static 이벤트를 구독한 쪽은 속성과 별개로 `OnEnable`/`OnDisable`에서 구독과 해제를 쌍으로 한다.
+- 분석기: 런타임 asmdef에 첫 코드를 넣을 때 같은 폴더에 `<asmdef 이름>.globalconfig`를 만들고 `build_property.UnityEnableAutoStaticsCleanupAnalysis = true`를 넣는다. 속성이 빠진 static에 `UAL` 경고가 뜬다 (기본값은 꺼짐).
+- 근거 문서: Unity 매뉴얼 "Enter Play mode without domain reload", API 레퍼런스 `AutoStaticsCleanupAttribute`.
 
 ---
 
@@ -358,7 +405,7 @@ namespace CatGames.CatRunner.Gameplay
 ## 9. 새 게임 추가 체크리스트
 
 1. Unity Hub에서 `UNITY_VERSION` 버전, **2D (URP)** 템플릿으로 `Games/<CatName>` 생성.
-2. `Edit > Project Settings > Editor`: Asset Serialization = Force Text, Version Control = Visible Meta Files.
+2. `Edit > Project Settings > Editor`: Asset Serialization = Force Text, Version Control = Visible Meta Files. Enter Play Mode Settings는 기본값 Reload Scene only를 유지한다 (§5.4).
 3. `Packages/manifest.json`에 공통 패키지 추가:
    ```json
    "com.catgames.core": "file:../../../Shared/com.catgames.core",
@@ -383,5 +430,6 @@ namespace CatGames.CatRunner.Gameplay
 - Unity 에디터 없이 생성한 에셋(.asset, .prefab, .unity)은 YAML을 손으로 쓰지 않는다. 에디터 스크립트(`Editor/`)로 생성하거나 사용자에게 에디터 작업을 요청한다. 단, `.cs`, `.asmdef`, `.json`, `.uss/.uxml`은 직접 작성한다.
 - 새 `.cs` 파일을 만들면 Unity가 `.meta`를 생성하므로, 커밋 전 에디터를 한 번 열어 meta가 생성됐는지 확인하도록 안내한다.
 - 고양이 이름·성격·표정을 새로 만들 때는 `Docs/cat-roster.md`를 먼저 읽고 등록한다.
+- static 필드·이벤트를 추가하면 §5.4의 속성을 반드시 붙이고 타입을 `partial`로 선언한다.
 - 성능 민감 코드(Update, 물리 콜백)를 수정했다면 할당 여부를 리뷰 코멘트에 명시한다.
 - 응답과 문서는 한국어, 코드 식별자·커밋 scope는 영어.
