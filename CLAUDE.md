@@ -73,11 +73,11 @@ Shared/com.catgames.core/
 
 | 패키지 | 계획된 API | 상태 |
 |---|---|---|
-| `core` | `Services.Get<T>()` 서비스 로케이터 | 예정 |
-| `core` | `SceneFlow` 씬 전환 | 예정 |
+| `core` | `Services` 서비스 로케이터 (`CatGames.Core`) | 완료 |
+| `core` | `ISceneFlow` / `SceneFlow` 씬 전환 (`CatGames.Core.Scenes`) | 완료 |
 | `core` | 타입 안전 이벤트 버스 (`Events`) | 예정 |
 | `core` | `ISaveable`, 세이브 시스템 (`Save`) | 예정 |
-| `core` | `CatLog` 로깅 래퍼 (`Logging`) | 예정 |
+| `core` | `CatLog` 로깅 래퍼 (`CatGames.Core`) | 완료 |
 | `core` | 오브젝트 풀 (`Pooling`), 오디오 (`Audio`) | 예정 |
 | `cats` | `CatDefinition` ScriptableObject | 예정 |
 | `cats` | `CatFace` 표정 컴포넌트, 표준 애니메이터 | 예정 |
@@ -120,6 +120,7 @@ Games/CatRunner/
 │   │   │       └── Editor/
 │   │   ├── Settings/             # URP 에셋, Input Actions, Addressables 설정
 │   │   └── UI/                   # UI Toolkit .uxml/.uss (사용 시)
+│   ├── TextMesh Pro/             # TMP 필수 리소스. Unity가 정한 위치이므로 옮기지 않는다
 │   ├── Plugins/                  # 네이티브 플러그인, 외부 DLL
 │   ├── ThirdParty/               # 에셋스토어 등 외부 에셋. 절대 수정하지 않음
 │   ├── Resources/                # 최소화. Boot 씬에서 쓰는 설정 1~2개만
@@ -194,6 +195,7 @@ Games/CatRunner/
 | 오디오 BGM | `BGM_<Name>` | `BGM_Title` |
 | 오디오 SFX | `SFX_<Subject>_<Event>` | `SFX_Cat_Meow`, `SFX_UI_Click` |
 | ScriptableObject | `SO_<Type>_<Name>` | `SO_Cat_Mochi`, `SO_Level_01` |
+| 타일 에셋 | `TILE_<Name>` | `TILE_Grass` |
 | UI 프리팹 | `UI_<Screen>` | `UI_TitleScreen`, `UI_PausePopup` |
 | 폰트 | `FNT_<Name>` | `FNT_RoundedBold` |
 | Input Actions | `IA_<Context>` | `IA_Gameplay` |
@@ -344,7 +346,7 @@ namespace CatGames.CatRunner.Gameplay
 - 초기화 방식: `[AutoStaticsCleanup]`은 필드 이니셜라이저를 다시 적용한다 (없으면 기본값). `readonly` 컬렉션은 인스턴스를 유지한 채 `Clear()`만 호출한다.
 - 이니셜라이저로 표현할 수 없는 초기화·정리는 매개변수 없는 `static void` 메서드에 `[OnEnteringPlayMode]` / `[OnExitingPlayMode]`를 붙여 처리한다.
 - static 이벤트를 구독한 쪽은 속성과 별개로 `OnEnable`/`OnDisable`에서 구독과 해제를 쌍으로 한다.
-- 분석기: 런타임 asmdef에 첫 코드를 넣을 때 같은 폴더에 `<asmdef 이름>.globalconfig`를 만들고 `build_property.UnityEnableAutoStaticsCleanupAnalysis = true`를 넣는다. 속성이 빠진 static에 `UAL` 경고가 뜬다 (기본값은 꺼짐).
+- 분석기: 런타임 asmdef에 첫 코드를 넣을 때 같은 폴더에 `<asmdef 이름>.globalconfig`를 만들고 `build_property.UnityEnableAutoStaticsCleanupAnalysis = true`를 넣는다 (기본값은 꺼짐). 켜 두면 속성이 빠진 static은 `UAL0010` / `UAL0013` **컴파일 오류**가 되어 빌드가 막힌다. `Shared/com.catgames.core/Runtime/CatGames.Core.globalconfig`를 본보기로 삼는다.
 - 근거 문서: Unity 매뉴얼 "Enter Play mode without domain reload", API 레퍼런스 `AutoStaticsCleanupAttribute`.
 
 ---
@@ -378,6 +380,8 @@ namespace CatGames.CatRunner.Gameplay
 - 게임 프로젝트는 밸런스 계산, 상태 머신 전이 등 순수 로직을 테스트한다. 렌더링·입력은 수동 QA.
 - 테스트 클래스는 `<대상>Tests`, 메서드는 `<메서드>_<조건>_<기대결과>` (`Jump_WhenAirborne_DoesNothing`).
 - 테스트 asmdef는 `UnityEngine.TestRunner`, `UnityEditor.TestRunner`를 참조하고 `precompiledReferences`에 `nunit.framework.dll`을 지정하며 `UNITY_INCLUDE_TESTS` 제약을 건다. 폐기된 `optionalUnityReferences`는 쓰지 않는다. `Shared/com.catgames.core/Tests/`의 asmdef를 본보기로 삼는다.
+- PlayMode 테스트는 실제 씬(`Boot`, `Title`, `Game`)을 불러와 검증한다. 화면을 그리는 테스트가 있으면 `-nographics` 없이 실행한다.
+- 입력 테스트는 `InputTestFixture`를 쓰지 않는다 (이 버전에서 플레이 모드 내부 오류가 난다). 가상 기기를 `InputSystem.AddDevice`로 추가하고 `InputSystem.QueueStateEvent`로 상태를 넣는다. `Games/CatVillage`의 `TapInputTests`를 본보기로 삼는다.
 - 커맨드라인 실행 (`-runTests`에는 `-quit`을 붙이지 않는다. 테스트가 끝나기 전에 에디터가 종료될 수 있다):
 
 ```bash
@@ -430,6 +434,7 @@ namespace CatGames.CatRunner.Gameplay
 - §2.2 표에서 "예정"인 API는 존재하지 않는다. 필요하면 패키지에 먼저 구현하고 테스트를 붙인 뒤 표를 "완료"로 바꾼다.
 - 두 게임 이상에서 같은 코드가 필요해지면 복사하지 말고 패키지로 승격하는 변경을 제안한다.
 - Unity 에디터 없이 생성한 에셋(.asset, .prefab, .unity)은 YAML을 손으로 쓰지 않는다. 에디터 스크립트(`Editor/`)로 생성하거나 사용자에게 에디터 작업을 요청한다. 단, `.cs`, `.asmdef`, `.json`, `.uss/.uxml`은 직접 작성한다.
+- 에디터 스크립트에서 씬을 열거나 새로 만들면 그 전에 불러온 에셋 참조가 무효가 된다. 씬을 연 뒤에 `AssetDatabase.LoadAssetAtPath`로 다시 불러온다.
 - 새 `.cs` 파일을 만들면 Unity가 `.meta`를 생성하므로, 커밋 전 에디터를 한 번 열어 meta가 생성됐는지 확인하도록 안내한다.
 - 고양이 이름·성격·표정을 새로 만들 때는 `Docs/cat-roster.md`를 먼저 읽고 등록한다.
 - static 필드·이벤트를 추가하면 §5.4의 속성을 반드시 붙이고 타입을 `partial`로 선언한다.

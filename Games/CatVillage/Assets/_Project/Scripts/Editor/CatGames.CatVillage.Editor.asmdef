@@ -3,7 +3,10 @@
   "rootNamespace": "CatGames.CatVillage.Editor",
   "references": [
     "CatGames.CatVillage",
-    "CatGames.Core"
+    "CatGames.Core",
+    "Unity.TextMeshPro",
+    "UnityEngine.UI",
+    "Unity.InputSystem"
   ],
   "includePlatforms": [
     "Editor"

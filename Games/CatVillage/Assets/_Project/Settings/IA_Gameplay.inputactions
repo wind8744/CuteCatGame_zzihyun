@@ -1,0 +1,54 @@
+{
+    "name": "IA_Gameplay",
+    "maps": [
+        {
+            "name": "Gameplay",
+            "id": "42b67a42-0e9a-4d58-88c0-409ce87bae71",
+            "actions": [
+                {
+                    "name": "Tap",
+                    "type": "Button",
+                    "id": "801432a1-fc43-40b6-a417-eb723918a43e",
+                    "expectedControlType": "Button",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Point",
+                    "type": "Value",
+                    "id": "d977e972-eecc-42b3-a747-d20a59ce02da",
+                    "expectedControlType": "Vector2",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": true
+                }
+            ],
+            "bindings": [
+                {
+                    "name": "",
+                    "id": "b221c57c-5ca8-4a09-8cab-24debb019e0e",
+                    "path": "<Pointer>/press",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Tap",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "b0dc48f4-9295-4641-ae1e-abf3a7d9e7a2",
+                    "path": "<Pointer>/position",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Point",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                }
+            ]
+        }
+    ],
+    "controlSchemes": []
+}

@@ -6,7 +6,8 @@
     "CatGames.Cats",
     "CatGames.UI",
     "CatGames.Services",
-    "Unity.InputSystem"
+    "Unity.InputSystem",
+    "UnityEngine.UI"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],

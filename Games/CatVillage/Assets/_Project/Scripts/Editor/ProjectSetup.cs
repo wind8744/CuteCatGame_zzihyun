@@ -59,7 +59,7 @@ namespace CatGames.CatVillage.Editor
         }
 
         // 빈 폴더는 .gitkeep 으로 git 에 남기고, 내용이 생긴 폴더에서는 지운다 (Unity 는 점으로 시작하는 파일을 무시한다).
-        private static void SyncGitKeepFiles()
+        internal static void SyncGitKeepFiles()
         {
             foreach (string folder in GetProjectFolders())
             {

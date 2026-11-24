@@ -7,7 +7,7 @@
 
 | 게임 | 장르 | 폴더 | 상태 |
 |---|---|---|---|
-| 고양이 마을 (CatVillage) | 생활·농장 시뮬레이션 + 방치형 | `Games/CatVillage` | 기획 초안, M0 진행 중. [기획서](Docs/CatVillage.md) |
+| 고양이 마을 (CatVillage) | 생활·농장 시뮬레이션 + 방치형 | `Games/CatVillage` | M1 완료 (걸어 다니기). [기획서](Docs/CatVillage.md) |
 
 ## 공통 패키지
 
