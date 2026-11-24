@@ -6,7 +6,8 @@ namespace CatGames.Core
 {
     /// <summary>
     /// 전역 서비스 로케이터. 게임 코드가 쓰는 유일한 전역 접근 지점이다.
-    /// 각 매니저는 자기 Instance 를 두지 않고 여기에 인터페이스로 등록한다.
+    /// 각 매니저는 자기 Instance 를 두지 않고 여기에 등록한다. 구현을 바꿔 끼울 서비스는 인터페이스로(ISceneFlow),
+    /// 구현이 하나뿐인 순수 C# 서비스는 구체 타입으로(EventBus, SaveSystem) 등록한다.
     /// </summary>
     public static partial class Services
     {
