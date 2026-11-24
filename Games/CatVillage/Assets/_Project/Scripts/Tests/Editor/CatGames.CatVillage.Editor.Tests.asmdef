@@ -1,0 +1,26 @@
+{
+  "name": "CatGames.CatVillage.Editor.Tests",
+  "rootNamespace": "CatGames.CatVillage.Editor.Tests",
+  "references": [
+    "UnityEngine.TestRunner",
+    "UnityEditor.TestRunner",
+    "CatGames.CatVillage",
+    "CatGames.Core",
+    "CatGames.CatVillage.Editor"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "nunit.framework.dll"
+  ],
+  "autoReferenced": false,
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS"
+  ],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

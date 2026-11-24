@@ -1,0 +1,20 @@
+{
+  "name": "CatGames.CatVillage",
+  "rootNamespace": "CatGames.CatVillage",
+  "references": [
+    "CatGames.Core",
+    "CatGames.Cats",
+    "CatGames.UI",
+    "CatGames.Services",
+    "Unity.InputSystem"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

@@ -109,12 +109,12 @@ Games/CatRunner/
 │   │   │   ├── Title.unity
 │   │   │   └── Game.unity
 │   │   ├── Scripts/
-│   │   │   ├── Runtime/          # CatRunner.asmdef
+│   │   │   ├── Runtime/          # CatGames.CatRunner.asmdef
 │   │   │   │   ├── Core/         # 게임 상태 머신, 부트스트랩
 │   │   │   │   ├── Gameplay/
 │   │   │   │   ├── UI/
 │   │   │   │   └── Data/         # ScriptableObject 클래스 정의
-│   │   │   ├── Editor/           # CatRunner.Editor.asmdef
+│   │   │   ├── Editor/           # CatGames.CatRunner.Editor.asmdef
 │   │   │   └── Tests/
 │   │   │       ├── Runtime/
 │   │   │       └── Editor/
@@ -414,11 +414,13 @@ namespace CatGames.CatRunner.Gameplay
    "com.catgames.services": "file:../../../Shared/com.catgames.services"
    ```
    공통 패키지 테스트가 Test Runner에 확실히 뜨도록 같은 파일 최상위에 `"testables": ["com.catgames.core", "com.catgames.cats", "com.catgames.ui", "com.catgames.services"]`도 추가한다.
-4. `Assets/_Project/` 하위 폴더를 §2.3대로 생성, `Scripts/Runtime/<GameName>.asmdef` 와 `Editor`, `Tests` asmdef 생성.
+4. `Assets/_Project/` 하위 폴더를 §2.3대로 생성, `Scripts/Runtime/CatGames.<GameName>.asmdef` 와 `Editor`, `Tests` asmdef 생성.
 5. `Boot`, `Title`, `Game` 씬 생성 후 Build Settings에 `Boot`를 0번으로 등록.
 6. 세로/가로, 타깃 프레임레이트, 안드로이드 최소 API를 `ProjectSettings`에 설정.
 7. `Docs/<GameName>.md`에 장르·핵심 루프·등장 고양이를 한 페이지로 기록.
 8. `README.md` 게임 목록에 추가.
+
+2~6번 설정은 손으로 하지 말고 에디터 스크립트로 적용한다. `Games/CatVillage/Assets/_Project/Scripts/Editor/ProjectSetup.cs`를 본보기로 삼는다. 이 스크립트는 폴더 생성, 템플릿 설정 이동, 씬 생성과 빌드 등록, 플레이어 설정을 반복 실행해도 같은 결과가 나오게 처리한다.
 
 ---
 

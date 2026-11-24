@@ -1,0 +1,19 @@
+{
+  "name": "CatGames.CatVillage.Editor",
+  "rootNamespace": "CatGames.CatVillage.Editor",
+  "references": [
+    "CatGames.CatVillage",
+    "CatGames.Core"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}
