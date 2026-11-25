@@ -10,7 +10,7 @@ namespace CatGames.CatVillage.Tests
 {
     /// <summary>
     /// 가상 마우스로 핫바와 밭의 실제 입력 경로(포인터 누름 -> UI 판정 -> 칸 버튼 또는 월드 탭 -> 밭일)를 검증한다.
-    /// 화면 좌표는 누르기 직전에 구한다. 포인터 기기는 테스트마다 하나만 둔다.
+    /// 화면 좌표는 누르기 직전에 구한다. 포인터 기기는 테스트마다 하나만 둔다 (기기가 둘인 구성을 보는 테스트 하나만 예외다).
     /// </summary>
     public sealed class FarmInputTests : SceneTestBase
     {
@@ -19,6 +19,7 @@ namespace CatGames.CatVillage.Tests
         private const string HoeItemId = "Hoe";
         private const string SlotNamePrefix = "Slot";
         private const string MouseDeviceName = "TestMouse";
+        private const string TouchscreenDeviceName = "TestTouchscreen";
 
         // 새 게임의 가방에서 호미가 든 칸.
         private const int HoeSlotIndex = 0;
@@ -166,9 +167,47 @@ namespace CatGames.CatVillage.Tests
             yield return PlayModeTestHelpers.WaitUntil(
                 () => Farm.TryGetPlot(FarmRegionId, soil, out _), "닿는 흙을 클릭해 갊");
 
+            // 버튼을 떼는 것은 탭이 아니다. 떼기가 탭으로 받아들여지면 갈린 흙 위로 걸어 올라간다. 떼기가 처리될 시간을 준다.
+            yield return PlayModeTestHelpers.WaitForRealSeconds(NothingHappensSeconds);
+
             Assert.IsFalse(Mover.IsMoving, "닿는 흙을 클릭했는데 고양이가 걷는다");
             Assert.AreEqual(besideSoil, PlayerCell, "닿는 흙은 걷지 않고 그 자리에서 간다");
             AssertAt(startPosition, Player.transform.position);
+        }
+
+        [UnityTest]
+        public IEnumerator Click_OnSoilAfterTouchOnHotbar_TillsAtClickedCell()
+        {
+            var soil = new Vector2Int(SoilCellX, SoilCellY);
+            var besideSoil = new Vector2Int(BesideSoilCellX, BesideSoilCellY);
+            yield return LoadGameWithFarm(
+                false, FarmRegionId, besideSoil, PlayModeTestHelpers.FarmJson(NothingHarvested), null);
+
+            // 포인터 기기가 둘인 구성 (터치스크린과 마우스, 또는 태블릿의 손가락과 펜)을 일부러 만든다.
+            // 탭의 좌표는 탭한 기기에서 읽는다. 다른 기기가 마지막으로 닿았던 자리가 섞이면 안 된다.
+            Touchscreen touchscreen = InputSystem.AddDevice<Touchscreen>(TouchscreenDeviceName);
+            try
+            {
+                // 손가락으로 화면 오른쪽 끝의 빈 칸을 눌렀다 뗀다. 터치스크린에 그 좌표가 남는다.
+                Transform lastSlot = FindSlot(PlayModeTestHelpers.BagSlotCount - 1);
+                yield return PlayModeTestHelpers.TouchAt(touchscreen, PlayModeTestHelpers.ScreenPointOfUi(lastSlot));
+                yield return PlayModeTestHelpers.WaitUntil(
+                    () => Bag.SelectedIndex == PlayModeTestHelpers.BagSlotCount - 1, "손가락으로 누른 마지막 칸이 골라짐");
+                SelectItem(HoeItemId);
+
+                // 마우스로 닿는 흙을 클릭한다. 마우스가 가리킨 그 칸이 갈린다.
+                yield return PlayModeTestHelpers.ClickAt(
+                    _mouse, PlayModeTestHelpers.ScreenPointOfCell(World.CurrentRegion, soil));
+                yield return PlayModeTestHelpers.WaitUntil(
+                    () => Farm.TryGetPlot(FarmRegionId, soil, out _), "손가락이 닿았던 자리가 아니라 마우스로 클릭한 흙이 갈림");
+
+                Assert.AreEqual(1, Farm.PlotCount, "갈린 칸은 클릭한 흙 하나다");
+                Assert.AreEqual(besideSoil, PlayerCell, "닿는 흙은 걷지 않고 그 자리에서 간다");
+            }
+            finally
+            {
+                InputSystem.RemoveDevice(touchscreen);
+            }
         }
 
         [UnityTest]

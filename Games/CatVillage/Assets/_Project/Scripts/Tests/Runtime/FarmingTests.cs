@@ -126,6 +126,10 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(_besideSoil, PlayerCell, "닿는 칸인데 고양이가 자리를 옮겼다");
             Assert.IsFalse(Mover.IsMoving, "닿는 칸인데 걷기 시작했다");
             AssertFarmTiles(_soil, TilledTileName, null);
+
+            // 도구는 닳지 않는다. 갈고 난 뒤에도 호미가 그 칸에 그대로 있다.
+            Assert.AreEqual(HoeItemId, Bag.GetItemId(HoeSlotIndex), "갈았더니 호미가 칸에서 사라졌다");
+            Assert.AreEqual(StarterToolCount, Bag.CountOf(HoeItemId), "호미의 수가 바뀌었다");
         }
 
         [UnityTest]
@@ -184,6 +188,7 @@ namespace CatGames.CatVillage.Tests
 
             AssertPlot(PlotAt(FarmRegionId, _soil), NoCrop, 0, true);
             AssertFarmTiles(_soil, WateredTileName, null);
+            Assert.AreEqual(StarterToolCount, Bag.CountOf(WateringCanItemId), "물을 줬더니 물뿌리개가 사라졌다");
         }
 
         [UnityTest]
@@ -309,6 +314,23 @@ namespace CatGames.CatVillage.Tests
                 () => !Mover.IsMoving && PlayerCell == _soil, "흙 칸 위에 도착해 멈춤");
 
             Assert.AreEqual(0, Farm.PlotCount, "아무것도 고르지 않았는데 밭이 바뀌었다");
+        }
+
+        [UnityTest]
+        public IEnumerator RequestTapAt_SeedOnSoilUnderCat_PlantsWithoutWalking()
+        {
+            // 닿는 칸에는 고양이가 밟고 있는 칸 자신도 든다.
+            yield return LoadGameWithFarm(
+                true, FarmRegionId, _soil, PlayModeTestHelpers.FarmJson(0, Plot(FarmRegionId, _soil, NoCrop, 0, Dry)), null);
+            Assert.AreEqual(_soil, PlayerCell, "전제: 고양이가 갈린 흙 S 위에 있다");
+            SelectItem(CatnipSeedsItemId);
+
+            Assert.IsTrue(TapCell(_soil), "밟고 있는 갈린 흙에 씨앗을 쓰는 탭이 거절됐다");
+
+            AssertPlot(PlotAt(FarmRegionId, _soil), CatnipCropId, 0, false);
+            Assert.AreEqual(StarterSeedCount - 1, Bag.CountOf(CatnipSeedsItemId), "씨앗이 하나 줄어야 한다");
+            Assert.AreEqual(_soil, PlayerCell, "밟고 있는 칸인데 고양이가 자리를 옮겼다");
+            Assert.IsFalse(Mover.IsMoving, "밟고 있는 칸인데 걷기 시작했다");
         }
 
         [UnityTest]

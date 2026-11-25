@@ -108,6 +108,7 @@ namespace CatGames.CatVillage.Editor.Tests
         [TestCase("NullSlotElement")]
         [TestCase("NegativeCount")]
         [TestCase("CountWithoutItem")]
+        [TestCase("NullItemWithCount")]
         [TestCase("ItemWithoutCount")]
         [TestCase("SelectedBelowMinusOne")]
         [TestCase("InvalidOverflowSlot")]
@@ -221,6 +222,23 @@ namespace CatGames.CatVillage.Editor.Tests
         }
 
         [Test]
+        public void Restore_NullItemId_ReadsEmptySlot()
+        {
+            var bag = new Inventory(BagSlotCount);
+            InventorySaveData data = CreateData(
+                Inventory.NoSelection, CreateSlot(HoeId, 1), CreateSlot(null, 0), CreateSlot(CatnipSeedsId, 5));
+
+            int adjusted = InventorySaveCodec.Restore(data, bag, GetMaxStack);
+
+            // 아이템 id 가 null 이고 수량이 0 인 칸은 빈 칸이다. 고친 것으로 세지 않는다.
+            Assert.AreEqual(0, adjusted);
+            AssertSlot(bag, 0, HoeId, 1);
+            AssertSlot(bag, 1, string.Empty, 0);
+            AssertSlot(bag, 2, CatnipSeedsId, 5);
+            AssertEmptyFrom(bag, 3);
+        }
+
+        [Test]
         public void Restore_WrongTypedSlotsJson_ThrowsAndLeavesBagEmpty()
         {
             var bag = new Inventory(BagSlotCount);
@@ -292,6 +310,9 @@ namespace CatGames.CatVillage.Editor.Tests
                     return CreateData(Inventory.NoSelection, CreateSlot(HoeId, 1), CreateSlot(CatnipSeedsId, -1));
                 case "CountWithoutItem":
                     return CreateData(Inventory.NoSelection, CreateSlot(HoeId, 1), CreateSlot(string.Empty, 2));
+                case "NullItemWithCount":
+                    // 키가 없는 문자열은 null 로 읽힌다. 빈 문자열과 같은 "비었다"다.
+                    return CreateData(Inventory.NoSelection, CreateSlot(HoeId, 1), CreateSlot(null, 2));
                 case "ItemWithoutCount":
                     return CreateData(Inventory.NoSelection, CreateSlot(HoeId, 1), CreateSlot(CatnipSeedsId, 0));
                 case "SelectedBelowMinusOne":

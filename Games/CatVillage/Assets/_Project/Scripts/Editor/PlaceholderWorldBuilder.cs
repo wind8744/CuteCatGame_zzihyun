@@ -179,7 +179,6 @@ namespace CatGames.CatVillage.Editor
         private static void BuildPlayerPrefab(Sprite catSprite)
         {
             InputActionReference tap = LoadActionReference("Gameplay/Tap");
-            InputActionReference point = LoadActionReference("Gameplay/Point");
 
             var root = new GameObject("P_CatPlayer");
             var mover = root.AddComponent<CatMover>();
@@ -193,7 +192,6 @@ namespace CatGames.CatVillage.Editor
 
             SetObject(mover, "_sprite", spriteRenderer);
             SetObject(controller, "_tapAction", tap);
-            SetObject(controller, "_pointAction", point);
 
             PrefabUtility.SaveAsPrefabAsset(root, PlayerPrefabPath);
             Object.DestroyImmediate(root);

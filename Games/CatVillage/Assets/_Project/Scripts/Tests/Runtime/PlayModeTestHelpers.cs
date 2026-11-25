@@ -43,7 +43,7 @@ namespace CatGames.CatVillage.Tests
         private const int StarterToolCount = 1;
         private const int StarterSeedCount = 6;
 
-        // 가상 터치스크린의 손가락 번호. 한 테스트는 손가락 하나만 쓴다.
+        // 손가락을 가리지 않는 QueueTouch 와 TouchAt 이 쓰는 터치 id.
         private const int TouchId = 1;
 
         /// <summary>조건이 참이 될 때까지 프레임을 넘긴다. 실제 시간 기준으로 제한 시간을 넘기면 실패한다.</summary>
@@ -327,8 +327,14 @@ namespace CatGames.CatVillage.Tests
         /// <summary>가상 터치스크린에 손가락 하나(touchId 1)의 상태를 넣는다. 다음 프레임에 처리된다.</summary>
         public static void QueueTouch(Touchscreen touchscreen, TouchPhase phase, Vector2 screenPoint)
         {
+            QueueTouch(touchscreen, TouchId, phase, screenPoint);
+        }
+
+        /// <summary>손가락을 가려 터치 상태를 넣는다. 여러 손가락이 함께 닿아 있는 경우를 만들 때 쓴다 (touchId 는 1 이상).</summary>
+        public static void QueueTouch(Touchscreen touchscreen, int touchId, TouchPhase phase, Vector2 screenPoint)
+        {
             InputSystem.QueueStateEvent(
-                touchscreen, new TouchState { touchId = TouchId, phase = phase, position = screenPoint });
+                touchscreen, new TouchState { touchId = touchId, phase = phase, position = screenPoint });
         }
 
         /// <summary>

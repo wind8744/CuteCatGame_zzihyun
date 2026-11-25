@@ -7,28 +7,19 @@
             "actions": [
                 {
                     "name": "Tap",
-                    "type": "Button",
+                    "type": "PassThrough",
                     "id": "801432a1-fc43-40b6-a417-eb723918a43e",
                     "expectedControlType": "Button",
                     "processors": "",
                     "interactions": "",
                     "initialStateCheck": false
-                },
-                {
-                    "name": "Point",
-                    "type": "Value",
-                    "id": "d977e972-eecc-42b3-a747-d20a59ce02da",
-                    "expectedControlType": "Vector2",
-                    "processors": "",
-                    "interactions": "",
-                    "initialStateCheck": true
                 }
             ],
             "bindings": [
                 {
                     "name": "",
                     "id": "b221c57c-5ca8-4a09-8cab-24debb019e0e",
-                    "path": "<Pointer>/press",
+                    "path": "<Mouse>/leftButton",
                     "interactions": "",
                     "processors": "",
                     "groups": "",
@@ -38,12 +29,23 @@
                 },
                 {
                     "name": "",
-                    "id": "b0dc48f4-9295-4641-ae1e-abf3a7d9e7a2",
-                    "path": "<Pointer>/position",
+                    "id": "57444e13-fd6f-4eaa-8873-da47bed815f7",
+                    "path": "<Pen>/tip",
                     "interactions": "",
                     "processors": "",
                     "groups": "",
-                    "action": "Point",
+                    "action": "Tap",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "33fc27b1-b15c-40f3-a8a1-dcaf4fb7da85",
+                    "path": "<Touchscreen>/touch*/press",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Tap",
                     "isComposite": false,
                     "isPartOfComposite": false
                 }

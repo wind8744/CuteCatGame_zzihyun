@@ -24,6 +24,9 @@ namespace CatGames.CatVillage.Editor.Tests
         // 새 게임의 farm 섹션.
         private const string EmptyFarmGolden = "{\"_plots\":[],\"_harvestedToday\":0}";
 
+        // 원소에 키가 하나도 없는 밭. JsonUtility 는 문자열 필드가 null 인 원소를 만든다.
+        private const string PlotWithoutKeysJson = "{\"_plots\":[{}]}";
+
         private const string FarmId = "Farm";
         private const string VillageId = "Village";
         private const string UnknownRegionId = "Moon";
@@ -117,9 +120,11 @@ namespace CatGames.CatVillage.Editor.Tests
         [TestCase("NullPlotElement")]
         [TestCase("NegativeHarvested")]
         [TestCase("EmptyRegionId")]
+        [TestCase("NullRegionId")]
         [TestCase("NegativeGrowth")]
         [TestCase("WateredTwo")]
         [TestCase("GrowthWithoutCrop")]
+        [TestCase("NullCropWithGrowth")]
         [TestCase("DuplicateSoilCell")]
         public void Restore_InvalidValue_ThrowsInvalidData(string kind)
         {
@@ -183,6 +188,38 @@ namespace CatGames.CatVillage.Editor.Tests
             Assert.AreEqual(0, adjusted);
             Assert.AreEqual(0, field.Count);
             Assert.AreEqual(0, field.HarvestedToday);
+        }
+
+        [Test]
+        public void Restore_NullCropId_ReadsTilledEmptySoil()
+        {
+            FarmField field = CreateField();
+            var data = new FarmSaveData(
+                new List<FarmPlotSaveData>
+                {
+                    CreateGoodPlot(),
+                    new FarmPlotSaveData(FarmId, SecondCellX, FarmCellY, null, 0, 1),
+                },
+                0);
+
+            int adjusted = FarmSaveCodec.Restore(data, field);
+
+            // 작물 id 가 null 인 기록은 갈린 빈 흙이다. 고친 것으로 세지 않고, 모델에는 null 이 아니라 빈 문자열이 들어간다.
+            Assert.AreEqual(0, adjusted);
+            Assert.AreEqual(2, field.Count);
+            AssertPlot(field.GetPlot(1), FarmId, SecondCell(), string.Empty, 0, true);
+        }
+
+        [Test]
+        public void Restore_ElementWithoutKeysJson_ThrowsInvalidData()
+        {
+            FarmField field = CreateField();
+
+            // 주인의 복원과 같은 두 걸음이다. 키가 없는 원소는 지역 id 가 비어 있어 이 주인이 쓴 값이 아니다.
+            Assert.Throws<InvalidDataException>(
+                () => FarmSaveCodec.Restore(JsonUtility.FromJson<FarmSaveData>(PlotWithoutKeysJson), field));
+
+            Assert.AreEqual(0, field.Count);
         }
 
         // 테스트마다 새 밭을 만든다.
@@ -260,6 +297,9 @@ namespace CatGames.CatVillage.Editor.Tests
                 case "EmptyRegionId":
                     return CreateDataWithSecondPlot(
                         new FarmPlotSaveData(string.Empty, SecondCellX, FarmCellY, CatnipId, 1, 0));
+                case "NullRegionId":
+                    // 키가 없는 문자열은 null 로 읽힌다. 빈 문자열과 같은 "비었다"다.
+                    return CreateDataWithSecondPlot(new FarmPlotSaveData(null, SecondCellX, FarmCellY, CatnipId, 1, 0));
                 case "NegativeGrowth":
                     return CreateDataWithSecondPlot(new FarmPlotSaveData(FarmId, SecondCellX, FarmCellY, CatnipId, -1, 0));
                 case "WateredTwo":
@@ -267,6 +307,8 @@ namespace CatGames.CatVillage.Editor.Tests
                 case "GrowthWithoutCrop":
                     return CreateDataWithSecondPlot(
                         new FarmPlotSaveData(FarmId, SecondCellX, FarmCellY, string.Empty, 1, 0));
+                case "NullCropWithGrowth":
+                    return CreateDataWithSecondPlot(new FarmPlotSaveData(FarmId, SecondCellX, FarmCellY, null, 1, 0));
                 case "DuplicateSoilCell":
                     return CreateDataWithSecondPlot(CreateGoodPlot());
                 default:

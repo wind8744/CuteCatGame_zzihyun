@@ -35,6 +35,13 @@ namespace CatGames.CatVillage.Tests
         private const int BesideSoilCellX = 2;
         private const int BesideSoilCellY = 6;
 
+        // 함께 닿아 있는 두 손가락의 터치 id. 서로 달라야 한다.
+        private const int FirstFingerId = 1;
+        private const int SecondFingerId = 2;
+
+        // 얹어 둔 손가락이 움직이는 거리 (화면 픽셀).
+        private const float FingerJitterPixels = 1f;
+
         private const float PositionTolerance = 0.01f;
 
         // "일어나지 않는다"를 볼 때 기다리는 실제 시간 (초). 배속 1 에서도 고양이가 한 칸 넘게 걷는 시간이다.
@@ -164,6 +171,157 @@ namespace CatGames.CatVillage.Tests
             AssertAt(startPosition, Player.transform.position);
         }
 
+        [UnityTest]
+        public IEnumerator Touch_SecondFingerOnSoilWhileFirstHoldsHotbar_TillsThenSelects()
+        {
+            var soil = new Vector2Int(SoilCellX, SoilCellY);
+            yield return LoadBesideSoilWithHoe();
+            Vector2 soilPoint = PlayModeTestHelpers.ScreenPointOfCell(World.CurrentRegion, soil);
+            Vector2 slotPoint = PlayModeTestHelpers.ScreenPointOfUi(FindSlot(DragSlotIndex));
+
+            // 두 엄지로 번갈아 누를 때 겹치는 순간: 첫 손가락이 핫바의 칸에 닿아 있는 채로 다른 손가락이 흙을 누른다.
+            PlayModeTestHelpers.QueueTouch(_touchscreen, FirstFingerId, TouchPhase.Began, slotPoint);
+            yield return null;
+            PlayModeTestHelpers.QueueTouch(_touchscreen, SecondFingerId, TouchPhase.Began, soilPoint);
+
+            // 월드의 탭은 손가락마다 받는다. 먼저 닿은 손가락이 떨어지기를 기다리지 않는다.
+            yield return PlayModeTestHelpers.WaitUntil(
+                () => Farm.TryGetPlot(FarmRegionId, soil, out _), "첫 손가락이 닿아 있는 동안 둘째 손가락으로 누른 흙이 갈림");
+
+            PlayModeTestHelpers.QueueTouch(_touchscreen, SecondFingerId, TouchPhase.Ended, soilPoint);
+            yield return null;
+            PlayModeTestHelpers.QueueTouch(_touchscreen, FirstFingerId, TouchPhase.Ended, slotPoint);
+
+            // 칸을 누른 손가락은 그 칸에서 떼면 평소처럼 고른다.
+            yield return PlayModeTestHelpers.WaitUntil(
+                () => Bag.SelectedIndex == DragSlotIndex, "칸을 누르고 있던 손가락을 그 칸에서 떼면 골라짐");
+
+            Assert.AreEqual(1, Farm.PlotCount, "갈린 칸은 둘째 손가락이 누른 흙 하나다");
+            Assert.IsFalse(Mover.IsMoving, "닿는 흙을 눌렀는데 고양이가 걷는다");
+            Assert.AreEqual(
+                new Vector2Int(BesideSoilCellX, BesideSoilCellY), PlayerCell, "닿는 흙은 걷지 않고 그 자리에서 간다");
+        }
+
+        [UnityTest]
+        public IEnumerator Touch_SecondFingerOnSoilWhileFirstRestsOnWorld_Tills()
+        {
+            var soil = new Vector2Int(SoilCellX, SoilCellY);
+            var besideSoil = new Vector2Int(BesideSoilCellX, BesideSoilCellY);
+            yield return LoadBesideSoilWithHoe();
+            Vector2 soilPoint = PlayModeTestHelpers.ScreenPointOfCell(World.CurrentRegion, soil);
+            Vector2 restingPoint = PlayModeTestHelpers.ScreenPointOfCell(World.CurrentRegion, besideSoil);
+
+            // 화면에 얹어 둔 손가락: 고양이가 서 있는 풀밭을 누른 채 떼지 않는다 (그 칸으로의 이동이라 제자리다).
+            PlayModeTestHelpers.QueueTouch(_touchscreen, FirstFingerId, TouchPhase.Began, restingPoint);
+            yield return null;
+            yield return null;
+            Assert.AreEqual(0, Farm.PlotCount, "전제: 풀밭을 누른 것으로는 밭이 갈리지 않는다");
+
+            // 얹어 둔 손가락이 있어도 다른 손가락의 탭이 먹힌다.
+            PlayModeTestHelpers.QueueTouch(_touchscreen, SecondFingerId, TouchPhase.Began, soilPoint);
+            yield return PlayModeTestHelpers.WaitUntil(
+                () => Farm.TryGetPlot(FarmRegionId, soil, out _), "손가락 하나를 얹어 둔 채 다른 손가락으로 누른 흙이 갈림");
+
+            // 떼는 것은 탭이 아니다. 갈린 흙 위에서 뗀 것이 탭으로 받아들여지면 고양이가 그 흙으로 걸어 올라간다.
+            PlayModeTestHelpers.QueueTouch(_touchscreen, FirstFingerId, TouchPhase.Ended, restingPoint);
+            PlayModeTestHelpers.QueueTouch(_touchscreen, SecondFingerId, TouchPhase.Ended, soilPoint);
+            yield return PlayModeTestHelpers.WaitForRealSeconds(NothingHappensSeconds);
+
+            Assert.AreEqual(1, Farm.PlotCount, "갈린 칸은 둘째 손가락이 누른 흙 하나다");
+            Assert.AreEqual(HoeSlotIndex, Bag.SelectedIndex, "핫바를 누르지 않았는데 선택이 바뀌었다");
+            Assert.IsFalse(Mover.IsMoving, "손가락을 뗀 것으로 고양이가 걷는다");
+            Assert.AreEqual(besideSoil, PlayerCell, "손가락을 뗀 것으로 고양이가 자리를 옮겼다");
+        }
+
+        [UnityTest]
+        public IEnumerator Touch_SecondFingerOnSoilWhileFirstMovesOnHotbar_Tills()
+        {
+            var soil = new Vector2Int(SoilCellX, SoilCellY);
+            yield return LoadBesideSoilWithHoe();
+            Vector2 soilPoint = PlayModeTestHelpers.ScreenPointOfCell(World.CurrentRegion, soil);
+            Vector2 slotPoint = PlayModeTestHelpers.ScreenPointOfUi(FindSlot(DragSlotIndex));
+
+            PlayModeTestHelpers.QueueTouch(_touchscreen, FirstFingerId, TouchPhase.Began, slotPoint);
+            yield return null;
+
+            // 기기에서 얹어 둔 손가락은 거의 매 프레임 조금씩 움직인다. 둘째 손가락이 흙에 닿는 프레임에
+            // 첫 손가락의 움직임이 뒤따라 와도, UI 위인지는 흙을 누른 손가락의 자리로 판정해야 한다.
+            PlayModeTestHelpers.QueueTouch(_touchscreen, SecondFingerId, TouchPhase.Began, soilPoint);
+            PlayModeTestHelpers.QueueTouch(_touchscreen, FirstFingerId, TouchPhase.Moved, slotPoint + FingerJitter());
+
+            yield return PlayModeTestHelpers.WaitUntil(
+                () => Farm.TryGetPlot(FarmRegionId, soil, out _), "칸 위의 손가락이 움직이는 프레임에 다른 손가락으로 누른 흙이 갈림");
+
+            PlayModeTestHelpers.QueueTouch(_touchscreen, SecondFingerId, TouchPhase.Ended, soilPoint);
+            PlayModeTestHelpers.QueueTouch(_touchscreen, FirstFingerId, TouchPhase.Ended, slotPoint + FingerJitter());
+            yield return PlayModeTestHelpers.WaitForRealSeconds(NothingHappensSeconds);
+
+            Assert.AreEqual(1, Farm.PlotCount, "갈린 칸은 둘째 손가락이 누른 흙 하나다");
+            Assert.AreEqual(
+                new Vector2Int(BesideSoilCellX, BesideSoilCellY), PlayerCell, "닿는 흙은 걷지 않고 그 자리에서 간다");
+        }
+
+        [UnityTest]
+        public IEnumerator Touch_SecondFingerOnHotbarWhileFirstMovesOnWorld_DoesNotWalk()
+        {
+            var besideSoil = new Vector2Int(BesideSoilCellX, BesideSoilCellY);
+            yield return LoadBesideSoilWithHoe();
+            Vector3 startPosition = Player.transform.position;
+            Vector2 restingPoint = PlayModeTestHelpers.ScreenPointOfCell(World.CurrentRegion, besideSoil);
+            Vector2 slotPoint = PlayModeTestHelpers.ScreenPointOfUi(FindSlot(DragSlotIndex));
+
+            // 고양이가 서 있는 칸에 손가락을 얹어 둔다 (그 칸으로의 이동이라 제자리다).
+            PlayModeTestHelpers.QueueTouch(_touchscreen, FirstFingerId, TouchPhase.Began, restingPoint);
+            yield return null;
+            yield return null;
+
+            // 둘째 손가락이 핫바의 칸에 닿는 프레임에 첫 손가락(월드 위)의 움직임이 뒤따라 온다.
+            // 칸을 누른 손가락은 월드의 탭이 아니다. 칸 아래의 땅으로 걸어가지 않는다.
+            PlayModeTestHelpers.QueueTouch(_touchscreen, SecondFingerId, TouchPhase.Began, slotPoint);
+            PlayModeTestHelpers.QueueTouch(_touchscreen, FirstFingerId, TouchPhase.Moved, restingPoint + FingerJitter());
+            yield return PlayModeTestHelpers.WaitForRealSeconds(NothingHappensSeconds);
+
+            Assert.IsTrue(Player.enabled, "입력이 잠겨 있으면 핫바가 탭을 막았는지 알 수 없다");
+            Assert.IsFalse(Mover.IsMoving, "핫바의 칸을 눌렀는데 고양이가 걷는다");
+            AssertAt(startPosition, Player.transform.position);
+            Assert.AreEqual(0, Farm.PlotCount, "핫바의 칸을 눌렀는데 밭이 갈렸다");
+
+            // 칸을 누른 손가락을 그 칸에서 떼면 평소처럼 고른다.
+            PlayModeTestHelpers.QueueTouch(_touchscreen, SecondFingerId, TouchPhase.Ended, slotPoint);
+            yield return PlayModeTestHelpers.WaitUntil(
+                () => Bag.SelectedIndex == DragSlotIndex, "칸을 누른 손가락을 그 칸에서 떼면 골라짐");
+            PlayModeTestHelpers.QueueTouch(_touchscreen, FirstFingerId, TouchPhase.Ended, restingPoint + FingerJitter());
+            yield return PlayModeTestHelpers.WaitForRealSeconds(NothingHappensSeconds);
+
+            AssertAt(startPosition, Player.transform.position);
+        }
+
+        [UnityTest]
+        public IEnumerator Touch_TwoFingersInOneFrameSoilThenHotbar_TillsAndSelects()
+        {
+            var soil = new Vector2Int(SoilCellX, SoilCellY);
+            yield return LoadBesideSoilWithHoe();
+            Vector2 soilPoint = PlayModeTestHelpers.ScreenPointOfCell(World.CurrentRegion, soil);
+            Vector2 slotPoint = PlayModeTestHelpers.ScreenPointOfUi(FindSlot(DragSlotIndex));
+
+            // 두 손가락이 같은 프레임에 닿는다: 먼저 흙, 이어서 핫바의 칸.
+            // 한 프레임의 탭은 닿은 순서대로 전부 처리한다. 뒤에 온 칸의 터치가 앞의 월드 탭을 지우지 않는다.
+            PlayModeTestHelpers.QueueTouch(_touchscreen, FirstFingerId, TouchPhase.Began, soilPoint);
+            PlayModeTestHelpers.QueueTouch(_touchscreen, SecondFingerId, TouchPhase.Began, slotPoint);
+
+            yield return PlayModeTestHelpers.WaitUntil(
+                () => Farm.TryGetPlot(FarmRegionId, soil, out _), "같은 프레임에 칸보다 먼저 닿은 손가락의 흙이 갈림");
+
+            PlayModeTestHelpers.QueueTouch(_touchscreen, FirstFingerId, TouchPhase.Ended, soilPoint);
+            PlayModeTestHelpers.QueueTouch(_touchscreen, SecondFingerId, TouchPhase.Ended, slotPoint);
+            yield return PlayModeTestHelpers.WaitUntil(
+                () => Bag.SelectedIndex == DragSlotIndex, "칸을 누른 손가락을 그 칸에서 떼면 골라짐");
+
+            Assert.AreEqual(1, Farm.PlotCount, "갈린 칸은 흙을 누른 손가락의 것 하나다");
+            Assert.AreEqual(
+                new Vector2Int(BesideSoilCellX, BesideSoilCellY), PlayerCell, "닿는 흙은 걷지 않고 그 자리에서 간다");
+        }
+
         // 빈 밭의 Farm 에서 흙에 닿는 칸에 서고 호미를 고른다.
         private IEnumerator LoadBesideSoilWithHoe()
         {
@@ -182,6 +340,12 @@ namespace CatGames.CatVillage.Tests
             Transform slot = Hotbar.transform.Find(slotName);
             Assert.IsNotNull(slot, "핫바 아래에 칸이 없다: " + slotName);
             return slot;
+        }
+
+        // 얹어 둔 손가락의 작은 움직임 (화면 픽셀). 칸을 벗어나지 않고 끌기로도 판정되지 않는 크기다.
+        private static Vector2 FingerJitter()
+        {
+            return new Vector2(FingerJitterPixels, 0f);
         }
 
         private static void AssertAt(Vector3 expected, Vector3 actual)

@@ -2,6 +2,8 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
+using TouchPhase = UnityEngine.InputSystem.TouchPhase;
 
 namespace CatGames.CatVillage.Gameplay
 {
@@ -9,6 +11,8 @@ namespace CatGames.CatVillage.Gameplay
     /// 화면 탭을 받아 플레이어 고양이를 움직인다. 탭한 칸에 지금 고른 것으로 할 밭일이 있으면 닿는 곳에서는 그 자리에서 하고,
     /// 아니면 닿는 칸까지만 걸어가서 한다. 밭일이 없으면 그 칸까지 걸어가고, 그 칸에 상호작용 대상이 있으면 옆까지 걸어가서 실행한다.
     /// 이 컴포넌트를 끄면 입력이 잠기고 걷던 것이 멈춘다.
+    /// 탭은 손가락마다 받는다. 한 손가락이 화면에 닿아 있어도 다른 손가락이 새로 닿으면 탭이고,
+    /// 한 프레임에 여럿이 닿으면 닿은 순서대로 전부 처리한다.
     /// </summary>
     [RequireComponent(typeof(CatMover))]
     public sealed class PlayerController : MonoBehaviour
@@ -19,19 +23,26 @@ namespace CatGames.CatVillage.Gameplay
         // 상호작용 대상이나 밭 칸에 닿았다고 보는 거리 (칸, 대각선 포함).
         private const int InteractRange = 1;
 
+        // 한 프레임에 기억해 두는 탭의 수. 터치스크린이 함께 다루는 손가락의 수와 같다. 넘치는 탭은 버린다.
+        private const int MaxPendingTaps = 10;
+
         [SerializeField] private WorldController _world;
         [SerializeField] private Camera _camera;
         [SerializeField] private InputActionReference _tapAction;
-        [SerializeField] private InputActionReference _pointAction;
         [SerializeField] private FarmController _farm;
 
         private readonly GridPathfinder _pathfinder = new GridPathfinder();
         private readonly List<Vector2Int> _cellPath = new List<Vector2Int>();
         private readonly List<Vector3> _worldPath = new List<Vector3>();
+        private readonly List<RaycastResult> _uiHits = new List<RaycastResult>();
+
+        // 이번 프레임에 닿은 탭들의 화면 좌표. 입력 콜백이 쌓고 Update 가 닿은 순서대로 처리한다.
+        private readonly Vector2[] _pendingTaps = new Vector2[MaxPendingTaps];
 
         private CatMover _mover;
         private Interactable _pendingInteractable;
-        private bool _isTapPending;
+        private PointerEventData _uiPointer;
+        private int _pendingTapCount;
 
         // 걸어가서 할 밭일. 칸과, 요청했을 때의 지역 인스턴스를 기억한다. 무엇을 할지는 도착한 순간의 선택으로 정한다.
         private bool _hasPendingUse;
@@ -48,28 +59,32 @@ namespace CatGames.CatVillage.Gameplay
             _mover.Arrived += OnMoverArrived;
             _tapAction.action.performed += OnTapPerformed;
             _tapAction.action.Enable();
-            _pointAction.action.Enable();
         }
 
         private void Update()
         {
-            if (!_isTapPending)
+            if (_pendingTapCount == 0)
             {
                 return;
             }
 
-            // 입력 콜백 안에서는 UI 위인지 판정할 수 없으므로 다음 Update 에서 처리한다.
-            _isTapPending = false;
-
-            if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
+            // 입력 콜백 안에서 밭과 길을 바꾸지 않는다. 좌표만 쌓아 두고 여기서 닿은 순서대로 처리한다.
+            int count = _pendingTapCount;
+            _pendingTapCount = 0;
+            for (int i = 0; i < count; i++)
             {
-                return;
-            }
+                Vector2 screenPosition = _pendingTaps[i];
 
-            Vector2 screenPosition = _pointAction.action.ReadValue<Vector2>();
-            Vector3 worldPosition = _camera.ScreenToWorldPoint(
-                new Vector3(screenPosition.x, screenPosition.y, -_camera.transform.position.z));
-            RequestTapAt(worldPosition);
+                // UI 를 누른 손가락은 월드의 탭이 아니다. 같은 프레임의 다른 손가락은 그대로 처리한다.
+                if (IsOverUi(screenPosition))
+                {
+                    continue;
+                }
+
+                Vector3 worldPosition = _camera.ScreenToWorldPoint(
+                    new Vector3(screenPosition.x, screenPosition.y, -_camera.transform.position.z));
+                RequestTapAt(worldPosition);
+            }
         }
 
         private void OnDisable()
@@ -77,8 +92,7 @@ namespace CatGames.CatVillage.Gameplay
             _mover.Arrived -= OnMoverArrived;
             _tapAction.action.performed -= OnTapPerformed;
             _tapAction.action.Disable();
-            _pointAction.action.Disable();
-            _isTapPending = false;
+            _pendingTapCount = 0;
             _pendingInteractable = null;
             ClearPendingUse();
             _mover.Stop();
@@ -212,9 +226,62 @@ namespace CatGames.CatVillage.Gameplay
             _pendingUseRegion = null;
         }
 
+        // Tap 은 값을 그대로 넘기는(PassThrough) 액션이라 손가락마다, 그리고 누를 때와 뗄 때 모두 불린다.
+        // 좌표는 탭한 그 손가락이나 그 기기에서 읽는다. 포인터 기기가 여럿이어도 다른 기기의 좌표가 섞이지 않는다.
         private void OnTapPerformed(InputAction.CallbackContext context)
         {
-            _isTapPending = true;
+            Vector2 screenPosition;
+            if (context.control.parent is TouchControl touch)
+            {
+                // 손가락이 새로 닿은 순간만 탭이다. 끌기와 떼기는 버린다.
+                if (touch.phase.ReadValue() != TouchPhase.Began)
+                {
+                    return;
+                }
+
+                screenPosition = touch.position.ReadValue();
+            }
+            else if (context.control.device is Pointer pointer)
+            {
+                // 마우스 버튼과 펜촉은 떼는 순간에도 불린다.
+                if (!context.ReadValueAsButton())
+                {
+                    return;
+                }
+
+                screenPosition = pointer.position.ReadValue();
+            }
+            else
+            {
+                return;
+            }
+
+            if (_pendingTapCount < MaxPendingTaps)
+            {
+                _pendingTaps[_pendingTapCount] = screenPosition;
+                _pendingTapCount++;
+            }
+        }
+
+        // 탭한 화면 좌표에 레이캐스트를 받는 UI 가 있으면 true.
+        // 포인터 하나의 상태가 아니라 좌표로 묻는다. 손가락이 여럿이어도 그 손가락이 닿은 자리를 본다.
+        private bool IsOverUi(Vector2 screenPosition)
+        {
+            EventSystem eventSystem = EventSystem.current;
+            if (eventSystem == null)
+            {
+                return false;
+            }
+
+            // 이벤트 데이터는 한 번만 만들고 결과 목록과 함께 재사용한다.
+            _uiPointer ??= new PointerEventData(eventSystem);
+            _uiPointer.position = screenPosition;
+            eventSystem.RaycastAll(_uiPointer, _uiHits);
+            bool isOverUi = _uiHits.Count > 0;
+
+            // 맞은 UI 오브젝트의 참조를 다음 탭까지 쥐고 있지 않는다.
+            _uiHits.Clear();
+            return isOverUi;
         }
 
         private void OnMoverArrived()
