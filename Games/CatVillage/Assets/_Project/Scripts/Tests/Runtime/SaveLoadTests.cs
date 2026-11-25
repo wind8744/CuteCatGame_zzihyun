@@ -24,8 +24,8 @@ namespace CatGames.CatVillage.Tests
         private const string BedSideSpawnId = "BedSide";
         private const string ClockSectionId = "clock";
         private const string WorldSectionId = "world";
-        private const string UnknownSectionId = "farm";
-        private const string UnknownSectionJson = "{\"_plots\":3}";
+        private const string UnknownSectionId = "museum";
+        private const string UnknownSectionJson = "{\"_exhibits\":3}";
         private const string FormatVersionOne = "\"_formatVersion\":1";
         private const string FormatVersionTwo = "\"_formatVersion\":2";
         private const string FadeFinishedInOneFrame = "페이드가 한 프레임에 끝났다";

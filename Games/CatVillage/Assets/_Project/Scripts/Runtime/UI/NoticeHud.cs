@@ -1,0 +1,80 @@
+using UnityEngine;
+using CatGames.CatVillage.Core;
+using CatGames.CatVillage.Data;
+using CatGames.Core;
+using CatGames.Core.Events;
+using TMPro;
+
+namespace CatGames.CatVillage.UI
+{
+    /// <summary>
+    /// 핫바 위에 잠깐 뜨는 안내. 가방이 가득 차 수확하지 못했을 때 글자를 보이고, 실제 시간으로 잰 뒤 숨긴다.
+    /// 이 컴포넌트는 늘 켜져 버스를 듣고, 글자가 든 판만 켰다 끈다.
+    /// </summary>
+    public sealed class NoticeHud : MonoBehaviour
+    {
+        private const string BagFullText = "Bag is full";
+
+        [SerializeField] private GameObject _plate;
+        [SerializeField] private TMP_Text _label;
+        [SerializeField] private GameSettings _settings;
+
+        private EventBus _bus;
+        private float _remainingSeconds;
+
+        /// <summary>안내가 떠 있으면 true.</summary>
+        public bool IsVisible => _plate.activeSelf;
+
+        /// <summary>안내의 글자.</summary>
+        public string Text => _label.text;
+
+        private void Awake()
+        {
+            _bus = Services.Get<EventBus>();
+        }
+
+        private void OnEnable()
+        {
+            _bus.Subscribe<InventoryFull>(OnInventoryFull);
+        }
+
+        private void Update()
+        {
+            // 배속과 정지에 상관없이 실제 시간으로 사라진다.
+            Advance(Time.unscaledDeltaTime);
+        }
+
+        private void OnDisable()
+        {
+            _bus.Unsubscribe<InventoryFull>(OnInventoryFull);
+        }
+
+        /// <summary>
+        /// 실제 시간을 흘린다. 떠 있는 안내의 남은 시간이 0 이하가 되면 숨긴다. 0, 음수, NaN 은 무시한다.
+        /// Update 와 같은 경로이고 테스트가 시간을 넘길 때도 쓴다.
+        /// </summary>
+        public void Advance(float realSeconds)
+        {
+            // 떠 있지 않으면 할 일이 없다. NaN 은 어떤 비교에도 false 라서 이 모양이어야 함께 걸러진다.
+            if (!(_remainingSeconds > 0f) || !(realSeconds > 0f))
+            {
+                return;
+            }
+
+            _remainingSeconds -= realSeconds;
+            if (_remainingSeconds <= 0f)
+            {
+                _remainingSeconds = 0f;
+                _plate.SetActive(false);
+            }
+        }
+
+        private void OnInventoryFull(InventoryFull message)
+        {
+            // 떠 있는 중에 다시 오면 시간을 처음부터 다시 잰다.
+            _label.text = BagFullText;
+            _plate.SetActive(true);
+            _remainingSeconds = _settings.NoticeSeconds;
+        }
+    }
+}

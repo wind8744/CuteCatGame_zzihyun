@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: efc4c0e583a144f9380b54a2b046ce56, type: 3}
+  m_Name: SO_ItemCatalog_Main
+  m_EditorClassIdentifier: CatGames.CatVillage::CatGames.CatVillage.Data.ItemCatalog
+  _items:
+  - {fileID: 11400000, guid: bdfde76b4a56a44a3aad533ec89d2c43, type: 2}
+  - {fileID: 11400000, guid: c5716b4f314a5448eac08c286cd89106, type: 2}
+  - {fileID: 11400000, guid: e1d47530004024830ad5da0eb1e299c1, type: 2}
+  - {fileID: 11400000, guid: 8a012c3ae63bc4c3b9381c9f3f523213, type: 2}
+  - {fileID: 11400000, guid: 25db93e06086a4296a05e67de9bf443d, type: 2}
+  - {fileID: 11400000, guid: a3e6244e46df8449184182b13ffae46c, type: 2}
+  - {fileID: 11400000, guid: 6ca1a8ef93fb14ac2a973f4adb28518d, type: 2}
+  - {fileID: 11400000, guid: 795a9eec154204543b727a0be5e67a7f, type: 2}

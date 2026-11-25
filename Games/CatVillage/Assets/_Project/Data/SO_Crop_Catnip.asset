@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 00704ff60e4654a8ba37c98cdaa4bf3d, type: 3}
+  m_Name: SO_Crop_Catnip
+  m_EditorClassIdentifier: CatGames.CatVillage::CatGames.CatVillage.Data.CropDefinition
+  _id: Catnip
+  _daysToGrow: 2
+  _produce: {fileID: 11400000, guid: a3e6244e46df8449184182b13ffae46c, type: 2}
+  _harvestCount: 1
+  _stageTiles:
+  - {fileID: 11400000, guid: 9073a0a9abd844d0bbdb5244279d20ae, type: 2}
+  - {fileID: 11400000, guid: 073a1401f2f4b46f48ee100ee3fb1d72, type: 2}
+  - {fileID: 11400000, guid: d3d21ce2bd0dc44028ba21b269dc143b, type: 2}
+  - {fileID: 11400000, guid: d639b6d0a6ef8432c8b3d913caaf098d, type: 2}

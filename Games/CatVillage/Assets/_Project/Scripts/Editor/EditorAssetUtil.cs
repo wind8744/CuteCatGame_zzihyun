@@ -66,6 +66,21 @@ namespace CatGames.CatVillage.Editor
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
+        /// <summary>참조 필드를 비운다. 표에서 참조가 빠진 에셋에 예전 값이 남지 않게 매번 부른다.</summary>
+        public static void ClearObject(Object target, string propertyName)
+        {
+            var serialized = new SerializedObject(target);
+            SerializedProperty property = FindProperty(serialized, propertyName);
+            if (property.propertyType != SerializedPropertyType.ObjectReference)
+            {
+                throw new InvalidOperationException(
+                    target.GetType().Name + "." + propertyName + " 은 참조 필드가 아니다: " + property.propertyType);
+            }
+
+            property.objectReferenceValue = null;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
         public static void SetObjectArray(Object target, string propertyName, List<Object> values)
         {
             var serialized = new SerializedObject(target);
@@ -124,6 +139,46 @@ namespace CatGames.CatVillage.Editor
         {
             var serialized = new SerializedObject(target);
             FindProperty(serialized, propertyName).gradientValue = value;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        public static void SetVector2IntArray(Object target, string propertyName, List<Vector2Int> values)
+        {
+            var serialized = new SerializedObject(target);
+            SerializedProperty property = FindProperty(serialized, propertyName);
+            property.arraySize = values.Count;
+            for (int i = 0; i < values.Count; i++)
+            {
+                SerializedProperty element = property.GetArrayElementAtIndex(i);
+                element.vector2IntValue = values[i];
+                if (element.vector2IntValue != values[i])
+                {
+                    throw new InvalidOperationException(
+                        target.GetType().Name + "." + propertyName + "[" + i + "] 에 값을 넣을 수 없다");
+                }
+            }
+
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        /// <summary>enum 필드를 선언 순서의 번호로 쓴다. 값이 0 부터 빈 곳 없이 이어지는 enum 은 번호가 곧 값이다.</summary>
+        public static void SetEnumIndex(Object target, string propertyName, int index)
+        {
+            var serialized = new SerializedObject(target);
+            SerializedProperty property = FindProperty(serialized, propertyName);
+            if (property.propertyType != SerializedPropertyType.Enum)
+            {
+                throw new InvalidOperationException(
+                    target.GetType().Name + "." + propertyName + " 은 enum 필드가 아니다: " + property.propertyType);
+            }
+
+            if (index < 0 || index >= property.enumNames.Length)
+            {
+                throw new InvalidOperationException(
+                    target.GetType().Name + "." + propertyName + " 에 없는 enum 번호다: " + index);
+            }
+
+            property.enumValueIndex = index;
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 

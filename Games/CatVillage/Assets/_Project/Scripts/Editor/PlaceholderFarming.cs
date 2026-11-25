@@ -1,0 +1,788 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Tilemaps;
+using CatGames.CatVillage.Data;
+using static CatGames.CatVillage.Editor.EditorAssetUtil;
+using Object = UnityEngine.Object;
+
+namespace CatGames.CatVillage.Editor
+{
+    /// <summary>
+    /// 농사의 임시 데이터와 그림. 아이템 표와 작물 표가 SO 에셋 값의 원본이고 (빌더는 실행할 때마다 모든 필드를 다시 쓴다),
+    /// 표의 검증, 작물 타일과 아이콘 그리기, 아이템·작물·카탈로그·게임 설정 에셋 만들기를 맡는다.
+    /// 그림은 화면을 보지 않고 정한 출발값이다. 캡처를 보고 고칠 때는 에셋이 아니라 여기를 고치고 빌더를 다시 돌린다.
+    /// </summary>
+    internal static class PlaceholderFarming
+    {
+        internal const string ItemIconsFolder = PlaceholderWorldBuilder.ProjectRoot + "/Art/Sprites/Items";
+        internal const string CatalogAssetPath = PlaceholderWorldBuilder.DataFolder + "/SO_ItemCatalog_Main.asset";
+        internal const string GameSettingsAssetPath =
+            PlaceholderWorldBuilder.DataFolder + "/SO_GameSettings_Main.asset";
+
+        /// <summary>가방(= 핫바)의 칸 수. SO_GameSettings_Main 과 Game 씬의 핫바 조립이 함께 쓴다.</summary>
+        internal const int BagSlotCount = 8;
+
+        // 하루와 무관한 수치 (SO_GameSettings_Main). 주기 저장 간격과 안내가 떠 있는 시간은 실제 시간(초)이다.
+        private const float AutoSaveSeconds = 30f;
+        private const float NoticeSeconds = 1.5f;
+
+        // 씨앗이 아닌 아이템의 작물 칸.
+        private const string NoCrop = "";
+
+        private const string ItemAssetPrefix = "/SO_Item_";
+        private const string CropAssetPrefix = "/SO_Crop_";
+        private const string IconSpritePrefix = "/SPR_Icon_";
+        private const string CropTilePrefix = "Crop";
+        private const string AssetExtension = ".asset";
+        private const string PngExtension = ".png";
+
+        // 그림의 가운데. 한 변이 짝수라 가운데는 두 픽셀 사이다.
+        private const float Center = (PlaceholderArt.TileSize - 1) * 0.5f;
+
+        /// <summary>
+        /// 아이템 표: id, 종류, 최대 묶음, 시작 수량, (씨앗이면) 심기는 작물의 id.
+        /// 이 순서가 카탈로그의 순서이고 새 게임의 가방에 시작 물품이 놓이는 칸의 순서다. id 는 저장 파일에 들어가므로 바꾸지 않는다.
+        /// </summary>
+        internal static ItemSpec[] CreateItemSpecs()
+        {
+            return new[]
+            {
+                new ItemSpec("Hoe", ItemKind.Hoe, 1, 1, NoCrop),
+                new ItemSpec("WateringCan", ItemKind.WateringCan, 1, 1, NoCrop),
+                new ItemSpec("CatnipSeeds", ItemKind.Seed, 99, 6, "Catnip"),
+                new ItemSpec("CarrotSeeds", ItemKind.Seed, 99, 6, "Carrot"),
+                new ItemSpec("PumpkinSeeds", ItemKind.Seed, 99, 6, "Pumpkin"),
+                new ItemSpec("Catnip", ItemKind.Produce, 99, 0, NoCrop),
+                new ItemSpec("Carrot", ItemKind.Produce, 99, 0, NoCrop),
+                new ItemSpec("Pumpkin", ItemKind.Produce, 99, 0, NoCrop),
+            };
+        }
+
+        /// <summary>작물 표: id, 다 자라는 데 걸리는 물 준 날의 수, 한 번의 수확량, 수확물의 아이템 id. id 는 저장 파일에 들어가므로 바꾸지 않는다.</summary>
+        internal static CropSpec[] CreateCropSpecs()
+        {
+            return new[]
+            {
+                new CropSpec("Catnip", 2, 1, "Catnip"),
+                new CropSpec("Carrot", 3, 1, "Carrot"),
+                new CropSpec("Pumpkin", 4, 1, "Pumpkin"),
+            };
+        }
+
+        /// <summary>작물 색 표: 작물 id, 잎 색, 열매 색, 씨앗 색. 작물 타일과 씨앗·수확물 아이콘이 함께 쓴다.</summary>
+        internal static CropPalette[] CreateCropPalettes()
+        {
+            return new[]
+            {
+                new CropPalette(
+                    "Catnip",
+                    new Color32(96, 174, 104, 255), new Color32(186, 140, 220, 255), new Color32(236, 220, 180, 255)),
+                new CropPalette(
+                    "Carrot",
+                    new Color32(86, 160, 90, 255), new Color32(240, 150, 60, 255), new Color32(224, 200, 160, 255)),
+                new CropPalette(
+                    "Pumpkin",
+                    new Color32(70, 140, 80, 255), new Color32(236, 130, 44, 255), new Color32(244, 232, 200, 255)),
+            };
+        }
+
+        /// <summary>표가 서로 맞는지, 그릴 그림이 서로 다른지 확인한다. 하나라도 어긋나면 InvalidOperationException 이다. 에셋을 건드리지 않는다.</summary>
+        internal static void Validate()
+        {
+            ItemSpec[] items = CreateItemSpecs();
+            CropSpec[] crops = CreateCropSpecs();
+            CropPalette[] palettes = CreateCropPalettes();
+
+            ValidateItems(items, crops);
+            ValidateCrops(items, crops, palettes);
+            ValidateArt(items, crops, palettes);
+        }
+
+        /// <summary>작물 타일 열두 장과 아이콘 여덟 장을 만든다. Validate 를 통과한 표로만 부른다.</summary>
+        internal static FarmArt BuildArt()
+        {
+            ItemSpec[] items = CreateItemSpecs();
+            CropSpec[] crops = CreateCropSpecs();
+            CropPalette[] palettes = CreateCropPalettes();
+            CropStage[] stages = CreateStages();
+
+            var art = new FarmArt();
+            for (int i = 0; i < crops.Length; i++)
+            {
+                CropPalette palette = FindPalette(palettes, crops[i].Id);
+                var tiles = new Tile[stages.Length];
+                for (int stageIndex = 0; stageIndex < stages.Length; stageIndex++)
+                {
+                    // 배열의 자리가 곧 단계의 번호다 (CropDefinition 이 그 번호로 꺼낸다).
+                    CropStage stage = stages[stageIndex];
+                    tiles[stageIndex] = PlaceholderArt.CreateTile(
+                        GetCropTileName(crops[i].Id, stage), PaintCropStage(stage, palette));
+                }
+
+                art.StageTiles.Add(crops[i].Id, tiles);
+            }
+
+            for (int i = 0; i < items.Length; i++)
+            {
+                string path = ItemIconsFolder + IconSpritePrefix + items[i].Id + PngExtension;
+                art.Icons.Add(items[i].Id, PlaceholderArt.CreateSprite(path, PaintIcon(items[i], crops, palettes)));
+            }
+
+            return art;
+        }
+
+        /// <summary>아이템·작물·카탈로그·게임 설정 에셋을 만들고 표의 값으로 모든 필드를 다시 쓴다.</summary>
+        internal static void BuildDataAssets(FarmArt art)
+        {
+            ItemSpec[] itemSpecs = CreateItemSpecs();
+            CropSpec[] cropSpecs = CreateCropSpecs();
+
+            // 아이템과 작물이 서로를 가리킨다. 에셋을 전부 만든 뒤에 참조를 넣는다.
+            var items = new Dictionary<string, ItemDefinition>();
+            for (int i = 0; i < itemSpecs.Length; i++)
+            {
+                string path = PlaceholderWorldBuilder.DataFolder + ItemAssetPrefix + itemSpecs[i].Id + AssetExtension;
+                items.Add(itemSpecs[i].Id, LoadOrCreateAsset<ItemDefinition>(path));
+            }
+
+            var crops = new Dictionary<string, CropDefinition>();
+            for (int i = 0; i < cropSpecs.Length; i++)
+            {
+                string path = PlaceholderWorldBuilder.DataFolder + CropAssetPrefix + cropSpecs[i].Id + AssetExtension;
+                crops.Add(cropSpecs[i].Id, LoadOrCreateAsset<CropDefinition>(path));
+            }
+
+            var catalogItems = new List<Object>();
+            for (int i = 0; i < itemSpecs.Length; i++)
+            {
+                ItemSpec spec = itemSpecs[i];
+                ItemDefinition item = items[spec.Id];
+                SetString(item, "_id", spec.Id);
+                SetEnumIndex(item, "_kind", (int)spec.Kind);
+                SetObject(item, "_icon", art.Icons[spec.Id]);
+                SetInt(item, "_maxStack", spec.MaxStack);
+                SetInt(item, "_startingCount", spec.StartingCount);
+                if (spec.Kind == ItemKind.Seed)
+                {
+                    SetObject(item, "_crop", crops[spec.CropId]);
+                }
+                else
+                {
+                    // 표에서 씨앗이 아니게 된 아이템에 예전 작물이 남지 않게 매번 비운다.
+                    ClearObject(item, "_crop");
+                }
+
+                // enum 은 선언 순서의 번호로 썼다. 번호와 값이 어긋나면 다른 종류가 들어간다.
+                if (item.Kind != spec.Kind)
+                {
+                    throw new InvalidOperationException(
+                        "아이템 " + spec.Id + " 의 종류가 표와 다르게 들어갔다: " + item.Kind + " != " + spec.Kind);
+                }
+
+                catalogItems.Add(item);
+            }
+
+            for (int i = 0; i < cropSpecs.Length; i++)
+            {
+                CropSpec spec = cropSpecs[i];
+                CropDefinition crop = crops[spec.Id];
+                SetString(crop, "_id", spec.Id);
+                SetInt(crop, "_daysToGrow", spec.DaysToGrow);
+                SetObject(crop, "_produce", items[spec.ProduceId]);
+                SetInt(crop, "_harvestCount", spec.HarvestCount);
+                SetObjectArray(crop, "_stageTiles", new List<Object>(art.StageTiles[spec.Id]));
+            }
+
+            var catalog = LoadOrCreateAsset<ItemCatalog>(CatalogAssetPath);
+            SetObjectArray(catalog, "_items", catalogItems);
+
+            var settings = LoadOrCreateAsset<GameSettings>(GameSettingsAssetPath);
+            SetFloat(settings, "_autoSaveSeconds", AutoSaveSeconds);
+            SetInt(settings, "_bagSlotCount", BagSlotCount);
+            SetFloat(settings, "_noticeSeconds", NoticeSeconds);
+        }
+
+        // ------------------------------------------------------------------ 검증
+
+        private static void ValidateItems(ItemSpec[] items, CropSpec[] crops)
+        {
+            var ids = new HashSet<string>();
+            int starterItemCount = 0;
+            for (int i = 0; i < items.Length; i++)
+            {
+                ItemSpec item = items[i];
+                RequireAsciiId("아이템", item.Id, i);
+                if (!ids.Add(item.Id))
+                {
+                    throw Invalid("아이템 id 가 겹친다: " + item.Id);
+                }
+
+                if (item.Kind == ItemKind.None)
+                {
+                    throw Invalid("아이템의 종류가 None 이다: " + item.Id);
+                }
+
+                bool isSeed = item.Kind == ItemKind.Seed;
+                bool hasCrop = !string.IsNullOrEmpty(item.CropId);
+                if (isSeed && !hasCrop)
+                {
+                    throw Invalid("씨앗에 작물이 없다: " + item.Id);
+                }
+
+                if (!isSeed && hasCrop)
+                {
+                    throw Invalid("씨앗이 아닌 아이템에 작물이 있다: " + item.Id + " → " + item.CropId);
+                }
+
+                if (isSeed && FindCrop(crops, item.CropId) == null)
+                {
+                    throw Invalid("씨앗의 작물이 작물 표에 없다: " + item.Id + " → " + item.CropId);
+                }
+
+                // 수확물 아이콘의 색은 그 수확물을 내는 작물의 색 표에서 온다.
+                if (item.Kind == ItemKind.Produce && FindCropOfProduce(crops, item.Id) == null)
+                {
+                    throw Invalid("수확물을 내는 작물이 작물 표에 없다: " + item.Id);
+                }
+
+                if (item.MaxStack < 1)
+                {
+                    throw Invalid("최대 묶음이 1 보다 작다: " + item.Id + " = " + item.MaxStack);
+                }
+
+                if (item.StartingCount < 0 || item.StartingCount > item.MaxStack)
+                {
+                    throw Invalid(
+                        "시작 수량이 0 과 최대 묶음 사이가 아니다: " + item.Id + " = " + item.StartingCount
+                        + " (최대 묶음 " + item.MaxStack + ")");
+                }
+
+                if (item.StartingCount > 0)
+                {
+                    starterItemCount++;
+                }
+            }
+
+            // 시작 물품은 종류마다 한 칸을 쓴다 (시작 수량이 최대 묶음을 넘지 않으므로).
+            if (starterItemCount > BagSlotCount)
+            {
+                throw Invalid("시작 물품의 종류가 가방의 칸보다 많다: " + starterItemCount + " > " + BagSlotCount);
+            }
+        }
+
+        private static void ValidateCrops(ItemSpec[] items, CropSpec[] crops, CropPalette[] palettes)
+        {
+            var ids = new HashSet<string>();
+            for (int i = 0; i < crops.Length; i++)
+            {
+                CropSpec crop = crops[i];
+                RequireAsciiId("작물", crop.Id, i);
+                if (!ids.Add(crop.Id))
+                {
+                    throw Invalid("작물 id 가 겹친다: " + crop.Id);
+                }
+
+                ItemSpec produce = FindItem(items, crop.ProduceId);
+                if (produce == null)
+                {
+                    throw Invalid("작물의 수확물이 아이템 표에 없다: " + crop.Id + " → " + crop.ProduceId);
+                }
+
+                if (produce.Kind != ItemKind.Produce)
+                {
+                    throw Invalid("작물의 수확물의 종류가 Produce 가 아니다: " + crop.Id + " → " + produce.Id);
+                }
+
+                if (crop.DaysToGrow < 1)
+                {
+                    throw Invalid("작물의 일수가 1 보다 작다: " + crop.Id + " = " + crop.DaysToGrow);
+                }
+
+                if (crop.HarvestCount < 1)
+                {
+                    throw Invalid("작물의 수확량이 1 보다 작다: " + crop.Id + " = " + crop.HarvestCount);
+                }
+
+                if (FindPalette(palettes, crop.Id) == null)
+                {
+                    throw Invalid("작물 색 표에 빠진 작물이 있다: " + crop.Id);
+                }
+            }
+        }
+
+        // 그림을 메모리에만 그려 본다. 줄 그림의 크기가 틀리면 여기서 멈추고, 스물두 장(갈린 흙, 물 준 흙, 작물 열둘, 아이콘 여덟)이
+        // 서로 다른 그림인지 확인한다. 같은 그림이 둘이면 화면에서 단계나 아이템을 구분할 수 없다.
+        private static void ValidateArt(ItemSpec[] items, CropSpec[] crops, CropPalette[] palettes)
+        {
+            CropStage[] stages = CreateStages();
+            for (int i = 0; i < stages.Length; i++)
+            {
+                if ((int)stages[i] != i)
+                {
+                    throw Invalid("작물 단계의 순서가 CropStage 의 값과 다르다: " + stages[i] + " != " + i);
+                }
+            }
+
+            var names = new List<string>();
+            var paintings = new List<Color32[]>();
+            names.Add("SoilTilled");
+            paintings.Add(PlaceholderArt.PaintTilledSoil());
+            names.Add("SoilWatered");
+            paintings.Add(PlaceholderArt.PaintWateredSoil());
+
+            for (int i = 0; i < crops.Length; i++)
+            {
+                CropPalette palette = FindPalette(palettes, crops[i].Id);
+                for (int stageIndex = 0; stageIndex < stages.Length; stageIndex++)
+                {
+                    names.Add(GetCropTileName(crops[i].Id, stages[stageIndex]));
+                    paintings.Add(PaintCropStage(stages[stageIndex], palette));
+                }
+            }
+
+            for (int i = 0; i < items.Length; i++)
+            {
+                names.Add("Icon_" + items[i].Id);
+                paintings.Add(PaintIcon(items[i], crops, palettes));
+            }
+
+            for (int i = 0; i < paintings.Count; i++)
+            {
+                for (int other = i + 1; other < paintings.Count; other++)
+                {
+                    if (AreSamePixels(paintings[i], paintings[other]))
+                    {
+                        throw Invalid("임시 그림 둘이 같다: " + names[i] + ", " + names[other]);
+                    }
+                }
+            }
+        }
+
+        // id 는 저장 파일과 에셋 이름에 들어간다. 영어 글자와 숫자만 쓴다.
+        private static void RequireAsciiId(string label, string id, int index)
+        {
+            if (string.IsNullOrEmpty(id))
+            {
+                throw Invalid(index + "번째 " + label + "에 id 가 없다");
+            }
+
+            for (int i = 0; i < id.Length; i++)
+            {
+                char c = id[i];
+                bool isLetter = (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z');
+                bool isDigit = c >= '0' && c <= '9';
+                if (!isLetter && !isDigit)
+                {
+                    throw Invalid(label + " id 에 영어 글자와 숫자가 아닌 글자가 있다: " + id);
+                }
+            }
+        }
+
+        private static bool AreSamePixels(Color32[] first, Color32[] second)
+        {
+            if (first.Length != second.Length)
+            {
+                return false;
+            }
+
+            for (int i = 0; i < first.Length; i++)
+            {
+                if (first[i].r != second[i].r || first[i].g != second[i].g
+                    || first[i].b != second[i].b || first[i].a != second[i].a)
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        private static ItemSpec FindItem(ItemSpec[] items, string id)
+        {
+            for (int i = 0; i < items.Length; i++)
+            {
+                if (items[i].Id == id)
+                {
+                    return items[i];
+                }
+            }
+
+            return null;
+        }
+
+        private static CropSpec FindCrop(CropSpec[] crops, string id)
+        {
+            for (int i = 0; i < crops.Length; i++)
+            {
+                if (crops[i].Id == id)
+                {
+                    return crops[i];
+                }
+            }
+
+            return null;
+        }
+
+        // 그 아이템을 수확물로 내는 첫 작물.
+        private static CropSpec FindCropOfProduce(CropSpec[] crops, string produceId)
+        {
+            for (int i = 0; i < crops.Length; i++)
+            {
+                if (crops[i].ProduceId == produceId)
+                {
+                    return crops[i];
+                }
+            }
+
+            return null;
+        }
+
+        private static CropPalette FindPalette(CropPalette[] palettes, string cropId)
+        {
+            for (int i = 0; i < palettes.Length; i++)
+            {
+                if (palettes[i].CropId == cropId)
+                {
+                    return palettes[i];
+                }
+            }
+
+            return null;
+        }
+
+        private static InvalidOperationException Invalid(string problem)
+        {
+            return new InvalidOperationException("농사 표나 임시 그림이 틀렸다. " + problem);
+        }
+
+        // ------------------------------------------------------------------ 작물 타일
+
+        // 작물 타일 배열의 순서. CropStage 의 값(0 ~ 3)과 같은 순서여야 한다 (ValidateArt).
+        private static CropStage[] CreateStages()
+        {
+            return new[] { CropStage.Seed, CropStage.Sprout, CropStage.Growing, CropStage.Mature };
+        }
+
+        // PlaceholderArt.CreateTile 이 SPR_Tile_ 과 TILE_ 을 앞에 붙인다: TILE_Crop<작물>_<단계>.
+        private static string GetCropTileName(string cropId, CropStage stage)
+        {
+            return CropTilePrefix + cropId + "_" + stage.ToString();
+        }
+
+        // 작물 타일은 흙 그림 위에 겹쳐 그리므로 배경이 투명하다.
+        private static Color32[] PaintCropStage(CropStage stage, CropPalette palette)
+        {
+            switch (stage)
+            {
+                case CropStage.Seed:
+                    return PaintSeedStage(palette.Seed);
+                case CropStage.Sprout:
+                    return PaintSproutStage(palette.Leaf);
+                case CropStage.Growing:
+                    return PaintGrowingStage(palette.Leaf);
+                case CropStage.Mature:
+                    return PaintMatureStage(palette.Leaf, palette.Fruit);
+                default:
+                    throw Invalid("모르는 작물 단계다: " + stage);
+            }
+        }
+
+        // 흙 위에 뿌린 씨앗 세 알.
+        private static Color32[] PaintSeedStage(Color32 seed)
+        {
+            Color32[] pixels = NewClearCanvas();
+            PaintRun(pixels, 4, 5, 5, seed);
+            PaintRun(pixels, 9, 10, 7, seed);
+            PaintRun(pixels, 6, 7, 10, seed);
+            return pixels;
+        }
+
+        // 줄기 하나와 양쪽으로 벌어진 떡잎.
+        private static Color32[] PaintSproutStage(Color32 leaf)
+        {
+            Color32[] pixels = NewClearCanvas();
+            for (int y = 3; y <= 6; y++)
+            {
+                PaintRun(pixels, 7, 8, y, leaf);
+            }
+
+            PlaceholderArt.SetPixel(pixels, 5, 7, leaf);
+            PlaceholderArt.SetPixel(pixels, 6, 7, leaf);
+            PlaceholderArt.SetPixel(pixels, 6, 8, leaf);
+            PlaceholderArt.SetPixel(pixels, 9, 7, leaf);
+            PlaceholderArt.SetPixel(pixels, 10, 7, leaf);
+            PlaceholderArt.SetPixel(pixels, 9, 8, leaf);
+            return pixels;
+        }
+
+        // 짧은 줄기 위의 작은 잎 뭉치. 줄기는 잎 뭉치의 아랫변(y 5)에 닿게 y 4 까지 올린다.
+        private static Color32[] PaintGrowingStage(Color32 leaf)
+        {
+            Color32[] pixels = NewClearCanvas();
+            for (int y = 1; y <= 4; y++)
+            {
+                PaintRun(pixels, 7, 8, y, leaf);
+            }
+
+            FillCircle(pixels, Center, Center, 3.5f, leaf);
+            return pixels;
+        }
+
+        // 큰 잎 뭉치 가운데에 열매가 보인다. 열매의 흰 점은 윤기다.
+        private static Color32[] PaintMatureStage(Color32 leaf, Color32 fruit)
+        {
+            Color32[] pixels = NewClearCanvas();
+            FillCircle(pixels, Center, Center, 5.5f, leaf);
+            FillCircle(pixels, Center, Center, 3f, fruit);
+            PlaceholderArt.SetPixel(pixels, 8, 9, new Color32(255, 255, 255, 255));
+            return pixels;
+        }
+
+        // ------------------------------------------------------------------ 아이콘
+
+        private static Color32[] PaintIcon(ItemSpec item, CropSpec[] crops, CropPalette[] palettes)
+        {
+            switch (item.Kind)
+            {
+                case ItemKind.Hoe:
+                    return PaintHoeIcon();
+                case ItemKind.WateringCan:
+                    return PaintWateringCanIcon();
+                case ItemKind.Seed:
+                    return PaintSeedPacketIcon(FindPalette(palettes, item.CropId).Fruit);
+                case ItemKind.Produce:
+                {
+                    CropPalette palette = FindPalette(palettes, FindCropOfProduce(crops, item.Id).Id);
+                    return PaintProduceIcon(palette.Fruit, palette.Leaf);
+                }
+
+                default:
+                    throw Invalid("아이콘을 그릴 수 없는 종류다: " + item.Id + " (" + item.Kind + ")");
+            }
+        }
+
+        // 대각선 자루와 위쪽 끝에 달린 회색 날.
+        private static Color32[] PaintHoeIcon()
+        {
+            string[] rows =
+            {
+                "................",
+                ".......ooooooo..",
+                "......obbbbbbbo.",
+                "......obbbbbbbo.",
+                "......obbooohho.",
+                "......ooo.ohho..",
+                ".........ohho...",
+                "........ohho....",
+                ".......ohho.....",
+                "......ohho......",
+                ".....ohho.......",
+                "....ohho........",
+                "...ohho.........",
+                "..ohho..........",
+                "..ooo...........",
+                "................",
+            };
+
+            return PaintRows(
+                "Hoe", rows, "ohb",
+                new[] { CreateOutlineColor(), new Color32(176, 132, 90, 255), new Color32(170, 178, 190, 255) });
+        }
+
+        // 손잡이가 달린 몸통과 왼쪽 위로 뻗은 주둥이.
+        private static Color32[] PaintWateringCanIcon()
+        {
+            string[] rows =
+            {
+                "................",
+                "................",
+                ".......oooooo...",
+                "......o......o..",
+                ".oo...o......o..",
+                "occo.oooooooooo.",
+                ".occoocccccccco.",
+                "..occccccccccco.",
+                "...ooccccccccco.",
+                ".....occcccccco.",
+                ".....occcccccco.",
+                ".....occcccccco.",
+                ".....occcccccco.",
+                ".....oooooooooo.",
+                "................",
+                "................",
+            };
+
+            return PaintRows(
+                "WateringCan", rows, "oc", new[] { CreateOutlineColor(), new Color32(120, 170, 210, 255) });
+        }
+
+        // 크림색 씨앗 봉투. 가운데의 동그라미가 그 씨앗에서 나는 열매의 색이다.
+        private static Color32[] PaintSeedPacketIcon(Color32 fruit)
+        {
+            // 봉투의 네 변과 접힌 선의 자리.
+            int left = 3;
+            int right = 12;
+            int bottom = 2;
+            int top = 13;
+            int foldY = 11;
+
+            Color32 outline = CreateOutlineColor();
+            var paper = new Color32(250, 240, 220, 255);
+            Color32[] pixels = NewClearCanvas();
+            for (int y = bottom; y <= top; y++)
+            {
+                for (int x = left; x <= right; x++)
+                {
+                    bool isEdge = x == left || x == right || y == bottom || y == top;
+                    PlaceholderArt.SetPixel(pixels, x, y, isEdge || y == foldY ? outline : paper);
+                }
+            }
+
+            FillCircle(pixels, Center, Center, 2.5f, fruit);
+            return pixels;
+        }
+
+        // 윤곽선을 두른 둥근 열매와 꼭지의 잎 세 점.
+        private static Color32[] PaintProduceIcon(Color32 fruit, Color32 leaf)
+        {
+            // 꼭지가 들어갈 자리를 위에 남기려고 열매를 한 픽셀 내려 그린다.
+            float fruitCenterY = Center - 1f;
+
+            Color32[] pixels = NewClearCanvas();
+            FillCircle(pixels, Center, fruitCenterY, 6f, CreateOutlineColor());
+            FillCircle(pixels, Center, fruitCenterY, 5f, fruit);
+            PlaceholderArt.SetPixel(pixels, 7, 12, leaf);
+            PlaceholderArt.SetPixel(pixels, 8, 12, leaf);
+            PlaceholderArt.SetPixel(pixels, 7, 13, leaf);
+            return pixels;
+        }
+
+        // ------------------------------------------------------------------ 그리기 도우미
+
+        private static Color32 CreateOutlineColor()
+        {
+            return new Color32(92, 64, 51, 255);
+        }
+
+        private static Color32[] NewClearCanvas()
+        {
+            return PlaceholderArt.NewCanvas(new Color32(0, 0, 0, 0));
+        }
+
+        // y 줄의 fromX 부터 toX 까지(둘 다 포함)를 칠한다.
+        private static void PaintRun(Color32[] pixels, int fromX, int toX, int y, Color32 color)
+        {
+            for (int x = fromX; x <= toX; x++)
+            {
+                PlaceholderArt.SetPixel(pixels, x, y, color);
+            }
+        }
+
+        // 픽셀의 좌표가 원 안(경계 포함)이면 칠한다. 가운데가 두 픽셀 사이(7.5)면 좌우·위아래가 대칭이다.
+        private static void FillCircle(Color32[] pixels, float centerX, float centerY, float radius, Color32 color)
+        {
+            for (int y = 0; y < PlaceholderArt.TileSize; y++)
+            {
+                for (int x = 0; x < PlaceholderArt.TileSize; x++)
+                {
+                    float dx = x - centerX;
+                    float dy = y - centerY;
+                    if (dx * dx + dy * dy <= radius * radius)
+                    {
+                        PlaceholderArt.SetPixel(pixels, x, y, color);
+                    }
+                }
+            }
+        }
+
+        // 줄 그림을 픽셀로 옮긴다. 맨 윗줄이 그림의 위쪽이다. symbols 의 i 번째 글자를 colors 의 i 번째 색으로 칠하고 그 밖의 글자는 투명하게 둔다.
+        private static Color32[] PaintRows(string name, string[] rows, string symbols, Color32[] colors)
+        {
+            if (rows.Length != PlaceholderArt.TileSize || symbols.Length != colors.Length)
+            {
+                throw Invalid(name + " 그림의 줄 수나 색 표가 틀렸다");
+            }
+
+            Color32[] pixels = NewClearCanvas();
+            for (int row = 0; row < rows.Length; row++)
+            {
+                if (rows[row].Length != PlaceholderArt.TileSize)
+                {
+                    throw Invalid(name + " 그림의 " + row + "번째 줄 길이가 다르다");
+                }
+
+                for (int x = 0; x < rows[row].Length; x++)
+                {
+                    int color = symbols.IndexOf(rows[row][x]);
+                    if (color >= 0)
+                    {
+                        PlaceholderArt.SetPixel(pixels, x, PlaceholderArt.TileSize - 1 - row, colors[color]);
+                    }
+                }
+            }
+
+            return pixels;
+        }
+
+        /// <summary>아이템 표의 한 줄.</summary>
+        internal sealed class ItemSpec
+        {
+            public ItemSpec(string id, ItemKind kind, int maxStack, int startingCount, string cropId)
+            {
+                Id = id;
+                Kind = kind;
+                MaxStack = maxStack;
+                StartingCount = startingCount;
+                CropId = cropId;
+            }
+
+            public string Id { get; }
+            public ItemKind Kind { get; }
+            public int MaxStack { get; }
+            public int StartingCount { get; }
+            public string CropId { get; }
+        }
+
+        /// <summary>작물 표의 한 줄.</summary>
+        internal sealed class CropSpec
+        {
+            public CropSpec(string id, int daysToGrow, int harvestCount, string produceId)
+            {
+                Id = id;
+                DaysToGrow = daysToGrow;
+                HarvestCount = harvestCount;
+                ProduceId = produceId;
+            }
+
+            public string Id { get; }
+            public int DaysToGrow { get; }
+            public int HarvestCount { get; }
+            public string ProduceId { get; }
+        }
+
+        /// <summary>작물 하나의 임시 그림 색.</summary>
+        internal sealed class CropPalette
+        {
+            public CropPalette(string cropId, Color32 leaf, Color32 fruit, Color32 seed)
+            {
+                CropId = cropId;
+                Leaf = leaf;
+                Fruit = fruit;
+                Seed = seed;
+            }
+
+            public string CropId { get; }
+            public Color32 Leaf { get; }
+            public Color32 Fruit { get; }
+            public Color32 Seed { get; }
+        }
+
+        /// <summary>BuildArt 가 만든 그림 에셋. 작물 id 로 단계 타일 넷(단계 번호 순)을, 아이템 id 로 아이콘을 찾는다.</summary>
+        internal sealed class FarmArt
+        {
+            public Dictionary<string, Tile[]> StageTiles { get; } = new Dictionary<string, Tile[]>();
+            public Dictionary<string, Sprite> Icons { get; } = new Dictionary<string, Sprite>();
+        }
+    }
+}

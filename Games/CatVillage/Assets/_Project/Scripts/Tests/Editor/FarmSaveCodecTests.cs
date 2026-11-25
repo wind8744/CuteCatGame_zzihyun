@@ -1,0 +1,310 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using UnityEngine;
+using CatGames.CatVillage.Gameplay;
+using NUnit.Framework;
+
+namespace CatGames.CatVillage.Editor.Tests
+{
+    /// <summary>
+    /// 밭 모델과 "farm" 섹션 DTO 사이의 변환과 복원 검증을 Unity 오브젝트 없이 확인한다.
+    /// 흙은 실제 지도와 같은 칸을 흙으로 답하는 가짜 규칙으로 정한다 (골든의 세 칸이 그 안에 있다).
+    /// </summary>
+    public sealed class FarmSaveCodecTests
+    {
+        // 물 준 자라는 작물, 다 자란 작물, 다른 지역의 갈린 빈 흙. FarmSaveDataTests 의 골든과 같은 글자다.
+        private const string FarmGoldenV1 =
+            "{\"_plots\":["
+            + "{\"_regionId\":\"Farm\",\"_cellX\":3,\"_cellY\":7,\"_cropId\":\"Catnip\",\"_growthDays\":1,\"_watered\":1},"
+            + "{\"_regionId\":\"Farm\",\"_cellX\":4,\"_cellY\":7,\"_cropId\":\"Pumpkin\",\"_growthDays\":4,\"_watered\":0},"
+            + "{\"_regionId\":\"Village\",\"_cellX\":9,\"_cellY\":3,\"_cropId\":\"\",\"_growthDays\":0,\"_watered\":0}"
+            + "],\"_harvestedToday\":2}";
+
+        // 새 게임의 farm 섹션.
+        private const string EmptyFarmGolden = "{\"_plots\":[],\"_harvestedToday\":0}";
+
+        private const string FarmId = "Farm";
+        private const string VillageId = "Village";
+        private const string UnknownRegionId = "Moon";
+        private const string CatnipId = "Catnip";
+        private const string CarrotId = "Carrot";
+        private const string PumpkinId = "Pumpkin";
+        private const string UnknownCropId = "Ghost";
+        private const int CatnipDays = 2;
+        private const int CarrotDays = 3;
+        private const int PumpkinDays = 4;
+
+        // Catnip 의 일수를 넘는 성장일. 작물의 일수를 줄인 뒤의 옛 저장에서 생긴다.
+        private const int OvergrownCatnipDays = 5;
+        private const int GoldenPlotCount = 3;
+        private const int GoldenHarvestedToday = 2;
+
+        // 가짜 규칙의 흙: Farm 은 x 3..8, y 7..9, Village 는 x 9..12, y 3..4 (실제 지도의 흙과 같은 칸).
+        private const int FarmSoilMinX = 3;
+        private const int FarmSoilMaxX = 8;
+        private const int FarmSoilMinY = 7;
+        private const int FarmSoilMaxY = 9;
+        private const int VillageSoilMinX = 9;
+        private const int VillageSoilMaxX = 12;
+        private const int VillageSoilMinY = 3;
+        private const int VillageSoilMaxY = 4;
+
+        // 골든의 세 칸.
+        private const int FirstCellX = 3;
+        private const int SecondCellX = 4;
+        private const int FarmCellY = 7;
+        private const int VillageCellX = 9;
+        private const int VillageCellY = 3;
+
+        // Farm 의 흙 바로 왼쪽 풀밭. 가짜 규칙에서 흙이 아니다.
+        private const int GrassCellX = 2;
+
+        [Test]
+        public void Capture_ThreePlots_MatchesGoldenV1()
+        {
+            FarmField field = CreateField();
+            Assert.IsTrue(field.Add(new FarmPlot(FarmId, FirstCell(), CatnipId, 1, true)));
+            Assert.IsTrue(field.Add(new FarmPlot(FarmId, SecondCell(), PumpkinId, PumpkinDays, false)));
+            Assert.IsTrue(field.Add(new FarmPlot(VillageId, VillageCell(), string.Empty, 0, false)));
+            field.SetHarvestedToday(GoldenHarvestedToday);
+
+            string json = JsonUtility.ToJson(FarmSaveCodec.Capture(field));
+
+            Assert.AreEqual(FarmGoldenV1, json);
+        }
+
+        [Test]
+        public void Restore_GoldenV1_RebuildsField()
+        {
+            FarmField field = CreateField();
+
+            int adjusted = FarmSaveCodec.Restore(JsonUtility.FromJson<FarmSaveData>(FarmGoldenV1), field);
+
+            Assert.AreEqual(0, adjusted);
+            Assert.AreEqual(GoldenPlotCount, field.Count);
+            AssertPlot(field.GetPlot(0), FarmId, FirstCell(), CatnipId, 1, true);
+            AssertPlot(field.GetPlot(1), FarmId, SecondCell(), PumpkinId, PumpkinDays, false);
+            AssertPlot(field.GetPlot(2), VillageId, VillageCell(), string.Empty, 0, false);
+            Assert.IsFalse(field.IsMature(field.GetPlot(0)), "하루 자란 Catnip 은 아직 다 자라지 않았다");
+            Assert.IsTrue(field.IsMature(field.GetPlot(1)), "나흘 자란 Pumpkin 은 다 자랐다");
+            Assert.AreEqual(GoldenHarvestedToday, field.HarvestedToday);
+        }
+
+        [Test]
+        public void Restore_ThenCapture_RoundTripsGoldenV1()
+        {
+            FarmField field = CreateField();
+            FarmSaveCodec.Restore(JsonUtility.FromJson<FarmSaveData>(FarmGoldenV1), field);
+
+            string json = JsonUtility.ToJson(FarmSaveCodec.Capture(field));
+
+            Assert.AreEqual(FarmGoldenV1, json);
+        }
+
+        [Test]
+        public void Restore_NullData_Throws()
+        {
+            FarmField field = CreateField();
+
+            // 빈 섹션을 읽으면 DTO 가 null 이다.
+            Assert.Throws<InvalidDataException>(() => FarmSaveCodec.Restore(null, field));
+
+            Assert.AreEqual(0, field.Count);
+        }
+
+        [TestCase("NullPlotList")]
+        [TestCase("NullPlotElement")]
+        [TestCase("NegativeHarvested")]
+        [TestCase("EmptyRegionId")]
+        [TestCase("NegativeGrowth")]
+        [TestCase("WateredTwo")]
+        [TestCase("GrowthWithoutCrop")]
+        [TestCase("DuplicateSoilCell")]
+        public void Restore_InvalidValue_ThrowsInvalidData(string kind)
+        {
+            FarmField field = CreateField();
+            FarmSaveData data = CreateInvalidData(kind);
+
+            Assert.Throws<InvalidDataException>(() => FarmSaveCodec.Restore(data, field));
+
+            // 같은 칸의 기록이 둘인 것은 넣는 도중에야 드러나 앞 기록이 남는다. 그 밖에는 값 검사가 넣기보다 먼저다.
+            if (kind != "DuplicateSoilCell")
+            {
+                Assert.AreEqual(0, field.Count, "던지기 전에 밭에 기록을 넣었다");
+            }
+        }
+
+        [TestCase("NonSoilCell")]
+        [TestCase("UnknownRegion")]
+        [TestCase("UnknownCrop")]
+        [TestCase("GrowthAboveDays")]
+        public void Restore_StaleContent_SkipsOrNormalizes(string kind)
+        {
+            FarmField field = CreateField();
+            var data = new FarmSaveData(new List<FarmPlotSaveData> { CreateGoodPlot(), CreateStalePlot(kind) }, 0);
+
+            int adjusted = FarmSaveCodec.Restore(data, field);
+
+            Assert.AreEqual(1, adjusted);
+            switch (kind)
+            {
+                case "NonSoilCell":
+                case "UnknownRegion":
+                    // 그 기록만 건너뛴다.
+                    Assert.AreEqual(1, field.Count);
+                    break;
+                case "UnknownCrop":
+                    // 작물만 버리고 갈린 빈 흙으로 남긴다. 물 표시는 그대로다.
+                    Assert.AreEqual(2, field.Count);
+                    AssertPlot(field.GetPlot(1), FarmId, SecondCell(), string.Empty, 0, true);
+                    break;
+                case "GrowthAboveDays":
+                    // 일수를 넘는 성장일은 일수로 자른다 (다 자란 것으로 본다).
+                    Assert.AreEqual(2, field.Count);
+                    AssertPlot(field.GetPlot(1), FarmId, SecondCell(), CatnipId, CatnipDays, false);
+                    Assert.IsTrue(field.IsMature(field.GetPlot(1)));
+                    break;
+                default:
+                    throw new ArgumentException("모르는 종류: " + kind, nameof(kind));
+            }
+
+            // 정상 기록은 그대로다.
+            AssertPlot(field.GetPlot(0), FarmId, FirstCell(), CarrotId, 1, true);
+        }
+
+        [Test]
+        public void Restore_EmptyPlots_GivesEmptyField()
+        {
+            FarmField field = CreateField();
+
+            int adjusted = FarmSaveCodec.Restore(JsonUtility.FromJson<FarmSaveData>(EmptyFarmGolden), field);
+
+            Assert.AreEqual(0, adjusted);
+            Assert.AreEqual(0, field.Count);
+            Assert.AreEqual(0, field.HarvestedToday);
+        }
+
+        // 테스트마다 새 밭을 만든다.
+        private static FarmField CreateField()
+        {
+            return new FarmField(IsSoil, GetDaysToGrow);
+        }
+
+        private static bool IsSoil(string regionId, Vector2Int cell)
+        {
+            if (regionId == FarmId)
+            {
+                return cell.x >= FarmSoilMinX && cell.x <= FarmSoilMaxX && cell.y >= FarmSoilMinY && cell.y <= FarmSoilMaxY;
+            }
+
+            if (regionId == VillageId)
+            {
+                return cell.x >= VillageSoilMinX
+                    && cell.x <= VillageSoilMaxX
+                    && cell.y >= VillageSoilMinY
+                    && cell.y <= VillageSoilMaxY;
+            }
+
+            return false;
+        }
+
+        private static int GetDaysToGrow(string cropId)
+        {
+            switch (cropId)
+            {
+                case CatnipId:
+                    return CatnipDays;
+                case CarrotId:
+                    return CarrotDays;
+                case PumpkinId:
+                    return PumpkinDays;
+                default:
+                    return 0;
+            }
+        }
+
+        private static Vector2Int FirstCell()
+        {
+            return new Vector2Int(FirstCellX, FarmCellY);
+        }
+
+        private static Vector2Int SecondCell()
+        {
+            return new Vector2Int(SecondCellX, FarmCellY);
+        }
+
+        private static Vector2Int VillageCell()
+        {
+            return new Vector2Int(VillageCellX, VillageCellY);
+        }
+
+        // 어느 검사에도 걸리지 않는 기록: 첫 칸의 물 준 하루 자란 Carrot.
+        private static FarmPlotSaveData CreateGoodPlot()
+        {
+            return new FarmPlotSaveData(FarmId, FirstCellX, FarmCellY, CarrotId, 1, 1);
+        }
+
+        // 이 섹션의 주인이 스스로는 쓰지 않는 값을 종류 이름으로 만든다 ([TestCase] 의 인자는 결과의 테스트 이름이 된다).
+        // 기록이 있는 종류는 정상 기록 하나 뒤에 한 군데만 어긋난 기록을 둔다.
+        private static FarmSaveData CreateInvalidData(string kind)
+        {
+            switch (kind)
+            {
+                case "NullPlotList":
+                    return new FarmSaveData(null, 0);
+                case "NullPlotElement":
+                    return CreateDataWithSecondPlot(null);
+                case "NegativeHarvested":
+                    return new FarmSaveData(new List<FarmPlotSaveData> { CreateGoodPlot() }, -1);
+                case "EmptyRegionId":
+                    return CreateDataWithSecondPlot(
+                        new FarmPlotSaveData(string.Empty, SecondCellX, FarmCellY, CatnipId, 1, 0));
+                case "NegativeGrowth":
+                    return CreateDataWithSecondPlot(new FarmPlotSaveData(FarmId, SecondCellX, FarmCellY, CatnipId, -1, 0));
+                case "WateredTwo":
+                    return CreateDataWithSecondPlot(new FarmPlotSaveData(FarmId, SecondCellX, FarmCellY, CatnipId, 1, 2));
+                case "GrowthWithoutCrop":
+                    return CreateDataWithSecondPlot(
+                        new FarmPlotSaveData(FarmId, SecondCellX, FarmCellY, string.Empty, 1, 0));
+                case "DuplicateSoilCell":
+                    return CreateDataWithSecondPlot(CreateGoodPlot());
+                default:
+                    throw new ArgumentException("모르는 종류: " + kind, nameof(kind));
+            }
+        }
+
+        private static FarmSaveData CreateDataWithSecondPlot(FarmPlotSaveData second)
+        {
+            return new FarmSaveData(new List<FarmPlotSaveData> { CreateGoodPlot(), second }, 0);
+        }
+
+        // 콘텐츠나 지도가 바뀌면 정상 저장에서도 생기는 기록을 종류 이름으로 만든다. 던지지 않고 건너뛰거나 고쳐 읽는다.
+        private static FarmPlotSaveData CreateStalePlot(string kind)
+        {
+            switch (kind)
+            {
+                case "NonSoilCell":
+                    return new FarmPlotSaveData(FarmId, GrassCellX, FarmCellY, CatnipId, 1, 1);
+                case "UnknownRegion":
+                    return new FarmPlotSaveData(UnknownRegionId, SecondCellX, FarmCellY, CatnipId, 1, 1);
+                case "UnknownCrop":
+                    return new FarmPlotSaveData(FarmId, SecondCellX, FarmCellY, UnknownCropId, 1, 1);
+                case "GrowthAboveDays":
+                    return new FarmPlotSaveData(FarmId, SecondCellX, FarmCellY, CatnipId, OvergrownCatnipDays, 0);
+                default:
+                    throw new ArgumentException("모르는 종류: " + kind, nameof(kind));
+            }
+        }
+
+        private static void AssertPlot(
+            FarmPlot plot, string regionId, Vector2Int cell, string cropId, int growthDays, bool isWatered)
+        {
+            Assert.AreEqual(regionId, plot.RegionId);
+            Assert.AreEqual(cell, plot.Cell);
+            Assert.AreEqual(cropId, plot.CropId);
+            Assert.AreEqual(growthDays, plot.GrowthDays);
+            Assert.AreEqual(isWatered, plot.IsWatered);
+        }
+    }
+}

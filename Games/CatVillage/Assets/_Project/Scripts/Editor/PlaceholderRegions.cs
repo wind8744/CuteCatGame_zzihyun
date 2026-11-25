@@ -11,7 +11,7 @@ namespace CatGames.CatVillage.Editor
 {
     /// <summary>
     /// 지역의 지도(문자열 격자)와 그 검증, 지역 프리팹 조립. 글자는 그 지역의 마커 표에서 먼저 찾고 없으면 공통 지형 표에서 찾는다.
-    /// 맨 윗줄이 북쪽이고 칸 좌표는 왼쪽 아래가 (0, 0) 이다.
+    /// 맨 윗줄이 북쪽이고 칸 좌표는 왼쪽 아래가 (0, 0) 이다. 지도에 흙 글자로 적힌 칸이 그 지역의 밭이다.
     /// </summary>
     internal static class PlaceholderRegions
     {
@@ -33,6 +33,13 @@ namespace CatGames.CatVillage.Editor
 
         // 마커의 바닥으로만 쓰는 글자. 지도에 직접 쓰지 않는다.
         private const string MarkerOnlyTerrain = "PD";
+
+        // 농사를 지을 수 있는 흙. 지도에 직접 적힌 이 글자의 칸이 지역 정의의 흙 칸 목록이 된다.
+        private const char SoilSymbol = 's';
+
+        // 밭 그림 두 층의 정렬 순서. 장애물(1) 위, 고양이(10) 아래다. 작물은 흙 위에 그린다.
+        private const int FarmSoilSortingOrder = 2;
+        private const int FarmCropsSortingOrder = 3;
 
         /// <summary>세 지역의 지도. Village, Farm, Home 순서다.</summary>
         internal static RegionSpec[] CreateSpecs()
@@ -67,10 +74,13 @@ namespace CatGames.CatVillage.Editor
             {
                 ValidatePortals(specs[i], specs);
                 ValidateBeds(specs[i]);
+                ValidateSoil(specs[i]);
             }
 
             RequireSpawn(specs, VillageId, StartSpawnId);
             RequireSpawn(specs, HomeId, BedSideSpawnId);
+            RequireSoil(specs, FarmId);
+            RequireSoil(specs, VillageId);
 
             RegionSpec home = FindSpec(specs, HomeId);
             int homeBedCount = CountMarkers(home, MarkerKind.Bed);
@@ -92,7 +102,7 @@ namespace CatGames.CatVillage.Editor
                 case 'p':
                     ground = tiles.Path;
                     return true;
-                case 's':
+                case SoilSymbol:
                     ground = tiles.Soil;
                     return true;
                 case 'w':
@@ -130,6 +140,29 @@ namespace CatGames.CatVillage.Editor
             }
         }
 
+        /// <summary>
+        /// 지도에 흙 글자로 직접 적힌 칸. y 오름차순, 같은 y 안에서는 x 오름차순이다.
+        /// 마커의 바닥은 흙일 수 없으므로 (Validate) 프리팹의 Ground 에 칠해지는 흙 타일의 칸과 같다.
+        /// </summary>
+        internal static List<Vector2Int> FindSoilCells(RegionSpec spec)
+        {
+            var cells = new List<Vector2Int>();
+            int height = spec.Rows.Length;
+            for (int y = 0; y < height; y++)
+            {
+                string line = spec.Rows[height - 1 - y];
+                for (int x = 0; x < line.Length; x++)
+                {
+                    if (line[x] == SoilSymbol)
+                    {
+                        cells.Add(new Vector2Int(x, y));
+                    }
+                }
+            }
+
+            return cells;
+        }
+
         /// <summary>지역 프리팹을 조립해 저장한다. Validate 를 통과한 지도만 받는다.</summary>
         internal static Region BuildRegionPrefab(RegionSpec spec, PlaceholderArt.TileSet tiles)
         {
@@ -145,6 +178,10 @@ namespace CatGames.CatVillage.Editor
 
             Tilemap ground = CreateTilemap(gridObject.transform, "Ground", 0);
             Tilemap obstacles = CreateTilemap(gridObject.transform, "Obstacles", 1);
+
+            // 밭 그림 두 층은 타일 없이 저장한다. 밭의 상태는 프리팹이 아니라 Game 씬의 FarmController 가 갖고 플레이 중에 칠한다.
+            Tilemap farmSoil = CreateTilemap(gridObject.transform, "FarmSoil", FarmSoilSortingOrder);
+            Tilemap farmCrops = CreateTilemap(gridObject.transform, "FarmCrops", FarmCropsSortingOrder);
 
             Transform spawnsRoot = CreateGroup(root.transform, "Spawns");
             Transform portalsRoot = CreateGroup(root.transform, "Portals");
@@ -204,6 +241,8 @@ namespace CatGames.CatVillage.Editor
             SetObjectArray(region, "_portals", portals);
             SetString(region, "_defaultSpawnId", spec.DefaultSpawnId);
             SetObjectArray(region, "_interactables", interactables);
+            SetObject(region, "_farmSoil", farmSoil);
+            SetObject(region, "_farmCrops", farmCrops);
 
             string path = EnvironmentPrefabsFolder + "/" + spec.PrefabName + ".prefab";
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, path);
@@ -487,6 +526,57 @@ namespace CatGames.CatVillage.Editor
                 {
                     throw Invalid(spec, "침대 옆에 걸을 수 있는 칸이 없다: (" + cell.x + ", " + cell.y + ")");
                 }
+            }
+        }
+
+        // 고양이는 흙 칸이나 그 옆 칸에 서서 밭일을 한다. 흙 칸에 마커가 있으면 탭이 밭일과 겹치고,
+        // 옆 칸이 포털이면 일하러 다가가다 지역이 바뀐다. 실내에는 밭을 두지 않는다.
+        private static void ValidateSoil(RegionSpec spec)
+        {
+            for (int i = 0; i < spec.Markers.Length; i++)
+            {
+                if (spec.Markers[i].Ground == SoilSymbol)
+                {
+                    throw Invalid(spec, "마커 '" + spec.Markers[i].Symbol + "' 의 바닥이 흙이다. 흙 칸에는 스폰·포털·침대를 두지 않는다");
+                }
+            }
+
+            List<Vector2Int> soilCells = FindSoilCells(spec);
+            if (spec.IsIndoor && soilCells.Count > 0)
+            {
+                throw Invalid(spec, "실내 지역에 흙 칸이 있다: (" + soilCells[0].x + ", " + soilCells[0].y + ")");
+            }
+
+            for (int i = 0; i < soilCells.Count; i++)
+            {
+                Vector2Int cell = soilCells[i];
+                for (int dy = -1; dy <= 1; dy++)
+                {
+                    for (int dx = -1; dx <= 1; dx++)
+                    {
+                        int x = cell.x + dx;
+                        int y = cell.y + dy;
+                        if (IsPortalCell(spec, x, y))
+                        {
+                            throw Invalid(
+                                spec, "흙 칸 (" + cell.x + ", " + cell.y + ") 의 옆 칸이 포털이다: (" + x + ", " + y + ")");
+                        }
+                    }
+                }
+            }
+        }
+
+        private static void RequireSoil(RegionSpec[] specs, string regionId)
+        {
+            RegionSpec spec = FindSpec(specs, regionId);
+            if (spec == null)
+            {
+                throw new InvalidOperationException("지역이 없다: " + regionId);
+            }
+
+            if (FindSoilCells(spec).Count == 0)
+            {
+                throw Invalid(spec, "흙 칸이 하나도 없다");
             }
         }
 

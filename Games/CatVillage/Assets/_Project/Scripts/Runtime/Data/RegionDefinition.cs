@@ -11,6 +11,8 @@ namespace CatGames.CatVillage.Data
         [SerializeField] private string _displayName;
         [SerializeField] private Region _prefab;
         [SerializeField] private bool _isIndoor;
+        [Tooltip("Cells that can be farmed. Written by the placeholder world builder from the soil tiles of the map.")]
+        [SerializeField] private Vector2Int[] _soilCells = new Vector2Int[0];
 
         public string Id => _id;
 
@@ -20,5 +22,29 @@ namespace CatGames.CatVillage.Data
 
         /// <summary>실내 지역이면 true. 실내는 시간과 무관한 고정 조명을 쓴다.</summary>
         public bool IsIndoor => _isIndoor;
+
+        /// <summary>이 지역에서 농사를 지을 수 있는 칸의 수.</summary>
+        public int SoilCellCount => _soilCells.Length;
+
+        /// <summary>index 번째 흙 칸. 순서는 빌더가 지도를 훑은 순서다.</summary>
+        public Vector2Int GetSoilCell(int index)
+        {
+            return _soilCells[index];
+        }
+
+        /// <summary>이 지역에서 농사를 지을 수 있는 칸(빌더 지도의 흙)이면 true.</summary>
+        public bool IsSoil(Vector2Int cell)
+        {
+            // 흙은 지역마다 18칸 이하라 선형 탐색으로 충분하다. 할당이 없다.
+            for (int i = 0; i < _soilCells.Length; i++)
+            {
+                if (_soilCells[i] == cell)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
     }
 }

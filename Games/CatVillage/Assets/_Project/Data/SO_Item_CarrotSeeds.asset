@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ec95bd30f37a3422088f867813b0a21b, type: 3}
+  m_Name: SO_Item_CarrotSeeds
+  m_EditorClassIdentifier: CatGames.CatVillage::CatGames.CatVillage.Data.ItemDefinition
+  _id: CarrotSeeds
+  _kind: 3
+  _icon: {fileID: 21300000, guid: 0eeecc3328e134873894d7f53dbf122a, type: 3}
+  _maxStack: 99
+  _startingCount: 6
+  _crop: {fileID: 11400000, guid: f5755e9855a9b4eb5b535ed58b930e10, type: 2}

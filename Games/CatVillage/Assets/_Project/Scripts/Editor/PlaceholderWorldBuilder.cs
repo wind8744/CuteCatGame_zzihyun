@@ -13,18 +13,18 @@ using Object = UnityEngine.Object;
 namespace CatGames.CatVillage.Editor
 {
     /// <summary>
-    /// M2 까지의 임시 월드를 코드로 만든다. 임시 타일 그림, 타일 에셋, 지역 프리팹, 데이터 에셋을 만들고
-    /// Boot / Title / Game 씬의 내용을 채운다. 다시 실행하면 같은 경로의 에셋을 덮어쓴다.
-    /// 씬이나 프리팹을 손으로 고치기 시작하면 이 빌더로 다시 만들지 않는다.
+    /// M3 까지의 임시 월드를 코드로 만든다. 임시 타일 그림, 타일 에셋, 지역 프리팹, 데이터 에셋,
+    /// 농사의 작물 타일·아이콘·아이템·작물 에셋을 만들고 Boot / Title / Game 씬의 내용을 채운다.
+    /// 다시 실행하면 같은 경로의 에셋을 덮어쓴다. 씬이나 프리팹을 손으로 고치기 시작하면 이 빌더로 다시 만들지 않는다.
     /// </summary>
     public static class PlaceholderWorldBuilder
     {
         internal const string ProjectRoot = "Assets/_Project";
+        internal const string DataFolder = ProjectRoot + "/Data";
         internal const string WorldAssetPath = DataFolder + "/SO_World_Main.asset";
         internal const string DaySettingsAssetPath = DataFolder + "/SO_DaySettings_Main.asset";
         internal const string PlayerPrefabPath = GameplayPrefabsFolder + "/P_CatPlayer.prefab";
 
-        private const string DataFolder = ProjectRoot + "/Data";
         private const string GameplayPrefabsFolder = ProjectRoot + "/Prefabs/Gameplay";
         private const string InputActionsPath = ProjectRoot + "/Settings/IA_Gameplay.inputactions";
         private const int PlayerSortingOrder = 10;
@@ -47,12 +47,14 @@ namespace CatGames.CatVillage.Editor
                     "TMP 필수 리소스가 없다. 먼저 CatGames/Setup/Import TMP Essentials 를 실행한다.");
             }
 
-            // 지도가 틀리면 에셋을 건드리기 전에 여기서 멈춘다.
+            // 지도나 농사 표가 틀리면 에셋을 건드리기 전에 여기서 멈춘다.
             PlaceholderRegions.RegionSpec[] specs = PlaceholderRegions.CreateSpecs();
             PlaceholderRegions.Validate(specs);
+            PlaceholderFarming.Validate();
 
             EnsureFolder(PlaceholderArt.TileSpritesFolder);
             EnsureFolder(PlaceholderArt.CatSpritesFolder);
+            EnsureFolder(PlaceholderFarming.ItemIconsFolder);
             EnsureFolder(PlaceholderArt.TilesFolder);
             EnsureFolder(DataFolder);
             EnsureFolder(PlaceholderRegions.EnvironmentPrefabsFolder);
@@ -63,6 +65,7 @@ namespace CatGames.CatVillage.Editor
 
             PlaceholderArt.TileSet tiles = PlaceholderArt.BuildTiles();
             Sprite catSprite = PlaceholderArt.BuildCatSprite();
+            PlaceholderFarming.FarmArt farmArt = PlaceholderFarming.BuildArt();
 
             var definitions = new List<RegionDefinition>();
             for (int i = 0; i < specs.Length; i++)
@@ -73,6 +76,7 @@ namespace CatGames.CatVillage.Editor
 
             BuildWorldDefinition(definitions);
             BuildDaySettings();
+            PlaceholderFarming.BuildDataAssets(farmArt);
             BuildPlayerPrefab(catSprite);
             AssetDatabase.SaveAssets();
 
@@ -100,6 +104,9 @@ namespace CatGames.CatVillage.Editor
             SetString(definition, "_displayName", spec.Id);
             SetObject(definition, "_prefab", prefab);
             SetBool(definition, "_isIndoor", spec.IsIndoor);
+
+            // 흙 칸은 지도가 원본이다. 지역이 떠 있지 않아도 어느 칸이 밭인지 이 목록으로 안다.
+            SetVector2IntArray(definition, "_soilCells", PlaceholderRegions.FindSoilCells(spec));
             return definition;
         }
 

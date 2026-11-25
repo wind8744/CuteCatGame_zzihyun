@@ -15,8 +15,14 @@ namespace CatGames.CatVillage.Editor
         internal const string CatSpritesFolder = PlaceholderWorldBuilder.ProjectRoot + "/Art/Sprites/Cats";
         internal const string TilesFolder = PlaceholderWorldBuilder.ProjectRoot + "/Art/Tiles";
         internal const string CatSpritePath = CatSpritesFolder + "/SPR_Cat_Player.png";
+        internal const string SoilTilledTilePath = TilesFolder + "/TILE_" + SoilTilledName + ".asset";
+        internal const string SoilWateredTilePath = TilesFolder + "/TILE_" + SoilWateredName + ".asset";
 
-        private const int TileSize = 16;
+        /// <summary>임시 그림 한 변의 픽셀 수. 타일 한 칸이 한 유닛이다.</summary>
+        internal const int TileSize = 16;
+
+        private const string SoilTilledName = "SoilTilled";
+        private const string SoilWateredName = "SoilWatered";
 
         internal static TileSet BuildTiles()
         {
@@ -30,6 +36,8 @@ namespace CatGames.CatVillage.Editor
                 Grass = CreateTile("Grass", PaintSpeckled(grass, grassDark, 1)),
                 Path = CreateTile("Path", PaintSpeckled(path, pathDark, 2)),
                 Soil = CreateTile("Soil", PaintSoil()),
+                SoilTilled = CreateTile(SoilTilledName, PaintTilledSoil()),
+                SoilWatered = CreateTile(SoilWateredName, PaintWateredSoil()),
                 Water = CreateTile("Water", PaintWater()),
                 Tree = CreateTile("Tree", PaintTree()),
                 Wall = CreateTile("Wall", PaintWall()),
@@ -47,7 +55,8 @@ namespace CatGames.CatVillage.Editor
             return CreateSprite(CatSpritePath, PaintCat());
         }
 
-        private static Tile CreateTile(string name, Color32[] pixels)
+        /// <summary>SPR_Tile_&lt;name&gt;.png 와 TILE_&lt;name&gt;.asset 을 만든다. 이미 있으면 같은 경로에 덮어쓴다.</summary>
+        internal static Tile CreateTile(string name, Color32[] pixels)
         {
             Sprite sprite = CreateSprite(TileSpritesFolder + "/SPR_Tile_" + name + ".png", pixels);
             var tile = LoadOrCreateAsset<Tile>(TilesFolder + "/TILE_" + name + ".asset");
@@ -57,7 +66,8 @@ namespace CatGames.CatVillage.Editor
             return tile;
         }
 
-        private static Sprite CreateSprite(string path, Color32[] pixels)
+        /// <summary>픽셀을 PNG 로 쓰고 스프라이트로 임포트한다. 모든 임시 그림이 같은 임포트 설정을 쓴다.</summary>
+        internal static Sprite CreateSprite(string path, Color32[] pixels)
         {
             var texture = new Texture2D(TileSize, TileSize, TextureFormat.RGBA32, false);
             texture.SetPixels32(pixels);
@@ -85,7 +95,7 @@ namespace CatGames.CatVillage.Editor
             return sprite;
         }
 
-        private static Color32[] NewCanvas(Color32 fill)
+        internal static Color32[] NewCanvas(Color32 fill)
         {
             var pixels = new Color32[TileSize * TileSize];
             for (int i = 0; i < pixels.Length; i++)
@@ -97,7 +107,7 @@ namespace CatGames.CatVillage.Editor
         }
 
         // (x, y) 는 왼쪽 아래가 원점이다.
-        private static void SetPixel(Color32[] pixels, int x, int y, Color32 color)
+        internal static void SetPixel(Color32[] pixels, int x, int y, Color32 color)
         {
             if (x >= 0 && x < TileSize && y >= 0 && y < TileSize)
             {
@@ -128,16 +138,50 @@ namespace CatGames.CatVillage.Editor
             return pixels;
         }
 
+        // 갈기 전의 맨흙. 고랑이 없다 (고랑은 갈린 흙의 그림이다).
         private static Color32[] PaintSoil()
         {
             var soil = new Color32(156, 112, 84, 255);
-            var furrow = new Color32(128, 90, 66, 255);
+            var soilDark = new Color32(140, 100, 74, 255);
+            return PaintSpeckled(soil, soilDark, 3);
+        }
+
+        /// <summary>갈린 흙. 밭 그림 층에 놓여 맨흙을 완전히 덮는다 (불투명).</summary>
+        internal static Color32[] PaintTilledSoil()
+        {
+            return PaintFurrows(
+                new Color32(140, 98, 72, 255), new Color32(112, 76, 56, 255), new Color32(160, 116, 88, 255));
+        }
+
+        /// <summary>물 준 흙. 갈린 흙과 같은 무늬를 어둡게 칠하고 물방울 셋을 얹는다. 평균 밝기가 갈린 흙보다 낮아야 한다.</summary>
+        internal static Color32[] PaintWateredSoil()
+        {
+            var drop = new Color32(150, 190, 230, 255);
+            Color32[] pixels = PaintFurrows(
+                new Color32(96, 66, 50, 255), new Color32(74, 50, 38, 255), new Color32(112, 80, 62, 255));
+
+            // 물방울은 고랑도 이랑도 아닌 줄에 둔다.
+            SetPixel(pixels, 3, 10, drop);
+            SetPixel(pixels, 8, 6, drop);
+            SetPixel(pixels, 12, 12, drop);
+            return pixels;
+        }
+
+        // 네 줄마다 고랑 한 줄과 이랑 한 줄이 가로로 지나간다.
+        private static Color32[] PaintFurrows(Color32 soil, Color32 furrow, Color32 ridge)
+        {
             Color32[] pixels = NewCanvas(soil);
-            for (int y = 1; y < TileSize; y += 4)
+            for (int y = 0; y < TileSize; y++)
             {
+                int band = y % 4;
+                if (band != 1 && band != 3)
+                {
+                    continue;
+                }
+
                 for (int x = 0; x < TileSize; x++)
                 {
-                    SetPixel(pixels, x, y, furrow);
+                    SetPixel(pixels, x, y, band == 1 ? furrow : ridge);
                 }
             }
 
@@ -447,6 +491,8 @@ namespace CatGames.CatVillage.Editor
             public Tile Grass { get; set; }
             public Tile Path { get; set; }
             public Tile Soil { get; set; }
+            public Tile SoilTilled { get; set; }
+            public Tile SoilWatered { get; set; }
             public Tile Water { get; set; }
             public Tile Tree { get; set; }
             public Tile Wall { get; set; }

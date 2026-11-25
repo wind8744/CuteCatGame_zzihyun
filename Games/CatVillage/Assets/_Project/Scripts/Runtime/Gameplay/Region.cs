@@ -6,6 +6,7 @@ namespace CatGames.CatVillage.Gameplay
     /// <summary>
     /// 지역 프리팹의 루트. 타일맵에서 걸을 수 있는 칸을 계산하고 스폰 지점, 포털, 상호작용 대상을 찾아 준다.
     /// 바닥 타일이 있고 장애물 타일이 없는 칸만 걸을 수 있다.
+    /// 밭 그림 두 층은 받은 타일을 놓기만 한다. 밭의 상태를 갖지 않고, 어느 칸이 흙인지도 답하지 않는다.
     /// </summary>
     public sealed class Region : MonoBehaviour
     {
@@ -17,6 +18,8 @@ namespace CatGames.CatVillage.Gameplay
         [SerializeField] private RegionPortal[] _portals;
         [SerializeField] private string _defaultSpawnId;
         [SerializeField] private Interactable[] _interactables;
+        [SerializeField] private Tilemap _farmSoil;
+        [SerializeField] private Tilemap _farmCrops;
 
         private WalkGrid _walkGrid;
 
@@ -113,6 +116,14 @@ namespace CatGames.CatVillage.Gameplay
 
             interactable = null;
             return false;
+        }
+
+        /// <summary>칸의 밭 그림 두 층을 놓는다. null 이면 그 층의 그 칸을 비운다. 그림일 뿐이고 걸을 수 있는 칸 판정과 무관하다.</summary>
+        public void SetFarmTiles(Vector2Int cell, TileBase soil, TileBase crop)
+        {
+            var position = new Vector3Int(cell.x, cell.y, 0);
+            _farmSoil.SetTile(position, soil);
+            _farmCrops.SetTile(position, crop);
         }
 
         private WalkGrid BuildWalkGrid()

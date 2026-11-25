@@ -15,3 +15,13 @@ MonoBehaviour:
   _id: Village
   _displayName: Village
   _prefab: {fileID: 639706335310707904, guid: cbd60c94001124fc1b465f7d695c1732, type: 3}
+  _isIndoor: 0
+  _soilCells:
+  - {x: 9, y: 3}
+  - {x: 10, y: 3}
+  - {x: 11, y: 3}
+  - {x: 12, y: 3}
+  - {x: 9, y: 4}
+  - {x: 10, y: 4}
+  - {x: 11, y: 4}
+  - {x: 12, y: 4}

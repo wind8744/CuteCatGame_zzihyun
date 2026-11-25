@@ -1,0 +1,21 @@
+namespace CatGames.CatVillage.Data
+{
+    /// <summary>아이템이 밭에서 하는 일. 번호가 에셋에 저장되므로 순서와 값을 바꾸지 않는다.</summary>
+    public enum ItemKind
+    {
+        /// <summary>아무것도 고르지 않았다.</summary>
+        None = 0,
+
+        /// <summary>맨흙을 간다.</summary>
+        Hoe = 1,
+
+        /// <summary>갈린 흙에 물을 준다.</summary>
+        WateringCan = 2,
+
+        /// <summary>갈린 빈 흙에 심는다.</summary>
+        Seed = 3,
+
+        /// <summary>수확물. 밭에서는 아무 일도 하지 않는다.</summary>
+        Produce = 4,
+    }
+}

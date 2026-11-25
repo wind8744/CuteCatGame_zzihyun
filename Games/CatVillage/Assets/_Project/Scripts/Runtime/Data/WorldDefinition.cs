@@ -38,5 +38,11 @@ namespace CatGames.CatVillage.Data
             region = null;
             return false;
         }
+
+        /// <summary>그 지역의 그 칸이 농사를 지을 수 있는 흙이면 true. 월드에 없는 지역이면 false.</summary>
+        public bool IsSoil(string regionId, Vector2Int cell)
+        {
+            return TryGetRegion(regionId, out RegionDefinition region) && region.IsSoil(cell);
+        }
     }
 }

@@ -6,7 +6,8 @@ using UnityEngine.InputSystem;
 namespace CatGames.CatVillage.Gameplay
 {
     /// <summary>
-    /// 화면 탭을 받아 플레이어 고양이를 그 칸까지 걸어가게 한다. 탭한 칸에 상호작용 대상이 있으면 옆까지 걸어가서 실행한다.
+    /// 화면 탭을 받아 플레이어 고양이를 움직인다. 탭한 칸에 지금 고른 것으로 할 밭일이 있으면 닿는 곳에서는 그 자리에서 하고,
+    /// 아니면 닿는 칸까지만 걸어가서 한다. 밭일이 없으면 그 칸까지 걸어가고, 그 칸에 상호작용 대상이 있으면 옆까지 걸어가서 실행한다.
     /// 이 컴포넌트를 끄면 입력이 잠기고 걷던 것이 멈춘다.
     /// </summary>
     [RequireComponent(typeof(CatMover))]
@@ -15,13 +16,14 @@ namespace CatGames.CatVillage.Gameplay
         // 막힌 칸을 탭했을 때 주변에서 걸을 수 있는 칸을 찾는 최대 거리 (칸).
         private const int MaxSnapRadius = 4;
 
-        // 상호작용 대상에 닿았다고 보는 거리 (칸, 대각선 포함).
+        // 상호작용 대상이나 밭 칸에 닿았다고 보는 거리 (칸, 대각선 포함).
         private const int InteractRange = 1;
 
         [SerializeField] private WorldController _world;
         [SerializeField] private Camera _camera;
         [SerializeField] private InputActionReference _tapAction;
         [SerializeField] private InputActionReference _pointAction;
+        [SerializeField] private FarmController _farm;
 
         private readonly GridPathfinder _pathfinder = new GridPathfinder();
         private readonly List<Vector2Int> _cellPath = new List<Vector2Int>();
@@ -30,6 +32,11 @@ namespace CatGames.CatVillage.Gameplay
         private CatMover _mover;
         private Interactable _pendingInteractable;
         private bool _isTapPending;
+
+        // 걸어가서 할 밭일. 칸과, 요청했을 때의 지역 인스턴스를 기억한다. 무엇을 할지는 도착한 순간의 선택으로 정한다.
+        private bool _hasPendingUse;
+        private Vector2Int _pendingUseCell;
+        private Region _pendingUseRegion;
 
         private void Awake()
         {
@@ -62,7 +69,7 @@ namespace CatGames.CatVillage.Gameplay
             Vector2 screenPosition = _pointAction.action.ReadValue<Vector2>();
             Vector3 worldPosition = _camera.ScreenToWorldPoint(
                 new Vector3(screenPosition.x, screenPosition.y, -_camera.transform.position.z));
-            RequestMoveTo(worldPosition);
+            RequestTapAt(worldPosition);
         }
 
         private void OnDisable()
@@ -73,13 +80,76 @@ namespace CatGames.CatVillage.Gameplay
             _pointAction.action.Disable();
             _isTapPending = false;
             _pendingInteractable = null;
+            ClearPendingUse();
             _mover.Stop();
         }
 
         /// <summary>
+        /// 화면 탭 한 번을 처리한다. 그 칸에 지금 고른 것으로 할 일이 있으면, 닿는 곳에서는 그 자리에서 하고 아니면 닿는 칸까지 걸어가서 한다.
+        /// 할 일이 없으면 RequestMoveTo 와 같다. 이 컴포넌트가 꺼져 있거나 지역 전환 중이거나 갈 길이 없으면 false 를 돌려주고 아무것도 바꾸지 않는다.
+        /// </summary>
+        public bool RequestTapAt(Vector3 worldPosition)
+        {
+            if (!isActiveAndEnabled)
+            {
+                return false;
+            }
+
+            Region region = _world.CurrentRegion;
+            if (region == null || _world.IsTransitioning)
+            {
+                return false;
+            }
+
+            Vector2Int tapped = region.WorldToCell(worldPosition);
+            if (!_farm.CanUseAt(tapped))
+            {
+                // 할 일이 없는 칸은 평소의 이동이다 (침대와 포털 포함). 흙 위로도 그냥 걸어간다.
+                return RequestMoveTo(worldPosition);
+            }
+
+            Vector2Int start = region.WorldToCell(transform.position);
+            if (InReach(start, tapped))
+            {
+                // 이미 닿는다. 걷지 않고 이 호출 안에서 한다. 받아들인 탭이므로 걷던 길과 기다리던 것을 지운다.
+                _mover.Stop();
+                _pendingInteractable = null;
+                ClearPendingUse();
+
+                // 결과와 무관하게 탭은 받아들여진 것이다 (가방이 가득 차 수확하지 못해도 그렇다).
+                _farm.UseAt(tapped);
+                return true;
+            }
+
+            if (!_pathfinder.TryFindPath(region.WalkGrid, start, tapped, _cellPath))
+            {
+                return false;
+            }
+
+            // 서는 칸은 길에서 처음으로 대상에 닿는 칸이다. 그 뒤의 칸을 버린다.
+            // 시작 칸은 닿지 않으므로 대상의 이웃 칸에서 반드시 잘린다. 그래서 탭한 칸 위에는 올라서지 않는다.
+            for (int i = 0; i < _cellPath.Count; i++)
+            {
+                if (InReach(_cellPath[i], tapped))
+                {
+                    _cellPath.RemoveRange(i + 1, _cellPath.Count - i - 1);
+                    break;
+                }
+            }
+
+            // 받아들인 탭만 걷던 길과 기다리던 것을 바꾼다.
+            WalkAlongCellPath(region, start);
+            _pendingInteractable = null;
+            _hasPendingUse = true;
+            _pendingUseCell = tapped;
+            _pendingUseRegion = region;
+            return true;
+        }
+
+        /// <summary>
         /// 월드 좌표가 가리키는 칸까지 걸어가게 한다. 막힌 칸이면 가장 가까운 걸을 수 있는 칸으로 간다.
-        /// 그 칸에 상호작용 대상이 있으면 도착한 뒤 실행한다. 갈 수 있는 길이 없거나 이 컴포넌트가 꺼져 있으면
-        /// false 를 돌려주고 아무것도 바꾸지 않는다 (걷던 길과 기다리던 상호작용이 그대로다).
+        /// 그 칸에 상호작용 대상이 있으면 도착한 뒤 실행한다. 밭일은 하지 않는다. 갈 수 있는 길이 없거나 이 컴포넌트가 꺼져 있으면
+        /// false 를 돌려주고 아무것도 바꾸지 않는다 (걷던 길과 기다리던 상호작용, 기다리던 밭일이 그대로다).
         /// </summary>
         public bool RequestMoveTo(Vector3 worldPosition)
         {
@@ -109,6 +179,21 @@ namespace CatGames.CatVillage.Gameplay
                 return false;
             }
 
+            // 받아들인 요청만 걷던 길과 기다리던 것을 바꾼다. 대상이 없는 칸이면 기다리던 상호작용이 지워지고, 기다리던 밭일은 언제나 지워진다.
+            WalkAlongCellPath(region, start);
+            _pendingInteractable = interactable;
+            ClearPendingUse();
+            return true;
+        }
+
+        private static bool InReach(Vector2Int from, Vector2Int to)
+        {
+            return Mathf.Max(Mathf.Abs(from.x - to.x), Mathf.Abs(from.y - to.y)) <= InteractRange;
+        }
+
+        // _cellPath 의 칸들을 따라 걷기 시작한다. 버퍼를 재사용하므로 할당이 없다.
+        private void WalkAlongCellPath(Region region, Vector2Int start)
+        {
             // 칸과 칸 사이를 걷던 중이면 먼저 지금 칸의 중심으로 돌아가야 장애물 모서리를 스치지 않는다.
             _worldPath.Clear();
             _worldPath.Add(region.CellToWorld(start));
@@ -117,10 +202,14 @@ namespace CatGames.CatVillage.Gameplay
                 _worldPath.Add(region.CellToWorld(_cellPath[i]));
             }
 
-            // 받아들인 요청만 걷던 길과 기다리던 상호작용을 바꾼다. 대상이 없는 칸이면 기다리던 것이 지워진다.
             _mover.SetPath(_worldPath);
-            _pendingInteractable = interactable;
-            return true;
+        }
+
+        private void ClearPendingUse()
+        {
+            _hasPendingUse = false;
+            _pendingUseCell = default;
+            _pendingUseRegion = null;
         }
 
         private void OnTapPerformed(InputAction.CallbackContext context)
@@ -132,12 +221,10 @@ namespace CatGames.CatVillage.Gameplay
         {
             Interactable target = _pendingInteractable;
             _pendingInteractable = null;
-
-            // 지역이 바뀌면 대상은 파괴된다.
-            if (target == null)
-            {
-                return;
-            }
+            bool hasUse = _hasPendingUse;
+            Vector2Int useCell = _pendingUseCell;
+            Region useRegion = _pendingUseRegion;
+            ClearPendingUse();
 
             Region region = _world.CurrentRegion;
             if (region == null || _world.IsTransitioning)
@@ -146,9 +233,26 @@ namespace CatGames.CatVillage.Gameplay
             }
 
             Vector2Int cell = region.WorldToCell(transform.position);
+            if (hasUse)
+            {
+                // 요청한 뒤에 지역이 바뀌었으면 하지 않는다. 파괴된 지역은 Unity null 이라 지금 지역과 같지 않다.
+                // 무엇을 할지는 FarmController 가 지금의 선택과 칸의 상태로 다시 판정한다. 할 일이 없으면 아무 일도 없다.
+                if (useRegion == region && InReach(cell, useCell))
+                {
+                    _farm.UseAt(useCell);
+                }
+
+                return;
+            }
+
+            // 지역이 바뀌면 대상은 파괴된다.
+            if (target == null)
+            {
+                return;
+            }
+
             Vector2Int targetCell = region.WorldToCell(target.transform.position);
-            int distance = Mathf.Max(Mathf.Abs(cell.x - targetCell.x), Mathf.Abs(cell.y - targetCell.y));
-            if (distance <= InteractRange)
+            if (InReach(cell, targetCell))
             {
                 target.Interact();
             }
