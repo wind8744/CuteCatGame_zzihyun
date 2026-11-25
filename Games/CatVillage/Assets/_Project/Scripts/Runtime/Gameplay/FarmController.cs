@@ -249,14 +249,14 @@ namespace CatGames.CatVillage.Gameplay
             DaySummary summary = message.Summary;
             if (summary != null)
             {
-                if (harvested > 0)
+                if (harvested > 0 && !summary.IsAway)
                 {
-                    summary.AddLine(HarvestedLabel, harvested.ToString(CultureInfo.InvariantCulture));
+                    summary.AddCount(HarvestedLabel, harvested, DaySummary.DefaultLineOrder);
                 }
 
                 if (grown > 0)
                 {
-                    summary.AddLine(GrewLabel, grown.ToString(CultureInfo.InvariantCulture));
+                    summary.AddCount(GrewLabel, grown, DaySummary.DefaultLineOrder);
                 }
             }
 

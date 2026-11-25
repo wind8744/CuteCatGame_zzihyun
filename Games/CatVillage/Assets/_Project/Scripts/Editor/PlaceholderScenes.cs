@@ -45,6 +45,33 @@ namespace CatGames.CatVillage.Editor
         // NoticeHud 가 띄울 때 넣는 글자와 같다. 씬에 미리 넣어 두어 배치를 글자가 든 채로 확인한다.
         private const string BagFullText = "Bag is full";
 
+        // 시계 판 (캔버스 단위). 화면 위 가운데에 붙는다. 재화 표시가 이 판의 오른쪽 옆에 같은 높이로 놓인다.
+        private const float ClockWidth = 520f;
+        private const float HudPlateHeight = 84f;
+        private const float HudTopMargin = 24f;
+
+        // 재화 표시: 시계 판의 오른변에서 이만큼 떨어진 판 위에 동전 그림과 숫자를 왼쪽부터 놓는다.
+        // 숫자의 폭은 여섯 자리(재화의 상한)가 들어가는 값이다.
+        private const float CoinsGap = 16f;
+        private const float CoinsWidth = 260f;
+        private const float CoinIconInset = 14f;
+        private const float CoinIconSize = 56f;
+        private const float CoinsLabelInset = 80f;
+        private const float CoinsLabelWidth = 172f;
+        private const float CoinsLabelHeight = 72f;
+        private const float CoinsFontSize = 48f;
+
+        // 가게 창. 아랫변이 안내의 윗변에서 이만큼 위다 (가게에서 뜬 안내가 창과 겹치지 않는다).
+        // 창 안의 좌표는 창의 가운데가 원점이다: 윗줄(제목, 가진 재화, Close)과 그 아래의 줄 셋.
+        private const float NoticeHeight = 72f;
+        private const float ShopWindowGap = 16f;
+        private const float ShopWindowWidth = 960f;
+        private const float ShopWindowHeight = 540f;
+        private const float ShopHeaderY = 202f;
+        private const float ShopFirstRowY = 82f;
+        private const float ShopRowPitch = 132f;
+        private const string ShopRowNamePrefix = "Row";
+
         internal static void BuildBootScene()
         {
             Scene scene = OpenScene(SceneNames.Boot);
@@ -111,11 +138,13 @@ namespace CatGames.CatVillage.Editor
             GameSettings gameSettings = LoadRequiredAsset<GameSettings>(PlaceholderFarming.GameSettingsAssetPath);
             TileBase tilledTile = LoadRequiredAsset<TileBase>(PlaceholderArt.SoilTilledTilePath);
             TileBase wateredTile = LoadRequiredAsset<TileBase>(PlaceholderArt.SoilWateredTilePath);
+            Sprite coinSprite = LoadRequiredAsset<Sprite>(PlaceholderFarming.CoinIconPath);
             RemoveRoot(scene, "GameSession");
             RemoveRoot(scene, "World");
             RemoveRoot(scene, "P_CatPlayer");
             RemoveRoot(scene, "DayCycle");
             RemoveRoot(scene, "Farming");
+            RemoveRoot(scene, "Economy");
             RemoveRoot(scene, "UI_Hud");
             RemoveRoot(scene, "EventSystem");
 
@@ -140,7 +169,7 @@ namespace CatGames.CatVillage.Editor
             SetObject(dayNight, "_settings", settings);
             SetObject(dayNight, "_camera", camera);
 
-            // 루트는 GameSession, P_CatPlayer, World, DayCycle, Farming, UI_Hud, EventSystem 순서로 만든다.
+            // 루트는 GameSession, P_CatPlayer, World, DayCycle, Farming, Economy, UI_Hud, EventSystem 순서로 만든다.
             var sessionObject = new GameObject("GameSession");
             sessionObject.AddComponent<GameSession>();
 
@@ -159,11 +188,18 @@ namespace CatGames.CatVillage.Editor
             var inventory = farmingObject.AddComponent<InventoryController>();
             var farm = farmingObject.AddComponent<FarmController>();
 
-            // 자식 순서가 그리는 순서다. 시계, 핫바, 안내는 페이더에 함께 가려지고, 두 패널은 페이더 위에 그려진다.
+            // 재화와 출하 상자의 주인. 가방은 Farming 의 것을 쓴다.
+            var economyObject = new GameObject("Economy");
+            var economy = economyObject.AddComponent<EconomyController>();
+
+            // 자식 순서가 그리는 순서다. 시계, 재화, 핫바, 가게 창, 안내는 페이더에 함께 가려지고, 두 패널은 페이더 위에 그려진다.
             // 그래서 지역 전환과 잠자기 흐름 중에는 핫바가 눌리지 않는다 (페이더와 패널이 그 위에서 탭을 가로챈다).
+            // 가게 창은 핫바 위, 안내 아래다: 창의 Blocker 가 핫바와 월드 탭을 가로채고, 가게에서 뜬 안내는 창 위에 그려진다.
             GameObject hud = CreateCanvas("UI_Hud", FaderSortingOrder);
             CreateClock(hud.transform, settings);
+            CreateCoins(hud.transform, coinSprite);
             CreateHotbar(hud.transform, catalog);
+            ShopPanel shop = CreateShop(hud.transform, catalog, coinSprite);
             CreateNotice(hud.transform, gameSettings);
 
             Image faderImage = CreateImage(hud.transform, "ScreenFader", Color.black);
@@ -198,6 +234,10 @@ namespace CatGames.CatVillage.Editor
             SetObject(farm, "_tilledTile", tilledTile);
             SetObject(farm, "_wateredTile", wateredTile);
 
+            SetObject(economy, "_catalog", catalog);
+            SetObject(economy, "_settings", gameSettings);
+            SetObject(economy, "_inventory", inventory);
+
             SetObject(follow, "_target", player.transform);
 
             SetObject(dayCycle, "_settings", settings);
@@ -206,6 +246,7 @@ namespace CatGames.CatVillage.Editor
             SetObject(dayCycle, "_fader", fader);
             SetObject(dayCycle, "_sleepConfirm", sleepConfirm);
             SetObject(dayCycle, "_daySummary", daySummary);
+            SetObject(dayCycle, "_shop", shop);
 
             CreateEventSystem();
             SaveScene(scene);
@@ -308,8 +349,8 @@ namespace CatGames.CatVillage.Editor
             rect.anchorMin = topCenter;
             rect.anchorMax = topCenter;
             rect.pivot = topCenter;
-            rect.anchoredPosition = new Vector2(0f, -24f);
-            rect.sizeDelta = new Vector2(520f, 84f);
+            rect.anchoredPosition = new Vector2(0f, -HudTopMargin);
+            rect.sizeDelta = new Vector2(ClockWidth, HudPlateHeight);
 
             var hud = plate.gameObject.AddComponent<ClockHud>();
 
@@ -320,6 +361,51 @@ namespace CatGames.CatVillage.Editor
             SetObject(hud, "_label", label);
             SetObject(hud, "_settings", settings);
             return hud;
+        }
+
+        // 시계의 오른쪽 옆에 같은 높이로 놓이는 재화 표시. 반투명 판 위에 동전 그림과 숫자를 얹는다. 어느 것도 탭을 가리지 않는다.
+        // 씬에 저장되는 글자는 새 게임의 재화 "0" 이다. 값은 플레이 중에 버스로 온다.
+        private static CoinsHud CreateCoins(Transform parent, Sprite coinSprite)
+        {
+            Image plate = CreateImage(parent, "Coins", new Color(0f, 0f, 0f, 0.45f));
+            plate.raycastTarget = false;
+
+            // 앵커는 시계와 같은 위 가운데고, 피벗은 판의 왼쪽 위다. 그래서 x 가 화면의 가운데에서 판의 왼변까지의 거리다.
+            var topCenter = new Vector2(0.5f, 1f);
+            RectTransform rect = plate.rectTransform;
+            rect.anchorMin = topCenter;
+            rect.anchorMax = topCenter;
+            rect.pivot = new Vector2(0f, 1f);
+            rect.anchoredPosition = new Vector2(ClockWidth * 0.5f + CoinsGap, -HudTopMargin);
+            rect.sizeDelta = new Vector2(CoinsWidth, HudPlateHeight);
+
+            var hud = plate.gameObject.AddComponent<CoinsHud>();
+            TextMeshProUGUI label = CreateCoinsContent(plate.transform, coinSprite, Color.white);
+
+            SetObject(hud, "_label", label);
+            return hud;
+        }
+
+        // 동전 그림(Icon)과 그 오른쪽의 숫자(Label). 재화 표시와 가게 창의 가진 재화가 같은 배치를 쓴다. 숫자를 돌려준다.
+        private static TextMeshProUGUI CreateCoinsContent(Transform parent, Sprite coinSprite, Color labelColor)
+        {
+            var middleLeft = new Vector2(0f, 0.5f);
+
+            Image icon = CreateImage(parent, "Icon", Color.white);
+            icon.sprite = coinSprite;
+            icon.preserveAspect = true;
+            icon.raycastTarget = false;
+            PlaceAt(
+                icon.rectTransform, middleLeft, new Vector2(CoinIconInset, 0f),
+                new Vector2(CoinIconSize, CoinIconSize));
+
+            TextMeshProUGUI label = CreateText(parent, "Label", "0", CoinsFontSize, labelColor,
+                Vector2.zero, Vector2.zero);
+            PlaceAt(
+                label.rectTransform, middleLeft, new Vector2(CoinsLabelInset, 0f),
+                new Vector2(CoinsLabelWidth, CoinsLabelHeight));
+            label.alignment = TextAlignmentOptions.MidlineLeft;
+            return label;
         }
 
         // 화면 아래 가운데의 핫바. 판과 칸만 탭을 받는다: 칸은 버튼이고, 판은 칸 사이의 틈을 누른 탭이 월드로 새지 않게 막는다.
@@ -385,6 +471,97 @@ namespace CatGames.CatVillage.Editor
             return hud;
         }
 
+        // 가게 창. UI_Shop 은 늘 켜져 버스를 듣고 (닫혀 있어도 재화를 안다) 창의 내용인 Content 만 꺼진 채로 저장한다.
+        // 떠 있는 동안 Blocker 가 핫바와 월드 탭을 막는다. 탭을 받는 것은 Blocker, Close 버튼, 줄마다의 Buy 버튼뿐이다.
+        // 줄의 아이콘과 값은 ShopPanel 이 Awake 에서 카탈로그로 채운다. 씬에 저장되는 값의 글자는 "0" 이다.
+        private static ShopPanel CreateShop(Transform parent, ItemCatalog catalog, Sprite coinSprite)
+        {
+            var textColor = new Color32(92, 64, 51, 255);
+
+            // 안내의 윗변. CreateNotice 가 안내를 놓는 자리와 같은 식이다.
+            float noticeTop = HotbarBottomMargin + HotbarSlotSize + HotbarPadding * 2f + NoticeGap + NoticeHeight;
+
+            var shopObject = new GameObject("UI_Shop", typeof(RectTransform));
+            shopObject.transform.SetParent(parent, false);
+            Stretch((RectTransform)shopObject.transform);
+            var panel = shopObject.AddComponent<ShopPanel>();
+
+            var contentObject = new GameObject("Content", typeof(RectTransform));
+            contentObject.transform.SetParent(shopObject.transform, false);
+            Stretch((RectTransform)contentObject.transform);
+
+            Image blocker = CreateImage(contentObject.transform, "Blocker", new Color(0f, 0f, 0f, 0.5f));
+            Stretch(blocker.rectTransform);
+            blocker.raycastTarget = true;
+
+            // 창은 화면 아래에 앵커를 두어 어느 화면비에서도 안내 바로 위에 놓인다.
+            Image window = CreateImage(contentObject.transform, "Window", new Color32(255, 236, 210, 255));
+            window.raycastTarget = false;
+            PlaceAt(
+                window.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, noticeTop + ShopWindowGap),
+                new Vector2(ShopWindowWidth, ShopWindowHeight));
+
+            CreateText(window.transform, "Title", "Seed Shop", 56f, textColor,
+                new Vector2(-300f, ShopHeaderY), new Vector2(320f, 96f));
+
+            var coinsObject = new GameObject("Coins", typeof(RectTransform));
+            coinsObject.transform.SetParent(window.transform, false);
+            Place(
+                (RectTransform)coinsObject.transform, new Vector2(40f, ShopHeaderY),
+                new Vector2(CoinsWidth, HudPlateHeight));
+            TextMeshProUGUI coinsLabel = CreateCoinsContent(coinsObject.transform, coinSprite, textColor);
+
+            Button closeButton = CreateButton(window.transform, "CloseButton", "Close",
+                new Vector2(340f, ShopHeaderY), new Vector2(240f, 96f));
+
+            var rows = new List<Object>();
+            var rowIcons = new List<Object>();
+            var rowPrices = new List<Object>();
+            var rowBuyButtons = new List<Object>();
+            for (int i = 0; i < PlaceholderFarming.ShopRowCount; i++)
+            {
+                Image row = CreateImage(window.transform, ShopRowNamePrefix + i, new Color32(255, 250, 240, 255));
+                row.raycastTarget = false;
+                Place(row.rectTransform, new Vector2(0f, ShopFirstRowY - ShopRowPitch * i), new Vector2(900f, 120f));
+
+                // 16 픽셀 그림을 6배로 그린다. 그림은 ShopPanel 이 넣는다.
+                Image icon = CreateImage(row.transform, "Icon", Color.white);
+                Place(icon.rectTransform, new Vector2(-380f, 0f), new Vector2(96f, 96f));
+                icon.preserveAspect = true;
+                icon.raycastTarget = false;
+
+                Image priceIcon = CreateImage(row.transform, "PriceIcon", Color.white);
+                priceIcon.sprite = coinSprite;
+                priceIcon.raycastTarget = false;
+                Place(priceIcon.rectTransform, new Vector2(-220f, 0f), new Vector2(CoinIconSize, CoinIconSize));
+
+                TextMeshProUGUI price = CreateText(row.transform, "Price", "0", 52f, textColor,
+                    new Vector2(-100f, 0f), new Vector2(160f, 80f));
+                price.alignment = TextAlignmentOptions.MidlineLeft;
+
+                // 버튼의 색 전환은 기본값이다. 값이 모자라 꺼진 버튼이 흐려져 보인다.
+                Button buyButton = CreateButton(row.transform, "BuyButton", "Buy",
+                    new Vector2(310f, 0f), new Vector2(260f, 110f));
+
+                rows.Add(row.gameObject);
+                rowIcons.Add(icon);
+                rowPrices.Add(price);
+                rowBuyButtons.Add(buyButton);
+            }
+
+            SetObject(panel, "_catalog", catalog);
+            SetObject(panel, "_content", contentObject);
+            SetObject(panel, "_coinsLabel", coinsLabel);
+            SetObject(panel, "_closeButton", closeButton);
+            SetObjectArray(panel, "_rows", rows);
+            SetObjectArray(panel, "_rowIcons", rowIcons);
+            SetObjectArray(panel, "_rowPrices", rowPrices);
+            SetObjectArray(panel, "_rowBuyButtons", rowBuyButtons);
+
+            contentObject.SetActive(false);
+            return panel;
+        }
+
         // 핫바 바로 위에 잠깐 뜨는 안내. Notice 는 늘 켜져 버스를 듣고, 글자가 든 Plate 만 꺼진 채로 저장한다. 어느 것도 탭을 가리지 않는다.
         private static NoticeHud CreateNotice(Transform parent, GameSettings gameSettings)
         {
@@ -394,7 +571,7 @@ namespace CatGames.CatVillage.Editor
             noticeObject.transform.SetParent(parent, false);
             PlaceAt(
                 (RectTransform)noticeObject.transform, new Vector2(0.5f, 0f), new Vector2(0f, hotbarTop + NoticeGap),
-                new Vector2(560f, 72f));
+                new Vector2(560f, NoticeHeight));
             var hud = noticeObject.AddComponent<NoticeHud>();
 
             Image plate = CreateImage(noticeObject.transform, "Plate", new Color(0f, 0f, 0f, 0.6f));
@@ -445,7 +622,8 @@ namespace CatGames.CatVillage.Editor
             return panel;
         }
 
-        // 하루 정산. 어두워진 화면 위에 글자만 띄우고 아무 데나 탭하면 닫힌다. 씬에는 꺼진 채로 저장한다.
+        // 하루 정산과 "그동안" 화면. 어두워진 화면 위에 글자만 띄우고 아무 데나 탭하면 닫힌다. 씬에는 꺼진 채로 저장한다.
+        // 본문에는 다섯 줄이 들어간다 (첫 줄과 Harvested, Crops grew, Shipped, Earned). 제목의 아랫변과 힌트의 윗변 사이에 놓는다.
         private static ModalPanel CreateSummaryPanel(Transform parent, string name)
         {
             var panelObject = new GameObject(name, typeof(RectTransform));
@@ -464,7 +642,7 @@ namespace CatGames.CatVillage.Editor
             TextMeshProUGUI title = CreateText(panelObject.transform, "Title", "Day 1 complete", 96f, Color.white,
                 new Vector2(0f, 220f), new Vector2(1400f, 140f));
             TextMeshProUGUI body = CreateText(panelObject.transform, "Body", "Fell asleep at 22:00.", 52f, Color.white,
-                new Vector2(0f, 20f), new Vector2(1400f, 260f));
+                new Vector2(0f, -20f), new Vector2(1400f, 320f));
             body.textWrappingMode = TextWrappingModes.Normal;
             CreateText(panelObject.transform, "Hint", "Tap to continue", 44f, Color.white,
                 new Vector2(0f, -300f), new Vector2(1000f, 80f));

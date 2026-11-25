@@ -13,6 +13,8 @@ namespace CatGames.CatVillage.Data
         [SerializeField, Min(0)] private int _startingCount;
         [Tooltip("Crop planted by this item. Only used when the kind is Seed.")]
         [SerializeField] private CropDefinition _crop;
+        [SerializeField, Min(0)] private int _buyPrice;
+        [SerializeField, Min(0)] private int _sellPrice;
 
         public string Id => _id;
 
@@ -29,5 +31,11 @@ namespace CatGames.CatVillage.Data
 
         /// <summary>씨앗일 때 심기는 작물. 그 밖에는 null.</summary>
         public CropDefinition Crop => _crop;
+
+        /// <summary>가게에서 1개를 사는 값. 0 이면 가게에서 팔지 않는다.</summary>
+        public int BuyPrice => _buyPrice;
+
+        /// <summary>출하해서 팔리는 1개의 값. 0 이면 값이 없다.</summary>
+        public int SellPrice => _sellPrice;
     }
 }

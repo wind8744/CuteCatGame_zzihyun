@@ -138,6 +138,24 @@ namespace CatGames.CatVillage.Gameplay
             return true;
         }
 
+        /// <summary>그 칸에서 count 개를 뺀다. 뺐으면 핫바 이벤트를 낸다. 0 이 되면 빈 칸이고 선택은 그대로다. 범위 밖의 번호, 1 보다 작은 수, 모자란 칸은 false.</summary>
+        public bool TryRemoveAt(int index, int count)
+        {
+            // 가방은 범위 밖의 번호와 1 보다 작은 수에 던진다. 여기서 먼저 걸러 던지지 않게 한다.
+            if (index < 0 || index >= _inventory.SlotCount || count < 1)
+            {
+                return false;
+            }
+
+            if (!_inventory.TryRemoveAt(index, count))
+            {
+                return false;
+            }
+
+            PublishAll();
+            return true;
+        }
+
         /// <summary>칸의 선택을 뒤집는다 (핫바 칸을 탭한 것과 같다). 범위 밖의 번호는 무시한다.</summary>
         public void ToggleSelection(int index)
         {

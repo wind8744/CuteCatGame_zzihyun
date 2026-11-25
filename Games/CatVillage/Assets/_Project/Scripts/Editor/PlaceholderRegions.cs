@@ -12,6 +12,7 @@ namespace CatGames.CatVillage.Editor
     /// <summary>
     /// 지역의 지도(문자열 격자)와 그 검증, 지역 프리팹 조립. 글자는 그 지역의 마커 표에서 먼저 찾고 없으면 공통 지형 표에서 찾는다.
     /// 맨 윗줄이 북쪽이고 칸 좌표는 왼쪽 아래가 (0, 0) 이다. 지도에 흙 글자로 적힌 칸이 그 지역의 밭이다.
+    /// 침대, 출하 상자, 가게 좌판은 칸을 막는 마커다. 고양이는 그 옆 칸에 서서 쓴다.
     /// </summary>
     internal static class PlaceholderRegions
     {
@@ -40,6 +41,11 @@ namespace CatGames.CatVillage.Editor
         // 밭 그림 두 층의 정렬 순서. 장애물(1) 위, 고양이(10) 아래다. 작물은 흙 위에 그린다.
         private const int FarmSoilSortingOrder = 2;
         private const int FarmCropsSortingOrder = 3;
+
+        // Interactables 아래에 놓이는 오브젝트의 이름. 테스트가 이 이름으로 찾는다.
+        private const string BedObjectName = "Bed";
+        private const string ShippingBinObjectName = "ShippingBin";
+        private const string SeedShopObjectName = "SeedShop";
 
         /// <summary>세 지역의 지도. Village, Farm, Home 순서다.</summary>
         internal static RegionSpec[] CreateSpecs()
@@ -73,7 +79,7 @@ namespace CatGames.CatVillage.Editor
             for (int i = 0; i < specs.Length; i++)
             {
                 ValidatePortals(specs[i], specs);
-                ValidateBeds(specs[i]);
+                ValidateBlockingMarkers(specs[i]);
                 ValidateSoil(specs[i]);
             }
 
@@ -88,6 +94,9 @@ namespace CatGames.CatVillage.Editor
             {
                 throw Invalid(home, "침대가 정확히 하나가 아니다: " + homeBedCount);
             }
+
+            RequireOnlyIn(specs, MarkerKind.ShippingBin, FarmId);
+            RequireOnlyIn(specs, MarkerKind.SeedShop, VillageId);
         }
 
         /// <summary>공통 지형 표. 글자 하나가 Ground 타일 하나와 (막힌 칸이면) Obstacles 타일 하나를 정한다.</summary>
@@ -225,7 +234,18 @@ namespace CatGames.CatVillage.Editor
                         case MarkerKind.Bed:
                             // 침대 칸은 막힌 칸이다. 고양이는 옆 칸까지만 간다.
                             obstacles.SetTile(cell, tiles.Bed);
-                            interactables.Add(CreateBed(interactablesRoot, center));
+                            interactables.Add(CreateInteractable<Bed>(interactablesRoot, BedObjectName, center));
+                            break;
+                        case MarkerKind.ShippingBin:
+                            // 출하 상자와 가게 좌판도 침대처럼 막힌 칸이고 옆 칸에서 쓴다.
+                            obstacles.SetTile(cell, tiles.ShippingBin);
+                            interactables.Add(
+                                CreateInteractable<ShippingBin>(interactablesRoot, ShippingBinObjectName, center));
+                            break;
+                        case MarkerKind.SeedShop:
+                            obstacles.SetTile(cell, tiles.ShopStall);
+                            interactables.Add(
+                                CreateInteractable<SeedShop>(interactablesRoot, SeedShopObjectName, center));
                             break;
                         default:
                             throw Invalid(spec, "모르는 마커 종류다: " + marker.Kind);
@@ -253,6 +273,8 @@ namespace CatGames.CatVillage.Editor
         // ------------------------------------------------------------------ 지도
 
         // M1 과 같다. 기존 테스트가 포털이 하나라는 점과 Start·FromFarm 의 위치에 기댄다.
+        // 가게 좌판(m)은 왼쪽 집 아래, 큰길 바로 위의 (3, 8) 이다. 기존 테스트가 걷는 어느 길 위에도 없고
+        // Start 에서 탭하면 길 위의 (3, 7) 에 선다. 옆 칸은 전부 걸을 수 있고 포털이 없다.
         private static RegionSpec CreateVillageSpec()
         {
             return new RegionSpec
@@ -268,7 +290,7 @@ namespace CatGames.CatVillage.Editor
                     "TggHHHHggggggggggHHHHggT",
                     "TggHHHHggggggggggHHHHggT",
                     "TggggpgggggwwwgggggpgggT",
-                    "TggggpgggggwwwgggggpgggT",
+                    "TggmgpgggggwwwgggggpgggT",
                     "Tpppppppppppppppppppppa1",
                     "TggggpgggggggggggggpgggT",
                     "TggggpggffffffgggggpgggT",
@@ -283,11 +305,13 @@ namespace CatGames.CatVillage.Editor
                     MarkerSpec.Spawn('S', 'p', StartSpawnId),
                     MarkerSpec.Spawn('a', 'p', FromFarmSpawnId),
                     MarkerSpec.Portal('1', 'P', FarmId, FromVillageSpawnId),
+                    MarkerSpec.SeedShop('m', 'g'),
                 },
             };
         }
 
         // 오른쪽 아래의 집(H)은 아랫줄 가운데가 문(2)이고, 길이 문 앞(b)까지 이어진다.
+        // 출하 상자(x)는 집의 오른쪽 옆 (18, 3) 이다. 집에서 나와 세 걸음이면 그 아래 칸 (18, 2) 에 선다.
         private static RegionSpec CreateFarmSpec()
         {
             return new RegionSpec
@@ -306,7 +330,7 @@ namespace CatGames.CatVillage.Editor
                     "TggggggggggggggggggT",
                     "1apppppppppppppggggT",
                     "TgggggggggggggpggggT",
-                    "TggffffffgggggpHHHgT",
+                    "TggffffffgggggpHHHxT",
                     "TgggggggggggggpH2HgT",
                     "TgggggggggggggppbggT",
                     "TTTTTTTTTTTTTTTTTTTT",
@@ -319,6 +343,7 @@ namespace CatGames.CatVillage.Editor
 
                     // 문 바로 아래. 집에서 나오자마자 문을 다시 밟지 않는다.
                     MarkerSpec.Spawn('b', 'p', FromHomeSpawnId),
+                    MarkerSpec.ShippingBin('x', 'g'),
                 },
             };
         }
@@ -489,17 +514,19 @@ namespace CatGames.CatVillage.Editor
             }
         }
 
-        // 침대는 막힌 칸이라 옆 칸에서 쓴다. 옆에 설 자리가 있어야 하고, 그 자리가 포털이면 다가가다 지역이 바뀐다.
-        private static void ValidateBeds(RegionSpec spec)
+        // 막는 마커(침대, 출하 상자, 가게 좌판)는 막힌 칸이라 옆 칸에서 쓴다.
+        // 옆에 설 자리가 있어야 하고, 그 자리가 포털이면 다가가다 지역이 바뀐다.
+        private static void ValidateBlockingMarkers(RegionSpec spec)
         {
             for (int i = 0; i < spec.Markers.Length; i++)
             {
                 MarkerSpec marker = spec.Markers[i];
-                if (marker.Kind != MarkerKind.Bed)
+                if (!IsBlockingMarker(marker.Kind))
                 {
                     continue;
                 }
 
+                string label = GetMarkerLabel(marker.Kind);
                 Vector2Int cell = FindCell(spec, marker.Symbol);
                 bool hasWalkableNeighbour = false;
                 for (int dy = -1; dy <= 1; dy++)
@@ -515,7 +542,7 @@ namespace CatGames.CatVillage.Editor
                         int y = cell.y + dy;
                         if (IsPortalCell(spec, x, y))
                         {
-                            throw Invalid(spec, "침대 옆 칸이 포털이다: (" + x + ", " + y + ")");
+                            throw Invalid(spec, label + " 옆 칸이 포털이다: (" + x + ", " + y + ")");
                         }
 
                         hasWalkableNeighbour |= IsWalkableCell(spec, x, y);
@@ -524,7 +551,40 @@ namespace CatGames.CatVillage.Editor
 
                 if (!hasWalkableNeighbour)
                 {
-                    throw Invalid(spec, "침대 옆에 걸을 수 있는 칸이 없다: (" + cell.x + ", " + cell.y + ")");
+                    throw Invalid(spec, label + " 옆에 걸을 수 있는 칸이 없다: (" + cell.x + ", " + cell.y + ")");
+                }
+            }
+        }
+
+        // 그 종류의 마커가 regionId 지역에 정확히 하나 있고 다른 지역에는 없어야 한다. 실내에는 두지 않는다.
+        // 출하 상자는 밭 옆에, 가게는 마을에 하나씩 둔다는 기획을 지도가 벗어나지 않게 한다.
+        private static void RequireOnlyIn(RegionSpec[] specs, MarkerKind kind, string regionId)
+        {
+            if (FindSpec(specs, regionId) == null)
+            {
+                throw new InvalidOperationException("지역이 없다: " + regionId);
+            }
+
+            string label = GetMarkerLabel(kind);
+            for (int i = 0; i < specs.Length; i++)
+            {
+                RegionSpec spec = specs[i];
+                int count = CountMarkers(spec, kind);
+                if (spec.IsIndoor && count > 0)
+                {
+                    throw Invalid(spec, "실내 지역에 " + label + " 마커가 있다: " + count);
+                }
+
+                if (spec.Id == regionId)
+                {
+                    if (count != 1)
+                    {
+                        throw Invalid(spec, label + " 마커가 정확히 하나가 아니다: " + count);
+                    }
+                }
+                else if (count > 0)
+                {
+                    throw Invalid(spec, label + " 마커는 " + regionId + " 지역에만 둔다: " + count);
                 }
             }
         }
@@ -537,7 +597,7 @@ namespace CatGames.CatVillage.Editor
             {
                 if (spec.Markers[i].Ground == SoilSymbol)
                 {
-                    throw Invalid(spec, "마커 '" + spec.Markers[i].Symbol + "' 의 바닥이 흙이다. 흙 칸에는 스폰·포털·침대를 두지 않는다");
+                    throw Invalid(spec, "마커 '" + spec.Markers[i].Symbol + "' 의 바닥이 흙이다. 흙 칸에는 마커를 두지 않는다");
                 }
             }
 
@@ -710,9 +770,31 @@ namespace CatGames.CatVillage.Editor
                 return false;
             }
 
-            // 마커의 바닥은 걸을 수 있는 지형이다 (ValidateMarkers). 침대만 그 위를 막는다.
+            // 마커의 바닥은 걸을 수 있는 지형이다 (ValidateMarkers). 막는 마커만 그 위를 막는다.
             MarkerSpec marker = FindMarker(spec, symbol);
-            return marker != null ? marker.Kind != MarkerKind.Bed : IsWalkableTerrain(symbol);
+            return marker != null ? !IsBlockingMarker(marker.Kind) : IsWalkableTerrain(symbol);
+        }
+
+        // 칸을 막고 옆 칸에서 쓰는 마커인가. 프리팹 조립이 이 종류의 칸에 Obstacles 타일을 놓는다.
+        private static bool IsBlockingMarker(MarkerKind kind)
+        {
+            return kind == MarkerKind.Bed || kind == MarkerKind.ShippingBin || kind == MarkerKind.SeedShop;
+        }
+
+        // 검증 메시지에 쓰는 마커 종류의 이름.
+        private static string GetMarkerLabel(MarkerKind kind)
+        {
+            switch (kind)
+            {
+                case MarkerKind.Bed:
+                    return "침대";
+                case MarkerKind.ShippingBin:
+                    return "출하 상자";
+                case MarkerKind.SeedShop:
+                    return "가게 좌판";
+                default:
+                    return kind.ToString();
+            }
         }
 
         private static bool IsPortalCell(RegionSpec spec, int x, int y)
@@ -781,12 +863,14 @@ namespace CatGames.CatVillage.Editor
             return portal;
         }
 
-        private static Bed CreateBed(Transform parent, Vector3 position)
+        // 상호작용 대상은 상태가 없다. 오브젝트의 위치가 곧 칸이다.
+        private static T CreateInteractable<T>(Transform parent, string name, Vector3 position)
+            where T : Interactable
         {
-            var bedObject = new GameObject("Bed");
-            bedObject.transform.SetParent(parent, false);
-            bedObject.transform.localPosition = position;
-            return bedObject.AddComponent<Bed>();
+            var interactableObject = new GameObject(name);
+            interactableObject.transform.SetParent(parent, false);
+            interactableObject.transform.localPosition = position;
+            return interactableObject.AddComponent<T>();
         }
 
         internal enum MarkerKind
@@ -794,6 +878,8 @@ namespace CatGames.CatVillage.Editor
             Spawn = 0,
             Portal = 1,
             Bed = 2,
+            ShippingBin = 3,
+            SeedShop = 4,
         }
 
         /// <summary>지도의 글자 하나가 만드는 오브젝트. 그 칸의 바닥은 Ground 가 가리키는 지형 글자다.</summary>
@@ -826,6 +912,16 @@ namespace CatGames.CatVillage.Editor
             public static MarkerSpec Bed(char symbol, char ground)
             {
                 return new MarkerSpec { Symbol = symbol, Kind = MarkerKind.Bed, Ground = ground };
+            }
+
+            public static MarkerSpec ShippingBin(char symbol, char ground)
+            {
+                return new MarkerSpec { Symbol = symbol, Kind = MarkerKind.ShippingBin, Ground = ground };
+            }
+
+            public static MarkerSpec SeedShop(char symbol, char ground)
+            {
+                return new MarkerSpec { Symbol = symbol, Kind = MarkerKind.SeedShop, Ground = ground };
             }
         }
 

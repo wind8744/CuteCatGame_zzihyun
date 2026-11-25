@@ -33,6 +33,9 @@ namespace CatGames.CatVillage.Tests
         // M2 가 쓴 세이브 파일의 글자 그대로다. 이후의 빌드가 이 파일을 읽는지 지킨다. 앞으로 고치지 않는다.
         private const string GoldenV1Text = "{\"_formatVersion\":1,\"_savedAtUnix\":1795535276,\"_sections\":[{\"_id\":\"clock\",\"_version\":1,\"_json\":\"{\\\"_day\\\":3,\\\"_minuteOfDay\\\":615}\"},{\"_id\":\"world\",\"_version\":1,\"_json\":\"{\\\"_regionId\\\":\\\"Farm\\\",\\\"_cellX\\\":16,\\\"_cellY\\\":1}\"}]}";
 
+        // 그 파일의 저장 시각. 이 값을 지금으로 삼아 읽으면 저장한 그 순간에 다시 켠 것이 된다 (자리를 비운 틈이 없다).
+        private const long GoldenSavedAtUnix = 1795535276L;
+
         [UnityTest]
         public IEnumerator SaveNow_ThenRelaunch_RestoresDayTimeRegionAndCell()
         {
@@ -289,6 +292,7 @@ namespace CatGames.CatVillage.Tests
         [UnityTest]
         public IEnumerator Relaunch_GoldenV1File_Loads()
         {
+            Now = GoldenSavedAtUnix;
             FreezeTime();
             PlayModeTestHelpers.WriteRawSave(SaveDirectory, GoldenV1Text);
 

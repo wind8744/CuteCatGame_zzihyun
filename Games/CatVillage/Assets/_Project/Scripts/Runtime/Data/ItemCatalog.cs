@@ -70,6 +70,12 @@ namespace CatGames.CatVillage.Data
             return TryGetItem(itemId, out ItemDefinition item) ? item.MaxStack : 0;
         }
 
+        /// <summary>그 아이템을 출하했을 때 1개가 팔리는 값. 목록에 없으면 0.</summary>
+        public int GetSellPrice(string itemId)
+        {
+            return TryGetItem(itemId, out ItemDefinition item) ? item.SellPrice : 0;
+        }
+
         /// <summary>그 작물의 일수. 목록에 없으면 0.</summary>
         public int GetDaysToGrow(string cropId)
         {

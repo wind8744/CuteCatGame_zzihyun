@@ -19,8 +19,9 @@ using Object = UnityEngine.Object;
 namespace CatGames.CatVillage.Tests
 {
     /// <summary>
-    /// 모든 PlayMode 픽스처의 부모. 테스트마다 빈 임시 세이브 폴더의 SaveSystem 을 씬보다 먼저 Services 에 올리고,
-    /// 끝나면 씬의 오브젝트를 전부 파괴해 이전 씬의 구독자와 흐름을 끊는다. 어떤 테스트도 실제 저장 폴더를 읽거나 쓰지 않는다.
+    /// 모든 PlayMode 픽스처의 부모. 테스트마다 빈 임시 세이브 폴더의 SaveSystem 과 테스트의 Now 를 읽는 WallClock 을
+    /// 씬보다 먼저 Services 에 올리고, 끝나면 씬의 오브젝트를 전부 파괴해 이전 씬의 구독자와 흐름을 끊는다.
+    /// 어떤 테스트도 실제 저장 폴더와 기기의 시계를 읽지 않는다.
     /// </summary>
     public abstract class SceneTestBase
     {
@@ -44,9 +45,21 @@ namespace CatGames.CatVillage.Tests
         protected const string FarmSoilLayerName = "FarmSoil";
         protected const string FarmCropsLayerName = "FarmCrops";
 
-        // LoadGameWithFarm 이 심는 시각 (1일째 10:00).
+        // LoadGameWithFarm 과 WriteSeededSave 가 심는 시각 (1일째 10:00).
         protected const int SeededDay = 1;
         protected const int SeededMinute = 600;
+
+        // UI_Hud 아래의 재화 표시와 가게 창. 가게 창의 줄은 UI_Shop/Content/Window/Row<번호> 다.
+        protected const string CoinsName = "Coins";
+        protected const string ShopName = "UI_Shop";
+        protected const string ShopContentName = "Content";
+        protected const string ShopWindowName = "Window";
+        protected const string CloseButtonName = "CloseButton";
+        protected const string BuyButtonName = "BuyButton";
+        protected const string ShopRowNamePrefix = "Row";
+
+        // 정산 패널이 그동안 화면으로 열렸을 때의 제목.
+        protected const string AwayTitle = "While you were away";
 
         private const int TestFrameRate = 60;
         private const string TestDevicePrefix = "Test";
@@ -54,10 +67,13 @@ namespace CatGames.CatVillage.Tests
         // 씬이 옛것이면 농사의 컴포넌트가 없다. 그때 무엇을 해야 하는지 단언 메시지에 붙인다.
         private const string RebuildHint = ". 빌더를 다시 돌렸는가 (PlaceholderWorldBuilder.Build 가 Game 씬에 넣는다)";
 
+        // 화면을 가리는 막(ScreenFader)의 CanvasGroup. BindGame 이 찾아 둔다.
+        private CanvasGroup _faderGroup;
+
         /// <summary>이 테스트의 세이브 폴더. 테스트가 끝나면 지운다.</summary>
         protected string SaveDirectory { get; private set; }
 
-        /// <summary>SaveSystem 이 읽는 시계 (UTC 유닉스 초). 테스트가 직접 민다.</summary>
+        /// <summary>SaveSystem 과 WallClock 이 읽는 시계 (UTC 유닉스 초). 테스트가 직접 민다.</summary>
         protected long Now { get; set; }
 
         protected WorldController World { get; private set; }
@@ -84,6 +100,21 @@ namespace CatGames.CatVillage.Tests
 
         /// <summary>Game 씬의 AutoSave. 주기 저장을 넘기거나 SaveNow 를 부를 때 쓴다.</summary>
         protected AutoSave Saver { get; private set; }
+
+        /// <summary>재화와 출하 상자의 주인.</summary>
+        protected EconomyController Economy { get; private set; }
+
+        /// <summary>가게 창. 루트는 늘 켜져 있고 내용만 켰다 꺼진다.</summary>
+        protected ShopPanel Shop { get; private set; }
+
+        /// <summary>시계 옆의 재화 표시.</summary>
+        protected CoinsHud CoinsDisplay { get; private set; }
+
+        /// <summary>
+        /// 화면을 가리는 막의 투명도 (ScreenFader 의 CanvasGroup.alpha). 걷혀 있으면 0, 다 가렸으면 1.
+        /// BindGame 이 막을 찾아 두고 없으면 실패한다.
+        /// </summary>
+        protected float FaderAlpha => _faderGroup.alpha;
 
         /// <summary>고양이가 지금 밟고 있는 칸.</summary>
         protected Vector2Int PlayerCell => World.CurrentRegion.WorldToCell(Player.transform.position);
@@ -127,9 +158,16 @@ namespace CatGames.CatVillage.Tests
                 "테스트가 끝났을 때 이 테스트의 임시 폴더가 아닌 SaveSystem 이 올라 있었다: " + registeredPath);
         }
 
-        /// <summary>같은 폴더를 다시 읽는 새 SaveSystem 으로 바꿔 끼운다. 등록이 비는 순간이 없다.</summary>
+        /// <summary>
+        /// 같은 폴더를 다시 읽는 새 SaveSystem 으로 바꿔 끼운다. 등록이 비는 순간이 없다.
+        /// 이 테스트의 Now 를 읽는 WallClock 도 함께 갈아 끼운다.
+        /// </summary>
         protected SaveSystem RestartSaveSystem()
         {
+            // 씬의 주인들은 Awake 에서 받은 시계를 계속 쓴다. 둘 다 이 테스트의 Now 를 읽는다.
+            Services.Unregister<WallClock>();
+            Services.Register(new WallClock(() => Now));
+
             var saves = new SaveSystem(SaveDirectory, () => Now);
             Services.Unregister<SaveSystem>();
             Services.Register(saves);
@@ -137,7 +175,7 @@ namespace CatGames.CatVillage.Tests
         }
 
         /// <summary>
-        /// 앱을 처음 켠 것처럼 Services 를 비우고, 이 테스트의 임시 폴더를 읽는 SaveSystem 만 다시 올린다.
+        /// 앱을 처음 켠 것처럼 Services 를 비우고, 이 테스트의 임시 폴더를 읽는 SaveSystem 과 테스트의 시계만 다시 올린다.
         /// 테스트는 Services.Clear() 를 직접 부르지 않고 이 메서드를 쓴다 (비운 채로 씬을 불러오면 실제 저장 폴더의 것이 등록된다).
         /// </summary>
         protected SaveSystem ResetServicesForColdStart()
@@ -188,8 +226,8 @@ namespace CatGames.CatVillage.Tests
         }
 
         /// <summary>
-        /// 이미 떠 있는 Game 씬에서 World, Cycle, Player, Mover, Farm, Bag, Hotbar, Notice, Saver, 두 패널을 찾고
-        /// 첫 지역이 뜰 때까지 기다린다. 하나라도 없으면 실패한다.
+        /// 이미 떠 있는 Game 씬에서 World, Cycle, Player, Mover, Farm, Bag, Hotbar, Notice, Saver, Economy, Shop, CoinsDisplay,
+        /// 화면을 가리는 막, 두 패널을 찾고 첫 지역이 뜰 때까지 기다린다. 하나라도 없으면 실패한다.
         /// </summary>
         protected IEnumerator BindGame()
         {
@@ -212,6 +250,18 @@ namespace CatGames.CatVillage.Tests
             Assert.IsNotNull(Hotbar, "게임 씬에 켜진 HotbarHud 가 없다" + RebuildHint);
             Assert.IsNotNull(Notice, "게임 씬에 켜진 NoticeHud 가 없다" + RebuildHint);
             Assert.IsNotNull(Saver, "게임 씬에 AutoSave 가 없다" + RebuildHint);
+
+            // 경제의 컴포넌트도 빌더가 씬에 넣는다. 셋 다 켜진 오브젝트다 (가게 창은 루트가 켜져 있고 내용만 꺼져 있다).
+            Economy = Object.FindAnyObjectByType<EconomyController>();
+            Shop = Object.FindAnyObjectByType<ShopPanel>();
+            CoinsDisplay = Object.FindAnyObjectByType<CoinsHud>();
+            Assert.IsNotNull(Economy, "게임 씬에 EconomyController 가 없다" + RebuildHint);
+            Assert.IsNotNull(Shop, "게임 씬에 켜진 ShopPanel 이 없다" + RebuildHint);
+            Assert.IsNotNull(CoinsDisplay, "게임 씬에 켜진 CoinsHud 가 없다" + RebuildHint);
+
+            ScreenFader fader = Object.FindAnyObjectByType<ScreenFader>();
+            Assert.IsNotNull(fader, "게임 씬에 ScreenFader 가 없다");
+            _faderGroup = fader.GetComponent<CanvasGroup>();
 
             SleepConfirm = PlayModeTestHelpers.FindPanel(HudCanvasName, SleepConfirmName);
             SummaryPanel = PlayModeTestHelpers.FindPanel(HudCanvasName, DaySummaryName);
@@ -263,6 +313,105 @@ namespace CatGames.CatVillage.Tests
 
             // 심은 파일은 다른 SaveSystem 이 썼다. 같은 폴더를 다시 읽어야 보인다 (Relaunch 가 한다).
             yield return Relaunch(SceneNames.Game);
+        }
+
+        /// <summary>
+        /// 저장을 심는다 (씬은 불러오지 않는다): clock (SeededDay, SeededMinute), world (regionId, catCell),
+        /// 그리고 null 이 아닌 farm, inventory, economy.
+        /// 파일의 저장 시각은 부른 순간의 Now 다. 그 뒤에 Now 를 밀고 Relaunch 하면 그만큼 자리를 비운 것이 된다.
+        /// </summary>
+        protected void WriteSeededSave(string regionId, Vector2Int catCell, string farmJson, string inventoryJson, string economyJson)
+        {
+            var sections = new List<string>
+            {
+                "clock", PlayModeTestHelpers.ClockJson(SeededDay, SeededMinute),
+                "world", PlayModeTestHelpers.WorldJson(regionId, catCell.x, catCell.y),
+            };
+            AddSection(sections, "farm", farmJson);
+            AddSection(sections, "inventory", inventoryJson);
+            AddSection(sections, "economy", economyJson);
+
+            // 심은 파일은 다른 SaveSystem 이 썼다. 같은 폴더를 다시 읽어야 보인다 (Relaunch 나 RestartSaveSystem 이 한다).
+            PlayModeTestHelpers.WriteSave(SaveDirectory, Now, sections.ToArray());
+        }
+
+        /// <summary>
+        /// WriteSeededSave 뒤 Relaunch(Game). isFrozen 이면 [정지] 다.
+        /// 읽을 때 Error 나 Exception 로그를 내는 저장이면 부르기 전에 테스트 본문에서 LogAssert.Expect 를 둔다.
+        /// </summary>
+        protected IEnumerator LoadGameWithEconomy(
+            bool isFrozen, string regionId, Vector2Int catCell, string farmJson, string inventoryJson, string economyJson)
+        {
+            if (isFrozen)
+            {
+                FreezeTime();
+            }
+
+            WriteSeededSave(regionId, catCell, farmJson, inventoryJson, economyJson);
+            yield return Relaunch(SceneNames.Game);
+        }
+
+        /// <summary>출하를 요청한다 (출하 상자 옆에 도착한 것과 같다): 버스에 ShipRequested 를 낸다.</summary>
+        protected static void RequestShip()
+        {
+            Services.Get<EventBus>().Publish(new ShipRequested());
+        }
+
+        /// <summary>가게 창을 열어 달라고 요청한다 (좌판 옆에 도착한 것과 같다): 버스에 ShopRequested 를 낸다.</summary>
+        protected static void RequestShop()
+        {
+            Services.Get<EventBus>().Publish(new ShopRequested());
+        }
+
+        /// <summary>그 아이템을 하나 사 달라고 요청한다: 버스에 ShopBuyRequested 를 낸다. 가게 창이 닫혀 있어도 낸다.</summary>
+        protected static void RequestBuy(string itemId)
+        {
+            Services.Get<EventBus>().Publish(new ShopBuyRequested(itemId));
+        }
+
+        /// <summary>가게 창의 그 줄의 Buy 버튼을 누른다 (onClick.Invoke. 꺼진 버튼도 눌린다).</summary>
+        protected void ClickBuy(int row)
+        {
+            PlayModeTestHelpers.Click(ShopRow(row), BuyButtonName);
+        }
+
+        /// <summary>가게 창의 그 줄 (UI_Shop/Content/Window/Row&lt;row&gt;). 창이 닫혀 있어도 찾는다. 없으면 실패한다.</summary>
+        protected Transform ShopRow(int row)
+        {
+            string path = ShopContentName + "/" + ShopWindowName + "/" + ShopRowNamePrefix
+                + row.ToString(CultureInfo.InvariantCulture);
+            Transform found = Shop.transform.Find(path);
+            Assert.IsNotNull(found, ShopName + " 아래에 줄이 없다: " + path);
+            return found;
+        }
+
+        /// <summary>
+        /// 가게 창을 연다: RequestShop 뒤 Shop.IsOpen 을 단언한다 (같은 호출 안에서 열린다). 한 프레임을 넘겨 그려지게 한다.
+        /// </summary>
+        protected IEnumerator OpenShop()
+        {
+            RequestShop();
+            Assert.IsTrue(Shop.IsOpen, "가게 창이 열리지 않았다 (다른 흐름이나 지역 전환 중에 한 요청은 무시된다)");
+            yield return null;
+        }
+
+        /// <summary>
+        /// 가게 창을 Close 버튼으로 닫고 흐름이 끝날 때까지(!Cycle.IsBusy) 기다린 뒤 닫혔는지 단언한다.
+        /// 누르기 전에 열려 있는지 단언한다 (닫을 것이 없는데 통과하지 않는다).
+        /// </summary>
+        protected IEnumerator CloseShop()
+        {
+            Assert.IsTrue(Shop.IsOpen, "닫을 가게 창이 열려 있지 않다");
+            PlayModeTestHelpers.Click(Shop, CloseButtonName);
+            yield return PlayModeTestHelpers.WaitUntil(() => !Cycle.IsBusy, "가게 창을 닫은 뒤 가게 흐름이 끝남");
+            Assert.IsFalse(Shop.IsOpen, "Close 를 누르고 흐름이 끝났는데 가게 창이 열려 있다");
+        }
+
+        /// <summary>정산 패널이 그동안 화면으로 열릴 때까지 기다린다 (SummaryPanel.IsOpen 이고 TitleText == AwayTitle).</summary>
+        protected IEnumerator WaitForAwaySummary()
+        {
+            yield return PlayModeTestHelpers.WaitUntil(
+                () => SummaryPanel.IsOpen && SummaryPanel.TitleText == AwayTitle, "정산 패널이 그동안 화면으로 열림");
         }
 
         /// <summary>고양이를 지금 지역의 그 칸 중심에 놓고 카메라를 바로 맞춘다. [정지] 에서도 된다.</summary>
@@ -346,6 +495,18 @@ namespace CatGames.CatVillage.Tests
             Assert.IsTrue(SummaryPanel.IsOpen, "닫을 정산 패널이 열려 있지 않다");
             PlayModeTestHelpers.Click(SummaryPanel, PrimaryButtonName);
             yield return PlayModeTestHelpers.WaitUntil(() => !Cycle.IsBusy, "정산을 닫은 뒤 잠자기 흐름이 끝남");
+        }
+
+        // json 이 null 이면 그 섹션을 쓰지 않는다 (주인이 기본 상태로 시작한다).
+        private static void AddSection(List<string> sections, string sectionId, string json)
+        {
+            if (json == null)
+            {
+                return;
+            }
+
+            sections.Add(sectionId);
+            sections.Add(json);
         }
 
         private static void RemoveTestDevices()

@@ -16,6 +16,8 @@ namespace CatGames.CatVillage.Tests
     {
         private const int ExpectedFrameRate = 60;
         private const string DataRootFolderName = "root";
+        private const long FixedNowUnix = 1700000000L;
+        private const string ProbeSectionId = "probe";
 
         [UnityTest]
         public IEnumerator SaveSystem_UsesTemporaryFolder()
@@ -48,6 +50,10 @@ namespace CatGames.CatVillage.Tests
 
             Assert.IsTrue(Services.IsRegistered<ISceneFlow>());
             Assert.IsTrue(Services.IsRegistered<EventBus>());
+
+            // 씬 테스트는 시계를 먼저 올리므로 실제 앱이 시계를 올리는 줄을 타지 않는다. 그 줄은 여기서만 실행된다.
+            Assert.IsTrue(Services.IsRegistered<WallClock>(), "실제 앱의 등록 경로가 WallClock 을 올리지 않았다");
+            WallClock wallClock = Services.Get<WallClock>();
             SaveSystem saves = Services.Get<SaveSystem>();
             Assert.AreEqual(Path.Combine(root, GameServices.SaveFolderName, SaveSystem.FileName), saves.FilePath);
             Assert.IsFalse(saves.HasSave);
@@ -55,6 +61,16 @@ namespace CatGames.CatVillage.Tests
             // 다시 불러도 이미 있는 것을 바꿔 끼우지 않는다. 이미 있으면 루트는 쓰이지 않는다.
             GameServices.EnsureRegistered(null);
             Assert.AreSame(saves, Services.Get<SaveSystem>());
+            Assert.AreSame(wallClock, Services.Get<WallClock>());
+
+            // 저장 시각은 올라 있는 시계에서 나온다: 시계만 먼저 올린 채로 등록하면 SaveSystem 이 그 시계로 찍는다.
+            Services.Clear();
+            Services.Register(new WallClock(() => FixedNowUnix));
+            GameServices.EnsureRegistered(root);
+            SaveSystem stamped = Services.Get<SaveSystem>();
+            stamped.Register(new TestSaveable(ProbeSectionId, 1, "{}"));
+            Assert.IsTrue(stamped.Save(), "임시 루트에 저장하지 못했다");
+            Assert.AreEqual(FixedNowUnix, stamped.SavedAtUnix, "SaveSystem 이 등록된 WallClock 이 아닌 시계로 저장 시각을 찍었다");
             yield break;
         }
     }

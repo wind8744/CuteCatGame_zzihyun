@@ -15,7 +15,7 @@ namespace CatGames.CatVillage.Core
         public const string SaveFolderName = "Save";
 
         /// <summary>
-        /// 아직 등록되지 않은 서비스만 등록한다: ISceneFlow, EventBus, SaveSystem.
+        /// 아직 등록되지 않은 서비스만 등록한다: ISceneFlow, EventBus, WallClock, SaveSystem.
         /// 씬마다 진입점 하나(GameBootstrap, TitleScreen, GameSession)가 Awake 에서 부른다.
         /// </summary>
         public static void EnsureRegistered()
@@ -26,7 +26,7 @@ namespace CatGames.CatVillage.Core
         }
 
         /// <summary>
-        /// 아직 등록되지 않은 서비스만 등록한다. SaveSystem 이 없으면 dataRoot 아래 SaveFolderName 폴더의 것을 만든다.
+        /// 아직 등록되지 않은 서비스만 등록한다 (ISceneFlow, EventBus, WallClock, SaveSystem). SaveSystem 이 없으면 dataRoot 아래 SaveFolderName 폴더의 것을 등록된 WallClock 의 시각으로 만든다.
         /// SaveSystem 이 이미 있으면 dataRoot 는 쓰이지 않는다. 테스트가 임시 폴더로 같은 등록 경로를 실행할 때 쓴다.
         /// </summary>
         public static void EnsureRegistered(string dataRoot)
@@ -41,6 +41,12 @@ namespace CatGames.CatVillage.Core
                 Services.Register(new EventBus());
             }
 
+            // 세이브가 먼저 올라 있어도(테스트) 시계는 따로 확인한다. 그래서 아래 분기의 밖에 둔다.
+            if (!Services.IsRegistered<WallClock>())
+            {
+                Services.Register(new WallClock());
+            }
+
             if (!Services.IsRegistered<SaveSystem>())
             {
                 if (string.IsNullOrEmpty(dataRoot))
@@ -48,7 +54,8 @@ namespace CatGames.CatVillage.Core
                     throw new ArgumentException("데이터 루트 경로가 비어 있다", nameof(dataRoot));
                 }
 
-                Services.Register(new SaveSystem(Path.Combine(dataRoot, SaveFolderName)));
+                // 저장 시각과 "지금"이 한 시계에서 나온다. 시계가 먼저 올라 있었으면 그 시계를 넘긴다.
+                Services.Register(new SaveSystem(Path.Combine(dataRoot, SaveFolderName), Services.Get<WallClock>().GetUtcNowUnix));
             }
         }
     }

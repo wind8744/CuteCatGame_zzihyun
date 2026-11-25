@@ -13,8 +13,9 @@ using Object = UnityEngine.Object;
 namespace CatGames.CatVillage.Editor
 {
     /// <summary>
-    /// M3 까지의 임시 월드를 코드로 만든다. 임시 타일 그림, 타일 에셋, 지역 프리팹, 데이터 에셋,
+    /// M4 까지의 임시 월드를 코드로 만든다. 임시 타일 그림, 타일 에셋, 지역 프리팹, 데이터 에셋,
     /// 농사의 작물 타일·아이콘·아이템·작물 에셋을 만들고 Boot / Title / Game 씬의 내용을 채운다.
+    /// 경제의 것은 출하 상자와 가게 좌판(타일, 지역 프리팹의 오브젝트), 아이템의 값, 재화의 상한, 오프라인 하루의 수치, 재화 표시와 가게 창이다.
     /// 다시 실행하면 같은 경로의 에셋을 덮어쓴다. 씬이나 프리팹을 손으로 고치기 시작하면 이 빌더로 다시 만들지 않는다.
     /// </summary>
     public static class PlaceholderWorldBuilder
@@ -38,6 +39,9 @@ namespace CatGames.CatVillage.Editor
         private const float SleepFadeSeconds = 0.6f;
         private const int MinutesPerHour = 60;
 
+        // 앱을 꺼 둔 동안 한꺼번에 넘기는 날의 상한.
+        private const int MaxAwayDays = 3;
+
         [MenuItem("CatGames/Setup/Rebuild Placeholder World (overwrites)")]
         public static void Build()
         {
@@ -51,6 +55,14 @@ namespace CatGames.CatVillage.Editor
             PlaceholderRegions.RegionSpec[] specs = PlaceholderRegions.CreateSpecs();
             PlaceholderRegions.Validate(specs);
             PlaceholderFarming.Validate();
+
+            // 하루의 수치가 틀려 오프라인 하루가 1초도 안 되면 자리를 비운 날 수를 셀 수 없다.
+            int awayDaySeconds = GetAwayDaySeconds();
+            if (awayDaySeconds < 1)
+            {
+                throw new InvalidOperationException(
+                    "하루의 수치가 틀렸다. 오프라인 하루의 길이가 1초보다 짧다: " + awayDaySeconds);
+            }
 
             EnsureFolder(PlaceholderArt.TileSpritesFolder);
             EnsureFolder(PlaceholderArt.CatSpritesFolder);
@@ -141,10 +153,19 @@ namespace CatGames.CatVillage.Editor
             SetFloat(settings, "_secondsPerGameMinute", SecondsPerGameMinute);
             SetInt(settings, "_clockStepMinutes", ClockStepMinutes);
             SetFloat(settings, "_sleepFadeSeconds", SleepFadeSeconds);
+            SetInt(settings, "_awayDaySeconds", GetAwayDaySeconds());
+            SetInt(settings, "_maxAwayDays", MaxAwayDays);
             SetGradient(settings, "_outdoorLight", CreateOutdoorLight());
             SetColor(settings, "_outdoorBackground", new Color32(74, 122, 84, 255));
             SetColor(settings, "_indoorLight", new Color(1.00f, 0.94f, 0.84f, 1f));
             SetColor(settings, "_indoorBackground", new Color(0.12f, 0.10f, 0.10f, 1f));
+        }
+
+        // 앱을 꺼 둔 동안의 하루의 길이(실제 초). 깨어 있는 하루(일어나서 강제로 잠들 때까지)와 같아서
+        // 하루의 수치를 바꾸면 따라 바뀐다. 메서드 호출은 상수식이 아니라 const 로 둘 수 없다.
+        private static int GetAwayDaySeconds()
+        {
+            return Mathf.RoundToInt((BedtimeMinute - WakeMinute) * SecondsPerGameMinute);
         }
 
         // 바깥 지역의 Global Light 2D 색. 왼쪽 끝이 일어나는 시각, 오른쪽 끝이 잠드는 시각이다.

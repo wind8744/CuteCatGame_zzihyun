@@ -17,12 +17,16 @@ namespace CatGames.CatVillage.Editor
         internal const string CatSpritePath = CatSpritesFolder + "/SPR_Cat_Player.png";
         internal const string SoilTilledTilePath = TilesFolder + "/TILE_" + SoilTilledName + ".asset";
         internal const string SoilWateredTilePath = TilesFolder + "/TILE_" + SoilWateredName + ".asset";
+        internal const string ShippingBinTilePath = TilesFolder + "/TILE_" + ShippingBinName + ".asset";
+        internal const string ShopStallTilePath = TilesFolder + "/TILE_" + ShopStallName + ".asset";
 
         /// <summary>임시 그림 한 변의 픽셀 수. 타일 한 칸이 한 유닛이다.</summary>
         internal const int TileSize = 16;
 
         private const string SoilTilledName = "SoilTilled";
         private const string SoilWateredName = "SoilWatered";
+        private const string ShippingBinName = "ShippingBin";
+        private const string ShopStallName = "ShopStall";
 
         internal static TileSet BuildTiles()
         {
@@ -47,6 +51,8 @@ namespace CatGames.CatVillage.Editor
                 InnerWall = CreateTile("InnerWall", PaintInnerWall()),
                 Bed = CreateTile("Bed", PaintBed()),
                 Door = CreateTile("Door", PaintDoor()),
+                ShippingBin = CreateTile(ShippingBinName, PaintShippingBin()),
+                ShopStall = CreateTile(ShopStallName, PaintShopStall()),
             };
         }
 
@@ -411,6 +417,88 @@ namespace CatGames.CatVillage.Editor
             return pixels;
         }
 
+        /// <summary>출하 상자. 풀밭 위에 겹쳐 그리므로 둘레는 투명하다. 뚜껑 아래의 흰 화살표가 "여기에 넣으면 나간다"를 말한다.</summary>
+        internal static Color32[] PaintShippingBin()
+        {
+            var clear = new Color32(0, 0, 0, 0);
+            var wood = new Color32(176, 132, 90, 255);
+            var frame = new Color32(92, 64, 51, 255);
+            var lid = new Color32(120, 86, 60, 255);
+            var arrow = new Color32(255, 255, 255, 255);
+            Color32[] pixels = NewCanvas(clear);
+            for (int y = 1; y <= 11; y++)
+            {
+                for (int x = 2; x <= 13; x++)
+                {
+                    Color32 color;
+                    if (x == 2 || x == 13 || y == 1 || y == 11)
+                    {
+                        color = frame;
+                    }
+                    else if (y == 8)
+                    {
+                        color = lid;
+                    }
+                    else
+                    {
+                        color = wood;
+                    }
+
+                    SetPixel(pixels, x, y, color);
+                }
+            }
+
+            // 위를 가리키는 화살표: 두 픽셀 너비의 자루와 그 양옆의 날개.
+            for (int y = 3; y <= 6; y++)
+            {
+                SetPixel(pixels, 7, y, arrow);
+                SetPixel(pixels, 8, y, arrow);
+            }
+
+            SetPixel(pixels, 6, 5, arrow);
+            SetPixel(pixels, 9, 5, arrow);
+            return pixels;
+        }
+
+        /// <summary>가게 좌판. 풀밭 위에 겹쳐 그리므로 둘레는 투명하다. 줄무늬 차양 아래의 판에 씨앗 봉투 셋이 놓여 있다.</summary>
+        internal static Color32[] PaintShopStall()
+        {
+            var clear = new Color32(0, 0, 0, 0);
+            var awningRed = new Color32(232, 96, 96, 255);
+            var awningCream = new Color32(255, 244, 238, 255);
+            var post = new Color32(150, 104, 72, 255);
+            var board = new Color32(176, 132, 90, 255);
+            var packet = new Color32(250, 240, 220, 255);
+            Color32[] pixels = NewCanvas(clear);
+
+            for (int y = 1; y <= 9; y++)
+            {
+                SetPixel(pixels, 2, y, post);
+                SetPixel(pixels, 13, y, post);
+            }
+
+            for (int x = 1; x <= 14; x++)
+            {
+                // 판은 기둥 앞에 그린다.
+                for (int y = 4; y <= 6; y++)
+                {
+                    SetPixel(pixels, x, y, board);
+                }
+
+                // 차양의 줄무늬는 두 픽셀마다 색이 바뀐다.
+                bool isRedStripe = (x - 1) / 2 % 2 == 0;
+                for (int y = 10; y <= 14; y++)
+                {
+                    SetPixel(pixels, x, y, isRedStripe ? awningRed : awningCream);
+                }
+            }
+
+            SetPixel(pixels, 4, 7, packet);
+            SetPixel(pixels, 7, 7, packet);
+            SetPixel(pixels, 10, 7, packet);
+            return pixels;
+        }
+
         private static Color32[] PaintCat()
         {
             // 맨 윗줄이 그림의 위쪽이다.
@@ -502,6 +590,8 @@ namespace CatGames.CatVillage.Editor
             public Tile InnerWall { get; set; }
             public Tile Bed { get; set; }
             public Tile Door { get; set; }
+            public Tile ShippingBin { get; set; }
+            public Tile ShopStall { get; set; }
         }
     }
 }

@@ -11,11 +11,18 @@ using CatGames.Core.Save;
 
 namespace CatGames.CatVillage.Gameplay
 {
-    /// <summary>하루를 맡는다. 시계를 돌리고, 하루의 끝에 닿으면 재우고, 잠자기 흐름을 실행한다.</summary>
+    /// <summary>
+    /// 하루를 맡는다. 시계를 돌리고, 하루의 끝에 닿으면 재우고, 앱을 꺼 둔 사이에 지난 날을 넘긴다.
+    /// 시계를 멈추고 입력을 잠그는 세 흐름(잠, 그동안, 가게)을 한 번에 하나씩 실행한다.
+    /// </summary>
     public sealed class DayCycle : MonoBehaviour, ISaveable
     {
         private const string SaveSectionId = "clock";
         private const int SaveSectionVersion = 1;
+
+        // 흐름에 넘기는 수. 잠은 "강제인가"(0 이 아니면 강제), 그동안은 넘길 날 수, 가게는 쓰지 않는다.
+        private const int NoArgument = 0;
+        private const int ForcedArgument = 1;
 
         [SerializeField] private DaySettings _settings;
         [SerializeField] private WorldController _world;
@@ -23,10 +30,13 @@ namespace CatGames.CatVillage.Gameplay
         [SerializeField] private ScreenFader _fader;
         [SerializeField] private ModalPanel _sleepConfirm;
         [SerializeField] private ModalPanel _daySummary;
+        [SerializeField] private ShopPanel _shop;
 
         private EventBus _bus;
         private SaveSystem _saves;
+        private WallClock _wallClock;
         private GameClock _clock;
+        private AwayTracker _away;
         private bool _isBusy;
 
         /// <summary>1 부터 세는 날짜.</summary>
@@ -35,7 +45,7 @@ namespace CatGames.CatVillage.Gameplay
         /// <summary>자정부터 센 분.</summary>
         public int MinuteOfDay => _clock.MinuteOfDay;
 
-        /// <summary>잠자기 확인이 뜬 순간부터 아침에 화면이 다 밝아질 때까지 true. 이 동안 시계가 멈추고 입력이 잠긴다.</summary>
+        /// <summary>잠·그동안·가게의 흐름이 시작된 순간부터 끝날 때까지 true. 이 동안 시계가 멈추고 입력이 잠긴다.</summary>
         public bool IsBusy => _isBusy;
 
         public string SaveId => SaveSectionId;
@@ -46,7 +56,12 @@ namespace CatGames.CatVillage.Gameplay
         {
             _bus = Services.Get<EventBus>();
             _saves = Services.Get<SaveSystem>();
+            _wallClock = Services.Get<WallClock>();
             _clock = new GameClock(_settings.WakeMinute, _settings.BedtimeMinute, _settings.SecondsPerGameMinute);
+
+            // 이 씬에서 첫 저장이 일어나기 전의 값이다 (= 파일의 저장 시각). 새 게임이면 0 이라 "본 적 없음"이 된다.
+            _away = new AwayTracker(_settings.AwayDaySeconds, _settings.MaxAwayDays);
+            _away.Restart(_saves.SavedAtUnix);
 
             // 등록하는 이 호출 안에서 RestoreState 가 불린다. 그 전에 시계가 만들어져 있어야 한다.
             _saves.Register(this);
@@ -55,6 +70,7 @@ namespace CatGames.CatVillage.Gameplay
         private void OnEnable()
         {
             _bus.Subscribe<SleepRequested>(OnSleepRequested);
+            _bus.Subscribe<ShopRequested>(OnShopRequested);
         }
 
         private void Start()
@@ -70,6 +86,7 @@ namespace CatGames.CatVillage.Gameplay
         private void OnDisable()
         {
             _bus.Unsubscribe<SleepRequested>(OnSleepRequested);
+            _bus.Unsubscribe<ShopRequested>(OnShopRequested);
         }
 
         private void OnDestroy()
@@ -79,12 +96,23 @@ namespace CatGames.CatVillage.Gameplay
 
         /// <summary>
         /// 실제 시간을 흘린다. Update 가 매 프레임 Time.deltaTime 으로 부르는 것과 같은 경로이고 테스트가 시간을 넘길 때도 쓴다.
-        /// 잠자기 흐름이나 지역 전환 중에는 아무 일도 하지 않는다. 하루의 끝에 닿아 있으면 강제 취침을 요청한다.
+        /// 먼저 실제 시각의 틈을 본다. 넘길 날이 대기 중이고 한가하면 그 날들을 넘기고 돌아간다.
+        /// 흐름(잠, 그동안, 가게)이나 지역 전환 중에는 그 밖의 일을 하지 않는다. 하루의 끝에 닿아 있으면 강제 취침을 요청한다.
         /// </summary>
         public void Advance(float seconds)
         {
+            // 잠겨 있어도 전환 중이어도 매번 본다. 프레임이 돌던 시간이 한 번의 틈으로 쌓이지 않는다. 할당이 없다.
+            _away.Observe(_wallClock.GetUtcNowUnix());
+
             if (_isBusy || _world.IsTransitioning)
             {
+                return;
+            }
+
+            // 넘길 날은 한가해질 때까지 대기한다. 이 호출 안에서 날이 넘어가고 저장된다.
+            if (_away.PendingDays > 0 && _world.CurrentRegion != null)
+            {
+                TryBeginFlow(Flow.Away, _away.TakePending());
                 return;
             }
 
@@ -136,20 +164,55 @@ namespace CatGames.CatVillage.Gameplay
             }
         }
 
-        private async void OnSleepRequested(SleepRequested message)
+        private void OnSleepRequested(SleepRequested message)
+        {
+            TryBeginFlow(Flow.Sleep, message.IsForced ? ForcedArgument : NoArgument);
+        }
+
+        private void OnShopRequested(ShopRequested message)
+        {
+            TryBeginFlow(Flow.Shop, NoArgument);
+        }
+
+        // 잠그는 곳은 여기 하나다. 확인과 잠금 사이에 await 가 없어 두 흐름이 함께 뜰 수 없다.
+        // 다른 흐름이나 지역 전환 중이면 요청을 버린다 (줄 세우지 않는다).
+        private bool TryBeginFlow(Flow flow, int argument)
         {
             if (_isBusy || _world.IsTransitioning)
             {
-                return;
+                return false;
             }
 
-            // 파괴된 뒤에는 읽을 수 없으므로 첫 await 전에 지역 변수에 담는다.
-            CancellationToken token = destroyCancellationToken;
+            // 입력을 끄면 걷던 고양이가 멈추고 기다리던 상호작용과 밭일이 지워진다.
             _isBusy = true;
             _player.enabled = false;
+
+            // 첫 await 까지는 이 호출 안에서 돈다.
+            RunFlow(flow, argument);
+            return true;
+        }
+
+        // 세 흐름의 공통 진입점. 핸들러 둘과 Advance 가 같은 길로 시작하고 누구도 끝을 기다릴 수 없어 값을 돌려주지 않는다.
+        // 그래서 예외는 전부 여기서 잡아 기록한다. TryBeginFlow 만 부른다. 다른 곳에서 부르면 잠그지 않은 흐름이 생긴다.
+        private async void RunFlow(Flow flow, int argument)
+        {
+            // 파괴된 뒤에는 읽을 수 없으므로 첫 await 전에 지역 변수에 담는다.
+            CancellationToken token = destroyCancellationToken;
             try
             {
-                await SleepAsync(message.IsForced, token);
+                switch (flow)
+                {
+                    case Flow.Sleep:
+                        await SleepAsync(argument != NoArgument, token);
+                        break;
+                    case Flow.Away:
+                        await AwayAsync(argument, token);
+                        break;
+                    case Flow.Shop:
+                        // Close 가 눌릴 때까지 기다린다.
+                        await _shop.ShowAsync(token);
+                        break;
+                }
             }
             catch (OperationCanceledException)
             {
@@ -166,6 +229,7 @@ namespace CatGames.CatVillage.Gameplay
             }
             finally
             {
+                // 푸는 곳은 여기 하나다. 흐름이 어떻게 끝나든 지난다.
                 if (this != null)
                 {
                     _isBusy = false;
@@ -194,6 +258,22 @@ namespace CatGames.CatVillage.Gameplay
             await _fader.FadeAsync(0f, _settings.SleepFadeSeconds, token);
         }
 
+        // 검어짐 -> 날 넘김과 저장 -> "그동안" 화면 -> 밝아짐. 돌아온 첫 프레임이라 어두워지는 연출이 없다.
+        private async Awaitable AwayAsync(int days, CancellationToken token)
+        {
+            // 길이가 0 이라 이 줄 안에서 화면이 검어지고 탭이 막힌다. 이미 끝난 것을 받아만 두고 아래에서 기다린다.
+            Awaitable blackout = _fader.FadeAsync(1f, 0f, token);
+
+            // 날 넘기기와 저장이 Advance 를 부른 그 호출 안에서 끝난다. 첫 await 가 언제 이어지는지에 기대지 않는다.
+            DaySummary summary = SkipDays(days);
+            await blackout;
+            await _daySummary.ShowAsync(
+                DaySummaryFormatter.FormatTitle(summary),
+                DaySummaryFormatter.FormatBody(summary, _settings.ClockStepMinutes),
+                token);
+            await _fader.FadeAsync(0f, _settings.SleepFadeSeconds, token);
+        }
+
         // await 가 없는 동기 구간이다. 상태가 반쯤 바뀐 채로 저장될 틈이 없다.
         private DaySummary EndDay(bool isForced)
         {
@@ -211,9 +291,36 @@ namespace CatGames.CatVillage.Gameplay
             return summary;
         }
 
+        // 앱을 꺼 둔 사이의 days 일을 한꺼번에 넘긴다. await 가 없는 동기 구간이다. 끝나면 집의 침대 옆, 일어나는 시각이다.
+        private DaySummary SkipDays(int days)
+        {
+            DaySummary summary = DaySummary.CreateAway(_clock.Day, _clock.MinuteOfDay, days);
+            for (int i = 0; i < days; i++)
+            {
+                // 날마다 한 번씩 낸다. 같은 정산에 실으므로 같은 라벨의 수는 합쳐진다.
+                _bus.Publish(new DayEnded(summary));
+                _clock.StartNextDay();
+            }
+
+            // 실패하면 WorldController 가 오류를 남긴다. 이미 집이면 지역을 다시 만들지 않고 자리만 옮긴다.
+            _world.PlaceAtWakeSpot();
+            PublishClock();
+
+            // 적용한 직후 저장한다. 다시 켜면 그 뒤의 틈만 센다.
+            _saves.Save();
+            return summary;
+        }
+
         private void PublishClock()
         {
             _bus.Publish(new ClockChanged(_clock.Day, _clock.MinuteOfDay));
+        }
+
+        private enum Flow
+        {
+            Sleep,
+            Away,
+            Shop,
         }
     }
 }

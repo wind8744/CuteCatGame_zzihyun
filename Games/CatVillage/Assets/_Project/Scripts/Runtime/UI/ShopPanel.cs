@@ -1,0 +1,225 @@
+using System;
+using System.Globalization;
+using System.Threading;
+using UnityEngine;
+using UnityEngine.Events;
+using UnityEngine.UI;
+using CatGames.CatVillage.Core;
+using CatGames.CatVillage.Data;
+using CatGames.Core;
+using CatGames.Core.Events;
+using TMPro;
+
+namespace CatGames.CatVillage.UI
+{
+    /// <summary>
+    /// 가게 창. 살 값이 있는 아이템을 카탈로그 순서대로 줄마다 아이콘, 값, Buy 버튼으로 보이고, 가진 재화와 Close 버튼을 둔다.
+    /// 이 컴포넌트는 늘 켜져 버스를 듣고(닫혀 있어도 재화를 안다) 창의 내용만 켰다 끈다. ShowAsync 로 떠서 Close 가 눌릴 때까지 기다린다.
+    /// 구매는 요청만 낸다. 재화와 가방은 버스 건너편의 주인이 바꾼다.
+    /// </summary>
+    public sealed class ShopPanel : MonoBehaviour
+    {
+        // 첫 CoinsChanged 가 오기 전의 재화. 그때까지 모든 줄의 Buy 가 꺼져 있다.
+        private const int CoinsBeforeFirstEvent = 0;
+
+        [SerializeField] private ItemCatalog _catalog;
+        [SerializeField] private GameObject _content;
+        [SerializeField] private TMP_Text _coinsLabel;
+        [SerializeField] private Button _closeButton;
+        [SerializeField] private GameObject[] _rows;
+        [SerializeField] private Image[] _rowIcons;
+        [SerializeField] private TMP_Text[] _rowPrices;
+        [SerializeField] private Button[] _rowBuyButtons;
+
+        private EventBus _bus;
+        private UnityAction[] _rowBuyActions;
+        private string[] _rowItemIds;
+        private int[] _rowBuyPrices;
+        private int _rowCount;
+        private int _coins;
+        private bool _isOpen;
+        private bool _isCloseRequested;
+
+        /// <summary>창이 떠 있으면 true.</summary>
+        public bool IsOpen => _isOpen;
+
+        /// <summary>파는 아이템이 놓인 줄의 수.</summary>
+        public int RowCount => _rowCount;
+
+        /// <summary>창에 보이는 가진 재화의 글자.</summary>
+        public string CoinsText => _coinsLabel.text;
+
+        private void Awake()
+        {
+            _bus = Services.Get<EventBus>();
+
+            int capacity = _rows.Length;
+            _rowBuyActions = new UnityAction[capacity];
+            _rowItemIds = new string[capacity];
+            _rowBuyPrices = new int[capacity];
+            for (int i = 0; i < capacity; i++)
+            {
+                // 핸들러는 여기서 한 번만 만든다. 람다가 루프 변수가 아니라 이 줄의 번호를 잡게 지역 변수에 담는다.
+                int row = i;
+                _rowBuyActions[i] = () => OnBuyButtonClicked(row);
+                _rowItemIds[i] = string.Empty;
+            }
+
+            // 가게가 파는 것은 "카탈로그의 순서대로, 살 값이 있는 아이템"이다. 목록을 따로 두지 않는다.
+            int unplaced = 0;
+            int itemCount = _catalog.ItemCount;
+            for (int i = 0; i < itemCount; i++)
+            {
+                ItemDefinition item = _catalog.GetItem(i);
+
+                // 카탈로그의 찾기와 같은 규칙이다: 빈 자리와 id 가 없는 아이템은 건너뛴다.
+                if (item == null || string.IsNullOrEmpty(item.Id) || item.BuyPrice <= 0)
+                {
+                    continue;
+                }
+
+                if (_rowCount >= capacity)
+                {
+                    unplaced++;
+                    continue;
+                }
+
+                _rowItemIds[_rowCount] = item.Id;
+                _rowBuyPrices[_rowCount] = item.BuyPrice;
+                _rowIcons[_rowCount].sprite = item.Icon;
+                _rowPrices[_rowCount].text = item.BuyPrice.ToString(CultureInfo.InvariantCulture);
+                _rowCount++;
+            }
+
+            for (int i = _rowCount; i < capacity; i++)
+            {
+                _rows[i].SetActive(false);
+            }
+
+            if (unplaced > 0)
+            {
+                CatLog.Error("[Shop] RowsMissing: 가게 창의 줄이 파는 아이템보다 적다: " + unplaced.ToString(CultureInfo.InvariantCulture), this);
+            }
+
+            // 씬에 든 버튼은 켜져 있다. 첫 CoinsChanged 가 오기 전에도 살 수 없는 줄이 꺼져 있게 한 번 돌린다.
+            _coins = CoinsBeforeFirstEvent;
+            Refresh();
+        }
+
+        private void OnEnable()
+        {
+            _bus.Subscribe<CoinsChanged>(OnCoinsChanged);
+            _closeButton.onClick.AddListener(OnCloseButtonClicked);
+            for (int i = 0; i < _rowBuyButtons.Length; i++)
+            {
+                _rowBuyButtons[i].onClick.AddListener(_rowBuyActions[i]);
+            }
+        }
+
+        private void OnDisable()
+        {
+            _bus.Unsubscribe<CoinsChanged>(OnCoinsChanged);
+            _closeButton.onClick.RemoveListener(OnCloseButtonClicked);
+            for (int i = 0; i < _rowBuyButtons.Length; i++)
+            {
+                _rowBuyButtons[i].onClick.RemoveListener(_rowBuyActions[i]);
+            }
+        }
+
+        /// <summary>그 줄의 아이템 id. 쓰지 않는 줄은 빈 문자열. 줄 번호가 범위 밖이면 ArgumentOutOfRangeException.</summary>
+        public string GetRowItemId(int row)
+        {
+            RequireRow(row);
+            return _rowItemIds[row];
+        }
+
+        /// <summary>그 줄에 보이는 값의 글자. 줄 번호가 범위 밖이면 ArgumentOutOfRangeException.</summary>
+        public string GetRowPriceText(int row)
+        {
+            RequireRow(row);
+            return _rowPrices[row].text;
+        }
+
+        /// <summary>그 줄의 Buy 버튼이 켜져 있으면 true. 줄 번호가 범위 밖이면 ArgumentOutOfRangeException.</summary>
+        public bool IsRowBuyable(int row)
+        {
+            RequireRow(row);
+            return _rowBuyButtons[row].interactable;
+        }
+
+        /// <summary>창을 띄우고 Close 가 눌릴 때까지 기다린다. 이미 떠 있으면 InvalidOperationException, 취소되면 OperationCanceledException 이다. 어느 경우든 끝나면 창을 끈다.</summary>
+        public async Awaitable ShowAsync(CancellationToken cancellationToken)
+        {
+            if (_isOpen)
+            {
+                throw new InvalidOperationException("가게 창이 이미 떠 있다: " + name);
+            }
+
+            _isOpen = true;
+
+            // 앞번의 Close 가 남아 있으면 다시 연 창이 열자마자 닫힌다.
+            _isCloseRequested = false;
+            _content.SetActive(true);
+            try
+            {
+                while (!_isCloseRequested)
+                {
+                    await Awaitable.NextFrameAsync(cancellationToken);
+                }
+            }
+            finally
+            {
+                _isOpen = false;
+                if (this != null)
+                {
+                    _content.SetActive(false);
+                }
+            }
+        }
+
+        private void RequireRow(int row)
+        {
+            if (row < 0 || row >= _rows.Length)
+            {
+                throw new ArgumentOutOfRangeException(nameof(row));
+            }
+        }
+
+        // 기억한 재화로 글자와 줄마다의 Buy 를 다시 정한다. 값이 그대로여도 매번 다시 정한다:
+        // "다를 때만"으로 거르면 재화 0 으로 시작한 창의 줄이 씬에 든 그대로 전부 켜져 보인다.
+        private void Refresh()
+        {
+            _coinsLabel.text = _coins.ToString(CultureInfo.InvariantCulture);
+            for (int i = 0; i < _rowCount; i++)
+            {
+                _rowBuyButtons[i].interactable = _coins >= _rowBuyPrices[i];
+            }
+        }
+
+        // 프레임마다 오는 이벤트가 아니다 (씬의 시작, 판매, 구매).
+        private void OnCoinsChanged(CoinsChanged message)
+        {
+            _coins = message.Coins;
+            Refresh();
+        }
+
+        // 닫혀 있으면 아무 일도 없다. 값과 자리는 버스 건너편의 주인이 다시 본다 (꺼진 버튼도 코드로는 눌릴 수 있다).
+        private void OnBuyButtonClicked(int row)
+        {
+            if (!_isOpen || row >= _rowCount)
+            {
+                return;
+            }
+
+            _bus.Publish(new ShopBuyRequested(_rowItemIds[row]));
+        }
+
+        private void OnCloseButtonClicked()
+        {
+            if (_isOpen)
+            {
+                _isCloseRequested = true;
+            }
+        }
+    }
+}

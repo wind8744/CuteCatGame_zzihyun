@@ -9,8 +9,8 @@ using Object = UnityEngine.Object;
 namespace CatGames.CatVillage.Editor
 {
     /// <summary>
-    /// 농사의 임시 데이터와 그림. 아이템 표와 작물 표가 SO 에셋 값의 원본이고 (빌더는 실행할 때마다 모든 필드를 다시 쓴다),
-    /// 표의 검증, 작물 타일과 아이콘 그리기, 아이템·작물·카탈로그·게임 설정 에셋 만들기를 맡는다.
+    /// 농사와 경제의 임시 데이터와 그림. 아이템 표(값 포함)와 작물 표가 SO 에셋 값의 원본이고 (빌더는 실행할 때마다 모든 필드를 다시 쓴다),
+    /// 표의 검증, 작물 타일과 아이콘(아이템 여덟, 동전 하나) 그리기, 아이템·작물·카탈로그·게임 설정 에셋 만들기를 맡는다.
     /// 그림은 화면을 보지 않고 정한 출발값이다. 캡처를 보고 고칠 때는 에셋이 아니라 여기를 고치고 빌더를 다시 돌린다.
     /// </summary>
     internal static class PlaceholderFarming
@@ -20,12 +20,24 @@ namespace CatGames.CatVillage.Editor
         internal const string GameSettingsAssetPath =
             PlaceholderWorldBuilder.DataFolder + "/SO_GameSettings_Main.asset";
 
+        /// <summary>재화 표시와 가게 창이 쓰는 동전 아이콘. 아이템이 아니라서 카탈로그에 없다. 씬 빌더가 이 경로로 다시 불러온다.</summary>
+        internal const string CoinIconPath = ItemIconsFolder + IconSpritePrefix + CoinIconName + PngExtension;
+
         /// <summary>가방(= 핫바)의 칸 수. SO_GameSettings_Main 과 Game 씬의 핫바 조립이 함께 쓴다.</summary>
         internal const int BagSlotCount = 8;
+
+        /// <summary>가게 창의 줄 수. Game 씬의 가게 창 조립과 표의 검증(살 값이 있는 아이템의 수)이 함께 쓴다.</summary>
+        internal const int ShopRowCount = 3;
 
         // 하루와 무관한 수치 (SO_GameSettings_Main). 주기 저장 간격과 안내가 떠 있는 시간은 실제 시간(초)이다.
         private const float AutoSaveSeconds = 30f;
         private const float NoticeSeconds = 1.5f;
+
+        // 가질 수 있는 재화의 상한 (SO_GameSettings_Main). 아이템의 값은 이보다 클 수 없다.
+        private const int MaxCoins = 999999;
+
+        // 값이 없는 아이템의 값 칸. 도구는 사지도 팔지도 못하고, 씨앗은 팔지 못하고, 수확물은 사지 못한다.
+        private const int NoPrice = 0;
 
         // 씨앗이 아닌 아이템의 작물 칸.
         private const string NoCrop = "";
@@ -34,6 +46,7 @@ namespace CatGames.CatVillage.Editor
         private const string CropAssetPrefix = "/SO_Crop_";
         private const string IconSpritePrefix = "/SPR_Icon_";
         private const string CropTilePrefix = "Crop";
+        private const string CoinIconName = "Coin";
         private const string AssetExtension = ".asset";
         private const string PngExtension = ".png";
 
@@ -41,21 +54,22 @@ namespace CatGames.CatVillage.Editor
         private const float Center = (PlaceholderArt.TileSize - 1) * 0.5f;
 
         /// <summary>
-        /// 아이템 표: id, 종류, 최대 묶음, 시작 수량, (씨앗이면) 심기는 작물의 id.
+        /// 아이템 표: id, 종류, 최대 묶음, 시작 수량, (씨앗이면) 심기는 작물의 id, 가게에서 사는 값, 출하해서 파는 값.
         /// 이 순서가 카탈로그의 순서이고 새 게임의 가방에 시작 물품이 놓이는 칸의 순서다. id 는 저장 파일에 들어가므로 바꾸지 않는다.
+        /// 사는 값이 있는 아이템이 이 순서대로 가게 창의 줄이 된다.
         /// </summary>
         internal static ItemSpec[] CreateItemSpecs()
         {
             return new[]
             {
-                new ItemSpec("Hoe", ItemKind.Hoe, 1, 1, NoCrop),
-                new ItemSpec("WateringCan", ItemKind.WateringCan, 1, 1, NoCrop),
-                new ItemSpec("CatnipSeeds", ItemKind.Seed, 99, 6, "Catnip"),
-                new ItemSpec("CarrotSeeds", ItemKind.Seed, 99, 6, "Carrot"),
-                new ItemSpec("PumpkinSeeds", ItemKind.Seed, 99, 6, "Pumpkin"),
-                new ItemSpec("Catnip", ItemKind.Produce, 99, 0, NoCrop),
-                new ItemSpec("Carrot", ItemKind.Produce, 99, 0, NoCrop),
-                new ItemSpec("Pumpkin", ItemKind.Produce, 99, 0, NoCrop),
+                new ItemSpec("Hoe", ItemKind.Hoe, 1, 1, NoCrop, NoPrice, NoPrice),
+                new ItemSpec("WateringCan", ItemKind.WateringCan, 1, 1, NoCrop, NoPrice, NoPrice),
+                new ItemSpec("CatnipSeeds", ItemKind.Seed, 99, 6, "Catnip", 10, NoPrice),
+                new ItemSpec("CarrotSeeds", ItemKind.Seed, 99, 6, "Carrot", 20, NoPrice),
+                new ItemSpec("PumpkinSeeds", ItemKind.Seed, 99, 6, "Pumpkin", 40, NoPrice),
+                new ItemSpec("Catnip", ItemKind.Produce, 99, 0, NoCrop, NoPrice, 25),
+                new ItemSpec("Carrot", ItemKind.Produce, 99, 0, NoCrop, NoPrice, 60),
+                new ItemSpec("Pumpkin", ItemKind.Produce, 99, 0, NoCrop, NoPrice, 130),
             };
         }
 
@@ -99,7 +113,7 @@ namespace CatGames.CatVillage.Editor
             ValidateArt(items, crops, palettes);
         }
 
-        /// <summary>작물 타일 열두 장과 아이콘 여덟 장을 만든다. Validate 를 통과한 표로만 부른다.</summary>
+        /// <summary>작물 타일 열두 장, 아이템 아이콘 여덟 장, 동전 아이콘 한 장을 만든다. Validate 를 통과한 표로만 부른다.</summary>
         internal static FarmArt BuildArt()
         {
             ItemSpec[] items = CreateItemSpecs();
@@ -129,6 +143,7 @@ namespace CatGames.CatVillage.Editor
                 art.Icons.Add(items[i].Id, PlaceholderArt.CreateSprite(path, PaintIcon(items[i], crops, palettes)));
             }
 
+            art.Coin = PlaceholderArt.CreateSprite(CoinIconPath, PaintCoinIcon());
             return art;
         }
 
@@ -163,6 +178,8 @@ namespace CatGames.CatVillage.Editor
                 SetObject(item, "_icon", art.Icons[spec.Id]);
                 SetInt(item, "_maxStack", spec.MaxStack);
                 SetInt(item, "_startingCount", spec.StartingCount);
+                SetInt(item, "_buyPrice", spec.BuyPrice);
+                SetInt(item, "_sellPrice", spec.SellPrice);
                 if (spec.Kind == ItemKind.Seed)
                 {
                     SetObject(item, "_crop", crops[spec.CropId]);
@@ -201,6 +218,7 @@ namespace CatGames.CatVillage.Editor
             SetFloat(settings, "_autoSaveSeconds", AutoSaveSeconds);
             SetInt(settings, "_bagSlotCount", BagSlotCount);
             SetFloat(settings, "_noticeSeconds", NoticeSeconds);
+            SetInt(settings, "_maxCoins", MaxCoins);
         }
 
         // ------------------------------------------------------------------ 검증
@@ -209,6 +227,7 @@ namespace CatGames.CatVillage.Editor
         {
             var ids = new HashSet<string>();
             int starterItemCount = 0;
+            int buyableItemCount = 0;
             for (int i = 0; i < items.Length; i++)
             {
                 ItemSpec item = items[i];
@@ -262,12 +281,63 @@ namespace CatGames.CatVillage.Editor
                 {
                     starterItemCount++;
                 }
+
+                ValidatePrices(item);
+                if (item.BuyPrice > 0)
+                {
+                    buyableItemCount++;
+                }
             }
 
             // 시작 물품은 종류마다 한 칸을 쓴다 (시작 수량이 최대 묶음을 넘지 않으므로).
             if (starterItemCount > BagSlotCount)
             {
                 throw Invalid("시작 물품의 종류가 가방의 칸보다 많다: " + starterItemCount + " > " + BagSlotCount);
+            }
+
+            // 가게 창은 사는 값이 있는 아이템을 줄마다 하나씩 보인다. 줄이 모자라면 팔지 못하는 아이템이 생긴다.
+            if (buyableItemCount > ShopRowCount)
+            {
+                throw Invalid("사는 값이 있는 아이템이 가게 창의 줄보다 많다: " + buyableItemCount + " > " + ShopRowCount);
+            }
+        }
+
+        // 가게는 씨앗만 팔고 출하 상자는 수확물만 받는다. 도구는 사지도 팔지도 못한다.
+        // 씨앗에 사는 값이 없으면 다 쓴 뒤에 다시 구할 길이 없고, 수확물에 파는 값이 없으면 출하해도 재화가 늘지 않는다.
+        private static void ValidatePrices(ItemSpec item)
+        {
+            if (item.BuyPrice < 0 || item.SellPrice < 0)
+            {
+                throw Invalid("값이 0 보다 작다: " + item.Id + " = 사는 값 " + item.BuyPrice + ", 파는 값 " + item.SellPrice);
+            }
+
+            if (item.BuyPrice > MaxCoins || item.SellPrice > MaxCoins)
+            {
+                throw Invalid(
+                    "값이 재화의 상한보다 크다: " + item.Id + " = 사는 값 " + item.BuyPrice + ", 파는 값 " + item.SellPrice
+                    + " (상한 " + MaxCoins + ")");
+            }
+
+            bool isSeed = item.Kind == ItemKind.Seed;
+            bool isProduce = item.Kind == ItemKind.Produce;
+            if (!isSeed && item.BuyPrice > 0)
+            {
+                throw Invalid("씨앗이 아닌 아이템에 사는 값이 있다: " + item.Id + " = " + item.BuyPrice);
+            }
+
+            if (!isProduce && item.SellPrice > 0)
+            {
+                throw Invalid("수확물이 아닌 아이템에 파는 값이 있다: " + item.Id + " = " + item.SellPrice);
+            }
+
+            if (isSeed && item.BuyPrice == 0)
+            {
+                throw Invalid("씨앗에 사는 값이 없다: " + item.Id);
+            }
+
+            if (isProduce && item.SellPrice == 0)
+            {
+                throw Invalid("수확물에 파는 값이 없다: " + item.Id);
             }
         }
 
@@ -311,8 +381,8 @@ namespace CatGames.CatVillage.Editor
             }
         }
 
-        // 그림을 메모리에만 그려 본다. 줄 그림의 크기가 틀리면 여기서 멈추고, 스물두 장(갈린 흙, 물 준 흙, 작물 열둘, 아이콘 여덟)이
-        // 서로 다른 그림인지 확인한다. 같은 그림이 둘이면 화면에서 단계나 아이템을 구분할 수 없다.
+        // 그림을 메모리에만 그려 본다. 줄 그림의 크기가 틀리면 여기서 멈추고, 스물다섯 장(갈린 흙, 물 준 흙, 작물 열둘, 아이콘 여덟,
+        // 출하 상자, 가게 좌판, 동전)이 서로 다른 그림인지 확인한다. 같은 그림이 둘이면 화면에서 단계나 아이템을 구분할 수 없다.
         private static void ValidateArt(ItemSpec[] items, CropSpec[] crops, CropPalette[] palettes)
         {
             CropStage[] stages = CreateStages();
@@ -346,6 +416,13 @@ namespace CatGames.CatVillage.Editor
                 names.Add("Icon_" + items[i].Id);
                 paintings.Add(PaintIcon(items[i], crops, palettes));
             }
+
+            names.Add("ShippingBin");
+            paintings.Add(PlaceholderArt.PaintShippingBin());
+            names.Add("ShopStall");
+            paintings.Add(PlaceholderArt.PaintShopStall());
+            names.Add("Icon_" + CoinIconName);
+            paintings.Add(PaintCoinIcon());
 
             for (int i = 0; i < paintings.Count; i++)
             {
@@ -658,6 +735,17 @@ namespace CatGames.CatVillage.Editor
             return pixels;
         }
 
+        // 윤곽선을 두른 금빛 동전. 안쪽의 밝은 원이 돋을새김이고 왼쪽 위의 흰 점이 윤기다.
+        private static Color32[] PaintCoinIcon()
+        {
+            Color32[] pixels = NewClearCanvas();
+            FillCircle(pixels, Center, Center, 6f, new Color32(150, 104, 40, 255));
+            FillCircle(pixels, Center, Center, 5f, new Color32(246, 196, 64, 255));
+            FillCircle(pixels, Center, Center, 2.5f, new Color32(255, 226, 120, 255));
+            PlaceholderArt.SetPixel(pixels, 5, 10, new Color32(255, 255, 255, 255));
+            return pixels;
+        }
+
         // ------------------------------------------------------------------ 그리기 도우미
 
         private static Color32 CreateOutlineColor()
@@ -728,13 +816,16 @@ namespace CatGames.CatVillage.Editor
         /// <summary>아이템 표의 한 줄.</summary>
         internal sealed class ItemSpec
         {
-            public ItemSpec(string id, ItemKind kind, int maxStack, int startingCount, string cropId)
+            public ItemSpec(
+                string id, ItemKind kind, int maxStack, int startingCount, string cropId, int buyPrice, int sellPrice)
             {
                 Id = id;
                 Kind = kind;
                 MaxStack = maxStack;
                 StartingCount = startingCount;
                 CropId = cropId;
+                BuyPrice = buyPrice;
+                SellPrice = sellPrice;
             }
 
             public string Id { get; }
@@ -742,6 +833,8 @@ namespace CatGames.CatVillage.Editor
             public int MaxStack { get; }
             public int StartingCount { get; }
             public string CropId { get; }
+            public int BuyPrice { get; }
+            public int SellPrice { get; }
         }
 
         /// <summary>작물 표의 한 줄.</summary>
@@ -778,11 +871,12 @@ namespace CatGames.CatVillage.Editor
             public Color32 Seed { get; }
         }
 
-        /// <summary>BuildArt 가 만든 그림 에셋. 작물 id 로 단계 타일 넷(단계 번호 순)을, 아이템 id 로 아이콘을 찾는다.</summary>
+        /// <summary>BuildArt 가 만든 그림 에셋. 작물 id 로 단계 타일 넷(단계 번호 순)을, 아이템 id 로 아이콘을 찾는다. Coin 은 동전 아이콘이다.</summary>
         internal sealed class FarmArt
         {
             public Dictionary<string, Tile[]> StageTiles { get; } = new Dictionary<string, Tile[]>();
             public Dictionary<string, Sprite> Icons { get; } = new Dictionary<string, Sprite>();
+            public Sprite Coin { get; set; }
         }
     }
 }

@@ -1,3 +1,4 @@
+using System.Globalization;
 using UnityEngine;
 using CatGames.CatVillage.Core;
 using CatGames.CatVillage.Data;
@@ -8,12 +9,14 @@ using TMPro;
 namespace CatGames.CatVillage.UI
 {
     /// <summary>
-    /// 핫바 위에 잠깐 뜨는 안내. 가방이 가득 차 수확하지 못했을 때 글자를 보이고, 실제 시간으로 잰 뒤 숨긴다.
+    /// 핫바 위에 잠깐 뜨는 안내. 가방이 가득 차 넣지 못했을 때(수확, 구매)와 출하했을 때 글자를 보이고, 실제 시간으로 잰 뒤 숨긴다.
     /// 이 컴포넌트는 늘 켜져 버스를 듣고, 글자가 든 판만 켰다 끈다.
     /// </summary>
     public sealed class NoticeHud : MonoBehaviour
     {
         private const string BagFullText = "Bag is full";
+        private const string NothingToShipText = "Nothing to ship";
+        private const string ShippedPrefix = "Shipped ";
 
         [SerializeField] private GameObject _plate;
         [SerializeField] private TMP_Text _label;
@@ -36,6 +39,7 @@ namespace CatGames.CatVillage.UI
         private void OnEnable()
         {
             _bus.Subscribe<InventoryFull>(OnInventoryFull);
+            _bus.Subscribe<ProduceShipped>(OnProduceShipped);
         }
 
         private void Update()
@@ -47,6 +51,7 @@ namespace CatGames.CatVillage.UI
         private void OnDisable()
         {
             _bus.Unsubscribe<InventoryFull>(OnInventoryFull);
+            _bus.Unsubscribe<ProduceShipped>(OnProduceShipped);
         }
 
         /// <summary>
@@ -71,8 +76,21 @@ namespace CatGames.CatVillage.UI
 
         private void OnInventoryFull(InventoryFull message)
         {
-            // 떠 있는 중에 다시 오면 시간을 처음부터 다시 잰다.
-            _label.text = BagFullText;
+            Show(BagFullText);
+        }
+
+        private void OnProduceShipped(ProduceShipped message)
+        {
+            // 옮긴 것이 없으면 수 대신 그 사실을 알린다. 출하 한 번마다 오는 이벤트라 글자를 여기서 만든다.
+            Show(message.Count > 0
+                ? ShippedPrefix + message.Count.ToString(CultureInfo.InvariantCulture)
+                : NothingToShipText);
+        }
+
+        // 글자 -> 판 켜기 -> 남은 시간. 떠 있는 중에 다시 오면 글자를 바꾸고 시간을 처음부터 다시 잰다.
+        private void Show(string text)
+        {
+            _label.text = text;
             _plate.SetActive(true);
             _remainingSeconds = _settings.NoticeSeconds;
         }

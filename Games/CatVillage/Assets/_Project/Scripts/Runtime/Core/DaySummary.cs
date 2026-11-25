@@ -1,18 +1,37 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 
 namespace CatGames.CatVillage.Core
 {
-    /// <summary>끝난 하루의 정산 값. 문장이 아니라 값만 담는다.</summary>
+    /// <summary>끝난 하루의 정산 값. 문장이 아니라 값만 담는다. 앱을 꺼 둔 사이의 여러 날을 한데 모을 수도 있다.</summary>
     public sealed class DaySummary
     {
+        /// <summary>AddLine 의 줄과 농사의 수 줄이 쓰는 순서.</summary>
+        public const int DefaultLineOrder = 0;
+
+        /// <summary>출하와 수입의 줄이 쓰는 순서. 기본 순서의 줄 아래에 온다.</summary>
+        public const int EconomyLineOrder = 10;
+
+        // _lineCounts 에서 AddLine 으로 만든 글자 줄의 표시. 수 줄의 수는 언제나 1 이상이다.
+        private const int NotCounted = 0;
+
+        // 세 목록은 같은 번호의 줄을 가리킨다: 보이는 줄, 그 줄의 순서, 그 줄의 수.
         private readonly List<DaySummaryLine> _lines = new List<DaySummaryLine>();
+        private readonly List<int> _lineOrders = new List<int>();
+        private readonly List<int> _lineCounts = new List<int>();
 
         public DaySummary(int endedDay, int sleptAtMinute, bool wasForced)
+            : this(endedDay, sleptAtMinute, wasForced, 0)
+        {
+        }
+
+        private DaySummary(int endedDay, int sleptAtMinute, bool wasForced, int awayDays)
         {
             EndedDay = endedDay;
             SleptAtMinute = sleptAtMinute;
             WasForced = wasForced;
+            AwayDays = awayDays;
         }
 
         /// <summary>끝난 날짜.</summary>
@@ -24,10 +43,30 @@ namespace CatGames.CatVillage.Core
         /// <summary>하루의 끝에 닿아 강제로 잠들었으면 true.</summary>
         public bool WasForced { get; }
 
-        /// <summary>다른 시스템이 더한 줄. 더한 순서대로다.</summary>
+        /// <summary>앱을 꺼 둔 사이에 넘어간 날의 수. 평소의 하루 정산은 0.</summary>
+        public int AwayDays { get; }
+
+        /// <summary>앱을 꺼 둔 사이의 날들을 모은 정산이면 true.</summary>
+        public bool IsAway => AwayDays > 0;
+
+        /// <summary>다른 시스템이 더한 줄. 순서 값이 작은 줄이 위에 오고, 같은 순서 값끼리는 더한 순서대로다.</summary>
         public IReadOnlyList<DaySummaryLine> Lines => _lines;
 
-        /// <summary>정산 화면에 보일 줄을 더한다. label 과 value 는 영어와 숫자만 쓴다.</summary>
+        /// <summary>
+        /// 앱을 꺼 둔 사이에 넘어간 날들을 한데 모으는 정산. endedDay 는 그 가운데 첫날, leftAtMinute 는 자리를 비운 때의 분이다.
+        /// WasForced 는 true 다 (집에서 깨어난다). awayDays 가 1 보다 작으면 ArgumentOutOfRangeException.
+        /// </summary>
+        public static DaySummary CreateAway(int endedDay, int leftAtMinute, int awayDays)
+        {
+            if (awayDays < 1)
+            {
+                throw new ArgumentOutOfRangeException(nameof(awayDays));
+            }
+
+            return new DaySummary(endedDay, leftAtMinute, true, awayDays);
+        }
+
+        /// <summary>정산 화면에 보일 글자 줄을 더한다. 순서는 DefaultLineOrder 다. label 과 value 는 영어와 숫자만 쓴다.</summary>
         public void AddLine(string label, string value)
         {
             if (string.IsNullOrEmpty(label))
@@ -35,7 +74,64 @@ namespace CatGames.CatVillage.Core
                 throw new ArgumentException("label 이 비어 있다", nameof(label));
             }
 
-            _lines.Add(new DaySummaryLine(label, value ?? string.Empty));
+            // 글자 줄은 합쳐지지 않는다. 같은 라벨로 두 번 부르면 두 줄이다.
+            InsertLine(new DaySummaryLine(label, value ?? string.Empty), DefaultLineOrder, NotCounted);
+        }
+
+        /// <summary>
+        /// 수를 세는 줄을 더한다. 같은 label 의 수 줄이 이미 있으면 그 줄의 수에 더한다 (여러 날을 한 정산에 모을 때).
+        /// order 가 작은 줄이 위에 오고, 같은 order 끼리는 처음 더해진 순서다. label 과 숫자는 영어와 숫자만 쓴다.
+        /// </summary>
+        public void AddCount(string label, int count, int order)
+        {
+            if (string.IsNullOrEmpty(label))
+            {
+                throw new ArgumentException("label 이 비어 있다", nameof(label));
+            }
+
+            if (count < 1)
+            {
+                throw new ArgumentOutOfRangeException(nameof(count));
+            }
+
+            for (int i = 0; i < _lines.Count; i++)
+            {
+                if (_lineCounts[i] == NotCounted || !string.Equals(_lines[i].Label, label, StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                // 줄의 자리와 순서는 처음 그대로다. 합은 int 의 끝에서 멈춘다.
+                int total = (int)Math.Min((long)_lineCounts[i] + count, int.MaxValue);
+                _lineCounts[i] = total;
+                _lines[i] = new DaySummaryLine(label, CountText(total));
+                return;
+            }
+
+            InsertLine(new DaySummaryLine(label, CountText(count)), order, count);
+        }
+
+        // "자기보다 순서가 큰 첫 줄"의 앞에 놓는다. 그래서 목록은 언제나 순서 오름차순이고 같은 순서 안에서는 더한 순서다.
+        private void InsertLine(DaySummaryLine line, int order, int count)
+        {
+            int index = _lines.Count;
+            for (int i = 0; i < _lineOrders.Count; i++)
+            {
+                if (_lineOrders[i] > order)
+                {
+                    index = i;
+                    break;
+                }
+            }
+
+            _lines.Insert(index, line);
+            _lineOrders.Insert(index, order);
+            _lineCounts.Insert(index, count);
+        }
+
+        private static string CountText(int count)
+        {
+            return count.ToString(CultureInfo.InvariantCulture);
         }
     }
 }

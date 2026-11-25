@@ -32,6 +32,15 @@ namespace CatGames.CatVillage.Tests
         /// <summary>가방(= 핫바)의 칸 수. SO_GameSettings_Main 의 값과 같다.</summary>
         public const int BagSlotCount = 8;
 
+        /// <summary>자리를 비운 하루로 세는 실제 시간(초). SO_DaySettings_Main 의 값과 같다.</summary>
+        public const int AwayDaySeconds = 540;
+
+        /// <summary>자리를 비운 사이에 넘어가는 날 수의 상한. SO_DaySettings_Main 의 값과 같다.</summary>
+        public const int MaxAwayDays = 3;
+
+        /// <summary>재화의 상한. SO_GameSettings_Main 의 값과 같다.</summary>
+        public const int MaxCoins = 999999;
+
         private const float CaptureCanvasDistance = 1f;
 
         // 새 게임의 가방(시작 물품): 도구 둘은 하나씩, 씨앗 셋은 여섯 개씩, 나머지는 빈 칸. 카탈로그 에셋의 값과 같다.
@@ -42,6 +51,9 @@ namespace CatGames.CatVillage.Tests
         private const string PumpkinSeedsItemId = "PumpkinSeeds";
         private const int StarterToolCount = 1;
         private const int StarterSeedCount = 6;
+
+        // "inventory" 섹션에서 고른 칸이 없다는 값.
+        private const int NoSelectedIndex = -1;
 
         // 손가락을 가리지 않는 QueueTouch 와 TouchAt 이 쓰는 터치 id.
         private const int TouchId = 1;
@@ -276,6 +288,51 @@ namespace CatGames.CatVillage.Tests
                 SlotJson(CatnipSeedsItemId, StarterSeedCount),
                 SlotJson(CarrotSeedsItemId, StarterSeedCount),
                 SlotJson(PumpkinSeedsItemId, StarterSeedCount));
+        }
+
+        /// <summary>
+        /// 시작 물품 다섯 칸 뒤에 받은 칸을 이은 "inventory" 섹션의 JSON. 칸은 SlotJson 으로 만든다. 고른 칸은 없다.
+        /// </summary>
+        public static string StarterBagJson(params string[] extraSlotJsons)
+        {
+            var slots = new List<string>
+            {
+                SlotJson(HoeItemId, StarterToolCount),
+                SlotJson(WateringCanItemId, StarterToolCount),
+                SlotJson(CatnipSeedsItemId, StarterSeedCount),
+                SlotJson(CarrotSeedsItemId, StarterSeedCount),
+                SlotJson(PumpkinSeedsItemId, StarterSeedCount),
+            };
+            if (extraSlotJsons != null)
+            {
+                slots.AddRange(extraSlotJsons);
+            }
+
+            return InventoryJson(NoSelectedIndex, slots.ToArray());
+        }
+
+        /// <summary>
+        /// 세이브 섹션 "economy" 버전 1 의 JSON: 재화와 출하 상자의 항목. 항목은 SlotJson 으로 만든다 (같은 모양이다).
+        /// 빈 상자는 EconomyJson(coins) 이다.
+        /// </summary>
+        public static string EconomyJson(int coins, params string[] entryJsons)
+        {
+            int entryCount = entryJsons == null ? 0 : entryJsons.Length;
+            var builder = new StringBuilder("{\"_coins\":");
+            builder.Append(coins.ToString(CultureInfo.InvariantCulture));
+            builder.Append(",\"_bin\":[");
+            for (int i = 0; i < entryCount; i++)
+            {
+                if (i > 0)
+                {
+                    builder.Append(',');
+                }
+
+                builder.Append(entryJsons[i]);
+            }
+
+            builder.Append("]}");
+            return builder.ToString();
         }
 
         /// <summary>
