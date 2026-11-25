@@ -5,6 +5,8 @@ using System.Globalization;
 using System.IO;
 using System.Text;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -15,6 +17,7 @@ using CatGames.Core.Save;
 using CatGames.Core.Scenes;
 using NUnit.Framework;
 using Object = UnityEngine.Object;
+using TouchPhase = UnityEngine.InputSystem.TouchPhase;
 
 namespace CatGames.CatVillage.Tests
 {
@@ -25,7 +28,23 @@ namespace CatGames.CatVillage.Tests
 
         public const int CaptureWidth = 1334;
         public const int CaptureHeight = 750;
+
+        /// <summary>가방(= 핫바)의 칸 수. SO_GameSettings_Main 의 값과 같다.</summary>
+        public const int BagSlotCount = 8;
+
         private const float CaptureCanvasDistance = 1f;
+
+        // 새 게임의 가방(시작 물품): 도구 둘은 하나씩, 씨앗 셋은 여섯 개씩, 나머지는 빈 칸. 카탈로그 에셋의 값과 같다.
+        private const string HoeItemId = "Hoe";
+        private const string WateringCanItemId = "WateringCan";
+        private const string CatnipSeedsItemId = "CatnipSeeds";
+        private const string CarrotSeedsItemId = "CarrotSeeds";
+        private const string PumpkinSeedsItemId = "PumpkinSeeds";
+        private const int StarterToolCount = 1;
+        private const int StarterSeedCount = 6;
+
+        // 가상 터치스크린의 손가락 번호. 한 테스트는 손가락 하나만 쓴다.
+        private const int TouchId = 1;
 
         /// <summary>조건이 참이 될 때까지 프레임을 넘긴다. 실제 시간 기준으로 제한 시간을 넘기면 실패한다.</summary>
         public static IEnumerator WaitUntil(Func<bool> condition, string description)
@@ -214,6 +233,129 @@ namespace CatGames.CatVillage.Tests
         {
             return "{\"_regionId\":\"" + regionId + "\",\"_cellX\":" + cellX.ToString(CultureInfo.InvariantCulture)
                 + ",\"_cellY\":" + cellY.ToString(CultureInfo.InvariantCulture) + "}";
+        }
+
+        /// <summary>세이브 섹션 "inventory" 버전 1 의 칸 하나. 빈 칸은 SlotJson("", 0) 이다.</summary>
+        public static string SlotJson(string itemId, int count)
+        {
+            return "{\"_itemId\":\"" + itemId + "\",\"_count\":" + count.ToString(CultureInfo.InvariantCulture) + "}";
+        }
+
+        /// <summary>
+        /// 세이브 섹션 "inventory" 버전 1 의 JSON. 칸은 SlotJson 으로 만들어 번호 순서로 준다.
+        /// BagSlotCount 보다 적으면 뒤를 빈 칸으로 채우고, 많으면 그대로 다 쓴다. 고른 칸이 없으면 selectedIndex 는 -1 이다.
+        /// </summary>
+        public static string InventoryJson(int selectedIndex, params string[] slotJsons)
+        {
+            int givenCount = slotJsons == null ? 0 : slotJsons.Length;
+            int slotCount = Mathf.Max(givenCount, BagSlotCount);
+            var builder = new StringBuilder("{\"_slots\":[");
+            for (int i = 0; i < slotCount; i++)
+            {
+                if (i > 0)
+                {
+                    builder.Append(',');
+                }
+
+                builder.Append(i < givenCount ? slotJsons[i] : SlotJson(string.Empty, 0));
+            }
+
+            builder.Append("],\"_selectedIndex\":");
+            builder.Append(selectedIndex.ToString(CultureInfo.InvariantCulture));
+            builder.Append('}');
+            return builder.ToString();
+        }
+
+        /// <summary>새 게임의 가방(시작 물품)을 담은 "inventory" 섹션의 JSON. 고른 칸만 정한다.</summary>
+        public static string StarterInventoryJson(int selectedIndex)
+        {
+            return InventoryJson(
+                selectedIndex,
+                SlotJson(HoeItemId, StarterToolCount),
+                SlotJson(WateringCanItemId, StarterToolCount),
+                SlotJson(CatnipSeedsItemId, StarterSeedCount),
+                SlotJson(CarrotSeedsItemId, StarterSeedCount),
+                SlotJson(PumpkinSeedsItemId, StarterSeedCount));
+        }
+
+        /// <summary>
+        /// 세이브 섹션 "farm" 버전 1 의 밭 기록 하나. cropId 가 "" 면 갈린 빈 흙이고, watered 는 0 또는 1 이다.
+        /// </summary>
+        public static string PlotJson(string regionId, int cellX, int cellY, string cropId, int growthDays, int watered)
+        {
+            return "{\"_regionId\":\"" + regionId + "\",\"_cellX\":" + cellX.ToString(CultureInfo.InvariantCulture)
+                + ",\"_cellY\":" + cellY.ToString(CultureInfo.InvariantCulture)
+                + ",\"_cropId\":\"" + cropId + "\",\"_growthDays\":" + growthDays.ToString(CultureInfo.InvariantCulture)
+                + ",\"_watered\":" + watered.ToString(CultureInfo.InvariantCulture) + "}";
+        }
+
+        /// <summary>세이브 섹션 "farm" 버전 1 의 JSON. 기록은 PlotJson 으로 만든다. 빈 밭은 FarmJson(0) 이다.</summary>
+        public static string FarmJson(int harvestedToday, params string[] plotJsons)
+        {
+            int plotCount = plotJsons == null ? 0 : plotJsons.Length;
+            var builder = new StringBuilder("{\"_plots\":[");
+            for (int i = 0; i < plotCount; i++)
+            {
+                if (i > 0)
+                {
+                    builder.Append(',');
+                }
+
+                builder.Append(plotJsons[i]);
+            }
+
+            builder.Append("],\"_harvestedToday\":");
+            builder.Append(harvestedToday.ToString(CultureInfo.InvariantCulture));
+            builder.Append('}');
+            return builder.ToString();
+        }
+
+        /// <summary>
+        /// 가상 마우스로 화면의 한 점을 클릭한다: 포인터를 옮긴 뒤 누르고, 두 프레임 뒤에 뗀다 (TapInputTests 와 같은 순서).
+        /// 떼는 이벤트는 다음 프레임에 처리되므로, 부른 쪽은 결과를 조건이나 실제 시간으로 기다린다.
+        /// </summary>
+        public static IEnumerator ClickAt(Mouse mouse, Vector2 screenPoint)
+        {
+            InputSystem.QueueStateEvent(mouse, new MouseState { position = screenPoint });
+            yield return null;
+            InputSystem.QueueStateEvent(mouse, new MouseState { position = screenPoint }.WithButton(MouseButton.Left));
+            yield return null;
+            yield return null;
+            InputSystem.QueueStateEvent(mouse, new MouseState { position = screenPoint });
+        }
+
+        /// <summary>가상 터치스크린에 손가락 하나(touchId 1)의 상태를 넣는다. 다음 프레임에 처리된다.</summary>
+        public static void QueueTouch(Touchscreen touchscreen, TouchPhase phase, Vector2 screenPoint)
+        {
+            InputSystem.QueueStateEvent(
+                touchscreen, new TouchState { touchId = TouchId, phase = phase, position = screenPoint });
+        }
+
+        /// <summary>
+        /// 가상 터치스크린으로 화면의 한 점을 탭한다: 손가락을 대고, 두 프레임 뒤에 뗀다 (TouchInputTests 와 같은 순서).
+        /// 떼는 이벤트는 다음 프레임에 처리되므로, 부른 쪽은 결과를 조건이나 실제 시간으로 기다린다.
+        /// </summary>
+        public static IEnumerator TouchAt(Touchscreen touchscreen, Vector2 screenPoint)
+        {
+            QueueTouch(touchscreen, TouchPhase.Began, screenPoint);
+            yield return null;
+            yield return null;
+            QueueTouch(touchscreen, TouchPhase.Ended, screenPoint);
+        }
+
+        /// <summary>지역의 칸 중심이 지금 메인 카메라에서 찍히는 화면 좌표. 누르기 직전에 구한다 (카메라가 움직이면 달라진다).</summary>
+        public static Vector2 ScreenPointOfCell(Region region, Vector2Int cell)
+        {
+            Camera camera = Camera.main;
+            Assert.IsNotNull(camera, "메인 카메라가 없다");
+            Vector3 screenPoint = camera.WorldToScreenPoint(region.CellToWorld(cell));
+            return new Vector2(screenPoint.x, screenPoint.y);
+        }
+
+        /// <summary>Screen Space Overlay 캔버스에 있는 UI 요소의 피벗이 놓인 화면 좌표.</summary>
+        public static Vector2 ScreenPointOfUi(Component uiElement)
+        {
+            return RectTransformUtility.WorldToScreenPoint(null, uiElement.transform.position);
         }
 
         /// <summary>

@@ -83,7 +83,7 @@ namespace CatGames.CatVillage.Editor
                     new Color32(86, 160, 90, 255), new Color32(240, 150, 60, 255), new Color32(224, 200, 160, 255)),
                 new CropPalette(
                     "Pumpkin",
-                    new Color32(70, 140, 80, 255), new Color32(236, 130, 44, 255), new Color32(244, 232, 200, 255)),
+                    new Color32(70, 140, 80, 255), new Color32(246, 206, 76, 255), new Color32(244, 232, 200, 255)),
             };
         }
 
