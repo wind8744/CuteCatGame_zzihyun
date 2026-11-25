@@ -11,10 +11,13 @@ M2 에서 `com.catgames.core` 에 세이브 시스템을 올렸다. `JsonUtility
 - **필드 이름이 곧 파일 형식이다.** 저장 DTO 의 필드를 더하거나, 빼거나, 이름이나 타입을 바꾸면 그 섹션의 `SaveVersion` 을 올리고 옛 DTO 클래스와 옮기는 코드를 남긴다. 필드를 더하기만 해도 올린다 (옛 빌드가 한 번 저장하면 새 필드가 사라지기 때문이다).
 - 엔벨로프의 모양을 바꾸면 `SaveSystem.FormatVersion` 을 올린다. `_formatVersion` 이라는 키 이름은 바꾸지 않는다.
 - 저장 DTO 에는 정수와 문자열만 쓴다 (실수, Unity 구조체, enum, Dictionary 를 넣지 않는다).
+- 여러 개를 담아야 하면 같은 규칙을 지키는 DTO 의 `List` 하나를 쓴다 (엔벨로프의 `_sections` 와 같은 모양. M3 의 `farm._plots`, `inventory._slots`). 참·거짓은 0·1 의 정수로 쓴다.
+- 문자열 필드에 담는 id (지역, 아이템, 작물)도 파일 형식의 일부다. 한번 내보낸 id 는 바꾸지 않는다. 지금 없는 id 를 만난 주인은 그 항목만 건너뛰거나 비운다.
+- `JsonUtility` 는 키가 없는 문자열 필드를 null 로, 타입이 어긋난 목록을 빈 목록으로 읽는다 (던지지 않는다). 복원 코드는 문자열을 `string.IsNullOrEmpty` 로 보고, 비어 있으면 안 되는 목록은 스스로 검사한다.
 - 이 빌드가 읽지 못한 파일(깨진 파일, 읽기에 실패한 파일, 더 새 버전의 파일)은 지우지도 덮어쓰지도 않는다. 다른 이름으로 옮긴 뒤에만 그 자리에 쓴다.
 - 주 파일이 깨졌거나 읽히지 않으면 백업 파일에서 이어진다. 주 파일이 더 새 버전이면 백업으로 물러나지 않는다 (모르는 사이에 옛 진행으로 이어지지 않게).
 - 섹션의 주인은 자기가 쓸 수 없는 값(예: 1 보다 작은 날짜, 빈 지역 id)을 만나면 던진다. 조용히 기본값으로 고쳐 쓰지 않는다. 설정이나 지도가 바뀌면 정상 저장도 벗어날 수 있는 범위만 잘라 넣는다.
-- 골든 테스트(`Save_WritesExactGoldenText`, `Load_GoldenV1File_RestoresSections`, 게임의 `SaveDataTests`, `Relaunch_GoldenV1File_Loads`)의 문자열은 고치지 않는다. 깨지면 버전을 올리라는 신호다.
+- 골든 테스트(`Save_WritesExactGoldenText`, `Load_GoldenV1File_RestoresSections`, 게임의 `SaveDataTests`, `Relaunch_GoldenV1File_Loads`, M3 의 `FarmSaveDataTests`, `FarmSaveCodecTests`, `InventorySaveCodecTests`, `Relaunch_GoldenM3Sections_RestoresFarmAndBag`, `Relaunch_GoldenM2File_HasEmptyFarmAndStarterKit`)의 문자열은 고치지 않는다. 깨지면 버전을 올리라는 신호다.
 
 ## 대안
 - 체크섬 헤더와 세 세대 보관: 지금의 저장 내용(정수 넷과 문자열 하나)에는 과하다. 기기에서 조용한 손상이 보고되면 `_formatVersion` 2 로 넣는다.

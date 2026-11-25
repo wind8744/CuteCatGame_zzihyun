@@ -279,6 +279,7 @@ namespace CatGames.CatRunner.Gameplay
 - `Update`에서 매 프레임 할당(`new`, LINQ, 문자열 보간, 박싱) 금지. 리스트는 재사용한다.
 - 코루틴보다 `async Awaitable`. 취소는 `destroyCancellationToken` 사용 (파괴된 뒤에는 읽을 수 없으므로 첫 `await` 전에 지역 변수에 담는다).
 - Unity 메시지(`Start` 등)와 이벤트·버튼 핸들러는 `async Awaitable` 로 선언하지 않는다. 그 안에서 난 예외가 기록 없이 사라진다 (Unity 6.6 에서 실측). `await` 가 필요하면 `async void` 로 선언하고 본문을 `try`/`catch` 로 감싸 `CatLog.Exception` 으로 남긴다. 그 밖의 비동기 메서드는 `Awaitable` 을 돌려주고 호출한 쪽이 `await` 한다.
+- 화면 탭을 입력 액션으로 받을 때 `<Pointer>/press` 에 묶지 않는다. 터치스크린에서는 먼저 닿은 손가락 하나만 받으므로, 그 손가락이 화면에 닿아 있는 동안 다른 손가락의 탭이 전부 무시된다 (CatVillage 에서 재현). 값을 그대로 넘기는(PassThrough) 액션을 `<Touchscreen>/touch*/press`, `<Mouse>/leftButton`, `<Pen>/tip` 에 묶고, 좌표는 콜백에서 그 손가락·기기의 것을 읽는다. 탭이 UI 위인지는 그 좌표로 `EventSystem.RaycastAll` 을 해서 판정한다 (인자 없는 `IsPointerOverGameObject()` 는 마지막으로 입력이 온 포인터 하나만 본다). `Games/CatVillage` 의 `PlayerController` 와 `IA_Gameplay` 를 본보기로 삼는다.
 
 ### 5.2 아키텍처
 
@@ -382,7 +383,8 @@ namespace CatGames.CatRunner.Gameplay
 - 테스트 클래스는 `<대상>Tests`, 메서드는 `<메서드>_<조건>_<기대결과>` (`Jump_WhenAirborne_DoesNothing`).
 - 테스트 asmdef는 `UnityEngine.TestRunner`, `UnityEditor.TestRunner`를 참조하고 `precompiledReferences`에 `nunit.framework.dll`을 지정하며 `UNITY_INCLUDE_TESTS` 제약을 건다. 폐기된 `optionalUnityReferences`는 쓰지 않는다. `Shared/com.catgames.core/Tests/`의 asmdef를 본보기로 삼는다.
 - PlayMode 테스트는 실제 씬(`Boot`, `Title`, `Game`)을 불러와 검증한다. 화면을 그리는 테스트가 있으면 `-nographics` 없이 실행한다.
-- 입력 테스트는 `InputTestFixture`를 쓰지 않는다 (이 버전에서 플레이 모드 내부 오류가 난다). 가상 기기를 `InputSystem.AddDevice`로 추가하고 `InputSystem.QueueStateEvent`로 상태를 넣는다. `Games/CatVillage`의 `TapInputTests`를 본보기로 삼는다.
+- 입력 테스트는 `InputTestFixture`를 쓰지 않는다 (이 버전에서 플레이 모드 내부 오류가 난다). 가상 기기를 `InputSystem.AddDevice`로 추가하고 `InputSystem.QueueStateEvent`로 상태를 넣는다. `Games/CatVillage`의 `TapInputTests`를 본보기로 삼는다. 두 손가락이 함께 닿는 경우는 `TouchState.touchId` 를 달리해 넣는다 (`FarmTouchTests`).
+- 할당이 없는지 보는 테스트(`Is.Not.AllocatingGCMemory()`)는 재는 델리게이트를 변수에 담아 한 번 미리 부른 뒤 같은 델리게이트에 단언한다. 처음 불릴 때 한 번만 생기는 할당이 섞여, 미리 부르지 않으면 할당이 없는 코드도 실패한다 (Unity 6.6 에서 실측). `using UnityEngine.TestTools.Constraints;` 와 `using Is = UnityEngine.TestTools.Constraints.Is;` 가 필요하다.
 - 세이브를 읽거나 쓰는 씬을 띄우는 PlayMode 테스트는 씬을 불러오기 전에 임시 폴더의 `SaveSystem` 을 `Services` 에 올린다. 어떤 테스트도 실제 `Application.persistentDataPath` 를 읽거나 쓰지 않는다. 테스트가 끝나면 `Time.timeScale` 과 가상 입력 기기를 되돌리고 씬의 오브젝트를 비운다. `Games/CatVillage` 의 `SceneTestBase` 를 본보기로 삼는다.
 - 배치 모드의 PlayMode 테스트는 프레임 속도 제한이 없으면 초당 수천 프레임으로 돌고, `OnApplicationFocus`/`OnApplicationPause` 가 오지 않는다. 그래서 프레임 수가 아니라 조건이나 실제 시간으로 기다리고, 수명주기 콜백에 걸린 동작은 공개 메서드를 직접 불러 검증한다. 정확한 게임 시각을 단언하는 테스트는 `Time.timeScale = 0` 으로 시계를 멈춘 채 실행한다 (씬 로드와 unscaled 시간의 연출은 그대로 진행된다).
 - 커맨드라인 실행 (`-runTests`에는 `-quit`을 붙이지 않는다. 테스트가 끝나기 전에 에디터가 종료될 수 있다):
