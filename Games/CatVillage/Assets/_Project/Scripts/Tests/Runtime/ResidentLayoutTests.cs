@@ -118,6 +118,12 @@ namespace CatGames.CatVillage.Tests
                 title.text = WidestTitle;
                 title.ForceMeshUpdate();
                 Assert.IsFalse(title.isTextOverflowing, DialogueWindowName + "/" + TitleName + " 이 넘친다: " + title.text);
+
+                // 한 줄 글자는 가로로 넘쳐도 isTextOverflowing 이 참이 되지 않는다.
+                Assert.LessOrEqual(
+                    title.GetPreferredValues().x,
+                    title.rectTransform.rect.width + LayoutTolerance,
+                    DialogueWindowName + "/" + TitleName + " 이 가로로 넘친다: " + title.text);
             }
             finally
             {

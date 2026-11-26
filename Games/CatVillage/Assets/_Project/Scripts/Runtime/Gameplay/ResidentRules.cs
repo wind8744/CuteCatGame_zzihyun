@@ -14,14 +14,33 @@ namespace CatGames.CatVillage.Gameplay
         /// </summary>
         public static int FindSlot(int[] startMinutes, int minuteOfDay)
         {
-            if (startMinutes == null || startMinutes.Length == 0)
+            return FindSlot(startMinutes, startMinutes != null ? startMinutes.Length : 0, minuteOfDay);
+        }
+
+        /// <summary>
+        /// 앞의 count 개만 보는 FindSlot. 결과는 언제나 count 보다 작다.
+        /// count 가 배열보다 길면 배열 길이로 줄인다. 볼 것이 없으면 -1. 할당이 없다.
+        /// </summary>
+        public static int FindSlot(int[] startMinutes, int count, int minuteOfDay)
+        {
+            if (startMinutes == null)
+            {
+                return NoSlot;
+            }
+
+            if (count > startMinutes.Length)
+            {
+                count = startMinutes.Length;
+            }
+
+            if (count <= 0)
             {
                 return NoSlot;
             }
 
             // 첫 시작보다 이르면 고리가 한 번도 대입하지 않아 이 값(마지막 시간대)이 남는다.
-            int slot = startMinutes.Length - 1;
-            for (int i = 0; i < startMinutes.Length; i++)
+            int slot = count - 1;
+            for (int i = 0; i < count; i++)
             {
                 if (startMinutes[i] > minuteOfDay)
                 {

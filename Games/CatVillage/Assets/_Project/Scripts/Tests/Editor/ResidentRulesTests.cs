@@ -31,6 +31,28 @@ namespace CatGames.CatVillage.Editor.Tests
             Assert.AreEqual(expectedSlot, ResidentRules.FindSlot(startMinutes, minuteOfDay));
         }
 
+        [TestCase(359, 2)]
+        [TestCase(600, 1)]
+        [TestCase(1020, 2)]
+        [TestCase(1200, 2)]
+        public void FindSlot_CountShorterThanArray_StaysBelowCount(int minuteOfDay, int expectedSlot)
+        {
+            // 일과 배열의 길이가 어긋난 에셋: 앞의 세 시간대만 쓴다.
+            int[] startMinutes = CreateFourSlots();
+
+            Assert.AreEqual(expectedSlot, ResidentRules.FindSlot(startMinutes, 3, minuteOfDay));
+        }
+
+        [Test]
+        public void FindSlot_CountOutOfRange_IsClampedOrNoSlot()
+        {
+            int[] startMinutes = CreateFourSlots();
+
+            Assert.AreEqual(3, ResidentRules.FindSlot(startMinutes, 9, 1200));
+            Assert.AreEqual(-1, ResidentRules.FindSlot(startMinutes, 0, 600));
+            Assert.AreEqual(-1, ResidentRules.FindSlot(null, 3, 600));
+        }
+
         [Test]
         public void FindSlot_SingleSlot_IsAlwaysThatSlot()
         {

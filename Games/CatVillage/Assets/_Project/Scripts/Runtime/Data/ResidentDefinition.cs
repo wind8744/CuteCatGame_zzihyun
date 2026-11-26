@@ -9,7 +9,6 @@ namespace CatGames.CatVillage.Data
     [CreateAssetMenu(fileName = "SO_Resident_New", menuName = "CatGames/CatVillage/Resident Definition")]
     public sealed class ResidentDefinition : ScriptableObject
     {
-        private const int NoSlot = -1;
         private const int FirstDay = 1;
 
         [SerializeField] private CatDefinition _cat;
@@ -44,12 +43,8 @@ namespace CatGames.CatVillage.Data
         /// <summary>그 분의 시간대 번호 (ResidentRules.FindSlot). 일과가 비었으면 -1.</summary>
         public int FindSlot(int minuteOfDay)
         {
-            if (SlotCount == 0)
-            {
-                return NoSlot;
-            }
-
-            return ResidentRules.FindSlot(_slotStartMinutes, minuteOfDay);
+            // 세 배열의 길이가 어긋난 에셋에서도 GetSlotCell 이 받는 번호만 돌려준다.
+            return ResidentRules.FindSlot(_slotStartMinutes, SlotCount, minuteOfDay);
         }
 
         /// <summary>그 시간대가 시작하는 분 (자정부터). 범위 밖이면 ArgumentOutOfRangeException.</summary>

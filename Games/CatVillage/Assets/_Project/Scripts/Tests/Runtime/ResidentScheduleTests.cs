@@ -332,8 +332,16 @@ namespace CatGames.CatVillage.Tests
             Assert.IsTrue(TapCell(_rightOfMochi), "주민 너머의 칸으로 가는 탭이 받아들여지지 않았다");
 
             // 길이 Mochi 의 칸을 지난다. 주민은 길을 막지 않는다.
+            bool passedResidentCell = false;
             yield return PlayModeTestHelpers.WaitUntil(
-                () => !Mover.IsMoving && PlayerCell == _rightOfMochi, "고양이가 주민의 칸을 지나 건너편 칸에 도착함");
+                () =>
+                {
+                    passedResidentCell |= PlayerCell == _mochiMorning;
+                    return !Mover.IsMoving && PlayerCell == _rightOfMochi;
+                },
+                "고양이가 주민의 칸을 지나 건너편 칸에 도착함");
+
+            Assert.IsTrue(passedResidentCell, "고양이가 주민의 칸을 지나지 않고 돌아서 갔다");
 
             Assert.IsFalse(DialoguePanel.IsOpen, "주민의 칸을 지나기만 했는데 대사 창이 떴다");
             Assert.AreEqual(0, Residents.GetPoints(MochiId), "주민의 칸을 지나기만 했는데 호감도가 올랐다");
