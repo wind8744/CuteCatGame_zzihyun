@@ -142,14 +142,7 @@ namespace CatGames.CatVillage.Gameplay
 
             // 서는 칸은 길에서 처음으로 대상에 닿는 칸이다. 그 뒤의 칸을 버린다.
             // 시작 칸은 닿지 않으므로 대상의 이웃 칸에서 반드시 잘린다. 그래서 탭한 칸 위에는 올라서지 않는다.
-            for (int i = 0; i < _cellPath.Count; i++)
-            {
-                if (InReach(_cellPath[i], tapped))
-                {
-                    _cellPath.RemoveRange(i + 1, _cellPath.Count - i - 1);
-                    break;
-                }
-            }
+            TrimPathToReach(start, tapped);
 
             // 받아들인 탭만 걷던 길과 기다리던 것을 바꾼다.
             WalkAlongCellPath(region, start);
@@ -162,7 +155,8 @@ namespace CatGames.CatVillage.Gameplay
 
         /// <summary>
         /// 월드 좌표가 가리키는 칸까지 걸어가게 한다. 막힌 칸이면 가장 가까운 걸을 수 있는 칸으로 간다.
-        /// 그 칸에 상호작용 대상이 있으면 도착한 뒤 실행한다. 밭일은 하지 않는다. 갈 수 있는 길이 없거나 이 컴포넌트가 꺼져 있으면
+        /// 그 칸에 상호작용 대상이 있으면 도착한 뒤 실행한다. 그 칸이 걸을 수 있는 칸이고 대상(주민)이 서 있으면 닿는 칸까지만 간다.
+        /// 밭일은 하지 않는다. 갈 수 있는 길이 없거나 이 컴포넌트가 꺼져 있으면
         /// false 를 돌려주고 아무것도 바꾸지 않는다 (걷던 길과 기다리던 상호작용, 기다리던 밭일이 그대로다).
         /// </summary>
         public bool RequestMoveTo(Vector3 worldPosition)
@@ -193,6 +187,13 @@ namespace CatGames.CatVillage.Gameplay
                 return false;
             }
 
+            // 걸을 수 있는 칸에 선 대상(주민)은 그 칸을 밟지 않고 닿는 칸에서 멈춘다.
+            // 막힌 칸의 대상(침대, 상자, 좌판)은 goal 이 이미 그 옆 칸이라 길을 자르지 않는다.
+            if (interactable != null && goal == tapped)
+            {
+                TrimPathToReach(start, tapped);
+            }
+
             // 받아들인 요청만 걷던 길과 기다리던 것을 바꾼다. 대상이 없는 칸이면 기다리던 상호작용이 지워지고, 기다리던 밭일은 언제나 지워진다.
             WalkAlongCellPath(region, start);
             _pendingInteractable = interactable;
@@ -203,6 +204,25 @@ namespace CatGames.CatVillage.Gameplay
         private static bool InReach(Vector2Int from, Vector2Int to)
         {
             return Mathf.Max(Mathf.Abs(from.x - to.x), Mathf.Abs(from.y - to.y)) <= InteractRange;
+        }
+
+        // _cellPath 를 target 에 처음 닿는 칸에서 자른다. 이미 닿아 있으면 걷지 않는다 (길을 비운다).
+        private void TrimPathToReach(Vector2Int start, Vector2Int target)
+        {
+            if (InReach(start, target))
+            {
+                _cellPath.Clear();
+                return;
+            }
+
+            for (int i = 0; i < _cellPath.Count; i++)
+            {
+                if (InReach(_cellPath[i], target))
+                {
+                    _cellPath.RemoveRange(i + 1, _cellPath.Count - i - 1);
+                    return;
+                }
+            }
         }
 
         // _cellPath 의 칸들을 따라 걷기 시작한다. 버퍼를 재사용하므로 할당이 없다.

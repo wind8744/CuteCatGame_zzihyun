@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Tilemaps;
 
@@ -7,6 +9,7 @@ namespace CatGames.CatVillage.Gameplay
     /// 지역 프리팹의 루트. 타일맵에서 걸을 수 있는 칸을 계산하고 스폰 지점, 포털, 상호작용 대상을 찾아 준다.
     /// 바닥 타일이 있고 장애물 타일이 없는 칸만 걸을 수 있다.
     /// 밭 그림 두 층은 받은 타일을 놓기만 한다. 밭의 상태를 갖지 않고, 어느 칸이 흙인지도 답하지 않는다.
+    /// 씬에서 온 방문자(주민)는 알려 준 동안만 찾아 준다.
     /// </summary>
     public sealed class Region : MonoBehaviour
     {
@@ -20,6 +23,9 @@ namespace CatGames.CatVillage.Gameplay
         [SerializeField] private Interactable[] _interactables;
         [SerializeField] private Tilemap _farmSoil;
         [SerializeField] private Tilemap _farmCrops;
+
+        // 이 지역에 와 있는, 프리팹의 것이 아닌 대상들. 알린 순서 그대로다. 저장하지 않는다.
+        private readonly List<Interactable> _visitors = new List<Interactable>();
 
         private WalkGrid _walkGrid;
 
@@ -114,8 +120,39 @@ namespace CatGames.CatVillage.Gameplay
                 }
             }
 
+            // 프리팹의 대상은 막힌 칸에, 방문자는 걸을 수 있는 칸에 있어 겹치지 않는다. 두 방문자가 한 칸이면 먼저 알린 쪽이다.
+            for (int i = 0; i < _visitors.Count; i++)
+            {
+                Interactable visitor = _visitors[i];
+                if (visitor != null
+                    && visitor.gameObject.activeInHierarchy
+                    && WorldToCell(visitor.transform.position) == cell)
+                {
+                    interactable = visitor;
+                    return true;
+                }
+            }
+
             interactable = null;
             return false;
+        }
+
+        /// <summary>
+        /// 이 지역에 와 있는, 프리팹의 것이 아닌 상호작용 대상(주민)을 알린다. 그 대상의 오브젝트가 켜져 있는 동안
+        /// TryGetInteractableAt 이 그것이 지금 선 칸에서 찾아 준다. 걸을 수 있는 칸 판정은 바뀌지 않는다.
+        /// 이 지역 인스턴스가 파괴되면 함께 잊힌다. 같은 대상을 다시 알려도 한 번만 든다. null 이면 ArgumentNullException.
+        /// </summary>
+        public void AddVisitor(Interactable visitor)
+        {
+            if (visitor == null)
+            {
+                throw new ArgumentNullException(nameof(visitor));
+            }
+
+            if (!_visitors.Contains(visitor))
+            {
+                _visitors.Add(visitor);
+            }
         }
 
         /// <summary>칸의 밭 그림 두 층을 놓는다. null 이면 그 층의 그 칸을 비운다. 그림일 뿐이고 걸을 수 있는 칸 판정과 무관하다.</summary>

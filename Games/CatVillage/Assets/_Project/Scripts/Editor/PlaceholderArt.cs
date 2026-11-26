@@ -58,7 +58,16 @@ namespace CatGames.CatVillage.Editor
 
         internal static Sprite BuildCatSprite()
         {
-            return CreateSprite(CatSpritePath, PaintCat());
+            return CreateSprite(CatSpritePath, PaintPlayerCat());
+        }
+
+        /// <summary>플레이어 고양이의 임시 그림. 주민의 그림이 이것과 다른지 검증할 때도 쓴다.</summary>
+        internal static Color32[] PaintPlayerCat()
+        {
+            // 플레이어의 임시 색. 무늬가 없으므로 두 무늬 색에 털 색을 넘긴다. 그림은 색을 받기 전과 픽셀까지 같다.
+            var coat = new Color32(255, 250, 240, 255);
+            var eye = new Color32(60, 45, 40, 255);
+            return PaintCat(coat, coat, coat, eye, true);
         }
 
         /// <summary>SPR_Tile_&lt;name&gt;.png 와 TILE_&lt;name&gt;.asset 을 만든다. 이미 있으면 같은 경로에 덮어쓴다.</summary>
@@ -499,35 +508,34 @@ namespace CatGames.CatVillage.Editor
             return pixels;
         }
 
-        private static Color32[] PaintCat()
+        /// <summary>고양이 한 마리. 무늬가 없으면 두 무늬 색에 털 색을 넘긴다. hasBlush 가 false 면 볼이 털 색이다.</summary>
+        internal static Color32[] PaintCat(Color32 coat, Color32 firstPatch, Color32 secondPatch, Color32 eye, bool hasBlush)
         {
-            // 맨 윗줄이 그림의 위쪽이다.
+            // 맨 윗줄이 그림의 위쪽이다. a 는 첫째 무늬(왼쪽 귀와 왼쪽 머리), b 는 둘째 무늬(오른쪽 몸)의 자리다.
             string[] rows =
             {
                 "................",
                 "..oo........oo..",
-                ".owwo......owwo.",
-                ".owpwo....owpwo.",
-                ".owwwwoooowwwwo.",
-                ".owwwwwwwwwwwwo.",
-                "owwwwwwwwwwwwwwo",
+                ".oaao......owwo.",
+                ".oapao....owpwo.",
+                ".oaaaaoooowwwwo.",
+                ".oaaaawwwwwwwwo.",
+                "owaawwwwwwwwwwwo",
                 "owweewwwwwweewwo",
                 "owweewwwwwweewwo",
                 "owwwwwwppwwwwwwo",
-                "owcwwwowwowwwcwo",
-                ".owwwwwoowwwwwo.",
-                ".owwwwwwwwwwwwo.",
-                "..owwwwwwwwwwo..",
+                "owcwwwowwowbbcwo",
+                ".owwwwwoowwbbbo.",
+                ".owwwwwwwwbbbbo.",
+                "..owwwwwwwbbbo..",
                 "..owwoooooowwo..",
                 "...oo......oo...",
             };
 
             var clear = new Color32(0, 0, 0, 0);
             var outline = new Color32(92, 64, 51, 255);
-            var fur = new Color32(255, 250, 240, 255);
             var pink = new Color32(255, 170, 180, 255);
-            var eye = new Color32(60, 45, 40, 255);
-            var cheek = new Color32(255, 204, 208, 255);
+            Color32 cheek = hasBlush ? new Color32(255, 204, 208, 255) : coat;
 
             if (rows.Length != TileSize)
             {
@@ -551,7 +559,13 @@ namespace CatGames.CatVillage.Editor
                             color = outline;
                             break;
                         case 'w':
-                            color = fur;
+                            color = coat;
+                            break;
+                        case 'a':
+                            color = firstPatch;
+                            break;
+                        case 'b':
+                            color = secondPatch;
                             break;
                         case 'p':
                             color = pink;

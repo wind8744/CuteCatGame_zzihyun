@@ -172,6 +172,44 @@ namespace CatGames.CatVillage.Editor
             return cells;
         }
 
+        /// <summary>지도에서 걸을 수 있는 칸의 격자. 지역 프리팹의 Region.WalkGrid 와 같아야 한다 (원점 (0, 0), 지도의 너비와 높이).</summary>
+        internal static WalkGrid CreateWalkGrid(RegionSpec spec)
+        {
+            int height = spec.Rows.Length;
+            int width = spec.Rows[0].Length;
+            var grid = new WalkGrid(Vector2Int.zero, width, height);
+            for (int y = 0; y < height; y++)
+            {
+                for (int x = 0; x < width; x++)
+                {
+                    grid.SetWalkable(new Vector2Int(x, y), IsWalkableCell(spec, x, y));
+                }
+            }
+
+            return grid;
+        }
+
+        /// <summary>그 종류의 마커가 놓인 칸들.</summary>
+        internal static List<Vector2Int> FindMarkerCells(RegionSpec spec, MarkerKind kind)
+        {
+            var cells = new List<Vector2Int>();
+            int height = spec.Rows.Length;
+            for (int y = 0; y < height; y++)
+            {
+                string line = spec.Rows[height - 1 - y];
+                for (int x = 0; x < line.Length; x++)
+                {
+                    MarkerSpec marker = FindMarker(spec, line[x]);
+                    if (marker != null && marker.Kind == kind)
+                    {
+                        cells.Add(new Vector2Int(x, y));
+                    }
+                }
+            }
+
+            return cells;
+        }
+
         /// <summary>지역 프리팹을 조립해 저장한다. Validate 를 통과한 지도만 받는다.</summary>
         internal static Region BuildRegionPrefab(RegionSpec spec, PlaceholderArt.TileSet tiles)
         {

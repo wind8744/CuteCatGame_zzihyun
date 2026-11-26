@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22da7235817054295b9805e9b54e7107, type: 3}
+  m_Name: SO_Resident_Mochi
+  m_EditorClassIdentifier: CatGames.CatVillage::CatGames.CatVillage.Data.ResidentDefinition
+  _cat: {fileID: 11400000, guid: 9334c9d1a7b284809b60a1e6d5e40a2a, type: 2}
+  _region: {fileID: 11400000, guid: 53fda7e44066d41e0bdfe2f16d9de968, type: 2}
+  _slotStartMinutes: 6801000058020000fc030000b0040000i
+  _slotCells:
+  - {x: 6, y: 9}
+  - {x: 8, y: 11}
+  - {x: 12, y: 10}
+  - {x: 6, y: 9}
+  _slotIndoors: 00000001y
+  _lovedGifts:
+  - {fileID: 11400000, guid: 795a9eec154204543b727a0be5e67a7f, type: 2}
+  _likedGifts:
+  - {fileID: 11400000, guid: 6ca1a8ef93fb14ac2a973f4adb28518d, type: 2}
+  _linesPerLevel: 2
+  _lines:
+  - Mmm... is it snack time yet?
+  - Yawn. Nice day for a nap.
+  - Oh, it's you. Got any snacks?
+  - The sun is warm right here.
+  - I saved you a spot in the sun.
+  - Your farm smells delicious.
+  - Let's share a snack sometime.
+  - I nap better when you visit.
+  - I baked extra, just for you.
+  - Stay a while. No rush at all.
+  - You're my favorite snack buddy.
+  - Best friends share the last bite.
+  _giftLines:
+  - Oh, thanks. I'll nibble on it.
+  - Yum! That hits the spot.
+  - Pumpkin! My tummy loves you!

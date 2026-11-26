@@ -163,6 +163,78 @@ namespace CatGames.CatVillage.Editor
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
+        public static void SetIntArray(Object target, string propertyName, int[] values)
+        {
+            if (values == null)
+            {
+                throw new ArgumentNullException(nameof(values), target.GetType().Name + "." + propertyName);
+            }
+
+            var serialized = new SerializedObject(target);
+            SerializedProperty property = FindProperty(serialized, propertyName);
+            property.arraySize = values.Length;
+            for (int i = 0; i < values.Length; i++)
+            {
+                SerializedProperty element = property.GetArrayElementAtIndex(i);
+                element.intValue = values[i];
+                if (element.intValue != values[i])
+                {
+                    throw new InvalidOperationException(
+                        target.GetType().Name + "." + propertyName + "[" + i + "] 에 값을 넣을 수 없다");
+                }
+            }
+
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        public static void SetBoolArray(Object target, string propertyName, bool[] values)
+        {
+            if (values == null)
+            {
+                throw new ArgumentNullException(nameof(values), target.GetType().Name + "." + propertyName);
+            }
+
+            var serialized = new SerializedObject(target);
+            SerializedProperty property = FindProperty(serialized, propertyName);
+            property.arraySize = values.Length;
+            for (int i = 0; i < values.Length; i++)
+            {
+                SerializedProperty element = property.GetArrayElementAtIndex(i);
+                element.boolValue = values[i];
+                if (element.boolValue != values[i])
+                {
+                    throw new InvalidOperationException(
+                        target.GetType().Name + "." + propertyName + "[" + i + "] 에 값을 넣을 수 없다");
+                }
+            }
+
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        public static void SetStringArray(Object target, string propertyName, string[] values)
+        {
+            if (values == null)
+            {
+                throw new ArgumentNullException(nameof(values), target.GetType().Name + "." + propertyName);
+            }
+
+            var serialized = new SerializedObject(target);
+            SerializedProperty property = FindProperty(serialized, propertyName);
+            property.arraySize = values.Length;
+            for (int i = 0; i < values.Length; i++)
+            {
+                SerializedProperty element = property.GetArrayElementAtIndex(i);
+                element.stringValue = values[i];
+                if (element.stringValue != values[i])
+                {
+                    throw new InvalidOperationException(
+                        target.GetType().Name + "." + propertyName + "[" + i + "] 에 값을 넣을 수 없다");
+                }
+            }
+
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
         /// <summary>enum 필드를 선언 순서의 번호로 쓴다. 값이 0 부터 빈 곳 없이 이어지는 enum 은 번호가 곧 값이다.</summary>
         public static void SetEnumIndex(Object target, string propertyName, int index)
         {

@@ -13,9 +13,10 @@ using Object = UnityEngine.Object;
 namespace CatGames.CatVillage.Editor
 {
     /// <summary>
-    /// M4 까지의 임시 월드를 코드로 만든다. 임시 타일 그림, 타일 에셋, 지역 프리팹, 데이터 에셋,
+    /// M5 까지의 임시 월드를 코드로 만든다. 임시 타일 그림, 타일 에셋, 지역 프리팹, 데이터 에셋,
     /// 농사의 작물 타일·아이콘·아이템·작물 에셋을 만들고 Boot / Title / Game 씬의 내용을 채운다.
     /// 경제의 것은 출하 상자와 가게 좌판(타일, 지역 프리팹의 오브젝트), 아이템의 값, 재화의 상한, 오프라인 하루의 수치, 재화 표시와 가게 창이다.
+    /// 주민의 것은 임시 그림 셋, 주민 정의와 호감도 수치, Game 씬의 주민 오브젝트와 대사 창이다 (고양이 정의는 공통 패키지의 것을 불러온다).
     /// 다시 실행하면 같은 경로의 에셋을 덮어쓴다. 씬이나 프리팹을 손으로 고치기 시작하면 이 빌더로 다시 만들지 않는다.
     /// </summary>
     public static class PlaceholderWorldBuilder
@@ -32,8 +33,9 @@ namespace CatGames.CatVillage.Editor
 
         // 하루의 수치 (Docs/CatVillage.md 의 가정). 빌더를 쓰는 동안은 에셋이 아니라 이 상수가 원본이다.
         // 빌더는 실행할 때마다 SO_DaySettings_Main 의 모든 필드를 이 값으로 다시 쓴다.
-        private const int WakeMinute = 360;
-        private const int BedtimeMinute = 1440;
+        // 일어나는 시각과 잠드는 시각은 주민의 일과 검증도 쓴다.
+        internal const int WakeMinute = 360;
+        internal const int BedtimeMinute = 1440;
         private const float SecondsPerGameMinute = 0.5f;
         private const int ClockStepMinutes = 10;
         private const float SleepFadeSeconds = 0.6f;
@@ -59,6 +61,7 @@ namespace CatGames.CatVillage.Editor
             PlaceholderRegions.RegionSpec[] specs = PlaceholderRegions.CreateSpecs();
             PlaceholderRegions.Validate(specs);
             PlaceholderFarming.Validate();
+            PlaceholderResidents.Validate(specs);
 
             EnsureFolder(PlaceholderArt.TileSpritesFolder);
             EnsureFolder(PlaceholderArt.CatSpritesFolder);
@@ -74,6 +77,7 @@ namespace CatGames.CatVillage.Editor
             PlaceholderArt.TileSet tiles = PlaceholderArt.BuildTiles();
             Sprite catSprite = PlaceholderArt.BuildCatSprite();
             PlaceholderFarming.FarmArt farmArt = PlaceholderFarming.BuildArt();
+            PlaceholderResidents.BuildArt();
 
             var definitions = new List<RegionDefinition>();
             for (int i = 0; i < specs.Length; i++)
@@ -85,6 +89,9 @@ namespace CatGames.CatVillage.Editor
             BuildWorldDefinition(definitions);
             BuildDaySettings();
             PlaceholderFarming.BuildDataAssets(farmArt);
+
+            // 주민 정의는 아이템과 지역 정의를 가리킨다. 둘이 만들어진 뒤에 만든다.
+            PlaceholderResidents.BuildDataAssets();
             BuildPlayerPrefab(catSprite);
             AssetDatabase.SaveAssets();
 

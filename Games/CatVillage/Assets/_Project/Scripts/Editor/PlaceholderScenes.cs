@@ -78,6 +78,21 @@ namespace CatGames.CatVillage.Editor
         private const float ShopRowPitch = 132f;
         private const string ShopRowNamePrefix = "Row";
 
+        // 대사 창. 가게 창과 같이 아랫변이 안내의 윗변에서 이만큼 위다. 창 안의 좌표는 창의 가운데가 원점이다:
+        // 왼쪽 위의 이름과 그 아래의 본문 두 줄 (대사, 호감도).
+        private const float DialogueWindowGap = 16f;
+        private const float DialogueWindowWidth = 1400f;
+        private const float DialogueWindowHeight = 320f;
+        private const float DialogueTitleFontSize = 56f;
+        private const float DialogueBodyFontSize = 48f;
+
+        // 씬에 미리 넣어 두는 글자. 배치를 글자가 든 채로 확인한다. 플레이 중에는 ResidentController 가 넣는다.
+        private const string DialogueSampleTitle = "Mochi";
+        private const string DialogueSampleBody = "Hello.\nFriendship 0 / 5";
+
+        private const string ResidentsRootName = "Residents";
+        private const string ResidentNamePrefix = "Resident_";
+
         internal static void BuildBootScene()
         {
             Scene scene = OpenScene(SceneNames.Boot);
@@ -145,12 +160,26 @@ namespace CatGames.CatVillage.Editor
             TileBase tilledTile = LoadRequiredAsset<TileBase>(PlaceholderArt.SoilTilledTilePath);
             TileBase wateredTile = LoadRequiredAsset<TileBase>(PlaceholderArt.SoilWateredTilePath);
             Sprite coinSprite = LoadRequiredAsset<Sprite>(PlaceholderFarming.CoinIconPath);
+            FriendshipSettings friendshipSettings =
+                LoadRequiredAsset<FriendshipSettings>(PlaceholderResidents.FriendshipSettingsAssetPath);
+            PlaceholderResidents.ResidentSpec[] residentSpecs = PlaceholderResidents.CreateSpecs();
+            var residentDefinitions = new ResidentDefinition[residentSpecs.Length];
+            var residentSprites = new Sprite[residentSpecs.Length];
+            for (int i = 0; i < residentSpecs.Length; i++)
+            {
+                string residentId = residentSpecs[i].Id;
+                residentDefinitions[i] =
+                    LoadRequiredAsset<ResidentDefinition>(PlaceholderResidents.GetResidentAssetPath(residentId));
+                residentSprites[i] = LoadRequiredAsset<Sprite>(PlaceholderResidents.GetSpritePath(residentId));
+            }
+
             RemoveRoot(scene, "GameSession");
             RemoveRoot(scene, "World");
             RemoveRoot(scene, "P_CatPlayer");
             RemoveRoot(scene, "DayCycle");
             RemoveRoot(scene, "Farming");
             RemoveRoot(scene, "Economy");
+            RemoveRoot(scene, ResidentsRootName);
             RemoveRoot(scene, "UI_Hud");
             RemoveRoot(scene, "EventSystem");
 
@@ -175,7 +204,7 @@ namespace CatGames.CatVillage.Editor
             SetObject(dayNight, "_settings", settings);
             SetObject(dayNight, "_camera", camera);
 
-            // 루트는 GameSession, P_CatPlayer, World, DayCycle, Farming, Economy, UI_Hud, EventSystem 순서로 만든다.
+            // 루트는 GameSession, P_CatPlayer, World, DayCycle, Farming, Economy, Residents, UI_Hud, EventSystem 순서로 만든다.
             var sessionObject = new GameObject("GameSession");
             sessionObject.AddComponent<GameSession>();
 
@@ -198,15 +227,27 @@ namespace CatGames.CatVillage.Editor
             var economyObject = new GameObject("Economy");
             var economy = economyObject.AddComponent<EconomyController>();
 
-            // 자식 순서가 그리는 순서다. 시계, 재화, 핫바, 가게 창, 안내는 페이더에 함께 가려지고, 두 패널은 페이더 위에 그려진다.
+            // 호감도의 주인과 주민 오브젝트들. 주민은 지역 프리팹이 아니라 여기에 있고, 꺼진 채로 저장한다.
+            var residentsObject = new GameObject(ResidentsRootName);
+            var residentController = residentsObject.AddComponent<ResidentController>();
+            var residents = new List<Object>();
+            for (int i = 0; i < residentSpecs.Length; i++)
+            {
+                residents.Add(CreateResident(
+                    residentsObject.transform, residentSpecs[i].Id, residentDefinitions[i], residentSprites[i]));
+            }
+
+            // 자식 순서가 그리는 순서다. 시계, 재화, 핫바, 가게 창, 안내, 대사 창은 페이더에 함께 가려지고, 두 패널은 페이더 위에 그려진다.
             // 그래서 지역 전환과 잠자기 흐름 중에는 핫바가 눌리지 않는다 (페이더와 패널이 그 위에서 탭을 가로챈다).
             // 가게 창은 핫바 위, 안내 아래다: 창의 Blocker 가 핫바와 월드 탭을 가로채고, 가게에서 뜬 안내는 창 위에 그려진다.
+            // 대사 창은 안내 위다: 화면 전체의 버튼이 핫바와 월드 탭을 가로챈다.
             GameObject hud = CreateCanvas("UI_Hud", FaderSortingOrder);
             CreateClock(hud.transform, settings);
             CreateCoins(hud.transform, coinSprite);
             CreateHotbar(hud.transform, catalog);
             ShopPanel shop = CreateShop(hud.transform, catalog, coinSprite);
             CreateNotice(hud.transform, gameSettings);
+            ModalPanel dialogue = CreateDialoguePanel(hud.transform, "UI_Dialogue");
 
             Image faderImage = CreateImage(hud.transform, "ScreenFader", Color.black);
             Stretch(faderImage.rectTransform);
@@ -253,9 +294,40 @@ namespace CatGames.CatVillage.Editor
             SetObject(dayCycle, "_sleepConfirm", sleepConfirm);
             SetObject(dayCycle, "_daySummary", daySummary);
             SetObject(dayCycle, "_shop", shop);
+            SetObject(dayCycle, "_residents", residentController);
+
+            SetObject(residentController, "_settings", friendshipSettings);
+            SetObject(residentController, "_world", worldController);
+            SetObject(residentController, "_inventory", inventory);
+            SetObject(residentController, "_dialogue", dialogue);
+            SetObjectArray(residentController, "_residents", residents);
 
             CreateEventSystem();
             SaveScene(scene);
+        }
+
+        // 주민 오브젝트 하나. 플레이어 프리팹과 같은 조립이다 (CatMover 와 자식 Sprite). 프리팹으로 저장하지 않는다.
+        // 첫 놓기가 Awake 보다 먼저이므로 자기 CatMover 도 여기서 넣어 둔다. 꺼진 채로 저장하고 ResidentController 가 켠다.
+        private static Resident CreateResident(Transform parent, string id, ResidentDefinition definition, Sprite sprite)
+        {
+            var residentObject = new GameObject(ResidentNamePrefix + id);
+            residentObject.transform.SetParent(parent, false);
+            var mover = residentObject.AddComponent<CatMover>();
+            var resident = residentObject.AddComponent<Resident>();
+
+            var spriteObject = new GameObject("Sprite");
+            spriteObject.transform.SetParent(residentObject.transform, false);
+            var spriteRenderer = spriteObject.AddComponent<SpriteRenderer>();
+            spriteRenderer.sprite = sprite;
+            spriteRenderer.sortingOrder = PlaceholderResidents.ResidentSortingOrder;
+
+            SetObject(mover, "_sprite", spriteRenderer);
+            SetFloat(mover, "_speed", PlaceholderResidents.ResidentWalkSpeed);
+            SetObject(resident, "_definition", definition);
+            SetObject(resident, "_mover", mover);
+
+            residentObject.SetActive(false);
+            return resident;
         }
 
         private static Scene OpenScene(string sceneName)
@@ -655,6 +727,53 @@ namespace CatGames.CatVillage.Editor
             body.textWrappingMode = TextWrappingModes.Normal;
             CreateText(panelObject.transform, "Hint", "Tap to continue", 44f, Color.white,
                 new Vector2(0f, -300f), new Vector2(1000f, 80f));
+
+            SetObject(panel, "_title", title);
+            SetObject(panel, "_body", body);
+            SetObject(panel, "_primaryButton", primaryButton);
+
+            panelObject.SetActive(false);
+            return panel;
+        }
+
+        // 대사 창. 화면 아래의 판에 주민의 이름과 대사, 호감도를 띄우고 아무 데나 탭하면 닫힌다. 씬에는 꺼진 채로 저장한다.
+        // 판은 탭을 받지 않고, 그 뒤의 화면 전체 버튼이 받는다. 떠 있는 동안 핫바와 월드 탭이 막힌다.
+        private static ModalPanel CreateDialoguePanel(Transform parent, string name)
+        {
+            var textColor = new Color32(92, 64, 51, 255);
+
+            // 안내의 윗변. CreateNotice 가 안내를 놓는 자리와 같은 식이다.
+            float noticeTop = HotbarBottomMargin + HotbarSlotSize + HotbarPadding * 2f + NoticeGap + NoticeHeight;
+
+            var panelObject = new GameObject(name, typeof(RectTransform));
+            panelObject.transform.SetParent(parent, false);
+            Stretch((RectTransform)panelObject.transform);
+            var panel = panelObject.AddComponent<ModalPanel>();
+
+            // 화면 전체가 버튼이다. 첫 자식으로 두어 판과 글자가 그 위에 그려지게 한다.
+            Image buttonImage = CreateImage(panelObject.transform, "PrimaryButton", new Color(1f, 1f, 1f, 0f));
+            Stretch(buttonImage.rectTransform);
+            buttonImage.raycastTarget = true;
+            var primaryButton = buttonImage.gameObject.AddComponent<Button>();
+            primaryButton.transition = Selectable.Transition.None;
+            primaryButton.targetGraphic = buttonImage;
+
+            // 판은 화면 아래에 앵커를 두어 어느 화면비에서도 안내 바로 위에 놓인다.
+            Image window = CreateImage(panelObject.transform, "Window", new Color32(255, 236, 210, 255));
+            window.raycastTarget = false;
+            PlaceAt(
+                window.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, noticeTop + DialogueWindowGap),
+                new Vector2(DialogueWindowWidth, DialogueWindowHeight));
+
+            TextMeshProUGUI title = CreateText(
+                window.transform, "Title", DialogueSampleTitle, DialogueTitleFontSize, textColor,
+                new Vector2(-450f, 110f), new Vector2(420f, 80f));
+            title.alignment = TextAlignmentOptions.MidlineLeft;
+
+            TextMeshProUGUI body = CreateText(
+                window.transform, "Body", DialogueSampleBody, DialogueBodyFontSize, textColor,
+                new Vector2(0f, -40f), new Vector2(1300f, 200f));
+            body.textWrappingMode = TextWrappingModes.Normal;
 
             SetObject(panel, "_title", title);
             SetObject(panel, "_body", body);
