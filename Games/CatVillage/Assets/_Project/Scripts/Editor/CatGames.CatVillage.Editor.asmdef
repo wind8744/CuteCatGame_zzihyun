@@ -4,6 +4,7 @@
   "references": [
     "CatGames.CatVillage",
     "CatGames.Core",
+    "CatGames.Cats",
     "Unity.TextMeshPro",
     "UnityEngine.UI",
     "Unity.InputSystem",

@@ -6,6 +6,7 @@
     "UnityEditor.TestRunner",
     "CatGames.CatVillage",
     "CatGames.Core",
+    "CatGames.Cats",
     "UnityEngine.UI",
     "Unity.InputSystem",
     "Unity.TextMeshPro",
