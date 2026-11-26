@@ -7,7 +7,7 @@
 
 | 게임 | 장르 | 폴더 | 상태 |
 |---|---|---|---|
-| 고양이 마을 (CatVillage) | 생활·농장 시뮬레이션 + 방치형 | `Games/CatVillage` | M3 완료 (농사: 밭 갈기, 씨앗, 물 주기, 수확, 가방). [기획서](Docs/CatVillage.md) |
+| 고양이 마을 (CatVillage) | 생활·농장 시뮬레이션 + 방치형 | `Games/CatVillage` | M4 완료 (경제와 방치: 출하 상자, 씨앗 가게, 재화, 오프라인 진행). [기획서](Docs/CatVillage.md) |
 
 ## 공통 패키지
 
