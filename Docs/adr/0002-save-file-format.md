@@ -19,7 +19,9 @@ M2 에서 `com.catgames.core` 에 세이브 시스템을 올렸다. `JsonUtility
 - 섹션의 주인은 자기가 쓸 수 없는 값(예: 1 보다 작은 날짜, 빈 지역 id)을 만나면 던진다. 조용히 기본값으로 고쳐 쓰지 않는다. 설정이나 지도가 바뀌면 정상 저장도 벗어날 수 있는 범위만 잘라 넣는다.
 - 주인이 가진 수(재화)가 설정의 상한을 넘으면 던지지 않고 상한으로 자른다. 주인이 스스로 쓰지 않는 값(음수, 0 개짜리 항목, 같은 id 의 항목 둘)은 던진다.
 - 엔벨로프의 `_savedAtUnix` 는 M4 부터 오프라인 진행의 기준 시각으로 읽힌다 (형식은 그대로다). 이 값을 0 으로 쓰거나 지금이 아닌 시각으로 쓰는 저장 경로를 만들지 않는다. 0 은 "저장 시각 없음"이고 오프라인 진행을 하지 않는다.
-- 골든 테스트(`Save_WritesExactGoldenText`, `Load_GoldenV1File_RestoresSections`, 게임의 `SaveDataTests`, `Relaunch_GoldenV1File_Loads`, M3 의 `FarmSaveDataTests`, `FarmSaveCodecTests`, `InventorySaveCodecTests`, `Relaunch_GoldenM3Sections_RestoresFarmAndBag`, `Relaunch_GoldenM2File_HasEmptyFarmAndStarterKit`, M4 의 `EconomySaveDataTests`, `EconomySaveCodecTests`, `Relaunch_GoldenM4Economy_RestoresCoinsAndBin`, `Relaunch_GoldenM3Sections_HasZeroCoinsAndEmptyBin`)의 문자열은 고치지 않는다. 깨지면 버전을 올리라는 신호다.
+- 날짜를 담는 필드는 1 부터의 날짜이고 0 은 "없음"이다 (M5 의 `residents._lastTalkDay`, `_lastGiftDay`). "오늘 이미 했는가"는 그 날짜가 오늘과 같은가로 판정하고, 하루의 끝에 지우는 필드를 두지 않는다.
+- 주인의 목록에 이 빌드가 모르는 id 가 있으면 그 항목만 건너뛰고, 이 빌드가 아는 id 가 목록에 없으면 기본값이다 (콘텐츠가 늘거나 준 빌드 사이를 오간다). 다만 주인이 언제나 한 개 이상을 쓰는 목록이 통째로 비어 있으면 깨진 것으로 보고 던진다 (`inventory._slots`, `residents._residents`: `JsonUtility` 가 타입이 어긋난 목록을 빈 목록으로 읽기 때문이다). 주민의 id 는 `CatDefinition` 의 코드 이름이라 로스터의 이름을 바꾸면 저장이 끊긴다.
+- 골든 테스트(`Save_WritesExactGoldenText`, `Load_GoldenV1File_RestoresSections`, 게임의 `SaveDataTests`, `Relaunch_GoldenV1File_Loads`, M3 의 `FarmSaveDataTests`, `FarmSaveCodecTests`, `InventorySaveCodecTests`, `Relaunch_GoldenM3Sections_RestoresFarmAndBag`, `Relaunch_GoldenM2File_HasEmptyFarmAndStarterKit`, M4 의 `EconomySaveDataTests`, `EconomySaveCodecTests`, `Relaunch_GoldenM4Economy_RestoresCoinsAndBin`, `Relaunch_GoldenM3Sections_HasZeroCoinsAndEmptyBin`, M5 의 `ResidentSaveDataTests`, `ResidentSaveCodecTests`, `Relaunch_GoldenM5Residents_RestoresPointsAndDays`, `Relaunch_GoldenM4Sections_StartsEveryoneAtZero`)의 문자열은 고치지 않는다. 깨지면 버전을 올리라는 신호다.
 
 ## 대안
 - 체크섬 헤더와 세 세대 보관: 지금의 저장 내용(정수 넷과 문자열 하나)에는 과하다. 기기에서 조용한 손상이 보고되면 `_formatVersion` 2 로 넣는다.

@@ -79,7 +79,8 @@ Shared/com.catgames.core/
 | `core` | `ISaveable`, `SaveSystem` 세이브 시스템 (`CatGames.Core.Save`) | 완료 |
 | `core` | `CatLog` 로깅 래퍼 (`CatGames.Core`) | 완료 |
 | `core` | 오브젝트 풀 (`Pooling`), 오디오 (`Audio`) | 예정 |
-| `cats` | `CatDefinition` ScriptableObject | 예정 |
+| `cats` | `CatDefinition` ScriptableObject | 완료 (`CatGames.Cats`: 코드 이름, 표기, 털 색·무늬 색, 성격 태그. 로스터의 에셋은 `Runtime/Roster/SO_Cat_<Name>`) |
+| `cats` | 표정 세트, 음성 세트, 스킨 목록, 눈 색 (`CatDefinition` 의 필드) | 예정 |
 | `cats` | `CatFace` 표정 컴포넌트, 표준 애니메이터 | 예정 |
 | `ui` | 팝업, 토스트, 세이프에어리어, 로딩 화면 | 예정 |
 | `services` | 광고 / IAP / 분석 / 알림 인터페이스 | 예정 |
@@ -361,7 +362,7 @@ namespace CatGames.CatRunner.Gameplay
 
 > `CatDefinition`, `CatFace`는 목표 설계다. 구현 여부는 §2.2 표를 확인한다.
 
-- `CatDefinition` (ScriptableObject): 이름, 종(털 색·무늬), 성격 태그, 기본 표정 세트, 음성(SFX) 세트, 스킨 목록. 모든 게임은 이 SO를 그대로 쓰고 게임별 능력치는 **별도 SO로 확장**한다 (`CatRunnerStats`가 `CatDefinition`을 참조).
+- `CatDefinition` (ScriptableObject): 이름, 종(털 색·무늬), 성격 태그, 기본 표정 세트, 음성(SFX) 세트, 스킨 목록. 모든 게임은 이 SO를 그대로 쓰고 게임별 능력치는 **별도 SO로 확장**한다 (`CatRunnerStats`가 `CatDefinition`을 참조). 지금 있는 필드는 §2.2 표를 본다. 에셋은 패키지의 `CatRosterBuilder` 가 로스터 문서에서 옮겨 만든다 (게임의 빌더가 패키지에 쓰지 않는다).
 - 표준 애니메이션 상태 이름 (모든 고양이 애니메이터가 반드시 가짐): `Idle`, `Walk`, `Run`, `Jump`, `Fall`, `Land`, `Happy`, `Sad`, `Sleep`, `Hurt`. 게임 고유 상태는 추가만 하고 표준 상태를 빼지 않는다.
 - 표준 표정: `Neutral`, `Happy`, `Surprised`, `Sleepy`, `Angry`, `Love`. `CatFace` 컴포넌트로 교체한다.
 - 고양이 울음 SFX는 고양이별로 `SFX_<Cat>_Meow`, `SFX_<Cat>_Purr`, `SFX_<Cat>_Hiss` 최소 3종.

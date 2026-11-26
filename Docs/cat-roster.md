@@ -15,3 +15,4 @@
 - 코드 이름은 영어 PascalCase, 표기는 한국어.
 - 각 고양이는 표준 표정 6종(`Neutral`, `Happy`, `Surprised`, `Sleepy`, `Angry`, `Love`)과 SFX 3종(`Meow`, `Purr`, `Hiss`)을 갖습니다.
 - 게임 고유 능력치는 게임 프로젝트의 SO에서 `CatDefinition`을 참조해 확장합니다. 이 문서에는 적지 않습니다.
+- `SO_Cat_<Name>` 은 `com.catgames.cats` 의 `Runtime/Roster/` 에 있고 패키지의 `CatRosterBuilder` 가 만듭니다. 그 표의 이름·표기·성격은 이 문서를 옮긴 것이고, 털 색의 수치는 이 문서의 외형 낱말(흰색, 삼색, 검은색)에 맞춰 그 표가 정한 값입니다. 고양이를 더하거나 고치면 이 문서를 먼저 고치고 그 표를 맞춘 뒤 다시 실행합니다 (`CatRosterTests` 가 둘이 맞는지 봅니다).
