@@ -49,7 +49,7 @@ namespace CatGames.CatVillage.Editor.Tests
         private const int ItemCount = 8;
         private const int SeedCount = 3;
         private const int MaxCoins = 999999;
-        private const int AwayDaySeconds = 540;
+        private const int AwayDaySeconds = 1800;
         private const int MaxAwayDays = 3;
 
         // 재화 상한이 에셋 파일에 쓰인 모양. 뒤에 값이 붙는다.
@@ -199,17 +199,16 @@ namespace CatGames.CatVillage.Editor.Tests
         }
 
         [Test]
-        public void DaySettings_AwayValues_MatchAwakeDayLength()
+        public void DaySettings_AwayValues_MatchProductDecision()
         {
             var settings = AssetDatabase.LoadAssetAtPath<DaySettings>(DaySettingsAssetPath);
             Assert.IsTrue(settings != null, "에셋이 없다: " + DaySettingsAssetPath);
 
-            // 앱을 꺼 둔 동안의 하루는 깨어 있는 하루(일어나서 강제로 잠들 때까지)와 같은 실제 시간이다.
-            // 하루의 길이를 바꾸면 빌더가 이 값을 함께 다시 계산한다.
+            // 앱을 꺼 둔 동안의 하루는 30분이다. 깨어 있는 하루보다 길어야 잠깐 자리를 비운 것으로 날이 넘어가지 않는다.
             int awakeDaySeconds = Mathf.RoundToInt(
                 (settings.BedtimeMinute - settings.WakeMinute) * settings.SecondsPerGameMinute);
             Assert.AreEqual(AwayDaySeconds, settings.AwayDaySeconds);
-            Assert.AreEqual(awakeDaySeconds, settings.AwayDaySeconds, "오프라인 하루가 깨어 있는 하루의 길이와 다르다");
+            Assert.Greater(settings.AwayDaySeconds, awakeDaySeconds, "오프라인 하루가 깨어 있는 하루보다 짧다");
             Assert.AreEqual(MaxAwayDays, settings.MaxAwayDays);
         }
 

@@ -17,7 +17,7 @@ MonoBehaviour:
   _secondsPerGameMinute: 0.5
   _clockStepMinutes: 10
   _sleepFadeSeconds: 0.6
-  _awayDaySeconds: 540
+  _awayDaySeconds: 1800
   _maxAwayDays: 3
   _outdoorLight:
     serializedVersion: 2

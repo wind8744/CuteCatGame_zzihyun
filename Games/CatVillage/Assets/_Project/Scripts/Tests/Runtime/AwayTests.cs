@@ -62,8 +62,8 @@ namespace CatGames.CatVillage.Tests
         private const long JustUnderOneDayAway = DaySeconds - 1L;
         private const long ClockMovedBackSeconds = 100000L;
 
-        // 하루에 못 미치는 틈. 다섯 번이면 합이 하루를 넘는다 (1000초).
-        private const int SmallStepSeconds = 200;
+        // 하루에 못 미치는 틈. 다섯 번이면 합이 하루를 넘는다 (3000초).
+        private const int SmallStepSeconds = 600;
         private const int SmallStepCount = 5;
 
         // 새 게임의 첫 날짜와, 아침에 깨는 시각·하루의 끝 (분). SO_DaySettings_Main 의 값과 같다.

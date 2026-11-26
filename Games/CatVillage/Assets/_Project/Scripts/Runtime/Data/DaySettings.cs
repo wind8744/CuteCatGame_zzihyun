@@ -12,7 +12,7 @@ namespace CatGames.CatVillage.Data
         [SerializeField, Min(0.01f)] private float _secondsPerGameMinute = 0.5f;
         [SerializeField, Min(1)] private int _clockStepMinutes = 10;
         [SerializeField, Min(0f)] private float _sleepFadeSeconds = 0.6f;
-        [SerializeField, Min(1)] private int _awayDaySeconds = 540;
+        [SerializeField, Min(1)] private int _awayDaySeconds = 1800;
         [SerializeField, Min(0)] private int _maxAwayDays = 3;
 
         [Header("Light")]
@@ -40,7 +40,7 @@ namespace CatGames.CatVillage.Data
         /// <summary>잠들 때와 깰 때의 페이드 길이 (초).</summary>
         public float SleepFadeSeconds => _sleepFadeSeconds;
 
-        /// <summary>앱을 꺼 둔 동안 하루가 넘어가는 데 걸리는 실제 시간 (초). 깨어 있는 하루의 길이와 같게 둔다.</summary>
+        /// <summary>앱을 꺼 둔 동안 하루가 넘어가는 데 걸리는 실제 시간 (초). 깨어 있는 하루보다 길게 둔다.</summary>
         public int AwayDaySeconds => _awayDaySeconds;
 
         /// <summary>앱을 꺼 둔 동안 한 번에 넘어가는 날의 상한. 0 이면 넘어가지 않는다.</summary>

@@ -8,7 +8,7 @@ namespace CatGames.CatVillage.Editor.Tests
 {
     /// <summary>
     /// 실제 시각의 틈을 넘길 날 수로 바꾸는 규칙을 Unity 없이 확인한다.
-    /// 하루는 540초, 한 번에 넘기는 상한은 3일로 만든다 (에셋의 값과 같다).
+    /// 하루는 540초, 한 번에 넘기는 상한은 3일로 만든다 (계산하기 쉬운 값이다. 에셋의 하루는 더 길다).
     /// </summary>
     public sealed class AwayTrackerTests
     {

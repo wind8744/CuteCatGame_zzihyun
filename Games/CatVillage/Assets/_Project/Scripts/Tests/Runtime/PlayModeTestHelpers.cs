@@ -33,7 +33,7 @@ namespace CatGames.CatVillage.Tests
         public const int BagSlotCount = 8;
 
         /// <summary>자리를 비운 하루로 세는 실제 시간(초). SO_DaySettings_Main 의 값과 같다.</summary>
-        public const int AwayDaySeconds = 540;
+        public const int AwayDaySeconds = 1800;
 
         /// <summary>자리를 비운 사이에 넘어가는 날 수의 상한. SO_DaySettings_Main 의 값과 같다.</summary>
         public const int MaxAwayDays = 3;
