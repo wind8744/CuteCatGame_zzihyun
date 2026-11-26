@@ -71,6 +71,14 @@ namespace CatGames.CatVillage.Tests
             stamped.Register(new TestSaveable(ProbeSectionId, 1, "{}"));
             Assert.IsTrue(stamped.Save(), "임시 루트에 저장하지 못했다");
             Assert.AreEqual(FixedNowUnix, stamped.SavedAtUnix, "SaveSystem 이 등록된 WallClock 이 아닌 시계로 저장 시각을 찍었다");
+
+            // 세이브만 먼저 올라 있어도 시계는 따로 올린다 (등록이 SaveSystem 분기의 밖이다).
+            Services.Clear();
+            var preRegistered = new SaveSystem(Path.Combine(root, GameServices.SaveFolderName), () => FixedNowUnix);
+            Services.Register(preRegistered);
+            GameServices.EnsureRegistered(null);
+            Assert.IsTrue(Services.IsRegistered<WallClock>(), "SaveSystem 이 먼저 올라 있으면 WallClock 을 올리지 않는다");
+            Assert.AreSame(preRegistered, Services.Get<SaveSystem>(), "먼저 올라 있던 SaveSystem 을 바꿔 끼웠다");
             yield break;
         }
     }

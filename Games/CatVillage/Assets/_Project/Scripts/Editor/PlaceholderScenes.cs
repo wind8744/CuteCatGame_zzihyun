@@ -39,6 +39,12 @@ namespace CatGames.CatVillage.Editor
         private const float HotbarSlotPitch = 128f;
         private const float HotbarPadding = 12f;
 
+        // 강조색 (노랑). 핫바의 선택 표시와 가게의 Buy 버튼 바탕이 함께 쓴다.
+        // Color32 는 const 가 될 수 없어 성분을 상수로 둔다 (빌더에는 static 필드를 두지 않는다).
+        private const byte AccentRed = 255;
+        private const byte AccentGreen = 214;
+        private const byte AccentBlue = 102;
+
         // 안내는 핫바의 윗변에서 이만큼 위에 뜬다.
         private const float NoticeGap = 16f;
 
@@ -438,7 +444,8 @@ namespace CatGames.CatVillage.Editor
                 button.targetGraphic = slot;
 
                 // 선택 표시는 첫째 자식이라 아이콘과 수량 아래에 깔린다.
-                Image selection = CreateImage(slot.transform, "Selection", new Color32(255, 214, 102, 255));
+                Image selection = CreateImage(
+                    slot.transform, "Selection", new Color32(AccentRed, AccentGreen, AccentBlue, 255));
                 Stretch(selection.rectTransform);
                 selection.raycastTarget = false;
                 selection.enabled = false;
@@ -539,9 +546,11 @@ namespace CatGames.CatVillage.Editor
                     new Vector2(-100f, 0f), new Vector2(160f, 80f));
                 price.alignment = TextAlignmentOptions.MidlineLeft;
 
-                // 버튼의 색 전환은 기본값이다. 값이 모자라 꺼진 버튼이 흐려져 보인다.
+                // 버튼의 바탕은 줄의 판과 다른 강조색이다 (CreateButton 의 바탕은 줄의 판과 같은 색이라 켜진 버튼이 보이지 않는다).
+                // 색 전환은 기본값이다. 값이 모자라 꺼진 버튼은 같은 색이 옅어져 켜진 버튼보다 흐리게 보인다.
                 Button buyButton = CreateButton(row.transform, "BuyButton", "Buy",
                     new Vector2(310f, 0f), new Vector2(260f, 110f));
+                buyButton.targetGraphic.color = new Color32(AccentRed, AccentGreen, AccentBlue, 255);
 
                 rows.Add(row.gameObject);
                 rowIcons.Add(icon);

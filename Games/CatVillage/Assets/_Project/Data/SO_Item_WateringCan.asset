@@ -18,3 +18,5 @@ MonoBehaviour:
   _maxStack: 1
   _startingCount: 1
   _crop: {fileID: 0}
+  _buyPrice: 0
+  _sellPrice: 0

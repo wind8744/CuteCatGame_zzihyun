@@ -448,6 +448,45 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
+        public IEnumerator ShopRequested_DuringRegionTransition_IsIgnored()
+        {
+            yield return LoadGame();
+            Time.timeScale = FastTimeScale;
+            RegionPortal portal = World.CurrentRegion.GetComponentInChildren<RegionPortal>();
+            Assert.IsTrue(portal != null, "시작 지역에 포털이 없다");
+            Assert.IsTrue(Player.RequestMoveTo(portal.transform.position), "포털까지 가는 길을 찾지 못했다");
+            yield return PlayModeTestHelpers.WaitUntil(() => World.IsTransitioning, "지역 전환 시작");
+
+            // 전환 중임을 확인한 그 프레임에 요청을 낸다.
+            Assert.IsTrue(World.IsTransitioning, "전제: 아직 지역 전환 중이다");
+
+            RequestShop();
+
+            // 가게 창은 요청과 같은 호출 안에서 뜬다. 받아들여졌다면 여기서 보인다.
+            Assert.IsFalse(Shop.IsOpen, "지역 전환 중인데 가게 창이 떴다");
+            Assert.IsFalse(Cycle.IsBusy, "지역 전환 중인데 가게 요청이 흐름을 잠갔다");
+            Assert.IsTrue(Player.enabled, "지역 전환 중인데 가게 요청이 입력을 잠갔다");
+
+            // 잠자기의 패널은 같은 호출 안에서 뜨지 않으므로 흐름의 상태로 본다. 막은 전환이 쓰고 있어 여기서는 보지 않는다.
+            RequestSleep(false);
+            Assert.IsFalse(Cycle.IsBusy, "지역 전환 중인데 잠자기 요청이 흐름을 잠갔다");
+            RequestSleep(true);
+            Assert.IsFalse(Cycle.IsBusy, "지역 전환 중인데 강제 취침 요청이 흐름을 잠갔다");
+
+            yield return PlayModeTestHelpers.WaitUntil(() => !World.IsTransitioning, "지역 전환이 끝남");
+            yield return PlayModeTestHelpers.WaitForRealSeconds(NothingHappensSeconds);
+
+            // 버려진 요청이 줄 서 있다가 전환이 끝난 뒤에 시작되지 않는다. 배속 8 이라 분은 단언하지 않는다.
+            Assert.IsFalse(Shop.IsOpen, "버려진 요청이 전환이 끝난 뒤에 가게 창을 띄웠다");
+            Assert.IsFalse(SleepConfirm.IsOpen, "버려진 요청이 전환이 끝난 뒤에 잠자기 확인 패널을 띄웠다");
+            Assert.IsFalse(SummaryPanel.IsOpen, "버려진 요청이 전환이 끝난 뒤에 정산 패널을 띄웠다");
+            Assert.IsFalse(Cycle.IsBusy, "전환이 끝난 뒤에 흐름이 시작됐다");
+            Assert.AreEqual(0f, FaderAlpha, "전환이 끝난 뒤에 화면이 어두워지고 있다");
+            Assert.AreEqual(FirstDay, Cycle.Day, "버려진 잠자기 요청이 하루를 넘겼다");
+            Assert.AreEqual(FarmRegionId, World.CurrentRegion.Id, "전환이 끝났는데 포털 건너편의 지역이 아니다");
+        }
+
+        [UnityTest]
         public IEnumerator Shop_OpenAtLastMinute_DayEndsOnlyAfterClose()
         {
             yield return LoadGameFrozen();

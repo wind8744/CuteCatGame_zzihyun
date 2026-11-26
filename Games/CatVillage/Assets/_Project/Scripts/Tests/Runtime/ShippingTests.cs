@@ -101,6 +101,9 @@ namespace CatGames.CatVillage.Tests
         private const int NearCapCoins = 999990;
         private const string CappedEarnedText = "9";
 
+        // 재화가 이미 상한일 때: 상자의 Catnip 3 (SaleCatnipCount) 이 팔리지만 는 재화는 0 이다.
+        private const string AtCapShippedText = "3";
+
         // 13·14번: 상자의 Catnip 2 (25 씩) 가 팔려 50.
         private const int PairCatnipCount = 2;
         private const int PairEarnedCoins = 50;
@@ -412,6 +415,39 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(2, summary.Lines.Count, "정산 줄은 출하와 수입 둘이어야 한다");
             AssertLine(summary, 0, ShippedLabel, OneText);
             AssertLine(summary, 1, EarnedLabel, CappedEarnedText);
+        }
+
+        [UnityTest]
+        public IEnumerator DayEnded_CoinsAlreadyAtCap_ListsShippedWithoutEarned()
+        {
+            yield return LoadBesideBin(
+                null,
+                PlayModeTestHelpers.EconomyJson(
+                    PlayModeTestHelpers.MaxCoins, PlayModeTestHelpers.SlotJson(CatnipItemId, SaleCatnipCount)));
+            Assert.AreEqual(PlayModeTestHelpers.MaxCoins, Economy.Coins, "전제: 재화가 이미 상한이다");
+            Assert.AreEqual(SaleCatnipCount, Economy.ShippedCount, "전제: 상자에 Catnip 셋이 들어 있다");
+
+            // 구독하는 동안 프레임을 넘기지 않으므로 finally 가 반드시 해제한다.
+            EventBus bus = Services.Get<EventBus>();
+            DaySummary summary;
+            _coinsChangedCount = 0;
+            bus.Subscribe<CoinsChanged>(OnCoinsChanged);
+            try
+            {
+                summary = PublishDayEnded();
+            }
+            finally
+            {
+                // 버스는 테스트 사이에 살아남는다. 구독을 남기지 않는다.
+                bus.Unsubscribe<CoinsChanged>(OnCoinsChanged);
+            }
+
+            // 상자는 팔려 비지만 재화는 하나도 늘지 않는다. 출하 줄만 나오고 수입 줄은 없다.
+            Assert.AreEqual(1, summary.Lines.Count, "는 재화가 없으면 정산 줄은 출하 하나여야 한다");
+            AssertLine(summary, 0, ShippedLabel, AtCapShippedText);
+            Assert.AreEqual(PlayModeTestHelpers.MaxCoins, Economy.Coins, "재화가 상한에서 벗어났다");
+            Assert.AreEqual(0, Economy.ShippedCount, "팔았는데 상자가 비지 않았다");
+            Assert.AreEqual(0, _coinsChangedCount, "재화가 그대로인데 CoinsChanged 가 나왔다");
         }
 
         [UnityTest]

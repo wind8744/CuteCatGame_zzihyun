@@ -46,6 +46,9 @@ namespace CatGames.CatVillage.Editor.Tests
         private const int NegativeCoins = -5;
         private const int WrongTypedBinCoins = 50;
 
+        // 가방의 묶음(99)보다 큰 수. 상자는 같은 수확물의 여러 칸을 한 항목에 합친다.
+        private const int CountAboveMaxStack = 250;
+
         [Test]
         public void Capture_WalletAndBin_MatchesGoldenV1()
         {
@@ -165,6 +168,24 @@ namespace CatGames.CatVillage.Editor.Tests
                 default:
                     throw new ArgumentException("모르는 종류: " + kind, nameof(kind));
             }
+        }
+
+        [Test]
+        public void Restore_CountAboveMaxStack_KeepsCount()
+        {
+            Wallet wallet = CreateWallet();
+            var shipment = new Shipment();
+            var data = new EconomySaveData(
+                ValidCoins,
+                new List<ShipmentEntrySaveData> { new ShipmentEntrySaveData(CatnipId, CountAboveMaxStack) });
+            Assert.Greater(CountAboveMaxStack, GetMaxStack(CatnipId), "전제: 넣는 수가 가방의 묶음보다 크다");
+
+            // 상자는 가방과 달리 묶음에 매이지 않는다. 자르지 않고, 고친 곳으로 세지도 않는다.
+            Assert.AreEqual(0, EconomySaveCodec.Restore(data, wallet, shipment, GetMaxStack));
+
+            Assert.AreEqual(ValidCoins, wallet.Coins);
+            Assert.AreEqual(1, shipment.EntryCount);
+            AssertEntry(shipment, 0, CatnipId, CountAboveMaxStack);
         }
 
         [Test]

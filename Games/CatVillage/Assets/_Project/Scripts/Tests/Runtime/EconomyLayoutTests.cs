@@ -285,6 +285,12 @@ namespace CatGames.CatVillage.Tests
                     // 크기는 로컬 rect(캔버스 단위)로 잰다.
                     Assert.GreaterOrEqual(buy.rect.width, MinBuyButtonWidth, child.name + "/" + BuyButtonName + " 의 폭이 너무 좁다");
                     Assert.GreaterOrEqual(buy.rect.height, MinBuyButtonHeight, child.name + "/" + BuyButtonName + " 의 높이가 너무 낮다");
+
+                    // 버튼의 바탕은 줄의 판과 색이 다르다. 같으면 켜진 버튼의 모양이 보이지 않고 꺼진 버튼만 상자로 드러난다.
+                    Assert.IsTrue(child.TryGetComponent(out Image rowPlate), child.name + " 에 Image 가 없다");
+                    Assert.IsTrue(buy.TryGetComponent(out Image buyPlate), child.name + "/" + BuyButtonName + " 에 Image 가 없다");
+                    Assert.AreNotEqual(
+                        rowPlate.color, buyPlate.color, child.name + "/" + BuyButtonName + " 의 바탕색이 줄의 판과 같다");
                 }
 
                 var close = (RectTransform)FindChild(window, CloseButtonName);

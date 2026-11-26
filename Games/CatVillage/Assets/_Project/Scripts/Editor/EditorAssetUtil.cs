@@ -42,6 +42,8 @@ namespace CatGames.CatVillage.Editor
                 AssetDatabase.CreateAsset(asset, path);
             }
 
+            // 넣는 값이 코드의 기본값과 같으면 SerializedObject 가 변경으로 보지 않아 새 필드가 파일에 쓰이지 않는다. 언제나 저장 대상으로 둔다.
+            EditorUtility.SetDirty(asset);
             return asset;
         }
 

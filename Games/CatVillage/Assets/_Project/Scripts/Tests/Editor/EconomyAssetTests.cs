@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Tilemaps;
@@ -50,6 +51,9 @@ namespace CatGames.CatVillage.Editor.Tests
         private const int MaxCoins = 999999;
         private const int AwayDaySeconds = 540;
         private const int MaxAwayDays = 3;
+
+        // 재화 상한이 에셋 파일에 쓰인 모양. 뒤에 값이 붙는다.
+        private const string MaxCoinsFieldPrefix = "_maxCoins: ";
 
         // 칸 좌표는 빌더의 지도(PlaceholderRegions)에서 왼쪽 아래를 (0, 0) 으로 센 값이다.
         // 출하 상자는 Farm 의 집 오른쪽 옆, 가게 좌판은 Village 의 왼쪽 집 앞 길가다.
@@ -186,6 +190,12 @@ namespace CatGames.CatVillage.Editor.Tests
             Assert.IsTrue(settings != null, "에셋이 없다: " + GameSettingsAssetPath);
 
             Assert.AreEqual(MaxCoins, settings.MaxCoins);
+
+            // 값이 파일에도 쓰여 있어야 한다. 없으면 위의 단언은 에셋이 아니라 코드의 기본값을 본 것이다.
+            StringAssert.Contains(
+                MaxCoinsFieldPrefix + Text(MaxCoins),
+                File.ReadAllText(Path.Combine(Path.GetDirectoryName(Application.dataPath), GameSettingsAssetPath)),
+                "재화 상한이 에셋 파일에 쓰여 있지 않다: " + GameSettingsAssetPath);
         }
 
         [Test]
