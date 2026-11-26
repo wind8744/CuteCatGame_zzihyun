@@ -41,6 +41,21 @@ namespace CatGames.CatVillage.Tests
         /// <summary>재화의 상한. SO_GameSettings_Main 의 값과 같다.</summary>
         public const int MaxCoins = 999999;
 
+        /// <summary>그날의 첫 대화가 주는 호감도 점수. SO_FriendshipSettings_Main 의 값과 같다.</summary>
+        public const int TalkPoints = 10;
+
+        /// <summary>보통인 선물이 주는 호감도 점수. SO_FriendshipSettings_Main 의 값과 같다.</summary>
+        public const int NeutralGiftPoints = 20;
+
+        /// <summary>좋아하는 선물이 주는 호감도 점수. SO_FriendshipSettings_Main 의 값과 같다.</summary>
+        public const int LikedGiftPoints = 40;
+
+        /// <summary>아주 좋아하는 선물이 주는 호감도 점수. SO_FriendshipSettings_Main 의 값과 같다.</summary>
+        public const int LovedGiftPoints = 80;
+
+        /// <summary>호감도 점수의 상한 (단계당 100 x 최고 5단계). SO_FriendshipSettings_Main 의 값과 같다.</summary>
+        public const int MaxFriendshipPoints = 500;
+
         private const float CaptureCanvasDistance = 1f;
 
         // 새 게임의 가방(시작 물품): 도구 둘은 하나씩, 씨앗 셋은 여섯 개씩, 나머지는 빈 칸. 카탈로그 에셋의 값과 같다.
@@ -329,6 +344,33 @@ namespace CatGames.CatVillage.Tests
                 }
 
                 builder.Append(entryJsons[i]);
+            }
+
+            builder.Append("]}");
+            return builder.ToString();
+        }
+
+        /// <summary>세이브 섹션 "residents" 버전 1 의 주민 하나. 받은 날이 0 이면 받은 적이 없다.</summary>
+        public static string ResidentJson(string id, int points, int lastTalkDay, int lastGiftDay)
+        {
+            return "{\"_id\":\"" + id + "\",\"_points\":" + points.ToString(CultureInfo.InvariantCulture)
+                + ",\"_lastTalkDay\":" + lastTalkDay.ToString(CultureInfo.InvariantCulture)
+                + ",\"_lastGiftDay\":" + lastGiftDay.ToString(CultureInfo.InvariantCulture) + "}";
+        }
+
+        /// <summary>세이브 섹션 "residents" 버전 1 의 JSON. 주민은 ResidentJson 으로 만든다.</summary>
+        public static string ResidentsJson(params string[] residentJsons)
+        {
+            int residentCount = residentJsons == null ? 0 : residentJsons.Length;
+            var builder = new StringBuilder("{\"_residents\":[");
+            for (int i = 0; i < residentCount; i++)
+            {
+                if (i > 0)
+                {
+                    builder.Append(',');
+                }
+
+                builder.Append(residentJsons[i]);
             }
 
             builder.Append("]}");

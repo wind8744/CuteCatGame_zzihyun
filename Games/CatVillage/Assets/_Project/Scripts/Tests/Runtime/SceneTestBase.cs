@@ -58,6 +58,13 @@ namespace CatGames.CatVillage.Tests
         protected const string BuyButtonName = "BuyButton";
         protected const string ShopRowNamePrefix = "Row";
 
+        // UI_Hud 아래의 대사 창과 그 판, 주민 셋의 id (고양이의 코드 이름).
+        protected const string DialogueName = "UI_Dialogue";
+        protected const string DialogueWindowName = "Window";
+        protected const string MochiId = "Mochi";
+        protected const string NabiId = "Nabi";
+        protected const string KkamiId = "Kkami";
+
         // 정산 패널이 그동안 화면으로 열렸을 때의 제목.
         protected const string AwayTitle = "While you were away";
 
@@ -69,6 +76,9 @@ namespace CatGames.CatVillage.Tests
 
         // 화면을 가리는 막(ScreenFader)의 CanvasGroup. BindGame 이 찾아 둔다.
         private CanvasGroup _faderGroup;
+
+        // 씬의 주민 오브젝트 (꺼진 것 포함). BindGame 이 찾아 둔다.
+        private Resident[] _residentObjects;
 
         /// <summary>이 테스트의 세이브 폴더. 테스트가 끝나면 지운다.</summary>
         protected string SaveDirectory { get; private set; }
@@ -109,6 +119,12 @@ namespace CatGames.CatVillage.Tests
 
         /// <summary>시계 옆의 재화 표시.</summary>
         protected CoinsHud CoinsDisplay { get; private set; }
+
+        /// <summary>호감도의 주인. 주민을 놓고 걷게 하고 대화를 실행한다.</summary>
+        protected ResidentController Residents { get; private set; }
+
+        /// <summary>대사 창. 씬에는 꺼진 채로 있다.</summary>
+        protected ModalPanel DialoguePanel { get; private set; }
 
         /// <summary>
         /// 화면을 가리는 막의 투명도 (ScreenFader 의 CanvasGroup.alpha). 걷혀 있으면 0, 다 가렸으면 1.
@@ -227,7 +243,7 @@ namespace CatGames.CatVillage.Tests
 
         /// <summary>
         /// 이미 떠 있는 Game 씬에서 World, Cycle, Player, Mover, Farm, Bag, Hotbar, Notice, Saver, Economy, Shop, CoinsDisplay,
-        /// 화면을 가리는 막, 두 패널을 찾고 첫 지역이 뜰 때까지 기다린다. 하나라도 없으면 실패한다.
+        /// Residents, 화면을 가리는 막, 두 패널과 DialoguePanel 을 찾고 첫 지역이 뜰 때까지 기다린다. 하나라도 없으면 실패한다.
         /// </summary>
         protected IEnumerator BindGame()
         {
@@ -259,12 +275,18 @@ namespace CatGames.CatVillage.Tests
             Assert.IsNotNull(Shop, "게임 씬에 켜진 ShopPanel 이 없다" + RebuildHint);
             Assert.IsNotNull(CoinsDisplay, "게임 씬에 켜진 CoinsHud 가 없다" + RebuildHint);
 
+            // 주민의 주인도 빌더가 씬에 넣는다. 주민 오브젝트는 꺼진 채로 저장되므로 꺼진 것까지 찾는다.
+            Residents = Object.FindAnyObjectByType<ResidentController>();
+            Assert.IsNotNull(Residents, "게임 씬에 ResidentController 가 없다" + RebuildHint);
+            _residentObjects = Residents.GetComponentsInChildren<Resident>(true);
+
             ScreenFader fader = Object.FindAnyObjectByType<ScreenFader>();
             Assert.IsNotNull(fader, "게임 씬에 ScreenFader 가 없다");
             _faderGroup = fader.GetComponent<CanvasGroup>();
 
             SleepConfirm = PlayModeTestHelpers.FindPanel(HudCanvasName, SleepConfirmName);
             SummaryPanel = PlayModeTestHelpers.FindPanel(HudCanvasName, DaySummaryName);
+            DialoguePanel = PlayModeTestHelpers.FindPanel(HudCanvasName, DialogueName);
             yield return PlayModeTestHelpers.WaitUntil(() => World.CurrentRegion != null, "첫 지역이 뜸");
         }
 
@@ -495,6 +517,86 @@ namespace CatGames.CatVillage.Tests
             Assert.IsTrue(SummaryPanel.IsOpen, "닫을 정산 패널이 열려 있지 않다");
             PlayModeTestHelpers.Click(SummaryPanel, PrimaryButtonName);
             yield return PlayModeTestHelpers.WaitUntil(() => !Cycle.IsBusy, "정산을 닫은 뒤 잠자기 흐름이 끝남");
+        }
+
+        /// <summary>그 id 의 주민 오브젝트 (꺼져 있어도 찾는다). 없으면 실패한다.</summary>
+        protected Resident ResidentOf(string residentId)
+        {
+            for (int i = 0; i < _residentObjects.Length; i++)
+            {
+                if (_residentObjects[i].Id == residentId)
+                {
+                    return _residentObjects[i];
+                }
+            }
+
+            Assert.Fail("게임 씬에 주민이 없다: " + residentId + RebuildHint);
+            return null;
+        }
+
+        /// <summary>그 주민이 지금 지역에서 선 칸 (World.CurrentRegion.WorldToCell(위치)).</summary>
+        protected Vector2Int ResidentCell(string residentId)
+        {
+            return World.CurrentRegion.WorldToCell(ResidentOf(residentId).transform.position);
+        }
+
+        /// <summary>그 주민이 켜져 있으면 true (gameObject.activeInHierarchy).</summary>
+        protected bool IsResidentVisible(string residentId)
+        {
+            return ResidentOf(residentId).gameObject.activeInHierarchy;
+        }
+
+        /// <summary>대화를 요청한다 (그 주민 옆에 도착한 것과 같다): 버스에 TalkRequested 를 낸다.</summary>
+        protected static void RequestTalk(string residentId)
+        {
+            Services.Get<EventBus>().Publish(new TalkRequested(residentId));
+        }
+
+        /// <summary>
+        /// 대사 창을 버튼으로 닫고 흐름이 끝날 때까지(!Cycle.IsBusy) 기다린 뒤 닫혔는지 단언한다.
+        /// 누르기 전에 열려 있는지 단언한다 (닫을 것이 없는데 통과하지 않는다).
+        /// </summary>
+        protected IEnumerator CloseDialogue()
+        {
+            Assert.IsTrue(DialoguePanel.IsOpen, "닫을 대사 창이 열려 있지 않다");
+            PlayModeTestHelpers.Click(DialoguePanel, PrimaryButtonName);
+            yield return PlayModeTestHelpers.WaitUntil(() => !Cycle.IsBusy, "대사 창을 닫은 뒤 대화 흐름이 끝남");
+            Assert.IsFalse(DialoguePanel.IsOpen, "대사 창을 누르고 흐름이 끝났는데 창이 열려 있다");
+        }
+
+        /// <summary>
+        /// 저장을 심는다 (씬은 불러오지 않는다): clock (day, minuteOfDay), world (regionId, catCell),
+        /// 그리고 null 이 아닌 inventory, residents. 파일의 저장 시각은 부른 순간의 Now 다.
+        /// </summary>
+        protected void WriteResidentSave(
+            int day, int minuteOfDay, string regionId, Vector2Int catCell, string inventoryJson, string residentsJson)
+        {
+            var sections = new List<string>
+            {
+                "clock", PlayModeTestHelpers.ClockJson(day, minuteOfDay),
+                "world", PlayModeTestHelpers.WorldJson(regionId, catCell.x, catCell.y),
+            };
+            AddSection(sections, "inventory", inventoryJson);
+            AddSection(sections, "residents", residentsJson);
+
+            // 심은 파일은 다른 SaveSystem 이 썼다. 같은 폴더를 다시 읽어야 보인다 (Relaunch 나 RestartSaveSystem 이 한다).
+            PlayModeTestHelpers.WriteSave(SaveDirectory, Now, sections.ToArray());
+        }
+
+        /// <summary>
+        /// WriteResidentSave 뒤 Relaunch(Game). isFrozen 이면 [정지] 다.
+        /// 읽을 때 Error 나 Exception 로그를 내는 저장이면 부르기 전에 테스트 본문에서 LogAssert.Expect 를 둔다.
+        /// </summary>
+        protected IEnumerator LoadGameWithResidents(
+            bool isFrozen, int day, int minuteOfDay, string regionId, Vector2Int catCell, string inventoryJson, string residentsJson)
+        {
+            if (isFrozen)
+            {
+                FreezeTime();
+            }
+
+            WriteResidentSave(day, minuteOfDay, regionId, catCell, inventoryJson, residentsJson);
+            yield return Relaunch(SceneNames.Game);
         }
 
         // json 이 null 이면 그 섹션을 쓰지 않는다 (주인이 기본 상태로 시작한다).

@@ -1,0 +1,377 @@
+using System.Collections;
+using UnityEngine;
+using UnityEngine.TestTools;
+using NUnit.Framework;
+
+namespace CatGames.CatVillage.Tests
+{
+    /// <summary>
+    /// 주민에게 주는 선물을 Game 씬에서 확인한다: 고른 수확물 하나가 줄고 취향만큼 호감도가 오르며, 주민마다 하루 한 번이다.
+    /// 그날 이미 받았거나 고른 것이 수확물이 아니면 평소의 대화가 된다. 표시가 없는 테스트는 [정지] 다.
+    /// 준비는 시작 물품 뒤에 Pumpkin 2, Catnip 1, Carrot 1 을 든 가방이다 (여덟 칸이 다 찬다).
+    /// </summary>
+    public sealed class ResidentGiftTests : SceneTestBase
+    {
+        private const string VillageRegionId = "Village";
+
+        private const string HoeItemId = "Hoe";
+        private const string CatnipSeedsItemId = "CatnipSeeds";
+        private const string PumpkinItemId = "Pumpkin";
+        private const string CatnipItemId = "Catnip";
+        private const string CarrotItemId = "Carrot";
+
+        // 가방에 든 수. 도구는 하나, 씨앗은 여섯 개다.
+        private const int StarterToolCount = 1;
+        private const int StarterSeedCount = 6;
+        private const int CarriedPumpkinCount = 2;
+        private const int CarriedCatnipCount = 1;
+        private const int CarriedCarrotCount = 1;
+
+        // 선물 가방에서 Catnip 이 든 칸 (시작 다섯 칸 뒤의 둘째).
+        private const int CatnipSlot = 6;
+
+        // 대사 (SO_Resident_Mochi 의 값과 같다).
+        private const string MochiLovedGiftBodyLevelZero = "Pumpkin! My tummy loves you!\nFriendship 0 / 5";
+        private const string MochiLovedGiftBodyLevelOne = "Pumpkin! My tummy loves you!\nFriendship 1 / 5";
+        private const string MochiLovedGiftBodyLevelFive = "Pumpkin! My tummy loves you!\nFriendship 5 / 5";
+        private const string MochiLikedGiftBodyStart = "Yum! That hits the spot.\n";
+        private const string MochiNeutralGiftBodyStart = "Oh, thanks. I'll nibble on it.\n";
+        private const string MochiLevelZeroOddBody = "Mmm... is it snack time yet?\nFriendship 0 / 5";
+
+        private const int FirstDay = 1;
+        private const int SecondDay = 2;
+        private const int NeverReceivedDay = 0;
+
+        // 일어나는 시각과 세 마리가 다 집 안인 시각.
+        private const int WakeMinute = 360;
+        private const int NightMinute = 1380;
+
+        // 아주 좋아하는 선물과 그날의 첫 대화를 함께 받은 점수, 이틀 연달아 아주 좋아하는 선물을 받은 점수,
+        // 대화와 좋아하는 선물을 함께 받은 점수, 아주 좋아하는 선물을 받은 다음 날 대화한 점수.
+        private const int LovedGiftAndTalkPoints = PlayModeTestHelpers.LovedGiftPoints + PlayModeTestHelpers.TalkPoints;
+        private const int TwoLovedGiftsPoints = 2 * PlayModeTestHelpers.LovedGiftPoints;
+        private const int TalkAndLikedGiftPoints = PlayModeTestHelpers.TalkPoints + PlayModeTestHelpers.LikedGiftPoints;
+
+        // 12번: 선물 하나로 상한을 넘는 점수.
+        private const int PointsNearCap = 480;
+
+        // Village 의 스폰 Start.
+        private readonly Vector2Int _start = new Vector2Int(5, 3);
+
+        // Mochi 의 아침 칸과, 거기서 세 칸·네 칸 오른쪽, 길에서 처음 닿는 칸.
+        private readonly Vector2Int _mochiMorning = new Vector2Int(6, 9);
+        private readonly Vector2Int _threeRightOfMochi = new Vector2Int(9, 9);
+        private readonly Vector2Int _fourRightOfMochi = new Vector2Int(10, 9);
+        private readonly Vector2Int _rightOfMochi = new Vector2Int(7, 9);
+
+        [UnityTest]
+        public IEnumerator Gift_LovedProduce_TakesOneAndAddsEightyPoints()
+        {
+            yield return LoadWithGiftBag(true, WakeMinute, null);
+            SelectItem(PumpkinItemId);
+
+            RequestTalk(MochiId);
+
+            // 전부 요청한 그 호출 안에서 바뀐다. 선물은 대화 점수를 주지 않는다.
+            Assert.AreEqual(CarriedPumpkinCount - 1, Bag.CountOf(PumpkinItemId), "선물한 것이 하나 줄지 않았다");
+            AssertFriendship(MochiId, PlayModeTestHelpers.LovedGiftPoints, NeverReceivedDay, FirstDay);
+            Assert.AreEqual(MochiLovedGiftBodyLevelZero, DialoguePanel.BodyText);
+            Assert.AreEqual(MochiId, DialoguePanel.TitleText);
+
+            yield return CloseDialogue();
+        }
+
+        [UnityTest]
+        public IEnumerator Gift_LikedProduce_AddsFortyPoints()
+        {
+            yield return LoadWithGiftBag(true, WakeMinute, null);
+            SelectItem(CarrotItemId);
+
+            RequestTalk(MochiId);
+
+            Assert.AreEqual(0, Bag.CountOf(CarrotItemId), "선물한 것이 하나 줄지 않았다");
+            Assert.AreEqual(PlayModeTestHelpers.LikedGiftPoints, Residents.GetPoints(MochiId));
+            StringAssert.StartsWith(MochiLikedGiftBodyStart, DialoguePanel.BodyText);
+
+            yield return CloseDialogue();
+        }
+
+        [UnityTest]
+        public IEnumerator Gift_NeutralProduce_AddsTwentyPoints()
+        {
+            yield return LoadWithGiftBag(true, WakeMinute, null);
+            SelectItem(CatnipItemId);
+
+            RequestTalk(MochiId);
+
+            Assert.AreEqual(0, Bag.CountOf(CatnipItemId), "선물한 것이 하나 줄지 않았다");
+            Assert.AreEqual(PlayModeTestHelpers.NeutralGiftPoints, Residents.GetPoints(MochiId));
+            StringAssert.StartsWith(MochiNeutralGiftBodyStart, DialoguePanel.BodyText);
+
+            yield return CloseDialogue();
+        }
+
+        [UnityTest]
+        public IEnumerator Gift_SecondGiftSameDay_BecomesTalkAndKeepsBag()
+        {
+            yield return LoadWithGiftBag(true, WakeMinute, null);
+            SelectItem(PumpkinItemId);
+
+            RequestTalk(MochiId);
+            yield return CloseDialogue();
+
+            // 수확물을 고른 채로 다시 말을 건다. 그날 이미 받았으므로 가방은 그대로고 평소의 대화가 된다.
+            RequestTalk(MochiId);
+            Assert.AreEqual(CarriedPumpkinCount - 1, Bag.CountOf(PumpkinItemId), "그날의 두 번째 선물이 가방에서 빠졌다");
+            AssertFriendship(MochiId, LovedGiftAndTalkPoints, FirstDay, FirstDay);
+            Assert.AreEqual(MochiLevelZeroOddBody, DialoguePanel.BodyText);
+            yield return CloseDialogue();
+
+            RequestTalk(MochiId);
+            Assert.AreEqual(LovedGiftAndTalkPoints, Residents.GetPoints(MochiId), "그날의 세 번째 요청이 점수를 줬다");
+            Assert.AreEqual(CarriedPumpkinCount - 1, Bag.CountOf(PumpkinItemId), "그날의 세 번째 요청이 가방을 바꿨다");
+            yield return CloseDialogue();
+        }
+
+        [UnityTest]
+        public IEnumerator Gift_NextDay_IsAcceptedAgain()
+        {
+            yield return LoadWithGiftBag(true, WakeMinute, null);
+            SelectItem(PumpkinItemId);
+
+            RequestTalk(MochiId);
+            yield return CloseDialogue();
+
+            Cycle.SetTime(SecondDay, WakeMinute);
+            RequestTalk(MochiId);
+
+            Assert.AreEqual(0, Bag.CountOf(PumpkinItemId), "다음 날의 선물이 가방에서 빠지지 않았다");
+            Assert.AreEqual(TwoLovedGiftsPoints, Residents.GetPoints(MochiId));
+            Assert.AreEqual(SecondDay, Residents.GetLastGiftDay(MochiId), "선물을 받은 날");
+            Assert.AreEqual(MochiLovedGiftBodyLevelOne, DialoguePanel.BodyText);
+
+            yield return CloseDialogue();
+        }
+
+        [UnityTest]
+        public IEnumerator Gift_SameDayToTwoResidents_EachAcceptsOnce()
+        {
+            yield return LoadWithGiftBag(true, WakeMinute, null);
+            SelectItem(PumpkinItemId);
+
+            RequestTalk(MochiId);
+            Assert.AreEqual(PlayModeTestHelpers.LovedGiftPoints, Residents.GetPoints(MochiId), MochiId + " 의 점수");
+            yield return CloseDialogue();
+
+            // 하루 한 번은 주민마다 따로 센다. Nabi 는 Pumpkin 을 좋아한다.
+            SelectItem(PumpkinItemId);
+            RequestTalk(NabiId);
+
+            Assert.AreEqual(0, Bag.CountOf(PumpkinItemId), "두 번째 주민에게 준 선물이 가방에서 빠지지 않았다");
+            Assert.AreEqual(PlayModeTestHelpers.LikedGiftPoints, Residents.GetPoints(NabiId), NabiId + " 의 점수");
+            Assert.AreEqual(FirstDay, Residents.GetLastGiftDay(MochiId), MochiId + " 가 선물을 받은 날");
+            Assert.AreEqual(FirstDay, Residents.GetLastGiftDay(NabiId), NabiId + " 가 선물을 받은 날");
+
+            yield return CloseDialogue();
+        }
+
+        [UnityTest]
+        public IEnumerator GiftAndTalk_SameDayEitherOrder_BothCount()
+        {
+            yield return LoadWithGiftBag(true, WakeMinute, null);
+
+            // Nabi: 대화가 먼저, 선물이 나중.
+            RequestTalk(NabiId);
+            Assert.AreEqual(PlayModeTestHelpers.TalkPoints, Residents.GetPoints(NabiId), "고른 것 없이 한 대화의 점수");
+            yield return CloseDialogue();
+
+            SelectItem(PumpkinItemId);
+            RequestTalk(NabiId);
+            AssertFriendship(NabiId, TalkAndLikedGiftPoints, FirstDay, FirstDay);
+            yield return CloseDialogue();
+
+            // Mochi: 선물이 먼저, 대화가 나중. 남은 Pumpkin 하나를 주면 고른 칸이 비어 다음은 대화다.
+            RequestTalk(MochiId);
+            Assert.AreEqual(PlayModeTestHelpers.LovedGiftPoints, Residents.GetPoints(MochiId), "선물의 점수");
+            yield return CloseDialogue();
+
+            RequestTalk(MochiId);
+            AssertFriendship(MochiId, LovedGiftAndTalkPoints, FirstDay, FirstDay);
+            yield return CloseDialogue();
+        }
+
+        [UnityTest]
+        public IEnumerator Gift_LastItemInSlot_EmptiesSlotAndNextTalkIsPlain()
+        {
+            yield return LoadWithGiftBag(true, WakeMinute, null);
+            SelectItem(CatnipItemId);
+            Assert.AreEqual(CatnipSlot, Bag.SelectedIndex, "전제: Catnip 은 시작 물품 뒤의 둘째 칸이다");
+
+            // Nabi 는 Catnip 을 아주 좋아한다.
+            RequestTalk(NabiId);
+
+            Assert.AreEqual(0, Bag.CountOf(CatnipItemId), "선물한 것이 하나 줄지 않았다");
+            Assert.AreEqual(string.Empty, Bag.GetItemId(CatnipSlot), "하나 남은 것을 줬는데 칸이 비지 않았다");
+            Assert.AreEqual(CatnipSlot, Bag.SelectedIndex, "칸이 비었다고 선택이 풀렸다");
+            Assert.AreEqual(PlayModeTestHelpers.LovedGiftPoints, Residents.GetPoints(NabiId));
+            yield return CloseDialogue();
+
+            // 빈 칸을 고른 채면 대화다.
+            Cycle.SetTime(SecondDay, WakeMinute);
+            RequestTalk(NabiId);
+
+            AssertFriendship(NabiId, LovedGiftAndTalkPoints, SecondDay, FirstDay);
+            yield return CloseDialogue();
+        }
+
+        [UnityTest]
+        public IEnumerator Talk_SeedSelected_IsPlainTalk()
+        {
+            yield return LoadWithGiftBag(true, WakeMinute, null);
+            SelectItem(CatnipSeedsItemId);
+
+            RequestTalk(MochiId);
+
+            // 수확물만 선물이다.
+            Assert.AreEqual(StarterSeedCount, Bag.CountOf(CatnipSeedsItemId), "씨앗이 선물로 빠졌다");
+            AssertFriendship(MochiId, PlayModeTestHelpers.TalkPoints, FirstDay, NeverReceivedDay);
+
+            yield return CloseDialogue();
+        }
+
+        [UnityTest]
+        public IEnumerator Talk_ToolSelected_IsPlainTalk()
+        {
+            yield return LoadWithGiftBag(true, WakeMinute, null);
+            SelectItem(HoeItemId);
+
+            RequestTalk(MochiId);
+
+            Assert.AreEqual(StarterToolCount, Bag.CountOf(HoeItemId), "도구가 선물로 빠졌다");
+            AssertFriendship(MochiId, PlayModeTestHelpers.TalkPoints, FirstDay, NeverReceivedDay);
+
+            yield return CloseDialogue();
+        }
+
+        [UnityTest]
+        public IEnumerator Gift_AtMaxFriendship_StillTakesItemAndShowsReaction()
+        {
+            yield return LoadWithGiftBag(true, WakeMinute, MochiAt(PlayModeTestHelpers.MaxFriendshipPoints));
+            SelectItem(PumpkinItemId);
+
+            RequestTalk(MochiId);
+
+            // 상한이어도 선물은 받는다: 하나가 줄고 점수는 그대로다.
+            Assert.AreEqual(CarriedPumpkinCount - 1, Bag.CountOf(PumpkinItemId), "상한인 주민에게 준 선물이 가방에서 빠지지 않았다");
+            AssertFriendship(MochiId, PlayModeTestHelpers.MaxFriendshipPoints, NeverReceivedDay, FirstDay);
+            Assert.AreEqual(MochiLovedGiftBodyLevelFive, DialoguePanel.BodyText);
+
+            yield return CloseDialogue();
+        }
+
+        [UnityTest]
+        public IEnumerator Gift_NearCap_StopsAtMaxPoints()
+        {
+            yield return LoadWithGiftBag(true, WakeMinute, MochiAt(PointsNearCap));
+            SelectItem(PumpkinItemId);
+
+            RequestTalk(MochiId);
+
+            Assert.AreEqual(PlayModeTestHelpers.MaxFriendshipPoints, Residents.GetPoints(MochiId), "점수가 상한에서 멈추지 않았다");
+
+            yield return CloseDialogue();
+        }
+
+        [UnityTest]
+        public IEnumerator TapResident_HoldingProduce_WalksThenGifts()
+        {
+            yield return LoadWithGiftBag(false, WakeMinute, null);
+            Time.timeScale = FastTimeScale;
+            StandAt(_threeRightOfMochi);
+            SelectItem(PumpkinItemId);
+
+            Assert.IsTrue(TapCell(_mochiMorning), "주민의 칸을 탭했는데 받아들여지지 않았다");
+            yield return PlayModeTestHelpers.WaitUntil(() => DialoguePanel.IsOpen, "걸어가서 주민 옆에 도착해 대사 창이 뜸");
+
+            Assert.AreEqual(CarriedPumpkinCount - 1, Bag.CountOf(PumpkinItemId), "걸어가서 준 선물이 가방에서 빠지지 않았다");
+            Assert.AreEqual(PlayModeTestHelpers.LovedGiftPoints, Residents.GetPoints(MochiId));
+            Assert.AreEqual(_rightOfMochi, PlayerCell);
+
+            yield return CloseDialogue();
+        }
+
+        [UnityTest]
+        public IEnumerator TapResident_SelectionChangedWhileWalking_UsesSelectionOnArrival()
+        {
+            yield return LoadWithGiftBag(false, WakeMinute, null);
+            Time.timeScale = FastTimeScale;
+            StandAt(_fourRightOfMochi);
+
+            // 고른 것 없이 탭하고, 걸어가는 사이에 수확물을 고른다.
+            Assert.IsTrue(TapCell(_mochiMorning), "주민의 칸을 탭했는데 받아들여지지 않았다");
+            SelectItem(PumpkinItemId);
+            yield return PlayModeTestHelpers.WaitUntil(() => DialoguePanel.IsOpen, "걸어가서 주민 옆에 도착해 대사 창이 뜸");
+
+            // 도착한 순간의 선택으로 정한다.
+            Assert.AreEqual(PlayModeTestHelpers.LovedGiftPoints, Residents.GetPoints(MochiId), "탭한 순간의 선택으로 정했다");
+            Assert.AreEqual(CarriedPumpkinCount - 1, Bag.CountOf(PumpkinItemId), "도착했을 때 고른 것이 선물로 빠지지 않았다");
+
+            yield return CloseDialogue();
+        }
+
+        [UnityTest]
+        public IEnumerator Gift_WhileShopOpen_KeepsBagAndPoints()
+        {
+            yield return LoadWithGiftBag(true, WakeMinute, null);
+            SelectItem(PumpkinItemId);
+            yield return OpenShop();
+
+            RequestTalk(MochiId);
+
+            // 흐름이 시작되지 못하면 가방도 점수도 바뀌지 않는다.
+            Assert.AreEqual(CarriedPumpkinCount, Bag.CountOf(PumpkinItemId), "버려진 요청이 가방에서 뺐다");
+            AssertFriendship(MochiId, 0, NeverReceivedDay, NeverReceivedDay);
+            Assert.IsFalse(DialoguePanel.IsOpen, "가게 창이 떠 있는데 대사 창이 떴다");
+
+            yield return CloseShop();
+        }
+
+        [UnityTest]
+        public IEnumerator Gift_HiddenResident_KeepsBag()
+        {
+            yield return LoadWithGiftBag(true, NightMinute, null);
+            Assert.IsFalse(IsResidentVisible(MochiId), "전제: 밤에는 주민이 집 안에 있다");
+            SelectItem(PumpkinItemId);
+
+            RequestTalk(MochiId);
+
+            Assert.AreEqual(CarriedPumpkinCount, Bag.CountOf(PumpkinItemId), "보이지 않는 주민에게 선물이 빠졌다");
+            Assert.AreEqual(0, Residents.GetPoints(MochiId), "보이지 않는 주민의 점수가 올랐다");
+            Assert.IsFalse(Cycle.IsBusy, "보이지 않는 주민에게 한 요청이 흐름을 잠근 채다");
+        }
+
+        // 선물 가방을 들고 첫날의 그 분, Village 의 Start 에서 시작한다. residentsJson 이 null 이면 모두 0점이다.
+        private IEnumerator LoadWithGiftBag(bool isFrozen, int minuteOfDay, string residentsJson)
+        {
+            string bag = PlayModeTestHelpers.StarterBagJson(
+                PlayModeTestHelpers.SlotJson(PumpkinItemId, CarriedPumpkinCount),
+                PlayModeTestHelpers.SlotJson(CatnipItemId, CarriedCatnipCount),
+                PlayModeTestHelpers.SlotJson(CarrotItemId, CarriedCarrotCount));
+            return LoadGameWithResidents(isFrozen, FirstDay, minuteOfDay, VillageRegionId, _start, bag, residentsJson);
+        }
+
+        // Mochi 의 점수만 심은 "residents" 섹션. 받은 날은 없다.
+        private static string MochiAt(int points)
+        {
+            return PlayModeTestHelpers.ResidentsJson(
+                PlayModeTestHelpers.ResidentJson(MochiId, points, NeverReceivedDay, NeverReceivedDay));
+        }
+
+        private void AssertFriendship(string residentId, int points, int lastTalkDay, int lastGiftDay)
+        {
+            Assert.AreEqual(points, Residents.GetPoints(residentId), residentId + " 의 점수");
+            Assert.AreEqual(lastTalkDay, Residents.GetLastTalkDay(residentId), residentId + " 가 대화 점수를 받은 날");
+            Assert.AreEqual(lastGiftDay, Residents.GetLastGiftDay(residentId), residentId + " 가 선물을 받은 날");
+        }
+    }
+}
