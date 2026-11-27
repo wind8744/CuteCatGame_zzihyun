@@ -53,6 +53,10 @@ namespace CatGames.CatVillage.Tests
         // 지금 계절에 심을 수 없는 씨앗을 썼을 때의 안내.
         protected const string OutOfSeasonText = "Out of season";
 
+        // UI_Hud 아래의 날씨 판(시계의 왼쪽)과 떨어지는 무늬의 부모(첫 자식). 무늬는 WeatherOverlay/Pattern 이다.
+        protected const string WeatherName = "Weather";
+        protected const string WeatherOverlayName = "WeatherOverlay";
+
         // LoadGameWithFarm 과 WriteSeededSave 가 심는 시각 (1일째 10:00).
         protected const int SeededDay = 1;
         protected const int SeededMinute = 600;
@@ -139,6 +143,9 @@ namespace CatGames.CatVillage.Tests
 
         /// <summary>씬이 쓰는 계절과 날씨의 수치 (SO_SeasonSettings_Main).</summary>
         protected SeasonSettings Seasons { get; private set; }
+
+        /// <summary>시계 왼쪽의 날씨 표시. 떨어지는 무늬도 이것이 켜고 민다.</summary>
+        protected WeatherHud WeatherDisplay { get; private set; }
 
         /// <summary>
         /// 화면을 가리는 막의 투명도 (ScreenFader 의 CanvasGroup.alpha). 걷혀 있으면 0, 다 가렸으면 1.
@@ -257,7 +264,7 @@ namespace CatGames.CatVillage.Tests
 
         /// <summary>
         /// 이미 떠 있는 Game 씬에서 World, Cycle, Player, Mover, Farm, Bag, Hotbar, Notice, Saver, Economy, Shop, CoinsDisplay,
-        /// Residents, ClockDisplay, Seasons, 화면을 가리는 막, 두 패널과 DialoguePanel 을 찾고 첫 지역이 뜰 때까지 기다린다. 하나라도 없으면 실패한다.
+        /// Residents, ClockDisplay, Seasons, WeatherDisplay, 화면을 가리는 막, 두 패널과 DialoguePanel 을 찾고 첫 지역이 뜰 때까지 기다린다. 하나라도 없으면 실패한다.
         /// </summary>
         protected IEnumerator BindGame()
         {
@@ -298,6 +305,8 @@ namespace CatGames.CatVillage.Tests
             ClockDisplay = Object.FindAnyObjectByType<ClockHud>();
             Assert.IsNotNull(ClockDisplay, "게임 씬에 켜진 ClockHud 가 없다" + RebuildHint);
             Seasons = PlayModeTestHelpers.FindLoadedAsset<SeasonSettings>();
+            WeatherDisplay = Object.FindAnyObjectByType<WeatherHud>();
+            Assert.IsNotNull(WeatherDisplay, "게임 씬에 켜진 WeatherHud 가 없다" + RebuildHint);
 
             ScreenFader fader = Object.FindAnyObjectByType<ScreenFader>();
             Assert.IsNotNull(fader, "게임 씬에 ScreenFader 가 없다");
@@ -679,6 +688,16 @@ namespace CatGames.CatVillage.Tests
                 expected,
                 Seasons.GetWeather(day),
                 "전제: 날씨의 표(명세 6.4절)가 바뀌었다. 날 " + day.ToString(CultureInfo.InvariantCulture));
+        }
+
+        /// <summary>
+        /// 떨어지는 무늬의 반복 수를 지금의 캔버스 크기에 맞춘다: Canvas.ForceUpdateCanvases() 뒤 WeatherDisplay.Advance(0f).
+        /// 위치는 밀리지 않는다. 무늬의 uvRect 나 Pattern 의 사각형을 읽기 전에 부른다.
+        /// </summary>
+        protected void SettleWeatherOverlay()
+        {
+            Canvas.ForceUpdateCanvases();
+            WeatherDisplay.Advance(0f);
         }
 
         // json 이 null 이면 그 섹션을 쓰지 않는다 (주인이 기본 상태로 시작한다).

@@ -67,6 +67,10 @@ namespace CatGames.CatVillage.Editor
         private const float CoinsLabelHeight = 72f;
         private const float CoinsFontSize = 48f;
 
+        // 날씨 표시: 시계 판의 왼변에서 이만큼 떨어진 정사각형 판 위에 오늘 날씨의 그림을 놓는다 (재화 표시의 틈·그림 크기와 같은 값).
+        private const float WeatherGap = 16f;
+        private const float WeatherIconSize = 56f;
+
         // 가게 창. 아랫변이 안내의 윗변에서 이만큼 위다 (가게에서 뜬 안내가 창과 겹치지 않는다).
         // 창 안의 좌표는 창의 가운데가 원점이다: 윗줄(제목, 가진 재화, Close)과 그 아래의 줄 셋.
         private const float NoticeHeight = 72f;
@@ -161,6 +165,22 @@ namespace CatGames.CatVillage.Editor
             TileBase tilledTile = LoadRequiredAsset<TileBase>(PlaceholderArt.SoilTilledTilePath);
             TileBase wateredTile = LoadRequiredAsset<TileBase>(PlaceholderArt.SoilWateredTilePath);
             Sprite coinSprite = LoadRequiredAsset<Sprite>(PlaceholderFarming.CoinIconPath);
+
+            // 계절의 타일은 봄, 여름, 가을, 겨울 순이다 (Season 의 번호가 배열의 자리다).
+            var grassTiles = new List<Object>();
+            var treeTiles = new List<Object>();
+            for (int i = 0; i < GameCalendar.SeasonCount; i++)
+            {
+                var season = (Season)i;
+                grassTiles.Add(LoadRequiredAsset<TileBase>(PlaceholderSeasons.GetGrassTilePath(season)));
+                treeTiles.Add(LoadRequiredAsset<TileBase>(PlaceholderSeasons.GetTreeTilePath(season)));
+            }
+
+            Sprite clearIcon = LoadRequiredAsset<Sprite>(PlaceholderSeasons.GetWeatherIconPath(Weather.Clear));
+            Sprite rainIcon = LoadRequiredAsset<Sprite>(PlaceholderSeasons.GetWeatherIconPath(Weather.Rain));
+            Sprite snowIcon = LoadRequiredAsset<Sprite>(PlaceholderSeasons.GetWeatherIconPath(Weather.Snow));
+            Texture2D rainOverlay = LoadRequiredAsset<Texture2D>(PlaceholderSeasons.GetOverlayPath(Weather.Rain));
+            Texture2D snowOverlay = LoadRequiredAsset<Texture2D>(PlaceholderSeasons.GetOverlayPath(Weather.Snow));
             FriendshipSettings friendshipSettings =
                 LoadRequiredAsset<FriendshipSettings>(PlaceholderResidents.FriendshipSettingsAssetPath);
             PlaceholderResidents.ResidentSpec[] residentSpecs = PlaceholderResidents.CreateSpecs();
@@ -204,6 +224,7 @@ namespace CatGames.CatVillage.Editor
 
             SetObject(dayNight, "_settings", settings);
             SetObject(dayNight, "_camera", camera);
+            SetObject(dayNight, "_seasons", seasons);
 
             // 루트는 GameSession, P_CatPlayer, World, DayCycle, Farming, Economy, Residents, UI_Hud, EventSystem 순서로 만든다.
             var sessionObject = new GameObject("GameSession");
@@ -215,6 +236,7 @@ namespace CatGames.CatVillage.Editor
             var worldObject = new GameObject("World");
             var worldController = worldObject.AddComponent<WorldController>();
             var autoSave = worldObject.AddComponent<AutoSave>();
+            var scenery = worldObject.AddComponent<SeasonScenery>();
 
             var dayObject = new GameObject("DayCycle");
             var dayCycle = dayObject.AddComponent<DayCycle>();
@@ -238,12 +260,14 @@ namespace CatGames.CatVillage.Editor
                     residentsObject.transform, residentSpecs[i].Id, residentDefinitions[i], residentSprites[i]));
             }
 
-            // 자식 순서가 그리는 순서다. 시계, 재화, 핫바, 가게 창, 안내, 대사 창은 페이더에 함께 가려지고, 두 패널은 페이더 위에 그려진다.
+            // 자식 순서가 그리는 순서다. 떨어지는 무늬는 맨 아래에 그려진다. 시계, 날씨, 재화, 핫바, 가게 창, 안내, 대사 창은 페이더에 함께 가려지고, 두 패널은 페이더 위에 그려진다.
             // 그래서 지역 전환과 잠자기 흐름 중에는 핫바가 눌리지 않는다 (페이더와 패널이 그 위에서 탭을 가로챈다).
             // 가게 창은 핫바 위, 안내 아래다: 창의 Blocker 가 핫바와 월드 탭을 가로채고, 가게에서 뜬 안내는 창 위에 그려진다.
             // 대사 창은 안내 위다: 화면 전체의 버튼이 핫바와 월드 탭을 가로챈다.
             GameObject hud = CreateCanvas("UI_Hud", FaderSortingOrder);
+            RawImage weatherPattern = CreateWeatherOverlay(hud.transform, rainOverlay);
             CreateClock(hud.transform, settings, seasons);
+            WeatherHud weather = CreateWeather(hud.transform, clearIcon);
             CreateCoins(hud.transform, coinSprite);
             CreateHotbar(hud.transform, catalog);
             ShopPanel shop = CreateShop(hud.transform, catalog, coinSprite, seasons);
@@ -271,6 +295,20 @@ namespace CatGames.CatVillage.Editor
             SetObject(controller, "_farm", farm);
 
             SetObject(autoSave, "_settings", gameSettings);
+
+            SetObject(scenery, "_seasons", seasons);
+            SetObject(scenery, "_world", worldController);
+            SetObjectArray(scenery, "_grassTiles", grassTiles);
+            SetObjectArray(scenery, "_treeTiles", treeTiles);
+
+            SetObject(weather, "_seasons", seasons);
+            SetObject(weather, "_icon", weather.transform.Find("Icon").GetComponent<Image>());
+            SetObject(weather, "_clearIcon", clearIcon);
+            SetObject(weather, "_rainIcon", rainIcon);
+            SetObject(weather, "_snowIcon", snowIcon);
+            SetObject(weather, "_overlay", weatherPattern);
+            SetObject(weather, "_rainOverlay", rainOverlay);
+            SetObject(weather, "_snowOverlay", snowOverlay);
 
             SetObject(inventory, "_catalog", catalog);
             SetObject(inventory, "_settings", gameSettings);
@@ -443,6 +481,53 @@ namespace CatGames.CatVillage.Editor
             SetObject(hud, "_label", label);
             SetObject(hud, "_settings", settings);
             SetObject(hud, "_seasons", seasons);
+            return hud;
+        }
+
+        // 비나 눈이 오는 날 바깥에서 화면에 떨어지는 무늬. UI_Hud 의 첫 자식이라 모든 HUD 요소 아래, 월드 위에 그려진다.
+        // 중첩 캔버스에 두어 무늬를 미는 동안 HUD 의 나머지가 다시 만들어지지 않게 한다. 탭을 받지 않는다 (GraphicRaycaster 가 없다).
+        // Pattern 은 꺼진 채로 저장하고 WeatherHud 가 켠다. 씬에 저장되는 텍스처는 비의 무늬다.
+        private static RawImage CreateWeatherOverlay(Transform parent, Texture rainOverlay)
+        {
+            var overlayObject = new GameObject("WeatherOverlay", typeof(RectTransform), typeof(Canvas));
+            overlayObject.transform.SetParent(parent, false);
+            Stretch((RectTransform)overlayObject.transform);
+
+            var patternObject = new GameObject("Pattern", typeof(RectTransform));
+            patternObject.transform.SetParent(overlayObject.transform, false);
+            var pattern = patternObject.AddComponent<RawImage>();
+            pattern.texture = rainOverlay;
+            pattern.color = Color.white;
+            pattern.raycastTarget = false;
+            Stretch(pattern.rectTransform);
+
+            patternObject.SetActive(false);
+            return pattern;
+        }
+
+        // 시계의 왼쪽 옆에 같은 높이로 놓이는 오늘 날씨의 그림. 반투명 판 위에 그림 하나를 얹는다. 어느 것도 탭을 가리지 않는다.
+        // 씬에 저장되는 그림은 맑음이다 (새 게임의 첫날). 날씨는 플레이 중에 WeatherHud 가 날짜로 정한다.
+        private static WeatherHud CreateWeather(Transform parent, Sprite clearIcon)
+        {
+            Image plate = CreateImage(parent, "Weather", new Color(0f, 0f, 0f, 0.45f));
+            plate.raycastTarget = false;
+
+            // 앵커는 시계와 같은 위 가운데고, 피벗은 판의 오른쪽 위다. 그래서 x 가 화면의 가운데에서 판의 오른변까지의 거리다.
+            var topCenter = new Vector2(0.5f, 1f);
+            RectTransform rect = plate.rectTransform;
+            rect.anchorMin = topCenter;
+            rect.anchorMax = topCenter;
+            rect.pivot = new Vector2(1f, 1f);
+            rect.anchoredPosition = new Vector2(-(ClockWidth * 0.5f + WeatherGap), -HudTopMargin);
+            rect.sizeDelta = new Vector2(HudPlateHeight, HudPlateHeight);
+
+            var hud = plate.gameObject.AddComponent<WeatherHud>();
+
+            Image icon = CreateImage(plate.transform, "Icon", Color.white);
+            icon.sprite = clearIcon;
+            icon.preserveAspect = true;
+            icon.raycastTarget = false;
+            Place(icon.rectTransform, Vector2.zero, new Vector2(WeatherIconSize, WeatherIconSize));
             return hud;
         }
 

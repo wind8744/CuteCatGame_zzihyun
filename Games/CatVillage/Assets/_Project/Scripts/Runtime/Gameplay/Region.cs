@@ -155,6 +155,21 @@ namespace CatGames.CatVillage.Gameplay
             }
         }
 
+        /// <summary>
+        /// 바닥과 장애물 두 층에서 from 타일을 전부 to 타일로 바꾼다 (계절의 그림). 타일이 있던 칸에는 여전히 타일이 있으므로
+        /// 걸을 수 있는 칸 판정은 바뀌지 않는다. 둘 중 하나가 null 이거나 둘이 같으면 아무 일도 없다.
+        /// </summary>
+        public void SwapTerrainTile(TileBase from, TileBase to)
+        {
+            if (from == null || to == null || from == to)
+            {
+                return;
+            }
+
+            _ground.SwapTile(from, to);
+            _obstacles.SwapTile(from, to);
+        }
+
         /// <summary>칸의 밭 그림 두 층을 놓는다. null 이면 그 층의 그 칸을 비운다. 그림일 뿐이고 걸을 수 있는 칸 판정과 무관하다.</summary>
         public void SetFarmTiles(Vector2Int cell, TileBase soil, TileBase crop)
         {
