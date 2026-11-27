@@ -125,14 +125,14 @@ namespace CatGames.CatVillage.Tests
                 true, PlayModeTestHelpers.FirstWinterDay, MidMorningMinute, HomeRegionId, _bedSide, null, null, null);
             Assert.AreEqual(FloorTileName, TerrainTileNameAt(GroundLayerName, _floor), "겨울의 집 바닥");
 
-            // 집 안에서 계절이 바뀐다.
-            Cycle.SetTime(PlayModeTestHelpers.FirstDayOfSecondYear, WakeMinute);
+            // 집 안에서 계절이 바뀐다. 봄(새 지역의 프리팹 그대로)도 겨울(불러온 날)도 아닌 계절로 바꾼다.
+            Cycle.SetTime(PlayModeTestHelpers.FirstSummerDay, WakeMinute);
             Assert.AreEqual(FloorTileName, TerrainTileNameAt(GroundLayerName, _floor), "계절이 바뀐 뒤의 집 바닥");
 
             // 나가면 그날의 계절이다.
             Assert.IsTrue(World.WarpTo(FarmRegionId, FromHomeSpawnId), "Farm 으로 옮기지 못했다");
             yield return null;
-            Assert.AreEqual(GrassTileName, TerrainTileNameAt(GroundLayerName, _grass), "봄에 나온 Farm 의 풀");
+            AssertSeasonTiles(SummerSuffix, "여름에 나온 Farm");
         }
 
         [UnityTest]

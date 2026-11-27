@@ -55,17 +55,17 @@ namespace CatGames.CatVillage.UI
             _bus.Subscribe<RegionEntered>(OnRegionEntered);
         }
 
-        private void OnDisable()
-        {
-            _bus.Unsubscribe<ClockChanged>(OnClockChanged);
-            _bus.Unsubscribe<RegionEntered>(OnRegionEntered);
-        }
-
         private void Update()
         {
             // 무늬가 보이지 않으면 (맑은 날, 실내) 여기서 끝난다.
             if (!_overlay.gameObject.activeSelf) return;
             Advance(Time.deltaTime);
+        }
+
+        private void OnDisable()
+        {
+            _bus.Unsubscribe<ClockChanged>(OnClockChanged);
+            _bus.Unsubscribe<RegionEntered>(OnRegionEntered);
         }
 
         /// <summary>

@@ -78,6 +78,20 @@ namespace CatGames.CatVillage.Editor.Tests
             Assert.AreEqual(BedtimeLine + "\n" + expectedLine, body);
         }
 
+        [TestCase(27)]
+        [TestCase(55)]
+        [TestCase(83)]
+        [TestCase(111)]
+        public void FormatBody_SecondToLastDayOfSeason_HasNoSeasonLine(int endedDay)
+        {
+            // 맞는 날은 그 계절의 마지막 날이다. 하루를 더 센 계산은 다음 계절이라고 한다.
+            var summary = new DaySummary(endedDay, BedtimeMinute, false);
+
+            string body = DaySummaryFormatter.FormatBody(summary, DisplayStepMinutes, DaysPerSeason);
+
+            Assert.AreEqual(BedtimeLine, body);
+        }
+
         [Test]
         public void FormatBody_AwayAcrossSeason_AppendsLineAfterCounts()
         {

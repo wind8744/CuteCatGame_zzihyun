@@ -37,6 +37,9 @@ namespace CatGames.CatVillage.Tests
         private const int MidMorningMinute = 600;
         private const int Noon = 720;
 
+        // 바깥 조명이 흰색이 아닌 밤의 시각 (22:00). 하루의 끝(24:00)보다 앞이라 강제 취침이 끼지 않는다.
+        private const int LateEvening = 1320;
+
         // 첫 비(날 12)의 앞뒤.
         private const int DayBeforeFirstRain = 11;
         private const int DayAfterFirstRain = 13;
@@ -96,6 +99,7 @@ namespace CatGames.CatVillage.Tests
             Cycle.SetTime(DayAfterFirstRain, MidMorningMinute);
 
             Assert.AreEqual(Weather.Clear, WeatherDisplay.ShownWeather);
+            Assert.AreEqual(ClearIconName, ShownIconName(), "비가 그쳤는데 그림이 맑음으로 돌아오지 않았다");
             Assert.IsFalse(WeatherDisplay.IsOverlayVisible, "비가 그쳤는데 무늬가 남았다");
         }
 
@@ -111,6 +115,28 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(SnowIconName, ShownIconName());
             Assert.AreEqual(SnowOverlayName, ShownPatternName());
             Assert.IsTrue(WeatherDisplay.IsOverlayVisible, "눈 오는 날의 바깥에 무늬가 보이지 않는다");
+
+            // 눈은 눈의 속도로 떨어진다. 기대는 에셋의 속도로 계산한다.
+            AssertWeather(PlayModeTestHelpers.FirstRainyDay, Weather.Rain);
+            Vector2 scroll = Seasons.GetOverlayScroll(Weather.Snow);
+            Assert.AreNotEqual(Seasons.GetOverlayScroll(Weather.Rain), scroll, "전제: 눈의 속도가 비의 속도와 다르다");
+            SettleWeatherOverlay();
+            Rect before = WeatherDisplay.OverlayUvRect;
+
+            WeatherDisplay.Advance(QuarterSecond);
+
+            Rect after = WeatherDisplay.OverlayUvRect;
+            Assert.AreEqual(Mathf.Repeat(before.y + scroll.y * QuarterSecond, UvWrap), after.y, OffsetTolerance, "눈의 세로 위치");
+            Assert.AreEqual(Mathf.Repeat(before.x + scroll.x * QuarterSecond, UvWrap), after.x, OffsetTolerance, "눈의 가로 위치");
+            Assert.AreNotEqual(before.y, after.y, "눈의 무늬가 아래로 밀리지 않았다");
+
+            // 눈을 본 뒤의 비 오는 날에는 비의 무늬와 그림이다.
+            Cycle.SetTime(PlayModeTestHelpers.FirstRainyDay, MidMorningMinute);
+
+            Assert.AreEqual(Weather.Rain, WeatherDisplay.ShownWeather);
+            Assert.AreEqual(RainOverlayName, ShownPatternName(), "눈에서 비로 바뀌었는데 무늬가 비의 것이 아니다");
+            Assert.AreEqual(RainIconName, ShownIconName(), "눈에서 비로 바뀌었는데 그림이 비의 것이 아니다");
+            Assert.IsTrue(WeatherDisplay.IsOverlayVisible, "비 오는 날의 바깥에 무늬가 보이지 않는다");
         }
 
         [UnityTest]
@@ -278,6 +304,14 @@ namespace CatGames.CatVillage.Tests
             Assert.Less(rainBackground.r, clearBackground.r, "배경의 붉은 기가 어두워지지 않았다");
             Assert.Less(rainBackground.g, clearBackground.g, "배경의 초록 기가 어두워지지 않았다");
             Assert.Less(rainBackground.b, clearBackground.b, "배경의 푸른 기가 어두워지지 않았다");
+
+            // 밤에도 낮밤의 색에 날씨의 색을 곱한다 (바꿔 넣지 않는다). 정오는 조명이 흰색이라 둘을 가르지 못한다.
+            Color nightLight = settings.EvaluateOutdoorLight(LateEvening);
+            AssertNotWhite(nightLight);
+
+            Cycle.SetTime(PlayModeTestHelpers.FirstRainyDay, LateEvening);
+
+            AssertLight(nightLight * Seasons.GetWeatherLight(Weather.Rain), light.color, "비 오는 날의 밤");
         }
 
         [UnityTest]
@@ -317,6 +351,14 @@ namespace CatGames.CatVillage.Tests
             Assert.GreaterOrEqual(snowLight.r, rainLight.r, "붉은 기");
             Assert.GreaterOrEqual(snowLight.g, rainLight.g, "초록 기");
             Assert.GreaterOrEqual(snowLight.b, rainLight.b, "푸른 기");
+
+            // 밤에도 낮밤의 색에 날씨의 색을 곱한다 (바꿔 넣지 않는다). 정오는 조명이 흰색이라 둘을 가르지 못한다.
+            Color nightLight = settings.EvaluateOutdoorLight(LateEvening);
+            AssertNotWhite(nightLight);
+
+            Cycle.SetTime(PlayModeTestHelpers.FirstSnowyDay, LateEvening);
+
+            AssertLight(nightLight * Seasons.GetWeatherLight(Weather.Snow), light.color, "눈 오는 날의 밤");
         }
 
         [UnityTest]
@@ -373,6 +415,13 @@ namespace CatGames.CatVillage.Tests
             Assert.IsTrue(pattern != null, HudCanvasName + " 아래에 없다: " + path);
             Assert.IsTrue(pattern.TryGetComponent(out RawImage image), path + " 에 RawImage 가 없다");
             return image;
+        }
+
+        // 전제: 그 시각의 맑은 조명에 1 보다 작은 성분이 있다 (흰색이면 곱한 값과 바꿔 넣은 값이 같다).
+        private static void AssertNotWhite(Color clearLight)
+        {
+            float darkest = Mathf.Min(clearLight.r, Mathf.Min(clearLight.g, clearLight.b));
+            Assert.Less(darkest, 1f - ColorTolerance, "전제: 그 시각의 바깥 조명이 흰색이다");
         }
 
         // 조명의 세 성분을 견준다.

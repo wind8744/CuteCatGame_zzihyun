@@ -43,6 +43,7 @@ namespace CatGames.CatVillage.Tests
 
         private const int FirstDay = 1;
         private const int LastSpringDay = 28;
+        private const int LastWinterDay = 112;
         private const int WakeMinute = 360;
         private const int MidMorningMinute = 600;
 
@@ -62,6 +63,9 @@ namespace CatGames.CatVillage.Tests
         // 7번: 가을의 줄 0 (20) 과 줄 1 (40) 은 살 수 있고 줄 2 (50) 는 살 수 없는 재화. Pumpkin 씨앗(40)을 사면 5 가 남는다.
         private const int CoinsBetweenAutumnPrices = 45;
         private const int CoinsAfterPumpkinSeeds = 5;
+
+        // 8번: 겨울의 줄 0 (15) 은 살 수 있고 줄 1 (50) 은 살 수 없지만, 봄의 줄 0 (10) 과 줄 1 (20) 은 둘 다 살 수 있는 재화.
+        private const int CoinsBetweenWinterPrices = 30;
 
         // Village 의 스폰 Start.
         private readonly Vector2Int _villageStart = new Vector2Int(5, 3);
@@ -214,6 +218,33 @@ namespace CatGames.CatVillage.Tests
             }
 
             yield return CloseShop();
+        }
+
+        [UnityTest]
+        public IEnumerator SetTime_IntoNewSeasonWithSameCoins_RecomputesBuyableRows()
+        {
+            yield return LoadVillage(LastWinterDay, CoinsBetweenWinterPrices);
+
+            Assert.AreEqual(RadishSeedsItemId, Shop.GetRowItemId(FirstRow), "전제: 겨울의 줄 0");
+            Assert.AreEqual(CabbageSeedsItemId, Shop.GetRowItemId(SecondRow), "전제: 겨울의 줄 1");
+            Assert.IsTrue(Shop.IsRowBuyable(FirstRow), "전제: 값(15)을 낼 수 있는 줄이 꺼져 있다");
+            Assert.IsFalse(Shop.IsRowBuyable(SecondRow), "전제: 값(50)에 재화가 모자란 줄이 켜져 있다");
+
+            // SetTime 은 ClockChanged 만 낸다. 재화의 이벤트 없이 계절만 바뀐다.
+            Cycle.SetTime(PlayModeTestHelpers.FirstDayOfSecondYear, WakeMinute);
+
+            Assert.AreEqual(CoinsBetweenWinterPrices, Economy.Coins, "전제: 재화는 그대로다");
+            Assert.AreEqual(CatnipSeedsItemId, Shop.GetRowItemId(FirstRow), "봄의 줄 0");
+            Assert.AreEqual(CarrotSeedsItemId, Shop.GetRowItemId(SecondRow), "봄의 줄 1");
+            Assert.IsTrue(Shop.IsRowBuyable(FirstRow), "값(10)을 낼 수 있는 줄이 꺼져 있다");
+            Assert.IsTrue(Shop.IsRowBuyable(SecondRow), "값(20)을 낼 수 있는 줄에 앞 계절의 꺼짐이 남았다");
+            Assert.IsFalse(Shop.IsRowBuyable(ThirdRow), "봄에 쓰지 않는 줄이 켜져 있다");
+
+            // 거꾸로도 다시 계산한다: 봄의 줄 1 (20, 켜짐) 자리에 겨울의 줄 1 (50) 이 오면 꺼진다.
+            Cycle.SetTime(LastWinterDay, WakeMinute);
+
+            Assert.IsTrue(Shop.IsRowBuyable(FirstRow), "값(15)을 낼 수 있는 줄이 꺼져 있다");
+            Assert.IsFalse(Shop.IsRowBuyable(SecondRow), "값(50)에 재화가 모자란 줄에 앞 계절의 켜짐이 남았다");
         }
 
         // [정지] 로, 그날 10:00 의 Village 에서 그 재화로 시작한다. 가방은 시작 물품이다.
