@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.Tilemaps;
+using CatGames.CatVillage.Core;
 
 namespace CatGames.CatVillage.Data
 {
@@ -16,6 +17,8 @@ namespace CatGames.CatVillage.Data
         [SerializeField, Min(1)] private int _harvestCount = 1;
         [Tooltip("One tile per CropStage, in order: Seed, Sprout, Growing, Mature.")]
         [SerializeField] private TileBase[] _stageTiles;
+        [Tooltip("Seasons in which this crop can be planted, indexed by Season (Spring, Summer, Autumn, Winter).")]
+        [SerializeField] private bool[] _growsInSeason = { true, true, true, true };
 
         public string Id => _id;
 
@@ -44,6 +47,13 @@ namespace CatGames.CatVillage.Data
         public TileBase GetStageTile(int growthDays)
         {
             return GetTileForStage(GetStage(growthDays, _daysToGrow));
+        }
+
+        /// <summary>그 계절에 심을 수 있으면 true. 계절이 바뀔 때 덜 자란 채로 남을 수 있는가도 이것이 정한다. 배열에 그 자리가 없으면 false.</summary>
+        public bool CanGrowIn(Season season)
+        {
+            int index = (int)season;
+            return _growsInSeason != null && index >= 0 && index < _growsInSeason.Length && _growsInSeason[index];
         }
 
         /// <summary>성장일과 일수로 그림 단계를 고른다. 순수 함수다.</summary>

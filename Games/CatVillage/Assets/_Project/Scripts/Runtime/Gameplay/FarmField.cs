@@ -1,12 +1,13 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using CatGames.CatVillage.Core;
 using CatGames.CatVillage.Data;
 
 namespace CatGames.CatVillage.Gameplay
 {
     /// <summary>
-    /// 모든 지역의 밭 기록과 농사 규칙. 흙인지와 작물의 일수는 생성자가 받은 델리게이트로 묻는다 (에셋을 모른다).
+    /// 모든 지역의 밭 기록과 농사 규칙. 흙인지, 작물의 일수, 작물의 계절은 생성자가 받은 델리게이트로 묻는다 (에셋을 모른다).
     /// 기록은 흙 칸 위에만 생기고, 한번 생기면 사라지지 않는다. 엔진의 오브젝트나 시간에 의존하지 않는다.
     /// </summary>
     public sealed class FarmField
@@ -17,6 +18,7 @@ namespace CatGames.CatVillage.Gameplay
 
         private readonly Func<string, Vector2Int, bool> _isSoil;
         private readonly Func<string, int> _daysToGrow;
+        private readonly Func<string, Season, bool> _canGrowIn;
         private readonly List<FarmPlot> _plots = new List<FarmPlot>(InitialCapacity);
 
         private int _harvestedToday;
@@ -25,6 +27,15 @@ namespace CatGames.CatVillage.Gameplay
         /// isSoil: (지역 id, 칸) → 농사를 지을 수 있는 흙인가. daysToGrow: 작물 id → 일수 (모르는 작물이면 0 이하).
         /// </summary>
         public FarmField(Func<string, Vector2Int, bool> isSoil, Func<string, int> daysToGrow)
+            : this(isSoil, daysToGrow, GrowsInEverySeason)
+        {
+        }
+
+        /// <summary>
+        /// canGrowIn: (작물 id, 계절) → 그 계절에 심을 수 있는가. 심기를 막는 것과 계절이 바뀔 때의 정리가 함께 쓴다.
+        /// </summary>
+        public FarmField(
+            Func<string, Vector2Int, bool> isSoil, Func<string, int> daysToGrow, Func<string, Season, bool> canGrowIn)
         {
             if (isSoil == null)
             {
@@ -36,8 +47,14 @@ namespace CatGames.CatVillage.Gameplay
                 throw new ArgumentNullException(nameof(daysToGrow));
             }
 
+            if (canGrowIn == null)
+            {
+                throw new ArgumentNullException(nameof(canGrowIn));
+            }
+
             _isSoil = isSoil;
             _daysToGrow = daysToGrow;
+            _canGrowIn = canGrowIn;
         }
 
         /// <summary>기록이 있는 칸의 수 (모든 지역).</summary>
@@ -249,6 +266,56 @@ namespace CatGames.CatVillage.Gameplay
             return grown;
         }
 
+        /// <summary>그 작물을 그 계절에 심을 수 있으면 true. 모르는 작물(일수가 0 이하)이나 빈 id 는 false. 아무것도 바꾸지 않는다.</summary>
+        public bool CanGrowIn(string cropId, Season season)
+        {
+            return GetDaysToGrow(cropId) > 0 && _canGrowIn(cropId, season);
+        }
+
+        /// <summary>
+        /// 계절이 바뀐 날의 정리. 그 계절에 자랄 수 없는 작물 가운데 덜 자란 것을 지운다: 칸은 갈린 빈 흙으로 남고 물 표시는 그대로다.
+        /// 다 자란 작물과 그 계절에도 자라는 작물은 건드리지 않는다. 지운 작물의 수를 돌려준다. 할당이 없다.
+        /// </summary>
+        public int ClearOutOfSeason(Season season)
+        {
+            int cleared = 0;
+            for (int i = 0; i < _plots.Count; i++)
+            {
+                FarmPlot plot = _plots[i];
+                if (!plot.HasCrop || IsMature(plot) || CanGrowIn(plot.CropId, season))
+                {
+                    continue;
+                }
+
+                _plots[i] = new FarmPlot(plot.RegionId, plot.Cell, string.Empty, 0, plot.IsWatered);
+                cleared++;
+            }
+
+            return cleared;
+        }
+
+        /// <summary>
+        /// 비. 물 주기의 규칙(Water)을 모든 칸에 적용한다: 오늘 물을 주지 않았고 다 자라지 않은 칸이 물 준 상태가 된다 (빈 갈린 흙 포함).
+        /// 젖은 칸의 수를 돌려준다. 할당이 없다.
+        /// </summary>
+        public int WaterAll()
+        {
+            int watered = 0;
+            for (int i = 0; i < _plots.Count; i++)
+            {
+                FarmPlot plot = _plots[i];
+                if (plot.IsWatered || IsMature(plot))
+                {
+                    continue;
+                }
+
+                _plots[i] = new FarmPlot(plot.RegionId, plot.Cell, plot.CropId, plot.GrowthDays, true);
+                watered++;
+            }
+
+            return watered;
+        }
+
         /// <summary>
         /// 복원용. 받은 값 그대로 목록 끝에 더한다 (값 검증은 부르는 쪽이 한다).
         /// 흙이 아니거나 같은 칸의 기록이 있으면 false.
@@ -273,6 +340,12 @@ namespace CatGames.CatVillage.Gameplay
             }
 
             _harvestedToday = value;
+        }
+
+        // 두 인자의 생성자가 쓰는 규칙: 아는 작물은 어느 계절에나 자란다.
+        private static bool GrowsInEverySeason(string cropId, Season season)
+        {
+            return true;
         }
 
         // 선형 탐색이다. 문자열 비교는 서수이고 할당이 없다.

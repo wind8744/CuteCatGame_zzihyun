@@ -1,4 +1,5 @@
 using UnityEngine;
+using CatGames.CatVillage.Core;
 
 namespace CatGames.CatVillage.Data
 {
@@ -37,5 +38,11 @@ namespace CatGames.CatVillage.Data
 
         /// <summary>출하해서 팔리는 1개의 값. 0 이면 값이 없다.</summary>
         public int SellPrice => _sellPrice;
+
+        /// <summary>그 계절에 가게가 파는가: 사는 값이 있고, 작물을 가리키는 씨앗이면 그 작물을 그 계절에 심을 수 있어야 한다.</summary>
+        public bool IsSoldIn(Season season)
+        {
+            return _buyPrice > 0 && (_crop == null || _crop.CanGrowIn(season));
+        }
     }
 }
