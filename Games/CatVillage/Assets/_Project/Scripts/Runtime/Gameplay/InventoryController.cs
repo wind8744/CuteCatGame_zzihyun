@@ -108,6 +108,17 @@ namespace CatGames.CatVillage.Gameplay
             return _inventory.CanAdd(item.Id, count, item.MaxStack);
         }
 
+        /// <summary>count 개를 넣을 때 빈 칸을 새로 쓰면 true. 같은 아이템의 묶음에 전부 들어가면 false. 아무것도 바꾸지 않는다.</summary>
+        public bool NeedsNewSlot(ItemDefinition item, int count)
+        {
+            if (item == null)
+            {
+                throw new ArgumentNullException(nameof(item));
+            }
+
+            return _inventory.NeedsNewSlot(item.Id, count, item.MaxStack);
+        }
+
         /// <summary>전부 들어갈 때만 넣는다. 넣었으면 핫바 이벤트를 낸다.</summary>
         public bool TryAdd(ItemDefinition item, int count)
         {

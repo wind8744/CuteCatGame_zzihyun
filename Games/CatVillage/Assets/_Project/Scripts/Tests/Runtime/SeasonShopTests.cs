@@ -5,11 +5,13 @@ using UnityEngine.TestTools;
 using UnityEngine.UI;
 using CatGames.CatVillage.Data;
 using NUnit.Framework;
+using TMPro;
 
 namespace CatGames.CatVillage.Tests
 {
     /// <summary>
     /// 가게가 그날의 계절에 심을 수 있는 씨앗만 줄에 놓고 파는지 Game 씬에서 확인한다: 계절마다의 줄, 쓰지 않는 줄, 철 지난 씨앗의 구매 요청.
+    /// 새 칸을 쓰는 구매가 수확물이 들어갈 칸을 하나 남기는지도 본다.
     /// 전부 [정지] 다.
     /// </summary>
     public sealed class SeasonShopTests : SceneTestBase
@@ -66,6 +68,20 @@ namespace CatGames.CatVillage.Tests
 
         // 8번: 겨울의 줄 0 (15) 은 살 수 있고 줄 1 (50) 은 살 수 없지만, 봄의 줄 0 (10) 과 줄 1 (20) 은 둘 다 살 수 있는 재화.
         private const int CoinsBetweenWinterPrices = 30;
+
+        // 9 ~ 12번: 수확물이 들어갈 칸을 남기는 구매. 가을에 Cabbage 씨앗(50)을 사면 450 이 남는다.
+        private const string CatnipItemId = "Catnip";
+        private const string LeaveRoomText = "Leave room for crops";
+        private const string BagFullText = "Bag is full";
+        private const int CoinsAfterCabbageSeeds = 450;
+        private const int CarriedCatnipCount = 3;
+        private const int LastSlot = 7;
+
+        // 안내의 글자가 든 곳 (Notice 아래).
+        private const string NoticeLabelPath = "Plate/Label";
+
+        // 글자의 폭을 사각형과 견줄 때 봐주는 오차 (캔버스 단위).
+        private const float LayoutTolerance = 0.5f;
 
         // Village 의 스폰 Start.
         private readonly Vector2Int _villageStart = new Vector2Int(5, 3);
@@ -245,6 +261,116 @@ namespace CatGames.CatVillage.Tests
 
             Assert.IsTrue(Shop.IsRowBuyable(FirstRow), "값(15)을 낼 수 있는 줄이 꺼져 있다");
             Assert.IsFalse(Shop.IsRowBuyable(SecondRow), "값(50)에 재화가 모자란 줄에 앞 계절의 켜짐이 남았다");
+        }
+
+        [UnityTest]
+        public IEnumerator ShopBuy_NewSeedIntoLastFreeSlot_IsRefusedWithNotice()
+        {
+            yield return LoadAutumnVillage(FiveSeedsBagJson(PlayModeTestHelpers.SlotJson(string.Empty, 0)));
+            Assert.AreEqual(0, Bag.GetCount(LastSlot), "전제: 끝 칸 하나만 비어 있다");
+            Assert.AreEqual(0, Bag.CountOf(CabbageSeedsItemId), "전제: 여섯째 씨앗은 가지고 있지 않다");
+            string bagBefore = Bag.CaptureState();
+
+            yield return OpenShop();
+            Assert.AreEqual(CabbageSeedsItemId, Shop.GetRowItemId(ThirdRow), "전제: 가을의 줄 2");
+            Assert.IsTrue(Shop.IsRowBuyable(ThirdRow), "전제: 값은 낼 수 있어 줄이 켜져 있다");
+
+            ClickBuy(ThirdRow);
+
+            // 사면 수확물이 들어갈 칸이 하나도 남지 않는다. 재화도 가방도 그대로고 안내만 뜬다.
+            Assert.AreEqual(PlentyCoins, Economy.Coins, "사지 못했는데 재화가 줄었다");
+            Assert.AreEqual(bagBefore, Bag.CaptureState(), "사지 못했는데 가방이 바뀌었다");
+            Assert.IsTrue(Notice.IsVisible, "칸을 남기라는 안내가 뜨지 않았다");
+            Assert.AreEqual(LeaveRoomText, Notice.Text);
+
+            Transform labelTransform = Notice.transform.Find(NoticeLabelPath);
+            Assert.IsNotNull(labelTransform, NoticeName + " 아래에 없다: " + NoticeLabelPath);
+            Assert.IsTrue(labelTransform.TryGetComponent(out TMP_Text label), NoticeLabelPath + " 에 글자가 없다");
+            Canvas.ForceUpdateCanvases();
+            label.ForceMeshUpdate();
+            Assert.IsFalse(label.isTextOverflowing, "안내의 글자가 세로로 넘친다");
+            Assert.LessOrEqual(
+                label.GetPreferredValues().x, label.rectTransform.rect.width + LayoutTolerance, "안내의 글자가 가로로 넘친다");
+
+            yield return CloseShop();
+        }
+
+        [UnityTest]
+        public IEnumerator ShopBuy_OwnedSeedWithOneFreeSlot_AddsToStack()
+        {
+            yield return LoadAutumnVillage(FiveSeedsBagJson(PlayModeTestHelpers.SlotJson(string.Empty, 0)));
+
+            yield return OpenShop();
+            Assert.AreEqual(CarrotSeedsItemId, Shop.GetRowItemId(FirstRow), "전제: 가을의 줄 0");
+
+            ClickBuy(FirstRow);
+
+            // 이미 가진 묶음에 더해지는 구매는 칸을 쓰지 않는다.
+            Assert.AreEqual(SeedsAfterOneBought, Bag.CountOf(CarrotSeedsItemId), "가진 씨앗의 묶음이 늘지 않았다");
+            Assert.AreEqual(CoinsAfterCarrotSeeds, Economy.Coins, "값만큼 재화가 줄지 않았다");
+            Assert.AreEqual(0, Bag.GetCount(LastSlot), "묶음에 더했는데 빈 칸이 쓰였다");
+            Assert.IsFalse(Notice.IsVisible, "샀는데 안내가 떴다");
+            yield return CloseShop();
+        }
+
+        [UnityTest]
+        public IEnumerator ShopBuy_NewSeedWithFreeSlotAndProduceSlot_Buys()
+        {
+            // 도구 둘, 씨앗 넷, 수확물 하나, 빈 칸 하나. 빈 칸을 써도 수확물의 칸이 남는다.
+            yield return LoadAutumnVillage(PlayModeTestHelpers.StarterBagJson(
+                PlayModeTestHelpers.SlotJson(TomatoSeedsItemId, StarterSeedCount),
+                PlayModeTestHelpers.SlotJson(CatnipItemId, CarriedCatnipCount)));
+            Assert.AreEqual(0, Bag.GetCount(LastSlot), "전제: 끝 칸 하나만 비어 있다");
+
+            yield return OpenShop();
+            ClickBuy(ThirdRow);
+
+            Assert.AreEqual(CabbageSeedsItemId, Bag.GetItemId(LastSlot), "새 씨앗이 빈 칸에 놓이지 않았다");
+            Assert.AreEqual(1, Bag.CountOf(CabbageSeedsItemId), "산 씨앗이 가방에 들어오지 않았다");
+            Assert.AreEqual(CoinsAfterCabbageSeeds, Economy.Coins, "값만큼 재화가 줄지 않았다");
+            Assert.AreEqual(CarriedCatnipCount, Bag.CountOf(CatnipItemId), "수확물이 바뀌었다");
+            Assert.IsFalse(Notice.IsVisible, "샀는데 안내가 떴다");
+            yield return CloseShop();
+        }
+
+        [UnityTest]
+        public IEnumerator ShopBuy_NewSeedIntoFullBag_ShowsBagIsFull()
+        {
+            // 빈 칸이 없다. 수확물의 칸이 하나뿐이어도 자리의 판정이 먼저라 가방이 가득 찼다는 안내다.
+            yield return LoadAutumnVillage(FiveSeedsBagJson(PlayModeTestHelpers.SlotJson(CatnipItemId, CarriedCatnipCount)));
+            string bagBefore = Bag.CaptureState();
+
+            yield return OpenShop();
+            ClickBuy(ThirdRow);
+
+            Assert.AreEqual(PlentyCoins, Economy.Coins, "가방에 넣지 못했는데 재화가 줄었다");
+            Assert.AreEqual(bagBefore, Bag.CaptureState(), "가방에 넣지 못했는데 가방이 바뀌었다");
+            Assert.IsTrue(Notice.IsVisible, "가방이 가득 찼다는 안내가 뜨지 않았다");
+            Assert.AreEqual(BagFullText, Notice.Text);
+            yield return CloseShop();
+        }
+
+        // [정지] 로, 가을 첫날 10:00 의 Village 에서 무엇이든 살 수 있는 재화와 그 가방으로 시작한다.
+        private IEnumerator LoadAutumnVillage(string inventoryJson)
+        {
+            yield return LoadGameOnDay(
+                true,
+                PlayModeTestHelpers.FirstAutumnDay,
+                MidMorningMinute,
+                VillageRegionId,
+                _villageStart,
+                null,
+                inventoryJson,
+                PlayModeTestHelpers.EconomyJson(PlentyCoins));
+        }
+
+        // 도구 둘, 씨앗 다섯 가지(시작 물품의 셋, Tomato, Radish) 6개씩, 그리고 끝 칸. Cabbage 씨앗만 없다.
+        private static string FiveSeedsBagJson(string lastSlotJson)
+        {
+            return PlayModeTestHelpers.StarterBagJson(
+                PlayModeTestHelpers.SlotJson(TomatoSeedsItemId, StarterSeedCount),
+                PlayModeTestHelpers.SlotJson(RadishSeedsItemId, StarterSeedCount),
+                lastSlotJson);
         }
 
         // [정지] 로, 그날 10:00 의 Village 에서 그 재화로 시작한다. 가방은 시작 물품이다.

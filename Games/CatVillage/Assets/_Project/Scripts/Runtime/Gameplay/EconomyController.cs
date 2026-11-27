@@ -13,6 +13,7 @@ namespace CatGames.CatVillage.Gameplay
     /// 세이브 섹션 "economy" 의 주인. 재화와 출하 상자를 갖고, 가방의 수확물을 상자로 옮기고, 하루가 끝나면 상자를 팔아 정산 줄을 더하고,
     /// 가게에서 산 것을 가방에 넣는다. 재화가 바뀌면 버스로 알린다. 규칙은 Wallet 과 Shipment 가, 복원 검증은 EconomySaveCodec 이 갖는다.
     /// 출하와 구매는 버스의 요청으로만 일어난다. 가게는 지금 계절에 파는 것만 판다.
+    /// 구매는 수확물이 들어갈 칸(비었거나 수확물이 든 칸)을 가방에 하나 이상 남긴다.
     /// </summary>
     public sealed class EconomyController : MonoBehaviour, ISaveable
     {
@@ -23,6 +24,10 @@ namespace CatGames.CatVillage.Gameplay
 
         // Buy 한 번에 사는 수.
         private const int BoughtPerTap = 1;
+
+        // 구매 뒤에도 남아야 하는 "비었거나 수확물이 든 칸"의 수.
+        // 씨앗과 도구는 사는 길로만 들어오고 가방에서 나가는 길이 없다. 그런 칸이 없어지면 수확도 출하도 못 해 영영 풀리지 않는다.
+        private const int ReservedHarvestSlots = 1;
 
         [SerializeField] private ItemCatalog _catalog;
         [SerializeField] private GameSettings _settings;
@@ -217,10 +222,39 @@ namespace CatGames.CatVillage.Gameplay
                 return;
             }
 
-            // 위에서 둘 다 확인했으므로 둘 다 성공한다. 가방이 바뀌면 가방의 주인이 스스로 핫바 이벤트를 낸다.
+            // 새 칸을 쓰는 구매는 수확물이 들어갈 칸을 남길 때만 받는다. 이미 가진 묶음에 더해지는 구매는 칸을 쓰지 않는다.
+            if (_inventory.NeedsNewSlot(item, BoughtPerTap) && CountHarvestSlots() <= ReservedHarvestSlots)
+            {
+                _bus.Publish(new HarvestSlotNeeded());
+                return;
+            }
+
+            // 위에서 전부 확인했으므로 둘 다 성공한다. 가방이 바뀌면 가방의 주인이 스스로 핫바 이벤트를 낸다.
             _wallet.TrySpend(item.BuyPrice);
             _inventory.TryAdd(item, BoughtPerTap);
             PublishCoins();
+        }
+
+        // 수확물이 들어갈 수 있는 칸의 수: 비었거나 수확물이 든 칸. 칸을 한 번 돌고 할당이 없다.
+        private int CountHarvestSlots()
+        {
+            int found = 0;
+            int slotCount = _inventory.SlotCount;
+            for (int i = 0; i < slotCount; i++)
+            {
+                if (_inventory.GetCount(i) < 1)
+                {
+                    found++;
+                    continue;
+                }
+
+                if (_catalog.TryGetItem(_inventory.GetItemId(i), out ItemDefinition item) && item.Kind == ItemKind.Produce)
+                {
+                    found++;
+                }
+            }
+
+            return found;
         }
     }
 }
