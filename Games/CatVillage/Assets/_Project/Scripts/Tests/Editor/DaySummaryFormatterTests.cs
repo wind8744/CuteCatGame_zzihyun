@@ -9,6 +9,7 @@ namespace CatGames.CatVillage.Editor.Tests
     {
         private const int DisplayStepMinutes = 10;
         private const int ExactStepMinutes = 1;
+        private const int DaysPerSeason = 28;
         private const string ForcedLine = "Dozed off. A neighbor carried you home.";
 
         [Test]
@@ -16,7 +17,7 @@ namespace CatGames.CatVillage.Editor.Tests
         {
             var summary = new DaySummary(3, 1360, false);
 
-            Assert.AreEqual("Day 3 complete", DaySummaryFormatter.FormatTitle(summary));
+            Assert.AreEqual("Spring 3, Year 1", DaySummaryFormatter.FormatTitle(summary, DaysPerSeason));
         }
 
         [Test]
@@ -63,7 +64,7 @@ namespace CatGames.CatVillage.Editor.Tests
         [Test]
         public void Format_NullSummary_Throws()
         {
-            Assert.Throws<ArgumentNullException>(() => DaySummaryFormatter.FormatTitle(null));
+            Assert.Throws<ArgumentNullException>(() => DaySummaryFormatter.FormatTitle(null, DaysPerSeason));
             Assert.Throws<ArgumentNullException>(() => DaySummaryFormatter.FormatBody(null, DisplayStepMinutes));
         }
 

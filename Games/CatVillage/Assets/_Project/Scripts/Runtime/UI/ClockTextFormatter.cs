@@ -35,12 +35,6 @@ namespace CatGames.CatVillage.UI
                 CultureInfo.InvariantCulture, "{0:00}:{1:00}", clamped / MinutesPerHour, clamped % MinutesPerHour);
         }
 
-        /// <summary>HUD 의 "Day N  HH:MM". 분은 표시 단위로 내림한다.</summary>
-        public static string FormatClock(int day, int minuteOfDay, int stepMinutes)
-        {
-            return string.Format(
-                CultureInfo.InvariantCulture, "Day {0}  {1}", day, FormatTime(FloorToStep(minuteOfDay, stepMinutes)));
-        }
 
         /// <summary>계절의 영어 이름 ("Spring", "Summer", "Autumn", "Winter"). 모르는 값이면 ArgumentOutOfRangeException.</summary>
         public static string FormatSeason(Season season)

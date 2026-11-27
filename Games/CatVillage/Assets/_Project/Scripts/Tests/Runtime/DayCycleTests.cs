@@ -79,7 +79,7 @@ namespace CatGames.CatVillage.Tests
             yield return LoadGameFrozen();
 
             AssertClock(1, 360);
-            Assert.AreEqual("Day 1  06:00", FindHud().Text);
+            Assert.AreEqual("Spring 1  06:00", FindHud().Text);
             Assert.IsFalse(Cycle.IsBusy);
         }
 
@@ -94,7 +94,7 @@ namespace CatGames.CatVillage.Tests
             // 배속 8 에서 한 프레임은 게임 6분을 넘지 않으므로, 372 를 처음 넘긴 프레임의 분은 380 보다 작다.
             yield return PlayModeTestHelpers.WaitUntil(() => Cycle.MinuteOfDay >= 372, "시계가 스스로 06:12 를 넘김");
 
-            Assert.AreEqual("Day 1  06:10", hud.Text);
+            Assert.AreEqual("Spring 1  06:10", hud.Text);
         }
 
         [UnityTest]
@@ -157,12 +157,12 @@ namespace CatGames.CatVillage.Tests
             Cycle.Advance(9f * GameMinuteSeconds);
 
             AssertClock(1, 369);
-            Assert.AreEqual("Day 1  06:00", hud.Text, "표시 단위(10분)가 바뀌기 전에는 글자가 그대로다");
+            Assert.AreEqual("Spring 1  06:00", hud.Text, "표시 단위(10분)가 바뀌기 전에는 글자가 그대로다");
 
             Cycle.Advance(GameMinuteSeconds);
 
             AssertClock(1, 370);
-            Assert.AreEqual("Day 1  06:10", hud.Text);
+            Assert.AreEqual("Spring 1  06:10", hud.Text);
         }
 
         [UnityTest]
@@ -270,7 +270,7 @@ namespace CatGames.CatVillage.Tests
             yield return PlayModeTestHelpers.WaitUntil(() => SummaryPanel.IsOpen, "정산 패널이 뜸");
 
             AssertClock(2, 360);
-            Assert.AreEqual("Day 1 complete", SummaryPanel.TitleText);
+            Assert.AreEqual("Spring 1, Year 1", SummaryPanel.TitleText);
             Assert.AreEqual("Fell asleep at 22:40.", SummaryPanel.BodyText);
             string clock = PlayModeTestHelpers.ReadSection(SaveDirectory, ClockSectionId);
             StringAssert.Contains("\"_day\":2", clock);
@@ -285,7 +285,7 @@ namespace CatGames.CatVillage.Tests
 
             yield return CloseSummary();
 
-            Assert.AreEqual("Day 2  06:00", hud.Text);
+            Assert.AreEqual("Spring 2  06:00", hud.Text);
             Assert.AreEqual(0f, fader.alpha, "아침인데 화면이 다 밝아지지 않았다");
             Assert.IsTrue(Player.enabled);
         }

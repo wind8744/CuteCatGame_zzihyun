@@ -7,13 +7,14 @@ using TMPro;
 
 namespace CatGames.CatVillage.UI
 {
-    /// <summary>화면 위 가운데의 "Day N  HH:MM". 표시 단위나 날짜가 바뀔 때만 글자를 다시 만든다.</summary>
+    /// <summary>화면 위 가운데의 "Spring 3  06:00" (계절, 계절 안의 날, 시각). 표시 단위나 날짜가 바뀔 때만 글자를 다시 만든다.</summary>
     public sealed class ClockHud : MonoBehaviour
     {
         private const int NothingShown = -1;
 
         [SerializeField] private TMP_Text _label;
         [SerializeField] private DaySettings _settings;
+        [SerializeField] private SeasonSettings _seasons;
 
         private EventBus _bus;
         private int _shownDay = NothingShown;
@@ -47,7 +48,8 @@ namespace CatGames.CatVillage.UI
 
             _shownDay = message.Day;
             _shownMinute = minute;
-            _label.text = ClockTextFormatter.FormatClock(message.Day, minute, _settings.ClockStepMinutes);
+            _label.text = ClockTextFormatter.FormatClock(
+                _seasons.GetSeason(message.Day), _seasons.GetDayOfSeason(message.Day), minute, _settings.ClockStepMinutes);
         }
     }
 }

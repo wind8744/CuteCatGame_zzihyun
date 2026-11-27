@@ -21,3 +21,4 @@ MonoBehaviour:
   - {fileID: 11400000, guid: f4937198f61184da288ca56abe5da765, type: 2}
   - {fileID: 11400000, guid: 9467ac7028cc744f085bed4cbdf81124, type: 2}
   - {fileID: 11400000, guid: 13efa2b5351a645e4bab80f32cb04709, type: 2}
+  _growsInSeason: 01010101y

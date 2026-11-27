@@ -47,7 +47,7 @@ namespace CatGames.CatVillage.Tests
             yield return Relaunch(SceneNames.Game);
 
             AssertClock(3, 615);
-            Assert.AreEqual("Day 3  10:10", FindHud().Text);
+            Assert.AreEqual("Spring 3  10:10", FindHud().Text);
             Assert.AreEqual(FarmRegionId, World.CurrentRegion.Id);
             Assert.AreEqual(new Vector2Int(1, 5), PlayerCell);
         }
@@ -299,7 +299,7 @@ namespace CatGames.CatVillage.Tests
             yield return Relaunch(SceneNames.Game);
 
             AssertClock(3, 615);
-            Assert.AreEqual("Day 3  10:10", FindHud().Text);
+            Assert.AreEqual("Spring 3  10:10", FindHud().Text);
             Assert.AreEqual(FarmRegionId, World.CurrentRegion.Id);
             Assert.AreEqual(new Vector2Int(16, 1), PlayerCell);
         }

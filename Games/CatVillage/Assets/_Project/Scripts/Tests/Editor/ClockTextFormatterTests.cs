@@ -1,4 +1,5 @@
 using System;
+using CatGames.CatVillage.Core;
 using CatGames.CatVillage.UI;
 using NUnit.Framework;
 
@@ -35,13 +36,15 @@ namespace CatGames.CatVillage.Editor.Tests
             Assert.Throws<ArgumentOutOfRangeException>(() => ClockTextFormatter.FloorToStep(615, -1));
         }
 
-        [TestCase(1, 360, "Day 1  06:00")]
-        [TestCase(3, 615, "Day 3  10:10")]
-        [TestCase(12, 1440, "Day 12  24:00")]
-        [TestCase(999999, 1440, "Day 999999  24:00")]
-        public void FormatClock_UsesDayAndFlooredTime(int day, int minuteOfDay, string expected)
+        [TestCase(Season.Spring, 1, 360, "Spring 1  06:00")]
+        [TestCase(Season.Spring, 3, 615, "Spring 3  10:10")]
+        [TestCase(Season.Autumn, 12, 1440, "Autumn 12  24:00")]
+        [TestCase(Season.Winter, 28, 1440, "Winter 28  24:00")]
+        public void FormatClock_SeasonDayAndMinute_UsesFlooredTime(
+            Season season, int dayOfSeason, int minuteOfDay, string expected)
         {
-            Assert.AreEqual(expected, ClockTextFormatter.FormatClock(day, minuteOfDay, DisplayStepMinutes));
+            Assert.AreEqual(
+                expected, ClockTextFormatter.FormatClock(season, dayOfSeason, minuteOfDay, DisplayStepMinutes));
         }
     }
 }

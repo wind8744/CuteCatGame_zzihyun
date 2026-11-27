@@ -32,6 +32,7 @@ namespace CatGames.CatVillage.Gameplay
         [SerializeField] private ModalPanel _daySummary;
         [SerializeField] private ShopPanel _shop;
         [SerializeField] private ResidentController _residents;
+        [SerializeField] private SeasonSettings _seasons;
 
         private EventBus _bus;
         private SaveSystem _saves;
@@ -131,11 +132,35 @@ namespace CatGames.CatVillage.Gameplay
             }
         }
 
-        /// <summary>날짜와 분을 바로 바꾸고 ClockChanged 를 발행한다. 범위를 벗어난 값은 잘라 넣는다. 테스트와 디버그용이다.</summary>
+        /// <summary>
+        /// 날짜와 분을 바로 바꾸고 ClockChanged 를 발행한다. 범위를 벗어난 값은 잘라 넣는다. 테스트와 디버그용이다.
+        /// 하루의 끝도 새 날의 시작도 내지 않으므로 작물이 자라지 않고 계절의 정리와 비도 일어나지 않는다.
+        /// </summary>
         public void SetTime(int day, int minuteOfDay)
         {
             _clock.Set(day, minuteOfDay);
             PublishClock();
+        }
+
+        /// <summary>
+        /// 앱을 꺼 둔 것처럼 days 일을 넘긴다. "그동안" 흐름과 같은 길이다: 날마다 하루의 끝과 새 날의 시작을 내고,
+        /// 집에서 깨어나고, 저장하고, 그동안 화면을 띄운다. 오프라인의 상한(MaxAwayDays)은 적용하지 않는다.
+        /// 다른 흐름이나 지역 전환 중이거나 아직 지역이 뜨지 않았으면 아무것도 하지 않고 false 다.
+        /// days 가 1 보다 작으면 ArgumentOutOfRangeException. 에디터의 디버그 메뉴와 테스트용이다.
+        /// </summary>
+        public bool SkipAhead(int days)
+        {
+            if (days < 1)
+            {
+                throw new ArgumentOutOfRangeException(nameof(days));
+            }
+
+            if (_world.CurrentRegion == null)
+            {
+                return false;
+            }
+
+            return TryBeginFlow(Flow.Away, days);
         }
 
         public string CaptureState()
@@ -265,8 +290,8 @@ namespace CatGames.CatVillage.Gameplay
             await _fader.FadeAsync(1f, _settings.SleepFadeSeconds, token);
             DaySummary summary = EndDay(isForced);
             await _daySummary.ShowAsync(
-                DaySummaryFormatter.FormatTitle(summary),
-                DaySummaryFormatter.FormatBody(summary, _settings.ClockStepMinutes),
+                DaySummaryFormatter.FormatTitle(summary, _seasons.DaysPerSeason),
+                DaySummaryFormatter.FormatBody(summary, _settings.ClockStepMinutes, _seasons.DaysPerSeason),
                 token);
             await _fader.FadeAsync(0f, _settings.SleepFadeSeconds, token);
         }
@@ -281,8 +306,8 @@ namespace CatGames.CatVillage.Gameplay
             DaySummary summary = SkipDays(days);
             await blackout;
             await _daySummary.ShowAsync(
-                DaySummaryFormatter.FormatTitle(summary),
-                DaySummaryFormatter.FormatBody(summary, _settings.ClockStepMinutes),
+                DaySummaryFormatter.FormatTitle(summary, _seasons.DaysPerSeason),
+                DaySummaryFormatter.FormatBody(summary, _settings.ClockStepMinutes, _seasons.DaysPerSeason),
                 token);
             await _fader.FadeAsync(0f, _settings.SleepFadeSeconds, token);
         }
@@ -299,20 +324,24 @@ namespace CatGames.CatVillage.Gameplay
             }
 
             _clock.StartNextDay();
+
+            // 날짜가 넘어간 직후, 저장 전이다. 계절의 정리와 새 날의 비가 같은 저장에 실린다.
+            _bus.Publish(new DayStarted(_clock.Day, summary));
             PublishClock();
             _saves.Save();
             return summary;
         }
 
-        // 앱을 꺼 둔 사이의 days 일을 한꺼번에 넘긴다. await 가 없는 동기 구간이다. 끝나면 집의 침대 옆, 일어나는 시각이다.
+        // 앱을 꺼 둔 사이의 days 일을 한꺼번에 넘긴다. 날마다 새 날의 시작도 낸다. await 가 없는 동기 구간이다. 끝나면 집의 침대 옆, 일어나는 시각이다.
         private DaySummary SkipDays(int days)
         {
             DaySummary summary = DaySummary.CreateAway(_clock.Day, _clock.MinuteOfDay, days);
             for (int i = 0; i < days; i++)
             {
-                // 날마다 한 번씩 낸다. 같은 정산에 실으므로 같은 라벨의 수는 합쳐진다.
+                // 날마다 하루의 끝과 새 날의 시작을 한 번씩 낸다. 같은 정산에 실으므로 같은 라벨의 수는 합쳐진다.
                 _bus.Publish(new DayEnded(summary));
                 _clock.StartNextDay();
+                _bus.Publish(new DayStarted(_clock.Day, summary));
             }
 
             // 실패하면 WorldController 가 오류를 남긴다. 이미 집이면 지역을 다시 만들지 않고 자리만 옮긴다.

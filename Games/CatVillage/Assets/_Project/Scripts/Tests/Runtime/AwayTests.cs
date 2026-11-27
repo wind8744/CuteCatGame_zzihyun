@@ -98,8 +98,8 @@ namespace CatGames.CatVillage.Tests
         private const int HarvestedBeforeLeaving = 2;
 
         // 화면의 글자.
-        private const string DayOneTitle = "Day 1 complete";
-        private const string NextMorningHudText = "Day 2  06:00";
+        private const string DayOneTitle = "Spring 1, Year 1";
+        private const string NextMorningHudText = "Spring 2  06:00";
         private const string OneDayFieldAndBinBody = "1 day passed.\nCrops grew: 1\nShipped: 2\nEarned: 50";
         private const string ThreeDaysFieldAndBinBody = "3 days passed.\nCrops grew: 1\nShipped: 2\nEarned: 50";
         private const string OneDayGrewBody = "1 day passed.\nCrops grew: 1";

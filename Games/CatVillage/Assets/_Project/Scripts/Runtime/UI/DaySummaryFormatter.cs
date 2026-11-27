@@ -8,7 +8,6 @@ namespace CatGames.CatVillage.UI
     /// <summary>하루 정산 화면과 "그동안" 화면의 문장을 만드는 순수 함수. 정산 문장은 전부 여기서 만든다.</summary>
     public static class DaySummaryFormatter
     {
-        private const string TitleFormat = "Day {0} complete";
         private const string DateTitleFormat = "{0}, Year {1}";
         private const string SeasonLineFormat = "{0} has come.";
         private const string SleptFormat = "Fell asleep at {0}.";
@@ -20,21 +19,6 @@ namespace CatGames.CatVillage.UI
         private const int NextDayOffset = 1;
         private const string LineSeparator = ": ";
 
-        /// <summary>"Day N complete". 앱을 꺼 둔 사이의 정산이면 "While you were away" (날짜가 들어가지 않는다).</summary>
-        public static string FormatTitle(DaySummary summary)
-        {
-            if (summary == null)
-            {
-                throw new ArgumentNullException(nameof(summary));
-            }
-
-            if (summary.IsAway)
-            {
-                return AwayTitle;
-            }
-
-            return string.Format(CultureInfo.InvariantCulture, TitleFormat, summary.EndedDay);
-        }
 
         /// <summary>"Spring 3, Year 1" (끝난 날의 계절, 계절 안의 날, 해). 앱을 꺼 둔 사이의 정산이면 "While you were away". daysPerSeason 이 1 보다 작으면 예외를 던진다.</summary>
         public static string FormatTitle(DaySummary summary, int daysPerSeason)

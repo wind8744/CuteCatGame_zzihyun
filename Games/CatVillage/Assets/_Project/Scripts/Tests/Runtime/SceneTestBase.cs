@@ -8,6 +8,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.TestTools;
 using UnityEngine.Tilemaps;
 using CatGames.CatVillage.Core;
+using CatGames.CatVillage.Data;
 using CatGames.CatVillage.Gameplay;
 using CatGames.CatVillage.UI;
 using CatGames.Core;
@@ -44,6 +45,13 @@ namespace CatGames.CatVillage.Tests
         // 지역 프리팹의 Grid 아래에 있는 밭 그림 층. FarmTileNameAt 에 넘긴다.
         protected const string FarmSoilLayerName = "FarmSoil";
         protected const string FarmCropsLayerName = "FarmCrops";
+
+        // 지역 프리팹의 Grid 아래에 있는 바닥 층과 장애물 층. TerrainTileNameAt 에 넘긴다.
+        protected const string GroundLayerName = "Ground";
+        protected const string ObstaclesLayerName = "Obstacles";
+
+        // 지금 계절에 심을 수 없는 씨앗을 썼을 때의 안내.
+        protected const string OutOfSeasonText = "Out of season";
 
         // LoadGameWithFarm 과 WriteSeededSave 가 심는 시각 (1일째 10:00).
         protected const int SeededDay = 1;
@@ -125,6 +133,12 @@ namespace CatGames.CatVillage.Tests
 
         /// <summary>대사 창. 씬에는 꺼진 채로 있다.</summary>
         protected ModalPanel DialoguePanel { get; private set; }
+
+        /// <summary>화면 위 가운데의 시계 표시.</summary>
+        protected ClockHud ClockDisplay { get; private set; }
+
+        /// <summary>씬이 쓰는 계절과 날씨의 수치 (SO_SeasonSettings_Main).</summary>
+        protected SeasonSettings Seasons { get; private set; }
 
         /// <summary>
         /// 화면을 가리는 막의 투명도 (ScreenFader 의 CanvasGroup.alpha). 걷혀 있으면 0, 다 가렸으면 1.
@@ -243,7 +257,7 @@ namespace CatGames.CatVillage.Tests
 
         /// <summary>
         /// 이미 떠 있는 Game 씬에서 World, Cycle, Player, Mover, Farm, Bag, Hotbar, Notice, Saver, Economy, Shop, CoinsDisplay,
-        /// Residents, 화면을 가리는 막, 두 패널과 DialoguePanel 을 찾고 첫 지역이 뜰 때까지 기다린다. 하나라도 없으면 실패한다.
+        /// Residents, ClockDisplay, Seasons, 화면을 가리는 막, 두 패널과 DialoguePanel 을 찾고 첫 지역이 뜰 때까지 기다린다. 하나라도 없으면 실패한다.
         /// </summary>
         protected IEnumerator BindGame()
         {
@@ -279,6 +293,11 @@ namespace CatGames.CatVillage.Tests
             Residents = Object.FindAnyObjectByType<ResidentController>();
             Assert.IsNotNull(Residents, "게임 씬에 ResidentController 가 없다" + RebuildHint);
             _residentObjects = Residents.GetComponentsInChildren<Resident>(true);
+
+            // 계절의 것도 빌더가 씬에 넣는다. 수치 에셋은 씬이 참조해 올라와 있는 것을 찾는다.
+            ClockDisplay = Object.FindAnyObjectByType<ClockHud>();
+            Assert.IsNotNull(ClockDisplay, "게임 씬에 켜진 ClockHud 가 없다" + RebuildHint);
+            Seasons = PlayModeTestHelpers.FindLoadedAsset<SeasonSettings>();
 
             ScreenFader fader = Object.FindAnyObjectByType<ScreenFader>();
             Assert.IsNotNull(fader, "게임 씬에 ScreenFader 가 없다");
@@ -597,6 +616,69 @@ namespace CatGames.CatVillage.Tests
 
             WriteResidentSave(day, minuteOfDay, regionId, catCell, inventoryJson, residentsJson);
             yield return Relaunch(SceneNames.Game);
+        }
+
+        /// <summary>
+        /// 저장을 심는다 (씬은 불러오지 않는다): clock (day, minuteOfDay), world (regionId, catCell),
+        /// 그리고 null 이 아닌 farm, inventory, economy. 파일의 저장 시각은 부른 순간의 Now 다.
+        /// </summary>
+        protected void WriteDaySave(
+            int day, int minuteOfDay, string regionId, Vector2Int catCell, string farmJson, string inventoryJson, string economyJson)
+        {
+            var sections = new List<string>
+            {
+                "clock", PlayModeTestHelpers.ClockJson(day, minuteOfDay),
+                "world", PlayModeTestHelpers.WorldJson(regionId, catCell.x, catCell.y),
+            };
+            AddSection(sections, "farm", farmJson);
+            AddSection(sections, "inventory", inventoryJson);
+            AddSection(sections, "economy", economyJson);
+
+            // 심은 파일은 다른 SaveSystem 이 썼다. 같은 폴더를 다시 읽어야 보인다 (Relaunch 나 RestartSaveSystem 이 한다).
+            PlayModeTestHelpers.WriteSave(SaveDirectory, Now, sections.ToArray());
+        }
+
+        /// <summary>
+        /// WriteDaySave 뒤 Relaunch(Game). isFrozen 이면 [정지] 다.
+        /// 읽을 때 Error 나 Exception 로그를 내는 저장이면 부르기 전에 테스트 본문에서 LogAssert.Expect 를 둔다.
+        /// </summary>
+        protected IEnumerator LoadGameOnDay(
+            bool isFrozen,
+            int day,
+            int minuteOfDay,
+            string regionId,
+            Vector2Int catCell,
+            string farmJson,
+            string inventoryJson,
+            string economyJson)
+        {
+            if (isFrozen)
+            {
+                FreezeTime();
+            }
+
+            WriteDaySave(day, minuteOfDay, regionId, catCell, farmJson, inventoryJson, economyJson);
+            yield return Relaunch(SceneNames.Game);
+        }
+
+        /// <summary>
+        /// 지금 지역의 바닥 층이나 장애물 층(GroundLayerName, ObstaclesLayerName)에서 그 칸의 타일 이름. 타일이 없으면 null.
+        /// </summary>
+        protected string TerrainTileNameAt(string layerName, Vector2Int cell)
+        {
+            Transform layer = World.CurrentRegion.transform.Find("Grid/" + layerName);
+            Assert.IsNotNull(layer, "지역에 지형 층이 없다: " + layerName);
+            TileBase tile = layer.GetComponent<Tilemap>().GetTile(new Vector3Int(cell.x, cell.y, 0));
+            return tile != null ? tile.name : null;
+        }
+
+        /// <summary>전제의 단언: 그날의 날씨가 기대와 같다. 씬을 불러온 뒤(Seasons 가 묶인 뒤)에만 쓴다.</summary>
+        protected void AssertWeather(int day, Weather expected)
+        {
+            Assert.AreEqual(
+                expected,
+                Seasons.GetWeather(day),
+                "전제: 날씨의 표(명세 6.4절)가 바뀌었다. 날 " + day.ToString(CultureInfo.InvariantCulture));
         }
 
         // json 이 null 이면 그 섹션을 쓰지 않는다 (주인이 기본 상태로 시작한다).

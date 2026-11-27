@@ -13,8 +13,8 @@ namespace CatGames.CatVillage.Tests
     /// <summary>화면을 사람이 보지 않아도 잡을 수 있는 배치 실수를 확인한다.</summary>
     public sealed class UiLayoutTests : SceneTestBase
     {
-        private const string LongestClockText = "Day 999999  24:00";
-        private const string LongestSummaryTitle = "Day 999999 complete";
+        private const string LongestClockText = "Summer 28  24:00";
+        private const string LongestSummaryTitle = "Summer 28, Year 8929";
         private const string LongestSummaryBody =
             "Dozed off. A neighbor carried you home.\nShipped: +320\nHarvested: 12\nGifts: 3";
         private const string LongestNewGameLabel = "New Game";

@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0213e3ab6d29942a6b309d02ad9c0d66, type: 3}
+  m_Name: SO_SeasonSettings_Main
+  m_EditorClassIdentifier: CatGames.CatVillage::CatGames.CatVillage.Data.SeasonSettings
+  _daysPerSeason: 28
+  _weatherSeed: 289633
+  _rainPercent: 19000000140000001900000000000000i
+  _snowPercent: 0000000000000000000000001e000000i
+  _rainLight: {r: 0.72, g: 0.78, b: 0.88, a: 1}
+  _snowLight: {r: 0.88, g: 0.9, b: 0.96, a: 1}
+  _rainScroll: {x: 0.15, y: 1.6}
+  _snowScroll: {x: 0.05, y: 0.25}
+  _overlayTileUnits: 384

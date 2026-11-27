@@ -155,6 +155,7 @@ namespace CatGames.CatVillage.Editor
             WorldDefinition world = LoadRequiredAsset<WorldDefinition>(PlaceholderWorldBuilder.WorldAssetPath);
             GameObject playerPrefab = LoadRequiredAsset<GameObject>(PlaceholderWorldBuilder.PlayerPrefabPath);
             DaySettings settings = LoadRequiredAsset<DaySettings>(PlaceholderWorldBuilder.DaySettingsAssetPath);
+            SeasonSettings seasons = LoadRequiredAsset<SeasonSettings>(PlaceholderSeasons.SettingsAssetPath);
             ItemCatalog catalog = LoadRequiredAsset<ItemCatalog>(PlaceholderFarming.CatalogAssetPath);
             GameSettings gameSettings = LoadRequiredAsset<GameSettings>(PlaceholderFarming.GameSettingsAssetPath);
             TileBase tilledTile = LoadRequiredAsset<TileBase>(PlaceholderArt.SoilTilledTilePath);
@@ -242,7 +243,7 @@ namespace CatGames.CatVillage.Editor
             // 가게 창은 핫바 위, 안내 아래다: 창의 Blocker 가 핫바와 월드 탭을 가로채고, 가게에서 뜬 안내는 창 위에 그려진다.
             // 대사 창은 안내 위다: 화면 전체의 버튼이 핫바와 월드 탭을 가로챈다.
             GameObject hud = CreateCanvas("UI_Hud", FaderSortingOrder);
-            CreateClock(hud.transform, settings);
+            CreateClock(hud.transform, settings, seasons);
             CreateCoins(hud.transform, coinSprite);
             CreateHotbar(hud.transform, catalog);
             ShopPanel shop = CreateShop(hud.transform, catalog, coinSprite);
@@ -295,6 +296,7 @@ namespace CatGames.CatVillage.Editor
             SetObject(dayCycle, "_daySummary", daySummary);
             SetObject(dayCycle, "_shop", shop);
             SetObject(dayCycle, "_residents", residentController);
+            SetObject(dayCycle, "_seasons", seasons);
 
             SetObject(residentController, "_settings", friendshipSettings);
             SetObject(residentController, "_world", worldController);
@@ -417,7 +419,7 @@ namespace CatGames.CatVillage.Editor
         }
 
         // 화면 위 가운데의 시계. 반투명 판 위에 글자를 얹는다. 둘 다 탭을 가리지 않는다.
-        private static ClockHud CreateClock(Transform parent, DaySettings settings)
+        private static ClockHud CreateClock(Transform parent, DaySettings settings, SeasonSettings seasons)
         {
             Image plate = CreateImage(parent, "Clock", new Color(0f, 0f, 0f, 0.45f));
             plate.raycastTarget = false;
@@ -432,12 +434,13 @@ namespace CatGames.CatVillage.Editor
 
             var hud = plate.gameObject.AddComponent<ClockHud>();
 
-            TextMeshProUGUI label = CreateText(plate.transform, "Label", "Day 1  06:00", 48f, Color.white,
+            TextMeshProUGUI label = CreateText(plate.transform, "Label", "Spring 1  06:00", 48f, Color.white,
                 Vector2.zero, Vector2.zero);
             Stretch(label.rectTransform);
 
             SetObject(hud, "_label", label);
             SetObject(hud, "_settings", settings);
+            SetObject(hud, "_seasons", seasons);
             return hud;
         }
 
@@ -704,7 +707,7 @@ namespace CatGames.CatVillage.Editor
         }
 
         // 하루 정산과 "그동안" 화면. 어두워진 화면 위에 글자만 띄우고 아무 데나 탭하면 닫힌다. 씬에는 꺼진 채로 저장한다.
-        // 본문에는 다섯 줄이 들어간다 (첫 줄과 Harvested, Crops grew, Shipped, Earned). 제목의 아랫변과 힌트의 윗변 사이에 놓는다.
+        // 본문에는 일곱 줄이 들어간다 (첫 줄, Harvested, Crops grew, Out of season, Shipped, Earned, 계절이 바뀐 줄). 제목의 아랫변과 힌트의 윗변 사이에 놓는다.
         private static ModalPanel CreateSummaryPanel(Transform parent, string name)
         {
             var panelObject = new GameObject(name, typeof(RectTransform));
@@ -720,13 +723,13 @@ namespace CatGames.CatVillage.Editor
             primaryButton.transition = Selectable.Transition.None;
             primaryButton.targetGraphic = buttonImage;
 
-            TextMeshProUGUI title = CreateText(panelObject.transform, "Title", "Day 1 complete", 96f, Color.white,
-                new Vector2(0f, 220f), new Vector2(1400f, 140f));
+            TextMeshProUGUI title = CreateText(panelObject.transform, "Title", "Spring 1, Year 1", 96f, Color.white,
+                new Vector2(0f, 310f), new Vector2(1400f, 140f));
             TextMeshProUGUI body = CreateText(panelObject.transform, "Body", "Fell asleep at 22:00.", 52f, Color.white,
-                new Vector2(0f, -20f), new Vector2(1400f, 320f));
+                new Vector2(0f, 0f), new Vector2(1400f, 440f));
             body.textWrappingMode = TextWrappingModes.Normal;
             CreateText(panelObject.transform, "Hint", "Tap to continue", 44f, Color.white,
-                new Vector2(0f, -300f), new Vector2(1000f, 80f));
+                new Vector2(0f, -290f), new Vector2(1000f, 80f));
 
             SetObject(panel, "_title", title);
             SetObject(panel, "_body", body);
