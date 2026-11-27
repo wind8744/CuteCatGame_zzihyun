@@ -25,6 +25,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 795a9eec154204543b727a0be5e67a7f, type: 2}
   _likedGifts:
   - {fileID: 11400000, guid: 6ca1a8ef93fb14ac2a973f4adb28518d, type: 2}
+  - {fileID: 11400000, guid: 29451737df2a44b08a235043a53444d2, type: 2}
   _linesPerLevel: 2
   _lines:
   - Mmm... is it snack time yet?

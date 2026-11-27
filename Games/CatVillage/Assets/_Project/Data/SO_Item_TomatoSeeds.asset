@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ec95bd30f37a3422088f867813b0a21b, type: 3}
+  m_Name: SO_Item_TomatoSeeds
+  m_EditorClassIdentifier: CatGames.CatVillage::CatGames.CatVillage.Data.ItemDefinition
+  _id: TomatoSeeds
+  _kind: 3
+  _icon: {fileID: 21300000, guid: eafc41e49c7e84007bf7f6b9109f0b9b, type: 3}
+  _maxStack: 99
+  _startingCount: 0
+  _crop: {fileID: 11400000, guid: 2c913394c20334a288fb0d9316d8fb95, type: 2}
+  _buyPrice: 30
+  _sellPrice: 0

@@ -13,6 +13,7 @@ namespace CatGames.CatVillage.Gameplay
     /// 세이브 섹션 "farm" 의 주인. 탭 한 번의 밭일을 실행하고, 하루가 끝나면 작물을 키워 정산 줄을 더하고,
     /// 지금 떠 있는 지역의 기록을 그 지역의 밭 그림 층에 칠한다. 규칙은 FarmField 가, 복원 검증은 FarmSaveCodec 이 갖는다.
     /// 모든 지역의 기록이 한 모델에 있으므로 고양이가 어디 있든 똑같이 자란다.
+    /// 새 날이 시작되면 계절이 바뀐 날의 정리와 비 오는 날의 물을 적용한다. 지금 계절에 심을 수 없는 씨앗은 심지 않고 알린다.
     /// </summary>
     public sealed class FarmController : MonoBehaviour, ISaveable
     {
@@ -20,6 +21,14 @@ namespace CatGames.CatVillage.Gameplay
         private const int SaveSectionVersion = 1;
         private const string HarvestedLabel = "Harvested";
         private const string GrewLabel = "Crops grew";
+        private const string OutOfSeasonLabel = "Out of season";
+
+        // 정산에서 Out of season 줄의 순서 값. 농사의 수 줄(DaySummary.DefaultLineOrder = 0)보다 크고 출하·수입의 줄(EconomyLineOrder = 10)보다 작다.
+        // 같은 순서 값이면 처음 더해진 순서라, 여러 날의 정산에서 Crops grew 보다 위에 놓일 수 있다.
+        private const int OutOfSeasonLineOrder = 5;
+
+        // 계절 안의 날은 1 부터 센다. 이 날의 DayStarted 에서만 밭을 정리한다.
+        private const int FirstDayOfSeason = 1;
 
         [SerializeField] private ItemCatalog _catalog;
         [SerializeField] private WorldDefinition _worldDefinition;
@@ -27,10 +36,14 @@ namespace CatGames.CatVillage.Gameplay
         [SerializeField] private InventoryController _inventory;
         [SerializeField] private TileBase _tilledTile;
         [SerializeField] private TileBase _wateredTile;
+        [SerializeField] private SeasonSettings _seasons;
 
         private EventBus _bus;
         private SaveSystem _saves;
         private FarmField _field;
+
+        // 마지막 ClockChanged 의 날짜. 심기 판정이 쓴다.
+        private int _day = GameClock.FirstDay;
 
         /// <summary>기록이 있는 칸의 수 (모든 지역).</summary>
         public int PlotCount => _field.Count;
@@ -58,12 +71,16 @@ namespace CatGames.CatVillage.Gameplay
         {
             _bus.Subscribe<DayEnded>(OnDayEnded);
             _bus.Subscribe<RegionEntered>(OnRegionEntered);
+            _bus.Subscribe<ClockChanged>(OnClockChanged);
+            _bus.Subscribe<DayStarted>(OnDayStarted);
         }
 
         private void OnDisable()
         {
             _bus.Unsubscribe<DayEnded>(OnDayEnded);
             _bus.Unsubscribe<RegionEntered>(OnRegionEntered);
+            _bus.Unsubscribe<ClockChanged>(OnClockChanged);
+            _bus.Unsubscribe<DayStarted>(OnDayStarted);
         }
 
         private void OnDestroy()
@@ -102,6 +119,14 @@ namespace CatGames.CatVillage.Gameplay
                     changed = _field.Till(region.Id, cell);
                     break;
                 case FarmAction.Plant:
+                    if (!_field.CanGrowIn(held.Crop.Id, _seasons.GetSeason(_day)))
+                    {
+                        // 씨앗도 밭도 그대로다. 받아들인 탭이므로 안내만 낸다.
+                        _bus.Publish(new SeedOutOfSeason());
+                        changed = false;
+                        break;
+                    }
+
                     // 심긴 뒤에만 씨앗을 뺀다.
                     changed = _field.Plant(region.Id, cell, held.Crop.Id);
                     if (changed)
@@ -152,10 +177,10 @@ namespace CatGames.CatVillage.Gameplay
             }
         }
 
-        // 흙인지와 작물의 일수를 에셋에 묻는 빈 밭. 다른 MonoBehaviour 를 읽지 않는다 (Awake 순서에 기대지 않는다).
+        // 흙인지, 작물의 일수, 작물의 계절을 에셋에 묻는 빈 밭. 다른 MonoBehaviour 를 읽지 않는다 (Awake 순서에 기대지 않는다).
         private FarmField CreateField()
         {
-            return new FarmField(_worldDefinition.IsSoil, _catalog.GetDaysToGrow);
+            return new FarmField(_worldDefinition.IsSoil, _catalog.GetDaysToGrow, _catalog.CanGrowIn);
         }
 
         // 지금 지역의 그 칸에 지금 고른 것으로 할 일을 고른다. 지역이 없거나 전환 중이면 None 이다.
@@ -258,6 +283,35 @@ namespace CatGames.CatVillage.Gameplay
                 {
                     summary.AddCount(GrewLabel, grown, DaySummary.DefaultLineOrder);
                 }
+            }
+
+            PaintCurrentRegion();
+        }
+
+        private void OnClockChanged(ClockChanged message)
+        {
+            _day = message.Day;
+        }
+
+        // DayCycle 이 날짜를 넘긴 직후, 저장 전에 부른다. 정리와 비가 날짜와 같은 저장에 실린다.
+        private void OnDayStarted(DayStarted message)
+        {
+            int day = message.Day;
+
+            // 계절의 첫날에만 정리한다. 새 계절에 못 자라고 덜 자란 작물이 갈린 빈 흙으로 남는다.
+            if (_seasons.GetDayOfSeason(day) == FirstDayOfSeason)
+            {
+                int cleared = _field.ClearOutOfSeason(_seasons.GetSeason(day));
+                if (cleared > 0 && message.Summary != null)
+                {
+                    message.Summary.AddCount(OutOfSeasonLabel, cleared, OutOfSeasonLineOrder);
+                }
+            }
+
+            // 비는 그날이 시작될 때 한 번 물을 준다. 눈은 주지 않는다.
+            if (_seasons.GetWeather(day) == Weather.Rain)
+            {
+                _field.WaterAll();
             }
 
             PaintCurrentRegion();

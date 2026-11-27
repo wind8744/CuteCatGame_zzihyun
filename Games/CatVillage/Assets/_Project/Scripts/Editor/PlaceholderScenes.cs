@@ -246,7 +246,7 @@ namespace CatGames.CatVillage.Editor
             CreateClock(hud.transform, settings, seasons);
             CreateCoins(hud.transform, coinSprite);
             CreateHotbar(hud.transform, catalog);
-            ShopPanel shop = CreateShop(hud.transform, catalog, coinSprite);
+            ShopPanel shop = CreateShop(hud.transform, catalog, coinSprite, seasons);
             CreateNotice(hud.transform, gameSettings);
             ModalPanel dialogue = CreateDialoguePanel(hud.transform, "UI_Dialogue");
 
@@ -281,10 +281,12 @@ namespace CatGames.CatVillage.Editor
             SetObject(farm, "_inventory", inventory);
             SetObject(farm, "_tilledTile", tilledTile);
             SetObject(farm, "_wateredTile", wateredTile);
+            SetObject(farm, "_seasons", seasons);
 
             SetObject(economy, "_catalog", catalog);
             SetObject(economy, "_settings", gameSettings);
             SetObject(economy, "_inventory", inventory);
+            SetObject(economy, "_seasons", seasons);
 
             SetObject(follow, "_target", player.transform);
 
@@ -556,7 +558,8 @@ namespace CatGames.CatVillage.Editor
         // 가게 창. UI_Shop 은 늘 켜져 버스를 듣고 (닫혀 있어도 재화를 안다) 창의 내용인 Content 만 꺼진 채로 저장한다.
         // 떠 있는 동안 Blocker 가 핫바와 월드 탭을 막는다. 탭을 받는 것은 Blocker, Close 버튼, 줄마다의 Buy 버튼뿐이다.
         // 줄의 아이콘과 값은 ShopPanel 이 Awake 에서 카탈로그로 채운다. 씬에 저장되는 값의 글자는 "0" 이다.
-        private static ShopPanel CreateShop(Transform parent, ItemCatalog catalog, Sprite coinSprite)
+        private static ShopPanel CreateShop(
+            Transform parent, ItemCatalog catalog, Sprite coinSprite, SeasonSettings seasons)
         {
             var textColor = new Color32(92, 64, 51, 255);
 
@@ -641,6 +644,7 @@ namespace CatGames.CatVillage.Editor
             SetObjectArray(panel, "_rowIcons", rowIcons);
             SetObjectArray(panel, "_rowPrices", rowPrices);
             SetObjectArray(panel, "_rowBuyButtons", rowBuyButtons);
+            SetObject(panel, "_seasons", seasons);
 
             contentObject.SetActive(false);
             return panel;

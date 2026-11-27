@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Tilemaps;
+using CatGames.CatVillage.Core;
 using CatGames.CatVillage.Data;
 using static CatGames.CatVillage.Editor.EditorAssetUtil;
 using Object = UnityEngine.Object;
@@ -10,7 +11,7 @@ namespace CatGames.CatVillage.Editor
 {
     /// <summary>
     /// 농사와 경제의 임시 데이터와 그림. 아이템 표(값 포함)와 작물 표가 SO 에셋 값의 원본이고 (빌더는 실행할 때마다 모든 필드를 다시 쓴다),
-    /// 표의 검증, 작물 타일과 아이콘(아이템 여덟, 동전 하나) 그리기, 아이템·작물·카탈로그·게임 설정 에셋 만들기를 맡는다.
+    /// 표의 검증, 작물 타일과 아이콘(아이템 열넷, 동전 하나) 그리기, 아이템·작물·카탈로그·게임 설정 에셋 만들기를 맡는다.
     /// 그림은 화면을 보지 않고 정한 출발값이다. 캡처를 보고 고칠 때는 에셋이 아니라 여기를 고치고 빌더를 다시 돌린다.
     /// </summary>
     internal static class PlaceholderFarming
@@ -26,7 +27,7 @@ namespace CatGames.CatVillage.Editor
         /// <summary>가방(= 핫바)의 칸 수. SO_GameSettings_Main 과 Game 씬의 핫바 조립이 함께 쓴다.</summary>
         internal const int BagSlotCount = 8;
 
-        /// <summary>가게 창의 줄 수. Game 씬의 가게 창 조립과 표의 검증(살 값이 있는 아이템의 수)이 함께 쓴다.</summary>
+        /// <summary>가게 창의 줄 수. Game 씬의 가게 창 조립과 표의 검증(계절마다 파는 씨앗의 수)이 함께 쓴다.</summary>
         internal const int ShopRowCount = 3;
 
         // 하루와 무관한 수치 (SO_GameSettings_Main). 주기 저장 간격과 안내가 떠 있는 시간은 실제 시간(초)이다.
@@ -56,7 +57,8 @@ namespace CatGames.CatVillage.Editor
         /// <summary>
         /// 아이템 표: id, 종류, 최대 묶음, 시작 수량, (씨앗이면) 심기는 작물의 id, 가게에서 사는 값, 출하해서 파는 값.
         /// 이 순서가 카탈로그의 순서이고 새 게임의 가방에 시작 물품이 놓이는 칸의 순서다. id 는 저장 파일에 들어가므로 바꾸지 않는다.
-        /// 사는 값이 있는 아이템이 이 순서대로 가게 창의 줄이 된다.
+        /// 사는 값이 있는 아이템 가운데 그 계절에 심을 수 있는 씨앗이 이 순서대로 가게 창의 줄이 된다.
+        /// 새 아이템은 끝에 붙인다 (앞의 순서가 바뀌면 시작 물품의 칸과 가게의 줄이 바뀐다).
         /// </summary>
         internal static ItemSpec[] CreateItemSpecs()
         {
@@ -70,17 +72,29 @@ namespace CatGames.CatVillage.Editor
                 new ItemSpec("Catnip", ItemKind.Produce, 99, 0, NoCrop, NoPrice, 25),
                 new ItemSpec("Carrot", ItemKind.Produce, 99, 0, NoCrop, NoPrice, 60),
                 new ItemSpec("Pumpkin", ItemKind.Produce, 99, 0, NoCrop, NoPrice, 130),
+                new ItemSpec("TomatoSeeds", ItemKind.Seed, 99, 0, "Tomato", 30, NoPrice),
+                new ItemSpec("RadishSeeds", ItemKind.Seed, 99, 0, "Radish", 15, NoPrice),
+                new ItemSpec("CabbageSeeds", ItemKind.Seed, 99, 0, "Cabbage", 50, NoPrice),
+                new ItemSpec("Tomato", ItemKind.Produce, 99, 0, NoCrop, NoPrice, 100),
+                new ItemSpec("Radish", ItemKind.Produce, 99, 0, NoCrop, NoPrice, 35),
+                new ItemSpec("Cabbage", ItemKind.Produce, 99, 0, NoCrop, NoPrice, 170),
             };
         }
 
-        /// <summary>작물 표: id, 다 자라는 데 걸리는 물 준 날의 수, 한 번의 수확량, 수확물의 아이템 id. id 는 저장 파일에 들어가므로 바꾸지 않는다.</summary>
+        /// <summary>
+        /// 작물 표: id, 다 자라는 데 걸리는 물 준 날의 수, 한 번의 수확량, 수확물의 아이템 id, 심을 수 있는 계절.
+        /// id 는 저장 파일에 들어가므로 바꾸지 않는다.
+        /// </summary>
         internal static CropSpec[] CreateCropSpecs()
         {
             return new[]
             {
-                new CropSpec("Catnip", 2, 1, "Catnip"),
-                new CropSpec("Carrot", 3, 1, "Carrot"),
-                new CropSpec("Pumpkin", 4, 1, "Pumpkin"),
+                new CropSpec("Catnip", 2, 1, "Catnip", Seasons(Season.Spring, Season.Summer)),
+                new CropSpec("Carrot", 3, 1, "Carrot", Seasons(Season.Spring, Season.Autumn)),
+                new CropSpec("Pumpkin", 4, 1, "Pumpkin", Seasons(Season.Autumn)),
+                new CropSpec("Tomato", 4, 1, "Tomato", Seasons(Season.Summer)),
+                new CropSpec("Radish", 2, 1, "Radish", Seasons(Season.Winter)),
+                new CropSpec("Cabbage", 5, 1, "Cabbage", Seasons(Season.Autumn, Season.Winter)),
             };
         }
 
@@ -98,6 +112,15 @@ namespace CatGames.CatVillage.Editor
                 new CropPalette(
                     "Pumpkin",
                     new Color32(70, 140, 80, 255), new Color32(246, 206, 76, 255), new Color32(244, 232, 200, 255)),
+                new CropPalette(
+                    "Tomato",
+                    new Color32(78, 150, 70, 255), new Color32(226, 70, 60, 255), new Color32(240, 214, 150, 255)),
+                new CropPalette(
+                    "Radish",
+                    new Color32(110, 180, 96, 255), new Color32(236, 110, 150, 255), new Color32(214, 190, 150, 255)),
+                new CropPalette(
+                    "Cabbage",
+                    new Color32(60, 130, 90, 255), new Color32(190, 230, 150, 255), new Color32(228, 226, 190, 255)),
             };
         }
 
@@ -110,10 +133,11 @@ namespace CatGames.CatVillage.Editor
 
             ValidateItems(items, crops);
             ValidateCrops(items, crops, palettes);
+            ValidateShopRows(items, crops);
             ValidateArt(items, crops, palettes);
         }
 
-        /// <summary>작물 타일 열두 장, 아이템 아이콘 여덟 장, 동전 아이콘 한 장을 만든다. Validate 를 통과한 표로만 부른다.</summary>
+        /// <summary>작물 타일 스물네 장, 아이템 아이콘 열네 장, 동전 아이콘 한 장을 만든다. Validate 를 통과한 표로만 부른다.</summary>
         internal static FarmArt BuildArt()
         {
             ItemSpec[] items = CreateItemSpecs();
@@ -209,6 +233,7 @@ namespace CatGames.CatVillage.Editor
                 SetObject(crop, "_produce", items[spec.ProduceId]);
                 SetInt(crop, "_harvestCount", spec.HarvestCount);
                 SetObjectArray(crop, "_stageTiles", new List<Object>(art.StageTiles[spec.Id]));
+                SetBoolArray(crop, "_growsInSeason", spec.GrowsInSeason);
             }
 
             var catalog = LoadOrCreateAsset<ItemCatalog>(CatalogAssetPath);
@@ -227,7 +252,6 @@ namespace CatGames.CatVillage.Editor
         {
             var ids = new HashSet<string>();
             int starterItemCount = 0;
-            int buyableItemCount = 0;
             for (int i = 0; i < items.Length; i++)
             {
                 ItemSpec item = items[i];
@@ -283,10 +307,6 @@ namespace CatGames.CatVillage.Editor
                 }
 
                 ValidatePrices(item);
-                if (item.BuyPrice > 0)
-                {
-                    buyableItemCount++;
-                }
             }
 
             // 시작 물품은 종류마다 한 칸을 쓴다 (시작 수량이 최대 묶음을 넘지 않으므로).
@@ -294,11 +314,39 @@ namespace CatGames.CatVillage.Editor
             {
                 throw Invalid("시작 물품의 종류가 가방의 칸보다 많다: " + starterItemCount + " > " + BagSlotCount);
             }
+        }
 
-            // 가게 창은 사는 값이 있는 아이템을 줄마다 하나씩 보인다. 줄이 모자라면 팔지 못하는 아이템이 생긴다.
-            if (buyableItemCount > ShopRowCount)
+        // 가게 창은 그 계절에 심을 수 있는 작물의 씨앗(사는 값이 있는 것)을 줄마다 하나씩 보인다.
+        // 줄이 모자라면 팔지 못하는 씨앗이 생기고, 하나도 없으면 그 계절에 심을 것을 구할 길이 없다. ValidateCrops 를 통과한 표로만 부른다.
+        private static void ValidateShopRows(ItemSpec[] items, CropSpec[] crops)
+        {
+            for (int season = 0; season < GameCalendar.SeasonCount; season++)
             {
-                throw Invalid("사는 값이 있는 아이템이 가게 창의 줄보다 많다: " + buyableItemCount + " > " + ShopRowCount);
+                int soldCount = 0;
+                for (int i = 0; i < items.Length; i++)
+                {
+                    ItemSpec item = items[i];
+                    if (item.Kind != ItemKind.Seed || item.BuyPrice <= 0)
+                    {
+                        continue;
+                    }
+
+                    if (FindCrop(crops, item.CropId).GrowsInSeason[season])
+                    {
+                        soldCount++;
+                    }
+                }
+
+                if (soldCount < 1)
+                {
+                    throw Invalid("가게가 파는 씨앗이 하나도 없는 계절이 있다: " + (Season)season);
+                }
+
+                if (soldCount > ShopRowCount)
+                {
+                    throw Invalid(
+                        "한 계절에 파는 씨앗이 가게 창의 줄보다 많다: " + (Season)season + " = " + soldCount + " > " + ShopRowCount);
+                }
             }
         }
 
@@ -378,10 +426,21 @@ namespace CatGames.CatVillage.Editor
                 {
                     throw Invalid("작물 색 표에 빠진 작물이 있다: " + crop.Id);
                 }
+
+                // 계절의 번호가 자리다. 네 자리가 다 있어야 하고, 어느 계절에도 심을 수 없는 작물은 씨앗이 팔리지 않는다.
+                if (crop.GrowsInSeason == null || crop.GrowsInSeason.Length != GameCalendar.SeasonCount)
+                {
+                    throw Invalid("작물의 계절이 네 자리가 아니다: " + crop.Id);
+                }
+
+                if (Array.IndexOf(crop.GrowsInSeason, true) < 0)
+                {
+                    throw Invalid("어느 계절에도 심을 수 없는 작물이다: " + crop.Id);
+                }
             }
         }
 
-        // 그림을 메모리에만 그려 본다. 줄 그림의 크기가 틀리면 여기서 멈추고, 스물다섯 장(갈린 흙, 물 준 흙, 작물 열둘, 아이콘 여덟,
+        // 그림을 메모리에만 그려 본다. 줄 그림의 크기가 틀리면 여기서 멈추고, 마흔세 장(갈린 흙, 물 준 흙, 작물 스물넷, 아이콘 열넷,
         // 출하 상자, 가게 좌판, 동전)이 서로 다른 그림인지 확인한다. 같은 그림이 둘이면 화면에서 단계나 아이템을 구분할 수 없다.
         private static void ValidateArt(ItemSpec[] items, CropSpec[] crops, CropPalette[] palettes)
         {
@@ -456,7 +515,7 @@ namespace CatGames.CatVillage.Editor
             }
         }
 
-        private static bool AreSamePixels(Color32[] first, Color32[] second)
+        internal static bool AreSamePixels(Color32[] first, Color32[] second)
         {
             if (first.Length != second.Length)
             {
@@ -526,6 +585,18 @@ namespace CatGames.CatVillage.Editor
             }
 
             return null;
+        }
+
+        // 작물 표의 "심을 수 있는 계절" 칸. 계절의 번호가 배열의 자리다.
+        private static bool[] Seasons(params Season[] seasons)
+        {
+            var grows = new bool[GameCalendar.SeasonCount];
+            for (int i = 0; i < seasons.Length; i++)
+            {
+                grows[(int)seasons[i]] = true;
+            }
+
+            return grows;
         }
 
         private static InvalidOperationException Invalid(string problem)
@@ -753,7 +824,7 @@ namespace CatGames.CatVillage.Editor
             return new Color32(92, 64, 51, 255);
         }
 
-        private static Color32[] NewClearCanvas()
+        internal static Color32[] NewClearCanvas()
         {
             return PlaceholderArt.NewCanvas(new Color32(0, 0, 0, 0));
         }
@@ -768,7 +839,7 @@ namespace CatGames.CatVillage.Editor
         }
 
         // 픽셀의 좌표가 원 안(경계 포함)이면 칠한다. 가운데가 두 픽셀 사이(7.5)면 좌우·위아래가 대칭이다.
-        private static void FillCircle(Color32[] pixels, float centerX, float centerY, float radius, Color32 color)
+        internal static void FillCircle(Color32[] pixels, float centerX, float centerY, float radius, Color32 color)
         {
             for (int y = 0; y < PlaceholderArt.TileSize; y++)
             {
@@ -840,18 +911,22 @@ namespace CatGames.CatVillage.Editor
         /// <summary>작물 표의 한 줄.</summary>
         internal sealed class CropSpec
         {
-            public CropSpec(string id, int daysToGrow, int harvestCount, string produceId)
+            public CropSpec(string id, int daysToGrow, int harvestCount, string produceId, bool[] growsInSeason)
             {
                 Id = id;
                 DaysToGrow = daysToGrow;
                 HarvestCount = harvestCount;
                 ProduceId = produceId;
+                GrowsInSeason = growsInSeason;
             }
 
             public string Id { get; }
             public int DaysToGrow { get; }
             public int HarvestCount { get; }
             public string ProduceId { get; }
+
+            /// <summary>심을 수 있는 계절. 계절의 번호(Spring 0 ~ Winter 3)가 자리다.</summary>
+            public bool[] GrowsInSeason { get; }
         }
 
         /// <summary>작물 하나의 임시 그림 색.</summary>

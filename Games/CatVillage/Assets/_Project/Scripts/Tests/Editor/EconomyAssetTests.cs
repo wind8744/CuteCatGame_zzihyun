@@ -46,8 +46,8 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string FromHomeSpawnId = "FromHome";
         private const string UnknownItemId = "Ghost";
 
-        private const int ItemCount = 8;
-        private const int SeedCount = 3;
+        private const int ItemCount = 14;
+        private const int SeedCount = 6;
         private const int MaxCoins = 999999;
         private const int AwayDaySeconds = 1800;
         private const int MaxAwayDays = 3;
@@ -72,9 +72,10 @@ namespace CatGames.CatVillage.Editor.Tests
             string[] ids =
             {
                 "Hoe", "WateringCan", "CatnipSeeds", "CarrotSeeds", "PumpkinSeeds", "Catnip", "Carrot", "Pumpkin",
+                "TomatoSeeds", "RadishSeeds", "CabbageSeeds", "Tomato", "Radish", "Cabbage",
             };
-            int[] buyPrices = { 0, 0, 10, 20, 40, 0, 0, 0 };
-            int[] sellPrices = { 0, 0, 0, 0, 0, 25, 60, 130 };
+            int[] buyPrices = { 0, 0, 10, 20, 40, 0, 0, 0, 30, 15, 50, 0, 0, 0 };
+            int[] sellPrices = { 0, 0, 0, 0, 0, 25, 60, 130, 0, 0, 0, 100, 35, 170 };
 
             ItemCatalog catalog = LoadCatalog();
 
@@ -131,10 +132,13 @@ namespace CatGames.CatVillage.Editor.Tests
         }
 
         [Test]
-        public void Catalog_BuyableItems_AreThreeSeedsInCatalogOrder()
+        public void Catalog_BuyableItems_AreSixSeedsInCatalogOrder()
         {
-            // 가게의 줄은 카탈로그의 순서대로, 사는 값이 있는 아이템이다. 목록을 따로 두지 않는다.
-            string[] expectedIds = { "CatnipSeeds", "CarrotSeeds", "PumpkinSeeds" };
+            // 가게의 줄은 카탈로그의 순서대로, 사는 값이 있는 아이템 가운데 그 계절의 것이다. 목록을 따로 두지 않는다.
+            string[] expectedIds =
+            {
+                "CatnipSeeds", "CarrotSeeds", "PumpkinSeeds", "TomatoSeeds", "RadishSeeds", "CabbageSeeds",
+            };
 
             ItemCatalog catalog = LoadCatalog();
 

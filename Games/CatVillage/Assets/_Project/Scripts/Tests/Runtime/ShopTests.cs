@@ -51,14 +51,13 @@ namespace CatGames.CatVillage.Tests
         private const string IconName = "Icon";
         private const string PriceName = "Price";
 
-        // 가게의 줄: 카탈로그의 순서대로 씨앗 셋.
+        // 가게 창의 줄 수. 봄에는 앞의 둘만 쓴다.
         private const int ShopRowCount = 3;
+        private const int SpringShopRowCount = 2;
         private const int CatnipSeedsRow = 0;
         private const int CarrotSeedsRow = 1;
-        private const int PumpkinSeedsRow = 2;
         private const string CatnipSeedsPriceText = "10";
         private const string CarrotSeedsPriceText = "20";
-        private const string PumpkinSeedsPriceText = "40";
 
         // 새 게임의 가방: 칸 0 호미, 1 물뿌리개, 2~4 씨앗, 5~7 빈 칸. 도구는 하나씩, 씨앗은 여섯 개씩이다.
         private const int HoeSlot = 0;
@@ -82,9 +81,9 @@ namespace CatGames.CatVillage.Tests
         // 고른 칸이 없는 저장의 값.
         private const int NoSelectedIndex = -1;
 
-        // 4번: 줄 1 의 값과 같고 줄 2 의 값보다 적은 재화.
-        private const int CoinsBetweenPrices = 20;
-        private const string CoinsBetweenPricesText = "20";
+        // 4번: 줄 0 의 값과 같고 줄 1 의 값보다 적은 재화.
+        private const int CoinsBetweenPrices = 10;
+        private const string CoinsBetweenPricesText = "10";
 
         // 5·7·8·16번: 어느 줄이든 살 수 있는 재화. Carrot 씨앗(20)을 사면 80, Catnip 씨앗(10)을 사면 90 이 남는다.
         private const int PlentyCoins = 100;
@@ -208,15 +207,15 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator Shop_Rows_ShowThreeSeedsWithIconsAndPrices()
+        public IEnumerator Shop_Rows_ShowSpringSeedsWithIconsAndPrices()
         {
             yield return LoadGameFrozen();
             ItemCatalog catalog = PlayModeTestHelpers.FindLoadedAsset<ItemCatalog>();
-            string[] itemIds = { CatnipSeedsItemId, CarrotSeedsItemId, PumpkinSeedsItemId };
-            string[] priceTexts = { CatnipSeedsPriceText, CarrotSeedsPriceText, PumpkinSeedsPriceText };
+            string[] itemIds = { CatnipSeedsItemId, CarrotSeedsItemId };
+            string[] priceTexts = { CatnipSeedsPriceText, CarrotSeedsPriceText };
 
-            Assert.AreEqual(ShopRowCount, Shop.RowCount, "가게의 줄 수");
-            for (int i = 0; i < ShopRowCount; i++)
+            Assert.AreEqual(SpringShopRowCount, Shop.RowCount, "가게의 줄 수");
+            for (int i = 0; i < SpringShopRowCount; i++)
             {
                 string row = RowName(i);
 
@@ -232,6 +231,9 @@ namespace CatGames.CatVillage.Tests
                     item.Icon, FindRowPart<Image>(i, IconName).sprite, row + "/" + IconName + " 의 그림이 카탈로그의 아이콘과 다르다");
                 Assert.AreEqual(priceTexts[i], FindRowPart<TMP_Text>(i, PriceName).text, row + "/" + PriceName + " 의 글자");
             }
+
+            Assert.IsFalse(ShopRow(SpringShopRowCount).gameObject.activeSelf, "봄에 쓰지 않는 셋째 줄이 켜져 있다");
+            Assert.AreEqual(string.Empty, Shop.GetRowItemId(SpringShopRowCount), "봄에 쓰지 않는 셋째 줄에 아이템이 있다");
 
             string titlePath = ShopContentName + "/" + ShopWindowName + "/" + TitleName;
             Transform title = Shop.transform.Find(titlePath);
@@ -261,17 +263,16 @@ namespace CatGames.CatVillage.Tests
 
             // 값과 같은 재화로는 살 수 있다.
             Assert.AreEqual(CoinsBetweenPricesText, Shop.CoinsText, "창에 보이는 재화");
-            Assert.IsTrue(Shop.IsRowBuyable(CatnipSeedsRow), "값(10)보다 재화가 많은 줄이 꺼져 있다");
-            Assert.IsTrue(Shop.IsRowBuyable(CarrotSeedsRow), "값(20)과 재화가 같은 줄이 꺼져 있다");
-            Assert.IsFalse(Shop.IsRowBuyable(PumpkinSeedsRow), "값(40)에 재화가 모자란 줄이 켜져 있다");
+            Assert.IsTrue(Shop.IsRowBuyable(CatnipSeedsRow), "값(10)과 재화가 같은 줄이 꺼져 있다");
+            Assert.IsFalse(Shop.IsRowBuyable(CarrotSeedsRow), "값(20)에 재화가 모자란 줄이 켜져 있다");
 
             // 계층에서 직접 읽는다.
             Assert.IsFalse(
-                FindRowPart<Button>(PumpkinSeedsRow, BuyButtonName).interactable,
-                RowName(PumpkinSeedsRow) + "/" + BuyButtonName + " 이 켜져 있다");
-            Assert.IsTrue(
                 FindRowPart<Button>(CarrotSeedsRow, BuyButtonName).interactable,
-                RowName(CarrotSeedsRow) + "/" + BuyButtonName + " 이 꺼져 있다");
+                RowName(CarrotSeedsRow) + "/" + BuyButtonName + " 이 켜져 있다");
+            Assert.IsTrue(
+                FindRowPart<Button>(CatnipSeedsRow, BuyButtonName).interactable,
+                RowName(CatnipSeedsRow) + "/" + BuyButtonName + " 이 꺼져 있다");
 
             yield return CloseShop();
         }
@@ -611,7 +612,7 @@ namespace CatGames.CatVillage.Tests
             yield return OpenShop();
             Assert.IsTrue(Shop.IsRowBuyable(CatnipSeedsRow), "값(10)을 낼 수 있는 줄이 꺼져 있다");
             Assert.IsTrue(Shop.IsRowBuyable(CarrotSeedsRow), "값(20)을 낼 수 있는 줄이 꺼져 있다");
-            Assert.IsFalse(Shop.IsRowBuyable(PumpkinSeedsRow), "값(40)에 재화가 모자란 줄이 켜져 있다");
+            Assert.AreEqual(SpringShopRowCount, Shop.RowCount, "봄의 가게에는 줄이 둘이다");
             ClickBuy(CatnipSeedsRow);
             ClickBuy(CatnipSeedsRow);
             Assert.AreEqual(CoinsAfterTwoCatnipSeeds, Economy.Coins, "두 번 산 값만큼 재화가 줄지 않았다");

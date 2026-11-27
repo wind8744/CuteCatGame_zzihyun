@@ -42,10 +42,10 @@ namespace CatGames.CatVillage.Tests
         private const int HudCoins = 1234;
         private const string HudCoinsText = "1234";
 
-        // 가게 창을 찍을 때의 재화. 줄 0 (10) 과 줄 1 (20) 은 켜지고 줄 2 (40) 는 꺼진다.
+        // 가게 창을 찍을 때의 재화. 봄의 두 줄, 줄 0 (10) 과 줄 1 (20) 이 다 살 수 있게 보인다.
         private const int ShopCoins = 25;
         private const int CatnipSeedsRow = 0;
-        private const int PumpkinSeedsRow = 2;
+        private const int SpringShopRowCount = 2;
 
         // 정산의 네 줄을 찍을 때 상자에 든 Carrot 의 수.
         private const int SummaryBinCarrotCount = 2;
@@ -125,7 +125,7 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(HudCoinsText, CoinsDisplay.Text, "찍을 재화가 HUD 에 보이지 않는다");
             SaveShot(directory, HudCoinsFileName);
 
-            // 가게 창: 재화 25 로는 셋째 줄을 살 수 없다.
+            // 가게 창: 봄에는 줄이 둘이다.
             yield return LoadGameWithEconomy(
                 true,
                 VillageRegionId,
@@ -134,7 +134,7 @@ namespace CatGames.CatVillage.Tests
                 PlayModeTestHelpers.StarterBagJson(),
                 PlayModeTestHelpers.EconomyJson(ShopCoins));
             yield return OpenShop();
-            Assert.IsFalse(Shop.IsRowBuyable(PumpkinSeedsRow), "찍을 가게 창의 셋째 줄이 꺼져 있지 않다");
+            Assert.AreEqual(SpringShopRowCount, Shop.RowCount, "찍을 가게 창의 줄이 둘이 아니다");
             SaveShot(directory, ShopFileName);
             SaveShot(directory, ShopWideFileName, WideCaptureWidth, WideCaptureHeight);
 

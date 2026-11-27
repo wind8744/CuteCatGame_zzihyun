@@ -43,6 +43,9 @@ namespace CatGames.CatVillage.Tests
         // 가게 창의 줄 수. 빌더가 만드는 수와 같다.
         private const int ShopRowCount = 3;
 
+        // 봄에는 셋째 줄이 꺼져 있다. 세 줄이 다 쓰이는 가을에서 본다.
+        private const int MorningMinute = 360;
+
         // 가게 창 아래에서 탭을 받는 것의 수: 가림막 하나, Close 버튼 하나, 줄마다의 Buy 버튼 셋.
         private const int ShopTapTargetCount = 5;
 
@@ -160,6 +163,7 @@ namespace CatGames.CatVillage.Tests
         public IEnumerator Shop_Window_SitsBetweenNoticeAndClockInsideCanvas()
         {
             yield return LoadGameFrozen();
+            Cycle.SetTime(PlayModeTestHelpers.FirstAutumnDay, MorningMinute);
             RectTransform clock = FindHudChild(ClockName);
             RectTransform notice = FindHudChild(NoticeName);
             Transform plate = FindChild(notice, PlateName);
@@ -223,6 +227,7 @@ namespace CatGames.CatVillage.Tests
         public IEnumerator Shop_Rows_AreThreeWithIconPriceAndBuyButtonWithoutOverlap()
         {
             yield return LoadGameFrozen();
+            Cycle.SetTime(PlayModeTestHelpers.FirstAutumnDay, MorningMinute);
             Transform content = FindChild(FindHudChild(ShopName), ShopContentName);
             var window = (RectTransform)FindChild(content, ShopWindowName);
 

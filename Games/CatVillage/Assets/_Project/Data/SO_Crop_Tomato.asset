@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 00704ff60e4654a8ba37c98cdaa4bf3d, type: 3}
+  m_Name: SO_Crop_Tomato
+  m_EditorClassIdentifier: CatGames.CatVillage::CatGames.CatVillage.Data.CropDefinition
+  _id: Tomato
+  _daysToGrow: 4
+  _produce: {fileID: 11400000, guid: 29451737df2a44b08a235043a53444d2, type: 2}
+  _harvestCount: 1
+  _stageTiles:
+  - {fileID: 11400000, guid: 2e3a0453125d3411c800e4f486263429, type: 2}
+  - {fileID: 11400000, guid: acf159fce5ece4b7dbcc93b09370aa0e, type: 2}
+  - {fileID: 11400000, guid: 2a01aa806fbb24765bc5fbae6caf1e5c, type: 2}
+  - {fileID: 11400000, guid: 1ade01692e5eb45b29ce508e6bc34876, type: 2}
+  _growsInSeason: 00010000y

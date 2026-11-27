@@ -13,7 +13,7 @@ using TMPro;
 namespace CatGames.CatVillage.UI
 {
     /// <summary>
-    /// 가게 창. 살 값이 있는 아이템을 카탈로그 순서대로 줄마다 아이콘, 값, Buy 버튼으로 보이고, 가진 재화와 Close 버튼을 둔다.
+    /// 가게 창. 지금 계절에 파는 아이템을 카탈로그 순서대로 줄마다 아이콘, 값, Buy 버튼으로 보이고, 가진 재화와 Close 버튼을 둔다.
     /// 이 컴포넌트는 늘 켜져 버스를 듣고(닫혀 있어도 재화를 안다) 창의 내용만 켰다 끈다. ShowAsync 로 떠서 Close 가 눌릴 때까지 기다린다.
     /// 구매는 요청만 낸다. 재화와 가방은 버스 건너편의 주인이 바꾼다.
     /// </summary>
@@ -21,6 +21,9 @@ namespace CatGames.CatVillage.UI
     {
         // 첫 CoinsChanged 가 오기 전의 재화. 그때까지 모든 줄의 Buy 가 꺼져 있다.
         private const int CoinsBeforeFirstEvent = 0;
+
+        // 아직 어느 계절의 줄도 채우지 않았다.
+        private const int NoSeasonShown = -1;
 
         [SerializeField] private ItemCatalog _catalog;
         [SerializeField] private GameObject _content;
@@ -30,12 +33,16 @@ namespace CatGames.CatVillage.UI
         [SerializeField] private Image[] _rowIcons;
         [SerializeField] private TMP_Text[] _rowPrices;
         [SerializeField] private Button[] _rowBuyButtons;
+        [SerializeField] private SeasonSettings _seasons;
 
         private EventBus _bus;
         private UnityAction[] _rowBuyActions;
         private string[] _rowItemIds;
         private int[] _rowBuyPrices;
         private int _rowCount;
+
+        // 줄에 채워 둔 계절의 번호.
+        private int _shownSeason = NoSeasonShown;
         private int _coins;
         private bool _isOpen;
         private bool _isCloseRequested;
@@ -65,41 +72,8 @@ namespace CatGames.CatVillage.UI
                 _rowItemIds[i] = string.Empty;
             }
 
-            // 가게가 파는 것은 "카탈로그의 순서대로, 살 값이 있는 아이템"이다. 목록을 따로 두지 않는다.
-            int unplaced = 0;
-            int itemCount = _catalog.ItemCount;
-            for (int i = 0; i < itemCount; i++)
-            {
-                ItemDefinition item = _catalog.GetItem(i);
-
-                // 카탈로그의 찾기와 같은 규칙이다: 빈 자리와 id 가 없는 아이템은 건너뛴다.
-                if (item == null || string.IsNullOrEmpty(item.Id) || item.BuyPrice <= 0)
-                {
-                    continue;
-                }
-
-                if (_rowCount >= capacity)
-                {
-                    unplaced++;
-                    continue;
-                }
-
-                _rowItemIds[_rowCount] = item.Id;
-                _rowBuyPrices[_rowCount] = item.BuyPrice;
-                _rowIcons[_rowCount].sprite = item.Icon;
-                _rowPrices[_rowCount].text = item.BuyPrice.ToString(CultureInfo.InvariantCulture);
-                _rowCount++;
-            }
-
-            for (int i = _rowCount; i < capacity; i++)
-            {
-                _rows[i].SetActive(false);
-            }
-
-            if (unplaced > 0)
-            {
-                CatLog.Error("[Shop] RowsMissing: 가게 창의 줄이 파는 아이템보다 적다: " + unplaced.ToString(CultureInfo.InvariantCulture), this);
-            }
+            // 첫 ClockChanged 가 오기 전에는 첫날의 계절로 채워 둔다.
+            ShowSeason(_seasons.GetSeason(GameCalendar.FirstDay));
 
             // 씬에 든 버튼은 켜져 있다. 첫 CoinsChanged 가 오기 전에도 살 수 없는 줄이 꺼져 있게 한 번 돌린다.
             _coins = CoinsBeforeFirstEvent;
@@ -109,6 +83,7 @@ namespace CatGames.CatVillage.UI
         private void OnEnable()
         {
             _bus.Subscribe<CoinsChanged>(OnCoinsChanged);
+            _bus.Subscribe<ClockChanged>(OnClockChanged);
             _closeButton.onClick.AddListener(OnCloseButtonClicked);
             for (int i = 0; i < _rowBuyButtons.Length; i++)
             {
@@ -119,6 +94,7 @@ namespace CatGames.CatVillage.UI
         private void OnDisable()
         {
             _bus.Unsubscribe<CoinsChanged>(OnCoinsChanged);
+            _bus.Unsubscribe<ClockChanged>(OnClockChanged);
             _closeButton.onClick.RemoveListener(OnCloseButtonClicked);
             for (int i = 0; i < _rowBuyButtons.Length; i++)
             {
@@ -185,6 +161,53 @@ namespace CatGames.CatVillage.UI
             }
         }
 
+        // 그 계절에 가게가 파는 것으로 줄을 다시 채운다: "카탈로그의 순서대로, 그 계절에 파는 아이템"이다. 목록을 따로 두지 않는다.
+        private void ShowSeason(Season season)
+        {
+            _shownSeason = (int)season;
+            _rowCount = 0;
+            int capacity = _rows.Length;
+            int unplaced = 0;
+            int itemCount = _catalog.ItemCount;
+            for (int i = 0; i < itemCount; i++)
+            {
+                ItemDefinition item = _catalog.GetItem(i);
+
+                // 카탈로그의 찾기와 같은 규칙이다: 빈 자리와 id 가 없는 아이템은 건너뛴다.
+                if (item == null || string.IsNullOrEmpty(item.Id) || !item.IsSoldIn(season))
+                {
+                    continue;
+                }
+
+                if (_rowCount >= capacity)
+                {
+                    unplaced++;
+                    continue;
+                }
+
+                _rowItemIds[_rowCount] = item.Id;
+                _rowBuyPrices[_rowCount] = item.BuyPrice;
+                _rowIcons[_rowCount].sprite = item.Icon;
+                _rowPrices[_rowCount].text = item.BuyPrice.ToString(CultureInfo.InvariantCulture);
+                _rows[_rowCount].SetActive(true);
+                _rowCount++;
+            }
+
+            // 쓰지 않는 줄: 꺼지고, 비고, 살 수 없다.
+            for (int i = _rowCount; i < capacity; i++)
+            {
+                _rows[i].SetActive(false);
+                _rowItemIds[i] = string.Empty;
+                _rowBuyPrices[i] = 0;
+                _rowBuyButtons[i].interactable = false;
+            }
+
+            if (unplaced > 0)
+            {
+                CatLog.Error("[Shop] RowsMissing: 가게 창의 줄이 파는 아이템보다 적다: " + unplaced.ToString(CultureInfo.InvariantCulture), this);
+            }
+        }
+
         // 기억한 재화로 글자와 줄마다의 Buy 를 다시 정한다. 값이 그대로여도 매번 다시 정한다:
         // "다를 때만"으로 거르면 재화 0 으로 시작한 창의 줄이 씬에 든 그대로 전부 켜져 보인다.
         private void Refresh()
@@ -200,6 +223,19 @@ namespace CatGames.CatVillage.UI
         private void OnCoinsChanged(CoinsChanged message)
         {
             _coins = message.Coins;
+            Refresh();
+        }
+
+        // 분마다 오는 이벤트다. 계절이 같으면 정수 비교 하나로 끝난다.
+        private void OnClockChanged(ClockChanged message)
+        {
+            Season season = _seasons.GetSeason(message.Day);
+            if ((int)season == _shownSeason)
+            {
+                return;
+            }
+
+            ShowSeason(season);
             Refresh();
         }
 
