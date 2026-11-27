@@ -33,6 +33,9 @@ namespace CatGames.CatVillage.Tests
         private const int ShopCoins = 45;
         private const int AutumnShopRowCount = 3;
 
+        // 철 지난 씨앗의 안내를 찍을 때 가방에 넣어 두는 호박 씨앗의 수 (시작 물품이 아니다).
+        private const int CarriedPumpkinSeedCount = 6;
+
         // 당근이 다 자라는 데 걸리는 물 준 날의 수.
         private const int CarrotDays = 3;
 
@@ -153,7 +156,7 @@ namespace CatGames.CatVillage.Tests
                 FarmRegionId,
                 _besideSoils,
                 PlayModeTestHelpers.FarmJson(0, Plot(_firstSoil, NoCrop, 0, Dry)),
-                PlayModeTestHelpers.StarterBagJson(),
+                PlayModeTestHelpers.StarterBagJson(PlayModeTestHelpers.SlotJson(PumpkinSeedsItemId, CarriedPumpkinSeedCount)),
                 PlayModeTestHelpers.EconomyJson(0));
             SelectItem(PumpkinSeedsItemId);
 

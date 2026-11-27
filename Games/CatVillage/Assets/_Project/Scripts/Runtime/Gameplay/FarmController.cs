@@ -13,7 +13,8 @@ namespace CatGames.CatVillage.Gameplay
     /// 세이브 섹션 "farm" 의 주인. 탭 한 번의 밭일을 실행하고, 하루가 끝나면 작물을 키워 정산 줄을 더하고,
     /// 지금 떠 있는 지역의 기록을 그 지역의 밭 그림 층에 칠한다. 규칙은 FarmField 가, 복원 검증은 FarmSaveCodec 이 갖는다.
     /// 모든 지역의 기록이 한 모델에 있으므로 고양이가 어디 있든 똑같이 자란다.
-    /// 새 날이 시작되면 계절이 바뀐 날의 정리와 비 오는 날의 물을 적용한다. 지금 계절에 심을 수 없는 씨앗은 심지 않고 알린다.
+    /// 새 날이 시작되면 계절이 바뀐 날의 정리(깨어서 맞은 날에만)와 비 오는 날의 물을 적용한다. 지금 계절에 심을 수 없는 씨앗은 심지 않고 알린다.
+    /// 비 오는 날에 새로 간 밭은 젖는다.
     /// </summary>
     public sealed class FarmController : MonoBehaviour, ISaveable
     {
@@ -27,7 +28,7 @@ namespace CatGames.CatVillage.Gameplay
         // 같은 순서 값이면 처음 더해진 순서라, 여러 날의 정산에서 Crops grew 보다 위에 놓일 수 있다.
         private const int OutOfSeasonLineOrder = 5;
 
-        // 계절 안의 날은 1 부터 센다. 이 날의 DayStarted 에서만 밭을 정리한다.
+        // 계절 안의 날은 1 부터 센다. 깨어서 맞은 이 날의 DayStarted 에서만 밭을 정리한다.
         private const int FirstDayOfSeason = 1;
 
         [SerializeField] private ItemCatalog _catalog;
@@ -42,7 +43,7 @@ namespace CatGames.CatVillage.Gameplay
         private SaveSystem _saves;
         private FarmField _field;
 
-        // 마지막 ClockChanged 의 날짜. 심기 판정이 쓴다.
+        // 마지막 ClockChanged 의 날짜. 심기 판정과 갈 때의 비 판정이 쓴다.
         private int _day = GameClock.FirstDay;
 
         /// <summary>기록이 있는 칸의 수 (모든 지역).</summary>
@@ -117,6 +118,13 @@ namespace CatGames.CatVillage.Gameplay
             {
                 case FarmAction.Till:
                     changed = _field.Till(region.Id, cell);
+
+                    // 비가 내리는 중이다. 새로 간 흙도 젖는다. 눈은 적시지 않는다. 아래에서 젖은 흙으로 그려진다.
+                    if (changed && _seasons.GetWeather(_day) == Weather.Rain)
+                    {
+                        _field.Water(region.Id, cell);
+                    }
+
                     break;
                 case FarmAction.Plant:
                     if (!_field.CanGrowIn(held.Crop.Id, _seasons.GetSeason(_day)))
@@ -298,8 +306,9 @@ namespace CatGames.CatVillage.Gameplay
         {
             int day = message.Day;
 
-            // 계절의 첫날에만 정리한다. 새 계절에 못 자라고 덜 자란 작물이 갈린 빈 흙으로 남는다.
-            if (_seasons.GetDayOfSeason(day) == FirstDayOfSeason)
+            // 깨어서 맞은 계절의 첫날에만 정리한다. 새 계절에 못 자라고 덜 자란 작물이 갈린 빈 흙으로 남는다.
+            // 자리를 비운 사이에 넘어간 계절의 작물은 남아 계속 자라고, 다음에 깨어서 맞는 계절의 첫날에 규칙대로 정리된다.
+            if (!message.WhileAway && _seasons.GetDayOfSeason(day) == FirstDayOfSeason)
             {
                 int cleared = _field.ClearOutOfSeason(_seasons.GetSeason(day));
                 if (cleared > 0 && message.Summary != null)

@@ -52,6 +52,9 @@ namespace CatGames.CatVillage.Editor.Tests
         private const int SeedCount = 6;
         private const int MaxShopRows = 3;
         private const int SeedMaxStack = 99;
+
+        // 씨앗의 파는 값은 사는 값을 이 수로 나눈 몫이다 (절반, 나머지는 버린다).
+        private const int SeedSellDivisor = 2;
         private const int NewCropStageTileCount = 12;
         private const int AllCropStageTileCount = 24;
 
@@ -85,7 +88,9 @@ namespace CatGames.CatVillage.Editor.Tests
             Assert.AreEqual(SeedMaxStack, seed.MaxStack, seedId + " 의 최대 묶음");
             Assert.AreEqual(0, seed.StartingCount, seedId + " 의 시작 수량");
             Assert.AreEqual(buyPrice, seed.BuyPrice, seedId + " 의 사는 값");
-            Assert.AreEqual(0, seed.SellPrice, seedId + " 의 파는 값");
+
+            // 씨앗은 산 값의 절반에 팔린다 (나머지는 버린다).
+            Assert.AreEqual(buyPrice / SeedSellDivisor, seed.SellPrice, seedId + " 의 파는 값");
 
             CropDefinition crop = RequireCrop(catalog, cropId);
             Assert.AreSame(crop, seed.Crop, seedId + " 가 가리키는 작물");

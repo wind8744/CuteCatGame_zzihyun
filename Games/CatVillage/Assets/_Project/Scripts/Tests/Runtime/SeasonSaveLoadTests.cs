@@ -35,7 +35,6 @@ namespace CatGames.CatVillage.Tests
         private const string PumpkinCropId = "Pumpkin";
         private const string CatnipSeedsItemId = "CatnipSeeds";
         private const string CarrotSeedsItemId = "CarrotSeeds";
-        private const string PumpkinSeedsItemId = "PumpkinSeeds";
         private const string RadishSeedsItemId = "RadishSeeds";
         private const string CabbageSeedsItemId = "CabbageSeeds";
 
@@ -172,10 +171,9 @@ namespace CatGames.CatVillage.Tests
         {
             yield return LoadVillageOnDay(PlayModeTestHelpers.FirstWinterDay);
 
-            // 시작 물품의 씨앗 셋은 겨울에 하나도 심을 수 없다. 그래도 가방에 그대로 있다.
+            // 시작 물품의 씨앗 둘은 겨울에 하나도 심을 수 없다. 그래도 가방에 그대로 있다.
             Assert.AreEqual(StarterSeedCount, Bag.CountOf(CatnipSeedsItemId));
             Assert.AreEqual(StarterSeedCount, Bag.CountOf(CarrotSeedsItemId));
-            Assert.AreEqual(StarterSeedCount, Bag.CountOf(PumpkinSeedsItemId));
 
             Saver.SaveNow();
 

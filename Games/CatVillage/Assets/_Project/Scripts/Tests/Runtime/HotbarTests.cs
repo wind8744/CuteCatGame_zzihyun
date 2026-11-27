@@ -44,11 +44,11 @@ namespace CatGames.CatVillage.Tests
         private const string IconName = "Icon";
         private const string CountName = "Count";
 
-        // 새 게임의 가방: 칸 0 괭이, 1 물뿌리개, 2 캣닢 씨앗, 3 당근 씨앗, 4 호박 씨앗, 5~7 빈 칸.
+        // 새 게임의 가방: 칸 0 괭이, 1 물뿌리개, 2 캣닢 씨앗, 3 당근 씨앗, 4~7 빈 칸.
         private const int HoeSlot = 0;
         private const int WateringCanSlot = 1;
         private const int CatnipSeedsSlot = 2;
-        private const int FirstEmptySlot = 5;
+        private const int FirstEmptySlot = 4;
         private const int EmptySlot = 6;
 
         // 고른 칸이 없을 때의 번호. 가방의 칸 번호보다 하나 작은 번호이기도 하다.
@@ -83,13 +83,13 @@ namespace CatGames.CatVillage.Tests
             ItemCatalog catalog = PlayModeTestHelpers.FindLoadedAsset<ItemCatalog>();
             string[] itemIds =
             {
-                HoeItemId, WateringCanItemId, CatnipSeedsItemId, CarrotSeedsItemId, PumpkinSeedsItemId,
-                NoItemId, NoItemId, NoItemId,
+                HoeItemId, WateringCanItemId, CatnipSeedsItemId, CarrotSeedsItemId,
+                NoItemId, NoItemId, NoItemId, NoItemId,
             };
             string[] countTexts =
             {
-                NoCountText, NoCountText, StarterSeedCountText, StarterSeedCountText, StarterSeedCountText,
-                NoCountText, NoCountText, NoCountText,
+                NoCountText, NoCountText, StarterSeedCountText, StarterSeedCountText,
+                NoCountText, NoCountText, NoCountText, NoCountText,
             };
 
             Assert.AreEqual(PlayModeTestHelpers.BagSlotCount, Hotbar.SlotCount, "핫바의 칸 수");
@@ -244,14 +244,14 @@ namespace CatGames.CatVillage.Tests
                 PlayModeTestHelpers.PlotJson(FarmRegionId, SoilCellX, SoilCellY, CatnipCropId, CatnipDaysToGrow, NotWatered));
             yield return LoadGameWithFarm(true, FarmRegionId, nearCell, farm, null);
             Assert.AreEqual(nearCell, PlayerCell, "고양이가 심은 칸에 놓이지 않았다");
-            Assert.AreEqual(NoItemId, Hotbar.GetItemId(FirstEmptySlot), "수확하기 전에 칸 5 가 비어 있지 않다");
-            Assert.IsFalse(Hotbar.HasIcon(FirstEmptySlot), "수확하기 전에 칸 5 에 아이콘이 보인다");
+            Assert.AreEqual(NoItemId, Hotbar.GetItemId(FirstEmptySlot), "수확하기 전에 칸 4 가 비어 있지 않다");
+            Assert.IsFalse(Hotbar.HasIcon(FirstEmptySlot), "수확하기 전에 칸 4 에 아이콘이 보인다");
 
             // 다 자란 칸은 고른 것이 없어도 수확이다.
             Assert.IsTrue(TapCell(soilCell), "닿는 칸의 수확 탭이 받아들여지지 않았다");
 
-            // 첫 수확물은 번호가 가장 낮은 빈 칸(5)에 놓인다. 쌓이는 아이템은 하나여도 수량을 보인다.
-            Assert.AreEqual(CatnipItemId, Hotbar.GetItemId(FirstEmptySlot), "수확물이 칸 5 에 보이지 않는다");
+            // 첫 수확물은 번호가 가장 낮은 빈 칸(4)에 놓인다. 쌓이는 아이템은 하나여도 수량을 보인다.
+            Assert.AreEqual(CatnipItemId, Hotbar.GetItemId(FirstEmptySlot), "수확물이 칸 4 에 보이지 않는다");
             Assert.IsTrue(Hotbar.HasIcon(FirstEmptySlot), "수확물의 아이콘이 보이지 않는다");
             Assert.AreEqual(SingleCountText, Hotbar.GetCountText(FirstEmptySlot), "수확물의 수량 글자");
         }

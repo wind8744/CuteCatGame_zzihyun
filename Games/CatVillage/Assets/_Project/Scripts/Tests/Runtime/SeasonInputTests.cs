@@ -27,7 +27,7 @@ namespace CatGames.CatVillage.Tests
         private const int FirstDay = 1;
         private const int MidMorningMinute = 600;
 
-        // 새 게임의 가방에 든 씨앗의 수.
+        // 가방에 넣어 두는 호박 씨앗의 수 (시작 물품의 씨앗과 같은 수).
         private const int StarterSeedCount = 6;
 
         // 저장의 물 표시.
@@ -82,7 +82,10 @@ namespace CatGames.CatVillage.Tests
         {
             string farm = PlayModeTestHelpers.FarmJson(
                 0, PlayModeTestHelpers.PlotJson(FarmRegionId, _soil.x, _soil.y, NoCrop, 0, Dry));
-            yield return LoadGameOnDay(false, FirstDay, MidMorningMinute, FarmRegionId, _farFromSoil, farm, null, null);
+
+            // 호박 씨앗은 시작 물품이 아니다. 시작 물품 뒤의 칸에 넣어 둔다.
+            string bag = PlayModeTestHelpers.StarterBagJson(PlayModeTestHelpers.SlotJson(PumpkinSeedsItemId, StarterSeedCount));
+            yield return LoadGameOnDay(false, FirstDay, MidMorningMinute, FarmRegionId, _farFromSoil, farm, bag, null);
             Time.timeScale = FastTimeScale;
             Assert.AreEqual(_farFromSoil, PlayerCell, "전제: 고양이가 길 위에 있다");
             Assert.Greater(

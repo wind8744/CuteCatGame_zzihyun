@@ -41,7 +41,7 @@ namespace CatGames.CatVillage.Tests
         private const int LastSpringDay = 28;
         private const int MidMorningMinute = 600;
 
-        // 가방에 든 씨앗의 수 (시작 물품과 여섯 씨앗 가방 모두 여섯 개씩)와 하나 심은 뒤의 수.
+        // 가방에 든 씨앗의 수 (시작 물품, 더 넣는 호박 씨앗, 여섯 씨앗 가방 모두 여섯 개씩)와 하나 심은 뒤의 수.
         private const int SeedCount = 6;
         private const int SeedCountAfterPlanting = 5;
 
@@ -287,12 +287,14 @@ namespace CatGames.CatVillage.Tests
             Assert.IsFalse(Notice.IsVisible, "안내가 떠 있는 시간이 지났는데 사라지지 않았다");
         }
 
-        // 봄의 첫날 10:00 의 Farm. S1 하나만 갈려 있고 (cropId 가 있으면 그 작물이 마른 채로 심겨 있다) 가방은 시작 물품이다.
+        // 봄의 첫날 10:00 의 Farm. S1 하나만 갈려 있고 (cropId 가 있으면 그 작물이 마른 채로 심겨 있다)
+        // 가방은 시작 물품 뒤에 호박 씨앗(봄에는 철 지난 씨앗)을 넣은 것이다.
         private IEnumerator LoadSpringSoil(bool isFrozen, Vector2Int catCell, string cropId, int growthDays)
         {
             string farm = PlayModeTestHelpers.FarmJson(
                 0, PlayModeTestHelpers.PlotJson(FarmRegionId, _soils[0].x, _soils[0].y, cropId, growthDays, Dry));
-            yield return LoadGameOnDay(isFrozen, FirstDay, MidMorningMinute, FarmRegionId, catCell, farm, null, null);
+            string bag = PlayModeTestHelpers.StarterBagJson(PlayModeTestHelpers.SlotJson(PumpkinSeedsItemId, SeedCount));
+            yield return LoadGameOnDay(isFrozen, FirstDay, MidMorningMinute, FarmRegionId, catCell, farm, bag, null);
         }
 
         // [정지] 로, 그날 10:00 의 Farm. S1 ~ S6 이 전부 갈린 빈 흙이고 가방에는 씨앗 여섯 가지가 여섯 개씩 있다. 고양이는 N 에 선다.

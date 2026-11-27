@@ -59,13 +59,12 @@ namespace CatGames.CatVillage.Tests
         private const string CatnipSeedsPriceText = "10";
         private const string CarrotSeedsPriceText = "20";
 
-        // 새 게임의 가방: 칸 0 호미, 1 물뿌리개, 2~4 씨앗, 5~7 빈 칸. 도구는 하나씩, 씨앗은 여섯 개씩이다.
+        // 새 게임의 가방: 칸 0 호미, 1 물뿌리개, 2~3 씨앗, 4~7 빈 칸. 도구는 하나씩, 씨앗은 여섯 개씩이다.
         private const int HoeSlot = 0;
         private const int WateringCanSlot = 1;
         private const int CatnipSeedsSlot = 2;
         private const int CarrotSeedsSlot = 3;
-        private const int PumpkinSeedsSlot = 4;
-        private const int FirstExtraSlot = 5;
+        private const int FirstExtraSlot = 4;
         private const int StarterToolCount = 1;
         private const int StarterSeedCount = 6;
         private const int EmptyCount = 0;
@@ -726,14 +725,13 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(count, Bag.GetCount(index), slot + " 의 수량");
         }
 
-        // 가방이 새 게임의 시작 물품 그대로다: 도구 둘, 씨앗 셋, 나머지는 빈 칸.
+        // 가방이 새 게임의 시작 물품 그대로다: 도구 둘, 씨앗 둘, 나머지는 빈 칸.
         private void AssertStarterBag()
         {
             AssertSlot(HoeSlot, HoeItemId, StarterToolCount);
             AssertSlot(WateringCanSlot, WateringCanItemId, StarterToolCount);
             AssertSlot(CatnipSeedsSlot, CatnipSeedsItemId, StarterSeedCount);
             AssertSlot(CarrotSeedsSlot, CarrotSeedsItemId, StarterSeedCount);
-            AssertSlot(PumpkinSeedsSlot, PumpkinSeedsItemId, StarterSeedCount);
             for (int i = FirstExtraSlot; i < Bag.SlotCount; i++)
             {
                 AssertSlot(i, NoItemId, EmptyCount);

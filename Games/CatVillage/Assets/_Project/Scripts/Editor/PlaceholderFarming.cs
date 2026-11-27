@@ -37,8 +37,11 @@ namespace CatGames.CatVillage.Editor
         // 가질 수 있는 재화의 상한 (SO_GameSettings_Main). 아이템의 값은 이보다 클 수 없다.
         private const int MaxCoins = 999999;
 
-        // 값이 없는 아이템의 값 칸. 도구는 사지도 팔지도 못하고, 씨앗은 팔지 못하고, 수확물은 사지 못한다.
+        // 값이 없는 아이템의 값 칸. 도구는 사지도 팔지도 못하고, 수확물은 사지 못한다.
         private const int NoPrice = 0;
+
+        // 씨앗의 파는 값은 사는 값을 이 수로 나눈 몫이다 (절반, 나머지는 버린다). 되팔아 재화를 벌 수 없다.
+        private const int SeedSellDivisor = 2;
 
         // 씨앗이 아닌 아이템의 작물 칸.
         private const string NoCrop = "";
@@ -57,6 +60,7 @@ namespace CatGames.CatVillage.Editor
         /// <summary>
         /// 아이템 표: id, 종류, 최대 묶음, 시작 수량, (씨앗이면) 심기는 작물의 id, 가게에서 사는 값, 출하해서 파는 값.
         /// 이 순서가 카탈로그의 순서이고 새 게임의 가방에 시작 물품이 놓이는 칸의 순서다. id 는 저장 파일에 들어가므로 바꾸지 않는다.
+        /// 새 게임은 도구 둘과 봄에 심을 수 있는 씨앗 두 가지로 시작한다. 씨앗의 파는 값은 사는 값의 절반이다 (나머지는 버린다).
         /// 사는 값이 있는 아이템 가운데 그 계절에 심을 수 있는 씨앗이 이 순서대로 가게 창의 줄이 된다.
         /// 새 아이템은 끝에 붙인다 (앞의 순서가 바뀌면 시작 물품의 칸과 가게의 줄이 바뀐다).
         /// </summary>
@@ -66,15 +70,15 @@ namespace CatGames.CatVillage.Editor
             {
                 new ItemSpec("Hoe", ItemKind.Hoe, 1, 1, NoCrop, NoPrice, NoPrice),
                 new ItemSpec("WateringCan", ItemKind.WateringCan, 1, 1, NoCrop, NoPrice, NoPrice),
-                new ItemSpec("CatnipSeeds", ItemKind.Seed, 99, 6, "Catnip", 10, NoPrice),
-                new ItemSpec("CarrotSeeds", ItemKind.Seed, 99, 6, "Carrot", 20, NoPrice),
-                new ItemSpec("PumpkinSeeds", ItemKind.Seed, 99, 6, "Pumpkin", 40, NoPrice),
+                new ItemSpec("CatnipSeeds", ItemKind.Seed, 99, 6, "Catnip", 10, 5),
+                new ItemSpec("CarrotSeeds", ItemKind.Seed, 99, 6, "Carrot", 20, 10),
+                new ItemSpec("PumpkinSeeds", ItemKind.Seed, 99, 0, "Pumpkin", 40, 20),
                 new ItemSpec("Catnip", ItemKind.Produce, 99, 0, NoCrop, NoPrice, 25),
                 new ItemSpec("Carrot", ItemKind.Produce, 99, 0, NoCrop, NoPrice, 60),
                 new ItemSpec("Pumpkin", ItemKind.Produce, 99, 0, NoCrop, NoPrice, 130),
-                new ItemSpec("TomatoSeeds", ItemKind.Seed, 99, 0, "Tomato", 30, NoPrice),
-                new ItemSpec("RadishSeeds", ItemKind.Seed, 99, 0, "Radish", 15, NoPrice),
-                new ItemSpec("CabbageSeeds", ItemKind.Seed, 99, 0, "Cabbage", 50, NoPrice),
+                new ItemSpec("TomatoSeeds", ItemKind.Seed, 99, 0, "Tomato", 30, 15),
+                new ItemSpec("RadishSeeds", ItemKind.Seed, 99, 0, "Radish", 15, 7),
+                new ItemSpec("CabbageSeeds", ItemKind.Seed, 99, 0, "Cabbage", 50, 25),
                 new ItemSpec("Tomato", ItemKind.Produce, 99, 0, NoCrop, NoPrice, 100),
                 new ItemSpec("Radish", ItemKind.Produce, 99, 0, NoCrop, NoPrice, 35),
                 new ItemSpec("Cabbage", ItemKind.Produce, 99, 0, NoCrop, NoPrice, 170),
@@ -350,8 +354,9 @@ namespace CatGames.CatVillage.Editor
             }
         }
 
-        // 가게는 씨앗만 팔고 출하 상자는 수확물만 받는다. 도구는 사지도 팔지도 못한다.
+        // 가게는 씨앗만 팔고 출하 상자는 수확물과 씨앗을 받는다. 도구는 사지도 팔지도 못한다.
         // 씨앗에 사는 값이 없으면 다 쓴 뒤에 다시 구할 길이 없고, 수확물에 파는 값이 없으면 출하해도 재화가 늘지 않는다.
+        // 씨앗의 파는 값은 사는 값의 절반이다. 사는 값보다 작아야 가게에서 사서 되팔아 재화를 벌 수 없다.
         private static void ValidatePrices(ItemSpec item)
         {
             if (item.BuyPrice < 0 || item.SellPrice < 0)
@@ -373,9 +378,9 @@ namespace CatGames.CatVillage.Editor
                 throw Invalid("씨앗이 아닌 아이템에 사는 값이 있다: " + item.Id + " = " + item.BuyPrice);
             }
 
-            if (!isProduce && item.SellPrice > 0)
+            if (!isProduce && !isSeed && item.SellPrice > 0)
             {
-                throw Invalid("수확물이 아닌 아이템에 파는 값이 있다: " + item.Id + " = " + item.SellPrice);
+                throw Invalid("수확물도 씨앗도 아닌 아이템에 파는 값이 있다: " + item.Id + " = " + item.SellPrice);
             }
 
             if (isSeed && item.BuyPrice == 0)
@@ -386,6 +391,24 @@ namespace CatGames.CatVillage.Editor
             if (isProduce && item.SellPrice == 0)
             {
                 throw Invalid("수확물에 파는 값이 없다: " + item.Id);
+            }
+
+            if (isSeed && item.SellPrice == 0)
+            {
+                throw Invalid("씨앗에 파는 값이 없다: " + item.Id);
+            }
+
+            if (isSeed && item.SellPrice >= item.BuyPrice)
+            {
+                throw Invalid(
+                    "씨앗의 파는 값이 사는 값보다 작지 않다 (되팔아 재화를 벌 수 있다): " + item.Id + " = 사는 값 " + item.BuyPrice
+                    + ", 파는 값 " + item.SellPrice);
+            }
+
+            if (isSeed && item.SellPrice != item.BuyPrice / SeedSellDivisor)
+            {
+                throw Invalid(
+                    "씨앗의 파는 값이 사는 값의 절반이 아니다: " + item.Id + " = 사는 값 " + item.BuyPrice + ", 파는 값 " + item.SellPrice);
             }
         }
 

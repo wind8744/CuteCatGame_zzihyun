@@ -84,7 +84,7 @@ namespace CatGames.CatVillage.Editor.Tests
                 ItemKind.Produce, ItemKind.Produce, ItemKind.Produce,
             };
             int[] maxStacks = { 1, 1, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99 };
-            int[] startingCounts = { 1, 1, 6, 6, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+            int[] startingCounts = { 1, 1, 6, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
 
             ItemCatalog catalog = LoadCatalog();
 
@@ -191,7 +191,7 @@ namespace CatGames.CatVillage.Editor.Tests
         }
 
         [Test]
-        public void Catalog_StartingItems_FillFirstFiveSlots()
+        public void Catalog_StartingItems_FillFirstFourSlots()
         {
             ItemCatalog catalog = LoadCatalog();
             GameSettings settings = LoadSettings();
@@ -208,13 +208,13 @@ namespace CatGames.CatVillage.Editor.Tests
                 }
             }
 
-            // 새 게임의 시작 물품은 호미, 물뿌리개, 세 가지 씨앗 여섯 개씩이다. 첫 수확물은 칸 5 에 놓인다.
+            // 새 게임의 시작 물품은 호미, 물뿌리개, 봄의 두 가지 씨앗 여섯 개씩이다. 첫 수확물은 칸 4 에 놓인다.
             Assert.AreEqual(BagSlotCount, bag.SlotCount);
             AssertSlot(bag, 0, "Hoe", 1);
             AssertSlot(bag, 1, "WateringCan", 1);
             AssertSlot(bag, 2, "CatnipSeeds", 6);
             AssertSlot(bag, 3, "CarrotSeeds", 6);
-            AssertSlot(bag, 4, "PumpkinSeeds", 6);
+            AssertSlot(bag, 4, string.Empty, 0);
             AssertSlot(bag, 5, string.Empty, 0);
             AssertSlot(bag, 6, string.Empty, 0);
             AssertSlot(bag, 7, string.Empty, 0);

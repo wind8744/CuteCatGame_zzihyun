@@ -9,7 +9,8 @@ namespace CatGames.CatVillage.Tests
 {
     /// <summary>
     /// 비 오는 날이 시작될 때 밭에 물이 주어지는지 Game 씬에서 확인한다: 물 주기의 규칙 그대로이고 (다 자란 칸은 빼고 빈 갈린 흙도 젖는다),
-    /// 새 날의 이벤트에서만 일어나고 (불러오기, 지역 진입, SetTime, 갈기는 아니다), 눈은 물을 주지 않는다. 전부 [정지] 다.
+    /// 새 날의 이벤트에서만 일어나고 (불러오기, 지역 진입, SetTime 은 아니다), 눈은 물을 주지 않는다.
+    /// 비 오는 날에 새로 간 밭이 젖는지도 본다 (맑은 날과 눈 오는 날, 심기와 수확은 아니다). 전부 [정지] 다.
     /// </summary>
     public sealed class RainTests : SceneTestBase
     {
@@ -29,6 +30,8 @@ namespace CatGames.CatVillage.Tests
         private const string NoCrop = "";
         private const string HoeItemId = "Hoe";
         private const string WateringCanItemId = "WateringCan";
+        private const string CatnipSeedsItemId = "CatnipSeeds";
+        private const string CatnipItemId = "Catnip";
 
         // 타일 에셋의 이름. 빌더가 만든 에셋의 파일 이름과 같다.
         private const string TilledTileName = "TILE_SoilTilled";
@@ -132,7 +135,7 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator Till_LaterOnRainyDay_StaysDry()
+        public IEnumerator Till_OnRainyDay_WetsNewSoil()
         {
             yield return LoadFarmOnDay(DayBeforeFirstRain, Plot(_firstSoil, NoCrop, 0, Dry));
             AssertWeather(PlayModeTestHelpers.FirstRainyDay, Weather.Rain);
@@ -142,14 +145,67 @@ namespace CatGames.CatVillage.Tests
             yield return ReturnToSoils();
             Assert.IsTrue(PlotAt(FarmRegionId, _firstSoil).IsWatered, "전제: 비가 왔다");
 
-            // 비는 그날이 시작될 때 한 번 일어난 일이다. 그 뒤에 간 밭은 마른 채다.
+            // 비가 내리는 날이다. 새로 간 밭도 젖고, 젖은 흙으로 그려진다.
             SelectItem(HoeItemId);
             Assert.IsTrue(TapCell(_secondSoil), "갈기");
-            Assert.IsFalse(PlotAt(FarmRegionId, _secondSoil).IsWatered, "비 오는 날에 새로 간 밭이 젖어 있다");
+            AssertPlot(_secondSoil, NoCrop, 0, true, "비 오는 날에 새로 간 밭");
+            Assert.AreEqual(WateredTileName, FarmTileNameAt(FarmSoilLayerName, _secondSoil), "새로 간 밭이 젖은 흙으로 그려지지 않았다");
 
+            // 비가 준 물과 손으로 준 물은 같은 표시다. 물뿌리개로 더 할 일이 없다.
             SelectItem(WateringCanItemId);
-            Assert.IsTrue(TapCell(_secondSoil), "물 주기");
-            Assert.IsTrue(PlotAt(FarmRegionId, _secondSoil).IsWatered, "손으로 준 물이 들지 않았다");
+            Assert.IsFalse(Farm.CanUseAt(_secondSoil), "비에 젖은 새 밭에 물뿌리개로 할 일이 있다고 답했다");
+        }
+
+        [UnityTest]
+        public IEnumerator Till_OnClearDay_StaysDry()
+        {
+            yield return LoadFarmOnDay(DayBeforeFirstRain, Plot(_firstSoil, NoCrop, 0, Dry));
+            AssertWeather(DayBeforeFirstRain, Weather.Clear);
+
+            SelectItem(HoeItemId);
+            Assert.IsTrue(TapCell(_secondSoil), "갈기");
+
+            AssertPlot(_secondSoil, NoCrop, 0, false, "맑은 날에 새로 간 밭");
+            Assert.AreEqual(TilledTileName, FarmTileNameAt(FarmSoilLayerName, _secondSoil), "마른 밭이 젖은 흙으로 그려졌다");
+        }
+
+        [UnityTest]
+        public IEnumerator Till_OnSnowyDay_StaysDry()
+        {
+            yield return LoadFarmOnDay(PlayModeTestHelpers.FirstSnowyDay, Plot(_firstSoil, NoCrop, 0, Dry));
+            AssertWeather(PlayModeTestHelpers.FirstSnowyDay, Weather.Snow);
+
+            SelectItem(HoeItemId);
+            Assert.IsTrue(TapCell(_secondSoil), "갈기");
+
+            // 눈은 흙을 적시지 않는다.
+            AssertPlot(_secondSoil, NoCrop, 0, false, "눈 오는 날에 새로 간 밭");
+            Assert.AreEqual(TilledTileName, FarmTileNameAt(FarmSoilLayerName, _secondSoil), "마른 밭이 젖은 흙으로 그려졌다");
+        }
+
+        [UnityTest]
+        public IEnumerator PlantOrHarvest_OnRainyDay_DoesNotWater()
+        {
+            // 비 오는 날의 저장에서 이어 한다. 그날의 비는 내리지 않은 채라 밭이 말라 있다.
+            yield return LoadFarmOnDay(
+                PlayModeTestHelpers.FirstRainyDay,
+                Plot(_firstSoil, NoCrop, 0, Dry),
+                Plot(_secondSoil, CatnipCropId, CatnipDays, Dry));
+            AssertWeather(PlayModeTestHelpers.FirstRainyDay, Weather.Rain);
+
+            SelectItem(CatnipSeedsItemId);
+            Assert.IsTrue(TapCell(_firstSoil), "심기");
+            Assert.IsTrue(TapCell(_secondSoil), "수확");
+
+            // 젖는 것은 갈 때뿐이다. 심은 칸과 수확한 칸은 마른 채다.
+            AssertPlot(_firstSoil, CatnipCropId, 0, false, "비 오는 날에 심은 칸");
+            Assert.AreEqual(1, Bag.CountOf(CatnipItemId), "전제: 수확물이 가방에 들어왔다");
+            AssertPlot(_secondSoil, NoCrop, 0, false, "비 오는 날에 수확한 칸");
+
+            // 같은 날에 가는 밭은 젖는다. 오늘의 날씨로 판정한다 (새 날의 이벤트가 없었어도).
+            SelectItem(HoeItemId);
+            Assert.IsTrue(TapCell(_thirdSoil), "갈기");
+            AssertPlot(_thirdSoil, NoCrop, 0, true, "이어 한 비 오는 날에 새로 간 밭");
         }
 
         [UnityTest]

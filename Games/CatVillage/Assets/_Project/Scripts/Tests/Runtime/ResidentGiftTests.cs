@@ -27,8 +27,8 @@ namespace CatGames.CatVillage.Tests
         private const int CarriedCatnipCount = 1;
         private const int CarriedCarrotCount = 1;
 
-        // 선물 가방에서 Catnip 이 든 칸 (시작 다섯 칸 뒤의 둘째).
-        private const int CatnipSlot = 6;
+        // 선물 가방에서 Catnip 이 든 칸 (시작 네 칸 뒤의 둘째).
+        private const int CatnipSlot = 5;
 
         // 대사 (SO_Resident_Mochi 의 값과 같다).
         private const string MochiLovedGiftBodyLevelZero = "Pumpkin! My tummy loves you!\nFriendship 0 / 5";

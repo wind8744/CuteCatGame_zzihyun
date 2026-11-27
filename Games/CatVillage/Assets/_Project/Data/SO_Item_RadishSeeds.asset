@@ -19,4 +19,4 @@ MonoBehaviour:
   _startingCount: 0
   _crop: {fileID: 11400000, guid: f7a98e8911bb34eec80b7929642e418d, type: 2}
   _buyPrice: 15
-  _sellPrice: 0
+  _sellPrice: 7

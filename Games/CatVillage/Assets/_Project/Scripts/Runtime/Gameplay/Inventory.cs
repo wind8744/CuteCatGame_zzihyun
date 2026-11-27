@@ -118,44 +118,6 @@ namespace CatGames.CatVillage.Gameplay
         }
 
         /// <summary>
-        /// count 개를 넣을 때 빈 칸을 하나라도 새로 쓰면 true. 같은 아이템의 묶음에 남은 자리에 전부 들어가면 false 다 (TryAdd 가 묶음부터 채운다).
-        /// 빈 칸이 실제로 있는지는 보지 않는다 (그것은 CanAdd 가 답한다). 아무것도 바꾸지 않고 할당이 없다.
-        /// </summary>
-        public bool NeedsNewSlot(string itemId, int count, int maxStack)
-        {
-            if (string.IsNullOrEmpty(itemId))
-            {
-                throw new ArgumentException("itemId 가 비어 있다", nameof(itemId));
-            }
-
-            if (count < 1)
-            {
-                throw new ArgumentOutOfRangeException(nameof(count));
-            }
-
-            if (maxStack < 1)
-            {
-                throw new ArgumentOutOfRangeException(nameof(maxStack));
-            }
-
-            // 칸마다 최대 묶음만큼 더하므로 int 로는 넘칠 수 있다.
-            long stackRoom = 0L;
-            for (int i = 0; i < _itemIds.Length; i++)
-            {
-                if (_itemIds[i] == itemId)
-                {
-                    stackRoom += Math.Max(0, maxStack - _counts[i]);
-                    if (stackRoom >= count)
-                    {
-                        return false;
-                    }
-                }
-            }
-
-            return true;
-        }
-
-        /// <summary>
         /// 전부 들어갈 때만 넣는다 (전부 아니면 전무).
         /// 같은 아이템의 묶음을 번호가 낮은 칸부터 채우고, 남으면 번호가 낮은 빈 칸부터 놓는다.
         /// </summary>

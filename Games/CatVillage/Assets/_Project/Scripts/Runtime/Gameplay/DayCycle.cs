@@ -20,7 +20,7 @@ namespace CatGames.CatVillage.Gameplay
         private const string SaveSectionId = "clock";
         private const int SaveSectionVersion = 1;
 
-        // 흐름에 넘기는 수. 잠은 "강제인가"(0 이 아니면 강제), 그동안은 넘길 날 수, 가게는 쓰지 않는다. 대화는 주민의 번호 (모르는 id 는 -1).
+        // 흐름에 넘기는 수. 잠은 "강제인가"(0 이 아니면 강제), 그동안과 건너뛰기는 넘길 날 수, 가게는 쓰지 않는다. 대화는 주민의 번호 (모르는 id 는 -1).
         private const int NoArgument = 0;
         private const int ForcedArgument = 1;
 
@@ -145,10 +145,12 @@ namespace CatGames.CatVillage.Gameplay
         /// <summary>
         /// 앱을 꺼 둔 것처럼 days 일을 넘긴다. "그동안" 흐름과 같은 길이다: 날마다 하루의 끝과 새 날의 시작을 내고,
         /// 집에서 깨어나고, 저장하고, 그동안 화면을 띄운다. 오프라인의 상한(MaxAwayDays)은 적용하지 않는다.
+        /// whileAway 가 true 면 자리를 비운 사이에 지난 날로 알린다 (계절이 바뀌어도 밭을 정리하지 않는다. 오프라인과 같다).
+        /// false 면 깨어서 맞은 날로 알려 계절의 첫날마다 밭이 정리된다 (디버그 메뉴가 쓴다).
         /// 다른 흐름이나 지역 전환 중이거나 아직 지역이 뜨지 않았으면 아무것도 하지 않고 false 다.
         /// days 가 1 보다 작으면 ArgumentOutOfRangeException. 에디터의 디버그 메뉴와 테스트용이다.
         /// </summary>
-        public bool SkipAhead(int days)
+        public bool SkipAhead(int days, bool whileAway)
         {
             if (days < 1)
             {
@@ -160,7 +162,7 @@ namespace CatGames.CatVillage.Gameplay
                 return false;
             }
 
-            return TryBeginFlow(Flow.Away, days);
+            return TryBeginFlow(whileAway ? Flow.Away : Flow.Skip, days);
         }
 
         public string CaptureState()
@@ -240,7 +242,9 @@ namespace CatGames.CatVillage.Gameplay
                         await SleepAsync(argument != NoArgument, token);
                         break;
                     case Flow.Away:
-                        await AwayAsync(argument, token);
+                    case Flow.Skip:
+                        // 둘은 같은 길이다. 새 날을 "자리를 비운 사이의 날"로 알리는가만 다르다.
+                        await AwayAsync(argument, flow == Flow.Away, token);
                         break;
                     case Flow.Shop:
                         // Close 가 눌릴 때까지 기다린다.
@@ -297,13 +301,13 @@ namespace CatGames.CatVillage.Gameplay
         }
 
         // 검어짐 -> 날 넘김과 저장 -> "그동안" 화면 -> 밝아짐. 돌아온 첫 프레임이라 어두워지는 연출이 없다.
-        private async Awaitable AwayAsync(int days, CancellationToken token)
+        private async Awaitable AwayAsync(int days, bool whileAway, CancellationToken token)
         {
             // 길이가 0 이라 이 줄 안에서 화면이 검어지고 탭이 막힌다. 이미 끝난 것을 받아만 두고 아래에서 기다린다.
             Awaitable blackout = _fader.FadeAsync(1f, 0f, token);
 
             // 날 넘기기와 저장이 Advance 를 부른 그 호출 안에서 끝난다. 첫 await 가 언제 이어지는지에 기대지 않는다.
-            DaySummary summary = SkipDays(days);
+            DaySummary summary = SkipDays(days, whileAway);
             await blackout;
             await _daySummary.ShowAsync(
                 DaySummaryFormatter.FormatTitle(summary, _seasons.DaysPerSeason),
@@ -326,14 +330,15 @@ namespace CatGames.CatVillage.Gameplay
             _clock.StartNextDay();
 
             // 날짜가 넘어간 직후, 저장 전이다. 계절의 정리와 새 날의 비가 같은 저장에 실린다.
-            _bus.Publish(new DayStarted(_clock.Day, summary));
+            _bus.Publish(new DayStarted(_clock.Day, summary, whileAway: false));
             PublishClock();
             _saves.Save();
             return summary;
         }
 
         // 앱을 꺼 둔 사이의 days 일을 한꺼번에 넘긴다. 날마다 새 날의 시작도 낸다. await 가 없는 동기 구간이다. 끝나면 집의 침대 옆, 일어나는 시각이다.
-        private DaySummary SkipDays(int days)
+        // whileAway 는 새 날의 시작에 그대로 싣는다. true 면 밭이 계절의 정리를 건너뛴다.
+        private DaySummary SkipDays(int days, bool whileAway)
         {
             DaySummary summary = DaySummary.CreateAway(_clock.Day, _clock.MinuteOfDay, days);
             for (int i = 0; i < days; i++)
@@ -341,7 +346,7 @@ namespace CatGames.CatVillage.Gameplay
                 // 날마다 하루의 끝과 새 날의 시작을 한 번씩 낸다. 같은 정산에 실으므로 같은 라벨의 수는 합쳐진다.
                 _bus.Publish(new DayEnded(summary));
                 _clock.StartNextDay();
-                _bus.Publish(new DayStarted(_clock.Day, summary));
+                _bus.Publish(new DayStarted(_clock.Day, summary, whileAway));
             }
 
             // 실패하면 WorldController 가 오류를 남긴다. 이미 집이면 지역을 다시 만들지 않고 자리만 옮긴다.
@@ -362,6 +367,9 @@ namespace CatGames.CatVillage.Gameplay
         {
             Sleep,
             Away,
+
+            // 그동안과 같은 길이다. 넘긴 날을 깨어서 맞은 날로 알린다 (SkipAhead 만 쓴다).
+            Skip,
             Shop,
             Talk,
         }

@@ -3,10 +3,10 @@ using System.Collections.Generic;
 
 namespace CatGames.CatVillage.Gameplay
 {
-    /// <summary>출하 상자에 든 것. 아이템 id 마다 항목 하나다. 넣을 수만 있고, 팔면 전부 비워진다.</summary>
+    /// <summary>출하 상자에 든 것 (수확물과 씨앗). 아이템 id 마다 항목 하나다. 넣을 수만 있고, 팔면 전부 비워진다.</summary>
     public sealed class Shipment
     {
-        // 지금 수확물은 세 가지다. 넘으면 목록이 스스로 늘어난다.
+        // 하루에 상자에 드는 종류는 대개 몇 가지다. 넘으면 목록이 스스로 늘어난다.
         private const int InitialCapacity = 8;
 
         // 두 목록은 같은 번호의 항목을 가리킨다. 비울 때 버퍼는 그대로 두고 다시 쓴다.

@@ -6,7 +6,7 @@ namespace CatGames.CatVillage.Editor.Tests
 {
     /// <summary>
     /// 출하 상자에 든 것의 넣기와 전부 팔기를 Unity 없이 확인한다.
-    /// 파는 값은 에셋이 아니라 테스트가 넘긴다 (개박하 25, 당근 60, 호박 130, 그 밖은 0).
+    /// 파는 값은 에셋이 아니라 테스트가 넘긴다 (개박하 25, 당근 60, 호박 130, 당근 씨앗 10, 그 밖은 0).
     /// </summary>
     public sealed class ShipmentTests
     {
@@ -14,12 +14,16 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string Carrot = "Carrot";
         private const string Pumpkin = "Pumpkin";
 
+        // 씨앗. 상자는 수확물과 같은 길로 받고, 값만 다르다 (사는 값 20 의 절반).
+        private const string CarrotSeeds = "CarrotSeeds";
+
         // 값이 없는 아이템. 팔리는 수에는 들어가고 값은 0 이다.
         private const string Ghost = "Ghost";
 
         private const int CatnipPrice = 25;
         private const int CarrotPrice = 60;
         private const int PumpkinPrice = 130;
+        private const int CarrotSeedsPrice = 10;
 
         [Test]
         public void Add_NewItem_AppendsEntry()
@@ -104,6 +108,36 @@ namespace CatGames.CatVillage.Editor.Tests
         }
 
         [Test]
+        public void Add_SeedsAndTheirProduce_KeepsSeparateEntries()
+        {
+            var shipment = new Shipment();
+
+            shipment.Add(Carrot, 2);
+            shipment.Add(CarrotSeeds, 6);
+            shipment.Add(Carrot, 1);
+
+            // 씨앗과 그 수확물은 id 가 다른 아이템이다. 항목이 섞이지 않는다.
+            Assert.AreEqual(2, shipment.EntryCount);
+            AssertEntry(shipment, 0, Carrot, 3);
+            AssertEntry(shipment, 1, CarrotSeeds, 6);
+            Assert.AreEqual(9, shipment.TotalCount);
+        }
+
+        [Test]
+        public void SellAll_SeedsAndProduce_SumsEachAtItsOwnPrice()
+        {
+            var shipment = new Shipment();
+            shipment.Add(CarrotSeeds, 6);
+            shipment.Add(Catnip, 3);
+
+            int earned = shipment.SellAll(SellPriceOf, out int itemCount);
+
+            Assert.AreEqual(135, earned, "10 x 6 + 25 x 3");
+            Assert.AreEqual(9, itemCount, "팔린 수는 씨앗을 포함해 센다");
+            Assert.AreEqual(0, shipment.EntryCount, "팔면 전부 비워진다");
+        }
+
+        [Test]
         public void SellAll_ItemWithoutPrice_CountsItemButEarnsNothing()
         {
             var shipment = new Shipment();
@@ -172,9 +206,14 @@ namespace CatGames.CatVillage.Editor.Tests
             Assert.AreEqual(0, shipment.EntryCount);
         }
 
-        // 테스트의 가짜 값표. 수확물 셋만 값이 있다.
+        // 테스트의 가짜 값표. 수확물 셋과 당근 씨앗만 값이 있다.
         private static int SellPriceOf(string itemId)
         {
+            if (itemId == CarrotSeeds)
+            {
+                return CarrotSeedsPrice;
+            }
+
             return itemId == Catnip ? CatnipPrice : itemId == Carrot ? CarrotPrice : itemId == Pumpkin ? PumpkinPrice : 0;
         }
 

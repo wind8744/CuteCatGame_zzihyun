@@ -82,7 +82,8 @@ namespace CatGames.CatVillage.Tests
 
         private const float CaptureCanvasDistance = 1f;
 
-        // 새 게임의 가방(시작 물품): 도구 둘은 하나씩, 씨앗 셋은 여섯 개씩, 나머지는 빈 칸. 카탈로그 에셋의 값과 같다.
+        // 새 게임의 가방(시작 물품): 도구 둘은 하나씩, 봄의 씨앗 둘(Catnip, Carrot)은 여섯 개씩, 나머지는 빈 칸. 카탈로그 에셋의 값과 같다.
+        // 나머지 씨앗의 id 는 AllSeedsBagJson 이 쓴다.
         private const string HoeItemId = "Hoe";
         private const string WateringCanItemId = "WateringCan";
         private const string CatnipSeedsItemId = "CatnipSeeds";
@@ -328,12 +329,11 @@ namespace CatGames.CatVillage.Tests
                 SlotJson(HoeItemId, StarterToolCount),
                 SlotJson(WateringCanItemId, StarterToolCount),
                 SlotJson(CatnipSeedsItemId, StarterSeedCount),
-                SlotJson(CarrotSeedsItemId, StarterSeedCount),
-                SlotJson(PumpkinSeedsItemId, StarterSeedCount));
+                SlotJson(CarrotSeedsItemId, StarterSeedCount));
         }
 
         /// <summary>
-        /// 시작 물품 다섯 칸 뒤에 받은 칸을 이은 "inventory" 섹션의 JSON. 칸은 SlotJson 으로 만든다. 고른 칸은 없다.
+        /// 시작 물품 네 칸 뒤에 받은 칸을 이은 "inventory" 섹션의 JSON. 칸은 SlotJson 으로 만든다. 고른 칸은 없다.
         /// </summary>
         public static string StarterBagJson(params string[] extraSlotJsons)
         {
@@ -343,7 +343,6 @@ namespace CatGames.CatVillage.Tests
                 SlotJson(WateringCanItemId, StarterToolCount),
                 SlotJson(CatnipSeedsItemId, StarterSeedCount),
                 SlotJson(CarrotSeedsItemId, StarterSeedCount),
-                SlotJson(PumpkinSeedsItemId, StarterSeedCount),
             };
             if (extraSlotJsons != null)
             {

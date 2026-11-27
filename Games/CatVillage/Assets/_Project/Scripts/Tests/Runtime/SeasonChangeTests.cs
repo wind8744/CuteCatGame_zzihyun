@@ -9,7 +9,8 @@ namespace CatGames.CatVillage.Tests
 {
     /// <summary>
     /// 계절이 바뀌는 날의 밭 정리를 Game 씬에서 확인한다: 새 계절에 못 자라고 덜 자란 작물만 사라지고, 그 전날의 성장이 먼저이고,
-    /// 계절의 첫날의 새 날 이벤트에서만 일어나고 (불러오기와 SetTime 은 아니다), 날짜와 같은 저장에 실린다. 전부 [정지] 다.
+    /// 깨어서 맞은 계절의 첫날의 새 날 이벤트에서만 일어나고 (불러오기와 SetTime, 자리를 비운 사이에 지난 날은 아니다),
+    /// 날짜와 같은 저장에 실린다. 전부 [정지] 다.
     /// </summary>
     public sealed class SeasonChangeTests : SceneTestBase
     {
@@ -24,6 +25,7 @@ namespace CatGames.CatVillage.Tests
         private const string CarrotCropId = "Carrot";
         private const string PumpkinCropId = "Pumpkin";
         private const string RadishCropId = "Radish";
+        private const string TomatoCropId = "Tomato";
         private const string NoCrop = "";
         private const string CarrotItemId = "Carrot";
         private const string HoeItemId = "Hoe";
@@ -49,6 +51,22 @@ namespace CatGames.CatVillage.Tests
         private const int SecondSummerDay = 30;
         private const int DayBeforeRainySeasonStart = 448;
         private const int DayAfterRainySeasonStart = 450;
+
+        // 첫해 여름의 끝에서 셋째 날 (다음 날 55 에 비가 온다)과 첫해 가을의 마지막 날.
+        private const int ThirdLastSummerDay = 54;
+        private const int SecondLastSummerDay = 55;
+        private const int LastAutumnDay = 84;
+
+        // 날 26 에서 가을의 첫날까지 건너뛰는 사이에 비가 오는 날 (28 은 LastSpringDay).
+        private const int FirstSummerRainyDay = 33;
+        private const int SecondSummerRainyDay = 36;
+
+        // SkipAhead 에 넘기는 "자리를 비운 사이에 지난 날인가". 오프라인처럼 넘기면 true, 디버그 메뉴처럼(깨어서 맞은 날로) 넘기면 false 다.
+        private const bool WhileAway = true;
+        private const bool AsAwake = false;
+
+        // 정산에서 밭 정리의 줄에 붙는 라벨.
+        private const string OutOfSeasonLabel = "Out of season";
 
         // 날 26 에서 가을의 첫날(57)까지 건너뛰는 날 수와, 날 448 에서 건너뛰는 날 수.
         private const int DaysIntoAutumn = 31;
@@ -130,7 +148,7 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator Away_AcrossSeasonChange_ClearsFieldAndReportsOnce()
+        public IEnumerator Away_AcrossSeasonChange_KeepsUnripeOutOfSeasonCrop()
         {
             FreezeTime();
             WriteDaySave(
@@ -150,15 +168,55 @@ namespace CatGames.CatVillage.Tests
             AssertWeather(SecondSummerDay, Weather.Clear);
             yield return WaitForAwaySummary();
 
-            // 날 27 의 끝에 둘 다 자라고, 비 오는 날 28 의 끝에 한 번 더 자란 뒤, 여름의 첫날에 덜 자란 당근만 사라진다.
-            Assert.AreEqual(
-                "3 days passed.\nCrops grew: 4\nOut of season: 1\nSummer has come.", SummaryPanel.BodyText);
+            // 날 27 의 끝에 둘 다 자라고, 비 오는 날 28 의 끝에 한 번 더 자란다.
+            // 자리를 비운 사이에 넘어간 여름의 첫날에는 밭을 정리하지 않는다. 덜 자란 당근이 그대로 남고 정산에 정리의 줄이 없다.
+            Assert.AreEqual("3 days passed.\nCrops grew: 4\nSummer has come.", SummaryPanel.BodyText);
             AssertClock(SecondSummerDay, WakeMinute);
-            AssertEmptySoil(FarmRegionId, _firstSoil, "여름에 못 자라는 덜 자란 당근");
+            AssertCrop(_firstSoil, CarrotCropId, CarrotDays - 1, "여름에 못 자라는 덜 자란 당근");
+            Assert.IsFalse(Farm.IsMature(PlotAt(FarmRegionId, _firstSoil)), "전제: 당근은 덜 자란 채다");
             AssertCrop(_secondSoil, CatnipCropId, CatnipDays, "여름에도 자라는 Catnip");
             Assert.IsTrue(Farm.IsMature(PlotAt(FarmRegionId, _secondSoil)), "Catnip 이 다 자라지 않았다");
             Assert.AreEqual("Summer 2  06:00", ClockDisplay.Text);
             yield return DismissSummary();
+        }
+
+        [UnityTest]
+        public IEnumerator Sleep_NextSeasonStartAfterAway_ClearsCropKeptWhileAway()
+        {
+            FreezeTime();
+            WriteDaySave(
+                ThirdLastSummerDay,
+                MidMorningMinute,
+                FarmRegionId,
+                _besideSoils,
+                PlayModeTestHelpers.FarmJson(0, Plot(_firstSoil, TomatoCropId, 0, Dry)),
+                null,
+                null);
+            Now += ThreeDays * PlayModeTestHelpers.AwayDaySeconds;
+
+            yield return Relaunch(SceneNames.Game);
+            AssertWeather(SecondLastSummerDay, Weather.Rain);
+            AssertWeather(PlayModeTestHelpers.FirstAutumnDay, Weather.Clear);
+            AssertWeather(PlayModeTestHelpers.FirstWinterDay, Weather.Clear);
+            yield return WaitForAwaySummary();
+
+            // 비 오는 날 55 의 끝에 한 번 자란다. 자리를 비운 사이에 가을이 됐으므로 가을에 못 자라는 덜 자란 토마토가 남는다.
+            Assert.AreEqual("3 days passed.\nCrops grew: 1\nAutumn has come.", SummaryPanel.BodyText);
+            AssertClock(PlayModeTestHelpers.FirstAutumnDay, WakeMinute);
+            AssertCrop(_firstSoil, TomatoCropId, 1, "자리를 비운 사이에 철이 지난 토마토");
+            yield return DismissSummary();
+
+            // 가을의 마지막 날로 옮겨 (SetTime 은 밭을 건드리지 않는다) 깨어 있는 채로 겨울을 맞는다.
+            Cycle.SetTime(LastAutumnDay, MidMorningMinute);
+            AssertCrop(_firstSoil, TomatoCropId, 1, "SetTime 뒤의 토마토");
+
+            yield return SleepToSummary();
+
+            // 깨어서 맞는 계절의 첫날에는 규칙대로 정리된다.
+            Assert.AreEqual(ForcedLine + "\nOut of season: 1\nWinter has come.", SummaryPanel.BodyText);
+            AssertEmptySoil(FarmRegionId, _firstSoil, "깨어서 맞은 겨울의 첫날의 토마토");
+            yield return DismissSummary();
+            AssertClock(PlayModeTestHelpers.FirstWinterDay, WakeMinute);
         }
 
         [UnityTest]
@@ -199,7 +257,8 @@ namespace CatGames.CatVillage.Tests
         {
             yield return LoadFarmOnDay(ThirdLastSpringDay, Plot(_firstSoil, CarrotCropId, 0, Dry));
 
-            Assert.IsTrue(Cycle.SkipAhead(DaysIntoAutumn), "한가한데 건너뛰지 못했다");
+            // 디버그 메뉴의 길이다: 깨어서 맞은 날처럼 넘겨 계절의 첫날마다 밭이 정리된다.
+            Assert.IsTrue(Cycle.SkipAhead(DaysIntoAutumn, AsAwake), "한가한데 건너뛰지 못했다");
             yield return WaitForAwaySummary();
 
             // 가을에는 당근이 자랄 수 있지만 여름의 첫날에 이미 사라졌다. 돌아오지 않는다.
@@ -207,6 +266,27 @@ namespace CatGames.CatVillage.Tests
                 "31 days passed.\nCrops grew: 1\nOut of season: 1\nAutumn has come.", SummaryPanel.BodyText);
             AssertClock(PlayModeTestHelpers.FirstAutumnDay, WakeMinute);
             AssertEmptySoil(FarmRegionId, _firstSoil, "여름의 첫날에 사라진 당근");
+            yield return DismissSummary();
+        }
+
+        [UnityTest]
+        public IEnumerator SkipAhead_WhileAwayThroughSummerIntoAutumn_KeepsCrop()
+        {
+            yield return LoadFarmOnDay(ThirdLastSpringDay, Plot(_firstSoil, CarrotCropId, 0, Dry));
+            AssertWeather(LastSpringDay, Weather.Rain);
+            AssertWeather(FirstSummerRainyDay, Weather.Rain);
+            AssertWeather(SecondSummerRainyDay, Weather.Rain);
+
+            // 오프라인과 같은 길이다: 계절이 두 번 바뀌어도 밭을 정리하지 않는다.
+            Assert.IsTrue(Cycle.SkipAhead(DaysIntoAutumn, WhileAway), "한가한데 건너뛰지 못했다");
+            yield return WaitForAwaySummary();
+
+            // 당근은 여름에도 남아 비 오는 날(28, 33, 36)마다 자라 다 자란다. 정산에 정리의 줄이 없다.
+            Assert.AreEqual("31 days passed.\nCrops grew: 3\nAutumn has come.", SummaryPanel.BodyText);
+            StringAssert.DoesNotContain(OutOfSeasonLabel, SummaryPanel.BodyText);
+            AssertClock(PlayModeTestHelpers.FirstAutumnDay, WakeMinute);
+            AssertCrop(_firstSoil, CarrotCropId, CarrotDays, "여름을 지나며 다 자란 당근");
+            Assert.IsTrue(Farm.IsMature(PlotAt(FarmRegionId, _firstSoil)), "철 지난 작물이 자라지 않았다");
             yield return DismissSummary();
         }
 
@@ -279,7 +359,8 @@ namespace CatGames.CatVillage.Tests
                 Plot(_secondSoil, CatnipCropId, 0, Dry));
             AssertWeather(PlayModeTestHelpers.RainySeasonStartDay, Weather.Rain);
 
-            Assert.IsTrue(Cycle.SkipAhead(TwoDays), "한가한데 건너뛰지 못했다");
+            // 정리가 일어나는 길(디버그 메뉴처럼 깨어서 맞은 날로 넘기기)에서만 두 줄이 함께 나온다.
+            Assert.IsTrue(Cycle.SkipAhead(TwoDays, AsAwake), "한가한데 건너뛰지 못했다");
             yield return WaitForAwaySummary();
 
             // 날 449 의 정리가 날 449 의 비로 자란 것보다 먼저 줄을 더한다. 그래도 Crops grew 가 위다 (줄의 자리는 순서 값이 정한다).

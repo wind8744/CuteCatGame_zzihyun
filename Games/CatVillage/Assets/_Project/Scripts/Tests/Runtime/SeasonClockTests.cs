@@ -34,6 +34,10 @@ namespace CatGames.CatVillage.Tests
         private const int LastDayOfFirstYear = 112;
         private const int MaxDay = 999999;
 
+        // SkipAhead 에 넘기는 "자리를 비운 사이에 지난 날인가". 오프라인처럼 넘기면 true, 디버그 메뉴처럼(깨어서 맞은 날로) 넘기면 false 다.
+        private const bool WhileAway = true;
+        private const bool AsAwake = false;
+
         // SkipAhead 로 넘기는 날 수. 마지막 것은 오프라인의 상한(3일)보다 많다.
         private const int TwoDays = 2;
         private const int ThreeDays = 3;
@@ -136,7 +140,7 @@ namespace CatGames.CatVillage.Tests
         {
             yield return LoadGameFrozen();
 
-            Assert.IsTrue(Cycle.SkipAhead(TwoDays), "한가한데 건너뛰지 못했다");
+            Assert.IsTrue(Cycle.SkipAhead(TwoDays, WhileAway), "한가한데 건너뛰지 못했다");
             yield return WaitForAwaySummary();
 
             Assert.AreEqual("2 days passed.", SummaryPanel.BodyText);
@@ -157,11 +161,11 @@ namespace CatGames.CatVillage.Tests
             yield return LoadGameFrozen();
             yield return OpenShop();
 
-            Assert.IsFalse(Cycle.SkipAhead(1), "가게 창이 떠 있는데 건너뛰었다");
+            Assert.IsFalse(Cycle.SkipAhead(1, WhileAway), "가게 창이 떠 있는데 건너뛰었다");
             AssertClock(FirstDay, WakeMinute);
             yield return CloseShop();
 
-            Assert.Throws<ArgumentOutOfRangeException>(() => Cycle.SkipAhead(0));
+            Assert.Throws<ArgumentOutOfRangeException>(() => Cycle.SkipAhead(0, WhileAway));
             AssertClock(FirstDay, WakeMinute);
             Assert.IsFalse(Cycle.IsBusy, "예외를 던진 호출이 흐름을 시작했다");
         }
@@ -172,7 +176,7 @@ namespace CatGames.CatVillage.Tests
             yield return LoadGameFrozen();
             Assert.Greater(SevenDays, PlayModeTestHelpers.MaxAwayDays, "전제: 오프라인의 상한보다 많은 날을 넘긴다");
 
-            Assert.IsTrue(Cycle.SkipAhead(SevenDays));
+            Assert.IsTrue(Cycle.SkipAhead(SevenDays, WhileAway));
             yield return WaitForAwaySummary();
 
             // 상한 3일은 실제 시각의 틈을 세는 쪽의 것이다. 건너뛰기는 받은 날 수를 다 넘긴다.
@@ -189,10 +193,12 @@ namespace CatGames.CatVillage.Tests
             var marks = new List<string>();
             var daysInHandler = new List<int>();
             var clockOnDiskInHandler = new List<string>();
+            var whileAwayInHandler = new List<bool>();
             Action<DayEnded> onDayEnded = message => marks.Add(EndedMark);
             Action<DayStarted> onDayStarted = message =>
             {
                 marks.Add(StartedMark(message.Day));
+                whileAwayInHandler.Add(message.WhileAway);
                 daysInHandler.Add(Cycle.Day);
                 clockOnDiskInHandler.Add(PlayModeTestHelpers.ReadSection(SaveDirectory, ClockSectionId));
             };
@@ -211,6 +217,7 @@ namespace CatGames.CatVillage.Tests
                     marks,
                     "잠의 순서가 하루의 끝, 새 날의 시작, 시계가 아니다");
                 Assert.AreEqual(secondDay, daysInHandler[0], "새 날의 시작이 날짜가 넘어가기 전에 나갔다");
+                CollectionAssert.AreEqual(new[] { false }, whileAwayInHandler, "잠으로 맞은 날이 자리를 비운 사이의 날로 나갔다");
                 Assert.AreNotEqual(secondMorning, clockOnDiskInHandler[0], "새 날의 시작이 저장보다 늦게 나갔다");
                 Assert.AreEqual(
                     secondMorning,
@@ -219,7 +226,8 @@ namespace CatGames.CatVillage.Tests
                 yield return DismissSummary();
 
                 marks.Clear();
-                Assert.IsTrue(Cycle.SkipAhead(ThreeDays));
+                whileAwayInHandler.Clear();
+                Assert.IsTrue(Cycle.SkipAhead(ThreeDays, WhileAway));
                 yield return WaitForAwaySummary();
 
                 // 날마다 하루의 끝과 새 날의 시작이 짝으로 나가고, 시계는 고리 뒤에 한 번이다.
@@ -234,6 +242,8 @@ namespace CatGames.CatVillage.Tests
                     },
                     marks,
                     "건너뛴 날마다 하루의 끝과 새 날의 시작이 한 번씩이 아니다");
+                CollectionAssert.AreEqual(
+                    new[] { true, true, true }, whileAwayInHandler, "자리를 비운 사이의 날이 깨어서 맞은 날로 나갔다");
                 yield return DismissSummary();
             }
             finally
@@ -241,6 +251,32 @@ namespace CatGames.CatVillage.Tests
                 bus.Unsubscribe(onDayEnded);
                 bus.Unsubscribe(onDayStarted);
                 bus.Unsubscribe(onClockChanged);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator SkipAhead_AsAwake_StartsEachDayAsNotAway()
+        {
+            yield return LoadGameFrozen();
+            EventBus bus = Services.Get<EventBus>();
+            var whileAwayInHandler = new List<bool>();
+            Action<DayStarted> onDayStarted = message => whileAwayInHandler.Add(message.WhileAway);
+            bus.Subscribe(onDayStarted);
+            try
+            {
+                Assert.IsTrue(Cycle.SkipAhead(TwoDays, AsAwake), "한가한데 건너뛰지 못했다");
+                yield return WaitForAwaySummary();
+
+                // 디버그 메뉴의 길이다. 화면과 정산은 그동안의 것이고, 새 날만 깨어서 맞은 날로 알린다 (밭이 계절의 정리를 한다).
+                CollectionAssert.AreEqual(new[] { false, false }, whileAwayInHandler, "깨어서 맞은 날로 넘겼는데 자리를 비운 사이의 날로 나갔다");
+                Assert.AreEqual("2 days passed.", SummaryPanel.BodyText);
+                AssertClock(FirstDay + TwoDays, WakeMinute);
+                Assert.AreEqual(HomeRegionId, World.CurrentRegion.Id, "건너뛴 뒤에 집에서 깨지 않았다");
+                yield return DismissSummary();
+            }
+            finally
+            {
+                bus.Unsubscribe(onDayStarted);
             }
         }
 

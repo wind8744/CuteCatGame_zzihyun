@@ -70,7 +70,7 @@ namespace CatGames.CatVillage.Gameplay
 
             wallet.Set(coins);
 
-            // 수의 위쪽 상한은 없다 (상자는 가방과 달리 묶음에 매이지 않는다). 값이 없는 아이템도 그대로 둔다.
+            // 수의 위쪽 상한은 없다 (상자는 가방과 달리 묶음에 매이지 않는다). 종류도 가리지 않는다: 수확물도 씨앗도, 값이 없는 아이템도 그대로 둔다.
             List<ShipmentEntrySaveData> bin = data.Bin;
             for (int i = 0; i < bin.Count; i++)
             {

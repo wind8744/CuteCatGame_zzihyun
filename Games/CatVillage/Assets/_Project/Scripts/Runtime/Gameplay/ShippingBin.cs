@@ -4,7 +4,7 @@ using CatGames.Core.Events;
 
 namespace CatGames.CatVillage.Gameplay
 {
-    /// <summary>출하 상자. 고양이가 옆에 오면 가방의 수확물을 상자에 넣어 달라고 요청한다. 상자에 든 것은 Game 씬의 주인이 갖는다.</summary>
+    /// <summary>출하 상자. 고양이가 옆에 오면 가방의 수확물과 고른 칸의 씨앗을 상자에 넣어 달라고 요청한다. 상자에 든 것은 Game 씬의 주인이 갖는다.</summary>
     public sealed class ShippingBin : Interactable
     {
         private EventBus _bus;
