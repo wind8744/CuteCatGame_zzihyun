@@ -441,6 +441,7 @@ namespace CatGames.CatRunner.Gameplay
 - 두 게임 이상에서 같은 코드가 필요해지면 복사하지 말고 패키지로 승격하는 변경을 제안한다.
 - Unity 에디터 없이 생성한 에셋(.asset, .prefab, .unity)은 YAML을 손으로 쓰지 않는다. 에디터 스크립트(`Editor/`)로 생성하거나 사용자에게 에디터 작업을 요청한다. 단, `.cs`, `.asmdef`, `.json`, `.uss/.uxml`은 직접 작성한다.
 - 에디터 스크립트에서 씬을 열거나 새로 만들면 그 전에 불러온 에셋 참조가 무효가 된다. 씬을 연 뒤에 `AssetDatabase.LoadAssetAtPath`로 다시 불러온다.
+- 에디터 스크립트나 테스트에서 `SerializedObject` 로 배열의 길이를 줄일 때는 먼저 `ClearArray()` 하고 적용한 뒤에 길이와 값을 넣는다. 앞부분의 값이 같은 채로 길이만 줄이면 `ApplyModifiedProperties` 가 아무것도 쓰지 않는다 (Unity 6.6 에서 실측). `Games/CatVillage` 의 `EditorAssetUtil.SetBoolArray` 를 본보기로 삼는다.
 - 한 프로젝트는 Unity 프로세스 하나만 열 수 있다. 여러 에이전트가 나눠 작업할 때 Unity 실행(컴파일, 에디터 스크립트, 테스트)은 한 곳에서만 하고, 나머지는 Unity 를 띄우지 않는다.
 - 새 `.cs` 파일을 만들면 Unity가 `.meta`를 생성하므로, 커밋 전 에디터를 한 번 열어 meta가 생성됐는지 확인하도록 안내한다.
 - 고양이 이름·성격·표정을 새로 만들 때는 `Docs/cat-roster.md`를 먼저 읽고 등록한다.

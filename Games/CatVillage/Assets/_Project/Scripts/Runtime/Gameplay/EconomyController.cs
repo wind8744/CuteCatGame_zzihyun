@@ -10,9 +10,9 @@ using CatGames.Core.Save;
 namespace CatGames.CatVillage.Gameplay
 {
     /// <summary>
-    /// 세이브 섹션 "economy" 의 주인. 재화와 출하 상자를 갖고, 가방의 수확물을 상자로 옮기고, 하루가 끝나면 상자를 팔아 정산 줄을 더하고,
+    /// 세이브 섹션 "economy" 의 주인. 재화와 출하 상자를 갖고, 가방의 수확물과 고른 칸의 씨앗을 상자로 옮기고, 하루가 끝나면 상자를 팔아 정산 줄을 더하고,
     /// 가게에서 산 것을 가방에 넣는다. 재화가 바뀌면 버스로 알린다. 규칙은 Wallet 과 Shipment 가, 복원 검증은 EconomySaveCodec 이 갖는다.
-    /// 출하와 구매는 버스의 요청으로만 일어난다.
+    /// 출하와 구매는 버스의 요청으로만 일어난다. 가게는 지금 계절에 파는 것만 판다.
     /// </summary>
     public sealed class EconomyController : MonoBehaviour, ISaveable
     {
@@ -27,12 +27,16 @@ namespace CatGames.CatVillage.Gameplay
         [SerializeField] private ItemCatalog _catalog;
         [SerializeField] private GameSettings _settings;
         [SerializeField] private InventoryController _inventory;
+        [SerializeField] private SeasonSettings _seasons;
 
         private EventBus _bus;
         private SaveSystem _saves;
         private Wallet _wallet;
         private Shipment _shipment;
         private Func<string, int> _sellPriceOf;
+
+        // 마지막 ClockChanged 의 날짜. 구매 판정이 쓴다.
+        private int _day = GameClock.FirstDay;
 
         public int Coins => _wallet.Coins;
 
@@ -64,6 +68,7 @@ namespace CatGames.CatVillage.Gameplay
             _bus.Subscribe<DayEnded>(OnDayEnded);
             _bus.Subscribe<ShipRequested>(OnShipRequested);
             _bus.Subscribe<ShopBuyRequested>(OnShopBuyRequested);
+            _bus.Subscribe<ClockChanged>(OnClockChanged);
         }
 
         private void Start()
@@ -77,6 +82,7 @@ namespace CatGames.CatVillage.Gameplay
             _bus.Unsubscribe<DayEnded>(OnDayEnded);
             _bus.Unsubscribe<ShipRequested>(OnShipRequested);
             _bus.Unsubscribe<ShopBuyRequested>(OnShopBuyRequested);
+            _bus.Unsubscribe<ClockChanged>(OnClockChanged);
         }
 
         private void OnDestroy()
@@ -120,10 +126,13 @@ namespace CatGames.CatVillage.Gameplay
             _bus.Publish(new CoinsChanged(_wallet.Coins));
         }
 
-        // 가방의 수확물을 전부 상자로 옮긴다. 잠금이 없다: 요청은 고양이가 상자 옆에 도착했을 때(입력이 살아 있을 때)만 오고,
+        // 가방의 수확물 전부와, 지금 고른 칸이 씨앗이면 그 칸의 묶음을 상자로 옮긴다.
+        // 잠금이 없다: 요청은 고양이가 상자 옆에 도착했을 때(입력이 살아 있을 때)만 오고,
         // await 가 없는 한 번의 호출이라 반쯤 옮긴 채로 저장될 틈이 없다.
         private void OnShipRequested(ShipRequested message)
         {
+            // 칸을 비워도 선택은 그대로라 고리 안에서 바뀌지 않는다. 고른 칸이 없으면 어느 칸의 번호와도 다르다.
+            int selectedIndex = _inventory.SelectedIndex;
             int moved = 0;
             int slotCount = _inventory.SlotCount;
             for (int i = 0; i < slotCount; i++)
@@ -135,8 +144,14 @@ namespace CatGames.CatVillage.Gameplay
                     continue;
                 }
 
-                // 수확물만 옮긴다. 씨앗과 도구는 가방에 남는다.
-                if (!_catalog.TryGetItem(itemId, out ItemDefinition item) || item.Kind != ItemKind.Produce)
+                if (!_catalog.TryGetItem(itemId, out ItemDefinition item))
+                {
+                    continue;
+                }
+
+                // 수확물은 전부, 씨앗은 고른 칸의 것만 옮긴다. 고르지 않은 씨앗과 도구는 가방에 남는다.
+                bool isSelectedSeed = i == selectedIndex && item.Kind == ItemKind.Seed;
+                if (item.Kind != ItemKind.Produce && !isSelectedSeed)
                 {
                     continue;
                 }
@@ -184,11 +199,16 @@ namespace CatGames.CatVillage.Gameplay
             }
         }
 
+        private void OnClockChanged(ClockChanged message)
+        {
+            _day = message.Day;
+        }
+
         // 전부 아니면 전무다. 값이 모자라거나 가방에 자리가 없으면 재화도 가방도 그대로다.
         private void OnShopBuyRequested(ShopBuyRequested message)
         {
-            // 가게가 팔지 않는 것이다.
-            if (!_catalog.TryGetItem(message.ItemId, out ItemDefinition item) || item.BuyPrice < 1)
+            // 가게가 지금 팔지 않는 것이다.
+            if (!_catalog.TryGetItem(message.ItemId, out ItemDefinition item) || !item.IsSoldIn(_seasons.GetSeason(_day)))
             {
                 return;
             }

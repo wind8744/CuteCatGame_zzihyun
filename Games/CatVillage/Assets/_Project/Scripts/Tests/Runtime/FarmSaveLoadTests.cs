@@ -82,11 +82,15 @@ namespace CatGames.CatVillage.Tests
         private const int GoldenCatnipCount = 2;
         private const int GoldenSelectedIndex = 1;
 
-        // 새 게임의 가방: 칸 0 호미, 1 물뿌리개, 2~4 씨앗 여섯 개씩, 5~7 빈 칸. 첫 수확물은 첫 빈 칸(5)에 놓인다.
+        // 새 게임의 가방: 칸 0 호미, 1 물뿌리개, 2~3 씨앗(Catnip, Carrot) 여섯 개씩, 4~7 빈 칸.
         private const int HoeSlot = 0;
         private const int WateringCanSlot = 1;
         private const int CatnipSeedsSlot = 2;
         private const int CarrotSeedsSlot = 3;
+        private const int StarterFirstEmptySlot = 4;
+
+        // 심는 저장의 가방(골든 문자열과 그 모양을 딴 것): 칸 4 에 호박 씨앗이 있고 첫 수확물은 칸 5 에 놓였다. 5 뒤는 빈 칸이다.
+        // 호박 씨앗이 시작 물품이던 때의 저장의 모양이다.
         private const int PumpkinSeedsSlot = 4;
         private const int FirstEmptySlot = 5;
         private const int ToolCount = 1;
@@ -614,7 +618,7 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(count, Bag.GetCount(index), slotText + " 의 수량");
         }
 
-        // 새 게임의 가방: 도구 둘, 씨앗 셋(여섯 개씩), 빈 칸 셋, 고른 칸 없음.
+        // 새 게임의 가방: 도구 둘, 씨앗 둘(여섯 개씩), 빈 칸 넷, 고른 칸 없음.
         private void AssertStarterKit()
         {
             Assert.AreEqual(PlayModeTestHelpers.BagSlotCount, Bag.SlotCount, "가방의 칸 수");
@@ -622,8 +626,7 @@ namespace CatGames.CatVillage.Tests
             AssertSlot(WateringCanSlot, WateringCanItemId, ToolCount);
             AssertSlot(CatnipSeedsSlot, CatnipSeedsItemId, StarterSeedCount);
             AssertSlot(CarrotSeedsSlot, CarrotSeedsItemId, StarterSeedCount);
-            AssertSlot(PumpkinSeedsSlot, PumpkinSeedsItemId, StarterSeedCount);
-            for (int i = FirstEmptySlot; i < Bag.SlotCount; i++)
+            for (int i = StarterFirstEmptySlot; i < Bag.SlotCount; i++)
             {
                 AssertSlot(i, string.Empty, EmptySlotCount);
             }

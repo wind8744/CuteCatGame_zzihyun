@@ -30,20 +30,18 @@ namespace CatGames.CatVillage.Editor
 
         internal static TileSet BuildTiles()
         {
-            var grass = new Color32(126, 200, 120, 255);
-            var grassDark = new Color32(104, 180, 104, 255);
             var path = new Color32(226, 204, 160, 255);
             var pathDark = new Color32(208, 186, 142, 255);
 
             return new TileSet
             {
-                Grass = CreateTile("Grass", PaintSpeckled(grass, grassDark, 1)),
+                Grass = CreateTile("Grass", PaintSpringGrass()),
                 Path = CreateTile("Path", PaintSpeckled(path, pathDark, 2)),
                 Soil = CreateTile("Soil", PaintSoil()),
                 SoilTilled = CreateTile(SoilTilledName, PaintTilledSoil()),
                 SoilWatered = CreateTile(SoilWateredName, PaintWateredSoil()),
                 Water = CreateTile("Water", PaintWater()),
-                Tree = CreateTile("Tree", PaintTree()),
+                Tree = CreateTile("Tree", PaintSpringTree()),
                 Wall = CreateTile("Wall", PaintWall()),
                 Fence = CreateTile("Fence", PaintFence()),
                 Portal = CreateTile("Portal", PaintPortal(path, pathDark)),
@@ -110,6 +108,37 @@ namespace CatGames.CatVillage.Editor
             return sprite;
         }
 
+        /// <summary>한 변이 size 인 그림을 PNG 로 쓰고, 이어 붙여 그릴 수 있게(wrapMode Repeat) 스프라이트로 임포트한다.</summary>
+        internal static Sprite CreateRepeatingSprite(string path, int size, Color32[] pixels)
+        {
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            texture.SetPixels32(pixels);
+            texture.Apply();
+            File.WriteAllBytes(path, texture.EncodeToPNG());
+            Object.DestroyImmediate(texture);
+
+            // CreateSprite 와 같은 임포트 설정에 반복만 더한다.
+            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+            importer.textureType = TextureImporterType.Sprite;
+            importer.spriteImportMode = SpriteImportMode.Single;
+            importer.spritePixelsPerUnit = TileSize;
+            importer.filterMode = FilterMode.Point;
+            importer.textureCompression = TextureImporterCompression.Uncompressed;
+            importer.mipmapEnabled = false;
+            importer.alphaIsTransparency = true;
+            importer.wrapMode = TextureWrapMode.Repeat;
+            importer.SaveAndReimport();
+
+            var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(path);
+            if (sprite == null)
+            {
+                throw new InvalidOperationException("스프라이트를 불러올 수 없다: " + path);
+            }
+
+            return sprite;
+        }
+
         internal static Color32[] NewCanvas(Color32 fill)
         {
             var pixels = new Color32[TileSize * TileSize];
@@ -151,6 +180,24 @@ namespace CatGames.CatVillage.Editor
             }
 
             return pixels;
+        }
+
+        /// <summary>풀 타일. 바탕색에 점을 뿌린다 (점의 자리는 계절이 달라도 같다).</summary>
+        internal static Color32[] PaintGrass(Color32 baseColor, Color32 speckle)
+        {
+            return PaintSpeckled(baseColor, speckle, 1);
+        }
+
+        /// <summary>봄의 풀 (TILE_Grass). 지역 프리팹이 이 타일로 만들어진다. 계절의 그림이 서로 다른지 검증할 때도 쓴다.</summary>
+        internal static Color32[] PaintSpringGrass()
+        {
+            return PaintGrass(new Color32(126, 200, 120, 255), new Color32(104, 180, 104, 255));
+        }
+
+        /// <summary>봄의 나무 (TILE_Tree). 지역 프리팹이 이 타일로 만들어진다.</summary>
+        internal static Color32[] PaintSpringTree()
+        {
+            return PaintTree(new Color32(62, 140, 84, 255), new Color32(96, 174, 104, 255));
         }
 
         // 갈기 전의 맨흙. 고랑이 없다 (고랑은 갈린 흙의 그림이다).
@@ -222,12 +269,11 @@ namespace CatGames.CatVillage.Editor
             return pixels;
         }
 
-        private static Color32[] PaintTree()
+        /// <summary>나무 타일. 줄기는 같고 잎의 두 색만 받는다.</summary>
+        internal static Color32[] PaintTree(Color32 leaf, Color32 leafLight)
         {
             var clear = new Color32(0, 0, 0, 0);
             var trunk = new Color32(120, 84, 60, 255);
-            var leaf = new Color32(62, 140, 84, 255);
-            var leafLight = new Color32(96, 174, 104, 255);
             Color32[] pixels = NewCanvas(clear);
 
             for (int y = 0; y < 5; y++)

@@ -17,6 +17,10 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string EconomyGoldenV1 =
             "{\"_coins\":125,\"_bin\":[{\"_itemId\":\"Catnip\",\"_count\":3},{\"_itemId\":\"Pumpkin\",\"_count\":1}]}";
 
+        // 상자에 수확물과 씨앗이 함께 든 섹션. 버전 1 과 같은 모양이다 (씨앗의 항목도 아이템 id 와 수다).
+        private const string EconomyWithSeedsJson =
+            "{\"_coins\":40,\"_bin\":[{\"_itemId\":\"Catnip\",\"_count\":3},{\"_itemId\":\"CarrotSeeds\",\"_count\":6}]}";
+
         private const string EmptyObjectJson = "{}";
 
         // 목록의 타입이 어긋난 섹션. JsonUtility 는 던지지 않고 빈 목록으로 읽는다.
@@ -27,6 +31,7 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string CatnipId = "Catnip";
         private const string CarrotId = "Carrot";
         private const string PumpkinId = "Pumpkin";
+        private const string CarrotSeedsId = "CarrotSeeds";
         private const string UnknownItemId = "Ghost";
         private const string SeedsSuffix = "Seeds";
         private const int ToolMaxStack = 1;
@@ -40,6 +45,11 @@ namespace CatGames.CatVillage.Editor.Tests
         private const int GoldenEntryCount = 2;
         private const int GoldenCatnipCount = 3;
         private const int GoldenPumpkinCount = 1;
+
+        // 씨앗이 든 섹션의 값.
+        private const int SeedsJsonCoins = 40;
+        private const int SeedsJsonEntryCount = 2;
+        private const int SeedsJsonSeedCount = 6;
 
         // 어긋난 값을 만드는 케이스들의 재화. 검사가 넣기보다 먼저면 던진 뒤의 지갑은 0 이다.
         private const int ValidCoins = 77;
@@ -186,6 +196,38 @@ namespace CatGames.CatVillage.Editor.Tests
             Assert.AreEqual(ValidCoins, wallet.Coins);
             Assert.AreEqual(1, shipment.EntryCount);
             AssertEntry(shipment, 0, CatnipId, CountAboveMaxStack);
+        }
+
+        [Test]
+        public void Restore_SeedEntry_KeepsEntryWithoutAdjusting()
+        {
+            Wallet wallet = CreateWallet();
+            var shipment = new Shipment();
+
+            // 출하 상자는 씨앗도 받는다. 씨앗의 항목은 건너뛰지 않고, 고친 곳으로 세지도 않는다.
+            int adjusted = EconomySaveCodec.Restore(
+                JsonUtility.FromJson<EconomySaveData>(EconomyWithSeedsJson), wallet, shipment, GetMaxStack);
+
+            Assert.AreEqual(0, adjusted);
+            Assert.AreEqual(SeedsJsonCoins, wallet.Coins);
+            Assert.AreEqual(SeedsJsonEntryCount, shipment.EntryCount);
+            AssertEntry(shipment, 0, CatnipId, GoldenCatnipCount);
+            AssertEntry(shipment, 1, CarrotSeedsId, SeedsJsonSeedCount);
+        }
+
+        [Test]
+        public void Capture_SeedEntry_WritesSameShapeAsProduce()
+        {
+            Wallet wallet = CreateWallet();
+            wallet.Set(SeedsJsonCoins);
+            var shipment = new Shipment();
+            shipment.Add(CatnipId, GoldenCatnipCount);
+            shipment.Add(CarrotSeedsId, SeedsJsonSeedCount);
+
+            string json = JsonUtility.ToJson(EconomySaveCodec.Capture(wallet, shipment));
+
+            // 섹션의 모양이 그대로라 버전을 올리지 않는다.
+            Assert.AreEqual(EconomyWithSeedsJson, json);
         }
 
         [Test]

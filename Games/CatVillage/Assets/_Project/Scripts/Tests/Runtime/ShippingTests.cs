@@ -28,7 +28,6 @@ namespace CatGames.CatVillage.Tests
         private const string WateringCanItemId = "WateringCan";
         private const string CatnipSeedsItemId = "CatnipSeeds";
         private const string CarrotSeedsItemId = "CarrotSeeds";
-        private const string PumpkinSeedsItemId = "PumpkinSeeds";
         private const string CatnipItemId = "Catnip";
         private const string CarrotItemId = "Carrot";
         private const string PumpkinItemId = "Pumpkin";
@@ -58,14 +57,13 @@ namespace CatGames.CatVillage.Tests
         private const string LabelName = "Label";
         private const string CoinSpriteName = "SPR_Icon_Coin";
 
-        // 새 게임의 가방: 칸 0 호미, 1 물뿌리개, 2~4 씨앗, 5~7 빈 칸. 도구는 하나씩, 씨앗은 여섯 개씩이다.
+        // 새 게임의 가방: 칸 0 호미, 1 물뿌리개, 2~3 씨앗, 4~7 빈 칸. 도구는 하나씩, 씨앗은 여섯 개씩이다.
         private const int HoeSlot = 0;
         private const int WateringCanSlot = 1;
         private const int CatnipSeedsSlot = 2;
         private const int CarrotSeedsSlot = 3;
-        private const int PumpkinSeedsSlot = 4;
-        private const int FirstExtraSlot = 5;
-        private const int SecondExtraSlot = 6;
+        private const int FirstExtraSlot = 4;
+        private const int SecondExtraSlot = 5;
         private const int StarterToolCount = 1;
         private const int StarterSeedCount = 6;
         private const int EmptyCount = 0;
@@ -184,7 +182,7 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(BagPumpkinCount, Economy.CountShipped(PumpkinItemId), "상자의 Pumpkin");
             Assert.AreEqual(BagProduceTotal, Economy.ShippedCount, "상자에 든 수의 합");
 
-            // 씨앗과 도구는 옮기지 않는다.
+            // 고르지 않은 씨앗과 도구는 옮기지 않는다 (고른 칸이 없다).
             Assert.AreEqual(StarterSeedCount, Bag.CountOf(CatnipSeedsItemId), "씨앗이 함께 출하됐다");
             Assert.AreEqual(HoeItemId, Bag.GetItemId(HoeSlot), "호미가 칸에서 사라졌다");
 
@@ -250,7 +248,6 @@ namespace CatGames.CatVillage.Tests
                     PlayModeTestHelpers.SlotJson(WateringCanItemId, StarterToolCount),
                     PlayModeTestHelpers.SlotJson(CatnipSeedsItemId, StarterSeedCount),
                     PlayModeTestHelpers.SlotJson(CarrotSeedsItemId, StarterSeedCount),
-                    PlayModeTestHelpers.SlotJson(PumpkinSeedsItemId, StarterSeedCount),
                     PlayModeTestHelpers.SlotJson(CatnipItemId, BagCatnipCount)),
                 null);
             Assert.AreEqual(FirstExtraSlot, Bag.SelectedIndex, "전제: 수확물이 든 칸을 골라 둔 채로 불러왔다");
@@ -632,14 +629,13 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(count, Bag.GetCount(index), slot + " 의 수량");
         }
 
-        // 가방이 새 게임의 시작 물품 그대로다: 도구 둘, 씨앗 셋, 나머지는 빈 칸.
+        // 가방이 새 게임의 시작 물품 그대로다: 도구 둘, 씨앗 둘, 나머지는 빈 칸.
         private void AssertStarterBag()
         {
             AssertSlot(HoeSlot, HoeItemId, StarterToolCount);
             AssertSlot(WateringCanSlot, WateringCanItemId, StarterToolCount);
             AssertSlot(CatnipSeedsSlot, CatnipSeedsItemId, StarterSeedCount);
             AssertSlot(CarrotSeedsSlot, CarrotSeedsItemId, StarterSeedCount);
-            AssertSlot(PumpkinSeedsSlot, PumpkinSeedsItemId, StarterSeedCount);
             for (int i = FirstExtraSlot; i < Bag.SlotCount; i++)
             {
                 AssertSlot(i, NoItemId, EmptyCount);

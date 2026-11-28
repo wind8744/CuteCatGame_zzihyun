@@ -56,14 +56,42 @@ namespace CatGames.CatVillage.Tests
         /// <summary>호감도 점수의 상한 (단계당 100 x 최고 5단계). SO_FriendshipSettings_Main 의 값과 같다.</summary>
         public const int MaxFriendshipPoints = 500;
 
+        /// <summary>한 계절의 날 수. SO_SeasonSettings_Main 의 값과 같다.</summary>
+        public const int DaysPerSeason = 28;
+
+        /// <summary>첫해 여름의 첫날.</summary>
+        public const int FirstSummerDay = 29;
+
+        /// <summary>첫해 가을의 첫날.</summary>
+        public const int FirstAutumnDay = 57;
+
+        /// <summary>첫해 겨울의 첫날.</summary>
+        public const int FirstWinterDay = 85;
+
+        /// <summary>둘째 해 봄의 첫날.</summary>
+        public const int FirstDayOfSecondYear = 113;
+
+        /// <summary>처음으로 비가 오는 날 (첫해 봄 12일). SO_SeasonSettings_Main 의 씨앗과 확률에서 나온다.</summary>
+        public const int FirstRainyDay = 12;
+
+        /// <summary>처음으로 눈이 오는 날 (첫해 겨울 3일).</summary>
+        public const int FirstSnowyDay = 87;
+
+        /// <summary>처음으로 비가 오는 "계절의 첫날" (다섯째 해 봄 1일).</summary>
+        public const int RainySeasonStartDay = 449;
+
         private const float CaptureCanvasDistance = 1f;
 
-        // 새 게임의 가방(시작 물품): 도구 둘은 하나씩, 씨앗 셋은 여섯 개씩, 나머지는 빈 칸. 카탈로그 에셋의 값과 같다.
+        // 새 게임의 가방(시작 물품): 도구 둘은 하나씩, 봄의 씨앗 둘(Catnip, Carrot)은 여섯 개씩, 나머지는 빈 칸. 카탈로그 에셋의 값과 같다.
+        // 나머지 씨앗의 id 는 AllSeedsBagJson 이 쓴다.
         private const string HoeItemId = "Hoe";
         private const string WateringCanItemId = "WateringCan";
         private const string CatnipSeedsItemId = "CatnipSeeds";
         private const string CarrotSeedsItemId = "CarrotSeeds";
         private const string PumpkinSeedsItemId = "PumpkinSeeds";
+        private const string TomatoSeedsItemId = "TomatoSeeds";
+        private const string RadishSeedsItemId = "RadishSeeds";
+        private const string CabbageSeedsItemId = "CabbageSeeds";
         private const int StarterToolCount = 1;
         private const int StarterSeedCount = 6;
 
@@ -301,12 +329,11 @@ namespace CatGames.CatVillage.Tests
                 SlotJson(HoeItemId, StarterToolCount),
                 SlotJson(WateringCanItemId, StarterToolCount),
                 SlotJson(CatnipSeedsItemId, StarterSeedCount),
-                SlotJson(CarrotSeedsItemId, StarterSeedCount),
-                SlotJson(PumpkinSeedsItemId, StarterSeedCount));
+                SlotJson(CarrotSeedsItemId, StarterSeedCount));
         }
 
         /// <summary>
-        /// 시작 물품 다섯 칸 뒤에 받은 칸을 이은 "inventory" 섹션의 JSON. 칸은 SlotJson 으로 만든다. 고른 칸은 없다.
+        /// 시작 물품 네 칸 뒤에 받은 칸을 이은 "inventory" 섹션의 JSON. 칸은 SlotJson 으로 만든다. 고른 칸은 없다.
         /// </summary>
         public static string StarterBagJson(params string[] extraSlotJsons)
         {
@@ -316,7 +343,6 @@ namespace CatGames.CatVillage.Tests
                 SlotJson(WateringCanItemId, StarterToolCount),
                 SlotJson(CatnipSeedsItemId, StarterSeedCount),
                 SlotJson(CarrotSeedsItemId, StarterSeedCount),
-                SlotJson(PumpkinSeedsItemId, StarterSeedCount),
             };
             if (extraSlotJsons != null)
             {
@@ -324,6 +350,24 @@ namespace CatGames.CatVillage.Tests
             }
 
             return InventoryJson(NoSelectedIndex, slots.ToArray());
+        }
+
+        /// <summary>
+        /// 호미, 물뿌리개, 씨앗 여섯 가지(Catnip, Carrot, Pumpkin, Tomato, Radish, Cabbage 순) 6개씩을 담은 "inventory" 섹션의 JSON.
+        /// 여덟 칸이 다 차고 고른 칸은 없다.
+        /// </summary>
+        public static string AllSeedsBagJson()
+        {
+            return InventoryJson(
+                NoSelectedIndex,
+                SlotJson(HoeItemId, StarterToolCount),
+                SlotJson(WateringCanItemId, StarterToolCount),
+                SlotJson(CatnipSeedsItemId, StarterSeedCount),
+                SlotJson(CarrotSeedsItemId, StarterSeedCount),
+                SlotJson(PumpkinSeedsItemId, StarterSeedCount),
+                SlotJson(TomatoSeedsItemId, StarterSeedCount),
+                SlotJson(RadishSeedsItemId, StarterSeedCount),
+                SlotJson(CabbageSeedsItemId, StarterSeedCount));
         }
 
         /// <summary>

@@ -8,6 +8,7 @@ namespace CatGames.CatVillage.Editor.Tests
     public sealed class AwaySummaryFormatterTests
     {
         private const int DisplayStepMinutes = 10;
+        private const int DaysPerSeason = 28;
 
         // 그동안 정산의 첫날과 자리를 비운 때의 분. 문장에는 들어가지 않는다.
         private const int FirstAwayDay = 4;
@@ -22,9 +23,9 @@ namespace CatGames.CatVillage.Editor.Tests
         {
             DaySummary summary = CreateAway(2);
 
-            string title = DaySummaryFormatter.FormatTitle(summary);
+            string title = DaySummaryFormatter.FormatTitle(summary, DaysPerSeason);
 
-            // 평소의 제목("Day N complete")과 달리 날짜가 들어가지 않는다.
+            // 평소의 제목("Spring 3, Year 1")과 달리 날짜가 들어가지 않는다.
             Assert.AreEqual("While you were away", title);
         }
 

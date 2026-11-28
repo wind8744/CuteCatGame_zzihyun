@@ -13,10 +13,11 @@ using Object = UnityEngine.Object;
 namespace CatGames.CatVillage.Editor
 {
     /// <summary>
-    /// M5 까지의 임시 월드를 코드로 만든다. 임시 타일 그림, 타일 에셋, 지역 프리팹, 데이터 에셋,
+    /// M6a 까지의 임시 월드를 코드로 만든다. 임시 타일 그림, 타일 에셋, 지역 프리팹, 데이터 에셋,
     /// 농사의 작물 타일·아이콘·아이템·작물 에셋을 만들고 Boot / Title / Game 씬의 내용을 채운다.
     /// 경제의 것은 출하 상자와 가게 좌판(타일, 지역 프리팹의 오브젝트), 아이템의 값, 재화의 상한, 오프라인 하루의 수치, 재화 표시와 가게 창이다.
     /// 주민의 것은 임시 그림 셋, 주민 정의와 호감도 수치, Game 씬의 주민 오브젝트와 대사 창이다 (고양이 정의는 공통 패키지의 것을 불러온다).
+    /// 계절의 것은 계절의 길이와 날씨의 수치(SO_SeasonSettings_Main), 계절의 풀·나무 타일, 날씨의 그림과 떨어지는 무늬다.
     /// 다시 실행하면 같은 경로의 에셋을 덮어쓴다. 씬이나 프리팹을 손으로 고치기 시작하면 이 빌더로 다시 만들지 않는다.
     /// </summary>
     public static class PlaceholderWorldBuilder
@@ -62,10 +63,12 @@ namespace CatGames.CatVillage.Editor
             PlaceholderRegions.Validate(specs);
             PlaceholderFarming.Validate();
             PlaceholderResidents.Validate(specs);
+            PlaceholderSeasons.Validate();
 
             EnsureFolder(PlaceholderArt.TileSpritesFolder);
             EnsureFolder(PlaceholderArt.CatSpritesFolder);
             EnsureFolder(PlaceholderFarming.ItemIconsFolder);
+            EnsureFolder(PlaceholderSeasons.WeatherSpritesFolder);
             EnsureFolder(PlaceholderArt.TilesFolder);
             EnsureFolder(DataFolder);
             EnsureFolder(PlaceholderRegions.EnvironmentPrefabsFolder);
@@ -78,6 +81,7 @@ namespace CatGames.CatVillage.Editor
             Sprite catSprite = PlaceholderArt.BuildCatSprite();
             PlaceholderFarming.FarmArt farmArt = PlaceholderFarming.BuildArt();
             PlaceholderResidents.BuildArt();
+            PlaceholderSeasons.BuildArt();
 
             var definitions = new List<RegionDefinition>();
             for (int i = 0; i < specs.Length; i++)
@@ -88,6 +92,7 @@ namespace CatGames.CatVillage.Editor
 
             BuildWorldDefinition(definitions);
             BuildDaySettings();
+            PlaceholderSeasons.BuildSettings();
             PlaceholderFarming.BuildDataAssets(farmArt);
 
             // 주민 정의는 아이템과 지역 정의를 가리킨다. 둘이 만들어진 뒤에 만든다.

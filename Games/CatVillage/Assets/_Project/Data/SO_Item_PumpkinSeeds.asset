@@ -16,7 +16,7 @@ MonoBehaviour:
   _kind: 3
   _icon: {fileID: 21300000, guid: 2b93ac4c14a3446008e42be405779f6b, type: 3}
   _maxStack: 99
-  _startingCount: 6
+  _startingCount: 0
   _crop: {fileID: 11400000, guid: 800f2e58ac8054404ad2186eb9520ae5, type: 2}
   _buyPrice: 40
-  _sellPrice: 0
+  _sellPrice: 20

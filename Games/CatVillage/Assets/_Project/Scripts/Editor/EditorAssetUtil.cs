@@ -137,6 +137,13 @@ namespace CatGames.CatVillage.Editor
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
+        public static void SetVector2(Object target, string propertyName, Vector2 value)
+        {
+            var serialized = new SerializedObject(target);
+            FindProperty(serialized, propertyName).vector2Value = value;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
         public static void SetGradient(Object target, string propertyName, Gradient value)
         {
             var serialized = new SerializedObject(target);
@@ -196,6 +203,13 @@ namespace CatGames.CatVillage.Editor
 
             var serialized = new SerializedObject(target);
             SerializedProperty property = FindProperty(serialized, propertyName);
+            if (values.Length < property.arraySize)
+            {
+                // 앞부분의 값이 같은 채로 길이만 줄이면 Unity 6.6 이 적용하지 않는다 (실측). 먼저 비우고 한 번 적용한다.
+                property.ClearArray();
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+            }
+
             property.arraySize = values.Length;
             for (int i = 0; i < values.Length; i++)
             {

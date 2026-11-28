@@ -7,7 +7,10 @@ using CatGames.Core.Events;
 
 namespace CatGames.CatVillage.Gameplay
 {
-    /// <summary>시간과 지역에 맞춰 씬의 Global Light 2D 색과 카메라 배경색을 바꾼다. 시계나 지역이 바뀔 때만 계산한다.</summary>
+    /// <summary>
+    /// 시간과 지역에 맞춰 씬의 Global Light 2D 색과 카메라 배경색을 바꾼다. 시계나 지역이 바뀔 때만 계산한다.
+    /// 비나 눈이 오는 날의 바깥은 조금 어둡다.
+    /// </summary>
     [RequireComponent(typeof(Light2D))]
     public sealed class DayNightLight : MonoBehaviour
     {
@@ -16,10 +19,12 @@ namespace CatGames.CatVillage.Gameplay
 
         [SerializeField] private DaySettings _settings;
         [SerializeField] private Camera _camera;
+        [SerializeField] private SeasonSettings _seasons;
 
         private Light2D _light;
         private EventBus _bus;
         private int _minuteOfDay;
+        private int _day = GameCalendar.FirstDay;
         private bool _isIndoor;
 
         private void Awake()
@@ -44,6 +49,7 @@ namespace CatGames.CatVillage.Gameplay
         private void OnClockChanged(ClockChanged message)
         {
             _minuteOfDay = message.MinuteOfDay;
+            _day = message.Day;
             Apply();
         }
 
@@ -56,6 +62,16 @@ namespace CatGames.CatVillage.Gameplay
         private void Apply()
         {
             Color lightColor = _isIndoor ? _settings.IndoorLight : _settings.EvaluateOutdoorLight(_minuteOfDay);
+            if (!_isIndoor)
+            {
+                Weather weather = _seasons.GetWeather(_day);
+                if (weather != Weather.Clear)
+                {
+                    // 맑은 날은 곱하지 않는다 (흰색을 곱해도 값이 같다는 데 기대지 않는다).
+                    lightColor *= _seasons.GetWeatherLight(weather);
+                }
+            }
+
             Color baseBackground = _isIndoor ? _settings.IndoorBackground : _settings.OutdoorBackground;
 
             _light.color = lightColor;

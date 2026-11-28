@@ -8,21 +8,30 @@ namespace CatGames.CatVillage.UI
     /// <summary>하루 정산 화면과 "그동안" 화면의 문장을 만드는 순수 함수. 정산 문장은 전부 여기서 만든다.</summary>
     public static class DaySummaryFormatter
     {
-        private const string TitleFormat = "Day {0} complete";
+        private const string DateTitleFormat = "{0}, Year {1}";
+        private const string SeasonLineFormat = "{0} has come.";
         private const string SleptFormat = "Fell asleep at {0}.";
         private const string ForcedText = "Dozed off. A neighbor carried you home.";
         private const string AwayTitle = "While you were away";
         private const string AwayOneDayText = "1 day passed.";
         private const string AwayDaysFormat = "{0} days passed.";
         private const int SingularDayCount = 1;
+        private const int NextDayOffset = 1;
         private const string LineSeparator = ": ";
 
-        /// <summary>"Day N complete". 앱을 꺼 둔 사이의 정산이면 "While you were away" (날짜가 들어가지 않는다).</summary>
-        public static string FormatTitle(DaySummary summary)
+
+        /// <summary>"Spring 3, Year 1" (끝난 날의 계절, 계절 안의 날, 해). 앱을 꺼 둔 사이의 정산이면 "While you were away". daysPerSeason 이 1 보다 작으면 예외를 던진다.</summary>
+        public static string FormatTitle(DaySummary summary, int daysPerSeason)
         {
             if (summary == null)
             {
                 throw new ArgumentNullException(nameof(summary));
+            }
+
+            // 날짜가 들어가지 않는 그동안 정산이어도 먼저 본다.
+            if (daysPerSeason < 1)
+            {
+                throw new ArgumentOutOfRangeException(nameof(daysPerSeason));
             }
 
             if (summary.IsAway)
@@ -30,7 +39,11 @@ namespace CatGames.CatVillage.UI
                 return AwayTitle;
             }
 
-            return string.Format(CultureInfo.InvariantCulture, TitleFormat, summary.EndedDay);
+            int day = summary.EndedDay;
+            string date = ClockTextFormatter.FormatDate(
+                GameCalendar.GetSeason(day, daysPerSeason), GameCalendar.GetDayOfSeason(day, daysPerSeason));
+            return string.Format(
+                CultureInfo.InvariantCulture, DateTitleFormat, date, GameCalendar.GetYear(day, daysPerSeason));
         }
 
         /// <summary>
@@ -83,6 +96,29 @@ namespace CatGames.CatVillage.UI
             }
 
             return builder.ToString();
+        }
+
+        /// <summary>
+        /// FormatBody(summary, stepMinutes) 의 결과에, 이 정산이 끝난 뒤 맞는 날이 다른 계절이면 끝줄 "Summer has come." 을 붙인다.
+        /// 맞는 날은 끝난 날 + 1 이고, 앱을 꺼 둔 사이의 정산이면 끝난 날 + AwayDays 다. daysPerSeason 이 1 보다 작으면 예외를 던진다.
+        /// </summary>
+        public static string FormatBody(DaySummary summary, int stepMinutes, int daysPerSeason)
+        {
+            string body = FormatBody(summary, stepMinutes);
+            if (daysPerSeason < 1)
+            {
+                throw new ArgumentOutOfRangeException(nameof(daysPerSeason));
+            }
+
+            int resumedDay = summary.EndedDay + (summary.IsAway ? summary.AwayDays : NextDayOffset);
+            if (GameCalendar.GetSeasonIndex(resumedDay, daysPerSeason)
+                == GameCalendar.GetSeasonIndex(summary.EndedDay, daysPerSeason))
+            {
+                return body;
+            }
+
+            string season = ClockTextFormatter.FormatSeason(GameCalendar.GetSeason(resumedDay, daysPerSeason));
+            return body + "\n" + string.Format(CultureInfo.InvariantCulture, SeasonLineFormat, season);
         }
     }
 }

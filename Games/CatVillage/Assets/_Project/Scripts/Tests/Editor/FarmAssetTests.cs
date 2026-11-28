@@ -44,9 +44,9 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string UnknownRegionId = "Moon";
         private const string UnknownId = "Ghost";
 
-        private const int ItemCount = 8;
-        private const int SeedCropCount = 3;
-        private const int StageTileCount = 12;
+        private const int ItemCount = 14;
+        private const int SeedCropCount = 6;
+        private const int StageTileCount = 24;
         private const int StageCount = 4;
         private const int BagSlotCount = 8;
         private const float AutoSaveSeconds = 30f;
@@ -74,14 +74,17 @@ namespace CatGames.CatVillage.Editor.Tests
             string[] ids =
             {
                 "Hoe", "WateringCan", "CatnipSeeds", "CarrotSeeds", "PumpkinSeeds", "Catnip", "Carrot", "Pumpkin",
+                "TomatoSeeds", "RadishSeeds", "CabbageSeeds", "Tomato", "Radish", "Cabbage",
             };
             ItemKind[] kinds =
             {
                 ItemKind.Hoe, ItemKind.WateringCan, ItemKind.Seed, ItemKind.Seed, ItemKind.Seed,
                 ItemKind.Produce, ItemKind.Produce, ItemKind.Produce,
+                ItemKind.Seed, ItemKind.Seed, ItemKind.Seed,
+                ItemKind.Produce, ItemKind.Produce, ItemKind.Produce,
             };
-            int[] maxStacks = { 1, 1, 99, 99, 99, 99, 99, 99 };
-            int[] startingCounts = { 1, 1, 6, 6, 6, 0, 0, 0 };
+            int[] maxStacks = { 1, 1, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99 };
+            int[] startingCounts = { 1, 1, 6, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
 
             ItemCatalog catalog = LoadCatalog();
 
@@ -109,8 +112,8 @@ namespace CatGames.CatVillage.Editor.Tests
         [Test]
         public void Catalog_Crops_MatchProductDecisions()
         {
-            string[] cropIds = { "Catnip", "Carrot", "Pumpkin" };
-            int[] daysToGrow = { 2, 3, 4 };
+            string[] cropIds = { "Catnip", "Carrot", "Pumpkin", "Tomato", "Radish", "Cabbage" };
+            int[] daysToGrow = { 2, 3, 4, 4, 2, 5 };
 
             List<CropDefinition> crops = LoadSeedCrops(LoadCatalog());
 
@@ -129,7 +132,7 @@ namespace CatGames.CatVillage.Editor.Tests
         }
 
         [Test]
-        public void Catalog_StageTiles_AreTwelveDistinctTilesNamedByStage()
+        public void Catalog_StageTiles_AreDistinctTilesNamedByStage()
         {
             // 작물마다 단계 그림이 넷이다 (씨앗, 새싹, 자라는 중, 다 자람). 배열의 자리가 곧 단계다.
             CropStage[] stages = { CropStage.Seed, CropStage.Sprout, CropStage.Growing, CropStage.Mature };
@@ -188,7 +191,7 @@ namespace CatGames.CatVillage.Editor.Tests
         }
 
         [Test]
-        public void Catalog_StartingItems_FillFirstFiveSlots()
+        public void Catalog_StartingItems_FillFirstFourSlots()
         {
             ItemCatalog catalog = LoadCatalog();
             GameSettings settings = LoadSettings();
@@ -205,13 +208,13 @@ namespace CatGames.CatVillage.Editor.Tests
                 }
             }
 
-            // 새 게임의 시작 물품은 호미, 물뿌리개, 세 가지 씨앗 여섯 개씩이다. 첫 수확물은 칸 5 에 놓인다.
+            // 새 게임의 시작 물품은 호미, 물뿌리개, 봄의 두 가지 씨앗 여섯 개씩이다. 첫 수확물은 칸 4 에 놓인다.
             Assert.AreEqual(BagSlotCount, bag.SlotCount);
             AssertSlot(bag, 0, "Hoe", 1);
             AssertSlot(bag, 1, "WateringCan", 1);
             AssertSlot(bag, 2, "CatnipSeeds", 6);
             AssertSlot(bag, 3, "CarrotSeeds", 6);
-            AssertSlot(bag, 4, "PumpkinSeeds", 6);
+            AssertSlot(bag, 4, string.Empty, 0);
             AssertSlot(bag, 5, string.Empty, 0);
             AssertSlot(bag, 6, string.Empty, 0);
             AssertSlot(bag, 7, string.Empty, 0);

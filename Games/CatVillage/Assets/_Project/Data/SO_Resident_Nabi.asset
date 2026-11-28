@@ -25,6 +25,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: a3e6244e46df8449184182b13ffae46c, type: 2}
   _likedGifts:
   - {fileID: 11400000, guid: 795a9eec154204543b727a0be5e67a7f, type: 2}
+  - {fileID: 11400000, guid: f241aeae1886541efa7447d483e24abf, type: 2}
   _linesPerLevel: 2
   _lines:
   - Ooh, who are you? What's that?

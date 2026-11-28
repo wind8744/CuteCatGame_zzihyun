@@ -1,6 +1,6 @@
 namespace CatGames.CatVillage.Core
 {
-    /// <summary>출하 요청이 끝났다. 가방에서 출하 상자로 옮긴 수확물의 수를 싣는다.</summary>
+    /// <summary>출하 요청이 끝났다. 가방에서 출하 상자로 옮긴 아이템(수확물과 고른 칸의 씨앗)의 수를 싣는다.</summary>
     public readonly struct ProduceShipped
     {
         public ProduceShipped(int count)

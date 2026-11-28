@@ -46,8 +46,8 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string FromHomeSpawnId = "FromHome";
         private const string UnknownItemId = "Ghost";
 
-        private const int ItemCount = 8;
-        private const int SeedCount = 3;
+        private const int ItemCount = 14;
+        private const int SeedCount = 6;
         private const int MaxCoins = 999999;
         private const int AwayDaySeconds = 1800;
         private const int MaxAwayDays = 3;
@@ -66,15 +66,19 @@ namespace CatGames.CatVillage.Editor.Tests
         private const int MaxSnapRadius = 4;
         private const int InteractRange = 1;
 
+        // 씨앗의 파는 값은 사는 값을 이 수로 나눈 몫이다 (절반, 나머지는 버린다).
+        private const int SeedSellDivisor = 2;
+
         [Test]
         public void Catalog_Prices_MatchProductDecisions()
         {
             string[] ids =
             {
                 "Hoe", "WateringCan", "CatnipSeeds", "CarrotSeeds", "PumpkinSeeds", "Catnip", "Carrot", "Pumpkin",
+                "TomatoSeeds", "RadishSeeds", "CabbageSeeds", "Tomato", "Radish", "Cabbage",
             };
-            int[] buyPrices = { 0, 0, 10, 20, 40, 0, 0, 0 };
-            int[] sellPrices = { 0, 0, 0, 0, 0, 25, 60, 130 };
+            int[] buyPrices = { 0, 0, 10, 20, 40, 0, 0, 0, 30, 15, 50, 0, 0, 0 };
+            int[] sellPrices = { 0, 0, 5, 10, 20, 25, 60, 130, 15, 7, 25, 100, 35, 170 };
 
             ItemCatalog catalog = LoadCatalog();
 
@@ -86,7 +90,7 @@ namespace CatGames.CatVillage.Editor.Tests
                 Assert.AreEqual(sellPrices[i], item.SellPrice, ids[i] + " 의 파는 값");
             }
 
-            // 도구는 사지도 팔지도 못하고, 씨앗은 팔지 못하고, 수확물은 사지 못한다. 아이템이 늘어도 종류가 값의 방향을 정한다.
+            // 도구는 사지도 팔지도 못하고, 씨앗은 산 값의 절반(나머지는 버린다)에 팔리고, 수확물은 사지 못한다. 아이템이 늘어도 종류가 값의 방향을 정한다.
             for (int i = 0; i < catalog.ItemCount; i++)
             {
                 ItemDefinition item = RequireItem(catalog, i);
@@ -98,7 +102,11 @@ namespace CatGames.CatVillage.Editor.Tests
                         Assert.AreEqual(0, item.SellPrice, "도구에 파는 값이 있다: " + item.Id);
                         break;
                     case ItemKind.Seed:
-                        Assert.AreEqual(0, item.SellPrice, "씨앗에 파는 값이 있다: " + item.Id);
+                        Assert.AreEqual(item.BuyPrice / SeedSellDivisor, item.SellPrice, "씨앗의 파는 값이 사는 값의 절반이 아니다: " + item.Id);
+                        Assert.Greater(item.SellPrice, 0, "씨앗에 파는 값이 없다: " + item.Id);
+
+                        // 되팔아 재화를 벌 수 없다.
+                        Assert.Less(item.SellPrice, item.BuyPrice, "씨앗의 파는 값이 사는 값보다 작지 않다: " + item.Id);
                         break;
                     case ItemKind.Produce:
                         Assert.AreEqual(0, item.BuyPrice, "수확물에 사는 값이 있다: " + item.Id);
@@ -130,11 +138,30 @@ namespace CatGames.CatVillage.Editor.Tests
             }
         }
 
-        [Test]
-        public void Catalog_BuyableItems_AreThreeSeedsInCatalogOrder()
+        [TestCase("CatnipSeeds", 5)]
+        [TestCase("CarrotSeeds", 10)]
+        [TestCase("PumpkinSeeds", 20)]
+        [TestCase("TomatoSeeds", 15)]
+        [TestCase("RadishSeeds", 7)]
+        [TestCase("CabbageSeeds", 25)]
+        public void Catalog_SeedSellPrice_IsHalfOfBuyPrice(string seedId, int sellPrice)
         {
-            // 가게의 줄은 카탈로그의 순서대로, 사는 값이 있는 아이템이다. 목록을 따로 두지 않는다.
-            string[] expectedIds = { "CatnipSeeds", "CarrotSeeds", "PumpkinSeeds" };
+            ItemCatalog catalog = LoadCatalog();
+
+            // 출하 상자가 값을 묻는 길이다. 씨앗도 수확물과 같은 함수로 답한다.
+            Assert.AreEqual(sellPrice, catalog.GetSellPrice(seedId), seedId + " 의 파는 값");
+            Assert.IsTrue(catalog.TryGetItem(seedId, out ItemDefinition seed), "아이템을 찾지 못했다: " + seedId);
+            Assert.AreEqual(seed.BuyPrice / SeedSellDivisor, sellPrice, seedId + " 의 파는 값이 사는 값의 절반이 아니다");
+        }
+
+        [Test]
+        public void Catalog_BuyableItems_AreSixSeedsInCatalogOrder()
+        {
+            // 가게의 줄은 카탈로그의 순서대로, 사는 값이 있는 아이템 가운데 그 계절의 것이다. 목록을 따로 두지 않는다.
+            string[] expectedIds =
+            {
+                "CatnipSeeds", "CarrotSeeds", "PumpkinSeeds", "TomatoSeeds", "RadishSeeds", "CabbageSeeds",
+            };
 
             ItemCatalog catalog = LoadCatalog();
 

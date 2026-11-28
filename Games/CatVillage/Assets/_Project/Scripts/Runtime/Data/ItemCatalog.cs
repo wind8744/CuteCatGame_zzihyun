@@ -1,10 +1,11 @@
 using UnityEngine;
+using CatGames.CatVillage.Core;
 
 namespace CatGames.CatVillage.Data
 {
     /// <summary>
     /// id 로 아이템과 작물을 찾는 목록. 목록의 순서가 새 게임의 가방에 시작 물품을 넣는 순서다.
-    /// 찾기는 전부 선형 탐색이고 할당이 없다 (아이템이 여덟 개다).
+    /// 찾기는 전부 선형 탐색이고 할당이 없다 (아이템이 열넷이다).
     /// </summary>
     [CreateAssetMenu(fileName = "SO_ItemCatalog_New", menuName = "CatGames/CatVillage/Item Catalog")]
     public sealed class ItemCatalog : ScriptableObject
@@ -80,6 +81,12 @@ namespace CatGames.CatVillage.Data
         public int GetDaysToGrow(string cropId)
         {
             return TryGetCrop(cropId, out CropDefinition crop) ? crop.DaysToGrow : 0;
+        }
+
+        /// <summary>그 작물을 그 계절에 심을 수 있으면 true. 목록에 없는 작물이나 빈 id 는 false.</summary>
+        public bool CanGrowIn(string cropId, Season season)
+        {
+            return TryGetCrop(cropId, out CropDefinition crop) && crop.CanGrowIn(season);
         }
     }
 }

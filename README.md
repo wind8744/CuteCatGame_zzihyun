@@ -7,7 +7,7 @@
 
 | 게임 | 장르 | 폴더 | 상태 |
 |---|---|---|---|
-| 고양이 마을 (CatVillage) | 생활·농장 시뮬레이션 + 방치형 | `Games/CatVillage` | M5 완료 (이웃: 주민 셋의 일과, 대화, 선물, 호감도). [기획서](Docs/CatVillage.md) |
+| 고양이 마을 (CatVillage) | 생활·농장 시뮬레이션 + 방치형 | `Games/CatVillage` | M6a 완료 (계절: 4계절, 날씨, 달력, 계절별 작물 6종, 씨앗 출하). 다음은 M6b (낚시와 채집). [기획서](Docs/CatVillage.md) |
 
 ## 공통 패키지
 
