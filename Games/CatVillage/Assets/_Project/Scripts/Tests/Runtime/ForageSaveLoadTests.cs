@@ -18,6 +18,7 @@ namespace CatGames.CatVillage.Tests
     {
         private const string VillageRegionId = "Village";
         private const string ForageSectionId = "forage";
+        private const string FishingSectionId = "fishing";
         private const string CorruptSuffix = ".corrupt-";
 
         // 섹션 "forage" 버전 1 의 골든 문자열 (Village 의 자리 0 을 날 1 에, Farm 의 자리 6 을 날 3 에). 한 번 통과한 뒤에는 고치지 않는다.
@@ -42,6 +43,11 @@ namespace CatGames.CatVillage.Tests
 
         // 정산 본문의 줄.
         private const string ForagedOneLine = "Foraged: 1";
+
+        // 7번: 정산 본문의 라벨과 어제 잡은 물고기의 수.
+        private const string ForagedLabel = "Foraged";
+        private const string CaughtLabel = "Fish caught";
+        private const int CaughtYesterday = 2;
 
         // Village: 자리 0 과 그 옆, 자리 2 와 그 위의 길. Vector2Int 는 const 가 될 수 없으므로 인스턴스의 readonly 필드로 둔다.
         private readonly Vector2Int _spotZero = new Vector2Int(1, 11);
@@ -162,6 +168,36 @@ namespace CatGames.CatVillage.Tests
 
             yield return SleepToSummary();
             StringAssert.Contains(ForagedOneLine, SummaryPanel.BodyText);
+
+            // 테스트가 연 패널은 버튼으로 닫고 끝낸다.
+            yield return DismissSummary();
+        }
+
+        [UnityTest]
+        public IEnumerator Sleep_OnlyYesterdaysRecords_OmitsForagedAndFishCaughtLines()
+        {
+            // 날 2 의 시계에 어제(날 1) 주운 자리와 어제 잡은 수만 있다. 오늘은 아무것도 하지 않는다.
+            string foragedYesterday = PlayModeTestHelpers.ForageJson(
+                PlayModeTestHelpers.ForageSpotJson(VillageRegionId, _spotTwo.x, _spotTwo.y, FirstDay));
+            string caughtYesterday = PlayModeTestHelpers.FishingJson(FirstDay, CaughtYesterday);
+            yield return LoadVillage(
+                _pathAboveSpotTwo, SecondDay, ForageSectionId, foragedYesterday, FishingSectionId, caughtYesterday);
+            Assert.AreEqual(0, Forage.ForagedToday, "전제: 오늘 주운 것이 없다");
+            Assert.AreEqual(0, Fishing.CaughtToday, "전제: 오늘 잡은 것이 없다");
+
+            // 어제의 기록은 지워지지 않고 두 주인이 그대로 들고 있다.
+            Assert.IsTrue(Saver.SaveNow(), "저장하지 못했다");
+            Assert.AreEqual(
+                foragedYesterday, PlayModeTestHelpers.ReadSection(SaveDirectory, ForageSectionId), "전제: 어제 주운 기록이 남아 있다");
+            Assert.AreEqual(
+                caughtYesterday, PlayModeTestHelpers.ReadSection(SaveDirectory, FishingSectionId), "전제: 어제 잡은 수가 남아 있다");
+
+            yield return SleepToSummary();
+
+            // 정산은 끝난 그날의 수만 싣는다. 어제의 수가 오늘 밤에 다시 나오면 안 된다.
+            string body = SummaryPanel.BodyText;
+            StringAssert.DoesNotContain(ForagedLabel, body);
+            StringAssert.DoesNotContain(CaughtLabel, body);
 
             // 테스트가 연 패널은 버튼으로 닫고 끝낸다.
             yield return DismissSummary();

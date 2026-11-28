@@ -19,6 +19,7 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string CoreFolderName = "Core";
         private const string GameplayFolderName = "Gameplay";
         private const string DayCycleFileName = "DayCycle.cs";
+        private const string FishingControllerFileName = "FishingController.cs";
         private const string EngineWord = "UnityEngine";
         private const string AsyncVoidWord = "async void";
 
@@ -146,6 +147,38 @@ namespace CatGames.CatVillage.Editor.Tests
             string dayCycle = ReadSource(Path.Combine(folder, GameplayFolderName, DayCycleFileName));
             Assert.IsFalse(dayCycle.Contains("Fishing"), DayCycleFileName + " 가 낚시를 안다");
             Assert.IsFalse(dayCycle.Contains("Forage"), DayCycleFileName + " 가 채집을 안다");
+        }
+
+        [Test]
+        public void FishingController_Source_AdvancesLineOnlyInLateUpdate()
+        {
+            string folder = Path.Combine(Application.dataPath, ScriptsFolder, RuntimeFolderName, GameplayFolderName);
+            string source = ReadSource(Path.Combine(folder, FishingControllerFileName));
+
+            // 줄의 초는 그 프레임의 탭(PlayerController.Update)보다 뒤에, 게임의 시간으로 흐른다.
+            // Update 나 FixedUpdate 로 옮기면 입질이 끝나는 프레임의 탭이 스크립트 실행 순서에 맡겨지고,
+            // 실제 시간으로 흘리면 정지와 배속에서 시계와 어긋난다.
+            string[] forbiddenWords =
+            {
+                "void Update",
+                "void FixedUpdate",
+                "unscaledDeltaTime",
+            };
+
+            var offenders = new List<string>();
+            foreach (string word in forbiddenWords)
+            {
+                if (source.Contains(word))
+                {
+                    offenders.Add(word);
+                }
+            }
+
+            Assert.IsEmpty(
+                offenders,
+                FishingControllerFileName + " 에 쓰지 않는 글자가 있다 (주석 포함): " + string.Join(", ", offenders));
+            Assert.IsTrue(
+                source.Contains("void LateUpdate"), FishingControllerFileName + " 가 LateUpdate 에서 줄을 흘리지 않는다");
         }
 
         private static string ReadSource(string path)

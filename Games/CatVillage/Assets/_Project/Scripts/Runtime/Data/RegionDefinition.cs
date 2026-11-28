@@ -28,6 +28,9 @@ namespace CatGames.CatVillage.Data
         /// <summary>이 지역에서 농사를 지을 수 있는 칸의 수.</summary>
         public int SoilCellCount => _soilCells.Length;
 
+        /// <summary>이 지역에서 낚시할 수 있는 물 칸의 수.</summary>
+        public int WaterCellCount => _waterCells.Length;
+
         /// <summary>index 번째 흙 칸. 순서는 빌더가 지도를 훑은 순서다.</summary>
         public Vector2Int GetSoilCell(int index)
         {
@@ -48,9 +51,6 @@ namespace CatGames.CatVillage.Data
 
             return false;
         }
-
-        /// <summary>이 지역에서 낚시할 수 있는 물 칸의 수.</summary>
-        public int WaterCellCount => _waterCells.Length;
 
         /// <summary>index 번째 물 칸. 순서는 빌더가 지도를 훑은 순서다.</summary>
         public Vector2Int GetWaterCell(int index)

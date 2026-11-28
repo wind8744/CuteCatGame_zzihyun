@@ -143,6 +143,25 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(moveResult, tapWithHoe, "호미를 들었을 때의 반환");
             Assert.AreEqual(isMovingByMove, isMovingWithHoe, "호미를 들었을 때 걷는지");
             Assert.AreEqual(_farPath, PlayerCell, "[정지] 라 걷기가 나아가지 않는다");
+
+            // 닿는 물도 마찬가지다. 먼 물은 던지려고 걷는 것과 그냥 걷는 것이 같아 보이므로 물가에서 한 번 더 본다.
+            yield return LoadWild(
+                true, FarmRegionId, _shore, SeededDay, SeededMinute,
+                PlayModeTestHelpers.StarterInventoryJson(Inventory.NoSelection));
+            Assert.AreEqual(_shore, PlayerCell, "전제: 고양이가 물가에 있다");
+            Assert.AreEqual(Inventory.NoSelection, Bag.SelectedIndex, "전제: 고른 것이 없다");
+
+            TapCell(_waterEdge);
+            Assert.AreEqual(FishingPhase.Idle, Fishing.Phase, "물가에서 낚싯대를 고르지 않았는데 드리웠다");
+            Assert.IsFalse(Bobber.activeInHierarchy, "물가에서 낚싯대를 고르지 않았는데 찌가 떴다");
+            Assert.IsFalse(Fishing.CanCastAt(_waterEdge), "고른 것이 없는데 물 칸에 드리울 수 있다고 한다");
+
+            Mover.Stop();
+            SelectItem(HoeItemId);
+            TapCell(_waterEdge);
+            Assert.AreEqual(FishingPhase.Idle, Fishing.Phase, "물가에서 호미를 들고 드리웠다");
+            Assert.IsFalse(Bobber.activeInHierarchy, "물가에서 호미를 들었는데 찌가 떴다");
+            Assert.IsFalse(Fishing.CanCastAt(_waterEdge), "호미를 들었는데 물 칸에 드리울 수 있다고 한다");
         }
 
         // [8배속]
@@ -214,6 +233,37 @@ namespace CatGames.CatVillage.Tests
             }
 
             AssertStandsInCastReach(_waterFarEdge);
+        }
+
+        // [8배속]
+        [UnityTest]
+        public IEnumerator Cast_WithoutAdvance_BitesOnItsOwn()
+        {
+            yield return LoadWild(
+                false, FarmRegionId, _shore, SeededDay, SeededMinute,
+                PlayModeTestHelpers.StarterInventoryJson(PlayModeTestHelpers.RodSlot));
+            Time.timeScale = FastTimeScale;
+            Assert.AreEqual(_shore, PlayerCell, "전제: 고양이가 물가에 있다");
+
+            EventBus bus = Services.Get<EventBus>();
+            ResetCounts();
+            bus.Subscribe<FishEscaped>(OnFishEscaped);
+            try
+            {
+                Assert.IsTrue(TapCell(_waterEdge), "물 칸의 탭이 받아들여지지 않았다");
+                Assert.AreEqual(FishingPhase.Waiting, Fishing.Phase, "전제: 드리워 기다리는 중이다");
+
+                // 테스트는 초를 넣지 않는다. 낚시의 주인이 게임의 시간으로 스스로 흘려야 입질이 온다.
+                // 입질을 보기 전에 지나갔다면 놓침이 와 있다.
+                yield return PlayModeTestHelpers.WaitUntil(
+                    () => Fishing.Phase == FishingPhase.Biting || _escapedCount > 0, "줄이 스스로 흘러 입질이 옴");
+            }
+            finally
+            {
+                bus.Unsubscribe<FishEscaped>(OnFishEscaped);
+            }
+
+            Assert.AreEqual(_shore, PlayerCell, "기다리는 동안 고양이가 움직였다");
         }
 
         [UnityTest]
