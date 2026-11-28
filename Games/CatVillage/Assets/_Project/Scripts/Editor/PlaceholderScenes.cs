@@ -98,6 +98,8 @@ namespace CatGames.CatVillage.Editor
         private const string FishingRootName = "Fishing";
         private const string BobberName = "Bobber";
         private const string AlertName = "Alert";
+        private const string ForagingRootName = "Foraging";
+        private const string SpotNamePrefix = "Spot";
         private const string ResidentNamePrefix = "Resident_";
 
         internal static void BuildBootScene()
@@ -208,6 +210,7 @@ namespace CatGames.CatVillage.Editor
             RemoveRoot(scene, "Economy");
             RemoveRoot(scene, ResidentsRootName);
             RemoveRoot(scene, FishingRootName);
+            RemoveRoot(scene, ForagingRootName);
             RemoveRoot(scene, "UI_Hud");
             RemoveRoot(scene, "EventSystem");
 
@@ -233,7 +236,7 @@ namespace CatGames.CatVillage.Editor
             SetObject(dayNight, "_camera", camera);
             SetObject(dayNight, "_seasons", seasons);
 
-            // 루트는 GameSession, P_CatPlayer, World, DayCycle, Farming, Economy, Residents, Fishing, UI_Hud, EventSystem 순서로 만든다.
+            // 루트는 GameSession, P_CatPlayer, World, DayCycle, Farming, Economy, Residents, Fishing, Foraging, UI_Hud, EventSystem 순서로 만든다.
             var sessionObject = new GameObject("GameSession");
             sessionObject.AddComponent<GameSession>();
 
@@ -276,6 +279,16 @@ namespace CatGames.CatVillage.Editor
                 bobber.transform, AlertName, alertSprite, PlaceholderWilds.AlertSortingOrder);
             alert.transform.localPosition = new Vector3(0f, PlaceholderWilds.AlertOffsetY, 0f);
 
+            // 채집의 주인과 채집물의 그림. 그림은 비워 꺼진 채로 저장하고 ForageController 가 지금 지역의 자리에 놓는다.
+            var foragingObject = new GameObject(ForagingRootName);
+            var forage = foragingObject.AddComponent<ForageController>();
+            var spotRenderers = new List<Object>();
+            for (int i = 0; i < PlaceholderWilds.SpotPoolSize; i++)
+            {
+                spotRenderers.Add(CreateWildSprite(
+                    foragingObject.transform, SpotNamePrefix + i, null, PlaceholderWilds.WildSortingOrder));
+            }
+
             // 자식 순서가 그리는 순서다. 떨어지는 무늬는 맨 아래에 그려진다. 시계, 날씨, 재화, 핫바, 가게 창, 안내, 대사 창은 페이더에 함께 가려지고, 두 패널은 페이더 위에 그려진다.
             // 그래서 지역 전환과 잠자기 흐름 중에는 핫바가 눌리지 않는다 (페이더와 패널이 그 위에서 탭을 가로챈다).
             // 가게 창은 핫바 위, 안내 아래다: 창의 Blocker 가 핫바와 월드 탭을 가로채고, 가게에서 뜬 안내는 창 위에 그려진다.
@@ -310,6 +323,7 @@ namespace CatGames.CatVillage.Editor
             SetObject(controller, "_camera", camera);
             SetObject(controller, "_farm", farm);
             SetObject(controller, "_fishing", fishing);
+            SetObject(controller, "_forage", forage);
 
             SetObject(autoSave, "_settings", gameSettings);
 
@@ -368,6 +382,12 @@ namespace CatGames.CatVillage.Editor
             SetObject(fishing, "_inventory", inventory);
             SetObject(fishing, "_bobber", bobber);
             SetObject(fishing, "_alert", alert);
+
+            SetObject(forage, "_settings", wildSettings);
+            SetObject(forage, "_seasons", seasons);
+            SetObject(forage, "_world", worldController);
+            SetObject(forage, "_inventory", inventory);
+            SetObjectArray(forage, "_spotRenderers", spotRenderers);
 
             CreateEventSystem();
             SaveScene(scene);

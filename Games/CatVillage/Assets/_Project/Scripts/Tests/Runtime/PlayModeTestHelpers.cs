@@ -492,6 +492,33 @@ namespace CatGames.CatVillage.Tests
                 + ",\"_count\":" + count.ToString(CultureInfo.InvariantCulture) + "}";
         }
 
+        /// <summary>세이브 섹션 "forage" 버전 1 의 자리 하나: 지역, 칸, 마지막으로 주운 날짜 (1 부터).</summary>
+        public static string ForageSpotJson(string regionId, int cellX, int cellY, int pickedDay)
+        {
+            return "{\"_regionId\":\"" + regionId + "\",\"_cellX\":" + cellX.ToString(CultureInfo.InvariantCulture)
+                + ",\"_cellY\":" + cellY.ToString(CultureInfo.InvariantCulture)
+                + ",\"_pickedDay\":" + pickedDay.ToString(CultureInfo.InvariantCulture) + "}";
+        }
+
+        /// <summary>세이브 섹션 "forage" 버전 1 의 JSON. 자리는 ForageSpotJson 으로 만든다. 주운 적이 없으면 ForageJson() 이다.</summary>
+        public static string ForageJson(params string[] spotJsons)
+        {
+            int spotCount = spotJsons == null ? 0 : spotJsons.Length;
+            var builder = new StringBuilder("{\"_spots\":[");
+            for (int i = 0; i < spotCount; i++)
+            {
+                if (i > 0)
+                {
+                    builder.Append(',');
+                }
+
+                builder.Append(spotJsons[i]);
+            }
+
+            builder.Append("]}");
+            return builder.ToString();
+        }
+
         /// <summary>세이브 섹션 "residents" 버전 1 의 주민 하나. 받은 날이 0 이면 받은 적이 없다.</summary>
         public static string ResidentJson(string id, int points, int lastTalkDay, int lastGiftDay)
         {

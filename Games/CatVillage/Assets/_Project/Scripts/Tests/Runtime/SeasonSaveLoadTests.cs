@@ -24,6 +24,7 @@ namespace CatGames.CatVillage.Tests
         private const string EconomySectionId = "economy";
         private const string ResidentsSectionId = "residents";
         private const string FishingSectionId = "fishing";
+        private const string ForageSectionId = "forage";
 
         // 섹션 하나가 저장 파일에 남기는 글자의 머리. 섹션의 수를 이것으로 센다.
         private const string SectionIdPrefix = "\"_id\":\"";
@@ -53,7 +54,7 @@ namespace CatGames.CatVillage.Tests
         private const int PumpkinDays = 4;
 
         // 저장에 적히는 섹션의 수.
-        private const int SectionCount = 7;
+        private const int SectionCount = 8;
 
         private const int WakeMinute = 360;
         private const int MidMorningMinute = 600;
@@ -91,7 +92,7 @@ namespace CatGames.CatVillage.Tests
         private readonly Vector2Int _grass = new Vector2Int(1, 1);
 
         [UnityTest]
-        public IEnumerator Save_InAutumn_WritesOnlyTheSixKnownSections()
+        public IEnumerator Save_InAutumn_WritesOnlyTheEightKnownSections()
         {
             yield return LoadVillageOnDay(SecondAutumnDay);
 
@@ -104,7 +105,7 @@ namespace CatGames.CatVillage.Tests
             string[] sectionIds =
             {
                 ClockSectionId, WorldSectionId, FarmSectionId, InventorySectionId, EconomySectionId, ResidentsSectionId,
-                FishingSectionId,
+                FishingSectionId, ForageSectionId,
             };
             foreach (string sectionId in sectionIds)
             {

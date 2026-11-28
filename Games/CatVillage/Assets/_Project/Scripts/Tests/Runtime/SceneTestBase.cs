@@ -92,6 +92,9 @@ namespace CatGames.CatVillage.Tests
         private const string BobberName = "Bobber";
         private const string AlertName = "Alert";
 
+        // 씬의 루트 Foraging 아래에 있는 채집물의 그림 (Spot<번호>).
+        private const string SpotNamePrefix = "Spot";
+
         // 씬이 옛것이면 농사의 컴포넌트가 없다. 그때 무엇을 해야 하는지 단언 메시지에 붙인다.
         private const string RebuildHint = ". 빌더를 다시 돌렸는가 (PlaceholderWorldBuilder.Build 가 Game 씬에 넣는다)";
 
@@ -167,6 +170,9 @@ namespace CatGames.CatVillage.Tests
 
         /// <summary>찌 위의 느낌표 (Fishing/Bobber/Alert). 입질 중에만 켜져 있다.</summary>
         protected GameObject Alert { get; private set; }
+
+        /// <summary>채집의 주인.</summary>
+        protected ForageController Forage { get; private set; }
 
         /// <summary>
         /// 화면을 가리는 막의 투명도 (ScreenFader 의 CanvasGroup.alpha). 걷혀 있으면 0, 다 가렸으면 1.
@@ -285,7 +291,7 @@ namespace CatGames.CatVillage.Tests
 
         /// <summary>
         /// 이미 떠 있는 Game 씬에서 World, Cycle, Player, Mover, Farm, Bag, Hotbar, Notice, Saver, Economy, Shop, CoinsDisplay,
-        /// Residents, ClockDisplay, Seasons, WeatherDisplay, Fishing, Wilds, Bobber, Alert, 화면을 가리는 막, 두 패널과 DialoguePanel 을 찾고 첫 지역이 뜰 때까지 기다린다. 하나라도 없으면 실패한다.
+        /// Residents, ClockDisplay, Seasons, WeatherDisplay, Fishing, Wilds, Bobber, Alert, Forage, 화면을 가리는 막, 두 패널과 DialoguePanel 을 찾고 첫 지역이 뜰 때까지 기다린다. 하나라도 없으면 실패한다.
         /// </summary>
         protected IEnumerator BindGame()
         {
@@ -339,6 +345,10 @@ namespace CatGames.CatVillage.Tests
             Assert.IsNotNull(alert, "찌 아래에 느낌표가 없다: " + AlertName + RebuildHint);
             Bobber = bobber.gameObject;
             Alert = alert.gameObject;
+
+            // 채집의 주인도 빌더가 씬에 넣는다. 채집물의 그림은 SpotRenderer 가 이름으로 찾는다.
+            Forage = Object.FindAnyObjectByType<ForageController>();
+            Assert.IsNotNull(Forage, "게임 씬에 ForageController 가 없다" + RebuildHint);
 
             ScreenFader fader = Object.FindAnyObjectByType<ScreenFader>();
             Assert.IsNotNull(fader, "게임 씬에 ScreenFader 가 없다");
@@ -782,6 +792,15 @@ namespace CatGames.CatVillage.Tests
         {
             Fishing.Advance(Wilds.MaxWaitSeconds);
             Assert.AreEqual(FishingPhase.Biting, Fishing.Phase, "가장 긴 기다림을 흘렸는데 입질이 오지 않았다 (줄을 드리웠는가)");
+        }
+
+        /// <summary>채집물의 그림 (Foraging/Spot&lt;index&gt;). 꺼져 있어도 찾는다. 없으면 실패한다.</summary>
+        protected SpriteRenderer SpotRenderer(int index)
+        {
+            string spotName = SpotNamePrefix + index.ToString(CultureInfo.InvariantCulture);
+            Transform spot = Forage.transform.Find(spotName);
+            Assert.IsNotNull(spot, "Foraging 아래에 채집물의 그림이 없다: " + spotName + RebuildHint);
+            return spot.GetComponent<SpriteRenderer>();
         }
 
         // json 이 null 이면 그 섹션을 쓰지 않는다 (주인이 기본 상태로 시작한다).
