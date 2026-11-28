@@ -9,7 +9,7 @@ using TMPro;
 namespace CatGames.CatVillage.UI
 {
     /// <summary>
-    /// 핫바 위에 잠깐 뜨는 안내. 가방이 가득 차 넣지 못했을 때(수확, 구매), 출하했을 때, 지금 계절에 심을 수 없는 씨앗을 썼을 때 글자를 보이고, 실제 시간으로 잰 뒤 숨긴다.
+    /// 핫바 위에 잠깐 뜨는 안내. 가방이 가득 차 넣지 못했을 때(수확, 구매), 출하했을 때, 지금 계절에 심을 수 없는 씨앗을 썼을 때, 물고기를 잡았거나 놓쳤을 때 글자를 보이고, 실제 시간으로 잰 뒤 숨긴다.
     /// 이 컴포넌트는 늘 켜져 버스를 듣고, 글자가 든 판만 켰다 끈다.
     /// </summary>
     public sealed class NoticeHud : MonoBehaviour
@@ -18,6 +18,8 @@ namespace CatGames.CatVillage.UI
         private const string NothingToShipText = "Nothing to ship";
         private const string ShippedPrefix = "Shipped ";
         private const string OutOfSeasonText = "Out of season";
+        private const string FishCaughtText = "Caught a fish!";
+        private const string FishEscapedText = "It got away";
 
         [SerializeField] private GameObject _plate;
         [SerializeField] private TMP_Text _label;
@@ -42,6 +44,8 @@ namespace CatGames.CatVillage.UI
             _bus.Subscribe<InventoryFull>(OnInventoryFull);
             _bus.Subscribe<ProduceShipped>(OnProduceShipped);
             _bus.Subscribe<SeedOutOfSeason>(OnSeedOutOfSeason);
+            _bus.Subscribe<FishCaught>(OnFishCaught);
+            _bus.Subscribe<FishEscaped>(OnFishEscaped);
         }
 
         private void Update()
@@ -55,6 +59,8 @@ namespace CatGames.CatVillage.UI
             _bus.Unsubscribe<InventoryFull>(OnInventoryFull);
             _bus.Unsubscribe<ProduceShipped>(OnProduceShipped);
             _bus.Unsubscribe<SeedOutOfSeason>(OnSeedOutOfSeason);
+            _bus.Unsubscribe<FishCaught>(OnFishCaught);
+            _bus.Unsubscribe<FishEscaped>(OnFishEscaped);
         }
 
         /// <summary>
@@ -93,6 +99,16 @@ namespace CatGames.CatVillage.UI
         private void OnSeedOutOfSeason(SeedOutOfSeason message)
         {
             Show(OutOfSeasonText);
+        }
+
+        private void OnFishCaught(FishCaught message)
+        {
+            Show(FishCaughtText);
+        }
+
+        private void OnFishEscaped(FishEscaped message)
+        {
+            Show(FishEscapedText);
         }
 
         // 글자 -> 판 켜기 -> 남은 시간. 떠 있는 중에 다시 오면 글자를 바꾸고 시간을 처음부터 다시 잰다.

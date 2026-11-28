@@ -64,6 +64,7 @@ MonoBehaviour:
   _camera: {fileID: 0}
   _tapAction: {fileID: -1923467490536071876, guid: 60e0a3f781bf04568be3b28b9709475c, type: 3}
   _farm: {fileID: 0}
+  _fishing: {fileID: 0}
 --- !u!1 &6843483667793130619
 GameObject:
   m_ObjectHideFlags: 0

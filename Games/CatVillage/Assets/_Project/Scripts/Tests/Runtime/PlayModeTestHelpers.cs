@@ -89,6 +89,22 @@ namespace CatGames.CatVillage.Tests
         /// <summary>처음으로 비가 오는 "계절의 첫날" (다섯째 해 봄 1일).</summary>
         public const int RainySeasonStartDay = 449;
 
+        // 물고기 다섯과 채집물 여섯의 아이템 id. 카탈로그 에셋의 값과 같다.
+        public const string MinnowItemId = "Minnow";
+        public const string CarpItemId = "Carp";
+        public const string CatfishItemId = "Catfish";
+        public const string TroutItemId = "Trout";
+        public const string SmeltItemId = "Smelt";
+        public const string DandelionItemId = "Dandelion";
+        public const string CloverItemId = "Clover";
+        public const string BerryItemId = "Berry";
+        public const string AcornItemId = "Acorn";
+        public const string MushroomItemId = "Mushroom";
+        public const string PineconeItemId = "Pinecone";
+
+        /// <summary>Carp 한 마리를 파는 값. SO_Item_Carp 의 값과 같다.</summary>
+        public const int CarpSellPrice = 7;
+
         private const float CaptureCanvasDistance = 1f;
 
         // 새 게임의 가방(시작 물품): 도구 둘은 하나씩, 봄의 씨앗 둘(Catnip, Carrot)은 여섯 개씩, 맨 끝 칸에 낚싯대 하나, 나머지는 빈 칸.
@@ -467,6 +483,13 @@ namespace CatGames.CatVillage.Tests
 
             builder.Append("]}");
             return builder.ToString();
+        }
+
+        /// <summary>세이브 섹션 "fishing" 버전 1 의 JSON: 마지막으로 잡은 날짜와 그날 잡은 수. 잡은 적이 없으면 FishingJson(0, 0) 이다.</summary>
+        public static string FishingJson(int day, int count)
+        {
+            return "{\"_day\":" + day.ToString(CultureInfo.InvariantCulture)
+                + ",\"_count\":" + count.ToString(CultureInfo.InvariantCulture) + "}";
         }
 
         /// <summary>세이브 섹션 "residents" 버전 1 의 주민 하나. 받은 날이 0 이면 받은 적이 없다.</summary>
