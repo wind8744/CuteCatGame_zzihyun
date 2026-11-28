@@ -1,0 +1,51 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0cb2c3a13b84441a19e7bf6c5c934233, type: 3}
+  m_Name: SO_WildSettings_Main
+  m_EditorClassIdentifier: CatGames.CatVillage::CatGames.CatVillage.Data.WildSettings
+  _seed: 612
+  _forageAppearPercent: 60
+  _forageItems:
+  - {fileID: 11400000, guid: dae28082386f143e1bcac4b9a1f49fe4, type: 2}
+  - {fileID: 11400000, guid: f49af55686a5c478a8f0d03ab7542b85, type: 2}
+  - {fileID: 11400000, guid: 75195f2dd25b143afa275f6d1b8511aa, type: 2}
+  - {fileID: 11400000, guid: a31510280e31a409fbf28c3b71ac49bf, type: 2}
+  - {fileID: 11400000, guid: 122c830d5816346d68b1005e7ab41b54, type: 2}
+  - {fileID: 11400000, guid: b749fcfa5b03b491f893c6ccc9e6e34a, type: 2}
+  _forageRegionIds:
+  - Village
+  - Village
+  - Village
+  - Village
+  - Farm
+  - Farm
+  - Farm
+  - Farm
+  _forageCells:
+  - {x: 1, y: 11}
+  - {x: 10, y: 12}
+  - {x: 16, y: 6}
+  - {x: 22, y: 2}
+  - {x: 1, y: 10}
+  - {x: 11, y: 10}
+  - {x: 10, y: 4}
+  - {x: 18, y: 6}
+  _fish:
+  - {fileID: 11400000, guid: a734bd0367d754c07aff6ce2d9e8b6f5, type: 2}
+  - {fileID: 11400000, guid: 2d3fa4497eb10415985350443de247e5, type: 2}
+  - {fileID: 11400000, guid: 726b03b55d8e04bd3b2875936fad4710, type: 2}
+  - {fileID: 11400000, guid: 0347dd06f5a7045bfbab05eeb1c57b5f, type: 2}
+  - {fileID: 11400000, guid: a900ce0d1fc22403581903156d4d22c1, type: 2}
+  _minWaitSeconds: 4
+  _maxWaitSeconds: 10
+  _biteSeconds: 1.2
+  _rainWaitPercent: 75

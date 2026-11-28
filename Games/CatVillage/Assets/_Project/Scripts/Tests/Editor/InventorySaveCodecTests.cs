@@ -27,6 +27,23 @@ namespace CatGames.CatVillage.Editor.Tests
             + "{\"_itemId\":\"\",\"_count\":0}"
             + "],\"_selectedIndex\":1}";
 
+        // 버전 2 의 새 게임 가방: 열두 칸, 시작 물품 넷, 빈 칸 일곱, 끝 칸에 낚싯대, 고른 칸 없음. 한 번 통과한 뒤에는 고치지 않는다.
+        private const string InventoryGoldenV2 =
+            "{\"_slots\":["
+            + "{\"_itemId\":\"Hoe\",\"_count\":1},"
+            + "{\"_itemId\":\"WateringCan\",\"_count\":1},"
+            + "{\"_itemId\":\"CatnipSeeds\",\"_count\":6},"
+            + "{\"_itemId\":\"CarrotSeeds\",\"_count\":6},"
+            + "{\"_itemId\":\"\",\"_count\":0},"
+            + "{\"_itemId\":\"\",\"_count\":0},"
+            + "{\"_itemId\":\"\",\"_count\":0},"
+            + "{\"_itemId\":\"\",\"_count\":0},"
+            + "{\"_itemId\":\"\",\"_count\":0},"
+            + "{\"_itemId\":\"\",\"_count\":0},"
+            + "{\"_itemId\":\"\",\"_count\":0},"
+            + "{\"_itemId\":\"FishingRod\",\"_count\":1}"
+            + "],\"_selectedIndex\":-1}";
+
         // 칸 목록의 타입이 어긋난 섹션. JsonUtility 는 던지지 않고 빈 목록으로 읽는다.
         private const string WrongTypedSlotsJson = "{\"_slots\":3}";
         private const string EmptyObjectJson = "{}";
@@ -46,6 +63,11 @@ namespace CatGames.CatVillage.Editor.Tests
         private const int StackMaxStack = 99;
         private const int BagSlotCount = 8;
         private const int GoldenSelectedIndex = 1;
+
+        // 버전 2 의 가방: 열두 칸이고 낚싯대가 끝 칸에 있다.
+        private const int TwelveSlotCount = 12;
+        private const string RodId = "FishingRod";
+        private const int RodSlot = 11;
 
         // 가방 칸 수를 넘는 저장. 가방 칸 수를 줄인 뒤의 옛 저장에서 생긴다.
         private const int OverflowSlotCount = 10;
@@ -90,6 +112,64 @@ namespace CatGames.CatVillage.Editor.Tests
             AssertSlot(bag, 5, CatnipId, 2);
             AssertEmptyFrom(bag, 6);
             Assert.AreEqual(GoldenSelectedIndex, bag.SelectedIndex);
+        }
+
+        [Test]
+        public void Restore_EightSlotGoldenIntoTwelveSlots_KeepsOrderAndLeavesRestEmpty()
+        {
+            var bag = new Inventory(TwelveSlotCount);
+
+            int adjusted = InventorySaveCodec.Restore(
+                JsonUtility.FromJson<InventorySaveData>(InventoryGoldenV1), bag, GetMaxStack);
+
+            // 저장에 없는 뒤 네 칸은 건드리지 않는다. 고친 것으로 세지도 않는다.
+            Assert.AreEqual(0, adjusted);
+            Assert.AreEqual(TwelveSlotCount, bag.SlotCount);
+            AssertSlot(bag, 0, HoeId, 1);
+            AssertSlot(bag, 1, WateringCanId, 1);
+            AssertSlot(bag, 2, CatnipSeedsId, 5);
+            AssertSlot(bag, 3, CarrotSeedsId, 6);
+            AssertSlot(bag, 4, PumpkinSeedsId, 6);
+            AssertSlot(bag, 5, CatnipId, 2);
+            AssertEmptyFrom(bag, 6);
+            Assert.AreEqual(GoldenSelectedIndex, bag.SelectedIndex);
+        }
+
+        [Test]
+        public void Capture_TwelveSlotStarterBag_WritesGoldenV2Text()
+        {
+            var bag = new Inventory(TwelveSlotCount);
+            bag.SetSlot(0, HoeId, 1);
+            bag.SetSlot(1, WateringCanId, 1);
+            bag.SetSlot(2, CatnipSeedsId, 6);
+            bag.SetSlot(3, CarrotSeedsId, 6);
+            bag.SetSlot(RodSlot, RodId, 1);
+
+            string json = JsonUtility.ToJson(InventorySaveCodec.Capture(bag));
+
+            Assert.AreEqual(InventoryGoldenV2, json);
+        }
+
+        [Test]
+        public void Restore_GoldenV2Text_RestoresRodInLastSlot()
+        {
+            var bag = new Inventory(TwelveSlotCount);
+
+            int adjusted = InventorySaveCodec.Restore(
+                JsonUtility.FromJson<InventorySaveData>(InventoryGoldenV2), bag, GetMaxStack);
+
+            Assert.AreEqual(0, adjusted);
+            AssertSlot(bag, 0, HoeId, 1);
+            AssertSlot(bag, 1, WateringCanId, 1);
+            AssertSlot(bag, 2, CatnipSeedsId, 6);
+            AssertSlot(bag, 3, CarrotSeedsId, 6);
+            for (int i = 4; i < RodSlot; i++)
+            {
+                AssertSlot(bag, i, string.Empty, 0);
+            }
+
+            AssertSlot(bag, RodSlot, RodId, 1);
+            Assert.AreEqual(Inventory.NoSelection, bag.SelectedIndex);
         }
 
         [Test]
@@ -258,7 +338,7 @@ namespace CatGames.CatVillage.Editor.Tests
                 return 0;
             }
 
-            if (itemId == HoeId || itemId == WateringCanId)
+            if (itemId == HoeId || itemId == WateringCanId || itemId == RodId)
             {
                 return ToolMaxStack;
             }

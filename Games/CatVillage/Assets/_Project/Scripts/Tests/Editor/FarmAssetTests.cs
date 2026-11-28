@@ -44,11 +44,15 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string UnknownRegionId = "Moon";
         private const string UnknownId = "Ghost";
 
-        private const int ItemCount = 14;
+        private const int ItemCount = 26;
+
+        // 낚싯대가 카탈로그에 놓인 자리와 그 id.
+        private const int FishingRodIndex = 14;
+        private const string FishingRodId = "FishingRod";
         private const int SeedCropCount = 6;
         private const int StageTileCount = 24;
         private const int StageCount = 4;
-        private const int BagSlotCount = 8;
+        private const int BagSlotCount = 12;
         private const float AutoSaveSeconds = 30f;
 
         // 흙 칸. 빌더의 지도에서 왼쪽 아래를 (0, 0) 으로 센 값이다: Farm 은 x 3..8, y 7..9, Village 는 x 9..12, y 3..4.
@@ -75,6 +79,9 @@ namespace CatGames.CatVillage.Editor.Tests
             {
                 "Hoe", "WateringCan", "CatnipSeeds", "CarrotSeeds", "PumpkinSeeds", "Catnip", "Carrot", "Pumpkin",
                 "TomatoSeeds", "RadishSeeds", "CabbageSeeds", "Tomato", "Radish", "Cabbage",
+                "FishingRod",
+                "Minnow", "Carp", "Catfish", "Trout", "Smelt",
+                "Dandelion", "Clover", "Berry", "Acorn", "Mushroom", "Pinecone",
             };
             ItemKind[] kinds =
             {
@@ -82,9 +89,20 @@ namespace CatGames.CatVillage.Editor.Tests
                 ItemKind.Produce, ItemKind.Produce, ItemKind.Produce,
                 ItemKind.Seed, ItemKind.Seed, ItemKind.Seed,
                 ItemKind.Produce, ItemKind.Produce, ItemKind.Produce,
+                ItemKind.FishingRod,
+                ItemKind.Produce, ItemKind.Produce, ItemKind.Produce, ItemKind.Produce, ItemKind.Produce,
+                ItemKind.Produce, ItemKind.Produce, ItemKind.Produce, ItemKind.Produce, ItemKind.Produce, ItemKind.Produce,
             };
-            int[] maxStacks = { 1, 1, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99 };
-            int[] startingCounts = { 1, 1, 6, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+            int[] maxStacks =
+            {
+                1, 1, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 1,
+                99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99,
+            };
+            int[] startingCounts =
+            {
+                1, 1, 6, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1,
+                0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            };
 
             ItemCatalog catalog = LoadCatalog();
 
@@ -107,6 +125,24 @@ namespace CatGames.CatVillage.Editor.Tests
             }
 
             Assert.AreEqual(ItemCount, icons.Count, "아이콘이 서로 다른 에셋이 아니다");
+        }
+
+        [Test]
+        public void Catalog_FishingRod_IsUnstackableStarterToolWithoutPrice()
+        {
+            ItemCatalog catalog = LoadCatalog();
+
+            ItemDefinition rod = RequireItem(catalog, FishingRodIndex);
+
+            Assert.AreEqual(FishingRodId, rod.Id);
+            Assert.AreEqual(ItemKind.FishingRod, rod.Kind);
+            Assert.AreEqual(1, rod.MaxStack, "낚싯대는 쌓이지 않는다");
+            Assert.AreEqual(1, rod.StartingCount, "낚싯대는 새 게임에 하나 들어 있다");
+            Assert.AreEqual(0, rod.BuyPrice, "낚싯대에 사는 값이 있다");
+            Assert.AreEqual(0, rod.SellPrice, "낚싯대에 파는 값이 있다");
+            Assert.IsTrue(rod.Crop == null, "낚싯대가 작물을 가리킨다");
+            Assert.IsTrue(rod.Icon != null, "낚싯대에 아이콘이 없다");
+            Assert.AreEqual(IconNamePrefix + FishingRodId, rod.Icon.name);
         }
 
         [Test]
@@ -201,6 +237,13 @@ namespace CatGames.CatVillage.Editor.Tests
             for (int i = 0; i < catalog.ItemCount; i++)
             {
                 ItemDefinition item = RequireItem(catalog, i);
+
+                // 낚싯대는 주인이 맨 끝 칸에 따로 놓는다.
+                if (item.Kind == ItemKind.FishingRod)
+                {
+                    continue;
+                }
+
                 if (item.StartingCount > 0)
                 {
                     Assert.IsTrue(
@@ -285,7 +328,7 @@ namespace CatGames.CatVillage.Editor.Tests
         {
             GameSettings settings = LoadSettings();
 
-            // 주기 저장은 실제 시간 30초마다 하고, 가방은 핫바 여덟 칸이다.
+            // 주기 저장은 실제 시간 30초마다 하고, 가방은 핫바 열두 칸이다.
             Assert.AreEqual(AutoSaveSeconds, settings.AutoSaveSeconds);
             Assert.AreEqual(BagSlotCount, settings.BagSlotCount);
             Assert.Greater(settings.NoticeSeconds, 0f);

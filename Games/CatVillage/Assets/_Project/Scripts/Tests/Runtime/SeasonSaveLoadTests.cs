@@ -10,7 +10,7 @@ using NUnit.Framework;
 namespace CatGames.CatVillage.Tests
 {
     /// <summary>
-    /// 계절과 날씨가 저장에 새 상태를 더하지 않는지 Game 씬에서 확인한다: 저장은 여섯 섹션 그대로이고, 계절이 생기기 전의 저장이
+    /// 계절과 날씨가 저장에 새 상태를 더하지 않는지 Game 씬에서 확인한다: 저장은 여덟 섹션 그대로이고, 계절이 생기기 전의 저장이
     /// 그대로 읽히고, 큰 날짜의 저장에서 계절의 것이 전부 날짜로 되살아나고, 비가 준 물은 밭의 저장에 실려 다시 내리지 않는다. 전부 [정지] 다.
     /// </summary>
     public sealed class SeasonSaveLoadTests : SceneTestBase
@@ -23,6 +23,8 @@ namespace CatGames.CatVillage.Tests
         private const string InventorySectionId = "inventory";
         private const string EconomySectionId = "economy";
         private const string ResidentsSectionId = "residents";
+        private const string FishingSectionId = "fishing";
+        private const string ForageSectionId = "forage";
 
         // 섹션 하나가 저장 파일에 남기는 글자의 머리. 섹션의 수를 이것으로 센다.
         private const string SectionIdPrefix = "\"_id\":\"";
@@ -52,7 +54,7 @@ namespace CatGames.CatVillage.Tests
         private const int PumpkinDays = 4;
 
         // 저장에 적히는 섹션의 수.
-        private const int SectionCount = 6;
+        private const int SectionCount = 8;
 
         private const int WakeMinute = 360;
         private const int MidMorningMinute = 600;
@@ -90,7 +92,7 @@ namespace CatGames.CatVillage.Tests
         private readonly Vector2Int _grass = new Vector2Int(1, 1);
 
         [UnityTest]
-        public IEnumerator Save_InAutumn_WritesOnlyTheSixKnownSections()
+        public IEnumerator Save_InAutumn_WritesOnlyTheEightKnownSections()
         {
             yield return LoadVillageOnDay(SecondAutumnDay);
 
@@ -103,6 +105,7 @@ namespace CatGames.CatVillage.Tests
             string[] sectionIds =
             {
                 ClockSectionId, WorldSectionId, FarmSectionId, InventorySectionId, EconomySectionId, ResidentsSectionId,
+                FishingSectionId, ForageSectionId,
             };
             foreach (string sectionId in sectionIds)
             {

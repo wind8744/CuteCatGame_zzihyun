@@ -658,10 +658,10 @@ namespace CatGames.CatVillage.Tests
                 true, VillageRegionId, _start, PlayModeTestHelpers.FarmJson(0), inventoryJson, economyJson);
         }
 
-        // 여덟 칸이 다 찬 가방. 고른 칸은 없다. Catnip 씨앗의 수만 정한다 (99 면 그 묶음에도 자리가 없다).
+        // 빈 칸이 없는 가방 (아래 여덟 칸 뒤의 네 칸은 낚싯대다). 고른 칸은 없다. Catnip 씨앗의 수만 정한다 (99 면 그 묶음에도 자리가 없다).
         private static string FullBagJson(int catnipSeedsCount)
         {
-            return PlayModeTestHelpers.InventoryJson(
+            return PlayModeTestHelpers.FullBagJson(
                 NoSelectedIndex,
                 PlayModeTestHelpers.SlotJson(HoeItemId, StarterToolCount),
                 PlayModeTestHelpers.SlotJson(WateringCanItemId, StarterToolCount),
@@ -725,17 +725,19 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(count, Bag.GetCount(index), slot + " 의 수량");
         }
 
-        // 가방이 새 게임의 시작 물품 그대로다: 도구 둘, 씨앗 둘, 나머지는 빈 칸.
+        // 가방이 새 게임의 시작 물품 그대로다: 도구 둘, 씨앗 둘, 빈 칸 일곱, 끝 칸에 낚싯대.
         private void AssertStarterBag()
         {
             AssertSlot(HoeSlot, HoeItemId, StarterToolCount);
             AssertSlot(WateringCanSlot, WateringCanItemId, StarterToolCount);
             AssertSlot(CatnipSeedsSlot, CatnipSeedsItemId, StarterSeedCount);
             AssertSlot(CarrotSeedsSlot, CarrotSeedsItemId, StarterSeedCount);
-            for (int i = FirstExtraSlot; i < Bag.SlotCount; i++)
+            for (int i = FirstExtraSlot; i < PlayModeTestHelpers.RodSlot; i++)
             {
                 AssertSlot(i, NoItemId, EmptyCount);
             }
+
+            AssertSlot(PlayModeTestHelpers.RodSlot, PlayModeTestHelpers.RodItemId, StarterToolCount);
         }
     }
 }

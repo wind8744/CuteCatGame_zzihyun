@@ -15,7 +15,10 @@ namespace CatGames.CatVillage.Data
         /// <summary>갈린 빈 흙에 심는다.</summary>
         Seed = 3,
 
-        /// <summary>수확물. 밭에서는 아무 일도 하지 않는다.</summary>
+        /// <summary>수확물, 물고기, 채집물. 출하하고 선물할 수 있다. 밭에서는 아무 일도 하지 않는다.</summary>
         Produce = 4,
+
+        /// <summary>낚싯대. 물 칸에 드리운다. 밭에서는 아무 일도 하지 않는다.</summary>
+        FishingRod = 5,
     }
 }

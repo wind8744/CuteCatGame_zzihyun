@@ -38,7 +38,7 @@ namespace CatGames.CatVillage.Tests
         private const string SingleCountText = "1";
         private const string BagFullText = "Bag is full";
 
-        // UI_Hud/Hotbar 아래의 이름. 칸은 Slot0 … Slot7 이고 칸마다 Selection, Icon, Count 가 있다.
+        // UI_Hud/Hotbar 아래의 이름. 칸은 Slot0 … Slot11 이고 칸마다 Selection, Icon, Count 가 있다.
         private const string SlotNamePrefix = "Slot";
         private const string SelectionName = "Selection";
         private const string IconName = "Icon";
@@ -85,10 +85,12 @@ namespace CatGames.CatVillage.Tests
             {
                 HoeItemId, WateringCanItemId, CatnipSeedsItemId, CarrotSeedsItemId,
                 NoItemId, NoItemId, NoItemId, NoItemId,
+                NoItemId, NoItemId, NoItemId, PlayModeTestHelpers.RodItemId,
             };
             string[] countTexts =
             {
                 NoCountText, NoCountText, StarterSeedCountText, StarterSeedCountText,
+                NoCountText, NoCountText, NoCountText, NoCountText,
                 NoCountText, NoCountText, NoCountText, NoCountText,
             };
 

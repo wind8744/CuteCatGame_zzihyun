@@ -77,11 +77,23 @@ namespace CatGames.CatVillage.Tests
         protected const string NabiId = "Nabi";
         protected const string KkamiId = "Kkami";
 
+        // 낚시의 안내 둘과, 가방에 자리가 없을 때의 안내.
+        protected const string CaughtText = "Caught a fish!";
+        protected const string EscapedText = "It got away";
+        protected const string BagFullNoticeText = "Bag is full";
+
         // 정산 패널이 그동안 화면으로 열렸을 때의 제목.
         protected const string AwayTitle = "While you were away";
 
         private const int TestFrameRate = 60;
         private const string TestDevicePrefix = "Test";
+
+        // 씬의 루트 Fishing 아래에 있는 찌와, 찌 아래의 느낌표.
+        private const string BobberName = "Bobber";
+        private const string AlertName = "Alert";
+
+        // 씬의 루트 Foraging 아래에 있는 채집물의 그림 (Spot<번호>).
+        private const string SpotNamePrefix = "Spot";
 
         // 씬이 옛것이면 농사의 컴포넌트가 없다. 그때 무엇을 해야 하는지 단언 메시지에 붙인다.
         private const string RebuildHint = ". 빌더를 다시 돌렸는가 (PlaceholderWorldBuilder.Build 가 Game 씬에 넣는다)";
@@ -146,6 +158,21 @@ namespace CatGames.CatVillage.Tests
 
         /// <summary>시계 왼쪽의 날씨 표시. 떨어지는 무늬도 이것이 켜고 민다.</summary>
         protected WeatherHud WeatherDisplay { get; private set; }
+
+        /// <summary>낚시의 주인.</summary>
+        protected FishingController Fishing { get; private set; }
+
+        /// <summary>씬이 쓰는 낚시와 채집의 수치 (SO_WildSettings_Main).</summary>
+        protected WildSettings Wilds { get; private set; }
+
+        /// <summary>찌 (Fishing/Bobber). 드리우지 않았으면 꺼져 있다.</summary>
+        protected GameObject Bobber { get; private set; }
+
+        /// <summary>찌 위의 느낌표 (Fishing/Bobber/Alert). 입질 중에만 켜져 있다.</summary>
+        protected GameObject Alert { get; private set; }
+
+        /// <summary>채집의 주인.</summary>
+        protected ForageController Forage { get; private set; }
 
         /// <summary>
         /// 화면을 가리는 막의 투명도 (ScreenFader 의 CanvasGroup.alpha). 걷혀 있으면 0, 다 가렸으면 1.
@@ -264,7 +291,7 @@ namespace CatGames.CatVillage.Tests
 
         /// <summary>
         /// 이미 떠 있는 Game 씬에서 World, Cycle, Player, Mover, Farm, Bag, Hotbar, Notice, Saver, Economy, Shop, CoinsDisplay,
-        /// Residents, ClockDisplay, Seasons, WeatherDisplay, 화면을 가리는 막, 두 패널과 DialoguePanel 을 찾고 첫 지역이 뜰 때까지 기다린다. 하나라도 없으면 실패한다.
+        /// Residents, ClockDisplay, Seasons, WeatherDisplay, Fishing, Wilds, Bobber, Alert, Forage, 화면을 가리는 막, 두 패널과 DialoguePanel 을 찾고 첫 지역이 뜰 때까지 기다린다. 하나라도 없으면 실패한다.
         /// </summary>
         protected IEnumerator BindGame()
         {
@@ -307,6 +334,21 @@ namespace CatGames.CatVillage.Tests
             Seasons = PlayModeTestHelpers.FindLoadedAsset<SeasonSettings>();
             WeatherDisplay = Object.FindAnyObjectByType<WeatherHud>();
             Assert.IsNotNull(WeatherDisplay, "게임 씬에 켜진 WeatherHud 가 없다" + RebuildHint);
+
+            // 낚시의 주인과 찌도 빌더가 씬에 넣는다. 찌와 느낌표는 꺼진 채로 저장되므로 이름으로 찾는다.
+            Fishing = Object.FindAnyObjectByType<FishingController>();
+            Assert.IsNotNull(Fishing, "게임 씬에 FishingController 가 없다" + RebuildHint);
+            Wilds = PlayModeTestHelpers.FindLoadedAsset<WildSettings>();
+            Transform bobber = Fishing.transform.Find(BobberName);
+            Assert.IsNotNull(bobber, "Fishing 아래에 찌가 없다: " + BobberName + RebuildHint);
+            Transform alert = bobber.Find(AlertName);
+            Assert.IsNotNull(alert, "찌 아래에 느낌표가 없다: " + AlertName + RebuildHint);
+            Bobber = bobber.gameObject;
+            Alert = alert.gameObject;
+
+            // 채집의 주인도 빌더가 씬에 넣는다. 채집물의 그림은 SpotRenderer 가 이름으로 찾는다.
+            Forage = Object.FindAnyObjectByType<ForageController>();
+            Assert.IsNotNull(Forage, "게임 씬에 ForageController 가 없다" + RebuildHint);
 
             ScreenFader fader = Object.FindAnyObjectByType<ScreenFader>();
             Assert.IsNotNull(fader, "게임 씬에 ScreenFader 가 없다");
@@ -698,6 +740,67 @@ namespace CatGames.CatVillage.Tests
         {
             Canvas.ForceUpdateCanvases();
             WeatherDisplay.Advance(0f);
+        }
+
+        /// <summary>
+        /// 저장을 심고 Game 씬을 불러온다: clock (day, minuteOfDay), world (regionId, catCell), null 이 아닌 inventory,
+        /// 그리고 extraSections (섹션 id 와 JSON 을 번갈아 준다). inventoryJson 이 null 이면 진짜 시작 가방이다. isFrozen 이면 [정지] 다.
+        /// [8배속] 테스트는 isFrozen 을 false 로 부르고 돌아온 뒤에 Time.timeScale 을 FastTimeScale 로 둔다.
+        /// 읽을 때 Error 나 Exception 로그를 내는 저장이면 부르기 전에 테스트 본문에서 LogAssert.Expect 를 둔다.
+        /// </summary>
+        protected IEnumerator LoadWild(
+            bool isFrozen,
+            string regionId,
+            Vector2Int catCell,
+            int day,
+            int minute,
+            string inventoryJson,
+            params string[] extraSections)
+        {
+            if (isFrozen)
+            {
+                FreezeTime();
+            }
+
+            var sections = new List<string>
+            {
+                "clock", PlayModeTestHelpers.ClockJson(day, minute),
+                "world", PlayModeTestHelpers.WorldJson(regionId, catCell.x, catCell.y),
+            };
+            AddSection(sections, "inventory", inventoryJson);
+            if (extraSections != null)
+            {
+                sections.AddRange(extraSections);
+            }
+
+            // 심은 파일은 다른 SaveSystem 이 썼다. 같은 폴더를 다시 읽어야 보인다 (Relaunch 가 한다).
+            PlayModeTestHelpers.WriteSave(SaveDirectory, Now, sections.ToArray());
+            yield return Relaunch(SceneNames.Game);
+        }
+
+        /// <summary>낚싯대가 든 칸이 골라져 있게 한다 (SelectItem(RodItemId)).</summary>
+        protected void SelectRod()
+        {
+            SelectItem(PlayModeTestHelpers.RodItemId);
+        }
+
+        /// <summary>
+        /// 드리운 줄에 입질이 오게 한다: 가장 긴 기다림만큼 초를 흘린 뒤 입질 중인지 단언한다.
+        /// 한 번에 단계를 하나만 넘기므로 주사위의 값과 무관하게 입질에서 멈춘다.
+        /// </summary>
+        protected void StartBite()
+        {
+            Fishing.Advance(Wilds.MaxWaitSeconds);
+            Assert.AreEqual(FishingPhase.Biting, Fishing.Phase, "가장 긴 기다림을 흘렸는데 입질이 오지 않았다 (줄을 드리웠는가)");
+        }
+
+        /// <summary>채집물의 그림 (Foraging/Spot&lt;index&gt;). 꺼져 있어도 찾는다. 없으면 실패한다.</summary>
+        protected SpriteRenderer SpotRenderer(int index)
+        {
+            string spotName = SpotNamePrefix + index.ToString(CultureInfo.InvariantCulture);
+            Transform spot = Forage.transform.Find(spotName);
+            Assert.IsNotNull(spot, "Foraging 아래에 채집물의 그림이 없다: " + spotName + RebuildHint);
+            return spot.GetComponent<SpriteRenderer>();
         }
 
         // json 이 null 이면 그 섹션을 쓰지 않는다 (주인이 기본 상태로 시작한다).

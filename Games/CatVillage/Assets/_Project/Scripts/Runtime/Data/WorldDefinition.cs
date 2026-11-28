@@ -44,5 +44,11 @@ namespace CatGames.CatVillage.Data
         {
             return TryGetRegion(regionId, out RegionDefinition region) && region.IsSoil(cell);
         }
+
+        /// <summary>그 지역의 그 칸이 낚시할 수 있는 물이면 true. 월드에 없는 지역이면 false.</summary>
+        public bool IsWater(string regionId, Vector2Int cell)
+        {
+            return TryGetRegion(regionId, out RegionDefinition region) && region.IsWater(cell);
+        }
     }
 }

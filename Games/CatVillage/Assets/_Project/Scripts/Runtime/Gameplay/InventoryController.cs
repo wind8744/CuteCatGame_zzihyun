@@ -16,7 +16,10 @@ namespace CatGames.CatVillage.Gameplay
     public sealed class InventoryController : MonoBehaviour, ISaveable
     {
         private const string SaveSectionId = "inventory";
-        private const int SaveSectionVersion = 1;
+        private const int SaveSectionVersion = 2;
+
+        // 가방이 8칸이고 낚싯대가 없던 때의 저장. 이 버전까지는 읽은 뒤에 낚싯대를 넣어 준다.
+        private const int LastVersionWithoutRod = 1;
 
         // 고른 것을 한 번 쓸 때 줄어드는 수 (씨앗 하나).
         private const int ConsumedPerUse = 1;
@@ -182,6 +185,11 @@ namespace CatGames.CatVillage.Gameplay
             // 새 가방에 읽은 뒤 끝에서 바꿔 끼운다. 도중에 던져도 지금 가방은 건드려지지 않는다.
             var restored = new Inventory(_settings.BagSlotCount);
             int adjusted = InventorySaveCodec.Restore(data, restored, _catalog.GetMaxStack);
+            if (version <= LastVersionWithoutRod)
+            {
+                GrantFishingRod(restored);
+            }
+
             _inventory = restored;
 
             // 아이템이 사라졌거나 최대 묶음, 가방 칸 수가 줄면 정상 저장도 벗어난다. 던지지 않고 고쳐 읽는다.
@@ -191,7 +199,7 @@ namespace CatGames.CatVillage.Gameplay
             }
         }
 
-        // 카탈로그의 순서대로 시작 수량이 있는 아이템을 넣은 새 가방. 고른 칸은 없다.
+        // 카탈로그의 순서대로 시작 수량이 있는 아이템을 넣은 새 가방. 낚싯대는 맨 끝 칸에 따로 놓는다. 고른 칸은 없다.
         private Inventory CreateStarterInventory()
         {
             var inventory = new Inventory(_settings.BagSlotCount);
@@ -206,13 +214,52 @@ namespace CatGames.CatVillage.Gameplay
                     continue;
                 }
 
+                // 낚싯대는 고리 뒤에 끝 칸에 넣는다.
+                if (item.Kind == ItemKind.FishingRod)
+                {
+                    continue;
+                }
+
                 if (!inventory.TryAdd(item.Id, item.StartingCount, item.MaxStack))
                 {
                     CatLog.Error("[Inventory] StarterKitOverflow: 시작 물품이 가방에 다 들어가지 않는다: " + item.Id, this);
                 }
             }
 
+            GrantFishingRod(inventory);
             return inventory;
+        }
+
+        // 가방에 낚싯대가 없으면 번호가 가장 높은 빈 칸에 하나 넣는다. 새 게임과 낚싯대가 없던 때의 저장이 함께 쓴다.
+        private void GrantFishingRod(Inventory inventory)
+        {
+            ItemDefinition rod = null;
+            int itemCount = _catalog.ItemCount;
+            for (int i = 0; i < itemCount; i++)
+            {
+                ItemDefinition item = _catalog.GetItem(i);
+                if (item != null && item.Kind == ItemKind.FishingRod && item.StartingCount > 0 && !string.IsNullOrEmpty(item.Id))
+                {
+                    rod = item;
+                    break;
+                }
+            }
+
+            if (rod == null || inventory.CountOf(rod.Id) > 0)
+            {
+                return;
+            }
+
+            for (int i = inventory.SlotCount - 1; i >= 0; i--)
+            {
+                if (inventory.GetCount(i) == 0)
+                {
+                    inventory.SetSlot(i, rod.Id, rod.StartingCount);
+                    return;
+                }
+            }
+
+            CatLog.Warn("[Inventory] RodNotGranted: 가방에 빈 칸이 없어 낚싯대를 넣지 못했다", this);
         }
 
         // 모든 칸의 값을 번호 순서로, 이어서 고른 칸을 한 번 낸다. 이벤트는 struct 라 할당이 없다.

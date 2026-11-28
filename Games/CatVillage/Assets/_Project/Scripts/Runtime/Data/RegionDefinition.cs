@@ -13,6 +13,8 @@ namespace CatGames.CatVillage.Data
         [SerializeField] private bool _isIndoor;
         [Tooltip("Cells that can be farmed. Written by the placeholder world builder from the soil tiles of the map.")]
         [SerializeField] private Vector2Int[] _soilCells = new Vector2Int[0];
+        [Tooltip("Water cells that can be fished. Written by the placeholder world builder from the water tiles of the map.")]
+        [SerializeField] private Vector2Int[] _waterCells = new Vector2Int[0];
 
         public string Id => _id;
 
@@ -25,6 +27,9 @@ namespace CatGames.CatVillage.Data
 
         /// <summary>이 지역에서 농사를 지을 수 있는 칸의 수.</summary>
         public int SoilCellCount => _soilCells.Length;
+
+        /// <summary>이 지역에서 낚시할 수 있는 물 칸의 수.</summary>
+        public int WaterCellCount => _waterCells.Length;
 
         /// <summary>index 번째 흙 칸. 순서는 빌더가 지도를 훑은 순서다.</summary>
         public Vector2Int GetSoilCell(int index)
@@ -39,6 +44,27 @@ namespace CatGames.CatVillage.Data
             for (int i = 0; i < _soilCells.Length; i++)
             {
                 if (_soilCells[i] == cell)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>index 번째 물 칸. 순서는 빌더가 지도를 훑은 순서다.</summary>
+        public Vector2Int GetWaterCell(int index)
+        {
+            return _waterCells[index];
+        }
+
+        /// <summary>이 지역에서 낚시할 수 있는 칸(빌더 지도의 물)이면 true.</summary>
+        public bool IsWater(Vector2Int cell)
+        {
+            // 물은 지역마다 12칸 이하라 선형 탐색으로 충분하다. 할당이 없다.
+            for (int i = 0; i < _waterCells.Length; i++)
+            {
+                if (_waterCells[i] == cell)
                 {
                     return true;
                 }

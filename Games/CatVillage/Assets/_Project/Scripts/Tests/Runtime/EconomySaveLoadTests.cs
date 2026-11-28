@@ -38,6 +38,9 @@ namespace CatGames.CatVillage.Tests
         private const string GoldenFarmText = "{\"_plots\":[{\"_regionId\":\"Farm\",\"_cellX\":3,\"_cellY\":7,\"_cropId\":\"Catnip\",\"_growthDays\":1,\"_watered\":1},{\"_regionId\":\"Farm\",\"_cellX\":4,\"_cellY\":7,\"_cropId\":\"Pumpkin\",\"_growthDays\":4,\"_watered\":0},{\"_regionId\":\"Village\",\"_cellX\":9,\"_cellY\":3,\"_cropId\":\"\",\"_growthDays\":0,\"_watered\":0}],\"_harvestedToday\":2}";
         private const string GoldenInventoryText = "{\"_slots\":[{\"_itemId\":\"Hoe\",\"_count\":1},{\"_itemId\":\"WateringCan\",\"_count\":1},{\"_itemId\":\"CatnipSeeds\",\"_count\":5},{\"_itemId\":\"CarrotSeeds\",\"_count\":6},{\"_itemId\":\"PumpkinSeeds\",\"_count\":6},{\"_itemId\":\"Catnip\",\"_count\":2},{\"_itemId\":\"\",\"_count\":0},{\"_itemId\":\"\",\"_count\":0}],\"_selectedIndex\":1}";
 
+        // 골든의 여덟 칸을 열두 칸 가방으로 읽어 다시 쓴 모양: 골든의 칸 뒤에 빈 칸 넷이 붙는다.
+        private const string GoldenInventoryAsTwelveSlotsText = "{\"_slots\":[{\"_itemId\":\"Hoe\",\"_count\":1},{\"_itemId\":\"WateringCan\",\"_count\":1},{\"_itemId\":\"CatnipSeeds\",\"_count\":5},{\"_itemId\":\"CarrotSeeds\",\"_count\":6},{\"_itemId\":\"PumpkinSeeds\",\"_count\":6},{\"_itemId\":\"Catnip\",\"_count\":2},{\"_itemId\":\"\",\"_count\":0},{\"_itemId\":\"\",\"_count\":0},{\"_itemId\":\"\",\"_count\":0},{\"_itemId\":\"\",\"_count\":0},{\"_itemId\":\"\",\"_count\":0},{\"_itemId\":\"\",\"_count\":0}],\"_selectedIndex\":1}";
+
         // 골든 farm 섹션에 든 기록의 수.
         private const int GoldenPlotCount = 3;
 
@@ -164,10 +167,10 @@ namespace CatGames.CatVillage.Tests
 
             Assert.IsTrue(Saver.SaveNow(), "저장하지 못했다");
 
-            // 새 섹션이 붙고, 기존 두 섹션의 글자는 그대로다.
+            // 새 섹션이 붙고, 밭의 글자는 그대로다. 가방은 열두 칸으로 다시 쓰여 골든의 칸 뒤에 빈 칸 넷이 붙는다.
             Assert.AreEqual(GoldenNewGameEconomyText, ReadSection(EconomySectionId));
             Assert.AreEqual(GoldenFarmText, ReadSection(FarmSectionId));
-            Assert.AreEqual(GoldenInventoryText, ReadSection(InventorySectionId));
+            Assert.AreEqual(GoldenInventoryAsTwelveSlotsText, ReadSection(InventorySectionId));
         }
 
         [UnityTest]

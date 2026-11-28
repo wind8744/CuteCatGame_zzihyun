@@ -33,7 +33,7 @@ namespace CatGames.CatVillage.Editor
         private const int FaderSortingOrder = 100;
 
         // 핫바 (캔버스 단위). 칸은 한 변 120, 칸 사이 틈 8 이고 판은 칸 줄보다 사방으로 12 크다.
-        // 여덟 칸이면 판이 1040 × 144, 칸의 가운데가 판의 가운데에서 -448 + 128 × 번호 다.
+        // 열두 칸이면 판이 1552 × 144, 칸의 가운데가 판의 가운데에서 -704 + 128 × 번호 다.
         private const float HotbarBottomMargin = 48f;
         private const float HotbarSlotSize = 120f;
         private const float HotbarSlotPitch = 128f;
@@ -95,6 +95,11 @@ namespace CatGames.CatVillage.Editor
         private const string DialogueSampleBody = "Hello.\nFriendship 0 / 5";
 
         private const string ResidentsRootName = "Residents";
+        private const string FishingRootName = "Fishing";
+        private const string BobberName = "Bobber";
+        private const string AlertName = "Alert";
+        private const string ForagingRootName = "Foraging";
+        private const string SpotNamePrefix = "Spot";
         private const string ResidentNamePrefix = "Resident_";
 
         internal static void BuildBootScene()
@@ -165,6 +170,9 @@ namespace CatGames.CatVillage.Editor
             TileBase tilledTile = LoadRequiredAsset<TileBase>(PlaceholderArt.SoilTilledTilePath);
             TileBase wateredTile = LoadRequiredAsset<TileBase>(PlaceholderArt.SoilWateredTilePath);
             Sprite coinSprite = LoadRequiredAsset<Sprite>(PlaceholderFarming.CoinIconPath);
+            WildSettings wildSettings = LoadRequiredAsset<WildSettings>(PlaceholderWilds.SettingsAssetPath);
+            Sprite bobberSprite = LoadRequiredAsset<Sprite>(PlaceholderWilds.BobberSpritePath);
+            Sprite alertSprite = LoadRequiredAsset<Sprite>(PlaceholderWilds.AlertSpritePath);
 
             // 계절의 타일은 봄, 여름, 가을, 겨울 순이다 (Season 의 번호가 배열의 자리다).
             var grassTiles = new List<Object>();
@@ -201,6 +209,8 @@ namespace CatGames.CatVillage.Editor
             RemoveRoot(scene, "Farming");
             RemoveRoot(scene, "Economy");
             RemoveRoot(scene, ResidentsRootName);
+            RemoveRoot(scene, FishingRootName);
+            RemoveRoot(scene, ForagingRootName);
             RemoveRoot(scene, "UI_Hud");
             RemoveRoot(scene, "EventSystem");
 
@@ -226,7 +236,7 @@ namespace CatGames.CatVillage.Editor
             SetObject(dayNight, "_camera", camera);
             SetObject(dayNight, "_seasons", seasons);
 
-            // 루트는 GameSession, P_CatPlayer, World, DayCycle, Farming, Economy, Residents, UI_Hud, EventSystem 순서로 만든다.
+            // 루트는 GameSession, P_CatPlayer, World, DayCycle, Farming, Economy, Residents, Fishing, Foraging, UI_Hud, EventSystem 순서로 만든다.
             var sessionObject = new GameObject("GameSession");
             sessionObject.AddComponent<GameSession>();
 
@@ -258,6 +268,25 @@ namespace CatGames.CatVillage.Editor
             {
                 residents.Add(CreateResident(
                     residentsObject.transform, residentSpecs[i].Id, residentDefinitions[i], residentSprites[i]));
+            }
+
+            // 낚시의 주인과 찌. 찌와 느낌표는 꺼진 채로 저장하고 FishingController 가 오브젝트를 켜고 끈다.
+            var fishingObject = new GameObject(FishingRootName);
+            var fishing = fishingObject.AddComponent<FishingController>();
+            SpriteRenderer bobber = CreateWildSprite(
+                fishingObject.transform, BobberName, bobberSprite, PlaceholderWilds.WildSortingOrder);
+            SpriteRenderer alert = CreateWildSprite(
+                bobber.transform, AlertName, alertSprite, PlaceholderWilds.AlertSortingOrder);
+            alert.transform.localPosition = new Vector3(0f, PlaceholderWilds.AlertOffsetY, 0f);
+
+            // 채집의 주인과 채집물의 그림. 그림은 비워 꺼진 채로 저장하고 ForageController 가 지금 지역의 자리에 놓는다.
+            var foragingObject = new GameObject(ForagingRootName);
+            var forage = foragingObject.AddComponent<ForageController>();
+            var spotRenderers = new List<Object>();
+            for (int i = 0; i < PlaceholderWilds.SpotPoolSize; i++)
+            {
+                spotRenderers.Add(CreateWildSprite(
+                    foragingObject.transform, SpotNamePrefix + i, null, PlaceholderWilds.WildSortingOrder));
             }
 
             // 자식 순서가 그리는 순서다. 떨어지는 무늬는 맨 아래에 그려진다. 시계, 날씨, 재화, 핫바, 가게 창, 안내, 대사 창은 페이더에 함께 가려지고, 두 패널은 페이더 위에 그려진다.
@@ -293,6 +322,8 @@ namespace CatGames.CatVillage.Editor
             SetObject(controller, "_world", worldController);
             SetObject(controller, "_camera", camera);
             SetObject(controller, "_farm", farm);
+            SetObject(controller, "_fishing", fishing);
+            SetObject(controller, "_forage", forage);
 
             SetObject(autoSave, "_settings", gameSettings);
 
@@ -344,8 +375,34 @@ namespace CatGames.CatVillage.Editor
             SetObject(residentController, "_dialogue", dialogue);
             SetObjectArray(residentController, "_residents", residents);
 
+            SetObject(fishing, "_settings", wildSettings);
+            SetObject(fishing, "_seasons", seasons);
+            SetObject(fishing, "_worldDefinition", world);
+            SetObject(fishing, "_world", worldController);
+            SetObject(fishing, "_inventory", inventory);
+            SetObject(fishing, "_bobber", bobber);
+            SetObject(fishing, "_alert", alert);
+
+            SetObject(forage, "_settings", wildSettings);
+            SetObject(forage, "_seasons", seasons);
+            SetObject(forage, "_world", worldController);
+            SetObject(forage, "_inventory", inventory);
+            SetObjectArray(forage, "_spotRenderers", spotRenderers);
+
             CreateEventSystem();
             SaveScene(scene);
+        }
+
+        // 찌, 느낌표처럼 월드에 뜨는 그림 하나. 주민과 같이 기본 재질이라 낮밤의 조명을 함께 받는다. 꺼진 채로 저장한다.
+        private static SpriteRenderer CreateWildSprite(Transform parent, string name, Sprite sprite, int sortingOrder)
+        {
+            var spriteObject = new GameObject(name);
+            spriteObject.transform.SetParent(parent, false);
+            var spriteRenderer = spriteObject.AddComponent<SpriteRenderer>();
+            spriteRenderer.sprite = sprite;
+            spriteRenderer.sortingOrder = sortingOrder;
+            spriteObject.SetActive(false);
+            return spriteRenderer;
         }
 
         // 주민 오브젝트 하나. 플레이어 프리팹과 같은 조립이다 (CatMover 와 자식 Sprite). 프리팹으로 저장하지 않는다.
@@ -796,7 +853,7 @@ namespace CatGames.CatVillage.Editor
         }
 
         // 하루 정산과 "그동안" 화면. 어두워진 화면 위에 글자만 띄우고 아무 데나 탭하면 닫힌다. 씬에는 꺼진 채로 저장한다.
-        // 본문에는 일곱 줄이 들어간다 (첫 줄, Harvested, Crops grew, Out of season, Shipped, Earned, 계절이 바뀐 줄). 제목의 아랫변과 힌트의 윗변 사이에 놓는다.
+        // 본문에는 아홉 줄이 들어간다 (첫 줄, Harvested, Crops grew, Out of season, Foraged, Fish caught, Shipped, Earned, 계절이 바뀐 줄). 제목의 아랫변과 힌트의 윗변 사이에 놓는다.
         private static ModalPanel CreateSummaryPanel(Transform parent, string name)
         {
             var panelObject = new GameObject(name, typeof(RectTransform));
@@ -814,8 +871,8 @@ namespace CatGames.CatVillage.Editor
 
             TextMeshProUGUI title = CreateText(panelObject.transform, "Title", "Spring 1, Year 1", 96f, Color.white,
                 new Vector2(0f, 310f), new Vector2(1400f, 140f));
-            TextMeshProUGUI body = CreateText(panelObject.transform, "Body", "Fell asleep at 22:00.", 52f, Color.white,
-                new Vector2(0f, 0f), new Vector2(1400f, 440f));
+            TextMeshProUGUI body = CreateText(panelObject.transform, "Body", "Fell asleep at 22:00.", 44f, Color.white,
+                new Vector2(0f, -5f), new Vector2(1400f, 470f));
             body.textWrappingMode = TextWrappingModes.Normal;
             CreateText(panelObject.transform, "Hint", "Tap to continue", 44f, Color.white,
                 new Vector2(0f, -290f), new Vector2(1000f, 80f));

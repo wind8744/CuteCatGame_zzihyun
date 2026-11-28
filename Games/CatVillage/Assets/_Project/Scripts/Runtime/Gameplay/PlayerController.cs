@@ -10,7 +10,9 @@ namespace CatGames.CatVillage.Gameplay
     /// <summary>
     /// 화면 탭을 받아 플레이어 고양이를 움직인다. 탭한 칸에 지금 고른 것으로 할 밭일이 있으면 닿는 곳에서는 그 자리에서 하고,
     /// 아니면 닿는 칸까지만 걸어가서 한다. 밭일이 없으면 그 칸까지 걸어가고, 그 칸에 상호작용 대상이 있으면 옆까지 걸어가서 실행한다.
-    /// 이 컴포넌트를 끄면 입력이 잠기고 걷던 것이 멈춘다.
+    /// 낚시 중의 탭은 걷지 않고 줄을 당긴다. 낚싯대를 고르고 물 칸을 탭하면 닿는 곳에서는 그 자리에서, 아니면 물가까지 걸어가서 드리운다.
+    /// 채집 자리에 난 것이 있는 칸을 탭하면 무엇을 골랐든 닿는 곳에서는 그 자리에서, 아니면 닿는 칸까지 걸어가서 줍는다.
+    /// 이 컴포넌트를 끄면 입력이 잠기고 걷던 것이 멈추고 드리운 줄이 거둬진다.
     /// 탭은 손가락마다 받는다. 한 손가락이 화면에 닿아 있어도 다른 손가락이 새로 닿으면 탭이고,
     /// 한 프레임에 여럿이 닿으면 닿은 순서대로 전부 처리한다.
     /// </summary>
@@ -23,6 +25,9 @@ namespace CatGames.CatVillage.Gameplay
         // 상호작용 대상이나 밭 칸에 닿았다고 보는 거리 (칸, 대각선 포함).
         private const int InteractRange = 1;
 
+        // 물 칸에 낚싯대가 닿는 거리 (칸, 대각선 포함). 물은 막힌 칸이라 물가에서 던진다.
+        private const int CastRange = 2;
+
         // 한 프레임에 기억해 두는 탭의 수. 터치스크린이 함께 다루는 손가락의 수와 같다. 넘치는 탭은 버린다.
         private const int MaxPendingTaps = 10;
 
@@ -30,6 +35,8 @@ namespace CatGames.CatVillage.Gameplay
         [SerializeField] private Camera _camera;
         [SerializeField] private InputActionReference _tapAction;
         [SerializeField] private FarmController _farm;
+        [SerializeField] private FishingController _fishing;
+        [SerializeField] private ForageController _forage;
 
         private readonly GridPathfinder _pathfinder = new GridPathfinder();
         private readonly List<Vector2Int> _cellPath = new List<Vector2Int>();
@@ -44,10 +51,19 @@ namespace CatGames.CatVillage.Gameplay
         private PointerEventData _uiPointer;
         private int _pendingTapCount;
 
-        // 걸어가서 할 밭일. 칸과, 요청했을 때의 지역 인스턴스를 기억한다. 무엇을 할지는 도착한 순간의 선택으로 정한다.
-        private bool _hasPendingUse;
+        // 걸어가서 할 일(밭일, 낚싯대 드리우기, 줍기). 종류와 칸과, 요청했을 때의 지역 인스턴스를 기억한다. 무엇을 할지는 도착한 순간의 선택으로 정한다.
+        private PendingUse _pendingUse;
         private Vector2Int _pendingUseCell;
         private Region _pendingUseRegion;
+
+        // 걸어가서 할 일의 종류. None 이면 기다리는 일이 없다.
+        private enum PendingUse
+        {
+            None,
+            Farm,
+            Cast,
+            Forage,
+        }
 
         private void Awake()
         {
@@ -96,6 +112,12 @@ namespace CatGames.CatVillage.Gameplay
             _pendingInteractable = null;
             ClearPendingUse();
             _mover.Stop();
+
+            // 어떤 흐름이든 시작되면 이 컴포넌트가 꺼진다. 드리운 줄을 여기서 거둔다. 씬이 내려갈 때는 먼저 파괴됐을 수 있다.
+            if (_fishing != null)
+            {
+                _fishing.Cancel();
+            }
         }
 
         /// <summary>
@@ -115,15 +137,32 @@ namespace CatGames.CatVillage.Gameplay
                 return false;
             }
 
+            // 낚시 중의 탭은 어디를 누르든 당기기다. 걷지 않고 밭일도 하지 않는다.
+            if (_fishing.IsActive)
+            {
+                _fishing.Pull();
+                return true;
+            }
+
             Vector2Int tapped = region.WorldToCell(worldPosition);
+            Vector2Int start = region.WorldToCell(transform.position);
             if (!_farm.CanUseAt(tapped))
             {
+                if (_fishing.CanCastAt(tapped))
+                {
+                    return RequestCastAt(region, start, tapped);
+                }
+
+                if (_forage.CanPickAt(tapped))
+                {
+                    return RequestPickAt(region, start, tapped);
+                }
+
                 // 할 일이 없는 칸은 평소의 이동이다 (침대와 포털 포함). 흙 위로도 그냥 걸어간다.
                 return RequestMoveTo(worldPosition);
             }
 
-            Vector2Int start = region.WorldToCell(transform.position);
-            if (InReach(start, tapped))
+            if (InReach(start, tapped, InteractRange))
             {
                 // 이미 닿는다. 걷지 않고 이 호출 안에서 한다. 받아들인 탭이므로 걷던 길과 기다리던 것을 지운다.
                 _mover.Stop();
@@ -147,7 +186,7 @@ namespace CatGames.CatVillage.Gameplay
             // 받아들인 탭만 걷던 길과 기다리던 것을 바꾼다.
             WalkAlongCellPath(region, start);
             _pendingInteractable = null;
-            _hasPendingUse = true;
+            _pendingUse = PendingUse.Farm;
             _pendingUseCell = tapped;
             _pendingUseRegion = region;
             return true;
@@ -195,21 +234,88 @@ namespace CatGames.CatVillage.Gameplay
             }
 
             // 받아들인 요청만 걷던 길과 기다리던 것을 바꾼다. 대상이 없는 칸이면 기다리던 상호작용이 지워지고, 기다리던 밭일은 언제나 지워진다.
+            // 드리운 줄도 받아들인 요청만 거둔다.
             WalkAlongCellPath(region, start);
             _pendingInteractable = interactable;
             ClearPendingUse();
+            _fishing.Cancel();
             return true;
         }
 
-        private static bool InReach(Vector2Int from, Vector2Int to)
+        private static bool InReach(Vector2Int from, Vector2Int to, int range)
         {
-            return Mathf.Max(Mathf.Abs(from.x - to.x), Mathf.Abs(from.y - to.y)) <= InteractRange;
+            return Mathf.Max(Mathf.Abs(from.x - to.x), Mathf.Abs(from.y - to.y)) <= range;
+        }
+
+        // 낚싯대를 고르고 물 칸을 탭했다. 닿으면 이 호출 안에서 드리우고, 아니면 그 칸에서 가장 가까운 걸을 수 있는 칸(물가)까지 걸어가서 드리운다.
+        private bool RequestCastAt(Region region, Vector2Int start, Vector2Int tapped)
+        {
+            if (InReach(start, tapped, CastRange))
+            {
+                // 받아들인 탭이므로 걷던 길과 기다리던 것을 지운다.
+                _mover.Stop();
+                _pendingInteractable = null;
+                ClearPendingUse();
+
+                // 결과와 무관하게 탭은 받아들여진 것이다 (가방이 가득 차 드리우지 못해도 그렇다).
+                _fishing.CastAt(tapped);
+                return true;
+            }
+
+            WalkGrid grid = region.WalkGrid;
+            if (!GridPathfinder.TryFindNearestWalkable(grid, tapped, start, MaxSnapRadius, out Vector2Int goal))
+            {
+                return false;
+            }
+
+            if (!_pathfinder.TryFindPath(grid, start, goal, _cellPath))
+            {
+                return false;
+            }
+
+            // 길을 자르지 않는다. 가는 길에 이미 닿아도 물가까지 간다.
+            WalkAlongCellPath(region, start);
+            _pendingInteractable = null;
+            _pendingUse = PendingUse.Cast;
+            _pendingUseCell = tapped;
+            _pendingUseRegion = region;
+            return true;
+        }
+
+        // 채집 자리에 난 것이 있는 칸을 탭했다. 닿으면 이 호출 안에서 줍고, 아니면 길에서 처음으로 닿는 칸까지 걸어가서 줍는다 (밭과 같다).
+        private bool RequestPickAt(Region region, Vector2Int start, Vector2Int tapped)
+        {
+            if (InReach(start, tapped, InteractRange))
+            {
+                // 받아들인 탭이므로 걷던 길과 기다리던 것을 지운다.
+                _mover.Stop();
+                _pendingInteractable = null;
+                ClearPendingUse();
+
+                // 결과와 무관하게 탭은 받아들여진 것이다 (가방이 가득 차 줍지 못해도 그렇다).
+                _forage.PickAt(tapped);
+                return true;
+            }
+
+            if (!_pathfinder.TryFindPath(region.WalkGrid, start, tapped, _cellPath))
+            {
+                return false;
+            }
+
+            // 자리는 걸을 수 있는 칸이지만 그 위에 올라서지 않고 이웃 칸에서 멈춘다.
+            TrimPathToReach(start, tapped);
+            WalkAlongCellPath(region, start);
+            _pendingInteractable = null;
+            _pendingUse = PendingUse.Forage;
+            _pendingUseCell = tapped;
+            _pendingUseRegion = region;
+            return true;
         }
 
         // _cellPath 를 target 에 처음 닿는 칸에서 자른다. 이미 닿아 있으면 걷지 않는다 (길을 비운다).
         private void TrimPathToReach(Vector2Int start, Vector2Int target)
         {
-            if (InReach(start, target))
+            if (InReach(start, target, InteractRange))
             {
                 _cellPath.Clear();
                 return;
@@ -217,7 +323,7 @@ namespace CatGames.CatVillage.Gameplay
 
             for (int i = 0; i < _cellPath.Count; i++)
             {
-                if (InReach(_cellPath[i], target))
+                if (InReach(_cellPath[i], target, InteractRange))
                 {
                     _cellPath.RemoveRange(i + 1, _cellPath.Count - i - 1);
                     return;
@@ -241,7 +347,7 @@ namespace CatGames.CatVillage.Gameplay
 
         private void ClearPendingUse()
         {
-            _hasPendingUse = false;
+            _pendingUse = PendingUse.None;
             _pendingUseCell = default;
             _pendingUseRegion = null;
         }
@@ -308,7 +414,7 @@ namespace CatGames.CatVillage.Gameplay
         {
             Interactable target = _pendingInteractable;
             _pendingInteractable = null;
-            bool hasUse = _hasPendingUse;
+            PendingUse use = _pendingUse;
             Vector2Int useCell = _pendingUseCell;
             Region useRegion = _pendingUseRegion;
             ClearPendingUse();
@@ -320,13 +426,26 @@ namespace CatGames.CatVillage.Gameplay
             }
 
             Vector2Int cell = region.WorldToCell(transform.position);
-            if (hasUse)
+            if (use != PendingUse.None)
             {
                 // 요청한 뒤에 지역이 바뀌었으면 하지 않는다. 파괴된 지역은 Unity null 이라 지금 지역과 같지 않다.
-                // 무엇을 할지는 FarmController 가 지금의 선택과 칸의 상태로 다시 판정한다. 할 일이 없으면 아무 일도 없다.
-                if (useRegion == region && InReach(cell, useCell))
+                if (useRegion != region)
+                {
+                    return;
+                }
+
+                // 무엇을 할지는 주인이 지금의 선택과 칸의 상태로 다시 판정한다. 할 일이 없으면 아무 일도 없다 (낚싯대를 내려놓았으면 드리우지 않는다).
+                if (use == PendingUse.Farm && InReach(cell, useCell, InteractRange))
                 {
                     _farm.UseAt(useCell);
+                }
+                else if (use == PendingUse.Cast && InReach(cell, useCell, CastRange))
+                {
+                    _fishing.CastAt(useCell);
+                }
+                else if (use == PendingUse.Forage && InReach(cell, useCell, InteractRange))
+                {
+                    _forage.PickAt(useCell);
                 }
 
                 return;
@@ -339,7 +458,7 @@ namespace CatGames.CatVillage.Gameplay
             }
 
             Vector2Int targetCell = region.WorldToCell(target.transform.position);
-            if (InReach(cell, targetCell))
+            if (InReach(cell, targetCell, InteractRange))
             {
                 target.Interact();
             }
