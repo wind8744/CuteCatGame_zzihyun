@@ -91,7 +91,7 @@ namespace CatGames.CatVillage.Editor
                     },
                     SlotIndoors = new[] { false, false, false, true },
                     LovedGiftIds = new[] { "Pumpkin" },
-                    LikedGiftIds = new[] { "Carrot", "Tomato" },
+                    LikedGiftIds = new[] { "Carrot", "Tomato", "Berry", "Carp" },
                     Lines = new[]
                     {
                         "Mmm... is it snack time yet?",
@@ -129,7 +129,7 @@ namespace CatGames.CatVillage.Editor
                     },
                     SlotIndoors = new[] { false, false, false, true },
                     LovedGiftIds = new[] { "Catnip" },
-                    LikedGiftIds = new[] { "Pumpkin", "Radish" },
+                    LikedGiftIds = new[] { "Pumpkin", "Radish", "Dandelion", "Pinecone" },
                     Lines = new[]
                     {
                         "Ooh, who are you? What's that?",
@@ -167,7 +167,7 @@ namespace CatGames.CatVillage.Editor
                     },
                     SlotIndoors = new[] { false, false, false, true },
                     LovedGiftIds = new[] { "Carrot" },
-                    LikedGiftIds = new[] { "Catnip", "Cabbage" },
+                    LikedGiftIds = new[] { "Catnip", "Cabbage", "Mushroom", "Smelt" },
                     Lines = new[]
                     {
                         "...Do I know you?",

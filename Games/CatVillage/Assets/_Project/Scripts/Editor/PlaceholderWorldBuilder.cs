@@ -64,11 +64,13 @@ namespace CatGames.CatVillage.Editor
             PlaceholderFarming.Validate();
             PlaceholderResidents.Validate(specs);
             PlaceholderSeasons.Validate();
+            PlaceholderWilds.Validate(specs);
 
             EnsureFolder(PlaceholderArt.TileSpritesFolder);
             EnsureFolder(PlaceholderArt.CatSpritesFolder);
             EnsureFolder(PlaceholderFarming.ItemIconsFolder);
             EnsureFolder(PlaceholderSeasons.WeatherSpritesFolder);
+            EnsureFolder(PlaceholderWilds.SpritesFolder);
             EnsureFolder(PlaceholderArt.TilesFolder);
             EnsureFolder(DataFolder);
             EnsureFolder(PlaceholderRegions.EnvironmentPrefabsFolder);
@@ -82,6 +84,7 @@ namespace CatGames.CatVillage.Editor
             PlaceholderFarming.FarmArt farmArt = PlaceholderFarming.BuildArt();
             PlaceholderResidents.BuildArt();
             PlaceholderSeasons.BuildArt();
+            PlaceholderWilds.BuildArt();
 
             var definitions = new List<RegionDefinition>();
             for (int i = 0; i < specs.Length; i++)
@@ -94,6 +97,9 @@ namespace CatGames.CatVillage.Editor
             BuildDaySettings();
             PlaceholderSeasons.BuildSettings();
             PlaceholderFarming.BuildDataAssets(farmArt);
+
+            // 물고기와 채집물의 정의는 아이템을 가리킨다. 주민의 선물 취향이 그 아이템을 읽으므로 주민보다 먼저 만든다.
+            PlaceholderWilds.BuildDataAssets();
 
             // 주민 정의는 아이템과 지역 정의를 가리킨다. 둘이 만들어진 뒤에 만든다.
             PlaceholderResidents.BuildDataAssets();
@@ -127,6 +133,7 @@ namespace CatGames.CatVillage.Editor
 
             // 흙 칸은 지도가 원본이다. 지역이 떠 있지 않아도 어느 칸이 밭인지 이 목록으로 안다.
             SetVector2IntArray(definition, "_soilCells", PlaceholderRegions.FindSoilCells(spec));
+            SetVector2IntArray(definition, "_waterCells", PlaceholderRegions.FindWaterCells(spec));
             return definition;
         }
 

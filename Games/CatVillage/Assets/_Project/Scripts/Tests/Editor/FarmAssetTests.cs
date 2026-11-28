@@ -44,7 +44,7 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string UnknownRegionId = "Moon";
         private const string UnknownId = "Ghost";
 
-        private const int ItemCount = 15;
+        private const int ItemCount = 26;
 
         // 낚싯대가 카탈로그에 놓인 자리와 그 id.
         private const int FishingRodIndex = 14;
@@ -80,6 +80,8 @@ namespace CatGames.CatVillage.Editor.Tests
                 "Hoe", "WateringCan", "CatnipSeeds", "CarrotSeeds", "PumpkinSeeds", "Catnip", "Carrot", "Pumpkin",
                 "TomatoSeeds", "RadishSeeds", "CabbageSeeds", "Tomato", "Radish", "Cabbage",
                 "FishingRod",
+                "Minnow", "Carp", "Catfish", "Trout", "Smelt",
+                "Dandelion", "Clover", "Berry", "Acorn", "Mushroom", "Pinecone",
             };
             ItemKind[] kinds =
             {
@@ -88,9 +90,19 @@ namespace CatGames.CatVillage.Editor.Tests
                 ItemKind.Seed, ItemKind.Seed, ItemKind.Seed,
                 ItemKind.Produce, ItemKind.Produce, ItemKind.Produce,
                 ItemKind.FishingRod,
+                ItemKind.Produce, ItemKind.Produce, ItemKind.Produce, ItemKind.Produce, ItemKind.Produce,
+                ItemKind.Produce, ItemKind.Produce, ItemKind.Produce, ItemKind.Produce, ItemKind.Produce, ItemKind.Produce,
             };
-            int[] maxStacks = { 1, 1, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 1 };
-            int[] startingCounts = { 1, 1, 6, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1 };
+            int[] maxStacks =
+            {
+                1, 1, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 1,
+                99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99,
+            };
+            int[] startingCounts =
+            {
+                1, 1, 6, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1,
+                0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            };
 
             ItemCatalog catalog = LoadCatalog();
 

@@ -38,6 +38,9 @@ namespace CatGames.CatVillage.Editor
         // 농사를 지을 수 있는 흙. 지도에 직접 적힌 이 글자의 칸이 지역 정의의 흙 칸 목록이 된다.
         private const char SoilSymbol = 's';
 
+        // 낚시할 수 있는 물. 지도에 직접 적힌 이 글자의 칸이 지역 정의의 물 칸 목록이 된다.
+        private const char WaterSymbol = 'w';
+
         // 밭 그림 두 층의 정렬 순서. 장애물(1) 위, 고양이(10) 아래다. 작물은 흙 위에 그린다.
         private const int FarmSoilSortingOrder = 2;
         private const int FarmCropsSortingOrder = 3;
@@ -114,7 +117,7 @@ namespace CatGames.CatVillage.Editor
                 case SoilSymbol:
                     ground = tiles.Soil;
                     return true;
-                case 'w':
+                case WaterSymbol:
                     ground = tiles.Grass;
                     obstacle = tiles.Water;
                     return true;
@@ -163,6 +166,29 @@ namespace CatGames.CatVillage.Editor
                 for (int x = 0; x < line.Length; x++)
                 {
                     if (line[x] == SoilSymbol)
+                    {
+                        cells.Add(new Vector2Int(x, y));
+                    }
+                }
+            }
+
+            return cells;
+        }
+
+        /// <summary>
+        /// 지도에 물 글자로 직접 적힌 칸. y 오름차순, 같은 y 안에서는 x 오름차순이다.
+        /// 프리팹의 Obstacles 에 칠해지는 물 타일의 칸과 같다.
+        /// </summary>
+        internal static List<Vector2Int> FindWaterCells(RegionSpec spec)
+        {
+            var cells = new List<Vector2Int>();
+            int height = spec.Rows.Length;
+            for (int y = 0; y < height; y++)
+            {
+                string line = spec.Rows[height - 1 - y];
+                for (int x = 0; x < line.Length; x++)
+                {
+                    if (line[x] == WaterSymbol)
                     {
                         cells.Add(new Vector2Int(x, y));
                     }
