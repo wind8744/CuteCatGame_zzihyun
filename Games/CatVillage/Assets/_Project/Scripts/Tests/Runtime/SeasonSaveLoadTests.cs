@@ -10,7 +10,7 @@ using NUnit.Framework;
 namespace CatGames.CatVillage.Tests
 {
     /// <summary>
-    /// 계절과 날씨가 저장에 새 상태를 더하지 않는지 Game 씬에서 확인한다: 저장은 여섯 섹션 그대로이고, 계절이 생기기 전의 저장이
+    /// 계절과 날씨가 저장에 새 상태를 더하지 않는지 Game 씬에서 확인한다: 저장은 여덟 섹션 그대로이고, 계절이 생기기 전의 저장이
     /// 그대로 읽히고, 큰 날짜의 저장에서 계절의 것이 전부 날짜로 되살아나고, 비가 준 물은 밭의 저장에 실려 다시 내리지 않는다. 전부 [정지] 다.
     /// </summary>
     public sealed class SeasonSaveLoadTests : SceneTestBase

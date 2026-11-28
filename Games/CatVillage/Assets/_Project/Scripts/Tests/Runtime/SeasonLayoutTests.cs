@@ -7,7 +7,7 @@ using TMPro;
 namespace CatGames.CatVillage.Tests
 {
     /// <summary>
-    /// 계절이 들어간 시계 글자와 일곱 줄짜리 정산 본문의 배치 실수를 화면을 보지 않고 잡는다. 전부 [정지] 다.
+    /// 계절이 들어간 시계 글자와 아홉 줄짜리 정산 본문의 배치 실수를 화면을 보지 않고 잡는다. 전부 [정지] 다.
     /// 비교는 EconomyLayoutTests 와 같은 방식이다: 포함과 위아래는 월드 모서리로, 글자는 그 자리에서 넣어 잰다.
     /// </summary>
     public sealed class SeasonLayoutTests : SceneTestBase
@@ -21,10 +21,10 @@ namespace CatGames.CatVillage.Tests
         private const string WidestClockText = "Summer 28  24:00";
         private const string WidestSummaryTitle = "Summer 28, Year 8929";
 
-        // 정산 본문이 가장 길 때: 강제 취침의 첫 줄, 수 줄 다섯, 계절이 바뀐 줄. 그동안 화면은 첫 줄, 수 줄 넷, 계절이 바뀐 줄이다.
+        // 정산 본문이 가장 길 때: 강제 취침의 첫 줄, 수 줄 일곱, 계절이 바뀐 줄. 그동안 화면은 첫 줄, 수 줄 넷, 계절이 바뀐 줄이다.
         private const string LongestSleepBody =
             "Dozed off. A neighbor carried you home.\nHarvested: 792\nCrops grew: 26\nOut of season: 26\n"
-            + "Shipped: 792\nEarned: 999999\nSummer has come.";
+            + "Foraged: 99\nFish caught: 99\nShipped: 792\nEarned: 999999\nSummer has come.";
         private const string LongestAwayBody =
             "3 days passed.\nCrops grew: 26\nOut of season: 26\nShipped: 792\nEarned: 999999\nSummer has come.";
 
@@ -55,7 +55,7 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator Summary_Body_FitsSevenLinesBetweenTitleAndHint()
+        public IEnumerator Summary_Body_FitsNineLinesBetweenTitleAndHint()
         {
             yield return LoadGameFrozen();
             Transform panel = SummaryPanel.transform;
@@ -72,7 +72,7 @@ namespace CatGames.CatVillage.Tests
             {
                 Canvas.ForceUpdateCanvases();
 
-                // 하루 정산의 가장 넓은 제목과 가장 긴 본문 (일곱 줄). 어느 줄도 접히지 않고 세로로 넘치지 않는다.
+                // 하루 정산의 가장 넓은 제목과 가장 긴 본문 (아홉 줄). 어느 줄도 접히지 않고 세로로 넘치지 않는다.
                 AssertTextFits(title, WidestSummaryTitle, DaySummaryName + "/" + TitleName);
                 AssertTextFits(body, LongestSleepBody, DaySummaryName + "/" + BodyName);
 

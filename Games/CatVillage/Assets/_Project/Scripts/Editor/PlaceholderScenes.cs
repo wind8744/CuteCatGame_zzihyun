@@ -853,7 +853,7 @@ namespace CatGames.CatVillage.Editor
         }
 
         // 하루 정산과 "그동안" 화면. 어두워진 화면 위에 글자만 띄우고 아무 데나 탭하면 닫힌다. 씬에는 꺼진 채로 저장한다.
-        // 본문에는 일곱 줄이 들어간다 (첫 줄, Harvested, Crops grew, Out of season, Shipped, Earned, 계절이 바뀐 줄). 제목의 아랫변과 힌트의 윗변 사이에 놓는다.
+        // 본문에는 아홉 줄이 들어간다 (첫 줄, Harvested, Crops grew, Out of season, Foraged, Fish caught, Shipped, Earned, 계절이 바뀐 줄). 제목의 아랫변과 힌트의 윗변 사이에 놓는다.
         private static ModalPanel CreateSummaryPanel(Transform parent, string name)
         {
             var panelObject = new GameObject(name, typeof(RectTransform));
@@ -871,8 +871,8 @@ namespace CatGames.CatVillage.Editor
 
             TextMeshProUGUI title = CreateText(panelObject.transform, "Title", "Spring 1, Year 1", 96f, Color.white,
                 new Vector2(0f, 310f), new Vector2(1400f, 140f));
-            TextMeshProUGUI body = CreateText(panelObject.transform, "Body", "Fell asleep at 22:00.", 52f, Color.white,
-                new Vector2(0f, 0f), new Vector2(1400f, 440f));
+            TextMeshProUGUI body = CreateText(panelObject.transform, "Body", "Fell asleep at 22:00.", 44f, Color.white,
+                new Vector2(0f, -5f), new Vector2(1400f, 470f));
             body.textWrappingMode = TextWrappingModes.Normal;
             CreateText(panelObject.transform, "Hint", "Tap to continue", 44f, Color.white,
                 new Vector2(0f, -290f), new Vector2(1000f, 80f));
