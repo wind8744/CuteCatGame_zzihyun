@@ -629,17 +629,19 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(count, Bag.GetCount(index), slot + " 의 수량");
         }
 
-        // 가방이 새 게임의 시작 물품 그대로다: 도구 둘, 씨앗 둘, 나머지는 빈 칸.
+        // 가방이 새 게임의 시작 물품 그대로다: 도구 둘, 씨앗 둘, 빈 칸 일곱, 끝 칸에 낚싯대.
         private void AssertStarterBag()
         {
             AssertSlot(HoeSlot, HoeItemId, StarterToolCount);
             AssertSlot(WateringCanSlot, WateringCanItemId, StarterToolCount);
             AssertSlot(CatnipSeedsSlot, CatnipSeedsItemId, StarterSeedCount);
             AssertSlot(CarrotSeedsSlot, CarrotSeedsItemId, StarterSeedCount);
-            for (int i = FirstExtraSlot; i < Bag.SlotCount; i++)
+            for (int i = FirstExtraSlot; i < PlayModeTestHelpers.RodSlot; i++)
             {
                 AssertSlot(i, NoItemId, EmptyCount);
             }
+
+            AssertSlot(PlayModeTestHelpers.RodSlot, PlayModeTestHelpers.RodItemId, StarterToolCount);
         }
 
         private static void AssertLine(DaySummary summary, int index, string label, string value)

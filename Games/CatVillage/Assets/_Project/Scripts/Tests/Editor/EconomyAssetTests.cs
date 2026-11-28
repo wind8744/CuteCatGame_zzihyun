@@ -46,7 +46,7 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string FromHomeSpawnId = "FromHome";
         private const string UnknownItemId = "Ghost";
 
-        private const int ItemCount = 14;
+        private const int ItemCount = 15;
         private const int SeedCount = 6;
         private const int MaxCoins = 999999;
         private const int AwayDaySeconds = 1800;
@@ -76,9 +76,10 @@ namespace CatGames.CatVillage.Editor.Tests
             {
                 "Hoe", "WateringCan", "CatnipSeeds", "CarrotSeeds", "PumpkinSeeds", "Catnip", "Carrot", "Pumpkin",
                 "TomatoSeeds", "RadishSeeds", "CabbageSeeds", "Tomato", "Radish", "Cabbage",
+                "FishingRod",
             };
-            int[] buyPrices = { 0, 0, 10, 20, 40, 0, 0, 0, 30, 15, 50, 0, 0, 0 };
-            int[] sellPrices = { 0, 0, 5, 10, 20, 25, 60, 130, 15, 7, 25, 100, 35, 170 };
+            int[] buyPrices = { 0, 0, 10, 20, 40, 0, 0, 0, 30, 15, 50, 0, 0, 0, 0 };
+            int[] sellPrices = { 0, 0, 5, 10, 20, 25, 60, 130, 15, 7, 25, 100, 35, 170, 0 };
 
             ItemCatalog catalog = LoadCatalog();
 
@@ -98,6 +99,7 @@ namespace CatGames.CatVillage.Editor.Tests
                 {
                     case ItemKind.Hoe:
                     case ItemKind.WateringCan:
+                    case ItemKind.FishingRod:
                         Assert.AreEqual(0, item.BuyPrice, "도구에 사는 값이 있다: " + item.Id);
                         Assert.AreEqual(0, item.SellPrice, "도구에 파는 값이 있다: " + item.Id);
                         break;

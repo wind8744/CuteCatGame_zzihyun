@@ -41,6 +41,13 @@ namespace CatGames.CatVillage.Tests
         private const float BottomCenterX = 0.5f;
         private const float BottomCenterY = 0f;
 
+        // 열두 칸의 판의 폭 (캔버스 단위. 128 × 11 + 120 + 24) 과 봐주는 오차.
+        private const float TwelveSlotBarWidth = 1552f;
+        private const float BarWidthTolerance = 0.5f;
+
+        // 판의 양옆에 남아야 하는 캔버스의 폭 (캔버스 단위).
+        private const float MinSideMargin = 16f;
+
         // 탭을 받는 것은 판 하나와 칸들뿐이다.
         private const int BarGraphicCount = 1;
 
@@ -72,7 +79,7 @@ namespace CatGames.CatVillage.Tests
             RectTransform bar = FindHudChild(HotbarName);
             Canvas.ForceUpdateCanvases();
 
-            Assert.AreEqual(PlayModeTestHelpers.BagSlotCount, bar.childCount, HotbarName + " 의 자식은 칸 여덟이어야 한다");
+            Assert.AreEqual(PlayModeTestHelpers.BagSlotCount, bar.childCount, HotbarName + " 의 자식은 칸 열둘이어야 한다");
             var barCorners = new Vector3[CornerCount];
             var corners = new Vector3[CornerCount];
             bar.GetWorldCorners(barCorners);
@@ -98,6 +105,41 @@ namespace CatGames.CatVillage.Tests
                 // 크기는 로컬 rect(캔버스 단위)로 잰다.
                 Assert.GreaterOrEqual(slot.rect.width, MinSlotSize, child.name + " 의 폭이 너무 좁다");
                 Assert.GreaterOrEqual(slot.rect.height, MinSlotSize, child.name + " 의 높이가 너무 낮다");
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Hotbar_TwelveSlots_FitInsideCanvasWithSideMargin()
+        {
+            // 배치 모드의 화면(4:3)이 가장 좁은 가로 화면이다.
+            yield return LoadGameFrozen();
+            RectTransform canvas = FindHudCanvas();
+            RectTransform bar = FindHudChild(HotbarName);
+            Canvas.ForceUpdateCanvases();
+
+            Assert.AreEqual(TwelveSlotBarWidth, bar.rect.width, BarWidthTolerance, HotbarName + " 의 판의 폭");
+
+            // 여백은 월드 모서리(화면 픽셀)의 차이를 캔버스의 배율로 나눠 캔버스 단위로 잰다.
+            var canvasCorners = new Vector3[CornerCount];
+            var barCorners = new Vector3[CornerCount];
+            canvas.GetWorldCorners(canvasCorners);
+            bar.GetWorldCorners(barCorners);
+            float scale = canvas.lossyScale.x;
+            Assert.Greater(scale, 0f, "전제: 캔버스의 배율이 0 보다 크다");
+            Assert.GreaterOrEqual(
+                (barCorners[BottomLeft].x - canvasCorners[BottomLeft].x) / scale, MinSideMargin, HotbarName + " 의 왼쪽 여백이 모자라다");
+            Assert.GreaterOrEqual(
+                (canvasCorners[TopRight].x - barCorners[TopRight].x) / scale, MinSideMargin, HotbarName + " 의 오른쪽 여백이 모자라다");
+
+            var corners = new Vector3[CornerCount];
+            float previousRight = barCorners[BottomLeft].x;
+            for (int i = 0; i < PlayModeTestHelpers.BagSlotCount; i++)
+            {
+                var slot = (RectTransform)FindChild(bar, SlotName(i));
+                slot.GetWorldCorners(corners);
+                AssertCornersInside(corners, barCorners, slot.name, HotbarName);
+                Assert.LessOrEqual(previousRight, corners[BottomLeft].x + LayoutTolerance, slot.name + " 이 앞의 칸과 겹친다");
+                previousRight = corners[TopRight].x;
             }
         }
 
@@ -158,7 +200,7 @@ namespace CatGames.CatVillage.Tests
                     "판과 칸이 아닌 것이 탭을 받는다: " + graphics[i].transform.parent.name + "/" + graphics[i].name);
             }
 
-            Assert.AreEqual(BarGraphicCount + PlayModeTestHelpers.BagSlotCount, receivingCount, "탭을 받는 것은 판 하나와 칸 여덟뿐이다");
+            Assert.AreEqual(BarGraphicCount + PlayModeTestHelpers.BagSlotCount, receivingCount, "탭을 받는 것은 판 하나와 칸 열둘뿐이다");
         }
 
         [UnityTest]

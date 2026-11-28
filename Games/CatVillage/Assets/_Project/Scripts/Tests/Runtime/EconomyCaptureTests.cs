@@ -202,10 +202,10 @@ namespace CatGames.CatVillage.Tests
             yield return DismissSummary();
         }
 
-        // 여덟 칸이 다 찬 가방. Catnip 씨앗의 묶음도 가득 차서 하나도 더 들어가지 않는다. 고른 칸은 없다.
+        // 빈 칸이 없는 가방 (아래 여덟 칸 뒤의 네 칸은 낚싯대다). Catnip 씨앗의 묶음도 가득 차서 하나도 더 들어가지 않는다. 고른 칸은 없다.
         private static string CreateFullBagJson()
         {
-            return PlayModeTestHelpers.InventoryJson(
+            return PlayModeTestHelpers.FullBagJson(
                 NoSelectedIndex,
                 PlayModeTestHelpers.SlotJson(HoeItemId, StarterToolCount),
                 PlayModeTestHelpers.SlotJson(WateringCanItemId, StarterToolCount),

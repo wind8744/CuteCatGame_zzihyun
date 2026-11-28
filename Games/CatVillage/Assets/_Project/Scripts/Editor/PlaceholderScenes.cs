@@ -33,7 +33,7 @@ namespace CatGames.CatVillage.Editor
         private const int FaderSortingOrder = 100;
 
         // 핫바 (캔버스 단위). 칸은 한 변 120, 칸 사이 틈 8 이고 판은 칸 줄보다 사방으로 12 크다.
-        // 여덟 칸이면 판이 1040 × 144, 칸의 가운데가 판의 가운데에서 -448 + 128 × 번호 다.
+        // 열두 칸이면 판이 1552 × 144, 칸의 가운데가 판의 가운데에서 -704 + 128 × 번호 다.
         private const float HotbarBottomMargin = 48f;
         private const float HotbarSlotSize = 120f;
         private const float HotbarSlotPitch = 128f;

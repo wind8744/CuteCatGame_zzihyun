@@ -533,10 +533,10 @@ namespace CatGames.CatVillage.Tests
             return Plot(FarmRegionId, _soil, CatnipCropId, CatnipDays, Dry);
         }
 
-        // 도구 둘과 씨앗 세 가지 뒤의 세 칸을 수확물로 채운 가방. 빈 칸이 없다. Catnip 의 수만 정하고 나머지 둘은 가득 채운다.
+        // 도구 둘과 씨앗 세 가지 뒤의 세 칸을 수확물로 채운 가방. 그 뒤의 네 칸은 낚싯대라 빈 칸이 없다. Catnip 의 수만 정하고 나머지 둘은 가득 채운다.
         private static string BagWithProduceJson(int catnipCount)
         {
-            return PlayModeTestHelpers.InventoryJson(
+            return PlayModeTestHelpers.FullBagJson(
                 Inventory.NoSelection,
                 PlayModeTestHelpers.SlotJson(HoeItemId, StarterToolCount),
                 PlayModeTestHelpers.SlotJson(WateringCanItemId, StarterToolCount),

@@ -40,7 +40,7 @@ namespace CatGames.CatVillage.Tests
         private const string ShippedSixLine = "Shipped: 6";
         private const string EarnedSixtyLine = "Earned: 60";
 
-        // 새 게임의 가방: 칸 0 호미, 1 물뿌리개, 2 Catnip 씨앗, 3 Carrot 씨앗, 4~7 빈 칸. 도구는 하나씩, 씨앗은 여섯 개씩이다.
+        // 새 게임의 가방: 칸 0 호미, 1 물뿌리개, 2 Catnip 씨앗, 3 Carrot 씨앗, 4~10 빈 칸, 11 낚싯대. 도구는 하나씩, 씨앗은 여섯 개씩이다.
         private const int HoeSlot = 0;
         private const int CarrotSeedsSlot = 3;
         private const int ToolCount = 1;
@@ -207,7 +207,7 @@ namespace CatGames.CatVillage.Tests
         [UnityTest]
         public IEnumerator ShipRequested_SeedFromBagFullOfSeeds_FreesSlotForHarvest()
         {
-            // 여덟 칸이 도구 둘과 씨앗 여섯 가지로 찬 가방과, 다 자란 Catnip 하나.
+            // 열두 칸이 도구 둘, 씨앗 여섯 가지, 낚싯대 넷으로 찬 가방과, 다 자란 Catnip 하나.
             yield return LoadGameWithEconomy(
                 true,
                 FarmRegionId,

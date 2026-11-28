@@ -13,6 +13,6 @@ MonoBehaviour:
   m_Name: SO_GameSettings_Main
   m_EditorClassIdentifier: CatGames.CatVillage::CatGames.CatVillage.Data.GameSettings
   _autoSaveSeconds: 30
-  _bagSlotCount: 8
+  _bagSlotCount: 12
   _noticeSeconds: 1.5
   _maxCoins: 999999

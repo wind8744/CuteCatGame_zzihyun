@@ -11,7 +11,7 @@ namespace CatGames.CatVillage.Editor
 {
     /// <summary>
     /// 농사와 경제의 임시 데이터와 그림. 아이템 표(값 포함)와 작물 표가 SO 에셋 값의 원본이고 (빌더는 실행할 때마다 모든 필드를 다시 쓴다),
-    /// 표의 검증, 작물 타일과 아이콘(아이템 열넷, 동전 하나) 그리기, 아이템·작물·카탈로그·게임 설정 에셋 만들기를 맡는다.
+    /// 표의 검증, 작물 타일과 아이콘(아이템 열다섯, 동전 하나) 그리기, 아이템·작물·카탈로그·게임 설정 에셋 만들기를 맡는다.
     /// 그림은 화면을 보지 않고 정한 출발값이다. 캡처를 보고 고칠 때는 에셋이 아니라 여기를 고치고 빌더를 다시 돌린다.
     /// </summary>
     internal static class PlaceholderFarming
@@ -25,7 +25,7 @@ namespace CatGames.CatVillage.Editor
         internal const string CoinIconPath = ItemIconsFolder + IconSpritePrefix + CoinIconName + PngExtension;
 
         /// <summary>가방(= 핫바)의 칸 수. SO_GameSettings_Main 과 Game 씬의 핫바 조립이 함께 쓴다.</summary>
-        internal const int BagSlotCount = 8;
+        internal const int BagSlotCount = 12;
 
         /// <summary>가게 창의 줄 수. Game 씬의 가게 창 조립과 표의 검증(계절마다 파는 씨앗의 수)이 함께 쓴다.</summary>
         internal const int ShopRowCount = 3;
@@ -82,6 +82,7 @@ namespace CatGames.CatVillage.Editor
                 new ItemSpec("Tomato", ItemKind.Produce, 99, 0, NoCrop, NoPrice, 100),
                 new ItemSpec("Radish", ItemKind.Produce, 99, 0, NoCrop, NoPrice, 35),
                 new ItemSpec("Cabbage", ItemKind.Produce, 99, 0, NoCrop, NoPrice, 170),
+                new ItemSpec("FishingRod", ItemKind.FishingRod, 1, 1, NoCrop, NoPrice, NoPrice),
             };
         }
 
@@ -141,7 +142,7 @@ namespace CatGames.CatVillage.Editor
             ValidateArt(items, crops, palettes);
         }
 
-        /// <summary>작물 타일 스물네 장, 아이템 아이콘 열네 장, 동전 아이콘 한 장을 만든다. Validate 를 통과한 표로만 부른다.</summary>
+        /// <summary>작물 타일 스물네 장, 아이템 아이콘 열다섯 장, 동전 아이콘 한 장을 만든다. Validate 를 통과한 표로만 부른다.</summary>
         internal static FarmArt BuildArt()
         {
             ItemSpec[] items = CreateItemSpecs();
@@ -463,7 +464,7 @@ namespace CatGames.CatVillage.Editor
             }
         }
 
-        // 그림을 메모리에만 그려 본다. 줄 그림의 크기가 틀리면 여기서 멈추고, 마흔세 장(갈린 흙, 물 준 흙, 작물 스물넷, 아이콘 열넷,
+        // 그림을 메모리에만 그려 본다. 줄 그림의 크기가 틀리면 여기서 멈추고, 마흔네 장(갈린 흙, 물 준 흙, 작물 스물넷, 아이콘 열다섯,
         // 출하 상자, 가게 좌판, 동전)이 서로 다른 그림인지 확인한다. 같은 그림이 둘이면 화면에서 단계나 아이템을 구분할 수 없다.
         private static void ValidateArt(ItemSpec[] items, CropSpec[] crops, CropPalette[] palettes)
         {
@@ -728,6 +729,9 @@ namespace CatGames.CatVillage.Editor
                     return PaintProduceIcon(palette.Fruit, palette.Leaf);
                 }
 
+                case ItemKind.FishingRod:
+                    return PaintFishingRodIcon();
+
                 default:
                     throw Invalid("아이콘을 그릴 수 없는 종류다: " + item.Id + " (" + item.Kind + ")");
             }
@@ -759,6 +763,38 @@ namespace CatGames.CatVillage.Editor
             return PaintRows(
                 "Hoe", rows, "ohb",
                 new[] { CreateOutlineColor(), new Color32(176, 132, 90, 255), new Color32(170, 178, 190, 255) });
+        }
+
+        // 왼쪽 아래에서 오른쪽 위로 가는 대, 끝에서 늘어진 줄, 줄 끝의 빨간 찌.
+        private static Color32[] PaintFishingRodIcon()
+        {
+            string[] rows =
+            {
+                "................",
+                "............ooo.",
+                "...........orro.",
+                "..........orrol.",
+                ".........orro.l.",
+                "........orro..l.",
+                ".......orro...l.",
+                "......orro...ff.",
+                ".....orro....ff.",
+                "....orro........",
+                "...orro.........",
+                "..orro..........",
+                ".orro...........",
+                "orro............",
+                "ooo.............",
+                "................",
+            };
+
+            return PaintRows(
+                "FishingRod", rows, "orlf",
+                new[]
+                {
+                    CreateOutlineColor(), new Color32(150, 105, 60, 255), new Color32(225, 225, 235, 255),
+                    new Color32(220, 70, 60, 255),
+                });
         }
 
         // 손잡이가 달린 몸통과 왼쪽 위로 뻗은 주둥이.

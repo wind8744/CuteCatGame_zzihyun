@@ -25,7 +25,7 @@ namespace CatGames.CatVillage.Editor.Tests
         private const int FourSlots = 4;
 
         // 실제 핫바의 칸 수. 가득 찬 가방에서 넣을 자리를 찾는 가장 긴 경로를 잰다.
-        private const int HotbarSlots = 8;
+        private const int HotbarSlots = 12;
 
         [Test]
         public void Constructor_ZeroSlots_Throws()
@@ -241,7 +241,7 @@ namespace CatGames.CatVillage.Editor.Tests
             bool canAdd = true;
             TestDelegate measured = () => { canAdd = bag.CanAdd(Seeds, 1, SeedMaxStack); };
             measured();
-            Assert.IsFalse(canAdd, "준비: 가방이 가득 차 있어야 여덟 칸을 전부 본다");
+            Assert.IsFalse(canAdd, "준비: 가방이 가득 차 있어야 열두 칸을 전부 본다");
             canAdd = true;
 
             Assert.That(measured, Is.Not.AllocatingGCMemory());

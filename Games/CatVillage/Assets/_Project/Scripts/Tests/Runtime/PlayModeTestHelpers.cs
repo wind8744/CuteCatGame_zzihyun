@@ -30,7 +30,16 @@ namespace CatGames.CatVillage.Tests
         public const int CaptureHeight = 750;
 
         /// <summary>가방(= 핫바)의 칸 수. SO_GameSettings_Main 의 값과 같다.</summary>
-        public const int BagSlotCount = 8;
+        public const int BagSlotCount = 12;
+
+        /// <summary>낚싯대의 아이템 id. 카탈로그 에셋의 값과 같다.</summary>
+        public const string RodItemId = "FishingRod";
+
+        /// <summary>새 게임에서 낚싯대가 놓이는 칸 (맨 끝 칸).</summary>
+        public const int RodSlot = BagSlotCount - 1;
+
+        /// <summary>세이브 섹션 "inventory" 의 지금 버전. 버전 1 은 가방이 여덟 칸이고 낚싯대가 없던 때다.</summary>
+        public const int InventorySectionVersion = 2;
 
         /// <summary>자리를 비운 하루로 세는 실제 시간(초). SO_DaySettings_Main 의 값과 같다.</summary>
         public const int AwayDaySeconds = 1800;
@@ -82,7 +91,8 @@ namespace CatGames.CatVillage.Tests
 
         private const float CaptureCanvasDistance = 1f;
 
-        // 새 게임의 가방(시작 물품): 도구 둘은 하나씩, 봄의 씨앗 둘(Catnip, Carrot)은 여섯 개씩, 나머지는 빈 칸. 카탈로그 에셋의 값과 같다.
+        // 새 게임의 가방(시작 물품): 도구 둘은 하나씩, 봄의 씨앗 둘(Catnip, Carrot)은 여섯 개씩, 맨 끝 칸에 낚싯대 하나, 나머지는 빈 칸.
+        // 카탈로그 에셋의 값과 같다.
         // 나머지 씨앗의 id 는 AllSeedsBagJson 이 쓴다.
         private const string HoeItemId = "Hoe";
         private const string WateringCanItemId = "WateringCan";
@@ -94,6 +104,15 @@ namespace CatGames.CatVillage.Tests
         private const string CabbageSeedsItemId = "CabbageSeeds";
         private const int StarterToolCount = 1;
         private const int StarterSeedCount = 6;
+
+        // "inventory" 섹션의 id. WriteSave 가 이 섹션만 InventorySectionVersion 으로 쓴다.
+        private const string InventorySectionId = "inventory";
+
+        // 가방 말고 모든 섹션의 버전, 그리고 WriteLegacySave 가 쓰는 버전.
+        private const int FirstSectionVersion = 1;
+
+        // 시작 물품 네 칸과 낚싯대의 칸 사이에 있는 빈 칸의 수. StarterBagJson 이 받을 수 있는 칸의 상한이다.
+        private const int StarterFreeSlotCount = 7;
 
         // "inventory" 섹션에서 고른 칸이 없다는 값.
         private const int NoSelectedIndex = -1;
@@ -226,14 +245,34 @@ namespace CatGames.CatVillage.Tests
             return assets[0];
         }
 
-        /// <summary>섹션들을 담은 정상 세이브 파일을 폴더에 만든다. sections 는 id 와 JSON 을 번갈아 준다.</summary>
+        /// <summary>
+        /// 섹션들을 담은 정상 세이브 파일을 폴더에 만든다. sections 는 id 와 JSON 을 번갈아 준다.
+        /// "inventory" 는 InventorySectionVersion 으로, 나머지는 버전 1 로 쓴다.
+        /// </summary>
         public static void WriteSave(string directory, long unixSeconds, params string[] sections)
         {
             Assert.AreEqual(0, sections.Length % 2, "sections 는 id 와 JSON 의 쌍이어야 한다");
             var saves = new SaveSystem(directory, () => unixSeconds);
             for (int i = 0; i < sections.Length; i += 2)
             {
-                saves.Register(new TestSaveable(sections[i], 1, sections[i + 1]));
+                int version = sections[i] == InventorySectionId ? InventorySectionVersion : FirstSectionVersion;
+                saves.Register(new TestSaveable(sections[i], version, sections[i + 1]));
+            }
+
+            Assert.IsTrue(saves.Save(), "세이브 파일을 심지 못했다");
+        }
+
+        /// <summary>
+        /// 모든 섹션을 버전 1 로 쓴 세이브 파일을 폴더에 만든다 (가방이 여덟 칸이고 낚싯대가 없던 때의 저장).
+        /// sections 는 id 와 JSON 을 번갈아 준다.
+        /// </summary>
+        public static void WriteLegacySave(string directory, long unixSeconds, params string[] sections)
+        {
+            Assert.AreEqual(0, sections.Length % 2, "sections 는 id 와 JSON 의 쌍이어야 한다");
+            var saves = new SaveSystem(directory, () => unixSeconds);
+            for (int i = 0; i < sections.Length; i += 2)
+            {
+                saves.Register(new TestSaveable(sections[i], FirstSectionVersion, sections[i + 1]));
             }
 
             Assert.IsTrue(saves.Save(), "세이브 파일을 심지 못했다");
@@ -290,15 +329,17 @@ namespace CatGames.CatVillage.Tests
                 + ",\"_cellY\":" + cellY.ToString(CultureInfo.InvariantCulture) + "}";
         }
 
-        /// <summary>세이브 섹션 "inventory" 버전 1 의 칸 하나. 빈 칸은 SlotJson("", 0) 이다.</summary>
+        /// <summary>세이브 섹션 "inventory" 버전 2 의 칸 하나 (버전 1 과 모양이 같다). 빈 칸은 SlotJson("", 0) 이다.</summary>
         public static string SlotJson(string itemId, int count)
         {
             return "{\"_itemId\":\"" + itemId + "\",\"_count\":" + count.ToString(CultureInfo.InvariantCulture) + "}";
         }
 
         /// <summary>
-        /// 세이브 섹션 "inventory" 버전 1 의 JSON. 칸은 SlotJson 으로 만들어 번호 순서로 준다.
+        /// 세이브 섹션 "inventory" 버전 2 의 JSON. 칸은 SlotJson 으로 만들어 번호 순서로 준다.
         /// BagSlotCount 보다 적으면 뒤를 빈 칸으로 채우고, 많으면 그대로 다 쓴다. 고른 칸이 없으면 selectedIndex 는 -1 이다.
+        /// 낚싯대는 넣지 않는다. 옛 골든의 여덟 칸 글자를 WriteSave 로 심으면 "칸이 여덟뿐인 버전 2"로 읽힌다
+        /// (낚싯대를 넣어 주지 않고 뒤 네 칸이 빈다). 진짜 버전 1 의 길은 BagTwelveTests 가 WriteLegacySave 로 본다.
         /// </summary>
         public static string InventoryJson(int selectedIndex, params string[] slotJsons)
         {
@@ -321,44 +362,51 @@ namespace CatGames.CatVillage.Tests
             return builder.ToString();
         }
 
-        /// <summary>새 게임의 가방(시작 물품)을 담은 "inventory" 섹션의 JSON. 고른 칸만 정한다.</summary>
+        /// <summary>
+        /// 새 게임의 가방(시작 물품 네 칸, 빈 칸 일곱, 끝 칸에 낚싯대)을 담은 "inventory" 섹션의 JSON. 고른 칸만 정한다.
+        /// </summary>
         public static string StarterInventoryJson(int selectedIndex)
         {
-            return InventoryJson(
-                selectedIndex,
-                SlotJson(HoeItemId, StarterToolCount),
-                SlotJson(WateringCanItemId, StarterToolCount),
-                SlotJson(CatnipSeedsItemId, StarterSeedCount),
-                SlotJson(CarrotSeedsItemId, StarterSeedCount));
+            return StarterJson(selectedIndex, null);
         }
 
         /// <summary>
         /// 시작 물품 네 칸 뒤에 받은 칸을 이은 "inventory" 섹션의 JSON. 칸은 SlotJson 으로 만든다. 고른 칸은 없다.
+        /// 끝 칸에는 새 게임처럼 낚싯대가 있다. 그래서 받는 칸은 일곱까지다.
         /// </summary>
         public static string StarterBagJson(params string[] extraSlotJsons)
         {
-            var slots = new List<string>
+            return StarterJson(NoSelectedIndex, extraSlotJsons);
+        }
+
+        /// <summary>
+        /// 빈 칸이 없는 가방을 담은 "inventory" 섹션의 JSON. 받은 칸 뒤의 남는 칸을 전부 낚싯대로 채운다
+        /// (도구는 출하·선물·구매·수확 어느 것과도 섞이지 않는다). 받은 칸에 빈 칸이 있으면 그 칸은 그대로 빈다.
+        /// </summary>
+        public static string FullBagJson(int selectedIndex, params string[] slotJsons)
+        {
+            int givenCount = slotJsons == null ? 0 : slotJsons.Length;
+            var slots = new List<string>();
+            for (int i = 0; i < givenCount; i++)
             {
-                SlotJson(HoeItemId, StarterToolCount),
-                SlotJson(WateringCanItemId, StarterToolCount),
-                SlotJson(CatnipSeedsItemId, StarterSeedCount),
-                SlotJson(CarrotSeedsItemId, StarterSeedCount),
-            };
-            if (extraSlotJsons != null)
-            {
-                slots.AddRange(extraSlotJsons);
+                slots.Add(slotJsons[i]);
             }
 
-            return InventoryJson(NoSelectedIndex, slots.ToArray());
+            for (int i = givenCount; i < BagSlotCount; i++)
+            {
+                slots.Add(SlotJson(RodItemId, StarterToolCount));
+            }
+
+            return InventoryJson(selectedIndex, slots.ToArray());
         }
 
         /// <summary>
         /// 호미, 물뿌리개, 씨앗 여섯 가지(Catnip, Carrot, Pumpkin, Tomato, Radish, Cabbage 순) 6개씩을 담은 "inventory" 섹션의 JSON.
-        /// 여덟 칸이 다 차고 고른 칸은 없다.
+        /// 그 여덟 칸 뒤의 네 칸은 낚싯대라 열두 칸이 다 차고 고른 칸은 없다.
         /// </summary>
         public static string AllSeedsBagJson()
         {
-            return InventoryJson(
+            return FullBagJson(
                 NoSelectedIndex,
                 SlotJson(HoeItemId, StarterToolCount),
                 SlotJson(WateringCanItemId, StarterToolCount),
@@ -368,6 +416,33 @@ namespace CatGames.CatVillage.Tests
                 SlotJson(TomatoSeedsItemId, StarterSeedCount),
                 SlotJson(RadishSeedsItemId, StarterSeedCount),
                 SlotJson(CabbageSeedsItemId, StarterSeedCount));
+        }
+
+        // 시작 물품 네 칸, 받은 칸, 빈 칸, 끝 칸의 낚싯대.
+        private static string StarterJson(int selectedIndex, string[] extraSlotJsons)
+        {
+            int extraCount = extraSlotJsons == null ? 0 : extraSlotJsons.Length;
+            Assert.LessOrEqual(
+                extraCount, StarterFreeSlotCount, "시작 물품과 낚싯대 사이에는 일곱 칸만 있다. 가득 찬 가방은 FullBagJson 으로 만든다");
+            var slots = new List<string>
+            {
+                SlotJson(HoeItemId, StarterToolCount),
+                SlotJson(WateringCanItemId, StarterToolCount),
+                SlotJson(CatnipSeedsItemId, StarterSeedCount),
+                SlotJson(CarrotSeedsItemId, StarterSeedCount),
+            };
+            for (int i = 0; i < extraCount; i++)
+            {
+                slots.Add(extraSlotJsons[i]);
+            }
+
+            while (slots.Count < RodSlot)
+            {
+                slots.Add(SlotJson(string.Empty, 0));
+            }
+
+            slots.Add(SlotJson(RodItemId, StarterToolCount));
+            return InventoryJson(selectedIndex, slots.ToArray());
         }
 
         /// <summary>
