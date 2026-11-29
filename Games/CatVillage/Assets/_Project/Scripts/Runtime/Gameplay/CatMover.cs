@@ -8,14 +8,19 @@ namespace CatGames.CatVillage.Gameplay
     public sealed class CatMover : MonoBehaviour
     {
         private const float FacingThreshold = 0.001f;
+        private const float NormalSpeedMultiplier = 1f;
 
         [SerializeField, Min(0.1f)] private float _speed = 4f;
         [SerializeField] private SpriteRenderer _sprite;
 
         private readonly List<Vector3> _waypoints = new List<Vector3>();
         private int _nextWaypoint;
+        private float _speedMultiplier = NormalSpeedMultiplier;
 
         public bool IsMoving => _nextWaypoint < _waypoints.Count;
+
+        /// <summary>걷는 속도에 곱하는 배율. 평소는 1 이다.</summary>
+        public float SpeedMultiplier => _speedMultiplier;
 
         /// <summary>마지막 경유지에 도착했을 때 호출된다. Stop 이나 Teleport 로 멈춘 경우에는 호출되지 않는다.</summary>
         public event Action Arrived;
@@ -27,7 +32,7 @@ namespace CatGames.CatVillage.Gameplay
                 return;
             }
 
-            float remaining = _speed * Time.deltaTime;
+            float remaining = _speed * _speedMultiplier * Time.deltaTime;
             Vector3 position = transform.position;
 
             while (remaining > 0f && _nextWaypoint < _waypoints.Count)
@@ -67,6 +72,18 @@ namespace CatGames.CatVillage.Gameplay
             _waypoints.Clear();
             _waypoints.AddRange(waypoints);
             _nextWaypoint = 0;
+        }
+
+        /// <summary>걷는 속도에 곱하는 배율을 정한다. 걷는 중에 바꾸면 다음 프레임부터 그 속도다. 길과 위치는 그대로다. 0 이하이거나 NaN 이거나 무한대면 ArgumentOutOfRangeException.</summary>
+        public void SetSpeedMultiplier(float multiplier)
+        {
+            // NaN 은 어떤 비교에도 false 라서 이 모양이어야 함께 걸러진다.
+            if (!(multiplier > 0f) || float.IsInfinity(multiplier))
+            {
+                throw new ArgumentOutOfRangeException(nameof(multiplier));
+            }
+
+            _speedMultiplier = multiplier;
         }
 
         public void Stop()

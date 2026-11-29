@@ -39,13 +39,11 @@ namespace CatGames.CatVillage.Tests
         // 요리 창 아래에서 탭을 받는 것의 수: 가림막 하나, Close 버튼 하나, Cook 버튼 여섯.
         private const int KitchenTapTargetCount = 8;
 
-        // 재료 칸과 버튼, 제목, 안내에 보일 수 있는 가장 넓은 글자.
+        // 재료 칸과 버튼, 제목에 보일 수 있는 가장 넓은 글자. 먹기의 안내 둘은 바탕 클래스의 EatenText, AlreadyFedText 다.
         private const string WidestCountText = "99/3";
         private const string CookText = "Cook";
         private const string CloseText = "Close";
         private const string TitleText = "Kitchen";
-        private const string EatenText = "Yum! Speed up";
-        private const string AlreadyFedText = "Already ate today";
 
         // 가장 길쭉한 화면(19.5:9)의 캔버스 높이와 가장 좁은 화면(4:3)의 캔버스 폭, 시계의 위 여백과 높이 (캔버스 단위).
         // 창의 윗변이 그 화면의 시계 아래에 놓이고 창의 폭이 그 화면에 들어가는지를 로컬 값으로 고정한다.

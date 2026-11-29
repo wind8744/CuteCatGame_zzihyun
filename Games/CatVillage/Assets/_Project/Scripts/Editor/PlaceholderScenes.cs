@@ -155,6 +155,10 @@ namespace CatGames.CatVillage.Editor
         private const float KitchenCookWidth = 190f;
         private const float KitchenCookHeight = 110f;
 
+        // 먹은 표시: 날씨 판의 왼변에서 이만큼 떨어진 정사각형 판 위에 그림 하나를 놓는다 (날씨 표시와 같은 크기).
+        private const float FedGap = 16f;
+        private const float FedIconSize = 56f;
+
         // 하루 정산 본문의 글자 크기. 열 줄이 제목과 힌트 사이의 상자(1400 × 470)에 들어가는 크기다.
         private const float SummaryBodyFontSize = 40f;
         private const string ResidentNamePrefix = "Resident_";
@@ -234,6 +238,7 @@ namespace CatGames.CatVillage.Editor
             RanchSettings ranchSettings = LoadRequiredAsset<RanchSettings>(PlaceholderRanch.SettingsAssetPath);
             Sprite heartSprite = LoadRequiredAsset<Sprite>(PlaceholderRanch.HeartSpritePath);
             CookingSettings cookingSettings = LoadRequiredAsset<CookingSettings>(PlaceholderCooking.SettingsAssetPath);
+            Sprite fedSprite = LoadRequiredAsset<Sprite>(PlaceholderCooking.FedIconPath);
 
             // 계절의 타일은 봄, 여름, 가을, 겨울 순이다 (Season 의 번호가 배열의 자리다).
             var grassTiles = new List<Object>();
@@ -388,6 +393,7 @@ namespace CatGames.CatVillage.Editor
             CreateClock(hud.transform, settings, seasons);
             WeatherHud weather = CreateWeather(hud.transform, clearIcon);
             CreateCoins(hud.transform, coinSprite);
+            CreateFed(hud.transform, fedSprite);
             CreateHotbar(hud.transform, catalog);
             ShopPanel shop = CreateShop(hud.transform, catalog, coinSprite, seasons);
             QuestBoardPanel questBoard = CreateQuestBoard(hud.transform, coinSprite);
@@ -416,6 +422,7 @@ namespace CatGames.CatVillage.Editor
             SetObject(controller, "_farm", farm);
             SetObject(controller, "_fishing", fishing);
             SetObject(controller, "_forage", forage);
+            SetObject(controller, "_cooking", cooking);
 
             SetObject(autoSave, "_settings", gameSettings);
 
@@ -471,6 +478,7 @@ namespace CatGames.CatVillage.Editor
             SetObject(cooking, "_settings", cookingSettings);
             SetObject(cooking, "_inventory", inventory);
             SetObject(cooking, "_kitchen", kitchen);
+            SetObject(cooking, "_player", player.GetComponent<CatMover>());
 
             SetObject(ranchController, "_settings", ranchSettings);
             SetObject(ranchController, "_world", worldController);
@@ -734,6 +742,40 @@ namespace CatGames.CatVillage.Editor
             icon.preserveAspect = true;
             icon.raycastTarget = false;
             Place(icon.rectTransform, Vector2.zero, new Vector2(WeatherIconSize, WeatherIconSize));
+            return hud;
+        }
+
+        // 날씨 판의 왼쪽 옆에 같은 높이로 놓이는 먹은 표시. Fed 는 늘 켜져 버스를 듣고, 반투명 판(Plate)과 그 위의 그림만 켰다 끈다.
+        // 판은 꺼진 채로 저장한다 (먹지 않은 것이 기본이다). 어느 것도 탭을 가리지 않는다.
+        private static FedHud CreateFed(Transform parent, Sprite fedSprite)
+        {
+            var fedObject = new GameObject("Fed", typeof(RectTransform));
+            fedObject.transform.SetParent(parent, false);
+
+            // 앵커는 시계와 같은 위 가운데고, 피벗은 오른쪽 위다. 그래서 x 가 화면의 가운데에서 오른변까지의 거리다.
+            var topCenter = new Vector2(0.5f, 1f);
+            var rect = (RectTransform)fedObject.transform;
+            rect.anchorMin = topCenter;
+            rect.anchorMax = topCenter;
+            rect.pivot = new Vector2(1f, 1f);
+            rect.anchoredPosition = new Vector2(
+                -(ClockWidth * 0.5f + WeatherGap + HudPlateHeight + FedGap), -HudTopMargin);
+            rect.sizeDelta = new Vector2(HudPlateHeight, HudPlateHeight);
+
+            var hud = fedObject.AddComponent<FedHud>();
+
+            Image plate = CreateImage(fedObject.transform, "Plate", new Color(0f, 0f, 0f, 0.45f));
+            plate.raycastTarget = false;
+            Stretch(plate.rectTransform);
+
+            Image icon = CreateImage(plate.transform, "Icon", Color.white);
+            icon.sprite = fedSprite;
+            icon.preserveAspect = true;
+            icon.raycastTarget = false;
+            Place(icon.rectTransform, Vector2.zero, new Vector2(FedIconSize, FedIconSize));
+
+            SetObject(hud, "_plate", plate.gameObject);
+            plate.gameObject.SetActive(false);
             return hud;
         }
 

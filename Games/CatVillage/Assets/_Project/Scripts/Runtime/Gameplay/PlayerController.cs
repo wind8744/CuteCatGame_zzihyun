@@ -12,6 +12,7 @@ namespace CatGames.CatVillage.Gameplay
     /// 아니면 닿는 칸까지만 걸어가서 한다. 밭일이 없으면 그 칸까지 걸어가고, 그 칸에 상호작용 대상이 있으면 옆까지 걸어가서 실행한다.
     /// 낚시 중의 탭은 걷지 않고 줄을 당긴다. 낚싯대를 고르고 물 칸을 탭하면 닿는 곳에서는 그 자리에서, 아니면 물가까지 걸어가서 드리운다.
     /// 채집 자리에 난 것이 있는 칸을 탭하면 무엇을 골랐든 닿는 곳에서는 그 자리에서, 아니면 닿는 칸까지 걸어가서 줍는다.
+    /// 요리를 고르고 자기 칸을 탭하면 걷지 않고 먹는다.
     /// 이 컴포넌트를 끄면 입력이 잠기고 걷던 것이 멈추고 드리운 줄이 거둬진다.
     /// 탭은 손가락마다 받는다. 한 손가락이 화면에 닿아 있어도 다른 손가락이 새로 닿으면 탭이고,
     /// 한 프레임에 여럿이 닿으면 닿은 순서대로 전부 처리한다.
@@ -37,6 +38,7 @@ namespace CatGames.CatVillage.Gameplay
         [SerializeField] private FarmController _farm;
         [SerializeField] private FishingController _fishing;
         [SerializeField] private ForageController _forage;
+        [SerializeField] private CookingController _cooking;
 
         private readonly GridPathfinder _pathfinder = new GridPathfinder();
         private readonly List<Vector2Int> _cellPath = new List<Vector2Int>();
@@ -156,6 +158,18 @@ namespace CatGames.CatVillage.Gameplay
                 if (_forage.CanPickAt(tapped))
                 {
                     return RequestPickAt(region, start, tapped);
+                }
+
+                // 요리를 고른 채 자기 칸을 탭하면 그 자리에서 먹는다. 그 칸에 다른 대상(같은 칸에 선 주민)이 있으면 그쪽이 먼저다.
+                // 자기 칸이 아니면 주인을 부르지도 않는다. 요리를 고르지 않았으면 아래의 평소의 이동이다.
+                if (tapped == start && _cooking.CanEat() && !region.TryGetInteractableAt(tapped, out Interactable _))
+                {
+                    // 받아들인 탭이므로 걷던 길과 기다리던 것을 지운다. 결과와 무관하게 탭은 받아들여진 것이다 (오늘 이미 먹었어도 그렇다).
+                    _mover.Stop();
+                    _pendingInteractable = null;
+                    ClearPendingUse();
+                    _cooking.EatSelected();
+                    return true;
                 }
 
                 // 할 일이 없는 칸은 평소의 이동이다 (침대와 포털 포함). 흙 위로도 그냥 걸어간다.

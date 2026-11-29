@@ -16,6 +16,7 @@ namespace CatGames.CatVillage.Editor
     internal static class PlaceholderCooking
     {
         internal const string SettingsAssetPath = PlaceholderWorldBuilder.DataFolder + "/SO_CookingSettings_Main.asset";
+        internal const string FedIconPath = PlaceholderFarming.ItemIconsFolder + "/SPR_Icon_Fed.png";
 
         /// <summary>요리 창의 줄 수. 레시피는 이보다 많을 수 없다.</summary>
         internal const int KitchenRowCount = 6;
@@ -153,6 +154,7 @@ namespace CatGames.CatVillage.Editor
         /// <summary>요리의 그림 가운데 아이템 아이콘이 아닌 것을 만든다. 아이콘 여섯은 PlaceholderFarming.BuildArt 가 다른 아이템과 함께 만든다.</summary>
         internal static void BuildArt()
         {
+            PlaceholderArt.CreateSprite(FedIconPath, PaintFedIcon());
         }
 
         /// <summary>레시피(SO_Recipe_*)와 요리의 수치(SO_CookingSettings_Main)의 에셋을 표의 값으로 다시 쓴다. 아이템 에셋이 먼저 있어야 한다.</summary>
@@ -413,6 +415,7 @@ namespace CatGames.CatVillage.Editor
 
         // 그림을 메모리에만 그려 본다. 요리의 아이콘이 서로 다른지 본다 (다른 아이템의 아이콘과 다른지는 PlaceholderFarming 이 본다).
         // 화덕은 그것이 놓이는 벽, 같은 방의 침대와 바닥, 그리고 같은 모양의 다른 대상(게시판, 좌판, 출하 상자)과 달라야 한다.
+        // 먹은 표시는 요리의 아이콘 여섯, 목장의 하트와 달라야 한다.
         private static void ValidateArt(DishSpec[] dishes)
         {
             Color32[] stove = PlaceholderArt.PaintStove();
@@ -438,6 +441,20 @@ namespace CatGames.CatVillage.Editor
                         throw Invalid("요리의 아이콘 둘이 같다: " + dishes[i].Id + ", " + dishes[other].Id);
                     }
                 }
+            }
+
+            Color32[] fed = PaintFedIcon();
+            for (int i = 0; i < paintings.Count; i++)
+            {
+                if (PlaceholderFarming.AreSamePixels(fed, paintings[i]))
+                {
+                    throw Invalid("먹은 표시의 그림이 요리의 아이콘과 같다: " + dishes[i].Id);
+                }
+            }
+
+            if (PlaceholderFarming.AreSamePixels(fed, PlaceholderRanch.PaintHeart()))
+            {
+                throw Invalid("먹은 표시의 그림이 목장의 하트와 같다");
             }
         }
 
@@ -535,6 +552,37 @@ namespace CatGames.CatVillage.Editor
         }
 
         // ------------------------------------------------------------------ 그림
+
+        /// <summary>먹은 날에 시계 줄에 뜨는 표시: 얕은 그릇과 그 위의 번개.</summary>
+        internal static Color32[] PaintFedIcon()
+        {
+            string[] rows =
+            {
+                "................",
+                ".........zz.....",
+                "........zz......",
+                ".......zz.......",
+                "......zzzzz.....",
+                ".........zz.....",
+                "........zz......",
+                ".......zz.......",
+                "......zz........",
+                "................",
+                "..bbbbbbbbbbbb..",
+                "..bbbbbbbbbbbb..",
+                "...bbbbbbbbbb...",
+                "....bbbbbbbb....",
+                "................",
+                "................",
+            };
+
+            return PlaceholderFarming.PaintRows(
+                "Icon_Fed", rows, "bz",
+                new[]
+                {
+                    new Color32(245, 245, 240, 255), new Color32(250, 215, 70, 255),
+                });
+        }
 
         // 왼쪽 아래에서 오른쪽 위로 가는 꼬치와 그 위의 물고기 둘.
         private static Color32[] PaintFishSkewerIcon()

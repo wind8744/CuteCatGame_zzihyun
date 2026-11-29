@@ -9,6 +9,7 @@ namespace CatGames.CatVillage.Editor.Tests
     /// <summary>
     /// 요리가 지키는 경계를 소스 글자로 확인한다: 가방은 빼고 넣을 뿐 요리의 뜻을 모른다.
     /// 요리 창은 DayCycle 의 흐름이고 잠그는 곳은 여전히 하나다. 요리의 스크립트에는 프레임마다 도는 메시지가 없다.
+    /// 저장하는 것은 정수 하나고, 탭의 길은 먹기의 주인만 알고, 걷기는 왜 빨라지는지 모른다.
     /// 주석에 적은 것도 센다 (주석과 코드를 가르지 않아야 검사가 단순하다). 경로는 Application.dataPath 에서만 얻는다.
     /// </summary>
     public sealed class CookingModelRulesTests
@@ -20,10 +21,16 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string CookingControllerPath = "Gameplay/CookingController.cs";
         private const string StovePath = "Gameplay/Stove.cs";
         private const string KitchenPanelPath = "UI/KitchenPanel.cs";
+        private const string FedHudPath = "UI/FedHud.cs";
+        private const string SaveDtoPath = "Gameplay/CookingSaveData.cs";
+        private const string PlayerControllerPath = "Gameplay/PlayerController.cs";
+        private const string CatMoverPath = "Gameplay/CatMover.cs";
 
         private const string LockInputStatement = "_player.enabled = false";
         private const string KitchenFlowWord = "Flow.Kitchen";
         private const string BoardFlowWord = "Flow.Board";
+        private const string CanEatCall = "_cooking.CanEat()";
+        private const string EatCall = "_cooking.EatSelected()";
 
         [Test]
         public void Inventory_Source_DoesNotKnowCooking()
@@ -52,12 +59,52 @@ namespace CatGames.CatVillage.Editor.Tests
         public void CookingScripts_Sources_HaveNoPerFrameMessages()
         {
             // 조리는 버튼을 누를 때만, 창은 열려 있는 동안의 흐름으로만 돈다.
-            string[] relativePaths = { CookingControllerPath, StovePath, KitchenPanelPath };
+            string[] relativePaths = { CookingControllerPath, StovePath, KitchenPanelPath, FedHudPath };
             string[] forbiddenWords = { "void Update", "void LateUpdate", "void FixedUpdate" };
 
             List<string> offenders = FindOffenders(relativePaths, forbiddenWords);
 
             Assert.IsEmpty(offenders, "요리의 스크립트에 프레임마다 도는 메시지가 있다 (주석 포함): " + string.Join(", ", offenders));
+        }
+
+        [Test]
+        public void SaveDto_Source_HoldsOnlyInts()
+        {
+            // 저장하는 것은 먹은 날짜 하나다. 먹은 상태와 속도는 날짜에서 나온다.
+            string[] relativePaths = { SaveDtoPath };
+            string[] forbiddenWords = { "float", "bool", "enum", "Vector2Int", "string", "List" };
+
+            List<string> offenders = FindOffenders(relativePaths, forbiddenWords);
+
+            Assert.IsEmpty(offenders, "저장 DTO 에 정수가 아닌 것이 있다 (주석 포함): " + string.Join(", ", offenders));
+        }
+
+        [Test]
+        public void PlayerController_Source_KnowsOnlyTheEatingOwner()
+        {
+            string[] relativePaths = { PlayerControllerPath };
+            string[] forbiddenWords = { "Recipe", "Kitchen", "Stove" };
+
+            List<string> offenders = FindOffenders(relativePaths, forbiddenWords);
+
+            Assert.IsEmpty(offenders, "탭의 길에 쓰지 않는 글자가 있다 (주석 포함): " + string.Join(", ", offenders));
+
+            // 먹기의 갈래는 하나다. 묻는 곳도 먹는 곳도 한 번씩이다.
+            string source = ReadSource(PlayerControllerPath);
+            Assert.AreEqual(1, CountOf(source, CanEatCall), "먹을 수 있는지 묻는 곳의 수: " + CanEatCall);
+            Assert.AreEqual(1, CountOf(source, EatCall), "먹는 곳의 수: " + EatCall);
+        }
+
+        [Test]
+        public void CatMover_Source_DoesNotKnowWhyItIsFaster()
+        {
+            // 걷는 것은 배율만 안다. 누가 왜 바꾸는지는 모른다.
+            string[] relativePaths = { CatMoverPath };
+            string[] forbiddenWords = { "Fed", "Cook", "Dish", "Services", "EventBus" };
+
+            List<string> offenders = FindOffenders(relativePaths, forbiddenWords);
+
+            Assert.IsEmpty(offenders, "걷기에 쓰지 않는 글자가 있다 (주석 포함): " + string.Join(", ", offenders));
         }
 
         private static int CountOf(string source, string word)

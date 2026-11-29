@@ -101,6 +101,13 @@ namespace CatGames.CatVillage.Tests
         // 요리를 만들었을 때의 안내. NoticeHud 의 글자와 같다.
         protected const string CookedText = "Cooked!";
 
+        // UI_Hud 아래의 먹은 표시.
+        protected const string FedName = "Fed";
+
+        // 요리를 먹었을 때와 오늘 이미 먹었을 때의 안내. NoticeHud 의 글자와 같다.
+        protected const string EatenText = "Yum! Speed up";
+        protected const string AlreadyFedText = "Already ate today";
+
         private const int TestFrameRate = 60;
         private const string TestDevicePrefix = "Test";
 
@@ -236,6 +243,9 @@ namespace CatGames.CatVillage.Tests
         /// <summary>레시피의 목록과 요리의 수치 (SO_CookingSettings_Main). 씬이 참조해 올라와 있는 것을 찾는다.</summary>
         protected CookingSettings CookingData { get; private set; }
 
+        /// <summary>시계 줄의 먹은 표시. 루트는 늘 켜져 있다.</summary>
+        protected FedHud FedDisplay { get; private set; }
+
         /// <summary>
         /// 화면을 가리는 막의 투명도 (ScreenFader 의 CanvasGroup.alpha). 걷혀 있으면 0, 다 가렸으면 1.
         /// BindGame 이 막을 찾아 두고 없으면 실패한다.
@@ -353,7 +363,7 @@ namespace CatGames.CatVillage.Tests
 
         /// <summary>
         /// 이미 떠 있는 Game 씬에서 World, Cycle, Player, Mover, Farm, Bag, Hotbar, Notice, Saver, Economy, Shop, CoinsDisplay,
-        /// Residents, ClockDisplay, Seasons, WeatherDisplay, Fishing, Wilds, Bobber, Alert, Forage, Quests, Board, Ranch, RanchData, Cooking, Kitchen, CookingData, 화면을 가리는 막, 두 패널과 DialoguePanel 을 찾고 첫 지역이 뜰 때까지 기다린다. 하나라도 없으면 실패한다.
+        /// Residents, ClockDisplay, Seasons, WeatherDisplay, Fishing, Wilds, Bobber, Alert, Forage, Quests, Board, Ranch, RanchData, Cooking, Kitchen, CookingData, FedDisplay, 화면을 가리는 막, 두 패널과 DialoguePanel 을 찾고 첫 지역이 뜰 때까지 기다린다. 하나라도 없으면 실패한다.
         /// </summary>
         protected IEnumerator BindGame()
         {
@@ -429,6 +439,10 @@ namespace CatGames.CatVillage.Tests
             Assert.IsNotNull(Cooking, "게임 씬에 CookingController 가 없다" + RebuildHint);
             Assert.IsNotNull(Kitchen, "게임 씬에 켜진 KitchenPanel 이 없다" + RebuildHint);
             CookingData = PlayModeTestHelpers.FindLoadedAsset<CookingSettings>();
+
+            // 먹은 표시도 빌더가 씬에 넣는다. 루트가 켜져 있고 판만 꺼져 있다.
+            FedDisplay = Object.FindAnyObjectByType<FedHud>();
+            Assert.IsNotNull(FedDisplay, "게임 씬에 켜진 FedHud 가 없다" + RebuildHint);
 
             ScreenFader fader = Object.FindAnyObjectByType<ScreenFader>();
             Assert.IsNotNull(fader, "게임 씬에 ScreenFader 가 없다");
@@ -752,6 +766,25 @@ namespace CatGames.CatVillage.Tests
         protected void AssertBagUnchanged(string[] snapshot, string message)
         {
             CollectionAssert.AreEqual(snapshot, SnapshotBag(), message);
+        }
+
+        /// <summary>고양이가 선 칸을 탭한다 (TapCell(PlayerCell)). 탭이 받아들여졌으면 true.</summary>
+        protected bool TapSelf()
+        {
+            return TapCell(PlayerCell);
+        }
+
+        /// <summary>
+        /// 평소의 잠: 침대에 도착한 것과 같은 요청(RequestSleep(false))을 내고, 확인 창이 뜨면 "잔다"를 눌러 정산 패널이 열릴 때까지 기다린다.
+        /// 강제 취침(SleepToSummary)과 다른 길이다. 고양이를 옮기지 않는다.
+        /// </summary>
+        protected IEnumerator SleepInBedToSummary()
+        {
+            RequestSleep(false);
+            yield return PlayModeTestHelpers.WaitUntil(
+                () => SleepConfirm.IsOpen, "잠 확인 창이 열림 (다른 흐름이나 지역 전환 중에 한 요청은 무시된다)");
+            PlayModeTestHelpers.Click(SleepConfirm, PrimaryButtonName);
+            yield return PlayModeTestHelpers.WaitUntil(() => SummaryPanel.IsOpen, "평소의 잠의 정산 패널이 열림");
         }
 
         /// <summary>정산 패널이 그동안 화면으로 열릴 때까지 기다린다 (SummaryPanel.IsOpen 이고 TitleText == AwayTitle).</summary>
