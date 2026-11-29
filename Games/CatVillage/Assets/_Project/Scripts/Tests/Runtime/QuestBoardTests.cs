@@ -68,10 +68,10 @@ namespace CatGames.CatVillage.Tests
         private const int CarrotInSecondSlot = 7;
         private const int CarrotLeftInSecondSlot = 3;
 
-        // 8번: 필요한 재화(500)보다 많은 재화와, 내고 남는 재화.
-        private const int PlentyOfCoins = 900;
-        private const int CoinsLeftOver = 400;
-        private const string CoinsLeftOverText = "400";
+        // 8번: 필요한 재화(500)보다 많은 재화와, 내고 남는 재화. 남는 재화로도 필요한 재화를 한 번 더 낼 수 있다.
+        private const int PlentyOfCoins = 1200;
+        private const int CoinsLeftOver = 700;
+        private const string CoinsLeftOverText = "700";
         private const string AllCoinsText = "500 / 500";
 
         // 9번: 필요한 재화에 하나 모자란 재화. 한 번에 낼 수 없으므로 한 푼도 나가지 않는다.
@@ -142,6 +142,14 @@ namespace CatGames.CatVillage.Tests
             // 시계가 다시 흐른다. 게임 2분의 실제 시간을 흘리면 정확히 2분이 넘어간다.
             Cycle.Advance(TwoGameMinutesSeconds);
             AssertClock(FirstDay, TwoMinutesAfterWake);
+
+            // 같은 씬에서 다시 열 수 있다. 앞번의 Close 가 남아 있으면 열자마자 닫힌다.
+            yield return OpenBoard();
+            yield return null;
+            Assert.IsTrue(Board.IsOpen, "닫은 뒤에 다시 연 게시판 창이 떠 있지 않다");
+            Assert.IsTrue(Cycle.IsBusy, "다시 연 게시판 창이 떠 있는데 흐름이 잠기지 않았다");
+
+            yield return CloseBoard();
         }
 
         [UnityTest]
@@ -269,6 +277,11 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(CoinsLeftOverText, CoinsDisplay.Text, "시계 옆의 재화 글자가 바뀌지 않았다");
             Assert.IsFalse(Quests.IsComplete, "아이템을 내지 않았는데 완수됐다");
             AssertNotice(DeliveredText);
+
+            // 재화는 이미 다 냈고 시작 가방에는 의뢰의 아이템이 없다. 남은 재화가 필요한 재화보다 많아도 더 나가지 않는다.
+            Assert.IsFalse(Quests.Deliver(), "더 낼 것이 없는데 납품이 true 다");
+            Assert.AreEqual(CoinsLeftOver, Economy.Coins, "재화를 다 낸 뒤의 납품이 지갑을 건드렸다");
+            Assert.AreEqual(PlayModeTestHelpers.QuestCoins, Quests.DeliveredCoins, "재화를 다 낸 뒤의 납품이 낸 재화를 바꿨다");
         }
 
         [UnityTest]
