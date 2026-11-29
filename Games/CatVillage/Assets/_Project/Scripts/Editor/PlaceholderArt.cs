@@ -55,6 +55,7 @@ namespace CatGames.CatVillage.Editor
                 ShopStall = CreateTile(ShopStallName, PaintShopStall()),
                 QuestBoard = CreateTile(QuestBoardName, PaintQuestBoard()),
                 GateClosed = CreateTile(GateClosedName, PaintGateClosed()),
+                Stove = CreateTile("Stove", PaintStove()),
             };
         }
 
@@ -369,7 +370,7 @@ namespace CatGames.CatVillage.Editor
         }
 
         // 나무 바닥. 네 줄마다 가로 이음선이 있고, 판자마다 세로 이음이 엇갈린다.
-        private static Color32[] PaintFloor()
+        internal static Color32[] PaintFloor()
         {
             var board = new Color32(222, 184, 135, 255);
             var seam = new Color32(196, 156, 110, 255);
@@ -394,7 +395,7 @@ namespace CatGames.CatVillage.Editor
         }
 
         // 실내 벽. 아래 세 줄은 걸레받이, 맨 윗줄은 살짝 어두운 띠.
-        private static Color32[] PaintInnerWall()
+        internal static Color32[] PaintInnerWall()
         {
             var wall = new Color32(250, 240, 220, 255);
             var baseboard = new Color32(170, 120, 90, 255);
@@ -414,7 +415,7 @@ namespace CatGames.CatVillage.Editor
         }
 
         // 위에서 내려다본 침대. 바닥 타일 위에 겹쳐 그리므로 둘레는 투명하다. 베개가 위쪽이다.
-        private static Color32[] PaintBed()
+        internal static Color32[] PaintBed()
         {
             var clear = new Color32(0, 0, 0, 0);
             var frame = new Color32(150, 104, 72, 255);
@@ -590,6 +591,45 @@ namespace CatGames.CatVillage.Editor
             return pixels;
         }
 
+        /// <summary>화덕. 집의 실내 벽 자리에 놓이므로 바탕은 실내 벽이다. 잿빛 몸통의 아래 가운데에 아궁이가 있고 그 안에 불이 타고 있다.</summary>
+        internal static Color32[] PaintStove()
+        {
+            var body = new Color32(70, 70, 78, 255);
+            var top = new Color32(170, 170, 178, 255);
+            var mouth = new Color32(35, 30, 30, 255);
+            var fire = new Color32(240, 140, 50, 255);
+            var fireCore = new Color32(250, 215, 90, 255);
+            Color32[] pixels = PaintInnerWall();
+            for (int y = 1; y <= 11; y++)
+            {
+                for (int x = 2; x <= 13; x++)
+                {
+                    SetPixel(pixels, x, y, y == 11 ? top : body);
+                }
+            }
+
+            for (int y = 2; y <= 6; y++)
+            {
+                for (int x = 5; x <= 10; x++)
+                {
+                    SetPixel(pixels, x, y, mouth);
+                }
+            }
+
+            for (int y = 2; y <= 4; y++)
+            {
+                for (int x = 6; x <= 9; x++)
+                {
+                    SetPixel(pixels, x, y, fire);
+                }
+            }
+
+            // 불의 속: 가운데의 두 픽셀.
+            SetPixel(pixels, 7, 2, fireCore);
+            SetPixel(pixels, 8, 2, fireCore);
+            return pixels;
+        }
+
         /// <summary>
         /// 닫힌 문. 포털의 바닥을 완전히 덮으므로 바탕은 봄의 풀 색이다 (불투명). 갈색 널빤지 둘이 X 자로 길을 막고 있다.
         /// 문이 열리면 이 타일이 치워지고 밑의 포털 타일이 보인다.
@@ -732,6 +772,7 @@ namespace CatGames.CatVillage.Editor
             public Tile ShopStall { get; set; }
             public Tile QuestBoard { get; set; }
             public Tile GateClosed { get; set; }
+            public Tile Stove { get; set; }
         }
     }
 }

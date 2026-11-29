@@ -412,8 +412,17 @@ namespace CatGames.CatVillage.Editor
         }
 
         // 그림을 메모리에만 그려 본다. 요리의 아이콘이 서로 다른지 본다 (다른 아이템의 아이콘과 다른지는 PlaceholderFarming 이 본다).
+        // 화덕은 그것이 놓이는 벽, 같은 방의 침대와 바닥, 그리고 같은 모양의 다른 대상(게시판, 좌판, 출하 상자)과 달라야 한다.
         private static void ValidateArt(DishSpec[] dishes)
         {
+            Color32[] stove = PlaceholderArt.PaintStove();
+            RequireStoveDiffers(stove, PlaceholderArt.PaintInnerWall(), "InnerWall");
+            RequireStoveDiffers(stove, PlaceholderArt.PaintBed(), "Bed");
+            RequireStoveDiffers(stove, PlaceholderArt.PaintFloor(), "Floor");
+            RequireStoveDiffers(stove, PlaceholderArt.PaintQuestBoard(), "QuestBoard");
+            RequireStoveDiffers(stove, PlaceholderArt.PaintShopStall(), "ShopStall");
+            RequireStoveDiffers(stove, PlaceholderArt.PaintShippingBin(), "ShippingBin");
+
             var paintings = new List<Color32[]>();
             for (int i = 0; i < dishes.Length; i++)
             {
@@ -429,6 +438,14 @@ namespace CatGames.CatVillage.Editor
                         throw Invalid("요리의 아이콘 둘이 같다: " + dishes[i].Id + ", " + dishes[other].Id);
                     }
                 }
+            }
+        }
+
+        private static void RequireStoveDiffers(Color32[] stove, Color32[] other, string otherName)
+        {
+            if (PlaceholderFarming.AreSamePixels(stove, other))
+            {
+                throw Invalid("화덕의 타일이 다른 타일과 같다: " + otherName);
             }
         }
 

@@ -9,7 +9,7 @@ using TMPro;
 namespace CatGames.CatVillage.UI
 {
     /// <summary>
-    /// 핫바 위에 잠깐 뜨는 안내. 가방이 가득 차 넣지 못했을 때(수확, 구매), 출하했을 때, 지금 계절에 심을 수 없는 씨앗을 썼을 때, 물고기를 잡았거나 놓쳤을 때 글자를 보이고, 실제 시간으로 잰 뒤 숨긴다.
+    /// 핫바 위에 잠깐 뜨는 안내. 가방이 가득 차 넣지 못했을 때(수확, 구매), 출하했을 때, 지금 계절에 심을 수 없는 씨앗을 썼을 때, 물고기를 잡았거나 놓쳤을 때, 요리를 만들었을 때 글자를 보이고, 실제 시간으로 잰 뒤 숨긴다.
     /// 이 컴포넌트는 늘 켜져 버스를 듣고, 글자가 든 판만 켰다 끈다.
     /// </summary>
     public sealed class NoticeHud : MonoBehaviour
@@ -23,6 +23,7 @@ namespace CatGames.CatVillage.UI
         private const string DeliveredText = "Delivered!";
         private const string NothingToDeliverText = "Nothing to deliver";
         private const string QuestCompletedText = "Barn restored!";
+        private const string CookedText = "Cooked!";
 
         [SerializeField] private GameObject _plate;
         [SerializeField] private TMP_Text _label;
@@ -50,6 +51,7 @@ namespace CatGames.CatVillage.UI
             _bus.Subscribe<FishCaught>(OnFishCaught);
             _bus.Subscribe<FishEscaped>(OnFishEscaped);
             _bus.Subscribe<QuestDelivered>(OnQuestDelivered);
+            _bus.Subscribe<DishCooked>(OnDishCooked);
         }
 
         private void Update()
@@ -66,6 +68,7 @@ namespace CatGames.CatVillage.UI
             _bus.Unsubscribe<FishCaught>(OnFishCaught);
             _bus.Unsubscribe<FishEscaped>(OnFishEscaped);
             _bus.Unsubscribe<QuestDelivered>(OnQuestDelivered);
+            _bus.Unsubscribe<DishCooked>(OnDishCooked);
         }
 
         /// <summary>
@@ -131,6 +134,11 @@ namespace CatGames.CatVillage.UI
             {
                 Show(NothingToDeliverText);
             }
+        }
+
+        private void OnDishCooked(DishCooked message)
+        {
+            Show(CookedText);
         }
 
         // 글자 -> 판 켜기 -> 남은 시간. 떠 있는 중에 다시 오면 글자를 바꾸고 시간을 처음부터 다시 잰다.

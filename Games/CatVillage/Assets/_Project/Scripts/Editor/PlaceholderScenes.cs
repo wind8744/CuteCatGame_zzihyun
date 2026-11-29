@@ -125,6 +125,36 @@ namespace CatGames.CatVillage.Editor
         private const float QuestFontSize = 52f;
         private const string QuestEmptyProgress = "0 / 0";
 
+        // 요리 창. 가게 창과 같은 아랫변과 높이(ShopWindowHeight)고 폭만 넓다. 줄은 두 칸씩 세 줄이다 (줄의 y 는 ShopFirstRowY 에서 ShopRowPitch 씩).
+        // 칸 안의 좌표는 칸의 가운데가 원점이다: 왼쪽부터 요리 아이콘, 재료 칸 셋(아이콘과 "가진 수/필요 수"), Cook 버튼.
+        private const string CookingRootName = "Cooking";
+        private const string KitchenRowNamePrefix = "Row";
+        private const string KitchenIngredientNamePrefix = "Ingredient";
+        private const int KitchenColumnCount = 2;
+        private const float KitchenWindowWidth = 1540f;
+        private const float KitchenTitleX = -590f;
+        private const float KitchenCloseX = 630f;
+        private const float KitchenLeftColumnX = -380f;
+        private const float KitchenColumnPitch = 760f;
+        private const float KitchenCellWidth = 740f;
+        private const float KitchenCellHeight = 120f;
+        private const float KitchenDishX = -314f;
+        private const float KitchenDishIconSize = 96f;
+        private const float KitchenFirstSlotX = -182f;
+        private const float KitchenSlotPitch = 140f;
+        private const float KitchenSlotWidth = 140f;
+        private const float KitchenSlotHeight = 100f;
+        private const float KitchenIngredientIconX = -40f;
+        private const float KitchenIngredientIconSize = 60f;
+        private const float KitchenCountX = 32f;
+        private const float KitchenCountWidth = 76f;
+        private const float KitchenCountHeight = 60f;
+        private const float KitchenCountFontSize = 36f;
+        private const string KitchenEmptyCount = "0/0";
+        private const float KitchenCookX = 265f;
+        private const float KitchenCookWidth = 190f;
+        private const float KitchenCookHeight = 110f;
+
         // 하루 정산 본문의 글자 크기. 열 줄이 제목과 힌트 사이의 상자(1400 × 470)에 들어가는 크기다.
         private const float SummaryBodyFontSize = 40f;
         private const string ResidentNamePrefix = "Resident_";
@@ -203,6 +233,7 @@ namespace CatGames.CatVillage.Editor
             QuestDefinition quest = LoadRequiredAsset<QuestDefinition>(PlaceholderRanch.QuestAssetPath);
             RanchSettings ranchSettings = LoadRequiredAsset<RanchSettings>(PlaceholderRanch.SettingsAssetPath);
             Sprite heartSprite = LoadRequiredAsset<Sprite>(PlaceholderRanch.HeartSpritePath);
+            CookingSettings cookingSettings = LoadRequiredAsset<CookingSettings>(PlaceholderCooking.SettingsAssetPath);
 
             // 계절의 타일은 봄, 여름, 가을, 겨울 순이다 (Season 의 번호가 배열의 자리다).
             var grassTiles = new List<Object>();
@@ -243,6 +274,7 @@ namespace CatGames.CatVillage.Editor
             RemoveRoot(scene, ForagingRootName);
             RemoveRoot(scene, QuestsRootName);
             RemoveRoot(scene, RanchRootName);
+            RemoveRoot(scene, CookingRootName);
             RemoveRoot(scene, "UI_Hud");
             RemoveRoot(scene, "EventSystem");
 
@@ -268,7 +300,7 @@ namespace CatGames.CatVillage.Editor
             SetObject(dayNight, "_camera", camera);
             SetObject(dayNight, "_seasons", seasons);
 
-            // 루트는 GameSession, P_CatPlayer, World, DayCycle, Farming, Economy, Residents, Fishing, Foraging, Quests, Ranch, UI_Hud, EventSystem 순서로 만든다.
+            // 루트는 GameSession, P_CatPlayer, World, DayCycle, Farming, Economy, Residents, Fishing, Foraging, Quests, Ranch, Cooking, UI_Hud, EventSystem 순서로 만든다.
             var sessionObject = new GameObject("GameSession");
             sessionObject.AddComponent<GameSession>();
 
@@ -341,10 +373,15 @@ namespace CatGames.CatVillage.Editor
                 ranchProducts.Add(CreateAnimalProduct(ranchObject.transform, i, ranchController));
             }
 
+            // 요리의 주인. 화덕은 지역 프리팹(Home)에 있고 레시피와 요리 창의 내용은 여기서 나온다.
+            var cookingObject = new GameObject(CookingRootName);
+            var cooking = cookingObject.AddComponent<CookingController>();
+
             // 자식 순서가 그리는 순서다. 떨어지는 무늬는 맨 아래에 그려진다. 시계, 날씨, 재화, 핫바, 가게 창, 안내, 대사 창은 페이더에 함께 가려지고, 두 패널은 페이더 위에 그려진다.
             // 그래서 지역 전환과 잠자기 흐름 중에는 핫바가 눌리지 않는다 (페이더와 패널이 그 위에서 탭을 가로챈다).
             // 가게 창은 핫바 위, 안내 아래다: 창의 Blocker 가 핫바와 월드 탭을 가로채고, 가게에서 뜬 안내는 창 위에 그려진다.
             // 게시판 창은 가게 창과 같은 자리다 (둘은 함께 뜨지 않는다). 가게 창 다음, 안내 앞에 둔다.
+            // 요리 창은 게시판 창과 같은 자리다 (둘은 함께 뜨지 않는다). 게시판 창 다음, 안내 앞에 둔다.
             // 대사 창은 안내 위다: 화면 전체의 버튼이 핫바와 월드 탭을 가로챈다.
             GameObject hud = CreateCanvas("UI_Hud", FaderSortingOrder);
             RawImage weatherPattern = CreateWeatherOverlay(hud.transform, rainOverlay);
@@ -354,6 +391,7 @@ namespace CatGames.CatVillage.Editor
             CreateHotbar(hud.transform, catalog);
             ShopPanel shop = CreateShop(hud.transform, catalog, coinSprite, seasons);
             QuestBoardPanel questBoard = CreateQuestBoard(hud.transform, coinSprite);
+            KitchenPanel kitchen = CreateKitchen(hud.transform);
             CreateNotice(hud.transform, gameSettings);
             ModalPanel dialogue = CreateDialoguePanel(hud.transform, "UI_Dialogue");
 
@@ -423,11 +461,16 @@ namespace CatGames.CatVillage.Editor
             SetObject(dayCycle, "_residents", residentController);
             SetObject(dayCycle, "_seasons", seasons);
             SetObject(dayCycle, "_quests", questController);
+            SetObject(dayCycle, "_cooking", cooking);
 
             SetObject(questController, "_quest", quest);
             SetObject(questController, "_inventory", inventory);
             SetObject(questController, "_economy", economy);
             SetObject(questController, "_board", questBoard);
+
+            SetObject(cooking, "_settings", cookingSettings);
+            SetObject(cooking, "_inventory", inventory);
+            SetObject(cooking, "_kitchen", kitchen);
 
             SetObject(ranchController, "_settings", ranchSettings);
             SetObject(ranchController, "_world", worldController);
@@ -973,6 +1016,119 @@ namespace CatGames.CatVillage.Editor
             SetObjectArray(panel, "_rowIcons", rowIcons);
             SetObjectArray(panel, "_rowCounts", rowCounts);
             SetObject(panel, "_coinsCount", coinsCount);
+
+            contentObject.SetActive(false);
+            return panel;
+        }
+
+        // 요리 창. 게시판 창과 같은 뼈대, 같은 아랫변, 같은 높이고 폭만 넓다. UI_Kitchen 은 늘 켜져 있고 창의 내용인 Content 만 꺼진 채로 저장한다.
+        // 떠 있는 동안 Blocker 가 핫바와 월드 탭을 막는다. 탭을 받는 것은 Blocker, Close 버튼, 줄마다의 Cook 버튼뿐이다.
+        // 줄의 아이콘과 수는 CookingController 가 창을 띄울 때 넣는다. 씬에 저장되는 글자는 "0/0" 이다.
+        private static KitchenPanel CreateKitchen(Transform parent)
+        {
+            var textColor = new Color32(92, 64, 51, 255);
+            var plateColor = new Color32(255, 250, 240, 255);
+
+            // 안내의 윗변. CreateNotice 가 안내를 놓는 자리와 같은 식이다.
+            float noticeTop = HotbarBottomMargin + HotbarSlotSize + HotbarPadding * 2f + NoticeGap + NoticeHeight;
+
+            var kitchenObject = new GameObject("UI_Kitchen", typeof(RectTransform));
+            kitchenObject.transform.SetParent(parent, false);
+            Stretch((RectTransform)kitchenObject.transform);
+            var panel = kitchenObject.AddComponent<KitchenPanel>();
+
+            var contentObject = new GameObject("Content", typeof(RectTransform));
+            contentObject.transform.SetParent(kitchenObject.transform, false);
+            Stretch((RectTransform)contentObject.transform);
+
+            Image blocker = CreateImage(contentObject.transform, "Blocker", new Color(0f, 0f, 0f, 0.5f));
+            Stretch(blocker.rectTransform);
+            blocker.raycastTarget = true;
+
+            Image window = CreateImage(contentObject.transform, "Window", new Color32(255, 236, 210, 255));
+            window.raycastTarget = false;
+            PlaceAt(
+                window.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, noticeTop + ShopWindowGap),
+                new Vector2(KitchenWindowWidth, ShopWindowHeight));
+
+            CreateText(window.transform, "Title", "Kitchen", 56f, textColor,
+                new Vector2(KitchenTitleX, ShopHeaderY), new Vector2(320f, 96f));
+
+            Button closeButton = CreateButton(window.transform, "CloseButton", "Close",
+                new Vector2(KitchenCloseX, ShopHeaderY), new Vector2(240f, 96f));
+
+            // 재료 칸은 줄마다 셋씩 한 목록에 잇는다 (줄 * 한 줄의 칸 수 + 칸). KitchenPanel 이 이 번호로 찾는다.
+            var rows = new List<Object>();
+            var rowIcons = new List<Object>();
+            var rowCookButtons = new List<Object>();
+            var ingredientSlots = new List<Object>();
+            var ingredientIcons = new List<Object>();
+            var ingredientCounts = new List<Object>();
+            for (int i = 0; i < PlaceholderCooking.KitchenRowCount; i++)
+            {
+                Image row = CreateImage(window.transform, KitchenRowNamePrefix + i, plateColor);
+                row.raycastTarget = false;
+                Place(
+                    row.rectTransform,
+                    new Vector2(
+                        KitchenLeftColumnX + KitchenColumnPitch * (i % KitchenColumnCount),
+                        ShopFirstRowY - ShopRowPitch * (i / KitchenColumnCount)),
+                    new Vector2(KitchenCellWidth, KitchenCellHeight));
+
+                // 16 픽셀 그림을 6배로 그린다. 그림은 KitchenPanel 이 넣는다.
+                Image dish = CreateImage(row.transform, "Dish", Color.white);
+                Place(dish.rectTransform, new Vector2(KitchenDishX, 0f), new Vector2(KitchenDishIconSize, KitchenDishIconSize));
+                dish.preserveAspect = true;
+                dish.raycastTarget = false;
+
+                for (int k = 0; k < PlaceholderCooking.KitchenIngredientSlots; k++)
+                {
+                    // 칸은 그림이 없는 빈 틀이다. 켜고 끄는 단위일 뿐이고 탭을 받지 않는다.
+                    var slotObject = new GameObject(KitchenIngredientNamePrefix + k, typeof(RectTransform));
+                    slotObject.transform.SetParent(row.transform, false);
+                    Place(
+                        (RectTransform)slotObject.transform,
+                        new Vector2(KitchenFirstSlotX + KitchenSlotPitch * k, 0f),
+                        new Vector2(KitchenSlotWidth, KitchenSlotHeight));
+
+                    // CreateImage 는 탭을 받는 채로 만든다. 끄지 않으면 재료의 그림이 Blocker 대신 탭을 받는다.
+                    Image icon = CreateImage(slotObject.transform, "Icon", Color.white);
+                    Place(
+                        icon.rectTransform, new Vector2(KitchenIngredientIconX, 0f),
+                        new Vector2(KitchenIngredientIconSize, KitchenIngredientIconSize));
+                    icon.preserveAspect = true;
+                    icon.raycastTarget = false;
+
+                    TextMeshProUGUI count = CreateText(
+                        slotObject.transform, "Count", KitchenEmptyCount, KitchenCountFontSize, textColor,
+                        new Vector2(KitchenCountX, 0f), new Vector2(KitchenCountWidth, KitchenCountHeight));
+                    count.alignment = TextAlignmentOptions.MidlineLeft;
+
+                    ingredientSlots.Add(slotObject);
+                    ingredientIcons.Add(icon);
+                    ingredientCounts.Add(count);
+                }
+
+                // 버튼의 바탕은 가게의 Buy 와 같은 강조색이다. 재료가 모자라 꺼진 버튼은 같은 색이 옅어진다.
+                Button cookButton = CreateButton(row.transform, "CookButton", "Cook",
+                    new Vector2(KitchenCookX, 0f), new Vector2(KitchenCookWidth, KitchenCookHeight));
+                cookButton.targetGraphic.color = new Color32(AccentRed, AccentGreen, AccentBlue, 255);
+
+                rows.Add(row.gameObject);
+                rowIcons.Add(dish);
+                rowCookButtons.Add(cookButton);
+            }
+
+            SetObject(panel, "_content", contentObject);
+            SetObject(panel, "_closeButton", closeButton);
+            SetObjectArray(panel, "_rows", rows);
+            SetObjectArray(panel, "_rowIcons", rowIcons);
+            SetObjectArray(panel, "_rowCookButtons", rowCookButtons);
+            SetObjectArray(panel, "_ingredientSlots", ingredientSlots);
+            SetObjectArray(panel, "_ingredientIcons", ingredientIcons);
+            SetObjectArray(panel, "_ingredientCounts", ingredientCounts);
+            SetColor(panel, "_enoughColor", new Color32(92, 64, 51, 255));
+            SetColor(panel, "_lackingColor", new Color32(200, 60, 50, 255));
 
             contentObject.SetActive(false);
             return panel;

@@ -5,12 +5,14 @@ using UnityEditor;
 using UnityEngine;
 using CatGames.CatVillage.Core;
 using CatGames.CatVillage.Data;
+using CatGames.CatVillage.Gameplay;
 using NUnit.Framework;
+using Object = UnityEngine.Object;
 
 namespace CatGames.CatVillage.Editor.Tests
 {
     /// <summary>
-    /// 빌더가 만든 요리와 레시피의 에셋이 제품 결정의 표와 맞는지 확인한다.
+    /// 빌더가 만든 요리와 레시피의 에셋, 집의 화덕이 제품 결정의 표와 맞는지 확인한다.
     /// 값의 원본은 빌더의 표다. 여기가 깨지면 에셋이 아니라 빌더를 고치고 다시 돌린다.
     /// </summary>
     public sealed class CookingAssetTests
@@ -58,6 +60,25 @@ namespace CatGames.CatVillage.Editor.Tests
 
         // TestCase 의 글자 하나에 여러 id 를 적을 때의 구분자.
         private const char IdSeparator = ',';
+
+        private const string WorldAssetPath = DataFolder + "/SO_World_Main.asset";
+        private const string VillageId = "Village";
+        private const string FarmId = "Farm";
+        private const string HomeId = "Home";
+        private const string RanchId = "Ranch";
+        private const string BedSideSpawnId = "BedSide";
+        private const string FromFarmSpawnId = "FromFarm";
+
+        // 집의 걸을 수 있는 칸의 수 (바닥 34 + 포털). 화덕은 벽이던 칸에 놓여 이 수를 바꾸지 않는다.
+        private const int HomeWalkableCellCount = 35;
+
+        // 막힌 칸을 탭했을 때 설 칸을 찾는 반경. PlayerController 의 값과 같다.
+        private const int MaxSnapRadius = 4;
+
+        // Application.dataPath 아래의 타일 그림 파일.
+        private const string TileSpriteFilesFolder = "_Project/Art/Sprites/Tiles";
+        private const string TileSpriteNamePrefix = "SPR_Tile_";
+        private const string StoveTileName = "Stove";
 
         [Test]
         public void Catalog_Dishes_AreLastSixProduceWithPrices()
@@ -358,6 +379,145 @@ namespace CatGames.CatVillage.Editor.Tests
             AssertFilesDiffer(iconFiles);
         }
 
+        [Test]
+        public void Home_Stove_IsBlockedInteractableAtDesignCell()
+        {
+            var stoveCell = new Vector2Int(6, 6);
+            var standCell = new Vector2Int(6, 5);
+            var doorCell = new Vector2Int(4, 1);
+
+            Region home = InstantiateRegion(HomeId);
+            try
+            {
+                // 화덕은 침대처럼 칸 하나를 막고 서 있다. 고양이는 그 앞 칸에 서서 쓴다.
+                Assert.IsFalse(home.WalkGrid.IsWalkable(stoveCell), "화덕의 칸을 걸을 수 있다: " + stoveCell);
+                Assert.IsTrue(home.TryGetInteractableAt(stoveCell, out Interactable found), "화덕의 칸에 상호작용 대상이 없다: " + stoveCell);
+                Assert.IsInstanceOf<Stove>(found, "화덕의 칸에 있는 것이 화덕이 아니다");
+
+                Assert.IsTrue(
+                    GridPathfinder.TryFindNearestWalkable(home.WalkGrid, stoveCell, doorCell, MaxSnapRadius, out Vector2Int standing),
+                    "화덕 옆에 설 수 있는 칸이 없다");
+                Assert.AreEqual(standCell, standing, "화덕을 탭했을 때 서는 칸");
+
+                var path = new List<Vector2Int>();
+                Assert.IsTrue(
+                    new GridPathfinder().TryFindPath(home.WalkGrid, doorCell, standCell, path),
+                    "문 앞 " + doorCell + " 에서 화덕 앞 " + standCell + " 까지 길이 없다");
+            }
+            finally
+            {
+                Object.DestroyImmediate(home.gameObject);
+            }
+        }
+
+        [Test]
+        public void Home_WalkableCellCount_IsUnchanged()
+        {
+            Region home = InstantiateRegion(HomeId);
+            try
+            {
+                WalkGrid grid = home.WalkGrid;
+                int walkable = 0;
+                for (int i = 0; i < grid.CellCount; i++)
+                {
+                    if (grid.IsWalkable(grid.FromIndex(i)))
+                    {
+                        walkable++;
+                    }
+                }
+
+                Assert.AreEqual(HomeWalkableCellCount, walkable, "집의 걸을 수 있는 칸의 수");
+            }
+            finally
+            {
+                Object.DestroyImmediate(home.gameObject);
+            }
+        }
+
+        [Test]
+        public void Regions_Stove_ExistsOnlyInHome()
+        {
+            string[] regionIds = { VillageId, FarmId, HomeId, RanchId };
+            int[] stoveCounts = { 0, 0, 1, 0 };
+
+            for (int i = 0; i < regionIds.Length; i++)
+            {
+                Region region = InstantiateRegion(regionIds[i]);
+                try
+                {
+                    Assert.AreEqual(
+                        stoveCounts[i], region.GetComponentsInChildren<Stove>(true).Length, regionIds[i] + " 의 화덕 수");
+                }
+                finally
+                {
+                    Object.DestroyImmediate(region.gameObject);
+                }
+            }
+        }
+
+        [Test]
+        public void Home_BedSpawnsAndPortal_AreWhereTheyWere()
+        {
+            var stoveCell = new Vector2Int(6, 6);
+            var bedCell = new Vector2Int(1, 5);
+            var bedSideCell = new Vector2Int(1, 4);
+            var fromFarmCell = new Vector2Int(4, 1);
+            var portalCell = new Vector2Int(4, 0);
+
+            Region home = InstantiateRegion(HomeId);
+            try
+            {
+                Bed bed = home.GetComponentInChildren<Bed>(true);
+                Assert.IsTrue(bed != null, "집에 침대가 없다");
+                Assert.AreEqual(bedCell, home.WorldToCell(bed.transform.position), "침대의 칸");
+
+                Assert.IsTrue(home.TryGetSpawnPosition(BedSideSpawnId, out Vector3 bedSide), "집에 스폰 지점이 없다: " + BedSideSpawnId);
+                Assert.AreEqual(bedSideCell, home.WorldToCell(bedSide), BedSideSpawnId + " 의 칸");
+                Assert.IsTrue(home.TryGetSpawnPosition(FromFarmSpawnId, out Vector3 fromFarm), "집에 스폰 지점이 없다: " + FromFarmSpawnId);
+                Assert.AreEqual(fromFarmCell, home.WorldToCell(fromFarm), FromFarmSpawnId + " 의 칸");
+                Assert.IsTrue(home.TryGetPortalAt(portalCell, out _), "집의 포털이 제자리에 없다: " + portalCell);
+
+                // 화덕에 닿는 칸(여덟 방향의 옆 칸)에 침대와 포털이 없다. 화덕으로 걷다가 잠 확인이 뜨거나 지역이 바뀌지 않는다.
+                for (int dy = -1; dy <= 1; dy++)
+                {
+                    for (int dx = -1; dx <= 1; dx++)
+                    {
+                        var neighbour = new Vector2Int(stoveCell.x + dx, stoveCell.y + dy);
+                        if (neighbour == stoveCell)
+                        {
+                            continue;
+                        }
+
+                        Assert.AreNotEqual(bedCell, neighbour, "화덕의 옆 칸이 침대다");
+                        Assert.IsFalse(home.TryGetPortalAt(neighbour, out _), "화덕의 옆 칸에 포털이 있다: " + neighbour);
+                    }
+                }
+            }
+            finally
+            {
+                Object.DestroyImmediate(home.gameObject);
+            }
+        }
+
+        [Test]
+        public void Art_StoveTile_DiffersFromWallBedAndFloor()
+        {
+            // 화덕과, 그것이 놓이는 벽, 같은 방의 침대와 바닥, 같은 모양의 다른 대상(게시판, 좌판, 출하 상자).
+            string[] otherTileNames = { "InnerWall", "Bed", "Floor", "QuestBoard", "ShopStall", "ShippingBin" };
+            string stoveFile = TileSpriteFilesFolder + "/" + TileSpriteNamePrefix + StoveTileName + PngExtension;
+
+            foreach (string otherTileName in otherTileNames)
+            {
+                var files = new List<string>
+                {
+                    stoveFile,
+                    TileSpriteFilesFolder + "/" + TileSpriteNamePrefix + otherTileName + PngExtension,
+                };
+
+                AssertFilesDiffer(files);
+            }
+        }
+
         // 요리의 id. 이 순서가 카탈로그의 끝 여섯 자리이고 요리 창의 줄 순서다.
         private static string[] CreateDishIds()
         {
@@ -445,6 +605,16 @@ namespace CatGames.CatVillage.Editor.Tests
             }
 
             return recipe;
+        }
+
+        // 돌려준 지역은 부른 쪽이 finally 에서 지운다.
+        private static Region InstantiateRegion(string regionId)
+        {
+            var world = AssetDatabase.LoadAssetAtPath<WorldDefinition>(WorldAssetPath);
+            Assert.IsTrue(world != null, "에셋이 없다: " + WorldAssetPath);
+            Assert.IsTrue(world.TryGetRegion(regionId, out RegionDefinition definition), "월드에 없는 지역이다: " + regionId);
+            Assert.IsTrue(definition.Prefab != null, "지역의 프리팹이 비어 있다: " + regionId);
+            return Object.Instantiate(definition.Prefab);
         }
 
         private static ResidentDefinition LoadResident(string residentId)
