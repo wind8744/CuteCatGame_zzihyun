@@ -337,6 +337,24 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
+        public IEnumerator Cook_FullBagSecondIngredientSlotFrees_PutsDishInThatSlot()
+        {
+            // 첫 재료(Catnip 2)는 칸에서 일부만 빠지고 둘째 재료(Egg 1)의 칸이 통째로 빈다. 그 칸이 요리의 자리가 된다.
+            yield return LoadKitchen(true, PlayModeTestHelpers.FullBagJson(
+                -1,
+                PlayModeTestHelpers.SlotJson(CatnipItemId, 3),
+                PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.EggItemId, 1)));
+
+            Assert.IsTrue(Cooking.Cook(CatnipCookieRow), "둘째 재료의 칸이 비는데 조리가 false 다");
+
+            AssertSlot(0, CatnipItemId, 1);
+            AssertSlot(1, PlayModeTestHelpers.CatnipCookieItemId, 1);
+            Assert.AreEqual(0, Bag.CountOf(PlayModeTestHelpers.EggItemId), "재료가 가방에 남아 있다");
+            Assert.AreEqual(RodsInFullBag - 1, Bag.CountOf(PlayModeTestHelpers.RodItemId), "다른 칸이 바뀌었다");
+            AssertNotice(CookedText);
+        }
+
+        [UnityTest]
         public IEnumerator Cook_FullBagWithDishStack_StacksDish()
         {
             // 빈 칸은 없지만 같은 요리의 묶음에 자리가 있다.

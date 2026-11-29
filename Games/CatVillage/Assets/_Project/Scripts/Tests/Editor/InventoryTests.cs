@@ -396,6 +396,63 @@ namespace CatGames.CatVillage.Editor.Tests
         }
 
         [Test]
+        public void TryExchange_FullBagSecondLineSlotEmpties_PutsResultInThatSlot()
+        {
+            var bag = new Inventory(FourSlots);
+            bag.SetSlot(0, Hoe, 1);
+            bag.SetSlot(1, Fish, 3);
+            bag.SetSlot(2, Herb, 1);
+            bag.SetSlot(3, Hoe, 1);
+
+            // 첫 줄의 칸은 일부만 빠져 남고, 둘째 줄의 칸이 통째로 비어 자리가 된다.
+            Assert.IsTrue(Exchange(bag, new[] { Fish, Herb }, new[] { 2, 1 }, Meal), "둘째 줄의 칸이 비는데 false 다");
+
+            AssertSlot(bag, 0, Hoe, 1);
+            AssertSlot(bag, 1, Fish, 1);
+            AssertSlot(bag, 2, Meal, 1);
+            AssertSlot(bag, 3, Hoe, 1);
+        }
+
+        [Test]
+        public void TryExchange_FullBagFirstLineSlotEmpties_PutsResultInThatSlot()
+        {
+            var bag = new Inventory(FourSlots);
+            bag.SetSlot(0, Hoe, 1);
+            bag.SetSlot(1, Herb, 1);
+            bag.SetSlot(2, Fish, 3);
+            bag.SetSlot(3, Hoe, 1);
+
+            // 첫 줄의 칸이 통째로 비어 자리가 되고, 둘째 줄의 칸은 일부만 빠져 남는다.
+            Assert.IsTrue(Exchange(bag, new[] { Herb, Fish }, new[] { 1, 2 }, Meal), "첫 줄의 칸이 비는데 false 다");
+
+            AssertSlot(bag, 0, Hoe, 1);
+            AssertSlot(bag, 1, Meal, 1);
+            AssertSlot(bag, 2, Fish, 1);
+            AssertSlot(bag, 3, Hoe, 1);
+        }
+
+        [Test]
+        public void TryExchange_FullBagBothLinesPartialTake_ReturnsFalseAndChangesNothing()
+        {
+            var bag = new Inventory(FourSlots);
+            bag.SetSlot(0, Hoe, 1);
+            bag.SetSlot(1, Fish, 3);
+            bag.SetSlot(2, Herb, 2);
+            bag.SetSlot(3, Hoe, 1);
+            bag.SetSelection(1);
+
+            // 두 줄 모두 일부만 빠진다. 비는 칸이 없으므로 넣을 자리가 없다.
+            Assert.IsFalse(Exchange(bag, new[] { Fish, Herb }, new[] { 2, 1 }, Meal), "비는 칸이 없는데 true 다");
+
+            AssertSlot(bag, 0, Hoe, 1);
+            AssertSlot(bag, 1, Fish, 3);
+            AssertSlot(bag, 2, Herb, 2);
+            AssertSlot(bag, 3, Hoe, 1);
+            Assert.AreEqual(1, bag.SelectedIndex);
+            Assert.AreEqual(Fish, bag.SelectedItemId);
+        }
+
+        [Test]
         public void TryExchange_CalledTwice_SecondFailsWhenLinesRunOut()
         {
             var bag = new Inventory(FourSlots);
