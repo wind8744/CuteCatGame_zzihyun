@@ -1,0 +1,24 @@
+namespace CatGames.CatVillage.Core
+{
+    /// <summary>창의 줄에 적는 일의 상태. 주인이 정해 창에 넘긴다.</summary>
+    public enum WorkStatus
+    {
+        /// <summary>맡은 주민이 없다.</summary>
+        None = 0,
+
+        /// <summary>맡았지만 오늘 일하지 않았다 (맡긴 날, 할 일이 없던 날).</summary>
+        DayOff = 1,
+
+        /// <summary>오늘 일했다.</summary>
+        Worked = 2,
+
+        /// <summary>오늘 재화가 모자라 쉬었다.</summary>
+        Unpaid = 3,
+
+        /// <summary>축사를 되살리기 전이라 맡길 수 없다.</summary>
+        NoBarn = 4,
+
+        /// <summary>받는 상자가 가득 차 오늘 쉬었다.</summary>
+        BoxFull = 5,
+    }
+}

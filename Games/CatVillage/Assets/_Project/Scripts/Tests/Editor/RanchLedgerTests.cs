@@ -296,6 +296,81 @@ namespace CatGames.CatVillage.Editor.Tests
             Assert.IsNull(mismatch, mismatch);
         }
 
+        [Test]
+        public void TakeProduct_YesterdaysCare_ClearsProductAndLeavesCollectedDay()
+        {
+            var ledger = new RanchLedger(AnimalCount);
+            ledger.Tend(0, ThirdDay);
+
+            bool taken = ledger.TakeProduct(0, FourthDay);
+
+            // 플레이어가 주운 것이 아니다. 주운 날은 그대로고 그날 주운 수에 들지 않는다.
+            Assert.IsTrue(taken);
+            Assert.IsFalse(ledger.HasProduct(0, FourthDay));
+            AssertDays(ledger, 0, 0, 0, 0);
+            Assert.AreEqual(0, ledger.CountCollectedOn(FourthDay));
+        }
+
+        [Test]
+        public void TakeProduct_NoProduct_ReturnsFalseAndChangesNothing()
+        {
+            var ledger = new RanchLedger(AnimalCount);
+
+            Assert.IsFalse(ledger.TakeProduct(0, FourthDay), "빈 장부");
+            AssertDays(ledger, 0, 0, 0, 0);
+
+            // 오늘의 돌봄은 내일의 것이다.
+            ledger.Tend(0, FourthDay);
+
+            Assert.IsFalse(ledger.TakeProduct(0, FourthDay), "돌본 그날");
+            AssertDays(ledger, 0, FourthDay, 0, 0);
+        }
+
+        [Test]
+        public void TakeThenTend_ThreeDaysInARow_YieldsOneProductEachDay()
+        {
+            var ledger = new RanchLedger(AnimalCount);
+            ledger.Tend(0, ThirdDay);
+
+            // 아침마다 어제의 것을 거두고 오늘 돌본다. 날마다 하나가 나온다.
+            for (int day = FourthDay; day <= SixthDay; day++)
+            {
+                Assert.IsTrue(ledger.TakeProduct(0, day), "거두기: 날 " + Text(day));
+                Assert.IsTrue(ledger.Tend(0, day), "돌보기: 날 " + Text(day));
+            }
+
+            AssertDays(ledger, 0, SixthDay, 0, 0);
+        }
+
+        [Test]
+        public void TakeProduct_ReadyAndOlderCare_ClearsBothLikeCollect()
+        {
+            var ledger = new RanchLedger(AnimalCount);
+            ledger.Tend(0, ThirdDay);
+            ledger.Tend(0, FourthDay);
+            AssertDays(ledger, 0, FourthDay, FourthDay, 0);
+
+            bool taken = ledger.TakeProduct(0, FifthDay);
+
+            // 놓인 것은 하나다. 거두지 못한 날의 돌봄은 함께 지워진다.
+            Assert.IsTrue(taken);
+            AssertDays(ledger, 0, 0, 0, 0);
+            Assert.IsFalse(ledger.HasProduct(0, FifthDay));
+        }
+
+        [Test]
+        public void TakeProduct_DayBelowOne_Throws()
+        {
+            var ledger = new RanchLedger(AnimalCount);
+            ledger.Tend(0, ThirdDay);
+
+            Assert.Throws<ArgumentOutOfRangeException>(() => ledger.TakeProduct(0, 0));
+            Assert.Throws<ArgumentOutOfRangeException>(() => ledger.TakeProduct(-1, FourthDay));
+            Assert.Throws<ArgumentOutOfRangeException>(() => ledger.TakeProduct(AnimalCount, FourthDay));
+
+            AssertDays(ledger, 0, ThirdDay, 0, 0);
+        }
+
         // 한 무늬를 날 1 ~ 9 로 돌린다. 어긋나면 그 자리를 적은 글자를, 끝까지 맞으면 null 을 돌려준다.
         private static string RunSchedule(int tendPattern, int collectPattern, bool collectsFirst)
         {

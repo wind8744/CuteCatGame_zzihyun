@@ -35,6 +35,9 @@ namespace CatGames.CatVillage.Editor.Tests
         // 지금 지도의 흙 칸 수 (Farm 18 + Village 8). 할당을 재는 테스트가 이만큼의 기록을 만든다.
         private const int RowPlotCount = 26;
 
+        // CreateMixedField 의 마른 칸: 갈린 빈 흙 하나와 마른 덜 자란 작물 하나.
+        private const int MixedDryCount = 2;
+
         [Test]
         public void Till_BareSoil_AddsEmptyDryPlot()
         {
@@ -534,6 +537,76 @@ namespace CatGames.CatVillage.Editor.Tests
 
             Assert.AreEqual(FarmAction.None, action, "재는 호출이 돌지 않았다");
             Assert.AreEqual(RowPlotCount, field.Count);
+        }
+
+        [Test]
+        public void CountDry_NoPlots_IsZero()
+        {
+            FarmField field = CreateField();
+
+            Assert.AreEqual(0, field.CountDry());
+        }
+
+        [Test]
+        public void CountDry_CountsTilledAndGrowingButNotWateredOrMature()
+        {
+            FarmField field = CreateMixedField();
+
+            // 갈린 빈 흙과 마른 덜 자란 작물만 센다. 물 준 칸과 다 자란 칸은 빠진다.
+            Assert.AreEqual(MixedDryCount, field.CountDry());
+        }
+
+        [Test]
+        public void CountDry_BeforeWaterAll_EqualsItsResultAndIsZeroAfter()
+        {
+            FarmField field = CreateMixedField();
+            var before = new FarmPlot[field.Count];
+            for (int i = 0; i < before.Length; i++)
+            {
+                before[i] = field.GetPlot(i);
+            }
+
+            int dry = field.CountDry();
+
+            // 세기만 한다. 밭의 기록은 그대로다.
+            Assert.AreEqual(before.Length, field.Count);
+            for (int i = 0; i < before.Length; i++)
+            {
+                AssertSamePlot(before[i], field.GetPlot(i));
+            }
+
+            int watered = field.WaterAll();
+
+            Assert.AreEqual(MixedDryCount, dry);
+            Assert.AreEqual(dry, watered, "센 수와 적신 수가 다르다");
+            Assert.AreEqual(0, field.CountDry(), "적신 뒤에도 마른 칸이 있다");
+        }
+
+        [Test]
+        public void CountDry_AfterEndDay_CountsWateredPlotsAgain()
+        {
+            FarmField field = CreateField();
+
+            // Catnip 은 하루만 더 자라면 다 자란다. Pumpkin 은 하루를 자라도 덜 자랐다.
+            AddPlot(field, FarmRegion, SoilCell(0), Catnip, CatnipDays - 1, true);
+            AddPlot(field, FarmRegion, SoilCell(1), Pumpkin, 0, true);
+            Assert.AreEqual(0, field.CountDry(), "준비: 물 준 칸은 마른 칸이 아니다");
+
+            field.EndDay();
+
+            // 물 표시가 지워져 덜 자란 것은 다시 마른 칸이다. 다 자란 것은 빠진다.
+            Assert.AreEqual(1, field.CountDry());
+        }
+
+        // 갈린 빈 흙, 마른 덜 자란 작물, 물 준 덜 자란 작물, 마른 다 자란 작물. 마른 칸은 앞의 둘이다.
+        private static FarmField CreateMixedField()
+        {
+            FarmField field = CreateField();
+            Assert.IsTrue(field.Till(FarmRegion, SoilCell(0)), "준비: 갈지 못했다");
+            AddPlot(field, FarmRegion, SoilCell(1), Carrot, 1, false);
+            AddPlot(field, VillageRegion, Vector2Int.zero, Pumpkin, 1, true);
+            AddPlot(field, FarmRegion, SoilCell(2), Catnip, CatnipDays, false);
+            return field;
         }
 
         // 테스트마다 새 밭을 만든다. 테스트끼리 상태를 나누지 않는다.

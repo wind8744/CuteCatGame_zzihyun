@@ -317,6 +317,26 @@ namespace CatGames.CatVillage.Gameplay
         }
 
         /// <summary>
+        /// 오늘 물을 주지 않았고 다 자라지 않은 칸의 수 (모든 지역, 빈 갈린 흙 포함). WaterAll 이 적실 칸의 수와 언제나 같다. 아무것도 바꾸지 않고 할당이 없다.
+        /// </summary>
+        public int CountDry()
+        {
+            int dry = 0;
+            for (int i = 0; i < _plots.Count; i++)
+            {
+                FarmPlot plot = _plots[i];
+                if (plot.IsWatered || IsMature(plot))
+                {
+                    continue;
+                }
+
+                dry++;
+            }
+
+            return dry;
+        }
+
+        /// <summary>
         /// 복원용. 받은 값 그대로 목록 끝에 더한다 (값 검증은 부르는 쪽이 한다).
         /// 흙이 아니거나 같은 칸의 기록이 있으면 false.
         /// </summary>
