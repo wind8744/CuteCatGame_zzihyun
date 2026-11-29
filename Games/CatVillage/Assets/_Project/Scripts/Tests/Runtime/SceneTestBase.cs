@@ -94,6 +94,20 @@ namespace CatGames.CatVillage.Tests
         protected const string NothingToDeliverText = "Nothing to deliver";
         protected const string BarnRestoredText = "Barn restored!";
 
+        // UI_Hud 아래의 요리 창과 줄마다의 Cook 버튼. Close 버튼은 가게와 같은 CloseButtonName 이다.
+        protected const string KitchenName = "UI_Kitchen";
+        protected const string CookButtonName = "CookButton";
+
+        // 요리를 만들었을 때의 안내. NoticeHud 의 글자와 같다.
+        protected const string CookedText = "Cooked!";
+
+        // UI_Hud 아래의 먹은 표시.
+        protected const string FedName = "Fed";
+
+        // 요리를 먹었을 때와 오늘 이미 먹었을 때의 안내. NoticeHud 의 글자와 같다.
+        protected const string EatenText = "Yum! Speed up";
+        protected const string AlreadyFedText = "Already ate today";
+
         private const int TestFrameRate = 60;
         private const string TestDevicePrefix = "Test";
 
@@ -116,6 +130,19 @@ namespace CatGames.CatVillage.Tests
         private const string QuestStartRegionId = "Village";
         private const int QuestStartCellX = 4;
         private const int QuestStartCellY = 9;
+
+        // UI_Kitchen 아래에서 창의 줄까지의 길 (뒤에 줄 번호가 붙는다).
+        private const string KitchenRowPath = "Content/Window/Row";
+
+        // 핫바의 칸의 이름 (뒤에 칸 번호가 붙는다).
+        private const string HotbarSlotNamePrefix = "Slot";
+
+        // 집의 화덕 앞. 화덕 (6, 6) 의 바로 아래 칸이다.
+        private const int KitchenStartCellX = 6;
+        private const int KitchenStartCellY = 5;
+
+        // SnapshotBag 이 칸마다 적는 "id:수" 의 구분자.
+        private const string BagSnapshotSeparator = ":";
 
         private const string RebuildHint = ". 빌더를 다시 돌렸는가 (PlaceholderWorldBuilder.Build 가 Game 씬에 넣는다)";
 
@@ -206,6 +233,18 @@ namespace CatGames.CatVillage.Tests
 
         /// <summary>목장의 자리 표 (SO_RanchSettings_Main). 씬이 참조해 올라와 있는 것을 찾는다.</summary>
         protected RanchSettings RanchData { get; private set; }
+
+        /// <summary>요리의 주인.</summary>
+        protected CookingController Cooking { get; private set; }
+
+        /// <summary>요리 창. 루트는 늘 켜져 있다.</summary>
+        protected KitchenPanel Kitchen { get; private set; }
+
+        /// <summary>레시피의 목록과 요리의 수치 (SO_CookingSettings_Main). 씬이 참조해 올라와 있는 것을 찾는다.</summary>
+        protected CookingSettings CookingData { get; private set; }
+
+        /// <summary>시계 줄의 먹은 표시. 루트는 늘 켜져 있다.</summary>
+        protected FedHud FedDisplay { get; private set; }
 
         /// <summary>
         /// 화면을 가리는 막의 투명도 (ScreenFader 의 CanvasGroup.alpha). 걷혀 있으면 0, 다 가렸으면 1.
@@ -324,7 +363,7 @@ namespace CatGames.CatVillage.Tests
 
         /// <summary>
         /// 이미 떠 있는 Game 씬에서 World, Cycle, Player, Mover, Farm, Bag, Hotbar, Notice, Saver, Economy, Shop, CoinsDisplay,
-        /// Residents, ClockDisplay, Seasons, WeatherDisplay, Fishing, Wilds, Bobber, Alert, Forage, Quests, Board, Ranch, RanchData, 화면을 가리는 막, 두 패널과 DialoguePanel 을 찾고 첫 지역이 뜰 때까지 기다린다. 하나라도 없으면 실패한다.
+        /// Residents, ClockDisplay, Seasons, WeatherDisplay, Fishing, Wilds, Bobber, Alert, Forage, Quests, Board, Ranch, RanchData, Cooking, Kitchen, CookingData, FedDisplay, 화면을 가리는 막, 두 패널과 DialoguePanel 을 찾고 첫 지역이 뜰 때까지 기다린다. 하나라도 없으면 실패한다.
         /// </summary>
         protected IEnumerator BindGame()
         {
@@ -393,6 +432,17 @@ namespace CatGames.CatVillage.Tests
             Ranch = Object.FindAnyObjectByType<RanchController>();
             Assert.IsNotNull(Ranch, "게임 씬에 RanchController 가 없다" + RebuildHint);
             RanchData = PlayModeTestHelpers.FindLoadedAsset<RanchSettings>();
+
+            // 요리의 주인과 요리 창도 빌더가 씬에 넣는다. 창은 루트가 켜져 있고 내용만 꺼져 있다.
+            Cooking = Object.FindAnyObjectByType<CookingController>();
+            Kitchen = Object.FindAnyObjectByType<KitchenPanel>();
+            Assert.IsNotNull(Cooking, "게임 씬에 CookingController 가 없다" + RebuildHint);
+            Assert.IsNotNull(Kitchen, "게임 씬에 켜진 KitchenPanel 이 없다" + RebuildHint);
+            CookingData = PlayModeTestHelpers.FindLoadedAsset<CookingSettings>();
+
+            // 먹은 표시도 빌더가 씬에 넣는다. 루트가 켜져 있고 판만 꺼져 있다.
+            FedDisplay = Object.FindAnyObjectByType<FedHud>();
+            Assert.IsNotNull(FedDisplay, "게임 씬에 켜진 FedHud 가 없다" + RebuildHint);
 
             ScreenFader fader = Object.FindAnyObjectByType<ScreenFader>();
             Assert.IsNotNull(fader, "게임 씬에 ScreenFader 가 없다");
@@ -620,6 +670,121 @@ namespace CatGames.CatVillage.Tests
                 SeededMinute,
                 inventoryJson,
                 sections.ToArray());
+        }
+
+        /// <summary>요리 창을 열어 달라고 요청한다 (화덕 옆에 도착한 것과 같다): 버스에 KitchenRequested 를 낸다.</summary>
+        protected static void RequestKitchen()
+        {
+            Services.Get<EventBus>().Publish(new KitchenRequested());
+        }
+
+        /// <summary>그 줄의 레시피로 하나를 만들어 달라고 요청한다 (창의 Cook 을 누른 것과 같다): 버스에 CookRequested 를 낸다. 창이 닫혀 있어도 낸다.</summary>
+        protected static void RequestCook(int row)
+        {
+            Services.Get<EventBus>().Publish(new CookRequested(row));
+        }
+
+        /// <summary>
+        /// 요리 창을 연다: RequestKitchen 뒤 Kitchen.IsOpen 을 단언한다 (같은 호출 안에서 열린다). 한 프레임을 넘겨 그려지게 한다.
+        /// </summary>
+        protected IEnumerator OpenKitchen()
+        {
+            RequestKitchen();
+            Assert.IsTrue(Kitchen.IsOpen, "요리 창이 열리지 않았다 (다른 흐름이나 지역 전환 중에 한 요청은 무시된다)");
+            yield return null;
+        }
+
+        /// <summary>
+        /// 요리 창을 Close 버튼으로 닫고 흐름이 끝날 때까지(!Cycle.IsBusy) 기다린 뒤 닫혔는지 단언한다.
+        /// 누르기 전에 열려 있는지 단언한다 (닫을 것이 없는데 통과하지 않는다).
+        /// </summary>
+        protected IEnumerator CloseKitchen()
+        {
+            Assert.IsTrue(Kitchen.IsOpen, "닫을 요리 창이 열려 있지 않다");
+            PlayModeTestHelpers.Click(Kitchen, CloseButtonName);
+            yield return PlayModeTestHelpers.WaitUntil(() => !Cycle.IsBusy, "요리 창을 닫은 뒤 부엌 흐름이 끝남");
+            Assert.IsFalse(Kitchen.IsOpen, "Close 를 누르고 흐름이 끝났는데 요리 창이 열려 있다");
+        }
+
+        /// <summary>요리 창의 그 줄 (UI_Kitchen/Content/Window/Row&lt;row&gt;). 꺼져 있어도 찾는다. 없으면 실패한다.</summary>
+        protected GameObject KitchenRow(int row)
+        {
+            string path = KitchenRowPath + row.ToString(CultureInfo.InvariantCulture);
+            Transform found = Kitchen.transform.Find(path);
+            Assert.IsNotNull(found, KitchenName + " 아래에 줄이 없다: " + path + RebuildHint);
+            return found.gameObject;
+        }
+
+        /// <summary>핫바의 그 칸 (Hotbar 아래의 Slot&lt;index&gt;). 칸의 피벗은 가운데라 그 화면 좌표가 칸의 중심이다. 없으면 실패한다.</summary>
+        protected Transform HotbarSlot(int index)
+        {
+            string slotName = HotbarSlotNamePrefix + index.ToString(CultureInfo.InvariantCulture);
+            Transform[] children = Hotbar.GetComponentsInChildren<Transform>(true);
+            for (int i = 0; i < children.Length; i++)
+            {
+                if (children[i].name == slotName)
+                {
+                    return children[i];
+                }
+            }
+
+            Assert.Fail("핫바 아래에 칸이 없다: " + slotName);
+            return null;
+        }
+
+        /// <summary>
+        /// 저장을 심고 집의 화덕 앞 (6, 5) 에서 시작한다: 날 1 10:00, inventory, 그리고 extraSections (섹션 id 와 JSON 을 번갈아 준다).
+        /// inventoryJson 이 null 이면 진짜 시작 가방이다. isFrozen 이면 [정지] 다.
+        /// </summary>
+        protected IEnumerator LoadKitchen(bool isFrozen, string inventoryJson, params string[] extraSections)
+        {
+            yield return LoadWild(
+                isFrozen,
+                PlayModeTestHelpers.HomeRegionId,
+                new Vector2Int(KitchenStartCellX, KitchenStartCellY),
+                SeededDay,
+                SeededMinute,
+                inventoryJson,
+                extraSections);
+        }
+
+        /// <summary>가방의 지금 모습: 칸마다 "id:수" 를 번호 순서로 적고 끝에 고른 칸의 번호를 적는다. AssertBagUnchanged 에 넘긴다.</summary>
+        protected string[] SnapshotBag()
+        {
+            int slotCount = Bag.SlotCount;
+            var snapshot = new string[slotCount + 1];
+            for (int i = 0; i < slotCount; i++)
+            {
+                snapshot[i] = Bag.GetItemId(i) + BagSnapshotSeparator + Bag.GetCount(i).ToString(CultureInfo.InvariantCulture);
+            }
+
+            snapshot[slotCount] = Bag.SelectedIndex.ToString(CultureInfo.InvariantCulture);
+            return snapshot;
+        }
+
+        /// <summary>가방의 모든 칸(아이템과 수)과 고른 칸의 번호가 SnapshotBag 으로 적어 둔 것과 같은지 단언한다.</summary>
+        protected void AssertBagUnchanged(string[] snapshot, string message)
+        {
+            CollectionAssert.AreEqual(snapshot, SnapshotBag(), message);
+        }
+
+        /// <summary>고양이가 선 칸을 탭한다 (TapCell(PlayerCell)). 탭이 받아들여졌으면 true.</summary>
+        protected bool TapSelf()
+        {
+            return TapCell(PlayerCell);
+        }
+
+        /// <summary>
+        /// 평소의 잠: 침대에 도착한 것과 같은 요청(RequestSleep(false))을 내고, 확인 창이 뜨면 "잔다"를 눌러 정산 패널이 열릴 때까지 기다린다.
+        /// 강제 취침(SleepToSummary)과 다른 길이다. 고양이를 옮기지 않는다.
+        /// </summary>
+        protected IEnumerator SleepInBedToSummary()
+        {
+            RequestSleep(false);
+            yield return PlayModeTestHelpers.WaitUntil(
+                () => SleepConfirm.IsOpen, "잠 확인 창이 열림 (다른 흐름이나 지역 전환 중에 한 요청은 무시된다)");
+            PlayModeTestHelpers.Click(SleepConfirm, PrimaryButtonName);
+            yield return PlayModeTestHelpers.WaitUntil(() => SummaryPanel.IsOpen, "평소의 잠의 정산 패널이 열림");
         }
 
         /// <summary>정산 패널이 그동안 화면으로 열릴 때까지 기다린다 (SummaryPanel.IsOpen 이고 TitleText == AwayTitle).</summary>

@@ -23,12 +23,14 @@ MonoBehaviour:
   _slotIndoors: 00000001y
   _lovedGifts:
   - {fileID: 11400000, guid: a3e6244e46df8449184182b13ffae46c, type: 2}
+  - {fileID: 11400000, guid: be23e4834e1a24dac8f736c02cdf31c5, type: 2}
   _likedGifts:
   - {fileID: 11400000, guid: 795a9eec154204543b727a0be5e67a7f, type: 2}
   - {fileID: 11400000, guid: f241aeae1886541efa7447d483e24abf, type: 2}
   - {fileID: 11400000, guid: ddddba29fd4314179b6799bfbfdd61ae, type: 2}
   - {fileID: 11400000, guid: d91b5fe36d0da4aaba1902a834b8190a, type: 2}
   - {fileID: 11400000, guid: 9e82f6d3e977149318598bce56a1b564, type: 2}
+  - {fileID: 11400000, guid: b445d924841c64848ba01f3b18ed6dc0, type: 2}
   _linesPerLevel: 2
   _lines:
   - Ooh, who are you? What's that?
@@ -46,4 +48,4 @@ MonoBehaviour:
   _giftLines:
   - Huh, neat. What does it do?
   - Ooh, I like this one!
-  - Catnip! Wheee! You're the best!
+  - Wheee! You're the best!

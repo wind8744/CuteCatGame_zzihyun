@@ -240,7 +240,7 @@ namespace CatGames.CatVillage.Editor.Tests
             Assert.AreEqual("Yawn. Nice day for a nap.", mochi.GetLine(0, 2));
             Assert.AreEqual(mochi.GetLine(0, 1), mochi.GetLine(0, 3));
             Assert.AreEqual(mochi.GetLine(MaxLevel, 1), mochi.GetLine(99, 1));
-            Assert.AreEqual("Pumpkin! My tummy loves you!", mochi.GetGiftLine(GiftTaste.Loved));
+            Assert.AreEqual("My favorite! My tummy loves you!", mochi.GetGiftLine(GiftTaste.Loved));
         }
 
         [Test]

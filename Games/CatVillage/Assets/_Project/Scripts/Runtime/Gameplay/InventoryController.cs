@@ -24,12 +24,19 @@ namespace CatGames.CatVillage.Gameplay
         // 고른 것을 한 번 쓸 때 줄어드는 수 (씨앗 하나).
         private const int ConsumedPerUse = 1;
 
+        // 레시피 한 번에 들어오는 결과의 수.
+        private const int ResultPerExchange = 1;
+
         [SerializeField] private ItemCatalog _catalog;
         [SerializeField] private GameSettings _settings;
 
         private EventBus _bus;
         private SaveSystem _saves;
         private Inventory _inventory;
+
+        // TryExchange 가 줄의 id 와 수를 옮겨 담는 버퍼. 호출마다 새로 만들지 않는다.
+        private string[] _exchangeIds = new string[0];
+        private int[] _exchangeCounts = new int[0];
 
         public int SlotCount => _inventory.SlotCount;
 
@@ -151,6 +158,54 @@ namespace CatGames.CatVillage.Gameplay
             }
 
             if (!_inventory.TryRemoveAt(index, count))
+            {
+                return false;
+            }
+
+            PublishAll();
+            return true;
+        }
+
+        /// <summary>
+        /// 레시피의 재료를 전부 빼고 결과 하나를 넣는다 (Inventory.TryExchange. 전부 아니면 전무).
+        /// 바꿨으면 핫바 이벤트를 한 번 낸다. 선택은 그대로다. 재료가 모자라거나 자리가 없으면 false 이고 아무것도 바뀌지 않는다.
+        /// recipe 가 null 이면 ArgumentNullException. 결과나 재료가 비어 있는 레시피는 오류를 남기고 false 다.
+        /// </summary>
+        public bool TryExchange(RecipeDefinition recipe)
+        {
+            if (recipe == null)
+            {
+                throw new ArgumentNullException(nameof(recipe));
+            }
+
+            // 가방은 빈 줄에 던진다. 버스 핸들러에서 불리는 길이라 여기서 먼저 걸러 던지지 않게 한다.
+            int lineCount = recipe.IngredientCount;
+            bool isBroken = recipe.Result == null || lineCount < 1;
+            for (int i = 0; i < lineCount && !isBroken; i++)
+            {
+                isBroken = recipe.GetIngredient(i) == null || recipe.GetCount(i) < 1;
+            }
+
+            if (isBroken)
+            {
+                CatLog.Error("[Inventory] RecipeBroken: 결과나 재료가 비어 있는 레시피다: " + recipe.name, this);
+                return false;
+            }
+
+            // 버퍼는 모자랄 때만 새로 만든다. 짧은 레시피에서는 뒤에 앞선 레시피의 값이 남지만 앞의 lineCount 칸만 넘긴다.
+            if (_exchangeIds.Length < lineCount)
+            {
+                _exchangeIds = new string[lineCount];
+                _exchangeCounts = new int[lineCount];
+            }
+
+            for (int i = 0; i < lineCount; i++)
+            {
+                _exchangeIds[i] = recipe.GetIngredient(i).Id;
+                _exchangeCounts[i] = recipe.GetCount(i);
+            }
+
+            if (!_inventory.TryExchange(_exchangeIds, _exchangeCounts, lineCount, recipe.Result.Id, ResultPerExchange, recipe.Result.MaxStack))
             {
                 return false;
             }

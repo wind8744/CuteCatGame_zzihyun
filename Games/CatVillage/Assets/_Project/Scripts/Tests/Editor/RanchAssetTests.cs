@@ -26,8 +26,8 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string EggId = "Egg";
         private const string MilkId = "Milk";
 
-        // 카탈로그의 아이템 수와 축사의 산출물이 놓인 자리 (끝의 둘).
-        private const int ItemCount = 28;
+        // 카탈로그의 아이템 수와 축사의 산출물이 놓인 자리 (요리 여섯의 바로 앞).
+        private const int ItemCount = 34;
         private const int EggIndex = 26;
         private const int MilkIndex = 27;
 
@@ -104,7 +104,7 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string PngExtension = ".png";
 
         [Test]
-        public void Catalog_EggAndMilk_AreLastTwoProduceWithPrices()
+        public void Catalog_EggAndMilk_AreProduceAtDesignIndexesWithPrices()
         {
             ItemCatalog catalog = LoadCatalog();
 

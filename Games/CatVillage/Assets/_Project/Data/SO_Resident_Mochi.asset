@@ -23,6 +23,7 @@ MonoBehaviour:
   _slotIndoors: 00000001y
   _lovedGifts:
   - {fileID: 11400000, guid: 795a9eec154204543b727a0be5e67a7f, type: 2}
+  - {fileID: 11400000, guid: 1cf8615a734e64b15bdbd54a97bd5bf9, type: 2}
   _likedGifts:
   - {fileID: 11400000, guid: 6ca1a8ef93fb14ac2a973f4adb28518d, type: 2}
   - {fileID: 11400000, guid: 29451737df2a44b08a235043a53444d2, type: 2}
@@ -30,6 +31,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 1d8bf8cfc4b744c06a919ccc10fcdcde, type: 2}
   - {fileID: 11400000, guid: 9e82f6d3e977149318598bce56a1b564, type: 2}
   - {fileID: 11400000, guid: 874e105c783f947b7986b0b4866a1624, type: 2}
+  - {fileID: 11400000, guid: 2a1b3fa586d9746ea915a2eb4cfec136, type: 2}
+  - {fileID: 11400000, guid: a139433b5f1324126b5bf70125ba13ae, type: 2}
   _linesPerLevel: 2
   _lines:
   - Mmm... is it snack time yet?
@@ -47,4 +50,4 @@ MonoBehaviour:
   _giftLines:
   - Oh, thanks. I'll nibble on it.
   - Yum! That hits the spot.
-  - Pumpkin! My tummy loves you!
+  - My favorite! My tummy loves you!

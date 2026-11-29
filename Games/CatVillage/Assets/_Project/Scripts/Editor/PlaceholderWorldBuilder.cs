@@ -20,6 +20,7 @@ namespace CatGames.CatVillage.Editor
     /// 계절의 것은 계절의 길이와 날씨의 수치(SO_SeasonSettings_Main), 계절의 풀·나무 타일, 날씨의 그림과 떨어지는 무늬다.
     /// 의뢰와 목장의 것은 축사의 산출물(달걀, 우유)의 아이템과 아이콘, 의뢰 묶음(SO_Quest_Barn), 마을의 의뢰 게시판과 게시판 창이다 (PlaceholderRanch).
     /// 목장 지역(Ranch)과 농장의 막힌 길, 동물의 종과 자리(SO_Animal_*, SO_RanchSettings_Main), 동물과 하트의 그림, Game 씬의 목장 주인도 여기서 만든다.
+    /// 요리의 것은 요리 여섯의 아이템과 아이콘, 레시피 여섯과 요리의 수치, 집의 화덕과 요리 창, 먹은 표시다 (PlaceholderCooking).
     /// 다시 실행하면 같은 경로의 에셋을 덮어쓴다. 씬이나 프리팹을 손으로 고치기 시작하면 이 빌더로 다시 만들지 않는다.
     /// </summary>
     public static class PlaceholderWorldBuilder
@@ -68,6 +69,7 @@ namespace CatGames.CatVillage.Editor
             PlaceholderSeasons.Validate();
             PlaceholderWilds.Validate(specs);
             PlaceholderRanch.Validate(specs);
+            PlaceholderCooking.Validate();
 
             EnsureFolder(PlaceholderArt.TileSpritesFolder);
             EnsureFolder(PlaceholderArt.CatSpritesFolder);
@@ -90,6 +92,7 @@ namespace CatGames.CatVillage.Editor
             PlaceholderSeasons.BuildArt();
             PlaceholderWilds.BuildArt();
             PlaceholderRanch.BuildArt();
+            PlaceholderCooking.BuildArt();
 
             var definitions = new List<RegionDefinition>();
             for (int i = 0; i < specs.Length; i++)
@@ -108,6 +111,9 @@ namespace CatGames.CatVillage.Editor
 
             // 의뢰와 동물의 종은 아이템을 가리킨다. 아이템이 만들어진 뒤, 씬보다 먼저 만든다.
             PlaceholderRanch.BuildDataAssets();
+
+            // 레시피는 아이템을 가리킨다. 아이템이 만들어진 뒤, 씬보다 먼저 만든다.
+            PlaceholderCooking.BuildDataAssets();
 
             // 주민 정의는 아이템과 지역 정의를 가리킨다. 둘이 만들어진 뒤에 만든다.
             PlaceholderResidents.BuildDataAssets();

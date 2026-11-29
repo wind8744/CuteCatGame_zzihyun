@@ -119,6 +119,26 @@ namespace CatGames.CatVillage.Tests
         public const string EggItemId = "Egg";
         public const string MilkItemId = "Milk";
 
+        /// <summary>집 지역의 id. 화덕이 여기에 있다.</summary>
+        public const string HomeRegionId = "Home";
+
+        // 요리 여섯의 아이템 id 와 파는 값. 카탈로그 에셋의 값과 같다 (빌더의 표 PlaceholderCooking.CreateDishes).
+        public const string FishSkewerItemId = "FishSkewer";
+        public const string SaladItemId = "Salad";
+        public const string HotPotItemId = "HotPot";
+        public const string PuddingItemId = "Pudding";
+        public const string CatnipCookieItemId = "CatnipCookie";
+        public const string CarrotCakeItemId = "CarrotCake";
+        public const int FishSkewerSellPrice = 13;
+        public const int SaladSellPrice = 65;
+        public const int HotPotSellPrice = 80;
+        public const int PuddingSellPrice = 165;
+        public const int CatnipCookieSellPrice = 120;
+        public const int CarrotCakeSellPrice = 345;
+
+        /// <summary>요리를 먹은 날의 걷기 속도 배율. SO_CookingSettings_Main 의 값과 같다.</summary>
+        public const float FedSpeedMultiplier = 1.5f;
+
         // 목장의 동물 수. 빌더의 표(PlaceholderRanch.CreateSpots)와 같다. RanchJson 이 모자란 동물을 이 수까지 채운다.
         private const int RanchAnimalCount = 3;
 
@@ -521,6 +541,12 @@ namespace CatGames.CatVillage.Tests
         public static string CompletedQuestJson(int completedDay)
         {
             return QuestJson(QuestCatnip, QuestCarrot, QuestMinnow, QuestClover, QuestCoins, completedDay);
+        }
+
+        /// <summary>세이브 섹션 "cooking" 버전 1 의 JSON. 먹은 적이 없으면 fedDay 는 0 이다.</summary>
+        public static string CookingJson(int fedDay)
+        {
+            return "{\"_fedDay\":" + fedDay.ToString(CultureInfo.InvariantCulture) + "}";
         }
 
         /// <summary>

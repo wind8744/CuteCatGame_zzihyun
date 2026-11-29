@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1b3e25fd67d414f65a46b6bd57e1c34d, type: 3}
+  m_Name: SO_CookingSettings_Main
+  m_EditorClassIdentifier: CatGames.CatVillage::CatGames.CatVillage.Data.CookingSettings
+  _recipes:
+  - {fileID: 11400000, guid: 66e067ce9378249f1990795fca95dc38, type: 2}
+  - {fileID: 11400000, guid: d69d458cea54e44798479c25d462c1aa, type: 2}
+  - {fileID: 11400000, guid: e0667e16063c341df958a5b0714af736, type: 2}
+  - {fileID: 11400000, guid: dfbf8bc59946e4d13bbd47009ddd1785, type: 2}
+  - {fileID: 11400000, guid: c42a680dd8bd444999b897ed273e19d3, type: 2}
+  - {fileID: 11400000, guid: a7438ee32b7394b1d85b6d72e203f1b9, type: 2}
+  _fedSpeedMultiplier: 1.5

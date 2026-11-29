@@ -27,6 +27,7 @@ namespace CatGames.CatVillage.Tests
         private const string ForageSectionId = "forage";
         private const string QuestSectionId = "quest";
         private const string RanchSectionId = "ranch";
+        private const string CookingSectionId = "cooking";
 
         // 섹션 하나가 저장 파일에 남기는 글자의 머리. 섹션의 수를 이것으로 센다.
         private const string SectionIdPrefix = "\"_id\":\"";
@@ -56,7 +57,7 @@ namespace CatGames.CatVillage.Tests
         private const int PumpkinDays = 4;
 
         // 저장에 적히는 섹션의 수.
-        private const int SectionCount = 10;
+        private const int SectionCount = 11;
 
         private const int WakeMinute = 360;
         private const int MidMorningMinute = 600;
@@ -107,7 +108,7 @@ namespace CatGames.CatVillage.Tests
             string[] sectionIds =
             {
                 ClockSectionId, WorldSectionId, FarmSectionId, InventorySectionId, EconomySectionId, ResidentsSectionId,
-                FishingSectionId, ForageSectionId, QuestSectionId, RanchSectionId,
+                FishingSectionId, ForageSectionId, QuestSectionId, RanchSectionId, CookingSectionId,
             };
             foreach (string sectionId in sectionIds)
             {

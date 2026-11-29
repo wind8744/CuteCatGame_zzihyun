@@ -1,0 +1,56 @@
+using System;
+using UnityEngine;
+
+namespace CatGames.CatVillage.Data
+{
+    /// <summary>요리의 수치: 레시피의 목록(이 순서가 요리 창의 줄 순서다)과 먹은 날의 걷기 속도 배율.</summary>
+    [CreateAssetMenu(fileName = "SO_CookingSettings_New", menuName = "CatGames/CatVillage/Cooking Settings")]
+    public sealed class CookingSettings : ScriptableObject
+    {
+        [SerializeField] private RecipeDefinition[] _recipes = new RecipeDefinition[0];
+        [SerializeField, Min(1f)] private float _fedSpeedMultiplier = 1.5f;
+
+        public int RecipeCount => _recipes.Length;
+
+        /// <summary>요리를 먹은 날의 걷기 속도 배율 (1 이상).</summary>
+        public float FedSpeedMultiplier => _fedSpeedMultiplier;
+
+        /// <summary>index 번째 레시피. 범위 밖이면 ArgumentOutOfRangeException. 비어 있는 자리면 null.</summary>
+        public RecipeDefinition GetRecipe(int index)
+        {
+            if (index < 0 || index >= _recipes.Length)
+            {
+                throw new ArgumentOutOfRangeException(nameof(index));
+            }
+
+            return _recipes[index];
+        }
+
+        /// <summary>그 아이템이 어떤 레시피의 결과면 true (먹을 수 있다). id 가 null 이거나 비었거나 모르는 id 면 false. 선형 탐색이고 할당이 없다.</summary>
+        public bool IsDish(string itemId)
+        {
+            if (string.IsNullOrEmpty(itemId))
+            {
+                return false;
+            }
+
+            for (int i = 0; i < _recipes.Length; i++)
+            {
+                RecipeDefinition recipe = _recipes[i];
+
+                // 비어 있는 자리와 결과가 없는 레시피는 건너뛴다.
+                if (recipe == null || recipe.Result == null)
+                {
+                    continue;
+                }
+
+                if (recipe.Result.Id == itemId)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+    }
+}

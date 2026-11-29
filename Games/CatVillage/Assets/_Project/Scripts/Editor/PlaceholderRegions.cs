@@ -12,7 +12,7 @@ namespace CatGames.CatVillage.Editor
     /// <summary>
     /// 지역의 지도(문자열 격자)와 그 검증, 지역 프리팹 조립. 글자는 그 지역의 마커 표에서 먼저 찾고 없으면 공통 지형 표에서 찾는다.
     /// 맨 윗줄이 북쪽이고 칸 좌표는 왼쪽 아래가 (0, 0) 이다. 지도에 흙 글자로 적힌 칸이 그 지역의 밭이다.
-    /// 침대, 출하 상자, 가게 좌판은 칸을 막는 마커다. 고양이는 그 옆 칸에 서서 쓴다.
+    /// 침대, 출하 상자, 가게 좌판, 화덕은 칸을 막는 마커다. 고양이는 그 옆 칸에 서서 쓴다.
     /// 막힌 길(Gate)은 장애물 타일로 덮인 포털이다. 프리팹에서는 닫혀 있고, 플레이 중에 주인이 그 인스턴스의 것을 연다.
     /// </summary>
     internal static class PlaceholderRegions
@@ -53,6 +53,7 @@ namespace CatGames.CatVillage.Editor
         private const string ShippingBinObjectName = "ShippingBin";
         private const string SeedShopObjectName = "SeedShop";
         private const string QuestBoardObjectName = "QuestBoard";
+        private const string StoveObjectName = "Stove";
 
         /// <summary>네 지역의 지도. Village, Farm, Home, Ranch 순서다 (월드 정의의 지역 순서).</summary>
         internal static RegionSpec[] CreateSpecs()
@@ -100,6 +101,22 @@ namespace CatGames.CatVillage.Editor
             if (homeBedCount != 1)
             {
                 throw Invalid(home, "침대가 정확히 하나가 아니다: " + homeBedCount);
+            }
+
+            // 화덕은 집에 하나다. RequireOnlyIn 은 실내의 마커를 막으므로 여기서 직접 센다.
+            int homeStoveCount = CountMarkers(home, MarkerKind.Stove);
+            if (homeStoveCount != 1)
+            {
+                throw Invalid(home, "화덕이 정확히 하나가 아니다: " + homeStoveCount);
+            }
+
+            for (int i = 0; i < specs.Length; i++)
+            {
+                int stoveCount = CountMarkers(specs[i], MarkerKind.Stove);
+                if (specs[i].Id != HomeId && stoveCount > 0)
+                {
+                    throw Invalid(specs[i], "집이 아닌 지역에 화덕 마커가 있다: " + stoveCount);
+                }
             }
 
             RequireOnlyIn(specs, MarkerKind.ShippingBin, FarmId);
@@ -323,6 +340,11 @@ namespace CatGames.CatVillage.Editor
                             interactables.Add(
                                 CreateInteractable<QuestBoard>(interactablesRoot, QuestBoardObjectName, center));
                             break;
+                        case MarkerKind.Stove:
+                            // 벽의 자리에 놓인다. 바닥은 마루고 장애물 타일이 화덕이다.
+                            obstacles.SetTile(cell, tiles.Stove);
+                            interactables.Add(CreateInteractable<Stove>(interactablesRoot, StoveObjectName, center));
+                            break;
                         case MarkerKind.Gate:
                             // 닫힌 채로 저장하는 포털. 장애물 타일이 포털의 바닥을 덮어 그 칸에 도착할 길이 없다.
                             obstacles.SetTile(cell, tiles.GateClosed);
@@ -445,7 +467,7 @@ namespace CatGames.CatVillage.Editor
                 DefaultSpawnId = FromFarmSpawnId,
                 Rows = new[]
                 {
-                    "WWWWWWWWW",
+                    "WWWWWWkWW",
                     "WBooooooW",
                     "WbooooooW",
                     "WoooooooW",
@@ -459,6 +481,7 @@ namespace CatGames.CatVillage.Editor
                     MarkerSpec.Spawn('b', 'o', BedSideSpawnId),
                     MarkerSpec.Spawn('a', 'o', FromFarmSpawnId),
                     MarkerSpec.Portal('1', 'D', FarmId, FromHomeSpawnId),
+                    MarkerSpec.Stove('k', 'o'),
                 },
             };
         }
@@ -897,7 +920,7 @@ namespace CatGames.CatVillage.Editor
         private static bool IsBlockingMarker(MarkerKind kind)
         {
             return kind == MarkerKind.Bed || kind == MarkerKind.ShippingBin || kind == MarkerKind.SeedShop
-                || kind == MarkerKind.QuestBoard || kind == MarkerKind.Gate;
+                || kind == MarkerKind.QuestBoard || kind == MarkerKind.Gate || kind == MarkerKind.Stove;
         }
 
         // 검증 메시지에 쓰는 마커 종류의 이름.
@@ -915,6 +938,8 @@ namespace CatGames.CatVillage.Editor
                     return "의뢰 게시판";
                 case MarkerKind.Gate:
                     return "막힌 길";
+                case MarkerKind.Stove:
+                    return "화덕";
                 default:
                     return kind.ToString();
             }
@@ -1006,6 +1031,7 @@ namespace CatGames.CatVillage.Editor
             SeedShop = 4,
             QuestBoard = 5,
             Gate = 6,
+            Stove = 7,
         }
 
         /// <summary>지도의 글자 하나가 만드는 오브젝트. 그 칸의 바닥은 Ground 가 가리키는 지형 글자다.</summary>
@@ -1053,6 +1079,11 @@ namespace CatGames.CatVillage.Editor
             public static MarkerSpec QuestBoard(char symbol, char ground)
             {
                 return new MarkerSpec { Symbol = symbol, Kind = MarkerKind.QuestBoard, Ground = ground };
+            }
+
+            public static MarkerSpec Stove(char symbol, char ground)
+            {
+                return new MarkerSpec { Symbol = symbol, Kind = MarkerKind.Stove, Ground = ground };
             }
 
             public static MarkerSpec Gate(char symbol, char ground, string targetRegionId, string targetSpawnId)

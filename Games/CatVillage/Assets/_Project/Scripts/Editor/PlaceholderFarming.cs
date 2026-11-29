@@ -11,7 +11,7 @@ namespace CatGames.CatVillage.Editor
 {
     /// <summary>
     /// 농사와 경제의 임시 데이터와 그림. 아이템 표(값 포함)와 작물 표가 SO 에셋 값의 원본이고 (빌더는 실행할 때마다 모든 필드를 다시 쓴다),
-    /// 표의 검증, 작물 타일과 아이콘(아이템 스물여덟, 동전 하나) 그리기, 아이템·작물·카탈로그·게임 설정 에셋 만들기를 맡는다.
+    /// 표의 검증, 작물 타일과 아이콘(아이템 서른넷, 동전 하나) 그리기, 아이템·작물·카탈로그·게임 설정 에셋 만들기를 맡는다.
     /// 그림은 화면을 보지 않고 정한 출발값이다. 캡처를 보고 고칠 때는 에셋이 아니라 여기를 고치고 빌더를 다시 돌린다.
     /// </summary>
     internal static class PlaceholderFarming
@@ -69,6 +69,7 @@ namespace CatGames.CatVillage.Editor
         /// 새 아이템은 끝에 붙인다 (앞의 순서가 바뀌면 시작 물품의 칸과 가게의 줄이 바뀐다).
         /// 낚싯대 뒤의 열하나는 물고기와 채집물이다. 그 표(PlaceholderWilds.CreateSpecs)의 순서대로 붙는다.
         /// 그 뒤의 둘은 축사의 산출물이다. 그 표(PlaceholderRanch.CreateProducts)의 순서대로 붙는다.
+        /// 그 뒤의 여섯은 요리다. 그 표(PlaceholderCooking.CreateDishes)의 순서대로 붙는다.
         /// </summary>
         internal static ItemSpec[] CreateItemSpecs()
         {
@@ -106,6 +107,14 @@ namespace CatGames.CatVillage.Editor
                 items.Add(new ItemSpec(
                     products[i].Id, ItemKind.Produce, WildMaxStack, WildStartingCount, NoCrop, NoPrice,
                     products[i].SellPrice));
+            }
+
+            // 요리도 수확물과 같은 종류다 (출하하고 선물한다). 먹을 수 있는가는 레시피의 결과인가로 답한다.
+            PlaceholderCooking.DishSpec[] dishes = PlaceholderCooking.CreateDishes();
+            for (int i = 0; i < dishes.Length; i++)
+            {
+                items.Add(new ItemSpec(
+                    dishes[i].Id, ItemKind.Produce, WildMaxStack, WildStartingCount, NoCrop, NoPrice, dishes[i].SellPrice));
             }
 
             return items.ToArray();
@@ -167,7 +176,7 @@ namespace CatGames.CatVillage.Editor
             ValidateArt(items, crops, palettes);
         }
 
-        /// <summary>작물 타일 스물네 장, 아이템 아이콘 스물여덟 장, 동전 아이콘 한 장을 만든다. Validate 를 통과한 표로만 부른다.</summary>
+        /// <summary>작물 타일 스물네 장, 아이템 아이콘 서른넷 장, 동전 아이콘 한 장을 만든다. Validate 를 통과한 표로만 부른다.</summary>
         internal static FarmArt BuildArt()
         {
             ItemSpec[] items = CreateItemSpecs();
@@ -313,9 +322,10 @@ namespace CatGames.CatVillage.Editor
                     throw Invalid("씨앗의 작물이 작물 표에 없다: " + item.Id + " → " + item.CropId);
                 }
 
-                // 수확물 아이콘의 색은 그 수확물을 내는 작물의 색 표에서 온다. 물고기와 채집물, 축사의 산출물은 자기 표의 그림으로 그린다.
+                // 수확물 아이콘의 색은 그 수확물을 내는 작물의 색 표에서 온다. 물고기와 채집물, 축사의 산출물, 요리는 자기 표의 그림으로 그린다.
                 if (item.Kind == ItemKind.Produce && !PlaceholderWilds.IsWild(item.Id)
-                    && !PlaceholderRanch.IsProduct(item.Id) && FindCropOfProduce(crops, item.Id) == null)
+                    && !PlaceholderRanch.IsProduct(item.Id) && !PlaceholderCooking.IsDish(item.Id)
+                    && FindCropOfProduce(crops, item.Id) == null)
                 {
                     throw Invalid("수확물을 내는 작물이 작물 표에 없다: " + item.Id);
                 }
@@ -490,7 +500,7 @@ namespace CatGames.CatVillage.Editor
             }
         }
 
-        // 그림을 메모리에만 그려 본다. 줄 그림의 크기가 틀리면 여기서 멈추고, 쉰아홉 장(갈린 흙, 물 준 흙, 작물 스물넷, 아이콘 스물여덟,
+        // 그림을 메모리에만 그려 본다. 줄 그림의 크기가 틀리면 여기서 멈추고, 예순다섯 장(갈린 흙, 물 준 흙, 작물 스물넷, 아이콘 서른넷,
         // 출하 상자, 가게 좌판, 동전, 낚시의 찌와 느낌표)이 서로 다른 그림인지 확인한다. 같은 그림이 둘이면 화면에서 단계나 아이템을 구분할 수 없다.
         private static void ValidateArt(ItemSpec[] items, CropSpec[] crops, CropPalette[] palettes)
         {
@@ -763,6 +773,11 @@ namespace CatGames.CatVillage.Editor
                     if (PlaceholderRanch.IsProduct(item.Id))
                     {
                         return PlaceholderRanch.PaintIcon(item.Id);
+                    }
+
+                    if (PlaceholderCooking.IsDish(item.Id))
+                    {
+                        return PlaceholderCooking.PaintIcon(item.Id);
                     }
 
                     CropPalette palette = FindPalette(palettes, FindCropOfProduce(crops, item.Id).Id);

@@ -590,7 +590,7 @@ namespace CatGames.CatVillage.Editor.Tests
                 Assert.AreEqual(expected, resident.GetTaste(wildId), residentId + " 에게 " + wildId);
             }
 
-            // 아주 좋아하는 것은 그대로다 (그 대사가 수확물의 이름을 부른다).
+            // 아주 좋아하는 것은 그대로다.
             Assert.AreEqual(GiftTaste.Loved, resident.GetTaste(lovedId), residentId + " 에게 " + lovedId);
         }
 

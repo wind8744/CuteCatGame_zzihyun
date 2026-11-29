@@ -388,6 +388,7 @@ namespace CatGames.CatRunner.Gameplay
 - 할당이 없는지 보는 테스트(`Is.Not.AllocatingGCMemory()`)는 재는 델리게이트를 변수에 담아 한 번 미리 부른 뒤 같은 델리게이트에 단언한다. 처음 불릴 때 한 번만 생기는 할당이 섞여, 미리 부르지 않으면 할당이 없는 코드도 실패한다 (Unity 6.6 에서 실측). `using UnityEngine.TestTools.Constraints;` 와 `using Is = UnityEngine.TestTools.Constraints.Is;` 가 필요하다.
 - 세이브를 읽거나 쓰는 씬을 띄우는 PlayMode 테스트는 씬을 불러오기 전에 임시 폴더의 `SaveSystem` 을 `Services` 에 올린다. 어떤 테스트도 실제 `Application.persistentDataPath` 를 읽거나 쓰지 않는다. 테스트가 끝나면 `Time.timeScale` 과 가상 입력 기기를 되돌리고 씬의 오브젝트를 비운다. `Games/CatVillage` 의 `SceneTestBase` 를 본보기로 삼는다.
 - 배치 모드의 PlayMode 테스트는 프레임 속도 제한이 없으면 초당 수천 프레임으로 돌고, `OnApplicationFocus`/`OnApplicationPause` 가 오지 않는다. 그래서 프레임 수가 아니라 조건이나 실제 시간으로 기다리고, 수명주기 콜백에 걸린 동작은 공개 메서드를 직접 불러 검증한다. 정확한 게임 시각을 단언하는 테스트는 `Time.timeScale = 0` 으로 시계를 멈춘 채 실행한다 (씬 로드와 unscaled 시간의 연출은 그대로 진행된다).
+- `Time.timeScale = 0` 에서는 `CatMover` 가 길의 끝에 도착하지 않는다 (`Arrived` 가 나지 않는다). 걸어가서 일어나는 일(상호작용, 지역 이동)을 보는 테스트는 시간을 흘리고 조건으로 기다린다.
 - 커맨드라인 실행 (`-runTests`에는 `-quit`을 붙이지 않는다. 테스트가 끝나기 전에 에디터가 종료될 수 있다):
 
 ```bash

@@ -90,8 +90,8 @@ namespace CatGames.CatVillage.Editor
                         new Vector2Int(6, 9),
                     },
                     SlotIndoors = new[] { false, false, false, true },
-                    LovedGiftIds = new[] { "Pumpkin" },
-                    LikedGiftIds = new[] { "Carrot", "Tomato", "Berry", "Carp", "Egg", "Milk" },
+                    LovedGiftIds = new[] { "Pumpkin", "Pudding" },
+                    LikedGiftIds = new[] { "Carrot", "Tomato", "Berry", "Carp", "Egg", "Milk", "FishSkewer", "CarrotCake" },
                     Lines = new[]
                     {
                         "Mmm... is it snack time yet?",
@@ -111,7 +111,7 @@ namespace CatGames.CatVillage.Editor
                     {
                         "Oh, thanks. I'll nibble on it.",
                         "Yum! That hits the spot.",
-                        "Pumpkin! My tummy loves you!",
+                        "My favorite! My tummy loves you!",
                     },
                     EyeColor = darkEye,
                 },
@@ -128,8 +128,8 @@ namespace CatGames.CatVillage.Editor
                         new Vector2Int(18, 9),
                     },
                     SlotIndoors = new[] { false, false, false, true },
-                    LovedGiftIds = new[] { "Catnip" },
-                    LikedGiftIds = new[] { "Pumpkin", "Radish", "Dandelion", "Pinecone", "Egg" },
+                    LovedGiftIds = new[] { "Catnip", "CatnipCookie" },
+                    LikedGiftIds = new[] { "Pumpkin", "Radish", "Dandelion", "Pinecone", "Egg", "Salad" },
                     Lines = new[]
                     {
                         "Ooh, who are you? What's that?",
@@ -149,7 +149,7 @@ namespace CatGames.CatVillage.Editor
                     {
                         "Huh, neat. What does it do?",
                         "Ooh, I like this one!",
-                        "Catnip! Wheee! You're the best!",
+                        "Wheee! You're the best!",
                     },
                     EyeColor = darkEye,
                 },
@@ -166,8 +166,8 @@ namespace CatGames.CatVillage.Editor
                         new Vector2Int(20, 9),
                     },
                     SlotIndoors = new[] { false, false, false, true },
-                    LovedGiftIds = new[] { "Carrot" },
-                    LikedGiftIds = new[] { "Catnip", "Cabbage", "Mushroom", "Smelt", "Milk" },
+                    LovedGiftIds = new[] { "Carrot", "CarrotCake" },
+                    LikedGiftIds = new[] { "Catnip", "Cabbage", "Mushroom", "Smelt", "Milk", "HotPot" },
                     Lines = new[]
                     {
                         "...Do I know you?",
@@ -187,7 +187,7 @@ namespace CatGames.CatVillage.Editor
                     {
                         "...Thanks. I suppose.",
                         "Hm. Not bad at all.",
-                        "A carrot... H-how did you know?",
+                        "This... H-how did you know?",
                     },
                     EyeColor = yellowEye,
                 },
