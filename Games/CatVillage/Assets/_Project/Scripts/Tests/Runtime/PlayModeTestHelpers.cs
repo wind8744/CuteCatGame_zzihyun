@@ -105,6 +105,13 @@ namespace CatGames.CatVillage.Tests
         /// <summary>Carp 한 마리를 파는 값. SO_Item_Carp 의 값과 같다.</summary>
         public const int CarpSellPrice = 7;
 
+        // 의뢰 묶음 Barn 의 줄마다의 필요 수와 필요한 재화. 빌더의 표(PlaceholderRanch.CreateQuest)와 같다.
+        public const int QuestCatnip = 10;
+        public const int QuestCarrot = 10;
+        public const int QuestMinnow = 5;
+        public const int QuestClover = 5;
+        public const int QuestCoins = 500;
+
         private const float CaptureCanvasDistance = 1f;
 
         // 새 게임의 가방(시작 물품): 도구 둘은 하나씩, 봄의 씨앗 둘(Catnip, Carrot)은 여섯 개씩, 맨 끝 칸에 낚싯대 하나, 나머지는 빈 칸.
@@ -483,6 +490,27 @@ namespace CatGames.CatVillage.Tests
 
             builder.Append("]}");
             return builder.ToString();
+        }
+
+        /// <summary>
+        /// 세이브 섹션 "quest" 버전 1 의 JSON (줄의 순서는 Catnip, Carrot, Minnow, Clover). 낸 것이 없으면 QuestJson(0, 0, 0, 0, 0, 0) 이다.
+        /// 재화는 한 번에 내므로 정상 저장의 coins 는 0 이거나 QuestCoins 다. 완수하지 않았으면 completedDay 는 0 이다.
+        /// </summary>
+        public static string QuestJson(int catnip, int carrot, int minnow, int clover, int coins, int completedDay)
+        {
+            return "{\"_itemIds\":[\"Catnip\",\"Carrot\",\"Minnow\",\"Clover\"],\"_counts\":["
+                + catnip.ToString(CultureInfo.InvariantCulture)
+                + "," + carrot.ToString(CultureInfo.InvariantCulture)
+                + "," + minnow.ToString(CultureInfo.InvariantCulture)
+                + "," + clover.ToString(CultureInfo.InvariantCulture)
+                + "],\"_coins\":" + coins.ToString(CultureInfo.InvariantCulture)
+                + ",\"_completedDay\":" + completedDay.ToString(CultureInfo.InvariantCulture) + "}";
+        }
+
+        /// <summary>전부 채우고 그날 완수한 "quest" 섹션.</summary>
+        public static string CompletedQuestJson(int completedDay)
+        {
+            return QuestJson(QuestCatnip, QuestCarrot, QuestMinnow, QuestClover, QuestCoins, completedDay);
         }
 
         /// <summary>세이브 섹션 "fishing" 버전 1 의 JSON: 마지막으로 잡은 날짜와 그날 잡은 수. 잡은 적이 없으면 FishingJson(0, 0) 이다.</summary>

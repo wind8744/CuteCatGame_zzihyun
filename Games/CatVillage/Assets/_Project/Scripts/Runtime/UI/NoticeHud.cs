@@ -20,6 +20,9 @@ namespace CatGames.CatVillage.UI
         private const string OutOfSeasonText = "Out of season";
         private const string FishCaughtText = "Caught a fish!";
         private const string FishEscapedText = "It got away";
+        private const string DeliveredText = "Delivered!";
+        private const string NothingToDeliverText = "Nothing to deliver";
+        private const string QuestCompletedText = "Barn restored!";
 
         [SerializeField] private GameObject _plate;
         [SerializeField] private TMP_Text _label;
@@ -46,6 +49,7 @@ namespace CatGames.CatVillage.UI
             _bus.Subscribe<SeedOutOfSeason>(OnSeedOutOfSeason);
             _bus.Subscribe<FishCaught>(OnFishCaught);
             _bus.Subscribe<FishEscaped>(OnFishEscaped);
+            _bus.Subscribe<QuestDelivered>(OnQuestDelivered);
         }
 
         private void Update()
@@ -61,6 +65,7 @@ namespace CatGames.CatVillage.UI
             _bus.Unsubscribe<SeedOutOfSeason>(OnSeedOutOfSeason);
             _bus.Unsubscribe<FishCaught>(OnFishCaught);
             _bus.Unsubscribe<FishEscaped>(OnFishEscaped);
+            _bus.Unsubscribe<QuestDelivered>(OnQuestDelivered);
         }
 
         /// <summary>
@@ -109,6 +114,23 @@ namespace CatGames.CatVillage.UI
         private void OnFishEscaped(FishEscaped message)
         {
             Show(FishEscapedText);
+        }
+
+        // 납품 한 번마다 온다. 아이템도 재화도 나간 것이 없으면 그 사실을 알린다.
+        private void OnQuestDelivered(QuestDelivered message)
+        {
+            if (message.IsCompleted)
+            {
+                Show(QuestCompletedText);
+            }
+            else if (message.ItemCount + message.Coins > 0)
+            {
+                Show(DeliveredText);
+            }
+            else
+            {
+                Show(NothingToDeliverText);
+            }
         }
 
         // 글자 -> 판 켜기 -> 남은 시간. 떠 있는 중에 다시 오면 글자를 바꾸고 시간을 처음부터 다시 잰다.

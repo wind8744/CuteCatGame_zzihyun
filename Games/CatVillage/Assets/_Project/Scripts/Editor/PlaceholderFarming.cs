@@ -35,7 +35,7 @@ namespace CatGames.CatVillage.Editor
         private const float NoticeSeconds = 1.5f;
 
         // 가질 수 있는 재화의 상한 (SO_GameSettings_Main). 아이템의 값은 이보다 클 수 없다.
-        private const int MaxCoins = 999999;
+        internal const int MaxCoins = 999999;
 
         // 값이 없는 아이템의 값 칸. 도구는 사지도 팔지도 못하고, 수확물은 사지 못한다.
         private const int NoPrice = 0;

@@ -27,6 +27,7 @@ namespace CatGames.CatVillage.Editor
         private const string SoilWateredName = "SoilWatered";
         private const string ShippingBinName = "ShippingBin";
         private const string ShopStallName = "ShopStall";
+        private const string QuestBoardName = "QuestBoard";
 
         internal static TileSet BuildTiles()
         {
@@ -51,6 +52,7 @@ namespace CatGames.CatVillage.Editor
                 Door = CreateTile("Door", PaintDoor()),
                 ShippingBin = CreateTile(ShippingBinName, PaintShippingBin()),
                 ShopStall = CreateTile(ShopStallName, PaintShopStall()),
+                QuestBoard = CreateTile(QuestBoardName, PaintQuestBoard()),
             };
         }
 
@@ -300,7 +302,7 @@ namespace CatGames.CatVillage.Editor
             return pixels;
         }
 
-        private static Color32[] PaintWall()
+        internal static Color32[] PaintWall()
         {
             var wall = new Color32(244, 190, 170, 255);
             var mortar = new Color32(214, 150, 132, 255);
@@ -554,6 +556,38 @@ namespace CatGames.CatVillage.Editor
             return pixels;
         }
 
+        /// <summary>의뢰 게시판. 집의 벽 자리에 놓이므로 바탕은 벽의 색이다. 갈색 테두리의 판에 흰 쪽지 셋이 붙어 있다.</summary>
+        internal static Color32[] PaintQuestBoard()
+        {
+            var wall = new Color32(244, 190, 170, 255);
+            var frame = new Color32(140, 96, 60, 255);
+            var board = new Color32(206, 164, 116, 255);
+            var note = new Color32(255, 255, 255, 255);
+            Color32[] pixels = NewCanvas(wall);
+            for (int y = 3; y <= 12; y++)
+            {
+                for (int x = 2; x <= 13; x++)
+                {
+                    bool isFrame = x == 2 || x == 13 || y == 3 || y == 12;
+                    SetPixel(pixels, x, y, isFrame ? frame : board);
+                }
+            }
+
+            // 쪽지 셋: 두 픽셀 너비, 가운데 것은 한 줄 낮게 붙어 있다.
+            for (int i = 0; i < 3; i++)
+            {
+                int left = 4 + i * 3;
+                int bottom = i == 1 ? 5 : 7;
+                for (int y = bottom; y <= bottom + 3; y++)
+                {
+                    SetPixel(pixels, left, y, note);
+                    SetPixel(pixels, left + 1, y, note);
+                }
+            }
+
+            return pixels;
+        }
+
         /// <summary>고양이 한 마리. 무늬가 없으면 두 무늬 색에 털 색을 넘긴다. hasBlush 가 false 면 볼이 털 색이다.</summary>
         internal static Color32[] PaintCat(Color32 coat, Color32 firstPatch, Color32 secondPatch, Color32 eye, bool hasBlush)
         {
@@ -652,6 +686,7 @@ namespace CatGames.CatVillage.Editor
             public Tile Door { get; set; }
             public Tile ShippingBin { get; set; }
             public Tile ShopStall { get; set; }
+            public Tile QuestBoard { get; set; }
         }
     }
 }
