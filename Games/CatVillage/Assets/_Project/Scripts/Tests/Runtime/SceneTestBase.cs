@@ -94,9 +94,10 @@ namespace CatGames.CatVillage.Tests
         protected const string NothingToDeliverText = "Nothing to deliver";
         protected const string BarnRestoredText = "Barn restored!";
 
-        // UI_Hud 아래의 요리 창과 줄마다의 Cook 버튼. Close 버튼은 가게와 같은 CloseButtonName 이다.
+        // UI_Hud 아래의 요리 창과 줄마다의 Cook 버튼, Eat 버튼. Close 버튼은 가게와 같은 CloseButtonName 이다.
         protected const string KitchenName = "UI_Kitchen";
         protected const string CookButtonName = "CookButton";
+        protected const string EatButtonName = "EatButton";
 
         // 요리를 만들었을 때의 안내. NoticeHud 의 글자와 같다.
         protected const string CookedText = "Cooked!";
@@ -107,6 +108,9 @@ namespace CatGames.CatVillage.Tests
         // 요리를 먹었을 때와 오늘 이미 먹었을 때의 안내. NoticeHud 의 글자와 같다.
         protected const string EatenText = "Yum! Speed up";
         protected const string AlreadyFedText = "Already ate today";
+
+        // 비싼 요리를 먹기 전에 한 번 더 물을 때의 안내. NoticeHud 의 글자와 같다.
+        protected const string EatConfirmText = "Tap again to eat";
 
         private const int TestFrameRate = 60;
         private const string TestDevicePrefix = "Test";
@@ -682,6 +686,18 @@ namespace CatGames.CatVillage.Tests
         protected static void RequestCook(int row)
         {
             Services.Get<EventBus>().Publish(new CookRequested(row));
+        }
+
+        /// <summary>그 줄의 요리를 먹게 해 달라고 요청한다 (창의 Eat 을 누른 것과 같다): 버스에 그 줄의 레시피의 결과를 실은 EatRequested 를 낸다. 창이 닫혀 있어도, 버튼이 꺼져 있어도 낸다.</summary>
+        protected void RequestEat(int row)
+        {
+            Services.Get<EventBus>().Publish(new EatRequested(CookingData.GetRecipe(row).Result));
+        }
+
+        /// <summary>요리 창의 그 줄의 Eat 버튼을 누른다 (onClick). 창이 열려 있어야 요청이 나간다. 꺼진 버튼도 코드로는 눌린다.</summary>
+        protected void ClickEat(int row)
+        {
+            PlayModeTestHelpers.Click(KitchenRow(row).transform, EatButtonName);
         }
 
         /// <summary>

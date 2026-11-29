@@ -5,6 +5,7 @@ using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.UI;
 using CatGames.CatVillage.Core;
+using CatGames.CatVillage.Data;
 using CatGames.Core;
 using CatGames.Core.Events;
 using TMPro;
@@ -12,8 +13,8 @@ using TMPro;
 namespace CatGames.CatVillage.UI
 {
     /// <summary>
-    /// 요리 창. 줄마다 요리의 아이콘, 재료의 아이콘과 "가진 수/필요 수", Cook 버튼을 두고 Close 를 둔다. 내용은 주인이 넣어 준다 (이 창은 레시피도 가방도 모른다).
-    /// 이 컴포넌트는 늘 켜져 있고 창의 내용만 켰다 끈다. Cook 은 요청만 낸다.
+    /// 요리 창. 줄마다 요리의 아이콘, 재료의 아이콘과 "가진 수/필요 수", Cook 버튼과 Eat 버튼을 두고 Close 를 둔다. 내용은 주인이 넣어 준다 (이 창은 레시피도 가방도 모른다).
+    /// 이 컴포넌트는 늘 켜져 있고 창의 내용만 켰다 끈다. Cook 과 Eat 은 요청만 낸다. Eat 의 요청에는 주인이 그 줄에 넣어 준 요리의 아이템을 그대로 싣는다.
     /// </summary>
     public sealed class KitchenPanel : MonoBehaviour
     {
@@ -25,6 +26,7 @@ namespace CatGames.CatVillage.UI
         [SerializeField] private GameObject[] _rows;
         [SerializeField] private Image[] _rowIcons;
         [SerializeField] private Button[] _rowCookButtons;
+        [SerializeField] private Button[] _rowEatButtons;
         [Tooltip("Ingredient slots of every row in one list: row * slotsPerRow + slot.")]
         [SerializeField] private GameObject[] _ingredientSlots;
         [SerializeField] private Image[] _ingredientIcons;
@@ -34,6 +36,10 @@ namespace CatGames.CatVillage.UI
 
         private EventBus _bus;
         private UnityAction[] _cookActions;
+        private UnityAction[] _eatActions;
+
+        // 줄마다 주인이 넣어 준 요리. Eat 의 요청에 싣는 것 말고는 들여다보지 않는다.
+        private ItemDefinition[] _rowDishes;
         private int _rowCount;
         private bool _isOpen;
         private bool _isCloseRequested;
@@ -62,6 +68,15 @@ namespace CatGames.CatVillage.UI
                 int row = i;
                 _cookActions[i] = () => OnCookButtonClicked(row);
             }
+
+            int eatCapacity = _rowEatButtons.Length;
+            _eatActions = new UnityAction[eatCapacity];
+            _rowDishes = new ItemDefinition[eatCapacity];
+            for (int i = 0; i < eatCapacity; i++)
+            {
+                int row = i;
+                _eatActions[i] = () => OnEatButtonClicked(row);
+            }
         }
 
         private void OnEnable()
@@ -71,6 +86,11 @@ namespace CatGames.CatVillage.UI
             {
                 _rowCookButtons[i].onClick.AddListener(_cookActions[i]);
             }
+
+            for (int i = 0; i < _rowEatButtons.Length; i++)
+            {
+                _rowEatButtons[i].onClick.AddListener(_eatActions[i]);
+            }
         }
 
         private void OnDisable()
@@ -79,6 +99,11 @@ namespace CatGames.CatVillage.UI
             for (int i = 0; i < _rowCookButtons.Length; i++)
             {
                 _rowCookButtons[i].onClick.RemoveListener(_cookActions[i]);
+            }
+
+            for (int i = 0; i < _rowEatButtons.Length; i++)
+            {
+                _rowEatButtons[i].onClick.RemoveListener(_eatActions[i]);
             }
         }
 
@@ -126,6 +151,13 @@ namespace CatGames.CatVillage.UI
             return _rowCookButtons[row].interactable;
         }
 
+        /// <summary>그 줄의 Eat 버튼이 켜져 있으면 true. 범위 밖이면 ArgumentOutOfRangeException.</summary>
+        public bool IsRowEatable(int row)
+        {
+            RequireRow(row);
+            return _rowEatButtons[row].interactable;
+        }
+
         /// <summary>앞의 count 줄을 켜고 나머지를 끈다 (꺼진 줄의 Cook 은 누를 수 없다). 줄보다 많으면 줄 수까지만 켜고 오류를 남긴다.</summary>
         public void SetRowCount(int count)
         {
@@ -160,6 +192,14 @@ namespace CatGames.CatVillage.UI
             {
                 CatLog.Error("[Kitchen] SlotsMissing: 요리 창의 재료 칸이 레시피의 재료보다 적다: " + (ingredientCount - slotsPerRow).ToString(CultureInfo.InvariantCulture), this);
             }
+        }
+
+        /// <summary>그 줄의 Eat 이 먹을 요리와 Eat 을 누를 수 있는가를 넣는다. 요리가 없는 줄은 null 이다. 범위 밖이면 ArgumentOutOfRangeException.</summary>
+        public void SetRowEat(int row, ItemDefinition dish, bool canEat)
+        {
+            RequireRow(row);
+            _rowDishes[row] = dish;
+            _rowEatButtons[row].interactable = canEat;
         }
 
         /// <summary>그 재료 칸의 아이콘과 "가진 수/필요 수"를 넣는다. 가진 수가 모자라면 글자가 모자람의 색이다. 범위 밖이면 ArgumentOutOfRangeException.</summary>
@@ -228,6 +268,15 @@ namespace CatGames.CatVillage.UI
             if (_isOpen && row < _rowCount)
             {
                 _bus.Publish(new CookRequested(row));
+            }
+        }
+
+        // 닫혀 있거나 꺼진 줄이거나 요리가 없는 줄이면 아무 일도 없다. 가방에 있는지와 오늘 먹었는지는 버스 건너편의 주인이 다시 본다.
+        private void OnEatButtonClicked(int row)
+        {
+            if (_isOpen && row < _rowCount && _rowDishes[row] != null)
+            {
+                _bus.Publish(new EatRequested(_rowDishes[row]));
             }
         }
 

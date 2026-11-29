@@ -166,8 +166,8 @@ namespace CatGames.CatVillage.Editor
                         new Vector2Int(20, 9),
                     },
                     SlotIndoors = new[] { false, false, false, true },
-                    LovedGiftIds = new[] { "Carrot", "CarrotCake" },
-                    LikedGiftIds = new[] { "Catnip", "Cabbage", "Mushroom", "Smelt", "Milk", "HotPot" },
+                    LovedGiftIds = new[] { "Carrot", "HotPot" },
+                    LikedGiftIds = new[] { "Catnip", "Cabbage", "Mushroom", "Smelt", "Milk", "CarrotCake" },
                     Lines = new[]
                     {
                         "...Do I know you?",

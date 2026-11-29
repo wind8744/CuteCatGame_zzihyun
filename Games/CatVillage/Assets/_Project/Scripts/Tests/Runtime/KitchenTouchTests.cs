@@ -15,8 +15,9 @@ namespace CatGames.CatVillage.Tests
     {
         private const string TouchscreenDeviceName = "TestTouchscreen";
 
-        // 요리 창의 첫 줄 (FishSkewer: Minnow 셋).
+        // 요리 창의 첫 줄 (FishSkewer: Minnow 셋) 과 넷째 줄 (Pudding: 먹기 전에 한 번 더 묻는 값이다).
         private const int FishSkewerRow = 0;
+        private const int PuddingRow = 3;
         private const int MinnowForOneDish = 3;
 
         // 손가락을 뗀 뒤 결과가 없음을 볼 때 넘기는 프레임 수. 떼는 이벤트는 다음 프레임에 처리된다.
@@ -107,6 +108,52 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
+        public IEnumerator Finger_OnEatButton_Eats()
+        {
+            yield return LoadKitchen(true, PlayModeTestHelpers.StarterBagJson(
+                PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.FishSkewerItemId, 1)));
+            yield return OpenKitchen();
+            yield return null;
+
+            // Eat 은 Cook 의 바로 옆이다. 손가락이 Eat 에 닿아 요리가 늘지 않고 준다.
+            yield return PlayModeTestHelpers.TouchAt(_touchscreen, PlayModeTestHelpers.ScreenPointOfUi(RowButton(FishSkewerRow, EatButtonName)));
+            yield return PlayModeTestHelpers.WaitUntil(
+                () => Bag.CountOf(PlayModeTestHelpers.FishSkewerItemId) == 0, "Eat 을 터치해 요리 하나를 먹음");
+
+            Assert.IsTrue(Cooking.IsFed, "Eat 을 눌렀는데 먹은 상태가 아니다");
+            Assert.IsTrue(Kitchen.IsOpen, "Eat 을 눌렀는데 요리 창이 닫혔다");
+            Assert.IsTrue(Notice.IsVisible, "먹은 안내가 뜨지 않았다");
+            Assert.AreEqual(EatenText, Notice.Text);
+
+            yield return CloseKitchen();
+        }
+
+        [UnityTest]
+        public IEnumerator Finger_OnExpensiveEatButtonTwice_AsksThenEats()
+        {
+            yield return LoadKitchen(true, PlayModeTestHelpers.StarterBagJson(
+                PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.PuddingItemId, 1)));
+            yield return OpenKitchen();
+            yield return null;
+            Vector2 eatPoint = PlayModeTestHelpers.ScreenPointOfUi(RowButton(PuddingRow, EatButtonName));
+
+            yield return PlayModeTestHelpers.TouchAt(_touchscreen, eatPoint);
+            yield return PlayModeTestHelpers.WaitUntil(
+                () => Notice.IsVisible && Notice.Text == EatConfirmText, "비싼 요리의 Eat 을 터치해 다시 누르라는 안내가 뜸");
+            Assert.AreEqual(1, Bag.CountOf(PlayModeTestHelpers.PuddingItemId), "첫 터치가 요리를 먹었다");
+
+            // 안내가 떠 있는 동안의 둘째 터치가 삼켜지지 않는다.
+            yield return PlayModeTestHelpers.TouchAt(_touchscreen, eatPoint);
+            yield return PlayModeTestHelpers.WaitUntil(
+                () => Bag.CountOf(PlayModeTestHelpers.PuddingItemId) == 0, "같은 Eat 을 다시 터치해 먹음");
+
+            Assert.IsTrue(Cooking.IsFed, "둘째 터치 뒤에 먹은 상태가 아니다");
+            Assert.AreEqual(EatenText, Notice.Text);
+
+            yield return CloseKitchen();
+        }
+
+        [UnityTest]
         public IEnumerator Finger_OnDisabledCookButtonOrHotbar_ChangesNothingWhileOpen()
         {
             yield return LoadKitchen(true, null);
@@ -141,8 +188,13 @@ namespace CatGames.CatVillage.Tests
         // 요리 창의 그 줄의 Cook 버튼. 피벗은 가운데라 그 화면 좌표가 버튼의 중심이다.
         private Transform CookButton(int row)
         {
-            Transform button = KitchenRow(row).transform.Find(CookButtonName);
-            Assert.IsTrue(button != null, "줄 아래에 버튼이 없다: " + CookButtonName);
+            return RowButton(row, CookButtonName);
+        }
+
+        private Transform RowButton(int row, string buttonName)
+        {
+            Transform button = KitchenRow(row).transform.Find(buttonName);
+            Assert.IsTrue(button != null, "줄 아래에 버튼이 없다: " + buttonName);
             return button;
         }
 

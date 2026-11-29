@@ -58,6 +58,10 @@ namespace CatGames.CatVillage.Editor.Tests
 
         private const float FedSpeedMultiplier = 1.5f;
 
+        // 먹기 전에 한 번 더 묻는 값의 문턱과 그 확인이 살아 있는 실제 시간 (초).
+        private const int EatConfirmSellPrice = 100;
+        private const float EatConfirmSeconds = 3f;
+
         // TestCase 의 글자 하나에 여러 id 를 적을 때의 구분자.
         private const char IdSeparator = ',';
 
@@ -300,9 +304,31 @@ namespace CatGames.CatVillage.Editor.Tests
             Assert.AreEqual(FedSpeedMultiplier, LoadSettings().FedSpeedMultiplier);
         }
 
+        [Test]
+        public void Settings_EatConfirm_IsHundredCoinsAndThreeSeconds()
+        {
+            CookingSettings settings = LoadSettings();
+
+            Assert.AreEqual(EatConfirmSellPrice, settings.EatConfirmSellPrice);
+            Assert.AreEqual(EatConfirmSeconds, settings.EatConfirmSeconds);
+        }
+
+        [TestCase(FishSkewerId, false)]
+        [TestCase(SaladId, false)]
+        [TestCase(HotPotId, false)]
+        [TestCase(PuddingId, true)]
+        [TestCase(CatnipCookieId, true)]
+        [TestCase(CarrotCakeId, true)]
+        public void Dishes_AtOrAboveConfirmPrice_AreTheThreeExpensiveOnes(string dishId, bool needsConfirm)
+        {
+            Assert.IsTrue(LoadCatalog().TryGetItem(dishId, out ItemDefinition dish), "카탈로그에 요리가 없다: " + dishId);
+
+            Assert.AreEqual(needsConfirm, dish.SellPrice >= LoadSettings().EatConfirmSellPrice, dishId + " 를 먹기 전에 묻는가");
+        }
+
         [TestCase("Mochi", PuddingId, FishSkewerId + "," + CarrotCakeId)]
         [TestCase("Nabi", CatnipCookieId, SaladId)]
-        [TestCase("Kkami", CarrotCakeId, HotPotId)]
+        [TestCase("Kkami", HotPotId, CarrotCakeId)]
         public void Residents_Tastes_IncludeDishes(string residentId, string lovedDishId, string likedDishIds)
         {
             ResidentDefinition resident = LoadResident(residentId);

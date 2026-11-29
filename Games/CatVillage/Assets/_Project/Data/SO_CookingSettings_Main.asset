@@ -20,3 +20,5 @@ MonoBehaviour:
   - {fileID: 11400000, guid: c42a680dd8bd444999b897ed273e19d3, type: 2}
   - {fileID: 11400000, guid: a7438ee32b7394b1d85b6d72e203f1b9, type: 2}
   _fedSpeedMultiplier: 1.5
+  _eatConfirmSellPrice: 100
+  _eatConfirmSeconds: 3

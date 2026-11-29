@@ -9,7 +9,7 @@ using TMPro;
 namespace CatGames.CatVillage.UI
 {
     /// <summary>
-    /// 핫바 위에 잠깐 뜨는 안내. 가방이 가득 차 넣지 못했을 때(수확, 구매), 출하했을 때, 지금 계절에 심을 수 없는 씨앗을 썼을 때, 물고기를 잡았거나 놓쳤을 때, 요리를 만들었을 때, 먹었을 때 글자를 보이고, 실제 시간으로 잰 뒤 숨긴다.
+    /// 핫바 위에 잠깐 뜨는 안내. 가방이 가득 차 넣지 못했을 때(수확, 구매), 출하했을 때, 지금 계절에 심을 수 없는 씨앗을 썼을 때, 물고기를 잡았거나 놓쳤을 때, 요리를 만들었을 때, 먹었을 때, 비싼 요리를 먹기 전에 한 번 더 물을 때 글자를 보이고, 실제 시간으로 잰 뒤 숨긴다.
     /// 이 컴포넌트는 늘 켜져 버스를 듣고, 글자가 든 판만 켰다 끈다.
     /// </summary>
     public sealed class NoticeHud : MonoBehaviour
@@ -26,6 +26,7 @@ namespace CatGames.CatVillage.UI
         private const string CookedText = "Cooked!";
         private const string EatenText = "Yum! Speed up";
         private const string AlreadyFedText = "Already ate today";
+        private const string EatConfirmText = "Tap again to eat";
 
         [SerializeField] private GameObject _plate;
         [SerializeField] private TMP_Text _label;
@@ -56,6 +57,7 @@ namespace CatGames.CatVillage.UI
             _bus.Subscribe<DishCooked>(OnDishCooked);
             _bus.Subscribe<DishEaten>(OnDishEaten);
             _bus.Subscribe<AlreadyFed>(OnAlreadyFed);
+            _bus.Subscribe<EatConfirmNeeded>(OnEatConfirmNeeded);
         }
 
         private void Update()
@@ -75,6 +77,7 @@ namespace CatGames.CatVillage.UI
             _bus.Unsubscribe<DishCooked>(OnDishCooked);
             _bus.Unsubscribe<DishEaten>(OnDishEaten);
             _bus.Unsubscribe<AlreadyFed>(OnAlreadyFed);
+            _bus.Unsubscribe<EatConfirmNeeded>(OnEatConfirmNeeded);
         }
 
         /// <summary>
@@ -161,6 +164,12 @@ namespace CatGames.CatVillage.UI
             }
 
             Show(AlreadyFedText);
+        }
+
+        // 확인의 둘째 탭은 이 안내와 상관없이 주인이 받는다. 먹으면 먹은 안내가 이 글자를 덮는다 (Show 는 떠 있는 글자를 가리지 않고 바꾼다).
+        private void OnEatConfirmNeeded(EatConfirmNeeded message)
+        {
+            Show(EatConfirmText);
         }
 
         // 글자 -> 판 켜기 -> 남은 시간. 떠 있는 중에 다시 오면 글자를 바꾸고 시간을 처음부터 다시 잰다.

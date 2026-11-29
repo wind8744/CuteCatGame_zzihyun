@@ -9,7 +9,7 @@ using NUnit.Framework;
 namespace CatGames.CatVillage.Tests
 {
     /// <summary>
-    /// 만들 수 있는 줄과 없는 줄이 섞인 요리 창, 집의 북쪽 벽의 화덕, 요리를 먹은 뒤의 먹은 표시를 PNG 로 남긴다.
+    /// 만들 수 있는 줄과 없는 줄, 먹을 수 있는 줄과 없는 줄이 섞인 요리 창, 집의 북쪽 벽의 화덕, 요리를 먹은 뒤의 먹은 표시를 PNG 로 남긴다.
     /// 사람이 색과 배치를 눈으로 확인할 때만 쓴다. 환경 변수 CATVILLAGE_CAPTURE_DIR 이 없으면 건너뛴다.
     /// </summary>
     public sealed class CookingCaptureTests : SceneTestBase
@@ -23,7 +23,7 @@ namespace CatGames.CatVillage.Tests
         private const int PuddingRow = 3;
         private const int CatnipCookieRow = 4;
 
-        // 요리 창의 가방: 줄 0·3·4 의 재료는 다 있고 줄 1·2·5 의 재료는 모자란다.
+        // 요리 창의 가방: 줄 0·3·4 의 재료는 다 있고 줄 1·2·5 의 재료는 모자란다. 요리는 줄 0 의 것 하나만 들어 그 줄의 Eat 만 켜진다.
         private const int CarriedMinnow = 5;
         private const int CarriedCatnip = 2;
         private const int CarriedClover = 1;
@@ -53,7 +53,8 @@ namespace CatGames.CatVillage.Tests
                 PlayModeTestHelpers.SlotJson(CatnipItemId, CarriedCatnip),
                 PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.CloverItemId, CarriedClover),
                 PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.EggItemId, CarriedEgg),
-                PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.MilkItemId, CarriedMilk)));
+                PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.MilkItemId, CarriedMilk),
+                PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.FishSkewerItemId, 1)));
             yield return OpenKitchen();
 
             // 만들 수 있는 줄과 없는 줄이 한 장에 함께 보여야 눈으로 구분되는지 볼 수 있다.
@@ -63,6 +64,7 @@ namespace CatGames.CatVillage.Tests
                 bool isCookable = row == FishSkewerRow || row == PuddingRow || row == CatnipCookieRow;
                 Assert.IsTrue(KitchenRow(row).activeSelf, "찍을 줄이 꺼져 있다: " + row);
                 Assert.AreEqual(isCookable, Kitchen.IsRowCookable(row), "찍을 줄의 Cook 이 켜져 있는가: " + row);
+                Assert.AreEqual(row == FishSkewerRow, Kitchen.IsRowEatable(row), "찍을 줄의 Eat 이 켜져 있는가: " + row);
             }
 
             SaveShot(directory, KitchenFileName, true);

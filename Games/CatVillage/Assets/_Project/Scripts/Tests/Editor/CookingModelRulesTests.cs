@@ -25,6 +25,7 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string SaveDtoPath = "Gameplay/CookingSaveData.cs";
         private const string PlayerControllerPath = "Gameplay/PlayerController.cs";
         private const string CatMoverPath = "Gameplay/CatMover.cs";
+        private const string EatConfirmPath = "Gameplay/EatConfirm.cs";
 
         private const string LockInputStatement = "_player.enabled = false";
         private const string KitchenFlowWord = "Flow.Kitchen";
@@ -93,6 +94,18 @@ namespace CatGames.CatVillage.Editor.Tests
             string source = ReadSource(PlayerControllerPath);
             Assert.AreEqual(1, CountOf(source, CanEatCall), "먹을 수 있는지 묻는 곳의 수: " + CanEatCall);
             Assert.AreEqual(1, CountOf(source, EatCall), "먹는 곳의 수: " + EatCall);
+        }
+
+        [Test]
+        public void EatConfirm_Source_IsPureLogic()
+        {
+            // 확인은 넘겨받은 시각만 본다. 엔진의 시계도, 버스도, 가방도 모른다.
+            string[] relativePaths = { EatConfirmPath };
+            string[] forbiddenWords = { "using UnityEngine", "Time.", "MonoBehaviour", "Services", "EventBus", "Inventory" };
+
+            List<string> offenders = FindOffenders(relativePaths, forbiddenWords);
+
+            Assert.IsEmpty(offenders, "먹기의 확인에 쓰지 않는 글자가 있다 (주석 포함): " + string.Join(", ", offenders));
         }
 
         [Test]
