@@ -3,6 +3,7 @@ using System.Globalization;
 using UnityEngine;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
+using CatGames.CatVillage.Gameplay;
 using NUnit.Framework;
 
 namespace CatGames.CatVillage.Tests
@@ -386,7 +387,7 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator Cook_KeepsSelectedSlotIndex()
+        public IEnumerator Cook_Success_ClearsSelection()
         {
             yield return LoadKitchen(true, PlayModeTestHelpers.StarterBagJson(
                 PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.MinnowItemId, 3)));
@@ -395,10 +396,59 @@ namespace CatGames.CatVillage.Tests
 
             Assert.IsTrue(Cooking.Cook(FishSkewerRow));
 
-            // 선택은 번호다. 고른 재료 칸이 비고 그 칸에 요리가 들어오면 고른 것이 요리가 된다.
-            Assert.AreEqual(FirstExtraSlot, Bag.SelectedIndex, "조리가 고른 칸의 번호를 바꿨다");
-            Assert.IsTrue(Bag.SelectedItem != null, "고른 칸이 비어 있다");
-            Assert.AreEqual(PlayModeTestHelpers.FishSkewerItemId, Bag.SelectedItem.Id);
+            // 선택은 번호다. 고른 재료 칸이 비고 그 칸에 요리가 들어오면 고른 것이 요리가 되므로, 만들면 선택을 푼다.
+            AssertSlot(FirstExtraSlot, PlayModeTestHelpers.FishSkewerItemId, 1);
+            Assert.AreEqual(Inventory.NoSelection, Bag.SelectedIndex, "조리한 뒤에 핫바의 선택이 남아 있다");
+            Assert.IsTrue(Bag.SelectedItem == null, "조리한 뒤에 고른 것이 있다");
+
+            // 고른 것이 없으므로 자기 칸의 탭이 방금 만든 요리를 먹지 않는다.
+            TapSelf();
+            Assert.AreEqual(1, Bag.CountOf(PlayModeTestHelpers.FishSkewerItemId), "선택이 풀렸는데 만든 요리를 먹었다");
+        }
+
+        [UnityTest]
+        public IEnumerator Cook_SelectionOnOtherSlot_AlsoClears()
+        {
+            yield return LoadKitchen(true, PlayModeTestHelpers.StarterBagJson(
+                PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.MinnowItemId, 3)));
+            SelectItem(HoeItemId);
+            yield return OpenKitchen();
+
+            // 창의 Cook 을 누른 것과 같은 길이다. 재료가 아닌 칸을 골랐어도 풀린다.
+            RequestCook(FishSkewerRow);
+
+            Assert.AreEqual(1, Bag.CountOf(PlayModeTestHelpers.FishSkewerItemId), "전제: 요리를 만들었다");
+            Assert.AreEqual(Inventory.NoSelection, Bag.SelectedIndex, "조리한 뒤에 핫바의 선택이 남아 있다");
+
+            yield return CloseKitchen();
+        }
+
+        [UnityTest]
+        public IEnumerator Cook_MissingIngredient_KeepsSelection()
+        {
+            // 재료 셋 가운데 둘이 모자란다.
+            yield return LoadKitchen(true, PlayModeTestHelpers.StarterBagJson(
+                PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.MinnowItemId, 1)));
+            SelectItem(PlayModeTestHelpers.MinnowItemId);
+
+            Assert.IsFalse(Cooking.Cook(FishSkewerRow), "전제: 재료가 모자라 만들지 못했다");
+
+            Assert.AreEqual(FirstExtraSlot, Bag.SelectedIndex, "실패한 조리가 선택을 풀었다");
+        }
+
+        [UnityTest]
+        public IEnumerator Cook_FullBag_KeepsSelection()
+        {
+            // 재료 칸에서 일부만 빠져 요리가 들어갈 자리가 없다.
+            yield return LoadKitchen(true, PlayModeTestHelpers.FullBagJson(
+                -1, PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.MinnowItemId, 5)));
+            SelectItem(PlayModeTestHelpers.MinnowItemId);
+            int selected = Bag.SelectedIndex;
+
+            Assert.IsFalse(Cooking.Cook(FishSkewerRow), "전제: 자리가 없어 만들지 못했다");
+
+            Assert.AreEqual(selected, Bag.SelectedIndex, "실패한 조리가 선택을 풀었다");
+            AssertNotice(BagFullNoticeText);
         }
 
         [UnityTest]

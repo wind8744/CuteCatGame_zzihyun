@@ -3,17 +3,27 @@ using UnityEngine;
 
 namespace CatGames.CatVillage.Data
 {
-    /// <summary>요리의 수치: 레시피의 목록(이 순서가 요리 창의 줄 순서다)과 먹은 날의 걷기 속도 배율.</summary>
+    /// <summary>요리의 수치: 레시피의 목록(이 순서가 요리 창의 줄 순서다), 먹은 날의 걷기 속도 배율, 먹기 전에 한 번 더 묻는 값의 문턱과 그 확인이 살아 있는 시간.</summary>
     [CreateAssetMenu(fileName = "SO_CookingSettings_New", menuName = "CatGames/CatVillage/Cooking Settings")]
     public sealed class CookingSettings : ScriptableObject
     {
         [SerializeField] private RecipeDefinition[] _recipes = new RecipeDefinition[0];
         [SerializeField, Min(1f)] private float _fedSpeedMultiplier = 1.5f;
+        [Tooltip("Dishes that ship for this much or more ask for a second tap before they are eaten.")]
+        [SerializeField, Min(0)] private int _eatConfirmSellPrice = 100;
+        [Tooltip("Real seconds the second tap is waited for.")]
+        [SerializeField, Min(0f)] private float _eatConfirmSeconds = 3f;
 
         public int RecipeCount => _recipes.Length;
 
         /// <summary>요리를 먹은 날의 걷기 속도 배율 (1 이상).</summary>
         public float FedSpeedMultiplier => _fedSpeedMultiplier;
+
+        /// <summary>출하 값이 이 값 이상인 요리는 먹기 전에 한 번 더 묻는다.</summary>
+        public int EatConfirmSellPrice => _eatConfirmSellPrice;
+
+        /// <summary>먹기의 확인이 살아 있는 실제 시간 (초).</summary>
+        public float EatConfirmSeconds => _eatConfirmSeconds;
 
         /// <summary>index 번째 레시피. 범위 밖이면 ArgumentOutOfRangeException. 비어 있는 자리면 null.</summary>
         public RecipeDefinition GetRecipe(int index)

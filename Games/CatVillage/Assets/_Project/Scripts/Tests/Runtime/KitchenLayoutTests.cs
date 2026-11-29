@@ -36,12 +36,13 @@ namespace CatGames.CatVillage.Tests
         private const int RowCount = 6;
         private const int IngredientSlotCount = 3;
 
-        // 요리 창 아래에서 탭을 받는 것의 수: 가림막 하나, Close 버튼 하나, Cook 버튼 여섯.
-        private const int KitchenTapTargetCount = 8;
+        // 요리 창 아래에서 탭을 받는 것의 수: 가림막 하나, Close 버튼 하나, Cook 버튼 여섯, Eat 버튼 여섯.
+        private const int KitchenTapTargetCount = 14;
 
         // 재료 칸과 버튼, 제목에 보일 수 있는 가장 넓은 글자. 먹기의 안내 둘은 바탕 클래스의 EatenText, AlreadyFedText 다.
         private const string WidestCountText = "99/3";
         private const string CookText = "Cook";
+        private const string EatText = "Eat";
         private const string CloseText = "Close";
         private const string TitleText = "Kitchen";
 
@@ -52,8 +53,10 @@ namespace CatGames.CatVillage.Tests
         private const float ClockTopMargin = 24f;
         private const float ClockHeight = 84f;
 
-        // 버튼이 이보다 작으면 손가락으로 누르기 어렵다 (캔버스 단위. 빌더의 값은 Cook 190 x 110, Close 240 x 96 이다).
-        private const float MinCookButtonWidth = 180f;
+        // 버튼이 이보다 작으면 손가락으로 누르기 어렵다 (캔버스 단위. 빌더의 값은 Cook 152 x 110, Eat 124 x 110, Close 240 x 96 이다).
+        // Cook 과 Eat 이 한 칸에 나란히 놓이고 창의 폭이 가장 좁은 화면에 묶여 있어 폭의 아래쪽은 이만큼이다.
+        private const float MinCookButtonWidth = 150f;
+        private const float MinEatButtonWidth = 120f;
         private const float MinCookButtonHeight = 100f;
         private const float MinCloseButtonWidth = 200f;
         private const float MinCloseButtonHeight = 88f;
@@ -149,6 +152,7 @@ namespace CatGames.CatVillage.Tests
             }
 
             partNames.Add(CookButtonName);
+            partNames.Add(EatButtonName);
 
             // 꺼져 있는 창을 잠깐 켜서 보고 다시 끈다. 사이에 프레임을 넘기지 않는다.
             content.gameObject.SetActive(true);
@@ -162,7 +166,7 @@ namespace CatGames.CatVillage.Tests
                 Vector3[][] corners = CollectCorners(window, names, windowCorners, WindowName);
                 AssertNoOverlap(corners, names, string.Empty);
 
-                // 칸마다 요리 아이콘, 재료 칸 셋, Cook 이 그 칸 안에 있고 서로 겹치지 않는다.
+                // 칸마다 요리 아이콘, 재료 칸 셋, Cook, Eat 이 그 칸 안에 있고 서로 겹치지 않는다.
                 for (int i = 0; i < RowCount; i++)
                 {
                     Transform row = FindChild(window, RowName(i));
@@ -205,6 +209,13 @@ namespace CatGames.CatVillage.Tests
                 texts.Add(cookLabel);
                 widest.Add(CookText);
                 paths.Add(cookPath);
+
+                string eatPath = RowName(i) + "/" + EatButtonName + "/" + LabelName;
+                TMP_Text eatLabel = FindText(window, eatPath);
+                Assert.AreEqual(EatText, eatLabel.text, eatPath + " 의 글자");
+                texts.Add(eatLabel);
+                widest.Add(EatText);
+                paths.Add(eatPath);
             }
 
             // 씬에 저장된 글자가 화면에 나오는 글자다.
@@ -238,7 +249,8 @@ namespace CatGames.CatVillage.Tests
                     AssertTextFits(texts[i], widest[i], KitchenName + "/" + paths[i]);
                 }
 
-                // 요리의 안내 셋이 안내의 판에 들어간다 (먹기의 둘은 글자만 넣어 본다).
+                // 요리의 안내 넷이 안내의 판에 들어간다 (먹기의 셋은 글자만 넣어 본다).
+                AssertTextFits(noticeLabel, EatConfirmText, NoticeName + "/" + LabelName);
                 AssertTextFits(noticeLabel, AlreadyFedText, NoticeName + "/" + LabelName);
                 AssertTextFits(noticeLabel, EatenText, NoticeName + "/" + LabelName);
                 AssertTextFits(noticeLabel, CookedText, NoticeName + "/" + LabelName);
@@ -268,13 +280,14 @@ namespace CatGames.CatVillage.Tests
             Assert.IsTrue(Kitchen.gameObject.activeSelf, KitchenName + " 은 켜져 있어야 한다");
             Assert.IsFalse(content.gameObject.activeSelf, ContentName + " 는 꺼진 채로 시작한다");
 
-            // 가림막은 핫바와 월드 탭을 막고, Close 와 줄마다의 Cook 은 버튼이다.
+            // 가림막은 핫바와 월드 탭을 막고, Close 와 줄마다의 Cook, Eat 은 버튼이다.
             var tapTargets = new List<Graphic>();
             tapTargets.Add(RequireTapTarget(blocker));
             tapTargets.Add(RequireTapTarget(FindChild(window, CloseButtonName)));
             for (int i = 0; i < RowCount; i++)
             {
                 tapTargets.Add(RequireTapTarget(FindChild(KitchenRow(i).transform, CookButtonName)));
+                tapTargets.Add(RequireTapTarget(FindChild(KitchenRow(i).transform, EatButtonName)));
             }
 
             // 그 밖의 것(창의 판, 줄의 판, 요리와 재료의 그림, 글자)은 탭을 가리지 않는다. 꺼져 있는 것까지 본다.
@@ -293,7 +306,7 @@ namespace CatGames.CatVillage.Tests
                     "가림막과 버튼이 아닌 것이 탭을 받는다: " + graphics[i].transform.parent.name + "/" + graphics[i].name);
             }
 
-            Assert.AreEqual(KitchenTapTargetCount, receivingCount, "탭을 받는 것은 가림막 하나, Close 하나, Cook 여섯뿐이다");
+            Assert.AreEqual(KitchenTapTargetCount, receivingCount, "탭을 받는 것은 가림막 하나, Close 하나, Cook 여섯, Eat 여섯뿐이다");
 
             // 꺼져 있는 창을 잠깐 켜서 보고 다시 끈다. 사이에 프레임을 넘기지 않는다.
             content.gameObject.SetActive(true);
@@ -332,6 +345,12 @@ namespace CatGames.CatVillage.Tests
                 Assert.IsTrue(cook.TryGetComponent(out Button _), label + " 에 Button 이 없다");
                 Assert.GreaterOrEqual(cook.rect.width, MinCookButtonWidth, label + " 의 폭이 너무 좁다");
                 Assert.GreaterOrEqual(cook.rect.height, MinCookButtonHeight, label + " 의 높이가 너무 낮다");
+
+                var eat = (RectTransform)FindChild(KitchenRow(i).transform, EatButtonName);
+                string eatLabel = RowName(i) + "/" + EatButtonName;
+                Assert.IsTrue(eat.TryGetComponent(out Button _), eatLabel + " 에 Button 이 없다");
+                Assert.GreaterOrEqual(eat.rect.width, MinEatButtonWidth, eatLabel + " 의 폭이 너무 좁다");
+                Assert.GreaterOrEqual(eat.rect.height, MinCookButtonHeight, eatLabel + " 의 높이가 너무 낮다");
             }
 
             var close = (RectTransform)FindChild(window, CloseButtonName);
