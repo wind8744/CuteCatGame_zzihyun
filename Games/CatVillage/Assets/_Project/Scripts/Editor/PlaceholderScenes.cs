@@ -213,8 +213,14 @@ namespace CatGames.CatVillage.Editor
         private const float FedGap = 16f;
         private const float FedIconSize = 56f;
 
-        // 하루 정산 본문의 글자 크기. 열 줄이 제목과 힌트 사이의 상자(1400 × 470)에 들어가는 크기다.
+        // 하루 정산 본문의 글자 크기. 열세 줄이 제목과 힌트 사이의 상자(1400 × 610)에 들어가는 크기다.
         private const float SummaryBodyFontSize = 40f;
+
+        // 하루 정산의 세로 자리 (패널의 가운데가 원점). 본문의 윗변 280 은 제목의 아랫변 285 아래고, 아랫변 -330 은 힌트의 윗변 -345 위다.
+        private const float SummaryTitleY = 355f;
+        private const float SummaryBodyY = -25f;
+        private const float SummaryBodyHeight = 610f;
+        private const float SummaryHintY = -385f;
         private const string ResidentNamePrefix = "Resident_";
 
         internal static void BuildBootScene()
@@ -547,6 +553,9 @@ namespace CatGames.CatVillage.Editor
             SetObject(workController, "_catalog", catalog);
             SetObject(workController, "_residents", residentController);
             SetObject(workController, "_panel", work);
+            SetObject(workController, "_seasons", seasons);
+            SetObject(workController, "_farm", farm);
+            SetObject(workController, "_economy", economy);
 
             SetObject(ranchController, "_settings", ranchSettings);
             SetObject(ranchController, "_world", worldController);
@@ -1463,7 +1472,7 @@ namespace CatGames.CatVillage.Editor
         }
 
         // 하루 정산과 "그동안" 화면. 어두워진 화면 위에 글자만 띄우고 아무 데나 탭하면 닫힌다. 씬에는 꺼진 채로 저장한다.
-        // 본문에는 열 줄이 들어간다 (첫 줄, Harvested, Crops grew, Out of season, Foraged, Fish caught, Collected 나 Barn restored!, Shipped, Earned, 계절이 바뀐 줄). 제목의 아랫변과 힌트의 윗변 사이에 놓는다.
+        // 본문에는 열세 줄이 들어간다 (첫 줄, Harvested, Crops grew, Out of season, Foraged, Fish caught, Collected 나 Barn restored!, Shipped, Earned, Workers brought, Wages, Skipped (no coins), 계절이 바뀐 줄). 제목의 아랫변과 힌트의 윗변 사이에 놓는다.
         private static ModalPanel CreateSummaryPanel(Transform parent, string name)
         {
             var panelObject = new GameObject(name, typeof(RectTransform));
@@ -1480,13 +1489,13 @@ namespace CatGames.CatVillage.Editor
             primaryButton.targetGraphic = buttonImage;
 
             TextMeshProUGUI title = CreateText(panelObject.transform, "Title", "Spring 1, Year 1", 96f, Color.white,
-                new Vector2(0f, 310f), new Vector2(1400f, 140f));
+                new Vector2(0f, SummaryTitleY), new Vector2(1400f, 140f));
             TextMeshProUGUI body = CreateText(
                 panelObject.transform, "Body", "Fell asleep at 22:00.", SummaryBodyFontSize, Color.white,
-                new Vector2(0f, -5f), new Vector2(1400f, 470f));
+                new Vector2(0f, SummaryBodyY), new Vector2(1400f, SummaryBodyHeight));
             body.textWrappingMode = TextWrappingModes.Normal;
             CreateText(panelObject.transform, "Hint", "Tap to continue", 44f, Color.white,
-                new Vector2(0f, -290f), new Vector2(1000f, 80f));
+                new Vector2(0f, SummaryHintY), new Vector2(1000f, 80f));
 
             SetObject(panel, "_title", title);
             SetObject(panel, "_body", body);

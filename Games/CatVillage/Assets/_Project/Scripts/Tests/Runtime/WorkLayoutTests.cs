@@ -14,7 +14,7 @@ namespace CatGames.CatVillage.Tests
     /// UI_Hud 는 Screen Space Overlay 라 월드 좌표가 곧 화면 픽셀이다. 그래서 포함, 겹침, 위아래는 월드 모서리로 비교하고,
     /// 크기는 캔버스 단위인 로컬 rect 로 잰다 (KitchenLayoutTests 와 같은 방식이다).
     /// 꺼져 있는 글자는 재지지 않는다. 그래서 창을 흐름으로 열지 않고 창의 내용과 줄 셋과 상자의 묶음을 직접 켠 뒤에 재고 원래대로 되돌린다
-    /// (일이 하나뿐일 때도 세 줄과 상자를 실제로 잰다).
+    /// (일이 하나뿐일 때도 세 줄과 상자를 실제로 잰다). 일꾼의 줄이 더해져 열세 줄이 된 하루 정산의 본문도 같은 방식으로 잰다.
     /// </summary>
     public sealed class WorkLayoutTests : SceneTestBase
     {
@@ -36,6 +36,7 @@ namespace CatGames.CatVillage.Tests
         private const string StatusName = "Status";
         private const string LabelName = "Label";
         private const string PlateName = "Plate";
+        private const string BodyName = "Body";
 
         // 일꾼 창의 줄 수와 한 줄의 버튼 수. 빌더가 만드는 수와 같다.
         private const int RowCount = 3;
@@ -60,6 +61,14 @@ namespace CatGames.CatVillage.Tests
 
         // 받는 상자의 것을 가방에 넣었을 때의 안내 가운데 가장 넓은 것 (상자의 상한).
         private const string WidestGotText = "Got 60";
+
+        // 하루 정산의 본문이 가장 길 때의 열세 줄: 강제 취침의 첫 줄, 수 줄 열하나 (일꾼의 줄 셋이 Earned 아래다), 계절이 바뀐 줄.
+        private const string LongestSummaryBody =
+            "Dozed off. A neighbor carried you home.\nHarvested: 792\nCrops grew: 26\nOut of season: 26\nForaged: 99\nFish caught: 99\n"
+            + "Collected: 3\nShipped: 792\nEarned: 999999\nWorkers brought: 39\nWages: 390\nSkipped (no coins): 9\nSummer has come.";
+
+        // 하루 정산의 가장 긴 제목.
+        private const string LongestSummaryTitle = "Summer 28, Year 8929";
 
         // 가장 길쭉한 화면(19.5:9)의 캔버스 높이와 가장 좁은 화면(4:3)의 캔버스 폭, 시계의 위 여백과 높이 (캔버스 단위).
         // 창의 윗변이 그 화면의 시계 아래에 놓이고 창의 폭이 그 화면에 들어가는지를 로컬 값으로 고정한다.
@@ -360,6 +369,55 @@ namespace CatGames.CatVillage.Tests
             {
                 noticeLabel.text = shownNotice;
                 plate.gameObject.SetActive(false);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Summary_Body_FitsThirteenLinesBetweenTitleAndHint()
+        {
+            yield return LoadGameFrozen();
+            Transform panel = SummaryPanel.transform;
+            TMP_Text title = FindText(panel, TitleName);
+            TMP_Text body = FindText(panel, BodyName);
+            var hint = (RectTransform)FindChild(panel, HintName);
+            Assert.IsFalse(panel.gameObject.activeSelf, "전제: 정산 패널은 꺼진 채로 시작한다");
+            string shownTitle = title.text;
+            string shownBody = body.text;
+
+            // 꺼져 있는 패널을 잠깐 켜서 보고 다시 끈다. 사이에 프레임을 넘기지 않는다.
+            panel.gameObject.SetActive(true);
+            try
+            {
+                Canvas.ForceUpdateCanvases();
+
+                // 어느 줄도 접히지 않고 세로로 넘치지 않는다. 줄을 다 쌓은 높이가 상자의 높이 안이다.
+                string bodyPath = DaySummaryName + "/" + BodyName;
+                AssertTextFits(body, LongestSummaryBody, bodyPath);
+                Assert.LessOrEqual(
+                    body.preferredHeight, body.rectTransform.rect.height + LayoutTolerance, bodyPath + " 의 줄이 상자보다 높다");
+
+                // 가장 긴 제목이 제목의 상자에 들어가고, 그것을 넣은 패널이 캔버스 안이다.
+                AssertTextFits(title, LongestSummaryTitle, DaySummaryName + "/" + TitleName);
+                Canvas.ForceUpdateCanvases();
+                AssertRectsInsideCanvas((RectTransform)panel);
+
+                // 본문은 제목의 아래, 힌트의 위에 놓인다.
+                var titleCorners = new Vector3[CornerCount];
+                var bodyCorners = new Vector3[CornerCount];
+                var hintCorners = new Vector3[CornerCount];
+                title.rectTransform.GetWorldCorners(titleCorners);
+                body.rectTransform.GetWorldCorners(bodyCorners);
+                hint.GetWorldCorners(hintCorners);
+                Assert.LessOrEqual(
+                    bodyCorners[TopLeft].y, titleCorners[BottomLeft].y + LayoutTolerance, BodyName + " 가 " + TitleName + " 과 겹친다");
+                Assert.GreaterOrEqual(
+                    bodyCorners[BottomLeft].y, hintCorners[TopLeft].y - LayoutTolerance, BodyName + " 가 " + HintName + " 와 겹친다");
+            }
+            finally
+            {
+                title.text = shownTitle;
+                body.text = shownBody;
+                panel.gameObject.SetActive(false);
             }
         }
 

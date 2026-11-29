@@ -14,7 +14,7 @@ namespace CatGames.CatVillage.Gameplay
     /// 지금 떠 있는 지역의 기록을 그 지역의 밭 그림 층에 칠한다. 규칙은 FarmField 가, 복원 검증은 FarmSaveCodec 이 갖는다.
     /// 모든 지역의 기록이 한 모델에 있으므로 고양이가 어디 있든 똑같이 자란다.
     /// 새 날이 시작되면 계절이 바뀐 날의 정리(깨어서 맞은 날에만)와 비 오는 날의 물을 적용한다. 지금 계절에 심을 수 없는 씨앗은 심지 않고 알린다.
-    /// 비 오는 날에 새로 간 밭은 젖는다.
+    /// 비 오는 날에 새로 간 밭은 젖는다. 맡긴 일꾼이 아침에 물을 준다 (비와 같은 규칙).
     /// </summary>
     public sealed class FarmController : MonoBehaviour, ISaveable
     {
@@ -51,6 +51,9 @@ namespace CatGames.CatVillage.Gameplay
 
         /// <summary>오늘 수확한 아이템 수. 하루가 끝나면 0 이 된다.</summary>
         public int HarvestedToday => _field.HarvestedToday;
+
+        /// <summary>오늘 물을 주지 않았고 다 자라지 않은 칸의 수 (모든 지역, 빈 갈린 흙 포함). 아무것도 바꾸지 않는다.</summary>
+        public int DryPlotCount => _field.CountDry();
 
         public string SaveId => SaveSectionId;
 
@@ -160,6 +163,21 @@ namespace CatGames.CatVillage.Gameplay
             }
 
             return changed;
+        }
+
+        /// <summary>
+        /// 비와 같은 규칙으로 모든 지역의 밭에 물을 준다: 오늘 물을 주지 않았고 다 자라지 않은 칸이 젖는다 (빈 갈린 흙 포함).
+        /// 고른 것과 지역을 보지 않는다. 젖은 칸의 수를 돌려주고, 하나라도 젖었으면 지금 지역을 다시 그린다.
+        /// </summary>
+        public int WaterAll()
+        {
+            int watered = _field.WaterAll();
+            if (watered > 0)
+            {
+                PaintCurrentRegion();
+            }
+
+            return watered;
         }
 
         public string CaptureState()
