@@ -23,12 +23,14 @@ MonoBehaviour:
   _slotIndoors: 00000001y
   _lovedGifts:
   - {fileID: 11400000, guid: 6ca1a8ef93fb14ac2a973f4adb28518d, type: 2}
+  - {fileID: 11400000, guid: a139433b5f1324126b5bf70125ba13ae, type: 2}
   _likedGifts:
   - {fileID: 11400000, guid: a3e6244e46df8449184182b13ffae46c, type: 2}
   - {fileID: 11400000, guid: 2721589aa51734fb4a8f95e3a26a2fcb, type: 2}
   - {fileID: 11400000, guid: 897e317ef71904b5e8abd53f359de1ff, type: 2}
   - {fileID: 11400000, guid: 4eb5fc2ad6a6c454c9c0c8b204b09335, type: 2}
   - {fileID: 11400000, guid: 874e105c783f947b7986b0b4866a1624, type: 2}
+  - {fileID: 11400000, guid: 953d4e24ad3c24d94b3024dcd6f392b7, type: 2}
   _linesPerLevel: 2
   _lines:
   - ...Do I know you?
@@ -46,4 +48,4 @@ MonoBehaviour:
   _giftLines:
   - ...Thanks. I suppose.
   - Hm. Not bad at all.
-  - A carrot... H-how did you know?
+  - This... H-how did you know?

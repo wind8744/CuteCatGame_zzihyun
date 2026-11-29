@@ -31,9 +31,9 @@ namespace CatGames.CatVillage.Tests
         private const int CatnipSlot = 5;
 
         // 대사 (SO_Resident_Mochi 의 값과 같다).
-        private const string MochiLovedGiftBodyLevelZero = "Pumpkin! My tummy loves you!\nFriendship 0 / 5";
-        private const string MochiLovedGiftBodyLevelOne = "Pumpkin! My tummy loves you!\nFriendship 1 / 5";
-        private const string MochiLovedGiftBodyLevelFive = "Pumpkin! My tummy loves you!\nFriendship 5 / 5";
+        private const string MochiLovedGiftBodyLevelZero = "My favorite! My tummy loves you!\nFriendship 0 / 5";
+        private const string MochiLovedGiftBodyLevelOne = "My favorite! My tummy loves you!\nFriendship 1 / 5";
+        private const string MochiLovedGiftBodyLevelFive = "My favorite! My tummy loves you!\nFriendship 5 / 5";
         private const string MochiLikedGiftBodyStart = "Yum! That hits the spot.\n";
         private const string MochiNeutralGiftBodyStart = "Oh, thanks. I'll nibble on it.\n";
         private const string MochiLevelZeroOddBody = "Mmm... is it snack time yet?\nFriendship 0 / 5";
