@@ -104,6 +104,10 @@ namespace CatGames.CatVillage.Tests
         // 씬의 루트 Foraging 아래에 있는 채집물의 그림 (Spot<번호>).
         private const string SpotNamePrefix = "Spot";
 
+        // Ranch 아래의 동물과 산출물. 꺼진 채로 저장되므로 이름으로 찾는다.
+        private const string AnimalNamePrefix = "Animal";
+        private const string ProductNamePrefix = "Product";
+
         // 씬이 옛것이면 농사의 컴포넌트가 없다. 그때 무엇을 해야 하는지 단언 메시지에 붙인다.
         // UI_QuestBoard 아래에서 창의 자식까지의 길.
         private const string BoardWindowPath = "Content/Window/";
@@ -920,6 +924,28 @@ namespace CatGames.CatVillage.Tests
             Transform spot = Forage.transform.Find(spotName);
             Assert.IsNotNull(spot, "Foraging 아래에 채집물의 그림이 없다: " + spotName + RebuildHint);
             return spot.GetComponent<SpriteRenderer>();
+        }
+
+        /// <summary>목장의 동물 오브젝트 (Ranch/Animal&lt;index&gt;). 꺼져 있어도 찾는다. 없으면 실패한다.</summary>
+        protected Animal AnimalObject(int index)
+        {
+            string animalName = AnimalNamePrefix + index.ToString(CultureInfo.InvariantCulture);
+            Transform found = Ranch.transform.Find(animalName);
+            Assert.IsNotNull(found, "Ranch 아래에 동물이 없다: " + animalName + RebuildHint);
+            Animal animal = found.GetComponent<Animal>();
+            Assert.IsNotNull(animal, "동물 오브젝트에 Animal 이 없다: " + animalName + RebuildHint);
+            return animal;
+        }
+
+        /// <summary>동물의 산출물 오브젝트 (Ranch/Product&lt;index&gt;). 꺼져 있어도 찾는다. 없으면 실패한다.</summary>
+        protected AnimalProduct ProductObject(int index)
+        {
+            string productName = ProductNamePrefix + index.ToString(CultureInfo.InvariantCulture);
+            Transform found = Ranch.transform.Find(productName);
+            Assert.IsNotNull(found, "Ranch 아래에 산출물이 없다: " + productName + RebuildHint);
+            AnimalProduct product = found.GetComponent<AnimalProduct>();
+            Assert.IsNotNull(product, "산출물 오브젝트에 AnimalProduct 가 없다: " + productName + RebuildHint);
+            return product;
         }
 
         // json 이 null 이면 그 섹션을 쓰지 않는다 (주인이 기본 상태로 시작한다).

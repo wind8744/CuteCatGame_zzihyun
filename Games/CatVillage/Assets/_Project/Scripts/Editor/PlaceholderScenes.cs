@@ -102,6 +102,10 @@ namespace CatGames.CatVillage.Editor
         private const string SpotNamePrefix = "Spot";
         private const string QuestsRootName = "Quests";
         private const string RanchRootName = "Ranch";
+        private const string AnimalNamePrefix = "Animal";
+        private const string AnimalSpriteName = "Sprite";
+        private const string AnimalHeartName = "Heart";
+        private const string ProductNamePrefix = "Product";
         private const string QuestRowNamePrefix = "Row";
 
         // 게시판 창의 줄: 두 칸씩 놓는다. 가게 창과 같은 창(ShopWindowWidth × ShopWindowHeight) 안의 좌표다.
@@ -198,6 +202,7 @@ namespace CatGames.CatVillage.Editor
             Sprite alertSprite = LoadRequiredAsset<Sprite>(PlaceholderWilds.AlertSpritePath);
             QuestDefinition quest = LoadRequiredAsset<QuestDefinition>(PlaceholderRanch.QuestAssetPath);
             RanchSettings ranchSettings = LoadRequiredAsset<RanchSettings>(PlaceholderRanch.SettingsAssetPath);
+            Sprite heartSprite = LoadRequiredAsset<Sprite>(PlaceholderRanch.HeartSpritePath);
 
             // 계절의 타일은 봄, 여름, 가을, 겨울 순이다 (Season 의 번호가 배열의 자리다).
             var grassTiles = new List<Object>();
@@ -320,9 +325,21 @@ namespace CatGames.CatVillage.Editor
             var questsObject = new GameObject(QuestsRootName);
             var questController = questsObject.AddComponent<QuestController>();
 
-            // 목장의 주인. 의뢰를 완수한 동안 지금 지역의 목장 가는 길을 연다. 목장 지역은 프리팹이고 여기에는 주인만 있다.
+            // 목장의 주인과 동물·산출물의 오브젝트. 목장 지역은 프리팹이고 동물은 여기에 있다.
+            // 그림은 비워 꺼진 채로 저장하고 RanchController 가 목장에서 자리와 그림을 정해 켠다.
             var ranchObject = new GameObject(RanchRootName);
             var ranchController = ranchObject.AddComponent<RanchController>();
+            var ranchAnimals = new List<Object>();
+            for (int i = 0; i < PlaceholderRanch.AnimalPoolSize; i++)
+            {
+                ranchAnimals.Add(CreateAnimal(ranchObject.transform, i, ranchController, heartSprite));
+            }
+
+            var ranchProducts = new List<Object>();
+            for (int i = 0; i < PlaceholderRanch.AnimalPoolSize; i++)
+            {
+                ranchProducts.Add(CreateAnimalProduct(ranchObject.transform, i, ranchController));
+            }
 
             // 자식 순서가 그리는 순서다. 떨어지는 무늬는 맨 아래에 그려진다. 시계, 날씨, 재화, 핫바, 가게 창, 안내, 대사 창은 페이더에 함께 가려지고, 두 패널은 페이더 위에 그려진다.
             // 그래서 지역 전환과 잠자기 흐름 중에는 핫바가 눌리지 않는다 (페이더와 패널이 그 위에서 탭을 가로챈다).
@@ -415,6 +432,9 @@ namespace CatGames.CatVillage.Editor
             SetObject(ranchController, "_settings", ranchSettings);
             SetObject(ranchController, "_world", worldController);
             SetObject(ranchController, "_quests", questController);
+            SetObject(ranchController, "_inventory", inventory);
+            SetObjectArray(ranchController, "_animals", ranchAnimals);
+            SetObjectArray(ranchController, "_products", ranchProducts);
 
             SetObject(residentController, "_settings", friendshipSettings);
             SetObject(residentController, "_world", worldController);
@@ -450,6 +470,45 @@ namespace CatGames.CatVillage.Editor
             spriteRenderer.sortingOrder = sortingOrder;
             spriteObject.SetActive(false);
             return spriteRenderer;
+        }
+
+        // 목장의 동물 오브젝트 하나: 자식 Sprite 와 그 위에 뜨는 Heart. 그림은 RanchController 가 정의에서 읽어 놓는다.
+        // 주민과 같이 기본 재질이라 낮밤의 조명을 함께 받는다. 첫 놓기가 Awake 보다 먼저이므로 참조를 여기서 넣어 둔다. 꺼진 채로 저장한다.
+        private static Animal CreateAnimal(Transform parent, int index, RanchController ranch, Sprite heartSprite)
+        {
+            var animalObject = new GameObject(AnimalNamePrefix + index);
+            animalObject.transform.SetParent(parent, false);
+            var animal = animalObject.AddComponent<Animal>();
+
+            var spriteObject = new GameObject(AnimalSpriteName);
+            spriteObject.transform.SetParent(animalObject.transform, false);
+            var spriteRenderer = spriteObject.AddComponent<SpriteRenderer>();
+            spriteRenderer.sortingOrder = PlaceholderRanch.AnimalSortingOrder;
+
+            SpriteRenderer heart = CreateWildSprite(
+                animalObject.transform, AnimalHeartName, heartSprite, PlaceholderRanch.HeartSortingOrder);
+            heart.transform.localPosition = new Vector3(0f, PlaceholderRanch.HeartOffsetY, 0f);
+
+            SetObject(animal, "_ranch", ranch);
+            SetInt(animal, "_index", index);
+            SetObject(animal, "_sprite", spriteRenderer);
+            SetObject(animal, "_heart", heart.gameObject);
+
+            animalObject.SetActive(false);
+            return animal;
+        }
+
+        // 동물이 낸 산출물 오브젝트 하나. 채집물과 같은 정렬 순서다. 그림은 비워 꺼진 채로 저장한다.
+        private static AnimalProduct CreateAnimalProduct(Transform parent, int index, RanchController ranch)
+        {
+            SpriteRenderer spriteRenderer = CreateWildSprite(
+                parent, ProductNamePrefix + index, null, PlaceholderRanch.ProductSortingOrder);
+            var product = spriteRenderer.gameObject.AddComponent<AnimalProduct>();
+
+            SetObject(product, "_ranch", ranch);
+            SetInt(product, "_index", index);
+            SetObject(product, "_sprite", spriteRenderer);
+            return product;
         }
 
         // 주민 오브젝트 하나. 플레이어 프리팹과 같은 조립이다 (CatMover 와 자식 Sprite). 프리팹으로 저장하지 않는다.

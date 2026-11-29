@@ -9,6 +9,7 @@ namespace CatGames.CatVillage.Editor.Tests
     /// <summary>
     /// 의뢰와 목장이 지키는 경계를 소스 글자로 확인한다: 순수 모델과 코덱은 엔진과 에셋과 난수를 모르고,
     /// 저장 DTO 에는 정수와 글자와 목록만 있다. 게시판 창은 DayCycle 의 흐름이고 잠그는 곳은 여전히 하나다.
+    /// 의뢰와 목장의 스크립트에는 프레임마다 도는 메시지가 없고, 탭의 주인은 의뢰도 목장도 모른다.
     /// 주석에 적은 것도 센다 (주석과 코드를 가르지 않아야 검사가 단순하다). 경로는 Application.dataPath 에서만 얻는다.
     /// </summary>
     public sealed class RanchModelRulesTests
@@ -17,6 +18,7 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string RuntimeFolderName = "Runtime";
         private const string GameplayFolderName = "Gameplay";
         private const string DayCycleFileName = "DayCycle.cs";
+        private const string PlayerControllerFileName = "PlayerController.cs";
 
         private const string LockInputStatement = "_player.enabled = false";
         private const string BoardFlowWord = "Flow.Board";
@@ -95,6 +97,42 @@ namespace CatGames.CatVillage.Editor.Tests
             {
                 Assert.IsFalse(source.Contains(word), DayCycleFileName + " 에 쓰지 않는 글자가 있다 (주석 포함): " + word);
             }
+        }
+
+        [Test]
+        public void QuestAndRanchScripts_Sources_HaveNoPerFrameMessages()
+        {
+            // 의뢰와 목장의 것은 이벤트와 탭에만 움직인다. 프레임마다 도는 메시지를 두지 않는다.
+            string[] fileNames =
+            {
+                "QuestController.cs",
+                "RanchController.cs",
+                "Animal.cs",
+                "AnimalProduct.cs",
+                "QuestBoard.cs",
+            };
+            string[] forbiddenWords =
+            {
+                "void Update",
+                "void LateUpdate",
+                "void FixedUpdate",
+            };
+
+            List<string> offenders = FindOffenders(fileNames, forbiddenWords);
+
+            Assert.IsEmpty(offenders, "의뢰와 목장의 스크립트에 프레임마다 도는 메시지가 있다 (주석 포함): " + string.Join(", ", offenders));
+        }
+
+        [Test]
+        public void PlayerController_Source_DoesNotKnowQuestsOrRanch()
+        {
+            // 게시판, 동물, 산출물은 전부 Interactable 의 길로 간다. 탭의 주인은 그것들이 무엇인지 모른다.
+            string[] fileNames = { PlayerControllerFileName };
+            string[] forbiddenWords = { "Quest", "Ranch", "Animal" };
+
+            List<string> offenders = FindOffenders(fileNames, forbiddenWords);
+
+            Assert.IsEmpty(offenders, PlayerControllerFileName + " 에 쓰지 않는 글자가 있다 (주석 포함): " + string.Join(", ", offenders));
         }
 
         private static int CountOf(string source, string word)
