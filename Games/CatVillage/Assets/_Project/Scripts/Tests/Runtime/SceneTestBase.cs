@@ -85,6 +85,15 @@ namespace CatGames.CatVillage.Tests
         // 정산 패널이 그동안 화면으로 열렸을 때의 제목.
         protected const string AwayTitle = "While you were away";
 
+        // UI_Hud 아래의 게시판 창과 그 Deliver 버튼. Close 버튼은 가게와 같은 CloseButtonName 이다.
+        protected const string QuestBoardName = "UI_QuestBoard";
+        protected const string DeliverButtonName = "DeliverButton";
+
+        // 납품의 안내 글자. NoticeHud 의 글자와 같다.
+        protected const string DeliveredText = "Delivered!";
+        protected const string NothingToDeliverText = "Nothing to deliver";
+        protected const string BarnRestoredText = "Barn restored!";
+
         private const int TestFrameRate = 60;
         private const string TestDevicePrefix = "Test";
 
@@ -95,7 +104,19 @@ namespace CatGames.CatVillage.Tests
         // 씬의 루트 Foraging 아래에 있는 채집물의 그림 (Spot<번호>).
         private const string SpotNamePrefix = "Spot";
 
+        // Ranch 아래의 동물과 산출물. 꺼진 채로 저장되므로 이름으로 찾는다.
+        private const string AnimalNamePrefix = "Animal";
+        private const string ProductNamePrefix = "Product";
+
         // 씬이 옛것이면 농사의 컴포넌트가 없다. 그때 무엇을 해야 하는지 단언 메시지에 붙인다.
+        // UI_QuestBoard 아래에서 창의 자식까지의 길.
+        private const string BoardWindowPath = "Content/Window/";
+
+        // Village 의 게시판 앞. 게시판 (4, 10) 의 바로 아래 칸이다.
+        private const string QuestStartRegionId = "Village";
+        private const int QuestStartCellX = 4;
+        private const int QuestStartCellY = 9;
+
         private const string RebuildHint = ". 빌더를 다시 돌렸는가 (PlaceholderWorldBuilder.Build 가 Game 씬에 넣는다)";
 
         // 화면을 가리는 막(ScreenFader)의 CanvasGroup. BindGame 이 찾아 둔다.
@@ -173,6 +194,18 @@ namespace CatGames.CatVillage.Tests
 
         /// <summary>채집의 주인.</summary>
         protected ForageController Forage { get; private set; }
+
+        /// <summary>의뢰의 주인.</summary>
+        protected QuestController Quests { get; private set; }
+
+        /// <summary>게시판 창. 루트는 늘 켜져 있다.</summary>
+        protected QuestBoardPanel Board { get; private set; }
+
+        /// <summary>목장의 주인.</summary>
+        protected RanchController Ranch { get; private set; }
+
+        /// <summary>목장의 자리 표 (SO_RanchSettings_Main). 씬이 참조해 올라와 있는 것을 찾는다.</summary>
+        protected RanchSettings RanchData { get; private set; }
 
         /// <summary>
         /// 화면을 가리는 막의 투명도 (ScreenFader 의 CanvasGroup.alpha). 걷혀 있으면 0, 다 가렸으면 1.
@@ -291,7 +324,7 @@ namespace CatGames.CatVillage.Tests
 
         /// <summary>
         /// 이미 떠 있는 Game 씬에서 World, Cycle, Player, Mover, Farm, Bag, Hotbar, Notice, Saver, Economy, Shop, CoinsDisplay,
-        /// Residents, ClockDisplay, Seasons, WeatherDisplay, Fishing, Wilds, Bobber, Alert, Forage, 화면을 가리는 막, 두 패널과 DialoguePanel 을 찾고 첫 지역이 뜰 때까지 기다린다. 하나라도 없으면 실패한다.
+        /// Residents, ClockDisplay, Seasons, WeatherDisplay, Fishing, Wilds, Bobber, Alert, Forage, Quests, Board, Ranch, RanchData, 화면을 가리는 막, 두 패널과 DialoguePanel 을 찾고 첫 지역이 뜰 때까지 기다린다. 하나라도 없으면 실패한다.
         /// </summary>
         protected IEnumerator BindGame()
         {
@@ -349,6 +382,17 @@ namespace CatGames.CatVillage.Tests
             // 채집의 주인도 빌더가 씬에 넣는다. 채집물의 그림은 SpotRenderer 가 이름으로 찾는다.
             Forage = Object.FindAnyObjectByType<ForageController>();
             Assert.IsNotNull(Forage, "게임 씬에 ForageController 가 없다" + RebuildHint);
+
+            // 의뢰의 주인과 게시판 창도 빌더가 씬에 넣는다. 창은 루트가 켜져 있고 내용만 꺼져 있다.
+            Quests = Object.FindAnyObjectByType<QuestController>();
+            Board = Object.FindAnyObjectByType<QuestBoardPanel>();
+            Assert.IsNotNull(Quests, "게임 씬에 QuestController 가 없다" + RebuildHint);
+            Assert.IsNotNull(Board, "게임 씬에 켜진 QuestBoardPanel 이 없다" + RebuildHint);
+
+            // 목장의 주인도 빌더가 씬에 넣는다. 자리의 표는 그 주인이 참조해 올라와 있는 것을 찾는다.
+            Ranch = Object.FindAnyObjectByType<RanchController>();
+            Assert.IsNotNull(Ranch, "게임 씬에 RanchController 가 없다" + RebuildHint);
+            RanchData = PlayModeTestHelpers.FindLoadedAsset<RanchSettings>();
 
             ScreenFader fader = Object.FindAnyObjectByType<ScreenFader>();
             Assert.IsNotNull(fader, "게임 씬에 ScreenFader 가 없다");
@@ -497,6 +541,85 @@ namespace CatGames.CatVillage.Tests
             PlayModeTestHelpers.Click(Shop, CloseButtonName);
             yield return PlayModeTestHelpers.WaitUntil(() => !Cycle.IsBusy, "가게 창을 닫은 뒤 가게 흐름이 끝남");
             Assert.IsFalse(Shop.IsOpen, "Close 를 누르고 흐름이 끝났는데 가게 창이 열려 있다");
+        }
+
+        /// <summary>게시판 창을 열어 달라고 요청한다 (게시판 옆에 도착한 것과 같다): 버스에 BoardRequested 를 낸다.</summary>
+        protected static void RequestBoard()
+        {
+            Services.Get<EventBus>().Publish(new BoardRequested());
+        }
+
+        /// <summary>납품을 요청한다 (창의 Deliver 를 누른 것과 같다): 버스에 QuestDeliverRequested 를 낸다. 창이 닫혀 있어도 낸다.</summary>
+        protected static void RequestDeliver()
+        {
+            Services.Get<EventBus>().Publish(new QuestDeliverRequested());
+        }
+
+        /// <summary>
+        /// 게시판 창을 연다: RequestBoard 뒤 Board.IsOpen 을 단언한다 (같은 호출 안에서 열린다). 한 프레임을 넘겨 그려지게 한다.
+        /// </summary>
+        protected IEnumerator OpenBoard()
+        {
+            RequestBoard();
+            Assert.IsTrue(Board.IsOpen, "게시판 창이 열리지 않았다 (다른 흐름이나 지역 전환 중에 한 요청은 무시된다)");
+            yield return null;
+        }
+
+        /// <summary>
+        /// 게시판 창을 Close 버튼으로 닫고 흐름이 끝날 때까지(!Cycle.IsBusy) 기다린 뒤 닫혔는지 단언한다.
+        /// 누르기 전에 열려 있는지 단언한다 (닫을 것이 없는데 통과하지 않는다).
+        /// </summary>
+        protected IEnumerator CloseBoard()
+        {
+            Assert.IsTrue(Board.IsOpen, "닫을 게시판 창이 열려 있지 않다");
+            PlayModeTestHelpers.Click(Board, CloseButtonName);
+            yield return PlayModeTestHelpers.WaitUntil(() => !Cycle.IsBusy, "게시판 창을 닫은 뒤 게시판 흐름이 끝남");
+            Assert.IsFalse(Board.IsOpen, "Close 를 누르고 흐름이 끝났는데 게시판 창이 열려 있다");
+        }
+
+        /// <summary>게시판 창의 자식 (UI_QuestBoard/Content/Window/&lt;name&gt;). 꺼져 있어도 찾는다. 없으면 실패한다.</summary>
+        protected GameObject BoardChild(string name)
+        {
+            string path = BoardWindowPath + name;
+            Transform found = Board.transform.Find(path);
+            Assert.IsNotNull(found, QuestBoardName + " 아래에 없다: " + path + RebuildHint);
+            return found.gameObject;
+        }
+
+        /// <summary>
+        /// 저장을 심고 Village 의 게시판 앞 (4, 9) 에서 시작한다: 날 1 10:00, inventory, economy(coins), null 이 아닌 quest.
+        /// inventoryJson 이 null 이면 진짜 시작 가방이다. isFrozen 이면 [정지] 다.
+        /// </summary>
+        protected IEnumerator LoadQuest(bool isFrozen, string inventoryJson, int coins, string questJson)
+        {
+            var sections = new List<string> { "economy", PlayModeTestHelpers.EconomyJson(coins) };
+            AddSection(sections, "quest", questJson);
+            yield return LoadWild(
+                isFrozen,
+                QuestStartRegionId,
+                new Vector2Int(QuestStartCellX, QuestStartCellY),
+                SeededDay,
+                SeededMinute,
+                inventoryJson,
+                sections.ToArray());
+        }
+
+        /// <summary>
+        /// 저장을 심고 목장의 그 칸에서 시작한다: 그날 10:00, 완수한 quest (날 1), null 이 아닌 inventory 와 ranch.
+        /// inventoryJson 이 null 이면 진짜 시작 가방이고, ranchJson 이 null 이면 "ranch" 섹션을 심지 않는다. isFrozen 이면 [정지] 다.
+        /// </summary>
+        protected IEnumerator LoadRanch(bool isFrozen, Vector2Int catCell, int day, string inventoryJson, string ranchJson)
+        {
+            var sections = new List<string> { "quest", PlayModeTestHelpers.CompletedQuestJson(SeededDay) };
+            AddSection(sections, "ranch", ranchJson);
+            yield return LoadWild(
+                isFrozen,
+                PlayModeTestHelpers.RanchRegionId,
+                catCell,
+                day,
+                SeededMinute,
+                inventoryJson,
+                sections.ToArray());
         }
 
         /// <summary>정산 패널이 그동안 화면으로 열릴 때까지 기다린다 (SummaryPanel.IsOpen 이고 TitleText == AwayTitle).</summary>
@@ -801,6 +924,28 @@ namespace CatGames.CatVillage.Tests
             Transform spot = Forage.transform.Find(spotName);
             Assert.IsNotNull(spot, "Foraging 아래에 채집물의 그림이 없다: " + spotName + RebuildHint);
             return spot.GetComponent<SpriteRenderer>();
+        }
+
+        /// <summary>목장의 동물 오브젝트 (Ranch/Animal&lt;index&gt;). 꺼져 있어도 찾는다. 없으면 실패한다.</summary>
+        protected Animal AnimalObject(int index)
+        {
+            string animalName = AnimalNamePrefix + index.ToString(CultureInfo.InvariantCulture);
+            Transform found = Ranch.transform.Find(animalName);
+            Assert.IsNotNull(found, "Ranch 아래에 동물이 없다: " + animalName + RebuildHint);
+            Animal animal = found.GetComponent<Animal>();
+            Assert.IsNotNull(animal, "동물 오브젝트에 Animal 이 없다: " + animalName + RebuildHint);
+            return animal;
+        }
+
+        /// <summary>동물의 산출물 오브젝트 (Ranch/Product&lt;index&gt;). 꺼져 있어도 찾는다. 없으면 실패한다.</summary>
+        protected AnimalProduct ProductObject(int index)
+        {
+            string productName = ProductNamePrefix + index.ToString(CultureInfo.InvariantCulture);
+            Transform found = Ranch.transform.Find(productName);
+            Assert.IsNotNull(found, "Ranch 아래에 산출물이 없다: " + productName + RebuildHint);
+            AnimalProduct product = found.GetComponent<AnimalProduct>();
+            Assert.IsNotNull(product, "산출물 오브젝트에 AnimalProduct 가 없다: " + productName + RebuildHint);
+            return product;
         }
 
         // json 이 null 이면 그 섹션을 쓰지 않는다 (주인이 기본 상태로 시작한다).

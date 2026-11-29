@@ -16,6 +16,10 @@ namespace CatGames.CatVillage.Editor.Tests
         private const int FarmOrder = 0;
         private const int EconomyOrder = 10;
 
+        // 그 사이의 두 순서: 수 줄 하나와, 그 줄과 출하의 줄 사이에 놓이는 글자 줄.
+        private const int BelowOrder = 8;
+        private const int BetweenOrder = 9;
+
         [Test]
         public void AddCount_NewLabel_AddsLineWithInvariantValue()
         {
@@ -141,6 +145,42 @@ namespace CatGames.CatVillage.Editor.Tests
             // 합쳐질 때의 순서 값은 무시된다. 줄은 처음 놓인 자리에 남는다.
             Assert.AreEqual(2, summary.Lines.Count);
             AssertLine(summary, 0, "A", "2");
+            AssertLine(summary, 1, "B", "1");
+        }
+
+        [Test]
+        public void AddLine_WithOrder_SitsBetweenCountLines()
+        {
+            DaySummary summary = CreateSummary();
+            summary.AddCount("A", 1, BelowOrder);
+            summary.AddCount("B", 1, EconomyOrder);
+
+            summary.AddLine("X", string.Empty, BetweenOrder);
+
+            Assert.AreEqual(3, summary.Lines.Count);
+            AssertLine(summary, 0, "A", "1");
+            AssertLine(summary, 1, "X", string.Empty);
+            AssertLine(summary, 2, "B", "1");
+
+            summary.AddCount("A", 2, BelowOrder);
+
+            // 수는 수 줄에만 더해진다. 글자 줄은 한 줄 그대로고 값이 비어 있다.
+            Assert.AreEqual(3, summary.Lines.Count);
+            AssertLine(summary, 0, "A", "3");
+            AssertLine(summary, 1, "X", string.Empty);
+            AssertLine(summary, 2, "B", "1");
+        }
+
+        [Test]
+        public void AddLine_WithoutOrder_UsesDefaultOrder()
+        {
+            DaySummary summary = CreateSummary();
+            summary.AddCount("B", 1, EconomyOrder);
+
+            summary.AddLine("X", "v");
+
+            Assert.AreEqual(2, summary.Lines.Count);
+            AssertLine(summary, 0, "X", "v");
             AssertLine(summary, 1, "B", "1");
         }
 

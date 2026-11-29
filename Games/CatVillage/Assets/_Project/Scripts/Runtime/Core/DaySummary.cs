@@ -69,13 +69,19 @@ namespace CatGames.CatVillage.Core
         /// <summary>정산 화면에 보일 글자 줄을 더한다. 순서는 DefaultLineOrder 다. label 과 value 는 영어와 숫자만 쓴다.</summary>
         public void AddLine(string label, string value)
         {
+            AddLine(label, value, DefaultLineOrder);
+        }
+
+        /// <summary>정산 화면에 보일 글자 줄을 order 의 자리에 더한다. 글자 줄은 합쳐지지 않는다. label 이 비면 ArgumentException.</summary>
+        public void AddLine(string label, string value, int order)
+        {
             if (string.IsNullOrEmpty(label))
             {
                 throw new ArgumentException("label 이 비어 있다", nameof(label));
             }
 
             // 글자 줄은 합쳐지지 않는다. 같은 라벨로 두 번 부르면 두 줄이다.
-            InsertLine(new DaySummaryLine(label, value ?? string.Empty), DefaultLineOrder, NotCounted);
+            InsertLine(new DaySummaryLine(label, value ?? string.Empty), order, NotCounted);
         }
 
         /// <summary>

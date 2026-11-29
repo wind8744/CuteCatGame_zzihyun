@@ -13,6 +13,7 @@ namespace CatGames.CatVillage.Editor
     /// 지역의 지도(문자열 격자)와 그 검증, 지역 프리팹 조립. 글자는 그 지역의 마커 표에서 먼저 찾고 없으면 공통 지형 표에서 찾는다.
     /// 맨 윗줄이 북쪽이고 칸 좌표는 왼쪽 아래가 (0, 0) 이다. 지도에 흙 글자로 적힌 칸이 그 지역의 밭이다.
     /// 침대, 출하 상자, 가게 좌판은 칸을 막는 마커다. 고양이는 그 옆 칸에 서서 쓴다.
+    /// 막힌 길(Gate)은 장애물 타일로 덮인 포털이다. 프리팹에서는 닫혀 있고, 플레이 중에 주인이 그 인스턴스의 것을 연다.
     /// </summary>
     internal static class PlaceholderRegions
     {
@@ -21,10 +22,12 @@ namespace CatGames.CatVillage.Editor
         internal const string VillageId = "Village";
         internal const string FarmId = "Farm";
         internal const string HomeId = "Home";
+        internal const string RanchId = "Ranch";
         internal const string StartSpawnId = "Start";
         internal const string FromFarmSpawnId = "FromFarm";
         internal const string FromVillageSpawnId = "FromVillage";
         internal const string FromHomeSpawnId = "FromHome";
+        internal const string FromRanchSpawnId = "FromRanch";
         internal const string BedSideSpawnId = "BedSide";
 
         // 공통 지형 표의 글자를 걸을 수 있는지로 나눈 것. Validate 는 타일 에셋이 생기기 전에 돌기 때문에 글자만으로 판단한다.
@@ -49,11 +52,12 @@ namespace CatGames.CatVillage.Editor
         private const string BedObjectName = "Bed";
         private const string ShippingBinObjectName = "ShippingBin";
         private const string SeedShopObjectName = "SeedShop";
+        private const string QuestBoardObjectName = "QuestBoard";
 
-        /// <summary>세 지역의 지도. Village, Farm, Home 순서다.</summary>
+        /// <summary>네 지역의 지도. Village, Farm, Home, Ranch 순서다 (월드 정의의 지역 순서).</summary>
         internal static RegionSpec[] CreateSpecs()
         {
-            return new[] { CreateVillageSpec(), CreateFarmSpec(), CreateHomeSpec() };
+            return new[] { CreateVillageSpec(), CreateFarmSpec(), CreateHomeSpec(), CreateRanchSpec() };
         }
 
         /// <summary>지도와 마커가 서로 맞는지 확인한다. 하나라도 어긋나면 InvalidOperationException 이다. 에셋을 건드리지 않는다.</summary>
@@ -100,6 +104,8 @@ namespace CatGames.CatVillage.Editor
 
             RequireOnlyIn(specs, MarkerKind.ShippingBin, FarmId);
             RequireOnlyIn(specs, MarkerKind.SeedShop, VillageId);
+            RequireOnlyIn(specs, MarkerKind.QuestBoard, VillageId);
+            RequireOnlyIn(specs, MarkerKind.Gate, FarmId);
         }
 
         /// <summary>공통 지형 표. 글자 하나가 Ground 타일 하나와 (막힌 칸이면) Obstacles 타일 하나를 정한다.</summary>
@@ -311,6 +317,17 @@ namespace CatGames.CatVillage.Editor
                             interactables.Add(
                                 CreateInteractable<SeedShop>(interactablesRoot, SeedShopObjectName, center));
                             break;
+                        case MarkerKind.QuestBoard:
+                            // 벽의 자리에 놓인다. 벽의 타일을 게시판의 타일로 덮어쓴다.
+                            obstacles.SetTile(cell, tiles.QuestBoard);
+                            interactables.Add(
+                                CreateInteractable<QuestBoard>(interactablesRoot, QuestBoardObjectName, center));
+                            break;
+                        case MarkerKind.Gate:
+                            // 닫힌 채로 저장하는 포털. 장애물 타일이 포털의 바닥을 덮어 그 칸에 도착할 길이 없다.
+                            obstacles.SetTile(cell, tiles.GateClosed);
+                            portals.Add(CreatePortal(portalsRoot, marker, center));
+                            break;
                         default:
                             throw Invalid(spec, "모르는 마커 종류다: " + marker.Kind);
                     }
@@ -352,7 +369,7 @@ namespace CatGames.CatVillage.Editor
                     "TTTTTTTTTTTTTTTTTTTTTTTT",
                     "TggggggggggggTTggggggggT",
                     "TggHHHHggggggggggHHHHggT",
-                    "TggHHHHggggggggggHHHHggT",
+                    "TggHqHHggggggggggHHHHggT",
                     "TggggpgggggwwwgggggpgggT",
                     "TggmgpgggggwwwgggggpgggT",
                     "Tpppppppppppppppppppppa1",
@@ -370,12 +387,15 @@ namespace CatGames.CatVillage.Editor
                     MarkerSpec.Spawn('a', 'p', FromFarmSpawnId),
                     MarkerSpec.Portal('1', 'P', FarmId, FromVillageSpawnId),
                     MarkerSpec.SeedShop('m', 'g'),
+                    MarkerSpec.QuestBoard('q', 'g'),
                 },
             };
         }
 
         // 오른쪽 아래의 집(H)은 아랫줄 가운데가 문(2)이고, 길이 문 앞(b)까지 이어진다.
         // 출하 상자(x)는 집의 오른쪽 옆 (18, 3) 이다. 집에서 나와 세 걸음이면 그 아래 칸 (18, 2) 에 선다.
+        // 큰길의 동쪽 끝 (19, 5) 는 목장으로 가는 막힌 길(3)이다. 나무가 있던 칸이라 닫힌 동안 걸을 수 있는 칸은 그대로다.
+        // 그 앞 (18, 5) 가 목장에서 돌아오는 자리(c)다.
         private static RegionSpec CreateFarmSpec()
         {
             return new RegionSpec
@@ -392,7 +412,7 @@ namespace CatGames.CatVillage.Editor
                     "TggssssssggggwwwwggT",
                     "TggssssssggggwwwwggT",
                     "TggggggggggggggggggT",
-                    "1apppppppppppppggggT",
+                    "1apppppppppppppgggc3",
                     "TgggggggggggggpggggT",
                     "TggffffffgggggpHHHxT",
                     "TgggggggggggggpH2HgT",
@@ -408,6 +428,8 @@ namespace CatGames.CatVillage.Editor
                     // 문 바로 아래. 집에서 나오자마자 문을 다시 밟지 않는다.
                     MarkerSpec.Spawn('b', 'p', FromHomeSpawnId),
                     MarkerSpec.ShippingBin('x', 'g'),
+                    MarkerSpec.Spawn('c', 'g', FromRanchSpawnId),
+                    MarkerSpec.Gate('3', 'P', RanchId, FromFarmSpawnId),
                 },
             };
         }
@@ -437,6 +459,38 @@ namespace CatGames.CatVillage.Editor
                     MarkerSpec.Spawn('b', 'o', BedSideSpawnId),
                     MarkerSpec.Spawn('a', 'o', FromFarmSpawnId),
                     MarkerSpec.Portal('1', 'D', FarmId, FromHomeSpawnId),
+                },
+            };
+        }
+
+        // 목장. 세로가 화면과 같은 11칸이라 세로로 밀리지 않는다. 포털은 Farm 으로 가는 하나뿐이고 흙, 물, 상호작용 대상이 없다.
+        // 위쪽의 집(H)은 축사 건물이고 보기만 한다. 동물과 산출물의 칸은 PlaceholderRanch 의 표가 갖는다.
+        private static RegionSpec CreateRanchSpec()
+        {
+            return new RegionSpec
+            {
+                Id = RanchId,
+                PrefabName = "P_Region_Ranch",
+                IsIndoor = false,
+                DefaultSpawnId = FromFarmSpawnId,
+                Rows = new[]
+                {
+                    "TTTTTTTTTTTTTTTT",
+                    "TgggggggHHHHgggT",
+                    "TgggggggHHHHgggT",
+                    "TggggggggggggggT",
+                    "TggggggggggggggT",
+                    "1appppppppgggggT",
+                    "TggggggggggggggT",
+                    "TggggggggggggggT",
+                    "TgffffffffffffgT",
+                    "TggggggggggggggT",
+                    "TTTTTTTTTTTTTTTT",
+                },
+                Markers = new[]
+                {
+                    MarkerSpec.Portal('1', 'P', FarmId, FromRanchSpawnId),
+                    MarkerSpec.Spawn('a', 'p', FromFarmSpawnId),
                 },
             };
         }
@@ -553,7 +607,7 @@ namespace CatGames.CatVillage.Editor
             for (int i = 0; i < spec.Markers.Length; i++)
             {
                 MarkerSpec marker = spec.Markers[i];
-                if (marker.Kind != MarkerKind.Portal)
+                if (marker.Kind != MarkerKind.Portal && marker.Kind != MarkerKind.Gate)
                 {
                     continue;
                 }
@@ -842,7 +896,8 @@ namespace CatGames.CatVillage.Editor
         // 칸을 막고 옆 칸에서 쓰는 마커인가. 프리팹 조립이 이 종류의 칸에 Obstacles 타일을 놓는다.
         private static bool IsBlockingMarker(MarkerKind kind)
         {
-            return kind == MarkerKind.Bed || kind == MarkerKind.ShippingBin || kind == MarkerKind.SeedShop;
+            return kind == MarkerKind.Bed || kind == MarkerKind.ShippingBin || kind == MarkerKind.SeedShop
+                || kind == MarkerKind.QuestBoard || kind == MarkerKind.Gate;
         }
 
         // 검증 메시지에 쓰는 마커 종류의 이름.
@@ -856,6 +911,10 @@ namespace CatGames.CatVillage.Editor
                     return "출하 상자";
                 case MarkerKind.SeedShop:
                     return "가게 좌판";
+                case MarkerKind.QuestBoard:
+                    return "의뢰 게시판";
+                case MarkerKind.Gate:
+                    return "막힌 길";
                 default:
                     return kind.ToString();
             }
@@ -869,7 +928,8 @@ namespace CatGames.CatVillage.Editor
             }
 
             MarkerSpec marker = FindMarker(spec, symbol);
-            return marker != null && marker.Kind == MarkerKind.Portal;
+            // 막힌 길도 열리면 포털이다. 흙 칸과 막는 마커의 옆에 두지 않는다.
+            return marker != null && (marker.Kind == MarkerKind.Portal || marker.Kind == MarkerKind.Gate);
         }
 
         private static InvalidOperationException Invalid(RegionSpec spec, string problem)
@@ -944,6 +1004,8 @@ namespace CatGames.CatVillage.Editor
             Bed = 2,
             ShippingBin = 3,
             SeedShop = 4,
+            QuestBoard = 5,
+            Gate = 6,
         }
 
         /// <summary>지도의 글자 하나가 만드는 오브젝트. 그 칸의 바닥은 Ground 가 가리키는 지형 글자다.</summary>
@@ -986,6 +1048,23 @@ namespace CatGames.CatVillage.Editor
             public static MarkerSpec SeedShop(char symbol, char ground)
             {
                 return new MarkerSpec { Symbol = symbol, Kind = MarkerKind.SeedShop, Ground = ground };
+            }
+
+            public static MarkerSpec QuestBoard(char symbol, char ground)
+            {
+                return new MarkerSpec { Symbol = symbol, Kind = MarkerKind.QuestBoard, Ground = ground };
+            }
+
+            public static MarkerSpec Gate(char symbol, char ground, string targetRegionId, string targetSpawnId)
+            {
+                return new MarkerSpec
+                {
+                    Symbol = symbol,
+                    Kind = MarkerKind.Gate,
+                    Ground = ground,
+                    TargetRegionId = targetRegionId,
+                    TargetSpawnId = targetSpawnId,
+                };
             }
         }
 

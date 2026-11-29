@@ -100,6 +100,33 @@ namespace CatGames.CatVillage.Editor
         private const string AlertName = "Alert";
         private const string ForagingRootName = "Foraging";
         private const string SpotNamePrefix = "Spot";
+        private const string QuestsRootName = "Quests";
+        private const string RanchRootName = "Ranch";
+        private const string AnimalNamePrefix = "Animal";
+        private const string AnimalSpriteName = "Sprite";
+        private const string AnimalHeartName = "Heart";
+        private const string ProductNamePrefix = "Product";
+        private const string QuestRowNamePrefix = "Row";
+
+        // 게시판 창의 줄: 두 칸씩 놓는다. 가게 창과 같은 창(ShopWindowWidth × ShopWindowHeight) 안의 좌표다.
+        private const int QuestColumnCount = 2;
+        private const float QuestLeftColumnX = -230f;
+        private const float QuestColumnPitch = 460f;
+        private const float QuestFirstRowY = 82f;
+        private const float QuestRowPitch = 122f;
+        private const float QuestBottomRowY = -170f;
+        private const float QuestCellWidth = 440f;
+        private const float QuestCellHeight = 110f;
+        private const float QuestIconX = -160f;
+        private const float QuestItemIconSize = 96f;
+        private const float QuestCountX = 55f;
+        private const float QuestCountWidth = 290f;
+        private const float QuestCountHeight = 80f;
+        private const float QuestFontSize = 52f;
+        private const string QuestEmptyProgress = "0 / 0";
+
+        // 하루 정산 본문의 글자 크기. 열 줄이 제목과 힌트 사이의 상자(1400 × 470)에 들어가는 크기다.
+        private const float SummaryBodyFontSize = 40f;
         private const string ResidentNamePrefix = "Resident_";
 
         internal static void BuildBootScene()
@@ -173,6 +200,9 @@ namespace CatGames.CatVillage.Editor
             WildSettings wildSettings = LoadRequiredAsset<WildSettings>(PlaceholderWilds.SettingsAssetPath);
             Sprite bobberSprite = LoadRequiredAsset<Sprite>(PlaceholderWilds.BobberSpritePath);
             Sprite alertSprite = LoadRequiredAsset<Sprite>(PlaceholderWilds.AlertSpritePath);
+            QuestDefinition quest = LoadRequiredAsset<QuestDefinition>(PlaceholderRanch.QuestAssetPath);
+            RanchSettings ranchSettings = LoadRequiredAsset<RanchSettings>(PlaceholderRanch.SettingsAssetPath);
+            Sprite heartSprite = LoadRequiredAsset<Sprite>(PlaceholderRanch.HeartSpritePath);
 
             // 계절의 타일은 봄, 여름, 가을, 겨울 순이다 (Season 의 번호가 배열의 자리다).
             var grassTiles = new List<Object>();
@@ -211,6 +241,8 @@ namespace CatGames.CatVillage.Editor
             RemoveRoot(scene, ResidentsRootName);
             RemoveRoot(scene, FishingRootName);
             RemoveRoot(scene, ForagingRootName);
+            RemoveRoot(scene, QuestsRootName);
+            RemoveRoot(scene, RanchRootName);
             RemoveRoot(scene, "UI_Hud");
             RemoveRoot(scene, "EventSystem");
 
@@ -236,7 +268,7 @@ namespace CatGames.CatVillage.Editor
             SetObject(dayNight, "_camera", camera);
             SetObject(dayNight, "_seasons", seasons);
 
-            // 루트는 GameSession, P_CatPlayer, World, DayCycle, Farming, Economy, Residents, Fishing, Foraging, UI_Hud, EventSystem 순서로 만든다.
+            // 루트는 GameSession, P_CatPlayer, World, DayCycle, Farming, Economy, Residents, Fishing, Foraging, Quests, Ranch, UI_Hud, EventSystem 순서로 만든다.
             var sessionObject = new GameObject("GameSession");
             sessionObject.AddComponent<GameSession>();
 
@@ -289,9 +321,30 @@ namespace CatGames.CatVillage.Editor
                     foragingObject.transform, SpotNamePrefix + i, null, PlaceholderWilds.WildSortingOrder));
             }
 
+            // 의뢰의 주인. 게시판은 지역 프리팹(Village)에 있고 진행은 여기에 있다.
+            var questsObject = new GameObject(QuestsRootName);
+            var questController = questsObject.AddComponent<QuestController>();
+
+            // 목장의 주인과 동물·산출물의 오브젝트. 목장 지역은 프리팹이고 동물은 여기에 있다.
+            // 그림은 비워 꺼진 채로 저장하고 RanchController 가 목장에서 자리와 그림을 정해 켠다.
+            var ranchObject = new GameObject(RanchRootName);
+            var ranchController = ranchObject.AddComponent<RanchController>();
+            var ranchAnimals = new List<Object>();
+            for (int i = 0; i < PlaceholderRanch.AnimalPoolSize; i++)
+            {
+                ranchAnimals.Add(CreateAnimal(ranchObject.transform, i, ranchController, heartSprite));
+            }
+
+            var ranchProducts = new List<Object>();
+            for (int i = 0; i < PlaceholderRanch.AnimalPoolSize; i++)
+            {
+                ranchProducts.Add(CreateAnimalProduct(ranchObject.transform, i, ranchController));
+            }
+
             // 자식 순서가 그리는 순서다. 떨어지는 무늬는 맨 아래에 그려진다. 시계, 날씨, 재화, 핫바, 가게 창, 안내, 대사 창은 페이더에 함께 가려지고, 두 패널은 페이더 위에 그려진다.
             // 그래서 지역 전환과 잠자기 흐름 중에는 핫바가 눌리지 않는다 (페이더와 패널이 그 위에서 탭을 가로챈다).
             // 가게 창은 핫바 위, 안내 아래다: 창의 Blocker 가 핫바와 월드 탭을 가로채고, 가게에서 뜬 안내는 창 위에 그려진다.
+            // 게시판 창은 가게 창과 같은 자리다 (둘은 함께 뜨지 않는다). 가게 창 다음, 안내 앞에 둔다.
             // 대사 창은 안내 위다: 화면 전체의 버튼이 핫바와 월드 탭을 가로챈다.
             GameObject hud = CreateCanvas("UI_Hud", FaderSortingOrder);
             RawImage weatherPattern = CreateWeatherOverlay(hud.transform, rainOverlay);
@@ -300,6 +353,7 @@ namespace CatGames.CatVillage.Editor
             CreateCoins(hud.transform, coinSprite);
             CreateHotbar(hud.transform, catalog);
             ShopPanel shop = CreateShop(hud.transform, catalog, coinSprite, seasons);
+            QuestBoardPanel questBoard = CreateQuestBoard(hud.transform, coinSprite);
             CreateNotice(hud.transform, gameSettings);
             ModalPanel dialogue = CreateDialoguePanel(hud.transform, "UI_Dialogue");
 
@@ -368,6 +422,19 @@ namespace CatGames.CatVillage.Editor
             SetObject(dayCycle, "_shop", shop);
             SetObject(dayCycle, "_residents", residentController);
             SetObject(dayCycle, "_seasons", seasons);
+            SetObject(dayCycle, "_quests", questController);
+
+            SetObject(questController, "_quest", quest);
+            SetObject(questController, "_inventory", inventory);
+            SetObject(questController, "_economy", economy);
+            SetObject(questController, "_board", questBoard);
+
+            SetObject(ranchController, "_settings", ranchSettings);
+            SetObject(ranchController, "_world", worldController);
+            SetObject(ranchController, "_quests", questController);
+            SetObject(ranchController, "_inventory", inventory);
+            SetObjectArray(ranchController, "_animals", ranchAnimals);
+            SetObjectArray(ranchController, "_products", ranchProducts);
 
             SetObject(residentController, "_settings", friendshipSettings);
             SetObject(residentController, "_world", worldController);
@@ -403,6 +470,45 @@ namespace CatGames.CatVillage.Editor
             spriteRenderer.sortingOrder = sortingOrder;
             spriteObject.SetActive(false);
             return spriteRenderer;
+        }
+
+        // 목장의 동물 오브젝트 하나: 자식 Sprite 와 그 위에 뜨는 Heart. 그림은 RanchController 가 정의에서 읽어 놓는다.
+        // 주민과 같이 기본 재질이라 낮밤의 조명을 함께 받는다. 첫 놓기가 Awake 보다 먼저이므로 참조를 여기서 넣어 둔다. 꺼진 채로 저장한다.
+        private static Animal CreateAnimal(Transform parent, int index, RanchController ranch, Sprite heartSprite)
+        {
+            var animalObject = new GameObject(AnimalNamePrefix + index);
+            animalObject.transform.SetParent(parent, false);
+            var animal = animalObject.AddComponent<Animal>();
+
+            var spriteObject = new GameObject(AnimalSpriteName);
+            spriteObject.transform.SetParent(animalObject.transform, false);
+            var spriteRenderer = spriteObject.AddComponent<SpriteRenderer>();
+            spriteRenderer.sortingOrder = PlaceholderRanch.AnimalSortingOrder;
+
+            SpriteRenderer heart = CreateWildSprite(
+                animalObject.transform, AnimalHeartName, heartSprite, PlaceholderRanch.HeartSortingOrder);
+            heart.transform.localPosition = new Vector3(0f, PlaceholderRanch.HeartOffsetY, 0f);
+
+            SetObject(animal, "_ranch", ranch);
+            SetInt(animal, "_index", index);
+            SetObject(animal, "_sprite", spriteRenderer);
+            SetObject(animal, "_heart", heart.gameObject);
+
+            animalObject.SetActive(false);
+            return animal;
+        }
+
+        // 동물이 낸 산출물 오브젝트 하나. 채집물과 같은 정렬 순서다. 그림은 비워 꺼진 채로 저장한다.
+        private static AnimalProduct CreateAnimalProduct(Transform parent, int index, RanchController ranch)
+        {
+            SpriteRenderer spriteRenderer = CreateWildSprite(
+                parent, ProductNamePrefix + index, null, PlaceholderRanch.ProductSortingOrder);
+            var product = spriteRenderer.gameObject.AddComponent<AnimalProduct>();
+
+            SetObject(product, "_ranch", ranch);
+            SetInt(product, "_index", index);
+            SetObject(product, "_sprite", spriteRenderer);
+            return product;
         }
 
         // 주민 오브젝트 하나. 플레이어 프리팹과 같은 조립이다 (CatMover 와 자식 Sprite). 프리팹으로 저장하지 않는다.
@@ -792,6 +898,107 @@ namespace CatGames.CatVillage.Editor
             return panel;
         }
 
+        // 의뢰 게시판 창. 가게 창과 같은 뼈대, 같은 자리, 같은 크기다. UI_QuestBoard 는 늘 켜져 있고 창의 내용인 Content 만 꺼진 채로 저장한다.
+        // 떠 있는 동안 Blocker 가 핫바와 월드 탭을 막는다. 탭을 받는 것은 Blocker, Close 버튼, Deliver 버튼뿐이다.
+        // 줄의 아이콘과 수는 QuestController 가 창을 띄울 때 넣는다. 씬에 저장되는 글자는 "0 / 0" 이다.
+        private static QuestBoardPanel CreateQuestBoard(Transform parent, Sprite coinSprite)
+        {
+            var textColor = new Color32(92, 64, 51, 255);
+            var plateColor = new Color32(255, 250, 240, 255);
+            var cellSize = new Vector2(QuestCellWidth, QuestCellHeight);
+
+            // 안내의 윗변. CreateNotice 가 안내를 놓는 자리와 같은 식이다.
+            float noticeTop = HotbarBottomMargin + HotbarSlotSize + HotbarPadding * 2f + NoticeGap + NoticeHeight;
+
+            var boardObject = new GameObject("UI_QuestBoard", typeof(RectTransform));
+            boardObject.transform.SetParent(parent, false);
+            Stretch((RectTransform)boardObject.transform);
+            var panel = boardObject.AddComponent<QuestBoardPanel>();
+
+            var contentObject = new GameObject("Content", typeof(RectTransform));
+            contentObject.transform.SetParent(boardObject.transform, false);
+            Stretch((RectTransform)contentObject.transform);
+
+            Image blocker = CreateImage(contentObject.transform, "Blocker", new Color(0f, 0f, 0f, 0.5f));
+            Stretch(blocker.rectTransform);
+            blocker.raycastTarget = true;
+
+            Image window = CreateImage(contentObject.transform, "Window", new Color32(255, 236, 210, 255));
+            window.raycastTarget = false;
+            PlaceAt(
+                window.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, noticeTop + ShopWindowGap),
+                new Vector2(ShopWindowWidth, ShopWindowHeight));
+
+            CreateText(window.transform, "Title", "Barn", 56f, textColor,
+                new Vector2(-300f, ShopHeaderY), new Vector2(320f, 96f));
+
+            Button closeButton = CreateButton(window.transform, "CloseButton", "Close",
+                new Vector2(340f, ShopHeaderY), new Vector2(240f, 96f));
+
+            var rows = new List<Object>();
+            var rowIcons = new List<Object>();
+            var rowCounts = new List<Object>();
+            for (int i = 0; i < PlaceholderRanch.QuestRowCount; i++)
+            {
+                var position = new Vector2(
+                    QuestLeftColumnX + QuestColumnPitch * (i % QuestColumnCount),
+                    QuestFirstRowY - QuestRowPitch * (i / QuestColumnCount));
+                Image row = CreateQuestCell(
+                    window.transform, QuestRowNamePrefix + i, plateColor, position, cellSize,
+                    null, QuestItemIconSize, textColor, out Image icon, out TextMeshProUGUI count);
+
+                rows.Add(row.gameObject);
+                rowIcons.Add(icon);
+                rowCounts.Add(count);
+            }
+
+            CreateQuestCell(
+                window.transform, "Coins", plateColor, new Vector2(QuestLeftColumnX, QuestBottomRowY), cellSize,
+                coinSprite, CoinIconSize, textColor, out _, out TextMeshProUGUI coinsCount);
+
+            // Deliver 와 완수 표시는 같은 자리다. 완수하면 QuestBoardPanel 이 버튼을 끄고 글자를 켠다.
+            var actionPosition = new Vector2(QuestLeftColumnX + QuestColumnPitch, QuestBottomRowY);
+            Button deliverButton = CreateButton(window.transform, "DeliverButton", "Deliver", actionPosition, cellSize);
+            deliverButton.targetGraphic.color = new Color32(AccentRed, AccentGreen, AccentBlue, 255);
+
+            TextMeshProUGUI status = CreateText(window.transform, "Status", "Restored!", QuestFontSize, textColor,
+                actionPosition, cellSize);
+            status.gameObject.SetActive(false);
+
+            SetObject(panel, "_content", contentObject);
+            SetObject(panel, "_closeButton", closeButton);
+            SetObject(panel, "_deliverButton", deliverButton);
+            SetObject(panel, "_status", status.gameObject);
+            SetObjectArray(panel, "_rows", rows);
+            SetObjectArray(panel, "_rowIcons", rowIcons);
+            SetObjectArray(panel, "_rowCounts", rowCounts);
+            SetObject(panel, "_coinsCount", coinsCount);
+
+            contentObject.SetActive(false);
+            return panel;
+        }
+
+        // 게시판 창의 칸 하나: 판, 왼쪽의 아이콘, 그 오른쪽의 "낸 수 / 필요 수". 어느 것도 탭을 받지 않는다.
+        private static Image CreateQuestCell(
+            Transform parent, string name, Color plateColor, Vector2 position, Vector2 size,
+            Sprite iconSprite, float iconSize, Color textColor, out Image icon, out TextMeshProUGUI count)
+        {
+            Image plate = CreateImage(parent, name, plateColor);
+            plate.raycastTarget = false;
+            Place(plate.rectTransform, position, size);
+
+            icon = CreateImage(plate.transform, "Icon", Color.white);
+            icon.sprite = iconSprite;
+            icon.preserveAspect = true;
+            icon.raycastTarget = false;
+            Place(icon.rectTransform, new Vector2(QuestIconX, 0f), new Vector2(iconSize, iconSize));
+
+            count = CreateText(plate.transform, "Count", QuestEmptyProgress, QuestFontSize, textColor,
+                new Vector2(QuestCountX, 0f), new Vector2(QuestCountWidth, QuestCountHeight));
+            count.alignment = TextAlignmentOptions.MidlineLeft;
+            return plate;
+        }
+
         // 핫바 바로 위에 잠깐 뜨는 안내. Notice 는 늘 켜져 버스를 듣고, 글자가 든 Plate 만 꺼진 채로 저장한다. 어느 것도 탭을 가리지 않는다.
         private static NoticeHud CreateNotice(Transform parent, GameSettings gameSettings)
         {
@@ -853,7 +1060,7 @@ namespace CatGames.CatVillage.Editor
         }
 
         // 하루 정산과 "그동안" 화면. 어두워진 화면 위에 글자만 띄우고 아무 데나 탭하면 닫힌다. 씬에는 꺼진 채로 저장한다.
-        // 본문에는 아홉 줄이 들어간다 (첫 줄, Harvested, Crops grew, Out of season, Foraged, Fish caught, Shipped, Earned, 계절이 바뀐 줄). 제목의 아랫변과 힌트의 윗변 사이에 놓는다.
+        // 본문에는 열 줄이 들어간다 (첫 줄, Harvested, Crops grew, Out of season, Foraged, Fish caught, Collected 나 Barn restored!, Shipped, Earned, 계절이 바뀐 줄). 제목의 아랫변과 힌트의 윗변 사이에 놓는다.
         private static ModalPanel CreateSummaryPanel(Transform parent, string name)
         {
             var panelObject = new GameObject(name, typeof(RectTransform));
@@ -871,7 +1078,8 @@ namespace CatGames.CatVillage.Editor
 
             TextMeshProUGUI title = CreateText(panelObject.transform, "Title", "Spring 1, Year 1", 96f, Color.white,
                 new Vector2(0f, 310f), new Vector2(1400f, 140f));
-            TextMeshProUGUI body = CreateText(panelObject.transform, "Body", "Fell asleep at 22:00.", 44f, Color.white,
+            TextMeshProUGUI body = CreateText(
+                panelObject.transform, "Body", "Fell asleep at 22:00.", SummaryBodyFontSize, Color.white,
                 new Vector2(0f, -5f), new Vector2(1400f, 470f));
             body.textWrappingMode = TextWrappingModes.Normal;
             CreateText(panelObject.transform, "Hint", "Tap to continue", 44f, Color.white,

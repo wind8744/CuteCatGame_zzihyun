@@ -96,6 +96,23 @@ namespace CatGames.CatVillage.Gameplay
             return _shipment.CountOf(itemId);
         }
 
+        /// <summary>재화를 amount 만큼 낸다. 모자라면 false 를 돌려주고 그대로다. 냈으면 CoinsChanged 를 낸다. amount 가 1 보다 작으면 ArgumentOutOfRangeException.</summary>
+        public bool TrySpend(int amount)
+        {
+            if (amount < 1)
+            {
+                throw new ArgumentOutOfRangeException(nameof(amount));
+            }
+
+            if (!_wallet.TrySpend(amount))
+            {
+                return false;
+            }
+
+            PublishCoins();
+            return true;
+        }
+
         public string CaptureState()
         {
             return JsonUtility.ToJson(EconomySaveCodec.Capture(_wallet, _shipment));
