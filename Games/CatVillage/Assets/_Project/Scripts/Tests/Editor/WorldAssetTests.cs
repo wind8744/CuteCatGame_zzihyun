@@ -13,11 +13,12 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string VillageId = "Village";
         private const string FarmId = "Farm";
         private const string HomeId = "Home";
+        private const string RanchId = "Ranch";
         private const string StartSpawnId = "Start";
         private const string BedSideSpawnId = "BedSide";
         private const string FromFarmSpawnId = "FromFarm";
         private const string FromHomeSpawnId = "FromHome";
-        private const int RegionCount = 3;
+        private const int RegionCount = 4;
 
         [Test]
         public void World_ContainsVillageFarmAndHome()
@@ -28,6 +29,7 @@ namespace CatGames.CatVillage.Editor.Tests
             RequireRegion(world, VillageId);
             RequireRegion(world, FarmId);
             RequireRegion(world, HomeId);
+            RequireRegion(world, RanchId);
         }
 
         [Test]
@@ -215,6 +217,15 @@ namespace CatGames.CatVillage.Editor.Tests
                     {
                         string label = pair.Key + "/" + portal.name;
                         Vector2Int cell = region.WorldToCell(portal.transform.position);
+                        if (!region.WalkGrid.IsWalkable(cell))
+                        {
+                            // 닫힌 문은 프리팹에서 막힌 칸이다. 열렸을 때 닿을 수 있도록 그 옆 칸까지는 길이 있어야 한다.
+                            Assert.IsTrue(
+                                HasReachableNeighbour(pathfinder, region.WalkGrid, start, cell, path),
+                                label + " 의 옆 칸까지 기본 스폰 " + start + " 에서 갈 수 없다: " + cell);
+                            continue;
+                        }
+
                         Assert.IsTrue(
                             pathfinder.TryFindPath(region.WalkGrid, start, cell, path),
                             label + " 까지 기본 스폰 " + start + " 에서 갈 수 없다: " + cell);
@@ -337,6 +348,7 @@ namespace CatGames.CatVillage.Editor.Tests
             Assert.IsFalse(RequireRegion(world, VillageId).IsIndoor, "Village 는 바깥 지역이다");
             Assert.IsFalse(RequireRegion(world, FarmId).IsIndoor, "Farm 은 바깥 지역이다");
             Assert.IsTrue(RequireRegion(world, HomeId).IsIndoor, "Home 은 실내 지역이다");
+            Assert.IsFalse(RequireRegion(world, RanchId).IsIndoor, "Ranch 는 바깥 지역이다");
         }
 
         private static WorldDefinition LoadWorld()
@@ -366,6 +378,31 @@ namespace CatGames.CatVillage.Editor.Tests
             regions.Add(VillageId, InstantiateRegion(world, VillageId));
             regions.Add(FarmId, InstantiateRegion(world, FarmId));
             regions.Add(HomeId, InstantiateRegion(world, HomeId));
+            regions.Add(RanchId, InstantiateRegion(world, RanchId));
+        }
+
+        // 그 칸의 이웃 여덟 칸 가운데 기본 스폰에서 걸어갈 수 있는 칸이 하나라도 있으면 true.
+        private static bool HasReachableNeighbour(
+            GridPathfinder pathfinder, WalkGrid grid, Vector2Int start, Vector2Int cell, List<Vector2Int> path)
+        {
+            for (int dy = -1; dy <= 1; dy++)
+            {
+                for (int dx = -1; dx <= 1; dx++)
+                {
+                    var neighbour = new Vector2Int(cell.x + dx, cell.y + dy);
+                    if (neighbour == cell)
+                    {
+                        continue;
+                    }
+
+                    if (pathfinder.TryFindPath(grid, start, neighbour, path))
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
         }
 
         private static void DestroyRegions(Dictionary<string, Region> regions)

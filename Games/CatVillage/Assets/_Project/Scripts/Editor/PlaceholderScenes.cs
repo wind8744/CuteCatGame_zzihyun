@@ -101,6 +101,7 @@ namespace CatGames.CatVillage.Editor
         private const string ForagingRootName = "Foraging";
         private const string SpotNamePrefix = "Spot";
         private const string QuestsRootName = "Quests";
+        private const string RanchRootName = "Ranch";
         private const string QuestRowNamePrefix = "Row";
 
         // 게시판 창의 줄: 두 칸씩 놓는다. 가게 창과 같은 창(ShopWindowWidth × ShopWindowHeight) 안의 좌표다.
@@ -196,6 +197,7 @@ namespace CatGames.CatVillage.Editor
             Sprite bobberSprite = LoadRequiredAsset<Sprite>(PlaceholderWilds.BobberSpritePath);
             Sprite alertSprite = LoadRequiredAsset<Sprite>(PlaceholderWilds.AlertSpritePath);
             QuestDefinition quest = LoadRequiredAsset<QuestDefinition>(PlaceholderRanch.QuestAssetPath);
+            RanchSettings ranchSettings = LoadRequiredAsset<RanchSettings>(PlaceholderRanch.SettingsAssetPath);
 
             // 계절의 타일은 봄, 여름, 가을, 겨울 순이다 (Season 의 번호가 배열의 자리다).
             var grassTiles = new List<Object>();
@@ -235,6 +237,7 @@ namespace CatGames.CatVillage.Editor
             RemoveRoot(scene, FishingRootName);
             RemoveRoot(scene, ForagingRootName);
             RemoveRoot(scene, QuestsRootName);
+            RemoveRoot(scene, RanchRootName);
             RemoveRoot(scene, "UI_Hud");
             RemoveRoot(scene, "EventSystem");
 
@@ -260,7 +263,7 @@ namespace CatGames.CatVillage.Editor
             SetObject(dayNight, "_camera", camera);
             SetObject(dayNight, "_seasons", seasons);
 
-            // 루트는 GameSession, P_CatPlayer, World, DayCycle, Farming, Economy, Residents, Fishing, Foraging, Quests, UI_Hud, EventSystem 순서로 만든다.
+            // 루트는 GameSession, P_CatPlayer, World, DayCycle, Farming, Economy, Residents, Fishing, Foraging, Quests, Ranch, UI_Hud, EventSystem 순서로 만든다.
             var sessionObject = new GameObject("GameSession");
             sessionObject.AddComponent<GameSession>();
 
@@ -316,6 +319,10 @@ namespace CatGames.CatVillage.Editor
             // 의뢰의 주인. 게시판은 지역 프리팹(Village)에 있고 진행은 여기에 있다.
             var questsObject = new GameObject(QuestsRootName);
             var questController = questsObject.AddComponent<QuestController>();
+
+            // 목장의 주인. 의뢰를 완수한 동안 지금 지역의 목장 가는 길을 연다. 목장 지역은 프리팹이고 여기에는 주인만 있다.
+            var ranchObject = new GameObject(RanchRootName);
+            var ranchController = ranchObject.AddComponent<RanchController>();
 
             // 자식 순서가 그리는 순서다. 떨어지는 무늬는 맨 아래에 그려진다. 시계, 날씨, 재화, 핫바, 가게 창, 안내, 대사 창은 페이더에 함께 가려지고, 두 패널은 페이더 위에 그려진다.
             // 그래서 지역 전환과 잠자기 흐름 중에는 핫바가 눌리지 않는다 (페이더와 패널이 그 위에서 탭을 가로챈다).
@@ -404,6 +411,10 @@ namespace CatGames.CatVillage.Editor
             SetObject(questController, "_inventory", inventory);
             SetObject(questController, "_economy", economy);
             SetObject(questController, "_board", questBoard);
+
+            SetObject(ranchController, "_settings", ranchSettings);
+            SetObject(ranchController, "_world", worldController);
+            SetObject(ranchController, "_quests", questController);
 
             SetObject(residentController, "_settings", friendshipSettings);
             SetObject(residentController, "_world", worldController);

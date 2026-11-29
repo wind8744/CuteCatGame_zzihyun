@@ -19,6 +19,7 @@ namespace CatGames.CatVillage.Editor
     /// 주민의 것은 임시 그림 셋, 주민 정의와 호감도 수치, Game 씬의 주민 오브젝트와 대사 창이다 (고양이 정의는 공통 패키지의 것을 불러온다).
     /// 계절의 것은 계절의 길이와 날씨의 수치(SO_SeasonSettings_Main), 계절의 풀·나무 타일, 날씨의 그림과 떨어지는 무늬다.
     /// 의뢰와 목장의 것은 축사의 산출물(달걀, 우유)의 아이템과 아이콘, 의뢰 묶음(SO_Quest_Barn), 마을의 의뢰 게시판과 게시판 창이다 (PlaceholderRanch).
+    /// 목장 지역(Ranch)과 농장의 막힌 길, 동물의 종과 자리(SO_Animal_*, SO_RanchSettings_Main), 동물과 하트의 그림, Game 씬의 목장 주인도 여기서 만든다.
     /// 다시 실행하면 같은 경로의 에셋을 덮어쓴다. 씬이나 프리팹을 손으로 고치기 시작하면 이 빌더로 다시 만들지 않는다.
     /// </summary>
     public static class PlaceholderWorldBuilder
@@ -73,6 +74,7 @@ namespace CatGames.CatVillage.Editor
             EnsureFolder(PlaceholderFarming.ItemIconsFolder);
             EnsureFolder(PlaceholderSeasons.WeatherSpritesFolder);
             EnsureFolder(PlaceholderWilds.SpritesFolder);
+            EnsureFolder(PlaceholderRanch.SpritesFolder);
             EnsureFolder(PlaceholderArt.TilesFolder);
             EnsureFolder(DataFolder);
             EnsureFolder(PlaceholderRegions.EnvironmentPrefabsFolder);
@@ -87,6 +89,7 @@ namespace CatGames.CatVillage.Editor
             PlaceholderResidents.BuildArt();
             PlaceholderSeasons.BuildArt();
             PlaceholderWilds.BuildArt();
+            PlaceholderRanch.BuildArt();
 
             var definitions = new List<RegionDefinition>();
             for (int i = 0; i < specs.Length; i++)
@@ -103,7 +106,7 @@ namespace CatGames.CatVillage.Editor
             // 물고기와 채집물의 정의는 아이템을 가리킨다. 주민의 선물 취향이 그 아이템을 읽으므로 주민보다 먼저 만든다.
             PlaceholderWilds.BuildDataAssets();
 
-            // 의뢰는 아이템을 가리킨다. 아이템이 만들어진 뒤, 씬보다 먼저 만든다.
+            // 의뢰와 동물의 종은 아이템을 가리킨다. 아이템이 만들어진 뒤, 씬보다 먼저 만든다.
             PlaceholderRanch.BuildDataAssets();
 
             // 주민 정의는 아이템과 지역 정의를 가리킨다. 둘이 만들어진 뒤에 만든다.

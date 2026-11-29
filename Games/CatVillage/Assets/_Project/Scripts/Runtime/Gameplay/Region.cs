@@ -108,6 +108,34 @@ namespace CatGames.CatVillage.Gameplay
             return false;
         }
 
+        /// <summary>
+        /// 그 지역으로 가는 포털의 칸에서 장애물 타일을 치운다 (막혀 있던 길을 연다). 바닥이 있으면 그 칸은 걸을 수 있는 칸이 된다.
+        /// 이 인스턴스에만 일어나는 일이고 프리팹은 닫힌 채다. 그런 포털이 없으면 false 이고 아무것도 바꾸지 않는다. 이미 열려 있으면 true 다.
+        /// </summary>
+        public bool OpenPortalTo(string targetRegionId)
+        {
+            for (int i = 0; i < _portals.Length; i++)
+            {
+                if (_portals[i].TargetRegionId != targetRegionId)
+                {
+                    continue;
+                }
+
+                Vector3Int position = _grid.WorldToCell(_portals[i].transform.position);
+                _obstacles.SetTile(position, null);
+
+                // 격자를 아직 만들지 않았으면 처음 읽을 때 타일에서 만들어진다. 이미 만들었으면 그 칸만 다시 판정한다.
+                if (_walkGrid != null)
+                {
+                    _walkGrid.SetWalkable(new Vector2Int(position.x, position.y), _ground.HasTile(position));
+                }
+
+                return true;
+            }
+
+            return false;
+        }
+
         /// <summary>그 칸을 차지한 상호작용 대상을 찾는다.</summary>
         public bool TryGetInteractableAt(Vector2Int cell, out Interactable interactable)
         {

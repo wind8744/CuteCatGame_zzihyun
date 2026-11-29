@@ -112,6 +112,16 @@ namespace CatGames.CatVillage.Tests
         public const int QuestClover = 5;
         public const int QuestCoins = 500;
 
+        /// <summary>목장 지역의 id. SO_RanchSettings_Main 의 값과 같다.</summary>
+        public const string RanchRegionId = "Ranch";
+
+        // 축사의 산출물 둘의 아이템 id. 카탈로그 에셋의 값과 같다.
+        public const string EggItemId = "Egg";
+        public const string MilkItemId = "Milk";
+
+        // 목장의 동물 수. 빌더의 표(PlaceholderRanch.CreateSpots)와 같다. RanchJson 이 모자란 동물을 이 수까지 채운다.
+        private const int RanchAnimalCount = 3;
+
         private const float CaptureCanvasDistance = 1f;
 
         // 새 게임의 가방(시작 물품): 도구 둘은 하나씩, 봄의 씨앗 둘(Catnip, Carrot)은 여섯 개씩, 맨 끝 칸에 낚싯대 하나, 나머지는 빈 칸.
@@ -511,6 +521,38 @@ namespace CatGames.CatVillage.Tests
         public static string CompletedQuestJson(int completedDay)
         {
             return QuestJson(QuestCatnip, QuestCarrot, QuestMinnow, QuestClover, QuestCoins, completedDay);
+        }
+
+        /// <summary>
+        /// 세이브 섹션 "ranch" 버전 1 의 동물 하나: 마지막으로 돌본 날, 놓여 있는 산출물이 생긴 날, 마지막으로 주운 날 (1 부터. 없으면 0).
+        /// </summary>
+        public static string RanchAnimalJson(int tendedDay, int readyDay, int collectedDay)
+        {
+            return "{\"_tendedDay\":" + tendedDay.ToString(CultureInfo.InvariantCulture)
+                + ",\"_readyDay\":" + readyDay.ToString(CultureInfo.InvariantCulture)
+                + ",\"_collectedDay\":" + collectedDay.ToString(CultureInfo.InvariantCulture) + "}";
+        }
+
+        /// <summary>
+        /// 세이브 섹션 "ranch" 버전 1 의 JSON. 동물은 RanchAnimalJson 으로 만들어 번호 순서로 준다. 셋보다 적으면 뒤를 RanchAnimalJson(0, 0, 0) 으로 채운다.
+        /// </summary>
+        public static string RanchJson(params string[] animalJsons)
+        {
+            int given = animalJsons == null ? 0 : animalJsons.Length;
+            int animalCount = Mathf.Max(given, RanchAnimalCount);
+            var builder = new StringBuilder("{\"_animals\":[");
+            for (int i = 0; i < animalCount; i++)
+            {
+                if (i > 0)
+                {
+                    builder.Append(',');
+                }
+
+                builder.Append(i < given ? animalJsons[i] : RanchAnimalJson(0, 0, 0));
+            }
+
+            builder.Append("]}");
+            return builder.ToString();
         }
 
         /// <summary>세이브 섹션 "fishing" 버전 1 의 JSON: 마지막으로 잡은 날짜와 그날 잡은 수. 잡은 적이 없으면 FishingJson(0, 0) 이다.</summary>

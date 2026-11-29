@@ -1,10 +1,13 @@
+using System;
 using System.Collections.Generic;
+using System.IO;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Tilemaps;
 using CatGames.CatVillage.Data;
 using CatGames.CatVillage.Gameplay;
 using NUnit.Framework;
+using Object = UnityEngine.Object;
 
 namespace CatGames.CatVillage.Editor.Tests
 {
@@ -52,6 +55,53 @@ namespace CatGames.CatVillage.Editor.Tests
 
         // 게시판이 벽의 자리에 놓여 Village 의 걸을 수 있는 칸은 게시판이 생기기 전과 같다.
         private const int VillageWalkableCellCount = 227;
+
+        // 지역은 넷이다: Village, Farm, Home, Ranch.
+        private const string RanchId = "Ranch";
+        private const int RegionCount = 4;
+        private const string WildSettingsAssetPath = DataFolder + "/SO_WildSettings_Main.asset";
+        private const string SettingsAssetPath = DataFolder + "/SO_RanchSettings_Main.asset";
+        private const string AnimalAssetPrefix = DataFolder + "/SO_Animal_";
+        private const string GroundPath = "Grid/Ground";
+        private const string GateClosedTileName = "TILE_GateClosed";
+        private const string PortalTileName = "TILE_Portal";
+        private const string GrassTileName = "TILE_Grass";
+        private const string FromFarmSpawnId = "FromFarm";
+        private const string FromRanchSpawnId = "FromRanch";
+        private const string UnknownRegionId = "Nowhere";
+
+        // Farm 의 큰길 동쪽 끝 (19, 5) 가 목장으로 가는 문이고, 그 앞 (18, 5) 가 목장에서 돌아오는 자리다.
+        // 문은 나무가 있던 칸이라 닫힌 프리팹의 걸을 수 있는 칸은 문이 생기기 전과 같고, 문이 열린 인스턴스는 한 칸 많다.
+        private const int GateCellX = 19;
+        private const int BesideGateCellX = 18;
+        private const int GateCellY = 5;
+        private const int FarmWalkableCellCount = 157;
+        private const int OpenFarmWalkableCellCount = 158;
+
+        // Ranch 의 포털 (0, 5) 와 그 옆의 기본 스폰 (1, 5).
+        private const int RanchPortalCellX = 0;
+        private const int RanchSpawnCellX = 1;
+        private const int RanchRoadCellY = 5;
+        private const int RanchWalkableCellCount = 107;
+
+        // 동물은 셋이다: 닭 둘과 소 하나. 번호가 저장 순서다.
+        private const string ChickenId = "Chicken";
+        private const string CowId = "Cow";
+        private const string AnimalSpriteNamePrefix = "SPR_Animal_";
+        private const int AnimalCount = 3;
+        private const float ChickenScale = 1f;
+        private const float CowScale = 1.5f;
+
+        // 탭해야 하는 칸은 핫바의 판과 시계의 판에 가리지 않는 줄에 있고, 포털에서 두 칸 이상 떨어져 있다.
+        private const int MinRanchCellY = 3;
+        private const int MaxRanchCellY = 8;
+        private const int MinPortalDistance = 2;
+
+        // Application.dataPath 아래의 그림 파일.
+        private const string ItemIconFilesFolder = "_Project/Art/Sprites/Items";
+        private const string RanchSpriteFilesFolder = "_Project/Art/Sprites/Ranch";
+        private const string TileSpriteFilesFolder = "_Project/Art/Sprites/Tiles";
+        private const string PngExtension = ".png";
 
         [Test]
         public void Catalog_EggAndMilk_AreLastTwoProduceWithPrices()
@@ -196,6 +246,333 @@ namespace CatGames.CatVillage.Editor.Tests
             }
         }
 
+        [Test]
+        public void World_ContainsRanch_OutdoorWithoutSoilWaterOrInteractables()
+        {
+            WorldDefinition world = LoadWorld();
+            Assert.AreEqual(RegionCount, world.RegionCount, "월드의 지역 수");
+            Assert.IsTrue(world.TryGetRegion(RanchId, out RegionDefinition ranch), "지역이 없다: " + RanchId);
+
+            // 바깥이라 계절의 색과 날씨가 그대로 적용된다. 밭일, 낚시, 채집의 탭이 걸릴 것이 없다.
+            Assert.IsFalse(ranch.IsIndoor, "Ranch 는 바깥 지역이다");
+            Assert.AreEqual(0, ranch.SoilCellCount, "Ranch 의 흙 칸");
+            Assert.AreEqual(0, ranch.WaterCellCount, "Ranch 의 물 칸");
+
+            var wilds = AssetDatabase.LoadAssetAtPath<WildSettings>(WildSettingsAssetPath);
+            Assert.IsTrue(wilds != null, "에셋이 없다: " + WildSettingsAssetPath);
+            for (int i = 0; i < wilds.ForageSpotCount; i++)
+            {
+                Assert.AreNotEqual(RanchId, wilds.GetForageRegionId(i), "Ranch 에 채집 자리가 있다: 자리 " + i);
+            }
+
+            // 동물과 산출물은 프리팹이 아니라 Game 씬의 것이다.
+            Region region = InstantiateRegion(RanchId);
+            try
+            {
+                Assert.AreEqual(0, region.GetComponentsInChildren<Interactable>(true).Length, "Ranch 의 프리팹에 상호작용 대상이 있다");
+            }
+            finally
+            {
+                Object.DestroyImmediate(region.gameObject);
+            }
+        }
+
+        [Test]
+        public void Ranch_Prefab_Has107WalkableCellsAndOnePortalToFarm()
+        {
+            var portalCell = new Vector2Int(RanchPortalCellX, RanchRoadCellY);
+            var spawnCell = new Vector2Int(RanchSpawnCellX, RanchRoadCellY);
+            Region region = InstantiateRegion(RanchId);
+            try
+            {
+                Assert.AreEqual(RanchWalkableCellCount, CountWalkableCells(region.WalkGrid), "Ranch 의 걸을 수 있는 칸");
+
+                RegionPortal[] portals = region.GetComponentsInChildren<RegionPortal>(true);
+                Assert.AreEqual(1, portals.Length, "Ranch 의 포털 수");
+                Assert.AreEqual(portalCell, region.WorldToCell(portals[0].transform.position), "Ranch 의 포털의 칸");
+                Assert.IsTrue(region.TryGetPortalAt(portalCell, out RegionPortal registered), "Ranch 의 포털이 Region 의 목록에 없다");
+                Assert.AreSame(portals[0], registered);
+                Assert.AreEqual(FarmId, registered.TargetRegionId);
+                Assert.AreEqual(FromRanchSpawnId, registered.TargetSpawnId);
+                Assert.IsTrue(region.WalkGrid.IsWalkable(portalCell), "Ranch 의 포털은 언제나 열려 있어야 한다");
+
+                Assert.IsTrue(region.TryGetDefaultSpawnPosition(out Vector3 spawn), "Ranch 에 기본 스폰 지점이 없다");
+                Assert.AreEqual(spawnCell, region.WorldToCell(spawn), "Ranch 의 기본 스폰의 칸");
+            }
+            finally
+            {
+                Object.DestroyImmediate(region.gameObject);
+            }
+        }
+
+        [Test]
+        public void Farm_Gate_IsBlockedPortalToRanchAtDesignCell()
+        {
+            var gateCell = new Vector2Int(GateCellX, GateCellY);
+            Region region = InstantiateRegion(FarmId);
+            try
+            {
+                Assert.IsTrue(region.TryGetPortalAt(gateCell, out RegionPortal gate), "Farm 의 문 칸에 포털이 없다");
+                Assert.AreEqual(RanchId, gate.TargetRegionId);
+                Assert.AreEqual(FromFarmSpawnId, gate.TargetSpawnId);
+
+                // 프리팹은 닫힌 채다. 그 칸에 도착할 길이 없어 포털이 쓰이지 않는다.
+                Assert.IsFalse(region.WalkGrid.IsWalkable(gateCell), "닫힌 문의 칸은 걸을 수 없어야 한다");
+                Assert.AreEqual(GateClosedTileName, TileNameAt(region, ObstaclesPath, gateCell), "문 칸의 장애물 타일");
+                Assert.AreEqual(PortalTileName, TileNameAt(region, GroundPath, gateCell), "문 칸의 바닥 타일");
+            }
+            finally
+            {
+                Object.DestroyImmediate(region.gameObject);
+            }
+        }
+
+        [Test]
+        public void Farm_WalkableCellCount_IsUnchanged()
+        {
+            var besideGate = new Vector2Int(BesideGateCellX, GateCellY);
+            Region region = InstantiateRegion(FarmId);
+            try
+            {
+                Assert.AreEqual(FarmWalkableCellCount, CountWalkableCells(region.WalkGrid), "Farm 의 걸을 수 있는 칸");
+                Assert.IsTrue(region.WalkGrid.IsWalkable(besideGate), "문 앞의 칸을 걸을 수 없다");
+                Assert.IsTrue(region.TryGetSpawnPosition(FromRanchSpawnId, out Vector3 spawn), "Farm 에 스폰 지점이 없다: " + FromRanchSpawnId);
+                Assert.AreEqual(besideGate, region.WorldToCell(spawn), FromRanchSpawnId + " 스폰의 칸");
+            }
+            finally
+            {
+                Object.DestroyImmediate(region.gameObject);
+            }
+        }
+
+        [Test]
+        public void Region_OpenPortalTo_AfterWalkGridBuilt_MakesGateWalkableAndReachable()
+        {
+            var gateCell = new Vector2Int(GateCellX, GateCellY);
+            Region region = InstantiateRegion(FarmId);
+            try
+            {
+                // 격자를 먼저 만들어 둔다. 문을 열면 이미 만든 격자의 그 칸이 고쳐져야 한다.
+                Assert.IsFalse(region.WalkGrid.IsWalkable(gateCell), "전제: 닫힌 문의 칸은 걸을 수 없다");
+
+                Assert.IsTrue(region.OpenPortalTo(RanchId), "목장으로 가는 포털을 열지 못했다");
+
+                Assert.IsTrue(region.WalkGrid.IsWalkable(gateCell), "문을 열었는데 그 칸을 걸을 수 없다");
+                Assert.AreEqual(OpenFarmWalkableCellCount, CountWalkableCells(region.WalkGrid), "문이 열린 Farm 의 걸을 수 있는 칸");
+                Assert.IsNull(TileNameAt(region, ObstaclesPath, gateCell), "문을 열었는데 장애물 타일이 남아 있다");
+
+                Assert.IsTrue(region.TryGetDefaultSpawnPosition(out Vector3 spawn), "Farm 에 기본 스폰 지점이 없다");
+                var path = new List<Vector2Int>();
+                Assert.IsTrue(
+                    new GridPathfinder().TryFindPath(region.WalkGrid, region.WorldToCell(spawn), gateCell, path),
+                    "기본 스폰에서 열린 문까지 길이 없다");
+            }
+            finally
+            {
+                Object.DestroyImmediate(region.gameObject);
+            }
+        }
+
+        [Test]
+        public void Region_OpenPortalTo_BeforeWalkGridBuilt_MakesGateWalkable()
+        {
+            var gateCell = new Vector2Int(GateCellX, GateCellY);
+            Region region = InstantiateRegion(FarmId);
+            try
+            {
+                // 격자를 읽기 전에 연다. 격자는 처음 읽을 때 타일에서 만들어진다.
+                Assert.IsTrue(region.OpenPortalTo(RanchId), "목장으로 가는 포털을 열지 못했다");
+
+                Assert.IsTrue(region.WalkGrid.IsWalkable(gateCell), "문을 열었는데 그 칸을 걸을 수 없다");
+                Assert.IsTrue(region.OpenPortalTo(RanchId), "이미 열린 문을 다시 열면 true 여야 한다");
+                Assert.IsTrue(region.WalkGrid.IsWalkable(gateCell), "다시 열었더니 문이 닫혔다");
+                Assert.AreEqual(OpenFarmWalkableCellCount, CountWalkableCells(region.WalkGrid), "문이 열린 Farm 의 걸을 수 있는 칸");
+            }
+            finally
+            {
+                Object.DestroyImmediate(region.gameObject);
+            }
+        }
+
+        [Test]
+        public void Region_OpenPortalTo_UnknownTarget_ReturnsFalseAndChangesNothing()
+        {
+            var gateCell = new Vector2Int(GateCellX, GateCellY);
+            Region farm = InstantiateRegion(FarmId);
+            try
+            {
+                Assert.AreEqual(FarmWalkableCellCount, CountWalkableCells(farm.WalkGrid), "전제: 닫힌 Farm 의 걸을 수 있는 칸");
+
+                Assert.IsFalse(farm.OpenPortalTo(UnknownRegionId), "없는 지역으로 가는 포털을 열었다");
+                Assert.IsFalse(farm.OpenPortalTo(null), "지역 id 없이 포털을 열었다");
+
+                Assert.AreEqual(FarmWalkableCellCount, CountWalkableCells(farm.WalkGrid), "아무것도 열지 않았는데 걸을 수 있는 칸이 바뀌었다");
+                Assert.AreEqual(GateClosedTileName, TileNameAt(farm, ObstaclesPath, gateCell), "문 칸의 장애물 타일");
+            }
+            finally
+            {
+                Object.DestroyImmediate(farm.gameObject);
+            }
+
+            // Village 에는 목장으로 가는 포털이 없다.
+            Region village = InstantiateRegion(VillageId);
+            try
+            {
+                Assert.IsFalse(village.OpenPortalTo(RanchId), "Village 에서 목장으로 가는 포털을 열었다");
+                Assert.AreEqual(VillageWalkableCellCount, CountWalkableCells(village.WalkGrid), "Village 의 걸을 수 있는 칸");
+            }
+            finally
+            {
+                Object.DestroyImmediate(village.gameObject);
+            }
+        }
+
+        [Test]
+        public void FarmAndRanch_AreConnectedBothWays()
+        {
+            var besideGate = new Vector2Int(BesideGateCellX, GateCellY);
+            var ranchSpawnCell = new Vector2Int(RanchSpawnCellX, RanchRoadCellY);
+            Region farm = InstantiateRegion(FarmId);
+            Region ranch = null;
+            try
+            {
+                ranch = InstantiateRegion(RanchId);
+
+                Assert.IsTrue(farm.TryGetSpawnPosition(FromRanchSpawnId, out Vector3 farmArrival), "Farm 에 스폰 지점이 없다: " + FromRanchSpawnId);
+                Assert.AreEqual(besideGate, farm.WorldToCell(farmArrival), "목장에서 돌아오는 칸");
+                Assert.IsTrue(ranch.TryGetSpawnPosition(FromFarmSpawnId, out Vector3 ranchArrival), "Ranch 에 스폰 지점이 없다: " + FromFarmSpawnId);
+                Assert.AreEqual(ranchSpawnCell, ranch.WorldToCell(ranchArrival), "목장에 들어서는 칸");
+
+                // 도착한 칸이 포털이면 넘어오자마자 되돌아간다.
+                Assert.IsFalse(farm.TryGetPortalAt(besideGate, out _), "Farm 의 도착 칸에 포털이 있다");
+                Assert.IsFalse(ranch.TryGetPortalAt(ranchSpawnCell, out _), "Ranch 의 도착 칸에 포털이 있다");
+            }
+            finally
+            {
+                Object.DestroyImmediate(farm.gameObject);
+                if (ranch != null)
+                {
+                    Object.DestroyImmediate(ranch.gameObject);
+                }
+            }
+        }
+
+        [Test]
+        public void Settings_Animals_MatchDesignTable()
+        {
+            RanchSettings settings = LoadSettings();
+            string[] animalIds = { ChickenId, ChickenId, CowId };
+            Vector2Int[] animalCells = { new Vector2Int(3, 7), new Vector2Int(6, 7), new Vector2Int(12, 6) };
+            Vector2Int[] productCells = { new Vector2Int(3, 6), new Vector2Int(6, 6), new Vector2Int(12, 5) };
+
+            Assert.AreEqual(RanchId, settings.RegionId);
+            Assert.AreEqual(AnimalCount, settings.AnimalCount, "동물의 수");
+            for (int i = 0; i < AnimalCount; i++)
+            {
+                AnimalDefinition animal = settings.GetAnimal(i);
+                Assert.IsTrue(animal != null, "자리에 동물이 없다: " + i);
+                Assert.AreEqual(animalIds[i], animal.Id, "동물의 순서나 종이 다르다: " + i);
+                Assert.AreEqual(animalCells[i], settings.GetAnimalCell(i), "동물의 칸: " + i);
+                Assert.AreEqual(productCells[i], settings.GetProductCell(i), "산출물의 칸: " + i);
+            }
+        }
+
+        [Test]
+        public void Animals_ChickenAndCow_HaveSpriteProductAndScale()
+        {
+            ItemCatalog catalog = LoadCatalog();
+
+            AssertAnimal(catalog, ChickenId, EggId, ChickenScale);
+            AssertAnimal(catalog, CowId, MilkId, CowScale);
+        }
+
+        [Test]
+        public void Settings_Cells_AreWalkableGrassAwayFromPortalsInTappableRows()
+        {
+            RanchSettings settings = LoadSettings();
+            Region region = InstantiateRegion(RanchId);
+            try
+            {
+                var cells = new List<Vector2Int>();
+                for (int i = 0; i < settings.AnimalCount; i++)
+                {
+                    cells.Add(settings.GetAnimalCell(i));
+                    cells.Add(settings.GetProductCell(i));
+                }
+
+                Assert.AreEqual(AnimalCount * 2, cells.Count, "동물과 산출물의 칸 수");
+                Assert.IsTrue(region.TryGetDefaultSpawnPosition(out Vector3 spawn), "Ranch 에 기본 스폰 지점이 없다");
+                Vector2Int start = region.WorldToCell(spawn);
+                RegionPortal[] portals = region.GetComponentsInChildren<RegionPortal>(true);
+                var pathfinder = new GridPathfinder();
+                var path = new List<Vector2Int>();
+                for (int i = 0; i < cells.Count; i++)
+                {
+                    Vector2Int cell = cells[i];
+                    Assert.IsTrue(region.WalkGrid.IsWalkable(cell), "걸을 수 없는 칸이다: " + cell);
+                    Assert.AreEqual(GrassTileName, TileNameAt(region, GroundPath, cell), "풀이 아닌 칸이다: " + cell);
+                    Assert.AreEqual(i, cells.IndexOf(cell), "같은 칸이 둘이다: " + cell);
+
+                    // 핫바의 판과 시계의 판에 가리지 않는 줄.
+                    Assert.GreaterOrEqual(cell.y, MinRanchCellY, "핫바에 가리는 줄이다: " + cell);
+                    Assert.LessOrEqual(cell.y, MaxRanchCellY, "시계에 가리는 줄이다: " + cell);
+
+                    foreach (RegionPortal portal in portals)
+                    {
+                        Vector2Int portalCell = region.WorldToCell(portal.transform.position);
+                        int distance = Mathf.Max(Mathf.Abs(cell.x - portalCell.x), Mathf.Abs(cell.y - portalCell.y));
+                        Assert.GreaterOrEqual(distance, MinPortalDistance, "포털 " + portalCell + " 에 너무 가깝다: " + cell);
+                    }
+
+                    Assert.IsTrue(
+                        pathfinder.TryFindPath(region.WalkGrid, start, cell, path),
+                        "기본 스폰 " + start + " 에서 갈 수 없다: " + cell);
+                }
+            }
+            finally
+            {
+                Object.DestroyImmediate(region.gameObject);
+            }
+        }
+
+        [Test]
+        public void Settings_ProductCells_AreNextToTheirAnimal()
+        {
+            RanchSettings settings = LoadSettings();
+
+            Assert.AreEqual(AnimalCount, settings.AnimalCount, "동물의 수");
+            for (int i = 0; i < settings.AnimalCount; i++)
+            {
+                Vector2Int animalCell = settings.GetAnimalCell(i);
+                Vector2Int productCell = settings.GetProductCell(i);
+                int distance = Mathf.Max(Mathf.Abs(productCell.x - animalCell.x), Mathf.Abs(productCell.y - animalCell.y));
+                Assert.AreEqual(1, distance, "산출물의 칸이 동물의 옆 칸이 아니다: " + animalCell + ", " + productCell);
+            }
+        }
+
+        [Test]
+        public void RanchArt_Files_DifferFromEachOtherAndFromBaseTiles()
+        {
+            // 새 그림 일곱 장과, 그것이 놓이는 둘레의 기존 타일 다섯 장. 게시판은 벽과, 닫힌 문은 풀·나무·울타리·포털과 달라야 구분된다.
+            var files = new List<string>
+            {
+                ItemIconFilesFolder + "/" + IconNamePrefix + EggId + PngExtension,
+                ItemIconFilesFolder + "/" + IconNamePrefix + MilkId + PngExtension,
+                RanchSpriteFilesFolder + "/" + AnimalSpriteNamePrefix + ChickenId + PngExtension,
+                RanchSpriteFilesFolder + "/" + AnimalSpriteNamePrefix + CowId + PngExtension,
+                RanchSpriteFilesFolder + "/SPR_Ranch_Heart" + PngExtension,
+                TileSpriteFilesFolder + "/SPR_Tile_QuestBoard" + PngExtension,
+                TileSpriteFilesFolder + "/SPR_Tile_GateClosed" + PngExtension,
+                TileSpriteFilesFolder + "/SPR_Tile_Wall" + PngExtension,
+                TileSpriteFilesFolder + "/SPR_Tile_Tree" + PngExtension,
+                TileSpriteFilesFolder + "/SPR_Tile_Grass" + PngExtension,
+                TileSpriteFilesFolder + "/SPR_Tile_Fence" + PngExtension,
+                TileSpriteFilesFolder + "/SPR_Tile_Portal" + PngExtension,
+            };
+
+            AssertFilesDiffer(files);
+        }
+
         // 축사의 산출물은 수확물과 같은 종류다: 출하하고 선물한다. 사지 못하고, 가방에 없이 시작하고, 작물을 가리키지 않는다.
         private static void AssertProduct(ItemCatalog catalog, int index, string id, int sellPrice)
         {
@@ -215,6 +592,49 @@ namespace CatGames.CatVillage.Editor.Tests
             Assert.AreSame(item, found, id);
         }
 
+        // 동물의 종: 그림, 산출물(카탈로그의 그 아이템), 그림의 배율.
+        private static void AssertAnimal(ItemCatalog catalog, string animalId, string productId, float scale)
+        {
+            string path = AnimalAssetPrefix + animalId + AssetExtension;
+            var animal = AssetDatabase.LoadAssetAtPath<AnimalDefinition>(path);
+            Assert.IsTrue(animal != null, "에셋이 없다: " + path);
+
+            Assert.AreEqual(animalId, animal.Id);
+            Assert.IsTrue(animal.Sprite != null, animalId + " 에 그림이 없다");
+            Assert.AreEqual(AnimalSpriteNamePrefix + animalId, animal.Sprite.name);
+            Assert.IsTrue(animal.Product != null, animalId + " 에 산출물이 없다");
+            Assert.IsTrue(catalog.TryGetItem(productId, out ItemDefinition product), "카탈로그에 없는 아이템이다: " + productId);
+            Assert.AreSame(product, animal.Product, animalId + " 의 산출물이 카탈로그의 " + productId + " 가 아니다");
+            Assert.AreEqual(scale, animal.Scale, animalId + " 의 크기");
+        }
+
+        // 지역 인스턴스의 그 층에서 그 칸의 타일 이름. 타일이 없으면 null.
+        private static string TileNameAt(Region region, string layerPath, Vector2Int cell)
+        {
+            Transform layer = region.transform.Find(layerPath);
+            Assert.IsTrue(layer != null, region.Id + " 의 프리팹에 오브젝트가 없다: " + layerPath);
+            TileBase tile = layer.GetComponent<Tilemap>().GetTile(new Vector3Int(cell.x, cell.y, 0));
+            return tile != null ? tile.name : null;
+        }
+
+        // Application.dataPath 아래의 파일들이 전부 있고 바이트가 서로 다르다.
+        private static void AssertFilesDiffer(List<string> relativePaths)
+        {
+            var seen = new Dictionary<string, string>();
+            foreach (string relativePath in relativePaths)
+            {
+                string path = Path.Combine(Application.dataPath, relativePath);
+                Assert.IsTrue(File.Exists(path), "그림 파일이 없다: " + path);
+                string content = Convert.ToBase64String(File.ReadAllBytes(path));
+                if (seen.TryGetValue(content, out string same))
+                {
+                    Assert.Fail("그림 둘이 같다: " + same + ", " + relativePath);
+                }
+
+                seen.Add(content, relativePath);
+            }
+        }
+
         private static int CountWalkableCells(WalkGrid grid)
         {
             int count = 0;
@@ -232,11 +652,24 @@ namespace CatGames.CatVillage.Editor.Tests
         // 지역 프리팹을 띄운다. 부른 쪽이 finally 에서 DestroyImmediate 한다.
         private static Region InstantiateRegion(string regionId)
         {
-            var world = AssetDatabase.LoadAssetAtPath<WorldDefinition>(WorldAssetPath);
-            Assert.IsTrue(world != null, "에셋이 없다: " + WorldAssetPath);
+            WorldDefinition world = LoadWorld();
             Assert.IsTrue(world.TryGetRegion(regionId, out RegionDefinition definition), "지역이 없다: " + regionId);
             Assert.IsTrue(definition.Prefab != null, regionId + " 에 프리팹이 없다");
             return Object.Instantiate(definition.Prefab);
+        }
+
+        private static WorldDefinition LoadWorld()
+        {
+            var world = AssetDatabase.LoadAssetAtPath<WorldDefinition>(WorldAssetPath);
+            Assert.IsTrue(world != null, "에셋이 없다: " + WorldAssetPath);
+            return world;
+        }
+
+        private static RanchSettings LoadSettings()
+        {
+            var settings = AssetDatabase.LoadAssetAtPath<RanchSettings>(SettingsAssetPath);
+            Assert.IsTrue(settings != null, "에셋이 없다: " + SettingsAssetPath);
+            return settings;
         }
 
         private static QuestDefinition LoadQuest()

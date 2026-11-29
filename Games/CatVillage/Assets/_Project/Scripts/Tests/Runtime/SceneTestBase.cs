@@ -197,6 +197,12 @@ namespace CatGames.CatVillage.Tests
         /// <summary>게시판 창. 루트는 늘 켜져 있다.</summary>
         protected QuestBoardPanel Board { get; private set; }
 
+        /// <summary>목장의 주인.</summary>
+        protected RanchController Ranch { get; private set; }
+
+        /// <summary>목장의 자리 표 (SO_RanchSettings_Main). 씬이 참조해 올라와 있는 것을 찾는다.</summary>
+        protected RanchSettings RanchData { get; private set; }
+
         /// <summary>
         /// 화면을 가리는 막의 투명도 (ScreenFader 의 CanvasGroup.alpha). 걷혀 있으면 0, 다 가렸으면 1.
         /// BindGame 이 막을 찾아 두고 없으면 실패한다.
@@ -314,7 +320,7 @@ namespace CatGames.CatVillage.Tests
 
         /// <summary>
         /// 이미 떠 있는 Game 씬에서 World, Cycle, Player, Mover, Farm, Bag, Hotbar, Notice, Saver, Economy, Shop, CoinsDisplay,
-        /// Residents, ClockDisplay, Seasons, WeatherDisplay, Fishing, Wilds, Bobber, Alert, Forage, Quests, Board, 화면을 가리는 막, 두 패널과 DialoguePanel 을 찾고 첫 지역이 뜰 때까지 기다린다. 하나라도 없으면 실패한다.
+        /// Residents, ClockDisplay, Seasons, WeatherDisplay, Fishing, Wilds, Bobber, Alert, Forage, Quests, Board, Ranch, RanchData, 화면을 가리는 막, 두 패널과 DialoguePanel 을 찾고 첫 지역이 뜰 때까지 기다린다. 하나라도 없으면 실패한다.
         /// </summary>
         protected IEnumerator BindGame()
         {
@@ -378,6 +384,11 @@ namespace CatGames.CatVillage.Tests
             Board = Object.FindAnyObjectByType<QuestBoardPanel>();
             Assert.IsNotNull(Quests, "게임 씬에 QuestController 가 없다" + RebuildHint);
             Assert.IsNotNull(Board, "게임 씬에 켜진 QuestBoardPanel 이 없다" + RebuildHint);
+
+            // 목장의 주인도 빌더가 씬에 넣는다. 자리의 표는 그 주인이 참조해 올라와 있는 것을 찾는다.
+            Ranch = Object.FindAnyObjectByType<RanchController>();
+            Assert.IsNotNull(Ranch, "게임 씬에 RanchController 가 없다" + RebuildHint);
+            RanchData = PlayModeTestHelpers.FindLoadedAsset<RanchSettings>();
 
             ScreenFader fader = Object.FindAnyObjectByType<ScreenFader>();
             Assert.IsNotNull(fader, "게임 씬에 ScreenFader 가 없다");
@@ -584,6 +595,24 @@ namespace CatGames.CatVillage.Tests
                 QuestStartRegionId,
                 new Vector2Int(QuestStartCellX, QuestStartCellY),
                 SeededDay,
+                SeededMinute,
+                inventoryJson,
+                sections.ToArray());
+        }
+
+        /// <summary>
+        /// 저장을 심고 목장의 그 칸에서 시작한다: 그날 10:00, 완수한 quest (날 1), null 이 아닌 inventory 와 ranch.
+        /// inventoryJson 이 null 이면 진짜 시작 가방이고, ranchJson 이 null 이면 "ranch" 섹션을 심지 않는다. isFrozen 이면 [정지] 다.
+        /// </summary>
+        protected IEnumerator LoadRanch(bool isFrozen, Vector2Int catCell, int day, string inventoryJson, string ranchJson)
+        {
+            var sections = new List<string> { "quest", PlayModeTestHelpers.CompletedQuestJson(SeededDay) };
+            AddSection(sections, "ranch", ranchJson);
+            yield return LoadWild(
+                isFrozen,
+                PlayModeTestHelpers.RanchRegionId,
+                catCell,
+                day,
                 SeededMinute,
                 inventoryJson,
                 sections.ToArray());

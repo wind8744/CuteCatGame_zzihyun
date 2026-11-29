@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3e8c0080c8a1549c7a0230a03d19ade2, type: 3}
+  m_Name: SO_RanchSettings_Main
+  m_EditorClassIdentifier: CatGames.CatVillage::CatGames.CatVillage.Data.RanchSettings
+  _regionId: Ranch
+  _animals:
+  - {fileID: 11400000, guid: 4c2d971af762340159e1e017f162a47a, type: 2}
+  - {fileID: 11400000, guid: 4c2d971af762340159e1e017f162a47a, type: 2}
+  - {fileID: 11400000, guid: 07b846def0611401992e3e41421aa901, type: 2}
+  _animalCells:
+  - {x: 3, y: 7}
+  - {x: 6, y: 7}
+  - {x: 12, y: 6}
+  _productCells:
+  - {x: 3, y: 6}
+  - {x: 6, y: 6}
+  - {x: 12, y: 5}
