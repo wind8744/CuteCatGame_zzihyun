@@ -18,6 +18,7 @@ namespace CatGames.CatVillage.Editor
     /// 경제의 것은 출하 상자와 가게 좌판(타일, 지역 프리팹의 오브젝트), 아이템의 값, 재화의 상한, 오프라인 하루의 수치, 재화 표시와 가게 창이다.
     /// 주민의 것은 임시 그림 셋, 주민 정의와 호감도 수치, Game 씬의 주민 오브젝트와 대사 창이다 (고양이 정의는 공통 패키지의 것을 불러온다).
     /// 계절의 것은 계절의 길이와 날씨의 수치(SO_SeasonSettings_Main), 계절의 풀·나무 타일, 날씨의 그림과 떨어지는 무늬다.
+    /// 의뢰와 목장의 것은 축사의 산출물(달걀, 우유)의 아이템과 아이콘이다 (PlaceholderRanch).
     /// 다시 실행하면 같은 경로의 에셋을 덮어쓴다. 씬이나 프리팹을 손으로 고치기 시작하면 이 빌더로 다시 만들지 않는다.
     /// </summary>
     public static class PlaceholderWorldBuilder
@@ -65,6 +66,7 @@ namespace CatGames.CatVillage.Editor
             PlaceholderResidents.Validate(specs);
             PlaceholderSeasons.Validate();
             PlaceholderWilds.Validate(specs);
+            PlaceholderRanch.Validate(specs);
 
             EnsureFolder(PlaceholderArt.TileSpritesFolder);
             EnsureFolder(PlaceholderArt.CatSpritesFolder);

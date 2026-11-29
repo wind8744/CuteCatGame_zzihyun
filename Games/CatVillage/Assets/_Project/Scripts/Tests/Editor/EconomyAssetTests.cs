@@ -46,7 +46,7 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string FromHomeSpawnId = "FromHome";
         private const string UnknownItemId = "Ghost";
 
-        private const int ItemCount = 26;
+        private const int ItemCount = 28;
         private const int SeedCount = 6;
         private const int MaxCoins = 999999;
         private const int AwayDaySeconds = 1800;
@@ -79,16 +79,19 @@ namespace CatGames.CatVillage.Editor.Tests
                 "FishingRod",
                 "Minnow", "Carp", "Catfish", "Trout", "Smelt",
                 "Dandelion", "Clover", "Berry", "Acorn", "Mushroom", "Pinecone",
+                "Egg", "Milk",
             };
             int[] buyPrices =
             {
                 0, 0, 10, 20, 40, 0, 0, 0, 30, 15, 50, 0, 0, 0, 0,
                 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                0, 0,
             };
             int[] sellPrices =
             {
                 0, 0, 5, 10, 20, 25, 60, 130, 15, 7, 25, 100, 35, 170, 0,
                 3, 7, 9, 8, 4, 8, 10, 15, 12, 18, 10,
+                30, 80,
             };
 
             ItemCatalog catalog = LoadCatalog();
