@@ -139,6 +139,23 @@ namespace CatGames.CatVillage.Tests
         /// <summary>요리를 먹은 날의 걷기 속도 배율. SO_CookingSettings_Main 의 값과 같다.</summary>
         public const float FedSpeedMultiplier = 1.5f;
 
+        /// <summary>세이브 섹션 "work" 의 id 와, 저장 파일에 들어가는 일의 id 셋.</summary>
+        public const string WorkSectionId = "work";
+        public const string WaterJobId = "Water";
+        public const string RanchJobId = "Ranch";
+        public const string GatherJobId = "Gather";
+
+        /// <summary>일의 하루 일당 (SO_WorkSettings_Main 과 같다).</summary>
+        public const int WaterWage = 30;
+        public const int RanchWage = 60;
+        public const int GatherWage = 40;
+
+        /// <summary>일을 맡길 수 있는 호감도의 점수 (2단계).</summary>
+        public const int WorkMinLevelPoints = 200;
+
+        /// <summary>받는 상자의 상한.</summary>
+        public const int CrateCapacity = 60;
+
         // 목장의 동물 수. 빌더의 표(PlaceholderRanch.CreateSpots)와 같다. RanchJson 이 모자란 동물을 이 수까지 채운다.
         private const int RanchAnimalCount = 3;
 
@@ -672,6 +689,59 @@ namespace CatGames.CatVillage.Tests
             builder.Append(harvestedToday.ToString(CultureInfo.InvariantCulture));
             builder.Append('}');
             return builder.ToString();
+        }
+
+        /// <summary>
+        /// 세이브 섹션 "work" 버전 1 의 일 하나. 맡은 주민이 없으면 residentId 는 "" 다. 날짜는 1 부터고 없으면 0 이다.
+        /// </summary>
+        public static string WorkJobJson(string jobId, string residentId, int workedDay, int unpaidDay)
+        {
+            return "{\"_jobId\":\"" + jobId + "\",\"_residentId\":\"" + residentId
+                + "\",\"_workedDay\":" + workedDay.ToString(CultureInfo.InvariantCulture)
+                + ",\"_unpaidDay\":" + unpaidDay.ToString(CultureInfo.InvariantCulture) + "}";
+        }
+
+        /// <summary>
+        /// 세이브 섹션 "work" 버전 1 의 JSON. 일은 WorkJobJson 으로 만들고, 받는 상자의 항목은 SlotJson 으로 만든다 (같은 모양이다).
+        /// 일이 없으면 jobJsons 는 null 이나 빈 배열이다.
+        /// </summary>
+        public static string WorkJson(string[] jobJsons, params string[] crateEntryJsons)
+        {
+            int jobCount = jobJsons == null ? 0 : jobJsons.Length;
+            int entryCount = crateEntryJsons == null ? 0 : crateEntryJsons.Length;
+            var builder = new StringBuilder("{\"_jobs\":[");
+            for (int i = 0; i < jobCount; i++)
+            {
+                if (i > 0)
+                {
+                    builder.Append(',');
+                }
+
+                builder.Append(jobJsons[i]);
+            }
+
+            builder.Append("],\"_crate\":[");
+            for (int i = 0; i < entryCount; i++)
+            {
+                if (i > 0)
+                {
+                    builder.Append(',');
+                }
+
+                builder.Append(crateEntryJsons[i]);
+            }
+
+            builder.Append("]}");
+            return builder.ToString();
+        }
+
+        /// <summary>주민 셋(Mochi, Nabi, Kkami)이 전부 일을 맡을 수 있는 호감도(WorkMinLevelPoints)인 "residents" 섹션. 대화와 선물을 받은 날은 없다.</summary>
+        public static string FriendlyResidentsJson()
+        {
+            return ResidentsJson(
+                ResidentJson("Mochi", WorkMinLevelPoints, 0, 0),
+                ResidentJson("Nabi", WorkMinLevelPoints, 0, 0),
+                ResidentJson("Kkami", WorkMinLevelPoints, 0, 0));
         }
 
         /// <summary>

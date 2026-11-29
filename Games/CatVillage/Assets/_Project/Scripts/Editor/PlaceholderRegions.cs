@@ -54,6 +54,7 @@ namespace CatGames.CatVillage.Editor
         private const string SeedShopObjectName = "SeedShop";
         private const string QuestBoardObjectName = "QuestBoard";
         private const string StoveObjectName = "Stove";
+        private const string WorkBoardObjectName = "WorkBoard";
 
         /// <summary>네 지역의 지도. Village, Farm, Home, Ranch 순서다 (월드 정의의 지역 순서).</summary>
         internal static RegionSpec[] CreateSpecs()
@@ -116,6 +117,22 @@ namespace CatGames.CatVillage.Editor
                 if (specs[i].Id != HomeId && stoveCount > 0)
                 {
                     throw Invalid(specs[i], "집이 아닌 지역에 화덕 마커가 있다: " + stoveCount);
+                }
+            }
+
+            // 일꾼 게시판도 집에 하나다. 화덕과 같은 까닭으로 직접 센다.
+            int homeWorkBoardCount = CountMarkers(home, MarkerKind.WorkBoard);
+            if (homeWorkBoardCount != 1)
+            {
+                throw Invalid(home, "일꾼 게시판이 정확히 하나가 아니다: " + homeWorkBoardCount);
+            }
+
+            for (int i = 0; i < specs.Length; i++)
+            {
+                int workBoardCount = CountMarkers(specs[i], MarkerKind.WorkBoard);
+                if (specs[i].Id != HomeId && workBoardCount > 0)
+                {
+                    throw Invalid(specs[i], "집이 아닌 지역에 일꾼 게시판 마커가 있다: " + workBoardCount);
                 }
             }
 
@@ -345,6 +362,12 @@ namespace CatGames.CatVillage.Editor
                             obstacles.SetTile(cell, tiles.Stove);
                             interactables.Add(CreateInteractable<Stove>(interactablesRoot, StoveObjectName, center));
                             break;
+                        case MarkerKind.WorkBoard:
+                            // 벽의 자리에 놓인다. 바닥은 마루고 장애물 타일이 일꾼 게시판이다.
+                            obstacles.SetTile(cell, tiles.WorkBoard);
+                            interactables.Add(
+                                CreateInteractable<WorkBoard>(interactablesRoot, WorkBoardObjectName, center));
+                            break;
                         case MarkerKind.Gate:
                             // 닫힌 채로 저장하는 포털. 장애물 타일이 포털의 바닥을 덮어 그 칸에 도착할 길이 없다.
                             obstacles.SetTile(cell, tiles.GateClosed);
@@ -467,7 +490,7 @@ namespace CatGames.CatVillage.Editor
                 DefaultSpawnId = FromFarmSpawnId,
                 Rows = new[]
                 {
-                    "WWWWWWkWW",
+                    "WWWWjWkWW",
                     "WBooooooW",
                     "WbooooooW",
                     "WoooooooW",
@@ -482,6 +505,7 @@ namespace CatGames.CatVillage.Editor
                     MarkerSpec.Spawn('a', 'o', FromFarmSpawnId),
                     MarkerSpec.Portal('1', 'D', FarmId, FromHomeSpawnId),
                     MarkerSpec.Stove('k', 'o'),
+                    MarkerSpec.WorkBoard('j', 'o'),
                 },
             };
         }
@@ -920,7 +944,8 @@ namespace CatGames.CatVillage.Editor
         private static bool IsBlockingMarker(MarkerKind kind)
         {
             return kind == MarkerKind.Bed || kind == MarkerKind.ShippingBin || kind == MarkerKind.SeedShop
-                || kind == MarkerKind.QuestBoard || kind == MarkerKind.Gate || kind == MarkerKind.Stove;
+                || kind == MarkerKind.QuestBoard || kind == MarkerKind.Gate || kind == MarkerKind.Stove
+                || kind == MarkerKind.WorkBoard;
         }
 
         // 검증 메시지에 쓰는 마커 종류의 이름.
@@ -940,6 +965,8 @@ namespace CatGames.CatVillage.Editor
                     return "막힌 길";
                 case MarkerKind.Stove:
                     return "화덕";
+                case MarkerKind.WorkBoard:
+                    return "일꾼 게시판";
                 default:
                     return kind.ToString();
             }
@@ -1032,6 +1059,7 @@ namespace CatGames.CatVillage.Editor
             QuestBoard = 5,
             Gate = 6,
             Stove = 7,
+            WorkBoard = 8,
         }
 
         /// <summary>지도의 글자 하나가 만드는 오브젝트. 그 칸의 바닥은 Ground 가 가리키는 지형 글자다.</summary>
@@ -1084,6 +1112,11 @@ namespace CatGames.CatVillage.Editor
             public static MarkerSpec Stove(char symbol, char ground)
             {
                 return new MarkerSpec { Symbol = symbol, Kind = MarkerKind.Stove, Ground = ground };
+            }
+
+            public static MarkerSpec WorkBoard(char symbol, char ground)
+            {
+                return new MarkerSpec { Symbol = symbol, Kind = MarkerKind.WorkBoard, Ground = ground };
             }
 
             public static MarkerSpec Gate(char symbol, char ground, string targetRegionId, string targetSpawnId)

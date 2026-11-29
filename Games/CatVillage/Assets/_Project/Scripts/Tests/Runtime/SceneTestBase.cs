@@ -7,6 +7,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.TestTools;
 using UnityEngine.Tilemaps;
+using UnityEngine.UI;
 using CatGames.CatVillage.Core;
 using CatGames.CatVillage.Data;
 using CatGames.CatVillage.Gameplay;
@@ -112,6 +113,13 @@ namespace CatGames.CatVillage.Tests
         // 비싼 요리를 먹기 전에 한 번 더 물을 때의 안내. NoticeHud 의 글자와 같다.
         protected const string EatConfirmText = "Tap again to eat";
 
+        // UI_Hud 아래의 일꾼 창과 그 Take 버튼. Close 버튼은 가게와 같은 CloseButtonName 이다.
+        protected const string WorkName = "UI_Work";
+        protected const string TakeButtonName = "TakeButton";
+
+        // 일을 맡겼을 때의 안내. NoticeHud 의 글자와 같다.
+        protected const string HiredText = "Starts tomorrow";
+
         private const int TestFrameRate = 60;
         private const string TestDevicePrefix = "Test";
 
@@ -145,8 +153,20 @@ namespace CatGames.CatVillage.Tests
         private const int KitchenStartCellX = 6;
         private const int KitchenStartCellY = 5;
 
+        // UI_Work 아래에서 창의 줄까지의 길 (뒤에 줄 번호가 붙는다)과 줄 안의 버튼의 이름 (뒤에 열 번호가 붙는다).
+        private const string WorkRowPath = "Content/Window/Row";
+        private const string WorkCellNamePrefix = "Cell";
+
         // SnapshotBag 이 칸마다 적는 "id:수" 의 구분자.
         private const string BagSnapshotSeparator = ":";
+
+        // WriteWorkSave 가 스스로 심는 섹션의 id 와, economyJson 을 주지 않았을 때의 재화.
+        private const string ClockSectionId = "clock";
+        private const string WorldSectionId = "world";
+        private const string InventorySectionId = "inventory";
+        private const string EconomySectionId = "economy";
+        private const string ResidentsSectionId = "residents";
+        private const int WorkSeededCoins = 100;
 
         private const string RebuildHint = ". 빌더를 다시 돌렸는가 (PlaceholderWorldBuilder.Build 가 Game 씬에 넣는다)";
 
@@ -249,6 +269,15 @@ namespace CatGames.CatVillage.Tests
 
         /// <summary>시계 줄의 먹은 표시. 루트는 늘 켜져 있다.</summary>
         protected FedHud FedDisplay { get; private set; }
+
+        /// <summary>일꾼의 주인.</summary>
+        protected WorkController Work { get; private set; }
+
+        /// <summary>일꾼 창. 루트는 늘 켜져 있다.</summary>
+        protected WorkPanel WorkWindow { get; private set; }
+
+        /// <summary>일꾼의 수치 (SO_WorkSettings_Main). 씬이 참조해 올라와 있는 것을 찾는다.</summary>
+        protected WorkSettings WorkData { get; private set; }
 
         /// <summary>
         /// 화면을 가리는 막의 투명도 (ScreenFader 의 CanvasGroup.alpha). 걷혀 있으면 0, 다 가렸으면 1.
@@ -367,7 +396,7 @@ namespace CatGames.CatVillage.Tests
 
         /// <summary>
         /// 이미 떠 있는 Game 씬에서 World, Cycle, Player, Mover, Farm, Bag, Hotbar, Notice, Saver, Economy, Shop, CoinsDisplay,
-        /// Residents, ClockDisplay, Seasons, WeatherDisplay, Fishing, Wilds, Bobber, Alert, Forage, Quests, Board, Ranch, RanchData, Cooking, Kitchen, CookingData, FedDisplay, 화면을 가리는 막, 두 패널과 DialoguePanel 을 찾고 첫 지역이 뜰 때까지 기다린다. 하나라도 없으면 실패한다.
+        /// Residents, ClockDisplay, Seasons, WeatherDisplay, Fishing, Wilds, Bobber, Alert, Forage, Quests, Board, Ranch, RanchData, Cooking, Kitchen, CookingData, FedDisplay, Work, WorkWindow, WorkData, 화면을 가리는 막, 두 패널과 DialoguePanel 을 찾고 첫 지역이 뜰 때까지 기다린다. 하나라도 없으면 실패한다.
         /// </summary>
         protected IEnumerator BindGame()
         {
@@ -447,6 +476,13 @@ namespace CatGames.CatVillage.Tests
             // 먹은 표시도 빌더가 씬에 넣는다. 루트가 켜져 있고 판만 꺼져 있다.
             FedDisplay = Object.FindAnyObjectByType<FedHud>();
             Assert.IsNotNull(FedDisplay, "게임 씬에 켜진 FedHud 가 없다" + RebuildHint);
+
+            // 일꾼의 주인과 일꾼 창도 빌더가 씬에 넣는다. 창은 루트가 켜져 있고 내용만 꺼져 있다.
+            Work = Object.FindAnyObjectByType<WorkController>();
+            WorkWindow = Object.FindAnyObjectByType<WorkPanel>();
+            Assert.IsNotNull(Work, "게임 씬에 WorkController 가 없다" + RebuildHint);
+            Assert.IsNotNull(WorkWindow, "게임 씬에 켜진 WorkPanel 이 없다" + RebuildHint);
+            WorkData = PlayModeTestHelpers.FindLoadedAsset<WorkSettings>();
 
             ScreenFader fader = Object.FindAnyObjectByType<ScreenFader>();
             Assert.IsNotNull(fader, "게임 씬에 ScreenFader 가 없다");
@@ -762,6 +798,162 @@ namespace CatGames.CatVillage.Tests
                 SeededMinute,
                 inventoryJson,
                 extraSections);
+        }
+
+        /// <summary>일꾼 창을 열어 달라고 요청한다 (일꾼 게시판 옆에 도착한 것과 같다): 버스에 WorkBoardRequested 를 낸다.</summary>
+        protected static void RequestWorkBoard()
+        {
+            Services.Get<EventBus>().Publish(new WorkBoardRequested());
+        }
+
+        /// <summary>
+        /// 그 주민에게 그 일을 맡기거나 그만두게 해 달라고 요청한다 (창의 버튼을 누른 것과 같다): 버스에 WorkAssignRequested 를 낸다.
+        /// 창이 닫혀 있어도, 버튼이 꺼져 있어도 낸다.
+        /// </summary>
+        protected static void RequestAssign(int job, int worker)
+        {
+            Services.Get<EventBus>().Publish(new WorkAssignRequested(job, worker));
+        }
+
+        /// <summary>
+        /// 일꾼 창의 그 줄의 그 열의 버튼을 누른다 (UI_Work/Content/Window/Row&lt;row&gt;/Cell&lt;column&gt; 의 onClick.Invoke).
+        /// 꺼져 있어도 찾고 꺼진 버튼도 코드로는 눌린다. 창이 열려 있어야 요청이 나간다. 없으면 실패한다.
+        /// </summary>
+        protected void ClickCell(int row, int column)
+        {
+            string path = WorkRowPath + row.ToString(CultureInfo.InvariantCulture)
+                + "/" + WorkCellNamePrefix + column.ToString(CultureInfo.InvariantCulture);
+            Transform found = WorkWindow.transform.Find(path);
+            Assert.IsNotNull(found, WorkName + " 아래에 버튼이 없다: " + path + RebuildHint);
+            Button button = found.GetComponent<Button>();
+            Assert.IsNotNull(button, "일꾼 창의 칸에 Button 이 없다: " + path + RebuildHint);
+            button.onClick.Invoke();
+        }
+
+        /// <summary>
+        /// 일꾼 창을 연다: RequestWorkBoard 뒤 WorkWindow.IsOpen 을 단언한다 (같은 호출 안에서 열린다). 한 프레임을 넘겨 그려지게 한다.
+        /// </summary>
+        protected IEnumerator OpenWorkBoard()
+        {
+            RequestWorkBoard();
+            Assert.IsTrue(WorkWindow.IsOpen, "일꾼 창이 열리지 않았다 (다른 흐름이나 지역 전환 중에 한 요청은 무시된다)");
+            yield return null;
+        }
+
+        /// <summary>
+        /// 일꾼 창을 Close 버튼으로 닫고 흐름이 끝날 때까지(!Cycle.IsBusy) 기다린 뒤 닫혔는지 단언한다.
+        /// 누르기 전에 열려 있는지 단언한다 (닫을 것이 없는데 통과하지 않는다).
+        /// </summary>
+        protected IEnumerator CloseWorkBoard()
+        {
+            Assert.IsTrue(WorkWindow.IsOpen, "닫을 일꾼 창이 열려 있지 않다");
+            PlayModeTestHelpers.Click(WorkWindow, CloseButtonName);
+            yield return PlayModeTestHelpers.WaitUntil(() => !Cycle.IsBusy, "일꾼 창을 닫은 뒤 일꾼 게시판 흐름이 끝남");
+            Assert.IsFalse(WorkWindow.IsOpen, "Close 를 누르고 흐름이 끝났는데 일꾼 창이 열려 있다");
+        }
+
+        /// <summary>
+        /// 저장을 심는다 (씬은 불러오지 않는다). 이 순서의 섹션이다: clock (day, SeededMinute), world (regionId, catCell), inventory, economy, residents, work,
+        /// 그리고 extraSections (섹션 id 와 JSON 을 번갈아 준다).
+        /// inventoryJson 이 null 이면 심지 않는다 (진짜 시작 가방). economyJson 이 null 이면 재화 100 이고 출하 상자가 비어 있다.
+        /// residentsJson 이 null 이면 주민 셋이 전부 일을 맡을 수 있는 호감도다. workJson 이 null 이면 심지 않는다 (배정 없음, 빈 상자).
+        /// extraSections 에 앞의 여섯 id 가 있으면 실패한다 (같은 섹션을 두 번 심지 않는다). 파일의 저장 시각은 부른 순간의 Now 다.
+        /// </summary>
+        protected void WriteWorkSave(
+            string regionId,
+            Vector2Int catCell,
+            int day,
+            string inventoryJson,
+            string economyJson,
+            string residentsJson,
+            string workJson,
+            params string[] extraSections)
+        {
+            var sections = new List<string>
+            {
+                ClockSectionId, PlayModeTestHelpers.ClockJson(day, SeededMinute),
+                WorldSectionId, PlayModeTestHelpers.WorldJson(regionId, catCell.x, catCell.y),
+            };
+            AddSection(sections, InventorySectionId, inventoryJson);
+            sections.Add(EconomySectionId);
+            sections.Add(economyJson ?? PlayModeTestHelpers.EconomyJson(WorkSeededCoins));
+            sections.Add(ResidentsSectionId);
+            sections.Add(residentsJson ?? PlayModeTestHelpers.FriendlyResidentsJson());
+            AddSection(sections, PlayModeTestHelpers.WorkSectionId, workJson);
+
+            if (extraSections != null)
+            {
+                Assert.AreEqual(0, extraSections.Length % 2, "extraSections 는 id 와 JSON 의 쌍이어야 한다");
+                for (int i = 0; i < extraSections.Length; i += 2)
+                {
+                    string id = extraSections[i];
+                    bool isOwned = id == ClockSectionId || id == WorldSectionId || id == InventorySectionId
+                        || id == EconomySectionId || id == ResidentsSectionId || id == PlayModeTestHelpers.WorkSectionId;
+                    if (isOwned)
+                    {
+                        Assert.Fail("WriteWorkSave 가 스스로 심는 섹션을 extraSections 로 또 줬다 (그 인자로 넘긴다): " + id);
+                    }
+                }
+
+                sections.AddRange(extraSections);
+            }
+
+            // 심은 파일은 다른 SaveSystem 이 썼다. 같은 폴더를 다시 읽어야 보인다 (Relaunch 나 RestartSaveSystem 이 한다).
+            PlayModeTestHelpers.WriteSave(SaveDirectory, Now, sections.ToArray());
+        }
+
+        /// <summary>
+        /// WriteWorkSave 뒤 Relaunch(Game). isFrozen 이면 [정지] 다.
+        /// 비운 채 돌아오는 테스트는 FreezeTime, WriteWorkSave, Now 를 민 뒤 Relaunch 를 직접 쓴다.
+        /// 읽을 때 Error 나 Exception 로그를 내는 저장이면 부르기 전에 테스트 본문에서 LogAssert.Expect 를 둔다.
+        /// </summary>
+        protected IEnumerator LoadWork(
+            bool isFrozen,
+            string regionId,
+            Vector2Int catCell,
+            int day,
+            string inventoryJson,
+            string economyJson,
+            string residentsJson,
+            string workJson,
+            params string[] extraSections)
+        {
+            if (isFrozen)
+            {
+                FreezeTime();
+            }
+
+            WriteWorkSave(regionId, catCell, day, inventoryJson, economyJson, residentsJson, workJson, extraSections);
+            yield return Relaunch(SceneNames.Game);
+        }
+
+        /// <summary>
+        /// 디스크의 "work" 섹션에서 그 id 의 일의 기록을 읽는다. 섹션이나 항목이 없으면 실패한다.
+        /// 부르기 전에 저장돼 있어야 한다 (Saver.SaveNow() 나 날 넘김).
+        /// </summary>
+        protected WorkJobSaveData SavedWorkJob(string jobId)
+        {
+            string json = PlayModeTestHelpers.ReadSection(SaveDirectory, PlayModeTestHelpers.WorkSectionId);
+            Assert.IsNotNull(json, "디스크의 세이브에 work 섹션이 없다 (저장한 뒤에 부른다)");
+            WorkSaveData data = JsonUtility.FromJson<WorkSaveData>(json);
+            Assert.IsNotNull(data, "work 섹션을 읽지 못했다: " + json);
+            for (int i = 0; i < data.Jobs.Count; i++)
+            {
+                if (data.Jobs[i].JobId == jobId)
+                {
+                    return data.Jobs[i];
+                }
+            }
+
+            Assert.Fail("work 섹션에 그 일의 기록이 없다: " + jobId + " ← " + json);
+            return null;
+        }
+
+        /// <summary>잔다: 강제 취침으로 날을 넘기고 정산을 닫는다 (SleepToSummary 뒤 DismissSummary). 고양이는 집의 침대 옆으로 옮겨진다.</summary>
+        protected IEnumerator Sleep()
+        {
+            yield return SleepToSummary();
+            yield return DismissSummary();
         }
 
         /// <summary>가방의 지금 모습: 칸마다 "id:수" 를 번호 순서로 적고 끝에 고른 칸의 번호를 적는다. AssertBagUnchanged 에 넘긴다.</summary>

@@ -30,6 +30,9 @@ namespace CatGames.CatVillage.Editor
         private const string QuestBoardName = "QuestBoard";
         private const string GateClosedName = "GateClosed";
 
+        // 일꾼 게시판의 쪽지 한 변의 픽셀 수.
+        private const int WorkNoteSize = 3;
+
         internal static TileSet BuildTiles()
         {
             var path = new Color32(226, 204, 160, 255);
@@ -56,6 +59,7 @@ namespace CatGames.CatVillage.Editor
                 QuestBoard = CreateTile(QuestBoardName, PaintQuestBoard()),
                 GateClosed = CreateTile(GateClosedName, PaintGateClosed()),
                 Stove = CreateTile("Stove", PaintStove()),
+                WorkBoard = CreateTile("WorkBoard", PaintWorkBoard()),
             };
         }
 
@@ -631,6 +635,55 @@ namespace CatGames.CatVillage.Editor
         }
 
         /// <summary>
+        /// 일꾼 게시판. 집의 실내 벽 자리에 놓이므로 바탕은 실내 벽이다. 테두리를 두른 코르크 판에 흰 쪽지 셋이 붙어 있고, 그 아래에 일꾼이 가져온 것을 받는 나무 상자가 있다.
+        /// </summary>
+        internal static Color32[] PaintWorkBoard()
+        {
+            var cork = new Color32(196, 150, 96, 255);
+            var frame = new Color32(120, 84, 50, 255);
+            var note = new Color32(255, 255, 255, 255);
+            var crate = new Color32(150, 110, 70, 255);
+            var crateTop = new Color32(110, 78, 48, 255);
+            Color32[] pixels = PaintInnerWall();
+            for (int y = 5; y <= 13; y++)
+            {
+                for (int x = 2; x <= 13; x++)
+                {
+                    bool isFrame = x == 2 || x == 13 || y == 5 || y == 13;
+                    SetPixel(pixels, x, y, isFrame ? frame : cork);
+                }
+            }
+
+            // 쪽지 셋: 세 픽셀 네모. 높이가 서로 달라 의뢰 게시판의 가지런한 쪽지와 구분된다.
+            PaintWorkNote(pixels, 4, 9, note);
+            PaintWorkNote(pixels, 8, 10, note);
+            PaintWorkNote(pixels, 10, 6, note);
+
+            // 받는 상자: 판의 아래 테두리 앞에 놓인다. 윗변 한 줄이 어둡다.
+            for (int y = 1; y <= 3; y++)
+            {
+                for (int x = 4; x <= 11; x++)
+                {
+                    SetPixel(pixels, x, y, y == 3 ? crateTop : crate);
+                }
+            }
+
+            return pixels;
+        }
+
+        // 왼쪽 아래 모서리가 (left, bottom) 인 세 픽셀 네모의 쪽지.
+        private static void PaintWorkNote(Color32[] pixels, int left, int bottom, Color32 color)
+        {
+            for (int y = bottom; y < bottom + WorkNoteSize; y++)
+            {
+                for (int x = left; x < left + WorkNoteSize; x++)
+                {
+                    SetPixel(pixels, x, y, color);
+                }
+            }
+        }
+
+        /// <summary>
         /// 닫힌 문. 포털의 바닥을 완전히 덮으므로 바탕은 봄의 풀 색이다 (불투명). 갈색 널빤지 둘이 X 자로 길을 막고 있다.
         /// 문이 열리면 이 타일이 치워지고 밑의 포털 타일이 보인다.
         /// </summary>
@@ -773,6 +826,7 @@ namespace CatGames.CatVillage.Editor
             public Tile QuestBoard { get; set; }
             public Tile GateClosed { get; set; }
             public Tile Stove { get; set; }
+            public Tile WorkBoard { get; set; }
         }
     }
 }

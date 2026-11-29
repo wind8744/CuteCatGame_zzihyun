@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -160,6 +161,54 @@ namespace CatGames.CatVillage.Editor
         private const float KitchenEatX = 340f;
         private const float KitchenEatWidth = 124f;
 
+        // 일꾼 창. 가게 창과 같은 아랫변과 높이(ShopWindowHeight)고 폭만 넓다. 머리줄의 y 는 ShopHeaderY, 줄의 y 는 ShopFirstRowY 에서 ShopRowPitch 씩이다.
+        // 창 안의 좌표는 창의 가운데가 원점이다 (반폭 770): 머리줄에 왼쪽부터 제목(-750..-450), 맡길 수 있는 호감도(-430..-140), 상자의 수(-115..155), Take(175..355), Close(530..750).
+        // 줄(-750..750) 안의 좌표는 줄의 가운데가 원점이다: 일의 이름(-745..-535), 동전(-523..-467), 일당(-460..-360), 주민의 버튼 셋(-345..-115, -95..135, 155..385), 상태(465..695).
+        // 글자의 폭은 실측이다: 56pt "Workers" 211.28, 40pt "Friendship 2+" 244.19, 48pt "Box 60/60" 216.56, 52pt "Animals" 186.24 · "999" 87.07 · "Kkami" 146.33, 44pt "No coins" 171.40.
+        private const string WorkRootName = "Work";
+        private const string WorkRowNamePrefix = "Row";
+        private const string WorkCellNamePrefix = "Cell";
+        private const float WorkWindowWidth = 1540f;
+        private const float WorkTitleX = -600f;
+        private const float WorkTitleWidth = 300f;
+        private const float WorkTitleFontSize = 56f;
+        private const float WorkHintX = -285f;
+        private const float WorkHintWidth = 290f;
+        private const float WorkHintHeight = 72f;
+        private const float WorkHintFontSize = 40f;
+        private const float WorkCrateLabelX = 20f;
+        private const float WorkCrateLabelWidth = 270f;
+        private const float WorkCrateLabelHeight = 80f;
+        private const float WorkCrateFontSize = 48f;
+        private const float WorkTakeX = 265f;
+        private const float WorkTakeWidth = 180f;
+        private const float WorkCloseX = 640f;
+        private const float WorkCloseWidth = 220f;
+        private const float WorkHeaderHeight = 96f;
+        private const float WorkRowWidth = 1500f;
+        private const float WorkRowHeight = 120f;
+        private const float WorkJobX = -640f;
+        private const float WorkJobWidth = 210f;
+        private const float WorkJobHeight = 90f;
+        private const float WorkRowFontSize = 52f;
+        private const float WorkCoinX = -495f;
+        private const float WorkCoinSize = 56f;
+        private const float WorkWageX = -410f;
+        private const float WorkWageWidth = 100f;
+        private const float WorkWageHeight = 80f;
+        private const float WorkFirstCellX = -230f;
+        private const float WorkCellPitch = 250f;
+        private const float WorkCellWidth = 230f;
+        private const float WorkCellHeight = 100f;
+        private const float WorkStatusX = 580f;
+        private const float WorkStatusWidth = 230f;
+        private const float WorkStatusHeight = 80f;
+        private const float WorkStatusFontSize = 44f;
+
+        // 씬에 미리 넣어 두는 글자. 배치를 글자가 든 채로 확인한다. 플레이 중에는 WorkController 가 넣는다.
+        private const string WorkSampleHint = "Friendship 2+";
+        private const string WorkSampleCrate = "Box 0/60";
+
         // 먹은 표시: 날씨 판의 왼변에서 이만큼 떨어진 정사각형 판 위에 그림 하나를 놓는다 (날씨 표시와 같은 크기).
         private const float FedGap = 16f;
         private const float FedIconSize = 56f;
@@ -244,6 +293,7 @@ namespace CatGames.CatVillage.Editor
             Sprite heartSprite = LoadRequiredAsset<Sprite>(PlaceholderRanch.HeartSpritePath);
             CookingSettings cookingSettings = LoadRequiredAsset<CookingSettings>(PlaceholderCooking.SettingsAssetPath);
             Sprite fedSprite = LoadRequiredAsset<Sprite>(PlaceholderCooking.FedIconPath);
+            WorkSettings workSettings = LoadRequiredAsset<WorkSettings>(PlaceholderWork.SettingsAssetPath);
 
             // 계절의 타일은 봄, 여름, 가을, 겨울 순이다 (Season 의 번호가 배열의 자리다).
             var grassTiles = new List<Object>();
@@ -285,6 +335,7 @@ namespace CatGames.CatVillage.Editor
             RemoveRoot(scene, QuestsRootName);
             RemoveRoot(scene, RanchRootName);
             RemoveRoot(scene, CookingRootName);
+            RemoveRoot(scene, WorkRootName);
             RemoveRoot(scene, "UI_Hud");
             RemoveRoot(scene, "EventSystem");
 
@@ -310,7 +361,7 @@ namespace CatGames.CatVillage.Editor
             SetObject(dayNight, "_camera", camera);
             SetObject(dayNight, "_seasons", seasons);
 
-            // 루트는 GameSession, P_CatPlayer, World, DayCycle, Farming, Economy, Residents, Fishing, Foraging, Quests, Ranch, Cooking, UI_Hud, EventSystem 순서로 만든다.
+            // 루트는 GameSession, P_CatPlayer, World, DayCycle, Farming, Economy, Residents, Fishing, Foraging, Quests, Ranch, Cooking, Work, UI_Hud, EventSystem 순서로 만든다.
             var sessionObject = new GameObject("GameSession");
             sessionObject.AddComponent<GameSession>();
 
@@ -387,11 +438,16 @@ namespace CatGames.CatVillage.Editor
             var cookingObject = new GameObject(CookingRootName);
             var cooking = cookingObject.AddComponent<CookingController>();
 
+            // 일꾼의 주인. 게시판은 지역 프리팹(Home)에 있고 배정과 일꾼 창의 내용은 여기서 나온다.
+            var workObject = new GameObject(WorkRootName);
+            var workController = workObject.AddComponent<WorkController>();
+
             // 자식 순서가 그리는 순서다. 떨어지는 무늬는 맨 아래에 그려진다. 시계, 날씨, 재화, 핫바, 가게 창, 안내, 대사 창은 페이더에 함께 가려지고, 두 패널은 페이더 위에 그려진다.
             // 그래서 지역 전환과 잠자기 흐름 중에는 핫바가 눌리지 않는다 (페이더와 패널이 그 위에서 탭을 가로챈다).
             // 가게 창은 핫바 위, 안내 아래다: 창의 Blocker 가 핫바와 월드 탭을 가로채고, 가게에서 뜬 안내는 창 위에 그려진다.
             // 게시판 창은 가게 창과 같은 자리다 (둘은 함께 뜨지 않는다). 가게 창 다음, 안내 앞에 둔다.
             // 요리 창은 게시판 창과 같은 자리다 (둘은 함께 뜨지 않는다). 게시판 창 다음, 안내 앞에 둔다.
+            // 일꾼 창도 같은 자리다 (함께 뜨지 않는다). 요리 창 다음, 안내 앞에 둔다: 창에서 뜬 안내가 창 위에 그려진다.
             // 대사 창은 안내 위다: 화면 전체의 버튼이 핫바와 월드 탭을 가로챈다.
             GameObject hud = CreateCanvas("UI_Hud", FaderSortingOrder);
             RawImage weatherPattern = CreateWeatherOverlay(hud.transform, rainOverlay);
@@ -403,6 +459,7 @@ namespace CatGames.CatVillage.Editor
             ShopPanel shop = CreateShop(hud.transform, catalog, coinSprite, seasons);
             QuestBoardPanel questBoard = CreateQuestBoard(hud.transform, coinSprite);
             KitchenPanel kitchen = CreateKitchen(hud.transform);
+            WorkPanel work = CreateWork(hud.transform, coinSprite);
             CreateNotice(hud.transform, gameSettings);
             ModalPanel dialogue = CreateDialoguePanel(hud.transform, "UI_Dialogue");
 
@@ -474,6 +531,7 @@ namespace CatGames.CatVillage.Editor
             SetObject(dayCycle, "_seasons", seasons);
             SetObject(dayCycle, "_quests", questController);
             SetObject(dayCycle, "_cooking", cooking);
+            SetObject(dayCycle, "_work", workController);
 
             SetObject(questController, "_quest", quest);
             SetObject(questController, "_inventory", inventory);
@@ -484,6 +542,11 @@ namespace CatGames.CatVillage.Editor
             SetObject(cooking, "_inventory", inventory);
             SetObject(cooking, "_kitchen", kitchen);
             SetObject(cooking, "_player", player.GetComponent<CatMover>());
+
+            SetObject(workController, "_settings", workSettings);
+            SetObject(workController, "_catalog", catalog);
+            SetObject(workController, "_residents", residentController);
+            SetObject(workController, "_panel", work);
 
             SetObject(ranchController, "_settings", ranchSettings);
             SetObject(ranchController, "_world", worldController);
@@ -1184,6 +1247,135 @@ namespace CatGames.CatVillage.Editor
             SetObjectArray(panel, "_ingredientCounts", ingredientCounts);
             SetColor(panel, "_enoughColor", new Color32(92, 64, 51, 255));
             SetColor(panel, "_lackingColor", new Color32(200, 60, 50, 255));
+
+            contentObject.SetActive(false);
+            return panel;
+        }
+
+        // 일꾼 창. 요리 창과 같은 뼈대, 같은 아랫변, 같은 높이다. UI_Work 는 늘 켜져 있고 창의 내용인 Content 만 꺼진 채로 저장한다.
+        // 떠 있는 동안 Blocker 가 핫바와 월드 탭을 막는다. 탭을 받는 것은 Blocker, Close, Take, 줄마다의 주민 버튼뿐이다.
+        // 줄 셋과 상자의 묶음(Crate)은 켜진 채로 저장한다. 줄의 수, 상자의 보임, 버튼의 색과 상태는 WorkController 가 창을 채울 때 정한다.
+        // 줄의 이름은 일의 표에서 온다 (에셋의 일 순서와 같은 표다). 창은 그 글자를 건드리지 않는다.
+        private static WorkPanel CreateWork(Transform parent, Sprite coinSprite)
+        {
+            var textColor = new Color32(92, 64, 51, 255);
+            var plateColor = new Color32(255, 250, 240, 255);
+            PlaceholderWork.JobSpec[] jobs = PlaceholderWork.CreateAllJobs();
+            string[] workerIds = PlaceholderWork.CreateWorkerIds();
+
+            // 안내의 윗변. CreateNotice 가 안내를 놓는 자리와 같은 식이다.
+            float noticeTop = HotbarBottomMargin + HotbarSlotSize + HotbarPadding * 2f + NoticeGap + NoticeHeight;
+
+            var workObject = new GameObject("UI_Work", typeof(RectTransform));
+            workObject.transform.SetParent(parent, false);
+            Stretch((RectTransform)workObject.transform);
+            var panel = workObject.AddComponent<WorkPanel>();
+
+            var contentObject = new GameObject("Content", typeof(RectTransform));
+            contentObject.transform.SetParent(workObject.transform, false);
+            Stretch((RectTransform)contentObject.transform);
+
+            Image blocker = CreateImage(contentObject.transform, "Blocker", new Color(0f, 0f, 0f, 0.5f));
+            Stretch(blocker.rectTransform);
+            blocker.raycastTarget = true;
+
+            Image window = CreateImage(contentObject.transform, "Window", new Color32(255, 236, 210, 255));
+            window.raycastTarget = false;
+            PlaceAt(
+                window.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, noticeTop + ShopWindowGap),
+                new Vector2(WorkWindowWidth, ShopWindowHeight));
+
+            CreateText(window.transform, "Title", "Workers", WorkTitleFontSize, textColor,
+                new Vector2(WorkTitleX, ShopHeaderY), new Vector2(WorkTitleWidth, WorkHeaderHeight));
+
+            TextMeshProUGUI hint = CreateText(window.transform, "Hint", WorkSampleHint, WorkHintFontSize, textColor,
+                new Vector2(WorkHintX, ShopHeaderY), new Vector2(WorkHintWidth, WorkHintHeight));
+
+            // 상자의 수와 Take 의 묶음. 그림이 없는 빈 틀이고 창의 가운데에 크기 0 으로 놓는다: 켜고 끄는 단위일 뿐이라 자식의 좌표가 창의 것과 같다.
+            var crateObject = new GameObject("Crate", typeof(RectTransform));
+            crateObject.transform.SetParent(window.transform, false);
+            Place((RectTransform)crateObject.transform, Vector2.zero, Vector2.zero);
+
+            TextMeshProUGUI crateLabel = CreateText(
+                crateObject.transform, "Label", WorkSampleCrate, WorkCrateFontSize, textColor,
+                new Vector2(WorkCrateLabelX, ShopHeaderY), new Vector2(WorkCrateLabelWidth, WorkCrateLabelHeight));
+
+            Button takeButton = CreateButton(crateObject.transform, "TakeButton", "Take",
+                new Vector2(WorkTakeX, ShopHeaderY), new Vector2(WorkTakeWidth, WorkHeaderHeight));
+
+            Button closeButton = CreateButton(window.transform, "CloseButton", "Close",
+                new Vector2(WorkCloseX, ShopHeaderY), new Vector2(WorkCloseWidth, WorkHeaderHeight));
+
+            // 버튼은 줄마다 셋씩 한 목록에 잇는다 (줄 * 한 줄의 버튼 수 + 열). WorkPanel 이 이 번호로 찾는다.
+            var rows = new List<Object>();
+            var rowWages = new List<Object>();
+            var rowStatuses = new List<Object>();
+            var cellButtons = new List<Object>();
+            var cellImages = new List<Object>();
+            var cellLabels = new List<Object>();
+            for (int i = 0; i < PlaceholderWork.PanelRowCount; i++)
+            {
+                Image row = CreateImage(window.transform, WorkRowNamePrefix + i, plateColor);
+                row.raycastTarget = false;
+                Place(
+                    row.rectTransform, new Vector2(0f, ShopFirstRowY - ShopRowPitch * i),
+                    new Vector2(WorkRowWidth, WorkRowHeight));
+
+                // 표에 없는 줄은 이름과 일당이 빈 채다 (검증이 표의 일을 줄 수만큼으로 묶는다).
+                string jobLabel = i < jobs.Length ? jobs[i].Label : string.Empty;
+                string wageLabel = i < jobs.Length
+                    ? jobs[i].Wage.ToString(CultureInfo.InvariantCulture)
+                    : string.Empty;
+
+                CreateText(row.transform, "Job", jobLabel, WorkRowFontSize, textColor,
+                    new Vector2(WorkJobX, 0f), new Vector2(WorkJobWidth, WorkJobHeight));
+
+                // CreateImage 는 탭을 받는 채로 만든다. 끄지 않으면 동전 그림이 Blocker 대신 탭을 받는다.
+                Image coin = CreateImage(row.transform, "Coin", Color.white);
+                coin.sprite = coinSprite;
+                coin.preserveAspect = true;
+                coin.raycastTarget = false;
+                Place(coin.rectTransform, new Vector2(WorkCoinX, 0f), new Vector2(WorkCoinSize, WorkCoinSize));
+
+                TextMeshProUGUI wage = CreateText(row.transform, "Wage", wageLabel, WorkRowFontSize, textColor,
+                    new Vector2(WorkWageX, 0f), new Vector2(WorkWageWidth, WorkWageHeight));
+
+                for (int c = 0; c < PlaceholderWork.PanelColumnCount; c++)
+                {
+                    // 주민이 열보다 적으면 남는 버튼은 이름이 빈 채다.
+                    string workerLabel = c < workerIds.Length ? workerIds[c] : string.Empty;
+                    Button cell = CreateButton(row.transform, WorkCellNamePrefix + c, workerLabel,
+                        new Vector2(WorkFirstCellX + WorkCellPitch * c, 0f), new Vector2(WorkCellWidth, WorkCellHeight));
+                    cellButtons.Add(cell);
+                    cellImages.Add(cell.targetGraphic);
+                    cellLabels.Add(cell.GetComponentInChildren<TextMeshProUGUI>(true));
+                }
+
+                TextMeshProUGUI status = CreateText(
+                    row.transform, "Status", string.Empty, WorkStatusFontSize, textColor,
+                    new Vector2(WorkStatusX, 0f), new Vector2(WorkStatusWidth, WorkStatusHeight));
+
+                rows.Add(row.gameObject);
+                rowWages.Add(wage);
+                rowStatuses.Add(status);
+            }
+
+            SetObject(panel, "_content", contentObject);
+            SetObject(panel, "_closeButton", closeButton);
+            SetObject(panel, "_hintLabel", hint);
+            SetObject(panel, "_crate", crateObject);
+            SetObject(panel, "_crateLabel", crateLabel);
+            SetObject(panel, "_takeButton", takeButton);
+            SetObjectArray(panel, "_rows", rows);
+            SetObjectArray(panel, "_rowWages", rowWages);
+            SetObjectArray(panel, "_rowStatuses", rowStatuses);
+            SetObjectArray(panel, "_cellButtons", cellButtons);
+            SetObjectArray(panel, "_cellImages", cellImages);
+            SetObjectArray(panel, "_cellLabels", cellLabels);
+
+            // 맡지 않은 버튼은 버튼의 바탕 그대로, 맡은 주민의 버튼은 강조색이다.
+            SetColor(panel, "_idleColor", new Color32(255, 250, 240, 255));
+            SetColor(panel, "_assignedColor", new Color32(AccentRed, AccentGreen, AccentBlue, 255));
 
             contentObject.SetActive(false);
             return panel;

@@ -1,9 +1,14 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using UnityEditor;
+using UnityEngine;
 using CatGames.CatVillage.Core;
 using CatGames.CatVillage.Data;
+using CatGames.CatVillage.Gameplay;
 using NUnit.Framework;
+using Object = UnityEngine.Object;
 
 namespace CatGames.CatVillage.Editor.Tests
 {
@@ -11,6 +16,7 @@ namespace CatGames.CatVillage.Editor.Tests
     /// 빌더가 만든 일꾼의 에셋이 제품 결정의 표와 맞는지 확인한다.
     /// 값의 원본은 빌더의 표다. 여기가 깨지면 에셋이 아니라 빌더를 고치고 다시 돌린다.
     /// 채집 일꾼의 하루치는 주사위를 따로 돌려 얻은 표와 글자 그대로 견준다 (런타임의 같은 함수로 다시 계산하지 않는다).
+    /// 집의 일꾼 게시판은 벽이던 칸 하나에 놓이고 다른 지역에는 없다.
     /// </summary>
     public sealed class WorkAssetTests
     {
@@ -66,6 +72,24 @@ namespace CatGames.CatVillage.Editor.Tests
 
         // 나지 않은 자리.
         private const string Nothing = "";
+
+        private const string WorldAssetPath = DataFolder + "/SO_World_Main.asset";
+        private const string VillageId = "Village";
+        private const string FarmId = "Farm";
+        private const string HomeId = "Home";
+        private const string RanchId = "Ranch";
+
+        // 집의 걸을 수 있는 칸의 수 (바닥 34 + 포털). 게시판은 벽이던 칸에 놓여 이 수를 바꾸지 않는다.
+        private const int HomeWalkableCellCount = 35;
+
+        // 막힌 칸을 탭했을 때 설 칸을 찾는 반경. PlayerController 의 값과 같다.
+        private const int MaxSnapRadius = 4;
+
+        // Application.dataPath 아래의 타일 그림 파일.
+        private const string TileSpriteFilesFolder = "_Project/Art/Sprites/Tiles";
+        private const string TileSpriteNamePrefix = "SPR_Tile_";
+        private const string WorkBoardTileName = "WorkBoard";
+        private const string PngExtension = ".png";
 
         [Test]
         public void Settings_Exists_WithMinLevelTwoAndWorkersInRosterOrder()
@@ -260,6 +284,129 @@ namespace CatGames.CatVillage.Editor.Tests
                     Assert.AreSame(item, found, "카탈로그의 것과 다른 에셋이다: " + item.Id);
                 }
             }
+        }
+
+        [Test]
+        public void Home_WorkBoard_IsBlockedInteractableAtDesignCell()
+        {
+            var boardCell = new Vector2Int(4, 6);
+            var standCell = new Vector2Int(4, 5);
+            var doorCell = new Vector2Int(4, 1);
+
+            Region home = InstantiateRegion(HomeId);
+            try
+            {
+                // 게시판은 화덕처럼 벽의 칸 하나를 막고 서 있다. 고양이는 그 앞 칸에 서서 쓴다.
+                Assert.IsFalse(home.WalkGrid.IsWalkable(boardCell), "게시판의 칸을 걸을 수 있다: " + boardCell);
+                Assert.IsTrue(home.TryGetInteractableAt(boardCell, out Interactable found), "게시판의 칸에 상호작용 대상이 없다: " + boardCell);
+                Assert.IsInstanceOf<WorkBoard>(found, "게시판의 칸에 있는 것이 일꾼 게시판이 아니다");
+
+                Assert.IsTrue(
+                    GridPathfinder.TryFindNearestWalkable(home.WalkGrid, boardCell, doorCell, MaxSnapRadius, out Vector2Int standing),
+                    "게시판 옆에 설 수 있는 칸이 없다");
+                Assert.AreEqual(standCell, standing, "게시판을 탭했을 때 서는 칸");
+
+                var path = new List<Vector2Int>();
+                Assert.IsTrue(
+                    new GridPathfinder().TryFindPath(home.WalkGrid, doorCell, standCell, path),
+                    "문 앞 " + doorCell + " 에서 게시판 앞 " + standCell + " 까지 길이 없다");
+            }
+            finally
+            {
+                Object.DestroyImmediate(home.gameObject);
+            }
+        }
+
+        [Test]
+        public void Home_WalkableCellCount_IsStillThirtyFive()
+        {
+            Region home = InstantiateRegion(HomeId);
+            try
+            {
+                WalkGrid grid = home.WalkGrid;
+                int walkable = 0;
+                for (int i = 0; i < grid.CellCount; i++)
+                {
+                    if (grid.IsWalkable(grid.FromIndex(i)))
+                    {
+                        walkable++;
+                    }
+                }
+
+                Assert.AreEqual(HomeWalkableCellCount, walkable, "집의 걸을 수 있는 칸의 수");
+            }
+            finally
+            {
+                Object.DestroyImmediate(home.gameObject);
+            }
+        }
+
+        [Test]
+        public void Regions_WorkBoard_ExistsOnlyInHome()
+        {
+            string[] regionIds = { VillageId, FarmId, HomeId, RanchId };
+            int[] boardCounts = { 0, 0, 1, 0 };
+
+            for (int i = 0; i < regionIds.Length; i++)
+            {
+                Region region = InstantiateRegion(regionIds[i]);
+                try
+                {
+                    Assert.AreEqual(
+                        boardCounts[i], region.GetComponentsInChildren<WorkBoard>(true).Length, regionIds[i] + " 의 일꾼 게시판 수");
+                }
+                finally
+                {
+                    Object.DestroyImmediate(region.gameObject);
+                }
+            }
+        }
+
+        [Test]
+        public void Art_WorkBoardTile_DiffersFromWallStoveBedFloorAndBoards()
+        {
+            // 게시판과, 그것이 놓이는 벽, 같은 방의 화덕과 침대와 바닥, 같은 모양의 다른 대상(의뢰 게시판, 좌판, 출하 상자).
+            string[] otherTileNames = { "InnerWall", "Stove", "Bed", "Floor", "QuestBoard", "ShopStall", "ShippingBin" };
+            string boardFile = TileSpriteFilesFolder + "/" + TileSpriteNamePrefix + WorkBoardTileName + PngExtension;
+
+            foreach (string otherTileName in otherTileNames)
+            {
+                var files = new List<string>
+                {
+                    boardFile,
+                    TileSpriteFilesFolder + "/" + TileSpriteNamePrefix + otherTileName + PngExtension,
+                };
+
+                AssertFilesDiffer(files);
+            }
+        }
+
+        // Application.dataPath 아래의 파일들이 전부 있고 바이트가 서로 다르다.
+        private static void AssertFilesDiffer(List<string> relativePaths)
+        {
+            var seen = new Dictionary<string, string>();
+            foreach (string relativePath in relativePaths)
+            {
+                string path = Path.Combine(Application.dataPath, relativePath);
+                Assert.IsTrue(File.Exists(path), "그림 파일이 없다: " + path);
+                string content = Convert.ToBase64String(File.ReadAllBytes(path));
+                if (seen.TryGetValue(content, out string same))
+                {
+                    Assert.Fail("그림 둘이 같다: " + same + ", " + relativePath);
+                }
+
+                seen.Add(content, relativePath);
+            }
+        }
+
+        // 돌려준 지역은 부른 쪽이 finally 에서 지운다.
+        private static Region InstantiateRegion(string regionId)
+        {
+            var world = AssetDatabase.LoadAssetAtPath<WorldDefinition>(WorldAssetPath);
+            Assert.IsTrue(world != null, "에셋이 없다: " + WorldAssetPath);
+            Assert.IsTrue(world.TryGetRegion(regionId, out RegionDefinition definition), "월드에 없는 지역이다: " + regionId);
+            Assert.IsTrue(definition.Prefab != null, "지역의 프리팹이 비어 있다: " + regionId);
+            return Object.Instantiate(definition.Prefab);
         }
 
         // 그날의 자리 0 부터의 id 가 표와 글자 그대로 같은지 본다. 나지 않은 자리는 빈 글자다.

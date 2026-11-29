@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using UnityEngine;
 using CatGames.CatVillage.Data;
 using static CatGames.CatVillage.Editor.EditorAssetUtil;
 using Object = UnityEngine.Object;
@@ -94,6 +95,7 @@ namespace CatGames.CatVillage.Editor
             ValidateFishing(specs, CreateFishRegionIds());
             ValidateForage(CreateFishRegionIds());
             ValidateCrate();
+            ValidateArt();
         }
 
         internal static void BuildDataAssets()
@@ -268,6 +270,28 @@ namespace CatGames.CatVillage.Editor
             {
                 throw Invalid(
                     "받는 상자가 비운 날들의 하루치보다 작다: " + CrateCapacity + " < " + mornings + " × " + perMorning);
+            }
+        }
+
+        // 규칙 7: 게시판은 그것이 놓이는 벽, 같은 방의 화덕과 침대와 바닥, 그리고 같은 모양의 다른 대상(의뢰 게시판, 좌판, 출하 상자)과 달라야 한다.
+        // 그림을 메모리에만 그려 본다.
+        private static void ValidateArt()
+        {
+            Color32[] board = PlaceholderArt.PaintWorkBoard();
+            RequireBoardDiffers(board, PlaceholderArt.PaintInnerWall(), "InnerWall");
+            RequireBoardDiffers(board, PlaceholderArt.PaintStove(), "Stove");
+            RequireBoardDiffers(board, PlaceholderArt.PaintBed(), "Bed");
+            RequireBoardDiffers(board, PlaceholderArt.PaintFloor(), "Floor");
+            RequireBoardDiffers(board, PlaceholderArt.PaintQuestBoard(), "QuestBoard");
+            RequireBoardDiffers(board, PlaceholderArt.PaintShopStall(), "ShopStall");
+            RequireBoardDiffers(board, PlaceholderArt.PaintShippingBin(), "ShippingBin");
+        }
+
+        private static void RequireBoardDiffers(Color32[] board, Color32[] other, string otherName)
+        {
+            if (PlaceholderFarming.AreSamePixels(board, other))
+            {
+                throw Invalid("일꾼 게시판의 타일이 다른 타일과 같다: " + otherName);
             }
         }
 
