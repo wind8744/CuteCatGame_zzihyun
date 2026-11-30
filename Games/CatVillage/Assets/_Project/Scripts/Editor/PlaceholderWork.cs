@@ -20,7 +20,7 @@ namespace CatGames.CatVillage.Editor
         private const int AllJobCount = 3;
 
         // 에셋에 넣는 일의 수: 표의 앞에서부터.
-        private const int ActiveJobCount = 1;
+        private const int ActiveJobCount = 3;
 
         // 일을 맡길 수 있는 호감도의 가장 낮은 단계.
         private const int MinFriendshipLevel = 2;

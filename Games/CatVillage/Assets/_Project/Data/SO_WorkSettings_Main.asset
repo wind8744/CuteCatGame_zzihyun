@@ -17,8 +17,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: d27da52de1cd2433daf9122e5527145c, type: 2}
   - {fileID: 11400000, guid: 3f25b45db834c44e1bbedb643dafd679, type: 2}
   - {fileID: 11400000, guid: 7753a20dddc1147199dc2be1c64a8662, type: 2}
-  _jobs: 00000000i
-  _wages: 1e000000i
+  _jobs: 000000000100000002000000i
+  _wages: 1e0000003c00000028000000i
   _crateCapacity: 60
   _wild: {fileID: 11400000, guid: 0fe4531e303b04555a693727b0d6eb5a, type: 2}
   _fishRegionIds:

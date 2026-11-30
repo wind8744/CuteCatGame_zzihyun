@@ -556,6 +556,8 @@ namespace CatGames.CatVillage.Editor
             SetObject(workController, "_seasons", seasons);
             SetObject(workController, "_farm", farm);
             SetObject(workController, "_economy", economy);
+            SetObject(workController, "_ranch", ranchController);
+            SetObject(workController, "_inventory", inventory);
 
             SetObject(ranchController, "_settings", ranchSettings);
             SetObject(ranchController, "_world", worldController);

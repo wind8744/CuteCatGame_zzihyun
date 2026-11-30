@@ -10,6 +10,7 @@ namespace CatGames.CatVillage.Tests
     /// <summary>
     /// 자리를 비운 사이의 일꾼을 Game 씬에서 확인한다: 물을 맡겨 두면 비운 날마다 아침에 젖어 날마다 자라고 일당이 날마다 나간다 (일꾼이 없으면 첫 밤에만 자란다).
     /// 재화가 떨어진 날부터는 쉬고 정산에 그 수가 합쳐진다. 첫 밤에 팔린 출하가 뒤의 날들의 일당이 된다.
+    /// 동물 돌보기와 낚시·채집까지 맡겨 두면 비운 날마다 받는 상자에 쌓이고, 재화가 모자라면 앞의 일부터 받고 뒤의 싼 일은 그때의 재화로 다시 본다.
     /// 비운 날과 깨어서 넘긴 날은 같은 길이라 같은 저장에서 같은 상태로 끝난다. 호감도가 문턱보다 낮은 주민의 배정은 첫 날 넘김보다 먼저 풀린다.
     /// 전부 [정지] 다. 저장을 심어 집의 게시판 앞에서 시작한다.
     /// </summary>
@@ -22,6 +23,7 @@ namespace CatGames.CatVillage.Tests
         private const string InventorySectionId = "inventory";
         private const string ClockSectionId = "clock";
         private const string WorldSectionId = "world";
+        private const string QuestSectionId = "quest";
 
         // 작물. Cabbage 는 닷새 작물이라 사흘 안에 다 자라지 않는다. Catnip 은 이틀, Carrot 은 사흘이다. 빈 글자는 갈린 빈 흙이다.
         private const string CabbageCropId = "Cabbage";
@@ -32,9 +34,13 @@ namespace CatGames.CatVillage.Tests
         // 일의 번호 (창의 줄).
         private const int WaterJob = 0;
 
+        // 축사를 되살린 날.
+        private const int FirstDay = 1;
+
         // 심는 날, 비우는 날 수, 돌아온 날.
         private const int ThirdDay = 3;
         private const int FourthDay = 4;
+        private const int FifthDay = 5;
         private const int ThreeDays = 3;
         private const int SixthDay = 6;
         private const long ThreeDaysAway = ThreeDays * (long)PlayModeTestHelpers.AwayDaySeconds;
@@ -68,6 +74,28 @@ namespace CatGames.CatVillage.Tests
         private const string OneWageLine = "Wages: 30";
         private const string TwoSkippedLine = "Skipped (no coins): 2";
         private const string CarrotsEarnedLine = "Earned: 120";
+
+        // 일꾼 셋을 다 둔 저장. 재화 400 에서 사흘치 일당 (30 + 60 + 40) × 3 을 뺀 나머지.
+        private const int AllWorkersCoins = 400;
+        private const int AllWorkersCoinsAfter = 10;
+
+        // 사흘 동안 받는 상자에 쌓이는 것: 동물 셋의 사흘치 (Egg 6, Milk 3) 와 날 4, 5, 6 의 낚시·채집 (8 + 8 + 9).
+        private const int CrateEggs = 6;
+        private const int CrateMilk = 3;
+        private const int CrateMinnows = 14;
+        private const int CrateCarp = 4;
+        private const int CrateClover = 4;
+        private const int CrateDandelions = 3;
+        private const int CrateTotal = 34;
+        private const string AllBroughtLine = "Workers brought: 34";
+        private const string AllWagesLine = "Wages: 390";
+
+        // 재화 200 으로 떠났을 때: 날 4 에 셋 다 (130), 날 5 에 물과 채집 (70) 이 일하고 날 5 의 목장과 날 6 의 셋이 쉰다.
+        // 받는 상자는 날 4 의 11 (동물 3 + 채집 8) 과 날 5 의 채집 8 이다.
+        private const int SomeJobsCoins = 200;
+        private const int SomeJobsCrateTotal = 19;
+        private const string SomeWagesLine = "Wages: 200";
+        private const string FourSkippedLine = "Skipped (no coins): 4";
 
         // 호감도가 없는 주민.
         private const int NoPoints = 0;
@@ -208,6 +236,111 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
+        public IEnumerator AwayAndAsleep_AllThreeWorkers_EndInTheSameState()
+        {
+            string[] sectionIds =
+            {
+                FarmSectionId, EconomySectionId, PlayModeTestHelpers.WorkSectionId, RanchSectionId,
+                InventorySectionId, ClockSectionId, WorldSectionId,
+            };
+
+            // 길 A: 사흘을 비운다.
+            yield return LoadAllWorkers(AllWorkersCoins);
+            Assert.IsTrue(Cycle.SkipAhead(ThreeDays, true), "한가한데 날을 넘기지 못했다");
+            yield return WaitForAwaySummary();
+            yield return DismissSummary();
+            // 잠과 그동안 화면이 이미 같은 내용을 써 두었으면 SaveNow 는 false 다 (파일을 새로 쓴 때만 true). 파일의 내용은 어느 쪽이든 지금 상태다.
+            Saver.SaveNow();
+            string[] away = ReadSections(sectionIds);
+            Assert.AreEqual(CrateTotal, Work.CrateCount, "비운 길의 받는 상자");
+            Assert.AreEqual(AllWorkersCoinsAfter, Economy.Coins, "비운 길의 재화");
+
+            // 길 B: 같은 저장에서 사흘 밤을 잔다.
+            yield return LoadAllWorkers(AllWorkersCoins);
+            for (int night = 0; night < ThreeDays; night++)
+            {
+                yield return Sleep();
+            }
+
+            // 잠과 그동안 화면이 이미 같은 내용을 써 두었으면 SaveNow 는 false 다 (파일을 새로 쓴 때만 true). 파일의 내용은 어느 쪽이든 지금 상태다.
+            Saver.SaveNow();
+            string[] asleep = ReadSections(sectionIds);
+
+            // 둘 다 틀려서 같은 것을 막는다: 수로도 본다.
+            Assert.AreEqual(SixthDay, Cycle.Day, "전제: 사흘이 넘어갔다");
+            Assert.AreEqual(CrateTotal, Work.CrateCount, "잔 길의 받는 상자");
+            Assert.AreEqual(AllWorkersCoinsAfter, Economy.Coins, "잔 길의 재화");
+
+            for (int i = 0; i < sectionIds.Length; i++)
+            {
+                Assert.AreEqual(away[i], asleep[i], "비운 길과 잔 길의 저장이 다르다: " + sectionIds[i]);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Away_ThreeDaysAllWorkers_FillsCrateAndPaysEachDay()
+        {
+            yield return LoadAllWorkers(AllWorkersCoins);
+
+            Now += ThreeDaysAway;
+            Cycle.Advance(0f);
+
+            // 그 호출 안에서 사흘이 넘어간다. 아침마다 동물마다 하나와 그날의 낚시·채집이 상자에 든다.
+            Assert.AreEqual(SixthDay, Cycle.Day, "사흘이 넘어가지 않았다");
+            Assert.AreEqual(CrateEggs, Work.CountInCrate(PlayModeTestHelpers.EggItemId), "Egg");
+            Assert.AreEqual(CrateMilk, Work.CountInCrate(PlayModeTestHelpers.MilkItemId), "Milk");
+            Assert.AreEqual(CrateMinnows, Work.CountInCrate(PlayModeTestHelpers.MinnowItemId), "Minnow");
+            Assert.AreEqual(CrateCarp, Work.CountInCrate(PlayModeTestHelpers.CarpItemId), "Carp");
+            Assert.AreEqual(CrateClover, Work.CountInCrate(PlayModeTestHelpers.CloverItemId), "Clover");
+            Assert.AreEqual(CrateDandelions, Work.CountInCrate(PlayModeTestHelpers.DandelionItemId), "Dandelion");
+            Assert.AreEqual(CrateTotal, Work.CrateCount, "받는 상자의 합");
+            Assert.AreEqual(AllWorkersCoinsAfter, Economy.Coins, "사흘치 일당이 셋 다 나가야 한다");
+
+            yield return WaitForAwaySummary();
+            string body = SummaryPanel.BodyText;
+            StringAssert.Contains(AllBroughtLine, body);
+            StringAssert.Contains(AllWagesLine, body);
+            yield return DismissSummary();
+
+            // 돌아온 날 아침에도 돌봤다.
+            for (int i = 0; i < Ranch.AnimalCount; i++)
+            {
+                Assert.IsTrue(Ranch.IsTendedToday(i), "돌아온 날 아침에 돌봐지지 않은 동물이 있다: " + i);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Away_CoinsForSomeJobs_LaterCheaperJobStillWorks()
+        {
+            yield return LoadAllWorkers(SomeJobsCoins);
+
+            Now += ThreeDaysAway;
+            Cycle.Advance(0f);
+
+            // 일마다 따로 본다: 날 5 에 목장(60)은 재화 40 으로 못 받고, 그 뒤의 채집(40)은 받는다. 날 6 에는 셋 다 쉰다.
+            Assert.AreEqual(SixthDay, Cycle.Day, "사흘이 넘어가지 않았다");
+            Assert.AreEqual(NoCoins, Economy.Coins);
+            Assert.AreEqual(SomeJobsCrateTotal, Work.CrateCount, "받는 상자의 합");
+
+            // 그 호출 안에서 저장됐다.
+            WorkJobSaveData water = SavedWorkJob(PlayModeTestHelpers.WaterJobId);
+            WorkJobSaveData ranch = SavedWorkJob(PlayModeTestHelpers.RanchJobId);
+            WorkJobSaveData gather = SavedWorkJob(PlayModeTestHelpers.GatherJobId);
+            Assert.AreEqual(FifthDay, water.WorkedDay, "물 주기의 일한 날");
+            Assert.AreEqual(FourthDay, ranch.WorkedDay, "동물 돌보기의 일한 날");
+            Assert.AreEqual(FifthDay, gather.WorkedDay, "낚시와 채집의 일한 날");
+            Assert.AreEqual(SixthDay, water.UnpaidDay, "물 주기의 돈이 모자랐던 날");
+            Assert.AreEqual(SixthDay, ranch.UnpaidDay, "동물 돌보기의 돈이 모자랐던 날");
+            Assert.AreEqual(SixthDay, gather.UnpaidDay, "낚시와 채집의 돈이 모자랐던 날");
+
+            yield return WaitForAwaySummary();
+            string body = SummaryPanel.BodyText;
+            StringAssert.Contains(SomeWagesLine, body);
+            StringAssert.Contains(FourSkippedLine, body);
+            yield return DismissSummary();
+        }
+
+        [UnityTest]
         public IEnumerator Relaunch_ThreeDaysAwayWithWorkerBelowLevel_DismissesBeforeTheFirstSkippedDay()
         {
             // 호감도 섹션만 깨져 0 점으로 돌아간 저장에서 사흘을 비우고 돌아온다.
@@ -276,6 +409,38 @@ namespace CatGames.CatVillage.Tests
                     PlayModeTestHelpers.PlotJson(FarmRegionId, _soil.x, _soil.y, CatnipCropId, 0, 1),
                     PlayModeTestHelpers.PlotJson(FarmRegionId, _secondSoil.x, _secondSoil.y, CarrotCropId, 1, 0),
                     PlayModeTestHelpers.PlotJson(FarmRegionId, _thirdSoil.x, _thirdSoil.y, NoCrop, 0, 0)));
+        }
+
+        // 일꾼 셋을 다 둔 저장: "같은 저장"의 밭, 빈 출하 상자, 되살린 축사와 날 3 에 돌본 동물 셋. Nabi 가 물을, Mochi 가 동물을, Kkami 가 낚시와 채집을 맡았다.
+        private IEnumerator LoadAllWorkers(int coins)
+        {
+            yield return LoadWork(
+                true,
+                PlayModeTestHelpers.HomeRegionId,
+                _boardFront,
+                ThirdDay,
+                null,
+                PlayModeTestHelpers.EconomyJson(coins),
+                null,
+                PlayModeTestHelpers.WorkJson(new[]
+                {
+                    PlayModeTestHelpers.WorkJobJson(PlayModeTestHelpers.WaterJobId, NabiId, 0, 0),
+                    PlayModeTestHelpers.WorkJobJson(PlayModeTestHelpers.RanchJobId, MochiId, 0, 0),
+                    PlayModeTestHelpers.WorkJobJson(PlayModeTestHelpers.GatherJobId, KkamiId, 0, 0),
+                }),
+                FarmSectionId,
+                PlayModeTestHelpers.FarmJson(
+                    0,
+                    PlayModeTestHelpers.PlotJson(FarmRegionId, _soil.x, _soil.y, CatnipCropId, 0, 1),
+                    PlayModeTestHelpers.PlotJson(FarmRegionId, _secondSoil.x, _secondSoil.y, CarrotCropId, 1, 0),
+                    PlayModeTestHelpers.PlotJson(FarmRegionId, _thirdSoil.x, _thirdSoil.y, NoCrop, 0, 0)),
+                QuestSectionId,
+                PlayModeTestHelpers.CompletedQuestJson(FirstDay),
+                RanchSectionId,
+                PlayModeTestHelpers.RanchJson(
+                    PlayModeTestHelpers.RanchAnimalJson(ThirdDay, 0, 0),
+                    PlayModeTestHelpers.RanchAnimalJson(ThirdDay, 0, 0),
+                    PlayModeTestHelpers.RanchAnimalJson(ThirdDay, 0, 0)));
         }
 
         // 디스크의 세이브에서 섹션들의 JSON 을 꺼낸다. 메모리의 SaveSystem 이 아니라 파일을 읽는다.

@@ -19,14 +19,20 @@ namespace CatGames.CatVillage.Tests
         private const string EconomySectionId = "economy";
 
         // 새 게임의 골든. 이 글자가 바뀌면 이미 저장된 파일을 읽지 못한다.
-        private const string NewGameWorkText = "{\"_jobs\":[{\"_jobId\":\"Water\",\"_residentId\":\"\",\"_workedDay\":0,\"_unpaidDay\":0}],\"_crate\":[]}";
+        private const string NewGameWorkText = "{\"_jobs\":[{\"_jobId\":\"Water\",\"_residentId\":\"\",\"_workedDay\":0,\"_unpaidDay\":0},{\"_jobId\":\"Ranch\",\"_residentId\":\"\",\"_workedDay\":0,\"_unpaidDay\":0},{\"_jobId\":\"Gather\",\"_residentId\":\"\",\"_workedDay\":0,\"_unpaidDay\":0}],\"_crate\":[]}";
 
         // 주민의 표에 없는 id.
         private const string UnknownResidentId = "Bob";
 
         // 일의 번호 (창의 줄)와 주민의 열.
         private const int WaterJob = 0;
+        private const int GatherJob = 2;
         private const int NabiColumn = 1;
+
+        // 받는 상자에 심는 수와 그때 창에 적히는 글자.
+        private const int CrateEggCount = 2;
+        private const int CrateMinnowCount = 4;
+        private const string SixInCrateText = "Box 6/60";
 
         private const int FirstDay = 1;
         private const int SecondDay = 2;
@@ -146,6 +152,41 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(SecondDay, saved.WorkedDay, "일한 날");
             Assert.AreEqual(FirstDay, saved.UnpaidDay, "재화가 모자랐던 날");
             Assert.AreEqual(WorkStatus.DayOff, Work.GetStatus(WaterJob), "어제 일한 일의 오늘의 상태");
+        }
+
+        [UnityTest]
+        public IEnumerator Relaunch_CrateContents_Survive()
+        {
+            yield return LoadBoard(PlayModeTestHelpers.WorkJson(
+                null,
+                PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.EggItemId, CrateEggCount),
+                PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.MinnowItemId, CrateMinnowCount)));
+            Assert.AreEqual(CrateEggCount, Work.CountInCrate(PlayModeTestHelpers.EggItemId), "전제: 심은 상자가 읽혔다");
+
+            // 내용이 직전 저장과 같으면 SaveNow 는 false 다 (파일을 새로 쓴 때만 true). 파일의 내용은 어느 쪽이든 지금 상태다.
+            Saver.SaveNow();
+            yield return Relaunch(SceneNames.Game);
+
+            Assert.AreEqual(CrateEggCount, Work.CountInCrate(PlayModeTestHelpers.EggItemId), "껐다 켜니 상자의 Egg 가 달라졌다");
+            Assert.AreEqual(CrateMinnowCount, Work.CountInCrate(PlayModeTestHelpers.MinnowItemId), "껐다 켜니 상자의 Minnow 가 달라졌다");
+            Assert.AreEqual(CrateEggCount + CrateMinnowCount, Work.CrateCount, "상자의 합");
+            yield return OpenWorkBoard();
+            Assert.AreEqual(SixInCrateText, WorkWindow.CrateText);
+            yield return CloseWorkBoard();
+        }
+
+        [UnityTest]
+        public IEnumerator Load_SameResidentOnTwoJobs_KeepsTheFirstJob()
+        {
+            // 한 주민은 많아야 한 일이다. 파일의 앞쪽이 이긴다.
+            yield return LoadBoard(PlayModeTestHelpers.WorkJson(new[]
+            {
+                PlayModeTestHelpers.WorkJobJson(PlayModeTestHelpers.WaterJobId, NabiId, 0, 0),
+                PlayModeTestHelpers.WorkJobJson(PlayModeTestHelpers.GatherJobId, NabiId, 0, 0),
+            }));
+
+            Assert.AreEqual(NabiId, Work.GetWorkerId(WaterJob), "앞의 일의 배정이 사라졌다");
+            Assert.AreEqual(string.Empty, Work.GetWorkerId(GatherJob), "한 주민이 두 일을 맡고 있다");
         }
 
         // [정지] 로 날 3 10:00, 집의 게시판 앞에서 시작한다. 재화 100, 시작 가방, 주민 셋 다 문턱의 호감도.
