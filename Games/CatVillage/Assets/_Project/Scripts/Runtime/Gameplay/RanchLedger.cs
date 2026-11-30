@@ -93,6 +93,21 @@ namespace CatGames.CatVillage.Gameplay
         /// <summary>놓여 있는 산출물을 주운 것으로 적는다. 없으면 false 이고 그대로다. day 가 1 보다 작으면 ArgumentOutOfRangeException.</summary>
         public bool Collect(int index, int day)
         {
+            if (!TakeProduct(index, day))
+            {
+                return false;
+            }
+
+            _collectedDays[index] = day;
+            return true;
+        }
+
+        /// <summary>
+        /// 놓여 있는 산출물을 거둔 것으로 적는다: Collect 와 같되 주운 날은 그대로 둔다 (플레이어가 주운 것이 아니다).
+        /// 없으면 false 이고 그대로다. day 가 1 보다 작으면 ArgumentOutOfRangeException.
+        /// </summary>
+        public bool TakeProduct(int index, int day)
+        {
             RequireIndex(index);
             RequireDay(day);
 
@@ -109,7 +124,6 @@ namespace CatGames.CatVillage.Gameplay
                 _tendedDays[index] = NoDay;
             }
 
-            _collectedDays[index] = day;
             return true;
         }
 

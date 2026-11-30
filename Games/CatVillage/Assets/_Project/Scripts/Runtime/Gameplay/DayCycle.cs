@@ -13,14 +13,14 @@ namespace CatGames.CatVillage.Gameplay
 {
     /// <summary>
     /// 하루를 맡는다. 시계를 돌리고, 하루의 끝에 닿으면 재우고, 앱을 꺼 둔 사이에 지난 날을 넘긴다.
-    /// 시계를 멈추고 입력을 잠그는 여섯 흐름(잠, 그동안, 가게, 대화, 게시판, 부엌)을 한 번에 하나씩 실행한다.
+    /// 시계를 멈추고 입력을 잠그는 일곱 흐름(잠, 그동안, 가게, 대화, 게시판, 부엌, 일꾼 게시판)을 한 번에 하나씩 실행한다.
     /// </summary>
     public sealed class DayCycle : MonoBehaviour, ISaveable
     {
         private const string SaveSectionId = "clock";
         private const int SaveSectionVersion = 1;
 
-        // 흐름에 넘기는 수. 잠은 "강제인가"(0 이 아니면 강제), 그동안과 건너뛰기는 넘길 날 수, 가게와 게시판과 부엌은 쓰지 않는다. 대화는 주민의 번호 (모르는 id 는 -1).
+        // 흐름에 넘기는 수. 잠은 "강제인가"(0 이 아니면 강제), 그동안과 건너뛰기는 넘길 날 수, 가게와 게시판과 부엌과 일꾼 게시판은 쓰지 않는다. 대화는 주민의 번호 (모르는 id 는 -1).
         private const int NoArgument = 0;
         private const int ForcedArgument = 1;
 
@@ -35,6 +35,7 @@ namespace CatGames.CatVillage.Gameplay
         [SerializeField] private SeasonSettings _seasons;
         [SerializeField] private QuestController _quests;
         [SerializeField] private CookingController _cooking;
+        [SerializeField] private WorkController _work;
 
         private EventBus _bus;
         private SaveSystem _saves;
@@ -49,7 +50,7 @@ namespace CatGames.CatVillage.Gameplay
         /// <summary>자정부터 센 분.</summary>
         public int MinuteOfDay => _clock.MinuteOfDay;
 
-        /// <summary>잠·그동안·가게·대화·게시판·부엌의 흐름이 시작된 순간부터 끝날 때까지 true. 이 동안 시계가 멈추고 입력이 잠긴다.</summary>
+        /// <summary>잠·그동안·가게·대화·게시판·부엌·일꾼 게시판의 흐름이 시작된 순간부터 끝날 때까지 true. 이 동안 시계가 멈추고 입력이 잠긴다.</summary>
         public bool IsBusy => _isBusy;
 
         public string SaveId => SaveSectionId;
@@ -78,6 +79,7 @@ namespace CatGames.CatVillage.Gameplay
             _bus.Subscribe<TalkRequested>(OnTalkRequested);
             _bus.Subscribe<BoardRequested>(OnBoardRequested);
             _bus.Subscribe<KitchenRequested>(OnKitchenRequested);
+            _bus.Subscribe<WorkBoardRequested>(OnWorkBoardRequested);
         }
 
         private void Start()
@@ -97,6 +99,7 @@ namespace CatGames.CatVillage.Gameplay
             _bus.Unsubscribe<TalkRequested>(OnTalkRequested);
             _bus.Unsubscribe<BoardRequested>(OnBoardRequested);
             _bus.Unsubscribe<KitchenRequested>(OnKitchenRequested);
+            _bus.Unsubscribe<WorkBoardRequested>(OnWorkBoardRequested);
         }
 
         private void OnDestroy()
@@ -107,7 +110,7 @@ namespace CatGames.CatVillage.Gameplay
         /// <summary>
         /// 실제 시간을 흘린다. Update 가 매 프레임 Time.deltaTime 으로 부르는 것과 같은 경로이고 테스트가 시간을 넘길 때도 쓴다.
         /// 먼저 실제 시각의 틈을 본다. 넘길 날이 대기 중이고 한가하면 그 날들을 넘기고 돌아간다.
-        /// 흐름(잠, 그동안, 가게, 대화, 게시판, 부엌)이나 지역 전환 중에는 그 밖의 일을 하지 않는다. 하루의 끝에 닿아 있으면 강제 취침을 요청한다.
+        /// 흐름(잠, 그동안, 가게, 대화, 게시판, 부엌, 일꾼 게시판)이나 지역 전환 중에는 그 밖의 일을 하지 않는다. 하루의 끝에 닿아 있으면 강제 취침을 요청한다.
         /// </summary>
         public void Advance(float seconds)
         {
@@ -226,6 +229,11 @@ namespace CatGames.CatVillage.Gameplay
             TryBeginFlow(Flow.Kitchen, NoArgument);
         }
 
+        private void OnWorkBoardRequested(WorkBoardRequested message)
+        {
+            TryBeginFlow(Flow.Work, NoArgument);
+        }
+
         // 잠그는 곳은 여기 하나다. 확인과 잠금 사이에 await 가 없어 두 흐름이 함께 뜰 수 없다.
         // 다른 흐름이나 지역 전환 중이면 요청을 버린다 (줄 세우지 않는다).
         private bool TryBeginFlow(Flow flow, int argument)
@@ -244,7 +252,7 @@ namespace CatGames.CatVillage.Gameplay
             return true;
         }
 
-        // 여섯 흐름의 공통 진입점. 핸들러 다섯과 Advance 가 같은 길로 시작하고 누구도 끝을 기다릴 수 없어 값을 돌려주지 않는다.
+        // 일곱 흐름의 공통 진입점. 핸들러 여섯과 Advance 가 같은 길로 시작하고 누구도 끝을 기다릴 수 없어 값을 돌려주지 않는다.
         // 그래서 예외는 전부 여기서 잡아 기록한다. TryBeginFlow 만 부른다. 다른 곳에서 부르면 잠그지 않은 흐름이 생긴다.
         private async void RunFlow(Flow flow, int argument)
         {
@@ -277,6 +285,10 @@ namespace CatGames.CatVillage.Gameplay
                     case Flow.Kitchen:
                         // Close 가 눌릴 때까지 기다린다. 조리는 그 사이에 CookingController 가 버스로 받는다.
                         await _cooking.ShowKitchenAsync(token);
+                        break;
+                    case Flow.Work:
+                        // Close 가 눌릴 때까지 기다린다. 배정은 그 사이에 WorkController 가 버스로 받는다.
+                        await _work.ShowBoardAsync(token);
                         break;
                 }
             }
@@ -398,6 +410,7 @@ namespace CatGames.CatVillage.Gameplay
             Talk,
             Board,
             Kitchen,
+            Work,
         }
     }
 }

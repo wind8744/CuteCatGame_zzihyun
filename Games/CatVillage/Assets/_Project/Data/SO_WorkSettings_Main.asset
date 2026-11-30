@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4cd43cb9eb46e437bbdf24ad644374fe, type: 3}
+  m_Name: SO_WorkSettings_Main
+  m_EditorClassIdentifier: CatGames.CatVillage::CatGames.CatVillage.Data.WorkSettings
+  _minFriendshipLevel: 2
+  _workers:
+  - {fileID: 11400000, guid: d27da52de1cd2433daf9122e5527145c, type: 2}
+  - {fileID: 11400000, guid: 3f25b45db834c44e1bbedb643dafd679, type: 2}
+  - {fileID: 11400000, guid: 7753a20dddc1147199dc2be1c64a8662, type: 2}
+  _jobs: 00000000i
+  _wages: 1e000000i
+  _crateCapacity: 60
+  _wild: {fileID: 11400000, guid: 0fe4531e303b04555a693727b0d6eb5a, type: 2}
+  _fishRegionIds:
+  - Village
+  - Farm
+  _fishPerDay: 6
+  _firstFishMinute: 420
+  _fishMinuteStep: 120
+  _forageSpotCount: 4

@@ -21,6 +21,7 @@ namespace CatGames.CatVillage.Editor
     /// 의뢰와 목장의 것은 축사의 산출물(달걀, 우유)의 아이템과 아이콘, 의뢰 묶음(SO_Quest_Barn), 마을의 의뢰 게시판과 게시판 창이다 (PlaceholderRanch).
     /// 목장 지역(Ranch)과 농장의 막힌 길, 동물의 종과 자리(SO_Animal_*, SO_RanchSettings_Main), 동물과 하트의 그림, Game 씬의 목장 주인도 여기서 만든다.
     /// 요리의 것은 요리 여섯의 아이템과 아이콘, 레시피 여섯과 요리의 수치, 집의 화덕과 요리 창, 먹은 표시다 (PlaceholderCooking).
+    /// 일꾼의 것은 일과 일당, 일꾼이 될 주민, 받는 상자의 상한, 채집 일꾼의 하루치의 수치다 (PlaceholderWork).
     /// 다시 실행하면 같은 경로의 에셋을 덮어쓴다. 씬이나 프리팹을 손으로 고치기 시작하면 이 빌더로 다시 만들지 않는다.
     /// </summary>
     public static class PlaceholderWorldBuilder
@@ -45,8 +46,8 @@ namespace CatGames.CatVillage.Editor
         private const float SleepFadeSeconds = 0.6f;
         private const int MinutesPerHour = 60;
 
-        // 앱을 꺼 둔 동안 한꺼번에 넘기는 날의 상한.
-        private const int MaxAwayDays = 3;
+        // 앱을 꺼 둔 동안 한꺼번에 넘기는 날의 상한. 일꾼의 받는 상자의 검증도 쓴다.
+        internal const int MaxAwayDays = 3;
 
         // 앱을 꺼 둔 동안 하루가 넘어가는 데 걸리는 실제 시간 (초). 30분이다.
         // 깨어 있는 하루(9분)보다 길게 둔다: 잠깐 다른 앱을 보거나 통화하고 돌아왔을 때 하루가 넘어가 있지 않게 한다.
@@ -70,6 +71,7 @@ namespace CatGames.CatVillage.Editor
             PlaceholderWilds.Validate(specs);
             PlaceholderRanch.Validate(specs);
             PlaceholderCooking.Validate();
+            PlaceholderWork.Validate(specs);
 
             EnsureFolder(PlaceholderArt.TileSpritesFolder);
             EnsureFolder(PlaceholderArt.CatSpritesFolder);
@@ -117,6 +119,9 @@ namespace CatGames.CatVillage.Editor
 
             // 주민 정의는 아이템과 지역 정의를 가리킨다. 둘이 만들어진 뒤에 만든다.
             PlaceholderResidents.BuildDataAssets();
+
+            // 일꾼의 수치는 주민 정의와 낚시·채집의 표를 가리킨다. 둘이 만들어진 뒤, 씬보다 먼저 만든다.
+            PlaceholderWork.BuildDataAssets();
             BuildPlayerPrefab(catSprite);
             AssetDatabase.SaveAssets();
 
