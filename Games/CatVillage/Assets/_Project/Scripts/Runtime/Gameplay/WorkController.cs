@@ -13,7 +13,7 @@ namespace CatGames.CatVillage.Gameplay
 {
     /// <summary>
     /// 세이브 섹션 "work" 의 주인. 주민에게 일을 맡기고 그만두게 하고, 일꾼 창의 내용을 밀어 넣고, 새 날이 시작될 때마다 맡긴 일의 하루치를 치른다
-    /// (할 일이 있고 일당을 낼 수 있을 때만 일하고 일당이 나간다). 깨어서 맞은 날과 자리를 비운 사이의 날을 가리지 않는다.
+    /// (할 일이 있고 일당을 낼 수 있을 때만 일하고 일당이 나간다). 일꾼이 가져온 것은 받는 상자에 쌓이고 창의 Take 가 가방으로 옮긴다. 깨어서 맞은 날과 자리를 비운 사이의 날을 가리지 않는다.
     /// 맡기는 것은 호감도가 문턱 이상인 주민에게만 된다. 맡긴 날에는 아무 일도 없다 (일은 다음 날 아침부터다).
     /// 규칙은 WorkRoster 가, 복원 검증은 WorkSaveCodec 이 갖는다. 창은 일도 주민도 모른다. 창에서 오는 것은 줄과 열의 번호다.
     /// </summary>
@@ -21,15 +21,21 @@ namespace CatGames.CatVillage.Gameplay
     {
         private const string SaveSectionId = "work";
         private const int SaveSectionVersion = 1;
+        private const string BroughtLabel = "Workers brought";
         private const string WagesLabel = "Wages";
         private const string SkippedLabel = "Skipped (no coins)";
 
-        // 정산에서 두 줄의 순서 값. 출하·수입의 줄(10) 아래다. 사이의 11 은 일꾼이 가져온 것의 줄 자리다.
+        // 정산에서 세 줄의 순서 값. 출하·수입의 줄(10) 아래다.
+        private const int BroughtLineOrder = 11;
         private const int WagesLineOrder = 12;
         private const int SkippedLineOrder = 13;
 
         // 아직 날짜를 듣지 못했다는 표시. 날짜는 1 부터 센다.
         private const int NoDay = 0;
+
+        // 동물 하나에서 거두는 수와 채집 일꾼이 한 자리에서 가져오는 수.
+        private const int TakenPerAnimal = 1;
+        private const int GatheredPerSlot = 1;
 
         [SerializeField] private WorkSettings _settings;
         [SerializeField] private ItemCatalog _catalog;
@@ -38,6 +44,8 @@ namespace CatGames.CatVillage.Gameplay
         [SerializeField] private SeasonSettings _seasons;
         [SerializeField] private FarmController _farm;
         [SerializeField] private EconomyController _economy;
+        [SerializeField] private RanchController _ranch;
+        [SerializeField] private InventoryController _inventory;
 
         private EventBus _bus;
         private SaveSystem _saves;
@@ -56,6 +64,9 @@ namespace CatGames.CatVillage.Gameplay
 
         /// <summary>일꾼이 될 수 있는 주민의 수 (창의 버튼 열 수).</summary>
         public int WorkerCount => _roster.WorkerCount;
+
+        /// <summary>받는 상자에 든 아이템의 합.</summary>
+        public int CrateCount => _roster.CrateCount;
 
         public string SaveId => SaveSectionId;
 
@@ -92,6 +103,7 @@ namespace CatGames.CatVillage.Gameplay
             _bus.Subscribe<WorkAssignRequested>(OnWorkAssignRequested);
             _bus.Subscribe<ClockChanged>(OnClockChanged);
             _bus.Subscribe<DayStarted>(OnDayStarted);
+            _bus.Subscribe<WorkTakeRequested>(OnWorkTakeRequested);
         }
 
         private void Start()
@@ -116,6 +128,7 @@ namespace CatGames.CatVillage.Gameplay
             _bus.Unsubscribe<WorkAssignRequested>(OnWorkAssignRequested);
             _bus.Unsubscribe<ClockChanged>(OnClockChanged);
             _bus.Unsubscribe<DayStarted>(OnDayStarted);
+            _bus.Unsubscribe<WorkTakeRequested>(OnWorkTakeRequested);
         }
 
         private void OnDestroy()
@@ -157,6 +170,12 @@ namespace CatGames.CatVillage.Gameplay
             return status;
         }
 
+        /// <summary>받는 상자에 든 그 아이템의 수.</summary>
+        public int CountInCrate(string itemId)
+        {
+            return _roster.CountInCrate(itemId);
+        }
+
         /// <summary>
         /// 그 주민이 그 일을 맡고 있으면 그만두게 하고, 아니면 맡긴다 (그 주민이 하던 다른 일은 비고, 그 일을 하던 다른 주민은 풀린다).
         /// 맡기는 것은 호감도가 문턱 이상인 주민과 열린 일에만 된다. 그만두게 하기는 언제나 된다. 창이 닫혀 있어도 된다.
@@ -192,9 +211,67 @@ namespace CatGames.CatVillage.Gameplay
         /// <summary>일꾼 창을 지금의 배정으로 채워 띄우고 닫힐 때까지 기다린다. DayCycle 의 흐름만 부른다 (잠근 뒤에).</summary>
         public async Awaitable ShowBoardAsync(CancellationToken cancellationToken)
         {
-            // 열 때마다 채운다. 닫힌 사이에 날과 호감도가 바뀐다.
+            // 열 때마다 채운다. 닫힌 사이에 날과 호감도와 상자가 바뀐다.
             Refresh();
             await _panel.ShowAsync(cancellationToken);
+        }
+
+        /// <summary>
+        /// 받는 상자의 것을 가방에 들어가는 만큼 옮긴다 (항목의 순서대로, 항목마다 들어가는 가장 큰 수). 옮긴 수를 돌려준다.
+        /// 옮겼으면 WorkCrateTaken 을, 상자에 든 것이 있는데 하나도 못 옮겼으면 InventoryFull 을 낸다. 빈 상자면 아무것도 하지 않는다.
+        /// </summary>
+        public int TakeAll()
+        {
+            // 여기부터 끝까지 await 가 없다. 가방에 들어간 수만큼만 상자에서 뺀다 (아이템이 생기지도 사라지지도 않는다).
+            int moved = 0;
+            int i = 0;
+            while (i < _roster.CrateEntryCount)
+            {
+                string id = _roster.GetCrateItemId(i);
+                int count = _roster.GetCrateCount(i);
+
+                // 복원이 모르는 아이템을 걸렀으므로 오지 않는 길이다.
+                if (!_catalog.TryGetItem(id, out ItemDefinition item))
+                {
+                    i++;
+                    continue;
+                }
+
+                // 들어가는 가장 큰 수. 가방은 "전부 들어가는가"만 답하므로 하나씩 줄여 가며 묻는다 (많아야 상자의 상한 번).
+                int take = count;
+                while (take > 0 && !_inventory.CanAdd(item, take))
+                {
+                    take--;
+                }
+
+                if (take == 0)
+                {
+                    i++;
+                    continue;
+                }
+
+                _inventory.TryAdd(item, take);
+                _roster.RemoveFromCrate(i, take);
+                moved += take;
+
+                // 항목이 남았으면 다음으로 간다. 통째로 빠졌으면 다음 항목이 같은 번호로 온다.
+                if (take < count)
+                {
+                    i++;
+                }
+            }
+
+            if (moved > 0)
+            {
+                _bus.Publish(new WorkCrateTaken(moved));
+            }
+            else if (_roster.CrateCount > 0)
+            {
+                _bus.Publish(new InventoryFull());
+            }
+
+            Refresh();
+            return moved;
         }
 
         public string CaptureState()
@@ -232,9 +309,14 @@ namespace CatGames.CatVillage.Gameplay
             return _residents.GetLevel(_workerIds[worker]) >= _settings.MinFriendshipLevel;
         }
 
-        // 그 일을 지금 맡길 수 있는가. 지금의 일은 전부 언제나 열려 있다.
+        // 그 일을 지금 맡길 수 있는가. 동물 돌보기는 축사가 되살아난 뒤에만 열린다.
         private bool IsJobOpen(int job)
         {
+            if (_settings.GetJob(job) == WorkJob.Ranch)
+            {
+                return _ranch != null && _ranch.IsOpen;
+            }
+
             return true;
         }
 
@@ -259,9 +341,31 @@ namespace CatGames.CatVillage.Gameplay
                 case WorkJob.Water:
                     // 비 오는 날인가는 날짜로 묻는다. 밭이 비로 이미 젖었는지에 기대면 같은 이벤트를 듣는 밭과의 순서가 결과를 바꾼다.
                     return _seasons.GetWeather(day) != Weather.Rain && _farm.DryPlotCount > 0;
+                case WorkJob.Ranch:
+                    // 상자가 가득 차면 거둘 수 없으니 통째로 쉰다 (돌보지도 않는다).
+                    return _ranch.IsOpen && _ranch.AnimalCount > 0 && _roster.CrateRoom > 0;
+                case WorkJob.Gather:
+                    return _roster.CrateRoom > 0 && CountGather(day) > 0;
                 default:
                     return false;
             }
+        }
+
+        // 그날 채집 일꾼의 자리 가운데 무엇인가 나는 자리의 수. 계절은 그날의 것이다 (날짜에서 나온다).
+        private int CountGather(int day)
+        {
+            Season season = _seasons.GetSeason(day);
+            int slotCount = _settings.GatherSlotCount;
+            int count = 0;
+            for (int slot = 0; slot < slotCount; slot++)
+            {
+                if (_settings.GetGatherItem(slot, day, season) != null)
+                {
+                    count++;
+                }
+            }
+
+            return count;
         }
 
         // 그 일을 한다. 받는 상자로 가져온 아이템의 수를 돌려준다.
@@ -272,9 +376,58 @@ namespace CatGames.CatVillage.Gameplay
                 case WorkJob.Water:
                     _farm.WaterAll();
                     return 0;
+                case WorkJob.Ranch:
+                    return DoRanchWork(day);
+                case WorkJob.Gather:
+                    return DoGatherWork(day);
                 default:
                     return 0;
             }
+        }
+
+        // 동물마다 번호 순서로: 어제의 돌봄이 낸 것을 상자로 옮기고 오늘 돌본 것으로 적는다. 날짜는 인자의 것이다 (목장의 주인이 아는 날짜는 옛것일 수 있다).
+        private int DoRanchWork(int day)
+        {
+            int brought = 0;
+            int animalCount = _ranch.AnimalCount;
+            for (int i = 0; i < animalCount; i++)
+            {
+                // 거두기 전에 자리를 본다 (거둔 것은 되돌릴 수 없다). 자리가 없어 못 거둔 것은 땅에 남는다.
+                if (_roster.CrateRoom > 0 && _ranch.TakeProductOn(i, day, out ItemDefinition product))
+                {
+                    _roster.AddToCrate(product.Id, TakenPerAnimal);
+                    brought++;
+                }
+
+                _ranch.TendOn(i, day);
+            }
+
+            return brought;
+        }
+
+        // 자리의 순서대로 그날 난 것을 상자에 넣는다. 가득 차면 그만둔다 (앞의 자리부터 들어가는 만큼만).
+        private int DoGatherWork(int day)
+        {
+            int brought = 0;
+            Season season = _seasons.GetSeason(day);
+            int slotCount = _settings.GatherSlotCount;
+            for (int slot = 0; slot < slotCount; slot++)
+            {
+                ItemDefinition item = _settings.GetGatherItem(slot, day, season);
+                if (item == null)
+                {
+                    continue;
+                }
+
+                if (_roster.AddToCrate(item.Id, GatheredPerSlot) == 0)
+                {
+                    break;
+                }
+
+                brought++;
+            }
+
+            return brought;
         }
 
         // 새 날의 하루치. 일의 순서대로, 일마다 (맡은 주민이 있다, 할 일이 있다, 재화가 일당 이상이다) 일 때만 일하고 일당이 나간다.
@@ -325,6 +478,11 @@ namespace CatGames.CatVillage.Gameplay
             }
 
             // 0 이면 그 줄을 내지 않는다. 비운 날들의 것은 같은 정산에서 합쳐진다.
+            if (brought > 0)
+            {
+                summary.AddCount(BroughtLabel, brought, BroughtLineOrder);
+            }
+
             if (wages > 0)
             {
                 summary.AddCount(WagesLabel, wages, WagesLineOrder);
@@ -367,6 +525,11 @@ namespace CatGames.CatVillage.Gameplay
         private void OnWorkAssignRequested(WorkAssignRequested message)
         {
             Toggle(message.JobIndex, message.WorkerIndex);
+        }
+
+        private void OnWorkTakeRequested(WorkTakeRequested message)
+        {
+            TakeAll();
         }
 
         // DayCycle 이 날짜를 넘긴 직후, 저장 전에 부른다. 날짜는 이 메시지의 것을 쓴다 (비운 날들의 고리 안에서는 _day 가 옛 날짜다).

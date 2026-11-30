@@ -134,6 +134,46 @@ namespace CatGames.CatVillage.Gameplay
             return true;
         }
 
+        /// <summary>
+        /// 일꾼의 몫: 그날 그 동물의 놓인 산출물을 거둔다. 주운 날을 적지 않고 가방에 넣지도 않는다 (받는 쪽이 product 를 챙긴다). 지역을 보지 않는다.
+        /// 축사가 닫혀 있거나 놓인 것이 없거나 번호가 범위 밖이면 false 이고 product 는 null 이다.
+        /// </summary>
+        public bool TakeProductOn(int index, int day, out ItemDefinition product)
+        {
+            product = null;
+            if (!IsAnimal(index) || !IsOpen)
+            {
+                return false;
+            }
+
+            if (!_ledger.TakeProduct(index, day))
+            {
+                return false;
+            }
+
+            // 그림은 마지막으로 들은 날짜로 그린다. 날이 넘어가는 중이면 뒤따르는 ClockChanged 가 새 날짜로 다시 그린다.
+            product = _settings.GetAnimal(index).Product;
+            Paint();
+            return true;
+        }
+
+        /// <summary>일꾼의 몫: 그 동물을 그날 돌본 것으로 적는다. 지역을 보지 않는다. 축사가 닫혀 있거나 이미 그날 돌봤거나 번호가 범위 밖이면 false.</summary>
+        public bool TendOn(int index, int day)
+        {
+            if (!IsAnimal(index) || !IsOpen)
+            {
+                return false;
+            }
+
+            if (!_ledger.Tend(index, day))
+            {
+                return false;
+            }
+
+            Paint();
+            return true;
+        }
+
         public string CaptureState()
         {
             return JsonUtility.ToJson(RanchSaveCodec.Capture(_ledger));

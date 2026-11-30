@@ -200,6 +200,12 @@ namespace CatGames.CatVillage.Editor
         private const float WorkCellPitch = 250f;
         private const float WorkCellWidth = 230f;
         private const float WorkCellHeight = 100f;
+
+        // 일꾼 창에서 맡지 않은 이름 버튼의 바탕. 줄의 판 (255, 250, 240) 보다 조금 어두운 크림색이라 버튼의 테두리가 보인다.
+        // Color32 는 const 가 될 수 없어 성분을 상수로 둔다.
+        private const byte WorkCellIdleRed = 240;
+        private const byte WorkCellIdleGreen = 226;
+        private const byte WorkCellIdleBlue = 196;
         private const float WorkStatusX = 580f;
         private const float WorkStatusWidth = 230f;
         private const float WorkStatusHeight = 80f;
@@ -556,6 +562,8 @@ namespace CatGames.CatVillage.Editor
             SetObject(workController, "_seasons", seasons);
             SetObject(workController, "_farm", farm);
             SetObject(workController, "_economy", economy);
+            SetObject(workController, "_ranch", ranchController);
+            SetObject(workController, "_inventory", inventory);
 
             SetObject(ranchController, "_settings", ranchSettings);
             SetObject(ranchController, "_world", worldController);
@@ -1269,6 +1277,7 @@ namespace CatGames.CatVillage.Editor
         {
             var textColor = new Color32(92, 64, 51, 255);
             var plateColor = new Color32(255, 250, 240, 255);
+            var cellIdleColor = new Color32(WorkCellIdleRed, WorkCellIdleGreen, WorkCellIdleBlue, 255);
             PlaceholderWork.JobSpec[] jobs = PlaceholderWork.CreateAllJobs();
             string[] workerIds = PlaceholderWork.CreateWorkerIds();
 
@@ -1355,6 +1364,7 @@ namespace CatGames.CatVillage.Editor
                     string workerLabel = c < workerIds.Length ? workerIds[c] : string.Empty;
                     Button cell = CreateButton(row.transform, WorkCellNamePrefix + c, workerLabel,
                         new Vector2(WorkFirstCellX + WorkCellPitch * c, 0f), new Vector2(WorkCellWidth, WorkCellHeight));
+                    cell.targetGraphic.color = cellIdleColor;
                     cellButtons.Add(cell);
                     cellImages.Add(cell.targetGraphic);
                     cellLabels.Add(cell.GetComponentInChildren<TextMeshProUGUI>(true));
@@ -1382,8 +1392,8 @@ namespace CatGames.CatVillage.Editor
             SetObjectArray(panel, "_cellImages", cellImages);
             SetObjectArray(panel, "_cellLabels", cellLabels);
 
-            // 맡지 않은 버튼은 버튼의 바탕 그대로, 맡은 주민의 버튼은 강조색이다.
-            SetColor(panel, "_idleColor", new Color32(255, 250, 240, 255));
+            // 맡지 않은 버튼은 줄의 판과 구분되는 크림색, 맡은 주민의 버튼은 강조색이다.
+            SetColor(panel, "_idleColor", cellIdleColor);
             SetColor(panel, "_assignedColor", new Color32(AccentRed, AccentGreen, AccentBlue, 255));
 
             contentObject.SetActive(false);

@@ -9,7 +9,7 @@ using TMPro;
 namespace CatGames.CatVillage.UI
 {
     /// <summary>
-    /// 핫바 위에 잠깐 뜨는 안내. 가방이 가득 차 넣지 못했을 때(수확, 구매), 출하했을 때, 지금 계절에 심을 수 없는 씨앗을 썼을 때, 물고기를 잡았거나 놓쳤을 때, 요리를 만들었을 때, 먹었을 때, 비싼 요리를 먹기 전에 한 번 더 물을 때, 일을 맡겼을 때 글자를 보이고, 실제 시간으로 잰 뒤 숨긴다.
+    /// 핫바 위에 잠깐 뜨는 안내. 가방이 가득 차 넣지 못했을 때(수확, 구매), 출하했을 때, 지금 계절에 심을 수 없는 씨앗을 썼을 때, 물고기를 잡았거나 놓쳤을 때, 요리를 만들었을 때, 먹었을 때, 비싼 요리를 먹기 전에 한 번 더 물을 때, 일을 맡겼을 때, 받는 상자의 것을 가방에 넣었을 때 글자를 보이고, 실제 시간으로 잰 뒤 숨긴다.
     /// 이 컴포넌트는 늘 켜져 버스를 듣고, 글자가 든 판만 켰다 끈다.
     /// </summary>
     public sealed class NoticeHud : MonoBehaviour
@@ -28,6 +28,7 @@ namespace CatGames.CatVillage.UI
         private const string AlreadyFedText = "Already ate today";
         private const string EatConfirmText = "Tap again to eat";
         private const string WorkerHiredText = "Starts tomorrow";
+        private const string CrateTakenPrefix = "Got ";
 
         [SerializeField] private GameObject _plate;
         [SerializeField] private TMP_Text _label;
@@ -60,6 +61,7 @@ namespace CatGames.CatVillage.UI
             _bus.Subscribe<AlreadyFed>(OnAlreadyFed);
             _bus.Subscribe<EatConfirmNeeded>(OnEatConfirmNeeded);
             _bus.Subscribe<WorkerHired>(OnWorkerHired);
+            _bus.Subscribe<WorkCrateTaken>(OnWorkCrateTaken);
         }
 
         private void Update()
@@ -81,6 +83,7 @@ namespace CatGames.CatVillage.UI
             _bus.Unsubscribe<AlreadyFed>(OnAlreadyFed);
             _bus.Unsubscribe<EatConfirmNeeded>(OnEatConfirmNeeded);
             _bus.Unsubscribe<WorkerHired>(OnWorkerHired);
+            _bus.Unsubscribe<WorkCrateTaken>(OnWorkCrateTaken);
         }
 
         /// <summary>
@@ -178,6 +181,12 @@ namespace CatGames.CatVillage.UI
         private void OnWorkerHired(WorkerHired message)
         {
             Show(WorkerHiredText);
+        }
+
+        // Take 한 번마다 온다 (하나도 못 옮겼으면 오지 않는다). 글자를 여기서 만든다.
+        private void OnWorkCrateTaken(WorkCrateTaken message)
+        {
+            Show(CrateTakenPrefix + message.Count.ToString(CultureInfo.InvariantCulture));
         }
 
         // 글자 -> 판 켜기 -> 남은 시간. 떠 있는 중에 다시 오면 글자를 바꾸고 시간을 처음부터 다시 잰다.

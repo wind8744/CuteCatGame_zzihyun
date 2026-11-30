@@ -33,12 +33,15 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string NabiId = "Nabi";
         private const string KkamiId = "Kkami";
 
-        // 에셋에 든 일: 물 주기 하나.
-        private const int JobCount = 1;
+        // 에셋에 든 일: 물 주기, 동물 돌보기, 낚시와 채집. 이 순서가 창의 줄이고 하루치의 순서다.
+        private const int JobCount = 3;
         private const string WaterJobId = "Water";
+        private const string RanchJobId = "Ranch";
+        private const string GatherJobId = "Gather";
         private const int WaterWage = 30;
+        private const int RanchWage = 60;
+        private const int GatherWage = 40;
         private const int MaxWage = 999;
-        private const int NoJobIndex = -1;
 
         // 받는 상자: 자고 끈 뒤 상한(사흘)까지 비우면 아침이 넷이고, 아침마다 채집 자리 열과 동물 셋이다.
         private const int CrateCapacity = 60;
@@ -114,8 +117,15 @@ namespace CatGames.CatVillage.Editor.Tests
             Assert.AreEqual(WorkJob.Water, settings.GetJob(0), "일 0 의 종류");
             Assert.AreEqual(WaterWage, settings.GetWage(0), "일 0 의 일당");
             Assert.AreEqual(WaterJobId, settings.GetJobId(0), "일 0 의 id");
+            Assert.AreEqual(WorkJob.Ranch, settings.GetJob(1), "일 1 의 종류");
+            Assert.AreEqual(RanchWage, settings.GetWage(1), "일 1 의 일당");
+            Assert.AreEqual(RanchJobId, settings.GetJobId(1), "일 1 의 id");
+            Assert.AreEqual(WorkJob.Gather, settings.GetJob(2), "일 2 의 종류");
+            Assert.AreEqual(GatherWage, settings.GetWage(2), "일 2 의 일당");
+            Assert.AreEqual(GatherJobId, settings.GetJobId(2), "일 2 의 id");
             Assert.AreEqual(0, settings.IndexOfJob(WorkJob.Water), "물 주기의 번호");
-            Assert.AreEqual(NoJobIndex, settings.IndexOfJob(WorkJob.Ranch), "목록에 없는 일의 번호");
+            Assert.AreEqual(1, settings.IndexOfJob(WorkJob.Ranch), "동물 돌보기의 번호");
+            Assert.AreEqual(2, settings.IndexOfJob(WorkJob.Gather), "낚시와 채집의 번호");
 
             Assert.Throws<ArgumentOutOfRangeException>(() => settings.GetJob(-1));
             Assert.Throws<ArgumentOutOfRangeException>(() => settings.GetJob(JobCount));

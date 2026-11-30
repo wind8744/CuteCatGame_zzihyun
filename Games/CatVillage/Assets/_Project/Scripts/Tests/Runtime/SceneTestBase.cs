@@ -120,6 +120,9 @@ namespace CatGames.CatVillage.Tests
         // 일을 맡겼을 때의 안내. NoticeHud 의 글자와 같다.
         protected const string HiredText = "Starts tomorrow";
 
+        // 받는 상자의 것을 가방에 넣었을 때의 안내의 앞부분 (뒤에 옮긴 수가 붙는다). NoticeHud 의 글자와 같다.
+        protected const string GotPrefix = "Got ";
+
         private const int TestFrameRate = 60;
         private const string TestDevicePrefix = "Test";
 
@@ -813,6 +816,12 @@ namespace CatGames.CatVillage.Tests
         protected static void RequestAssign(int job, int worker)
         {
             Services.Get<EventBus>().Publish(new WorkAssignRequested(job, worker));
+        }
+
+        /// <summary>받는 상자의 것을 가방에 넣어 달라고 요청한다 (창의 Take 를 누른 것과 같다): 버스에 WorkTakeRequested 를 낸다. 창이 닫혀 있어도 낸다.</summary>
+        protected static void RequestTake()
+        {
+            Services.Get<EventBus>().Publish(new WorkTakeRequested());
         }
 
         /// <summary>
