@@ -4,7 +4,6 @@ using System.Globalization;
 using UnityEngine;
 using UnityEngine.TestTools;
 using CatGames.CatVillage.Core;
-using CatGames.CatVillage.Gameplay;
 using NUnit.Framework;
 
 namespace CatGames.CatVillage.Tests
@@ -221,6 +220,9 @@ namespace CatGames.CatVillage.Tests
             }
 
             Assert.AreEqual(CoinsAfterOneWage, Economy.Coins, "일당은 전액이다");
+
+            // 일하면서 상자를 가득 채운 날은 일한 날이다. 상자가 가득 찼다는 상태는 쉰 일에만 붙는다.
+            Assert.AreEqual(WorkStatus.Worked, Work.GetStatus(RanchJob));
         }
 
         [UnityTest]

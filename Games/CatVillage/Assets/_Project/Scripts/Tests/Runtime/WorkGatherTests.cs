@@ -147,10 +147,24 @@ namespace CatGames.CatVillage.Tests
         [UnityTest]
         public IEnumerator Sleep_CrateFull_GatherRestsUnpaid()
         {
-            yield return LoadGather(
+            // 물 일꾼도 함께 둔다. 밭이 비어 물 줄 것이 없으니 일당 없이 쉰다.
+            yield return LoadWork(
+                true,
+                PlayModeTestHelpers.HomeRegionId,
+                _boardFront,
                 ThirdDay,
+                null,
                 Coins(SeededCoins),
-                KkamiGather(PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.EggItemId, PlayModeTestHelpers.CrateCapacity)));
+                null,
+                PlayModeTestHelpers.WorkJson(
+                    new[]
+                    {
+                        PlayModeTestHelpers.WorkJobJson(PlayModeTestHelpers.WaterJobId, NabiId, 0, 0),
+                        PlayModeTestHelpers.WorkJobJson(PlayModeTestHelpers.GatherJobId, KkamiId, 0, 0),
+                    },
+                    PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.EggItemId, PlayModeTestHelpers.CrateCapacity)),
+                FarmSectionId,
+                PlayModeTestHelpers.FarmJson(0));
 
             yield return SleepToSummary();
             string body = SummaryPanel.BodyText;
@@ -160,6 +174,9 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(SeededCoins, Economy.Coins, "쉬었는데 일당이 나갔다");
             Assert.AreEqual(PlayModeTestHelpers.CrateCapacity, Work.CrateCount, "가득 찬 상자의 수가 바뀌었다");
             Assert.AreEqual(WorkStatus.BoxFull, Work.GetStatus(GatherJob));
+
+            // 받는 상자를 쓰지 않는 일은 상자가 가득 차도 여느 쉬는 날이다.
+            Assert.AreEqual(WorkStatus.DayOff, Work.GetStatus(WaterJob));
             StringAssert.DoesNotContain(WagesLabel, body);
             StringAssert.DoesNotContain(BroughtLabel, body);
         }
@@ -183,6 +200,9 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(PlayModeTestHelpers.CrateCapacity, Work.CrateCount, "받는 상자의 합");
             Assert.AreEqual(CoinsAfterOneWage, Economy.Coins, "일당은 전액이다");
             StringAssert.Contains(ThreeBroughtLine, body);
+
+            // 일하면서 상자를 가득 채운 날은 일한 날이다. 상자가 가득 찼다는 상태는 쉰 일에만 붙는다.
+            Assert.AreEqual(WorkStatus.Worked, Work.GetStatus(GatherJob));
         }
 
         [UnityTest]

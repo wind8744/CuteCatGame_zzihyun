@@ -37,6 +37,10 @@ namespace CatGames.CatVillage.Tests
         private const int MinnowMaxStack = 99;
         private const int MinnowsLeftInCrate = 2;
 
+        // 가방의 Egg 묶음: 최대 99 에서 아홉이 모자란 수. 상자의 둘이 다 들어간다.
+        private const int EggStackWithRoom = 90;
+        private const int EggStackAfterTake = 92;
+
         // 칸 0 만 비운 가방에서 그 칸.
         private const int FreeSlot = 0;
 
@@ -168,6 +172,55 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(MinnowsLeftInCrate, Work.CountInCrate(PlayModeTestHelpers.MinnowItemId), "상자의 Minnow");
             Assert.AreEqual(MinnowsLeftInCrate, Work.CrateCount, "상자의 합");
             Assert.AreEqual(GotPrefix + TwoTakenText, Notice.Text);
+
+            yield return CloseWorkBoard();
+        }
+
+        [UnityTest]
+        public IEnumerator Take_RoomOnlyForSecondEntry_SkipsFirstAndMovesSecond()
+        {
+            // 빈 칸이 없고 Minnow 묶음도 없다. 칸 0 의 Egg 묶음에만 자리가 있다.
+            yield return LoadCrate(
+                PlayModeTestHelpers.FullBagJson(
+                    Inventory.NoSelection,
+                    PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.EggItemId, EggStackWithRoom)),
+                KkamiGather(Minnows(FourMinnows), Eggs(TwoEggs)));
+            yield return OpenWorkBoard();
+
+            PlayModeTestHelpers.Click(WorkWindow, TakeButtonName);
+
+            // 안 들어가는 항목에서 멈추지 않는다. 건너뛰고 뒤의 항목을 옮긴다.
+            Assert.AreEqual(EggStackAfterTake, Bag.CountOf(PlayModeTestHelpers.EggItemId), "가방의 Egg");
+            Assert.AreEqual(0, Bag.CountOf(PlayModeTestHelpers.MinnowItemId), "자리가 없는데 Minnow 가 들어왔다");
+            Assert.AreEqual(FourMinnows, Work.CountInCrate(PlayModeTestHelpers.MinnowItemId), "못 옮긴 Minnow 가 상자에서 사라졌다");
+            Assert.AreEqual(0, Work.CountInCrate(PlayModeTestHelpers.EggItemId), "옮긴 Egg 가 상자에 남았다");
+            Assert.AreEqual(FourMinnows, Work.CrateCount, "상자의 합");
+            Assert.AreEqual(GotPrefix + TwoTakenText, Notice.Text);
+
+            yield return CloseWorkBoard();
+        }
+
+        [UnityTest]
+        public IEnumerator Take_FirstEntryFitsPartly_MovesPartAndThenTheNextEntry()
+        {
+            // 빈 칸이 없다. 칸 0 의 Minnow 묶음에 둘만, 칸 1 의 Egg 묶음에 아홉이 더 들어간다.
+            yield return LoadCrate(
+                PlayModeTestHelpers.FullBagJson(
+                    Inventory.NoSelection,
+                    PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.MinnowItemId, MinnowStackWithRoomForTwo),
+                    PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.EggItemId, EggStackWithRoom)),
+                KkamiGather(Minnows(FourMinnows), Eggs(TwoEggs)));
+            yield return OpenWorkBoard();
+
+            PlayModeTestHelpers.Click(WorkWindow, TakeButtonName);
+
+            // 일부만 들어간 항목은 남기고 뒤의 항목으로 간다.
+            Assert.AreEqual(MinnowMaxStack, Bag.CountOf(PlayModeTestHelpers.MinnowItemId), "가방의 Minnow");
+            Assert.AreEqual(EggStackAfterTake, Bag.CountOf(PlayModeTestHelpers.EggItemId), "가방의 Egg");
+            Assert.AreEqual(MinnowsLeftInCrate, Work.CountInCrate(PlayModeTestHelpers.MinnowItemId), "상자의 Minnow");
+            Assert.AreEqual(0, Work.CountInCrate(PlayModeTestHelpers.EggItemId), "옮긴 Egg 가 상자에 남았다");
+            Assert.AreEqual(TwoInBoxText, WorkWindow.CrateText);
+            Assert.AreEqual(GotPrefix + FourTakenText, Notice.Text);
 
             yield return CloseWorkBoard();
         }
