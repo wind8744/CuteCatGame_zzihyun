@@ -137,6 +137,10 @@ namespace CatGames.CatVillage.Tests
         protected const string BoughtText = "Bought!";
         protected const string CraftedText = "Crafted!";
 
+        // NoticeHud 가 집을 넓힐지 한 번 더 물을 때와 넓혔을 때 띄우는 글자와 같다.
+        protected const string ExpandConfirmText = "Tap again to expand";
+        protected const string HomeExpandedText = "Home expanded!";
+
         private const int TestFrameRate = 60;
         private const string TestDevicePrefix = "Test";
 

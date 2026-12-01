@@ -51,9 +51,8 @@ namespace CatGames.CatVillage.Tests
         private const string WidestCountText = "99/10";
         private const string WidestOrderText = "Make";
 
-        // 집을 넓힐 때의 안내 둘. 판에 들어가는지만 본다.
-        private const string ExpandAskNoticeText = "Tap again to expand";
-        private const string ExpandDoneNoticeText = "Home expanded!";
+        // 넓힌 집의 단계. 저장에 심는다.
+        private const int ExpandedLevel = 1;
 
         // 가장 길쭉한 화면(19.5:9)의 캔버스 높이와 가장 좁은 화면(4:3)의 캔버스 폭, 시계의 위 여백과 높이 (캔버스 단위).
         // 창의 윗변이 그 화면의 시계 아래에 놓이고 창의 폭이 그 화면에 들어가는지를 로컬 값으로 고정한다.
@@ -87,6 +86,11 @@ namespace CatGames.CatVillage.Tests
         private readonly Vector2Int _bottomRightFloor = new Vector2Int(7, 1);
         private readonly Vector2Int _topLeftFloor = new Vector2Int(2, 5);
         private readonly Vector2Int _topRightFloor = new Vector2Int(7, 5);
+
+        // 넓힌 집의 새 방의 두 구석과, 처음 집의 동쪽 벽이던 칸.
+        private readonly Vector2Int _newRoomBottomRight = new Vector2Int(11, 1);
+        private readonly Vector2Int _newRoomTopRight = new Vector2Int(11, 5);
+        private readonly Vector2Int _formerEastWall = new Vector2Int(8, 3);
 
         private readonly List<RaycastResult> _hits = new List<RaycastResult>();
 
@@ -411,7 +415,7 @@ namespace CatGames.CatVillage.Tests
             TMP_Text noticeLabel = FindText(plate, LabelName);
             Assert.IsFalse(plate.gameObject.activeSelf, "전제: 안내의 판은 꺼진 채로 시작한다");
             string shownNotice = noticeLabel.text;
-            string[] newTexts = { CantPlaceText, BoughtText, CraftedText, ExpandAskNoticeText, ExpandDoneNoticeText };
+            string[] newTexts = { CantPlaceText, BoughtText, CraftedText, ExpandConfirmText, HomeExpandedText };
 
             // 꺼져 있는 안내의 판을 잠깐 켜서 보고 다시 끈다. 사이에 프레임을 넘기지 않는다.
             plate.gameObject.SetActive(true);
@@ -448,6 +452,35 @@ namespace CatGames.CatVillage.Tests
                     point.x >= 0f && point.x <= Screen.width && point.y >= 0f && point.y <= Screen.height,
                     "집의 칸이 화면 밖이다: " + cells[i]);
                 Assert.AreEqual(0, CountUiHitsAt(point), "탭해야 하는 집의 칸이 탭을 받는 UI 밑에 있다: " + cells[i]);
+            }
+
+            // 재는 방식이 맞는지: 핫바의 칸에서는 UI 가 맞는다.
+            Assert.Greater(
+                CountUiHitsAt(PlayModeTestHelpers.ScreenPointOfUi(HotbarSlot(FirstHotbarSlot))),
+                0,
+                "핫바의 칸에서 UI 가 맞지 않았다 (재는 방식이 틀렸다)");
+        }
+
+        [UnityTest]
+        public IEnumerator ExpandedHomeCells_NewRoom_AreInsideScreenAndNotUnderHud()
+        {
+            yield return LoadHome(
+                true, _entry, null, PlayModeTestHelpers.DecorSectionId, PlayModeTestHelpers.DecorJson(ExpandedLevel));
+            Region home = World.CurrentRegion;
+            Assert.AreEqual(PlayModeTestHelpers.HomeRegionId, home.Id, "전제: 집에서 시작한다");
+            Assert.AreEqual(PlayModeTestHelpers.HomeLargeWidth, home.WalkGrid.Width, "전제: 넓힌 집이다");
+            StandAt(_entry);
+
+            // 넓힌 집도 화면보다 작아 카메라가 가운데에 고정된다. 새 방의 두 구석, 벽이던 칸, 반대쪽 구석이 화면 안이고 탭을 받는 UI 밑이 아니다.
+            Vector2Int[] cells = { _newRoomBottomRight, _newRoomTopRight, _formerEastWall, _bottomLeftFloor };
+            for (int i = 0; i < cells.Length; i++)
+            {
+                Assert.IsTrue(home.WalkGrid.IsWalkable(cells[i]), "전제: 넓힌 집의 바닥이다: " + cells[i]);
+                Vector2 point = PlayModeTestHelpers.ScreenPointOfCell(home, cells[i]);
+                Assert.IsTrue(
+                    point.x >= 0f && point.x <= Screen.width && point.y >= 0f && point.y <= Screen.height,
+                    "넓힌 집의 칸이 화면 밖이다: " + cells[i]);
+                Assert.AreEqual(0, CountUiHitsAt(point), "탭해야 하는 넓힌 집의 칸이 탭을 받는 UI 밑에 있다: " + cells[i]);
             }
 
             // 재는 방식이 맞는지: 핫바의 칸에서는 UI 가 맞는다.

@@ -32,6 +32,8 @@ namespace CatGames.CatVillage.UI
         private const string CantPlaceText = "Can't place here";
         private const string BoughtText = "Bought!";
         private const string CraftedText = "Crafted!";
+        private const string ExpandConfirmText = "Tap again to expand";
+        private const string HomeExpandedText = "Home expanded!";
 
         [SerializeField] private GameObject _plate;
         [SerializeField] private TMP_Text _label;
@@ -68,6 +70,8 @@ namespace CatGames.CatVillage.UI
             _bus.Subscribe<PlacementBlocked>(OnPlacementBlocked);
             _bus.Subscribe<FurnitureBought>(OnFurnitureBought);
             _bus.Subscribe<FurnitureCrafted>(OnFurnitureCrafted);
+            _bus.Subscribe<ExpandConfirmNeeded>(OnExpandConfirmNeeded);
+            _bus.Subscribe<HomeExpanded>(OnHomeExpanded);
         }
 
         private void Update()
@@ -93,6 +97,8 @@ namespace CatGames.CatVillage.UI
             _bus.Unsubscribe<PlacementBlocked>(OnPlacementBlocked);
             _bus.Unsubscribe<FurnitureBought>(OnFurnitureBought);
             _bus.Unsubscribe<FurnitureCrafted>(OnFurnitureCrafted);
+            _bus.Unsubscribe<ExpandConfirmNeeded>(OnExpandConfirmNeeded);
+            _bus.Unsubscribe<HomeExpanded>(OnHomeExpanded);
         }
 
         /// <summary>
@@ -211,6 +217,16 @@ namespace CatGames.CatVillage.UI
         private void OnFurnitureCrafted(FurnitureCrafted message)
         {
             Show(CraftedText);
+        }
+
+        private void OnExpandConfirmNeeded(ExpandConfirmNeeded message)
+        {
+            Show(ExpandConfirmText);
+        }
+
+        private void OnHomeExpanded(HomeExpanded message)
+        {
+            Show(HomeExpandedText);
         }
 
         // 글자 -> 판 켜기 -> 남은 시간. 떠 있는 중에 다시 오면 글자를 바꾸고 시간을 처음부터 다시 잰다.

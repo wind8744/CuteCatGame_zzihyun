@@ -17,6 +17,7 @@ namespace CatGames.CatVillage.Gameplay
     /// 집을 넓혔는지(단계)도 여기서 저장하고, 깨어날 때 월드에 알려 첫 지역이 넓힌 프리팹으로 뜨게 한다.
     /// 가구를 재화로 사고 재료로 만드는 것도 여기서 한다 (재료를 빼고 넣는 것은 가방이 한 번에 한다). 가구 창 하나를 가게와 작업대의 두 모양으로 채워 띄운다.
     /// 창은 가구도 레시피도 재화도 모른다. 창에서 오는 것은 줄 번호 하나고, 창이 닫혀 있을 때의 주문은 버린다.
+    /// 집을 넓히는 것은 가게의 마지막 줄에서 한 번만 산다. 두 번 눌러야 사지고, 집 안에서는 사지지 않는다 (떠 있는 집을 갈아 끼우지 않는다).
     /// </summary>
     public sealed class DecorController : MonoBehaviour, ISaveable
     {
@@ -34,6 +35,9 @@ namespace CatGames.CatVillage.Gameplay
         private const int PriceSlotCount = 1;
         private const int PriceSlot = 0;
 
+        // 집을 아직 넓히지 않았을 때 가게의 가구 줄 뒤에 붙는 줄의 수.
+        private const int ExpansionRowCount = 1;
+
         // 빈 자리의 레시피의 줄이 켜는 값 칸의 수.
         private const int NoCostSlots = 0;
 
@@ -42,6 +46,9 @@ namespace CatGames.CatVillage.Gameplay
         private const string BuyText = "Buy";
         private const string MakeText = "Make";
 
+        // 집을 넓힐지 한 번 더 묻는 확인의 열쇠. 확인하는 것이 하나라 글자도 하나다.
+        private const string ExpandConfirmKey = "HomeExpansion";
+
         [SerializeField] private DecorSettings _settings;
         [SerializeField] private WorldDefinition _worldDefinition;
         [SerializeField] private WorldController _world;
@@ -49,6 +56,9 @@ namespace CatGames.CatVillage.Gameplay
         [SerializeField] private CatMover _player;
         [SerializeField] private EconomyController _economy;
         [SerializeField] private FurniturePanel _panel;
+
+        // 집을 넓히기 전의 확인. 처음 누르면 묻기만 하고, 정해진 시간 안에 다시 누르면 넓힌다. 저장하지 않는다.
+        private readonly EatConfirm _expandConfirm = new EatConfirm();
 
         private EventBus _bus;
         private SaveSystem _saves;
@@ -277,11 +287,70 @@ namespace CatGames.CatVillage.Gameplay
             return true;
         }
 
+        /// <summary>
+        /// 집을 한 번 넓힌다: 재화가 정확히 값만큼 줄고 단계가 1 이 된다. 조각의 아이템과 칸과 순서는 그대로다. 되돌릴 수 없다. 창이 닫혀 있어도 된다.
+        /// 이미 넓혔거나, 고양이가 집 안에 있거나, 재화가 모자라면 아무것도 하지 않고 false (안내도 없다).
+        /// 처음 누른 것이면 ExpandConfirmNeeded 를 내고 false. 정해진 시간 안에 다시 누르면 넓히고 떠 있는 창을 다시 채우고 HomeExpanded 를 내고 true.
+        /// 넓힌 집은 다음에 집에 들어설 때 뜬다.
+        /// </summary>
+        public bool Expand()
+        {
+            // 한 번뿐이다.
+            if (_level >= DecorSettings.ExpandedLevel)
+            {
+                return false;
+            }
+
+            // 떠 있는 집을 갈아 끼우지 않는다.
+            RegionDefinition home = _worldDefinition.HomeRegion;
+            Region current = _world.CurrentRegion;
+            if (current != null && current.Id == home.Id)
+            {
+                return false;
+            }
+
+            // 버튼이 꺼져 있을 때다. 살 수 없는 것은 묻지도 않는다.
+            int price = _settings.ExpansionPrice;
+            if (_economy.Coins < price)
+            {
+                return false;
+            }
+
+            // 창이 떠 있는 동안 게임의 시계는 멈춰 있다. 확인은 배속과 정지에 상관없는 실제 시간으로 잰다.
+            if (!_expandConfirm.Request(ExpandConfirmKey, true, Time.unscaledTime, _settings.ExpandConfirmSeconds))
+            {
+                _bus.Publish(new ExpandConfirmNeeded());
+                return false;
+            }
+
+            // 여기부터 끝까지 await 가 없다. 재화만 줄고 집이 그대로인 채로 저장될 틈이 없다.
+            if (!_economy.TrySpend(price))
+            {
+                return false;
+            }
+
+            // 넓힌 집의 바닥은 처음 집의 바닥을 품는다. 그래서 잃는 조각이 없다.
+            DecorLayout next = CreateLayout(DecorSettings.ExpandedLevel);
+            int lost = _layout.CopyPiecesTo(next);
+            if (lost > 0)
+            {
+                CatLog.Error("[Decor] PiecesLost: 넓힌 집에 옮기지 못한 조각이 있다: " + lost.ToString(CultureInfo.InvariantCulture), this);
+            }
+
+            _layout = next;
+            _level = DecorSettings.ExpandedLevel;
+            _world.ExpandRegion(home.Id);
+            Refresh();
+            _bus.Publish(new HomeExpanded());
+            return true;
+        }
+
         /// <summary>가구 창을 가게의 모양으로 채워 띄우고 닫힐 때까지 기다린다. DayCycle 의 흐름만 부른다 (잠근 뒤에).</summary>
         public async Awaitable ShowShopAsync(CancellationToken cancellationToken)
         {
-            // 열 때마다 채운다. 닫힌 사이에 재화가 바뀐다.
+            // 열 때마다 채운다. 닫힌 사이에 재화가 바뀐다. 확인도 처음부터다 (닫았다 다시 열면 한 번 더 묻는다).
             _mode = Mode.Shop;
+            _expandConfirm.Clear();
             Refresh();
             try
             {
@@ -411,6 +480,7 @@ namespace CatGames.CatVillage.Gameplay
         }
 
         // 가게의 모양: 값이 있는 가구마다 한 줄, 값 칸 하나(동전과 값). 재화가 값 이상일 때만 버튼이 켜진다.
+        // 집을 아직 넓히지 않았으면 그 뒤에 넓히기의 줄이 하나 더 있다 (같은 모양이다).
         private void RefreshShop()
         {
             int coins = _economy.Coins;
@@ -420,7 +490,8 @@ namespace CatGames.CatVillage.Gameplay
             int shopCount = _settings.ShopCount;
             int rows = Mathf.Min(shopCount, _panel.RowCapacity);
             bool hasPriceSlot = _panel.CostSlotsPerRow > PriceSlot;
-            _panel.SetRowCount(shopCount);
+            bool canExpand = _level < DecorSettings.ExpandedLevel;
+            _panel.SetRowCount(canExpand ? shopCount + ExpansionRowCount : shopCount);
             for (int i = 0; i < rows; i++)
             {
                 int index = _settings.GetShopFurniture(i);
@@ -431,6 +502,18 @@ namespace CatGames.CatVillage.Gameplay
                 if (hasPriceSlot)
                 {
                     _panel.SetCost(i, PriceSlot, _settings.CoinIcon, FurniturePanel.FormatPrice(price), isEnough);
+                }
+            }
+
+            // 넓히기의 줄은 가구의 줄 바로 다음이다.
+            if (canExpand && shopCount < _panel.RowCapacity)
+            {
+                int expansionPrice = _settings.ExpansionPrice;
+                bool isEnough = coins >= expansionPrice;
+                _panel.SetRow(shopCount, _settings.ExpansionIcon, PriceSlotCount, BuyText, isEnough);
+                if (hasPriceSlot)
+                {
+                    _panel.SetCost(shopCount, PriceSlot, _settings.CoinIcon, FurniturePanel.FormatPrice(expansionPrice), isEnough);
                 }
             }
         }
@@ -474,15 +557,20 @@ namespace CatGames.CatVillage.Gameplay
         }
 
         // 줄 번호의 뜻은 떠 있는 창의 모양이 정한다. 창이 닫혀 있을 때의 주문은 버린다.
-        // 꺼진 버튼의 주문이 와도 값과 자리와 재료는 Buy 와 Craft 가 다시 본다.
+        // 꺼진 버튼의 주문이 와도 값과 자리와 재료는 Buy 와 Craft 와 Expand 가 다시 본다.
         private void OnFurnitureOrderRequested(FurnitureOrderRequested message)
         {
             switch (_mode)
             {
                 case Mode.Shop:
+                    // 가구의 줄 바로 다음이 넓히기의 줄이다. 넓힌 뒤에는 그 줄이 없고, 주문이 와도 Expand 가 거절한다.
                     if (message.Row < _settings.ShopCount)
                     {
                         Buy(message.Row);
+                    }
+                    else if (message.Row == _settings.ShopCount)
+                    {
+                        Expand();
                     }
 
                     break;

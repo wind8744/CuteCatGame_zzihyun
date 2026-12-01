@@ -29,6 +29,12 @@ namespace CatGames.CatVillage.Tests
         private const int PlantPotRow = 3;
         private const int ShopRowCount = 4;
 
+        // 집을 아직 넓히지 않았으면 가구의 줄 뒤에 넓히기의 줄이 하나 더 켜진다.
+        private const int ExpansionRow = ShopRowCount;
+        private const int RowCountWithExpansion = ShopRowCount + 1;
+        private const string ExpansionPriceText = "5000";
+        private const string ExpansionIconName = "SPR_Icon_HomeExpansion";
+
         // 가게의 줄은 값 칸을 하나만 쓴다.
         private const int PriceSlot = 0;
         private const int PriceSlotCount = 1;
@@ -109,7 +115,7 @@ namespace CatGames.CatVillage.Tests
 
             Assert.AreEqual(ShopTitle, FurnitureWindow.TitleText, "제목");
             Assert.AreEqual(PlentyOfCoinsText, FurnitureWindow.CoinsText, "가진 재화");
-            Assert.AreEqual(ShopRowCount, FurnitureWindow.RowCount, "켜진 줄의 수");
+            Assert.AreEqual(RowCountWithExpansion, FurnitureWindow.RowCount, "켜진 줄의 수 (가구 넷과 넓히기)");
             for (int row = 0; row < ShopRowCount; row++)
             {
                 string label = "줄 " + row.ToString(CultureInfo.InvariantCulture);
@@ -122,8 +128,17 @@ namespace CatGames.CatVillage.Tests
                 Assert.AreEqual(IconNamePrefix + itemIds[row], RowSpriteName(row), label + " 의 아이콘");
             }
 
+            // 다섯째 줄은 집을 넓히는 줄이다. 가구의 줄과 같은 모양이고 값만 다르다.
+            Assert.IsTrue(FurnitureRow(ExpansionRow).gameObject.activeSelf, "넓히기의 줄이 꺼져 있다");
+            Assert.AreEqual(PriceSlotCount, FurnitureWindow.GetCostCount(ExpansionRow), "넓히기의 줄의 값 칸 수");
+            Assert.AreEqual(ExpansionPriceText, FurnitureWindow.GetCostText(ExpansionRow, PriceSlot), "넓히기의 값");
+            Assert.IsFalse(FurnitureWindow.IsCostLacking(ExpansionRow, PriceSlot), "넓히기의 값이 모자람의 색이다");
+            Assert.AreEqual(BuyText, FurnitureWindow.GetButtonText(ExpansionRow), "넓히기의 줄의 버튼");
+            Assert.IsTrue(FurnitureWindow.IsRowEnabled(ExpansionRow), "넓히기의 줄의 버튼이 꺼져 있다");
+            Assert.AreEqual(ExpansionIconName, RowSpriteName(ExpansionRow), "넓히기의 줄의 아이콘");
+
             // 나머지 줄은 꺼져 있다.
-            for (int row = ShopRowCount; row < FurnitureWindow.RowCapacity; row++)
+            for (int row = RowCountWithExpansion; row < FurnitureWindow.RowCapacity; row++)
             {
                 Assert.IsFalse(
                     FurnitureRow(row).gameObject.activeSelf, "쓰지 않는 줄이 켜져 있다: " + row.ToString(CultureInfo.InvariantCulture));
@@ -287,7 +302,7 @@ namespace CatGames.CatVillage.Tests
             yield return LoadShop(true, PlayModeTestHelpers.StarterBagJson(), PlentyOfCoins);
             string[] snapshot = SnapshotBag();
 
-            // 가게의 줄은 0 부터 3 까지다.
+            // 가구의 줄은 0 부터 3 까지다. 그다음 줄(4)은 창에서는 집을 넓히는 줄이지만 Buy 의 줄이 아니다.
             Assert.IsFalse(Decor.Buy(-1), "음수의 줄을 샀다고 한다");
             Assert.IsFalse(Decor.Buy(ShopRowCount), "가구의 줄 다음을 샀다고 한다");
             Assert.IsFalse(Decor.Buy(99), "없는 줄을 샀다고 한다");
@@ -354,7 +369,7 @@ namespace CatGames.CatVillage.Tests
 
             // 남은 재화 150 으로는 의자만 살 수 있다.
             Assert.AreEqual("150", FurnitureWindow.CoinsText, "다시 연 창의 가진 재화");
-            Assert.AreEqual(ShopRowCount, FurnitureWindow.RowCount, "다시 연 창의 줄 수");
+            Assert.AreEqual(RowCountWithExpansion, FurnitureWindow.RowCount, "다시 연 창의 줄 수");
             AssertRowAffordable(ChairRow, true);
             AssertRowAffordable(TableRow, false);
             AssertRowAffordable(RugRow, false);
