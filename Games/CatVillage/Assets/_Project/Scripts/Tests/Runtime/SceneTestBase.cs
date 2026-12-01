@@ -123,6 +123,12 @@ namespace CatGames.CatVillage.Tests
         // 받는 상자의 것을 가방에 넣었을 때의 안내의 앞부분 (뒤에 옮긴 수가 붙는다). NoticeHud 의 글자와 같다.
         protected const string GotPrefix = "Got ";
 
+        // 지역 프리팹의 Grid 아래에 있는 꾸미기 그림 층. DecorTileNameAt 이 쓴다.
+        protected const string DecorLayerName = "Decor";
+
+        // 길이 막혀 가구를 놓지 못했을 때의 안내. NoticeHud 의 글자와 같다.
+        protected const string CantPlaceText = "Can't place here";
+
         private const int TestFrameRate = 60;
         private const string TestDevicePrefix = "Test";
 
@@ -170,6 +176,10 @@ namespace CatGames.CatVillage.Tests
         private const string EconomySectionId = "economy";
         private const string ResidentsSectionId = "residents";
         private const int WorkSeededCoins = 100;
+
+        // DecorWarningCount 가 세는 경고의 머리와, 가구의 타일 이름의 머리 (뒤에 아이템 id 가 붙는다).
+        private const string DecorLogPrefix = "[Decor] ";
+        private const string FurnitureTilePrefix = "TILE_Furniture";
 
         private const string RebuildHint = ". 빌더를 다시 돌렸는가 (PlaceholderWorldBuilder.Build 가 Game 씬에 넣는다)";
 
@@ -282,6 +292,18 @@ namespace CatGames.CatVillage.Tests
         /// <summary>일꾼의 수치 (SO_WorkSettings_Main). 씬이 참조해 올라와 있는 것을 찾는다.</summary>
         protected WorkSettings WorkData { get; private set; }
 
+        /// <summary>집 꾸미기의 주인.</summary>
+        protected DecorController Decor { get; private set; }
+
+        /// <summary>가구와 집의 지도의 수치 (SO_DecorSettings_Main). 씬이 참조해 올라와 있는 것을 찾는다.</summary>
+        protected DecorSettings DecorData { get; private set; }
+
+        /// <summary>
+        /// 이 테스트가 시작된 뒤에 난 "[Decor] " 경고(LogType.Warning)의 수. LogAssert.Expect 로 기대한 경고도 센다.
+        /// 경고는 기대하지 않아도 테스트가 실패하지 않으므로, "경고가 없다"는 이 수가 0 임을 단언해서 본다.
+        /// </summary>
+        protected int DecorWarningCount { get; private set; }
+
         /// <summary>
         /// 화면을 가리는 막의 투명도 (ScreenFader 의 CanvasGroup.alpha). 걷혀 있으면 0, 다 가렸으면 1.
         /// BindGame 이 막을 찾아 두고 없으면 실패한다.
@@ -294,6 +316,10 @@ namespace CatGames.CatVillage.Tests
         [UnitySetUp]
         public IEnumerator PrepareIsolatedRun()
         {
+            // 꾸미기의 경고를 센다. 끝낼 때 뗀다 (쌍으로).
+            DecorWarningCount = 0;
+            Application.logMessageReceived += OnLogMessageReceived;
+
             // Boot 씬을 거쳤는지에 따라 프레임 속도가 달라지지 않게 고정한다.
             Application.targetFrameRate = TestFrameRate;
             Time.timeScale = 1f;
@@ -307,6 +333,8 @@ namespace CatGames.CatVillage.Tests
         [UnityTearDown]
         public IEnumerator CleanUpIsolatedRun()
         {
+            Application.logMessageReceived -= OnLogMessageReceived;
+
             // 정리하기 전에 읽어 둔다: 테스트가 끝난 시점에 올라 있는 SaveSystem 이 읽고 쓰는 파일.
             string registeredPath = Services.TryGet(out SaveSystem saves) ? saves.FilePath : null;
 
@@ -399,7 +427,7 @@ namespace CatGames.CatVillage.Tests
 
         /// <summary>
         /// 이미 떠 있는 Game 씬에서 World, Cycle, Player, Mover, Farm, Bag, Hotbar, Notice, Saver, Economy, Shop, CoinsDisplay,
-        /// Residents, ClockDisplay, Seasons, WeatherDisplay, Fishing, Wilds, Bobber, Alert, Forage, Quests, Board, Ranch, RanchData, Cooking, Kitchen, CookingData, FedDisplay, Work, WorkWindow, WorkData, 화면을 가리는 막, 두 패널과 DialoguePanel 을 찾고 첫 지역이 뜰 때까지 기다린다. 하나라도 없으면 실패한다.
+        /// Residents, ClockDisplay, Seasons, WeatherDisplay, Fishing, Wilds, Bobber, Alert, Forage, Quests, Board, Ranch, RanchData, Cooking, Kitchen, CookingData, FedDisplay, Work, WorkWindow, WorkData, Decor, DecorData, 화면을 가리는 막, 두 패널과 DialoguePanel 을 찾고 첫 지역이 뜰 때까지 기다린다. 하나라도 없으면 실패한다.
         /// </summary>
         protected IEnumerator BindGame()
         {
@@ -486,6 +514,11 @@ namespace CatGames.CatVillage.Tests
             Assert.IsNotNull(Work, "게임 씬에 WorkController 가 없다" + RebuildHint);
             Assert.IsNotNull(WorkWindow, "게임 씬에 켜진 WorkPanel 이 없다" + RebuildHint);
             WorkData = PlayModeTestHelpers.FindLoadedAsset<WorkSettings>();
+
+            // 집 꾸미기의 주인도 빌더가 씬에 넣는다. 수치 에셋은 그 주인이 참조해 올라와 있는 것을 찾는다.
+            Decor = Object.FindAnyObjectByType<DecorController>();
+            Assert.IsNotNull(Decor, "게임 씬에 DecorController 가 없다" + RebuildHint);
+            DecorData = PlayModeTestHelpers.FindLoadedAsset<DecorSettings>();
 
             ScreenFader fader = Object.FindAnyObjectByType<ScreenFader>();
             Assert.IsNotNull(fader, "게임 씬에 ScreenFader 가 없다");
@@ -801,6 +834,56 @@ namespace CatGames.CatVillage.Tests
                 SeededMinute,
                 inventoryJson,
                 extraSections);
+        }
+
+        /// <summary>
+        /// 저장을 심고 집의 그 칸에서 시작한다: 날 1 10:00, inventory, 그리고 extraSections (섹션 id 와 JSON 을 번갈아 준다. 조각은 "decor" 에 DecorJson 으로).
+        /// inventoryJson 이 null 이면 진짜 시작 가방이다. isFrozen 이면 [정지] 다.
+        /// </summary>
+        protected IEnumerator LoadHome(bool isFrozen, Vector2Int catCell, string inventoryJson, params string[] extraSections)
+        {
+            yield return LoadWild(
+                isFrozen,
+                PlayModeTestHelpers.HomeRegionId,
+                catCell,
+                SeededDay,
+                SeededMinute,
+                inventoryJson,
+                extraSections);
+        }
+
+        /// <summary>지금 지역의 꾸미기 그림 층에서 그 칸의 타일 이름. 타일이 없으면 null.</summary>
+        protected string DecorTileNameAt(Vector2Int cell)
+        {
+            return FarmTileNameAt(DecorLayerName, cell);
+        }
+
+        /// <summary>
+        /// 지금 지역(집)의 그 칸에 그 가구의 조각이 있음을 모델, 그림, 길 셋으로 함께 단언한다:
+        /// 주인이 그 id 의 조각을 알고, 꾸미기 층의 타일이 TILE_Furniture&lt;id&gt; 고, 길을 막는 가구면 그 칸을 걸을 수 없고 밟는 가구면 걸을 수 있다.
+        /// </summary>
+        protected void AssertPiece(Vector2Int cell, string itemId)
+        {
+            string where = itemId + " (" + cell.x.ToString(CultureInfo.InvariantCulture)
+                + ", " + cell.y.ToString(CultureInfo.InvariantCulture) + ")";
+            Assert.IsTrue(Decor.TryGetPieceAt(cell, out DecorPiece piece), "그 칸에 조각이 없다: " + where);
+            Assert.AreEqual(itemId, piece.ItemId, "조각의 아이템이 다르다: " + where);
+            Assert.AreEqual(cell, piece.Cell, "조각의 칸이 다르다: " + where);
+            Assert.AreEqual(FurnitureTilePrefix + itemId, DecorTileNameAt(cell), "꾸미기 층의 타일이 다르다: " + where);
+            Assert.AreEqual(
+                piece.IsWalkable,
+                World.CurrentRegion.WalkGrid.IsWalkable(cell),
+                "길을 막는 가구의 칸은 걸을 수 없고 밟는 가구의 칸은 걸을 수 있어야 한다: " + where);
+        }
+
+        /// <summary>지금 지역(집)의 그 칸에 조각이 없음을 함께 단언한다: 주인이 모르고, 꾸미기 층에 타일이 없고, 걸을 수 있다.</summary>
+        protected void AssertNoPiece(Vector2Int cell)
+        {
+            string where = "(" + cell.x.ToString(CultureInfo.InvariantCulture)
+                + ", " + cell.y.ToString(CultureInfo.InvariantCulture) + ")";
+            Assert.IsFalse(Decor.TryGetPieceAt(cell, out DecorPiece _), "그 칸에 조각이 남아 있다: " + where);
+            Assert.IsNull(DecorTileNameAt(cell), "꾸미기 층에 타일이 남아 있다: " + where);
+            Assert.IsTrue(World.CurrentRegion.WalkGrid.IsWalkable(cell), "조각이 없는 바닥인데 걸을 수 없다: " + where);
         }
 
         /// <summary>일꾼 창을 열어 달라고 요청한다 (일꾼 게시판 옆에 도착한 것과 같다): 버스에 WorkBoardRequested 를 낸다.</summary>
@@ -1328,6 +1411,15 @@ namespace CatGames.CatVillage.Tests
             AnimalProduct product = found.GetComponent<AnimalProduct>();
             Assert.IsNotNull(product, "산출물 오브젝트에 AnimalProduct 가 없다: " + productName + RebuildHint);
             return product;
+        }
+
+        // 꾸미기의 경고만 센다. 기대한 경고도 센다 (LogAssert 는 경고가 없음을 볼 수 없다).
+        private void OnLogMessageReceived(string condition, string stackTrace, LogType type)
+        {
+            if (type == LogType.Warning && condition != null && condition.Contains(DecorLogPrefix))
+            {
+                DecorWarningCount++;
+            }
         }
 
         // json 이 null 이면 그 섹션을 쓰지 않는다 (주인이 기본 상태로 시작한다).

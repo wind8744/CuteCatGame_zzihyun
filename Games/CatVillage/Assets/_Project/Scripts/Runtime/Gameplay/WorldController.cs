@@ -34,6 +34,9 @@ namespace CatGames.CatVillage.Gameplay
         private string _savedRegionId;
         private Vector2Int _savedCell;
 
+        // 다음에 띄울 때부터 넓힌 프리팹으로 띄우는 지역 (하나다). 저장하지 않는다: 넓혔는지는 그것을 정한 주인이 저장하고 다시 알린다.
+        private RegionDefinition _expandedRegion;
+
         public Region CurrentRegion => _currentRegion;
 
         public bool IsTransitioning => _isTransitioning;
@@ -171,6 +174,22 @@ namespace CatGames.CatVillage.Gameplay
             return true;
         }
 
+        /// <summary>
+        /// 그 지역을 다음에 띄울 때부터 넓힌 프리팹(RegionDefinition.ExpandedPrefab)으로 띄운다. 지금 떠 있는 인스턴스는 바꾸지 않는다.
+        /// 직렬화 필드만 읽으므로 다른 주인의 Awake 에서 불러도 된다. 월드에 없는 지역이거나 넓힌 프리팹이 없으면 오류를 남기고 false 를 돌려준다.
+        /// </summary>
+        public bool ExpandRegion(string regionId)
+        {
+            if (!_world.TryGetRegion(regionId, out RegionDefinition region) || region.ExpandedPrefab == null)
+            {
+                CatLog.Error("넓힌 프리팹이 없는 지역이다: " + regionId, this);
+                return false;
+            }
+
+            _expandedRegion = region;
+            return true;
+        }
+
         public string CaptureState()
         {
             if (_currentRegion == null)
@@ -279,8 +298,10 @@ namespace CatGames.CatVillage.Gameplay
                 Destroy(_currentRegion.gameObject);
             }
 
-            _currentRegion = Instantiate(definition.Prefab, transform);
-            _currentRegion.name = definition.Prefab.name;
+            // 넓힌 지역은 넓힌 프리팹으로 띄운다. 칸의 좌표와 지역 id 는 같다.
+            Region prefab = definition == _expandedRegion ? definition.ExpandedPrefab : definition.Prefab;
+            _currentRegion = Instantiate(prefab, transform);
+            _currentRegion.name = prefab.name;
             _currentDefinition = definition;
         }
 

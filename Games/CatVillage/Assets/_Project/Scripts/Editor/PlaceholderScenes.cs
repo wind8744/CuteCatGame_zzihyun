@@ -166,6 +166,7 @@ namespace CatGames.CatVillage.Editor
         // 줄(-750..750) 안의 좌표는 줄의 가운데가 원점이다: 일의 이름(-745..-535), 동전(-523..-467), 일당(-460..-360), 주민의 버튼 셋(-345..-115, -95..135, 155..385), 상태(465..695).
         // 글자의 폭은 실측이다: 56pt "Workers" 211.28, 40pt "Friendship 2+" 244.19, 48pt "Box 60/60" 216.56, 52pt "Animals" 186.24 · "999" 87.07 · "Kkami" 146.33, 44pt "No coins" 171.40.
         private const string WorkRootName = "Work";
+        private const string DecorRootName = "Decor";
         private const string WorkRowNamePrefix = "Row";
         private const string WorkCellNamePrefix = "Cell";
         private const float WorkWindowWidth = 1540f;
@@ -306,6 +307,7 @@ namespace CatGames.CatVillage.Editor
             CookingSettings cookingSettings = LoadRequiredAsset<CookingSettings>(PlaceholderCooking.SettingsAssetPath);
             Sprite fedSprite = LoadRequiredAsset<Sprite>(PlaceholderCooking.FedIconPath);
             WorkSettings workSettings = LoadRequiredAsset<WorkSettings>(PlaceholderWork.SettingsAssetPath);
+            DecorSettings decorSettings = LoadRequiredAsset<DecorSettings>(PlaceholderDecor.SettingsAssetPath);
 
             // 계절의 타일은 봄, 여름, 가을, 겨울 순이다 (Season 의 번호가 배열의 자리다).
             var grassTiles = new List<Object>();
@@ -348,6 +350,7 @@ namespace CatGames.CatVillage.Editor
             RemoveRoot(scene, RanchRootName);
             RemoveRoot(scene, CookingRootName);
             RemoveRoot(scene, WorkRootName);
+            RemoveRoot(scene, DecorRootName);
             RemoveRoot(scene, "UI_Hud");
             RemoveRoot(scene, "EventSystem");
 
@@ -373,7 +376,7 @@ namespace CatGames.CatVillage.Editor
             SetObject(dayNight, "_camera", camera);
             SetObject(dayNight, "_seasons", seasons);
 
-            // 루트는 GameSession, P_CatPlayer, World, DayCycle, Farming, Economy, Residents, Fishing, Foraging, Quests, Ranch, Cooking, Work, UI_Hud, EventSystem 순서로 만든다.
+            // 루트는 GameSession, P_CatPlayer, World, DayCycle, Farming, Economy, Residents, Fishing, Foraging, Quests, Ranch, Cooking, Work, Decor, UI_Hud, EventSystem 순서로 만든다.
             var sessionObject = new GameObject("GameSession");
             sessionObject.AddComponent<GameSession>();
 
@@ -454,6 +457,10 @@ namespace CatGames.CatVillage.Editor
             var workObject = new GameObject(WorkRootName);
             var workController = workObject.AddComponent<WorkController>();
 
+            // 집 꾸미기의 주인. 놓인 조각은 지역 프리팹(Home)이 아니라 여기에 있고, 집에 들어설 때마다 그 지역의 층에 칠한다.
+            var decorObject = new GameObject(DecorRootName);
+            var decor = decorObject.AddComponent<DecorController>();
+
             // 자식 순서가 그리는 순서다. 떨어지는 무늬는 맨 아래에 그려진다. 시계, 날씨, 재화, 핫바, 가게 창, 안내, 대사 창은 페이더에 함께 가려지고, 두 패널은 페이더 위에 그려진다.
             // 그래서 지역 전환과 잠자기 흐름 중에는 핫바가 눌리지 않는다 (페이더와 패널이 그 위에서 탭을 가로챈다).
             // 가게 창은 핫바 위, 안내 아래다: 창의 Blocker 가 핫바와 월드 탭을 가로채고, 가게에서 뜬 안내는 창 위에 그려진다.
@@ -497,6 +504,7 @@ namespace CatGames.CatVillage.Editor
             SetObject(controller, "_fishing", fishing);
             SetObject(controller, "_forage", forage);
             SetObject(controller, "_cooking", cooking);
+            SetObject(controller, "_decor", decor);
 
             SetObject(autoSave, "_settings", gameSettings);
 
@@ -554,6 +562,12 @@ namespace CatGames.CatVillage.Editor
             SetObject(cooking, "_inventory", inventory);
             SetObject(cooking, "_kitchen", kitchen);
             SetObject(cooking, "_player", player.GetComponent<CatMover>());
+
+            SetObject(decor, "_settings", decorSettings);
+            SetObject(decor, "_worldDefinition", world);
+            SetObject(decor, "_world", worldController);
+            SetObject(decor, "_inventory", inventory);
+            SetObject(decor, "_player", player.GetComponent<CatMover>());
 
             SetObject(workController, "_settings", workSettings);
             SetObject(workController, "_catalog", catalog);
