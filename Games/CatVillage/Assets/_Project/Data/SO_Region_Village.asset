@@ -32,3 +32,4 @@ MonoBehaviour:
   - {x: 11, y: 9}
   - {x: 12, y: 9}
   - {x: 13, y: 9}
+  _expandedPrefab: {fileID: 0}

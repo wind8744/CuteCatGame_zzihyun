@@ -15,12 +15,17 @@ namespace CatGames.CatVillage.Data
         [SerializeField] private Vector2Int[] _soilCells = new Vector2Int[0];
         [Tooltip("Water cells that can be fished. Written by the placeholder world builder from the water tiles of the map.")]
         [SerializeField] private Vector2Int[] _waterCells = new Vector2Int[0];
+        [Tooltip("Larger variant of the prefab with the same cell coordinates. Null when the region cannot be expanded.")]
+        [SerializeField] private Region _expandedPrefab;
 
         public string Id => _id;
 
         public string DisplayName => _displayName;
 
         public Region Prefab => _prefab;
+
+        /// <summary>같은 칸 좌표의 넓힌 프리팹. 넓힐 수 없는 지역이면 null.</summary>
+        public Region ExpandedPrefab => _expandedPrefab;
 
         /// <summary>실내 지역이면 true. 실내는 시간과 무관한 고정 조명을 쓴다.</summary>
         public bool IsIndoor => _isIndoor;

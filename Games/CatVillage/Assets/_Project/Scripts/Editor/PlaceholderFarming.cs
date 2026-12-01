@@ -11,7 +11,7 @@ namespace CatGames.CatVillage.Editor
 {
     /// <summary>
     /// 농사와 경제의 임시 데이터와 그림. 아이템 표(값 포함)와 작물 표가 SO 에셋 값의 원본이고 (빌더는 실행할 때마다 모든 필드를 다시 쓴다),
-    /// 표의 검증, 작물 타일과 아이콘(아이템 서른넷, 동전 하나) 그리기, 아이템·작물·카탈로그·게임 설정 에셋 만들기를 맡는다.
+    /// 표의 검증, 작물 타일과 아이콘(아이템 마흔둘, 동전 하나) 그리기, 아이템·작물·카탈로그·게임 설정 에셋 만들기를 맡는다.
     /// 그림은 화면을 보지 않고 정한 출발값이다. 캡처를 보고 고칠 때는 에셋이 아니라 여기를 고치고 빌더를 다시 돌린다.
     /// </summary>
     internal static class PlaceholderFarming
@@ -50,6 +50,10 @@ namespace CatGames.CatVillage.Editor
         private const int WildMaxStack = 99;
         private const int WildStartingCount = 0;
 
+        // 가구의 묶음과 시작 수량.
+        private const int FurnitureMaxStack = 99;
+        private const int FurnitureStartingCount = 0;
+
         private const string ItemAssetPrefix = "/SO_Item_";
         private const string CropAssetPrefix = "/SO_Crop_";
         private const string IconSpritePrefix = "/SPR_Icon_";
@@ -70,6 +74,7 @@ namespace CatGames.CatVillage.Editor
         /// 낚싯대 뒤의 열하나는 물고기와 채집물이다. 그 표(PlaceholderWilds.CreateSpecs)의 순서대로 붙는다.
         /// 그 뒤의 둘은 축사의 산출물이다. 그 표(PlaceholderRanch.CreateProducts)의 순서대로 붙는다.
         /// 그 뒤의 여섯은 요리다. 그 표(PlaceholderCooking.CreateDishes)의 순서대로 붙는다.
+        /// 끝의 여덟은 가구다. 그 표(PlaceholderDecor.CreateFurniture)의 순서대로 붙는다.
         /// </summary>
         internal static ItemSpec[] CreateItemSpecs()
         {
@@ -115,6 +120,15 @@ namespace CatGames.CatVillage.Editor
             {
                 items.Add(new ItemSpec(
                     dishes[i].Id, ItemKind.Produce, WildMaxStack, WildStartingCount, NoCrop, NoPrice, dishes[i].SellPrice));
+            }
+
+            // 가구는 새 종류다 (선물도 밭일도 아니다). 가게의 값은 꾸미기의 수치가 갖고 여기의 사는 값은 없다. 파는 값은 가구 표의 것이다.
+            PlaceholderDecor.FurnitureSpec[] furniture = PlaceholderDecor.CreateFurniture();
+            for (int i = 0; i < furniture.Length; i++)
+            {
+                items.Add(new ItemSpec(
+                    furniture[i].Id, ItemKind.Furniture, FurnitureMaxStack, FurnitureStartingCount, NoCrop, NoPrice,
+                    furniture[i].SellPrice));
             }
 
             return items.ToArray();
@@ -176,7 +190,7 @@ namespace CatGames.CatVillage.Editor
             ValidateArt(items, crops, palettes);
         }
 
-        /// <summary>작물 타일 스물네 장, 아이템 아이콘 서른넷 장, 동전 아이콘 한 장을 만든다. Validate 를 통과한 표로만 부른다.</summary>
+        /// <summary>작물 타일 스물네 장, 아이템 아이콘 마흔둘 장, 동전 아이콘 한 장을 만든다. Validate 를 통과한 표로만 부른다.</summary>
         internal static FarmArt BuildArt()
         {
             ItemSpec[] items = CreateItemSpecs();
@@ -394,6 +408,7 @@ namespace CatGames.CatVillage.Editor
         // 가게는 씨앗만 팔고 출하 상자는 수확물과 씨앗을 받는다. 도구는 사지도 팔지도 못한다.
         // 씨앗에 사는 값이 없으면 다 쓴 뒤에 다시 구할 길이 없고, 수확물에 파는 값이 없으면 출하해도 재화가 늘지 않는다.
         // 씨앗의 파는 값은 사는 값의 절반이다. 사는 값보다 작아야 가게에서 사서 되팔아 재화를 벌 수 없다.
+        // 가구도 출하한다 (파는 값이 있어야 한다). 사는 값은 여기에 없고, 파는 값이 얼마여야 하는가는 PlaceholderDecor 의 검증이 본다.
         private static void ValidatePrices(ItemSpec item)
         {
             if (item.BuyPrice < 0 || item.SellPrice < 0)
@@ -410,14 +425,15 @@ namespace CatGames.CatVillage.Editor
 
             bool isSeed = item.Kind == ItemKind.Seed;
             bool isProduce = item.Kind == ItemKind.Produce;
+            bool isFurniture = item.Kind == ItemKind.Furniture;
             if (!isSeed && item.BuyPrice > 0)
             {
                 throw Invalid("씨앗이 아닌 아이템에 사는 값이 있다: " + item.Id + " = " + item.BuyPrice);
             }
 
-            if (!isProduce && !isSeed && item.SellPrice > 0)
+            if (!isProduce && !isSeed && !isFurniture && item.SellPrice > 0)
             {
-                throw Invalid("수확물도 씨앗도 아닌 아이템에 파는 값이 있다: " + item.Id + " = " + item.SellPrice);
+                throw Invalid("수확물도 씨앗도 가구도 아닌 아이템에 파는 값이 있다: " + item.Id + " = " + item.SellPrice);
             }
 
             if (isSeed && item.BuyPrice == 0)
@@ -433,6 +449,11 @@ namespace CatGames.CatVillage.Editor
             if (isSeed && item.SellPrice == 0)
             {
                 throw Invalid("씨앗에 파는 값이 없다: " + item.Id);
+            }
+
+            if (isFurniture && item.SellPrice == 0)
+            {
+                throw Invalid("가구에 파는 값이 없다: " + item.Id);
             }
 
             if (isSeed && item.SellPrice >= item.BuyPrice)
@@ -500,7 +521,7 @@ namespace CatGames.CatVillage.Editor
             }
         }
 
-        // 그림을 메모리에만 그려 본다. 줄 그림의 크기가 틀리면 여기서 멈추고, 예순다섯 장(갈린 흙, 물 준 흙, 작물 스물넷, 아이콘 서른넷,
+        // 그림을 메모리에만 그려 본다. 줄 그림의 크기가 틀리면 여기서 멈추고, 일흔세 장(갈린 흙, 물 준 흙, 작물 스물넷, 아이콘 마흔둘,
         // 출하 상자, 가게 좌판, 동전, 낚시의 찌와 느낌표)이 서로 다른 그림인지 확인한다. 같은 그림이 둘이면 화면에서 단계나 아이템을 구분할 수 없다.
         private static void ValidateArt(ItemSpec[] items, CropSpec[] crops, CropPalette[] palettes)
         {
@@ -786,6 +807,9 @@ namespace CatGames.CatVillage.Editor
 
                 case ItemKind.FishingRod:
                     return PaintFishingRodIcon();
+
+                case ItemKind.Furniture:
+                    return PlaceholderDecor.PaintPicture(item.Id);
 
                 default:
                     throw Invalid("아이콘을 그릴 수 없는 종류다: " + item.Id + " (" + item.Kind + ")");

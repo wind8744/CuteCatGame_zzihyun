@@ -18,3 +18,4 @@ MonoBehaviour:
   _isIndoor: 1
   _soilCells: []
   _waterCells: []
+  _expandedPrefab: {fileID: 7792379690489607017, guid: 704fe0e264b154094a24068cf9accd05, type: 3}

@@ -29,10 +29,11 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string ItemIconFilesFolder = "_Project/Art/Sprites/Items";
         private const string PngExtension = ".png";
 
-        // 카탈로그의 아이템 수와 요리가 놓인 자리 (끝의 여섯).
-        private const int ItemCount = 34;
+        // 카탈로그의 아이템 수와 요리가 놓인 자리 (가구 여덟의 바로 앞 여섯).
+        private const int ItemCount = 42;
         private const int FirstDishIndex = 28;
         private const int DishCount = 6;
+        private const int FurnitureCount = 8;
         private const int DishMaxStack = 99;
 
         private const string FishSkewerId = "FishSkewer";
@@ -85,7 +86,7 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string StoveTileName = "Stove";
 
         [Test]
-        public void Catalog_Dishes_AreLastSixProduceWithPrices()
+        public void Catalog_Dishes_AreSixProduceBeforeFurnitureWithPrices()
         {
             string[] ids = CreateDishIds();
             int[] sellPrices = { 13, 65, 80, 165, 120, 345 };
@@ -94,7 +95,7 @@ namespace CatGames.CatVillage.Editor.Tests
 
             // 요리는 수확물과 같은 종류다. 그래서 출하와 선물의 코드가 그대로다.
             Assert.AreEqual(ItemCount, catalog.ItemCount);
-            Assert.AreEqual(ItemCount, FirstDishIndex + DishCount, "전제: 요리가 카탈로그의 끝이다");
+            Assert.AreEqual(ItemCount, FirstDishIndex + DishCount + FurnitureCount, "전제: 요리 뒤에는 가구뿐이다");
             for (int i = 0; i < DishCount; i++)
             {
                 string id = ids[i];
@@ -290,7 +291,8 @@ namespace CatGames.CatVillage.Editor.Tests
             {
                 ItemDefinition item = catalog.GetItem(i);
                 Assert.IsTrue(item != null, "카탈로그의 자리가 비어 있다: " + i);
-                Assert.AreEqual(i >= FirstDishIndex, settings.IsDish(item.Id), item.Id + " 가 요리인가");
+                Assert.AreEqual(
+                    i >= FirstDishIndex && i < FirstDishIndex + DishCount, settings.IsDish(item.Id), item.Id + " 가 요리인가");
             }
 
             Assert.IsFalse(settings.IsDish(null), "null");
@@ -393,7 +395,7 @@ namespace CatGames.CatVillage.Editor.Tests
                 Assert.IsTrue(File.Exists(path), "그림 파일이 없다: " + path);
             }
 
-            // 카탈로그 서른넷의 아이콘이 서로 다르다. 같은 그림이 둘이면 핫바와 요리 창에서 아이템을 구분할 수 없다.
+            // 카탈로그 마흔둘의 아이콘이 서로 다르다. 같은 그림이 둘이면 핫바와 요리 창에서 아이템을 구분할 수 없다.
             ItemCatalog catalog = LoadCatalog();
             var iconFiles = new List<string>();
             for (int i = 0; i < catalog.ItemCount; i++)

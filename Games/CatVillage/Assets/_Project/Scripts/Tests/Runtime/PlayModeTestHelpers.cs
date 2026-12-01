@@ -156,6 +156,42 @@ namespace CatGames.CatVillage.Tests
         /// <summary>받는 상자의 상한.</summary>
         public const int CrateCapacity = 60;
 
+        /// <summary>집 꾸미기의 세이브 섹션 id.</summary>
+        public const string DecorSectionId = "decor";
+
+        /// <summary>가구 여덟의 아이템 id. 앞의 넷은 가게에서 사고 뒤의 넷은 만든다. 빌더의 표(PlaceholderDecor.CreateFurniture)와 같다.</summary>
+        public const string ChairItemId = "Chair";
+        public const string TableItemId = "Table";
+        public const string RugItemId = "Rug";
+        public const string PlantPotItemId = "PlantPot";
+        public const string CatnipPillowItemId = "CatnipPillow";
+        public const string FishTankItemId = "FishTank";
+        public const string PumpkinLampItemId = "PumpkinLamp";
+        public const string PineTreeItemId = "PineTree";
+
+        /// <summary>가구 진열대의 값 (가게의 넷).</summary>
+        public const int ChairPrice = 150;
+        public const int TablePrice = 300;
+        public const int RugPrice = 200;
+        public const int PlantPotPrice = 250;
+
+        /// <summary>가구를 출하했을 때의 값. 가게의 넷은 산 값의 절반, 만든 넷은 재료의 파는 값의 합의 절반이다.</summary>
+        public const int ChairSellPrice = 75;
+        public const int TableSellPrice = 150;
+        public const int RugSellPrice = 100;
+        public const int PlantPotSellPrice = 125;
+        public const int CatnipPillowSellPrice = 95;
+        public const int FishTankSellPrice = 16;
+        public const int PumpkinLampSellPrice = 148;
+        public const int PineTreeSellPrice = 58;
+
+        /// <summary>집을 넓히는 값.</summary>
+        public const int ExpansionPrice = 5000;
+
+        /// <summary>처음 집과 넓힌 집의 폭 (칸).</summary>
+        public const int HomeWidth = 9;
+        public const int HomeLargeWidth = 13;
+
         // 목장의 동물 수. 빌더의 표(PlaceholderRanch.CreateSpots)와 같다. RanchJson 이 모자란 동물을 이 수까지 채운다.
         private const int RanchAnimalCount = 3;
 
@@ -729,6 +765,37 @@ namespace CatGames.CatVillage.Tests
                 }
 
                 builder.Append(crateEntryJsons[i]);
+            }
+
+            builder.Append("]}");
+            return builder.ToString();
+        }
+
+        /// <summary>세이브 섹션 "decor" 버전 1 의 조각 하나.</summary>
+        public static string PieceJson(string itemId, int cellX, int cellY)
+        {
+            return "{\"_itemId\":\"" + itemId + "\",\"_cellX\":" + cellX.ToString(CultureInfo.InvariantCulture)
+                + ",\"_cellY\":" + cellY.ToString(CultureInfo.InvariantCulture) + "}";
+        }
+
+        /// <summary>
+        /// 세이브 섹션 "decor" 버전 1 의 JSON: 집의 단계(0 이면 처음 집, 1 이면 넓힌 집)와 놓은 순서의 조각. 조각은 PieceJson 으로 만든다.
+        /// 조각이 없으면 DecorJson(level) 이다.
+        /// </summary>
+        public static string DecorJson(int homeLevel, params string[] pieceJsons)
+        {
+            int pieceCount = pieceJsons == null ? 0 : pieceJsons.Length;
+            var builder = new StringBuilder("{\"_homeLevel\":");
+            builder.Append(homeLevel.ToString(CultureInfo.InvariantCulture));
+            builder.Append(",\"_pieces\":[");
+            for (int i = 0; i < pieceCount; i++)
+            {
+                if (i > 0)
+                {
+                    builder.Append(',');
+                }
+
+                builder.Append(pieceJsons[i]);
             }
 
             builder.Append("]}");

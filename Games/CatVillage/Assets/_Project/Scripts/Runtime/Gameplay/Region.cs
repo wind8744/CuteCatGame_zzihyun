@@ -23,6 +23,7 @@ namespace CatGames.CatVillage.Gameplay
         [SerializeField] private Interactable[] _interactables;
         [SerializeField] private Tilemap _farmSoil;
         [SerializeField] private Tilemap _farmCrops;
+        [SerializeField] private Tilemap _decor;
 
         // 이 지역에 와 있는, 프리팹의 것이 아닌 대상들. 알린 순서 그대로다. 저장하지 않는다.
         private readonly List<Interactable> _visitors = new List<Interactable>();
@@ -204,6 +205,23 @@ namespace CatGames.CatVillage.Gameplay
             var position = new Vector3Int(cell.x, cell.y, 0);
             _farmSoil.SetTile(position, soil);
             _farmCrops.SetTile(position, crop);
+        }
+
+        /// <summary>
+        /// 칸의 꾸미기 그림을 놓는다 (null 이면 비운다). blocksPath 가 참이면 그 칸은 걸을 수 없는 칸이 되고,
+        /// 거짓이면 지형대로 돌아간다 (바닥이 있고 장애물이 없으면 걸을 수 있다). 이 인스턴스에만 일어나는 일이다.
+        /// 무엇이 놓였는지 기억하지 않는다 (같은 칸에 다시 부르면 덮어쓴다). 격자 밖의 칸이면 그림만 놓는다.
+        /// </summary>
+        public void SetDecorTile(Vector2Int cell, TileBase tile, bool blocksPath)
+        {
+            var position = new Vector3Int(cell.x, cell.y, 0);
+            _decor.SetTile(position, tile);
+
+            WalkGrid grid = WalkGrid;
+            if (grid.InBounds(cell))
+            {
+                grid.SetWalkable(cell, !blocksPath && _ground.HasTile(position) && !_obstacles.HasTile(position));
+            }
         }
 
         private WalkGrid BuildWalkGrid()

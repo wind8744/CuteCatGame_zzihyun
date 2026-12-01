@@ -22,6 +22,7 @@ namespace CatGames.CatVillage.Editor
     /// 목장 지역(Ranch)과 농장의 막힌 길, 동물의 종과 자리(SO_Animal_*, SO_RanchSettings_Main), 동물과 하트의 그림, Game 씬의 목장 주인도 여기서 만든다.
     /// 요리의 것은 요리 여섯의 아이템과 아이콘, 레시피 여섯과 요리의 수치, 집의 화덕과 요리 창, 먹은 표시다 (PlaceholderCooking).
     /// 일꾼의 것은 일과 일당, 일꾼이 될 주민, 받는 상자의 상한, 채집 일꾼의 하루치의 수치다 (PlaceholderWork).
+    /// 꾸미기의 것은 가구 여덟의 아이템·아이콘·타일, 가구의 레시피 넷과 꾸미기의 수치, 마을의 가구 진열대와 집의 작업대, 넓힌 집의 프리팹이다 (PlaceholderDecor).
     /// 다시 실행하면 같은 경로의 에셋을 덮어쓴다. 씬이나 프리팹을 손으로 고치기 시작하면 이 빌더로 다시 만들지 않는다.
     /// </summary>
     public static class PlaceholderWorldBuilder
@@ -65,6 +66,10 @@ namespace CatGames.CatVillage.Editor
             // 지도나 농사 표가 틀리면 에셋을 건드리기 전에 여기서 멈춘다.
             PlaceholderRegions.RegionSpec[] specs = PlaceholderRegions.CreateSpecs();
             PlaceholderRegions.Validate(specs);
+
+            // 넓힌 집의 지도도 같은 검증을 지난다 (집의 자리에 넣은 네 지도로).
+            PlaceholderRegions.RegionSpec expandedHome = PlaceholderRegions.CreateHomeExpandedSpec();
+            PlaceholderRegions.Validate(PlaceholderRegions.CreateSpecsWithExpandedHome());
             PlaceholderFarming.Validate();
             PlaceholderResidents.Validate(specs);
             PlaceholderSeasons.Validate();
@@ -72,6 +77,9 @@ namespace CatGames.CatVillage.Editor
             PlaceholderRanch.Validate(specs);
             PlaceholderCooking.Validate();
             PlaceholderWork.Validate(specs);
+
+            // 아이템 표가 맞은 뒤에 가구의 표를 견준다.
+            PlaceholderDecor.Validate(specs);
 
             EnsureFolder(PlaceholderArt.TileSpritesFolder);
             EnsureFolder(PlaceholderArt.CatSpritesFolder);
@@ -95,12 +103,27 @@ namespace CatGames.CatVillage.Editor
             PlaceholderWilds.BuildArt();
             PlaceholderRanch.BuildArt();
             PlaceholderCooking.BuildArt();
+            PlaceholderDecor.BuildArt();
 
             var definitions = new List<RegionDefinition>();
             for (int i = 0; i < specs.Length; i++)
             {
                 Region prefab = PlaceholderRegions.BuildRegionPrefab(specs[i], tiles);
                 definitions.Add(BuildRegionDefinition(specs[i], prefab));
+            }
+
+            // 넓힌 집은 월드의 지역이 아니라 집의 정의가 가리키는 둘째 프리팹이다. 넓힐 수 없는 지역에는 예전 값이 남지 않게 매번 비운다.
+            Region expandedHomePrefab = PlaceholderRegions.BuildRegionPrefab(expandedHome, tiles);
+            for (int i = 0; i < definitions.Count; i++)
+            {
+                if (definitions[i].Id == PlaceholderRegions.HomeId)
+                {
+                    SetObject(definitions[i], "_expandedPrefab", expandedHomePrefab);
+                }
+                else
+                {
+                    ClearObject(definitions[i], "_expandedPrefab");
+                }
             }
 
             BuildWorldDefinition(definitions);
@@ -122,6 +145,9 @@ namespace CatGames.CatVillage.Editor
 
             // 일꾼의 수치는 주민 정의와 낚시·채집의 표를 가리킨다. 둘이 만들어진 뒤, 씬보다 먼저 만든다.
             PlaceholderWork.BuildDataAssets();
+
+            // 꾸미기의 수치는 아이템과 레시피의 타입을 가리킨다. 아이템이 만들어진 뒤, 씬보다 먼저 만든다.
+            PlaceholderDecor.BuildDataAssets();
             BuildPlayerPrefab(catSprite);
             AssetDatabase.SaveAssets();
 

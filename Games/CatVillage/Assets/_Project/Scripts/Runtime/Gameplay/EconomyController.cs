@@ -143,7 +143,7 @@ namespace CatGames.CatVillage.Gameplay
             _bus.Publish(new CoinsChanged(_wallet.Coins));
         }
 
-        // 가방의 수확물 전부와, 지금 고른 칸이 씨앗이면 그 칸의 묶음을 상자로 옮긴다.
+        // 가방의 수확물 전부와, 지금 고른 칸이 씨앗이나 가구면 그 칸의 묶음을 상자로 옮긴다.
         // 잠금이 없다: 요청은 고양이가 상자 옆에 도착했을 때(입력이 살아 있을 때)만 오고,
         // await 가 없는 한 번의 호출이라 반쯤 옮긴 채로 저장될 틈이 없다.
         private void OnShipRequested(ShipRequested message)
@@ -166,9 +166,9 @@ namespace CatGames.CatVillage.Gameplay
                     continue;
                 }
 
-                // 수확물은 전부, 씨앗은 고른 칸의 것만 옮긴다. 고르지 않은 씨앗과 도구는 가방에 남는다.
-                bool isSelectedSeed = i == selectedIndex && item.Kind == ItemKind.Seed;
-                if (item.Kind != ItemKind.Produce && !isSelectedSeed)
+                // 수확물은 전부, 씨앗과 가구는 고른 칸의 것만 옮긴다. 고르지 않은 씨앗과 가구, 도구는 가방에 남는다.
+                bool isSelectedStack = i == selectedIndex && (item.Kind == ItemKind.Seed || item.Kind == ItemKind.Furniture);
+                if (item.Kind != ItemKind.Produce && !isSelectedStack)
                 {
                     continue;
                 }

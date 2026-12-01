@@ -1,0 +1,148 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e88adfdddf02948e1941b0a2e78060ee, type: 3}
+  m_Name: SO_DecorSettings_Main
+  m_EditorClassIdentifier: CatGames.CatVillage::CatGames.CatVillage.Data.DecorSettings
+  _furniture:
+  - {fileID: 11400000, guid: 8d20916c2abb3467a87f57c17d22e1c8, type: 2}
+  - {fileID: 11400000, guid: 2a35fb7b2fda74b82903528de01d9cd6, type: 2}
+  - {fileID: 11400000, guid: 7ac12143832ad43b4ae8039508f33ff2, type: 2}
+  - {fileID: 11400000, guid: 638c573ab5bec4945b3eea21bf6d7f7f, type: 2}
+  - {fileID: 11400000, guid: 16501c846866941c694272d1de6da09d, type: 2}
+  - {fileID: 11400000, guid: 950abb7c7ea59461cbe52f92baca0ead, type: 2}
+  - {fileID: 11400000, guid: e9236dc3846214e768a38ae16bd60606, type: 2}
+  - {fileID: 11400000, guid: 7ad49c4e7192d407ebc31012c3cc6621, type: 2}
+  _tiles:
+  - {fileID: 11400000, guid: d0dcdff7efc8c45bd8d9b7469b9a6b9f, type: 2}
+  - {fileID: 11400000, guid: 0930473d348184284b0525b9e5c396ad, type: 2}
+  - {fileID: 11400000, guid: 05aa8cf9fdbb64e028728c9c6c5eaafa, type: 2}
+  - {fileID: 11400000, guid: 390dbe357dbd64839b5aed7e6384dca8, type: 2}
+  - {fileID: 11400000, guid: 7e079951e16fe48ba91e3b399a747ddc, type: 2}
+  - {fileID: 11400000, guid: 5b8e2357511084716b80ff477ede08f1, type: 2}
+  - {fileID: 11400000, guid: 1f439e8d687e0446b89ec305c58eb5ed, type: 2}
+  - {fileID: 11400000, guid: d29727c1a9f2e4336aadcfa2067a8a95, type: 2}
+  _walkable: 0000010000000000y
+  _prices: 960000002c010000c8000000fa00000000000000000000000000000000000000i
+  _recipes:
+  - {fileID: 11400000, guid: 4637643141a9c42e1b49a036a8acaffa, type: 2}
+  - {fileID: 11400000, guid: b7dabd43949e742ce9bfc3641006f494, type: 2}
+  - {fileID: 11400000, guid: 791ee7be5c96e493fb664970aa9cb29b, type: 2}
+  - {fileID: 11400000, guid: ce462a4ec3cef466ab232b736e90f744, type: 2}
+  _expansionPrice: 5000
+  _expandConfirmSeconds: 3
+  _coinIcon: {fileID: 21300000, guid: 9097bb9ca165346f3a277800e5a17217, type: 3}
+  _expansionIcon: {fileID: 21300000, guid: 564bbd83ee93f4b9c993a8b9c8c213b8, type: 3}
+  _mapWidth: 9
+  _mapHeight: 7
+  _floorCells:
+  - {x: 4, y: 0}
+  - {x: 1, y: 1}
+  - {x: 2, y: 1}
+  - {x: 3, y: 1}
+  - {x: 4, y: 1}
+  - {x: 5, y: 1}
+  - {x: 6, y: 1}
+  - {x: 7, y: 1}
+  - {x: 1, y: 2}
+  - {x: 2, y: 2}
+  - {x: 3, y: 2}
+  - {x: 4, y: 2}
+  - {x: 5, y: 2}
+  - {x: 6, y: 2}
+  - {x: 7, y: 2}
+  - {x: 1, y: 3}
+  - {x: 2, y: 3}
+  - {x: 3, y: 3}
+  - {x: 4, y: 3}
+  - {x: 5, y: 3}
+  - {x: 6, y: 3}
+  - {x: 7, y: 3}
+  - {x: 1, y: 4}
+  - {x: 2, y: 4}
+  - {x: 3, y: 4}
+  - {x: 4, y: 4}
+  - {x: 5, y: 4}
+  - {x: 6, y: 4}
+  - {x: 7, y: 4}
+  - {x: 2, y: 5}
+  - {x: 3, y: 5}
+  - {x: 4, y: 5}
+  - {x: 5, y: 5}
+  - {x: 6, y: 5}
+  - {x: 7, y: 5}
+  _expandedMapWidth: 13
+  _expandedMapHeight: 7
+  _expandedFloorCells:
+  - {x: 4, y: 0}
+  - {x: 1, y: 1}
+  - {x: 2, y: 1}
+  - {x: 3, y: 1}
+  - {x: 4, y: 1}
+  - {x: 5, y: 1}
+  - {x: 6, y: 1}
+  - {x: 7, y: 1}
+  - {x: 8, y: 1}
+  - {x: 9, y: 1}
+  - {x: 10, y: 1}
+  - {x: 11, y: 1}
+  - {x: 1, y: 2}
+  - {x: 2, y: 2}
+  - {x: 3, y: 2}
+  - {x: 4, y: 2}
+  - {x: 5, y: 2}
+  - {x: 6, y: 2}
+  - {x: 7, y: 2}
+  - {x: 8, y: 2}
+  - {x: 9, y: 2}
+  - {x: 10, y: 2}
+  - {x: 11, y: 2}
+  - {x: 1, y: 3}
+  - {x: 2, y: 3}
+  - {x: 3, y: 3}
+  - {x: 4, y: 3}
+  - {x: 5, y: 3}
+  - {x: 6, y: 3}
+  - {x: 7, y: 3}
+  - {x: 8, y: 3}
+  - {x: 9, y: 3}
+  - {x: 10, y: 3}
+  - {x: 11, y: 3}
+  - {x: 1, y: 4}
+  - {x: 2, y: 4}
+  - {x: 3, y: 4}
+  - {x: 4, y: 4}
+  - {x: 5, y: 4}
+  - {x: 6, y: 4}
+  - {x: 7, y: 4}
+  - {x: 8, y: 4}
+  - {x: 9, y: 4}
+  - {x: 10, y: 4}
+  - {x: 11, y: 4}
+  - {x: 2, y: 5}
+  - {x: 3, y: 5}
+  - {x: 4, y: 5}
+  - {x: 5, y: 5}
+  - {x: 6, y: 5}
+  - {x: 7, y: 5}
+  - {x: 8, y: 5}
+  - {x: 9, y: 5}
+  - {x: 10, y: 5}
+  - {x: 11, y: 5}
+  _keepClearCells:
+  - {x: 4, y: 0}
+  - {x: 4, y: 1}
+  - {x: 1, y: 4}
+  - {x: 2, y: 5}
+  - {x: 4, y: 5}
+  - {x: 6, y: 5}
+  _doorCellX: 4
+  _doorCellY: 0

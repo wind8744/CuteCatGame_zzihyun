@@ -67,6 +67,7 @@ MonoBehaviour:
   _fishing: {fileID: 0}
   _forage: {fileID: 0}
   _cooking: {fileID: 0}
+  _decor: {fileID: 0}
 --- !u!1 &6843483667793130619
 GameObject:
   m_ObjectHideFlags: 0

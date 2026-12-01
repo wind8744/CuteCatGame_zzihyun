@@ -161,11 +161,38 @@ namespace CatGames.CatVillage.Editor
         private const float KitchenEatX = 340f;
         private const float KitchenEatWidth = 124f;
 
+        // 가구 창. 요리 창과 같은 창(폭, 아랫변, 높이)과 같은 칸(두 칸씩 세 줄)이다. 머리줄에 왼쪽부터 제목(-810..-490), 가진 재화(-130..130), Close(570..810).
+        // 줄(반폭 407) 안의 좌표는 줄의 가운데가 원점이다: 아이콘(-402..-306), 값 칸 셋(-302..-142, -142..18, 18..178), 버튼(200..400).
+        // 값 칸 안에는 그림(-80..-20)과 글자(-16..80)가 틈 4 를 두고 놓인다.
+        // 글자의 폭은 실측이다: 56pt "Furniture" 225.31, 52pt "Make" 127.59, 36pt "9999" 80.38 · "99/10" 90.42.
+        private const string FurnitureRowNamePrefix = "Row";
+        private const string FurnitureCostNamePrefix = "Cost";
+        private const string FurnitureTitleText = "Furniture";
+        private const string FurnitureOrderText = "Buy";
+        private const string FurnitureEmptyCost = "0";
+        private const float FurnitureCoinsX = 0f;
+        private const float FurnitureIconX = -354f;
+        private const float FurnitureIconSize = 96f;
+        private const float FurnitureFirstCostX = -222f;
+        private const float FurnitureCostPitch = 160f;
+        private const float FurnitureCostWidth = 160f;
+        private const float FurnitureCostHeight = 100f;
+        private const float FurnitureCostIconX = -50f;
+        private const float FurnitureCostIconSize = 60f;
+        private const float FurnitureCostLabelX = 32f;
+        private const float FurnitureCostLabelWidth = 96f;
+        private const float FurnitureCostLabelHeight = 60f;
+        private const float FurnitureCostFontSize = 36f;
+        private const float FurnitureOrderX = 300f;
+        private const float FurnitureOrderWidth = 200f;
+        private const float FurnitureOrderHeight = 110f;
+
         // 일꾼 창. 가게 창과 같은 아랫변과 높이(ShopWindowHeight)고 폭만 넓다. 머리줄의 y 는 ShopHeaderY, 줄의 y 는 ShopFirstRowY 에서 ShopRowPitch 씩이다.
         // 창 안의 좌표는 창의 가운데가 원점이다 (반폭 770): 머리줄에 왼쪽부터 제목(-750..-450), 맡길 수 있는 호감도(-430..-140), 상자의 수(-115..155), Take(175..355), Close(530..750).
         // 줄(-750..750) 안의 좌표는 줄의 가운데가 원점이다: 일의 이름(-745..-535), 동전(-523..-467), 일당(-460..-360), 주민의 버튼 셋(-345..-115, -95..135, 155..385), 상태(465..695).
         // 글자의 폭은 실측이다: 56pt "Workers" 211.28, 40pt "Friendship 2+" 244.19, 48pt "Box 60/60" 216.56, 52pt "Animals" 186.24 · "999" 87.07 · "Kkami" 146.33, 44pt "No coins" 171.40.
         private const string WorkRootName = "Work";
+        private const string DecorRootName = "Decor";
         private const string WorkRowNamePrefix = "Row";
         private const string WorkCellNamePrefix = "Cell";
         private const float WorkWindowWidth = 1540f;
@@ -306,6 +333,7 @@ namespace CatGames.CatVillage.Editor
             CookingSettings cookingSettings = LoadRequiredAsset<CookingSettings>(PlaceholderCooking.SettingsAssetPath);
             Sprite fedSprite = LoadRequiredAsset<Sprite>(PlaceholderCooking.FedIconPath);
             WorkSettings workSettings = LoadRequiredAsset<WorkSettings>(PlaceholderWork.SettingsAssetPath);
+            DecorSettings decorSettings = LoadRequiredAsset<DecorSettings>(PlaceholderDecor.SettingsAssetPath);
 
             // 계절의 타일은 봄, 여름, 가을, 겨울 순이다 (Season 의 번호가 배열의 자리다).
             var grassTiles = new List<Object>();
@@ -348,6 +376,7 @@ namespace CatGames.CatVillage.Editor
             RemoveRoot(scene, RanchRootName);
             RemoveRoot(scene, CookingRootName);
             RemoveRoot(scene, WorkRootName);
+            RemoveRoot(scene, DecorRootName);
             RemoveRoot(scene, "UI_Hud");
             RemoveRoot(scene, "EventSystem");
 
@@ -373,7 +402,7 @@ namespace CatGames.CatVillage.Editor
             SetObject(dayNight, "_camera", camera);
             SetObject(dayNight, "_seasons", seasons);
 
-            // 루트는 GameSession, P_CatPlayer, World, DayCycle, Farming, Economy, Residents, Fishing, Foraging, Quests, Ranch, Cooking, Work, UI_Hud, EventSystem 순서로 만든다.
+            // 루트는 GameSession, P_CatPlayer, World, DayCycle, Farming, Economy, Residents, Fishing, Foraging, Quests, Ranch, Cooking, Work, Decor, UI_Hud, EventSystem 순서로 만든다.
             var sessionObject = new GameObject("GameSession");
             sessionObject.AddComponent<GameSession>();
 
@@ -454,12 +483,17 @@ namespace CatGames.CatVillage.Editor
             var workObject = new GameObject(WorkRootName);
             var workController = workObject.AddComponent<WorkController>();
 
+            // 집 꾸미기의 주인. 놓인 조각은 지역 프리팹(Home)이 아니라 여기에 있고, 집에 들어설 때마다 그 지역의 층에 칠한다.
+            var decorObject = new GameObject(DecorRootName);
+            var decor = decorObject.AddComponent<DecorController>();
+
             // 자식 순서가 그리는 순서다. 떨어지는 무늬는 맨 아래에 그려진다. 시계, 날씨, 재화, 핫바, 가게 창, 안내, 대사 창은 페이더에 함께 가려지고, 두 패널은 페이더 위에 그려진다.
             // 그래서 지역 전환과 잠자기 흐름 중에는 핫바가 눌리지 않는다 (페이더와 패널이 그 위에서 탭을 가로챈다).
             // 가게 창은 핫바 위, 안내 아래다: 창의 Blocker 가 핫바와 월드 탭을 가로채고, 가게에서 뜬 안내는 창 위에 그려진다.
             // 게시판 창은 가게 창과 같은 자리다 (둘은 함께 뜨지 않는다). 가게 창 다음, 안내 앞에 둔다.
             // 요리 창은 게시판 창과 같은 자리다 (둘은 함께 뜨지 않는다). 게시판 창 다음, 안내 앞에 둔다.
             // 일꾼 창도 같은 자리다 (함께 뜨지 않는다). 요리 창 다음, 안내 앞에 둔다: 창에서 뜬 안내가 창 위에 그려진다.
+            // 가구 창도 같은 자리다 (함께 뜨지 않는다). 일꾼 창 다음, 안내 앞에 둔다.
             // 대사 창은 안내 위다: 화면 전체의 버튼이 핫바와 월드 탭을 가로챈다.
             GameObject hud = CreateCanvas("UI_Hud", FaderSortingOrder);
             RawImage weatherPattern = CreateWeatherOverlay(hud.transform, rainOverlay);
@@ -472,6 +506,7 @@ namespace CatGames.CatVillage.Editor
             QuestBoardPanel questBoard = CreateQuestBoard(hud.transform, coinSprite);
             KitchenPanel kitchen = CreateKitchen(hud.transform);
             WorkPanel work = CreateWork(hud.transform, coinSprite);
+            FurniturePanel furniture = CreateFurniture(hud.transform, coinSprite);
             CreateNotice(hud.transform, gameSettings);
             ModalPanel dialogue = CreateDialoguePanel(hud.transform, "UI_Dialogue");
 
@@ -497,6 +532,7 @@ namespace CatGames.CatVillage.Editor
             SetObject(controller, "_fishing", fishing);
             SetObject(controller, "_forage", forage);
             SetObject(controller, "_cooking", cooking);
+            SetObject(controller, "_decor", decor);
 
             SetObject(autoSave, "_settings", gameSettings);
 
@@ -544,6 +580,7 @@ namespace CatGames.CatVillage.Editor
             SetObject(dayCycle, "_quests", questController);
             SetObject(dayCycle, "_cooking", cooking);
             SetObject(dayCycle, "_work", workController);
+            SetObject(dayCycle, "_decor", decor);
 
             SetObject(questController, "_quest", quest);
             SetObject(questController, "_inventory", inventory);
@@ -554,6 +591,14 @@ namespace CatGames.CatVillage.Editor
             SetObject(cooking, "_inventory", inventory);
             SetObject(cooking, "_kitchen", kitchen);
             SetObject(cooking, "_player", player.GetComponent<CatMover>());
+
+            SetObject(decor, "_settings", decorSettings);
+            SetObject(decor, "_worldDefinition", world);
+            SetObject(decor, "_world", worldController);
+            SetObject(decor, "_inventory", inventory);
+            SetObject(decor, "_player", player.GetComponent<CatMover>());
+            SetObject(decor, "_economy", economy);
+            SetObject(decor, "_panel", furniture);
 
             SetObject(workController, "_settings", workSettings);
             SetObject(workController, "_catalog", catalog);
@@ -1419,6 +1464,132 @@ namespace CatGames.CatVillage.Editor
                 new Vector2(QuestCountX, 0f), new Vector2(QuestCountWidth, QuestCountHeight));
             count.alignment = TextAlignmentOptions.MidlineLeft;
             return plate;
+        }
+
+        // 가구 창. 요리 창과 같은 뼈대, 같은 아랫변, 같은 크기다. UI_Furniture 는 늘 켜져 있고 창의 내용인 Content 만 꺼진 채로 저장한다.
+        // 떠 있는 동안 Blocker 가 핫바와 월드 탭을 막는다. 탭을 받는 것은 Blocker, Close 버튼, 줄마다의 OrderButton 뿐이다.
+        // 가게와 작업대가 이 창 하나를 쓴다. 제목, 가진 재화, 줄의 아이콘과 값 칸과 버튼의 글자는 DecorController 가 창을 띄울 때 넣는다.
+        // 씬에 저장되는 글자는 제목 "Furniture", 값 "0", 버튼 "Buy" 다.
+        private static FurniturePanel CreateFurniture(Transform parent, Sprite coinSprite)
+        {
+            var textColor = new Color32(92, 64, 51, 255);
+            var plateColor = new Color32(255, 250, 240, 255);
+
+            // 안내의 윗변. CreateNotice 가 안내를 놓는 자리와 같은 식이다.
+            float noticeTop = HotbarBottomMargin + HotbarSlotSize + HotbarPadding * 2f + NoticeGap + NoticeHeight;
+
+            var furnitureObject = new GameObject("UI_Furniture", typeof(RectTransform));
+            furnitureObject.transform.SetParent(parent, false);
+            Stretch((RectTransform)furnitureObject.transform);
+            var panel = furnitureObject.AddComponent<FurniturePanel>();
+
+            var contentObject = new GameObject("Content", typeof(RectTransform));
+            contentObject.transform.SetParent(furnitureObject.transform, false);
+            Stretch((RectTransform)contentObject.transform);
+
+            Image blocker = CreateImage(contentObject.transform, "Blocker", new Color(0f, 0f, 0f, 0.5f));
+            Stretch(blocker.rectTransform);
+            blocker.raycastTarget = true;
+
+            Image window = CreateImage(contentObject.transform, "Window", new Color32(255, 236, 210, 255));
+            window.raycastTarget = false;
+            PlaceAt(
+                window.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, noticeTop + ShopWindowGap),
+                new Vector2(KitchenWindowWidth, ShopWindowHeight));
+
+            TextMeshProUGUI title = CreateText(window.transform, "Title", FurnitureTitleText, 56f, textColor,
+                new Vector2(KitchenTitleX, ShopHeaderY), new Vector2(320f, 96f));
+
+            var coinsObject = new GameObject("Coins", typeof(RectTransform));
+            coinsObject.transform.SetParent(window.transform, false);
+            Place(
+                (RectTransform)coinsObject.transform, new Vector2(FurnitureCoinsX, ShopHeaderY),
+                new Vector2(CoinsWidth, HudPlateHeight));
+            TextMeshProUGUI coinsLabel = CreateCoinsContent(coinsObject.transform, coinSprite, textColor);
+
+            Button closeButton = CreateButton(window.transform, "CloseButton", "Close",
+                new Vector2(KitchenCloseX, ShopHeaderY), new Vector2(240f, 96f));
+
+            // 값 칸은 줄마다 셋씩 한 목록에 잇는다 (줄 * 한 줄의 칸 수 + 칸). FurniturePanel 이 이 번호로 찾는다.
+            var rows = new List<Object>();
+            var rowIcons = new List<Object>();
+            var rowButtons = new List<Object>();
+            var rowButtonLabels = new List<Object>();
+            var costSlots = new List<Object>();
+            var costIcons = new List<Object>();
+            var costLabels = new List<Object>();
+            for (int i = 0; i < PlaceholderDecor.PanelRowCount; i++)
+            {
+                Image row = CreateImage(window.transform, FurnitureRowNamePrefix + i, plateColor);
+                row.raycastTarget = false;
+                Place(
+                    row.rectTransform,
+                    new Vector2(
+                        KitchenLeftColumnX + KitchenColumnPitch * (i % KitchenColumnCount),
+                        ShopFirstRowY - ShopRowPitch * (i / KitchenColumnCount)),
+                    new Vector2(KitchenCellWidth, KitchenCellHeight));
+
+                // 16 픽셀 그림을 6배로 그린다. 그림은 FurniturePanel 이 넣는다.
+                Image rowIcon = CreateImage(row.transform, "Icon", Color.white);
+                Place(rowIcon.rectTransform, new Vector2(FurnitureIconX, 0f), new Vector2(FurnitureIconSize, FurnitureIconSize));
+                rowIcon.preserveAspect = true;
+                rowIcon.raycastTarget = false;
+
+                for (int k = 0; k < PlaceholderDecor.PanelCostSlots; k++)
+                {
+                    // 칸은 그림이 없는 빈 틀이다. 켜고 끄는 단위일 뿐이고 탭을 받지 않는다.
+                    var slotObject = new GameObject(FurnitureCostNamePrefix + k, typeof(RectTransform));
+                    slotObject.transform.SetParent(row.transform, false);
+                    Place(
+                        (RectTransform)slotObject.transform,
+                        new Vector2(FurnitureFirstCostX + FurnitureCostPitch * k, 0f),
+                        new Vector2(FurnitureCostWidth, FurnitureCostHeight));
+
+                    // CreateImage 는 탭을 받는 채로 만든다. 끄지 않으면 값 칸의 그림이 Blocker 대신 탭을 받는다.
+                    Image costIcon = CreateImage(slotObject.transform, "Icon", Color.white);
+                    Place(
+                        costIcon.rectTransform, new Vector2(FurnitureCostIconX, 0f),
+                        new Vector2(FurnitureCostIconSize, FurnitureCostIconSize));
+                    costIcon.preserveAspect = true;
+                    costIcon.raycastTarget = false;
+
+                    TextMeshProUGUI costLabel = CreateText(
+                        slotObject.transform, "Label", FurnitureEmptyCost, FurnitureCostFontSize, textColor,
+                        new Vector2(FurnitureCostLabelX, 0f), new Vector2(FurnitureCostLabelWidth, FurnitureCostLabelHeight));
+                    costLabel.alignment = TextAlignmentOptions.MidlineLeft;
+
+                    costSlots.Add(slotObject);
+                    costIcons.Add(costIcon);
+                    costLabels.Add(costLabel);
+                }
+
+                // 버튼의 바탕은 가게의 Buy 와 같은 강조색이다. 값이나 재료가 모자라 꺼진 버튼은 같은 색이 옅어진다.
+                Button orderButton = CreateButton(row.transform, "OrderButton", FurnitureOrderText,
+                    new Vector2(FurnitureOrderX, 0f), new Vector2(FurnitureOrderWidth, FurnitureOrderHeight));
+                orderButton.targetGraphic.color = new Color32(AccentRed, AccentGreen, AccentBlue, 255);
+
+                rows.Add(row.gameObject);
+                rowIcons.Add(rowIcon);
+                rowButtons.Add(orderButton);
+                rowButtonLabels.Add(orderButton.GetComponentInChildren<TextMeshProUGUI>(true));
+            }
+
+            SetObject(panel, "_content", contentObject);
+            SetObject(panel, "_title", title);
+            SetObject(panel, "_coinsLabel", coinsLabel);
+            SetObject(panel, "_closeButton", closeButton);
+            SetObjectArray(panel, "_rows", rows);
+            SetObjectArray(panel, "_rowIcons", rowIcons);
+            SetObjectArray(panel, "_rowButtons", rowButtons);
+            SetObjectArray(panel, "_rowButtonLabels", rowButtonLabels);
+            SetObjectArray(panel, "_costSlots", costSlots);
+            SetObjectArray(panel, "_costIcons", costIcons);
+            SetObjectArray(panel, "_costLabels", costLabels);
+            SetColor(panel, "_enoughColor", new Color32(92, 64, 51, 255));
+            SetColor(panel, "_lackingColor", new Color32(200, 60, 50, 255));
+
+            contentObject.SetActive(false);
+            return panel;
         }
 
         // 핫바 바로 위에 잠깐 뜨는 안내. Notice 는 늘 켜져 버스를 듣고, 글자가 든 Plate 만 꺼진 채로 저장한다. 어느 것도 탭을 가리지 않는다.
