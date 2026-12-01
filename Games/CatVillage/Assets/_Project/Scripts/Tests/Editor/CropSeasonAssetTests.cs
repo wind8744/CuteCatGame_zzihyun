@@ -48,7 +48,7 @@ namespace CatGames.CatVillage.Editor.Tests
         // 3번의 기대 목록을 한 글자열로 적을 때의 구분 글자.
         private const char IdSeparator = ',';
 
-        private const int ItemCount = 34;
+        private const int ItemCount = 42;
         private const int SeedCount = 6;
         private const int MaxShopRows = 3;
         private const int SeedMaxStack = 99;

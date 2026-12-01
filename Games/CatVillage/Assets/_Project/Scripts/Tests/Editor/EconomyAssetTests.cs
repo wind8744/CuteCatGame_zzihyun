@@ -46,7 +46,7 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string FromHomeSpawnId = "FromHome";
         private const string UnknownItemId = "Ghost";
 
-        private const int ItemCount = 34;
+        private const int ItemCount = 42;
         private const int SeedCount = 6;
         private const int MaxCoins = 999999;
         private const int AwayDaySeconds = 1800;
@@ -81,6 +81,7 @@ namespace CatGames.CatVillage.Editor.Tests
                 "Dandelion", "Clover", "Berry", "Acorn", "Mushroom", "Pinecone",
                 "Egg", "Milk",
                 "FishSkewer", "Salad", "HotPot", "Pudding", "CatnipCookie", "CarrotCake",
+                "Chair", "Table", "Rug", "PlantPot", "CatnipPillow", "FishTank", "PumpkinLamp", "PineTree",
             };
             int[] buyPrices =
             {
@@ -88,6 +89,7 @@ namespace CatGames.CatVillage.Editor.Tests
                 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
                 0, 0,
                 0, 0, 0, 0, 0, 0,
+                0, 0, 0, 0, 0, 0, 0, 0,
             };
             int[] sellPrices =
             {
@@ -95,6 +97,7 @@ namespace CatGames.CatVillage.Editor.Tests
                 3, 7, 9, 8, 4, 8, 10, 15, 12, 18, 10,
                 30, 80,
                 13, 65, 80, 165, 120, 345,
+                75, 150, 100, 125, 95, 16, 148, 58,
             };
 
             ItemCatalog catalog = LoadCatalog();
@@ -107,7 +110,7 @@ namespace CatGames.CatVillage.Editor.Tests
                 Assert.AreEqual(sellPrices[i], item.SellPrice, ids[i] + " 의 파는 값");
             }
 
-            // 도구는 사지도 팔지도 못하고, 씨앗은 산 값의 절반(나머지는 버린다)에 팔리고, 수확물은 사지 못한다. 아이템이 늘어도 종류가 값의 방향을 정한다.
+            // 도구는 사지도 팔지도 못하고, 씨앗은 산 값의 절반(나머지는 버린다)에 팔리고, 수확물은 사지 못한다. 가구도 사지 못하고 (가게의 값은 아이템에 없다) 판다. 아이템이 늘어도 종류가 값의 방향을 정한다.
             for (int i = 0; i < catalog.ItemCount; i++)
             {
                 ItemDefinition item = RequireItem(catalog, i);
@@ -128,6 +131,10 @@ namespace CatGames.CatVillage.Editor.Tests
                         break;
                     case ItemKind.Produce:
                         Assert.AreEqual(0, item.BuyPrice, "수확물에 사는 값이 있다: " + item.Id);
+                        break;
+                    case ItemKind.Furniture:
+                        Assert.AreEqual(0, item.BuyPrice, "가구에 사는 값이 있다: " + item.Id);
+                        Assert.Greater(item.SellPrice, 0, "가구에 파는 값이 없다: " + item.Id);
                         break;
                 }
             }

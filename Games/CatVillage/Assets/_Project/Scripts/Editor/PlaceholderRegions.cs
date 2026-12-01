@@ -12,8 +12,9 @@ namespace CatGames.CatVillage.Editor
     /// <summary>
     /// 지역의 지도(문자열 격자)와 그 검증, 지역 프리팹 조립. 글자는 그 지역의 마커 표에서 먼저 찾고 없으면 공통 지형 표에서 찾는다.
     /// 맨 윗줄이 북쪽이고 칸 좌표는 왼쪽 아래가 (0, 0) 이다. 지도에 흙 글자로 적힌 칸이 그 지역의 밭이다.
-    /// 침대, 출하 상자, 가게 좌판, 화덕은 칸을 막는 마커다. 고양이는 그 옆 칸에 서서 쓴다.
+    /// 침대, 출하 상자, 가게 좌판, 화덕, 가구 진열대, 작업대는 칸을 막는 마커다. 고양이는 그 옆 칸에 서서 쓴다.
     /// 막힌 길(Gate)은 장애물 타일로 덮인 포털이다. 프리팹에서는 닫혀 있고, 플레이 중에 주인이 그 인스턴스의 것을 연다.
+    /// 집의 지도는 둘이다: 처음 집과, 같은 좌표에 동쪽 벽만 민 넓힌 집. 집의 칸을 고칠 때는 두 지도를 함께 고친다.
     /// </summary>
     internal static class PlaceholderRegions
     {
@@ -48,6 +49,9 @@ namespace CatGames.CatVillage.Editor
         private const int FarmSoilSortingOrder = 2;
         private const int FarmCropsSortingOrder = 3;
 
+        // 꾸미기 그림 층의 정렬 순서. 작물(3) 위, 고양이(10) 아래다.
+        private const int DecorSortingOrder = 4;
+
         // Interactables 아래에 놓이는 오브젝트의 이름. 테스트가 이 이름으로 찾는다.
         private const string BedObjectName = "Bed";
         private const string ShippingBinObjectName = "ShippingBin";
@@ -55,11 +59,28 @@ namespace CatGames.CatVillage.Editor
         private const string QuestBoardObjectName = "QuestBoard";
         private const string StoveObjectName = "Stove";
         private const string WorkBoardObjectName = "WorkBoard";
+        private const string FurnitureStallObjectName = "FurnitureStall";
+        private const string CraftTableObjectName = "CraftTable";
 
         /// <summary>네 지역의 지도. Village, Farm, Home, Ranch 순서다 (월드 정의의 지역 순서).</summary>
         internal static RegionSpec[] CreateSpecs()
         {
             return new[] { CreateVillageSpec(), CreateFarmSpec(), CreateHomeSpec(), CreateRanchSpec() };
+        }
+
+        /// <summary>네 지역의 지도에서 집의 자리만 넓힌 집으로 바꾼 것 (순서 그대로). 넓힌 집의 지도도 같은 검증을 지나게 하는 데 쓴다.</summary>
+        internal static RegionSpec[] CreateSpecsWithExpandedHome()
+        {
+            RegionSpec[] specs = CreateSpecs();
+            for (int i = 0; i < specs.Length; i++)
+            {
+                if (specs[i].Id == HomeId)
+                {
+                    specs[i] = CreateHomeExpandedSpec();
+                }
+            }
+
+            return specs;
         }
 
         /// <summary>지도와 마커가 서로 맞는지 확인한다. 하나라도 어긋나면 InvalidOperationException 이다. 에셋을 건드리지 않는다.</summary>
@@ -136,10 +157,27 @@ namespace CatGames.CatVillage.Editor
                 }
             }
 
+            // 작업대도 집에 하나다. 화덕과 같은 까닭으로 직접 센다.
+            int homeCraftTableCount = CountMarkers(home, MarkerKind.CraftTable);
+            if (homeCraftTableCount != 1)
+            {
+                throw Invalid(home, "작업대가 정확히 하나가 아니다: " + homeCraftTableCount);
+            }
+
+            for (int i = 0; i < specs.Length; i++)
+            {
+                int craftTableCount = CountMarkers(specs[i], MarkerKind.CraftTable);
+                if (specs[i].Id != HomeId && craftTableCount > 0)
+                {
+                    throw Invalid(specs[i], "집이 아닌 지역에 작업대 마커가 있다: " + craftTableCount);
+                }
+            }
+
             RequireOnlyIn(specs, MarkerKind.ShippingBin, FarmId);
             RequireOnlyIn(specs, MarkerKind.SeedShop, VillageId);
             RequireOnlyIn(specs, MarkerKind.QuestBoard, VillageId);
             RequireOnlyIn(specs, MarkerKind.Gate, FarmId);
+            RequireOnlyIn(specs, MarkerKind.FurnitureStall, VillageId);
         }
 
         /// <summary>공통 지형 표. 글자 하나가 Ground 타일 하나와 (막힌 칸이면) Obstacles 타일 하나를 정한다.</summary>
@@ -238,6 +276,90 @@ namespace CatGames.CatVillage.Editor
             return cells;
         }
 
+        /// <summary>
+        /// 지도에서 걸을 수 있는 칸. y 오름차순, 같은 y 안에서는 x 오름차순이다 (FindSoilCells 와 같은 순서).
+        /// 집의 꾸미기 수치가 이 목록을 바닥으로 갖는다.
+        /// </summary>
+        internal static List<Vector2Int> FindFloorCells(RegionSpec spec)
+        {
+            var cells = new List<Vector2Int>();
+            int height = spec.Rows.Length;
+            int width = spec.Rows[0].Length;
+            for (int y = 0; y < height; y++)
+            {
+                for (int x = 0; x < width; x++)
+                {
+                    if (IsWalkableCell(spec, x, y))
+                    {
+                        cells.Add(new Vector2Int(x, y));
+                    }
+                }
+            }
+
+            return cells;
+        }
+
+        /// <summary>
+        /// 가구를 놓지 않고 비워 두는 칸: 포털과 막힌 길의 칸, 스폰의 칸, 막는 마커의 바로 아래 칸 가운데 걸을 수 있는 것.
+        /// 겹치는 것은 한 번만 든다. y 오름차순, 같은 y 안에서는 x 오름차순이다.
+        /// </summary>
+        internal static List<Vector2Int> FindKeepClearCells(RegionSpec spec)
+        {
+            var cells = new List<Vector2Int>();
+            for (int i = 0; i < spec.Markers.Length; i++)
+            {
+                MarkerSpec marker = spec.Markers[i];
+                if (marker.Kind == MarkerKind.Portal || marker.Kind == MarkerKind.Gate)
+                {
+                    AddOnce(cells, FindCell(spec, marker.Symbol));
+                }
+            }
+
+            for (int i = 0; i < spec.Markers.Length; i++)
+            {
+                MarkerSpec marker = spec.Markers[i];
+                if (marker.Kind == MarkerKind.Spawn)
+                {
+                    AddOnce(cells, FindCell(spec, marker.Symbol));
+                }
+            }
+
+            // 막는 마커는 옆 칸에서 쓴다. 북쪽 벽의 시설은 설 자리가 바로 아래 칸 하나뿐이다.
+            for (int i = 0; i < spec.Markers.Length; i++)
+            {
+                MarkerSpec marker = spec.Markers[i];
+                if (!IsBlockingMarker(marker.Kind))
+                {
+                    continue;
+                }
+
+                Vector2Int below = FindCell(spec, marker.Symbol) + Vector2Int.down;
+                if (IsWalkableCell(spec, below.x, below.y))
+                {
+                    AddOnce(cells, below);
+                }
+            }
+
+            cells.Sort(CompareCells);
+            return cells;
+        }
+
+        /// <summary>그 지역으로 가는 포털(막힌 길 포함)의 칸. 없으면 InvalidOperationException.</summary>
+        internal static Vector2Int FindPortalCell(RegionSpec spec, string targetRegionId)
+        {
+            for (int i = 0; i < spec.Markers.Length; i++)
+            {
+                MarkerSpec marker = spec.Markers[i];
+                bool isPortal = marker.Kind == MarkerKind.Portal || marker.Kind == MarkerKind.Gate;
+                if (isPortal && marker.TargetRegionId == targetRegionId)
+                {
+                    return FindCell(spec, marker.Symbol);
+                }
+            }
+
+            throw Invalid(spec, "그 지역으로 가는 포털이 없다: " + targetRegionId);
+        }
+
         /// <summary>지도에서 걸을 수 있는 칸의 격자. 지역 프리팹의 Region.WalkGrid 와 같아야 한다 (원점 (0, 0), 지도의 너비와 높이).</summary>
         internal static WalkGrid CreateWalkGrid(RegionSpec spec)
         {
@@ -295,6 +417,9 @@ namespace CatGames.CatVillage.Editor
             // 밭 그림 두 층은 타일 없이 저장한다. 밭의 상태는 프리팹이 아니라 Game 씬의 FarmController 가 갖고 플레이 중에 칠한다.
             Tilemap farmSoil = CreateTilemap(gridObject.transform, "FarmSoil", FarmSoilSortingOrder);
             Tilemap farmCrops = CreateTilemap(gridObject.transform, "FarmCrops", FarmCropsSortingOrder);
+
+            // 꾸미기 그림 층도 타일 없이 저장한다. 놓인 가구는 Game 씬의 주인이 갖고 집에 들어설 때마다 칠한다.
+            Tilemap decor = CreateTilemap(gridObject.transform, "Decor", DecorSortingOrder);
 
             Transform spawnsRoot = CreateGroup(root.transform, "Spawns");
             Transform portalsRoot = CreateGroup(root.transform, "Portals");
@@ -368,6 +493,18 @@ namespace CatGames.CatVillage.Editor
                             interactables.Add(
                                 CreateInteractable<WorkBoard>(interactablesRoot, WorkBoardObjectName, center));
                             break;
+                        case MarkerKind.FurnitureStall:
+                            // 벽의 자리에 놓인다. 벽의 타일을 진열대의 타일로 덮어쓴다.
+                            obstacles.SetTile(cell, tiles.FurnitureStall);
+                            interactables.Add(
+                                CreateInteractable<FurnitureStall>(interactablesRoot, FurnitureStallObjectName, center));
+                            break;
+                        case MarkerKind.CraftTable:
+                            // 벽의 자리에 놓인다. 바닥은 마루고 장애물 타일이 작업대다.
+                            obstacles.SetTile(cell, tiles.CraftTable);
+                            interactables.Add(
+                                CreateInteractable<CraftTable>(interactablesRoot, CraftTableObjectName, center));
+                            break;
                         case MarkerKind.Gate:
                             // 닫힌 채로 저장하는 포털. 장애물 타일이 포털의 바닥을 덮어 그 칸에 도착할 길이 없다.
                             obstacles.SetTile(cell, tiles.GateClosed);
@@ -389,6 +526,7 @@ namespace CatGames.CatVillage.Editor
             SetObjectArray(region, "_interactables", interactables);
             SetObject(region, "_farmSoil", farmSoil);
             SetObject(region, "_farmCrops", farmCrops);
+            SetObject(region, "_decor", decor);
 
             string path = EnvironmentPrefabsFolder + "/" + spec.PrefabName + ".prefab";
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, path);
@@ -401,6 +539,7 @@ namespace CatGames.CatVillage.Editor
         // M1 과 같다. 기존 테스트가 포털이 하나라는 점과 Start·FromFarm 의 위치에 기댄다.
         // 가게 좌판(m)은 왼쪽 집 아래, 큰길 바로 위의 (3, 8) 이다. 기존 테스트가 걷는 어느 길 위에도 없고
         // Start 에서 탭하면 길 위의 (3, 7) 에 선다. 옆 칸은 전부 걸을 수 있고 포털이 없다.
+        // 가구 진열대(n)는 왼쪽 집의 벽 한 칸 (5, 10) 이다. 벽이던 칸이라 걸을 수 있는 칸은 그대로고, 탭하면 그 아래의 길 (5, 9) 에 선다.
         private static RegionSpec CreateVillageSpec()
         {
             return new RegionSpec
@@ -414,7 +553,7 @@ namespace CatGames.CatVillage.Editor
                     "TTTTTTTTTTTTTTTTTTTTTTTT",
                     "TggggggggggggTTggggggggT",
                     "TggHHHHggggggggggHHHHggT",
-                    "TggHqHHggggggggggHHHHggT",
+                    "TggHqnHggggggggggHHHHggT",
                     "TggggpgggggwwwgggggpgggT",
                     "TggmgpgggggwwwgggggpgggT",
                     "Tpppppppppppppppppppppa1",
@@ -433,6 +572,7 @@ namespace CatGames.CatVillage.Editor
                     MarkerSpec.Portal('1', 'P', FarmId, FromVillageSpawnId),
                     MarkerSpec.SeedShop('m', 'g'),
                     MarkerSpec.QuestBoard('q', 'g'),
+                    MarkerSpec.FurnitureStall('n', 'g'),
                 },
             };
         }
@@ -480,6 +620,8 @@ namespace CatGames.CatVillage.Editor
         }
 
         // 화면보다 작은 실내. 침대(B) 바로 아래가 강제 취침 뒤 깨어나는 자리(b)다.
+        // 작업대(t)는 북쪽 벽의 한 칸 (2, 6) 이다. 벽이던 칸이라 걸을 수 있는 칸은 그대로고, 탭하면 그 아래 (2, 5) 에 선다.
+        // 이 지도의 칸을 고치면 CreateHomeExpandedSpec 의 같은 칸도 함께 고친다.
         private static RegionSpec CreateHomeSpec()
         {
             return new RegionSpec
@@ -490,7 +632,7 @@ namespace CatGames.CatVillage.Editor
                 DefaultSpawnId = FromFarmSpawnId,
                 Rows = new[]
                 {
-                    "WWWWjWkWW",
+                    "WWtWjWkWW",
                     "WBooooooW",
                     "WbooooooW",
                     "WoooooooW",
@@ -506,6 +648,42 @@ namespace CatGames.CatVillage.Editor
                     MarkerSpec.Portal('1', 'D', FarmId, FromHomeSpawnId),
                     MarkerSpec.Stove('k', 'o'),
                     MarkerSpec.WorkBoard('j', 'o'),
+                    MarkerSpec.CraftTable('t', 'o'),
+                },
+            };
+        }
+
+        /// <summary>
+        /// 넓힌 집 (13 × 7). 처음 집과 같은 지역 id, 같은 좌표에 동쪽 벽만 네 칸 밀었다. 시설·스폰·포털의 칸이 같아 놓아 둔 가구의 칸이 그대로다.
+        /// 월드 정의의 지역은 아니다 (CreateSpecs 에 없다). 집의 정의가 넓힌 프리팹으로 가리킨다.
+        /// </summary>
+        internal static RegionSpec CreateHomeExpandedSpec()
+        {
+            return new RegionSpec
+            {
+                Id = HomeId,
+                PrefabName = "P_Region_HomeLarge",
+                IsIndoor = true,
+                DefaultSpawnId = FromFarmSpawnId,
+                Rows = new[]
+                {
+                    "WWtWjWkWWWWWW",
+                    "WBooooooooooW",
+                    "WbooooooooooW",
+                    "WoooooooooooW",
+                    "WoooooooooooW",
+                    "WoooaoooooooW",
+                    "WWWW1WWWWWWWW",
+                },
+                Markers = new[]
+                {
+                    MarkerSpec.Bed('B', 'o'),
+                    MarkerSpec.Spawn('b', 'o', BedSideSpawnId),
+                    MarkerSpec.Spawn('a', 'o', FromFarmSpawnId),
+                    MarkerSpec.Portal('1', 'D', FarmId, FromHomeSpawnId),
+                    MarkerSpec.Stove('k', 'o'),
+                    MarkerSpec.WorkBoard('j', 'o'),
+                    MarkerSpec.CraftTable('t', 'o'),
                 },
             };
         }
@@ -945,7 +1123,7 @@ namespace CatGames.CatVillage.Editor
         {
             return kind == MarkerKind.Bed || kind == MarkerKind.ShippingBin || kind == MarkerKind.SeedShop
                 || kind == MarkerKind.QuestBoard || kind == MarkerKind.Gate || kind == MarkerKind.Stove
-                || kind == MarkerKind.WorkBoard;
+                || kind == MarkerKind.WorkBoard || kind == MarkerKind.FurnitureStall || kind == MarkerKind.CraftTable;
         }
 
         // 검증 메시지에 쓰는 마커 종류의 이름.
@@ -967,6 +1145,10 @@ namespace CatGames.CatVillage.Editor
                     return "화덕";
                 case MarkerKind.WorkBoard:
                     return "일꾼 게시판";
+                case MarkerKind.FurnitureStall:
+                    return "가구 진열대";
+                case MarkerKind.CraftTable:
+                    return "작업대";
                 default:
                     return kind.ToString();
             }
@@ -982,6 +1164,20 @@ namespace CatGames.CatVillage.Editor
             MarkerSpec marker = FindMarker(spec, symbol);
             // 막힌 길도 열리면 포털이다. 흙 칸과 막는 마커의 옆에 두지 않는다.
             return marker != null && (marker.Kind == MarkerKind.Portal || marker.Kind == MarkerKind.Gate);
+        }
+
+        private static void AddOnce(List<Vector2Int> cells, Vector2Int cell)
+        {
+            if (!cells.Contains(cell))
+            {
+                cells.Add(cell);
+            }
+        }
+
+        // y 오름차순, 같은 y 안에서는 x 오름차순.
+        private static int CompareCells(Vector2Int first, Vector2Int second)
+        {
+            return first.y != second.y ? first.y.CompareTo(second.y) : first.x.CompareTo(second.x);
         }
 
         private static InvalidOperationException Invalid(RegionSpec spec, string problem)
@@ -1060,6 +1256,8 @@ namespace CatGames.CatVillage.Editor
             Gate = 6,
             Stove = 7,
             WorkBoard = 8,
+            FurnitureStall = 9,
+            CraftTable = 10,
         }
 
         /// <summary>지도의 글자 하나가 만드는 오브젝트. 그 칸의 바닥은 Ground 가 가리키는 지형 글자다.</summary>
@@ -1117,6 +1315,16 @@ namespace CatGames.CatVillage.Editor
             public static MarkerSpec WorkBoard(char symbol, char ground)
             {
                 return new MarkerSpec { Symbol = symbol, Kind = MarkerKind.WorkBoard, Ground = ground };
+            }
+
+            public static MarkerSpec FurnitureStall(char symbol, char ground)
+            {
+                return new MarkerSpec { Symbol = symbol, Kind = MarkerKind.FurnitureStall, Ground = ground };
+            }
+
+            public static MarkerSpec CraftTable(char symbol, char ground)
+            {
+                return new MarkerSpec { Symbol = symbol, Kind = MarkerKind.CraftTable, Ground = ground };
             }
 
             public static MarkerSpec Gate(char symbol, char ground, string targetRegionId, string targetSpawnId)

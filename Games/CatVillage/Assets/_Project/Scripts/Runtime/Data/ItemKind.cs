@@ -20,5 +20,8 @@ namespace CatGames.CatVillage.Data
 
         /// <summary>낚싯대. 물 칸에 드리운다. 밭에서는 아무 일도 하지 않는다.</summary>
         FishingRod = 5,
+
+        /// <summary>집에 놓는 가구. 밭·낚시·선물의 어느 것도 아니다. 고른 칸의 묶음만 출하된다 (씨앗과 같다).</summary>
+        Furniture = 6,
     }
 }

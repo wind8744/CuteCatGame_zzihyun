@@ -1,0 +1,19 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5cd4462fa544f4550b881499e50c363a, type: 3}
+  m_Name: SO_Recipe_PumpkinLamp
+  m_EditorClassIdentifier: CatGames.CatVillage::CatGames.CatVillage.Data.RecipeDefinition
+  _result: {fileID: 11400000, guid: e9236dc3846214e768a38ae16bd60606, type: 2}
+  _ingredients:
+  - {fileID: 11400000, guid: 795a9eec154204543b727a0be5e67a7f, type: 2}
+  - {fileID: 11400000, guid: 59a9a86e36014413688fb394efc7696b, type: 2}
+  _counts: 0200000003000000i

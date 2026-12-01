@@ -60,6 +60,8 @@ namespace CatGames.CatVillage.Editor
                 GateClosed = CreateTile(GateClosedName, PaintGateClosed()),
                 Stove = CreateTile("Stove", PaintStove()),
                 WorkBoard = CreateTile("WorkBoard", PaintWorkBoard()),
+                FurnitureStall = CreateTile("FurnitureStall", PaintFurnitureStall()),
+                CraftTable = CreateTile("CraftTable", PaintCraftTable()),
             };
         }
 
@@ -684,6 +686,100 @@ namespace CatGames.CatVillage.Editor
         }
 
         /// <summary>
+        /// 가구 진열대. 집의 벽 자리에 놓이므로 바탕은 벽이다. 벽에 붙은 선반 두 단에 작은 가구(의자, 화분, 깔개, 쿠션)가 놓여 있다.
+        /// </summary>
+        internal static Color32[] PaintFurnitureStall()
+        {
+            var shelf = new Color32(150, 104, 72, 255);
+            var shelfDark = new Color32(120, 84, 60, 255);
+            var chair = new Color32(214, 170, 120, 255);
+            var pot = new Color32(206, 120, 90, 255);
+            var leaf = new Color32(96, 174, 104, 255);
+            var rug = new Color32(240, 150, 150, 255);
+            var cushion = new Color32(186, 140, 220, 255);
+            Color32[] pixels = PaintWall();
+
+            // 선반 두 단: 윗줄이 밝고 아랫줄이 어둡다.
+            for (int x = 1; x <= 14; x++)
+            {
+                SetPixel(pixels, x, 3, shelf);
+                SetPixel(pixels, x, 2, shelfDark);
+                SetPixel(pixels, x, 9, shelf);
+                SetPixel(pixels, x, 8, shelfDark);
+            }
+
+            // 윗단: 등받이가 있는 의자와 화분.
+            SetPixel(pixels, 3, 10, chair);
+            SetPixel(pixels, 4, 10, chair);
+            SetPixel(pixels, 5, 10, chair);
+            SetPixel(pixels, 3, 11, chair);
+            SetPixel(pixels, 3, 12, chair);
+            SetPixel(pixels, 10, 10, pot);
+            SetPixel(pixels, 11, 10, pot);
+            SetPixel(pixels, 10, 11, leaf);
+            SetPixel(pixels, 11, 11, leaf);
+            SetPixel(pixels, 11, 12, leaf);
+
+            // 아랫단: 말아 둔 깔개와 쿠션.
+            for (int x = 2; x <= 6; x++)
+            {
+                SetPixel(pixels, x, 4, rug);
+            }
+
+            SetPixel(pixels, 10, 4, cushion);
+            SetPixel(pixels, 11, 4, cushion);
+            SetPixel(pixels, 12, 4, cushion);
+            SetPixel(pixels, 10, 5, cushion);
+            SetPixel(pixels, 11, 5, cushion);
+            SetPixel(pixels, 12, 5, cushion);
+            return pixels;
+        }
+
+        /// <summary>
+        /// 작업대. 집의 실내 벽 자리에 놓이므로 바탕은 실내 벽이다. 다리 둘의 나무 탁자 위에 톱(잿빛 날과 붉은 손잡이)이 놓여 있다.
+        /// </summary>
+        internal static Color32[] PaintCraftTable()
+        {
+            var top = new Color32(206, 164, 116, 255);
+            var topDark = new Color32(160, 116, 80, 255);
+            var leg = new Color32(140, 96, 60, 255);
+            var blade = new Color32(170, 178, 190, 255);
+            var tooth = new Color32(120, 128, 140, 255);
+            var handle = new Color32(220, 96, 80, 255);
+            Color32[] pixels = PaintInnerWall();
+
+            // 탁자의 판: 두 줄 두께, 아랫줄이 어둡다.
+            for (int x = 1; x <= 14; x++)
+            {
+                SetPixel(pixels, x, 8, top);
+                SetPixel(pixels, x, 7, topDark);
+            }
+
+            for (int y = 1; y <= 6; y++)
+            {
+                SetPixel(pixels, 2, y, leg);
+                SetPixel(pixels, 3, y, leg);
+                SetPixel(pixels, 12, y, leg);
+                SetPixel(pixels, 13, y, leg);
+            }
+
+            // 톱: 판 위에 누운 날, 아랫변의 이, 오른쪽 끝의 손잡이.
+            for (int x = 3; x <= 9; x++)
+            {
+                SetPixel(pixels, x, 10, blade);
+                SetPixel(pixels, x, 9, x % 2 == 1 ? tooth : blade);
+            }
+
+            for (int y = 9; y <= 11; y++)
+            {
+                SetPixel(pixels, 10, y, handle);
+                SetPixel(pixels, 11, y, handle);
+            }
+
+            return pixels;
+        }
+
+        /// <summary>
         /// 닫힌 문. 포털의 바닥을 완전히 덮으므로 바탕은 봄의 풀 색이다 (불투명). 갈색 널빤지 둘이 X 자로 길을 막고 있다.
         /// 문이 열리면 이 타일이 치워지고 밑의 포털 타일이 보인다.
         /// </summary>
@@ -827,6 +923,8 @@ namespace CatGames.CatVillage.Editor
             public Tile GateClosed { get; set; }
             public Tile Stove { get; set; }
             public Tile WorkBoard { get; set; }
+            public Tile FurnitureStall { get; set; }
+            public Tile CraftTable { get; set; }
         }
     }
 }

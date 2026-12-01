@@ -486,7 +486,7 @@ namespace CatGames.CatVillage.Editor
         }
 
         // 작물의 수확물이면 그 작물을 심을 수 있는 계절, 물고기·채집물이면 나는 계절이다. 그 밖의 것은 어느 계절의 것도 아니다.
-        private static bool IsFoundInSeason(
+        internal static bool IsFoundInSeason(
             string itemId, int season, PlaceholderFarming.CropSpec[] crops, PlaceholderWilds.WildSpec[] wilds)
         {
             PlaceholderFarming.CropSpec crop = FindCropOfProduce(crops, itemId);
