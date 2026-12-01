@@ -24,8 +24,7 @@ namespace CatGames.CatVillage.Gameplay
         private const string SaveSectionId = "decor";
         private const int SaveSectionVersion = 1;
 
-        // 한 번 놓을 때 고른 칸에서 빠지는 수와, 한 번 거둘 때 가방에 드는 수.
-        private const int PlacedPerUse = 1;
+        // 한 번 거둘 때 가방에 드는 수. 놓을 때는 TryConsumeSelected 가 하나를 뺀다.
         private const int ReturnedPerPickup = 1;
 
         // 한 번 살 때 가방에 드는 수.

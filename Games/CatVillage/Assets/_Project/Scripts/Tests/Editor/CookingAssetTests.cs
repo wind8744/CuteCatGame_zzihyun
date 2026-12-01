@@ -395,7 +395,7 @@ namespace CatGames.CatVillage.Editor.Tests
                 Assert.IsTrue(File.Exists(path), "그림 파일이 없다: " + path);
             }
 
-            // 카탈로그 서른넷의 아이콘이 서로 다르다. 같은 그림이 둘이면 핫바와 요리 창에서 아이템을 구분할 수 없다.
+            // 카탈로그 마흔둘의 아이콘이 서로 다르다. 같은 그림이 둘이면 핫바와 요리 창에서 아이템을 구분할 수 없다.
             ItemCatalog catalog = LoadCatalog();
             var iconFiles = new List<string>();
             for (int i = 0; i < catalog.ItemCount; i++)

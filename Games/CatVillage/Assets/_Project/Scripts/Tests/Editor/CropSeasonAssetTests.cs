@@ -253,7 +253,7 @@ namespace CatGames.CatVillage.Editor.Tests
 
             Assert.AreEqual(NewCropStageTileCount, newTileCount);
 
-            // 아이콘 PNG 서른넷이 서로 다르다. 같은 그림이 둘이면 핫바와 가게에서 아이템을 구분할 수 없다.
+            // 아이콘 PNG 마흔둘이 서로 다르다. 같은 그림이 둘이면 핫바와 가게에서 아이템을 구분할 수 없다.
             ItemCatalog catalog = LoadCatalog();
             var iconFiles = new List<string>();
             for (int i = 0; i < catalog.ItemCount; i++)

@@ -2,6 +2,7 @@ using System.Collections;
 using System.Text.RegularExpressions;
 using UnityEngine;
 using UnityEngine.TestTools;
+using CatGames.CatVillage.Core;
 using CatGames.CatVillage.Gameplay;
 using NUnit.Framework;
 
@@ -49,6 +50,10 @@ namespace CatGames.CatVillage.Tests
         private readonly Vector2Int _newRoom = new Vector2Int(10, 2);
         private readonly Vector2Int _lowerLeftCorner = new Vector2Int(1, 1);
         private readonly Vector2Int _upperRightCorner = new Vector2Int(11, 5);
+
+        // 처음 집에 심는 조각 둘: 길을 막는 의자와 밟는 깔개. 문에서 침대와 화덕으로 가는 길은 막지 않는다.
+        private readonly Vector2Int _chairCell = new Vector2Int(3, 3);
+        private readonly Vector2Int _rugCell = new Vector2Int(5, 2);
 
         [UnityTest]
         public IEnumerator ExpandedHome_Facilities_WorkAtTheSameCells()
@@ -127,6 +132,48 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
+        public IEnumerator FurnishedHome_ExitAndReturnThroughDoor_RepaintsPiecesAndBlocksCells()
+        {
+            yield return LoadHome(
+                false,
+                _entry,
+                null,
+                PlayModeTestHelpers.DecorSectionId,
+                PlayModeTestHelpers.DecorJson(
+                    BaseLevel,
+                    PlayModeTestHelpers.PieceJson(PlayModeTestHelpers.ChairItemId, _chairCell.x, _chairCell.y),
+                    PlayModeTestHelpers.PieceJson(PlayModeTestHelpers.RugItemId, _rugCell.x, _rugCell.y)));
+            Time.timeScale = FastTimeScale;
+            AssertFurnishedHome();
+            Region before = World.CurrentRegion;
+
+            // 문으로 걸어 나간다.
+            Assert.IsTrue(TapCell(_door), "문의 탭이 거절됐다");
+            yield return PlayModeTestHelpers.WaitUntil(
+                () => World.CurrentRegion.Id == FarmRegionId && !World.IsTransitioning, "문으로 걸어 나가 Farm 에 섬");
+
+            // 집의 문으로 걸어 들어온다. 이 길에서는 집에 들어온 알림이 전환 중에 온다 (WarpTo 와 다르다).
+            RegionPortal homeDoor = FindPortalTo(PlayModeTestHelpers.HomeRegionId);
+            Assert.IsTrue(Player.RequestMoveTo(homeDoor.transform.position), "집 문까지 가는 길을 찾지 못했다");
+            yield return PlayModeTestHelpers.WaitUntil(
+                () => World.CurrentRegion.Id == PlayModeTestHelpers.HomeRegionId && !World.IsTransitioning,
+                "집으로 걸어 들어와 전환이 끝남");
+
+            // 새로 뜬 집에 조각이 다시 그려지고 칸이 다시 막힌다.
+            Assert.AreNotSame(before, World.CurrentRegion, "전제: 집이 새로 떴다");
+            Assert.AreEqual(_entry, PlayerCell, "문 앞에 서야 한다");
+            AssertFurnishedHome();
+
+            // 문으로 드나든 뒤에 껐다 켜도 그대로다 (들어올 때 화면이 가려진 동안 저장됐다).
+            // 문을 지날 때 이미 같은 내용이 저장돼 있으면 SaveNow 는 false 를 돌려주므로 반환값은 보지 않는다.
+            Saver.SaveNow();
+            yield return Relaunch(SceneNames.Game);
+            Assert.AreEqual(_entry, PlayerCell, "껐다 켜니 문 앞이 아니다");
+            AssertFurnishedHome();
+            Assert.AreEqual(0, DecorWarningCount, "문으로 드나들고 다시 켜는 동안 꾸미기의 경고가 났다");
+        }
+
+        [UnityTest]
         public IEnumerator ExpandRegion_UnknownRegionOrNoLargePrefab_LogsErrorAndReturnsFalse()
         {
             yield return LoadGame();
@@ -201,6 +248,18 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(PlayModeTestHelpers.HomeRegionId, World.CurrentRegion.Id, "지역이 집이 아니다");
             Assert.AreEqual(HomeLargePrefabName, World.CurrentRegion.name, "넓힌 프리팹의 인스턴스가 아니다");
             Assert.AreEqual(PlayModeTestHelpers.HomeLargeWidth, World.CurrentRegion.WalkGrid.Width, "넓힌 집의 폭");
+        }
+
+        // 지금 지역이 조각 둘이 놓인 처음 집이다: 의자와 깔개가 모델, 그림, 길에 함께 있고, 의자의 칸은 막혔고 깔개의 칸은 걸을 수 있다.
+        private void AssertFurnishedHome()
+        {
+            Assert.AreEqual(PlayModeTestHelpers.HomeRegionId, World.CurrentRegion.Id, "지역이 집이 아니다");
+            Assert.AreEqual(PlayModeTestHelpers.HomeWidth, World.CurrentRegion.WalkGrid.Width, "처음 집의 폭");
+            Assert.AreEqual(2, Decor.PieceCount, "조각의 수가 다르다");
+            AssertPiece(_chairCell, PlayModeTestHelpers.ChairItemId);
+            AssertPiece(_rugCell, PlayModeTestHelpers.RugItemId);
+            Assert.IsFalse(World.CurrentRegion.WalkGrid.IsWalkable(_chairCell), "의자의 칸을 걸을 수 있다");
+            Assert.IsTrue(World.CurrentRegion.WalkGrid.IsWalkable(_rugCell), "깔개의 칸을 걸을 수 없다");
         }
 
         private static void AssertCameraAt(Camera camera, float x, float y)
