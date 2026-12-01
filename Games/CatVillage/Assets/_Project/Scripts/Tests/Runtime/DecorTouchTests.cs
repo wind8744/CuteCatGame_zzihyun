@@ -2,6 +2,7 @@ using System.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.TestTools;
+using CatGames.CatVillage.Gameplay;
 using NUnit.Framework;
 using TouchPhase = UnityEngine.InputSystem.TouchPhase;
 
@@ -9,7 +10,8 @@ namespace CatGames.CatVillage.Tests
 {
     /// <summary>
     /// 가상 터치스크린으로 집 꾸미기의 실제 입력 경로를 확인한다: 손가락으로 빈 바닥을 누르면 놓이고, 놓인 가구를 누르면 거둬지고,
-    /// 한 프레임에 두 손가락이 두 칸을 누르면 둘 다 놓인다. 포인터 기기는 테스트마다 터치스크린 하나만 둔다.
+    /// 한 프레임에 두 손가락이 두 칸을 누르면 둘 다 놓인다. 진열대와 작업대의 칸을 누르면 걸어가 가구 창이 뜨고, 창의 버튼은 손가락 한 번에 한 번 눌리고,
+    /// 창이 떠 있는 동안에는 그 밑의 핫바가 눌리지 않는다. 포인터 기기는 테스트마다 터치스크린 하나만 둔다.
     /// </summary>
     public sealed class DecorTouchTests : SceneTestBase
     {
@@ -21,10 +23,34 @@ namespace CatGames.CatVillage.Tests
 
         private const int BaseLevel = 0;
 
+        private const string VillageRegionId = "Village";
+        private const string ShopTitle = "Furniture";
+        private const string CraftTitle = "Craft";
+
+        // 가게의 둘째 줄 (Table).
+        private const int TableRow = 1;
+        private const int TouchShopCoins = 500;
+
+        // 손가락을 뗀 뒤 결과가 없음을 볼 때 넘기는 프레임 수. 떼는 이벤트는 다음 프레임에 처리된다.
+        private const int SettleFrames = 3;
+
+        // 테스트가 누르는 핫바의 첫 칸.
+        private const int FirstHotbarSlot = 0;
+
         // 고양이가 선 칸과, 그 칸에 닿는 양옆의 빈 바닥.
         private readonly Vector2Int _center = new Vector2Int(3, 3);
         private readonly Vector2Int _rightOfCenter = new Vector2Int(4, 3);
         private readonly Vector2Int _leftOfCenter = new Vector2Int(2, 3);
+
+        // 마을의 진열대(막힌 칸), 그 앞에 서는 칸, 거기서 두 칸 아래의 큰길.
+        private readonly Vector2Int _stall = new Vector2Int(5, 10);
+        private readonly Vector2Int _besideStall = new Vector2Int(5, 9);
+        private readonly Vector2Int _road = new Vector2Int(5, 7);
+
+        // 집의 문 앞(FromFarm), 작업대(막힌 칸), 작업대 앞에 서는 칸.
+        private readonly Vector2Int _entry = new Vector2Int(4, 1);
+        private readonly Vector2Int _craftTable = new Vector2Int(2, 6);
+        private readonly Vector2Int _tableFront = new Vector2Int(2, 5);
 
         private Touchscreen _touchscreen;
         private InputSettings.BackgroundBehavior _previousBackgroundBehavior;
@@ -90,6 +116,97 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
+        public IEnumerator Finger_OnStallCell_WalksAndOpensFurnitureShop()
+        {
+            yield return LoadWild(false, VillageRegionId, _road, SeededDay, SeededMinute, null);
+            Time.timeScale = FastTimeScale;
+            StandAt(_road);
+            Region region = World.CurrentRegion;
+            Assert.AreEqual(VillageRegionId, region.Id, "전제: 마을에서 시작한다");
+            Assert.IsFalse(FurnitureWindow.IsOpen, "전제: 가구 창이 닫혀 있다");
+
+            // 그 칸의 화면 좌표에 탭을 받는 UI 가 있으면 손가락이 월드에 닿지 않아 창이 뜨지 않는다.
+            yield return PlayModeTestHelpers.TouchAt(_touchscreen, PlayModeTestHelpers.ScreenPointOfCell(region, _stall));
+            yield return PlayModeTestHelpers.WaitUntil(() => FurnitureWindow.IsOpen, "진열대의 칸을 터치해 걸어가 가구 창이 뜸");
+
+            Assert.AreEqual(ShopTitle, FurnitureWindow.TitleText, "진열대에서 연 창의 제목");
+            Assert.IsTrue(Cycle.IsBusy, "가구 창이 떴는데 흐름이 잠기지 않았다");
+            Assert.AreEqual(_besideStall, PlayerCell, "진열대 바로 아래의 칸에 서야 한다");
+
+            // 테스트가 연 창은 버튼으로 닫고 끝낸다.
+            yield return CloseFurniture();
+        }
+
+        [UnityTest]
+        public IEnumerator Finger_OnCraftTableCell_WalksAndOpensCraft()
+        {
+            yield return LoadHome(false, _entry, null);
+            Time.timeScale = FastTimeScale;
+            StandAt(_entry);
+            Region region = World.CurrentRegion;
+            Assert.IsFalse(FurnitureWindow.IsOpen, "전제: 가구 창이 닫혀 있다");
+
+            yield return PlayModeTestHelpers.TouchAt(_touchscreen, PlayModeTestHelpers.ScreenPointOfCell(region, _craftTable));
+            yield return PlayModeTestHelpers.WaitUntil(() => FurnitureWindow.IsOpen, "작업대의 칸을 터치해 걸어가 가구 창이 뜸");
+
+            Assert.AreEqual(CraftTitle, FurnitureWindow.TitleText, "작업대에서 연 창의 제목");
+            Assert.IsTrue(Cycle.IsBusy, "가구 창이 떴는데 흐름이 잠기지 않았다");
+            Assert.AreEqual(_tableFront, PlayerCell, "작업대 바로 아래의 칸에 서야 한다");
+
+            yield return CloseFurniture();
+        }
+
+        [UnityTest]
+        public IEnumerator Finger_OnOrderButton_Buys()
+        {
+            yield return LoadStall(PlayModeTestHelpers.StarterBagJson(), TouchShopCoins);
+            yield return OpenFurnitureShop();
+
+            // 창이 켜진 프레임에는 아직 그려지지 않아 레이캐스트에 잡히지 않을 수 있다. 한 프레임 넘긴 뒤 누른다.
+            yield return null;
+
+            yield return PlayModeTestHelpers.TouchAt(_touchscreen, PlayModeTestHelpers.ScreenPointOfUi(OrderButton(TableRow)));
+            yield return PlayModeTestHelpers.WaitUntil(
+                () => Bag.CountOf(PlayModeTestHelpers.TableItemId) == 1, "둘째 줄의 버튼을 터치해 탁자 하나를 삼");
+
+            // 손가락 한 번에 한 번만 산다. 뗀 뒤에 프레임이 지나도 더 사지 않는다.
+            yield return WaitFrames(SettleFrames);
+            Assert.AreEqual(1, Bag.CountOf(PlayModeTestHelpers.TableItemId), "손가락 한 번에 두 번 샀다");
+            Assert.AreEqual(TouchShopCoins - PlayModeTestHelpers.TablePrice, Economy.Coins, "탁자의 값만큼 줄지 않았다");
+            Assert.AreEqual(0, Bag.CountOf(PlayModeTestHelpers.ChairItemId), "옆 줄의 버튼이 눌렸다");
+            Assert.IsTrue(FurnitureWindow.IsOpen, "버튼을 눌렀는데 가구 창이 닫혔다");
+            Assert.IsTrue(Notice.IsVisible, "구매의 안내가 뜨지 않았다");
+            Assert.AreEqual(BoughtText, Notice.Text);
+
+            yield return CloseFurniture();
+        }
+
+        [UnityTest]
+        public IEnumerator Finger_OnHotbarWhileOpen_DoesNotSelectAndSelectsAfterClose()
+        {
+            yield return LoadStall(null, TouchShopCoins);
+            yield return OpenFurnitureShop();
+            yield return null;
+            Assert.AreEqual(Inventory.NoSelection, Bag.SelectedIndex, "전제: 고른 칸이 없다");
+            string[] snapshot = SnapshotBag();
+
+            // 핫바의 칸은 창의 밖이고 가림막의 밑이다. 핫바에는 잠금이 없어 가림막이 막아야 한다.
+            Vector2 slotPoint = PlayModeTestHelpers.ScreenPointOfUi(HotbarSlot(FirstHotbarSlot));
+            yield return PlayModeTestHelpers.TouchAt(_touchscreen, slotPoint);
+            yield return WaitFrames(SettleFrames);
+
+            AssertBagUnchanged(snapshot, "가구 창이 떠 있는데 핫바의 칸이 골라졌다");
+            Assert.IsTrue(FurnitureWindow.IsOpen, "핫바를 눌렀는데 가구 창이 닫혔다");
+
+            yield return CloseFurniture();
+
+            // 같은 좌표가 정말 핫바의 칸이다. 창을 닫으면 그 터치가 칸을 고른다 (앞의 단언이 빈 단언이 아니다).
+            yield return PlayModeTestHelpers.TouchAt(_touchscreen, slotPoint);
+            yield return PlayModeTestHelpers.WaitUntil(
+                () => Bag.SelectedIndex == FirstHotbarSlot, "창을 닫은 뒤 같은 좌표의 터치가 핫바의 첫 칸을 고름");
+        }
+
+        [UnityTest]
         public IEnumerator TwoFingers_InOneFrameOnTwoOpenCells_PlaceBoth()
         {
             yield return LoadHomeWith(ChairBag(2));
@@ -122,6 +239,37 @@ namespace CatGames.CatVillage.Tests
                 PlayModeTestHelpers.DecorSectionId,
                 PlayModeTestHelpers.DecorJson(BaseLevel, pieceJsons));
             Assert.AreEqual(_center, PlayerCell, "전제: 고양이가 집의 가운데에 있다");
+        }
+
+        // 마을의 진열대 앞에서 [정지] 로 시작한다 (창은 버스의 요청으로 연다). inventoryJson 이 null 이면 진짜 시작 가방이다.
+        private IEnumerator LoadStall(string inventoryJson, int coins)
+        {
+            yield return LoadWild(
+                true,
+                VillageRegionId,
+                _besideStall,
+                SeededDay,
+                SeededMinute,
+                inventoryJson,
+                "economy",
+                PlayModeTestHelpers.EconomyJson(coins));
+            Assert.AreEqual(_besideStall, PlayerCell, "전제: 고양이가 진열대 앞에 있다");
+        }
+
+        // 가구 창의 그 줄의 버튼. 피벗은 가운데라 그 화면 좌표가 버튼의 중심이다.
+        private Transform OrderButton(int row)
+        {
+            Transform button = FurnitureRow(row).Find(OrderButtonName);
+            Assert.IsTrue(button != null, "줄 아래에 버튼이 없다: " + OrderButtonName);
+            return button;
+        }
+
+        private static IEnumerator WaitFrames(int count)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                yield return null;
+            }
         }
 
         // 시작 물품 뒤의 칸에 의자 묶음을 든 가방. 고른 칸은 없다.

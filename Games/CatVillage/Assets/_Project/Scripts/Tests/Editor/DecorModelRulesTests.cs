@@ -20,6 +20,11 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string DecorWord = "Decor";
         private const string FurnitureWord = "Furniture";
 
+        private const string DayCycleFileName = "DayCycle.cs";
+        private const string LockInputStatement = "_player.enabled = false";
+        private const string FurnitureShopFlowWord = "Flow.FurnitureShop";
+        private const string CraftFlowWord = "Flow.Craft";
+
         [Test]
         public void PureModels_Sources_DoNotKnowAssetsOrServices()
         {
@@ -77,9 +82,20 @@ namespace CatGames.CatVillage.Editor.Tests
         }
 
         [Test]
+        public void DayCycle_Source_LocksInOnePlaceAndKnowsTheTwoFlows()
+        {
+            string source = ReadSource(GameplayFolderName, DayCycleFileName);
+
+            // 흐름이 둘 늘어도 입력을 잠그는 곳은 TryBeginFlow 하나다.
+            Assert.AreEqual(1, CountOf(source, LockInputStatement), "입력을 잠그는 곳의 수: " + LockInputStatement);
+            StringAssert.Contains(FurnitureShopFlowWord, source, "가구 가게의 창이 흐름이 아니다");
+            StringAssert.Contains(CraftFlowWord, source, "작업대의 창이 흐름이 아니다");
+        }
+
+        [Test]
         public void DecorScripts_Sources_HaveNoPerFrameMessages()
         {
-            // 꾸미기에는 매 프레임 도는 것이 없다. 탭 한 번과 지역에 들어선 순간에만 일한다.
+            // 꾸미기에는 매 프레임 도는 것이 없다. 탭 한 번과 지역에 들어선 순간, 창의 버튼이 눌린 순간에만 일한다.
             string[] fileNames =
             {
                 "DecorController.cs",
@@ -93,7 +109,13 @@ namespace CatGames.CatVillage.Editor.Tests
                 "void FixedUpdate",
             };
 
+            string[] uiFileNames =
+            {
+                "FurniturePanel.cs",
+            };
+
             List<string> offenders = FindWords(fileNames, forbiddenWords);
+            offenders.AddRange(FindWordsIn(UiFolderName, uiFileNames, forbiddenWords));
 
             Assert.IsEmpty(offenders, "꾸미기의 스크립트에 매 프레임 도는 메시지가 있다 (주석 포함): " + string.Join(", ", offenders));
         }

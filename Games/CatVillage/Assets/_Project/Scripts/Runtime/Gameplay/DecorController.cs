@@ -1,8 +1,10 @@
 using System;
 using System.Globalization;
+using System.Threading;
 using UnityEngine;
 using CatGames.CatVillage.Core;
 using CatGames.CatVillage.Data;
+using CatGames.CatVillage.UI;
 using CatGames.Core;
 using CatGames.Core.Events;
 using CatGames.Core.Save;
@@ -13,6 +15,8 @@ namespace CatGames.CatVillage.Gameplay
     /// 세이브 섹션 "decor" 의 주인. 집에서 탭 한 번으로 가구를 놓거나 거두고, 집에 들어설 때마다 놓인 조각을 그 지역의 꾸미기 층에 칠하고 그 칸을 막는다.
     /// 놓기의 규칙은 DecorLayout 이, 복원 검증은 DecorSaveCodec 이 갖는다. 지역 프리팹은 상태를 갖지 않는다.
     /// 집을 넓혔는지(단계)도 여기서 저장하고, 깨어날 때 월드에 알려 첫 지역이 넓힌 프리팹으로 뜨게 한다.
+    /// 가구를 재화로 사고 재료로 만드는 것도 여기서 한다 (재료를 빼고 넣는 것은 가방이 한 번에 한다). 가구 창 하나를 가게와 작업대의 두 모양으로 채워 띄운다.
+    /// 창은 가구도 레시피도 재화도 모른다. 창에서 오는 것은 줄 번호 하나고, 창이 닫혀 있을 때의 주문은 버린다.
     /// </summary>
     public sealed class DecorController : MonoBehaviour, ISaveable
     {
@@ -23,11 +27,28 @@ namespace CatGames.CatVillage.Gameplay
         private const int PlacedPerUse = 1;
         private const int ReturnedPerPickup = 1;
 
+        // 한 번 살 때 가방에 드는 수.
+        private const int BoughtPerOrder = 1;
+
+        // 가게의 줄은 값 칸을 하나만 쓴다 (동전과 값).
+        private const int PriceSlotCount = 1;
+        private const int PriceSlot = 0;
+
+        // 빈 자리의 레시피의 줄이 켜는 값 칸의 수.
+        private const int NoCostSlots = 0;
+
+        private const string ShopTitle = "Furniture";
+        private const string CraftTitle = "Craft";
+        private const string BuyText = "Buy";
+        private const string MakeText = "Make";
+
         [SerializeField] private DecorSettings _settings;
         [SerializeField] private WorldDefinition _worldDefinition;
         [SerializeField] private WorldController _world;
         [SerializeField] private InventoryController _inventory;
         [SerializeField] private CatMover _player;
+        [SerializeField] private EconomyController _economy;
+        [SerializeField] private FurniturePanel _panel;
 
         private EventBus _bus;
         private SaveSystem _saves;
@@ -35,6 +56,9 @@ namespace CatGames.CatVillage.Gameplay
         private Func<int, DecorLayout> _createLayout;
         private DecorLayout _layout;
         private int _level = DecorSettings.BaseLevel;
+
+        // 창이 떠 있는 동안만 None 이 아니다. 저장하지 않는다.
+        private Mode _mode = Mode.None;
 
         /// <summary>집의 단계. 0 이면 처음 집, 1 이면 넓힌 집.</summary>
         public int HomeLevel => _level;
@@ -72,11 +96,13 @@ namespace CatGames.CatVillage.Gameplay
         private void OnEnable()
         {
             _bus.Subscribe<RegionEntered>(OnRegionEntered);
+            _bus.Subscribe<FurnitureOrderRequested>(OnFurnitureOrderRequested);
         }
 
         private void OnDisable()
         {
             _bus.Unsubscribe<RegionEntered>(OnRegionEntered);
+            _bus.Unsubscribe<FurnitureOrderRequested>(OnFurnitureOrderRequested);
         }
 
         private void OnDestroy()
@@ -148,6 +174,139 @@ namespace CatGames.CatVillage.Gameplay
             int index = _settings.IndexOf(held.Id);
             region.SetDecorTile(cell, _settings.GetTile(index), !_settings.IsWalkable(index));
             return true;
+        }
+
+        /// <summary>
+        /// 가게의 그 줄의 가구 하나를 산다: 재화가 정확히 값만큼 줄고 그 가구가 가방에 하나 든다. 창이 닫혀 있어도 된다.
+        /// 재화가 모자라면 아무것도 하지 않고 false (가방이 가득 차 있어도 안내가 없다). 재화는 있는데 가방에 자리가 없으면 InventoryFull 을 내고 false.
+        /// 샀으면 떠 있는 창을 다시 채우고 FurnitureBought 를 내고 true. 범위 밖의 줄은 false.
+        /// </summary>
+        public bool Buy(int shopRow)
+        {
+            int index = _settings.GetShopFurniture(shopRow);
+            if (index < 0)
+            {
+                return false;
+            }
+
+            ItemDefinition item = _settings.GetFurniture(index);
+            int price = _settings.GetPrice(index);
+
+            // 버튼이 꺼져 있을 때다. 안내도 내지 않는다. 판정의 순서는 값, 그다음 자리다.
+            if (item == null || _economy.Coins < price)
+            {
+                return false;
+            }
+
+            if (!_inventory.CanAdd(item, BoughtPerOrder))
+            {
+                _bus.Publish(new InventoryFull());
+                return false;
+            }
+
+            // 여기부터 끝까지 await 가 없다. 자리를 확인한 뒤에 내므로 재화만 줄고 가구가 안 드는 일이 없다.
+            if (!_economy.TrySpend(price))
+            {
+                return false;
+            }
+
+            // 산 가구가 골라진 빈 칸에 들어와 고른 것이 되지 않게 한다 (걸으려던 다음 탭이 그것을 놓는다).
+            DropEmptySelection();
+            _inventory.TryAdd(item, BoughtPerOrder);
+            Refresh();
+            _bus.Publish(new FurnitureBought());
+            return true;
+        }
+
+        /// <summary>그 레시피의 재료가 가방에 다 있으면 true (자리는 보지 않는다). 범위 밖의 번호와 빈 자리의 레시피는 false.</summary>
+        public bool CanCraft(int recipeIndex)
+        {
+            if (recipeIndex < 0 || recipeIndex >= _settings.RecipeCount)
+            {
+                return false;
+            }
+
+            RecipeDefinition recipe = _settings.GetRecipe(recipeIndex);
+            if (recipe == null || recipe.Result == null || recipe.IngredientCount < 1)
+            {
+                return false;
+            }
+
+            int lineCount = recipe.IngredientCount;
+            for (int i = 0; i < lineCount; i++)
+            {
+                ItemDefinition ingredient = recipe.GetIngredient(i);
+                if (ingredient == null || _inventory.CountOf(ingredient.Id) < recipe.GetCount(i))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        /// <summary>
+        /// 그 레시피로 가구 하나를 만든다: 재료가 빠지고 가구 하나가 들어온다 (전부 아니면 전무). 창이 닫혀 있어도 된다.
+        /// 재료가 모자라면 아무것도 하지 않고 false. 재료는 있는데 만든 뒤의 가방에 자리가 없으면 InventoryFull 을 내고 false.
+        /// 만들었으면 핫바의 선택을 풀고 떠 있는 창을 다시 채우고 FurnitureCrafted 를 내고 true. 범위 밖의 번호는 false.
+        /// </summary>
+        public bool Craft(int recipeIndex)
+        {
+            // 버튼이 꺼져 있을 때다. 안내도 내지 않는다.
+            if (!CanCraft(recipeIndex))
+            {
+                return false;
+            }
+
+            // 여기부터 끝까지 await 가 없다. 재료는 있으므로 실패는 자리가 없다는 뜻이다. 그때 가방은 그대로다.
+            if (!_inventory.TryExchange(_settings.GetRecipe(recipeIndex)))
+            {
+                _bus.Publish(new InventoryFull());
+                return false;
+            }
+
+            // 고른 재료 칸이 비고 그 칸에 가구가 들어오면 고른 것이 가구가 된다. 창을 닫고 누른 탭이 그것을 놓지 않게 선택을 푼다.
+            int selected = _inventory.SelectedIndex;
+            if (selected != Inventory.NoSelection)
+            {
+                _inventory.ToggleSelection(selected);
+            }
+
+            Refresh();
+            _bus.Publish(new FurnitureCrafted());
+            return true;
+        }
+
+        /// <summary>가구 창을 가게의 모양으로 채워 띄우고 닫힐 때까지 기다린다. DayCycle 의 흐름만 부른다 (잠근 뒤에).</summary>
+        public async Awaitable ShowShopAsync(CancellationToken cancellationToken)
+        {
+            // 열 때마다 채운다. 닫힌 사이에 재화가 바뀐다.
+            _mode = Mode.Shop;
+            Refresh();
+            try
+            {
+                await _panel.ShowAsync(cancellationToken);
+            }
+            finally
+            {
+                _mode = Mode.None;
+            }
+        }
+
+        /// <summary>가구 창을 작업대의 모양으로 채워 띄우고 닫힐 때까지 기다린다. DayCycle 의 흐름만 부른다 (잠근 뒤에).</summary>
+        public async Awaitable ShowCraftAsync(CancellationToken cancellationToken)
+        {
+            // 열 때마다 채운다. 닫힌 사이에 가방이 바뀐다.
+            _mode = Mode.Craft;
+            Refresh();
+            try
+            {
+                await _panel.ShowAsync(cancellationToken);
+            }
+            finally
+            {
+                _mode = Mode.None;
+            }
         }
 
         public string CaptureState()
@@ -236,6 +395,103 @@ namespace CatGames.CatVillage.Gameplay
             }
         }
 
+        // 창이 닫혀 있으면 아무것도 하지 않는다 (닫힌 창의 글자는 그대로 두고, 여는 쪽이 열 때 채운다).
+        // 줄이나 값 칸이 모자라면 창이 오류를 남기고, 여기서는 있는 칸까지만 채운다.
+        private void Refresh()
+        {
+            switch (_mode)
+            {
+                case Mode.Shop:
+                    RefreshShop();
+                    break;
+                case Mode.Craft:
+                    RefreshCraft();
+                    break;
+            }
+        }
+
+        // 가게의 모양: 값이 있는 가구마다 한 줄, 값 칸 하나(동전과 값). 재화가 값 이상일 때만 버튼이 켜진다.
+        private void RefreshShop()
+        {
+            int coins = _economy.Coins;
+            _panel.SetTitle(ShopTitle);
+            _panel.SetCoins(coins);
+
+            int shopCount = _settings.ShopCount;
+            int rows = Mathf.Min(shopCount, _panel.RowCapacity);
+            bool hasPriceSlot = _panel.CostSlotsPerRow > PriceSlot;
+            _panel.SetRowCount(shopCount);
+            for (int i = 0; i < rows; i++)
+            {
+                int index = _settings.GetShopFurniture(i);
+                ItemDefinition item = _settings.GetFurniture(index);
+                int price = _settings.GetPrice(index);
+                bool isEnough = coins >= price;
+                _panel.SetRow(i, item == null ? null : item.Icon, PriceSlotCount, BuyText, item != null && isEnough);
+                if (hasPriceSlot)
+                {
+                    _panel.SetCost(i, PriceSlot, _settings.CoinIcon, FurniturePanel.FormatPrice(price), isEnough);
+                }
+            }
+        }
+
+        // 작업대의 모양: 레시피마다 한 줄, 재료마다 값 칸 하나(재료의 그림과 "가진 수/필요 수"). 재료가 다 있을 때만 버튼이 켜진다.
+        private void RefreshCraft()
+        {
+            _panel.SetTitle(CraftTitle);
+            _panel.SetCoins(_economy.Coins);
+
+            int recipeCount = _settings.RecipeCount;
+            int rows = Mathf.Min(recipeCount, _panel.RowCapacity);
+            _panel.SetRowCount(recipeCount);
+            for (int i = 0; i < rows; i++)
+            {
+                RecipeDefinition recipe = _settings.GetRecipe(i);
+                if (recipe == null || recipe.Result == null)
+                {
+                    _panel.SetRow(i, null, NoCostSlots, MakeText, false);
+                    continue;
+                }
+
+                int lineCount = recipe.IngredientCount;
+                int slots = Mathf.Min(lineCount, _panel.CostSlotsPerRow);
+                _panel.SetRow(i, recipe.Result.Icon, lineCount, MakeText, CanCraft(i));
+                for (int k = 0; k < slots; k++)
+                {
+                    ItemDefinition ingredient = recipe.GetIngredient(k);
+                    int need = recipe.GetCount(k);
+                    if (ingredient == null)
+                    {
+                        _panel.SetCost(i, k, null, FurniturePanel.FormatCount(0, need), false);
+                    }
+                    else
+                    {
+                        int have = _inventory.CountOf(ingredient.Id);
+                        _panel.SetCost(i, k, ingredient.Icon, FurniturePanel.FormatCount(have, need), have >= need);
+                    }
+                }
+            }
+        }
+
+        // 줄 번호의 뜻은 떠 있는 창의 모양이 정한다. 창이 닫혀 있을 때의 주문은 버린다.
+        // 꺼진 버튼의 주문이 와도 값과 자리와 재료는 Buy 와 Craft 가 다시 본다.
+        private void OnFurnitureOrderRequested(FurnitureOrderRequested message)
+        {
+            switch (_mode)
+            {
+                case Mode.Shop:
+                    if (message.Row < _settings.ShopCount)
+                    {
+                        Buy(message.Row);
+                    }
+
+                    break;
+                case Mode.Craft:
+                    Craft(message.Row);
+                    break;
+            }
+        }
+
         // 새로 띄운 집의 꾸미기 층은 비어 있다. 조각을 전부 칠하고 그 칸을 막는다.
         // 전환 중인지 보지 않는다: 걸어서 문을 지나면 이 이벤트가 전환 도중에 온다.
         private void OnRegionEntered(RegionEntered message)
@@ -271,6 +527,14 @@ namespace CatGames.CatVillage.Gameplay
                 CatLog.Warn("[Decor] CatMoved: 고양이가 문에서 닿지 않는 칸에 있어 깨는 자리로 옮긴다: " + cat, this);
                 _world.PlaceAtWakeSpot();
             }
+        }
+
+        // 가구 창의 두 모양. 줄 번호를 가게의 줄로 읽을지 레시피의 번호로 읽을지를 정한다.
+        private enum Mode
+        {
+            None,
+            Shop,
+            Craft,
         }
     }
 }

@@ -129,6 +129,14 @@ namespace CatGames.CatVillage.Tests
         // 길이 막혀 가구를 놓지 못했을 때의 안내. NoticeHud 의 글자와 같다.
         protected const string CantPlaceText = "Can't place here";
 
+        // 가구 창 (가게와 작업대가 함께 쓴다).
+        protected const string FurnitureName = "UI_Furniture";
+        protected const string OrderButtonName = "OrderButton";
+
+        // NoticeHud 가 가구를 샀을 때와 만들었을 때 띄우는 글자와 같다.
+        protected const string BoughtText = "Bought!";
+        protected const string CraftedText = "Crafted!";
+
         private const int TestFrameRate = 60;
         private const string TestDevicePrefix = "Test";
 
@@ -180,6 +188,11 @@ namespace CatGames.CatVillage.Tests
         // DecorWarningCount 가 세는 경고의 머리와, 가구의 타일 이름의 머리 (뒤에 아이템 id 가 붙는다).
         private const string DecorLogPrefix = "[Decor] ";
         private const string FurnitureTilePrefix = "TILE_Furniture";
+
+        // 가구 창의 줄: UI_Furniture 아래의 이 경로에 줄 번호를 붙인다. 가게의 제목과 작업대의 제목.
+        private const string FurnitureRowPath = "Content/Window/Row";
+        private const string FurnitureShopTitle = "Furniture";
+        private const string FurnitureCraftTitle = "Craft";
 
         private const string RebuildHint = ". 빌더를 다시 돌렸는가 (PlaceholderWorldBuilder.Build 가 Game 씬에 넣는다)";
 
@@ -297,6 +310,9 @@ namespace CatGames.CatVillage.Tests
 
         /// <summary>가구와 집의 지도의 수치 (SO_DecorSettings_Main). 씬이 참조해 올라와 있는 것을 찾는다.</summary>
         protected DecorSettings DecorData { get; private set; }
+
+        /// <summary>가구 창 (가게와 작업대가 함께 쓴다).</summary>
+        protected FurniturePanel FurnitureWindow { get; private set; }
 
         /// <summary>
         /// 이 테스트가 시작된 뒤에 난 "[Decor] " 경고(LogType.Warning)의 수. LogAssert.Expect 로 기대한 경고도 센다.
@@ -519,6 +535,10 @@ namespace CatGames.CatVillage.Tests
             Decor = Object.FindAnyObjectByType<DecorController>();
             Assert.IsNotNull(Decor, "게임 씬에 DecorController 가 없다" + RebuildHint);
             DecorData = PlayModeTestHelpers.FindLoadedAsset<DecorSettings>();
+
+            // 가구 창도 빌더가 씬에 넣는다. 창은 루트가 켜져 있고 내용만 꺼져 있다.
+            FurnitureWindow = Object.FindAnyObjectByType<FurniturePanel>();
+            Assert.IsNotNull(FurnitureWindow, "게임 씬에 켜진 FurniturePanel 이 없다" + RebuildHint);
 
             ScreenFader fader = Object.FindAnyObjectByType<ScreenFader>();
             Assert.IsNotNull(fader, "게임 씬에 ScreenFader 가 없다");
@@ -884,6 +904,73 @@ namespace CatGames.CatVillage.Tests
             Assert.IsFalse(Decor.TryGetPieceAt(cell, out DecorPiece _), "그 칸에 조각이 남아 있다: " + where);
             Assert.IsNull(DecorTileNameAt(cell), "꾸미기 층에 타일이 남아 있다: " + where);
             Assert.IsTrue(World.CurrentRegion.WalkGrid.IsWalkable(cell), "조각이 없는 바닥인데 걸을 수 없다: " + where);
+        }
+
+        /// <summary>가구 창을 가게의 모양으로 열어 달라고 요청한다 (가구 진열대 옆에 도착한 것과 같다): 버스에 FurnitureShopRequested 를 낸다.</summary>
+        protected static void RequestFurnitureShop()
+        {
+            Services.Get<EventBus>().Publish(new FurnitureShopRequested());
+        }
+
+        /// <summary>가구 창을 작업대의 모양으로 열어 달라고 요청한다 (작업대 옆에 도착한 것과 같다): 버스에 CraftTableRequested 를 낸다.</summary>
+        protected static void RequestCraftTable()
+        {
+            Services.Get<EventBus>().Publish(new CraftTableRequested());
+        }
+
+        /// <summary>가구 창의 그 줄의 것을 사거나 만들어 달라고 요청한다 (줄의 버튼을 누른 것과 같다): 버스에 FurnitureOrderRequested 를 낸다. 창이 닫혀 있어도 낸다.</summary>
+        protected static void RequestOrder(int row)
+        {
+            Services.Get<EventBus>().Publish(new FurnitureOrderRequested(row));
+        }
+
+        /// <summary>가구 창의 그 줄의 버튼을 누른다 (onClick.Invoke. 꺼진 버튼도 눌린다). 창이 열려 있어야 요청이 나간다.</summary>
+        protected void ClickOrder(int row)
+        {
+            PlayModeTestHelpers.Click(FurnitureRow(row), OrderButtonName);
+        }
+
+        /// <summary>가구 창의 그 줄 (UI_Furniture/Content/Window/Row&lt;row&gt;). 꺼져 있어도 찾는다. 없으면 실패한다.</summary>
+        protected Transform FurnitureRow(int row)
+        {
+            string path = FurnitureRowPath + row.ToString(CultureInfo.InvariantCulture);
+            Transform found = FurnitureWindow.transform.Find(path);
+            Assert.IsNotNull(found, FurnitureName + " 아래에 줄이 없다: " + path + RebuildHint);
+            return found;
+        }
+
+        /// <summary>
+        /// 가구 창을 가게의 모양으로 연다: RequestFurnitureShop 뒤 FurnitureWindow.IsOpen 과 제목을 단언한다 (같은 호출 안에서 열린다). 한 프레임을 넘겨 그려지게 한다.
+        /// </summary>
+        protected IEnumerator OpenFurnitureShop()
+        {
+            RequestFurnitureShop();
+            Assert.IsTrue(FurnitureWindow.IsOpen, "가구 창이 열리지 않았다 (다른 흐름이나 지역 전환 중에 한 요청은 무시된다)");
+            Assert.AreEqual(FurnitureShopTitle, FurnitureWindow.TitleText, "가게로 연 가구 창의 제목");
+            yield return null;
+        }
+
+        /// <summary>
+        /// 가구 창을 작업대의 모양으로 연다: RequestCraftTable 뒤 FurnitureWindow.IsOpen 과 제목을 단언한다 (같은 호출 안에서 열린다). 한 프레임을 넘겨 그려지게 한다.
+        /// </summary>
+        protected IEnumerator OpenCraft()
+        {
+            RequestCraftTable();
+            Assert.IsTrue(FurnitureWindow.IsOpen, "가구 창이 열리지 않았다 (다른 흐름이나 지역 전환 중에 한 요청은 무시된다)");
+            Assert.AreEqual(FurnitureCraftTitle, FurnitureWindow.TitleText, "작업대로 연 가구 창의 제목");
+            yield return null;
+        }
+
+        /// <summary>
+        /// 가구 창을 Close 버튼으로 닫고 흐름이 끝날 때까지(!Cycle.IsBusy) 기다린 뒤 닫혔는지 단언한다.
+        /// 누르기 전에 열려 있는지 단언한다 (닫을 것이 없는데 통과하지 않는다).
+        /// </summary>
+        protected IEnumerator CloseFurniture()
+        {
+            Assert.IsTrue(FurnitureWindow.IsOpen, "닫을 가구 창이 열려 있지 않다");
+            PlayModeTestHelpers.Click(FurnitureWindow, CloseButtonName);
+            yield return PlayModeTestHelpers.WaitUntil(() => !Cycle.IsBusy, "가구 창을 닫은 뒤 그 흐름이 끝남");
+            Assert.IsFalse(FurnitureWindow.IsOpen, "Close 를 누르고 흐름이 끝났는데 가구 창이 열려 있다");
         }
 
         /// <summary>일꾼 창을 열어 달라고 요청한다 (일꾼 게시판 옆에 도착한 것과 같다): 버스에 WorkBoardRequested 를 낸다.</summary>
