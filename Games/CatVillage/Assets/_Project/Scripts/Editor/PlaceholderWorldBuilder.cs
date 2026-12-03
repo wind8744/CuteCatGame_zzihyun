@@ -23,6 +23,7 @@ namespace CatGames.CatVillage.Editor
     /// 요리의 것은 요리 여섯의 아이템과 아이콘, 레시피 여섯과 요리의 수치, 집의 화덕과 요리 창, 먹은 표시다 (PlaceholderCooking).
     /// 일꾼의 것은 일과 일당, 일꾼이 될 주민, 받는 상자의 상한, 채집 일꾼의 하루치의 수치다 (PlaceholderWork).
     /// 꾸미기의 것은 가구 여덟의 아이템·아이콘·타일, 가구의 레시피 넷과 꾸미기의 수치, 마을의 가구 진열대와 집의 작업대, 넓힌 집의 프리팹이다 (PlaceholderDecor).
+    /// 애완동물의 것은 종 셋의 정의와 그림, 나타남과 친밀도의 수치, Game 씬의 애완동물 주인과 오브젝트 셋이다 (PlaceholderPets).
     /// 다시 실행하면 같은 경로의 에셋을 덮어쓴다. 씬이나 프리팹을 손으로 고치기 시작하면 이 빌더로 다시 만들지 않는다.
     /// </summary>
     public static class PlaceholderWorldBuilder
@@ -80,6 +81,7 @@ namespace CatGames.CatVillage.Editor
 
             // 아이템 표가 맞은 뒤에 가구의 표를 견준다.
             PlaceholderDecor.Validate(specs);
+            PlaceholderPets.Validate(specs);
 
             EnsureFolder(PlaceholderArt.TileSpritesFolder);
             EnsureFolder(PlaceholderArt.CatSpritesFolder);
@@ -87,6 +89,7 @@ namespace CatGames.CatVillage.Editor
             EnsureFolder(PlaceholderSeasons.WeatherSpritesFolder);
             EnsureFolder(PlaceholderWilds.SpritesFolder);
             EnsureFolder(PlaceholderRanch.SpritesFolder);
+            EnsureFolder(PlaceholderPets.SpritesFolder);
             EnsureFolder(PlaceholderArt.TilesFolder);
             EnsureFolder(DataFolder);
             EnsureFolder(PlaceholderRegions.EnvironmentPrefabsFolder);
@@ -104,6 +107,7 @@ namespace CatGames.CatVillage.Editor
             PlaceholderRanch.BuildArt();
             PlaceholderCooking.BuildArt();
             PlaceholderDecor.BuildArt();
+            PlaceholderPets.BuildArt();
 
             var definitions = new List<RegionDefinition>();
             for (int i = 0; i < specs.Length; i++)
@@ -148,6 +152,9 @@ namespace CatGames.CatVillage.Editor
 
             // 꾸미기의 수치는 아이템과 레시피의 타입을 가리킨다. 아이템이 만들어진 뒤, 씬보다 먼저 만든다.
             PlaceholderDecor.BuildDataAssets();
+
+            // 애완동물의 종은 아이템을 가리킨다. 아이템이 만들어진 뒤, 씬보다 먼저 만든다.
+            PlaceholderPets.BuildDataAssets();
             BuildPlayerPrefab(catSprite);
             AssetDatabase.SaveAssets();
 
