@@ -9,7 +9,7 @@ using TMPro;
 namespace CatGames.CatVillage.UI
 {
     /// <summary>
-    /// 핫바 위에 잠깐 뜨는 안내. 가방이 가득 차 넣지 못했을 때(수확, 구매), 출하했을 때, 지금 계절에 심을 수 없는 씨앗을 썼을 때, 물고기를 잡았거나 놓쳤을 때, 요리를 만들었을 때, 먹었을 때, 비싼 요리를 먹기 전에 한 번 더 물을 때, 일을 맡겼을 때, 받는 상자의 것을 가방에 넣었을 때, 길이 막혀 가구를 놓지 못했을 때, 가구를 샀거나 만들었을 때 글자를 보이고, 실제 시간으로 잰 뒤 숨긴다.
+    /// 핫바 위에 잠깐 뜨는 안내. 가방이 가득 차 넣지 못했을 때(수확, 구매), 출하했을 때, 지금 계절에 심을 수 없는 씨앗을 썼을 때, 물고기를 잡았거나 놓쳤을 때, 요리를 만들었을 때, 먹었을 때, 비싼 요리를 먹기 전에 한 번 더 물을 때, 일을 맡겼을 때, 받는 상자의 것을 가방에 넣었을 때, 길이 막혀 가구를 놓지 못했을 때, 가구를 샀거나 만들었을 때, 애완동물에게 먹이를 주거나 골랐을 때 글자를 보이고, 실제 시간으로 잰 뒤 숨긴다.
     /// 이 컴포넌트는 늘 켜져 버스를 듣고, 글자가 든 판만 켰다 끈다.
     /// </summary>
     public sealed class NoticeHud : MonoBehaviour
@@ -34,6 +34,18 @@ namespace CatGames.CatVillage.UI
         private const string CraftedText = "Crafted!";
         private const string ExpandConfirmText = "Tap again to expand";
         private const string HomeExpandedText = "Home expanded!";
+        private const string PetHungryText = "It looks hungry";
+        private const string PetLikedPrefix = "It likes that! ";
+        private const string PetBefriendedText = "New friend!";
+        private const string PetBefriendedHomeText = "New friend! At home";
+        private const string PetFedPrefix = "Nom! Hearts ";
+        private const string PetAlreadyFedText = "Already fed today";
+        private const string PetNotFoodText = "It won't eat that";
+        private const string PetSulkingText = "Sulking. Feed it";
+        private const string PetFollowsText = "Follows you now";
+        private const string PetStaysText = "Stays home now";
+        private const string PetHeartsPrefix = "Hearts ";
+        private const string PetCountSeparator = "/";
 
         [SerializeField] private GameObject _plate;
         [SerializeField] private TMP_Text _label;
@@ -72,6 +84,7 @@ namespace CatGames.CatVillage.UI
             _bus.Subscribe<FurnitureCrafted>(OnFurnitureCrafted);
             _bus.Subscribe<ExpandConfirmNeeded>(OnExpandConfirmNeeded);
             _bus.Subscribe<HomeExpanded>(OnHomeExpanded);
+            _bus.Subscribe<PetNotice>(OnPetNotice);
         }
 
         private void Update()
@@ -99,6 +112,7 @@ namespace CatGames.CatVillage.UI
             _bus.Unsubscribe<FurnitureCrafted>(OnFurnitureCrafted);
             _bus.Unsubscribe<ExpandConfirmNeeded>(OnExpandConfirmNeeded);
             _bus.Unsubscribe<HomeExpanded>(OnHomeExpanded);
+            _bus.Unsubscribe<PetNotice>(OnPetNotice);
         }
 
         /// <summary>
@@ -227,6 +241,55 @@ namespace CatGames.CatVillage.UI
         private void OnHomeExpanded(HomeExpanded message)
         {
             Show(HomeExpandedText);
+        }
+
+        // 탭 한 번마다 온다. 수가 든 글자는 여기서 만든다 (프레임마다가 아니다). 모르는 종류는 아무것도 띄우지 않는다.
+        private void OnPetNotice(PetNotice message)
+        {
+            switch (message.Kind)
+            {
+                case PetNoticeKind.Hungry:
+                    Show(PetHungryText);
+                    break;
+                case PetNoticeKind.Liked:
+                    Show(PetLikedPrefix + CountText(message));
+                    break;
+                case PetNoticeKind.Befriended:
+                    Show(PetBefriendedText);
+                    break;
+                case PetNoticeKind.BefriendedHome:
+                    Show(PetBefriendedHomeText);
+                    break;
+                case PetNoticeKind.Fed:
+                    Show(PetFedPrefix + CountText(message));
+                    break;
+                case PetNoticeKind.AlreadyFed:
+                    Show(PetAlreadyFedText);
+                    break;
+                case PetNoticeKind.NotFood:
+                    Show(PetNotFoodText);
+                    break;
+                case PetNoticeKind.Sulking:
+                    Show(PetSulkingText);
+                    break;
+                case PetNoticeKind.Follows:
+                    Show(PetFollowsText);
+                    break;
+                case PetNoticeKind.Stays:
+                    Show(PetStaysText);
+                    break;
+                case PetNoticeKind.Hearts:
+                    Show(PetHeartsPrefix + CountText(message));
+                    break;
+            }
+        }
+
+        // "수/상한" 의 글자.
+        private static string CountText(PetNotice message)
+        {
+            return message.Value.ToString(CultureInfo.InvariantCulture)
+                + PetCountSeparator
+                + message.Max.ToString(CultureInfo.InvariantCulture);
         }
 
         // 글자 -> 판 켜기 -> 남은 시간. 떠 있는 중에 다시 오면 글자를 바꾸고 시간을 처음부터 다시 잰다.

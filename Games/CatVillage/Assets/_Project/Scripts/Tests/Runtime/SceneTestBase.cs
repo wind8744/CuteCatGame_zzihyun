@@ -141,6 +141,20 @@ namespace CatGames.CatVillage.Tests
         protected const string ExpandConfirmText = "Tap again to expand";
         protected const string HomeExpandedText = "Home expanded!";
 
+        // 씬의 루트 Pets 와, NoticeHud 가 애완동물의 탭에 띄우는 글자 (수가 붙는 것은 앞부분).
+        protected const string PetsRootName = "Pets";
+        protected const string PetHungryText = "It looks hungry";
+        protected const string PetLikedPrefix = "It likes that! ";
+        protected const string PetBefriendedText = "New friend!";
+        protected const string PetBefriendedHomeText = "New friend! At home";
+        protected const string PetFedPrefix = "Nom! Hearts ";
+        protected const string PetAlreadyFedText = "Already fed today";
+        protected const string PetNotFoodText = "It won't eat that";
+        protected const string PetSulkingText = "Sulking. Feed it";
+        protected const string PetFollowsText = "Follows you now";
+        protected const string PetStaysText = "Stays home now";
+        protected const string PetHeartsPrefix = "Hearts ";
+
         private const int TestFrameRate = 60;
         private const string TestDevicePrefix = "Test";
 
@@ -197,6 +211,9 @@ namespace CatGames.CatVillage.Tests
         private const string FurnitureRowPath = "Content/Window/Row";
         private const string FurnitureShopTitle = "Furniture";
         private const string FurnitureCraftTitle = "Craft";
+
+        // Pets 아래의 애완동물 오브젝트. 꺼진 채로 저장되므로 이름으로 찾는다.
+        private const string PetNamePrefix = "Pet";
 
         private const string RebuildHint = ". 빌더를 다시 돌렸는가 (PlaceholderWorldBuilder.Build 가 Game 씬에 넣는다)";
 
@@ -317,6 +334,12 @@ namespace CatGames.CatVillage.Tests
 
         /// <summary>가구 창 (가게와 작업대가 함께 쓴다).</summary>
         protected FurniturePanel FurnitureWindow { get; private set; }
+
+        /// <summary>애완동물의 주인.</summary>
+        protected PetController Pets { get; private set; }
+
+        /// <summary>애완동물의 표와 수치 (SO_PetSettings_Main). 씬이 참조해 올라와 있는 것을 찾는다.</summary>
+        protected PetSettings PetData { get; private set; }
 
         /// <summary>
         /// 이 테스트가 시작된 뒤에 난 "[Decor] " 경고(LogType.Warning)의 수. LogAssert.Expect 로 기대한 경고도 센다.
@@ -447,7 +470,7 @@ namespace CatGames.CatVillage.Tests
 
         /// <summary>
         /// 이미 떠 있는 Game 씬에서 World, Cycle, Player, Mover, Farm, Bag, Hotbar, Notice, Saver, Economy, Shop, CoinsDisplay,
-        /// Residents, ClockDisplay, Seasons, WeatherDisplay, Fishing, Wilds, Bobber, Alert, Forage, Quests, Board, Ranch, RanchData, Cooking, Kitchen, CookingData, FedDisplay, Work, WorkWindow, WorkData, Decor, DecorData, 화면을 가리는 막, 두 패널과 DialoguePanel 을 찾고 첫 지역이 뜰 때까지 기다린다. 하나라도 없으면 실패한다.
+        /// Residents, ClockDisplay, Seasons, WeatherDisplay, Fishing, Wilds, Bobber, Alert, Forage, Quests, Board, Ranch, RanchData, Cooking, Kitchen, CookingData, FedDisplay, Work, WorkWindow, WorkData, Decor, DecorData, Pets, PetData, 화면을 가리는 막, 두 패널과 DialoguePanel 을 찾고 첫 지역이 뜰 때까지 기다린다. 하나라도 없으면 실패한다.
         /// </summary>
         protected IEnumerator BindGame()
         {
@@ -543,6 +566,11 @@ namespace CatGames.CatVillage.Tests
             // 가구 창도 빌더가 씬에 넣는다. 창은 루트가 켜져 있고 내용만 꺼져 있다.
             FurnitureWindow = Object.FindAnyObjectByType<FurniturePanel>();
             Assert.IsNotNull(FurnitureWindow, "게임 씬에 켜진 FurniturePanel 이 없다" + RebuildHint);
+
+            // 애완동물의 주인도 빌더가 씬에 넣는다. 표와 수치의 에셋은 그 주인이 참조해 올라와 있는 것을 찾는다.
+            Pets = Object.FindAnyObjectByType<PetController>();
+            Assert.IsNotNull(Pets, "게임 씬에 PetController 가 없다" + RebuildHint);
+            PetData = PlayModeTestHelpers.FindLoadedAsset<PetSettings>();
 
             ScreenFader fader = Object.FindAnyObjectByType<ScreenFader>();
             Assert.IsNotNull(fader, "게임 씬에 ScreenFader 가 없다");
@@ -1502,6 +1530,73 @@ namespace CatGames.CatVillage.Tests
             AnimalProduct product = found.GetComponent<AnimalProduct>();
             Assert.IsNotNull(product, "산출물 오브젝트에 AnimalProduct 가 없다: " + productName + RebuildHint);
             return product;
+        }
+
+        /// <summary>애완동물 오브젝트 (Pets/Pet&lt;index&gt;). 꺼져 있어도 찾는다. 없으면 실패한다.</summary>
+        protected Pet PetObject(int index)
+        {
+            string petName = PetNamePrefix + index.ToString(CultureInfo.InvariantCulture);
+            Transform found = Pets.transform.Find(petName);
+            Assert.IsNotNull(found, "Pets 아래에 애완동물이 없다: " + petName + RebuildHint);
+            Pet pet = found.GetComponent<Pet>();
+            Assert.IsNotNull(pet, "애완동물 오브젝트에 Pet 이 없다: " + petName + RebuildHint);
+            return pet;
+        }
+
+        /// <summary>그 종의 오브젝트가 켜져 있고 지금 지역의 그 칸에 있음을 단언한다 (주인의 조회와 오브젝트의 위치 둘 다).</summary>
+        protected void AssertPetAt(string petId, Vector2Int cell)
+        {
+            int index = Pets.IndexOf(petId);
+            Assert.IsTrue(index >= 0, "모르는 종이다: " + petId);
+            Pet pet = PetObject(index);
+            Assert.IsTrue(Pets.IsShown(petId), "그 종이 놓여 있지 않다: " + petId);
+            Assert.IsTrue(pet.IsShown, "그 종의 오브젝트가 꺼져 있다: " + petId);
+            Assert.IsTrue(Pets.TryGetCell(petId, out Vector2Int found), "그 종의 칸을 알 수 없다: " + petId);
+            Assert.AreEqual(cell, found, "그 종이 선 칸: " + petId);
+            Assert.AreEqual(
+                cell, World.CurrentRegion.WorldToCell(pet.transform.position), "그 종의 오브젝트가 놓인 칸: " + petId);
+        }
+
+        /// <summary>그 종의 오브젝트가 꺼져 있음을 단언한다 (주인의 조회와 오브젝트 둘 다).</summary>
+        protected void AssertPetHidden(string petId)
+        {
+            int index = Pets.IndexOf(petId);
+            Assert.IsTrue(index >= 0, "모르는 종이다: " + petId);
+            Assert.IsFalse(Pets.IsShown(petId), "그 종이 놓여 있다: " + petId);
+            Assert.IsFalse(PetObject(index).IsShown, "그 종의 오브젝트가 켜져 있다: " + petId);
+            Assert.IsFalse(Pets.TryGetCell(petId, out Vector2Int _), "꺼진 종의 칸을 돌려줬다: " + petId);
+        }
+
+        /// <summary>그 종의 장부의 수 넷을 단언한다: 길들인 진행, 친구인가, 친밀도, 마지막으로 먹인 날.</summary>
+        protected void AssertPetLedger(string petId, int tameCount, bool isFriend, int bond, int lastFedDay)
+        {
+            Assert.AreEqual(tameCount, Pets.GetTameCount(petId), "길들인 진행: " + petId);
+            Assert.AreEqual(isFriend, Pets.IsFriend(petId), "친구인가: " + petId);
+            Assert.AreEqual(bond, Pets.GetBond(petId), "친밀도: " + petId);
+            Assert.AreEqual(lastFedDay, Pets.GetLastFedDay(petId), "마지막으로 먹인 날: " + petId);
+        }
+
+        /// <summary>
+        /// 저장을 심고 Game 씬을 불러온다: clock (day, SeededMinute), world (regionId, catCell), null 이 아닌 inventory 와 pets,
+        /// 그리고 extraSections (섹션 id 와 JSON 을 번갈아 준다). petsJson 이 null 이면 그 섹션을 심지 않는다. isFrozen 이면 [정지] 다.
+        /// </summary>
+        protected IEnumerator LoadPets(
+            bool isFrozen,
+            string regionId,
+            Vector2Int catCell,
+            int day,
+            string inventoryJson,
+            string petsJson,
+            params string[] extraSections)
+        {
+            var sections = new List<string>();
+            AddSection(sections, PlayModeTestHelpers.PetsSectionId, petsJson);
+            if (extraSections != null)
+            {
+                sections.AddRange(extraSections);
+            }
+
+            yield return LoadWild(isFrozen, regionId, catCell, day, SeededMinute, inventoryJson, sections.ToArray());
         }
 
         // 꾸미기의 경고만 센다. 기대한 경고도 센다 (LogAssert 는 경고가 없음을 볼 수 없다).

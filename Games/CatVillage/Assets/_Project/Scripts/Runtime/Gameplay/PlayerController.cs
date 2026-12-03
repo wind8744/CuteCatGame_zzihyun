@@ -14,6 +14,7 @@ namespace CatGames.CatVillage.Gameplay
     /// 채집 자리에 난 것이 있는 칸을 탭하면 무엇을 골랐든 닿는 곳에서는 그 자리에서, 아니면 닿는 칸까지 걸어가서 줍는다.
     /// 요리를 고르고 자기 칸을 탭하면 걷지 않고 먹는다.
     /// 집에서 가구를 고르고 빈 바닥을 탭하면 닿는 곳에서는 그 자리에서, 아니면 닿는 칸까지 걸어가서 놓는다. 놓인 것을 탭하면 거둔다.
+    /// 애완동물이 선 칸을 탭하면 닿는 곳에서는 그 자리에서, 아니면 닿는 칸까지 걸어가서 먹이를 주거나 쓰다듬는다.
     /// 이 컴포넌트를 끄면 입력이 잠기고 걷던 것이 멈추고 드리운 줄이 거둬진다.
     /// 탭은 손가락마다 받는다. 한 손가락이 화면에 닿아 있어도 다른 손가락이 새로 닿으면 탭이고,
     /// 한 프레임에 여럿이 닿으면 닿은 순서대로 전부 처리한다.
@@ -41,6 +42,7 @@ namespace CatGames.CatVillage.Gameplay
         [SerializeField] private ForageController _forage;
         [SerializeField] private CookingController _cooking;
         [SerializeField] private DecorController _decor;
+        [SerializeField] private PetController _pets;
 
         private readonly GridPathfinder _pathfinder = new GridPathfinder();
         private readonly List<Vector2Int> _cellPath = new List<Vector2Int>();
@@ -55,7 +57,7 @@ namespace CatGames.CatVillage.Gameplay
         private PointerEventData _uiPointer;
         private int _pendingTapCount;
 
-        // 걸어가서 할 일(밭일, 낚싯대 드리우기, 줍기, 집의 꾸미기). 종류와 칸과, 요청했을 때의 지역 인스턴스를 기억한다. 무엇을 할지는 도착한 순간의 선택으로 정한다.
+        // 걸어가서 할 일(밭일, 낚싯대 드리우기, 줍기, 집의 꾸미기, 애완동물). 종류와 칸과, 요청했을 때의 지역 인스턴스를 기억한다. 무엇을 할지는 도착한 순간의 선택으로 정한다.
         private PendingUse _pendingUse;
         private Vector2Int _pendingUseCell;
         private Region _pendingUseRegion;
@@ -68,6 +70,7 @@ namespace CatGames.CatVillage.Gameplay
             Cast,
             Forage,
             Decor,
+            Pet,
         }
 
         private void Awake()
@@ -179,6 +182,12 @@ namespace CatGames.CatVillage.Gameplay
                 if (_decor.CanUseAt(tapped))
                 {
                     return RequestDecorAt(region, start, tapped);
+                }
+
+                // 애완동물이 선 칸이다. 먹이를 주거나 쓰다듬는다. 문과 다른 대상이 있는 칸은 주인이 걸러 평소의 이동으로 간다.
+                if (_pets.CanUseAt(tapped))
+                {
+                    return RequestPetAt(region, start, tapped);
                 }
 
                 // 할 일이 없는 칸은 평소의 이동이다 (침대와 포털 포함). 흙 위로도 그냥 걸어간다.
@@ -366,6 +375,32 @@ namespace CatGames.CatVillage.Gameplay
             return true;
         }
 
+        // 애완동물이 선 칸을 탭했다. 닿으면 이 호출 안에서 하고, 아니면 길에서 처음으로 닿는 칸까지 걸어가서 한다 (줍기와 같다).
+        private bool RequestPetAt(Region region, Vector2Int start, Vector2Int tapped)
+        {
+            if (InReach(start, tapped, InteractRange))
+            {
+                _mover.Stop();
+                _pendingInteractable = null;
+                ClearPendingUse();
+                _pets.UseAt(tapped);
+                return true;
+            }
+
+            if (!_pathfinder.TryFindPath(region.WalkGrid, start, tapped, _cellPath))
+            {
+                return false;
+            }
+
+            TrimPathToReach(start, tapped);
+            WalkAlongCellPath(region, start);
+            _pendingInteractable = null;
+            _pendingUse = PendingUse.Pet;
+            _pendingUseCell = tapped;
+            _pendingUseRegion = region;
+            return true;
+        }
+
         // 탭한 칸(막힌 칸이면 그 옆의 가장 가까운 칸)까지의 길을 _cellPath 에 담는다.
         // 그 칸이 걸어서 닿지 않는 곳이면(둘러싸인 빈 칸이거나 그런 칸이 가장 가까운 칸으로 골라졌을 때)
         // 탭한 칸의 여덟 이웃을 아래 줄부터, 줄 안에서는 왼쪽부터 돌며 길이 있는 첫 칸으로 간다. 기존 버퍼만 쓰므로 할당이 없다.
@@ -530,6 +565,10 @@ namespace CatGames.CatVillage.Gameplay
                 else if (use == PendingUse.Decor && InReach(cell, useCell, InteractRange))
                 {
                     _decor.UseAt(useCell);
+                }
+                else if (use == PendingUse.Pet && InReach(cell, useCell, InteractRange))
+                {
+                    _pets.UseAt(useCell);
                 }
 
                 return;

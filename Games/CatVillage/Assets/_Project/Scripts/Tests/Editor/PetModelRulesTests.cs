@@ -22,6 +22,21 @@ namespace CatGames.CatVillage.Editor.Tests
         private const int RollCallCount = 2;
 
         private const string StaticWord = "static";
+
+        private const string UiFolderName = "UI";
+        private const string PetFileName = "Pet.cs";
+        private const string PetControllerFileName = "PetController.cs";
+        private const string PlayerControllerFileName = "PlayerController.cs";
+        private const string NoticeHudFileName = "NoticeHud.cs";
+        private const string LateUpdateDeclaration = "void LateUpdate";
+        private const int LateUpdateCount = 1;
+        private const string PetCanUseCall = "_pets.CanUseAt(";
+        private const int PetCanUseCount = 1;
+        private const string PetUseCall = "_pets.UseAt(";
+        private const int PetUseCount = 2;
+        private const string DecorCanUseCall = "_decor.CanUseAt(";
+        private const string PlainMoveReturn = "return RequestMoveTo(worldPosition);";
+        private const string NoticeValueWord = "PetNotice";
         private const string PetWord = "Pet";
 
         [Test]
@@ -117,6 +132,8 @@ namespace CatGames.CatVillage.Editor.Tests
                 "Gameplay/PetSaveData.cs",
                 "Gameplay/PetsSaveData.cs",
                 "Gameplay/PetSaveCodec.cs",
+                "Gameplay/Pet.cs",
+                "Gameplay/PetController.cs",
             };
             string folder = Path.Combine(Application.dataPath, ScriptsFolder, RuntimeFolderName);
             var offenders = new List<string>();
@@ -175,6 +192,82 @@ namespace CatGames.CatVillage.Editor.Tests
             List<string> offenders = FindWordsIn(GameplayFolderName, fileNames, forbiddenWords);
 
             Assert.IsEmpty(offenders, "애완동물을 몰라야 하는 파일에 그 글자가 있다 (주석 포함): " + string.Join(", ", offenders));
+        }
+
+        [Test]
+        public void Pet_Source_IsNotATapTargetAndHasNoFrameMessages()
+        {
+            // 오브젝트는 상태가 없다. 지역이 탭으로 찾아 주는 대상이 아니고, 스스로 움직이지 않는다 (주인이 한 걸음씩 옮긴다).
+            string[] fileNames = { PetFileName };
+            string[] forbiddenWords = { "Interactable", "void Update", "void LateUpdate", "void FixedUpdate" };
+
+            List<string> offenders = FindWordsIn(GameplayFolderName, fileNames, forbiddenWords);
+
+            Assert.IsEmpty(offenders, PetFileName + " 에 쓰지 않는 글자가 있다 (주석 포함): " + string.Join(", ", offenders));
+        }
+
+        [Test]
+        public void PetController_Source_NeverChangesPathsOrGivesThings()
+        {
+            // 주인은 길을 바꾸지 않고 (격자, 방문자, 가구의 타일, 고양이의 길과 자리), 가방에 넣거나 재화를 바꾸지 않고, 저장을 스스로 부르지 않는다.
+            // 프레임마다의 일은 고양이가 움직인 뒤의 한 곳뿐이다.
+            string source = ReadSource(GameplayFolderName, PetControllerFileName);
+            string[] fileNames = { PetControllerFileName };
+            string[] forbiddenWords =
+            {
+                "SetWalkable",
+                "AddVisitor",
+                "SetDecorTile",
+                "SetPath(",
+                "Teleport(",
+                "TryAdd",
+                "TryExchange",
+                "Coins",
+                "Economy",
+                "void Update",
+                "void FixedUpdate",
+                "async",
+                "_saves.Save",
+            };
+
+            List<string> offenders = FindWordsIn(GameplayFolderName, fileNames, forbiddenWords);
+
+            Assert.IsEmpty(
+                offenders, PetControllerFileName + " 에 쓰지 않는 글자가 있다 (주석 포함): " + string.Join(", ", offenders));
+            Assert.AreEqual(
+                LateUpdateCount, CountOf(source, LateUpdateDeclaration), PetControllerFileName + " 의 " + LateUpdateDeclaration);
+        }
+
+        [Test]
+        public void PlayerController_Source_AsksThePetOwnerOnceAfterDecor()
+        {
+            // 애완동물의 탭은 꾸미기 다음, 평소의 이동 앞의 한 갈래다. 주인을 부르는 곳은 판정 하나와 실행 둘(그 자리에서, 걸어가서)이다.
+            string source = ReadSource(GameplayFolderName, PlayerControllerFileName);
+
+            Assert.AreEqual(PetCanUseCount, CountOf(source, PetCanUseCall), PlayerControllerFileName + " 의 " + PetCanUseCall);
+            Assert.AreEqual(PetUseCount, CountOf(source, PetUseCall), PlayerControllerFileName + " 의 " + PetUseCall);
+
+            int decorAt = source.IndexOf(DecorCanUseCall, StringComparison.Ordinal);
+            int petAt = source.IndexOf(PetCanUseCall, StringComparison.Ordinal);
+            int moveAt = source.IndexOf(PlainMoveReturn, StringComparison.Ordinal);
+            Assert.IsTrue(decorAt >= 0, PlayerControllerFileName + " 에 없다: " + DecorCanUseCall);
+            Assert.IsTrue(moveAt >= 0, PlayerControllerFileName + " 에 없다: " + PlainMoveReturn);
+            Assert.IsTrue(decorAt < petAt, "애완동물의 판정이 꾸미기의 판정보다 앞에 있다");
+            Assert.IsTrue(petAt < moveAt, "애완동물의 판정이 평소의 이동보다 뒤에 있다");
+        }
+
+        [Test]
+        public void NoticeHud_Source_KnowsOnlyTheNoticeValue()
+        {
+            // 안내는 버스의 값만 안다. 주인도 장부도 게임플레이의 네임스페이스도 모른다.
+            string source = ReadSource(UiFolderName, NoticeHudFileName);
+            string[] forbiddenWords = { "PetController", "PetRoster", "Gameplay." };
+
+            Assert.IsTrue(source.Contains(NoticeValueWord), NoticeHudFileName + " 에 없다: " + NoticeValueWord);
+            foreach (string word in forbiddenWords)
+            {
+                Assert.IsFalse(source.Contains(word), NoticeHudFileName + " 에 쓰지 않는 글자가 있다 (주석 포함): " + word);
+            }
         }
 
         // Runtime 아래 그 폴더의 파일을 읽는다. 파일이 없으면 실패한다.

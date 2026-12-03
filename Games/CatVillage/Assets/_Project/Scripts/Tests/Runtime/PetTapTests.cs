@@ -1,0 +1,279 @@
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.TestTools;
+using UnityEngine.TestTools.Constraints;
+using CatGames.CatVillage.Gameplay;
+using NUnit.Framework;
+using Is = UnityEngine.TestTools.Constraints.Is;
+
+namespace CatGames.CatVillage.Tests
+{
+    /// <summary>
+    /// 애완동물의 탭의 우선순위를 Game 씬에서 확인한다: 당기기, 던지기, 먹기, 주민의 대화가 먼저고, 애완동물의 탭은 평소의 이동 바로 앞의 한 갈래다.
+    /// 걷던 중의 탭은 멈추고 받아들여지고, 걸어가는 동안 다른 곳을 누르면 기다리던 먹이가 버려지고, 도착한 순간의 선택으로 무엇을 할지 정한다.
+    /// 애완동물은 길을 막지 않아 그 칸을 지나는 길이 그대로다. 판정과 프레임마다의 확인은 할당이 없다.
+    /// Village 에서 시작하고 "pets" 섹션은 없다 (야생의 것뿐이다).
+    /// </summary>
+    public sealed class PetTapTests : SceneTestBase
+    {
+        // 장부의 빈 값.
+        private const int NoDay = 0;
+        private const int NoBond = 0;
+        private const int NoProgress = 0;
+
+        // 안내를 지우려고 흘리는 실제 시간 (초)과, 재는 호출 한 번이 흘리는 시간 (초).
+        private const float NoticeClearSeconds = 10f;
+        private const float MeasuredFrameSeconds = 0.016f;
+
+        // 야생의 칸: 참새 (날 2) 와 수달 (날 3). 둘 다 Village 다.
+        private readonly Vector2Int _sparrowCell = new Vector2Int(21, 5);
+        private readonly Vector2Int _otterCell = new Vector2Int(10, 8);
+
+        // 참새의 이웃, 수달의 이웃, 수달의 이웃이면서 연못의 물 (11, 9) 에 닿는 물가.
+        private readonly Vector2Int _besideSparrow = new Vector2Int(20, 5);
+        private readonly Vector2Int _besideOtter = new Vector2Int(9, 8);
+        private readonly Vector2Int _shore = new Vector2Int(10, 9);
+        private readonly Vector2Int _water = new Vector2Int(11, 9);
+
+        // 참새에게서 먼 풀밭 둘과, 걷기 시작하려고 누르는 먼 칸.
+        private readonly Vector2Int _farFromSparrow = new Vector2Int(14, 6);
+        private readonly Vector2Int _plainGrass = new Vector2Int(14, 4);
+        private readonly Vector2Int _farAway = new Vector2Int(6, 6);
+
+        // 참새의 칸을 지나는 곧은 길의 두 끝 (x = 21, y 3 ~ 8).
+        private readonly Vector2Int _belowSparrow = new Vector2Int(21, 3);
+        private readonly Vector2Int _aboveSparrow = new Vector2Int(21, 8);
+
+        [UnityTest]
+        public IEnumerator Tap_WhileFishing_PullsAndLeavesThePetAlone()
+        {
+            yield return LoadVillage(true, _shore, PlayModeTestHelpers.OtterVisitDay, null);
+            AssertPetAt(PlayModeTestHelpers.OtterPetId, _otterCell);
+            SelectRod();
+            Assert.IsTrue(TapCell(_water), "전제: 물 칸의 탭");
+            Assert.IsTrue(Fishing.IsActive, "전제: 줄을 드리웠다");
+            Notice.Advance(NoticeClearSeconds);
+
+            // 낚시 중의 탭은 어디를 누르든 당기기다. 기다리는 중의 당기기는 조용히 거둔다.
+            Assert.IsTrue(TapCell(_otterCell), "낚시 중의 탭이 거절됐다");
+
+            Assert.IsFalse(Fishing.IsActive, "당겼는데 줄이 그대로다");
+            Assert.IsFalse(Notice.IsVisible, "낚시 중에 누른 애완동물의 칸이 안내를 냈다: " + Notice.Text);
+            AssertPetLedger(PlayModeTestHelpers.OtterPetId, NoProgress, false, NoBond, NoDay);
+            Assert.AreEqual(_shore, PlayerCell, "당기기인데 걸었다");
+        }
+
+        [UnityTest]
+        public IEnumerator Tap_PetCellWithTheRod_IsAPetTapNotACast()
+        {
+            yield return LoadVillage(true, _besideOtter, PlayModeTestHelpers.OtterVisitDay, null);
+            AssertPetAt(PlayModeTestHelpers.OtterPetId, _otterCell);
+            SelectRod();
+
+            Assert.IsTrue(TapCell(_otterCell), "수달의 칸의 탭이 거절됐다");
+
+            // 물가의 풀은 물이 아니다. 낚싯대는 먹이가 아니므로 먹이를 달라는 안내가 뜬다.
+            Assert.IsFalse(Fishing.IsActive, "애완동물의 칸에 줄을 드리웠다");
+            AssertNotice(PetHungryText);
+            Assert.AreEqual(_besideOtter, PlayerCell, "닿는 칸인데 걸었다");
+            AssertPetLedger(PlayModeTestHelpers.OtterPetId, NoProgress, false, NoBond, NoDay);
+        }
+
+        [UnityTest]
+        public IEnumerator Tap_OwnCellOnAPetWithADish_EatsFirst()
+        {
+            string bag = PlayModeTestHelpers.StarterBagJson(
+                PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.FishSkewerItemId, 1));
+            yield return LoadVillage(true, _besideSparrow, PlayModeTestHelpers.SparrowVisitDay, bag);
+            StandAt(_sparrowCell);
+            SelectItem(PlayModeTestHelpers.FishSkewerItemId);
+
+            Assert.IsTrue(TapSelf(), "자기 칸의 탭이 거절됐다");
+
+            // 먹기가 애완동물보다 먼저다.
+            Assert.IsTrue(Cooking.IsFed, "요리를 고른 채 자기 칸을 눌렀는데 먹지 않았다");
+            Assert.AreEqual(0, Bag.CountOf(PlayModeTestHelpers.FishSkewerItemId), "먹은 요리가 줄지 않았다");
+            AssertNotice(EatenText);
+            AssertPetLedger(PlayModeTestHelpers.SparrowPetId, NoProgress, false, NoBond, NoDay);
+            AssertPetAt(PlayModeTestHelpers.SparrowPetId, _sparrowCell);
+        }
+
+        [UnityTest]
+        public IEnumerator Tap_OwnCellOnAPetWithEmptyHand_IsThePetTap()
+        {
+            yield return LoadVillage(true, _besideSparrow, PlayModeTestHelpers.SparrowVisitDay, null);
+            StandAt(_sparrowCell);
+            Assert.IsNull(Bag.SelectedItem, "전제: 고른 것이 없다");
+
+            Assert.IsTrue(TapSelf(), "자기 칸의 탭이 거절됐다");
+
+            AssertNotice(PetHungryText);
+            Assert.IsFalse(Cooking.IsFed, "빈손인데 먹었다");
+            Assert.AreEqual(_sparrowCell, PlayerCell, "자기 칸의 탭인데 걸었다");
+            AssertPetLedger(PlayModeTestHelpers.SparrowPetId, NoProgress, false, NoBond, NoDay);
+        }
+
+        [UnityTest]
+        public IEnumerator Tap_ResidentOnThePetCell_TalksInsteadOfFeeding()
+        {
+            yield return LoadVillage(false, _besideSparrow, PlayModeTestHelpers.SparrowVisitDay, CloverBag(2));
+            AssertPetAt(PlayModeTestHelpers.SparrowPetId, _sparrowCell);
+            Assert.IsTrue(Pets.CanUseAt(_sparrowCell), "전제: 주민이 오기 전에는 애완동물의 탭이다");
+            SelectItem(PlayModeTestHelpers.CloverItemId);
+
+            // 주민이 참새와 한 칸에 선다. 그 칸의 탭은 주민의 것이다 (선물과 대화가 먼저다).
+            ResidentOf(MochiId).Place(World.CurrentRegion.CellToWorld(_sparrowCell), true);
+            Assert.IsFalse(Pets.CanUseAt(_sparrowCell), "주민이 선 칸인데 애완동물의 탭이다");
+
+            Assert.IsTrue(TapCell(_sparrowCell), "주민이 선 칸의 탭이 거절됐다");
+            yield return PlayModeTestHelpers.WaitUntil(() => DialoguePanel.IsOpen, "주민 옆에서 대사 창이 뜸");
+
+            Assert.AreEqual(
+                PlayModeTestHelpers.SparrowVisitDay, Residents.GetLastGiftDay(MochiId), "고른 것이 주민에게 선물로 가야 한다");
+            Assert.AreEqual(1, Bag.CountOf(PlayModeTestHelpers.CloverItemId), "선물이 정확히 하나 줄어야 한다");
+            AssertPetLedger(PlayModeTestHelpers.SparrowPetId, NoProgress, false, NoBond, NoDay);
+            yield return CloseDialogue();
+        }
+
+        [UnityTest]
+        public IEnumerator Tap_PetCellWhileWalking_StopsAndIsAccepted()
+        {
+            yield return LoadVillage(false, _besideSparrow, PlayModeTestHelpers.SparrowVisitDay, null);
+            Assert.IsTrue(TapCell(_farAway), "전제: 먼 칸의 탭");
+            Assert.IsTrue(Mover.IsMoving, "전제: 걷기 시작했다");
+
+            Assert.IsTrue(TapCell(_sparrowCell), "걷던 중의 참새의 칸의 탭이 거절됐다");
+
+            // 닿는 칸이라 그 호출 안에서 끝난다. 받아들인 탭이므로 걷던 길을 지운다.
+            Assert.IsFalse(Mover.IsMoving, "애완동물의 탭이 걷던 길을 멈추지 않았다");
+            AssertNotice(PetHungryText);
+            yield return null;
+            Assert.IsFalse(Mover.IsMoving, "멈춘 뒤에 다시 걸었다");
+        }
+
+        [UnityTest]
+        public IEnumerator Tap_FarPetThenPlainMove_DropsTheWaitingFeed()
+        {
+            yield return LoadVillage(false, _farFromSparrow, PlayModeTestHelpers.SparrowVisitDay, CloverBag(3));
+            Time.timeScale = FastTimeScale;
+            SelectItem(PlayModeTestHelpers.CloverItemId);
+            Assert.IsTrue(TapCell(_sparrowCell), "먼 참새의 칸의 탭이 거절됐다");
+
+            Assert.IsTrue(TapCell(_plainGrass), "평소의 이동의 탭이 거절됐다");
+            yield return PlayModeTestHelpers.WaitUntil(
+                () => !Mover.IsMoving && PlayerCell == _plainGrass, "나중에 누른 풀밭에 도착함");
+
+            // 나중의 탭이 기다리던 먹이를 지웠다.
+            Assert.AreEqual(3, Bag.CountOf(PlayModeTestHelpers.CloverItemId), "버린 먹이의 탭이 먹이를 줄였다");
+            AssertPetLedger(PlayModeTestHelpers.SparrowPetId, NoProgress, false, NoBond, NoDay);
+            Assert.IsFalse(Notice.IsVisible, "버린 먹이의 탭이 안내를 냈다: " + Notice.Text);
+        }
+
+        [UnityTest]
+        public IEnumerator Tap_FarPetThenDeselect_ArrivesAndOnlyAsks()
+        {
+            yield return LoadVillage(false, _farFromSparrow, PlayModeTestHelpers.SparrowVisitDay, CloverBag(3));
+            Time.timeScale = FastTimeScale;
+            SelectItem(PlayModeTestHelpers.CloverItemId);
+            Assert.IsTrue(TapCell(_sparrowCell), "먼 참새의 칸의 탭이 거절됐다");
+
+            // 걸어가는 동안 고른 칸을 다시 눌러 푼다. 무엇을 할지는 도착한 순간의 선택으로 정한다.
+            TapSlot(Bag.SelectedIndex);
+            Assert.IsNull(Bag.SelectedItem, "전제: 고른 것을 풀었다");
+            yield return PlayModeTestHelpers.WaitUntil(
+                () => !Mover.IsMoving && Notice.IsVisible, "참새 옆에 도착해 안내가 뜸");
+
+            AssertNotice(PetHungryText);
+            Assert.AreEqual(3, Bag.CountOf(PlayModeTestHelpers.CloverItemId), "고른 것을 풀었는데 먹이가 줄었다");
+            AssertPetLedger(PlayModeTestHelpers.SparrowPetId, NoProgress, false, NoBond, NoDay);
+        }
+
+        [UnityTest]
+        public IEnumerator Tap_CellBeyondThePet_WalksThroughItsCell()
+        {
+            yield return LoadVillage(false, _belowSparrow, PlayModeTestHelpers.SparrowVisitDay, null);
+            Time.timeScale = FastTimeScale;
+            AssertPetAt(PlayModeTestHelpers.SparrowPetId, _sparrowCell);
+            Region region = World.CurrentRegion;
+
+            // 참새가 서 있어도 그 칸은 걸을 수 있고 탭으로 찾아지는 대상이 없다.
+            Assert.IsTrue(region.WalkGrid.IsWalkable(_sparrowCell), "참새가 선 칸이 막혔다");
+            Assert.IsFalse(region.TryGetInteractableAt(_sparrowCell, out Interactable _), "참새가 탭으로 찾아지는 대상이 됐다");
+
+            // 곧은 길이 유일한 최단 길이다. 그 길은 참새의 칸을 지난다.
+            var path = new List<Vector2Int>();
+            Assert.IsTrue(
+                new GridPathfinder().TryFindPath(region.WalkGrid, _belowSparrow, _aboveSparrow, path), "참새의 칸 너머로 가는 길이 없다");
+            var expected = new List<Vector2Int>
+            {
+                new Vector2Int(21, 4),
+                _sparrowCell,
+                new Vector2Int(21, 6),
+                new Vector2Int(21, 7),
+                _aboveSparrow,
+            };
+            CollectionAssert.AreEqual(expected, path, "길이 참새의 칸을 지나는 곧은 길이 아니다");
+
+            Assert.IsTrue(TapCell(_aboveSparrow), "참새 너머의 칸의 탭이 거절됐다");
+            yield return PlayModeTestHelpers.WaitUntil(
+                () => !Mover.IsMoving && PlayerCell == _aboveSparrow, "참새의 칸을 지나 그 너머에 도착함");
+
+            AssertPetAt(PlayModeTestHelpers.SparrowPetId, _sparrowCell);
+            AssertPetLedger(PlayModeTestHelpers.SparrowPetId, NoProgress, false, NoBond, NoDay);
+        }
+
+        [UnityTest]
+        public IEnumerator CanUseAtAndAdvance_Measured_DoNotAllocate()
+        {
+            yield return LoadVillage(true, _besideSparrow, PlayModeTestHelpers.SparrowVisitDay, null);
+            AssertPetAt(PlayModeTestHelpers.SparrowPetId, _sparrowCell);
+
+            // 처음 불릴 때 한 번만 생기는 할당을 빼려고, 같은 델리게이트를 한 번 미리 부른 뒤에 잰다.
+            TestDelegate ask = AskSparrowCellOnce;
+            ask();
+            TestDelegate advance = AdvanceOnce;
+            advance();
+
+            Assert.That(ask, Is.Not.AllocatingGCMemory());
+            Assert.That(advance, Is.Not.AllocatingGCMemory());
+
+            // 재는 호출이 실제로 판정의 끝까지 갔다: 그 칸에 탭이 있다.
+            Assert.IsTrue(Pets.CanUseAt(_sparrowCell), "참새가 선 칸에 탭이 없다");
+            Assert.IsFalse(Pets.CanUseAt(_besideSparrow), "아무도 없는 칸에 탭이 있다");
+        }
+
+        private void AskSparrowCellOnce()
+        {
+            Pets.CanUseAt(_sparrowCell);
+            Pets.CanUseAt(_besideSparrow);
+        }
+
+        private void AdvanceOnce()
+        {
+            Pets.Advance(MeasuredFrameSeconds);
+        }
+
+        // Village 의 그 칸에서 그 날 10:00 에 시작한다. "pets" 섹션은 없다. inventoryJson 이 null 이면 시작 가방이다.
+        private IEnumerator LoadVillage(bool isFrozen, Vector2Int catCell, int day, string inventoryJson)
+        {
+            yield return LoadPets(isFrozen, PlayModeTestHelpers.VillageRegionId, catCell, day, inventoryJson, null);
+            Assert.AreEqual(PlayModeTestHelpers.VillageRegionId, World.CurrentRegion.Id, "전제: Village 에서 시작한다");
+            Assert.AreEqual(day, Cycle.Day, "전제: 심은 날짜");
+        }
+
+        // 시작 가방의 칸 4 에 Clover 를 count 개 든 가방.
+        private static string CloverBag(int count)
+        {
+            return PlayModeTestHelpers.StarterBagJson(
+                PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.CloverItemId, count));
+        }
+
+        // 안내가 그 글자로 떠 있다.
+        private void AssertNotice(string expected)
+        {
+            Assert.IsTrue(Notice.IsVisible, "안내가 떠 있지 않다. 기대: " + expected);
+            Assert.AreEqual(expected, Notice.Text, "안내의 글자");
+        }
+    }
+}

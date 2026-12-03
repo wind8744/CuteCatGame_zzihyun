@@ -1,0 +1,74 @@
+using UnityEngine;
+
+namespace CatGames.CatVillage.Gameplay
+{
+    /// <summary>
+    /// 애완동물 오브젝트 하나. Game 씬에 있고 지역 프리팹의 것이 아니다. 상태가 없다: 자리와 그림과 표시는 PetController 가 정한다.
+    /// 상호작용 대상이 아니다 (지역이 탭으로 찾아 주지 않는다). 걸을 수 있는 칸 판정을 바꾸지 않는다.
+    /// </summary>
+    public sealed class Pet : MonoBehaviour
+    {
+        // 칸의 절반. 작아진 그림의 발이 칸의 아랫변에 닿게 내리는 데 쓴다.
+        private const float HalfCell = 0.5f;
+
+        // 가로로 이보다 적게 움직이면 보는 쪽을 바꾸지 않는다.
+        private const float FacingThreshold = 0.001f;
+
+        // 꺼진 채로 저장되므로 Awake 가 첫 놓기보다 늦다. 참조는 전부 빌더가 넣어 둔다.
+        [SerializeField] private SpriteRenderer _sprite;
+        [SerializeField] private SpriteRenderer _badge;
+
+        /// <summary>켜져 있으면 true.</summary>
+        public bool IsShown => gameObject.activeSelf;
+
+        /// <summary>머리 위에 떠 있는 표시의 그림. 표시가 꺼져 있으면 null.</summary>
+        public Sprite BadgeSprite => _badge.gameObject.activeSelf ? _badge.sprite : null;
+
+        /// <summary>그 자리에 그 그림으로 켠다. 그림은 scale 배로 그리고 발이 칸의 아랫변에 닿게 한다. badge 가 null 이면 표시를 끈다.</summary>
+        public void Show(Vector3 position, Sprite sprite, float scale, Sprite badge)
+        {
+            transform.position = position;
+            _sprite.sprite = sprite;
+            _sprite.transform.localScale = new Vector3(scale, scale, 1f);
+            _sprite.transform.localPosition = new Vector3(0f, (scale - 1f) * HalfCell, 0f);
+            SetBadge(badge);
+            gameObject.SetActive(true);
+        }
+
+        /// <summary>표시만 바꾼다. null 이면 끈다.</summary>
+        public void SetBadge(Sprite badge)
+        {
+            _badge.sprite = badge;
+            _badge.gameObject.SetActive(badge != null);
+        }
+
+        /// <summary>target 쪽으로 maxDistance 만큼 (넘지 않게) 옮긴다. 가로로 움직이면 그쪽을 본다. maxDistance 가 0 이하면 아무것도 하지 않는다.</summary>
+        public void StepToward(Vector3 target, float maxDistance)
+        {
+            // NaN 은 어떤 비교에도 false 라서 이 모양이어야 함께 걸러진다.
+            if (!(maxDistance > 0f))
+            {
+                return;
+            }
+
+            // 그림은 오른쪽을 본다. 왼쪽으로 갈 때 뒤집는다.
+            float dx = target.x - transform.position.x;
+            if (dx < -FacingThreshold)
+            {
+                _sprite.flipX = true;
+            }
+            else if (dx > FacingThreshold)
+            {
+                _sprite.flipX = false;
+            }
+
+            transform.position = Vector3.MoveTowards(transform.position, target, maxDistance);
+        }
+
+        /// <summary>끈다. 자리와 그림은 그대로 둔다 (다음에 켤 때 덮는다).</summary>
+        public void Hide()
+        {
+            gameObject.SetActive(false);
+        }
+    }
+}
