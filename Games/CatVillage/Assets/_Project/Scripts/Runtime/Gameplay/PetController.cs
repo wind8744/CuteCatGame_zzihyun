@@ -24,6 +24,9 @@ namespace CatGames.CatVillage.Gameplay
         // 아직 날짜를 듣지 못했다.
         private const int NoDay = 0;
 
+        // 아직 탭으로 함께 다니는 것을 바꾼 적이 없다.
+        private const int NoFrame = -1;
+
         [SerializeField] private PetSettings _settings;
         [SerializeField] private WorldDefinition _worldDefinition;
         [SerializeField] private WorldController _world;
@@ -45,6 +48,9 @@ namespace CatGames.CatVillage.Gameplay
 
         // 마지막으로 들은 날짜. 아직 못 들었으면 NoDay.
         private int _day = NoDay;
+
+        // 탭으로 함께 다니는 것을 바꾼 마지막 프레임. 같은 프레임의 둘째 고르기를 받지 않는다 (두 손가락이 고르고 곧바로 떼어 놓지 않게).
+        private int _chooseFrame = NoFrame;
 
         // 오브젝트 하나가 지금 놓인 모양.
         private enum Role
@@ -220,8 +226,9 @@ namespace CatGames.CatVillage.Gameplay
         }
 
         /// <summary>
-        /// 그 칸의 애완동물에게 먹이를 주거나 쓰다듬는다. 거리는 보지 않는다. 장부가 바뀌었으면 true.
-        /// 그 종이 먹는 것을 골랐고 오늘 아직 안 먹였을 때만 고른 칸에서 하나가 줄고 장부가 바뀐다. 그 밖에는 안내만 낸다.
+        /// 그 칸의 애완동물에게 먹이를 주거나, 고르거나, 쓰다듬는다. 거리는 보지 않는다. 장부가 바뀌었으면 true.
+        /// 그 종이 먹는 것을 골랐고 오늘 아직 안 먹였을 때만 고른 칸에서 하나가 줄고 장부가 바뀐다.
+        /// 먹이 없이 집의 친구를 누르면 데리고 나가고, 함께 다니는 것을 집에서 누르면 집에 둔다. 그 밖에는 안내만 낸다.
         /// </summary>
         public bool UseAt(Vector2Int cell)
         {
@@ -258,6 +265,13 @@ namespace CatGames.CatVillage.Gameplay
                 }
 
                 PetFeedResult result = _roster.Feed(index, _day, _settings.GetFeedBond(isFavorite));
+
+                // 함께 다니는 것이 없을 때의 새 친구는 그 자리에서 따라온다.
+                if (result == PetFeedResult.Befriended && _roster.CompanionIndex == PetRoster.NoPet)
+                {
+                    _roster.SetCompanion(index);
+                }
+
                 PaintAll();
                 if (result == PetFeedResult.Liked)
                 {
@@ -283,13 +297,47 @@ namespace CatGames.CatVillage.Gameplay
                 return false;
             }
 
-            Publish(PetNoticeKind.Hearts, _roster.GetHearts(index), _roster.MaxHearts);
-            return false;
+            // 친구를 먹이 없이 눌렀다. 같은 프레임의 둘째 고르기는 받지 않는다: 아무것도 바꾸지 않고 안내도 없다.
+            if (Time.frameCount == _chooseFrame)
+            {
+                return false;
+            }
+
+            bool isHome = string.Equals(region.Id, _worldDefinition.HomeRegion.Id, StringComparison.Ordinal);
+            if (index == _roster.CompanionIndex && !_roster.IsSulkyOn(index, _day))
+            {
+                // 지금 따라다니는 것이다. 집 밖에서는 쓰다듬을 뿐이고, 집에서는 집에 둔다.
+                if (!isHome)
+                {
+                    Publish(PetNoticeKind.Hearts, _roster.GetHearts(index), _roster.MaxHearts);
+                    return false;
+                }
+
+                _roster.SetCompanion(PetRoster.NoPet);
+                _chooseFrame = Time.frameCount;
+                PaintAll();
+                Publish(PetNoticeKind.Stays, 0, 0);
+                return true;
+            }
+
+            // 집에 있는 친구다 (집에서만 보인다). 시무룩하면 따라오지 않는다.
+            if (_roster.IsSulkyOn(index, _day))
+            {
+                Publish(PetNoticeKind.Sulking, 0, 0);
+                return false;
+            }
+
+            _roster.SetCompanion(index);
+            _chooseFrame = Time.frameCount;
+            PaintAll();
+            Publish(PetNoticeKind.Follows, 0, 0);
+            return true;
         }
 
         /// <summary>
         /// 실제 시간을 흘린다 (LateUpdate 와 같은 경로. 테스트가 시간을 넣을 때도 쓴다). 0, 음수, NaN 이어도 자리의 확인은 한다.
-        /// 집의 친구가 앉은 칸에 가구가 놓였으면 다른 빈 칸으로 옮긴다. 할당이 없다.
+        /// 집의 친구가 앉은 칸에 가구가 놓였으면 다른 빈 칸으로 옮긴다. 함께 다니는 것은 고양이가 방금 떠난 칸으로 걷고,
+        /// 고양이가 이웃이 아닌 칸으로 옮겨졌거나 쉴 칸이 막혔으면 고양이 옆에 다시 놓인다. 할당이 없다.
         /// </summary>
         public void Advance(float seconds)
         {
@@ -308,6 +356,43 @@ namespace CatGames.CatVillage.Gameplay
                     PaintAll();
                     break;
                 }
+            }
+
+            // 함께 다니는 것. 많아야 하나다.
+            int companion = PetRoster.NoPet;
+            for (int i = 0; i < count; i++)
+            {
+                if (_roles[i] == Role.Companion)
+                {
+                    companion = i;
+                    break;
+                }
+            }
+
+            if (companion == PetRoster.NoPet)
+            {
+                return;
+            }
+
+            if (!_trail.IsSet)
+            {
+                PlaceCompanion(region, companion);
+                return;
+            }
+
+            // 고양이의 칸이 한 번에 이웃보다 멀리 달라졌으면 걸음이 아니다. 쉴 칸에 막는 가구가 놓였어도 다시 놓는다.
+            FollowStep step = _trail.Observe(region.WorldToCell(_player.transform.position));
+            if (step == FollowStep.Jumped || !IsRestable(region, _trail.RestCell))
+            {
+                PlaceCompanion(region, companion);
+                return;
+            }
+
+            // NaN 은 비교가 거짓이라 걸리지 않는다.
+            if (seconds > 0f)
+            {
+                _pets[companion].StepToward(
+                    region.CellToWorld(_trail.RestCell), _settings.FollowSpeed * _player.SpeedMultiplier * seconds);
             }
         }
 
@@ -362,7 +447,13 @@ namespace CatGames.CatVillage.Gameplay
 
             if (_roster.IsFriend(index))
             {
-                // 친구는 야생에 나타나지 않는다. 집에서만 보인다.
+                // 함께 다니도록 고른 것은 어디서나 고양이 곁에 있다. 시무룩하면 따라오지 않고 집에 머문다.
+                if (index == _roster.CompanionIndex && !_roster.IsSulkyOn(index, _day))
+                {
+                    return Role.Companion;
+                }
+
+                // 그 밖의 친구는 야생에 나타나지 않는다. 집에서만 보인다.
                 return string.Equals(region.Id, _worldDefinition.HomeRegion.Id, StringComparison.Ordinal)
                     ? Role.Home
                     : Role.Hidden;
@@ -458,6 +549,49 @@ namespace CatGames.CatVillage.Gameplay
                     _roles[i] = Role.Home;
                 }
             }
+
+            // 함께 다니는 것을 맨 뒤에 놓는다. 야생과 집의 것이 놓인 뒤라야 그 칸들을 피한다.
+            for (int i = 0; i < count; i++)
+            {
+                if (_roles[i] == Role.Hidden && RoleOf(i) == Role.Companion)
+                {
+                    PlaceCompanion(region, i);
+                }
+            }
+        }
+
+        // 함께 다니는 것이 쉴 수 있는 칸인가: 걸을 수 있는 칸이면 된다 (쉴 칸에 막는 가구가 놓였는가만 본다).
+        // 문이나 주민의 칸에 쉬는 것은 막지 않는다. 그 칸의 탭은 CanUseAt 이 가린다.
+        private static bool IsRestable(Region region, Vector2Int cell)
+        {
+            return region.WalkGrid.IsWalkable(cell);
+        }
+
+        // 함께 다니는 것을 걷지 않고 고양이 옆에 바로 놓는다: 이웃의 순서로, 걸을 수 있고 문·다른 대상·다른 애완동물·조각이 없는 첫 칸.
+        // 그런 이웃이 없으면 고양이의 칸에 겹쳐 놓는다. 자기가 지금 선 칸은 남의 칸으로 보지 않는다. 할당이 없다.
+        private void PlaceCompanion(Region region, int index)
+        {
+            Vector2Int leader = region.WorldToCell(_player.transform.position);
+            bool isHome = string.Equals(region.Id, _worldDefinition.HomeRegion.Id, StringComparison.Ordinal);
+            Vector2Int rest = leader;
+            for (int n = 0; n < FollowTrail.NeighborCount; n++)
+            {
+                Vector2Int cell = FollowTrail.NeighborOf(leader, n);
+                if (region.WalkGrid.IsWalkable(cell)
+                    && !region.TryGetPortalAt(cell, out _)
+                    && !region.TryGetInteractableAt(cell, out _)
+                    && FindPetAt(region, cell, index) < 0
+                    && !(isHome && _decor.TryGetPieceAt(cell, out _)))
+                {
+                    rest = cell;
+                    break;
+                }
+            }
+
+            PetDefinition definition = _settings.GetPet(index);
+            _pets[index].Show(region.CellToWorld(rest), definition.Sprite, definition.Scale, BadgeOf(index));
+            _roles[index] = Role.Companion;
+            _trail.Reset(leader, rest);
         }
 
         // 집의 친구가 앉을 수 있는 칸: 걸을 수 있고, 조각도 문도 없고, 다른 친구가 앉아 있지 않다. 집에서만 부른다

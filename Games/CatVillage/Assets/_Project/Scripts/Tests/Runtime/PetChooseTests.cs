@@ -1,0 +1,481 @@
+using System.Collections;
+using System.Globalization;
+using UnityEngine;
+using UnityEngine.TestTools;
+using CatGames.CatVillage.Core;
+using CatGames.CatVillage.Gameplay;
+using NUnit.Framework;
+
+namespace CatGames.CatVillage.Tests
+{
+    /// <summary>
+    /// 함께 다니는 것을 고르는 탭을 Game 씬에서 확인한다: 집의 친구를 먹이 없이 누르면 데리고 나가고 (먼저 다니던 것은 집의 자리로),
+    /// 함께 다니는 것을 집에서 누르면 집에 두고, 집 밖에서 누르면 하트의 안내만 뜬다. 시무룩한 친구는 따라오지 않고 먹이면 곧바로 따라온다.
+    /// 함께 다니는 것이 없을 때의 새 친구는 그 자리에서 따라오고, 있으면 집으로 간다. 고른 것은 껐다 켜도 그대로다.
+    /// 따로 적지 않으면 집, 날 3, 고양이 (6, 2), 친구 Sparrow·Otter (각 친밀도 6, 어제 먹였다).
+    /// 한 테스트 안의 고르기의 탭 사이에는 한 프레임을 넘긴다 (같은 프레임의 둘째 고르기는 받지 않는다).
+    /// </summary>
+    public sealed class PetChooseTests : SceneTestBase
+    {
+        private const string FromFarmSpawnId = "FromFarm";
+        private const string CountSeparator = "/";
+        private const string CompanionFieldPrefix = "\"_companionId\":\"";
+        private const string FieldSuffix = "\"";
+
+        private const int FirstDay = 1;
+        private const int SecondDay = 2;
+        private const int ThirdDay = 3;
+        private const int FourthDay = 4;
+
+        // 친구의 친밀도 (하트 하나)와, 좋아하는 것을 한 번 먹인 뒤 (하트 둘).
+        private const int Bond = 6;
+        private const int BondAfterFeed = 7;
+        private const int BondAfterFavorite = 8;
+        private const int OneHeart = 1;
+        private const int TwoHearts = 2;
+
+        // 길들이는 진행의 빈 값과, 친구가 되기 직전의 진행.
+        private const int NoBond = 0;
+        private const int NoDay = 0;
+        private const int AlmostTamed = 2;
+
+        // 안내를 지우려고 흘리는 실제 시간과, 걸음을 끝까지 흘리는 시간 (초).
+        private const float NoticeClearSeconds = 10f;
+        private const float LongSeconds = 10f;
+
+        // 집: 고양이의 칸과 그 서쪽 (동반이 놓이는 칸), 후보의 첫 둘, 문 안과 그 서쪽, 문, 침대 옆과 그 동쪽.
+        private readonly Vector2Int _cat = new Vector2Int(6, 2);
+        private readonly Vector2Int _westOfCat = new Vector2Int(5, 2);
+        private readonly Vector2Int _firstSpot = new Vector2Int(7, 1);
+        private readonly Vector2Int _secondSpot = new Vector2Int(6, 1);
+        private readonly Vector2Int _homeEntryWest = new Vector2Int(3, 1);
+        private readonly Vector2Int _door = new Vector2Int(4, 0);
+        private readonly Vector2Int _bedSide = new Vector2Int(1, 4);
+        private readonly Vector2Int _bedSideEast = new Vector2Int(2, 4);
+
+        // Farm: 풀밭과 그 서쪽, 집 앞과 그 서쪽, 집의 문.
+        private readonly Vector2Int _farmCat = new Vector2Int(6, 5);
+        private readonly Vector2Int _farmWest = new Vector2Int(5, 5);
+        private readonly Vector2Int _farmFromHome = new Vector2Int(16, 1);
+        private readonly Vector2Int _farmFromHomeWest = new Vector2Int(15, 1);
+        private readonly Vector2Int _farmDoor = new Vector2Int(16, 2);
+
+        // Village: 야생 참새의 칸, 그 이웃(고양이)과 고양이의 서쪽.
+        private readonly Vector2Int _sparrowCell = new Vector2Int(21, 5);
+        private readonly Vector2Int _besideSparrow = new Vector2Int(20, 5);
+        private readonly Vector2Int _westOfBesideSparrow = new Vector2Int(19, 5);
+
+        [UnityTest]
+        public IEnumerator Choose_TapAHomeFriendWithEmptyHand_ItFollows()
+        {
+            yield return LoadHomeFriends(true, _cat, null, SecondDay, SecondDay, null);
+            AssertPetAt(PlayModeTestHelpers.SparrowPetId, _firstSpot);
+            AssertPetAt(PlayModeTestHelpers.OtterPetId, _secondSpot);
+            Assert.IsFalse(Pets.IsFollowing, "전제: 아무도 따라오지 않는다");
+            Assert.IsNull(Bag.SelectedItem, "전제: 고른 것이 없다");
+
+            Assert.IsTrue(TapCell(_firstSpot), "집의 친구의 칸의 탭이 거절됐다");
+
+            Assert.AreEqual(PlayModeTestHelpers.SparrowPetId, Pets.CompanionId, "누른 친구가 동반이 되지 않았다");
+            Assert.IsTrue(Pets.IsFollowing, "고른 것이 따라오지 않는다");
+            AssertNotice(PetFollowsText);
+            AssertPetAt(PlayModeTestHelpers.SparrowPetId, _westOfCat);
+            AssertPetAt(PlayModeTestHelpers.OtterPetId, _secondSpot);
+            Assert.IsFalse(Pets.CanUseAt(_firstSpot), "떠난 자리에 애완동물의 탭이 남았다");
+            AssertLedgersUntouched(SecondDay, SecondDay);
+        }
+
+        [UnityTest]
+        public IEnumerator Choose_AnotherFriend_SwapsAndSendsTheFirstHome()
+        {
+            yield return LoadHomeFriends(true, _cat, null, SecondDay, SecondDay, null);
+            Assert.IsTrue(TapCell(_firstSpot), "전제: Sparrow 를 고르는 탭");
+            Assert.AreEqual(PlayModeTestHelpers.SparrowPetId, Pets.CompanionId, "전제: Sparrow 가 동반이다");
+            yield return null;
+            Notice.Advance(NoticeClearSeconds);
+
+            Assert.IsTrue(TapCell(_secondSpot), "다른 친구의 칸의 탭이 거절됐다");
+
+            // 새로 고른 것이 고양이 옆 (먼저 다니던 것이 서 있던 칸) 에 놓이고, 먼저 다니던 것은 집의 빈 첫 후보에 앉는다.
+            Assert.AreEqual(PlayModeTestHelpers.OtterPetId, Pets.CompanionId, "누른 친구로 바뀌지 않았다");
+            Assert.IsTrue(Pets.IsFollowing, "바꿔 고른 것이 따라오지 않는다");
+            AssertPetAt(PlayModeTestHelpers.OtterPetId, _westOfCat);
+            AssertPetAt(PlayModeTestHelpers.SparrowPetId, _firstSpot);
+            Assert.IsFalse(Pets.CanUseAt(_secondSpot), "새 동반이 떠난 자리에 애완동물의 탭이 남았다");
+            AssertNotice(PetFollowsText);
+            AssertLedgersUntouched(SecondDay, SecondDay);
+        }
+
+        [UnityTest]
+        public IEnumerator Choose_TapTheCompanionAtHome_ItStays()
+        {
+            yield return LoadHomeFriends(true, _cat, null, SecondDay, SecondDay, null);
+            Assert.IsTrue(TapCell(_firstSpot), "전제: Sparrow 를 고르는 탭");
+            AssertPetAt(PlayModeTestHelpers.SparrowPetId, _westOfCat);
+            yield return null;
+            Notice.Advance(NoticeClearSeconds);
+
+            Assert.IsTrue(TapCell(_westOfCat), "동반의 칸의 탭이 거절됐다");
+
+            Assert.AreEqual(string.Empty, Pets.CompanionId, "집에 뒀는데 동반이 남았다");
+            Assert.IsFalse(Pets.IsFollowing, "집에 뒀는데 따라온다");
+            AssertNotice(PetStaysText);
+            AssertPetAt(PlayModeTestHelpers.SparrowPetId, _firstSpot);
+            AssertPetAt(PlayModeTestHelpers.OtterPetId, _secondSpot);
+            Assert.AreEqual(_cat, PlayerCell, "닿는 칸의 탭인데 고양이가 걸었다");
+            AssertLedgersUntouched(SecondDay, SecondDay);
+        }
+
+        [UnityTest]
+        public IEnumerator Choose_TapTheCompanionOutside_OnlyShowsHearts()
+        {
+            yield return LoadFriends(
+                true,
+                PlayModeTestHelpers.FarmRegionId,
+                _farmCat,
+                ThirdDay,
+                PlayModeTestHelpers.SparrowPetId,
+                SecondDay,
+                SecondDay,
+                null);
+            AssertPetAt(PlayModeTestHelpers.SparrowPetId, _farmWest);
+            AssertPetHidden(PlayModeTestHelpers.OtterPetId);
+            Assert.IsNull(Bag.SelectedItem, "전제: 고른 것이 없다");
+
+            Assert.IsTrue(TapCell(_farmWest), "동반의 칸의 탭이 거절됐다");
+
+            // 집 밖에서는 쓰다듬을 뿐이다.
+            AssertNotice(PetHeartsPrefix + CountText(OneHeart, PlayModeTestHelpers.PetMaxHearts));
+            Assert.AreEqual(PlayModeTestHelpers.SparrowPetId, Pets.CompanionId, "집 밖의 탭이 동반을 떼어 놓았다");
+            Assert.IsTrue(Pets.IsFollowing, "집 밖의 탭 뒤에 따라오지 않는다");
+            AssertPetAt(PlayModeTestHelpers.SparrowPetId, _farmWest);
+            Assert.AreEqual(_farmCat, PlayerCell, "동반의 칸의 탭인데 고양이가 걸었다");
+            AssertLedgersUntouched(SecondDay, SecondDay);
+        }
+
+        [UnityTest]
+        public IEnumerator Choose_SulkyFriend_Refuses()
+        {
+            // Otter 는 그저께 먹였다: 시무룩하다.
+            yield return LoadHomeFriends(true, _cat, PlayModeTestHelpers.SparrowPetId, SecondDay, FirstDay, null);
+            AssertPetAt(PlayModeTestHelpers.SparrowPetId, _westOfCat);
+            AssertPetAt(PlayModeTestHelpers.OtterPetId, _firstSpot);
+            Assert.IsTrue(Pets.IsSulky(PlayModeTestHelpers.OtterPetId), "전제: Otter 가 시무룩하다");
+
+            Assert.IsTrue(TapCell(_firstSpot), "시무룩한 친구의 칸의 탭이 거절됐다");
+
+            AssertNotice(PetSulkingText);
+            Assert.AreEqual(PlayModeTestHelpers.SparrowPetId, Pets.CompanionId, "시무룩한 친구를 눌렀는데 동반이 바뀌었다");
+            Assert.IsTrue(Pets.IsFollowing, "먼저 다니던 것이 따라오지 않는다");
+            AssertPetAt(PlayModeTestHelpers.SparrowPetId, _westOfCat);
+            AssertPetAt(PlayModeTestHelpers.OtterPetId, _firstSpot);
+            Assert.AreSame(PetData.SulkBadge, PetOf(PlayModeTestHelpers.OtterPetId).BadgeSprite, "시무룩한 표시가 아니다");
+            AssertLedgersUntouched(SecondDay, FirstDay);
+        }
+
+        [UnityTest]
+        public IEnumerator Choose_FoodInHandAndAlreadyFed_DoesNotToggle()
+        {
+            // Sparrow 는 오늘 먹였다.
+            yield return LoadHomeFriends(
+                true, _cat, PlayModeTestHelpers.SparrowPetId, ThirdDay, SecondDay, Bag1(PlayModeTestHelpers.CloverItemId));
+            AssertPetAt(PlayModeTestHelpers.SparrowPetId, _westOfCat);
+            SelectItem(PlayModeTestHelpers.CloverItemId);
+            string[] bag = SnapshotBag();
+
+            Assert.IsTrue(TapCell(_westOfCat), "동반의 칸의 탭이 거절됐다");
+
+            // 수확물을 골랐으면 언제나 먹이의 탭이다. 이미 먹였어도 고르기로 넘어가지 않는다.
+            AssertNotice(PetAlreadyFedText);
+            Assert.AreEqual(PlayModeTestHelpers.SparrowPetId, Pets.CompanionId, "먹이를 든 탭이 동반을 떼어 놓았다");
+            Assert.IsTrue(Pets.IsFollowing, "먹이를 든 탭 뒤에 따라오지 않는다");
+            AssertPetAt(PlayModeTestHelpers.SparrowPetId, _westOfCat);
+            AssertBagUnchanged(bag, "이미 먹였는데 먹이가 줄었다");
+            Assert.AreEqual(1, Bag.CountOf(PlayModeTestHelpers.CloverItemId), "이미 먹였는데 먹이가 줄었다");
+            AssertLedgersUntouched(ThirdDay, SecondDay);
+        }
+
+        [UnityTest]
+        public IEnumerator Choose_FeedingASulkyCompanion_FollowsAgainAtOnce()
+        {
+            // Sparrow 는 그저께 먹였다: 동반으로 골라져 있지만 시무룩해서 집의 자리에 있다.
+            yield return LoadHomeFriends(
+                true, _cat, PlayModeTestHelpers.SparrowPetId, FirstDay, SecondDay, Bag1(PlayModeTestHelpers.CloverItemId));
+            AssertPetAt(PlayModeTestHelpers.SparrowPetId, _firstSpot);
+            AssertPetAt(PlayModeTestHelpers.OtterPetId, _secondSpot);
+            Assert.IsFalse(Pets.IsFollowing, "전제: 시무룩한 동반은 따라오지 않는다");
+            SelectItem(PlayModeTestHelpers.CloverItemId);
+
+            Assert.IsTrue(TapCell(_firstSpot), "시무룩한 동반의 칸의 탭이 거절됐다");
+
+            // 먹이면 같은 호출 안에서 풀리고 고양이 옆에 놓인다. 다시 고를 필요가 없다.
+            Assert.AreEqual(0, Bag.CountOf(PlayModeTestHelpers.CloverItemId), "먹이가 줄지 않았다");
+            AssertPetLedger(
+                PlayModeTestHelpers.SparrowPetId, PlayModeTestHelpers.PetTameFeeds, true, BondAfterFeed, ThirdDay);
+            Assert.IsFalse(Pets.IsSulky(PlayModeTestHelpers.SparrowPetId), "먹였는데 시무룩하다");
+            Assert.IsTrue(Pets.IsFollowing, "먹였는데 따라오지 않는다");
+            Assert.AreEqual(PlayModeTestHelpers.SparrowPetId, Pets.CompanionId, "고른 것이 바뀌었다");
+            AssertPetAt(PlayModeTestHelpers.SparrowPetId, _westOfCat);
+            Assert.AreSame(PetData.FedBadge, PetOf(PlayModeTestHelpers.SparrowPetId).BadgeSprite, "오늘 먹인 표시가 아니다");
+            AssertNotice(PetFedPrefix + CountText(OneHeart, PlayModeTestHelpers.PetMaxHearts));
+            AssertPetAt(PlayModeTestHelpers.OtterPetId, _secondSpot);
+            AssertPetLedger(PlayModeTestHelpers.OtterPetId, PlayModeTestHelpers.PetTameFeeds, true, Bond, SecondDay);
+        }
+
+        [UnityTest]
+        public IEnumerator Choose_NewDayMakesTheCompanionSulky_ItGoesToItsSpot()
+        {
+            yield return LoadHomeFriends(false, _bedSide, PlayModeTestHelpers.SparrowPetId, SecondDay, SecondDay, null);
+            AssertPetAt(PlayModeTestHelpers.SparrowPetId, _bedSideEast);
+            AssertPetAt(PlayModeTestHelpers.OtterPetId, _firstSpot);
+            Assert.IsTrue(Pets.IsFollowing, "전제: Sparrow 가 따라온다");
+
+            // 먹이지 않고 잔다. 새 아침에는 둘 다 어제를 굶었다.
+            yield return SleepInBedToSummary();
+            yield return DismissSummary();
+
+            Assert.AreEqual(FourthDay, Cycle.Day, "날이 넘어가지 않았다");
+            Assert.IsFalse(Pets.IsFollowing, "시무룩한데 따라온다");
+            Assert.AreEqual(PlayModeTestHelpers.SparrowPetId, Pets.CompanionId, "시무룩해도 고른 것은 그대로다");
+            AssertPetAt(PlayModeTestHelpers.OtterPetId, _firstSpot);
+            AssertPetAt(PlayModeTestHelpers.SparrowPetId, _secondSpot);
+            Assert.AreSame(PetData.SulkBadge, PetOf(PlayModeTestHelpers.SparrowPetId).BadgeSprite, "Sparrow 의 시무룩한 표시");
+            Assert.AreSame(PetData.SulkBadge, PetOf(PlayModeTestHelpers.OtterPetId).BadgeSprite, "Otter 의 시무룩한 표시");
+
+            // 하루를 거른 것은 시무룩일 뿐 친밀도는 그대로다.
+            AssertLedgersUntouched(SecondDay, SecondDay);
+        }
+
+        [UnityTest]
+        public IEnumerator Befriend_WithNobodyFollowing_TheNewFriendFollowsAtOnce()
+        {
+            string pets = PlayModeTestHelpers.PetsJson(
+                null,
+                PlayModeTestHelpers.PetJson(PlayModeTestHelpers.SparrowPetId, AlmostTamed, NoDay, NoBond, ThirdDay));
+            yield return LoadPets(
+                true,
+                PlayModeTestHelpers.VillageRegionId,
+                _besideSparrow,
+                FourthDay,
+                Bag1(PlayModeTestHelpers.CloverItemId),
+                pets);
+            AssertPetAt(PlayModeTestHelpers.SparrowPetId, _sparrowCell);
+            Assert.IsFalse(Pets.IsFollowing, "전제: 아무도 따라오지 않는다");
+            SelectItem(PlayModeTestHelpers.CloverItemId);
+
+            Assert.IsTrue(TapCell(_sparrowCell), "야생 참새의 칸의 탭이 거절됐다");
+
+            // 함께 다니는 것이 없으면 새 친구가 그 자리에서 따라온다.
+            Assert.AreEqual(0, Bag.CountOf(PlayModeTestHelpers.CloverItemId), "먹이가 줄지 않았다");
+            AssertPetLedger(
+                PlayModeTestHelpers.SparrowPetId,
+                PlayModeTestHelpers.PetTameFeeds,
+                true,
+                PlayModeTestHelpers.PetStartBond,
+                FourthDay);
+            Assert.AreEqual(PlayModeTestHelpers.SparrowPetId, Pets.CompanionId, "새 친구가 동반이 되지 않았다");
+            Assert.IsTrue(Pets.IsFollowing, "새 친구가 따라오지 않는다");
+            AssertNotice(PetBefriendedText);
+            AssertPetAt(PlayModeTestHelpers.SparrowPetId, _westOfBesideSparrow);
+            Assert.IsFalse(Pets.CanUseAt(_sparrowCell), "친구가 떠난 야생의 칸에 탭이 남았다");
+        }
+
+        [UnityTest]
+        public IEnumerator Befriend_WithACompanion_TheNewFriendGoesHome()
+        {
+            string pets = PlayModeTestHelpers.PetsJson(
+                PlayModeTestHelpers.OtterPetId,
+                PlayModeTestHelpers.PetJson(PlayModeTestHelpers.SparrowPetId, AlmostTamed, NoDay, NoBond, ThirdDay),
+                PlayModeTestHelpers.FriendJson(PlayModeTestHelpers.OtterPetId, Bond, ThirdDay));
+            yield return LoadPets(
+                true,
+                PlayModeTestHelpers.VillageRegionId,
+                _besideSparrow,
+                FourthDay,
+                Bag1(PlayModeTestHelpers.CloverItemId),
+                pets);
+            AssertPetAt(PlayModeTestHelpers.SparrowPetId, _sparrowCell);
+            AssertPetAt(PlayModeTestHelpers.OtterPetId, _westOfBesideSparrow);
+            Assert.IsTrue(Pets.IsFollowing, "전제: Otter 가 따라온다");
+            SelectItem(PlayModeTestHelpers.CloverItemId);
+
+            Assert.IsTrue(TapCell(_sparrowCell), "야생 참새의 칸의 탭이 거절됐다");
+
+            // 함께 다니는 것이 있으면 새 친구는 집으로 간다.
+            Assert.AreEqual(0, Bag.CountOf(PlayModeTestHelpers.CloverItemId), "먹이가 줄지 않았다");
+            AssertPetLedger(
+                PlayModeTestHelpers.SparrowPetId,
+                PlayModeTestHelpers.PetTameFeeds,
+                true,
+                PlayModeTestHelpers.PetStartBond,
+                FourthDay);
+            AssertPetHidden(PlayModeTestHelpers.SparrowPetId);
+            Assert.AreEqual(PlayModeTestHelpers.OtterPetId, Pets.CompanionId, "먼저 다니던 것이 바뀌었다");
+            AssertPetAt(PlayModeTestHelpers.OtterPetId, _westOfBesideSparrow);
+            AssertPetLedger(PlayModeTestHelpers.OtterPetId, PlayModeTestHelpers.PetTameFeeds, true, Bond, ThirdDay);
+            AssertNotice(PetBefriendedHomeText);
+
+            Assert.IsTrue(World.WarpTo(PlayModeTestHelpers.HomeRegionId, FromFarmSpawnId), "집으로 옮기지 못했다");
+
+            AssertPetAt(PlayModeTestHelpers.SparrowPetId, _firstSpot);
+            AssertPetAt(PlayModeTestHelpers.OtterPetId, _homeEntryWest);
+        }
+
+        [UnityTest]
+        public IEnumerator Choose_Relaunch_KeepsTheCompanionBesideTheCat()
+        {
+            yield return LoadHomeFriends(true, _cat, null, SecondDay, SecondDay, null);
+            Assert.IsTrue(TapCell(_firstSpot), "전제: Sparrow 를 고르는 탭");
+            Assert.AreEqual(PlayModeTestHelpers.SparrowPetId, Pets.CompanionId, "전제: Sparrow 가 동반이다");
+
+            Saver.SaveNow();
+            string section = PlayModeTestHelpers.ReadSection(SaveDirectory, PlayModeTestHelpers.PetsSectionId);
+            StringAssert.Contains(
+                CompanionFieldPrefix + PlayModeTestHelpers.SparrowPetId + FieldSuffix, section, "섹션에 고른 것이 적히지 않았다");
+
+            yield return Relaunch(SceneNames.Game);
+
+            Assert.AreEqual(PlayModeTestHelpers.HomeRegionId, World.CurrentRegion.Id, "전제: 집에서 다시 켜졌다");
+            Assert.AreEqual(_cat, PlayerCell, "전제: 저장한 칸에서 다시 켜졌다");
+            Assert.AreEqual(PlayModeTestHelpers.SparrowPetId, Pets.CompanionId, "껐다 켰더니 고른 것이 사라졌다");
+            Assert.IsTrue(Pets.IsFollowing, "껐다 켰더니 따라오지 않는다");
+
+            // 위치는 저장하지 않는다. 고양이 옆에 다시 놓인다.
+            AssertPetAt(PlayModeTestHelpers.SparrowPetId, _westOfCat);
+            AssertPetAt(PlayModeTestHelpers.OtterPetId, _firstSpot);
+            AssertLedgersUntouched(SecondDay, SecondDay);
+        }
+
+        [UnityTest]
+        public IEnumerator Choose_OutAndBackIn_CompanionFollowsAndTheOtherWaitsAtHome()
+        {
+            yield return LoadHomeFriends(false, _cat, null, SecondDay, SecondDay, null);
+            Assert.IsTrue(TapCell(_firstSpot), "전제: Sparrow 를 고르는 탭");
+            Assert.AreEqual(PlayModeTestHelpers.SparrowPetId, Pets.CompanionId, "전제: Sparrow 가 동반이다");
+            AssertPetAt(PlayModeTestHelpers.OtterPetId, _secondSpot);
+
+            // 문으로 걸어 나간다. RegionEntered 는 전환 도중에 온다.
+            Assert.IsTrue(TapCell(_door), "문의 탭이 거절됐다");
+            yield return PlayModeTestHelpers.WaitUntil(
+                () => World.CurrentRegion.Id == PlayModeTestHelpers.FarmRegionId && !World.IsTransitioning,
+                "문으로 걸어 나가 Farm 에 섬");
+            Assert.AreEqual(_farmFromHome, PlayerCell, "전제: Farm 의 집 앞");
+            Assert.IsTrue(Pets.IsFollowing, "집 밖에서 따라오지 않는다");
+            AssertPetAt(PlayModeTestHelpers.SparrowPetId, _farmFromHomeWest);
+            AssertPetHidden(PlayModeTestHelpers.OtterPetId);
+
+            // 집의 문으로 걸어 들어온다. 집에 남은 것은 빈 첫 후보에 앉는다.
+            Assert.IsTrue(TapCell(_farmDoor), "집 문의 탭이 거절됐다");
+            yield return PlayModeTestHelpers.WaitUntil(
+                () => World.CurrentRegion.Id == PlayModeTestHelpers.HomeRegionId && !World.IsTransitioning,
+                "집으로 걸어 들어와 전환이 끝남");
+            Assert.IsTrue(Pets.IsFollowing, "집에 돌아와서 따라오지 않는다");
+            AssertPetAt(PlayModeTestHelpers.OtterPetId, _firstSpot);
+            AssertPetAt(PlayModeTestHelpers.SparrowPetId, _homeEntryWest);
+            Assert.AreEqual(PlayModeTestHelpers.SparrowPetId, Pets.CompanionId, "문을 드나들었더니 고른 것이 바뀌었다");
+        }
+
+        [UnityTest]
+        public IEnumerator Feed_CompanionStandingOnAHomeFriend_FeedsTheHomeFriend()
+        {
+            yield return LoadHomeFriends(
+                true, _cat, PlayModeTestHelpers.SparrowPetId, SecondDay, SecondDay, Bag1(PlayModeTestHelpers.MinnowItemId));
+            AssertPetAt(PlayModeTestHelpers.SparrowPetId, _westOfCat);
+            AssertPetAt(PlayModeTestHelpers.OtterPetId, _firstSpot);
+
+            // 고양이가 Otter 의 칸을 밟았다가 물러난다. 동반이 뒤따라 Otter 와 한 칸에 선다.
+            StandAt(_firstSpot);
+            Pets.Advance(LongSeconds);
+            AssertPetAt(PlayModeTestHelpers.SparrowPetId, _cat);
+            StandAt(_cat);
+            Pets.Advance(LongSeconds);
+            AssertPetAt(PlayModeTestHelpers.SparrowPetId, _firstSpot);
+            AssertPetAt(PlayModeTestHelpers.OtterPetId, _firstSpot);
+            SelectItem(PlayModeTestHelpers.MinnowItemId);
+
+            Assert.IsTrue(TapCell(_firstSpot), "둘이 선 칸의 탭이 거절됐다");
+
+            // 겹치면 동반이 아닌 쪽이 받는다. Minnow 는 수달이 좋아하는 것이고 참새는 먹지 않는다.
+            Assert.AreEqual(0, Bag.CountOf(PlayModeTestHelpers.MinnowItemId), "먹이가 줄지 않았다");
+            AssertPetLedger(
+                PlayModeTestHelpers.OtterPetId, PlayModeTestHelpers.PetTameFeeds, true, BondAfterFavorite, ThirdDay);
+            AssertNotice(PetFedPrefix + CountText(TwoHearts, PlayModeTestHelpers.PetMaxHearts));
+            AssertPetLedger(PlayModeTestHelpers.SparrowPetId, PlayModeTestHelpers.PetTameFeeds, true, Bond, SecondDay);
+            Assert.AreEqual(PlayModeTestHelpers.SparrowPetId, Pets.CompanionId, "집의 친구를 먹였는데 동반이 바뀌었다");
+            Assert.IsTrue(Pets.IsFollowing, "집의 친구를 먹였는데 동반이 따라오지 않는다");
+            AssertPetAt(PlayModeTestHelpers.SparrowPetId, _firstSpot);
+            AssertPetAt(PlayModeTestHelpers.OtterPetId, _firstSpot);
+        }
+
+        // 집의 그 칸에서 날 3 10:00 에 시작한다. 친구 Sparrow·Otter (친밀도 6), 마지막으로 먹인 날은 종마다 준다.
+        private IEnumerator LoadHomeFriends(
+            bool isFrozen,
+            Vector2Int catCell,
+            string companionId,
+            int sparrowFedDay,
+            int otterFedDay,
+            string inventoryJson)
+        {
+            yield return LoadFriends(
+                isFrozen,
+                PlayModeTestHelpers.HomeRegionId,
+                catCell,
+                ThirdDay,
+                companionId,
+                sparrowFedDay,
+                otterFedDay,
+                inventoryJson);
+        }
+
+        // 그 지역의 그 칸에서 그 날 10:00 에 시작한다. 친구 Sparrow·Otter (친밀도 6). companionId 가 null 이면 동반이 없다.
+        private IEnumerator LoadFriends(
+            bool isFrozen,
+            string regionId,
+            Vector2Int catCell,
+            int day,
+            string companionId,
+            int sparrowFedDay,
+            int otterFedDay,
+            string inventoryJson)
+        {
+            string pets = PlayModeTestHelpers.PetsJson(
+                companionId,
+                PlayModeTestHelpers.FriendJson(PlayModeTestHelpers.SparrowPetId, Bond, sparrowFedDay),
+                PlayModeTestHelpers.FriendJson(PlayModeTestHelpers.OtterPetId, Bond, otterFedDay));
+            yield return LoadPets(isFrozen, regionId, catCell, day, inventoryJson, pets);
+            Assert.AreEqual(regionId, World.CurrentRegion.Id, "전제: 심은 지역에서 시작한다");
+            Assert.AreEqual(day, Cycle.Day, "전제: 심은 날짜");
+            Assert.AreEqual(catCell, PlayerCell, "전제: 심은 칸에 서 있다");
+        }
+
+        // 시작 가방의 칸 4 에 그 아이템이 하나 든 가방.
+        private static string Bag1(string itemId)
+        {
+            return PlayModeTestHelpers.StarterBagJson(PlayModeTestHelpers.SlotJson(itemId, 1));
+        }
+
+        private static string CountText(int value, int max)
+        {
+            return value.ToString(CultureInfo.InvariantCulture) + CountSeparator + max.ToString(CultureInfo.InvariantCulture);
+        }
+
+        private Pet PetOf(string petId)
+        {
+            return PetObject(Pets.IndexOf(petId));
+        }
+
+        // 고르기는 장부의 수를 바꾸지 않는다: 둘 다 친구이고 친밀도 6, 마지막으로 먹인 날이 그대로다.
+        private void AssertLedgersUntouched(int sparrowFedDay, int otterFedDay)
+        {
+            AssertPetLedger(PlayModeTestHelpers.SparrowPetId, PlayModeTestHelpers.PetTameFeeds, true, Bond, sparrowFedDay);
+            AssertPetLedger(PlayModeTestHelpers.OtterPetId, PlayModeTestHelpers.PetTameFeeds, true, Bond, otterFedDay);
+        }
+
+        // 안내가 그 글자로 떠 있다.
+        private void AssertNotice(string expected)
+        {
+            Assert.IsTrue(Notice.IsVisible, "안내가 떠 있지 않다. 기대: " + expected);
+            Assert.AreEqual(expected, Notice.Text, "안내의 글자");
+        }
+    }
+}
