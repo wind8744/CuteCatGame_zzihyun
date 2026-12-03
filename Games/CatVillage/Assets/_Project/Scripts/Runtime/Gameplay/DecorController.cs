@@ -125,6 +125,12 @@ namespace CatGames.CatVillage.Gameplay
             return _layout.TryGetAt(cell, out piece);
         }
 
+        /// <summary>집의 그 칸이 문에서 걸어서 닿는 칸인가 (집이 떠 있지 않아도). 바닥이 아닌 칸과 길을 막는 조각의 칸은 false. 할당이 없다.</summary>
+        public bool IsReachable(Vector2Int cell)
+        {
+            return _layout.IsReachable(cell);
+        }
+
         /// <summary>
         /// 지금 지역이 집이고 그 칸에 꾸미기의 할 일이 있으면 true: 조각이 있는 칸(무엇을 골랐든 거둔다)이거나,
         /// 가구를 골랐고 그 칸이 열린 바닥이고 고양이가 선 칸이 아니다 (놓기의 시도. 길을 막는가는 UseAt 이 본다). 아무것도 바꾸지 않는다.

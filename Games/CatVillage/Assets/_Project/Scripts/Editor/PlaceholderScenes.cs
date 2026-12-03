@@ -193,6 +193,10 @@ namespace CatGames.CatVillage.Editor
         // 글자의 폭은 실측이다: 56pt "Workers" 211.28, 40pt "Friendship 2+" 244.19, 48pt "Box 60/60" 216.56, 52pt "Animals" 186.24 · "999" 87.07 · "Kkami" 146.33, 44pt "No coins" 171.40.
         private const string WorkRootName = "Work";
         private const string DecorRootName = "Decor";
+        private const string PetsRootName = "Pets";
+        private const string PetNamePrefix = "Pet";
+        private const string PetSpriteName = "Sprite";
+        private const string PetBadgeName = "Badge";
         private const string WorkRowNamePrefix = "Row";
         private const string WorkCellNamePrefix = "Cell";
         private const float WorkWindowWidth = 1540f;
@@ -334,6 +338,7 @@ namespace CatGames.CatVillage.Editor
             Sprite fedSprite = LoadRequiredAsset<Sprite>(PlaceholderCooking.FedIconPath);
             WorkSettings workSettings = LoadRequiredAsset<WorkSettings>(PlaceholderWork.SettingsAssetPath);
             DecorSettings decorSettings = LoadRequiredAsset<DecorSettings>(PlaceholderDecor.SettingsAssetPath);
+            PetSettings petSettings = LoadRequiredAsset<PetSettings>(PlaceholderPets.SettingsAssetPath);
 
             // 계절의 타일은 봄, 여름, 가을, 겨울 순이다 (Season 의 번호가 배열의 자리다).
             var grassTiles = new List<Object>();
@@ -377,6 +382,7 @@ namespace CatGames.CatVillage.Editor
             RemoveRoot(scene, CookingRootName);
             RemoveRoot(scene, WorkRootName);
             RemoveRoot(scene, DecorRootName);
+            RemoveRoot(scene, PetsRootName);
             RemoveRoot(scene, "UI_Hud");
             RemoveRoot(scene, "EventSystem");
 
@@ -402,7 +408,7 @@ namespace CatGames.CatVillage.Editor
             SetObject(dayNight, "_camera", camera);
             SetObject(dayNight, "_seasons", seasons);
 
-            // 루트는 GameSession, P_CatPlayer, World, DayCycle, Farming, Economy, Residents, Fishing, Foraging, Quests, Ranch, Cooking, Work, Decor, UI_Hud, EventSystem 순서로 만든다.
+            // 루트는 GameSession, P_CatPlayer, World, DayCycle, Farming, Economy, Residents, Fishing, Foraging, Quests, Ranch, Cooking, Work, Decor, Pets, UI_Hud, EventSystem 순서로 만든다.
             var sessionObject = new GameObject("GameSession");
             sessionObject.AddComponent<GameSession>();
 
@@ -487,6 +493,15 @@ namespace CatGames.CatVillage.Editor
             var decorObject = new GameObject(DecorRootName);
             var decor = decorObject.AddComponent<DecorController>();
 
+            // 애완동물의 주인과 오브젝트. 종마다 하나이고 지역 프리팹이 아니라 여기에 있다. 그림은 비워 꺼진 채로 저장하고 PetController 가 자리와 그림을 정해 켠다.
+            var petsObject = new GameObject(PetsRootName);
+            var petController = petsObject.AddComponent<PetController>();
+            var petObjects = new List<Object>();
+            for (int i = 0; i < petSettings.PetCount; i++)
+            {
+                petObjects.Add(CreatePet(petsObject.transform, i));
+            }
+
             // 자식 순서가 그리는 순서다. 떨어지는 무늬는 맨 아래에 그려진다. 시계, 날씨, 재화, 핫바, 가게 창, 안내, 대사 창은 페이더에 함께 가려지고, 두 패널은 페이더 위에 그려진다.
             // 그래서 지역 전환과 잠자기 흐름 중에는 핫바가 눌리지 않는다 (페이더와 패널이 그 위에서 탭을 가로챈다).
             // 가게 창은 핫바 위, 안내 아래다: 창의 Blocker 가 핫바와 월드 탭을 가로채고, 가게에서 뜬 안내는 창 위에 그려진다.
@@ -533,6 +548,7 @@ namespace CatGames.CatVillage.Editor
             SetObject(controller, "_forage", forage);
             SetObject(controller, "_cooking", cooking);
             SetObject(controller, "_decor", decor);
+            SetObject(controller, "_pets", petController);
 
             SetObject(autoSave, "_settings", gameSettings);
 
@@ -599,6 +615,14 @@ namespace CatGames.CatVillage.Editor
             SetObject(decor, "_player", player.GetComponent<CatMover>());
             SetObject(decor, "_economy", economy);
             SetObject(decor, "_panel", furniture);
+
+            SetObject(petController, "_settings", petSettings);
+            SetObject(petController, "_worldDefinition", world);
+            SetObject(petController, "_world", worldController);
+            SetObject(petController, "_inventory", inventory);
+            SetObject(petController, "_decor", decor);
+            SetObject(petController, "_player", player.GetComponent<CatMover>());
+            SetObjectArray(petController, "_pets", petObjects);
 
             SetObject(workController, "_settings", workSettings);
             SetObject(workController, "_catalog", catalog);
@@ -677,6 +701,33 @@ namespace CatGames.CatVillage.Editor
 
             animalObject.SetActive(false);
             return animal;
+        }
+
+        // 애완동물 오브젝트 하나: 자식 Sprite 와 그 위에 뜨는 Badge. 그림과 표시는 PetController 가 정해 놓는다.
+        // 주민과 같이 기본 재질이라 낮밤의 조명을 함께 받는다. 첫 놓기가 Awake 보다 먼저이므로 참조를 여기서 넣어 둔다. 꺼진 채로 저장한다.
+        private static Pet CreatePet(Transform parent, int index)
+        {
+            var petObject = new GameObject(PetNamePrefix + index);
+            petObject.transform.SetParent(parent, false);
+            var pet = petObject.AddComponent<Pet>();
+
+            var spriteObject = new GameObject(PetSpriteName);
+            spriteObject.transform.SetParent(petObject.transform, false);
+            var spriteRenderer = spriteObject.AddComponent<SpriteRenderer>();
+            spriteRenderer.sortingOrder = PlaceholderPets.PetSortingOrder;
+
+            SpriteRenderer badge = CreateWildSprite(
+                petObject.transform, PetBadgeName, null, PlaceholderPets.BadgeSortingOrder);
+            badge.transform.localPosition = new Vector3(0f, PlaceholderPets.BadgeOffsetY, 0f);
+
+            // 표시도 동물과 같은 배율로 줄인다. 배율 1 이면 위 칸에 선 것의 발을 덮는다.
+            badge.transform.localScale = new Vector3(PlaceholderPets.PetScale, PlaceholderPets.PetScale, 1f);
+
+            SetObject(pet, "_sprite", spriteRenderer);
+            SetObject(pet, "_badge", badge);
+
+            pet.gameObject.SetActive(false);
+            return pet;
         }
 
         // 동물이 낸 산출물 오브젝트 하나. 채집물과 같은 정렬 순서다. 그림은 비워 꺼진 채로 저장한다.

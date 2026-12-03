@@ -192,10 +192,37 @@ namespace CatGames.CatVillage.Tests
         public const int HomeWidth = 9;
         public const int HomeLargeWidth = 13;
 
+        /// <summary>세이브 섹션 "pets" 의 id.</summary>
+        public const string PetsSectionId = "pets";
+
+        /// <summary>애완동물의 종 셋의 id. 빌더의 표(PlaceholderPets.CreateSpecs)와 같고 이 순서가 번호다.</summary>
+        public const string SparrowPetId = "Sparrow";
+        public const string SquirrelPetId = "Squirrel";
+        public const string OtterPetId = "Otter";
+
+        /// <summary>야생의 것이 나타나는 두 지역의 id.</summary>
+        public const string VillageRegionId = "Village";
+        public const string FarmRegionId = "Farm";
+
+        /// <summary>애완동물의 수치. SO_PetSettings_Main 의 값과 같다.</summary>
+        public const int PetTameFeeds = 3;
+        public const int PetStartBond = 4;
+        public const int PetMaxBond = 20;
+        public const int PetMaxHearts = 5;
+
+        /// <summary>씨앗 9003 의 첫 주: 참새가 오는 날과 안 오는 날, 수달이 오는 날, 다람쥐가 오는 날.</summary>
+        public const int SparrowVisitDay = 2;
+        public const int SparrowQuietDay = 3;
+        public const int OtterVisitDay = 3;
+        public const int SquirrelVisitDay = 5;
+
         // 목장의 동물 수. 빌더의 표(PlaceholderRanch.CreateSpots)와 같다. RanchJson 이 모자란 동물을 이 수까지 채운다.
         private const int RanchAnimalCount = 3;
 
         private const float CaptureCanvasDistance = 1f;
+
+        // FriendJson 이 적는 친해진 날.
+        private const int PetFriendDay = 1;
 
         // 새 게임의 가방(시작 물품): 도구 둘은 하나씩, 봄의 씨앗 둘(Catnip, Carrot)은 여섯 개씩, 맨 끝 칸에 낚싯대 하나, 나머지는 빈 칸.
         // 카탈로그 에셋의 값과 같다.
@@ -809,6 +836,42 @@ namespace CatGames.CatVillage.Tests
                 ResidentJson("Mochi", WorkMinLevelPoints, 0, 0),
                 ResidentJson("Nabi", WorkMinLevelPoints, 0, 0),
                 ResidentJson("Kkami", WorkMinLevelPoints, 0, 0));
+        }
+
+        /// <summary>세이브 섹션 "pets" 버전 1 의 종 하나.</summary>
+        public static string PetJson(string petId, int tameCount, int friendDay, int bond, int lastFedDay)
+        {
+            return "{\"_petId\":\"" + petId + "\",\"_tameCount\":" + tameCount.ToString(CultureInfo.InvariantCulture)
+                + ",\"_friendDay\":" + friendDay.ToString(CultureInfo.InvariantCulture)
+                + ",\"_bond\":" + bond.ToString(CultureInfo.InvariantCulture)
+                + ",\"_lastFedDay\":" + lastFedDay.ToString(CultureInfo.InvariantCulture) + "}";
+        }
+
+        /// <summary>친구 하나: 진행은 PetTameFeeds, 친해진 날은 1.</summary>
+        public static string FriendJson(string petId, int bond, int lastFedDay)
+        {
+            return PetJson(petId, PetTameFeeds, PetFriendDay, bond, lastFedDay);
+        }
+
+        /// <summary>세이브 섹션 "pets" 버전 1 의 JSON. 종은 PetJson 이나 FriendJson 으로 만든다. companionId 가 null 이면 빈 글자로 적는다.</summary>
+        public static string PetsJson(string companionId, params string[] pets)
+        {
+            int petCount = pets == null ? 0 : pets.Length;
+            var builder = new StringBuilder("{\"_companionId\":\"");
+            builder.Append(companionId ?? string.Empty);
+            builder.Append("\",\"_pets\":[");
+            for (int i = 0; i < petCount; i++)
+            {
+                if (i > 0)
+                {
+                    builder.Append(',');
+                }
+
+                builder.Append(pets[i]);
+            }
+
+            builder.Append("]}");
+            return builder.ToString();
         }
 
         /// <summary>
