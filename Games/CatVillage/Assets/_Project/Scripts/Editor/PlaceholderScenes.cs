@@ -720,6 +720,9 @@ namespace CatGames.CatVillage.Editor
                 petObject.transform, PetBadgeName, null, PlaceholderPets.BadgeSortingOrder);
             badge.transform.localPosition = new Vector3(0f, PlaceholderPets.BadgeOffsetY, 0f);
 
+            // 표시도 동물과 같은 배율로 줄인다. 배율 1 이면 위 칸에 선 것의 발을 덮는다.
+            badge.transform.localScale = new Vector3(PlaceholderPets.PetScale, PlaceholderPets.PetScale, 1f);
+
             SetObject(pet, "_sprite", spriteRenderer);
             SetObject(pet, "_badge", badge);
 

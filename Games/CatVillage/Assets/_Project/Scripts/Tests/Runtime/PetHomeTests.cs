@@ -11,6 +11,7 @@ namespace CatGames.CatVillage.Tests
     /// <summary>
     /// 집에 있는 친구의 자리를 Game 씬에서 확인한다: 정해진 후보 칸 가운데 빈 첫 칸에 번호 순서로 앉고, 집 밖에서는 꺼져 있고,
     /// 조각이 놓인 칸(밟는 가구여도)을 피하고, 앉은 칸에 가구가 놓이면 다음 Advance 에서 그 친구만 다른 빈 칸으로 옮긴다.
+    /// 가구에 둘러싸여 걸어서 닿지 않는 칸에는 앉지 않고, 바닥이 조각으로 다 덮여 숨었던 친구는 칸이 비면 돌아온다.
     /// 길을 막지 않고 탭으로 찾아지는 대상이 아니다. 프레임마다의 자리 확인은 할당이 없다.
     /// 저장: 날 3, 친구 셋 (각 친밀도 4, 어제 먹였다), 동반은 빈 글자.
     /// </summary>
@@ -39,6 +40,18 @@ namespace CatGames.CatVillage.Tests
         private readonly Vector2Int _secondSpot = new Vector2Int(6, 1);
         private readonly Vector2Int _thirdSpot = new Vector2Int(7, 2);
         private readonly Vector2Int _fourthSpot = new Vector2Int(1, 1);
+        private readonly Vector2Int _fifthSpot = new Vector2Int(2, 1);
+        private readonly Vector2Int _sixthSpot = new Vector2Int(1, 2);
+
+        // 처음 집에서 조각을 놓을 수 있는 바닥 전부 (바닥 34 에서 비워 두는 칸 다섯을 뺀 스물아홉. 문은 바닥이지만 비워 두는 칸이다).
+        private readonly Vector2Int[] _openFloorCells =
+        {
+            new Vector2Int(1, 1), new Vector2Int(2, 1), new Vector2Int(3, 1), new Vector2Int(5, 1), new Vector2Int(6, 1), new Vector2Int(7, 1),
+            new Vector2Int(1, 2), new Vector2Int(2, 2), new Vector2Int(3, 2), new Vector2Int(4, 2), new Vector2Int(5, 2), new Vector2Int(6, 2), new Vector2Int(7, 2),
+            new Vector2Int(1, 3), new Vector2Int(2, 3), new Vector2Int(3, 3), new Vector2Int(4, 3), new Vector2Int(5, 3), new Vector2Int(6, 3), new Vector2Int(7, 3),
+            new Vector2Int(2, 4), new Vector2Int(3, 4), new Vector2Int(4, 4), new Vector2Int(5, 4), new Vector2Int(6, 4), new Vector2Int(7, 4),
+            new Vector2Int(3, 5), new Vector2Int(5, 5), new Vector2Int(7, 5),
+        };
 
         // 후보 열둘이 전부 찼을 때 격자의 순서로 고르는 첫 세 칸 (비워 두는 칸과 조각을 건너뛴다).
         private readonly Vector2Int _firstFallback = new Vector2Int(3, 1);
@@ -191,6 +204,74 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(pieces.Length, Decor.PieceCount, "전제: 후보 칸마다 깔개가 놓였다");
 
             AssertSeats(_firstFallback, _secondFallback, _thirdFallback);
+        }
+
+        [UnityTest]
+        public IEnumerator Home_FloorFullyCovered_HidesThemUntilACellIsFreed()
+        {
+            // 조각을 놓을 수 있는 바닥 전부에 깔개를 깐다. 조각 위에는 앉지 않으므로 앉을 칸이 없다.
+            var pieces = new string[_openFloorCells.Length];
+            for (int i = 0; i < pieces.Length; i++)
+            {
+                pieces[i] = PlayModeTestHelpers.PieceJson(
+                    PlayModeTestHelpers.RugItemId, _openFloorCells[i].x, _openFloorCells[i].y);
+            }
+
+            yield return LoadThreeFriends(true, _besideFirstSpot, null, PlayModeTestHelpers.DecorJson(BaseLevel, pieces));
+            Assert.AreEqual(pieces.Length, Decor.PieceCount, "전제: 열린 바닥마다 깔개가 놓였다");
+            WalkGrid grid = World.CurrentRegion.WalkGrid;
+            for (int i = 0; i < grid.CellCount; i++)
+            {
+                Vector2Int cell = grid.FromIndex(i);
+                Assert.IsTrue(
+                    !grid.IsWalkable(cell) || PetData.IsHomeAvoidCell(cell) || Decor.TryGetPieceAt(cell, out DecorPiece _),
+                    "전제: 앉을 수 있는 칸이 남아 있다: " + cell);
+            }
+
+            Pets.Advance(0f);
+            AssertAllHidden(PlayModeTestHelpers.HomeRegionId);
+            Assert.IsFalse(Pets.CanUseAt(_firstSpot), "숨은 친구의 탭이 있다");
+
+            // 깔개 하나를 거둔다 (고른 것이 없으면 조각의 칸의 탭은 거두기다).
+            Assert.IsNull(Bag.SelectedItem, "전제: 고른 것이 없다");
+            Assert.IsTrue(TapCell(_firstSpot), "깔개의 칸의 탭이 거절됐다");
+            AssertNoPiece(_firstSpot);
+
+            Pets.Advance(0f);
+
+            // 빈 칸이 생기면 지역을 다시 들어오지 않아도 번호가 앞선 친구가 그 칸에 앉는다. 나머지는 여전히 자리가 없다.
+            AssertPetAt(PlayModeTestHelpers.SparrowPetId, _firstSpot);
+            AssertPetHidden(PlayModeTestHelpers.SquirrelPetId);
+            AssertPetHidden(PlayModeTestHelpers.OtterPetId);
+            Assert.IsTrue(Pets.CanUseAt(_firstSpot), "돌아온 친구의 칸에 탭이 없다");
+
+            // 자리가 없는 친구가 남아 있어도 프레임마다의 확인은 할당이 없다.
+            TestDelegate advance = AdvanceOnce;
+            advance();
+            Assert.That(advance, Is.Not.AllocatingGCMemory());
+            AssertPetAt(PlayModeTestHelpers.SparrowPetId, _firstSpot);
+        }
+
+        [UnityTest]
+        public IEnumerator Home_CellEnclosedByFurniture_IsNotASeat()
+        {
+            // 첫 후보 (7, 1) 은 구석이다. 둘째·셋째 후보에 막는 가구가 놓이면 걸을 수 있지만 걸어서 닿지 않는 칸이 된다.
+            // 저장에서는 이 모양이 그대로 복원된다 (놓기의 규칙으로는 가운데를 놓았다 거둬야 나온다).
+            string decor = PlayModeTestHelpers.DecorJson(
+                BaseLevel,
+                PlayModeTestHelpers.PieceJson(PlayModeTestHelpers.ChairItemId, _secondSpot.x, _secondSpot.y),
+                PlayModeTestHelpers.PieceJson(PlayModeTestHelpers.ChairItemId, _thirdSpot.x, _thirdSpot.y));
+            yield return LoadThreeFriends(true, _center, null, decor);
+            AssertPiece(_secondSpot, PlayModeTestHelpers.ChairItemId);
+            AssertPiece(_thirdSpot, PlayModeTestHelpers.ChairItemId);
+            Assert.IsTrue(World.CurrentRegion.WalkGrid.IsWalkable(_firstSpot), "전제: 갇힌 구석은 걸을 수 있는 칸이다");
+            Assert.IsFalse(Decor.IsReachable(_firstSpot), "전제: 갇힌 구석은 문에서 닿지 않는다");
+
+            Pets.Advance(0f);
+
+            // 갇힌 칸에 앉으면 고양이가 다가가 먹이를 줄 수 없다. 그 칸을 건너뛰고 다음 빈 후보들에 앉는다.
+            AssertSeats(_fourthSpot, _fifthSpot, _sixthSpot);
+            Assert.IsFalse(Pets.CanUseAt(_firstSpot), "갇힌 구석에 애완동물의 탭이 있다");
         }
 
         [UnityTest]

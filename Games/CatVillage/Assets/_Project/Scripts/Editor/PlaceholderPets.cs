@@ -24,8 +24,8 @@ namespace CatGames.CatVillage.Editor
         internal const int PetSortingOrder = 9;
         internal const int BadgeSortingOrder = 11;
 
-        /// <summary>표시가 애완동물의 칸 가운데에서 위로 뜨는 높이 (칸).</summary>
-        internal const float BadgeOffsetY = 0.45f;
+        /// <summary>표시가 애완동물의 칸 가운데에서 위로 뜨는 높이 (칸). 표시는 PetScale 로 줄여 그려서 자기 칸 안에 든다 (위 칸의 것을 덮지 않는다).</summary>
+        internal const float BadgeOffsetY = 0.30f;
 
         // 나타남의 씨앗. 첫 주의 이틀이 종마다 날 2~7 에 든다 (Validate 가 본다). 바꾸면 모든 날의 나타남이 바뀐다.
         internal const int Seed = 9003;

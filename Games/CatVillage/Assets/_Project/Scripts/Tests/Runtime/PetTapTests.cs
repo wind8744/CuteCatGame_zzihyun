@@ -36,9 +36,8 @@ namespace CatGames.CatVillage.Tests
         private readonly Vector2Int _shore = new Vector2Int(10, 9);
         private readonly Vector2Int _water = new Vector2Int(11, 9);
 
-        // 참새에게서 먼 풀밭 둘과, 걷기 시작하려고 누르는 먼 칸.
+        // 참새에게서 먼 풀밭과, 걷기 시작하려고 누르는 먼 칸.
         private readonly Vector2Int _farFromSparrow = new Vector2Int(14, 6);
-        private readonly Vector2Int _plainGrass = new Vector2Int(14, 4);
         private readonly Vector2Int _farAway = new Vector2Int(6, 6);
 
         // 참새의 칸을 지나는 곧은 길의 두 끝 (x = 21, y 3 ~ 8).
@@ -160,9 +159,18 @@ namespace CatGames.CatVillage.Tests
             SelectItem(PlayModeTestHelpers.CloverItemId);
             Assert.IsTrue(TapCell(_sparrowCell), "먼 참새의 칸의 탭이 거절됐다");
 
-            Assert.IsTrue(TapCell(_plainGrass), "평소의 이동의 탭이 거절됐다");
+            // 둘째 목적지는 참새에 닿는 빈 칸이다. 기다리던 먹이가 지워지지 않으면 도착했을 때 먹이가 줄어 이 테스트가 실패한다.
+            // (참새에 닿지 않는 칸으로 가면 도착 때의 거리 검사가 대신 막아, 지우는 줄이 빠져도 통과한다.)
+            Assert.IsTrue(World.CurrentRegion.WalkGrid.IsWalkable(_besideSparrow), "전제: 참새 옆의 칸은 걸을 수 있다");
+            Assert.IsFalse(Pets.CanUseAt(_besideSparrow), "전제: 참새 옆의 칸에는 애완동물의 탭이 없다");
+            Assert.IsTrue(
+                Mathf.Max(Mathf.Abs(_besideSparrow.x - _sparrowCell.x), Mathf.Abs(_besideSparrow.y - _sparrowCell.y)) <= 1,
+                "전제: 둘째 목적지가 참새에 닿는다");
+
+            Assert.IsTrue(TapCell(_besideSparrow), "평소의 이동의 탭이 거절됐다");
             yield return PlayModeTestHelpers.WaitUntil(
-                () => !Mover.IsMoving && PlayerCell == _plainGrass, "나중에 누른 풀밭에 도착함");
+                () => !Mover.IsMoving && PlayerCell == _besideSparrow, "나중에 누른 참새 옆의 칸에 도착함");
+            yield return null;
 
             // 나중의 탭이 기다리던 먹이를 지웠다.
             Assert.AreEqual(3, Bag.CountOf(PlayModeTestHelpers.CloverItemId), "버린 먹이의 탭이 먹이를 줄였다");

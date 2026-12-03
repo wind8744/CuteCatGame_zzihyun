@@ -11,7 +11,7 @@ namespace CatGames.CatVillage.Tests
 {
     /// <summary>
     /// 가상 터치스크린으로 애완동물의 탭의 실제 입력 경로를 검증한다: 야생의 것에게 먹이를 주고, 집의 친구를 고르고, 집 밖의 동반을 쓰다듬는다.
-    /// 두 손가락이 같은 프레임에 닿아도 먹이는 한 번이고, 고른 것을 둘째 손가락이 도로 떼어 놓지 않는다.
+    /// 두 손가락이 같은 프레임에 닿아도 먹이는 한 번이고, 고른 것을 둘째 손가락이 도로 떼어 놓지 않고, 마지막 먹이를 준 뒤의 둘째 손가락이 고르기로 넘어가지 않는다.
     /// 포인터 기기는 테스트마다 터치스크린 하나만 둔다. 시간은 흐른다.
     /// </summary>
     public sealed class PetTouchTests : SceneTestBase
@@ -227,6 +227,50 @@ namespace CatGames.CatVillage.Tests
             // 떼는 것은 탭이 아니다.
             Assert.AreEqual(PlayModeTestHelpers.SparrowPetId, Pets.CompanionId, "손가락을 뗀 것이 동반을 떼어 놓았다");
             Assert.IsTrue(Pets.IsFollowing, "손가락을 뗀 뒤에 따라오지 않는다");
+        }
+
+        [UnityTest]
+        public IEnumerator Touch_TwoFingersWithTheLastFood_FeedsAndDoesNotChoose()
+        {
+            // 먹이가 하나뿐이다. 첫 손가락이 주고 나면 고른 칸이 비어, 둘째 손가락은 먹이 없는 탭이 된다.
+            string bag = PlayModeTestHelpers.StarterBagJson(
+                PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.CloverItemId, 1));
+            yield return LoadPets(
+                false, PlayModeTestHelpers.HomeRegionId, _besideFirstSpot, ThirdDay, bag, SparrowFriendJson(null));
+            Assert.AreEqual(_besideFirstSpot, PlayerCell, "전제: 고양이가 첫 후보에 닿는 칸에 있다");
+            AssertPetAt(PlayModeTestHelpers.SparrowPetId, _firstSpot);
+            Assert.IsFalse(Pets.IsFollowing, "전제: 아무도 따라오지 않는다");
+            SelectItem(PlayModeTestHelpers.CloverItemId);
+            Vector2 point = PlayModeTestHelpers.ScreenPointOfCell(World.CurrentRegion, _firstSpot);
+
+            // 두 손가락이 같은 프레임에 그 친구의 칸에 닿는다.
+            PlayModeTestHelpers.QueueTouch(_touchscreen, FirstFingerId, TouchPhase.Began, point);
+            PlayModeTestHelpers.QueueTouch(_touchscreen, SecondFingerId, TouchPhase.Began, point);
+            yield return PlayModeTestHelpers.WaitUntil(
+                () => Pets.GetLastFedDay(PlayModeTestHelpers.SparrowPetId) == ThirdDay, "첫 손가락이 마지막 먹이를 줌");
+
+            for (int i = 0; i < SettleFrames; i++)
+            {
+                yield return null;
+            }
+
+            // 둘째 손가락이 고르기로 넘어가지 않는다: 동반이 생기지 않고, 먹였다는 안내가 덮이지 않는다.
+            Assert.AreEqual(0, Bag.CountOf(PlayModeTestHelpers.CloverItemId), "마지막 먹이가 줄지 않았다");
+            Assert.AreEqual(string.Empty, Pets.CompanionId, "먹이만 줬는데 둘째 손가락이 동반으로 골랐다");
+            Assert.IsFalse(Pets.IsFollowing, "먹이만 줬는데 따라온다");
+            AssertPetAt(PlayModeTestHelpers.SparrowPetId, _firstSpot);
+            AssertNotice(
+                PetFedPrefix
+                + CountText(Pets.GetHearts(PlayModeTestHelpers.SparrowPetId), PlayModeTestHelpers.PetMaxHearts));
+            Assert.AreEqual(_besideFirstSpot, PlayerCell, "닿는 칸을 터치했는데 고양이가 걸었다");
+
+            PlayModeTestHelpers.QueueTouch(_touchscreen, FirstFingerId, TouchPhase.Ended, point);
+            PlayModeTestHelpers.QueueTouch(_touchscreen, SecondFingerId, TouchPhase.Ended, point);
+            yield return PlayModeTestHelpers.WaitForRealSeconds(NothingHappensSeconds);
+
+            // 떼는 것은 탭이 아니다.
+            Assert.AreEqual(string.Empty, Pets.CompanionId, "손가락을 뗀 것이 동반으로 골랐다");
+            Assert.IsFalse(Pets.IsFollowing, "손가락을 뗀 뒤에 따라온다");
         }
 
         // Village 의 참새의 이웃 칸에서 날 2 (참새가 오는 날) 에 시작하고 Clover 둘을 고른다. "pets" 섹션은 없다.

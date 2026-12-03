@@ -174,6 +174,29 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
+        public IEnumerator Choose_SulkyCompanionWithEmptyHand_StaysChosen()
+        {
+            // Sparrow 는 그저께 먹였다: 동반으로 골라져 있지만 시무룩해서 집의 자리에 있다. 가방에 먹이가 없다.
+            yield return LoadHomeFriends(true, _cat, PlayModeTestHelpers.SparrowPetId, FirstDay, SecondDay, null);
+            AssertPetAt(PlayModeTestHelpers.SparrowPetId, _firstSpot);
+            AssertPetAt(PlayModeTestHelpers.OtterPetId, _secondSpot);
+            Assert.IsTrue(Pets.IsSulky(PlayModeTestHelpers.SparrowPetId), "전제: Sparrow 가 시무룩하다");
+            Assert.IsFalse(Pets.IsFollowing, "전제: 시무룩한 동반은 따라오지 않는다");
+            Assert.IsNull(Bag.SelectedItem, "전제: 고른 것이 없다");
+
+            Assert.IsTrue(TapCell(_firstSpot), "시무룩한 동반의 칸의 탭이 거절됐다");
+
+            // 시무룩하다는 안내만 뜬다. 고른 것이 풀리지 않아야 나중에 먹였을 때 다시 고를 필요 없이 따라온다.
+            AssertNotice(PetSulkingText);
+            Assert.AreEqual(PlayModeTestHelpers.SparrowPetId, Pets.CompanionId, "시무룩한 동반을 빈손으로 눌렀는데 고른 것이 풀렸다");
+            Assert.IsFalse(Pets.IsFollowing, "시무룩한 동반이 따라온다");
+            AssertPetAt(PlayModeTestHelpers.SparrowPetId, _firstSpot);
+            AssertPetAt(PlayModeTestHelpers.OtterPetId, _secondSpot);
+            Assert.AreSame(PetData.SulkBadge, PetOf(PlayModeTestHelpers.SparrowPetId).BadgeSprite, "시무룩한 표시가 아니다");
+            AssertLedgersUntouched(FirstDay, SecondDay);
+        }
+
+        [UnityTest]
         public IEnumerator Choose_FoodInHandAndAlreadyFed_DoesNotToggle()
         {
             // Sparrow 는 오늘 먹였다.

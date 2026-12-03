@@ -24,8 +24,11 @@ namespace CatGames.CatVillage.Gameplay
         // 아직 날짜를 듣지 못했다.
         private const int NoDay = 0;
 
-        // 아직 탭으로 함께 다니는 것을 바꾼 적이 없다.
+        // 아직 탭으로 먹이를 주거나 함께 다니는 것을 바꾼 적이 없다.
         private const int NoFrame = -1;
+
+        // 집의 친구가 전부 앉아 있다 (자리를 못 찾아 숨은 것이 없다).
+        private const int NoSeatless = -1;
 
         [SerializeField] private PetSettings _settings;
         [SerializeField] private WorldDefinition _worldDefinition;
@@ -49,8 +52,13 @@ namespace CatGames.CatVillage.Gameplay
         // 마지막으로 들은 날짜. 아직 못 들었으면 NoDay.
         private int _day = NoDay;
 
-        // 탭으로 함께 다니는 것을 바꾼 마지막 프레임. 같은 프레임의 둘째 고르기를 받지 않는다 (두 손가락이 고르고 곧바로 떼어 놓지 않게).
+        // 탭으로 먹이를 줬거나 함께 다니는 것을 바꾼 마지막 프레임. 같은 프레임의 먹이 없는 탭을 받지 않는다
+        // (두 손가락이 고르고 곧바로 떼어 놓거나, 마지막 먹이를 준 뒤 빈손의 탭으로 넘어가지 않게).
         private int _chooseFrame = NoFrame;
+
+        // 집의 친구가 앉을 칸을 못 찾았을 때의 조각의 수. 그 수가 달라졌을 때만 다시 앉혀 본다 (자리가 없는 동안 프레임마다 격자를 돌지 않는다).
+        // 숨은 것이 없으면 NoSeatless.
+        private int _seatlessPieceCount = NoSeatless;
 
         // 오브젝트 하나가 지금 놓인 모양.
         private enum Role
@@ -266,6 +274,9 @@ namespace CatGames.CatVillage.Gameplay
 
                 PetFeedResult result = _roster.Feed(index, _day, _settings.GetFeedBond(isFavorite));
 
+                // 마지막 하나를 줬으면 고른 칸이 비어, 같은 프레임의 둘째 손가락이 먹이 없는 탭이 된다. 그 탭을 받지 않는다.
+                _chooseFrame = Time.frameCount;
+
                 // 함께 다니는 것이 없을 때의 새 친구는 그 자리에서 따라온다.
                 if (result == PetFeedResult.Befriended && _roster.CompanionIndex == PetRoster.NoPet)
                 {
@@ -290,19 +301,20 @@ namespace CatGames.CatVillage.Gameplay
                 return true;
             }
 
-            // 먹이를 고르지 않았다 (빈손, 도구, 씨앗, 가구).
+            // 먹이를 고르지 않았다 (빈손, 도구, 씨앗, 가구). 먹이를 줬거나 함께 다니는 것을 바꾼 프레임의 먹이 없는 탭은 받지 않는다:
+            // 아무것도 바꾸지 않고 안내도 덮지 않는다.
+            if (Time.frameCount == _chooseFrame)
+            {
+                return false;
+            }
+
             if (!_roster.IsFriend(index))
             {
                 Publish(PetNoticeKind.Hungry, 0, 0);
                 return false;
             }
 
-            // 친구를 먹이 없이 눌렀다. 같은 프레임의 둘째 고르기는 받지 않는다: 아무것도 바꾸지 않고 안내도 없다.
-            if (Time.frameCount == _chooseFrame)
-            {
-                return false;
-            }
-
+            // 친구를 먹이 없이 눌렀다.
             bool isHome = string.Equals(region.Id, _worldDefinition.HomeRegion.Id, StringComparison.Ordinal);
             if (index == _roster.CompanionIndex && !_roster.IsSulkyOn(index, _day))
             {
@@ -336,7 +348,8 @@ namespace CatGames.CatVillage.Gameplay
 
         /// <summary>
         /// 실제 시간을 흘린다 (LateUpdate 와 같은 경로. 테스트가 시간을 넣을 때도 쓴다). 0, 음수, NaN 이어도 자리의 확인은 한다.
-        /// 집의 친구가 앉은 칸에 가구가 놓였으면 다른 빈 칸으로 옮긴다. 함께 다니는 것은 고양이가 방금 떠난 칸으로 걷고,
+        /// 집의 친구가 앉은 칸에 가구가 놓였거나 그 칸이 가구에 갇혔으면 다른 빈 칸으로 옮기고,
+        /// 앉을 칸이 없어 숨었던 친구는 조각의 수가 달라지면 다시 앉혀 본다. 함께 다니는 것은 고양이가 방금 떠난 칸으로 걷고,
         /// 고양이가 이웃이 아닌 칸으로 옮겨졌거나 쉴 칸이 막혔으면 고양이 옆에 다시 놓인다. 할당이 없다.
         /// </summary>
         public void Advance(float seconds)
@@ -349,12 +362,20 @@ namespace CatGames.CatVillage.Gameplay
 
             // 집의 자리: 집이 아니면 Home 역할이 없어 아무것도 하지 않는다.
             int count = DrawnCount;
-            for (int i = 0; i < count; i++)
+            if (_seatlessPieceCount != NoSeatless && _decor.PieceCount != _seatlessPieceCount)
             {
-                if (_roles[i] == Role.Home && !IsFreeHomeCell(region, _cells[i], i))
+                // 앉을 칸이 없어 숨은 친구가 있고 그 뒤로 조각이 놓이거나 거둬졌다. 빈 칸이 생겼으면 앉는다.
+                PaintAll();
+            }
+            else
+            {
+                for (int i = 0; i < count; i++)
                 {
-                    PaintAll();
-                    break;
+                    if (_roles[i] == Role.Home && !IsFreeHomeCell(region, _cells[i], i))
+                    {
+                        PaintAll();
+                        break;
+                    }
                 }
             }
 
@@ -500,6 +521,7 @@ namespace CatGames.CatVillage.Gameplay
         private void PaintAll()
         {
             Region region = _world.CurrentRegion;
+            _seatlessPieceCount = NoSeatless;
             if (region == null)
             {
                 HideAll();
@@ -542,11 +564,19 @@ namespace CatGames.CatVillage.Gameplay
                     _pets[i].Show(region.CellToWorld(_cells[i]), definition.Sprite, definition.Scale, BadgeOf(i));
                     _roles[i] = Role.Wild;
                 }
-                else if (role == Role.Home && TryPickHomeCell(region, i, out Vector2Int cell))
+                else if (role == Role.Home)
                 {
-                    _cells[i] = cell;
-                    _pets[i].Show(region.CellToWorld(cell), definition.Sprite, definition.Scale, BadgeOf(i));
-                    _roles[i] = Role.Home;
+                    if (TryPickHomeCell(region, i, out Vector2Int cell))
+                    {
+                        _cells[i] = cell;
+                        _pets[i].Show(region.CellToWorld(cell), definition.Sprite, definition.Scale, BadgeOf(i));
+                        _roles[i] = Role.Home;
+                    }
+                    else
+                    {
+                        // 바닥이 조각으로 다 덮였다. 숨은 채로 두고, 조각의 수가 달라지면 Advance 가 다시 앉혀 본다.
+                        _seatlessPieceCount = _decor.PieceCount;
+                    }
                 }
             }
 
@@ -594,7 +624,8 @@ namespace CatGames.CatVillage.Gameplay
             _trail.Reset(leader, rest);
         }
 
-        // 집의 친구가 앉을 수 있는 칸: 걸을 수 있고, 조각도 문도 없고, 다른 친구가 앉아 있지 않다. 집에서만 부른다
+        // 집의 친구가 앉을 수 있는 칸: 걸을 수 있고, 조각도 문도 없고, 다른 친구가 앉아 있지 않고, 문에서 걸어서 닿는다
+        // (가구에 둘러싸인 빈 칸에는 앉지 않는다. 거기 앉으면 고양이가 다가가 먹이를 줄 수 없다). 집에서만 부른다
         // (조각의 장부는 집이 떠 있지 않아도 답하므로 다른 지역의 칸에 쓰면 안 된다).
         // 격자와 함께 조각의 장부를 본다: 집에 들어서는 순간에는 가구가 아직 격자에 칠해지지 않았을 수 있다.
         private bool IsFreeHomeCell(Region region, Vector2Int cell, int self)
@@ -615,7 +646,8 @@ namespace CatGames.CatVillage.Gameplay
                 }
             }
 
-            return true;
+            // 맨 끝에 본다 (문에서부터 바닥을 한 번 훑는다).
+            return _decor.IsReachable(cell);
         }
 
         // 후보 칸의 순서로 빈 첫 칸을 고른다. 후보가 전부 찼으면 격자의 순서로 앉지 않는 칸을 뺀 빈 첫 칸이다. 그래도 없으면 false.

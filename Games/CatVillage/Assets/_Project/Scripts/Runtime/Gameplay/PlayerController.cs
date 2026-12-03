@@ -375,7 +375,8 @@ namespace CatGames.CatVillage.Gameplay
             return true;
         }
 
-        // 애완동물이 선 칸을 탭했다. 닿으면 이 호출 안에서 하고, 아니면 길에서 처음으로 닿는 칸까지 걸어가서 한다 (줍기와 같다).
+        // 애완동물이 선 칸을 탭했다. 닿으면 이 호출 안에서 하고, 아니면 길에서 처음으로 닿는 칸까지 걸어가서 한다.
+        // 길은 꾸미기의 탭과 같이 찾는다: 그 칸이 가구에 둘러싸여 걸어서 닿지 않으면 길이 있는 이웃 칸으로 간다.
         private bool RequestPetAt(Region region, Vector2Int start, Vector2Int tapped)
         {
             if (InReach(start, tapped, InteractRange))
@@ -387,7 +388,7 @@ namespace CatGames.CatVillage.Gameplay
                 return true;
             }
 
-            if (!_pathfinder.TryFindPath(region.WalkGrid, start, tapped, _cellPath))
+            if (!TryFindDecorPath(region.WalkGrid, start, tapped))
             {
                 return false;
             }
