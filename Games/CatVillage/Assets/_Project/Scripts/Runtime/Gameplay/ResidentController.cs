@@ -155,6 +155,7 @@ namespace CatGames.CatVillage.Gameplay
                 if (_inventory.TryConsumeSelected())
                 {
                     _friendship.Gift(residentIndex, day, points);
+                    _bus.Publish(new GiftGiven(definition.Id, held.Id));
                     line = giftLine;
                 }
             }

@@ -27,6 +27,10 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string PanelFileName = "AlmanacPanel.cs";
         private const string DayCycleFileName = "DayCycle.cs";
         private const string NoticeFileName = "NoticeHud.cs";
+        private const string ResidentControllerFileName = "ResidentController.cs";
+        private const string AlmanacWord = "Almanac";
+        private const string GiftPublishWord = "new GiftGiven(";
+        private const string GiftSubscribeWord = "Subscribe<GiftGiven>";
 
         // Runtime 전체의 async void: 기존 다섯 그대로다 (도감은 하나도 더하지 않는다).
         private const int AsyncVoidCount = 5;
@@ -344,6 +348,31 @@ namespace CatGames.CatVillage.Editor.Tests
                 declaration.Substring(valueStart, valueEnd - valueStart).Trim(), NumberStyles.Float, CultureInfo.InvariantCulture);
             Assert.Greater(value, 0f, MaxFrameFractionWord);
             Assert.Less(value, 1f, MaxFrameFractionWord);
+        }
+
+        [Test]
+        public void ResidentController_DoesNotNameAlmanac()
+        {
+            // 주민의 주인은 선물이 건네졌다는 것만 한 곳에서 알린다. 누가 듣는지 모른다.
+            string source = ReadSource(GameplayFolderName, ResidentControllerFileName);
+
+            Assert.AreEqual(0, CountOf(source, AlmanacWord), ResidentControllerFileName + " 의 " + AlmanacWord + " (주석 포함)");
+            Assert.AreEqual(1, CountOf(source, GiftPublishWord), ResidentControllerFileName + " 의 " + GiftPublishWord);
+        }
+
+        [Test]
+        public void OnlyAlmanac_SubscribesGiftGiven()
+        {
+            var subscribers = new List<string>();
+            foreach (string path in RuntimeSourcePaths())
+            {
+                if (File.ReadAllText(path).Contains(GiftSubscribeWord))
+                {
+                    subscribers.Add(Path.GetFileName(path));
+                }
+            }
+
+            CollectionAssert.AreEqual(new[] { ControllerFileName }, subscribers, "선물이 건네졌음을 듣는 파일");
         }
 
         // Runtime 아래 그 폴더의 파일을 읽는다. 파일이 없으면 실패한다.

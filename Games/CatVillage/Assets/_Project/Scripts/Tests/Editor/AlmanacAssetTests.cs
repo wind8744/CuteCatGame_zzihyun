@@ -22,9 +22,19 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string CatalogAssetPath = DataFolder + "/SO_ItemCatalog_Main.asset";
 
         // 분류의 수와 물건의 분류의 수. 이 순서가 탭의 순서다.
-        private const int CategoryCount = 6;
+        private const int CategoryCount = 8;
         private const int ItemCategoryCount = 6;
         private const string FurnitureTitle = "Furniture";
+
+        // 애완동물과 주민의 칸은 그 표의 순서다. 주민의 표시는 좋아하는 선물 전부다 (10 + 8 + 8).
+        private const string PetSettingsAssetPath = DataFolder + "/SO_PetSettings_Main.asset";
+        private const string ResidentAssetPrefix = DataFolder + "/SO_Resident_";
+        private const string AssetExtension = ".asset";
+        private const string ResidentSpritePrefix = "Assets/_Project/Art/Sprites/Cats/SPR_";
+        private const string ResidentSpriteSuffix = "_Idle.png";
+        private const int PetCellCount = 3;
+        private const int FavoriteGiftTotal = 26;
+        private const int MaxMarks = 10;
 
         // 창의 탭과 칸의 수.
         private const int MaxCategories = 8;
@@ -398,10 +408,205 @@ namespace CatGames.CatVillage.Editor.Tests
             }
         }
 
+        [Test]
+        public void Settings_PetCells_MatchPetSettings()
+        {
+            AlmanacSettings settings = LoadSettings();
+            PetSettings pets = LoadAsset<PetSettings>(PetSettingsAssetPath);
+
+            Assert.AreEqual(PetCellCount, settings.PetCount, "애완동물의 칸의 수");
+            Assert.AreEqual(pets.PetCount, settings.PetCount, "애완동물의 칸의 수가 종의 수와 다르다");
+            for (int i = 0; i < settings.PetCount; i++)
+            {
+                PetDefinition pet = settings.GetPet(i);
+                Assert.IsTrue(pet != null, "애완동물의 칸이 비어 있다: " + Text(i));
+                Assert.AreSame(pets.GetPet(i), pet, "애완동물의 칸의 순서가 종의 순서와 다르다: " + Text(i));
+                Assert.IsTrue(pet.Sprite != null, "칸의 애완동물에 그림이 없다: " + pet.Id);
+            }
+
+            // 분류의 칸의 수도 같은 곳에서 온다.
+            Assert.AreEqual(PetCellCount, settings.GetCellCount(IndexOfKind(settings, AlmanacCategoryKind.Pets)));
+        }
+
+        [Test]
+        public void Settings_Residents_MatchResidentAssets()
+        {
+            AlmanacSettings settings = LoadSettings();
+            string[] residentIds = ResidentIds();
+
+            Assert.AreEqual(residentIds.Length, settings.ResidentCount, "주민의 칸의 수");
+            for (int i = 0; i < residentIds.Length; i++)
+            {
+                string id = residentIds[i];
+                AlmanacResident resident = settings.GetResident(i);
+                Assert.AreEqual(id, resident.Id, "주민의 칸의 순서나 id 가 다르다: " + Text(i));
+                Assert.AreEqual(id, LoadResident(id).Id, "주민의 정의의 id");
+                Assert.AreSame(
+                    LoadAsset<Sprite>(ResidentSpritePrefix + id + ResidentSpriteSuffix), resident.Sprite, id + " 의 칸의 그림");
+            }
+
+            Assert.AreEqual(residentIds.Length, settings.GetCellCount(IndexOfKind(settings, AlmanacCategoryKind.Residents)));
+        }
+
+        [Test]
+        public void Settings_ResidentGifts_AreAllLovedThenLiked()
+        {
+            AlmanacSettings settings = LoadSettings();
+
+            int checkedGifts = 0;
+            for (int i = 0; i < settings.ResidentCount; i++)
+            {
+                AlmanacResident resident = settings.GetResident(i);
+                ResidentDefinition definition = LoadResident(resident.Id);
+                bool sawLiked = false;
+                var seen = new HashSet<string>(StringComparer.Ordinal);
+                for (int g = 0; g < resident.GiftCount; g++)
+                {
+                    ItemDefinition gift = resident.GetGift(g);
+                    Assert.IsTrue(gift != null, resident.Id + " 의 표시가 비어 있다: " + Text(g));
+                    Assert.IsTrue(seen.Add(gift.Id), resident.Id + " 의 표시가 겹친다: " + gift.Id);
+
+                    GiftTaste taste = definition.GetTaste(gift.Id);
+                    Assert.AreNotEqual(GiftTaste.Neutral, taste, resident.Id + " 의 표시에 평범한 선물이 있다: " + gift.Id);
+                    if (taste == GiftTaste.Liked)
+                    {
+                        sawLiked = true;
+                    }
+                    else
+                    {
+                        Assert.IsFalse(sawLiked, resident.Id + " 의 아주 좋아하는 선물이 좋아하는 선물의 뒤에 있다: " + gift.Id);
+                    }
+
+                    checkedGifts++;
+                }
+
+                // 범위 밖은 던진다.
+                Assert.Throws<ArgumentOutOfRangeException>(() => resident.GetGift(-1));
+                Assert.Throws<ArgumentOutOfRangeException>(() => resident.GetGift(resident.GiftCount));
+            }
+
+            Assert.Greater(checkedGifts, 0, "준비: 본 표시가 하나도 없다");
+        }
+
+        [Test]
+        public void Settings_ResidentGifts_CoverEveryFavorite()
+        {
+            AlmanacSettings settings = LoadSettings();
+            ItemCatalog catalog = LoadCatalog();
+            int[] giftCounts = ResidentGiftCounts();
+
+            Assert.AreEqual(giftCounts.Length, settings.ResidentCount, "주민의 칸의 수");
+            int total = 0;
+            for (int i = 0; i < settings.ResidentCount; i++)
+            {
+                AlmanacResident resident = settings.GetResident(i);
+                ResidentDefinition definition = LoadResident(resident.Id);
+                var gifts = new HashSet<string>(StringComparer.Ordinal);
+                for (int g = 0; g < resident.GiftCount; g++)
+                {
+                    gifts.Add(resident.GetGift(g).Id);
+                }
+
+                // 카탈로그에서 그 주민이 좋아하는 것은 하나도 빠지지 않는다.
+                int favorites = 0;
+                for (int k = 0; k < catalog.ItemCount; k++)
+                {
+                    string itemId = catalog.GetItem(k).Id;
+                    if (definition.GetTaste(itemId) == GiftTaste.Neutral)
+                    {
+                        continue;
+                    }
+
+                    favorites++;
+                    Assert.IsTrue(gifts.Contains(itemId), resident.Id + " 가 좋아하는 선물이 표시에 없다: " + itemId);
+                }
+
+                Assert.AreEqual(giftCounts[i], resident.GiftCount, resident.Id + " 의 표시의 수");
+                Assert.AreEqual(giftCounts[i], favorites, resident.Id + " 가 좋아하는 아이템의 수");
+                total += resident.GiftCount;
+            }
+
+            Assert.AreEqual(FavoriteGiftTotal, total, "좋아하는 선물의 쌍의 합");
+        }
+
+        [Test]
+        public void Settings_ResidentGifts_FitMarks()
+        {
+            AlmanacSettings settings = LoadSettings();
+
+            Assert.Greater(settings.ResidentCount, 0, "준비: 주민의 칸이 없다");
+            for (int i = 0; i < settings.ResidentCount; i++)
+            {
+                AlmanacResident resident = settings.GetResident(i);
+                Assert.GreaterOrEqual(resident.GiftCount, 1, resident.Id + " 의 표시가 없다");
+                Assert.LessOrEqual(resident.GiftCount, MaxMarks, resident.Id + " 의 표시가 칸의 표시보다 많다");
+            }
+        }
+
+        [Test]
+        public void Settings_GiftItems_AreAlmanacItems()
+        {
+            AlmanacSettings settings = LoadSettings();
+            Dictionary<string, int> cellCounts = CountItemCells(settings);
+
+            int checkedGifts = 0;
+            for (int i = 0; i < settings.ResidentCount; i++)
+            {
+                AlmanacResident resident = settings.GetResident(i);
+                for (int g = 0; g < resident.GiftCount; g++)
+                {
+                    ItemDefinition gift = resident.GetGift(g);
+
+                    // 선물이 되는 것은 수확물뿐이다. 얻을 수 있는 것이어야 표시를 채울 수 있다.
+                    Assert.AreEqual(ItemKind.Produce, gift.Kind, resident.Id + " 의 표시가 수확물이 아니다: " + gift.Id);
+                    Assert.IsTrue(cellCounts.ContainsKey(gift.Id), resident.Id + " 의 표시가 도감의 물건의 칸에 없다: " + gift.Id);
+                    Assert.IsTrue(gift.Icon != null, "표시의 아이템에 그림이 없다: " + gift.Id);
+                    checkedGifts++;
+                }
+            }
+
+            Assert.AreEqual(FavoriteGiftTotal, checkedGifts, "본 표시의 수");
+        }
+
         // 분류의 표 (명세 5.1절). 제목의 순서가 탭의 순서다.
         private static string[] CategoryTitles()
         {
-            return new[] { "Crops", "Fish", "Forage", "Ranch", "Dishes", FurnitureTitle };
+            return new[] { "Crops", "Fish", "Forage", "Ranch", "Dishes", FurnitureTitle, "Pets", "Neighbors" };
+        }
+
+        // 주민의 칸의 순서와, 주민마다 좋아하는 선물의 수.
+        private static string[] ResidentIds()
+        {
+            return new[] { "Mochi", "Nabi", "Kkami" };
+        }
+
+        private static int[] ResidentGiftCounts()
+        {
+            return new[] { 10, 8, 8 };
+        }
+
+        // 그 종류의 분류의 번호. 정확히 하나여야 한다.
+        private static int IndexOfKind(AlmanacSettings settings, AlmanacCategoryKind kind)
+        {
+            int found = -1;
+            for (int i = 0; i < settings.CategoryCount; i++)
+            {
+                if (settings.GetCategory(i).Kind != kind)
+                {
+                    continue;
+                }
+
+                Assert.AreEqual(-1, found, "같은 종류의 분류가 둘이다: " + kind);
+                found = i;
+            }
+
+            Assert.GreaterOrEqual(found, 0, "그 종류의 분류가 없다: " + kind);
+            return found;
+        }
+
+        private static ResidentDefinition LoadResident(string id)
+        {
+            return LoadAsset<ResidentDefinition>(ResidentAssetPrefix + id + AssetExtension);
         }
 
         private static AlmanacCategoryKind[] CategoryKinds()
@@ -410,6 +615,7 @@ namespace CatGames.CatVillage.Editor.Tests
             {
                 AlmanacCategoryKind.Items, AlmanacCategoryKind.Items, AlmanacCategoryKind.Items,
                 AlmanacCategoryKind.Items, AlmanacCategoryKind.Items, AlmanacCategoryKind.Items,
+                AlmanacCategoryKind.Pets, AlmanacCategoryKind.Residents,
             };
         }
 

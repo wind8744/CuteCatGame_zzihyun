@@ -998,6 +998,45 @@ namespace CatGames.CatVillage.Tests
         }
 
         /// <summary>
+        /// 주민 셋이 좋아하는 선물 스물여섯 쌍의 "almanac" 선물 JSON (부를 때마다 새 배열).
+        /// Mochi, Nabi, Kkami 순이고 주민마다 아주 좋아하는 것이 앞, 좋아하는 것이 뒤다 (도감 창의 표시의 순서와 같다).
+        /// </summary>
+        public static string[] AllFavoriteGiftJsons()
+        {
+            const string mochi = "Mochi";
+            const string nabi = "Nabi";
+            const string kkami = "Kkami";
+            return new[]
+            {
+                AlmanacGiftJson(mochi, "Pumpkin"), AlmanacGiftJson(mochi, PuddingItemId),
+                AlmanacGiftJson(mochi, "Carrot"), AlmanacGiftJson(mochi, "Tomato"),
+                AlmanacGiftJson(mochi, BerryItemId), AlmanacGiftJson(mochi, CarpItemId),
+                AlmanacGiftJson(mochi, EggItemId), AlmanacGiftJson(mochi, MilkItemId),
+                AlmanacGiftJson(mochi, FishSkewerItemId), AlmanacGiftJson(mochi, CarrotCakeItemId),
+                AlmanacGiftJson(nabi, "Catnip"), AlmanacGiftJson(nabi, CatnipCookieItemId),
+                AlmanacGiftJson(nabi, "Pumpkin"), AlmanacGiftJson(nabi, "Radish"),
+                AlmanacGiftJson(nabi, DandelionItemId), AlmanacGiftJson(nabi, PineconeItemId),
+                AlmanacGiftJson(nabi, EggItemId), AlmanacGiftJson(nabi, SaladItemId),
+                AlmanacGiftJson(kkami, "Carrot"), AlmanacGiftJson(kkami, HotPotItemId),
+                AlmanacGiftJson(kkami, "Catnip"), AlmanacGiftJson(kkami, "Cabbage"),
+                AlmanacGiftJson(kkami, MushroomItemId), AlmanacGiftJson(kkami, SmeltItemId),
+                AlmanacGiftJson(kkami, MilkItemId), AlmanacGiftJson(kkami, CarrotCakeItemId),
+            };
+        }
+
+        /// <summary>물건 서른세 칸과 좋아하는 선물 스물여섯 쌍을 전부 아는 "almanac" 섹션.</summary>
+        public static string FullAlmanacJson()
+        {
+            var itemIds = new List<string>();
+            for (int tab = 0; tab < AlmanacItemTabCount; tab++)
+            {
+                itemIds.AddRange(AlmanacTabItemIds(tab));
+            }
+
+            return AlmanacJson(itemIds.ToArray(), AllFavoriteGiftJsons());
+        }
+
+        /// <summary>
         /// 가상 마우스로 화면의 한 점을 클릭한다: 포인터를 옮긴 뒤 누르고, 두 프레임 뒤에 뗀다 (TapInputTests 와 같은 순서).
         /// 떼는 이벤트는 다음 프레임에 처리되므로, 부른 쪽은 결과를 조건이나 실제 시간으로 기다린다.
         /// </summary>

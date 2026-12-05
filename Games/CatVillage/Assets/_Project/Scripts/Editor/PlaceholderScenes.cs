@@ -692,6 +692,10 @@ namespace CatGames.CatVillage.Editor
             SetObject(almanac, "_economy", economy);
             SetObject(almanac, "_decor", decor);
             SetObject(almanac, "_panel", almanacPanel);
+            SetObject(almanac, "_residents", residentController);
+            SetObject(almanac, "_pets", petController);
+            SetObject(almanac, "_friendship", friendshipSettings);
+            SetObject(almanac, "_petSettings", petSettings);
 
             SetObject(workController, "_settings", workSettings);
             SetObject(workController, "_catalog", catalog);

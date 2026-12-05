@@ -1,14 +1,17 @@
 using System;
 using System.Collections.Generic;
 using UnityEditor;
+using UnityEngine;
 using CatGames.CatVillage.Data;
 using static CatGames.CatVillage.Editor.EditorAssetUtil;
+using Object = UnityEngine.Object;
 
 namespace CatGames.CatVillage.Editor
 {
     /// <summary>
     /// 도감의 표(분류와 그 칸)를 만든다. 표가 SO 에셋 값의 원본이다 (빌더는 실행할 때마다 모든 필드를 다시 쓴다).
-    /// 에셋은 SO_AlmanacSettings_Main 하나다. 아이템 에셋이 먼저 있어야 한다. 창과 씬의 오브젝트는 PlaceholderScenes 가 만든다.
+    /// 주민과 애완동물의 칸은 그 표(PlaceholderResidents, PlaceholderPets)의 순서를 그대로 따르고, 주민의 표시는 좋아하는 선물 전부다.
+    /// 에셋은 SO_AlmanacSettings_Main 하나다. 아이템·주민·애완동물의 에셋이 먼저 있어야 한다. 창과 씬의 오브젝트는 PlaceholderScenes 가 만든다.
     /// </summary>
     internal static class PlaceholderAlmanac
     {
@@ -23,11 +26,17 @@ namespace CatGames.CatVillage.Editor
         /// <summary>칸 하나의 표시 수.</summary>
         internal const int MaxMarks = 10;
 
+        /// <summary>주민 셋이 좋아하는 선물의 쌍의 수 (10 + 8 + 8). 주민의 분류를 다 채우려면 전부 알아내야 한다.</summary>
+        internal const int FavoriteGiftTotal = 26;
+
         private const string ItemAssetPrefix = "/SO_Item_";
         private const string AssetExtension = ".asset";
 
         // 분류에 아직 기념 가구가 없다.
         private const string NoTrophy = null;
+
+        // 물건이 아닌 분류의 칸은 다른 표에서 온다.
+        private const string[] NoItems = null;
 
         // 화면 글자는 영어와 숫자만이다 (폰트에 한글이 없다). 보이는 ASCII 의 범위.
         private const char FirstPrintableAscii = ' ';
@@ -63,27 +72,42 @@ namespace CatGames.CatVillage.Editor
                         "Chair", "Table", "Rug", "PlantPot", "CatnipPillow", "FishTank", "PumpkinLamp", "PineTree",
                     },
                     NoTrophy),
+                new CategorySpec("Pets", AlmanacCategoryKind.Pets, NoItems, NoTrophy),
+                new CategorySpec("Neighbors", AlmanacCategoryKind.Residents, NoItems, NoTrophy),
             };
         }
 
+        /// <summary>그 주민의 칸에 놓이는 선물의 표시: 아주 좋아하는 것이 앞, 좋아하는 것이 뒤. 표의 순서 그대로다 (호출마다 새 배열).</summary>
+        internal static string[] CreateGiftIds(PlaceholderResidents.ResidentSpec resident)
+        {
+            var giftIds = new List<string>(resident.LovedGiftIds);
+            giftIds.AddRange(resident.LikedGiftIds);
+            return giftIds.ToArray();
+        }
+
         /// <summary>
-        /// 분류의 표가 아이템 표와 맞고 창에 들어가는지 확인한다. 처음 어긋난 것에서 InvalidOperationException 이다. 에셋을 건드리지 않는다.
-        /// 필요한 표는 안에서 읽는다. 아이템과 가구의 표가 맞은 뒤에 부른다.
+        /// 분류의 표가 아이템·주민·애완동물의 표와 맞고 창에 들어가는지 확인한다. 처음 어긋난 것에서 InvalidOperationException 이다. 에셋을 건드리지 않는다.
+        /// 필요한 표는 안에서 읽는다. 아이템, 가구, 주민, 애완동물의 표가 맞은 뒤에 부른다.
         /// </summary>
         internal static void Validate()
         {
             CategorySpec[] categories = CreateCategories();
             PlaceholderFarming.ItemSpec[] items = PlaceholderFarming.CreateItemSpecs();
+            PlaceholderResidents.ResidentSpec[] residents = PlaceholderResidents.CreateSpecs();
+            PlaceholderPets.PetSpec[] pets = PlaceholderPets.CreateSpecs();
 
             ValidateTitles(categories);
-            ValidateCells(categories, items);
+            ValidateCells(categories, items, residents.Length, pets.Length);
             ValidateCoverage(categories, items);
+            ValidateGifts(categories, items, residents);
         }
 
-        /// <summary>도감의 에셋(SO_AlmanacSettings_Main)을 표의 값으로 다시 쓴다. 아이템 에셋이 먼저 있어야 한다.</summary>
+        /// <summary>도감의 에셋(SO_AlmanacSettings_Main)을 표의 값으로 다시 쓴다. 아이템·주민·애완동물의 에셋이 먼저 있어야 한다.</summary>
         internal static void BuildDataAssets()
         {
             CategorySpec[] specs = CreateCategories();
+            PlaceholderResidents.ResidentSpec[] residentSpecs = PlaceholderResidents.CreateSpecs();
+            PlaceholderPets.PetSpec[] petSpecs = PlaceholderPets.CreateSpecs();
             var settings = LoadOrCreateAsset<AlmanacSettings>(SettingsAssetPath);
             var serialized = new SerializedObject(settings);
             SerializedProperty categories = RequireProperty(serialized, "_categories");
@@ -91,7 +115,6 @@ namespace CatGames.CatVillage.Editor
             SerializedProperty pets = RequireProperty(serialized, "_pets");
 
             // 앞부분의 값이 같은 채로 길이만 줄이면 Unity 6.6 이 적용하지 않는다 (실측). 먼저 비우고 한 번 적용한다.
-            // 주민과 애완동물의 표는 아직 없다. 비운 채로 둔다.
             categories.ClearArray();
             residents.ClearArray();
             pets.ClearArray();
@@ -125,6 +148,39 @@ namespace CatGames.CatVillage.Editor
                 {
                     SetReference(trophy, LoadItem(spec.TrophyId), spec.Title);
                 }
+            }
+
+            // 주민의 칸: 정의, 그림, 좋아하는 선물의 표시. 주민의 표의 순서다.
+            residents.arraySize = residentSpecs.Length;
+            for (int i = 0; i < residentSpecs.Length; i++)
+            {
+                PlaceholderResidents.ResidentSpec spec = residentSpecs[i];
+                SerializedProperty resident = residents.GetArrayElementAtIndex(i);
+                SetReference(
+                    RequireRelative(resident, "_resident"),
+                    LoadRequiredAsset<ResidentDefinition>(PlaceholderResidents.GetResidentAssetPath(spec.Id)), spec.Id);
+                SetReference(
+                    RequireRelative(resident, "_sprite"),
+                    LoadRequiredAsset<Sprite>(PlaceholderResidents.GetSpritePath(spec.Id)), spec.Id);
+
+                string[] giftIds = CreateGiftIds(spec);
+                SerializedProperty gifts = RequireRelative(resident, "_gifts");
+                gifts.ClearArray();
+                gifts.arraySize = giftIds.Length;
+                for (int gift = 0; gift < giftIds.Length; gift++)
+                {
+                    SetReference(gifts.GetArrayElementAtIndex(gift), LoadItem(giftIds[gift]), spec.Id);
+                }
+            }
+
+            // 애완동물의 칸: 종의 표의 순서다.
+            pets.arraySize = petSpecs.Length;
+            for (int i = 0; i < petSpecs.Length; i++)
+            {
+                string petId = petSpecs[i].Id;
+                SetReference(
+                    pets.GetArrayElementAtIndex(i),
+                    LoadRequiredAsset<PetDefinition>(PlaceholderPets.GetPetAssetPath(petId)), petId);
             }
 
             serialized.ApplyModifiedPropertiesWithoutUndo();
@@ -164,26 +220,49 @@ namespace CatGames.CatVillage.Editor
             }
         }
 
-        // V2·V3. 분류마다 칸이 하나 이상이고 창의 칸 수를 넘지 않는다. 칸의 아이템은 전부 아이템 표에 있고 분류 안에서 겹치지 않는다.
-        private static void ValidateCells(CategorySpec[] categories, PlaceholderFarming.ItemSpec[] items)
+        // V2·V3·V5. 분류마다 칸이 하나 이상이고 창의 칸 수를 넘지 않는다. 칸의 아이템은 전부 아이템 표에 있고 분류 안에서 겹치지 않는다.
+        // 주민과 애완동물의 분류는 많아야 하나씩이고, 칸은 그 표의 줄의 수다 (아이템을 따로 적지 않는다).
+        private static void ValidateCells(
+            CategorySpec[] categories, PlaceholderFarming.ItemSpec[] items, int residentCount, int petCount)
         {
+            int petCategories = 0;
+            int residentCategories = 0;
             for (int i = 0; i < categories.Length; i++)
             {
                 CategorySpec category = categories[i];
+                int cellCount = category.ItemIds.Length;
                 if (category.Kind != AlmanacCategoryKind.Items)
                 {
-                    // 주민과 애완동물의 분류는 아직 표에 없다. 칸을 셀 표가 없으므로 여기서 멈춘다.
-                    throw Invalid("분류 " + category.Title + " 의 종류를 아직 만들 수 없다: " + category.Kind);
+                    if (cellCount != 0)
+                    {
+                        throw Invalid("분류 " + category.Title + " 는 물건의 분류가 아닌데 아이템이 적혀 있다: " + cellCount);
+                    }
+
+                    if (category.Kind == AlmanacCategoryKind.Pets)
+                    {
+                        petCategories++;
+                        cellCount = petCount;
+                    }
+                    else
+                    {
+                        residentCategories++;
+                        cellCount = residentCount;
+                    }
                 }
 
-                int cellCount = category.ItemIds.Length;
+                if (petCategories > 1 || residentCategories > 1)
+                {
+                    throw Invalid("분류 " + category.Title + " 와 같은 종류의 분류가 이미 있다: " + category.Kind);
+                }
+
                 if (cellCount < 1 || cellCount > MaxCells)
                 {
                     throw Invalid("분류 " + category.Title + " 의 칸이 1 이상 " + MaxCells + " 이하가 아니다: " + cellCount);
                 }
 
+                // 물건이 아닌 분류는 적힌 아이템이 없다.
                 var seen = new HashSet<string>(StringComparer.Ordinal);
-                for (int cell = 0; cell < cellCount; cell++)
+                for (int cell = 0; cell < category.ItemIds.Length; cell++)
                 {
                     string itemId = category.ItemIds[cell];
                     if (string.IsNullOrEmpty(itemId))
@@ -235,6 +314,68 @@ namespace CatGames.CatVillage.Editor
                 {
                     throw Invalid("아이템 " + items[i].Id + " (" + items[i].Kind + ") 이 어느 분류에도 없다");
                 }
+            }
+        }
+
+        // V5. 주민마다 표시는 아주 좋아하는 것과 좋아하는 것 전부이고 (CreateGiftIds 가 그 둘만 잇는다) 칸의 표시 수를 넘지 않는다.
+        // 표시의 아이템은 겹치지 않고, 도감의 물건의 칸에 있는 수확물이다 (선물이 되는 것은 수확물뿐이다). 쌍의 합은 정해진 수다.
+        private static void ValidateGifts(
+            CategorySpec[] categories, PlaceholderFarming.ItemSpec[] items, PlaceholderResidents.ResidentSpec[] residents)
+        {
+            var cells = new HashSet<string>(StringComparer.Ordinal);
+            for (int i = 0; i < categories.Length; i++)
+            {
+                cells.UnionWith(categories[i].ItemIds);
+            }
+
+            var residentIds = new HashSet<string>(StringComparer.Ordinal);
+            int total = 0;
+            for (int i = 0; i < residents.Length; i++)
+            {
+                PlaceholderResidents.ResidentSpec resident = residents[i];
+                if (string.IsNullOrEmpty(resident.Id) || !residentIds.Add(resident.Id))
+                {
+                    throw Invalid(i + "번째 주민의 id 가 없거나 겹친다: " + resident.Id);
+                }
+
+                string[] giftIds = CreateGiftIds(resident);
+                if (giftIds.Length > MaxMarks)
+                {
+                    throw Invalid("주민 " + resident.Id + " 의 좋아하는 선물이 칸의 표시 " + MaxMarks + "개보다 많다: " + giftIds.Length);
+                }
+
+                var seen = new HashSet<string>(StringComparer.Ordinal);
+                for (int gift = 0; gift < giftIds.Length; gift++)
+                {
+                    string itemId = giftIds[gift];
+                    PlaceholderFarming.ItemSpec item = string.IsNullOrEmpty(itemId) ? null : FindItem(items, itemId);
+                    if (item == null)
+                    {
+                        throw Invalid("주민 " + resident.Id + " 의 선물이 아이템 표에 없다: " + itemId);
+                    }
+
+                    if (item.Kind != ItemKind.Produce)
+                    {
+                        throw Invalid("주민 " + resident.Id + " 의 선물이 수확물이 아니다 (선물할 수 없다): " + itemId + " (" + item.Kind + ")");
+                    }
+
+                    if (!cells.Contains(itemId))
+                    {
+                        throw Invalid("주민 " + resident.Id + " 의 선물이 도감의 물건의 칸에 없다: " + itemId);
+                    }
+
+                    if (!seen.Add(itemId))
+                    {
+                        throw Invalid("주민 " + resident.Id + " 의 선물이 겹친다 (아주 좋아하는 것과 좋아하는 것에 함께 있다): " + itemId);
+                    }
+                }
+
+                total += giftIds.Length;
+            }
+
+            if (total != FavoriteGiftTotal)
+            {
+                throw Invalid("좋아하는 선물의 쌍이 " + FavoriteGiftTotal + "개가 아니다: " + total);
             }
         }
 
@@ -292,13 +433,13 @@ namespace CatGames.CatVillage.Editor
         }
 
         // 필드 타입과 맞지 않는 값은 예외 없이 비워진다. 들어갔는지 바로 확인한다.
-        private static void SetReference(SerializedProperty property, ItemDefinition value, string categoryTitle)
+        private static void SetReference(SerializedProperty property, Object value, string owner)
         {
             property.objectReferenceValue = value;
             if (property.objectReferenceValue != value)
             {
                 throw new InvalidOperationException(
-                    "분류 " + categoryTitle + " 의 " + property.propertyPath + " 에 값을 넣을 수 없다: " + value.name);
+                    owner + " 의 " + property.propertyPath + " 에 값을 넣을 수 없다: " + value.name);
             }
         }
 
@@ -320,7 +461,7 @@ namespace CatGames.CatVillage.Editor
 
             public AlmanacCategoryKind Kind { get; }
 
-            /// <summary>칸의 아이템 id 들. 아이템의 분류가 아니면 빈 배열.</summary>
+            /// <summary>칸의 아이템 id 들. 물건의 분류가 아니면 빈 배열 (칸은 주민이나 애완동물의 표에서 온다).</summary>
             public string[] ItemIds { get; }
 
             /// <summary>다 채우면 받는 기념 가구의 id. 없으면 null.</summary>

@@ -15,13 +15,18 @@ namespace CatGames.CatVillage.Gameplay
     /// <summary>
     /// 세이브 섹션 "almanac" 의 주인. 가방에 한 번이라도 들어온 아이템을 기록하고 (가방의 칸이 바뀌는 이벤트 하나만 듣는다), 켤 때 가방·집·출하 상자를 훑어 빠진 것을 채우고,
     /// 살아 있는 동안 처음 기록한 것을 버스로 알리고, 도감 창의 내용을 넣는다. 기록의 규칙은 AlmanacLedger 가, 복원 검증은 AlmanacSaveCodec 이 갖는다.
-    /// 가방·재화·집의 장부를 바꾸지 않는다 (읽기만 한다).
+    /// 주민에게 건넨 선물 가운데 좋아하는 것만 기록한다. 주민의 만남·호감도와 애완동물의 친구·하트는 저장하지 않고 그 주인에게서 읽는다.
+    /// 가방·재화·집·호감도·애완동물의 장부를 바꾸지 않는다 (읽기만 한다).
     /// </summary>
     public sealed class AlmanacController : MonoBehaviour, ISaveable
     {
         private const string SaveSectionId = "almanac";
         private const int SaveSectionVersion = 1;
         private const int FirstTab = 0;
+        private const int NoDay = 0;
+        private const int NoMarks = 0;
+        private const string HeartsLabel = "Hearts";
+        private const string FriendshipLabel = "Friendship";
 
         [SerializeField] private AlmanacSettings _settings;
         [SerializeField] private DecorSettings _decorSettings;
@@ -29,6 +34,10 @@ namespace CatGames.CatVillage.Gameplay
         [SerializeField] private EconomyController _economy;
         [SerializeField] private DecorController _decor;
         [SerializeField] private AlmanacPanel _panel;
+        [SerializeField] private ResidentController _residents;
+        [SerializeField] private PetController _pets;
+        [SerializeField] private FriendshipSettings _friendship;
+        [SerializeField] private PetSettings _petSettings;
 
         private EventBus _bus;
         private SaveSystem _saves;
@@ -62,6 +71,7 @@ namespace CatGames.CatVillage.Gameplay
             // 가방의 Start 가 내는 첫 발행을 Start 의 순서와 무관하게 받는다 (모든 OnEnable 이 어느 Start 보다 먼저다).
             _bus.Subscribe<HotbarSlotChanged>(OnHotbarSlotChanged);
             _bus.Subscribe<AlmanacTabRequested>(OnAlmanacTabRequested);
+            _bus.Subscribe<GiftGiven>(OnGiftGiven);
         }
 
         private void Start()
@@ -74,6 +84,7 @@ namespace CatGames.CatVillage.Gameplay
         {
             _bus.Unsubscribe<HotbarSlotChanged>(OnHotbarSlotChanged);
             _bus.Unsubscribe<AlmanacTabRequested>(OnAlmanacTabRequested);
+            _bus.Unsubscribe<GiftGiven>(OnGiftGiven);
         }
 
         private void OnDestroy()
@@ -97,28 +108,61 @@ namespace CatGames.CatVillage.Gameplay
         public int GetProgress(int category)
         {
             AlmanacCategory entry = RequireCategory(category);
-            if (entry.Kind != AlmanacCategoryKind.Items)
-            {
-                return 0;
-            }
-
             int known = 0;
-            for (int k = 0; k < entry.ItemCount; k++)
+            switch (entry.Kind)
             {
-                if (_ledger.HasItem(entry.GetItem(k).Id))
-                {
-                    known++;
-                }
-            }
+                case AlmanacCategoryKind.Pets:
+                    for (int k = 0; k < _settings.PetCount; k++)
+                    {
+                        if (_pets.IsFriend(_settings.GetPet(k).Id))
+                        {
+                            known++;
+                        }
+                    }
 
-            return known;
+                    return known;
+
+                case AlmanacCategoryKind.Residents:
+                    for (int k = 0; k < _settings.ResidentCount; k++)
+                    {
+                        if (IsMet(_settings.GetResident(k).Id))
+                        {
+                            known++;
+                        }
+                    }
+
+                    // 알아낸 선물은 표시 하나하나가 진행이다.
+                    return known + _ledger.GiftCount;
+
+                default:
+                    for (int k = 0; k < entry.ItemCount; k++)
+                    {
+                        if (_ledger.HasItem(entry.GetItem(k).Id))
+                        {
+                            known++;
+                        }
+                    }
+
+                    return known;
+            }
         }
 
         /// <summary>그 분류에서 채울 칸의 수. 범위 밖이면 ArgumentOutOfRangeException.</summary>
         public int GetTotal(int category)
         {
             AlmanacCategory entry = RequireCategory(category);
-            return entry.Kind == AlmanacCategoryKind.Items ? entry.ItemCount : 0;
+            switch (entry.Kind)
+            {
+                case AlmanacCategoryKind.Pets:
+                    return _settings.PetCount;
+
+                case AlmanacCategoryKind.Residents:
+                    // 주민을 만나는 것과, 좋아하는 선물을 하나씩 알아내는 것.
+                    return _settings.ResidentCount + _ledger.TrackedGiftCount;
+
+                default:
+                    return entry.ItemCount;
+            }
         }
 
         /// <summary>그 분류의 칸이 전부 채워졌으면 true (칸이 없는 분류는 false). 범위 밖이면 ArgumentOutOfRangeException.</summary>
@@ -268,21 +312,66 @@ namespace CatGames.CatVillage.Gameplay
             _panel.SetProgress(GetProgress(_tab), GetTotal(_tab));
             _panel.SetClaim(category.Trophy != null ? category.Trophy.Icon : null, GetClaimState(_tab));
 
-            // 물건이 아닌 분류의 칸은 아직 채우지 않는다.
-            if (category.Kind != AlmanacCategoryKind.Items)
-            {
-                _panel.SetCellCount(0);
-                return;
-            }
-
             int cellCount = _settings.GetCellCount(_tab);
             _panel.SetCellCount(cellCount);
             int shownCells = Mathf.Min(cellCount, _panel.CellCapacity);
             for (int k = 0; k < shownCells; k++)
             {
-                ItemDefinition item = category.GetItem(k);
-                _panel.SetCell(k, item.Icon, item.Id, string.Empty, _ledger.HasItem(item.Id), 0);
+                switch (category.Kind)
+                {
+                    case AlmanacCategoryKind.Pets:
+                        RefreshPetCell(k);
+                        break;
+
+                    case AlmanacCategoryKind.Residents:
+                        RefreshResidentCell(k);
+                        break;
+
+                    default:
+                        ItemDefinition item = category.GetItem(k);
+                        _panel.SetCell(k, item.Icon, item.Id, string.Empty, _ledger.HasItem(item.Id), NoMarks);
+                        break;
+                }
             }
+        }
+
+        // 친구가 된 동물만 드러난다. 친해지는 중인 것도 실루엣이다.
+        private void RefreshPetCell(int cell)
+        {
+            PetDefinition pet = _settings.GetPet(cell);
+            string detail = AlmanacPanel.FormatLevel(HeartsLabel, _pets.GetHearts(pet.Id), GetMaxHearts());
+            _panel.SetCell(cell, pet.Sprite, pet.Id, detail, _pets.IsFriend(pet.Id), NoMarks);
+        }
+
+        // 만난 주민만 드러난다. 좋아하는 선물은 표시로 놓이고 알아낸 것만 제 색이다.
+        private void RefreshResidentCell(int cell)
+        {
+            AlmanacResident resident = _settings.GetResident(cell);
+            string detail = AlmanacPanel.FormatLevel(FriendshipLabel, _residents.GetLevel(resident.Id), _friendship.MaxLevel);
+            _panel.SetCell(cell, resident.Sprite, resident.Id, detail, IsMet(resident.Id), resident.GiftCount);
+
+            int shownMarks = Mathf.Min(resident.GiftCount, _panel.MarksPerCell);
+            for (int g = 0; g < shownMarks; g++)
+            {
+                ItemDefinition gift = resident.GetGift(g);
+                _panel.SetMark(cell, g, gift.Icon, _ledger.HasGift(resident.Id, gift.Id));
+            }
+        }
+
+        // 말을 걸었거나 선물한 주민이다. 받은 적이 없으면 두 날은 0 이다.
+        // 알아낸 선물이 있으면 만난 것이다: 호감도의 복원이 실패해도 선물을 알아낸 주민이 모르는 주민으로 돌아가지 않는다.
+        private bool IsMet(string residentId)
+        {
+            return _residents.GetLastTalkDay(residentId) > NoDay
+                || _residents.GetLastGiftDay(residentId) > NoDay
+                || _ledger.CountGifts(residentId) > 0;
+        }
+
+        // 애완동물의 순수 모델과 같은 식이다 (최대 친밀도를 하트 하나의 친밀도로 나눈다). 나눌 수 없는 값이면 0 이다.
+        private int GetMaxHearts()
+        {
+            int bondPerHeart = _petSettings.BondPerHeart;
+            return bondPerHeart > 0 ? _petSettings.MaxBond / bondPerHeart : 0;
         }
 
         private AlmanacCategory RequireCategory(int category)
@@ -325,6 +414,12 @@ namespace CatGames.CatVillage.Gameplay
 
             _tab = message.Index;
             Refresh();
+        }
+
+        // 맛과 무관하게 온다. 좋아하는 선물의 쌍만 기록되고 나머지는 장부가 거른다. 대화 창이 떠 있는 동안이라 도감 창은 닫혀 있다.
+        private void OnGiftGiven(GiftGiven message)
+        {
+            _ledger.MarkGift(message.ResidentId, message.ItemId);
         }
     }
 }

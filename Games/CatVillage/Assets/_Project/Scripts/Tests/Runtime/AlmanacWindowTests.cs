@@ -21,8 +21,8 @@ namespace CatGames.CatVillage.Tests
         private const string CarrotItemId = "Carrot";
         private const string TomatoItemId = "Tomato";
 
-        // 켜져 있는 탭의 수. 물건의 분류 여섯이다.
-        private const int TabCount = 6;
+        // 켜져 있는 탭의 수. 물건의 분류 여섯에 애완동물과 주민이다.
+        private const int TabCount = 8;
 
         // 요리 탭에서 CatnipCookie 의 칸.
         private const int CatnipCookieCell = 4;
