@@ -46,7 +46,11 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string FromHomeSpawnId = "FromHome";
         private const string UnknownItemId = "Ghost";
 
-        private const int ItemCount = 42;
+        private const int ItemCount = 50;
+
+        // 카탈로그의 끝에 놓인 도감의 기념 가구의 수.
+        private const int TrophyCount = 8;
+
         private const int SeedCount = 6;
         private const int MaxCoins = 999999;
         private const int AwayDaySeconds = 1800;
@@ -82,6 +86,8 @@ namespace CatGames.CatVillage.Editor.Tests
                 "Egg", "Milk",
                 "FishSkewer", "Salad", "HotPot", "Pudding", "CatnipCookie", "CarrotCake",
                 "Chair", "Table", "Rug", "PlantPot", "CatnipPillow", "FishTank", "PumpkinLamp", "PineTree",
+                "TrophyCrops", "TrophyFish", "TrophyForage", "TrophyRanch",
+                "TrophyDishes", "TrophyFurniture", "TrophyPets", "TrophyResidents",
             };
             int[] buyPrices =
             {
@@ -89,6 +95,7 @@ namespace CatGames.CatVillage.Editor.Tests
                 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
                 0, 0,
                 0, 0, 0, 0, 0, 0,
+                0, 0, 0, 0, 0, 0, 0, 0,
                 0, 0, 0, 0, 0, 0, 0, 0,
             };
             int[] sellPrices =
@@ -98,7 +105,15 @@ namespace CatGames.CatVillage.Editor.Tests
                 30, 80,
                 13, 65, 80, 165, 120, 345,
                 75, 150, 100, 125, 95, 16, 148, 58,
+                0, 0, 0, 0, 0, 0, 0, 0,
             };
+
+            // 끝의 여덟은 도감의 기념 가구다. 사지도 팔지도 못한다 (출하하고 다시 받아 재화를 불릴 수 없다).
+            var trophyIds = new HashSet<string>();
+            for (int i = ItemCount - TrophyCount; i < ItemCount; i++)
+            {
+                trophyIds.Add(ids[i]);
+            }
 
             ItemCatalog catalog = LoadCatalog();
 
@@ -110,7 +125,7 @@ namespace CatGames.CatVillage.Editor.Tests
                 Assert.AreEqual(sellPrices[i], item.SellPrice, ids[i] + " 의 파는 값");
             }
 
-            // 도구는 사지도 팔지도 못하고, 씨앗은 산 값의 절반(나머지는 버린다)에 팔리고, 수확물은 사지 못한다. 가구도 사지 못하고 (가게의 값은 아이템에 없다) 판다. 아이템이 늘어도 종류가 값의 방향을 정한다.
+            // 도구는 사지도 팔지도 못하고, 씨앗은 산 값의 절반(나머지는 버린다)에 팔리고, 수확물은 사지 못한다. 가구도 사지 못하고 (가게의 값은 아이템에 없다) 판다. 기념 가구만은 파는 값도 없다. 아이템이 늘어도 종류가 값의 방향을 정한다.
             for (int i = 0; i < catalog.ItemCount; i++)
             {
                 ItemDefinition item = RequireItem(catalog, i);
@@ -134,7 +149,15 @@ namespace CatGames.CatVillage.Editor.Tests
                         break;
                     case ItemKind.Furniture:
                         Assert.AreEqual(0, item.BuyPrice, "가구에 사는 값이 있다: " + item.Id);
-                        Assert.Greater(item.SellPrice, 0, "가구에 파는 값이 없다: " + item.Id);
+                        if (trophyIds.Contains(item.Id))
+                        {
+                            Assert.AreEqual(0, item.SellPrice, "기념 가구에 파는 값이 있다: " + item.Id);
+                        }
+                        else
+                        {
+                            Assert.Greater(item.SellPrice, 0, "가구에 파는 값이 없다: " + item.Id);
+                        }
+
                         break;
                 }
             }

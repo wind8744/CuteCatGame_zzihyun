@@ -21,6 +21,14 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 950abb7c7ea59461cbe52f92baca0ead, type: 2}
   - {fileID: 11400000, guid: e9236dc3846214e768a38ae16bd60606, type: 2}
   - {fileID: 11400000, guid: 7ad49c4e7192d407ebc31012c3cc6621, type: 2}
+  - {fileID: 11400000, guid: a6bfb8b8e502c4c06b482063b41d62d3, type: 2}
+  - {fileID: 11400000, guid: 883c0b7c0725c404f9c8486bee5710d1, type: 2}
+  - {fileID: 11400000, guid: 032e3f599e8cd464bacec6015af172f3, type: 2}
+  - {fileID: 11400000, guid: d48b7010a785746e59d37d6d2b287e0c, type: 2}
+  - {fileID: 11400000, guid: 5ee87bbb45e3743939dc79c964f69fe7, type: 2}
+  - {fileID: 11400000, guid: 6856d66a78fde43c6a74c0977f493311, type: 2}
+  - {fileID: 11400000, guid: 412f15a7aa465478590a7a1052fb9f39, type: 2}
+  - {fileID: 11400000, guid: 0a5ba4ea57e3e4a62a2c9e25cb3c2719, type: 2}
   _tiles:
   - {fileID: 11400000, guid: d0dcdff7efc8c45bd8d9b7469b9a6b9f, type: 2}
   - {fileID: 11400000, guid: 0930473d348184284b0525b9e5c396ad, type: 2}
@@ -30,8 +38,16 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 5b8e2357511084716b80ff477ede08f1, type: 2}
   - {fileID: 11400000, guid: 1f439e8d687e0446b89ec305c58eb5ed, type: 2}
   - {fileID: 11400000, guid: d29727c1a9f2e4336aadcfa2067a8a95, type: 2}
-  _walkable: 0000010000000000y
-  _prices: 960000002c010000c8000000fa00000000000000000000000000000000000000i
+  - {fileID: 11400000, guid: 5605041df00324c0abe41b9b4156baad, type: 2}
+  - {fileID: 11400000, guid: 190cba837d8534da595983195f282abf, type: 2}
+  - {fileID: 11400000, guid: 59256ba8684b74749b1b029f4b8cafbb, type: 2}
+  - {fileID: 11400000, guid: 9d439e2ba815148b0a4ef60cdeb9d04b, type: 2}
+  - {fileID: 11400000, guid: a34d21c5b932e46e3982e045ca55fd90, type: 2}
+  - {fileID: 11400000, guid: 3173d406b796c45488f7fae3b262e021, type: 2}
+  - {fileID: 11400000, guid: b82a5e5f28c4e4fcd89a345295fe9bf0, type: 2}
+  - {fileID: 11400000, guid: 4b1be0627f29b48579d6d78bd1d3ea1e, type: 2}
+  _walkable: 00000100000000000000000000000000y
+  _prices: 960000002c010000c8000000fa000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000i
   _recipes:
   - {fileID: 11400000, guid: 4637643141a9c42e1b49a036a8acaffa, type: 2}
   - {fileID: 11400000, guid: b7dabd43949e742ce9bfc3641006f494, type: 2}

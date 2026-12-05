@@ -43,6 +43,8 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string LiveOffWord = "_isLive = false";
         private const string SweepCallWord = "Sweep();";
         private const string MaxFrameFractionWord = "MaxFrameFraction";
+        private const string BagAddWord = "_inventory.TryAdd(";
+        private const string ClaimHandlerSignature = "void OnAlmanacClaimRequested(";
 
         // 발행의 줄에서 가드까지 거슬러 볼 줄의 수 (가드의 줄과 여는 중괄호의 줄).
         private const int GuardLookBackLines = 2;
@@ -212,6 +214,23 @@ namespace CatGames.CatVillage.Editor.Tests
             offenders.AddRange(FindWordsIn(UiFolderName, new[] { PanelFileName }, forbiddenWords));
 
             Assert.IsEmpty(offenders, "프레임마다 도는 메시지가 있다 (주석 포함): " + string.Join(", ", offenders));
+        }
+
+        [Test]
+        public void Controller_WritesBagOnlyInClaim()
+        {
+            // 도감은 읽기만 한다. 가방에 쓰는 곳은 기념 가구를 받는 한 줄뿐이고, 가방에서 빼거나 재화를 쓰는 길은 없다.
+            string source = ReadSource(GameplayFolderName, ControllerFileName);
+
+            Assert.AreEqual(1, CountOf(source, BagAddWord), ControllerFileName + " 의 " + BagAddWord + " (주석 포함)");
+            Assert.IsTrue(
+                MethodBody(source, ControllerFileName, ClaimHandlerSignature).Contains(BagAddWord),
+                "가방에 넣는 줄이 받기의 처리 밖에 있다");
+            string[] forbiddenWords = { "TryExchange", "TryRemoveAt", "TryConsumeSelected", "TrySpend" };
+            foreach (string word in forbiddenWords)
+            {
+                Assert.AreEqual(0, CountOf(source, word), ControllerFileName + " 의 " + word + " (주석 포함)");
+            }
         }
 
         [Test]

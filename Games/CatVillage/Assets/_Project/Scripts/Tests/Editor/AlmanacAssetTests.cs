@@ -74,6 +74,18 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string BookshelfTileName = "Bookshelf";
         private const string PngExtension = ".png";
 
+        // 기념 가구 (S4). 카탈로그의 끝 여덟이고 가구의 표의 끝 여덟이다. 값도 레시피도 없다.
+        private const string CookingSettingsAssetPath = DataFolder + "/SO_CookingSettings_Main.asset";
+        private const string ItemIconFilesFolder = "_Project/Art/Sprites/Items";
+        private const string IconSpriteNamePrefix = "SPR_Icon_";
+        private const string TileNamePrefix = "TILE_";
+        private const int ItemCount = 50;
+        private const int TrophyCount = 8;
+        private const int FurnitureCount = 16;
+        private const int FurnitureMaxStack = 99;
+        private const int ShopRowCount = 4;
+        private const int CraftRecipeCount = 4;
+
         private const char FirstPrintableAscii = ' ';
         private const char LastPrintableAscii = '~';
 
@@ -566,6 +578,214 @@ namespace CatGames.CatVillage.Editor.Tests
             }
 
             Assert.AreEqual(FavoriteGiftTotal, checkedGifts, "본 표시의 수");
+        }
+
+        [Test]
+        public void Trophies_AreEightFurnitureItems()
+        {
+            ItemCatalog catalog = LoadCatalog();
+            string[] trophyIds = TrophyIds();
+
+            Assert.AreEqual(TrophyCount, trophyIds.Length, "전제: 기념 가구의 수");
+            Assert.AreEqual(TrophyCount, new HashSet<string>(trophyIds).Count, "기념 가구의 id 가 겹친다");
+            foreach (string id in trophyIds)
+            {
+                Assert.IsTrue(catalog.TryGetItem(id, out ItemDefinition item), "카탈로그에 없다: " + id);
+                Assert.AreEqual(ItemKind.Furniture, item.Kind, id + " 의 종류");
+                Assert.AreEqual(FurnitureMaxStack, item.MaxStack, id + " 의 최대 묶음");
+                Assert.AreEqual(0, item.StartingCount, id + " 의 시작 수량");
+                Assert.IsTrue(item.Crop == null, id + " 가 작물을 가리킨다");
+                Assert.IsTrue(item.Icon != null, id + " 에 아이콘이 없다");
+                Assert.AreEqual(IconSpriteNamePrefix + id, item.Icon.name, id + " 의 아이콘의 이름");
+            }
+        }
+
+        [Test]
+        public void Trophies_HaveNoPriceRecipeOrSellValue()
+        {
+            ItemCatalog catalog = LoadCatalog();
+            DecorSettings decor = LoadDecorSettings();
+            CookingSettings cooking = LoadAsset<CookingSettings>(CookingSettingsAssetPath);
+
+            // 받았다는 것을 저장하지 않는다. 값이 있거나 다른 길로 얻을 수 있으면 출하하고 다시 받아 재화를 불린다.
+            foreach (string id in TrophyIds())
+            {
+                Assert.IsTrue(catalog.TryGetItem(id, out ItemDefinition item), "카탈로그에 없다: " + id);
+                Assert.AreEqual(0, item.BuyPrice, id + " 의 사는 값");
+                Assert.AreEqual(0, item.SellPrice, id + " 의 파는 값");
+                Assert.AreEqual(0, catalog.GetSellPrice(id), id + " 의 파는 값 (카탈로그)");
+
+                int index = decor.IndexOf(id);
+                Assert.GreaterOrEqual(index, 0, "전제: 꾸미기의 수치에 있다: " + id);
+                Assert.AreEqual(0, decor.GetPrice(index), id + " 의 가게 값");
+
+                for (int i = 0; i < decor.RecipeCount; i++)
+                {
+                    AssertRecipeDoesNotUse(decor.GetRecipe(i), item);
+                }
+
+                for (int i = 0; i < cooking.RecipeCount; i++)
+                {
+                    AssertRecipeDoesNotUse(cooking.GetRecipe(i), item);
+                }
+            }
+
+            Assert.Greater(decor.RecipeCount + cooking.RecipeCount, 0, "본 레시피가 없다");
+        }
+
+        [Test]
+        public void Trophies_ArePlaceableAndBlocking()
+        {
+            DecorSettings decor = LoadDecorSettings();
+
+            foreach (string id in TrophyIds())
+            {
+                int index = decor.IndexOf(id);
+                Assert.GreaterOrEqual(index, 0, "꾸미기의 수치에 없다 (놓을 수 없다): " + id);
+                Assert.AreEqual(id, decor.GetFurniture(index).Id, id + " 의 번호");
+                Assert.IsTrue(decor.GetTile(index) != null, id + " 에 타일이 없다");
+                Assert.AreEqual(TileNamePrefix + FurnitureTilePrefix + id, decor.GetTile(index).name, id + " 의 타일의 이름");
+                Assert.IsFalse(decor.IsWalkable(index), id + " 를 밟을 수 있다");
+                Assert.AreEqual(DecorLayout.BlockingItem, decor.GetPlacement(id), id + " 의 놓임");
+            }
+        }
+
+        [Test]
+        public void Settings_EveryCategory_HasDistinctTrophy()
+        {
+            AlmanacSettings settings = LoadSettings();
+            ItemCatalog catalog = LoadCatalog();
+            string[] trophyIds = TrophyIds();
+            string[] titles = CategoryTitles();
+
+            Assert.AreEqual(CategoryCount, settings.CategoryCount);
+            Assert.AreEqual(CategoryCount, trophyIds.Length, "전제: 분류마다 기념 가구가 하나다");
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            for (int i = 0; i < settings.CategoryCount; i++)
+            {
+                AlmanacCategory category = settings.GetCategory(i);
+                Assert.IsTrue(category.Trophy != null, "분류에 기념 가구가 없다: " + titles[i]);
+                Assert.AreEqual(trophyIds[i], category.Trophy.Id, titles[i] + " 의 기념 가구");
+                Assert.IsTrue(catalog.TryGetItem(trophyIds[i], out ItemDefinition item), "카탈로그에 없다: " + trophyIds[i]);
+                Assert.AreSame(item, category.Trophy, titles[i] + " 의 기념 가구가 카탈로그의 에셋이 아니다");
+                Assert.IsTrue(seen.Add(category.Trophy.Id), "기념 가구가 두 분류에 있다: " + category.Trophy.Id);
+            }
+        }
+
+        [Test]
+        public void Settings_Trophies_AreInNoCategory()
+        {
+            AlmanacSettings settings = LoadSettings();
+            Dictionary<string, int> cellCounts = CountItemCells(settings);
+
+            // 기념 가구는 받는 것이지 모으는 것이 아니다. 칸이 있으면 받는 순간에 새 항목으로 기록된다.
+            Assert.Greater(cellCounts.Count, 0, "전제: 도감에 칸이 있다");
+            foreach (string id in TrophyIds())
+            {
+                Assert.IsFalse(cellCounts.ContainsKey(id), "기념 가구가 도감의 칸에 있다: " + id);
+            }
+        }
+
+        [Test]
+        public void Art_TrophyPictures_DifferFromEachOtherAndFurniture()
+        {
+            var furnitureIds = new List<string>(BaseFurnitureIds());
+            furnitureIds.AddRange(TrophyIds());
+            Assert.AreEqual(FurnitureCount, furnitureIds.Count, "전제: 가구의 수");
+
+            // 같은 픽셀과 같은 임포트 설정이면 PNG 의 바이트가 같다. 같은 그림이 둘이면 가방과 집에서 구분할 수 없다.
+            var icons = new Dictionary<string, string>(StringComparer.Ordinal);
+            var tiles = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (string id in furnitureIds)
+            {
+                string icon = Convert.ToBase64String(ReadIconFile(id));
+                Assert.IsFalse(icons.TryGetValue(icon, out string sameIcon), "아이콘 둘이 같다: " + sameIcon + ", " + id);
+                icons.Add(icon, id);
+
+                string tile = Convert.ToBase64String(ReadTileFile(FurnitureTilePrefix + id));
+                Assert.IsFalse(tiles.TryGetValue(tile, out string sameTile), "타일 둘이 같다: " + sameTile + ", " + id);
+                tiles.Add(tile, id);
+            }
+
+            Assert.AreEqual(FurnitureCount, icons.Count, "서로 다른 아이콘의 수");
+            Assert.AreEqual(FurnitureCount, tiles.Count, "서로 다른 타일의 수");
+
+            // 놓인 기념 가구가 책장으로 보이지 않는다.
+            string bookshelf = Convert.ToBase64String(ReadTileFile(BookshelfTileName));
+            Assert.IsFalse(tiles.ContainsKey(bookshelf), "가구의 타일이 책장과 같다");
+        }
+
+        [Test]
+        public void Shop_RowCount_IsStillFour()
+        {
+            DecorSettings decor = LoadDecorSettings();
+
+            // 가구가 열여섯이 돼도 가게의 줄(값이 있는 것)과 작업대의 줄(레시피)은 그대로다. 기념 가구는 어느 줄에도 없다.
+            Assert.AreEqual(FurnitureCount, decor.FurnitureCount, "가구의 수");
+            Assert.AreEqual(ShopRowCount, decor.ShopCount, "가게의 줄");
+            Assert.AreEqual(CraftRecipeCount, decor.RecipeCount, "작업대의 줄");
+            var trophyIds = new HashSet<string>(TrophyIds(), StringComparer.Ordinal);
+            for (int row = 0; row < decor.ShopCount; row++)
+            {
+                string id = decor.GetFurniture(decor.GetShopFurniture(row)).Id;
+                Assert.IsFalse(trophyIds.Contains(id), "가게의 줄에 기념 가구가 있다: " + id);
+            }
+
+            for (int i = 0; i < decor.RecipeCount; i++)
+            {
+                string id = decor.GetRecipe(i).Result.Id;
+                Assert.IsFalse(trophyIds.Contains(id), "작업대의 줄에 기념 가구가 있다: " + id);
+            }
+        }
+
+        [Test]
+        public void Catalog_ItemCount_IsFifty()
+        {
+            ItemCatalog catalog = LoadCatalog();
+            string[] trophyIds = TrophyIds();
+
+            Assert.AreEqual(ItemCount, catalog.ItemCount);
+            int firstTrophy = ItemCount - TrophyCount;
+            for (int i = 0; i < TrophyCount; i++)
+            {
+                Assert.AreEqual(trophyIds[i], catalog.GetItem(firstTrophy + i).Id, "카탈로그의 끝의 순서: " + Text(i));
+            }
+
+            // 그 앞에는 기념 가구가 없다.
+            var trophies = new HashSet<string>(trophyIds, StringComparer.Ordinal);
+            for (int i = 0; i < firstTrophy; i++)
+            {
+                Assert.IsFalse(trophies.Contains(catalog.GetItem(i).Id), "기념 가구가 끝 여덟의 앞에 있다: " + catalog.GetItem(i).Id);
+            }
+        }
+
+        // 기념 가구 여덟 (명세 5.1절). 분류의 순서다.
+        private static string[] TrophyIds()
+        {
+            return new[]
+            {
+                "TrophyCrops", "TrophyFish", "TrophyForage", "TrophyRanch",
+                "TrophyDishes", "TrophyFurniture", "TrophyPets", "TrophyResidents",
+            };
+        }
+
+        // 그 레시피의 결과도 재료도 그 아이템이 아니다.
+        private static void AssertRecipeDoesNotUse(RecipeDefinition recipe, ItemDefinition item)
+        {
+            Assert.IsTrue(recipe != null && recipe.Result != null, "레시피가 비어 있다");
+            Assert.AreNotSame(item, recipe.Result, "기념 가구가 레시피의 결과다: " + recipe.name);
+            for (int line = 0; line < recipe.IngredientCount; line++)
+            {
+                Assert.AreNotSame(item, recipe.GetIngredient(line), "기념 가구가 레시피의 재료다: " + recipe.name);
+            }
+        }
+
+        private static byte[] ReadIconFile(string itemId)
+        {
+            string path = Path.Combine(
+                Application.dataPath, ItemIconFilesFolder, IconSpriteNamePrefix + itemId + PngExtension);
+            Assert.IsTrue(File.Exists(path), "그림 파일이 없다: " + path);
+            return File.ReadAllBytes(path);
         }
 
         // 분류의 표 (명세 5.1절). 제목의 순서가 탭의 순서다.

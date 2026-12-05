@@ -16,7 +16,8 @@ namespace CatGames.CatVillage.Gameplay
     /// 세이브 섹션 "almanac" 의 주인. 가방에 한 번이라도 들어온 아이템을 기록하고 (가방의 칸이 바뀌는 이벤트 하나만 듣는다), 켤 때 가방·집·출하 상자를 훑어 빠진 것을 채우고,
     /// 살아 있는 동안 처음 기록한 것을 버스로 알리고, 도감 창의 내용을 넣는다. 기록의 규칙은 AlmanacLedger 가, 복원 검증은 AlmanacSaveCodec 이 갖는다.
     /// 주민에게 건넨 선물 가운데 좋아하는 것만 기록한다. 주민의 만남·호감도와 애완동물의 친구·하트는 저장하지 않고 그 주인에게서 읽는다.
-    /// 가방·재화·집·호감도·애완동물의 장부를 바꾸지 않는다 (읽기만 한다).
+    /// 분류를 다 채우면 그 기념 가구를 가방에 넣어 준다 (받았다는 것은 저장하지 않고, 지금 갖고 있는가로 판정한다).
+    /// 가방에 쓰는 곳은 그 한 곳뿐이다. 재화·집·호감도·애완동물의 장부는 바꾸지 않는다 (읽기만 한다).
     /// </summary>
     public sealed class AlmanacController : MonoBehaviour, ISaveable
     {
@@ -25,6 +26,7 @@ namespace CatGames.CatVillage.Gameplay
         private const int FirstTab = 0;
         private const int NoDay = 0;
         private const int NoMarks = 0;
+        private const int TrophyCount = 1;
         private const string HeartsLabel = "Hearts";
         private const string FriendshipLabel = "Friendship";
 
@@ -72,6 +74,7 @@ namespace CatGames.CatVillage.Gameplay
             _bus.Subscribe<HotbarSlotChanged>(OnHotbarSlotChanged);
             _bus.Subscribe<AlmanacTabRequested>(OnAlmanacTabRequested);
             _bus.Subscribe<GiftGiven>(OnGiftGiven);
+            _bus.Subscribe<AlmanacClaimRequested>(OnAlmanacClaimRequested);
         }
 
         private void Start()
@@ -85,6 +88,7 @@ namespace CatGames.CatVillage.Gameplay
             _bus.Unsubscribe<HotbarSlotChanged>(OnHotbarSlotChanged);
             _bus.Unsubscribe<AlmanacTabRequested>(OnAlmanacTabRequested);
             _bus.Unsubscribe<GiftGiven>(OnGiftGiven);
+            _bus.Unsubscribe<AlmanacClaimRequested>(OnAlmanacClaimRequested);
         }
 
         private void OnDestroy()
@@ -176,7 +180,45 @@ namespace CatGames.CatVillage.Gameplay
         public AlmanacClaimState GetClaimState(int category)
         {
             AlmanacCategory entry = RequireCategory(category);
-            return entry.Trophy == null ? AlmanacClaimState.Hidden : AlmanacClaimState.Locked;
+            if (entry.Trophy == null)
+            {
+                return AlmanacClaimState.Hidden;
+            }
+
+            // 가졌는가를 다 찼는가보다 먼저 본다: 갖고 있는 기념 가구가 잠긴 것으로 보이지 않는다.
+            if (IsOwned(entry.Trophy.Id))
+            {
+                return AlmanacClaimState.Owned;
+            }
+
+            return IsComplete(category) ? AlmanacClaimState.Ready : AlmanacClaimState.Locked;
+        }
+
+        /// <summary>그 아이템이 가방, 출하 상자, 집의 어디든 하나라도 있으면 true. null, 빈 글자, 모르는 id 는 false.</summary>
+        public bool IsOwned(string itemId)
+        {
+            if (string.IsNullOrEmpty(itemId))
+            {
+                return false;
+            }
+
+            if (_inventory.CountOf(itemId) > 0 || _economy.CountShipped(itemId) > 0)
+            {
+                return true;
+            }
+
+            // 훑기와 같은 고리다: 넓힌 집의 바닥 전부를 본다 (넓힌 칸에 놓은 것을 놓치면 한 번 더 받아진다).
+            int floorCount = _decorSettings.GetFloorCellCount(DecorSettings.ExpandedLevel);
+            for (int i = 0; i < floorCount; i++)
+            {
+                Vector2Int cell = _decorSettings.GetFloorCell(DecorSettings.ExpandedLevel, i);
+                if (_decor.TryGetPieceAt(cell, out DecorPiece piece) && piece.ItemId == itemId)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         /// <summary>도감 창을 첫 탭으로 채워 띄우고 닫힐 때까지 기다린다. DayCycle 의 흐름만 부른다 (잠근 뒤에).</summary>
@@ -420,6 +462,44 @@ namespace CatGames.CatVillage.Gameplay
         private void OnGiftGiven(GiftGiven message)
         {
             _ledger.MarkGift(message.ResidentId, message.ItemId);
+        }
+
+        // 지금 탭의 기념 가구를 가방에 넣는다. 꺼진 버튼도 코드로는 눌릴 수 있으므로 받을 수 있는가를 여기서 다시 본다.
+        // 받고 나면 가진 것이 되어, 같은 프레임에 요청이 둘 와도 하나만 받는다. 받았다는 것은 저장하지 않는다.
+        private void OnAlmanacClaimRequested(AlmanacClaimRequested message)
+        {
+            if (!_panel.IsOpen || _tab < 0 || _tab >= CategoryCount)
+            {
+                return;
+            }
+
+            if (GetClaimState(_tab) != AlmanacClaimState.Ready)
+            {
+                return;
+            }
+
+            ItemDefinition trophy = _settings.GetCategory(_tab).Trophy;
+            if (!_inventory.CanAdd(trophy, TrophyCount))
+            {
+                // 받을 수 있는 채로 남는다. 가방을 비우고 다시 누르면 된다.
+                _bus.Publish(new InventoryFull());
+                return;
+            }
+
+            DropEmptySelection();
+            _inventory.TryAdd(trophy, TrophyCount);
+            _bus.Publish(new AlmanacRewardClaimed());
+            Refresh();
+        }
+
+        // 빈 칸의 선택만 푼다 (가구를 얻는 다른 길과 같다). 고른 빈 칸에 기념 가구가 들어가 곧바로 놓는 것으로 고른 채가 되지 않는다.
+        private void DropEmptySelection()
+        {
+            int selected = _inventory.SelectedIndex;
+            if (selected != Inventory.NoSelection && _inventory.GetCount(selected) == 0)
+            {
+                _inventory.ToggleSelection(selected);
+            }
         }
     }
 }

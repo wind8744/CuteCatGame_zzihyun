@@ -22,7 +22,7 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 29451737df2a44b08a235043a53444d2, type: 2}
     - {fileID: 11400000, guid: f241aeae1886541efa7447d483e24abf, type: 2}
     - {fileID: 11400000, guid: 2721589aa51734fb4a8f95e3a26a2fcb, type: 2}
-    _trophy: {fileID: 0}
+    _trophy: {fileID: 11400000, guid: a6bfb8b8e502c4c06b482063b41d62d3, type: 2}
   - _title: Fish
     _kind: 0
     _items:
@@ -31,7 +31,7 @@ MonoBehaviour:
     - {fileID: 11400000, guid: e0a8636e143da4627b91eb7afed991ed, type: 2}
     - {fileID: 11400000, guid: 386f9b14f4b824e97b7bbe18dfdc4f3e, type: 2}
     - {fileID: 11400000, guid: 4eb5fc2ad6a6c454c9c0c8b204b09335, type: 2}
-    _trophy: {fileID: 0}
+    _trophy: {fileID: 11400000, guid: 883c0b7c0725c404f9c8486bee5710d1, type: 2}
   - _title: Forage
     _kind: 0
     _items:
@@ -41,13 +41,13 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 59a9a86e36014413688fb394efc7696b, type: 2}
     - {fileID: 11400000, guid: 897e317ef71904b5e8abd53f359de1ff, type: 2}
     - {fileID: 11400000, guid: d91b5fe36d0da4aaba1902a834b8190a, type: 2}
-    _trophy: {fileID: 0}
+    _trophy: {fileID: 11400000, guid: 032e3f599e8cd464bacec6015af172f3, type: 2}
   - _title: Ranch
     _kind: 0
     _items:
     - {fileID: 11400000, guid: 9e82f6d3e977149318598bce56a1b564, type: 2}
     - {fileID: 11400000, guid: 874e105c783f947b7986b0b4866a1624, type: 2}
-    _trophy: {fileID: 0}
+    _trophy: {fileID: 11400000, guid: d48b7010a785746e59d37d6d2b287e0c, type: 2}
   - _title: Dishes
     _kind: 0
     _items:
@@ -57,7 +57,7 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 1cf8615a734e64b15bdbd54a97bd5bf9, type: 2}
     - {fileID: 11400000, guid: be23e4834e1a24dac8f736c02cdf31c5, type: 2}
     - {fileID: 11400000, guid: a139433b5f1324126b5bf70125ba13ae, type: 2}
-    _trophy: {fileID: 0}
+    _trophy: {fileID: 11400000, guid: 5ee87bbb45e3743939dc79c964f69fe7, type: 2}
   - _title: Furniture
     _kind: 0
     _items:
@@ -69,15 +69,15 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 950abb7c7ea59461cbe52f92baca0ead, type: 2}
     - {fileID: 11400000, guid: e9236dc3846214e768a38ae16bd60606, type: 2}
     - {fileID: 11400000, guid: 7ad49c4e7192d407ebc31012c3cc6621, type: 2}
-    _trophy: {fileID: 0}
+    _trophy: {fileID: 11400000, guid: 6856d66a78fde43c6a74c0977f493311, type: 2}
   - _title: Pets
     _kind: 1
     _items: []
-    _trophy: {fileID: 0}
+    _trophy: {fileID: 11400000, guid: 412f15a7aa465478590a7a1052fb9f39, type: 2}
   - _title: Neighbors
     _kind: 2
     _items: []
-    _trophy: {fileID: 0}
+    _trophy: {fileID: 11400000, guid: 0a5ba4ea57e3e4a62a2c9e25cb3c2719, type: 2}
   _residents:
   - _resident: {fileID: 11400000, guid: d27da52de1cd2433daf9122e5527145c, type: 2}
     _sprite: {fileID: 21300000, guid: 6467c590a26d74425b46774ed42b97c4, type: 3}

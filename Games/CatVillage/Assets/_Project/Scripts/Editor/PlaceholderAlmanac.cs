@@ -32,7 +32,7 @@ namespace CatGames.CatVillage.Editor
         private const string ItemAssetPrefix = "/SO_Item_";
         private const string AssetExtension = ".asset";
 
-        // 분류에 아직 기념 가구가 없다.
+        // 기념 가구가 없는 분류의 값. 표의 분류는 전부 기념 가구가 있다 (검증 V6 이 본다).
         private const string NoTrophy = null;
 
         // 물건이 아닌 분류의 칸은 다른 표에서 온다.
@@ -44,7 +44,7 @@ namespace CatGames.CatVillage.Editor
 
         /// <summary>
         /// 분류의 표: 제목, 종류, 칸의 아이템 id 들, 기념 가구. 이 순서가 탭의 순서이고 칸의 순서다.
-        /// 칸의 순서는 카탈로그의 순서와 같다.
+        /// 칸의 순서는 카탈로그의 순서와 같다. 기념 가구는 PlaceholderDecor 의 가구의 표에 있는 것이고 어느 분류의 칸도 아니다.
         /// </summary>
         internal static CategorySpec[] CreateCategories()
         {
@@ -52,28 +52,28 @@ namespace CatGames.CatVillage.Editor
             {
                 new CategorySpec(
                     "Crops", AlmanacCategoryKind.Items,
-                    new[] { "Catnip", "Carrot", "Pumpkin", "Tomato", "Radish", "Cabbage" }, NoTrophy),
+                    new[] { "Catnip", "Carrot", "Pumpkin", "Tomato", "Radish", "Cabbage" }, "TrophyCrops"),
                 new CategorySpec(
                     "Fish", AlmanacCategoryKind.Items,
-                    new[] { "Minnow", "Carp", "Catfish", "Trout", "Smelt" }, NoTrophy),
+                    new[] { "Minnow", "Carp", "Catfish", "Trout", "Smelt" }, "TrophyFish"),
                 new CategorySpec(
                     "Forage", AlmanacCategoryKind.Items,
-                    new[] { "Dandelion", "Clover", "Berry", "Acorn", "Mushroom", "Pinecone" }, NoTrophy),
+                    new[] { "Dandelion", "Clover", "Berry", "Acorn", "Mushroom", "Pinecone" }, "TrophyForage"),
                 new CategorySpec(
                     "Ranch", AlmanacCategoryKind.Items,
-                    new[] { "Egg", "Milk" }, NoTrophy),
+                    new[] { "Egg", "Milk" }, "TrophyRanch"),
                 new CategorySpec(
                     "Dishes", AlmanacCategoryKind.Items,
-                    new[] { "FishSkewer", "Salad", "HotPot", "Pudding", "CatnipCookie", "CarrotCake" }, NoTrophy),
+                    new[] { "FishSkewer", "Salad", "HotPot", "Pudding", "CatnipCookie", "CarrotCake" }, "TrophyDishes"),
                 new CategorySpec(
                     "Furniture", AlmanacCategoryKind.Items,
                     new[]
                     {
                         "Chair", "Table", "Rug", "PlantPot", "CatnipPillow", "FishTank", "PumpkinLamp", "PineTree",
                     },
-                    NoTrophy),
-                new CategorySpec("Pets", AlmanacCategoryKind.Pets, NoItems, NoTrophy),
-                new CategorySpec("Neighbors", AlmanacCategoryKind.Residents, NoItems, NoTrophy),
+                    "TrophyFurniture"),
+                new CategorySpec("Pets", AlmanacCategoryKind.Pets, NoItems, "TrophyPets"),
+                new CategorySpec("Neighbors", AlmanacCategoryKind.Residents, NoItems, "TrophyResidents"),
             };
         }
 
@@ -100,6 +100,7 @@ namespace CatGames.CatVillage.Editor
             ValidateCells(categories, items, residents.Length, pets.Length);
             ValidateCoverage(categories, items);
             ValidateGifts(categories, items, residents);
+            ValidateTrophies(categories);
         }
 
         /// <summary>도감의 에셋(SO_AlmanacSettings_Main)을 표의 값으로 다시 쓴다. 아이템·주민·애완동물의 에셋이 먼저 있어야 한다.</summary>
@@ -283,7 +284,8 @@ namespace CatGames.CatVillage.Editor
             }
         }
 
-        // V1. 수확물(작물, 물고기, 채집물, 축사의 산출물, 요리)과 가구는 전부 정확히 한 분류에 있다. 도구와 씨앗은 어느 분류에도 없다.
+        // V1. 수확물(작물, 물고기, 채집물, 축사의 산출물, 요리)과 기념 가구가 아닌 가구는 전부 정확히 한 분류에 있다.
+        // 도구, 씨앗, 기념 가구는 어느 분류에도 없다.
         private static void ValidateCoverage(CategorySpec[] categories, PlaceholderFarming.ItemSpec[] items)
         {
             var owners = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -294,7 +296,7 @@ namespace CatGames.CatVillage.Editor
                 {
                     string itemId = category.ItemIds[cell];
                     PlaceholderFarming.ItemSpec item = FindItem(items, itemId);
-                    if (!IsCollectible(item.Kind))
+                    if (!IsCollectible(item))
                     {
                         throw Invalid("분류 " + category.Title + " 에 수집물이 아닌 아이템이 있다: " + itemId + " (" + item.Kind + ")");
                     }
@@ -310,7 +312,7 @@ namespace CatGames.CatVillage.Editor
 
             for (int i = 0; i < items.Length; i++)
             {
-                if (IsCollectible(items[i].Kind) && !owners.ContainsKey(items[i].Id))
+                if (IsCollectible(items[i]) && !owners.ContainsKey(items[i].Id))
                 {
                     throw Invalid("아이템 " + items[i].Id + " (" + items[i].Kind + ") 이 어느 분류에도 없다");
                 }
@@ -379,9 +381,48 @@ namespace CatGames.CatVillage.Editor
             }
         }
 
-        private static bool IsCollectible(ItemKind kind)
+        // V6. 분류마다 기념 가구가 있고 서로 다르다. 전부 가구의 표의 기념 가구이고, 그 표의 기념 가구가 전부 쓰인다.
+        private static void ValidateTrophies(CategorySpec[] categories)
         {
-            return kind == ItemKind.Produce || kind == ItemKind.Furniture;
+            var used = new HashSet<string>(StringComparer.Ordinal);
+            for (int i = 0; i < categories.Length; i++)
+            {
+                CategorySpec category = categories[i];
+                if (string.IsNullOrEmpty(category.TrophyId))
+                {
+                    throw Invalid("분류 " + category.Title + " 에 기념 가구가 없다");
+                }
+
+                if (!PlaceholderDecor.IsTrophy(category.TrophyId))
+                {
+                    throw Invalid("분류 " + category.Title + " 의 기념 가구가 가구의 표의 기념 가구가 아니다: " + category.TrophyId);
+                }
+
+                if (!used.Add(category.TrophyId))
+                {
+                    throw Invalid("기념 가구가 두 분류에 있다: " + category.TrophyId);
+                }
+            }
+
+            PlaceholderDecor.FurnitureSpec[] furniture = PlaceholderDecor.CreateFurniture();
+            for (int i = 0; i < furniture.Length; i++)
+            {
+                if (furniture[i].IsTrophy && !used.Contains(furniture[i].Id))
+                {
+                    throw Invalid("기념 가구 " + furniture[i].Id + " 를 주는 분류가 없다");
+                }
+            }
+        }
+
+        // 도감의 칸이 되는 아이템: 수확물과 가구. 기념 가구는 칸이 아니다 (받는 것이지 모으는 것이 아니다).
+        private static bool IsCollectible(PlaceholderFarming.ItemSpec item)
+        {
+            if (item.Kind == ItemKind.Produce)
+            {
+                return true;
+            }
+
+            return item.Kind == ItemKind.Furniture && !PlaceholderDecor.IsTrophy(item.Id);
         }
 
         private static PlaceholderFarming.ItemSpec FindItem(PlaceholderFarming.ItemSpec[] items, string itemId)

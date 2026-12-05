@@ -218,6 +218,9 @@ namespace CatGames.CatVillage.Tests
         // 도감 창의 탭 버튼의 이름 (뒤에 탭 번호가 붙는다).
         private const string AlmanacTabNamePrefix = "Tab";
 
+        // 도감 창의 기념 가구를 받는 버튼의 이름.
+        private const string AlmanacClaimButtonName = "ClaimButton";
+
         private const string RebuildHint = ". 빌더를 다시 돌렸는가 (PlaceholderWorldBuilder.Build 가 Game 씬에 넣는다)";
 
         // 화면을 가리는 막(ScreenFader)의 CanvasGroup. BindGame 이 찾아 둔다.
@@ -1063,6 +1066,19 @@ namespace CatGames.CatVillage.Tests
         protected IEnumerator ClickAlmanacTab(int tab)
         {
             PlayModeTestHelpers.Click(AlmanacWindow, AlmanacTabNamePrefix + tab.ToString(CultureInfo.InvariantCulture));
+            yield return null;
+        }
+
+        /// <summary>지금 탭의 기념 가구를 달라고 요청한다 (Claim 버튼을 누른 것과 같다): 버스에 AlmanacClaimRequested 를 낸다. 창이 닫혀 있어도, 버튼이 꺼져 있어도 낸다.</summary>
+        protected static void RequestAlmanacClaim()
+        {
+            Services.Get<EventBus>().Publish(new AlmanacClaimRequested());
+        }
+
+        /// <summary>도감 창의 Claim 버튼을 누른다 (onClick.Invoke. 꺼진 버튼도 눌린다). 창이 받을 수 있는 상태여야 요청이 나간다. 한 프레임을 넘겨 그려지게 한다.</summary>
+        protected IEnumerator ClickAlmanacClaim()
+        {
+            PlayModeTestHelpers.Click(AlmanacWindow, AlmanacClaimButtonName);
             yield return null;
         }
 

@@ -238,6 +238,19 @@ namespace CatGames.CatVillage.Tests
         public const string NewEntryPrefix = "New: ";
         public const string NewEntryMoreSeparator = " +";
 
+        // 도감의 기념 가구의 아이템 id (분류의 순서). 빌더의 표(PlaceholderAlmanac.CreateCategories 의 TrophyId)와 같다.
+        public const string TrophyCropsItemId = "TrophyCrops";
+        public const string TrophyFishItemId = "TrophyFish";
+        public const string TrophyForageItemId = "TrophyForage";
+        public const string TrophyRanchItemId = "TrophyRanch";
+        public const string TrophyDishesItemId = "TrophyDishes";
+        public const string TrophyFurnitureItemId = "TrophyFurniture";
+        public const string TrophyPetsItemId = "TrophyPets";
+        public const string TrophyResidentsItemId = "TrophyResidents";
+
+        // 기념 가구를 받았을 때의 안내의 글자 (NoticeHud 와 같다).
+        public const string KeepsakeNotice = "Got a keepsake!";
+
         // 목장의 동물 수. 빌더의 표(PlaceholderRanch.CreateSpots)와 같다. RanchJson 이 모자란 동물을 이 수까지 채운다.
         private const int RanchAnimalCount = 3;
 
@@ -980,6 +993,32 @@ namespace CatGames.CatVillage.Tests
                         ChairItemId, TableItemId, RugItemId, PlantPotItemId,
                         CatnipPillowItemId, FishTankItemId, PumpkinLampItemId, PineTreeItemId,
                     };
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(tab));
+            }
+        }
+
+        /// <summary>그 분류(탭)를 다 채우면 받는 기념 가구의 아이템 id. 없는 탭은 ArgumentOutOfRangeException.</summary>
+        public static string TrophyItemIdOf(int tab)
+        {
+            switch (tab)
+            {
+                case CropsTab:
+                    return TrophyCropsItemId;
+                case FishTab:
+                    return TrophyFishItemId;
+                case ForageTab:
+                    return TrophyForageItemId;
+                case RanchTab:
+                    return TrophyRanchItemId;
+                case DishesTab:
+                    return TrophyDishesItemId;
+                case FurnitureTab:
+                    return TrophyFurnitureItemId;
+                case PetsTab:
+                    return TrophyPetsItemId;
+                case NeighborsTab:
+                    return TrophyResidentsItemId;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(tab));
             }

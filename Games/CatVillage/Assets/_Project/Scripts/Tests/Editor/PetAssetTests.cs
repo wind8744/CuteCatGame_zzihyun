@@ -65,7 +65,7 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string MilkId = "Milk";
 
         // 애완동물은 아이템이 아니다. 카탈로그의 수는 그대로다.
-        private const int ItemCount = 42;
+        private const int ItemCount = 50;
 
         // 야생의 칸은 핫바의 판에 가리지 않는 줄이다 (채집 자리와 같은 규칙).
         private const int MinWildCellY = 2;

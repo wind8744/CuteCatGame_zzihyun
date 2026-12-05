@@ -10,7 +10,7 @@ using Object = UnityEngine.Object;
 namespace CatGames.CatVillage.Editor
 {
     /// <summary>
-    /// 집 꾸미기의 표와 그 검증, 임시 그림. 가구(아이템 여덟)의 표와 그림, 가구의 레시피의 표와 그 에셋(SO_Recipe_*),
+    /// 집 꾸미기의 표와 그 검증, 임시 그림. 가구(아이템 열여섯: 가구 여덟과 도감의 기념 가구 여덟)의 표와 그림, 가구의 레시피의 표와 그 에셋(SO_Recipe_*),
     /// 꾸미기의 수치(SO_DecorSettings_Main: 가구의 타일·밟는가·가게의 값, 확장의 값, 집의 두 지도의 바닥과 비워 두는 칸), 확장의 그림이다.
     /// 아이템 에셋과 아이콘 파일은 PlaceholderFarming 이 만든다. 표가 SO 에셋 값의 원본이다 (빌더는 실행할 때마다 모든 필드를 다시 쓴다).
     /// </summary>
@@ -59,14 +59,35 @@ namespace CatGames.CatVillage.Editor
         private const string PumpkinLampId = "PumpkinLamp";
         private const string PineTreeId = "PineTree";
 
+        // 도감의 분류를 다 채우면 받는 기념 가구. 사지도 만들지도 못하고 파는 값이 없다.
+        private const string TrophyCropsId = "TrophyCrops";
+        private const string TrophyFishId = "TrophyFish";
+        private const string TrophyForageId = "TrophyForage";
+        private const string TrophyRanchId = "TrophyRanch";
+        private const string TrophyDishesId = "TrophyDishes";
+        private const string TrophyFurnitureId = "TrophyFurniture";
+        private const string TrophyPetsId = "TrophyPets";
+        private const string TrophyResidentsId = "TrophyResidents";
+
+        // 기념 가구의 값: 가게의 값도 파는 값도 없다 (출하하고 다시 받아도 재화가 늘지 않는다).
+        private const int TrophyPrice = 0;
+        private const int TrophySellPrice = 0;
+
+        // 기념 가구의 그림: 문양은 한 변이 여덟 칸이고 가운데에 놓인다. 위의 세 줄은 비고 아래 다섯 줄은 받침이다.
+        private const int EmblemSize = 8;
+        private const string EmblemTopRow = "................";
+        private const int EmblemTopRowCount = 3;
+        private const string EmblemSideMargin = "....";
+
         private const string ItemAssetPrefix = "/SO_Item_";
         private const string AssetExtension = ".asset";
 
         /// <summary>
-        /// 가구의 표: id, 밟을 수 있는가, 가게의 값 (0 이면 작업대에서 만든다), 출하해서 파는 값. 이 순서가 꾸미기의 수치의 번호고 카탈로그의 끝 여덟의 순서다.
+        /// 가구의 표: id, 밟을 수 있는가, 가게의 값 (0 이면 작업대에서 만든다), 출하해서 파는 값. 이 순서가 꾸미기의 수치의 번호고 카탈로그의 끝 열여섯의 순서다.
         /// id 는 저장 파일에 들어가므로 바꾸지 않는다. 지우지 않고 끝에만 붙인다 (지우면 저장의 그 조각이 버려진다).
         /// 파는 값은 가게의 가구면 산 값의 절반, 만든 가구면 재료의 파는 값의 합의 절반(내림)이다. 글자로 적어 두고 검증이 식과 견준다
         /// (아이템 표가 이 표를 읽으므로 재료의 값에서 계산해 넣으면 두 표가 서로를 부른다).
+        /// 끝의 여덟은 도감의 기념 가구다 (도감의 분류의 순서). 가게의 값도 레시피도 파는 값도 없고 도감에서만 받는다.
         /// </summary>
         internal static FurnitureSpec[] CreateFurniture()
         {
@@ -80,6 +101,14 @@ namespace CatGames.CatVillage.Editor
                 new FurnitureSpec(FishTankId, false, 0, 16),
                 new FurnitureSpec(PumpkinLampId, false, 0, 148),
                 new FurnitureSpec(PineTreeId, false, 0, 58),
+                new FurnitureSpec(TrophyCropsId, false, TrophyPrice, TrophySellPrice, true),
+                new FurnitureSpec(TrophyFishId, false, TrophyPrice, TrophySellPrice, true),
+                new FurnitureSpec(TrophyForageId, false, TrophyPrice, TrophySellPrice, true),
+                new FurnitureSpec(TrophyRanchId, false, TrophyPrice, TrophySellPrice, true),
+                new FurnitureSpec(TrophyDishesId, false, TrophyPrice, TrophySellPrice, true),
+                new FurnitureSpec(TrophyFurnitureId, false, TrophyPrice, TrophySellPrice, true),
+                new FurnitureSpec(TrophyPetsId, false, TrophyPrice, TrophySellPrice, true),
+                new FurnitureSpec(TrophyResidentsId, false, TrophyPrice, TrophySellPrice, true),
             };
         }
 
@@ -118,6 +147,26 @@ namespace CatGames.CatVillage.Editor
             return false;
         }
 
+        /// <summary>그 아이템이 도감의 기념 가구면 true. id 가 없거나 모르는 id 면 false.</summary>
+        internal static bool IsTrophy(string itemId)
+        {
+            if (string.IsNullOrEmpty(itemId))
+            {
+                return false;
+            }
+
+            FurnitureSpec[] furniture = CreateFurniture();
+            for (int i = 0; i < furniture.Length; i++)
+            {
+                if (furniture[i].Id == itemId)
+                {
+                    return furniture[i].IsTrophy;
+                }
+            }
+
+            return false;
+        }
+
         /// <summary>그 가구의 그림 (16 × 16). 아이콘과 타일이 함께 쓴다. 모르는 id 면 InvalidOperationException.</summary>
         internal static Color32[] PaintPicture(string itemId)
         {
@@ -139,6 +188,22 @@ namespace CatGames.CatVillage.Editor
                     return PaintPumpkinLamp();
                 case PineTreeId:
                     return PaintPineTree();
+                case TrophyCropsId:
+                    return PaintTrophy(CreateLeafEmblem(), new Color32(110, 190, 120, 255));
+                case TrophyFishId:
+                    return PaintTrophy(CreateFishEmblem(), new Color32(150, 206, 240, 255));
+                case TrophyForageId:
+                    return PaintTrophy(CreateMushroomEmblem(), new Color32(226, 120, 110, 255));
+                case TrophyRanchId:
+                    return PaintTrophy(CreateEggEmblem(), new Color32(250, 232, 190, 255));
+                case TrophyDishesId:
+                    return PaintTrophy(CreateBowlEmblem(), new Color32(246, 170, 90, 255));
+                case TrophyFurnitureId:
+                    return PaintTrophy(CreateChairEmblem(), new Color32(226, 186, 136, 255));
+                case TrophyPetsId:
+                    return PaintTrophy(CreatePawEmblem(), new Color32(196, 160, 230, 255));
+                case TrophyResidentsId:
+                    return PaintTrophy(CreateHeartEmblem(), new Color32(255, 150, 170, 255));
                 default:
                     throw Invalid("가구가 아닌 아이템의 그림을 그릴 수 없다: " + itemId);
             }
@@ -165,13 +230,13 @@ namespace CatGames.CatVillage.Editor
             ValidateSellPrices(furniture, recipes, items);
         }
 
-        /// <summary>꾸미기의 그림 가운데 아이템 아이콘이 아닌 것(확장의 그림)을 만든다. 가구의 아이콘 여덟은 PlaceholderFarming.BuildArt 가 다른 아이템과 함께 만든다.</summary>
+        /// <summary>꾸미기의 그림 가운데 아이템 아이콘이 아닌 것(확장의 그림)을 만든다. 가구의 아이콘 열여섯은 PlaceholderFarming.BuildArt 가 다른 아이템과 함께 만든다.</summary>
         internal static void BuildArt()
         {
             PlaceholderArt.CreateSprite(ExpansionIconPath, PaintExpansionIcon());
         }
 
-        /// <summary>가구의 타일 여덟, 가구의 레시피 넷(SO_Recipe_*), 꾸미기의 수치(SO_DecorSettings_Main)를 표의 값으로 다시 쓴다. 아이템 에셋이 먼저 있어야 한다.</summary>
+        /// <summary>가구의 타일 열여섯, 가구의 레시피 넷(SO_Recipe_*), 꾸미기의 수치(SO_DecorSettings_Main)를 표의 값으로 다시 쓴다. 아이템 에셋이 먼저 있어야 한다.</summary>
         internal static void BuildDataAssets()
         {
             FurnitureSpec[] furniture = CreateFurniture();
@@ -335,6 +400,7 @@ namespace CatGames.CatVillage.Editor
         }
 
         // 규칙 4: 모든 가구는 사거나 만드는 길이 정확히 하나다. 재료는 요리가 아닌 수확물이고 가구는 재료가 아니다.
+        // 기념 가구는 둘 다 없다 (가게의 값도 레시피도 없다. 도감에서만 받는다).
         private static void ValidateRecipes(
             FurnitureSpec[] furniture, PlaceholderCooking.RecipeSpec[] recipes, PlaceholderFarming.ItemSpec[] items)
         {
@@ -352,6 +418,18 @@ namespace CatGames.CatVillage.Editor
                     {
                         recipeCount++;
                     }
+                }
+
+                if (furniture[i].IsTrophy)
+                {
+                    if (furniture[i].Price != TrophyPrice || recipeCount != 0)
+                    {
+                        throw Invalid(
+                            "기념 가구에 가게의 값이나 레시피가 있다: " + furniture[i].Id + " = 값 " + furniture[i].Price + ", 레시피 "
+                            + recipeCount);
+                    }
+
+                    continue;
                 }
 
                 int expected = furniture[i].Price == 0 ? 1 : 0;
@@ -560,7 +638,7 @@ namespace CatGames.CatVillage.Editor
             return DecorLayout.UnknownItem;
         }
 
-        // 규칙 8: 가구 여덟의 그림은 서로 다르고 집의 타일과 다르다 (그림을 메모리에만 그려 본다).
+        // 규칙 8: 가구 열여섯(기념 가구 포함)의 그림은 서로 다르고 집의 타일과 다르다 (그림을 메모리에만 그려 본다).
         // 진열대와 작업대의 타일은 그것이 놓이는 벽, 둘레의 다른 대상과 달라야 한다.
         private static void ValidateArt(FurnitureSpec[] furniture)
         {
@@ -652,12 +730,23 @@ namespace CatGames.CatVillage.Editor
 
         // 규칙 10: 파는 값. 재화가 불어나는 고리가 없다: 가게의 가구는 산 값의 절반, 만든 가구는 재료의 파는 값의 합의 절반(내림)이다.
         // 가구가 어느 레시피의 재료도 아니라는 것은 규칙 4 와 요리의 검증(재료는 수확물)이 지킨다.
+        // 기념 가구의 파는 값은 0 이다: 받았다는 것을 저장하지 않으므로, 값이 있으면 출하하고 다시 받아 재화를 불릴 수 있다.
         private static void ValidateSellPrices(
             FurnitureSpec[] furniture, PlaceholderCooking.RecipeSpec[] recipes, PlaceholderFarming.ItemSpec[] items)
         {
             for (int i = 0; i < furniture.Length; i++)
             {
                 FurnitureSpec spec = furniture[i];
+                if (spec.IsTrophy)
+                {
+                    if (spec.SellPrice != TrophySellPrice)
+                    {
+                        throw Invalid("기념 가구에 파는 값이 있다: " + spec.Id + " = " + spec.SellPrice);
+                    }
+
+                    continue;
+                }
+
                 if (spec.SellPrice < 1 || spec.SellPrice > PlaceholderFarming.MaxCoins)
                 {
                     throw Invalid(
@@ -1051,6 +1140,169 @@ namespace CatGames.CatVillage.Editor
                 });
         }
 
+        // 기념 가구: 갈색 받침(아래 다섯 줄) 위에 분류의 문양(8 × 8)이 놓인다. 문양의 a 는 분류의 색, w 는 밝은 색, o 는 테두리다.
+        // 문양의 줄 수나 길이가 틀리면 PaintRows 가 멈춘다.
+        private static Color32[] PaintTrophy(string[] emblemRows, Color32 accent)
+        {
+            var rows = new List<string>();
+            for (int i = 0; i < EmblemTopRowCount; i++)
+            {
+                rows.Add(EmblemTopRow);
+            }
+
+            for (int i = 0; i < emblemRows.Length; i++)
+            {
+                if (emblemRows[i].Length != EmblemSize)
+                {
+                    throw Invalid("기념 가구의 문양의 " + i + "번째 줄이 " + EmblemSize + " 칸이 아니다");
+                }
+
+                rows.Add(EmblemSideMargin + emblemRows[i] + EmblemSideMargin);
+            }
+
+            rows.Add("....oooooooo....");
+            rows.Add("....oppppppo....");
+            rows.Add("..oooooooooooo..");
+            rows.Add("..oddddddddddo..");
+            rows.Add("..oooooooooooo..");
+
+            return PlaceholderFarming.PaintRows(
+                "Furniture_Trophy", rows.ToArray(), "oawpd",
+                new[]
+                {
+                    PlaceholderFarming.CreateOutlineColor(), accent, new Color32(255, 250, 240, 255),
+                    new Color32(206, 164, 116, 255), new Color32(170, 120, 80, 255),
+                });
+        }
+
+        // 작물: 잎맥이 있는 잎 하나.
+        private static string[] CreateLeafEmblem()
+        {
+            return new[]
+            {
+                ".....aa.",
+                "...aaaa.",
+                "..aawaa.",
+                ".aawaaa.",
+                ".awaaaa.",
+                ".aaaaa..",
+                ".aaa....",
+                "o.......",
+            };
+        }
+
+        // 물고기: 왼쪽을 보는 물고기와 갈라진 꼬리.
+        private static string[] CreateFishEmblem()
+        {
+            return new[]
+            {
+                "........",
+                "..aaa..a",
+                ".aaaaaaa",
+                "awaaaaa.",
+                "aaaaaaaa",
+                ".aaaaa.a",
+                "..aaa...",
+                "........",
+            };
+        }
+
+        // 채집: 점이 박힌 갓과 밝은 대의 버섯.
+        private static string[] CreateMushroomEmblem()
+        {
+            return new[]
+            {
+                "..aaaa..",
+                ".aawaaa.",
+                "aaaaawaa",
+                "aawaaaaa",
+                "aaaaaaaa",
+                "..wwww..",
+                "..wwww..",
+                "..wwww..",
+            };
+        }
+
+        // 축산: 위가 좁은 달걀.
+        private static string[] CreateEggEmblem()
+        {
+            return new[]
+            {
+                "...oo...",
+                "..oaao..",
+                ".oawaao.",
+                ".oaaaao.",
+                "oaaaaaao",
+                "oaaaaaao",
+                ".oaaaao.",
+                "..oooo..",
+            };
+        }
+
+        // 요리: 김이 오르는 그릇.
+        private static string[] CreateBowlEmblem()
+        {
+            return new[]
+            {
+                "..w..w..",
+                "...w..w.",
+                "..w..w..",
+                "oooooooo",
+                "aaaaaaaa",
+                ".aaaaaa.",
+                ".aaaaaa.",
+                "..aaaa..",
+            };
+        }
+
+        // 가구: 옆에서 본 작은 의자.
+        private static string[] CreateChairEmblem()
+        {
+            return new[]
+            {
+                ".aa.....",
+                ".aa.....",
+                ".aa.....",
+                ".aa.....",
+                ".aaaaaa.",
+                ".aaaaaa.",
+                ".a....a.",
+                ".a....a.",
+            };
+        }
+
+        // 애완동물: 발가락 넷과 발바닥의 발자국.
+        private static string[] CreatePawEmblem()
+        {
+            return new[]
+            {
+                "..a..a..",
+                ".aa..aa.",
+                ".aa..aa.",
+                "a......a",
+                "a.aaaa.a",
+                "..aaaa..",
+                ".aaaaaa.",
+                ".aaaaaa.",
+            };
+        }
+
+        // 주민: 하트.
+        private static string[] CreateHeartEmblem()
+        {
+            return new[]
+            {
+                ".aa..aa.",
+                "aaaaaaaa",
+                "awaaaaaa",
+                "aaaaaaaa",
+                ".aaaaaa.",
+                "..aaaa..",
+                "...aa...",
+                "........",
+            };
+        }
+
         // 집 확장의 그림: 지붕이 있는 집과 오른쪽을 가리키는 화살표 (넓어진다).
         private static Color32[] PaintExpansionIcon()
         {
@@ -1086,12 +1338,13 @@ namespace CatGames.CatVillage.Editor
         /// <summary>가구의 표의 한 줄.</summary>
         internal readonly struct FurnitureSpec
         {
-            internal FurnitureSpec(string id, bool isWalkable, int price, int sellPrice)
+            internal FurnitureSpec(string id, bool isWalkable, int price, int sellPrice, bool isTrophy = false)
             {
                 Id = id;
                 IsWalkable = isWalkable;
                 Price = price;
                 SellPrice = sellPrice;
+                IsTrophy = isTrophy;
             }
 
             internal string Id { get; }
@@ -1104,6 +1357,9 @@ namespace CatGames.CatVillage.Editor
 
             /// <summary>출하해서 파는 값 (아이템의 파는 값).</summary>
             internal int SellPrice { get; }
+
+            /// <summary>도감의 기념 가구면 true. 가게의 값도 레시피도 파는 값도 없다.</summary>
+            internal bool IsTrophy { get; }
         }
     }
 }

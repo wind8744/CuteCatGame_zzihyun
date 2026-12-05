@@ -295,18 +295,20 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator Claim_WithoutTrophy_IsHidden()
+        public IEnumerator Claim_IncompleteTabs_AreLocked()
         {
+            // 빈 도감이다. 어느 분류도 다 차지 않았고 기념 가구를 갖고 있지도 않다.
             yield return LoadHome(true, _homeFloor, null);
             yield return OpenAlmanac();
 
-            for (int tab = 0; tab < PlayModeTestHelpers.AlmanacItemTabCount; tab++)
+            for (int tab = 0; tab < TabCount; tab++)
             {
                 yield return ClickAlmanacTab(tab);
 
-                Assert.AreEqual(AlmanacClaimState.Hidden, AlmanacWindow.ClaimState, "기념 가구가 없는 탭의 받기: " + Text(tab));
-                Assert.IsFalse(AlmanacWindow.IsClaimEnabled, "기념 가구가 없는데 받기가 켜져 있다: " + Text(tab));
-                Assert.IsTrue(AlmanacWindow.TrophySprite == null, "기념 가구가 없는데 그림이 있다: " + Text(tab));
+                Assert.AreEqual(tab, AlmanacWindow.SelectedTab, "탭으로 넘어가지 않았다: " + Text(tab));
+                Assert.AreEqual(AlmanacClaimState.Locked, AlmanacWindow.ClaimState, "덜 찬 탭의 받기: " + Text(tab));
+                Assert.IsFalse(AlmanacWindow.IsClaimEnabled, "덜 찼는데 받기가 켜져 있다: " + Text(tab));
+                Assert.IsTrue(AlmanacWindow.TrophySprite != null, "탭에 기념 가구의 그림이 없다: " + Text(tab));
             }
 
             yield return CloseAlmanac();

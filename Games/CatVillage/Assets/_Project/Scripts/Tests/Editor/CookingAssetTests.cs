@@ -29,11 +29,11 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string ItemIconFilesFolder = "_Project/Art/Sprites/Items";
         private const string PngExtension = ".png";
 
-        // 카탈로그의 아이템 수와 요리가 놓인 자리 (가구 여덟의 바로 앞 여섯).
-        private const int ItemCount = 42;
+        // 카탈로그의 아이템 수와 요리가 놓인 자리 (가구 열여섯의 바로 앞 여섯. 가구는 기본 여덟과 도감의 기념 가구 여덟이다).
+        private const int ItemCount = 50;
         private const int FirstDishIndex = 28;
         private const int DishCount = 6;
-        private const int FurnitureCount = 8;
+        private const int FurnitureCount = 16;
         private const int DishMaxStack = 99;
 
         private const string FishSkewerId = "FishSkewer";
@@ -395,7 +395,7 @@ namespace CatGames.CatVillage.Editor.Tests
                 Assert.IsTrue(File.Exists(path), "그림 파일이 없다: " + path);
             }
 
-            // 카탈로그 마흔둘의 아이콘이 서로 다르다. 같은 그림이 둘이면 핫바와 요리 창에서 아이템을 구분할 수 없다.
+            // 카탈로그 쉰의 아이콘이 서로 다르다. 같은 그림이 둘이면 핫바와 요리 창에서 아이템을 구분할 수 없다.
             ItemCatalog catalog = LoadCatalog();
             var iconFiles = new List<string>();
             for (int i = 0; i < catalog.ItemCount; i++)

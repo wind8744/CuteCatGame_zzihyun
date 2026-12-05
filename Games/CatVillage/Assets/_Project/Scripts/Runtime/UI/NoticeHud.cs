@@ -9,7 +9,7 @@ using TMPro;
 namespace CatGames.CatVillage.UI
 {
     /// <summary>
-    /// 핫바 위에 잠깐 뜨는 안내. 가방이 가득 차 넣지 못했을 때(수확, 구매), 출하했을 때, 지금 계절에 심을 수 없는 씨앗을 썼을 때, 물고기를 잡았거나 놓쳤을 때, 요리를 만들었을 때, 먹었을 때, 비싼 요리를 먹기 전에 한 번 더 물을 때, 일을 맡겼을 때, 받는 상자의 것을 가방에 넣었을 때, 길이 막혀 가구를 놓지 못했을 때, 가구를 샀거나 만들었을 때, 애완동물에게 먹이를 주거나 골랐을 때, 도감의 새 항목을 처음 얻었을 때 글자를 보이고, 실제 시간으로 잰 뒤 숨긴다.
+    /// 핫바 위에 잠깐 뜨는 안내. 가방이 가득 차 넣지 못했을 때(수확, 구매), 출하했을 때, 지금 계절에 심을 수 없는 씨앗을 썼을 때, 물고기를 잡았거나 놓쳤을 때, 요리를 만들었을 때, 먹었을 때, 비싼 요리를 먹기 전에 한 번 더 물을 때, 일을 맡겼을 때, 받는 상자의 것을 가방에 넣었을 때, 길이 막혀 가구를 놓지 못했을 때, 가구를 샀거나 만들었을 때, 애완동물에게 먹이를 주거나 골랐을 때, 도감의 새 항목을 처음 얻었을 때, 도감의 기념 가구를 받았을 때 글자를 보이고, 실제 시간으로 잰 뒤 숨긴다.
     /// 이 컴포넌트는 늘 켜져 버스를 듣고, 글자가 든 판만 켰다 끈다.
     /// 새 항목의 안내만은 온 자리에서 띄우지 않는다. 기다리게 두었다가 판이 비었을 때 띄운다 (떠 있는 안내를 덮지 않는다).
     /// </summary>
@@ -49,6 +49,7 @@ namespace CatGames.CatVillage.UI
         private const string PetCountSeparator = "/";
         private const string NewEntryPrefix = "New: ";
         private const string NewEntryMoreSeparator = " +";
+        private const string KeepsakeText = "Got a keepsake!";
 
         // Update 가 한 프레임에 흘릴 수 있는 것은 안내 시간의 이만큼까지다. 프레임이 아무리 길어도 뜬 안내가 그려지기 전에 지나가지 않는다.
         private const float MaxFrameFraction = 0.5f;
@@ -99,6 +100,7 @@ namespace CatGames.CatVillage.UI
             _bus.Subscribe<HomeExpanded>(OnHomeExpanded);
             _bus.Subscribe<PetNotice>(OnPetNotice);
             _bus.Subscribe<AlmanacItemDiscovered>(OnAlmanacItemDiscovered);
+            _bus.Subscribe<AlmanacRewardClaimed>(OnAlmanacRewardClaimed);
         }
 
         private void Update()
@@ -128,6 +130,7 @@ namespace CatGames.CatVillage.UI
             _bus.Unsubscribe<HomeExpanded>(OnHomeExpanded);
             _bus.Unsubscribe<PetNotice>(OnPetNotice);
             _bus.Unsubscribe<AlmanacItemDiscovered>(OnAlmanacItemDiscovered);
+            _bus.Unsubscribe<AlmanacRewardClaimed>(OnAlmanacRewardClaimed);
         }
 
         /// <summary>
@@ -318,6 +321,11 @@ namespace CatGames.CatVillage.UI
                     Show(PetHeartsPrefix + CountText(message));
                     break;
             }
+        }
+
+        private void OnAlmanacRewardClaimed(AlmanacRewardClaimed message)
+        {
+            Show(KeepsakeText);
         }
 
         // 온 자리에서 띄우지 않는다. 기다리게만 두고 Advance 가 판이 비었을 때 띄운다. 빈 id 는 수에도 들지 않는다.
