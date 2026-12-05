@@ -412,11 +412,20 @@ namespace CatGames.CatVillage.Editor.Tests
                     }
 
                     // 시설을 탭하면 고양이는 그 바로 아래 칸에 선다. 그 칸이 비어 있어야 탭이 언제나 통한다.
+                    // 책장만은 앞 칸을 비워 두지 않는다. 대신 앞 칸의 좌우 이웃 둘이 비워 두는 칸이라 앞이 막혀도 대각에서 닿는다.
                     Interactable[] interactables = region.GetComponentsInChildren<Interactable>(true);
                     Assert.IsNotEmpty(interactables, prefabName + " 에 상호작용 대상이 없다");
                     foreach (Interactable interactable in interactables)
                     {
                         Vector2Int front = region.WorldToCell(interactable.transform.position) + Vector2Int.down;
+                        if (interactable is Bookshelf)
+                        {
+                            Assert.IsTrue(
+                                keepClear.Contains(front + Vector2Int.left) && keepClear.Contains(front + Vector2Int.right),
+                                prefabName + "/" + interactable.name + " 의 앞 칸의 좌우 이웃이 비워 두는 칸이 아니다: " + front);
+                            continue;
+                        }
+
                         Assert.IsTrue(
                             keepClear.Contains(front),
                             prefabName + "/" + interactable.name + " 의 앞 칸이 비워 두는 칸이 아니다: " + front);
@@ -692,7 +701,7 @@ namespace CatGames.CatVillage.Editor.Tests
             }
 
             Assert.AreEqual(FurnitureCount, tileFiles.Count);
-            string[] homeTiles = { "Floor", "InnerWall", "Bed", "Stove", "WorkBoard", "CraftTable" };
+            string[] homeTiles = { "Floor", "InnerWall", "Bed", "Stove", "WorkBoard", "CraftTable", "Bookshelf" };
             foreach (string name in homeTiles)
             {
                 tileFiles.Add(TileFile(name));
@@ -726,12 +735,12 @@ namespace CatGames.CatVillage.Editor.Tests
             AssertFilesDiffer(
                 new List<string> { TileFile("FurnitureStall"), TileFile("Wall"), TileFile("ShopStall"), TileFile("QuestBoard") });
 
-            // 작업대는 그것이 놓인 실내 벽, 같은 방의 화덕·일꾼 게시판·침대·바닥과 달라야 한다.
+            // 작업대는 그것이 놓인 실내 벽, 같은 방의 화덕·일꾼 게시판·침대·바닥·책장과 달라야 한다.
             AssertFilesDiffer(
                 new List<string>
                 {
                     TileFile("CraftTable"), TileFile("InnerWall"), TileFile("Stove"), TileFile("WorkBoard"), TileFile("Bed"),
-                    TileFile("Floor"),
+                    TileFile("Floor"), TileFile("Bookshelf"),
                 });
         }
 

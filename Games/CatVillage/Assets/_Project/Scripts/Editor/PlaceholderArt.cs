@@ -62,6 +62,7 @@ namespace CatGames.CatVillage.Editor
                 WorkBoard = CreateTile("WorkBoard", PaintWorkBoard()),
                 FurnitureStall = CreateTile("FurnitureStall", PaintFurnitureStall()),
                 CraftTable = CreateTile("CraftTable", PaintCraftTable()),
+                Bookshelf = CreateTile("Bookshelf", PaintBookshelf()),
             };
         }
 
@@ -780,6 +781,63 @@ namespace CatGames.CatVillage.Editor
         }
 
         /// <summary>
+        /// 책장. 집의 실내 벽 자리에 놓이므로 바탕은 실내 벽이다. 갈색 틀에 가로 선반 둘, 선반마다 색이 다른 책등이 꽂혀 있다.
+        /// 나무의 색은 작업대와 같다.
+        /// </summary>
+        internal static Color32[] PaintBookshelf()
+        {
+            var frame = new Color32(140, 96, 60, 255);
+            var shelf = new Color32(160, 116, 80, 255);
+            var back = new Color32(206, 164, 116, 255);
+            var red = new Color32(220, 96, 80, 255);
+            var blue = new Color32(96, 140, 210, 255);
+            var green = new Color32(110, 180, 110, 255);
+            var yellow = new Color32(240, 200, 90, 255);
+            var purple = new Color32(160, 120, 200, 255);
+            Color32[] upperBooks = { red, blue, yellow, green, purple };
+            Color32[] lowerBooks = { green, purple, red, yellow, blue };
+            Color32[] pixels = PaintInnerWall();
+
+            // 틀과 뒤판: 2~13 열, 1~14 줄.
+            for (int y = 1; y <= 14; y++)
+            {
+                for (int x = 2; x <= 13; x++)
+                {
+                    bool isFrame = x == 2 || x == 13 || y == 1 || y == 14;
+                    SetPixel(pixels, x, y, isFrame ? frame : back);
+                }
+            }
+
+            // 가운데 선반.
+            for (int x = 3; x <= 12; x++)
+            {
+                SetPixel(pixels, x, 7, shelf);
+            }
+
+            // 책등: 두 칸 폭의 책 다섯 권씩. 윗칸의 넷째 책과 아랫칸의 둘째 책은 한 칸 낮다.
+            for (int book = 0; book < upperBooks.Length; book++)
+            {
+                int left = 3 + book * 2;
+                int upperTop = book == 3 ? 12 : 13;
+                int lowerTop = book == 1 ? 5 : 6;
+                for (int x = left; x <= left + 1; x++)
+                {
+                    for (int y = 8; y <= upperTop; y++)
+                    {
+                        SetPixel(pixels, x, y, upperBooks[book]);
+                    }
+
+                    for (int y = 2; y <= lowerTop; y++)
+                    {
+                        SetPixel(pixels, x, y, lowerBooks[book]);
+                    }
+                }
+            }
+
+            return pixels;
+        }
+
+        /// <summary>
         /// 닫힌 문. 포털의 바닥을 완전히 덮으므로 바탕은 봄의 풀 색이다 (불투명). 갈색 널빤지 둘이 X 자로 길을 막고 있다.
         /// 문이 열리면 이 타일이 치워지고 밑의 포털 타일이 보인다.
         /// </summary>
@@ -925,6 +983,7 @@ namespace CatGames.CatVillage.Editor
             public Tile WorkBoard { get; set; }
             public Tile FurnitureStall { get; set; }
             public Tile CraftTable { get; set; }
+            public Tile Bookshelf { get; set; }
         }
     }
 }

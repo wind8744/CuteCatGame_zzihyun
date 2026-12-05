@@ -496,6 +496,15 @@ namespace CatGames.CatVillage.Editor
                 throw Invalid("두 집의 문 칸이 다르다: " + CellText(door) + ", " + CellText(expandedDoor));
             }
 
+            // 책장은 두 집의 같은 칸에 있다 (수는 PlaceholderRegions.Validate 가 본다).
+            Vector2Int bookshelf = PlaceholderRegions.FindMarkerCells(home, PlaceholderRegions.MarkerKind.Bookshelf)[0];
+            Vector2Int expandedBookshelf =
+                PlaceholderRegions.FindMarkerCells(expandedHome, PlaceholderRegions.MarkerKind.Bookshelf)[0];
+            if (bookshelf != expandedBookshelf)
+            {
+                throw Invalid("두 집의 책장 칸이 다르다: " + CellText(bookshelf) + ", " + CellText(expandedBookshelf));
+            }
+
             int expandedWidth = expandedHome.Rows[0].Length;
             if (expandedWidth > MaxExpandedMapWidth)
             {
@@ -576,6 +585,8 @@ namespace CatGames.CatVillage.Editor
             paintings.Add(PlaceholderArt.PaintWorkBoard());
             names.Add("CraftTable");
             paintings.Add(PlaceholderArt.PaintCraftTable());
+            names.Add("Bookshelf");
+            paintings.Add(PlaceholderArt.PaintBookshelf());
 
             for (int i = 0; i < furnitureCount; i++)
             {

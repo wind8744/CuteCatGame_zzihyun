@@ -1,8 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using UnityEditor;
+using UnityEngine;
 using CatGames.CatVillage.Data;
+using CatGames.CatVillage.Gameplay;
 using NUnit.Framework;
 using Object = UnityEngine.Object;
 
@@ -35,6 +38,31 @@ namespace CatGames.CatVillage.Editor.Tests
         private const int ProduceCount = 25;
         private const int ToolCount = 3;
         private const int SeedCount = 6;
+
+        // 책장: 집의 두 프리팹의 같은 칸에 하나씩 있다. 앞 칸은 가구를 놓을 수 있는 칸이다.
+        private const string DecorSettingsAssetPath = DataFolder + "/SO_DecorSettings_Main.asset";
+        private const string EnvironmentPrefabFolder = "Assets/_Project/Prefabs/Environment";
+        private const string RegionPrefabPrefix = EnvironmentPrefabFolder + "/P_Region_";
+        private const string RegionPrefabFilter = "P_Region_ t:Prefab";
+        private const string PrefabExtension = ".prefab";
+        private const string HomeName = "Home";
+        private const string HomeLargeName = "HomeLarge";
+        private const string InteractablesName = "Interactables";
+        private const int BookshelfCellX = 3;
+        private const int BookshelfCellY = 6;
+        private const int MinOtherRegions = 3;
+
+        // 책장을 놓아도 그대로인 수: 비워 두는 칸, 처음 집과 넓힌 집의 바닥.
+        private const int KeepClearCount = 6;
+        private const int BaseFloorCount = 35;
+        private const int LargeFloorCount = 55;
+
+        // Application.dataPath 아래의 타일 그림.
+        private const string TileSpriteFilesFolder = "_Project/Art/Sprites/Tiles";
+        private const string TileSpriteNamePrefix = "SPR_Tile_";
+        private const string FurnitureTilePrefix = "Furniture";
+        private const string BookshelfTileName = "Bookshelf";
+        private const string PngExtension = ".png";
 
         private const char FirstPrintableAscii = ' ';
         private const char LastPrintableAscii = '~';
@@ -260,6 +288,116 @@ namespace CatGames.CatVillage.Editor.Tests
             Assert.Throws<ArgumentOutOfRangeException>(() => settings.GetPet(settings.PetCount));
         }
 
+        [Test]
+        public void Home_Bookshelf_IsAtSameCellInBothHomes()
+        {
+            var expected = new Vector2Int(BookshelfCellX, BookshelfCellY);
+            string[] prefabNames = { HomeName, HomeLargeName };
+
+            foreach (string prefabName in prefabNames)
+            {
+                Region region = InstantiateRegionPrefab(prefabName);
+                try
+                {
+                    Transform interactables = region.transform.Find(InteractablesName);
+                    Assert.IsTrue(interactables != null, prefabName + " 에 오브젝트가 없다: " + InteractablesName);
+
+                    Bookshelf[] bookshelves = interactables.GetComponentsInChildren<Bookshelf>(true);
+                    Assert.AreEqual(1, bookshelves.Length, prefabName + " 의 " + InteractablesName + " 아래 책장의 수");
+                    Assert.AreEqual(1, region.GetComponentsInChildren<Bookshelf>(true).Length, prefabName + " 의 책장의 수");
+                    Assert.AreEqual(
+                        expected, region.WorldToCell(bookshelves[0].transform.position), prefabName + " 의 책장의 칸");
+                    Assert.IsFalse(region.WalkGrid.IsWalkable(expected), prefabName + " 의 책장 칸을 걸을 수 있다");
+                }
+                finally
+                {
+                    Object.DestroyImmediate(region.gameObject);
+                }
+            }
+        }
+
+        [Test]
+        public void Home_Bookshelf_HasKeepClearNeighbor()
+        {
+            var bookshelf = new Vector2Int(BookshelfCellX, BookshelfCellY);
+            Vector2Int front = bookshelf + Vector2Int.down;
+            HashSet<Vector2Int> keepClear = CollectKeepClear(LoadDecorSettings());
+
+            // 앞 칸은 가구를 놓을 수 있다. 그 칸이 막혀도 닿도록 여덟 이웃 가운데 비워 두는 칸이 있어야 한다.
+            int neighbors = 0;
+            for (int dy = -1; dy <= 1; dy++)
+            {
+                for (int dx = -1; dx <= 1; dx++)
+                {
+                    var cell = new Vector2Int(bookshelf.x + dx, bookshelf.y + dy);
+                    if (cell != bookshelf && keepClear.Contains(cell))
+                    {
+                        neighbors++;
+                    }
+                }
+            }
+
+            Assert.GreaterOrEqual(neighbors, 1, "책장의 이웃에 비워 두는 칸이 없다");
+            Assert.IsTrue(keepClear.Contains(front + Vector2Int.left), "책장의 왼쪽 아래 칸이 비워 두는 칸이 아니다");
+            Assert.IsTrue(keepClear.Contains(front + Vector2Int.right), "책장의 오른쪽 아래 칸이 비워 두는 칸이 아니다");
+            Assert.IsFalse(keepClear.Contains(front), "책장의 앞 칸이 비워 두는 칸이다 (가구를 놓을 수 있어야 한다)");
+        }
+
+        [Test]
+        public void OtherRegions_HaveNoBookshelf()
+        {
+            string[] guids = AssetDatabase.FindAssets(RegionPrefabFilter, new[] { EnvironmentPrefabFolder });
+            int checkedCount = 0;
+
+            foreach (string guid in guids)
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                if (path == RegionPrefabPrefix + HomeName + PrefabExtension
+                    || path == RegionPrefabPrefix + HomeLargeName + PrefabExtension)
+                {
+                    continue;
+                }
+
+                var prefab = AssetDatabase.LoadAssetAtPath<Region>(path);
+                Assert.IsTrue(prefab != null, "지역 프리팹이 아니다: " + path);
+                Assert.IsEmpty(prefab.GetComponentsInChildren<Bookshelf>(true), "집이 아닌 지역에 책장이 있다: " + path);
+                checkedCount++;
+            }
+
+            Assert.GreaterOrEqual(checkedCount, MinOtherRegions, "집이 아닌 지역 프리팹을 찾지 못했다");
+        }
+
+        [Test]
+        public void Home_KeepClearAndFloorCounts_AreUnchanged()
+        {
+            DecorSettings settings = LoadDecorSettings();
+
+            // 책장은 벽 칸에 놓였다. 비워 두는 칸도, 가구를 놓는 바닥도 늘거나 줄지 않는다.
+            Assert.AreEqual(KeepClearCount, settings.KeepClearCellCount, "비워 두는 칸의 수");
+            Assert.AreEqual(KeepClearCount, CollectKeepClear(settings).Count, "비워 두는 칸이 겹친다");
+            Assert.AreEqual(BaseFloorCount, settings.GetFloorCellCount(DecorSettings.BaseLevel), "처음 집의 바닥");
+            Assert.AreEqual(LargeFloorCount, settings.GetFloorCellCount(DecorSettings.ExpandedLevel), "넓힌 집의 바닥");
+        }
+
+        [Test]
+        public void Art_BookshelfTile_DiffersFromHomeTiles()
+        {
+            // 책장이 집의 다른 타일이나 놓인 가구로 보이지 않는다. 같은 픽셀과 같은 임포트 설정이면 PNG 의 바이트가 같다.
+            string[] homeTiles = { "Floor", "InnerWall", "Bed", "Stove", "WorkBoard", "CraftTable" };
+            var others = new List<string>(homeTiles);
+            foreach (string id in BaseFurnitureIds())
+            {
+                others.Add(FurnitureTilePrefix + id);
+            }
+
+            string bookshelf = Convert.ToBase64String(ReadTileFile(BookshelfTileName));
+            foreach (string name in others)
+            {
+                Assert.AreNotEqual(
+                    bookshelf, Convert.ToBase64String(ReadTileFile(name)), "책장의 그림이 다른 타일과 같다: " + name);
+            }
+        }
+
         // 분류의 표 (명세 5.1절). 제목의 순서가 탭의 순서다.
         private static string[] CategoryTitles()
         {
@@ -337,6 +475,39 @@ namespace CatGames.CatVillage.Editor.Tests
             var asset = AssetDatabase.LoadAssetAtPath<T>(path);
             Assert.IsTrue(asset != null, "에셋이 없다: " + path);
             return asset;
+        }
+
+        private static HashSet<Vector2Int> CollectKeepClear(DecorSettings settings)
+        {
+            var cells = new HashSet<Vector2Int>();
+            for (int i = 0; i < settings.KeepClearCellCount; i++)
+            {
+                cells.Add(settings.GetKeepClearCell(i));
+            }
+
+            return cells;
+        }
+
+        private static byte[] ReadTileFile(string tileName)
+        {
+            string path = Path.Combine(
+                Application.dataPath, TileSpriteFilesFolder, TileSpriteNamePrefix + tileName + PngExtension);
+            Assert.IsTrue(File.Exists(path), "그림 파일이 없다: " + path);
+            return File.ReadAllBytes(path);
+        }
+
+        // 돌려준 지역은 부른 쪽이 finally 에서 지운다.
+        private static Region InstantiateRegionPrefab(string name)
+        {
+            string path = RegionPrefabPrefix + name + PrefabExtension;
+            var prefab = AssetDatabase.LoadAssetAtPath<Region>(path);
+            Assert.IsTrue(prefab != null, "에셋이 없다: " + path);
+            return Object.Instantiate(prefab);
+        }
+
+        private static DecorSettings LoadDecorSettings()
+        {
+            return LoadAsset<DecorSettings>(DecorSettingsAssetPath);
         }
 
         private static AlmanacSettings LoadSettings()
