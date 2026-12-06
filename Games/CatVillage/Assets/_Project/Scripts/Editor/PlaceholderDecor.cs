@@ -73,6 +73,22 @@ namespace CatGames.CatVillage.Editor
         private const int TrophyPrice = 0;
         private const int TrophySellPrice = 0;
 
+        // 축제의 가게에서 표로만 얻는 축제 가구. 계절마다 둘이고 (봄, 여름, 가을, 겨울의 순서) 사지도 만들지도 못한다.
+        private const string TulipVaseId = "TulipVase";
+        private const string FlowerArchId = "FlowerArch";
+        private const string ShellChimeId = "ShellChime";
+        private const string FishFlagId = "FishFlag";
+        private const string AcornBasketId = "AcornBasket";
+        private const string LeafLampId = "LeafLamp";
+        private const string IceLanternId = "IceLantern";
+        private const string SnowCatId = "SnowCat";
+
+        /// <summary>축제 가구의 가게 값: 가구 진열대에서 팔지 않는다.</summary>
+        internal const int FestivalPrice = 0;
+
+        /// <summary>축제 가구의 파는 값: 표가 재화로 새지 않는다.</summary>
+        internal const int FestivalSellPrice = 0;
+
         // 기념 가구의 그림: 문양은 한 변이 여덟 칸이고 가운데에 놓인다. 위의 세 줄은 비고 아래 다섯 줄은 받침이다.
         private const int EmblemSize = 8;
         private const string EmblemTopRow = "................";
@@ -87,7 +103,8 @@ namespace CatGames.CatVillage.Editor
         /// id 는 저장 파일에 들어가므로 바꾸지 않는다. 지우지 않고 끝에만 붙인다 (지우면 저장의 그 조각이 버려진다).
         /// 파는 값은 가게의 가구면 산 값의 절반, 만든 가구면 재료의 파는 값의 합의 절반(내림)이다. 글자로 적어 두고 검증이 식과 견준다
         /// (아이템 표가 이 표를 읽으므로 재료의 값에서 계산해 넣으면 두 표가 서로를 부른다).
-        /// 끝의 여덟은 도감의 기념 가구다 (도감의 분류의 순서). 가게의 값도 레시피도 파는 값도 없고 도감에서만 받는다.
+        /// 기본 가구 여덟의 뒤 여덟은 도감의 기념 가구다 (도감의 분류의 순서). 가게의 값도 레시피도 파는 값도 없고 도감에서만 받는다.
+        /// 끝의 여덟은 축제 가구다 (계절의 순서로 둘씩). 가게의 값도 레시피도 파는 값도 없고 축제의 가게에서 표로만 얻는다.
         /// </summary>
         internal static FurnitureSpec[] CreateFurniture()
         {
@@ -109,6 +126,14 @@ namespace CatGames.CatVillage.Editor
                 new FurnitureSpec(TrophyFurnitureId, false, TrophyPrice, TrophySellPrice, true),
                 new FurnitureSpec(TrophyPetsId, false, TrophyPrice, TrophySellPrice, true),
                 new FurnitureSpec(TrophyResidentsId, false, TrophyPrice, TrophySellPrice, true),
+                new FurnitureSpec(TulipVaseId, false, FestivalPrice, FestivalSellPrice, false, true),
+                new FurnitureSpec(FlowerArchId, false, FestivalPrice, FestivalSellPrice, false, true),
+                new FurnitureSpec(ShellChimeId, false, FestivalPrice, FestivalSellPrice, false, true),
+                new FurnitureSpec(FishFlagId, false, FestivalPrice, FestivalSellPrice, false, true),
+                new FurnitureSpec(AcornBasketId, false, FestivalPrice, FestivalSellPrice, false, true),
+                new FurnitureSpec(LeafLampId, false, FestivalPrice, FestivalSellPrice, false, true),
+                new FurnitureSpec(IceLanternId, false, FestivalPrice, FestivalSellPrice, false, true),
+                new FurnitureSpec(SnowCatId, false, FestivalPrice, FestivalSellPrice, false, true),
             };
         }
 
@@ -167,6 +192,26 @@ namespace CatGames.CatVillage.Editor
             return false;
         }
 
+        /// <summary>그 아이템이 축제 가구면 true. id 가 없거나 모르는 id 면 false.</summary>
+        internal static bool IsFestival(string itemId)
+        {
+            if (string.IsNullOrEmpty(itemId))
+            {
+                return false;
+            }
+
+            FurnitureSpec[] furniture = CreateFurniture();
+            for (int i = 0; i < furniture.Length; i++)
+            {
+                if (furniture[i].Id == itemId)
+                {
+                    return furniture[i].IsFestival;
+                }
+            }
+
+            return false;
+        }
+
         /// <summary>그 가구의 그림 (16 × 16). 아이콘과 타일이 함께 쓴다. 모르는 id 면 InvalidOperationException.</summary>
         internal static Color32[] PaintPicture(string itemId)
         {
@@ -204,6 +249,22 @@ namespace CatGames.CatVillage.Editor
                     return PaintTrophy(CreatePawEmblem(), new Color32(196, 160, 230, 255));
                 case TrophyResidentsId:
                     return PaintTrophy(CreateHeartEmblem(), new Color32(255, 150, 170, 255));
+                case TulipVaseId:
+                    return PaintTulipVase();
+                case FlowerArchId:
+                    return PaintFlowerArch();
+                case ShellChimeId:
+                    return PaintShellChime();
+                case FishFlagId:
+                    return PaintFishFlag();
+                case AcornBasketId:
+                    return PaintAcornBasket();
+                case LeafLampId:
+                    return PaintLeafLamp();
+                case IceLanternId:
+                    return PaintIceLantern();
+                case SnowCatId:
+                    return PaintSnowCat();
                 default:
                     throw Invalid("가구가 아닌 아이템의 그림을 그릴 수 없다: " + itemId);
             }
@@ -364,6 +425,15 @@ namespace CatGames.CatVillage.Editor
                     throw Invalid("아이템 표의 가구가 가구의 표에 없다: " + items[i].Id);
                 }
             }
+
+            // 기념 가구는 도감에서, 축제 가구는 축제의 가게에서 받는다. 한 줄이 둘 다일 수 없다.
+            for (int i = 0; i < furniture.Length; i++)
+            {
+                if (furniture[i].IsTrophy && furniture[i].IsFestival)
+                {
+                    throw Invalid("가구가 기념 가구이면서 축제 가구다: " + furniture[i].Id);
+                }
+            }
         }
 
         // 규칙 3: 가게의 값은 창의 네 자리 안이고, 값이 있는 가구는 확장의 줄 하나를 남기고 창에 들어간다. 절반이 나머지 없이 떨어진다.
@@ -420,12 +490,12 @@ namespace CatGames.CatVillage.Editor
                     }
                 }
 
-                if (furniture[i].IsTrophy)
+                if (furniture[i].IsReward)
                 {
                     if (furniture[i].Price != TrophyPrice || recipeCount != 0)
                     {
                         throw Invalid(
-                            "기념 가구에 가게의 값이나 레시피가 있다: " + furniture[i].Id + " = 값 " + furniture[i].Price + ", 레시피 "
+                            "기념·축제 가구에 가게의 값이나 레시피가 있다: " + furniture[i].Id + " = 값 " + furniture[i].Price + ", 레시피 "
                             + recipeCount);
                     }
 
@@ -737,11 +807,11 @@ namespace CatGames.CatVillage.Editor
             for (int i = 0; i < furniture.Length; i++)
             {
                 FurnitureSpec spec = furniture[i];
-                if (spec.IsTrophy)
+                if (spec.IsReward)
                 {
                     if (spec.SellPrice != TrophySellPrice)
                     {
-                        throw Invalid("기념 가구에 파는 값이 있다: " + spec.Id + " = " + spec.SellPrice);
+                        throw Invalid("기념·축제 가구에 파는 값이 있다: " + spec.Id + " = " + spec.SellPrice);
                     }
 
                     continue;
@@ -1303,6 +1373,227 @@ namespace CatGames.CatVillage.Editor
             };
         }
 
+        // 튤립 꽃병: 흰 꽃병에 분홍 튤립 두 송이가 꽂혀 있다.
+        private static Color32[] PaintTulipVase()
+        {
+            string[] rows =
+            {
+                "................",
+                "....oo....oo....",
+                "...oaao..oaao...",
+                "...oaaaooaaao...",
+                "...oaaaaaaaao...",
+                "....oaaooaao....",
+                ".....oo..oo.....",
+                "......og.go.....",
+                "......ogggo.....",
+                ".....oooooo.....",
+                "....owwwwwwo....",
+                "....owwppwwo....",
+                "....owwppwwo....",
+                "....owwwwwwo....",
+                ".....oooooo.....",
+                "................",
+            };
+
+            return PaintFestival(TulipVaseId, rows, new Color32(255, 150, 170, 255));
+        }
+
+        // 꽃 아치: 꽃이 박힌 초록 덩굴이 두 기둥 위로 둥글게 이어진다.
+        private static Color32[] PaintFlowerArch()
+        {
+            string[] rows =
+            {
+                "....oooooooo....",
+                "..ooaggagggaoo..",
+                ".oggagggaggggao.",
+                ".oagoooooooogao.",
+                "ogaoo......oogao",
+                "oggo........oggo",
+                "oaggo......oggao",
+                "oggo........oago",
+                "oago........oggo",
+                "oggo........oggo",
+                "oaggo......ogago",
+                "oggo........oggo",
+                "oggo........oago",
+                "oppo........oppo",
+                "oddo........oddo",
+                "oooo........oooo",
+            };
+
+            return PaintFestival(FlowerArchId, rows, new Color32(255, 150, 170, 255));
+        }
+
+        // 조개 풍경: 나무 막대에 조개 넷이 줄에 매달려 있다.
+        private static Color32[] PaintShellChime()
+        {
+            string[] rows =
+            {
+                "....oooooooo....",
+                "....oppppppo....",
+                "....oooooooo....",
+                ".....o..o..o....",
+                ".....o..o..o....",
+                "....owo.o.owo...",
+                "...owawoo.oawo..",
+                "...owwwooo.owo..",
+                "....ooo.owo.o...",
+                ".......owawo....",
+                ".......owwwo....",
+                "........ooo.....",
+                "................",
+                "................",
+                "................",
+                "................",
+            };
+
+            return PaintFestival(ShellChimeId, rows, new Color32(150, 206, 240, 255));
+        }
+
+        // 물고기 깃발: 장대에 물고기 모양의 깃발 둘이 위아래로 걸려 있다.
+        private static Color32[] PaintFishFlag()
+        {
+            string[] rows =
+            {
+                ".oo.............",
+                ".odo.ooooooo....",
+                ".odooaaaaaaaoo..",
+                ".odoawoaaaaaaoo.",
+                ".odoaaaaawaaao..",
+                ".odo.ooooooooo..",
+                ".odo.ooooooo....",
+                ".odoowwwwwwwoo..",
+                ".odoowowwwwwwoo.",
+                ".odoowwwwawwwo..",
+                ".odo.ooooooooo..",
+                ".odo............",
+                ".odo............",
+                ".odo............",
+                "oodoo...........",
+                "oooooo..........",
+            };
+
+            return PaintFestival(FishFlagId, rows, new Color32(150, 206, 240, 255));
+        }
+
+        // 도토리 바구니: 엮은 바구니에 도토리 둘이 담겨 있다.
+        private static Color32[] PaintAcornBasket()
+        {
+            string[] rows =
+            {
+                "................",
+                "................",
+                ".....oo..oo.....",
+                "....oddooddo....",
+                "...oddddodddo...",
+                "...oaaaooaaao...",
+                "...oaaaaoaaao...",
+                "..oooooooooooo..",
+                "..oppppppppppo..",
+                "..opdpdpdpdpdo..",
+                "..odpdpdpdpdpo..",
+                "..opdpdpdpdpdo..",
+                "..odpdpdpdpdpo..",
+                "...oppppppppo...",
+                "....oooooooo....",
+                "................",
+            };
+
+            return PaintFestival(AcornBasketId, rows, new Color32(226, 186, 136, 255));
+        }
+
+        // 단풍 등: 단풍잎 모양의 갓 아래에 가는 기둥과 받침이 있다.
+        private static Color32[] PaintLeafLamp()
+        {
+            string[] rows =
+            {
+                ".......oo.......",
+                "......oaao......",
+                ".....oaaaao.....",
+                "....oaawwaao....",
+                "...oaawwwwaao...",
+                "...oaawwwwaao...",
+                "....oaawwaao....",
+                ".....oaaaao.....",
+                "......oooo......",
+                ".......dd.......",
+                ".......dd.......",
+                ".......dd.......",
+                ".......dd.......",
+                ".....oddddo.....",
+                "....oddddddo....",
+                "....oooooooo....",
+            };
+
+            return PaintFestival(LeafLampId, rows, new Color32(246, 170, 90, 255));
+        }
+
+        // 얼음 등: 얼음 덮개 안에 불빛이 있고 아래에 얼음 받침이 있다.
+        private static Color32[] PaintIceLantern()
+        {
+            string[] rows =
+            {
+                "................",
+                "......oooo......",
+                ".....oaaaao.....",
+                "....oooooooo....",
+                "....oawwwwao....",
+                "....oawppwao....",
+                "....oawppwao....",
+                "....oawppwao....",
+                "....oawwwwao....",
+                "....oooooooo....",
+                ".....oaaaao.....",
+                "....oaaaaaao....",
+                "....oooooooo....",
+                "................",
+                "................",
+                "................",
+            };
+
+            return PaintFestival(IceLanternId, rows, new Color32(150, 206, 240, 255));
+        }
+
+        // 눈고양이: 눈으로 빚은 고양이. 귀 둘과 목도리가 있다 (로스터의 고양이가 아니라 장식이다).
+        private static Color32[] PaintSnowCat()
+        {
+            string[] rows =
+            {
+                "................",
+                "....oo....oo....",
+                "...owwo..owwo...",
+                "...owwwoowwwo...",
+                "...owwwwwwwwo...",
+                "...owowwwwowo...",
+                "...owwwwaawwo...",
+                "....owwwwwwo....",
+                "...oaaaaaaaao...",
+                "..owwwwwwwwwwo..",
+                "..owwwwowwwwwo..",
+                "..owwwwwwwwwwo..",
+                "..owwwwowwwwwo..",
+                "..owwwwwwwwwwo..",
+                "...oooooooooo...",
+                "................",
+            };
+
+            return PaintFestival(SnowCatId, rows, new Color32(226, 120, 110, 255));
+        }
+
+        // 축제 가구의 공통 색: o 테두리, w 밝은 색, p 밝은 나무, d 짙은 나무, g 잎. a 는 가구마다 다르다.
+        private static Color32[] PaintFestival(string itemId, string[] rows, Color32 accent)
+        {
+            return PlaceholderFarming.PaintRows(
+                "Furniture_" + itemId, rows, "owpdga",
+                new[]
+                {
+                    PlaceholderFarming.CreateOutlineColor(), new Color32(255, 250, 240, 255),
+                    new Color32(206, 164, 116, 255), new Color32(170, 120, 80, 255), new Color32(110, 190, 120, 255),
+                    accent,
+                });
+        }
+
         // 집 확장의 그림: 지붕이 있는 집과 오른쪽을 가리키는 화살표 (넓어진다).
         private static Color32[] PaintExpansionIcon()
         {
@@ -1338,13 +1629,15 @@ namespace CatGames.CatVillage.Editor
         /// <summary>가구의 표의 한 줄.</summary>
         internal readonly struct FurnitureSpec
         {
-            internal FurnitureSpec(string id, bool isWalkable, int price, int sellPrice, bool isTrophy = false)
+            internal FurnitureSpec(
+                string id, bool isWalkable, int price, int sellPrice, bool isTrophy = false, bool isFestival = false)
             {
                 Id = id;
                 IsWalkable = isWalkable;
                 Price = price;
                 SellPrice = sellPrice;
                 IsTrophy = isTrophy;
+                IsFestival = isFestival;
             }
 
             internal string Id { get; }
@@ -1360,6 +1653,12 @@ namespace CatGames.CatVillage.Editor
 
             /// <summary>도감의 기념 가구면 true. 가게의 값도 레시피도 파는 값도 없다.</summary>
             internal bool IsTrophy { get; }
+
+            /// <summary>축제 가구면 true. 가게의 값도 레시피도 파는 값도 없다 (축제의 가게에서 표로만 얻는다).</summary>
+            internal bool IsFestival { get; }
+
+            /// <summary>사지도 만들지도 팔지도 못하고 받기만 하는 가구 (기념 가구나 축제 가구).</summary>
+            internal bool IsReward => IsTrophy || IsFestival;
         }
     }
 }

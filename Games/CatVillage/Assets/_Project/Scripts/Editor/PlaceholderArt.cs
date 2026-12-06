@@ -19,6 +19,8 @@ namespace CatGames.CatVillage.Editor
         internal const string SoilWateredTilePath = TilesFolder + "/TILE_" + SoilWateredName + ".asset";
         internal const string ShippingBinTilePath = TilesFolder + "/TILE_" + ShippingBinName + ".asset";
         internal const string ShopStallTilePath = TilesFolder + "/TILE_" + ShopStallName + ".asset";
+        internal const string FestivalBoothClosedTilePath = TilesFolder + "/TILE_" + FestivalBoothClosedName + ".asset";
+        internal const string FestivalBoothOpenTilePath = TilesFolder + "/TILE_" + FestivalBoothOpenName + ".asset";
 
         /// <summary>임시 그림 한 변의 픽셀 수. 타일 한 칸이 한 유닛이다.</summary>
         internal const int TileSize = 16;
@@ -29,6 +31,8 @@ namespace CatGames.CatVillage.Editor
         private const string ShopStallName = "ShopStall";
         private const string QuestBoardName = "QuestBoard";
         private const string GateClosedName = "GateClosed";
+        private const string FestivalBoothClosedName = "FestivalBoothClosed";
+        private const string FestivalBoothOpenName = "FestivalBoothOpen";
 
         // 일꾼 게시판의 쪽지 한 변의 픽셀 수.
         private const int WorkNoteSize = 3;
@@ -61,6 +65,8 @@ namespace CatGames.CatVillage.Editor
                 Stove = CreateTile("Stove", PaintStove()),
                 WorkBoard = CreateTile("WorkBoard", PaintWorkBoard()),
                 FurnitureStall = CreateTile("FurnitureStall", PaintFurnitureStall()),
+                FestivalBoothClosed = CreateTile(FestivalBoothClosedName, PaintFestivalBoothClosed()),
+                FestivalBoothOpen = CreateTile(FestivalBoothOpenName, PaintFestivalBoothOpen()),
                 CraftTable = CreateTile("CraftTable", PaintCraftTable()),
                 Bookshelf = CreateTile("Bookshelf", PaintBookshelf()),
             };
@@ -686,6 +692,70 @@ namespace CatGames.CatVillage.Editor
             }
         }
 
+        /// <summary>닫힌 축제 부스. 집의 벽 자리에 놓인다. 나무 덧문 세 장이 내려와 있다.</summary>
+        internal static Color32[] PaintFestivalBoothClosed()
+        {
+            string[] rows =
+            {
+                "oooooooooooooooo",
+                "oddddddddddddddo",
+                "oddddddddddddddo",
+                "oooooooooooooooo",
+                "opppppppppppppdo",
+                "oppppppppppppppo",
+                "oooooooooooooooo",
+                "opppppppppppppdo",
+                "oppppppppppppppo",
+                "oooooooooooooooo",
+                "opppppppppppppdo",
+                "oppppppppppppppo",
+                "oooooooooooooooo",
+                "oddddddddddddddo",
+                "oddddddddddddddo",
+                "oooooooooooooooo",
+            };
+
+            return PaintFestivalBooth("FestivalBoothClosed", rows);
+        }
+
+        /// <summary>열린 축제 부스. 줄무늬 차양과 깃발 아래에 물건 둘이 놓인 진열대가 있다. 축제가 열린 동안만 닫힌 그림 대신 놓인다.</summary>
+        internal static Color32[] PaintFestivalBoothOpen()
+        {
+            string[] rows =
+            {
+                "oooooooooooooooo",
+                "oawawawawawawawo",
+                "oawawawawawawawo",
+                "owawawawawawawao",
+                ".o.oo.oo.oo.oo.o",
+                "oooooooooooooooo",
+                "owwwwwwwwwwwwwwo",
+                "owwoowwwwwwoowwo",
+                "owoaaowwwwoaaowo",
+                "owoaaowwwwoaaowo",
+                "owwoowwwwwwoowwo",
+                "oooooooooooooooo",
+                "oppppppppppppppo",
+                "opddddddddddddpo",
+                "oppppppppppppppo",
+                "oooooooooooooooo",
+            };
+
+            return PaintFestivalBooth("FestivalBoothOpen", rows);
+        }
+
+        // 부스의 색: o 테두리, p 밝은 나무, d 짙은 나무, w 밝은 색, a 차양과 물건의 분홍.
+        private static Color32[] PaintFestivalBooth(string name, string[] rows)
+        {
+            return PlaceholderFarming.PaintRows(
+                name, rows, "opdwa",
+                new[]
+                {
+                    PlaceholderFarming.CreateOutlineColor(), new Color32(206, 164, 116, 255),
+                    new Color32(170, 120, 80, 255), new Color32(255, 250, 240, 255), new Color32(255, 150, 170, 255),
+                });
+        }
+
         /// <summary>
         /// 가구 진열대. 집의 벽 자리에 놓이므로 바탕은 벽이다. 벽에 붙은 선반 두 단에 작은 가구(의자, 화분, 깔개, 쿠션)가 놓여 있다.
         /// </summary>
@@ -982,6 +1052,8 @@ namespace CatGames.CatVillage.Editor
             public Tile Stove { get; set; }
             public Tile WorkBoard { get; set; }
             public Tile FurnitureStall { get; set; }
+            public Tile FestivalBoothClosed { get; set; }
+            public Tile FestivalBoothOpen { get; set; }
             public Tile CraftTable { get; set; }
             public Tile Bookshelf { get; set; }
         }

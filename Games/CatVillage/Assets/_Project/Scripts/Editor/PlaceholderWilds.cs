@@ -34,7 +34,7 @@ namespace CatGames.CatVillage.Editor
         internal const float AlertOffsetY = 0.75f;
 
         // 낚시와 채집의 수치 (SO_WildSettings_Main). 빌더를 쓰는 동안은 에셋이 아니라 이 상수가 원본이다.
-        private const int Seed = 612;
+        internal const int Seed = 612;
         private const int ForageAppearPercent = 60;
         private const float MinWaitSeconds = 4f;
         private const float MaxWaitSeconds = 10f;

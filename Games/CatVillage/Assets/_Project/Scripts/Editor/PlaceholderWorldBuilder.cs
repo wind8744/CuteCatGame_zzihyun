@@ -45,7 +45,7 @@ namespace CatGames.CatVillage.Editor
         internal const int WakeMinute = 360;
         internal const int BedtimeMinute = 1440;
         private const float SecondsPerGameMinute = 0.5f;
-        private const int ClockStepMinutes = 10;
+        internal const int ClockStepMinutes = 10;
         private const float SleepFadeSeconds = 0.6f;
         private const int MinutesPerHour = 60;
 
@@ -85,6 +85,9 @@ namespace CatGames.CatVillage.Editor
             PlaceholderPets.Validate(specs);
             PlaceholderAlmanac.Validate();
 
+            // 축제의 표는 아이템·가구·주민의 표와 다른 빌더의 상수를 읽는다. 전부 맞은 뒤에 견준다.
+            PlaceholderFestival.Validate(specs);
+
             EnsureFolder(PlaceholderArt.TileSpritesFolder);
             EnsureFolder(PlaceholderArt.CatSpritesFolder);
             EnsureFolder(PlaceholderFarming.ItemIconsFolder);
@@ -110,6 +113,7 @@ namespace CatGames.CatVillage.Editor
             PlaceholderCooking.BuildArt();
             PlaceholderDecor.BuildArt();
             PlaceholderPets.BuildArt();
+            PlaceholderFestival.BuildArt();
 
             var definitions = new List<RegionDefinition>();
             for (int i = 0; i < specs.Length; i++)
@@ -160,6 +164,9 @@ namespace CatGames.CatVillage.Editor
 
             // 도감의 표는 아이템을 가리킨다. 아이템·주민·애완동물의 에셋이 만들어진 뒤, 씬보다 먼저 만든다.
             PlaceholderAlmanac.BuildDataAssets();
+
+            // 축제의 설정은 아이템과 부스의 타일을 가리킨다. 둘이 만들어진 뒤, 씬보다 먼저 만든다.
+            PlaceholderFestival.BuildDataAssets();
             BuildPlayerPrefab(catSprite);
             AssetDatabase.SaveAssets();
 

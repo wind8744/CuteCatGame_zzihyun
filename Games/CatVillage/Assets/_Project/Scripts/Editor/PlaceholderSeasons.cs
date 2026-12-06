@@ -15,11 +15,11 @@ namespace CatGames.CatVillage.Editor
         internal const string SettingsAssetPath = PlaceholderWorldBuilder.DataFolder + "/SO_SeasonSettings_Main.asset";
         internal const string WeatherSpritesFolder = PlaceholderWorldBuilder.ProjectRoot + "/Art/Sprites/Weather";
 
-        private const int DaysPerSeason = 28;
+        internal const int DaysPerSeason = 28;
 
         // 날씨의 씨앗. 이 값에서 날 2~10 의 주사위가 전부 52 이상이라 봄의 비 확률이 52 이하인 한 그 날들이 맑다 (기존 테스트가 거치는 날).
         // 바꾸면 모든 날의 날씨가 바뀐다: 명세 6.4절의 표와 SeasonAssetTests 를 함께 고친다.
-        private const int WeatherSeed = 289633;
+        internal const int WeatherSeed = 289633;
         private const float OverlayTileUnits = 384f;
 
         // 무늬 텍스처의 한 변 (픽셀).

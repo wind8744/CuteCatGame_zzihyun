@@ -60,6 +60,7 @@ namespace CatGames.CatVillage.Editor
         private const string StoveObjectName = "Stove";
         private const string WorkBoardObjectName = "WorkBoard";
         private const string FurnitureStallObjectName = "FurnitureStall";
+        private const string FestivalBoothObjectName = "FestivalBooth";
         private const string CraftTableObjectName = "CraftTable";
         private const string BookshelfObjectName = "Bookshelf";
 
@@ -202,6 +203,7 @@ namespace CatGames.CatVillage.Editor
             RequireOnlyIn(specs, MarkerKind.QuestBoard, VillageId);
             RequireOnlyIn(specs, MarkerKind.Gate, FarmId);
             RequireOnlyIn(specs, MarkerKind.FurnitureStall, VillageId);
+            RequireOnlyIn(specs, MarkerKind.FestivalBooth, VillageId);
         }
 
         /// <summary>공통 지형 표. 글자 하나가 Ground 타일 하나와 (막힌 칸이면) Obstacles 타일 하나를 정한다.</summary>
@@ -524,6 +526,12 @@ namespace CatGames.CatVillage.Editor
                             interactables.Add(
                                 CreateInteractable<FurnitureStall>(interactablesRoot, FurnitureStallObjectName, center));
                             break;
+                        case MarkerKind.FestivalBooth:
+                            // 벽의 자리에 놓인다. 닫힌 부스의 타일은 이 칸에만 놓인다 (주인이 그 타일을 통째로 열린 그림과 맞바꾼다).
+                            obstacles.SetTile(cell, tiles.FestivalBoothClosed);
+                            interactables.Add(
+                                CreateInteractable<FestivalBooth>(interactablesRoot, FestivalBoothObjectName, center));
+                            break;
                         case MarkerKind.CraftTable:
                             // 벽의 자리에 놓인다. 바닥은 마루고 장애물 타일이 작업대다.
                             obstacles.SetTile(cell, tiles.CraftTable);
@@ -584,7 +592,7 @@ namespace CatGames.CatVillage.Editor
                     "TTTTTTTTTTTTTTTTTTTTTTTT",
                     "TggggggggggggTTggggggggT",
                     "TggHHHHggggggggggHHHHggT",
-                    "TggHqnHggggggggggHHHHggT",
+                    "TggHqnHggggggggggHHvHggT",
                     "TggggpgggggwwwgggggpgggT",
                     "TggmgpgggggwwwgggggpgggT",
                     "Tpppppppppppppppppppppa1",
@@ -604,6 +612,7 @@ namespace CatGames.CatVillage.Editor
                     MarkerSpec.SeedShop('m', 'g'),
                     MarkerSpec.QuestBoard('q', 'g'),
                     MarkerSpec.FurnitureStall('n', 'g'),
+                    MarkerSpec.FestivalBooth('v', 'g'),
                 },
             };
         }
@@ -1174,7 +1183,7 @@ namespace CatGames.CatVillage.Editor
             return kind == MarkerKind.Bed || kind == MarkerKind.ShippingBin || kind == MarkerKind.SeedShop
                 || kind == MarkerKind.QuestBoard || kind == MarkerKind.Gate || kind == MarkerKind.Stove
                 || kind == MarkerKind.WorkBoard || kind == MarkerKind.FurnitureStall || kind == MarkerKind.CraftTable
-                || kind == MarkerKind.Bookshelf;
+                || kind == MarkerKind.Bookshelf || kind == MarkerKind.FestivalBooth;
         }
 
         // 검증 메시지에 쓰는 마커 종류의 이름.
@@ -1202,6 +1211,8 @@ namespace CatGames.CatVillage.Editor
                     return "작업대";
                 case MarkerKind.Bookshelf:
                     return "책장";
+                case MarkerKind.FestivalBooth:
+                    return "축제 부스";
                 default:
                     return kind.ToString();
             }
@@ -1312,6 +1323,7 @@ namespace CatGames.CatVillage.Editor
             FurnitureStall = 9,
             CraftTable = 10,
             Bookshelf = 11,
+            FestivalBooth = 12,
         }
 
         /// <summary>지도의 글자 하나가 만드는 오브젝트. 그 칸의 바닥은 Ground 가 가리키는 지형 글자다.</summary>
@@ -1384,6 +1396,11 @@ namespace CatGames.CatVillage.Editor
             public static MarkerSpec Bookshelf(char symbol, char ground)
             {
                 return new MarkerSpec { Symbol = symbol, Kind = MarkerKind.Bookshelf, Ground = ground };
+            }
+
+            public static MarkerSpec FestivalBooth(char symbol, char ground)
+            {
+                return new MarkerSpec { Symbol = symbol, Kind = MarkerKind.FestivalBooth, Ground = ground };
             }
 
             public static MarkerSpec Gate(char symbol, char ground, string targetRegionId, string targetSpawnId)

@@ -452,15 +452,15 @@ namespace CatGames.CatVillage.Editor
                 throw Invalid("씨앗에 파는 값이 없다: " + item.Id);
             }
 
-            bool isTrophy = isFurniture && PlaceholderDecor.IsTrophy(item.Id);
-            if (isFurniture && !isTrophy && item.SellPrice == 0)
+            bool isReward = isFurniture && (PlaceholderDecor.IsTrophy(item.Id) || PlaceholderDecor.IsFestival(item.Id));
+            if (isFurniture && !isReward && item.SellPrice == 0)
             {
                 throw Invalid("가구에 파는 값이 없다: " + item.Id);
             }
 
-            if (isTrophy && item.SellPrice != 0)
+            if (isReward && item.SellPrice != 0)
             {
-                throw Invalid("기념 가구에 파는 값이 있다: " + item.Id + " = " + item.SellPrice);
+                throw Invalid("기념·축제 가구에 파는 값이 있다: " + item.Id + " = " + item.SellPrice);
             }
 
             if (isSeed && item.SellPrice >= item.BuyPrice)
