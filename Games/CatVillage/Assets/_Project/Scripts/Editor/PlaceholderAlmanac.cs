@@ -415,6 +415,7 @@ namespace CatGames.CatVillage.Editor
         }
 
         // 도감의 칸이 되는 아이템: 수확물과 가구. 기념 가구는 칸이 아니다 (받는 것이지 모으는 것이 아니다).
+        // 축제 가구도 칸이 아니다 (축제를 놓쳐도 도감을 채울 수 있다).
         private static bool IsCollectible(PlaceholderFarming.ItemSpec item)
         {
             if (item.Kind == ItemKind.Produce)
@@ -422,7 +423,8 @@ namespace CatGames.CatVillage.Editor
                 return true;
             }
 
-            return item.Kind == ItemKind.Furniture && !PlaceholderDecor.IsTrophy(item.Id);
+            return item.Kind == ItemKind.Furniture && !PlaceholderDecor.IsTrophy(item.Id)
+                && !PlaceholderDecor.IsFestival(item.Id);
         }
 
         private static PlaceholderFarming.ItemSpec FindItem(PlaceholderFarming.ItemSpec[] items, string itemId)

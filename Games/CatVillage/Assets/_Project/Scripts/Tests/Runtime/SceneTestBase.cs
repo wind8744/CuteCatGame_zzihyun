@@ -16,6 +16,7 @@ using CatGames.Core;
 using CatGames.Core.Events;
 using CatGames.Core.Save;
 using NUnit.Framework;
+using TMPro;
 using Object = UnityEngine.Object;
 
 namespace CatGames.CatVillage.Tests
@@ -155,6 +156,20 @@ namespace CatGames.CatVillage.Tests
         protected const string PetStaysText = "Stays home now";
         protected const string PetHeartsPrefix = "Hearts ";
 
+        // 축제 창과 HUD 의 깃발, 창의 버튼과 칸·줄의 이름 (칸과 줄은 뒤에 번호가 붙는다).
+        protected const string FestivalName = "UI_Festival";
+        protected const string FestivalFlagName = "Festival";
+        protected const string EnterButtonName = "EnterButton";
+        protected const string FestivalEntryNamePrefix = "Entry";
+        protected const string FestivalPrizeNamePrefix = "Prize";
+        protected const string FestivalResultNamePrefix = "Result";
+
+        // NoticeHud 가 축제의 안내에 띄우는 글자 (전날 안내는 축제의 이름 뒤에 FairTomorrowSuffix).
+        protected const string FairOverText = "Fair is over";
+        protected const string FairOpensText = "Opens at 10:00";
+        protected const string NoTicketsText = "Not enough tickets";
+        protected const string FairTomorrowSuffix = " tomorrow";
+
         private const int TestFrameRate = 60;
         private const string TestDevicePrefix = "Test";
 
@@ -221,7 +236,23 @@ namespace CatGames.CatVillage.Tests
         // 도감 창의 기념 가구를 받는 버튼의 이름.
         private const string AlmanacClaimButtonName = "ClaimButton";
 
+        // 축제 창의 칸과 줄을 찾는 길 (뒤에 번호가 붙는다).
+        private const string FestivalEntryPath = "Content/Window/EntryRoot/Entry";
+        private const string FestivalResultPath = "Content/Window/ResultRoot/Result";
+        private const string FestivalPrizePath = "Content/Window/Prize";
+        private const string FestivalResultNameChild = "Name";
+        private const string FestivalResultScoreChild = "Score";
+        private const string FestivalResultRewardChild = "Reward";
+        private const string FestivalResultRewardLabelChild = "Label";
+        private const string ResultLineSeparator = " ";
+
         private const string RebuildHint = ". 빌더를 다시 돌렸는가 (PlaceholderWorldBuilder.Build 가 Game 씬에 넣는다)";
+
+        /// <summary>축제 부스의 칸 (마을의 오른쪽 집 벽).</summary>
+        protected readonly Vector2Int BoothCell = new Vector2Int(19, 10);
+
+        /// <summary>부스의 앞 칸. 부스를 탭하면 고양이가 여기에 선다.</summary>
+        protected readonly Vector2Int BoothFrontCell = new Vector2Int(19, 9);
 
         // 화면을 가리는 막(ScreenFader)의 CanvasGroup. BindGame 이 찾아 둔다.
         private CanvasGroup _faderGroup;
@@ -356,6 +387,18 @@ namespace CatGames.CatVillage.Tests
         /// <summary>도감의 분류 표 (SO_AlmanacSettings_Main). 씬이 참조해 올라와 있는 것을 찾는다.</summary>
         protected AlmanacSettings AlmanacData { get; private set; }
 
+        /// <summary>축제의 주인. 빌더가 Game 씬의 Festival 루트에 넣는다.</summary>
+        protected FestivalController Festival { get; private set; }
+
+        /// <summary>축제 창 (UI_Festival). 루트는 늘 켜져 있고 내용만 꺼져 있다.</summary>
+        protected FestivalPanel FestivalWindow { get; private set; }
+
+        /// <summary>HUD 윗줄의 축제 깃발. 축제 날에만 판이 켜진다.</summary>
+        protected FestivalHud FestivalFlag { get; private set; }
+
+        /// <summary>축제의 설정 (SO_FestivalSettings_Main). 씬이 참조해 올라와 있는 것을 찾는다.</summary>
+        protected FestivalSettings FestivalData { get; private set; }
+
         /// <summary>
         /// 이 테스트가 시작된 뒤에 난 "[Decor] " 경고(LogType.Warning)의 수. LogAssert.Expect 로 기대한 경고도 센다.
         /// 경고는 기대하지 않아도 테스트가 실패하지 않으므로, "경고가 없다"는 이 수가 0 임을 단언해서 본다.
@@ -485,7 +528,7 @@ namespace CatGames.CatVillage.Tests
 
         /// <summary>
         /// 이미 떠 있는 Game 씬에서 World, Cycle, Player, Mover, Farm, Bag, Hotbar, Notice, Saver, Economy, Shop, CoinsDisplay,
-        /// Residents, ClockDisplay, Seasons, WeatherDisplay, Fishing, Wilds, Bobber, Alert, Forage, Quests, Board, Ranch, RanchData, Cooking, Kitchen, CookingData, FedDisplay, Work, WorkWindow, WorkData, Decor, DecorData, Pets, PetData, Almanac, AlmanacWindow, AlmanacData, 화면을 가리는 막, 두 패널과 DialoguePanel 을 찾고 첫 지역이 뜰 때까지 기다린다. 하나라도 없으면 실패한다.
+        /// Residents, ClockDisplay, Seasons, WeatherDisplay, Fishing, Wilds, Bobber, Alert, Forage, Quests, Board, Ranch, RanchData, Cooking, Kitchen, CookingData, FedDisplay, Work, WorkWindow, WorkData, Decor, DecorData, Pets, PetData, Almanac, AlmanacWindow, AlmanacData, Festival, FestivalWindow, FestivalFlag, FestivalData, 화면을 가리는 막, 두 패널과 DialoguePanel 을 찾고 첫 지역이 뜰 때까지 기다린다. 하나라도 없으면 실패한다.
         /// </summary>
         protected IEnumerator BindGame()
         {
@@ -594,6 +637,16 @@ namespace CatGames.CatVillage.Tests
             Assert.IsNotNull(AlmanacWindow, "게임 씬에 켜진 AlmanacPanel 이 없다" + RebuildHint);
             AlmanacData = PlayModeTestHelpers.FindLoadedAsset<AlmanacSettings>();
             Assert.IsNotNull(AlmanacData, "불러온 AlmanacSettings 가 없다" + RebuildHint);
+
+            // 축제의 주인과 축제 창과 깃발도 빌더가 씬에 넣는다. 창은 루트가 켜져 있고 내용만 꺼져 있다.
+            Festival = Object.FindAnyObjectByType<FestivalController>();
+            FestivalWindow = Object.FindAnyObjectByType<FestivalPanel>();
+            FestivalFlag = Object.FindAnyObjectByType<FestivalHud>();
+            Assert.IsNotNull(Festival, "게임 씬에 FestivalController 가 없다" + RebuildHint);
+            Assert.IsNotNull(FestivalWindow, "게임 씬에 켜진 FestivalPanel 이 없다" + RebuildHint);
+            Assert.IsNotNull(FestivalFlag, "게임 씬에 켜진 FestivalHud 가 없다" + RebuildHint);
+            FestivalData = PlayModeTestHelpers.FindLoadedAsset<FestivalSettings>();
+            Assert.IsNotNull(FestivalData, "불러온 FestivalSettings 가 없다" + RebuildHint);
 
             ScreenFader fader = Object.FindAnyObjectByType<ScreenFader>();
             Assert.IsNotNull(fader, "게임 씬에 ScreenFader 가 없다");
@@ -1060,6 +1113,166 @@ namespace CatGames.CatVillage.Tests
             PlayModeTestHelpers.Click(AlmanacWindow, CloseButtonName);
             yield return PlayModeTestHelpers.WaitUntil(() => !Cycle.IsBusy, "도감 창을 닫은 뒤 그 흐름이 끝남");
             Assert.IsFalse(AlmanacWindow.IsOpen, "Close 를 누르고 흐름이 끝났는데 도감 창이 열려 있다");
+        }
+
+        /// <summary>
+        /// 그 지역의 그 칸에서 그 날·분으로 시작하는 저장을 심고 Game 을 띄운다: LoadWild 에 "festival" 섹션을 더한 것이다.
+        /// festivalJson 이 null 이면 섹션을 심지 않는다 (축제가 생기기 전의 저장). inventoryJson 이 null 이면 진짜 시작 가방이다.
+        /// </summary>
+        protected IEnumerator LoadFestival(
+            bool isFrozen,
+            int day,
+            int minute,
+            string regionId,
+            Vector2Int catCell,
+            string inventoryJson,
+            string festivalJson,
+            params string[] extraSections)
+        {
+            var sections = new List<string>();
+            AddSection(sections, PlayModeTestHelpers.FestivalSectionId, festivalJson);
+            if (extraSections != null)
+            {
+                sections.AddRange(extraSections);
+            }
+
+            yield return LoadWild(isFrozen, regionId, catCell, day, minute, inventoryJson, sections.ToArray());
+        }
+
+        /// <summary>LoadFestival 을 마을의 부스 앞 칸 BoothFrontCell (19, 9) 에서.</summary>
+        protected IEnumerator LoadFestivalAtBooth(
+            bool isFrozen,
+            int day,
+            int minute,
+            string inventoryJson,
+            string festivalJson,
+            params string[] extraSections)
+        {
+            yield return LoadFestival(
+                isFrozen, day, minute, PlayModeTestHelpers.VillageRegionId, BoothFrontCell, inventoryJson, festivalJson, extraSections);
+        }
+
+        /// <summary>축제 부스를 탭한 것과 같다 (부스 옆에 도착한 것과 같다): 버스에 FestivalBoothRequested 를 낸다.</summary>
+        protected static void RequestBooth()
+        {
+            Services.Get<EventBus>().Publish(new FestivalBoothRequested());
+        }
+
+        /// <summary>축제 창의 그 출품 칸을 고르겠다고 요청한다: 버스에 FestivalPickRequested 를 낸다. 창이 닫혀 있어도 낸다.</summary>
+        protected static void RequestPick(int entry)
+        {
+            Services.Get<EventBus>().Publish(new FestivalPickRequested(entry));
+        }
+
+        /// <summary>고른 것을 출품하겠다고 요청한다: 버스에 FestivalEnterRequested 를 낸다. 창이 닫혀 있어도 낸다.</summary>
+        protected static void RequestEnter()
+        {
+            Services.Get<EventBus>().Publish(new FestivalEnterRequested());
+        }
+
+        /// <summary>축제 가게의 그 줄을 사겠다고 요청한다: 버스에 FestivalBuyRequested 를 낸다. 창이 닫혀 있어도 낸다.</summary>
+        protected static void RequestPrize(int row)
+        {
+            Services.Get<EventBus>().Publish(new FestivalBuyRequested(row));
+        }
+
+        /// <summary>
+        /// 축제 창을 연다: RequestBooth 뒤 FestivalWindow.IsOpen 까지 기다린다 (열려 있는 축제면 같은 호출 안에서 열린다). 한 프레임을 넘겨 그려지게 한다.
+        /// 축제가 열려 있지 않거나 다른 흐름·지역 전환 중이면 창이 뜨지 않아 시간 초과로 실패한다.
+        /// </summary>
+        protected IEnumerator OpenFestival()
+        {
+            RequestBooth();
+            yield return PlayModeTestHelpers.WaitUntil(
+                () => FestivalWindow.IsOpen, "축제 창이 열림 (축제가 열린 시간이 아니거나 다른 흐름 중에 한 요청은 창을 띄우지 않는다)");
+            yield return null;
+        }
+
+        /// <summary>
+        /// 축제 창을 Close 버튼으로 닫고 흐름이 끝나 입력이 풀릴 때까지(!Cycle.IsBusy 이고 Player.enabled) 기다린 뒤 닫혔는지 단언한다.
+        /// 누르기 전에 열려 있는지 단언한다 (닫을 것이 없는데 통과하지 않는다).
+        /// </summary>
+        protected IEnumerator CloseFestival()
+        {
+            Assert.IsTrue(FestivalWindow.IsOpen, "닫을 축제 창이 열려 있지 않다");
+            PlayModeTestHelpers.Click(FestivalWindow, CloseButtonName);
+            yield return PlayModeTestHelpers.WaitUntil(
+                () => !Cycle.IsBusy && Player.enabled, "축제 창을 닫은 뒤 그 흐름이 끝나고 입력이 풀림");
+            Assert.IsFalse(FestivalWindow.IsOpen, "Close 를 누르고 흐름이 끝났는데 축제 창이 열려 있다");
+        }
+
+        /// <summary>축제 창의 그 출품 칸 (UI_Festival/Content/Window/EntryRoot/Entry&lt;index&gt;). 꺼져 있어도 찾는다. 없으면 실패한다.</summary>
+        protected Transform FestivalEntry(int index)
+        {
+            string path = FestivalEntryPath + index.ToString(CultureInfo.InvariantCulture);
+            Transform found = FestivalWindow.transform.Find(path);
+            Assert.IsNotNull(found, FestivalName + " 아래에 칸이 없다: " + path + RebuildHint);
+            return found;
+        }
+
+        /// <summary>축제 가게의 그 줄 (UI_Festival/Content/Window/Prize&lt;row&gt;). 꺼져 있어도 찾는다. 없으면 실패한다.</summary>
+        protected Transform FestivalPrize(int row)
+        {
+            string path = FestivalPrizePath + row.ToString(CultureInfo.InvariantCulture);
+            Transform found = FestivalWindow.transform.Find(path);
+            Assert.IsNotNull(found, FestivalName + " 아래에 줄이 없다: " + path + RebuildHint);
+            return found;
+        }
+
+        /// <summary>결과의 그 줄 (UI_Festival/Content/Window/ResultRoot/Result&lt;row&gt;). 꺼져 있어도 찾는다. 없으면 실패한다.</summary>
+        protected Transform FestivalResult(int row)
+        {
+            string path = FestivalResultPath + row.ToString(CultureInfo.InvariantCulture);
+            Transform found = FestivalWindow.transform.Find(path);
+            Assert.IsNotNull(found, FestivalName + " 아래에 결과의 줄이 없다: " + path + RebuildHint);
+            return found;
+        }
+
+        /// <summary>축제 창의 그 출품 칸을 누른다 (onClick.Invoke. 꺼진 칸도 눌린다). 창이 열려 있어야 요청이 나간다.</summary>
+        protected void ClickEntry(int index)
+        {
+            PlayModeTestHelpers.Click(FestivalWindow, FestivalEntryNamePrefix + index.ToString(CultureInfo.InvariantCulture));
+        }
+
+        /// <summary>축제 창의 Enter 를 누른다 (onClick.Invoke. 꺼진 버튼도 눌린다). 창이 열려 있어야 요청이 나간다.</summary>
+        protected void ClickEnter()
+        {
+            PlayModeTestHelpers.Click(FestivalWindow, EnterButtonName);
+        }
+
+        /// <summary>축제 가게의 그 줄의 Buy 를 누른다 (onClick.Invoke. 꺼진 버튼도 눌린다). 두 줄의 버튼 이름이 같아 그 줄 아래에서 찾는다.</summary>
+        protected void ClickPrize(int row)
+        {
+            PlayModeTestHelpers.Click(FestivalPrize(row), BuyButtonName);
+        }
+
+        /// <summary>결과의 그 줄의 "이름 점수" (예: "You 60"). 이름과 점수의 글자를 빈칸 하나로 잇는다.</summary>
+        protected string ResultLine(int row)
+        {
+            Transform line = FestivalResult(row);
+            return ChildText(line, FestivalResultNameChild) + ResultLineSeparator + ChildText(line, FestivalResultScoreChild);
+        }
+
+        /// <summary>결과의 그 줄의 보상이 켜져 있으면 그 글자 ("+12"), 꺼져 있으면 null.</summary>
+        protected string ResultReward(int row)
+        {
+            Transform reward = FestivalResult(row).Find(FestivalResultRewardChild);
+            Assert.IsNotNull(reward, "결과의 줄에 보상이 없다: " + row.ToString(CultureInfo.InvariantCulture) + RebuildHint);
+            return reward.gameObject.activeSelf ? ChildText(reward, FestivalResultRewardLabelChild) : null;
+        }
+
+        /// <summary>마을의 장애물 층에서 부스의 칸의 타일 이름 (TerrainTileNameAt). 마을에 서 있을 때만 읽는다.</summary>
+        protected string BoothTileName()
+        {
+            return TerrainTileNameAt(ObstaclesLayerName, BoothCell);
+        }
+
+        /// <summary>그 계절의 전날 안내의 글자: 설정의 축제 이름 + " tomorrow".</summary>
+        protected string FairTomorrowText(Season season)
+        {
+            FestivalDefinition festival = FestivalData.GetFestival(season);
+            Assert.IsNotNull(festival, "설정에 그 계절의 축제가 없다: " + season);
+            return festival.Title + FairTomorrowSuffix;
         }
 
         /// <summary>도감 창의 그 탭 버튼을 누른다 (onClick.Invoke. 꺼진 버튼도 눌린다). 창이 열려 있어야 요청이 나간다. 한 프레임을 넘겨 그려지게 한다.</summary>
@@ -1709,6 +1922,14 @@ namespace CatGames.CatVillage.Tests
             {
                 DecorWarningCount++;
             }
+        }
+
+        // 그 이름의 자식의 글자 (TMP). 없으면 실패한다.
+        private static string ChildText(Transform parent, string childName)
+        {
+            Transform child = parent.Find(childName);
+            Assert.IsNotNull(child, parent.name + " 아래에 글자가 없다: " + childName);
+            return child.GetComponent<TMP_Text>().text;
         }
 
         // json 이 null 이면 그 섹션을 쓰지 않는다 (주인이 기본 상태로 시작한다).

@@ -29,11 +29,11 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string ItemIconFilesFolder = "_Project/Art/Sprites/Items";
         private const string PngExtension = ".png";
 
-        // 카탈로그의 아이템 수와 요리가 놓인 자리 (가구 열여섯의 바로 앞 여섯. 가구는 기본 여덟과 도감의 기념 가구 여덟이다).
-        private const int ItemCount = 50;
+        // 카탈로그의 아이템 수와 요리가 놓인 자리 (가구 스물넷의 바로 앞 여섯. 가구는 기본 여덟, 도감의 기념 가구 여덟, 축제 가구 여덟이다).
+        private const int ItemCount = 58;
         private const int FirstDishIndex = 28;
         private const int DishCount = 6;
-        private const int FurnitureCount = 16;
+        private const int FurnitureCount = 24;
         private const int DishMaxStack = 99;
 
         private const string FishSkewerId = "FishSkewer";

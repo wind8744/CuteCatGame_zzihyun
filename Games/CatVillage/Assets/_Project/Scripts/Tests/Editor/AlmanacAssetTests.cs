@@ -74,14 +74,15 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string BookshelfTileName = "Bookshelf";
         private const string PngExtension = ".png";
 
-        // 기념 가구 (S4). 카탈로그의 끝 여덟이고 가구의 표의 끝 여덟이다. 값도 레시피도 없다.
+        // 기념 가구 (S4). 카탈로그와 가구의 표에서 끝의 축제 가구 여덟(M9d)의 바로 앞 여덟이다. 값도 레시피도 없다.
         private const string CookingSettingsAssetPath = DataFolder + "/SO_CookingSettings_Main.asset";
         private const string ItemIconFilesFolder = "_Project/Art/Sprites/Items";
         private const string IconSpriteNamePrefix = "SPR_Icon_";
         private const string TileNamePrefix = "TILE_";
-        private const int ItemCount = 50;
+        private const int ItemCount = 58;
         private const int TrophyCount = 8;
-        private const int FurnitureCount = 16;
+        private const int FestivalCount = 8;
+        private const int FurnitureCount = 24;
         private const int FurnitureMaxStack = 99;
         private const int ShopRowCount = 4;
         private const int CraftRecipeCount = 4;
@@ -691,7 +692,7 @@ namespace CatGames.CatVillage.Editor.Tests
         {
             var furnitureIds = new List<string>(BaseFurnitureIds());
             furnitureIds.AddRange(TrophyIds());
-            Assert.AreEqual(FurnitureCount, furnitureIds.Count, "전제: 가구의 수");
+            Assert.AreEqual(FurnitureCount - FestivalCount, furnitureIds.Count, "전제: 기본 가구와 기념 가구의 수");
 
             // 같은 픽셀과 같은 임포트 설정이면 PNG 의 바이트가 같다. 같은 그림이 둘이면 가방과 집에서 구분할 수 없다.
             var icons = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -707,8 +708,8 @@ namespace CatGames.CatVillage.Editor.Tests
                 tiles.Add(tile, id);
             }
 
-            Assert.AreEqual(FurnitureCount, icons.Count, "서로 다른 아이콘의 수");
-            Assert.AreEqual(FurnitureCount, tiles.Count, "서로 다른 타일의 수");
+            Assert.AreEqual(FurnitureCount - FestivalCount, icons.Count, "서로 다른 아이콘의 수");
+            Assert.AreEqual(FurnitureCount - FestivalCount, tiles.Count, "서로 다른 타일의 수");
 
             // 놓인 기념 가구가 책장으로 보이지 않는다.
             string bookshelf = Convert.ToBase64String(ReadTileFile(BookshelfTileName));
@@ -720,7 +721,7 @@ namespace CatGames.CatVillage.Editor.Tests
         {
             DecorSettings decor = LoadDecorSettings();
 
-            // 가구가 열여섯이 돼도 가게의 줄(값이 있는 것)과 작업대의 줄(레시피)은 그대로다. 기념 가구는 어느 줄에도 없다.
+            // 가구가 스물넷이 돼도 가게의 줄(값이 있는 것)과 작업대의 줄(레시피)은 그대로다. 기념 가구는 어느 줄에도 없다.
             Assert.AreEqual(FurnitureCount, decor.FurnitureCount, "가구의 수");
             Assert.AreEqual(ShopRowCount, decor.ShopCount, "가게의 줄");
             Assert.AreEqual(CraftRecipeCount, decor.RecipeCount, "작업대의 줄");
@@ -739,13 +740,13 @@ namespace CatGames.CatVillage.Editor.Tests
         }
 
         [Test]
-        public void Catalog_ItemCount_IsFifty()
+        public void Catalog_ItemCount_IsFiftyEight()
         {
             ItemCatalog catalog = LoadCatalog();
             string[] trophyIds = TrophyIds();
 
             Assert.AreEqual(ItemCount, catalog.ItemCount);
-            int firstTrophy = ItemCount - TrophyCount;
+            int firstTrophy = ItemCount - FestivalCount - TrophyCount;
             for (int i = 0; i < TrophyCount; i++)
             {
                 Assert.AreEqual(trophyIds[i], catalog.GetItem(firstTrophy + i).Id, "카탈로그의 끝의 순서: " + Text(i));
@@ -756,6 +757,12 @@ namespace CatGames.CatVillage.Editor.Tests
             for (int i = 0; i < firstTrophy; i++)
             {
                 Assert.IsFalse(trophies.Contains(catalog.GetItem(i).Id), "기념 가구가 끝 여덟의 앞에 있다: " + catalog.GetItem(i).Id);
+            }
+
+            // 그 뒤의 여덟(축제 가구)에도 기념 가구가 없다.
+            for (int i = firstTrophy + TrophyCount; i < ItemCount; i++)
+            {
+                Assert.IsFalse(trophies.Contains(catalog.GetItem(i).Id), "기념 가구가 축제 가구의 자리에 있다: " + catalog.GetItem(i).Id);
             }
         }
 

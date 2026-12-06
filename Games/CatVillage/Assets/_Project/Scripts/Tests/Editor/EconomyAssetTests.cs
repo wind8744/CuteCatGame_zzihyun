@@ -46,9 +46,10 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string FromHomeSpawnId = "FromHome";
         private const string UnknownItemId = "Ghost";
 
-        private const int ItemCount = 50;
+        private const int ItemCount = 58;
 
-        // 카탈로그의 끝에 놓인 도감의 기념 가구의 수.
+        // 카탈로그의 끝에 놓인 축제 가구의 수와, 그 바로 앞에 놓인 도감의 기념 가구의 수.
+        private const int FestivalCount = 8;
         private const int TrophyCount = 8;
 
         private const int SeedCount = 6;
@@ -88,6 +89,7 @@ namespace CatGames.CatVillage.Editor.Tests
                 "Chair", "Table", "Rug", "PlantPot", "CatnipPillow", "FishTank", "PumpkinLamp", "PineTree",
                 "TrophyCrops", "TrophyFish", "TrophyForage", "TrophyRanch",
                 "TrophyDishes", "TrophyFurniture", "TrophyPets", "TrophyResidents",
+                "TulipVase", "FlowerArch", "ShellChime", "FishFlag", "AcornBasket", "LeafLamp", "IceLantern", "SnowCat",
             };
             int[] buyPrices =
             {
@@ -95,6 +97,7 @@ namespace CatGames.CatVillage.Editor.Tests
                 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
                 0, 0,
                 0, 0, 0, 0, 0, 0,
+                0, 0, 0, 0, 0, 0, 0, 0,
                 0, 0, 0, 0, 0, 0, 0, 0,
                 0, 0, 0, 0, 0, 0, 0, 0,
             };
@@ -106,14 +109,23 @@ namespace CatGames.CatVillage.Editor.Tests
                 13, 65, 80, 165, 120, 345,
                 75, 150, 100, 125, 95, 16, 148, 58,
                 0, 0, 0, 0, 0, 0, 0, 0,
+                0, 0, 0, 0, 0, 0, 0, 0,
             };
 
-            // 끝의 여덟은 도감의 기념 가구다. 사지도 팔지도 못한다 (출하하고 다시 받아 재화를 불릴 수 없다).
-            var trophyIds = new HashSet<string>();
-            for (int i = ItemCount - TrophyCount; i < ItemCount; i++)
+            // 끝의 여덟은 축제 가구, 그 앞의 여덟은 도감의 기념 가구다. 둘 다 사지도 팔지도 못한다
+            // (기념 가구는 출하하고 다시 받아 재화를 불릴 수 없고, 축제 가구는 표가 재화로 새지 않는다).
+            var rewardIds = new HashSet<string>();
+            for (int i = ItemCount - FestivalCount - TrophyCount; i < ItemCount - FestivalCount; i++)
             {
-                trophyIds.Add(ids[i]);
+                rewardIds.Add(ids[i]);
             }
+
+            for (int i = ItemCount - FestivalCount; i < ItemCount; i++)
+            {
+                rewardIds.Add(ids[i]);
+            }
+
+            Assert.AreEqual(TrophyCount + FestivalCount, rewardIds.Count, "전제: 기념 가구와 축제 가구의 수");
 
             ItemCatalog catalog = LoadCatalog();
 
@@ -149,9 +161,9 @@ namespace CatGames.CatVillage.Editor.Tests
                         break;
                     case ItemKind.Furniture:
                         Assert.AreEqual(0, item.BuyPrice, "가구에 사는 값이 있다: " + item.Id);
-                        if (trophyIds.Contains(item.Id))
+                        if (rewardIds.Contains(item.Id))
                         {
-                            Assert.AreEqual(0, item.SellPrice, "기념 가구에 파는 값이 있다: " + item.Id);
+                            Assert.AreEqual(0, item.SellPrice, "기념 가구나 축제 가구에 파는 값이 있다: " + item.Id);
                         }
                         else
                         {

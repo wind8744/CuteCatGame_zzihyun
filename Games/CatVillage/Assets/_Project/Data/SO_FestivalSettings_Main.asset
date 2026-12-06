@@ -1,0 +1,83 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2951320eb4b48495e886f5e66cc5639b, type: 3}
+  m_Name: SO_FestivalSettings_Main
+  m_EditorClassIdentifier: CatGames.CatVillage::CatGames.CatVillage.Data.FestivalSettings
+  _dayOfSeason: 20
+  _openMinute: 600
+  _closeMinute: 1200
+  _seed: 4471
+  _maxTickets: 99
+  _rankTickets: 0c000000090000000700000005000000i
+  _rivalNames:
+  - Mochi
+  - Nabi
+  - Kkami
+  _festivals:
+  - _title: Sprout Fair
+    _entries:
+    - {fileID: 11400000, guid: a3e6244e46df8449184182b13ffae46c, type: 2}
+    - {fileID: 11400000, guid: f241aeae1886541efa7447d483e24abf, type: 2}
+    - {fileID: 11400000, guid: 6ca1a8ef93fb14ac2a973f4adb28518d, type: 2}
+    - {fileID: 11400000, guid: 29451737df2a44b08a235043a53444d2, type: 2}
+    - {fileID: 11400000, guid: 795a9eec154204543b727a0be5e67a7f, type: 2}
+    - {fileID: 11400000, guid: 2721589aa51734fb4a8f95e3a26a2fcb, type: 2}
+    _rivalMin: 140000000f0000001e000000i
+    _rivalMax: 460000003700000050000000i
+    _prizes:
+    - {fileID: 11400000, guid: 668b078811c5f4c8cbcf1357573bdb12, type: 2}
+    - {fileID: 11400000, guid: ff93f5d4ee1f64cb8ba001e900dd5134, type: 2}
+    _prizeCosts: 0800000010000000i
+  - _title: Fish Fair
+    _entries:
+    - {fileID: 11400000, guid: bd8d5ddd483e247caa8b3972b7bfb21a, type: 2}
+    - {fileID: 11400000, guid: 4eb5fc2ad6a6c454c9c0c8b204b09335, type: 2}
+    - {fileID: 11400000, guid: 1d8bf8cfc4b744c06a919ccc10fcdcde, type: 2}
+    - {fileID: 11400000, guid: 386f9b14f4b824e97b7bbe18dfdc4f3e, type: 2}
+    - {fileID: 11400000, guid: e0a8636e143da4627b91eb7afed991ed, type: 2}
+    _rivalMin: 020000000300000005000000i
+    _rivalMax: 06000000080000000a000000i
+    _prizes:
+    - {fileID: 11400000, guid: b4bd8f1025b764e469c5a3bde123a3e3, type: 2}
+    - {fileID: 11400000, guid: 9eb8212e4947d48fdac671997e4bfbcc, type: 2}
+    _prizeCosts: 0800000010000000i
+  - _title: Acorn Fair
+    _entries:
+    - {fileID: 11400000, guid: ddddba29fd4314179b6799bfbfdd61ae, type: 2}
+    - {fileID: 11400000, guid: ac2c5f84e11bd496f9309be60473f3a5, type: 2}
+    - {fileID: 11400000, guid: d91b5fe36d0da4aaba1902a834b8190a, type: 2}
+    - {fileID: 11400000, guid: 59a9a86e36014413688fb394efc7696b, type: 2}
+    - {fileID: 11400000, guid: de6cb7a8f44ec461e99b7830a09f7743, type: 2}
+    - {fileID: 11400000, guid: 897e317ef71904b5e8abd53f359de1ff, type: 2}
+    _rivalMin: 060000000a00000008000000i
+    _rivalMax: 0e0000001400000010000000i
+    _prizes:
+    - {fileID: 11400000, guid: a8565aed022314915844b9f3f1e3aa25, type: 2}
+    - {fileID: 11400000, guid: 856ae8be8df594d7388a813c0af18eb8, type: 2}
+    _prizeCosts: 0800000010000000i
+  - _title: Snow Feast
+    _entries:
+    - {fileID: 11400000, guid: 2a1b3fa586d9746ea915a2eb4cfec136, type: 2}
+    - {fileID: 11400000, guid: b445d924841c64848ba01f3b18ed6dc0, type: 2}
+    - {fileID: 11400000, guid: 953d4e24ad3c24d94b3024dcd6f392b7, type: 2}
+    - {fileID: 11400000, guid: be23e4834e1a24dac8f736c02cdf31c5, type: 2}
+    - {fileID: 11400000, guid: 1cf8615a734e64b15bdbd54a97bd5bf9, type: 2}
+    - {fileID: 11400000, guid: a139433b5f1324126b5bf70125ba13ae, type: 2}
+    _rivalMin: 5a000000280000003c000000i
+    _rivalMax: c800000082000000a0000000i
+    _prizes:
+    - {fileID: 11400000, guid: 0da1a04434f914589b93cbf559e627c2, type: 2}
+    - {fileID: 11400000, guid: f8a324f0ef24843da979f35a484a12d9, type: 2}
+    _prizeCosts: 0800000010000000i
+  _ticketIcon: {fileID: 21300000, guid: 33152943667ed4f99bada5fbae11fd72, type: 3}
+  _closedTile: {fileID: 11400000, guid: 5235845291ddb451fb785dd356fd2345, type: 2}
+  _openTile: {fileID: 11400000, guid: 4e7c9e5eeea0a4f62a56d875ea7410f2, type: 2}

@@ -66,13 +66,14 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string UnknownItemId = "Ghost";
         private const string RugId = "Rug";
 
-        private const int ItemCount = 50;
+        private const int ItemCount = 58;
         private const int FirstFurnitureIndex = 34;
 
-        // 가구 열여섯: 앞의 여덟은 사거나 만드는 기본 가구, 뒤의 여덟은 도감의 기념 가구다 (값도 레시피도 없다).
-        private const int FurnitureCount = 16;
+        // 가구 스물넷: 앞의 여덟은 사거나 만드는 기본 가구, 다음 여덟은 도감의 기념 가구, 끝의 여덟은 축제 가구다 (뒤의 열여섯은 값도 레시피도 없다).
+        private const int FurnitureCount = 24;
         private const int BaseFurnitureCount = 8;
         private const int TrophyCount = 8;
+        private const int FestivalCount = 8;
         private const int FurnitureMaxStack = 99;
         private const int ShopCount = 4;
         private const int RecipeCount = 4;
@@ -100,17 +101,23 @@ namespace CatGames.CatVillage.Editor.Tests
         private const int MaxSnapRadius = 4;
 
         [Test]
-        public void Catalog_Furniture_AreLastSixteenWithKindStackAndSellPrices()
+        public void Catalog_Furniture_AreLastTwentyFourWithKindStackAndSellPrices()
         {
-            // 끝의 열여섯이 가구다. 앞의 여덟이 기본 가구, 뒤의 여덟이 기념 가구이고 기념 가구는 파는 값이 없다.
+            // 끝의 스물넷이 가구다. 앞의 여덟이 기본 가구, 다음 여덟이 기념 가구, 끝의 여덟이 축제 가구이고 기념 가구와 축제 가구는 파는 값이 없다.
             string[] ids = CreateFurnitureIds();
-            int[] sellPrices = { 75, 150, 100, 125, 95, 16, 148, 58, 0, 0, 0, 0, 0, 0, 0, 0 };
+            int[] sellPrices =
+            {
+                75, 150, 100, 125, 95, 16, 148, 58,
+                0, 0, 0, 0, 0, 0, 0, 0,
+                0, 0, 0, 0, 0, 0, 0, 0,
+            };
 
             ItemCatalog catalog = LoadCatalog();
 
             Assert.AreEqual(ItemCount, catalog.ItemCount);
             Assert.AreEqual(ItemCount, FirstFurnitureIndex + FurnitureCount, "전제: 가구가 카탈로그의 끝이다");
-            Assert.AreEqual(FurnitureCount, BaseFurnitureCount + TrophyCount, "전제: 가구는 기본 가구와 기념 가구다");
+            Assert.AreEqual(
+                FurnitureCount, BaseFurnitureCount + TrophyCount + FestivalCount, "전제: 가구는 기본 가구와 기념 가구와 축제 가구다");
             Assert.AreEqual(FurnitureCount, ids.Length, "전제: 가구의 id 의 수");
             for (int i = 0; i < FurnitureCount; i++)
             {
@@ -150,8 +157,14 @@ namespace CatGames.CatVillage.Editor.Tests
             {
                 false, false, true, false, false, false, false, false,
                 false, false, false, false, false, false, false, false,
+                false, false, false, false, false, false, false, false,
             };
-            int[] prices = { 150, 300, 200, 250, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+            int[] prices =
+            {
+                150, 300, 200, 250, 0, 0, 0, 0,
+                0, 0, 0, 0, 0, 0, 0, 0,
+                0, 0, 0, 0, 0, 0, 0, 0,
+            };
 
             DecorSettings settings = LoadSettings();
 
@@ -252,12 +265,12 @@ namespace CatGames.CatVillage.Editor.Tests
                 }
             }
 
-            // 모든 기본 가구는 사거나 만드는 길이 정확히 하나다. 기념 가구는 둘 다 없다 (도감에서만 받는다).
+            // 모든 기본 가구는 사거나 만드는 길이 정확히 하나다. 기념 가구와 축제 가구는 둘 다 없다 (도감과 축제의 가게에서만 받는다).
             Assert.AreEqual(FurnitureCount, settings.FurnitureCount, "전제: 가구의 수");
             for (int i = 0; i < settings.FurnitureCount; i++)
             {
                 string id = settings.GetFurniture(i).Id;
-                if (IsTrophyIndex(i))
+                if (IsTrophyIndex(i) || IsFestivalIndex(i))
                 {
                     Assert.AreEqual(0, settings.GetPrice(i), id + " 의 가게 값");
                     Assert.AreEqual(0, CountRecipesOf(settings, id), id + " 를 만드는 레시피의 수");
@@ -712,7 +725,7 @@ namespace CatGames.CatVillage.Editor.Tests
         {
             string[] ids = CreateFurnitureIds();
 
-            // 가구의 타일 열여섯(기념 가구 포함)이 서로 다르고, 집의 타일과 다르다. 같으면 놓인 가구가 바닥이나 시설로 보인다.
+            // 가구의 타일 스물넷(기념 가구와 축제 가구 포함)이 서로 다르고, 집의 타일과 다르다. 같으면 놓인 가구가 바닥이나 시설로 보인다.
             var tileFiles = new List<string>();
             foreach (string id in ids)
             {
@@ -735,7 +748,7 @@ namespace CatGames.CatVillage.Editor.Tests
 
             AssertFileExists(ItemIconFilesFolder + "/" + ExpansionIconName + PngExtension);
 
-            // 카탈로그 쉰의 아이콘이 서로 다르다. 같은 그림이 둘이면 핫바와 창에서 아이템을 구분할 수 없다.
+            // 카탈로그 쉰여덟의 아이콘이 서로 다르다. 같은 그림이 둘이면 핫바와 창에서 아이템을 구분할 수 없다.
             ItemCatalog catalog = LoadCatalog();
             var iconFiles = new List<string>();
             for (int i = 0; i < catalog.ItemCount; i++)
@@ -824,21 +837,31 @@ namespace CatGames.CatVillage.Editor.Tests
 
             // 값이 바뀌어도 재화가 불어나는 고리가 없다: 가게의 가구는 산 값의 절반, 만든 가구는 재료 값의 합의 절반(내림)에 팔린다.
             // 기념 가구는 0 에 팔린다 (받았다는 것을 저장하지 않으므로, 값이 있으면 출하하고 다시 받아 재화를 불린다).
+            // 축제 가구도 0 에 팔린다 (표가 재화로 새지 않는다).
             int shopChecked = 0;
             int craftedChecked = 0;
             int trophyChecked = 0;
+            int festivalChecked = 0;
             Assert.AreEqual(FurnitureCount, settings.FurnitureCount, "전제: 가구의 수");
             for (int i = 0; i < settings.FurnitureCount; i++)
             {
                 ItemDefinition item = settings.GetFurniture(i);
                 Assert.IsTrue(item != null, "가구의 자리가 비어 있다: " + Text(i));
                 int sellPrice = item.SellPrice;
-                if (IsTrophyIndex(i))
+                if (IsTrophyIndex(i) || IsFestivalIndex(i))
                 {
                     Assert.AreEqual(0, sellPrice, item.Id + " 의 파는 값");
                     Assert.AreEqual(0, settings.GetPrice(i), item.Id + " 의 가게 값");
-                    Assert.IsTrue(FindRecipeOf(settings, item.Id) == null, "기념 가구에 레시피가 있다: " + item.Id);
-                    trophyChecked++;
+                    Assert.IsTrue(FindRecipeOf(settings, item.Id) == null, "기념 가구나 축제 가구에 레시피가 있다: " + item.Id);
+                    if (IsTrophyIndex(i))
+                    {
+                        trophyChecked++;
+                    }
+                    else
+                    {
+                        festivalChecked++;
+                    }
+
                     continue;
                 }
 
@@ -870,6 +893,7 @@ namespace CatGames.CatVillage.Editor.Tests
             Assert.AreEqual(ShopCount, shopChecked, "본 가게의 가구의 수");
             Assert.AreEqual(RecipeCount, craftedChecked, "본 만든 가구의 수");
             Assert.AreEqual(TrophyCount, trophyChecked, "본 기념 가구의 수");
+            Assert.AreEqual(FestivalCount, festivalChecked, "본 축제 가구의 수");
 
             // 가구는 요리와 가구의 어느 레시피의 재료도 아니다 (가구로 값을 불리는 길이 없다).
             CookingSettings cooking = LoadCookingSettings();
@@ -887,7 +911,8 @@ namespace CatGames.CatVillage.Editor.Tests
             }
         }
 
-        // 6.3절의 표의 순서. 이 순서가 꾸미기의 수치의 번호고 카탈로그의 끝 열여섯의 순서다. 뒤의 여덟은 도감의 기념 가구다 (분류의 순서).
+        // 6.3절의 표의 순서. 이 순서가 꾸미기의 수치의 번호고 카탈로그의 끝 스물넷의 순서다.
+        // 가운데 여덟은 도감의 기념 가구 (분류의 순서), 끝의 여덟은 축제 가구다 (계절의 순서로 둘씩).
         private static string[] CreateFurnitureIds()
         {
             return new[]
@@ -895,13 +920,20 @@ namespace CatGames.CatVillage.Editor.Tests
                 "Chair", "Table", RugId, "PlantPot", "CatnipPillow", "FishTank", "PumpkinLamp", "PineTree",
                 "TrophyCrops", "TrophyFish", "TrophyForage", "TrophyRanch",
                 "TrophyDishes", "TrophyFurniture", "TrophyPets", "TrophyResidents",
+                "TulipVase", "FlowerArch", "ShellChime", "FishFlag", "AcornBasket", "LeafLamp", "IceLantern", "SnowCat",
             };
         }
 
-        // 꾸미기의 수치의 그 번호가 기념 가구의 자리인가 (기본 가구 여덟의 뒤).
+        // 꾸미기의 수치의 그 번호가 기념 가구의 자리인가 (기본 가구 여덟의 뒤 여덟).
         private static bool IsTrophyIndex(int furnitureIndex)
         {
-            return furnitureIndex >= BaseFurnitureCount;
+            return furnitureIndex >= BaseFurnitureCount && furnitureIndex < BaseFurnitureCount + TrophyCount;
+        }
+
+        // 꾸미기의 수치의 그 번호가 축제 가구의 자리인가 (기념 가구의 뒤).
+        private static bool IsFestivalIndex(int furnitureIndex)
+        {
+            return furnitureIndex >= BaseFurnitureCount + TrophyCount;
         }
 
         private static void AssertNoFurnitureIngredient(RecipeDefinition recipe)

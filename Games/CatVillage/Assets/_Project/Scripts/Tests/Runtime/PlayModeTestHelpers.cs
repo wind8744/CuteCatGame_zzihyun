@@ -251,6 +251,31 @@ namespace CatGames.CatVillage.Tests
         // 기념 가구를 받았을 때의 안내의 글자 (NoticeHud 와 같다).
         public const string KeepsakeNotice = "Got a keepsake!";
 
+        // 축제의 세이브 섹션 id.
+        public const string FestivalSectionId = "festival";
+
+        // 축제의 날 (계절의 20일)과 그 전날 (19일). 빌더의 값(PlaceholderFestival.DayOfSeason)과 계절의 길이에서 나온다.
+        public const int SpringFairDay = 20;
+        public const int SummerFairDay = 48;
+        public const int AutumnFairDay = 76;
+        public const int WinterFairDay = 104;
+        public const int SecondSpringFairDay = 132;
+        public const int SpringFairEveDay = 19;
+        public const int SummerFairEveDay = 47;
+        public const int AutumnFairEveDay = 75;
+        public const int WinterFairEveDay = 103;
+        public const int SecondSpringFairEveDay = 131;
+        public const int SecondAutumnFairDay = 188;
+
+        // 날씨가 맑지 않은 축제의 날. 위의 날은 전부 맑다. 5년째 여름의 20일에 비가, 7년째 겨울의 20일에 눈이 온다
+        // (날씨의 씨앗 289633 과 확률의 표에서 나온다. 쓰는 테스트가 SceneTestBase.AssertWeather 로 전제를 확인한다).
+        public const int RainyFairDay = 496;
+        public const int SnowyFairDay = 776;
+
+        // 부스가 여는 분과 닫는 분 (10:00, 20:00).
+        public const int FairOpenMinute = 600;
+        public const int FairCloseMinute = 1200;
+
         // 목장의 동물 수. 빌더의 표(PlaceholderRanch.CreateSpots)와 같다. RanchJson 이 모자란 동물을 이 수까지 채운다.
         private const int RanchAnimalCount = 3;
 
@@ -907,6 +932,14 @@ namespace CatGames.CatVillage.Tests
 
             builder.Append("]}");
             return builder.ToString();
+        }
+
+        /// <summary>세이브 섹션 "festival" 버전 1 의 JSON.</summary>
+        public static string FestivalJson(int tickets, int entryDay, int entryScore)
+        {
+            return "{\"_tickets\":" + tickets.ToString(CultureInfo.InvariantCulture)
+                + ",\"_entryDay\":" + entryDay.ToString(CultureInfo.InvariantCulture)
+                + ",\"_entryScore\":" + entryScore.ToString(CultureInfo.InvariantCulture) + "}";
         }
 
         /// <summary>새 항목 하나의 안내 글자: "New: " + 화면의 이름.</summary>
