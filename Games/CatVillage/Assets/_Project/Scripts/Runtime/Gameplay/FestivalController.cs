@@ -495,7 +495,10 @@ namespace CatGames.CatVillage.Gameplay
             for (int r = 0; r < rows; r++)
             {
                 int cost = festival.GetPrizeCost(r);
-                _panel.SetPrize(r, festival.GetPrize(r).Icon, cost, _ledger.Tickets >= cost);
+                ItemDefinition prize = festival.GetPrize(r);
+
+                // 이름은 도감과 같은 식으로 id 에서 낸다. 글자를 새로 만들지만 창을 채울 때만 불린다 (프레임마다가 아니다).
+                _panel.SetPrize(r, prize.Icon, AlmanacPanel.FormatName(prize.Id), cost, _ledger.Tickets >= cost);
             }
         }
 

@@ -309,12 +309,29 @@ namespace CatGames.CatVillage.Editor
         private const float FestivalPrizeWidth = 814f;
         private const float FestivalPrizeHeight = 120f;
         private const float FestivalPrizeIconX = -354f;
-        private const float FestivalCostIconX = -222f;
-        private const float FestivalCostX = -130f;
+        private const float FestivalCostIconX = -262f;
+        private const float FestivalCostX = -170f;
         private const float FestivalCostWidth = 100f;
+        private const float FestivalCostY = -30f;
+        private const float FestivalCostHeight = 56f;
         private const float FestivalBuyX = 300f;
         private const float FestivalBuyWidth = 200f;
         private const float FestivalBuyHeight = 110f;
+
+        // 축제 창의 제목: 왼쪽으로 붙인다. 왼변은 첫 출품 칸의 왼변에서 이만큼 안쪽이다. 가장 긴 "Snow Feast" 는 56pt 에서 295.63 이다.
+        private const float FestivalTitleInset = 16f;
+        private const float FestivalTitleX =
+            FestivalFirstEntryX - FestivalEntryWidth * 0.5f + FestivalTitleInset + FestivalTitleWidth * 0.5f;
+
+        // 가게의 줄의 가구 이름: 그림의 오른변과 Buy 의 왼변 사이에서 양쪽으로 여백을 뺀 칸의 윗줄이다. 아랫줄은 표의 그림과 값이다.
+        private const float FestivalPrizeNameFontSize = 36f;
+        private const float FestivalPrizeNameMargin = 16f;
+        private const float FestivalPrizeNameLeft = FestivalPrizeIconX + FestivalIconSize * 0.5f + FestivalPrizeNameMargin;
+        private const float FestivalPrizeNameRight = FestivalBuyX - FestivalBuyWidth * 0.5f - FestivalPrizeNameMargin;
+        private const float FestivalPrizeNameX = (FestivalPrizeNameLeft + FestivalPrizeNameRight) * 0.5f;
+        private const float FestivalPrizeNameWidth = FestivalPrizeNameRight - FestivalPrizeNameLeft;
+        private const float FestivalPrizeNameY = 26f;
+        private const float FestivalPrizeNameHeight = 52f;
 
         // 축제의 깃발: 먹은 표시의 왼변에서 이만큼 떨어진 같은 크기의 판 위에 그림 하나를 놓는다.
         private const float FestivalGap = 16f;
@@ -1998,7 +2015,8 @@ namespace CatGames.CatVillage.Editor
 
         // 축제 창. 가구 창과 같은 뼈대, 같은 아랫변, 같은 크기다. UI_Festival 은 늘 켜져 있고 창의 내용인 Content 만 꺼진 채로 저장한다.
         // 떠 있는 동안 Blocker 가 핫바와 월드 탭을 막는다. 탭을 받는 것은 Blocker 와 버튼 열(Close, 출품 칸 여섯, Enter, Buy 둘)뿐이다.
-        // 제목, 가진 표, 칸의 그림과 점수와 개수, 결과의 줄, 가게의 그림과 값은 FestivalController 가 창을 띄울 때 넣는다.
+        // 제목, 가진 표, 칸의 그림과 점수와 개수, 결과의 줄, 가게의 그림과 이름과 값은 FestivalController 가 창을 띄울 때 넣는다.
+        // Enter 와 Buy 는 같은 강조색(노랑)이고, 고른 칸의 판은 그것과 헷갈리지 않게 다른 색(민트)이다.
         // 결과의 줄들(ResultRoot)과 보상(Reward)은 꺼진 채로, Enter 와 Buy 는 누를 수 없는 채로 저장한다.
         // 씬에 저장되는 글자는 제목 "Fair", 수 "0", 개수 "x0", 힌트 "Pick an entry", 등수 "1st".."4th", 이름 "You", 보상 "+0", 발 글자 "Today only", 버튼 "Enter", "Buy", "Close" 다.
         private static FestivalPanel CreateFestival(Transform parent, Sprite ticketSprite)
@@ -2006,6 +2024,7 @@ namespace CatGames.CatVillage.Editor
             var textColor = new Color32(92, 64, 51, 255);
             var plateColor = new Color32(255, 250, 240, 255);
             var selectedColor = new Color32(AccentRed, AccentGreen, AccentBlue, 255);
+            var pickedColor = new Color32(184, 230, 196, 255);
             string[] rankTexts = { "1st", "2nd", "3rd", "4th" };
 
             // 안내의 윗변. CreateNotice 가 안내를 놓는 자리와 같은 식이다.
@@ -2031,7 +2050,10 @@ namespace CatGames.CatVillage.Editor
                 new Vector2(KitchenWindowWidth, ShopWindowHeight));
 
             TextMeshProUGUI title = CreateText(window.transform, "Title", FestivalTitleText, FestivalHeaderFontSize, textColor,
-                new Vector2(KitchenTitleX, ShopHeaderY), new Vector2(FestivalTitleWidth, FestivalHeaderHeight));
+                new Vector2(FestivalTitleX, ShopHeaderY), new Vector2(FestivalTitleWidth, FestivalHeaderHeight));
+
+            // 가운데로 두면 축제의 이름마다 시작하는 자리가 달라진다.
+            title.alignment = TextAlignmentOptions.Left;
 
             // CreateImage 는 탭을 받는 채로 만든다. 끄지 않으면 그림이 Blocker 대신 탭을 받는다.
             Image ticketIcon = CreateImage(window.transform, "TicketIcon", Color.white);
@@ -2101,9 +2123,10 @@ namespace CatGames.CatVillage.Editor
                 new Vector2(FestivalHintX, FestivalBottomY), new Vector2(FestivalHintWidth, FestivalBottomHeight));
             hint.alignment = TextAlignmentOptions.MidlineLeft;
 
-            // 고른 칸이 없는 것이 기본이라 누를 수 없는 채로 저장한다.
+            // 버튼의 바탕은 Buy 와 같은 강조색이다. 고른 칸이 없는 것이 기본이라 누를 수 없는 채로 저장한다.
             Button enterButton = CreateButton(entryRootObject.transform, "EnterButton", FestivalEnterText,
                 new Vector2(FestivalEnterX, FestivalBottomY), new Vector2(FestivalEnterWidth, FestivalBottomHeight));
+            enterButton.targetGraphic.color = selectedColor;
             enterButton.interactable = false;
 
             // 결과 쪽: 줄 넷. 출품 쪽과 같은 자리에 겹쳐 놓고 꺼 둔다.
@@ -2173,6 +2196,7 @@ namespace CatGames.CatVillage.Editor
             // 가게의 줄 둘. 가구 창의 줄과 같은 자리와 크기다.
             var prizeRows = new List<Object>();
             var prizeIcons = new List<Object>();
+            var prizeNames = new List<Object>();
             var prizeCosts = new List<Object>();
             var prizeButtons = new List<Object>();
             for (int i = 0; i < PlaceholderFestival.PanelPrizeCount; i++)
@@ -2188,17 +2212,24 @@ namespace CatGames.CatVillage.Editor
                 prizeIcon.preserveAspect = true;
                 prizeIcon.raycastTarget = false;
 
+                // 그림의 오른쪽에 두 줄: 위에 가구의 이름, 아래에 표의 그림과 값. 이름은 FestivalPanel 이 넣는다.
+                TextMeshProUGUI prizeName = CreateText(
+                    prizeRow.transform, "Name", string.Empty, FestivalPrizeNameFontSize, textColor,
+                    new Vector2(FestivalPrizeNameX, FestivalPrizeNameY),
+                    new Vector2(FestivalPrizeNameWidth, FestivalPrizeNameHeight));
+                prizeName.alignment = TextAlignmentOptions.Left;
+
                 Image costIcon = CreateImage(prizeRow.transform, "CostIcon", Color.white);
                 costIcon.sprite = ticketSprite;
                 costIcon.preserveAspect = true;
                 costIcon.raycastTarget = false;
                 Place(
-                    costIcon.rectTransform, new Vector2(FestivalCostIconX, 0f),
+                    costIcon.rectTransform, new Vector2(FestivalCostIconX, FestivalCostY),
                     new Vector2(FestivalSmallIconSize, FestivalSmallIconSize));
 
                 TextMeshProUGUI cost = CreateText(
                     prizeRow.transform, "Cost", FestivalEmptyNumber, FestivalTextFontSize, textColor,
-                    new Vector2(FestivalCostX, 0f), new Vector2(FestivalCostWidth, FestivalLineHeight));
+                    new Vector2(FestivalCostX, FestivalCostY), new Vector2(FestivalCostWidth, FestivalCostHeight));
                 cost.alignment = TextAlignmentOptions.MidlineLeft;
 
                 // 버튼의 바탕은 가게의 Buy 와 같은 강조색이다. 표가 모자란 것이 기본이라 누를 수 없는 채로 저장한다.
@@ -2209,6 +2240,7 @@ namespace CatGames.CatVillage.Editor
 
                 prizeRows.Add(prizeRow.gameObject);
                 prizeIcons.Add(prizeIcon);
+                prizeNames.Add(prizeName);
                 prizeCosts.Add(cost);
                 prizeButtons.Add(buyButton);
             }
@@ -2236,10 +2268,12 @@ namespace CatGames.CatVillage.Editor
             SetObjectArray(panel, "_resultRewardLabels", resultRewardLabels);
             SetObjectArray(panel, "_prizeRows", prizeRows);
             SetObjectArray(panel, "_prizeIcons", prizeIcons);
+            SetObjectArray(panel, "_prizeNames", prizeNames);
             SetObjectArray(panel, "_prizeCosts", prizeCosts);
             SetObjectArray(panel, "_prizeButtons", prizeButtons);
             SetColor(panel, "_plateColor", plateColor);
             SetColor(panel, "_selectedColor", selectedColor);
+            SetColor(panel, "_pickedColor", pickedColor);
 
             contentObject.SetActive(false);
             return panel;

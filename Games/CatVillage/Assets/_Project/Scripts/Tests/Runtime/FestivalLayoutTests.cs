@@ -6,6 +6,7 @@ using UnityEngine.TestTools;
 using UnityEngine.UI;
 using CatGames.CatVillage.Core;
 using CatGames.CatVillage.Data;
+using CatGames.CatVillage.UI;
 using CatGames.Core;
 using CatGames.Core.Events;
 using NUnit.Framework;
@@ -58,6 +59,10 @@ namespace CatGames.CatVillage.Tests
         private const float MinBuyWidth = 200f;
         private const float MinBuyHeight = 110f;
 
+        // 제목의 왼변은 첫 출품 칸의 왼변에서 이만큼까지 안쪽이다 (캔버스 단위). 가게의 가구는 계절마다 둘, 모두 여덟이다.
+        private const float MaxTitleInset = 32f;
+        private const int FestivalFurnitureCount = 8;
+
         // 가장 길쭉한 화면(19.5:9)의 캔버스 높이와 가장 좁은 화면(4:3)의 캔버스 폭, 시계의 위 여백과 높이 (캔버스 단위).
         private const float TallestScreenCanvasHeight = 978.9f;
         private const float NarrowestScreenCanvasWidth = 1662.77f;
@@ -72,6 +77,7 @@ namespace CatGames.CatVillage.Tests
         private const int BottomLeft = 0;
         private const int TopLeft = 1;
         private const int TopRight = 2;
+        private const int BottomRight = 3;
 
         // 상자에 넣어 보는 가장 넓은 글자.
         private const string PickHintText = "Pick an entry";
@@ -298,7 +304,7 @@ namespace CatGames.CatVillage.Tests
             entrySideNames.Add(HintName);
             entrySideNames.Add(EnterButtonName);
             List<string> resultNames = Names(FestivalResultNamePrefix, ResultCapacity);
-            var partNames = new List<string> { IconName, CostIconName, CostName, BuyButtonName };
+            var partNames = new List<string> { IconName, NameName, CostIconName, CostName, BuyButtonName };
 
             // 꺼져 있는 창을 잠깐 켜서 보고 다시 끈다. 사이에 프레임을 넘기지 않는다. 꺼져 있는 결과의 줄도 자리를 잰다.
             content.gameObject.SetActive(true);
@@ -332,7 +338,7 @@ namespace CatGames.CatVillage.Tests
                     }
                 }
 
-                // 줄 안: 그림, 표의 그림, 값, Buy 가 줄 안에 있고 서로 겹치지 않는다.
+                // 줄 안: 그림, 이름, 표의 그림, 값, Buy 가 줄 안에 있고 서로 겹치지 않는다.
                 for (int i = 0; i < PrizeCapacity; i++)
                 {
                     Vector3[][] parts = CollectCorners(FindChild(window, rightNames[i]), partNames, right[i], rightNames[i]);
@@ -352,6 +358,145 @@ namespace CatGames.CatVillage.Tests
                 Assert.GreaterOrEqual(buy.rect.width, MinBuyWidth, rightNames[i] + " 의 " + BuyButtonName + " 의 폭이 너무 좁다");
                 Assert.GreaterOrEqual(buy.rect.height, MinBuyHeight, rightNames[i] + " 의 " + BuyButtonName + " 의 높이가 너무 낮다");
             }
+        }
+
+        [UnityTest]
+        public IEnumerator Title_EveryFestivalName_IsLeftAlignedAndFits()
+        {
+            yield return LoadGameFrozen();
+            Transform content = FindChild(FestivalWindow.transform, ContentName);
+            Transform window = FindChild(content, WindowName);
+            TMP_Text title = FindText(window, TitleName);
+            Season[] seasons = { Season.Spring, Season.Summer, Season.Autumn, Season.Winter };
+
+            // 가운데로 두면 이름의 길이마다 시작하는 자리가 달라진다. 줄을 바꾸거나 줄이지도 않는다.
+            Assert.AreEqual(HorizontalAlignmentOptions.Left, title.horizontalAlignment, TitleName + " 이 왼쪽으로 붙지 않았다");
+            Assert.AreEqual(TextWrappingModes.NoWrap, title.textWrappingMode, TitleName + " 이 줄을 바꾼다");
+            Assert.AreEqual(TextOverflowModes.Overflow, title.overflowMode, TitleName + " 이 넘치는 글자를 줄인다");
+
+            content.gameObject.SetActive(true);
+            try
+            {
+                Canvas.ForceUpdateCanvases();
+                for (int i = 0; i < seasons.Length; i++)
+                {
+                    FestivalDefinition festival = FestivalData.GetFestival(seasons[i]);
+                    Assert.IsNotNull(festival, "설정에 그 계절의 축제가 없다: " + seasons[i]);
+                    AssertTextFits(window, TitleName, festival.Title);
+                }
+
+                // 제목의 왼변은 첫 출품 칸의 왼변에서 조금 안쪽이다.
+                Vector3[] titleCorners = Corners(window, TitleName);
+                Vector3[] entryCorners = Corners(FindChild(window, EntryRootName), FestivalEntryNamePrefix + Text(0));
+                float scale = window.lossyScale.x;
+                Assert.GreaterOrEqual(
+                    titleCorners[BottomLeft].x, entryCorners[BottomLeft].x - LayoutTolerance, TitleName + " 의 왼변이 출품 칸의 왼변보다 바깥이다");
+                Assert.LessOrEqual(
+                    titleCorners[BottomLeft].x,
+                    entryCorners[BottomLeft].x + MaxTitleInset * scale + LayoutTolerance,
+                    TitleName + " 의 왼변이 출품 칸의 왼변에서 너무 멀다");
+            }
+            finally
+            {
+                content.gameObject.SetActive(false);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator PrizeName_EveryFestivalFurniture_FitsNameBoxOnOneLine()
+        {
+            yield return LoadGameFrozen();
+            Transform content = FindChild(FestivalWindow.transform, ContentName);
+            Season[] seasons = { Season.Spring, Season.Summer, Season.Autumn, Season.Winter };
+
+            content.gameObject.SetActive(true);
+            try
+            {
+                Canvas.ForceUpdateCanvases();
+                int measured = 0;
+                string widestName = null;
+                float widestWidth = 0f;
+                float limit = 0f;
+                for (int i = 0; i < seasons.Length; i++)
+                {
+                    FestivalDefinition festival = FestivalData.GetFestival(seasons[i]);
+                    Assert.IsNotNull(festival, "설정에 그 계절의 축제가 없다: " + seasons[i]);
+                    Assert.LessOrEqual(festival.PrizeCount, PrizeCapacity, "가게의 가구가 창의 줄보다 많다: " + seasons[i]);
+                    for (int row = 0; row < festival.PrizeCount; row++)
+                    {
+                        // 주인이 넣는 것과 같은 글자다. 줄을 바꾸거나 줄이지 않고 한 줄로 이름 칸에 들어가야 한다.
+                        string shown = AlmanacPanel.FormatName(festival.GetPrize(row).Id);
+                        Assert.IsNotEmpty(shown, "가게의 가구에 이름이 없다: " + seasons[i] + " " + Text(row));
+                        Transform prize = FestivalPrize(row);
+                        TMP_Text label = FindText(prize, NameName);
+                        Assert.AreEqual(TextWrappingModes.NoWrap, label.textWrappingMode, NameName + " 이 줄을 바꾼다");
+                        Assert.AreEqual(TextOverflowModes.Overflow, label.overflowMode, NameName + " 이 넘치는 글자를 줄인다");
+                        Assert.IsFalse(label.enableAutoSizing, NameName + " 의 글자 크기가 저절로 바뀐다");
+                        AssertTextFits(prize, NameName, shown);
+
+                        label.text = shown;
+                        float width = label.GetPreferredValues().x;
+                        label.text = string.Empty;
+                        limit = label.rectTransform.rect.width;
+                        if (width > widestWidth)
+                        {
+                            widestWidth = width;
+                            widestName = shown;
+                        }
+
+                        measured++;
+                    }
+                }
+
+                Assert.AreEqual(FestivalFurnitureCount, measured, "잰 축제 가구의 수");
+                TestContext.WriteLine(
+                    "FestivalLayoutTests 가장 넓은 가구 이름: \"" + widestName + "\" "
+                    + widestWidth.ToString("F2", CultureInfo.InvariantCulture)
+                    + " (한도 " + limit.ToString("F2", CultureInfo.InvariantCulture) + ")");
+            }
+            finally
+            {
+                content.gameObject.SetActive(false);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator PrizeName_InOpenWindow_DoesNotOverlapCostOrBuy()
+        {
+            yield return LoadFestivalAtBooth(
+                true, PlayModeTestHelpers.SpringFairDay, PlayModeTestHelpers.FairOpenMinute, SpringBag(), null);
+            yield return OpenFestival();
+            Canvas.ForceUpdateCanvases();
+
+            var otherNames = new List<string> { IconName, CostIconName, CostName, BuyButtonName };
+            var bounds = new Vector3[CornerCount];
+            for (int row = 0; row < FestivalWindow.PrizeCount; row++)
+            {
+                Transform prize = FestivalPrize(row);
+                TMP_Text label = FindText(prize, NameName);
+                Assert.IsTrue(label.gameObject.activeInHierarchy, "가게의 줄의 이름이 보이지 않는다: " + Text(row));
+                Assert.IsNotEmpty(label.text, "열린 창의 가게의 줄에 이름이 없다: " + Text(row));
+
+                // 상자가 아니라 그려진 글자의 테두리로 본다 (상자를 넘친 글자도 잡는다).
+                label.ForceMeshUpdate();
+                TextBoundsCorners(label, bounds);
+                Vector3[] rowCorners = Corners(prize.parent, prize.name);
+                AssertCornersInside(bounds, rowCorners, prize.name + "/" + NameName + " 의 글자", prize.name);
+                for (int i = 0; i < otherNames.Count; i++)
+                {
+                    Assert.IsFalse(
+                        Overlaps(bounds, Corners(prize, otherNames[i])),
+                        prize.name + " 의 이름의 글자가 " + otherNames[i] + " 과 겹친다: " + label.text);
+                }
+
+                // 이름은 값의 윗줄이고 Buy 의 왼쪽이다.
+                Assert.GreaterOrEqual(
+                    bounds[BottomLeft].y, Corners(prize, CostName)[TopRight].y - LayoutTolerance, prize.name + " 의 이름이 값의 위에 있지 않다");
+                Assert.LessOrEqual(
+                    bounds[TopRight].x, Corners(prize, BuyButtonName)[BottomLeft].x + LayoutTolerance, prize.name + " 의 이름이 Buy 의 왼쪽에 있지 않다");
+            }
+
+            yield return CloseFestival();
         }
 
         [UnityTest]
@@ -641,6 +786,17 @@ namespace CatGames.CatVillage.Tests
             var corners = new Vector3[CornerCount];
             ((RectTransform)FindChild(parent, childPath)).GetWorldCorners(corners);
             return corners;
+        }
+
+        // 그려진 글자의 테두리의 네 모서리를 월드 좌표로 채운다 (GetWorldCorners 의 순서).
+        private static void TextBoundsCorners(TMP_Text text, Vector3[] corners)
+        {
+            Bounds bounds = text.textBounds;
+            Transform transform = text.transform;
+            corners[BottomLeft] = transform.TransformPoint(new Vector3(bounds.min.x, bounds.min.y, 0f));
+            corners[TopLeft] = transform.TransformPoint(new Vector3(bounds.min.x, bounds.max.y, 0f));
+            corners[TopRight] = transform.TransformPoint(new Vector3(bounds.max.x, bounds.max.y, 0f));
+            corners[BottomRight] = transform.TransformPoint(new Vector3(bounds.max.x, bounds.min.y, 0f));
         }
 
         // 사각형의 가로의 한가운데.

@@ -25,10 +25,13 @@ namespace CatGames.CatVillage.Tests
         private const string PointsChild = "Points";
         private const string CountChild = "Count";
         private const string CostChild = "Cost";
+        private const string NameChild = "Name";
+        private const string EnterButtonPath = "Content/Window/EntryRoot/EnterButton";
 
         private const string PlayerName = "You";
         private const string RivalName = "Mochi";
         private const string WinterTitle = "Snow Feast";
+        private const string LampName = "Leaf Lamp";
         private const string GermanCulture = "de-DE";
         private const string EntriesMissingPattern = "\\[Festival\\] EntriesMissing";
         private const string PrizesMissingPattern = "\\[Festival\\] PrizesMissing";
@@ -43,9 +46,10 @@ namespace CatGames.CatVillage.Tests
         private const float MissingIconAlpha = 0.35f;
         private const float ColorTolerance = 0.01f;
 
-        // 빌더가 창에 넣는 판의 색과 강조색.
+        // 빌더가 창에 넣는 판의 색, 강조색(플레이어의 줄, Enter, Buy), 고른 칸의 색.
         private readonly Color _plateColor = new Color32(255, 250, 240, 255);
         private readonly Color _selectedColor = new Color32(255, 214, 102, 255);
+        private readonly Color _pickedColor = new Color32(184, 230, 196, 255);
 
         private int _pickCount;
         private int _enterCount;
@@ -176,6 +180,40 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
+        public IEnumerator SetSelectedEntry_OnCell_DiffersFromBuyColor()
+        {
+            yield return LoadGameFrozen();
+            Button buy = BuyButton(0);
+            AssertColor(_selectedColor, buy.targetGraphic.color, "Buy 의 바탕색");
+
+            FestivalWindow.SetSelectedEntry(2);
+
+            // 고른 칸이 Buy·Enter 와 같은 색이면 칸이 버튼처럼 보인다.
+            Color picked = FestivalEntry(2).GetComponent<Image>().color;
+            AssertColor(_pickedColor, picked, "고른 칸의 판의 색");
+            Assert.Greater(ColorDistance(picked, buy.targetGraphic.color), ColorTolerance, "고른 칸의 색이 Buy 의 바탕색과 같다");
+            Assert.Greater(ColorDistance(picked, _plateColor), ColorTolerance, "고른 칸의 색이 판의 색과 같다");
+        }
+
+        [UnityTest]
+        public IEnumerator EnterButton_AsBuilt_MatchesBuyColors()
+        {
+            yield return LoadGameFrozen();
+            Transform enterTransform = FestivalWindow.transform.Find(EnterButtonPath);
+            Assert.IsNotNull(enterTransform, "창 아래에 Enter 가 없다: " + EnterButtonPath);
+            Button enter = enterTransform.GetComponent<Button>();
+            Button buy = BuyButton(0);
+
+            // 바탕색(일반색)과 버튼의 상태별 색(꺼진 색 포함)이 Buy 와 같다.
+            AssertColor(_selectedColor, enter.targetGraphic.color, "Enter 의 바탕색");
+            AssertColor(buy.targetGraphic.color, enter.targetGraphic.color, "Enter 의 바탕색이 Buy 와 다르다");
+            Assert.AreEqual(buy.transition, enter.transition, "Enter 의 전환 방식이 Buy 와 다르다");
+            Assert.AreEqual(buy.colors, enter.colors, "Enter 의 상태별 색이 Buy 와 다르다");
+            Assert.Greater(
+                ColorDistance(enter.colors.normalColor, enter.colors.disabledColor), ColorTolerance, "Enter 의 꺼진 색이 켜진 색과 같다");
+        }
+
+        [UnityTest]
         public IEnumerator ShowResults_AfterShowEntries_SwapsRoots()
         {
             yield return LoadGameFrozen();
@@ -250,14 +288,31 @@ namespace CatGames.CatVillage.Tests
             yield return LoadGameFrozen();
             FestivalWindow.SetPrizeCount(PrizeCapacity);
 
-            FestivalWindow.SetPrize(0, FestivalData.TicketIcon, LampCost, false);
+            FestivalWindow.SetPrize(0, FestivalData.TicketIcon, LampName, LampCost, false);
 
             Assert.IsFalse(FestivalWindow.IsPrizeEnabled(0), "살 수 없는 줄이 켜져 있다");
             Assert.AreEqual("8", ChildLabel(FestivalPrize(0), CostChild), "줄의 값");
 
-            FestivalWindow.SetPrize(0, FestivalData.TicketIcon, LampCost, true);
+            FestivalWindow.SetPrize(0, FestivalData.TicketIcon, LampName, LampCost, true);
 
             Assert.IsTrue(FestivalWindow.IsPrizeEnabled(0), "살 수 있는 줄이 꺼져 있다");
+        }
+
+        [UnityTest]
+        public IEnumerator SetPrize_WithName_WritesName()
+        {
+            yield return LoadGameFrozen();
+            FestivalWindow.SetPrizeCount(PrizeCapacity);
+
+            FestivalWindow.SetPrize(0, FestivalData.TicketIcon, LampName, LampCost, true);
+
+            Assert.AreEqual(LampName, ChildLabel(FestivalPrize(0), NameChild), "줄의 이름");
+            Assert.AreEqual(string.Empty, ChildLabel(FestivalPrize(1), NameChild), "넣지 않은 줄의 이름");
+
+            // 이름이 없으면 빈 글자다.
+            FestivalWindow.SetPrize(0, FestivalData.TicketIcon, null, LampCost, true);
+
+            Assert.AreEqual(string.Empty, ChildLabel(FestivalPrize(0), NameChild), "null 을 넣은 줄의 이름");
         }
 
         [UnityTest]
@@ -330,6 +385,14 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(expected.a, actual.a, ColorTolerance, what + " (A)");
         }
 
+        // 두 색의 성분 가운데 가장 크게 다른 것의 차.
+        private static float ColorDistance(Color a, Color b)
+        {
+            return Mathf.Max(
+                Mathf.Max(Mathf.Abs(a.r - b.r), Mathf.Abs(a.g - b.g)),
+                Mathf.Max(Mathf.Abs(a.b - b.b), Mathf.Abs(a.a - b.a)));
+        }
+
         private string EntryText(int index, string childName)
         {
             return ChildLabel(FestivalEntry(index), childName);
@@ -340,6 +403,13 @@ namespace CatGames.CatVillage.Tests
             Transform icon = FestivalEntry(index).Find(IconChild);
             Assert.IsNotNull(icon, "칸 아래에 그림이 없다: " + index);
             return icon.GetComponent<Image>();
+        }
+
+        private Button BuyButton(int row)
+        {
+            Transform buy = FestivalPrize(row).Find(BuyButtonName);
+            Assert.IsNotNull(buy, "가게의 줄 아래에 Buy 가 없다: " + row);
+            return buy.GetComponent<Button>();
         }
 
         private Image ResultPlate(int row)
@@ -356,12 +426,12 @@ namespace CatGames.CatVillage.Tests
             }
         }
 
-        // 그 칸의 판만 강조색이고 나머지는 판의 색이다. NoSelection 이면 전부 판의 색이다.
+        // 그 칸의 판만 고른 칸의 색이고 나머지는 판의 색이다. NoSelection 이면 전부 판의 색이다.
         private void AssertOnlyPlateTinted(int selected)
         {
             for (int i = 0; i < EntryCapacity; i++)
             {
-                Color expected = i == selected ? _selectedColor : _plateColor;
+                Color expected = i == selected ? _pickedColor : _plateColor;
                 AssertColor(expected, FestivalEntry(i).GetComponent<Image>().color, "칸의 판의 색: " + i + " (고른 칸 " + selected + ")");
             }
         }

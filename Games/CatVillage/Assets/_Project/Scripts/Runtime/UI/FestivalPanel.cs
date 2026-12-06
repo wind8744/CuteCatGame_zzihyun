@@ -46,10 +46,14 @@ namespace CatGames.CatVillage.UI
         [SerializeField] private TMP_Text[] _resultRewardLabels;
         [SerializeField] private GameObject[] _prizeRows;
         [SerializeField] private Image[] _prizeIcons;
+        [SerializeField] private TMP_Text[] _prizeNames;
         [SerializeField] private TMP_Text[] _prizeCosts;
         [SerializeField] private Button[] _prizeButtons;
         [SerializeField] private Color _plateColor = new Color32(255, 250, 240, 255);
+        [Tooltip("Plate color of the player's result row.")]
         [SerializeField] private Color _selectedColor = new Color32(255, 214, 102, 255);
+        [Tooltip("Plate color of the picked entry cell. Differs from the Buy and Enter buttons.")]
+        [SerializeField] private Color _pickedColor = new Color32(184, 230, 196, 255);
         [SerializeField] private Color _missingIconColor = new Color(1f, 1f, 1f, 0.35f);
 
         private EventBus _bus;
@@ -193,13 +197,13 @@ namespace CatGames.CatVillage.UI
             _entryButtons[index].interactable = has;
         }
 
-        /// <summary>그 칸의 판만 강조색으로 칠한다. 범위 밖(NoSelection 포함)이면 전부 판의 색이고 고른 칸이 없다.</summary>
+        /// <summary>그 칸의 판만 고른 칸의 색으로 칠한다 (Buy·Enter 의 강조색과 다른 색이다). 범위 밖(NoSelection 포함)이면 전부 판의 색이고 고른 칸이 없다.</summary>
         public void SetSelectedEntry(int index)
         {
             _selectedEntry = index >= 0 && index < EntryCapacity ? index : NoSelection;
             for (int i = 0; i < _entryPlates.Length; i++)
             {
-                _entryPlates[i].color = i == _selectedEntry ? _selectedColor : _plateColor;
+                _entryPlates[i].color = i == _selectedEntry ? _pickedColor : _plateColor;
             }
         }
 
@@ -260,8 +264,8 @@ namespace CatGames.CatVillage.UI
             }
         }
 
-        /// <summary>가게의 그 줄의 그림, 값, 살 수 있는가를 넣는다. 범위 밖이면 아무것도 하지 않는다.</summary>
-        public void SetPrize(int row, Sprite icon, int cost, bool canBuy)
+        /// <summary>가게의 그 줄의 그림, 이름, 값, 살 수 있는가를 넣는다. 이름이 null 이면 빈 글자다. 범위 밖이면 아무것도 하지 않는다.</summary>
+        public void SetPrize(int row, Sprite icon, string name, int cost, bool canBuy)
         {
             if (row < 0 || row >= PrizeCapacity)
             {
@@ -269,6 +273,7 @@ namespace CatGames.CatVillage.UI
             }
 
             _prizeIcons[row].sprite = icon;
+            _prizeNames[row].text = name ?? string.Empty;
             _prizeCosts[row].text = cost.ToString(CultureInfo.InvariantCulture);
             _prizeButtons[row].interactable = canBuy;
         }

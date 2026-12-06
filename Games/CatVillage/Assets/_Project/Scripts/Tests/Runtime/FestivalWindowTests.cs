@@ -30,11 +30,14 @@ namespace CatGames.CatVillage.Tests
         private const string PointsChild = "Points";
         private const string CountChild = "Count";
         private const string CostChild = "Cost";
+        private const string NameChild = "Name";
 
         private const string SpringTitle = "Sprout Fair";
         private const string SummerTitle = "Fish Fair";
         private const string AutumnTitle = "Acorn Fair";
         private const string WinterTitle = "Snow Feast";
+        private const string TulipVaseName = "Tulip Vase";
+        private const string FlowerArchName = "Flower Arch";
         private const string PickHint = "Pick an entry";
         private const string EmptyHint = "Nothing to enter";
         private const string NoTickets = "0";
@@ -74,6 +77,20 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(PrizeRowCount, FestivalWindow.PrizeCount, "가게의 줄의 수");
             Assert.AreEqual(CheapCost, ChildLabel(FestivalPrize(0), CostChild), "가게의 첫 줄의 값");
             Assert.AreEqual(DearCost, ChildLabel(FestivalPrize(1), CostChild), "가게의 둘째 줄의 값");
+            yield return CloseFestival();
+        }
+
+        [UnityTest]
+        public IEnumerator Open_InSpring_ShowsPrizeNames()
+        {
+            yield return LoadOpenFair(PlayModeTestHelpers.SpringFairDay, SpringBag(), null);
+            yield return OpenFestival();
+
+            // 이름은 도감과 같은 표기다 (id 의 낱말 사이에 빈칸).
+            Assert.AreEqual(TulipVaseName, ChildLabel(FestivalPrize(0), NameChild), "가게의 첫 줄의 이름");
+            Assert.AreEqual(FlowerArchName, ChildLabel(FestivalPrize(1), NameChild), "가게의 둘째 줄의 이름");
+            Assert.IsTrue(FestivalPrize(0).Find(NameChild).gameObject.activeInHierarchy, "가게의 첫 줄의 이름이 꺼져 있다");
+            Assert.IsTrue(FestivalPrize(1).Find(NameChild).gameObject.activeInHierarchy, "가게의 둘째 줄의 이름이 꺼져 있다");
             yield return CloseFestival();
         }
 
@@ -299,6 +316,8 @@ namespace CatGames.CatVillage.Tests
             Assert.IsNotNull(icon, "가게의 줄 아래에 그림이 없다: " + row);
             Assert.IsNotNull(prize.Icon, "가구에 아이콘이 없다: " + itemId);
             Assert.AreSame(prize.Icon, icon.GetComponent<Image>().sprite, "가게의 줄의 그림: " + season + " " + row);
+            Assert.AreEqual(
+                AlmanacPanel.FormatName(itemId), ChildLabel(FestivalPrize(row), NameChild), "가게의 줄의 이름: " + season + " " + row);
         }
     }
 }
