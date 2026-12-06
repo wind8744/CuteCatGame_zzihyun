@@ -9,8 +9,9 @@ using TMPro;
 namespace CatGames.CatVillage.UI
 {
     /// <summary>
-    /// 핫바 위에 잠깐 뜨는 안내. 가방이 가득 차 넣지 못했을 때(수확, 구매), 출하했을 때, 지금 계절에 심을 수 없는 씨앗을 썼을 때, 물고기를 잡았거나 놓쳤을 때, 요리를 만들었을 때, 먹었을 때, 비싼 요리를 먹기 전에 한 번 더 물을 때, 일을 맡겼을 때, 받는 상자의 것을 가방에 넣었을 때, 길이 막혀 가구를 놓지 못했을 때, 가구를 샀거나 만들었을 때, 애완동물에게 먹이를 주거나 골랐을 때 글자를 보이고, 실제 시간으로 잰 뒤 숨긴다.
+    /// 핫바 위에 잠깐 뜨는 안내. 가방이 가득 차 넣지 못했을 때(수확, 구매), 출하했을 때, 지금 계절에 심을 수 없는 씨앗을 썼을 때, 물고기를 잡았거나 놓쳤을 때, 요리를 만들었을 때, 먹었을 때, 비싼 요리를 먹기 전에 한 번 더 물을 때, 일을 맡겼을 때, 받는 상자의 것을 가방에 넣었을 때, 길이 막혀 가구를 놓지 못했을 때, 가구를 샀거나 만들었을 때, 애완동물에게 먹이를 주거나 골랐을 때, 도감의 새 항목을 처음 얻었을 때, 도감의 기념 가구를 받았을 때 글자를 보이고, 실제 시간으로 잰 뒤 숨긴다.
     /// 이 컴포넌트는 늘 켜져 버스를 듣고, 글자가 든 판만 켰다 끈다.
+    /// 새 항목의 안내만은 온 자리에서 띄우지 않는다. 기다리게 두었다가 판이 비었을 때 띄운다 (떠 있는 안내를 덮지 않는다).
     /// </summary>
     public sealed class NoticeHud : MonoBehaviour
     {
@@ -46,6 +47,15 @@ namespace CatGames.CatVillage.UI
         private const string PetStaysText = "Stays home now";
         private const string PetHeartsPrefix = "Hearts ";
         private const string PetCountSeparator = "/";
+        private const string NewEntryPrefix = "New: ";
+        private const string NewEntryMoreSeparator = " +";
+        private const string KeepsakeText = "Got a keepsake!";
+
+        // Update 가 한 프레임에 흘릴 수 있는 것은 안내 시간의 이만큼까지다. 프레임이 아무리 길어도 뜬 안내가 그려지기 전에 지나가지 않는다.
+        private const float MaxFrameFraction = 0.5f;
+
+        // Advance 한 번에 내려가거나 뜰 수 있는 안내의 수 (떠 있던 것과 이어 뜬 것).
+        private const int AdvancePasses = 2;
 
         [SerializeField] private GameObject _plate;
         [SerializeField] private TMP_Text _label;
@@ -53,6 +63,10 @@ namespace CatGames.CatVillage.UI
 
         private EventBus _bus;
         private float _remainingSeconds;
+
+        // 기다리는 새 항목. 첫 항목의 id (없으면 null) 와 기다리는 수 (0 이면 없다). 저장하지 않는다.
+        private string _pendingEntryId;
+        private int _pendingEntryCount;
 
         /// <summary>안내가 떠 있으면 true.</summary>
         public bool IsVisible => _plate.activeSelf;
@@ -85,12 +99,14 @@ namespace CatGames.CatVillage.UI
             _bus.Subscribe<ExpandConfirmNeeded>(OnExpandConfirmNeeded);
             _bus.Subscribe<HomeExpanded>(OnHomeExpanded);
             _bus.Subscribe<PetNotice>(OnPetNotice);
+            _bus.Subscribe<AlmanacItemDiscovered>(OnAlmanacItemDiscovered);
+            _bus.Subscribe<AlmanacRewardClaimed>(OnAlmanacRewardClaimed);
         }
 
         private void Update()
         {
-            // 배속과 정지에 상관없이 실제 시간으로 사라진다.
-            Advance(Time.unscaledDeltaTime);
+            // 배속과 정지에 상관없이 실제 시간으로 사라진다. 긴 프레임은 잘라 흘린다 (Advance 를 직접 부르는 길은 자르지 않는다). 할당이 없다.
+            Advance(Mathf.Min(Time.unscaledDeltaTime, _settings.NoticeSeconds * MaxFrameFraction));
         }
 
         private void OnDisable()
@@ -113,25 +129,48 @@ namespace CatGames.CatVillage.UI
             _bus.Unsubscribe<ExpandConfirmNeeded>(OnExpandConfirmNeeded);
             _bus.Unsubscribe<HomeExpanded>(OnHomeExpanded);
             _bus.Unsubscribe<PetNotice>(OnPetNotice);
+            _bus.Unsubscribe<AlmanacItemDiscovered>(OnAlmanacItemDiscovered);
+            _bus.Unsubscribe<AlmanacRewardClaimed>(OnAlmanacRewardClaimed);
         }
 
         /// <summary>
         /// 실제 시간을 흘린다. 떠 있는 안내의 남은 시간이 0 이하가 되면 숨긴다. 0, 음수, NaN 은 무시한다.
-        /// Update 와 같은 경로이고 테스트가 시간을 넘길 때도 쓴다.
+        /// 판이 비었고 기다리는 새 항목이 있으면 그것을 띄우고, 남은 시간은 방금 뜬 안내에 그대로 흐른다.
+        /// Update 와 같은 경로이고 테스트가 시간을 넘길 때도 쓴다. 기다리는 것이 없으면 할당이 없다.
         /// </summary>
         public void Advance(float realSeconds)
         {
-            // 떠 있지 않으면 할 일이 없다. NaN 은 어떤 비교에도 false 라서 이 모양이어야 함께 걸러진다.
-            if (!(_remainingSeconds > 0f) || !(realSeconds > 0f))
+            // NaN 은 어떤 비교에도 false 라서 이 모양이어야 함께 걸러진다.
+            if (!(realSeconds > 0f))
             {
                 return;
             }
 
-            _remainingSeconds -= realSeconds;
-            if (_remainingSeconds <= 0f)
+            // 많아야 두 번 돈다: 떠 있던 안내, 그리고 이어서 뜬 새 항목의 안내.
+            for (int pass = 0; pass < AdvancePasses; pass++)
             {
-                _remainingSeconds = 0f;
-                _plate.SetActive(false);
+                if (_remainingSeconds > 0f)
+                {
+                    _remainingSeconds -= realSeconds;
+                    if (_remainingSeconds <= 0f)
+                    {
+                        // 내려간 안내가 다 쓰지 못한 시간은 이어서 뜨는 안내에 흐른다.
+                        realSeconds = -_remainingSeconds;
+                        _remainingSeconds = 0f;
+                        _plate.SetActive(false);
+                    }
+                    else
+                    {
+                        return;
+                    }
+                }
+
+                if (_pendingEntryCount == 0)
+                {
+                    return;
+                }
+
+                ShowPendingEntry();
             }
         }
 
@@ -284,12 +323,47 @@ namespace CatGames.CatVillage.UI
             }
         }
 
+        private void OnAlmanacRewardClaimed(AlmanacRewardClaimed message)
+        {
+            Show(KeepsakeText);
+        }
+
+        // 온 자리에서 띄우지 않는다. 기다리게만 두고 Advance 가 판이 비었을 때 띄운다. 빈 id 는 수에도 들지 않는다.
+        private void OnAlmanacItemDiscovered(AlmanacItemDiscovered message)
+        {
+            if (string.IsNullOrEmpty(message.ItemId))
+            {
+                return;
+            }
+
+            if (_pendingEntryCount == 0)
+            {
+                _pendingEntryId = message.ItemId;
+            }
+
+            _pendingEntryCount++;
+        }
+
         // "수/상한" 의 글자.
         private static string CountText(PetNotice message)
         {
             return message.Value.ToString(CultureInfo.InvariantCulture)
                 + PetCountSeparator
                 + message.Max.ToString(CultureInfo.InvariantCulture);
+        }
+
+        // 기다리던 새 항목을 한 번에 띄운다: "New: 이름", 둘 이상이면 뒤에 " +나머지 수". 글자는 알림마다 한 번 만든다.
+        private void ShowPendingEntry()
+        {
+            string text = NewEntryPrefix + AlmanacPanel.FormatName(_pendingEntryId);
+            if (_pendingEntryCount > 1)
+            {
+                text += NewEntryMoreSeparator + (_pendingEntryCount - 1).ToString(CultureInfo.InvariantCulture);
+            }
+
+            _pendingEntryId = null;
+            _pendingEntryCount = 0;
+            Show(text);
         }
 
         // 글자 -> 판 켜기 -> 남은 시간. 떠 있는 중에 다시 오면 글자를 바꾸고 시간을 처음부터 다시 잰다.

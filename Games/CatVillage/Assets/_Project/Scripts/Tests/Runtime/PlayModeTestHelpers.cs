@@ -216,6 +216,41 @@ namespace CatGames.CatVillage.Tests
         public const int OtterVisitDay = 3;
         public const int SquirrelVisitDay = 5;
 
+        // 도감 (세이브 섹션 "almanac" 버전 1). 분류(탭)의 번호는 SO_AlmanacSettings_Main 의 순서다.
+        public const string AlmanacSectionId = "almanac";
+        public const string EmptyAlmanacJson = "{\"_items\":[],\"_gifts\":[]}";
+        public const int CropsTab = 0;
+        public const int FishTab = 1;
+        public const int ForageTab = 2;
+        public const int RanchTab = 3;
+        public const int DishesTab = 4;
+        public const int FurnitureTab = 5;
+        public const int PetsTab = 6;
+        public const int NeighborsTab = 7;
+
+        // 물건의 분류는 앞의 여섯이다 (CropsTab ~ FurnitureTab).
+        public const int AlmanacItemTabCount = 6;
+
+        // 도감 창에서 아직 얻지 못한 칸의 이름.
+        public const string UnknownName = "???";
+
+        // 새 항목 안내의 글자 (NoticeHud 와 같다. 앞말의 끝에 빈칸 하나).
+        public const string NewEntryPrefix = "New: ";
+        public const string NewEntryMoreSeparator = " +";
+
+        // 도감의 기념 가구의 아이템 id (분류의 순서). 빌더의 표(PlaceholderAlmanac.CreateCategories 의 TrophyId)와 같다.
+        public const string TrophyCropsItemId = "TrophyCrops";
+        public const string TrophyFishItemId = "TrophyFish";
+        public const string TrophyForageItemId = "TrophyForage";
+        public const string TrophyRanchItemId = "TrophyRanch";
+        public const string TrophyDishesItemId = "TrophyDishes";
+        public const string TrophyFurnitureItemId = "TrophyFurniture";
+        public const string TrophyPetsItemId = "TrophyPets";
+        public const string TrophyResidentsItemId = "TrophyResidents";
+
+        // 기념 가구를 받았을 때의 안내의 글자 (NoticeHud 와 같다).
+        public const string KeepsakeNotice = "Got a keepsake!";
+
         // 목장의 동물 수. 빌더의 표(PlaceholderRanch.CreateSpots)와 같다. RanchJson 이 모자란 동물을 이 수까지 채운다.
         private const int RanchAnimalCount = 3;
 
@@ -872,6 +907,172 @@ namespace CatGames.CatVillage.Tests
 
             builder.Append("]}");
             return builder.ToString();
+        }
+
+        /// <summary>새 항목 하나의 안내 글자: "New: " + 화면의 이름.</summary>
+        public static string NewEntryNotice(string displayName)
+        {
+            return NewEntryPrefix + displayName;
+        }
+
+        /// <summary>새 항목 여럿의 안내 글자: "New: " + 먼저 온 것의 이름 + " +" + 나머지의 수.</summary>
+        public static string NewEntryNotice(string displayName, int more)
+        {
+            return NewEntryPrefix + displayName + NewEntryMoreSeparator + more.ToString(CultureInfo.InvariantCulture);
+        }
+
+        /// <summary>세이브 섹션 "almanac" 버전 1 의 알아낸 선물 하나.</summary>
+        public static string AlmanacGiftJson(string residentId, string itemId)
+        {
+            return "{\"_residentId\":\"" + residentId + "\",\"_itemId\":\"" + itemId + "\"}";
+        }
+
+        /// <summary>
+        /// 세이브 섹션 "almanac" 버전 1 의 JSON: 얻은 아이템의 id 를 기록한 순서로, 알아낸 선물은 AlmanacGiftJson 으로 만들어 준다.
+        /// itemIds 가 null 이면 빈 목록이다.
+        /// </summary>
+        public static string AlmanacJson(string[] itemIds, params string[] giftJsons)
+        {
+            int itemCount = itemIds == null ? 0 : itemIds.Length;
+            int giftCount = giftJsons == null ? 0 : giftJsons.Length;
+            var builder = new StringBuilder("{\"_items\":[");
+            for (int i = 0; i < itemCount; i++)
+            {
+                if (i > 0)
+                {
+                    builder.Append(',');
+                }
+
+                builder.Append('"');
+                builder.Append(itemIds[i]);
+                builder.Append('"');
+            }
+
+            builder.Append("],\"_gifts\":[");
+            for (int i = 0; i < giftCount; i++)
+            {
+                if (i > 0)
+                {
+                    builder.Append(',');
+                }
+
+                builder.Append(giftJsons[i]);
+            }
+
+            builder.Append("]}");
+            return builder.ToString();
+        }
+
+        /// <summary>
+        /// 도감의 물건 분류 여섯(CropsTab ~ FurnitureTab)의 아이템 id 를 칸의 순서대로 글자로 적은 것 (부를 때마다 새 배열).
+        /// 에셋과 같은지는 AlmanacWindowTests 가 견준다. 그 밖의 탭은 ArgumentOutOfRangeException.
+        /// </summary>
+        public static string[] AlmanacTabItemIds(int tab)
+        {
+            switch (tab)
+            {
+                case CropsTab:
+                    return new[] { "Catnip", "Carrot", "Pumpkin", "Tomato", "Radish", "Cabbage" };
+                case FishTab:
+                    return new[] { MinnowItemId, CarpItemId, CatfishItemId, TroutItemId, SmeltItemId };
+                case ForageTab:
+                    return new[]
+                    {
+                        DandelionItemId, CloverItemId, BerryItemId, AcornItemId, MushroomItemId, PineconeItemId,
+                    };
+                case RanchTab:
+                    return new[] { EggItemId, MilkItemId };
+                case DishesTab:
+                    return new[]
+                    {
+                        FishSkewerItemId, SaladItemId, HotPotItemId, PuddingItemId, CatnipCookieItemId, CarrotCakeItemId,
+                    };
+                case FurnitureTab:
+                    return new[]
+                    {
+                        ChairItemId, TableItemId, RugItemId, PlantPotItemId,
+                        CatnipPillowItemId, FishTankItemId, PumpkinLampItemId, PineTreeItemId,
+                    };
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(tab));
+            }
+        }
+
+        /// <summary>그 분류(탭)를 다 채우면 받는 기념 가구의 아이템 id. 없는 탭은 ArgumentOutOfRangeException.</summary>
+        public static string TrophyItemIdOf(int tab)
+        {
+            switch (tab)
+            {
+                case CropsTab:
+                    return TrophyCropsItemId;
+                case FishTab:
+                    return TrophyFishItemId;
+                case ForageTab:
+                    return TrophyForageItemId;
+                case RanchTab:
+                    return TrophyRanchItemId;
+                case DishesTab:
+                    return TrophyDishesItemId;
+                case FurnitureTab:
+                    return TrophyFurnitureItemId;
+                case PetsTab:
+                    return TrophyPetsItemId;
+                case NeighborsTab:
+                    return TrophyResidentsItemId;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(tab));
+            }
+        }
+
+        /// <summary>물건 서른세 칸을 전부 아는 "almanac" 섹션 (탭의 순서, 선물 없음).</summary>
+        public static string AllAlmanacItemsJson()
+        {
+            var itemIds = new List<string>();
+            for (int tab = 0; tab < AlmanacItemTabCount; tab++)
+            {
+                itemIds.AddRange(AlmanacTabItemIds(tab));
+            }
+
+            return AlmanacJson(itemIds.ToArray());
+        }
+
+        /// <summary>
+        /// 주민 셋이 좋아하는 선물 스물여섯 쌍의 "almanac" 선물 JSON (부를 때마다 새 배열).
+        /// Mochi, Nabi, Kkami 순이고 주민마다 아주 좋아하는 것이 앞, 좋아하는 것이 뒤다 (도감 창의 표시의 순서와 같다).
+        /// </summary>
+        public static string[] AllFavoriteGiftJsons()
+        {
+            const string mochi = "Mochi";
+            const string nabi = "Nabi";
+            const string kkami = "Kkami";
+            return new[]
+            {
+                AlmanacGiftJson(mochi, "Pumpkin"), AlmanacGiftJson(mochi, PuddingItemId),
+                AlmanacGiftJson(mochi, "Carrot"), AlmanacGiftJson(mochi, "Tomato"),
+                AlmanacGiftJson(mochi, BerryItemId), AlmanacGiftJson(mochi, CarpItemId),
+                AlmanacGiftJson(mochi, EggItemId), AlmanacGiftJson(mochi, MilkItemId),
+                AlmanacGiftJson(mochi, FishSkewerItemId), AlmanacGiftJson(mochi, CarrotCakeItemId),
+                AlmanacGiftJson(nabi, "Catnip"), AlmanacGiftJson(nabi, CatnipCookieItemId),
+                AlmanacGiftJson(nabi, "Pumpkin"), AlmanacGiftJson(nabi, "Radish"),
+                AlmanacGiftJson(nabi, DandelionItemId), AlmanacGiftJson(nabi, PineconeItemId),
+                AlmanacGiftJson(nabi, EggItemId), AlmanacGiftJson(nabi, SaladItemId),
+                AlmanacGiftJson(kkami, "Carrot"), AlmanacGiftJson(kkami, HotPotItemId),
+                AlmanacGiftJson(kkami, "Catnip"), AlmanacGiftJson(kkami, "Cabbage"),
+                AlmanacGiftJson(kkami, MushroomItemId), AlmanacGiftJson(kkami, SmeltItemId),
+                AlmanacGiftJson(kkami, MilkItemId), AlmanacGiftJson(kkami, CarrotCakeItemId),
+            };
+        }
+
+        /// <summary>물건 서른세 칸과 좋아하는 선물 스물여섯 쌍을 전부 아는 "almanac" 섹션.</summary>
+        public static string FullAlmanacJson()
+        {
+            var itemIds = new List<string>();
+            for (int tab = 0; tab < AlmanacItemTabCount; tab++)
+            {
+                itemIds.AddRange(AlmanacTabItemIds(tab));
+            }
+
+            return AlmanacJson(itemIds.ToArray(), AllFavoriteGiftJsons());
         }
 
         /// <summary>

@@ -187,6 +187,58 @@ namespace CatGames.CatVillage.Editor
         private const float FurnitureOrderWidth = 200f;
         private const float FurnitureOrderHeight = 110f;
 
+        // 도감 창. 가구 창과 같은 창(폭, 아랫변, 높이)이다. 창 안의 좌표는 창의 가운데가 원점이다 (반폭 830, 반높이 270).
+        // 머리줄에 왼쪽부터 제목(-810..-490), 진행(-480..-280), 기념 가구의 그림(-260..-180), Claim(-160..80), Close(570..810).
+        // 그 아래 탭 여덟이 한 줄(-812..812, y 54..138), 칸 열이 다섯씩 두 줄(-816..816, 윗줄 y -102..40, 아랫줄 y -254..-112)이다.
+        // 칸(반폭 160, 반높이 71) 안의 좌표는 칸의 가운데가 원점이다: 그림(-152..-56, y -33..63), 이름(-52..156, y 19..59), 자세한 줄(-52..156, y -17..17), 표시 열(-149..149, y -64..-36).
+        // 글자의 폭은 실측이다: 56pt "Almanac" 219.45, 48pt "26/29" 120.56, 52pt "Claimed" 192.28, 36pt "Neighbors" 164.52, 28pt "Pumpkin Lamp" 188.84, 26pt "Friendship 5/5" 165.38.
+        private const string AlmanacTabNamePrefix = "Tab";
+        private const string AlmanacCellNamePrefix = "Cell";
+        private const string AlmanacMarkNamePrefix = "Mark";
+        private const string AlmanacTitleText = "Almanac";
+        private const string AlmanacEmptyProgress = "0/0";
+        private const string AlmanacTabText = "Tab";
+        private const string AlmanacUnknownName = "???";
+        private const string AlmanacClaimText = "Claim";
+        private const float AlmanacTitleFontSize = 56f;
+        private const float AlmanacTitleWidth = 320f;
+        private const float AlmanacHeaderHeight = 96f;
+        private const float AlmanacProgressX = -380f;
+        private const float AlmanacProgressWidth = 200f;
+        private const float AlmanacProgressFontSize = 48f;
+        private const float AlmanacTrophyX = -220f;
+        private const float AlmanacTrophySize = 80f;
+        private const float AlmanacClaimX = -40f;
+        private const float AlmanacButtonWidth = 240f;
+        private const float AlmanacFirstTabX = -714f;
+        private const float AlmanacTabPitch = 204f;
+        private const float AlmanacTabY = 96f;
+        private const float AlmanacTabWidth = 196f;
+        private const float AlmanacTabHeight = 84f;
+        private const float AlmanacTabFontSize = 36f;
+        private const int AlmanacColumnCount = 5;
+        private const float AlmanacFirstCellX = -656f;
+        private const float AlmanacCellPitchX = 328f;
+        private const float AlmanacFirstCellY = -31f;
+        private const float AlmanacCellPitchY = 152f;
+        private const float AlmanacCellWidth = 320f;
+        private const float AlmanacCellHeight = 142f;
+        private const float AlmanacIconX = -104f;
+        private const float AlmanacIconY = 15f;
+        private const float AlmanacIconSize = 96f;
+        private const float AlmanacTextX = 52f;
+        private const float AlmanacTextWidth = 208f;
+        private const float AlmanacNameY = 39f;
+        private const float AlmanacNameHeight = 40f;
+        private const float AlmanacNameFontSize = 28f;
+        private const float AlmanacDetailY = 0f;
+        private const float AlmanacDetailHeight = 34f;
+        private const float AlmanacDetailFontSize = 26f;
+        private const float AlmanacFirstMarkX = -135f;
+        private const float AlmanacMarkPitch = 30f;
+        private const float AlmanacMarkY = -50f;
+        private const float AlmanacMarkSize = 28f;
+
         // 일꾼 창. 가게 창과 같은 아랫변과 높이(ShopWindowHeight)고 폭만 넓다. 머리줄의 y 는 ShopHeaderY, 줄의 y 는 ShopFirstRowY 에서 ShopRowPitch 씩이다.
         // 창 안의 좌표는 창의 가운데가 원점이다 (반폭 770): 머리줄에 왼쪽부터 제목(-750..-450), 맡길 수 있는 호감도(-430..-140), 상자의 수(-115..155), Take(175..355), Close(530..750).
         // 줄(-750..750) 안의 좌표는 줄의 가운데가 원점이다: 일의 이름(-745..-535), 동전(-523..-467), 일당(-460..-360), 주민의 버튼 셋(-345..-115, -95..135, 155..385), 상태(465..695).
@@ -194,6 +246,7 @@ namespace CatGames.CatVillage.Editor
         private const string WorkRootName = "Work";
         private const string DecorRootName = "Decor";
         private const string PetsRootName = "Pets";
+        private const string AlmanacRootName = "Almanac";
         private const string PetNamePrefix = "Pet";
         private const string PetSpriteName = "Sprite";
         private const string PetBadgeName = "Badge";
@@ -339,6 +392,7 @@ namespace CatGames.CatVillage.Editor
             WorkSettings workSettings = LoadRequiredAsset<WorkSettings>(PlaceholderWork.SettingsAssetPath);
             DecorSettings decorSettings = LoadRequiredAsset<DecorSettings>(PlaceholderDecor.SettingsAssetPath);
             PetSettings petSettings = LoadRequiredAsset<PetSettings>(PlaceholderPets.SettingsAssetPath);
+            AlmanacSettings almanacSettings = LoadRequiredAsset<AlmanacSettings>(PlaceholderAlmanac.SettingsAssetPath);
 
             // 계절의 타일은 봄, 여름, 가을, 겨울 순이다 (Season 의 번호가 배열의 자리다).
             var grassTiles = new List<Object>();
@@ -383,6 +437,7 @@ namespace CatGames.CatVillage.Editor
             RemoveRoot(scene, WorkRootName);
             RemoveRoot(scene, DecorRootName);
             RemoveRoot(scene, PetsRootName);
+            RemoveRoot(scene, AlmanacRootName);
             RemoveRoot(scene, "UI_Hud");
             RemoveRoot(scene, "EventSystem");
 
@@ -408,7 +463,7 @@ namespace CatGames.CatVillage.Editor
             SetObject(dayNight, "_camera", camera);
             SetObject(dayNight, "_seasons", seasons);
 
-            // 루트는 GameSession, P_CatPlayer, World, DayCycle, Farming, Economy, Residents, Fishing, Foraging, Quests, Ranch, Cooking, Work, Decor, Pets, UI_Hud, EventSystem 순서로 만든다.
+            // 루트는 GameSession, P_CatPlayer, World, DayCycle, Farming, Economy, Residents, Fishing, Foraging, Quests, Ranch, Cooking, Work, Decor, Pets, Almanac, UI_Hud, EventSystem 순서로 만든다.
             var sessionObject = new GameObject("GameSession");
             sessionObject.AddComponent<GameSession>();
 
@@ -502,6 +557,10 @@ namespace CatGames.CatVillage.Editor
                 petObjects.Add(CreatePet(petsObject.transform, i));
             }
 
+            // 도감의 주인. 책장은 지역 프리팹(Home)에 있고 기록과 도감 창의 내용은 여기서 나온다.
+            var almanacObject = new GameObject(AlmanacRootName);
+            var almanac = almanacObject.AddComponent<AlmanacController>();
+
             // 자식 순서가 그리는 순서다. 떨어지는 무늬는 맨 아래에 그려진다. 시계, 날씨, 재화, 핫바, 가게 창, 안내, 대사 창은 페이더에 함께 가려지고, 두 패널은 페이더 위에 그려진다.
             // 그래서 지역 전환과 잠자기 흐름 중에는 핫바가 눌리지 않는다 (페이더와 패널이 그 위에서 탭을 가로챈다).
             // 가게 창은 핫바 위, 안내 아래다: 창의 Blocker 가 핫바와 월드 탭을 가로채고, 가게에서 뜬 안내는 창 위에 그려진다.
@@ -509,6 +568,7 @@ namespace CatGames.CatVillage.Editor
             // 요리 창은 게시판 창과 같은 자리다 (둘은 함께 뜨지 않는다). 게시판 창 다음, 안내 앞에 둔다.
             // 일꾼 창도 같은 자리다 (함께 뜨지 않는다). 요리 창 다음, 안내 앞에 둔다: 창에서 뜬 안내가 창 위에 그려진다.
             // 가구 창도 같은 자리다 (함께 뜨지 않는다). 일꾼 창 다음, 안내 앞에 둔다.
+            // 도감 창도 같은 자리다 (함께 뜨지 않는다). 가구 창 다음, 안내 앞에 둔다.
             // 대사 창은 안내 위다: 화면 전체의 버튼이 핫바와 월드 탭을 가로챈다.
             GameObject hud = CreateCanvas("UI_Hud", FaderSortingOrder);
             RawImage weatherPattern = CreateWeatherOverlay(hud.transform, rainOverlay);
@@ -522,6 +582,7 @@ namespace CatGames.CatVillage.Editor
             KitchenPanel kitchen = CreateKitchen(hud.transform);
             WorkPanel work = CreateWork(hud.transform, coinSprite);
             FurniturePanel furniture = CreateFurniture(hud.transform, coinSprite);
+            AlmanacPanel almanacPanel = CreateAlmanac(hud.transform);
             CreateNotice(hud.transform, gameSettings);
             ModalPanel dialogue = CreateDialoguePanel(hud.transform, "UI_Dialogue");
 
@@ -597,6 +658,7 @@ namespace CatGames.CatVillage.Editor
             SetObject(dayCycle, "_cooking", cooking);
             SetObject(dayCycle, "_work", workController);
             SetObject(dayCycle, "_decor", decor);
+            SetObject(dayCycle, "_almanac", almanac);
 
             SetObject(questController, "_quest", quest);
             SetObject(questController, "_inventory", inventory);
@@ -623,6 +685,17 @@ namespace CatGames.CatVillage.Editor
             SetObject(petController, "_decor", decor);
             SetObject(petController, "_player", player.GetComponent<CatMover>());
             SetObjectArray(petController, "_pets", petObjects);
+
+            SetObject(almanac, "_settings", almanacSettings);
+            SetObject(almanac, "_decorSettings", decorSettings);
+            SetObject(almanac, "_inventory", inventory);
+            SetObject(almanac, "_economy", economy);
+            SetObject(almanac, "_decor", decor);
+            SetObject(almanac, "_panel", almanacPanel);
+            SetObject(almanac, "_residents", residentController);
+            SetObject(almanac, "_pets", petController);
+            SetObject(almanac, "_friendship", friendshipSettings);
+            SetObject(almanac, "_petSettings", petSettings);
 
             SetObject(workController, "_settings", workSettings);
             SetObject(workController, "_catalog", catalog);
@@ -1638,6 +1711,149 @@ namespace CatGames.CatVillage.Editor
             SetObjectArray(panel, "_costLabels", costLabels);
             SetColor(panel, "_enoughColor", new Color32(92, 64, 51, 255));
             SetColor(panel, "_lackingColor", new Color32(200, 60, 50, 255));
+
+            contentObject.SetActive(false);
+            return panel;
+        }
+
+        // 도감 창. 가구 창과 같은 뼈대, 같은 아랫변, 같은 크기다. UI_Almanac 은 늘 켜져 있고 창의 내용인 Content 만 꺼진 채로 저장한다.
+        // 떠 있는 동안 Blocker 가 핫바와 월드 탭을 막는다. 탭을 받는 것은 Blocker, Close 와 Claim 버튼, 탭 버튼뿐이다.
+        // 탭의 글자, 진행, 칸의 그림과 이름과 표시는 AlmanacController 가 창을 띄울 때 넣는다. 표시는 꺼진 채로 저장한다 (칸마다 켤 수를 주인이 정한다).
+        // 씬에 저장되는 글자는 제목 "Almanac", 진행 "0/0", 탭 "Tab", 이름 "???", 빈 자세한 줄, 버튼 "Claim" 과 "Close" 다.
+        private static AlmanacPanel CreateAlmanac(Transform parent)
+        {
+            var textColor = new Color32(92, 64, 51, 255);
+            var plateColor = new Color32(255, 250, 240, 255);
+            var selectedColor = new Color32(AccentRed, AccentGreen, AccentBlue, 255);
+
+            // 안내의 윗변. CreateNotice 가 안내를 놓는 자리와 같은 식이다.
+            float noticeTop = HotbarBottomMargin + HotbarSlotSize + HotbarPadding * 2f + NoticeGap + NoticeHeight;
+
+            var almanacObject = new GameObject("UI_Almanac", typeof(RectTransform));
+            almanacObject.transform.SetParent(parent, false);
+            Stretch((RectTransform)almanacObject.transform);
+            var panel = almanacObject.AddComponent<AlmanacPanel>();
+
+            var contentObject = new GameObject("Content", typeof(RectTransform));
+            contentObject.transform.SetParent(almanacObject.transform, false);
+            Stretch((RectTransform)contentObject.transform);
+
+            Image blocker = CreateImage(contentObject.transform, "Blocker", new Color(0f, 0f, 0f, 0.5f));
+            Stretch(blocker.rectTransform);
+            blocker.raycastTarget = true;
+
+            Image window = CreateImage(contentObject.transform, "Window", new Color32(255, 236, 210, 255));
+            window.raycastTarget = false;
+            PlaceAt(
+                window.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, noticeTop + ShopWindowGap),
+                new Vector2(KitchenWindowWidth, ShopWindowHeight));
+
+            TextMeshProUGUI title = CreateText(window.transform, "Title", AlmanacTitleText, AlmanacTitleFontSize, textColor,
+                new Vector2(KitchenTitleX, ShopHeaderY), new Vector2(AlmanacTitleWidth, AlmanacHeaderHeight));
+
+            TextMeshProUGUI progress = CreateText(
+                window.transform, "Progress", AlmanacEmptyProgress, AlmanacProgressFontSize, textColor,
+                new Vector2(AlmanacProgressX, ShopHeaderY), new Vector2(AlmanacProgressWidth, AlmanacHeaderHeight));
+
+            // 기념 가구의 그림. 그림과 색은 AlmanacPanel 이 넣는다.
+            Image trophy = CreateImage(window.transform, "Trophy", Color.white);
+            Place(trophy.rectTransform, new Vector2(AlmanacTrophyX, ShopHeaderY), new Vector2(AlmanacTrophySize, AlmanacTrophySize));
+            trophy.preserveAspect = true;
+            trophy.raycastTarget = false;
+
+            Button claimButton = CreateButton(window.transform, "ClaimButton", AlmanacClaimText,
+                new Vector2(AlmanacClaimX, ShopHeaderY), new Vector2(AlmanacButtonWidth, AlmanacHeaderHeight));
+
+            Button closeButton = CreateButton(window.transform, "CloseButton", "Close",
+                new Vector2(KitchenCloseX, ShopHeaderY), new Vector2(AlmanacButtonWidth, AlmanacHeaderHeight));
+
+            var tabButtons = new List<Object>();
+            var tabImages = new List<Object>();
+            var tabLabels = new List<Object>();
+            for (int i = 0; i < PlaceholderAlmanac.MaxCategories; i++)
+            {
+                Button tabButton = CreateButton(window.transform, AlmanacTabNamePrefix + i, AlmanacTabText,
+                    new Vector2(AlmanacFirstTabX + AlmanacTabPitch * i, AlmanacTabY),
+                    new Vector2(AlmanacTabWidth, AlmanacTabHeight));
+                TextMeshProUGUI tabLabel = tabButton.GetComponentInChildren<TextMeshProUGUI>(true);
+                tabLabel.fontSize = AlmanacTabFontSize;
+
+                tabButtons.Add(tabButton);
+                tabImages.Add(tabButton.targetGraphic);
+                tabLabels.Add(tabLabel);
+            }
+
+            // 표시는 칸마다 열씩 한 목록에 잇는다 (칸 * 칸 하나의 표시 수 + 표시). AlmanacPanel 이 이 번호로 찾는다.
+            var cells = new List<Object>();
+            var cellIcons = new List<Object>();
+            var cellNames = new List<Object>();
+            var cellDetails = new List<Object>();
+            var marks = new List<Object>();
+            for (int i = 0; i < PlaceholderAlmanac.MaxCells; i++)
+            {
+                Image cell = CreateImage(window.transform, AlmanacCellNamePrefix + i, plateColor);
+                cell.raycastTarget = false;
+                Place(
+                    cell.rectTransform,
+                    new Vector2(
+                        AlmanacFirstCellX + AlmanacCellPitchX * (i % AlmanacColumnCount),
+                        AlmanacFirstCellY - AlmanacCellPitchY * (i / AlmanacColumnCount)),
+                    new Vector2(AlmanacCellWidth, AlmanacCellHeight));
+
+                // 16 픽셀 그림을 6배로 그린다. CreateImage 는 탭을 받는 채로 만든다. 끄지 않으면 칸의 그림이 Blocker 대신 탭을 받는다.
+                Image cellIcon = CreateImage(cell.transform, "Icon", Color.white);
+                Place(
+                    cellIcon.rectTransform, new Vector2(AlmanacIconX, AlmanacIconY),
+                    new Vector2(AlmanacIconSize, AlmanacIconSize));
+                cellIcon.preserveAspect = true;
+                cellIcon.raycastTarget = false;
+
+                TextMeshProUGUI cellName = CreateText(
+                    cell.transform, "Name", AlmanacUnknownName, AlmanacNameFontSize, textColor,
+                    new Vector2(AlmanacTextX, AlmanacNameY), new Vector2(AlmanacTextWidth, AlmanacNameHeight));
+                cellName.alignment = TextAlignmentOptions.MidlineLeft;
+
+                TextMeshProUGUI cellDetail = CreateText(
+                    cell.transform, "Detail", string.Empty, AlmanacDetailFontSize, textColor,
+                    new Vector2(AlmanacTextX, AlmanacDetailY), new Vector2(AlmanacTextWidth, AlmanacDetailHeight));
+                cellDetail.alignment = TextAlignmentOptions.MidlineLeft;
+
+                for (int k = 0; k < PlaceholderAlmanac.MaxMarks; k++)
+                {
+                    Image mark = CreateImage(cell.transform, AlmanacMarkNamePrefix + k, Color.white);
+                    Place(
+                        mark.rectTransform, new Vector2(AlmanacFirstMarkX + AlmanacMarkPitch * k, AlmanacMarkY),
+                        new Vector2(AlmanacMarkSize, AlmanacMarkSize));
+                    mark.preserveAspect = true;
+                    mark.raycastTarget = false;
+                    mark.gameObject.SetActive(false);
+                    marks.Add(mark);
+                }
+
+                cells.Add(cell.gameObject);
+                cellIcons.Add(cellIcon);
+                cellNames.Add(cellName);
+                cellDetails.Add(cellDetail);
+            }
+
+            SetObject(panel, "_content", contentObject);
+            SetObject(panel, "_title", title);
+            SetObject(panel, "_progressLabel", progress);
+            SetObject(panel, "_trophyIcon", trophy);
+            SetObject(panel, "_claimButton", claimButton);
+            SetObject(panel, "_claimLabel", claimButton.GetComponentInChildren<TextMeshProUGUI>(true));
+            SetObject(panel, "_closeButton", closeButton);
+            SetObjectArray(panel, "_tabButtons", tabButtons);
+            SetObjectArray(panel, "_tabImages", tabImages);
+            SetObjectArray(panel, "_tabLabels", tabLabels);
+            SetObjectArray(panel, "_cells", cells);
+            SetObjectArray(panel, "_cellIcons", cellIcons);
+            SetObjectArray(panel, "_cellNames", cellNames);
+            SetObjectArray(panel, "_cellDetails", cellDetails);
+            SetObjectArray(panel, "_marks", marks);
+            SetColor(panel, "_tabColor", plateColor);
+            SetColor(panel, "_selectedTabColor", selectedColor);
+            SetColor(panel, "_silhouetteColor", new Color32(0, 0, 0, 255));
 
             contentObject.SetActive(false);
             return panel;

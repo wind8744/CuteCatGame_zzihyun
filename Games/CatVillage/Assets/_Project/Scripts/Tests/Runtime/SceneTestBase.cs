@@ -215,6 +215,12 @@ namespace CatGames.CatVillage.Tests
         // Pets 아래의 애완동물 오브젝트. 꺼진 채로 저장되므로 이름으로 찾는다.
         private const string PetNamePrefix = "Pet";
 
+        // 도감 창의 탭 버튼의 이름 (뒤에 탭 번호가 붙는다).
+        private const string AlmanacTabNamePrefix = "Tab";
+
+        // 도감 창의 기념 가구를 받는 버튼의 이름.
+        private const string AlmanacClaimButtonName = "ClaimButton";
+
         private const string RebuildHint = ". 빌더를 다시 돌렸는가 (PlaceholderWorldBuilder.Build 가 Game 씬에 넣는다)";
 
         // 화면을 가리는 막(ScreenFader)의 CanvasGroup. BindGame 이 찾아 둔다.
@@ -340,6 +346,15 @@ namespace CatGames.CatVillage.Tests
 
         /// <summary>애완동물의 표와 수치 (SO_PetSettings_Main). 씬이 참조해 올라와 있는 것을 찾는다.</summary>
         protected PetSettings PetData { get; private set; }
+
+        /// <summary>도감의 주인. 빌더가 Game 씬의 Almanac 루트에 넣는다.</summary>
+        protected AlmanacController Almanac { get; private set; }
+
+        /// <summary>도감 창 (UI_Almanac). 루트는 늘 켜져 있고 내용만 꺼져 있다.</summary>
+        protected AlmanacPanel AlmanacWindow { get; private set; }
+
+        /// <summary>도감의 분류 표 (SO_AlmanacSettings_Main). 씬이 참조해 올라와 있는 것을 찾는다.</summary>
+        protected AlmanacSettings AlmanacData { get; private set; }
 
         /// <summary>
         /// 이 테스트가 시작된 뒤에 난 "[Decor] " 경고(LogType.Warning)의 수. LogAssert.Expect 로 기대한 경고도 센다.
@@ -470,7 +485,7 @@ namespace CatGames.CatVillage.Tests
 
         /// <summary>
         /// 이미 떠 있는 Game 씬에서 World, Cycle, Player, Mover, Farm, Bag, Hotbar, Notice, Saver, Economy, Shop, CoinsDisplay,
-        /// Residents, ClockDisplay, Seasons, WeatherDisplay, Fishing, Wilds, Bobber, Alert, Forage, Quests, Board, Ranch, RanchData, Cooking, Kitchen, CookingData, FedDisplay, Work, WorkWindow, WorkData, Decor, DecorData, Pets, PetData, 화면을 가리는 막, 두 패널과 DialoguePanel 을 찾고 첫 지역이 뜰 때까지 기다린다. 하나라도 없으면 실패한다.
+        /// Residents, ClockDisplay, Seasons, WeatherDisplay, Fishing, Wilds, Bobber, Alert, Forage, Quests, Board, Ranch, RanchData, Cooking, Kitchen, CookingData, FedDisplay, Work, WorkWindow, WorkData, Decor, DecorData, Pets, PetData, Almanac, AlmanacWindow, AlmanacData, 화면을 가리는 막, 두 패널과 DialoguePanel 을 찾고 첫 지역이 뜰 때까지 기다린다. 하나라도 없으면 실패한다.
         /// </summary>
         protected IEnumerator BindGame()
         {
@@ -571,6 +586,14 @@ namespace CatGames.CatVillage.Tests
             Pets = Object.FindAnyObjectByType<PetController>();
             Assert.IsNotNull(Pets, "게임 씬에 PetController 가 없다" + RebuildHint);
             PetData = PlayModeTestHelpers.FindLoadedAsset<PetSettings>();
+
+            // 도감의 주인과 도감 창도 빌더가 씬에 넣는다. 창은 루트가 켜져 있고 내용만 꺼져 있다.
+            Almanac = Object.FindAnyObjectByType<AlmanacController>();
+            AlmanacWindow = Object.FindAnyObjectByType<AlmanacPanel>();
+            Assert.IsNotNull(Almanac, "게임 씬에 AlmanacController 가 없다" + RebuildHint);
+            Assert.IsNotNull(AlmanacWindow, "게임 씬에 켜진 AlmanacPanel 이 없다" + RebuildHint);
+            AlmanacData = PlayModeTestHelpers.FindLoadedAsset<AlmanacSettings>();
+            Assert.IsNotNull(AlmanacData, "불러온 AlmanacSettings 가 없다" + RebuildHint);
 
             ScreenFader fader = Object.FindAnyObjectByType<ScreenFader>();
             Assert.IsNotNull(fader, "게임 씬에 ScreenFader 가 없다");
@@ -1003,6 +1026,86 @@ namespace CatGames.CatVillage.Tests
             PlayModeTestHelpers.Click(FurnitureWindow, CloseButtonName);
             yield return PlayModeTestHelpers.WaitUntil(() => !Cycle.IsBusy, "가구 창을 닫은 뒤 그 흐름이 끝남");
             Assert.IsFalse(FurnitureWindow.IsOpen, "Close 를 누르고 흐름이 끝났는데 가구 창이 열려 있다");
+        }
+
+        /// <summary>도감 창을 열어 달라고 요청한다 (책장 옆에 도착한 것과 같다): 버스에 BookshelfRequested 를 낸다.</summary>
+        protected static void RequestBookshelf()
+        {
+            Services.Get<EventBus>().Publish(new BookshelfRequested());
+        }
+
+        /// <summary>도감 창의 그 탭을 보여 달라고 요청한다 (탭 버튼을 누른 것과 같다): 버스에 AlmanacTabRequested 를 낸다. 창이 닫혀 있어도 낸다.</summary>
+        protected static void RequestAlmanacTab(int tab)
+        {
+            Services.Get<EventBus>().Publish(new AlmanacTabRequested(tab));
+        }
+
+        /// <summary>
+        /// 도감 창을 연다: RequestBookshelf 뒤 AlmanacWindow.IsOpen 을 단언한다 (같은 호출 안에서 열린다). 한 프레임을 넘겨 그려지게 한다.
+        /// </summary>
+        protected IEnumerator OpenAlmanac()
+        {
+            RequestBookshelf();
+            Assert.IsTrue(AlmanacWindow.IsOpen, "도감 창이 열리지 않았다 (다른 흐름이나 지역 전환 중에 한 요청은 무시된다)");
+            yield return null;
+        }
+
+        /// <summary>
+        /// 도감 창을 Close 버튼으로 닫고 흐름이 끝날 때까지(!Cycle.IsBusy) 기다린 뒤 닫혔는지 단언한다.
+        /// 누르기 전에 열려 있는지 단언한다 (닫을 것이 없는데 통과하지 않는다).
+        /// </summary>
+        protected IEnumerator CloseAlmanac()
+        {
+            Assert.IsTrue(AlmanacWindow.IsOpen, "닫을 도감 창이 열려 있지 않다");
+            PlayModeTestHelpers.Click(AlmanacWindow, CloseButtonName);
+            yield return PlayModeTestHelpers.WaitUntil(() => !Cycle.IsBusy, "도감 창을 닫은 뒤 그 흐름이 끝남");
+            Assert.IsFalse(AlmanacWindow.IsOpen, "Close 를 누르고 흐름이 끝났는데 도감 창이 열려 있다");
+        }
+
+        /// <summary>도감 창의 그 탭 버튼을 누른다 (onClick.Invoke. 꺼진 버튼도 눌린다). 창이 열려 있어야 요청이 나간다. 한 프레임을 넘겨 그려지게 한다.</summary>
+        protected IEnumerator ClickAlmanacTab(int tab)
+        {
+            PlayModeTestHelpers.Click(AlmanacWindow, AlmanacTabNamePrefix + tab.ToString(CultureInfo.InvariantCulture));
+            yield return null;
+        }
+
+        /// <summary>지금 탭의 기념 가구를 달라고 요청한다 (Claim 버튼을 누른 것과 같다): 버스에 AlmanacClaimRequested 를 낸다. 창이 닫혀 있어도, 버튼이 꺼져 있어도 낸다.</summary>
+        protected static void RequestAlmanacClaim()
+        {
+            Services.Get<EventBus>().Publish(new AlmanacClaimRequested());
+        }
+
+        /// <summary>도감 창의 Claim 버튼을 누른다 (onClick.Invoke. 꺼진 버튼도 눌린다). 창이 받을 수 있는 상태여야 요청이 나간다. 한 프레임을 넘겨 그려지게 한다.</summary>
+        protected IEnumerator ClickAlmanacClaim()
+        {
+            PlayModeTestHelpers.Click(AlmanacWindow, AlmanacClaimButtonName);
+            yield return null;
+        }
+
+        /// <summary>
+        /// 도감 창의 그 칸의 이름과 "아는가"와 그림의 색을 함께 단언한다: 아는 칸은 흰색(제 색), 모르는 칸은 검정이고 알파가 1 이다 (실루엣).
+        /// </summary>
+        protected void AssertCell(int cell, string expectedName, bool isKnown)
+        {
+            string where = "칸 " + cell.ToString(CultureInfo.InvariantCulture);
+            Assert.AreEqual(expectedName, AlmanacWindow.GetCellName(cell), where + " 의 이름");
+            Assert.AreEqual(isKnown, AlmanacWindow.IsCellKnown(cell), where + " 을 아는가");
+            Color color = AlmanacWindow.GetCellColor(cell);
+            if (isKnown)
+            {
+                Assert.AreEqual(Color.white, color, where + " 의 그림은 제 색이어야 한다");
+            }
+            else
+            {
+                Assert.AreEqual(new Color(0f, 0f, 0f, 1f), color, where + " 의 그림은 검은 실루엣이어야 한다");
+                Assert.AreEqual(1f, color.a, where + " 의 실루엣은 알파가 1 이어야 한다");
+            }
+        }
+
+        /// <summary>도감 창의 진행 글자("3/6")를 단언한다.</summary>
+        protected void AssertProgress(string expected)
+        {
+            Assert.AreEqual(expected, AlmanacWindow.ProgressText, "도감 창의 진행");
         }
 
         /// <summary>일꾼 창을 열어 달라고 요청한다 (일꾼 게시판 옆에 도착한 것과 같다): 버스에 WorkBoardRequested 를 낸다.</summary>

@@ -61,6 +61,7 @@ namespace CatGames.CatVillage.Editor
         private const string WorkBoardObjectName = "WorkBoard";
         private const string FurnitureStallObjectName = "FurnitureStall";
         private const string CraftTableObjectName = "CraftTable";
+        private const string BookshelfObjectName = "Bookshelf";
 
         /// <summary>네 지역의 지도. Village, Farm, Home, Ranch 순서다 (월드 정의의 지역 순서).</summary>
         internal static RegionSpec[] CreateSpecs()
@@ -171,6 +172,29 @@ namespace CatGames.CatVillage.Editor
                 {
                     throw Invalid(specs[i], "집이 아닌 지역에 작업대 마커가 있다: " + craftTableCount);
                 }
+            }
+
+            // 책장도 집에 하나다. 화덕과 같은 까닭으로 직접 센다.
+            int homeBookshelfCount = CountMarkers(home, MarkerKind.Bookshelf);
+            if (homeBookshelfCount != 1)
+            {
+                throw Invalid(home, "책장이 정확히 하나가 아니다: " + homeBookshelfCount);
+            }
+
+            for (int i = 0; i < specs.Length; i++)
+            {
+                int bookshelfCount = CountMarkers(specs[i], MarkerKind.Bookshelf);
+                if (specs[i].Id != HomeId && bookshelfCount > 0)
+                {
+                    throw Invalid(specs[i], "집이 아닌 지역에 책장 마커가 있다: " + bookshelfCount);
+                }
+            }
+
+            // 책장의 앞 칸은 비워 두는 칸이 아니다 (FindKeepClearCells). 여덟 이웃 가운데 비워 두는 칸이 하나는 있어야 언제나 닿는다.
+            Vector2Int bookshelfCell = FindMarkerCells(home, MarkerKind.Bookshelf)[0];
+            if (!HasKeepClearNeighbor(home, bookshelfCell))
+            {
+                throw Invalid(home, "책장의 이웃에 비워 두는 칸이 없다: (" + bookshelfCell.x + ", " + bookshelfCell.y + ")");
             }
 
             RequireOnlyIn(specs, MarkerKind.ShippingBin, FarmId);
@@ -325,10 +349,11 @@ namespace CatGames.CatVillage.Editor
             }
 
             // 막는 마커는 옆 칸에서 쓴다. 북쪽 벽의 시설은 설 자리가 바로 아래 칸 하나뿐이다.
+            // 책장의 앞 칸은 비워 두지 않는다: 양옆의 대각 칸이 이미 비워 두는 칸이라 닿는다.
             for (int i = 0; i < spec.Markers.Length; i++)
             {
                 MarkerSpec marker = spec.Markers[i];
-                if (!IsBlockingMarker(marker.Kind))
+                if (!IsBlockingMarker(marker.Kind) || marker.Kind == MarkerKind.Bookshelf)
                 {
                     continue;
                 }
@@ -505,6 +530,12 @@ namespace CatGames.CatVillage.Editor
                             interactables.Add(
                                 CreateInteractable<CraftTable>(interactablesRoot, CraftTableObjectName, center));
                             break;
+                        case MarkerKind.Bookshelf:
+                            // 벽의 자리에 놓인다. 바닥은 마루고 장애물 타일이 책장이다.
+                            obstacles.SetTile(cell, tiles.Bookshelf);
+                            interactables.Add(
+                                CreateInteractable<Bookshelf>(interactablesRoot, BookshelfObjectName, center));
+                            break;
                         case MarkerKind.Gate:
                             // 닫힌 채로 저장하는 포털. 장애물 타일이 포털의 바닥을 덮어 그 칸에 도착할 길이 없다.
                             obstacles.SetTile(cell, tiles.GateClosed);
@@ -621,6 +652,7 @@ namespace CatGames.CatVillage.Editor
 
         // 화면보다 작은 실내. 침대(B) 바로 아래가 강제 취침 뒤 깨어나는 자리(b)다.
         // 작업대(t)는 북쪽 벽의 한 칸 (2, 6) 이다. 벽이던 칸이라 걸을 수 있는 칸은 그대로고, 탭하면 그 아래 (2, 5) 에 선다.
+        // 책장(h)은 그 옆 (3, 6) 이다. 아래 (3, 5) 에 서고, 그 칸이 가구로 막히면 대각의 (2, 5) 나 (4, 5) 에 선다.
         // 이 지도의 칸을 고치면 CreateHomeExpandedSpec 의 같은 칸도 함께 고친다.
         private static RegionSpec CreateHomeSpec()
         {
@@ -632,7 +664,7 @@ namespace CatGames.CatVillage.Editor
                 DefaultSpawnId = FromFarmSpawnId,
                 Rows = new[]
                 {
-                    "WWtWjWkWW",
+                    "WWthjWkWW",
                     "WBooooooW",
                     "WbooooooW",
                     "WoooooooW",
@@ -649,6 +681,7 @@ namespace CatGames.CatVillage.Editor
                     MarkerSpec.Stove('k', 'o'),
                     MarkerSpec.WorkBoard('j', 'o'),
                     MarkerSpec.CraftTable('t', 'o'),
+                    MarkerSpec.Bookshelf('h', 'o'),
                 },
             };
         }
@@ -667,7 +700,7 @@ namespace CatGames.CatVillage.Editor
                 DefaultSpawnId = FromFarmSpawnId,
                 Rows = new[]
                 {
-                    "WWtWjWkWWWWWW",
+                    "WWthjWkWWWWWW",
                     "WBooooooooooW",
                     "WbooooooooooW",
                     "WoooooooooooW",
@@ -684,6 +717,7 @@ namespace CatGames.CatVillage.Editor
                     MarkerSpec.Stove('k', 'o'),
                     MarkerSpec.WorkBoard('j', 'o'),
                     MarkerSpec.CraftTable('t', 'o'),
+                    MarkerSpec.Bookshelf('h', 'o'),
                 },
             };
         }
@@ -1046,6 +1080,22 @@ namespace CatGames.CatVillage.Editor
             return false;
         }
 
+        // 그 칸의 여덟 이웃 가운데 비워 두는 칸이 하나라도 있는가.
+        private static bool HasKeepClearNeighbor(RegionSpec spec, Vector2Int cell)
+        {
+            List<Vector2Int> keepClear = FindKeepClearCells(spec);
+            for (int i = 0; i < keepClear.Count; i++)
+            {
+                Vector2Int offset = keepClear[i] - cell;
+                if (offset != Vector2Int.zero && Mathf.Abs(offset.x) <= 1 && Mathf.Abs(offset.y) <= 1)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         private static int CountMarkers(RegionSpec spec, MarkerKind kind)
         {
             int count = 0;
@@ -1123,7 +1173,8 @@ namespace CatGames.CatVillage.Editor
         {
             return kind == MarkerKind.Bed || kind == MarkerKind.ShippingBin || kind == MarkerKind.SeedShop
                 || kind == MarkerKind.QuestBoard || kind == MarkerKind.Gate || kind == MarkerKind.Stove
-                || kind == MarkerKind.WorkBoard || kind == MarkerKind.FurnitureStall || kind == MarkerKind.CraftTable;
+                || kind == MarkerKind.WorkBoard || kind == MarkerKind.FurnitureStall || kind == MarkerKind.CraftTable
+                || kind == MarkerKind.Bookshelf;
         }
 
         // 검증 메시지에 쓰는 마커 종류의 이름.
@@ -1149,6 +1200,8 @@ namespace CatGames.CatVillage.Editor
                     return "가구 진열대";
                 case MarkerKind.CraftTable:
                     return "작업대";
+                case MarkerKind.Bookshelf:
+                    return "책장";
                 default:
                     return kind.ToString();
             }
@@ -1258,6 +1311,7 @@ namespace CatGames.CatVillage.Editor
             WorkBoard = 8,
             FurnitureStall = 9,
             CraftTable = 10,
+            Bookshelf = 11,
         }
 
         /// <summary>지도의 글자 하나가 만드는 오브젝트. 그 칸의 바닥은 Ground 가 가리키는 지형 글자다.</summary>
@@ -1325,6 +1379,11 @@ namespace CatGames.CatVillage.Editor
             public static MarkerSpec CraftTable(char symbol, char ground)
             {
                 return new MarkerSpec { Symbol = symbol, Kind = MarkerKind.CraftTable, Ground = ground };
+            }
+
+            public static MarkerSpec Bookshelf(char symbol, char ground)
+            {
+                return new MarkerSpec { Symbol = symbol, Kind = MarkerKind.Bookshelf, Ground = ground };
             }
 
             public static MarkerSpec Gate(char symbol, char ground, string targetRegionId, string targetSpawnId)

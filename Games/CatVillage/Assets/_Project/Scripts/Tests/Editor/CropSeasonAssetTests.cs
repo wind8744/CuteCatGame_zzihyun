@@ -48,7 +48,7 @@ namespace CatGames.CatVillage.Editor.Tests
         // 3번의 기대 목록을 한 글자열로 적을 때의 구분 글자.
         private const char IdSeparator = ',';
 
-        private const int ItemCount = 42;
+        private const int ItemCount = 50;
         private const int SeedCount = 6;
         private const int MaxShopRows = 3;
         private const int SeedMaxStack = 99;
@@ -253,7 +253,7 @@ namespace CatGames.CatVillage.Editor.Tests
 
             Assert.AreEqual(NewCropStageTileCount, newTileCount);
 
-            // 아이콘 PNG 마흔둘이 서로 다르다. 같은 그림이 둘이면 핫바와 가게에서 아이템을 구분할 수 없다.
+            // 아이콘 PNG 쉰이 서로 다르다. 같은 그림이 둘이면 핫바와 가게에서 아이템을 구분할 수 없다.
             ItemCatalog catalog = LoadCatalog();
             var iconFiles = new List<string>();
             for (int i = 0; i < catalog.ItemCount; i++)
