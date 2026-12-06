@@ -727,7 +727,7 @@ namespace CatGames.CatVillage.Editor
                 "oawawawawawawawo",
                 "oawawawawawawawo",
                 "owawawawawawawao",
-                ".o.oo.oo.oo.oo.o",
+                "dodoodoodoodoodo",
                 "oooooooooooooooo",
                 "owwwwwwwwwwwwwwo",
                 "owwoowwwwwwoowwo",

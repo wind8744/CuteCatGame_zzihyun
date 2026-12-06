@@ -411,6 +411,54 @@ namespace CatGames.CatVillage.Tests
             yield return CloseFestival();
         }
 
+        [UnityTest]
+        public IEnumerator Buy_AfterDayChangeWithOutOfRangePick_ClearsSelection()
+        {
+            // 출품을 거치지 않고 곧바로 산다. 낡은 고름을 버리는 것이 창을 다시 채우는 쪽 하나뿐인 길이다.
+            yield return LoadOpenFair(PlayModeTestHelpers.SpringFairDay, BagOf(CabbageItemId), Tickets(PlentyOfTickets));
+            int cabbageEntry = EntryOf(Season.Spring, CabbageItemId);
+            Assert.AreEqual(
+                cabbageEntry, FestivalData.GetFestival(Season.Summer).EntryCount, "전제: Cabbage 의 칸이 여름의 목록의 바로 밖이다");
+            yield return OpenFestival();
+            ClickEntry(cabbageEntry);
+            Assert.AreEqual(cabbageEntry, FestivalWindow.SelectedEntry, "전제: Cabbage 의 칸을 골랐다");
+
+            Cycle.SetTime(PlayModeTestHelpers.SummerFairDay, PlayModeTestHelpers.FairOpenMinute);
+            AssertStillOpenOnSummerFair();
+            RequestPrize(CheapRow);
+
+            Assert.AreEqual(1, Bag.CountOf(ShellChimeItemId), "전제: 여름 축제의 싼 가구를 샀다 (창이 다시 채워졌다)");
+            Assert.AreEqual(FestivalPanel.NoSelection, FestivalWindow.SelectedEntry, "목록 밖의 낡은 고름이 고른 칸으로 남았다");
+            Assert.IsFalse(FestivalWindow.IsEnterEnabled, "목록 밖의 낡은 고름에 Enter 가 켜져 있다");
+            LogAssert.NoUnexpectedReceived();
+            yield return CloseFestival();
+        }
+
+        [UnityTest]
+        public IEnumerator Buy_AfterDayChangeWithPickOfMissingItem_ClearsSelection()
+        {
+            // Carrot 의 칸은 여름의 목록 안이다 (그 번호가 Carp). 번호는 맞지만 가방에 Carp 이 없다.
+            yield return LoadOpenFair(PlayModeTestHelpers.SpringFairDay, BagOf(CarrotItemId), Tickets(PlentyOfTickets));
+            int carrotEntry = EntryOf(Season.Spring, CarrotItemId);
+            Assert.AreEqual(
+                carrotEntry, EntryOf(Season.Summer, PlayModeTestHelpers.CarpItemId), "전제: 봄의 Carrot 과 여름의 Carp 이 같은 칸이다");
+            Assert.AreEqual(0, Bag.CountOf(PlayModeTestHelpers.CarpItemId), "전제: 가방에 Carp 이 없다");
+            yield return OpenFestival();
+            ClickEntry(carrotEntry);
+            Assert.AreEqual(carrotEntry, FestivalWindow.SelectedEntry, "전제: Carrot 의 칸을 골랐다");
+
+            Cycle.SetTime(PlayModeTestHelpers.SummerFairDay, PlayModeTestHelpers.FairOpenMinute);
+            AssertStillOpenOnSummerFair();
+            RequestPrize(CheapRow);
+
+            Assert.AreEqual(1, Bag.CountOf(ShellChimeItemId), "전제: 여름 축제의 싼 가구를 샀다 (창이 다시 채워졌다)");
+            Assert.AreEqual(FestivalPanel.NoSelection, FestivalWindow.SelectedEntry, "가방에 없는 것의 칸이 고른 칸으로 남았다");
+            Assert.IsFalse(FestivalWindow.IsEnterEnabled, "가방에 없는 것을 고른 채 Enter 가 켜져 있다");
+            Assert.AreEqual(EmptyHint, FestivalWindow.HintText, "낼 것이 없는 여름 축제의 힌트");
+            LogAssert.NoUnexpectedReceived();
+            yield return CloseFestival();
+        }
+
         // 표만 든 "festival" 섹션 (출품한 적 없음).
         private static string Tickets(int tickets)
         {
@@ -462,6 +510,15 @@ namespace CatGames.CatVillage.Tests
 
             Assert.Fail("그 축제의 출품 목록에 없다: " + season + " " + itemId);
             return FestivalPanel.NoSelection;
+        }
+
+        // 창을 띄운 채 여름 축제 날로 넘긴 뒤: 창이 그대로 떠 있고 축제가 열려 있고 아직 출품하지 않았다.
+        private void AssertStillOpenOnSummerFair()
+        {
+            Assert.AreEqual(PlayModeTestHelpers.SummerFairDay, Cycle.Day, "전제: 여름 축제의 날이다");
+            Assert.IsTrue(FestivalWindow.IsOpen, "전제: 날을 넘겨도 창이 떠 있다");
+            Assert.AreEqual(FestivalPhase.Open, Festival.Phase, "전제: 날을 넘겨도 축제가 열려 있다");
+            Assert.IsFalse(Festival.HasEnteredToday, "전제: 여름 축제에 아직 출품하지 않았다");
         }
 
         // 그 아이템이 든 칸의 수.

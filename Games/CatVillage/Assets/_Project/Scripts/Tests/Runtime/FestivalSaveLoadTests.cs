@@ -226,7 +226,7 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator Load_NewerVersion_IsSkippedAndKept()
+        public IEnumerator Load_NewerVersion_IsNotRead()
         {
             // 더 새 버전이 쓴 섹션을 심는다. PlayModeTestHelpers.WriteSave 와 같은 길이고 축제의 섹션만 버전이 다르다.
             FreezeTime();
@@ -283,7 +283,7 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator SaveNow_AfterEnter_ReturnsTrueThenFalse()
+        public IEnumerator SaveNow_AfterEnterAndBuy_WritesChangedLedger()
         {
             // 반환값은 단언하지 않는다 (같은 내용이 이미 저장돼 있으면 false 다). 디스크의 글자가 바뀌었는지, 그대로인지로 본다.
             yield return LoadOpenFair(PlayModeTestHelpers.SpringFairDay, SpringBag(), null);

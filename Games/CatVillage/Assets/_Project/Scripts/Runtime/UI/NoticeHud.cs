@@ -74,7 +74,7 @@ namespace CatGames.CatVillage.UI
         private string _pendingEntryId;
         private int _pendingEntryCount;
 
-        // 기다리는 전날 안내의 글자 (없으면 null). 저장하지 않는다.
+        // 기다리는 전날 안내의 글자 (없으면 null). 저장하지 않는다. 날이 넘어가면 버린다.
         private string _pendingEveText;
 
         /// <summary>안내가 떠 있으면 true.</summary>
@@ -111,6 +111,7 @@ namespace CatGames.CatVillage.UI
             _bus.Subscribe<AlmanacItemDiscovered>(OnAlmanacItemDiscovered);
             _bus.Subscribe<AlmanacRewardClaimed>(OnAlmanacRewardClaimed);
             _bus.Subscribe<FestivalNotice>(OnFestivalNotice);
+            _bus.Subscribe<DayStarted>(OnDayStarted);
         }
 
         private void Update()
@@ -142,6 +143,7 @@ namespace CatGames.CatVillage.UI
             _bus.Unsubscribe<AlmanacItemDiscovered>(OnAlmanacItemDiscovered);
             _bus.Unsubscribe<AlmanacRewardClaimed>(OnAlmanacRewardClaimed);
             _bus.Unsubscribe<FestivalNotice>(OnFestivalNotice);
+            _bus.Unsubscribe<DayStarted>(OnDayStarted);
         }
 
         /// <summary>
@@ -389,6 +391,13 @@ namespace CatGames.CatVillage.UI
                     QueueEve(message.Season);
                     break;
             }
+        }
+
+        // 날이 넘어가면 기다리던 전날 안내를 버린다. 축제의 날이나 그 뒤에 "내일" 이라고 뜨지 않는다. 이미 뜬 안내는 그대로 둔다.
+        // 잠, 강제 취침, 자리를 비운 사이의 날마다 온다.
+        private void OnDayStarted(DayStarted message)
+        {
+            _pendingEveText = null;
         }
 
         // 전날 안내는 떠 있는 안내를 덮지 않는다. 글자만 만들어 두고 Advance 가 판이 비었을 때 띄운다.

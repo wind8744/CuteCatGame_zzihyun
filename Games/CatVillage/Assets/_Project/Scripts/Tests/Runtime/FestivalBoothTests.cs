@@ -29,6 +29,9 @@ namespace CatGames.CatVillage.Tests
         private const string NextAutumnText = "Next fair: Autumn 20";
         private const string NextWinterText = "Next fair: Winter 20";
         private const string SpringTitle = "Sprout Fair";
+        private const string SummerTitle = "Fish Fair";
+        private const string WinterTitle = "Snow Feast";
+        private const string OpenTileName = "TILE_FestivalBoothOpen";
         private const string PickHint = "Pick an entry";
 
         // 판을 비우는 긴 걸음과, 시계가 멈춰 있는지 볼 때 한 번에 흘려 보는 실제 시간 (초). 흐른다면 게임 2시간이다.
@@ -171,6 +174,46 @@ namespace CatGames.CatVillage.Tests
             // 그 호출 안에서 창이 뜬다.
             Assert.IsTrue(FestivalWindow.IsOpen, "닫기 바로 전의 분에 창이 뜨지 않았다");
             Assert.AreEqual(SpringTitle, FestivalWindow.TitleText, "봄 축제의 제목");
+            yield return CloseFestival();
+        }
+
+        [UnityTest]
+        public IEnumerator Request_OnRainyFairDay_OpensWindow()
+        {
+            // 축제는 날씨와 무관하다. 비가 와도 연다.
+            yield return LoadFestivalAtBooth(
+                true, PlayModeTestHelpers.RainyFairDay, PlayModeTestHelpers.FairOpenMinute, ToolBag(), null);
+            AssertWeather(PlayModeTestHelpers.RainyFairDay, Weather.Rain);
+            Assert.AreEqual(Season.Summer, Seasons.GetSeason(PlayModeTestHelpers.RainyFairDay), "전제: 여름의 축제 날이다");
+
+            Assert.AreEqual(FestivalPhase.Open, Festival.Phase, "비 오는 축제 날 10:00 의 단계");
+            Assert.AreEqual(OpenTileName, BoothTileName(), "비 오는 축제 날의 부스의 타일");
+
+            RequestBooth();
+
+            // 그 호출 안에서 창이 뜬다.
+            Assert.IsTrue(FestivalWindow.IsOpen, "비 오는 축제 날에 창이 뜨지 않았다");
+            Assert.AreEqual(SummerTitle, FestivalWindow.TitleText, "여름 축제의 제목");
+            yield return CloseFestival();
+        }
+
+        [UnityTest]
+        public IEnumerator Request_OnSnowyFairDay_OpensWindow()
+        {
+            // 눈이 와도 연다.
+            yield return LoadFestivalAtBooth(
+                true, PlayModeTestHelpers.SnowyFairDay, PlayModeTestHelpers.FairOpenMinute, ToolBag(), null);
+            AssertWeather(PlayModeTestHelpers.SnowyFairDay, Weather.Snow);
+            Assert.AreEqual(Season.Winter, Seasons.GetSeason(PlayModeTestHelpers.SnowyFairDay), "전제: 겨울의 축제 날이다");
+
+            Assert.AreEqual(FestivalPhase.Open, Festival.Phase, "눈 오는 축제 날 10:00 의 단계");
+            Assert.AreEqual(OpenTileName, BoothTileName(), "눈 오는 축제 날의 부스의 타일");
+
+            RequestBooth();
+
+            // 그 호출 안에서 창이 뜬다.
+            Assert.IsTrue(FestivalWindow.IsOpen, "눈 오는 축제 날에 창이 뜨지 않았다");
+            Assert.AreEqual(WinterTitle, FestivalWindow.TitleText, "겨울 축제의 제목");
             yield return CloseFestival();
         }
 

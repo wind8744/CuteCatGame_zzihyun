@@ -52,6 +52,7 @@ namespace CatGames.CatVillage.Tests
         private const int SkippedOntoEve = 3;
         private const int SkippedPastEve = 3;
         private const int SkippedOntoFair = 2;
+        private const int SkippedOverEveNight = 1;
         private const int OutOfRangeSeason = 99;
         private const float SoonAlpha = 0.5f;
         private const float AlphaTolerance = 0.001f;
@@ -450,6 +451,45 @@ namespace CatGames.CatVillage.Tests
                 Assert.IsFalse(Notice.IsVisible, "긴 걸음 하나 뒤에 안내가 남았다: " + Notice.Text);
                 Notice.Advance(Tick);
                 Assert.IsFalse(Notice.IsVisible, "긴 걸음 뒤에 기다리던 안내가 떴다: " + Notice.Text);
+            }
+            finally
+            {
+                StopListening();
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Eve_QueuedWhenDayRollsOver_IsDropped()
+        {
+            ListenForEve();
+            try
+            {
+                yield return LoadFestivalAtBooth(true, PlayModeTestHelpers.SpringFairEveDay, SixOClock, ToolBag(), null);
+                float noticeSeconds = NoticeSeconds();
+
+                // 다른 안내가 떠 있어 전날 안내가 기다린다.
+                _bus.Publish(new InventoryFull());
+                Cycle.Advance(NudgeSeconds);
+                Assert.AreEqual(1, _eveSeasons.Count, "전제: 전날 안내가 나갔다");
+                Notice.Advance(Tick);
+                AssertShown(BagFullNoticeText);
+
+                // 그 사이에 날이 넘어간다. 날 넘기기는 이 호출 안에서 끝난다 (프레임이 흐르지 않아 떠 있는 안내가 그대로다).
+                Assert.IsTrue(Cycle.SkipAhead(SkippedOverEveNight, true), "한가한데 날을 넘기지 못했다");
+                Assert.AreEqual(PlayModeTestHelpers.SpringFairDay, Cycle.Day, "전제: 날이 축제의 날로 넘어갔다");
+
+                // 기다리던 전날 안내는 버려졌다. 축제의 날에 "내일" 이라고 뜨지 않는다.
+                Notice.Advance(noticeSeconds);
+                Assert.IsFalse(Notice.IsVisible, "날을 넘겨 기다리던 전날 안내가 떴다: " + Notice.Text);
+                Notice.Advance(Tick);
+                Assert.IsFalse(Notice.IsVisible, "날을 넘긴 뒤 전날 안내가 떴다: " + Notice.Text);
+                Notice.Advance(ClearSeconds);
+                Assert.IsFalse(Notice.IsVisible, "판을 끝까지 비운 뒤에 안내가 떴다: " + Notice.Text);
+                Assert.AreEqual(1, _eveSeasons.Count, "날을 넘긴 뒤 전날 안내가 또 나갔다");
+
+                yield return WaitForAwaySummary();
+                yield return DismissSummary();
+                Assert.IsFalse(Notice.IsVisible, "그동안 화면을 닫은 뒤에 안내가 떴다: " + Notice.Text);
             }
             finally
             {

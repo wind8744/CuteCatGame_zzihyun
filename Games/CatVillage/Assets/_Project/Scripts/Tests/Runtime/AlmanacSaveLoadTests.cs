@@ -198,7 +198,7 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator Save_WritesFifteenSectionsIncludingAlmanac()
+        public IEnumerator Save_WritesSixteenSectionsIncludingAlmanac()
         {
             yield return LoadHome(true, _homeFloor, null);
 

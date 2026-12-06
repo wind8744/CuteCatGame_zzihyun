@@ -167,7 +167,6 @@ namespace CatGames.CatVillage.Tests
         // NoticeHud 가 축제의 안내에 띄우는 글자 (전날 안내는 축제의 이름 뒤에 FairTomorrowSuffix).
         protected const string FairOverText = "Fair is over";
         protected const string FairOpensText = "Opens at 10:00";
-        protected const string NextFairPrefix = "Next fair: ";
         protected const string NoTicketsText = "Not enough tickets";
         protected const string FairTomorrowSuffix = " tomorrow";
 

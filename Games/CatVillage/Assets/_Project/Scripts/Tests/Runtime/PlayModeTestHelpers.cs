@@ -267,6 +267,11 @@ namespace CatGames.CatVillage.Tests
         public const int SecondSpringFairEveDay = 131;
         public const int SecondAutumnFairDay = 188;
 
+        // 날씨가 맑지 않은 축제의 날. 위의 날은 전부 맑다. 5년째 여름의 20일에 비가, 7년째 겨울의 20일에 눈이 온다
+        // (날씨의 씨앗 289633 과 확률의 표에서 나온다. 쓰는 테스트가 SceneTestBase.AssertWeather 로 전제를 확인한다).
+        public const int RainyFairDay = 496;
+        public const int SnowyFairDay = 776;
+
         // 부스가 여는 분과 닫는 분 (10:00, 20:00).
         public const int FairOpenMinute = 600;
         public const int FairCloseMinute = 1200;

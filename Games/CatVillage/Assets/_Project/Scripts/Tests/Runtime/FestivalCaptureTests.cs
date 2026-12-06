@@ -112,7 +112,7 @@ namespace CatGames.CatVillage.Tests
             yield return OpenFestival();
             ClickEntry(CarrotEntry);
 
-            // 고른 칸(강조색), 가진 칸 셋과 없는 칸 셋(흐린 그림, 꺼진 버튼), 켜진 Enter, 오른쪽에 살 수 있는 가게의 줄 둘이 한 장에 보여야 한다.
+            // 고른 칸(민트색 _pickedColor), 가진 칸 셋과 없는 칸 셋(흐린 그림, 꺼진 버튼), 켜진 Enter(강조색), 오른쪽에 살 수 있는 가게의 줄 둘이 한 장에 보여야 한다.
             Assert.AreEqual(SpringTitle, FestivalWindow.TitleText, "찍을 창의 제목");
             Assert.AreEqual(Text(SpringTickets), FestivalWindow.TicketsText, "찍을 창의 표");
             Assert.IsFalse(FestivalWindow.IsShowingResults, "찍을 창에 출품 칸이 보이지 않는다");
@@ -231,7 +231,7 @@ namespace CatGames.CatVillage.Tests
         }
 
         // 그 버튼의 지금 상태의 정지 색: 켜진 버튼은 normalColor, 꺼진 버튼은 disabledColor 에 배수를 곱한 것이다.
-        // 버튼의 색 전환은 그림의 CanvasRenderer 의 색(틴트)만 바꾼다. 판의 색(Image.color — 고른 칸과 Buy 의 강조색)은
+        // 버튼의 색 전환은 그림의 CanvasRenderer 의 색(틴트)만 바꾼다. 판의 색(Image.color — 고른 칸의 색과 Enter·Buy 의 강조색)은
         // 그 틴트와 따로 곱해져 그려지므로 여기에 섞지 않는다. 테스트는 포인터를 쓰지 않으므로 눌림·강조의 상태는 없다.
         private static Color RestColor(Button button)
         {
