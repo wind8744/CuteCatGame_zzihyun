@@ -9,9 +9,9 @@ using TMPro;
 namespace CatGames.CatVillage.UI
 {
     /// <summary>
-    /// 핫바 위에 잠깐 뜨는 안내. 가방이 가득 차 넣지 못했을 때(수확, 구매), 출하했을 때, 지금 계절에 심을 수 없는 씨앗을 썼을 때, 물고기를 잡았거나 놓쳤을 때, 요리를 만들었을 때, 먹었을 때, 비싼 요리를 먹기 전에 한 번 더 물을 때, 일을 맡겼을 때, 받는 상자의 것을 가방에 넣었을 때, 길이 막혀 가구를 놓지 못했을 때, 가구를 샀거나 만들었을 때, 애완동물에게 먹이를 주거나 골랐을 때, 도감의 새 항목을 처음 얻었을 때, 도감의 기념 가구를 받았을 때 글자를 보이고, 실제 시간으로 잰 뒤 숨긴다.
+    /// 핫바 위에 잠깐 뜨는 안내. 가방이 가득 차 넣지 못했을 때(수확, 구매), 출하했을 때, 지금 계절에 심을 수 없는 씨앗을 썼을 때, 물고기를 잡았거나 놓쳤을 때, 요리를 만들었을 때, 먹었을 때, 비싼 요리를 먹기 전에 한 번 더 물을 때, 일을 맡겼을 때, 받는 상자의 것을 가방에 넣었을 때, 길이 막혀 가구를 놓지 못했을 때, 가구를 샀거나 만들었을 때, 애완동물에게 먹이를 주거나 골랐을 때, 도감의 새 항목을 처음 얻었을 때, 도감의 기념 가구를 받았을 때, 축제 부스가 닫혀 있거나 축제 가게에서 샀거나 표가 모자랄 때, 축제의 전날에 글자를 보이고, 실제 시간으로 잰 뒤 숨긴다.
     /// 이 컴포넌트는 늘 켜져 버스를 듣고, 글자가 든 판만 켰다 끈다.
-    /// 새 항목의 안내만은 온 자리에서 띄우지 않는다. 기다리게 두었다가 판이 비었을 때 띄운다 (떠 있는 안내를 덮지 않는다).
+    /// 새 항목의 안내와 축제의 전날 안내만은 온 자리에서 띄우지 않는다. 기다리게 두었다가 판이 비었을 때 띄운다 (떠 있는 안내를 덮지 않는다).
     /// </summary>
     public sealed class NoticeHud : MonoBehaviour
     {
@@ -50,16 +50,22 @@ namespace CatGames.CatVillage.UI
         private const string NewEntryPrefix = "New: ";
         private const string NewEntryMoreSeparator = " +";
         private const string KeepsakeText = "Got a keepsake!";
+        private const string FestivalNextPrefix = "Next fair: ";
+        private const string FestivalOpensPrefix = "Opens at ";
+        private const string FestivalOverText = "Fair is over";
+        private const string FestivalNoTicketsText = "Not enough tickets";
+        private const string FestivalEveSuffix = " tomorrow";
 
         // Update 가 한 프레임에 흘릴 수 있는 것은 안내 시간의 이만큼까지다. 프레임이 아무리 길어도 뜬 안내가 그려지기 전에 지나가지 않는다.
         private const float MaxFrameFraction = 0.5f;
 
-        // Advance 한 번에 내려가거나 뜰 수 있는 안내의 수 (떠 있던 것과 이어 뜬 것).
-        private const int AdvancePasses = 2;
+        // Advance 한 번에 내려가거나 뜰 수 있는 안내의 수 (떠 있던 것, 이어 뜬 새 항목, 그 뒤의 전날 안내).
+        private const int AdvancePasses = 3;
 
         [SerializeField] private GameObject _plate;
         [SerializeField] private TMP_Text _label;
         [SerializeField] private GameSettings _settings;
+        [SerializeField] private FestivalSettings _festival;
 
         private EventBus _bus;
         private float _remainingSeconds;
@@ -67,6 +73,9 @@ namespace CatGames.CatVillage.UI
         // 기다리는 새 항목. 첫 항목의 id (없으면 null) 와 기다리는 수 (0 이면 없다). 저장하지 않는다.
         private string _pendingEntryId;
         private int _pendingEntryCount;
+
+        // 기다리는 전날 안내의 글자 (없으면 null). 저장하지 않는다.
+        private string _pendingEveText;
 
         /// <summary>안내가 떠 있으면 true.</summary>
         public bool IsVisible => _plate.activeSelf;
@@ -101,6 +110,7 @@ namespace CatGames.CatVillage.UI
             _bus.Subscribe<PetNotice>(OnPetNotice);
             _bus.Subscribe<AlmanacItemDiscovered>(OnAlmanacItemDiscovered);
             _bus.Subscribe<AlmanacRewardClaimed>(OnAlmanacRewardClaimed);
+            _bus.Subscribe<FestivalNotice>(OnFestivalNotice);
         }
 
         private void Update()
@@ -131,11 +141,12 @@ namespace CatGames.CatVillage.UI
             _bus.Unsubscribe<PetNotice>(OnPetNotice);
             _bus.Unsubscribe<AlmanacItemDiscovered>(OnAlmanacItemDiscovered);
             _bus.Unsubscribe<AlmanacRewardClaimed>(OnAlmanacRewardClaimed);
+            _bus.Unsubscribe<FestivalNotice>(OnFestivalNotice);
         }
 
         /// <summary>
         /// 실제 시간을 흘린다. 떠 있는 안내의 남은 시간이 0 이하가 되면 숨긴다. 0, 음수, NaN 은 무시한다.
-        /// 판이 비었고 기다리는 새 항목이 있으면 그것을 띄우고, 남은 시간은 방금 뜬 안내에 그대로 흐른다.
+        /// 판이 비었고 기다리는 새 항목이나 전날 안내가 있으면 그것을 띄우고, 남은 시간은 방금 뜬 안내에 그대로 흐른다.
         /// Update 와 같은 경로이고 테스트가 시간을 넘길 때도 쓴다. 기다리는 것이 없으면 할당이 없다.
         /// </summary>
         public void Advance(float realSeconds)
@@ -146,7 +157,7 @@ namespace CatGames.CatVillage.UI
                 return;
             }
 
-            // 많아야 두 번 돈다: 떠 있던 안내, 그리고 이어서 뜬 새 항목의 안내.
+            // 많아야 세 번 돈다: 떠 있던 안내, 이어서 뜬 새 항목의 안내, 그 뒤의 전날 안내.
             for (int pass = 0; pass < AdvancePasses; pass++)
             {
                 if (_remainingSeconds > 0f)
@@ -165,12 +176,21 @@ namespace CatGames.CatVillage.UI
                     }
                 }
 
-                if (_pendingEntryCount == 0)
+                if (_pendingEntryCount > 0)
+                {
+                    // 새 항목이 먼저다.
+                    ShowPendingEntry();
+                }
+                else if (_pendingEveText != null)
+                {
+                    string text = _pendingEveText;
+                    _pendingEveText = null;
+                    Show(text);
+                }
+                else
                 {
                     return;
                 }
-
-                ShowPendingEntry();
             }
         }
 
@@ -342,6 +362,47 @@ namespace CatGames.CatVillage.UI
             }
 
             _pendingEntryCount++;
+        }
+
+        // 부스를 탭했을 때와 창의 버튼이 눌렸을 때, 그리고 전날에 하루 한 번 온다. 수가 든 글자는 여기서 만든다. 모르는 종류는 아무것도 띄우지 않는다.
+        private void OnFestivalNotice(FestivalNotice message)
+        {
+            switch (message.Kind)
+            {
+                case FestivalNoticeKind.Next:
+                    Show(FestivalNextPrefix + ClockTextFormatter.FormatDate(message.Season, message.Value));
+                    break;
+                case FestivalNoticeKind.OpensAt:
+                    Show(FestivalOpensPrefix + ClockTextFormatter.FormatTime(message.Value));
+                    break;
+                case FestivalNoticeKind.Over:
+                    Show(FestivalOverText);
+                    break;
+                case FestivalNoticeKind.Bought:
+                    Show(BoughtText);
+                    break;
+                case FestivalNoticeKind.NoTickets:
+                    Show(FestivalNoTicketsText);
+                    break;
+                case FestivalNoticeKind.Eve:
+                    // 온 자리에서 띄우지 않는다.
+                    QueueEve(message.Season);
+                    break;
+            }
+        }
+
+        // 전날 안내는 떠 있는 안내를 덮지 않는다. 글자만 만들어 두고 Advance 가 판이 비었을 때 띄운다.
+        // 그 계절의 축제가 설정에 없으면 아무것도 하지 않는다 (범위 밖의 계절도 같다).
+        private void QueueEve(Season season)
+        {
+            FestivalDefinition festival = _festival.GetFestival(season);
+            if (festival == null)
+            {
+                return;
+            }
+
+            // 하루에 한 번 만든다.
+            _pendingEveText = festival.Title + FestivalEveSuffix;
         }
 
         // "수/상한" 의 글자.
