@@ -4,6 +4,7 @@ using System.Globalization;
 using System.IO;
 using UnityEngine;
 using UnityEngine.TestTools;
+using UnityEngine.UI;
 using CatGames.CatVillage.Core;
 using CatGames.CatVillage.Gameplay;
 using NUnit.Framework;
@@ -23,6 +24,10 @@ namespace CatGames.CatVillage.Tests
         private const string PumpkinItemId = "Pumpkin";
         private const string TomatoItemId = "Tomato";
         private const string ClaimLabel = "Claim";
+
+        // 창의 Claim 버튼의 이름과, 버튼의 색이 정지 색에 닿았다고 보는 채널마다의 차이.
+        private const string ClaimButtonName = "ClaimButton";
+        private const float ColorTolerance = 0.001f;
 
         // 작물 탭의 칸: 0 Catnip, 1 Carrot, 2 Pumpkin, 3 Tomato, 4 Radish, 5 Cabbage. 셋을 알고 셋은 모른다.
         private const int CropCount = 6;
@@ -165,6 +170,7 @@ namespace CatGames.CatVillage.Tests
             AssertProgress(NeighborProgress);
             Assert.IsFalse(Notice.IsVisible, "찍을 창 위에 안내가 떠 있다");
 
+            yield return WaitForClaimColorSettled();
             SaveShot(directory, NeighborsFileName, true);
             yield return CloseAlmanac();
         }
@@ -202,6 +208,10 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(0, Bag.CountOf(PlayModeTestHelpers.TrophyFishItemId), "누르기 전에 받았다");
             Assert.IsFalse(Notice.IsVisible, "찍을 창 위에 안내가 떠 있다");
 
+            // 탭을 바꾸며 켜진 Claim 은 꺼진 색에서 켜진 색으로 실제 시간에 걸쳐 바뀐다. 다 바뀐 뒤에 찍는다.
+            yield return WaitForClaimColorSettled();
+            Assert.IsTrue(
+                IsNear(FindClaimButton().targetGraphic.canvasRenderer.GetColor(), Color.white), "찍을 Claim 버튼이 켜진 색이 아니다");
             SaveShot(directory, ClaimFileName, true);
             yield return CloseAlmanac();
         }
@@ -235,6 +245,47 @@ namespace CatGames.CatVillage.Tests
             Assert.IsFalse(AlmanacWindow.IsOpen, "전제: 도감 창이 닫혀 있다");
             yield return null;
             SaveShot(directory, HomeFileName, false);
+        }
+
+        // 창의 Claim 버튼. 꺼져 있어도 찾는다.
+        private Button FindClaimButton()
+        {
+            Button[] buttons = AlmanacWindow.GetComponentsInChildren<Button>(true);
+            for (int i = 0; i < buttons.Length; i++)
+            {
+                if (buttons[i].name == ClaimButtonName)
+                {
+                    return buttons[i];
+                }
+            }
+
+            Assert.Fail(AlmanacWindow.name + " 아래에 버튼이 없다: " + ClaimButtonName);
+            return null;
+        }
+
+        // 탭을 바꾼 뒤 Claim 버튼의 색 전환(실제 시간으로 흐른다)이 끝날 때까지 기다린다: 켜진 버튼은 normalColor, 꺼진 버튼은 disabledColor.
+        // 버튼이 보이지 않는 탭이면 기다릴 것이 없다.
+        private IEnumerator WaitForClaimColorSettled()
+        {
+            Button claim = FindClaimButton();
+            if (!claim.gameObject.activeInHierarchy)
+            {
+                yield break;
+            }
+
+            ColorBlock colors = claim.colors;
+            Color settled = (claim.interactable ? colors.normalColor : colors.disabledColor) * colors.colorMultiplier;
+            CanvasRenderer renderer = claim.targetGraphic.canvasRenderer;
+            yield return PlayModeTestHelpers.WaitUntil(
+                () => IsNear(renderer.GetColor(), settled), "Claim 버튼의 색 전환이 끝남");
+        }
+
+        private static bool IsNear(Color a, Color b)
+        {
+            return Mathf.Abs(a.r - b.r) <= ColorTolerance
+                && Mathf.Abs(a.g - b.g) <= ColorTolerance
+                && Mathf.Abs(a.b - b.b) <= ColorTolerance
+                && Mathf.Abs(a.a - b.a) <= ColorTolerance;
         }
 
         // 캡처 폴더. 환경 변수가 없으면 이 테스트를 건너뛴다.

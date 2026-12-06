@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Globalization;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.TestTools.Constraints;
 using CatGames.CatVillage.Core;
@@ -96,6 +97,11 @@ namespace CatGames.CatVillage.Tests
         // 씬보다 먼저 구독한 핸들러가 적는 값.
         private int _discoveredCount;
         private string _startOrder;
+
+        // 씬이 뜨는 순간(모든 OnEnable 뒤, 어느 Start 보다 앞)의 훅이 적는 값.
+        private bool _hookRan;
+        private bool _hookFoundAlmanac;
+        private bool _knownBeforeHook;
 
         // 할당을 재는 델리게이트가 읽는 값.
         private float _measuredStep;
@@ -217,6 +223,46 @@ namespace CatGames.CatVillage.Tests
                 // 버스는 테스트 사이에 살아남는다. 구독을 남기지 않는다.
                 bus.Unsubscribe<AlmanacItemDiscovered>(OnDiscoveredCounted);
                 bus.Unsubscribe<HotbarSlotChanged>(OnSlotChangedForOrder);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator HotbarSlotChanged_BeforeStart_RecordsSilently()
+        {
+            // 두 Start 의 순서와 무관하게 가드를 밟는다: 씬이 뜨는 순간에 가방에 없는 것의 칸을 먼저 낸다 (훑기가 대신 기록해 줄 수 없다).
+            if (!Services.IsRegistered<EventBus>())
+            {
+                Services.Register(new EventBus());
+            }
+
+            EventBus bus = Services.Get<EventBus>();
+            _discoveredCount = 0;
+            _hookRan = false;
+            _hookFoundAlmanac = false;
+            _knownBeforeHook = false;
+            bus.Subscribe<AlmanacItemDiscovered>(OnDiscoveredCounted);
+            SceneManager.sceneLoaded += OnSceneLoadedBeforeStart;
+            try
+            {
+                // 처음 가방에는 Pumpkin 이 없고 도감의 섹션도 없다.
+                yield return LoadHome(true, _homeFloor, null);
+
+                Assert.IsTrue(_hookRan, "Game 씬이 뜰 때 훅이 불리지 않았다");
+                Assert.IsTrue(_hookFoundAlmanac, "훅이 불린 때에 도감의 주인이 없었다");
+                Assert.IsFalse(_knownBeforeHook, "전제: 내기 전에는 Pumpkin 을 모른다");
+                Assert.AreEqual(0, Bag.CountOf(PumpkinItemId), "전제: 가방에 Pumpkin 이 없다");
+
+                // 비우지 않고 본다. 살아 있기 전에 온 것은 기록만 하고 알리지 않는다.
+                Assert.AreEqual(0, _discoveredCount, "Start 전에 온 칸에 발견이 나갔다");
+                Notice.Advance(Tick);
+                Assert.IsFalse(Notice.IsVisible, "Start 전에 온 칸에 알림이 떴다");
+                Assert.IsTrue(Almanac.IsItemKnown(PumpkinItemId), "Start 전에 온 칸이 기록되지 않았다");
+            }
+            finally
+            {
+                // 훅과 버스는 테스트 사이에 살아남는다. 남기지 않는다.
+                SceneManager.sceneLoaded -= OnSceneLoadedBeforeStart;
+                bus.Unsubscribe<AlmanacItemDiscovered>(OnDiscoveredCounted);
             }
         }
 
@@ -728,6 +774,21 @@ namespace CatGames.CatVillage.Tests
             }
 
             _startOrder = almanac.IsItemKnown(CarrotItemId) ? OrderAlmanacFirst : OrderBagFirst;
+        }
+
+        // Game 씬이 뜰 때 한 번만 낸다. 도감은 OnEnable 에서 이미 듣고 있고 Start 는 아직이다. 여기서는 적기만 하고 단언하지 않는다.
+        private void OnSceneLoadedBeforeStart(Scene scene, LoadSceneMode mode)
+        {
+            if (_hookRan || scene.name != SceneNames.Game)
+            {
+                return;
+            }
+
+            _hookRan = true;
+            AlmanacController almanac = Object.FindAnyObjectByType<AlmanacController>();
+            _hookFoundAlmanac = almanac != null;
+            _knownBeforeHook = _hookFoundAlmanac && almanac.IsItemKnown(PumpkinItemId);
+            Services.Get<EventBus>().Publish(new HotbarSlotChanged(HoeSlot, PumpkinItemId, 1));
         }
 
         private void AdvanceOnce()

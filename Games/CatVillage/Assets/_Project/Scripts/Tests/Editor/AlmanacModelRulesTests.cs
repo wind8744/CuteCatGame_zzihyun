@@ -41,6 +41,7 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string LiveWord = "_isLive";
         private const string LiveOnWord = "_isLive = true";
         private const string LiveOffWord = "_isLive = false";
+        private const string LiveGuardWord = "if (_isLive)";
         private const string SweepCallWord = "Sweep();";
         private const string MaxFrameFractionWord = "MaxFrameFraction";
         private const string BagAddWord = "_inventory.TryAdd(";
@@ -317,7 +318,7 @@ namespace CatGames.CatVillage.Editor.Tests
             Assert.GreaterOrEqual(liveIndex, 0, "Start 가 " + LiveWord + " 를 켜지 않는다");
             Assert.Less(sweepIndex, liveIndex, "훑기보다 먼저 " + LiveWord + " 를 켠다");
 
-            // 발행은 가드 안에 있다: 그 줄이나, 바로 위의 가드 줄(과 여는 중괄호)에 _isLive 가 있다.
+            // 발행은 가드 안에 있다: 그 줄이나, 바로 위의 가드 줄(과 여는 중괄호)에 "if (_isLive)" 가 글자 그대로 있다 (뒤집힌 가드는 통과하지 못한다).
             string[] lines = ReadLines(GameplayFolderName, ControllerFileName);
             int publishLine = -1;
             for (int i = 0; i < lines.Length; i++)
@@ -332,10 +333,10 @@ namespace CatGames.CatVillage.Editor.Tests
             bool isGuarded = false;
             for (int i = Math.Max(0, publishLine - GuardLookBackLines); i <= publishLine; i++)
             {
-                isGuarded |= lines[i].Contains(LiveWord);
+                isGuarded |= lines[i].Contains(LiveGuardWord);
             }
 
-            Assert.IsTrue(isGuarded, "발견을 내는 줄이 " + LiveWord + " 를 보지 않는다: " + (publishLine + 1));
+            Assert.IsTrue(isGuarded, "발견을 내는 줄이 " + LiveGuardWord + " 안에 있지 않다: " + (publishLine + 1));
         }
 
         [Test]
