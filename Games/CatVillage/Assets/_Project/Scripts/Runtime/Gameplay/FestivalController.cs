@@ -87,6 +87,8 @@ namespace CatGames.CatVillage.Gameplay
             _bus.Subscribe<ClockChanged>(OnClockChanged);
             _bus.Subscribe<RegionEntered>(OnRegionEntered);
             _bus.Subscribe<FestivalPickRequested>(OnFestivalPickRequested);
+            _bus.Subscribe<FestivalEnterRequested>(OnFestivalEnterRequested);
+            _bus.Subscribe<FestivalBuyRequested>(OnFestivalBuyRequested);
         }
 
         private void OnDisable()
@@ -94,6 +96,8 @@ namespace CatGames.CatVillage.Gameplay
             _bus.Unsubscribe<ClockChanged>(OnClockChanged);
             _bus.Unsubscribe<RegionEntered>(OnRegionEntered);
             _bus.Unsubscribe<FestivalPickRequested>(OnFestivalPickRequested);
+            _bus.Unsubscribe<FestivalEnterRequested>(OnFestivalEnterRequested);
+            _bus.Unsubscribe<FestivalBuyRequested>(OnFestivalBuyRequested);
         }
 
         private void OnDestroy()
@@ -239,6 +243,114 @@ namespace CatGames.CatVillage.Gameplay
             Refresh();
         }
 
+        // 창의 Enter 가 눌렸다. 고른 것 하나를 가방에서 빼고, 등수를 내고, 표를 넣는다. 하루에 한 번이다.
+        private void OnFestivalEnterRequested(FestivalEnterRequested message)
+        {
+            // 창 밖에서 온 요청은 버린다 (흐름 밖에서 가방과 표가 바뀌지 않는다).
+            if (!_panel.IsOpen)
+            {
+                return;
+            }
+
+            // 실제 플레이에서는 닿지 않는다 (창이 뜬 동안 시계가 멎는다). 테스트와 디버그가 시계를 닫는 시간 뒤로 넘겼을 때다.
+            if (_phase != FestivalPhase.Open)
+            {
+                _bus.Publish(new FestivalNotice(FestivalNoticeKind.Over, Today(), 0));
+                return;
+            }
+
+            FestivalDefinition festival = TodayFestival();
+            if (festival == null)
+            {
+                return;
+            }
+
+            // 물건을 빼기 전에 막는다 (뺀 뒤에 장부가 던지면 물건만 사라진다). 같은 프레임의 둘째 요청은 아래의 고름 검사에서도 걸린다.
+            if (_ledger.HasEntered(_day))
+            {
+                return;
+            }
+
+            // 창이 뜬 채 날이 바뀌었으면 고른 번호가 새 목록의 밖일 수 있다.
+            DropStalePick(festival);
+            if (_pick == NoPick)
+            {
+                return;
+            }
+
+            ItemDefinition item = festival.GetEntry(_pick);
+            int slot = FindSlot(item.Id);
+            if (slot < 0)
+            {
+                return;
+            }
+
+            // 고른 칸(핫바의 선택)은 그대로 둔다. 빈 칸에 남아도 된다.
+            if (!_inventory.TryRemoveAt(slot, 1))
+            {
+                return;
+            }
+
+            // 점수는 그 물건의 파는 값이다.
+            int score = item.SellPrice;
+            FillRivals(_day, festival);
+            int rank = FestivalJudge.Rank(score, _rivalScores);
+            _ledger.Enter(_day, score, _settings.GetRankTickets(rank));
+            _pick = NoPick;
+            Refresh();
+        }
+
+        // 가게의 Buy 가 눌렸다. 순서: 값 → 자리 → 빼기 → 빈 선택 풀기 → 넣기 → 새로 그리기 → 알림.
+        private void OnFestivalBuyRequested(FestivalBuyRequested message)
+        {
+            // 창 밖에서 온 요청은 버린다 (흐름 밖에서 가방과 표가 바뀌지 않는다).
+            if (!_panel.IsOpen)
+            {
+                return;
+            }
+
+            // 실제 플레이에서는 닿지 않는다 (창이 뜬 동안 시계가 멎는다). 테스트와 디버그가 시계를 닫는 시간 뒤로 넘겼을 때다.
+            if (_phase != FestivalPhase.Open)
+            {
+                _bus.Publish(new FestivalNotice(FestivalNoticeKind.Over, Today(), 0));
+                return;
+            }
+
+            FestivalDefinition festival = TodayFestival();
+            if (festival == null)
+            {
+                return;
+            }
+
+            int row = message.Row;
+            if (row < 0 || row >= Math.Min(festival.PrizeCount, _panel.PrizeCapacity))
+            {
+                return;
+            }
+
+            ItemDefinition item = festival.GetPrize(row);
+            int cost = festival.GetPrizeCost(row);
+            if (_ledger.Tickets < cost)
+            {
+                _bus.Publish(new FestivalNotice(FestivalNoticeKind.NoTickets, Today(), cost));
+                return;
+            }
+
+            if (!_inventory.CanAdd(item, 1))
+            {
+                _bus.Publish(new InventoryFull());
+                return;
+            }
+
+            _ledger.TrySpend(cost);
+
+            // 고른 빈 칸에 가구가 들어와 다음 탭이 그것을 놓지 않게 한다.
+            DropEmptySelection();
+            _inventory.TryAdd(item, 1);
+            Refresh();
+            _bus.Publish(new FestivalNotice(FestivalNoticeKind.Bought, Today(), cost));
+        }
+
         private Season Today()
         {
             return GameCalendar.GetSeason(_day, _seasons.DaysPerSeason);
@@ -264,12 +376,36 @@ namespace CatGames.CatVillage.Gameplay
             }
         }
 
+        // 가방에서 그 물건이 든 첫 칸. 없으면 -1. 같은 물건이 두 칸에 나뉘어 있으면 앞의 칸에서 뺀다.
+        private int FindSlot(string itemId)
+        {
+            for (int i = 0; i < _inventory.SlotCount; i++)
+            {
+                if (_inventory.GetItemId(i) == itemId && _inventory.GetCount(i) > 0)
+                {
+                    return i;
+                }
+            }
+
+            return -1;
+        }
+
         // 창이 뜬 채 날이 바뀌어 고른 번호가 새 목록의 밖이 되거나 가방에 없는 것을 가리키면 버린다.
         private void DropStalePick(FestivalDefinition festival)
         {
             if (_pick != NoPick && (_pick >= EntryLimit(festival) || _inventory.CountOf(festival.GetEntry(_pick).Id) == 0))
             {
                 _pick = NoPick;
+            }
+        }
+
+        // 빈 칸의 선택만 푼다. 무엇이 든 칸의 선택은 그대로다. 가구를 가방에 넣기 직전에, 넣을 수 있음을 확인한 뒤에 부른다.
+        private void DropEmptySelection()
+        {
+            int selected = _inventory.SelectedIndex;
+            if (selected != Inventory.NoSelection && _inventory.GetCount(selected) == 0)
+            {
+                _inventory.ToggleSelection(selected);
             }
         }
 
