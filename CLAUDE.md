@@ -149,6 +149,7 @@ Games/CatRunner/
 | 에셋 로딩 | Addressables | 공통 설정은 `com.catgames.core` |
 | 비동기 | `async/await` + `Awaitable` (Unity 6) | 코루틴은 애니메이션 보조용으로만 |
 | 테스트 | Unity Test Framework (NUnit) | §7 참고 |
+| 에디터 제어 | `com.unity.pipeline` (Unity CLI 의 `unity command`) | 열려 있는 에디터를 명령줄에서 다룬다 (컴파일, 테스트, C# 실행, 스크린샷). 127.0.0.1 에서만 받고 토큰이 있어야 한다. 릴리스 플레이어 빌드에는 들어가지 않는다 |
 | 직렬화 | JSON (`JsonUtility` 또는 Newtonsoft) | 세이브는 `core/Save` 경유 |
 | 타깃 | **iOS (15+) 우선.** Android (API 24+)는 나중에 추가 | 세로 모드 기본. 가로 게임은 게임 문서에 명시. 지금은 iOS만 빌드·검증하되, 나중에 Android를 붙일 수 있게 플랫폼 전용 코드는 인터페이스 뒤에 둔다 (§5.2) |
 
@@ -443,7 +444,7 @@ namespace CatGames.CatRunner.Gameplay
 - Unity 에디터 없이 생성한 에셋(.asset, .prefab, .unity)은 YAML을 손으로 쓰지 않는다. 에디터 스크립트(`Editor/`)로 생성하거나 사용자에게 에디터 작업을 요청한다. 단, `.cs`, `.asmdef`, `.json`, `.uss/.uxml`은 직접 작성한다.
 - 에디터 스크립트에서 씬을 열거나 새로 만들면 그 전에 불러온 에셋 참조가 무효가 된다. 씬을 연 뒤에 `AssetDatabase.LoadAssetAtPath`로 다시 불러온다.
 - 에디터 스크립트나 테스트에서 `SerializedObject` 로 배열의 길이를 줄일 때는 먼저 `ClearArray()` 하고 적용한 뒤에 길이와 값을 넣는다. 앞부분의 값이 같은 채로 길이만 줄이면 `ApplyModifiedProperties` 가 아무것도 쓰지 않는다 (Unity 6.6 에서 실측). `Games/CatVillage` 의 `EditorAssetUtil.SetBoolArray` 를 본보기로 삼는다.
-- 한 프로젝트는 Unity 프로세스 하나만 열 수 있다. 여러 에이전트가 나눠 작업할 때 Unity 실행(컴파일, 에디터 스크립트, 테스트)은 한 곳에서만 하고, 나머지는 Unity 를 띄우지 않는다.
+- 한 프로젝트는 Unity 프로세스 하나만 열 수 있다. 여러 에이전트가 나눠 작업할 때 Unity 실행(컴파일, 에디터 스크립트, 테스트)은 한 곳에서만 하고, 나머지는 Unity 를 띄우지 않는다. 사용자가 에디터를 열어 두었으면 배치 모드로 따로 띄우지 말고 `unity command` 로 그 에디터에 붙는다 (§3 에디터 제어).
 - 새 `.cs` 파일을 만들면 Unity가 `.meta`를 생성하므로, 커밋 전 에디터를 한 번 열어 meta가 생성됐는지 확인하도록 안내한다.
 - 고양이 이름·성격·표정을 새로 만들 때는 `Docs/cat-roster.md`를 먼저 읽고 등록한다.
 - static 필드·이벤트를 추가하면 §5.4의 속성을 반드시 붙이고 타입을 `partial`로 선언한다.
