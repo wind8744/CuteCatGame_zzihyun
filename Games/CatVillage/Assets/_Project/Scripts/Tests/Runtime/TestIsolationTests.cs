@@ -1,6 +1,7 @@
 using System.Collections;
 using System.IO;
 using UnityEngine;
+using UnityEngine.Localization.Settings;
 using UnityEngine.TestTools;
 using CatGames.CatVillage.Core;
 using CatGames.Core;
@@ -80,6 +81,44 @@ namespace CatGames.CatVillage.Tests
             Assert.IsTrue(Services.IsRegistered<WallClock>(), "SaveSystem 이 먼저 올라 있으면 WallClock 을 올리지 않는다");
             Assert.AreSame(preRegistered, Services.Get<SaveSystem>(), "먼저 올라 있던 SaveSystem 을 바꿔 끼웠다");
             yield break;
+        }
+
+        [UnityTest]
+        public IEnumerator EnsureRegistered_WithDataRoot_PutsDeviceSettingsUnderSettingsFolder()
+        {
+            // 기기 설정은 게임 저장과 다른 폴더(Settings)의 파일이다. 실제 앱의 등록 분기를 임시 루트로 실행한다.
+            string root = Path.Combine(SaveDirectory, DataRootFolderName);
+            Services.Clear();
+            GameServices.EnsureRegistered(root);
+
+            DeviceSettings settings = Services.Get<DeviceSettings>();
+            Assert.AreEqual(Path.Combine(root, GameServices.SettingsFolderName, SaveSystem.FileName), settings.FilePath);
+            Assert.IsNull(settings.LanguageCode, "고른 적이 없는데 언어가 있다");
+            Assert.IsInstanceOf<DeviceLanguageSource>(Services.Get<ISystemLanguageSource>());
+            Assert.AreNotEqual(Services.Get<SaveSystem>().FilePath, settings.FilePath, "기기 설정이 게임 저장과 같은 파일이다");
+            yield break;
+        }
+
+        [UnityTest]
+        public IEnumerator EnsureRegistered_WithSaveSystemOnly_RegistersVolatileDeviceSettings()
+        {
+            // 테스트가 SaveSystem 만 먼저 올린 경우: 데이터 루트가 없으므로 파일 없는 설정이 올라간다.
+            Services.Clear();
+            Services.Register(new SaveSystem(Path.Combine(SaveDirectory, DataRootFolderName, GameServices.SaveFolderName), () => FixedNowUnix));
+            GameServices.EnsureRegistered(null);
+
+            Assert.IsTrue(Services.IsRegistered<DeviceSettings>());
+            Assert.IsNull(Services.Get<DeviceSettings>().FilePath, "파일 없는 설정이어야 한다");
+            yield break;
+        }
+
+        [UnityTest]
+        public IEnumerator Locale_InAnySceneTest_IsEnglish()
+        {
+            // 테스트는 영어 기기에서 돈다: 이 개발 머신이 한국어여도 화면 글자를 영어로 단언할 수 있어야 한다.
+            yield return PlayModeTestHelpers.LoadScene(SceneNames.Title);
+
+            Assert.AreEqual("en", LocalizationSettings.SelectedLocale.Identifier.Code);
         }
     }
 }

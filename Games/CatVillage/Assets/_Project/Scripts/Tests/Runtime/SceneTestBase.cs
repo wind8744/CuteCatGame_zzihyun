@@ -5,6 +5,8 @@ using System.Globalization;
 using System.IO;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.Localization;
+using UnityEngine.Localization.Settings;
 using UnityEngine.TestTools;
 using UnityEngine.Tilemaps;
 using UnityEngine.UI;
@@ -257,6 +259,9 @@ namespace CatGames.CatVillage.Tests
         // 화면을 가리는 막(ScreenFader)의 CanvasGroup. BindGame 이 찾아 둔다.
         private CanvasGroup _faderGroup;
 
+        // ISystemLanguageSource 가 돌려주는 기기 언어. 테스트는 영어 기기에서 돈다. UseDeviceLanguage 가 바꾼다.
+        private SystemLanguage _deviceLanguage = SystemLanguage.English;
+
         // 씬의 주민 오브젝트 (꺼진 것 포함). BindGame 이 찾아 둔다.
         private Resident[] _residentObjects;
 
@@ -427,6 +432,9 @@ namespace CatGames.CatVillage.Tests
             Now = StartUnixSeconds;
             SaveDirectory = Path.Combine(
                 Application.temporaryCachePath, "PlayModeTests", Guid.NewGuid().ToString("N"));
+
+            // 이전 테스트가 바꾼 기기 언어를 이 테스트로 가져오지 않는다.
+            _deviceLanguage = SystemLanguage.English;
             RestartSaveSystem();
             yield break;
         }
@@ -438,6 +446,7 @@ namespace CatGames.CatVillage.Tests
 
             // 정리하기 전에 읽어 둔다: 테스트가 끝난 시점에 올라 있는 SaveSystem 이 읽고 쓰는 파일.
             string registeredPath = Services.TryGet(out SaveSystem saves) ? saves.FilePath : null;
+            string settingsPath = Services.TryGet(out DeviceSettings settings) ? settings.FilePath : null;
 
             Time.timeScale = 1f;
             RemoveTestDevices();
@@ -457,6 +466,14 @@ namespace CatGames.CatVillage.Tests
             Assert.IsTrue(
                 registeredPath.StartsWith(SaveDirectory, StringComparison.Ordinal),
                 "테스트가 끝났을 때 이 테스트의 임시 폴더가 아닌 SaveSystem 이 올라 있었다: " + registeredPath);
+
+            // 기기 설정도 실제 저장 폴더가 아닌 임시 폴더(또는 파일 없는 휘발 설정)여야 한다.
+            Assert.IsTrue(
+                settingsPath == null || settingsPath.StartsWith(SaveDirectory, StringComparison.Ordinal),
+                "테스트가 끝났을 때 이 테스트의 임시 폴더가 아닌 기기 설정이 올라 있었다: " + settingsPath);
+
+            // 다음 테스트가 이 테스트의 언어를 물려받지 않게 고른 언어와 초기화를 버린다.
+            ResetLanguage();
         }
 
         /// <summary>
@@ -472,7 +489,45 @@ namespace CatGames.CatVillage.Tests
             var saves = new SaveSystem(SaveDirectory, () => Now);
             Services.Unregister<SaveSystem>();
             Services.Register(saves);
+
+            // 기기 언어와 기기 설정도 같은 꼴로 갈아 끼운다. 설정은 게임 저장과 다른 폴더의 파일이다.
+            Services.Unregister<ISystemLanguageSource>();
+            Services.Register<ISystemLanguageSource>(new FixedLanguageSource(_deviceLanguage));
+            Services.Unregister<DeviceSettings>();
+            Services.Register(new DeviceSettings(
+                new SaveSystem(Path.Combine(SaveDirectory, GameServices.SettingsFolderName), () => Now)));
+
+            // 앱을 새로 켠 것처럼 다음 진입점이 시작 언어를 다시 고르게 한다.
+            ResetLanguage();
             return saves;
+        }
+
+        /// <summary>
+        /// 고른 언어와 언어의 초기화를 버린다. 다음 씬의 진입점이 시작 언어 선택기를 다시 돌린다 (앱을 새로 켠 것).
+        /// Relaunch 가 "껐다 켜도 남는다"의 테스트가 되는 까닭이다.
+        /// </summary>
+        private static void ResetLanguage()
+        {
+            LocalizationSettings.Instance.ResetState();
+        }
+
+        /// <summary>
+        /// 다른 기기 언어를 보는 테스트가 씬을 열기 전에 부르는 유일한 길. 기기 언어를 바꿔 끼우고 시작 언어를 다시 고르게 한다.
+        /// </summary>
+        protected void UseDeviceLanguage(SystemLanguage language)
+        {
+            _deviceLanguage = language;
+            Services.Unregister<ISystemLanguageSource>();
+            Services.Register<ISystemLanguageSource>(new FixedLanguageSource(_deviceLanguage));
+            ResetLanguage();
+        }
+
+        /// <summary>테스트가 화면의 언어를 바꾸는 길 (SelectedLocale 에 대입). 그 언어의 Locale 이 없으면 실패한다.</summary>
+        protected void SelectLocale(string code)
+        {
+            Locale locale = LocalizationSettings.AvailableLocales.GetLocale(code);
+            Assert.IsNotNull(locale, "Locale 이 없다: " + code);
+            LocalizationSettings.SelectedLocale = locale;
         }
 
         /// <summary>

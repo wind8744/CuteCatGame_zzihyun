@@ -7,7 +7,12 @@
     "CatGames.CatVillage",
     "CatGames.Core",
     "CatGames.Cats",
-    "CatGames.CatVillage.Editor"
+    "CatGames.CatVillage.Editor",
+    "Unity.Localization",
+    "Unity.Localization.Editor",
+    "Unity.Addressables",
+    "Unity.Addressables.Editor",
+    "Unity.TextMeshPro"
   ],
   "includePlatforms": [
     "Editor"

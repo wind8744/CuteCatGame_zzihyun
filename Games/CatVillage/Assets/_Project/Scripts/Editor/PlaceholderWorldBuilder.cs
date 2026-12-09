@@ -170,6 +170,10 @@ namespace CatGames.CatVillage.Editor
             BuildPlayerPrefab(catSprite);
             AssetDatabase.SaveAssets();
 
+            // 화면 문구의 설정·Locale·표를 만들고 채운다. 씬은 표를 이름으로 가리키므로 씬 빌더보다 먼저 만든다.
+            PlaceholderLocalization.EnsureSettings();
+            PlaceholderStrings.Build();
+
             // 씬을 열면 그 전에 불러온 에셋 참조가 무효가 되므로, 씬 빌더는 필요한 에셋을 경로로 다시 불러온다.
             PlaceholderScenes.BuildBootScene();
             PlaceholderScenes.BuildTitleScene();

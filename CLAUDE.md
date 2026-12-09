@@ -101,6 +101,7 @@ Games/CatRunner/
 │   │   │   ├── BGM/
 │   │   │   └── SFX/
 │   │   ├── Data/                 # ScriptableObject 인스턴스 (.asset)
+│   │   ├── Localization/         # Localization Settings, Locale, String/Asset Table (§5.5)
 │   │   ├── Prefabs/
 │   │   │   ├── Gameplay/
 │   │   │   ├── UI/
@@ -119,9 +120,10 @@ Games/CatRunner/
 │   │   │   └── Tests/
 │   │   │       ├── Runtime/
 │   │   │       └── Editor/
-│   │   ├── Settings/             # URP 에셋, Input Actions, Addressables 설정
+│   │   ├── Settings/             # URP 에셋, Input Actions
 │   │   └── UI/                   # UI Toolkit .uxml/.uss (사용 시)
 │   ├── TextMesh Pro/             # TMP 필수 리소스. Unity가 정한 위치이므로 옮기지 않는다
+│   ├── AddressableAssetsData/    # Addressables 설정·그룹. Unity가 정한 위치이므로 옮기지 않는다
 │   ├── Plugins/                  # 네이티브 플러그인, 외부 DLL
 │   ├── ThirdParty/               # 에셋스토어 등 외부 에셋. 절대 수정하지 않음
 │   ├── Resources/                # 최소화. Boot 씬에서 쓰는 설정 1~2개만
@@ -146,7 +148,8 @@ Games/CatRunner/
 | 렌더 파이프라인 | URP (2D Renderer) | 3D 게임이면 URP 3D. Built-in 금지 |
 | 입력 | Input System (신규) | 레거시 `Input.GetKey` 금지 |
 | UI | UGUI + TextMeshPro | 복잡한 에디터 툴만 UI Toolkit |
-| 에셋 로딩 | Addressables | 공통 설정은 `com.catgames.core` |
+| 에셋 로딩 | Addressables | 지금은 Localization 의 표와 언어별 글꼴만 Addressables 로 읽는다. 설정은 게임의 `Assets/AddressableAssetsData/` |
+| 현지화 | Unity Localization (`com.unity.localization`) | 화면 문구와 언어별 글꼴. 언어 구조를 직접 만들지 않는다 (§5.5) |
 | 비동기 | `async/await` + `Awaitable` (Unity 6) | 코루틴은 애니메이션 보조용으로만 |
 | 테스트 | Unity Test Framework (NUnit) | §7 참고 |
 | 에디터 제어 | `com.unity.pipeline` (Unity CLI 의 `unity command`) | 열려 있는 에디터를 명령줄에서 다룬다 (컴파일, 테스트, C# 실행, 스크린샷). 127.0.0.1 에서만 받고 토큰이 있어야 한다. 릴리스 플레이어 빌드에는 들어가지 않는다 |
@@ -200,10 +203,12 @@ Games/CatRunner/
 | 타일 에셋 | `TILE_<Name>` | `TILE_Grass` |
 | UI 프리팹 | `UI_<Screen>` | `UI_TitleScreen`, `UI_PausePopup` |
 | 폰트 | `FNT_<Name>` | `FNT_RoundedBold` |
+| TMP 글꼴 에셋 | `FNT_<Name>_SDF` | `FNT_Jua_SDF` |
 | Input Actions | `IA_<Context>` | `IA_Gameplay` |
 
 - 고양이 이름은 `Docs/cat-roster.md`에 등록된 이름만 사용한다. 새 고양이는 먼저 등록한다.
 - 폴더 이름도 PascalCase, 공백·한글·특수문자 금지 (문서 폴더 `Docs/`는 예외).
+- Localization·Addressables 패키지가 스스로 이름을 붙이는 에셋(표의 `<Collection>_<언어>`, `<Collection> Shared Data`, Addressables 그룹과 스키마)은 그 이름을 그대로 둔다. 우리가 정하는 것은 표 컬렉션의 이름(PascalCase, 접두어 없음: `GameText`, `GameAssets`)과 Locale 에셋의 이름(`Locale_<코드>`: `Locale_ko`)이다. Locale 에셋의 이름은 Addressables 그룹 이름에 들어가므로 만든 뒤에 바꾸지 않는다.
 
 ---
 
@@ -353,6 +358,23 @@ namespace CatGames.CatRunner.Gameplay
 - 분석기: 런타임 asmdef에 첫 코드를 넣을 때 같은 폴더에 `<asmdef 이름>.globalconfig`를 만들고 `build_property.UnityEnableAutoStaticsCleanupAnalysis = true`를 넣는다 (기본값은 꺼짐). 켜 두면 속성이 빠진 static은 `UAL0010` / `UAL0013` **컴파일 오류**가 되어 빌드가 막힌다. `Shared/com.catgames.core/Runtime/CatGames.Core.globalconfig`를 본보기로 삼는다.
 - 근거 문서: Unity 매뉴얼 "Enter Play mode without domain reload", API 레퍼런스 `AutoStaticsCleanupAttribute`.
 
+### 5.5 현지화 (화면 문구와 언어)
+
+화면 문구와 언어 전환은 Unity 공식 Localization 패키지로 한다. 아래에서 "실측"은 Unity 6.6 + Localization 1.5.13 에서 잰 것이다.
+
+- **언어 상태를 직접 만들지 않는다.** 지금 언어는 `LocalizationSettings.SelectedLocale` 하나뿐이다. 바꿀 때도 거기에 대입하고, 바뀜은 `LocalizationSettings.SelectedLocaleChanged` 로 듣는다 (`OnEnable`/`OnDisable` 쌍). "현재 언어" 변수, 자체 표, 자체 바뀜 이벤트를 따로 두지 않는다.
+- **화면에 보이는 글자는 전부 String Table 에서 온다.** 런타임 코드와 ScriptableObject 에 화면 문구를 리터럴로 두지 않는다 (로그·예외 메시지는 한국어 리터럴 그대로). 수, `N/M`, `HH:MM` 처럼 글자가 없는 것만 표를 지나지 않는다.
+- **씬에 놓인 라벨**은 `LocalizeStringEvent` 로 묶는다 (`OnUpdateString` 에 `TMP_Text.text` 를 `UnityEventTools.AddPersistentListener` 로 걸고 호출 상태를 `EditorAndRuntime` 으로). 런타임 컴포넌트가 글자를 써넣는 라벨에는 붙이지 않는다 (둘이 서로 덮어쓴다).
+- **코드가 만드는 글자**(안내, 수·이름이 끼는 문구)는 표에서 꺼내는 한 곳의 도우미를 지난다. 표 조회는 호출마다 할당이 있으므로(실측) `Update` 계열에서 부르지 않는다. 문구를 필드에 담아 두지 않는다 (언어가 바뀌면 낡는다).
+- **키는 모든 언어의 표에 비지 않은 값으로 있어야 한다.** 없으면 예외가 아니라 `No translation found for ...` 라는 글자가 화면에 그대로 나온다(실측). 표의 완전성은 테스트로 지킨다.
+- **언어별 글꼴**은 Asset Table + `LocalizedTmpFont` 로 바꾼다. 한글·한자·가나 글꼴은 동적(Dynamic) 다중 아틀라스 TMP 글꼴 에셋으로 만들고, TMP fallback 으로 끼워 넣지 않는다. Asset Table 이 가리키는 에셋은 `Resources/` 밖에 둔다 (Addressables 가 `Resources/` 안의 하위 에셋을 읽지 못한다).
+- 동적 글꼴 에셋은 `m_GetFontFeatures` 를 끈 채로 만들고, 만든 뒤 플레이 모드를 한 번 거친 상태를 커밋한다. 켜 두면 실행할 때마다 커닝 기록이 에셋에 쌓여 git 에 잡음이 생긴다(실측). 글리프가 있는지는 `Font.HasCharacter` 가 아니라 TTF 의 cmap 으로 가린다 (`Font.HasCharacter` 는 OS 글꼴로 넘어가 전부 있다고 답한다. 실측).
+- **시작 언어**는 Localization Settings 의 startup selector 로 정한다. `PlayerPrefLocaleSelector` 는 쓰지 않는다 (초기화할 때마다 `PlayerPrefs` 에 쓴다. 실측). 고른 언어의 저장은 §5.2 대로 `core/Save` 를 지난다.
+- 초기화와 표·에셋 읽기는 동기로 둔다 (`InitializeSynchronously`, 두 데이터베이스의 `AsynchronousBehaviour = ForceSynchronous`). 기본값(비동기)이면 언어를 바꾼 뒤 13–15 프레임 동안 옛 글자가 남는다(실측).
+- Localization Settings, Locale, 표, 글꼴 에셋은 에디터 스크립트(빌더)로 만든다 (§10). **표를 지우고 다시 만들지 않는다**: 키의 id 가 시각으로 발급되어 다시 만들면 달라진다. 없는 것만 더하고 값이 다를 때만 쓴다.
+- 테스트는 언어를 고정한 채 돈다 (기본 `en`). 실제 기기 언어, `PlayerPrefs`, 실제 저장 폴더에 기대는 테스트를 만들지 않는다 (§7).
+- 위 구조(시작 언어 선택기, 글꼴을 바꾸는 컴포넌트, 기기 설정의 저장)는 지금 `Games/CatVillage` 에 있다. 둘째 게임이 쓰게 되면 공통 패키지로 올린다 (§1-2).
+
 ---
 
 ## 6. 고양이 캐릭터 규칙
@@ -388,6 +410,7 @@ namespace CatGames.CatRunner.Gameplay
 - 입력 테스트는 `InputTestFixture`를 쓰지 않는다 (이 버전에서 플레이 모드 내부 오류가 난다). 가상 기기를 `InputSystem.AddDevice`로 추가하고 `InputSystem.QueueStateEvent`로 상태를 넣는다. `Games/CatVillage`의 `TapInputTests`를 본보기로 삼는다. 두 손가락이 함께 닿는 경우는 `TouchState.touchId` 를 달리해 넣는다 (`FarmTouchTests`).
 - 할당이 없는지 보는 테스트(`Is.Not.AllocatingGCMemory()`)는 재는 델리게이트를 변수에 담아 한 번 미리 부른 뒤 같은 델리게이트에 단언한다. 처음 불릴 때 한 번만 생기는 할당이 섞여, 미리 부르지 않으면 할당이 없는 코드도 실패한다 (Unity 6.6 에서 실측). `using UnityEngine.TestTools.Constraints;` 와 `using Is = UnityEngine.TestTools.Constraints.Is;` 가 필요하다.
 - 세이브를 읽거나 쓰는 씬을 띄우는 PlayMode 테스트는 씬을 불러오기 전에 임시 폴더의 `SaveSystem` 을 `Services` 에 올린다. 어떤 테스트도 실제 `Application.persistentDataPath` 를 읽거나 쓰지 않는다. 테스트가 끝나면 `Time.timeScale` 과 가상 입력 기기를 되돌리고 씬의 오브젝트를 비운다. `Games/CatVillage` 의 `SceneTestBase` 를 본보기로 삼는다.
+- 화면 글자를 보는 PlayMode 테스트는 씬을 열기 전에 언어를 `en` 으로 고정한다 (§5.5). 다른 언어를 보는 테스트는 스스로 바꾸고, 끝나면 `en` 으로 되돌린다. 기기 언어는 가짜로 바꿔 끼운다 (실제 `Application.systemLanguage` 에 기대지 않는다).
 - 배치 모드의 PlayMode 테스트는 프레임 속도 제한이 없으면 초당 수천 프레임으로 돌고, `OnApplicationFocus`/`OnApplicationPause` 가 오지 않는다. 그래서 프레임 수가 아니라 조건이나 실제 시간으로 기다리고, 수명주기 콜백에 걸린 동작은 공개 메서드를 직접 불러 검증한다. 정확한 게임 시각을 단언하는 테스트는 `Time.timeScale = 0` 으로 시계를 멈춘 채 실행한다 (씬 로드와 unscaled 시간의 연출은 그대로 진행된다).
 - `Time.timeScale = 0` 에서는 `CatMover` 가 길의 끝에 도착하지 않는다 (`Arrived` 가 나지 않는다). 걸어가서 일어나는 일(상호작용, 지역 이동)을 보는 테스트는 시간을 흘리고 조건으로 기다린다.
 - 커맨드라인 실행 (`-runTests`에는 `-quit`을 붙이지 않는다. 테스트가 끝나기 전에 에디터가 종료될 수 있다):
@@ -428,6 +451,7 @@ namespace CatGames.CatRunner.Gameplay
    공통 패키지 테스트가 Test Runner에 확실히 뜨도록 같은 파일 최상위에 `"testables": ["com.catgames.core", "com.catgames.cats", "com.catgames.ui", "com.catgames.services"]`도 추가한다.
 4. `Assets/_Project/` 하위 폴더를 §2.3대로 생성, `Scripts/Runtime/CatGames.<GameName>.asmdef` 와 `Editor`, `Tests` asmdef 생성.
 5. `Boot`, `Title`, `Game` 씬 생성 후 Build Settings에 `Boot`를 0번으로 등록.
+   화면 문구가 생기면 `com.unity.localization` 을 넣고 §5.5 를 따른다 (처음부터 넣는 편이 나중에 옮기는 것보다 싸다).
 6. 세로/가로, 타깃 프레임레이트, 안드로이드 최소 API를 `ProjectSettings`에 설정.
 7. `Docs/<GameName>.md`에 장르·핵심 루프·등장 고양이를 한 페이지로 기록.
 8. `README.md` 게임 목록에 추가.
@@ -449,4 +473,5 @@ namespace CatGames.CatRunner.Gameplay
 - 고양이 이름·성격·표정을 새로 만들 때는 `Docs/cat-roster.md`를 먼저 읽고 등록한다.
 - static 필드·이벤트를 추가하면 §5.4의 속성을 반드시 붙이고 타입을 `partial`로 선언한다.
 - 성능 민감 코드(Update, 물리 콜백)를 수정했다면 할당 여부를 리뷰 코멘트에 명시한다.
+- Unity 가 공식으로 권하는 방식(패키지 매뉴얼, 공식 에이전트 스킬)이 이 문서와 다르면 말없이 한쪽을 따르지 않는다. 무엇이 다른지 보이고 이 문서를 먼저 고친 뒤 코드를 바꾼다. 기본은 Unity 쪽이다. 다만 "실측"이라고 적힌 규칙은 이 버전에서 직접 겪은 사실이므로 일반 권고로 덮지 않는다.
 - 응답과 문서는 한국어, 코드 식별자·커밋 scope는 영어.

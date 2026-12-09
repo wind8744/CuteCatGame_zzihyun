@@ -14,6 +14,7 @@ namespace CatGames.CatVillage.Core
         private void Awake()
         {
             GameServices.EnsureRegistered();
+            GameServices.EnsureLanguage();
         }
     }
 }

@@ -11,8 +11,12 @@ using TMPro;
 namespace CatGames.CatVillage.UI
 {
     /// <summary>타이틀 화면. 저장이 있으면 Continue 와 New Game, 없으면 Start 하나를 보여 준다.</summary>
+    [DefaultExecutionOrder(ExecutionOrder)]
     public sealed class TitleScreen : MonoBehaviour
     {
+        // 씬의 다른 컴포넌트(순서 0)보다 먼저 깨어나 서비스와 언어를 올린다. 순서는 서비스 등록에만 쓴다.
+        private const int ExecutionOrder = -100;
+
         private const string StartLabel = "Start";
         private const string NewGameLabel = "New Game";
 
@@ -28,6 +32,7 @@ namespace CatGames.CatVillage.UI
         private void Awake()
         {
             GameServices.EnsureRegistered();
+            GameServices.EnsureLanguage();
             _saves = Services.Get<SaveSystem>();
             _sceneFlow = Services.Get<ISceneFlow>();
         }
