@@ -3,11 +3,14 @@ using System.Collections.Generic;
 using System.Reflection;
 using System.Text.RegularExpressions;
 using UnityEditor;
+using UnityEditor.Localization;
 using UnityEngine;
+using UnityEngine.Localization;
 using UnityEngine.Localization.Tables;
 using CatGames.CatVillage.Core;
 using CatGames.CatVillage.Data;
 using CatGames.CatVillage.UI;
+using CatGames.Cats;
 using NUnit.Framework;
 
 namespace CatGames.CatVillage.Editor.Tests
@@ -31,10 +34,26 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string SummaryLinePrefix = "summary.line.";
         private const int SummaryLineCount = 12;
         private const int ResidentCount = 3;
+
+        // 주민 한 명의 대사: 단계별 열둘과 선물 셋 (영어 표와 같은 수).
+        private const int ExpectedDialogueCount = 15;
         private const string KeyPattern = @"^[a-z][A-Za-z0-9]*(\.[A-Za-z0-9]+)+$";
         private const string FamilyPattern =
             @"^(name\.(item|pet|cat)\.[A-Za-z]+|dialogue\.[A-Z][A-Za-z]+(\.gift)?\.\d+|almanac\.tab\.\d+|work\.job\.[A-Za-z]+)$";
         private const string PlaceholderPattern = @"\{\d+\}";
+        private const string RosterFolder = "Packages/com.catgames.cats/Runtime/Roster";
+        private const string LatinPattern = "[A-Za-z]";
+        private const string ParticlePattern = @"\}(은|는|이|가|을|를|와|과|으로|로)";
+        private const string LanguageNameKey = "language.name";
+        private const string SeasonNamePrefix = "season.";
+        private const string DialoguePrefix = "dialogue.";
+        private const string LovedGiftSuffix = ".gift.2";
+        private const string EnglishNativeName = "English";
+        private const string KoreanNativeName = "한국어";
+        private const int FirstHangulSyllable = 0xAC00;
+        private const int LastHangulSyllable = 0xD7A3;
+        private const int FinalConsonantCycle = 28;
+        private const int MinItemNameLength = 2;
 
         [Test]
         public void Keys_InTable_MatchKeyPattern()
@@ -252,6 +271,130 @@ namespace CatGames.CatVillage.Editor.Tests
 
                 Assert.AreEqual(SummaryLineCount, seen.Count, code + " 의 정산 줄의 수");
             }
+        }
+
+        [Test]
+        public void Korean_Texts_HaveNoLatinLettersOutsideAllowList()
+        {
+            var allowed = new HashSet<string>(TestStrings.KoreanLatinAllowedKeys());
+            var latin = new Regex(LatinPattern);
+            foreach (KeyValuePair<string, string> pair in TestStrings.Texts(TestStrings.KoreanCode))
+            {
+                string withoutPlaceholders = Regex.Replace(pair.Value, PlaceholderPattern, string.Empty);
+                Assert.IsTrue(allowed.Contains(pair.Key) || !latin.IsMatch(withoutPlaceholders), "한국어에 영문자가 있다: " + pair.Key + " = " + pair.Value);
+            }
+        }
+
+        [Test]
+        public void Korean_Texts_HaveNoForbiddenSymbols()
+        {
+            // Jua 에 없는 기호다. 말줄임은 "..." 로 쓴다.
+            char[] forbidden = { '\u2026', '\u00B7', '\u00D7', '\u2192', '\u300C', '\u300D' };
+            foreach (KeyValuePair<string, string> pair in TestStrings.Texts(TestStrings.KoreanCode))
+            {
+                Assert.AreEqual(-1, pair.Value.IndexOfAny(forbidden), "한국어에 글꼴에 없는 기호가 있다: " + pair.Key + " = " + pair.Value);
+            }
+        }
+
+        [Test]
+        public void Korean_Placeholders_AreNotFollowedByParticles()
+        {
+            // 받침에 따라 달라지는 조사는 자리표시 바로 뒤에 두지 않는다 (이름이 바뀌면 틀린다). 예외는 받침 있는 계절 이름이 오는 키뿐이다.
+            var allowed = new HashSet<string>(TestStrings.KoreanParticleAllowedKeys());
+            var particle = new Regex(ParticlePattern);
+            foreach (KeyValuePair<string, string> pair in TestStrings.Texts(TestStrings.KoreanCode))
+            {
+                Assert.IsTrue(allowed.Contains(pair.Key) || !particle.IsMatch(pair.Value), "자리표시 바로 뒤에 조사가 있다: " + pair.Key + " = " + pair.Value);
+            }
+        }
+
+        [Test]
+        public void Korean_SeasonNames_EndWithFinalConsonant()
+        {
+            // 예외 키 summary.seasonCome 이 "{0}이" 로 쓰는 전제다.
+            Dictionary<string, string> korean = TestStrings.Texts(TestStrings.KoreanCode);
+            foreach (Season season in Enum.GetValues(typeof(Season)))
+            {
+                string name = korean[SeasonNamePrefix + season];
+                int last = name[name.Length - 1];
+                Assert.IsTrue(last >= FirstHangulSyllable && last <= LastHangulSyllable, "계절 이름이 한글로 끝나지 않는다: " + name);
+                Assert.AreNotEqual(0, (last - FirstHangulSyllable) % FinalConsonantCycle, "계절 이름의 마지막 글자에 받침이 없다: " + name);
+            }
+        }
+
+        [Test]
+        public void Korean_CatNames_MatchRosterDisplayNames()
+        {
+            Dictionary<string, string> korean = TestStrings.Texts(TestStrings.KoreanCode);
+            foreach (string id in ResidentIds())
+            {
+                string path = RosterFolder + "/SO_Cat_" + id + AssetExtension;
+                var cat = AssetDatabase.LoadAssetAtPath<CatDefinition>(path);
+                Assert.IsNotNull(cat, "공통 패키지에 고양이 정의가 없다: " + path);
+                Assert.AreEqual(cat.DisplayName, korean[TextKeys.CatName(id)], id + " 의 한국어 이름");
+            }
+        }
+
+        [Test]
+        public void Korean_DialogueLines_AreUniquePerResidentAndWithinLength()
+        {
+            Dictionary<string, string> korean = TestStrings.Texts(TestStrings.KoreanCode);
+            foreach (string id in ResidentIds())
+            {
+                var seen = new Dictionary<string, string>();
+                string prefix = DialoguePrefix + id + ".";
+                foreach (KeyValuePair<string, string> pair in korean)
+                {
+                    if (!pair.Key.StartsWith(prefix, StringComparison.Ordinal))
+                    {
+                        continue;
+                    }
+
+                    Assert.IsTrue(seen.TryAdd(pair.Value, pair.Key), id + " 의 대사가 겹친다: " + Owner(seen, pair.Value) + ", " + pair.Key);
+                    Assert.LessOrEqual(pair.Value.Length, TestStrings.MaxKoreanDialogueLength, pair.Key + " 의 대사가 너무 길다: " + pair.Value);
+                }
+
+                Assert.AreEqual(ExpectedDialogueCount, seen.Count, id + " 의 대사의 수");
+            }
+        }
+
+        [Test]
+        public void Korean_LovedGiftLines_NameNoItem()
+        {
+            // 아주 좋아하는 선물의 대사는 어떤 선물이든 맞게 들리도록 아이템 이름을 말하지 않는다.
+            Dictionary<string, string> korean = TestStrings.Texts(TestStrings.KoreanCode);
+            foreach (string id in ResidentIds())
+            {
+                string line = korean[DialoguePrefix + id + LovedGiftSuffix];
+                foreach (KeyValuePair<string, string> pair in korean)
+                {
+                    if (pair.Key.StartsWith(ItemNamePrefix, StringComparison.Ordinal) && pair.Value.Length >= MinItemNameLength)
+                    {
+                        Assert.IsFalse(line.Contains(pair.Value), id + " 의 대사에 아이템 이름이 있다: " + pair.Value + " / " + line);
+                    }
+                }
+            }
+        }
+
+        [Test]
+        public void LanguageName_InEachLocale_IsNativeName()
+        {
+            // 언어의 이름은 그 언어의 글자로 쓴다 (설정 창의 버튼이 어느 언어에서도 같은 글자다).
+            Assert.AreEqual(EnglishNativeName, TestStrings.Texts(TestStrings.EnglishCode)[LanguageNameKey]);
+            Assert.AreEqual(KoreanNativeName, TestStrings.Texts(TestStrings.KoreanCode)[LanguageNameKey]);
+        }
+
+        [Test]
+        public void Locales_InSettings_AreEnglishThenKorean()
+        {
+            // Locale 은 이름순으로 정렬돼 돌아온다 ("English (en)" 다음 "Korean (ko)").
+            var codes = new List<string>();
+            foreach (Locale locale in LocalizationEditorSettings.GetLocales())
+            {
+                codes.Add(locale.Identifier.Code);
+            }
+
+            CollectionAssert.AreEqual(new[] { TestStrings.EnglishCode, TestStrings.KoreanCode }, codes);
         }
 
         // 주민의 id 는 로스터의 순서다 (Docs/cat-roster.md). 호출마다 새 배열.

@@ -408,6 +408,7 @@ namespace CatGames.CatVillage.Editor
         private const float SummaryBodyHeight = 610f;
         private const float SummaryHintY = -385f;
         private const string ResidentNamePrefix = "Resident_";
+        private const string LanguageButtonNamePrefix = "LanguageButton";
 
         internal static void BuildBootScene()
         {
@@ -465,6 +466,7 @@ namespace CatGames.CatVillage.Editor
             continueButton.gameObject.SetActive(false);
 
             CreateEventSystem();
+            ApplyLocalizedFonts(scene);
             SaveScene(scene);
         }
 
@@ -852,6 +854,7 @@ namespace CatGames.CatVillage.Editor
             SetObjectArray(forage, "_spotRenderers", spotRenderers);
 
             CreateEventSystem();
+            ApplyLocalizedFonts(scene);
             SaveScene(scene);
         }
 
@@ -2477,6 +2480,39 @@ namespace CatGames.CatVillage.Editor
             UnityEventTools.AddPersistentListener(localized.OnUpdateString, setText);
             localized.OnUpdateString.SetPersistentListenerState(
                 localized.OnUpdateString.GetPersistentEventCount() - 1, UnityEventCallState.EditorAndRuntime);
+        }
+
+        // 모든 TMP_Text 의 글꼴을 영어 사본으로 굽고 (같은 글리프·같은 수치라 영어 화면은 그대로다), 언어 버튼을 뺀 전부에 LocalizedFontAsset 을 붙인다.
+        // 글꼴 컴포넌트는 글자를 런타임이 쓰는 견본에도 붙는다 (글꼴은 어느 라벨이든 언어를 따라야 한다). 글자와 달리 주인과 서로 덮어쓰지 않는다.
+        private static void ApplyLocalizedFonts(Scene scene)
+        {
+            var english = LoadRequiredAsset<TMP_FontAsset>(PlaceholderFonts.EnglishAssetPath);
+            foreach (GameObject root in scene.GetRootGameObjects())
+            {
+                foreach (TMP_Text text in root.GetComponentsInChildren<TMP_Text>(true))
+                {
+                    text.font = english;
+                    if (IsLanguageButtonLabel(text))
+                    {
+                        continue;
+                    }
+
+                    var localizedFont = text.GetComponent<LocalizedFontAsset>();
+                    if (localizedFont == null)
+                    {
+                        localizedFont = text.gameObject.AddComponent<LocalizedFontAsset>();
+                    }
+
+                    localizedFont.AssetReference.SetReference(GameText.AssetTableName, GameText.FontKey);
+                }
+            }
+        }
+
+        // 설정 창의 언어 버튼 (이름이 LanguageButton 으로 시작하는 버튼의 글자)은 어느 언어에서도 자기 언어의 글자와 글꼴로 남는다. 버튼은 S5 에서 생긴다.
+        private static bool IsLanguageButtonLabel(TMP_Text text)
+        {
+            Transform parent = text.transform.parent;
+            return parent != null && parent.name.StartsWith(LanguageButtonNamePrefix, StringComparison.Ordinal);
         }
 
         private static Image CreateImage(Transform parent, string name, Color color)

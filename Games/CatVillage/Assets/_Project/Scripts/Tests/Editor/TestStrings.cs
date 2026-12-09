@@ -16,11 +16,36 @@ namespace CatGames.CatVillage.Editor.Tests
         internal const string AssetTableName = "GameAssets";
         internal const string LocalizationSettingsPath = "Assets/_Project/Localization/SO_LocalizationSettings_Main.asset";
         internal const string EnglishCode = "en";
+        internal const string KoreanCode = "ko";
 
-        /// <summary>빌더가 만드는 Locale 의 코드 (S1 은 영어 하나. S4 에 ko 가 더해진다). 호출마다 새 배열.</summary>
+        // 글꼴 에셋 (빌더의 PlaceholderFonts 와 같은 경로). 테스트는 빌더를 부르지 않으므로 자기 상수를 둔다.
+        internal const string JuaAssetPath = "Assets/_Project/Art/Fonts/FNT_Jua_SDF.asset";
+        internal const string EnglishFontAssetPath = "Assets/_Project/Art/Fonts/FNT_LiberationSans_SDF.asset";
+        internal const string JuaFontFilePath = "Assets/_Project/Art/Fonts/FNT_Jua.ttf";
+        internal const string FontKey = "font.ui";
+
+        /// <summary>한국어 대사 한 줄의 최대 글자 수 (빌더의 한도와 같다. 초안의 최장 대사는 23자).</summary>
+        internal const int MaxKoreanDialogueLength = 28;
+
+        /// <summary>글꼴 에셋의 줄 높이 비율 (em). Jua 의 원래 1.25 em 를 정산 본문이 들어가는 1.15 em 로 맞춘다.</summary>
+        internal const float JuaLineHeightEm = 1.15f;
+
+        /// <summary>빌더가 만드는 Locale 의 코드 (영어, 한국어). 호출마다 새 배열.</summary>
         internal static string[] LocaleCodes()
         {
-            return new[] { EnglishCode };
+            return new[] { EnglishCode, KoreanCode };
+        }
+
+        /// <summary>한국어에서 영문자를 써도 되는 키 (없다). 호출마다 새 배열.</summary>
+        internal static string[] KoreanLatinAllowedKeys()
+        {
+            return new string[0];
+        }
+
+        /// <summary>한국어에서 자리표시 바로 뒤에 조사를 써도 되는 키 (계절 이름이 오는 한 키). 호출마다 새 배열.</summary>
+        internal static string[] KoreanParticleAllowedKeys()
+        {
+            return new[] { "summary.seasonCome" };
         }
 
         /// <summary>GameText 의 String Table Collection. 없으면 실패한다 (빌더를 돌리지 않았다).</summary>
@@ -43,6 +68,12 @@ namespace CatGames.CatVillage.Editor.Tests
         internal static StringTable English()
         {
             return Table(EnglishCode);
+        }
+
+        /// <summary>한국어 표.</summary>
+        internal static StringTable Korean()
+        {
+            return Table(KoreanCode);
         }
 
         /// <summary>그 언어의 표 전체를 키 -> 글자로 읽는다.</summary>

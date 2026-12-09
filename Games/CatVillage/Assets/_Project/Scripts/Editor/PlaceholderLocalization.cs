@@ -9,6 +9,7 @@ using UnityEngine.Localization;
 using UnityEngine.Localization.Settings;
 using UnityEngine.Localization.Tables;
 using CatGames.CatVillage.Core;
+using TMPro;
 using static CatGames.CatVillage.Editor.EditorAssetUtil;
 
 namespace CatGames.CatVillage.Editor
@@ -48,6 +49,54 @@ namespace CatGames.CatVillage.Editor
             ConfigureSettings(settings);
             EnsureAddressablesOptions();
             EnsureTables();
+            AssetDatabase.SaveAssets();
+        }
+
+        /// <summary>
+        /// 글꼴 표(GameAssets)의 font.ui 에 언어마다의 글꼴을 넣는다 (Addressables 에도 등록된다). 같은 글꼴이 이미 들어 있으면 아무것도 하지 않는다.
+        /// PlaceholderFonts.EnsureFonts 다음에 부른다.
+        /// </summary>
+        internal static void EnsureFontTable()
+        {
+            AssetTableCollection fonts = LocalizationEditorSettings.GetAssetTableCollection(GameText.AssetTableName);
+            if (fonts == null)
+            {
+                throw new InvalidOperationException("글꼴의 표가 없다: " + GameText.AssetTableName + ". PlaceholderLocalization.EnsureSettings 를 먼저 부른다.");
+            }
+
+            bool changed = false;
+            PlaceholderStrings.LanguageSpec[] languages = PlaceholderStrings.CreateLanguages();
+            for (int i = 0; i < languages.Length; i++)
+            {
+                var table = fonts.GetTable(new LocaleIdentifier(languages[i].Code)) as AssetTable;
+                if (table == null)
+                {
+                    throw new InvalidOperationException("글꼴의 표에 그 언어의 표가 없다: " + languages[i].Code);
+                }
+
+                var font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(languages[i].FontAssetPath);
+                if (font == null)
+                {
+                    throw new InvalidOperationException("글꼴 에셋이 없다: " + languages[i].FontAssetPath + ". PlaceholderFonts.EnsureFonts 를 먼저 부른다.");
+                }
+
+                AssetTableEntry entry = table.GetEntry(GameText.FontKey);
+                if (entry != null && entry.Guid == AssetDatabase.AssetPathToGUID(languages[i].FontAssetPath))
+                {
+                    continue;
+                }
+
+                fonts.AddAssetToTable(table, GameText.FontKey, font);
+                changed = true;
+            }
+
+            if (changed)
+            {
+                EditorUtility.SetDirty(fonts);
+                EditorUtility.SetDirty(fonts.SharedData);
+                LocalizationEditorSettings.EditorEvents.RaiseCollectionModified(null, fonts);
+            }
+
             AssetDatabase.SaveAssets();
         }
 

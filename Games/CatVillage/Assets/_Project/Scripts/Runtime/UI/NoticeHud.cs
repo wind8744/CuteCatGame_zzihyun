@@ -1,5 +1,7 @@
 using System.Globalization;
 using UnityEngine;
+using UnityEngine.Localization;
+using UnityEngine.Localization.Settings;
 using UnityEngine.Localization.Tables;
 using CatGames.CatVillage.Core;
 using CatGames.CatVillage.Data;
@@ -76,6 +78,7 @@ namespace CatGames.CatVillage.UI
             _bus.Subscribe<AlmanacRewardClaimed>(OnAlmanacRewardClaimed);
             _bus.Subscribe<FestivalNotice>(OnFestivalNotice);
             _bus.Subscribe<DayStarted>(OnDayStarted);
+            LocalizationSettings.SelectedLocaleChanged += OnLocaleChanged;
         }
 
         private void Update()
@@ -108,6 +111,7 @@ namespace CatGames.CatVillage.UI
             _bus.Unsubscribe<AlmanacRewardClaimed>(OnAlmanacRewardClaimed);
             _bus.Unsubscribe<FestivalNotice>(OnFestivalNotice);
             _bus.Unsubscribe<DayStarted>(OnDayStarted);
+            LocalizationSettings.SelectedLocaleChanged -= OnLocaleChanged;
         }
 
         /// <summary>
@@ -359,6 +363,19 @@ namespace CatGames.CatVillage.UI
                     // 온 자리에서 띄우지 않는다.
                     QueueEve(message.Season);
                     break;
+            }
+        }
+
+        // 언어가 바뀌면 떠 있던 안내는 내린다 (옛 언어의 글자를 새 언어로 다시 만들 길이 없다). 기다리는 새 항목은 id 와 수로 기다리므로 손대지 않고,
+        // 기다리는 전날 안내는 담아 둔 계절로 새 언어의 글자를 다시 만든다.
+        private void OnLocaleChanged(Locale locale)
+        {
+            _plate.SetActive(false);
+            _remainingSeconds = 0f;
+            _shownKey = null;
+            if (_pendingEveText != null)
+            {
+                QueueEve(_pendingEveSeason);
             }
         }
 

@@ -15,6 +15,7 @@ MonoBehaviour:
   m_SharedTableData: {fileID: 11400000, guid: ca75ae72a2a4c4985ba5b9a237c673a3, type: 2}
   m_Tables:
   - {fileID: 11400000, guid: 291d0bb7199aa424d814494e73c809c7, type: 2}
+  - {fileID: 11400000, guid: 24f39fe10692d4718a67ac2d26db6855, type: 2}
   m_Extensions: []
   m_Group: Asset Table
   references:

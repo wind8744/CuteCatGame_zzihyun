@@ -15,6 +15,12 @@ MonoBehaviour:
   m_GroupName: Localization-Locales
   m_GUID: 1a345822afdc04494a42962fd0d30b51
   m_SerializeEntries:
+  - m_GUID: 8471e394721aa4a54b3a5d531418f6d6
+    m_Address: Locale_ko
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: e54008a9106c94e55affcacef597f06f
     m_Address: Locale_en
     m_ReadOnly: 1

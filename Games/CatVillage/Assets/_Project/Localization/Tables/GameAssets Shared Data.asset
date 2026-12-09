@@ -14,9 +14,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: Unity.Localization::UnityEngine.Localization.Tables.SharedTableData
   m_TableCollectionName: GameAssets
   m_TableCollectionNameGuidString: ca75ae72a2a4c4985ba5b9a237c673a3
-  m_Entries: []
+  m_Entries:
+  - m_Id: 119039148941312
+    m_Key: font.ui
+    m_Metadata:
+      m_Items: []
   m_Metadata:
-    m_Items: []
+    m_Items:
+    - rid: 8722683240177729536
   m_KeyGenerator:
     rid: 8722683232733102188
   references:
@@ -26,3 +31,12 @@ MonoBehaviour:
       type: {class: DistributedUIDGenerator, ns: UnityEngine.Localization.Tables, asm: Unity.Localization}
       data:
         m_CustomEpoch: 1796774502292
+    - rid: 8722683240177729536
+      type: {class: AssetTypeMetadata, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_Entries:
+        - m_KeyId: 119039148941312
+          m_TableCodes:
+          - en
+          - ko
+        m_TypeString: TMPro.TMP_FontAsset, Unity.TextMeshPro, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null

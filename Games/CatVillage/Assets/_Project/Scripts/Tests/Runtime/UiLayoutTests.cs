@@ -100,6 +100,46 @@ namespace CatGames.CatVillage.Tests
             yield return AssertAllTextsAreAscii(SceneNames.Game);
         }
 
+        [UnityTest]
+        public IEnumerator Title_AllTextsInKorean_AreInTheirFonts()
+        {
+            yield return AssertAllTextsAreInTheirFonts(SceneNames.Title);
+        }
+
+        [UnityTest]
+        public IEnumerator Game_AllTextsInKorean_AreInTheirFonts()
+        {
+            yield return AssertAllTextsAreInTheirFonts(SceneNames.Game);
+        }
+
+        // 한국어 기기로 연 씬의 모든 글자(꺼진 패널 포함)가 자기 글꼴에 글리프가 있다. 동적 글꼴이면 없는 글리프를 아틀라스에 더해 본다.
+        private IEnumerator AssertAllTextsAreInTheirFonts(string sceneName)
+        {
+            UseDeviceLanguage(SystemLanguage.Korean);
+            FreezeTime();
+            yield return PlayModeTestHelpers.LoadScene(sceneName);
+
+            int checkedCount = 0;
+            foreach (GameObject root in SceneManager.GetActiveScene().GetRootGameObjects())
+            {
+                foreach (TMP_Text text in root.GetComponentsInChildren<TMP_Text>(true))
+                {
+                    if (PlayModeTestHelpers.IsLanguageButton(text) || string.IsNullOrEmpty(text.text))
+                    {
+                        continue;
+                    }
+
+                    checkedCount++;
+                    Assert.IsTrue(
+                        text.font.HasCharacters(text.text, out uint[] missing, false, true),
+                        PlayModeTestHelpers.PathOf(text.transform) + " 의 글꼴(" + text.font.name + ")에 없는 글자가 있다: " + text.text
+                        + " / " + (missing == null ? 0 : missing.Length) + "개");
+                }
+            }
+
+            Assert.Greater(checkedCount, 0, "씬에 글자가 하나도 없다");
+        }
+
         // 꺼져 있는 패널의 글자까지 전부 본다. 기본 TMP 폰트에는 한글 글리프가 없다.
         private static IEnumerator AssertAllTextsAreAscii(string sceneName)
         {

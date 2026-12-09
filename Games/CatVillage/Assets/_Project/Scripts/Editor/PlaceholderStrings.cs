@@ -10,6 +10,7 @@ using UnityEngine.Localization;
 using UnityEngine.Localization.Tables;
 using CatGames.CatVillage.Core;
 using CatGames.CatVillage.UI;
+using CatGames.Cats;
 
 namespace CatGames.CatVillage.Editor
 {
@@ -21,19 +22,33 @@ namespace CatGames.CatVillage.Editor
     /// </summary>
     internal static class PlaceholderStrings
     {
-        /// <summary>한국어 대사 한 줄의 최대 글자 수. 번역 초안의 폭을 잰 뒤 확정한다 (S4).</summary>
+        /// <summary>한국어 대사 한 줄의 최대 글자 수 (확정. 초안의 최장 대사는 23자).</summary>
         internal const int MaxKoreanDialogueLength = 28;
 
         internal const string EnglishCode = "en";
+        internal const string KoreanCode = "ko";
 
         private const char FirstPrintableAscii = ' ';
         private const char LastPrintableAscii = '~';
         private const string KeyPattern = @"^[a-z][A-Za-z0-9]*(\.[A-Za-z0-9]+)+$";
         private const string NoticePrefix = "notice.";
         private const string SummaryLinePrefix = "summary.line.";
+        private const string DialoguePrefix = "dialogue.";
+        private const string LovedGiftSuffix = ".gift.2";
+        private const string CatNamePrefix = "name.cat.";
+        private const string ItemNamePrefix = "name.item.";
+        private const string SeasonNamePrefix = "season.";
+        private const string SeasonComeKey = "summary.seasonCome";
+        private const string ParticlePattern = @"\}(은|는|이|가|을|를|와|과|으로|로)";
+        private const string LatinPattern = "[A-Za-z]";
+        private const string PlaceholderPattern = @"\{\d\}";
         private const int MaxPlaceholderIndex = 1;
+        private const int MinItemNameLengthInGift = 2;
+        private const int FirstHangulSyllable = 0xAC00;
+        private const int LastHangulSyllable = 0xD7A3;
+        private const int FinalConsonantCycle = 28;
 
-        /// <summary>표를 가질 언어 하나. FontAssetPath 는 S4 에서 채운다.</summary>
+        /// <summary>표를 가질 언어 하나. FontAssetPath 는 그 언어의 글꼴 에셋 경로다.</summary>
         internal readonly struct LanguageSpec
         {
             internal LanguageSpec(string code, string fontAssetPath)
@@ -45,7 +60,7 @@ namespace CatGames.CatVillage.Editor
             /// <summary>Locale 의 코드 ("en", "ko").</summary>
             internal string Code { get; }
 
-            /// <summary>그 언어의 글꼴 에셋 경로. 아직 없으면 null.</summary>
+            /// <summary>그 언어의 글꼴 에셋 경로.</summary>
             internal string FontAssetPath { get; }
         }
 
@@ -54,7 +69,8 @@ namespace CatGames.CatVillage.Editor
         {
             return new[]
             {
-                new LanguageSpec(EnglishCode, null),
+                new LanguageSpec(EnglishCode, PlaceholderFonts.EnglishAssetPath),
+                new LanguageSpec(KoreanCode, PlaceholderFonts.JuaAssetPath),
             };
         }
 
@@ -123,7 +139,8 @@ namespace CatGames.CatVillage.Editor
 
         /// <summary>
         /// 줄의 집합이 맞는지 확인한다 (어기면 던진다): 키의 꼴과 유일성, 모든 언어가 같은 키를 갖고 비지 않았음,
-        /// 자리표시 {0} {1} 의 집합이 언어마다 같음, 영어는 인쇄 가능한 ASCII, 안내와 정산 줄의 글자가 서로 다름.
+        /// 자리표시 {0} {1} 의 집합이 언어마다 같음, 영어는 인쇄 가능한 ASCII, 안내와 정산 줄의 글자가 서로 다름,
+        /// 한국어는 영문자 없음·Jua 에 있는 글자·조사·고양이 이름·대사의 길이와 겹침.
         /// </summary>
         internal static void Validate(
             LanguageSpec[] languages, Dictionary<string, List<KeyValuePair<string, string>>> linesByLanguage)
@@ -171,7 +188,191 @@ namespace CatGames.CatVillage.Editor
 
                 RequireDistinct(code, texts, NoticePrefix, true);
                 RequireDistinct(code, texts, SummaryLinePrefix, false);
+                if (code == KoreanCode)
+                {
+                    ValidateKorean(texts);
+                }
             }
+        }
+
+        // 한국어의 규칙 (명세 4.3 의 4-9). 7 (안내와 정산 줄이 서로 다름)은 위의 언어 공통 검사가 한다.
+        private static void ValidateKorean(Dictionary<string, string> texts)
+        {
+            RequireNoLatinLetters(texts);
+            RequireGlyphsInJua(texts);
+            RequireNoParticleAfterPlaceholder(texts);
+            RequireSeasonNamesWithFinalConsonant(texts);
+            RequireCatNamesFromRoster(texts);
+            RequireDialogueRules(texts);
+        }
+
+        // 4. 영문자가 없다 (자리표시는 뺀다). 허용 목록은 비어 있다.
+        private static void RequireNoLatinLetters(Dictionary<string, string> texts)
+        {
+            var latin = new Regex(LatinPattern);
+            var allowed = new HashSet<string>(KoreanLatinAllowedKeys());
+            foreach (KeyValuePair<string, string> pair in texts)
+            {
+                string withoutPlaceholders = Regex.Replace(pair.Value, PlaceholderPattern, string.Empty);
+                if (!allowed.Contains(pair.Key) && latin.IsMatch(withoutPlaceholders))
+                {
+                    throw Invalid("ko 에 영문자가 있다: " + pair.Key + " = " + pair.Value);
+                }
+            }
+        }
+
+        // 5. 모든 글자가 Jua 의 TTF 에 있다. 없는 글자 하나라도 있으면 그 글자와 키를 적고 던진다.
+        private static void RequireGlyphsInJua(Dictionary<string, string> texts)
+        {
+            var all = new StringBuilder();
+            foreach (string text in texts.Values)
+            {
+                all.Append(text);
+            }
+
+            List<char> missing = PlaceholderFonts.FindMissingGlyphs(all.ToString());
+            if (missing.Count == 0)
+            {
+                return;
+            }
+
+            var owners = new List<string>();
+            foreach (KeyValuePair<string, string> pair in texts)
+            {
+                foreach (char glyph in missing)
+                {
+                    if (pair.Value.IndexOf(glyph) >= 0)
+                    {
+                        owners.Add(glyph + " -> " + pair.Key);
+                    }
+                }
+            }
+
+            throw Invalid("ko 에 글꼴(Jua)에 없는 글자가 있다: " + PlaceholderFonts.Describe(missing) + " / " + string.Join(", ", owners));
+        }
+
+        // 6. 자리표시 바로 뒤에 받침에 따라 달라지는 조사를 두지 않는다. 예외는 계절 이름이 오는 한 키다.
+        private static void RequireNoParticleAfterPlaceholder(Dictionary<string, string> texts)
+        {
+            var particle = new Regex(ParticlePattern);
+            var allowed = new HashSet<string>(KoreanParticleAllowedKeys());
+            foreach (KeyValuePair<string, string> pair in texts)
+            {
+                if (!allowed.Contains(pair.Key) && particle.IsMatch(pair.Value))
+                {
+                    throw Invalid("ko 에서 자리표시 바로 뒤에 조사가 온다: " + pair.Key + " = " + pair.Value);
+                }
+            }
+        }
+
+        // 6 의 전제: 예외 키가 "{0}이" 로 쓰려면 계절 이름 넷의 마지막 글자에 받침이 있어야 한다.
+        private static void RequireSeasonNamesWithFinalConsonant(Dictionary<string, string> texts)
+        {
+            foreach (Season season in Enum.GetValues(typeof(Season)))
+            {
+                string key = SeasonNamePrefix + season;
+                if (!texts.TryGetValue(key, out string name) || string.IsNullOrEmpty(name))
+                {
+                    throw Invalid("ko 에 계절 이름이 없다: " + key);
+                }
+
+                int last = name[name.Length - 1];
+                bool hasFinalConsonant = last >= FirstHangulSyllable && last <= LastHangulSyllable
+                    && (last - FirstHangulSyllable) % FinalConsonantCycle != 0;
+                if (!hasFinalConsonant)
+                {
+                    throw Invalid("ko 의 계절 이름이 받침 있는 글자로 끝나지 않는다 (" + SeasonComeKey + " 의 조사 이): " + key + " = " + name);
+                }
+            }
+        }
+
+        // 8. 고양이 이름은 공통 패키지의 정의(CatDefinition.DisplayName)와 같다.
+        private static void RequireCatNamesFromRoster(Dictionary<string, string> texts)
+        {
+            foreach (KeyValuePair<string, string> pair in texts)
+            {
+                if (!pair.Key.StartsWith(CatNamePrefix, StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                string id = pair.Key.Substring(CatNamePrefix.Length);
+                var cat = AssetDatabase.LoadAssetAtPath<CatDefinition>(PlaceholderResidents.GetCatAssetPath(id));
+                if (cat == null)
+                {
+                    throw Invalid("ko 의 고양이 이름의 정의 에셋이 없다: " + id);
+                }
+
+                if (cat.DisplayName != pair.Value)
+                {
+                    throw Invalid("ko 의 고양이 이름이 공통 패키지의 DisplayName 과 다르다: " + pair.Key + " = " + pair.Value + " / " + cat.DisplayName);
+                }
+            }
+        }
+
+        // 9. 대사: 주민 안에서 겹치지 않고, 길이가 한도 안이고, 아주 좋아하는 선물의 대사에 아이템 이름(두 글자 이상)이 들어 있지 않다.
+        private static void RequireDialogueRules(Dictionary<string, string> texts)
+        {
+            var itemNames = new List<string>();
+            foreach (KeyValuePair<string, string> pair in texts)
+            {
+                if (pair.Key.StartsWith(ItemNamePrefix, StringComparison.Ordinal) && pair.Value.Length >= MinItemNameLengthInGift)
+                {
+                    itemNames.Add(pair.Value);
+                }
+            }
+
+            foreach (KeyValuePair<string, string> pair in texts)
+            {
+                if (!pair.Key.StartsWith(CatNamePrefix, StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                string id = pair.Key.Substring(CatNamePrefix.Length);
+                string prefix = DialoguePrefix + id + ".";
+                var seen = new Dictionary<string, string>();
+                foreach (KeyValuePair<string, string> line in texts)
+                {
+                    if (!line.Key.StartsWith(prefix, StringComparison.Ordinal))
+                    {
+                        continue;
+                    }
+
+                    if (!seen.TryAdd(line.Value, line.Key))
+                    {
+                        throw Invalid("ko 의 대사가 같은 주민 안에서 겹친다: " + seen[line.Value] + ", " + line.Key);
+                    }
+
+                    if (line.Value.Length > MaxKoreanDialogueLength)
+                    {
+                        throw Invalid("ko 의 대사가 너무 길다 (" + line.Value.Length + " > " + MaxKoreanDialogueLength + "): " + line.Key);
+                    }
+
+                    if (line.Key == DialoguePrefix + id + LovedGiftSuffix)
+                    {
+                        foreach (string itemName in itemNames)
+                        {
+                            if (line.Value.Contains(itemName))
+                            {
+                                throw Invalid("ko 의 아주 좋아하는 선물의 대사에 아이템 이름이 들어 있다: " + line.Key + " / " + itemName);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // 영문자를 써도 되는 키 (없다). 호출마다 새 배열.
+        private static string[] KoreanLatinAllowedKeys()
+        {
+            return new string[0];
+        }
+
+        // 자리표시 바로 뒤에 조사를 써도 되는 키. 계절 이름이 오는 한 키뿐이고 받침 전제를 따로 검사한다. 호출마다 새 배열.
+        private static string[] KoreanParticleAllowedKeys()
+        {
+            return new[] { SeasonComeKey };
         }
 
         // ------------------------------------------------------------------ 줄 모으기
@@ -181,6 +382,11 @@ namespace CatGames.CatVillage.Editor
             if (localeCode == EnglishCode)
             {
                 return CreateEnglishLines();
+            }
+
+            if (localeCode == KoreanCode)
+            {
+                return PlaceholderStringsKorean.CreateLines();
             }
 
             throw Invalid("줄이 없는 언어다: " + localeCode);

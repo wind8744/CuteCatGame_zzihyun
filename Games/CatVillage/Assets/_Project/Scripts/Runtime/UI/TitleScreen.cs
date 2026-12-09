@@ -1,6 +1,8 @@
 using System;
 using System.Threading;
 using UnityEngine;
+using UnityEngine.Localization;
+using UnityEngine.Localization.Settings;
 using UnityEngine.UI;
 using CatGames.CatVillage.Core;
 using CatGames.Core;
@@ -38,6 +40,7 @@ namespace CatGames.CatVillage.UI
         {
             _continueButton.onClick.AddListener(OnContinueButtonClicked);
             _newGameButton.onClick.AddListener(OnNewGameButtonClicked);
+            LocalizationSettings.SelectedLocaleChanged += OnLocaleChanged;
         }
 
         private void Start()
@@ -51,6 +54,12 @@ namespace CatGames.CatVillage.UI
         {
             _continueButton.onClick.RemoveListener(OnContinueButtonClicked);
             _newGameButton.onClick.RemoveListener(OnNewGameButtonClicked);
+            LocalizationSettings.SelectedLocaleChanged -= OnLocaleChanged;
+        }
+
+        private void OnLocaleChanged(Locale locale)
+        {
+            RefreshNewGameLabel();
         }
 
         // 이 라벨의 주인은 TitleScreen 이다 (씬의 글자는 견본이고 바인딩이 없다). 글자는 표에서 그때그때 꺼내고 담아 두지 않는다.
