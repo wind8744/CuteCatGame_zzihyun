@@ -12,20 +12,20 @@ namespace CatGames.CatVillage.Editor.Tests
         [Test]
         public void FormatBody_LineAndLevel_AppendsFriendshipLine()
         {
-            Assert.AreEqual("Hello.\nFriendship 2 / 5", DialogueFormatter.FormatBody("Hello.", 2, MaxLevel));
+            Assert.AreEqual("Hello.\nFriendship 2 / 5", DialogueFormatter.FormatBody(TestStrings.English(), "Hello.", 2, MaxLevel));
         }
 
         [Test]
         public void FormatBody_ZeroAndMaxLevel_ShowsBothNumbers()
         {
-            Assert.AreEqual("A\nFriendship 0 / 5", DialogueFormatter.FormatBody("A", 0, MaxLevel));
-            Assert.AreEqual("A\nFriendship 5 / 5", DialogueFormatter.FormatBody("A", MaxLevel, MaxLevel));
+            Assert.AreEqual("A\nFriendship 0 / 5", DialogueFormatter.FormatBody(TestStrings.English(), "A", 0, MaxLevel));
+            Assert.AreEqual("A\nFriendship 5 / 5", DialogueFormatter.FormatBody(TestStrings.English(), "A", MaxLevel, MaxLevel));
         }
 
         [Test]
         public void FormatBody_NullLine_Throws()
         {
-            Assert.Throws<ArgumentNullException>(() => DialogueFormatter.FormatBody(null, 0, MaxLevel));
+            Assert.Throws<ArgumentNullException>(() => DialogueFormatter.FormatBody(TestStrings.English(), null, 0, MaxLevel));
         }
     }
 }

@@ -19,6 +19,8 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string PersistentPathWord = "persistentDataPath";
         private const string RealDataRootCall =
             "EnsureRegistered(Services.IsRegistered<SaveSystem>() ? null : Application.persistentDataPath);";
+        private const string UiFolder = "UI";
+        private const string NoticeHudFileName = "NoticeHud.cs";
 
         [Test]
         public void Runtime_InSource_DoesNotUsePlayerPrefs()
@@ -134,10 +136,86 @@ namespace CatGames.CatVillage.Editor.Tests
             StringAssert.Contains(RealDataRootCall, codeLines[0]);
         }
 
+        [Test]
+        public void UiRuntime_InSource_HasNoScreenTextLiterals()
+        {
+            // 화면에 보이는 글자는 표에서 온다. const string 의 값에 빈칸, 세 글자 이상의 영문 낱말, 한글이 없다.
+            var constant = new Regex(@"const\s+string\s+(\w+)\s*=\s*""((?:[^""\\]|\\.)*)""");
+            var latinWord = new Regex("[A-Za-z]{3,}");
+            var hangul = new Regex("[\uAC00-\uD7A3\u1100-\u11FF\u3130-\u318F]");
+            string[] exemptNames = UiLiteralExemptNames();
+
+            var offenders = new List<string>();
+            foreach (string file in UiFiles())
+            {
+                foreach (Match match in constant.Matches(File.ReadAllText(file)))
+                {
+                    string name = match.Groups[1].Value;
+                    string value = match.Groups[2].Value;
+                    bool isText = value.Contains(" ") || latinWord.IsMatch(value) || hangul.IsMatch(value);
+                    if (isText && System.Array.IndexOf(exemptNames, name) < 0)
+                    {
+                        offenders.Add(Path.GetFileName(file) + ": " + name + " = \"" + value + "\"");
+                    }
+                }
+            }
+
+            Assert.IsEmpty(offenders, "UI 에 화면 글자가 상수로 남아 있다: " + string.Join(", ", offenders));
+        }
+
+        [Test]
+        public void NoticeHud_InSource_DoesNotCompareLabelText()
+        {
+            // 어느 안내가 떠 있는지는 표의 키로 가른다. 화면의 글자는 언어마다 다르다.
+            string path = Path.Combine(Application.dataPath, RuntimeFolder, UiFolder, NoticeHudFileName);
+            Assert.IsTrue(File.Exists(path), "파일이 없다: " + path);
+
+            var comparison = new Regex(@"\.text\s*[=!]=");
+            Assert.IsFalse(comparison.IsMatch(File.ReadAllText(path)), NoticeHudFileName + " 가 라벨의 글자를 견준다");
+        }
+
+        [Test]
+        public void Formatters_InSource_DoNotReadGlobalState()
+        {
+            // 포맷 도우미는 받은 표만 읽는 순수 함수다 (서비스도 언어 설정도 읽지 않는다).
+            string[] fileNames = { "ClockTextFormatter.cs", "DaySummaryFormatter.cs", "DialogueFormatter.cs" };
+            string[] forbiddenWords = { "Services.", "LocalizationSettings", "CurrentTable" };
+
+            var offenders = new List<string>();
+            foreach (string fileName in fileNames)
+            {
+                string path = Path.Combine(Application.dataPath, RuntimeFolder, UiFolder, fileName);
+                Assert.IsTrue(File.Exists(path), "파일이 없다: " + path);
+                string source = File.ReadAllText(path);
+                foreach (string word in forbiddenWords)
+                {
+                    if (source.Contains(word))
+                    {
+                        offenders.Add(fileName + " 의 " + word);
+                    }
+                }
+            }
+
+            Assert.IsEmpty(offenders, "포맷 도우미가 전역 상태를 읽는다: " + string.Join(", ", offenders));
+        }
+
         // 표의 키를 가리키는 글자(접두 포함)는 TextKeys 에만 둔다. 호출마다 새 배열.
         private static string[] FamilyPrefixes()
         {
             return new[] { "name.item.", "name.pet.", "name.cat.", "almanac.tab.", "work.job.", "dialogue." };
+        }
+
+        // 화면 글자가 아닌 서식 상수의 이름. 퀘스트 판의 "낸 수 / 필요 수" 사이의 구분자뿐이다 (글자가 없는 수의 서식). 호출마다 새 배열.
+        private static string[] UiLiteralExemptNames()
+        {
+            return new[] { "ProgressSeparator" };
+        }
+
+        private static string[] UiFiles()
+        {
+            string folder = Path.Combine(Application.dataPath, RuntimeFolder, UiFolder);
+            Assert.IsTrue(Directory.Exists(folder), "폴더가 없다: " + folder);
+            return Directory.GetFiles(folder, "*.cs", SearchOption.AllDirectories);
         }
 
         private static string[] RuntimeFiles()

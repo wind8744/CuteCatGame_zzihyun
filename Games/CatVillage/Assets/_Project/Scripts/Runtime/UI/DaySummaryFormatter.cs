@@ -1,27 +1,19 @@
 using System;
 using System.Globalization;
 using System.Text;
+using UnityEngine.Localization.Tables;
 using CatGames.CatVillage.Core;
 
 namespace CatGames.CatVillage.UI
 {
-    /// <summary>하루 정산 화면과 "그동안" 화면의 문장을 만드는 순수 함수. 정산 문장은 전부 여기서 만든다.</summary>
+    /// <summary>하루 정산 화면과 "그동안" 화면의 문장을 만드는 순수 함수. 정산 문장은 전부 여기서 만들고, 낱말과 어순은 받은 표에서 온다.</summary>
     public static class DaySummaryFormatter
     {
-        private const string DateTitleFormat = "{0}, Year {1}";
-        private const string SeasonLineFormat = "{0} has come.";
-        private const string SleptFormat = "Fell asleep at {0}.";
-        private const string ForcedText = "Dozed off. A neighbor carried you home.";
-        private const string AwayTitle = "While you were away";
-        private const string AwayOneDayText = "1 day passed.";
-        private const string AwayDaysFormat = "{0} days passed.";
         private const int SingularDayCount = 1;
         private const int NextDayOffset = 1;
-        private const string LineSeparator = ": ";
-
 
         /// <summary>"Spring 3, Year 1" (끝난 날의 계절, 계절 안의 날, 해). 앱을 꺼 둔 사이의 정산이면 "While you were away". daysPerSeason 이 1 보다 작으면 예외를 던진다.</summary>
-        public static string FormatTitle(DaySummary summary, int daysPerSeason)
+        public static string FormatTitle(StringTable table, DaySummary summary, int daysPerSeason)
         {
             if (summary == null)
             {
@@ -36,14 +28,17 @@ namespace CatGames.CatVillage.UI
 
             if (summary.IsAway)
             {
-                return AwayTitle;
+                return GameText.Get(table, TextKeys.SummaryAwayTitle);
             }
 
             int day = summary.EndedDay;
             string date = ClockTextFormatter.FormatDate(
-                GameCalendar.GetSeason(day, daysPerSeason), GameCalendar.GetDayOfSeason(day, daysPerSeason));
-            return string.Format(
-                CultureInfo.InvariantCulture, DateTitleFormat, date, GameCalendar.GetYear(day, daysPerSeason));
+                table, GameCalendar.GetSeason(day, daysPerSeason), GameCalendar.GetDayOfSeason(day, daysPerSeason));
+            return GameText.Format(
+                table,
+                TextKeys.SummaryTitle,
+                date,
+                GameCalendar.GetYear(day, daysPerSeason).ToString(CultureInfo.InvariantCulture));
         }
 
         /// <summary>
@@ -51,7 +46,7 @@ namespace CatGames.CatVillage.UI
         /// 앱을 꺼 둔 사이의 정산이면 첫 줄이 "1 day passed." 나 "N days passed." 다 (잠든 시각도 강제 취침 문구도 없다).
         /// 줄은 "\n" 으로 나눈다. stepMinutes 가 1 보다 작으면 예외를 던진다.
         /// </summary>
-        public static string FormatBody(DaySummary summary, int stepMinutes)
+        public static string FormatBody(StringTable table, DaySummary summary, int stepMinutes)
         {
             if (summary == null)
             {
@@ -68,30 +63,37 @@ namespace CatGames.CatVillage.UI
             {
                 if (summary.AwayDays == SingularDayCount)
                 {
-                    builder.Append(AwayOneDayText);
+                    builder.Append(GameText.Get(table, TextKeys.SummaryAwayOne));
                 }
                 else
                 {
-                    builder.AppendFormat(CultureInfo.InvariantCulture, AwayDaysFormat, summary.AwayDays);
+                    builder.Append(GameText.Format(
+                        table, TextKeys.SummaryAwayDays, summary.AwayDays.ToString(CultureInfo.InvariantCulture)));
                 }
             }
             else if (summary.WasForced)
             {
-                builder.Append(ForcedText);
+                builder.Append(GameText.Get(table, TextKeys.SummaryForced));
             }
             else
             {
                 int shownMinute = ClockTextFormatter.FloorToStep(summary.SleptAtMinute, stepMinutes);
-                builder.AppendFormat(CultureInfo.InvariantCulture, SleptFormat, ClockTextFormatter.FormatTime(shownMinute));
+                builder.Append(GameText.Format(table, TextKeys.SummarySlept, ClockTextFormatter.FormatTime(shownMinute)));
             }
 
             for (int i = 0; i < summary.Lines.Count; i++)
             {
                 DaySummaryLine line = summary.Lines[i];
-                builder.Append('\n').Append(line.Label);
-                if (!string.IsNullOrEmpty(line.Value))
+                builder.Append('\n');
+
+                // 줄의 라벨은 이미 표에서 꺼낸 글자다. 값이 있으면 표의 서식으로 잇는다.
+                if (string.IsNullOrEmpty(line.Value))
                 {
-                    builder.Append(LineSeparator).Append(line.Value);
+                    builder.Append(line.Label);
+                }
+                else
+                {
+                    builder.Append(GameText.Format(table, TextKeys.SummaryLine, line.Label, line.Value));
                 }
             }
 
@@ -102,9 +104,9 @@ namespace CatGames.CatVillage.UI
         /// FormatBody(summary, stepMinutes) 의 결과에, 이 정산이 끝난 뒤 맞는 날이 다른 계절이면 끝줄 "Summer has come." 을 붙인다.
         /// 맞는 날은 끝난 날 + 1 이고, 앱을 꺼 둔 사이의 정산이면 끝난 날 + AwayDays 다. daysPerSeason 이 1 보다 작으면 예외를 던진다.
         /// </summary>
-        public static string FormatBody(DaySummary summary, int stepMinutes, int daysPerSeason)
+        public static string FormatBody(StringTable table, DaySummary summary, int stepMinutes, int daysPerSeason)
         {
-            string body = FormatBody(summary, stepMinutes);
+            string body = FormatBody(table, summary, stepMinutes);
             if (daysPerSeason < 1)
             {
                 throw new ArgumentOutOfRangeException(nameof(daysPerSeason));
@@ -117,8 +119,8 @@ namespace CatGames.CatVillage.UI
                 return body;
             }
 
-            string season = ClockTextFormatter.FormatSeason(GameCalendar.GetSeason(resumedDay, daysPerSeason));
-            return body + "\n" + string.Format(CultureInfo.InvariantCulture, SeasonLineFormat, season);
+            string season = ClockTextFormatter.FormatSeason(table, GameCalendar.GetSeason(resumedDay, daysPerSeason));
+            return body + "\n" + GameText.Format(table, TextKeys.SummarySeasonCome, season);
         }
     }
 }

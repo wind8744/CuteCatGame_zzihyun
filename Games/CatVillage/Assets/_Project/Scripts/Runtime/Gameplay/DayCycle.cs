@@ -377,8 +377,9 @@ namespace CatGames.CatVillage.Gameplay
             await _fader.FadeAsync(1f, _settings.SleepFadeSeconds, token);
             DaySummary summary = EndDay(isForced);
             await _daySummary.ShowAsync(
-                DaySummaryFormatter.FormatTitle(summary, _seasons.DaysPerSeason),
-                DaySummaryFormatter.FormatBody(summary, _settings.ClockStepMinutes, _seasons.DaysPerSeason),
+                DaySummaryFormatter.FormatTitle(GameText.CurrentTable(), summary, _seasons.DaysPerSeason),
+                DaySummaryFormatter.FormatBody(
+                    GameText.CurrentTable(), summary, _settings.ClockStepMinutes, _seasons.DaysPerSeason),
                 token);
             await _fader.FadeAsync(0f, _settings.SleepFadeSeconds, token);
         }
@@ -393,8 +394,9 @@ namespace CatGames.CatVillage.Gameplay
             DaySummary summary = SkipDays(days, whileAway);
             await blackout;
             await _daySummary.ShowAsync(
-                DaySummaryFormatter.FormatTitle(summary, _seasons.DaysPerSeason),
-                DaySummaryFormatter.FormatBody(summary, _settings.ClockStepMinutes, _seasons.DaysPerSeason),
+                DaySummaryFormatter.FormatTitle(GameText.CurrentTable(), summary, _seasons.DaysPerSeason),
+                DaySummaryFormatter.FormatBody(
+                    GameText.CurrentTable(), summary, _settings.ClockStepMinutes, _seasons.DaysPerSeason),
                 token);
             await _fader.FadeAsync(0f, _settings.SleepFadeSeconds, token);
         }

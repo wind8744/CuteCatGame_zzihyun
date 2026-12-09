@@ -1,5 +1,6 @@
 using System.Globalization;
 using UnityEngine;
+using UnityEngine.Localization.Tables;
 using CatGames.CatVillage.Core;
 using CatGames.CatVillage.Data;
 using CatGames.Core;
@@ -15,47 +16,6 @@ namespace CatGames.CatVillage.UI
     /// </summary>
     public sealed class NoticeHud : MonoBehaviour
     {
-        private const string BagFullText = "Bag is full";
-        private const string NothingToShipText = "Nothing to ship";
-        private const string ShippedPrefix = "Shipped ";
-        private const string OutOfSeasonText = "Out of season";
-        private const string FishCaughtText = "Caught a fish!";
-        private const string FishEscapedText = "It got away";
-        private const string DeliveredText = "Delivered!";
-        private const string NothingToDeliverText = "Nothing to deliver";
-        private const string QuestCompletedText = "Barn restored!";
-        private const string CookedText = "Cooked!";
-        private const string EatenText = "Yum! Speed up";
-        private const string AlreadyFedText = "Already ate today";
-        private const string EatConfirmText = "Tap again to eat";
-        private const string WorkerHiredText = "Starts tomorrow";
-        private const string CrateTakenPrefix = "Got ";
-        private const string CantPlaceText = "Can't place here";
-        private const string BoughtText = "Bought!";
-        private const string CraftedText = "Crafted!";
-        private const string ExpandConfirmText = "Tap again to expand";
-        private const string HomeExpandedText = "Home expanded!";
-        private const string PetHungryText = "It looks hungry";
-        private const string PetLikedPrefix = "It likes that! ";
-        private const string PetBefriendedText = "New friend!";
-        private const string PetBefriendedHomeText = "New friend! At home";
-        private const string PetFedPrefix = "Nom! Hearts ";
-        private const string PetAlreadyFedText = "Already fed today";
-        private const string PetNotFoodText = "It won't eat that";
-        private const string PetSulkingText = "Sulking. Feed it";
-        private const string PetFollowsText = "Follows you now";
-        private const string PetStaysText = "Stays home now";
-        private const string PetHeartsPrefix = "Hearts ";
-        private const string PetCountSeparator = "/";
-        private const string NewEntryPrefix = "New: ";
-        private const string NewEntryMoreSeparator = " +";
-        private const string KeepsakeText = "Got a keepsake!";
-        private const string FestivalNextPrefix = "Next fair: ";
-        private const string FestivalOpensPrefix = "Opens at ";
-        private const string FestivalOverText = "Fair is over";
-        private const string FestivalNoTicketsText = "Not enough tickets";
-        private const string FestivalEveSuffix = " tomorrow";
-
         // Update 가 한 프레임에 흘릴 수 있는 것은 안내 시간의 이만큼까지다. 프레임이 아무리 길어도 뜬 안내가 그려지기 전에 지나가지 않는다.
         private const float MaxFrameFraction = 0.5f;
 
@@ -74,8 +34,12 @@ namespace CatGames.CatVillage.UI
         private string _pendingEntryId;
         private int _pendingEntryCount;
 
-        // 기다리는 전날 안내의 글자 (없으면 null). 저장하지 않는다. 날이 넘어가면 버린다.
+        // 기다리는 전날 안내의 글자 (없으면 null)와 그 계절. 저장하지 않는다. 날이 넘어가면 버린다.
         private string _pendingEveText;
+        private Season _pendingEveSeason;
+
+        // 떠 있는 안내의 표의 키. 글자 대신 이것으로 어느 안내인지 가른다 (언어가 달라도 같다).
+        private string _shownKey;
 
         /// <summary>안내가 떠 있으면 true.</summary>
         public bool IsVisible => _plate.activeSelf;
@@ -187,7 +151,7 @@ namespace CatGames.CatVillage.UI
                 {
                     string text = _pendingEveText;
                     _pendingEveText = null;
-                    Show(text);
+                    Show(TextKeys.NoticeFestivalEve, text);
                 }
                 else
                 {
@@ -198,30 +162,35 @@ namespace CatGames.CatVillage.UI
 
         private void OnInventoryFull(InventoryFull message)
         {
-            Show(BagFullText);
+            ShowKey(TextKeys.NoticeBagFull);
         }
 
         private void OnProduceShipped(ProduceShipped message)
         {
             // 옮긴 것이 없으면 수 대신 그 사실을 알린다. 출하 한 번마다 오는 이벤트라 글자를 여기서 만든다.
-            Show(message.Count > 0
-                ? ShippedPrefix + message.Count.ToString(CultureInfo.InvariantCulture)
-                : NothingToShipText);
+            if (message.Count > 0)
+            {
+                ShowFormat(TextKeys.NoticeShipped, message.Count.ToString(CultureInfo.InvariantCulture));
+            }
+            else
+            {
+                ShowKey(TextKeys.NoticeNothingToShip);
+            }
         }
 
         private void OnSeedOutOfSeason(SeedOutOfSeason message)
         {
-            Show(OutOfSeasonText);
+            ShowKey(TextKeys.NoticeOutOfSeason);
         }
 
         private void OnFishCaught(FishCaught message)
         {
-            Show(FishCaughtText);
+            ShowKey(TextKeys.NoticeFishCaught);
         }
 
         private void OnFishEscaped(FishEscaped message)
         {
-            Show(FishEscapedText);
+            ShowKey(TextKeys.NoticeFishEscaped);
         }
 
         // 납품 한 번마다 온다. 아이템도 재화도 나간 것이 없으면 그 사실을 알린다.
@@ -229,79 +198,79 @@ namespace CatGames.CatVillage.UI
         {
             if (message.IsCompleted)
             {
-                Show(QuestCompletedText);
+                ShowKey(TextKeys.NoticeQuestCompleted);
             }
             else if (message.ItemCount + message.Coins > 0)
             {
-                Show(DeliveredText);
+                ShowKey(TextKeys.NoticeDelivered);
             }
             else
             {
-                Show(NothingToDeliverText);
+                ShowKey(TextKeys.NoticeNothingToDeliver);
             }
         }
 
         private void OnDishCooked(DishCooked message)
         {
-            Show(CookedText);
+            ShowKey(TextKeys.NoticeCooked);
         }
 
         private void OnDishEaten(DishEaten message)
         {
-            Show(EatenText);
+            ShowKey(TextKeys.NoticeEaten);
         }
 
         private void OnAlreadyFed(AlreadyFed message)
         {
             // 먹은 안내가 떠 있는 동안의 다시 탭(두 번 연달아 누른 손가락)은 그 안내를 덮지 않는다. 먹었는데 실패한 것처럼 읽히지 않게 한다.
-            if (_plate.activeSelf && _label.text == EatenText)
+            if (_plate.activeSelf && _shownKey == TextKeys.NoticeEaten)
             {
                 return;
             }
 
-            Show(AlreadyFedText);
+            ShowKey(TextKeys.NoticeAlreadyFed);
         }
 
         // 확인의 둘째 탭은 이 안내와 상관없이 주인이 받는다. 먹으면 먹은 안내가 이 글자를 덮는다 (Show 는 떠 있는 글자를 가리지 않고 바꾼다).
         private void OnEatConfirmNeeded(EatConfirmNeeded message)
         {
-            Show(EatConfirmText);
+            ShowKey(TextKeys.NoticeEatConfirm);
         }
 
         private void OnWorkerHired(WorkerHired message)
         {
-            Show(WorkerHiredText);
+            ShowKey(TextKeys.NoticeWorkerHired);
         }
 
         // Take 한 번마다 온다 (하나도 못 옮겼으면 오지 않는다). 글자를 여기서 만든다.
         private void OnWorkCrateTaken(WorkCrateTaken message)
         {
-            Show(CrateTakenPrefix + message.Count.ToString(CultureInfo.InvariantCulture));
+            ShowFormat(TextKeys.NoticeCrateTaken, message.Count.ToString(CultureInfo.InvariantCulture));
         }
 
         private void OnPlacementBlocked(PlacementBlocked message)
         {
-            Show(CantPlaceText);
+            ShowKey(TextKeys.NoticeCantPlace);
         }
 
         private void OnFurnitureBought(FurnitureBought message)
         {
-            Show(BoughtText);
+            ShowKey(TextKeys.NoticeBought);
         }
 
         private void OnFurnitureCrafted(FurnitureCrafted message)
         {
-            Show(CraftedText);
+            ShowKey(TextKeys.NoticeCrafted);
         }
 
         private void OnExpandConfirmNeeded(ExpandConfirmNeeded message)
         {
-            Show(ExpandConfirmText);
+            ShowKey(TextKeys.NoticeExpandConfirm);
         }
 
         private void OnHomeExpanded(HomeExpanded message)
         {
-            Show(HomeExpandedText);
+            ShowKey(TextKeys.NoticeHomeExpanded);
         }
 
         // 탭 한 번마다 온다. 수가 든 글자는 여기서 만든다 (프레임마다가 아니다). 모르는 종류는 아무것도 띄우지 않는다.
@@ -310,44 +279,44 @@ namespace CatGames.CatVillage.UI
             switch (message.Kind)
             {
                 case PetNoticeKind.Hungry:
-                    Show(PetHungryText);
+                    ShowKey(TextKeys.NoticePetHungry);
                     break;
                 case PetNoticeKind.Liked:
-                    Show(PetLikedPrefix + CountText(message));
+                    ShowFormat(TextKeys.NoticePetLiked, message.Value.ToString(CultureInfo.InvariantCulture), message.Max.ToString(CultureInfo.InvariantCulture));
                     break;
                 case PetNoticeKind.Befriended:
-                    Show(PetBefriendedText);
+                    ShowKey(TextKeys.NoticePetBefriended);
                     break;
                 case PetNoticeKind.BefriendedHome:
-                    Show(PetBefriendedHomeText);
+                    ShowKey(TextKeys.NoticePetBefriendedHome);
                     break;
                 case PetNoticeKind.Fed:
-                    Show(PetFedPrefix + CountText(message));
+                    ShowFormat(TextKeys.NoticePetFed, message.Value.ToString(CultureInfo.InvariantCulture), message.Max.ToString(CultureInfo.InvariantCulture));
                     break;
                 case PetNoticeKind.AlreadyFed:
-                    Show(PetAlreadyFedText);
+                    ShowKey(TextKeys.NoticePetAlreadyFed);
                     break;
                 case PetNoticeKind.NotFood:
-                    Show(PetNotFoodText);
+                    ShowKey(TextKeys.NoticePetNotFood);
                     break;
                 case PetNoticeKind.Sulking:
-                    Show(PetSulkingText);
+                    ShowKey(TextKeys.NoticePetSulking);
                     break;
                 case PetNoticeKind.Follows:
-                    Show(PetFollowsText);
+                    ShowKey(TextKeys.NoticePetFollows);
                     break;
                 case PetNoticeKind.Stays:
-                    Show(PetStaysText);
+                    ShowKey(TextKeys.NoticePetStays);
                     break;
                 case PetNoticeKind.Hearts:
-                    Show(PetHeartsPrefix + CountText(message));
+                    ShowFormat(TextKeys.NoticePetHearts, message.Value.ToString(CultureInfo.InvariantCulture), message.Max.ToString(CultureInfo.InvariantCulture));
                     break;
             }
         }
 
         private void OnAlmanacRewardClaimed(AlmanacRewardClaimed message)
         {
-            Show(KeepsakeText);
+            ShowKey(TextKeys.NoticeKeepsake);
         }
 
         // 온 자리에서 띄우지 않는다. 기다리게만 두고 Advance 가 판이 비었을 때 띄운다. 빈 id 는 수에도 들지 않는다.
@@ -372,19 +341,19 @@ namespace CatGames.CatVillage.UI
             switch (message.Kind)
             {
                 case FestivalNoticeKind.Next:
-                    Show(FestivalNextPrefix + ClockTextFormatter.FormatDate(message.Season, message.Value));
+                    ShowFestivalNext(message.Season, message.Value);
                     break;
                 case FestivalNoticeKind.OpensAt:
-                    Show(FestivalOpensPrefix + ClockTextFormatter.FormatTime(message.Value));
+                    ShowFormat(TextKeys.NoticeFestivalOpensAt, ClockTextFormatter.FormatTime(message.Value));
                     break;
                 case FestivalNoticeKind.Over:
-                    Show(FestivalOverText);
+                    ShowKey(TextKeys.NoticeFestivalOver);
                     break;
                 case FestivalNoticeKind.Bought:
-                    Show(BoughtText);
+                    ShowKey(TextKeys.NoticeBought);
                     break;
                 case FestivalNoticeKind.NoTickets:
-                    Show(FestivalNoTicketsText);
+                    ShowKey(TextKeys.NoticeFestivalNoTickets);
                     break;
                 case FestivalNoticeKind.Eve:
                     // 온 자리에서 띄우지 않는다.
@@ -410,35 +379,62 @@ namespace CatGames.CatVillage.UI
                 return;
             }
 
-            // 하루에 한 번 만든다.
-            _pendingEveText = festival.Title + FestivalEveSuffix;
-        }
-
-        // "수/상한" 의 글자.
-        private static string CountText(PetNotice message)
-        {
-            return message.Value.ToString(CultureInfo.InvariantCulture)
-                + PetCountSeparator
-                + message.Max.ToString(CultureInfo.InvariantCulture);
+            // 하루에 한 번 만든다. 계절도 담아 두어 언어가 바뀌면 같은 계절로 다시 만들 수 있게 한다.
+            _pendingEveSeason = season;
+            StringTable table = GameText.CurrentTable();
+            _pendingEveText = GameText.Format(
+                table, TextKeys.NoticeFestivalEve, GameText.Get(table, TextKeys.FestivalTitle(season)));
         }
 
         // 기다리던 새 항목을 한 번에 띄운다: "New: 이름", 둘 이상이면 뒤에 " +나머지 수". 글자는 알림마다 한 번 만든다.
         private void ShowPendingEntry()
         {
-            string text = NewEntryPrefix + AlmanacPanel.FormatName(_pendingEntryId);
+            string name = AlmanacPanel.FormatName(_pendingEntryId);
             if (_pendingEntryCount > 1)
             {
-                text += NewEntryMoreSeparator + (_pendingEntryCount - 1).ToString(CultureInfo.InvariantCulture);
+                ShowFormat(
+                    TextKeys.NoticeNewEntryMore,
+                    name,
+                    (_pendingEntryCount - 1).ToString(CultureInfo.InvariantCulture));
+            }
+            else
+            {
+                ShowFormat(TextKeys.NoticeNewEntry, name);
             }
 
             _pendingEntryId = null;
             _pendingEntryCount = 0;
-            Show(text);
         }
 
-        // 글자 -> 판 켜기 -> 남은 시간. 떠 있는 중에 다시 오면 글자를 바꾸고 시간을 처음부터 다시 잰다.
-        private void Show(string text)
+        // "Next fair: 날짜". 날짜는 시계와 같은 서식이다.
+        private void ShowFestivalNext(Season season, int dayOfSeason)
         {
+            StringTable table = GameText.CurrentTable();
+            Show(
+                TextKeys.NoticeFestivalNext,
+                GameText.Format(table, TextKeys.NoticeFestivalNext, ClockTextFormatter.FormatDate(table, season, dayOfSeason)));
+        }
+
+        // 고정 문구. 표에서 그때 꺼낸다 (담아 두지 않는다).
+        private void ShowKey(string key)
+        {
+            Show(key, GameText.Get(GameText.CurrentTable(), key));
+        }
+
+        private void ShowFormat(string key, string arg0)
+        {
+            Show(key, GameText.Format(GameText.CurrentTable(), key, arg0));
+        }
+
+        private void ShowFormat(string key, string arg0, string arg1)
+        {
+            Show(key, GameText.Format(GameText.CurrentTable(), key, arg0, arg1));
+        }
+
+        // 키와 글자 -> 판 켜기 -> 남은 시간. 떠 있는 중에 다시 오면 글자를 바꾸고 시간을 처음부터 다시 잰다.
+        private void Show(string key, string text)
+        {
+            _shownKey = key;
             _label.text = text;
             _plate.SetActive(true);
             _remainingSeconds = _settings.NoticeSeconds;

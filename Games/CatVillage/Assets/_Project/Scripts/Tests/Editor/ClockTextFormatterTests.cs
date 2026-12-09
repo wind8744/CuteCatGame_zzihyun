@@ -44,7 +44,7 @@ namespace CatGames.CatVillage.Editor.Tests
             Season season, int dayOfSeason, int minuteOfDay, string expected)
         {
             Assert.AreEqual(
-                expected, ClockTextFormatter.FormatClock(season, dayOfSeason, minuteOfDay, DisplayStepMinutes));
+                expected, ClockTextFormatter.FormatClock(TestStrings.English(), season, dayOfSeason, minuteOfDay, DisplayStepMinutes));
         }
     }
 }

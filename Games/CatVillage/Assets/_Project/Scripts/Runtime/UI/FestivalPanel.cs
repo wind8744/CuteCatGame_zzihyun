@@ -20,7 +20,6 @@ namespace CatGames.CatVillage.UI
         /// <summary>고른 칸이 없다는 값.</summary>
         public const int NoSelection = -1;
 
-        private const string CountPrefix = "x";
         private const string RewardPrefix = "+";
 
         [SerializeField] private GameObject _content;
@@ -193,7 +192,8 @@ namespace CatGames.CatVillage.UI
             _entryIcons[index].sprite = icon;
             _entryIcons[index].color = has ? Color.white : _missingIconColor;
             _entryPoints[index].text = points.ToString(CultureInfo.InvariantCulture);
-            _entryCounts[index].text = CountPrefix + count.ToString(CultureInfo.InvariantCulture);
+            _entryCounts[index].text = GameText.Format(
+                GameText.CurrentTable(), TextKeys.FestivalCount, count.ToString(CultureInfo.InvariantCulture));
             _entryButtons[index].interactable = has;
         }
 

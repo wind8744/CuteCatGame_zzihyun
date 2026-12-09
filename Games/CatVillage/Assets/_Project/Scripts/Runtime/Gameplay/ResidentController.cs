@@ -167,7 +167,8 @@ namespace CatGames.CatVillage.Gameplay
                 line = definition.GetLine(_friendship.GetLevel(residentIndex), day);
             }
 
-            string body = DialogueFormatter.FormatBody(line, _friendship.GetLevel(residentIndex), _friendship.MaxLevel);
+            string body = DialogueFormatter.FormatBody(
+                GameText.CurrentTable(), line, _friendship.GetLevel(residentIndex), _friendship.MaxLevel);
 
             // 창이 떠 있는 동안 세 마리가 다 선다. 창이 어떻게 닫히든 다시 걷는다.
             SetAllPaused(true);

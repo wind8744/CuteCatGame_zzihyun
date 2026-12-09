@@ -17,7 +17,7 @@ namespace CatGames.CatVillage.Editor.Tests
         {
             var summary = new DaySummary(3, 1360, false);
 
-            Assert.AreEqual("Spring 3, Year 1", DaySummaryFormatter.FormatTitle(summary, DaysPerSeason));
+            Assert.AreEqual("Spring 3, Year 1", DaySummaryFormatter.FormatTitle(TestStrings.English(), summary, DaysPerSeason));
         }
 
         [Test]
@@ -25,7 +25,7 @@ namespace CatGames.CatVillage.Editor.Tests
         {
             var summary = new DaySummary(3, 1360, false);
 
-            Assert.AreEqual("Fell asleep at 22:40.", DaySummaryFormatter.FormatBody(summary, DisplayStepMinutes));
+            Assert.AreEqual("Fell asleep at 22:40.", DaySummaryFormatter.FormatBody(TestStrings.English(), summary, DisplayStepMinutes));
         }
 
         [Test]
@@ -34,8 +34,8 @@ namespace CatGames.CatVillage.Editor.Tests
             var summary = new DaySummary(3, 1363, false);
 
             // HUD 의 시계와 같은 내림이다. 22:43 에 잠들어도 표시 단위가 10분이면 22:40 으로 보인다.
-            Assert.AreEqual("Fell asleep at 22:40.", DaySummaryFormatter.FormatBody(summary, DisplayStepMinutes));
-            Assert.AreEqual("Fell asleep at 22:43.", DaySummaryFormatter.FormatBody(summary, ExactStepMinutes));
+            Assert.AreEqual("Fell asleep at 22:40.", DaySummaryFormatter.FormatBody(TestStrings.English(), summary, DisplayStepMinutes));
+            Assert.AreEqual("Fell asleep at 22:43.", DaySummaryFormatter.FormatBody(TestStrings.English(), summary, ExactStepMinutes));
         }
 
         [Test]
@@ -43,7 +43,7 @@ namespace CatGames.CatVillage.Editor.Tests
         {
             var summary = new DaySummary(3, 1440, true);
 
-            string body = DaySummaryFormatter.FormatBody(summary, DisplayStepMinutes);
+            string body = DaySummaryFormatter.FormatBody(TestStrings.English(), summary, DisplayStepMinutes);
 
             // 강제 취침 문구에는 시각이 들어가지 않는다.
             Assert.AreEqual(ForcedLine, body);
@@ -58,14 +58,14 @@ namespace CatGames.CatVillage.Editor.Tests
             summary.AddLine("Note", null);
 
             Assert.AreEqual(
-                ForcedLine + "\nShipped: +320\nNote", DaySummaryFormatter.FormatBody(summary, DisplayStepMinutes));
+                ForcedLine + "\nShipped: +320\nNote", DaySummaryFormatter.FormatBody(TestStrings.English(), summary, DisplayStepMinutes));
         }
 
         [Test]
         public void Format_NullSummary_Throws()
         {
-            Assert.Throws<ArgumentNullException>(() => DaySummaryFormatter.FormatTitle(null, DaysPerSeason));
-            Assert.Throws<ArgumentNullException>(() => DaySummaryFormatter.FormatBody(null, DisplayStepMinutes));
+            Assert.Throws<ArgumentNullException>(() => DaySummaryFormatter.FormatTitle(TestStrings.English(), null, DaysPerSeason));
+            Assert.Throws<ArgumentNullException>(() => DaySummaryFormatter.FormatBody(TestStrings.English(), null, DisplayStepMinutes));
         }
 
         [Test]
@@ -74,10 +74,10 @@ namespace CatGames.CatVillage.Editor.Tests
             var slept = new DaySummary(3, 1360, false);
             var forced = new DaySummary(3, 1440, true);
 
-            Assert.Throws<ArgumentOutOfRangeException>(() => DaySummaryFormatter.FormatBody(slept, 0));
-            Assert.Throws<ArgumentOutOfRangeException>(() => DaySummaryFormatter.FormatBody(slept, -1));
-            Assert.Throws<ArgumentOutOfRangeException>(() => DaySummaryFormatter.FormatBody(forced, 0));
-            Assert.Throws<ArgumentOutOfRangeException>(() => DaySummaryFormatter.FormatBody(forced, -1));
+            Assert.Throws<ArgumentOutOfRangeException>(() => DaySummaryFormatter.FormatBody(TestStrings.English(), slept, 0));
+            Assert.Throws<ArgumentOutOfRangeException>(() => DaySummaryFormatter.FormatBody(TestStrings.English(), slept, -1));
+            Assert.Throws<ArgumentOutOfRangeException>(() => DaySummaryFormatter.FormatBody(TestStrings.English(), forced, 0));
+            Assert.Throws<ArgumentOutOfRangeException>(() => DaySummaryFormatter.FormatBody(TestStrings.English(), forced, -1));
         }
     }
 }

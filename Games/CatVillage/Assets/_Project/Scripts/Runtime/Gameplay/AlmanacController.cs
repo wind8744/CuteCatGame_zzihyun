@@ -27,8 +27,6 @@ namespace CatGames.CatVillage.Gameplay
         private const int NoDay = 0;
         private const int NoMarks = 0;
         private const int TrophyCount = 1;
-        private const string HeartsLabel = "Hearts";
-        private const string FriendshipLabel = "Friendship";
 
         [SerializeField] private AlmanacSettings _settings;
         [SerializeField] private DecorSettings _decorSettings;
@@ -381,7 +379,8 @@ namespace CatGames.CatVillage.Gameplay
         private void RefreshPetCell(int cell)
         {
             PetDefinition pet = _settings.GetPet(cell);
-            string detail = AlmanacPanel.FormatLevel(HeartsLabel, _pets.GetHearts(pet.Id), GetMaxHearts());
+            string detail = AlmanacPanel.FormatLevel(
+                GameText.CurrentTable(), TextKeys.AlmanacHearts, _pets.GetHearts(pet.Id), GetMaxHearts());
             _panel.SetCell(cell, pet.Sprite, pet.Id, detail, _pets.IsFriend(pet.Id), NoMarks);
         }
 
@@ -389,7 +388,8 @@ namespace CatGames.CatVillage.Gameplay
         private void RefreshResidentCell(int cell)
         {
             AlmanacResident resident = _settings.GetResident(cell);
-            string detail = AlmanacPanel.FormatLevel(FriendshipLabel, _residents.GetLevel(resident.Id), _friendship.MaxLevel);
+            string detail = AlmanacPanel.FormatLevel(
+                GameText.CurrentTable(), TextKeys.AlmanacFriendship, _residents.GetLevel(resident.Id), _friendship.MaxLevel);
             _panel.SetCell(cell, resident.Sprite, resident.Id, detail, IsMet(resident.Id), resident.GiftCount);
 
             int shownMarks = Mathf.Min(resident.GiftCount, _panel.MarksPerCell);

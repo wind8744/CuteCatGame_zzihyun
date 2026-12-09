@@ -17,9 +17,6 @@ namespace CatGames.CatVillage.UI
         // 씬의 다른 컴포넌트(순서 0)보다 먼저 깨어나 서비스와 언어를 올린다. 순서는 서비스 등록에만 쓴다.
         private const int ExecutionOrder = -100;
 
-        private const string StartLabel = "Start";
-        private const string NewGameLabel = "New Game";
-
         [SerializeField] private Button _continueButton;
         [SerializeField] private Button _newGameButton;
         [SerializeField] private TMP_Text _newGameLabel;
@@ -46,22 +43,20 @@ namespace CatGames.CatVillage.UI
         private void Start()
         {
             // 씬에는 저장이 없을 때의 모습(Continue 꺼짐, "Start")으로 저장돼 있다. 저장이 있을 때만 바꾼다.
-            if (_saves.HasSave)
-            {
-                _continueButton.gameObject.SetActive(true);
-                _newGameLabel.text = NewGameLabel;
-            }
-            else
-            {
-                _continueButton.gameObject.SetActive(false);
-                _newGameLabel.text = StartLabel;
-            }
+            _continueButton.gameObject.SetActive(_saves.HasSave);
+            RefreshNewGameLabel();
         }
 
         private void OnDisable()
         {
             _continueButton.onClick.RemoveListener(OnContinueButtonClicked);
             _newGameButton.onClick.RemoveListener(OnNewGameButtonClicked);
+        }
+
+        // 이 라벨의 주인은 TitleScreen 이다 (씬의 글자는 견본이고 바인딩이 없다). 글자는 표에서 그때그때 꺼내고 담아 두지 않는다.
+        private void RefreshNewGameLabel()
+        {
+            _newGameLabel.text = GameText.Get(GameText.CurrentTable(), _saves.HasSave ? TextKeys.TitleNewGame : TextKeys.TitleStart);
         }
 
         private async void OnContinueButtonClicked()

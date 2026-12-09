@@ -18,25 +18,25 @@ namespace CatGames.CatVillage.Editor.Tests
         [Test]
         public void FormatHint_Level_IsFriendshipLevelPlus()
         {
-            Assert.AreEqual("Friendship 2+", WorkPanel.FormatHint(2));
+            Assert.AreEqual("Friendship 2+", WorkPanel.FormatHint(TestStrings.English(), 2));
         }
 
         [Test]
         public void FormatCrate_CountAndCapacity_IsBoxSlash()
         {
-            Assert.AreEqual("Box 12/60", WorkPanel.FormatCrate(12, 60));
-            Assert.AreEqual("Box 0/60", WorkPanel.FormatCrate(0, 60));
+            Assert.AreEqual("Box 12/60", WorkPanel.FormatCrate(TestStrings.English(), 12, 60));
+            Assert.AreEqual("Box 0/60", WorkPanel.FormatCrate(TestStrings.English(), 0, 60));
         }
 
         [Test]
         public void FormatStatus_EveryStatus_HasItsOwnText()
         {
-            Assert.AreEqual(string.Empty, WorkPanel.FormatStatus(WorkStatus.None));
-            Assert.AreEqual("Day off", WorkPanel.FormatStatus(WorkStatus.DayOff));
-            Assert.AreEqual("Worked", WorkPanel.FormatStatus(WorkStatus.Worked));
-            Assert.AreEqual("No coins", WorkPanel.FormatStatus(WorkStatus.Unpaid));
-            Assert.AreEqual("No barn", WorkPanel.FormatStatus(WorkStatus.NoBarn));
-            Assert.AreEqual("Box full", WorkPanel.FormatStatus(WorkStatus.BoxFull));
+            Assert.AreEqual(string.Empty, WorkPanel.FormatStatus(TestStrings.English(), WorkStatus.None));
+            Assert.AreEqual("Day off", WorkPanel.FormatStatus(TestStrings.English(), WorkStatus.DayOff));
+            Assert.AreEqual("Worked", WorkPanel.FormatStatus(TestStrings.English(), WorkStatus.Worked));
+            Assert.AreEqual("No coins", WorkPanel.FormatStatus(TestStrings.English(), WorkStatus.Unpaid));
+            Assert.AreEqual("No barn", WorkPanel.FormatStatus(TestStrings.English(), WorkStatus.NoBarn));
+            Assert.AreEqual("Box full", WorkPanel.FormatStatus(TestStrings.English(), WorkStatus.BoxFull));
 
             // 상태가 늘면 여기서 걸린다: None 말고는 글자가 있고 서로 다르다.
             Array statuses = Enum.GetValues(typeof(WorkStatus));
@@ -49,7 +49,7 @@ namespace CatGames.CatVillage.Editor.Tests
                     continue;
                 }
 
-                string text = WorkPanel.FormatStatus(status);
+                string text = WorkPanel.FormatStatus(TestStrings.English(), status);
                 Assert.IsNotEmpty(text, status + " 의 글자가 비어 있다");
                 Assert.IsTrue(seen.Add(text), status + " 의 글자가 다른 상태와 같다: " + text);
             }
@@ -62,7 +62,7 @@ namespace CatGames.CatVillage.Editor.Tests
             CultureInfo.CurrentCulture = new CultureInfo(OtherDigitsCultureName);
             try
             {
-                Assert.AreEqual("Box 12/60", WorkPanel.FormatCrate(12, 60));
+                Assert.AreEqual("Box 12/60", WorkPanel.FormatCrate(TestStrings.English(), 12, 60));
             }
             finally
             {

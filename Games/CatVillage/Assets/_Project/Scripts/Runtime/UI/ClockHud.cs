@@ -49,7 +49,7 @@ namespace CatGames.CatVillage.UI
             _shownDay = message.Day;
             _shownMinute = minute;
             _label.text = ClockTextFormatter.FormatClock(
-                _seasons.GetSeason(message.Day), _seasons.GetDayOfSeason(message.Day), minute, _settings.ClockStepMinutes);
+                GameText.CurrentTable(), _seasons.GetSeason(message.Day), _seasons.GetDayOfSeason(message.Day), minute, _settings.ClockStepMinutes);
         }
     }
 }

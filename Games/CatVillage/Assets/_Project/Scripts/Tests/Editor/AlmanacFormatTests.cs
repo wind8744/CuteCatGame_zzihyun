@@ -1,5 +1,6 @@
 using System.Globalization;
 using UnityEditor;
+using CatGames.CatVillage.Core;
 using CatGames.CatVillage.Data;
 using CatGames.CatVillage.UI;
 using NUnit.Framework;
@@ -97,8 +98,8 @@ namespace CatGames.CatVillage.Editor.Tests
         [Test]
         public void FormatLevel_JoinsLabelValueAndMax()
         {
-            Assert.AreEqual("Hearts 2/5", AlmanacPanel.FormatLevel("Hearts", 2, 5));
-            Assert.AreEqual("Friendship 0/5", AlmanacPanel.FormatLevel("Friendship", 0, 5));
+            Assert.AreEqual("Hearts 2/5", AlmanacPanel.FormatLevel(TestStrings.English(), TextKeys.AlmanacHearts, 2, 5));
+            Assert.AreEqual("Friendship 0/5", AlmanacPanel.FormatLevel(TestStrings.English(), TextKeys.AlmanacFriendship, 0, 5));
         }
 
         private static void AssertAsciiName(string id, string owner)

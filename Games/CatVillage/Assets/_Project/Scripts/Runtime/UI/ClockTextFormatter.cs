@@ -1,19 +1,14 @@
 using System;
 using System.Globalization;
+using UnityEngine.Localization.Tables;
 using CatGames.CatVillage.Core;
 
 namespace CatGames.CatVillage.UI
 {
-    /// <summary>시계 글자를 만드는 순수 함수. 화면에 보이는 시각 표기는 전부 여기서 만든다.</summary>
+    /// <summary>시계 글자를 만드는 순수 함수. 화면에 보이는 시각 표기는 전부 여기서 만들고, 낱말과 어순은 받은 표에서 온다.</summary>
     public static class ClockTextFormatter
     {
         private const int MinutesPerHour = 60;
-        private const string DateFormat = "{0} {1}";
-        private const string ClockFormat = "{0}  {1}";
-        private const string SpringName = "Spring";
-        private const string SummerName = "Summer";
-        private const string AutumnName = "Autumn";
-        private const string WinterName = "Winter";
 
         /// <summary>표시 단위로 내림한 분. stepMinutes 가 1 보다 작으면 예외를 던진다.</summary>
         public static int FloorToStep(int minuteOfDay, int stepMinutes)
@@ -36,37 +31,29 @@ namespace CatGames.CatVillage.UI
         }
 
 
-        /// <summary>계절의 영어 이름 ("Spring", "Summer", "Autumn", "Winter"). 모르는 값이면 ArgumentOutOfRangeException.</summary>
-        public static string FormatSeason(Season season)
+        /// <summary>계절의 이름 (표의 글자). 모르는 값이면 ArgumentOutOfRangeException.</summary>
+        public static string FormatSeason(StringTable table, Season season)
         {
-            switch (season)
-            {
-                case Season.Spring:
-                    return SpringName;
-                case Season.Summer:
-                    return SummerName;
-                case Season.Autumn:
-                    return AutumnName;
-                case Season.Winter:
-                    return WinterName;
-                default:
-                    throw new ArgumentOutOfRangeException(nameof(season));
-            }
+            return GameText.Get(table, TextKeys.SeasonName(season));
         }
 
-        /// <summary>"Spring 3". 계절과 계절 안의 날.</summary>
-        public static string FormatDate(Season season, int dayOfSeason)
+        /// <summary>"Spring 3" 꼴의 날짜. 계절과 계절 안의 날을 표의 어순대로 잇는다.</summary>
+        public static string FormatDate(StringTable table, Season season, int dayOfSeason)
         {
-            return string.Format(CultureInfo.InvariantCulture, DateFormat, FormatSeason(season), dayOfSeason);
+            return GameText.Format(
+                table,
+                TextKeys.ClockDate,
+                FormatSeason(table, season),
+                dayOfSeason.ToString(CultureInfo.InvariantCulture));
         }
 
         /// <summary>HUD 의 "Spring 3  06:00". 분은 표시 단위로 내림한다.</summary>
-        public static string FormatClock(Season season, int dayOfSeason, int minuteOfDay, int stepMinutes)
+        public static string FormatClock(StringTable table, Season season, int dayOfSeason, int minuteOfDay, int stepMinutes)
         {
-            return string.Format(
-                CultureInfo.InvariantCulture,
-                ClockFormat,
-                FormatDate(season, dayOfSeason),
+            return GameText.Format(
+                table,
+                TextKeys.ClockHud,
+                FormatDate(table, season, dayOfSeason),
                 FormatTime(FloorToStep(minuteOfDay, stepMinutes)));
         }
     }
