@@ -389,7 +389,7 @@ namespace CatGames.CatVillage.UI
         // 기다리던 새 항목을 한 번에 띄운다: "New: 이름", 둘 이상이면 뒤에 " +나머지 수". 글자는 알림마다 한 번 만든다.
         private void ShowPendingEntry()
         {
-            string name = AlmanacPanel.FormatName(_pendingEntryId);
+            string name = GameText.Get(GameText.CurrentTable(), TextKeys.ItemName(_pendingEntryId));
             if (_pendingEntryCount > 1)
             {
                 ShowFormat(

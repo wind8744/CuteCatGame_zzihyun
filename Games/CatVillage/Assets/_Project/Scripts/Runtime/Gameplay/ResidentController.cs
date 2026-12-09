@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Threading;
 using UnityEngine;
+using UnityEngine.Localization.Tables;
 using CatGames.CatVillage.Core;
 using CatGames.CatVillage.Data;
 using CatGames.CatVillage.UI;
@@ -142,6 +143,7 @@ namespace CatGames.CatVillage.Gameplay
             }
 
             ResidentDefinition definition = resident.Definition;
+            StringTable table = GameText.CurrentTable();
             string line = null;
 
             // 도착한 순간의 선택으로 정한다.
@@ -151,7 +153,7 @@ namespace CatGames.CatVillage.Gameplay
                 // 던질 수 있는 것을 전부 먼저 구한다. 가방에서 빠졌을 때만 점수와 받은 날이 바뀐다 (전부 아니면 전무).
                 GiftTaste taste = definition.GetTaste(held.Id);
                 int points = _settings.GetGiftPoints(taste);
-                string giftLine = definition.GetGiftLine(taste);
+                string giftLine = GameText.Get(table, TextKeys.GiftLine(definition.Id, (int)taste));
                 if (_inventory.TryConsumeSelected())
                 {
                     _friendship.Gift(residentIndex, day, points);
@@ -164,17 +166,18 @@ namespace CatGames.CatVillage.Gameplay
             {
                 // 평소의 대화. 그날 처음일 때만 점수가 늘고, 대사는 점수를 준 뒤의 단계로 고른다.
                 _friendship.Talk(residentIndex, day, _settings.TalkPoints);
-                line = definition.GetLine(_friendship.GetLevel(residentIndex), day);
+                int lineIndex = definition.GetLineIndex(_friendship.GetLevel(residentIndex), day);
+                line = lineIndex < 0 ? string.Empty : GameText.Get(table, TextKeys.Dialogue(definition.Id, lineIndex));
             }
 
             string body = DialogueFormatter.FormatBody(
-                GameText.CurrentTable(), line, _friendship.GetLevel(residentIndex), _friendship.MaxLevel);
+                table, line, _friendship.GetLevel(residentIndex), _friendship.MaxLevel);
 
             // 창이 떠 있는 동안 세 마리가 다 선다. 창이 어떻게 닫히든 다시 걷는다.
             SetAllPaused(true);
             try
             {
-                await _dialogue.ShowAsync(definition.Id, body, cancellationToken);
+                await _dialogue.ShowAsync(GameText.Get(table, TextKeys.CatName(definition.Id)), body, cancellationToken);
             }
             finally
             {

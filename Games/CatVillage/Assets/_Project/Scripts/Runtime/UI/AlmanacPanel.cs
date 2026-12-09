@@ -353,17 +353,17 @@ namespace CatGames.CatVillage.UI
         }
 
         /// <summary>
-        /// 그 칸의 그림, 이름, 자세한 줄, 켤 표시의 수를 넣는다. 아는 칸은 제 색의 그림과 id 로 만든 이름, 모르는 칸은 실루엣과 "???" 이고 자세한 줄이 비어 있다.
+        /// 그 칸의 그림, 이름, 자세한 줄, 켤 표시의 수를 넣는다. nameKey 는 이름의 표 키다. 아는 칸은 제 색의 그림과 그 키의 이름, 모르는 칸은 실루엣과 "???" 이고 자세한 줄이 비어 있다.
         /// 표시보다 많으면 표시 수까지만 켜고 오류를 남긴다. 범위 밖이면 ArgumentOutOfRangeException.
         /// </summary>
-        public void SetCell(int cell, Sprite picture, string id, string detail, bool isKnown, int markCount)
+        public void SetCell(int cell, Sprite picture, string nameKey, string detail, bool isKnown, int markCount)
         {
             RequireCell(cell);
             _cellKnown[cell] = isKnown;
             _cellIcons[cell].sprite = picture;
             _cellIcons[cell].enabled = picture != null;
             _cellIcons[cell].color = isKnown ? Color.white : _silhouetteColor;
-            _cellNames[cell].text = isKnown ? FormatName(id) : GameText.Get(GameText.CurrentTable(), TextKeys.AlmanacUnknown);
+            _cellNames[cell].text = GameText.Get(GameText.CurrentTable(), isKnown ? nameKey : TextKeys.AlmanacUnknown);
             _cellDetails[cell].text = isKnown && detail != null ? detail : string.Empty;
 
             int marksPerCell = MarksPerCell;

@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using System.Threading;
 using UnityEngine;
+using UnityEngine.Localization.Tables;
 using CatGames.CatVillage.Core;
 using CatGames.CatVillage.Data;
 using CatGames.CatVillage.UI;
@@ -21,9 +22,6 @@ namespace CatGames.CatVillage.Gameplay
     {
         private const string SaveSectionId = "work";
         private const int SaveSectionVersion = 1;
-        private const string BroughtLabel = "Workers brought";
-        private const string WagesLabel = "Wages";
-        private const string SkippedLabel = "Skipped (no coins)";
 
         // 정산에서 세 줄의 순서 값. 출하·수입의 줄(10) 아래다.
         private const int BroughtLineOrder = 11;
@@ -478,19 +476,20 @@ namespace CatGames.CatVillage.Gameplay
             }
 
             // 0 이면 그 줄을 내지 않는다. 비운 날들의 것은 같은 정산에서 합쳐진다.
+            StringTable table = GameText.CurrentTable();
             if (brought > 0)
             {
-                summary.AddCount(BroughtLabel, brought, BroughtLineOrder);
+                summary.AddCount(GameText.Get(table, TextKeys.SummaryLineBrought), brought, BroughtLineOrder);
             }
 
             if (wages > 0)
             {
-                summary.AddCount(WagesLabel, wages, WagesLineOrder);
+                summary.AddCount(GameText.Get(table, TextKeys.SummaryLineWages), wages, WagesLineOrder);
             }
 
             if (skipped > 0)
             {
-                summary.AddCount(SkippedLabel, skipped, SkippedLineOrder);
+                summary.AddCount(GameText.Get(table, TextKeys.SummaryLineSkipped), skipped, SkippedLineOrder);
             }
         }
 
@@ -502,9 +501,10 @@ namespace CatGames.CatVillage.Gameplay
 
             int rows = Mathf.Min(_roster.JobCount, _panel.RowCapacity);
             int columns = Mathf.Min(_roster.WorkerCount, _panel.ColumnCount);
+            StringTable table = GameText.CurrentTable();
             for (int c = 0; c < columns; c++)
             {
-                _panel.SetColumn(c, _workerIds[c]);
+                _panel.SetColumn(c, GameText.Get(table, TextKeys.CatName(_workerIds[c])));
             }
 
             for (int r = 0; r < rows; r++)

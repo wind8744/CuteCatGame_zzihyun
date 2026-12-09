@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using UnityEngine;
+using UnityEngine.Localization.Tables;
 using CatGames.CatVillage.Core;
 using CatGames.CatVillage.Data;
 using CatGames.Core;
@@ -18,8 +19,6 @@ namespace CatGames.CatVillage.Gameplay
     {
         private const string SaveSectionId = "economy";
         private const int SaveSectionVersion = 1;
-        private const string ShippedLabel = "Shipped";
-        private const string EarnedLabel = "Earned";
 
         // Buy 한 번에 사는 수.
         private const int BoughtPerTap = 1;
@@ -199,14 +198,15 @@ namespace CatGames.CatVillage.Gameplay
             DaySummary summary = message.Summary;
             if (summary != null)
             {
+                StringTable table = GameText.CurrentTable();
                 if (itemCount > 0)
                 {
-                    summary.AddCount(ShippedLabel, itemCount, DaySummary.EconomyLineOrder);
+                    summary.AddCount(GameText.Get(table, TextKeys.SummaryLineShipped), itemCount, DaySummary.EconomyLineOrder);
                 }
 
                 if (earned > 0)
                 {
-                    summary.AddCount(EarnedLabel, earned, DaySummary.EconomyLineOrder);
+                    summary.AddCount(GameText.Get(table, TextKeys.SummaryLineEarned), earned, DaySummary.EconomyLineOrder);
                 }
             }
 

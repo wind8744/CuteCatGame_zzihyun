@@ -18,7 +18,6 @@ namespace CatGames.CatVillage.Gameplay
     {
         private const string SaveSectionId = "fishing";
         private const int SaveSectionVersion = 1;
-        private const string CaughtLabel = "Fish caught";
 
         // 정산에서 Fish caught 줄의 순서 값. Foraged(6) 아래, 출하·수입의 줄(10) 위다.
         private const int CaughtLineOrder = 7;
@@ -297,7 +296,7 @@ namespace CatGames.CatVillage.Gameplay
             int caught = _tally.CountOn(summary.EndedDay);
             if (caught > 0)
             {
-                summary.AddCount(CaughtLabel, caught, CaughtLineOrder);
+                summary.AddCount(GameText.Get(GameText.CurrentTable(), TextKeys.SummaryLineCaught), caught, CaughtLineOrder);
             }
         }
 

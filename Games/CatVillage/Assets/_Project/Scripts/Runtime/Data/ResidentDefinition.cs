@@ -10,6 +10,7 @@ namespace CatGames.CatVillage.Data
     public sealed class ResidentDefinition : ScriptableObject
     {
         private const int FirstDay = 1;
+        private const int NoLine = -1;
 
         [SerializeField] private CatDefinition _cat;
         [SerializeField] private RegionDefinition _region;
@@ -90,23 +91,32 @@ namespace CatGames.CatVillage.Data
             return GiftTaste.Neutral;
         }
 
-        /// <summary>그 단계와 날짜의 대사 (ResidentRules.PickLineIndex). 같은 단계와 날짜면 같은 대사다. 대사가 없으면 빈 글자.</summary>
-        public string GetLine(int level, int day)
+        /// <summary>
+        /// 그 단계와 날짜의 대사가 대사 목록의 몇 번째인가 (ResidentRules.PickLineIndex). 같은 단계와 날짜면 같은 색인이다.
+        /// 대사가 없으면 -1. 표의 대사 키(dialogue.&lt;id&gt;.&lt;색인&gt;)의 색인이 이것이다.
+        /// </summary>
+        public int GetLineIndex(int level, int day)
         {
             // 에셋을 손으로 고쳐 0 이 들어와도 나누지 않는다.
             if (_linesPerLevel < 1)
             {
-                return string.Empty;
+                return NoLine;
             }
 
             int tierCount = _lines.Length / _linesPerLevel;
             if (tierCount == 0)
             {
-                return string.Empty;
+                return NoLine;
             }
 
-            int index = ResidentRules.PickLineIndex(level, Mathf.Max(day, FirstDay), tierCount, _linesPerLevel);
-            return _lines[index] ?? string.Empty;
+            return ResidentRules.PickLineIndex(level, Mathf.Max(day, FirstDay), tierCount, _linesPerLevel);
+        }
+
+        /// <summary>그 단계와 날짜의 대사 (GetLineIndex). 같은 단계와 날짜면 같은 대사다. 대사가 없으면 빈 글자.</summary>
+        public string GetLine(int level, int day)
+        {
+            int index = GetLineIndex(level, day);
+            return index == NoLine ? string.Empty : _lines[index] ?? string.Empty;
         }
 
         /// <summary>그 취향의 선물을 받았을 때의 대사. 없으면 빈 글자.</summary>

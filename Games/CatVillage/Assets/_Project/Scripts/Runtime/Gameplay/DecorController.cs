@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using System.Threading;
 using UnityEngine;
+using UnityEngine.Localization.Tables;
 using CatGames.CatVillage.Core;
 using CatGames.CatVillage.Data;
 using CatGames.CatVillage.UI;
@@ -39,11 +40,6 @@ namespace CatGames.CatVillage.Gameplay
 
         // 빈 자리의 레시피의 줄이 켜는 값 칸의 수.
         private const int NoCostSlots = 0;
-
-        private const string ShopTitle = "Furniture";
-        private const string CraftTitle = "Craft";
-        private const string BuyText = "Buy";
-        private const string MakeText = "Make";
 
         // 집을 넓힐지 한 번 더 묻는 확인의 열쇠. 확인하는 것이 하나라 글자도 하나다.
         private const string ExpandConfirmKey = "HomeExpansion";
@@ -489,7 +485,9 @@ namespace CatGames.CatVillage.Gameplay
         private void RefreshShop()
         {
             int coins = _economy.Coins;
-            _panel.SetTitle(ShopTitle);
+            StringTable table = GameText.CurrentTable();
+            string buyText = GameText.Get(table, TextKeys.CommonBuy);
+            _panel.SetTitle(GameText.Get(table, TextKeys.FurnitureShopTitle));
             _panel.SetCoins(coins);
 
             int shopCount = _settings.ShopCount;
@@ -503,7 +501,7 @@ namespace CatGames.CatVillage.Gameplay
                 ItemDefinition item = _settings.GetFurniture(index);
                 int price = _settings.GetPrice(index);
                 bool isEnough = coins >= price;
-                _panel.SetRow(i, item == null ? null : item.Icon, PriceSlotCount, BuyText, item != null && isEnough);
+                _panel.SetRow(i, item == null ? null : item.Icon, PriceSlotCount, buyText, item != null && isEnough);
                 if (hasPriceSlot)
                 {
                     _panel.SetCost(i, PriceSlot, _settings.CoinIcon, FurniturePanel.FormatPrice(price), isEnough);
@@ -515,7 +513,7 @@ namespace CatGames.CatVillage.Gameplay
             {
                 int expansionPrice = _settings.ExpansionPrice;
                 bool isEnough = coins >= expansionPrice;
-                _panel.SetRow(shopCount, _settings.ExpansionIcon, PriceSlotCount, BuyText, isEnough);
+                _panel.SetRow(shopCount, _settings.ExpansionIcon, PriceSlotCount, buyText, isEnough);
                 if (hasPriceSlot)
                 {
                     _panel.SetCost(shopCount, PriceSlot, _settings.CoinIcon, FurniturePanel.FormatPrice(expansionPrice), isEnough);
@@ -526,7 +524,9 @@ namespace CatGames.CatVillage.Gameplay
         // 작업대의 모양: 레시피마다 한 줄, 재료마다 값 칸 하나(재료의 그림과 "가진 수/필요 수"). 재료가 다 있을 때만 버튼이 켜진다.
         private void RefreshCraft()
         {
-            _panel.SetTitle(CraftTitle);
+            StringTable table = GameText.CurrentTable();
+            string makeText = GameText.Get(table, TextKeys.FurnitureMake);
+            _panel.SetTitle(GameText.Get(table, TextKeys.FurnitureCraftTitle));
             _panel.SetCoins(_economy.Coins);
 
             int recipeCount = _settings.RecipeCount;
@@ -537,13 +537,13 @@ namespace CatGames.CatVillage.Gameplay
                 RecipeDefinition recipe = _settings.GetRecipe(i);
                 if (recipe == null || recipe.Result == null)
                 {
-                    _panel.SetRow(i, null, NoCostSlots, MakeText, false);
+                    _panel.SetRow(i, null, NoCostSlots, makeText, false);
                     continue;
                 }
 
                 int lineCount = recipe.IngredientCount;
                 int slots = Mathf.Min(lineCount, _panel.CostSlotsPerRow);
-                _panel.SetRow(i, recipe.Result.Icon, lineCount, MakeText, CanCraft(i));
+                _panel.SetRow(i, recipe.Result.Icon, lineCount, makeText, CanCraft(i));
                 for (int k = 0; k < slots; k++)
                 {
                     ItemDefinition ingredient = recipe.GetIngredient(k);

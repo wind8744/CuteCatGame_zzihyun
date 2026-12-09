@@ -20,7 +20,6 @@ namespace CatGames.CatVillage.Gameplay
     {
         private const string SaveSectionId = "quest";
         private const int SaveSectionVersion = 1;
-        private const string CompletedLabel = "Barn restored!";
 
         // 정산에서 Barn restored! 줄의 순서 값. Collected(8) 아래, Shipped·Earned(10) 위다.
         private const int CompletedLineOrder = 9;
@@ -233,7 +232,7 @@ namespace CatGames.CatVillage.Gameplay
 
             if (_progress.IsComplete && _progress.CompletedDay == summary.EndedDay)
             {
-                summary.AddLine(CompletedLabel, string.Empty, CompletedLineOrder);
+                summary.AddLine(GameText.Get(GameText.CurrentTable(), TextKeys.SummaryLineQuestCompleted), string.Empty, CompletedLineOrder);
             }
         }
     }

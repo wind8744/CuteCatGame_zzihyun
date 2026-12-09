@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text.RegularExpressions;
 using UnityEngine;
 using NUnit.Framework;
@@ -21,6 +22,7 @@ namespace CatGames.CatVillage.Editor.Tests
             "EnsureRegistered(Services.IsRegistered<SaveSystem>() ? null : Application.persistentDataPath);";
         private const string UiFolder = "UI";
         private const string NoticeHudFileName = "NoticeHud.cs";
+        private const string GameplayFolder = "Gameplay";
 
         [Test]
         public void Runtime_InSource_DoesNotUsePlayerPrefs()
@@ -199,6 +201,90 @@ namespace CatGames.CatVillage.Editor.Tests
             Assert.IsEmpty(offenders, "포맷 도우미가 전역 상태를 읽는다: " + string.Join(", ", offenders));
         }
 
+        [Test]
+        public void GameplayRuntime_InSource_HasNoScreenTextLiterals()
+        {
+            // 컨트롤러가 패널에 넘기는 글자도 표에서 온다. const string 의 값에 빈칸, 세 글자 이상의 영문 낱말, 한글이 없다.
+            var constant = new Regex(@"const\s+string\s+(\w+)\s*=\s*""((?:[^""\\]|\\.)*)""");
+            var latinWord = new Regex("[A-Za-z]{3,}");
+            var hangul = new Regex("[\uAC00-\uD7A3\u1100-\u11FF\u3130-\u318F]");
+            string[] exemptNames = GameplayLiteralExemptNames();
+
+            // 상수가 아니어도 패널·정산에 넘기는 호출의 첫 인자 자리에 글자 리터럴을 두지 않는다.
+            var directLiteral = new Regex(@"\.(AddCount|AddLine|SetTitle|SetHint|SetTab|SetColumn|SetResult|SetPrize)\(\s*(\w+,\s*)?""");
+
+            var offenders = new List<string>();
+            foreach (string file in GameplayFiles())
+            {
+                string source = File.ReadAllText(file);
+                foreach (Match match in constant.Matches(source))
+                {
+                    string name = match.Groups[1].Value;
+                    string value = match.Groups[2].Value;
+                    bool isText = value.Contains(" ") || latinWord.IsMatch(value) || hangul.IsMatch(value);
+                    if (isText && System.Array.IndexOf(exemptNames, name) < 0)
+                    {
+                        offenders.Add(Path.GetFileName(file) + ": " + name + " = \"" + value + "\"");
+                    }
+                }
+
+                foreach (Match match in directLiteral.Matches(source))
+                {
+                    offenders.Add(Path.GetFileName(file) + ": " + match.Value);
+                }
+            }
+
+            Assert.IsEmpty(offenders, "Gameplay 에 화면 글자가 리터럴로 남아 있다: " + string.Join(", ", offenders));
+        }
+
+        [Test]
+        public void Runtime_InSource_DoesNotShowAssetTitlesOrLines()
+        {
+            // 에셋의 영어 견본(_title, _lines, _giftLines)은 런타임이 읽지 않는다. 제목·탭·대사는 표의 키로 꺼낸다.
+            var assetTitle = new Regex(@"\.(SetTitle|SetTab)\([^;]*\.Title\)");
+            string[] forbiddenCalls = { "GetLine(", "GetGiftLine(" };
+
+            var offenders = new List<string>();
+            foreach (string file in GameplayFiles().Concat(UiFiles()))
+            {
+                string source = File.ReadAllText(file);
+                if (assetTitle.IsMatch(source))
+                {
+                    offenders.Add(Path.GetFileName(file) + ": .Title 를 패널에 넘긴다");
+                }
+
+                foreach (string call in forbiddenCalls)
+                {
+                    if (source.Contains(call))
+                    {
+                        offenders.Add(Path.GetFileName(file) + ": " + call);
+                    }
+                }
+            }
+
+            Assert.IsEmpty(offenders, "에셋의 영어 견본을 화면에 보인다: " + string.Join(", ", offenders));
+        }
+
+        [Test]
+        public void Runtime_InSource_ShowsNamesThroughTable()
+        {
+            // 아이템·애완동물·주민의 이름은 표에서 꺼낸다. 영어 이름을 id 에서 만드는 FormatName 은 빌더와 테스트의 것이다.
+            const string formatNameCall = "FormatName(";
+            string noticeHudPath = Path.Combine(Application.dataPath, RuntimeFolder, UiFolder, NoticeHudFileName);
+            Assert.IsTrue(File.Exists(noticeHudPath), "파일이 없다: " + noticeHudPath);
+
+            var offenders = new List<string>();
+            foreach (string file in GameplayFiles().Concat(new[] { noticeHudPath }))
+            {
+                if (File.ReadAllText(file).Contains(formatNameCall))
+                {
+                    offenders.Add(Path.GetFileName(file));
+                }
+            }
+
+            Assert.IsEmpty(offenders, "이름을 id 에서 만들어 보인다: " + string.Join(", ", offenders));
+        }
+
         // 표의 키를 가리키는 글자(접두 포함)는 TextKeys 에만 둔다. 호출마다 새 배열.
         private static string[] FamilyPrefixes()
         {
@@ -209,6 +295,19 @@ namespace CatGames.CatVillage.Editor.Tests
         private static string[] UiLiteralExemptNames()
         {
             return new[] { "ProgressSeparator" };
+        }
+
+        // 화면 글자가 아닌 상수의 이름: 세이브 섹션의 id 와 확인의 열쇠 (보이지 않는 식별자). 호출마다 새 배열.
+        private static string[] GameplayLiteralExemptNames()
+        {
+            return new[] { "SaveSectionId", "ExpandConfirmKey" };
+        }
+
+        private static string[] GameplayFiles()
+        {
+            string folder = Path.Combine(Application.dataPath, RuntimeFolder, GameplayFolder);
+            Assert.IsTrue(Directory.Exists(folder), "폴더가 없다: " + folder);
+            return Directory.GetFiles(folder, "*.cs", SearchOption.AllDirectories);
         }
 
         private static string[] UiFiles()
