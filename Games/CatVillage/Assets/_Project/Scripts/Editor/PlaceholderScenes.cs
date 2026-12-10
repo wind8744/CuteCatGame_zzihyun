@@ -2419,9 +2419,11 @@ namespace CatGames.CatVillage.Editor
                     window.transform, LanguageButtonNamePrefix + i, PlaceholderStrings.Text(languages[i].Code, TextKeys.LanguageName),
                     new Vector2(x, SettingsLanguageButtonY), new Vector2(SettingsLanguageButtonWidth, SettingsLanguageButtonHeight));
 
-                // 글꼴은 그 언어의 것이다. 글꼴을 언어에 맞추는 단계(ApplyLocalizedFonts)는 이 버튼을 건드리지 않는다.
+                // 글꼴은 그 언어의 것이다. 글꼴 에셋을 씬이 직접 가리키면 빌드에 두 번 실리므로 (플레이어와 Addressables 묶음)
+                // 글꼴 표에서 그 언어의 것을 가져오게 하고, 글꼴을 언어에 맞추는 단계(ApplyLocalizedFonts)는 이 버튼을 건드리지 않는다.
                 TextMeshProUGUI label = button.GetComponentInChildren<TextMeshProUGUI>(true);
-                label.font = LoadRequiredAsset<TMP_FontAsset>(languages[i].FontAssetPath);
+                var fixedFont = label.gameObject.AddComponent<LocalizedFontAsset>();
+                SetString(fixedFont, "_fixedLocaleCode", languages[i].Code);
 
                 buttons.Add(button);
                 marks.Add(button.targetGraphic);
@@ -2628,11 +2630,11 @@ namespace CatGames.CatVillage.Editor
                 localized.OnUpdateString.GetPersistentEventCount() - 1, UnityEventCallState.EditorAndRuntime);
         }
 
-        // 언어 버튼을 뺀 모든 TMP_Text 의 글꼴을 영어 사본으로 굽고 (같은 글리프·같은 수치라 영어 화면은 그대로다), 같은 라벨에 LocalizedFontAsset 을 붙인다.
+        // 언어 버튼을 뺀 모든 TMP_Text 에 LocalizedFontAsset 을 붙인다. 씬은 글꼴 에셋을 직접 가리키지 않는다:
+        // 라벨은 TMP 기본 글꼴(Resources, 영어 사본과 같은 글리프·수치)로 저장되고 켜질 때 그 언어의 글꼴로 바뀐다 (그리기 전에, 같은 프레임).
         // 글꼴 컴포넌트는 글자를 런타임이 쓰는 견본에도 붙는다 (글꼴은 어느 라벨이든 언어를 따라야 한다). 글자와 달리 주인과 서로 덮어쓰지 않는다.
         private static void ApplyLocalizedFonts(Scene scene)
         {
-            var english = LoadRequiredAsset<TMP_FontAsset>(PlaceholderFonts.EnglishAssetPath);
             foreach (GameObject root in scene.GetRootGameObjects())
             {
                 foreach (TMP_Text text in root.GetComponentsInChildren<TMP_Text>(true))
@@ -2641,8 +2643,6 @@ namespace CatGames.CatVillage.Editor
                     {
                         continue;
                     }
-
-                    text.font = english;
 
                     var localizedFont = text.GetComponent<LocalizedFontAsset>();
                     if (localizedFont == null)

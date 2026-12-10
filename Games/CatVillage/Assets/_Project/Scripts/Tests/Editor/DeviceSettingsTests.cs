@@ -1,6 +1,8 @@
 using System;
 using System.IO;
+using System.Text.RegularExpressions;
 using UnityEngine;
+using UnityEngine.TestTools;
 using CatGames.CatVillage.Core;
 using CatGames.Core.Save;
 using NUnit.Framework;
@@ -14,6 +16,7 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string LanguageKorean = "ko";
         private const string LanguageEnglish = "en";
         private const string GameSaveFolderName = "Save";
+        private const string NewerAsideSuffix = ".newer-" + "1800000000";
 
         private string _root;
 
@@ -103,14 +106,26 @@ namespace CatGames.CatVillage.Editor.Tests
         }
 
         [Test]
-        public void RestoreState_WithNewerVersion_LeavesUnset()
+        public void Create_WithNewerVersionFile_LeavesUnsetAndKeepsFileAside()
         {
-            DeviceSettings settings = DeviceSettings.CreateVolatile();
+            // SaveSystem 이 더 새 버전의 섹션을 복원하지 않고 파일을 보존한다. DeviceSettings 는 그 값을 보지 못한다.
+            string folder = Path.Combine(_root, GameServices.SettingsFolderName);
+            var writer = new SaveSystem(folder, () => FixedNowUnix);
+            writer.Register(new NewerSettingsSaveable());
+            writer.Save();
+            string newerText = File.ReadAllText(Path.Combine(folder, SaveSystem.FileName));
+
+            LogAssert.Expect(LogType.Error, new Regex(@"\[SaveSystem\] NewerSection:.*" + DeviceSettings.SectionId));
+            DeviceSettings settings = new DeviceSettings(new SaveSystem(folder, () => FixedNowUnix));
+
+            Assert.IsNull(settings.LanguageCode, "더 새 버전의 값을 읽었다");
+            Assert.AreEqual(newerText, File.ReadAllText(settings.FilePath), "읽는 단계에서 파일을 건드렸다");
+
             settings.SetLanguageCode(LanguageEnglish);
 
-            settings.RestoreState(DeviceSettings.Version + 1, "{\"_language\":\"ko\"}");
-
-            Assert.IsNull(settings.LanguageCode);
+            Assert.AreEqual(
+                newerText, File.ReadAllText(settings.FilePath + NewerAsideSuffix), "더 새 버전의 파일은 덮어쓰기 전에 옮겨 둔다");
+            StringAssert.Contains(LanguageEnglish, File.ReadAllText(settings.FilePath));
         }
 
         [Test]
@@ -158,6 +173,23 @@ namespace CatGames.CatVillage.Editor.Tests
         {
             string folder = Path.Combine(_root, GameServices.SettingsFolderName);
             return new DeviceSettings(new SaveSystem(folder, () => FixedNowUnix));
+        }
+
+        // 미래 버전의 앱이 쓴 설정 섹션 (버전이 지금 것보다 하나 크다).
+        private sealed class NewerSettingsSaveable : ISaveable
+        {
+            public string SaveId => DeviceSettings.SectionId;
+
+            public int SaveVersion => DeviceSettings.Version + 1;
+
+            public string CaptureState()
+            {
+                return "{\"_language\":\"ko\"}";
+            }
+
+            public void RestoreState(int version, string json)
+            {
+            }
         }
     }
 }

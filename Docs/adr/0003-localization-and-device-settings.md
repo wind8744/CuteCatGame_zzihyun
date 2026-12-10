@@ -24,7 +24,7 @@ M10a 에서 CatVillage 의 화면 문구를 영어와 한국어로 읽는다. �
 - 쓸 수 없는 설정(깨진 글자, 더 새 버전)은 던지지 않고 "고른 적 없음"으로 읽는다. 설정 하나 때문에 파일이 손상으로 표시되지 않게 한다.
 
 ### 시작 언어를 고르는 순서
-저장된 언어, 그다음 기기 언어, 그다음 영어다. Localization Settings 의 시작 언어 선택기 목록(`SavedLanguageSelector`, `DeviceLanguageSelector`, 지정 언어 영어)으로 정한다. 저장된 코드가 이 빌드가 모르는 코드이면 무시하고 다음으로 넘어간다. 기기 언어는 `ISystemLanguageSource` 로 읽고 `Application.systemLanguage` 를 읽는 곳은 `DeviceLanguageSource` 하나다 (테스트가 가짜로 바꿔 끼운다).
+저장된 언어, 그다음 기기 언어, 그다음 영어다. Localization Settings 의 시작 언어 선택기 목록(`SavedLanguageSelector`, `DeviceLanguageSelector`, 지정 언어 영어)으로 정한다. 저장된 코드가 이 빌드가 모르는 코드이면 무시하고 다음으로 넘어간다. 기기 언어는 `ISystemLanguageSource` 로 읽고 `Application.systemLanguage` 를 읽는 곳은 `DeviceLanguageSource` 하나다 (테스트가 가짜로 바꿔 끼운다). 단 iOS 기기에서는 패키지의 `SystemLocaleSelector` 가 `ISystemLanguageSource` 보다 먼저 네이티브 `getPreferredLanguage()` 로 언어를 찾고 (`UNITY_IOS && !UNITY_EDITOR`), 그것이 맞는 Locale 을 주지 못할 때만 `ISystemLanguageSource` 로 넘어간다. 그래서 iOS 에서는 가짜 언어를 끼울 수 없고, 에디터·배치 테스트만 `ISystemLanguageSource` 로 정해진다 (알려진 한계, 기획서 §8.14).
 
 ### `PlayerPrefLocaleSelector` 는 쓰지 않는다
 패키지가 주는 이 선택기는 초기화할 때마다 `PlayerPrefs` 에 쓴다. 우리는 저장을 `core/Save` 로만 한다 (CLAUDE.md §5.2). 그래서 같은 일을 하는 선택기를 직접 두고, 저장은 `DeviceSettings` 가 맡는다.
@@ -36,4 +36,5 @@ M10a 에서 CatVillage 의 화면 문구를 영어와 한국어로 읽는다. �
 ## 결과
 - 언어를 바꾸면 화면이 같은 프레임에 새 언어로 바뀌고, 창은 열린 채다. 고른 칸은 `SelectedLocale` 에서 읽어 칠하므로 따로 기억하는 언어 상태가 없다.
 - 설정 창의 두 언어 버튼은 어느 언어에서도 자기 언어의 이름과 글꼴로 남는다 (`language.name` 을 그 언어의 표기로 구운 글자).
+- 글꼴 에셋은 씬·프리팹이 직접 가리키지 않는다. 직접 가리키면 같은 글꼴이 플레이어 빌드와 Addressables 묶음에 두 번 실린다. 라벨은 TMP 기본 글꼴(Resources)로 저장되고, 켜질 때 `LocalizedFontAsset` 이 글꼴 표에서 그 언어의 것으로 바꾼다 (같은 프레임이라 틀린 글리프가 그려지지 않는다). 언어 버튼은 같은 컴포넌트에 고정 언어 코드를 줘서 그 언어의 글꼴을 글꼴 표에서 가져온다 (`FontAssetTests.ScenesAndPrefabs_DoNotReferenceLocalizedFontAssets` 가 지킨다).
 - 게임 저장은 언어를 모른다. 옛 저장은 그대로 읽히고, 새 게임과 저장 삭제는 언어를 건드리지 않는다.

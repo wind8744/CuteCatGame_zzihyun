@@ -70,18 +70,13 @@ namespace CatGames.CatVillage.Core
         }
 
         /// <summary>
-        /// 저장된 JSON 으로 되돌린다 (ISaveable). 더 새 버전이거나 읽을 수 없는 글자면 "고른 적 없음"으로 두고
+        /// 저장된 JSON 으로 되돌린다 (ISaveable). 읽을 수 없는 글자면 "고른 적 없음"으로 두고
         /// 던지지 않는다 (설정 하나 때문에 저장 파일이 손상으로 표시되지 않게).
+        /// 더 새 버전의 섹션은 SaveSystem 이 여기까지 넘기지 않고 파일을 보존한다 (그래서 version 은 Version 이하만 온다).
         /// </summary>
         public void RestoreState(int version, string json)
         {
             _languageCode = null;
-            if (version > Version)
-            {
-                CatLog.Warn("[DeviceSettings] NewerVersion: 더 새 버전의 설정이라 읽지 않는다: " + version);
-                return;
-            }
-
             Data data;
             try
             {
