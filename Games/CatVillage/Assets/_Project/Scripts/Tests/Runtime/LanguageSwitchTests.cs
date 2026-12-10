@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Localization.Components;
 using UnityEngine.Localization.Settings;
-using UnityEngine.Localization.Tables;
 using UnityEngine.TestTools;
 using UnityEngine.TestTools.Constraints;
 using CatGames.CatVillage.Core;
@@ -65,13 +64,19 @@ namespace CatGames.CatVillage.Tests
             SelectLocale(KoreanCode);
             yield return null;
 
-            StringTable table = GameText.CurrentTable();
+            // 기대값은 표에서 읽지 않고 글자로 적는다 (표가 틀려도 통과하는 것을 막는다). 가게 창이 열린 Game 씬에서 켜진 바인딩의 키다.
+            var expectedByKey = new Dictionary<string, string>
+            {
+                { "shop.title", "씨앗 가게" },
+                { "common.close", "닫기" },
+                { "common.buy", "사기" },
+            };
             int checkedCount = 0;
             foreach (LocalizeStringEvent binding in Object.FindObjectsByType<LocalizeStringEvent>())
             {
                 string key = binding.StringReference.TableEntryReference.Key;
-                Assert.AreEqual(
-                    GameText.Get(table, key), binding.GetComponent<TMP_Text>().text, PlayModeTestHelpers.PathOf(binding.transform));
+                Assert.IsTrue(expectedByKey.TryGetValue(key, out string expected), "기대값을 적지 않은 키: " + key);
+                Assert.AreEqual(expected, binding.GetComponent<TMP_Text>().text, PlayModeTestHelpers.PathOf(binding.transform));
                 checkedCount++;
             }
 

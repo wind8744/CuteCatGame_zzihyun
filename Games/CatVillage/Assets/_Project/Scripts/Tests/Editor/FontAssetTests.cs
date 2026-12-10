@@ -34,6 +34,28 @@ namespace CatGames.CatVillage.Editor.Tests
             }
         }
 
+        // 씬이나 프리팹이 글꼴 에셋을 직접 가리키면 그 글꼴이 플레이어 빌드와 Addressables 묶음에 두 번 실린다.
+        [Test]
+        public void ScenesAndPrefabs_DoNotReferenceLocalizedFontAssets()
+        {
+            var fontPaths = new HashSet<string>();
+            foreach (string code in TestStrings.LocaleCodes())
+            {
+                fontPaths.Add(FontPathOf(code));
+            }
+
+            string[] guids = AssetDatabase.FindAssets("t:Scene t:Prefab", new[] { "Assets/_Project" });
+            Assert.Greater(guids.Length, 0, "씬과 프리팹을 하나도 찾지 못했다");
+            foreach (string guid in guids)
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                foreach (string dependency in AssetDatabase.GetDependencies(path, false))
+                {
+                    Assert.IsFalse(fontPaths.Contains(dependency), path + " 이 글꼴 에셋을 직접 가리킨다: " + dependency);
+                }
+            }
+        }
+
         [Test]
         public void FontTable_ForKorean_IsJua()
         {

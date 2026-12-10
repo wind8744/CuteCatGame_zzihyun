@@ -13,6 +13,7 @@ namespace CatGames.CatVillage.Tests
     /// <summary>화면을 사람이 보지 않아도 잡을 수 있는 배치 실수를 확인한다.</summary>
     public sealed class UiLayoutTests : SceneTestBase
     {
+        private const string KoreanFontName = "FNT_Jua_SDF";
         private const string LongestClockText = "Summer 28  24:00";
         private const string LongestSummaryTitle = "Summer 28, Year 8929";
         private const string LongestSummaryBody =
@@ -113,11 +114,26 @@ namespace CatGames.CatVillage.Tests
         }
 
         // 한국어 기기로 연 씬의 모든 글자(꺼진 패널 포함)가 자기 글꼴에 글리프가 있다. 동적 글꼴이면 없는 글리프를 아틀라스에 더해 본다.
+        // 꺼진 라벨은 켜지기 전까지 빌더의 영어 글자와 기본 글꼴을 들고 있어 그대로는 아무것도 검사하지 못한다.
+        // 그래서 꺼진 조상을 모두 켜서 글자와 글꼴이 지금 언어의 것으로 바뀌게 한 뒤에 본다.
         private IEnumerator AssertAllTextsAreInTheirFonts(string sceneName)
         {
             UseDeviceLanguage(SystemLanguage.Korean);
             FreezeTime();
             yield return PlayModeTestHelpers.LoadScene(sceneName);
+
+            foreach (GameObject root in SceneManager.GetActiveScene().GetRootGameObjects())
+            {
+                foreach (TMP_Text text in root.GetComponentsInChildren<TMP_Text>(true))
+                {
+                    for (Transform node = text.transform; node != null; node = node.parent)
+                    {
+                        node.gameObject.SetActive(true);
+                    }
+                }
+            }
+
+            yield return null;
 
             int checkedCount = 0;
             foreach (GameObject root in SceneManager.GetActiveScene().GetRootGameObjects())
@@ -130,6 +146,8 @@ namespace CatGames.CatVillage.Tests
                     }
 
                     checkedCount++;
+                    Assert.AreEqual(
+                        KoreanFontName, text.font.name, PlayModeTestHelpers.PathOf(text.transform) + " 의 글꼴이 한국어 글꼴이 아니다");
                     Assert.IsTrue(
                         text.font.HasCharacters(text.text, out uint[] missing, false, true),
                         PlayModeTestHelpers.PathOf(text.transform) + " 의 글꼴(" + text.font.name + ")에 없는 글자가 있다: " + text.text
