@@ -20,9 +20,6 @@ namespace CatGames.CatVillage.Gameplay
     {
         private const string SaveSectionId = "farm";
         private const int SaveSectionVersion = 1;
-        private const string HarvestedLabel = "Harvested";
-        private const string GrewLabel = "Crops grew";
-        private const string OutOfSeasonLabel = "Out of season";
 
         // 정산에서 Out of season 줄의 순서 값. 농사의 수 줄(DaySummary.DefaultLineOrder = 0)보다 크고 출하·수입의 줄(EconomyLineOrder = 10)보다 작다.
         // 같은 순서 값이면 처음 더해진 순서라, 여러 날의 정산에서 Crops grew 보다 위에 놓일 수 있다.
@@ -302,12 +299,12 @@ namespace CatGames.CatVillage.Gameplay
             {
                 if (harvested > 0 && !summary.IsAway)
                 {
-                    summary.AddCount(HarvestedLabel, harvested, DaySummary.DefaultLineOrder);
+                    summary.AddCount(GameText.Get(GameText.CurrentTable(), TextKeys.SummaryLineHarvested), harvested, DaySummary.DefaultLineOrder);
                 }
 
                 if (grown > 0)
                 {
-                    summary.AddCount(GrewLabel, grown, DaySummary.DefaultLineOrder);
+                    summary.AddCount(GameText.Get(GameText.CurrentTable(), TextKeys.SummaryLineGrew), grown, DaySummary.DefaultLineOrder);
                 }
             }
 
@@ -331,7 +328,7 @@ namespace CatGames.CatVillage.Gameplay
                 int cleared = _field.ClearOutOfSeason(_seasons.GetSeason(day));
                 if (cleared > 0 && message.Summary != null)
                 {
-                    message.Summary.AddCount(OutOfSeasonLabel, cleared, OutOfSeasonLineOrder);
+                    message.Summary.AddCount(GameText.Get(GameText.CurrentTable(), TextKeys.SummaryLineOutOfSeason), cleared, OutOfSeasonLineOrder);
                 }
             }
 

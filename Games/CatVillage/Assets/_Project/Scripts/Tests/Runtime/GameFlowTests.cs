@@ -62,7 +62,8 @@ namespace CatGames.CatVillage.Tests
             yield return SceneManager.LoadSceneAsync(SceneNames.Title, LoadSceneMode.Single);
             yield return null;
 
-            Button startButton = Object.FindAnyObjectByType<Button>();
+            // 타이틀에는 설정 톱니도 켜진 버튼이다. 아무 버튼이나 찾지 않고 시작 버튼을 이름으로 찾는다.
+            Button startButton = FindTitleChild(FindTitleRoot(), NewGameButtonName).GetComponent<Button>();
             Assert.IsNotNull(startButton, "타이틀 씬에 시작 버튼이 없다");
 
             startButton.onClick.Invoke();

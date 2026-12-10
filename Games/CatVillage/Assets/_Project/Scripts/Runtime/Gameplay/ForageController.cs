@@ -18,7 +18,6 @@ namespace CatGames.CatVillage.Gameplay
     {
         private const string SaveSectionId = "forage";
         private const int SaveSectionVersion = 1;
-        private const string ForagedLabel = "Foraged";
 
         // 정산에서 Foraged 줄의 순서 값. Out of season(5) 아래, Fish caught(7) 위다.
         private const int ForagedLineOrder = 6;
@@ -265,7 +264,7 @@ namespace CatGames.CatVillage.Gameplay
             int foraged = _ledger.CountPickedOn(summary.EndedDay);
             if (foraged > 0)
             {
-                summary.AddCount(ForagedLabel, foraged, ForagedLineOrder);
+                summary.AddCount(GameText.Get(GameText.CurrentTable(), TextKeys.SummaryLineForaged), foraged, ForagedLineOrder);
             }
         }
     }

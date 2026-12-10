@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using System.Threading;
 using UnityEngine;
+using UnityEngine.Localization.Tables;
 using CatGames.CatVillage.Core;
 using CatGames.CatVillage.Data;
 using CatGames.CatVillage.UI;
@@ -22,9 +23,6 @@ namespace CatGames.CatVillage.Gameplay
         private const int SaveSectionVersion = 1;
         private const int NoPick = -1;
         private const int NoEveDay = 0;
-        private const string PlayerName = "You";
-        private const string PickHint = "Pick an entry";
-        private const string EmptyHint = "Nothing to enter";
 
         [SerializeField] private FestivalSettings _settings;
         [SerializeField] private SeasonSettings _seasons;
@@ -445,7 +443,8 @@ namespace CatGames.CatVillage.Gameplay
                 return;
             }
 
-            _panel.SetTitle(festival.Title);
+            StringTable table = GameText.CurrentTable();
+            _panel.SetTitle(GameText.Get(table, TextKeys.FestivalTitle(Today())));
             _panel.SetTickets(_ledger.Tickets);
 
             // 왼쪽: 오늘 출품했으면 결과의 줄, 아니면 출품 칸.
@@ -459,11 +458,12 @@ namespace CatGames.CatVillage.Gameplay
                     int who = _order[row];
                     if (who == FestivalJudge.PlayerRow)
                     {
-                        _panel.SetResult(row, PlayerName, _ledger.EntryScore, true, _settings.GetRankTickets(rank));
+                        _panel.SetResult(row, GameText.Get(table, TextKeys.FestivalYou), _ledger.EntryScore, true, _settings.GetRankTickets(rank));
                     }
                     else
                     {
-                        _panel.SetResult(row, _settings.GetRivalName(who), _rivalScores[who], false, 0);
+                        _panel.SetResult(
+                            row, GameText.Get(table, TextKeys.CatName(_settings.GetRivalName(who))), _rivalScores[who], false, 0);
                     }
                 }
 
@@ -484,7 +484,7 @@ namespace CatGames.CatVillage.Gameplay
                 }
 
                 _panel.SetSelectedEntry(_pick);
-                _panel.SetHint(_pick != NoPick ? string.Empty : (any ? PickHint : EmptyHint));
+                _panel.SetHint(_pick != NoPick ? string.Empty : (any ? GameText.Get(table, TextKeys.FestivalHintPick) : GameText.Get(table, TextKeys.FestivalHintEmpty)));
                 _panel.SetEnterEnabled(_pick != NoPick);
                 _panel.ShowEntries();
             }
@@ -497,8 +497,8 @@ namespace CatGames.CatVillage.Gameplay
                 int cost = festival.GetPrizeCost(r);
                 ItemDefinition prize = festival.GetPrize(r);
 
-                // 이름은 도감과 같은 식으로 id 에서 낸다. 글자를 새로 만들지만 창을 채울 때만 불린다 (프레임마다가 아니다).
-                _panel.SetPrize(r, prize.Icon, AlmanacPanel.FormatName(prize.Id), cost, _ledger.Tickets >= cost);
+                // 이름은 표에서 꺼낸다. 창을 채울 때만 불린다 (프레임마다가 아니다).
+                _panel.SetPrize(r, prize.Icon, GameText.Get(table, TextKeys.ItemName(prize.Id)), cost, _ledger.Tickets >= cost);
             }
         }
 

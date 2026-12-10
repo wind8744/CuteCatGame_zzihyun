@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Threading;
 using UnityEngine;
+using UnityEngine.Localization.Tables;
 using CatGames.CatVillage.Core;
 using CatGames.CatVillage.Data;
 using CatGames.CatVillage.UI;
@@ -27,8 +28,6 @@ namespace CatGames.CatVillage.Gameplay
         private const int NoDay = 0;
         private const int NoMarks = 0;
         private const int TrophyCount = 1;
-        private const string HeartsLabel = "Hearts";
-        private const string FriendshipLabel = "Friendship";
 
         [SerializeField] private AlmanacSettings _settings;
         [SerializeField] private DecorSettings _decorSettings;
@@ -335,9 +334,10 @@ namespace CatGames.CatVillage.Gameplay
             int categoryCount = CategoryCount;
             _panel.SetTabCount(categoryCount);
             int shownTabs = Mathf.Min(categoryCount, _panel.TabCapacity);
+            StringTable table = GameText.CurrentTable();
             for (int i = 0; i < shownTabs; i++)
             {
-                _panel.SetTab(i, _settings.GetCategory(i).Title);
+                _panel.SetTab(i, GameText.Get(table, TextKeys.AlmanacTab(i)));
             }
 
             if (_tab < 0 || _tab >= shownTabs)
@@ -371,7 +371,7 @@ namespace CatGames.CatVillage.Gameplay
 
                     default:
                         ItemDefinition item = category.GetItem(k);
-                        _panel.SetCell(k, item.Icon, item.Id, string.Empty, _ledger.HasItem(item.Id), NoMarks);
+                        _panel.SetCell(k, item.Icon, TextKeys.ItemName(item.Id), string.Empty, _ledger.HasItem(item.Id), NoMarks);
                         break;
                 }
             }
@@ -381,16 +381,18 @@ namespace CatGames.CatVillage.Gameplay
         private void RefreshPetCell(int cell)
         {
             PetDefinition pet = _settings.GetPet(cell);
-            string detail = AlmanacPanel.FormatLevel(HeartsLabel, _pets.GetHearts(pet.Id), GetMaxHearts());
-            _panel.SetCell(cell, pet.Sprite, pet.Id, detail, _pets.IsFriend(pet.Id), NoMarks);
+            string detail = AlmanacPanel.FormatLevel(
+                GameText.CurrentTable(), TextKeys.AlmanacHearts, _pets.GetHearts(pet.Id), GetMaxHearts());
+            _panel.SetCell(cell, pet.Sprite, TextKeys.PetName(pet.Id), detail, _pets.IsFriend(pet.Id), NoMarks);
         }
 
         // 만난 주민만 드러난다. 좋아하는 선물은 표시로 놓이고 알아낸 것만 제 색이다.
         private void RefreshResidentCell(int cell)
         {
             AlmanacResident resident = _settings.GetResident(cell);
-            string detail = AlmanacPanel.FormatLevel(FriendshipLabel, _residents.GetLevel(resident.Id), _friendship.MaxLevel);
-            _panel.SetCell(cell, resident.Sprite, resident.Id, detail, IsMet(resident.Id), resident.GiftCount);
+            string detail = AlmanacPanel.FormatLevel(
+                GameText.CurrentTable(), TextKeys.AlmanacFriendship, _residents.GetLevel(resident.Id), _friendship.MaxLevel);
+            _panel.SetCell(cell, resident.Sprite, TextKeys.CatName(resident.Id), detail, IsMet(resident.Id), resident.GiftCount);
 
             int shownMarks = Mathf.Min(resident.GiftCount, _panel.MarksPerCell);
             for (int g = 0; g < shownMarks; g++)

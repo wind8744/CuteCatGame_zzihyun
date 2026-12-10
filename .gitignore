@@ -12,6 +12,11 @@
 
 # Addressables 빌드 산출물
 **/[Aa]ssets/[Aa]ddressable[Aa]ssets[Dd]ata/*/*.bin*
+# 플레이어 빌드 때마다 다시 만드는 것: 플랫폼별 폴더의 meta 와 코드 스트리핑 목록
+**/[Aa]ssets/[Aa]ddressable[Aa]ssets[Dd]ata/iOS.meta
+**/[Aa]ssets/[Aa]ddressable[Aa]ssets[Dd]ata/Android.meta
+**/[Aa]ssets/[Aa]ddressable[Aa]ssets[Dd]ata/StandaloneOSX.meta
+**/[Aa]ssets/[Aa]ddressable[Aa]ssets[Dd]ata/link.xml*
 **/[Aa]ssets/[Ss]treamingAssets/aa.meta
 **/[Aa]ssets/[Ss]treamingAssets/aa/*
 

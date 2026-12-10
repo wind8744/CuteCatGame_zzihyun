@@ -15,6 +15,7 @@ namespace CatGames.CatVillage.Editor
         internal const string CatSpritesFolder = PlaceholderWorldBuilder.ProjectRoot + "/Art/Sprites/Cats";
         internal const string TilesFolder = PlaceholderWorldBuilder.ProjectRoot + "/Art/Tiles";
         internal const string CatSpritePath = CatSpritesFolder + "/SPR_Cat_Player.png";
+        internal const string GearIconPath = PlaceholderFarming.ItemIconsFolder + "/SPR_Icon_Gear.png";
         internal const string SoilTilledTilePath = TilesFolder + "/TILE_" + SoilTilledName + ".asset";
         internal const string SoilWateredTilePath = TilesFolder + "/TILE_" + SoilWateredName + ".asset";
         internal const string ShippingBinTilePath = TilesFolder + "/TILE_" + ShippingBinName + ".asset";
@@ -75,6 +76,44 @@ namespace CatGames.CatVillage.Editor
         internal static Sprite BuildCatSprite()
         {
             return CreateSprite(CatSpritePath, PaintPlayerCat());
+        }
+
+        /// <summary>설정 톱니의 그림(SPR_Icon_Gear.png)을 만든다. 두 씬이 같은 그림을 쓰므로 씬 빌더가 각자 불러 같은 바이트로 다시 쓴다. 아이콘 폴더가 먼저 있어야 한다.</summary>
+        internal static Sprite BuildGearIcon()
+        {
+            return CreateSprite(GearIconPath, PaintGearIcon());
+        }
+
+        /// <summary>설정 톱니의 그림 (16 × 16): 가운데가 뚫린 회색 톱니바퀴. 글자가 없다.</summary>
+        internal static Color32[] PaintGearIcon()
+        {
+            string[] rows =
+            {
+                "......oooo......",
+                "......oaao......",
+                "..oo..oaao..oo..",
+                ".oaaooaaaaooaao.",
+                ".owwaaaaaaaaaao.",
+                "..oaaaaaaaaaao..",
+                "ooaaaaooooaaaaoo",
+                "oaaaaao..oaaaaao",
+                "oaaaaao..oaaaaao",
+                "ooaaaaooooaaaaoo",
+                "..oaaaaaaaaaao..",
+                ".oaaaaaaaaaaaao.",
+                ".oaaooaaaaooaao.",
+                "..oo..oaao..oo..",
+                "......oaao......",
+                "......oooo......",
+            };
+
+            return PlaceholderFarming.PaintRows(
+                "Icon_Gear", rows, "oaw",
+                new[]
+                {
+                    PlaceholderFarming.CreateOutlineColor(), new Color32(176, 184, 196, 255),
+                    new Color32(232, 238, 246, 255),
+                });
         }
 
         /// <summary>플레이어 고양이의 임시 그림. 주민의 그림이 이것과 다른지 검증할 때도 쓴다.</summary>

@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Threading;
 using UnityEngine;
 using UnityEngine.Events;
+using UnityEngine.Localization.Tables;
 using UnityEngine.UI;
 using CatGames.CatVillage.Core;
 using CatGames.Core;
@@ -17,16 +18,6 @@ namespace CatGames.CatVillage.UI
     /// </summary>
     public sealed class WorkPanel : MonoBehaviour
     {
-        private const string HintPrefix = "Friendship ";
-        private const string HintSuffix = "+";
-        private const string CratePrefix = "Box ";
-        private const string CrateSeparator = "/";
-        private const string DayOffText = "Day off";
-        private const string WorkedText = "Worked";
-        private const string UnpaidText = "No coins";
-        private const string NoBarnText = "No barn";
-        private const string BoxFullText = "Box full";
-
         [SerializeField] private GameObject _content;
         [SerializeField] private Button _closeButton;
         [SerializeField] private TMP_Text _hintLabel;
@@ -115,39 +106,27 @@ namespace CatGames.CatVillage.UI
             }
         }
 
-        /// <summary>"Friendship 2+".</summary>
-        public static string FormatHint(int level)
+        /// <summary>"Friendship 2+" (표의 글자). 수는 불변 문화권의 아라비아 숫자다.</summary>
+        public static string FormatHint(StringTable table, int level)
         {
-            return HintPrefix + level.ToString(CultureInfo.InvariantCulture) + HintSuffix;
+            return GameText.Format(table, TextKeys.WorkHint, level.ToString(CultureInfo.InvariantCulture));
         }
 
-        /// <summary>"Box 12/60". 수는 불변 문화권의 아라비아 숫자다.</summary>
-        public static string FormatCrate(int count, int capacity)
+        /// <summary>"Box 12/60" (표의 글자). 수는 불변 문화권의 아라비아 숫자다.</summary>
+        public static string FormatCrate(StringTable table, int count, int capacity)
         {
-            return CratePrefix
-                + count.ToString(CultureInfo.InvariantCulture)
-                + CrateSeparator
-                + capacity.ToString(CultureInfo.InvariantCulture);
+            return GameText.Format(
+                table,
+                TextKeys.WorkCrate,
+                count.ToString(CultureInfo.InvariantCulture),
+                capacity.ToString(CultureInfo.InvariantCulture));
         }
 
-        /// <summary>그 상태의 글자. None 은 빈 글자다.</summary>
-        public static string FormatStatus(WorkStatus status)
+        /// <summary>그 상태의 글자 (표의 글자). None 은 빈 글자다.</summary>
+        public static string FormatStatus(StringTable table, WorkStatus status)
         {
-            switch (status)
-            {
-                case WorkStatus.DayOff:
-                    return DayOffText;
-                case WorkStatus.Worked:
-                    return WorkedText;
-                case WorkStatus.Unpaid:
-                    return UnpaidText;
-                case WorkStatus.NoBarn:
-                    return NoBarnText;
-                case WorkStatus.BoxFull:
-                    return BoxFullText;
-                default:
-                    return string.Empty;
-            }
+            string key = TextKeys.WorkStatusText(status);
+            return key == null ? string.Empty : GameText.Get(table, key);
         }
 
         /// <summary>그 줄의 일당 글자. 범위 밖이면 ArgumentOutOfRangeException.</summary>
@@ -185,7 +164,7 @@ namespace CatGames.CatVillage.UI
         /// <summary>머리줄에 맡길 수 있는 호감도의 단계를 적는다.</summary>
         public void SetRequiredLevel(int level)
         {
-            _hintLabel.text = FormatHint(level);
+            _hintLabel.text = FormatHint(GameText.CurrentTable(), level);
         }
 
         /// <summary>앞의 count 줄을 켜고 나머지를 끈다. 줄보다 많으면 줄 수까지만 켜고 오류를 남긴다.</summary>
@@ -226,7 +205,7 @@ namespace CatGames.CatVillage.UI
         {
             RequireRow(row);
             _rowWages[row].text = wage.ToString(CultureInfo.InvariantCulture);
-            _rowStatuses[row].text = FormatStatus(status);
+            _rowStatuses[row].text = FormatStatus(GameText.CurrentTable(), status);
         }
 
         /// <summary>그 버튼의 색(맡았는가)과 누를 수 있는가를 정한다. 범위 밖이면 ArgumentOutOfRangeException.</summary>
@@ -241,7 +220,7 @@ namespace CatGames.CatVillage.UI
         public void SetCrate(int count, int capacity)
         {
             _crate.SetActive(capacity > 0);
-            _crateLabel.text = FormatCrate(count, capacity);
+            _crateLabel.text = FormatCrate(GameText.CurrentTable(), count, capacity);
             _takeButton.interactable = count > 0;
         }
 

@@ -1,0 +1,979 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e9620f8c34305754d8cc9a7e49e852d9, type: 3}
+  m_Name: GameText_en
+  m_EditorClassIdentifier: Unity.Localization::UnityEngine.Localization.Tables.StringTable
+  m_LocaleId:
+    m_Code: en
+  m_SharedData: {fileID: 11400000, guid: 88a30dc1e44d248fc9e2de332433fd79, type: 2}
+  m_Metadata:
+    m_Items: []
+  m_TableData:
+  - m_Id: 623894528
+    m_Localized: Yes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283136
+    m_Localized: No
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283137
+    m_Localized: Close
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283138
+    m_Localized: Buy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283139
+    m_Localized: Cat Village
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283140
+    m_Localized: Continue
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283141
+    m_Localized: Start
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283142
+    m_Localized: New Game
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283143
+    m_Localized: Start a new game?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283144
+    m_Localized: Sleep until morning?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283145
+    m_Localized: Tap to continue
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283146
+    m_Localized: Seed Shop
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283147
+    m_Localized: Barn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283148
+    m_Localized: Deliver
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283149
+    m_Localized: Restored!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283150
+    m_Localized: Kitchen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283151
+    m_Localized: Cook
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283152
+    m_Localized: Eat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283153
+    m_Localized: Workers
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283154
+    m_Localized: Take
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283155
+    m_Localized: Almanac
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283156
+    m_Localized: Enter
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283157
+    m_Localized: Today only
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283158
+    m_Localized: 1st
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283159
+    m_Localized: 2nd
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283160
+    m_Localized: 3rd
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283161
+    m_Localized: 4th
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283162
+    m_Localized: Claim
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283163
+    m_Localized: Claimed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283164
+    m_Localized: ???
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283165
+    m_Localized: Day off
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283166
+    m_Localized: Worked
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283167
+    m_Localized: No coins
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283168
+    m_Localized: No barn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283169
+    m_Localized: Box full
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283170
+    m_Localized: Furniture
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283171
+    m_Localized: Craft
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283172
+    m_Localized: Make
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283173
+    m_Localized: You
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283174
+    m_Localized: Pick an entry
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283175
+    m_Localized: Nothing to enter
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283176
+    m_Localized: Hearts {0}/{1}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283177
+    m_Localized: Friendship {0}/{1}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283178
+    m_Localized: Bag is full
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283179
+    m_Localized: Nothing to ship
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283180
+    m_Localized: Out of season
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283181
+    m_Localized: Caught a fish!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283182
+    m_Localized: It got away
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283183
+    m_Localized: Delivered!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283184
+    m_Localized: Nothing to deliver
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283185
+    m_Localized: Barn restored!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283186
+    m_Localized: Cooked!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283187
+    m_Localized: Yum! Speed up
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283188
+    m_Localized: Already ate today
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283189
+    m_Localized: Tap again to eat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283190
+    m_Localized: Starts tomorrow
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283191
+    m_Localized: Can't place here
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283192
+    m_Localized: Bought!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283193
+    m_Localized: Crafted!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283194
+    m_Localized: Tap again to expand
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283195
+    m_Localized: Home expanded!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283196
+    m_Localized: It looks hungry
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283197
+    m_Localized: New friend!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283198
+    m_Localized: New friend! At home
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283199
+    m_Localized: Already fed today
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283200
+    m_Localized: It won't eat that
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283201
+    m_Localized: Sulking. Feed it
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283202
+    m_Localized: Follows you now
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283203
+    m_Localized: Stays home now
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283204
+    m_Localized: Got a keepsake!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283205
+    m_Localized: Fair is over
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283206
+    m_Localized: Not enough tickets
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283207
+    m_Localized: Shipped {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283208
+    m_Localized: Got {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283209
+    m_Localized: It likes that! {0}/{1}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283210
+    m_Localized: Nom! Hearts {0}/{1}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283211
+    m_Localized: Hearts {0}/{1}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283212
+    m_Localized: 'New: {0}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283213
+    m_Localized: 'New: {0} +{1}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283214
+    m_Localized: 'Next fair: {0}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283215
+    m_Localized: Opens at {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283216
+    m_Localized: '{0} tomorrow'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283217
+    m_Localized: Spring
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283218
+    m_Localized: Summer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283219
+    m_Localized: Autumn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283220
+    m_Localized: Winter
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283221
+    m_Localized: '{0} {1}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283222
+    m_Localized: '{0}  {1}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283223
+    m_Localized: '{0}, Year {1}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283224
+    m_Localized: While you were away
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283225
+    m_Localized: Fell asleep at {0}.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283226
+    m_Localized: Dozed off. A neighbor carried you home.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283227
+    m_Localized: 1 day passed.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283228
+    m_Localized: '{0} days passed.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283229
+    m_Localized: '{0} has come.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283230
+    m_Localized: '{0}: {1}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283231
+    m_Localized: Harvested
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283232
+    m_Localized: Crops grew
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283233
+    m_Localized: Out of season
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283234
+    m_Localized: Barn restored!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283235
+    m_Localized: Collected
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283236
+    m_Localized: Workers brought
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283237
+    m_Localized: Wages
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283238
+    m_Localized: Skipped (no coins)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283239
+    m_Localized: Fish caught
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283240
+    m_Localized: Shipped
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283241
+    m_Localized: Earned
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283242
+    m_Localized: Foraged
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283243
+    m_Localized: Friendship {0} / {1}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283244
+    m_Localized: Friendship {0}+
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283245
+    m_Localized: Box {0}/{1}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283246
+    m_Localized: x{0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283247
+    m_Localized: Settings
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283248
+    m_Localized: Language
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283249
+    m_Localized: English
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283250
+    m_Localized: Mochi
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283251
+    m_Localized: Mmm... is it snack time yet?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283252
+    m_Localized: Yawn. Nice day for a nap.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283253
+    m_Localized: Oh, it's you. Got any snacks?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283254
+    m_Localized: The sun is warm right here.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283255
+    m_Localized: I saved you a spot in the sun.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283256
+    m_Localized: Your farm smells delicious.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283257
+    m_Localized: Let's share a snack sometime.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283258
+    m_Localized: I nap better when you visit.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283259
+    m_Localized: I baked extra, just for you.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283260
+    m_Localized: Stay a while. No rush at all.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283261
+    m_Localized: You're my favorite snack buddy.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283262
+    m_Localized: Best friends share the last bite.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283263
+    m_Localized: Oh, thanks. I'll nibble on it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283264
+    m_Localized: Yum! That hits the spot.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283265
+    m_Localized: My favorite! My tummy loves you!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283266
+    m_Localized: Nabi
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283267
+    m_Localized: Ooh, who are you? What's that?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283268
+    m_Localized: Did you see something move?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283269
+    m_Localized: Hi again! Found any boxes?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283270
+    m_Localized: I chased a leaf all morning.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283271
+    m_Localized: Want to see my best box?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283272
+    m_Localized: Tell me what's in your bag!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283273
+    m_Localized: I hid a toy. Bet you can't find it!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283274
+    m_Localized: Let's explore after work.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283275
+    m_Localized: You always bring the fun!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283276
+    m_Localized: I saved the red dot for you.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283277
+    m_Localized: Best pals forever! Tag, you're it!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283278
+    m_Localized: Every day's an adventure with you.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283279
+    m_Localized: Huh, neat. What does it do?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283280
+    m_Localized: Ooh, I like this one!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283281
+    m_Localized: Wheee! You're the best!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283282
+    m_Localized: Kkami
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283283
+    m_Localized: ...Do I know you?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283284
+    m_Localized: Hmph. Don't stand so close.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283285
+    m_Localized: You again. Fine.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283286
+    m_Localized: I'm busy. Sort of.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283287
+    m_Localized: The view is good up high. I guess.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283288
+    m_Localized: You're not so bad. For a stranger.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283289
+    m_Localized: I wasn't waiting for you. Really.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283290
+    m_Localized: Sit if you want. I don't mind.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283291
+    m_Localized: Come see the view with me.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283292
+    m_Localized: I... kept this spot for you.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283293
+    m_Localized: Don't tell anyone, but I like you.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283294
+    m_Localized: You're my friend. Hmph. There.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283295
+    m_Localized: ...Thanks. I suppose.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283296
+    m_Localized: Hm. Not bad at all.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283297
+    m_Localized: This... H-how did you know?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283298
+    m_Localized: Sprout Fair
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283299
+    m_Localized: Fish Fair
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283300
+    m_Localized: Acorn Fair
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283301
+    m_Localized: Snow Feast
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283302
+    m_Localized: Crops
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283303
+    m_Localized: Fish
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283304
+    m_Localized: Forage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283305
+    m_Localized: Ranch
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283306
+    m_Localized: Dishes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283307
+    m_Localized: Furniture
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283308
+    m_Localized: Pets
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283309
+    m_Localized: Neighbors
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283310
+    m_Localized: Water
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283311
+    m_Localized: Animals
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283312
+    m_Localized: Gather
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283313
+    m_Localized: Hoe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283314
+    m_Localized: Watering Can
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283315
+    m_Localized: Catnip Seeds
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283316
+    m_Localized: Carrot Seeds
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283317
+    m_Localized: Pumpkin Seeds
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283318
+    m_Localized: Catnip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283319
+    m_Localized: Carrot
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283320
+    m_Localized: Pumpkin
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283321
+    m_Localized: Tomato Seeds
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283322
+    m_Localized: Radish Seeds
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283323
+    m_Localized: Cabbage Seeds
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283324
+    m_Localized: Tomato
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283325
+    m_Localized: Radish
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283326
+    m_Localized: Cabbage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283327
+    m_Localized: Fishing Rod
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283328
+    m_Localized: Minnow
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283329
+    m_Localized: Carp
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283330
+    m_Localized: Catfish
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283331
+    m_Localized: Trout
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283332
+    m_Localized: Smelt
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283333
+    m_Localized: Dandelion
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283334
+    m_Localized: Clover
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283335
+    m_Localized: Berry
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283336
+    m_Localized: Acorn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283337
+    m_Localized: Mushroom
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283338
+    m_Localized: Pinecone
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283339
+    m_Localized: Egg
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283340
+    m_Localized: Milk
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283341
+    m_Localized: Fish Skewer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283342
+    m_Localized: Salad
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283343
+    m_Localized: Hot Pot
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283344
+    m_Localized: Pudding
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283345
+    m_Localized: Catnip Cookie
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283346
+    m_Localized: Carrot Cake
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283347
+    m_Localized: Chair
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283348
+    m_Localized: Table
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283349
+    m_Localized: Rug
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283350
+    m_Localized: Plant Pot
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283351
+    m_Localized: Catnip Pillow
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283352
+    m_Localized: Fish Tank
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283353
+    m_Localized: Pumpkin Lamp
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283354
+    m_Localized: Pine Tree
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283355
+    m_Localized: Trophy Crops
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283356
+    m_Localized: Trophy Fish
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283357
+    m_Localized: Trophy Forage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283358
+    m_Localized: Trophy Ranch
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283359
+    m_Localized: Trophy Dishes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283360
+    m_Localized: Trophy Furniture
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283361
+    m_Localized: Trophy Pets
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283362
+    m_Localized: Trophy Residents
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283363
+    m_Localized: Tulip Vase
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283364
+    m_Localized: Flower Arch
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283365
+    m_Localized: Shell Chime
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283366
+    m_Localized: Fish Flag
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283367
+    m_Localized: Acorn Basket
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283368
+    m_Localized: Leaf Lamp
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283369
+    m_Localized: Ice Lantern
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283370
+    m_Localized: Snow Cat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283371
+    m_Localized: Sparrow
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283372
+    m_Localized: Squirrel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283373
+    m_Localized: Otter
+    m_Metadata:
+      m_Items: []
+  references:
+    version: 2
+    RefIds: []

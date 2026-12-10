@@ -23,7 +23,7 @@ namespace CatGames.CatVillage.Editor.Tests
         {
             DaySummary summary = CreateAway(2);
 
-            string title = DaySummaryFormatter.FormatTitle(summary, DaysPerSeason);
+            string title = DaySummaryFormatter.FormatTitle(TestStrings.English(), summary, DaysPerSeason);
 
             // 평소의 제목("Spring 3, Year 1")과 달리 날짜가 들어가지 않는다.
             Assert.AreEqual("While you were away", title);
@@ -34,7 +34,7 @@ namespace CatGames.CatVillage.Editor.Tests
         {
             DaySummary summary = CreateAway(1);
 
-            Assert.AreEqual("1 day passed.", DaySummaryFormatter.FormatBody(summary, DisplayStepMinutes));
+            Assert.AreEqual("1 day passed.", DaySummaryFormatter.FormatBody(TestStrings.English(), summary, DisplayStepMinutes));
         }
 
         [Test]
@@ -42,7 +42,7 @@ namespace CatGames.CatVillage.Editor.Tests
         {
             DaySummary summary = CreateAway(3);
 
-            Assert.AreEqual("3 days passed.", DaySummaryFormatter.FormatBody(summary, DisplayStepMinutes));
+            Assert.AreEqual("3 days passed.", DaySummaryFormatter.FormatBody(TestStrings.English(), summary, DisplayStepMinutes));
         }
 
         [Test]
@@ -55,7 +55,7 @@ namespace CatGames.CatVillage.Editor.Tests
 
             Assert.AreEqual(
                 "2 days passed.\nCrops grew: 3\nShipped: 5\nEarned: 205",
-                DaySummaryFormatter.FormatBody(summary, DisplayStepMinutes));
+                DaySummaryFormatter.FormatBody(TestStrings.English(), summary, DisplayStepMinutes));
         }
 
         [Test]
@@ -64,7 +64,7 @@ namespace CatGames.CatVillage.Editor.Tests
             DaySummary summary = CreateAway(2);
             Assert.IsTrue(summary.WasForced, "준비: 그동안 정산은 강제 취침으로 표시된다");
 
-            string body = DaySummaryFormatter.FormatBody(summary, DisplayStepMinutes);
+            string body = DaySummaryFormatter.FormatBody(TestStrings.English(), summary, DisplayStepMinutes);
 
             // 강제 취침의 문구도 잠든 시각도 그동안 화면에는 나오지 않는다.
             StringAssert.DoesNotContain("neighbor", body);
@@ -82,7 +82,7 @@ namespace CatGames.CatVillage.Editor.Tests
 
             Assert.AreEqual(
                 "Fell asleep at 22:00.\nHarvested: 1\nCrops grew: 2\nShipped: 3\nEarned: 75",
-                DaySummaryFormatter.FormatBody(summary, DisplayStepMinutes));
+                DaySummaryFormatter.FormatBody(TestStrings.English(), summary, DisplayStepMinutes));
         }
 
         private static DaySummary CreateAway(int awayDays)

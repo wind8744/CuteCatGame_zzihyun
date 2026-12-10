@@ -3,10 +3,13 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using UnityEditor;
+using UnityEditor.Events;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.Events;
 using UnityEngine.InputSystem.UI;
+using UnityEngine.Localization.Components;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
 using UnityEngine.Tilemaps;
@@ -59,12 +62,14 @@ namespace CatGames.CatVillage.Editor
 
         // 재화 표시: 시계 판의 오른변에서 이만큼 떨어진 판 위에 동전 그림과 숫자를 왼쪽부터 놓는다.
         // 숫자의 폭은 여섯 자리(재화의 상한)가 들어가는 값이다.
+        // M10a S6: Jua 의 숫자는 LiberationSans 보다 넓어 48pt "444444" 가 180.9 다 (172 에는 안 든다). 판의 폭(260)과 톱니의 자리는 그대로 두고
+        // 숫자 칸을 동전 그림 쪽으로 6 당겨(80 -> 74, 그림의 오른변 70 과 틈 4) 폭을 186 으로 넓힌다. 오른변은 판의 오른변(260)과 같다.
         private const float CoinsGap = 16f;
         private const float CoinsWidth = 260f;
         private const float CoinIconInset = 14f;
         private const float CoinIconSize = 56f;
-        private const float CoinsLabelInset = 80f;
-        private const float CoinsLabelWidth = 172f;
+        private const float CoinsLabelInset = 74f;
+        private const float CoinsLabelWidth = 186f;
         private const float CoinsLabelHeight = 72f;
         private const float CoinsFontSize = 48f;
 
@@ -150,10 +155,12 @@ namespace CatGames.CatVillage.Editor
         private const float KitchenSlotHeight = 100f;
         private const float KitchenIngredientIconX = -40f;
         private const float KitchenIngredientIconSize = 60f;
-        private const float KitchenCountX = 32f;
-        private const float KitchenCountWidth = 76f;
+        // M10a S6: Jua 의 36pt "44/4" 는 85.1 이라 76 에 들지 않는다. 칸(140)은 이웃 칸과 맞닿고 요리 버튼도 붙어 있어 넓힐 수 있는 것은
+        // 그림(-70..-10)과의 틈 4 -> 2 뿐이다 (왼변 -6 -> -8, 폭 78). 그래서 두 언어 공통으로 32pt 로 내린다 (75.6).
+        private const float KitchenCountX = 31f;
+        private const float KitchenCountWidth = 78f;
         private const float KitchenCountHeight = 60f;
-        private const float KitchenCountFontSize = 36f;
+        private const float KitchenCountFontSize = 32f;
         private const string KitchenEmptyCount = "0/0";
         private const float KitchenCookX = 198f;
         private const float KitchenCookWidth = 152f;
@@ -179,10 +186,12 @@ namespace CatGames.CatVillage.Editor
         private const float FurnitureCostHeight = 100f;
         private const float FurnitureCostIconX = -50f;
         private const float FurnitureCostIconSize = 60f;
-        private const float FurnitureCostLabelX = 32f;
-        private const float FurnitureCostLabelWidth = 96f;
+        // M10a S6: Jua 의 36pt "44/44" 는 107.7 이라 96 에 들지 않는다. 값 칸(160) 안에서 그림(-80..-20)의 오른쪽에 남는 것은 100 이고
+        // 그것도 모자란다. 왼변을 그림과의 틈 2 까지(-16 -> -18, 폭 98) 넓히고 두 언어 공통으로 32pt 로 내린다 (95.7).
+        private const float FurnitureCostLabelX = 31f;
+        private const float FurnitureCostLabelWidth = 98f;
         private const float FurnitureCostLabelHeight = 60f;
-        private const float FurnitureCostFontSize = 36f;
+        private const float FurnitureCostFontSize = 32f;
         private const float FurnitureOrderX = 300f;
         private const float FurnitureOrderWidth = 200f;
         private const float FurnitureOrderHeight = 110f;
@@ -195,7 +204,6 @@ namespace CatGames.CatVillage.Editor
         private const string AlmanacTabNamePrefix = "Tab";
         private const string AlmanacCellNamePrefix = "Cell";
         private const string AlmanacMarkNamePrefix = "Mark";
-        private const string AlmanacTitleText = "Almanac";
         private const string AlmanacEmptyProgress = "0/0";
         private const string AlmanacTabText = "Tab";
         private const string AlmanacUnknownName = "???";
@@ -254,10 +262,7 @@ namespace CatGames.CatVillage.Editor
         private const string FestivalEmptyCount = "x0";
         private const string FestivalEmptyReward = "+0";
         private const string FestivalHintText = "Pick an entry";
-        private const string FestivalEnterText = "Enter";
-        private const string FestivalBuyText = "Buy";
         private const string FestivalPlayerName = "You";
-        private const string FestivalFooterText = "Today only";
         private const float FestivalHeaderFontSize = 56f;
         private const float FestivalTextFontSize = 40f;
         private const float FestivalCountFontSize = 32f;
@@ -336,6 +341,29 @@ namespace CatGames.CatVillage.Editor
         // 축제의 깃발: 먹은 표시의 왼변에서 이만큼 떨어진 같은 크기의 판 위에 그림 하나를 놓는다.
         private const float FestivalGap = 16f;
 
+        // 설정 톱니: 재화 표시의 오른쪽 옆에 같은 높이로 놓이는 그림 하나(84 × 84)다. Game 의 UI_Hud 와 Title 의 UI_TitleScreen 이 같은 앵커·같은 좌표를 쓴다.
+        // x 는 화면의 가운데에서 톱니의 왼변까지의 거리다 (시계 반폭 + 틈 + 재화 폭 + 틈 = 552). 모서리가 아니라 위 가운데에 두는 까닭: 19.5:9 화면의 세이프 인셋.
+        // 누르는 영역은 그림보다 사방으로 SettingsHitPadding 만큼 넓다 (120 × 120, 핫바의 칸과 같다. S0 실측: 그림 밖 17 은 맞고 19 는 빗나간다).
+        private const string SettingsGearName = "Settings";
+        private const string SettingsPanelName = "UI_Settings";
+        private const float SettingsGap = 16f;
+        private const float SettingsHitPadding = 18f;
+
+        // 설정 창. 가게 창과 같은 틀(960 × 540, 아랫변은 안내의 윗변 위)이다. 창 안의 좌표는 창의 가운데가 원점이다:
+        // 머리줄(y ShopHeaderY)에 제목(-460..-140)과 Close(220..460), 그 아래 언어 줄의 글자(y 60)와 버튼 둘(y -60, 300 × 110, 가운데에서 양쪽으로 170).
+        private const float SettingsTitleX = -300f;
+        private const float SettingsTitleWidth = 320f;
+        private const float SettingsHeaderHeight = 96f;
+        private const float SettingsCloseX = 340f;
+        private const float SettingsCloseWidth = 240f;
+        private const float SettingsLanguageLabelY = 60f;
+        private const float SettingsLanguageLabelWidth = 300f;
+        private const float SettingsLanguageLabelFontSize = 48f;
+        private const float SettingsLanguageButtonY = -60f;
+        private const float SettingsLanguageButtonPitch = 340f;
+        private const float SettingsLanguageButtonWidth = 300f;
+        private const float SettingsLanguageButtonHeight = 110f;
+
         // 일꾼 창. 가게 창과 같은 아랫변과 높이(ShopWindowHeight)고 폭만 넓다. 머리줄의 y 는 ShopHeaderY, 줄의 y 는 ShopFirstRowY 에서 ShopRowPitch 씩이다.
         // 창 안의 좌표는 창의 가운데가 원점이다 (반폭 770): 머리줄에 왼쪽부터 제목(-750..-450), 맡길 수 있는 호감도(-430..-140), 상자의 수(-115..155), Take(175..355), Close(530..750).
         // 줄(-750..750) 안의 좌표는 줄의 가운데가 원점이다: 일의 이름(-745..-535), 동전(-523..-467), 일당(-460..-360), 주민의 버튼 셋(-345..-115, -95..135, 155..385), 상태(465..695).
@@ -409,6 +437,7 @@ namespace CatGames.CatVillage.Editor
         private const float SummaryBodyHeight = 610f;
         private const float SummaryHintY = -385f;
         private const string ResidentNamePrefix = "Resident_";
+        private const string LanguageButtonNamePrefix = "LanguageButton";
 
         internal static void BuildBootScene()
         {
@@ -427,6 +456,7 @@ namespace CatGames.CatVillage.Editor
         {
             Scene scene = OpenScene(SceneNames.Title);
             Sprite catSprite = LoadRequiredAsset<Sprite>(PlaceholderArt.CatSpritePath);
+            Sprite gearSprite = PlaceholderArt.BuildGearIcon();
             RemoveRoot(scene, "UI_TitleScreen");
             RemoveRoot(scene, "EventSystem");
 
@@ -445,24 +475,34 @@ namespace CatGames.CatVillage.Editor
             Place(cat.rectTransform, new Vector2(0f, 190f), new Vector2(288f, 288f));
 
             var titleColor = new Color32(92, 64, 51, 255);
-            CreateText(canvasObject.transform, "Title", "Cat Village", 150f, titleColor,
+            CreateLocalizedText(canvasObject.transform, "Title", TextKeys.TitleGame, 150f, titleColor,
                 new Vector2(0f, -70f), new Vector2(1400f, 200f));
 
-            Button continueButton = CreateButton(canvasObject.transform, "ContinueButton", "Continue",
+            Button continueButton = CreateLocalizedButton(canvasObject.transform, "ContinueButton", TextKeys.TitleContinue,
                 new Vector2(0f, -230f), new Vector2(520f, 110f));
-            Button newGameButton = CreateButton(canvasObject.transform, "NewGameButton", "Start",
+
+            // 새 게임 버튼의 글자는 TitleScreen 이 쓴다. 씬에는 견본만 굽고 바인딩을 붙이지 않는다.
+            Button newGameButton = CreateButton(
+                canvasObject.transform, "NewGameButton", PlaceholderStrings.English(TextKeys.TitleStart),
                 new Vector2(0f, -370f), new Vector2(520f, 110f));
-            ModalPanel confirm = CreateConfirmPanel(canvasObject.transform, "UI_NewGameConfirm", "Start a new game?");
+
+            // 톱니는 두 확인 창과 설정 창의 Blocker 보다 앞에 둔다 (창이 떠 있는 동안 Blocker 가 톱니를 가린다).
+            Button settingsButton = CreateSettingsGear(canvasObject.transform, gearSprite, false);
+            ModalPanel confirm = CreateConfirmPanel(canvasObject.transform, "UI_NewGameConfirm", TextKeys.TitleConfirmNew);
+            SettingsPanel settingsPanel = CreateSettings(canvasObject.transform);
 
             var titleScreen = canvasObject.AddComponent<TitleScreen>();
             SetObject(titleScreen, "_continueButton", continueButton);
             SetObject(titleScreen, "_newGameButton", newGameButton);
             SetObject(titleScreen, "_newGameLabel", newGameButton.GetComponentInChildren<TextMeshProUGUI>(true));
             SetObject(titleScreen, "_confirm", confirm);
+            SetObject(titleScreen, "_settingsButton", settingsButton);
+            SetObject(titleScreen, "_settingsPanel", settingsPanel);
 
             continueButton.gameObject.SetActive(false);
 
             CreateEventSystem();
+            ApplyLocalizedFonts(scene);
             SaveScene(scene);
         }
 
@@ -493,6 +533,7 @@ namespace CatGames.CatVillage.Editor
             FestivalSettings festivalSettings = LoadRequiredAsset<FestivalSettings>(PlaceholderFestival.SettingsPath);
             Sprite ticketSprite = LoadRequiredAsset<Sprite>(PlaceholderFestival.TicketIconPath);
             Sprite festivalSprite = LoadRequiredAsset<Sprite>(PlaceholderFestival.FestivalIconPath);
+            Sprite gearSprite = PlaceholderArt.BuildGearIcon();
 
             // 계절의 타일은 봄, 여름, 가을, 겨울 순이다 (Season 의 번호가 배열의 자리다).
             var grassTiles = new List<Object>();
@@ -675,6 +716,7 @@ namespace CatGames.CatVillage.Editor
             // 가구 창도 같은 자리다 (함께 뜨지 않는다). 일꾼 창 다음, 안내 앞에 둔다.
             // 도감 창도 같은 자리다 (함께 뜨지 않는다). 가구 창 다음, 안내 앞에 둔다.
             // 축제 창도 같은 자리다 (함께 뜨지 않는다). 도감 창 다음, 안내 앞에 둔다.
+            // 설정 톱니는 축제의 깃발 다음, 핫바 앞이다. 설정 창도 같은 자리다 (함께 뜨지 않는다). 축제 창 다음, 안내 앞에 둔다.
             // 대사 창은 안내 위다: 화면 전체의 버튼이 핫바와 월드 탭을 가로챈다.
             GameObject hud = CreateCanvas("UI_Hud", FaderSortingOrder);
             RawImage weatherPattern = CreateWeatherOverlay(hud.transform, rainOverlay);
@@ -683,6 +725,7 @@ namespace CatGames.CatVillage.Editor
             CreateCoins(hud.transform, coinSprite);
             CreateFed(hud.transform, fedSprite);
             CreateFestivalFlag(hud.transform, festivalSprite);
+            CreateSettingsGear(hud.transform, gearSprite, true);
             CreateHotbar(hud.transform, catalog);
             ShopPanel shop = CreateShop(hud.transform, catalog, coinSprite, seasons);
             QuestBoardPanel questBoard = CreateQuestBoard(hud.transform, coinSprite);
@@ -691,6 +734,7 @@ namespace CatGames.CatVillage.Editor
             FurniturePanel furniture = CreateFurniture(hud.transform, coinSprite);
             AlmanacPanel almanacPanel = CreateAlmanac(hud.transform);
             FestivalPanel festivalPanel = CreateFestival(hud.transform, ticketSprite);
+            SettingsPanel settingsPanel = CreateSettings(hud.transform);
             CreateNotice(hud.transform, gameSettings, festivalSettings);
             ModalPanel dialogue = CreateDialoguePanel(hud.transform, "UI_Dialogue");
 
@@ -702,7 +746,7 @@ namespace CatGames.CatVillage.Editor
             faderGroup.interactable = false;
             var fader = faderImage.gameObject.AddComponent<ScreenFader>();
 
-            ModalPanel sleepConfirm = CreateConfirmPanel(hud.transform, "UI_SleepConfirm", "Sleep until morning?");
+            ModalPanel sleepConfirm = CreateConfirmPanel(hud.transform, "UI_SleepConfirm", TextKeys.SleepConfirm);
             ModalPanel daySummary = CreateSummaryPanel(hud.transform, "UI_DaySummary");
 
             SetObject(worldController, "_world", world);
@@ -768,6 +812,7 @@ namespace CatGames.CatVillage.Editor
             SetObject(dayCycle, "_decor", decor);
             SetObject(dayCycle, "_almanac", almanac);
             SetObject(dayCycle, "_festival", festival);
+            SetObject(dayCycle, "_settingsPanel", settingsPanel);
 
             SetObject(questController, "_quest", quest);
             SetObject(questController, "_inventory", inventory);
@@ -850,6 +895,7 @@ namespace CatGames.CatVillage.Editor
             SetObjectArray(forage, "_spotRenderers", spotRenderers);
 
             CreateEventSystem();
+            ApplyLocalizedFonts(scene);
             SaveScene(scene);
         }
 
@@ -1187,6 +1233,37 @@ namespace CatGames.CatVillage.Editor
             return hud;
         }
 
+        // 재화 표시의 오른쪽 옆에 같은 높이로 놓이는 설정 톱니. 그림 하나가 곧 버튼이다 (Image + Button). 글자가 없다.
+        // Game 의 것은 SettingsButton 이 눌림을 버스에 싣고, Title 의 것은 TitleScreen 이 onClick 을 쌍으로 건다 (이 함수는 연결하지 않는다).
+        // 누르는 영역은 raycastPadding 으로만 넓힌다 (그림의 크기는 그대로).
+        private static Button CreateSettingsGear(Transform parent, Sprite gearSprite, bool isPublisher)
+        {
+            Image image = CreateImage(parent, SettingsGearName, Color.white);
+            image.sprite = gearSprite;
+            image.preserveAspect = true;
+            image.raycastTarget = true;
+            image.raycastPadding = new Vector4(
+                -SettingsHitPadding, -SettingsHitPadding, -SettingsHitPadding, -SettingsHitPadding);
+
+            // 앵커는 시계와 같은 위 가운데고, 피벗은 그림의 왼쪽 위다. 그래서 x 가 화면의 가운데에서 그림의 왼변까지의 거리다.
+            var topCenter = new Vector2(0.5f, 1f);
+            RectTransform rect = image.rectTransform;
+            rect.anchorMin = topCenter;
+            rect.anchorMax = topCenter;
+            rect.pivot = new Vector2(0f, 1f);
+            rect.anchoredPosition = new Vector2(ClockWidth * 0.5f + CoinsGap + CoinsWidth + SettingsGap, -HudTopMargin);
+            rect.sizeDelta = new Vector2(HudPlateHeight, HudPlateHeight);
+
+            var button = image.gameObject.AddComponent<Button>();
+            button.targetGraphic = image;
+            if (isPublisher)
+            {
+                image.gameObject.AddComponent<SettingsButton>();
+            }
+
+            return button;
+        }
+
         // 시계의 오른쪽 옆에 같은 높이로 놓이는 재화 표시. 반투명 판 위에 동전 그림과 숫자를 얹는다. 어느 것도 탭을 가리지 않는다.
         // 씬에 저장되는 글자는 새 게임의 재화 "0" 이다. 값은 플레이 중에 버스로 온다.
         private static CoinsHud CreateCoins(Transform parent, Sprite coinSprite)
@@ -1327,7 +1404,7 @@ namespace CatGames.CatVillage.Editor
                 window.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, noticeTop + ShopWindowGap),
                 new Vector2(ShopWindowWidth, ShopWindowHeight));
 
-            CreateText(window.transform, "Title", "Seed Shop", 56f, textColor,
+            CreateLocalizedText(window.transform, "Title", TextKeys.ShopTitle, 56f, textColor,
                 new Vector2(-300f, ShopHeaderY), new Vector2(320f, 96f));
 
             var coinsObject = new GameObject("Coins", typeof(RectTransform));
@@ -1337,7 +1414,7 @@ namespace CatGames.CatVillage.Editor
                 new Vector2(CoinsWidth, HudPlateHeight));
             TextMeshProUGUI coinsLabel = CreateCoinsContent(coinsObject.transform, coinSprite, textColor);
 
-            Button closeButton = CreateButton(window.transform, "CloseButton", "Close",
+            Button closeButton = CreateLocalizedButton(window.transform, "CloseButton", TextKeys.CommonClose,
                 new Vector2(340f, ShopHeaderY), new Vector2(240f, 96f));
 
             var rows = new List<Object>();
@@ -1367,7 +1444,7 @@ namespace CatGames.CatVillage.Editor
 
                 // 버튼의 바탕은 줄의 판과 다른 강조색이다 (CreateButton 의 바탕은 줄의 판과 같은 색이라 켜진 버튼이 보이지 않는다).
                 // 색 전환은 기본값이다. 값이 모자라 꺼진 버튼은 같은 색이 옅어져 켜진 버튼보다 흐리게 보인다.
-                Button buyButton = CreateButton(row.transform, "BuyButton", "Buy",
+                Button buyButton = CreateLocalizedButton(row.transform, "BuyButton", TextKeys.CommonBuy,
                     new Vector2(310f, 0f), new Vector2(260f, 110f));
                 buyButton.targetGraphic.color = new Color32(AccentRed, AccentGreen, AccentBlue, 255);
 
@@ -1422,10 +1499,10 @@ namespace CatGames.CatVillage.Editor
                 window.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, noticeTop + ShopWindowGap),
                 new Vector2(ShopWindowWidth, ShopWindowHeight));
 
-            CreateText(window.transform, "Title", "Barn", 56f, textColor,
+            CreateLocalizedText(window.transform, "Title", TextKeys.QuestTitle, 56f, textColor,
                 new Vector2(-300f, ShopHeaderY), new Vector2(320f, 96f));
 
-            Button closeButton = CreateButton(window.transform, "CloseButton", "Close",
+            Button closeButton = CreateLocalizedButton(window.transform, "CloseButton", TextKeys.CommonClose,
                 new Vector2(340f, ShopHeaderY), new Vector2(240f, 96f));
 
             var rows = new List<Object>();
@@ -1451,10 +1528,11 @@ namespace CatGames.CatVillage.Editor
 
             // Deliver 와 완수 표시는 같은 자리다. 완수하면 QuestBoardPanel 이 버튼을 끄고 글자를 켠다.
             var actionPosition = new Vector2(QuestLeftColumnX + QuestColumnPitch, QuestBottomRowY);
-            Button deliverButton = CreateButton(window.transform, "DeliverButton", "Deliver", actionPosition, cellSize);
+            Button deliverButton = CreateLocalizedButton(
+                window.transform, "DeliverButton", TextKeys.QuestDeliver, actionPosition, cellSize);
             deliverButton.targetGraphic.color = new Color32(AccentRed, AccentGreen, AccentBlue, 255);
 
-            TextMeshProUGUI status = CreateText(window.transform, "Status", "Restored!", QuestFontSize, textColor,
+            TextMeshProUGUI status = CreateLocalizedText(window.transform, "Status", TextKeys.QuestRestored, QuestFontSize, textColor,
                 actionPosition, cellSize);
             status.gameObject.SetActive(false);
 
@@ -1501,10 +1579,10 @@ namespace CatGames.CatVillage.Editor
                 window.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, noticeTop + ShopWindowGap),
                 new Vector2(KitchenWindowWidth, ShopWindowHeight));
 
-            CreateText(window.transform, "Title", "Kitchen", 56f, textColor,
+            CreateLocalizedText(window.transform, "Title", TextKeys.KitchenTitle, 56f, textColor,
                 new Vector2(KitchenTitleX, ShopHeaderY), new Vector2(320f, 96f));
 
-            Button closeButton = CreateButton(window.transform, "CloseButton", "Close",
+            Button closeButton = CreateLocalizedButton(window.transform, "CloseButton", TextKeys.CommonClose,
                 new Vector2(KitchenCloseX, ShopHeaderY), new Vector2(240f, 96f));
 
             // 재료 칸은 줄마다 셋씩 한 목록에 잇는다 (줄 * 한 줄의 칸 수 + 칸). KitchenPanel 이 이 번호로 찾는다.
@@ -1561,12 +1639,12 @@ namespace CatGames.CatVillage.Editor
                 }
 
                 // 버튼의 바탕은 가게의 Buy 와 같은 강조색이다. 재료가 모자라 꺼진 버튼은 같은 색이 옅어진다.
-                Button cookButton = CreateButton(row.transform, "CookButton", "Cook",
+                Button cookButton = CreateLocalizedButton(row.transform, "CookButton", TextKeys.KitchenCook,
                     new Vector2(KitchenCookX, 0f), new Vector2(KitchenCookWidth, KitchenCookHeight));
                 cookButton.targetGraphic.color = new Color32(AccentRed, AccentGreen, AccentBlue, 255);
 
                 // Eat 도 같은 강조색이고 같은 방식으로 옅어진다 (가방에 그 요리가 없거나 오늘 이미 먹었을 때).
-                Button eatButton = CreateButton(row.transform, "EatButton", "Eat",
+                Button eatButton = CreateLocalizedButton(row.transform, "EatButton", TextKeys.KitchenEat,
                     new Vector2(KitchenEatX, 0f), new Vector2(KitchenEatWidth, KitchenCookHeight));
                 eatButton.targetGraphic.color = new Color32(AccentRed, AccentGreen, AccentBlue, 255);
 
@@ -1626,7 +1704,7 @@ namespace CatGames.CatVillage.Editor
                 window.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, noticeTop + ShopWindowGap),
                 new Vector2(WorkWindowWidth, ShopWindowHeight));
 
-            CreateText(window.transform, "Title", "Workers", WorkTitleFontSize, textColor,
+            CreateLocalizedText(window.transform, "Title", TextKeys.WorkTitle, WorkTitleFontSize, textColor,
                 new Vector2(WorkTitleX, ShopHeaderY), new Vector2(WorkTitleWidth, WorkHeaderHeight));
 
             TextMeshProUGUI hint = CreateText(window.transform, "Hint", WorkSampleHint, WorkHintFontSize, textColor,
@@ -1641,10 +1719,10 @@ namespace CatGames.CatVillage.Editor
                 crateObject.transform, "Label", WorkSampleCrate, WorkCrateFontSize, textColor,
                 new Vector2(WorkCrateLabelX, ShopHeaderY), new Vector2(WorkCrateLabelWidth, WorkCrateLabelHeight));
 
-            Button takeButton = CreateButton(crateObject.transform, "TakeButton", "Take",
+            Button takeButton = CreateLocalizedButton(crateObject.transform, "TakeButton", TextKeys.WorkTake,
                 new Vector2(WorkTakeX, ShopHeaderY), new Vector2(WorkTakeWidth, WorkHeaderHeight));
 
-            Button closeButton = CreateButton(window.transform, "CloseButton", "Close",
+            Button closeButton = CreateLocalizedButton(window.transform, "CloseButton", TextKeys.CommonClose,
                 new Vector2(WorkCloseX, ShopHeaderY), new Vector2(WorkCloseWidth, WorkHeaderHeight));
 
             // 버튼은 줄마다 셋씩 한 목록에 잇는다 (줄 * 한 줄의 버튼 수 + 열). WorkPanel 이 이 번호로 찾는다.
@@ -1663,13 +1741,21 @@ namespace CatGames.CatVillage.Editor
                     new Vector2(WorkRowWidth, WorkRowHeight));
 
                 // 표에 없는 줄은 이름과 일당이 빈 채다 (검증이 표의 일을 줄 수만큼으로 묶는다).
-                string jobLabel = i < jobs.Length ? jobs[i].Label : string.Empty;
                 string wageLabel = i < jobs.Length
                     ? jobs[i].Wage.ToString(CultureInfo.InvariantCulture)
                     : string.Empty;
 
-                CreateText(row.transform, "Job", jobLabel, WorkRowFontSize, textColor,
-                    new Vector2(WorkJobX, 0f), new Vector2(WorkJobWidth, WorkJobHeight));
+                // 표에 없는 줄의 이름은 빈 채라 바인딩이 없다.
+                if (i < jobs.Length)
+                {
+                    CreateLocalizedText(row.transform, "Job", TextKeys.WorkJob(jobs[i].Job.ToString()), WorkRowFontSize, textColor,
+                        new Vector2(WorkJobX, 0f), new Vector2(WorkJobWidth, WorkJobHeight));
+                }
+                else
+                {
+                    CreateText(row.transform, "Job", string.Empty, WorkRowFontSize, textColor,
+                        new Vector2(WorkJobX, 0f), new Vector2(WorkJobWidth, WorkJobHeight));
+                }
 
                 // CreateImage 는 탭을 받는 채로 만든다. 끄지 않으면 동전 그림이 Blocker 대신 탭을 받는다.
                 Image coin = CreateImage(row.transform, "Coin", Color.white);
@@ -1785,7 +1871,7 @@ namespace CatGames.CatVillage.Editor
                 new Vector2(CoinsWidth, HudPlateHeight));
             TextMeshProUGUI coinsLabel = CreateCoinsContent(coinsObject.transform, coinSprite, textColor);
 
-            Button closeButton = CreateButton(window.transform, "CloseButton", "Close",
+            Button closeButton = CreateLocalizedButton(window.transform, "CloseButton", TextKeys.CommonClose,
                 new Vector2(KitchenCloseX, ShopHeaderY), new Vector2(240f, 96f));
 
             // 값 칸은 줄마다 셋씩 한 목록에 잇는다 (줄 * 한 줄의 칸 수 + 칸). FurniturePanel 이 이 번호로 찾는다.
@@ -1902,7 +1988,8 @@ namespace CatGames.CatVillage.Editor
                 window.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, noticeTop + ShopWindowGap),
                 new Vector2(KitchenWindowWidth, ShopWindowHeight));
 
-            TextMeshProUGUI title = CreateText(window.transform, "Title", AlmanacTitleText, AlmanacTitleFontSize, textColor,
+            TextMeshProUGUI title = CreateLocalizedText(
+                window.transform, "Title", TextKeys.AlmanacTitle, AlmanacTitleFontSize, textColor,
                 new Vector2(KitchenTitleX, ShopHeaderY), new Vector2(AlmanacTitleWidth, AlmanacHeaderHeight));
 
             TextMeshProUGUI progress = CreateText(
@@ -1918,7 +2005,7 @@ namespace CatGames.CatVillage.Editor
             Button claimButton = CreateButton(window.transform, "ClaimButton", AlmanacClaimText,
                 new Vector2(AlmanacClaimX, ShopHeaderY), new Vector2(AlmanacButtonWidth, AlmanacHeaderHeight));
 
-            Button closeButton = CreateButton(window.transform, "CloseButton", "Close",
+            Button closeButton = CreateLocalizedButton(window.transform, "CloseButton", TextKeys.CommonClose,
                 new Vector2(KitchenCloseX, ShopHeaderY), new Vector2(AlmanacButtonWidth, AlmanacHeaderHeight));
 
             var tabButtons = new List<Object>();
@@ -2025,7 +2112,7 @@ namespace CatGames.CatVillage.Editor
             var plateColor = new Color32(255, 250, 240, 255);
             var selectedColor = new Color32(AccentRed, AccentGreen, AccentBlue, 255);
             var pickedColor = new Color32(184, 230, 196, 255);
-            string[] rankTexts = { "1st", "2nd", "3rd", "4th" };
+            string[] rankKeys = { TextKeys.FestivalRank1, TextKeys.FestivalRank2, TextKeys.FestivalRank3, TextKeys.FestivalRank4 };
 
             // 안내의 윗변. CreateNotice 가 안내를 놓는 자리와 같은 식이다.
             float noticeTop = HotbarBottomMargin + HotbarSlotSize + HotbarPadding * 2f + NoticeGap + NoticeHeight;
@@ -2069,7 +2156,7 @@ namespace CatGames.CatVillage.Editor
                 new Vector2(FestivalTicketsX, ShopHeaderY), new Vector2(FestivalTicketsWidth, FestivalHeaderHeight));
             tickets.alignment = TextAlignmentOptions.MidlineLeft;
 
-            Button closeButton = CreateButton(window.transform, "CloseButton", "Close",
+            Button closeButton = CreateLocalizedButton(window.transform, "CloseButton", TextKeys.CommonClose,
                 new Vector2(KitchenCloseX, ShopHeaderY), new Vector2(FestivalCloseWidth, FestivalHeaderHeight));
 
             // 출품 쪽: 칸 여섯, 힌트, Enter. 부모는 창과 같은 틀이라 자식의 좌표가 창의 좌표다.
@@ -2124,7 +2211,7 @@ namespace CatGames.CatVillage.Editor
             hint.alignment = TextAlignmentOptions.MidlineLeft;
 
             // 버튼의 바탕은 Buy 와 같은 강조색이다. 고른 칸이 없는 것이 기본이라 누를 수 없는 채로 저장한다.
-            Button enterButton = CreateButton(entryRootObject.transform, "EnterButton", FestivalEnterText,
+            Button enterButton = CreateLocalizedButton(entryRootObject.transform, "EnterButton", TextKeys.FestivalEnter,
                 new Vector2(FestivalEnterX, FestivalBottomY), new Vector2(FestivalEnterWidth, FestivalBottomHeight));
             enterButton.targetGraphic.color = selectedColor;
             enterButton.interactable = false;
@@ -2148,8 +2235,8 @@ namespace CatGames.CatVillage.Editor
                     new Vector2(FestivalResultWidth, FestivalResultHeight));
 
                 // 등수는 줄의 자리가 정한다. 주인이 넣지 않는다.
-                TextMeshProUGUI rank = CreateText(
-                    resultPlate.transform, "Rank", rankTexts[i], FestivalTextFontSize, textColor,
+                TextMeshProUGUI rank = CreateLocalizedText(
+                    resultPlate.transform, "Rank", rankKeys[i], FestivalTextFontSize, textColor,
                     new Vector2(FestivalRankX, 0f), new Vector2(FestivalRankWidth, FestivalLineHeight));
                 rank.alignment = TextAlignmentOptions.MidlineLeft;
 
@@ -2233,7 +2320,7 @@ namespace CatGames.CatVillage.Editor
                 cost.alignment = TextAlignmentOptions.MidlineLeft;
 
                 // 버튼의 바탕은 가게의 Buy 와 같은 강조색이다. 표가 모자란 것이 기본이라 누를 수 없는 채로 저장한다.
-                Button buyButton = CreateButton(prizeRow.transform, "BuyButton", FestivalBuyText,
+                Button buyButton = CreateLocalizedButton(prizeRow.transform, "BuyButton", TextKeys.CommonBuy,
                     new Vector2(FestivalBuyX, 0f), new Vector2(FestivalBuyWidth, FestivalBuyHeight));
                 buyButton.targetGraphic.color = selectedColor;
                 buyButton.interactable = false;
@@ -2245,7 +2332,7 @@ namespace CatGames.CatVillage.Editor
                 prizeButtons.Add(buyButton);
             }
 
-            CreateText(window.transform, "Footer", FestivalFooterText, FestivalTextFontSize, textColor,
+            CreateLocalizedText(window.transform, "Footer", TextKeys.FestivalFooter, FestivalTextFontSize, textColor,
                 new Vector2(FestivalPrizeX, FestivalBottomY), new Vector2(FestivalPrizeWidth, FestivalBottomHeight));
 
             SetObject(panel, "_content", contentObject);
@@ -2273,6 +2360,80 @@ namespace CatGames.CatVillage.Editor
             SetObjectArray(panel, "_prizeButtons", prizeButtons);
             SetColor(panel, "_plateColor", plateColor);
             SetColor(panel, "_selectedColor", selectedColor);
+            SetColor(panel, "_pickedColor", pickedColor);
+
+            contentObject.SetActive(false);
+            return panel;
+        }
+
+        // 설정 창. 가게 창과 같은 뼈대, 같은 자리, 같은 크기다 (두 씬이 같은 함수를 쓴다). UI_Settings 는 늘 켜져 있고 창의 내용인 Content 만 꺼진 채로 저장한다.
+        // 떠 있는 동안 Blocker 가 뒤의 탭을 막는다. 탭을 받는 것은 Blocker, Close 버튼, 언어 버튼 둘뿐이다. 소리 줄은 없다.
+        // 언어 버튼은 그 언어의 language.name 글자와 그 언어의 글꼴로 굽는다. 바인딩과 글꼴 컴포넌트를 붙이지 않는다 (어느 언어에서도 자기 표기로 남는다).
+        // 어느 칸이 고른 것인지는 창이 열릴 때와 언어가 바뀔 때 SettingsPanel 이 칠한다. 씬에는 모두 고르지 않은 색으로 저장한다.
+        private static SettingsPanel CreateSettings(Transform parent)
+        {
+            var textColor = new Color32(92, 64, 51, 255);
+            var plateColor = new Color32(255, 250, 240, 255);
+            var pickedColor = new Color32(184, 230, 196, 255);
+
+            // 안내의 윗변. CreateNotice 가 안내를 놓는 자리와 같은 식이다.
+            float noticeTop = HotbarBottomMargin + HotbarSlotSize + HotbarPadding * 2f + NoticeGap + NoticeHeight;
+
+            var settingsObject = new GameObject(SettingsPanelName, typeof(RectTransform));
+            settingsObject.transform.SetParent(parent, false);
+            Stretch((RectTransform)settingsObject.transform);
+            var panel = settingsObject.AddComponent<SettingsPanel>();
+
+            var contentObject = new GameObject("Content", typeof(RectTransform));
+            contentObject.transform.SetParent(settingsObject.transform, false);
+            Stretch((RectTransform)contentObject.transform);
+
+            Image blocker = CreateImage(contentObject.transform, "Blocker", new Color(0f, 0f, 0f, 0.5f));
+            Stretch(blocker.rectTransform);
+            blocker.raycastTarget = true;
+
+            Image window = CreateImage(contentObject.transform, "Window", new Color32(255, 236, 210, 255));
+            window.raycastTarget = false;
+            PlaceAt(
+                window.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, noticeTop + ShopWindowGap),
+                new Vector2(ShopWindowWidth, ShopWindowHeight));
+
+            CreateLocalizedText(window.transform, "Title", TextKeys.SettingsTitle, 56f, textColor,
+                new Vector2(SettingsTitleX, ShopHeaderY), new Vector2(SettingsTitleWidth, SettingsHeaderHeight));
+
+            Button closeButton = CreateLocalizedButton(window.transform, "CloseButton", TextKeys.CommonClose,
+                new Vector2(SettingsCloseX, ShopHeaderY), new Vector2(SettingsCloseWidth, SettingsHeaderHeight));
+
+            CreateLocalizedText(window.transform, "LanguageLabel", TextKeys.SettingsLanguage, SettingsLanguageLabelFontSize, textColor,
+                new Vector2(0f, SettingsLanguageLabelY), new Vector2(SettingsLanguageLabelWidth, SettingsHeaderHeight));
+
+            // 언어의 순서는 표를 만드는 목록의 순서다 (영어, 한국어). 버튼은 가운데에서 양쪽으로 놓인다.
+            PlaceholderStrings.LanguageSpec[] languages = PlaceholderStrings.CreateLanguages();
+            var buttons = new List<Object>();
+            var marks = new List<Object>();
+            var codes = new string[languages.Length];
+            for (int i = 0; i < languages.Length; i++)
+            {
+                float x = (i - (languages.Length - 1) * 0.5f) * SettingsLanguageButtonPitch;
+                Button button = CreateButton(
+                    window.transform, LanguageButtonNamePrefix + i, PlaceholderStrings.Text(languages[i].Code, TextKeys.LanguageName),
+                    new Vector2(x, SettingsLanguageButtonY), new Vector2(SettingsLanguageButtonWidth, SettingsLanguageButtonHeight));
+
+                // 글꼴은 그 언어의 것이다. 글꼴을 언어에 맞추는 단계(ApplyLocalizedFonts)는 이 버튼을 건드리지 않는다.
+                TextMeshProUGUI label = button.GetComponentInChildren<TextMeshProUGUI>(true);
+                label.font = LoadRequiredAsset<TMP_FontAsset>(languages[i].FontAssetPath);
+
+                buttons.Add(button);
+                marks.Add(button.targetGraphic);
+                codes[i] = languages[i].Code;
+            }
+
+            SetObject(panel, "_content", contentObject);
+            SetObject(panel, "_closeButton", closeButton);
+            SetObjectArray(panel, "_languageButtons", buttons);
+            SetStringArray(panel, "_localeCodes", codes);
+            SetObjectArray(panel, "_languageMarks", marks);
+            SetColor(panel, "_plateColor", plateColor);
             SetColor(panel, "_pickedColor", pickedColor);
 
             contentObject.SetActive(false);
@@ -2310,7 +2471,7 @@ namespace CatGames.CatVillage.Editor
         }
 
         // 예/아니오를 묻는 패널. 떠 있는 동안 Blocker 가 뒤의 월드 탭을 막는다. 씬에는 꺼진 채로 저장한다.
-        private static ModalPanel CreateConfirmPanel(Transform parent, string name, string bodyText)
+        private static ModalPanel CreateConfirmPanel(Transform parent, string name, string bodyKey)
         {
             var panelObject = new GameObject(name, typeof(RectTransform));
             panelObject.transform.SetParent(parent, false);
@@ -2324,13 +2485,13 @@ namespace CatGames.CatVillage.Editor
             Image window = CreateImage(panelObject.transform, "Window", new Color32(255, 236, 210, 255));
             Place(window.rectTransform, Vector2.zero, new Vector2(900f, 440f));
 
-            TextMeshProUGUI body = CreateText(window.transform, "Body", bodyText, 56f, new Color32(92, 64, 51, 255),
+            TextMeshProUGUI body = CreateLocalizedText(window.transform, "Body", bodyKey, 56f, new Color32(92, 64, 51, 255),
                 new Vector2(0f, 90f), new Vector2(800f, 160f));
             body.textWrappingMode = TextWrappingModes.Normal;
 
-            Button primaryButton = CreateButton(window.transform, "PrimaryButton", "Yes",
+            Button primaryButton = CreateLocalizedButton(window.transform, "PrimaryButton", TextKeys.CommonYes,
                 new Vector2(-190f, -110f), new Vector2(320f, 110f));
-            Button secondaryButton = CreateButton(window.transform, "SecondaryButton", "No",
+            Button secondaryButton = CreateLocalizedButton(window.transform, "SecondaryButton", TextKeys.CommonNo,
                 new Vector2(190f, -110f), new Vector2(320f, 110f));
 
             SetObject(panel, "_body", body);
@@ -2364,7 +2525,7 @@ namespace CatGames.CatVillage.Editor
                 panelObject.transform, "Body", "Fell asleep at 22:00.", SummaryBodyFontSize, Color.white,
                 new Vector2(0f, SummaryBodyY), new Vector2(1400f, SummaryBodyHeight));
             body.textWrappingMode = TextWrappingModes.Normal;
-            CreateText(panelObject.transform, "Hint", "Tap to continue", 44f, Color.white,
+            CreateLocalizedText(panelObject.transform, "Hint", TextKeys.SummaryHint, 44f, Color.white,
                 new Vector2(0f, SummaryHintY), new Vector2(1000f, 80f));
 
             SetObject(panel, "_title", title);
@@ -2433,6 +2594,73 @@ namespace CatGames.CatVillage.Editor
                 Vector2.zero, Vector2.zero);
             Stretch(text.rectTransform);
             return button;
+        }
+
+        // 글자가 표의 키로 정해진 라벨. 영어 글자를 구워 두고 LocalizeStringEvent 가 실행 중에 그 언어의 글자로 덮는다.
+        // 굽는 글자는 표의 영어와 같으므로 씬의 m_text 는 바인딩이 없을 때와 같다. 글자를 주인(런타임 컴포넌트)이 쓰는 라벨에는 쓰지 않는다.
+        private static TextMeshProUGUI CreateLocalizedText(
+            Transform parent, string name, string key, float fontSize, Color color, Vector2 position, Vector2 size)
+        {
+            TextMeshProUGUI text = CreateText(parent, name, PlaceholderStrings.English(key), fontSize, color, position, size);
+            BindLocalized(text, key);
+            return text;
+        }
+
+        // CreateButton 과 같고 라벨(Label)이 표의 키에 묶인다.
+        private static Button CreateLocalizedButton(
+            Transform parent, string name, string key, Vector2 position, Vector2 size)
+        {
+            Button button = CreateButton(parent, name, PlaceholderStrings.English(key), position, size);
+            BindLocalized(button.GetComponentInChildren<TextMeshProUGUI>(true), key);
+            return button;
+        }
+
+        // 라벨에 LocalizeStringEvent 를 붙이고 OnUpdateString 을 그 TMP_Text 의 text 에 잇는다. 편집 중에도 켜 둔다.
+        private static void BindLocalized(TextMeshProUGUI text, string key)
+        {
+            LocalizeStringEvent localized = text.gameObject.AddComponent<LocalizeStringEvent>();
+            localized.StringReference.SetReference(GameText.TableName, key);
+
+            // set_text 는 메서드 그룹 이름이 없어 이름으로 델리게이트를 만든다. 공개 멤버라 반사로 읽어도 된다.
+            var setText = (UnityAction<string>)Delegate.CreateDelegate(typeof(UnityAction<string>), text, "set_text");
+            UnityEventTools.AddPersistentListener(localized.OnUpdateString, setText);
+            localized.OnUpdateString.SetPersistentListenerState(
+                localized.OnUpdateString.GetPersistentEventCount() - 1, UnityEventCallState.EditorAndRuntime);
+        }
+
+        // 언어 버튼을 뺀 모든 TMP_Text 의 글꼴을 영어 사본으로 굽고 (같은 글리프·같은 수치라 영어 화면은 그대로다), 같은 라벨에 LocalizedFontAsset 을 붙인다.
+        // 글꼴 컴포넌트는 글자를 런타임이 쓰는 견본에도 붙는다 (글꼴은 어느 라벨이든 언어를 따라야 한다). 글자와 달리 주인과 서로 덮어쓰지 않는다.
+        private static void ApplyLocalizedFonts(Scene scene)
+        {
+            var english = LoadRequiredAsset<TMP_FontAsset>(PlaceholderFonts.EnglishAssetPath);
+            foreach (GameObject root in scene.GetRootGameObjects())
+            {
+                foreach (TMP_Text text in root.GetComponentsInChildren<TMP_Text>(true))
+                {
+                    if (IsLanguageButtonLabel(text))
+                    {
+                        continue;
+                    }
+
+                    text.font = english;
+
+                    var localizedFont = text.GetComponent<LocalizedFontAsset>();
+                    if (localizedFont == null)
+                    {
+                        localizedFont = text.gameObject.AddComponent<LocalizedFontAsset>();
+                    }
+
+                    localizedFont.AssetReference.SetReference(GameText.AssetTableName, GameText.FontKey);
+                }
+            }
+        }
+
+        // 설정 창의 언어 버튼 (이름이 LanguageButton 으로 시작하는 버튼의 글자)은 어느 언어에서도 자기 언어의 글자와 글꼴로 남는다.
+        // 글꼴은 CreateSettings 가 그 언어의 것으로 굽는다. 영어 사본으로도, 글꼴 컴포넌트로도 바꾸지 않는다.
+        private static bool IsLanguageButtonLabel(TMP_Text text)
+        {
+            Transform parent = text.transform.parent;
+            return parent != null && parent.name.StartsWith(LanguageButtonNamePrefix, StringComparison.Ordinal);
         }
 
         private static Image CreateImage(Transform parent, string name, Color color)

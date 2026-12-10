@@ -1,0 +1,984 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5b11a58205ec3474ca216360e9fa74a8, type: 3}
+  m_Name: GameText Shared Data
+  m_EditorClassIdentifier: Unity.Localization::UnityEngine.Localization.Tables.SharedTableData
+  m_TableCollectionName: GameText
+  m_TableCollectionNameGuidString: 88a30dc1e44d248fc9e2de332433fd79
+  m_Entries:
+  - m_Id: 623894528
+    m_Key: common.yes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283136
+    m_Key: common.no
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283137
+    m_Key: common.close
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283138
+    m_Key: common.buy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283139
+    m_Key: title.game
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283140
+    m_Key: title.continue
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283141
+    m_Key: title.start
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283142
+    m_Key: title.newGame
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283143
+    m_Key: title.confirmNew
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283144
+    m_Key: sleep.confirm
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283145
+    m_Key: summary.hint
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283146
+    m_Key: shop.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283147
+    m_Key: quest.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283148
+    m_Key: quest.deliver
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283149
+    m_Key: quest.restored
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283150
+    m_Key: kitchen.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283151
+    m_Key: kitchen.cook
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283152
+    m_Key: kitchen.eat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283153
+    m_Key: work.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283154
+    m_Key: work.take
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283155
+    m_Key: almanac.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283156
+    m_Key: festival.enter
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283157
+    m_Key: festival.footer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283158
+    m_Key: festival.rank.1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283159
+    m_Key: festival.rank.2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283160
+    m_Key: festival.rank.3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283161
+    m_Key: festival.rank.4
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283162
+    m_Key: almanac.claim
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283163
+    m_Key: almanac.claimed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283164
+    m_Key: almanac.unknown
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283165
+    m_Key: work.status.DayOff
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283166
+    m_Key: work.status.Worked
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283167
+    m_Key: work.status.Unpaid
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283168
+    m_Key: work.status.NoBarn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283169
+    m_Key: work.status.BoxFull
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283170
+    m_Key: furniture.shopTitle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283171
+    m_Key: furniture.craftTitle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283172
+    m_Key: furniture.make
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283173
+    m_Key: festival.you
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283174
+    m_Key: festival.hint.pick
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283175
+    m_Key: festival.hint.empty
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283176
+    m_Key: almanac.hearts
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283177
+    m_Key: almanac.friendship
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283178
+    m_Key: notice.bagFull
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283179
+    m_Key: notice.nothingToShip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283180
+    m_Key: notice.outOfSeason
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283181
+    m_Key: notice.fishCaught
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283182
+    m_Key: notice.fishEscaped
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283183
+    m_Key: notice.delivered
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283184
+    m_Key: notice.nothingToDeliver
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283185
+    m_Key: notice.questCompleted
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283186
+    m_Key: notice.cooked
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283187
+    m_Key: notice.eaten
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283188
+    m_Key: notice.alreadyFed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283189
+    m_Key: notice.eatConfirm
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283190
+    m_Key: notice.workerHired
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283191
+    m_Key: notice.cantPlace
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283192
+    m_Key: notice.bought
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283193
+    m_Key: notice.crafted
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283194
+    m_Key: notice.expandConfirm
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283195
+    m_Key: notice.homeExpanded
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283196
+    m_Key: notice.pet.hungry
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283197
+    m_Key: notice.pet.befriended
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283198
+    m_Key: notice.pet.befriendedHome
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283199
+    m_Key: notice.pet.alreadyFed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283200
+    m_Key: notice.pet.notFood
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283201
+    m_Key: notice.pet.sulking
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283202
+    m_Key: notice.pet.follows
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283203
+    m_Key: notice.pet.stays
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283204
+    m_Key: notice.keepsake
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283205
+    m_Key: notice.festival.over
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283206
+    m_Key: notice.festival.noTickets
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283207
+    m_Key: notice.shipped
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283208
+    m_Key: notice.crateTaken
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283209
+    m_Key: notice.pet.liked
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283210
+    m_Key: notice.pet.fed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283211
+    m_Key: notice.pet.hearts
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283212
+    m_Key: notice.newEntry
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283213
+    m_Key: notice.newEntryMore
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283214
+    m_Key: notice.festival.next
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283215
+    m_Key: notice.festival.opensAt
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283216
+    m_Key: notice.festival.eve
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283217
+    m_Key: season.Spring
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283218
+    m_Key: season.Summer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283219
+    m_Key: season.Autumn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283220
+    m_Key: season.Winter
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283221
+    m_Key: clock.date
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283222
+    m_Key: clock.hud
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283223
+    m_Key: summary.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283224
+    m_Key: summary.awayTitle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283225
+    m_Key: summary.slept
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283226
+    m_Key: summary.forced
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283227
+    m_Key: summary.awayOne
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283228
+    m_Key: summary.awayDays
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283229
+    m_Key: summary.seasonCome
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283230
+    m_Key: summary.line
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283231
+    m_Key: summary.line.harvested
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283232
+    m_Key: summary.line.grew
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283233
+    m_Key: summary.line.outOfSeason
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283234
+    m_Key: summary.line.questCompleted
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283235
+    m_Key: summary.line.collected
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283236
+    m_Key: summary.line.brought
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283237
+    m_Key: summary.line.wages
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283238
+    m_Key: summary.line.skipped
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283239
+    m_Key: summary.line.caught
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283240
+    m_Key: summary.line.shipped
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283241
+    m_Key: summary.line.earned
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283242
+    m_Key: summary.line.foraged
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283243
+    m_Key: dialogue.friendship
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283244
+    m_Key: work.hint
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283245
+    m_Key: work.crate
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283246
+    m_Key: festival.count
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283247
+    m_Key: settings.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283248
+    m_Key: settings.language
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283249
+    m_Key: language.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283250
+    m_Key: name.cat.Mochi
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283251
+    m_Key: dialogue.Mochi.0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283252
+    m_Key: dialogue.Mochi.1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283253
+    m_Key: dialogue.Mochi.2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283254
+    m_Key: dialogue.Mochi.3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283255
+    m_Key: dialogue.Mochi.4
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283256
+    m_Key: dialogue.Mochi.5
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283257
+    m_Key: dialogue.Mochi.6
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283258
+    m_Key: dialogue.Mochi.7
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283259
+    m_Key: dialogue.Mochi.8
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283260
+    m_Key: dialogue.Mochi.9
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283261
+    m_Key: dialogue.Mochi.10
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283262
+    m_Key: dialogue.Mochi.11
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283263
+    m_Key: dialogue.Mochi.gift.0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283264
+    m_Key: dialogue.Mochi.gift.1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283265
+    m_Key: dialogue.Mochi.gift.2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283266
+    m_Key: name.cat.Nabi
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283267
+    m_Key: dialogue.Nabi.0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283268
+    m_Key: dialogue.Nabi.1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283269
+    m_Key: dialogue.Nabi.2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283270
+    m_Key: dialogue.Nabi.3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283271
+    m_Key: dialogue.Nabi.4
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283272
+    m_Key: dialogue.Nabi.5
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283273
+    m_Key: dialogue.Nabi.6
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283274
+    m_Key: dialogue.Nabi.7
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283275
+    m_Key: dialogue.Nabi.8
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283276
+    m_Key: dialogue.Nabi.9
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283277
+    m_Key: dialogue.Nabi.10
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283278
+    m_Key: dialogue.Nabi.11
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283279
+    m_Key: dialogue.Nabi.gift.0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283280
+    m_Key: dialogue.Nabi.gift.1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283281
+    m_Key: dialogue.Nabi.gift.2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283282
+    m_Key: name.cat.Kkami
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283283
+    m_Key: dialogue.Kkami.0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283284
+    m_Key: dialogue.Kkami.1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283285
+    m_Key: dialogue.Kkami.2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283286
+    m_Key: dialogue.Kkami.3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283287
+    m_Key: dialogue.Kkami.4
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283288
+    m_Key: dialogue.Kkami.5
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283289
+    m_Key: dialogue.Kkami.6
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283290
+    m_Key: dialogue.Kkami.7
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283291
+    m_Key: dialogue.Kkami.8
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283292
+    m_Key: dialogue.Kkami.9
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283293
+    m_Key: dialogue.Kkami.10
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283294
+    m_Key: dialogue.Kkami.11
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283295
+    m_Key: dialogue.Kkami.gift.0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283296
+    m_Key: dialogue.Kkami.gift.1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283297
+    m_Key: dialogue.Kkami.gift.2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283298
+    m_Key: festival.title.Spring
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283299
+    m_Key: festival.title.Summer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283300
+    m_Key: festival.title.Autumn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283301
+    m_Key: festival.title.Winter
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283302
+    m_Key: almanac.tab.0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283303
+    m_Key: almanac.tab.1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283304
+    m_Key: almanac.tab.2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283305
+    m_Key: almanac.tab.3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283306
+    m_Key: almanac.tab.4
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283307
+    m_Key: almanac.tab.5
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283308
+    m_Key: almanac.tab.6
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283309
+    m_Key: almanac.tab.7
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283310
+    m_Key: work.job.Water
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283311
+    m_Key: work.job.Ranch
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283312
+    m_Key: work.job.Gather
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283313
+    m_Key: name.item.Hoe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283314
+    m_Key: name.item.WateringCan
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283315
+    m_Key: name.item.CatnipSeeds
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283316
+    m_Key: name.item.CarrotSeeds
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283317
+    m_Key: name.item.PumpkinSeeds
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283318
+    m_Key: name.item.Catnip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283319
+    m_Key: name.item.Carrot
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283320
+    m_Key: name.item.Pumpkin
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283321
+    m_Key: name.item.TomatoSeeds
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283322
+    m_Key: name.item.RadishSeeds
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283323
+    m_Key: name.item.CabbageSeeds
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283324
+    m_Key: name.item.Tomato
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283325
+    m_Key: name.item.Radish
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283326
+    m_Key: name.item.Cabbage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283327
+    m_Key: name.item.FishingRod
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283328
+    m_Key: name.item.Minnow
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283329
+    m_Key: name.item.Carp
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283330
+    m_Key: name.item.Catfish
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283331
+    m_Key: name.item.Trout
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283332
+    m_Key: name.item.Smelt
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283333
+    m_Key: name.item.Dandelion
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283334
+    m_Key: name.item.Clover
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283335
+    m_Key: name.item.Berry
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283336
+    m_Key: name.item.Acorn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283337
+    m_Key: name.item.Mushroom
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283338
+    m_Key: name.item.Pinecone
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283339
+    m_Key: name.item.Egg
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283340
+    m_Key: name.item.Milk
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283341
+    m_Key: name.item.FishSkewer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283342
+    m_Key: name.item.Salad
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283343
+    m_Key: name.item.HotPot
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283344
+    m_Key: name.item.Pudding
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283345
+    m_Key: name.item.CatnipCookie
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283346
+    m_Key: name.item.CarrotCake
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283347
+    m_Key: name.item.Chair
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283348
+    m_Key: name.item.Table
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283349
+    m_Key: name.item.Rug
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283350
+    m_Key: name.item.PlantPot
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283351
+    m_Key: name.item.CatnipPillow
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283352
+    m_Key: name.item.FishTank
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283353
+    m_Key: name.item.PumpkinLamp
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283354
+    m_Key: name.item.PineTree
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283355
+    m_Key: name.item.TrophyCrops
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283356
+    m_Key: name.item.TrophyFish
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283357
+    m_Key: name.item.TrophyForage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283358
+    m_Key: name.item.TrophyRanch
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283359
+    m_Key: name.item.TrophyDishes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283360
+    m_Key: name.item.TrophyFurniture
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283361
+    m_Key: name.item.TrophyPets
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283362
+    m_Key: name.item.TrophyResidents
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283363
+    m_Key: name.item.TulipVase
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283364
+    m_Key: name.item.FlowerArch
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283365
+    m_Key: name.item.ShellChime
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283366
+    m_Key: name.item.FishFlag
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283367
+    m_Key: name.item.AcornBasket
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283368
+    m_Key: name.item.LeafLamp
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283369
+    m_Key: name.item.IceLantern
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283370
+    m_Key: name.item.SnowCat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283371
+    m_Key: name.pet.Sparrow
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283372
+    m_Key: name.pet.Squirrel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 632283373
+    m_Key: name.pet.Otter
+    m_Metadata:
+      m_Items: []
+  m_Metadata:
+    m_Items: []
+  m_KeyGenerator:
+    rid: 8722683232733102184
+  references:
+    version: 2
+    RefIds:
+    - rid: 8722683232733102184
+      type: {class: DistributedUIDGenerator, ns: UnityEngine.Localization.Tables, asm: Unity.Localization}
+      data:
+        m_CustomEpoch: 1796774502218

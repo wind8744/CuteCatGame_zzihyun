@@ -4,6 +4,7 @@ using System.Text;
 using System.Threading;
 using UnityEngine;
 using UnityEngine.Events;
+using UnityEngine.Localization.Tables;
 using UnityEngine.UI;
 using CatGames.CatVillage.Core;
 using CatGames.Core;
@@ -18,11 +19,7 @@ namespace CatGames.CatVillage.UI
     /// </summary>
     public sealed class AlmanacPanel : MonoBehaviour
     {
-        private const string UnknownName = "???";
-        private const string ClaimLabelText = "Claim";
-        private const string ClaimedText = "Claimed";
         private const string CountSeparator = "/";
-        private const string LabelSeparator = " ";
         private const char NameSeparator = ' ';
 
         [SerializeField] private GameObject _content;
@@ -184,10 +181,14 @@ namespace CatGames.CatVillage.UI
                 + total.ToString(CultureInfo.InvariantCulture);
         }
 
-        /// <summary>"Hearts 2/5". 숫자는 불변 문화권의 아라비아 숫자다.</summary>
-        public static string FormatLevel(string label, int value, int max)
+        /// <summary>"Hearts 2/5" (표의 글자). key 는 단계와 최고 단계를 받는 문구의 키다. 숫자는 불변 문화권의 아라비아 숫자다.</summary>
+        public static string FormatLevel(StringTable table, string key, int value, int max)
         {
-            return label + LabelSeparator + FormatProgress(value, max);
+            return GameText.Format(
+                table,
+                key,
+                value.ToString(CultureInfo.InvariantCulture),
+                max.ToString(CultureInfo.InvariantCulture));
         }
 
         /// <summary>그 탭 버튼의 글자. 범위 밖이면 ArgumentOutOfRangeException.</summary>
@@ -331,7 +332,8 @@ namespace CatGames.CatVillage.UI
             _trophyIcon.sprite = _trophySprite;
             _trophyIcon.color = state == AlmanacClaimState.Locked ? _silhouetteColor : Color.white;
             _claimButton.interactable = state == AlmanacClaimState.Ready;
-            _claimLabel.text = state == AlmanacClaimState.Owned ? ClaimedText : ClaimLabelText;
+            _claimLabel.text = GameText.Get(
+                GameText.CurrentTable(), state == AlmanacClaimState.Owned ? TextKeys.AlmanacClaimed : TextKeys.AlmanacClaim);
         }
 
         /// <summary>앞의 count 칸을 켜고 나머지를 끈다. 칸보다 많으면 칸 수까지만 켜고 오류를 남긴다.</summary>
@@ -351,17 +353,17 @@ namespace CatGames.CatVillage.UI
         }
 
         /// <summary>
-        /// 그 칸의 그림, 이름, 자세한 줄, 켤 표시의 수를 넣는다. 아는 칸은 제 색의 그림과 id 로 만든 이름, 모르는 칸은 실루엣과 "???" 이고 자세한 줄이 비어 있다.
+        /// 그 칸의 그림, 이름, 자세한 줄, 켤 표시의 수를 넣는다. nameKey 는 이름의 표 키다. 아는 칸은 제 색의 그림과 그 키의 이름, 모르는 칸은 실루엣과 "???" 이고 자세한 줄이 비어 있다.
         /// 표시보다 많으면 표시 수까지만 켜고 오류를 남긴다. 범위 밖이면 ArgumentOutOfRangeException.
         /// </summary>
-        public void SetCell(int cell, Sprite picture, string id, string detail, bool isKnown, int markCount)
+        public void SetCell(int cell, Sprite picture, string nameKey, string detail, bool isKnown, int markCount)
         {
             RequireCell(cell);
             _cellKnown[cell] = isKnown;
             _cellIcons[cell].sprite = picture;
             _cellIcons[cell].enabled = picture != null;
             _cellIcons[cell].color = isKnown ? Color.white : _silhouetteColor;
-            _cellNames[cell].text = isKnown ? FormatName(id) : UnknownName;
+            _cellNames[cell].text = GameText.Get(GameText.CurrentTable(), isKnown ? nameKey : TextKeys.AlmanacUnknown);
             _cellDetails[cell].text = isKnown && detail != null ? detail : string.Empty;
 
             int marksPerCell = MarksPerCell;

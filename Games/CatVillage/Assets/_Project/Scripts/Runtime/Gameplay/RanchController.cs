@@ -18,7 +18,6 @@ namespace CatGames.CatVillage.Gameplay
     {
         private const string SaveSectionId = "ranch";
         private const int SaveSectionVersion = 1;
-        private const string CollectedLabel = "Collected";
 
         // 정산에서 Collected 줄의 순서 값. Fish caught(7) 아래, Barn restored!(9) 위다.
         private const int CollectedLineOrder = 8;
@@ -348,7 +347,7 @@ namespace CatGames.CatVillage.Gameplay
             int collected = _ledger.CountCollectedOn(summary.EndedDay);
             if (collected > 0)
             {
-                summary.AddCount(CollectedLabel, collected, CollectedLineOrder);
+                summary.AddCount(GameText.Get(GameText.CurrentTable(), TextKeys.SummaryLineCollected), collected, CollectedLineOrder);
             }
         }
     }

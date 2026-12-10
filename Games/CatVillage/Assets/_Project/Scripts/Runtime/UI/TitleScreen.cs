@@ -1,6 +1,8 @@
 using System;
 using System.Threading;
 using UnityEngine;
+using UnityEngine.Localization;
+using UnityEngine.Localization.Settings;
 using UnityEngine.UI;
 using CatGames.CatVillage.Core;
 using CatGames.Core;
@@ -10,16 +12,19 @@ using TMPro;
 
 namespace CatGames.CatVillage.UI
 {
-    /// <summary>타이틀 화면. 저장이 있으면 Continue 와 New Game, 없으면 Start 하나를 보여 준다.</summary>
+    /// <summary>타이틀 화면. 저장이 있으면 Continue 와 New Game, 없으면 Start 하나를 보여 준다. 톱니를 누르면 설정 창이 뜬다.</summary>
+    [DefaultExecutionOrder(ExecutionOrder)]
     public sealed class TitleScreen : MonoBehaviour
     {
-        private const string StartLabel = "Start";
-        private const string NewGameLabel = "New Game";
+        // 씬의 다른 컴포넌트(순서 0)보다 먼저 깨어나 서비스와 언어를 올린다. 순서는 서비스 등록에만 쓴다.
+        private const int ExecutionOrder = -100;
 
         [SerializeField] private Button _continueButton;
         [SerializeField] private Button _newGameButton;
         [SerializeField] private TMP_Text _newGameLabel;
         [SerializeField] private ModalPanel _confirm;
+        [SerializeField] private Button _settingsButton;
+        [SerializeField] private SettingsPanel _settingsPanel;
 
         private SaveSystem _saves;
         private ISceneFlow _sceneFlow;
@@ -28,6 +33,7 @@ namespace CatGames.CatVillage.UI
         private void Awake()
         {
             GameServices.EnsureRegistered();
+            GameServices.EnsureLanguage();
             _saves = Services.Get<SaveSystem>();
             _sceneFlow = Services.Get<ISceneFlow>();
         }
@@ -36,27 +42,45 @@ namespace CatGames.CatVillage.UI
         {
             _continueButton.onClick.AddListener(OnContinueButtonClicked);
             _newGameButton.onClick.AddListener(OnNewGameButtonClicked);
+            _settingsButton.onClick.AddListener(OnSettingsButtonClicked);
+            LocalizationSettings.SelectedLocaleChanged += OnLocaleChanged;
         }
 
         private void Start()
         {
             // 씬에는 저장이 없을 때의 모습(Continue 꺼짐, "Start")으로 저장돼 있다. 저장이 있을 때만 바꾼다.
-            if (_saves.HasSave)
-            {
-                _continueButton.gameObject.SetActive(true);
-                _newGameLabel.text = NewGameLabel;
-            }
-            else
-            {
-                _continueButton.gameObject.SetActive(false);
-                _newGameLabel.text = StartLabel;
-            }
+            _continueButton.gameObject.SetActive(_saves.HasSave);
+            RefreshNewGameLabel();
         }
 
         private void OnDisable()
         {
             _continueButton.onClick.RemoveListener(OnContinueButtonClicked);
             _newGameButton.onClick.RemoveListener(OnNewGameButtonClicked);
+            _settingsButton.onClick.RemoveListener(OnSettingsButtonClicked);
+            LocalizationSettings.SelectedLocaleChanged -= OnLocaleChanged;
+        }
+
+        private void OnLocaleChanged(Locale locale)
+        {
+            RefreshNewGameLabel();
+        }
+
+        // 이 라벨의 주인은 TitleScreen 이다 (씬의 글자는 견본이고 바인딩이 없다). 글자는 표에서 그때그때 꺼내고 담아 두지 않는다.
+        private void RefreshNewGameLabel()
+        {
+            _newGameLabel.text = GameText.Get(GameText.CurrentTable(), _saves.HasSave ? TextKeys.TitleNewGame : TextKeys.TitleStart);
+        }
+
+        // 창은 Blocker 로 Continue 와 새 게임 버튼을 가린다. 게임으로 넘어가는 중에는 열지 않는다.
+        private void OnSettingsButtonClicked()
+        {
+            if (_isStarting)
+            {
+                return;
+            }
+
+            _settingsPanel.Open();
         }
 
         private async void OnContinueButtonClicked()

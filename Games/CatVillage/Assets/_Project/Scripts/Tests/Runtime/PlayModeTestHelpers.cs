@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Text;
+using System.Text.RegularExpressions;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
@@ -16,6 +17,7 @@ using CatGames.Core;
 using CatGames.Core.Save;
 using CatGames.Core.Scenes;
 using NUnit.Framework;
+using TMPro;
 using Object = UnityEngine.Object;
 using TouchPhase = UnityEngine.InputSystem.TouchPhase;
 
@@ -1211,6 +1213,81 @@ namespace CatGames.CatVillage.Tests
             Object.Destroy(texture);
             renderTexture.Release();
             Object.Destroy(renderTexture);
+        }
+
+        /// <summary>설정 창의 언어 버튼의 이름 접두어. 버튼의 글자는 어느 언어에서도 자기 언어의 글자와 글꼴이다 (S5 에서 생긴다).</summary>
+        public const string LanguageButtonNamePrefix = "LanguageButton";
+
+        private const string LatinLetterPattern = "[A-Za-z]";
+        private const string HangulPattern = "[\uAC00-\uD7A3\u1100-\u11FF\u3130-\u318F]";
+
+        /// <summary>그 라벨에 LocalizeStringEvent 가 묶여 있는가 (글자가 표에서 온다).</summary>
+        public static bool IsBound(TMP_Text text)
+        {
+            return text.GetComponent<UnityEngine.Localization.Components.LocalizeStringEvent>() != null;
+        }
+
+        /// <summary>언어 버튼의 라벨인가 (부모의 이름이 LanguageButton 으로 시작한다).</summary>
+        public static bool IsLanguageButton(TMP_Text text)
+        {
+            Transform parent = text.transform.parent;
+            return parent != null && parent.name.StartsWith(LanguageButtonNamePrefix, StringComparison.Ordinal);
+        }
+
+        /// <summary>영문자를 써도 되는 라벨의 경로 무늬 (없다). 호출마다 새 배열.</summary>
+        public static string[] LatinAllowedPathPatterns()
+        {
+            return new string[0];
+        }
+
+        /// <summary>켜진 라벨 중 언어 버튼이 아닌 것의 글자에 영문자가 없다. 어긋나면 경로와 글자를 모두 적어 실패한다.</summary>
+        public static void AssertNoLatinLetters(string where)
+        {
+            AssertTexts(where, new Regex(LatinLetterPattern), "영문자가 남은");
+        }
+
+        /// <summary>켜진 라벨 중 언어 버튼이 아닌 것의 글자에 한글이 없다.</summary>
+        public static void AssertNoHangul(string where)
+        {
+            AssertTexts(where, new Regex(HangulPattern), "한글이 남은");
+        }
+
+        private static void AssertTexts(string where, Regex forbidden, string what)
+        {
+            var allowed = new List<Regex>();
+            foreach (string pattern in LatinAllowedPathPatterns())
+            {
+                allowed.Add(new Regex(pattern));
+            }
+
+            var offenders = new List<string>();
+            foreach (TMP_Text text in Object.FindObjectsByType<TMP_Text>())
+            {
+                if (!text.gameObject.activeInHierarchy || IsLanguageButton(text) || !forbidden.IsMatch(text.text))
+                {
+                    continue;
+                }
+
+                string path = PathOf(text.transform);
+                if (!allowed.Exists(pattern => pattern.IsMatch(path)))
+                {
+                    offenders.Add(path + " = '" + text.text + "'");
+                }
+            }
+
+            Assert.IsEmpty(offenders, where + ": " + what + " 라벨: " + string.Join(", ", offenders));
+        }
+
+        // 루트부터의 경로 (UI_Hud/Clock/Label).
+        public static string PathOf(Transform transform)
+        {
+            string path = transform.name;
+            for (Transform parent = transform.parent; parent != null; parent = parent.parent)
+            {
+                path = parent.name + "/" + path;
+            }
+
+            return path;
         }
     }
 }

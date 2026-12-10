@@ -25,20 +25,20 @@ namespace CatGames.CatVillage.Editor.Tests
         [TestCase(Season.Winter, "Winter")]
         public void FormatSeason_Season_ReturnsEnglishName(Season season, string expected)
         {
-            Assert.AreEqual(expected, ClockTextFormatter.FormatSeason(season));
+            Assert.AreEqual(expected, ClockTextFormatter.FormatSeason(TestStrings.English(), season));
         }
 
         [Test]
         public void FormatSeason_UnknownValue_Throws()
         {
-            Assert.Throws<ArgumentOutOfRangeException>(() => ClockTextFormatter.FormatSeason((Season)9));
+            Assert.Throws<ArgumentOutOfRangeException>(() => ClockTextFormatter.FormatSeason(TestStrings.English(), (Season)9));
         }
 
         [TestCase(Season.Spring, 3, "Spring 3")]
         [TestCase(Season.Winter, 28, "Winter 28")]
         public void FormatDate_SeasonAndDay_JoinsWithOneSpace(Season season, int dayOfSeason, string expected)
         {
-            Assert.AreEqual(expected, ClockTextFormatter.FormatDate(season, dayOfSeason));
+            Assert.AreEqual(expected, ClockTextFormatter.FormatDate(TestStrings.English(), season, dayOfSeason));
         }
 
         [TestCase(3, "Spring 3, Year 1")]
@@ -49,7 +49,7 @@ namespace CatGames.CatVillage.Editor.Tests
         {
             var summary = new DaySummary(endedDay, BedtimeMinute, false);
 
-            Assert.AreEqual(expected, DaySummaryFormatter.FormatTitle(summary, DaysPerSeason));
+            Assert.AreEqual(expected, DaySummaryFormatter.FormatTitle(TestStrings.English(), summary, DaysPerSeason));
         }
 
         [TestCase(false)]
@@ -60,9 +60,9 @@ namespace CatGames.CatVillage.Editor.Tests
                 ? DaySummary.CreateAway(4, LeftAtMinute, 3)
                 : new DaySummary(3, BedtimeMinute, false);
 
-            string body = DaySummaryFormatter.FormatBody(summary, DisplayStepMinutes, DaysPerSeason);
+            string body = DaySummaryFormatter.FormatBody(TestStrings.English(), summary, DisplayStepMinutes, DaysPerSeason);
 
-            Assert.AreEqual(DaySummaryFormatter.FormatBody(summary, DisplayStepMinutes), body);
+            Assert.AreEqual(DaySummaryFormatter.FormatBody(TestStrings.English(), summary, DisplayStepMinutes), body);
         }
 
         [TestCase(28, "Summer has come.")]
@@ -73,7 +73,7 @@ namespace CatGames.CatVillage.Editor.Tests
         {
             var summary = new DaySummary(endedDay, BedtimeMinute, false);
 
-            string body = DaySummaryFormatter.FormatBody(summary, DisplayStepMinutes, DaysPerSeason);
+            string body = DaySummaryFormatter.FormatBody(TestStrings.English(), summary, DisplayStepMinutes, DaysPerSeason);
 
             Assert.AreEqual(BedtimeLine + "\n" + expectedLine, body);
         }
@@ -87,7 +87,7 @@ namespace CatGames.CatVillage.Editor.Tests
             // 맞는 날은 그 계절의 마지막 날이다. 하루를 더 센 계산은 다음 계절이라고 한다.
             var summary = new DaySummary(endedDay, BedtimeMinute, false);
 
-            string body = DaySummaryFormatter.FormatBody(summary, DisplayStepMinutes, DaysPerSeason);
+            string body = DaySummaryFormatter.FormatBody(TestStrings.English(), summary, DisplayStepMinutes, DaysPerSeason);
 
             Assert.AreEqual(BedtimeLine, body);
         }
@@ -102,7 +102,7 @@ namespace CatGames.CatVillage.Editor.Tests
             summary.AddCount("Crops grew", 4, FarmOrder);
             summary.AddCount("Shipped", 2, EconomyOrder);
 
-            string body = DaySummaryFormatter.FormatBody(summary, DisplayStepMinutes, DaysPerSeason);
+            string body = DaySummaryFormatter.FormatBody(TestStrings.English(), summary, DisplayStepMinutes, DaysPerSeason);
 
             Assert.AreEqual("3 days passed.\nCrops grew: 4\nOut of season: 1\nShipped: 2\nSummer has come.", body);
         }
@@ -113,7 +113,7 @@ namespace CatGames.CatVillage.Editor.Tests
             // 날 25 에서 사흘이 넘어가면 날 28 (봄의 마지막 날)에 깬다. 하루 어긋난 계산은 여름이라고 한다.
             DaySummary summary = DaySummary.CreateAway(25, LeftAtMinute, 3);
 
-            string body = DaySummaryFormatter.FormatBody(summary, DisplayStepMinutes, DaysPerSeason);
+            string body = DaySummaryFormatter.FormatBody(TestStrings.English(), summary, DisplayStepMinutes, DaysPerSeason);
 
             Assert.AreEqual("3 days passed.", body);
         }
@@ -124,7 +124,7 @@ namespace CatGames.CatVillage.Editor.Tests
             // 날 26 에서 31일이 넘어가면 날 57 (가을의 첫날)이다. 지나친 여름은 말하지 않는다.
             DaySummary summary = DaySummary.CreateAway(26, LeftAtMinute, 31);
 
-            string body = DaySummaryFormatter.FormatBody(summary, DisplayStepMinutes, DaysPerSeason);
+            string body = DaySummaryFormatter.FormatBody(TestStrings.English(), summary, DisplayStepMinutes, DaysPerSeason);
 
             Assert.AreEqual("31 days passed.\nAutumn has come.", body);
         }
@@ -136,14 +136,14 @@ namespace CatGames.CatVillage.Editor.Tests
             var summary = new DaySummary(3, BedtimeMinute, false);
             DaySummary away = DaySummary.CreateAway(4, LeftAtMinute, 3);
 
-            Assert.Throws<ArgumentOutOfRangeException>(() => DaySummaryFormatter.FormatTitle(summary, daysPerSeason));
+            Assert.Throws<ArgumentOutOfRangeException>(() => DaySummaryFormatter.FormatTitle(TestStrings.English(), summary, daysPerSeason));
             Assert.Throws<ArgumentOutOfRangeException>(
-                () => DaySummaryFormatter.FormatBody(summary, DisplayStepMinutes, daysPerSeason));
+                () => DaySummaryFormatter.FormatBody(TestStrings.English(), summary, DisplayStepMinutes, daysPerSeason));
 
             // 날짜가 들어가지 않는 그동안 정산이어도 던진다.
-            Assert.Throws<ArgumentOutOfRangeException>(() => DaySummaryFormatter.FormatTitle(away, daysPerSeason));
+            Assert.Throws<ArgumentOutOfRangeException>(() => DaySummaryFormatter.FormatTitle(TestStrings.English(), away, daysPerSeason));
             Assert.Throws<ArgumentOutOfRangeException>(
-                () => DaySummaryFormatter.FormatBody(away, DisplayStepMinutes, daysPerSeason));
+                () => DaySummaryFormatter.FormatBody(TestStrings.English(), away, DisplayStepMinutes, daysPerSeason));
         }
     }
 }
