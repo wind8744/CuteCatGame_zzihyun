@@ -62,12 +62,14 @@ namespace CatGames.CatVillage.Editor
 
         // 재화 표시: 시계 판의 오른변에서 이만큼 떨어진 판 위에 동전 그림과 숫자를 왼쪽부터 놓는다.
         // 숫자의 폭은 여섯 자리(재화의 상한)가 들어가는 값이다.
+        // M10a S6: Jua 의 숫자는 LiberationSans 보다 넓어 48pt "444444" 가 180.9 다 (172 에는 안 든다). 판의 폭(260)과 톱니의 자리는 그대로 두고
+        // 숫자 칸을 동전 그림 쪽으로 6 당겨(80 -> 74, 그림의 오른변 70 과 틈 4) 폭을 186 으로 넓힌다. 오른변은 판의 오른변(260)과 같다.
         private const float CoinsGap = 16f;
         private const float CoinsWidth = 260f;
         private const float CoinIconInset = 14f;
         private const float CoinIconSize = 56f;
-        private const float CoinsLabelInset = 80f;
-        private const float CoinsLabelWidth = 172f;
+        private const float CoinsLabelInset = 74f;
+        private const float CoinsLabelWidth = 186f;
         private const float CoinsLabelHeight = 72f;
         private const float CoinsFontSize = 48f;
 
@@ -153,10 +155,12 @@ namespace CatGames.CatVillage.Editor
         private const float KitchenSlotHeight = 100f;
         private const float KitchenIngredientIconX = -40f;
         private const float KitchenIngredientIconSize = 60f;
-        private const float KitchenCountX = 32f;
-        private const float KitchenCountWidth = 76f;
+        // M10a S6: Jua 의 36pt "44/4" 는 85.1 이라 76 에 들지 않는다. 칸(140)은 이웃 칸과 맞닿고 요리 버튼도 붙어 있어 넓힐 수 있는 것은
+        // 그림(-70..-10)과의 틈 4 -> 2 뿐이다 (왼변 -6 -> -8, 폭 78). 그래서 두 언어 공통으로 32pt 로 내린다 (75.6).
+        private const float KitchenCountX = 31f;
+        private const float KitchenCountWidth = 78f;
         private const float KitchenCountHeight = 60f;
-        private const float KitchenCountFontSize = 36f;
+        private const float KitchenCountFontSize = 32f;
         private const string KitchenEmptyCount = "0/0";
         private const float KitchenCookX = 198f;
         private const float KitchenCookWidth = 152f;
@@ -182,10 +186,12 @@ namespace CatGames.CatVillage.Editor
         private const float FurnitureCostHeight = 100f;
         private const float FurnitureCostIconX = -50f;
         private const float FurnitureCostIconSize = 60f;
-        private const float FurnitureCostLabelX = 32f;
-        private const float FurnitureCostLabelWidth = 96f;
+        // M10a S6: Jua 의 36pt "44/44" 는 107.7 이라 96 에 들지 않는다. 값 칸(160) 안에서 그림(-80..-20)의 오른쪽에 남는 것은 100 이고
+        // 그것도 모자란다. 왼변을 그림과의 틈 2 까지(-16 -> -18, 폭 98) 넓히고 두 언어 공통으로 32pt 로 내린다 (95.7).
+        private const float FurnitureCostLabelX = 31f;
+        private const float FurnitureCostLabelWidth = 98f;
         private const float FurnitureCostLabelHeight = 60f;
-        private const float FurnitureCostFontSize = 36f;
+        private const float FurnitureCostFontSize = 32f;
         private const float FurnitureOrderX = 300f;
         private const float FurnitureOrderWidth = 200f;
         private const float FurnitureOrderHeight = 110f;
