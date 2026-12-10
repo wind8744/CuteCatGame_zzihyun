@@ -208,7 +208,9 @@ namespace CatGames.CatVillage.Tests
             var offenders = new List<string>();
             foreach (TMP_Text text in Object.FindObjectsByType<TMP_Text>(FindObjectsInactive.Include))
             {
-                if (!letters.IsMatch(text.text) || text.GetComponent<LocalizeStringEvent>() != null)
+                // 설정 창의 언어 버튼은 바인딩 없이 자기 언어의 글자로 구워진다 (어느 언어에서도 자기 표기로 남는다).
+                if (!letters.IsMatch(text.text) || text.GetComponent<LocalizeStringEvent>() != null
+                    || PlayModeTestHelpers.IsLanguageButton(text))
                 {
                     continue;
                 }

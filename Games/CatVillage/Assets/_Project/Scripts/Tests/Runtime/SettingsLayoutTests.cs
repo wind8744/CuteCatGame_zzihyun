@@ -1,0 +1,562 @@
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+using UnityEngine.Localization.Settings;
+using UnityEngine.TestTools;
+using UnityEngine.UI;
+using CatGames.CatVillage.Core;
+using CatGames.CatVillage.UI;
+using CatGames.Core;
+using CatGames.Core.Events;
+using NUnit.Framework;
+using TMPro;
+using TouchPhase = UnityEngine.InputSystem.TouchPhase;
+
+namespace CatGames.CatVillage.Tests
+{
+    /// <summary>
+    /// 설정 톱니와 설정 창의 배치 실수를 화면을 보지 않고 잡는다. 톱니는 HUD 와 타이틀에 같은 자리로 놓이고, 창은 가게 창과 같은 틀이다.
+    /// UI 캔버스는 Screen Space Overlay 라 월드 좌표가 곧 화면 픽셀이다. 그래서 포함과 겹침은 월드 모서리로 비교한다.
+    /// 터치 테스트는 가상 터치스크린을 쓴다 (포인터 기기는 테스트마다 터치스크린 하나만 둔다).
+    /// </summary>
+    public sealed class SettingsLayoutTests : SceneTestBase
+    {
+        private const string TitleCanvasName = "UI_TitleScreen";
+        private const string TouchscreenDeviceName = "TestTouchscreen";
+        private const string GearName = "Settings";
+        private const string PanelName = "UI_Settings";
+        private const string ClockName = "Clock";
+        private const string TitleTextName = "Title";
+        private const string CatName = "Cat";
+        private const string ContinueButtonName = "ContinueButton";
+        private const string NewGameButtonName = "NewGameButton";
+        private const string GearSpriteName = "SPR_Icon_Gear";
+        private const string WindowPath = "Content/Window";
+
+        // 창 안의 이름. 소리 줄 같은 다른 자식은 없다.
+        private const string WindowTitleName = "Title";
+        private const string LanguageLabelName = "LanguageLabel";
+        private const string LanguageButton0Name = "LanguageButton0";
+        private const string LanguageButton1Name = "LanguageButton1";
+        private const string LabelName = "Label";
+        private const int WindowChildCount = 5;
+        private const string SoundWord = "Sound";
+        private const string VolumeWord = "Volume";
+
+        // 톱니의 앵커·자리·크기 (캔버스 단위). 시계의 반폭 260 + 틈 16 + 재화 폭 260 + 틈 16 = 552.
+        private const float GearLeft = 552f;
+        private const float GearTop = 24f;
+        private const float GearSize = 84f;
+        private const float HitPadding = 18f;
+        private const float HotbarSlotSize = 120f;
+
+        // 화면 한가운데에서 이만큼 안쪽이면 노치와 둥근 모서리에 걸리지 않는다 (19.5:9 화면의 세이프 영역, 캔버스 단위).
+        private const float SafeHalfWidthAtNineteenHalfByNine = 913f;
+
+        // 그림의 가장자리에서 밖으로 이만큼은 맞고 (17), 이만큼은 빗나간다 (19). S0 의 실측이다.
+        private const float OutsideHit = 17f;
+        private const float OutsideMiss = 19f;
+
+        // 가장 길쭉한 화면(19.5:9)의 캔버스 높이와 가장 좁은 화면(4:3)의 캔버스 폭 (캔버스 단위).
+        private const float TallestScreenCanvasHeight = 978.9f;
+        private const float NarrowestScreenCanvasWidth = 1662.77f;
+
+        // 월드 모서리를 비교할 때 봐주는 오차 (화면 픽셀).
+        private const float LayoutTolerance = 0.5f;
+        private const float StillTolerance = 0.0001f;
+        private const float NothingHappensSeconds = 0.3f;
+
+        // GetWorldCorners 가 채우는 순서: 왼쪽 아래, 왼쪽 위, 오른쪽 위, 오른쪽 아래.
+        private const int CornerCount = 4;
+        private const int BottomLeft = 0;
+        private const int TopLeft = 1;
+        private const int TopRight = 2;
+        private const int BottomRight = 3;
+
+        // 함께 닿아 있는 두 손가락의 터치 id. 서로 달라야 한다.
+        private const int FirstFingerId = 1;
+        private const int SecondFingerId = 2;
+
+        private const string KoreanCode = "ko";
+        private const string EnglishCode = "en";
+
+        private Touchscreen _touchscreen;
+        private InputSettings.BackgroundBehavior _previousBackgroundBehavior;
+        private InputSettings.EditorInputBehaviorInPlayMode _previousEditorBehavior;
+        private int _requestCount;
+
+        [SetUp]
+        public void SetUp()
+        {
+            // 배치 모드에는 포커스를 가진 게임 창이 없다. 포커스와 무관하게 입력이 게임에 전달되게 한다.
+            InputSettings settings = InputSystem.settings;
+            _previousBackgroundBehavior = settings.backgroundBehavior;
+            _previousEditorBehavior = settings.editorInputBehaviorInPlayMode;
+            settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            settings.editorInputBehaviorInPlayMode =
+                InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+
+            _touchscreen = InputSystem.AddDevice<Touchscreen>(TouchscreenDeviceName);
+            _requestCount = 0;
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            if (_touchscreen != null)
+            {
+                InputSystem.RemoveDevice(_touchscreen);
+                _touchscreen = null;
+            }
+
+            InputSettings settings = InputSystem.settings;
+            settings.backgroundBehavior = _previousBackgroundBehavior;
+            settings.editorInputBehaviorInPlayMode = _previousEditorBehavior;
+        }
+
+        [UnityTest]
+        public IEnumerator Gear_OnHud_IsInsideCanvasAtFourByThree()
+        {
+            yield return LoadGameFrozen();
+            RectTransform gear = FindChild(FindCanvas(HudCanvasName), GearName);
+
+            // 위 가운데의 앵커, 왼쪽 위의 피벗, 정해진 자리와 크기.
+            var topCenter = new Vector2(0.5f, 1f);
+            Assert.AreEqual(topCenter, gear.anchorMin, GearName + " 의 anchorMin");
+            Assert.AreEqual(topCenter, gear.anchorMax, GearName + " 의 anchorMax");
+            Assert.AreEqual(new Vector2(0f, 1f), gear.pivot, GearName + " 의 pivot");
+            Assert.AreEqual(new Vector2(GearLeft, -GearTop), gear.anchoredPosition, GearName + " 의 자리");
+            Assert.AreEqual(new Vector2(GearSize, GearSize), gear.sizeDelta, GearName + " 의 크기");
+
+            // 가장 좁은 화면(4:3)에서도 오른쪽 변이 캔버스 안이고, 가장 길쭉한 화면에서도 위쪽 변이 안이다.
+            Assert.LessOrEqual(GearLeft + GearSize, NarrowestScreenCanvasWidth * 0.5f, GearName + " 이 4:3 화면의 오른쪽으로 나간다");
+            Assert.LessOrEqual(GearTop + GearSize, TallestScreenCanvasHeight, GearName + " 이 위로 나간다");
+
+            // 지금 화면에서도 캔버스 안이다.
+            Canvas.ForceUpdateCanvases();
+            AssertCornersInside(CornersOf(gear), CornersOf((RectTransform)FindCanvas(HudCanvasName)), GearName, HudCanvasName);
+        }
+
+        [UnityTest]
+        public IEnumerator Gear_OnHud_DoesNotOverlapCoins()
+        {
+            yield return LoadGameFrozen();
+            Transform hud = FindCanvas(HudCanvasName);
+            RectTransform gear = FindChild(hud, GearName);
+            Canvas.ForceUpdateCanvases();
+            Vector3[] gearCorners = CornersOf(gear);
+            Vector3[] coinsCorners = CornersOf(FindChild(hud, CoinsName));
+
+            // 재화 표시의 오른쪽 옆, 같은 높이다.
+            Assert.Greater(gearCorners[BottomLeft].x, coinsCorners[TopRight].x, GearName + " 이 " + CoinsName + " 의 오른쪽에 있지 않다");
+            Assert.AreEqual(coinsCorners[TopLeft].y, gearCorners[TopLeft].y, LayoutTolerance, GearName + " 의 윗변이 " + CoinsName + " 과 다르다");
+            Assert.AreEqual(coinsCorners[BottomLeft].y, gearCorners[BottomLeft].y, LayoutTolerance, GearName + " 의 아랫변이 " + CoinsName + " 과 다르다");
+
+            // 윗줄의 다른 판들, 핫바, 안내와 겹치지 않는다.
+            string[] others = { ClockName, CoinsName, WeatherName, FedName, FestivalFlagName, HotbarName, NoticeName };
+            for (int i = 0; i < others.Length; i++)
+            {
+                Assert.IsFalse(Overlaps(gearCorners, CornersOf(FindChild(hud, others[i]))), GearName + " 이 " + others[i] + " 과 겹친다");
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Gear_OnHud_SitsAfterFestivalBeforeHotbar()
+        {
+            yield return LoadGameFrozen();
+            Transform hud = FindCanvas(HudCanvasName);
+
+            // 형제의 순서가 곧 그리는 순서다: 깃발 다음, 핫바 앞. 창들의 Blocker 가 톱니보다 뒤에 와서 톱니를 가린다.
+            int gear = FindChild(hud, GearName).GetSiblingIndex();
+            Assert.Greater(gear, FindChild(hud, FestivalFlagName).GetSiblingIndex(), GearName + " 이 " + FestivalFlagName + " 보다 앞이다");
+            Assert.Less(gear, FindChild(hud, HotbarName).GetSiblingIndex(), GearName + " 이 " + HotbarName + " 보다 뒤다");
+            Assert.Less(gear, FindChild(hud, ShopName).GetSiblingIndex(), GearName + " 이 가게 창보다 뒤다");
+            Assert.Less(gear, FindChild(hud, PanelName).GetSiblingIndex(), GearName + " 이 설정 창보다 뒤다");
+        }
+
+        [UnityTest]
+        public IEnumerator Gear_OnTitle_IsClearOfButtonsAndTitle()
+        {
+            yield return PlayModeTestHelpers.LoadScene(SceneNames.Title);
+            Transform canvas = FindCanvas(TitleCanvasName);
+            RectTransform gear = FindChild(canvas, GearName);
+            Canvas.ForceUpdateCanvases();
+            Vector3[] gearCorners = CornersOf(gear);
+
+            AssertCornersInside(gearCorners, CornersOf((RectTransform)canvas), GearName, TitleCanvasName);
+
+            // Continue 는 저장이 있을 때만 켜지지만 자리는 늘 있다. 꺼져 있어도 모서리를 잰다.
+            string[] others = { TitleTextName, ContinueButtonName, NewGameButtonName, CatName };
+            for (int i = 0; i < others.Length; i++)
+            {
+                Assert.IsFalse(Overlaps(gearCorners, CornersOf(FindChild(canvas, others[i]))), GearName + " 이 " + others[i] + " 과 겹친다");
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Gear_OnBothScenes_IsInsideSafeHalfWidth()
+        {
+            yield return PlayModeTestHelpers.LoadScene(SceneNames.Title);
+            AssertInsideSafeHalfWidth(FindCanvas(TitleCanvasName));
+
+            yield return LoadGameFrozen();
+            AssertInsideSafeHalfWidth(FindCanvas(HudCanvasName));
+        }
+
+        [UnityTest]
+        public IEnumerator Gear_OnBothScenes_HasHitAreaOfHotbarSlot()
+        {
+            yield return PlayModeTestHelpers.LoadScene(SceneNames.Title);
+            AssertHitArea(FindCanvas(TitleCanvasName));
+
+            yield return LoadGameFrozen();
+            Transform hud = FindCanvas(HudCanvasName);
+            AssertHitArea(hud);
+
+            // 핫바의 칸과 같은 크기다 (손가락으로 누르기 쉬운 크기).
+            var slot = (RectTransform)FindChild(hud, HotbarName).GetChild(0);
+            Assert.AreEqual(HotbarSlotSize, slot.rect.width, LayoutTolerance, "핫바 칸의 폭");
+            Assert.AreEqual(HotbarSlotSize, slot.rect.height, LayoutTolerance, "핫바 칸의 높이");
+        }
+
+        [UnityTest]
+        public IEnumerator Window_InGame_SitsAfterFestivalBeforeNotice()
+        {
+            yield return LoadGameFrozen();
+            Transform hud = FindCanvas(HudCanvasName);
+
+            int window = FindChild(hud, PanelName).GetSiblingIndex();
+            Assert.Greater(window, FindChild(hud, FestivalName).GetSiblingIndex(), PanelName + " 이 " + FestivalName + " 보다 앞이다");
+            Assert.Less(window, FindChild(hud, NoticeName).GetSiblingIndex(), PanelName + " 이 " + NoticeName + " 보다 뒤다");
+
+            // 창은 가게 창과 같은 틀이다: 폭과 높이가 같고, 아랫변이 같다.
+            var settings = (RectTransform)FindChild(hud, PanelName).Find(WindowPath);
+            var shop = (RectTransform)FindChild(hud, ShopName).Find(WindowPath);
+            Assert.AreEqual(shop.sizeDelta, settings.sizeDelta, "설정 창의 크기가 가게 창과 다르다");
+            Assert.AreEqual(shop.anchoredPosition, settings.anchoredPosition, "설정 창의 자리가 가게 창과 다르다");
+        }
+
+        [UnityTest]
+        public IEnumerator Window_Texts_FitInEnglish()
+        {
+            yield return LoadGameFrozen();
+            SelectLocale(EnglishCode);
+            yield return AssertWindowTextsFit(FindCanvas(HudCanvasName), true);
+
+            yield return PlayModeTestHelpers.LoadScene(SceneNames.Title);
+            SelectLocale(EnglishCode);
+            yield return AssertWindowTextsFit(FindCanvas(TitleCanvasName), false);
+        }
+
+        [UnityTest]
+        public IEnumerator Window_Texts_FitInKorean()
+        {
+            yield return LoadGameFrozen();
+            SelectLocale(KoreanCode);
+            yield return AssertWindowTextsFit(FindCanvas(HudCanvasName), true);
+
+            yield return PlayModeTestHelpers.LoadScene(SceneNames.Title);
+            SelectLocale(KoreanCode);
+            yield return AssertWindowTextsFit(FindCanvas(TitleCanvasName), false);
+        }
+
+        [UnityTest]
+        public IEnumerator Window_Buttons_DoNotOverlap()
+        {
+            yield return LoadGameFrozen();
+            Transform hud = FindCanvas(HudCanvasName);
+            Transform panel = FindChild(hud, PanelName);
+            yield return OpenWindow(hud, true);
+            Canvas.ForceUpdateCanvases();
+
+            Vector3[] windowCorners = CornersOf(FindChild(panel, WindowPath));
+            string[] names = { WindowTitleName, LanguageLabelName, CloseButtonName, LanguageButton0Name, LanguageButton1Name };
+            var corners = new List<Vector3[]>();
+            for (int i = 0; i < names.Length; i++)
+            {
+                Vector3[] inner = CornersOf(FindChild(panel, WindowPath + "/" + names[i]));
+                AssertCornersInside(inner, windowCorners, names[i], WindowPath);
+                corners.Add(inner);
+            }
+
+            for (int i = 0; i < names.Length; i++)
+            {
+                for (int other = i + 1; other < names.Length; other++)
+                {
+                    Assert.IsFalse(Overlaps(corners[i], corners[other]), names[i] + " 과 " + names[other] + " 이 겹친다");
+                }
+            }
+
+            // 창 전체가 캔버스 안이다.
+            Vector3[] canvasCorners = CornersOf((RectTransform)hud);
+            RectTransform[] rects = panel.GetComponentsInChildren<RectTransform>(true);
+            for (int i = 0; i < rects.Length; i++)
+            {
+                AssertCornersInside(CornersOf(rects[i]), canvasCorners, rects[i].name, HudCanvasName);
+            }
+
+            PlayModeTestHelpers.Click(panel, CloseButtonName);
+            yield return PlayModeTestHelpers.WaitUntil(() => !Cycle.IsBusy, "Close 를 누른 뒤 설정 흐름이 끝남");
+        }
+
+        [UnityTest]
+        public IEnumerator Gear_UnderFinger_DoesNotWalk()
+        {
+            // 시간을 흘린다 (걷는다면 걷는다). 톱니 밑의 월드를 누른 것으로 쳐지면 고양이가 움직인다.
+            yield return LoadGame();
+            Transform hud = FindCanvas(HudCanvasName);
+            SettingsPanel panel = hud.Find(PanelName).GetComponent<SettingsPanel>();
+            Vector3 before = Player.transform.position;
+
+            yield return PlayModeTestHelpers.TouchAt(_touchscreen, CenterOnScreen(FindChild(hud, GearName)));
+            yield return PlayModeTestHelpers.WaitUntil(() => panel.IsOpen, "톱니를 터치해 설정 창이 뜸");
+
+            Assert.Less(Vector3.Distance(before, Player.transform.position), StillTolerance, "톱니를 눌렀는데 고양이가 걸었다");
+
+            PlayModeTestHelpers.Click(panel, CloseButtonName);
+            yield return PlayModeTestHelpers.WaitUntil(() => !Cycle.IsBusy, "Close 를 누른 뒤 설정 흐름이 끝남");
+            yield return PlayModeTestHelpers.WaitForRealSeconds(NothingHappensSeconds);
+
+            Assert.Less(Vector3.Distance(before, Player.transform.position), StillTolerance, "창을 닫은 뒤에 고양이가 걸었다");
+        }
+
+        [UnityTest]
+        public IEnumerator Gear_WithSecondFinger_StillOpensOnce()
+        {
+            yield return LoadGame();
+            Transform hud = FindCanvas(HudCanvasName);
+            SettingsPanel panel = hud.Find(PanelName).GetComponent<SettingsPanel>();
+            Vector2 restingPoint = PlayModeTestHelpers.ScreenPointOfCell(World.CurrentRegion, PlayerCell);
+            Vector2 gearPoint = CenterOnScreen(FindChild(hud, GearName));
+            EventBus bus = Services.Get<EventBus>();
+            bus.Subscribe<SettingsRequested>(OnSettingsRequested);
+            try
+            {
+                // 화면에 얹어 둔 손가락: 고양이가 서 있는 칸을 누른 채 떼지 않는다 (제자리다).
+                PlayModeTestHelpers.QueueTouch(_touchscreen, FirstFingerId, TouchPhase.Began, restingPoint);
+                yield return null;
+                yield return null;
+                Assert.IsFalse(panel.IsOpen, "전제: 칸을 누른 것으로는 창이 뜨지 않는다");
+
+                // 얹어 둔 손가락이 있어도 다른 손가락의 탭이 먹힌다: 대고, 두 프레임 뒤에 뗀다.
+                PlayModeTestHelpers.QueueTouch(_touchscreen, SecondFingerId, TouchPhase.Began, gearPoint);
+                yield return null;
+                yield return null;
+                PlayModeTestHelpers.QueueTouch(_touchscreen, SecondFingerId, TouchPhase.Ended, gearPoint);
+                yield return PlayModeTestHelpers.WaitUntil(() => panel.IsOpen, "손가락 하나를 얹어 둔 채 다른 손가락으로 누른 톱니가 창을 띄움");
+
+                // 얹어 둔 손가락을 떼는 것은 탭이 아니다. 요청은 한 번뿐이고 창도 흐름도 그대로다.
+                PlayModeTestHelpers.QueueTouch(_touchscreen, FirstFingerId, TouchPhase.Ended, restingPoint);
+                yield return PlayModeTestHelpers.WaitForRealSeconds(NothingHappensSeconds);
+
+                Assert.AreEqual(1, _requestCount, "설정 요청의 수");
+                Assert.IsTrue(panel.IsOpen, "손가락을 뗀 것으로 설정 창이 닫혔다");
+                Assert.IsTrue(Cycle.IsBusy, "손가락을 뗀 것으로 흐름이 풀렸다");
+            }
+            finally
+            {
+                bus.Unsubscribe<SettingsRequested>(OnSettingsRequested);
+            }
+
+            PlayModeTestHelpers.Click(panel, CloseButtonName);
+            yield return PlayModeTestHelpers.WaitUntil(() => !Cycle.IsBusy, "Close 를 누른 뒤 설정 흐름이 끝남");
+        }
+
+        [UnityTest]
+        public IEnumerator Gear_OnHud_HasNoText()
+        {
+            yield return LoadGameFrozen();
+            Transform gear = FindChild(FindCanvas(HudCanvasName), GearName);
+
+            // 그림 하나가 곧 버튼이다. 글자가 없고 언어를 바꿔도 달라질 것이 없다.
+            Assert.AreEqual(0, gear.GetComponentsInChildren<TMP_Text>(true).Length, GearName + " 아래에 글자가 있다");
+            Assert.IsTrue(gear.TryGetComponent(out Image image), GearName + " 에 Image 가 없다");
+            Assert.IsNotNull(image.sprite, GearName + " 에 그림이 없다");
+            Assert.AreEqual(GearSpriteName, image.sprite.name, GearName + " 의 그림");
+            Assert.IsTrue(gear.TryGetComponent(out Button button), GearName + " 에 Button 이 없다");
+            Assert.AreSame(image, button.targetGraphic, GearName + " 의 버튼이 그림을 누른다");
+        }
+
+        [UnityTest]
+        public IEnumerator Window_InGame_HasNoSoundRow()
+        {
+            yield return LoadGameFrozen();
+            Transform panel = FindChild(FindCanvas(HudCanvasName), PanelName);
+            Transform window = FindChild(panel, WindowPath);
+
+            // 창의 자식은 제목, 닫기, 언어 줄(글자와 버튼 둘) 뿐이다. 소리 줄은 이 단계에 없다.
+            Assert.AreEqual(WindowChildCount, window.childCount, "창의 자식의 수");
+            string[] expected = { WindowTitleName, CloseButtonName, LanguageLabelName, LanguageButton0Name, LanguageButton1Name };
+            for (int i = 0; i < expected.Length; i++)
+            {
+                Assert.IsNotNull(window.Find(expected[i]), "창 아래에 없다: " + expected[i]);
+            }
+
+            foreach (Transform child in panel.GetComponentsInChildren<Transform>(true))
+            {
+                Assert.IsFalse(child.name.Contains(SoundWord), "소리 줄이 있다: " + child.name);
+                Assert.IsFalse(child.name.Contains(VolumeWord), "소리 줄이 있다: " + child.name);
+            }
+        }
+
+        private void OnSettingsRequested(SettingsRequested message)
+        {
+            _requestCount++;
+        }
+
+        private static Transform FindCanvas(string canvasName)
+        {
+            GameObject canvas = GameObject.Find(canvasName);
+            Assert.IsNotNull(canvas, "캔버스가 없다: " + canvasName);
+            return canvas.transform;
+        }
+
+        // 꺼져 있는 자식도 찾는다. 경로의 마디는 / 로 잇는다.
+        private static RectTransform FindChild(Transform parent, string childPath)
+        {
+            Transform child = parent.Find(childPath);
+            Assert.IsNotNull(child, parent.name + " 아래에 없다: " + childPath);
+            return child as RectTransform;
+        }
+
+        private static Vector3[] CornersOf(RectTransform rect)
+        {
+            var corners = new Vector3[CornerCount];
+            rect.GetWorldCorners(corners);
+            return corners;
+        }
+
+        private static Vector3[] CornersOf(Transform transform)
+        {
+            return CornersOf((RectTransform)transform);
+        }
+
+        // 두 사각형이 오차보다 넓게 겹치면 true (둘 다 돌지 않은 사각형이다).
+        private static bool Overlaps(Vector3[] first, Vector3[] second)
+        {
+            return first[BottomLeft].x < second[TopRight].x - LayoutTolerance
+                && second[BottomLeft].x < first[TopRight].x - LayoutTolerance
+                && first[BottomLeft].y < second[TopRight].y - LayoutTolerance
+                && second[BottomLeft].y < first[TopRight].y - LayoutTolerance;
+        }
+
+        // inner 의 네 모서리가 outer 의 왼쪽 아래와 오른쪽 위 사이에 있어야 한다 (둘 다 돌지 않은 사각형이다).
+        private static void AssertCornersInside(Vector3[] inner, Vector3[] outer, string innerName, string outerName)
+        {
+            string prefix = innerName + " 이 " + outerName + " 의 ";
+            for (int i = 0; i < inner.Length; i++)
+            {
+                Assert.GreaterOrEqual(inner[i].x, outer[BottomLeft].x - LayoutTolerance, prefix + "왼쪽으로 나간다");
+                Assert.LessOrEqual(inner[i].x, outer[TopRight].x + LayoutTolerance, prefix + "오른쪽으로 나간다");
+                Assert.GreaterOrEqual(inner[i].y, outer[BottomLeft].y - LayoutTolerance, prefix + "아래로 나간다");
+                Assert.LessOrEqual(inner[i].y, outer[TopRight].y + LayoutTolerance, prefix + "위로 나간다");
+            }
+        }
+
+        // 그 사각형의 한가운데의 화면 좌표 (피벗이 아니다).
+        private static Vector2 CenterOnScreen(RectTransform rect)
+        {
+            return RectTransformUtility.WorldToScreenPoint(null, rect.TransformPoint(rect.rect.center));
+        }
+
+        // 그 화면 좌표에서 탭을 받는 맨 위의 UI. 없으면 null.
+        private static GameObject TopHit(Vector2 screenPoint)
+        {
+            var pointer = new PointerEventData(EventSystem.current) { position = screenPoint };
+            var hits = new List<RaycastResult>();
+            EventSystem.current.RaycastAll(pointer, hits);
+            return hits.Count > 0 ? hits[0].gameObject : null;
+        }
+
+        // 톱니의 양쪽 변이 화면 가운데에서 세이프 영역의 반폭 안이다 (캔버스 단위).
+        private static void AssertInsideSafeHalfWidth(Transform canvas)
+        {
+            Canvas.ForceUpdateCanvases();
+            var canvasRect = (RectTransform)canvas;
+            Vector3[] corners = CornersOf(FindChild(canvas, GearName));
+            for (int i = 0; i < corners.Length; i++)
+            {
+                float fromCenter = canvasRect.InverseTransformPoint(corners[i]).x - canvasRect.rect.center.x;
+                Assert.LessOrEqual(Mathf.Abs(fromCenter), SafeHalfWidthAtNineteenHalfByNine, canvas.name + " 의 " + GearName + " 이 세이프 영역 밖이다");
+            }
+        }
+
+        // 누르는 영역이 그림보다 사방으로 HitPadding 만큼 넓다 (120 × 120). 실제 레이캐스트로도 17 은 맞고 19 는 빗나간다.
+        private static void AssertHitArea(Transform canvas)
+        {
+            Canvas.ForceUpdateCanvases();
+            RectTransform gear = FindChild(canvas, GearName);
+            Image image = gear.GetComponent<Image>();
+            Assert.IsNotNull(image, canvas.name + " 의 " + GearName + " 에 Image 가 없다");
+            Assert.AreEqual(new Vector4(-HitPadding, -HitPadding, -HitPadding, -HitPadding), image.raycastPadding, canvas.name + " 의 raycastPadding");
+            Assert.AreEqual(HotbarSlotSize, gear.rect.width - image.raycastPadding.x - image.raycastPadding.z, LayoutTolerance, canvas.name + " 의 누르는 영역의 폭");
+            Assert.AreEqual(HotbarSlotSize, gear.rect.height - image.raycastPadding.y - image.raycastPadding.w, LayoutTolerance, canvas.name + " 의 누르는 영역의 높이");
+
+            float halfWidth = gear.rect.width * 0.5f;
+            GameObject near = TopHit(PointRightOfCenter(gear, halfWidth + OutsideHit));
+            Assert.IsTrue(near == gear.gameObject, canvas.name + " 의 " + GearName + " 밖 " + OutsideHit + " 이 톱니에 맞지 않는다: " + (near == null ? "없음" : near.name));
+            GameObject far = TopHit(PointRightOfCenter(gear, halfWidth + OutsideMiss));
+            Assert.IsFalse(far == gear.gameObject, canvas.name + " 의 " + GearName + " 밖 " + OutsideMiss + " 이 톱니에 맞는다");
+        }
+
+        // 사각형의 가운데에서 오른쪽으로 캔버스 단위 distance 만큼 떨어진 화면 좌표.
+        private static Vector2 PointRightOfCenter(RectTransform rect, float distance)
+        {
+            Vector3 world = rect.TransformPoint(new Vector3(rect.rect.center.x + distance, rect.rect.center.y, 0f));
+            return RectTransformUtility.WorldToScreenPoint(null, world);
+        }
+
+        // 창을 연다. Game 은 톱니의 요청으로 흐름을 열고, Title 은 톱니가 창을 직접 연다. 한 프레임을 넘겨 그려지게 한다.
+        private IEnumerator OpenWindow(Transform canvas, bool isGame)
+        {
+            Transform gear = FindChild(canvas, GearName);
+            gear.GetComponent<Button>().onClick.Invoke();
+            SettingsPanel panel = canvas.Find(PanelName).GetComponent<SettingsPanel>();
+            Assert.IsTrue(panel.IsOpen, "설정 창이 열리지 않았다");
+            if (isGame)
+            {
+                Assert.IsTrue(Cycle.IsBusy, "설정 창이 떴는데 흐름이 잠기지 않았다");
+            }
+
+            yield return null;
+        }
+
+        // 창을 열어 모든 글자가 상자에 들어가는지 본 뒤 닫는다. 지금 언어(SelectedLocale)의 글자로 본다.
+        private IEnumerator AssertWindowTextsFit(Transform canvas, bool isGame)
+        {
+            yield return OpenWindow(canvas, isGame);
+            Transform panel = canvas.Find(PanelName);
+            Canvas.ForceUpdateCanvases();
+            string code = LocalizationSettings.SelectedLocale.Identifier.Code;
+
+            string[] paths =
+            {
+                WindowPath + "/" + WindowTitleName,
+                WindowPath + "/" + LanguageLabelName,
+                WindowPath + "/" + CloseButtonName + "/" + LabelName,
+                WindowPath + "/" + LanguageButton0Name + "/" + LabelName,
+                WindowPath + "/" + LanguageButton1Name + "/" + LabelName,
+            };
+            for (int i = 0; i < paths.Length; i++)
+            {
+                Transform label = panel.Find(paths[i]);
+                Assert.IsNotNull(label, PanelName + " 아래에 없다: " + paths[i]);
+                TMP_Text text = label.GetComponent<TMP_Text>();
+                string where = canvas.name + "/" + paths[i] + " (" + code + ", '" + text.text + "')";
+                Assert.IsTrue(text.gameObject.activeInHierarchy, where + " 이 꺼져 있어 글자를 잴 수 없다");
+                Assert.IsFalse(string.IsNullOrEmpty(text.text), where + " 에 글자가 없다");
+                text.ForceMeshUpdate();
+                Assert.IsFalse(text.isTextOverflowing, where + " 이 세로로 넘친다");
+                Assert.LessOrEqual(text.GetPreferredValues().x, text.rectTransform.rect.width + LayoutTolerance, where + " 이 가로로 넘친다");
+            }
+
+            PlayModeTestHelpers.Click(panel, CloseButtonName);
+            if (isGame)
+            {
+                yield return PlayModeTestHelpers.WaitUntil(() => !Cycle.IsBusy, "Close 를 누른 뒤 설정 흐름이 끝남");
+            }
+        }
+    }
+}

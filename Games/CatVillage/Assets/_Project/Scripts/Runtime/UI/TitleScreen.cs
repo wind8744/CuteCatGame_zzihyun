@@ -12,7 +12,7 @@ using TMPro;
 
 namespace CatGames.CatVillage.UI
 {
-    /// <summary>타이틀 화면. 저장이 있으면 Continue 와 New Game, 없으면 Start 하나를 보여 준다.</summary>
+    /// <summary>타이틀 화면. 저장이 있으면 Continue 와 New Game, 없으면 Start 하나를 보여 준다. 톱니를 누르면 설정 창이 뜬다.</summary>
     [DefaultExecutionOrder(ExecutionOrder)]
     public sealed class TitleScreen : MonoBehaviour
     {
@@ -23,6 +23,8 @@ namespace CatGames.CatVillage.UI
         [SerializeField] private Button _newGameButton;
         [SerializeField] private TMP_Text _newGameLabel;
         [SerializeField] private ModalPanel _confirm;
+        [SerializeField] private Button _settingsButton;
+        [SerializeField] private SettingsPanel _settingsPanel;
 
         private SaveSystem _saves;
         private ISceneFlow _sceneFlow;
@@ -40,6 +42,7 @@ namespace CatGames.CatVillage.UI
         {
             _continueButton.onClick.AddListener(OnContinueButtonClicked);
             _newGameButton.onClick.AddListener(OnNewGameButtonClicked);
+            _settingsButton.onClick.AddListener(OnSettingsButtonClicked);
             LocalizationSettings.SelectedLocaleChanged += OnLocaleChanged;
         }
 
@@ -54,6 +57,7 @@ namespace CatGames.CatVillage.UI
         {
             _continueButton.onClick.RemoveListener(OnContinueButtonClicked);
             _newGameButton.onClick.RemoveListener(OnNewGameButtonClicked);
+            _settingsButton.onClick.RemoveListener(OnSettingsButtonClicked);
             LocalizationSettings.SelectedLocaleChanged -= OnLocaleChanged;
         }
 
@@ -66,6 +70,17 @@ namespace CatGames.CatVillage.UI
         private void RefreshNewGameLabel()
         {
             _newGameLabel.text = GameText.Get(GameText.CurrentTable(), _saves.HasSave ? TextKeys.TitleNewGame : TextKeys.TitleStart);
+        }
+
+        // 창은 Blocker 로 Continue 와 새 게임 버튼을 가린다. 게임으로 넘어가는 중에는 열지 않는다.
+        private void OnSettingsButtonClicked()
+        {
+            if (_isStarting)
+            {
+                return;
+            }
+
+            _settingsPanel.Open();
         }
 
         private async void OnContinueButtonClicked()

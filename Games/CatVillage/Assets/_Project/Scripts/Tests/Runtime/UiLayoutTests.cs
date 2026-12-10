@@ -150,6 +150,12 @@ namespace CatGames.CatVillage.Tests
             {
                 foreach (TMP_Text text in root.GetComponentsInChildren<TMP_Text>(true))
                 {
+                    // 설정 창의 언어 버튼은 어느 언어에서도 자기 표기(한국어)로 남는다.
+                    if (PlayModeTestHelpers.IsLanguageButton(text))
+                    {
+                        continue;
+                    }
+
                     checkedCount++;
                     foreach (char c in text.text)
                     {
