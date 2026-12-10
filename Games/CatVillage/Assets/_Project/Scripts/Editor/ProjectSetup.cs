@@ -44,7 +44,7 @@ namespace CatGames.CatVillage.Editor
             }
         }
 
-        // CLAUDE.md §2.3 의 구조.
+        // CLAUDE.md §2 의 구조.
         private static string[] GetProjectFolders()
         {
             return new[]
