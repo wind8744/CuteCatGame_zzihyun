@@ -1,0 +1,73 @@
+# 그림 만드는 길 (Art/Pipeline)
+
+로컬 ComfyUI 로 고양이와 소품 그림을 만들고, 게임에 넣을 256² 스프라이트로 다듬는다. 화풍과 결정 근거는 `Docs/art-style-guide.md`, `Docs/CatVillage.md` §8.15 에 있다. 이 폴더는 그 결정을 **같은 입력이면 같은 결과**로 되풀이하는 스크립트와 설정이다.
+
+## 필요한 것
+- ComfyUI 0.48 이상 (기본 `http://127.0.0.1:8188`), 노드 팩 `comfyui_ipadapter_plus`.
+- 모델 (`models/` 아래): `checkpoints/animagine-xl-4.0-opt.safetensors`, `controlnet/xinsir-controlnet-union-sdxl-promax.safetensors`, `ipadapter/ip-adapter-plus_sdxl_vit-h.safetensors`, `clip_vision/CLIP-ViT-H-14-laion2B-s32B-b79K.safetensors`. 출처와 라이선스는 CatVillage 문서 §8.15.
+- Python 3.10 이상 + `numpy`, `scipy`, `pillow` (Pillow 10.1 이상). 예: ComfyUI 의 venv.
+- 환경변수 (모두 선택): `COMFY_URL` (기본 `http://127.0.0.1:8188`), `COMFY_DIR` (ComfyUI 폴더. 주면 모델 파일이 있는지 미리 본다).
+- 메모리 16 GB 에서는 Unity 와 iOS 시뮬레이터를 끄고, ComfyUI 를 새로 띄운 뒤 돌린다 (켜 두면 스왑으로 한 걸음이 170초까지 느려진다).
+
+## 파일
+| 파일 | 하는 일 |
+|---|---|
+| `spec.json` | 무엇을 만들지 정하는 유일한 곳 (프롬프트 조각, 시드, 가중치, 자세, 표정, 털 색, 후처리 값) |
+| `comfy_graphs.py` | spec → ComfyUI API 그래프 (기준 그림 / 자세 / 표정). 모든 노드에 `_meta.title` |
+| `comfy_client.py` | 업로드, 제출, 10초 간격 대기, 결과 받기, 사전 점검 |
+| `generate.py` | 위를 묶은 명령줄. 이미 있는 결과는 건너뛴다 (`--force` 로 덮어씀) |
+| `postprocess.py` | 배경 오리기 → (소품) 외곽선 → 자르기 → 256² 맞춤 → 결정적 PNG |
+| `contact_sheet.py` | 여러 PNG 를 이름표 붙여 한 장에 모으는 검토용 |
+
+## 단계와 명령
+모든 명령은 이 폴더에서 돌린다. 원본은 `--out` (기본 `Art/Cats`) 아래 `<고양이>/` 에 쌓인다.
+
+```bash
+python generate.py ref  Hero                                  # 기준 그림 한 장 → Hero/ref.png
+python generate.py pose Hero --fur cheese_tabby --pose walk   # 자세 → Hero/cheese_tabby_walk.png
+python generate.py pose Hero --fur all --pose all             # 전부 (오래 걸린다)
+python generate.py face Hero --fur white --expr happy         # 표정 → Hero/white_face_happy.png
+python generate.py prop tree                                  # 소품 → props/tree.png
+
+python postprocess.py Hero/cheese_tabby_walk.png --out ../../Games/CatVillage/…   # 스프라이트
+python postprocess.py props/tree.png --prop tree --out DIR     # 소품 (spec 의 외곽선 설정 사용)
+python contact_sheet.py sheet.png Hero/*.png --cols 4          # 검토용 한 장
+```
+
+각 단계:
+1. **기준 그림 (`ref`)** 프롬프트만으로 1024² 한 장. 이 그림의 얼굴(`ref_crop` 으로 잘라 IP-Adapter 에 넣음)이 그 고양이의 얼굴이 된다.
+2. **자세 (`pose`)** 자세 초안(프롬프트만)을 한 장 그려 외곽선을 따거나(`silhouette: draft`), 기준 그림의 외곽선을 쓴다(`reference`). 그 외곽선을 ControlNet 에, 기준 그림의 얼굴·털을 IP-Adapter 에 넣고 다시 그린다.
+3. **표정 (`face`)** 기준 그림(또는 `--base` 로 준 그림)의 얼굴 타원만 마스크 인페인트로 다시 그리고 나머지는 원본을 붙인다. 털 색 변형에는 그 털의 자세 그림을 `--base` 로 준다.
+4. **후처리 (`postprocess.py`)** 아래.
+
+## spec.json 의 뜻
+- `common.style / quality / negative` 프롬프트 공통 조각. 최종 프롬프트는 `태그, style, quality`.
+- `common.steps / cfg / sampler / scheduler` 26걸음, cfg 5, euler_ancestral, normal. `size` 1024.
+- `common.ip_adapter.weight` 기준 그림 얼굴을 얼마나 따를지 (기본 0.5). 털 색 변형은 `furs.<털>.ip_weight` 로 낮춘다 (0.35, 짙은 털 0.2: 높으면 기준 그림의 흰 털로 끌려간다). `embeds_scaling: V only`.
+- `common.controlnet` union 의 `scribble` 형, `strength` 0.75, 시작 0 ~ 끝 0.6 (진행의 앞 60% 만 자세를 잡는다).
+- `common.silhouette` `color_distance` 는 "배경색"으로 보는 색 거리(RGB 차이 합), `erode_iterations` 는 외곽선 두께(깎는 횟수).
+- `common.face_inpaint` `denoise` 0.85, 얼굴 타원 `mask_ellipse` (x0,y0,x1,y1) 와 번짐 `mask_blur`.
+- `cats.<이름>` `reference`(태그, 시드), `ref_crop`(IP-Adapter 에 넣을 얼굴 영역), `pose_template`/`face_template`(`{coat}`, `{pose}`, `{face}` 자리), `furs`, `poses`, `expressions`. `status: placeholder` 는 값을 채워야 하는 자리표시자.
+- `cats.<이름>.poses.<자세>.silhouette` `draft`(초안 외곽선, `draft_seed`) 또는 `reference`. 시드가 같으면 같은 그림이 나온다.
+- `props.items.<이름>` 소품. `outline` 이 true 면 검은 외곽선을 `outline_width`(1024 기준 px) 로 두른다. `keep_enclosed` 는 아래 틈 지우기를 끈다.
+- `post` 후처리 값: 아래.
+
+## 후처리
+- **오리기** 가장자리 색의 중앙값을 배경으로 보고, 색 거리 `color_distance` 안쪽 영역 중 가장자리와 이어진 것을 지운다. 가장자리와 안 이어져도 넓이가 `enclosed_min_area`(2500 px, 1024² 기준) 이상이면 지운다. 꼬리와 몸 사이에 갇힌 배경이 남던 결함을 고친 것이다. 눈의 흰 점 같은 작은 영역은 남는다. 배경과 비슷한 큰 칠이 있는 소품(흰 벽의 집)은 `keep_enclosed` 로 옛 방식(구멍 메우기)을 쓴다.
+- `edge_shrink` 가장자리 번진 색을 걷어내려 마스크를 깎는 px. `alpha_blur` 알파 가장자리 가우시안.
+- **외곽선(소품)** 마스크를 원형으로 부풀려 `outline_color` 로 칠한다.
+- **자르기와 맞춤** 투명 여백을 자르고, `canvas`(256) 에서 `margin`(4) 을 뺀 상자에 비율을 지켜 맞춘다 (`--scale` 로 배율 지정 가능, 넘치면 줄임). Lanczos, 알파를 미리 곱해 색 번짐이 없다.
+- **피벗** `feet`: 아래 `feet_rows`(8%) 줄의 중심을 캔버스 가로 가운데로, 바닥은 캔버스 아래 `margin` 에. `center`: 상자 가운데.
+- **결정적 PNG** 시각·텍스트 청크 없이 고정 압축으로 쓴다. 같은 입력을 두 번 돌리면 `cmp` 가 같다.
+
+## 시간 (M1 계열 16 GB 실측)
+- 1024² 26걸음, 프롬프트만: 약 2.6분.
+- IP-Adapter + ControlNet 함께: 한 걸음 약 9초, 한 장 약 4분.
+- 자세 그림은 초안(2.6분)이 먼저 필요해 한 장당 약 7분. 기준 그림 → 자세 4장 + 표정 4장이면 약 40분.
+- 시뮬레이터나 Unity 를 켠 채 돌리면 한 걸음이 170초까지 늘어난다. 끄고 ComfyUI 를 새로 띄운다.
+- 후처리 한 장은 1초 안팎.
+
+## 알려진 한계
+- `spec.json` 의 Mochi, Nabi, Kkami 는 자리표시자다 (시드와 프롬프트를 아직 안 정했다).
+- 표정 `angry`, `love` 는 아직 spec 에 없다 (S0 에서 4개만 만들어 봤다).
+- 같은 그래프라도 ComfyUI/PyTorch 버전이나 기기가 바뀌면 그림이 미세하게 달라질 수 있다. 결정적인 것은 후처리까지다.

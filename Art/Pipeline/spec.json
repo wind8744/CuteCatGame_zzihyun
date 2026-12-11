@@ -1,0 +1,270 @@
+{
+  "version": 1,
+  "_comment": "무엇을 만들지 정하는 유일한 곳. 프롬프트, 시드, 가중치, 자세, 표정을 여기서 바꾼다. 의미는 README.md 참고.",
+  "common": {
+    "checkpoint": "animagine-xl-4.0-opt.safetensors",
+    "size": 1024,
+    "steps": 26,
+    "cfg": 5.0,
+    "sampler": "euler_ancestral",
+    "scheduler": "normal",
+    "quality": "masterpiece, high score, great score, absurdres",
+    "style": "very simple, flat color, no shading, thick outlines, simple lineart, minimalist, 1990s (style), retro artstyle, anime screencap, kawaii, round",
+    "negative": "1girl, 1boy, human, person, text, watermark, signature, lowres, bad anatomy, worst quality, low quality, blurry, realistic, photorealistic, detailed fur, fur texture, dark, sharp teeth, complex background, book, gradient, shading, soft shading, 3d, glossy, detailed, intricate, highlights, sparkle, multiple views, frame, border",
+    "ip_adapter": {
+      "model": "ip-adapter-plus_sdxl_vit-h.safetensors",
+      "clip_vision": "CLIP-ViT-H-14-laion2B-s32B-b79K.safetensors",
+      "weight": 0.5,
+      "weight_type": "linear",
+      "combine_embeds": "concat",
+      "embeds_scaling": "V only",
+      "start_at": 0.0,
+      "end_at": 1.0
+    },
+    "controlnet": {
+      "model": "xinsir-controlnet-union-sdxl-promax.safetensors",
+      "type": "hed/pidi/scribble/ted",
+      "strength": 0.75,
+      "start_percent": 0.0,
+      "end_percent": 0.6
+    },
+    "silhouette": {
+      "color_distance": 40,
+      "erode_iterations": 5
+    },
+    "face_inpaint": {
+      "denoise": 0.85,
+      "mask_ellipse": [
+        356,
+        440,
+        716,
+        664
+      ],
+      "mask_blur": 8
+    }
+  },
+  "post": {
+    "color_distance": 40,
+    "enclosed_min_area": 2500,
+    "edge_shrink": 1,
+    "alpha_blur": 1.0,
+    "canvas": 256,
+    "margin": 4,
+    "pivot": "feet",
+    "feet_rows": 0.08,
+    "outline_color": [
+      24,
+      20,
+      20
+    ]
+  },
+  "cats": {
+    "Hero": {
+      "status": "decided",
+      "note": "주인공. 흰 털 기준 그림 한 장의 얼굴을 모든 털 색이 공유한다. 털 색은 플레이어가 새 게임에서 고른다 (CatVillage.md 8.15).",
+      "reference": {
+        "seed": 101,
+        "tags": "no humans, solo, cat, white cat, chibi, round body, round head, very simple face, big round eyes, black eyes, tiny mouth, pink blush, pink nose, short legs, sitting, full body, front view, cute, simple background, light green background"
+      },
+      "ref_crop": [
+        224,
+        176,
+        864,
+        816
+      ],
+      "pose_template": "no humans, solo, cat, {coat}, chibi, round head, very simple face, big round black eyes, pink eye rims, tiny mouth, pink blush, pink inner ears, pink nose, slender body, long tail, {pose}, full body, cute, simple background, light green background",
+      "face_template": "no humans, solo, cat, {coat}, chibi, round head, very simple face, {face}, pink blush, pink nose, sitting, front view, full body, cute, light green background",
+      "default_fur": "cheese_tabby",
+      "furs": {
+        "white": {
+          "coat": "white cat",
+          "ip_weight": 0.5,
+          "note": "기준 그림의 털. 자세 초안과 기본 그림용"
+        },
+        "cheese_tabby": {
+          "coat": "orange tabby cat, orange fur, ginger stripes, white muzzle, white chest",
+          "ip_weight": 0.35,
+          "note": "기본 털. S0 의 C_orange"
+        },
+        "tuxedo": {
+          "coat": "tuxedo cat, (black fur:1.3), black head, black back, white muzzle, white chest, white paws",
+          "ip_weight": 0.2,
+          "note": "S0 의 C_tuxedo_v2. 짙은 털은 가중치를 낮춘다"
+        },
+        "grey_tabby": {
+          "coat": "grey tabby cat, (dark grey fur:1.2), black stripes, white muzzle",
+          "ip_weight": 0.2,
+          "note": "S0 의 C_gray_v2"
+        }
+      },
+      "poses": {
+        "stand": {
+          "tags": "sitting, front view",
+          "seed": 101,
+          "silhouette": "reference"
+        },
+        "walk": {
+          "tags": "walking, side view, profile",
+          "seed": 101,
+          "silhouette": "draft",
+          "draft_seed": 101
+        },
+        "happy": {
+          "tags": "jumping, happy, open mouth, closed eyes, smile, arms up",
+          "seed": 101,
+          "silhouette": "draft",
+          "draft_seed": 101
+        },
+        "sad": {
+          "tags": "sitting, sad, teary eyes, droopy ears, looking down",
+          "seed": 101,
+          "silhouette": "draft",
+          "draft_seed": 101
+        },
+        "sleep": {
+          "tags": "sleeping, curled up, lying, closed eyes",
+          "seed": 101,
+          "silhouette": "draft",
+          "draft_seed": 101
+        }
+      },
+      "expressions": {
+        "happy": {
+          "face": "closed eyes, happy, smile, open mouth, ^_^",
+          "seed": 5
+        },
+        "sad": {
+          "face": "sad, teary eyes, frown, big round black eyes, pink eye rims, tears",
+          "seed": 5
+        },
+        "sleepy": {
+          "face": "sleepy, closed eyes, half-closed eyes, drooling, zzz",
+          "seed": 5
+        },
+        "surprised": {
+          "face": "surprised, wide eyes, small round open mouth, big round black eyes, pink eye rims",
+          "seed": 5
+        }
+      }
+    },
+    "Mochi": {
+      "status": "decided",
+      "note": "흰 털, 통통, 하늘색 눈. 기준 그림은 S1 후보 3 (시드 33, 사용자 결정 2026-12-12)",
+      "reference": {
+        "seed": 33,
+        "tags": "no humans, solo, cat, white cat, chibi, round head, very simple face, big round eyes, light blue eyes, tiny mouth, pink blush, pink nose, chubby, fat, round body, short legs, sitting, full body, front view, cute, simple background, light green background"
+      },
+      "ref_crop": [
+        224,
+        176,
+        864,
+        816
+      ],
+      "pose_template": "no humans, solo, cat, {coat}, chibi, round head, very simple face, big round eyes, light blue eyes, tiny mouth, pink blush, pink nose, chubby, fat, round body, short legs, {pose}, full body, cute, simple background, light green background",
+      "face_template": "no humans, solo, cat, {coat}, chibi, round head, very simple face, {face}, pink blush, pink nose, sitting, front view, full body, cute, light green background",
+      "default_fur": "white",
+      "furs": {
+        "white": {
+          "coat": "white cat",
+          "ip_weight": 0.5
+        }
+      },
+      "poses": {
+        "stand": {
+          "tags": "sitting, front view",
+          "seed": 33,
+          "silhouette": "reference"
+        }
+      },
+      "expressions": {}
+    },
+    "Nabi": {
+      "status": "decided",
+      "note": "삼색, 긴 꼬리, 초록 눈. 기준 그림은 S1 후보 3 (시드 33, 사용자 결정 2026-12-12)",
+      "reference": {
+        "seed": 33,
+        "tags": "no humans, solo, cat, calico cat, white fur, orange patches, black patches, chibi, round head, very simple face, big round eyes, green eyes, tiny mouth, pink blush, pink nose, slender body, long tail, sitting, full body, front view, cute, simple background, light green background"
+      },
+      "ref_crop": [
+        224,
+        176,
+        864,
+        816
+      ],
+      "pose_template": "no humans, solo, cat, {coat}, chibi, round head, very simple face, big round eyes, green eyes, tiny mouth, pink blush, pink nose, slender body, long tail, {pose}, full body, cute, simple background, light green background",
+      "face_template": "no humans, solo, cat, {coat}, chibi, round head, very simple face, {face}, pink blush, pink nose, sitting, front view, full body, cute, light green background",
+      "default_fur": "calico",
+      "furs": {
+        "calico": {
+          "coat": "calico cat, white fur, orange patches, black patches",
+          "ip_weight": 0.35
+        }
+      },
+      "poses": {
+        "stand": {
+          "tags": "sitting, front view",
+          "seed": 33,
+          "silhouette": "reference"
+        }
+      },
+      "expressions": {}
+    },
+    "Kkami": {
+      "status": "decided",
+      "note": "검은 털, 날씬, 노란 눈, 큰 귀. 기준 그림은 S1 후보 1 (시드 11, 사용자 결정 2026-12-12)",
+      "reference": {
+        "seed": 11,
+        "tags": "no humans, solo, cat, black cat, (black fur:1.3), chibi, round head, very simple face, big round eyes, yellow eyes, tiny mouth, pink blush, pink nose, slender body, long tail, sitting, full body, front view, cute, simple background, light green background"
+      },
+      "ref_crop": [
+        224,
+        176,
+        864,
+        816
+      ],
+      "pose_template": "no humans, solo, cat, {coat}, chibi, round head, very simple face, big round eyes, yellow eyes, tiny mouth, pink blush, pink nose, slender body, long tail, {pose}, full body, cute, simple background, light green background",
+      "face_template": "no humans, solo, cat, {coat}, chibi, round head, very simple face, {face}, pink nose, sitting, front view, full body, cute, light green background",
+      "default_fur": "black",
+      "furs": {
+        "black": {
+          "coat": "black cat, (black fur:1.3)",
+          "ip_weight": 0.2
+        }
+      },
+      "poses": {
+        "stand": {
+          "tags": "sitting, front view",
+          "seed": 11,
+          "silhouette": "reference"
+        }
+      },
+      "expressions": {}
+    }
+  },
+  "props": {
+    "_comment": "소품은 txt2img 한 번. 선이 없으면 post.outline 으로 검은 외곽선을 둘러 준다.",
+    "template": "{tags}, {style}, {quality}",
+    "items": {
+      "house": {
+        "seed": 77,
+        "tags": "no humans, cute small cottage, front view, flat front, pink roof, round wooden door, one round window, cream walls, chimney, minimal details, isolated, simple background, white background",
+        "outline": false,
+        "keep_enclosed": true,
+        "note": "S0 의 I_house_v3. 벽이 배경(흰색)과 비슷해 틈 지우기를 끈다"
+      },
+      "tree": {
+        "seed": 302,
+        "tags": "no humans, simple tree icon, one round green blob, rounded bush shape, short brown trunk, flat color, no leaves detail, centered, minimal details, isolated, simple background, white background",
+        "outline": true,
+        "outline_width": 12,
+        "note": "S0 의 I_tree_v7 (v6=201, v8=403 도 있었다. 어느 것을 고를지 미정)"
+      },
+      "turnip": {
+        "seed": 44,
+        "tags": "no humans, single turnip, two leaves, simple icon, centered, minimal details, simple background, white background",
+        "outline": false,
+        "note": "S0 의 I_turnip"
+      }
+    }
+  }
+}
