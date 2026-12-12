@@ -76,25 +76,28 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator ExpandedHome_Camera_ShowsWholeRoomCentered()
+        public IEnumerator ExpandedHome_Camera_FollowsAcrossAndStaysCenteredVertically()
         {
             yield return LoadHomeAtLevel(true, _lowerLeftCorner, ExpandedLevel);
             AssertLargeHome();
             Camera camera = Camera.main;
             Assert.IsNotNull(camera, "메인 카메라가 없다");
-            Assert.GreaterOrEqual(
-                camera.orthographicSize * camera.aspect * 2f,
+            float halfWidth = camera.orthographicSize * camera.aspect;
+            Assert.Less(
+                halfWidth * 2f,
                 PlayModeTestHelpers.HomeLargeWidth,
-                "전제: 이 화면 비율에서 넓힌 집의 폭이 통째로 보인다 (4:3 에서 14.67칸)");
-            Vector3 size = World.CurrentRegion.WorldBounds.size;
-            Assert.AreEqual(PlayModeTestHelpers.HomeLargeWidth, size.x, CameraTolerance, "넓힌 집의 폭");
-            Assert.AreEqual(HomeHeight, size.y, CameraTolerance, "넓힌 집의 높이");
+                "전제: 이 화면 비율에서 넓힌 집이 화면보다 넓다 (4:3 에서 화면 폭 10칸, M10b S4e)");
+            Assert.GreaterOrEqual(camera.orthographicSize * 2f, HomeHeight, "전제: 집의 높이는 화면에 다 들어간다");
+            Bounds bounds = World.CurrentRegion.WorldBounds;
+            Assert.AreEqual(PlayModeTestHelpers.HomeLargeWidth, bounds.size.x, CameraTolerance, "넓힌 집의 폭");
+            Assert.AreEqual(HomeHeight, bounds.size.y, CameraTolerance, "넓힌 집의 높이");
+            Assert.AreEqual(HomeLargeCenterX, bounds.center.x, CameraTolerance, "넓힌 집의 가운데");
 
-            // 방이 화면보다 작아 카메라는 가운데에 고정된다. 고양이가 어느 구석에 있어도 같다.
+            // 가로는 고양이를 따라가되 방의 벽 밖을 보이지 않고, 세로는 방이 화면보다 낮아 가운데에 고정된다.
             StandAt(_lowerLeftCorner);
-            AssertCameraAt(camera, HomeLargeCenterX, HomeCenterY);
+            AssertCameraAt(camera, bounds.min.x + halfWidth, HomeCenterY);
             StandAt(_upperRightCorner);
-            AssertCameraAt(camera, HomeLargeCenterX, HomeCenterY);
+            AssertCameraAt(camera, bounds.max.x - halfWidth, HomeCenterY);
 
             // 처음 집은 처음 집의 가운데다.
             yield return LoadHomeAtLevel(true, _lowerLeftCorner, BaseLevel);

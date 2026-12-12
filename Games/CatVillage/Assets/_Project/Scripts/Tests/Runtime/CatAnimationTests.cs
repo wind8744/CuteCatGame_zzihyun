@@ -27,6 +27,12 @@ namespace CatGames.CatVillage.Tests
         private const int StartDay = 1;
         private const int Morning = 480;
 
+        // 마을의 크기 (사용자 결정 F, M10b S4e): 고양이는 0.6 칸이고 카메라는 세로로 7.5 칸을 보인다.
+        // 키의 오차는 그림의 둘레 여백(Tight 메시)과 가만히의 숨쉬기(세로 2.5 %)를 받는다.
+        private const float CatHeightCells = 0.6f;
+        private const float CatHeightTolerance = 0.04f;
+        private const float CameraHalfHeight = 3.75f;
+
         // Village 의 스폰 Start 와 그 위의 풀밭.
         private readonly Vector2Int _start = new Vector2Int(5, 3);
         private readonly Vector2Int _aboveStart = new Vector2Int(5, 6);
@@ -46,6 +52,23 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(CheeseTabby, Fur.FurId);
             Assert.AreEqual(CatAnimState.Idle, PlayerCat.State);
             Assert.AreSame(FurPoses(CheeseTabby).GetSprite(CatPose.Stand), PlayerCat.Renderer.sprite);
+        }
+
+        [UnityTest]
+        public IEnumerator GameScene_CatsAndCamera_AreAtVillageScale()
+        {
+            yield return LoadGameFrozen();
+            yield return null;
+
+            Assert.AreEqual(CameraHalfHeight, Camera.main.orthographicSize, 0.0001f, "카메라의 반 높이 (칸)");
+            AssertCatHeight(PlayerCat.Renderer, Player.name);
+
+            CatAnimator[] residents = Residents.GetComponentsInChildren<CatAnimator>(true);
+            Assert.AreEqual(Residents.ResidentCount, residents.Length, "주민마다 CatAnimator 가 하나다");
+            for (int i = 0; i < residents.Length; i++)
+            {
+                AssertCatHeight(residents[i].Renderer, residents[i].name);
+            }
         }
 
         [UnityTest]
@@ -186,6 +209,23 @@ namespace CatGames.CatVillage.Tests
                 driver.SetAsleep(false);
                 animator.Tick(1f / 60f);
             }, Is.Not.AllocatingGCMemory());
+        }
+
+        // 그림의 보이는 부분(Tight 메시의 꼭짓점)의 세로 길이 × 세상에서의 배율이 0.6 칸이다.
+        private static void AssertCatHeight(SpriteRenderer renderer, string label)
+        {
+            Assert.IsTrue(renderer != null && renderer.sprite != null, label + " 에 그림이 없다");
+            Vector2[] vertices = renderer.sprite.vertices;
+            float minY = float.MaxValue;
+            float maxY = float.MinValue;
+            for (int i = 0; i < vertices.Length; i++)
+            {
+                minY = Mathf.Min(minY, vertices[i].y);
+                maxY = Mathf.Max(maxY, vertices[i].y);
+            }
+
+            float height = (maxY - minY) * renderer.transform.lossyScale.y;
+            Assert.AreEqual(CatHeightCells, height, CatHeightTolerance, label + " 의 키 (칸)");
         }
 
         private void WriteSave(string furJson)

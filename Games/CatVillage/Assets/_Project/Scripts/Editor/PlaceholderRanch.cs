@@ -31,8 +31,11 @@ namespace CatGames.CatVillage.Editor
         internal const int ProductSortingOrder = 4;
         internal const int HeartSortingOrder = 11;
 
-        /// <summary>하트가 동물의 칸 가운데에서 위로 뜨는 높이 (칸).</summary>
-        internal const float HeartOffsetY = 0.75f;
+        /// <summary>하트의 가운데가 동물 그림의 윗변(칸의 아랫변에서 배율만큼)에서 위로 뜨는 높이 (칸). Animal.Show 가 동물마다 놓는다.</summary>
+        internal const float HeartLift = 0.2f;
+
+        /// <summary>하트의 배율 (그림 한 장이 한 칸). 0.6 칸의 고양이 머리 위에 얹혀 보이는 크기다.</summary>
+        internal const float HeartScale = 0.6f;
 
         private const string EggId = "Egg";
         private const string MilkId = "Milk";
@@ -43,10 +46,12 @@ namespace CatGames.CatVillage.Editor
         private const string ItemAssetPrefix = "/SO_Item_";
         private const string ChickenId = "Chicken";
         private const string CowId = "Cow";
-        private const float ChickenScale = 1f;
-        private const float CowScale = 1.5f;
-        private const float MinAnimalScale = 1f;
-        private const float MaxAnimalScale = 2f;
+        // 고양이를 0.6 칸으로 줄이며(M10b S4e) 동물도 같은 비율(PaintedCats.BodyScale)로 줄였다. 전에는 닭 1, 소 1.5 칸이었다.
+        // 소의 키는 고양이와 비슷하고 닭은 그 반쯤이다. 동물은 한 칸짜리 대상이라 한 칸을 넘지 않는다.
+        private const float ChickenScale = 1f * PaintedCats.BodyScale;
+        private const float CowScale = 1.5f * PaintedCats.BodyScale;
+        private const float MinAnimalScale = 0.25f;
+        private const float MaxAnimalScale = 1f;
 
         // 탭해야 하는 칸의 줄. 그 아래는 핫바의 판에, 그 위는 시계의 판에 가린다.
         private const int MinRanchCellY = 3;

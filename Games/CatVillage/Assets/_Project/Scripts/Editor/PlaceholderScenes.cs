@@ -34,7 +34,11 @@ namespace CatGames.CatVillage.Editor
     {
         internal const string ScenesFolder = PlaceholderWorldBuilder.ProjectRoot + "/Scenes";
 
-        private const float CameraOrthographicSize = 5.5f;
+        /// <summary>
+        /// 게임 카메라의 반 높이 (칸). 화면 세로에 7.5 칸이 보인다. 고양이를 0.6 칸으로 줄이며 함께 당겼다 (사용자 결정 F, M10b S4e. 전에는 5.5).
+        /// 이보다 작은 방은 CameraFollow 가 가운데에 고정한다.
+        /// </summary>
+        private const float CameraOrthographicSize = 3.75f;
         private const int FaderSortingOrder = 100;
 
         // 핫바 (캔버스 단위). 칸은 한 변 120, 칸 사이 틈 8 이고 판은 칸 줄보다 사방으로 12 크다.
@@ -930,9 +934,10 @@ namespace CatGames.CatVillage.Editor
 
             SpriteRenderer heart = CreateWildSprite(
                 animalObject.transform, AnimalHeartName, heartSprite, PlaceholderRanch.HeartSortingOrder);
-            heart.transform.localPosition = new Vector3(0f, PlaceholderRanch.HeartOffsetY, 0f);
+            heart.transform.localScale = new Vector3(PlaceholderRanch.HeartScale, PlaceholderRanch.HeartScale, 1f);
 
             SetObject(animal, "_ranch", ranch);
+            SetFloat(animal, "_heartLift", PlaceholderRanch.HeartLift);
             SetInt(animal, "_index", index);
             SetObject(animal, "_sprite", spriteRenderer);
             SetObject(animal, "_heart", heart.gameObject);
@@ -958,8 +963,8 @@ namespace CatGames.CatVillage.Editor
                 petObject.transform, PetBadgeName, null, PlaceholderPets.BadgeSortingOrder);
             badge.transform.localPosition = new Vector3(0f, PlaceholderPets.BadgeOffsetY, 0f);
 
-            // 표시도 동물과 같은 배율로 줄인다. 배율 1 이면 위 칸에 선 것의 발을 덮는다.
-            badge.transform.localScale = new Vector3(PlaceholderPets.PetScale, PlaceholderPets.PetScale, 1f);
+            // 표시는 하트와 같은 크기다. 배율 1 이면 위 칸에 선 것의 발을 덮는다.
+            badge.transform.localScale = new Vector3(PlaceholderPets.BadgeScale, PlaceholderPets.BadgeScale, 1f);
 
             SetObject(pet, "_sprite", spriteRenderer);
             SetObject(pet, "_badge", badge);

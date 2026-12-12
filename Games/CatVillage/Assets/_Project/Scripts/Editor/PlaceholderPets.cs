@@ -24,8 +24,14 @@ namespace CatGames.CatVillage.Editor
         internal const int PetSortingOrder = PaintedArtRules.CharacterSortingOrder;
         internal const int BadgeSortingOrder = 11;
 
-        /// <summary>표시가 애완동물의 칸 가운데에서 위로 뜨는 높이 (칸). 표시는 PetScale 로 줄여 그려서 자기 칸 안에 든다 (위 칸의 것을 덮지 않는다).</summary>
-        internal const float BadgeOffsetY = 0.30f;
+        /// <summary>
+        /// 표시가 애완동물의 칸 가운데에서 위로 뜨는 높이 (칸): 작아진 그림의 윗변(칸의 아랫변에서 PetScale)에서 하트와 같은 만큼 위다.
+        /// 표시는 BadgeScale 로 줄여 그려서 자기 칸 안에 든다 (위 칸의 것을 덮지 않는다).
+        /// </summary>
+        internal const float BadgeOffsetY = PetScale + PlaceholderRanch.HeartLift - HalfCell;
+
+        /// <summary>표시의 배율. 목장의 하트와 같은 크기다.</summary>
+        internal const float BadgeScale = PlaceholderRanch.HeartScale;
 
         // 나타남의 씨앗. 첫 주의 이틀이 종마다 날 2~7 에 든다 (Validate 가 본다). 바꾸면 모든 날의 나타남이 바뀐다.
         internal const int Seed = 9003;
@@ -42,8 +48,14 @@ namespace CatGames.CatVillage.Editor
         /// <summary>함께 다니는 것의 걸음 (칸/초). 고양이보다 빨라야 뒤처지지 않는다.</summary>
         internal const float FollowSpeed = 4.4f;
 
-        /// <summary>그림의 배율. 한 칸의 0.6 이다.</summary>
-        internal const float PetScale = 0.6f;
+        /// <summary>
+        /// 그림의 배율 (한 칸이 1). 고양이(0.6 칸, M10b S4e)보다 작게, 보이는 키가 고양이의 반쯤(0.3 칸)이다.
+        /// 고양이와 같은 비율로 줄인 0.225 와 0.3 은 캡처에서 점으로 보이고 머리 위의 하트보다 작아 버렸다.
+        /// </summary>
+        internal const float PetScale = 0.45f;
+
+        // 칸의 절반. 그림은 칸의 아랫변에 발을 대고 선다 (Pet.Show).
+        private const float HalfCell = 0.5f;
 
         private const string SparrowId = "Sparrow";
         private const string SquirrelId = "Squirrel";

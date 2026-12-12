@@ -45,7 +45,7 @@ namespace CatGames.CatVillage.Tests
         private const int PlentyOfTickets = 20;
         private const int FirstTickets = 12;
 
-        // 부스에서 두 칸 아래의 길 (부스의 칸이 화면에 보이는 자리), 그리고 창의 위쪽으로 보이는 풀밭 (부스 앞에서 걸어갈 수 있다).
+        // 부스에서 두 칸 아래의 길 (부스의 칸이 화면에 보이는 자리), 그리고 부스 앞에서 걸어갈 수 있는 풀밭.
         // Vector2Int 는 const 가 될 수 없으므로 인스턴스의 readonly 필드로 둔다.
         private readonly Vector2Int _roadCell = new Vector2Int(19, 7);
         private readonly Vector2Int _grassCell = new Vector2Int(21, 10);
@@ -147,11 +147,9 @@ namespace CatGames.CatVillage.Tests
             AssertBagUnchanged(snapshot, "축제 창이 떠 있는데 핫바의 칸이 골라졌다");
             Assert.IsTrue(FestivalWindow.IsOpen, "핫바를 눌렀는데 축제 창이 닫혔다");
 
-            // 창의 밖, 위쪽의 땅. 가림막이 화면 전체를 덮는다.
-            Vector2 groundPoint = PlayModeTestHelpers.ScreenPointOfCell(World.CurrentRegion, _grassCell);
-            Assert.IsFalse(
-                RectTransformUtility.RectangleContainsScreenPoint((RectTransform)WindowChild(WindowPath), groundPoint, null),
-                "전제: 누를 땅이 창의 밖이다");
+            // 창의 밖에 보이는, 걸어갈 수 있는 땅. 가림막이 화면 전체를 덮는다.
+            // 카메라의 크기(M10b S4e)에 따라 창 밖에 보이는 칸이 달라 고정된 칸 대신 찾는다.
+            Vector2 groundPoint = FindGroundPointOutsideWindow();
             yield return PlayModeTestHelpers.TouchAt(_touchscreen, groundPoint);
             yield return PlayModeTestHelpers.WaitForRealSeconds(NothingHappensSeconds);
 
@@ -166,6 +164,35 @@ namespace CatGames.CatVillage.Tests
             yield return PlayModeTestHelpers.TouchAt(_touchscreen, slotPoint);
             yield return PlayModeTestHelpers.WaitUntil(
                 () => Bag.SelectedIndex == FirstHotbarSlot, "창을 닫은 뒤 같은 좌표의 터치가 핫바의 첫 칸을 고름");
+        }
+
+        // 화면 안이고 축제 창의 밖에 보이는, 걸을 수 있고 고양이가 서 있지 않은 칸의 화면 좌표. 없으면 실패한다.
+        private Vector2 FindGroundPointOutsideWindow()
+        {
+            Region region = World.CurrentRegion;
+            var window = (RectTransform)WindowChild(WindowPath);
+            WalkGrid grid = region.WalkGrid;
+            for (int y = grid.Height - 1; y >= 0; y--)
+            {
+                for (int x = 0; x < grid.Width; x++)
+                {
+                    var cell = new Vector2Int(x, y);
+                    if (!grid.IsWalkable(cell) || cell == PlayerCell)
+                    {
+                        continue;
+                    }
+
+                    Vector2 point = PlayModeTestHelpers.ScreenPointOfCell(region, cell);
+                    bool onScreen = point.x >= 0f && point.x <= Screen.width && point.y >= 0f && point.y <= Screen.height;
+                    if (onScreen && !RectTransformUtility.RectangleContainsScreenPoint(window, point, null))
+                    {
+                        return point;
+                    }
+                }
+            }
+
+            Assert.Fail("전제: 창의 밖에 보이는 걸을 수 있는 땅이 없다");
+            return Vector2.zero;
         }
 
         [UnityTest]

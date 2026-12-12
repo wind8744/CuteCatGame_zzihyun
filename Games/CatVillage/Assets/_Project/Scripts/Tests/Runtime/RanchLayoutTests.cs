@@ -22,21 +22,23 @@ namespace CatGames.CatVillage.Tests
         private const string AnimalSpriteChildName = "Sprite";
         private const string AnimalHeartChildName = "Heart";
 
-        // 빌더가 넣는 수 (PlaceholderRanch): 동물·산출물·하트의 정렬 순서, 하트가 동물의 칸 가운데에서 위로 뜨는 높이 (칸).
+        // 빌더가 넣는 수 (PlaceholderRanch): 동물·산출물·하트의 정렬 순서, 하트의 가운데가 동물 그림의 윗변에서 뜨는 높이와 하트의 배율.
         private const int AnimalSortingOrder = 9;
         private const int ProductSortingOrder = 4;
         private const int HeartSortingOrder = 11;
-        private const float HeartOffsetY = 0.75f;
+        private const float HeartLift = 0.2f;
+        private const float HeartScale = 0.6f;
+        private const float HalfCell = 0.5f;
 
         private const int AnimalCount = 3;
         private const int FirstChicken = 0;
         private const int Cow = 2;
 
-        // 그림의 배율과, 커진 그림을 발이 칸의 아랫변에 닿게 올린 높이 ((배율 − 1) × 0.5 칸).
-        private const float ChickenScale = 1f;
-        private const float CowScale = 1.5f;
-        private const float ChickenLift = 0f;
-        private const float CowLift = 0.25f;
+        // 그림의 배율(고양이를 0.6 칸으로 줄인 M10b S4e 의 비율 0.375 로 줄였다)과, 발이 칸의 아랫변에 닿게 옮긴 높이 ((배율 − 1) × 0.5 칸).
+        private const float ChickenScale = 0.375f;
+        private const float CowScale = 0.5625f;
+        private const float ChickenLift = -0.3125f;
+        private const float CowLift = -0.21875f;
 
         private const int StartDay = 2;
         private const float PositionTolerance = 0.001f;
@@ -78,11 +80,13 @@ namespace CatGames.CatVillage.Tests
                 Assert.AreEqual(SpriteSortPoint.Pivot, animal.spriteSortPoint, "동물은 발바닥(피벗)으로 앞뒤를 정한다: " + i);
                 Assert.Greater(heart.sortingOrder, cat.sortingOrder, "하트가 고양이에 가린다: " + i);
 
-                // 하트는 동물의 칸 가운데에서 위로 뜬다.
+                // 하트는 동물 그림의 윗변에서 위로 뜬다. 동물마다 키가 달라 높이도 다르다.
                 Assert.IsNotNull(heart.sprite, "하트에 그림이 없다: " + i);
                 Vector3 heartOffset = heart.transform.localPosition;
+                float animalScale = ChildRenderer(AnimalObject(i).transform, AnimalSpriteChildName).transform.localScale.y;
                 Assert.AreEqual(0f, heartOffset.x, PositionTolerance, "하트가 동물의 가운데 위에 있지 않다 (x): " + i);
-                Assert.AreEqual(HeartOffsetY, heartOffset.y, PositionTolerance, "하트가 뜨는 높이: " + i);
+                Assert.AreEqual(animalScale - HalfCell + HeartLift, heartOffset.y, PositionTolerance, "하트가 뜨는 높이: " + i);
+                Assert.AreEqual(HeartScale, heart.transform.localScale.y, PositionTolerance, "하트의 배율: " + i);
             }
         }
 
@@ -92,7 +96,7 @@ namespace CatGames.CatVillage.Tests
             yield return LoadRanch(true, _ranchSpawn, StartDay, null, null);
             Region region = World.CurrentRegion;
 
-            // 소는 한 칸짜리 대상이다. 오브젝트는 칸의 가운데에 있고 그림만 커져 위로 올라간다.
+            // 소는 한 칸짜리 대상이다. 오브젝트는 칸의 가운데에 있고 그림은 닭보다 크며, 배율만큼 줄어 발이 칸의 아랫변에 닿는다.
             AssertAnimalDrawn(region, Cow, CowScale, CowLift);
             AssertAnimalDrawn(region, FirstChicken, ChickenScale, ChickenLift);
         }

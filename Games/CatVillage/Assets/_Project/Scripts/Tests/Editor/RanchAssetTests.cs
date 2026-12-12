@@ -89,8 +89,9 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string CowId = "Cow";
         private const string AnimalSpriteNamePrefix = "SPR_Animal_";
         private const int AnimalCount = 3;
-        private const float ChickenScale = 1f;
-        private const float CowScale = 1.5f;
+        // 고양이와 같은 비율(0.375)로 줄인 크기 (M10b S4e): 닭 1 → 0.375, 소 1.5 → 0.5625.
+        private const float ChickenScale = 0.375f;
+        private const float CowScale = 0.5625f;
 
         // 탭해야 하는 칸은 핫바의 판과 시계의 판에 가리지 않는 줄에 있고, 포털에서 두 칸 이상 떨어져 있다.
         private const int MinRanchCellY = 3;

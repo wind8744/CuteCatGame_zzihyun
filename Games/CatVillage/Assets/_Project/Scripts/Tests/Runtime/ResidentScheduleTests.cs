@@ -23,7 +23,7 @@ namespace CatGames.CatVillage.Tests
 
         // Residents 아래의 이름과 그림.
         private const string ResidentNamePrefix = "Resident_";
-        private const string SpriteChildName = "Sprite";
+        private const string SpriteChildName = "Body/Sprite";
         private const string SpriteNamePrefix = "SPR_Cat";
         private const string SpriteNameSuffix = "_Stand";
 

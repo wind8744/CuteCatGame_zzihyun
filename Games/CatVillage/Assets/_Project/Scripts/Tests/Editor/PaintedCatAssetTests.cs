@@ -21,6 +21,11 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string ExpectedDefaultFur = "CheeseTabby";
         private const int SortingOrder = 9;
 
+        // 마을에서 고양이가 서는 키 (칸, 사용자 결정 F, M10b S4e)와 그 허용 오차. 오차는 그림의 둘레 여백(Tight 메시)과 털 사이의 1 px 차이를 받는다.
+        private const float CatHeightCells = 0.6f;
+        private const float CatHeightTolerance = 0.03f;
+        private const float BodyScale = 0.375f;
+
         [Test]
         public void Manifest_EveryCatPose_IsCharacterInCharactersAtlas()
         {
@@ -76,7 +81,10 @@ namespace CatGames.CatVillage.Editor.Tests
             var animator = player.GetComponent<CatAnimator>();
             Assert.IsTrue(animator != null, "플레이어에 CatAnimator 가 없다");
             SpriteRenderer renderer = animator.Renderer;
-            Assert.IsTrue(renderer != null && renderer.transform.parent == player.transform, "그림은 뿌리의 바로 아래 자식이어야 한다");
+            Assert.IsTrue(renderer != null, "CatAnimator 에 그림이 없다");
+            Transform body = renderer.transform.parent;
+            Assert.IsTrue(body != null && body.parent == player.transform, "그림은 뿌리 → Body → Sprite 에 있어야 한다");
+            Assert.AreEqual(Vector3.zero, body.localPosition, "몸의 자리는 발바닥이다");
             Assert.AreEqual(Vector3.zero, renderer.transform.localPosition, "그림의 쉬는 자리는 발바닥이다");
             Assert.AreEqual(SortingOrder, renderer.sortingOrder);
             Assert.AreEqual(SpriteSortPoint.Pivot, renderer.spriteSortPoint);
@@ -104,11 +112,52 @@ namespace CatGames.CatVillage.Editor.Tests
         }
 
         [Test]
+        public void PlayerPrefab_EveryFurStand_IsSixTenthsOfACellTall()
+        {
+            var player = AssetDatabase.LoadAssetAtPath<GameObject>(PlayerPrefabPath);
+            Assert.IsTrue(player != null, "에셋이 없다: " + PlayerPrefabPath);
+            SpriteRenderer renderer = player.GetComponent<CatAnimator>().Renderer;
+            Transform body = renderer.transform.parent;
+            Assert.AreEqual(new Vector3(BodyScale, BodyScale, 1f), body.localScale, "몸의 배율");
+            Assert.AreEqual(Vector3.one, renderer.transform.localScale, "그림의 쉬는 배율은 1 이다 (크기는 Body 가 정한다)");
+
+            // 그림은 256² 그대로이고 몸의 배율로 줄어 세상에서 0.6 칸이다. 털마다, 주민마다 서 있는 자세를 잰다.
+            float worldScale = renderer.transform.lossyScale.y;
+            var settings = AssetDatabase.LoadAssetAtPath<PlayerFurSettings>(PaintedCats.FurSettingsPath);
+            for (int i = 0; i < settings.Count; i++)
+            {
+                AssertStandHeight(settings.GetPoses(i).GetSprite(CatPose.Stand), worldScale);
+            }
+
+            foreach (PlaceholderResidents.ResidentSpec spec in PlaceholderResidents.CreateSpecs())
+            {
+                var poses = AssetDatabase.LoadAssetAtPath<CatPoseSet>(PaintedCats.ResidentPoseSetPath(spec.Id));
+                AssertStandHeight(poses.GetSprite(CatPose.Stand), worldScale);
+            }
+        }
+
+        [Test]
         public void StandardMotion_PackageAsset_IsValid()
         {
             var motion = AssetDatabase.LoadAssetAtPath<CatMotion>(PaintedCats.StandardMotionPath);
             Assert.IsNotNull(motion, "공통 패키지의 표준 표가 없다: " + PaintedCats.StandardMotionPath);
             Assert.IsTrue(motion.IsValid(out string error), error);
+        }
+
+        // 그림의 보이는 부분(Tight 메시의 꼭짓점)의 세로 길이에 배율을 곱한 것이 0.6 칸이다. 발은 피벗(0)에 닿는다.
+        private static void AssertStandHeight(Sprite sprite, float worldScale)
+        {
+            Vector2[] vertices = sprite.vertices;
+            float minY = float.MaxValue;
+            float maxY = float.MinValue;
+            for (int i = 0; i < vertices.Length; i++)
+            {
+                minY = Mathf.Min(minY, vertices[i].y);
+                maxY = Mathf.Max(maxY, vertices[i].y);
+            }
+
+            Assert.AreEqual(CatHeightCells, (maxY - minY) * worldScale, CatHeightTolerance, sprite.name + " 의 키 (칸)");
+            Assert.AreEqual(0f, minY * worldScale, CatHeightTolerance, sprite.name + " 의 발이 피벗에 있지 않다");
         }
 
         private static List<PaintedArtBuilder.ResolvedEntry> Entries()

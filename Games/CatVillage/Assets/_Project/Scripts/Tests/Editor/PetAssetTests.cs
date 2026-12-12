@@ -52,7 +52,7 @@ namespace CatGames.CatVillage.Editor.Tests
         private const int MissCap = 2;
         private const int MaxHearts = 5;
         private const float FollowSpeed = 4.4f;
-        private const float PetScale = 0.6f;
+        private const float PetScale = 0.45f;
 
         // 먹는 것은 종마다 다섯이고, 요리를 먹기 전에 되묻는 문턱(파는 값 100)보다 싸다. 가장 비싼 것은 Carrot 60 이다.
         private const int FoodCount = 5;

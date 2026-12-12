@@ -8,7 +8,7 @@ namespace CatGames.CatVillage.Gameplay
     /// </summary>
     public sealed class Animal : Interactable
     {
-        // 칸의 절반. 커진 그림의 발이 칸의 아랫변에 닿게 올리는 데 쓴다.
+        // 칸의 절반. 배율이 바뀐 그림의 발이 칸의 아랫변에 닿게 옮기는 데 쓴다.
         private const float HalfCell = 0.5f;
 
         // 꺼진 채로 저장되므로 Awake 가 첫 놓기보다 늦다. 참조는 전부 빌더가 넣어 둔다.
@@ -16,6 +16,9 @@ namespace CatGames.CatVillage.Gameplay
         [SerializeField] private int _index;
         [SerializeField] private SpriteRenderer _sprite;
         [SerializeField] private GameObject _heart;
+
+        // 하트의 가운데가 그림의 윗변에서 뜨는 높이 (칸). 동물마다 키가 달라 하트를 그 머리 위에 둔다.
+        [SerializeField] private float _heartLift;
 
         /// <summary>오늘 돌봤다는 하트가 켜져 있으면 true.</summary>
         public bool IsHeartShown => _heart.activeSelf;
@@ -25,13 +28,14 @@ namespace CatGames.CatVillage.Gameplay
             _ranch.Tend(_index);
         }
 
-        /// <summary>그 자리에 그 그림으로 켠다. 그림은 scale 배로 그리고 발이 칸의 아랫변에 닿게 올린다. isTended 면 하트를 켠다.</summary>
+        /// <summary>그 자리에 그 그림으로 켠다. 그림은 scale 배로 그리고 발이 칸의 아랫변에 닿게 놓는다. isTended 면 하트를 그 머리 위에 켠다.</summary>
         public void Show(Vector3 position, Sprite sprite, float scale, bool isTended)
         {
             transform.position = position;
             _sprite.sprite = sprite;
             _sprite.transform.localScale = new Vector3(scale, scale, 1f);
             _sprite.transform.localPosition = new Vector3(0f, (scale - 1f) * HalfCell, 0f);
+            _heart.transform.localPosition = new Vector3(0f, scale - HalfCell + _heartLift, 0f);
             _heart.SetActive(isTended);
             gameObject.SetActive(true);
         }

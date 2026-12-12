@@ -35,8 +35,18 @@ namespace CatGames.CatVillage.Editor
         /// <summary>기본 털. 새 게임과 털 색이 없는 옛 저장이 이 털이다.</summary>
         internal const string DefaultFurId = "CheeseTabby";
 
-        /// <summary>고양이 그림을 담는 자식 오브젝트의 이름.</summary>
+        /// <summary>고양이 그림을 담는 오브젝트의 이름 (몸 BodyChildName 의 자식).</summary>
         internal const string SpriteChildName = "Sprite";
+
+        /// <summary>고양이의 크기를 정하는 자식 오브젝트의 이름. 뿌리와 그림 사이에 있고 BodyScale 로 줄인다.</summary>
+        internal const string BodyChildName = "Body";
+
+        /// <summary>
+        /// 몸(Body)의 배율. 고양이의 크기는 여기 한 곳에서 정한다. 사용자 결정 F (2026-12-13, M10b S4e): 1.6 칸이던 고양이가 세상에 비해 커 보였다.
+        /// 그림 속 고양이(서 있는 자세, 발바닥 줄에서 귀 끝까지 160 px = 1.6 칸)를 0.6 칸으로 줄인다 (0.6 / 1.6 = 0.375).
+        /// 그림(256², 100 PPU)은 그대로다. 트윈은 그 아래의 그림에 걸리므로 함께 줄어든다.
+        /// </summary>
+        internal const float BodyScale = 0.375f;
 
         private const string SpritePrefix = "SPR_Cat";
         private const string PoseSetPrefix = "SO_CatPoseSet_";
@@ -130,8 +140,8 @@ namespace CatGames.CatVillage.Editor
         }
 
         /// <summary>
-        /// 고양이의 몸을 붙인다: 자식 Sprite 의 SpriteRenderer, 뿌리의 CatAnimator(표준 표)·CatStateDriver·Sorting Group. 뿌리의 CatMover 가 그 그림을 뒤집는다.
-        /// 트윈은 자식 그림만 움직이고, Sorting Group 이 뿌리(발바닥)의 자리로 앞뒤를 정하므로 통통 튀어도 앞뒤가 바뀌지 않는다.
+        /// 고양이의 몸을 붙인다: 뿌리 → Body(BodyScale 배) → Sprite 의 SpriteRenderer, 뿌리의 CatAnimator(표준 표)·CatStateDriver·Sorting Group. 뿌리의 CatMover 가 그 그림을 뒤집는다.
+        /// 트윈은 Sprite 만 움직이고(Body 의 단위라 고양이의 키에 비례한다), Sorting Group 이 뿌리(발바닥)의 자리로 앞뒤를 정하므로 통통 튀어도 앞뒤가 바뀌지 않는다.
         /// 에셋 참조는 부르는 쪽이 지금 열린 씬에서 불러온 것을 넘긴다.
         /// </summary>
         internal static CatStateDriver AddCatBody(GameObject root, CatPoseSet poses)
@@ -145,8 +155,13 @@ namespace CatGames.CatVillage.Editor
             var group = root.AddComponent<SortingGroup>();
             group.sortingOrder = PaintedArtRules.CharacterSortingOrder;
 
+            // 크기는 Body 에 둔다. CatAnimator 가 Sprite 의 배율을 매 프레임 트윈으로 덮어쓰므로 그림에는 둘 수 없다.
+            var body = new GameObject(BodyChildName);
+            body.transform.SetParent(root.transform, false);
+            body.transform.localScale = new Vector3(BodyScale, BodyScale, 1f);
+
             var spriteObject = new GameObject(SpriteChildName);
-            spriteObject.transform.SetParent(root.transform, false);
+            spriteObject.transform.SetParent(body.transform, false);
             var renderer = spriteObject.AddComponent<SpriteRenderer>();
             renderer.sprite = poses.GetSprite(CatPose.Stand);
             PaintedArtRules.ApplyCharacterSorting(renderer);

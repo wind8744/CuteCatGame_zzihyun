@@ -34,7 +34,7 @@ namespace CatGames.CatVillage.Tests
 
         // 칸의 절반, 작아진 그림의 폭 (칸), 자리의 허용 오차 (칸).
         private const float HalfCell = 0.5f;
-        private const float ShownWidth = 0.6f;
+        private const float ShownWidth = 0.45f;
         private const float PlaceTolerance = 0.02f;
 
         // 가장 넓은 수: 길들이는 진행 2/3 과 하트 5/5.

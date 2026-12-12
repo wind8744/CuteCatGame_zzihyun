@@ -15,4 +15,4 @@ MonoBehaviour:
   _id: Chicken
   _sprite: {fileID: 21300000, guid: d39dcfa1287d94b169ee97c7121eaca1, type: 3}
   _product: {fileID: 11400000, guid: 9e82f6d3e977149318598bce56a1b564, type: 2}
-  _scale: 1
+  _scale: 0.375
