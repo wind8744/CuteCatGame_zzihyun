@@ -48,11 +48,13 @@ def face_mask(size, ellipse, blur):
     return im.filter(ImageFilter.GaussianBlur(blur)).convert("RGB")
 
 
-def subject_mask(a, color_distance=40, enclosed_min_area=2500):
+def subject_mask(a, color_distance=40, enclosed_min_area=2500, enclosed_color_distance=None):
     """배경 색이 아닌 곳 = True.
 
     가장자리와 이어진 배경 색 영역은 지운다. enclosed_min_area 가 있으면 가장자리와 안 이어졌어도
     넓이가 그 이상인 배경 색 영역(꼬리와 몸 사이 틈)도 지운다. 작은 영역(눈의 흰 점)은 남는다.
+    enclosed_color_distance 가 있으면 그 영역의 평균 색이 배경 색에서 이만큼 안쪽일 때만 지운다
+    (배경과 비슷한 흰 털의 안쪽이 구멍으로 지워지는 것을 막는다).
     None 이면 옛 방식(구멍을 전부 메운다)이다."""
     bg = np.median(_border(a), axis=0)
     near = np.abs(a - bg).sum(axis=2) < color_distance
@@ -62,7 +64,14 @@ def subject_mask(a, color_distance=40, enclosed_min_area=2500):
         return ndimage.binary_fill_holes(~np.isin(lab, list(border)))
     remove = np.zeros(n + 1, bool)
     remove[list(border)] = True
-    remove |= np.bincount(lab.ravel(), minlength=n + 1) >= enclosed_min_area
+    big = np.bincount(lab.ravel(), minlength=n + 1) >= enclosed_min_area
+    if enclosed_color_distance is not None and big[1:].any():
+        idx = np.arange(1, n + 1)
+        means = np.stack([ndimage.mean(a[..., c], lab, idx) for c in range(3)], axis=1)
+        far = np.zeros(n + 1, bool)
+        far[1:] = np.abs(means - bg).sum(axis=1) >= enclosed_color_distance
+        big &= ~far
+    remove |= big
     remove[0] = False
     return ~remove[lab]
 
@@ -70,9 +79,16 @@ def subject_mask(a, color_distance=40, enclosed_min_area=2500):
 def cutout(path, p, outline_width=0):
     """RGBA float 배열 (rgb 0..255, alpha 0..1) 과 같은 크기. 소품은 outline_width px 외곽선을 둘러 준다."""
     a = _rgb(path)
-    mask = subject_mask(a, p["color_distance"], p["enclosed_min_area"])
+    mask = subject_mask(a, p["color_distance"], p["enclosed_min_area"], p.get("enclosed_color_distance"))
     if p["edge_shrink"]:
         mask = ndimage.binary_erosion(mask, iterations=p["edge_shrink"])
+    ratio = p.get("min_component_ratio")
+    if ratio:  # 가장 큰 덩어리의 ratio 보다 작은 조각(떠다니는 선, 바닥 그림자 조각)을 지운다
+        lab, n = ndimage.label(mask)
+        if n > 1:
+            sizes = np.bincount(lab.ravel())
+            sizes[0] = 0
+            mask = np.isin(lab, np.nonzero(sizes >= sizes.max() * ratio)[0])
     rgb = a.astype(float)
     if outline_width:
         yy, xx = np.ogrid[-outline_width:outline_width + 1, -outline_width:outline_width + 1]

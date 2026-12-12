@@ -21,7 +21,7 @@ namespace CatGames.CatVillage.Editor
         internal const string SulkSpritePath = SpritesFolder + "/SPR_Pet_Sulk.png";
 
         // 정렬 순서: 애완동물은 주민·목장 동물과 같고(9) 고양이(10) 아래, 가구 층(4) 위다. 표시는 하트·느낌표와 같다(11).
-        internal const int PetSortingOrder = 9;
+        internal const int PetSortingOrder = PaintedArtRules.CharacterSortingOrder;
         internal const int BadgeSortingOrder = 11;
 
         /// <summary>표시가 애완동물의 칸 가운데에서 위로 뜨는 높이 (칸). 표시는 PetScale 로 줄여 그려서 자기 칸 안에 든다 (위 칸의 것을 덮지 않는다).</summary>

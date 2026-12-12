@@ -69,7 +69,8 @@ class Runner:
     def pose(self, name, fur, pose):
         cat = self._cat(name)
         fur = fur or cat["default_fur"]
-        f, p = cat["furs"][fur], cat["poses"][pose]
+        f, p = cat["furs"][fur], dict(cat["poses"][pose])
+        p.update(p.get("fur_overrides", {}).get(fur, {}))  # 다시 뽑기: 털마다 시드만 바꾼다
         ref_name, ref_path = self._upload_ref(name, cat)
         if p["silhouette"] == "reference":
             sil_src = ref_path
@@ -77,12 +78,12 @@ class Runner:
             white = cat["furs"].get("white", {"coat": "white cat"})["coat"]
             tags = cat["pose_template"].format(coat=white, pose=p["tags"])
             sil_src = self._run(cg.txt2img(self.common, tags, p["draft_seed"]),
-                                os.path.join(self.out, name, f"draft_{pose}.png"), f"{name} 자세 초안 {pose}")
+                                os.path.join(self.out, name, f"draft_{pose}_{p['draft_seed']}.png"), f"{name} 자세 초안 {pose}")
         sc = self.common["silhouette"]
         sil = pp.silhouette(sil_src, sc["color_distance"], sc["erode_iterations"])
-        sil_path = os.path.join(self.out, name, f"sil_{pose}.png")
+        sil_path = os.path.join(self.out, name, f"sil_{fur}_{pose}.png")
         sil.save(sil_path)
-        sil_name = cc.upload_image(sil_path, f"catart_{name}_sil_{pose}.png")
+        sil_name = cc.upload_image(sil_path, f"catart_{name}_sil_{fur}_{pose}.png")
         tags = cat["pose_template"].format(coat=f["coat"], pose=p["tags"])
         weight = p.get("ip_weight", f.get("ip_weight", self.common["ip_adapter"]["weight"]))
         g = cg.pose(self.common, tags, p["seed"], weight, ref_name, sil_name)

@@ -7,6 +7,7 @@ using UnityEngine.InputSystem;
 using CatGames.CatVillage.Core;
 using CatGames.CatVillage.Data;
 using CatGames.CatVillage.Gameplay;
+using CatGames.Cats;
 using static CatGames.CatVillage.Editor.EditorAssetUtil;
 using Object = UnityEngine.Object;
 
@@ -37,7 +38,6 @@ namespace CatGames.CatVillage.Editor
 
         private const string GameplayPrefabsFolder = ProjectRoot + "/Prefabs/Gameplay";
         private const string InputActionsPath = ProjectRoot + "/Settings/IA_Gameplay.inputactions";
-        private const int PlayerSortingOrder = 10;
 
         // 하루의 수치 (Docs/CatVillage.md 의 가정). 빌더를 쓰는 동안은 에셋이 아니라 이 상수가 원본이다.
         // 빌더는 실행할 때마다 SO_DaySettings_Main 의 모든 필드를 이 값으로 다시 쓴다.
@@ -104,7 +104,8 @@ namespace CatGames.CatVillage.Editor
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
             PlaceholderArt.TileSet tiles = PlaceholderArt.BuildTiles();
-            Sprite catSprite = PlaceholderArt.BuildCatSprite();
+            // 임시 플레이어 그림은 M10b S3 부터 쓰지 않는다 (새 그림의 자세 모음을 쓴다). 지우지 않고 남겨 둔다.
+            PlaceholderArt.BuildCatSprite();
             PlaceholderFarming.FarmArt farmArt = PlaceholderFarming.BuildArt();
             PlaceholderResidents.BuildArt();
             PlaceholderSeasons.BuildArt();
@@ -167,7 +168,9 @@ namespace CatGames.CatVillage.Editor
 
             // 축제의 설정은 아이템과 부스의 타일을 가리킨다. 둘이 만들어진 뒤, 씬보다 먼저 만든다.
             PlaceholderFestival.BuildDataAssets();
-            BuildPlayerPrefab(catSprite);
+            // 새 고양이 그림의 자세 모음과 털 색 후보. 플레이어 프리팹과 씬의 주민이 가리키므로 그 둘보다 먼저 만든다.
+            PaintedCats.Build();
+            BuildPlayerPrefab();
             AssetDatabase.SaveAssets();
 
             // 화면 문구의 설정·Locale·표를 만들고 채운다. 씬은 표를 이름으로 가리키므로 씬 빌더보다 먼저 만든다.
@@ -277,22 +280,21 @@ namespace CatGames.CatVillage.Editor
 
         // ------------------------------------------------------------------ 플레이어 프리팹
 
-        private static void BuildPlayerPrefab(Sprite catSprite)
+        // 플레이어 고양이: 이동·입력·애니메이션 상태·털 색의 주인이 뿌리에, 그림은 자식 Sprite 에 있다 (PaintedCats.AddCatBody).
+        private static void BuildPlayerPrefab()
         {
             InputActionReference tap = LoadActionReference("Gameplay/Tap");
+            var furs = LoadRequiredAsset<PlayerFurSettings>(PaintedCats.FurSettingsPath);
 
             var root = new GameObject("P_CatPlayer");
-            var mover = root.AddComponent<CatMover>();
+            root.AddComponent<CatMover>();
             var controller = root.AddComponent<PlayerController>();
+            CatStateDriver cat = PaintedCats.AddCatBody(root, furs.GetPoses(furs.IndexOf(furs.DefaultFurId)));
+            var fur = root.AddComponent<PlayerFurController>();
 
-            var spriteObject = new GameObject("Sprite");
-            spriteObject.transform.SetParent(root.transform, false);
-            var spriteRenderer = spriteObject.AddComponent<SpriteRenderer>();
-            spriteRenderer.sprite = catSprite;
-            spriteRenderer.sortingOrder = PlayerSortingOrder;
-
-            SetObject(mover, "_sprite", spriteRenderer);
             SetObject(controller, "_tapAction", tap);
+            SetObject(fur, "_settings", furs);
+            SetObject(fur, "_player", cat.Animator);
 
             PrefabUtility.SaveAsPrefabAsset(root, PlayerPrefabPath);
             Object.DestroyImmediate(root);

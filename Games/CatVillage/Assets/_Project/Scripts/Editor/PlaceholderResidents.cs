@@ -24,7 +24,7 @@ namespace CatGames.CatVillage.Editor
         internal const int MaxFriendshipLevel = 5;
         internal const int LinesPerLevel = 2;
         internal const int MaxLineLength = 48;
-        internal const int ResidentSortingOrder = 9;
+        internal const int ResidentSortingOrder = PaintedArtRules.CharacterSortingOrder;
         internal const float ResidentWalkSpeed = 2f;
 
         // 호감도의 수치 (Docs/CatVillage.md 의 결정). 빌더를 쓰는 동안은 에셋이 아니라 이 상수가 원본이다.

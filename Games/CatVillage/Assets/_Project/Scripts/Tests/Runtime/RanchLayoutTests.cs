@@ -71,10 +71,11 @@ namespace CatGames.CatVillage.Tests
                 Assert.AreEqual(ProductSortingOrder, product.sortingOrder, "산출물의 정렬 순서: " + i);
                 Assert.AreEqual(HeartSortingOrder, heart.sortingOrder, "하트의 정렬 순서: " + i);
 
-                // 산출물은 작물 층의 위, 동물의 아래. 동물은 고양이의 아래, 하트는 고양이의 위다.
+                // 산출물은 작물 층의 위, 동물의 아래. 동물과 고양이는 한 순서에서 발바닥의 y 로 앞뒤를 정하고(M10b S3), 하트는 고양이의 위다.
                 Assert.Greater(product.sortingOrder, crops.sortingOrder, "산출물이 작물 층에 가린다: " + i);
                 Assert.Less(product.sortingOrder, animal.sortingOrder, "산출물이 동물을 가린다: " + i);
-                Assert.Less(animal.sortingOrder, cat.sortingOrder, "동물이 고양이를 가린다: " + i);
+                Assert.AreEqual(cat.sortingOrder, animal.sortingOrder, "동물과 고양이는 한 정렬 순서다: " + i);
+                Assert.AreEqual(SpriteSortPoint.Pivot, animal.spriteSortPoint, "동물은 발바닥(피벗)으로 앞뒤를 정한다: " + i);
                 Assert.Greater(heart.sortingOrder, cat.sortingOrder, "하트가 고양이에 가린다: " + i);
 
                 // 하트는 동물의 칸 가운데에서 위로 뜬다.

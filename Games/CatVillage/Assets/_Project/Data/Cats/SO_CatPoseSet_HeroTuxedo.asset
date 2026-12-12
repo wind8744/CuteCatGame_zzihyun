@@ -1,0 +1,19 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5edce88cc9dc643cd8a978d46358e97b, type: 3}
+  m_Name: SO_CatPoseSet_HeroTuxedo
+  m_EditorClassIdentifier: CatGames.Cats::CatGames.Cats.CatPoseSet
+  _stand: {fileID: 21300000, guid: 9c6bac436f1fe493297b30a28c20dfc0, type: 3}
+  _walk: {fileID: 21300000, guid: 4f9e3813ab0a54a1a9eb5a278d407183, type: 3}
+  _happy: {fileID: 21300000, guid: ef06f3b6e5e7742589cd6cb82edefc3d, type: 3}
+  _sad: {fileID: 21300000, guid: 68383d08c3161402298cbff5b18992e7, type: 3}
+  _sleep: {fileID: 21300000, guid: efaa8e2f2b0b0482cb7146f981df0db2, type: 3}

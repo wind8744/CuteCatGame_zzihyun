@@ -47,9 +47,17 @@ namespace CatGames.CatVillage.Editor.Tests
         private const int TappedMaxX = 10;
         private const int TappedMaxY = 8;
 
-        // 노란 픽셀: 빨강과 초록이 이 값 이상이고 파랑이 이 값 이하다 (0.7 과 0.5).
-        private const byte YellowMinRedGreen = 178;
-        private const byte YellowMaxBlue = 128;
+        // 새 그림(M10b S3)과 로스터 색의 거리. 그림을 다시 그려도 지켜야 하는 것만 본다: 털의 밝기와 채도 있는 무늬의 색상.
+        // 불투명 픽셀의 밝기 중앙값이 털 색의 밝기에서 이만큼 안이다 (흰 털 0.98, 검은 털 0.19 — 실측 0.95–0.99, 0.03–0.23).
+        private const float MaxCoatLuminanceDistance = 0.3f;
+
+        // 채도가 이 값 이상인 무늬 색은, 색상이 그 무늬와 이 각(도) 안인 픽셀이 이 비율 이상 있다 (나비의 주황 실측 9–19 %).
+        private const float SaturatedPatch = 0.3f;
+        private const float PatchHueDegrees = 15f;
+        private const float MinPatchShare = 0.02f;
+
+        // 무늬로 세는 픽셀의 최소 밝기 (HSV 의 V). 어두운 선은 색상이 흔들린다.
+        private const float MinPatchValue = 0.5f;
         private const byte Opaque = 255;
 
         [TestCase(MochiId)]
@@ -268,10 +276,70 @@ namespace CatGames.CatVillage.Editor.Tests
                     Assert.IsFalse(AreSameBytes(files[i], files[other]), "그림 둘이 같다: " + paths[i] + ", " + paths[other]);
                 }
             }
+        }
 
-            // 로스터의 "노란 눈"은 Kkami 뿐이다.
-            Assert.Greater(CountYellowPixels(SpritePath(KkamiId)), 0, "Kkami 의 그림에 노란 픽셀이 없다");
-            Assert.AreEqual(0, CountYellowPixels(SpritePath(MochiId)), "Mochi 의 그림에 노란 픽셀이 있다");
+        [TestCase(MochiId)]
+        [TestCase(NabiId)]
+        [TestCase(KkamiId)]
+        public void PaintedArt_ResidentPoses_MatchRosterCoatAndPatches(string id)
+        {
+            CatDefinition cat = LoadResident(id).Cat;
+            var poses = AssetDatabase.LoadAssetAtPath<CatPoseSet>(PaintedCats.ResidentPoseSetPath(id));
+            Assert.IsNotNull(poses, "자세 모음이 없다: " + id);
+            Assert.IsTrue(poses.IsComplete, id + " 의 자세 모음에 빈 자세가 있다");
+
+            foreach (CatPose pose in PaintedCats.Poses())
+            {
+                string path = AssetDatabase.GetAssetPath(poses.GetSprite(pose));
+                Assert.AreEqual(PaintedCats.ResidentSpritePath(id, pose), path, id + " 의 " + pose + " 그림의 자리");
+                List<Color32> pixels = OpaquePixels(path);
+                Assert.IsNotEmpty(pixels, path + " 에 불투명한 픽셀이 없다");
+
+                float median = MedianLuminance(pixels);
+                Assert.AreEqual(
+                    Luminance(cat.CoatColor), median, MaxCoatLuminanceDistance, path + " 의 털 밝기가 로스터의 털 색과 멀다");
+
+                for (int i = 0; i < cat.PatchColorCount; i++)
+                {
+                    Color patch = cat.GetPatchColor(i);
+                    Color.RGBToHSV(patch, out float hue, out float saturation, out _);
+                    if (saturation < SaturatedPatch)
+                    {
+                        continue;
+                    }
+
+                    Assert.GreaterOrEqual(
+                        HueShare(pixels, hue), MinPatchShare, path + " 에 로스터의 무늬 색(" + patch + ")이 거의 없다");
+                }
+            }
+        }
+
+        [Test]
+        public void PaintedArt_PoseSets_UseDistinctSpritesPerCatAndFur()
+        {
+            var paths = new List<string>();
+            foreach (string furId in PaintedCats.FurIds())
+            {
+                paths.Add(PaintedCats.HeroPoseSetPath(furId));
+            }
+
+            foreach (string id in ResidentIds())
+            {
+                paths.Add(PaintedCats.ResidentPoseSetPath(id));
+            }
+
+            var seen = new HashSet<Sprite>();
+            foreach (string path in paths)
+            {
+                var poses = AssetDatabase.LoadAssetAtPath<CatPoseSet>(path);
+                Assert.IsNotNull(poses, "자세 모음이 없다: " + path);
+                foreach (CatPose pose in PaintedCats.Poses())
+                {
+                    Sprite sprite = poses.GetSprite(pose);
+                    Assert.IsNotNull(sprite, path + " 의 " + pose);
+                    Assert.IsTrue(seen.Add(sprite), "두 자세(또는 두 고양이)가 같은 그림을 쓴다: " + sprite.name);
+                }
+            }
         }
 
         private static string[] ResidentIds()
@@ -404,30 +472,63 @@ namespace CatGames.CatVillage.Editor.Tests
             return true;
         }
 
-        // PNG 파일을 풀어 노란 픽셀을 센다. 임포트 설정과 무관하게 파일의 픽셀을 본다.
-        private static int CountYellowPixels(string assetPath)
+        // PNG 파일을 풀어 완전히 불투명한 픽셀만 모은다. 임포트 설정과 무관하게 파일의 픽셀을 본다.
+        private static List<Color32> OpaquePixels(string assetPath)
         {
             var texture = new Texture2D(2, 2);
             try
             {
                 Assert.IsTrue(texture.LoadImage(File.ReadAllBytes(ToFullPath(assetPath))), "PNG 를 풀 수 없다: " + assetPath);
-
-                int count = 0;
+                var pixels = new List<Color32>();
                 foreach (Color32 pixel in texture.GetPixels32())
                 {
-                    if (pixel.r >= YellowMinRedGreen && pixel.g >= YellowMinRedGreen
-                        && pixel.b <= YellowMaxBlue && pixel.a == Opaque)
+                    if (pixel.a == Opaque)
                     {
-                        count++;
+                        pixels.Add(pixel);
                     }
                 }
 
-                return count;
+                return pixels;
             }
             finally
             {
                 Object.DestroyImmediate(texture);
             }
+        }
+
+        private static float MedianLuminance(List<Color32> pixels)
+        {
+            var values = new List<float>(pixels.Count);
+            foreach (Color32 pixel in pixels)
+            {
+                values.Add(Luminance(pixel));
+            }
+
+            values.Sort();
+            return values[values.Count / 2];
+        }
+
+        // sRGB 값 그대로의 밝기 (0..1). 그림과 로스터 색을 같은 식으로 견주므로 선형으로 바꾸지 않는다.
+        private static float Luminance(Color color)
+        {
+            return 0.2126f * color.r + 0.7152f * color.g + 0.0722f * color.b;
+        }
+
+        // 채도와 밝기가 있고 색상이 hue(0..1) 에서 PatchHueDegrees 안인 픽셀의 비율.
+        private static float HueShare(List<Color32> pixels, float hue)
+        {
+            int count = 0;
+            foreach (Color32 pixel in pixels)
+            {
+                Color.RGBToHSV(pixel, out float h, out float s, out float v);
+                float degrees = Mathf.Abs(Mathf.DeltaAngle(h * 360f, hue * 360f));
+                if (s >= SaturatedPatch && v >= MinPatchValue && degrees <= PatchHueDegrees)
+                {
+                    count++;
+                }
+            }
+
+            return (float)count / pixels.Count;
         }
     }
 }

@@ -10,7 +10,7 @@
     "scheduler": "normal",
     "quality": "masterpiece, high score, great score, absurdres",
     "style": "very simple, flat color, no shading, thick outlines, simple lineart, minimalist, 1990s (style), retro artstyle, anime screencap, kawaii, round",
-    "negative": "1girl, 1boy, human, person, text, watermark, signature, lowres, bad anatomy, worst quality, low quality, blurry, realistic, photorealistic, detailed fur, fur texture, dark, sharp teeth, complex background, book, gradient, shading, soft shading, 3d, glossy, detailed, intricate, highlights, sparkle, multiple views, frame, border",
+    "negative": "1girl, 1boy, human, person, text, watermark, signature, lowres, bad anatomy, worst quality, low quality, blurry, realistic, photorealistic, detailed fur, fur texture, dark, sharp teeth, complex background, book, gradient, shading, soft shading, 3d, glossy, detailed, intricate, highlights, sparkle, multiple views, frame, border, shadow, ground shadow, drop shadow, cast shadow, floor, ground, multiple cats, extra limbs",
     "ip_adapter": {
       "model": "ip-adapter-plus_sdxl_vit-h.safetensors",
       "clip_vision": "CLIP-ViT-H-14-laion2B-s32B-b79K.safetensors",
@@ -56,7 +56,11 @@
       24,
       20,
       20
-    ]
+    ],
+    "stand_height": 160,
+    "_stand_height": "stand 그림의 키(px, 캔버스 기준). 고양이마다 stand 에서 구한 배율 하나를 모든 자세에 쓴다 (make_sprites.py)",
+    "enclosed_color_distance": 15,
+    "sprite_min_component_ratio": 0.1
   },
   "cats": {
     "Hero": {
@@ -104,10 +108,16 @@
           "silhouette": "reference"
         },
         "walk": {
-          "tags": "walking, side view, profile",
+          "tags": "walking, side view, profile, facing right, four legs",
           "seed": 101,
           "silhouette": "draft",
-          "draft_seed": 101
+          "draft_seed": 101,
+          "fur_overrides": {
+            "grey_tabby": {
+              "seed": 301
+            }
+          },
+          "flip": true
         },
         "happy": {
           "tags": "jumping, happy, open mouth, closed eyes, smile, arms up",
@@ -119,13 +129,26 @@
           "tags": "sitting, sad, teary eyes, droopy ears, looking down",
           "seed": 101,
           "silhouette": "draft",
-          "draft_seed": 101
+          "draft_seed": 101,
+          "fur_overrides": {
+            "cheese_tabby": {
+              "seed": 201
+            }
+          }
         },
         "sleep": {
           "tags": "sleeping, curled up, lying, closed eyes",
           "seed": 101,
           "silhouette": "draft",
-          "draft_seed": 101
+          "draft_seed": 101,
+          "fur_overrides": {
+            "cheese_tabby": {
+              "seed": 201
+            },
+            "grey_tabby": {
+              "seed": 301
+            }
+          }
         }
       },
       "expressions": {
@@ -145,6 +168,11 @@
           "face": "surprised, wide eyes, small round open mouth, big round black eyes, pink eye rims",
           "seed": 5
         }
+      },
+      "sprite": {
+        "prefix": "SPR_CatHero",
+        "scale_fur": "cheese_tabby",
+        "use_fur_name": true
       }
     },
     "Mochi": {
@@ -174,9 +202,46 @@
           "tags": "sitting, front view",
           "seed": 33,
           "silhouette": "reference"
+        },
+        "walk": {
+          "tags": "walking, side view, profile, facing right, four legs",
+          "seed": 33,
+          "silhouette": "draft",
+          "draft_seed": 33,
+          "flip": true
+        },
+        "happy": {
+          "tags": "jumping, happy, open mouth, closed eyes, smile, arms up",
+          "seed": 133,
+          "silhouette": "draft",
+          "draft_seed": 133,
+          "retries": [
+            1
+          ]
+        },
+        "sad": {
+          "tags": "sitting, sad, teary eyes, droopy ears, looking down",
+          "seed": 33,
+          "silhouette": "draft",
+          "draft_seed": 33
+        },
+        "sleep": {
+          "tags": "sleeping, curled up, lying, closed eyes",
+          "seed": 233,
+          "silhouette": "draft",
+          "draft_seed": 233,
+          "retries": [
+            1,
+            2
+          ]
         }
       },
-      "expressions": {}
+      "expressions": {},
+      "sprite": {
+        "prefix": "SPR_CatMochi",
+        "scale_fur": "white",
+        "use_fur_name": false
+      }
     },
     "Nabi": {
       "status": "decided",
@@ -205,9 +270,46 @@
           "tags": "sitting, front view",
           "seed": 33,
           "silhouette": "reference"
+        },
+        "walk": {
+          "tags": "walking, side view, profile, facing right, four legs",
+          "seed": 133,
+          "silhouette": "draft",
+          "draft_seed": 133,
+          "retries": [
+            1
+          ],
+          "flip": true
+        },
+        "happy": {
+          "tags": "jumping, happy, open mouth, closed eyes, smile, arms up",
+          "seed": 233,
+          "silhouette": "draft",
+          "draft_seed": 233,
+          "retries": [
+            1,
+            2
+          ]
+        },
+        "sad": {
+          "tags": "sitting, sad, teary eyes, droopy ears, looking down",
+          "seed": 33,
+          "silhouette": "draft",
+          "draft_seed": 33
+        },
+        "sleep": {
+          "tags": "sleeping, curled up, lying, closed eyes",
+          "seed": 33,
+          "silhouette": "draft",
+          "draft_seed": 33
         }
       },
-      "expressions": {}
+      "expressions": {},
+      "sprite": {
+        "prefix": "SPR_CatNabi",
+        "scale_fur": "calico",
+        "use_fur_name": false
+      }
     },
     "Kkami": {
       "status": "decided",
@@ -236,9 +338,51 @@
           "tags": "sitting, front view",
           "seed": 11,
           "silhouette": "reference"
+        },
+        "walk": {
+          "tags": "walking, side view, profile, facing right, four legs",
+          "seed": 111,
+          "silhouette": "draft",
+          "draft_seed": 111,
+          "retries": [
+            1
+          ]
+        },
+        "happy": {
+          "tags": "jumping, happy, open mouth, closed eyes, smile, arms up",
+          "seed": 211,
+          "silhouette": "draft",
+          "draft_seed": 211,
+          "retries": [
+            1,
+            2
+          ]
+        },
+        "sad": {
+          "tags": "sitting, sad, teary eyes, droopy ears, looking down",
+          "seed": 111,
+          "silhouette": "draft",
+          "draft_seed": 111,
+          "retries": [
+            1
+          ]
+        },
+        "sleep": {
+          "tags": "sleeping, curled up, lying, closed eyes",
+          "seed": 111,
+          "silhouette": "draft",
+          "draft_seed": 111,
+          "retries": [
+            1
+          ]
         }
       },
-      "expressions": {}
+      "expressions": {},
+      "sprite": {
+        "prefix": "SPR_CatKkami",
+        "scale_fur": "black",
+        "use_fur_name": false
+      }
     }
   },
   "props": {

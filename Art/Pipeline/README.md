@@ -17,6 +17,7 @@
 | `comfy_client.py` | 업로드, 제출, 10초 간격 대기, 결과 받기, 사전 점검 |
 | `generate.py` | 위를 묶은 명령줄. 이미 있는 결과는 건너뛴다 (`--force` 로 덮어씀) |
 | `postprocess.py` | 배경 오리기 → (소품) 외곽선 → 자르기 → 256² 맞춤 → 결정적 PNG |
+| `make_sprites.py` | 고양이 자세 원본 전부 → 스프라이트. 고양이마다 배율 하나 (아래) |
 | `contact_sheet.py` | 여러 PNG 를 이름표 붙여 한 장에 모으는 검토용 |
 
 ## 단계와 명령
@@ -40,6 +41,16 @@ python contact_sheet.py sheet.png Hero/*.png --cols 4          # 검토용 한 �
 3. **표정 (`face`)** 기준 그림(또는 `--base` 로 준 그림)의 얼굴 타원만 마스크 인페인트로 다시 그리고 나머지는 원본을 붙인다. 털 색 변형에는 그 털의 자세 그림을 `--base` 로 준다.
 4. **후처리 (`postprocess.py`)** 아래.
 
+## 고양이 스프라이트 (`make_sprites.py`)
+```bash
+python make_sprites.py Hero Mochi Nabi Kkami --out <Painted/Cats 폴더>   # <out>/<이름>/SPR_Cat<이름>[_<털>]_<자세>.png
+```
+- **고양이마다 배율 하나.** 배율 = `post.stand_height`(160 px) ÷ (`cats.<이름>.sprite.scale_fur` 털의 stand 를 오려 자른 키). 그 고양이의 모든 털·자세에 같은 배율을 쓴다 (주인공은 털 셋 공통, 기준은 cheese_tabby stand). 자세마다 맞춤 배율을 쓰면 걷기와 앉기의 크기가 달라진다. 캔버스에 넘치면 줄이고 `**` 경고를 찍는다.
+- `poses.<자세>.flip: true` 는 원본을 좌우로 뒤집는다 (walk 는 오른쪽 보기로 통일. 게임이 flipX 로 뒤집는다).
+- `sprite.use_fur_name` 이 true(주인공)면 이름에 털이 들어간다 (`SPR_CatHero_CheeseTabby_Walk`).
+- 바닥 그림자와 배경 조각은 부정어(`shadow`, `ground shadow`, `floor` ...)로 막는다. 그래도 남으면 시드만 바꿔 다시 뽑는다.
+- 결정적: 같은 원본이면 같은 바이트.
+
 ## spec.json 의 뜻
 - `common.style / quality / negative` 프롬프트 공통 조각. 최종 프롬프트는 `태그, style, quality`.
 - `common.steps / cfg / sampler / scheduler` 26걸음, cfg 5, euler_ancestral, normal. `size` 1024.
@@ -60,6 +71,15 @@ python contact_sheet.py sheet.png Hero/*.png --cols 4          # 검토용 한 �
 - **피벗** `feet`: 아래 `feet_rows`(8%) 줄의 중심을 캔버스 가로 가운데로, 바닥은 캔버스 아래 `margin` 에. `center`: 상자 가운데.
 - **결정적 PNG** 시각·텍스트 청크 없이 고정 압축으로 쓴다. 같은 입력을 두 번 돌리면 `cmp` 가 같다.
 
+## 16 GB 에서 띄우는 법 (실측, M10b S3a)
+- 기본 설정(fp16 unet)으로 IP-Adapter + ControlNet 을 돌리면 ComfyUI 가 약 15 GB 를 잡아 스왑 지옥에 빠진다 (한 걸음 100초 이상, 점점 느려짐). `--cache-none` 과 `--disable-mmap` 은 소용이 없었다.
+- **`--fp8_e4m3fn-unet --fp8_e4m3fn-text-enc`** 로 띄우면 한 걸음 5–8초다. 자세 그림 30장 중 Hero 의 stand 셋(S0, fp16)을 뺀 나머지는 이 설정으로 만들었다.
+```bash
+cd <ComfyUI> && python main.py --listen 127.0.0.1 --port 8188 --fp8_e4m3fn-unet --fp8_e4m3fn-text-enc
+```
+- 다시 뽑기: `poses.<자세>.seed`(와 `draft_seed`)를 바꾸고 결과 PNG 를 지운 뒤 `generate.py` 를 다시 돈다. 주인공은 털마다 `poses.<자세>.fur_overrides.<털>.seed` 로 그 털만 바꾼다 (자세 초안은 털끼리 공유). 초안 파일 이름에 시드가 들어가 있어 시드를 바꾸면 초안도 새로 그린다.
+- 후처리 값 `enclosed_color_distance`(흰 털 안쪽이 구멍으로 지워지는 것을 막음)와 `sprite_min_component_ratio`(바닥 그림자·떠다니는 조각을 지움, 스프라이트에만 쓴다)가 추가됐다.
+
 ## 시간 (M1 계열 16 GB 실측)
 - 1024² 26걸음, 프롬프트만: 약 2.6분.
 - IP-Adapter + ControlNet 함께: 한 걸음 약 9초, 한 장 약 4분.
@@ -68,6 +88,5 @@ python contact_sheet.py sheet.png Hero/*.png --cols 4          # 검토용 한 �
 - 후처리 한 장은 1초 안팎.
 
 ## 알려진 한계
-- `spec.json` 의 Mochi, Nabi, Kkami 는 자리표시자다 (시드와 프롬프트를 아직 안 정했다).
 - 표정 `angry`, `love` 는 아직 spec 에 없다 (S0 에서 4개만 만들어 봤다).
 - 같은 그래프라도 ComfyUI/PyTorch 버전이나 기기가 바뀌면 그림이 미세하게 달라질 수 있다. 결정적인 것은 후처리까지다.

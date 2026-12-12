@@ -27,7 +27,7 @@ namespace CatGames.CatVillage.Editor
         internal const int AnimalPoolSize = 3;
 
         // 정렬 순서: 동물은 주민과 같고(9), 산출물은 채집물과 같고(4), 하트는 고양이(10) 위다.
-        internal const int AnimalSortingOrder = 9;
+        internal const int AnimalSortingOrder = PaintedArtRules.CharacterSortingOrder;
         internal const int ProductSortingOrder = 4;
         internal const int HeartSortingOrder = 11;
 

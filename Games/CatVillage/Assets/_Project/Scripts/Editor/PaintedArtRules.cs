@@ -39,6 +39,12 @@ namespace CatGames.CatVillage.Editor
         /// </summary>
         internal const int AtlasPadding = 8;
 
+        /// <summary>
+        /// 서 있는 것(고양이, 주민, 애완동물, 목장 동물)의 정렬 순서. 이 순서 안에서는 발바닥(피벗)의 y 가 작은 것이 앞이다 (2D 렌더러의 정렬 축).
+        /// 그 위에 뜨는 표시(하트, 느낌표)는 11, 바닥에 놓인 것(작물, 채집물)은 이보다 작다.
+        /// </summary>
+        internal const int CharacterSortingOrder = 9;
+
         /// <summary>모든 플랫폼에 쓰는 기본 설정의 이름.</summary>
         internal const string DefaultPlatformName = "DefaultTexturePlatform";
 
@@ -61,6 +67,13 @@ namespace CatGames.CatVillage.Editor
                 default:
                     throw new ArgumentOutOfRangeException(nameof(kind), kind, null);
             }
+        }
+
+        /// <summary>서 있는 것의 SpriteRenderer 를 한 정렬 순서와 피벗 기준 앞뒤로 둔다.</summary>
+        internal static void ApplyCharacterSorting(SpriteRenderer renderer)
+        {
+            renderer.sortingOrder = CharacterSortingOrder;
+            renderer.spriteSortPoint = SpriteSortPoint.Pivot;
         }
 
         /// <summary>종류의 캔버스 크기 (가로, 세로 px).</summary>

@@ -1,0 +1,19 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5edce88cc9dc643cd8a978d46358e97b, type: 3}
+  m_Name: SO_CatPoseSet_HeroCheeseTabby
+  m_EditorClassIdentifier: CatGames.Cats::CatGames.Cats.CatPoseSet
+  _stand: {fileID: 21300000, guid: fb81962b3db8c4721842f00486df43eb, type: 3}
+  _walk: {fileID: 21300000, guid: a1bd6f92d44fc40d8a1921b43b3ae9b3, type: 3}
+  _happy: {fileID: 21300000, guid: ed52a21dff6e0402f9a996ecb4033b33, type: 3}
+  _sad: {fileID: 21300000, guid: 37dc26c7b9dd8469cb397b3ccb06cd4a, type: 3}
+  _sleep: {fileID: 21300000, guid: 67aacbaf4c67644469db6e1eb7f26aec, type: 3}

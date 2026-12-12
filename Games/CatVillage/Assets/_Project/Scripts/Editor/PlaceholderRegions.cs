@@ -45,11 +45,11 @@ namespace CatGames.CatVillage.Editor
         // 낚시할 수 있는 물. 지도에 직접 적힌 이 글자의 칸이 지역 정의의 물 칸 목록이 된다.
         private const char WaterSymbol = 'w';
 
-        // 밭 그림 두 층의 정렬 순서. 장애물(1) 위, 고양이(10) 아래다. 작물은 흙 위에 그린다.
+        // 밭 그림 두 층의 정렬 순서. 장애물(1) 위, 고양이(9) 아래다. 작물은 흙 위에 그린다.
         private const int FarmSoilSortingOrder = 2;
         private const int FarmCropsSortingOrder = 3;
 
-        // 꾸미기 그림 층의 정렬 순서. 작물(3) 위, 고양이(10) 아래다.
+        // 꾸미기 그림 층의 정렬 순서. 작물(3) 위, 고양이(9) 아래다.
         private const int DecorSortingOrder = 4;
 
         // Interactables 아래에 놓이는 오브젝트의 이름. 테스트가 이 이름으로 찾는다.
@@ -440,6 +440,9 @@ namespace CatGames.CatVillage.Editor
 
             Tilemap ground = CreateTilemap(gridObject.transform, "Ground", 0);
             Tilemap obstacles = CreateTilemap(gridObject.transform, "Obstacles", 1);
+
+            // 장애물 층은 아직 Chunk 모드다. Individual 로 두면 지금의 칸마다 따로인 임시 타일 텍스처가 배치를 깨 마을 드로우콜이 19 → 76 이 되는데,
+            // 정렬 순서가 1 이라 고양이(9)와 섞이지 않아 얻는 것이 없다. 타일이 한 아틀라스로 가고 순서를 고양이와 맞출 때(S4) 함께 바꾼다 (§8.15).
 
             // 밭 그림 두 층은 타일 없이 저장한다. 밭의 상태는 프리팹이 아니라 Game 씬의 FarmController 가 갖고 플레이 중에 칠한다.
             Tilemap farmSoil = CreateTilemap(gridObject.transform, "FarmSoil", FarmSoilSortingOrder);

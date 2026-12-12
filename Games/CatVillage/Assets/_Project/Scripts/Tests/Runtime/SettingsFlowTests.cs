@@ -75,7 +75,7 @@ namespace CatGames.CatVillage.Tests
         private const string EnglishSettingsJson = "{\"_language\":\"en\"}";
         private const string SectionIdPrefix = "\"_id\":\"";
         private const string SettingsSectionIdText = "\"_id\":\"settings\"";
-        private const int GameSectionCount = 16;
+        private const int GameSectionCount = 17;
 
         // 고른 칸의 색 (민트).
         private const byte PickedRed = 184;
@@ -430,7 +430,7 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator GameSave_AfterChoosingLanguage_HasSixteenSectionsAndNoSettings()
+        public IEnumerator GameSave_AfterChoosingLanguage_HasSeventeenSectionsAndNoSettings()
         {
             yield return LoadGameFrozen();
             Transform hud = FindCanvas(HudCanvasName);

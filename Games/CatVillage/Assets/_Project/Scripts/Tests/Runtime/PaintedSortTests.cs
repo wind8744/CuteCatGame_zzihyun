@@ -29,6 +29,10 @@ namespace CatGames.CatVillage.Tests
         // 가운데(Center)로 정렬하면 이 경우에 고양이가 앞에 나온다. 피벗으로 정렬해야 뒤로 간다.
         private const float NearOffset = 0.3f;
 
+        // 뿌리의 발이 나무의 발보다 아래(앞)인 거리와, 그림이 튀어 오른 높이 (기쁨의 한 번 높이 0.22 보다 크다).
+        private const float HopProbeFeet = 0.1f;
+        private const float HopProbeHeight = 0.3f;
+
         // 빛이 없는 장면에서 그 색이 칠해졌는지 가르는 기준 (0..255).
         private const byte Threshold = 128;
 
@@ -73,6 +77,29 @@ namespace CatGames.CatVillage.Tests
 
             Color32[] pixels = _rig.Render();
             AssertColor(CatColor, _rig.At(pixels, new Vector2(0f, 0.5f)), "고양이의 발이 나무의 발보다 아래(앞)면 고양이가 나무를 가린다");
+        }
+
+        [UnityTest]
+        public IEnumerator SortingGroupCat_HoppingAboveTreeFeet_StaysInFrontByRootFeet()
+        {
+            // 고양이(M10b S3)는 뿌리에 Sorting Group 을 두고 그림(자식)만 통통 튄다. 뿌리의 발은 나무보다 앞(아래)이고,
+            // 튄 그림의 피벗은 나무의 발보다 위다. 그림의 피벗으로 정렬하면 뒤로 숨지만, 뿌리로 정렬하므로 앞에 남아야 한다.
+            CreateSprite("Tree", TreeWidthPixels, TreeHeightPixels, TreeColor, Vector2.zero);
+            var root = _rig.Own(new GameObject("Cat"));
+            root.transform.position = new Vector2(0f, -HopProbeFeet);
+            var group = root.AddComponent<SortingGroup>();
+            group.sortingOrder = SortingOrder;
+            var body = new GameObject("Sprite");
+            body.transform.SetParent(root.transform, false);
+            body.transform.localPosition = new Vector3(0f, HopProbeHeight, 0f);
+            var renderer = body.AddComponent<SpriteRenderer>();
+            renderer.sprite = _rig.SolidSprite(CatWidthPixels, CatHeightPixels, CatColor, FeetPivot, PixelsPerUnit);
+            renderer.sortingOrder = SortingOrder;
+            renderer.spriteSortPoint = SpriteSortPoint.Pivot;
+            yield return null;
+
+            Color32[] pixels = _rig.Render();
+            AssertColor(CatColor, _rig.At(pixels, new Vector2(0f, 1f)), "튄 고양이가 나무 뒤로 숨었다 (정렬이 뿌리가 아니라 튄 그림을 따랐다)");
         }
 
         [UnityTest]

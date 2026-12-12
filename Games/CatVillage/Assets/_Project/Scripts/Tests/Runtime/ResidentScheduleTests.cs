@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnityEngine.TestTools;
 using CatGames.CatVillage.Core;
 using CatGames.CatVillage.Gameplay;
@@ -23,8 +24,8 @@ namespace CatGames.CatVillage.Tests
         // Residents 아래의 이름과 그림.
         private const string ResidentNamePrefix = "Resident_";
         private const string SpriteChildName = "Sprite";
-        private const string SpriteNamePrefix = "SPR_";
-        private const string SpriteNameSuffix = "_Idle";
+        private const string SpriteNamePrefix = "SPR_Cat";
+        private const string SpriteNameSuffix = "_Stand";
 
         // 주민을 그리는 순서. 고양이(10)보다 아래다.
         private const int ResidentSortingOrder = 9;
@@ -376,9 +377,11 @@ namespace CatGames.CatVillage.Tests
                 Assert.AreEqual(SpriteNamePrefix + id + SpriteNameSuffix, spriteRenderer.sprite.name, child.name + " 의 그림");
                 Assert.IsTrue(spriteNames.Add(spriteRenderer.sprite.name), "두 주민이 같은 그림을 쓴다: " + spriteRenderer.sprite.name);
 
-                // 겹치면 고양이가 위에 그려진다.
+                // 고양이와 한 정렬 순서이고, 겹치면 발바닥(뿌리)의 y 가 작은 쪽이 앞이다 (M10b S3).
                 Assert.AreEqual(ResidentSortingOrder, spriteRenderer.sortingOrder, child.name + " 의 그리는 순서");
-                Assert.Less(spriteRenderer.sortingOrder, playerSortingOrder, child.name + " 가 고양이보다 위에 그려진다");
+                Assert.AreEqual(playerSortingOrder, spriteRenderer.sortingOrder, child.name + " 와 고양이의 정렬 순서가 다르다");
+                Assert.IsTrue(child.TryGetComponent(out SortingGroup group), child.name + " 에 Sorting Group 이 없다");
+                Assert.AreEqual(ResidentSortingOrder, group.sortingOrder, child.name + " 의 Sorting Group 순서");
             }
         }
 

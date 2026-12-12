@@ -11,12 +11,13 @@ using NUnit.Framework;
 namespace CatGames.CatVillage.Tests
 {
     /// <summary>
-    /// 새 그림의 시안(Trial)을 아틀라스로 그린 장면을 PNG 로 남긴다: 타일 이음매, 고양이와 나무·집의 앞뒤 (M10b S2).
+    /// 새 그림의 시안(Trial)과 플레이어 고양이(M10b S3)를 아틀라스로 그린 장면을 PNG 로 남긴다: 타일 이음매, 고양이와 나무·집의 앞뒤 (M10b S2).
     /// 사람이 눈으로 확인할 때만 쓴다. 환경 변수 CATVILLAGE_CAPTURE_DIR 이 없으면 건너뛴다.
     /// </summary>
     public sealed class PaintedCaptureTests : SceneTestBase
     {
         private const string TrialFolder = "Assets/_Project/Art/Painted/Trial/";
+        private const string HeroPath = "Assets/_Project/Art/Painted/Cats/Hero/SPR_CatHero_CheeseTabby_Stand.png";
         private const string FileName = "painted_scene_{0}.png";
         private const string FormatsFileName = "painted_formats.txt";
         private const int Width = 1334;
@@ -49,11 +50,11 @@ namespace CatGames.CatVillage.Tests
                 BuildGround(rig);
 
                 // 나무 (5,5) 의 발 바로 위(뒤)에 고양이 하나, 바로 아래(앞)에 하나. 집 (9,6) 의 앞에 하나.
-                Place(rig, "SPR_TrialTree_Round", new Vector2(5.5f, 5.5f));
-                Place(rig, "SPR_TrialHouse_Cottage", new Vector2(9.5f, 6.5f));
-                Place(rig, "SPR_TrialHero_Stand", new Vector2(5.2f, 5.8f));
-                Place(rig, "SPR_TrialHero_Stand", new Vector2(5.9f, 4.5f));
-                Place(rig, "SPR_TrialHero_Stand", new Vector2(8.7f, 5.5f));
+                Place(rig, TrialFolder + "SPR_TrialTree_Round.png", new Vector2(5.5f, 5.5f));
+                Place(rig, TrialFolder + "SPR_TrialHouse_Cottage.png", new Vector2(9.5f, 6.5f));
+                Place(rig, HeroPath, new Vector2(5.2f, 5.8f));
+                Place(rig, HeroPath, new Vector2(5.9f, 4.5f));
+                Place(rig, HeroPath, new Vector2(8.7f, 5.5f));
                 yield return null;
 
                 // 그린 텍스처의 형식을 적는다 (활성 플랫폼이 iOS 면 아틀라스가 ASTC 다).
@@ -98,11 +99,11 @@ namespace CatGames.CatVillage.Tests
             }
         }
 
-        private static void Place(RenderRig rig, string spriteName, Vector2 feet)
+        private static void Place(RenderRig rig, string spritePath, Vector2 feet)
         {
-            var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(TrialFolder + spriteName + ".png");
-            Assert.IsNotNull(sprite, spriteName);
-            var actor = rig.Own(new GameObject(spriteName));
+            var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(spritePath);
+            Assert.IsNotNull(sprite, spritePath);
+            var actor = rig.Own(new GameObject(sprite.name));
             actor.transform.position = feet;
             var renderer = actor.AddComponent<SpriteRenderer>();
             renderer.sprite = sprite;

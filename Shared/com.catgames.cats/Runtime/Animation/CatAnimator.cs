@@ -1,0 +1,216 @@
+using System;
+using UnityEngine;
+using CatGames.Core;
+
+namespace CatGames.Cats
+{
+    /// <summary>
+    /// 고양이 한 마리를 표준 상태 열로 그린다: 상태의 자세 그림(CatPoseSet)을 SpriteRenderer 에 넣고 트윈(CatMotion)을 그 Transform 에 건다.
+    /// 그림은 이 오브젝트의 자식이어야 한다. 트윈은 자식만 움직이므로 이 오브젝트의 자리(이동, 충돌, 정렬의 발바닥)는 그대로다.
+    /// 상태는 쓰는 쪽(게임)이 정한다: SetState 는 되풀이하는 바탕 상태, PlayOnce 는 잠깐 그린 뒤 바탕으로 돌아가는 상태다.
+    /// 매 프레임의 갱신(Update, Tick)은 할당하지 않는다. 그림의 쉬는 자세는 자리 0, 크기 1, 회전 0 이다.
+    /// </summary>
+    [DisallowMultipleComponent]
+    public sealed class CatAnimator : MonoBehaviour
+    {
+        [SerializeField] private SpriteRenderer _renderer;
+        [SerializeField] private CatPoseSet _poses;
+        [SerializeField] private CatMotion _motion;
+
+        private CatAnimState _baseState;
+        private CatAnimState _state;
+        private float _time;
+        private float _onceLeft;
+        private float _onceLength;
+        private bool _isReady;
+
+        /// <summary>지금 그리는 상태 (한 번만 그리는 중이면 그 상태).</summary>
+        public CatAnimState State => _state;
+
+        /// <summary>되풀이하는 바탕 상태. 한 번만 그리는 상태가 끝나면 여기로 돌아온다.</summary>
+        public CatAnimState BaseState => _baseState;
+
+        /// <summary>PlayOnce 로 시작한 상태를 그리는 중이면 true.</summary>
+        public bool IsPlayingOnce => _onceLeft > 0f;
+
+        /// <summary>지금 쓰는 자세 그림 모음.</summary>
+        public CatPoseSet Poses => _poses;
+
+        /// <summary>그림을 그리는 SpriteRenderer (트윈이 걸리는 자식).</summary>
+        public SpriteRenderer Renderer => _renderer;
+
+        private void Awake()
+        {
+            _isReady = Validate();
+            if (!_isReady)
+            {
+                enabled = false;
+                return;
+            }
+
+            Enter(_baseState);
+        }
+
+        private void Update()
+        {
+            Tick(Time.deltaTime);
+        }
+
+        private void OnDisable()
+        {
+            // 꺼진 채로 공중에 멈춰 있지 않게 쉬는 자세로 둔다.
+            if (_renderer != null)
+            {
+                ApplyFrame(CatTweenFrame.Rest);
+            }
+        }
+
+        /// <summary>되풀이하는 바탕 상태를 정한다. 같은 상태면 아무것도 하지 않는다 (매 프레임 불러도 되고 할당이 없다). 한 번만 그리는 중이면 그것이 끝난 뒤에 바뀐다. Awake 전에 불러도 된다.</summary>
+        public void SetState(CatAnimState state)
+        {
+            ThrowIfUnknown(state);
+            _baseState = state;
+
+            // 켜지기 전이면 Awake 가 바탕 상태로 시작한다.
+            if (!_isReady || _onceLeft > 0f || state == _state)
+            {
+                return;
+            }
+
+            Enter(state);
+        }
+
+        /// <summary>
+        /// 그 상태를 표의 길이(OnceSeconds)만큼 그린 뒤 바탕 상태로 돌아간다. 이미 한 번만 그리는 중이면 새로 시작한다.
+        /// 표의 길이가 0 인 상태(되풀이만 하는 상태)면 ArgumentException.
+        /// </summary>
+        public void PlayOnce(CatAnimState state)
+        {
+            ThrowIfUnknown(state);
+            RequireReady();
+            float seconds = _motion.Get(state).OnceSeconds;
+            if (seconds <= 0f)
+            {
+                throw new ArgumentException(state + " 은 한 번만 그리는 길이가 없다 (CatMotion 의 OnceSeconds)", nameof(state));
+            }
+
+            Enter(state);
+            _onceLeft = seconds;
+            _onceLength = seconds;
+        }
+
+        /// <summary>자세 그림 모음을 바꾼다 (털 색 바꾸기). 그리는 그림이 그 자리에서 바뀐다. Awake 전에 불러도 된다.</summary>
+        public void SetPoses(CatPoseSet poses)
+        {
+            if (poses == null)
+            {
+                throw new ArgumentNullException(nameof(poses));
+            }
+
+            _poses = poses;
+            if (_isReady)
+            {
+                ShowPose();
+            }
+        }
+
+        /// <summary>시간을 deltaTime 초 흘리고 그림과 트윈을 갱신한다. Update 가 매 프레임 부르는 것과 같은 길이고 테스트가 시간을 넘길 때도 쓴다. 할당이 없다.</summary>
+        public void Tick(float deltaTime)
+        {
+            if (!_isReady)
+            {
+                return;
+            }
+
+            _time += deltaTime;
+            float envelope = 1f;
+            if (_onceLeft > 0f)
+            {
+                _onceLeft -= deltaTime;
+                if (_onceLeft <= 0f)
+                {
+                    _onceLeft = 0f;
+                    Enter(_baseState);
+                }
+                else if (_motion.Get(_state).FadesOut)
+                {
+                    envelope = _onceLeft / _onceLength;
+                }
+            }
+
+            CatStateMotion motion = _motion.Get(_state);
+            ApplyFrame(CatTween.Evaluate(motion, _time, envelope));
+        }
+
+        // 테스트만 쓴다 (AssemblyInfo). 게임은 빌더가 직렬화 필드로 넣는다. Awake 전에만 부른다.
+        internal void SetReferences(SpriteRenderer renderer, CatPoseSet poses, CatMotion motion)
+        {
+            _renderer = renderer;
+            _poses = poses;
+            _motion = motion;
+        }
+
+        // 참조와 표를 확인한다. 틀리면 기록하고 이 컴포넌트를 쓰지 않는다.
+        private bool Validate()
+        {
+            if (_renderer == null || _poses == null || _motion == null)
+            {
+                CatLog.Error("[CatAnimator] MissingReference: 그림·자세 모음·표 중 비어 있는 것이 있다", this);
+                return false;
+            }
+
+            if (_renderer.transform == transform || !_renderer.transform.IsChildOf(transform))
+            {
+                // 이 오브젝트 자신을 움직이면 발바닥(이동·정렬의 기준)이 함께 움직인다.
+                CatLog.Error("[CatAnimator] RendererNotChild: 그림은 이 오브젝트의 자식이어야 한다", this);
+                return false;
+            }
+
+            if (!_motion.IsValid(out string error))
+            {
+                CatLog.Error("[CatAnimator] InvalidMotion: " + error, this);
+                return false;
+            }
+
+            return true;
+        }
+
+        private void Enter(CatAnimState state)
+        {
+            _state = state;
+            _time = 0f;
+            _onceLeft = 0f;
+            ShowPose();
+            ApplyFrame(CatTween.Evaluate(_motion.Get(state), 0f, 1f));
+        }
+
+        private void ShowPose()
+        {
+            _renderer.sprite = _poses.GetSprite(_motion.Get(_state).Pose);
+        }
+
+        private void ApplyFrame(CatTweenFrame frame)
+        {
+            Transform body = _renderer.transform;
+            body.localPosition = new Vector3(frame.Offset.x, frame.Offset.y, 0f);
+            body.localScale = new Vector3(frame.Scale.x, frame.Scale.y, 1f);
+            body.localRotation = Quaternion.Euler(0f, 0f, frame.Angle);
+        }
+
+        private void RequireReady()
+        {
+            if (!_isReady)
+            {
+                throw new InvalidOperationException("CatAnimator 가 준비되지 않았다 (켜진 적이 없거나 참조가 비어 있다)");
+            }
+        }
+
+        private static void ThrowIfUnknown(CatAnimState state)
+        {
+            if (state < CatAnimState.Idle || state > CatAnimState.Hurt)
+            {
+                throw new ArgumentOutOfRangeException(nameof(state), state, "모르는 상태다");
+            }
+        }
+    }
+}

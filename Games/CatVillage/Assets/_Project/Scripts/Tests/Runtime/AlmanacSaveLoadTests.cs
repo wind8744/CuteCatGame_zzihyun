@@ -32,7 +32,7 @@ namespace CatGames.CatVillage.Tests
         private const string NewerSectionPattern = "\\[SaveSystem\\] NewerSection";
 
         // 저장에 적히는 섹션의 수와, 섹션의 id 가 적히는 모양.
-        private const int SectionCount = 16;
+        private const int SectionCount = 17;
         private const string SectionIdPrefix = "\"_id\":\"";
 
         // 지금의 버전(1)보다 새 버전.
@@ -198,7 +198,7 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator Save_WritesSixteenSectionsIncludingAlmanac()
+        public IEnumerator Save_WritesSeventeenSectionsIncludingAlmanac()
         {
             yield return LoadHome(true, _homeFloor, null);
 
