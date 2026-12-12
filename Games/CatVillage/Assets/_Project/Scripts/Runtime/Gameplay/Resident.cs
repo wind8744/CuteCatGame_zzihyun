@@ -19,6 +19,9 @@ namespace CatGames.CatVillage.Gameplay
         // 꺼진 채로 저장되므로 Awake 가 첫 놓기보다 늦다. 자기 컴포넌트지만 Awake 에서 찾지 않고 빌더가 넣어 둔다.
         [SerializeField] private CatMover _mover;
 
+        // 애니메이션 상태를 정하는 것. 빌더가 넣는다.
+        [SerializeField] private CatStateDriver _cat;
+
         private EventBus _bus;
 
         // 걷기 한 번의 꼬리표다. 다음 Place, Walk, Hide 가 덮어쓴다.
@@ -75,6 +78,15 @@ namespace CatGames.CatVillage.Gameplay
             _hideOnArrival = false;
             _mover.Stop();
             gameObject.SetActive(false);
+        }
+
+        /// <summary>대화를 시작할 때 기쁨을 잠깐 그린다. 꺼져 있으면 아무것도 하지 않는다.</summary>
+        public void Cheer()
+        {
+            if (isActiveAndEnabled)
+            {
+                _cat.Cheer();
+            }
         }
 
         /// <summary>true 면 걷던 자리에 서고 갈 길은 기억한다. false 면 이어서 걷는다.</summary>

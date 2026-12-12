@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Tilemaps;
+using CatGames.CatVillage.Data;
 
 namespace CatGames.CatVillage.Gameplay
 {
@@ -10,6 +11,8 @@ namespace CatGames.CatVillage.Gameplay
     /// 바닥 타일이 있고 장애물 타일이 없는 칸만 걸을 수 있다.
     /// 밭 그림 두 층은 받은 타일을 놓기만 한다. 밭의 상태를 갖지 않고, 어느 칸이 흙인지도 답하지 않는다.
     /// 씬에서 온 방문자(주민)는 알려 준 동안만 찾아 준다.
+    /// 바깥 지역은 그림 층(새 그림, M10b S4)을 따로 갖는다: 바닥·장애물·밭의 흙 층은 칸의 뜻과 이름만 갖고 보이지 않으며,
+    /// 이 지역이 그 층의 타일을 바꾸면 그림 층의 같은 자리도 PaintedTerrain 의 표대로 함께 바뀐다.
     /// </summary>
     public sealed class Region : MonoBehaviour
     {
@@ -24,6 +27,16 @@ namespace CatGames.CatVillage.Gameplay
         [SerializeField] private Tilemap _farmSoil;
         [SerializeField] private Tilemap _farmCrops;
         [SerializeField] private Tilemap _decor;
+
+        [Header("Painted layers (outdoor regions)")]
+        [Tooltip("Maps terrain tiles to the painted tiles that draw them. Empty for regions drawn by their terrain tiles (indoor).")]
+        [SerializeField] private PaintedTerrain _paintedTerrain;
+        [Tooltip("Every painted layer. Terrain tile swaps (season, festival booth) are mirrored on all of them.")]
+        [SerializeField] private Tilemap[] _paintedLayers = new Tilemap[0];
+        [Tooltip("Painted layer drawing the obstacles. Opening a blocked path clears it there too.")]
+        [SerializeField] private Tilemap _paintedObstacles;
+        [Tooltip("Painted layer drawing the farm soil state.")]
+        [SerializeField] private Tilemap _paintedFarmSoil;
 
         // 이 지역에 와 있는, 프리팹의 것이 아닌 대상들. 알린 순서 그대로다. 저장하지 않는다.
         private readonly List<Interactable> _visitors = new List<Interactable>();
@@ -124,6 +137,10 @@ namespace CatGames.CatVillage.Gameplay
 
                 Vector3Int position = _grid.WorldToCell(_portals[i].transform.position);
                 _obstacles.SetTile(position, null);
+                if (_paintedObstacles != null)
+                {
+                    _paintedObstacles.SetTile(position, null);
+                }
 
                 // 격자를 아직 만들지 않았으면 처음 읽을 때 타일에서 만들어진다. 이미 만들었으면 그 칸만 다시 판정한다.
                 if (_walkGrid != null)
@@ -187,6 +204,7 @@ namespace CatGames.CatVillage.Gameplay
         /// <summary>
         /// 바닥과 장애물 두 층에서 from 타일을 전부 to 타일로 바꾼다 (계절의 그림). 타일이 있던 칸에는 여전히 타일이 있으므로
         /// 걸을 수 있는 칸 판정은 바뀌지 않는다. 둘 중 하나가 null 이거나 둘이 같으면 아무 일도 없다.
+        /// 그림 층이 있으면 두 타일을 그리는 그림 타일들을 같은 순서끼리 짝지어 바꾼다 (풀의 변형 셋, 나무와 덤불).
         /// </summary>
         public void SwapTerrainTile(TileBase from, TileBase to)
         {
@@ -197,6 +215,7 @@ namespace CatGames.CatVillage.Gameplay
 
             _ground.SwapTile(from, to);
             _obstacles.SwapTile(from, to);
+            SwapPaintedTiles(from, to);
         }
 
         /// <summary>칸의 밭 그림 두 층을 놓는다. null 이면 그 층의 그 칸을 비운다. 그림일 뿐이고 걸을 수 있는 칸 판정과 무관하다.</summary>
@@ -205,6 +224,10 @@ namespace CatGames.CatVillage.Gameplay
             var position = new Vector3Int(cell.x, cell.y, 0);
             _farmSoil.SetTile(position, soil);
             _farmCrops.SetTile(position, crop);
+            if (_paintedFarmSoil != null)
+            {
+                _paintedFarmSoil.SetTile(position, _paintedTerrain != null ? _paintedTerrain.GetPaintedOrSelf(soil) : soil);
+            }
         }
 
         /// <summary>
@@ -221,6 +244,28 @@ namespace CatGames.CatVillage.Gameplay
             if (grid.InBounds(cell))
             {
                 grid.SetWalkable(cell, !blocksPath && _ground.HasTile(position) && !_obstacles.HasTile(position));
+            }
+        }
+
+        private void SwapPaintedTiles(TileBase from, TileBase to)
+        {
+            if (_paintedTerrain == null
+                || !_paintedTerrain.TryGetPainted(from, out TileBase[] paintedFrom)
+                || !_paintedTerrain.TryGetPainted(to, out TileBase[] paintedTo)
+                || paintedFrom.Length != paintedTo.Length)
+            {
+                return;
+            }
+
+            for (int layer = 0; layer < _paintedLayers.Length; layer++)
+            {
+                for (int i = 0; i < paintedFrom.Length; i++)
+                {
+                    if (paintedFrom[i] != null && paintedTo[i] != null && paintedFrom[i] != paintedTo[i])
+                    {
+                        _paintedLayers[layer].SwapTile(paintedFrom[i], paintedTo[i]);
+                    }
+                }
             }
         }
 

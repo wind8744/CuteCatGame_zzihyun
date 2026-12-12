@@ -365,6 +365,10 @@ MonoBehaviour:
   _farmSoil: {fileID: 1023311174568735057}
   _farmCrops: {fileID: 4064639700450166424}
   _decor: {fileID: 1192654155238825665}
+  _paintedTerrain: {fileID: 0}
+  _paintedLayers: []
+  _paintedObstacles: {fileID: 0}
+  _paintedFarmSoil: {fileID: 0}
 --- !u!1 &1631567356143679646
 GameObject:
   m_ObjectHideFlags: 0

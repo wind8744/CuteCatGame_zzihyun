@@ -45,11 +45,11 @@ namespace CatGames.CatVillage.Editor
         // 낚시할 수 있는 물. 지도에 직접 적힌 이 글자의 칸이 지역 정의의 물 칸 목록이 된다.
         private const char WaterSymbol = 'w';
 
-        // 밭 그림 두 층의 정렬 순서. 장애물(1) 위, 고양이(10) 아래다. 작물은 흙 위에 그린다.
+        // 밭 그림 두 층의 정렬 순서. 장애물(1) 위, 고양이(9) 아래다. 작물은 흙 위에 그린다.
         private const int FarmSoilSortingOrder = 2;
         private const int FarmCropsSortingOrder = 3;
 
-        // 꾸미기 그림 층의 정렬 순서. 작물(3) 위, 고양이(10) 아래다.
+        // 꾸미기 그림 층의 정렬 순서. 작물(3) 위, 고양이(9) 아래다.
         private const int DecorSortingOrder = 4;
 
         // Interactables 아래에 놓이는 오브젝트의 이름. 테스트가 이 이름으로 찾는다.
@@ -441,6 +441,9 @@ namespace CatGames.CatVillage.Editor
             Tilemap ground = CreateTilemap(gridObject.transform, "Ground", 0);
             Tilemap obstacles = CreateTilemap(gridObject.transform, "Obstacles", 1);
 
+            // 장애물 층은 Chunk 모드 그대로다. 바깥 지역에서는 보이지 않고(그림 층이 대신 그린다), 실내에서는 임시 타일이 모두 한 칸이라 겹치지 않는다.
+            // 고양이와 앞뒤를 가리는 것은 그림의 키 큰 층(PaintedRegions, 순서 9·Individual)이다 (§8.15, M10b S4).
+
             // 밭 그림 두 층은 타일 없이 저장한다. 밭의 상태는 프리팹이 아니라 Game 씬의 FarmController 가 갖고 플레이 중에 칠한다.
             Tilemap farmSoil = CreateTilemap(gridObject.transform, "FarmSoil", FarmSoilSortingOrder);
             Tilemap farmCrops = CreateTilemap(gridObject.transform, "FarmCrops", FarmCropsSortingOrder);
@@ -553,6 +556,12 @@ namespace CatGames.CatVillage.Editor
                             throw Invalid(spec, "모르는 마커 종류다: " + marker.Kind);
                     }
                 }
+            }
+
+            // 바깥 지역은 새 그림의 층으로 그린다. 지형의 세 층은 칸의 뜻과 이름을 갖고 보이지 않는다.
+            if (!spec.IsIndoor)
+            {
+                PaintedRegions.Dress(spec, region, gridObject.transform, new[] { ground, obstacles, farmSoil }, tiles);
             }
 
             SetString(region, "_id", spec.Id);
@@ -1063,7 +1072,7 @@ namespace CatGames.CatVillage.Editor
             return null;
         }
 
-        private static MarkerSpec FindMarker(RegionSpec spec, char symbol)
+        internal static MarkerSpec FindMarker(RegionSpec spec, char symbol)
         {
             for (int i = 0; i < spec.Markers.Length; i++)
             {
@@ -1178,7 +1187,7 @@ namespace CatGames.CatVillage.Editor
         }
 
         // 칸을 막고 옆 칸에서 쓰는 마커인가. 프리팹 조립이 이 종류의 칸에 Obstacles 타일을 놓는다.
-        private static bool IsBlockingMarker(MarkerKind kind)
+        internal static bool IsBlockingMarker(MarkerKind kind)
         {
             return kind == MarkerKind.Bed || kind == MarkerKind.ShippingBin || kind == MarkerKind.SeedShop
                 || kind == MarkerKind.QuestBoard || kind == MarkerKind.Gate || kind == MarkerKind.Stove

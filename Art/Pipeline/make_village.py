@@ -1,0 +1,857 @@
+"""마을 그림 원본(Art/Village/*.png) → 게임용 PNG (Painted/Village/). 설정은 spec.json 의 village.
+
+  python make_village.py                       전부 만든다 (--out 기본: CatVillage 의 Art/Painted/Village)
+  python make_village.py --sheets DIR          검수 시트도 DIR 에 만든다 (전체, 3×3 이음매, 계절 넷, 마을 합성)
+
+만드는 것 (모두 결정적: 같은 원본이면 같은 바이트):
+- 땅 타일 100² (풀 계절 넷, 길, 물, 밭 흙, 갈아 둔 흙, 물 준 흙, 출입구). 생성 그림에서 잘라 색 몇 개로 줄이고
+  (단색 면), 반 칸 밀어 겹친 그림과 섞어 이음매를 없앤 뒤 100 px 로 줄인다. 계절은 색 번호만 바꿔 칠한다.
+- 가장자리 조각 (길·물). 이웃 8칸 중 같은 땅인 칸으로 고르는 47장 묶음(blob). 투명한 가장자리로 아래 풀이 보인다.
+- 키 큰 소품 (나무 계절 넷, 집, 가게, 게시판, 가구 좌판, 축제 부스 둘, 출하 상자): 배경을 오리고 외곽선을 둘러
+  정한 게임 크기(px)로 줄여 캔버스 아래 가운데(발 피벗)에 둔다.
+- 울타리 16장: 이웃 넷(N E S W) 연결로 고른다. 칸 경계에서 정확히 이어져야 해서 스크립트로 그린다.
+"""
+import argparse
+import json
+import math
+import os
+import sys
+
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont
+from scipy import ndimage
+
+import postprocess as pp
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SRC = os.path.normpath(os.path.join(HERE, "..", "Village"))
+GAME_OUT = os.path.normpath(os.path.join(HERE, "..", "..", "Games", "CatVillage", "Assets", "_Project", "Art",
+                                         "Painted", "Village"))
+TILE = 100
+
+# blob 가장자리 비트 (이웃이 같은 땅이면 1). 대각선은 양옆 직교 이웃이 둘 다 1 일 때만 센다.
+N, NE, E, SE, S, SW, W, NW = 1, 2, 4, 8, 16, 32, 64, 128
+DIRS = {N: (0, -1), NE: (1, -1), E: (1, 0), SE: (1, 1), S: (0, 1), SW: (-1, 1), W: (-1, 0), NW: (-1, -1)}
+
+
+def load_spec():
+    with open(os.path.join(HERE, "spec.json"), encoding="utf-8") as f:
+        return json.load(f)
+
+
+# ---------- 땅 타일 ----------
+
+def _kmeans(px, k, iters=12):
+    """결정적 k-평균. 밝기 분위수로 시작한다."""
+    lum = px @ np.array([0.299, 0.587, 0.114])
+    order = np.argsort(lum, kind="stable")
+    cent = np.stack([px[order[int((i + 0.5) / k * (len(px) - 1))]] for i in range(k)]).astype(float)
+    for _ in range(iters):
+        d = ((px[:, None, :] - cent[None]) ** 2).sum(-1)
+        lab = d.argmin(1)
+        for i in range(k):
+            sel = px[lab == i]
+            if len(sel):
+                cent[i] = sel.mean(0)
+    return lab, cent
+
+
+def _mode_filter(onehot, size):
+    """원핫 (k,H,W) 를 감싸는 경계로 평균 낸 뒤 가장 큰 것. 작은 얼룩을 지운다."""
+    sm = np.stack([ndimage.uniform_filter(c, size, mode="wrap") for c in onehot])
+    return sm.argmax(0)
+
+
+def _onehot(lab, k):
+    return np.stack([(lab == i).astype(np.float32) for i in range(k)])
+
+
+def _poisson_torus(rng, n, min_dist, size, tries=60, margin=0.0):
+    """감싸는 평면(torus) 위에 서로 min_dist 이상 떨어진 점 n 개 (다트 던지기). 결정적.
+    margin 이 있으면 칸 가장자리에서 그만큼 안쪽에만 둔다 (무늬가 칸 경계를 넘지 않아 변형끼리 아무렇게나 붙여도 된다)."""
+    pts = []
+    for _ in range(n * tries):
+        if len(pts) >= n:
+            break
+        p = rng.uniform(margin, size - margin, 2)
+        ok = True
+        for q in pts:
+            d = np.abs(p - q)
+            d = np.minimum(d, size - d)
+            if d[0] * d[0] + d[1] * d[1] < min_dist * min_dist:
+                ok = False
+                break
+        if ok:
+            pts.append(p)
+    return pts
+
+
+def _stamp(d, shape, x, y, s, rot, idx, ss):
+    """색 번호 idx 로 무늬 하나 (작업 해상도 ss 배). 선 없이 색 면."""
+    def line(x0, y0, x1, y1, w):
+        d.line([(x0, y0), (x1, y1)], fill=idx, width=max(1, int(round(w))))
+        for (cx, cy) in ((x0, y0), (x1, y1)):
+            d.ellipse([cx - w / 2, cy - w / 2, cx + w / 2, cy + w / 2], fill=idx)
+    if shape == "tuft":  # 풀 한 포기: 밑동이 벌어진 둥근 잎 셋 (화살표로 읽히지 않게)
+        h, w = s * ss, max(2.0, s * ss * 0.26)
+        for ang, k, bx in ((-0.7, 0.7, -0.32), (0.05, 1.0, 0.0), (0.7, 0.7, 0.32)):
+            a = ang + rot
+            x0 = x + bx * h
+            line(x0, y, x0 + math.sin(a) * h * k, y - math.cos(a) * h * k, w)
+    elif shape == "dot":
+        r = s * ss / 2
+        d.ellipse([x - r, y - r, x + r, y + r], fill=idx)
+    elif shape == "pebble":
+        rx, ry = s * ss / 2, s * ss / 2 * 0.68
+        d.ellipse([x - rx, y - ry, x + rx, y + ry], fill=idx)
+    elif shape == "ripple":  # 잔물결: 위로 볼록한 작은 호 둘
+        w = max(2.0, s * ss * 0.16)
+        r = s * ss / 2
+        for ox in (-r * 0.95, r * 0.95):
+            d.arc([x + ox - r, y - r * 0.6, x + ox + r, y + r * 0.6], 200, 340, fill=idx, width=int(round(w)))
+    else:
+        raise SystemExit(f"모르는 무늬: {shape}")
+
+
+def scatter_labels(t):
+    """무늬를 감싸는 평면에 흩뿌린 색 번호 지도 (TILE*ss)². 경계를 넘는 무늬는 반대편에도 그려 이음매가 없다."""
+    ss = t.get("ss", 4)
+    n = TILE * ss
+    rng = np.random.default_rng(t["seed"])
+    im = Image.new("L", (n, n), 0)
+    d = ImageDraw.Draw(im)
+    for m in t["motifs"]:
+        pts = _poisson_torus(rng, m["count"], m["min_dist"], TILE, margin=t.get("margin", 0.0))
+        for p in pts:
+            s = rng.uniform(*m["size"])
+            rot = rng.uniform(-m.get("rot", 0.0), m.get("rot", 0.0))
+            for ox in (-TILE, 0, TILE):
+                for oy in (-TILE, 0, TILE):
+                    _stamp(d, m["shape"], (p[0] + ox) * ss, (p[1] + oy) * ss, s, rot, m["color"], ss)
+    return np.asarray(im).astype(np.int64)
+
+
+def variant_labels(t):
+    """[(접미사, 색 번호 지도)]. scatter.variants 의 시드마다 하나 더 (A 가 기본, B, C ...)."""
+    out = [("", texture_labels(t))]
+    for i, seed in enumerate(t.get("scatter", {}).get("variants", [])):
+        out.append(("_" + chr(ord("B") + i), scatter_labels(dict(t["scatter"], seed=seed))))
+    return out
+
+
+def texture_labels(t):
+    """생성 원본 → 이어 붙일 수 있는 색 번호 지도 (work², 0 = 가장 넓은 바탕색).
+    t["scatter"] 가 있으면 생성 원본 없이 무늬를 흩뿌린다 (scatter_labels)."""
+    if "scatter" in t:
+        return scatter_labels(t["scatter"])
+    im = Image.open(os.path.join(SRC, t["src"] + ".png")).convert("RGB")
+    x, y, s = t.get("crop", [256, 256, 512])
+    work = t.get("work", 400)
+    im = im.crop((x, y, x + s, y + s)).resize((work, work), Image.LANCZOS)
+    px = np.asarray(im).reshape(-1, 3).astype(float)
+    k = len(t["palette"])
+    lab, _ = _kmeans(px, k)
+    lab = lab.reshape(work, work)
+    # 넓이 순으로 번호를 다시 매긴다 (0 = 바탕)
+    counts = np.bincount(lab.ravel(), minlength=k)
+    rank = np.argsort(-counts, kind="stable")
+    lab = np.argsort(rank)[lab]
+    lab = _mode_filter(_onehot(lab, k), t.get("clean", 5))
+    # 이음매: 반 칸 밀어 둔 그림과 섞는다. 경계에서는 민 그림(감싸 이어짐), 가운데는 원본.
+    rolled = np.roll(lab, (work // 2, work // 2), axis=(0, 1))
+    c = np.abs(np.arange(work) + 0.5 - work / 2) / (work / 2)  # 0 가운데 → 1 경계
+    rng = np.random.default_rng(t.get("blend_seed", 7))
+    noise = ndimage.gaussian_filter(rng.standard_normal((work, work)), work / 25, mode="wrap")
+    noise /= max(np.abs(noise).max(), 1e-6)
+    dist = np.maximum(c[None, :], c[:, None]) + 0.12 * noise  # 경계선이 곧은 네모로 보이지 않게 흔든다
+    w = np.clip((0.8 - dist) / 0.3, 0.0, 1.0)
+    mix = w[None] * _onehot(lab, k) + (1 - w[None]) * _onehot(rolled, k)
+    lab = mix.argmax(0)
+    lab = _mode_filter(_onehot(lab, k), t.get("clean", 5))
+    for idx, extra in t.get("drop_small", {}).items():  # 그 색 번호의 아주 작은 조각은 바탕으로
+        lab = _drop_small(lab, int(idx), extra)
+    return lab
+
+
+def _drop_small(lab, idx, min_area):
+    m = lab == idx
+    cl, n = ndimage.label(np.tile(m, (3, 3)))
+    h, w = lab.shape
+    center = cl[h:2 * h, w:2 * w]
+    sizes = np.bincount(cl.ravel())
+    small = (sizes < min_area)[center] & m
+    out = lab.copy()
+    out[small] = 0
+    return out
+
+
+def render_labels(lab, palette, size=TILE):
+    """색 번호 지도 → size² RGB (감싸는 경계로 줄여 이음매가 없다)."""
+    pal = np.array(palette, np.float32)
+    rgb = pal[lab]
+    h = lab.shape[0]
+    big = np.tile(rgb, (3, 3, 1))
+    chans = [pp._resize_f(big[..., i], (size * 3, size * 3)) for i in range(3)]
+    out = np.stack(chans, -1)[size:2 * size, size:2 * size]
+    return np.clip(np.rint(out), 0, 255).astype(np.uint8)
+
+
+def opaque(rgb):
+    return np.dstack([rgb, np.full(rgb.shape[:2], 255, np.uint8)])
+
+
+# ---------- 가장자리 (blob 47) ----------
+
+def blob_masks():
+    """같은 그림이 되는 8비트 마스크를 하나로 줄인 47개 (대각선은 양옆이 둘 다 같을 때만 센다)."""
+    out = []
+    for m in range(256):
+        r = m
+        for d, (a, b) in ((NE, (N, E)), (SE, (S, E)), (SW, (S, W)), (NW, (N, W))):
+            if not (m & a and m & b):
+                r &= ~d
+        if r not in out:
+            out.append(r)
+    return sorted(out)
+
+
+def _wobble(t, amp, waves, phase, flat):
+    """한 변을 따라 흔들리는 양. 칸 끝에서 flat px 안쪽까지는 0 이라 옆 조각·둥근 모서리와 꺾임 없이 이어진다."""
+    u = np.clip((t - flat) / (TILE - 2 * flat), 0, 1)
+    return amp * np.sin(np.pi * waves * u + phase) * np.sin(np.pi * u) ** 2
+
+
+def edge_alpha(mask, e, ss=4):
+    """가장자리 조각의 알파 (TILE², 0..1). ss 배로 그려 줄인다 (부드러운 경계)."""
+    n = TILE * ss
+    c = (np.arange(n) + 0.5) / ss
+    X, Y = np.meshgrid(c, c)
+    d, r, amp, waves = e["inset"], e["corner_radius"], e["wobble"], e["waves"]
+    inside = np.ones((n, n), bool)
+    # 열린 변(이웃이 다른 땅): 안쪽으로 d (+흔들림) 들어간 곳이 경계
+    sides = {N: (Y, X, 0.0), S: (TILE - Y, X, 1.0), W: (X, Y, 2.0), E: (TILE - X, Y, 3.0)}
+    for bit, (depth, along, ph) in sides.items():
+        if not mask & bit:
+            inside &= depth >= d + _wobble(along, amp, waves, ph, d + r)
+    # 바깥 모서리: 두 변이 다 열려 있으면 둥글게
+    corners = {(N, W): (d + r, d + r, -1, -1), (N, E): (TILE - d - r, d + r, 1, -1),
+               (S, W): (d + r, TILE - d - r, -1, 1), (S, E): (TILE - d - r, TILE - d - r, 1, 1)}
+    for (a, b), (cx, cy, sx, sy) in corners.items():
+        if not mask & a and not mask & b:
+            zone = ((X - cx) * sx > 0) & ((Y - cy) * sy > 0)
+            inside &= ~zone | ((X - cx) ** 2 + (Y - cy) ** 2 <= r * r)
+    # 안쪽 모서리: 양옆은 같은데 대각선이 다르면 모서리를 반지름 d 로 파낸다 (옆 조각의 경계와 이어진다)
+    inner = {NE: (N, E, TILE, 0), SE: (S, E, TILE, TILE), SW: (S, W, 0, TILE), NW: (N, W, 0, 0)}
+    for diag, (a, b, cx, cy) in inner.items():
+        if mask & a and mask & b and not mask & diag:
+            inside &= (X - cx) ** 2 + (Y - cy) ** 2 >= d * d
+    al = inside.astype(np.float32).reshape(TILE, ss, TILE, ss).mean((1, 3))
+    return al
+
+
+def edge_rim(mask, e, ss=4):
+    """경계 안쪽 rim px 띠 (물의 밝은 테두리 등). 0..1"""
+    a = edge_alpha(mask, e, ss)
+    if not e.get("rim"):
+        return np.zeros_like(a)
+    # 경계에서 rim 만큼 안쪽까지. 칸 경계 너머는 같은 땅이므로 가장자리 반사 패딩 대신 1 로 둔다
+    pad = int(e["rim"]) + 2
+    big = np.pad(a, pad, mode="edge")
+    inner = ndimage.grey_erosion(big, size=(2 * e["rim"] + 1, 2 * e["rim"] + 1))[pad:-pad, pad:-pad]
+    return np.clip(a - inner, 0, 1)
+
+
+def edge_piece(base_rgb, mask, e):
+    a = edge_alpha(mask, e)
+    rgb = base_rgb.astype(np.float32)
+    if e.get("rim"):
+        rim = edge_rim(mask, e)
+        rgb = rgb * (1 - rim[..., None]) + np.array(e["rim_color"], np.float32) * rim[..., None]
+    out = np.dstack([np.clip(np.rint(rgb), 0, 255), np.rint(a * 255)]).astype(np.uint8)
+    out[out[..., 3] == 0, :3] = base_rgb[out[..., 3] == 0]  # 투명한 곳도 색을 남긴다 (Bilinear 번짐 방지)
+    return out
+
+
+# ---------- 소품 ----------
+
+def place(rgb, alpha, canvas, target, margin=4):
+    """잘라 둔 소품을 target ({"height"|"width": px}) 크기로 줄여 캔버스 아래 가운데에 둔다 (발 피벗)."""
+    cw, ch = canvas
+    h, w = alpha.shape
+    s = target["height"] / h if "height" in target else target["width"] / w
+    s = min(s, (cw - 2 * margin) / w, (ch - 2 * margin) / h)
+    nw, nh = max(1, round(w * s)), max(1, round(h * s))
+    pre = [pp._resize_f(rgb[..., i] * alpha, (nw, nh)) for i in range(3)]
+    al = np.clip(pp._resize_f(alpha, (nw, nh)), 0.0, 1.0)
+    y0 = ch - margin - nh
+    x0 = (cw - nw) // 2 + target.get("dx", 0)
+    out = np.zeros((ch, cw, 4), np.float32)
+    safe = np.maximum(al, 1e-6)
+    for i in range(3):
+        out[y0:y0 + nh, x0:x0 + nw, i] = np.where(al > 1e-3, pre[i] / safe, 0.0)
+    out[y0:y0 + nh, x0:x0 + nw, 3] = al * 255.0
+    out[..., :3] = np.clip(out[..., :3], 0, 255)
+    return np.rint(out).astype(np.uint8), s
+
+
+def cut_prop(name, item, post, target=None, outline_px=None):
+    """target·outline_px 가 있으면 외곽선 굵기를 게임 크기 기준 outline_px 로 맞춘다 (원본 크기와 줄이는 배율이 소품마다 달라서)."""
+    if target is not None and outline_px:
+        rgb, alpha = cut_prop(name, dict(item, outline_width=0), post)
+        h, w = alpha.shape
+        s = target["height"] / h if "height" in target else target["width"] / w
+        item = dict(item, outline_width=max(1, int(round(outline_px / s))))
+    p = dict(post)
+    p.update(item.get("post", {}))
+    if item.get("keep_enclosed"):
+        p["enclosed_min_area"] = None
+    src = os.path.join(SRC, name + ".png")
+    if item.get("paint_bg") or item.get("stripes") or item.get("decorate"):
+        import io
+        im = Image.open(src).convert("RGB")
+        a = np.asarray(im)
+        bgc = tuple(int(c) for c in np.median(a[0], axis=0))
+        d = ImageDraw.Draw(im)
+        # 소품 밖에 그려진 바닥 등을 배경색(위 줄 중앙값)으로 먼저 지운다 (1024 기준 사각형)
+        for r in item.get("paint_bg", []):
+            d.rectangle(tuple(r), fill=bgc)
+        st = item.get("stripes")
+        if st:  # 사각형 안의 배경색 픽셀만 세로 줄무늬 천으로 칠한다 (닫힌 부스의 커튼. 앞의 기둥·선은 그대로)
+            a = np.asarray(im).astype(int)
+            x0, y0, x1, y1 = st["rect"]
+            sub = a[y0:y1, x0:x1]
+            near = np.abs(sub - np.array(bgc)).sum(-1) < p["color_distance"]
+            xs = (np.arange(x1 - x0)[None, :] // st["width"]) % len(st["colors"])
+            cols = np.array(st["colors"])[np.broadcast_to(xs, near.shape)]
+            sub[near] = cols[near]
+            # 천의 위·아래 끝에 굵은 선
+            for yy in (0, y1 - y0 - st["line"]):
+                band = near[yy:yy + st["line"]] if yy == 0 else near[-st["line"]:]
+                sub[yy:yy + st["line"]][band] = p["outline_color"]
+            a[y0:y1, x0:x1] = sub
+            im = Image.fromarray(a.astype(np.uint8))
+        dec = item.get("decorate")
+        if dec:
+            im = _decorate(im, dec, p["outline_color"])
+        buf = io.BytesIO()
+        im.save(buf, format="PNG")
+        buf.seek(0)
+        src = buf
+    if item.get("holes"):  # 구멍 메우기(keep_enclosed) 뒤에 이 점들(1024 기준)이 든 배경색 영역만 다시 뚫는다
+        rgb, alpha = _cutout_with_holes(src, p, item.get("outline_width", 12), item["holes"])
+    else:
+        rgb, alpha = pp.cutout(src, p, item.get("outline_width", 12))
+    return pp.trim(rgb, alpha)
+
+
+def crop_top(rgb, alpha, frac, ow):
+    """위에서 frac 만 남기고 아래(나무 줄기)를 자른 뒤, 자른 곳을 둥근 바닥선으로 닫는다 (덤불)."""
+    h = alpha.shape[0]
+    cut = int(round(h * frac))
+    rgb, alpha = rgb[:cut].copy(), alpha[:cut].copy()
+    m = alpha > 0.5
+    yy, xx = np.ogrid[-ow:ow + 1, -ow:ow + 1]
+    disc = (xx * xx + yy * yy) <= ow * ow
+    inner = ndimage.binary_erosion(np.pad(m, ((0, ow + 1), (0, 0))), structure=disc)[:cut]
+    edge = m & ~inner
+    rgb[edge] = [24, 20, 20]
+    return pp.trim(rgb, alpha)
+
+
+def _decorate(im, dec, line):
+    """원본(1024)에 단순한 꾸밈을 그린다: recolor (사각형 안의 한 색을 다른 색으로), notes (기울어진 종이),
+    pins (둥근 압정). 생성이 비워 둔 게시판을 채우는 데 쓴다. 선 굵기는 1024 기준 px."""
+    a = np.asarray(im).astype(int)
+    rc = dec.get("recolor")
+    if rc:
+        x0, y0, x1, y1 = rc["rect"]
+        sub = a[y0:y1, x0:x1]
+        near = np.abs(sub - np.array(rc["from"])).sum(-1) < rc["tol"]
+        sub[near] = rc["to"]
+    im = Image.fromarray(a.astype(np.uint8))
+    lw = dec.get("line_width", 8)
+    for cx, cy, w, h, ang, col in dec.get("notes", []):
+        layer = Image.new("RGBA", im.size, (0, 0, 0, 0))
+        ImageDraw.Draw(layer).rectangle([cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2], fill=tuple(col) + (255,),
+                                        outline=tuple(line) + (255,), width=lw)
+        for i, yy in enumerate((-0.18, 0.02, 0.22)):  # 글자 대신 연한 줄 셋
+            ImageDraw.Draw(layer).rounded_rectangle(
+                [cx - w * 0.3, cy + yy * h - 5, cx + w * (0.3 if i < 2 else 0.1), cy + yy * h + 5], radius=5,
+                fill=(200, 196, 190, 255))
+        layer = layer.rotate(ang, center=(cx, cy), resample=Image.BICUBIC)
+        im = Image.alpha_composite(im.convert("RGBA"), layer).convert("RGB")
+    d = ImageDraw.Draw(im)
+    for x, y, r, col in dec.get("pins", []):
+        d.ellipse([x - r, y - r, x + r, y + r], fill=tuple(col), outline=tuple(line), width=max(2, lw // 2))
+    return im
+
+
+def _cutout_with_holes(src, p, outline_width, holes):
+    a = pp._rgb(src)
+    mask = pp.subject_mask(a, p["color_distance"], None)
+    bg = np.median(pp._border(a), axis=0)
+    near = np.abs(a - bg).sum(axis=2) < p["color_distance"]
+    lab, _ = ndimage.label(near)
+    for h in holes:  # 점 [x, y] 또는 사각형 [x0, y0, x1, y1] (그 안에 닿는 배경색 영역 전부)
+        if len(h) == 2:
+            ids = {lab[h[1], h[0]]}
+        else:
+            ids = set(np.unique(lab[h[1]:h[3], h[0]:h[2]]))
+        for i in ids - {0}:
+            mask &= lab != i
+    if p["edge_shrink"]:
+        mask = ndimage.binary_erosion(mask, iterations=p["edge_shrink"])
+    rgb = a.astype(float)
+    o = outline_width
+    yy, xx = np.ogrid[-o:o + 1, -o:o + 1]
+    grown = ndimage.binary_dilation(mask, structure=(xx * xx + yy * yy) <= o * o)
+    rgb[grown & ~mask] = p["outline_color"]
+    alpha = ndimage.gaussian_filter(grown.astype(float), p["alpha_blur"])
+    return rgb, alpha
+
+
+def _hsv(rgb):
+    r, g, b = [rgb[..., i] / 255.0 for i in range(3)]
+    mx, mn = np.maximum(np.maximum(r, g), b), np.minimum(np.minimum(r, g), b)
+    d = mx - mn
+    h = np.zeros_like(mx)
+    m = d > 1e-6
+    rr = m & (mx == r)
+    gg = m & (mx == g) & ~rr
+    bb = m & ~rr & ~gg
+    h[rr] = ((g - b)[rr] / d[rr]) % 6
+    h[gg] = (b - r)[gg] / d[gg] + 2
+    h[bb] = (r - g)[bb] / d[bb] + 4
+    s = np.where(mx > 0, d / np.maximum(mx, 1e-6), 0)
+    return h * 60, s, mx
+
+
+def season_tree(img, sea, foliage, seed=3):
+    """봄 나무 RGBA → 그 계절. 잎(초록 색상) 픽셀의 밝기 순위를 계절의 색 띠(밝음→어두움)에 옮긴다.
+    snow 가 있으면 잎 덩어리 윗부분을 흔들리는 경계로 눈 색으로 덮는다."""
+    rgb = img[..., :3].astype(np.float32)
+    a = img[..., 3]
+    h, s, v = _hsv(rgb)
+    leaf = (a > 0) & (h >= foliage["hue"][0]) & (h <= foliage["hue"][1]) & (s >= foliage["min_sat"]) \
+        & (v >= foliage["min_val"])
+    out = img.copy()
+    ramp = np.array(sea["leaf"], np.float32)  # 밝음 → 어두움
+    vals = v[leaf]
+    lo, hi = np.percentile(vals, 5), np.percentile(vals, 95)
+    t = np.clip((hi - vals) / max(hi - lo, 1e-6), 0, 1) * (len(ramp) - 1)
+    i0 = np.floor(t).astype(int)
+    i1 = np.minimum(i0 + 1, len(ramp) - 1)
+    f = (t - i0)[:, None]
+    # 계단처럼 단색으로 (그라데이션 없음): 가장 가까운 띠 색
+    col = np.where(f < 0.5, ramp[i0], ramp[i1])
+    out[..., :3][leaf] = np.rint(col).astype(np.uint8)
+    if sea.get("snow"):  # 잎 덩어리 위쪽을 물결 경계 아래까지 눈으로 덮는다 (경계는 가로로 완만한 물결)
+        sn = sea["snow"]
+        ys, xs = np.nonzero(leaf)
+        y0, y1 = ys.min(), ys.max()
+        X = np.arange(img.shape[1])
+        line = y0 + (y1 - y0) * sn["depth"] + (y1 - y0) * 0.06 * np.sin(X / img.shape[1] * 2 * np.pi * sn["waves"] + seed)
+        Y = np.arange(img.shape[0])[:, None]
+        hs, vs = _hsv(rgb)[1:]
+        light = (hs < 0.25) & (vs > 0.75) & (a > 200)  # 잎 위의 흰 점도 눈 아래로
+        cover = (leaf | light) & (Y <= line[None, :])
+        out[..., :3][cover] = sn["color"]
+    return out
+
+
+# ---------- 울타리 ----------
+
+def fence_piece(conn, f):
+    """이웃 연결(N E S CW 비트) → RGBA. 캔버스 폭 100, 발(칸 가운데)은 아래 margin 줄."""
+    CW, H, m = TILE, f["canvas_height"], f["margin"]
+    ss = 4
+    base = H - m                       # 칸 가운데의 y (발)
+    post_w, post_h = f["post_width"], f["post_height"]
+    rails = f["rails"]                 # [(땅에서 높이, 두께)]
+    ow = f["outline"]
+    # 넓게 그린 뒤(옆 칸까지 이어진 가로대) 가운데만 잘라 끝 막음선이 생기지 않게 한다
+    PW = CW * 3
+    fill = Image.new("L", (PW * ss, H * ss), 0)
+    rail_l = Image.new("L", (PW * ss, H * ss), 0)
+    dp, dr = ImageDraw.Draw(fill), ImageDraw.Draw(rail_l)
+    cx = CW + CW / 2
+
+    def rect(d, x0, y0, x1, y1, rad=0):
+        d.rounded_rectangle([x0 * ss, y0 * ss, x1 * ss - 1, y1 * ss - 1], radius=rad * ss, fill=255)
+
+    for hgt, th in rails:
+        y = base - hgt
+        if conn & W_BIT:
+            rect(dr, cx - CW, y - th / 2, cx, y + th / 2)
+        if conn & E_BIT:
+            rect(dr, cx, y - th / 2, cx + CW, y + th / 2)
+        if conn & W_BIT:  # 왼쪽 이웃의 가로대도 이어서 그린다 (잘라 낼 곳)
+            rect(dr, cx - 2 * CW, y - th / 2, cx - CW, y + th / 2)
+        if conn & E_BIT:
+            rect(dr, cx + CW, y - th / 2, cx + 2 * CW, y + th / 2)
+    if conn & N_BIT:  # 북쪽 기둥의 발(TILE 위)에서 이 기둥 머리까지 세로 판자 (기둥과 겹치지 않는다)
+        rect(dr, cx - f["vrail_width"] / 2, base - TILE - 6, cx + f["vrail_width"] / 2, base - post_h + 4)
+    rect(dp, cx - post_w / 2, base - post_h, cx + post_w / 2, base, rad=post_w / 2)
+    post = np.asarray(fill, np.float32).reshape(H, ss, PW, ss).mean((1, 3)) / 255
+    rail = np.asarray(rail_l, np.float32).reshape(H, ss, PW, ss).mean((1, 3)) / 255
+    shape = np.maximum(post, rail)
+    o = ow
+    yy, xx = np.ogrid[-o:o + 1, -o:o + 1]
+    disc = (xx * xx + yy * yy) <= o * o
+    grown = ndimage.grey_dilation(shape, footprint=disc)
+    rgb = np.zeros((H, PW, 3), np.float32)
+    rgb[:] = f["outline_color"]
+    rail_c, post_c = np.array(f["rail_color"], np.float32), np.array(f["post_color"], np.float32)
+    # 기둥이 가로대 앞에 있다
+    rgb = rgb * (1 - rail[..., None]) + rail_c * rail[..., None]
+    pin = np.clip(post, 0, 1)
+    # 기둥 안쪽도 외곽선으로 가로대와 갈라 둔다
+    post_line = np.clip(ndimage.grey_dilation(post, footprint=disc) - post, 0, 1) * (rail > 0)
+    rgb = rgb * (1 - post_line[..., None]) + np.array(f["outline_color"], np.float32) * post_line[..., None]
+    rgb = rgb * (1 - pin[..., None]) + post_c * pin[..., None]
+    # 기둥 머리 장식: 둥근 위
+    out = np.dstack([rgb, grown * 255])[:, CW:2 * CW]
+    return np.clip(np.rint(out), 0, 255).astype(np.uint8)
+
+
+N_BIT, E_BIT, S_BIT, W_BIT = 1, 2, 4, 8
+
+
+def fence_name(conn):
+    s = "".join(c for b, c in ((N_BIT, "N"), (E_BIT, "E"), (S_BIT, "S"), (W_BIT, "W")) if conn & b)
+    return "SPR_Fence_" + (s or "Post")
+
+
+# ---------- 출입구 ----------
+
+def paw_overlay(rgb, pw):
+    """길 타일 위에 발바닥 무늬 하나 (선 없이 색 면)."""
+    ss = 4
+    im = Image.new("L", (TILE * ss, TILE * ss), 0)
+    d = ImageDraw.Draw(im)
+    cx, cy, sc = TILE / 2, pw.get("center_y", TILE / 2), pw["scale"]
+
+    def ell(x, y, rx, ry):
+        d.ellipse([(cx + x * sc - rx * sc) * ss, (cy + y * sc - ry * sc) * ss,
+                   (cx + x * sc + rx * sc) * ss, (cy + y * sc + ry * sc) * ss], fill=255)
+    ell(0, 6, 13, 11)
+    for x, y in ((-15, -9), (-5, -17), (5, -17), (15, -9)):
+        ell(x, y, 5.5, 6.5)
+    a = np.asarray(im, np.float32).reshape(TILE, ss, TILE, ss).mean((1, 3))[..., None] / 255
+    if rgb is None:  # 투명 바탕에 발자국만 (길 가장자리 조각 위에 겹치는 층)
+        out = np.zeros((TILE, TILE, 4), np.float32)
+        out[..., :3] = pw["color"]
+        out[..., 3:] = a * 255
+        return np.clip(np.rint(out), 0, 255).astype(np.uint8)
+    out = rgb.astype(np.float32) * (1 - a) + np.array(pw["color"], np.float32) * a
+    return np.clip(np.rint(out), 0, 255).astype(np.uint8)
+
+
+def furrows(rgb, fu):
+    """갈아 둔 흙: 가로 고랑 (좌우로 이어지는 띠). 이음매 없게 TILE 주기."""
+    ss = 4
+    im = Image.new("L", (TILE * ss, TILE * ss), 0)
+    d = ImageDraw.Draw(im)
+    for y in fu["rows"]:
+        d.rounded_rectangle([-10 * ss, (y - fu["height"] / 2) * ss, (TILE + 10) * ss, (y + fu["height"] / 2) * ss],
+                            radius=fu["height"] / 2 * ss, fill=255)
+    a = np.asarray(im, np.float32).reshape(TILE, ss, TILE, ss).mean((1, 3))[..., None] / 255
+    out = rgb.astype(np.float32) * (1 - a) + np.array(fu["color"], np.float32) * a
+    return np.clip(np.rint(out), 0, 255).astype(np.uint8)
+
+
+# ---------- 전체 ----------
+
+def build(out_dir, only_tiles=False):
+    spec = load_spec()
+    v, post = spec["village"], spec["post"]
+    os.makedirs(out_dir, exist_ok=True)
+    os.makedirs(os.path.join(out_dir, "Edges"), exist_ok=True)
+    made = {}
+
+    def save(rel, arr):
+        path = os.path.join(out_dir, rel + ".png")
+        pp.save_png(arr, path)
+        made[rel] = path
+
+    tiles = v["tiles"]
+    labels = {}
+    for name, t in tiles.items():
+        if name.startswith("_"):
+            continue
+        labels[name] = variant_labels(t)
+    base_rgb = {}
+    for name, t in tiles.items():
+        if name.startswith("_"):
+            continue
+        if name == "grass":
+            for sea, pal in t["seasons"].items():
+                for suf, lab in labels[name]:
+                    rgb = render_labels(lab, pal)
+                    save("SPR_Tile_Grass" + sea + suf, opaque(rgb))
+                    base_rgb.setdefault("Grass" + sea, rgb)
+        else:
+            for suf, lab in labels[name]:
+                rgb = render_labels(lab, t["palette"])
+                base_rgb.setdefault(t["name"], rgb)
+                save("SPR_Tile_" + t["name"] + suf, opaque(rgb))
+                for vname, var in t.get("variants", {}).items():
+                    vr = render_labels(lab, var.get("palette", t["palette"]))
+                    if "furrows" in var:
+                        vr = furrows(vr, var["furrows"])
+                    save("SPR_Tile_" + vname + suf, opaque(vr))
+    pw = v["portal"]
+    save("SPR_Tile_Portal", opaque(paw_overlay(base_rgb[pw["base"]], pw)))
+    save("SPR_Tile_PortalPaw", paw_overlay(None, pw))
+
+    for mat, e in v["edges"].items():
+        if mat.startswith("_"):
+            continue
+        for m in blob_masks():
+            save(f"Edges/SPR_Tile_{mat}Edge_{m:03d}", edge_piece(base_rgb[mat], m, e))
+
+    props = v["props"]
+    for name, pr in props.items():
+        if name.startswith("_") or (only_tiles):
+            continue
+        item = v["items"][pr.get("src", name)]
+        if "crop_top" in pr:  # 덤불: 원본 크기에서 자른 뒤 줄일 배율을 알 수 없어 외곽선은 원본 기준 그대로
+            rgb, alpha = cut_prop(pr["src"], item, post, {"height": pr["size"]["height"] / pr["crop_top"]},
+                                  v.get("outline_px"))
+            ow = max(1, int(round(v.get("outline_px", 3.5) * alpha.shape[0] / (pr["size"]["height"] / pr["crop_top"]))))
+            rgb, alpha = crop_top(rgb, alpha, pr["crop_top"], ow)
+        else:
+            rgb, alpha = cut_prop(pr.get("src", name), item, post, pr["size"], v.get("outline_px"))
+        arr, s = place(rgb, alpha, pr.get("canvas", [256, 256]), pr["size"], post["margin"])
+        if "seasons" in pr:
+            for sea, sd in pr["seasons"].items():
+                save(f"{pr['name']}_{sea}", season_tree(arr, sd, pr["foliage"]) if sd else arr)
+        else:
+            save(pr["name"], arr)
+
+    f = v["fence"]
+    for conn in range(16):
+        save(fence_name(conn), fence_piece(conn, f))
+    return made
+
+
+# ---------- 검수 시트 ----------
+
+FONT = None
+
+
+def _font(size=14):
+    return ImageFont.load_default(size=size)
+
+
+def _label(im, text, xy, size=14):
+    d = ImageDraw.Draw(im)
+    x, y = xy
+    d.rectangle([x, y, x + 8 * len(text) + 6, y + size + 4], fill=(255, 255, 255, 220))
+    d.text((x + 3, y + 1), text, fill=(0, 0, 0, 255), font=_font(size))
+
+
+def _open(p):
+    return Image.open(p).convert("RGBA")
+
+
+def sheet_all(made, out):
+    keys = sorted(k for k in made if not k.startswith("Edges/"))
+    cell = 220
+    cols = 6
+    rows = (len(keys) + cols - 1) // cols
+    sh = Image.new("RGBA", (cols * cell, rows * (cell + 20)), (255, 255, 255, 255))
+    for i, k in enumerate(keys):
+        im = _open(made[k])
+        bg = Image.new("RGBA", (cell, cell), (205, 225, 200, 255))
+        im2 = im.copy()
+        im2.thumbnail((cell - 8, cell - 8), Image.LANCZOS) if max(im.size) > cell - 8 else None
+        if max(im.size) <= 110:
+            im2 = im.resize((im.width * 2, im.height * 2), Image.NEAREST)
+        bg.alpha_composite(im2, ((cell - im2.width) // 2, (cell - im2.height) // 2))
+        x, y = (i % cols) * cell, (i // cols) * (cell + 20)
+        sh.paste(bg, (x, y + 20))
+        ImageDraw.Draw(sh).text((x + 3, y + 3), f"{k.replace('SPR_', '')} {im.width}x{im.height}",
+                                fill=(0, 0, 0, 255), font=_font(12))
+    sh.convert("RGB").save(out)
+
+
+def sheet_seams(made, out):
+    names = [k for k in made if k.startswith("SPR_Tile_") and "Edge" not in k and "_" not in k[9:]]
+    scale = 2
+    blk = TILE * 3 * scale
+    cols = 4
+    rows = (len(names) + cols - 1) // cols
+    sh = Image.new("RGB", (cols * (blk + 10), rows * (blk + 30)), (255, 255, 255))
+    for i, k in enumerate(sorted(names)):
+        im = _open(made[k]).convert("RGB")
+        big = Image.new("RGB", (TILE * 3, TILE * 3))
+        for yy in range(3):
+            for xx in range(3):
+                big.paste(im, (xx * TILE, yy * TILE))
+        big = big.resize((blk, blk), Image.NEAREST)
+        x, y = (i % cols) * (blk + 10), (i // cols) * (blk + 30)
+        sh.paste(big, (x, y + 24))
+        ImageDraw.Draw(sh).text((x + 2, y + 4), k.replace("SPR_Tile_", "") + " 3x3 (x2)", fill=(0, 0, 0),
+                                font=_font(14))
+    sh.save(out)
+    # 풀 변형을 섞어 6×6 으로 (변형끼리의 경계)
+    for sea in ("Spring", "Winter"):
+        gv = [_open(made[k]).convert("RGB") for k in sorted(made) if k.startswith("SPR_Tile_Grass" + sea)]
+        mix = Image.new("RGB", (TILE * 6, TILE * 6))
+        for yy in range(6):
+            for xx in range(6):
+                mix.paste(gv[grass_variant(xx, yy, len(gv))], (xx * TILE, yy * TILE))
+        mix = mix.resize((TILE * 12, TILE * 12), Image.NEAREST)
+        _label(mix, f"Grass{sea} variants A/B/C mixed 6x6 (x2)", (4, 4), 16)
+        mix.save(out.replace(".png", f"_mix_{sea.lower()}.png"))
+
+
+def village_grid(spec_rows):
+    return [list(r) for r in spec_rows]
+
+
+VILLAGE_ROWS = [
+    "TTTTTTTTTTTTTTTTTTTTTTTT",
+    "TggggggggggggTTggggggggT",
+    "TggHHHHggggggggggHHHHggT",
+    "TggHqnHggggggggggHHvHggT",
+    "TggggpgggggwwwgggggpgggT",
+    "TggmgpgggggwwwgggggpgggT",
+    "Tpppppppppppppppppppppa1",
+    "TggggpgggggggggggggpgggT",
+    "TggggpggffffffgggggpgggT",
+    "TggggpggfssssfgggggpgggT",
+    "TggggSggfssssfgggggpgggT",
+    "TggggggggggggggggggggggT",
+    "TggTggggggTgggggTggggggT",
+    "TTTTTTTTTTTTTTTTTTTTTTTT",
+]
+PATHLIKE = set("pSa1")
+
+
+def grass_variant(x, y, n):
+    """칸마다 풀 변형 번호 (결정적 해시). S4b 빌더가 같은 식을 쓰면 합성과 같은 그림이 된다."""
+    return ((x * 73856093) ^ (y * 19349663)) % 7 % n if n > 1 else 0
+
+
+def compose_village(made, out, season="Spring", cats=(), festival=False, night=False):
+    """지도(PlaceholderRegions.CreateVillageSpec 를 옮겨 적음)를 새 그림으로 실제 크기(100 px/칸)에 그린다.
+    정렬: 땅 → 물 → 길 가장자리 → 키 큰 것(발 y 오름차순, 같은 순서 9 흉내)."""
+    rows = VILLAGE_ROWS
+    MH, MW = len(rows), len(rows[0])
+    cv = Image.new("RGBA", (MW * TILE, MH * TILE + 120), (0, 0, 0, 255))
+    for x in range(MW):  # 지도 위 한 줄 (위 가장자리 나무가 솟는 곳)
+        cv.alpha_composite(_open(made["SPR_Tile_Grass" + season]), (x * TILE, 20))
+    gv = [_open(made[k]) for k in sorted(made) if k.startswith("SPR_Tile_Grass" + season)]
+    for y in range(MH):
+        for x in range(MW):
+            cv.alpha_composite(gv[grass_variant(x, y, len(gv))], (x * TILE, y * TILE + 120))
+
+    def at(x, y):  # 지도 밖은 가장 가까운 안쪽 칸과 같다 (가장자리로 나가는 길이 둥글게 끝나지 않게)
+        return rows[min(max(y, 0), MH - 1)][min(max(x, 0), MW - 1)]
+
+    def mask_for(x, y, family):
+        m = 0
+        for bit, (dx, dy) in DIRS.items():
+            if at(x + dx, y + dy) in family:
+                m |= bit
+        r = m
+        for d, (a, b) in ((NE, (N, E)), (SE, (S, E)), (SW, (S, W)), (NW, (N, W))):
+            if not (m & a and m & b):
+                r &= ~d
+        return r
+
+    for y in range(MH):
+        for x in range(MW):
+            c = rows[y][x]
+            px, py = x * TILE, y * TILE + 120
+            if c == "s":
+                cv.alpha_composite(_open(made["SPR_Tile_Soil"]), (px, py))
+            elif c == "w":
+                cv.alpha_composite(_open(made[f"Edges/SPR_Tile_WaterEdge_{mask_for(x, y, set('w')):03d}"]), (px, py))
+            elif c in PATHLIKE:
+                cv.alpha_composite(_open(made[f"Edges/SPR_Tile_PathEdge_{mask_for(x, y, PATHLIKE):03d}"]), (px, py))
+                if c == "1":
+                    cv.alpha_composite(_open(made["SPR_Tile_PortalPaw"]), (px, py))
+    # 키 큰 것: (발 y, x, 그림, 피벗 x, 피벗 y)
+    tall = []
+    tree = made[f"SPR_Tree_{season}"]
+    for y in range(MH):
+        for x in range(MW):
+            c = rows[y][x]
+            cx, cy = x * TILE + 50, y * TILE + 50 + 120
+            if c == "T":  # 출입구 아래 두 칸의 나무는 덤불 (나무 잎이 출입구 칸을 가리지 않게)
+                tall.append((cy, cx, made[f"SPR_Bush_{season}"] if "1" in (at(x, y - 1), at(x, y - 2)) else tree))
+            elif c == "f":
+                conn = 0
+                for b, (dx, dy) in ((N_BIT, (0, -1)), (E_BIT, (1, 0)), (S_BIT, (0, 1)), (W_BIT, (-1, 0))):
+                    if at(x + dx, y + dy) == "f":
+                        conn |= b
+                tall.append((cy, cx, made[fence_name(conn)]))
+            elif c == "m":
+                tall.append((cy, cx, made["SPR_ShopStall_Seeds"]))
+            elif c == "q":
+                tall.append((cy + 1, cx, made["SPR_QuestBoard_Default"]))
+            elif c == "n":
+                tall.append((cy + 1, cx, made["SPR_FurnitureStall_Default"]))
+            elif c == "v":
+                tall.append((cy + 1, cx, made["SPR_FestivalBooth_" + ("Open" if festival else "Closed")]))
+    # 집: 4×2 덩어리의 아래 줄 가운데 = 발. 왼쪽 집 x 3..6, 오른쪽 17..20, 아래 줄 y=3
+    for x0 in (3, 17):
+        tall.append((3 * TILE + 50 + 120, x0 * TILE + 200, made["SPR_House_Pink"]))
+    for (cx, cy, path) in cats:
+        tall.append((cy, cx, path))
+    tall.sort(key=lambda t: (t[0], t[1]))
+    for fy, fx, path in tall:
+        im = _open(path)
+        cv.alpha_composite(im, (int(fx - im.width / 2), int(fy - (im.height - 4))))
+    cv = cv.crop((0, 120 - 100, MW * TILE, MH * TILE + 120))
+    if night:
+        arr = np.asarray(cv).astype(np.float32)
+        arr[..., :3] *= np.array([0.55, 0.6, 0.85])
+        cv = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8), "RGBA")
+    return cv
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--out", default=GAME_OUT)
+    ap.add_argument("--sheets", help="검수 시트를 둘 폴더")
+    ap.add_argument("--only-tiles", action="store_true", help="땅·가장자리·울타리만 (소품 원본 없이 시험)")
+    ap.add_argument("--cats", help="합성에 올릴 고양이 스프라이트 폴더 (Painted/Cats)")
+    a = ap.parse_args(argv)
+    made = build(a.out, a.only_tiles)
+    print(f"{len(made)} 장 → {a.out}")
+    if a.sheets:
+        os.makedirs(a.sheets, exist_ok=True)
+        sheet_all(made, os.path.join(a.sheets, "all.png"))
+        sheet_seams(made, os.path.join(a.sheets, "seams_3x3.png"))
+        cats_dir = a.cats or os.path.join(os.path.dirname(GAME_OUT), "Cats")
+        cats = [((5 * TILE + 50), 7 * TILE + 50 + 120, os.path.join(cats_dir, "Hero", "SPR_CatHero_CheeseTabby_Stand.png")),
+                ((6 * TILE + 50), 4 * TILE + 50 + 120, os.path.join(cats_dir, "Mochi", "SPR_CatMochi_Stand.png")),
+                ((16 * TILE + 50), 1 * TILE + 50 + 120, os.path.join(cats_dir, "Nabi", "SPR_CatNabi_Walk.png")),
+                ((19 * TILE + 50), 4 * TILE + 50 + 120, os.path.join(cats_dir, "Kkami", "SPR_CatKkami_Stand.png")),
+                ((3 * TILE + 50), 11 * TILE + 50 + 120, os.path.join(cats_dir, "Hero", "SPR_CatHero_Tuxedo_Walk.png"))]
+        cats = [c for c in cats if os.path.exists(c[2])]
+        comp = compose_village(made, None, "Spring", cats)
+        comp.convert("RGB").save(os.path.join(a.sheets, "village_composite.png"))
+        tiles = []
+        for sea in ("Spring", "Summer", "Autumn", "Winter"):
+            im = compose_village(made, None, sea, cats, festival=(sea == "Summer"))
+            im = im.resize((im.width // 2, im.height // 2), Image.LANCZOS)
+            _label(im, sea + (" (festival open)" if sea == "Summer" else ""), (6, 6), 16)
+            tiles.append(im)
+        w, h = tiles[0].size
+        sh = Image.new("RGBA", (w * 2 + 10, h * 2 + 10), (255, 255, 255, 255))
+        for i, im in enumerate(tiles):
+            sh.alpha_composite(im, ((i % 2) * (w + 10), (i // 2) * (h + 10)))
+        sh.convert("RGB").save(os.path.join(a.sheets, "seasons4.png"))
+        night = compose_village(made, None, "Spring", cats, night=True)
+        night.resize((night.width // 2, night.height // 2), Image.LANCZOS).convert("RGB").save(
+            os.path.join(a.sheets, "village_night_approx.png"))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

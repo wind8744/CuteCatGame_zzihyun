@@ -18,6 +18,7 @@ using CatGames.CatVillage.Core;
 using CatGames.CatVillage.Data;
 using CatGames.CatVillage.Gameplay;
 using CatGames.CatVillage.UI;
+using CatGames.Cats;
 using TMPro;
 using static CatGames.CatVillage.Editor.EditorAssetUtil;
 using Object = UnityEngine.Object;
@@ -455,7 +456,8 @@ namespace CatGames.CatVillage.Editor
         internal static void BuildTitleScene()
         {
             Scene scene = OpenScene(SceneNames.Title);
-            Sprite catSprite = LoadRequiredAsset<Sprite>(PlaceholderArt.CatSpritePath);
+            // 제목의 고양이는 주인공의 기본 털 선 자세 (새 그림, M10b S3). 임시 플레이어 그림은 S4 에서 지웠다.
+            Sprite catSprite = LoadRequiredAsset<Sprite>(PaintedCats.HeroSpritePath(PaintedCats.DefaultFurId, CatPose.Stand));
             Sprite gearSprite = PlaceholderArt.BuildGearIcon();
             RemoveRoot(scene, "UI_TitleScreen");
             RemoveRoot(scene, "EventSystem");
@@ -471,6 +473,7 @@ namespace CatGames.CatVillage.Editor
 
             Image cat = CreateImage(canvasObject.transform, "Cat", Color.white);
             cat.sprite = catSprite;
+            cat.preserveAspect = true;
             cat.raycastTarget = false;
             Place(cat.rectTransform, new Vector2(0f, 190f), new Vector2(288f, 288f));
 
@@ -554,13 +557,13 @@ namespace CatGames.CatVillage.Editor
                 LoadRequiredAsset<FriendshipSettings>(PlaceholderResidents.FriendshipSettingsAssetPath);
             PlaceholderResidents.ResidentSpec[] residentSpecs = PlaceholderResidents.CreateSpecs();
             var residentDefinitions = new ResidentDefinition[residentSpecs.Length];
-            var residentSprites = new Sprite[residentSpecs.Length];
+            var residentPoses = new CatPoseSet[residentSpecs.Length];
             for (int i = 0; i < residentSpecs.Length; i++)
             {
                 string residentId = residentSpecs[i].Id;
                 residentDefinitions[i] =
                     LoadRequiredAsset<ResidentDefinition>(PlaceholderResidents.GetResidentAssetPath(residentId));
-                residentSprites[i] = LoadRequiredAsset<Sprite>(PlaceholderResidents.GetSpritePath(residentId));
+                residentPoses[i] = LoadRequiredAsset<CatPoseSet>(PaintedCats.ResidentPoseSetPath(residentId));
             }
 
             RemoveRoot(scene, "GameSession");
@@ -636,7 +639,7 @@ namespace CatGames.CatVillage.Editor
             for (int i = 0; i < residentSpecs.Length; i++)
             {
                 residents.Add(CreateResident(
-                    residentsObject.transform, residentSpecs[i].Id, residentDefinitions[i], residentSprites[i]));
+                    residentsObject.transform, residentSpecs[i].Id, residentDefinitions[i], residentPoses[i]));
             }
 
             // 낚시의 주인과 찌. 찌와 느낌표는 꺼진 채로 저장하고 FishingController 가 오브젝트를 켜고 끈다.
@@ -800,6 +803,7 @@ namespace CatGames.CatVillage.Editor
             SetObject(dayCycle, "_settings", settings);
             SetObject(dayCycle, "_world", worldController);
             SetObject(dayCycle, "_player", controller);
+            SetObject(dayCycle, "_playerCat", player.GetComponent<CatStateDriver>());
             SetObject(dayCycle, "_fader", fader);
             SetObject(dayCycle, "_sleepConfirm", sleepConfirm);
             SetObject(dayCycle, "_daySummary", daySummary);
@@ -922,7 +926,7 @@ namespace CatGames.CatVillage.Editor
             var spriteObject = new GameObject(AnimalSpriteName);
             spriteObject.transform.SetParent(animalObject.transform, false);
             var spriteRenderer = spriteObject.AddComponent<SpriteRenderer>();
-            spriteRenderer.sortingOrder = PlaceholderRanch.AnimalSortingOrder;
+            PaintedArtRules.ApplyCharacterSorting(spriteRenderer);
 
             SpriteRenderer heart = CreateWildSprite(
                 animalObject.transform, AnimalHeartName, heartSprite, PlaceholderRanch.HeartSortingOrder);
@@ -948,7 +952,7 @@ namespace CatGames.CatVillage.Editor
             var spriteObject = new GameObject(PetSpriteName);
             spriteObject.transform.SetParent(petObject.transform, false);
             var spriteRenderer = spriteObject.AddComponent<SpriteRenderer>();
-            spriteRenderer.sortingOrder = PlaceholderPets.PetSortingOrder;
+            PaintedArtRules.ApplyCharacterSorting(spriteRenderer);
 
             SpriteRenderer badge = CreateWildSprite(
                 petObject.transform, PetBadgeName, null, PlaceholderPets.BadgeSortingOrder);
@@ -977,25 +981,20 @@ namespace CatGames.CatVillage.Editor
             return product;
         }
 
-        // 주민 오브젝트 하나. 플레이어 프리팹과 같은 조립이다 (CatMover 와 자식 Sprite). 프리팹으로 저장하지 않는다.
+        // 주민 오브젝트 하나. 플레이어 프리팹과 같은 조립이다 (CatMover 와 고양이의 몸, PaintedCats.AddCatBody). 프리팹으로 저장하지 않는다.
         // 첫 놓기가 Awake 보다 먼저이므로 자기 CatMover 도 여기서 넣어 둔다. 꺼진 채로 저장하고 ResidentController 가 켠다.
-        private static Resident CreateResident(Transform parent, string id, ResidentDefinition definition, Sprite sprite)
+        private static Resident CreateResident(Transform parent, string id, ResidentDefinition definition, CatPoseSet poses)
         {
             var residentObject = new GameObject(ResidentNamePrefix + id);
             residentObject.transform.SetParent(parent, false);
             var mover = residentObject.AddComponent<CatMover>();
             var resident = residentObject.AddComponent<Resident>();
+            CatStateDriver cat = PaintedCats.AddCatBody(residentObject, poses);
 
-            var spriteObject = new GameObject("Sprite");
-            spriteObject.transform.SetParent(residentObject.transform, false);
-            var spriteRenderer = spriteObject.AddComponent<SpriteRenderer>();
-            spriteRenderer.sprite = sprite;
-            spriteRenderer.sortingOrder = PlaceholderResidents.ResidentSortingOrder;
-
-            SetObject(mover, "_sprite", spriteRenderer);
             SetFloat(mover, "_speed", PlaceholderResidents.ResidentWalkSpeed);
             SetObject(resident, "_definition", definition);
             SetObject(resident, "_mover", mover);
+            SetObject(resident, "_cat", cat);
 
             residentObject.SetActive(false);
             return resident;

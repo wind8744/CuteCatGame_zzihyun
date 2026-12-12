@@ -1,0 +1,275 @@
+using System.Collections;
+using System.Collections.Generic;
+using System.Text.RegularExpressions;
+using UnityEngine;
+using UnityEngine.TestTools;
+using UnityEngine.TestTools.Constraints;
+using NUnit.Framework;
+using Is = UnityEngine.TestTools.Constraints.Is;
+using Object = UnityEngine.Object;
+
+namespace CatGames.Cats.Tests
+{
+    /// <summary>
+    /// CatAnimator 를 실제 오브젝트로 돌려 본다: 상태의 자세 그림, 트윈이 자식에만 걸림, 한 번만 그리기, 털(자세 모음) 바꾸기, 할당 없음.
+    /// 그림은 색이 다른 1 픽셀 스프라이트이고 표는 빌더 없이 코드로 넣는다. 만든 것은 TearDown 이 모두 없앤다.
+    /// </summary>
+    public sealed class CatAnimatorTests
+    {
+        private const float Tolerance = 0.0001f;
+        private const float Frame = 1f / 60f;
+        private const float HappySeconds = 1f;
+
+        private readonly List<Object> _owned = new List<Object>();
+
+        [TearDown]
+        public void TearDown()
+        {
+            foreach (Object owned in _owned)
+            {
+                if (owned != null)
+                {
+                    Object.Destroy(owned);
+                }
+            }
+
+            _owned.Clear();
+        }
+
+        [UnityTest]
+        public IEnumerator Awake_DefaultState_IsIdleWithStandSprite()
+        {
+            CatPoseSet poses = CreatePoses("A");
+            CatAnimator animator = CreateCat(poses);
+            yield return null;
+
+            Assert.AreEqual(CatAnimState.Idle, animator.State);
+            Assert.AreSame(poses.GetSprite(CatPose.Stand), animator.Renderer.sprite);
+        }
+
+        [UnityTest]
+        public IEnumerator SetState_EveryState_ShowsTableSprite()
+        {
+            CatPoseSet poses = CreatePoses("A");
+            CatMotion motion = CreateMotion();
+            CatAnimator animator = CreateCat(poses, motion);
+            yield return null;
+
+            for (int i = 0; i < CatMotion.StateCount; i++)
+            {
+                var state = (CatAnimState)i;
+                animator.SetState(state);
+                animator.Tick(Frame);
+                Assert.AreEqual(state, animator.State);
+                Assert.AreSame(poses.GetSprite(motion.Get(state).Pose), animator.Renderer.sprite, state.ToString());
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Tick_Walk_MovesOnlyTheChildAndKeepsItAboveFeet()
+        {
+            CatAnimator animator = CreateCat(CreatePoses("A"));
+            Vector3 root = new Vector3(3f, 4f, 0f);
+            animator.transform.position = root;
+            yield return null;
+
+            animator.SetState(CatAnimState.Walk);
+            bool moved = false;
+            for (int i = 0; i < 60; i++)
+            {
+                animator.Tick(Frame);
+                Vector3 body = animator.Renderer.transform.localPosition;
+                Assert.GreaterOrEqual(body.y, -Tolerance, "그림이 발바닥 아래로 내려갔다");
+                moved |= body.y > Tolerance;
+                Assert.AreEqual(root, animator.transform.position, "뿌리(발바닥)가 움직였다");
+            }
+
+            Assert.IsTrue(moved, "걷는 동안 그림이 튀지 않았다");
+        }
+
+        [UnityTest]
+        public IEnumerator PlayOnce_Happy_ReturnsToBaseStateAfterLength()
+        {
+            CatPoseSet poses = CreatePoses("A");
+            CatAnimator animator = CreateCat(poses);
+            yield return null;
+
+            animator.SetState(CatAnimState.Walk);
+            animator.PlayOnce(CatAnimState.Happy);
+            Assert.AreEqual(CatAnimState.Happy, animator.State);
+            Assert.IsTrue(animator.IsPlayingOnce);
+            Assert.AreSame(poses.GetSprite(CatPose.Happy), animator.Renderer.sprite);
+
+            // 한 번만 그리는 동안에는 바탕 상태를 바꿔도 그대로다.
+            animator.SetState(CatAnimState.Idle);
+            animator.Tick(HappySeconds * 0.5f);
+            Assert.AreEqual(CatAnimState.Happy, animator.State);
+
+            animator.Tick(HappySeconds);
+            Assert.IsFalse(animator.IsPlayingOnce);
+            Assert.AreEqual(CatAnimState.Idle, animator.State, "끝나면 마지막에 정한 바탕 상태로 돌아간다");
+            Assert.AreSame(poses.GetSprite(CatPose.Stand), animator.Renderer.sprite);
+        }
+
+        [UnityTest]
+        public IEnumerator PlayOnce_LoopOnlyState_Throws()
+        {
+            CatAnimator animator = CreateCat(CreatePoses("A"));
+            yield return null;
+
+            Assert.Throws<System.ArgumentException>(() => animator.PlayOnce(CatAnimState.Walk));
+        }
+
+        [UnityTest]
+        public IEnumerator SetPoses_WhileWalking_SwapsSpriteImmediately()
+        {
+            CatPoseSet first = CreatePoses("A");
+            CatPoseSet second = CreatePoses("B");
+            CatAnimator animator = CreateCat(first);
+            yield return null;
+
+            animator.SetState(CatAnimState.Walk);
+            animator.SetPoses(second);
+
+            Assert.AreSame(second, animator.Poses);
+            Assert.AreSame(second.GetSprite(CatPose.Walk), animator.Renderer.sprite);
+        }
+
+        [UnityTest]
+        public IEnumerator SetPoses_BeforeAwake_IsUsedWhenEnabled()
+        {
+            CatPoseSet second = CreatePoses("B");
+            CatAnimator animator = CreateCat(CreatePoses("A"), CreateMotion(), false);
+            animator.SetPoses(second);
+            animator.SetState(CatAnimState.Sleep);
+            animator.gameObject.SetActive(true);
+            yield return null;
+
+            Assert.AreEqual(CatAnimState.Sleep, animator.State);
+            Assert.AreSame(second.GetSprite(CatPose.Sleep), animator.Renderer.sprite);
+        }
+
+        [UnityTest]
+        public IEnumerator Disable_MidHop_LeavesChildAtRest()
+        {
+            CatAnimator animator = CreateCat(CreatePoses("A"));
+            yield return null;
+
+            animator.PlayOnce(CatAnimState.Happy);
+            animator.Tick(0.2f);
+            Assert.Greater(animator.Renderer.transform.localPosition.y, 0f, "준비: 떠 있어야 한다");
+
+            animator.enabled = false;
+            Assert.AreEqual(Vector3.zero, animator.Renderer.transform.localPosition);
+            Assert.AreEqual(Vector3.one, animator.Renderer.transform.localScale);
+        }
+
+        [UnityTest]
+        public IEnumerator Awake_RendererOnSameObject_LogsErrorAndDisables()
+        {
+            var root = Own(new GameObject("Cat"));
+            root.SetActive(false);
+            var renderer = root.AddComponent<SpriteRenderer>();
+            var animator = root.AddComponent<CatAnimator>();
+            Assign(animator, renderer, CreatePoses("A"), CreateMotion());
+
+            LogAssert.Expect(LogType.Error, new Regex("RendererNotChild"));
+            root.SetActive(true);
+            yield return null;
+
+            Assert.IsFalse(animator.enabled);
+        }
+
+        [UnityTest]
+        public IEnumerator TickAndSetState_EveryState_DoNotAllocate()
+        {
+            CatAnimator animator = CreateCat(CreatePoses("A"));
+            yield return null;
+
+            for (int i = 0; i < CatMotion.StateCount; i++)
+            {
+                var state = (CatAnimState)i;
+                animator.SetState(state);
+
+                // 첫 호출에만 생기는 할당이 섞이지 않게 한 번 미리 부른다.
+                animator.Tick(Frame);
+                animator.SetState(state);
+                Assert.That(() =>
+                {
+                    animator.SetState(state);
+                    animator.Tick(Frame);
+                }, Is.Not.AllocatingGCMemory(), state.ToString());
+            }
+
+            animator.PlayOnce(CatAnimState.Hurt);
+            animator.Tick(Frame);
+            Assert.That(() => animator.Tick(Frame), Is.Not.AllocatingGCMemory(), "한 번만 그리는 중");
+        }
+
+        // 고양이 뿌리 + 자식 그림. active 가 false 면 꺼진 채로 돌려준다 (Awake 전).
+        private CatAnimator CreateCat(CatPoseSet poses, CatMotion motion = null, bool active = true)
+        {
+            var root = Own(new GameObject("Cat"));
+            root.SetActive(false);
+            var body = new GameObject("Sprite");
+            body.transform.SetParent(root.transform, false);
+            var renderer = body.AddComponent<SpriteRenderer>();
+            var animator = root.AddComponent<CatAnimator>();
+            Assign(animator, renderer, poses, motion ?? CreateMotion());
+            root.SetActive(active);
+            return animator;
+        }
+
+        private static void Assign(CatAnimator animator, SpriteRenderer renderer, CatPoseSet poses, CatMotion motion)
+        {
+            animator.SetReferences(renderer, poses, motion);
+        }
+
+        // 표: 표준과 같은 모양의 작은 표. 기쁨만 길이 HappySeconds 로 한 번 그릴 수 있다.
+        private CatMotion CreateMotion()
+        {
+            var states = new CatStateMotion[CatMotion.StateCount];
+            CatPose[] poses =
+            {
+                CatPose.Stand, CatPose.Walk, CatPose.Walk, CatPose.Happy, CatPose.Happy,
+                CatPose.Stand, CatPose.Happy, CatPose.Sad, CatPose.Sleep, CatPose.Sad,
+            };
+            for (int i = 0; i < states.Length; i++)
+            {
+                states[i] = new CatStateMotion((CatAnimState)i, poses[i], breath: 0.02f, breathsPerSecond: 0.5f);
+            }
+
+            states[(int)CatAnimState.Walk] = new CatStateMotion(
+                CatAnimState.Walk, CatPose.Walk, hopHeight: 0.07f, hopsPerSecond: 4f, squash: 0.06f);
+            states[(int)CatAnimState.Happy] = new CatStateMotion(
+                CatAnimState.Happy, CatPose.Happy, hopHeight: 0.2f, hopsPerSecond: 2.5f, onceSeconds: HappySeconds);
+            states[(int)CatAnimState.Hurt] = new CatStateMotion(
+                CatAnimState.Hurt, CatPose.Sad, shake: 0.05f, shakesPerSecond: 12f, onceSeconds: 0.4f, fadesOut: true);
+
+            var motion = Own(ScriptableObject.CreateInstance<CatMotion>());
+            motion.SetStates(states);
+            return motion;
+        }
+
+        // 자세마다 다른 스프라이트를 가진 모음.
+        private CatPoseSet CreatePoses(string name)
+        {
+            var poses = Own(ScriptableObject.CreateInstance<CatPoseSet>());
+            poses.name = name;
+            poses.SetSprites(CreateSprite(), CreateSprite(), CreateSprite(), CreateSprite(), CreateSprite());
+            return poses;
+        }
+
+        private Sprite CreateSprite()
+        {
+            var texture = Own(new Texture2D(1, 1));
+            return Own(Sprite.Create(texture, new Rect(0f, 0f, 1f, 1f), new Vector2(0.5f, 0f)));
+        }
+
+        private T Own<T>(T owned) where T : Object
+        {
+            _owned.Add(owned);
+            return owned;
+        }
+    }
+}

@@ -14,7 +14,6 @@ namespace CatGames.CatVillage.Editor
         internal const string TileSpritesFolder = PlaceholderWorldBuilder.ProjectRoot + "/Art/Sprites/Tiles";
         internal const string CatSpritesFolder = PlaceholderWorldBuilder.ProjectRoot + "/Art/Sprites/Cats";
         internal const string TilesFolder = PlaceholderWorldBuilder.ProjectRoot + "/Art/Tiles";
-        internal const string CatSpritePath = CatSpritesFolder + "/SPR_Cat_Player.png";
         internal const string GearIconPath = PlaceholderFarming.ItemIconsFolder + "/SPR_Icon_Gear.png";
         internal const string SoilTilledTilePath = TilesFolder + "/TILE_" + SoilTilledName + ".asset";
         internal const string SoilWateredTilePath = TilesFolder + "/TILE_" + SoilWateredName + ".asset";
@@ -73,11 +72,6 @@ namespace CatGames.CatVillage.Editor
             };
         }
 
-        internal static Sprite BuildCatSprite()
-        {
-            return CreateSprite(CatSpritePath, PaintPlayerCat());
-        }
-
         /// <summary>설정 톱니의 그림(SPR_Icon_Gear.png)을 만든다. 두 씬이 같은 그림을 쓰므로 씬 빌더가 각자 불러 같은 바이트로 다시 쓴다. 아이콘 폴더가 먼저 있어야 한다.</summary>
         internal static Sprite BuildGearIcon()
         {
@@ -114,15 +108,6 @@ namespace CatGames.CatVillage.Editor
                     PlaceholderFarming.CreateOutlineColor(), new Color32(176, 184, 196, 255),
                     new Color32(232, 238, 246, 255),
                 });
-        }
-
-        /// <summary>플레이어 고양이의 임시 그림. 주민의 그림이 이것과 다른지 검증할 때도 쓴다.</summary>
-        internal static Color32[] PaintPlayerCat()
-        {
-            // 플레이어의 임시 색. 무늬가 없으므로 두 무늬 색에 털 색을 넘긴다. 그림은 색을 받기 전과 픽셀까지 같다.
-            var coat = new Color32(255, 250, 240, 255);
-            var eye = new Color32(60, 45, 40, 255);
-            return PaintCat(coat, coat, coat, eye, true);
         }
 
         /// <summary>SPR_Tile_&lt;name&gt;.png 와 TILE_&lt;name&gt;.asset 을 만든다. 이미 있으면 같은 경로에 덮어쓴다.</summary>

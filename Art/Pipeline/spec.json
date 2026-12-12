@@ -1,0 +1,1512 @@
+{
+  "version": 1,
+  "_comment": "무엇을 만들지 정하는 유일한 곳. 프롬프트, 시드, 가중치, 자세, 표정을 여기서 바꾼다. 의미는 README.md 참고.",
+  "common": {
+    "checkpoint": "animagine-xl-4.0-opt.safetensors",
+    "size": 1024,
+    "steps": 26,
+    "cfg": 5.0,
+    "sampler": "euler_ancestral",
+    "scheduler": "normal",
+    "quality": "masterpiece, high score, great score, absurdres",
+    "style": "very simple, flat color, no shading, thick outlines, simple lineart, minimalist, 1990s (style), retro artstyle, anime screencap, kawaii, round",
+    "negative": "1girl, 1boy, human, person, text, watermark, signature, lowres, bad anatomy, worst quality, low quality, blurry, realistic, photorealistic, detailed fur, fur texture, dark, sharp teeth, complex background, book, gradient, shading, soft shading, 3d, glossy, detailed, intricate, highlights, sparkle, multiple views, frame, border, shadow, ground shadow, drop shadow, cast shadow, floor, ground, multiple cats, extra limbs",
+    "ip_adapter": {
+      "model": "ip-adapter-plus_sdxl_vit-h.safetensors",
+      "clip_vision": "CLIP-ViT-H-14-laion2B-s32B-b79K.safetensors",
+      "weight": 0.5,
+      "weight_type": "linear",
+      "combine_embeds": "concat",
+      "embeds_scaling": "V only",
+      "start_at": 0.0,
+      "end_at": 1.0
+    },
+    "controlnet": {
+      "model": "xinsir-controlnet-union-sdxl-promax.safetensors",
+      "type": "hed/pidi/scribble/ted",
+      "strength": 0.75,
+      "start_percent": 0.0,
+      "end_percent": 0.6
+    },
+    "silhouette": {
+      "color_distance": 40,
+      "erode_iterations": 5
+    },
+    "face_inpaint": {
+      "denoise": 0.85,
+      "mask_ellipse": [
+        356,
+        440,
+        716,
+        664
+      ],
+      "mask_blur": 8
+    }
+  },
+  "post": {
+    "color_distance": 40,
+    "enclosed_min_area": 2500,
+    "edge_shrink": 1,
+    "alpha_blur": 1.0,
+    "canvas": 256,
+    "margin": 4,
+    "pivot": "feet",
+    "feet_rows": 0.08,
+    "outline_color": [
+      24,
+      20,
+      20
+    ],
+    "stand_height": 160,
+    "_stand_height": "stand 그림의 키(px, 캔버스 기준). 고양이마다 stand 에서 구한 배율 하나를 모든 자세에 쓴다 (make_sprites.py)",
+    "enclosed_color_distance": 15,
+    "sprite_min_component_ratio": 0.1
+  },
+  "cats": {
+    "Hero": {
+      "status": "decided",
+      "note": "주인공. 흰 털 기준 그림 한 장의 얼굴을 모든 털 색이 공유한다. 털 색은 플레이어가 새 게임에서 고른다 (CatVillage.md 8.15).",
+      "reference": {
+        "seed": 101,
+        "tags": "no humans, solo, cat, white cat, chibi, round body, round head, very simple face, big round eyes, black eyes, tiny mouth, pink blush, pink nose, short legs, sitting, full body, front view, cute, simple background, light green background"
+      },
+      "ref_crop": [
+        224,
+        176,
+        864,
+        816
+      ],
+      "pose_template": "no humans, solo, cat, {coat}, chibi, round head, very simple face, big round black eyes, pink eye rims, tiny mouth, pink blush, pink inner ears, pink nose, slender body, long tail, {pose}, full body, cute, simple background, light green background",
+      "face_template": "no humans, solo, cat, {coat}, chibi, round head, very simple face, {face}, pink blush, pink nose, sitting, front view, full body, cute, light green background",
+      "default_fur": "cheese_tabby",
+      "furs": {
+        "white": {
+          "coat": "white cat",
+          "ip_weight": 0.5,
+          "note": "기준 그림의 털. 자세 초안과 기본 그림용"
+        },
+        "cheese_tabby": {
+          "coat": "orange tabby cat, orange fur, ginger stripes, white muzzle, white chest",
+          "ip_weight": 0.35,
+          "note": "기본 털. S0 의 C_orange"
+        },
+        "tuxedo": {
+          "coat": "tuxedo cat, (black fur:1.3), black head, black back, white muzzle, white chest, white paws",
+          "ip_weight": 0.2,
+          "note": "S0 의 C_tuxedo_v2. 짙은 털은 가중치를 낮춘다"
+        },
+        "grey_tabby": {
+          "coat": "grey tabby cat, (dark grey fur:1.2), black stripes, white muzzle",
+          "ip_weight": 0.2,
+          "note": "S0 의 C_gray_v2"
+        }
+      },
+      "poses": {
+        "stand": {
+          "tags": "sitting, front view",
+          "seed": 101,
+          "silhouette": "reference"
+        },
+        "walk": {
+          "tags": "walking, side view, profile, facing right, four legs",
+          "seed": 101,
+          "silhouette": "draft",
+          "draft_seed": 101,
+          "fur_overrides": {
+            "grey_tabby": {
+              "seed": 401,
+              "inpaint": {
+                "ellipses": [
+                  [
+                    288,
+                    580,
+                    420,
+                    732
+                  ]
+                ],
+                "template": "no humans, solo, cat, grey cat, plain grey fur, chibi, very simple face, {face}, walking, side view, cute, light green background",
+                "tags": "grey cheek, small pink nose, tiny closed mouth, :3",
+                "negative_extra": "white muzzle, stripes, muzzle mask, grid, net, teeth, bars, ladder, mouth guard, open mouth, metal",
+                "seed": 33,
+                "denoise": 0.95,
+                "_note": "털 색 태그의 'black stripes, white muzzle' 이 입가에 격자(입마개)를 그려 입가만 회색으로 다시 그린다 (시드 401, 301 모두 같은 결함)"
+              }
+            }
+          },
+          "flip": true
+        },
+        "happy": {
+          "tags": "jumping, mid-air, happy, (open mouth:1.2), smile, (pink eye rims:1.2), paws up, legs spread, front view",
+          "seed": 501,
+          "silhouette": "draft",
+          "draft_seed": 501,
+          "negative_extra": "closed eyes, ^_^, one eye closed, wink, small eyes",
+          "silhouette_min_component_ratio": 0.25,
+          "fur_overrides": {
+            "cheese_tabby": {
+              "seed": 601,
+              "negative_extra": "closed eyes, ^_^, one eye closed, wink, small eyes, white body, white cat"
+            },
+            "tuxedo": {
+              "seed": 601,
+              "negative_extra": "closed eyes, ^_^, one eye closed, wink, small eyes, white body, white cat, white legs, white tail",
+              "inpaint": {
+                "ellipses": [
+                  [
+                    364,
+                    340,
+                    494,
+                    510
+                  ],
+                  [
+                    526,
+                    330,
+                    656,
+                    500
+                  ]
+                ],
+                "template": "no humans, solo, cat, {coat}, chibi, round head, very simple face, {face}, pink blush, happy, open mouth, cute, light green background",
+                "tags": "(big round black eyes:1.3), black pupils, pink eye rims, white sclera",
+                "seed": 5,
+                "denoise": 1.0,
+                "negative_extra": "pink eyes, pink iris, red eyes, colored iris",
+                "_note": "시드 601 은 털은 검지만 눈동자가 분홍이 되어 눈만 주인공의 검은 눈 + 분홍 테두리로 다시 그린다"
+              }
+            },
+            "grey_tabby": {
+              "seed": 601,
+              "negative_extra": "closed eyes, ^_^, one eye closed, wink, small eyes, white body, white cat, white legs, white tail",
+              "inpaint": {
+                "ellipses": [
+                  [
+                    318,
+                    318,
+                    484,
+                    534
+                  ],
+                  [
+                    522,
+                    312,
+                    684,
+                    514
+                  ]
+                ],
+                "template": "no humans, solo, cat, {coat}, chibi, round head, very simple face, {face}, pink blush, happy, open mouth, cute, light green background",
+                "tags": "(big round black eyes:1.3), black pupils, pink eye rims, white sclera",
+                "seed": 5,
+                "denoise": 1.0,
+                "negative_extra": "pink eyes, pink iris, red eyes, colored iris",
+                "_note": "시드 601 은 회색 몸이 됐지만 눈이 분홍 눈동자에 안경처럼 그려져 눈만 다시 그린다"
+              }
+            }
+          },
+          "scale_adjust": 1.25
+        },
+        "sad": {
+          "tags": "sitting, sad, teary eyes, droopy ears, looking down",
+          "seed": 101,
+          "silhouette": "draft",
+          "draft_seed": 101,
+          "fur_overrides": {
+            "cheese_tabby": {
+              "seed": 201
+            },
+            "tuxedo": {
+              "seed": 301
+            }
+          },
+          "scale_adjust": 0.95
+        },
+        "sleep": {
+          "tags": "sleeping, curled up, lying on side, head resting on paws, tail around body, (closed eyes:1.3), sleeping face, peaceful",
+          "seed": 501,
+          "silhouette": "draft",
+          "draft_seed": 501,
+          "fur_overrides": {},
+          "drop_tags": [
+            "big round black eyes",
+            "pink eye rims"
+          ],
+          "negative_extra": "open eyes, pupils, iris, eyeballs, looking at viewer, ball, sphere",
+          "ip_end_at": 0.5,
+          "silhouette_min_component_ratio": 0.25
+        }
+      },
+      "expressions": {
+        "happy": {
+          "face": "closed eyes, happy, smile, open mouth, ^_^",
+          "seed": 5
+        },
+        "sad": {
+          "face": "sad, teary eyes, frown, big round black eyes, pink eye rims, tears",
+          "seed": 5
+        },
+        "sleepy": {
+          "face": "sleepy, closed eyes, half-closed eyes, drooling, zzz",
+          "seed": 5
+        },
+        "surprised": {
+          "face": "surprised, wide eyes, small round open mouth, big round black eyes, pink eye rims",
+          "seed": 5
+        }
+      },
+      "sprite": {
+        "prefix": "SPR_CatHero",
+        "scale_fur": "cheese_tabby",
+        "use_fur_name": true
+      }
+    },
+    "Mochi": {
+      "status": "decided",
+      "note": "흰 털, 통통, 하늘색 눈. 기준 그림은 S1 후보 3 (시드 33, 사용자 결정 2026-12-12)",
+      "reference": {
+        "seed": 33,
+        "tags": "no humans, solo, cat, white cat, chibi, round head, very simple face, big round eyes, light blue eyes, tiny mouth, pink blush, pink nose, chubby, fat, round body, short legs, sitting, full body, front view, cute, simple background, light green background"
+      },
+      "ref_crop": [
+        224,
+        176,
+        864,
+        816
+      ],
+      "pose_template": "no humans, solo, cat, {coat}, chibi, round head, very simple face, big round eyes, light blue eyes, tiny mouth, pink blush, pink nose, chubby, fat, round body, short legs, {pose}, full body, cute, simple background, light green background",
+      "face_template": "no humans, solo, cat, {coat}, chibi, round head, very simple face, {face}, pink blush, pink nose, sitting, front view, full body, cute, light green background",
+      "default_fur": "white",
+      "furs": {
+        "white": {
+          "coat": "white cat",
+          "ip_weight": 0.5
+        }
+      },
+      "poses": {
+        "stand": {
+          "tags": "sitting, front view",
+          "seed": 33,
+          "silhouette": "reference"
+        },
+        "walk": {
+          "tags": "walking, side view, profile, facing right, four legs",
+          "seed": 33,
+          "silhouette": "draft",
+          "draft_seed": 33,
+          "flip": true
+        },
+        "happy": {
+          "tags": "jumping, happy, open mouth, closed eyes, smile, arms up",
+          "seed": 133,
+          "silhouette": "draft",
+          "draft_seed": 133,
+          "retries": [
+            1
+          ],
+          "scale_adjust": 0.75
+        },
+        "sad": {
+          "tags": "sitting, sad, teary eyes, droopy ears, looking down",
+          "seed": 33,
+          "silhouette": "draft",
+          "draft_seed": 33
+        },
+        "sleep": {
+          "tags": "sleeping, curled up, lying on side, head resting on paws, tail around body, (closed eyes:1.3), sleeping face, peaceful",
+          "seed": 333,
+          "silhouette": "draft",
+          "draft_seed": 333,
+          "retries": [
+            1,
+            2
+          ],
+          "drop_tags": [
+            "big round eyes",
+            "light blue eyes"
+          ],
+          "negative_extra": "open eyes, pupils, iris, eyeballs, looking at viewer, ball, sphere",
+          "ip_end_at": 0.5,
+          "silhouette_min_component_ratio": 0.25
+        }
+      },
+      "expressions": {},
+      "sprite": {
+        "prefix": "SPR_CatMochi",
+        "scale_fur": "white",
+        "use_fur_name": false
+      }
+    },
+    "Nabi": {
+      "status": "decided",
+      "note": "삼색, 긴 꼬리, 초록 눈. 기준 그림은 S1 후보 3 (시드 33, 사용자 결정 2026-12-12)",
+      "reference": {
+        "seed": 33,
+        "tags": "no humans, solo, cat, calico cat, white fur, orange patches, black patches, chibi, round head, very simple face, big round eyes, green eyes, tiny mouth, pink blush, pink nose, slender body, long tail, sitting, full body, front view, cute, simple background, light green background"
+      },
+      "ref_crop": [
+        224,
+        176,
+        864,
+        816
+      ],
+      "pose_template": "no humans, solo, cat, {coat}, chibi, round head, very simple face, big round eyes, green eyes, tiny mouth, pink blush, pink nose, slender body, long tail, {pose}, full body, cute, simple background, light green background",
+      "face_template": "no humans, solo, cat, {coat}, chibi, round head, very simple face, {face}, pink blush, pink nose, sitting, front view, full body, cute, light green background",
+      "default_fur": "calico",
+      "furs": {
+        "calico": {
+          "coat": "calico cat, white fur, orange patches, black patches",
+          "ip_weight": 0.35
+        }
+      },
+      "poses": {
+        "stand": {
+          "tags": "sitting, front view",
+          "seed": 33,
+          "silhouette": "reference"
+        },
+        "walk": {
+          "tags": "walking, side view, profile, facing right, four legs",
+          "seed": 133,
+          "silhouette": "draft",
+          "draft_seed": 133,
+          "retries": [
+            1
+          ],
+          "flip": true,
+          "scale_adjust": 1.25
+        },
+        "happy": {
+          "tags": "jumping, happy, open mouth, closed eyes, smile, arms up",
+          "seed": 233,
+          "silhouette": "draft",
+          "draft_seed": 233,
+          "retries": [
+            1,
+            2
+          ]
+        },
+        "sad": {
+          "tags": "sitting, sad, teary eyes, droopy ears, looking down",
+          "seed": 33,
+          "silhouette": "draft",
+          "draft_seed": 33,
+          "scale_adjust": 1.15
+        },
+        "sleep": {
+          "tags": "sleeping, curled up, lying, closed eyes",
+          "seed": 33,
+          "silhouette": "draft",
+          "draft_seed": 33,
+          "_note": "S3c: 새 잠 프롬프트(시드 333)는 얼굴만 큰 덩어리가 되어, 몸 모양이 좋은 S3 그림(시드 33)에 감은 눈만 인페인트한다",
+          "inpaint": {
+            "ellipses": [
+              [
+                204,
+                486,
+                294,
+                576
+              ],
+              [
+                384,
+                394,
+                476,
+                486
+              ]
+            ],
+            "template": "no humans, solo, cat, {coat}, chibi, very simple face, {face}, pink blush, sleeping, lying, cute, light green background",
+            "tags": "(closed eyes:1.3), sleeping, eyelashes",
+            "seed": 5,
+            "denoise": 0.55,
+            "negative_extra": "open eyes, green eyes, pupils, iris, eyeballs",
+            "prefill": [
+              253,
+              253,
+              245
+            ],
+            "prefill_arcs": [
+              [
+                220,
+                512,
+                276,
+                548
+              ],
+              [
+                402,
+                422,
+                458,
+                458
+              ]
+            ],
+            "_note2": "흰 칠만 하면 눈이 사라지고(시도 2·3), 칠 없이는 옛 눈이 비쳐(시도 1) 감은 눈 호를 밑그림으로 그린 뒤 낮은 denoise 로 화풍만 입힌다"
+          },
+          "scale_adjust": 1.15
+        }
+      },
+      "expressions": {},
+      "sprite": {
+        "prefix": "SPR_CatNabi",
+        "scale_fur": "calico",
+        "use_fur_name": false
+      }
+    },
+    "Kkami": {
+      "status": "decided",
+      "note": "검은 털, 날씬, 노란 눈, 큰 귀. 기준 그림은 S1 후보 1 (시드 11, 사용자 결정 2026-12-12)",
+      "reference": {
+        "seed": 11,
+        "tags": "no humans, solo, cat, black cat, (black fur:1.3), chibi, round head, very simple face, big round eyes, yellow eyes, tiny mouth, pink blush, pink nose, slender body, long tail, sitting, full body, front view, cute, simple background, light green background"
+      },
+      "ref_crop": [
+        224,
+        176,
+        864,
+        816
+      ],
+      "pose_template": "no humans, solo, cat, {coat}, chibi, round head, very simple face, big round eyes, yellow eyes, tiny mouth, pink blush, pink nose, slender body, long tail, {pose}, full body, cute, simple background, light green background",
+      "face_template": "no humans, solo, cat, {coat}, chibi, round head, very simple face, {face}, pink nose, sitting, front view, full body, cute, light green background",
+      "default_fur": "black",
+      "furs": {
+        "black": {
+          "coat": "black cat, (black fur:1.3)",
+          "ip_weight": 0.2
+        }
+      },
+      "poses": {
+        "stand": {
+          "tags": "sitting, front view",
+          "seed": 11,
+          "silhouette": "reference"
+        },
+        "walk": {
+          "tags": "walking, side view, profile, facing right, four legs, (one eye visible:1.1)",
+          "seed": 411,
+          "silhouette": "draft",
+          "draft_seed": 111,
+          "retries": [
+            1,
+            2
+          ]
+        },
+        "happy": {
+          "tags": "jumping, happy, open mouth, closed eyes, smile, arms up",
+          "seed": 211,
+          "silhouette": "draft",
+          "draft_seed": 211,
+          "retries": [
+            1,
+            2
+          ]
+        },
+        "sad": {
+          "tags": "sitting, sad, teary eyes, droopy ears, looking down",
+          "seed": 111,
+          "silhouette": "draft",
+          "draft_seed": 111,
+          "retries": [
+            1
+          ],
+          "scale_adjust": 0.92
+        },
+        "sleep": {
+          "tags": "sleeping, curled up, lying on side, head resting on paws, tail around body, (closed eyes:1.3), sleeping face, peaceful",
+          "seed": 311,
+          "silhouette": "draft",
+          "draft_seed": 311,
+          "retries": [
+            1
+          ],
+          "drop_tags": [
+            "big round eyes",
+            "yellow eyes"
+          ],
+          "negative_extra": "open eyes, pupils, iris, eyeballs, looking at viewer, ball, sphere",
+          "ip_end_at": 0.5,
+          "silhouette_min_component_ratio": 0.25
+        }
+      },
+      "expressions": {},
+      "sprite": {
+        "prefix": "SPR_CatKkami",
+        "scale_fur": "black",
+        "use_fur_name": false
+      }
+    }
+  },
+  "props": {
+    "_comment": "소품은 txt2img 한 번. 선이 없으면 post.outline 으로 검은 외곽선을 둘러 준다.",
+    "template": "{tags}, {style}, {quality}",
+    "items": {
+      "house": {
+        "seed": 77,
+        "tags": "no humans, cute small cottage, front view, flat front, pink roof, round wooden door, one round window, cream walls, chimney, minimal details, isolated, simple background, white background",
+        "outline": false,
+        "keep_enclosed": true,
+        "note": "S0 의 I_house_v3. 벽이 배경(흰색)과 비슷해 틈 지우기를 끈다"
+      },
+      "tree": {
+        "seed": 302,
+        "tags": "no humans, simple tree icon, one round green blob, rounded bush shape, short brown trunk, flat color, no leaves detail, centered, minimal details, isolated, simple background, white background",
+        "outline": true,
+        "outline_width": 12,
+        "note": "S0 의 I_tree_v7 (v6=201, v8=403 도 있었다. 어느 것을 고를지 미정)"
+      },
+      "turnip": {
+        "seed": 44,
+        "tags": "no humans, single turnip, two leaves, simple icon, centered, minimal details, simple background, white background",
+        "outline": false,
+        "note": "S0 의 I_turnip"
+      }
+    }
+  },
+  "village": {
+    "_comment": "마을 그림 (M10b S4a). generate.py village <이름|all> 이 원본 1024 를 Art/Village/ 에, make_village.py 가 게임용 PNG 를 Painted/Village/ 에 만든다.",
+    "styles": {
+      "texture": "very simple, flat color, no shading, minimalist, kawaii, pastel colors, round",
+      "prop": "very simple, flat color, no shading, thick outlines, simple lineart, minimalist, 1990s (style), retro artstyle, anime screencap, kawaii, round"
+    },
+    "negative_extra": "people, character, cat, animal, letters, words, sign with text",
+    "items": {
+      "tree": {
+        "seed": 2101,
+        "outline_width": 12,
+        "tags": "no humans, one cute round tree, big fluffy round canopy made of soft round bumps, short thick brown trunk, pastel mint green leaves, front view, centered, isolated, simple background, white background"
+      },
+      "house": {
+        "seed": 2204,
+        "outline_width": 10,
+        "keep_enclosed": true,
+        "tags": "no humans, plain cream wall, small round window, flat color, simple lineart",
+        "negative_extra": "door, doorway, entrance, arch, dark opening",
+        "inpaint": {
+          "base": "house_base",
+          "rects": [
+            [
+              770,
+              470,
+              945,
+              655
+            ]
+          ],
+          "denoise": 0.95,
+          "mask_blur": 6
+        },
+        "tried": [
+          2201,
+          2202,
+          2203
+        ],
+        "note": "시도 2 (2202): 각진 2층 두 채. 시도 3 (2203): 세 채가 잘려 나옴. 시도 4: 시도 1(house_base) 의 문 자리만 벽으로 다시 그린다",
+        "post": {
+          "min_component_ratio": 0.05
+        },
+        "paint_bg": [
+          [
+            1000,
+            628,
+            1070,
+            665
+          ],
+          [
+            100,
+            630,
+            170,
+            665
+          ]
+        ]
+      },
+      "seed_shop": {
+        "seed": 2302,
+        "outline_width": 12,
+        "tags": "no humans, object focus, a tiny cute wooden market stall, whole stall visible, small in the center, short wooden counter, striped pastel green and white awning on two posts, small seed bags and sprout pots on the counter, front view, chibi, centered, isolated, simple background, white background",
+        "tried": [
+          2301
+        ],
+        "note": "시도 1 (2301): 가판대가 화면을 꽉 채워 잘림",
+        "negative_extra": "cropped, out of frame, close-up, interior, room, floor",
+        "holes": [
+          [
+            200,
+            440,
+            840,
+            700
+          ]
+        ]
+      },
+      "furniture_stall": {
+        "seed": 2501,
+        "outline_width": 12,
+        "tags": "no humans, small wooden display table, a tiny round stool, a small lamp and a round cushion on the table, front view, centered, isolated, simple background, white background",
+        "post": {
+          "min_component_ratio": 0.05
+        },
+        "paint_bg": [
+          [
+            447,
+            882,
+            489,
+            913
+          ],
+          [
+            532,
+            882,
+            574,
+            913
+          ]
+        ]
+      },
+      "festival_booth": {
+        "seed": 2602,
+        "outline_width": 12,
+        "tags": "no humans, object focus, a tiny cute wooden festival booth, whole booth visible, small in the center, short wooden counter, pastel pink and white striped awning on two posts, small colorful triangle bunting flags, two round paper lanterns, front view, chibi, centered, isolated, simple background, white background",
+        "tried": [
+          2601
+        ],
+        "note": "시도 1 (2601): 부스가 화면을 꽉 채워 잘림",
+        "negative_extra": "cropped, out of frame, close-up, interior, room, floor",
+        "paint_bg": [
+          [
+            0,
+            926,
+            1024,
+            1024
+          ],
+          [
+            0,
+            860,
+            158,
+            1024
+          ],
+          [
+            912,
+            860,
+            1024,
+            1024
+          ]
+        ],
+        "holes": [
+          [
+            520,
+            540
+          ],
+          [
+            240,
+            500
+          ],
+          [
+            850,
+            500
+          ]
+        ],
+        "post": {
+          "min_component_ratio": 0.05
+        }
+      },
+      "shipping_bin": {
+        "seed": 2703,
+        "outline_width": 12,
+        "tags": "no humans, object focus, a cute small wooden crate, horizontal wooden planks, flat front face, hinged lid on top, straight front view, whole crate visible, small in the center, chibi, isolated, simple background, white background",
+        "tried": [
+          2701,
+          2702
+        ],
+        "note": "시도 1 (2701): 둥근 판을 가까이 그려 잘림. 시도 2 (2702): 기울어진 골판지 상자. 시도 3 (2703) 채택: 나뭇결이 조금 그려졌지만 형태가 맞다",
+        "negative_extra": "cropped, out of frame, close-up, round, barrel, treasure, gold, cardboard, isometric, tilted"
+      },
+      "house_base": {
+        "seed": 2201,
+        "width": 1216,
+        "height": 832,
+        "tags": "no humans, cute small cottage, front view, wide low house, flat front wall, big rounded pink roof, two round windows, cream walls, no door, centered, isolated, simple background, light blue background",
+        "negative_extra": "door, fence, grass, ground, path, tree, flowers",
+        "note": "시도 1. 화풍은 가장 맞았지만 오른쪽에 문이 그려졌다 → house 가 문만 다시 그린다"
+      },
+      "festival_booth_closed": {
+        "seed": 2611,
+        "outline_width": 12,
+        "tags": "no humans, closed festival booth, pastel pink and white striped cloth curtain fully covering the window, curtain closed, simple lineart, flat color",
+        "negative_extra": "bunting, flags, lanterns, open window, dark",
+        "inpaint": {
+          "base": "festival_booth",
+          "rects": [
+            [
+              192,
+              380,
+              900,
+              612
+            ]
+          ],
+          "denoise": 0.95,
+          "mask_blur": 6
+        },
+        "paint_bg": [
+          [
+            0,
+            926,
+            1024,
+            1024
+          ],
+          [
+            0,
+            860,
+            158,
+            1024
+          ],
+          [
+            912,
+            860,
+            1024,
+            1024
+          ]
+        ],
+        "post": {
+          "min_component_ratio": 0.05
+        },
+        "note": "열린 부스(festival_booth)의 창 안을 인페인트(2611)하면 깃발만 지워지고 빈 창이 되어, 그 빈 창의 배경색 픽셀을 make_village 가 줄무늬 커튼으로 칠한다 (stripes)",
+        "stripes": {
+          "rect": [
+            192,
+            392,
+            900,
+            612
+          ],
+          "width": 44,
+          "colors": [
+            [
+              244,
+              176,
+              188
+            ],
+            [
+              252,
+              236,
+              222
+            ]
+          ],
+          "line": 8
+        }
+      },
+      "quest_board_base": {
+        "seed": 2403,
+        "tags": "no humans, object focus, a small rectangular cork board standing on two wooden legs, wooden frame, three small white paper sheets pinned on it, straight front view, whole board visible, small in the center, chibi, isolated, simple background, white background",
+        "negative_extra": "round, circle, cropped, out of frame, close-up, writing, letters",
+        "note": "시도 3. 나무 틀만 그려지고 안이 비었다 → quest_board 가 안쪽만 다시 그린다"
+      },
+      "quest_board": {
+        "seed": 2404,
+        "outline_width": 12,
+        "keep_enclosed": true,
+        "tags": "no humans, light brown cork board, three small white paper notes pinned with round red and blue pins, flat color, simple lineart",
+        "negative_extra": "writing, letters, text, photo",
+        "inpaint": {
+          "base": "quest_board_base",
+          "rects": [
+            [
+              335,
+              240,
+              722,
+              735
+            ]
+          ],
+          "denoise": 0.95,
+          "mask_blur": 6
+        },
+        "tried": [
+          2401,
+          2402,
+          2403
+        ],
+        "note": "시도 1 (2401): 작은 빈 판. 시도 2 (2402): 둥근 액자. 시도 3 (2403): 빈 나무 틀. 시도 4: 시도 3 의 안쪽만 코르크판과 종이로 다시 그린다. 다리 없이 집 벽 앞에 붙는 게시판으로 쓴다. 시도 4 도 거의 빈 판(2404)이라 make_village 가 코르크 색과 종이 셋·압정을 그린다 (decorate)",
+        "decorate": {
+          "recolor": {
+            "rect": [
+              335,
+              245,
+              722,
+              735
+            ],
+            "from": [
+              252,
+              246,
+              206
+            ],
+            "to": [
+              226,
+              192,
+              146
+            ],
+            "tol": 60
+          },
+          "line_width": 8,
+          "notes": [
+            [
+              440,
+              370,
+              150,
+              180,
+              6,
+              [
+                255,
+                253,
+                246
+              ]
+            ],
+            [
+              610,
+              430,
+              140,
+              160,
+              -8,
+              [
+                255,
+                244,
+                214
+              ]
+            ],
+            [
+              490,
+              590,
+              170,
+              150,
+              -3,
+              [
+                236,
+                246,
+                255
+              ]
+            ]
+          ],
+          "pins": [
+            [
+              440,
+              295,
+              17,
+              [
+                238,
+                110,
+                110
+              ]
+            ],
+            [
+              612,
+              362,
+              17,
+              [
+                110,
+                150,
+                230
+              ]
+            ],
+            [
+              490,
+              527,
+              17,
+              [
+                246,
+                206,
+                90
+              ]
+            ]
+          ]
+        }
+      }
+    },
+    "tiles": {
+      "_comment": "땅 무늬. scatter 가 있으면 무늬를 감싸는 평면에 흩뿌려 그린다 (이음매 없음, 결정적). src 가 있으면 생성 원본을 잘라 색을 줄인다. palette 첫 색이 바탕. motif 의 color 는 palette 번호, size·min_dist 는 칸 px (100 = 한 칸).",
+      "grass": {
+        "palette": [
+          [
+            170,
+            216,
+            146
+          ],
+          [
+            146,
+            198,
+            124
+          ],
+          [
+            196,
+            230,
+            168
+          ]
+        ],
+        "seasons": {
+          "Spring": [
+            [
+              170,
+              216,
+              146
+            ],
+            [
+              146,
+              198,
+              124
+            ],
+            [
+              196,
+              230,
+              168
+            ]
+          ],
+          "Summer": [
+            [
+              128,
+              194,
+              116
+            ],
+            [
+              104,
+              174,
+              100
+            ],
+            [
+              156,
+              210,
+              138
+            ]
+          ],
+          "Autumn": [
+            [
+              222,
+              178,
+              104
+            ],
+            [
+              202,
+              152,
+              82
+            ],
+            [
+              238,
+              204,
+              140
+            ]
+          ],
+          "Winter": [
+            [
+              238,
+              243,
+              248
+            ],
+            [
+              214,
+              226,
+              238
+            ],
+            [
+              252,
+              253,
+              255
+            ]
+          ]
+        },
+        "scatter": {
+          "seed": 11,
+          "ss": 4,
+          "motifs": [
+            {
+              "shape": "tuft",
+              "color": 1,
+              "count": 6,
+              "size": [
+                7,
+                10
+              ],
+              "min_dist": 24,
+              "rot": 0.25
+            },
+            {
+              "shape": "dot",
+              "color": 2,
+              "count": 4,
+              "size": [
+                2.5,
+                3.5
+              ],
+              "min_dist": 20
+            }
+          ],
+          "margin": 12,
+          "variants": [
+            21,
+            31
+          ]
+        }
+      },
+      "path": {
+        "name": "Path",
+        "palette": [
+          [
+            234,
+            214,
+            174
+          ],
+          [
+            216,
+            192,
+            150
+          ],
+          [
+            246,
+            232,
+            202
+          ]
+        ],
+        "scatter": {
+          "seed": 12,
+          "ss": 4,
+          "motifs": [
+            {
+              "shape": "pebble",
+              "color": 1,
+              "count": 5,
+              "size": [
+                4,
+                7
+              ],
+              "min_dist": 22
+            },
+            {
+              "shape": "dot",
+              "color": 2,
+              "count": 5,
+              "size": [
+                2,
+                3
+              ],
+              "min_dist": 16
+            }
+          ],
+          "margin": 6
+        }
+      },
+      "water": {
+        "name": "Water",
+        "palette": [
+          [
+            150,
+            204,
+            232
+          ],
+          [
+            126,
+            186,
+            222
+          ],
+          [
+            222,
+            242,
+            252
+          ]
+        ],
+        "scatter": {
+          "seed": 13,
+          "ss": 4,
+          "motifs": [
+            {
+              "shape": "ripple",
+              "color": 2,
+              "count": 3,
+              "size": [
+                9,
+                12
+              ],
+              "min_dist": 34
+            }
+          ],
+          "margin": 9
+        }
+      },
+      "soil": {
+        "name": "Soil",
+        "palette": [
+          [
+            178,
+            130,
+            94
+          ],
+          [
+            156,
+            110,
+            78
+          ],
+          [
+            198,
+            152,
+            114
+          ]
+        ],
+        "variants": {
+          "SoilTilled": {
+            "palette": [
+              [
+                160,
+                114,
+                82
+              ],
+              [
+                140,
+                98,
+                70
+              ],
+              [
+                180,
+                134,
+                98
+              ]
+            ],
+            "furrows": {
+              "rows": [
+                17,
+                50,
+                83
+              ],
+              "height": 12,
+              "color": [
+                122,
+                84,
+                60
+              ]
+            }
+          },
+          "SoilWatered": {
+            "palette": [
+              [
+                124,
+                88,
+                66
+              ],
+              [
+                108,
+                76,
+                58
+              ],
+              [
+                140,
+                102,
+                78
+              ]
+            ],
+            "furrows": {
+              "rows": [
+                17,
+                50,
+                83
+              ],
+              "height": 12,
+              "color": [
+                92,
+                64,
+                48
+              ]
+            }
+          }
+        },
+        "scatter": {
+          "seed": 14,
+          "ss": 4,
+          "motifs": [
+            {
+              "shape": "pebble",
+              "color": 1,
+              "count": 7,
+              "size": [
+                5,
+                8
+              ],
+              "min_dist": 20
+            },
+            {
+              "shape": "dot",
+              "color": 2,
+              "count": 5,
+              "size": [
+                2,
+                3
+              ],
+              "min_dist": 16
+            }
+          ],
+          "margin": 6
+        }
+      }
+    },
+    "portal": {
+      "base": "Path",
+      "color": [
+        212,
+        170,
+        128
+      ],
+      "scale": 1.0,
+      "center_y": 40
+    },
+    "edges": {
+      "_comment": "가장자리 조각 (blob 47). inset=열린 변에서 안쪽으로 들어가는 px, wobble=흔들림 px, waves=한 변의 물결 수, corner_radius=바깥 모서리 반지름. rim 이 있으면 경계 안쪽 rim px 를 rim_color 로.",
+      "Path": {
+        "inset": 10,
+        "wobble": 2,
+        "waves": 2,
+        "corner_radius": 22
+      },
+      "Water": {
+        "inset": 8,
+        "wobble": 2,
+        "waves": 2,
+        "corner_radius": 26,
+        "rim": 4,
+        "rim_color": [
+          232,
+          247,
+          253
+        ]
+      }
+    },
+    "props": {
+      "_comment": "size 는 게임 px (1 칸 = 100). canvas 기본 256². 발 피벗: 캔버스 아래 4 px 줄의 가운데. 외곽선은 게임 크기에서 village.outline_px (고양이 256 그림의 선 3–4 px 와 같게) 가 되도록 원본 기준 두께를 소품마다 계산한다 (items 의 outline_width 는 쓰지 않는다).",
+      "tree": {
+        "name": "SPR_Tree",
+        "size": {
+          "height": 230
+        },
+        "foliage": {
+          "hue": [
+            70,
+            170
+          ],
+          "min_sat": 0.18,
+          "min_val": 0.3
+        },
+        "seasons": {
+          "Spring": {
+            "leaf": [
+              [
+                146,
+                208,
+                140
+              ],
+              [
+                96,
+                172,
+                110
+              ]
+            ]
+          },
+          "Summer": {
+            "leaf": [
+              [
+                104,
+                180,
+                100
+              ],
+              [
+                66,
+                144,
+                80
+              ]
+            ]
+          },
+          "Autumn": {
+            "leaf": [
+              [
+                246,
+                186,
+                100
+              ],
+              [
+                214,
+                122,
+                70
+              ]
+            ]
+          },
+          "Winter": {
+            "leaf": [
+              [
+                170,
+                200,
+                192
+              ],
+              [
+                128,
+                166,
+                160
+              ]
+            ],
+            "snow": {
+              "depth": 0.38,
+              "waves": 2,
+              "color": [
+                248,
+                251,
+                255
+              ]
+            }
+          }
+        }
+      },
+      "house": {
+        "name": "SPR_House_Pink",
+        "canvas": [
+          432,
+          232
+        ],
+        "size": {
+          "width": 420
+        }
+      },
+      "seed_shop": {
+        "name": "SPR_ShopStall_Seeds",
+        "size": {
+          "height": 150
+        }
+      },
+      "quest_board": {
+        "name": "SPR_QuestBoard_Default",
+        "size": {
+          "height": 110
+        }
+      },
+      "furniture_stall": {
+        "name": "SPR_FurnitureStall_Default",
+        "size": {
+          "height": 110
+        }
+      },
+      "festival_booth": {
+        "name": "SPR_FestivalBooth_Open",
+        "size": {
+          "height": 135
+        }
+      },
+      "festival_booth_closed": {
+        "name": "SPR_FestivalBooth_Closed",
+        "size": {
+          "height": 135
+        }
+      },
+      "shipping_bin": {
+        "name": "SPR_ShippingBin_Closed",
+        "size": {
+          "height": 80
+        }
+      },
+      "bush": {
+        "name": "SPR_Bush",
+        "src": "tree",
+        "crop_top": 0.66,
+        "size": {
+          "height": 85
+        },
+        "foliage": {
+          "hue": [
+            70,
+            170
+          ],
+          "min_sat": 0.18,
+          "min_val": 0.3
+        },
+        "seasons": {
+          "Spring": {
+            "leaf": [
+              [
+                146,
+                208,
+                140
+              ],
+              [
+                96,
+                172,
+                110
+              ]
+            ]
+          },
+          "Summer": {
+            "leaf": [
+              [
+                104,
+                180,
+                100
+              ],
+              [
+                66,
+                144,
+                80
+              ]
+            ]
+          },
+          "Autumn": {
+            "leaf": [
+              [
+                246,
+                186,
+                100
+              ],
+              [
+                214,
+                122,
+                70
+              ]
+            ]
+          },
+          "Winter": {
+            "leaf": [
+              [
+                170,
+                200,
+                192
+              ],
+              [
+                128,
+                166,
+                160
+              ]
+            ],
+            "snow": {
+              "depth": 0.38,
+              "waves": 2,
+              "color": [
+                248,
+                251,
+                255
+              ]
+            }
+          }
+        },
+        "_note": "나무 원본의 잎 덩어리만 (줄기 자름). 걸을 수 있는 칸 바로 아래의 가장자리 나무 자리(출입구 아래 등)에 쓰면 칸을 가리지 않는다"
+      }
+    },
+    "fence": {
+      "_comment": "스크립트로 그리는 울타리 16장 (N E S W 연결). 단위 px (게임 크기). 발 = 캔버스 아래 margin 줄 = 칸 가운데.",
+      "canvas_height": 180,
+      "margin": 4,
+      "post_width": 16,
+      "post_height": 62,
+      "rails": [
+        [
+          44,
+          9
+        ],
+        [
+          22,
+          9
+        ]
+      ],
+      "vrail_width": 10,
+      "outline": 3,
+      "outline_color": [
+        40,
+        30,
+        28
+      ],
+      "post_color": [
+        236,
+        214,
+        176
+      ],
+      "rail_color": [
+        214,
+        184,
+        140
+      ]
+    },
+    "_ground": "땅 무늬(풀·길·물·흙)는 생성하지 않고 tiles.*.scatter 로 그린다. 시험 (S4a): animagine 텍스처 7장(풀 1101·1102, 길 1201, 물 1301·1302, 흙 1401)이 거의 빈 단색 면이나 한 덩어리 그림이 되어 무늬로 쓸 수 없었다.",
+    "outline_px": 3.5
+  }
+}

@@ -1,0 +1,19 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5edce88cc9dc643cd8a978d46358e97b, type: 3}
+  m_Name: SO_CatPoseSet_Kkami
+  m_EditorClassIdentifier: CatGames.Cats::CatGames.Cats.CatPoseSet
+  _stand: {fileID: 21300000, guid: f68a6a3aaadce4476b089a5aee7fae9f, type: 3}
+  _walk: {fileID: 21300000, guid: b0f42384e71334e8399d60c3f429fa01, type: 3}
+  _happy: {fileID: 21300000, guid: 4dedf5d6fbe4345da9040ef018e615b8, type: 3}
+  _sad: {fileID: 21300000, guid: cd2815832ba1a4a6f806addb63e809a1, type: 3}
+  _sleep: {fileID: 21300000, guid: 3db1fb4c7ed964b95922d5ad6ebe94ad, type: 3}

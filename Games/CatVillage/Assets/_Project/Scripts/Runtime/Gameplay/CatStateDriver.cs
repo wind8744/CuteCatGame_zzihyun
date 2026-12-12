@@ -1,0 +1,62 @@
+using UnityEngine;
+using CatGames.Cats;
+
+namespace CatGames.CatVillage.Gameplay
+{
+    /// <summary>
+    /// 이 게임에서 고양이(플레이어, 주민)의 애니메이션 상태를 정한다. 패키지의 CatAnimator 는 게임을 모르고, 상태는 여기서 온다.
+    /// 걷는 중(CatMover 가 켜져 있고 갈 길이 남음)이면 Walk, 아니면 Idle 이다. 잠든 동안(SetAsleep)은 Sleep 이다.
+    /// 잠깐의 상태(대화의 기쁨)는 Cheer 가 한 번만 그린다. 매 프레임의 갱신은 할당하지 않는다.
+    /// </summary>
+    [RequireComponent(typeof(CatMover))]
+    public sealed class CatStateDriver : MonoBehaviour
+    {
+        [SerializeField] private CatAnimator _animator;
+
+        private CatMover _mover;
+        private bool _isAsleep;
+
+        /// <summary>그리는 애니메이터.</summary>
+        public CatAnimator Animator => _animator;
+
+        /// <summary>잠든 상태로 두었으면 true.</summary>
+        public bool IsAsleep => _isAsleep;
+
+        private void Awake()
+        {
+            _mover = GetComponent<CatMover>();
+        }
+
+        private void Update()
+        {
+            _animator.SetState(DecideState());
+        }
+
+        /// <summary>true 면 걷기와 상관없이 잠든 모습이다. false 면 다시 걷기·가만히로 돌아간다. 바로 그림에 반영한다.</summary>
+        public void SetAsleep(bool isAsleep)
+        {
+            _isAsleep = isAsleep;
+            if (isActiveAndEnabled)
+            {
+                _animator.SetState(DecideState());
+            }
+        }
+
+        /// <summary>기쁨을 잠깐 그린다 (대화). 끝나면 걷기·가만히로 돌아간다.</summary>
+        public void Cheer()
+        {
+            _animator.PlayOnce(CatAnimState.Happy);
+        }
+
+        private CatAnimState DecideState()
+        {
+            if (_isAsleep)
+            {
+                return CatAnimState.Sleep;
+            }
+
+            // 서 있는 주민(대화 중)은 갈 길이 남아도 CatMover 가 꺼져 있다.
+            return _mover.isActiveAndEnabled && _mover.IsMoving ? CatAnimState.Walk : CatAnimState.Idle;
+        }
+    }
+}
