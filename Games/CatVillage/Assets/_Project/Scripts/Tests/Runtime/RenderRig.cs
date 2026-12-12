@@ -55,6 +55,12 @@ namespace CatGames.CatVillage.Tests
             _camera.transform.position = new Vector3(center.x, center.y, -CameraDistance);
         }
 
+        /// <summary>그림이 없는 곳에 칠하는 바탕색을 바꾼다.</summary>
+        public void SetBackground(Color background)
+        {
+            _camera.backgroundColor = background;
+        }
+
         /// <summary>화면 세로의 절반(유닛)을 바꾼다.</summary>
         public void Zoom(float orthographicSize)
         {

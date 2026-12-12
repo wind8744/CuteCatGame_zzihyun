@@ -456,7 +456,8 @@ namespace CatGames.CatVillage.Editor
         internal static void BuildTitleScene()
         {
             Scene scene = OpenScene(SceneNames.Title);
-            Sprite catSprite = LoadRequiredAsset<Sprite>(PlaceholderArt.CatSpritePath);
+            // 제목의 고양이는 주인공의 기본 털 선 자세 (새 그림, M10b S3). 임시 플레이어 그림은 S4 에서 지웠다.
+            Sprite catSprite = LoadRequiredAsset<Sprite>(PaintedCats.HeroSpritePath(PaintedCats.DefaultFurId, CatPose.Stand));
             Sprite gearSprite = PlaceholderArt.BuildGearIcon();
             RemoveRoot(scene, "UI_TitleScreen");
             RemoveRoot(scene, "EventSystem");
@@ -472,6 +473,7 @@ namespace CatGames.CatVillage.Editor
 
             Image cat = CreateImage(canvasObject.transform, "Cat", Color.white);
             cat.sprite = catSprite;
+            cat.preserveAspect = true;
             cat.raycastTarget = false;
             Place(cat.rectTransform, new Vector2(0f, 190f), new Vector2(288f, 288f));
 

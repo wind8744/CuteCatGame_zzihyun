@@ -104,8 +104,6 @@ namespace CatGames.CatVillage.Editor
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
             PlaceholderArt.TileSet tiles = PlaceholderArt.BuildTiles();
-            // 임시 플레이어 그림은 M10b S3 부터 쓰지 않는다 (새 그림의 자세 모음을 쓴다). 지우지 않고 남겨 둔다.
-            PlaceholderArt.BuildCatSprite();
             PlaceholderFarming.FarmArt farmArt = PlaceholderFarming.BuildArt();
             PlaceholderResidents.BuildArt();
             PlaceholderSeasons.BuildArt();
@@ -115,6 +113,9 @@ namespace CatGames.CatVillage.Editor
             PlaceholderDecor.BuildArt();
             PlaceholderPets.BuildArt();
             PlaceholderFestival.BuildArt();
+
+            // 바깥 지역의 그림 층이 따르는 표. 임시 타일(계절·축제 포함)과 새 그림의 타일(Build Painted Art)이 모두 있은 뒤, 지역 프리팹보다 먼저 만든다.
+            PaintedRegions.BuildTerrain(tiles);
 
             var definitions = new List<RegionDefinition>();
             for (int i = 0; i < specs.Length; i++)

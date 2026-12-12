@@ -30,6 +30,9 @@ namespace CatGames.CatVillage.Editor
         /// </summary>
         internal const int FeetMarginPixels = 4;
 
+        /// <summary>키 큰 소품의 캔버스 폭의 상한. 집 한 채(칸 넷 + 처마)가 들어간다.</summary>
+        internal const int TallPropMaxWidth = 512;
+
         /// <summary>아틀라스 한 장의 최대 한 변 (§6).</summary>
         internal const int MaxAtlasSize = 2048;
 
@@ -62,6 +65,7 @@ namespace CatGames.CatVillage.Editor
                 case PaintedArtKind.Icon:
                     return TextureImporterFormat.ASTC_4x4;
                 case PaintedArtKind.TallProp:
+                case PaintedArtKind.Fence:
                 case PaintedArtKind.Tile:
                     return TextureImporterFormat.ASTC_6x6;
                 default:
@@ -76,39 +80,68 @@ namespace CatGames.CatVillage.Editor
             renderer.spriteSortPoint = SpriteSortPoint.Pivot;
         }
 
-        /// <summary>종류의 캔버스 크기 (가로, 세로 px).</summary>
-        internal static Vector2Int CanvasSize(PaintedArtKind kind)
+        /// <summary>
+        /// 그 종류에 맞는 캔버스인가. 캐릭터 256², 타일 100², 아이콘 128² 는 크기가 정해져 있고, 키 큰 소품은 높이 256·폭 512 이하의 짝수,
+        /// 울타리 조각은 폭 100·높이 256 이하다. 맞지 않으면 expected 에 규칙을 적는다.
+        /// </summary>
+        internal static bool CanvasFits(PaintedArtKind kind, int width, int height, out string expected)
         {
             switch (kind)
             {
                 case PaintedArtKind.Character:
+                    expected = CharacterCanvas + "×" + CharacterCanvas;
+                    return width == CharacterCanvas && height == CharacterCanvas;
                 case PaintedArtKind.TallProp:
-                    return new Vector2Int(CharacterCanvas, CharacterCanvas);
+                    // 짝수여야 발바닥 가운데가 픽셀 경계에 와서 피벗이 정확히 0.5 다.
+                    expected = "폭 " + TallPropMaxWidth + "·높이 " + CharacterCanvas + " 이하의 짝수";
+                    return width <= TallPropMaxWidth && height <= CharacterCanvas && width % 2 == 0 && height % 2 == 0;
+                case PaintedArtKind.Fence:
+                    expected = "폭 " + TileCanvas + ", 높이 " + CharacterCanvas + " 이하";
+                    return width == TileCanvas && height <= CharacterCanvas;
                 case PaintedArtKind.Tile:
-                    return new Vector2Int(TileCanvas, TileCanvas);
+                    expected = TileCanvas + "×" + TileCanvas;
+                    return width == TileCanvas && height == TileCanvas;
                 case PaintedArtKind.Icon:
-                    return new Vector2Int(IconCanvas, IconCanvas);
+                    expected = IconCanvas + "×" + IconCanvas;
+                    return width == IconCanvas && height == IconCanvas;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(kind), kind, null);
             }
         }
 
-        /// <summary>발바닥으로 서는 그림인가 (캐릭터, 키 큰 소품). 아니면 가운데가 피벗이다.</summary>
+        /// <summary>발바닥으로 서는 그림인가 (캐릭터, 키 큰 소품, 울타리). 아니면 가운데가 피벗이다.</summary>
         internal static bool StandsOnFeet(PaintedArtKind kind)
         {
-            return kind == PaintedArtKind.Character || kind == PaintedArtKind.TallProp;
+            return kind == PaintedArtKind.Character || kind == PaintedArtKind.TallProp || kind == PaintedArtKind.Fence;
         }
 
-        /// <summary>정규화한 피벗 (0..1). 발바닥 가운데 또는 가운데.</summary>
-        internal static Vector2 Pivot(PaintedArtKind kind)
+        /// <summary>
+        /// 보이는 가장 아래 줄(아래에서 센 픽셀)이 그 종류의 규칙에 맞는가. 캐릭터와 키 큰 소품은 정확히 발바닥 줄이고,
+        /// 울타리는 기둥이 땅에 박혀 그 줄 아래까지 내려가도 된다. 서지 않는 그림은 늘 맞다.
+        /// </summary>
+        internal static bool FeetRowFits(PaintedArtKind kind, int lowestVisibleRow)
+        {
+            switch (kind)
+            {
+                case PaintedArtKind.Character:
+                case PaintedArtKind.TallProp:
+                    return lowestVisibleRow == FeetMarginPixels;
+                case PaintedArtKind.Fence:
+                    return lowestVisibleRow >= 0 && lowestVisibleRow <= FeetMarginPixels;
+                default:
+                    return true;
+            }
+        }
+
+        /// <summary>정규화한 피벗 (0..1). 서는 그림은 발바닥 줄의 가로 가운데, 아니면 가운데다. height 는 그림의 세로 픽셀.</summary>
+        internal static Vector2 Pivot(PaintedArtKind kind, int height)
         {
             if (!StandsOnFeet(kind))
             {
                 return new Vector2(0.5f, 0.5f);
             }
 
-            Vector2Int size = CanvasSize(kind);
-            return new Vector2(0.5f, (float)FeetMarginPixels / size.y);
+            return new Vector2(0.5f, (float)FeetMarginPixels / height);
         }
 
         /// <summary>그림 한 장의 들여오기 설정을 정한다. 호출한 쪽이 SaveAndReimport 한다.</summary>
@@ -127,10 +160,11 @@ namespace CatGames.CatVillage.Editor
             // 원본은 아틀라스에 들어가 빌드에 따로 실리지 않는다. 압축은 아틀라스가 한 번만 한다 (두 번 압축하면 선이 더 뭉개진다).
             importer.textureCompression = TextureImporterCompression.Uncompressed;
 
+            importer.GetSourceTextureWidthAndHeight(out int _, out int height);
             var settings = new TextureImporterSettings();
             importer.ReadTextureSettings(settings);
             settings.spriteAlignment = (int)SpriteAlignment.Custom;
-            settings.spritePivot = Pivot(kind);
+            settings.spritePivot = Pivot(kind, height);
 
             // 타일은 칸을 빈틈없이 덮어야 하므로 사각형 그대로 그린다. 나머지는 투명한 곳을 덜 그리게 외곽을 딴다.
             settings.spriteMeshType = kind == PaintedArtKind.Tile ? SpriteMeshType.FullRect : SpriteMeshType.Tight;

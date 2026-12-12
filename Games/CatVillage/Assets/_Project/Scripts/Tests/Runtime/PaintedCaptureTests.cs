@@ -11,12 +11,12 @@ using NUnit.Framework;
 namespace CatGames.CatVillage.Tests
 {
     /// <summary>
-    /// 새 그림의 시안(Trial)과 플레이어 고양이(M10b S3)를 아틀라스로 그린 장면을 PNG 로 남긴다: 타일 이음매, 고양이와 나무·집의 앞뒤 (M10b S2).
+    /// 마을의 새 그림(M10b S4)과 플레이어 고양이(M10b S3)를 아틀라스로 그린 장면을 PNG 로 남긴다: 타일 이음매, 고양이와 나무·집의 앞뒤 (M10b S2).
     /// 사람이 눈으로 확인할 때만 쓴다. 환경 변수 CATVILLAGE_CAPTURE_DIR 이 없으면 건너뛴다.
     /// </summary>
     public sealed class PaintedCaptureTests : SceneTestBase
     {
-        private const string TrialFolder = "Assets/_Project/Art/Painted/Trial/";
+        private const string VillageFolder = "Assets/_Project/Art/Painted/Village/";
         private const string HeroPath = "Assets/_Project/Art/Painted/Cats/Hero/SPR_CatHero_CheeseTabby_Stand.png";
         private const string FileName = "painted_scene_{0}.png";
         private const string FormatsFileName = "painted_formats.txt";
@@ -35,7 +35,7 @@ namespace CatGames.CatVillage.Tests
         private static readonly Vector2 CameraCenter = new Vector2(7.37f, 5.63f);
 
         [UnityTest]
-        public IEnumerator Capture_SavesTrialSceneWhenRequested()
+        public IEnumerator Capture_SavesVillageArtSceneWhenRequested()
         {
             string directory = Environment.GetEnvironmentVariable(PlayModeTestHelpers.CaptureDirectoryVariable);
             if (string.IsNullOrEmpty(directory))
@@ -50,8 +50,8 @@ namespace CatGames.CatVillage.Tests
                 BuildGround(rig);
 
                 // 나무 (5,5) 의 발 바로 위(뒤)에 고양이 하나, 바로 아래(앞)에 하나. 집 (9,6) 의 앞에 하나.
-                Place(rig, TrialFolder + "SPR_TrialTree_Round.png", new Vector2(5.5f, 5.5f));
-                Place(rig, TrialFolder + "SPR_TrialHouse_Cottage.png", new Vector2(9.5f, 6.5f));
+                Place(rig, VillageFolder + "SPR_Tree_Spring.png", new Vector2(5.5f, 5.5f));
+                Place(rig, VillageFolder + "SPR_House_Pink.png", new Vector2(9.5f, 6.5f));
                 Place(rig, HeroPath, new Vector2(5.2f, 5.8f));
                 Place(rig, HeroPath, new Vector2(5.9f, 4.5f));
                 Place(rig, HeroPath, new Vector2(8.7f, 5.5f));
@@ -64,8 +64,8 @@ namespace CatGames.CatVillage.Tests
                     formats.AppendLine(renderer.name + ": " + renderer.sprite.texture.name + " " + renderer.sprite.texture.format);
                 }
 
-                Sprite tileSprite = AssetDatabase.LoadAssetAtPath<Tile>(TrialFolder + "TILE_TrialMeadow.asset").sprite;
-                formats.AppendLine("TILE_TrialMeadow: " + tileSprite.texture.name + " " + tileSprite.texture.format);
+                Sprite tileSprite = AssetDatabase.LoadAssetAtPath<Tile>(VillageFolder + "TILE_GrassSpring.asset").sprite;
+                formats.AppendLine("TILE_GrassSpring: " + tileSprite.texture.name + " " + tileSprite.texture.format);
                 File.WriteAllText(Path.Combine(directory, FormatsFileName), formats.ToString());
 
                 foreach (int pixelsPerUnit in PixelsPerUnit)
@@ -80,9 +80,9 @@ namespace CatGames.CatVillage.Tests
 
         private static void BuildGround(RenderRig rig)
         {
-            var meadow = AssetDatabase.LoadAssetAtPath<Tile>(TrialFolder + "TILE_TrialMeadow.asset");
-            var sand = AssetDatabase.LoadAssetAtPath<Tile>(TrialFolder + "TILE_TrialSand.asset");
-            var pond = AssetDatabase.LoadAssetAtPath<Tile>(TrialFolder + "TILE_TrialPond.asset");
+            var meadow = AssetDatabase.LoadAssetAtPath<Tile>(VillageFolder + "TILE_GrassSpring.asset");
+            var sand = AssetDatabase.LoadAssetAtPath<Tile>(VillageFolder + "TILE_Path.asset");
+            var pond = AssetDatabase.LoadAssetAtPath<Tile>(VillageFolder + "TILE_Water.asset");
             var gridObject = rig.Own(new GameObject("Grid"));
             gridObject.AddComponent<Grid>();
             var tilemapObject = new GameObject("Ground");

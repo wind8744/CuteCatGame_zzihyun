@@ -553,5 +553,960 @@
         "note": "S0 의 I_turnip"
       }
     }
+  },
+  "village": {
+    "_comment": "마을 그림 (M10b S4a). generate.py village <이름|all> 이 원본 1024 를 Art/Village/ 에, make_village.py 가 게임용 PNG 를 Painted/Village/ 에 만든다.",
+    "styles": {
+      "texture": "very simple, flat color, no shading, minimalist, kawaii, pastel colors, round",
+      "prop": "very simple, flat color, no shading, thick outlines, simple lineart, minimalist, 1990s (style), retro artstyle, anime screencap, kawaii, round"
+    },
+    "negative_extra": "people, character, cat, animal, letters, words, sign with text",
+    "items": {
+      "tree": {
+        "seed": 2101,
+        "outline_width": 12,
+        "tags": "no humans, one cute round tree, big fluffy round canopy made of soft round bumps, short thick brown trunk, pastel mint green leaves, front view, centered, isolated, simple background, white background"
+      },
+      "house": {
+        "seed": 2204,
+        "outline_width": 10,
+        "keep_enclosed": true,
+        "tags": "no humans, plain cream wall, small round window, flat color, simple lineart",
+        "negative_extra": "door, doorway, entrance, arch, dark opening",
+        "inpaint": {
+          "base": "house_base",
+          "rects": [
+            [
+              770,
+              470,
+              945,
+              655
+            ]
+          ],
+          "denoise": 0.95,
+          "mask_blur": 6
+        },
+        "tried": [
+          2201,
+          2202,
+          2203
+        ],
+        "note": "시도 2 (2202): 각진 2층 두 채. 시도 3 (2203): 세 채가 잘려 나옴. 시도 4: 시도 1(house_base) 의 문 자리만 벽으로 다시 그린다",
+        "post": {
+          "min_component_ratio": 0.05
+        },
+        "paint_bg": [
+          [
+            1000,
+            628,
+            1070,
+            665
+          ],
+          [
+            100,
+            630,
+            170,
+            665
+          ]
+        ]
+      },
+      "seed_shop": {
+        "seed": 2302,
+        "outline_width": 12,
+        "tags": "no humans, object focus, a tiny cute wooden market stall, whole stall visible, small in the center, short wooden counter, striped pastel green and white awning on two posts, small seed bags and sprout pots on the counter, front view, chibi, centered, isolated, simple background, white background",
+        "tried": [
+          2301
+        ],
+        "note": "시도 1 (2301): 가판대가 화면을 꽉 채워 잘림",
+        "negative_extra": "cropped, out of frame, close-up, interior, room, floor",
+        "holes": [
+          [
+            200,
+            440,
+            840,
+            700
+          ]
+        ]
+      },
+      "furniture_stall": {
+        "seed": 2501,
+        "outline_width": 12,
+        "tags": "no humans, small wooden display table, a tiny round stool, a small lamp and a round cushion on the table, front view, centered, isolated, simple background, white background",
+        "post": {
+          "min_component_ratio": 0.05
+        },
+        "paint_bg": [
+          [
+            447,
+            882,
+            489,
+            913
+          ],
+          [
+            532,
+            882,
+            574,
+            913
+          ]
+        ]
+      },
+      "festival_booth": {
+        "seed": 2602,
+        "outline_width": 12,
+        "tags": "no humans, object focus, a tiny cute wooden festival booth, whole booth visible, small in the center, short wooden counter, pastel pink and white striped awning on two posts, small colorful triangle bunting flags, two round paper lanterns, front view, chibi, centered, isolated, simple background, white background",
+        "tried": [
+          2601
+        ],
+        "note": "시도 1 (2601): 부스가 화면을 꽉 채워 잘림",
+        "negative_extra": "cropped, out of frame, close-up, interior, room, floor",
+        "paint_bg": [
+          [
+            0,
+            926,
+            1024,
+            1024
+          ],
+          [
+            0,
+            860,
+            158,
+            1024
+          ],
+          [
+            912,
+            860,
+            1024,
+            1024
+          ]
+        ],
+        "holes": [
+          [
+            520,
+            540
+          ],
+          [
+            240,
+            500
+          ],
+          [
+            850,
+            500
+          ]
+        ],
+        "post": {
+          "min_component_ratio": 0.05
+        }
+      },
+      "shipping_bin": {
+        "seed": 2703,
+        "outline_width": 12,
+        "tags": "no humans, object focus, a cute small wooden crate, horizontal wooden planks, flat front face, hinged lid on top, straight front view, whole crate visible, small in the center, chibi, isolated, simple background, white background",
+        "tried": [
+          2701,
+          2702
+        ],
+        "note": "시도 1 (2701): 둥근 판을 가까이 그려 잘림. 시도 2 (2702): 기울어진 골판지 상자. 시도 3 (2703) 채택: 나뭇결이 조금 그려졌지만 형태가 맞다",
+        "negative_extra": "cropped, out of frame, close-up, round, barrel, treasure, gold, cardboard, isometric, tilted"
+      },
+      "house_base": {
+        "seed": 2201,
+        "width": 1216,
+        "height": 832,
+        "tags": "no humans, cute small cottage, front view, wide low house, flat front wall, big rounded pink roof, two round windows, cream walls, no door, centered, isolated, simple background, light blue background",
+        "negative_extra": "door, fence, grass, ground, path, tree, flowers",
+        "note": "시도 1. 화풍은 가장 맞았지만 오른쪽에 문이 그려졌다 → house 가 문만 다시 그린다"
+      },
+      "festival_booth_closed": {
+        "seed": 2611,
+        "outline_width": 12,
+        "tags": "no humans, closed festival booth, pastel pink and white striped cloth curtain fully covering the window, curtain closed, simple lineart, flat color",
+        "negative_extra": "bunting, flags, lanterns, open window, dark",
+        "inpaint": {
+          "base": "festival_booth",
+          "rects": [
+            [
+              192,
+              380,
+              900,
+              612
+            ]
+          ],
+          "denoise": 0.95,
+          "mask_blur": 6
+        },
+        "paint_bg": [
+          [
+            0,
+            926,
+            1024,
+            1024
+          ],
+          [
+            0,
+            860,
+            158,
+            1024
+          ],
+          [
+            912,
+            860,
+            1024,
+            1024
+          ]
+        ],
+        "post": {
+          "min_component_ratio": 0.05
+        },
+        "note": "열린 부스(festival_booth)의 창 안을 인페인트(2611)하면 깃발만 지워지고 빈 창이 되어, 그 빈 창의 배경색 픽셀을 make_village 가 줄무늬 커튼으로 칠한다 (stripes)",
+        "stripes": {
+          "rect": [
+            192,
+            392,
+            900,
+            612
+          ],
+          "width": 44,
+          "colors": [
+            [
+              244,
+              176,
+              188
+            ],
+            [
+              252,
+              236,
+              222
+            ]
+          ],
+          "line": 8
+        }
+      },
+      "quest_board_base": {
+        "seed": 2403,
+        "tags": "no humans, object focus, a small rectangular cork board standing on two wooden legs, wooden frame, three small white paper sheets pinned on it, straight front view, whole board visible, small in the center, chibi, isolated, simple background, white background",
+        "negative_extra": "round, circle, cropped, out of frame, close-up, writing, letters",
+        "note": "시도 3. 나무 틀만 그려지고 안이 비었다 → quest_board 가 안쪽만 다시 그린다"
+      },
+      "quest_board": {
+        "seed": 2404,
+        "outline_width": 12,
+        "keep_enclosed": true,
+        "tags": "no humans, light brown cork board, three small white paper notes pinned with round red and blue pins, flat color, simple lineart",
+        "negative_extra": "writing, letters, text, photo",
+        "inpaint": {
+          "base": "quest_board_base",
+          "rects": [
+            [
+              335,
+              240,
+              722,
+              735
+            ]
+          ],
+          "denoise": 0.95,
+          "mask_blur": 6
+        },
+        "tried": [
+          2401,
+          2402,
+          2403
+        ],
+        "note": "시도 1 (2401): 작은 빈 판. 시도 2 (2402): 둥근 액자. 시도 3 (2403): 빈 나무 틀. 시도 4: 시도 3 의 안쪽만 코르크판과 종이로 다시 그린다. 다리 없이 집 벽 앞에 붙는 게시판으로 쓴다. 시도 4 도 거의 빈 판(2404)이라 make_village 가 코르크 색과 종이 셋·압정을 그린다 (decorate)",
+        "decorate": {
+          "recolor": {
+            "rect": [
+              335,
+              245,
+              722,
+              735
+            ],
+            "from": [
+              252,
+              246,
+              206
+            ],
+            "to": [
+              226,
+              192,
+              146
+            ],
+            "tol": 60
+          },
+          "line_width": 8,
+          "notes": [
+            [
+              440,
+              370,
+              150,
+              180,
+              6,
+              [
+                255,
+                253,
+                246
+              ]
+            ],
+            [
+              610,
+              430,
+              140,
+              160,
+              -8,
+              [
+                255,
+                244,
+                214
+              ]
+            ],
+            [
+              490,
+              590,
+              170,
+              150,
+              -3,
+              [
+                236,
+                246,
+                255
+              ]
+            ]
+          ],
+          "pins": [
+            [
+              440,
+              295,
+              17,
+              [
+                238,
+                110,
+                110
+              ]
+            ],
+            [
+              612,
+              362,
+              17,
+              [
+                110,
+                150,
+                230
+              ]
+            ],
+            [
+              490,
+              527,
+              17,
+              [
+                246,
+                206,
+                90
+              ]
+            ]
+          ]
+        }
+      }
+    },
+    "tiles": {
+      "_comment": "땅 무늬. scatter 가 있으면 무늬를 감싸는 평면에 흩뿌려 그린다 (이음매 없음, 결정적). src 가 있으면 생성 원본을 잘라 색을 줄인다. palette 첫 색이 바탕. motif 의 color 는 palette 번호, size·min_dist 는 칸 px (100 = 한 칸).",
+      "grass": {
+        "palette": [
+          [
+            170,
+            216,
+            146
+          ],
+          [
+            146,
+            198,
+            124
+          ],
+          [
+            196,
+            230,
+            168
+          ]
+        ],
+        "seasons": {
+          "Spring": [
+            [
+              170,
+              216,
+              146
+            ],
+            [
+              146,
+              198,
+              124
+            ],
+            [
+              196,
+              230,
+              168
+            ]
+          ],
+          "Summer": [
+            [
+              128,
+              194,
+              116
+            ],
+            [
+              104,
+              174,
+              100
+            ],
+            [
+              156,
+              210,
+              138
+            ]
+          ],
+          "Autumn": [
+            [
+              222,
+              178,
+              104
+            ],
+            [
+              202,
+              152,
+              82
+            ],
+            [
+              238,
+              204,
+              140
+            ]
+          ],
+          "Winter": [
+            [
+              238,
+              243,
+              248
+            ],
+            [
+              214,
+              226,
+              238
+            ],
+            [
+              252,
+              253,
+              255
+            ]
+          ]
+        },
+        "scatter": {
+          "seed": 11,
+          "ss": 4,
+          "motifs": [
+            {
+              "shape": "tuft",
+              "color": 1,
+              "count": 6,
+              "size": [
+                7,
+                10
+              ],
+              "min_dist": 24,
+              "rot": 0.25
+            },
+            {
+              "shape": "dot",
+              "color": 2,
+              "count": 4,
+              "size": [
+                2.5,
+                3.5
+              ],
+              "min_dist": 20
+            }
+          ],
+          "margin": 12,
+          "variants": [
+            21,
+            31
+          ]
+        }
+      },
+      "path": {
+        "name": "Path",
+        "palette": [
+          [
+            234,
+            214,
+            174
+          ],
+          [
+            216,
+            192,
+            150
+          ],
+          [
+            246,
+            232,
+            202
+          ]
+        ],
+        "scatter": {
+          "seed": 12,
+          "ss": 4,
+          "motifs": [
+            {
+              "shape": "pebble",
+              "color": 1,
+              "count": 5,
+              "size": [
+                4,
+                7
+              ],
+              "min_dist": 22
+            },
+            {
+              "shape": "dot",
+              "color": 2,
+              "count": 5,
+              "size": [
+                2,
+                3
+              ],
+              "min_dist": 16
+            }
+          ],
+          "margin": 6
+        }
+      },
+      "water": {
+        "name": "Water",
+        "palette": [
+          [
+            150,
+            204,
+            232
+          ],
+          [
+            126,
+            186,
+            222
+          ],
+          [
+            222,
+            242,
+            252
+          ]
+        ],
+        "scatter": {
+          "seed": 13,
+          "ss": 4,
+          "motifs": [
+            {
+              "shape": "ripple",
+              "color": 2,
+              "count": 3,
+              "size": [
+                9,
+                12
+              ],
+              "min_dist": 34
+            }
+          ],
+          "margin": 9
+        }
+      },
+      "soil": {
+        "name": "Soil",
+        "palette": [
+          [
+            178,
+            130,
+            94
+          ],
+          [
+            156,
+            110,
+            78
+          ],
+          [
+            198,
+            152,
+            114
+          ]
+        ],
+        "variants": {
+          "SoilTilled": {
+            "palette": [
+              [
+                160,
+                114,
+                82
+              ],
+              [
+                140,
+                98,
+                70
+              ],
+              [
+                180,
+                134,
+                98
+              ]
+            ],
+            "furrows": {
+              "rows": [
+                17,
+                50,
+                83
+              ],
+              "height": 12,
+              "color": [
+                122,
+                84,
+                60
+              ]
+            }
+          },
+          "SoilWatered": {
+            "palette": [
+              [
+                124,
+                88,
+                66
+              ],
+              [
+                108,
+                76,
+                58
+              ],
+              [
+                140,
+                102,
+                78
+              ]
+            ],
+            "furrows": {
+              "rows": [
+                17,
+                50,
+                83
+              ],
+              "height": 12,
+              "color": [
+                92,
+                64,
+                48
+              ]
+            }
+          }
+        },
+        "scatter": {
+          "seed": 14,
+          "ss": 4,
+          "motifs": [
+            {
+              "shape": "pebble",
+              "color": 1,
+              "count": 7,
+              "size": [
+                5,
+                8
+              ],
+              "min_dist": 20
+            },
+            {
+              "shape": "dot",
+              "color": 2,
+              "count": 5,
+              "size": [
+                2,
+                3
+              ],
+              "min_dist": 16
+            }
+          ],
+          "margin": 6
+        }
+      }
+    },
+    "portal": {
+      "base": "Path",
+      "color": [
+        212,
+        170,
+        128
+      ],
+      "scale": 1.0,
+      "center_y": 40
+    },
+    "edges": {
+      "_comment": "가장자리 조각 (blob 47). inset=열린 변에서 안쪽으로 들어가는 px, wobble=흔들림 px, waves=한 변의 물결 수, corner_radius=바깥 모서리 반지름. rim 이 있으면 경계 안쪽 rim px 를 rim_color 로.",
+      "Path": {
+        "inset": 10,
+        "wobble": 2,
+        "waves": 2,
+        "corner_radius": 22
+      },
+      "Water": {
+        "inset": 8,
+        "wobble": 2,
+        "waves": 2,
+        "corner_radius": 26,
+        "rim": 4,
+        "rim_color": [
+          232,
+          247,
+          253
+        ]
+      }
+    },
+    "props": {
+      "_comment": "size 는 게임 px (1 칸 = 100). canvas 기본 256². 발 피벗: 캔버스 아래 4 px 줄의 가운데. 외곽선은 게임 크기에서 village.outline_px (고양이 256 그림의 선 3–4 px 와 같게) 가 되도록 원본 기준 두께를 소품마다 계산한다 (items 의 outline_width 는 쓰지 않는다).",
+      "tree": {
+        "name": "SPR_Tree",
+        "size": {
+          "height": 230
+        },
+        "foliage": {
+          "hue": [
+            70,
+            170
+          ],
+          "min_sat": 0.18,
+          "min_val": 0.3
+        },
+        "seasons": {
+          "Spring": {
+            "leaf": [
+              [
+                146,
+                208,
+                140
+              ],
+              [
+                96,
+                172,
+                110
+              ]
+            ]
+          },
+          "Summer": {
+            "leaf": [
+              [
+                104,
+                180,
+                100
+              ],
+              [
+                66,
+                144,
+                80
+              ]
+            ]
+          },
+          "Autumn": {
+            "leaf": [
+              [
+                246,
+                186,
+                100
+              ],
+              [
+                214,
+                122,
+                70
+              ]
+            ]
+          },
+          "Winter": {
+            "leaf": [
+              [
+                170,
+                200,
+                192
+              ],
+              [
+                128,
+                166,
+                160
+              ]
+            ],
+            "snow": {
+              "depth": 0.38,
+              "waves": 2,
+              "color": [
+                248,
+                251,
+                255
+              ]
+            }
+          }
+        }
+      },
+      "house": {
+        "name": "SPR_House_Pink",
+        "canvas": [
+          432,
+          232
+        ],
+        "size": {
+          "width": 420
+        }
+      },
+      "seed_shop": {
+        "name": "SPR_ShopStall_Seeds",
+        "size": {
+          "height": 150
+        }
+      },
+      "quest_board": {
+        "name": "SPR_QuestBoard_Default",
+        "size": {
+          "height": 110
+        }
+      },
+      "furniture_stall": {
+        "name": "SPR_FurnitureStall_Default",
+        "size": {
+          "height": 110
+        }
+      },
+      "festival_booth": {
+        "name": "SPR_FestivalBooth_Open",
+        "size": {
+          "height": 135
+        }
+      },
+      "festival_booth_closed": {
+        "name": "SPR_FestivalBooth_Closed",
+        "size": {
+          "height": 135
+        }
+      },
+      "shipping_bin": {
+        "name": "SPR_ShippingBin_Closed",
+        "size": {
+          "height": 80
+        }
+      },
+      "bush": {
+        "name": "SPR_Bush",
+        "src": "tree",
+        "crop_top": 0.66,
+        "size": {
+          "height": 85
+        },
+        "foliage": {
+          "hue": [
+            70,
+            170
+          ],
+          "min_sat": 0.18,
+          "min_val": 0.3
+        },
+        "seasons": {
+          "Spring": {
+            "leaf": [
+              [
+                146,
+                208,
+                140
+              ],
+              [
+                96,
+                172,
+                110
+              ]
+            ]
+          },
+          "Summer": {
+            "leaf": [
+              [
+                104,
+                180,
+                100
+              ],
+              [
+                66,
+                144,
+                80
+              ]
+            ]
+          },
+          "Autumn": {
+            "leaf": [
+              [
+                246,
+                186,
+                100
+              ],
+              [
+                214,
+                122,
+                70
+              ]
+            ]
+          },
+          "Winter": {
+            "leaf": [
+              [
+                170,
+                200,
+                192
+              ],
+              [
+                128,
+                166,
+                160
+              ]
+            ],
+            "snow": {
+              "depth": 0.38,
+              "waves": 2,
+              "color": [
+                248,
+                251,
+                255
+              ]
+            }
+          }
+        },
+        "_note": "나무 원본의 잎 덩어리만 (줄기 자름). 걸을 수 있는 칸 바로 아래의 가장자리 나무 자리(출입구 아래 등)에 쓰면 칸을 가리지 않는다"
+      }
+    },
+    "fence": {
+      "_comment": "스크립트로 그리는 울타리 16장 (N E S W 연결). 단위 px (게임 크기). 발 = 캔버스 아래 margin 줄 = 칸 가운데.",
+      "canvas_height": 180,
+      "margin": 4,
+      "post_width": 16,
+      "post_height": 62,
+      "rails": [
+        [
+          44,
+          9
+        ],
+        [
+          22,
+          9
+        ]
+      ],
+      "vrail_width": 10,
+      "outline": 3,
+      "outline_color": [
+        40,
+        30,
+        28
+      ],
+      "post_color": [
+        236,
+        214,
+        176
+      ],
+      "rail_color": [
+        214,
+        184,
+        140
+      ]
+    },
+    "_ground": "땅 무늬(풀·길·물·흙)는 생성하지 않고 tiles.*.scatter 로 그린다. 시험 (S4a): animagine 텍스처 7장(풀 1101·1102, 길 1201, 물 1301·1302, 흙 1401)이 거의 빈 단색 면이나 한 덩어리 그림이 되어 무늬로 쓸 수 없었다.",
+    "outline_px": 3.5
   }
 }

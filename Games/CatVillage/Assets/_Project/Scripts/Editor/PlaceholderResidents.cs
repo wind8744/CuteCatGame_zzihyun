@@ -52,7 +52,6 @@ namespace CatGames.CatVillage.Editor
         private const string SpritePrefix = "/SPR_";
         private const string SpriteSuffix = "_Idle.png";
         private const string AssetExtension = ".asset";
-        private const string PlayerArtName = "Player";
 
         // 일과의 시각 (자정부터 센 분).
         private const int Minute0600 = 360;
@@ -222,8 +221,6 @@ namespace CatGames.CatVillage.Editor
                 paintingNames.Add(spec.Id);
             }
 
-            paintings.Add(PlaceholderArt.PaintPlayerCat());
-            paintingNames.Add(PlayerArtName);
             ValidateArt(paintings, paintingNames);
         }
 
@@ -551,7 +548,7 @@ namespace CatGames.CatVillage.Editor
             }
         }
 
-        // 주민끼리, 그리고 플레이어와 그림이 같으면 화면에서 구분되지 않는다.
+        // 주민끼리 그림이 같으면 화면(도감의 얼굴)에서 구분되지 않는다.
         private static void ValidateArt(List<Color32[]> paintings, List<string> names)
         {
             for (int i = 0; i < paintings.Count; i++)
@@ -592,7 +589,7 @@ namespace CatGames.CatVillage.Editor
 
         // ------------------------------------------------------------------ 그림과 데이터
 
-        // 무늬가 없으면 털 색을, 둘째 무늬가 없으면 첫째 무늬 색을 쓴다. 주민은 볼을 칠하지 않는다 (플레이어와 구분된다).
+        // 무늬가 없으면 털 색을, 둘째 무늬가 없으면 첫째 무늬 색을 쓴다. 주민은 볼을 칠하지 않는다.
         private static Color32[] PaintResident(ResidentSpec spec, CatDefinition cat)
         {
             // Color32 에서 온 값이라 왕복이 정확하다.

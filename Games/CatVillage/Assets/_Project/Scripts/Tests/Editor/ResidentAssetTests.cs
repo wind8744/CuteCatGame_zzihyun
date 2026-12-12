@@ -22,7 +22,6 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string CatAssetFolder = "Packages/com.catgames.cats/Runtime/Roster";
         private const string FriendshipSettingsAssetPath = DataFolder + "/SO_FriendshipSettings_Main.asset";
         private const string VillageAssetPath = DataFolder + "/SO_Region_Village.asset";
-        private const string PlayerSpritePath = CatSpritesFolder + "/SPR_Cat_Player.png";
 
         private const string MochiId = "Mochi";
         private const string NabiId = "Nabi";
@@ -252,14 +251,13 @@ namespace CatGames.CatVillage.Editor.Tests
         }
 
         [Test]
-        public void Art_ResidentSprites_ExistAndDifferFromEachOtherAndPlayer()
+        public void Art_ResidentSprites_ExistAndDifferFromEachOther()
         {
             string[] paths =
             {
                 SpritePath(MochiId),
                 SpritePath(NabiId),
                 SpritePath(KkamiId),
-                PlayerSpritePath,
             };
 
             var files = new List<byte[]>();

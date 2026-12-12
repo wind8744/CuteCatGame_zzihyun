@@ -96,6 +96,12 @@ namespace CatGames.CatVillage.Tests
 
             foreach (Tilemap tilemap in Object.FindObjectsByType<Tilemap>())
             {
+                // 바깥 지역의 지형 층은 칸의 뜻만 갖고 그려지지 않는다 (M10b S4). 그리는 층의 텍스처만 센다.
+                if (!tilemap.TryGetComponent(out TilemapRenderer tilemapRenderer) || !tilemapRenderer.enabled)
+                {
+                    continue;
+                }
+
                 int count = tilemap.GetUsedSpritesCount();
                 var used = new Sprite[count];
                 tilemap.GetUsedSpritesNonAlloc(used);

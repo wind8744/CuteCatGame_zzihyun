@@ -107,11 +107,22 @@ namespace CatGames.CatVillage.Editor
             return AtlasFolder + "/" + atlasName + AtlasExtension;
         }
 
-        /// <summary>타일 그림(SPR_Tile_&lt;이름&gt;.png)에서 만드는 TILE_&lt;이름&gt;.asset 의 경로. 그림과 같은 폴더다.</summary>
+        /// <summary>
+        /// 그림에서 만드는 TILE_ 에셋의 경로. 그림과 같은 폴더다. 바닥 타일 SPR_Tile_&lt;이름&gt; 은 TILE_&lt;이름&gt;,
+        /// 타일맵에 서는 소품 SPR_&lt;대상&gt;_&lt;상태&gt; 는 TILE_&lt;대상&gt;_&lt;상태&gt; 다.
+        /// </summary>
         internal static string TilePath(string spritePath)
         {
-            string name = Path.GetFileNameWithoutExtension(spritePath).Substring(TileSpritePrefix.Length);
+            string fileName = Path.GetFileNameWithoutExtension(spritePath);
+            string prefix = fileName.StartsWith(TileSpritePrefix, StringComparison.Ordinal) ? TileSpritePrefix : SpritePrefix;
+            string name = fileName.Substring(prefix.Length);
             return Path.GetDirectoryName(spritePath).Replace('\\', '/') + "/" + TilePrefix + name + ".asset";
+        }
+
+        /// <summary>타일맵에 칸마다 세우는 소품인가 (나무, 집, 좌판, 울타리). 이런 그림에는 TILE_ 에셋을 함께 만든다.</summary>
+        internal static bool StandsOnTilemap(PaintedArtKind kind)
+        {
+            return kind == PaintedArtKind.TallProp || kind == PaintedArtKind.Fence;
         }
 
         // 캔버스 크기와, 서는 그림이면 맨 아래 줄이 발바닥 줄인지 본다. Art/Pipeline 의 규격이 바뀌면 여기서 잡힌다.
@@ -130,16 +141,15 @@ namespace CatGames.CatVillage.Editor
                     throw Invalid(path, "PNG 로 읽을 수 없다");
                 }
 
-                Vector2Int expected = PaintedArtRules.CanvasSize(kind);
-                if (texture.width != expected.x || texture.height != expected.y)
+                if (!PaintedArtRules.CanvasFits(kind, texture.width, texture.height, out string expected))
                 {
-                    throw Invalid(path, kind + " 은 " + expected.x + "×" + expected.y + " 이어야 한다 (지금 " + texture.width + "×" + texture.height + ")");
+                    throw Invalid(path, kind + " 은 " + expected + " 이어야 한다 (지금 " + texture.width + "×" + texture.height + ")");
                 }
 
                 if (PaintedArtRules.StandsOnFeet(kind))
                 {
                     int lowest = LowestVisibleRow(texture.GetPixels32(), texture.width);
-                    if (lowest != PaintedArtRules.FeetMarginPixels)
+                    if (!PaintedArtRules.FeetRowFits(kind, lowest))
                     {
                         throw Invalid(path, "발바닥이 아래에서 " + PaintedArtRules.FeetMarginPixels + " px 줄에 있어야 한다 (지금 " + lowest + "). postprocess.py 로 다듬었는지 본다");
                     }
@@ -202,9 +212,9 @@ namespace CatGames.CatVillage.Editor
                     members.Add(entry.Atlas, list);
                     order.Add(entry.Atlas);
                 }
-                else if (list[0].Kind != entry.Kind)
+                else if (!ShareAtlas(list[0].Kind, entry.Kind))
                 {
-                    throw Invalid(entry.Path, "한 아틀라스에는 한 종류만 넣는다: " + entry.Atlas + " 에 " + list[0].Kind + " 와 " + entry.Kind);
+                    throw Invalid(entry.Path, "한 아틀라스에는 압축이 같은 종류만 넣고, 타일은 타일끼리 넣는다: " + entry.Atlas + " 에 " + list[0].Kind + " 와 " + entry.Kind);
                 }
 
                 list.Add(entry);
@@ -223,10 +233,31 @@ namespace CatGames.CatVillage.Editor
                 {
                     BuildAtlas(atlasName, list);
                     built.Add(AtlasPath(atlasName));
+                    BuildStandingTiles(list);
                 }
             }
 
             DeleteStaleAtlases(built);
+        }
+
+        // 아틀라스 하나는 압축 설정 하나다 (PaintedArtRules.ApplyAtlas). 타일은 Sprite Atlas 가 아니라 시트에 들어간다.
+        private static bool ShareAtlas(PaintedArtKind first, PaintedArtKind other)
+        {
+            bool firstIsTile = first == PaintedArtKind.Tile;
+            bool otherIsTile = other == PaintedArtKind.Tile;
+            return firstIsTile == otherIsTile && PaintedArtRules.IosFormat(first) == PaintedArtRules.IosFormat(other);
+        }
+
+        // 타일맵에 서는 소품은 원본 스프라이트를 가리키는 TILE_ 를 함께 만든다. 아틀라스가 그 스프라이트를 묶어 그린다.
+        private static void BuildStandingTiles(List<ResolvedEntry> list)
+        {
+            foreach (ResolvedEntry entry in list)
+            {
+                if (StandsOnTilemap(entry.Kind))
+                {
+                    BuildTile(entry, LoadRequiredAsset<Sprite>(entry.Path));
+                }
+            }
         }
 
         // 타일은 Sprite Atlas 대신 가장자리를 늘린 시트에 넣는다 (PaintedTileSheet). 시트의 스프라이트로 TILE_ 에셋을 만든다.

@@ -17,7 +17,7 @@ namespace CatGames.CatVillage.Editor.Tests
     /// </summary>
     public sealed class PaintedArtAssetTests
     {
-        private const string PlaceholderCatPath = "Assets/_Project/Art/Sprites/Cats/SPR_Cat_Player.png";
+        private const string PlaceholderTilePath = "Assets/_Project/Art/Sprites/Tiles/SPR_Tile_Grass.png";
         private const int PlaceholderPixelsPerUnit = 16;
         private const float PivotTolerance = 0.0001f;
 
@@ -57,7 +57,7 @@ namespace CatGames.CatVillage.Editor.Tests
                 Assert.IsTrue(importer.alphaIsTransparency, entry.Path);
 
                 var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(entry.Path);
-                Vector2 pivot = PaintedArtRules.Pivot(entry.Kind);
+                Vector2 pivot = PaintedArtRules.Pivot(entry.Kind, (int)sprite.rect.height);
                 Vector2 actual = new Vector2(sprite.pivot.x / sprite.rect.width, sprite.pivot.y / sprite.rect.height);
                 Assert.AreEqual(pivot.x, actual.x, PivotTolerance, entry.Path + " 피벗 x");
                 Assert.AreEqual(pivot.y, actual.y, PivotTolerance, entry.Path + " 피벗 y");
@@ -75,7 +75,7 @@ namespace CatGames.CatVillage.Editor.Tests
                 }
 
                 var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(entry.Path);
-                Assert.AreEqual(PaintedArtRules.CharacterCanvas * 0.5f, sprite.pivot.x, PivotTolerance, entry.Path);
+                Assert.AreEqual(sprite.rect.width * 0.5f, sprite.pivot.x, PivotTolerance, entry.Path);
                 Assert.AreEqual(PaintedArtRules.FeetMarginPixels, sprite.pivot.y, PivotTolerance, entry.Path);
             }
         }
@@ -173,7 +173,7 @@ namespace CatGames.CatVillage.Editor.Tests
         public void PlaceholderArt_AfterPaintedBuild_KeepsPointFilter()
         {
             // 임시 그림은 새 그림이 오기 전까지 함께 쓰인다. 새 규칙이 임시 그림을 바꾸지 않는다.
-            var importer = (TextureImporter)AssetImporter.GetAtPath(PlaceholderCatPath);
+            var importer = (TextureImporter)AssetImporter.GetAtPath(PlaceholderTilePath);
             Assert.AreEqual(FilterMode.Point, importer.filterMode);
             Assert.AreEqual(PlaceholderPixelsPerUnit, importer.spritePixelsPerUnit);
         }

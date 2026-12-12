@@ -4,6 +4,8 @@
   python generate.py pose Hero --fur cheese_tabby --pose stand
   python generate.py face Hero --fur white --expr happy
   python generate.py prop tree
+  python generate.py village tree                     마을 그림 (spec 의 village.items) → Art/Village/tree.png
+  python generate.py village all
   python generate.py cutout --out DIR  → postprocess.py 를 쓴다
 
 환경변수: COMFY_URL (기본 http://127.0.0.1:8188), COMFY_DIR (ComfyUI 폴더. 모델 파일 확인용, 없어도 된다).
@@ -16,10 +18,11 @@ import sys
 import comfy_client as cc
 import comfy_graphs as cg
 import postprocess as pp
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_OUT = os.path.normpath(os.path.join(HERE, "..", "Cats"))
+VILLAGE_OUT = os.path.normpath(os.path.join(HERE, "..", "Village"))
 
 
 def load_spec():
@@ -155,21 +158,55 @@ class Runner:
         g = cg.txt2img(self.common, tags, item["seed"])
         return self._run(g, os.path.join(self.out, "props", f"{name}.png"), f"소품 {name}")
 
+    def village(self, name):
+        """마을 그림 하나. 항목의 style(texture/prop)이 common.style 을 바꾸고 negative_extra 를 더한다.
+        inpaint 가 있으면 다른 항목(base)의 그림에서 rects/ellipses 만 다시 그린다 (닫힌 부스)."""
+        v = self.spec["village"]
+        item = v["items"][name]
+        common = dict(self.common, style=v["styles"][item.get("style", "prop")])
+        extra = ", ".join(x for x in (v.get("negative_extra"), item.get("negative_extra")) if x)
+        if extra:
+            common["negative"] = common["negative"] + ", " + extra
+        dst = os.path.join(self.out, f"{name}.png")
+        inp = item.get("inpaint")
+        if inp:
+            base = self.village(inp["base"])
+            w, h = Image.open(base).size
+            mask_im = Image.new("L", (w, h), 0)
+            d = ImageDraw.Draw(mask_im)
+            for r in inp.get("rects", []):
+                d.rectangle(tuple(r), fill=255)
+            for e in inp.get("ellipses", []):
+                d.ellipse(tuple(e), fill=255)
+            mask = os.path.join(self.out, f"mask_{name}.png")
+            mask_im.filter(ImageFilter.GaussianBlur(inp.get("mask_blur", 8))).convert("RGB").save(mask)
+            base_name = cc.upload_image(base, f"village_{name}_base.png")
+            mask_name = cc.upload_image(mask, f"village_{name}_mask.png")
+            common["face_inpaint"] = dict(common["face_inpaint"], denoise=inp.get("denoise", 0.9))
+            g = cg.face(common, item["tags"], item["seed"], base_name, mask_name)
+        else:
+            g = cg.txt2img(common, item["tags"], item["seed"], item.get("width"), item.get("height"))
+        return self._run(g, dst, f"마을 {name} (시드 {item['seed']})")
+
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("kind", choices=["ref", "pose", "face", "prop"])
+    ap.add_argument("kind", choices=["ref", "pose", "face", "prop", "village"])
     ap.add_argument("name", help="고양이 이름(Hero) 또는 소품 이름(tree)")
     ap.add_argument("--fur", help="털 이름. all 이면 전부")
     ap.add_argument("--pose", help="자세 이름. all 이면 전부")
     ap.add_argument("--expr", help="표정 이름. all 이면 전부")
     ap.add_argument("--base", help="표정을 그릴 바탕 PNG (기본: 기준 그림)")
-    ap.add_argument("--out", default=DEFAULT_OUT, help="원본을 모을 폴더 (기본 Art/Cats)")
+    ap.add_argument("--out", help="원본을 모을 폴더 (기본 Art/Cats, village 는 Art/Village)")
     ap.add_argument("--force", action="store_true")
     ap.add_argument("--comfy-dir", help="ComfyUI 폴더 (기본 환경변수 COMFY_DIR)")
     a = ap.parse_args(argv)
     spec = load_spec()
-    r = Runner(spec, a.out, a.force, a.comfy_dir)
+    r = Runner(spec, a.out or (VILLAGE_OUT if a.kind == "village" else DEFAULT_OUT), a.force, a.comfy_dir)
+    if a.kind == "village":
+        for n in (list(spec["village"]["items"]) if a.name == "all" else a.name.split(",")):
+            r.village(n)
+        return 0
     if a.kind == "prop":
         return r.prop(a.name)
     cat = spec["cats"].get(a.name, {})

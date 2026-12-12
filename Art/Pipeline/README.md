@@ -19,6 +19,7 @@
 | `postprocess.py` | 배경 오리기 → (소품) 외곽선 → 자르기 → 256² 맞춤 → 결정적 PNG |
 | `make_sprites.py` | 고양이 자세 원본 전부 → 스프라이트. 고양이마다 배율 하나 (아래) |
 | `contact_sheet.py` | 여러 PNG 를 이름표 붙여 한 장에 모으는 검토용 |
+| `make_village.py` | 마을 원본 → 땅 타일·가장자리·소품·울타리 PNG, 검수 시트 (아래 "마을") |
 
 ## 단계와 명령
 모든 명령은 이 폴더에서 돌린다. 원본은 `--out` (기본 `Art/Cats`) 아래 `<고양이>/` 에 쌓인다.
@@ -51,6 +52,18 @@ python make_sprites.py Hero Mochi Nabi Kkami --out <Painted/Cats 폴더>   # <ou
 - `sprite.use_fur_name` 이 true(주인공)면 이름에 털이 들어간다 (`SPR_CatHero_CheeseTabby_Walk`).
 - 바닥 그림자와 배경 조각은 부정어(`shadow`, `ground shadow`, `floor` ...)로 막는다. 그래도 남으면 시드만 바꿔 다시 뽑는다.
 - 결정적: 같은 원본이면 같은 바이트.
+
+## 마을 (M10b S4a)
+```bash
+python generate.py village all                      # spec 의 village.items 전부 → Art/Village/<이름>.png (있으면 건너뜀)
+python generate.py village tree,house --force       # 몇 개만 다시
+python make_village.py --sheets <검수 폴더>           # 게임용 PNG → Painted/Village/ (+ Edges/), 검수 시트 4장
+```
+- **땅 무늬는 생성하지 않는다.** animagine 은 텍스처를 그리지 못했다 (7장 시험: 빈 단색 면, 한 덩어리 그림). `village.tiles.*.scatter` 가 무늬(풀 포기, 점, 자갈, 잔물결)를 감싸는 평면(torus)에 흩뿌려 그린다. 무늬는 칸 가장자리에서 `margin` px 안쪽에만 두어 **변형(_B, _C)끼리 아무렇게나 붙여도 이음매가 없다**. 4배로 그려 줄인다. 색은 `palette` (첫 색이 바탕), 풀은 `seasons` 의 팔레트를 같은 무늬에 칠해 계절 넷이 형태가 같다. `src` 를 주면 생성 원본을 잘라 색을 줄이고 반 칸 밀어 섞는 길(`texture_labels`)도 남아 있다.
+- **가장자리 (blob 47).** `village.edges.<땅>` 마다 이웃 8칸 중 같은 땅인 칸의 마스크로 고르는 47장 (`Edges/SPR_Tile_<땅>Edge_<마스크 3자리>.png`). 비트: N 1, NE 2, E 4, SE 8, S 16, SW 32, W 64, NW 128. 대각선 비트는 양옆 직교 이웃이 둘 다 같을 때만 센다 (그 밖에는 0 으로 지운 값이 파일 이름). 열린 변은 `inset` px 들어가고 흔들린다(`wobble`, 칸 끝 `inset+corner_radius` 안은 곧다), 바깥 모서리는 둥글고, 안쪽 모서리는 반지름 `inset` 으로 파낸다. 투명한 테두리로 **아래 층의 풀이 보이므로** 길·물 아래에는 풀 타일이 깔려야 한다 (계절이 바뀌어도 가장자리를 다시 만들 필요가 없다).
+- **소품.** `village.props.<이름>.size` 는 게임 px (100 = 한 칸) 의 높이나 너비, `canvas` 기본 256². 발 피벗 (캔버스 아래 4 px 줄의 가운데). 나무 계절은 `seasons.<계절>.leaf` (밝음→어두움) 로 잎 색만 옮기고 겨울은 `snow` 로 윗부분을 덮는다. 닫힌 부스처럼 한 그림의 일부만 바꾸는 것은 `items.<이름>.inpaint` (`base`, `rects`, `denoise`).
+- **울타리.** 칸 경계에서 픽셀이 정확히 맞아야 해 생성하지 않고 `village.fence` 값으로 그린다. 16장 `SPR_Fence_<연결>` (N E S W 순, 없으면 `Post`). 가로대는 양옆 칸 가운데까지 넓게 그린 뒤 잘라 끝막음 선이 없다. 북쪽 연결은 위 칸 기둥의 발까지 세로 판자를 이 조각이 그린다 (남쪽 조각이 앞이므로).
+- 검수 시트: `all.png` (전부), `seams_3x3.png` (타일마다 3×3) + `seams_3x3_mix_*.png` (풀 변형 섞기), `seasons4.png`, `village_composite.png` (지도를 실제 크기로 흉내 낸 합성, 고양이 몇 마리), `village_night_approx.png` (곱하기로 흉내 낸 밤. 실제 조명은 Unity).
 
 ## spec.json 의 뜻
 - `common.style / quality / negative` 프롬프트 공통 조각. 최종 프롬프트는 `태그, style, quality`.

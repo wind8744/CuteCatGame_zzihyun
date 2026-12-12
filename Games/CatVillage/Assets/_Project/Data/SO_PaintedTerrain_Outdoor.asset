@@ -1,0 +1,66 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 453a7034d6ded428dbf19c00335a13b3, type: 3}
+  m_Name: SO_PaintedTerrain_Outdoor
+  m_EditorClassIdentifier: CatGames.CatVillage::CatGames.CatVillage.Data.PaintedTerrain
+  _rows:
+  - _terrain: {fileID: 11400000, guid: bbdf07ea66b2c44c3a6398792366b842, type: 2}
+    _painted:
+    - {fileID: 11400000, guid: e4d3e3fe13ee7454695e3014d1d68acc, type: 2}
+    - {fileID: 11400000, guid: eb03588ec59b948d1924e6e5262f75da, type: 2}
+    - {fileID: 11400000, guid: 4f6f21c316a844d6a9dd20fb08b6ad6e, type: 2}
+  - _terrain: {fileID: 11400000, guid: e3bc06908457b42f997175055044e459, type: 2}
+    _painted:
+    - {fileID: 11400000, guid: 0ef88cccd574f4e87b4c685fad9eeefa, type: 2}
+    - {fileID: 11400000, guid: db00bcfa7bcd94911b2cccb98066f5f1, type: 2}
+  - _terrain: {fileID: 11400000, guid: a34cd9370850b45c3b9cd5814ae0e2c6, type: 2}
+    _painted:
+    - {fileID: 11400000, guid: e97871492946a42e7a6f194f576c5a1a, type: 2}
+    - {fileID: 11400000, guid: 21dbcabbfe0d844d8aab69fbd5c39c88, type: 2}
+    - {fileID: 11400000, guid: 93d5ca5dae2c4470285ab2d3e07583ef, type: 2}
+  - _terrain: {fileID: 11400000, guid: bf7f97fae91784534a46e7675cca1227, type: 2}
+    _painted:
+    - {fileID: 11400000, guid: f5e63b4edf67e46b98832f7824b202a1, type: 2}
+    - {fileID: 11400000, guid: 7aeae6a6d259243c98458213a83ea0e9, type: 2}
+  - _terrain: {fileID: 11400000, guid: b83b543e539e54ee7bf17acf0f16fae2, type: 2}
+    _painted:
+    - {fileID: 11400000, guid: 6ea799f406706493f9030fe6317fde71, type: 2}
+    - {fileID: 11400000, guid: cc6c6b32fa36a4f2f9d09f2193ef1e8c, type: 2}
+    - {fileID: 11400000, guid: 44ab3a601847548e8adf1bfbaa0fbf8e, type: 2}
+  - _terrain: {fileID: 11400000, guid: d03efe48a3d6540a8b7e9ab8e12abe0b, type: 2}
+    _painted:
+    - {fileID: 11400000, guid: 4d1e47f652e5e449f8663c22f568737e, type: 2}
+    - {fileID: 11400000, guid: 7a038dcad4c9d43c2b86c14553091f26, type: 2}
+  - _terrain: {fileID: 11400000, guid: e00326cfef1d343e99469d94fe893118, type: 2}
+    _painted:
+    - {fileID: 11400000, guid: 0563b7e75947d4faab5b959cf15099c2, type: 2}
+    - {fileID: 11400000, guid: 05d220a0ca96d4c6c9c7f4a183e6e6cb, type: 2}
+    - {fileID: 11400000, guid: acd7c65c720d5408c98c3d966a0cabb7, type: 2}
+  - _terrain: {fileID: 11400000, guid: 9afcf6500f70a466da981a141a8fe618, type: 2}
+    _painted:
+    - {fileID: 11400000, guid: 772ac4e7e5e2643a0bb53b0ef8f9301b, type: 2}
+    - {fileID: 11400000, guid: c6fd3198e4999481f9440be5564acd7c, type: 2}
+  - _terrain: {fileID: 11400000, guid: 5235845291ddb451fb785dd356fd2345, type: 2}
+    _painted:
+    - {fileID: 11400000, guid: 6cf3f2b8274ea4fd4868b4f16485cb41, type: 2}
+  - _terrain: {fileID: 11400000, guid: 4e7c9e5eeea0a4f62a56d875ea7410f2, type: 2}
+    _painted:
+    - {fileID: 11400000, guid: f3875013354984c35804e4151f31e9d0, type: 2}
+  - _terrain: {fileID: 11400000, guid: fcaeaf42ab583407a875abc94852c826, type: 2}
+    _painted:
+    - {fileID: 11400000, guid: 2a9fc96725b724c01a904ae4e2fd5a88, type: 2}
+  - _terrain: {fileID: 11400000, guid: f47cc84eca7914cab9cb9d0dff7263ca, type: 2}
+    _painted:
+    - {fileID: 11400000, guid: 3b403b3a0764a469db07efb4e07a5399, type: 2}
+  - _terrain: {fileID: 11400000, guid: 773f38094ce484569a889f096bbf24db, type: 2}
+    _painted:
+    - {fileID: 11400000, guid: 1532ee3c5ee974cb098e9b1225e3d81a, type: 2}

@@ -30,11 +30,12 @@ def _output(images):
     return _node("PreviewImage", "Output image", {"images": images})
 
 
-def txt2img(common, tags, seed):
-    """기준 그림, 자세 초안, 소품: 프롬프트만으로 한 장."""
+def txt2img(common, tags, seed, width=None, height=None):
+    """기준 그림, 자세 초안, 소품: 프롬프트만으로 한 장. width/height 가 없으면 common["size"] 정사각형."""
     g = _base(common, compose(common, tags))
     size = common["size"]
-    g["4"] = _node("EmptyLatentImage", "Empty latent", {"width": size, "height": size, "batch_size": 1})
+    g["4"] = _node("EmptyLatentImage", "Empty latent",
+                   {"width": width or size, "height": height or size, "batch_size": 1})
     g["5"] = _sampler(common, seed, ["1", 0], ["4", 0], 1.0)
     g["6"] = _node("VAEDecode", "Decode", {"samples": ["5", 0], "vae": ["1", 2]})
     g["7"] = _output(["6", 0])

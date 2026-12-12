@@ -115,7 +115,2383 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: SPR_Tile_TrialMeadow
+      name: SPR_Tile_GrassSpring
+      rect:
+        serializedVersion: 2
+        x: 4
+        y: 652
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4a06ead05c57e8307da9078885a9f761
+      internalID: 410630874
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_GrassSpring_B
+      rect:
+        serializedVersion: 2
+        x: 112
+        y: 652
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 53ee6f9c91909bc8fb84c0d425cf9fce
+      internalID: -1644110183
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_GrassSpring_C
+      rect:
+        serializedVersion: 2
+        x: 220
+        y: 652
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2abde749488ac9711705d2d4375f5f19
+      internalID: 323770392
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_GrassSummer
+      rect:
+        serializedVersion: 2
+        x: 328
+        y: 652
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 29413aefe17013da45fde2e906e5557f
+      internalID: 522280336
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_GrassSummer_B
+      rect:
+        serializedVersion: 2
+        x: 436
+        y: 652
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 079388dbcc25d8c7e18a2a48c3f7e7fa
+      internalID: -1350469610
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_GrassSummer_C
+      rect:
+        serializedVersion: 2
+        x: 544
+        y: 652
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ddb79acace59c618947cddb027e717e7
+      internalID: -1491295798
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_GrassAutumn
+      rect:
+        serializedVersion: 2
+        x: 652
+        y: 652
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d56c7873bb74c035254efc3e6e6026fc
+      internalID: -1329668402
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_GrassAutumn_B
+      rect:
+        serializedVersion: 2
+        x: 760
+        y: 652
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 037e71a3968a9fb82acbc47b5de1260e
+      internalID: -1943254930
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_GrassAutumn_C
+      rect:
+        serializedVersion: 2
+        x: 868
+        y: 652
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a1e6576bc9ca81ce652a3e35c53d68bf
+      internalID: -1680600068
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_GrassWinter
+      rect:
+        serializedVersion: 2
+        x: 976
+        y: 652
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 44973b58641887f8c4ed484fce88e41e
+      internalID: -210034206
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_GrassWinter_B
+      rect:
+        serializedVersion: 2
+        x: 1084
+        y: 652
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a879d4d810a61bf6b913ae6ce059ea05
+      internalID: -2000182782
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_GrassWinter_C
+      rect:
+        serializedVersion: 2
+        x: 1192
+        y: 652
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 358d8b2aa0d78b1d61f4d602e041fc07
+      internalID: -1983170483
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_Path
+      rect:
+        serializedVersion: 2
+        x: 1300
+        y: 652
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 53ae59bf72561527e0b3137fdd952688
+      internalID: -1858759411
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_Water
+      rect:
+        serializedVersion: 2
+        x: 1408
+        y: 652
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: aa3357e767b153b23e56eb0e77cf0b94
+      internalID: -2140257268
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_Portal
+      rect:
+        serializedVersion: 2
+        x: 1516
+        y: 652
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 886af1a81c35d52bb43967eb01e298bc
+      internalID: 609785686
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_PortalPaw
+      rect:
+        serializedVersion: 2
+        x: 1624
+        y: 652
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f976baf069151474da3cd5929c6076f9
+      internalID: 557710773
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_Soil
+      rect:
+        serializedVersion: 2
+        x: 1732
+        y: 652
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 455351502fce1f2eb95fce7fa105e90e
+      internalID: 1741219835
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_SoilTilled
+      rect:
+        serializedVersion: 2
+        x: 1840
+        y: 652
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 38ce3d701dc7afccfb4980ad5b4d73dc
+      internalID: -2131154952
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_SoilWatered
+      rect:
+        serializedVersion: 2
+        x: 4
+        y: 544
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 859a05e68ca07cd639770fed77f7e86f
+      internalID: 75500272
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_PathEdge_000
+      rect:
+        serializedVersion: 2
+        x: 112
+        y: 544
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4e1930979460710b0d4866d694b76b48
+      internalID: -44679268
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_PathEdge_001
+      rect:
+        serializedVersion: 2
+        x: 220
+        y: 544
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d84453364ee5cdd4aad963eb92ce3a82
+      internalID: -925979570
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_PathEdge_004
+      rect:
+        serializedVersion: 2
+        x: 328
+        y: 544
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 25ca8fda0f91fceb3f689a204147d414
+      internalID: -553964807
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_PathEdge_005
+      rect:
+        serializedVersion: 2
+        x: 436
+        y: 544
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1440ff24506cf7acc770e298e947f8c3
+      internalID: -579553830
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_PathEdge_007
+      rect:
+        serializedVersion: 2
+        x: 544
+        y: 544
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a6c469aad8fe2c0d43ad2e69600f398e
+      internalID: 348364077
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_PathEdge_016
+      rect:
+        serializedVersion: 2
+        x: 652
+        y: 544
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6d90c5034984046406912a8fce8d98f9
+      internalID: 1410185942
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_PathEdge_017
+      rect:
+        serializedVersion: 2
+        x: 760
+        y: 544
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6adca92369feff446eff3dcd98f2b0d2
+      internalID: 387008239
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_PathEdge_020
+      rect:
+        serializedVersion: 2
+        x: 868
+        y: 544
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9e85b30eabe9afc2ff3241e544fd99ff
+      internalID: 1530446824
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_PathEdge_021
+      rect:
+        serializedVersion: 2
+        x: 976
+        y: 544
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1e61c95f3a511d798e670195c26c7bec
+      internalID: -832671318
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_PathEdge_023
+      rect:
+        serializedVersion: 2
+        x: 1084
+        y: 544
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: dbc27f23b0628eca04ff20d9d16e9b18
+      internalID: 966089407
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_PathEdge_028
+      rect:
+        serializedVersion: 2
+        x: 1192
+        y: 544
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7615664442bc35517e11a9255a2953b1
+      internalID: -925167295
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_PathEdge_029
+      rect:
+        serializedVersion: 2
+        x: 1300
+        y: 544
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b6d045a6b13ce66cfeb414715e8f5be0
+      internalID: 996632426
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_PathEdge_031
+      rect:
+        serializedVersion: 2
+        x: 1408
+        y: 544
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 96ed33538e10364c19f92a483414266b
+      internalID: 1448937771
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_PathEdge_064
+      rect:
+        serializedVersion: 2
+        x: 1516
+        y: 544
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 330f1e1ddb7aa6e3a137a1415e341eeb
+      internalID: -72385859
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_PathEdge_065
+      rect:
+        serializedVersion: 2
+        x: 1624
+        y: 544
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 561f8cac31a6f0d1924c8c497642a246
+      internalID: -1246102240
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_PathEdge_068
+      rect:
+        serializedVersion: 2
+        x: 1732
+        y: 544
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e43adf6c2ec74cee095df9b9e9563b31
+      internalID: -150832870
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_PathEdge_069
+      rect:
+        serializedVersion: 2
+        x: 1840
+        y: 544
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 26bccb47aa59dce61448727e11ba5f42
+      internalID: -7584884
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_PathEdge_071
+      rect:
+        serializedVersion: 2
+        x: 4
+        y: 436
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3b544093cf25afe4bec0d2479d33bcd9
+      internalID: 1643554029
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_PathEdge_080
+      rect:
+        serializedVersion: 2
+        x: 112
+        y: 436
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a201fe7d7b8277a2360f24687f5f0ebd
+      internalID: -1100560067
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_PathEdge_081
+      rect:
+        serializedVersion: 2
+        x: 220
+        y: 436
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: def513a2be615b4d1e14951879794570
+      internalID: -1932989368
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_PathEdge_084
+      rect:
+        serializedVersion: 2
+        x: 328
+        y: 436
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7803520f12f0a1b20095e47afe27e6bd
+      internalID: 1644060005
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_PathEdge_085
+      rect:
+        serializedVersion: 2
+        x: 436
+        y: 436
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9f069a1e78c5fd5dc3425926c7a64073
+      internalID: 898867250
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_PathEdge_087
+      rect:
+        serializedVersion: 2
+        x: 544
+        y: 436
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5664155fbc2a52d11e9643d05b0e0696
+      internalID: 966593682
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_PathEdge_092
+      rect:
+        serializedVersion: 2
+        x: 652
+        y: 436
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0072e0a93da6be63683bc43a74fffd2c
+      internalID: -1472249286
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_PathEdge_093
+      rect:
+        serializedVersion: 2
+        x: 760
+        y: 436
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2acf1928d9a86f6ce933effdbb6cbf93
+      internalID: -2096180710
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_PathEdge_095
+      rect:
+        serializedVersion: 2
+        x: 868
+        y: 436
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 48b8558f0716234cfd27d2bc7289f49e
+      internalID: -656121464
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_PathEdge_112
+      rect:
+        serializedVersion: 2
+        x: 976
+        y: 436
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c1ac009be17586f79a35c0ad79ea0f6e
+      internalID: 1480980496
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_PathEdge_113
+      rect:
+        serializedVersion: 2
+        x: 1084
+        y: 436
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 71618d48cde499accd71b768da007ebf
+      internalID: 1099465286
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_PathEdge_116
+      rect:
+        serializedVersion: 2
+        x: 1192
+        y: 436
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5d3d80fa820714acc8a590795a986809
+      internalID: 1352691760
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_PathEdge_117
+      rect:
+        serializedVersion: 2
+        x: 1300
+        y: 436
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2c0199e3ffda951914bc2e2b86424853
+      internalID: -31781176
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_PathEdge_119
+      rect:
+        serializedVersion: 2
+        x: 1408
+        y: 436
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6283712d92c6f1a52fc55297eee5ff6a
+      internalID: -1307251141
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_PathEdge_124
+      rect:
+        serializedVersion: 2
+        x: 1516
+        y: 436
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 87af2117f4cd4b666123ba20f3cb364d
+      internalID: -667860890
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_PathEdge_125
+      rect:
+        serializedVersion: 2
+        x: 1624
+        y: 436
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: de685febc5dd277c5ea2dd8c61d6d47f
+      internalID: -672531918
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_PathEdge_127
+      rect:
+        serializedVersion: 2
+        x: 1732
+        y: 436
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c1e89cb2d7909330ffe8178dc27165ea
+      internalID: -122626026
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_PathEdge_193
+      rect:
+        serializedVersion: 2
+        x: 1840
+        y: 436
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6ba0a0c4a708e22bc4bcb50b54bdb42a
+      internalID: -2074015843
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_PathEdge_197
+      rect:
+        serializedVersion: 2
+        x: 4
+        y: 328
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f5ffaa3a5363899d022f00428fb343c6
+      internalID: -389031346
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_PathEdge_199
+      rect:
+        serializedVersion: 2
+        x: 112
+        y: 328
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7a59a44325165867e4cd40137adb1451
+      internalID: 790795448
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_PathEdge_209
+      rect:
+        serializedVersion: 2
+        x: 220
+        y: 328
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2ce7fd3df3b92786a128ecdde9af5e20
+      internalID: 1591580641
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_PathEdge_213
+      rect:
+        serializedVersion: 2
+        x: 328
+        y: 328
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 289f27255e8176471a90dc6c36a26619
+      internalID: 1286792265
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_PathEdge_215
+      rect:
+        serializedVersion: 2
+        x: 436
+        y: 328
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 44205f19fc6e42bfb6a0403f773340b2
+      internalID: 1321746163
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_PathEdge_221
+      rect:
+        serializedVersion: 2
+        x: 544
+        y: 328
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a84eb64049a33b4f27c1ae343ba0ee48
+      internalID: -1038021809
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_PathEdge_223
+      rect:
+        serializedVersion: 2
+        x: 652
+        y: 328
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 05f2aed6bc732e0d2d6a7acc7d705116
+      internalID: -711321666
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_PathEdge_241
+      rect:
+        serializedVersion: 2
+        x: 760
+        y: 328
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 99055a5a634ddd20491261054b62082e
+      internalID: 670923475
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_PathEdge_245
+      rect:
+        serializedVersion: 2
+        x: 868
+        y: 328
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e3cb59208f249582835e1cad65534bae
+      internalID: -2055952592
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_PathEdge_247
+      rect:
+        serializedVersion: 2
+        x: 976
+        y: 328
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f86808f70cd9eac1927d35ae457c0a7f
+      internalID: 2032380514
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_PathEdge_253
+      rect:
+        serializedVersion: 2
+        x: 1084
+        y: 328
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 499fda04f597aaeed1bbca7b548642aa
+      internalID: -1952428321
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_PathEdge_255
+      rect:
+        serializedVersion: 2
+        x: 1192
+        y: 328
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 371fdc8af93778f6169ce78560fb7214
+      internalID: 236969779
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_WaterEdge_000
+      rect:
+        serializedVersion: 2
+        x: 1300
+        y: 328
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3a2ecb86166475e2305fe846ca7c09e5
+      internalID: 289577637
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_WaterEdge_001
+      rect:
+        serializedVersion: 2
+        x: 1408
+        y: 328
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 516be9bd627c3d14eb1169bb5330ee73
+      internalID: 2022240580
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_WaterEdge_004
+      rect:
+        serializedVersion: 2
+        x: 1516
+        y: 328
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ed6281529f3b1aca2953ca9e6669ecbc
+      internalID: -2014207029
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_WaterEdge_005
+      rect:
+        serializedVersion: 2
+        x: 1624
+        y: 328
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5751baaf904ee0e84bf5ed2cf2503587
+      internalID: -967951213
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_WaterEdge_007
+      rect:
+        serializedVersion: 2
+        x: 1732
+        y: 328
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8d8f92b9664e217193dcfeaaa66dc66e
+      internalID: -336269863
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_WaterEdge_016
+      rect:
+        serializedVersion: 2
+        x: 1840
+        y: 328
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e31dd9c35b853800e5b9a7617d240c58
+      internalID: -1569940542
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_WaterEdge_017
+      rect:
+        serializedVersion: 2
+        x: 4
+        y: 220
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ef179ea7864f9df7ca8629cb6c3e1370
+      internalID: -1058060524
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_WaterEdge_020
+      rect:
+        serializedVersion: 2
+        x: 112
+        y: 220
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: fe40f10f4d21c0b87ee06790a1de550b
+      internalID: 2021178470
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_WaterEdge_021
+      rect:
+        serializedVersion: 2
+        x: 220
+        y: 220
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ba6fc1786515c178761eb22599c24e20
+      internalID: -1689491389
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_WaterEdge_023
+      rect:
+        serializedVersion: 2
+        x: 328
+        y: 220
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1256bbd8132d5af4c27f793cbcdb7b86
+      internalID: -511499125
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_WaterEdge_028
+      rect:
+        serializedVersion: 2
+        x: 436
+        y: 220
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0e38db5b335b02d9e56f96d4501ad5a7
+      internalID: 1808704336
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_WaterEdge_029
+      rect:
+        serializedVersion: 2
+        x: 544
+        y: 220
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1efafbc932111be4add1dc7d29db5c35
+      internalID: 1985269550
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_WaterEdge_031
+      rect:
+        serializedVersion: 2
+        x: 652
+        y: 220
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 913963575211b7c5e75cc1ee2cdde14a
+      internalID: 673146180
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_WaterEdge_064
+      rect:
+        serializedVersion: 2
+        x: 760
+        y: 220
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ccee92febf3f9fcafd2852b8521a870b
+      internalID: -1497390607
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_WaterEdge_065
+      rect:
+        serializedVersion: 2
+        x: 868
+        y: 220
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 866dfaa7e189c58cf2a3450b46986fc7
+      internalID: 2091903065
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_WaterEdge_068
+      rect:
+        serializedVersion: 2
+        x: 976
+        y: 220
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: cf5bd94bb2871b229618bc268d352775
+      internalID: -587885326
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_WaterEdge_069
+      rect:
+        serializedVersion: 2
+        x: 1084
+        y: 220
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5eedd3b9619ff3bd94f03024463c9cb3
+      internalID: 740009598
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_WaterEdge_071
+      rect:
+        serializedVersion: 2
+        x: 1192
+        y: 220
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b618a409328cc5780c0cd83259ea4f58
+      internalID: -1482724999
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_WaterEdge_080
+      rect:
+        serializedVersion: 2
+        x: 1300
+        y: 220
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5bb19789134829ead74714bc7dd187bf
+      internalID: 1570062478
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_WaterEdge_081
+      rect:
+        serializedVersion: 2
+        x: 1408
+        y: 220
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 11c0dc8a5f8ef65fcc1a5de3c7e79425
+      internalID: 625223176
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_WaterEdge_084
+      rect:
+        serializedVersion: 2
+        x: 1516
+        y: 220
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: cc3302a5d81e9aa7ac6e7a689556c2e2
+      internalID: -1976389582
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_WaterEdge_085
+      rect:
+        serializedVersion: 2
+        x: 1624
+        y: 220
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: eea52d971407151733507f2d59a66ae5
+      internalID: 6106221
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_WaterEdge_087
+      rect:
+        serializedVersion: 2
+        x: 1732
+        y: 220
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 213511658e1e3714677b5f6b06aeafa0
+      internalID: -832169444
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_WaterEdge_092
+      rect:
+        serializedVersion: 2
+        x: 1840
+        y: 220
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 11c7e2c86582e5277155665911146489
+      internalID: -706998743
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_WaterEdge_093
+      rect:
+        serializedVersion: 2
+        x: 4
+        y: 112
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c188195955f8908b3c424e0c98cdfb6c
+      internalID: -1173144089
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_WaterEdge_095
+      rect:
+        serializedVersion: 2
+        x: 112
+        y: 112
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 342ad4afcbd43fbdccabf48859807626
+      internalID: -1907796318
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_WaterEdge_112
+      rect:
+        serializedVersion: 2
+        x: 220
+        y: 112
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 37dccc186cc4584a1c5ac441b0d512ed
+      internalID: 538647655
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_WaterEdge_113
+      rect:
+        serializedVersion: 2
+        x: 328
+        y: 112
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 19a43b61a61110ebafb2f617cc48a89e
+      internalID: -47901647
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_WaterEdge_116
+      rect:
+        serializedVersion: 2
+        x: 436
+        y: 112
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ab34e5af980f3eac2a5f4c805d0955c7
+      internalID: -1736440660
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_WaterEdge_117
+      rect:
+        serializedVersion: 2
+        x: 544
+        y: 112
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c4d647bfe13201a73a3b293730ccff9f
+      internalID: -956607066
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_WaterEdge_119
+      rect:
+        serializedVersion: 2
+        x: 652
+        y: 112
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: fb4db88dfe978417fc548bba21eadd02
+      internalID: -1804990187
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_WaterEdge_124
+      rect:
+        serializedVersion: 2
+        x: 760
+        y: 112
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: deead8e601e824259ce7c15342e85e9c
+      internalID: -1794163400
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_WaterEdge_125
+      rect:
+        serializedVersion: 2
+        x: 868
+        y: 112
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: fedf74374d03357ac2e3c39c1d136e99
+      internalID: 1175619114
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_WaterEdge_127
+      rect:
+        serializedVersion: 2
+        x: 976
+        y: 112
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e8d8a079e35f2cd7ecf990b8a1b00986
+      internalID: 1341932404
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_WaterEdge_193
+      rect:
+        serializedVersion: 2
+        x: 1084
+        y: 112
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 653d3339a25a5bb706e42eec3136853e
+      internalID: 291563943
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_WaterEdge_197
+      rect:
+        serializedVersion: 2
+        x: 1192
+        y: 112
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b6f81c66a70d89db7606cf40e11ab504
+      internalID: 43165920
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_WaterEdge_199
+      rect:
+        serializedVersion: 2
+        x: 1300
+        y: 112
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c4cd2d6240f56390f07922bc060aa178
+      internalID: -622664085
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_WaterEdge_209
+      rect:
+        serializedVersion: 2
+        x: 1408
+        y: 112
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f3c2b90b571f7ffcb289bafd67ad779f
+      internalID: 419913239
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_WaterEdge_213
+      rect:
+        serializedVersion: 2
+        x: 1516
+        y: 112
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e1aa98c3109a8348200300003aba8a88
+      internalID: -780815450
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_WaterEdge_215
+      rect:
+        serializedVersion: 2
+        x: 1624
+        y: 112
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: eda7081d3f578164f2e822b91884580a
+      internalID: -1325007225
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_WaterEdge_221
+      rect:
+        serializedVersion: 2
+        x: 1732
+        y: 112
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5a2d24971a04d9f713a567c7479ea5df
+      internalID: 2031730761
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_WaterEdge_223
+      rect:
+        serializedVersion: 2
+        x: 1840
+        y: 112
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: fa99c6d3a8a89c647456df1c987ab130
+      internalID: -1930823069
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_WaterEdge_241
       rect:
         serializedVersion: 2
         x: 4
@@ -130,14 +2506,14 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 16def6bfadf95b46d7e8e7409f485d19
-      internalID: 606416839
+      spriteID: 010cf04839367f122c7fcc453066038a
+      internalID: 1719300194
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: SPR_Tile_TrialSand
+      name: SPR_Tile_WaterEdge_245
       rect:
         serializedVersion: 2
         x: 112
@@ -152,14 +2528,14 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 9c872c6f88e471101cb70749835e4337
-      internalID: -1820705472
+      spriteID: 3c59969ea318c6c13394ed3258e0f704
+      internalID: -504886265
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: SPR_Tile_TrialPond
+      name: SPR_Tile_WaterEdge_247
       rect:
         serializedVersion: 2
         x: 220
@@ -174,8 +2550,52 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: dd6537224adcae47efbf4dd54cce096d
-      internalID: -1434730465
+      spriteID: a8fb55ae1183c78f22f414a86c04f61b
+      internalID: -1999891433
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_WaterEdge_253
+      rect:
+        serializedVersion: 2
+        x: 328
+        y: 4
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 09281fb72b58a753e2b38866932c74a6
+      internalID: 799546749
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_WaterEdge_255
+      rect:
+        serializedVersion: 2
+        x: 436
+        y: 4
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7f284fbcbc368f3c2b3d0b5f7d105807
+      internalID: -593651427
       vertices: []
       indices: 
       edges: []
@@ -194,9 +2614,119 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      SPR_Tile_TrialMeadow: 606416839
-      SPR_Tile_TrialPond: -1434730465
-      SPR_Tile_TrialSand: -1820705472
+      SPR_Tile_GrassAutumn: -1329668402
+      SPR_Tile_GrassAutumn_B: -1943254930
+      SPR_Tile_GrassAutumn_C: -1680600068
+      SPR_Tile_GrassSpring: 410630874
+      SPR_Tile_GrassSpring_B: -1644110183
+      SPR_Tile_GrassSpring_C: 323770392
+      SPR_Tile_GrassSummer: 522280336
+      SPR_Tile_GrassSummer_B: -1350469610
+      SPR_Tile_GrassSummer_C: -1491295798
+      SPR_Tile_GrassWinter: -210034206
+      SPR_Tile_GrassWinter_B: -2000182782
+      SPR_Tile_GrassWinter_C: -1983170483
+      SPR_Tile_Path: -1858759411
+      SPR_Tile_PathEdge_000: -44679268
+      SPR_Tile_PathEdge_001: -925979570
+      SPR_Tile_PathEdge_004: -553964807
+      SPR_Tile_PathEdge_005: -579553830
+      SPR_Tile_PathEdge_007: 348364077
+      SPR_Tile_PathEdge_016: 1410185942
+      SPR_Tile_PathEdge_017: 387008239
+      SPR_Tile_PathEdge_020: 1530446824
+      SPR_Tile_PathEdge_021: -832671318
+      SPR_Tile_PathEdge_023: 966089407
+      SPR_Tile_PathEdge_028: -925167295
+      SPR_Tile_PathEdge_029: 996632426
+      SPR_Tile_PathEdge_031: 1448937771
+      SPR_Tile_PathEdge_064: -72385859
+      SPR_Tile_PathEdge_065: -1246102240
+      SPR_Tile_PathEdge_068: -150832870
+      SPR_Tile_PathEdge_069: -7584884
+      SPR_Tile_PathEdge_071: 1643554029
+      SPR_Tile_PathEdge_080: -1100560067
+      SPR_Tile_PathEdge_081: -1932989368
+      SPR_Tile_PathEdge_084: 1644060005
+      SPR_Tile_PathEdge_085: 898867250
+      SPR_Tile_PathEdge_087: 966593682
+      SPR_Tile_PathEdge_092: -1472249286
+      SPR_Tile_PathEdge_093: -2096180710
+      SPR_Tile_PathEdge_095: -656121464
+      SPR_Tile_PathEdge_112: 1480980496
+      SPR_Tile_PathEdge_113: 1099465286
+      SPR_Tile_PathEdge_116: 1352691760
+      SPR_Tile_PathEdge_117: -31781176
+      SPR_Tile_PathEdge_119: -1307251141
+      SPR_Tile_PathEdge_124: -667860890
+      SPR_Tile_PathEdge_125: -672531918
+      SPR_Tile_PathEdge_127: -122626026
+      SPR_Tile_PathEdge_193: -2074015843
+      SPR_Tile_PathEdge_197: -389031346
+      SPR_Tile_PathEdge_199: 790795448
+      SPR_Tile_PathEdge_209: 1591580641
+      SPR_Tile_PathEdge_213: 1286792265
+      SPR_Tile_PathEdge_215: 1321746163
+      SPR_Tile_PathEdge_221: -1038021809
+      SPR_Tile_PathEdge_223: -711321666
+      SPR_Tile_PathEdge_241: 670923475
+      SPR_Tile_PathEdge_245: -2055952592
+      SPR_Tile_PathEdge_247: 2032380514
+      SPR_Tile_PathEdge_253: -1952428321
+      SPR_Tile_PathEdge_255: 236969779
+      SPR_Tile_Portal: 609785686
+      SPR_Tile_PortalPaw: 557710773
+      SPR_Tile_Soil: 1741219835
+      SPR_Tile_SoilTilled: -2131154952
+      SPR_Tile_SoilWatered: 75500272
+      SPR_Tile_Water: -2140257268
+      SPR_Tile_WaterEdge_000: 289577637
+      SPR_Tile_WaterEdge_001: 2022240580
+      SPR_Tile_WaterEdge_004: -2014207029
+      SPR_Tile_WaterEdge_005: -967951213
+      SPR_Tile_WaterEdge_007: -336269863
+      SPR_Tile_WaterEdge_016: -1569940542
+      SPR_Tile_WaterEdge_017: -1058060524
+      SPR_Tile_WaterEdge_020: 2021178470
+      SPR_Tile_WaterEdge_021: -1689491389
+      SPR_Tile_WaterEdge_023: -511499125
+      SPR_Tile_WaterEdge_028: 1808704336
+      SPR_Tile_WaterEdge_029: 1985269550
+      SPR_Tile_WaterEdge_031: 673146180
+      SPR_Tile_WaterEdge_064: -1497390607
+      SPR_Tile_WaterEdge_065: 2091903065
+      SPR_Tile_WaterEdge_068: -587885326
+      SPR_Tile_WaterEdge_069: 740009598
+      SPR_Tile_WaterEdge_071: -1482724999
+      SPR_Tile_WaterEdge_080: 1570062478
+      SPR_Tile_WaterEdge_081: 625223176
+      SPR_Tile_WaterEdge_084: -1976389582
+      SPR_Tile_WaterEdge_085: 6106221
+      SPR_Tile_WaterEdge_087: -832169444
+      SPR_Tile_WaterEdge_092: -706998743
+      SPR_Tile_WaterEdge_093: -1173144089
+      SPR_Tile_WaterEdge_095: -1907796318
+      SPR_Tile_WaterEdge_112: 538647655
+      SPR_Tile_WaterEdge_113: -47901647
+      SPR_Tile_WaterEdge_116: -1736440660
+      SPR_Tile_WaterEdge_117: -956607066
+      SPR_Tile_WaterEdge_119: -1804990187
+      SPR_Tile_WaterEdge_124: -1794163400
+      SPR_Tile_WaterEdge_125: 1175619114
+      SPR_Tile_WaterEdge_127: 1341932404
+      SPR_Tile_WaterEdge_193: 291563943
+      SPR_Tile_WaterEdge_197: 43165920
+      SPR_Tile_WaterEdge_199: -622664085
+      SPR_Tile_WaterEdge_209: 419913239
+      SPR_Tile_WaterEdge_213: -780815450
+      SPR_Tile_WaterEdge_215: -1325007225
+      SPR_Tile_WaterEdge_221: 2031730761
+      SPR_Tile_WaterEdge_223: -1930823069
+      SPR_Tile_WaterEdge_241: 1719300194
+      SPR_Tile_WaterEdge_245: -504886265
+      SPR_Tile_WaterEdge_247: -1999891433
+      SPR_Tile_WaterEdge_253: 799546749
+      SPR_Tile_WaterEdge_255: -593651427
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 
