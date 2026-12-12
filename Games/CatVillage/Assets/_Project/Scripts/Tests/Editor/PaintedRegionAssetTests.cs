@@ -29,6 +29,8 @@ namespace CatGames.CatVillage.Editor.Tests
         private readonly Vector2Int _portal = new Vector2Int(23, 7);
         private readonly Vector2Int _cornerTree = new Vector2Int(0, 0);
         private readonly Vector2Int _treeBelowSoil = new Vector2Int(10, 1);
+        private readonly Vector2Int _treeBelowGrass = new Vector2Int(3, 1);
+        private readonly Vector2Int _treeBehindBush = new Vector2Int(3, 0);
         private readonly Vector2Int _soil = new Vector2Int(9, 3);
         private readonly Vector2Int _booth = new Vector2Int(19, 10);
         private readonly Vector2Int[] _houseAnchors = { new Vector2Int(3, 11), new Vector2Int(17, 11) };
@@ -119,6 +121,10 @@ namespace CatGames.CatVillage.Editor.Tests
             {
                 Assert.AreEqual("TILE_Bush_Spring", tall.GetTile(ToCell(cell)).name, "출입구 아래 " + cell);
             }
+
+            // 바로 위가 걷는 칸이면 덤불이다 (큰 나무면 그 칸의 고양이를 가린다). 그 뒤 줄의 나무는 큰 나무로 남는다.
+            Assert.AreEqual("TILE_Bush_Spring", tall.GetTile(ToCell(_treeBelowGrass)).name);
+            Assert.AreEqual("TILE_Tree_Spring", tall.GetTile(ToCell(_treeBehindBush)).name);
 
             // 집은 덩어리의 왼쪽 위 칸 하나에 놓이고, 발이 아래 줄의 가로 가운데로 옮겨진다.
             foreach (Vector2Int anchor in _houseAnchors)

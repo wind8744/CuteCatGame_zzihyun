@@ -1174,7 +1174,7 @@ namespace CatGames.CatVillage.Editor
             return true;
         }
 
-        private static bool IsWalkableCell(RegionSpec spec, int x, int y)
+        internal static bool IsWalkableCell(RegionSpec spec, int x, int y)
         {
             if (!TryGetSymbol(spec, x, y, out char symbol))
             {

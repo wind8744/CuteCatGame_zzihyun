@@ -27,7 +27,7 @@ namespace CatGames.CatVillage.Tests
         private const float CloseHalfHeight = 1.8f;
         private const int CloseSize = 720;
 
-        // 마을의 나무 (3, 1) 바로 위 풀 칸. 나무의 잎이 이 칸의 고양이를 가린다.
+        // 아래 가장자리 숲 바로 위 풀 칸. 그 아래 (3, 1) 은 덤불이고 (3, 0) 은 큰 나무다 (M10b S4c).
         private readonly Vector2Int _behindTree = new Vector2Int(3, 2);
 
         [UnityTest]
@@ -77,6 +77,13 @@ namespace CatGames.CatVillage.Tests
             Region region = World.CurrentRegion;
             Vector3 center = region.CellToWorld(_behindTree);
             Render(Path.Combine(directory, "village_cat_behind_tree.png"), center, CloseHalfHeight, CloseSize, CloseSize);
+
+            // 아래 가장자리 숲 전체를 같은 배율로 띠 모양으로 찍는다.
+            Bounds bounds = region.WorldBounds;
+            float stripHalfHeight = CloseHalfHeight;
+            int stripWidth = Mathf.RoundToInt(bounds.size.x / (stripHalfHeight * 2f) * CloseSize);
+            var stripCenter = new Vector3(bounds.center.x, center.y, center.z);
+            Render(Path.Combine(directory, "village_bottom_edge.png"), stripCenter, stripHalfHeight, stripWidth, CloseSize);
         }
 
         private static string RequireDirectory()

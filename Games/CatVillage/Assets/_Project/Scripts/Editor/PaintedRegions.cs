@@ -275,12 +275,18 @@ namespace CatGames.CatVillage.Editor
             switch (symbol)
             {
                 case TreeSymbol:
-                    return VillageTile((CoversSomethingAbove(spec, x, y) ? "SPR_Bush_" : "SPR_Tree_") + Season.Spring);
+                    return VillageTile((IsLowTree(spec, x, y) ? "SPR_Bush_" : "SPR_Tree_") + Season.Spring);
                 case FenceSymbol:
                     return VillageTile(FenceName(spec, x, y));
                 default:
                     return null;
             }
+        }
+
+        // 덤불(낮은 나무)로 둘 칸. 바로 위가 걷는 칸이면 큰 나무의 잎이 그 칸의 고양이를 거의 다 가린다 (M10b S4c, 캡처).
+        private static bool IsLowTree(PlaceholderRegions.RegionSpec spec, int x, int y)
+        {
+            return PlaceholderRegions.IsWalkableCell(spec, x, y + 1) || CoversSomethingAbove(spec, x, y);
         }
 
         // 나무의 잎이 덮을 칸(위 두 줄, 옆 한 칸)에 누르는 것(출입구·막힌 길·출하함·가판대 등)이나 밭, 채집 자리가 있는가.
