@@ -33,6 +33,9 @@ namespace CatGames.CatVillage.Editor
         /// <summary>키 큰 소품의 캔버스 폭의 상한. 집 한 채(칸 넷 + 처마)가 들어간다.</summary>
         internal const int TallPropMaxWidth = 512;
 
+        /// <summary>키 큰 소품의 캔버스 높이의 상한. 집 한 채(고양이 키의 두 배쯤)가 들어간다.</summary>
+        internal const int TallPropMaxHeight = 384;
+
         /// <summary>아틀라스 한 장의 최대 한 변 (§6).</summary>
         internal const int MaxAtlasSize = 2048;
 
@@ -81,7 +84,7 @@ namespace CatGames.CatVillage.Editor
         }
 
         /// <summary>
-        /// 그 종류에 맞는 캔버스인가. 캐릭터 256², 타일 100², 아이콘 128² 는 크기가 정해져 있고, 키 큰 소품은 높이 256·폭 512 이하의 짝수,
+        /// 그 종류에 맞는 캔버스인가. 캐릭터 256², 타일 100², 아이콘 128² 는 크기가 정해져 있고, 키 큰 소품은 높이 384·폭 512 이하의 짝수,
         /// 울타리 조각은 폭 100·높이 256 이하다. 맞지 않으면 expected 에 규칙을 적는다.
         /// </summary>
         internal static bool CanvasFits(PaintedArtKind kind, int width, int height, out string expected)
@@ -93,8 +96,8 @@ namespace CatGames.CatVillage.Editor
                     return width == CharacterCanvas && height == CharacterCanvas;
                 case PaintedArtKind.TallProp:
                     // 짝수여야 발바닥 가운데가 픽셀 경계에 와서 피벗이 정확히 0.5 다.
-                    expected = "폭 " + TallPropMaxWidth + "·높이 " + CharacterCanvas + " 이하의 짝수";
-                    return width <= TallPropMaxWidth && height <= CharacterCanvas && width % 2 == 0 && height % 2 == 0;
+                    expected = "폭 " + TallPropMaxWidth + "·높이 " + TallPropMaxHeight + " 이하의 짝수";
+                    return width <= TallPropMaxWidth && height <= TallPropMaxHeight && width % 2 == 0 && height % 2 == 0;
                 case PaintedArtKind.Fence:
                     expected = "폭 " + TileCanvas + ", 높이 " + CharacterCanvas + " 이하";
                     return width == TileCanvas && height <= CharacterCanvas;

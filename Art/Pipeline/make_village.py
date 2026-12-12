@@ -306,7 +306,7 @@ def cut_prop(name, item, post, target=None, outline_px=None):
     if item.get("keep_enclosed"):
         p["enclosed_min_area"] = None
     src = os.path.join(SRC, name + ".png")
-    if item.get("paint_bg") or item.get("stripes") or item.get("decorate"):
+    if item.get("paint_bg") or item.get("stripes") or item.get("decorate") or item.get("grow"):
         import io
         im = Image.open(src).convert("RGB")
         a = np.asarray(im)
@@ -330,6 +330,8 @@ def cut_prop(name, item, post, target=None, outline_px=None):
                 sub[yy:yy + st["line"]][band] = p["outline_color"]
             a[y0:y1, x0:x1] = sub
             im = Image.fromarray(a.astype(np.uint8))
+        if item.get("grow"):
+            im = _grow(im, item["grow"])
         dec = item.get("decorate")
         if dec:
             im = _decorate(im, dec, p["outline_color"])
@@ -356,6 +358,43 @@ def crop_top(rgb, alpha, frac, ow):
     edge = m & ~inner
     rgb[edge] = [24, 20, 20]
     return pp.trim(rgb, alpha)
+
+
+def _grow(im, g):
+    """그림을 위아래로 키운다 (원본 좌표). band [y0, y1] 의 가로줄들을 되풀이해 add 줄을 y1 자리에 끼워 넣는다
+    (세로 줄무늬뿐인 벽을 높인다). windows 의 [x, y] 마다 원본과 같은 모양의 둥근 창(검은 테·흰 테·검은 유리·흰 십자)을
+    그린다. 반지름 등은 window 에 둔다. 원본 창은 처마에 반쯤 가려 있어 베끼지 않고 그린다."""
+    a = np.asarray(im)
+    y0, y1 = g["band"]
+    band = a[y0:y1]
+    reps = -(-g["add"] // len(band))
+    filler = np.concatenate([band] * reps)[:g["add"]]
+    out = Image.fromarray(np.concatenate([a[:y1], filler, a[y1:]]))
+    w = g.get("window", {})
+    r, ring, rim, bar = w.get("r", 56), w.get("ring", 8), w.get("rim", 9), w.get("bar", 7)
+    ss = 4
+    for x, y in g.get("windows", []):
+        n = 2 * r * ss
+        c = n / 2
+        inner = (r - ring - rim) * ss
+        h = bar * ss / 2
+        # 십자가 검은 유리 밖으로 나가지 않게 유리 원으로 자른다
+        glass = Image.new("L", (n, n), 0)
+        ImageDraw.Draw(glass).ellipse((c - inner, c - inner, c + inner, c + inner), fill=255)
+        cross = Image.new("RGBA", (n, n), (0, 0, 0, 0))
+        dc = ImageDraw.Draw(cross)
+        dc.rectangle((c - inner, c - h, c + inner, c + h), fill=(255, 255, 255, 255))
+        dc.rectangle((c - h, c - inner, c + h, c + inner), fill=(255, 255, 255, 255))
+        base = Image.new("RGBA", (n, n), (0, 0, 0, 0))
+        db = ImageDraw.Draw(base)
+        for rad, col in ((r, (20, 20, 20, 255)), (r - ring, (255, 255, 255, 255)), (r - ring - rim, (20, 20, 20, 255))):
+            db.ellipse((c - rad * ss, c - rad * ss, c + rad * ss, c + rad * ss), fill=col)
+        base.paste(cross, (0, 0), Image.composite(cross.getchannel("A"), Image.new("L", (n, n), 0), glass))
+        base = base.resize((2 * r, 2 * r), Image.LANCZOS)
+        out = out.convert("RGBA")
+        out.alpha_composite(base, (x - r, y - r))
+        out = out.convert("RGB")
+    return out
 
 
 def _decorate(im, dec, line):
