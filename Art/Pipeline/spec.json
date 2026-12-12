@@ -114,16 +114,93 @@
           "draft_seed": 101,
           "fur_overrides": {
             "grey_tabby": {
-              "seed": 301
+              "seed": 401,
+              "inpaint": {
+                "ellipses": [
+                  [
+                    288,
+                    580,
+                    420,
+                    732
+                  ]
+                ],
+                "template": "no humans, solo, cat, grey cat, plain grey fur, chibi, very simple face, {face}, walking, side view, cute, light green background",
+                "tags": "grey cheek, small pink nose, tiny closed mouth, :3",
+                "negative_extra": "white muzzle, stripes, muzzle mask, grid, net, teeth, bars, ladder, mouth guard, open mouth, metal",
+                "seed": 33,
+                "denoise": 0.95,
+                "_note": "털 색 태그의 'black stripes, white muzzle' 이 입가에 격자(입마개)를 그려 입가만 회색으로 다시 그린다 (시드 401, 301 모두 같은 결함)"
+              }
             }
           },
           "flip": true
         },
         "happy": {
-          "tags": "jumping, happy, open mouth, closed eyes, smile, arms up",
-          "seed": 101,
+          "tags": "jumping, mid-air, happy, (open mouth:1.2), smile, (pink eye rims:1.2), paws up, legs spread, front view",
+          "seed": 501,
           "silhouette": "draft",
-          "draft_seed": 101
+          "draft_seed": 501,
+          "negative_extra": "closed eyes, ^_^, one eye closed, wink, small eyes",
+          "silhouette_min_component_ratio": 0.25,
+          "fur_overrides": {
+            "cheese_tabby": {
+              "seed": 601,
+              "negative_extra": "closed eyes, ^_^, one eye closed, wink, small eyes, white body, white cat"
+            },
+            "tuxedo": {
+              "seed": 601,
+              "negative_extra": "closed eyes, ^_^, one eye closed, wink, small eyes, white body, white cat, white legs, white tail",
+              "inpaint": {
+                "ellipses": [
+                  [
+                    364,
+                    340,
+                    494,
+                    510
+                  ],
+                  [
+                    526,
+                    330,
+                    656,
+                    500
+                  ]
+                ],
+                "template": "no humans, solo, cat, {coat}, chibi, round head, very simple face, {face}, pink blush, happy, open mouth, cute, light green background",
+                "tags": "(big round black eyes:1.3), black pupils, pink eye rims, white sclera",
+                "seed": 5,
+                "denoise": 1.0,
+                "negative_extra": "pink eyes, pink iris, red eyes, colored iris",
+                "_note": "시드 601 은 털은 검지만 눈동자가 분홍이 되어 눈만 주인공의 검은 눈 + 분홍 테두리로 다시 그린다"
+              }
+            },
+            "grey_tabby": {
+              "seed": 601,
+              "negative_extra": "closed eyes, ^_^, one eye closed, wink, small eyes, white body, white cat, white legs, white tail",
+              "inpaint": {
+                "ellipses": [
+                  [
+                    318,
+                    318,
+                    484,
+                    534
+                  ],
+                  [
+                    522,
+                    312,
+                    684,
+                    514
+                  ]
+                ],
+                "template": "no humans, solo, cat, {coat}, chibi, round head, very simple face, {face}, pink blush, happy, open mouth, cute, light green background",
+                "tags": "(big round black eyes:1.3), black pupils, pink eye rims, white sclera",
+                "seed": 5,
+                "denoise": 1.0,
+                "negative_extra": "pink eyes, pink iris, red eyes, colored iris",
+                "_note": "시드 601 은 회색 몸이 됐지만 눈이 분홍 눈동자에 안경처럼 그려져 눈만 다시 그린다"
+              }
+            }
+          },
+          "scale_adjust": 1.25
         },
         "sad": {
           "tags": "sitting, sad, teary eyes, droopy ears, looking down",
@@ -133,22 +210,26 @@
           "fur_overrides": {
             "cheese_tabby": {
               "seed": 201
-            }
-          }
-        },
-        "sleep": {
-          "tags": "sleeping, curled up, lying, closed eyes",
-          "seed": 101,
-          "silhouette": "draft",
-          "draft_seed": 101,
-          "fur_overrides": {
-            "cheese_tabby": {
-              "seed": 201
             },
-            "grey_tabby": {
+            "tuxedo": {
               "seed": 301
             }
-          }
+          },
+          "scale_adjust": 0.95
+        },
+        "sleep": {
+          "tags": "sleeping, curled up, lying on side, head resting on paws, tail around body, (closed eyes:1.3), sleeping face, peaceful",
+          "seed": 501,
+          "silhouette": "draft",
+          "draft_seed": 501,
+          "fur_overrides": {},
+          "drop_tags": [
+            "big round black eyes",
+            "pink eye rims"
+          ],
+          "negative_extra": "open eyes, pupils, iris, eyeballs, looking at viewer, ball, sphere",
+          "ip_end_at": 0.5,
+          "silhouette_min_component_ratio": 0.25
         }
       },
       "expressions": {
@@ -217,7 +298,8 @@
           "draft_seed": 133,
           "retries": [
             1
-          ]
+          ],
+          "scale_adjust": 0.75
         },
         "sad": {
           "tags": "sitting, sad, teary eyes, droopy ears, looking down",
@@ -226,14 +308,21 @@
           "draft_seed": 33
         },
         "sleep": {
-          "tags": "sleeping, curled up, lying, closed eyes",
-          "seed": 233,
+          "tags": "sleeping, curled up, lying on side, head resting on paws, tail around body, (closed eyes:1.3), sleeping face, peaceful",
+          "seed": 333,
           "silhouette": "draft",
-          "draft_seed": 233,
+          "draft_seed": 333,
           "retries": [
             1,
             2
-          ]
+          ],
+          "drop_tags": [
+            "big round eyes",
+            "light blue eyes"
+          ],
+          "negative_extra": "open eyes, pupils, iris, eyeballs, looking at viewer, ball, sphere",
+          "ip_end_at": 0.5,
+          "silhouette_min_component_ratio": 0.25
         }
       },
       "expressions": {},
@@ -279,7 +368,8 @@
           "retries": [
             1
           ],
-          "flip": true
+          "flip": true,
+          "scale_adjust": 1.25
         },
         "happy": {
           "tags": "jumping, happy, open mouth, closed eyes, smile, arms up",
@@ -295,13 +385,57 @@
           "tags": "sitting, sad, teary eyes, droopy ears, looking down",
           "seed": 33,
           "silhouette": "draft",
-          "draft_seed": 33
+          "draft_seed": 33,
+          "scale_adjust": 1.15
         },
         "sleep": {
           "tags": "sleeping, curled up, lying, closed eyes",
           "seed": 33,
           "silhouette": "draft",
-          "draft_seed": 33
+          "draft_seed": 33,
+          "_note": "S3c: 새 잠 프롬프트(시드 333)는 얼굴만 큰 덩어리가 되어, 몸 모양이 좋은 S3 그림(시드 33)에 감은 눈만 인페인트한다",
+          "inpaint": {
+            "ellipses": [
+              [
+                204,
+                486,
+                294,
+                576
+              ],
+              [
+                384,
+                394,
+                476,
+                486
+              ]
+            ],
+            "template": "no humans, solo, cat, {coat}, chibi, very simple face, {face}, pink blush, sleeping, lying, cute, light green background",
+            "tags": "(closed eyes:1.3), sleeping, eyelashes",
+            "seed": 5,
+            "denoise": 0.55,
+            "negative_extra": "open eyes, green eyes, pupils, iris, eyeballs",
+            "prefill": [
+              253,
+              253,
+              245
+            ],
+            "prefill_arcs": [
+              [
+                220,
+                512,
+                276,
+                548
+              ],
+              [
+                402,
+                422,
+                458,
+                458
+              ]
+            ],
+            "_note2": "흰 칠만 하면 눈이 사라지고(시도 2·3), 칠 없이는 옛 눈이 비쳐(시도 1) 감은 눈 호를 밑그림으로 그린 뒤 낮은 denoise 로 화풍만 입힌다"
+          },
+          "scale_adjust": 1.15
         }
       },
       "expressions": {},
@@ -340,12 +474,13 @@
           "silhouette": "reference"
         },
         "walk": {
-          "tags": "walking, side view, profile, facing right, four legs",
-          "seed": 111,
+          "tags": "walking, side view, profile, facing right, four legs, (one eye visible:1.1)",
+          "seed": 411,
           "silhouette": "draft",
           "draft_seed": 111,
           "retries": [
-            1
+            1,
+            2
           ]
         },
         "happy": {
@@ -365,16 +500,24 @@
           "draft_seed": 111,
           "retries": [
             1
-          ]
+          ],
+          "scale_adjust": 0.92
         },
         "sleep": {
-          "tags": "sleeping, curled up, lying, closed eyes",
-          "seed": 111,
+          "tags": "sleeping, curled up, lying on side, head resting on paws, tail around body, (closed eyes:1.3), sleeping face, peaceful",
+          "seed": 311,
           "silhouette": "draft",
-          "draft_seed": 111,
+          "draft_seed": 311,
           "retries": [
             1
-          ]
+          ],
+          "drop_tags": [
+            "big round eyes",
+            "yellow eyes"
+          ],
+          "negative_extra": "open eyes, pupils, iris, eyeballs, looking at viewer, ball, sphere",
+          "ip_end_at": 0.5,
+          "silhouette_min_component_ratio": 0.25
         }
       },
       "expressions": {},

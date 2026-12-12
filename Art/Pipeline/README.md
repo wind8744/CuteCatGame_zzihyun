@@ -46,6 +46,7 @@ python contact_sheet.py sheet.png Hero/*.png --cols 4          # 검토용 한 �
 python make_sprites.py Hero Mochi Nabi Kkami --out <Painted/Cats 폴더>   # <out>/<이름>/SPR_Cat<이름>[_<털>]_<자세>.png
 ```
 - **고양이마다 배율 하나.** 배율 = `post.stand_height`(160 px) ÷ (`cats.<이름>.sprite.scale_fur` 털의 stand 를 오려 자른 키). 그 고양이의 모든 털·자세에 같은 배율을 쓴다 (주인공은 털 셋 공통, 기준은 cheese_tabby stand). 자세마다 맞춤 배율을 쓰면 걷기와 앉기의 크기가 달라진다. 캔버스에 넘치면 줄이고 `**` 경고를 찍는다.
+- **자세별 보정 `scale_adjust` (S3c).** 배율 하나만 쓰면 자세마다 그림 속 머리:몸 비율이 달라 머리 크기가 어긋난다 (모찌 기쁨은 머리가 서기의 1.3배, 나비 걷기는 0.75배). 게임에서 같은 고양이로 읽히는 데는 몸 키보다 머리 크기가 더 크게 작용하므로, 한 고양이 안에서 머리 너비(양 볼 끝, 수염 뺌)를 서기의 ±10% 안에 두도록 어긋난 장에만 보정 배율을 곱한다. 값은 256² 스프라이트에서 손으로 잰 머리 너비의 비율에서 왔다. 그림을 다시 뽑으면 다시 잰다.
 - `poses.<자세>.flip: true` 는 원본을 좌우로 뒤집는다 (walk 는 오른쪽 보기로 통일. 게임이 flipX 로 뒤집는다).
 - `sprite.use_fur_name` 이 true(주인공)면 이름에 털이 들어간다 (`SPR_CatHero_CheeseTabby_Walk`).
 - 바닥 그림자와 배경 조각은 부정어(`shadow`, `ground shadow`, `floor` ...)로 막는다. 그래도 남으면 시드만 바꿔 다시 뽑는다.
@@ -60,6 +61,14 @@ python make_sprites.py Hero Mochi Nabi Kkami --out <Painted/Cats 폴더>   # <ou
 - `common.face_inpaint` `denoise` 0.85, 얼굴 타원 `mask_ellipse` (x0,y0,x1,y1) 와 번짐 `mask_blur`.
 - `cats.<이름>` `reference`(태그, 시드), `ref_crop`(IP-Adapter 에 넣을 얼굴 영역), `pose_template`/`face_template`(`{coat}`, `{pose}`, `{face}` 자리), `furs`, `poses`, `expressions`. `status: placeholder` 는 값을 채워야 하는 자리표시자.
 - `cats.<이름>.poses.<자세>.silhouette` `draft`(초안 외곽선, `draft_seed`) 또는 `reference`. 시드가 같으면 같은 그림이 나온다.
+- 자세별 덮어쓰기 (S3c, 모두 선택. 주인공은 `fur_overrides.<털>` 에서 `seed`·`scale_adjust`·`flip` 만):
+  - `drop_tags` `pose_template` 에서 뺄 조각 (잠 자세에서 `big round eyes` 같은 눈 태그. 남기면 감은 눈과 싸운다).
+  - `negative_extra` 그 자세에만 더하는 부정어 (잠: `open eyes, pupils ...`, 주인공 기쁨: `closed eyes, ^_^ ...`).
+  - `ip_end_at` IP-Adapter 를 진행의 앞부분에만 건다. 기준 그림의 뜬 눈이 잠 자세의 감은 눈을 덮어쓰던 것을 막는다 (잠 0.5).
+  - `draft_tags` 초안에만 쓰는 자세 태그 (없으면 `tags`).
+  - `silhouette_min_component_ratio` 초안 외곽선에서 가장 큰 덩어리의 이 비율보다 작은 조각(뛰는 초안의 바닥 그림자)을 뺀다.
+  - `inpaint` 자세 그림을 만든 뒤 일부만 다시 그린다: `ellipses`(1024 기준 타원 목록), `tags`(`face_template` 의 `{face}`), `seed`, 선택 `denoise`·`negative_extra`. 이때 자세 그림은 `<털>_<자세>_base.png` 이고 결과가 `<털>_<자세>.png` 다.
+  - `scale_adjust` 스프라이트 배율 보정 (아래 "고양이 스프라이트").
 - `props.items.<이름>` 소품. `outline` 이 true 면 검은 외곽선을 `outline_width`(1024 기준 px) 로 두른다. `keep_enclosed` 는 아래 틈 지우기를 끈다.
 - `post` 후처리 값: 아래.
 

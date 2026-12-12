@@ -16,7 +16,7 @@ import sys
 import comfy_client as cc
 import comfy_graphs as cg
 import postprocess as pp
-from PIL import Image
+from PIL import Image, ImageDraw
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_OUT = os.path.normpath(os.path.join(HERE, "..", "Cats"))
@@ -25,6 +25,23 @@ DEFAULT_OUT = os.path.normpath(os.path.join(HERE, "..", "Cats"))
 def load_spec():
     with open(os.path.join(HERE, "spec.json"), encoding="utf-8") as f:
         return json.load(f)
+
+
+def pose_common(common, p):
+    """자세별 덮어쓰기: negative_extra (부정어 추가), ip_end_at (IP-Adapter 를 진행의 앞부분에만)."""
+    c = dict(common)
+    if p.get("negative_extra"):
+        c["negative"] = common["negative"] + ", " + p["negative_extra"]
+    if "ip_end_at" in p:
+        c["ip_adapter"] = dict(common["ip_adapter"], end_at=p["ip_end_at"])
+    return c
+
+
+def pose_tags(cat, coat, p, pose_tags_text):
+    """pose_template 을 채우고 drop_tags 에 든 조각(예: 잠 자세의 'big round eyes')을 뺀다."""
+    tags = cat["pose_template"].format(coat=coat, pose=pose_tags_text)
+    drop = set(p.get("drop_tags", []))
+    return ", ".join(t for t in (x.strip() for x in tags.split(",")) if t not in drop) if drop else tags
 
 
 class Runner:
@@ -72,22 +89,51 @@ class Runner:
         f, p = cat["furs"][fur], dict(cat["poses"][pose])
         p.update(p.get("fur_overrides", {}).get(fur, {}))  # 다시 뽑기: 털마다 시드만 바꾼다
         ref_name, ref_path = self._upload_ref(name, cat)
+        common = pose_common(self.common, p)
         if p["silhouette"] == "reference":
             sil_src = ref_path
         else:  # 흰 털 기본 프롬프트로 자세 초안을 한 장 만들고 그 외곽선을 쓴다
             white = cat["furs"].get("white", {"coat": "white cat"})["coat"]
-            tags = cat["pose_template"].format(coat=white, pose=p["tags"])
-            sil_src = self._run(cg.txt2img(self.common, tags, p["draft_seed"]),
+            tags = pose_tags(cat, white, p, p.get("draft_tags", p["tags"]))
+            sil_src = self._run(cg.txt2img(common, tags, p["draft_seed"]),
                                 os.path.join(self.out, name, f"draft_{pose}_{p['draft_seed']}.png"), f"{name} 자세 초안 {pose}")
         sc = self.common["silhouette"]
-        sil = pp.silhouette(sil_src, sc["color_distance"], sc["erode_iterations"])
+        sil = pp.silhouette(sil_src, sc["color_distance"], sc["erode_iterations"], p.get("silhouette_min_component_ratio"))
         sil_path = os.path.join(self.out, name, f"sil_{fur}_{pose}.png")
         sil.save(sil_path)
         sil_name = cc.upload_image(sil_path, f"catart_{name}_sil_{fur}_{pose}.png")
-        tags = cat["pose_template"].format(coat=f["coat"], pose=p["tags"])
+        tags = pose_tags(cat, f["coat"], p, p["tags"])
         weight = p.get("ip_weight", f.get("ip_weight", self.common["ip_adapter"]["weight"]))
-        g = cg.pose(self.common, tags, p["seed"], weight, ref_name, sil_name)
-        return self._run(g, os.path.join(self.out, name, f"{fur}_{pose}.png"), f"{name} {fur} {pose} (IP {weight})")
+        g = cg.pose(common, tags, p["seed"], weight, ref_name, sil_name)
+        inp = p.get("inpaint")
+        dst = os.path.join(self.out, name, f"{fur}_{pose}{'_base' if inp else ''}.png")
+        out = self._run(g, dst, f"{name} {fur} {pose} (IP {weight})")
+        if inp:  # 자세 그림의 일부(감은 눈 등)만 다시 그린다. 결과가 <털>_<자세>.png
+            out = self.inpaint(name, cat, f["coat"], fur, pose, out, inp)
+        return out
+
+    def inpaint(self, name, cat, coat, fur, pose, base, inp):
+        """base 그림에서 inp["ellipses"] (1024 기준 타원들) 만 inp["tags"] 로 다시 그리고 나머지는 원본을 붙인다."""
+        fi = self.common["face_inpaint"]
+        mask = os.path.join(self.out, name, f"mask_{fur}_{pose}.png")
+        pp.face_mask(self.common["size"], inp["ellipses"], inp.get("mask_blur", fi["mask_blur"])).save(mask)
+        if inp.get("prefill"):  # 지울 것(뜬 눈)이 다시 비치지 않게 타원을 털 색으로 먼저 칠한다
+            im = Image.open(base).convert("RGB")
+            d = ImageDraw.Draw(im)
+            for e in inp["ellipses"]:
+                d.ellipse(tuple(e), fill=tuple(inp["prefill"]))
+            for a in inp.get("prefill_arcs", []):  # 감은 눈 밑그림: 상자 (x0,y0,x1,y1) 아래쪽 반원 호
+                d.arc(tuple(a), 0, 180, fill=tuple(inp.get("arc_color", [40, 30, 30])), width=inp.get("arc_width", 6))
+            base = os.path.join(self.out, name, f"prefill_{fur}_{pose}.png")
+            im.save(base)
+        base_name = cc.upload_image(base, f"catart_{name}_{fur}_{pose}_base.png")
+        mask_name = cc.upload_image(mask, f"catart_{name}_{fur}_{pose}_mask.png")
+        common = dict(self.common, negative=self.common["negative"] + ", " + inp["negative_extra"]) \
+            if inp.get("negative_extra") else self.common
+        common = dict(common, face_inpaint=dict(fi, denoise=inp.get("denoise", fi["denoise"])))
+        tags = inp.get("template", cat["face_template"]).format(coat=coat, face=inp["tags"])
+        g = cg.face(common, tags, inp["seed"], base_name, mask_name)
+        return self._run(g, os.path.join(self.out, name, f"{fur}_{pose}.png"), f"{name} {fur} {pose} 인페인트")
 
     def face(self, name, fur, expr, base=None):
         cat = self._cat(name)

@@ -29,22 +29,32 @@ def _border(a):
     return np.concatenate([a[0], a[-1], a[:, 0], a[:, -1]])
 
 
-def silhouette(path, color_distance=40, erode_iterations=5):
-    """ControlNet 용 외곽선 그림. 배경을 가장자리에서 번지게 지우고 구멍을 메운 뒤 테두리만 남긴다."""
+def silhouette(path, color_distance=40, erode_iterations=5, min_component_ratio=None):
+    """ControlNet 용 외곽선 그림. 배경을 가장자리에서 번지게 지우고 구멍을 메운 뒤 테두리만 남긴다.
+    min_component_ratio 가 있으면 가장 큰 덩어리의 그 비율보다 작은 조각(초안의 바닥 그림자)을 뺀다."""
     a = _rgb(path)
     bg = np.median(_border(a), axis=0)
     near = np.abs(a - bg).sum(axis=2) < color_distance
     lab, _ = ndimage.label(near)
     border = set(np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))) - {0}
     m = ndimage.binary_fill_holes(~np.isin(lab, list(border)))
+    if min_component_ratio:
+        cl, n = ndimage.label(m)
+        if n > 1:
+            sizes = np.bincount(cl.ravel())
+            sizes[0] = 0
+            m = np.isin(cl, np.nonzero(sizes >= sizes.max() * min_component_ratio)[0])
     edge = m & ~ndimage.binary_erosion(m, iterations=erode_iterations)
     return Image.fromarray((edge * 255).astype(np.uint8)).convert("RGB")
 
 
 def face_mask(size, ellipse, blur):
-    """표정 인페인트용 마스크 (타원 + 가우시안 블러). RGB 로 돌려준다 (LoadImageMask red 채널)."""
+    """표정 인페인트용 마스크 (타원 + 가우시안 블러). RGB 로 돌려준다 (LoadImageMask red 채널).
+    ellipse 는 (x0,y0,x1,y1) 하나 또는 그 목록이다."""
     im = Image.new("L", (size, size), 0)
-    ImageDraw.Draw(im).ellipse(tuple(ellipse), fill=255)
+    ellipses = [ellipse] if isinstance(ellipse[0], (int, float)) else ellipse
+    for e in ellipses:
+        ImageDraw.Draw(im).ellipse(tuple(e), fill=255)
     return im.filter(ImageFilter.GaussianBlur(blur)).convert("RGB")
 
 

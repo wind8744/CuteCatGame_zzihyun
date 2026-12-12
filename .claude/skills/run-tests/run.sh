@@ -21,7 +21,8 @@ if pgrep -fi -- "MacOS/Unity .*-projectpath $PROJ" >/dev/null 2>&1; then
     exit 3
 fi
 
-snapshot() { find "$SAVE_DIR" -type f -exec stat -f '%m %z %N' {} + 2>/dev/null | sort | shasum; }
+# Unity 테스트 러너가 쓰는 TestResults.xml 과 에디터 Analytics(<게임>/Unity/) 는 게임 저장이 아니라서 뺀다.
+snapshot() { find "$SAVE_DIR" -type f ! -name TestResults.xml ! -path '*/Unity/*' -exec stat -f '%m %z %N' {} + 2>/dev/null | sort | shasum; }
 before="$(snapshot)"
 
 args=(-batchmode -projectPath "$PROJ" -runTests -testPlatform "$PLATFORM"

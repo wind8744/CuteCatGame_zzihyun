@@ -3,6 +3,8 @@
 배율 = post.stand_height / (scale_fur 털의 stand 를 오려 자른 키). 그 고양이의 모든 털·자세에 같은 배율을 쓴다
 (자세마다 맞춤 배율을 쓰면 걷기와 앉기의 크기가 달라진다). 캔버스에 넘치면 줄이고 경고한다.
 자세의 `flip: true` 는 원본을 좌우로 뒤집는다 (walk 는 오른쪽 보기로 통일).
+자세의 `scale_adjust` (털마다 fur_overrides 로도) 는 그 배율에 곱하는 보정이다. 자세마다 그림 속 머리와 몸의
+비율이 달라 배율 하나로는 머리 크기가 어긋나는 장만 보정한다 (목표: 한 고양이 안에서 머리 너비 ±10%).
 
   python make_sprites.py Hero Mochi --raw ../Cats --out DIR
 출력 이름: <sprite.prefix>[_<털PascalCase>]_<자세PascalCase>.png"""
@@ -54,14 +56,16 @@ def run(spec, name, raw, out):
             src = os.path.join(raw, name, f"{fur}_{pose}.png")
             if not os.path.exists(src):
                 continue
-            flip = pd.get("fur_overrides", {}).get(fur, {}).get("flip", pd.get("flip", False))
+            fo = pd.get("fur_overrides", {}).get(fur, {})
+            flip = fo.get("flip", pd.get("flip", False))
+            s = scale * fo.get("scale_adjust", pd.get("scale_adjust", 1.0))  # 머리 크기를 stand 에 맞추는 자세별 보정
             rgb, alpha = load(src, p, flip)
             h, w = alpha.shape
             fit = min((p["canvas"] - 2 * p["margin"]) / w, (p["canvas"] - 2 * p["margin"]) / h)
             dst = os.path.join(out, sprite_name(cat, fur, pose) + ".png")
-            pp.save_png(pp.to_canvas(rgb, alpha, p, scale), dst)
-            warn = "  ** 캔버스에 넘쳐 줄임" if fit < scale else ""
-            print(f"{os.path.basename(dst)}  scale={scale:.4f}  px={round(w*scale)}x{round(h*scale)}{warn}")
+            pp.save_png(pp.to_canvas(rgb, alpha, p, s), dst)
+            warn = f"  ** 캔버스에 넘쳐 줄임 (맞춤 {fit:.4f})" if fit < s else ""
+            print(f"{os.path.basename(dst)}  scale={s:.4f}  px={round(w*min(s, fit))}x{round(h*min(s, fit))}{warn}")
     return scale
 
 
