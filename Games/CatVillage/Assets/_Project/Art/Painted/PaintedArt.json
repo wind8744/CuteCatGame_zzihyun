@@ -1,0 +1,11 @@
+{
+  "_sprites": [
+    { "_file": "Trial/SPR_TrialHero_Stand.png", "_kind": "Character", "_atlas": "ATL_Characters" },
+    { "_file": "Trial/SPR_TrialTree_Round.png", "_kind": "TallProp", "_atlas": "ATL_Props" },
+    { "_file": "Trial/SPR_TrialHouse_Cottage.png", "_kind": "TallProp", "_atlas": "ATL_Props" },
+    { "_file": "Trial/SPR_Tile_TrialMeadow.png", "_kind": "Tile", "_atlas": "ATL_Tiles" },
+    { "_file": "Trial/SPR_Tile_TrialSand.png", "_kind": "Tile", "_atlas": "ATL_Tiles" },
+    { "_file": "Trial/SPR_Tile_TrialPond.png", "_kind": "Tile", "_atlas": "ATL_Tiles" },
+    { "_file": "Trial/SPR_TrialIcon_Turnip.png", "_kind": "Icon", "_atlas": "ATL_Icons" }
+  ]
+}

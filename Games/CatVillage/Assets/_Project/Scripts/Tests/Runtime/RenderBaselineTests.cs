@@ -1,0 +1,167 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Text;
+using UnityEngine;
+using UnityEngine.Profiling;
+using UnityEngine.TestTools;
+using UnityEngine.Tilemaps;
+using UnityEngine.UI;
+using NUnit.Framework;
+using TMPro;
+using Object = UnityEngine.Object;
+
+namespace CatGames.CatVillage.Tests
+{
+    /// <summary>
+    /// 마을 한 장면(낮, HUD 포함)의 드로우콜과 텍스처 메모리를 재어 파일로 남긴다 (M10b 그림 교체 전후의 기준선).
+    /// 사람이 수치를 비교할 때만 쓴다. 환경 변수 CATVILLAGE_CAPTURE_DIR 이 없으면 건너뛴다.
+    /// </summary>
+    public sealed class RenderBaselineTests : SceneTestBase
+    {
+        private const string FileName = "render_baseline.txt";
+        private const int NoonDay = 1;
+        private const int NoonMinute = 720;
+
+        // 재기 전에 그리는 프레임 수. 첫 프레임의 셰이더 준비와 지역 생성이 섞이지 않게 몇 번 그린다.
+        private const int WarmupRenders = 3;
+        private const int BytesPerKilobyte = 1024;
+        private const string ProbeFileName = "catvillage_render_baseline_probe.png";
+
+        [UnityTest]
+        public IEnumerator Baseline_WritesVillageDrawCallsAndTextureMemoryWhenRequested()
+        {
+            string directory = Environment.GetEnvironmentVariable(PlayModeTestHelpers.CaptureDirectoryVariable);
+            if (string.IsNullOrEmpty(directory))
+            {
+                Assert.Ignore(PlayModeTestHelpers.CaptureDirectoryVariable + " 환경 변수가 없어 기준선 측정을 건너뛴다");
+            }
+
+            if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null)
+            {
+                Assert.Ignore("그래픽 장치가 없어(-nographics) 그릴 수 없다");
+            }
+
+            Directory.CreateDirectory(directory);
+            yield return LoadGameFrozen();
+            Cycle.SetTime(NoonDay, NoonMinute);
+            yield return null;
+
+            var report = new StringBuilder();
+            report.AppendLine("region " + World.CurrentRegion.name + ", " + PlayModeTestHelpers.CaptureWidth + "x" + PlayModeTestHelpers.CaptureHeight + ", 1일째 12:00");
+
+#if UNITY_EDITOR
+            // 배치 모드에서는 Render 범주의 ProfilerRecorder("Draw Calls Count")가 0 을 돌려준다 (실측). 에디터의 렌더 통계를 읽는다.
+            yield return Measure(report, "world", false);
+            yield return Measure(report, "world + HUD", true);
+#else
+            Assert.Ignore("렌더 통계는 에디터에서만 읽는다");
+#endif
+
+            AppendTextures(report);
+            File.WriteAllText(Path.Combine(directory, FileName), report.ToString());
+            TestContext.WriteLine(report.ToString());
+        }
+
+#if UNITY_EDITOR
+        // Capture 와 같은 길로 몇 번 그린 뒤 마지막 한 번의 통계를 적는다. 배치 모드에는 게임 뷰가 없어 카메라를 직접 그린다.
+        private static IEnumerator Measure(StringBuilder report, string label, bool includeUi)
+        {
+            string path = Path.Combine(Path.GetTempPath(), ProbeFileName);
+            for (int i = 0; i < WarmupRenders; i++)
+            {
+                PlayModeTestHelpers.Capture(path, includeUi);
+                yield return null;
+            }
+
+            report.AppendLine(label + ": draw calls " + UnityEditor.UnityStats.drawCalls + ", setpass " + UnityEditor.UnityStats.setPassCalls
+                + ", triangles " + UnityEditor.UnityStats.triangles);
+            File.Delete(path);
+        }
+#endif
+
+        // 장면이 쓰는 텍스처를 모아 메모리를 더한다. 같은 텍스처(아틀라스)는 한 번만 센다.
+        private static void AppendTextures(StringBuilder report)
+        {
+            var world = new HashSet<Texture>();
+            foreach (SpriteRenderer renderer in Object.FindObjectsByType<SpriteRenderer>())
+            {
+                if (renderer.sprite != null)
+                {
+                    world.Add(renderer.sprite.texture);
+                }
+            }
+
+            foreach (Tilemap tilemap in Object.FindObjectsByType<Tilemap>())
+            {
+                int count = tilemap.GetUsedSpritesCount();
+                var used = new Sprite[count];
+                tilemap.GetUsedSpritesNonAlloc(used);
+                for (int i = 0; i < used.Length; i++)
+                {
+                    if (used[i] != null)
+                    {
+                        world.Add(used[i].texture);
+                    }
+                }
+            }
+
+            var ui = new HashSet<Texture>();
+            foreach (Graphic graphic in Object.FindObjectsByType<Graphic>())
+            {
+                if (graphic is TMP_Text)
+                {
+                    continue;
+                }
+
+                if (graphic.mainTexture != null)
+                {
+                    ui.Add(graphic.mainTexture);
+                }
+            }
+
+            var fonts = new HashSet<Texture>();
+            foreach (TMP_Text text in Object.FindObjectsByType<TMP_Text>())
+            {
+                if (text.font == null)
+                {
+                    continue;
+                }
+
+                foreach (Texture2D atlas in text.font.atlasTextures)
+                {
+                    if (atlas != null)
+                    {
+                        fonts.Add(atlas);
+                    }
+                }
+            }
+
+            AppendGroup(report, "world (sprite·tilemap)", world);
+            AppendGroup(report, "ui (image)", ui);
+            AppendGroup(report, "fonts (TMP atlas)", fonts);
+        }
+
+        private static void AppendGroup(StringBuilder report, string label, HashSet<Texture> textures)
+        {
+            long total = 0L;
+            var sizes = new List<string>();
+            foreach (Texture texture in textures)
+            {
+                long bytes = Profiler.GetRuntimeMemorySizeLong(texture);
+                total += bytes;
+                string format = texture is Texture2D texture2D ? texture2D.format.ToString() : texture.GetType().Name;
+                sizes.Add(texture.name + " " + texture.width + "x" + texture.height + " " + format);
+            }
+
+            sizes.Sort(StringComparer.Ordinal);
+            report.AppendLine(label + ": " + textures.Count + " textures, " + (total / BytesPerKilobyte).ToString(CultureInfo.InvariantCulture) + " KB (editor runtime size)");
+            foreach (string line in sizes)
+            {
+                report.AppendLine("  " + line);
+            }
+        }
+    }
+}
