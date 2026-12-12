@@ -66,3 +66,6 @@ desktop.ini
 # Art 원본의 임시 파일
 Art/**/*.psd~
 Art/**/*.autosave
+
+# Claude Code 의 기계별 설정
+.claude/settings.local.json
