@@ -5,7 +5,7 @@ namespace CatGames.CatVillage.Gameplay
 {
     /// <summary>
     /// 이 게임에서 고양이(플레이어, 주민)의 애니메이션 상태를 정한다. 패키지의 CatAnimator 는 게임을 모르고, 상태는 여기서 온다.
-    /// 걷는 중(CatMover 가 켜져 있고 갈 길이 남음)이면 Walk, 아니면 Idle 이다. 잠든 동안(SetAsleep)은 Sleep 이다.
+    /// 걷는 중(CatMover 가 켜져 있고 갈 길이 남고 칸을 기다리지 않음)이면 Walk, 아니면 Idle 이다. 잠든 동안(SetAsleep)은 Sleep 이다.
     /// 잠깐의 상태(대화의 기쁨)는 Cheer 가 한 번만 그린다. 매 프레임의 갱신은 할당하지 않는다.
     /// </summary>
     [RequireComponent(typeof(CatMover))]
@@ -55,8 +55,8 @@ namespace CatGames.CatVillage.Gameplay
                 return CatAnimState.Sleep;
             }
 
-            // 서 있는 주민(대화 중)은 갈 길이 남아도 CatMover 가 꺼져 있다.
-            return _mover.isActiveAndEnabled && _mover.IsMoving ? CatAnimState.Walk : CatAnimState.Idle;
+            // 서 있는 주민(대화 중)은 갈 길이 남아도 CatMover 가 꺼져 있다. 칸이 비기를 기다리는 주민(IsHeld)도 서 있다.
+            return _mover.isActiveAndEnabled && _mover.IsMoving && !_mover.IsHeld ? CatAnimState.Walk : CatAnimState.Idle;
         }
     }
 }

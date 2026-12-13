@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace CatGames.CatVillage.Data
 {
-    /// <summary>하루와 무관한 수치: 주기 저장 간격, 가방 칸 수, 안내가 떠 있는 시간, 재화의 상한, 누르고 걷기의 문턱, 밭 끌기의 예약.</summary>
+    /// <summary>하루와 무관한 수치: 주기 저장 간격, 가방 칸 수, 안내가 떠 있는 시간, 재화의 상한, 누르고 걷기의 문턱, 밭 끌기의 예약, 칸이 비기를 기다리는 시간.</summary>
     [CreateAssetMenu(fileName = "SO_GameSettings_New", menuName = "CatGames/CatVillage/Game Settings")]
     public sealed class GameSettings : ScriptableObject
     {
@@ -14,6 +14,7 @@ namespace CatGames.CatVillage.Data
         [SerializeField, Range(0.005f, 0.2f)] private float _holdWalkSlop = 0.04f;
         [SerializeField, Min(1)] private int _farmDragMaxCells = 24;
         [SerializeField, Min(0f)] private float _farmTaskSeconds = 0.2f;
+        [SerializeField, Min(0f)] private float _cellWaitSeconds = 0.6f;
 
         /// <summary>Game 씬에서 주기 저장 사이의 실제 시간 (초).</summary>
         public float AutoSaveSeconds => _autoSaveSeconds;
@@ -38,5 +39,10 @@ namespace CatGames.CatVillage.Data
 
         /// <summary>예약한 밭일 하나를 마친 뒤 다음 칸의 일을 시작하기까지의 시간 (게임 시간, 초). 고양이가 일하는 장면이 한 칸씩 보이게 한다.</summary>
         public float FarmTaskSeconds => _farmTaskSeconds;
+
+        /// <summary>
+        /// 걷는 주민의 다음 칸이 차 있을 때 그 자리에서 기다리는 시간 (게임 시간, 초). 지나면 차 있는 칸을 피해 길을 다시 찾고, 그래도 없으면 지나간다.
+        /// </summary>
+        public float CellWaitSeconds => _cellWaitSeconds;
     }
 }

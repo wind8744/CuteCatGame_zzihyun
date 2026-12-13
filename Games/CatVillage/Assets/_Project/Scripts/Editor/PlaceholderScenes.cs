@@ -643,6 +643,7 @@ namespace CatGames.CatVillage.Editor
             var worldController = worldObject.AddComponent<WorldController>();
             var autoSave = worldObject.AddComponent<AutoSave>();
             var scenery = worldObject.AddComponent<SeasonScenery>();
+            var traffic = worldObject.AddComponent<CellTraffic>();
 
             var dayObject = new GameObject("DayCycle");
             var dayCycle = dayObject.AddComponent<DayCycle>();
@@ -918,6 +919,18 @@ namespace CatGames.CatVillage.Editor
             SetObject(residentController, "_inventory", inventory);
             SetObject(residentController, "_dialogue", dialogue);
             SetObjectArray(residentController, "_residents", residents);
+
+            // 고양이끼리 겹치지 않게: 플레이어와 주민의 칸을 예약에 적고 주민의 걸음이 묻는 문이 된다.
+            var walkers = new List<Object>();
+            for (int i = 0; i < residents.Count; i++)
+            {
+                walkers.Add(((Resident)residents[i]).GetComponent<CatMover>());
+            }
+
+            SetObject(traffic, "_world", worldController);
+            SetObject(traffic, "_player", player.GetComponent<CatMover>());
+            SetObject(traffic, "_settings", gameSettings);
+            SetObjectArray(traffic, "_walkers", walkers);
 
             SetObject(fishing, "_settings", wildSettings);
             SetObject(fishing, "_seasons", seasons);

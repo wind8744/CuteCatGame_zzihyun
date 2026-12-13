@@ -20,3 +20,4 @@ MonoBehaviour:
   _holdWalkSlop: 0.04
   _farmDragMaxCells: 24
   _farmTaskSeconds: 0.2
+  _cellWaitSeconds: 0.6

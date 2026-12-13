@@ -211,3 +211,51 @@ Unity 는 한 번에 하나다. SA 는 Unity 없이 나란히 한다.
   - `FarmFieldTests` 판정표: 맨흙+빈손/씨앗/물뿌리개 → 갈기, 갈린 빈 흙+물뿌리개 → 없음, 심은 칸+빈손/씨앗 → 물.
 - 본 캡처 `m10c-farm-drag-marks.png`: 고양이 (4, 9), 첫 칸 (5, 10) 이 갈렸고, 아랫줄 셋은 오른쪽을, 꺾은 칸은 위를, 돌아온 칸은 왼쪽을 보는 발자국이다. 다음 칸이 더 밝다. 흙 위에서 잘 보이고 길의 발자국 장식보다 옅다.
 - 남은 것: 밭 끌기 중 첫 칸으로 걸어가는 동안(닿지 않는 첫 칸)도 예약은 기다린다. 끌기의 첫 칸 자체에는 발자국이 없다 (탭이 맡는다).
+
+### S4 겹침 (2026-12-14)
+
+- 한 것:
+  - 순수 클래스 `CellOccupancy` (지금 지역의 칸 예약): 걷는 것마다 번호를 받고 선 칸·향하는 칸 두 칸을 적는다. `WorldController.Occupancy` 가 갖고 지역을 띄울 때 칸만 비운다. 걷는 것이 열 남짓이라 칸 표 없이 번호를 훑는다 (번호를 받을 때만 할당).
+  - 순수 클래스 `NoStayCells` (머물기 금지 칸): 포털 칸과 여덟 이웃, 프리팹 대상의 정면 (바로 아래 칸이 걸을 수 있으면 그 칸, 아니면 걸을 수 있는 위·왼쪽·오른쪽). `Region.NoStayCells` 가 걸을 수 있는 칸 격자를 처음 만들 때 지형으로 한 번 칠한다.
+  - `GridPathfinder.TryFindPath<TBlocked>`: 막힌 칸 덧씌우기 (`IBlockedCells`, 구조체 `OccupiedCells`). 시작·목적지는 막지 않는다. 제네릭 구조체라 박싱·할당이 없다. 옛 `TryFindPath` 는 빈 덧씌우기로 같은 코드를 탄다.
+  - `CatMover`: 선분을 시작하기 전에 묻는 문 `ICellGate` (`SetGate`), 막히면 그 경유지에 서는 `IsHeld`, 한 번 묻지 않고 지나가는 `PassNextGate`, 길 명령의 번호 `CommandCount`, 길의 끝 `TryGetDestination`. 문이 늘 허락하면 걷는 시간·길이 그대로다 (막힌 분기만 남은 걸음을 버린다). 기다리는 주민은 `CatStateDriver` 가 Idle 로 그린다.
+  - 새 MonoBehaviour `CellTraffic` (Game 씬 World, 빌더가 조립): 플레이어와 주민의 칸을 예약에 적고 주민 `CatMover` 의 문이 된다.
+    - 다음 칸이 남의 칸이면 서서 `GameSettings.CellWaitSeconds`(0.6초) 기다린다 → 찬 칸을 피해 다시 찾고 (첫 칸이 비었을 때만) → 없으면 지나간다. 갈 자리 자체에 누가 서 있으면, 지금 칸이 머물 수 있으면 거기 서서(비켜 선 것으로 보고) 자리가 비면 돌아가고, 아니면 지나간다. 교착이 없다.
+    - 플레이어가 주민의 칸에 서 있거나 그 칸이 플레이어의 도착 칸이면 주민은 빈 이웃 칸(걸을 수 있고, 금지 칸이 아니고, 남의 칸이 아니고, 대각선은 두 모서리가 열림, 가로·세로 먼저)으로 비키고, 플레이어가 떠나고 제자리가 비면 돌아온다. 지나가기만 하면 비키지 않는다. 대화 중(`CatMover` 꺼짐)인 주민은 그대로다.
+    - 길을 정하는 주인(`ResidentController`)이 새 길을 주거나 놓으면 (`CommandCount` 가 바뀜) 그 끝이 새 제자리다.
+  - `PetController` (애완동물): 켜진 것마다 칸 예약에 적는다 (야생·집은 서는 칸, 함께 다니는 것은 선 칸과 쉴 칸).
+    - 야생·집의 것은 플레이어가 그 칸에 서거나 그 칸으로 가면 빈 이웃 칸으로 비켰다가 (`StepToward`, 따라가는 속도), 떠나면 제자리로 돌아온다. 탭 판정(`FindPetAt`, `TryGetCell`)은 지금 서는 칸을 본다.
+    - 함께 다니는 것은 플레이어가 멈췄는데 쉴 칸이 금지 칸이거나 남(주민, 다른 동물)의 칸이면 고양이 옆의 다른 빈 칸에서 쉰다. 걷는 동안은 지나갈 뿐이라 그대로 따른다.
+    - `PlaceCompanion` 의 이웃 고르기와 `IsFreeHomeCell`(집 친구 자리)이 금지 칸과 주민의 칸을 피한다. 플레이어의 칸은 이미 따로 보고, 애완동물끼리는 `FindPetAt` 이 본다. 그래서 예약은 `IsTakenByOthers` 로 제 번호들과 플레이어 번호(`WorldController.PlayerOccupant`, 예약의 0번)를 빼고 본다. 처음에는 다 보았더니 같은 프레임에 옮긴 자기 무리의 옛 예약과 플레이어의 옛 칸이 남아 엉뚱한 칸을 골랐다 (기존 테스트 5개가 실패).
+  - 플레이어(`PlayerController`)는 바꾸지 않았다. 예약을 보지 않고 길을 찾는다.
+- 명세와 다르게 한 것:
+  - 주민의 프레임마다의 일을 `ResidentController` 가 아니라 새 `CellTraffic` 에 두었다. `ResidentModelRulesTests.ResidentScripts_Source_HaveNoPerFrameMessages` 가 `Resident.cs`·`ResidentController.cs` 에 `Update` 를 금한다. 규칙을 풀지 않았다. `CellTraffic` 은 주민을 모르고 `CatMover[]` 만 안다. 다만 "주민은 버스의 두 이벤트로만 움직인다" 는 뜻은 이제 "길은 두 이벤트로만 정하고, 겹침만 `CellTraffic` 이 고친다" 가 된다.
+  - `IsRestable` 은 걸을 수 있는가만 그대로 본다 (막히면 고양이 옆에 다시 놓는다). 금지 칸을 거기 넣으면 문을 지날 때마다 따라오던 것이 순간 이동한다. 금지 칸은 플레이어가 멈췄을 때만 피한다 (`IsGoodRest`). "지나가는 것은 된다" 와 같다.
+  - 정면 칸은 "바로 아래, 없으면 위·옆" 으로 정했다 (기존 테스트들이 `_boardFront`·`_stoveFront` 를 대상 바로 아래로 쓴다).
+- 버린 것:
+  - 칸마다의 점유 수 표: 걷는 것이 열 남짓이라 번호를 훑는 쪽이 지역 크기와 무관하고 단순하다.
+  - 주민에게 처음부터 남의 칸을 피한 길을 주기: `ResidentController` 가 예약 번호를 알아야 한다. 막히는 일이 드물어 기다림·다시 찾기로 충분하다.
+  - 바로 지나가기(기다림 없음): 마주 오는 둘이 서로 스쳐 겹친다.
+  - 주민마다의 `MonoBehaviour`: 씬의 주민 조립을 바꾼다. 한 곳에서 도는 쪽이 플레이어의 칸을 한 번만 읽는다.
+- 새 수치 (`SO_GameSettings_Main`, 빌더 `PlaceholderFarming`): `CellWaitSeconds` 0.6 (주민 속도 2 로 한 칸 0.5초를 비켜 지나갈 만큼).
+- 할당: `CellTraffic.Update`, `PetController.LateUpdate` 의 새 일, `CatMover.Update` 의 문은 할당이 없다 (버퍼 재사용, 구조체 제네릭). EditMode 로 `CellOccupancy`, 덧씌운 길찾기의 무할당을 단언한다.
+- 새 테스트: EditMode `CellOccupancyTests` 11, `NoStayCellsTests` 6, `GridPathfinderTests` 4 (돌아가기, 제 칸·목적지는 막지 않음, 좁은 길은 없음, 무할당). PlayMode `CellTrafficTests` 7: 좁은 길의 플레이어 앞에서 주민이 기다렸다 지나가고 한 칸에 2초 넘게 겹치지 않음, 열린 길에서는 돌아가 한 번도 겹치지 않음, 플레이어가 주민 칸에 서면 금지 칸이 아닌 이웃으로 비켰다 돌아옴(캡처 `m10c-traffic-beside-resident.png`), 지나가기만 하면 주민이 그대로이고 플레이어가 막히지 않음, 야생 참새가 비켰다 돌아옴, 따라오는 참새가 주민의 칸에서 쉬지 않음, 포털 옆에서 쉬지 않음.
+- 바뀐 기존 테스트 (모두 "동반·집 친구가 문과 그 이웃에 선다", "둘이 한 칸에 선다" 를 고정하던 것. S4 가 바꾸라고 한 동작이다):
+  - `PetFollowTests.Follow_ThroughTheDoorBothWays_ArrivesBesideTheCatNotOnTheDoor`: 집 앞 (22, 2) 의 서쪽 (21, 2), 문 안 (4, 1) 의 서쪽 (3, 1) 은 문의 이웃이다. 동반은 집 앞의 남쪽 (22, 1), 문 안의 북쪽 (4, 2) 에 놓인다. 문 위가 아니라는 단언은 그대로다.
+  - `PetFollowTests.Follow_RestingOnAPortalCell_TheTapStillUsesThePortal`: 고양이가 문을 밟고 물러나도 동반은 문 위에서 쉬지 않고 (22, 1) 에서 쉰다. 문의 탭이 문으로 가는 단언은 그대로다 (동반이 문을 지나는 중의 탭 우선은 `Pets.CanUseAt` 단언으로 남는다).
+  - `PetFollowTests.Follow_InTheRanch_IsPlacedBesideTheCatAndFollows`: 고양이가 스폰에서 동쪽으로 한 칸 옮긴 뒤 동반은 떠난 칸(스폰, 포털의 이웃) 대신 고양이의 동쪽 (3, 7) 에서 쉰다.
+  - `PetChooseTests.Befriend_WithACompanion_TheNewFriendGoesHome`, `Choose_OutAndBackIn_CompanionFollowsAndTheOtherWaitsAtHome`: 위와 같은 문 곁 자리 (4, 2)·(22, 1).
+  - `PetChooseTests.Feed_CompanionStandingOnAHomeFriend_FeedsTheHomeFriend` → `Feed_CompanionStoppedOnAHomeFriendsSpot_RestsBesideAndTheTapFeedsTheHomeFriend`: 동반이 집 친구와 한 칸에 서는 것을 전제로 겹친 탭이 집 친구에게 가는지 보던 시험이다. 이제 겹치지 않으므로 "집 친구가 고양이에게 비켰다 돌아오고, 동반은 그 칸에 서지 않으며, 그 칸의 탭은 집 친구를 먹인다" 를 본다. 겹친 탭의 우선(`FindPetAt` 이 동반이 아닌 쪽을 먼저)은 코드에 남았지만 이 시험으로는 더 닿지 않는다.
+  - `PetHomeTests.Home_AllSpotsCovered_FallsBackToFreeFloor`: 후보가 다 찼을 때의 대신 자리가 (3, 1)·(5, 1)·(3, 2) 에서 (3, 2)·(4, 2)·(5, 2) 로. 문 안 줄의 (3, 1)·(5, 1) 은 문의 이웃이다.
+- 검증: EditMode 1753/1753 (건너뜀 0, 캡처 폴더 줌), PlayMode 1548/1548 (건너뜀 0, 684초, 종료 0, 실제 저장 폴더 그대로). 빌더 두 번이 같은 에셋 (fileID 를 뺀 비교), Boot·Title 은 fileID 만 바뀌어 되돌렸고 Game 은 `CellTraffic` 하나가 더해졌다.
+- 본 캡처 `m10c-traffic-beside-resident.png`: 고양이가 Mochi 의 아침 칸 (8, 16) 에 서고, 왼쪽·오른쪽을 금지 칸으로 칠해 두었더니 Mochi 가 바로 아래 칸으로 비켜 둘이 위아래로 붙어 서 있다. 겹치지 않는다.
+- 남은 것:
+  - 주민이 집 안 자리(밤)로 가다가 그 자리에 선 플레이어 때문에 앞 칸에 선 채로 다시 플레이어에게 밀려 비키면, 비킨 칸에 닿는 순간 집에 들어간다 (Resident 의 `_hideOnArrival` 이 남아 있다). 드물고 해가 없다.
+  - 참새·수달이 나오는 날에 주민의 길이 그 칸을 지나면 0.6초 기다렸다 돌아간다. 그날의 도착이 조금 늦다 (플레이어가 없을 때 도착 시각이 같다는 기준은 동물이 없는 날의 것이다).
+  - 목장의 동물(`Animal`)은 예약에 적지 않았다 (움직이지 않고, 주민이 목장에 오지 않는다).
+
+### S4b 머물기 금지 칸의 데이터 검사 (2026-12-14)
+
+- 새 EditMode `NoStayAssetTests` 4: 지역마다 포털 칸이 금지 칸이다 (빈 표로 통과하지 않게), 주민의 일과 칸, 애완동물의 야생 칸, 집 친구 자리(처음 집과 넓힌 집 둘 다)가 금지 칸이 아니다.
+- 결과: 지금 데이터는 모두 통과했다. 빌더의 표(`PlaceholderResidents`, `PlaceholderPets`)는 고치지 않았다 (빌더가 이미 포털·스폰·시설에서 떨어뜨려 둔다).
+- S4 와 함께 맡았다 (같은 Unity 를 쓰는 짧은 일이라 나누지 않았다).

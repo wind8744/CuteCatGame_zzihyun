@@ -43,6 +43,7 @@ namespace CatGames.CatVillage.Gameplay
         private readonly List<Interactable> _visitors = new List<Interactable>();
 
         private WalkGrid _walkGrid;
+        private NoStayCells _noStayCells;
 
         public string Id => _id;
 
@@ -53,9 +54,29 @@ namespace CatGames.CatVillage.Gameplay
                 if (_walkGrid == null)
                 {
                     _walkGrid = BuildWalkGrid();
+
+                    // 지형만 칠해진 이 순간의 격자로 정면을 정한다. 뒤에 놓이는 가구나 열리는 길은 바꾸지 않는다.
+                    _noStayCells = BuildNoStayCells(_walkGrid);
                 }
 
                 return _walkGrid;
+            }
+        }
+
+        /// <summary>
+        /// 지나갈 수는 있어도 머물면 안 되는 칸: 포털 칸과 그 이웃, 프리팹의 상호작용 대상의 정면 칸. 지역을 띄우고 처음 읽을 때 지형으로 한 번 정한다.
+        /// 비켜서기와 쉴 자리 고르기가 이 칸을 피한다. 씬에서 온 방문자(주민)는 넣지 않는다 (움직인다).
+        /// </summary>
+        public NoStayCells NoStayCells
+        {
+            get
+            {
+                if (_noStayCells == null)
+                {
+                    _ = WalkGrid;
+                }
+
+                return _noStayCells;
             }
         }
 
@@ -286,6 +307,22 @@ namespace CatGames.CatVillage.Gameplay
                     }
                 }
             }
+        }
+
+        private NoStayCells BuildNoStayCells(WalkGrid grid)
+        {
+            var cells = new NoStayCells(grid);
+            for (int i = 0; i < _portals.Length; i++)
+            {
+                cells.AddPortal(WorldToCell(_portals[i].transform.position));
+            }
+
+            for (int i = 0; i < _interactables.Length; i++)
+            {
+                cells.AddTarget(WorldToCell(_interactables[i].transform.position));
+            }
+
+            return cells;
         }
 
         private WalkGrid BuildWalkGrid()

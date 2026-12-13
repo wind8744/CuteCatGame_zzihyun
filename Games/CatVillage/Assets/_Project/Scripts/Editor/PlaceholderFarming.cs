@@ -55,6 +55,10 @@ namespace CatGames.CatVillage.Editor
         internal const int FarmDragMaxCells = 24;
         internal const float FarmTaskSeconds = 0.2f;
 
+        // 걷는 주민의 다음 칸이 차 있을 때 기다리는 시간 (SO_GameSettings_Main, 게임 시간, 초). 마주 오는 고양이가 한 칸(주민 속도 2 칸/초로 약 0.5초)을
+        // 비켜 지나갈 만큼이고, 그 뒤로는 돌아가거나 지나간다. 길 위에 선 플레이어 앞에서 오래 서 있지 않는다.
+        internal const float CellWaitSeconds = 0.6f;
+
         // 값이 없는 아이템의 값 칸. 도구는 사지도 팔지도 못하고, 수확물은 사지 못한다.
         private const int NoPrice = 0;
 
@@ -330,6 +334,7 @@ namespace CatGames.CatVillage.Editor
             SetFloat(settings, "_holdWalkSlop", HoldWalkSlop);
             SetInt(settings, "_farmDragMaxCells", FarmDragMaxCells);
             SetFloat(settings, "_farmTaskSeconds", FarmTaskSeconds);
+            SetFloat(settings, "_cellWaitSeconds", CellWaitSeconds);
         }
 
         // ------------------------------------------------------------------ 검증

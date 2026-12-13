@@ -53,10 +53,11 @@ namespace CatGames.CatVillage.Tests
             new Vector2Int(3, 5), new Vector2Int(5, 5), new Vector2Int(7, 5),
         };
 
-        // 후보 열둘이 전부 찼을 때 격자의 순서로 고르는 첫 세 칸 (비워 두는 칸과 조각을 건너뛴다).
-        private readonly Vector2Int _firstFallback = new Vector2Int(3, 1);
-        private readonly Vector2Int _secondFallback = new Vector2Int(5, 1);
-        private readonly Vector2Int _thirdFallback = new Vector2Int(3, 2);
+        // 후보 열둘이 전부 찼을 때 격자의 순서로 고르는 첫 세 칸 (비워 두는 칸, 조각, 머물기 금지 칸을 건너뛴다).
+        // 문 안의 줄 (3, 1)·(5, 1) 은 문의 이웃이라 머물기 금지다 (M10c S4).
+        private readonly Vector2Int _firstFallback = new Vector2Int(3, 2);
+        private readonly Vector2Int _secondFallback = new Vector2Int(4, 2);
+        private readonly Vector2Int _thirdFallback = new Vector2Int(5, 2);
 
         // 집의 가운데, 첫 후보에 닿는 칸, 문 앞과 문. Farm 의 집 문. Village 의 스폰 Start.
         private readonly Vector2Int _center = new Vector2Int(4, 3);
@@ -204,6 +205,8 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(pieces.Length, Decor.PieceCount, "전제: 후보 칸마다 깔개가 놓였다");
 
             AssertSeats(_firstFallback, _secondFallback, _thirdFallback);
+            Region region = World.CurrentRegion;
+            Assert.IsTrue(region.NoStayCells.Contains(new Vector2Int(3, 1)), "전제: 문 안의 서쪽은 머물기 금지다");
         }
 
         [UnityTest]
