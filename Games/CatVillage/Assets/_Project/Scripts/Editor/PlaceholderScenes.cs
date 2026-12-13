@@ -68,9 +68,10 @@ namespace CatGames.CatVillage.Editor
         private const float NoticeHeight = 72f;
         private const float NoticeTop = NoticeBottomMargin + NoticeHeight;
 
-        // 가운데 창(가게, 게시판, 요리, 일꾼, 가구, 도감, 축제, 설정)이 서는 바닥. M10c S5 전의 "핫바와 안내의 윗변" 값을 그대로 둔다
-        // (48 + 144 + 16 + 72). 창의 자리는 이 단계의 범위 밖이고, 그 아래에 안내가 뜰 자리가 남는다.
-        private const float WindowFloor = 280f;
+        // 가운데 창(가게, 게시판, 요리, 일꾼, 가구, 도감, 축제, 설정, 지도)은 화면 세로 가운데에 앵커를 두고, 아래 안내의 윗변과
+        // 위 시계 판의 아랫변 사이 한가운데에 선다 (M10c S7). 그래서 창 위·아래의 빈 띠가 어느 화면비에서도 같다.
+        // 앵커가 가운데라 Safe Area 는 위·아래 여백 차의 반만큼 옮긴다 (SafeAreaFitter). 아래 여백(홈 막대)만큼 안내가 오르면 창은 그 반만 오른다.
+        private const float WindowCenterY = (NoticeTop - (HudTopMargin + HudPlateHeight)) * 0.5f;
 
         // NoticeHud 가 띄울 때 넣는 글자와 같다. 씬에 미리 넣어 두어 배치를 글자가 든 채로 확인한다.
         private const string BagFullText = "Bag is full";
@@ -97,9 +98,8 @@ namespace CatGames.CatVillage.Editor
         private const float WeatherGap = 16f;
         private const float WeatherIconSize = 56f;
 
-        // 가게 창. 아랫변이 창의 바닥(WindowFloor)에서 이만큼 위다 (가게에서 뜬 안내가 창과 겹치지 않는다).
+        // 가게 창. 자리는 가운데 창과 같다 (WindowCenterY). 높이는 다른 가운데 창도 함께 쓴다.
         // 창 안의 좌표는 창의 가운데가 원점이다: 윗줄(제목, 가진 재화, Close)과 그 아래의 줄 셋.
-        private const float ShopWindowGap = 16f;
         private const float ShopWindowWidth = 960f;
         private const float ShopWindowHeight = 540f;
         private const float ShopHeaderY = 202f;
@@ -1553,9 +1553,6 @@ namespace CatGames.CatVillage.Editor
         {
             var textColor = UiStyle.Current.Text;
 
-            // 창이 서는 바닥. 안내는 그 아래 화면 맨 아래에 뜬다.
-            float windowFloor = WindowFloor;
-
             var shopObject = new GameObject("UI_Shop", typeof(RectTransform));
             shopObject.transform.SetParent(parent, false);
             Stretch((RectTransform)shopObject.transform);
@@ -1569,12 +1566,10 @@ namespace CatGames.CatVillage.Editor
             Stretch(blocker.rectTransform);
             blocker.raycastTarget = true;
 
-            // 창은 화면 아래에 앵커를 두어 어느 화면비에서도 안내 바로 위에 놓인다.
+            // 창은 화면 세로 가운데에 앵커를 두어 어느 화면비에서도 안내와 시계 사이 한가운데에 놓인다.
             Image window = CreateImage(contentObject.transform, "Window", Color.white);
             window.raycastTarget = false;
-            PlaceAt(
-                window.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, windowFloor + ShopWindowGap),
-                new Vector2(ShopWindowWidth, ShopWindowHeight));
+            PlaceCenterWindow(window.rectTransform, ShopWindowWidth);
             StyleWindow(window);
 
             CreateLocalizedText(window.transform, "Title", TextKeys.ShopTitle, 56f, textColor,
@@ -1649,9 +1644,6 @@ namespace CatGames.CatVillage.Editor
             var textColor = UiStyle.Current.Text;
             var cellSize = new Vector2(QuestCellWidth, QuestCellHeight);
 
-            // 창이 서는 바닥. 안내는 그 아래 화면 맨 아래에 뜬다.
-            float windowFloor = WindowFloor;
-
             var boardObject = new GameObject("UI_QuestBoard", typeof(RectTransform));
             boardObject.transform.SetParent(parent, false);
             Stretch((RectTransform)boardObject.transform);
@@ -1667,9 +1659,7 @@ namespace CatGames.CatVillage.Editor
 
             Image window = CreateImage(contentObject.transform, "Window", Color.white);
             window.raycastTarget = false;
-            PlaceAt(
-                window.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, windowFloor + ShopWindowGap),
-                new Vector2(ShopWindowWidth, ShopWindowHeight));
+            PlaceCenterWindow(window.rectTransform, ShopWindowWidth);
             StyleWindow(window);
 
             CreateLocalizedText(window.transform, "Title", TextKeys.QuestTitle, 56f, textColor,
@@ -1729,9 +1719,6 @@ namespace CatGames.CatVillage.Editor
         {
             var textColor = UiStyle.Current.Text;
 
-            // 창이 서는 바닥. 안내는 그 아래 화면 맨 아래에 뜬다.
-            float windowFloor = WindowFloor;
-
             var kitchenObject = new GameObject("UI_Kitchen", typeof(RectTransform));
             kitchenObject.transform.SetParent(parent, false);
             Stretch((RectTransform)kitchenObject.transform);
@@ -1747,9 +1734,7 @@ namespace CatGames.CatVillage.Editor
 
             Image window = CreateImage(contentObject.transform, "Window", Color.white);
             window.raycastTarget = false;
-            PlaceAt(
-                window.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, windowFloor + ShopWindowGap),
-                new Vector2(KitchenWindowWidth, ShopWindowHeight));
+            PlaceCenterWindow(window.rectTransform, KitchenWindowWidth);
             StyleWindow(window);
 
             CreateLocalizedText(window.transform, "Title", TextKeys.KitchenTitle, 56f, textColor,
@@ -1853,9 +1838,6 @@ namespace CatGames.CatVillage.Editor
             PlaceholderWork.JobSpec[] jobs = PlaceholderWork.CreateAllJobs();
             string[] workerIds = PlaceholderWork.CreateWorkerIds();
 
-            // 창이 서는 바닥. 안내는 그 아래 화면 맨 아래에 뜬다.
-            float windowFloor = WindowFloor;
-
             var workObject = new GameObject("UI_Work", typeof(RectTransform));
             workObject.transform.SetParent(parent, false);
             Stretch((RectTransform)workObject.transform);
@@ -1871,9 +1853,7 @@ namespace CatGames.CatVillage.Editor
 
             Image window = CreateImage(contentObject.transform, "Window", Color.white);
             window.raycastTarget = false;
-            PlaceAt(
-                window.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, windowFloor + ShopWindowGap),
-                new Vector2(WorkWindowWidth, ShopWindowHeight));
+            PlaceCenterWindow(window.rectTransform, WorkWindowWidth);
             StyleWindow(window);
 
             CreateLocalizedText(window.transform, "Title", TextKeys.WorkTitle, WorkTitleFontSize, textColor,
@@ -2010,9 +1990,6 @@ namespace CatGames.CatVillage.Editor
         {
             var textColor = UiStyle.Current.Text;
 
-            // 창이 서는 바닥. 안내는 그 아래 화면 맨 아래에 뜬다.
-            float windowFloor = WindowFloor;
-
             var furnitureObject = new GameObject("UI_Furniture", typeof(RectTransform));
             furnitureObject.transform.SetParent(parent, false);
             Stretch((RectTransform)furnitureObject.transform);
@@ -2028,9 +2005,7 @@ namespace CatGames.CatVillage.Editor
 
             Image window = CreateImage(contentObject.transform, "Window", Color.white);
             window.raycastTarget = false;
-            PlaceAt(
-                window.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, windowFloor + ShopWindowGap),
-                new Vector2(KitchenWindowWidth, ShopWindowHeight));
+            PlaceCenterWindow(window.rectTransform, KitchenWindowWidth);
             StyleWindow(window);
 
             TextMeshProUGUI title = CreateText(window.transform, "Title", FurnitureTitleText, 56f, textColor,
@@ -2138,9 +2113,6 @@ namespace CatGames.CatVillage.Editor
             Color plateColor = Color.white;
             Color selectedColor = UiStyle.Current.SelectedTint;
 
-            // 창이 서는 바닥. 안내는 그 아래 화면 맨 아래에 뜬다.
-            float windowFloor = WindowFloor;
-
             var almanacObject = new GameObject("UI_Almanac", typeof(RectTransform));
             almanacObject.transform.SetParent(parent, false);
             Stretch((RectTransform)almanacObject.transform);
@@ -2156,9 +2128,7 @@ namespace CatGames.CatVillage.Editor
 
             Image window = CreateImage(contentObject.transform, "Window", Color.white);
             window.raycastTarget = false;
-            PlaceAt(
-                window.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, windowFloor + ShopWindowGap),
-                new Vector2(KitchenWindowWidth, ShopWindowHeight));
+            PlaceCenterWindow(window.rectTransform, KitchenWindowWidth);
             StyleWindow(window);
 
             TextMeshProUGUI title = CreateLocalizedText(
@@ -2288,9 +2258,6 @@ namespace CatGames.CatVillage.Editor
             Color pickedColor = UiStyle.Current.SelectedTint;
             string[] rankKeys = { TextKeys.FestivalRank1, TextKeys.FestivalRank2, TextKeys.FestivalRank3, TextKeys.FestivalRank4 };
 
-            // 창이 서는 바닥. 안내는 그 아래 화면 맨 아래에 뜬다.
-            float windowFloor = WindowFloor;
-
             var festivalObject = new GameObject("UI_Festival", typeof(RectTransform));
             festivalObject.transform.SetParent(parent, false);
             Stretch((RectTransform)festivalObject.transform);
@@ -2306,9 +2273,7 @@ namespace CatGames.CatVillage.Editor
 
             Image window = CreateImage(contentObject.transform, "Window", Color.white);
             window.raycastTarget = false;
-            PlaceAt(
-                window.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, windowFloor + ShopWindowGap),
-                new Vector2(KitchenWindowWidth, ShopWindowHeight));
+            PlaceCenterWindow(window.rectTransform, KitchenWindowWidth);
             StyleWindow(window);
 
             TextMeshProUGUI title = CreateText(window.transform, "Title", FestivalTitleText, FestivalHeaderFontSize, textColor,
@@ -2552,9 +2517,6 @@ namespace CatGames.CatVillage.Editor
             Color plateColor = Color.white;
             Color pickedColor = UiStyle.Current.SelectedTint;
 
-            // 창이 서는 바닥. 안내는 그 아래 화면 맨 아래에 뜬다.
-            float windowFloor = WindowFloor;
-
             var settingsObject = new GameObject(SettingsPanelName, typeof(RectTransform));
             settingsObject.transform.SetParent(parent, false);
             Stretch((RectTransform)settingsObject.transform);
@@ -2570,9 +2532,7 @@ namespace CatGames.CatVillage.Editor
 
             Image window = CreateImage(contentObject.transform, "Window", Color.white);
             window.raycastTarget = false;
-            PlaceAt(
-                window.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, windowFloor + ShopWindowGap),
-                new Vector2(ShopWindowWidth, ShopWindowHeight));
+            PlaceCenterWindow(window.rectTransform, ShopWindowWidth);
             StyleWindow(window);
 
             CreateLocalizedText(window.transform, "Title", TextKeys.SettingsTitle, 56f, textColor,
@@ -3049,6 +3009,12 @@ namespace CatGames.CatVillage.Editor
         }
 
         // 부모의 anchor 지점에 자기의 같은 지점을 맞추고 거기서 position 만큼 옮긴다.
+        // 가운데 창 하나를 화면 세로 가운데(WindowCenterY)에 놓는다. 높이는 따로 주지 않으면 가운데 창의 높이다.
+        private static void PlaceCenterWindow(RectTransform window, float width, float height = ShopWindowHeight)
+        {
+            PlaceAt(window, new Vector2(0.5f, 0.5f), new Vector2(0f, WindowCenterY), new Vector2(width, height));
+        }
+
         private static void PlaceAt(RectTransform rect, Vector2 anchor, Vector2 position, Vector2 size)
         {
             rect.anchorMin = anchor;

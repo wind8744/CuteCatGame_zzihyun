@@ -33,9 +33,7 @@ namespace CatGames.CatVillage.Tests
         // 44 pt 는 약 110 이다. 핫바의 칸과 같은 하한이다 (HotbarLayoutTests.MinSlotSize).
         private const float MinTapSize = 110f;
 
-        // 가장 낮은 캔버스: 19.5:9 폰의 화면(2532 × 1170 px)과 그 홈 막대(390 pt 중 21 pt).
-        private const float WidePhoneWidth = 2532f;
-        private const float WidePhoneHeight = 1170f;
+        // 19.5:9 폰의 홈 막대(390 pt 중 21 pt). 가장 낮은 캔버스에서 창이 드는지는 CenterWindowLayoutTests 가 본다.
         private const float HomeBarRatio = 21f / 390f;
 
         // 화면 한가운데에서 이만큼 안쪽이면 19.5:9 폰의 노치와 둥근 모서리에 걸리지 않는다 (캔버스 단위, SettingsLayoutTests 와 같다).
@@ -116,30 +114,6 @@ namespace CatGames.CatVillage.Tests
                 content.SetActive(false);
                 fitter.Apply(original);
             }
-        }
-
-        [UnityTest]
-        public IEnumerator MapWindow_OnWidestPhone_FitsBelowTopEdge()
-        {
-            yield return LoadGameFrozen();
-            RectTransform canvas = HudCanvas();
-            CanvasScaler scaler = canvas.GetComponent<CanvasScaler>();
-            Assert.IsNotNull(scaler, HudCanvasName + " 에 CanvasScaler 가 없다");
-            Assert.AreEqual(CanvasScaler.ScreenMatchMode.MatchWidthOrHeight, scaler.screenMatchMode, "전제: 너비·높이 맞춤");
-
-            // CanvasScaler 의 MatchWidthOrHeight 와 같은 계산 (로그 평균).
-            Vector2 reference = scaler.referenceResolution;
-            float logWidth = Mathf.Log(WidePhoneWidth / reference.x, 2f);
-            float logHeight = Mathf.Log(WidePhoneHeight / reference.y, 2f);
-            float scale = Mathf.Pow(2f, Mathf.Lerp(logWidth, logHeight, scaler.matchWidthOrHeight));
-            float canvasHeight = WidePhoneHeight / scale;
-
-            // 창은 아래 가운데에 붙는다. Safe Area 가 홈 막대만큼 올려도 윗변이 캔버스 안이다.
-            RectTransform window = (RectTransform)HudChild(MapPanelName).Find(WindowPath);
-            Assert.AreEqual(0f, window.anchorMin.y, "창은 아래에 붙는다");
-            float top = window.anchoredPosition.y + window.rect.height * (1f - window.pivot.y);
-            float homeBar = canvasHeight * HomeBarRatio;
-            Assert.LessOrEqual(top + homeBar, canvasHeight, "가장 낮은 캔버스에서 지도 창의 윗변이 화면 밖이다");
         }
 
         [UnityTest]

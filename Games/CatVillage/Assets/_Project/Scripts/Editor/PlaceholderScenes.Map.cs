@@ -26,8 +26,8 @@ namespace CatGames.CatVillage.Editor
         private const string MapFaceCatName = "Cat";
         private const string MapFaceRingName = "Ring";
 
-        // 지도 창: 다른 가운데 창(가게, 도감…)과 같은 바닥과 높이다. 그 높이가 가장 낮은 캔버스(19.5:9, 높이 약 980)에서
-        // Safe Area 의 아래 여백을 빼도 화면에 드는 높이다. 창 안의 좌표는 창의 가운데가 원점이다: 머리줄(제목, Close)과 그 아래의 카드 칸.
+        // 지도 창: 다른 가운데 창(가게, 도감…)과 같은 자리(WindowCenterY)와 높이다. 그 높이가 가장 낮은 캔버스(19.5:9, 높이 약 980)에서
+        // Safe Area 의 아래 여백을 빼도 안내와 시계 사이에 드는 높이다. 창 안의 좌표는 창의 가운데가 원점이다: 머리줄(제목, Close)과 그 아래의 카드 칸.
         private const float MapWindowWidth = 1480f;
         private const float MapWindowHeight = ShopWindowHeight;
         private const float MapHeaderY = ShopHeaderY;
@@ -131,9 +131,7 @@ namespace CatGames.CatVillage.Editor
 
             Image window = CreateImage(contentObject.transform, "Window", Color.white);
             window.raycastTarget = false;
-            PlaceAt(
-                window.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, WindowFloor + ShopWindowGap),
-                new Vector2(MapWindowWidth, MapWindowHeight));
+            PlaceCenterWindow(window.rectTransform, MapWindowWidth, MapWindowHeight);
             StyleWindow(window);
 
             float headerY = MapHeaderY;
