@@ -43,6 +43,11 @@ namespace CatGames.CatVillage.Tests
         // 닿는 거리 (칸, 대각선 포함).
         private const int Reach = 1;
 
+        // 걷는 선분의 앞쪽 (선분 길이에 대한 비율): 아직 떠난 칸 안이다. 도착을 보는 오차 (월드 단위).
+        private const float EarlySegmentMin = 0.05f;
+        private const float EarlySegmentMax = 0.4f;
+        private const float ArriveTolerance = 0.01f;
+
         // 출하의 값: Catnip 하나의 파는 값과, 쿠션 둘의 재료(Catnip 12, Clover 8)를 그대로 출하했을 때의 값.
         private const int CatnipSellPrice = 25;
         private const int TwoPillowsIngredientCoins = 380;
@@ -148,6 +153,44 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(0, Bag.CountOf(PlayModeTestHelpers.ChairItemId), "놓은 가구가 가방에 남았다");
             Assert.AreNotEqual(_farFloor, PlayerCell, "놓을 칸 위에 올라섰다");
             Assert.LessOrEqual(Distance(PlayerCell, _farFloor), Reach, "닿는 칸에서 놓아야 한다");
+        }
+
+        [UnityTest]
+        public IEnumerator TapHeadingCell_WhileWalking_PlacesAndStandsOnDepartedCell()
+        {
+            // M10c R1: 걷다가 향하던 칸(다음 경유지)에 가구를 놓으면, 그 자리 일이라 향하던 칸까지 가서 서던 고양이가 가구 위에 갇혔다.
+            // 이제 향하던 칸이 곧 막힐 칸이면 떠난 칸으로 돌아가 선다 (문 칸과 같은 규칙).
+            yield return LoadHomeWith(false, _center, ChairBag(1));
+            Time.timeScale = 1f;
+            SelectItem(PlayModeTestHelpers.ChairItemId);
+            Region home = World.CurrentRegion;
+
+            Assert.IsTrue(Player.RequestMoveTo(home.CellToWorld(_farFloor)), "전제: 먼 바닥으로 걷지 않는다");
+            Vector3 from = default;
+            Vector3 to = default;
+            yield return PlayModeTestHelpers.WaitUntil(
+                () => Mover.TryGetSegment(out from, out to) && home.WorldToCell(to) == _rightOfCenter
+                      && IsEarlyInSegment(from, to),
+                "가운데에서 오른쪽 칸으로 가는 선분의 앞쪽에 들어섬");
+            Assert.AreEqual(_center, PlayerCell, "전제: 아직 떠난 칸 안이다");
+
+            Assert.IsTrue(TapCell(_rightOfCenter), "향하던 칸의 탭이 거절됐다");
+            AssertPiece(_rightOfCenter, PlayModeTestHelpers.ChairItemId);
+            yield return PlayModeTestHelpers.WaitUntil(() => !Mover.IsMoving, "선다");
+
+            Assert.AreEqual(_center, PlayerCell, "가구 위가 아니라 떠난 칸에 서야 한다");
+            Vector3 center = home.CellToWorld(_center);
+            Assert.AreEqual(center.x, Player.transform.position.x, ArriveTolerance, "떠난 칸의 가운데 (x)");
+            Assert.AreEqual(center.y, Player.transform.position.y, ArriveTolerance, "떠난 칸의 가운데 (y)");
+            Assert.IsTrue(Player.RequestMoveTo(home.CellToWorld(_corner)), "놓은 뒤에도 걸을 수 있어야 한다");
+        }
+
+        // 고양이가 선분의 앞쪽(떠난 칸 안, 가운데보다 앞)에 있으면 true.
+        private bool IsEarlyInSegment(Vector3 from, Vector3 to)
+        {
+            float length = Vector3.Distance(from, to);
+            float walked = Vector3.Distance(from, Player.transform.position);
+            return length > 0f && walked > length * EarlySegmentMin && walked < length * EarlySegmentMax;
         }
 
         [UnityTest]
@@ -430,6 +473,8 @@ namespace CatGames.CatVillage.Tests
             Assert.IsTrue(TapCell(_stove), "화덕의 탭이 거절됐다");
             yield return PlayModeTestHelpers.WaitUntil(() => Kitchen.IsOpen, "가구 사이로 화덕 앞까지 걸어가 요리 창이 뜸");
 
+            // M10c S2: 창은 탭한 프레임에 뜨고 고양이는 창 뒤에서 걸어온다. 선 뒤에 칸을 본다.
+            yield return PlayModeTestHelpers.WaitUntil(() => !Mover.IsMoving, "창 뒤에서 대상 옆에 도착함");
             Assert.AreEqual(_stoveFront, PlayerCell, "화덕 바로 아래의 칸에 서야 한다");
             yield return CloseKitchen();
         }

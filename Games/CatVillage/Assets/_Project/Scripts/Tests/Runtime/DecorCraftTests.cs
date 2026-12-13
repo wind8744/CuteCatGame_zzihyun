@@ -408,9 +408,11 @@ namespace CatGames.CatVillage.Tests
 
             // 작업대를 탭하면 그 앞까지 걸어가 창이 작업대의 모양으로 뜬다.
             Assert.IsTrue(TapCell(_craftTable), "작업대 옆까지 가는 길을 찾지 못했다");
-            Assert.IsFalse(FurnitureWindow.IsOpen, "작업대에 닿기 전에 창이 떴다");
+            Assert.IsTrue(FurnitureWindow.IsOpen, "탭한 프레임에 창이 뜨지 않았다 (M10c S2)");
             yield return PlayModeTestHelpers.WaitUntil(() => FurnitureWindow.IsOpen, "작업대 옆까지 걸어가 가구 창이 뜸");
             Assert.AreEqual(CraftTitle, FurnitureWindow.TitleText, "작업대에서 연 창의 제목");
+            // M10c S2: 창은 탭한 프레임에 뜨고 고양이는 창 뒤에서 걸어온다. 선 뒤에 칸을 본다.
+            yield return PlayModeTestHelpers.WaitUntil(() => !Mover.IsMoving, "창 뒤에서 대상 옆에 도착함");
             Assert.AreEqual(_tableFront, PlayerCell, "작업대 바로 아래의 칸에 서야 한다");
 
             ClickOrder(PumpkinLampRow);

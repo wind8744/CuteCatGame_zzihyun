@@ -17,6 +17,9 @@ namespace CatGames.CatVillage.Gameplay
         private const string SaveSectionId = "world";
         private const int SaveSectionVersion = 1;
 
+        // 칸 예약에서 플레이어의 번호. 예약은 플레이어를 막지 않는다. 플레이어를 따로 보는 주인(곁에 서는 것들)이 이 번호를 뺀다.
+        private const int PlayerOccupantNumber = 0;
+
         [SerializeField] private WorldDefinition _world;
         [SerializeField] private CatMover _player;
         [SerializeField] private CameraFollow _cameraFollow;
@@ -24,6 +27,11 @@ namespace CatGames.CatVillage.Gameplay
         [SerializeField, Min(0f)] private float _fadeDuration = 0.25f;
 
         private readonly GridPathfinder _pathfinder = new GridPathfinder();
+
+        // 지금 지역의 칸 예약. 걷는 것들의 주인이 번호를 받아 적는다. 지역을 띄울 때마다 칸만 잊는다.
+        // 플레이어의 몫으로 비워 두는 첫 번호.
+        private readonly CellOccupancy _occupancy = new CellOccupancy(PlayerOccupantNumber + 1);
+
 
         private EventBus _bus;
         private SaveSystem _saves;
@@ -40,6 +48,12 @@ namespace CatGames.CatVillage.Gameplay
         public Region CurrentRegion => _currentRegion;
 
         public bool IsTransitioning => _isTransitioning;
+
+        /// <summary>지금 지역의 칸 예약. 필드 초기화로 만들어 두므로 다른 주인의 Awake 에서 번호를 받아도 된다.</summary>
+        public CellOccupancy Occupancy => _occupancy;
+
+        /// <summary>칸 예약에서 플레이어의 번호. 예약을 만들 때 비워 둔 첫 번호다. 적는 것은 CellTraffic 이다.</summary>
+        public int PlayerOccupant => PlayerOccupantNumber;
 
         public string SaveId => SaveSectionId;
 
@@ -300,6 +314,8 @@ namespace CatGames.CatVillage.Gameplay
 
             // 넓힌 지역은 넓힌 프리팹으로 띄운다. 칸의 좌표와 지역 id 는 같다.
             Region prefab = definition == _expandedRegion ? definition.ExpandedPrefab : definition.Prefab;
+            // 옛 지역의 칸은 새 지역에서 뜻이 없다. 걷는 것들의 주인이 새 자리를 다시 적는다.
+            _occupancy.Clear();
             _currentRegion = Instantiate(prefab, transform);
             _currentRegion.name = prefab.name;
             _currentDefinition = definition;
@@ -309,7 +325,31 @@ namespace CatGames.CatVillage.Gameplay
         {
             _player.Teleport(position);
             _cameraFollow.SetBounds(_currentRegion.WorldBounds);
+            SetCameraFocus();
             _cameraFollow.SnapToTarget();
+        }
+
+        // 지금 지역의 흙(밭) 칸 전부를 둘러싼 사각형을 카메라에 알린다. 흙이 없으면 치우치지 않는다. 지역이 바뀔 때만 불린다.
+        private void SetCameraFocus()
+        {
+            int count = _currentDefinition.SoilCellCount;
+            if (count == 0)
+            {
+                _cameraFollow.ClearFocus();
+                return;
+            }
+
+            // 칸의 중심들을 감싼 뒤 한 칸만큼(양쪽 반 칸씩) 넓혀 칸의 가장자리까지 넣는다.
+            Vector2Int first = _currentDefinition.GetSoilCell(0);
+            Vector3 cellSize = _currentRegion.CellToWorld(first + Vector2Int.one) - _currentRegion.CellToWorld(first);
+            var focus = new Bounds(_currentRegion.CellToWorld(first), Vector3.zero);
+            for (int i = 1; i < count; i++)
+            {
+                focus.Encapsulate(_currentRegion.CellToWorld(_currentDefinition.GetSoilCell(i)));
+            }
+
+            focus.Expand(new Vector3(Mathf.Abs(cellSize.x), Mathf.Abs(cellSize.y), 0f));
+            _cameraFollow.SetFocus(focus);
         }
 
         private void AnnounceRegion()

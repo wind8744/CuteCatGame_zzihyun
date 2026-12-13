@@ -34,6 +34,60 @@ namespace CatGames.CatVillage.Editor
         internal const string SecondaryPressed = "SPR_UI_ButtonSecondary_Pressed";
         internal const string Disabled = "SPR_UI_Button_Disabled";
 
+        /// <summary>접는 핫바의 꺾쇠 (위를 가리킨다. 아래는 돌려서 쓴다).</summary>
+        internal const string Chevron = "SPR_UI_Chevron";
+
+        /// <summary>흰 동그라미 (얼굴 틀의 마스크와 바탕, 색을 곱해 쓴다).</summary>
+        internal const string Disc = "SPR_UI_Disc";
+
+        /// <summary>동그라미의 테두리 (얼굴 틀의 선).</summary>
+        internal const string Ring = "SPR_UI_Ring";
+
+        /// <summary>자물쇠 (지도의 잠긴 지역).</summary>
+        internal const string Lock = "SPR_UI_Lock";
+
+        /// <summary>접힌 지도 (HUD 의 지도 버튼).</summary>
+        internal const string MapIcon = "SPR_UI_MapIcon";
+
+        /// <summary>HUD 의 칸과 지도 카드의 바탕: 크림 바탕에 버튼과 같은 갈색 테 (9-slice, M10c R2).</summary>
+        internal const string HudSlot = "SPR_UI_HudSlot";
+
+        /// <summary>바탕 없이 갈색 테만 (지도 카드의 그림 위에 다시 긋는 테, 9-slice).</summary>
+        internal const string HudSlotLine = "SPR_UI_HudSlotLine";
+
+        /// <summary>접힌 핫바 칸의 윗변에 붙는 귀 (아래가 열린 크림색 탭, 갈색 테).</summary>
+        internal const string HudTab = "SPR_UI_HudTab";
+
+        /// <summary>HUD 버튼 아래의 크림 원판 (갈색 테).</summary>
+        internal const string HudDisc = "SPR_UI_HudDisc";
+
+        /// <summary>가방 (고른 것이 없는 접힌 핫바 칸).</summary>
+        internal const string Bag = "SPR_UI_Bag";
+
+        /// <summary>동그라미와 테두리 그림의 지름 (캔버스 단위 = 그림의 px). 이보다 작게 줄여 쓴다.</summary>
+        internal const int DiscSize = 128;
+
+        /// <summary>자물쇠 그림의 크기.</summary>
+        internal const int LockWidth = 64;
+        internal const int LockHeight = 80;
+
+        /// <summary>지도 버튼 그림의 크기 (톱니와 같은 HUD 의 판 높이).</summary>
+        internal const int MapIconSize = 84;
+
+        /// <summary>꺾쇠 그림의 크기 (캔버스 단위 = 그림의 px).</summary>
+        internal const int ChevronWidth = 44;
+        internal const int ChevronHeight = 26;
+
+        /// <summary>핫바 칸의 귀 그림의 크기. 아랫단은 칸의 윗변 뒤로 들어가 칸의 테를 덮는다.</summary>
+        internal const int TabWidth = 84;
+        internal const int TabHeight = 44;
+
+        /// <summary>HUD 원판의 지름 (핫바 칸과 같은 높이).</summary>
+        internal const int HudDiscSize = 120;
+
+        /// <summary>가방 그림의 한 변.</summary>
+        internal const int BagSize = 64;
+
         // 시트의 칸 사이 여백. Bilinear 가 이웃 그림을 섞지 않게 한다.
         private const int Gap = 4;
 
@@ -123,6 +177,16 @@ namespace CatGames.CatVillage.Editor
                 Button(SecondaryNormal, style, style.SecondaryFill, style.SecondaryLip, style.Line, false),
                 Button(SecondaryPressed, style, style.SecondaryPressed, style.SecondaryLip, style.Line, true),
                 Button(Disabled, style, style.DisabledFill, style.DisabledLip, style.DisabledLine, false),
+                ChevronPiece(style),
+                DiscPiece(),
+                RingPiece(style),
+                LockPiece(style),
+                MapIconPiece(style),
+                Frame(HudSlot, style.SecondaryFill, style.Line, style.ButtonLine, style.SmallRadius),
+                Frame(HudSlotLine, transparent, style.Line, style.ButtonLine, style.SmallRadius),
+                TabPiece(style),
+                HudDiscPiece(style),
+                BagPiece(style),
             };
         }
 
@@ -159,6 +223,338 @@ namespace CatGames.CatVillage.Editor
             }
 
             return new Piece(name, width, height, pixels, new Vector4(side, vertical, side, vertical));
+        }
+
+        // 위를 가리키는 꺾쇠 (^). 두 획은 끝이 둥글고 굵기는 핫바의 고른 테와 같다. 늘리지 않는다 (9-slice 없음).
+        private static Piece ChevronPiece(UiStyle style)
+        {
+            int width = ChevronWidth;
+            int height = ChevronHeight;
+            float half = style.SelectedLineWidth * 0.5f;
+            var left = new Vector2(half, half);
+            var apex = new Vector2(width * 0.5f, height - half);
+            var right = new Vector2(width - half, half);
+            Color32 color = style.Line;
+            var pixels = new Color32[width * height];
+            for (int y = 0; y < height; y++)
+            {
+                for (int x = 0; x < width; x++)
+                {
+                    int hits = 0;
+                    for (int sy = 0; sy < Samples; sy++)
+                    {
+                        for (int sx = 0; sx < Samples; sx++)
+                        {
+                            var p = new Vector2(x + (sx + 0.5f) / Samples, y + (sy + 0.5f) / Samples);
+                            if (SegmentDistance(p, left, apex) <= half || SegmentDistance(p, apex, right) <= half)
+                            {
+                                hits++;
+                            }
+                        }
+                    }
+
+                    if (hits > 0)
+                    {
+                        float coverage = hits / (float)(Samples * Samples);
+                        pixels[y * width + x] = new Color32(color.r, color.g, color.b, (byte)Mathf.RoundToInt(color.a * coverage));
+                    }
+                }
+            }
+
+            return new Piece(Chevron, width, height, pixels, Vector4.zero);
+        }
+
+        // ---- 지도 (M10c S6)
+
+        // 자물쇠의 몸통(아래)과 고리(위). 길이는 그림의 px 이다.
+        private const float LockBodyInset = 4f;
+        private const float LockBodyHeight = 46f;
+        private const float LockBodyRadius = 10f;
+        private const float LockShackleOuter = 21f;
+        private const float LockShackleInner = 12f;
+        private const float LockHoleY = 26f;
+        private const float LockHoleRadius = 6f;
+        private const float LockHoleHalfWidth = 3f;
+        private const float LockHoleBottom = 12f;
+
+        // 자물쇠와 얼굴 테의 선 굵기 (그림의 px). 잠긴 카드 위에서, 작게 줄인 얼굴 둘레에서도 진하게 보이는 굵기다 (M10c R2).
+        private const float LockLineWidth = 6f;
+        private const float RingLineWidth = 12f;
+
+        // 접힌 지도: 세로 접힌 판 셋. 접힌 선(x)마다 아랫변과 윗변의 높이가 번갈아 내려간다. 핀은 가운데 판 위다.
+        private static readonly float[] s_mapFoldX = { 6f, 30f, 54f, 78f };
+        private static readonly float[] s_mapFoldBottom = { 16f, 8f, 16f, 8f };
+        private static readonly float[] s_mapFoldTop = { 74f, 66f, 74f, 66f };
+        private const float MapPinX = 42f;
+        private const float MapPinY = 46f;
+        private const float MapPinRadius = 11f;
+        private const float MapPinDotRadius = 4f;
+        private const float IconLineWidth = 4f;
+        private static readonly Color32 s_iconLine = new Color32(56, 46, 42, 255);
+        private static readonly Color32 s_mapPanelLight = new Color32(255, 248, 232, 255);
+        private static readonly Color32 s_mapPin = new Color32(238, 112, 112, 255);
+        private static readonly Color32 s_white = new Color32(255, 255, 255, 255);
+
+        private static Piece DiscPiece()
+        {
+            float r = DiscSize * 0.5f;
+            var center = new Vector2(r, r);
+            Color32[] pixels = Paint(DiscSize, DiscSize, p => Vector2.Distance(p, center) <= r ? s_white : default);
+            return new Piece(Disc, DiscSize, DiscSize, pixels, Vector4.zero);
+        }
+
+        private static Piece RingPiece(UiStyle style)
+        {
+            float r = DiscSize * 0.5f;
+            var center = new Vector2(r, r);
+            Color32 line = style.Line;
+            Color32[] pixels = Paint(DiscSize, DiscSize, p =>
+            {
+                float d = Vector2.Distance(p, center);
+                return d <= r && d >= r - RingLineWidth ? line : default;
+            });
+            return new Piece(Ring, DiscSize, DiscSize, pixels, Vector4.zero);
+        }
+
+        // 크림색 몸통과 고리, 갈색 선과 열쇠 구멍. 회색으로 덮인 카드 위에서 또렷하다.
+        private static Piece LockPiece(UiStyle style)
+        {
+            Color32 line = style.Line;
+            Color32 fill = style.SecondaryFill;
+            float lineWidth = LockLineWidth;
+            var bodyCenter = new Vector2(LockWidth * 0.5f, LockBodyHeight * 0.5f);
+            var bodyHalf = new Vector2(LockWidth * 0.5f - LockBodyInset, LockBodyHeight * 0.5f);
+            var shackleCenter = new Vector2(LockWidth * 0.5f, LockBodyHeight);
+            Color32[] pixels = Paint(LockWidth, LockHeight, p =>
+            {
+                float body = RoundedBoxDistance(p - bodyCenter, bodyHalf, LockBodyRadius);
+                if (body <= 0f)
+                {
+                    bool hole = Vector2.Distance(p, new Vector2(bodyCenter.x, LockHoleY)) <= LockHoleRadius
+                        || (Mathf.Abs(p.x - bodyCenter.x) <= LockHoleHalfWidth && p.y >= LockHoleBottom && p.y <= LockHoleY);
+                    return body > -lineWidth || hole ? line : fill;
+                }
+
+                // 고리: 몸통 위의 반원 띠. 아래쪽 다리는 몸통 속으로 들어간다.
+                float d = Vector2.Distance(p, shackleCenter);
+                bool above = p.y >= shackleCenter.y;
+                bool leg = !above && Mathf.Abs(Mathf.Abs(p.x - shackleCenter.x) - (LockShackleOuter + LockShackleInner) * 0.5f)
+                    <= (LockShackleOuter - LockShackleInner) * 0.5f;
+                if ((above && d <= LockShackleOuter && d >= LockShackleInner) || leg)
+                {
+                    float edge = above
+                        ? Mathf.Min(LockShackleOuter - d, d - LockShackleInner)
+                        : (LockShackleOuter - LockShackleInner) * 0.5f
+                            - Mathf.Abs(Mathf.Abs(p.x - shackleCenter.x) - (LockShackleOuter + LockShackleInner) * 0.5f);
+                    return edge < lineWidth ? line : fill;
+                }
+
+                return default;
+            });
+            return new Piece(Lock, LockWidth, LockHeight, pixels, Vector4.zero);
+        }
+
+        // 세 판으로 접힌 지도와 가운데의 핀. 겉선은 톱니 그림처럼 짙다.
+        private static Piece MapIconPiece(UiStyle style)
+        {
+            Color32 accent = style.Accent;
+            var pin = new Vector2(MapPinX, MapPinY);
+            Color32[] pixels = Paint(MapIconSize, MapIconSize, p =>
+            {
+                float pinDistance = Vector2.Distance(p, pin);
+                if (pinDistance <= MapPinRadius)
+                {
+                    if (pinDistance <= MapPinDotRadius)
+                    {
+                        return s_white;
+                    }
+
+                    return pinDistance > MapPinRadius - IconLineWidth ? s_iconLine : s_mapPin;
+                }
+
+                for (int i = 0; i < s_mapFoldX.Length - 1; i++)
+                {
+                    float inside = PanelDistance(p, i);
+                    if (inside >= 0f)
+                    {
+                        if (inside < IconLineWidth)
+                        {
+                            return s_iconLine;
+                        }
+
+                        return i % 2 == 0 ? accent : s_mapPanelLight;
+                    }
+                }
+
+                return default;
+            });
+            return new Piece(MapIcon, MapIconSize, MapIconSize, pixels, Vector4.zero);
+        }
+
+        // ---- HUD 의 칸, 귀, 원판, 가방 (M10c R2)
+
+        // 귀의 위 모서리 반지름 (그림의 px).
+        private const int TabRadius = 16;
+
+        // 가방: 몸통(둥근 사각형), 덮개의 아랫선, 손잡이(반원 띠), 여밈 단추. 길이는 그림의 px 이고 원점은 왼쪽 아래다.
+        private const float BagBodyLeft = 8f;
+        private const float BagBodyBottom = 4f;
+        private const float BagBodyRight = 56f;
+        private const float BagBodyTop = 46f;
+        private const float BagBodyRadius = 12f;
+        private const float BagFlapY = 30f;
+        private const float BagHandleY = 46f;
+        private const float BagHandleOuter = 15f;
+        private const float BagHandleInner = 9f;
+        private const float BagButtonY = 30f;
+        private const float BagButtonRadius = 5f;
+        private static readonly Color32 s_bagBody = new Color32(246, 206, 150, 255);
+        private static readonly Color32 s_bagFlap = new Color32(232, 178, 118, 255);
+
+        // 아래가 열린 탭: 위 두 모서리만 둥글고, 왼·위·오른변에만 테가 있다. 아래로 반지름만큼 넘친 둥근 사각형을 그림의 아랫변이 자른다.
+        private static Piece TabPiece(UiStyle style)
+        {
+            int below = TabRadius * 2;
+            Color32[] pixels = RoundedRect(
+                TabWidth, TabHeight, 0, -below, TabWidth, TabHeight + below, TabRadius, style.ButtonLine, style.SecondaryFill, style.Line);
+            return new Piece(HudTab, TabWidth, TabHeight, pixels, Vector4.zero);
+        }
+
+        // 크림 원판과 갈색 테. 늘리지 않는다 (HudDiscSize 그대로 놓는다).
+        private static Piece HudDiscPiece(UiStyle style)
+        {
+            float r = HudDiscSize * 0.5f;
+            var center = new Vector2(r, r);
+            Color32 fill = style.SecondaryFill;
+            Color32 line = style.Line;
+            float lineWidth = style.ButtonLine;
+            Color32[] pixels = Paint(HudDiscSize, HudDiscSize, p =>
+            {
+                float d = Vector2.Distance(p, center);
+                if (d > r)
+                {
+                    return default;
+                }
+
+                return d >= r - lineWidth ? line : fill;
+            });
+            return new Piece(HudDisc, HudDiscSize, HudDiscSize, pixels, Vector4.zero);
+        }
+
+        // 손잡이가 달린 가방. 몸통은 살구색, 덮개는 조금 짙고, 선은 버튼의 갈색 테와 같다.
+        private static Piece BagPiece(UiStyle style)
+        {
+            Color32 line = style.Line;
+            float lineWidth = style.ButtonLine;
+            var bodyCenter = new Vector2((BagBodyLeft + BagBodyRight) * 0.5f, (BagBodyBottom + BagBodyTop) * 0.5f);
+            var bodyHalf = new Vector2((BagBodyRight - BagBodyLeft) * 0.5f, (BagBodyTop - BagBodyBottom) * 0.5f);
+            var handleCenter = new Vector2(BagSize * 0.5f, BagHandleY);
+            var buttonCenter = new Vector2(BagSize * 0.5f, BagButtonY);
+            Color32[] pixels = Paint(BagSize, BagSize, p =>
+            {
+                float body = RoundedBoxDistance(p - bodyCenter, bodyHalf, BagBodyRadius);
+                if (body <= 0f)
+                {
+                    if (body > -lineWidth || Vector2.Distance(p, buttonCenter) <= BagButtonRadius)
+                    {
+                        return line;
+                    }
+
+                    if (Mathf.Abs(p.y - BagFlapY) <= lineWidth * 0.5f)
+                    {
+                        return line;
+                    }
+
+                    return p.y > BagFlapY ? s_bagFlap : s_bagBody;
+                }
+
+                // 손잡이: 몸통 위의 반원 띠. 선만으로 그린다 (속이 빈 고리).
+                float d = Vector2.Distance(p, handleCenter);
+                if (p.y >= handleCenter.y && d <= BagHandleOuter && d >= BagHandleInner)
+                {
+                    return line;
+                }
+
+                return default;
+            });
+            return new Piece(Bag, BagSize, BagSize, pixels, Vector4.zero);
+        }
+
+        // 판 i 안쪽으로의 거리 (밖이면 음수). 판은 볼록한 사각형이라 네 변까지의 거리 가운데 가장 작은 것이다.
+        private static float PanelDistance(Vector2 p, int i)
+        {
+            var a = new Vector2(s_mapFoldX[i], s_mapFoldBottom[i]);
+            var b = new Vector2(s_mapFoldX[i + 1], s_mapFoldBottom[i + 1]);
+            var c = new Vector2(s_mapFoldX[i + 1], s_mapFoldTop[i + 1]);
+            var d = new Vector2(s_mapFoldX[i], s_mapFoldTop[i]);
+            return Mathf.Min(Mathf.Min(EdgeDistance(p, a, b), EdgeDistance(p, b, c)), Mathf.Min(EdgeDistance(p, c, d), EdgeDistance(p, d, a)));
+        }
+
+        // 반시계 방향 변 ab 의 왼쪽(안쪽)으로의 거리.
+        private static float EdgeDistance(Vector2 p, Vector2 a, Vector2 b)
+        {
+            Vector2 edge = (b - a).normalized;
+            Vector2 offset = p - a;
+            return edge.x * offset.y - edge.y * offset.x;
+        }
+
+        // 가운데가 원점인 둥근 사각형까지의 부호 있는 거리 (안이 음수).
+        private static float RoundedBoxDistance(Vector2 p, Vector2 half, float radius)
+        {
+            float qx = Mathf.Abs(p.x) - (half.x - radius);
+            float qy = Mathf.Abs(p.y) - (half.y - radius);
+            float outside = new Vector2(Mathf.Max(qx, 0f), Mathf.Max(qy, 0f)).magnitude;
+            return outside + Mathf.Min(Mathf.Max(qx, qy), 0f) - radius;
+        }
+
+        // 픽셀마다 Samples × Samples 점의 색을 평균한다 (알파를 곱한 채로). 점의 좌표는 그림의 px, 원점은 왼쪽 아래다.
+        private static Color32[] Paint(int width, int height, Func<Vector2, Color32> sample)
+        {
+            var pixels = new Color32[width * height];
+            int count = Samples * Samples;
+            for (int y = 0; y < height; y++)
+            {
+                for (int x = 0; x < width; x++)
+                {
+                    float r = 0f;
+                    float g = 0f;
+                    float b = 0f;
+                    float a = 0f;
+                    for (int sy = 0; sy < Samples; sy++)
+                    {
+                        for (int sx = 0; sx < Samples; sx++)
+                        {
+                            Color32 c = sample(new Vector2(x + (sx + 0.5f) / Samples, y + (sy + 0.5f) / Samples));
+                            float weight = c.a / 255f;
+                            r += c.r * weight;
+                            g += c.g * weight;
+                            b += c.b * weight;
+                            a += weight;
+                        }
+                    }
+
+                    if (a <= 0f)
+                    {
+                        continue;
+                    }
+
+                    pixels[y * width + x] = new Color32(
+                        (byte)Mathf.RoundToInt(r / a),
+                        (byte)Mathf.RoundToInt(g / a),
+                        (byte)Mathf.RoundToInt(b / a),
+                        (byte)Mathf.RoundToInt(a / count * 255f));
+                }
+            }
+
+            return pixels;
+        }
+
+        // 점 p 에서 선분 ab 까지의 거리.
+        private static float SegmentDistance(Vector2 p, Vector2 a, Vector2 b)
+        {
+            Vector2 ab = b - a;
+            float t = Mathf.Clamp01(Vector2.Dot(p - a, ab) / ab.sqrMagnitude);
+            return Vector2.Distance(p, a + ab * t);
         }
 
         // 창 뒤에 까는 흐린 그림자. 창과 같은 모양을 흐리게 한 것이고 사방에 흐림만큼의 여백이 있다 (창보다 그만큼 크게 놓는다).

@@ -85,6 +85,8 @@ namespace CatGames.CatVillage.Tests
             yield return PlayModeTestHelpers.WaitUntil(() => WorkWindow.IsOpen, "게시판의 칸을 터치해 걸어가 일꾼 창이 뜸");
 
             Assert.IsTrue(Cycle.IsBusy, "일꾼 창이 떴는데 흐름이 잠기지 않았다");
+            // M10c S2: 창은 탭한 프레임에 뜨고 고양이는 창 뒤에서 걸어온다. 선 뒤에 칸을 본다.
+            yield return PlayModeTestHelpers.WaitUntil(() => !Mover.IsMoving, "창 뒤에서 대상 옆에 도착함");
             Assert.AreEqual(_boardFront, PlayerCell, "게시판 바로 아래의 칸에 서야 한다");
 
             // 테스트가 연 창은 버튼으로 닫고 끝낸다.
@@ -120,7 +122,8 @@ namespace CatGames.CatVillage.Tests
             yield return OpenWorkBoard();
             yield return null;
 
-            // 핫바의 칸은 창의 밖이고 가림막의 밑이다. 핫바에는 잠금이 없어 가림막이 막아야 한다.
+            // 핫바의 칸은 창의 밖이고 가림막의 밑이다. 핫바에는 잠금이 없어 가림막이 막아야 한다. 칸은 펼친 판에만 있다.
+            ExpandHotbar();
             Vector2 slotPoint = PlayModeTestHelpers.ScreenPointOfUi(HotbarSlot(FirstHotbarSlot));
             yield return PlayModeTestHelpers.TouchAt(_touchscreen, slotPoint);
             yield return WaitFrames(SettleFrames);

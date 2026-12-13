@@ -50,6 +50,31 @@ namespace CatGames.CatVillage.Editor
         internal const float HoldWalkSeconds = 0.35f;
         internal const float HoldWalkSlop = 0.04f;
 
+        // 밭 끌기의 예약 (SO_GameSettings_Main). 한 끌기의 칸 상한(첫 칸 포함)과 칸 사이의 쉼(게임 시간, 초).
+        // 흙이 가장 많은 지역(Farm, 18칸)을 한 번에 다 끌 수 있는 수다.
+        internal const int FarmDragMaxCells = 24;
+        internal const float FarmTaskSeconds = 0.2f;
+
+        // 걷는 주민의 다음 칸이 차 있을 때 기다리는 시간 (SO_GameSettings_Main, 게임 시간, 초). 마주 오는 고양이가 한 칸(주민 속도 2 칸/초로 약 0.5초)을
+        // 비켜 지나갈 만큼이고, 그 뒤로는 돌아가거나 지나간다. 길 위에 선 플레이어 앞에서 오래 서 있지 않는다.
+        internal const float CellWaitSeconds = 0.6f;
+
+        // 탭한 프레임에 열린 창이 버튼을 받지 않는 시간 (SO_GameSettings_Main, 실제 시간, 초). 광클의 두 탭 사이(0.1–0.2초)보다 조금 길고,
+        // 창을 보고 버튼을 고르는 데 걸리는 시간(0.4초 넘게)보다 짧아 느껴지지 않는다.
+        internal const float WindowTapGuardSeconds = 0.25f;
+
+        // 밭 가까이의 카메라 (SO_GameSettings_Main). 흙의 사각형에서 3칸 안이면 흙 전체가 보이게 치우친다 (큰길에서 밭으로 들어서는 거리).
+        // 위 띠는 시계 줄(캔버스 1080 중 아래 여백까지 108, 가장 낮은 19.5:9 캔버스에서 약 11 %)에 여유를 둔 값, 아래 띠는 안내의 아랫단 여백이다.
+        internal const float FarmCameraRange = 3f;
+        internal const float CameraTopInset = 0.12f;
+        internal const float CameraBottomInset = 0.04f;
+
+        // 가방에 든 것의 표시 (SO_GameSettings_Main, 실제 시간, M10c R2). 1.2초: 안내(1.5초)보다 짧은 곁눈질 신호이고, 밭 끌기의 칸 사이(0.2초 + 걷기)보다
+        // 길어 연달아 거둔 수가 한 표시에 쌓인다. 튐은 0.24초에 1.12배: 칸이 커진 것이 보이되 이웃 지도 버튼에 닿지 않는다.
+        internal const float GainShowSeconds = 1.2f;
+        internal const float GainBounceSeconds = 0.24f;
+        internal const float GainBounceScale = 1.12f;
+
         // 값이 없는 아이템의 값 칸. 도구는 사지도 팔지도 못하고, 수확물은 사지 못한다.
         private const int NoPrice = 0;
 
@@ -323,6 +348,16 @@ namespace CatGames.CatVillage.Editor
             SetInt(settings, "_maxCoins", MaxCoins);
             SetFloat(settings, "_holdWalkSeconds", HoldWalkSeconds);
             SetFloat(settings, "_holdWalkSlop", HoldWalkSlop);
+            SetInt(settings, "_farmDragMaxCells", FarmDragMaxCells);
+            SetFloat(settings, "_farmTaskSeconds", FarmTaskSeconds);
+            SetFloat(settings, "_cellWaitSeconds", CellWaitSeconds);
+            SetFloat(settings, "_windowTapGuardSeconds", WindowTapGuardSeconds);
+            SetFloat(settings, "_farmCameraRange", FarmCameraRange);
+            SetFloat(settings, "_cameraTopInset", CameraTopInset);
+            SetFloat(settings, "_cameraBottomInset", CameraBottomInset);
+            SetFloat(settings, "_gainShowSeconds", GainShowSeconds);
+            SetFloat(settings, "_gainBounceSeconds", GainBounceSeconds);
+            SetFloat(settings, "_gainBounceScale", GainBounceScale);
         }
 
         // ------------------------------------------------------------------ 검증

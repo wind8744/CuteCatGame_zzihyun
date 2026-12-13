@@ -454,9 +454,9 @@ namespace CatGames.CatVillage.Tests
                 Assert.AreEqual(0, CountUiHitsAt(point), "탭해야 하는 집의 칸이 탭을 받는 UI 밑에 있다: " + cells[i]);
             }
 
-            // 재는 방식이 맞는지: 핫바의 칸에서는 UI 가 맞는다.
+            // 재는 방식이 맞는지: 접힌 핫바의 칸(늘 보이는 것)에서는 UI 가 맞는다.
             Assert.Greater(
-                CountUiHitsAt(PlayModeTestHelpers.ScreenPointOfUi(HotbarSlot(FirstHotbarSlot))),
+                CountUiHitsAt(PlayModeTestHelpers.ScreenPointOfUi(HotbarToggle())),
                 0,
                 "핫바의 칸에서 UI 가 맞지 않았다 (재는 방식이 틀렸다)");
         }
@@ -483,9 +483,9 @@ namespace CatGames.CatVillage.Tests
                 Assert.AreEqual(0, CountUiHitsAt(point), "탭해야 하는 넓힌 집의 칸이 탭을 받는 UI 밑에 있다: " + cells[i]);
             }
 
-            // 재는 방식이 맞는지: 핫바의 칸에서는 UI 가 맞는다.
+            // 재는 방식이 맞는지: 접힌 핫바의 칸(늘 보이는 것)에서는 UI 가 맞는다.
             Assert.Greater(
-                CountUiHitsAt(PlayModeTestHelpers.ScreenPointOfUi(HotbarSlot(FirstHotbarSlot))),
+                CountUiHitsAt(PlayModeTestHelpers.ScreenPointOfUi(HotbarToggle())),
                 0,
                 "핫바의 칸에서 UI 가 맞지 않았다 (재는 방식이 틀렸다)");
         }

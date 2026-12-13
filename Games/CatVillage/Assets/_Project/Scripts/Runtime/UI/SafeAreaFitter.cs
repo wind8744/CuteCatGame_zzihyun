@@ -1,0 +1,90 @@
+using UnityEngine;
+
+namespace CatGames.CatVillage.UI
+{
+    /// <summary>
+    /// 루트 캔버스에 붙어 정해진 UI 요소들을 Safe Area(노치, 홈 막대를 뺀 곳) 안으로 옮긴다.
+    /// 요소를 Safe Area 크기의 부모 아래로 옮긴 것과 같은 자리가 되게 앵커마다 앞뒤 여백을 더한다: 왼쪽에 붙은 것은 왼쪽 여백만큼,
+    /// 가운데에 붙은 것은 두 여백의 차의 반만큼 옮긴다. 화면 전체를 덮는 것(Blocker, 페이더)은 목록에 넣지 않는다 (빈 틈으로 탭이 새지 않게).
+    /// 화면의 크기가 바뀔 때만 다시 맞춘다. 프레임마다 돌지 않는다.
+    /// </summary>
+    [RequireComponent(typeof(Canvas))]
+    public sealed class SafeAreaFitter : MonoBehaviour
+    {
+        [SerializeField] private RectTransform[] _targets;
+
+        private Canvas _canvas;
+        private Vector2[] _baseOffsetMin;
+        private Vector2[] _baseOffsetMax;
+        private bool _isReady;
+
+        /// <summary>마지막으로 맞춘 Safe Area (화면 픽셀).</summary>
+        public Rect AppliedSafeArea { get; private set; }
+
+        private void Awake()
+        {
+            _canvas = GetComponent<Canvas>();
+
+            // 씬에 저장된 자리가 여백 0 의 자리다. 다시 맞출 때마다 여기서 시작해 여백이 쌓이지 않는다.
+            _baseOffsetMin = new Vector2[_targets.Length];
+            _baseOffsetMax = new Vector2[_targets.Length];
+            for (int i = 0; i < _targets.Length; i++)
+            {
+                _baseOffsetMin[i] = _targets[i].offsetMin;
+                _baseOffsetMax[i] = _targets[i].offsetMax;
+            }
+
+            _isReady = true;
+        }
+
+        private void Start()
+        {
+            Apply(Screen.safeArea);
+        }
+
+        private void OnRectTransformDimensionsChange()
+        {
+            // 화면 크기나 캔버스 배율이 바뀌었다 (회전, 창 크기). Awake 전에도 불리므로 준비된 뒤에만 맞춘다.
+            if (!_isReady)
+            {
+                return;
+            }
+
+            Apply(Screen.safeArea);
+        }
+
+        /// <summary>
+        /// 화면 픽셀의 safeArea 로 요소들을 옮긴다. 기기는 Screen.safeArea 를 쓰고, 테스트는 노치 기기의 값을 넣어 본다.
+        /// </summary>
+        public void Apply(Rect safeArea)
+        {
+            AppliedSafeArea = safeArea;
+            float scale = _canvas.scaleFactor;
+            if (scale <= 0f)
+            {
+                return;
+            }
+
+            // 네 변의 여백 (캔버스 단위).
+            float left = safeArea.xMin / scale;
+            float right = (Screen.width - safeArea.xMax) / scale;
+            float bottom = safeArea.yMin / scale;
+            float top = (Screen.height - safeArea.yMax) / scale;
+
+            for (int i = 0; i < _targets.Length; i++)
+            {
+                RectTransform target = _targets[i];
+                target.offsetMin = _baseOffsetMin[i] + Shift(target.anchorMin, left, right, bottom, top);
+                target.offsetMax = _baseOffsetMax[i] + Shift(target.anchorMax, left, right, bottom, top);
+            }
+        }
+
+        // 캔버스의 anchor 지점이 Safe Area 의 같은 지점으로 옮겨 갈 때의 거리. anchor 0 은 left 만큼, 1 은 -right 만큼이다.
+        private static Vector2 Shift(Vector2 anchor, float left, float right, float bottom, float top)
+        {
+            return new Vector2(
+                left * (1f - anchor.x) - right * anchor.x,
+                bottom * (1f - anchor.y) - top * anchor.y);
+        }
+    }
+}

@@ -991,6 +991,38 @@ MonoBehaviour:
     m_Key: name.fur.GreyTabby
     m_Metadata:
       m_Items: []
+  - m_Id: 1740352204562432
+    m_Key: map.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1740352212951040
+    m_Key: map.here
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1740352212951041
+    m_Key: map.locked
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1740352212951042
+    m_Key: region.Village
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1740352212951043
+    m_Key: region.Farm
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1740352212951044
+    m_Key: region.Home
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1740352212951045
+    m_Key: region.Ranch
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1763342577295360
+    m_Key: dialogue.give
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

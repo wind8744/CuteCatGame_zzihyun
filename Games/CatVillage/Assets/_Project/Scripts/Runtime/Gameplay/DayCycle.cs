@@ -13,7 +13,7 @@ namespace CatGames.CatVillage.Gameplay
 {
     /// <summary>
     /// 하루를 맡는다. 시계를 돌리고, 하루의 끝에 닿으면 재우고, 앱을 꺼 둔 사이에 지난 날을 넘긴다.
-    /// 시계를 멈추고 입력을 잠그는 열두 흐름(잠, 그동안, 가게, 대화, 게시판, 부엌, 일꾼 게시판, 가구 가게, 작업대, 도감, 축제, 설정)을 한 번에 하나씩 실행한다.
+    /// 시계를 멈추고 입력을 잠그는 열세 흐름(잠, 그동안, 가게, 대화, 게시판, 부엌, 일꾼 게시판, 가구 가게, 작업대, 도감, 축제, 설정, 지도)을 한 번에 하나씩 실행한다.
     /// </summary>
     public sealed class DayCycle : MonoBehaviour, ISaveable
     {
@@ -43,6 +43,7 @@ namespace CatGames.CatVillage.Gameplay
         [SerializeField] private AlmanacController _almanac;
         [SerializeField] private FestivalController _festival;
         [SerializeField] private SettingsPanel _settingsPanel;
+        [SerializeField] private MapController _map;
 
         private EventBus _bus;
         private SaveSystem _saves;
@@ -57,7 +58,7 @@ namespace CatGames.CatVillage.Gameplay
         /// <summary>자정부터 센 분.</summary>
         public int MinuteOfDay => _clock.MinuteOfDay;
 
-        /// <summary>잠·그동안·가게·대화·게시판·부엌·일꾼 게시판·가구 가게·작업대·도감·축제·설정의 흐름이 시작된 순간부터 끝날 때까지 true. 이 동안 시계가 멈추고 입력이 잠긴다.</summary>
+        /// <summary>잠·그동안·가게·대화·게시판·부엌·일꾼 게시판·가구 가게·작업대·도감·축제·설정·지도의 흐름이 시작된 순간부터 끝날 때까지 true. 이 동안 시계가 멈추고 입력이 잠긴다.</summary>
         public bool IsBusy => _isBusy;
 
         public string SaveId => SaveSectionId;
@@ -92,6 +93,7 @@ namespace CatGames.CatVillage.Gameplay
             _bus.Subscribe<BookshelfRequested>(OnBookshelfRequested);
             _bus.Subscribe<FestivalBoothRequested>(OnFestivalBoothRequested);
             _bus.Subscribe<SettingsRequested>(OnSettingsRequested);
+            _bus.Subscribe<MapRequested>(OnMapRequested);
         }
 
         private void Start()
@@ -117,6 +119,7 @@ namespace CatGames.CatVillage.Gameplay
             _bus.Unsubscribe<BookshelfRequested>(OnBookshelfRequested);
             _bus.Unsubscribe<FestivalBoothRequested>(OnFestivalBoothRequested);
             _bus.Unsubscribe<SettingsRequested>(OnSettingsRequested);
+            _bus.Unsubscribe<MapRequested>(OnMapRequested);
         }
 
         private void OnDestroy()
@@ -127,7 +130,7 @@ namespace CatGames.CatVillage.Gameplay
         /// <summary>
         /// 실제 시간을 흘린다. Update 가 매 프레임 Time.deltaTime 으로 부르는 것과 같은 경로이고 테스트가 시간을 넘길 때도 쓴다.
         /// 먼저 실제 시각의 틈을 본다. 넘길 날이 대기 중이고 한가하면 그 날들을 넘기고 돌아간다.
-        /// 흐름(잠, 그동안, 가게, 대화, 게시판, 부엌, 일꾼 게시판, 가구 가게, 작업대, 도감, 축제, 설정)이나 지역 전환 중에는 그 밖의 일을 하지 않는다. 하루의 끝에 닿아 있으면 강제 취침을 요청한다.
+        /// 흐름(잠, 그동안, 가게, 대화, 게시판, 부엌, 일꾼 게시판, 가구 가게, 작업대, 도감, 축제, 설정, 지도)이나 지역 전환 중에는 그 밖의 일을 하지 않는다. 하루의 끝에 닿아 있으면 강제 취침을 요청한다.
         /// </summary>
         public void Advance(float seconds)
         {
@@ -276,6 +279,17 @@ namespace CatGames.CatVillage.Gameplay
             TryBeginFlow(Flow.Settings, NoArgument);
         }
 
+        private void OnMapRequested(MapRequested message)
+        {
+            // 지도의 주인이 지금 열 수 없다고 하면(낚시 중) 버린다. 다른 흐름과 전환은 TryBeginFlow 가 버린다.
+            if (!_map.CanOpen)
+            {
+                return;
+            }
+
+            TryBeginFlow(Flow.Map, NoArgument);
+        }
+
         // 잠그는 곳은 여기 하나다. 확인과 잠금 사이에 await 가 없어 두 흐름이 함께 뜰 수 없다.
         // 다른 흐름이나 지역 전환 중이면 요청을 버린다 (줄 세우지 않는다).
         private bool TryBeginFlow(Flow flow, int argument)
@@ -286,7 +300,9 @@ namespace CatGames.CatVillage.Gameplay
             }
 
             // 입력을 끄면 걷던 고양이가 멈추고 기다리던 상호작용과 밭일이 지워진다.
+            // 창을 여는 흐름만은 탭한 대상 옆으로 걷던 길을 창 뒤에서 끝까지 간다 (그 길이 아니면 똑같이 멈춘다).
             _isBusy = true;
+            _player.PrepareLock(!StopsWalk(flow));
             _player.enabled = false;
 
             // 첫 await 까지는 이 호출 안에서 돈다.
@@ -294,7 +310,7 @@ namespace CatGames.CatVillage.Gameplay
             return true;
         }
 
-        // 열두 흐름의 공통 진입점. 핸들러 열과 Advance 가 같은 길로 시작하고 누구도 끝을 기다릴 수 없어 값을 돌려주지 않는다.
+        // 열세 흐름의 공통 진입점. 핸들러 열과 Advance 가 같은 길로 시작하고 누구도 끝을 기다릴 수 없어 값을 돌려주지 않는다.
         // 그래서 예외는 전부 여기서 잡아 기록한다. TryBeginFlow 만 부른다. 다른 곳에서 부르면 잠그지 않은 흐름이 생긴다.
         private async void RunFlow(Flow flow, int argument)
         {
@@ -351,6 +367,10 @@ namespace CatGames.CatVillage.Gameplay
                     case Flow.Settings:
                         // Close 가 눌릴 때까지 기다린다. 언어를 고르는 일은 그 사이에 창이 스스로 한다.
                         await _settingsPanel.ShowAsync(token);
+                        break;
+                    case Flow.Map:
+                        // Close 가 눌릴 때까지, 다른 지역을 골랐으면 그 전환이 끝날 때까지 기다린다. 그동안 시계가 멈춰 건너뛰기에 시간이 들지 않는다.
+                        await _map.ShowAsync(_clock.MinuteOfDay, token);
                         break;
                 }
             }
@@ -466,6 +486,23 @@ namespace CatGames.CatVillage.Gameplay
             return summary;
         }
 
+        // 고양이가 자리를 떠나거나(잠, 그동안) 대상 없이 여는(설정, 지도) 흐름은 걷기를 멈춘다. 그 밖은 탭한 대상의 창이라 걷기를 남긴다.
+        // 새 흐름은 여기서 어느 쪽인지 정한다.
+        private static bool StopsWalk(Flow flow)
+        {
+            switch (flow)
+            {
+                case Flow.Sleep:
+                case Flow.Away:
+                case Flow.Skip:
+                case Flow.Settings:
+                case Flow.Map:
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
         // 씬이 내려가는 중이면 고양이가 먼저 파괴됐을 수 있다.
         private void SetPlayerAsleep(bool isAsleep)
         {
@@ -497,6 +534,7 @@ namespace CatGames.CatVillage.Gameplay
             Almanac,
             Festival,
             Settings,
+            Map,
         }
     }
 }

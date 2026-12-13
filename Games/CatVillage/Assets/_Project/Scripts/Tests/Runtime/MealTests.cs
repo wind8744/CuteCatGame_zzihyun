@@ -252,8 +252,11 @@ namespace CatGames.CatVillage.Tests
             Assert.IsTrue(TapSelf(), "주민이 선 자기 칸의 탭이 받아들여지지 않았다");
             yield return PlayModeTestHelpers.WaitUntil(() => DialoguePanel.IsOpen, "같은 칸의 주민에게 도착해 대사 창이 뜸");
 
-            // 그 칸의 대상이 먼저다. 요리는 선물이 되고 먹지 않는다.
-            Assert.AreEqual(PlayModeTestHelpers.LovedGiftPoints, Residents.GetPoints(MochiId), "Mochi 의 점수");
+            // 그 칸의 대상이 먼저다. 먹지 않고 대사 창이 뜨며, 요리는 주기를 누르면 선물이 된다 (M10c R1).
+            yield return PlayModeTestHelpers.WaitUntil(() => !Mover.IsMoving, "같은 칸의 주민 옆에 섬");
+            AssertNotFed("대사 창이 뜬 뒤");
+            yield return GiveInDialogue();
+            Assert.AreEqual(PlayModeTestHelpers.TalkPoints + PlayModeTestHelpers.LovedGiftPoints, Residents.GetPoints(MochiId), "Mochi 의 점수");
             Assert.AreEqual(0, Bag.CountOf(PlayModeTestHelpers.PuddingItemId), "선물한 것이 줄지 않았다");
             Assert.AreEqual(NoFedDay, Cooking.FedDay, "선물했는데 먹은 날이 적혔다");
             AssertNotFed("선물한 뒤");
@@ -310,10 +313,10 @@ namespace CatGames.CatVillage.Tests
 
             Assert.IsTrue(TapSelf(), "걷는 중의 자기 칸의 탭이 받아들여지지 않았다");
 
-            // 받아들인 탭이므로 걷던 길이 지워지고 그 자리에서 먹는다.
-            Assert.IsFalse(Mover.IsMoving, "먹었는데 고양이가 걷는다");
+            // 받아들인 탭이므로 걷던 길이 지워지고 그 자리에서 먹는다. 칸 사이에 서지 않고 향하던 칸까지만 가서 선다 (M10c S1).
             Assert.AreEqual(TwoDishes - 1, Bag.CountOf(PlayModeTestHelpers.FishSkewerItemId), "걷는 중에 먹지 않았다");
             AssertFed("걷는 중의 탭 뒤");
+            yield return PlayModeTestHelpers.WaitUntil(() => !Mover.IsMoving, "향하던 칸에서 선다");
 
             for (int i = 0; i < SettleFrames; i++)
             {

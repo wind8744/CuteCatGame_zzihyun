@@ -24,6 +24,12 @@ namespace CatGames.CatVillage.Data
 
         public int RegionCount => _regions.Length;
 
+        /// <summary>index 번째 지역. 순서는 월드 정의의 지역 순서다. 범위 밖이면 IndexOutOfRangeException.</summary>
+        public RegionDefinition GetRegion(int index)
+        {
+            return _regions[index];
+        }
+
         public bool TryGetRegion(string id, out RegionDefinition region)
         {
             for (int i = 0; i < _regions.Length; i++)

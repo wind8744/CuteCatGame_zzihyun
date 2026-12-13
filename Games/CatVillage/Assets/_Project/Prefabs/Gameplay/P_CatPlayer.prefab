@@ -74,6 +74,7 @@ MonoBehaviour:
   _decor: {fileID: 0}
   _pets: {fileID: 0}
   _settings: {fileID: 11400000, guid: 78076208930724a57865741f0d09188a, type: 2}
+  _farmMarks: {fileID: 0}
 --- !u!210 &2635362283379717336
 SortingGroup:
   m_ObjectHideFlags: 0

@@ -69,6 +69,9 @@ namespace CatGames.CatVillage.Tests
         private readonly Vector2Int _farmFromVillageEast = new Vector2Int(2, 8);
         private readonly Vector2Int _farmFromHome = new Vector2Int(22, 2);
         private readonly Vector2Int _farmFromHomeWest = new Vector2Int(21, 2);
+
+        // FromHome 의 서·동은 문의 이웃이라 머물기 금지다 (M10c S4). 동반은 남쪽에 선다.
+        private readonly Vector2Int _farmFromHomeSouth = new Vector2Int(22, 1);
         private readonly Vector2Int _farmDoor = new Vector2Int(22, 3);
         private readonly Vector2Int _farmFromRanchWest = new Vector2Int(27, 8);
 
@@ -78,6 +81,9 @@ namespace CatGames.CatVillage.Tests
         private readonly Vector2Int _homeCenterEast = new Vector2Int(5, 3);
         private readonly Vector2Int _homeEntry = new Vector2Int(4, 1);
         private readonly Vector2Int _homeEntryWest = new Vector2Int(3, 1);
+
+        // 문 안의 서·동·남은 문과 그 이웃이라 머물기 금지다 (M10c S4). 동반은 북쪽에 선다.
+        private readonly Vector2Int _homeEntryNorth = new Vector2Int(4, 2);
         private readonly Vector2Int _homeDoor = new Vector2Int(4, 0);
         private readonly Vector2Int _bedSide = new Vector2Int(1, 4);
         private readonly Vector2Int _bedSideEast = new Vector2Int(2, 4);
@@ -98,6 +104,7 @@ namespace CatGames.CatVillage.Tests
         // Ranch 의 스폰 FromFarm 과 그 동쪽 (서쪽은 포털이다).
         private readonly Vector2Int _ranchSpawn = new Vector2Int(1, 7);
         private readonly Vector2Int _ranchSpawnEast = new Vector2Int(2, 7);
+        private readonly Vector2Int _ranchSpawnTwoEast = new Vector2Int(3, 7);
 
         // 다시 놓기를 잴 때 번갈아 옮기는 두 자리.
         private Vector3 _hopFar;
@@ -253,7 +260,8 @@ namespace CatGames.CatVillage.Tests
         public IEnumerator Follow_ThroughTheDoorBothWays_ArrivesBesideTheCatNotOnTheDoor()
         {
             yield return LoadFollowing(false, PlayModeTestHelpers.FarmRegionId, _farmFromHome, SecondDay, null);
-            AssertCompanionAt(_farmFromHomeWest);
+            AssertCompanionAt(_farmFromHomeSouth);
+            Assert.IsTrue(World.CurrentRegion.NoStayCells.Contains(_farmFromHomeWest), "전제: 집 앞의 서쪽은 문의 이웃이다");
 
             // 집의 문으로 걸어 들어간다. RegionEntered 는 전환 도중에 온다.
             Assert.IsTrue(TapCell(_farmDoor), "집 문의 탭이 거절됐다");
@@ -261,8 +269,9 @@ namespace CatGames.CatVillage.Tests
                 () => World.CurrentRegion.Id == PlayModeTestHelpers.HomeRegionId && !World.IsTransitioning,
                 "문으로 걸어 들어가 집에 섬");
             Assert.AreEqual(_homeEntry, PlayerCell, "전제: 집의 문 안");
-            AssertCompanionPlacedAt(_homeEntryWest);
+            AssertCompanionPlacedAt(_homeEntryNorth);
             Assert.AreNotEqual(_homeDoor, CompanionCell(), "동반이 문 위에 놓였다");
+            Assert.IsTrue(World.CurrentRegion.NoStayCells.Contains(_homeEntryWest), "전제: 문 안의 서쪽은 문의 이웃이다");
 
             // 문으로 걸어 나간다.
             Assert.IsTrue(TapCell(_homeDoor), "문의 탭이 거절됐다");
@@ -270,7 +279,7 @@ namespace CatGames.CatVillage.Tests
                 () => World.CurrentRegion.Id == PlayModeTestHelpers.FarmRegionId && !World.IsTransitioning,
                 "문으로 걸어 나가 Farm 에 섬");
             Assert.AreEqual(_farmFromHome, PlayerCell, "전제: Farm 의 집 앞");
-            AssertCompanionPlacedAt(_farmFromHomeWest);
+            AssertCompanionPlacedAt(_farmFromHomeSouth);
             Assert.AreNotEqual(_farmDoor, CompanionCell(), "동반이 집의 문 위에 놓였다");
         }
 
@@ -348,15 +357,16 @@ namespace CatGames.CatVillage.Tests
             yield return LoadFollowing(false, PlayModeTestHelpers.FarmRegionId, _farmFromHome, SecondDay, null);
             Assert.IsTrue(World.CurrentRegion.TryGetPortalAt(_farmDoor, out _), "전제: 집의 문은 포털이다");
 
-            // 고양이가 문을 밟았다가 물러났다. 쉴 칸이 문이다.
+            // 고양이가 문을 밟았다가 물러났다. 떠난 칸은 문이지만 멈춘 고양이 곁의 머물 수 있는 칸에서 쉰다 (M10c S4).
             StandAt(_farmDoor);
             Pets.Advance(0f);
             StandAt(_farmFromHome);
             Pets.Advance(0f);
             Pets.Advance(LongSeconds);
-            AssertCompanionAt(_farmDoor);
+            AssertCompanionAt(_farmFromHomeSouth);
+            Assert.IsFalse(World.CurrentRegion.NoStayCells.Contains(CompanionCell()), "동반이 문 앞에서 쉰다");
 
-            // 동반이 문 위에 서도 그 칸의 탭은 문의 것이다.
+            // 동반이 문 곁을 지나도 그 칸의 탭은 문의 것이다.
             Assert.IsFalse(Pets.CanUseAt(_farmDoor), "문 위의 동반이 탭을 가로챘다");
             Assert.IsTrue(TapCell(_farmDoor), "문의 탭이 거절됐다");
             yield return PlayModeTestHelpers.WaitUntil(
@@ -587,7 +597,9 @@ namespace CatGames.CatVillage.Tests
             StandAt(_ranchSpawnEast);
             Pets.Advance(LongSeconds);
 
-            AssertCompanionPlacedAt(_ranchSpawn);
+            // 떠난 칸(스폰)은 포털의 이웃이라 머물기 금지다. 멈춘 고양이의 동쪽에서 쉰다 (M10c S4).
+            Assert.IsTrue(World.CurrentRegion.NoStayCells.Contains(_ranchSpawn), "전제: 스폰은 포털의 이웃이다");
+            AssertCompanionPlacedAt(_ranchSpawnTwoEast);
 
             Assert.IsTrue(World.WarpTo(PlayModeTestHelpers.FarmRegionId, FromRanchSpawnId), "Farm 으로 옮기지 못했다");
             AssertCompanionPlacedAt(_farmFromRanchWest);

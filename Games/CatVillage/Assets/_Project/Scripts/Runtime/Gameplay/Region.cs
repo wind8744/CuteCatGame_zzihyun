@@ -1,7 +1,10 @@
 using System;
 using System.Collections.Generic;
+using Unity.Collections;
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnityEngine.Tilemaps;
+using UnityEngine.U2D;
 using CatGames.CatVillage.Data;
 using CatGames.Core;
 
@@ -17,6 +20,9 @@ namespace CatGames.CatVillage.Gameplay
     /// </summary>
     public sealed class Region : MonoBehaviour
     {
+        // 렌더러가 없을 때의 정렬 층·순서 (Unity 의 기본값).
+        private const int DefaultSorting = 0;
+
         [SerializeField] private string _id;
         [SerializeField] private Grid _grid;
         [SerializeField] private Tilemap _ground;
@@ -44,6 +50,10 @@ namespace CatGames.CatVillage.Gameplay
 
         private WalkGrid _walkGrid;
 
+        // 키 큰 그림 층의 렌더러. 탭의 앞뒤를 가릴 때 처음 한 번 찾는다.
+        private TilemapRenderer _paintedTallRenderer;
+        private NoStayCells _noStayCells;
+
         public string Id => _id;
 
         public WalkGrid WalkGrid
@@ -53,9 +63,29 @@ namespace CatGames.CatVillage.Gameplay
                 if (_walkGrid == null)
                 {
                     _walkGrid = BuildWalkGrid();
+
+                    // 지형만 칠해진 이 순간의 격자로 정면을 정한다. 뒤에 놓이는 가구나 열리는 길은 바꾸지 않는다.
+                    _noStayCells = BuildNoStayCells(_walkGrid);
                 }
 
                 return _walkGrid;
+            }
+        }
+
+        /// <summary>
+        /// 지나갈 수는 있어도 머물면 안 되는 칸: 포털 칸과 그 이웃, 프리팹의 상호작용 대상의 정면 칸. 지역을 띄우고 처음 읽을 때 지형으로 한 번 정한다.
+        /// 비켜서기와 쉴 자리 고르기가 이 칸을 피한다. 씬에서 온 방문자(주민)는 넣지 않는다 (움직인다).
+        /// </summary>
+        public NoStayCells NoStayCells
+        {
+            get
+            {
+                if (_noStayCells == null)
+                {
+                    _ = WalkGrid;
+                }
+
+                return _noStayCells;
             }
         }
 
@@ -71,6 +101,14 @@ namespace CatGames.CatVillage.Gameplay
                 var bounds = new Bounds();
                 bounds.SetMinMax(min, max);
                 return bounds;
+            }
+        }
+
+        private void Awake()
+        {
+            if (_paintedObstacles != null)
+            {
+                _paintedTallRenderer = _paintedObstacles.GetComponent<TilemapRenderer>();
             }
         }
 
@@ -153,6 +191,49 @@ namespace CatGames.CatVillage.Gameplay
             }
 
             return false;
+        }
+
+        /// <summary>
+        /// 탭한 월드 점이 고르는 칸 (M10c R3). 그 점의 칸에 선 대상과 보이는 그림이 그 점을 덮는 대상 가운데 화면에서 가장 앞의 것의 칸이고,
+        /// 걸린 대상이 없으면 그 점의 칸이다. 좌판의 차양이나 주민의 머리처럼 그림이 뒤 칸까지 솟은 곳을 눌러도 그 대상을 고른다.
+        /// 앞뒤는 TapPicker 가 렌더러와 같은 순서로 가린다. 할당이 없다.
+        /// </summary>
+        public Vector2Int PickTapCell(Vector3 worldPosition)
+        {
+            Vector2 point = worldPosition;
+            Vector2Int pointCell = WorldToCell(worldPosition);
+            Vector2Int picked = pointCell;
+            bool found = false;
+            bool bestOnCell = false;
+            TapPicture best = default;
+
+            int total = _interactables.Length + _visitors.Count;
+            for (int i = 0; i < total; i++)
+            {
+                Interactable target = i < _interactables.Length ? _interactables[i] : _visitors[i - _interactables.Length];
+                if (target == null || !target.gameObject.activeInHierarchy)
+                {
+                    continue;
+                }
+
+                Vector2Int cell = WorldToCell(target.transform.position);
+                bool onCell = cell == pointCell;
+                TapPicture picture = PictureOf(target, cell);
+                if (!TapPicker.IsHit(picture, onCell, point))
+                {
+                    continue;
+                }
+
+                if (!found || TapPicker.IsAhead(picture, onCell, best, bestOnCell))
+                {
+                    found = true;
+                    best = picture;
+                    bestOnCell = onCell;
+                    picked = cell;
+                }
+            }
+
+            return picked;
         }
 
         /// <summary>그 칸을 차지한 상호작용 대상을 찾는다.</summary>
@@ -286,6 +367,123 @@ namespace CatGames.CatVillage.Gameplay
                     }
                 }
             }
+        }
+
+        // 대상의 보이는 그림. 대상이 그림(SpriteRenderer)을 알려 주면 그것을, 아니면 키 큰 그림 층에서 대상의 칸에 놓인 타일을 쓴다 (바깥 지역의 시설).
+        // 둘 다 없으면(실내의 임시 그림, 막힌 길) 칸만으로 받는다. 앞뒤의 y 는 대상의 발(뿌리, 칸의 가운데)이다: 고양이의 Sorting Group 과
+        // 키 큰 층의 Individual 정렬이 둘 다 그 자리로 가린다.
+        // 범위는 스프라이트 그물(외곽을 딴 Tight 메시)의 꼭짓점으로 잰다. Sprite.bounds 와 Renderer.bounds 는 캔버스 전체(256 px)라
+        // 좌판이 옆 칸의 풀밭까지, 고양이가 위 칸 가운데까지 덮는다 (실측).
+        private TapPicture PictureOf(Interactable target, Vector2Int cell)
+        {
+            float sortY = target.transform.position.y;
+            SpriteRenderer renderer = target.Picture;
+            if (renderer != null)
+            {
+                if (!renderer.enabled || !TryGetOutline(renderer.sprite, out Vector2 min, out Vector2 max))
+                {
+                    return TapPicture.Flat(sortY);
+                }
+
+                // flipX/flipY 는 피벗을 축으로 그물을 뒤집는다.
+                if (renderer.flipX)
+                {
+                    (min.x, max.x) = (-max.x, -min.x);
+                }
+
+                if (renderer.flipY)
+                {
+                    (min.y, max.y) = (-max.y, -min.y);
+                }
+
+                Transform pictureTransform = renderer.transform;
+                return new TapPicture(
+                    WorldArea(pictureTransform.TransformPoint(min), pictureTransform.TransformPoint(max)),
+                    SortingLayer.GetLayerValueFromID(renderer.sortingLayerID),
+                    renderer.sortingOrder,
+                    sortY);
+            }
+
+            if (_paintedObstacles == null)
+            {
+                return TapPicture.Flat(sortY);
+            }
+
+            var tileCell = new Vector3Int(cell.x, cell.y, 0);
+            if (!TryGetOutline(_paintedObstacles.GetSprite(tileCell), out Vector2 tileMin, out Vector2 tileMax))
+            {
+                return TapPicture.Flat(sortY);
+            }
+
+            // 타일 그림은 칸의 앵커에 피벗을 두고 타일의 변환을 거쳐 그려진다. 그물의 범위를 같은 길로 옮긴다.
+            Vector3 tileAnchor = _paintedObstacles.tileAnchor;
+            Vector3 anchor = _paintedObstacles.CellToLocalInterpolated(
+                new Vector3(cell.x + tileAnchor.x, cell.y + tileAnchor.y, tileAnchor.z));
+            Matrix4x4 tileTransform = _paintedObstacles.GetTransformMatrix(tileCell);
+            Transform layer = _paintedObstacles.transform;
+            Rect area = WorldArea(
+                layer.TransformPoint(anchor + tileTransform.MultiplyPoint3x4(tileMin)),
+                layer.TransformPoint(anchor + tileTransform.MultiplyPoint3x4(tileMax)));
+            if (_paintedTallRenderer == null)
+            {
+                return new TapPicture(area, DefaultSorting, DefaultSorting, sortY);
+            }
+
+            return new TapPicture(
+                area,
+                SortingLayer.GetLayerValueFromID(_paintedTallRenderer.sortingLayerID),
+                _paintedTallRenderer.sortingOrder,
+                sortY);
+        }
+
+        // 스프라이트 그물의 꼭짓점이 차지하는 범위 (피벗 기준, 유닛). 꼭짓점은 엔진의 버퍼를 그대로 읽어 할당이 없다.
+        private static bool TryGetOutline(Sprite sprite, out Vector2 min, out Vector2 max)
+        {
+            min = default;
+            max = default;
+            if (sprite == null)
+            {
+                return false;
+            }
+
+            NativeSlice<Vector3> positions = sprite.GetVertexAttribute<Vector3>(VertexAttribute.Position);
+            if (positions.Length == 0)
+            {
+                return false;
+            }
+
+            min = positions[0];
+            max = min;
+            for (int i = 1; i < positions.Length; i++)
+            {
+                Vector3 position = positions[i];
+                min = Vector2.Min(min, position);
+                max = Vector2.Max(max, position);
+            }
+
+            return true;
+        }
+
+        // 두 모서리를 옮긴 점에서 축에 맞춘 월드 사각형 (뒤집기·음의 배율이면 모서리가 바뀐다).
+        private static Rect WorldArea(Vector3 a, Vector3 b)
+        {
+            return Rect.MinMaxRect(Mathf.Min(a.x, b.x), Mathf.Min(a.y, b.y), Mathf.Max(a.x, b.x), Mathf.Max(a.y, b.y));
+        }
+
+        private NoStayCells BuildNoStayCells(WalkGrid grid)
+        {
+            var cells = new NoStayCells(grid);
+            for (int i = 0; i < _portals.Length; i++)
+            {
+                cells.AddPortal(WorldToCell(_portals[i].transform.position));
+            }
+
+            for (int i = 0; i < _interactables.Length; i++)
+            {
+                cells.AddTarget(WorldToCell(_interactables[i].transform.position));
+            }
+
+            return cells;
         }
 
         private WalkGrid BuildWalkGrid()

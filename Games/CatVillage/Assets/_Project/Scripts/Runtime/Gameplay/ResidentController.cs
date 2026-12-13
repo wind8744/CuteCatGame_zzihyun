@@ -9,6 +9,7 @@ using CatGames.CatVillage.UI;
 using CatGames.Core;
 using CatGames.Core.Events;
 using CatGames.Core.Save;
+using CatGames.Cats;
 
 namespace CatGames.CatVillage.Gameplay
 {
@@ -95,6 +96,32 @@ namespace CatGames.CatVillage.Gameplay
             return _friendship.IndexOf(residentId);
         }
 
+        /// <summary>그 번호의 주민의 자세 그림 모음. 범위 밖이면 IndexOutOfRangeException.</summary>
+        public CatPoseSet GetPoses(int index)
+        {
+            return _residents[index].Poses;
+        }
+
+        /// <summary>
+        /// 그 번호의 주민이 그 분에 어느 지역에 있고 집 안인지. 일과에서 정해지므로 지금 떠 있지 않은 지역의 주민도 안다.
+        /// 그 분에 나오지 않는 주민(일과가 비었다)이면 false. 할당이 없다.
+        /// </summary>
+        public bool TryGetWhereabouts(int index, int minuteOfDay, out string regionId, out bool isIndoors)
+        {
+            ResidentDefinition definition = _residents[index].Definition;
+            int slot = definition.FindSlot(minuteOfDay);
+            if (slot < 0)
+            {
+                regionId = string.Empty;
+                isIndoors = false;
+                return false;
+            }
+
+            regionId = definition.RegionId;
+            isIndoors = definition.IsSlotIndoors(slot);
+            return true;
+        }
+
         /// <summary>그 주민의 호감도 점수. 모르는 id 는 0.</summary>
         public int GetPoints(string residentId)
         {
@@ -124,8 +151,9 @@ namespace CatGames.CatVillage.Gameplay
         }
 
         /// <summary>
-        /// 그 주민과 대화한다. 고른 것이 수확물이고 그날 선물을 받지 않았으면 선물이다. 첫 await 앞에서 가방과 호감도가 바뀌고,
-        /// 그 뒤 대사 창을 띄워 닫힐 때까지 기다린다. 모르는 번호나 보이지 않는 주민이면 아무것도 하지 않고 곧바로 끝난다.
+        /// 그 주민과 대화한다. 그날의 첫 대화면 점수를 주고 대사 창을 띄운다. 고른 것이 수확물이고 그날 선물을 받지 않았으면 창에 "주기" 버튼(든 것의 그림)이 보이고,
+        /// 누르면 그때 선물이다: 하나가 가방에서 빠지고 취향만큼 점수가 오르고 같은 창에 고마움의 대사가 뜬다. 주지 않고 닫으면 선물은 없다.
+        /// 대화의 점수는 첫 await 앞에서 바뀐다. 창이 닫힐 때까지 기다린다. 모르는 번호나 보이지 않는 주민이면 아무것도 하지 않고 곧바로 끝난다.
         /// DayCycle 의 대화 흐름만 부른다 (잠근 뒤에).
         /// </summary>
         public async Awaitable TalkAsync(int residentIndex, int day, CancellationToken cancellationToken)
@@ -144,34 +172,16 @@ namespace CatGames.CatVillage.Gameplay
 
             ResidentDefinition definition = resident.Definition;
             StringTable table = GameText.CurrentTable();
-            string line = null;
 
-            // 도착한 순간의 선택으로 정한다.
-            ItemDefinition held = _inventory.SelectedItem;
-            if (held != null && held.Kind == ItemKind.Produce && _friendship.CanGift(residentIndex, day))
-            {
-                // 던질 수 있는 것을 전부 먼저 구한다. 가방에서 빠졌을 때만 점수와 받은 날이 바뀐다 (전부 아니면 전무).
-                GiftTaste taste = definition.GetTaste(held.Id);
-                int points = _settings.GetGiftPoints(taste);
-                string giftLine = GameText.Get(table, TextKeys.GiftLine(definition.Id, (int)taste));
-                if (_inventory.TryConsumeSelected())
-                {
-                    _friendship.Gift(residentIndex, day, points);
-                    _bus.Publish(new GiftGiven(definition.Id, held.Id));
-                    line = giftLine;
-                }
-            }
+            // 평소의 대화. 그날 처음일 때만 점수가 늘고, 대사는 점수를 준 뒤의 단계로 고른다.
+            _friendship.Talk(residentIndex, day, _settings.TalkPoints);
+            int lineIndex = definition.GetLineIndex(_friendship.GetLevel(residentIndex), day);
+            string line = lineIndex < 0 ? string.Empty : GameText.Get(table, TextKeys.Dialogue(definition.Id, lineIndex));
+            string title = GameText.Get(table, TextKeys.CatName(definition.Id));
 
-            if (line == null)
-            {
-                // 평소의 대화. 그날 처음일 때만 점수가 늘고, 대사는 점수를 준 뒤의 단계로 고른다.
-                _friendship.Talk(residentIndex, day, _settings.TalkPoints);
-                int lineIndex = definition.GetLineIndex(_friendship.GetLevel(residentIndex), day);
-                line = lineIndex < 0 ? string.Empty : GameText.Get(table, TextKeys.Dialogue(definition.Id, lineIndex));
-            }
-
-            string body = DialogueFormatter.FormatBody(
-                table, line, _friendship.GetLevel(residentIndex), _friendship.MaxLevel);
+            // 창을 띄우는 순간 든 것으로 "주기" 를 보일지 정한다. 주는 것은 누른 순간이고, 그때 다시 확인한다 (GiveSelected).
+            ItemDefinition offered = _inventory.SelectedItem;
+            bool canGive = IsGift(offered) && _friendship.CanGift(residentIndex, day);
 
             // 창이 떠 있는 동안 세 마리가 다 선다. 창이 어떻게 닫히든 다시 걷는다. 말을 건 주민은 잠깐 기뻐한다.
             // Cheer 도 try 안에 둔다. 거기서 던져도 세 마리가 선 채로 남지 않는다.
@@ -179,7 +189,17 @@ namespace CatGames.CatVillage.Gameplay
             try
             {
                 resident.Cheer();
-                await _dialogue.ShowAsync(GameText.Get(table, TextKeys.CatName(definition.Id)), body, cancellationToken);
+                _dialogue.SetSecondary(canGive, canGive ? offered.Icon : null);
+                bool closed = await _dialogue.ShowAsync(title, FormatBody(table, line, residentIndex), cancellationToken);
+                if (closed || !TryGive(residentIndex, day, definition, offered, table, out string giftLine))
+                {
+                    return;
+                }
+
+                // 같은 창에 고마움의 대사를 띄운다. 이번에는 "주기" 가 없다.
+                resident.Cheer();
+                _dialogue.SetSecondary(false, null);
+                await _dialogue.ShowAsync(title, FormatBody(table, giftLine, residentIndex), cancellationToken);
             }
             finally
             {
@@ -187,6 +207,7 @@ namespace CatGames.CatVillage.Gameplay
                 if (this != null)
                 {
                     SetAllPaused(false);
+                    _dialogue.SetSecondary(false, null);
                 }
             }
         }
@@ -212,6 +233,43 @@ namespace CatGames.CatVillage.Gameplay
             {
                 CatLog.Warn("[Residents] RestoreAdjusted: 저장된 호감도에서 쓸 수 없는 값을 건너뛰거나 고쳤다: " + adjusted.ToString(CultureInfo.InvariantCulture), this);
             }
+        }
+
+        // 선물이 될 수 있는 것: 수확물(채집물·물고기·동물 산물 포함)만이다. 씨앗, 도구, 가구, 요리는 아니다.
+        private static bool IsGift(ItemDefinition item)
+        {
+            return item != null && item.Kind == ItemKind.Produce;
+        }
+
+        // "주기" 를 누른 순간의 선물. 창을 띄운 뒤 든 것이 바뀌었거나(그 사이에 고를 수 없지만) 그날 이미 받았으면 주지 않는다.
+        // 던질 수 있는 것을 전부 먼저 구한다. 가방에서 빠졌을 때만 점수와 받은 날이 바뀐다 (전부 아니면 전무).
+        private bool TryGive(
+            int residentIndex, int day, ResidentDefinition definition, ItemDefinition offered, StringTable table, out string giftLine)
+        {
+            giftLine = null;
+            ItemDefinition held = _inventory.SelectedItem;
+            if (held != offered || !IsGift(held) || !_friendship.CanGift(residentIndex, day))
+            {
+                return false;
+            }
+
+            GiftTaste taste = definition.GetTaste(held.Id);
+            int points = _settings.GetGiftPoints(taste);
+            string line = GameText.Get(table, TextKeys.GiftLine(definition.Id, (int)taste));
+            if (!_inventory.TryConsumeSelected())
+            {
+                return false;
+            }
+
+            _friendship.Gift(residentIndex, day, points);
+            _bus.Publish(new GiftGiven(definition.Id, held.Id));
+            giftLine = line;
+            return true;
+        }
+
+        private string FormatBody(StringTable table, string line, int residentIndex)
+        {
+            return DialogueFormatter.FormatBody(table, line, _friendship.GetLevel(residentIndex), _friendship.MaxLevel);
         }
 
         // 이 빌드의 주민을 씬의 순서대로 전부 0점으로 등록한다. 그 순서가 번호이고 저장 순서다.

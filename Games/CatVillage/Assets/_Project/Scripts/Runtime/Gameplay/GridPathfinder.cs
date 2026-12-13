@@ -34,6 +34,18 @@ namespace CatGames.CatVillage.Gameplay
         /// </summary>
         public bool TryFindPath(WalkGrid grid, Vector2Int start, Vector2Int goal, List<Vector2Int> path)
         {
+            return TryFindPath(grid, start, goal, path, default(NoBlockedCells));
+        }
+
+        /// <summary>
+        /// TryFindPath 와 같되 blocked 가 막힌 칸이라 답하는 칸은 지나지 않는다 (걸을 수 있는 칸 판정은 그대로다).
+        /// start 와 goal 은 막힌 칸이어도 쓴다: 막힌 칸은 지나는 길에만 덧씌운다. 대각선의 모서리는 걸을 수 있는 칸 판정으로만 본다.
+        /// blocked 를 구조체로 넘기면 할당이 없다.
+        /// </summary>
+        public bool TryFindPath<TBlocked>(
+            WalkGrid grid, Vector2Int start, Vector2Int goal, List<Vector2Int> path, TBlocked blocked)
+            where TBlocked : IBlockedCells
+        {
             if (grid == null)
             {
                 throw new ArgumentNullException(nameof(grid));
@@ -88,7 +100,7 @@ namespace CatGames.CatVillage.Gameplay
                     int dx = _directionX[direction];
                     int dy = _directionY[direction];
                     var next = new Vector2Int(cell.x + dx, cell.y + dy);
-                    if (!grid.IsWalkable(next))
+                    if (!grid.IsWalkable(next) || (next != goal && blocked.IsBlocked(next)))
                     {
                         continue;
                     }
@@ -184,6 +196,15 @@ namespace CatGames.CatVillage.Gameplay
             }
 
             return found;
+        }
+
+        // 덧씌울 막힌 칸이 없다.
+        private readonly struct NoBlockedCells : IBlockedCells
+        {
+            public bool IsBlocked(Vector2Int cell)
+            {
+                return false;
+            }
         }
 
         private static int Heuristic(Vector2Int from, Vector2Int to)

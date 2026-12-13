@@ -21,7 +21,6 @@ namespace CatGames.CatVillage.Tests
         private const string FarmRegionId = "Farm";
         private const string CatnipSeedsItemId = "CatnipSeeds";
         private const string CarrotItemId = "Carrot";
-        private const string SlotNamePrefix = "Slot";
         private const string MouseDeviceName = "TestMouse";
 
         // 출하 상자에 당근 둘을 넣었을 때의 안내.
@@ -128,8 +127,9 @@ namespace CatGames.CatVillage.Tests
             yield return PlayModeTestHelpers.ClickAt(
                 _mouse, PlayModeTestHelpers.ScreenPointOfCell(World.CurrentRegion, stall));
 
-            // 걷기의 시작이 아니라 결과(가게 창이 뜸)로 기다린다. 창은 좌판 옆에 도착한 순간에 뜬다.
-            yield return PlayModeTestHelpers.WaitUntil(() => Shop.IsOpen, "걸어가서 좌판 옆에 도착해 가게 창이 뜸");
+            // 창은 탭한 프레임에 뜨고 (M10c S2), 고양이는 창 뒤에서 좌판 옆까지 걸어온다.
+            yield return PlayModeTestHelpers.WaitUntil(() => Shop.IsOpen, "좌판을 클릭해 가게 창이 뜸");
+            yield return PlayModeTestHelpers.WaitUntil(() => !Mover.IsMoving, "창 뒤에서 좌판 옆에 도착함");
             Assert.AreEqual(besideStall, PlayerCell, "좌판 옆의 길 위에 서야 한다 (좌판 위가 아니다)");
 
             // 창이 켜진 프레임에는 아직 그려지지 않아 레이캐스트에 잡히지 않을 수 있다. 한 프레임 넘긴 뒤 누른다.
@@ -216,7 +216,7 @@ namespace CatGames.CatVillage.Tests
             yield return OpenShop();
 
             yield return PlayModeTestHelpers.ClickAt(
-                _mouse, PlayModeTestHelpers.ScreenPointOfUi(FindSlot(ClickedSlotIndex)));
+                _mouse, PlayModeTestHelpers.ScreenPointOfUi(ExpandedSlot(ClickedSlotIndex)));
             yield return PlayModeTestHelpers.WaitForRealSeconds(NothingHappensSeconds);
 
             // 창의 가림막이 핫바 위에 그려져 탭을 가로챈다. 핫바를 잠그는 코드는 없다.
@@ -350,13 +350,11 @@ namespace CatGames.CatVillage.Tests
             return button;
         }
 
-        // 핫바의 칸. 칸의 피벗은 가운데라 그 화면 좌표가 칸의 중심이다.
-        private Transform FindSlot(int index)
+        // 펼친 핫바의 칸. 칸은 펼친 판에만 보이므로 먼저 펼친다 (M10c S5). 칸의 피벗은 가운데라 그 화면 좌표가 칸의 중심이다.
+        private Transform ExpandedSlot(int index)
         {
-            string slotName = SlotNamePrefix + index.ToString(CultureInfo.InvariantCulture);
-            Transform slot = Hotbar.transform.Find(slotName);
-            Assert.IsNotNull(slot, "핫바 아래에 칸이 없다: " + slotName);
-            return slot;
+            ExpandHotbar();
+            return HotbarSlot(index);
         }
 
         private void OnShopBuyRequested(ShopBuyRequested message)

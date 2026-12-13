@@ -11,7 +11,8 @@ namespace CatGames.CatVillage.Gameplay
 {
     /// <summary>
     /// 세이브 섹션 "pets" 의 주인. 야생에 나타난 것, 집에 있는 친구, 함께 다니는 하나의 자리와 표시를 정하고, 먹이와 고르기의 탭을 받는다.
-    /// 위치는 저장하지 않는다. 걸을 수 있는 칸 판정을 바꾸지 않고 누구의 길도 막지 않는다.
+    /// 위치는 저장하지 않는다. 걸을 수 있는 칸 판정을 바꾸지 않는다. 칸 예약(WorldController.Occupancy)에 자리를 적어 주민의 걸음이 피하게 하고,
+    /// 고양이가 자리에 서면 비켜 선다. 머물기 금지 칸(Region.NoStayCells)에는 쉬거나 앉지 않는다.
     /// </summary>
     public sealed class PetController : MonoBehaviour, ISaveable
     {
@@ -46,8 +47,14 @@ namespace CatGames.CatVillage.Gameplay
         // 오브젝트마다 지금 놓인 역할. Hidden 이면 그 오브젝트는 꺼져 있고, 아니면 켜져 있다 (언제나 함께 바꾼다).
         private Role[] _roles;
 
-        // Wild·Home 으로 놓인 칸 (Companion 은 오브젝트의 위치에서 읽는다).
+        // Wild·Home 으로 놓인 칸 (Companion 은 오브젝트의 위치에서 읽는다). 제자리다.
         private Vector2Int[] _cells;
+
+        // Wild·Home 이 지금 서는 칸. 고양이가 제자리에 서거나 그리로 가면 빈 이웃 칸으로 비켰다가, 고양이가 떠나면 제자리로 돌아온다.
+        private Vector2Int[] _standCells;
+
+        // 칸 예약(WorldController.Occupancy)에서 받은 종마다의 번호. 주민의 걸음이 이 칸들을 피한다.
+        private int[] _occupants;
 
         // 마지막으로 들은 날짜. 아직 못 들었으면 NoDay.
         private int _day = NoDay;
@@ -107,6 +114,14 @@ namespace CatGames.CatVillage.Gameplay
             _roster = CreateRoster();
             _roles = new Role[_roster.Count];
             _cells = new Vector2Int[_roster.Count];
+            _standCells = new Vector2Int[_roster.Count];
+            _occupants = new int[_roster.Count];
+            // 이어진 번호를 받는다 (IsTakenByOthers 가 범위로 뺀다).
+            for (int i = 0; i < _occupants.Length; i++)
+            {
+                _occupants[i] = _world.Occupancy.Register();
+            }
+
             HideAll();
 
             // 등록하는 이 호출 안에서 RestoreState 가 불려 장부를 바꿔 끼운다. 그래서 맨 끝이다. 그리지 않는다: 지역이 아직 없다.
@@ -205,7 +220,7 @@ namespace CatGames.CatVillage.Gameplay
 
             if (_roles[index] != Role.Companion)
             {
-                cell = _cells[index];
+                cell = _standCells[index];
                 return true;
             }
 
@@ -379,6 +394,21 @@ namespace CatGames.CatVillage.Gameplay
                 }
             }
 
+            // 고양이가 차지하려는 칸: 서 있으면 선 칸, 걸으면 갈 칸. Wild·Home 은 그 칸을 비켜 선다.
+            Vector2Int playerCell = region.WorldToCell(_player.transform.position);
+            Vector2Int playerClaim = _player.TryGetDestination(out Vector3 destination)
+                ? region.WorldToCell(destination)
+                : playerCell;
+            for (int i = 0; i < count; i++)
+            {
+                if (_roles[i] == Role.Wild || _roles[i] == Role.Home)
+                {
+                    AdvanceStanding(region, i, playerCell, playerClaim, seconds);
+                }
+            }
+
+            WriteOccupancy(region);
+
             // 함께 다니는 것. 많아야 하나다.
             int companion = PetRoster.NoPet;
             for (int i = 0; i < count; i++)
@@ -407,6 +437,13 @@ namespace CatGames.CatVillage.Gameplay
             {
                 PlaceCompanion(region, companion);
                 return;
+            }
+
+            // 고양이가 멈췄는데 쉴 칸이 머물기 금지이거나 남(주민, 다른 동물)의 칸이면 고양이 옆의 다른 빈 칸에서 쉰다. 걷는 동안은 지나갈 뿐이라 그대로 따른다.
+            if (!_player.IsMoving && !IsGoodRest(region, _trail.RestCell, companion)
+                && TryPickRestCell(region, _trail.LeaderCell, companion, out Vector2Int rest))
+            {
+                _trail.Reset(_trail.LeaderCell, rest);
             }
 
             // NaN 은 비교가 거짓이라 걸리지 않는다.
@@ -513,6 +550,7 @@ namespace CatGames.CatVillage.Gameplay
                 }
 
                 _roles[i] = Role.Hidden;
+                _world.Occupancy.Remove(_occupants[i]);
             }
         }
 
@@ -561,6 +599,7 @@ namespace CatGames.CatVillage.Gameplay
                 if (role == Role.Wild)
                 {
                     _cells[i] = definition.WildCell;
+                    _standCells[i] = _cells[i];
                     _pets[i].Show(region.CellToWorld(_cells[i]), definition.Sprite, definition.Scale, BadgeOf(i));
                     _roles[i] = Role.Wild;
                 }
@@ -569,6 +608,7 @@ namespace CatGames.CatVillage.Gameplay
                     if (TryPickHomeCell(region, i, out Vector2Int cell))
                     {
                         _cells[i] = cell;
+                        _standCells[i] = cell;
                         _pets[i].Show(region.CellToWorld(cell), definition.Sprite, definition.Scale, BadgeOf(i));
                         _roles[i] = Role.Home;
                     }
@@ -590,8 +630,8 @@ namespace CatGames.CatVillage.Gameplay
             }
         }
 
-        // 함께 다니는 것이 쉴 수 있는 칸인가: 걸을 수 있는 칸이면 된다 (쉴 칸에 막는 가구가 놓였는가만 본다).
-        // 문이나 주민의 칸에 쉬는 것은 막지 않는다. 그 칸의 탭은 CanUseAt 이 가린다.
+        // 함께 다니는 것이 걸어가 닿을 수 있는 칸인가: 걸을 수 있는 칸이면 된다 (쉴 칸에 막는 가구가 놓였는가만 본다. 아니면 고양이 옆에 다시 놓는다).
+        // 머물기 금지 칸과 남의 칸은 고양이가 멈췄을 때만 피한다 (IsGoodRest). 걷는 동안은 지나갈 뿐이다.
         private static bool IsRestable(Region region, Vector2Int cell)
         {
             return region.WalkGrid.IsWalkable(cell);
@@ -607,11 +647,7 @@ namespace CatGames.CatVillage.Gameplay
             for (int n = 0; n < FollowTrail.NeighborCount; n++)
             {
                 Vector2Int cell = FollowTrail.NeighborOf(leader, n);
-                if (region.WalkGrid.IsWalkable(cell)
-                    && !region.TryGetPortalAt(cell, out _)
-                    && !region.TryGetInteractableAt(cell, out _)
-                    && FindPetAt(region, cell, index) < 0
-                    && !(isHome && _decor.TryGetPieceAt(cell, out _)))
+                if (IsFreeSideCell(region, cell, index, isHome))
                 {
                     rest = cell;
                     break;
@@ -632,7 +668,8 @@ namespace CatGames.CatVillage.Gameplay
         {
             if (!region.WalkGrid.IsWalkable(cell)
                 || _decor.TryGetPieceAt(cell, out _)
-                || region.TryGetPortalAt(cell, out _))
+                || region.TryGetPortalAt(cell, out _)
+                || region.NoStayCells.Contains(cell))
             {
                 return false;
             }
@@ -680,13 +717,116 @@ namespace CatGames.CatVillage.Gameplay
             return false;
         }
 
+        // 곁에 설 수 있는 칸: 걸을 수 있고, 머물기 금지가 아니고, 문·다른 대상(주민)·다른 애완동물·조각이 없고, 칸 예약에서 남(주민)의 칸이 아니다.
+        private bool IsFreeSideCell(Region region, Vector2Int cell, int self, bool isHome)
+        {
+            return region.WalkGrid.IsWalkable(cell)
+                && !region.NoStayCells.Contains(cell)
+                && !region.TryGetPortalAt(cell, out _)
+                && !region.TryGetInteractableAt(cell, out _)
+                && FindPetAt(region, cell, self) < 0
+                && !IsTakenByOthers(cell)
+                && !(isHome && _decor.TryGetPieceAt(cell, out _));
+        }
+
+        // 함께 다니는 것이 멈춘 고양이 곁에서 쉬어도 되는 칸: 머물기 금지가 아니고, 다른 동물과 남(주민)의 칸이 아니다.
+        private bool IsGoodRest(Region region, Vector2Int cell, int self)
+        {
+            return !region.NoStayCells.Contains(cell)
+                && FindPetAt(region, cell, self) < 0
+                && !IsTakenByOthers(cell);
+        }
+
+        // 칸 예약에서 이 주인의 것도 플레이어도 아닌 누군가(주민)가 그 칸을 차지했으면 true. 애완동물끼리는 FindPetAt 이, 플레이어는 부르는 쪽이 따로 본다.
+        // 이 주인의 예약은 프레임마다 다시 적으므로 같은 프레임에 옮긴 자리가 남아 있을 수 있어 보지 않는다.
+        private bool IsTakenByOthers(Vector2Int cell)
+        {
+            return _occupants.Length > 0
+                && _world.Occupancy.IsTakenByOthers(cell, _occupants[0], _occupants.Length, _world.PlayerOccupant);
+        }
+
+        // 고양이 옆의 이웃을 PlaceCompanion 과 같은 순서로 돌며 곁에 설 수 있는 첫 칸. 없으면 false.
+        private bool TryPickRestCell(Region region, Vector2Int leader, int self, out Vector2Int rest)
+        {
+            bool isHome = string.Equals(region.Id, _worldDefinition.HomeRegion.Id, StringComparison.Ordinal);
+            for (int n = 0; n < FollowTrail.NeighborCount; n++)
+            {
+                Vector2Int cell = FollowTrail.NeighborOf(leader, n);
+                if (IsFreeSideCell(region, cell, self, isHome))
+                {
+                    rest = cell;
+                    return true;
+                }
+            }
+
+            rest = leader;
+            return false;
+        }
+
+        // Wild·Home 하나: 고양이가 그 칸에 서 있거나 그 칸으로 가면 (지나가기만 하면 그대로) 빈 이웃 칸으로 비키고, 고양이가 떠났고 제자리가 비었으면 돌아온다.
+        // 서는 칸으로 함께 다니는 것의 걸음으로 옮긴다.
+        private void AdvanceStanding(Region region, int index, Vector2Int playerCell, Vector2Int playerClaim, float seconds)
+        {
+            Vector2Int stand = _standCells[index];
+            Vector2Int home = _cells[index];
+            if (stand == playerClaim)
+            {
+                bool isHome = _roles[index] == Role.Home;
+                for (int n = 0; n < FollowTrail.NeighborCount; n++)
+                {
+                    Vector2Int side = FollowTrail.NeighborOf(stand, n);
+                    if (side != playerClaim && side != playerCell && IsFreeSideCell(region, side, index, isHome))
+                    {
+                        _standCells[index] = side;
+                        break;
+                    }
+                }
+            }
+            else if (stand != home
+                && home != playerClaim
+                && home != playerCell
+                && FindPetAt(region, home, index) < 0
+                && !IsTakenByOthers(home))
+            {
+                _standCells[index] = home;
+            }
+
+            // NaN 은 비교가 거짓이라 걸리지 않는다.
+            if (seconds > 0f)
+            {
+                _pets[index].StepToward(
+                    region.CellToWorld(_standCells[index]), _settings.FollowSpeed * _player.SpeedMultiplier * seconds);
+            }
+        }
+
+        // 켜진 것마다 칸 예약에 적는다: 선 칸과 가는 칸 (Wild·Home 은 서는 칸, 함께 다니는 것은 쉴 칸). 꺼진 것은 지운다.
+        private void WriteOccupancy(Region region)
+        {
+            CellOccupancy occupancy = _world.Occupancy;
+            int count = DrawnCount;
+            for (int i = 0; i < count; i++)
+            {
+                if (_roles[i] == Role.Hidden)
+                {
+                    occupancy.Remove(_occupants[i]);
+                    continue;
+                }
+
+                Vector2Int at = region.WorldToCell(_pets[i].transform.position);
+                Vector2Int to = _roles[i] == Role.Companion
+                    ? (_trail.IsSet ? _trail.RestCell : at)
+                    : _standCells[i];
+                occupancy.Set(_occupants[i], at, to);
+            }
+        }
+
         // 그 칸에 선 것의 번호 (except 는 뺀다). 없으면 -1. 둘이 한 칸이면 함께 다니는 것이 아닌 쪽이 먼저다.
         private int FindPetAt(Region region, Vector2Int cell, int except)
         {
             int count = DrawnCount;
             for (int i = 0; i < count; i++)
             {
-                if (i != except && (_roles[i] == Role.Wild || _roles[i] == Role.Home) && _cells[i] == cell)
+                if (i != except && (_roles[i] == Role.Wild || _roles[i] == Role.Home) && _standCells[i] == cell)
                 {
                     return i;
                 }

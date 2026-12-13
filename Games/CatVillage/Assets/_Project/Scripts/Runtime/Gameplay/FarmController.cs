@@ -52,6 +52,26 @@ namespace CatGames.CatVillage.Gameplay
         /// <summary>오늘 물을 주지 않았고 다 자라지 않은 칸의 수 (모든 지역, 빈 갈린 흙 포함). 아무것도 바꾸지 않는다.</summary>
         public int DryPlotCount => _field.CountDry();
 
+        /// <summary>지금 고른 칸에 든 아이템의 수. 고른 칸이 없으면 0. 밭 끌기가 심기의 예약을 든 씨앗 수까지로 줄이는 데 쓴다.</summary>
+        public int SelectedCount
+        {
+            get
+            {
+                int index = _inventory.SelectedIndex;
+                return index < 0 ? 0 : _inventory.GetCount(index);
+            }
+        }
+
+        /// <summary>지금 고른 것이 작물이 있는 씨앗이면 true. 씨앗을 든 채 맨흙을 끈 밭 끌기가 갈고 바로 심는지 정하는 데 쓴다.</summary>
+        public bool HoldsSeed
+        {
+            get
+            {
+                ItemDefinition held = _inventory.SelectedItem;
+                return held != null && held.Kind == ItemKind.Seed && held.Crop != null;
+            }
+        }
+
         public string SaveId => SaveSectionId;
 
         public int SaveVersion => SaveSectionVersion;
@@ -106,6 +126,12 @@ namespace CatGames.CatVillage.Gameplay
         {
             // 가방이 가득 차도 다 자란 칸은 true 다. 가서 시도하고 안내가 뜬다.
             return GetActionAt(cell, out _, out _) != FarmAction.None;
+        }
+
+        /// <summary>지금 지역의 그 칸에 지금 고른 것으로 할 일. 지역이 없거나 전환 중이면 None 이다. 아무것도 바꾸지 않고 할당이 없다.</summary>
+        public FarmAction GetAction(Vector2Int cell)
+        {
+            return GetActionAt(cell, out _, out _);
         }
 
         /// <summary>지금 고른 것을 지금 지역의 그 칸에 쓴다. 거리는 보지 않는다. 밭이 바뀌었으면 true.</summary>

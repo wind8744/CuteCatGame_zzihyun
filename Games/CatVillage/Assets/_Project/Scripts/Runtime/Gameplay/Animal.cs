@@ -23,6 +23,9 @@ namespace CatGames.CatVillage.Gameplay
         /// <summary>오늘 돌봤다는 하트가 켜져 있으면 true.</summary>
         public bool IsHeartShown => _heart.activeSelf;
 
+        /// <summary>탭을 받는 그림 (칸보다 크면 머리 쪽의 탭도 이 대상이다).</summary>
+        public override SpriteRenderer Picture => _sprite;
+
         public override void Interact()
         {
             _ranch.Tend(_index);

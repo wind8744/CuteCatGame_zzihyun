@@ -79,6 +79,7 @@ namespace CatGames.CatVillage.Tests
             StandAt(_villageStart);
             Assert.AreEqual(Inventory.NoSelection, Bag.SelectedIndex, "전제: 고른 칸이 없다");
             Assert.AreEqual(PlayModeTestHelpers.FishSkewerItemId, Bag.GetItemId(DishSlot), "전제: 그 칸에 요리가 있다");
+            ExpandHotbar();
             Vector2 slotPoint = PlayModeTestHelpers.ScreenPointOfUi(HotbarSlot(DishSlot));
 
             yield return PlayModeTestHelpers.TouchAt(_touchscreen, slotPoint);
@@ -87,7 +88,8 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(TwoDishes, Bag.CountOf(PlayModeTestHelpers.FishSkewerItemId), "칸을 골랐는데 요리가 줄었다");
             Assert.IsFalse(Cooking.IsFed, "칸을 골랐는데 먹었다");
 
-            // 고른 칸을 다시 누르면 선택이 풀린다. 다시 탭은 먹기가 아니다.
+            // 고른 칸을 다시 누르면 선택이 풀린다. 다시 탭은 먹기가 아니다. 고르면 판이 접히므로 다시 펼친다.
+            ExpandHotbar();
             yield return PlayModeTestHelpers.TouchAt(_touchscreen, slotPoint);
             yield return PlayModeTestHelpers.WaitUntil(
                 () => Bag.SelectedIndex == Inventory.NoSelection, "고른 요리 칸을 다시 터치해 선택이 풀림");

@@ -235,9 +235,11 @@ namespace CatGames.CatVillage.Tests
             yield return GiveToMochi(PumpkinItemId);
             Assert.AreEqual(CarriedCount - 1, Bag.CountOf(PumpkinItemId), "전제: 첫 선물이 건네졌다");
 
-            // 같은 날의 둘째는 선물이 아니라 평소의 대화다.
+            // 같은 날의 둘째는 선물이 아니라 평소의 대화다 (주기 버튼이 없다).
             SelectItem(CarrotItemId);
-            yield return TalkToMochi();
+            RequestTalk(MochiId);
+            Assert.IsFalse(DialoguePanel.IsSecondaryShown, "그날 이미 받았는데 주기 버튼이 보인다");
+            yield return CloseDialogue();
 
             Assert.AreEqual(CarriedCount, Bag.CountOf(CarrotItemId), "하루에 두 번째 선물이 건네졌다");
             Assert.IsFalse(Almanac.IsGiftKnown(MochiId, CarrotItemId), "건네지 않은 선물이 기록됐다");
@@ -361,10 +363,11 @@ namespace CatGames.CatVillage.Tests
 
             yield return GiveToMochi(PumpkinItemId);
 
-            // 도감이 듣는다고 선물의 결과가 달라지지 않는다: 점수, 받은 날, 가방.
-            Assert.AreEqual(PlayModeTestHelpers.LovedGiftPoints, Residents.GetPoints(MochiId), "선물의 점수");
+            // 도감이 듣는다고 선물의 결과가 달라지지 않는다: 점수, 받은 날, 가방. 선물은 대화 창에서 건네므로 그날의 대화가 앞선다 (M10c R1).
+            Assert.AreEqual(
+                PlayModeTestHelpers.TalkPoints + PlayModeTestHelpers.LovedGiftPoints, Residents.GetPoints(MochiId), "대화와 선물의 점수");
             Assert.AreEqual(FirstDay, Residents.GetLastGiftDay(MochiId), "선물을 받은 날");
-            Assert.AreEqual(NeverReceivedDay, Residents.GetLastTalkDay(MochiId), "선물은 대화의 날을 적지 않는다");
+            Assert.AreEqual(FirstDay, Residents.GetLastTalkDay(MochiId), "선물에 앞선 대화의 날");
             Assert.AreEqual(CarriedCount - 1, Bag.CountOf(PumpkinItemId), "선물은 하나만 빠진다");
             Assert.IsTrue(Almanac.IsGiftKnown(MochiId, PumpkinItemId), "전제: 도감이 그 선물을 들었다");
         }
@@ -423,12 +426,15 @@ namespace CatGames.CatVillage.Tests
             yield return CloseDialogue();
         }
 
-        // 그 아이템을 골라 Mochi 에게 건네고 대사 창을 닫는다. 가방에서 하나 빠졌는지 단언한다 (선물이 됐다).
+        // 그 아이템을 골라 Mochi 에게 말을 걸고 대사 창의 "주기" 를 눌러 건넨 뒤 창을 닫는다 (M10c R1). 가방에서 하나 빠졌는지 단언한다 (선물이 됐다).
         private IEnumerator GiveToMochi(string itemId)
         {
             int before = Bag.CountOf(itemId);
             SelectItem(itemId);
-            yield return TalkToMochi();
+            RequestTalk(MochiId);
+            Assert.IsTrue(DialoguePanel.IsOpen, "Mochi 에게 건 말이 닿지 않았다 (대사 창이 뜨지 않았다)");
+            yield return GiveInDialogue();
+            yield return CloseDialogue();
             Assert.AreEqual(before - 1, Bag.CountOf(itemId), "선물이 건네지지 않았다: " + itemId);
         }
 

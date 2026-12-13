@@ -1,5 +1,4 @@
 using System.Collections;
-using System.Globalization;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.TestTools;
@@ -16,7 +15,6 @@ namespace CatGames.CatVillage.Tests
     public sealed class FishingTouchTests : SceneTestBase
     {
         private const string FarmRegionId = "Farm";
-        private const string SlotNamePrefix = "Slot";
         private const string TouchscreenDeviceName = "TestTouchscreen";
 
         // 새 게임의 가방에서 호미가 든 칸. 손가락으로 눌러 보는 칸이다.
@@ -118,7 +116,7 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(FishingPhase.Waiting, Fishing.Phase, "전제: 기다리는 중이다");
 
             yield return PlayModeTestHelpers.TouchAt(
-                _touchscreen, PlayModeTestHelpers.ScreenPointOfUi(FindSlot(HoeSlot)));
+                _touchscreen, PlayModeTestHelpers.ScreenPointOfUi(ExpandedSlot(HoeSlot)));
             yield return PlayModeTestHelpers.WaitUntil(() => Bag.SelectedIndex == HoeSlot, "터치한 칸이 골라짐");
 
             // 같은 터치가 월드로도 새면 낚시 중의 탭이라 줄이 거둬진다.
@@ -142,13 +140,11 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(FishingPhase.Idle, Fishing.Phase, "전제: 드리우지 않았다");
         }
 
-        // 핫바의 칸. 칸의 피벗은 가운데라 그 화면 좌표가 칸의 중심이다.
-        private Transform FindSlot(int index)
+        // 펼친 핫바의 칸. 칸은 펼친 판에만 보이므로 먼저 펼친다 (M10c S5). 칸의 피벗은 가운데라 그 화면 좌표가 칸의 중심이다.
+        private Transform ExpandedSlot(int index)
         {
-            string slotName = SlotNamePrefix + index.ToString(CultureInfo.InvariantCulture);
-            Transform slot = Hotbar.transform.Find(slotName);
-            Assert.IsNotNull(slot, "핫바 아래에 칸이 없다: " + slotName);
-            return slot;
+            ExpandHotbar();
+            return HotbarSlot(index);
         }
     }
 }

@@ -39,6 +39,9 @@ namespace CatGames.CatVillage.Editor
         private const string GameplayPrefabsFolder = ProjectRoot + "/Prefabs/Gameplay";
         private const string InputActionsPath = ProjectRoot + "/Settings/IA_Gameplay.inputactions";
 
+        /// <summary>입력 에셋의 탭 액션 (플레이어와 접는 핫바가 같은 바인딩을 본다).</summary>
+        internal const string TapActionPath = "Gameplay/Tap";
+
         // 하루의 수치 (Docs/CatVillage.md 의 가정). 빌더를 쓰는 동안은 에셋이 아니라 이 상수가 원본이다.
         // 빌더는 실행할 때마다 SO_DaySettings_Main 의 모든 필드를 이 값으로 다시 쓴다.
         // 일어나는 시각과 잠드는 시각은 주민의 일과 검증도 쓴다.
@@ -88,6 +91,9 @@ namespace CatGames.CatVillage.Editor
             // 축제의 표는 아이템·가구·주민의 표와 다른 빌더의 상수를 읽는다. 전부 맞은 뒤에 견준다.
             PlaceholderFestival.Validate(specs);
 
+            // 지도의 카드는 지역마다 하나이고 도착 스폰이 그 지역에 있어야 한다.
+            PlaceholderMap.Validate(specs);
+
             EnsureFolder(PlaceholderArt.TileSpritesFolder);
             EnsureFolder(PlaceholderArt.CatSpritesFolder);
             EnsureFolder(PlaceholderFarming.ItemIconsFolder);
@@ -113,6 +119,7 @@ namespace CatGames.CatVillage.Editor
             PlaceholderDecor.BuildArt();
             PlaceholderPets.BuildArt();
             PlaceholderFestival.BuildArt();
+            PlaceholderFarmMarks.BuildArt();
 
             // 바깥 지역의 그림 층이 따르는 표. 임시 타일(계절·축제 포함)과 새 그림의 타일(Build Painted Art)이 모두 있은 뒤, 지역 프리팹보다 먼저 만든다.
             PaintedRegions.BuildTerrain(tiles);
@@ -137,6 +144,9 @@ namespace CatGames.CatVillage.Editor
                     ClearObject(definitions[i], "_expandedPrefab");
                 }
             }
+
+            // 지도의 카드 그림과 값 (이름 키, 칸, 도착 스폰). 씬의 지도 창이 이 값으로 카드를 놓는다.
+            PlaceholderMap.BuildDataAssets(specs, definitions);
 
             BuildWorldDefinition(definitions);
             BuildDaySettings();
@@ -294,7 +304,7 @@ namespace CatGames.CatVillage.Editor
         // 플레이어 고양이: 이동·입력·애니메이션 상태·털 색의 주인이 뿌리에, 그림은 자식 Sprite 에 있다 (PaintedCats.AddCatBody).
         private static void BuildPlayerPrefab()
         {
-            InputActionReference tap = LoadActionReference("Gameplay/Tap");
+            InputActionReference tap = LoadActionReference(TapActionPath);
             var furs = LoadRequiredAsset<PlayerFurSettings>(PaintedCats.FurSettingsPath);
             var gameSettings = LoadRequiredAsset<GameSettings>(PlaceholderFarming.GameSettingsAssetPath);
 
@@ -313,7 +323,8 @@ namespace CatGames.CatVillage.Editor
             Object.DestroyImmediate(root);
         }
 
-        private static InputActionReference LoadActionReference(string actionPath)
+        /// <summary>입력 에셋에서 그 경로의 액션 참조. 없으면 던진다.</summary>
+        internal static InputActionReference LoadActionReference(string actionPath)
         {
             Object[] assets = AssetDatabase.LoadAllAssetsAtPath(InputActionsPath);
             for (int i = 0; i < assets.Length; i++)

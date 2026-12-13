@@ -30,10 +30,9 @@ namespace CatGames.CatVillage.Tests
         private const int SecondDay = 2;
         private const int NeverReceivedDay = 0;
 
-        // 일어나는 시각, 그 한 시간 뒤, Kkami 의 낮과 저녁이 시작되는 시각, 세 마리가 다 집 안인 시각.
+        // 일어나는 시각, 그 한 시간 뒤, Kkami 의 저녁이 시작되는 시각, 세 마리가 다 집 안인 시각.
         private const int WakeMinute = 360;
         private const int HourAfterWakeMinute = 420;
-        private const int KkamiDaytimeMinute = 480;
         private const int KkamiEveningMinute = 1080;
         private const int NightMinute = 1380;
 
@@ -63,11 +62,8 @@ namespace CatGames.CatVillage.Tests
         private readonly Vector2Int _rightOfMochi = new Vector2Int(9, 16);
         private readonly Vector2Int _diagonalOfMochi = new Vector2Int(9, 17);
 
-        // Kkami 의 아침·저녁 칸과, 아침 칸에서 네 칸 왼쪽, 바로 왼쪽.
-        private readonly Vector2Int _kkamiMorning = new Vector2Int(34, 16);
+        // Kkami 의 저녁 칸.
         private readonly Vector2Int _kkamiEvening = new Vector2Int(12, 8);
-        private readonly Vector2Int _farFromKkami = new Vector2Int(30, 16);
-        private readonly Vector2Int _leftOfKkami = new Vector2Int(33, 16);
 
         [UnityTest]
         public IEnumerator RequestTalk_VisibleResident_OpensDialogueWithNameLineAndFriendship()
@@ -299,6 +295,8 @@ namespace CatGames.CatVillage.Tests
             yield return PlayModeTestHelpers.WaitUntil(() => DialoguePanel.IsOpen, "걸어가서 주민 옆에 도착해 대사 창이 뜸");
 
             // 주민의 칸을 밟지 않는다. 길에서 처음 닿는 칸에 선다.
+            // M10c S2: 창은 탭한 프레임에 뜨고 고양이는 창 뒤에서 걸어온다. 선 뒤에 칸을 본다.
+            yield return PlayModeTestHelpers.WaitUntil(() => !Mover.IsMoving, "창 뒤에서 주민 옆에 도착함");
             Assert.AreEqual(_rightOfMochi, PlayerCell);
             Assert.AreEqual(MochiId, DialoguePanel.TitleText);
             Assert.AreEqual(PlayModeTestHelpers.TalkPoints, Residents.GetPoints(MochiId));
@@ -336,30 +334,6 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(_mochiMorning, PlayerCell, "같은 칸에 서 있었는데 자리를 옮겼다");
 
             yield return CloseDialogue();
-        }
-
-        [UnityTest]
-        public IEnumerator TapResident_ResidentGoneOnArrival_DoesNotTalk()
-        {
-            yield return LoadGame();
-            Time.timeScale = FastTimeScale;
-            StandAt(_farFromKkami);
-            Assert.AreEqual(_kkamiMorning, ResidentCell(KkamiId), "전제: Kkami 가 아침 칸에 있다");
-
-            Assert.IsTrue(TapCell(_kkamiMorning), "주민의 칸을 탭했는데 받아들여지지 않았다");
-
-            // 걸어가는 사이에 날이 바뀌어 Kkami 가 낮 자리에 놓인다.
-            Cycle.SetTime(SecondDay, KkamiDaytimeMinute);
-            Assert.AreNotEqual(_kkamiMorning, ResidentCell(KkamiId), "전제: Kkami 가 탭한 칸을 떠났다");
-
-            yield return PlayModeTestHelpers.WaitUntil(
-                () => !Mover.IsMoving && PlayerCell == _leftOfKkami, "고양이가 주민이 있던 칸의 옆에 도착함");
-            yield return PlayModeTestHelpers.WaitForRealSeconds(NothingHappensSeconds);
-
-            // 도착한 순간의 칸으로 판정한다. 탭한 순간의 칸으로 판정하면 창이 뜬다.
-            Assert.IsFalse(DialoguePanel.IsOpen, "주민이 떠난 자리에 도착했는데 대사 창이 떴다");
-            Assert.IsFalse(Cycle.IsBusy, "주민이 떠난 자리에 도착했는데 흐름이 시작됐다");
-            Assert.AreEqual(0, Residents.GetPoints(KkamiId), "주민이 떠난 자리에 도착했는데 점수가 올랐다");
         }
 
         [UnityTest]

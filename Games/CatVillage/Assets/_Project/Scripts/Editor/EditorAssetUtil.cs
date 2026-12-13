@@ -144,6 +144,20 @@ namespace CatGames.CatVillage.Editor
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
+        public static void SetVector2Int(Object target, string propertyName, Vector2Int value)
+        {
+            var serialized = new SerializedObject(target);
+            FindProperty(serialized, propertyName).vector2IntValue = value;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        public static void SetRect(Object target, string propertyName, Rect value)
+        {
+            var serialized = new SerializedObject(target);
+            FindProperty(serialized, propertyName).rectValue = value;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
         public static void SetGradient(Object target, string propertyName, Gradient value)
         {
             var serialized = new SerializedObject(target);

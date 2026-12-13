@@ -994,6 +994,38 @@ MonoBehaviour:
     m_Localized: Grey Tabby
     m_Metadata:
       m_Items: []
+  - m_Id: 1740352204562432
+    m_Localized: Map
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1740352212951040
+    m_Localized: Here
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1740352212951041
+    m_Localized: Restore the barn to open
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1740352212951042
+    m_Localized: Village
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1740352212951043
+    m_Localized: Farm
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1740352212951044
+    m_Localized: Home
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1740352212951045
+    m_Localized: Ranch
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1763342577295360
+    m_Localized: Give
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

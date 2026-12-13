@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.TestTools.Constraints;
 using CatGames.CatVillage.Gameplay;
 using NUnit.Framework;
+using Is = UnityEngine.TestTools.Constraints.Is;
 
 namespace CatGames.CatVillage.Editor.Tests
 {
@@ -249,6 +251,87 @@ namespace CatGames.CatVillage.Editor.Tests
                 grid, new Vector2Int(0, 1), new Vector2Int(0, 0), 2, out _);
 
             Assert.IsFalse(found);
+        }
+
+        [Test]
+        public void TryFindPath_BlockedCellsOnStraightPath_GoesAround()
+        {
+            WalkGrid grid = CreateGrid(
+                ".....",
+                ".....",
+                ".....");
+            var occupancy = new CellOccupancy();
+            int self = occupancy.Register();
+            int other = occupancy.Register();
+            occupancy.Set(other, new Vector2Int(2, 1), new Vector2Int(2, 1));
+            var path = new List<Vector2Int>();
+
+            bool found = new GridPathfinder().TryFindPath(
+                grid, new Vector2Int(0, 1), new Vector2Int(4, 1), path, new OccupiedCells(occupancy, self));
+
+            Assert.IsTrue(found);
+            AssertValidPath(grid, new Vector2Int(0, 1), new Vector2Int(4, 1), path);
+            CollectionAssert.DoesNotContain(path, new Vector2Int(2, 1), "남이 선 칸을 지나간다");
+        }
+
+        [Test]
+        public void TryFindPath_OwnCellsAndGoal_AreNotBlocked()
+        {
+            WalkGrid grid = CreateGrid(".....");
+            var occupancy = new CellOccupancy();
+            int self = occupancy.Register();
+            int other = occupancy.Register();
+            occupancy.Set(self, new Vector2Int(1, 0), new Vector2Int(2, 0));
+            occupancy.Set(other, new Vector2Int(4, 0), new Vector2Int(4, 0));
+            var path = new List<Vector2Int>();
+
+            bool found = new GridPathfinder().TryFindPath(
+                grid, new Vector2Int(0, 0), new Vector2Int(4, 0), path, new OccupiedCells(occupancy, self));
+
+            // 제 칸은 막지 않고, 목적지는 남이 서 있어도 길의 끝으로 쓴다.
+            Assert.IsTrue(found);
+            CollectionAssert.AreEqual(
+                new[] { new Vector2Int(1, 0), new Vector2Int(2, 0), new Vector2Int(3, 0), new Vector2Int(4, 0) }, path);
+        }
+
+        [Test]
+        public void TryFindPath_CorridorBlockedByOther_ReturnsFalseButPlainPathExists()
+        {
+            WalkGrid grid = CreateGrid(".....");
+            var occupancy = new CellOccupancy();
+            int self = occupancy.Register();
+            int other = occupancy.Register();
+            occupancy.Set(other, new Vector2Int(2, 0), new Vector2Int(2, 0));
+            var path = new List<Vector2Int>();
+            var pathfinder = new GridPathfinder();
+
+            Assert.IsFalse(pathfinder.TryFindPath(
+                grid, new Vector2Int(0, 0), new Vector2Int(4, 0), path, new OccupiedCells(occupancy, self)));
+            Assert.IsTrue(pathfinder.TryFindPath(grid, new Vector2Int(0, 0), new Vector2Int(4, 0), path), "덧씌우지 않은 길은 그대로다");
+        }
+
+        [Test]
+        public void TryFindPath_WithBlockedCells_DoesNotAllocate()
+        {
+            WalkGrid grid = CreateGrid(
+                "........",
+                "........",
+                "........",
+                "........");
+            var occupancy = new CellOccupancy();
+            int self = occupancy.Register();
+            int other = occupancy.Register();
+            occupancy.Set(other, new Vector2Int(3, 1), new Vector2Int(3, 2));
+            var path = new List<Vector2Int>(grid.CellCount);
+            var pathfinder = new GridPathfinder();
+            TestDelegate measured = () =>
+            {
+                pathfinder.TryFindPath(
+                    grid, new Vector2Int(0, 1), new Vector2Int(7, 2), path, new OccupiedCells(occupancy, self));
+            };
+            measured();
+
+            Assert.That(measured, Is.Not.AllocatingGCMemory());
         }
     }
 }

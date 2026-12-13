@@ -87,3 +87,7 @@ MonoBehaviour:
   - {x: 9, y: 12}
   - {x: 10, y: 12}
   _expandedPrefab: {fileID: 0}
+  _nameKey: region.Farm
+  _mapCell: {x: 1, y: 1}
+  _mapPicture: {fileID: 21300000, guid: aac0e95ab5b7e44afbfbba7eff22397e, type: 3}
+  _mapSpawnId: FromVillage

@@ -245,7 +245,7 @@ namespace CatGames.CatVillage.Tests
                 case "FurnitureCoins":
                     return One(Window("UI_Furniture") + "Coins/Label$", "444444");
                 case "HotbarCount":
-                    return One("^UI_Hud/Hotbar/Slot\\d+/Count$", "44");
+                    return One("^UI_Hud/Hotbar/(Panel/Slot\\d+|Toggle/Held)/Count$", "44");
                 case "ShopPrice":
                     return One(Window("UI_Shop") + "Row\\d+/Price$", "444");
                 case "KitchenCount":
@@ -431,7 +431,7 @@ namespace CatGames.CatVillage.Tests
                     var texts = new List<string>();
                     foreach (string key in KeysWithPrefix(table, "dialogue."))
                     {
-                        if (key != TextKeys.DialogueFriendship && !key.Contains(".gift."))
+                        if (key != TextKeys.DialogueFriendship && key != TextKeys.DialogueGive && !key.Contains(".gift."))
                         {
                             texts.Add(DialogueFormatter.FormatBody(table, GameText.Get(table, key), HeartsAndFriendshipMax, HeartsAndFriendshipMax));
                         }

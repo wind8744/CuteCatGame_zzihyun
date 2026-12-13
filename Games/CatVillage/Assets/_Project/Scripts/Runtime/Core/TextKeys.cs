@@ -121,6 +121,7 @@ namespace CatGames.CatVillage.Core
         public const string SummaryLineEarned = "summary.line.earned";
         public const string SummaryLineForaged = "summary.line.foraged";
         public const string DialogueFriendship = "dialogue.friendship";
+        public const string DialogueGive = "dialogue.give";
         public const string WorkHint = "work.hint";
         public const string WorkCrate = "work.crate";
         public const string FestivalCount = "festival.count";
@@ -131,6 +132,13 @@ namespace CatGames.CatVillage.Core
         public const string SettingsTitle = "settings.title";
         public const string SettingsLanguage = "settings.language";
         public const string LanguageName = "language.name";
+        public const string MapTitle = "map.title";
+        public const string MapHere = "map.here";
+        public const string MapLocked = "map.locked";
+        public const string RegionVillage = "region.Village";
+        public const string RegionFarm = "region.Farm";
+        public const string RegionHome = "region.Home";
+        public const string RegionRanch = "region.Ranch";
 
         private const string ItemNamePrefix = "name.item.";
         private const string PetNamePrefix = "name.pet.";

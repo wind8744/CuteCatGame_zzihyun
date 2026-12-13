@@ -1,6 +1,5 @@
 using System.Collections;
 using System.Collections.Generic;
-using System.Globalization;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
@@ -20,11 +19,9 @@ namespace CatGames.CatVillage.Tests
         private const string VillageRegionId = "Village";
         private const string FarmRegionId = "Farm";
         private const string FromVillageSpawnId = "FromVillage";
-        private const string SlotNamePrefix = "Slot";
         private const string TouchscreenDeviceName = "TestTouchscreen";
 
         // 재는 방식이 맞는지 보는 전제의 칸: 핫바의 첫 칸은 탭을 받는 UI 다.
-        private const int FirstSlot = 0;
 
         // 채집 자리의 수 (Village 넷, Farm 넷).
         private const int SpotCount = 8;
@@ -107,9 +104,9 @@ namespace CatGames.CatVillage.Tests
         {
             yield return LoadStandingAt(VillageRegionId, _besideSpotZero);
 
-            // 재는 방식이 맞는지의 전제: 핫바의 칸은 탭을 받는 UI 다.
+            // 재는 방식이 맞는지의 전제: 접힌 핫바의 칸(늘 보이는 것)은 탭을 받는 UI 다.
             Assert.Greater(
-                CountUiHitsAt(PlayModeTestHelpers.ScreenPointOfUi(FindSlot(FirstSlot))), 0, "전제: 핫바의 칸에서 UI 가 맞지 않았다 (재는 방식이 틀렸다)");
+                CountUiHitsAt(PlayModeTestHelpers.ScreenPointOfUi(HotbarToggle())), 0, "전제: 핫바의 칸에서 UI 가 맞지 않았다 (재는 방식이 틀렸다)");
 
             int checkedSpots = AssertSpotsHereAreNotUnderUi();
             Assert.IsTrue(World.WarpTo(FarmRegionId, FromVillageSpawnId), "Farm 으로 옮기지 못했다");
@@ -159,15 +156,6 @@ namespace CatGames.CatVillage.Tests
             int count = _hits.Count;
             _hits.Clear();
             return count;
-        }
-
-        // 핫바의 칸. 칸의 피벗은 가운데라 그 화면 좌표가 칸의 중심이다.
-        private Transform FindSlot(int index)
-        {
-            string slotName = SlotNamePrefix + index.ToString(CultureInfo.InvariantCulture);
-            Transform slot = Hotbar.transform.Find(slotName);
-            Assert.IsNotNull(slot, "핫바 아래에 칸이 없다: " + slotName);
-            return slot;
         }
     }
 }

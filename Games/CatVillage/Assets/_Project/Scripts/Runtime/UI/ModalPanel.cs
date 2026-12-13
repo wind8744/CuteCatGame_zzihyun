@@ -8,7 +8,8 @@ namespace CatGames.CatVillage.UI
 {
     /// <summary>
     /// 글자와 버튼 한두 개를 띄우고 버튼이 눌릴 때까지 기다리는 패널. 씬에는 꺼진 채로 두고 ShowAsync 가 켰다 끈다.
-    /// 잠자기 확인, 하루 정산, 새 게임 확인이 모두 이 컴포넌트의 인스턴스다.
+    /// 잠자기 확인, 하루 정산, 새 게임 확인, 대사 창이 모두 이 컴포넌트의 인스턴스다.
+    /// 대사 창의 둘째 버튼(선물 "주기")은 띄울 때마다 보일지와 그 안의 그림을 SetSecondary 로 정한다.
     /// </summary>
     public sealed class ModalPanel : MonoBehaviour
     {
@@ -16,6 +17,8 @@ namespace CatGames.CatVillage.UI
         [SerializeField] private TMP_Text _body;
         [SerializeField] private Button _primaryButton;
         [SerializeField] private Button _secondaryButton;
+        [Tooltip("Optional picture inside the secondary button (the item to give). Set with SetSecondary.")]
+        [SerializeField] private Image _secondaryIcon;
 
         private bool _isOpen;
         private bool _hasAnswer;
@@ -29,6 +32,12 @@ namespace CatGames.CatVillage.UI
 
         /// <summary>본문 글자.</summary>
         public string BodyText => _body.text;
+
+        /// <summary>둘째 버튼이 있고 켜져 있으면 true.</summary>
+        public bool IsSecondaryShown => _secondaryButton != null && _secondaryButton.gameObject.activeSelf;
+
+        /// <summary>둘째 버튼 안의 그림. 그림 칸이 없으면 null.</summary>
+        public Sprite SecondaryIcon => _secondaryIcon != null ? _secondaryIcon.sprite : null;
 
         private void OnEnable()
         {
@@ -92,6 +101,25 @@ namespace CatGames.CatVillage.UI
 
             _body.text = body;
             return ShowAsync(cancellationToken);
+        }
+
+        /// <summary>
+        /// 둘째 버튼을 보이거나 숨기고, 그림 칸이 있으면 icon 을 넣는다 (null 이면 그림을 숨긴다). 둘째 버튼이 없는 패널에서는 아무것도 하지 않는다.
+        /// 떠 있는 동안 불러도 된다.
+        /// </summary>
+        public void SetSecondary(bool isShown, Sprite icon)
+        {
+            if (_secondaryButton == null)
+            {
+                return;
+            }
+
+            _secondaryButton.gameObject.SetActive(isShown);
+            if (_secondaryIcon != null)
+            {
+                _secondaryIcon.sprite = icon;
+                _secondaryIcon.enabled = icon != null;
+            }
         }
 
         private void OnPrimaryButtonClicked()

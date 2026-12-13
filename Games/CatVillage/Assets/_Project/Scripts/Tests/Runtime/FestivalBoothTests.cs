@@ -69,8 +69,10 @@ namespace CatGames.CatVillage.Tests
 
             Assert.IsTrue(TapCell(BoothCell), "부스 옆까지 가는 길을 찾지 못했다");
             yield return PlayModeTestHelpers.WaitUntil(
-                () => Notice.IsVisible && Notice.Text == NextSpringText, "부스 앞까지 걸어가 다음 축제의 안내가 뜸");
+                () => Notice.IsVisible && Notice.Text == NextSpringText, "부스를 탭해 다음 축제의 안내가 뜸");
 
+            // M10c S2: 창은 탭한 프레임에 뜨고 고양이는 창 뒤에서 걸어온다. 선 뒤에 칸을 본다.
+            yield return PlayModeTestHelpers.WaitUntil(() => !Mover.IsMoving, "창 뒤에서 대상 옆에 도착함");
             Assert.AreEqual(BoothFrontCell, PlayerCell, "부스 바로 아래의 칸에 서야 한다");
             Assert.IsFalse(FestivalWindow.IsOpen, "축제 날이 아닌데 창이 떴다");
             Assert.IsTrue(Player.enabled, "안내만 냈는데 입력이 잠겨 있다");
@@ -160,6 +162,8 @@ namespace CatGames.CatVillage.Tests
             Assert.IsFalse(Player.enabled, "축제 창이 떴는데 입력이 잠기지 않았다");
             Assert.IsTrue(Cycle.IsBusy, "축제 창이 떴는데 흐름이 잠기지 않았다");
             Assert.IsFalse(Notice.IsVisible, "창이 뜨는데 안내가 같이 떴다: " + Notice.Text);
+            // M10c S2: 창은 탭한 프레임에 뜨고 고양이는 창 뒤에서 걸어온다. 선 뒤에 칸을 본다.
+            yield return PlayModeTestHelpers.WaitUntil(() => !Mover.IsMoving, "창 뒤에서 대상 옆에 도착함");
             Assert.AreEqual(BoothFrontCell, PlayerCell, "부스 바로 아래의 칸에 서야 한다");
             yield return CloseFestival();
         }
@@ -348,6 +352,8 @@ namespace CatGames.CatVillage.Tests
             yield return PlayModeTestHelpers.WaitUntil(() => FestivalWindow.IsOpen, "대각 칸에서 부스를 탭해 창이 뜸");
 
             // 닿는 대각 칸에 서 있어도 앞 칸으로 한 칸 걸어와 연다.
+            // M10c S2: 창은 탭한 프레임에 뜨고 고양이는 창 뒤에서 걸어온다. 선 뒤에 칸을 본다.
+            yield return PlayModeTestHelpers.WaitUntil(() => !Mover.IsMoving, "창 뒤에서 대상 옆에 도착함");
             Assert.AreEqual(BoothFrontCell, PlayerCell, "부스 바로 아래의 칸으로 걸어와야 한다");
             yield return CloseFestival();
         }

@@ -49,15 +49,16 @@ namespace CatGames.CatVillage.Tests
         private const float GearLeft = 552f;
         private const float GearTop = 24f;
         private const float GearSize = 84f;
-        private const float HitPadding = 18f;
+        // 누르는 영역은 그림보다 사방으로 이만큼 넓어 128 이다: 가장 작은 화면(16:9, 667 × 375 pt)의 44 pt 를 넘는다 (M10c R1 에서 18 → 22).
+        private const float HitPadding = 22f;
         private const float HotbarSlotSize = 120f;
 
         // 화면 한가운데에서 이만큼 안쪽이면 노치와 둥근 모서리에 걸리지 않는다 (19.5:9 화면의 세이프 영역, 캔버스 단위).
         private const float SafeHalfWidthAtNineteenHalfByNine = 913f;
 
-        // 그림의 가장자리에서 밖으로 이만큼은 맞고 (17), 이만큼은 빗나간다 (19). S0 의 실측이다.
-        private const float OutsideHit = 17f;
-        private const float OutsideMiss = 19f;
+        // 그림의 가장자리에서 밖으로 이만큼은 맞고 (21), 이만큼은 빗나간다 (23). 넓힌 HitPadding 의 바로 안과 밖이다.
+        private const float OutsideHit = 21f;
+        private const float OutsideMiss = 23f;
 
         // 가장 길쭉한 화면(19.5:9)의 캔버스 높이와 가장 좁은 화면(4:3)의 캔버스 폭 (캔버스 단위).
         private const float TallestScreenCanvasHeight = 978.9f;
@@ -206,7 +207,7 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator Gear_OnBothScenes_HasHitAreaOfHotbarSlot()
+        public IEnumerator Gear_OnBothScenes_HitAreaIsFingerSizeOnSmallestScreen()
         {
             yield return PlayModeTestHelpers.LoadScene(SceneNames.Title);
             AssertHitArea(FindCanvas(TitleCanvasName));
@@ -216,7 +217,7 @@ namespace CatGames.CatVillage.Tests
             AssertHitArea(hud);
 
             // 핫바의 칸과 같은 크기다 (손가락으로 누르기 쉬운 크기).
-            var slot = (RectTransform)FindChild(hud, HotbarName).GetChild(0);
+            var slot = (RectTransform)FindChild(hud, HotbarName + "/" + HotbarToggleName + "/" + HotbarHeldName);
             Assert.AreEqual(HotbarSlotSize, slot.rect.width, LayoutTolerance, "핫바 칸의 폭");
             Assert.AreEqual(HotbarSlotSize, slot.rect.height, LayoutTolerance, "핫바 칸의 높이");
         }
@@ -491,8 +492,10 @@ namespace CatGames.CatVillage.Tests
             Image image = gear.GetComponent<Image>();
             Assert.IsNotNull(image, canvas.name + " 의 " + GearName + " 에 Image 가 없다");
             Assert.AreEqual(new Vector4(-HitPadding, -HitPadding, -HitPadding, -HitPadding), image.raycastPadding, canvas.name + " 의 raycastPadding");
-            Assert.AreEqual(HotbarSlotSize, gear.rect.width - image.raycastPadding.x - image.raycastPadding.z, LayoutTolerance, canvas.name + " 의 누르는 영역의 폭");
-            Assert.AreEqual(HotbarSlotSize, gear.rect.height - image.raycastPadding.y - image.raycastPadding.w, LayoutTolerance, canvas.name + " 의 누르는 영역의 높이");
+            float minTapSize = PlayModeTestHelpers.MinTapCanvasSize(canvas.GetComponent<CanvasScaler>());
+            Vector2 hit = PlayModeTestHelpers.HitSize(image);
+            Assert.GreaterOrEqual(hit.x, minTapSize, canvas.name + " 의 누르는 영역의 폭이 가장 작은 화면에서 44 pt 보다 작다");
+            Assert.GreaterOrEqual(hit.y, minTapSize, canvas.name + " 의 누르는 영역의 높이가 가장 작은 화면에서 44 pt 보다 작다");
 
             float halfWidth = gear.rect.width * 0.5f;
             GameObject near = TopHit(PointRightOfCenter(gear, halfWidth + OutsideHit));

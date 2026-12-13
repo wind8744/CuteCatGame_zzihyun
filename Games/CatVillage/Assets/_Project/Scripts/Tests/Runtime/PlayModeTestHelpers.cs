@@ -59,6 +59,37 @@ namespace CatGames.CatVillage.Tests
         /// <summary>재화의 상한. SO_GameSettings_Main 의 값과 같다.</summary>
         public const int MaxCoins = 999999;
 
+        /// <summary>손가락으로 누르기 좋은 한 변의 하한 (pt). Apple HIG 의 44 pt 다.</summary>
+        public const float FingerPoints = 44f;
+
+        /// <summary>지원하는 가장 작은 화면 (16:9 폰, 가로 pt). 누르는 영역의 하한은 이 화면에서 잰다 (M10c R1).</summary>
+        public const float SmallestScreenWidthPoints = 667f;
+
+        /// <summary>지원하는 가장 작은 화면 (16:9 폰, 세로 pt).</summary>
+        public const float SmallestScreenHeightPoints = 375f;
+
+        /// <summary>
+        /// 가장 작은 화면에서 FingerPoints 가 되는 캔버스 단위의 길이. CanvasScaler(Scale With Screen Size, 너비·높이 섞기)의 공식대로 잰다.
+        /// 1920 × 1080, 반반이면 약 127 이다.
+        /// </summary>
+        public static float MinTapCanvasSize(CanvasScaler scaler)
+        {
+            Assert.IsNotNull(scaler, "CanvasScaler 가 없다");
+            Vector2 reference = scaler.referenceResolution;
+            float logWidth = Mathf.Log(SmallestScreenWidthPoints / reference.x, 2f);
+            float logHeight = Mathf.Log(SmallestScreenHeightPoints / reference.y, 2f);
+            float pointsPerUnit = Mathf.Pow(2f, Mathf.Lerp(logWidth, logHeight, scaler.matchWidthOrHeight));
+            return FingerPoints / pointsPerUnit;
+        }
+
+        /// <summary>그래픽의 누르는 영역 크기 (캔버스 단위): rect 를 raycastPadding 만큼 넓힌 것 (음수가 바깥).</summary>
+        public static Vector2 HitSize(Graphic graphic)
+        {
+            Vector4 padding = graphic.raycastPadding;
+            Rect rect = graphic.rectTransform.rect;
+            return new Vector2(rect.width - padding.x - padding.z, rect.height - padding.y - padding.w);
+        }
+
         /// <summary>그날의 첫 대화가 주는 호감도 점수. SO_FriendshipSettings_Main 의 값과 같다.</summary>
         public const int TalkPoints = 10;
 
@@ -1149,12 +1180,42 @@ namespace CatGames.CatVillage.Tests
         /// </summary>
         public static IEnumerator ClickAt(Mouse mouse, Vector2 screenPoint)
         {
+            yield return WaitForWindowTapGuards();
+            yield return ClickAtNow(mouse, screenPoint);
+        }
+
+        /// <summary>
+        /// ClickAt 과 같지만 막 열린 창의 막(WindowTapGuard)을 기다리지 않는다. 막이 연타를 받아 버리는지 볼 때만 쓴다.
+        /// </summary>
+        public static IEnumerator ClickAtNow(Mouse mouse, Vector2 screenPoint)
+        {
             InputSystem.QueueStateEvent(mouse, new MouseState { position = screenPoint });
             yield return null;
             InputSystem.QueueStateEvent(mouse, new MouseState { position = screenPoint }.WithButton(MouseButton.Left));
             yield return null;
             yield return null;
             InputSystem.QueueStateEvent(mouse, new MouseState { position = screenPoint });
+        }
+
+        /// <summary>
+        /// 탭한 프레임에 열린 창들의 막(WindowTapGuard, M10c R1)이 다 걷힐 때까지 기다린다. 사람의 다음 탭이 막 뜬 창보다 늦게 오는 것과 같다.
+        /// 가상 포인터로 누르는 도우미(ClickAt, TouchAt)가 누르기 전에 부른다. 열린 창이 없으면 바로 끝난다.
+        /// </summary>
+        public static IEnumerator WaitForWindowTapGuards()
+        {
+            yield return WaitUntil(() =>
+            {
+                WindowTapGuard[] guards = Object.FindObjectsByType<WindowTapGuard>();
+                for (int i = 0; i < guards.Length; i++)
+                {
+                    if (guards[i].isActiveAndEnabled && guards[i].IsGuarding)
+                    {
+                        return false;
+                    }
+                }
+
+                return true;
+            }, "막 열린 창의 막이 걷힘");
         }
 
         /// <summary>가상 터치스크린에 손가락 하나(touchId 1)의 상태를 넣는다. 다음 프레임에 처리된다.</summary>
@@ -1176,6 +1237,7 @@ namespace CatGames.CatVillage.Tests
         /// </summary>
         public static IEnumerator TouchAt(Touchscreen touchscreen, Vector2 screenPoint)
         {
+            yield return WaitForWindowTapGuards();
             QueueTouch(touchscreen, TouchPhase.Began, screenPoint);
             yield return null;
             yield return null;

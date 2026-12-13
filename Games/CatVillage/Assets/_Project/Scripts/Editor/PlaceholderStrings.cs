@@ -579,12 +579,20 @@ namespace CatGames.CatVillage.Editor
             ("summary.line.earned", "Earned"),
             ("summary.line.foraged", "Foraged"),
             ("dialogue.friendship", "Friendship {0} / {1}"),
+            ("dialogue.give", "Give"),
             ("work.hint", "Friendship {0}+"),
             ("work.crate", "Box {0}/{1}"),
             ("festival.count", "x{0}"),
             ("settings.title", "Settings"),
             ("settings.language", "Language"),
             ("language.name", "English"),
+            ("map.title", "Map"),
+            ("map.here", "Here"),
+            ("map.locked", "Restore the barn to open"),
+            ("region.Village", "Village"),
+            ("region.Farm", "Farm"),
+            ("region.Home", "Home"),
+            ("region.Ranch", "Ranch"),
             };
         }
 

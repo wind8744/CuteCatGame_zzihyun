@@ -141,6 +141,7 @@ namespace CatGames.CatVillage.Tests
         {
             yield return LoadWithMouse();
             Vector3 startPosition = Player.transform.position;
+            ExpandHotbar();
             Vector2 slotPoint = PlayModeTestHelpers.ScreenPointOfUi(HotbarSlot(FirstHotbarSlot));
 
             yield return PressMouse(slotPoint);
@@ -172,7 +173,8 @@ namespace CatGames.CatVillage.Tests
         {
             yield return LoadWithMouse();
             Vector3 startPosition = Player.transform.position;
-            Vector2 slotPoint = PlayModeTestHelpers.ScreenPointOfUi(HotbarSlot(FirstHotbarSlot));
+            // 월드를 누른 순간 펼친 판은 접히므로 늘 보이는 접힌 칸(M10c S5)으로 끌어 둔다.
+            Vector2 slotPoint = PlayModeTestHelpers.ScreenPointOfUi(HotbarToggle());
 
             // 고양이 칸(제자리 이동)을 누르고 바로 핫바 위로 끌어 둔다. 끌기 문턱과 시간 문턱을 다 넘긴다.
             yield return PressMouse(PlayModeTestHelpers.ScreenPointOfCell(World.CurrentRegion, PlayerCell));
@@ -197,7 +199,12 @@ namespace CatGames.CatVillage.Tests
             Assert.IsNotNull(shop, "시작 지역에 씨앗 가게가 없다");
 
             yield return PlayModeTestHelpers.ClickAt(_mouse, ScreenPointOf(shop.transform.position));
-            yield return PlayModeTestHelpers.WaitUntil(() => Shop.IsOpen, "가게를 짧게 탭하면 걸어가서 가게 창이 뜬다");
+            yield return PlayModeTestHelpers.WaitUntil(() => Shop.IsOpen, "가게를 짧게 탭하면 가게 창이 뜬다");
+
+            // 창 뒤에서 가게 옆까지 걸어온다 (M10c S2: 창은 탭한 프레임에 뜬다).
+            yield return PlayModeTestHelpers.WaitUntil(() => !Mover.IsMoving, "창 뒤에서 가게 옆에 도착함");
+            Vector2Int shopCell = World.CurrentRegion.WorldToCell(shop.transform.position);
+            Assert.IsTrue(TapPathPlanner.InReach(PlayerCell, shopCell, TapPathPlanner.InteractRange), "가게 옆 칸에 서지 않았다");
 
             yield return CloseShop();
         }

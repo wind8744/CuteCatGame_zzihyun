@@ -109,9 +109,10 @@ namespace CatGames.CatVillage.Tests
             SelectItem(PlayModeTestHelpers.PuddingItemId);
 
             RequestTalk(MochiId);
+            yield return GiveInDialogue();
 
-            // 전부 요청한 그 호출 안에서 바뀐다. 요리도 수확물처럼 고른 칸에서 하나가 줄고 취향만큼 오른다.
-            Assert.AreEqual(PlayModeTestHelpers.LovedGiftPoints, Residents.GetPoints(MochiId), "Mochi 의 점수");
+            // 요리도 수확물처럼 주기를 누르면 고른 칸에서 하나가 줄고 취향만큼 오른다 (대화의 점수가 앞선다, M10c R1).
+            Assert.AreEqual(PlayModeTestHelpers.TalkPoints + PlayModeTestHelpers.LovedGiftPoints, Residents.GetPoints(MochiId), "Mochi 의 점수");
             Assert.AreEqual(BagPuddingCount - 1, Bag.CountOf(PlayModeTestHelpers.PuddingItemId), "선물한 것이 하나 줄지 않았다");
             Assert.AreEqual(MochiLovedGiftBodyLevelZero, DialoguePanel.BodyText);
 
@@ -131,16 +132,18 @@ namespace CatGames.CatVillage.Tests
             // Mochi 는 FishSkewer 를 좋아한다.
             SelectItem(PlayModeTestHelpers.FishSkewerItemId);
             RequestTalk(MochiId);
+            yield return GiveInDialogue();
 
-            Assert.AreEqual(PlayModeTestHelpers.LikedGiftPoints, Residents.GetPoints(MochiId), "Mochi 의 점수");
+            Assert.AreEqual(PlayModeTestHelpers.TalkPoints + PlayModeTestHelpers.LikedGiftPoints, Residents.GetPoints(MochiId), "Mochi 의 점수");
             Assert.AreEqual(0, Bag.CountOf(PlayModeTestHelpers.FishSkewerItemId), "선물한 것이 하나 줄지 않았다");
             yield return CloseDialogue();
 
             // 주민마다 하루 한 번이라 둘째 요리는 다른 주민에게 준다. Nabi 에게 HotPot 은 보통이다.
             SelectItem(PlayModeTestHelpers.HotPotItemId);
             RequestTalk(NabiId);
+            yield return GiveInDialogue();
 
-            Assert.AreEqual(PlayModeTestHelpers.NeutralGiftPoints, Residents.GetPoints(NabiId), "Nabi 의 점수");
+            Assert.AreEqual(PlayModeTestHelpers.TalkPoints + PlayModeTestHelpers.NeutralGiftPoints, Residents.GetPoints(NabiId), "Nabi 의 점수");
             Assert.AreEqual(0, Bag.CountOf(PlayModeTestHelpers.HotPotItemId), "선물한 것이 하나 줄지 않았다");
             yield return CloseDialogue();
         }

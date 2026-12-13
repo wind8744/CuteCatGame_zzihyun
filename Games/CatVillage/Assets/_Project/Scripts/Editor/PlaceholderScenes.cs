@@ -30,7 +30,7 @@ namespace CatGames.CatVillage.Editor
     /// 템플릿에서 온 카메라와 라이트는 남긴 채 컴포넌트만 없으면 더한다.
     /// 씬을 열면 그 전에 불러온 에셋 참조가 무효가 되므로 필요한 에셋은 씬을 연 뒤에 경로로 다시 불러온다.
     /// </summary>
-    internal static class PlaceholderScenes
+    internal static partial class PlaceholderScenes
     {
         internal const string ScenesFolder = PlaceholderWorldBuilder.ProjectRoot + "/Scenes";
 
@@ -41,15 +41,60 @@ namespace CatGames.CatVillage.Editor
         internal const float CameraOrthographicSize = 3.75f;
         private const int FaderSortingOrder = 100;
 
-        // 핫바 (캔버스 단위). 칸은 한 변 120, 칸 사이 틈 8 이고 판은 칸 줄보다 사방으로 12 크다.
-        // 열두 칸이면 판이 1552 × 144, 칸의 가운데가 판의 가운데에서 -704 + 128 × 번호 다.
-        private const float HotbarBottomMargin = 48f;
+        // 접는 핫바 (캔버스 단위, M10c S5). 화면 오른쪽 아래(Safe Area 안)에 지금 든 것 한 칸(Toggle)과 그 위의 꺾쇠만 있고,
+        // 누르면 그 위에 6 × 2 칸의 판(Panel)이 펼쳐진다. 칸은 한 변 120 (기기에서 48pt 쯤), 칸 사이 틈 8, 판은 칸 줄보다 사방으로 12 크다.
+        // 판은 784 × 272 이고 오른변이 Toggle 의 오른변과 같다.
+        private const string HotbarName = "Hotbar";
+        private const float HotbarEdgeMargin = 24f;
         private const float HotbarSlotSize = 120f;
         private const float HotbarSlotPitch = 128f;
         private const float HotbarPadding = 12f;
+        private const int HotbarColumns = 6;
+        private const float HotbarPanelGap = 12f;
+        private const float HotbarIconSize = 96f;
+        private const float HotbarCountWidth = 72f;
+        private const float HotbarCountHeight = 48f;
+        private const float HotbarCountFontSize = 34f;
+        private const float HotbarCountInsetX = -6f;
+        private const float HotbarCountInsetY = 2f;
 
-        // 안내는 핫바의 윗변에서 이만큼 위에 뜬다.
-        private const float NoticeGap = 16f;
+        // 접힌 칸의 윗변에 붙는 귀(꺾쇠가 든 크림색 탭, M10c R2). 귀의 아랫단은 칸 안으로 HotbarTabOverlap 만큼 들어가 칸의 테와 고른 테를 덮는다.
+        // 그래서 귀와 칸이 테 하나로 이어진 한 덩어리로 보인다. 칸 위로 보이는 귀의 높이는 TabHeight - Overlap 이다.
+        private const float HotbarTabOverlap = 7f;
+        private const float HotbarTabVisible = UiKit.TabHeight - HotbarTabOverlap;
+
+        // Toggle 의 높이: 칸과 그 위로 보이는 귀.
+        private const float HotbarToggleHeight = HotbarSlotSize + HotbarTabVisible;
+
+        // 고른 것이 없는 접힌 칸: 위쪽의 가방 그림과 아래쪽의 "찬 칸/칸 수" (칸의 가운데가 원점).
+        private const float HotbarBagIconSize = 60f;
+        private const float HotbarBagIconY = 16f;
+        private const float HotbarBagCountY = -34f;
+        private const float HotbarBagCountWidth = 108f;
+        private const float HotbarBagCountHeight = 44f;
+        private const float HotbarBagCountFontSize = 32f;
+        private const string HotbarBagCountSample = "0/12";
+
+        // 가방에 든 것의 "그림 +N" (접힌 칸 위). 오른변이 칸의 오른변과 같고 귀 위로 HotbarGainGap 만큼 떨어진다. 탭을 받지 않는다.
+        // 폭은 세 자리 "+999" 가 드는 값이다.
+        private const float HotbarGainGap = 8f;
+        private const float HotbarGainWidth = 180f;
+        private const float HotbarGainHeight = 72f;
+        private const float HotbarGainIconSize = 56f;
+        private const float HotbarGainIconInset = 12f;
+        private const float HotbarGainFontSize = 40f;
+        private const string HotbarGainSample = "+1";
+
+        // 안내는 화면 아래 가운데(Safe Area 안)에 뜬다. 접힌 핫바는 오른쪽 구석이라 겹치지 않는다.
+        private const float NoticeBottomMargin = 24f;
+        private const float NoticeWidth = 560f;
+        private const float NoticeHeight = 72f;
+        private const float NoticeTop = NoticeBottomMargin + NoticeHeight;
+
+        // 가운데 창(가게, 게시판, 요리, 일꾼, 가구, 도감, 축제, 설정, 지도)은 화면 세로 가운데에 앵커를 두고, 아래 안내의 윗변과
+        // 위 시계 판의 아랫변 사이 한가운데에 선다 (M10c S7). 그래서 창 위·아래의 빈 띠가 어느 화면비에서도 같다.
+        // 앵커가 가운데라 Safe Area 는 위·아래 여백 차의 반만큼 옮긴다 (SafeAreaFitter). 아래 여백(홈 막대)만큼 안내가 오르면 창은 그 반만 오른다.
+        private const float WindowCenterY = (NoticeTop - (HudTopMargin + HudPlateHeight)) * 0.5f;
 
         // NoticeHud 가 띄울 때 넣는 글자와 같다. 씬에 미리 넣어 두어 배치를 글자가 든 채로 확인한다.
         private const string BagFullText = "Bag is full";
@@ -76,10 +121,8 @@ namespace CatGames.CatVillage.Editor
         private const float WeatherGap = 16f;
         private const float WeatherIconSize = 56f;
 
-        // 가게 창. 아랫변이 안내의 윗변에서 이만큼 위다 (가게에서 뜬 안내가 창과 겹치지 않는다).
+        // 가게 창. 자리는 가운데 창과 같다 (WindowCenterY). 높이는 다른 가운데 창도 함께 쓴다.
         // 창 안의 좌표는 창의 가운데가 원점이다: 윗줄(제목, 가진 재화, Close)과 그 아래의 줄 셋.
-        private const float NoticeHeight = 72f;
-        private const float ShopWindowGap = 16f;
         private const float ShopWindowWidth = 960f;
         private const float ShopWindowHeight = 540f;
         private const float ShopHeaderY = 202f;
@@ -87,16 +130,39 @@ namespace CatGames.CatVillage.Editor
         private const float ShopRowPitch = 132f;
         private const string ShopRowNamePrefix = "Row";
 
-        // 대사 창. 가게 창과 같이 아랫변이 안내의 윗변에서 이만큼 위다. 창 안의 좌표는 창의 가운데가 원점이다:
-        // 왼쪽 위의 이름과 그 아래의 본문 두 줄 (대사, 호감도).
-        private const float DialogueWindowGap = 16f;
-        private const float DialogueWindowWidth = 1400f;
+        // 대사 창. 아랫변이 오른쪽 아래 HUD 줄(접힌 핫바 칸과 지도 버튼, 높이 HotbarSlotSize)의 윗변에서 이만큼 위다 (M10c R2: 지도 버튼이 아래로 와
+        // 4:3 화면에서 창과 겹쳤다). 높이는 전과 같은 320 이고 윗변(472)은 가장 낮은 캔버스(19.5:9, 높이 979)의 가운데보다 아래라
+        // 화면 가운데에 선 두 고양이를 가리지 않는다. 본문 칸은 가장 넓은 글자로 접힌 두 줄과 호감도 줄이 드는 200 이다 (ResidentLayoutTests).
+        // 폭은 가장 좁은 화면(4:3, 캔버스 폭 1663)에서도 오른쪽 아래의 접힌 핫바와 겹치지 않는 값이다 (1663 - 2 × (24 + 120 + 16) = 1343).
+        // 창 안의 좌표는 창의 가운데가 원점이다: 윗줄의 이름(왼쪽)과 주기 버튼(오른쪽)은 윗변에서 DialogueTopInset 아래에 윗변을 맞추고,
+        // 본문(대사, 호감도)은 그 아래에서 위로 붙여 쓴다 (이름과 본문 사이가 벌어지지 않는다).
+        private const float DialogueWindowGap = 12f;
+        private const float DialogueWindowBottom = HotbarEdgeMargin + HotbarSlotSize + DialogueWindowGap;
+        private const float DialogueWindowWidth = 1320f;
         private const float DialogueWindowHeight = 320f;
+        private const float DialogueTopInset = 18f;
+        private const float DialogueTitleX = -410f;
+        private const float DialogueTitleWidth = 420f;
+        private const float DialogueTitleHeight = 72f;
+        private const float DialogueTitleY = DialogueWindowHeight * 0.5f - DialogueTopInset - DialogueTitleHeight * 0.5f;
+        private const float DialogueBodyWidth = 1240f;
+        private const float DialogueBodyGap = 6f;
+        private const float DialogueBodyBottomInset = 12f;
         private const float DialogueTitleFontSize = 56f;
         private const float DialogueBodyFontSize = 48f;
 
         // 씬에 미리 넣어 두는 글자. 배치를 글자가 든 채로 확인한다. 플레이 중에는 ResidentController 가 넣는다.
         private const string DialogueSampleTitle = "Mochi";
+
+        // 대사 창의 "주기" 버튼: 이름 줄의 오른쪽 끝 (창의 가운데가 원점). 왼쪽에 든 것의 그림, 오른쪽에 글자. 강조색이다.
+        // 윗변이 이름과 같은 높이(창의 윗변에서 DialogueTopInset)라 창의 테에 걸치지 않는다.
+        private const string DialogueGiveName = "GiveButton";
+        private const float DialogueGiveWidth = 300f;
+        private const float DialogueGiveHeight = 84f;
+        private const float DialogueGiveInset = 40f;
+        private const float DialogueGiveY = DialogueWindowHeight * 0.5f - DialogueTopInset - DialogueGiveHeight * 0.5f;
+        private const float DialogueGiveIconSize = 72f;
+        private const float DialogueGiveIconInset = 16f;
         private const string DialogueSampleBody = "Hello.\nFriendship 0 / 5";
 
         private const string ResidentsRootName = "Residents";
@@ -343,11 +409,16 @@ namespace CatGames.CatVillage.Editor
 
         // 설정 톱니: 재화 표시의 오른쪽 옆에 같은 높이로 놓이는 그림 하나(84 × 84)다. Game 의 UI_Hud 와 Title 의 UI_TitleScreen 이 같은 앵커·같은 좌표를 쓴다.
         // x 는 화면의 가운데에서 톱니의 왼변까지의 거리다 (시계 반폭 + 틈 + 재화 폭 + 틈 = 552). 모서리가 아니라 위 가운데에 두는 까닭: 19.5:9 화면의 세이프 인셋.
-        // 누르는 영역은 그림보다 사방으로 SettingsHitPadding 만큼 넓다 (120 × 120, 핫바의 칸과 같다. S0 실측: 그림 밖 17 은 맞고 19 는 빗나간다).
+        // 누르는 영역은 그림보다 사방으로 SettingsHitPadding 만큼 넓어 MinHitSize 다 (128 × 128).
         private const string SettingsGearName = "Settings";
         private const string SettingsPanelName = "UI_Settings";
         private const float SettingsGap = 16f;
-        private const float SettingsHitPadding = 18f;
+        private const float SettingsHitPadding = (MinHitSize - HudPlateHeight) * 0.5f;
+
+        // 손가락으로 누르기 좋은 한 변의 하한 (캔버스 단위). 지원하는 가장 작은 화면(16:9, 667 × 375 pt)에서 CanvasScaler(1920 × 1080, 너비·높이 반반)는
+        // 1 pt 를 약 2.88 캔버스 단위로 그려 44 pt 가 약 127 이다. HUD 버튼, 핫바의 칸, 창의 Close 는 그림은 그대로 두고 누르는 영역(raycastPadding)만 이만큼 넓힌다.
+        private const float MinHitSize = 128f;
+        private const string CloseButtonName = "CloseButton";
 
         // 설정 창. 가게 창과 같은 틀(960 × 540, 아랫변은 안내의 윗변 위)이다. 창 안의 좌표는 창의 가운데가 원점이다:
         // 머리줄(y ShopHeaderY)에 제목(-460..-140)과 Close(220..460), 그 아래 언어 줄의 글자(y 60)와 버튼 둘(y -60, 300 × 110, 가운데에서 양쪽으로 170).
@@ -516,6 +587,7 @@ namespace CatGames.CatVillage.Editor
 
             // 털 고르기는 마지막 자식이라 떠 있는 동안 그 Blocker 가 톱니와 타이틀의 버튼을 모두 가린다.
             FurPickerPanel furPicker = CreateFurPicker(canvasObject.transform);
+            AddSafeAreaFitter(canvasObject);
 
             var titleScreen = canvasObject.AddComponent<TitleScreen>();
             SetObject(titleScreen, "_continueButton", continueButton);
@@ -607,6 +679,7 @@ namespace CatGames.CatVillage.Editor
             RemoveRoot(scene, PetsRootName);
             RemoveRoot(scene, AlmanacRootName);
             RemoveRoot(scene, FestivalRootName);
+            RemoveRoot(scene, MapRootName);
             RemoveRoot(scene, "UI_Hud");
             RemoveRoot(scene, "EventSystem");
 
@@ -632,7 +705,7 @@ namespace CatGames.CatVillage.Editor
             SetObject(dayNight, "_camera", camera);
             SetObject(dayNight, "_seasons", seasons);
 
-            // 루트는 GameSession, P_CatPlayer, World, DayCycle, Farming, Economy, Residents, Fishing, Foraging, Quests, Ranch, Cooking, Work, Decor, Pets, Almanac, Festival, UI_Hud, EventSystem 순서로 만든다.
+            // 루트는 GameSession, P_CatPlayer, World, DayCycle, Farming, Economy, Residents, Fishing, Foraging, Quests, Ranch, Cooking, Work, Decor, Pets, Almanac, Festival, Map, UI_Hud, EventSystem 순서로 만든다.
             var sessionObject = new GameObject("GameSession");
             sessionObject.AddComponent<GameSession>();
 
@@ -643,6 +716,7 @@ namespace CatGames.CatVillage.Editor
             var worldController = worldObject.AddComponent<WorldController>();
             var autoSave = worldObject.AddComponent<AutoSave>();
             var scenery = worldObject.AddComponent<SeasonScenery>();
+            var traffic = worldObject.AddComponent<CellTraffic>();
 
             var dayObject = new GameObject("DayCycle");
             var dayCycle = dayObject.AddComponent<DayCycle>();
@@ -651,6 +725,9 @@ namespace CatGames.CatVillage.Editor
             var farmingObject = new GameObject("Farming");
             var inventory = farmingObject.AddComponent<InventoryController>();
             var farm = farmingObject.AddComponent<FarmController>();
+
+            // 밭 끌기의 예약 표시 (발자국). 플레이어가 예약이 바뀔 때 그리게 시킨다.
+            FarmQueueMarks farmMarks = PlaceholderFarmMarks.CreateMarks(farmingObject.transform, gameSettings);
 
             // 재화와 출하 상자의 주인. 가방은 Farming 의 것을 쓴다.
             var economyObject = new GameObject("Economy");
@@ -741,6 +818,10 @@ namespace CatGames.CatVillage.Editor
             var festivalObject = new GameObject(FestivalRootName);
             var festival = festivalObject.AddComponent<FestivalController>();
 
+            // 지도의 주인. 상태가 없고, 지도 창에 지금 지역·잠김·주민 얼굴을 채워 띄우고 고른 지역으로 옮긴다.
+            var mapObject = new GameObject(MapRootName);
+            var mapController = mapObject.AddComponent<MapController>();
+
             // 자식 순서가 그리는 순서다. 떨어지는 무늬는 맨 아래에 그려진다. 시계, 날씨, 재화, 핫바, 가게 창, 안내, 대사 창은 페이더에 함께 가려지고, 두 패널은 페이더 위에 그려진다.
             // 그래서 지역 전환과 잠자기 흐름 중에는 핫바가 눌리지 않는다 (페이더와 패널이 그 위에서 탭을 가로챈다).
             // 가게 창은 핫바 위, 안내 아래다: 창의 Blocker 가 핫바와 월드 탭을 가로채고, 가게에서 뜬 안내는 창 위에 그려진다.
@@ -751,6 +832,7 @@ namespace CatGames.CatVillage.Editor
             // 도감 창도 같은 자리다 (함께 뜨지 않는다). 가구 창 다음, 안내 앞에 둔다.
             // 축제 창도 같은 자리다 (함께 뜨지 않는다). 도감 창 다음, 안내 앞에 둔다.
             // 설정 톱니는 축제의 깃발 다음, 핫바 앞이다. 설정 창도 같은 자리다 (함께 뜨지 않는다). 축제 창 다음, 안내 앞에 둔다.
+            // 지도 버튼은 톱니 다음이고, 지도 창은 설정 창 다음, 안내 앞이다 (함께 뜨지 않는다).
             // 대사 창은 안내 위다: 화면 전체의 버튼이 핫바와 월드 탭을 가로챈다.
             GameObject hud = CreateCanvas("UI_Hud", FaderSortingOrder);
             RawImage weatherPattern = CreateWeatherOverlay(hud.transform, rainOverlay);
@@ -760,6 +842,7 @@ namespace CatGames.CatVillage.Editor
             CreateFed(hud.transform, fedSprite);
             CreateFestivalFlag(hud.transform, festivalSprite);
             CreateSettingsGear(hud.transform, gearSprite, true);
+            CreateMapButton(hud.transform);
             CreateHotbar(hud.transform, catalog);
             ShopPanel shop = CreateShop(hud.transform, catalog, coinSprite, seasons);
             QuestBoardPanel questBoard = CreateQuestBoard(hud.transform, coinSprite);
@@ -769,8 +852,24 @@ namespace CatGames.CatVillage.Editor
             AlmanacPanel almanacPanel = CreateAlmanac(hud.transform);
             FestivalPanel festivalPanel = CreateFestival(hud.transform, ticketSprite);
             SettingsPanel settingsPanel = CreateSettings(hud.transform);
-            CreateNotice(hud.transform, gameSettings, festivalSettings);
+            MapPanel mapPanel = CreateMap(hud.transform, world, residentSpecs.Length);
+            NoticeHud notice = CreateNotice(hud.transform, gameSettings, festivalSettings);
             ModalPanel dialogue = CreateDialoguePanel(hud.transform, "UI_Dialogue");
+
+            // 대사 창이 떠 있는 동안 그 아래의 안내를 숨긴다 (창의 어두운 막 밑에서 흐리게 남지 않게, M10c R2).
+            HideWhileShown hideNotice = dialogue.gameObject.AddComponent<HideWhileShown>();
+            SetObject(hideNotice, "_target", notice.GetComponent<CanvasGroup>());
+
+            // 탭한 프레임에 열리는 창들(Interactable.OpensOnTap 이 여는 창, 대사, 지도). 광클의 둘째 탭이 창 안의 버튼을 누르지 않게 한다.
+            AddWindowTapGuard(FindContent(shop), gameSettings);
+            AddWindowTapGuard(FindContent(questBoard), gameSettings);
+            AddWindowTapGuard(FindContent(kitchen), gameSettings);
+            AddWindowTapGuard(FindContent(work), gameSettings);
+            AddWindowTapGuard(FindContent(furniture), gameSettings);
+            AddWindowTapGuard(FindContent(almanacPanel), gameSettings);
+            AddWindowTapGuard(FindContent(festivalPanel), gameSettings);
+            AddWindowTapGuard(FindContent(mapPanel), gameSettings);
+            AddWindowTapGuard(dialogue.gameObject, gameSettings);
 
             Image faderImage = CreateImage(hud.transform, "ScreenFader", Color.black);
             Stretch(faderImage.rectTransform);
@@ -782,6 +881,7 @@ namespace CatGames.CatVillage.Editor
 
             ModalPanel sleepConfirm = CreateConfirmPanel(hud.transform, "UI_SleepConfirm", TextKeys.SleepConfirm);
             ModalPanel daySummary = CreateSummaryPanel(hud.transform, "UI_DaySummary");
+            AddSafeAreaFitter(hud);
 
             SetObject(worldController, "_world", world);
             SetObject(worldController, "_player", player.GetComponent<CatMover>());
@@ -796,6 +896,7 @@ namespace CatGames.CatVillage.Editor
             SetObject(controller, "_cooking", cooking);
             SetObject(controller, "_decor", decor);
             SetObject(controller, "_pets", petController);
+            SetObject(controller, "_farmMarks", farmMarks);
 
             SetObject(autoSave, "_settings", gameSettings);
 
@@ -830,6 +931,7 @@ namespace CatGames.CatVillage.Editor
             SetObject(economy, "_seasons", seasons);
 
             SetObject(follow, "_target", player.transform);
+            SetObject(follow, "_settings", gameSettings);
 
             SetObject(dayCycle, "_settings", settings);
             SetObject(dayCycle, "_world", worldController);
@@ -848,6 +950,22 @@ namespace CatGames.CatVillage.Editor
             SetObject(dayCycle, "_almanac", almanac);
             SetObject(dayCycle, "_festival", festival);
             SetObject(dayCycle, "_settingsPanel", settingsPanel);
+            SetObject(dayCycle, "_map", mapController);
+
+            var mapCards = new List<Object>();
+            for (int i = 0; i < world.RegionCount; i++)
+            {
+                mapCards.Add(world.GetRegion(i));
+            }
+
+            SetObject(mapController, "_world", worldController);
+            SetObjectArray(mapController, "_cards", mapCards);
+            SetObject(mapController, "_ranchRegion", FindRegion(world, PlaceholderRegions.RanchId));
+            SetObject(mapController, "_ranch", ranchController);
+            SetObject(mapController, "_fishing", fishing);
+            SetObject(mapController, "_residents", residentController);
+            SetObject(mapController, "_playerCat", player.GetComponent<CatAnimator>());
+            SetObject(mapController, "_panel", mapPanel);
 
             SetObject(questController, "_quest", quest);
             SetObject(questController, "_inventory", inventory);
@@ -914,6 +1032,18 @@ namespace CatGames.CatVillage.Editor
             SetObject(residentController, "_inventory", inventory);
             SetObject(residentController, "_dialogue", dialogue);
             SetObjectArray(residentController, "_residents", residents);
+
+            // 고양이끼리 겹치지 않게: 플레이어와 주민의 칸을 예약에 적고 주민의 걸음이 묻는 문이 된다.
+            var walkers = new List<Object>();
+            for (int i = 0; i < residents.Count; i++)
+            {
+                walkers.Add(((Resident)residents[i]).GetComponent<CatMover>());
+            }
+
+            SetObject(traffic, "_world", worldController);
+            SetObject(traffic, "_player", player.GetComponent<CatMover>());
+            SetObject(traffic, "_settings", gameSettings);
+            SetObjectArray(traffic, "_walkers", walkers);
 
             SetObject(fishing, "_settings", wildSettings);
             SetObject(fishing, "_seasons", seasons);
@@ -1344,18 +1474,88 @@ namespace CatGames.CatVillage.Editor
         // 씬에 저장되는 모습은 빈 가방이다 (아이콘과 선택 표시는 꺼져 있고 수량 글자는 비어 있다). 내용은 플레이 중에 버스로 온다.
         private static HotbarHud CreateHotbar(Transform parent, ItemCatalog catalog)
         {
+            UiStyle style = UiStyle.Current;
             int slotCount = PlaceholderFarming.BagSlotCount;
-            float slotRowWidth = HotbarSlotPitch * (slotCount - 1) + HotbarSlotSize;
-            float firstSlotX = -HotbarSlotPitch * (slotCount - 1) * 0.5f;
+            int rowCount = (slotCount + HotbarColumns - 1) / HotbarColumns;
+            float firstSlotX = -HotbarSlotPitch * (HotbarColumns - 1) * 0.5f;
+            float firstSlotY = HotbarSlotPitch * (rowCount - 1) * 0.5f;
             var slotSize = new Vector2(HotbarSlotSize, HotbarSlotSize);
+            var panelSize = new Vector2(
+                HotbarSlotPitch * (HotbarColumns - 1) + HotbarSlotSize + HotbarPadding * 2f,
+                HotbarSlotPitch * (rowCount - 1) + HotbarSlotSize + HotbarPadding * 2f);
 
-            Image bar = CreateSlicedImage(parent, "Hotbar", UiKit.Bar);
-            bar.raycastTarget = true;
-            PlaceAt(
-                bar.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, HotbarBottomMargin),
-                new Vector2(slotRowWidth + HotbarPadding * 2f, HotbarSlotSize + HotbarPadding * 2f));
+            // 뿌리는 그림이 없는 자리다. 오른쪽 아래 구석에 Toggle 의 크기로 붙는다.
+            var rootObject = new GameObject(HotbarName, typeof(RectTransform));
+            rootObject.transform.SetParent(parent, false);
+            var root = (RectTransform)rootObject.transform;
+            PlaceAt(root, new Vector2(1f, 0f), new Vector2(-HotbarEdgeMargin, HotbarEdgeMargin), new Vector2(HotbarSlotSize, HotbarToggleHeight));
+            var hud = rootObject.AddComponent<HotbarHud>();
 
-            var hud = bar.gameObject.AddComponent<HotbarHud>();
+            // Toggle: 투명한 판이 칸과 귀를 함께 덮어 어느 쪽을 눌러도 펼친다. 누른 티는 칸의 그림이 낸다.
+            Image toggleArea = CreateImage(root, "Toggle", new Color(1f, 1f, 1f, 0f));
+            toggleArea.raycastTarget = true;
+            Stretch(toggleArea.rectTransform);
+            EnsureHitSize(toggleArea, new Vector2(HotbarSlotSize, HotbarToggleHeight));
+            var toggle = toggleArea.gameObject.AddComponent<Button>();
+
+            // 접힌 칸은 판 버튼처럼 크림 바탕에 갈색 테다 (빈 칸도 배경에서 읽힌다, M10c R2). 가방에 든 순간 이 그림이 튄다 (가운데 아래가 피벗).
+            Image held = CreateSlicedImage(toggleArea.transform, "Held", UiKit.HudSlot);
+            held.raycastTarget = false;
+            PlaceAt(held.rectTransform, new Vector2(0.5f, 0f), Vector2.zero, slotSize);
+            toggle.targetGraphic = held;
+            SlotParts heldParts = CreateSlotParts(held.transform, style);
+
+            // 고른 것이 없을 때: 가방 그림과 "찬 칸/칸 수". 글자는 HotbarHud 가 쓴다 (숫자뿐이라 표를 지나지 않는다).
+            var bagObject = new GameObject("Bag", typeof(RectTransform));
+            bagObject.transform.SetParent(held.transform, false);
+            Stretch((RectTransform)bagObject.transform);
+            Image bagIcon = CreateImage(bagObject.transform, "Icon", Color.white);
+            bagIcon.sprite = UiKit.Load(UiKit.Bag);
+            bagIcon.preserveAspect = true;
+            bagIcon.raycastTarget = false;
+            Place(bagIcon.rectTransform, new Vector2(0f, HotbarBagIconY), new Vector2(HotbarBagIconSize, HotbarBagIconSize));
+            TextMeshProUGUI bagCount = CreateText(bagObject.transform, "Count", HotbarBagCountSample, HotbarBagCountFontSize, style.Text,
+                new Vector2(0f, HotbarBagCountY), new Vector2(HotbarBagCountWidth, HotbarBagCountHeight));
+
+            // 귀: 칸의 윗변 가운데에 붙은 크림색 탭과 그 안의 꺾쇠. 칸의 마지막 자식이라 칸의 테와 고른 테 위에 그려져 둘을 잇는다.
+            Image tab = CreateImage(held.transform, "Tab", Color.white);
+            tab.sprite = UiKit.Load(UiKit.HudTab);
+            tab.raycastTarget = false;
+            PlaceAt(tab.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, HotbarTabVisible), new Vector2(UiKit.TabWidth, UiKit.TabHeight));
+            Image chevron = CreateImage(tab.transform, "Chevron", Color.white);
+            chevron.sprite = UiKit.Load(UiKit.Chevron);
+            chevron.raycastTarget = false;
+            Place(chevron.rectTransform, new Vector2(0f, HotbarTabOverlap * 0.5f), new Vector2(UiKit.ChevronWidth, UiKit.ChevronHeight));
+
+            // 가방에 든 것: 귀 위의 알약에 그 그림과 "+N". 꺼진 채로 저장한다.
+            Image gain = CreatePillImage(root, "Gain");
+            gain.raycastTarget = false;
+            RectTransform gainRect = gain.rectTransform;
+            gainRect.anchorMin = Vector2.one;
+            gainRect.anchorMax = Vector2.one;
+            gainRect.pivot = new Vector2(1f, 0f);
+            gainRect.anchoredPosition = new Vector2(0f, HotbarGainGap);
+            gainRect.sizeDelta = new Vector2(HotbarGainWidth, HotbarGainHeight);
+            Image gainIcon = CreateImage(gain.transform, "Icon", Color.white);
+            gainIcon.preserveAspect = true;
+            gainIcon.raycastTarget = false;
+            PlaceAt(gainIcon.rectTransform, new Vector2(0f, 0.5f), new Vector2(HotbarGainIconInset, 0f),
+                new Vector2(HotbarGainIconSize, HotbarGainIconSize));
+            TextMeshProUGUI gainCount = CreateText(gain.transform, "Count", HotbarGainSample, HotbarGainFontSize, style.Text,
+                Vector2.zero, Vector2.zero);
+            Stretch(gainCount.rectTransform);
+            gainCount.rectTransform.offsetMin = new Vector2(HotbarGainIconInset + HotbarGainIconSize, 0f);
+            gain.gameObject.SetActive(false);
+
+            // 펼친 판: Toggle 의 위, 오른변을 맞춘다. 판은 칸 사이의 틈을 누른 탭이 월드로 새지 않게 막는다. 씬에는 꺼진 채로 저장한다.
+            Image panel = CreateSlicedImage(root, "Panel", UiKit.Bar);
+            panel.raycastTarget = true;
+            RectTransform panelRect = panel.rectTransform;
+            panelRect.anchorMin = Vector2.one;
+            panelRect.anchorMax = Vector2.one;
+            panelRect.pivot = new Vector2(1f, 0f);
+            panelRect.anchoredPosition = new Vector2(0f, HotbarPanelGap);
+            panelRect.sizeDelta = panelSize;
 
             var buttons = new List<Object>();
             var icons = new List<Object>();
@@ -1363,44 +1563,99 @@ namespace CatGames.CatVillage.Editor
             var selections = new List<Object>();
             for (int i = 0; i < slotCount; i++)
             {
-                Image slot = CreateSlicedImage(bar.transform, "Slot" + i, UiKit.Slot);
+                // 0 번부터 윗줄의 왼쪽에서 오른쪽으로 놓는다.
+                int column = i % HotbarColumns;
+                int row = i / HotbarColumns;
+                Image slot = CreateSlicedImage(panel.transform, "Slot" + i, UiKit.Slot);
                 slot.raycastTarget = true;
-                Place(slot.rectTransform, new Vector2(firstSlotX + HotbarSlotPitch * i, 0f), slotSize);
+                Place(slot.rectTransform, new Vector2(firstSlotX + HotbarSlotPitch * column, firstSlotY - HotbarSlotPitch * row), slotSize);
+
+                // 칸 사이의 틈(HotbarSlotPitch - HotbarSlotSize)이 누르는 영역의 넓힘보다 넓어 이웃 칸과 겹치지 않는다.
+                EnsureHitSize(slot, slotSize);
                 var button = slot.gameObject.AddComponent<Button>();
                 button.targetGraphic = slot;
-
-                // 선택 표시는 첫째 자식이라 아이콘과 수량 아래에 깔린다.
-                Image selection = CreateSlicedImage(slot.transform, "Selection", UiKit.SlotSelected);
-                Stretch(selection.rectTransform);
-                selection.raycastTarget = false;
-                selection.enabled = false;
-
-                // 16 픽셀 그림을 6배로 그린다.
-                Image icon = CreateImage(slot.transform, "Icon", Color.white);
-                Place(icon.rectTransform, Vector2.zero, new Vector2(96f, 96f));
-                icon.preserveAspect = true;
-                icon.raycastTarget = false;
-                icon.enabled = false;
-
-                // 수량은 칸의 오른쪽 아래 구석에 두 자리까지 들어간다.
-                TextMeshProUGUI count = CreateText(
-                    slot.transform, "Count", string.Empty, 34f, UiStyle.Current.Text,
-                    Vector2.zero, Vector2.zero);
-                PlaceAt(count.rectTransform, new Vector2(1f, 0f), new Vector2(-6f, 2f), new Vector2(72f, 48f));
-                count.alignment = TextAlignmentOptions.BottomRight;
+                SlotParts parts = CreateSlotParts(slot.transform, style);
 
                 buttons.Add(button);
-                icons.Add(icon);
-                counts.Add(count);
-                selections.Add(selection);
+                icons.Add(parts.Icon);
+                counts.Add(parts.Count);
+                selections.Add(parts.Selection);
             }
 
+            panel.gameObject.SetActive(false);
+
             SetObject(hud, "_catalog", catalog);
+            SetObject(hud, "_pressAction", PlaceholderWorldBuilder.LoadActionReference(PlaceholderWorldBuilder.TapActionPath));
+            SetObject(hud, "_toggleButton", toggle);
+            SetObject(hud, "_panel", panelRect);
+            SetObject(hud, "_chevron", chevron.rectTransform);
+            SetObject(hud, "_settings", LoadRequiredAsset<GameSettings>(PlaceholderFarming.GameSettingsAssetPath));
+            SetObject(hud, "_bag", bagObject);
+            SetObject(hud, "_bagCount", bagCount);
+            SetObject(hud, "_gain", gain.gameObject);
+            SetObject(hud, "_gainIcon", gainIcon);
+            SetObject(hud, "_gainCount", gainCount);
+            SetObject(hud, "_bounce", held.rectTransform);
+            SetObject(hud, "_heldIcon", heldParts.Icon);
+            SetObject(hud, "_heldCount", heldParts.Count);
+            SetObject(hud, "_heldSelection", heldParts.Selection);
             SetObjectArray(hud, "_slotButtons", buttons);
             SetObjectArray(hud, "_slotIcons", icons);
             SetObjectArray(hud, "_slotCounts", counts);
             SetObjectArray(hud, "_slotSelections", selections);
             return hud;
+        }
+
+        // 핫바 칸 하나의 속: 선택 표시(첫째 자식이라 아이콘과 수량 아래에 깔린다), 아이콘, 오른쪽 아래 구석의 수량 (두 자리까지).
+        // 어느 것도 탭을 받지 않고, 처음에는 모두 꺼져 있거나 비어 있다.
+        private static SlotParts CreateSlotParts(Transform slot, UiStyle style)
+        {
+            Image selection = CreateSlicedImage(slot, "Selection", UiKit.SlotSelected);
+            Stretch(selection.rectTransform);
+            selection.raycastTarget = false;
+            selection.enabled = false;
+
+            // 16 픽셀 그림을 6배로 그린다.
+            Image icon = CreateImage(slot, "Icon", Color.white);
+            Place(icon.rectTransform, Vector2.zero, new Vector2(HotbarIconSize, HotbarIconSize));
+            icon.preserveAspect = true;
+            icon.raycastTarget = false;
+            icon.enabled = false;
+
+            TextMeshProUGUI count = CreateText(
+                slot, "Count", string.Empty, HotbarCountFontSize, style.Text, Vector2.zero, Vector2.zero);
+            PlaceAt(
+                count.rectTransform, new Vector2(1f, 0f), new Vector2(HotbarCountInsetX, HotbarCountInsetY),
+                new Vector2(HotbarCountWidth, HotbarCountHeight));
+            count.alignment = TextAlignmentOptions.BottomRight;
+            return new SlotParts(selection, icon, count);
+        }
+
+        // 루트 캔버스에 SafeAreaFitter 를 붙이고, Safe Area 를 따를 요소를 고른다: 화면 전체를 덮는 것(앵커 0..1)은 그대로 두고 그 안으로
+        // 들어가 보며, 그 밖의 것(가장자리에 붙은 HUD, 창의 판과 그림자)은 그것을 옮긴다 (그 아래는 함께 따라온다).
+        // 덮개(Blocker, 페이더, 화면 전체 버튼)는 화면 끝까지 그대로라 노치 쪽 틈으로 탭이 새지 않는다.
+        private static void AddSafeAreaFitter(GameObject canvasObject)
+        {
+            var targets = new List<Object>();
+            CollectSafeAreaTargets((RectTransform)canvasObject.transform, targets);
+            var fitter = canvasObject.AddComponent<SafeAreaFitter>();
+            SetObjectArray(fitter, "_targets", targets);
+        }
+
+        private static void CollectSafeAreaTargets(RectTransform parent, List<Object> targets)
+        {
+            for (int i = 0; i < parent.childCount; i++)
+            {
+                var child = (RectTransform)parent.GetChild(i);
+                if (child.anchorMin == Vector2.zero && child.anchorMax == Vector2.one)
+                {
+                    CollectSafeAreaTargets(child, targets);
+                }
+                else
+                {
+                    targets.Add(child);
+                }
+            }
         }
 
         // 가게 창. UI_Shop 은 늘 켜져 버스를 듣고 (닫혀 있어도 재화를 안다) 창의 내용인 Content 만 꺼진 채로 저장한다.
@@ -1410,9 +1665,6 @@ namespace CatGames.CatVillage.Editor
             Transform parent, ItemCatalog catalog, Sprite coinSprite, SeasonSettings seasons)
         {
             var textColor = UiStyle.Current.Text;
-
-            // 안내의 윗변. CreateNotice 가 안내를 놓는 자리와 같은 식이다.
-            float noticeTop = HotbarBottomMargin + HotbarSlotSize + HotbarPadding * 2f + NoticeGap + NoticeHeight;
 
             var shopObject = new GameObject("UI_Shop", typeof(RectTransform));
             shopObject.transform.SetParent(parent, false);
@@ -1427,12 +1679,10 @@ namespace CatGames.CatVillage.Editor
             Stretch(blocker.rectTransform);
             blocker.raycastTarget = true;
 
-            // 창은 화면 아래에 앵커를 두어 어느 화면비에서도 안내 바로 위에 놓인다.
+            // 창은 화면 세로 가운데에 앵커를 두어 어느 화면비에서도 안내와 시계 사이 한가운데에 놓인다.
             Image window = CreateImage(contentObject.transform, "Window", Color.white);
             window.raycastTarget = false;
-            PlaceAt(
-                window.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, noticeTop + ShopWindowGap),
-                new Vector2(ShopWindowWidth, ShopWindowHeight));
+            PlaceCenterWindow(window.rectTransform, ShopWindowWidth);
             StyleWindow(window);
 
             CreateLocalizedText(window.transform, "Title", TextKeys.ShopTitle, 56f, textColor,
@@ -1507,9 +1757,6 @@ namespace CatGames.CatVillage.Editor
             var textColor = UiStyle.Current.Text;
             var cellSize = new Vector2(QuestCellWidth, QuestCellHeight);
 
-            // 안내의 윗변. CreateNotice 가 안내를 놓는 자리와 같은 식이다.
-            float noticeTop = HotbarBottomMargin + HotbarSlotSize + HotbarPadding * 2f + NoticeGap + NoticeHeight;
-
             var boardObject = new GameObject("UI_QuestBoard", typeof(RectTransform));
             boardObject.transform.SetParent(parent, false);
             Stretch((RectTransform)boardObject.transform);
@@ -1525,9 +1772,7 @@ namespace CatGames.CatVillage.Editor
 
             Image window = CreateImage(contentObject.transform, "Window", Color.white);
             window.raycastTarget = false;
-            PlaceAt(
-                window.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, noticeTop + ShopWindowGap),
-                new Vector2(ShopWindowWidth, ShopWindowHeight));
+            PlaceCenterWindow(window.rectTransform, ShopWindowWidth);
             StyleWindow(window);
 
             CreateLocalizedText(window.transform, "Title", TextKeys.QuestTitle, 56f, textColor,
@@ -1587,9 +1832,6 @@ namespace CatGames.CatVillage.Editor
         {
             var textColor = UiStyle.Current.Text;
 
-            // 안내의 윗변. CreateNotice 가 안내를 놓는 자리와 같은 식이다.
-            float noticeTop = HotbarBottomMargin + HotbarSlotSize + HotbarPadding * 2f + NoticeGap + NoticeHeight;
-
             var kitchenObject = new GameObject("UI_Kitchen", typeof(RectTransform));
             kitchenObject.transform.SetParent(parent, false);
             Stretch((RectTransform)kitchenObject.transform);
@@ -1605,9 +1847,7 @@ namespace CatGames.CatVillage.Editor
 
             Image window = CreateImage(contentObject.transform, "Window", Color.white);
             window.raycastTarget = false;
-            PlaceAt(
-                window.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, noticeTop + ShopWindowGap),
-                new Vector2(KitchenWindowWidth, ShopWindowHeight));
+            PlaceCenterWindow(window.rectTransform, KitchenWindowWidth);
             StyleWindow(window);
 
             CreateLocalizedText(window.transform, "Title", TextKeys.KitchenTitle, 56f, textColor,
@@ -1711,9 +1951,6 @@ namespace CatGames.CatVillage.Editor
             PlaceholderWork.JobSpec[] jobs = PlaceholderWork.CreateAllJobs();
             string[] workerIds = PlaceholderWork.CreateWorkerIds();
 
-            // 안내의 윗변. CreateNotice 가 안내를 놓는 자리와 같은 식이다.
-            float noticeTop = HotbarBottomMargin + HotbarSlotSize + HotbarPadding * 2f + NoticeGap + NoticeHeight;
-
             var workObject = new GameObject("UI_Work", typeof(RectTransform));
             workObject.transform.SetParent(parent, false);
             Stretch((RectTransform)workObject.transform);
@@ -1729,9 +1966,7 @@ namespace CatGames.CatVillage.Editor
 
             Image window = CreateImage(contentObject.transform, "Window", Color.white);
             window.raycastTarget = false;
-            PlaceAt(
-                window.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, noticeTop + ShopWindowGap),
-                new Vector2(WorkWindowWidth, ShopWindowHeight));
+            PlaceCenterWindow(window.rectTransform, WorkWindowWidth);
             StyleWindow(window);
 
             CreateLocalizedText(window.transform, "Title", TextKeys.WorkTitle, WorkTitleFontSize, textColor,
@@ -1868,9 +2103,6 @@ namespace CatGames.CatVillage.Editor
         {
             var textColor = UiStyle.Current.Text;
 
-            // 안내의 윗변. CreateNotice 가 안내를 놓는 자리와 같은 식이다.
-            float noticeTop = HotbarBottomMargin + HotbarSlotSize + HotbarPadding * 2f + NoticeGap + NoticeHeight;
-
             var furnitureObject = new GameObject("UI_Furniture", typeof(RectTransform));
             furnitureObject.transform.SetParent(parent, false);
             Stretch((RectTransform)furnitureObject.transform);
@@ -1886,9 +2118,7 @@ namespace CatGames.CatVillage.Editor
 
             Image window = CreateImage(contentObject.transform, "Window", Color.white);
             window.raycastTarget = false;
-            PlaceAt(
-                window.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, noticeTop + ShopWindowGap),
-                new Vector2(KitchenWindowWidth, ShopWindowHeight));
+            PlaceCenterWindow(window.rectTransform, KitchenWindowWidth);
             StyleWindow(window);
 
             TextMeshProUGUI title = CreateText(window.transform, "Title", FurnitureTitleText, 56f, textColor,
@@ -1996,9 +2226,6 @@ namespace CatGames.CatVillage.Editor
             Color plateColor = Color.white;
             Color selectedColor = UiStyle.Current.SelectedTint;
 
-            // 안내의 윗변. CreateNotice 가 안내를 놓는 자리와 같은 식이다.
-            float noticeTop = HotbarBottomMargin + HotbarSlotSize + HotbarPadding * 2f + NoticeGap + NoticeHeight;
-
             var almanacObject = new GameObject("UI_Almanac", typeof(RectTransform));
             almanacObject.transform.SetParent(parent, false);
             Stretch((RectTransform)almanacObject.transform);
@@ -2014,9 +2241,7 @@ namespace CatGames.CatVillage.Editor
 
             Image window = CreateImage(contentObject.transform, "Window", Color.white);
             window.raycastTarget = false;
-            PlaceAt(
-                window.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, noticeTop + ShopWindowGap),
-                new Vector2(KitchenWindowWidth, ShopWindowHeight));
+            PlaceCenterWindow(window.rectTransform, KitchenWindowWidth);
             StyleWindow(window);
 
             TextMeshProUGUI title = CreateLocalizedText(
@@ -2146,9 +2371,6 @@ namespace CatGames.CatVillage.Editor
             Color pickedColor = UiStyle.Current.SelectedTint;
             string[] rankKeys = { TextKeys.FestivalRank1, TextKeys.FestivalRank2, TextKeys.FestivalRank3, TextKeys.FestivalRank4 };
 
-            // 안내의 윗변. CreateNotice 가 안내를 놓는 자리와 같은 식이다.
-            float noticeTop = HotbarBottomMargin + HotbarSlotSize + HotbarPadding * 2f + NoticeGap + NoticeHeight;
-
             var festivalObject = new GameObject("UI_Festival", typeof(RectTransform));
             festivalObject.transform.SetParent(parent, false);
             Stretch((RectTransform)festivalObject.transform);
@@ -2164,9 +2386,7 @@ namespace CatGames.CatVillage.Editor
 
             Image window = CreateImage(contentObject.transform, "Window", Color.white);
             window.raycastTarget = false;
-            PlaceAt(
-                window.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, noticeTop + ShopWindowGap),
-                new Vector2(KitchenWindowWidth, ShopWindowHeight));
+            PlaceCenterWindow(window.rectTransform, KitchenWindowWidth);
             StyleWindow(window);
 
             TextMeshProUGUI title = CreateText(window.transform, "Title", FestivalTitleText, FestivalHeaderFontSize, textColor,
@@ -2410,9 +2630,6 @@ namespace CatGames.CatVillage.Editor
             Color plateColor = Color.white;
             Color pickedColor = UiStyle.Current.SelectedTint;
 
-            // 안내의 윗변. CreateNotice 가 안내를 놓는 자리와 같은 식이다.
-            float noticeTop = HotbarBottomMargin + HotbarSlotSize + HotbarPadding * 2f + NoticeGap + NoticeHeight;
-
             var settingsObject = new GameObject(SettingsPanelName, typeof(RectTransform));
             settingsObject.transform.SetParent(parent, false);
             Stretch((RectTransform)settingsObject.transform);
@@ -2428,9 +2645,7 @@ namespace CatGames.CatVillage.Editor
 
             Image window = CreateImage(contentObject.transform, "Window", Color.white);
             window.raycastTarget = false;
-            PlaceAt(
-                window.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, noticeTop + ShopWindowGap),
-                new Vector2(ShopWindowWidth, ShopWindowHeight));
+            PlaceCenterWindow(window.rectTransform, ShopWindowWidth);
             StyleWindow(window);
 
             CreateLocalizedText(window.transform, "Title", TextKeys.SettingsTitle, 56f, textColor,
@@ -2477,18 +2692,21 @@ namespace CatGames.CatVillage.Editor
             return panel;
         }
 
-        // 핫바 바로 위에 잠깐 뜨는 안내. Notice 는 늘 켜져 버스를 듣고, 글자가 든 Plate 만 꺼진 채로 저장한다. 어느 것도 탭을 가리지 않는다.
+        // 화면 아래 가운데에 잠깐 뜨는 안내. Notice 는 늘 켜져 버스를 듣고, 글자가 든 Plate 만 꺼진 채로 저장한다. 어느 것도 탭을 가리지 않는다.
         // 축제의 설정은 전날 안내의 글자(축제의 이름)를 읽는 데 쓴다.
         private static NoticeHud CreateNotice(Transform parent, GameSettings gameSettings, FestivalSettings festivalSettings)
         {
-            float hotbarTop = HotbarBottomMargin + HotbarSlotSize + HotbarPadding * 2f;
-
             var noticeObject = new GameObject("Notice", typeof(RectTransform));
             noticeObject.transform.SetParent(parent, false);
             PlaceAt(
-                (RectTransform)noticeObject.transform, new Vector2(0.5f, 0f), new Vector2(0f, hotbarTop + NoticeGap),
-                new Vector2(560f, NoticeHeight));
+                (RectTransform)noticeObject.transform, new Vector2(0.5f, 0f), new Vector2(0f, NoticeBottomMargin),
+                new Vector2(NoticeWidth, NoticeHeight));
             var hud = noticeObject.AddComponent<NoticeHud>();
+
+            // 대사 창이 이 묶음의 알파로 안내를 숨긴다 (HideWhileShown). 탭은 원래 받지 않는다.
+            var group = noticeObject.AddComponent<CanvasGroup>();
+            group.blocksRaycasts = false;
+            group.interactable = false;
 
             Image plate = CreatePillImage(noticeObject.transform, "Plate");
             Stretch(plate.rectTransform);
@@ -2655,46 +2873,96 @@ namespace CatGames.CatVillage.Editor
         {
             var textColor = UiStyle.Current.Text;
 
-            // 안내의 윗변. CreateNotice 가 안내를 놓는 자리와 같은 식이다.
-            float noticeTop = HotbarBottomMargin + HotbarSlotSize + HotbarPadding * 2f + NoticeGap + NoticeHeight;
-
             var panelObject = new GameObject(name, typeof(RectTransform));
             panelObject.transform.SetParent(parent, false);
             Stretch((RectTransform)panelObject.transform);
             var panel = panelObject.AddComponent<ModalPanel>();
 
-            // 화면 전체가 버튼이다. 첫 자식으로 두어 판과 글자가 그 위에 그려지게 한다.
-            Image buttonImage = CreateImage(panelObject.transform, "PrimaryButton", new Color(1f, 1f, 1f, 0f));
+            // 화면 전체가 버튼이다. 첫 자식으로 두어 판과 글자가 그 위에 그려지게 한다. 지도·가게 창의 Blocker 와 같은 색으로 월드를 살짝 어둡게 해
+            // 대화가 열린 것을 보인다 (M10c R2). 판보다 아래, 핫바와 안내보다 위에 그려진다.
+            Image buttonImage = CreateImage(panelObject.transform, "PrimaryButton", UiStyle.Current.Blocker);
             Stretch(buttonImage.rectTransform);
             buttonImage.raycastTarget = true;
             var primaryButton = buttonImage.gameObject.AddComponent<Button>();
             primaryButton.transition = Selectable.Transition.None;
             primaryButton.targetGraphic = buttonImage;
 
-            // 판은 화면 아래에 앵커를 두어 어느 화면비에서도 안내 바로 위에 놓인다.
+            // 판은 화면 아래에 앵커를 두어 어느 화면비에서도 오른쪽 아래 HUD 줄 바로 위, 화면 가운데의 고양이들 아래에 놓인다.
             Image window = CreateImage(panelObject.transform, "Window", Color.white);
             window.raycastTarget = false;
             PlaceAt(
-                window.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, noticeTop + DialogueWindowGap),
+                window.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, DialogueWindowBottom),
                 new Vector2(DialogueWindowWidth, DialogueWindowHeight));
             StyleWindow(window);
 
             TextMeshProUGUI title = CreateText(
                 window.transform, "Title", DialogueSampleTitle, DialogueTitleFontSize, textColor,
-                new Vector2(-450f, 110f), new Vector2(420f, 80f));
+                new Vector2(DialogueTitleX, DialogueTitleY), new Vector2(DialogueTitleWidth, DialogueTitleHeight));
             title.alignment = TextAlignmentOptions.MidlineLeft;
 
+            // 본문은 이름 줄(주기 버튼 포함)의 아랫변 아래에서 창의 아랫단까지이고 글자는 위에 붙인다.
+            float bodyTop = DialogueGiveY - DialogueGiveHeight * 0.5f - DialogueBodyGap;
+            float bodyBottom = -DialogueWindowHeight * 0.5f + DialogueBodyBottomInset;
             TextMeshProUGUI body = CreateText(
                 window.transform, "Body", DialogueSampleBody, DialogueBodyFontSize, textColor,
-                new Vector2(0f, -40f), new Vector2(1300f, 200f));
+                new Vector2(0f, (bodyTop + bodyBottom) * 0.5f), new Vector2(DialogueBodyWidth, bodyTop - bodyBottom));
             body.textWrappingMode = TextWrappingModes.Normal;
+            body.alignment = TextAlignmentOptions.Top;
+
+            // "주기" 버튼: 선물할 수 있는 것을 들고 말을 걸었을 때만 ResidentController 가 켠다. 꺼진 채로 저장한다.
+            // 누르는 영역은 MinHitSize 까지 넓힌다 (창 위의 빈자리로 넘는 것은 그 뒤의 화면 전체 버튼보다 앞이다).
+            var giveSize = new Vector2(DialogueGiveWidth, DialogueGiveHeight);
+            Button giveButton = CreateLocalizedButton(
+                window.transform, DialogueGiveName, TextKeys.DialogueGive,
+                new Vector2(DialogueWindowWidth * 0.5f - DialogueGiveInset - DialogueGiveWidth * 0.5f, DialogueGiveY), giveSize);
+            MakePrimary(giveButton);
+            EnsureHitSize(giveButton.targetGraphic, giveSize);
+
+            // 그림은 버튼의 왼쪽, 글자는 그 오른쪽의 나머지 칸 가운데.
+            Image giveIcon = CreateImage(giveButton.transform, "Icon", Color.white);
+            giveIcon.preserveAspect = true;
+            giveIcon.raycastTarget = false;
+            PlaceAt(giveIcon.rectTransform, new Vector2(0f, 0.5f),
+                new Vector2(DialogueGiveIconInset + DialogueGiveIconSize * 0.5f, UiStyle.Current.ButtonLip * 0.5f),
+                new Vector2(DialogueGiveIconSize, DialogueGiveIconSize));
+            var giveLabel = giveButton.GetComponentInChildren<TextMeshProUGUI>(true).rectTransform;
+            giveLabel.offsetMin = new Vector2(DialogueGiveIconInset + DialogueGiveIconSize, giveLabel.offsetMin.y);
+            giveButton.gameObject.SetActive(false);
 
             SetObject(panel, "_title", title);
             SetObject(panel, "_body", body);
             SetObject(panel, "_primaryButton", primaryButton);
+            SetObject(panel, "_secondaryButton", giveButton);
+            SetObject(panel, "_secondaryIcon", giveIcon);
 
             panelObject.SetActive(false);
             return panel;
+        }
+
+        // 탭한 프레임에 열리는 창의 켜지고 꺼지는 오브젝트(창의 Content, 대사 창의 뿌리)에 막을 단다. 막은 마지막 자식이라 창의 모든 버튼 위에 놓이고
+        // 화면 전체를 덮는다. 처음에는 꺼진 채로 저장하고 WindowTapGuard 가 창이 켜질 때 잠깐 켠다.
+        private static void AddWindowTapGuard(GameObject target, GameSettings settings)
+        {
+            Image shield = CreateImage(target.transform, "TapGuard", new Color(1f, 1f, 1f, 0f));
+            Stretch(shield.rectTransform);
+            // 쉬는 동안은 그림도 탭 받기도 끈다. WindowTapGuard 가 창이 켜질 때 둘을 함께 켠다.
+            shield.raycastTarget = false;
+            shield.enabled = false;
+            var guard = target.AddComponent<WindowTapGuard>();
+            SetObject(guard, "_shield", shield);
+            SetObject(guard, "_settings", settings);
+        }
+
+        // 패널 아래의 창 내용(Content). 없으면 빌더의 실수다.
+        private static GameObject FindContent(Component panel)
+        {
+            Transform content = panel.transform.Find("Content");
+            if (content == null)
+            {
+                throw new System.InvalidOperationException("[Scenes] 창에 Content 가 없다: " + panel.name);
+            }
+
+            return content.gameObject;
         }
 
         // UI 키트의 보조 버튼 (크림 바탕, 갈색 선, 아래 입술). 강조 버튼은 만든 뒤 MakePrimary 로 바꾼다.
@@ -2820,7 +3088,22 @@ namespace CatGames.CatVillage.Editor
         {
             Button button = CreateButton(parent, name, PlaceholderStrings.English(key), position, size);
             BindLocalized(button.GetComponentInChildren<TextMeshProUGUI>(true), key);
+
+            // 창의 Close 는 모두 같은 이름이다. 그림(높이 96)보다 누르는 영역을 MinHitSize 까지 넓힌다.
+            if (name == CloseButtonName)
+            {
+                EnsureHitSize(button.targetGraphic, size);
+            }
+
             return button;
+        }
+
+        // 그림의 크기(size)는 그대로 두고 누르는 영역이 한 변 MinHitSize 이상이 되도록 모자란 만큼 사방으로 고르게 넓힌다 (raycastPadding 은 음수가 바깥).
+        private static void EnsureHitSize(Graphic graphic, Vector2 size)
+        {
+            float padX = Mathf.Max(0f, (MinHitSize - size.x) * 0.5f);
+            float padY = Mathf.Max(0f, (MinHitSize - size.y) * 0.5f);
+            graphic.raycastPadding = new Vector4(-padX, -padY, -padX, -padY);
         }
 
         // 라벨에 LocalizeStringEvent 를 붙이고 OnUpdateString 을 그 TMP_Text 의 text 에 잇는다. 편집 중에도 켜 둔다.
@@ -2909,6 +3192,12 @@ namespace CatGames.CatVillage.Editor
         }
 
         // 부모의 anchor 지점에 자기의 같은 지점을 맞추고 거기서 position 만큼 옮긴다.
+        // 가운데 창 하나를 화면 세로 가운데(WindowCenterY)에 놓는다. 높이는 따로 주지 않으면 가운데 창의 높이다.
+        private static void PlaceCenterWindow(RectTransform window, float width, float height = ShopWindowHeight)
+        {
+            PlaceAt(window, new Vector2(0.5f, 0.5f), new Vector2(0f, WindowCenterY), new Vector2(width, height));
+        }
+
         private static void PlaceAt(RectTransform rect, Vector2 anchor, Vector2 position, Vector2 size)
         {
             rect.anchorMin = anchor;
@@ -2916,6 +3205,21 @@ namespace CatGames.CatVillage.Editor
             rect.pivot = anchor;
             rect.anchoredPosition = position;
             rect.sizeDelta = size;
+        }
+
+        // 핫바 칸 하나의 속 (CreateSlotParts).
+        private readonly struct SlotParts
+        {
+            internal SlotParts(Image selection, Image icon, TextMeshProUGUI count)
+            {
+                Selection = selection;
+                Icon = icon;
+                Count = count;
+            }
+
+            internal Image Selection { get; }
+            internal Image Icon { get; }
+            internal TextMeshProUGUI Count { get; }
         }
     }
 }
