@@ -87,7 +87,7 @@
 - **UI 키트 (S5).** 창·버튼·판·핫바 칸·HUD 알약을 코드가 그린 9-슬라이스 그림 한 장(`Art/UI/ATL_UI.png`, 512×256, 그림 11개)으로 바꿨다. 빌더 `UiKit.Build` 가 4×4 슈퍼샘플 둥근 사각형과 흐린 그림자를 그리고 바이트가 같으면 다시 쓰지 않는다. 스타일 값은 한 곳 `Scripts/Editor/UiStyle.cs` 에 있다 (시안 A·B·C 의 팩토리, 지금은 `Current => B()`).
   - 모양: 크림 바탕, 따뜻한 갈색 둥근 테, 창 아래의 부드러운 그림자(창 크기는 그대로인 형제 그림), 강조 버튼 하나는 민트와 아래 입술. 버튼 상태는 그림 바꾸기(SpriteSwap)다: 눌림은 짙은 민트가 입술만큼 내려앉고, 꺼짐은 따뜻한 회색 바탕과 회색 글자다 (`KitButton` 이 글자 색과 높이를 따라 바꾼다). 이것으로 §9 163 의 그림 쪽(꺼진 `Enter`·`Buy` 가 흐린 노랑)이 닫힌다. 문구 쪽은 그대로 남는다.
   - 고른 칸·뽑힌 칸의 색은 그림 위에 곱하는 색이다 (흰색 = 그대로, 고름 = 민트, 축제의 내 줄 = 따뜻한 노랑).
-  - 영어 글꼴: 시안 B 는 영어도 Jua 다 (Localization 이 Jua 를 Shared 그룹으로 옮겨 `Localization-Assets-Locale_en` 그룹이 사라졌다). **사용자 결정 대기**: A 나 C 를 고르면 `UiStyle.Current` 를 바꾸고 테스트의 영어 글꼴 이름 두 곳(`PlayModeTestHelpers.EnglishFontName`, `TestStrings.EnglishFontAssetPath`)을 LiberationSans 로 되돌린 뒤 빌더를 다시 돌린다.
+  - 영어 글꼴: 시안 B 는 영어도 Jua 다 (Localization 이 Jua 를 Shared 그룹으로 옮겨 `Localization-Assets-Locale_en` 그룹이 사라졌다). **사용자 결정 B (2026-12-13)**: 시안 셋 가운데 B 로 정했다. 뒤에 A 나 C 로 바꾸려면 `UiStyle.Current` 를 바꾸고 테스트의 영어 글꼴 이름 두 곳(`PlayModeTestHelpers.EnglishFontName`, `TestStrings.EnglishFontAssetPath`)을 LiberationSans 로 되돌린 뒤 빌더를 다시 돌린다.
   - 털 고르기: 새 게임에서만 타이틀에 뜬다 (확인 창 다음). 카드 셋(서 있는 그림 + 이름), Back, Start. 고른 털은 `NewGameChoice` 로 Game 에 건너가 `PlayerFurController` 가 깨어날 때 쓰고, 다음 저장 때 `fur` 섹션에 남는다. 이어 하기는 고르기를 건너뛴다. Game 씬이 아니라 타이틀에 둔 까닭: 수백 개의 Game 씬 테스트가 고르기에 막히지 않는다.
   - 아이콘(톱니 등)은 그대로다 (ComfyUI 단계).
 - **첫날 아이콘 (S5b).** 첫날에 보이는 아홉 (괭이, 물뿌리개, 무·당근 씨앗, 무, 당근, 낚싯대, 동전, 설정 톱니)을 128² 새 그림으로 바꿨다 (`Art/Painted/Icons/SPR_Icon_<이름>.png`, 종류 Icon, 아틀라스 `ATL_Icons` ASTC 4×4). 나머지 아이템은 M10d 까지 임시 아이콘(Point, 16 px)이다.
