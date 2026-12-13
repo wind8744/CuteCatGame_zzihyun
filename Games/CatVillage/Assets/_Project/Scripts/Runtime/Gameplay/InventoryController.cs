@@ -118,7 +118,7 @@ namespace CatGames.CatVillage.Gameplay
             return _inventory.CanAdd(item.Id, count, item.MaxStack);
         }
 
-        /// <summary>전부 들어갈 때만 넣는다. 넣었으면 핫바 이벤트를 낸다.</summary>
+        /// <summary>전부 들어갈 때만 넣는다. 넣었으면 핫바 이벤트를 내고, 이어서 들어온 것(ItemAdded)을 낸다.</summary>
         public bool TryAdd(ItemDefinition item, int count)
         {
             if (item == null)
@@ -132,6 +132,7 @@ namespace CatGames.CatVillage.Gameplay
             }
 
             PublishAll();
+            _bus.Publish(new ItemAdded(item.Id, count));
             return true;
         }
 

@@ -16,6 +16,7 @@ namespace CatGames.CatVillage.Tests
     {
         private const string MapButtonName = "Map";
         private const string GearName = "Settings";
+        private const string DialogueWindowPath = "UI_Dialogue/Window";
         private const string ClockName = "Clock";
         private const string MapPanelName = "UI_Map";
         private const string ContentName = "Content";
@@ -24,6 +25,12 @@ namespace CatGames.CatVillage.Tests
         private const string LockName = "Lock";
         private const string HereName = "Here";
         private const string FaceNamePrefix = "Face";
+        private const string PictureName = "Picture";
+        private const string NamePlateName = "NamePlate";
+        private const string HerePillPath = "Here/Pill";
+
+        // 아트 리뷰의 하한: 1334 × 750 캡처에서 얼굴의 지름 (px).
+        private const float MinCaptureFaceSize = 48f;
         private const string EnglishCode = "en";
         private const string KoreanCode = "ko";
 
@@ -56,19 +63,32 @@ namespace CatGames.CatVillage.Tests
             Assert.GreaterOrEqual(hit.x, minTapSize, MapButtonName + " 의 누르는 폭");
             Assert.GreaterOrEqual(hit.y, minTapSize, MapButtonName + " 의 누르는 높이");
 
-            // 톱니의 누르는 영역과 겹치지 않는다 (겹치면 뒤에 그려지는 지도 버튼이 톱니의 가장자리 탭을 가져간다).
-            Rect mapHit = HitRect(button);
-            Rect gearHit = HitRect(HudChild(GearName));
-            Assert.LessOrEqual(gearHit.xMax, mapHit.xMin + LayoutTolerance, GearName + " 과 " + MapButtonName + " 의 누르는 영역이 겹친다");
+            // 엄지 자리 (M10c R2, UX 리뷰): 접힌 핫바 칸의 왼쪽에 같은 줄로 놓인다. 원래(R1 까지)는 위 가운데 톱니 옆이었고
+            // 이 테스트는 톱니와의 순서를 봤다. 지도는 자주 여는 창이라 한 손 엄지가 닿는 아래로 옮겼다.
+            RectTransform toggle = (RectTransform)HotbarToggle();
+            var mapCorners = new Vector3[CornerCount];
+            var toggleCorners = new Vector3[CornerCount];
+            button.GetWorldCorners(mapCorners);
+            toggle.GetWorldCorners(toggleCorners);
+            Assert.AreEqual(toggleCorners[BottomLeft].y, mapCorners[BottomLeft].y, LayoutTolerance, MapButtonName + " 의 아랫변이 접힌 칸과 같은 줄이 아니다");
+            Assert.LessOrEqual(mapCorners[TopRight].x, toggleCorners[BottomLeft].x, MapButtonName + " 이 접힌 칸의 왼쪽이 아니다");
+
+            // 접힌 칸(Toggle)의 누르는 영역과 겹치지 않는다 (겹치면 한쪽이 다른 쪽의 가장자리 탭을 가져간다).
+            Rect mapHit = WorldHitRect(button, image);
+            Rect toggleHit = WorldHitRect(toggle, toggle.GetComponent<Image>());
+            Assert.LessOrEqual(mapHit.xMax, toggleHit.xMin + LayoutTolerance, MapButtonName + " 과 접힌 칸의 누르는 영역이 겹친다");
         }
 
-        // 부모(UI_Hud) 좌표의 누르는 영역: 사각형을 raycastPadding 만큼 넓힌 것 (음수가 바깥).
-        private static Rect HitRect(RectTransform rect)
+        // 화면 좌표의 누르는 영역: 월드 모서리를 raycastPadding (캔버스 단위, 음수가 바깥) 만큼 넓힌 것.
+        private static Rect WorldHitRect(RectTransform rect, Image image)
         {
-            Vector4 padding = rect.GetComponent<Image>().raycastPadding;
-            Vector2 min = (Vector2)rect.localPosition + rect.rect.min + new Vector2(padding.x, padding.y);
-            Vector2 max = (Vector2)rect.localPosition + rect.rect.max - new Vector2(padding.z, padding.w);
-            return Rect.MinMaxRect(min.x, min.y, max.x, max.y);
+            var corners = new Vector3[CornerCount];
+            rect.GetWorldCorners(corners);
+            float scale = rect.lossyScale.x;
+            Vector4 padding = image.raycastPadding * scale;
+            return Rect.MinMaxRect(
+                corners[BottomLeft].x + padding.x, corners[BottomLeft].y + padding.y,
+                corners[TopRight].x - padding.z, corners[TopRight].y - padding.w);
         }
 
         [UnityTest]
@@ -98,10 +118,15 @@ namespace CatGames.CatVillage.Tests
                 AssertInsideSafeHalfWidth(canvas, button);
                 AssertInsideSafeHalfWidth(canvas, window);
 
-                // 버튼은 톱니, 시계와 겹치지 않는다. 창은 접힌 핫바(오른쪽 아래)와 겹치지 않는다.
+                // 버튼은 위의 톱니·시계·동전, 옆의 접힌 칸, 펼친 판, 아래 가운데의 안내, 대사 창과 겹치지 않는다 (M10c R2 에 아래로 옮겼다).
+                // 창은 접힌 핫바(오른쪽 아래)와 겹치지 않는다.
                 AssertNoOverlap(button, HudChild(GearName));
                 AssertNoOverlap(button, HudChild(ClockName));
                 AssertNoOverlap(button, HudChild(CoinsName));
+                AssertNoOverlap(button, (RectTransform)HotbarToggle());
+                AssertNoOverlap(button, (RectTransform)Hotbar.transform.Find(HotbarPanelName));
+                AssertNoOverlap(button, HudChild(NoticeName));
+                AssertNoOverlap(button, (RectTransform)HudCanvas().Find(DialogueWindowPath));
                 AssertNoOverlap(window, (RectTransform)HotbarToggle());
             }
             finally
@@ -109,6 +134,80 @@ namespace CatGames.CatVillage.Tests
                 content.SetActive(false);
                 fitter.Apply(original);
             }
+        }
+
+        // 지도 카드 (M10c R2, 아트 리뷰): 그림은 카드의 위를 가득 채우고, 이름과 주민 얼굴은 그 아래 띠에 있어 그림을 가리지 않는다.
+        // 얼굴의 지름은 1334 × 750 캡처에서 48 px 이상이다. 여기 표시(얼굴이 든 알약)는 카드 안이다.
+        [UnityTest]
+        public IEnumerator MapCards_NameAndFacesSitBelowPicture_FacesBigEnough()
+        {
+            yield return LoadGameFrozen();
+            MapPanel panel = HudChild(MapPanelName).GetComponent<MapPanel>();
+            Transform window = panel.transform.Find(WindowPath);
+            panel.transform.Find(ContentName).gameObject.SetActive(true);
+            // 캡처(1334 × 750)는 기준 해상도와 같은 16:9 라 캔버스의 높이가 기준 해상도의 높이다.
+            float captureCanvasHeight = HudCanvas().GetComponent<CanvasScaler>().referenceResolution.y;
+            float minFaceSize = MinCaptureFaceSize * captureCanvasHeight / PlayModeTestHelpers.CaptureHeight;
+            int cardCount = 0;
+            try
+            {
+                for (int i = 0; i < window.childCount; i++)
+                {
+                    Transform card = window.GetChild(i);
+                    if (!card.name.StartsWith(CardNamePrefix, System.StringComparison.Ordinal))
+                    {
+                        continue;
+                    }
+
+                    cardCount++;
+                    var cardRect = (RectTransform)card;
+                    card.Find(HereName).gameObject.SetActive(true);
+                    Canvas.ForceUpdateCanvases();
+                    Rect picture = LocalRect(cardRect, card.Find(PictureName));
+                    Assert.AreEqual(cardRect.rect.width, picture.width, LayoutTolerance, card.name + " 의 그림이 카드 폭을 채우지 않는다");
+                    Assert.AreEqual(cardRect.rect.yMax, picture.yMax, LayoutTolerance, card.name + " 의 그림이 카드 위에 붙지 않는다");
+
+                    Rect name = LocalRect(cardRect, card.Find(NamePlateName));
+                    Assert.LessOrEqual(name.yMax, picture.yMin + LayoutTolerance, card.name + " 의 이름이 그림을 가린다");
+                    for (int slot = 0; slot < panel.FacesPerCard; slot++)
+                    {
+                        Rect face = LocalRect(cardRect, card.Find(FaceNamePrefix + slot));
+                        Assert.LessOrEqual(face.yMax, picture.yMin + LayoutTolerance, card.name + " 의 얼굴 " + slot + " 이 그림을 가린다");
+                        Assert.GreaterOrEqual(face.width, minFaceSize, card.name + " 의 얼굴 " + slot + " 이 작다");
+                        Assert.IsFalse(face.Overlaps(name), card.name + " 의 얼굴 " + slot + " 이 이름과 겹친다");
+                        AssertInside(face, cardRect.rect, card.name + " 의 얼굴 " + slot);
+                    }
+
+                    AssertInside(LocalRect(cardRect, card.Find(HerePillPath)), cardRect.rect, card.name + " 의 여기 알약");
+                    card.Find(HereName).gameObject.SetActive(false);
+                }
+            }
+            finally
+            {
+                panel.transform.Find(ContentName).gameObject.SetActive(false);
+            }
+
+            Assert.Greater(cardCount, 0, "지도에 카드가 없다");
+        }
+
+        // 그 자식의 사각형을 카드 좌표로 (회전이 없다).
+        private static Rect LocalRect(RectTransform card, Transform child)
+        {
+            Assert.IsNotNull(child, card.name + " 아래에 찾는 것이 없다");
+            var rect = (RectTransform)child;
+            var corners = new Vector3[CornerCount];
+            rect.GetWorldCorners(corners);
+            Vector3 min = card.InverseTransformPoint(corners[BottomLeft]);
+            Vector3 max = card.InverseTransformPoint(corners[TopRight]);
+            return Rect.MinMaxRect(min.x, min.y, max.x, max.y);
+        }
+
+        private static void AssertInside(Rect inner, Rect outer, string where)
+        {
+            Assert.GreaterOrEqual(inner.xMin, outer.xMin - LayoutTolerance, where + " 이 카드 왼쪽으로 나간다");
+            Assert.LessOrEqual(inner.xMax, outer.xMax + LayoutTolerance, where + " 이 카드 오른쪽으로 나간다");
+            Assert.GreaterOrEqual(inner.yMin, outer.yMin - LayoutTolerance, where + " 이 카드 아래로 나간다");
+            Assert.LessOrEqual(inner.yMax, outer.yMax + LayoutTolerance, where + " 이 카드 위로 나간다");
         }
 
         [UnityTest]

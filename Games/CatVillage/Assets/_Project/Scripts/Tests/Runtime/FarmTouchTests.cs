@@ -370,7 +370,13 @@ namespace CatGames.CatVillage.Tests
 
             // 손가락이 아직 닿아 있는 동안 예약에 발자국이 찍힌다 (첫 칸은 이미 갈렸다).
             FarmQueueMarks marks = FindMarks();
-            Assert.Greater(marks.VisibleCount, 0, "끄는 동안 예약 칸에 발자국이 없다");
+            Assert.Greater(marks.VisibleCount, 1, "끄는 동안 예약 칸에 발자국이 둘 이상 없다");
+
+            // 다음 차례의 발자국이 나머지보다 크고 진하다 (M10c R2).
+            SpriteRenderer next = marks.GetMark(0);
+            SpriteRenderer rest = marks.GetMark(1);
+            Assert.Greater(next.transform.localScale.x, rest.transform.localScale.x, "다음 차례의 발자국이 더 크지 않다");
+            Assert.Greater(next.color.a, rest.color.a, "다음 차례의 발자국이 더 진하지 않다");
             PlayModeTestHelpers.QueueTouch(_touchscreen, TouchPhase.Ended, LastPoint(row));
 
             yield return PlayModeTestHelpers.WaitUntil(() => Farm.PlotCount == row.Length, "끈 다섯 칸이 모두 갈림 (손을 떼도 끝까지)");

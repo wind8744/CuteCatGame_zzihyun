@@ -4,6 +4,7 @@ using System.IO;
 using UnityEngine;
 using UnityEngine.TestTools;
 using CatGames.CatVillage.Core;
+using CatGames.CatVillage.Data;
 using CatGames.Core;
 using CatGames.Core.Events;
 using NUnit.Framework;
@@ -21,6 +22,10 @@ namespace CatGames.CatVillage.Tests
         private const string CollapsedFileName = "hotbar-collapsed.png";
         private const string ExpandedFileName = "hotbar-expanded.png";
         private const string DialogueFileName = "dialogue-beside.png";
+        private const string EmptyFileName = "hotbar-empty.png";
+        private const string GainFileName = "hotbar-gain.png";
+        private const string CatnipItemId = "Catnip";
+        private const int GainCount = 3;
 
         // 고른 칸: 캣닢 씨앗 (수량이 보이는 칸).
         private const int SeedSlotIndex = 2;
@@ -46,6 +51,18 @@ namespace CatGames.CatVillage.Tests
         private IEnumerator CaptureAll(string directory, string prefix)
         {
             yield return LoadGameFrozen();
+
+            // 고른 것이 없는 접힌 칸: 가방 그림과 "찬 칸/칸 수" (M10c R2).
+            yield return null;
+            SaveShot(directory, prefix + EmptyFileName);
+
+            // 가방에 든 것: 칸 위의 그림과 "+N".
+            ItemCatalog catalog = PlayModeTestHelpers.FindLoadedAsset<ItemCatalog>();
+            Assert.IsTrue(catalog.TryGetItem(CatnipItemId, out ItemDefinition catnip), "카탈로그에 없다: " + CatnipItemId);
+            Assert.IsTrue(Bag.TryAdd(catnip, GainCount), "가방에 넣지 못했다");
+            yield return null;
+            SaveShot(directory, prefix + GainFileName);
+
             TapSlot(SeedSlotIndex);
 
             // 접힘: 길이 가려지지 않는다. 안내가 아래 가운데에 뜬 모습도 함께 본다.

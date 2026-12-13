@@ -20,6 +20,11 @@ namespace CatGames.CatVillage.Tests
         private const string HudFileName = "map-button.png";
         private const string VillageFileName = "map-village-locked.png";
         private const string FarmFileName = "map-farm-open.png";
+        private const string WideVillageFileName = "map-village-locked-wide.png";
+
+        // 19.5:9 폰 (가장 낮은 캔버스): 지도 창이 안내와 시계 사이에 드는지 본다.
+        private const int WideCaptureWidth = 1624;
+        private const int WideCaptureHeight = 750;
         private const string MapButtonName = "Map";
         private const string MapPanelName = "UI_Map";
         private const string FarmId = "Farm";
@@ -47,6 +52,7 @@ namespace CatGames.CatVillage.Tests
             yield return null;
             SaveShot(directory, prefix + HudFileName);
             yield return ShotMap(directory, prefix + VillageFileName);
+            yield return ShotMap(directory, prefix + WideVillageFileName, WideCaptureWidth, WideCaptureHeight);
 
             // 목장을 연 저장의 농장: 잠김이 풀린 지도.
             yield return LoadQuest(true, null, 0, PlayModeTestHelpers.CompletedQuestJson(SeededDay));
@@ -55,14 +61,16 @@ namespace CatGames.CatVillage.Tests
             yield return ShotMap(directory, prefix + FarmFileName);
         }
 
-        private IEnumerator ShotMap(string directory, string fileName)
+        private IEnumerator ShotMap(
+            string directory, string fileName,
+            int width = PlayModeTestHelpers.CaptureWidth, int height = PlayModeTestHelpers.CaptureHeight)
         {
             Transform hud = GameObject.Find(HudCanvasName).transform;
             MapPanel panel = hud.Find(MapPanelName).GetComponent<MapPanel>();
             hud.Find(MapButtonName).GetComponent<Button>().onClick.Invoke();
             Assert.IsTrue(panel.IsOpen, "지도가 뜨지 않았다");
             yield return null;
-            SaveShot(directory, fileName);
+            SaveShot(directory, fileName, width, height);
             PlayModeTestHelpers.Click(panel, CloseButtonName);
             yield return PlayModeTestHelpers.WaitUntil(() => !Cycle.IsBusy, "지도를 닫음");
         }
@@ -79,10 +87,12 @@ namespace CatGames.CatVillage.Tests
             return directory;
         }
 
-        private static void SaveShot(string directory, string fileName)
+        private static void SaveShot(
+            string directory, string fileName,
+            int width = PlayModeTestHelpers.CaptureWidth, int height = PlayModeTestHelpers.CaptureHeight)
         {
             string path = Path.Combine(directory, fileName);
-            PlayModeTestHelpers.Capture(path, true);
+            PlayModeTestHelpers.Capture(path, true, width, height);
             Assert.IsTrue(File.Exists(path), "캡처 파일이 없다: " + path);
         }
     }

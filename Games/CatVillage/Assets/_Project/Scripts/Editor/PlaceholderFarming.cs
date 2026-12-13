@@ -69,6 +69,12 @@ namespace CatGames.CatVillage.Editor
         internal const float CameraTopInset = 0.12f;
         internal const float CameraBottomInset = 0.04f;
 
+        // 가방에 든 것의 표시 (SO_GameSettings_Main, 실제 시간, M10c R2). 1.2초: 안내(1.5초)보다 짧은 곁눈질 신호이고, 밭 끌기의 칸 사이(0.2초 + 걷기)보다
+        // 길어 연달아 거둔 수가 한 표시에 쌓인다. 튐은 0.24초에 1.12배: 칸이 커진 것이 보이되 이웃 지도 버튼에 닿지 않는다.
+        internal const float GainShowSeconds = 1.2f;
+        internal const float GainBounceSeconds = 0.24f;
+        internal const float GainBounceScale = 1.12f;
+
         // 값이 없는 아이템의 값 칸. 도구는 사지도 팔지도 못하고, 수확물은 사지 못한다.
         private const int NoPrice = 0;
 
@@ -349,6 +355,9 @@ namespace CatGames.CatVillage.Editor
             SetFloat(settings, "_farmCameraRange", FarmCameraRange);
             SetFloat(settings, "_cameraTopInset", CameraTopInset);
             SetFloat(settings, "_cameraBottomInset", CameraBottomInset);
+            SetFloat(settings, "_gainShowSeconds", GainShowSeconds);
+            SetFloat(settings, "_gainBounceSeconds", GainBounceSeconds);
+            SetFloat(settings, "_gainBounceScale", GainBounceScale);
         }
 
         // ------------------------------------------------------------------ 검증

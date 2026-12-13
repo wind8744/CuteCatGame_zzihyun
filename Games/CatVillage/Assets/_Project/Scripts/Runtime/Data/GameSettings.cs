@@ -4,7 +4,7 @@ namespace CatGames.CatVillage.Data
 {
     /// <summary>
     /// 하루와 무관한 수치: 주기 저장 간격, 가방 칸 수, 안내가 떠 있는 시간, 재화의 상한, 누르고 걷기의 문턱, 밭 끌기의 예약, 칸이 비기를 기다리는 시간,
-    /// 바로 열린 창이 입력을 받지 않는 시간, 밭 가까이에서 카메라가 흙을 보이게 치우치는 범위와 화면 위아래의 가려진 띠.
+    /// 바로 열린 창이 입력을 받지 않는 시간, 밭 가까이에서 카메라가 흙을 보이게 치우치는 범위와 화면 위아래의 가려진 띠, 가방에 든 것을 접힌 핫바에 보이는 시간과 튐.
     /// </summary>
     [CreateAssetMenu(fileName = "SO_GameSettings_New", menuName = "CatGames/CatVillage/Game Settings")]
     public sealed class GameSettings : ScriptableObject
@@ -22,6 +22,9 @@ namespace CatGames.CatVillage.Data
         [SerializeField, Min(0f)] private float _farmCameraRange = 3f;
         [SerializeField, Range(0f, 0.5f)] private float _cameraTopInset = 0.12f;
         [SerializeField, Range(0f, 0.5f)] private float _cameraBottomInset = 0.04f;
+        [SerializeField, Min(0.1f)] private float _gainShowSeconds = 1.2f;
+        [SerializeField, Min(0.01f)] private float _gainBounceSeconds = 0.24f;
+        [SerializeField, Range(1f, 1.5f)] private float _gainBounceScale = 1.12f;
 
         /// <summary>Game 씬에서 주기 저장 사이의 실제 시간 (초).</summary>
         public float AutoSaveSeconds => _autoSaveSeconds;
@@ -65,5 +68,14 @@ namespace CatGames.CatVillage.Data
 
         /// <summary>화면 아래에서 안내·핫바가 가리는 띠의 높이 (화면 높이에 대한 비율). 카메라가 흙을 이 띠 위에 보이게 한다.</summary>
         public float CameraBottomInset => _cameraBottomInset;
+
+        /// <summary>가방에 든 것을 접힌 핫바 위에 "그림 +N" 으로 보이는 실제 시간 (초). 그동안 같은 것이 또 들면 수를 더하고 다시 잰다.</summary>
+        public float GainShowSeconds => _gainShowSeconds;
+
+        /// <summary>가방에 든 순간 접힌 칸이 한 번 튀는 실제 시간 (초).</summary>
+        public float GainBounceSeconds => _gainBounceSeconds;
+
+        /// <summary>튈 때 접힌 칸이 가장 커지는 배율.</summary>
+        public float GainBounceScale => _gainBounceScale;
     }
 }

@@ -38,6 +38,8 @@ namespace CatGames.CatVillage.Tests
         private const string FarmId = "Farm";
         private const string HomeId = "Home";
         private const string RanchId = "Ranch";
+        private const string LockShadeName = "Shade";
+        private const string LockedSuffix = "_Locked";
         private const string VillageEntrance = "Start";
         private const string FarmEntrance = "FromVillage";
         private const string HomeEntrance = "FromFarm";
@@ -168,6 +170,21 @@ namespace CatGames.CatVillage.Tests
             Transform ranchCard = CardOf(panel, RanchId);
             Assert.IsTrue(ranchCard.Find(LockName).gameObject.activeSelf, "잠긴 목장의 카드에 자물쇠와 안내가 없다");
             Assert.IsFalse(ranchCard.GetComponent<Button>().interactable, "잠긴 목장의 카드가 눌린다");
+
+            // 잠긴 카드는 채도를 뺀 그림으로 덮이고 (M10c R2), 그리로 가는 길만 옅다.
+            Transform shade = ranchCard.Find(LockName + "/" + LockShadeName);
+            Assert.IsNotNull(shade, "잠긴 카드에 덮는 그림이 없다");
+            Sprite lockedPicture = shade.GetComponent<Image>().sprite;
+            Assert.IsNotNull(lockedPicture, "잠긴 목장을 덮는 그림이 없다 (회색 막뿐이다)");
+            Assert.AreEqual(MapPicturePrefix + RanchId + LockedSuffix, lockedPicture.name, "잠긴 목장을 덮는 그림");
+            int faint = 0;
+            for (int i = 0; i < panel.PathCount; i++)
+            {
+                faint += panel.IsPathFaint(i) ? 1 : 0;
+            }
+
+            Assert.Greater(faint, 0, "잠긴 목장으로 가는 길이 옅지 않다");
+            Assert.Less(faint, panel.PathCount, "열린 지역 사이의 길까지 옅다");
 
             yield return PlayModeTestHelpers.ClickAt(_mouse, CenterOnScreen((RectTransform)ranchCard));
             yield return PlayModeTestHelpers.WaitForRealSeconds(NothingHappensSeconds);
@@ -440,6 +457,12 @@ namespace CatGames.CatVillage.Tests
             }
 
             yield return ClickMapButton();
+            MapPanel panel = FindPanel();
+            for (int i = 0; i < panel.PathCount; i++)
+            {
+                Assert.IsFalse(panel.IsPathFaint(i), "목장이 열렸는데 길 " + i + " 이 옅다");
+            }
+
             yield return ClickCardAndArrive(to);
 
             Assert.IsTrue(World.CurrentRegion.TryGetSpawnPosition(entrance, out Vector3 spawn), to + " 에 입구 스폰이 없다: " + entrance);

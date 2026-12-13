@@ -17,6 +17,8 @@ namespace CatGames.CatVillage.UI
     /// 화면 오른쪽 아래의 접는 핫바 (M10c S5). 접혀 있으면 지금 든 것 한 칸(Toggle)만 보이고, 누르면 그 위에 6 × 2 칸의 판(Panel)이 펼쳐진다.
     /// 칸을 고르거나 핫바 밖을 누르면 접힌다. 바깥 누름은 막지 않으므로 월드의 탭으로도 그대로 처리된다. 언제나 접힌 채 시작한다 (저장하지 않는다).
     /// 칸이 눌리면 HotbarSlotTapped 를 낸다. 가방의 값은 버스 이벤트로만 받는다 (가방을 직접 알지 못한다). 수량 글자는 값이 바뀔 때만 다시 만든다.
+    /// 고른 것이 없으면 접힌 칸에 가방 그림과 "찬 칸/칸 수" 를 보인다. 가방에 무엇이 들면(ItemAdded) 접힌 칸 위에 그 그림과 "+N" 을 잠깐 띄우고 칸을 한 번 튀게 한다 (M10c R2).
+    /// 같은 것이 떠 있는 동안 또 들면 수를 더한다. 펼친 동안은 띄우지 않는다. 표시와 튐은 미리 만든 오브젝트를 다시 쓰고 Update 는 할당하지 않는다.
     /// </summary>
     public sealed class HotbarHud : MonoBehaviour
     {
@@ -31,6 +33,10 @@ namespace CatGames.CatVillage.UI
 
         // 핫바 안에서 누른 채인 손가락을 기억하는 수. 두 엄지와 마우스면 넉넉하다.
         private const int MaxInsidePresses = 4;
+
+        // 접힌 칸의 가방 글자와 든 것의 수 (숫자뿐이라 표를 지나지 않는다).
+        private const string BagCountFormat = "{0}/{1}";
+        private const string GainCountFormat = "+{0}";
 
         // 꺾쇠는 접혀 있으면 위(펼침)를, 펼쳐 있으면 아래(접음)를 가리킨다.
         private const float ChevronCollapsedAngle = 0f;
@@ -48,6 +54,16 @@ namespace CatGames.CatVillage.UI
         [SerializeField] private Image[] _slotIcons;
         [SerializeField] private TMP_Text[] _slotCounts;
         [SerializeField] private Image[] _slotSelections;
+        [SerializeField] private GameSettings _settings;
+        [Tooltip("The bag picture and the filled/total label shown in the collapsed slot when nothing is held.")]
+        [SerializeField] private GameObject _bag;
+        [SerializeField] private TMP_Text _bagCount;
+        [Tooltip("The pop-up above the collapsed slot that shows what just went into the bag.")]
+        [SerializeField] private GameObject _gain;
+        [SerializeField] private Image _gainIcon;
+        [SerializeField] private TMP_Text _gainCount;
+        [Tooltip("The collapsed slot picture that bounces when something goes into the bag.")]
+        [SerializeField] private RectTransform _bounce;
 
         private EventBus _bus;
         private UnityAction[] _slotClickActions;
@@ -55,6 +71,16 @@ namespace CatGames.CatVillage.UI
         private int[] _shownCounts;
         private int _selectedIndex = NoSelection;
         private RectTransform _toggleRect;
+
+        // 찬 칸의 수 (빈 칸이 아닌 칸). 접힌 칸의 가방 글자가 이것을 보인다. 바뀔 때만 글자를 다시 만든다.
+        private int _filledCount;
+        private int _shownFilledCount = NothingDrawn;
+
+        // 떠 있는 "+N" 의 아이템과 합한 수, 남은 시간 (실제 시간). 튐의 남은 시간. 저장하지 않는다.
+        private string _gainItemId;
+        private int _gainTotal;
+        private float _gainRemaining;
+        private float _bounceRemaining;
 
         // 핫바를 보는 누름 액션. 플레이어의 액션과 같은 바인딩의 사본이라 서로의 켜고 끄기에 끼어들지 않는다.
         private InputAction _press;
@@ -71,6 +97,21 @@ namespace CatGames.CatVillage.UI
 
         /// <summary>접힌 칸(지금 든 것)의 수량 글자.</summary>
         public string HeldCountText => _heldCount.text;
+
+        /// <summary>고른 것이 없어 접힌 칸에 가방 그림이 보이면 true.</summary>
+        public bool IsBagShown => _bag.activeSelf;
+
+        /// <summary>접힌 칸의 가방 글자 ("찬 칸/칸 수").</summary>
+        public string BagCountText => _bagCount.text;
+
+        /// <summary>가방에 든 것의 "+N" 표시가 떠 있으면 true.</summary>
+        public bool IsGainShown => _gain.activeSelf;
+
+        /// <summary>떠 있는 "+N" 의 그림.</summary>
+        public Sprite GainIcon => _gainIcon.sprite;
+
+        /// <summary>떠 있는 "+N" 의 글자.</summary>
+        public string GainCountText => _gainCount.text;
 
         private void Awake()
         {
@@ -92,6 +133,7 @@ namespace CatGames.CatVillage.UI
                 _shownCounts[i] = NothingDrawn;
             }
 
+            HideGain();
             SetExpanded(false);
             RefreshHeld();
         }
@@ -108,6 +150,7 @@ namespace CatGames.CatVillage.UI
             _press.Enable();
             _bus.Subscribe<HotbarSlotChanged>(OnHotbarSlotChanged);
             _bus.Subscribe<HotbarSelectionChanged>(OnHotbarSelectionChanged);
+            _bus.Subscribe<ItemAdded>(OnItemAdded);
         }
 
         private void OnDisable()
@@ -122,6 +165,35 @@ namespace CatGames.CatVillage.UI
             _press.Disable();
             _bus.Unsubscribe<HotbarSlotChanged>(OnHotbarSlotChanged);
             _bus.Unsubscribe<HotbarSelectionChanged>(OnHotbarSelectionChanged);
+            _bus.Unsubscribe<ItemAdded>(OnItemAdded);
+            HideGain();
+        }
+
+        // 떠 있는 "+N" 과 튐만 흘린다. 둘 다 없으면 비교 두 번으로 끝난다. 할당하지 않는다.
+        private void Update()
+        {
+            if (_gainRemaining <= 0f && _bounceRemaining <= 0f)
+            {
+                return;
+            }
+
+            float delta = Time.unscaledDeltaTime;
+            if (_bounceRemaining > 0f)
+            {
+                _bounceRemaining = Mathf.Max(0f, _bounceRemaining - delta);
+                float progress = 1f - _bounceRemaining / _settings.GainBounceSeconds;
+                float scale = 1f + (_settings.GainBounceScale - 1f) * Mathf.Sin(progress * Mathf.PI);
+                _bounce.localScale = new Vector3(scale, scale, 1f);
+            }
+
+            if (_gainRemaining > 0f)
+            {
+                _gainRemaining -= delta;
+                if (_gainRemaining <= 0f)
+                {
+                    HideGain();
+                }
+            }
         }
 
         private void OnDestroy()
@@ -167,6 +239,11 @@ namespace CatGames.CatVillage.UI
 
         private void SetExpanded(bool expanded)
         {
+            if (expanded)
+            {
+                HideGain();
+            }
+
             IsExpanded = expanded;
             _panel.gameObject.SetActive(expanded);
             _chevron.localEulerAngles = new Vector3(0f, 0f, expanded ? ChevronExpandedAngle : ChevronCollapsedAngle);
@@ -283,6 +360,7 @@ namespace CatGames.CatVillage.UI
             }
 
             // 가방이 바뀔 때마다 모든 칸의 값이 다시 온다. 같은 그림과 같은 켜짐을 다시 넣는 것은 아무 일도 하지 않는다.
+            bool wasFilled = _shownItemIds[index].Length > 0;
             Image icon = _slotIcons[index];
             int count = NoCountShown;
             if (_catalog.TryGetItem(message.ItemId, out ItemDefinition item))
@@ -311,9 +389,19 @@ namespace CatGames.CatVillage.UI
                 _slotCounts[index].text = count == NoCountShown ? string.Empty : count.ToString(CultureInfo.InvariantCulture);
             }
 
+            bool isFilled = _shownItemIds[index].Length > 0;
+            if (isFilled != wasFilled)
+            {
+                _filledCount += isFilled ? 1 : -1;
+            }
+
             if (index == _selectedIndex)
             {
                 RefreshHeld();
+            }
+            else if (_selectedIndex == NoSelection)
+            {
+                RefreshBagCount();
             }
         }
 
@@ -333,11 +421,13 @@ namespace CatGames.CatVillage.UI
         {
             bool hasSelection = _selectedIndex >= 0 && _selectedIndex < _slotIcons.Length;
             _heldSelection.enabled = hasSelection;
+            _bag.SetActive(!hasSelection);
             if (!hasSelection)
             {
                 _heldIcon.sprite = null;
                 _heldIcon.enabled = false;
                 _heldCount.text = string.Empty;
+                RefreshBagCount();
                 return;
             }
 
@@ -345,6 +435,46 @@ namespace CatGames.CatVillage.UI
             _heldIcon.sprite = slotIcon.sprite;
             _heldIcon.enabled = slotIcon.enabled;
             _heldCount.text = _slotCounts[_selectedIndex].text;
+        }
+
+        // 가방 글자 "찬 칸/칸 수" (숫자와 N/M 이라 표를 지나지 않는다). 찬 칸의 수가 바뀔 때만 다시 만든다 (SetText 는 할당하지 않는다).
+        private void RefreshBagCount()
+        {
+            if (_filledCount == _shownFilledCount)
+            {
+                return;
+            }
+
+            _shownFilledCount = _filledCount;
+            _bagCount.SetText(BagCountFormat, (float)_filledCount, (float)_slotButtons.Length);
+        }
+
+        // 가방에 든 것: 접혀 있으면 그 그림과 "+N" 을 띄우고 칸을 튀게 한다. 같은 것이 떠 있으면 수를 더하고 시간을 다시 잰다.
+        private void OnItemAdded(ItemAdded message)
+        {
+            if (IsExpanded || message.Count <= 0 || !_catalog.TryGetItem(message.ItemId, out ItemDefinition item))
+            {
+                return;
+            }
+
+            bool sameAsShown = _gain.activeSelf && _gainItemId == item.Id;
+            _gainTotal = sameAsShown ? _gainTotal + message.Count : message.Count;
+            _gainItemId = item.Id;
+            _gainIcon.sprite = item.Icon;
+            _gainCount.SetText(GainCountFormat, (float)_gainTotal);
+            _gain.SetActive(true);
+            _gainRemaining = _settings.GainShowSeconds;
+            _bounceRemaining = _settings.GainBounceSeconds;
+        }
+
+        private void HideGain()
+        {
+            _gain.SetActive(false);
+            _gainItemId = null;
+            _gainTotal = 0;
+            _gainRemaining = 0f;
+            _bounceRemaining = 0f;
+            _bounce.localScale = Vector3.one;
         }
     }
 }

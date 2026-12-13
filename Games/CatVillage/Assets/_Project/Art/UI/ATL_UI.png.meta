@@ -521,6 +521,116 @@ TextureImporter:
       indices: 
       edges: []
       weights: []
+    - serializedVersion: 2
+      name: SPR_UI_HudSlot
+      rect:
+        serializedVersion: 2
+        x: 292
+        y: 256
+        width: 48
+        height: 48
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 22, y: 22, z: 22, w: 22}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 787ecfc1e0a19b96a68017663f0ec878
+      internalID: -1638607348
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_UI_HudSlotLine
+      rect:
+        serializedVersion: 2
+        x: 344
+        y: 256
+        width: 48
+        height: 48
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 22, y: 22, z: 22, w: 22}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a2259b4b852e7b4e4f1804d8df932d61
+      internalID: -98503693
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_UI_HudTab
+      rect:
+        serializedVersion: 2
+        x: 396
+        y: 256
+        width: 84
+        height: 44
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1187d56f3bc93441bb41ad63664bc28e
+      internalID: -489785553
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_UI_HudDisc
+      rect:
+        serializedVersion: 2
+        x: 4
+        y: 388
+        width: 120
+        height: 120
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3d3982fe60c22a1ae292193add09b0a3
+      internalID: -521591830
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_UI_Bag
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 388
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 79d8fb0410721872717367bcb4b39ea1
+      internalID: 80889722
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
     outline: []
     customData: 
     physicsShape: []
@@ -535,6 +645,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
+      SPR_UI_Bag: 80889722
       SPR_UI_Bar: -1250465407
       SPR_UI_ButtonPrimary_Normal: 1655082118
       SPR_UI_ButtonPrimary_Pressed: 337874106
@@ -543,6 +654,10 @@ TextureImporter:
       SPR_UI_Button_Disabled: 1664842479
       SPR_UI_Chevron: 1141672483
       SPR_UI_Disc: -102528458
+      SPR_UI_HudDisc: -521591830
+      SPR_UI_HudSlot: -1638607348
+      SPR_UI_HudSlotLine: -98503693
+      SPR_UI_HudTab: -489785553
       SPR_UI_Lock: -2008473569
       SPR_UI_MapIcon: -1390054773
       SPR_UI_Pill: -1097985083

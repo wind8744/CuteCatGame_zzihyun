@@ -10,6 +10,7 @@ namespace CatGames.CatVillage.UI
     /// 지도 창 (M10c S6). 지역 카드와 그 사이의 길은 빌더가 놓고, 이 창은 띄울 때마다 "여기" 표시, 잠김, 얼굴만 바꾼다.
     /// 카드를 누르면 그 카드의 번호로 닫히고, Close 나 바깥(Blocker)이나 지금 지역의 카드를 누르면 NoCard 로 닫힌다. 잠긴 카드는 눌리지 않는다.
     /// 얼굴은 선 자세 그림을 동그란 틀 안에 머리만 보이게 놓는다 (머리의 자리는 그림마다의 데이터다). 글자는 전부 씬의 라벨이다.
+    /// 잠긴 카드로 가는 길은 옅게 그린다 (M10c R2).
     /// Game 에서 MapController 가 ShowAsync 로 띄운다 (시계가 멈춘 독점 흐름).
     /// </summary>
     public sealed class MapPanel : MonoBehaviour
@@ -33,6 +34,13 @@ namespace CatGames.CatVillage.UI
         [SerializeField, Min(1)] private int _facesPerCard = 1;
         [Tooltip("Color of a face whose resident is indoors.")]
         [SerializeField] private Color _indoorColor = new Color(1f, 1f, 1f, 0.45f);
+        [Tooltip("The roads between cards.")]
+        [SerializeField] private Image[] _paths;
+        [Tooltip("The two card numbers each road joins: road * 2 and road * 2 + 1.")]
+        [SerializeField] private int[] _pathEnds;
+        [SerializeField] private Color _pathColor = Color.white;
+        [Tooltip("Color of a road that leads to a locked card.")]
+        [SerializeField] private Color _lockedPathColor = new Color(1f, 1f, 1f, 0.35f);
 
         private UnityAction[] _cardActions;
         private bool[] _isHere;
@@ -48,6 +56,9 @@ namespace CatGames.CatVillage.UI
 
         /// <summary>카드 하나에 놓을 수 있는 주민 얼굴의 수.</summary>
         public int FacesPerCard => _facesPerCard;
+
+        /// <summary>카드 사이 길의 수.</summary>
+        public int PathCount => _paths == null ? 0 : _paths.Length;
 
         private void Awake()
         {
@@ -99,6 +110,13 @@ namespace CatGames.CatVillage.UI
             _hereMarks[card].SetActive(isHere);
             _lockMarks[card].SetActive(isLocked);
             _cards[card].interactable = !isLocked;
+            RefreshPaths();
+        }
+
+        /// <summary>그 길이 잠긴 카드로 이어져 옅게 그려지면 true.</summary>
+        public bool IsPathFaint(int path)
+        {
+            return IsLockedEnd(path);
         }
 
         /// <summary>"여기" 표시의 얼굴을 그 그림과 머리 자리로 바꾼다 (카드마다 같은 얼굴).</summary>
@@ -165,6 +183,20 @@ namespace CatGames.CatVillage.UI
                     _content.SetActive(false);
                 }
             }
+        }
+
+        // 길마다 한쪽 끝이 잠긴 카드면 옅은 색, 아니면 보통 색.
+        private void RefreshPaths()
+        {
+            for (int i = 0; i < PathCount; i++)
+            {
+                _paths[i].color = IsLockedEnd(i) ? _lockedPathColor : _pathColor;
+            }
+        }
+
+        private bool IsLockedEnd(int path)
+        {
+            return _isLocked[_pathEnds[path * 2]] || _isLocked[_pathEnds[path * 2 + 1]];
         }
 
         // 머리의 사각형이 틀(부모)을 꽉 채우게 그림을 키우고, 머리의 가운데를 틀의 가운데에 둔다. 틀이 동그란 마스크라 머리만 보인다.

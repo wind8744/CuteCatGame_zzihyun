@@ -10,7 +10,7 @@ using Object = UnityEngine.Object;
 namespace CatGames.CatVillage.Editor
 {
     /// <summary>
-    /// 밭 끌기의 예약 표시 (M10c S3, 사용자 결정: 발자국). 흰 발바닥 그림(SPR_FarmMark_Paw.png)을 코드로 그리고,
+    /// 밭 끌기의 예약 표시 (M10c S3, 사용자 결정: 발자국, R2 에서 색·크기·발가락). 흰 발바닥 그림(SPR_FarmMark_Paw.png)을 코드로 그리고,
     /// Game 씬의 Farming 아래에 FarmQueueMarks 와 그 본 발자국 하나를 놓는다. 색과 진하기는 렌더러의 색으로 입힌다.
     /// 같은 입력이면 같은 바이트를 쓴다 (빌더를 두 번 돌려도 같다).
     /// </summary>
@@ -35,19 +35,22 @@ namespace CatGames.CatVillage.Editor
         // 밭 그림(흙 2, 작물 3)과 꾸미기(4) 위, 고양이(9) 아래.
         private const int MarkSortingOrder = 5;
 
-        // 크림색 (시안 A 의 255, 244, 226). 다음 칸은 진하게(235/255), 나머지는 옅게(153/255) 찍는다.
-        private static readonly Color MarkColor = new Color(1f, 244f / 255f, 226f / 255f, 1f);
-        private const float NextAlpha = 0.92f;
-        private const float RestAlpha = 0.6f;
+        // 옅은 민트 (M10c R2). 길에 찍힌 포털의 발자국 장식(SPR_Tile_PortalPaw, 주황빛 갈색)과 색으로 갈리고, 핫바의 고른 테(민트)처럼 "고른 것" 으로 읽힌다.
+        // 다음 차례는 크게(1.15 배) 진하게(0.95), 나머지는 옅게(0.45) 찍어 한눈에 다음 칸이 보인다.
+        private static readonly Color MarkColor = new Color(186f / 255f, 238f / 255f, 214f / 255f, 1f);
+        private const float NextAlpha = 0.95f;
+        private const float RestAlpha = 0.45f;
+        private const float NextScale = 1.15f;
 
         // 발바닥의 타원들: 중심 (x, y) 와 반지름 (rx, ry), PawScale 에 대한 비율이고 y 는 위가 +다 (발가락이 위를 본다).
+        // 발가락을 키우고(M10c R2: 0.15 × 0.18 -> 0.19 × 0.22) 서로 닿지 않게 바깥으로 벌려, 작게 보여도 끈 방향이 읽힌다.
         private static readonly float[,] PawEllipses =
         {
             { 0f, -0.28f, 0.42f, 0.34f },
-            { -0.42f, 0.2f, 0.15f, 0.18f },
-            { -0.15f, 0.45f, 0.15f, 0.18f },
-            { 0.15f, 0.45f, 0.15f, 0.18f },
-            { 0.42f, 0.2f, 0.15f, 0.18f },
+            { -0.5f, 0.18f, 0.19f, 0.22f },
+            { -0.21f, 0.48f, 0.19f, 0.22f },
+            { 0.21f, 0.48f, 0.19f, 0.22f },
+            { 0.5f, 0.18f, 0.19f, 0.22f },
         };
 
         /// <summary>발자국 그림을 쓰고 임포트한다. 이미 있으면 같은 바이트로 덮어쓴다.</summary>
@@ -101,6 +104,7 @@ namespace CatGames.CatVillage.Editor
             SetColor(marks, "_color", MarkColor);
             SetFloat(marks, "_nextAlpha", NextAlpha);
             SetFloat(marks, "_restAlpha", RestAlpha);
+            SetFloat(marks, "_nextScale", NextScale);
             return marks;
         }
 
