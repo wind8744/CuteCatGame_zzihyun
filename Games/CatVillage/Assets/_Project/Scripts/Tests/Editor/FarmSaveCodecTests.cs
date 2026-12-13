@@ -43,7 +43,7 @@ namespace CatGames.CatVillage.Editor.Tests
         private const int GoldenPlotCount = 3;
         private const int GoldenHarvestedToday = 2;
 
-        // 가짜 규칙의 흙: Farm 은 x 3..8, y 7..9, Village 는 x 9..12, y 3..4 (실제 지도의 흙과 같은 칸).
+        // 가짜 규칙의 흙: Farm 은 x 3..8, y 7..9, Village 는 x 9..12, y 3..4 (지도를 넓히기 전(M10b S4g)의 흙과 같은 칸. 골든이 이 칸을 쓴다).
         private const int FarmSoilMinX = 3;
         private const int FarmSoilMaxX = 8;
         private const int FarmSoilMinY = 7;
@@ -179,6 +179,41 @@ namespace CatGames.CatVillage.Editor.Tests
         }
 
         [Test]
+        public void Restore_PreviousSoilCell_MovesToCurrentSoil()
+        {
+            FarmField field = CreateField();
+            var data = new FarmSaveData(
+                new List<FarmPlotSaveData> { new FarmPlotSaveData(FarmId, GrassCellX, FarmCellY, CatnipId, 1, 1) }, 0);
+
+            int adjusted = FarmSaveCodec.Restore(data, field, MoveGrassToSecondCell);
+
+            // 지도가 바뀌어 흙이 옮겨 갔다. 기록은 버리지 않고 옮겨 간 칸으로 읽고, 고친 것으로 센다.
+            Assert.AreEqual(1, adjusted);
+            Assert.AreEqual(1, field.Count);
+            AssertPlot(field.GetPlot(0), FarmId, SecondCell(), CatnipId, 1, true);
+        }
+
+        [Test]
+        public void Restore_PreviousSoilCellOntoTakenCell_SkipsIt()
+        {
+            FarmField field = CreateField();
+            var data = new FarmSaveData(
+                new List<FarmPlotSaveData>
+                {
+                    new FarmPlotSaveData(FarmId, SecondCellX, FarmCellY, PumpkinId, 2, 0),
+                    new FarmPlotSaveData(FarmId, GrassCellX, FarmCellY, CatnipId, 1, 1),
+                },
+                0);
+
+            int adjusted = FarmSaveCodec.Restore(data, field, MoveGrassToSecondCell);
+
+            // 옮겨 갈 칸에 이미 기록이 있으면 옮기지 않고 버린다 (던지지 않는다).
+            Assert.AreEqual(1, adjusted);
+            Assert.AreEqual(1, field.Count);
+            AssertPlot(field.GetPlot(0), FarmId, SecondCell(), PumpkinId, 2, false);
+        }
+
+        [Test]
         public void Restore_EmptyPlots_GivesEmptyField()
         {
             FarmField field = CreateField();
@@ -243,6 +278,19 @@ namespace CatGames.CatVillage.Editor.Tests
                     && cell.y <= VillageSoilMaxY;
             }
 
+            return false;
+        }
+
+        // 가짜 이사: Farm 의 흙 왼쪽 풀밭 한 칸이 예전의 흙이었고 지금은 둘째 칸으로 옮겨 갔다.
+        private static bool MoveGrassToSecondCell(string regionId, Vector2Int previousCell, out Vector2Int cell)
+        {
+            if (regionId == FarmId && previousCell == new Vector2Int(GrassCellX, FarmCellY))
+            {
+                cell = SecondCell();
+                return true;
+            }
+
+            cell = previousCell;
             return false;
         }
 

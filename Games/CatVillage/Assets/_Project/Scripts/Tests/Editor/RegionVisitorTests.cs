@@ -120,19 +120,19 @@ namespace CatGames.CatVillage.Editor.Tests
         // 왼쪽 집 앞의 걸을 수 있는 칸.
         private static Vector2Int HomeFrontCell()
         {
-            return new Vector2Int(6, 9);
+            return new Vector2Int(8, 16);
         }
 
         // 집 옆 풀밭의 걸을 수 있는 칸.
         private static Vector2Int GrassCell()
         {
-            return new Vector2Int(8, 11);
+            return new Vector2Int(10, 18);
         }
 
         // 가게 좌판이 놓인 막힌 칸.
         private static Vector2Int StallCell()
         {
-            return new Vector2Int(3, 8);
+            return new Vector2Int(5, 13);
         }
 
         // Village 프리팹을 띄워 본문을 돌리고, 만든 오브젝트를 전부 지운다.

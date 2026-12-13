@@ -42,7 +42,7 @@ namespace CatGames.CatVillage.Tests
         private const int StarterToolCount = 1;
 
         // Village 의 게시판 앞. Vector2Int 는 const 가 될 수 없으므로 인스턴스의 readonly 필드로 둔다.
-        private readonly Vector2Int _besideBoard = new Vector2Int(4, 9);
+        private readonly Vector2Int _besideBoard = new Vector2Int(6, 16);
 
         [UnityTest]
         public IEnumerator NewGame_Save_WritesQuestSectionGolden()

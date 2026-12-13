@@ -57,15 +57,15 @@ namespace CatGames.CatVillage.Editor.Tests
 
         // 흙 칸. 빌더의 지도에서 왼쪽 아래를 (0, 0) 으로 센 값이다: Farm 은 x 3..8, y 7..9, Village 는 x 9..12, y 3..4.
         private const int FarmSoilCellCount = 18;
-        private const int FarmSoilMinX = 3;
-        private const int FarmSoilMaxX = 8;
-        private const int FarmSoilMinY = 7;
-        private const int FarmSoilMaxY = 9;
+        private const int FarmSoilMinX = 5;
+        private const int FarmSoilMaxX = 10;
+        private const int FarmSoilMinY = 10;
+        private const int FarmSoilMaxY = 12;
         private const int VillageSoilCellCount = 8;
-        private const int VillageSoilMinX = 9;
-        private const int VillageSoilMaxX = 12;
-        private const int VillageSoilMinY = 3;
-        private const int VillageSoilMaxY = 4;
+        private const int VillageSoilMinX = 16;
+        private const int VillageSoilMaxX = 19;
+        private const int VillageSoilMinY = 4;
+        private const int VillageSoilMaxY = 5;
 
         // LoadImage 가 PNG 의 크기로 바꾼다. 처음 크기는 의미가 없다.
         private const int ScratchTextureSize = 2;
@@ -508,9 +508,9 @@ namespace CatGames.CatVillage.Editor.Tests
         public void World_IsSoil_AnswersForEveryRegion()
         {
             // 칸 좌표는 빌더의 지도에서 왼쪽 아래를 (0, 0) 으로 센 값이다.
-            var farmSoilCell = new Vector2Int(3, 7);
-            var farmGrassCell = new Vector2Int(2, 7);
-            var villageSoilCell = new Vector2Int(9, 3);
+            var farmSoilCell = new Vector2Int(5, 10);
+            var farmGrassCell = new Vector2Int(4, 10);
+            var villageSoilCell = new Vector2Int(16, 4);
             var homeFloorCell = new Vector2Int(4, 3);
 
             WorldDefinition world = LoadWorld();
@@ -520,6 +520,38 @@ namespace CatGames.CatVillage.Editor.Tests
             Assert.IsTrue(world.IsSoil(VillageId, villageSoilCell), "Village 의 흙 칸");
             Assert.IsFalse(world.IsSoil(HomeId, homeFloorCell), "Home 의 바닥");
             Assert.IsFalse(world.IsSoil(UnknownRegionId, farmSoilCell), "월드에 없는 지역");
+        }
+
+        [Test]
+        public void World_TryGetMovedSoil_MovesEveryPreviousFieldCellOntoCurrentSoil()
+        {
+            // 지도를 넓히기 전(M10b S4g)의 밭: Farm x 3–8, y 7–9 와 Village x 9–12, y 3–4. 옛 저장의 기록이 이 칸을 갖는다.
+            var previousFields = new[]
+            {
+                (FarmId, new RectInt(3, 7, 6, 3)),
+                (VillageId, new RectInt(9, 3, 4, 2)),
+            };
+
+            WorldDefinition world = LoadWorld();
+            foreach ((string regionId, RectInt field) in previousFields)
+            {
+                var moved = new HashSet<Vector2Int>();
+                for (int y = field.yMin; y < field.yMax; y++)
+                {
+                    for (int x = field.xMin; x < field.xMax; x++)
+                    {
+                        var previous = new Vector2Int(x, y);
+                        Assert.IsFalse(world.IsSoil(regionId, previous), regionId + " 의 예전 흙 칸이 지금도 흙이다: " + previous);
+                        Assert.IsTrue(world.TryGetMovedSoil(regionId, previous, out Vector2Int cell), regionId + " 의 예전 흙 칸이 옮겨지지 않았다: " + previous);
+                        Assert.IsTrue(world.IsSoil(regionId, cell), regionId + " 의 옮겨 간 칸이 흙이 아니다: " + previous + " -> " + cell);
+                        Assert.IsTrue(moved.Add(cell), regionId + " 의 두 칸이 한 칸으로 옮겨졌다: " + cell);
+                    }
+                }
+            }
+
+            Assert.IsFalse(world.TryGetMovedSoil(FarmId, new Vector2Int(FarmSoilMinX, FarmSoilMinY), out _), "지금의 흙 칸은 옮기지 않는다");
+            Assert.IsFalse(world.TryGetMovedSoil(HomeId, new Vector2Int(4, 3), out _), "집에는 옮긴 흙이 없다");
+            Assert.IsFalse(world.TryGetMovedSoil(UnknownRegionId, new Vector2Int(3, 7), out _), "월드에 없는 지역");
         }
 
         [Test]

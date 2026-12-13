@@ -16,7 +16,7 @@ MonoBehaviour:
   _sprite: {fileID: 21300000, guid: cb6fca9fc224842af9aebb92e42b9435, type: 3}
   _scale: 0.45
   _regionId: Village
-  _wildCell: {x: 10, y: 8}
+  _wildCell: {x: 16, y: 17}
   _foods:
   - {fileID: 11400000, guid: bd8d5ddd483e247caa8b3972b7bfb21a, type: 2}
   - {fileID: 11400000, guid: 1d8bf8cfc4b744c06a919ccc10fcdcde, type: 2}

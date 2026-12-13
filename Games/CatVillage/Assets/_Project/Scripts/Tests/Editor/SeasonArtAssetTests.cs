@@ -232,18 +232,18 @@ namespace CatGames.CatVillage.Editor.Tests
 
         private static Vector2Int PathCell()
         {
-            return new Vector2Int(1, 7);
+            return new Vector2Int(1, 10);
         }
 
         // 갈기 전의 맨흙.
         private static Vector2Int SoilCell()
         {
-            return new Vector2Int(9, 3);
+            return new Vector2Int(16, 4);
         }
 
         private static Vector2Int WallCell()
         {
-            return new Vector2Int(3, 10);
+            return new Vector2Int(5, 18);
         }
 
         private static Region LoadVillagePrefab()

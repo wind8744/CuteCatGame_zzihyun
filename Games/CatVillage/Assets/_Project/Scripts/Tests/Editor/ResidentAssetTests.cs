@@ -42,9 +42,9 @@ namespace CatGames.CatVillage.Editor.Tests
         // 포털과 포털 앞 스폰에서 떨어져 있어야 하는 거리 (칸, 대각선 포함).
         private const int MinDistance = 2;
 
-        // 기존 테스트가 Village 에서 탭하는 칸은 x 가 이 값 이하이고 y 가 이 값 이하인 칸이다.
-        private const int TappedMaxX = 10;
-        private const int TappedMaxY = 8;
+        // 기존 테스트가 Village 에서 탭하는 칸은 x 가 이 값 이하이고 y 가 이 값 이하인 칸이다 (Start 와 밭의 둘레, M10b S4g).
+        private const int TappedMaxX = 20;
+        private const int TappedMaxY = 7;
 
         // 새 그림(M10b S3)과 로스터 색의 거리. 그림을 다시 그려도 지켜야 하는 것만 본다: 털의 밝기와 채도 있는 무늬의 색상.
         // 불투명 픽셀의 밝기 중앙값이 털 색의 밝기에서 이만큼 안이다 (흰 털 0.98, 검은 털 0.19 — 실측 0.95–0.99, 0.03–0.23).
@@ -348,7 +348,7 @@ namespace CatGames.CatVillage.Editor.Tests
         // Village 의 포털 칸.
         private static Vector2Int PortalCell()
         {
-            return new Vector2Int(23, 7);
+            return new Vector2Int(39, 10);
         }
 
         // 일과의 시작 분: 아침, 낮, 저녁, 밤.
@@ -375,17 +375,17 @@ namespace CatGames.CatVillage.Editor.Tests
                 case MochiId:
                     return new[]
                     {
-                        new Vector2Int(6, 9), new Vector2Int(8, 11), new Vector2Int(12, 10), new Vector2Int(6, 9),
+                        new Vector2Int(8, 16), new Vector2Int(13, 17), new Vector2Int(12, 12), new Vector2Int(8, 16),
                     };
                 case NabiId:
                     return new[]
                     {
-                        new Vector2Int(18, 9), new Vector2Int(16, 4), new Vector2Int(21, 11), new Vector2Int(18, 9),
+                        new Vector2Int(32, 16), new Vector2Int(24, 5), new Vector2Int(27, 13), new Vector2Int(32, 16),
                     };
                 case KkamiId:
                     return new[]
                     {
-                        new Vector2Int(20, 9), new Vector2Int(22, 12), new Vector2Int(14, 9), new Vector2Int(20, 9),
+                        new Vector2Int(34, 16), new Vector2Int(37, 19), new Vector2Int(12, 8), new Vector2Int(34, 16),
                     };
                 default:
                     throw new ArgumentOutOfRangeException(nameof(id), id, "모르는 주민");

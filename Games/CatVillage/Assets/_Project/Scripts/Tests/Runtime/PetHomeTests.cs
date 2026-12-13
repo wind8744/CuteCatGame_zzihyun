@@ -63,8 +63,8 @@ namespace CatGames.CatVillage.Tests
         private readonly Vector2Int _besideFirstSpot = new Vector2Int(6, 2);
         private readonly Vector2Int _aboveEntry = new Vector2Int(4, 2);
         private readonly Vector2Int _door = new Vector2Int(4, 0);
-        private readonly Vector2Int _farmDoor = new Vector2Int(16, 2);
-        private readonly Vector2Int _villageStart = new Vector2Int(5, 3);
+        private readonly Vector2Int _farmDoor = new Vector2Int(22, 3);
+        private readonly Vector2Int _villageStart = new Vector2Int(7, 2);
 
         [UnityTest]
         public IEnumerator Home_ThreeFriends_SitOnTheFirstThreeSpots()

@@ -30,8 +30,8 @@ namespace CatGames.CatVillage.Tests
         private const float NothingHappensSeconds = 0.3f;
 
         // Farm 의 물가(풀)와 물의 가장자리. Vector2Int 는 const 가 될 수 없으므로 인스턴스의 readonly 필드로 둔다.
-        private readonly Vector2Int _shore = new Vector2Int(14, 6);
-        private readonly Vector2Int _waterEdge = new Vector2Int(14, 7);
+        private readonly Vector2Int _shore = new Vector2Int(19, 10);
+        private readonly Vector2Int _waterEdge = new Vector2Int(19, 11);
 
         private Touchscreen _touchscreen;
         private InputSettings.BackgroundBehavior _previousBackgroundBehavior;

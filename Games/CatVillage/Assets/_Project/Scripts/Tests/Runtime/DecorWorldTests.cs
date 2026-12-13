@@ -44,7 +44,7 @@ namespace CatGames.CatVillage.Tests
         private readonly Vector2Int _bed = new Vector2Int(1, 5);
         private readonly Vector2Int _stove = new Vector2Int(6, 6);
         private readonly Vector2Int _stoveFront = new Vector2Int(6, 5);
-        private readonly Vector2Int _villageStart = new Vector2Int(5, 3);
+        private readonly Vector2Int _villageStart = new Vector2Int(7, 2);
 
         // 넓힌 집의 새 방의 칸과, 방의 두 구석.
         private readonly Vector2Int _newRoom = new Vector2Int(10, 2);

@@ -25,13 +25,13 @@ namespace CatGames.CatVillage.Tests
         private const float NothingHappensSeconds = 0.3f;
 
         // Village 의 스폰 Start 와, 거기서 보면 시계·핫바·안내에 걸리지 않는 풀밭 (대사 창이 뜨면 창의 판 안이다).
-        private readonly Vector2Int _start = new Vector2Int(5, 3);
-        private readonly Vector2Int _grass = new Vector2Int(2, 4);
+        private readonly Vector2Int _start = new Vector2Int(7, 2);
+        private readonly Vector2Int _grass = new Vector2Int(4, 3);
 
         // Mochi 의 아침 칸과, 거기서 세 칸 오른쪽, 길에서 처음 닿는 칸.
-        private readonly Vector2Int _mochiMorning = new Vector2Int(6, 9);
-        private readonly Vector2Int _farFromMochi = new Vector2Int(9, 9);
-        private readonly Vector2Int _rightOfMochi = new Vector2Int(7, 9);
+        private readonly Vector2Int _mochiMorning = new Vector2Int(8, 16);
+        private readonly Vector2Int _farFromMochi = new Vector2Int(11, 16);
+        private readonly Vector2Int _rightOfMochi = new Vector2Int(9, 16);
 
         private Mouse _mouse;
         private InputSettings.BackgroundBehavior _previousBackgroundBehavior;

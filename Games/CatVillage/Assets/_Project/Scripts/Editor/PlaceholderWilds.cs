@@ -125,20 +125,21 @@ namespace CatGames.CatVillage.Editor
 
         /// <summary>
         /// 채집 자리 여덟 곳. 이 순서가 자리의 번호이고 주사위의 입력이다 (순서를 바꾸면 모든 날의 채집물이 바뀐다).
-        /// 전부 지도의 풀이고 핫바의 판에 가리지 않는 줄(y 2 이상)이다.
+        /// 전부 지도의 풀이고 핫바의 판에 가리지 않는 줄(y 2 이상)이다. 둘째 칸은 지도를 넓히기 전(M10b S4g)의 같은 자리로,
+        /// 옛 저장의 채집 기록을 옮기는 데 쓴다.
         /// </summary>
         internal static SpotSpec[] CreateSpots()
         {
             return new[]
             {
-                new SpotSpec(PlaceholderRegions.VillageId, new Vector2Int(1, 11)),
-                new SpotSpec(PlaceholderRegions.VillageId, new Vector2Int(10, 12)),
-                new SpotSpec(PlaceholderRegions.VillageId, new Vector2Int(16, 6)),
-                new SpotSpec(PlaceholderRegions.VillageId, new Vector2Int(22, 2)),
-                new SpotSpec(PlaceholderRegions.FarmId, new Vector2Int(1, 10)),
-                new SpotSpec(PlaceholderRegions.FarmId, new Vector2Int(11, 10)),
-                new SpotSpec(PlaceholderRegions.FarmId, new Vector2Int(10, 4)),
-                new SpotSpec(PlaceholderRegions.FarmId, new Vector2Int(18, 6)),
+                new SpotSpec(PlaceholderRegions.VillageId, new Vector2Int(2, 19), new Vector2Int(1, 11)),
+                new SpotSpec(PlaceholderRegions.VillageId, new Vector2Int(21, 19), new Vector2Int(10, 12)),
+                new SpotSpec(PlaceholderRegions.VillageId, new Vector2Int(11, 4), new Vector2Int(16, 6)),
+                new SpotSpec(PlaceholderRegions.VillageId, new Vector2Int(31, 6), new Vector2Int(22, 2)),
+                new SpotSpec(PlaceholderRegions.FarmId, new Vector2Int(2, 12), new Vector2Int(1, 10)),
+                new SpotSpec(PlaceholderRegions.FarmId, new Vector2Int(14, 13), new Vector2Int(11, 10)),
+                new SpotSpec(PlaceholderRegions.FarmId, new Vector2Int(12, 5), new Vector2Int(10, 4)),
+                new SpotSpec(PlaceholderRegions.FarmId, new Vector2Int(26, 10), new Vector2Int(18, 6)),
             };
         }
 
@@ -277,10 +278,12 @@ namespace CatGames.CatVillage.Editor
             SpotSpec[] spots = CreateSpots();
             var spotRegionIds = new string[spots.Length];
             var spotCells = new List<Vector2Int>();
+            var previousCells = new List<Vector2Int>();
             for (int i = 0; i < spots.Length; i++)
             {
                 spotRegionIds[i] = spots[i].RegionId;
                 spotCells.Add(spots[i].Cell);
+                previousCells.Add(spots[i].PreviousCell);
             }
 
             var settings = LoadOrCreateAsset<WildSettings>(SettingsAssetPath);
@@ -289,6 +292,7 @@ namespace CatGames.CatVillage.Editor
             SetObjectArray(settings, "_forageItems", forageItems);
             SetStringArray(settings, "_forageRegionIds", spotRegionIds);
             SetVector2IntArray(settings, "_forageCells", spotCells);
+            SetVector2IntArray(settings, "_foragePreviousCells", previousCells);
             SetObjectArray(settings, "_fish", fish);
             SetFloat(settings, "_minWaitSeconds", MinWaitSeconds);
             SetFloat(settings, "_maxWaitSeconds", MaxWaitSeconds);
@@ -451,6 +455,16 @@ namespace CatGames.CatVillage.Editor
                 if (spot.Cell.y < MinForageCellY)
                 {
                     throw Invalid("채집 자리가 핫바에 가리는 줄에 있다: 자리 " + i + " = " + spot.RegionId + " " + spot.Cell);
+                }
+
+                // 옛 칸이 지금의 어느 자리이거나 두 자리가 같은 옛 칸을 가리키면 옛 저장을 옮기는 것이 모호하다.
+                for (int other = 0; other < spots.Length; other++)
+                {
+                    if (spots[other].RegionId == spot.RegionId
+                        && (spots[other].Cell == spot.PreviousCell || (other != i && spots[other].PreviousCell == spot.PreviousCell)))
+                    {
+                        throw Invalid("채집 자리의 옛 칸이 모호하다: 자리 " + i + " = " + spot.RegionId + " " + spot.PreviousCell);
+                    }
                 }
 
                 int inRegion = 0;
@@ -926,14 +940,18 @@ namespace CatGames.CatVillage.Editor
         /// <summary>채집 자리의 표의 한 줄.</summary>
         internal sealed class SpotSpec
         {
-            public SpotSpec(string regionId, Vector2Int cell)
+            public SpotSpec(string regionId, Vector2Int cell, Vector2Int previousCell)
             {
                 RegionId = regionId;
                 Cell = cell;
+                PreviousCell = previousCell;
             }
 
             public string RegionId { get; }
             public Vector2Int Cell { get; }
+
+            /// <summary>지도를 넓히기 전(M10b S4g)의 같은 자리.</summary>
+            public Vector2Int PreviousCell { get; }
         }
     }
 }

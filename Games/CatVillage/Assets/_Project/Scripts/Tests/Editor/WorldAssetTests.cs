@@ -20,6 +20,9 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string FromHomeSpawnId = "FromHome";
         private const int RegionCount = 4;
 
+        // 가장 긴 가로 화면의 가로 ÷ 세로 (iPhone 19.5:9).
+        private const float WidestScreenAspect = 19.5f / 9f;
+
         [Test]
         public void World_ContainsVillageFarmAndHome()
         {
@@ -308,8 +311,8 @@ namespace CatGames.CatVillage.Editor.Tests
         public void FarmAndHome_AreConnectedByDoors()
         {
             // 칸 좌표는 빌더의 지도(PlaceholderRegions)에서 왼쪽 아래를 (0, 0) 으로 센 값이다.
-            var farmDoorCell = new Vector2Int(16, 2);
-            var farmOutsideCell = new Vector2Int(16, 1);
+            var farmDoorCell = new Vector2Int(22, 3);
+            var farmOutsideCell = new Vector2Int(22, 2);
             var homeDoorCell = new Vector2Int(4, 0);
 
             WorldDefinition world = LoadWorld();
@@ -337,6 +340,29 @@ namespace CatGames.CatVillage.Editor.Tests
             finally
             {
                 DestroyRegions(regions);
+            }
+        }
+
+        [TestCase(VillageId)]
+        [TestCase(FarmId)]
+        [TestCase(RanchId)]
+        public void OutdoorRegion_IsLargerThanOneScreenBothWays_SoTheCameraFollows(string regionId)
+        {
+            // 지도가 화면보다 크지 않으면 카메라가 가운데에 멈춰 고양이만 움직인다 (M10b S4g, 사용자 결정 B).
+            // 화면은 가장 긴 가로 화면(iPhone 19.5:9)으로 잰다. 세로 화면은 가로가 더 좁으니 함께 지켜진다.
+            float screenHeight = PlaceholderScenes.CameraOrthographicSize * 2f;
+            float screenWidth = screenHeight * WidestScreenAspect;
+
+            WorldDefinition world = LoadWorld();
+            Region region = Object.Instantiate(RequireRegion(world, regionId).Prefab);
+            try
+            {
+                Assert.Greater(region.WalkGrid.Width, screenWidth, regionId + " 의 가로가 한 화면보다 넓지 않다");
+                Assert.Greater(region.WalkGrid.Height, screenHeight, regionId + " 의 세로가 한 화면보다 높지 않다");
+            }
+            finally
+            {
+                Object.DestroyImmediate(region.gameObject);
             }
         }
 

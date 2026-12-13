@@ -509,9 +509,9 @@ namespace CatGames.CatVillage.Editor.Tests
         [Test]
         public void Village_FurnitureStall_IsBlockedInteractableAtDesignCell()
         {
-            var stallCell = new Vector2Int(5, 10);
-            var standCell = new Vector2Int(5, 9);
-            var wallCell = new Vector2Int(3, 10);
+            var stallCell = new Vector2Int(7, 17);
+            var standCell = new Vector2Int(7, 16);
+            var wallCell = new Vector2Int(5, 17);
 
             Region village = InstantiateRegionPrefab(VillageId);
             try

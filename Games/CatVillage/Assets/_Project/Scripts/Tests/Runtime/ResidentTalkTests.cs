@@ -54,20 +54,20 @@ namespace CatGames.CatVillage.Tests
         private const float NothingHappensSeconds = 0.3f;
 
         // Village 의 스폰 Start 와 그 위의 풀밭.
-        private readonly Vector2Int _start = new Vector2Int(5, 3);
-        private readonly Vector2Int _aboveStart = new Vector2Int(5, 6);
+        private readonly Vector2Int _start = new Vector2Int(7, 2);
+        private readonly Vector2Int _aboveStart = new Vector2Int(7, 5);
 
         // Mochi 의 아침 칸과, 거기서 세 칸 오른쪽, 닿는 두 칸.
-        private readonly Vector2Int _mochiMorning = new Vector2Int(6, 9);
-        private readonly Vector2Int _farFromMochi = new Vector2Int(9, 9);
-        private readonly Vector2Int _rightOfMochi = new Vector2Int(7, 9);
-        private readonly Vector2Int _diagonalOfMochi = new Vector2Int(7, 10);
+        private readonly Vector2Int _mochiMorning = new Vector2Int(8, 16);
+        private readonly Vector2Int _farFromMochi = new Vector2Int(11, 16);
+        private readonly Vector2Int _rightOfMochi = new Vector2Int(9, 16);
+        private readonly Vector2Int _diagonalOfMochi = new Vector2Int(9, 17);
 
         // Kkami 의 아침·저녁 칸과, 아침 칸에서 네 칸 왼쪽, 바로 왼쪽.
-        private readonly Vector2Int _kkamiMorning = new Vector2Int(20, 9);
-        private readonly Vector2Int _kkamiEvening = new Vector2Int(14, 9);
-        private readonly Vector2Int _farFromKkami = new Vector2Int(16, 9);
-        private readonly Vector2Int _leftOfKkami = new Vector2Int(19, 9);
+        private readonly Vector2Int _kkamiMorning = new Vector2Int(34, 16);
+        private readonly Vector2Int _kkamiEvening = new Vector2Int(12, 8);
+        private readonly Vector2Int _farFromKkami = new Vector2Int(30, 16);
+        private readonly Vector2Int _leftOfKkami = new Vector2Int(33, 16);
 
         [UnityTest]
         public IEnumerator RequestTalk_VisibleResident_OpensDialogueWithNameLineAndFriendship()

@@ -28,9 +28,9 @@ namespace CatGames.CatVillage.Tests
         // 첫 줄을 여러 번 살 수 있는 재화.
         private const int PlentyOfCoins = 100;
 
-        // Village 의 시작 지점 (5, 3).
-        private const int StartCellX = 5;
-        private const int StartCellY = 3;
+        // Village 의 시작 지점 (7, 2).
+        private const int StartCellX = 7;
+        private const int StartCellY = 2;
 
         private const float PositionTolerance = 0.01f;
 

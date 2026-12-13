@@ -54,7 +54,7 @@ namespace CatGames.CatVillage.Tests
         private const string ExpandedHomeFileName = "m9a-home-expanded.png";
 
         // 마을의 진열대 앞과 집의 작업대 앞. Vector2Int 는 const 가 될 수 없으므로 인스턴스의 readonly 필드로 둔다.
-        private readonly Vector2Int _besideStall = new Vector2Int(5, 9);
+        private readonly Vector2Int _besideStall = new Vector2Int(7, 16);
         private readonly Vector2Int _tableFront = new Vector2Int(2, 5);
 
         // 처음 집의 배치. 깔개는 밟는 가구라 고양이가 그 위에 선다.

@@ -56,12 +56,12 @@ namespace CatGames.CatVillage.Tests
 
         // 테스트가 쓰는 칸. Vector2Int 는 const 가 될 수 없고 테스트는 static 필드를 두지 않으므로 인스턴스의 readonly 필드로 둔다.
         // Village 의 스폰 Start.
-        private readonly Vector2Int _start = new Vector2Int(5, 3);
+        private readonly Vector2Int _start = new Vector2Int(7, 2);
 
         // Farm 의 흙 둘 (S1, S2) 과 둘에 닿는 풀밭 (N).
-        private readonly Vector2Int _firstSoil = new Vector2Int(3, 7);
-        private readonly Vector2Int _secondSoil = new Vector2Int(4, 7);
-        private readonly Vector2Int _besideSoils = new Vector2Int(4, 6);
+        private readonly Vector2Int _firstSoil = new Vector2Int(5, 10);
+        private readonly Vector2Int _secondSoil = new Vector2Int(6, 10);
+        private readonly Vector2Int _besideSoils = new Vector2Int(6, 9);
 
         [UnityTest]
         public IEnumerator Capture_SeasonScreens_SavesWhenRequested()

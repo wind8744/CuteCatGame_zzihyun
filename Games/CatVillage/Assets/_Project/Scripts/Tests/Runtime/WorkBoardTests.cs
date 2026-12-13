@@ -55,7 +55,7 @@ namespace CatGames.CatVillage.Tests
         private readonly Vector2Int _board = new Vector2Int(4, 6);
         private readonly Vector2Int _boardFront = new Vector2Int(4, 5);
         private readonly Vector2Int _homeDoor = new Vector2Int(4, 1);
-        private readonly Vector2Int _soil = new Vector2Int(3, 7);
+        private readonly Vector2Int _soil = new Vector2Int(5, 10);
 
         [UnityTest]
         public IEnumerator Board_Requested_OpensWindowAndStopsClock()

@@ -29,11 +29,11 @@ namespace CatGames.CatVillage.Tests
         // 심는 밭의 수확 수 (빈 밭).
         private const int NothingHarvested = 0;
 
-        // Farm 의 흙 (3, 7) 과, 그 흙에 닿는 풀밭 (2, 6).
-        private const int SoilCellX = 3;
-        private const int SoilCellY = 7;
-        private const int BesideSoilCellX = 2;
-        private const int BesideSoilCellY = 6;
+        // Farm 의 흙 (5, 10) 과, 그 흙에 닿는 풀밭 (4, 9).
+        private const int SoilCellX = 5;
+        private const int SoilCellY = 10;
+        private const int BesideSoilCellX = 4;
+        private const int BesideSoilCellY = 9;
 
         // 함께 닿아 있는 두 손가락의 터치 id. 서로 달라야 한다.
         private const int FirstFingerId = 1;

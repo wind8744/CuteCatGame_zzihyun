@@ -27,22 +27,22 @@ namespace CatGames.CatVillage.Tests
         private const float MeasuredFrameSeconds = 0.016f;
 
         // 야생의 칸: 참새 (날 2) 와 수달 (날 3). 둘 다 Village 다.
-        private readonly Vector2Int _sparrowCell = new Vector2Int(21, 5);
-        private readonly Vector2Int _otterCell = new Vector2Int(10, 8);
+        private readonly Vector2Int _sparrowCell = new Vector2Int(29, 15);
+        private readonly Vector2Int _otterCell = new Vector2Int(16, 17);
 
-        // 참새의 이웃, 수달의 이웃, 수달의 이웃이면서 연못의 물 (11, 9) 에 닿는 물가.
-        private readonly Vector2Int _besideSparrow = new Vector2Int(20, 5);
-        private readonly Vector2Int _besideOtter = new Vector2Int(9, 8);
-        private readonly Vector2Int _shore = new Vector2Int(10, 9);
-        private readonly Vector2Int _water = new Vector2Int(11, 9);
+        // 참새의 이웃, 수달의 이웃, 수달의 이웃이면서 연못의 물 (17, 16) 에 닿는 물가.
+        private readonly Vector2Int _besideSparrow = new Vector2Int(28, 15);
+        private readonly Vector2Int _besideOtter = new Vector2Int(15, 17);
+        private readonly Vector2Int _shore = new Vector2Int(16, 16);
+        private readonly Vector2Int _water = new Vector2Int(17, 16);
 
         // 참새에게서 먼 풀밭과, 걷기 시작하려고 누르는 먼 칸.
-        private readonly Vector2Int _farFromSparrow = new Vector2Int(14, 6);
-        private readonly Vector2Int _farAway = new Vector2Int(6, 6);
+        private readonly Vector2Int _farFromSparrow = new Vector2Int(22, 13);
+        private readonly Vector2Int _farAway = new Vector2Int(14, 13);
 
-        // 참새의 칸을 지나는 곧은 길의 두 끝 (x = 21, y 3 ~ 8).
-        private readonly Vector2Int _belowSparrow = new Vector2Int(21, 3);
-        private readonly Vector2Int _aboveSparrow = new Vector2Int(21, 8);
+        // 참새의 칸을 지나는 곧은 길의 두 끝 (x = 29, y 13 ~ 18).
+        private readonly Vector2Int _belowSparrow = new Vector2Int(29, 13);
+        private readonly Vector2Int _aboveSparrow = new Vector2Int(29, 18);
 
         [UnityTest]
         public IEnumerator Tap_WhileFishing_PullsAndLeavesThePetAlone()
@@ -215,10 +215,10 @@ namespace CatGames.CatVillage.Tests
                 new GridPathfinder().TryFindPath(region.WalkGrid, _belowSparrow, _aboveSparrow, path), "참새의 칸 너머로 가는 길이 없다");
             var expected = new List<Vector2Int>
             {
-                new Vector2Int(21, 4),
+                new Vector2Int(29, 14),
                 _sparrowCell,
-                new Vector2Int(21, 6),
-                new Vector2Int(21, 7),
+                new Vector2Int(29, 16),
+                new Vector2Int(29, 17),
                 _aboveSparrow,
             };
             CollectionAssert.AreEqual(expected, path, "길이 참새의 칸을 지나는 곧은 길이 아니다");

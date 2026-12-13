@@ -48,27 +48,27 @@ namespace CatGames.CatVillage.Tests
         // 자리를 비운 하루를 넘긴 뒤의 날짜.
         private const int DayAfterOneAwayDay = 2;
 
-        // Village 의 시작 지점 (5, 3).
-        private const int StartCellX = 5;
-        private const int StartCellY = 3;
+        // Village 의 시작 지점 (7, 2).
+        private const int StartCellX = 7;
+        private const int StartCellY = 2;
 
-        // Village 의 가게 좌판 (3, 8) 과, 시작 지점에서 좌판을 탭했을 때 서는 길 위의 칸 (3, 7).
-        private const int StallCellX = 3;
-        private const int StallCellY = 8;
-        private const int BesideStallCellX = 3;
-        private const int BesideStallCellY = 7;
+        // Village 의 가게 좌판 (5, 13) 과, 좌판을 탭했을 때 서는 그 아래 칸 (5, 12).
+        private const int StallCellX = 5;
+        private const int StallCellY = 13;
+        private const int BesideStallCellX = 5;
+        private const int BesideStallCellY = 12;
 
-        // Village 의 풀밭 (2, 4). 시작 지점에서 보면 가게 창의 왼쪽 밖에 찍히고 핫바, 안내, 시계에도 걸리지 않는다.
-        private const int OutsideWindowCellX = 2;
-        private const int OutsideWindowCellY = 4;
+        // Village 의 풀밭 (4, 3). 시작 지점에서 보면 가게 창의 왼쪽 밖에 찍히고 핫바, 안내, 시계에도 걸리지 않는다.
+        private const int OutsideWindowCellX = 4;
+        private const int OutsideWindowCellY = 3;
 
-        // Farm 의 집 문 앞 (16, 1), 출하 상자 (18, 3), 문 앞에서 상자를 탭했을 때 서는 칸 (18, 2).
-        private const int FromHomeCellX = 16;
-        private const int FromHomeCellY = 1;
-        private const int BinCellX = 18;
-        private const int BinCellY = 3;
-        private const int BesideBinCellX = 18;
-        private const int BesideBinCellY = 2;
+        // Farm 의 집 문 앞 (22, 2), 출하 상자 (24, 4), 문 앞에서 상자를 탭했을 때 서는 칸 (24, 3).
+        private const int FromHomeCellX = 22;
+        private const int FromHomeCellY = 2;
+        private const int BinCellX = 24;
+        private const int BinCellY = 4;
+        private const int BesideBinCellX = 24;
+        private const int BesideBinCellY = 3;
 
         // 화면의 가운데 (화면 크기에 대한 비율).
         private const float ScreenCenter = 0.5f;

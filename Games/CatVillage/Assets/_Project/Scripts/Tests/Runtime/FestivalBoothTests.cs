@@ -52,8 +52,8 @@ namespace CatGames.CatVillage.Tests
         private const int ExpectedNoticeCount = 2;
 
         // 부스에서 떨어진 길 위의 칸, 부스의 대각 칸 (닿는 거리지만 앞 칸은 아니다).
-        private readonly Vector2Int _roadCell = new Vector2Int(15, 9);
-        private readonly Vector2Int _diagonalCell = new Vector2Int(18, 9);
+        private readonly Vector2Int _roadCell = new Vector2Int(29, 16);
+        private readonly Vector2Int _diagonalCell = new Vector2Int(32, 16);
 
         // 버스에서 받은 축제의 안내.
         private readonly List<FestivalNotice> _notices = new List<FestivalNotice>();

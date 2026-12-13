@@ -52,7 +52,7 @@ namespace CatGames.CatVillage.Tests
 
             // 문 바로 아래 칸에 선다. 나오자마자 문을 다시 밟지 않는다.
             AssertAtSpawn(FromHomeSpawnId);
-            Assert.AreEqual(new Vector2Int(16, 1), PlayerCell);
+            Assert.AreEqual(new Vector2Int(22, 2), PlayerCell);
             Assert.IsFalse(World.CurrentRegion.TryGetPortalAt(PlayerCell, out RegionPortal _), "나온 자리에 포털이 있다");
         }
 

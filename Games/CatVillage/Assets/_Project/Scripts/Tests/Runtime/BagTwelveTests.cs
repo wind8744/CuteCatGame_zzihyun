@@ -68,7 +68,7 @@ namespace CatGames.CatVillage.Tests
         private const int LegacySlotCount = 8;
         private const int CarriedProduceCount = 3;
 
-        private readonly Vector2Int _start = new Vector2Int(5, 3);
+        private readonly Vector2Int _start = new Vector2Int(7, 2);
 
         [UnityTest]
         public IEnumerator Start_NewGame_PutsRodInLastSlotAndKeepsFirstFour()

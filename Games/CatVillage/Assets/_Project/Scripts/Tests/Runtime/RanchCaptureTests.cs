@@ -49,10 +49,10 @@ namespace CatGames.CatVillage.Tests
         private const string RanchFileName = "m7a-ranch.png";
 
         // 테스트가 쓰는 칸. Vector2Int 는 const 가 될 수 없고 테스트는 static 필드를 두지 않으므로 인스턴스의 readonly 필드로 둔다.
-        // Farm 의 큰길 동쪽 끝의 문과 그 앞. Ranch 의 길 위의 칸 (지도가 화면보다 좁아 어디에 서도 전부 보인다).
-        private readonly Vector2Int _gate = new Vector2Int(19, 5);
-        private readonly Vector2Int _besideGate = new Vector2Int(18, 5);
-        private readonly Vector2Int _ranchRoad = new Vector2Int(5, 5);
+        // Farm 의 큰길 동쪽 끝의 문과 그 앞. Ranch 의 길 위의 칸.
+        private readonly Vector2Int _gate = new Vector2Int(29, 8);
+        private readonly Vector2Int _besideGate = new Vector2Int(28, 8);
+        private readonly Vector2Int _ranchRoad = new Vector2Int(5, 7);
 
         [UnityTest]
         public IEnumerator Capture_QuestBoard_SavesShot()

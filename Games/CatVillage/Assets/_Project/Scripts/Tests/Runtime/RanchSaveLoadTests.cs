@@ -38,9 +38,9 @@ namespace CatGames.CatVillage.Tests
         private const string CollectedOneLine = "Collected: 1";
 
         // 목장의 스폰 FromFarm. Farm 의 큰길과 그 동쪽 끝의 문. Vector2Int 는 const 가 될 수 없으므로 인스턴스의 readonly 필드로 둔다.
-        private readonly Vector2Int _ranchSpawn = new Vector2Int(1, 5);
-        private readonly Vector2Int _farmRoad = new Vector2Int(15, 5);
-        private readonly Vector2Int _gate = new Vector2Int(19, 5);
+        private readonly Vector2Int _ranchSpawn = new Vector2Int(1, 7);
+        private readonly Vector2Int _farmRoad = new Vector2Int(25, 8);
+        private readonly Vector2Int _gate = new Vector2Int(29, 8);
 
         [UnityTest]
         public IEnumerator NewGame_Save_WritesRanchSectionGolden()

@@ -69,8 +69,8 @@ namespace CatGames.CatVillage.Tests
         // 시계가 멈춰 있는지 볼 때 한 번에 흘려 보는 실제 시간 (초). 흐른다면 게임 2시간이다.
         private const float LongAdvanceSeconds = 60f;
 
-        // 마을의 진열대 앞 (진열대는 그 위의 벽 (5, 10) 이다), 집의 열린 바닥.
-        private readonly Vector2Int _besideStall = new Vector2Int(5, 9);
+        // 마을의 진열대 앞 (진열대는 그 위의 벽 (7, 17) 이다), 집의 열린 바닥.
+        private readonly Vector2Int _besideStall = new Vector2Int(7, 16);
         private readonly Vector2Int _homeFloor = new Vector2Int(4, 3);
 
         [UnityTest]

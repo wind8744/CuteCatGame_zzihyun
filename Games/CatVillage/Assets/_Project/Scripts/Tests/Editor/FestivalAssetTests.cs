@@ -90,19 +90,19 @@ namespace CatGames.CatVillage.Editor.Tests
         private const int BaseFurnitureCellCount = 8;
         private const int IconSize = 16;
 
-        // 마을의 걷는 칸의 수. 부스를 놓기 전(M9c)에 잰 값이다 (S0 의 M3). 부스는 원래 벽이던 칸이라 이 수가 그대로다.
-        private const int VillageWalkableCount = 227;
+        // 마을의 걷는 칸의 수. 지도를 넓힌 뒤(M10b S4g)에 잰 값이다. 부스는 원래 벽이던 칸이라 이 수가 부스와 상관없다.
+        private const int VillageWalkableCount = 690;
 
         // 부스의 칸과 그 앞의 서는 칸. 칸 좌표는 빌더의 지도에서 왼쪽 아래를 (0, 0) 으로 센 값이다.
-        private const int BoothCellX = 19;
-        private const int BoothCellY = 10;
-        private const int FrontCellY = 9;
+        private const int BoothCellX = 33;
+        private const int BoothCellY = 17;
+        private const int FrontCellY = 16;
 
-        // 부스가 박힌 오른쪽 집: x 17~20, y 10~11.
-        private const int HouseMinX = 17;
-        private const int HouseMaxX = 20;
-        private const int HouseMinY = 10;
-        private const int HouseMaxY = 11;
+        // 부스가 박힌 오른쪽 집: x 31~34, y 17~18.
+        private const int HouseMinX = 31;
+        private const int HouseMaxX = 34;
+        private const int HouseMinY = 17;
+        private const int HouseMaxY = 18;
 
         // PlayerController 와 같은 값: 막힌 칸을 탭했을 때 걸을 수 있는 칸을 찾는 최대 거리 (칸).
         private const int MaxSnapRadius = 4;
@@ -693,7 +693,7 @@ namespace CatGames.CatVillage.Editor.Tests
         {
             Vector2Int boothCell = BoothCell();
             var frontCell = new Vector2Int(BoothCellX, FrontCellY);
-            Vector2Int[] starts = { new Vector2Int(5, 3), new Vector2Int(22, 7), new Vector2Int(19, 2) };
+            Vector2Int[] starts = { new Vector2Int(7, 2), new Vector2Int(37, 10), new Vector2Int(33, 2) };
 
             Region village = InstantiateRegionPrefab(VillageName);
             try

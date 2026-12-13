@@ -47,8 +47,8 @@ namespace CatGames.CatVillage.Tests
 
         // 부스에서 두 칸 아래의 길 (부스의 칸이 화면에 보이는 자리), 그리고 부스 앞에서 걸어갈 수 있는 풀밭.
         // Vector2Int 는 const 가 될 수 없으므로 인스턴스의 readonly 필드로 둔다.
-        private readonly Vector2Int _roadCell = new Vector2Int(19, 7);
-        private readonly Vector2Int _grassCell = new Vector2Int(21, 10);
+        private readonly Vector2Int _roadCell = new Vector2Int(33, 14);
+        private readonly Vector2Int _grassCell = new Vector2Int(35, 17);
 
         private Touchscreen _touchscreen;
         private InputSettings.BackgroundBehavior _previousBackgroundBehavior;

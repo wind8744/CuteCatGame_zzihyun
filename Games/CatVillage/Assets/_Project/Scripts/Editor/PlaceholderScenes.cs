@@ -38,7 +38,7 @@ namespace CatGames.CatVillage.Editor
         /// 게임 카메라의 반 높이 (칸). 화면 세로에 7.5 칸이 보인다. 고양이를 0.6 칸으로 줄이며 함께 당겼다 (사용자 결정 F, M10b S4e. 전에는 5.5).
         /// 이보다 작은 방은 CameraFollow 가 가운데에 고정한다.
         /// </summary>
-        private const float CameraOrthographicSize = 3.75f;
+        internal const float CameraOrthographicSize = 3.75f;
         private const int FaderSortingOrder = 100;
 
         // 핫바 (캔버스 단위). 칸은 한 변 120, 칸 사이 틈 8 이고 판은 칸 줄보다 사방으로 12 크다.

@@ -34,17 +34,17 @@ namespace CatGames.CatVillage.Tests
         // 심는 밭의 수확 수 (빈 밭).
         private const int NothingHarvested = 0;
 
-        // Farm 의 흙 (3, 7) 과, 그 흙에 닿는 풀밭 (2, 6).
-        private const int SoilCellX = 3;
-        private const int SoilCellY = 7;
-        private const int BesideSoilCellX = 2;
-        private const int BesideSoilCellY = 6;
+        // Farm 의 흙 (5, 10) 과, 그 흙에 닿는 풀밭 (4, 9).
+        private const int SoilCellX = 5;
+        private const int SoilCellY = 10;
+        private const int BesideSoilCellX = 4;
+        private const int BesideSoilCellY = 9;
 
-        // Village 의 흙 (9, 3). 시작 지점 (5, 3) 에서 가는 가장 짧은 길은 전부 (8, 2) 를 지나고, 그 칸이 길에서 처음으로 흙에 닿는 칸이다.
-        private const int VillageSoilCellX = 9;
-        private const int VillageSoilCellY = 3;
-        private const int VillageStandCellX = 8;
-        private const int VillageStandCellY = 2;
+        // Village 의 흙 (16, 4) 과, 그 흙까지 가는 길(길찾기의 정해진 순서)에서 처음으로 흙에 닿는 칸 (15, 3).
+        private const int VillageSoilCellX = 16;
+        private const int VillageSoilCellY = 4;
+        private const int VillageStandCellX = 15;
+        private const int VillageStandCellY = 3;
 
         // 두 칸의 중심 사이에서 틈이 놓인 자리 (한가운데).
         private const float GapMidpoint = 0.5f;

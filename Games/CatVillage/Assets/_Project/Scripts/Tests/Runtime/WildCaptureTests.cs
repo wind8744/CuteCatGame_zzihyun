@@ -55,17 +55,17 @@ namespace CatGames.CatVillage.Tests
 
         // 테스트가 쓰는 칸. Vector2Int 는 const 가 될 수 없고 테스트는 static 필드를 두지 않으므로 인스턴스의 readonly 필드로 둔다.
         // Farm: 물가(풀)와 물의 가장자리, 흙 둘과 둘에 닿는 풀밭.
-        private readonly Vector2Int _shore = new Vector2Int(14, 6);
-        private readonly Vector2Int _waterEdge = new Vector2Int(14, 7);
-        private readonly Vector2Int _firstSoil = new Vector2Int(3, 7);
-        private readonly Vector2Int _secondSoil = new Vector2Int(4, 7);
-        private readonly Vector2Int _besideSoils = new Vector2Int(4, 6);
+        private readonly Vector2Int _shore = new Vector2Int(19, 10);
+        private readonly Vector2Int _waterEdge = new Vector2Int(19, 11);
+        private readonly Vector2Int _firstSoil = new Vector2Int(5, 10);
+        private readonly Vector2Int _secondSoil = new Vector2Int(6, 10);
+        private readonly Vector2Int _besideSoils = new Vector2Int(6, 9);
 
         // Village: 자리 0 과 그 옆 (화면에 자리 0, 1, 2 가 든다), 자리 1, 가장 아랫줄의 자리 3 과 그 옆 (화면에 자리 2, 3 과 핫바가 든다).
-        private readonly Vector2Int _spotZero = new Vector2Int(1, 11);
-        private readonly Vector2Int _besideSpotZero = new Vector2Int(2, 11);
-        private readonly Vector2Int _spotOne = new Vector2Int(10, 12);
-        private readonly Vector2Int _besideSpotThree = new Vector2Int(21, 2);
+        private readonly Vector2Int _spotZero = new Vector2Int(2, 19);
+        private readonly Vector2Int _besideSpotZero = new Vector2Int(3, 19);
+        private readonly Vector2Int _spotOne = new Vector2Int(21, 19);
+        private readonly Vector2Int _besideSpotThree = new Vector2Int(30, 6);
 
         [UnityTest]
         public IEnumerator Capture_FishingBite_SavesShot()

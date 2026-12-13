@@ -92,12 +92,12 @@ namespace CatGames.CatVillage.Tests
         private const int Dry = 0;
 
         // Farm 의 흙 둘 (S1, S2) 과 둘에 닿는 풀밭 (N). Vector2Int 는 const 가 될 수 없으므로 인스턴스의 readonly 필드로 둔다.
-        private readonly Vector2Int _firstSoil = new Vector2Int(3, 7);
-        private readonly Vector2Int _secondSoil = new Vector2Int(4, 7);
-        private readonly Vector2Int _besideSoils = new Vector2Int(4, 6);
+        private readonly Vector2Int _firstSoil = new Vector2Int(5, 10);
+        private readonly Vector2Int _secondSoil = new Vector2Int(6, 10);
+        private readonly Vector2Int _besideSoils = new Vector2Int(6, 9);
 
         // Village 의 스폰 Start 와 풀 (G).
-        private readonly Vector2Int _start = new Vector2Int(5, 3);
+        private readonly Vector2Int _start = new Vector2Int(7, 2);
         private readonly Vector2Int _grass = new Vector2Int(1, 1);
 
         [UnityTest]

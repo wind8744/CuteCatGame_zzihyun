@@ -59,9 +59,10 @@ namespace CatGames.CatVillage.Editor
         private const float MilkScale = 0.4f;
         private const float MinProductScale = 0.2f;
 
-        // 탭해야 하는 칸의 줄. 그 아래는 핫바의 판에, 그 위는 시계의 판에 가린다.
+        // 탭해야 하는 칸의 줄. 카메라는 지도 끝에서 멈추므로 지도의 아래 끝 세 줄은 핫바의 판에, 위 끝 두 줄은 시계의 판에 가린다.
+        // 지도가 화면보다 커서(M10b S4g) 가운데의 줄은 카메라가 따라와 가리지 않는다.
         private const int MinRanchCellY = 3;
-        private const int MaxRanchCellY = 8;
+        private const int TopCoveredRows = 2;
 
         // 동물과 산출물의 칸이 포털에서 떨어져 있어야 하는 칸 수 (가로·세로 칸 차이 가운데 큰 쪽). 주민의 것과 같다.
         private const int MinPortalDistance = 2;
@@ -134,9 +135,9 @@ namespace CatGames.CatVillage.Editor
         {
             return new[]
             {
-                new SpotSpec(ChickenId, new Vector2Int(3, 7), new Vector2Int(3, 6)),
-                new SpotSpec(ChickenId, new Vector2Int(6, 7), new Vector2Int(6, 6)),
-                new SpotSpec(CowId, new Vector2Int(12, 6), new Vector2Int(12, 5)),
+                new SpotSpec(ChickenId, new Vector2Int(5, 10), new Vector2Int(5, 9)),
+                new SpotSpec(ChickenId, new Vector2Int(8, 10), new Vector2Int(8, 9)),
+                new SpotSpec(CowId, new Vector2Int(17, 9), new Vector2Int(17, 8)),
             };
         }
 
@@ -468,10 +469,11 @@ namespace CatGames.CatVillage.Editor
                 throw Invalid(label + "이 다른 자리의 칸과 겹친다: " + cell);
             }
 
-            if (cell.y < MinRanchCellY || cell.y > MaxRanchCellY)
+            int maxCellY = ranch.Rows.Length - 1 - TopCoveredRows;
+            if (cell.y < MinRanchCellY || cell.y > maxCellY)
             {
                 throw Invalid(
-                    label + "이 UI 에 가리는 줄에 있다 (y 는 " + MinRanchCellY + " 이상 " + MaxRanchCellY + " 이하): " + cell);
+                    label + "이 UI 에 가리는 줄에 있다 (y 는 " + MinRanchCellY + " 이상 " + maxCellY + " 이하): " + cell);
             }
 
             for (int i = 0; i < portals.Count; i++)

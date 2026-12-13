@@ -190,7 +190,7 @@ namespace CatGames.CatVillage.Gameplay
 
             // 새 밭에 읽은 뒤 끝에서 바꿔 끼운다. 코덱이 넣는 도중에 던져도 지금 밭은 건드려지지 않는다.
             FarmField restored = CreateField();
-            int adjusted = FarmSaveCodec.Restore(data, restored);
+            int adjusted = FarmSaveCodec.Restore(data, restored, _worldDefinition.TryGetMovedSoil);
             _field = restored;
 
             // 지도나 작물이 바뀌면 정상 저장도 벗어난다. 던지지 않고 건너뛰거나 고쳐 읽는다.

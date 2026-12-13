@@ -34,8 +34,8 @@ namespace CatGames.CatVillage.Tests
         private const float CameraHalfHeight = 3.75f;
 
         // Village 의 스폰 Start 와 그 위의 풀밭.
-        private readonly Vector2Int _start = new Vector2Int(5, 3);
-        private readonly Vector2Int _aboveStart = new Vector2Int(5, 6);
+        private readonly Vector2Int _start = new Vector2Int(7, 2);
+        private readonly Vector2Int _aboveStart = new Vector2Int(7, 5);
 
         private CatAnimator PlayerCat => Player.GetComponent<CatAnimator>();
 

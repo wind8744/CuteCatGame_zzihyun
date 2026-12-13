@@ -47,8 +47,8 @@ namespace CatGames.CatVillage.Tests
         private const string NoticeFileName = "m9b-notice.png";
 
         // Village 의 참새의 칸과 그 서쪽 이웃. Vector2Int 는 const 가 될 수 없으므로 인스턴스의 readonly 필드로 둔다.
-        private readonly Vector2Int _sparrowCell = new Vector2Int(21, 5);
-        private readonly Vector2Int _besideSparrow = new Vector2Int(20, 5);
+        private readonly Vector2Int _sparrowCell = new Vector2Int(29, 15);
+        private readonly Vector2Int _besideSparrow = new Vector2Int(28, 15);
 
         // 빈 집에서 친구 셋이 앉는 칸 (후보의 첫 셋, 번호 순서)과 그 옆의 고양이의 칸.
         private readonly Vector2Int _firstSpot = new Vector2Int(7, 1);
@@ -62,10 +62,10 @@ namespace CatGames.CatVillage.Tests
         private readonly Vector2Int _rugCell = new Vector2Int(4, 3);
         private readonly Vector2Int _plantPotCell = new Vector2Int(6, 4);
 
-        // Farm 의 풀밭 한 줄 (y = 5): 고양이가 서는 칸, 걸어가는 칸, 동반이 뒤따라 서는 칸.
-        private readonly Vector2Int _farmCat = new Vector2Int(6, 5);
-        private readonly Vector2Int _farmWalkEnd = new Vector2Int(9, 5);
-        private readonly Vector2Int _farmBehindWalkEnd = new Vector2Int(8, 5);
+        // Farm 의 큰길 한 줄 (y = 8): 고양이가 서는 칸, 걸어가는 칸, 동반이 뒤따라 서는 칸.
+        private readonly Vector2Int _farmCat = new Vector2Int(6, 8);
+        private readonly Vector2Int _farmWalkEnd = new Vector2Int(9, 8);
+        private readonly Vector2Int _farmBehindWalkEnd = new Vector2Int(8, 8);
 
         // 집의 가운데와, 불러왔을 때 동반이 놓이는 그 서쪽 칸.
         private readonly Vector2Int _homeCenter = new Vector2Int(4, 3);

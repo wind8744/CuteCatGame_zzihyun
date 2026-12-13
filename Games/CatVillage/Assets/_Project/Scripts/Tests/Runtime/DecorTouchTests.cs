@@ -42,10 +42,10 @@ namespace CatGames.CatVillage.Tests
         private readonly Vector2Int _rightOfCenter = new Vector2Int(4, 3);
         private readonly Vector2Int _leftOfCenter = new Vector2Int(2, 3);
 
-        // 마을의 진열대(막힌 칸), 그 앞에 서는 칸, 거기서 두 칸 아래의 큰길.
-        private readonly Vector2Int _stall = new Vector2Int(5, 10);
-        private readonly Vector2Int _besideStall = new Vector2Int(5, 9);
-        private readonly Vector2Int _road = new Vector2Int(5, 7);
+        // 마을의 진열대(막힌 칸), 그 앞에 서는 칸, 거기서 두 칸 아래의 길.
+        private readonly Vector2Int _stall = new Vector2Int(7, 17);
+        private readonly Vector2Int _besideStall = new Vector2Int(7, 16);
+        private readonly Vector2Int _road = new Vector2Int(7, 14);
 
         // 집의 문 앞(FromFarm), 작업대(막힌 칸), 작업대 앞에 서는 칸.
         private readonly Vector2Int _entry = new Vector2Int(4, 1);

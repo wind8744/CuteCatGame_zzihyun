@@ -72,18 +72,18 @@ namespace CatGames.CatVillage.Tests
 
         // 테스트가 쓰는 칸. Vector2Int 는 const 가 될 수 없고 테스트는 static 필드를 두지 않으므로 인스턴스의 readonly 필드로 둔다.
         // Village: 스폰 Start, 그 위의 두 칸, 채집 자리 0, 10:00 의 Mochi 가 선 칸, 큰길의 왼쪽과 오른쪽.
-        private readonly Vector2Int _villageStart = new Vector2Int(5, 3);
-        private readonly Vector2Int _nearStart = new Vector2Int(5, 5);
-        private readonly Vector2Int _farFromStart = new Vector2Int(5, 9);
-        private readonly Vector2Int _spotZero = new Vector2Int(1, 11);
-        private readonly Vector2Int _mochiAtTen = new Vector2Int(8, 11);
-        private readonly Vector2Int _roadWest = new Vector2Int(2, 7);
-        private readonly Vector2Int _roadEast = new Vector2Int(20, 7);
+        private readonly Vector2Int _villageStart = new Vector2Int(7, 2);
+        private readonly Vector2Int _nearStart = new Vector2Int(7, 4);
+        private readonly Vector2Int _farFromStart = new Vector2Int(7, 8);
+        private readonly Vector2Int _spotZero = new Vector2Int(2, 19);
+        private readonly Vector2Int _mochiAtTen = new Vector2Int(13, 17);
+        private readonly Vector2Int _roadWest = new Vector2Int(2, 10);
+        private readonly Vector2Int _roadEast = new Vector2Int(30, 10);
 
         // Farm: 밭의 흙 칸, 물가(풀)와 물의 가장자리.
-        private readonly Vector2Int _soil = new Vector2Int(3, 7);
-        private readonly Vector2Int _shore = new Vector2Int(14, 6);
-        private readonly Vector2Int _waterEdge = new Vector2Int(14, 7);
+        private readonly Vector2Int _soil = new Vector2Int(5, 10);
+        private readonly Vector2Int _shore = new Vector2Int(19, 10);
+        private readonly Vector2Int _waterEdge = new Vector2Int(19, 11);
 
         // 재는 길의 경유지. 테스트마다 새 인스턴스라 다른 테스트와 섞이지 않는다.
         private readonly List<Vector3> _measurePath = new List<Vector3>();

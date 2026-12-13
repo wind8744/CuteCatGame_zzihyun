@@ -49,7 +49,7 @@ namespace CatGames.CatVillage.Tests
         private const string ClockMarkPrefix = "Clock ";
 
         // Village 의 스폰 Start, Home 의 침대 옆 (스폰 BedSide).
-        private readonly Vector2Int _villageStart = new Vector2Int(5, 3);
+        private readonly Vector2Int _villageStart = new Vector2Int(7, 2);
         private readonly Vector2Int _bedSide = new Vector2Int(1, 4);
 
         [UnityTest]

@@ -37,9 +37,9 @@ namespace CatGames.CatVillage.Tests
         private const int Dry = 0;
         private const int Watered = 1;
 
-        // Farm 의 흙은 x 3..8, y 7..9 다. 세 칸을 심고 그 왼쪽 풀밭에 선다.
-        private const int SoilLeftX = 3;
-        private const int SoilY = 8;
+        // Farm 의 흙은 x 5..10, y 10..12 다. 세 칸을 심고 그 왼쪽 풀밭에 선다.
+        private const int SoilLeftX = 5;
+        private const int SoilY = 11;
 
         // 타이틀 씬에는 CameraFollow 가 없어 PlayModeTestHelpers.Capture 를 쓸 수 없다. 같은 방식으로 직접 찍는다.
         private const float CaptureCanvasDistance = 1f;
@@ -53,10 +53,10 @@ namespace CatGames.CatVillage.Tests
         private const string AlmanacNeighborsFileName = "m10a-ko-almanac-neighbors.png";
 
         // Village 의 아침 장면: 세 마리가 한 화면에 드는 칸 (ResidentCaptureTests 와 같다).
-        private readonly Vector2Int _morningView = new Vector2Int(12, 11);
+        private readonly Vector2Int _morningView = new Vector2Int(33, 15);
 
         // Farm 에서 심은 흙의 왼쪽 풀밭.
-        private readonly Vector2Int _besideSoil = new Vector2Int(2, 6);
+        private readonly Vector2Int _besideSoil = new Vector2Int(4, 9);
 
         // 집의 바닥 (AlmanacCaptureTests 와 같다).
         private readonly Vector2Int _homeFloor = new Vector2Int(4, 3);

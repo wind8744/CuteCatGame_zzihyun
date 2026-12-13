@@ -36,14 +36,15 @@ namespace CatGames.CatVillage.Tests
         private const string VillageEveningFileName = "m5-village-evening.png";
 
         // Village 의 스폰 Start.
-        private readonly Vector2Int _start = new Vector2Int(5, 3);
+        private readonly Vector2Int _start = new Vector2Int(7, 2);
 
-        // 아침의 세 마리 (6, 9), (18, 9), (20, 9) 가 한 화면에 드는 칸과, 저녁의 세 마리 (12, 10), (21, 11), (14, 9) 가 드는 칸.
-        private readonly Vector2Int _morningView = new Vector2Int(12, 11);
-        private readonly Vector2Int _eveningView = new Vector2Int(16, 10);
+        // 아침의 Nabi·Kkami (32, 16), (34, 16) 가 한 화면에 드는 칸과, 저녁의 Mochi·Kkami (12, 12), (12, 8) 가 드는 칸.
+        // 지도를 넓힌 뒤(M10b S4g)로는 세 마리가 한 화면에 들지 않는다.
+        private readonly Vector2Int _morningView = new Vector2Int(33, 15);
+        private readonly Vector2Int _eveningView = new Vector2Int(12, 11);
 
-        // Mochi 의 아침 칸 (6, 9) 의 오른쪽. 선물을 건넬 때 서는 칸이다.
-        private readonly Vector2Int _rightOfMochi = new Vector2Int(7, 9);
+        // Mochi 의 아침 칸 (8, 16) 의 오른쪽. 선물을 건넬 때 서는 칸이다.
+        private readonly Vector2Int _rightOfMochi = new Vector2Int(9, 16);
 
         [UnityTest]
         public IEnumerator Capture_ResidentScreens_SavesWhenRequested()

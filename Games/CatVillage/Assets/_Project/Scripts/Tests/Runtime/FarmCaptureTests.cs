@@ -54,11 +54,11 @@ namespace CatGames.CatVillage.Tests
         private const int Dry = 0;
         private const int Watered = 1;
 
-        // Farm 의 흙은 x 3..8, y 7..9 다. 왼쪽 끝의 x 와 세 줄의 y.
-        private const int SoilLeftX = 3;
-        private const int TopRowY = 9;
-        private const int MiddleRowY = 8;
-        private const int BottomRowY = 7;
+        // Farm 의 흙은 x 5..10, y 10..12 다. 왼쪽 끝의 x 와 세 줄의 y.
+        private const int SoilLeftX = 5;
+        private const int TopRowY = 12;
+        private const int MiddleRowY = 11;
+        private const int BottomRowY = 10;
 
         private const int NoonMinute = 720;
         private const int NightMinute = 1380;
@@ -81,12 +81,12 @@ namespace CatGames.CatVillage.Tests
         private readonly Vector2Int _matureSoil = new Vector2Int(SoilLeftX, BottomRowY);
 
         // 그 칸에 닿는 Farm 의 풀밭. 고양이가 여기 서면 어느 흙도 가리지 않는다.
-        private readonly Vector2Int _besideSoil = new Vector2Int(2, 6);
+        private readonly Vector2Int _besideSoil = new Vector2Int(4, 9);
 
         // Village 의 흙 두 칸과, 그 아래의 풀밭.
-        private readonly Vector2Int _villageSoil = new Vector2Int(9, 3);
-        private readonly Vector2Int _secondVillageSoil = new Vector2Int(10, 3);
-        private readonly Vector2Int _besideVillageSoil = new Vector2Int(9, 2);
+        private readonly Vector2Int _villageSoil = new Vector2Int(16, 4);
+        private readonly Vector2Int _secondVillageSoil = new Vector2Int(17, 4);
+        private readonly Vector2Int _besideVillageSoil = new Vector2Int(16, 3);
 
         // Home 의 들어오는 자리. 나가는 문 바로 위다.
         private readonly Vector2Int _homeEntry = new Vector2Int(4, 1);

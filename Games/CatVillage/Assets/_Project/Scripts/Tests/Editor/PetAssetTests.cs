@@ -201,7 +201,7 @@ namespace CatGames.CatVillage.Editor.Tests
             PetSettings settings = LoadSettings();
             WorldDefinition world = LoadWorld();
             string[] regionIds = { VillageId, FarmId, VillageId };
-            Vector2Int[] cells = { new Vector2Int(21, 5), new Vector2Int(11, 8), new Vector2Int(10, 8) };
+            Vector2Int[] cells = { new Vector2Int(29, 15), new Vector2Int(15, 11), new Vector2Int(16, 17) };
 
             Assert.AreEqual(regionIds.Length, settings.PetCount);
             for (int i = 0; i < settings.PetCount; i++)

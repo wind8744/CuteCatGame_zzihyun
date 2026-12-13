@@ -61,11 +61,11 @@ namespace CatGames.CatVillage.Tests
         private const int StarterSeedCount = 6;
         private const int NoCount = 0;
 
-        // Farm 의 풀밭 (2, 6) 에 서면 닿는 흙은 (3, 7) 하나뿐이다.
-        private const int NearCellX = 2;
-        private const int NearCellY = 6;
-        private const int SoilCellX = 3;
-        private const int SoilCellY = 7;
+        // Farm 의 풀밭 (4, 9) 에 서면 닿는 흙은 (5, 10) 하나뿐이다.
+        private const int NearCellX = 4;
+        private const int NearCellY = 9;
+        private const int SoilCellX = 5;
+        private const int SoilCellY = 10;
 
         // 심는 밭 기록의 값: 캣닢은 물 준 날이 2일이면 다 자란다.
         private const int NoGrowthDays = 0;

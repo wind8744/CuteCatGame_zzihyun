@@ -15,9 +15,9 @@ namespace CatGames.CatVillage.Tests
         private const string TouchscreenDeviceName = "TestTouchscreen";
 
         // Nabi 의 아침 칸과, 거기서 두 칸 왼쪽, 길에서 처음 닿는 칸.
-        private readonly Vector2Int _nabiMorning = new Vector2Int(18, 9);
-        private readonly Vector2Int _farFromNabi = new Vector2Int(16, 9);
-        private readonly Vector2Int _leftOfNabi = new Vector2Int(17, 9);
+        private readonly Vector2Int _nabiMorning = new Vector2Int(32, 16);
+        private readonly Vector2Int _farFromNabi = new Vector2Int(30, 16);
+        private readonly Vector2Int _leftOfNabi = new Vector2Int(31, 16);
 
         private Touchscreen _touchscreen;
         private InputSettings.BackgroundBehavior _previousBackgroundBehavior;

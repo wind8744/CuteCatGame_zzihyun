@@ -83,10 +83,10 @@ namespace CatGames.CatVillage.Editor
                     SlotStartMinutes = new[] { Minute0600, Minute1000, Minute1700, Minute2000 },
                     SlotCells = new List<Vector2Int>
                     {
-                        new Vector2Int(6, 9),
-                        new Vector2Int(8, 11),
-                        new Vector2Int(12, 10),
-                        new Vector2Int(6, 9),
+                        new Vector2Int(8, 16),
+                        new Vector2Int(13, 17),
+                        new Vector2Int(12, 12),
+                        new Vector2Int(8, 16),
                     },
                     SlotIndoors = new[] { false, false, false, true },
                     LovedGiftIds = new[] { "Pumpkin", "Pudding" },
@@ -121,10 +121,10 @@ namespace CatGames.CatVillage.Editor
                     SlotStartMinutes = new[] { Minute0600, Minute0900, Minute1700, Minute2100 },
                     SlotCells = new List<Vector2Int>
                     {
-                        new Vector2Int(18, 9),
-                        new Vector2Int(16, 4),
-                        new Vector2Int(21, 11),
-                        new Vector2Int(18, 9),
+                        new Vector2Int(32, 16),
+                        new Vector2Int(24, 5),
+                        new Vector2Int(27, 13),
+                        new Vector2Int(32, 16),
                     },
                     SlotIndoors = new[] { false, false, false, true },
                     LovedGiftIds = new[] { "Catnip", "CatnipCookie" },
@@ -159,10 +159,10 @@ namespace CatGames.CatVillage.Editor
                     SlotStartMinutes = new[] { Minute0600, Minute0800, Minute1800, Minute2200 },
                     SlotCells = new List<Vector2Int>
                     {
-                        new Vector2Int(20, 9),
-                        new Vector2Int(22, 12),
-                        new Vector2Int(14, 9),
-                        new Vector2Int(20, 9),
+                        new Vector2Int(34, 16),
+                        new Vector2Int(37, 19),
+                        new Vector2Int(12, 8),
+                        new Vector2Int(34, 16),
                     },
                     SlotIndoors = new[] { false, false, false, true },
                     LovedGiftIds = new[] { "Carrot", "HotPot" },

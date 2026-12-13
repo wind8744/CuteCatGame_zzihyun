@@ -35,15 +35,15 @@ namespace CatGames.CatVillage.Tests
         private const int Reach = 1;
 
         // 야생의 칸: 참새와 수달은 Village, 다람쥐는 Farm.
-        private readonly Vector2Int _sparrowCell = new Vector2Int(21, 5);
-        private readonly Vector2Int _otterCell = new Vector2Int(10, 8);
-        private readonly Vector2Int _squirrelCell = new Vector2Int(11, 8);
+        private readonly Vector2Int _sparrowCell = new Vector2Int(29, 15);
+        private readonly Vector2Int _otterCell = new Vector2Int(16, 17);
+        private readonly Vector2Int _squirrelCell = new Vector2Int(15, 11);
 
         // 참새의 칸의 이웃, 참새에게서 먼 풀밭, Village 에서 Farm 으로 가는 포털과 그 앞.
-        private readonly Vector2Int _besideSparrow = new Vector2Int(20, 5);
-        private readonly Vector2Int _farFromSparrow = new Vector2Int(14, 6);
-        private readonly Vector2Int _farmPortal = new Vector2Int(23, 7);
-        private readonly Vector2Int _beforeFarmPortal = new Vector2Int(22, 7);
+        private readonly Vector2Int _besideSparrow = new Vector2Int(28, 15);
+        private readonly Vector2Int _farFromSparrow = new Vector2Int(22, 13);
+        private readonly Vector2Int _farmPortal = new Vector2Int(39, 10);
+        private readonly Vector2Int _beforeFarmPortal = new Vector2Int(38, 10);
 
         [UnityTest]
         public IEnumerator Wild_DayOne_NobodyAppearsAnywhere()

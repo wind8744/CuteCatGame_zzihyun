@@ -60,9 +60,9 @@ namespace CatGames.CatVillage.Tests
         private readonly Vector2Int _boardFront = new Vector2Int(4, 5);
 
         // Farm 의 흙 세 칸.
-        private readonly Vector2Int _soil = new Vector2Int(3, 7);
-        private readonly Vector2Int _secondSoil = new Vector2Int(4, 7);
-        private readonly Vector2Int _thirdSoil = new Vector2Int(5, 7);
+        private readonly Vector2Int _soil = new Vector2Int(5, 10);
+        private readonly Vector2Int _secondSoil = new Vector2Int(6, 10);
+        private readonly Vector2Int _thirdSoil = new Vector2Int(7, 10);
 
         [UnityTest]
         public IEnumerator Capture_WorkWindow_WithAssignmentsAndStatuses()

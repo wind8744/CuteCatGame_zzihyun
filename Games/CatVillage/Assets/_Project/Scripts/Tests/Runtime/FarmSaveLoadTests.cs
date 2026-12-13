@@ -52,8 +52,8 @@ namespace CatGames.CatVillage.Tests
         // 정산 본문에 나오는 수확 줄.
         private const string HarvestedOneLine = "Harvested: 1";
 
-        // 갈린 흙 (3, 7) 의 기록이 farm 섹션에 남기는 글자.
-        private const string SoilCellSavedText = "\"_cellX\":3,\"_cellY\":7";
+        // 갈린 흙 (5, 10) 의 기록이 farm 섹션에 남기는 글자.
+        private const string SoilCellSavedText = "\"_cellX\":5,\"_cellY\":10";
 
         // 농사가 생기기 전(M2)의 빌드가 쓴 세이브 파일의 글자 그대로다 (SaveLoadTests.GoldenV1Text 와 같다). 앞으로 고치지 않는다.
         private const string GoldenM2Text = "{\"_formatVersion\":1,\"_savedAtUnix\":1795535276,\"_sections\":[{\"_id\":\"clock\",\"_version\":1,\"_json\":\"{\\\"_day\\\":3,\\\"_minuteOfDay\\\":615}\"},{\"_id\":\"world\",\"_version\":1,\"_json\":\"{\\\"_regionId\\\":\\\"Farm\\\",\\\"_cellX\\\":16,\\\"_cellY\\\":1}\"}]}";
@@ -61,7 +61,7 @@ namespace CatGames.CatVillage.Tests
         // 그 파일의 저장 시각. 이 값을 지금으로 삼아 읽으면 저장한 그 순간에 다시 켠 것이 된다 (자리를 비운 틈이 없다).
         private const long GoldenSavedAtUnix = 1795535276L;
 
-        // 그 파일에 든 값: 3일째 10:15, Farm 의 집 문 앞.
+        // 그 파일에 든 값: 3일째 10:15, Farm 의 (16, 1). 그때는 집 문 앞이었고, 지도를 넓힌 뒤(M10b S4g)로는 걸을 수 있는 풀밭이라 그 자리에 그대로 선다.
         private const int GoldenM2Day = 3;
         private const int GoldenM2Minute = 615;
         private const int GoldenM2CellX = 16;
@@ -111,13 +111,13 @@ namespace CatGames.CatVillage.Tests
         private const int OneGrowthDay = 1;
         private const int NothingHarvested = 0;
 
-        // Farm 의 흙 둘 (3, 7), (4, 7) 과, 첫 흙에 닿는 풀밭 (2, 6).
-        private const int SoilCellX = 3;
-        private const int SoilCellY = 7;
-        private const int SecondSoilCellX = 4;
-        private const int SecondSoilCellY = 7;
-        private const int BesideSoilCellX = 2;
-        private const int BesideSoilCellY = 6;
+        // Farm 의 흙 둘 (5, 10), (6, 10) 과, 첫 흙에 닿는 풀밭 (4, 9).
+        private const int SoilCellX = 5;
+        private const int SoilCellY = 10;
+        private const int SecondSoilCellX = 6;
+        private const int SecondSoilCellY = 10;
+        private const int BesideSoilCellX = 4;
+        private const int BesideSoilCellY = 9;
 
         // Farm 의 풀밭 (1, 1). 걸을 수 있지만 흙이 아니다.
         private const int GrassCellX = 1;
@@ -129,11 +129,11 @@ namespace CatGames.CatVillage.Tests
 
         // Farm 에서 Village 로 가는 포털.
         private const int PortalCellX = 0;
-        private const int PortalCellY = 5;
+        private const int PortalCellY = 8;
 
-        // Village 의 흙 (9, 3). Farm 의 같은 좌표는 풀밭이다.
-        private const int VillageSoilCellX = 9;
-        private const int VillageSoilCellY = 3;
+        // Village 의 흙 (16, 4). Farm 의 같은 좌표는 풀밭이다.
+        private const int VillageSoilCellX = 16;
+        private const int VillageSoilCellY = 4;
 
         // 고쳐 읽히는 값들: 일수(2)를 넘긴 성장일, 모르는 아이템의 수량, 최대 묶음을 넘긴 수량.
         private const int OvergrownGrowthDays = 9;
@@ -577,7 +577,7 @@ namespace CatGames.CatVillage.Tests
             StringAssert.Contains(ChangedDayText, ReadSavedSection(ClockSectionId));
         }
 
-        // Farm 의 흙 (3, 7) 에 닿는 칸 (2, 6) 에 고양이를 두고 저장을 심어 불러온다.
+        // Farm 의 흙 (5, 10) 에 닿는 칸 (4, 9) 에 고양이를 두고 저장을 심어 불러온다.
         private IEnumerator SeedFarm(bool isFrozen, string farmJson, string inventoryJson)
         {
             return LoadGameWithFarm(

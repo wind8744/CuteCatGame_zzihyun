@@ -56,8 +56,8 @@ namespace CatGames.CatVillage.Tests
         // 넓힌 뒤에 저장되는 섹션의 글자.
         private const string ExpandedLevelJson = "\"_homeLevel\":1";
 
-        // 마을의 진열대 앞 (진열대는 그 위의 벽 (5, 10) 이다).
-        private readonly Vector2Int _besideStall = new Vector2Int(5, 9);
+        // 마을의 진열대 앞 (진열대는 그 위의 벽 (7, 17) 이다).
+        private readonly Vector2Int _besideStall = new Vector2Int(7, 16);
 
         // 집의 문 앞과, 가구를 놓을 수 없는 여섯 칸 (문, 문 앞, 깨는 자리, 작업대 앞, 일꾼 게시판 앞, 화덕 앞).
         private readonly Vector2Int _entry = new Vector2Int(4, 1);

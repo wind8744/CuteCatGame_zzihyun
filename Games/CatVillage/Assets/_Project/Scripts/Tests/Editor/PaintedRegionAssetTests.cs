@@ -25,16 +25,16 @@ namespace CatGames.CatVillage.Editor.Tests
         private static readonly string[] s_terrainLayers = { "Ground", "Obstacles", "FarmSoil" };
 
         // 마을의 칸 (PlaceholderRegions.CreateVillageSpec). Vector2Int 는 const 가 될 수 없어 인스턴스의 readonly 필드로 둔다.
-        private readonly Vector2Int _pathWestEnd = new Vector2Int(1, 7);
-        private readonly Vector2Int _portal = new Vector2Int(23, 7);
+        // 지도를 넓힌 뒤(M10b S4g)의 마을에는 밭 아래 두 줄 안에 나무가 없어 "밭을 가릴 나무" 칸은 보지 않는다.
+        private readonly Vector2Int _pathWestEnd = new Vector2Int(1, 10);
+        private readonly Vector2Int _portal = new Vector2Int(39, 10);
         private readonly Vector2Int _cornerTree = new Vector2Int(0, 0);
-        private readonly Vector2Int _treeBelowSoil = new Vector2Int(10, 1);
-        private readonly Vector2Int _treeBelowGrass = new Vector2Int(3, 1);
-        private readonly Vector2Int _treeBehindBush = new Vector2Int(3, 0);
-        private readonly Vector2Int _soil = new Vector2Int(9, 3);
-        private readonly Vector2Int _booth = new Vector2Int(19, 10);
-        private readonly Vector2Int[] _houseAnchors = { new Vector2Int(3, 11), new Vector2Int(17, 11) };
-        private readonly Vector2Int[] _belowPortal = { new Vector2Int(23, 6), new Vector2Int(23, 5) };
+        private readonly Vector2Int _treeBelowGrass = new Vector2Int(27, 7);
+        private readonly Vector2Int _treeBehindBush = new Vector2Int(27, 6);
+        private readonly Vector2Int _soil = new Vector2Int(16, 4);
+        private readonly Vector2Int _booth = new Vector2Int(33, 17);
+        private readonly Vector2Int[] _houseAnchors = { new Vector2Int(5, 18), new Vector2Int(31, 18) };
+        private readonly Vector2Int[] _belowPortal = { new Vector2Int(39, 9), new Vector2Int(39, 8) };
 
         [Test]
         public void OutdoorRegions_PaintedLayers_DrawInsteadOfTerrainLayers([ValueSource(nameof(s_outdoorPrefabs))] string prefabName)
@@ -115,8 +115,7 @@ namespace CatGames.CatVillage.Editor.Tests
             Tilemap tall = Layer(region, PaintedRegions.TallLayerName);
             Assert.AreEqual("TILE_Tree_Spring", tall.GetTile(ToCell(_cornerTree)).name);
 
-            // 잎이 출입구나 밭을 가릴 나무는 덤불이다.
-            Assert.AreEqual("TILE_Bush_Spring", tall.GetTile(ToCell(_treeBelowSoil)).name);
+            // 잎이 출입구를 가릴 나무는 덤불이다.
             foreach (Vector2Int cell in _belowPortal)
             {
                 Assert.AreEqual("TILE_Bush_Spring", tall.GetTile(ToCell(cell)).name, "출입구 아래 " + cell);
@@ -158,7 +157,7 @@ namespace CatGames.CatVillage.Editor.Tests
                 }
 
                 Assert.AreEqual("TILE_Tree_Winter", tall.GetTile(ToCell(_cornerTree)).name);
-                Assert.AreEqual("TILE_Bush_Winter", tall.GetTile(ToCell(_treeBelowSoil)).name);
+                Assert.AreEqual("TILE_Bush_Winter", tall.GetTile(ToCell(_treeBelowGrass)).name);
                 Assert.AreEqual("TILE_FestivalBooth_Open", tall.GetTile(ToCell(_booth)).name);
                 Assert.AreEqual("TILE_Soil", ground.GetTile(ToCell(_soil)).name, "흙은 계절이 없다");
             }
@@ -194,7 +193,7 @@ namespace CatGames.CatVillage.Editor.Tests
             Region region = Object.Instantiate(LoadPrefab("P_Region_Farm"));
             try
             {
-                var gate = new Vector2Int(19, 5);
+                var gate = new Vector2Int(29, 8);
                 Tilemap tall = Layer(region, PaintedRegions.TallLayerName);
                 Assert.IsNotNull(tall.GetTile(ToCell(gate)), "닫힌 문이 그림 층에 없다");
 

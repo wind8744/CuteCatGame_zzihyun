@@ -48,7 +48,7 @@ namespace CatGames.CatVillage.Tests
         private const float PositionTolerance = 0.001f;
 
         // 목장의 스폰 FromFarm. Vector2Int 는 const 가 될 수 없으므로 인스턴스의 readonly 필드로 둔다.
-        private readonly Vector2Int _ranchSpawn = new Vector2Int(1, 5);
+        private readonly Vector2Int _ranchSpawn = new Vector2Int(1, 7);
 
         [UnityTest]
         public IEnumerator RanchSprites_SortBetweenGroundAndCat()

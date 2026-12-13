@@ -97,7 +97,7 @@ namespace CatGames.CatVillage.Tests
         private const string ScriptsFolder = "_Project/Scripts";
         private const string RuntimeFolderName = "Runtime";
 
-        private readonly Vector2Int _walkableGrass = new Vector2Int(5, 6);
+        private readonly Vector2Int _walkableGrass = new Vector2Int(7, 5);
 
         [UnityTest]
         public IEnumerator Gear_OnTap_OpensSettingsAndStopsClock()

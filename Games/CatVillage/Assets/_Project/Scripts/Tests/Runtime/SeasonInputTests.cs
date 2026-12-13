@@ -37,12 +37,12 @@ namespace CatGames.CatVillage.Tests
         private const int InteractRange = 1;
 
         // Farm 의 흙 (S1) 과, 그 흙에 닿지 않는 길 위의 칸. Vector2Int 는 const 가 될 수 없으므로 인스턴스의 readonly 필드로 둔다.
-        private readonly Vector2Int _soil = new Vector2Int(3, 7);
-        private readonly Vector2Int _farFromSoil = new Vector2Int(7, 5);
+        private readonly Vector2Int _soil = new Vector2Int(5, 10);
+        private readonly Vector2Int _farFromSoil = new Vector2Int(9, 8);
 
         // Village 의 스폰 Start 와, 거기서 왼쪽으로 세 칸 위로 한 칸인 풀.
-        private readonly Vector2Int _start = new Vector2Int(5, 3);
-        private readonly Vector2Int _grass = new Vector2Int(2, 4);
+        private readonly Vector2Int _start = new Vector2Int(7, 2);
+        private readonly Vector2Int _grass = new Vector2Int(4, 3);
 
         private Mouse _mouse;
         private InputSettings.BackgroundBehavior _previousBackgroundBehavior;

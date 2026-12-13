@@ -45,6 +45,18 @@ namespace CatGames.CatVillage.Data
             return TryGetRegion(regionId, out RegionDefinition region) && region.IsSoil(cell);
         }
 
+        /// <summary>그 지역의 예전 지도의 흙 칸이 지금 옮겨 간 칸. 옮겨진 칸이 아니거나 월드에 없는 지역이면 false (RegionDefinition.TryGetMovedSoil).</summary>
+        public bool TryGetMovedSoil(string regionId, Vector2Int previousCell, out Vector2Int cell)
+        {
+            if (TryGetRegion(regionId, out RegionDefinition region))
+            {
+                return region.TryGetMovedSoil(previousCell, out cell);
+            }
+
+            cell = previousCell;
+            return false;
+        }
+
         /// <summary>그 지역의 그 칸이 낚시할 수 있는 물이면 true. 월드에 없는 지역이면 false.</summary>
         public bool IsWater(string regionId, Vector2Int cell)
         {

@@ -113,6 +113,7 @@ namespace CatGames.CatVillage.Editor
                 ValidatePortals(specs[i], specs);
                 ValidateBlockingMarkers(specs[i]);
                 ValidateSoil(specs[i]);
+                ValidateMovedSoil(specs[i]);
             }
 
             RequireSpawn(specs, VillageId, StartSpawnId);
@@ -300,6 +301,25 @@ namespace CatGames.CatVillage.Editor
             }
 
             return cells;
+        }
+
+        /// <summary>
+        /// 예전 지도의 흙 칸(from)과 그 칸이 옮겨 간 지금의 흙 칸(to). 같은 번째끼리 짝이다. 예전 흙이 없으면 둘 다 빈 목록이다.
+        /// </summary>
+        internal static void FindMovedSoil(RegionSpec spec, List<Vector2Int> from, List<Vector2Int> to)
+        {
+            from.Clear();
+            to.Clear();
+            RectInt previous = spec.PreviousSoil;
+            for (int y = previous.yMin; y < previous.yMax; y++)
+            {
+                for (int x = previous.xMin; x < previous.xMax; x++)
+                {
+                    var cell = new Vector2Int(x, y);
+                    from.Add(cell);
+                    to.Add(cell + spec.PreviousSoilOffset);
+                }
+            }
         }
 
         /// <summary>
@@ -584,10 +604,13 @@ namespace CatGames.CatVillage.Editor
 
         // ------------------------------------------------------------------ 지도
 
-        // M1 과 같다. 기존 테스트가 포털이 하나라는 점과 Start·FromFarm 의 위치에 기댄다.
-        // 가게 좌판(m)은 왼쪽 집 아래, 큰길 바로 위의 (3, 8) 이다. 기존 테스트가 걷는 어느 길 위에도 없고
-        // Start 에서 탭하면 길 위의 (3, 7) 에 선다. 옆 칸은 전부 걸을 수 있고 포털이 없다.
-        // 가구 진열대(n)는 왼쪽 집의 벽 한 칸 (5, 10) 이다. 벽이던 칸이라 걸을 수 있는 칸은 그대로고, 탭하면 그 아래의 길 (5, 9) 에 선다.
+        // 40 × 22 (M10b S4g, 사용자 결정 "B 두 배"). 화면(가로 약 16 칸, 세로 7.5 칸)보다 커서 카메라가 고양이를 따라간다.
+        // 큰길(y 10)이 서쪽 끝에서 동쪽 끝의 포털(1)까지 가로지르고, 가운데에 광장(8 × 3 의 길), 그 위에 연못이 있다.
+        // 연못은 시안보다 한 줄 낮다 (6 칸 넓이에 다섯 줄이면 가운데 물 칸에 낚싯대가 닿지 않아 PlaceholderWilds 의 검증에 걸린다).
+        // 집 둘(4 × 2)의 왼쪽 위 칸은 (5, 18)·(31, 18) 이고, 각 집에서 길이 큰길로 내려간다. 왼쪽 집의 길은 아래 끝의 Start(S) 까지 이어진다.
+        // 게시판(q)·가구 진열대(n)는 왼쪽 집의 벽 칸 (6, 17)·(7, 17), 축제 부스(v)는 오른쪽 집의 벽 칸 (33, 17) 이고, 가게 좌판(m)은 왼쪽 길 옆의 (5, 13) 이다.
+        // 밭은 아래쪽 가운데의 흙 4 × 2 (x 16–19, y 4–5) 이고 울타리가 세 쪽을 두르고 아래로 열린다.
+        // 흙의 수는 넓히기 전과 같은 여덟 칸이다 (경제를 바꾸지 않는다). 넓히기 전의 흙에서 옮겨 온 칸은 CreateMovedSoil 이 갖는다.
         private static RegionSpec CreateVillageSpec()
         {
             return new RegionSpec
@@ -598,20 +621,28 @@ namespace CatGames.CatVillage.Editor
                 DefaultSpawnId = StartSpawnId,
                 Rows = new[]
                 {
-                    "TTTTTTTTTTTTTTTTTTTTTTTT",
-                    "TggggggggggggTTggggggggT",
-                    "TggHHHHggggggggggHHHHggT",
-                    "TggHqnHggggggggggHHvHggT",
-                    "TggggpgggggwwwgggggpgggT",
-                    "TggmgpgggggwwwgggggpgggT",
-                    "Tpppppppppppppppppppppa1",
-                    "TggggpgggggggggggggpgggT",
-                    "TggggpggffffffgggggpgggT",
-                    "TggggpggfssssfgggggpgggT",
-                    "TggggSggfssssfgggggpgggT",
-                    "TggggggggggggggggggggggT",
-                    "TggTggggggTgggggTggggggT",
-                    "TTTTTTTTTTTTTTTTTTTTTTTT",
+                    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+                    "TggggggggggggggggggggggggggggggggggggggT",
+                    "TggggggggggggTggggggggggggTggggggggggggT",
+                    "TggggHHHHgggTggggggggggggggTgggHHHHggggT",
+                    "TggggHqnHggggggggwwwwwwggggggggHHvHggggT",
+                    "TggggggpgggggggggwwwwwwggggggggggpgggggT",
+                    "TggggggpgggggggggwwwwwwggggggggggpggTggT",
+                    "TggggggpggggggggggwwwwgggggggggggpgggggT",
+                    "TggggmgpggggggggTggggggggggggggggpgggggT",
+                    "TggggggpgggggggggggggggggggggggggpgggggT",
+                    "TggggggpggggggggppppppppgggggggggpgggggT",
+                    "Tpppppppppppppppppppppppppppppppppppppa1",
+                    "TggggggpggggggggppppppppgggggggggggggggT",
+                    "TgTggggpgggggggggggggggggggggggggggggggT",
+                    "TggggggpgggggggggggggggggTgTTgggggggTggT",
+                    "TggTgggpgggggggffffffggggggTgggggTgggggT",
+                    "TggggggpgggggggfssssfggggggggTggggTggggT",
+                    "TgTggggpgggggggfssssfgggggTgTTgggggggggT",
+                    "TggggggpgggggggggggggggggggggggggggTgggT",
+                    "TggTgggSgggggggggggggggggggggggggggggggT",
+                    "TggggggggggggggggggggggggggggggggggggggT",
+                    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
                 },
                 Markers = new[]
                 {
@@ -623,13 +654,18 @@ namespace CatGames.CatVillage.Editor
                     MarkerSpec.FurnitureStall('n', 'g'),
                     MarkerSpec.FestivalBooth('v', 'g'),
                 },
+
+                // 넓히기 전(M10b S4g)의 흙. 같은 모양 그대로 옮겼다.
+                PreviousSoil = new RectInt(9, 3, 4, 2),
+                PreviousSoilOffset = new Vector2Int(7, 1),
             };
         }
 
-        // 오른쪽 아래의 집(H)은 아랫줄 가운데가 문(2)이고, 길이 문 앞(b)까지 이어진다.
-        // 출하 상자(x)는 집의 오른쪽 옆 (18, 3) 이다. 집에서 나와 세 걸음이면 그 아래 칸 (18, 2) 에 선다.
-        // 큰길의 동쪽 끝 (19, 5) 는 목장으로 가는 막힌 길(3)이다. 나무가 있던 칸이라 닫힌 동안 걸을 수 있는 칸은 그대로다.
-        // 그 앞 (18, 5) 가 목장에서 돌아오는 자리(c)다.
+        // 30 × 17 (M10b S4g). 넓히기 전(20 × 12)과 같은 것을 같은 수로 두고 사이를 벌렸다: 흙 6 × 3, 물 4 × 3, 출하 상자 하나, 채집 자리 넷.
+        // 서쪽 끝의 포털(1)에서 큰길(y 8)이 동쪽으로 가고, 동쪽 끝 (29, 8) 이 목장으로 가는 막힌 길(3), 그 앞 (28, 8) 이 목장에서 돌아오는 자리(c)다.
+        // 막힌 길은 나무가 있던 칸이라 닫힌 동안 걸을 수 있는 칸은 그대로다.
+        // 오른쪽 아래의 집(H, 3 × 2)은 아랫줄 가운데가 문(2)이고, 큰길에서 내려오는 길이 문 앞(b)까지 이어진다.
+        // 출하 상자(x)는 집의 오른쪽 옆 (24, 4) 이다. 집에서 나와 그 아래 칸 (24, 3) 에 선다.
         private static RegionSpec CreateFarmSpec()
         {
             return new RegionSpec
@@ -640,18 +676,23 @@ namespace CatGames.CatVillage.Editor
                 DefaultSpawnId = FromVillageSpawnId,
                 Rows = new[]
                 {
-                    "TTTTTTTTTTTTTTTTTTTT",
-                    "TggggggggggggggggggT",
-                    "TggssssssggggwwwwggT",
-                    "TggssssssggggwwwwggT",
-                    "TggssssssggggwwwwggT",
-                    "TggggggggggggggggggT",
-                    "1apppppppppppppgggc3",
-                    "TgggggggggggggpggggT",
-                    "TggffffffgggggpHHHxT",
-                    "TgggggggggggggpH2HgT",
-                    "TgggggggggggggppbggT",
-                    "TTTTTTTTTTTTTTTTTTTT",
+                    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+                    "TggggggggggggTTggggggggggggggT",
+                    "TgTTgggggggggggggggggggggTTggT",
+                    "TgTgggggggggTgggggwwwwggggTggT",
+                    "TggggssssssgggggggwwwwgggggggT",
+                    "TggggssssssgggggggwwwwggTggTgT",
+                    "TggggssssssggggggggggggggggggT",
+                    "TggggggggggggggggggggggggggggT",
+                    "1apppppppppppppppppppppgggggc3",
+                    "TgggggggggggggggggggpggggggggT",
+                    "TgggggggggggggggggggpggggggggT",
+                    "TgggggggggggggggggggpggggggggT",
+                    "TggggffffffgggTTggggpHHHxggTgT",
+                    "TggggggggggggggTggggpH2HggTTgT",
+                    "TggTTgggggggggggggggppbggggggT",
+                    "TggggggggggggggggggggggggggggT",
+                    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
                 },
                 Markers = new[]
                 {
@@ -665,6 +706,10 @@ namespace CatGames.CatVillage.Editor
                     MarkerSpec.Spawn('c', 'g', FromRanchSpawnId),
                     MarkerSpec.Gate('3', 'P', RanchId, FromFarmSpawnId),
                 },
+
+                // 넓히기 전(M10b S4g)의 흙. 같은 모양 그대로 옮겼다.
+                PreviousSoil = new RectInt(3, 7, 6, 3),
+                PreviousSoilOffset = new Vector2Int(2, 3),
             };
         }
 
@@ -740,7 +785,7 @@ namespace CatGames.CatVillage.Editor
             };
         }
 
-        // 목장. 세로가 화면과 같은 11칸이라 세로로 밀리지 않는다. 포털은 Farm 으로 가는 하나뿐이고 흙, 물, 상호작용 대상이 없다.
+        // 목장 24 × 15 (M10b S4g). 화면보다 커서 카메라가 따라간다. 포털은 Farm 으로 가는 하나뿐이고 흙, 물, 상호작용 대상이 없다.
         // 위쪽의 집(H)은 축사 건물이고 보기만 한다. 동물과 산출물의 칸은 PlaceholderRanch 의 표가 갖는다.
         private static RegionSpec CreateRanchSpec()
         {
@@ -752,17 +797,21 @@ namespace CatGames.CatVillage.Editor
                 DefaultSpawnId = FromFarmSpawnId,
                 Rows = new[]
                 {
-                    "TTTTTTTTTTTTTTTT",
-                    "TgggggggHHHHgggT",
-                    "TgggggggHHHHgggT",
-                    "TggggggggggggggT",
-                    "TggggggggggggggT",
-                    "1appppppppgggggT",
-                    "TggggggggggggggT",
-                    "TggggggggggggggT",
-                    "TgffffffffffffgT",
-                    "TggggggggggggggT",
-                    "TTTTTTTTTTTTTTTT",
+                    "TTTTTTTTTTTTTTTTTTTTTTTT",
+                    "TggggggggggggggggggggggT",
+                    "TgTTgggggTggHHHHgggTTggT",
+                    "TgTgggggggggHHHHggggTggT",
+                    "TggggggggggggggggggggggT",
+                    "TggggggggggggggggggggTgT",
+                    "TggggggggggggggggggggTgT",
+                    "1apppppppppppppggggggggT",
+                    "TggggggggggggggggggggggT",
+                    "TggggggggggggggggggggggT",
+                    "TggggggggggggggggggggggT",
+                    "TgffffffffffffffffffffgT",
+                    "TggggggggggggggggggggggT",
+                    "TgggTTggggggggggggTggggT",
+                    "TTTTTTTTTTTTTTTTTTTTTTTT",
                 },
                 Markers = new[]
                 {
@@ -980,6 +1029,27 @@ namespace CatGames.CatVillage.Editor
                 else if (count > 0)
                 {
                     throw Invalid(spec, label + " 마커는 " + regionId + " 지역에만 둔다: " + count);
+                }
+            }
+        }
+
+        // 옮긴 흙은 예전 칸이 지금 흙이 아니고(그래야 저장의 칸이 예전 것인지 안다) 옮겨 간 칸이 모두 지금 흙이어야 한다.
+        private static void ValidateMovedSoil(RegionSpec spec)
+        {
+            var from = new List<Vector2Int>();
+            var to = new List<Vector2Int>();
+            FindMovedSoil(spec, from, to);
+            List<Vector2Int> soil = FindSoilCells(spec);
+            for (int i = 0; i < from.Count; i++)
+            {
+                if (soil.Contains(from[i]))
+                {
+                    throw Invalid(spec, "예전 흙의 칸이 지금도 흙이다: " + from[i]);
+                }
+
+                if (!soil.Contains(to[i]))
+                {
+                    throw Invalid(spec, "예전 흙이 옮겨 간 칸이 흙이 아니다: " + from[i] + " -> " + to[i]);
                 }
             }
         }
@@ -1434,6 +1504,12 @@ namespace CatGames.CatVillage.Editor
             public string DefaultSpawnId { get; set; }
             public string[] Rows { get; set; }
             public MarkerSpec[] Markers { get; set; }
+
+            /// <summary>예전 지도의 흙 (빈 사각형이면 없음). 지도를 넓히기 전의 저장을 읽으려고 둔다.</summary>
+            public RectInt PreviousSoil { get; set; }
+
+            /// <summary>예전 흙의 칸에 더하면 지금 흙의 칸이 되는 거리.</summary>
+            public Vector2Int PreviousSoilOffset { get; set; }
         }
     }
 }

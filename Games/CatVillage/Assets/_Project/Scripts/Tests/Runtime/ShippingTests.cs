@@ -134,23 +134,23 @@ namespace CatGames.CatVillage.Tests
 
         // 테스트가 쓰는 칸. Vector2Int 는 const 가 될 수 없고 테스트는 static 필드를 두지 않으므로 인스턴스의 readonly 필드로 둔다.
         // BIN: Farm 의 출하 상자. 막힌 칸이다.
-        private readonly Vector2Int _bin = new Vector2Int(18, 3);
+        private readonly Vector2Int _bin = new Vector2Int(24, 4);
 
         // BH: 상자 바로 아래의 풀밭. FromHome 에서 상자를 탭하면 서는 칸이다.
-        private readonly Vector2Int _besideBin = new Vector2Int(18, 2);
+        private readonly Vector2Int _besideBin = new Vector2Int(24, 3);
 
         // Farm 의 스폰 FromHome. 상자에 닿지 않는다.
-        private readonly Vector2Int _homeDoorSpawn = new Vector2Int(16, 1);
+        private readonly Vector2Int _homeDoorSpawn = new Vector2Int(22, 2);
 
         // S: Farm 의 흙. S2: 그 오른쪽의 흙.
-        private readonly Vector2Int _soil = new Vector2Int(3, 7);
-        private readonly Vector2Int _secondSoil = new Vector2Int(4, 7);
+        private readonly Vector2Int _soil = new Vector2Int(5, 10);
+        private readonly Vector2Int _secondSoil = new Vector2Int(6, 10);
 
         // N: Farm 의 풀밭. 닿는 흙은 S 하나뿐이다.
-        private readonly Vector2Int _besideSoil = new Vector2Int(2, 6);
+        private readonly Vector2Int _besideSoil = new Vector2Int(4, 9);
 
         // A: Farm 의 풀밭. S 와 S2 에 모두 닿는다.
-        private readonly Vector2Int _belowSoils = new Vector2Int(4, 6);
+        private readonly Vector2Int _belowSoils = new Vector2Int(6, 9);
 
         // Home 의 침대 옆(스폰 BedSide).
         private readonly Vector2Int _bedSide = new Vector2Int(1, 4);

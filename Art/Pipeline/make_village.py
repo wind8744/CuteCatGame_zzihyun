@@ -751,22 +751,34 @@ def village_grid(spec_rows):
 
 
 VILLAGE_ROWS = [
-    "TTTTTTTTTTTTTTTTTTTTTTTT",
-    "TggggggggggggTTggggggggT",
-    "TggHHHHggggggggggHHHHggT",
-    "TggHqnHggggggggggHHvHggT",
-    "TggggpgggggwwwgggggpgggT",
-    "TggmgpgggggwwwgggggpgggT",
-    "Tpppppppppppppppppppppa1",
-    "TggggpgggggggggggggpgggT",
-    "TggggpggffffffgggggpgggT",
-    "TggggpggfssssfgggggpgggT",
-    "TggggSggfssssfgggggpgggT",
-    "TggggggggggggggggggggggT",
-    "TggTggggggTgggggTggggggT",
-    "TTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TggggggggggggggggggggggggggggggggggggggT",
+    "TggggggggggggTggggggggggggTggggggggggggT",
+    "TggggHHHHgggTggggggggggggggTgggHHHHggggT",
+    "TggggHqnHggggggggwwwwwwggggggggHHvHggggT",
+    "TggggggpgggggggggwwwwwwggggggggggpgggggT",
+    "TggggggpgggggggggwwwwwwggggggggggpggTggT",
+    "TggggggpggggggggggwwwwgggggggggggpgggggT",
+    "TggggmgpggggggggTggggggggggggggggpgggggT",
+    "TggggggpgggggggggggggggggggggggggpgggggT",
+    "TggggggpggggggggppppppppgggggggggpgggggT",
+    "Tpppppppppppppppppppppppppppppppppppppa1",
+    "TggggggpggggggggppppppppgggggggggggggggT",
+    "TgTggggpgggggggggggggggggggggggggggggggT",
+    "TggggggpgggggggggggggggggTgTTgggggggTggT",
+    "TggTgggpgggggggffffffggggggTgggggTgggggT",
+    "TggggggpgggggggfssssfggggggggTggggTggggT",
+    "TgTggggpgggggggfssssfgggggTgTTgggggggggT",
+    "TggggggpgggggggggggggggggggggggggggTgggT",
+    "TggTgggSgggggggggggggggggggggggggggggggT",
+    "TggggggggggggggggggggggggggggggggggggggT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
 ]
+# 집(4×2) 덩어리의 왼쪽 위 칸 (x, 줄). 줄은 위에서 센다. VILLAGE_ROWS 의 H 와 맞아야 한다.
+VILLAGE_HOUSES = [(5, 3), (31, 3)]
+HOUSE_W, HOUSE_H = 4, 2
 PATHLIKE = set("pSa1")
+WALKABLE = set("gps") | PATHLIKE
 
 
 def grass_variant(x, y, n):
@@ -820,8 +832,9 @@ def compose_village(made, out, season="Spring", cats=(), festival=False, night=F
         for x in range(MW):
             c = rows[y][x]
             cx, cy = x * TILE + 50, y * TILE + 50 + 120
-            if c == "T":  # 출입구 아래 두 칸의 나무는 덤불 (나무 잎이 출입구 칸을 가리지 않게)
-                tall.append((cy, cx, made[f"SPR_Bush_{season}"] if "1" in (at(x, y - 1), at(x, y - 2)) else tree))
+            if c == "T":  # 출입구 아래 두 칸과 걷는 칸 바로 아래의 나무는 덤불 (게임의 PaintedRegions 와 같은 뜻, S4c)
+                low = "1" in (at(x, y - 1), at(x, y - 2)) or (y > 0 and at(x, y - 1) in WALKABLE)
+                tall.append((cy, cx, made[f"SPR_Bush_{season}"] if low else tree))
             elif c == "f":
                 conn = 0
                 for b, (dx, dy) in ((N_BIT, (0, -1)), (E_BIT, (1, 0)), (S_BIT, (0, 1)), (W_BIT, (-1, 0))):
@@ -836,9 +849,11 @@ def compose_village(made, out, season="Spring", cats=(), festival=False, night=F
                 tall.append((cy + 1, cx, made["SPR_FurnitureStall_Default"]))
             elif c == "v":
                 tall.append((cy + 1, cx, made["SPR_FestivalBooth_" + ("Open" if festival else "Closed")]))
-    # 집: 4×2 덩어리의 아래 줄 가운데 = 발. 왼쪽 집 x 3..6, 오른쪽 17..20, 아래 줄 y=3
-    for x0 in (3, 17):
-        tall.append((3 * TILE + 50 + 120, x0 * TILE + 200, made["SPR_House_Pink"]))
+    # 집: 4×2 덩어리의 아래 줄 가운데 = 발 (VILLAGE_HOUSES 의 덩어리마다).
+    for x0, top in VILLAGE_HOUSES:
+        assert all(rows[top + dy][x0 + dx] in "Hqnv" for dy in range(HOUSE_H) for dx in range(HOUSE_W)), (x0, top)
+        bottom = top + HOUSE_H - 1
+        tall.append((bottom * TILE + 50 + 120, x0 * TILE + HOUSE_W * TILE // 2, made["SPR_House_Pink"]))
     for (cx, cy, path) in cats:
         tall.append((cy, cx, path))
     tall.sort(key=lambda t: (t[0], t[1]))
@@ -867,11 +882,13 @@ def main(argv=None):
         sheet_all(made, os.path.join(a.sheets, "all.png"))
         sheet_seams(made, os.path.join(a.sheets, "seams_3x3.png"))
         cats_dir = a.cats or os.path.join(os.path.dirname(GAME_OUT), "Cats")
-        cats = [((5 * TILE + 50), 7 * TILE + 50 + 120, os.path.join(cats_dir, "Hero", "SPR_CatHero_CheeseTabby_Stand.png")),
-                ((6 * TILE + 50), 4 * TILE + 50 + 120, os.path.join(cats_dir, "Mochi", "SPR_CatMochi_Stand.png")),
-                ((16 * TILE + 50), 1 * TILE + 50 + 120, os.path.join(cats_dir, "Nabi", "SPR_CatNabi_Walk.png")),
-                ((19 * TILE + 50), 4 * TILE + 50 + 120, os.path.join(cats_dir, "Kkami", "SPR_CatKkami_Stand.png")),
-                ((3 * TILE + 50), 11 * TILE + 50 + 120, os.path.join(cats_dir, "Hero", "SPR_CatHero_Tuxedo_Walk.png"))]
+        # (x, 줄) 은 VILLAGE_ROWS 의 칸 (줄은 위에서 센다): 큰길의 주인공, 집 앞의 모찌·까미, 광장의 나비, 아래쪽의 턱시도.
+        spots = [((7, 12), ("Hero", "SPR_CatHero_CheeseTabby_Stand.png")),
+                 ((8, 5), ("Mochi", "SPR_CatMochi_Stand.png")),
+                 ((20, 10), ("Nabi", "SPR_CatNabi_Walk.png")),
+                 ((34, 5), ("Kkami", "SPR_CatKkami_Stand.png")),
+                 ((10, 18), ("Hero", "SPR_CatHero_Tuxedo_Walk.png"))]
+        cats = [(x * TILE + 50, r * TILE + 50 + 120, os.path.join(cats_dir, *f)) for (x, r), f in spots]
         cats = [c for c in cats if os.path.exists(c[2])]
         comp = compose_village(made, None, "Spring", cats)
         comp.convert("RGB").save(os.path.join(a.sheets, "village_composite.png"))

@@ -64,22 +64,22 @@ namespace CatGames.CatVillage.Tests
         private readonly string[] _residentIds = { MochiId, NabiId, KkamiId };
 
         // 아침(집 앞), 낮, 저녁의 칸. _residentIds 와 같은 순서다.
-        private readonly Vector2Int[] _morningCells = { new Vector2Int(6, 9), new Vector2Int(18, 9), new Vector2Int(20, 9) };
-        private readonly Vector2Int[] _daytimeCells = { new Vector2Int(8, 11), new Vector2Int(16, 4), new Vector2Int(22, 12) };
-        private readonly Vector2Int[] _eveningCells = { new Vector2Int(12, 10), new Vector2Int(21, 11), new Vector2Int(14, 9) };
+        private readonly Vector2Int[] _morningCells = { new Vector2Int(8, 16), new Vector2Int(32, 16), new Vector2Int(34, 16) };
+        private readonly Vector2Int[] _daytimeCells = { new Vector2Int(13, 17), new Vector2Int(24, 5), new Vector2Int(37, 19) };
+        private readonly Vector2Int[] _eveningCells = { new Vector2Int(12, 12), new Vector2Int(27, 13), new Vector2Int(12, 8) };
 
         // Mochi 의 칸들.
-        private readonly Vector2Int _mochiMorning = new Vector2Int(6, 9);
-        private readonly Vector2Int _mochiDaytime = new Vector2Int(8, 11);
-        private readonly Vector2Int _mochiEvening = new Vector2Int(12, 10);
+        private readonly Vector2Int _mochiMorning = new Vector2Int(8, 16);
+        private readonly Vector2Int _mochiDaytime = new Vector2Int(13, 17);
+        private readonly Vector2Int _mochiEvening = new Vector2Int(12, 12);
 
         // Village 의 스폰 Start 와 Farm 의 집 문 앞.
-        private readonly Vector2Int _start = new Vector2Int(5, 3);
-        private readonly Vector2Int _farmDoor = new Vector2Int(1, 5);
+        private readonly Vector2Int _start = new Vector2Int(7, 2);
+        private readonly Vector2Int _farmDoor = new Vector2Int(1, 8);
 
-        // 14번: Mochi 의 아침 칸 (6, 9) 을 사이에 둔 두 칸.
-        private readonly Vector2Int _leftOfMochi = new Vector2Int(4, 9);
-        private readonly Vector2Int _rightOfMochi = new Vector2Int(8, 9);
+        // 14번: Mochi 의 아침 칸 (8, 16) 을 사이에 둔 두 칸.
+        private readonly Vector2Int _leftOfMochi = new Vector2Int(6, 16);
+        private readonly Vector2Int _rightOfMochi = new Vector2Int(10, 16);
 
         [UnityTest]
         public IEnumerator NewGame_VillageMorning_ShowsThreeResidentsAtMorningCells()

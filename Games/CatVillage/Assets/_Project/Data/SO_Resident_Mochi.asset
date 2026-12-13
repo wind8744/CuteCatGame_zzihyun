@@ -16,10 +16,10 @@ MonoBehaviour:
   _region: {fileID: 11400000, guid: 53fda7e44066d41e0bdfe2f16d9de968, type: 2}
   _slotStartMinutes: 6801000058020000fc030000b0040000i
   _slotCells:
-  - {x: 6, y: 9}
-  - {x: 8, y: 11}
-  - {x: 12, y: 10}
-  - {x: 6, y: 9}
+  - {x: 8, y: 16}
+  - {x: 13, y: 17}
+  - {x: 12, y: 12}
+  - {x: 8, y: 16}
   _slotIndoors: 00000001y
   _lovedGifts:
   - {fileID: 11400000, guid: 795a9eec154204543b727a0be5e67a7f, type: 2}

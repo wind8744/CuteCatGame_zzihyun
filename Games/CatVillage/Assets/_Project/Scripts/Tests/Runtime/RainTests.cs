@@ -64,10 +64,10 @@ namespace CatGames.CatVillage.Tests
         private const int Watered = 1;
 
         // Farm 의 흙 셋 (S1 ~ S3) 과 그 셋에 닿는 풀밭 (N). Vector2Int 는 const 가 될 수 없으므로 인스턴스의 readonly 필드로 둔다.
-        private readonly Vector2Int _firstSoil = new Vector2Int(3, 7);
-        private readonly Vector2Int _secondSoil = new Vector2Int(4, 7);
-        private readonly Vector2Int _thirdSoil = new Vector2Int(5, 7);
-        private readonly Vector2Int _besideSoils = new Vector2Int(4, 6);
+        private readonly Vector2Int _firstSoil = new Vector2Int(5, 10);
+        private readonly Vector2Int _secondSoil = new Vector2Int(6, 10);
+        private readonly Vector2Int _thirdSoil = new Vector2Int(7, 10);
+        private readonly Vector2Int _besideSoils = new Vector2Int(6, 9);
 
         // Home 의 침대 옆.
         private readonly Vector2Int _bedSide = new Vector2Int(1, 4);

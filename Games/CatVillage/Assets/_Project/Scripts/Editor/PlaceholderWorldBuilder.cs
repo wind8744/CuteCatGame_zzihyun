@@ -210,6 +210,13 @@ namespace CatGames.CatVillage.Editor
             // 흙 칸은 지도가 원본이다. 지역이 떠 있지 않아도 어느 칸이 밭인지 이 목록으로 안다.
             SetVector2IntArray(definition, "_soilCells", PlaceholderRegions.FindSoilCells(spec));
             SetVector2IntArray(definition, "_waterCells", PlaceholderRegions.FindWaterCells(spec));
+
+            // 지도를 넓히기 전의 저장이 심어 둔 밭을 옮겨 읽는다 (M10b S4g).
+            var movedFrom = new List<Vector2Int>();
+            var movedTo = new List<Vector2Int>();
+            PlaceholderRegions.FindMovedSoil(spec, movedFrom, movedTo);
+            SetVector2IntArray(definition, "_movedSoilFrom", movedFrom);
+            SetVector2IntArray(definition, "_movedSoilTo", movedTo);
             return definition;
         }
 

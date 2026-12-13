@@ -101,15 +101,15 @@ namespace CatGames.CatVillage.Editor
             return new[]
             {
                 new PetSpec(
-                    SparrowId, PlaceholderRegions.VillageId, new Vector2Int(21, 5),
+                    SparrowId, PlaceholderRegions.VillageId, new Vector2Int(29, 15),
                     new[] { "Dandelion", "Clover", "Berry", "Acorn", "Pinecone" }, "Berry",
                     new Color32(190, 150, 110, 255), new Color32(250, 240, 225, 255)),
                 new PetSpec(
-                    SquirrelId, PlaceholderRegions.FarmId, new Vector2Int(11, 8),
+                    SquirrelId, PlaceholderRegions.FarmId, new Vector2Int(15, 11),
                     new[] { "Acorn", "Mushroom", "Pinecone", "Clover", "Carrot" }, "Acorn",
                     new Color32(215, 140, 80, 255), new Color32(250, 225, 190, 255)),
                 new PetSpec(
-                    OtterId, PlaceholderRegions.VillageId, new Vector2Int(10, 8),
+                    OtterId, PlaceholderRegions.VillageId, new Vector2Int(16, 17),
                     new[] { "Minnow", "Carp", "Catfish", "Trout", "Smelt" }, "Minnow",
                     new Color32(140, 110, 90, 255), new Color32(235, 220, 200, 255)),
             };

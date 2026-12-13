@@ -43,6 +43,12 @@ namespace CatGames.CatVillage.Gameplay
             return _pickedDays[index];
         }
 
+        /// <summary>그 자리의 기록이 (날짜와 상관없이) 있으면 true. 지역 id 가 없으면 false.</summary>
+        public bool Contains(string regionId, Vector2Int cell)
+        {
+            return Find(regionId, cell) != NotFound;
+        }
+
         /// <summary>그 자리를 그날 주웠으면 true. 지역 id 가 없으면 false.</summary>
         public bool IsPicked(string regionId, Vector2Int cell, int day)
         {
