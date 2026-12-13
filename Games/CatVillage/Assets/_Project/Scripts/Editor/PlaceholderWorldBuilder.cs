@@ -91,6 +91,9 @@ namespace CatGames.CatVillage.Editor
             // 축제의 표는 아이템·가구·주민의 표와 다른 빌더의 상수를 읽는다. 전부 맞은 뒤에 견준다.
             PlaceholderFestival.Validate(specs);
 
+            // 지도의 카드는 지역마다 하나이고 도착 스폰이 그 지역에 있어야 한다.
+            PlaceholderMap.Validate(specs);
+
             EnsureFolder(PlaceholderArt.TileSpritesFolder);
             EnsureFolder(PlaceholderArt.CatSpritesFolder);
             EnsureFolder(PlaceholderFarming.ItemIconsFolder);
@@ -141,6 +144,9 @@ namespace CatGames.CatVillage.Editor
                     ClearObject(definitions[i], "_expandedPrefab");
                 }
             }
+
+            // 지도의 카드 그림과 값 (이름 키, 칸, 도착 스폰). 씬의 지도 창이 이 값으로 카드를 놓는다.
+            PlaceholderMap.BuildDataAssets(specs, definitions);
 
             BuildWorldDefinition(definitions);
             BuildDaySettings();

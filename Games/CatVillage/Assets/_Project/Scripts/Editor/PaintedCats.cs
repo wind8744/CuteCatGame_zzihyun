@@ -57,6 +57,23 @@ namespace CatGames.CatVillage.Editor
         // CatPoseSet 과 PlayerFurSettings 의 직렬화 필드 이름. 런타임의 선언과 글자 단위로 같아야 한다.
         private const string FurIdsField = "_furIds";
         private const string PoseSetsField = "_poseSets";
+        private const string FaceField = "_face";
+
+        // 선 자세 그림(256 px)에서 머리를 감싸는 정사각형: 가운데(위에서 잰 픽셀)와 한 변. 동그란 얼굴(지도)이 이 칸을 자른다.
+        // 그림을 보고 잰 값이다 (M10c S6): 귀 끝과 뺨이 동그라미 안에 들고 몸통은 거의 들지 않는다. 털 셋은 같은 그림이라 같은 값이다.
+        private const float StandSpriteSize = 256f;
+        private const float HeroFaceX = 130f;
+        private const float HeroFaceY = 140f;
+        private const float HeroFaceSize = 140f;
+        private const float MochiFaceX = 138f;
+        private const float MochiFaceY = 138f;
+        private const float MochiFaceSize = 140f;
+        private const float NabiFaceX = 130f;
+        private const float NabiFaceY = 140f;
+        private const float NabiFaceSize = 144f;
+        private const float KkamiFaceX = 142f;
+        private const float KkamiFaceY = 138f;
+        private const float KkamiFaceSize = 130f;
 
         /// <summary>털 색 후보의 id. 첫 줄이 기본이다. 저장 파일에 들어가므로 바꾸지 않는다.</summary>
         internal static string[] FurIds()
@@ -126,13 +143,16 @@ namespace CatGames.CatVillage.Editor
             var furPoseSets = new List<Object>();
             foreach (string furId in FurIds())
             {
-                furPoseSets.Add(BuildPoseSet(HeroPoseSetPath(furId), pose => HeroSpritePath(furId, pose)));
+                CatPoseSet poses = BuildPoseSet(HeroPoseSetPath(furId), pose => HeroSpritePath(furId, pose));
+                SetRect(poses, FaceField, FaceRect(HeroFaceX, HeroFaceY, HeroFaceSize));
+                furPoseSets.Add(poses);
             }
 
             foreach (PlaceholderResidents.ResidentSpec spec in PlaceholderResidents.CreateSpecs())
             {
                 string id = spec.Id;
-                BuildPoseSet(ResidentPoseSetPath(id), pose => ResidentSpritePath(id, pose));
+                CatPoseSet poses = BuildPoseSet(ResidentPoseSetPath(id), pose => ResidentSpritePath(id, pose));
+                SetRect(poses, FaceField, ResidentFace(id));
             }
 
             var settings = LoadOrCreateAsset<PlayerFurSettings>(FurSettingsPath);
@@ -176,6 +196,33 @@ namespace CatGames.CatVillage.Editor
             SetObject(driver, "_animator", animator);
             SetObject(mover, "_sprite", renderer);
             return driver;
+        }
+
+        /// <summary>그 주민의 선 자세 그림에서 머리를 감싸는 사각형 (그림에 대한 비율, 원점 왼쪽 아래). 모르는 주민이면 던진다.</summary>
+        internal static Rect ResidentFace(string residentId)
+        {
+            switch (residentId)
+            {
+                case "Mochi":
+                    return FaceRect(MochiFaceX, MochiFaceY, MochiFaceSize);
+                case "Nabi":
+                    return FaceRect(NabiFaceX, NabiFaceY, NabiFaceSize);
+                case "Kkami":
+                    return FaceRect(KkamiFaceX, KkamiFaceY, KkamiFaceSize);
+                default:
+                    throw new InvalidOperationException("[PaintedCats] 머리의 자리를 모르는 주민이다: " + residentId);
+            }
+        }
+
+        // 위에서 잰 픽셀의 가운데와 한 변을 그림에 대한 비율(원점 왼쪽 아래)로 바꾼다.
+        private static Rect FaceRect(float centerX, float centerYFromTop, float size)
+        {
+            float half = size * 0.5f;
+            return new Rect(
+                (centerX - half) / StandSpriteSize,
+                1f - (centerYFromTop + half) / StandSpriteSize,
+                size / StandSpriteSize,
+                size / StandSpriteSize);
         }
 
         private static CatPoseSet BuildPoseSet(string path, Func<CatPose, string> spritePath)

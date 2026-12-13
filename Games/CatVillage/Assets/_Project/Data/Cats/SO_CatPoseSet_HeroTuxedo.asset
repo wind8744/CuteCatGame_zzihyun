@@ -17,3 +17,9 @@ MonoBehaviour:
   _happy: {fileID: 21300000, guid: ef06f3b6e5e7742589cd6cb82edefc3d, type: 3}
   _sad: {fileID: 21300000, guid: 68383d08c3161402298cbff5b18992e7, type: 3}
   _sleep: {fileID: 21300000, guid: efaa8e2f2b0b0482cb7146f981df0db2, type: 3}
+  _face:
+    serializedVersion: 2
+    x: 0.234375
+    y: 0.1796875
+    width: 0.546875
+    height: 0.546875

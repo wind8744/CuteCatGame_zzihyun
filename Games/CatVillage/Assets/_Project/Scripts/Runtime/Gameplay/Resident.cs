@@ -4,6 +4,7 @@ using CatGames.CatVillage.Core;
 using CatGames.CatVillage.Data;
 using CatGames.Core;
 using CatGames.Core.Events;
+using CatGames.Cats;
 
 namespace CatGames.CatVillage.Gameplay
 {
@@ -31,6 +32,9 @@ namespace CatGames.CatVillage.Gameplay
 
         /// <summary>주민의 id (고양이의 코드 이름).</summary>
         public string Id => _definition.Id;
+
+        /// <summary>이 주민의 자세 그림 모음 (지도의 얼굴이 선 자세를 자른다).</summary>
+        public CatPoseSet Poses => _cat.Animator.Poses;
 
         /// <summary>갈 길이 남았으면 true. 서 있는 동안(SetPaused)에도 그렇다.</summary>
         public bool IsWalking => _mover.IsMoving;

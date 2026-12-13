@@ -585,6 +585,13 @@ namespace CatGames.CatVillage.Editor
             ("settings.title", "Settings"),
             ("settings.language", "Language"),
             ("language.name", "English"),
+            ("map.title", "Map"),
+            ("map.here", "Here"),
+            ("map.locked", "Restore the barn to open"),
+            ("region.Village", "Village"),
+            ("region.Farm", "Farm"),
+            ("region.Home", "Home"),
+            ("region.Ranch", "Ranch"),
             };
         }
 

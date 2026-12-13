@@ -30,7 +30,7 @@ namespace CatGames.CatVillage.Editor
     /// 템플릿에서 온 카메라와 라이트는 남긴 채 컴포넌트만 없으면 더한다.
     /// 씬을 열면 그 전에 불러온 에셋 참조가 무효가 되므로 필요한 에셋은 씬을 연 뒤에 경로로 다시 불러온다.
     /// </summary>
-    internal static class PlaceholderScenes
+    internal static partial class PlaceholderScenes
     {
         internal const string ScenesFolder = PlaceholderWorldBuilder.ProjectRoot + "/Scenes";
 
@@ -631,6 +631,7 @@ namespace CatGames.CatVillage.Editor
             RemoveRoot(scene, PetsRootName);
             RemoveRoot(scene, AlmanacRootName);
             RemoveRoot(scene, FestivalRootName);
+            RemoveRoot(scene, MapRootName);
             RemoveRoot(scene, "UI_Hud");
             RemoveRoot(scene, "EventSystem");
 
@@ -656,7 +657,7 @@ namespace CatGames.CatVillage.Editor
             SetObject(dayNight, "_camera", camera);
             SetObject(dayNight, "_seasons", seasons);
 
-            // 루트는 GameSession, P_CatPlayer, World, DayCycle, Farming, Economy, Residents, Fishing, Foraging, Quests, Ranch, Cooking, Work, Decor, Pets, Almanac, Festival, UI_Hud, EventSystem 순서로 만든다.
+            // 루트는 GameSession, P_CatPlayer, World, DayCycle, Farming, Economy, Residents, Fishing, Foraging, Quests, Ranch, Cooking, Work, Decor, Pets, Almanac, Festival, Map, UI_Hud, EventSystem 순서로 만든다.
             var sessionObject = new GameObject("GameSession");
             sessionObject.AddComponent<GameSession>();
 
@@ -769,6 +770,10 @@ namespace CatGames.CatVillage.Editor
             var festivalObject = new GameObject(FestivalRootName);
             var festival = festivalObject.AddComponent<FestivalController>();
 
+            // 지도의 주인. 상태가 없고, 지도 창에 지금 지역·잠김·주민 얼굴을 채워 띄우고 고른 지역으로 옮긴다.
+            var mapObject = new GameObject(MapRootName);
+            var mapController = mapObject.AddComponent<MapController>();
+
             // 자식 순서가 그리는 순서다. 떨어지는 무늬는 맨 아래에 그려진다. 시계, 날씨, 재화, 핫바, 가게 창, 안내, 대사 창은 페이더에 함께 가려지고, 두 패널은 페이더 위에 그려진다.
             // 그래서 지역 전환과 잠자기 흐름 중에는 핫바가 눌리지 않는다 (페이더와 패널이 그 위에서 탭을 가로챈다).
             // 가게 창은 핫바 위, 안내 아래다: 창의 Blocker 가 핫바와 월드 탭을 가로채고, 가게에서 뜬 안내는 창 위에 그려진다.
@@ -779,6 +784,7 @@ namespace CatGames.CatVillage.Editor
             // 도감 창도 같은 자리다 (함께 뜨지 않는다). 가구 창 다음, 안내 앞에 둔다.
             // 축제 창도 같은 자리다 (함께 뜨지 않는다). 도감 창 다음, 안내 앞에 둔다.
             // 설정 톱니는 축제의 깃발 다음, 핫바 앞이다. 설정 창도 같은 자리다 (함께 뜨지 않는다). 축제 창 다음, 안내 앞에 둔다.
+            // 지도 버튼은 톱니 다음이고, 지도 창은 설정 창 다음, 안내 앞이다 (함께 뜨지 않는다).
             // 대사 창은 안내 위다: 화면 전체의 버튼이 핫바와 월드 탭을 가로챈다.
             GameObject hud = CreateCanvas("UI_Hud", FaderSortingOrder);
             RawImage weatherPattern = CreateWeatherOverlay(hud.transform, rainOverlay);
@@ -788,6 +794,7 @@ namespace CatGames.CatVillage.Editor
             CreateFed(hud.transform, fedSprite);
             CreateFestivalFlag(hud.transform, festivalSprite);
             CreateSettingsGear(hud.transform, gearSprite, true);
+            CreateMapButton(hud.transform);
             CreateHotbar(hud.transform, catalog);
             ShopPanel shop = CreateShop(hud.transform, catalog, coinSprite, seasons);
             QuestBoardPanel questBoard = CreateQuestBoard(hud.transform, coinSprite);
@@ -797,6 +804,7 @@ namespace CatGames.CatVillage.Editor
             AlmanacPanel almanacPanel = CreateAlmanac(hud.transform);
             FestivalPanel festivalPanel = CreateFestival(hud.transform, ticketSprite);
             SettingsPanel settingsPanel = CreateSettings(hud.transform);
+            MapPanel mapPanel = CreateMap(hud.transform, world, residentSpecs.Length);
             CreateNotice(hud.transform, gameSettings, festivalSettings);
             ModalPanel dialogue = CreateDialoguePanel(hud.transform, "UI_Dialogue");
 
@@ -878,6 +886,22 @@ namespace CatGames.CatVillage.Editor
             SetObject(dayCycle, "_almanac", almanac);
             SetObject(dayCycle, "_festival", festival);
             SetObject(dayCycle, "_settingsPanel", settingsPanel);
+            SetObject(dayCycle, "_map", mapController);
+
+            var mapCards = new List<Object>();
+            for (int i = 0; i < world.RegionCount; i++)
+            {
+                mapCards.Add(world.GetRegion(i));
+            }
+
+            SetObject(mapController, "_world", worldController);
+            SetObjectArray(mapController, "_cards", mapCards);
+            SetObject(mapController, "_ranchRegion", FindRegion(world, PlaceholderRegions.RanchId));
+            SetObject(mapController, "_ranch", ranchController);
+            SetObject(mapController, "_fishing", fishing);
+            SetObject(mapController, "_residents", residentController);
+            SetObject(mapController, "_playerCat", player.GetComponent<CatAnimator>());
+            SetObject(mapController, "_panel", mapPanel);
 
             SetObject(questController, "_quest", quest);
             SetObject(questController, "_inventory", inventory);

@@ -21,6 +21,15 @@ namespace CatGames.CatVillage.Data
         [SerializeField] private Vector2Int[] _movedSoilTo = new Vector2Int[0];
         [Tooltip("Larger variant of the prefab with the same cell coordinates. Null when the region cannot be expanded.")]
         [SerializeField] private Region _expandedPrefab;
+        [Header("Map")]
+        [Tooltip("Key of the region name in the GameText table. Shown on the map card.")]
+        [SerializeField] private string _nameKey;
+        [Tooltip("Cell of the card on the map layout grid. x grows to the right, y grows upward.")]
+        [SerializeField] private Vector2Int _mapCell;
+        [Tooltip("Small picture of the region shown on the map card. Painted by the placeholder world builder from the region map.")]
+        [SerializeField] private Sprite _mapPicture;
+        [Tooltip("Spawn point where the cat stands after jumping to this region from the map (the region entrance).")]
+        [SerializeField] private string _mapSpawnId;
 
         public string Id => _id;
 
@@ -30,6 +39,18 @@ namespace CatGames.CatVillage.Data
 
         /// <summary>같은 칸 좌표의 넓힌 프리팹. 넓힐 수 없는 지역이면 null.</summary>
         public Region ExpandedPrefab => _expandedPrefab;
+
+        /// <summary>지역 이름의 표 키 (GameText). 지도의 카드에 쓴다.</summary>
+        public string NameKey => _nameKey;
+
+        /// <summary>지도에서 카드가 놓이는 칸. x 는 오른쪽, y 는 위로 는다.</summary>
+        public Vector2Int MapCell => _mapCell;
+
+        /// <summary>지도의 카드에 보이는 작은 지역 그림.</summary>
+        public Sprite MapPicture => _mapPicture;
+
+        /// <summary>지도로 이 지역에 건너왔을 때 서는 스폰 지점 (지역의 입구).</summary>
+        public string MapSpawnId => _mapSpawnId;
 
         /// <summary>실내 지역이면 true. 실내는 시간과 무관한 고정 조명을 쓴다.</summary>
         public bool IsIndoor => _isIndoor;

@@ -433,6 +433,94 @@ TextureImporter:
       indices: 
       edges: []
       weights: []
+    - serializedVersion: 2
+      name: SPR_UI_Disc
+      rect:
+        serializedVersion: 2
+        x: 312
+        y: 124
+        width: 128
+        height: 128
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 20a6dc7a45b015c890da8d60548d2a1e
+      internalID: -102528458
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_UI_Ring
+      rect:
+        serializedVersion: 2
+        x: 4
+        y: 256
+        width: 128
+        height: 128
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 693b5bd3f0f02aba6e6067aa38828711
+      internalID: -1875521028
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_UI_Lock
+      rect:
+        serializedVersion: 2
+        x: 136
+        y: 256
+        width: 64
+        height: 80
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 40c779eda74324539693db26c89a4ef7
+      internalID: -2008473569
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_UI_MapIcon
+      rect:
+        serializedVersion: 2
+        x: 204
+        y: 256
+        width: 84
+        height: 84
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 54d2902e52835cf9b5596cde84916b84
+      internalID: -1390054773
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
     outline: []
     customData: 
     physicsShape: []
@@ -454,8 +542,12 @@ TextureImporter:
       SPR_UI_ButtonSecondary_Pressed: 1140114126
       SPR_UI_Button_Disabled: 1664842479
       SPR_UI_Chevron: 1141672483
+      SPR_UI_Disc: -102528458
+      SPR_UI_Lock: -2008473569
+      SPR_UI_MapIcon: -1390054773
       SPR_UI_Pill: -1097985083
       SPR_UI_Plate: -396726552
+      SPR_UI_Ring: -1875521028
       SPR_UI_Slot: 2100311040
       SPR_UI_SlotSelected: 1093466382
       SPR_UI_Window: 1246121936

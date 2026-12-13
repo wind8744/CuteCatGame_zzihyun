@@ -37,6 +37,28 @@ namespace CatGames.CatVillage.Editor
         /// <summary>접는 핫바의 꺾쇠 (위를 가리킨다. 아래는 돌려서 쓴다).</summary>
         internal const string Chevron = "SPR_UI_Chevron";
 
+        /// <summary>흰 동그라미 (얼굴 틀의 마스크와 바탕, 색을 곱해 쓴다).</summary>
+        internal const string Disc = "SPR_UI_Disc";
+
+        /// <summary>동그라미의 테두리 (얼굴 틀의 선).</summary>
+        internal const string Ring = "SPR_UI_Ring";
+
+        /// <summary>자물쇠 (지도의 잠긴 지역).</summary>
+        internal const string Lock = "SPR_UI_Lock";
+
+        /// <summary>접힌 지도 (HUD 의 지도 버튼).</summary>
+        internal const string MapIcon = "SPR_UI_MapIcon";
+
+        /// <summary>동그라미와 테두리 그림의 지름 (캔버스 단위 = 그림의 px). 이보다 작게 줄여 쓴다.</summary>
+        internal const int DiscSize = 128;
+
+        /// <summary>자물쇠 그림의 크기.</summary>
+        internal const int LockWidth = 64;
+        internal const int LockHeight = 80;
+
+        /// <summary>지도 버튼 그림의 크기 (톱니와 같은 HUD 의 판 높이).</summary>
+        internal const int MapIconSize = 84;
+
         /// <summary>꺾쇠 그림의 크기 (캔버스 단위 = 그림의 px).</summary>
         internal const int ChevronWidth = 44;
         internal const int ChevronHeight = 26;
@@ -131,6 +153,10 @@ namespace CatGames.CatVillage.Editor
                 Button(SecondaryPressed, style, style.SecondaryPressed, style.SecondaryLip, style.Line, true),
                 Button(Disabled, style, style.DisabledFill, style.DisabledLip, style.DisabledLine, false),
                 ChevronPiece(style),
+                DiscPiece(),
+                RingPiece(style),
+                LockPiece(style),
+                MapIconPiece(style),
             };
         }
 
@@ -206,6 +232,198 @@ namespace CatGames.CatVillage.Editor
             }
 
             return new Piece(Chevron, width, height, pixels, Vector4.zero);
+        }
+
+        // ---- 지도 (M10c S6)
+
+        // 자물쇠의 몸통(아래)과 고리(위). 길이는 그림의 px 이다.
+        private const float LockBodyInset = 4f;
+        private const float LockBodyHeight = 46f;
+        private const float LockBodyRadius = 10f;
+        private const float LockShackleOuter = 21f;
+        private const float LockShackleInner = 12f;
+        private const float LockHoleY = 26f;
+        private const float LockHoleRadius = 6f;
+        private const float LockHoleHalfWidth = 3f;
+        private const float LockHoleBottom = 12f;
+
+        // 접힌 지도: 세로 접힌 판 셋. 접힌 선(x)마다 아랫변과 윗변의 높이가 번갈아 내려간다. 핀은 가운데 판 위다.
+        private static readonly float[] s_mapFoldX = { 6f, 30f, 54f, 78f };
+        private static readonly float[] s_mapFoldBottom = { 16f, 8f, 16f, 8f };
+        private static readonly float[] s_mapFoldTop = { 74f, 66f, 74f, 66f };
+        private const float MapPinX = 42f;
+        private const float MapPinY = 46f;
+        private const float MapPinRadius = 11f;
+        private const float MapPinDotRadius = 4f;
+        private const float IconLineWidth = 4f;
+        private static readonly Color32 s_iconLine = new Color32(56, 46, 42, 255);
+        private static readonly Color32 s_mapPanelLight = new Color32(255, 248, 232, 255);
+        private static readonly Color32 s_mapPin = new Color32(238, 112, 112, 255);
+        private static readonly Color32 s_white = new Color32(255, 255, 255, 255);
+
+        private static Piece DiscPiece()
+        {
+            float r = DiscSize * 0.5f;
+            var center = new Vector2(r, r);
+            Color32[] pixels = Paint(DiscSize, DiscSize, p => Vector2.Distance(p, center) <= r ? s_white : default);
+            return new Piece(Disc, DiscSize, DiscSize, pixels, Vector4.zero);
+        }
+
+        private static Piece RingPiece(UiStyle style)
+        {
+            float r = DiscSize * 0.5f;
+            var center = new Vector2(r, r);
+            Color32 line = style.Line;
+            Color32[] pixels = Paint(DiscSize, DiscSize, p =>
+            {
+                float d = Vector2.Distance(p, center);
+                return d <= r && d >= r - style.WindowLine ? line : default;
+            });
+            return new Piece(Ring, DiscSize, DiscSize, pixels, Vector4.zero);
+        }
+
+        // 크림색 몸통과 고리, 갈색 선과 열쇠 구멍. 회색으로 덮인 카드 위에서 또렷하다.
+        private static Piece LockPiece(UiStyle style)
+        {
+            Color32 line = style.Line;
+            Color32 fill = style.SecondaryFill;
+            float lineWidth = style.ButtonLine;
+            var bodyCenter = new Vector2(LockWidth * 0.5f, LockBodyHeight * 0.5f);
+            var bodyHalf = new Vector2(LockWidth * 0.5f - LockBodyInset, LockBodyHeight * 0.5f);
+            var shackleCenter = new Vector2(LockWidth * 0.5f, LockBodyHeight);
+            Color32[] pixels = Paint(LockWidth, LockHeight, p =>
+            {
+                float body = RoundedBoxDistance(p - bodyCenter, bodyHalf, LockBodyRadius);
+                if (body <= 0f)
+                {
+                    bool hole = Vector2.Distance(p, new Vector2(bodyCenter.x, LockHoleY)) <= LockHoleRadius
+                        || (Mathf.Abs(p.x - bodyCenter.x) <= LockHoleHalfWidth && p.y >= LockHoleBottom && p.y <= LockHoleY);
+                    return body > -lineWidth || hole ? line : fill;
+                }
+
+                // 고리: 몸통 위의 반원 띠. 아래쪽 다리는 몸통 속으로 들어간다.
+                float d = Vector2.Distance(p, shackleCenter);
+                bool above = p.y >= shackleCenter.y;
+                bool leg = !above && Mathf.Abs(Mathf.Abs(p.x - shackleCenter.x) - (LockShackleOuter + LockShackleInner) * 0.5f)
+                    <= (LockShackleOuter - LockShackleInner) * 0.5f;
+                if ((above && d <= LockShackleOuter && d >= LockShackleInner) || leg)
+                {
+                    float edge = above
+                        ? Mathf.Min(LockShackleOuter - d, d - LockShackleInner)
+                        : (LockShackleOuter - LockShackleInner) * 0.5f
+                            - Mathf.Abs(Mathf.Abs(p.x - shackleCenter.x) - (LockShackleOuter + LockShackleInner) * 0.5f);
+                    return edge < lineWidth ? line : fill;
+                }
+
+                return default;
+            });
+            return new Piece(Lock, LockWidth, LockHeight, pixels, Vector4.zero);
+        }
+
+        // 세 판으로 접힌 지도와 가운데의 핀. 겉선은 톱니 그림처럼 짙다.
+        private static Piece MapIconPiece(UiStyle style)
+        {
+            Color32 accent = style.Accent;
+            var pin = new Vector2(MapPinX, MapPinY);
+            Color32[] pixels = Paint(MapIconSize, MapIconSize, p =>
+            {
+                float pinDistance = Vector2.Distance(p, pin);
+                if (pinDistance <= MapPinRadius)
+                {
+                    if (pinDistance <= MapPinDotRadius)
+                    {
+                        return s_white;
+                    }
+
+                    return pinDistance > MapPinRadius - IconLineWidth ? s_iconLine : s_mapPin;
+                }
+
+                for (int i = 0; i < s_mapFoldX.Length - 1; i++)
+                {
+                    float inside = PanelDistance(p, i);
+                    if (inside >= 0f)
+                    {
+                        if (inside < IconLineWidth)
+                        {
+                            return s_iconLine;
+                        }
+
+                        return i % 2 == 0 ? accent : s_mapPanelLight;
+                    }
+                }
+
+                return default;
+            });
+            return new Piece(MapIcon, MapIconSize, MapIconSize, pixels, Vector4.zero);
+        }
+
+        // 판 i 안쪽으로의 거리 (밖이면 음수). 판은 볼록한 사각형이라 네 변까지의 거리 가운데 가장 작은 것이다.
+        private static float PanelDistance(Vector2 p, int i)
+        {
+            var a = new Vector2(s_mapFoldX[i], s_mapFoldBottom[i]);
+            var b = new Vector2(s_mapFoldX[i + 1], s_mapFoldBottom[i + 1]);
+            var c = new Vector2(s_mapFoldX[i + 1], s_mapFoldTop[i + 1]);
+            var d = new Vector2(s_mapFoldX[i], s_mapFoldTop[i]);
+            return Mathf.Min(Mathf.Min(EdgeDistance(p, a, b), EdgeDistance(p, b, c)), Mathf.Min(EdgeDistance(p, c, d), EdgeDistance(p, d, a)));
+        }
+
+        // 반시계 방향 변 ab 의 왼쪽(안쪽)으로의 거리.
+        private static float EdgeDistance(Vector2 p, Vector2 a, Vector2 b)
+        {
+            Vector2 edge = (b - a).normalized;
+            Vector2 offset = p - a;
+            return edge.x * offset.y - edge.y * offset.x;
+        }
+
+        // 가운데가 원점인 둥근 사각형까지의 부호 있는 거리 (안이 음수).
+        private static float RoundedBoxDistance(Vector2 p, Vector2 half, float radius)
+        {
+            float qx = Mathf.Abs(p.x) - (half.x - radius);
+            float qy = Mathf.Abs(p.y) - (half.y - radius);
+            float outside = new Vector2(Mathf.Max(qx, 0f), Mathf.Max(qy, 0f)).magnitude;
+            return outside + Mathf.Min(Mathf.Max(qx, qy), 0f) - radius;
+        }
+
+        // 픽셀마다 Samples × Samples 점의 색을 평균한다 (알파를 곱한 채로). 점의 좌표는 그림의 px, 원점은 왼쪽 아래다.
+        private static Color32[] Paint(int width, int height, Func<Vector2, Color32> sample)
+        {
+            var pixels = new Color32[width * height];
+            int count = Samples * Samples;
+            for (int y = 0; y < height; y++)
+            {
+                for (int x = 0; x < width; x++)
+                {
+                    float r = 0f;
+                    float g = 0f;
+                    float b = 0f;
+                    float a = 0f;
+                    for (int sy = 0; sy < Samples; sy++)
+                    {
+                        for (int sx = 0; sx < Samples; sx++)
+                        {
+                            Color32 c = sample(new Vector2(x + (sx + 0.5f) / Samples, y + (sy + 0.5f) / Samples));
+                            float weight = c.a / 255f;
+                            r += c.r * weight;
+                            g += c.g * weight;
+                            b += c.b * weight;
+                            a += weight;
+                        }
+                    }
+
+                    if (a <= 0f)
+                    {
+                        continue;
+                    }
+
+                    pixels[y * width + x] = new Color32(
+                        (byte)Mathf.RoundToInt(r / a),
+                        (byte)Mathf.RoundToInt(g / a),
+                        (byte)Mathf.RoundToInt(b / a),
+                        (byte)Mathf.RoundToInt(a / count * 255f));
+                }
+            }
+
+            return pixels;
         }
 
         // 점 p 에서 선분 ab 까지의 거리.

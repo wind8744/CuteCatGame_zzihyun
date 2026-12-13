@@ -9,6 +9,7 @@ using CatGames.CatVillage.UI;
 using CatGames.Core;
 using CatGames.Core.Events;
 using CatGames.Core.Save;
+using CatGames.Cats;
 
 namespace CatGames.CatVillage.Gameplay
 {
@@ -93,6 +94,32 @@ namespace CatGames.CatVillage.Gameplay
         public int IndexOf(string residentId)
         {
             return _friendship.IndexOf(residentId);
+        }
+
+        /// <summary>그 번호의 주민의 자세 그림 모음. 범위 밖이면 IndexOutOfRangeException.</summary>
+        public CatPoseSet GetPoses(int index)
+        {
+            return _residents[index].Poses;
+        }
+
+        /// <summary>
+        /// 그 번호의 주민이 그 분에 어느 지역에 있고 집 안인지. 일과에서 정해지므로 지금 떠 있지 않은 지역의 주민도 안다.
+        /// 그 분에 나오지 않는 주민(일과가 비었다)이면 false. 할당이 없다.
+        /// </summary>
+        public bool TryGetWhereabouts(int index, int minuteOfDay, out string regionId, out bool isIndoors)
+        {
+            ResidentDefinition definition = _residents[index].Definition;
+            int slot = definition.FindSlot(minuteOfDay);
+            if (slot < 0)
+            {
+                regionId = string.Empty;
+                isIndoors = false;
+                return false;
+            }
+
+            regionId = definition.RegionId;
+            isIndoors = definition.IsSlotIndoors(slot);
+            return true;
         }
 
         /// <summary>그 주민의 호감도 점수. 모르는 id 는 0.</summary>

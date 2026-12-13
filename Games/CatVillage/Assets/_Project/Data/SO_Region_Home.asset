@@ -21,3 +21,7 @@ MonoBehaviour:
   _movedSoilFrom: []
   _movedSoilTo: []
   _expandedPrefab: {fileID: 7792379690489607017, guid: 704fe0e264b154094a24068cf9accd05, type: 3}
+  _nameKey: region.Home
+  _mapCell: {x: 1, y: 0}
+  _mapPicture: {fileID: 21300000, guid: 863c60a5e754f4a67be4a0ec258d86d9, type: 3}
+  _mapSpawnId: FromFarm
