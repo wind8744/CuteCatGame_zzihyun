@@ -36,9 +36,11 @@ namespace CatGames.CatVillage.Tests
             Time.timeScale = FastTimeScale;
 
             Assert.IsTrue(TapCell(_bookshelf), "책장 옆까지 가는 길을 찾지 못했다");
-            Assert.IsFalse(AlmanacWindow.IsOpen, "책장에 닿기 전에 창이 떴다");
+            Assert.IsTrue(AlmanacWindow.IsOpen, "탭한 프레임에 창이 뜨지 않았다 (M10c S2)");
             yield return PlayModeTestHelpers.WaitUntil(() => AlmanacWindow.IsOpen, "책장 옆까지 걸어가 도감 창이 뜸");
 
+            // M10c S2: 창은 탭한 프레임에 뜨고 고양이는 창 뒤에서 걸어온다. 선 뒤에 칸을 본다.
+            yield return PlayModeTestHelpers.WaitUntil(() => !Mover.IsMoving, "창 뒤에서 대상 옆에 도착함");
             Assert.AreEqual(_front, PlayerCell, "책장 바로 아래의 칸에 서야 한다");
             Assert.IsTrue(Cycle.IsBusy, "도감 창이 떴는데 흐름이 잠기지 않았다");
             yield return CloseAlmanac();
@@ -62,6 +64,8 @@ namespace CatGames.CatVillage.Tests
             yield return PlayModeTestHelpers.WaitUntil(() => AlmanacWindow.IsOpen, "대각의 칸까지 걸어가 도감 창이 뜸");
 
             // 책장에서 같은 거리인 두 대각 칸 가운데 출발에서 가까운 쪽에 선다.
+            // M10c S2: 창은 탭한 프레임에 뜨고 고양이는 창 뒤에서 걸어온다. 선 뒤에 칸을 본다.
+            yield return PlayModeTestHelpers.WaitUntil(() => !Mover.IsMoving, "창 뒤에서 대상 옆에 도착함");
             Assert.AreEqual(_diagonal, PlayerCell, "앞 칸이 막혔으면 대각의 비워 두는 칸에 서야 한다");
             yield return CloseAlmanac();
         }
@@ -78,6 +82,8 @@ namespace CatGames.CatVillage.Tests
             Assert.IsTrue(TapCell(_bookshelf), "넓힌 집의 책장 옆까지 가는 길을 찾지 못했다");
             yield return PlayModeTestHelpers.WaitUntil(() => AlmanacWindow.IsOpen, "넓힌 집의 책장 옆까지 걸어가 도감 창이 뜸");
 
+            // M10c S2: 창은 탭한 프레임에 뜨고 고양이는 창 뒤에서 걸어온다. 선 뒤에 칸을 본다.
+            yield return PlayModeTestHelpers.WaitUntil(() => !Mover.IsMoving, "창 뒤에서 대상 옆에 도착함");
             Assert.AreEqual(_front, PlayerCell, "책장 바로 아래의 칸에 서야 한다");
             yield return CloseAlmanac();
         }

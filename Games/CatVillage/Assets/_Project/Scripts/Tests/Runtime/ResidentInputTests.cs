@@ -79,8 +79,10 @@ namespace CatGames.CatVillage.Tests
 
             yield return PlayModeTestHelpers.ClickAt(_mouse, point);
 
-            // 걷기의 시작이 아니라 결과(대사 창이 뜸)로 기다린다. 창은 주민 옆에 도착한 순간에 뜬다.
-            yield return PlayModeTestHelpers.WaitUntil(() => DialoguePanel.IsOpen, "걸어가서 주민 옆에 도착해 대사 창이 뜸");
+            // 창은 탭한 프레임에 뜨고 (M10c S2), 고양이는 창 뒤에서 주민 옆까지 걸어온다.
+            yield return PlayModeTestHelpers.WaitUntil(() => DialoguePanel.IsOpen, "주민을 클릭해 대사 창이 뜸");
+            yield return PlayModeTestHelpers.WaitUntil(() => !Mover.IsMoving, "창 뒤에서 주민 옆에 도착함");
+            Assert.IsTrue(DialoguePanel.IsOpen, "걷는 동안 대사 창이 닫혔다");
             Assert.AreEqual(_rightOfMochi, PlayerCell, "주민 옆 칸에 서야 한다 (주민의 칸이 아니다)");
             Assert.AreEqual(PlayModeTestHelpers.TalkPoints, Residents.GetPoints(MochiId));
 

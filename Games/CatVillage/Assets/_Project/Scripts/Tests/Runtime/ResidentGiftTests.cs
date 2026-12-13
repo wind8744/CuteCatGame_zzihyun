@@ -295,26 +295,29 @@ namespace CatGames.CatVillage.Tests
 
             Assert.AreEqual(CarriedPumpkinCount - 1, Bag.CountOf(PumpkinItemId), "걸어가서 준 선물이 가방에서 빠지지 않았다");
             Assert.AreEqual(PlayModeTestHelpers.LovedGiftPoints, Residents.GetPoints(MochiId));
+            // M10c S2: 창은 탭한 프레임에 뜨고 고양이는 창 뒤에서 걸어온다. 선 뒤에 칸을 본다.
+            yield return PlayModeTestHelpers.WaitUntil(() => !Mover.IsMoving, "창 뒤에서 주민 옆에 도착함");
             Assert.AreEqual(_rightOfMochi, PlayerCell);
 
             yield return CloseDialogue();
         }
 
         [UnityTest]
-        public IEnumerator TapResident_SelectionChangedWhileWalking_UsesSelectionOnArrival()
+        public IEnumerator TapResident_SelectionChangedWhileWalking_UsesSelectionAtTap()
         {
             yield return LoadWithGiftBag(false, WakeMinute, null);
             Time.timeScale = FastTimeScale;
             StandAt(_fourRightOfMochi);
 
-            // 고른 것 없이 탭하고, 걸어가는 사이에 수확물을 고른다.
+            // 고른 것 없이 탭하고, 창 뒤에서 걸어가는 사이에 수확물을 고른다 (M10c S2: 대화는 탭한 프레임에 정해진다).
             Assert.IsTrue(TapCell(_mochiMorning), "주민의 칸을 탭했는데 받아들여지지 않았다");
+            Assert.IsTrue(DialoguePanel.IsOpen, "탭한 프레임에 대사 창이 뜨지 않았다");
             SelectItem(PumpkinItemId);
-            yield return PlayModeTestHelpers.WaitUntil(() => DialoguePanel.IsOpen, "걸어가서 주민 옆에 도착해 대사 창이 뜸");
+            yield return PlayModeTestHelpers.WaitUntil(() => !Mover.IsMoving, "창 뒤에서 주민 옆에 도착함");
 
-            // 도착한 순간의 선택으로 정한다.
-            Assert.AreEqual(PlayModeTestHelpers.LovedGiftPoints, Residents.GetPoints(MochiId), "탭한 순간의 선택으로 정했다");
-            Assert.AreEqual(CarriedPumpkinCount - 1, Bag.CountOf(PumpkinItemId), "도착했을 때 고른 것이 선물로 빠지지 않았다");
+            // 탭한 순간의 선택(빈손)으로 정했다. 걷는 사이에 고른 것은 선물이 되지 않는다.
+            Assert.AreEqual(PlayModeTestHelpers.TalkPoints, Residents.GetPoints(MochiId), "도착한 순간의 선택으로 정했다");
+            Assert.AreEqual(CarriedPumpkinCount, Bag.CountOf(PumpkinItemId), "걷는 사이에 고른 것이 선물로 빠졌다");
 
             yield return CloseDialogue();
         }

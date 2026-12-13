@@ -99,7 +99,7 @@ Unity 는 한 번에 하나다. SA 는 Unity 없이 나란히 한다.
 | SA | 시안: 핫바 3안, 지도 2안, 예약 표시 2안 | implementer | 한 장의 그림과 추천 |
 | S4 | 겹침 | implementer | 한 칸에 2초 넘게 겹쳐 서지 않는다. 문·가게 정면에 아무도 머물지 않는다. 플레이어가 없을 때 일과 도착 시각은 그대로 |
 | S4b | 일과·자리 데이터의 금지 칸 테스트와 수정 | implementer-light | 에셋 테스트 통과 |
-| S5 | 접는 핫바, Safe Area | implementer | 접힌 핫바가 화면 폭의 10% 아래를 가린다. 펼치고 고르기가 탭 2번 |
+| S5 | 접는 핫바, Safe Area, 대사 창을 아래로 내려 두 고양이가 보이게 (S2 캡처에서 창이 고양이를 덮음) | implementer | 접힌 핫바가 화면 폭의 10% 아래를 가린다. 펼치고 고르기가 탭 2번 |
 | S6 | 지도 흐름과 점프 | implementer | 어디서든 탭 2번으로 다른 지역 입구. 연 동안 시계가 멈춘다. 잠긴 목장은 못 간다 |
 | S6b | 문구 키와 영어·한국어 | implementer-light | 현지화 테스트 통과 |
 | S7 | 수치 조정, 문서, 체크리스트 | implementer | 다섯 가지 검증 |
@@ -160,3 +160,25 @@ Unity 는 한 번에 하나다. SA 는 Unity 없이 나란히 한다.
 - 남은 것: 길을 받은 순간의 위치가 칸 사이면 다음 탭의 "떠난 칸" 은 그 위치가 속한 칸이다. 그 칸이 향하는 칸과 같으면 후보가 하나뿐이라 돌아서지 않을 뿐 떨지는 않는다.
 - 새 테스트: EditMode `TapPathPlannerTests` (시작 칸 고르기 7), PlayMode `TapWalkTests` (0.05초 간격 탭 10번 동안 뒤로 걷지 않는다, 걷다가 먹으면 향하던 칸에 선다, 문 칸으로 가다가 먹으면 떠난 칸에 서고 지역이 그대로다).
 - 바뀐 기존 테스트: `MealTests.TapSelf_WhileWalking_StopsAndEats` — 먹은 직후 `IsMoving == false` 를 단언하던 줄을 "향하던 칸에서 설 때까지 기다린다" 로 바꿨다. 칸 사이에 서던 옛 동작을 고정하던 단언이라 설계 3 이 바꾼 동작이다. 먹은 것, 길이 되살아나지 않는 것, 끝까지 가지 않는 것의 단언은 그대로다. `FarmingTests`·`PetTapTests` 의 "걷는 중의 닿는 탭은 멈춘다" 는 길을 막 받은 순간(시계 정지 포함)이라 고치지 않고 통과한다.
+
+### S2 바로 열기 (2026-12-14)
+
+- 한 것:
+  - `Interactable.OpensOnTap` (기본 false). 주민, 씨앗·가구 가게, 게시판 둘, 책장, 화로, 작업대, 축제 좌판이 저마다 true 로 덮는다. 침대·출하 상자·동물·동물 산물은 그대로다.
+  - `TapFacts.OpensOnTap` 과 `TapIntent.Open`. `TapRouter` 에서는 애완동물 다음, 평소의 이동 앞이다 (평소의 이동이 대상으로 걸어가던 자리라 앞 갈래의 순서는 그대로다).
+  - `PlayerController` 의 Open 갈래는 먼저 대상 옆 칸으로 걷기 시작하고(`WalkToTarget` 길, S1 의 시작 칸 규칙), 그다음 같은 호출 안에서 `Interact()` 를 부른다. 길 끝이 포털이면 그 길은 버리고 그 자리 일처럼 선다(`StopForAction`: 향하던 칸이 문이면 떠난 칸으로 돌아간다). 갈 길이 없거나 이미 닿으면 몸만 돌린다.
+  - 고양이는 길 끝에 닿은 순간 대상을 본다 (`CatMover.FaceOnArrival`). 서 있으면 바로 본다. 주민은 `Interactable.TurnToward` 로 탭한 순간 고양이 쪽으로 돌고, 대화 동안 서 있으므로 그대로 본다.
+  - 잠금은 여전히 `DayCycle.TryBeginFlow` 한 곳이다. 끄기 전에 `PlayerController.PrepareLock(keepsWalk)` 로 이 잠금이 걷기를 남기는지 알린다. 잠·그동안·건너뛰기·설정은 멈추고(`StopsWalk`), 창을 여는 흐름은 남긴다. 다만 남기는 것은 Open 갈래가 놓은 길(`_isWalkingToOpen`, 포털에서 끝나지 않는다)뿐이다. 다른 길을 걷던 중에 창 요청이 오면 지금처럼 멈춘다.
+- 버린 것:
+  - `enabled` 대신 입력만 막는 새 잠금 상태: 입력 잠금이 `Player.enabled == false` 라는 뜻을 기존 테스트 수십 개와 원문 구조 테스트(`_player.enabled = false` 한 곳)가 고정한다. 끄기는 그대로 두고 끌 때의 걷기만 고른다.
+  - 길 끝의 포털 칸만 잘라 한 칸 앞에 서기: 잘린 끝이 대상에 닿지 않을 수 있다. 그 자리 일과 같은 규칙(떠난 칸으로 돌아감)이 예측하기 쉽다.
+  - 대상별 직렬화 필드: 대상 종류마다 정해진 성질이라 코드의 덮어쓰기가 데이터 실수를 막는다.
+- 새 수치: 없음 (GameSettings 그대로).
+- 새 테스트: EditMode `TapRouterTests` 3 (+ 우선순위 단언 둘), PlayMode `OpenOnTapTests` 8 (멀리 있는 씨앗 가게·주민이 탭한 그 프레임에 열리고 창 뒤에서 옆 칸에 도착해 서로 본다, 화로, 침대·출하 상자는 그대로 걸어가서, 문 칸으로 걷다가 문 옆 주민을 탭해도 지역이 바뀌지 않는다, 잠은 걷기를 멈춘다, 다른 길을 걷던 중의 창 요청은 걷기를 멈춘다), 캡처 `ResidentCaptureTests.Capture_DialogueAfterWalkingBeside_SavesWhenRequested` (`m10c-dialogue-beside.png`).
+- 바뀐 기존 테스트 (모두 "창은 도착한 순간에 뜬다" 를 고정하던 것. 설계 1 이 바꾼 동작이다):
+  - "닿기 전에 창이 떴다" 단언을 "탭한 프레임에 창이 뜬다" 로 뒤집음: `AlmanacBookshelfTests.Bookshelf_Tap_WalksAndOpensAlmanac`, `DecorCraftTests.CraftAtHome_ThenPlace_EndToEnd`, `KitchenTests.TapStove_FromDoor_WalksNextToItAndOpens`, `QuestBoardTests.TapBoard_FromStart_WalksNextToItAndOpens`, `WorkBoardTests.Board_TappedFromDoor_WalksToFrontAndOpens`.
+  - 창이 뜬 뒤 칸을 보기 전에 "창 뒤에서 도착할 때까지" 기다림을 더함 (선 칸의 단언은 그대로): 위 다섯과 `AlmanacBookshelfTests` 의 나머지 둘, `DecorPlaceTests.PiecesAroundFacilities_StoveStillOpensFromTheDoor`, `DecorTouchTests` 의 작업대·진열대, `DecorWorldTests.ExpandedHome_Facilities_WorkAtTheSameCells`, `FestivalBoothTests` 셋, `FestivalTouchTests` 둘, `KitchenTouchTests.Finger_OnStoveCell_WalksAndOpensKitchen`, `WorkTouchTests.Finger_OnBoardCell_WalksAndOpensWindow`, `ResidentTalkTests.TapResident_FromAfar_WalksToFirstCellInReachThenTalks`, `ResidentGiftTests.TapResident_HoldingProduce_WalksThenGifts`, `ResidentInputTests.Click_OnResident_WalksIntoReachAndOpensDialogue`, `EconomyInputTests.Click_OnShopStall_WalksNextToStallAndOpensShop`, `HoldWalkInputTests.Tap_QuickOnSeedShop_StillOpensShop` (이것은 옆 칸 도착 단언도 더함).
+  - `ResidentGiftTests.TapResident_SelectionChangedWhileWalking_UsesSelectionOnArrival` → `..._UsesSelectionAtTap`: 대화가 탭한 프레임에 정해지므로 걷는 사이에 고른 것은 선물이 되지 않는다.
+  - 지움: `ResidentTalkTests.TapResident_ResidentGoneOnArrival_DoesNotTalk`. "도착한 순간 주민이 떠났으면 말하지 않는다" 는 대화가 탭한 프레임에 일어나 더는 생기지 않는다.
+  - `ShopTests` 의 `RequestMoveTo` 로 좌판에 가는 테스트는 그대로다. `RequestMoveTo` 는 탭이 아니라 "걸어가서 실행" 의 API 로 남았다.
+- 본 캡처: `m10c-dialogue-beside.png` 에서 고양이가 Mochi 오른쪽 옆 칸에 서 있다. 다만 대사 창이 화면 가운데를 덮어 두 고양이는 귀 끝만 보인다 (카메라가 고양이를 가운데에 둔다). "다가가는 장면" 이 거의 가려진다. S7 이나 리뷰에서 창 위치나 카메라 치우침을 볼 일로 남긴다.

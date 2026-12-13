@@ -35,6 +35,9 @@ namespace CatGames.CatVillage.Gameplay
         /// <summary>갈 길이 남았으면 true. 서 있는 동안(SetPaused)에도 그렇다.</summary>
         public bool IsWalking => _mover.IsMoving;
 
+        /// <summary>창을 연다. 탭한 프레임에 열고, 고양이는 창 뒤에서 걸어온다.</summary>
+        public override bool OpensOnTap => true;
+
         private void Awake()
         {
             // 처음 켜질 때 불린다.
@@ -54,6 +57,12 @@ namespace CatGames.CatVillage.Gameplay
         public override void Interact()
         {
             _bus.Publish(new TalkRequested(Id));
+        }
+
+        /// <summary>말을 건 고양이 쪽으로 몸을 돌린다. 대화 동안 서 있으므로(SetPaused) 창이 닫힐 때까지 그쪽을 본다.</summary>
+        public override void TurnToward(Vector3 worldPosition)
+        {
+            _mover.FaceToward(worldPosition);
         }
 
         /// <summary>걷던 것을 멈추고 그 자리에 놓는다. isVisible 이 false 면 끈다 (집 안).</summary>

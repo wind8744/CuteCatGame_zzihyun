@@ -34,6 +34,7 @@ namespace CatGames.CatVillage.Tests
         private const string DialogueFileName = "m5-dialogue.png";
         private const string GiftFileName = "m5-gift.png";
         private const string VillageEveningFileName = "m5-village-evening.png";
+        private const string DialogueBesideFileName = "m10c-dialogue-beside.png";
 
         // Village 의 스폰 Start.
         private readonly Vector2Int _start = new Vector2Int(7, 2);
@@ -44,7 +45,11 @@ namespace CatGames.CatVillage.Tests
         private readonly Vector2Int _eveningView = new Vector2Int(12, 11);
 
         // Mochi 의 아침 칸 (8, 16) 의 오른쪽. 선물을 건넬 때 서는 칸이다.
+        private readonly Vector2Int _mochiMorning = new Vector2Int(8, 16);
         private readonly Vector2Int _rightOfMochi = new Vector2Int(9, 16);
+
+        // Mochi 에게서 세 칸 오른쪽. 여기서 탭하면 창 뒤에서 걸어온다.
+        private readonly Vector2Int _farFromMochi = new Vector2Int(11, 16);
 
         [UnityTest]
         public IEnumerator Capture_ResidentScreens_SavesWhenRequested()
@@ -92,6 +97,29 @@ namespace CatGames.CatVillage.Tests
             StandAt(_eveningView);
             yield return null;
             SaveShot(directory, VillageEveningFileName);
+        }
+
+        [UnityTest]
+        public IEnumerator Capture_DialogueAfterWalkingBeside_SavesWhenRequested()
+        {
+            string directory = Environment.GetEnvironmentVariable(PlayModeTestHelpers.CaptureDirectoryVariable);
+            if (string.IsNullOrEmpty(directory))
+            {
+                Assert.Ignore(PlayModeTestHelpers.CaptureDirectoryVariable + " 환경 변수가 없어 화면 캡처를 건너뛴다");
+            }
+
+            Directory.CreateDirectory(directory);
+
+            // 탭한 프레임에 창이 뜨고 고양이가 창 뒤에서 주민 옆까지 걸어와 서로 본다 (M10c S2). 걸어야 하므로 [정지] 가 아니다.
+            yield return LoadGame();
+            StandAt(_farFromMochi);
+            Assert.IsTrue(TapCell(_mochiMorning), "주민 탭이 받아들여지지 않았다");
+            Assert.IsTrue(DialoguePanel.IsOpen, "대사 창이 뜨지 않았다");
+            yield return PlayModeTestHelpers.WaitUntil(() => !Mover.IsMoving, "창 뒤에서 주민 옆에 도착함");
+            Assert.AreEqual(_rightOfMochi, PlayerCell, "주민 옆 칸에 서지 않았다");
+            yield return null;
+            SaveShot(directory, DialogueBesideFileName);
+            yield return CloseDialogue();
         }
 
         // UI 를 포함해 기본 크기로 찍는다.

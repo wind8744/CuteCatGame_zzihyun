@@ -20,10 +20,17 @@ namespace CatGames.CatVillage.Gameplay
         private Vector3 _segmentStart;
         private float _speedMultiplier = NormalSpeedMultiplier;
 
+        // 이 길의 끝에 닿으면 바라볼 점. 새 길, Stop, Teleport 가 지운다 (StopAtNextWaypoint 는 남긴다).
+        private Vector3 _arrivalFacingPoint;
+        private bool _hasArrivalFacing;
+
         public bool IsMoving => _nextWaypoint < _waypoints.Count;
 
         /// <summary>걷는 속도에 곱하는 배율. 평소는 1 이다.</summary>
         public float SpeedMultiplier => _speedMultiplier;
+
+        /// <summary>그림이 왼쪽을 보면 true (오른쪽을 보는 그림을 뒤집었다).</summary>
+        public bool IsFacingLeft => _sprite.flipX;
 
         /// <summary>마지막 경유지에 도착했을 때 호출된다. Stop 이나 Teleport 로 멈춘 경우에는 호출되지 않는다.</summary>
         public event Action Arrived;
@@ -66,6 +73,12 @@ namespace CatGames.CatVillage.Gameplay
 
             if (!IsMoving)
             {
+                if (_hasArrivalFacing)
+                {
+                    _hasArrivalFacing = false;
+                    FaceToward(_arrivalFacingPoint);
+                }
+
                 Arrived?.Invoke();
             }
         }
@@ -77,6 +90,30 @@ namespace CatGames.CatVillage.Gameplay
             _waypoints.AddRange(waypoints);
             _nextWaypoint = 0;
             _segmentStart = transform.position;
+            _hasArrivalFacing = false;
+        }
+
+        /// <summary>그 점이 옆(왼쪽이나 오른쪽)에 있으면 그쪽을 보게 그림을 돌린다. 바로 위나 아래면 그대로다. 걷는 중이면 다음 프레임의 걸음이 다시 정한다.</summary>
+        public void FaceToward(Vector3 point)
+        {
+            float dx = point.x - transform.position.x;
+            if (Mathf.Abs(dx) > FacingThreshold)
+            {
+                _sprite.flipX = dx < 0f;
+            }
+        }
+
+        /// <summary>걷는 중이면 이 길의 끝에 닿은 순간(Arrived 앞)에 그 점을 본다. 서 있으면 바로 본다.</summary>
+        public void FaceOnArrival(Vector3 point)
+        {
+            if (!IsMoving)
+            {
+                FaceToward(point);
+                return;
+            }
+
+            _arrivalFacingPoint = point;
+            _hasArrivalFacing = true;
         }
 
         /// <summary>걷는 속도에 곱하는 배율을 정한다. 걷는 중에 바꾸면 다음 프레임부터 그 속도다. 길과 위치는 그대로다. 0 이하이거나 NaN 이거나 무한대면 ArgumentOutOfRangeException.</summary>
@@ -133,10 +170,12 @@ namespace CatGames.CatVillage.Gameplay
             _waypoints.RemoveRange(keep, _waypoints.Count - keep);
         }
 
+        /// <summary>걷기를 멈춘다. Arrived 는 불리지 않고, 끝에서 보려던 점도 잊는다.</summary>
         public void Stop()
         {
             _waypoints.Clear();
             _nextWaypoint = 0;
+            _hasArrivalFacing = false;
         }
 
         /// <summary>이동을 멈추고 즉시 해당 위치로 옮긴다.</summary>

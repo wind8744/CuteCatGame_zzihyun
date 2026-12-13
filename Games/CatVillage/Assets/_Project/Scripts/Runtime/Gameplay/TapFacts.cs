@@ -34,5 +34,8 @@ namespace CatGames.CatVillage.Gameplay
 
         /// <summary>그 칸의 애완동물에게 할 일이 있다.</summary>
         Pet = 1 << 8,
+
+        /// <summary>그 칸의 상호작용 대상이 창을 여는 대상이다 (Interactable.OpensOnTap). Interactable 과 함께 선다.</summary>
+        OpensOnTap = 1 << 9,
     }
 }

@@ -16,5 +16,8 @@ namespace CatGames.CatVillage.Gameplay
         Eat,
         Decor,
         Pet,
+
+        /// <summary>창을 여는 대상: 그 프레임에 창을 열고, 고양이는 창 뒤에서 옆 칸까지 걸어가 대상을 본다.</summary>
+        Open,
     }
 }

@@ -9,7 +9,18 @@ namespace CatGames.CatVillage.Gameplay
     /// </summary>
     public abstract class Interactable : MonoBehaviour
     {
-        /// <summary>고양이가 옆 칸이나 같은 칸에 도착했을 때 한 번 불린다.</summary>
+        /// <summary>
+        /// true 면 창을 여는 대상이다: 탭한 그 프레임에 Interact 가 불리고, 고양이는 창 뒤에서 옆 칸까지 걸어와 대상을 본다.
+        /// false 면 몸으로 하는 대상이다 (침대, 출하 상자, 동물): 고양이가 옆 칸에 도착했을 때 Interact 가 불린다.
+        /// </summary>
+        public virtual bool OpensOnTap => false;
+
+        /// <summary>창을 여는 순간 대상을 고양이 쪽으로 돌린다. 몸이 도는 대상(주민)만 한다.</summary>
+        public virtual void TurnToward(Vector3 worldPosition)
+        {
+        }
+
+        /// <summary>창을 여는 대상은 탭한 프레임에, 몸으로 하는 대상은 고양이가 옆 칸이나 같은 칸에 도착했을 때 한 번 불린다.</summary>
         public abstract void Interact();
     }
 }

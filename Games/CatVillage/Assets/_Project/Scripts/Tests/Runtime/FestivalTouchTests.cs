@@ -94,6 +94,8 @@ namespace CatGames.CatVillage.Tests
             yield return PlayModeTestHelpers.WaitUntil(() => FestivalWindow.IsOpen, "부스의 칸을 터치해 걸어가 축제 창이 뜸");
 
             // 창이 뜬 뒤에 칸을 본다 (부스는 칸의 가운데에 닿은 뒤에 열린다).
+            // M10c S2: 창은 탭한 프레임에 뜨고 고양이는 창 뒤에서 걸어온다. 선 뒤에 칸을 본다.
+            yield return PlayModeTestHelpers.WaitUntil(() => !Mover.IsMoving, "창 뒤에서 대상 옆에 도착함");
             Assert.AreEqual(BoothFrontCell, PlayerCell, "부스 바로 아래의 칸에 서야 한다");
             Assert.IsTrue(Cycle.IsBusy, "축제 창이 떴는데 흐름이 잠기지 않았다");
 
@@ -261,6 +263,8 @@ namespace CatGames.CatVillage.Tests
             PlayModeTestHelpers.QueueTouch(_touchscreen, SecondFingerId, TouchPhase.Began, boothPoint);
             yield return PlayModeTestHelpers.WaitUntil(
                 () => FestivalWindow.IsOpen, "손가락 하나를 얹어 둔 채 다른 손가락으로 누른 부스가 창을 띄움");
+            // M10c S2: 창은 탭한 프레임에 뜨고 고양이는 창 뒤에서 걸어온다. 선 뒤에 칸을 본다.
+            yield return PlayModeTestHelpers.WaitUntil(() => !Mover.IsMoving, "창 뒤에서 대상 옆에 도착함");
             Assert.AreEqual(BoothFrontCell, PlayerCell, "부스 바로 아래의 칸에 서야 한다");
 
             // 떼는 것은 탭이 아니다. 창도 흐름도 그대로다.

@@ -7,7 +7,7 @@ namespace CatGames.CatVillage.Editor.Tests
     {
         private const TapFacts Everything =
             TapFacts.Fishing | TapFacts.Farm | TapFacts.Cast | TapFacts.Forage | TapFacts.OwnCell
-            | TapFacts.HoldsDish | TapFacts.Interactable | TapFacts.Decor | TapFacts.Pet;
+            | TapFacts.HoldsDish | TapFacts.Interactable | TapFacts.Decor | TapFacts.Pet | TapFacts.OpensOnTap;
 
         [Test]
         public void Route_NoFacts_Moves()
@@ -50,6 +50,33 @@ namespace CatGames.CatVillage.Editor.Tests
 
             facts &= ~TapFacts.Decor;
             Assert.AreEqual(TapIntent.Pet, TapRouter.Route(facts));
+
+            // 창을 여는 대상은 애완동물 다음, 평소의 이동 앞이다.
+            facts &= ~TapFacts.Pet;
+            Assert.AreEqual(TapIntent.Open, TapRouter.Route(facts));
+
+            facts &= ~TapFacts.OpensOnTap;
+            Assert.AreEqual(TapIntent.Move, TapRouter.Route(facts));
+        }
+
+        [Test]
+        public void Route_TargetThatOpensOnTap_Opens()
+        {
+            Assert.AreEqual(TapIntent.Open, TapRouter.Route(TapFacts.Interactable | TapFacts.OpensOnTap));
+        }
+
+        [Test]
+        public void Route_OpensOnTapWithoutTarget_Moves()
+        {
+            // 두 비트는 함께 서야 한다. 대상 없이 선 OpensOnTap 은 잘못 모은 답이라 평소의 이동으로 둔다.
+            Assert.AreEqual(TapIntent.Move, TapRouter.Route(TapFacts.OpensOnTap));
+        }
+
+        [Test]
+        public void Route_DishOnOwnCellWithOpeningTarget_Opens()
+        {
+            TapFacts facts = TapFacts.OwnCell | TapFacts.HoldsDish | TapFacts.Interactable | TapFacts.OpensOnTap;
+            Assert.AreEqual(TapIntent.Open, TapRouter.Route(facts));
         }
 
         [Test]

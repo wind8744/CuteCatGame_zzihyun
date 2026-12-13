@@ -16,7 +16,8 @@ namespace CatGames.CatVillage.Gameplay
     /// 요리를 고르고 자기 칸을 탭하면 걷지 않고 먹는다.
     /// 집에서 가구를 고르고 빈 바닥을 탭하면 닿는 곳에서는 그 자리에서, 아니면 닿는 칸까지 걸어가서 놓는다. 놓인 것을 탭하면 거둔다.
     /// 애완동물이 선 칸을 탭하면 닿는 곳에서는 그 자리에서, 아니면 닿는 칸까지 걸어가서 먹이를 주거나 쓰다듬는다.
-    /// 이 컴포넌트를 끄면 입력이 잠기고 걷던 것이 멈추고 드리운 줄이 거둬진다.
+    /// 창을 여는 대상(Interactable.OpensOnTap)은 탭한 그 프레임에 열고, 고양이는 창 뒤에서 대상 옆 칸까지 걸어가 대상을 본다. 몸으로 하는 대상은 걸어가서 한다.
+    /// 이 컴포넌트를 끄면 입력이 잠기고 걷던 것이 멈추고 드리운 줄이 거둬진다. 다만 PrepareLock 으로 미리 알린 잠금은 창을 여는 대상 옆으로 걷던 길을 끝까지 간다.
     /// 탭은 손가락마다 받는다. 한 손가락이 화면에 닿아 있어도 다른 손가락이 새로 닿으면 탭이고,
     /// 한 프레임에 여럿이 닿으면 닿은 순서대로 전부 처리한다.
     /// 누르고 걷기: 탭은 닿는 순간 위와 같이 처리하고, 마지막으로 월드를 누른 손가락 하나를 계속 본다. 그 손가락이 머물거나(평소의 이동일 때만)
@@ -87,6 +88,12 @@ namespace CatGames.CatVillage.Gameplay
         private Vector2Int _walkGoal;
         private Region _walkRegion;
 
+        // 지금 걷는 길이 창을 연 대상 옆으로 가는 길이면 true. 그 길은 포털에서 끝나지 않는다. 새 길이 놓이면 false 가 된다.
+        private bool _isWalkingToOpen;
+
+        // 다음 잠금(이 컴포넌트를 끄기)이 창을 여는 흐름이라 위의 길을 남긴다. 끌 때 한 번 쓰고 지운다.
+        private bool _lockKeepsWalkToOpen;
+
         // 마지막 탭이 평소의 이동이 아니라 할 일(밭일, 낚시, 줍기, 먹기, 꾸미기, 애완동물, 대상)이었으면 true. 그런 누름은 끌어야만 걷기가 된다.
         private bool _lastTapActed;
 
@@ -135,13 +142,31 @@ namespace CatGames.CatVillage.Gameplay
             EndPress();
             _pendingInteractable = null;
             ClearPendingUse();
-            _mover.Stop();
+
+            // 창을 여는 흐름은 입력만 잠근다. 대상 옆으로 걷던 길(포털에서 끝나지 않는다)은 창 뒤에서 끝까지 가고, 끝에서 대상을 본다(CatMover).
+            // 그 밖의 잠금(잠, 그동안, 설정, 다른 길을 걷던 중의 창)은 지금처럼 걷기를 멈춘다.
+            bool keepsWalk = _lockKeepsWalkToOpen && _isWalkingToOpen;
+            _lockKeepsWalkToOpen = false;
+            if (!keepsWalk)
+            {
+                _isWalkingToOpen = false;
+                _mover.Stop();
+            }
 
             // 어떤 흐름이든 시작되면 이 컴포넌트가 꺼진다. 드리운 줄을 여기서 거둔다. 씬이 내려갈 때는 먼저 파괴됐을 수 있다.
             if (_fishing != null)
             {
                 _fishing.Cancel();
             }
+        }
+
+        /// <summary>
+        /// 곧 이 컴포넌트를 꺼서 입력을 잠그는 쪽(DayCycle 한 곳)이 부른다. keepsWalkToOpen 이 true 면 그 잠금은 창을 여는 대상 옆으로 걷던 길을 남긴다.
+        /// 그 길이 아니면 언제나 지금처럼 멈춘다. 끌 때 한 번 쓰고 지운다.
+        /// </summary>
+        public void PrepareLock(bool keepsWalkToOpen)
+        {
+            _lockKeepsWalkToOpen = keepsWalkToOpen;
         }
 
         /// <summary>
@@ -174,7 +199,9 @@ namespace CatGames.CatVillage.Gameplay
             facts |= _forage.CanPickAt(tapped) ? TapFacts.Forage : TapFacts.None;
             facts |= tapped == start ? TapFacts.OwnCell : TapFacts.None;
             facts |= _cooking.CanEat() ? TapFacts.HoldsDish : TapFacts.None;
-            facts |= region.TryGetInteractableAt(tapped, out Interactable _) ? TapFacts.Interactable : TapFacts.None;
+            bool hasTarget = region.TryGetInteractableAt(tapped, out Interactable target);
+            facts |= hasTarget ? TapFacts.Interactable : TapFacts.None;
+            facts |= hasTarget && target.OpensOnTap ? TapFacts.OpensOnTap : TapFacts.None;
             facts |= _decor.CanUseAt(tapped) ? TapFacts.Decor : TapFacts.None;
             facts |= _pets.CanUseAt(tapped) ? TapFacts.Pet : TapFacts.None;
 
@@ -206,6 +233,10 @@ namespace CatGames.CatVillage.Gameplay
 
                 case TapIntent.Pet:
                     return RequestUseAt(region, start, tapped, PendingUse.Pet);
+
+                case TapIntent.Open:
+                    OpenOnTap(region, tapped, target);
+                    return true;
 
                 default:
                 {
@@ -315,6 +346,39 @@ namespace CatGames.CatVillage.Gameplay
             return true;
         }
 
+        // 창을 여는 대상을 탭했다. 먼저 대상 옆 칸으로 걷기 시작하고, 그다음 이 호출 안에서 Interact 를 부른다 (흐름이 입력을 잠근다).
+        // 잠금이 이 길만 남긴다. 길 끝이 포털이면 창 뒤에서 지역이 바뀌므로 그 길은 쓰지 않고 그 자리 일처럼 선다(StopForAction).
+        // 갈 길이 없거나 이미 닿으면 몸만 돌린다. 결과와 무관하게 탭은 받아들여진 것이다 (흐름이 요청을 버려도 그렇다).
+        private void OpenOnTap(Region region, Vector2Int tapped, Interactable target)
+        {
+            if (TryPlanPath(region, tapped, TapPathGoal.WalkToTarget, out Vector2Int from) && !EndsOnPortal(region, from))
+            {
+                WalkAlongCellPath(region, from);
+                _pendingInteractable = null;
+                ClearPendingUse();
+            }
+            else
+            {
+                StopForAction(region);
+            }
+
+            // StopForAction 이 남긴 걸음(향하던 칸, 떠난 칸)도 포털이 아니다.
+            _isWalkingToOpen = _mover.IsMoving;
+            _fishing.Cancel();
+
+            Vector3 targetPosition = target.transform.position;
+            _mover.FaceOnArrival(targetPosition);
+            target.TurnToward(transform.position);
+            target.Interact();
+        }
+
+        // 막 찾은 길(_cellPath)의 끝 칸이 포털이면 true. 길이 비었으면 시작 칸이 끝이다 (걷는 중에는 향하던 문 칸일 수 있다).
+        private bool EndsOnPortal(Region region, Vector2Int start)
+        {
+            Vector2Int end = _cellPath.Count > 0 ? _cellPath[_cellPath.Count - 1] : start;
+            return region.TryGetPortalAt(end, out RegionPortal _);
+        }
+
         // 그 자리에서 하는 일 앞에서 걷던 것과 기다리던 것을 지운다. 칸 사이에 서지 않고 향하던 칸까지 가서 선다 (누르고 걷기를 뗄 때와 같다).
         // 향하던 칸이 포털이면 도착이 지역 전환을 일으키므로 떠난 칸으로 돌아가 선다. 둘 다 포털이면 그 자리에 선다.
         private void StopForAction(Region region)
@@ -420,6 +484,7 @@ namespace CatGames.CatVillage.Gameplay
             }
 
             _mover.SetPath(_worldPath);
+            _isWalkingToOpen = false;
             _walkGoal = _cellPath.Count > 0 ? _cellPath[_cellPath.Count - 1] : start;
             _walkRegion = region;
         }

@@ -128,8 +128,9 @@ namespace CatGames.CatVillage.Tests
             yield return PlayModeTestHelpers.ClickAt(
                 _mouse, PlayModeTestHelpers.ScreenPointOfCell(World.CurrentRegion, stall));
 
-            // 걷기의 시작이 아니라 결과(가게 창이 뜸)로 기다린다. 창은 좌판 옆에 도착한 순간에 뜬다.
-            yield return PlayModeTestHelpers.WaitUntil(() => Shop.IsOpen, "걸어가서 좌판 옆에 도착해 가게 창이 뜸");
+            // 창은 탭한 프레임에 뜨고 (M10c S2), 고양이는 창 뒤에서 좌판 옆까지 걸어온다.
+            yield return PlayModeTestHelpers.WaitUntil(() => Shop.IsOpen, "좌판을 클릭해 가게 창이 뜸");
+            yield return PlayModeTestHelpers.WaitUntil(() => !Mover.IsMoving, "창 뒤에서 좌판 옆에 도착함");
             Assert.AreEqual(besideStall, PlayerCell, "좌판 옆의 길 위에 서야 한다 (좌판 위가 아니다)");
 
             // 창이 켜진 프레임에는 아직 그려지지 않아 레이캐스트에 잡히지 않을 수 있다. 한 프레임 넘긴 뒤 누른다.

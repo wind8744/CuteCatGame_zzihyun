@@ -114,12 +114,14 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(_door, PlayerCell, "전제: 고양이가 문 앞에 있다");
 
             Assert.IsTrue(TapCell(_stove), "화덕 옆까지 가는 길을 찾지 못했다");
-            Assert.IsFalse(Kitchen.IsOpen, "화덕에 닿기 전에 창이 떴다");
+            Assert.IsTrue(Kitchen.IsOpen, "탭한 프레임에 창이 뜨지 않았다 (M10c S2)");
 
             // 걷기의 시작이나 끝이 아니라 결과(창이 뜸)로 기다린다.
             yield return PlayModeTestHelpers.WaitUntil(() => Kitchen.IsOpen, "화덕 옆까지 걸어가 요리 창이 뜸");
 
             // 막힌 칸의 대상은 그 칸에서 가장 가까운 걸을 수 있는 칸에서 실행된다.
+            // M10c S2: 창은 탭한 프레임에 뜨고 고양이는 창 뒤에서 걸어온다. 선 뒤에 칸을 본다.
+            yield return PlayModeTestHelpers.WaitUntil(() => !Mover.IsMoving, "창 뒤에서 대상 옆에 도착함");
             Assert.AreEqual(_besideStove, PlayerCell, "화덕 바로 아래의 칸에 서야 한다");
             Assert.AreEqual(PlayModeTestHelpers.HomeRegionId, World.CurrentRegion.Id, "화덕으로 걷다가 지역이 바뀌었다");
 
