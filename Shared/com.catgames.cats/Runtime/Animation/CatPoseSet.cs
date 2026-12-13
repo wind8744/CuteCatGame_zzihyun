@@ -15,9 +15,17 @@ namespace CatGames.Cats
         [SerializeField] private Sprite _happy;
         [SerializeField] private Sprite _sad;
         [SerializeField] private Sprite _sleep;
+        [Tooltip("Square around the head in the Stand sprite, normalized (0..1, origin bottom-left). Used to crop round portraits.")]
+        [SerializeField] private Rect _face = new Rect(0f, 0f, 1f, 1f);
 
         /// <summary>다섯 자세에 모두 그림이 있으면 true.</summary>
         public bool IsComplete => _stand != null && _walk != null && _happy != null && _sad != null && _sleep != null;
+
+        /// <summary>
+        /// 선 자세 그림에서 머리를 감싸는 사각형. 그림의 크기에 대한 비율이고 원점은 왼쪽 아래다. 동그란 얼굴 그림을 자를 때 쓴다.
+        /// 고양이마다 머리의 자리가 달라 데이터로 둔다. 정하지 않았으면 그림 전체다.
+        /// </summary>
+        public Rect Face => _face;
 
         // 테스트만 쓴다 (AssemblyInfo). 게임의 빌더는 직렬화 필드로 넣는다. 런타임에 SO 를 고치지 않는다.
         internal void SetSprites(Sprite stand, Sprite walk, Sprite happy, Sprite sad, Sprite sleep)
@@ -27,6 +35,12 @@ namespace CatGames.Cats
             _happy = happy;
             _sad = sad;
             _sleep = sleep;
+        }
+
+        // 테스트만 쓴다 (AssemblyInfo). 게임의 빌더는 직렬화 필드로 넣는다.
+        internal void SetFace(Rect face)
+        {
+            _face = face;
         }
 
         /// <summary>그 자세의 그림. 비어 있으면 null. 모르는 자세면 ArgumentOutOfRangeException.</summary>
