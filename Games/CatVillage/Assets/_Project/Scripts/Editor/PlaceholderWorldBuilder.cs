@@ -296,6 +296,7 @@ namespace CatGames.CatVillage.Editor
         {
             InputActionReference tap = LoadActionReference("Gameplay/Tap");
             var furs = LoadRequiredAsset<PlayerFurSettings>(PaintedCats.FurSettingsPath);
+            var gameSettings = LoadRequiredAsset<GameSettings>(PlaceholderFarming.GameSettingsAssetPath);
 
             var root = new GameObject("P_CatPlayer");
             root.AddComponent<CatMover>();
@@ -304,6 +305,7 @@ namespace CatGames.CatVillage.Editor
             var fur = root.AddComponent<PlayerFurController>();
 
             SetObject(controller, "_tapAction", tap);
+            SetObject(controller, "_settings", gameSettings);
             SetObject(fur, "_settings", furs);
             SetObject(fur, "_player", cat.Animator);
 

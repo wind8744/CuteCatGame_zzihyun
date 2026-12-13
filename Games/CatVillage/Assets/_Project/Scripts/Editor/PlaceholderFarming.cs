@@ -44,6 +44,12 @@ namespace CatGames.CatVillage.Editor
         // 가질 수 있는 재화의 상한 (SO_GameSettings_Main). 아이템의 값은 이보다 클 수 없다.
         internal const int MaxCoins = 999999;
 
+        // 누르고 걷기의 문턱 (SO_GameSettings_Main). 시간은 실제 시간(초), 끌기는 화면의 짧은 변에 대한 비율이다.
+        // 0.35초: 천천히 누르는 탭(0.15–0.3초)을 걷기로 오인하지 않으면서, 누른 칸(약 세 칸)에 닿기 전에 걷기를 이어 받는다.
+        // 0.04: 아이폰 가로의 짧은 변(약 375pt)에서 15pt 쯤이다. 손가락이 탭하며 흔들리는 거리(약 10pt)보다 조금 넉넉하다.
+        internal const float HoldWalkSeconds = 0.35f;
+        internal const float HoldWalkSlop = 0.04f;
+
         // 값이 없는 아이템의 값 칸. 도구는 사지도 팔지도 못하고, 수확물은 사지 못한다.
         private const int NoPrice = 0;
 
@@ -315,6 +321,8 @@ namespace CatGames.CatVillage.Editor
             SetInt(settings, "_bagSlotCount", BagSlotCount);
             SetFloat(settings, "_noticeSeconds", NoticeSeconds);
             SetInt(settings, "_maxCoins", MaxCoins);
+            SetFloat(settings, "_holdWalkSeconds", HoldWalkSeconds);
+            SetFloat(settings, "_holdWalkSlop", HoldWalkSlop);
         }
 
         // ------------------------------------------------------------------ 검증

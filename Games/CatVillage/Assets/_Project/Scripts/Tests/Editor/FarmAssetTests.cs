@@ -18,6 +18,12 @@ namespace CatGames.CatVillage.Editor.Tests
     {
         private const string CatalogAssetPath = "Assets/_Project/Data/SO_ItemCatalog_Main.asset";
         private const string SettingsAssetPath = "Assets/_Project/Data/SO_GameSettings_Main.asset";
+
+        // 누르고 걷기 문턱의 허용 범위 (실제 초, 화면 짧은 변에 대한 비율).
+        private const float MinHoldWalkSeconds = 0.3f;
+        private const float MaxHoldWalkSeconds = 0.5f;
+        private const float MinHoldWalkSlop = 0.02f;
+        private const float MaxHoldWalkSlop = 0.08f;
         private const string WorldAssetPath = "Assets/_Project/Data/SO_World_Main.asset";
         private const string SoilTileAssetPath = "Assets/_Project/Art/Tiles/TILE_Soil.asset";
         private const string TilesFolder = "Assets/_Project/Art/Tiles/";
@@ -356,6 +362,10 @@ namespace CatGames.CatVillage.Editor.Tests
             Assert.AreEqual(AutoSaveSeconds, settings.AutoSaveSeconds);
             Assert.AreEqual(BagSlotCount, settings.BagSlotCount);
             Assert.Greater(settings.NoticeSeconds, 0f);
+
+            // 누르고 걷기의 문턱: 천천히 누르는 탭(0.3초 안)은 탭이고, 한 번 누른 이동(약 세 칸)이 끝나기 전에 걷기를 이어 받는다.
+            Assert.That(settings.HoldWalkSeconds, Is.InRange(MinHoldWalkSeconds, MaxHoldWalkSeconds));
+            Assert.That(settings.HoldWalkSlop, Is.InRange(MinHoldWalkSlop, MaxHoldWalkSlop));
         }
 
         [Test]

@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace CatGames.CatVillage.Data
 {
-    /// <summary>하루와 무관한 수치: 주기 저장 간격, 가방 칸 수, 안내가 떠 있는 시간, 재화의 상한.</summary>
+    /// <summary>하루와 무관한 수치: 주기 저장 간격, 가방 칸 수, 안내가 떠 있는 시간, 재화의 상한, 누르고 걷기의 문턱.</summary>
     [CreateAssetMenu(fileName = "SO_GameSettings_New", menuName = "CatGames/CatVillage/Game Settings")]
     public sealed class GameSettings : ScriptableObject
     {
@@ -10,6 +10,8 @@ namespace CatGames.CatVillage.Data
         [SerializeField, Min(1)] private int _bagSlotCount = 8;
         [SerializeField, Min(0.1f)] private float _noticeSeconds = 1.5f;
         [SerializeField, Min(1)] private int _maxCoins = 999999;
+        [SerializeField, Min(0.05f)] private float _holdWalkSeconds = 0.35f;
+        [SerializeField, Range(0.005f, 0.2f)] private float _holdWalkSlop = 0.04f;
 
         /// <summary>Game 씬에서 주기 저장 사이의 실제 시간 (초).</summary>
         public float AutoSaveSeconds => _autoSaveSeconds;
@@ -22,5 +24,11 @@ namespace CatGames.CatVillage.Data
 
         /// <summary>가질 수 있는 재화의 상한.</summary>
         public int MaxCoins => _maxCoins;
+
+        /// <summary>월드를 누른 손가락이 이만큼(실제 시간, 초) 머물면 탭이 아니라 누르고 걷기다. 걸어가서 할 일을 누른 손가락에는 쓰지 않는다.</summary>
+        public float HoldWalkSeconds => _holdWalkSeconds;
+
+        /// <summary>월드를 누른 손가락이 화면의 짧은 변에 대한 이 비율보다 멀리 끌리면 누르고 걷기다. 기기 해상도와 무관하게 같은 손 움직임이다.</summary>
+        public float HoldWalkSlop => _holdWalkSlop;
     }
 }

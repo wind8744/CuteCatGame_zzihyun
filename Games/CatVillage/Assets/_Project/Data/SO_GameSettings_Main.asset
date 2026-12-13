@@ -16,3 +16,5 @@ MonoBehaviour:
   _bagSlotCount: 12
   _noticeSeconds: 1.5
   _maxCoins: 999999
+  _holdWalkSeconds: 0.35
+  _holdWalkSlop: 0.04

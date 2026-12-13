@@ -86,6 +86,31 @@ namespace CatGames.CatVillage.Gameplay
             _speedMultiplier = multiplier;
         }
 
+        /// <summary>걷는 중이면 지금 향하는 경유지를 waypoint 에 담고 true 를 돌려준다. 서 있으면 false.</summary>
+        public bool TryGetNextWaypoint(out Vector3 waypoint)
+        {
+            if (!IsMoving)
+            {
+                waypoint = default;
+                return false;
+            }
+
+            waypoint = _waypoints[_nextWaypoint];
+            return true;
+        }
+
+        /// <summary>지금 향하는 경유지에서 멈추게 그 뒤의 길을 버린다. 그 경유지에 닿으면 Arrived 가 불린다. 서 있으면 아무 일도 없다.</summary>
+        public void StopAtNextWaypoint()
+        {
+            if (!IsMoving)
+            {
+                return;
+            }
+
+            int keep = _nextWaypoint + 1;
+            _waypoints.RemoveRange(keep, _waypoints.Count - keep);
+        }
+
         public void Stop()
         {
             _waypoints.Clear();
