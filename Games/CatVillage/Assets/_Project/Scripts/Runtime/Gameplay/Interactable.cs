@@ -15,6 +15,12 @@ namespace CatGames.CatVillage.Gameplay
         /// </summary>
         public virtual bool OpensOnTap => false;
 
+        /// <summary>
+        /// 이 대상을 그리는 그림 (서 있는 고양이·동물). 탭이 칸이 아니라 이 그림 위에 떨어져도 이 대상을 고른다 (Region.PickTapCell).
+        /// null 이면 지역의 키 큰 그림 층에서 대상의 칸에 놓인 타일 그림을 쓴다 (좌판, 게시판, 출하 상자).
+        /// </summary>
+        public virtual SpriteRenderer Picture => null;
+
         /// <summary>창을 여는 순간 대상을 고양이 쪽으로 돌린다. 몸이 도는 대상(주민)만 한다.</summary>
         public virtual void TurnToward(Vector3 worldPosition)
         {

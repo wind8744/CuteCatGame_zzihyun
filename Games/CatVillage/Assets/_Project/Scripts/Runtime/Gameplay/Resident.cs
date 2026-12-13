@@ -39,6 +39,9 @@ namespace CatGames.CatVillage.Gameplay
         /// <summary>갈 길이 남았으면 true. 서 있는 동안(SetPaused)에도 그렇다.</summary>
         public bool IsWalking => _mover.IsMoving;
 
+        /// <summary>탭을 받는 그림 (칸보다 크면 머리 쪽의 탭도 이 대상이다).</summary>
+        public override SpriteRenderer Picture => _cat.Animator.Renderer;
+
         /// <summary>창을 연다. 탭한 프레임에 열고, 고양이는 창 뒤에서 걸어온다.</summary>
         public override bool OpensOnTap => true;
 

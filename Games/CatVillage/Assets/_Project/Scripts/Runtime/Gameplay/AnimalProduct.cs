@@ -14,12 +14,15 @@ namespace CatGames.CatVillage.Gameplay
         [SerializeField] private int _index;
         [SerializeField] private SpriteRenderer _sprite;
 
+        /// <summary>탭을 받는 그림 (칸보다 크면 머리 쪽의 탭도 이 대상이다).</summary>
+        public override SpriteRenderer Picture => _sprite;
+
         public override void Interact()
         {
             _ranch.Collect(_index);
         }
 
-        /// <summary>그 자리(칸의 가운데)에 그 그림을 scale 배로 켠다. 탭은 칸 단위라 크기와 무관하다.</summary>
+        /// <summary>그 자리(칸의 가운데)에 그 그림을 scale 배로 켠다. 탭은 칸과 그 그림(Picture)으로 찾는다.</summary>
         public void Show(Vector3 position, Sprite sprite, float scale)
         {
             transform.position = position;

@@ -232,7 +232,7 @@ namespace CatGames.CatVillage.Gameplay
         }
 
         /// <summary>
-        /// 화면 탭 한 번을 처리한다. 그 칸에 지금 고른 것으로 할 일이 있으면, 닿는 곳에서는 그 자리에서 하고 아니면 닿는 칸까지 걸어가서 한다.
+        /// 화면 탭 한 번을 처리한다. 탭한 칸은 그 점에 보이는 대상의 칸이다 (Region.PickTapCell: 그림이 칸보다 큰 대상의 머리 쪽도 그 대상). 그 칸에 지금 고른 것으로 할 일이 있으면, 닿는 곳에서는 그 자리에서 하고 아니면 닿는 칸까지 걸어가서 한다.
         /// 할 일이 없으면 RequestMoveTo 와 같다. 이 컴포넌트가 꺼져 있거나 지역 전환 중이거나 갈 길이 없으면 false 를 돌려주고 아무것도 바꾸지 않는다.
         /// </summary>
         public bool RequestTapAt(Vector3 worldPosition)
@@ -254,7 +254,8 @@ namespace CatGames.CatVillage.Gameplay
                 return false;
             }
 
-            Vector2Int tapped = region.WorldToCell(worldPosition);
+            // 탭한 칸은 그 점의 칸이 아니라 그 점에 보이는 것의 칸이다: 좌판의 차양, 주민의 머리처럼 그림이 뒤 칸까지 솟은 곳도 그 대상이다 (M10c R3).
+            Vector2Int tapped = region.PickTapCell(worldPosition);
             Vector2Int start = region.WorldToCell(transform.position);
 
             // 탭한 칸에 대해 주인들에게 묻기만 한다. 어느 갈래인지는 TapRouter 가 정한다 (우선순위가 거기 한 곳에 있다).
@@ -333,6 +334,12 @@ namespace CatGames.CatVillage.Gameplay
                 {
                     // 할 일이 없는 칸은 평소의 이동이다 (침대와 포털 포함). 흙 위로도 그냥 걸어간다.
                     // 대상(침대, 주민, 가게)으로 걸어가는 것은 할 일이다. 누른 채 머물러도 걷기로 바꾸지 않는다.
+                    // 그림 위의 탭이면 그 대상의 칸으로 간다 (몸으로 하는 대상: 출하 상자, 동물의 그림이 뒤 칸까지 솟은 곳).
+                    if (tapped != region.WorldToCell(worldPosition))
+                    {
+                        worldPosition = region.CellToWorld(tapped);
+                    }
+
                     bool moved = RequestMoveTo(worldPosition);
                     _lastTapActed = moved && _pendingInteractable != null;
                     return AcceptTap(moved);
