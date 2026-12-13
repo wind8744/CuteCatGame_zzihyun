@@ -42,11 +42,12 @@ namespace CatGames.CatVillage.Editor
         internal const string BodyChildName = "Body";
 
         /// <summary>
-        /// 몸(Body)의 배율. 고양이의 크기는 여기 한 곳에서 정한다. 사용자 결정 F (2026-12-13, M10b S4e): 1.6 칸이던 고양이가 세상에 비해 커 보였다.
-        /// 그림 속 고양이(서 있는 자세, 발바닥 줄에서 귀 끝까지 160 px = 1.6 칸)를 0.6 칸으로 줄인다 (0.6 / 1.6 = 0.375).
+        /// 몸(Body)의 배율. 고양이의 크기는 여기 한 곳에서 정한다. 사용자 결정 F (2026-12-13, M10b S4e): 1.6 칸이던 고양이가 세상에 비해 커 보여 0.6 칸으로 줄였고,
+        /// 지도를 넓힌 뒤(S4i) 조금 작아 보여 0.7 칸으로 키웠다. 그림 속 고양이(서 있는 자세, 발바닥 줄에서 귀 끝까지 160 px = 1.6 칸)를
+        /// 0.7 칸으로 줄인다 (0.7 / 1.6 = 0.4375).
         /// 그림(256², 100 PPU)은 그대로다. 트윈은 그 아래의 그림에 걸리므로 함께 줄어든다.
         /// </summary>
-        internal const float BodyScale = 0.375f;
+        internal const float BodyScale = 0.4375f;
 
         private const string SpritePrefix = "SPR_Cat";
         private const string PoseSetPrefix = "SO_CatPoseSet_";

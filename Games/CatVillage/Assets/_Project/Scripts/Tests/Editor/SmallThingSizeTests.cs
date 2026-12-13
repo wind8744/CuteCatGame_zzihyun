@@ -21,8 +21,8 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string ChickenId = "Chicken";
         private const string CowId = "Cow";
 
-        // 마을에서 고양이가 서는 키 (칸, 사용자 결정 F, M10b S4e).
-        private const float CatHeightCells = 0.6f;
+        // 마을에서 고양이가 서는 키 (칸, M10b S4i).
+        private const float CatHeightCells = 0.7f;
 
         [Test]
         public void RanchProducts_OnTheGround_AreSmallerThanTheirAnimalAndTheCat()

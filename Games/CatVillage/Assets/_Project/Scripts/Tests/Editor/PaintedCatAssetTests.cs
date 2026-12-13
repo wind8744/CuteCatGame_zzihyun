@@ -22,9 +22,9 @@ namespace CatGames.CatVillage.Editor.Tests
         private const int SortingOrder = 9;
 
         // 마을에서 고양이가 서는 키 (칸, 사용자 결정 F, M10b S4e)와 그 허용 오차. 오차는 그림의 둘레 여백(Tight 메시)과 털 사이의 1 px 차이를 받는다.
-        private const float CatHeightCells = 0.6f;
+        private const float CatHeightCells = 0.7f;
         private const float CatHeightTolerance = 0.03f;
-        private const float BodyScale = 0.375f;
+        private const float BodyScale = 0.4375f;
 
         [Test]
         public void Manifest_EveryCatPose_IsCharacterInCharactersAtlas()
@@ -112,7 +112,7 @@ namespace CatGames.CatVillage.Editor.Tests
         }
 
         [Test]
-        public void PlayerPrefab_EveryFurStand_IsSixTenthsOfACellTall()
+        public void PlayerPrefab_EveryFurStand_IsSevenTenthsOfACellTall()
         {
             var player = AssetDatabase.LoadAssetAtPath<GameObject>(PlayerPrefabPath);
             Assert.IsTrue(player != null, "에셋이 없다: " + PlayerPrefabPath);
@@ -121,7 +121,7 @@ namespace CatGames.CatVillage.Editor.Tests
             Assert.AreEqual(new Vector3(BodyScale, BodyScale, 1f), body.localScale, "몸의 배율");
             Assert.AreEqual(Vector3.one, renderer.transform.localScale, "그림의 쉬는 배율은 1 이다 (크기는 Body 가 정한다)");
 
-            // 그림은 256² 그대로이고 몸의 배율로 줄어 세상에서 0.6 칸이다. 털마다, 주민마다 서 있는 자세를 잰다.
+            // 그림은 256² 그대로이고 몸의 배율로 줄어 세상에서 0.7 칸이다. 털마다, 주민마다 서 있는 자세를 잰다.
             float worldScale = renderer.transform.lossyScale.y;
             var settings = AssetDatabase.LoadAssetAtPath<PlayerFurSettings>(PaintedCats.FurSettingsPath);
             for (int i = 0; i < settings.Count; i++)
@@ -144,7 +144,7 @@ namespace CatGames.CatVillage.Editor.Tests
             Assert.IsTrue(motion.IsValid(out string error), error);
         }
 
-        // 그림의 보이는 부분(Tight 메시의 꼭짓점)의 세로 길이에 배율을 곱한 것이 0.6 칸이다. 발은 피벗(0)에 닿는다.
+        // 그림의 보이는 부분(Tight 메시의 꼭짓점)의 세로 길이에 배율을 곱한 것이 0.7 칸이다. 발은 피벗(0)에 닿는다.
         private static void AssertStandHeight(Sprite sprite, float worldScale)
         {
             Vector2[] vertices = sprite.vertices;

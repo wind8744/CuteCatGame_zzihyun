@@ -27,9 +27,9 @@ namespace CatGames.CatVillage.Tests
         private const int StartDay = 1;
         private const int Morning = 480;
 
-        // 마을의 크기 (사용자 결정 F, M10b S4e): 고양이는 0.6 칸이고 카메라는 세로로 7.5 칸을 보인다.
+        // 마을의 크기 (사용자 결정 F, M10b S4e): 고양이는 0.7 칸이고 (S4i) 카메라는 세로로 7.5 칸을 보인다.
         // 키의 오차는 그림의 둘레 여백(Tight 메시)과 가만히의 숨쉬기(세로 2.5 %)를 받는다.
-        private const float CatHeightCells = 0.6f;
+        private const float CatHeightCells = 0.7f;
         private const float CatHeightTolerance = 0.04f;
         private const float CameraHalfHeight = 3.75f;
 
@@ -211,7 +211,7 @@ namespace CatGames.CatVillage.Tests
             }, Is.Not.AllocatingGCMemory());
         }
 
-        // 그림의 보이는 부분(Tight 메시의 꼭짓점)의 세로 길이 × 세상에서의 배율이 0.6 칸이다.
+        // 그림의 보이는 부분(Tight 메시의 꼭짓점)의 세로 길이 × 세상에서의 배율이 0.7 칸이다.
         private static void AssertCatHeight(SpriteRenderer renderer, string label)
         {
             Assert.IsTrue(renderer != null && renderer.sprite != null, label + " 에 그림이 없다");

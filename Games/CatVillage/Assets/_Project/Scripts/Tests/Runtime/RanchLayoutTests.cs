@@ -34,11 +34,11 @@ namespace CatGames.CatVillage.Tests
         private const int FirstChicken = 0;
         private const int Cow = 2;
 
-        // 그림의 배율(고양이를 0.6 칸으로 줄인 M10b S4e 의 비율 0.375 로 줄였다)과, 발이 칸의 아랫변에 닿게 옮긴 높이 ((배율 − 1) × 0.5 칸).
-        private const float ChickenScale = 0.375f;
-        private const float CowScale = 0.5625f;
-        private const float ChickenLift = -0.3125f;
-        private const float CowLift = -0.21875f;
+        // 그림의 배율(고양이를 0.7 칸으로 맞춘 M10b S4i 의 비율 0.4375 로 줄였다)과, 발이 칸의 아랫변에 닿게 옮긴 높이 ((배율 − 1) × 0.5 칸).
+        private const float ChickenScale = 0.4375f;
+        private const float CowScale = 0.65625f;
+        private const float ChickenLift = -0.28125f;
+        private const float CowLift = -0.171875f;
 
         // 땅에 놓인 산출물의 배율 (PlaceholderRanch, M10b S4f). 같은 16 px 한 칸 그림이라 배율이 곧 크기다.
         private const float EggScale = 0.25f;
