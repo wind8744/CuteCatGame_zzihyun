@@ -30,8 +30,20 @@ namespace CatGames.CatVillage.Editor
         /// <summary>느낌표의 정렬 순서. 고양이(10) 위다.</summary>
         internal const int AlertSortingOrder = 11;
 
-        /// <summary>느낌표가 찌 위로 떠 있는 높이 (칸).</summary>
-        internal const float AlertOffsetY = 0.75f;
+        // 작은 물건의 배율 (M10b S4f). 그림은 16 px 한 칸이라 0.6 칸의 고양이 옆에서 컸다.
+        // 보이는 크기: 채집물 약 0.4 칸, 찌의 공 약 0.23 칸(물결 0.6 칸), 느낌표 키 약 0.5 칸.
+
+        /// <summary>땅에 놓인 채집물의 배율. 고양이(0.6 칸)보다 작고 주울 것으로 눈에 띄는 크기다.</summary>
+        internal const float ForageScale = 0.5f;
+
+        /// <summary>찌의 배율.</summary>
+        internal const float BobberScale = 0.6f;
+
+        /// <summary>느낌표의 월드 배율. 찌의 자식이라 빌더가 찌의 배율로 나눠 놓는다.</summary>
+        internal const float AlertScale = 0.6f;
+
+        /// <summary>느낌표의 가운데가 찌의 가운데(물 칸의 가운데) 위로 떠 있는 월드 높이 (칸). 찌의 공(윗변 0.15) 위에 조금 떨어져 뜬다.</summary>
+        internal const float AlertOffsetY = 0.5f;
 
         // 낚시와 채집의 수치 (SO_WildSettings_Main). 빌더를 쓰는 동안은 에셋이 아니라 이 상수가 원본이다.
         internal const int Seed = 612;

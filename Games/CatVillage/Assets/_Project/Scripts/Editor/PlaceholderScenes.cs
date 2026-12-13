@@ -651,9 +651,14 @@ namespace CatGames.CatVillage.Editor
             var fishing = fishingObject.AddComponent<FishingController>();
             SpriteRenderer bobber = CreateWildSprite(
                 fishingObject.transform, BobberName, bobberSprite, PlaceholderWilds.WildSortingOrder);
+            bobber.transform.localScale = new Vector3(PlaceholderWilds.BobberScale, PlaceholderWilds.BobberScale, 1f);
             SpriteRenderer alert = CreateWildSprite(
                 bobber.transform, AlertName, alertSprite, PlaceholderWilds.AlertSortingOrder);
-            alert.transform.localPosition = new Vector3(0f, PlaceholderWilds.AlertOffsetY, 0f);
+
+            // 느낌표는 찌를 따라 움직이는 자식이다. 높이와 크기는 월드 값이라 찌의 배율로 나눠 놓는다.
+            float alertLocalScale = PlaceholderWilds.AlertScale / PlaceholderWilds.BobberScale;
+            alert.transform.localPosition = new Vector3(0f, PlaceholderWilds.AlertOffsetY / PlaceholderWilds.BobberScale, 0f);
+            alert.transform.localScale = new Vector3(alertLocalScale, alertLocalScale, 1f);
 
             // 채집의 주인과 채집물의 그림. 그림은 비워 꺼진 채로 저장하고 ForageController 가 지금 지역의 자리에 놓는다.
             var foragingObject = new GameObject(ForagingRootName);
@@ -661,8 +666,10 @@ namespace CatGames.CatVillage.Editor
             var spotRenderers = new List<Object>();
             for (int i = 0; i < PlaceholderWilds.SpotPoolSize; i++)
             {
-                spotRenderers.Add(CreateWildSprite(
-                    foragingObject.transform, SpotNamePrefix + i, null, PlaceholderWilds.WildSortingOrder));
+                SpriteRenderer spot = CreateWildSprite(
+                    foragingObject.transform, SpotNamePrefix + i, null, PlaceholderWilds.WildSortingOrder);
+                spot.transform.localScale = new Vector3(PlaceholderWilds.ForageScale, PlaceholderWilds.ForageScale, 1f);
+                spotRenderers.Add(spot);
             }
 
             // 의뢰의 주인. 게시판은 지역 프리팹(Village)에 있고 진행은 여기에 있다.

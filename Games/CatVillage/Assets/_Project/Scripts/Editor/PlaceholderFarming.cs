@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using UnityEditor;
 using UnityEngine;
 using UnityEngine.Tilemaps;
 using CatGames.CatVillage.Core;
@@ -61,6 +62,10 @@ namespace CatGames.CatVillage.Editor
         private const string CoinIconName = "Coin";
         private const string AssetExtension = ".asset";
         private const string PngExtension = ".png";
+
+        // 작물 그림의 배율 (M10b S4f). 타일의 변환으로 칸의 가운데를 중심으로 줄여, 흙(한 칸 그대로)의 가운데에 심긴 것처럼 보인다.
+        // 다 자란 작물의 보이는 크기가 약 0.5 칸이 되어 0.6 칸의 고양이보다 조금 작다. 탭은 칸 단위라 그대로다.
+        internal const float CropScale = 0.75f;
 
         // 그림의 가운데. 한 변이 짝수라 가운데는 두 픽셀 사이다.
         private const float Center = (PlaceholderArt.TileSize - 1) * 0.5f;
@@ -207,8 +212,13 @@ namespace CatGames.CatVillage.Editor
                 {
                     // 배열의 자리가 곧 단계의 번호다 (CropDefinition 이 그 번호로 꺼낸다).
                     CropStage stage = stages[stageIndex];
-                    tiles[stageIndex] = PlaceholderArt.CreateTile(
-                        GetCropTileName(crops[i].Id, stage), PaintCropStage(stage, palette));
+                    Tile tile = PlaceholderArt.CreateTile(GetCropTileName(crops[i].Id, stage), PaintCropStage(stage, palette));
+
+                    // 타일맵은 놓을 때 타일의 변환을 칸에 쓴다. LockTransform 으로 칸의 변환이 다른 코드에 덮이지 않게 한다.
+                    tile.transform = Matrix4x4.Scale(new Vector3(CropScale, CropScale, 1f));
+                    tile.flags = TileFlags.LockColor | TileFlags.LockTransform;
+                    EditorUtility.SetDirty(tile);
+                    tiles[stageIndex] = tile;
                 }
 
                 art.StageTiles.Add(crops[i].Id, tiles);
