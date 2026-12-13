@@ -925,6 +925,49 @@
             ]
           ]
         }
+      },
+      "flower_bush": {
+        "seed": 3101,
+        "outline_width": 12,
+        "tags": "no humans, one small round cute bush covered with tiny pastel pink and white flowers, soft round shape, pastel green leaves, front view, centered, isolated, simple background, white background",
+        "note": "S4h 시안 (빈 풀밭 채우기)"
+      },
+      "rock": {
+        "seed": 3203,
+        "outline_width": 12,
+        "tags": "no humans, object focus, a cute round grey boulder with a few darker grey spots, wide and low, flat bottom, chibi, cartoon stone, front view, centered, isolated, simple background, white background",
+        "note": "S4h 시안. 시도 1: 알 모양에 이끼가 반쪽. 시도 2 (3202): 하늘색 덩어리",
+        "tried": [
+          3201,
+          3202
+        ],
+        "negative_extra": "egg, ice, glass, blue, plant, tall"
+      },
+      "flower_patch": {
+        "seed": 3302,
+        "outline_width": 12,
+        "tags": "no humans, object focus, a small clump of five tiny wildflowers, thin green stems, small yellow, white and pink petals, short grass tuft at the base, chibi, front view, centered, isolated, simple background, white background",
+        "note": "S4h 시안. 시도 1: 분홍 공 하나",
+        "tried": [
+          3301
+        ],
+        "negative_extra": "ball, sphere, fruit, single flower"
+      },
+      "lamp": {
+        "seed": 3501,
+        "outline_width": 12,
+        "tags": "no humans, object focus, one cute small street lamp post, thin dark green pole, round warm yellow glass lamp on top, chibi, whole lamp visible, small in the center, front view, centered, isolated, simple background, white background",
+        "note": "S4h 시안 (빈 풀밭 채우기)"
+      },
+      "bench": {
+        "seed": 3602,
+        "outline_width": 12,
+        "tags": "no humans, object focus, one cute small wooden park bench with a backrest, light brown wooden slats, seat and backrest, short legs, chibi, whole bench visible, small in the center, front view, centered, isolated, simple background, white background",
+        "note": "S4h 시안. 시도 1: 등받이 없는 탁자",
+        "tried": [
+          3601
+        ],
+        "negative_extra": "table"
       }
     },
     "tiles": {
@@ -1491,6 +1534,174 @@
           }
         },
         "_note": "나무 원본의 잎 덩어리만 (줄기 자름). 걸을 수 있는 칸 바로 아래의 가장자리 나무 자리(출입구 아래 등)에 쓰면 칸을 가리지 않는다"
+      },
+      "flower_bush": {
+        "name": "SPR_FlowerBush",
+        "size": {
+          "height": 100
+        },
+        "foliage": {
+          "hue": [
+            70,
+            170
+          ],
+          "min_sat": 0.18,
+          "min_val": 0.3
+        },
+        "seasons": {
+          "Spring": {
+            "leaf": [
+              [
+                146,
+                208,
+                140
+              ],
+              [
+                96,
+                172,
+                110
+              ]
+            ]
+          },
+          "Summer": {
+            "leaf": [
+              [
+                104,
+                180,
+                100
+              ],
+              [
+                66,
+                144,
+                80
+              ]
+            ]
+          },
+          "Autumn": {
+            "leaf": [
+              [
+                246,
+                186,
+                100
+              ],
+              [
+                214,
+                122,
+                70
+              ]
+            ]
+          },
+          "Winter": {
+            "leaf": [
+              [
+                170,
+                200,
+                192
+              ],
+              [
+                128,
+                166,
+                160
+              ]
+            ],
+            "snow": {
+              "depth": 0.38,
+              "waves": 2,
+              "color": [
+                248,
+                251,
+                255
+              ]
+            }
+          }
+        },
+        "_note": "S4h 빈 풀밭 채우기. 잎 색은 나무와 같은 띠로 계절마다 바꾸고 겨울에는 위를 눈으로 덮는다 (꽃은 그대로 둔다)"
+      },
+      "rock": {
+        "name": "SPR_Rock",
+        "size": {
+          "height": 62
+        }
+      },
+      "lamp": {
+        "name": "SPR_Lamp",
+        "size": {
+          "height": 150
+        }
+      },
+      "bench": {
+        "name": "SPR_Bench",
+        "size": {
+          "width": 110
+        }
+      },
+      "flower_patch": {
+        "name": "SPR_Tile_FlowerPatch",
+        "canvas": [
+          100,
+          100
+        ],
+        "margin": 21,
+        "outline_px": 1.2,
+        "size": {
+          "height": 58
+        },
+        "foliage": {
+          "hue": [
+            58,
+            170
+          ],
+          "min_sat": 0.25,
+          "min_val": 0.25
+        },
+        "seasons": {
+          "Spring": {
+            "leaf": [
+              [
+                146,
+                208,
+                140
+              ],
+              [
+                96,
+                172,
+                110
+              ]
+            ]
+          },
+          "Summer": {
+            "leaf": [
+              [
+                104,
+                180,
+                100
+              ],
+              [
+                66,
+                144,
+                80
+              ]
+            ]
+          },
+          "Autumn": {
+            "leaf": [
+              [
+                246,
+                186,
+                100
+              ],
+              [
+                214,
+                122,
+                70
+              ]
+            ]
+          },
+          "Winter": {
+            "hidden": true
+          }
+        },
+        "_note": "걸을 수 있는 땅 장식이라 칸 한 장(100²)의 타일로 만들고 칸 가운데에 둔다 (아래 여백 margin). 외곽선은 가는 1.2 px. 잎은 나무와 같은 띠로 계절마다 바꾼다 (원본의 누런 풀이 칠한 풀과 어울리게). 겨울에는 빈 그림이다: 들꽃은 겨울에 피지 않고, 거의 흰 겨울 풀 위의 눈 더미 시안은 까닭 없는 흰 덩어리로 읽혔다"
       }
     },
     "fence": {

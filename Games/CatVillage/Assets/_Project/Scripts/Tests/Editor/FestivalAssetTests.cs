@@ -90,8 +90,8 @@ namespace CatGames.CatVillage.Editor.Tests
         private const int BaseFurnitureCellCount = 8;
         private const int IconSize = 16;
 
-        // 마을의 걷는 칸의 수. 지도를 넓힌 뒤(M10b S4g)에 잰 값이다. 부스는 원래 벽이던 칸이라 이 수가 부스와 상관없다.
-        private const int VillageWalkableCount = 690;
+        // 마을의 걷는 칸의 수. 빈 풀밭을 소품으로 채운 뒤(M10b S4h)에 잰 값이다. 부스는 원래 벽이던 칸이라 이 수가 부스와 상관없다.
+        private const int VillageWalkableCount = 631;
 
         // 부스의 칸과 그 앞의 서는 칸. 칸 좌표는 빌더의 지도에서 왼쪽 아래를 (0, 0) 으로 센 값이다.
         private const int BoothCellX = 33;

@@ -7,8 +7,9 @@
 - 땅 타일 100² (풀 계절 넷, 길, 물, 밭 흙, 갈아 둔 흙, 물 준 흙, 출입구). 생성 그림에서 잘라 색 몇 개로 줄이고
   (단색 면), 반 칸 밀어 겹친 그림과 섞어 이음매를 없앤 뒤 100 px 로 줄인다. 계절은 색 번호만 바꿔 칠한다.
 - 가장자리 조각 (길·물). 이웃 8칸 중 같은 땅인 칸으로 고르는 47장 묶음(blob). 투명한 가장자리로 아래 풀이 보인다.
-- 키 큰 소품 (나무 계절 넷, 집, 가게, 게시판, 가구 좌판, 축제 부스 둘, 출하 상자): 배경을 오리고 외곽선을 둘러
+- 키 큰 소품 (나무·꽃 덤불 계절 넷, 집, 가게, 게시판, 가구 좌판, 축제 부스 둘, 출하 상자, 돌, 가로등, 벤치): 배경을 오리고 외곽선을 둘러
   정한 게임 크기(px)로 줄여 캔버스 아래 가운데(발 피벗)에 둔다.
+- 들꽃 타일 (계절 넷, 100² 한 칸, 겨울은 빈 그림): 걸을 수 있는 땅 장식이라 키 큰 층이 아니라 표시 층에 깐다.
 - 울타리 16장: 이웃 넷(N E S W) 연결로 고른다. 칸 경계에서 정확히 이어져야 해서 스크립트로 그린다.
 """
 import argparse
@@ -660,11 +661,16 @@ def build(out_dir, only_tiles=False):
             ow = max(1, int(round(v.get("outline_px", 3.5) * alpha.shape[0] / (pr["size"]["height"] / pr["crop_top"]))))
             rgb, alpha = crop_top(rgb, alpha, pr["crop_top"], ow)
         else:
-            rgb, alpha = cut_prop(pr.get("src", name), item, post, pr["size"], v.get("outline_px"))
-        arr, s = place(rgb, alpha, pr.get("canvas", [256, 256]), pr["size"], post["margin"])
+            rgb, alpha = cut_prop(pr.get("src", name), item, post, pr["size"], pr.get("outline_px", v.get("outline_px")))
+        # margin: 그림 아래의 빈 줄. 서는 소품은 발바닥 줄(post.margin), 칸 한 장의 땅 장식(들꽃)은 칸 가운데에 오게 더 띄운다.
+        arr, s = place(rgb, alpha, pr.get("canvas", [256, 256]), pr["size"], pr.get("margin", post["margin"]))
         if "seasons" in pr:
             for sea, sd in pr["seasons"].items():
-                save(f"{pr['name']}_{sea}", season_tree(arr, sd, pr["foliage"]) if sd else arr)
+                if sd and sd.get("hidden"):  # 그 계절에는 보이지 않는다 (빈 그림. 계절 바꾸기가 짝지을 타일은 있어야 한다)
+                    im = np.zeros_like(arr)
+                else:
+                    im = season_tree(arr, sd, pr["foliage"]) if sd else arr
+                save(f"{pr['name']}_{sea}", im)
         else:
             save(pr["name"], arr)
 
@@ -752,25 +758,25 @@ def village_grid(spec_rows):
 
 VILLAGE_ROWS = [
     "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
-    "TggggggggggggggggggggggggggggggggggggggT",
-    "TggggggggggggTggggggggggggTggggggggggggT",
-    "TggggHHHHgggTggggggggggggggTgggHHHHggggT",
-    "TggggHqnHggggggggwwwwwwggggggggHHvHggggT",
-    "TggggggpgggggggggwwwwwwggggggggggpgggggT",
-    "TggggggpgggggggggwwwwwwggggggggggpggTggT",
-    "TggggggpggggggggggwwwwgggggggggggpgggggT",
-    "TggggmgpggggggggTggggggggggggggggpgggggT",
-    "TggggggpgggggggggggggggggggggggggpgggggT",
-    "TggggggpggggggggppppppppgggggggggpgggggT",
+    "TgggggggggTTTTTgggggggggTTTTTggggggggggT",
+    "TgggggggggTTTTgggggggggggTTg*gggg*gggg*T",
+    "Tgg*gHHHHgggTggggggggggggggTgggHHHHg*ggT",
+    "TggggHqnHgFggggggwwwwwwg*gggFggHHvH*g*gT",
+    "TgggFggpgggggggggwwwwwwgggg*gggggpggFggT",
+    "Tggggggpgggggggg*wwwwwwggggggggggpggTggT",
+    "TggggggpggggRgggggwwwwgggggRgggggpggg*gT",
+    "Tggg*mgpggggggggTggggggggggggggggpgggggT",
+    "TggggggpgggggggLggNggNggLggggggggpggRggT",
+    "TggRgggpg*ggggggpppppppp*ggggggggpggg*gT",
     "Tpppppppppppppppppppppppppppppppppppppa1",
-    "TggggggpggggggggppppppppgggggggggggggggT",
-    "TgTggggpgggggggggggggggggggggggggggggggT",
-    "TggggggpgggggggggggggggggTgTTgggggggTggT",
-    "TggTgggpgggggggffffffggggggTgggggTgggggT",
-    "TggggggpgggggggfssssfggggggggTggggTggggT",
-    "TgTggggpgggggggfssssfgggggTgTTgggggggggT",
-    "TggggggpgggggggggggggggggggggggggggTgggT",
-    "TggTgggSgggggggggggggggggggggggggggggggT",
+    "TggggggpggggggggppppppppggggggggRggggggT",
+    "TgTggggpgggggggLggggggggLggggggggggggg*T",
+    "TggggggpgFgggggggggggggggTgTTggggggFTggT",
+    "TTTTgggpgggggggffffff*gggggTTTgggTgggg*T",
+    "TTTTgggpgggggF*fssssfgFgggTTTTTgggTggggT",
+    "TTTTgggpgggggggfssssfgggggTTTTTggggggFgT",
+    "TTTTg**pggggggggggggggggggTTTTgggggTgggT",
+    "TggTFggSggFgggg*gggggRgggggggggggggggggT",
     "TggggggggggggggggggggggggggggggggggggggT",
     "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
 ]
@@ -778,7 +784,10 @@ VILLAGE_ROWS = [
 VILLAGE_HOUSES = [(5, 3), (31, 3)]
 HOUSE_W, HOUSE_H = 4, 2
 PATHLIKE = set("pSa1")
-WALKABLE = set("gps") | PATHLIKE
+WALKABLE = set("gps*") | PATHLIKE
+# 빈 풀밭을 채우는 소품 (S4h). 칸을 막고 키 큰 층에 서는 것과, 걸을 수 있고 고양이 아래에 깔리는 들꽃(*).
+STANDING_PROPS = {"F": "SPR_FlowerBush_{season}", "R": "SPR_Rock", "L": "SPR_Lamp", "N": "SPR_Bench"}
+GROUND_DECOR = "*"
 
 
 def grass_variant(x, y, n):
@@ -825,6 +834,8 @@ def compose_village(made, out, season="Spring", cats=(), festival=False, night=F
                 cv.alpha_composite(_open(made[f"Edges/SPR_Tile_PathEdge_{mask_for(x, y, PATHLIKE):03d}"]), (px, py))
                 if c == "1":
                     cv.alpha_composite(_open(made["SPR_Tile_PortalPaw"]), (px, py))
+            elif c == GROUND_DECOR:  # 게임의 표시 층(순서 2): 칸 한 장의 들꽃 타일
+                cv.alpha_composite(_open(made[f"SPR_Tile_FlowerPatch_{season}"]), (px, py))
     # 키 큰 것: (발 y, x, 그림, 피벗 x, 피벗 y)
     tall = []
     tree = made[f"SPR_Tree_{season}"]
@@ -841,6 +852,8 @@ def compose_village(made, out, season="Spring", cats=(), festival=False, night=F
                     if at(x + dx, y + dy) == "f":
                         conn |= b
                 tall.append((cy, cx, made[fence_name(conn)]))
+            elif c in STANDING_PROPS:
+                tall.append((cy, cx, made[STANDING_PROPS[c].format(season=season)]))
             elif c == "m":
                 tall.append((cy, cx, made["SPR_ShopStall_Seeds"]))
             elif c == "q":

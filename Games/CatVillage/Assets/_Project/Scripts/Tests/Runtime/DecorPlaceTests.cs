@@ -437,7 +437,9 @@ namespace CatGames.CatVillage.Tests
         [UnityTest]
         public IEnumerator TapCells_OutsideHome_NeitherPlaceNorPickUp()
         {
-            // 마을의 풀밭. 집의 좌표로는 (3, 3) 이 열린 바닥이고 (2, 2) 가 조각이 있는 칸이다.
+            // 마을의 풀밭. 집의 좌표로는 (5, 2) 가 열린 바닥이고 (2, 2) 가 조각이 있는 칸이다.
+            // 마을의 (3, 3) 은 M10b S4h 에 왼쪽 아래 숲이 되어 집 가운데 대신 (5, 2) 를 탭한다.
+            var homeFloorCell = new Vector2Int(5, 2);
             var homePieceCell = new Vector2Int(2, 2);
             yield return LoadWild(
                 false,
@@ -455,14 +457,14 @@ namespace CatGames.CatVillage.Tests
             string[] bag = SnapshotBag();
 
             // 가구를 골랐어도 집 밖에서는 놓이지 않는다.
-            Assert.IsFalse(Decor.CanUseAt(_center), "집 밖에서 놓을 수 있다고 한다");
-            Assert.IsTrue(TapCell(_center), "풀밭의 탭이 거절됐다");
-            yield return WaitForArrival(_center, "풀밭의 칸에 도착함");
+            Assert.IsFalse(Decor.CanUseAt(homeFloorCell), "집 밖에서 놓을 수 있다고 한다");
+            Assert.IsTrue(TapCell(homeFloorCell), "풀밭의 탭이 거절됐다");
+            yield return WaitForArrival(homeFloorCell, "풀밭의 칸에 도착함");
 
             Assert.AreEqual(1, Decor.PieceCount, "집 밖에서 놓였다");
             AssertBagUnchanged(bag, "집 밖에서 걸었을 뿐인데 가방이 바뀌었다");
-            Assert.IsNull(DecorTileNameAt(_center), "마을의 꾸미기 층에 타일이 놓였다");
-            Assert.IsTrue(World.CurrentRegion.WalkGrid.IsWalkable(_center), "마을의 칸이 막혔다");
+            Assert.IsNull(DecorTileNameAt(homeFloorCell), "마을의 꾸미기 층에 타일이 놓였다");
+            Assert.IsTrue(World.CurrentRegion.WalkGrid.IsWalkable(homeFloorCell), "마을의 칸이 막혔다");
 
             // 집의 조각과 같은 좌표의 칸을 탭해도 거둬지지 않는다.
             TapSlot(FirstExtraSlot);

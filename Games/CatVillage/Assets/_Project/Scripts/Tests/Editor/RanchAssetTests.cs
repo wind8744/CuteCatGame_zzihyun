@@ -53,8 +53,8 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string ObstaclesPath = "Grid/Obstacles";
         private const string QuestBoardTileName = "TILE_QuestBoard";
 
-        // 게시판이 벽의 자리에 놓여 Village 의 걸을 수 있는 칸은 게시판과 상관없다 (지도를 넓힌 뒤(M10b S4g)에 잰 값).
-        private const int VillageWalkableCellCount = 690;
+        // 게시판이 벽의 자리에 놓여 Village 의 걸을 수 있는 칸은 게시판과 상관없다 (빈 풀밭을 소품으로 채운 뒤(M10b S4h)에 잰 값).
+        private const int VillageWalkableCellCount = 631;
 
         // 지역은 넷이다: Village, Farm, Home, Ranch.
         private const string RanchId = "Ranch";
@@ -72,18 +72,18 @@ namespace CatGames.CatVillage.Editor.Tests
 
         // Farm 의 큰길 동쪽 끝 (29, 8) 이 목장으로 가는 문이고, 그 앞 (28, 8) 이 목장에서 돌아오는 자리다.
         // 문은 나무가 있던 칸이라 닫힌 프리팹의 걸을 수 있는 칸은 문이 없을 때와 같고, 문이 열린 인스턴스는 한 칸 많다.
-        // 걸을 수 있는 칸의 수는 지도를 넓힌 뒤(M10b S4g)에 잰 값이다.
+        // 걸을 수 있는 칸의 수는 빈 풀밭을 소품으로 채운 뒤(M10b S4h)에 잰 값이다.
         private const int GateCellX = 29;
         private const int BesideGateCellX = 28;
         private const int GateCellY = 8;
-        private const int FarmWalkableCellCount = 378;
-        private const int OpenFarmWalkableCellCount = 379;
+        private const int FarmWalkableCellCount = 347;
+        private const int OpenFarmWalkableCellCount = 348;
 
         // Ranch 의 포털 (0, 7) 과 그 옆의 기본 스폰 (1, 7).
         private const int RanchPortalCellX = 0;
         private const int RanchSpawnCellX = 1;
         private const int RanchRoadCellY = 7;
-        private const int RanchWalkableCellCount = 247;
+        private const int RanchWalkableCellCount = 216;
 
         // 동물은 셋이다: 닭 둘과 소 하나. 번호가 저장 순서다.
         private const string ChickenId = "Chicken";

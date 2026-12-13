@@ -14,7 +14,8 @@ namespace CatGames.CatVillage.Editor
     /// <summary>
     /// 바깥 지역(마을, 농장, 목장)의 그림 층을 지도에서 만든다 (M10b S4). 지역의 바닥·장애물·밭의 흙 층은 그대로 칸의 뜻과 이름을 갖되
     /// 보이지 않게 두고, 그 위에 새 그림의 층 넷을 칠한다:
-    /// 바닥(풀의 변형 셋, 흙), 가장자리(길·물의 blob 47 조각), 표시(출입구의 발자국, 밭의 일군 흙), 키 큰 것(나무·덤불·집·울타리·좌판, 고양이와 같은 순서).
+    /// 바닥(풀의 변형 셋, 흙), 가장자리(길·물의 blob 47 조각), 표시(출입구의 발자국, 밭의 일군 흙, 들꽃),
+    /// 키 큰 것(나무·덤불·집·울타리·좌판·꽃 덤불·돌·가로등·벤치, 고양이와 같은 순서).
     /// 배치 규칙은 Art/Pipeline/make_village.py 의 compose_village 와 같다. 새 그림이 아직 없는 칸(농장의 3×2 집과 문, 막힌 길)은 임시 타일을 그대로 그림 층에 둔다.
     /// 그림은 먼저 Build Painted Art 로 들여와 있어야 한다. 같은 지도면 같은 층이 나온다.
     /// </summary>
@@ -82,6 +83,13 @@ namespace CatGames.CatVillage.Editor
         private const char PortalSymbol = 'P';
         private const char DoorSymbol = 'D';
 
+        // 빈 풀밭을 채우는 소품의 그림 (S4h). 꽃 덤불과 들꽃은 계절 넷이 있고, 돌·가로등·벤치는 사철 같다.
+        private const string FlowerBushSprite = "SPR_FlowerBush_";
+        private const string FlowerPatchSprite = "SPR_Tile_FlowerPatch_";
+        private const string RockSprite = "SPR_Rock";
+        private const string LampSprite = "SPR_Lamp";
+        private const string BenchSprite = "SPR_Bench";
+
         /// <summary>
         /// 지형 타일 → 그림 타일의 표를 만든다. 계절의 풀(변형 셋)과 나무(나무, 덤불), 축제 부스의 닫힘·열림, 밭의 흙 셋.
         /// 같은 지형 타일의 계절끼리는 그림 타일의 순서가 같아 짝지어 바뀐다. 임시 타일(계절 타일 포함)이 먼저 있어야 한다.
@@ -91,16 +99,20 @@ namespace CatGames.CatVillage.Editor
             var rows = new List<KeyValuePair<TileBase, TileBase[]>>();
             foreach (Season season in Seasons())
             {
-                var grass = new TileBase[s_grassVariantSuffixes.Length];
-                for (int i = 0; i < grass.Length; i++)
+                // 풀의 짝: 변형 셋과 그 위에 깔린 들꽃 (S4h). 들꽃은 표시 층에 있지만 짝지어 바꾸기는 모든 그림 층을 본다.
+                var grass = new TileBase[s_grassVariantSuffixes.Length + 1];
+                for (int i = 0; i < s_grassVariantSuffixes.Length; i++)
                 {
                     grass[i] = GrassTile(season, i);
                 }
 
+                grass[s_grassVariantSuffixes.Length] = VillageTile(FlowerPatchSprite + season);
                 rows.Add(Row(LoadRequiredAsset<TileBase>(PlaceholderSeasons.GetGrassTilePath(season)), grass));
+
+                // 나무의 짝: 나무, 덤불, 꽃 덤불 (꽃 덤불의 칸도 보이지 않는 나무 타일이 막는다).
                 rows.Add(Row(
                     LoadRequiredAsset<TileBase>(PlaceholderSeasons.GetTreeTilePath(season)),
-                    new[] { VillageTile("SPR_Tree_" + season), VillageTile("SPR_Bush_" + season) }));
+                    new[] { VillageTile("SPR_Tree_" + season), VillageTile("SPR_Bush_" + season), VillageTile(FlowerBushSprite + season) }));
             }
 
             rows.Add(Row(tiles.FestivalBoothClosed, new[] { VillageTile("SPR_FestivalBooth_Closed") }));
@@ -174,6 +186,11 @@ namespace CatGames.CatVillage.Editor
                     {
                         marks.SetTile(cell, VillageTile("SPR_Tile_PortalPaw"));
                     }
+                    else if (floor == PlaceholderRegions.FlowerPatchSymbol)
+                    {
+                        // 들꽃은 걸을 수 있는 땅 장식이라 고양이(9) 아래의 표시 층에 깐다.
+                        marks.SetTile(cell, VillageTile(FlowerPatchSprite + Season.Spring));
+                    }
 
                     TileBase standing = marker != null ? MarkerTile(spec, marker, tiles) : TerrainTile(spec, symbol, x, y);
                     if (standing != null)
@@ -236,6 +253,11 @@ namespace CatGames.CatVillage.Editor
                 case WallSymbol:
                 case FenceSymbol:
                 case PortalSymbol:
+                case PlaceholderRegions.FlowerBushSymbol:
+                case PlaceholderRegions.RockSymbol:
+                case PlaceholderRegions.LampSymbol:
+                case PlaceholderRegions.BenchSymbol:
+                case PlaceholderRegions.FlowerPatchSymbol:
                     // 길·물의 가장자리 조각은 테두리가 투명해 아래의 풀이 비친다.
                     return GrassTile(Season.Spring, VariantIndex(x, y));
                 default:
@@ -278,6 +300,14 @@ namespace CatGames.CatVillage.Editor
                     return VillageTile((IsLowTree(spec, x, y) ? "SPR_Bush_" : "SPR_Tree_") + Season.Spring);
                 case FenceSymbol:
                     return VillageTile(FenceName(spec, x, y));
+                case PlaceholderRegions.FlowerBushSymbol:
+                    return VillageTile(FlowerBushSprite + Season.Spring);
+                case PlaceholderRegions.RockSymbol:
+                    return VillageTile(RockSprite);
+                case PlaceholderRegions.LampSymbol:
+                    return VillageTile(LampSprite);
+                case PlaceholderRegions.BenchSymbol:
+                    return VillageTile(BenchSprite);
                 default:
                     return null;
             }

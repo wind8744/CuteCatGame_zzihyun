@@ -27,8 +27,9 @@ namespace CatGames.CatVillage.Tests
         private const float CloseHalfHeight = 1.8f;
         private const int CloseSize = 720;
 
-        // 아래쪽 나무 바로 위 풀 칸. 그 아래 (3, 2) 는 바로 위가 걷는 칸이라 덤불이다 (M10b S4c, 지도는 S4g).
-        private readonly Vector2Int _behindTree = new Vector2Int(3, 3);
+        // 오른쪽 아래 나무 바로 위 풀 칸. 그 아래 (35, 3) 은 바로 위가 걷는 칸이라 덤불이다 (M10b S4c, 지도는 S4h).
+        // 왼쪽 아래 구석은 S4h 에 숲이 되었다.
+        private readonly Vector2Int _behindTree = new Vector2Int(35, 4);
 
         [UnityTest]
         public IEnumerator Capture_VillageSeasonsDayAndNight_SavesWhenRequested()

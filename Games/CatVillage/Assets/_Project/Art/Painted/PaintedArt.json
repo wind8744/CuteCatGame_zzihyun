@@ -173,6 +173,17 @@
     { "_file": "Village/Edges/SPR_Tile_WaterEdge_245.png", "_kind": "Tile", "_atlas": "ATL_Tiles" },
     { "_file": "Village/Edges/SPR_Tile_WaterEdge_247.png", "_kind": "Tile", "_atlas": "ATL_Tiles" },
     { "_file": "Village/Edges/SPR_Tile_WaterEdge_253.png", "_kind": "Tile", "_atlas": "ATL_Tiles" },
-    { "_file": "Village/Edges/SPR_Tile_WaterEdge_255.png", "_kind": "Tile", "_atlas": "ATL_Tiles" }
+    { "_file": "Village/Edges/SPR_Tile_WaterEdge_255.png", "_kind": "Tile", "_atlas": "ATL_Tiles" },
+    { "_file": "Village/SPR_FlowerBush_Spring.png", "_kind": "TallProp", "_atlas": "ATL_Props" },
+    { "_file": "Village/SPR_FlowerBush_Summer.png", "_kind": "TallProp", "_atlas": "ATL_Props" },
+    { "_file": "Village/SPR_FlowerBush_Autumn.png", "_kind": "TallProp", "_atlas": "ATL_Props" },
+    { "_file": "Village/SPR_FlowerBush_Winter.png", "_kind": "TallProp", "_atlas": "ATL_Props" },
+    { "_file": "Village/SPR_Rock.png", "_kind": "TallProp", "_atlas": "ATL_Props" },
+    { "_file": "Village/SPR_Lamp.png", "_kind": "TallProp", "_atlas": "ATL_Props" },
+    { "_file": "Village/SPR_Bench.png", "_kind": "TallProp", "_atlas": "ATL_Props" },
+    { "_file": "Village/SPR_Tile_FlowerPatch_Spring.png", "_kind": "Tile", "_atlas": "ATL_Tiles" },
+    { "_file": "Village/SPR_Tile_FlowerPatch_Summer.png", "_kind": "Tile", "_atlas": "ATL_Tiles" },
+    { "_file": "Village/SPR_Tile_FlowerPatch_Autumn.png", "_kind": "Tile", "_atlas": "ATL_Tiles" },
+    { "_file": "Village/SPR_Tile_FlowerPatch_Winter.png", "_kind": "Tile", "_atlas": "ATL_Tiles" }
   ]
 }

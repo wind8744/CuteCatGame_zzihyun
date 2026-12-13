@@ -2600,6 +2600,94 @@ TextureImporter:
       indices: 
       edges: []
       weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_FlowerPatch_Spring
+      rect:
+        serializedVersion: 2
+        x: 544
+        y: 4
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b0ea55eb5dae38c020140f03cdadd70f
+      internalID: -310521844
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_FlowerPatch_Summer
+      rect:
+        serializedVersion: 2
+        x: 652
+        y: 4
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 698aa399aabe73341292170a813c860c
+      internalID: 1786077017
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_FlowerPatch_Autumn
+      rect:
+        serializedVersion: 2
+        x: 760
+        y: 4
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f732acbdb5c65c9011e792d11871676a
+      internalID: 312159684
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_FlowerPatch_Winter
+      rect:
+        serializedVersion: 2
+        x: 868
+        y: 4
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2d5a0e08eacf3a258e6c3155d6c69be9
+      internalID: -21629119
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
     outline: []
     customData: 
     physicsShape: []
@@ -2614,6 +2702,10 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
+      SPR_Tile_FlowerPatch_Autumn: 312159684
+      SPR_Tile_FlowerPatch_Spring: -310521844
+      SPR_Tile_FlowerPatch_Summer: 1786077017
+      SPR_Tile_FlowerPatch_Winter: -21629119
       SPR_Tile_GrassAutumn: -1329668402
       SPR_Tile_GrassAutumn_B: -1943254930
       SPR_Tile_GrassAutumn_C: -1680600068
