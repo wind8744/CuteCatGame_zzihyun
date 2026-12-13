@@ -185,16 +185,17 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator RequestTapAt_WateringCanOnTilledEmptySoil_Waters()
+        public IEnumerator RequestTapAt_WateringCanOnTilledEmptySoil_HasNothingToDo()
         {
+            // M10c: 갈린 빈 흙에는 씨앗을 들었을 때만 할 일(심기)이 있다. 물은 심은 칸에만 준다 (물 표시는 심어도 남아 결과가 같다).
             yield return LoadFarmFrozen(Plot(FarmRegionId, _soil, NoCrop, 0, Dry));
             SelectItem(WateringCanItemId);
 
-            Assert.IsTrue(TapCell(_soil), "갈린 빈 흙에 물을 주는 탭이 거절됐다");
+            Assert.IsFalse(Farm.CanUseAt(_soil), "갈린 빈 흙에 물뿌리개로 할 일이 있다고 답했다");
+            Assert.IsTrue(TapCell(_soil), "할 일이 없는 흙의 탭은 이동으로 받아들여져야 한다");
 
-            AssertPlot(PlotAt(FarmRegionId, _soil), NoCrop, 0, true);
-            AssertFarmTiles(_soil, WateredTileName, null);
-            Assert.AreEqual(StarterToolCount, Bag.CountOf(WateringCanItemId), "물을 줬더니 물뿌리개가 사라졌다");
+            AssertPlot(PlotAt(FarmRegionId, _soil), NoCrop, 0, false);
+            AssertFarmTiles(_soil, TilledTileName, null);
         }
 
         [UnityTest]
@@ -310,8 +311,9 @@ namespace CatGames.CatVillage.Tests
         [UnityTest]
         public IEnumerator RequestTapAt_NothingToDoOnSoil_WalksOntoCell()
         {
+            // M10c: 빈손은 맨흙을 간다. 밭일과 무관한 것(낚싯대)을 들면 다 자라지 않은 흙에 할 일이 없다.
             yield return LoadFarmWalking();
-            Assert.AreEqual(Inventory.NoSelection, Bag.SelectedIndex, "전제: 아무것도 고르지 않았다");
+            SelectRod();
 
             Assert.IsTrue(TapCell(_soil), "할 일이 없는 흙의 탭은 이동으로 받아들여져야 한다");
 
@@ -319,7 +321,7 @@ namespace CatGames.CatVillage.Tests
             yield return PlayModeTestHelpers.WaitUntil(
                 () => !Mover.IsMoving && PlayerCell == _soil, "흙 칸 위에 도착해 멈춤");
 
-            Assert.AreEqual(0, Farm.PlotCount, "아무것도 고르지 않았는데 밭이 바뀌었다");
+            Assert.AreEqual(0, Farm.PlotCount, "낚싯대를 들었는데 밭이 바뀌었다");
         }
 
         [UnityTest]
@@ -379,16 +381,16 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator RequestTapAt_SelectionClearedBeforeArrival_DoesNothing()
+        public IEnumerator RequestTapAt_SelectionChangedToRodBeforeArrival_DoesNothing()
         {
             yield return LoadFarmWalking();
             SelectItem(HoeItemId);
 
             Assert.IsTrue(TapCell(_farSoil), "먼 맨흙(T)까지 가는 탭이 거절됐다");
 
-            // 같은 프레임에 호미를 다시 탭해 선택을 푼다. 무엇을 할지는 도착한 순간의 선택으로 정해진다.
-            TapSlot(HoeSlotIndex);
-            Assert.AreEqual(Inventory.NoSelection, Bag.SelectedIndex, "전제: 선택이 풀렸다");
+            // 같은 프레임에 낚싯대로 바꾼다. 무엇을 할지는 도착한 순간의 선택으로 정해진다.
+            // M10c: 빈손은 맨흙을 가므로 선택을 푸는 대신 밭일과 무관한 것을 든다.
+            SelectRod();
 
             yield return PlayModeTestHelpers.WaitUntil(
                 () => !Mover.IsMoving && InReach(PlayerCell, _farSoil), "T 에 닿는 칸에 도착해 멈춤");
@@ -400,7 +402,7 @@ namespace CatGames.CatVillage.Tests
 
             yield return PlayModeTestHelpers.WaitForRealSeconds(NothingHappensSeconds);
 
-            Assert.AreEqual(0, Farm.PlotCount, "선택을 풀었는데 도착해서 밭을 갈았다");
+            Assert.AreEqual(0, Farm.PlotCount, "낚싯대로 바꿨는데 도착해서 밭을 갈았다");
         }
 
         [UnityTest]

@@ -50,6 +50,11 @@ namespace CatGames.CatVillage.Editor
         internal const float HoldWalkSeconds = 0.35f;
         internal const float HoldWalkSlop = 0.04f;
 
+        // 밭 끌기의 예약 (SO_GameSettings_Main). 한 끌기의 칸 상한(첫 칸 포함)과 칸 사이의 쉼(게임 시간, 초).
+        // 흙이 가장 많은 지역(Farm, 18칸)을 한 번에 다 끌 수 있는 수다.
+        internal const int FarmDragMaxCells = 24;
+        internal const float FarmTaskSeconds = 0.2f;
+
         // 값이 없는 아이템의 값 칸. 도구는 사지도 팔지도 못하고, 수확물은 사지 못한다.
         private const int NoPrice = 0;
 
@@ -323,6 +328,8 @@ namespace CatGames.CatVillage.Editor
             SetInt(settings, "_maxCoins", MaxCoins);
             SetFloat(settings, "_holdWalkSeconds", HoldWalkSeconds);
             SetFloat(settings, "_holdWalkSlop", HoldWalkSlop);
+            SetInt(settings, "_farmDragMaxCells", FarmDragMaxCells);
+            SetFloat(settings, "_farmTaskSeconds", FarmTaskSeconds);
         }
 
         // ------------------------------------------------------------------ 검증

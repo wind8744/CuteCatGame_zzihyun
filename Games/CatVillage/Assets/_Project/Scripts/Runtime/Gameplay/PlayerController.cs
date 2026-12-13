@@ -23,6 +23,8 @@ namespace CatGames.CatVillage.Gameplay
     /// 누르고 걷기: 탭은 닿는 순간 위와 같이 처리하고, 마지막으로 월드를 누른 손가락 하나를 계속 본다. 그 손가락이 머물거나(평소의 이동일 때만)
     /// 끌리면 그때부터 고양이가 손가락이 가리키는 칸 쪽으로 계속 걷고, 걸어가서 하려던 일은 버린다. 떼면 지금 향하는 칸에서 멈춘다.
     /// 뗀다고 탭이 되지 않는다. UI 를 누른 손가락, 낚시 중의 누름, 입력이 잠기거나 지역이 바뀐 뒤의 손가락은 걷게 하지 않는다.
+    /// 밭 끌기: 밭일이 있는 칸에서 시작한 누름은 끌어도 걷지 않고, 첫 칸과 같은 동작이 되는 칸을 손가락이 지나간 순서로 예약한다(FarmDragQueue).
+    /// 고양이는 예약을 차례로 닿는 곳에서는 그 자리에서, 아니면 닿는 칸까지 걸어가서 한다. 떼도 끝까지 하고, 새 탭·누르고 걷기·잠금·지역 전환·가방 가득이면 버린다.
     /// </summary>
     [RequireComponent(typeof(CatMover))]
     public sealed class PlayerController : MonoBehaviour
@@ -49,6 +51,7 @@ namespace CatGames.CatVillage.Gameplay
         [SerializeField] private DecorController _decor;
         [SerializeField] private PetController _pets;
         [SerializeField] private GameSettings _settings;
+        [SerializeField] private FarmQueueMarks _farmMarks;
 
         private readonly GridPathfinder _pathfinder = new GridPathfinder();
         private readonly List<Vector2Int> _cellPath = new List<Vector2Int>();
@@ -94,6 +97,30 @@ namespace CatGames.CatVillage.Gameplay
         // 다음 잠금(이 컴포넌트를 끄기)이 창을 여는 흐름이라 위의 길을 남긴다. 끌 때 한 번 쓰고 지운다.
         private bool _lockKeepsWalkToOpen;
 
+        // 밭 끌기의 예약. 첫 탭은 그 칸의 일을 직접 하고, 끌린 칸은 여기에 쌓인다. 예약을 받은 지역이 바뀌면 버린다.
+        private FarmDragQueue _farmQueue;
+        private Region _farmQueueRegion;
+
+        // 마지막 탭이 밭일이었으면 그 칸과 그 탭 직전의 동작, 그리고 그때 든 수. 누름이 밭 끌기가 될지 이것으로 정한다.
+        private FarmAction _lastTapFarmAction;
+        private Vector2Int _lastTapFarmCell;
+        private int _lastTapHeldCount;
+
+        // 따라가는 손가락이 밭 끌기다. 끌어도 걷지 않고 칸을 예약한다.
+        private bool _isFarmDrag;
+
+        // 밭 끌기의 손가락이 지난 프레임에 있던 화면 좌표. 손가락이 움직인 프레임에만 칸을 더한다 (카메라만 움직이면 더하지 않는다).
+        private Vector2 _farmDragScreen;
+
+        // 예약한 다음 일을 시작해도 되는 게임 시각. 한 칸씩 일하는 장면이 보이게 쉰다.
+        private float _farmNextTaskTime;
+
+        // 발자국에 마지막으로 그린 예약의 판.
+        private int _shownFarmQueueVersion;
+
+        // 마지막 RequestUseAt 이 닿는 자리에서 한 일이 아무것도 바꾸지 못했으면 true (밭일만 결과를 본다).
+        private bool _lastUseFailed;
+
         // 마지막 탭이 평소의 이동이 아니라 할 일(밭일, 낚시, 줍기, 먹기, 꾸미기, 애완동물, 대상)이었으면 true. 그런 누름은 끌어야만 걷기가 된다.
         private bool _lastTapActed;
 
@@ -111,6 +138,7 @@ namespace CatGames.CatVillage.Gameplay
         private void Awake()
         {
             _mover = GetComponent<CatMover>();
+            _farmQueue = new FarmDragQueue(_settings.FarmDragMaxCells);
         }
 
         private void OnEnable()
@@ -131,6 +159,17 @@ namespace CatGames.CatVillage.Gameplay
             {
                 UpdateHold();
             }
+
+            if (_farmQueue.PendingCount > 0)
+            {
+                UpdateFarmQueue();
+            }
+
+            if (_farmQueue.Version != _shownFarmQueueVersion)
+            {
+                _shownFarmQueueVersion = _farmQueue.Version;
+                ShowFarmMarks();
+            }
         }
 
         private void OnDisable()
@@ -142,6 +181,11 @@ namespace CatGames.CatVillage.Gameplay
             EndPress();
             _pendingInteractable = null;
             ClearPendingUse();
+
+            // 잠금(창, 잠, 그동안)은 밭의 예약을 버린다. 발자국도 지금 지운다 (꺼진 동안은 Update 가 돌지 않는다).
+            _farmQueue.Clear();
+            _shownFarmQueueVersion = _farmQueue.Version;
+            ShowFarmMarks();
 
             // 창을 여는 흐름은 입력만 잠근다. 대상 옆으로 걷던 길(포털에서 끝나지 않는다)은 창 뒤에서 끝까지 가고, 끝에서 대상을 본다(CatMover).
             // 그 밖의 잠금(잠, 그동안, 설정, 다른 길을 걷던 중의 창)은 지금처럼 걷기를 멈춘다.
@@ -182,6 +226,10 @@ namespace CatGames.CatVillage.Gameplay
 
             // 아래의 평소의 이동만 false 로 바꾼다.
             _lastTapActed = true;
+            _lastTapFarmAction = FarmAction.None;
+
+            // 새 탭은 밭의 예약을 버린다. 밭일이 있는 칸이면 이 탭의 누름이 새 끌기를 시작한다 (BeginPress).
+            _farmQueue.Clear();
 
             Region region = _world.CurrentRegion;
             if (region == null || _world.IsTransitioning)
@@ -214,7 +262,25 @@ namespace CatGames.CatVillage.Gameplay
                     return true;
 
                 case TapIntent.Farm:
-                    return RequestUseAt(region, start, tapped, PendingUse.Farm);
+                {
+                    // 하기 전의 동작과 든 수다. 닿는 칸이면 아래에서 바로 하므로 그 칸의 상태가 바뀐다.
+                    FarmAction action = _farm.GetAction(tapped);
+                    int heldCount = _farm.SelectedCount;
+                    bool accepted = RequestUseAt(region, start, tapped, PendingUse.Farm);
+
+                    // 바로 한 일이 안 됐으면(가방 가득, 계절이 아닌 씨앗) 끌어도 예약하지 않는다.
+                    if (accepted && !_lastUseFailed)
+                    {
+                        _lastTapFarmAction = action;
+                        _lastTapFarmCell = tapped;
+                        _lastTapHeldCount = heldCount;
+                    }
+
+                    // 닿는 칸의 일을 방금 했다. 끌린 다음 칸은 한 박자 쉬고 한다.
+                    _farmNextTaskTime = Time.time + _settings.FarmTaskSeconds;
+
+                    return accepted;
+                }
 
                 case TapIntent.Cast:
                     return RequestUseAt(region, start, tapped, PendingUse.Cast);
@@ -287,6 +353,7 @@ namespace CatGames.CatVillage.Gameplay
             WalkAlongCellPath(region, start);
             _pendingInteractable = interactable;
             ClearPendingUse();
+            _farmQueue.Clear();
             _fishing.Cancel();
             return true;
         }
@@ -316,13 +383,14 @@ namespace CatGames.CatVillage.Gameplay
         // 길이 없으면 아무것도 바꾸지 않는다 (걷던 길과 기다리던 것이 그대로다).
         private bool RequestUseAt(Region region, Vector2Int start, Vector2Int tapped, PendingUse use)
         {
+            _lastUseFailed = false;
             if (TapPathPlanner.InReach(start, tapped, ReachOf(use)))
             {
                 // 이미 닿는다. 걷지 않고 이 호출 안에서 한다. 받아들인 탭이므로 걷던 길과 기다리던 것을 지운다.
                 StopForAction(region);
 
                 // 결과와 무관하게 탭은 받아들여진 것이다 (가방이 가득 차 하지 못해도 그렇다).
-                UseInReach(use, tapped);
+                _lastUseFailed = !UseInReach(use, tapped);
                 return true;
             }
 
@@ -450,13 +518,13 @@ namespace CatGames.CatVillage.Gameplay
 
         // 닿는 자리에서 그 일을 주인에게 시킨다. 걸어가 도착한 자리의 일은 OnMoverArrived 가 시킨다.
         // 무엇을 할지는 주인이 지금의 선택과 칸의 상태로 다시 판정한다. 할 일이 없으면 아무 일도 없다.
-        private void UseInReach(PendingUse use, Vector2Int cell)
+        // 밭일만 결과를 돌려준다 (밭이 바뀌지 않았으면 false). 나머지는 언제나 true 다.
+        private bool UseInReach(PendingUse use, Vector2Int cell)
         {
             switch (use)
             {
                 case PendingUse.Farm:
-                    _farm.UseAt(cell);
-                    break;
+                    return _farm.UseAt(cell);
                 case PendingUse.Cast:
                     _fishing.CastAt(cell);
                     break;
@@ -470,6 +538,8 @@ namespace CatGames.CatVillage.Gameplay
                     _pets.UseAt(cell);
                     break;
             }
+
+            return true;
         }
 
         // _cellPath 의 칸들을 따라 걷기 시작한다. 버퍼를 재사용하므로 할당이 없다.
@@ -544,6 +614,20 @@ namespace CatGames.CatVillage.Gameplay
             _holdPosition = position;
             _holdRegion = region;
             _hasHoldFingerCell = false;
+
+            // 밭일이 있는 칸에서 시작한 누름은 밭 끌기다. 첫 칸의 동작으로 고정한다. 심기는 든 씨앗 수(첫 칸 포함)까지만 예약한다.
+            _isFarmDrag = _lastTapFarmAction != FarmAction.None;
+            if (_isFarmDrag)
+            {
+                int maxCells = _lastTapFarmAction == FarmAction.Plant
+                    ? Mathf.Min(_settings.FarmDragMaxCells, _lastTapHeldCount)
+                    : _settings.FarmDragMaxCells;
+                _farmQueue.Begin(_lastTapFarmAction, _lastTapFarmCell, maxCells);
+                _farmQueueRegion = region;
+                _farmDragScreen = screenPosition;
+                _holdFingerCell = _lastTapFarmCell;
+                _hasHoldFingerCell = true;
+            }
         }
 
         // 따라가는 손가락을 매 프레임 본다. 할당이 없다: 컨트롤을 읽고, 칸이 바뀔 때만 기존 버퍼로 길을 찾는다.
@@ -554,6 +638,12 @@ namespace CatGames.CatVillage.Gameplay
             if (region == null || region != _holdRegion || _world.IsTransitioning || _fishing.IsActive)
             {
                 EndPress();
+                return;
+            }
+
+            if (_isFarmDrag)
+            {
+                UpdateFarmDrag(region);
                 return;
             }
 
@@ -582,10 +672,11 @@ namespace CatGames.CatVillage.Gameplay
                     return;
                 }
 
-                // 누르고 걷기가 된 순간이다. 누르고 걷기는 아무것도 하지 않으므로 걸어가서 하려던 일을 버린다.
+                // 누르고 걷기가 된 순간이다. 누르고 걷기는 아무것도 하지 않으므로 걸어가서 하려던 일과 밭의 예약을 버린다.
                 _press.MarkHolding();
                 _pendingInteractable = null;
                 ClearPendingUse();
+                _farmQueue.Clear();
             }
 
             // 카메라가 고양이를 따라 움직이므로 손가락이 머물러도 가리키는 칸은 바뀐다. 칸이 바뀔 때만 길을 다시 찾는다.
@@ -626,9 +717,129 @@ namespace CatGames.CatVillage.Gameplay
             WalkAlongCellPath(region, from);
         }
 
+        // 밭 끌기의 손가락을 본다. 끌어도 걷지 않는다. 손가락이 실제로 움직인 프레임에만, 지난 칸에서 지금 칸까지 지나간 칸을 순서대로 예약한다.
+        // 떼면 더하기만 그만두고 남은 예약은 끝까지 한다. 할당이 없다.
+        private void UpdateFarmDrag(Region region)
+        {
+            if (!_holdButton.isPressed || !_farmQueue.IsAccepting)
+            {
+                EndPress();
+                _farmQueue.StopAccepting();
+                return;
+            }
+
+            Vector2 screenPosition = _holdPosition.ReadValue();
+            bool fingerMoved = screenPosition != _farmDragScreen;
+            _farmDragScreen = screenPosition;
+            Vector2Int fingerCell = region.WorldToCell(ScreenToWorld(screenPosition));
+
+            // 손가락이 가만히 있는 동안 카메라가 움직여 가리키는 칸이 바뀐 것은 지나간 것이 아니다. 기준 칸만 옮긴다.
+            if (!fingerMoved || fingerCell == _holdFingerCell)
+            {
+                _holdFingerCell = fingerCell;
+                return;
+            }
+
+            // 손가락이 탭의 흔들림을 넘어 끌려야 예약을 시작한다. 그 전에는 누른 칸에 머문 것으로 본다.
+            if (!_press.IsHolding)
+            {
+                float slopPixels = Mathf.Min(Screen.width, Screen.height) * _settings.HoldWalkSlop;
+                if (!_press.ShouldHold(screenPosition, Time.unscaledTime, _settings.HoldWalkSeconds, slopPixels))
+                {
+                    return;
+                }
+
+                _press.MarkHolding();
+            }
+
+            Vector2Int previousCell = _holdFingerCell;
+            _holdFingerCell = fingerCell;
+
+            // UI(핫바, HUD) 위의 손가락은 칸을 더하지 않는다.
+            if (IsOverUi(screenPosition))
+            {
+                return;
+            }
+
+            int steps = FarmDragQueue.StepCount(previousCell, fingerCell);
+            for (int step = 1; step <= steps; step++)
+            {
+                Vector2Int cell = FarmDragQueue.StepAlong(previousCell, fingerCell, step);
+                _farmQueue.TryAdd(cell, _farm.GetAction(cell));
+            }
+        }
+
+        // 남은 예약을 차례로 한다. 고양이가 걷거나 다른 일을 하러 가는 중이면 기다린다. 지금 동작이 달라진 칸(이미 했거나 바뀐 칸)과 길이 없는 칸은 건너뛴다.
+        // 닿는 칸은 그 자리에서 하고, 아니면 닿는 칸까지 걷기 시작한다 (도착한 자리의 일은 OnMoverArrived 가 한다). 할당이 없다.
+        private void UpdateFarmQueue()
+        {
+            Region region = _world.CurrentRegion;
+            if (region == null || region != _farmQueueRegion || _world.IsTransitioning)
+            {
+                _farmQueue.Clear();
+                return;
+            }
+
+            if (_pendingUse != PendingUse.None || _pendingInteractable != null || _mover.IsMoving
+                || Time.time < _farmNextTaskTime)
+            {
+                return;
+            }
+
+            // 걸어가는 칸은 도착해 할 때까지 예약에 남는다 (발자국이 그 칸에 남는다). 도착하면 OnMoverArrived 가 꺼낸다.
+            while (_farmQueue.TryPeek(out Vector2Int cell))
+            {
+                if (_farm.GetAction(cell) != _farmQueue.Action)
+                {
+                    _farmQueue.TryDequeue(out _);
+                    continue;
+                }
+
+                Vector2Int start = region.WorldToCell(transform.position);
+                if (TapPathPlanner.InReach(start, cell, InteractRange))
+                {
+                    _farmQueue.TryDequeue(out _);
+                    DoQueuedFarmTask(cell);
+                    return;
+                }
+
+                if (!TryPlanPath(region, cell, TapPathGoal.Onto, out Vector2Int from))
+                {
+                    _farmQueue.TryDequeue(out _);
+                    continue;
+                }
+
+                WalkAlongCellPath(region, from);
+                _pendingUse = PendingUse.Farm;
+                _pendingUseCell = cell;
+                _pendingUseRegion = region;
+                return;
+            }
+        }
+
+        // 예약한 칸의 밭일을 한다. 하지 못했으면(가방 가득, 계절이 아닌 씨앗) 남은 예약도 같은 까닭으로 못 하므로 버린다.
+        private void DoQueuedFarmTask(Vector2Int cell)
+        {
+            if (!_farm.UseAt(cell))
+            {
+                _farmQueue.Clear();
+            }
+
+            _farmNextTaskTime = Time.time + _settings.FarmTaskSeconds;
+        }
+
+        private void ShowFarmMarks()
+        {
+            if (_farmMarks != null)
+            {
+                _farmMarks.Show(_farmQueue, _farmQueue.PendingCount > 0 ? _farmQueueRegion : null);
+            }
+        }
+
         private void EndPress()
         {
             _press.End();
+            _isFarmDrag = false;
             _holdButton = null;
             _holdPosition = null;
             _holdRegion = null;
@@ -739,9 +950,21 @@ namespace CatGames.CatVillage.Gameplay
                 }
 
                 // 무엇을 할지는 주인이 지금의 선택과 칸의 상태로 다시 판정한다. 할 일이 없으면 아무 일도 없다 (낚싯대를 내려놓았으면 드리우지 않는다).
+                // 끌기 중이면 첫 칸의 동작이 그대로일 때만 한다 (걷는 사이에 다른 일이 된 칸은 건너뛴다). 꺼내기 전에 본다.
+                FarmAction dragAction = _farmQueue.IsActive ? _farmQueue.Action : FarmAction.None;
+
+                // 예약한 칸으로 걸어온 것이면 닿았든 아니든 그 예약을 꺼낸다 (같은 칸을 다시 찾아 걷지 않는다).
+                if (use == PendingUse.Farm && _farmQueue.TryPeek(out Vector2Int head) && head == useCell)
+                {
+                    _farmQueue.TryDequeue(out _);
+                }
+
                 if (use == PendingUse.Farm && TapPathPlanner.InReach(cell, useCell, InteractRange))
                 {
-                    _farm.UseAt(useCell);
+                    if (dragAction == FarmAction.None || _farm.GetAction(useCell) == dragAction)
+                    {
+                        DoQueuedFarmTask(useCell);
+                    }
                 }
                 else if (use == PendingUse.Cast && TapPathPlanner.InReach(cell, useCell, CastRange))
                 {

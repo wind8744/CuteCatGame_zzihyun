@@ -120,6 +120,8 @@ namespace CatGames.CatVillage.Gameplay
         /// <summary>
         /// 그 칸에 지금 든 것으로 할 수 있는 일. 아무것도 바꾸지 않고 할당이 없다.
         /// None 이 아닌 결과를 받은 직후에 그 일을 하면 반드시 성공한다 (조건이 같다).
+        /// 빈손이나 밭 도구(괭이, 물뿌리개, 씨앗)를 들면 흙 상태로 정한다: 다 자람 → 수확, 맨흙 → 갈기, 갈린 빈 흙 → 씨앗을 들었을 때만 심기,
+        /// 심었고 오늘 물을 주지 않은 칸 → 물. 다른 것을 들면 수확만 한다.
         /// </summary>
         public FarmAction GetAction(string regionId, Vector2Int cell, ItemKind heldKind, string heldCropId)
         {
@@ -138,17 +140,33 @@ namespace CatGames.CatVillage.Gameplay
                 return FarmAction.Harvest;
             }
 
-            switch (heldKind)
+            // 수확물, 낚싯대, 가구, 요리를 들고 누른 흙은 걷는 곳이다. 손에 든 것을 쓰는 다른 일(선물, 먹기)과 섞이지 않는다.
+            if (!IsFarmHand(heldKind))
             {
-                case ItemKind.Hoe:
-                    return hasPlot ? FarmAction.None : FarmAction.Till;
-                case ItemKind.Seed:
-                    return hasPlot && !plot.HasCrop && GetDaysToGrow(heldCropId) > 0 ? FarmAction.Plant : FarmAction.None;
-                case ItemKind.WateringCan:
-                    return hasPlot && !plot.IsWatered ? FarmAction.Water : FarmAction.None;
-                default:
-                    return FarmAction.None;
+                return FarmAction.None;
             }
+
+            if (!hasPlot)
+            {
+                return FarmAction.Till;
+            }
+
+            if (!plot.HasCrop)
+            {
+                // 빈 흙에 물만 주는 일은 없다. 심은 뒤의 물과 결과가 같고(물 표시는 심어도 남는다) 끌기의 동작을 하나로 모은다.
+                return heldKind == ItemKind.Seed && GetDaysToGrow(heldCropId) > 0 ? FarmAction.Plant : FarmAction.None;
+            }
+
+            return plot.IsWatered ? FarmAction.None : FarmAction.Water;
+        }
+
+        /// <summary>밭에서 흙 상태로 일을 정하는 손이면 true: 빈손, 괭이, 물뿌리개, 씨앗.</summary>
+        public static bool IsFarmHand(ItemKind heldKind)
+        {
+            return heldKind == ItemKind.None
+                   || heldKind == ItemKind.Hoe
+                   || heldKind == ItemKind.WateringCan
+                   || heldKind == ItemKind.Seed;
         }
 
         /// <summary>맨흙을 간다. 흙이 아니거나 이미 기록이 있으면 false.</summary>

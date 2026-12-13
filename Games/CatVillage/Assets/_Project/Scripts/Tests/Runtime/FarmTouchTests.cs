@@ -44,6 +44,22 @@ namespace CatGames.CatVillage.Tests
 
         private const float PositionTolerance = 0.01f;
 
+        // 밭 끌기 (M10c S3): 한 번에 끄는 흙 줄의 칸 수, 심는 씨앗과 다 자란 작물.
+        private const int DragRowLength = 5;
+        private const int ThreeSeeds = 3;
+        private const int NoSelection = -1;
+        private const string CatnipSeedsItemId = "CatnipSeeds";
+        private const string CatnipCropId = "Catnip";
+        private const string CarrotCropId = "Carrot";
+        private const int CatnipDays = 2;
+        private const int CarrotDays = 3;
+
+        // 핫바 칸 아래의 월드가 흙이 되게 서는 칸. 흙의 윗줄 (7, 12) 바로 위다.
+        private const int UnderUiCatCellX = 7;
+        private const int UnderUiCatCellY = 13;
+
+        private const string DragMarksFileName = "m10c-farm-drag-marks.png";
+
         // "일어나지 않는다"를 볼 때 기다리는 실제 시간 (초). 배속 1 에서도 고양이가 한 칸 넘게 걷는 시간이다.
         private const float NothingHappensSeconds = 0.3f;
 
@@ -322,6 +338,232 @@ namespace CatGames.CatVillage.Tests
                 new Vector2Int(BesideSoilCellX, BesideSoilCellY), PlayerCell, "닿는 흙은 걷지 않고 그 자리에서 간다");
         }
 
+        [UnityTest]
+        public IEnumerator Drag_FromBareSoilWithHoe_TillsFiveCellsInOneDrag()
+        {
+            yield return LoadBesideSoilWithHoe();
+            Vector2Int[] row = SoilRow(DragRowLength);
+
+            yield return DragAcross(row, false);
+
+            // 손가락이 아직 닿아 있는 동안 예약에 발자국이 찍힌다 (첫 칸은 이미 갈렸다).
+            FarmQueueMarks marks = FindMarks();
+            Assert.Greater(marks.VisibleCount, 0, "끄는 동안 예약 칸에 발자국이 없다");
+            PlayModeTestHelpers.QueueTouch(_touchscreen, TouchPhase.Ended, LastPoint(row));
+
+            yield return PlayModeTestHelpers.WaitUntil(() => Farm.PlotCount == row.Length, "끈 다섯 칸이 모두 갈림 (손을 떼도 끝까지)");
+            yield return PlayModeTestHelpers.WaitUntil(() => marks.VisibleCount == 0, "다 하면 발자국이 사라짐");
+            foreach (Vector2Int cell in row)
+            {
+                Assert.IsTrue(Farm.TryGetPlot(FarmRegionId, cell, out _), "갈리지 않은 칸: " + cell);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Drag_ThreeSeedsOverFiveTilledCells_PlantsOnlyThree()
+        {
+            Vector2Int[] row = SoilRow(DragRowLength);
+            var plots = new string[row.Length];
+            for (int i = 0; i < row.Length; i++)
+            {
+                plots[i] = PlayModeTestHelpers.PlotJson(FarmRegionId, row[i].x, row[i].y, string.Empty, 0, 0);
+            }
+
+            yield return LoadGameWithFarm(
+                false, FarmRegionId, new Vector2Int(BesideSoilCellX, BesideSoilCellY),
+                PlayModeTestHelpers.FarmJson(NothingHarvested, plots),
+                PlayModeTestHelpers.InventoryJson(0, PlayModeTestHelpers.SlotJson(CatnipSeedsItemId, ThreeSeeds)));
+            Assert.AreEqual(CatnipSeedsItemId, Bag.SelectedItem.Id, "전제: 씨앗 세 개를 골랐다");
+
+            yield return DragAcross(row, true);
+
+            yield return PlayModeTestHelpers.WaitUntil(() => CountPlanted(row) == ThreeSeeds, "씨앗 수만큼 심음");
+            yield return PlayModeTestHelpers.WaitUntil(() => !FarmQueueIsBusy(), "예약이 끝남");
+            yield return PlayModeTestHelpers.WaitForRealSeconds(NothingHappensSeconds);
+
+            Assert.AreEqual(ThreeSeeds, CountPlanted(row), "든 씨앗보다 많이 심지 않는다");
+            for (int i = 0; i < ThreeSeeds; i++)
+            {
+                Assert.IsTrue(IsPlanted(row[i]), "끈 순서의 앞 칸부터 심는다: " + row[i]);
+            }
+
+            Assert.AreEqual(0, Bag.CountOf(CatnipSeedsItemId), "씨앗을 다 썼다");
+        }
+
+        [UnityTest]
+        public IEnumerator Drag_BagFillsMidway_ClearsReservations()
+        {
+            // 첫 칸은 캣닢, 나머지는 당근이 다 자랐다. 빈 칸이 하나뿐인 가방은 캣닢을 받고 나면 당근을 받을 곳이 없다.
+            Vector2Int[] row = SoilRow(DragRowLength);
+            var plots = new string[row.Length];
+            for (int i = 0; i < row.Length; i++)
+            {
+                plots[i] = i == 0
+                    ? PlayModeTestHelpers.PlotJson(FarmRegionId, row[i].x, row[i].y, CatnipCropId, CatnipDays, 0)
+                    : PlayModeTestHelpers.PlotJson(FarmRegionId, row[i].x, row[i].y, CarrotCropId, CarrotDays, 0);
+            }
+
+            var bag = new string[PlayModeTestHelpers.BagSlotCount];
+            bag[0] = PlayModeTestHelpers.SlotJson(string.Empty, 0);
+            for (int i = 1; i < bag.Length; i++)
+            {
+                bag[i] = PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.RodItemId, 1);
+            }
+
+            yield return LoadGameWithFarm(
+                false, FarmRegionId, new Vector2Int(BesideSoilCellX, BesideSoilCellY),
+                PlayModeTestHelpers.FarmJson(NothingHarvested, plots), PlayModeTestHelpers.InventoryJson(NoSelection, bag));
+
+            yield return DragAcross(row, true);
+
+            yield return PlayModeTestHelpers.WaitUntil(
+                () => Bag.CountOf(CatnipCropId) > 0, "첫 칸의 캣닢을 거둠");
+            yield return PlayModeTestHelpers.WaitUntil(() => !FarmQueueIsBusy(), "가방이 차서 예약이 비워짐");
+            yield return PlayModeTestHelpers.WaitForRealSeconds(NothingHappensSeconds);
+
+            Assert.AreEqual(0, FindMarks().VisibleCount, "예약을 비우면 발자국도 지운다");
+            for (int i = 1; i < row.Length; i++)
+            {
+                Assert.IsTrue(Farm.TryGetPlot(FarmRegionId, row[i], out FarmPlot plot) && Farm.IsMature(plot), "거두지 못한 당근은 그대로다: " + row[i]);
+            }
+
+            Assert.IsFalse(Mover.IsMoving, "비운 예약으로 걷지 않는다");
+        }
+
+        [UnityTest]
+        public IEnumerator Drag_StartedOffSoil_WalksAndDoesNotFarm()
+        {
+            yield return LoadBesideSoilWithHoe();
+            Vector2Int[] row = SoilRow(DragRowLength);
+
+            // 풀밭(고양이 왼쪽)에서 누르고 흙 줄 위로 끈다. 시작 칸이 끌기가 무엇인지 정한다: 누르고 걷기다.
+            var path = new Vector2Int[row.Length + 1];
+            path[0] = new Vector2Int(BesideSoilCellX - 1, BesideSoilCellY);
+            row.CopyTo(path, 1);
+            yield return DragAcross(path, true);
+            yield return PlayModeTestHelpers.WaitForRealSeconds(NothingHappensSeconds);
+
+            Assert.AreEqual(0, Farm.PlotCount, "밭 밖에서 시작한 끌기가 밭을 갈았다");
+            Assert.AreNotEqual(new Vector2Int(BesideSoilCellX, BesideSoilCellY), PlayerCell, "밭 밖에서 시작한 끌기는 걷기다");
+            Assert.AreEqual(0, FindMarks().VisibleCount);
+        }
+
+        [UnityTest]
+        public IEnumerator Drag_OverCellsInOtherStates_KeepsFirstActionOnly()
+        {
+            // 줄: 맨흙(첫 칸), 갈린 빈 흙, 심고 마른 흙, 맨흙, 맨흙. 첫 칸이 갈기라 갈기가 되는 칸만 한다.
+            Vector2Int[] row = SoilRow(DragRowLength);
+            yield return LoadGameWithFarm(
+                false, FarmRegionId, new Vector2Int(BesideSoilCellX, BesideSoilCellY),
+                PlayModeTestHelpers.FarmJson(
+                    NothingHarvested,
+                    PlayModeTestHelpers.PlotJson(FarmRegionId, row[1].x, row[1].y, string.Empty, 0, 0),
+                    PlayModeTestHelpers.PlotJson(FarmRegionId, row[2].x, row[2].y, CatnipCropId, 0, 0)),
+                null);
+            SelectItem(HoeItemId);
+
+            yield return DragAcross(row, true);
+            yield return PlayModeTestHelpers.WaitUntil(() => Farm.PlotCount == row.Length, "맨흙 세 칸이 갈림");
+            yield return PlayModeTestHelpers.WaitUntil(() => !FarmQueueIsBusy(), "예약이 끝남");
+            yield return PlayModeTestHelpers.WaitForRealSeconds(NothingHappensSeconds);
+
+            Assert.IsTrue(Farm.TryGetPlot(FarmRegionId, row[1], out FarmPlot empty) && !empty.HasCrop, "갈린 빈 흙은 그대로다");
+            Assert.IsTrue(Farm.TryGetPlot(FarmRegionId, row[2], out FarmPlot planted) && !planted.IsWatered, "심은 칸에 물을 주지 않는다 (첫 동작은 갈기)");
+        }
+
+        [UnityTest]
+        public IEnumerator Drag_FingerOverHotbar_AddsNoCells()
+        {
+            // 핫바 칸 아래의 월드가 맨흙이 되게 고양이를 세운다. 흙의 첫 칸은 고양이 바로 아래다.
+            yield return LoadGameWithFarm(
+                false, FarmRegionId, new Vector2Int(UnderUiCatCellX, UnderUiCatCellY),
+                PlayModeTestHelpers.FarmJson(NothingHarvested), null);
+            SelectItem(HoeItemId);
+            var first = new Vector2Int(UnderUiCatCellX, UnderUiCatCellY - 1);
+
+            // 아래가 맨흙인 핫바 칸을 고른다. 손가락이 그 칸 위에 있지 않았다면 첫 칸에서 그 흙까지 지나간 칸이 예약됐을 것이다.
+            Vector2 slotPoint = default;
+            Vector2Int underSlot = default;
+            bool found = false;
+            for (int i = 0; i < Bag.SlotCount && !found; i++)
+            {
+                slotPoint = PlayModeTestHelpers.ScreenPointOfUi(FindSlot(i));
+                underSlot = World.CurrentRegion.WorldToCell(Camera.main.ScreenToWorldPoint(
+                    new Vector3(slotPoint.x, slotPoint.y, -Camera.main.transform.position.z)));
+                found = underSlot != first && Farm.GetAction(underSlot) == FarmAction.Till;
+            }
+
+            Assert.IsTrue(found, "전제: 아래가 맨흙인 핫바 칸이 있다 (마지막으로 본 칸 아래: " + underSlot + ")");
+
+            PlayModeTestHelpers.QueueTouch(_touchscreen, TouchPhase.Began, PlayModeTestHelpers.ScreenPointOfCell(World.CurrentRegion, first));
+            yield return null;
+            PlayModeTestHelpers.QueueTouch(_touchscreen, TouchPhase.Moved, slotPoint);
+            yield return null;
+            yield return null;
+            Assert.AreEqual(0, FindMarks().VisibleCount, "UI 위의 손가락이 칸을 더했다");
+            PlayModeTestHelpers.QueueTouch(_touchscreen, TouchPhase.Ended, slotPoint);
+            yield return PlayModeTestHelpers.WaitForRealSeconds(NothingHappensSeconds);
+
+            Assert.AreEqual(1, Farm.PlotCount, "갈린 칸은 누른 첫 칸 하나다");
+            Assert.IsTrue(Farm.TryGetPlot(FarmRegionId, first, out _));
+        }
+
+        [UnityTest]
+        public IEnumerator Drag_NewTapWhileReserved_ClearsReservations()
+        {
+            yield return LoadBesideSoilWithHoe();
+            Vector2Int[] row = SoilRow(DragRowLength);
+            yield return DragAcross(row, true);
+            Assert.IsTrue(FarmQueueIsBusy(), "전제: 예약이 남아 있다");
+
+            // 풀밭을 새로 탭한다.
+            yield return PlayModeTestHelpers.TouchAt(
+                _touchscreen,
+                PlayModeTestHelpers.ScreenPointOfCell(World.CurrentRegion, new Vector2Int(BesideSoilCellX - 1, BesideSoilCellY)));
+            yield return PlayModeTestHelpers.WaitUntil(() => !FarmQueueIsBusy(), "새 탭이 예약을 비움");
+            int plots = Farm.PlotCount;
+            yield return PlayModeTestHelpers.WaitForRealSeconds(NothingHappensSeconds * 2f);
+
+            Assert.AreEqual(plots, Farm.PlotCount, "비운 예약의 칸을 계속 갈았다");
+            Assert.Less(plots, row.Length, "새 탭 전에 다 갈아 버리면 비우기를 볼 수 없다");
+            Assert.AreEqual(0, FindMarks().VisibleCount);
+        }
+
+        [UnityTest]
+        public IEnumerator Capture_DragReservationPaws_SavesWhenRequested()
+        {
+            string directory = System.Environment.GetEnvironmentVariable(PlayModeTestHelpers.CaptureDirectoryVariable);
+            if (string.IsNullOrEmpty(directory))
+            {
+                Assert.Ignore(PlayModeTestHelpers.CaptureDirectoryVariable + " 환경 변수가 없어 화면 캡처를 건너뛴다");
+            }
+
+            System.IO.Directory.CreateDirectory(directory);
+
+            // [정지] 로 불러와 고양이가 예약을 시작하기 전의 화면을 찍는다. 첫 칸은 탭이 바로 간다.
+            yield return LoadGameWithFarm(
+                true, FarmRegionId, new Vector2Int(BesideSoilCellX, BesideSoilCellY),
+                PlayModeTestHelpers.FarmJson(NothingHarvested), null);
+            SelectItem(HoeItemId);
+
+            // 아랫줄을 오른쪽으로 끌고, 위로 꺾어 왼쪽으로 돌아온다. 발자국이 끈 방향을 보는지 본다.
+            Vector2Int[] path =
+            {
+                new Vector2Int(SoilCellX, SoilCellY),
+                new Vector2Int(SoilCellX + 1, SoilCellY),
+                new Vector2Int(SoilCellX + 2, SoilCellY),
+                new Vector2Int(SoilCellX + 3, SoilCellY),
+                new Vector2Int(SoilCellX + 3, SoilCellY + 1),
+                new Vector2Int(SoilCellX + 2, SoilCellY + 1),
+            };
+            yield return DragAcross(path, false);
+            Assert.AreEqual(path.Length - 1, FindMarks().VisibleCount, "첫 칸 뒤의 다섯 칸에 발자국이 찍혀야 한다");
+
+            PlayModeTestHelpers.Capture(System.IO.Path.Combine(directory, DragMarksFileName), true);
+            PlayModeTestHelpers.QueueTouch(_touchscreen, TouchPhase.Ended, LastPoint(path));
+            yield return null;
+        }
+
         // 빈 밭의 Farm 에서 흙에 닿는 칸에 서고 호미를 고른다.
         private IEnumerator LoadBesideSoilWithHoe()
         {
@@ -331,6 +573,74 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(besideSoil, PlayerCell, "전제: 고양이가 흙에 닿는 칸에 있다");
             SelectItem(HoeItemId);
             Assert.AreEqual(HoeSlotIndex, Bag.SelectedIndex, "전제: 호미는 칸 0 에 있다");
+        }
+
+        // 흙의 아랫줄 (5, 10) 부터 오른쪽으로 count 칸.
+        private static Vector2Int[] SoilRow(int count)
+        {
+            var row = new Vector2Int[count];
+            for (int i = 0; i < count; i++)
+            {
+                row[i] = new Vector2Int(SoilCellX + i, SoilCellY);
+            }
+
+            return row;
+        }
+
+        // 첫 칸에 손가락을 대고 한 프레임에 한 칸씩 끈다. 칸의 화면 좌표는 움직이기 직전에 구한다 (카메라가 고양이를 따라간다).
+        private IEnumerator DragAcross(Vector2Int[] cells, bool release)
+        {
+            PlayModeTestHelpers.QueueTouch(_touchscreen, TouchPhase.Began, PlayModeTestHelpers.ScreenPointOfCell(World.CurrentRegion, cells[0]));
+            yield return null;
+            for (int i = 1; i < cells.Length; i++)
+            {
+                PlayModeTestHelpers.QueueTouch(_touchscreen, TouchPhase.Moved, PlayModeTestHelpers.ScreenPointOfCell(World.CurrentRegion, cells[i]));
+                yield return null;
+            }
+
+            yield return null;
+            if (release)
+            {
+                PlayModeTestHelpers.QueueTouch(_touchscreen, TouchPhase.Ended, LastPoint(cells));
+                yield return null;
+            }
+        }
+
+        private Vector2 LastPoint(Vector2Int[] cells)
+        {
+            return PlayModeTestHelpers.ScreenPointOfCell(World.CurrentRegion, cells[cells.Length - 1]);
+        }
+
+        private static FarmQueueMarks FindMarks()
+        {
+            FarmQueueMarks marks = Object.FindAnyObjectByType<FarmQueueMarks>();
+            Assert.IsNotNull(marks, "Game 씬에 밭 예약 표시가 없다");
+            return marks;
+        }
+
+        // 예약이 남았거나 그 칸으로 걷는 중이면 true. 발자국은 남은 예약과 같다.
+        private bool FarmQueueIsBusy()
+        {
+            return FindMarks().VisibleCount > 0 || Mover.IsMoving;
+        }
+
+        private bool IsPlanted(Vector2Int cell)
+        {
+            return Farm.TryGetPlot(FarmRegionId, cell, out FarmPlot plot) && plot.HasCrop;
+        }
+
+        private int CountPlanted(Vector2Int[] cells)
+        {
+            int count = 0;
+            foreach (Vector2Int cell in cells)
+            {
+                if (IsPlanted(cell))
+                {
+                    count++;
+                }
+            }
+
+            return count;
         }
 
         // 핫바의 칸. 칸의 피벗은 가운데라 그 화면 좌표가 칸의 중심이다.

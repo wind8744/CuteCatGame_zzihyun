@@ -113,6 +113,7 @@ namespace CatGames.CatVillage.Editor
             PlaceholderDecor.BuildArt();
             PlaceholderPets.BuildArt();
             PlaceholderFestival.BuildArt();
+            PlaceholderFarmMarks.BuildArt();
 
             // 바깥 지역의 그림 층이 따르는 표. 임시 타일(계절·축제 포함)과 새 그림의 타일(Build Painted Art)이 모두 있은 뒤, 지역 프리팹보다 먼저 만든다.
             PaintedRegions.BuildTerrain(tiles);

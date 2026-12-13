@@ -652,6 +652,9 @@ namespace CatGames.CatVillage.Editor
             var inventory = farmingObject.AddComponent<InventoryController>();
             var farm = farmingObject.AddComponent<FarmController>();
 
+            // 밭 끌기의 예약 표시 (발자국). 플레이어가 예약이 바뀔 때 그리게 시킨다.
+            FarmQueueMarks farmMarks = PlaceholderFarmMarks.CreateMarks(farmingObject.transform, gameSettings);
+
             // 재화와 출하 상자의 주인. 가방은 Farming 의 것을 쓴다.
             var economyObject = new GameObject("Economy");
             var economy = economyObject.AddComponent<EconomyController>();
@@ -796,6 +799,7 @@ namespace CatGames.CatVillage.Editor
             SetObject(controller, "_cooking", cooking);
             SetObject(controller, "_decor", decor);
             SetObject(controller, "_pets", petController);
+            SetObject(controller, "_farmMarks", farmMarks);
 
             SetObject(autoSave, "_settings", gameSettings);
 

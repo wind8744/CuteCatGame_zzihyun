@@ -182,3 +182,32 @@ Unity 는 한 번에 하나다. SA 는 Unity 없이 나란히 한다.
   - 지움: `ResidentTalkTests.TapResident_ResidentGoneOnArrival_DoesNotTalk`. "도착한 순간 주민이 떠났으면 말하지 않는다" 는 대화가 탭한 프레임에 일어나 더는 생기지 않는다.
   - `ShopTests` 의 `RequestMoveTo` 로 좌판에 가는 테스트는 그대로다. `RequestMoveTo` 는 탭이 아니라 "걸어가서 실행" 의 API 로 남았다.
 - 본 캡처: `m10c-dialogue-beside.png` 에서 고양이가 Mochi 오른쪽 옆 칸에 서 있다. 다만 대사 창이 화면 가운데를 덮어 두 고양이는 귀 끝만 보인다 (카메라가 고양이를 가운데에 둔다). "다가가는 장면" 이 거의 가려진다. S7 이나 리뷰에서 창 위치나 카메라 치우침을 볼 일로 남긴다.
+
+### S3 밭: 자동 동작과 밭 끌기 (2026-12-14)
+
+- 한 것:
+  - 자동 동작 (`FarmField.GetAction`): 빈손·괭이·물뿌리개·씨앗(`FarmField.IsFarmHand`)이면 흙 상태로 정한다. 다 자람 → 수확, 맨흙 → 갈기, 갈린 빈 흙 → 씨앗을 들었을 때만 심기, 심었고 마른 칸 → 물, 나머지는 없음(걷기). 다른 것(수확물·낚싯대·가구)을 들면 수확만. 요리 먹기의 우선순위(`TapRouter`)는 그대로다. 표는 `FarmFieldTests.GetAction_PlotStateAndHeldItem_FollowsDecisionTable` 30줄.
+  - 밭 끌기: 탭이 Farm 갈래였고 닿는 자리의 일이 실패하지 않았으면 그 누름이 밭 끌기다 (`BeginPress`). 그 밖의 누름(줍기·애완동물·꾸미기·낚시·Open·평소의 이동)은 S0 그대로다.
+    - 새 순수 클래스 `FarmDragQueue` (할당 없음): 첫 칸의 동작으로 고정, 같은 동작이 되는 칸만 지나간 순서로, 같은 칸 한 번(이미 한 칸 포함), 첫 칸을 넣어 `GameSettings.FarmDragMaxCells`(24)까지. 심기는 탭 직전에 든 씨앗 수로 상한을 줄인다.
+    - 손가락은 탭의 흔들림(`HoldWalkSlop`)을 넘어 끌린 뒤, 실제로 움직인 프레임에만 지난 칸에서 지금 칸까지 지나간 칸을 한 칸씩 더한다 (빠른 끌기에서 칸을 빠뜨리지 않는다). 손가락이 가만히 있고 카메라만 움직이면 기준 칸만 옮긴다. UI 위면 더하지 않는다.
+    - 고양이는 남은 예약을 차례로: 닿으면 그 자리에서, 아니면 닿는 칸까지 걸어가서 한다. 칸 사이에 `GameSettings.FarmTaskSeconds`(0.2초) 쉰다. 그 칸의 동작이 바뀌었으면(이미 했거나 다른 일이 됨) 건너뛴다. 손을 떼도 끝까지 한다.
+    - 새 탭, 누르고 걷기, 잠금(창·잠), 지역 전환, 일이 실패(가방 가득, 철 지난 씨앗)하면 예약을 비운다.
+  - 발자국 (`FarmQueueMarks`): 남은 예약 칸마다 크림색 발바닥, 끈 방향을 보고, 다음 차례(걸어가는 칸)가 진하다 (0.92 / 0.6). 걸어가는 칸의 발자국은 그 칸의 일을 할 때 사라진다. 그림 `SPR_FarmMark_Paw.png` (64px, 100 PPU, 흰색을 렌더러 색으로 물들임)는 빌더(`PlaceholderFarmMarks`)가 코드로 그리고, Game 씬 Farming 아래 `FarmMarks` 에 본 하나를 두어 Awake 에서 상한만큼 복제한다. 같은 그림·재질이라 한 번에 그려진다. 정렬 순서 5 (꾸미기 4 위, 고양이 9 아래).
+- 명세와 다르게 한 것:
+  - 클래스 이름 `FarmWorkQueue` → `FarmDragQueue`. `WorkModelRulesTests.OtherOwners_Sources_DoNotKnowWork` 가 `PlayerController.cs` 에 "Work" 글자를 금한다 (일꾼 경계). 규칙을 풀지 않고 이름을 바꿨다. 같은 까닭으로 수치 이름도 `FarmTaskSeconds`.
+  - 시작 칸으로 되돌아가 떼면 전체 취소: 하지 않았다 (선택 사항). 되돌아간 손가락은 이미 받은 칸이라 아무것도 더하지 않을 뿐이다.
+  - 칸 사이의 쉼(0.2초)을 더했다: 닿는 칸 여럿이 한 프레임씩 연달아 끝나면 "고양이가 일하는 장면" 이 사라진다 (설계 2 의 버린 것: 칸을 즉시 처리).
+- 버린 것:
+  - Region 의 새 타일맵 층에 발자국 그리기: 지역 프리팹 다섯을 다시 만들고 칸마다 회전·알파를 타일 행렬로 다뤄야 한다. 풀 24 개의 스프라이트가 더 작은 변경이다.
+  - 예약 표시를 플레이어 자식에 두기: 고양이와 함께 움직인다.
+  - 빈 갈린 흙에 물뿌리개로 물 주기를 남기기: 명세의 표와 다르고, 심은 뒤 주는 물과 결과가 같다 (물 표시는 심어도 남는다).
+- 새 수치 (`SO_GameSettings_Main`, 빌더 `PlaceholderFarming`): `FarmDragMaxCells` 24 (흙이 가장 많은 Farm 18칸을 한 번에), `FarmTaskSeconds` 0.2.
+- 새 테스트: EditMode `FarmDragQueueTests` 13 (할당 없음 포함), `FarmFieldTests` 판정표에 10줄 (20 → 30). PlayMode `FarmTouchTests` 8: 한 번 끌어 5칸 갈기(손 떼도 끝까지, 다 하면 발자국이 사라짐), 씨앗 3개로 5칸 끌면 앞 3칸만, 중간에 가방이 차면 예약과 발자국이 빔, 밭 밖에서 시작한 끌기는 걷기, 첫 동작 고정(갈린 빈 흙·심은 칸은 건너뜀), 핫바 위의 손가락은 더하지 않음, 새 탭이 예약을 비움, 캡처 `m10c-farm-drag-marks.png`.
+- 바뀐 기존 테스트 (모두 설계 2 의 자동 동작이 바꾼 동작이다):
+  - `FarmingTests.RequestTapAt_WateringCanOnTilledEmptySoil_Waters` → `..._HasNothingToDo`: 갈린 빈 흙에는 씨앗일 때만 일이 있다.
+  - `FarmingTests.RequestTapAt_NothingToDoOnSoil_WalksOntoCell`: 빈손은 이제 맨흙을 간다. "할 일 없는 흙" 을 낚싯대를 든 것으로 만든다.
+  - `FarmingTests.RequestTapAt_SelectionClearedBeforeArrival_DoesNothing` → `..._SelectionChangedToRodBeforeArrival_DoesNothing`: 같은 까닭 (선택을 풀면 빈손이라 간다).
+  - `SeasonPlantingTests.TapUntilledSoil_OutOfSeasonSeed_HasNothingToDo` → `..._TillsInsteadOfPlanting`: 씨앗을 들고 누른 맨흙은 갈기다.
+  - `FarmFieldTests` 판정표: 맨흙+빈손/씨앗/물뿌리개 → 갈기, 갈린 빈 흙+물뿌리개 → 없음, 심은 칸+빈손/씨앗 → 물.
+- 본 캡처 `m10c-farm-drag-marks.png`: 고양이 (4, 9), 첫 칸 (5, 10) 이 갈렸고, 아랫줄 셋은 오른쪽을, 꺾은 칸은 위를, 돌아온 칸은 왼쪽을 보는 발자국이다. 다음 칸이 더 밝다. 흙 위에서 잘 보이고 길의 발자국 장식보다 옅다.
+- 남은 것: 밭 끌기 중 첫 칸으로 걸어가는 동안(닿지 않는 첫 칸)도 예약은 기다린다. 끌기의 첫 칸 자체에는 발자국이 없다 (탭이 맡는다).

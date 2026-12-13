@@ -176,7 +176,7 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator TapUntilledSoil_OutOfSeasonSeed_HasNothingToDo()
+        public IEnumerator TapUntilledSoil_OutOfSeasonSeed_TillsInsteadOfPlanting()
         {
             yield return LoadSpringSoil(true, _besideFirstSoils, NoCrop, 0);
             EventBus bus = Services.Get<EventBus>();
@@ -189,7 +189,8 @@ namespace CatGames.CatVillage.Tests
 
                 // 갈린 빈 흙은 철 지난 씨앗으로도 "할 일이 있다". 가서 시도하고 안내가 뜬다.
                 Assert.IsTrue(Farm.CanUseAt(_soils[0]), "갈린 빈 흙에 철 지난 씨앗으로 할 일이 없다고 답했다");
-                Assert.IsFalse(Farm.CanUseAt(_untilledSoil), "갈지 않은 흙에 씨앗으로 할 일이 있다고 답했다");
+                // M10c: 씨앗을 들고 누른 맨흙은 갈기다 (심기가 아니다).
+                Assert.AreEqual(FarmAction.Till, Farm.GetAction(_untilledSoil), "씨앗을 들고 누른 맨흙이 갈기가 아니다");
 
                 // 묻기만 해서는 안내가 나지 않는다.
                 Assert.AreEqual(0, refusedCount, "묻기만 했는데 SeedOutOfSeason 이 나갔다");
