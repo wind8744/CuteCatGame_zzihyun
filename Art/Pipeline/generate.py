@@ -93,8 +93,19 @@ class Runner:
         p.update(p.get("fur_overrides", {}).get(fur, {}))  # 다시 뽑기: 털마다 시드만 바꾼다
         ref_name, ref_path = self._upload_ref(name, cat)
         common = pose_common(self.common, p)
+        if p.get("base") == "stand":  # 서기 그림을 그대로 바탕으로 얼굴만 다시 그린다 (슬픔: 몸이 서기와 같다)
+            return self.inpaint(name, cat, f["coat"], fur, pose, os.path.join(self.out, name, f"{fur}_stand.png"),
+                                p["inpaint"])
+        if p.get("ip_ref", cat.get("ip_ref")) == "stand" and pose != "stand":
+            # 그 털의 서기 그림을 IP-Adapter 에 넣는다. 흰 기준 그림보다 털 색·무늬·눈이 서기와 같아진다 (S3d)
+            crop = os.path.join(self.out, name, f"ipref_{fur}.png")
+            Image.open(os.path.join(self.out, name, f"{fur}_stand.png")).convert("RGB") \
+                .crop(tuple(cat.get("stand_crop", cat["ref_crop"]))).save(crop)
+            ref_name = cc.upload_image(crop, f"catart_{name}_ipref_{fur}.png")
         if p["silhouette"] == "reference":
             sil_src = ref_path
+        elif p["silhouette"] == "file":  # 다른 고양이의 잘 된 자세 초안을 빌린다 (out 기준 경로, S3d)
+            sil_src = os.path.join(self.out, p["silhouette_file"])
         else:  # 흰 털 기본 프롬프트로 자세 초안을 한 장 만들고 그 외곽선을 쓴다
             white = cat["furs"].get("white", {"coat": "white cat"})["coat"]
             tags = pose_tags(cat, white, p, p.get("draft_tags", p["tags"]))
@@ -106,7 +117,8 @@ class Runner:
         sil.save(sil_path)
         sil_name = cc.upload_image(sil_path, f"catart_{name}_sil_{fur}_{pose}.png")
         tags = pose_tags(cat, f["coat"], p, p["tags"])
-        weight = p.get("ip_weight", f.get("ip_weight", self.common["ip_adapter"]["weight"]))
+        weight = p.get("ip_weight", f.get("stand_ip_weight") if p.get("ip_ref", cat.get("ip_ref")) == "stand"
+                       and pose != "stand" else None) or f.get("ip_weight", self.common["ip_adapter"]["weight"])
         g = cg.pose(common, tags, p["seed"], weight, ref_name, sil_name)
         inp = p.get("inpaint")
         dst = os.path.join(self.out, name, f"{fur}_{pose}{'_base' if inp else ''}.png")

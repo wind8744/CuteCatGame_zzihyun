@@ -60,7 +60,13 @@
     "stand_height": 160,
     "_stand_height": "stand 그림의 키(px, 캔버스 기준). 고양이마다 stand 에서 구한 배율 하나를 모든 자세에 쓴다 (make_sprites.py)",
     "enclosed_color_distance": 15,
-    "sprite_min_component_ratio": 0.1
+    "sprite_min_component_ratio": 0.1,
+    "cat_outline": {
+      "inner": 2.0,
+      "outer": 1.5,
+      "thin": 1.5,
+      "_comment": "고양이 외곽선 (S3d, make_sprites.outline). 게임 px(256 캔버스) 단위. 몸 가장자리 안쪽 inner + 바깥 outer 를 outline_color 로 칠한다. thin 보다 가는 것(수염)은 몸에서 빼고 원래대로 둔다"
+    }
   },
   "cats": {
     "Hero": {
@@ -93,12 +99,42 @@
         "tuxedo": {
           "coat": "tuxedo cat, (black fur:1.3), black head, black back, white muzzle, white chest, white paws",
           "ip_weight": 0.2,
-          "note": "S0 의 C_tuxedo_v2. 짙은 털은 가중치를 낮춘다"
+          "note": "S0 의 C_tuxedo_v2. 짙은 털은 가중치를 낮춘다",
+          "recolor": {
+            "from": "cheese_tabby",
+            "base": [
+              44,
+              40,
+              48
+            ],
+            "stripe": [
+              44,
+              40,
+              48
+            ],
+            "min_sat": 0.09
+          },
+          "_recolor": "S3d: 생성한 턱시도는 자세마다 회색·검정·갈색으로 달라 같은 고양이로 읽히지 않았다. 스프라이트는 치즈 태비 그림의 주황 털만 검정으로 칠한다 (make_sprites.recolor_fur). 흰 주둥이·가슴·발과 분홍은 치즈 태비 그대로. 이 털의 생성 원본(tuxedo_*.png)은 스프라이트에 쓰지 않는다"
         },
         "grey_tabby": {
           "coat": "grey tabby cat, (dark grey fur:1.2), black stripes, white muzzle",
           "ip_weight": 0.2,
-          "note": "S0 의 C_gray_v2"
+          "note": "S0 의 C_gray_v2",
+          "recolor": {
+            "from": "cheese_tabby",
+            "base": [
+              184,
+              182,
+              190
+            ],
+            "stripe": [
+              118,
+              114,
+              124
+            ],
+            "min_sat": 0.09
+          },
+          "_recolor": "S3d: 턱시도와 같다. 바탕 회색, 줄무늬 짙은 회색 (치즈 태비 줄무늬 자리)"
         }
       },
       "poses": {
@@ -133,7 +169,13 @@
               }
             }
           },
-          "flip": true
+          "flip": true,
+          "ip_ref": "stand",
+          "ip_weight": 0.6,
+          "_s3d": "S3d: 치즈 태비 걷기를 그 털 stand 를 IP 로 다시 뽑음 (시드 101 채택, 102 는 눈이 한쪽만 분홍 원으로 버림). 턱시도·회색은 recolor 로 이것에서 만든다",
+          "tried": [
+            102
+          ]
         },
         "happy": {
           "tags": "jumping, mid-air, happy, (open mouth:1.2), smile, (pink eye rims:1.2), paws up, legs spread, front view",
@@ -145,7 +187,9 @@
           "fur_overrides": {
             "cheese_tabby": {
               "seed": 601,
-              "negative_extra": "closed eyes, ^_^, one eye closed, wink, small eyes, white body, white cat"
+              "negative_extra": "closed eyes, ^_^, one eye closed, wink, small eyes, white body, white cat",
+              "ip_ref": "stand",
+              "ip_weight": 0.6
             },
             "tuxedo": {
               "seed": 601,
@@ -200,14 +244,18 @@
               }
             }
           },
-          "scale_adjust": 1.25
+          "scale_adjust": 1.3,
+          "tried": [
+            602
+          ],
+          "_s3d": "S3d: 치즈 태비 기쁨을 stand IP 0.6 으로 다시 뽑아 눈이 stand 와 같은 검은 원 + 분홍 테가 됐다 (601 채택, 602 는 눈 구조가 달라 버림). 턱시도·회색 fur_overrides 는 S3 기록으로만 남는다 (스프라이트는 recolor)"
         },
         "sad": {
           "tags": "sitting, sad, teary eyes, droopy ears, looking down",
           "seed": 101,
           "silhouette": "draft",
           "draft_seed": 101,
-          "fur_overrides": {
+          "_s3_fur_overrides": {
             "cheese_tabby": {
               "seed": 201
             },
@@ -215,7 +263,26 @@
               "seed": 301
             }
           },
-          "scale_adjust": 0.95
+          "base": "stand",
+          "inpaint": {
+            "ellipses": [
+              [
+                340,
+                430,
+                730,
+                680
+              ]
+            ],
+            "tags": "sad, (frown:1.2), worried, big round black eyes, pink eye rims, small sad mouth",
+            "seed": 6,
+            "denoise": 0.85,
+            "negative_extra": "tears, teary eyes, crying, open mouth, smile, happy, sparkle, highlights"
+          },
+          "tried": [
+            "inpaint 5 (화난 얼굴)",
+            "st2 7·8 ('teary eyes' 판: 8 이 더 슬퍼 보이나 눈에 반짝이는 점)"
+          ],
+          "_s3d": "S3d: 몸이 stand 와 같도록 stand 그림의 얼굴만 다시 그린다 (생성 슬픔은 가슴에 붉은 얼룩, 몸 크기가 달랐다)"
         },
         "sleep": {
           "tags": "sleeping, curled up, lying on side, head resting on paws, tail around body, (closed eyes:1.3), sleeping face, peaceful",
@@ -229,7 +296,11 @@
           ],
           "negative_extra": "open eyes, pupils, iris, eyeballs, looking at viewer, ball, sphere",
           "ip_end_at": 0.5,
-          "silhouette_min_component_ratio": 0.25
+          "silhouette_min_component_ratio": 0.25,
+          "scale_adjust": 0.92,
+          "ip_ref": "stand",
+          "ip_weight": 0.6,
+          "_s3d": "S3d: 치즈 태비 잠을 stand IP 0.6 으로 다시 뽑아 크림 바탕 + 주황 줄무늬(stand 와 같은 배치)가 됐다 (501)"
         }
       },
       "expressions": {
@@ -285,11 +356,20 @@
           "silhouette": "reference"
         },
         "walk": {
-          "tags": "walking, side view, profile, facing right, four legs",
-          "seed": 33,
-          "silhouette": "draft",
+          "tags": "walking, side view, profile, facing left, four legs, two pink cat ears",
+          "seed": 34,
+          "silhouette": "file",
           "draft_seed": 33,
-          "flip": true
+          "flip": true,
+          "scale_adjust": 1.15,
+          "ip_ref": "stand",
+          "ip_weight": 0.6,
+          "silhouette_file": "Hero/draft_walk_101.png",
+          "tried": [
+            "33 + stand IP (자기 초안 33: 귀 없는 공)",
+            "33 (주인공 초안: 볼 무늬가 stand 와 다름)"
+          ],
+          "_s3d": "S3d: 모찌 초안(33)이 귀 없는 공이라 주인공 걷기 초안 외곽선을 빌린다"
         },
         "happy": {
           "tags": "jumping, happy, open mouth, closed eyes, smile, arms up",
@@ -299,18 +379,38 @@
           "retries": [
             1
           ],
-          "scale_adjust": 0.75
+          "base": "stand",
+          "inpaint": {
+            "ellipses": [
+              [
+                330,
+                370,
+                730,
+                620
+              ]
+            ],
+            "tags": "happy, smile, (open mouth:1.2), big round light blue eyes, pink blush",
+            "seed": 5,
+            "denoise": 0.85,
+            "negative_extra": "closed eyes, tears, sparkle, highlights"
+          },
+          "tried": [
+            "133 + stand IP (달걀 몸)",
+            "stand 감은 눈 ^^ 판 (시드 5, 좋았으나 세 고양이 모두 뜬 눈으로 맞춤)"
+          ],
+          "_s3d": "S3d: 까미와 같다 (stand 얼굴만 다시)"
         },
         "sad": {
           "tags": "sitting, sad, teary eyes, droopy ears, looking down",
           "seed": 33,
           "silhouette": "draft",
-          "draft_seed": 33
+          "draft_seed": 33,
+          "scale_adjust": 0.9
         },
         "sleep": {
           "tags": "sleeping, curled up, lying on side, head resting on paws, tail around body, (closed eyes:1.3), sleeping face, peaceful",
           "seed": 333,
-          "silhouette": "draft",
+          "silhouette": "file",
           "draft_seed": 333,
           "retries": [
             1,
@@ -322,14 +422,73 @@
           ],
           "negative_extra": "open eyes, pupils, iris, eyeballs, looking at viewer, ball, sphere",
           "ip_end_at": 0.5,
-          "silhouette_min_component_ratio": 0.25
+          "silhouette_min_component_ratio": 0.25,
+          "scale_adjust": 0.85,
+          "ip_ref": "stand",
+          "ip_weight": 0.6,
+          "silhouette_file": "Nabi/draft_sleep_33.png",
+          "inpaint": {
+            "ellipses": [
+              [
+                200,
+                320,
+                480,
+                600
+              ]
+            ],
+            "template": "no humans, solo, cat, {coat}, chibi, very simple face, {face}, pink blush, sleeping, lying, cute, light green background",
+            "tags": "(closed eyes:1.4), sleeping, peaceful",
+            "seed": 5,
+            "denoise": 0.9,
+            "negative_extra": "open eyes, blue eyes, pupils, iris, eyeballs, glasses"
+          },
+          "tried": [
+            "334 (감은 눈이 파란 안경처럼)",
+            "인페인트 6 (한쪽 눈만)"
+          ],
+          "_s3d": "S3d: 옛 잠은 키 큰 덩어리(서기의 1.5배)라 나비의 낮고 넓은 잠 초안 외곽선을 빌린다. stand IP 가 뜬 파란 눈을 그려 얼굴만 감은 눈으로 인페인트"
         }
       },
       "expressions": {},
       "sprite": {
         "prefix": "SPR_CatMochi",
+        "drop_color": [
+          {
+            "hue": [
+              0.4,
+              0.49
+            ],
+            "min_sat": 0.25,
+            "min_val": 0.6
+          },
+          {
+            "hue": [
+              0.24,
+              0.4
+            ],
+            "min_sat": 0.09,
+            "min_val": 0.75
+          }
+        ],
+        "eye": {
+          "hue": [
+            0.5,
+            0.68
+          ],
+          "min_sat": 0.25,
+          "min_val": 0.2,
+          "min_area": 1500,
+          "max_area": 40000,
+          "color": [
+            132,
+            196,
+            230
+          ],
+          "pupil": 0.55
+        },
         "scale_fur": "white",
-        "use_fur_name": false
+        "use_fur_name": false,
+        "_drop_color": "S3d: 잠·걷기 그림의 몸에 붙은 청록 바닥 그림자와, 흰 털에 가까워 오리기에서 남은 옅은 초록 배경. 바깥에 닿은 덩어리만 지운다. 눈(0.5–0.68)과 크림색 털(색상 0.19, 채도 0.07)과 겹치지 않는다"
       }
     },
     "Nabi": {
@@ -361,15 +520,22 @@
           "silhouette": "reference"
         },
         "walk": {
-          "tags": "walking, side view, profile, facing right, four legs",
-          "seed": 133,
+          "tags": "walking, side view, profile, facing right, four legs, (green eyes:1.3), black pupils",
+          "seed": 134,
           "silhouette": "draft",
           "draft_seed": 133,
           "retries": [
             1
           ],
           "flip": true,
-          "scale_adjust": 1.25
+          "scale_adjust": 1.2,
+          "ip_ref": "stand",
+          "ip_weight": 0.6,
+          "tried": [
+            "133 + stand IP (눈이 회색)",
+            135
+          ],
+          "_s3d": "S3d: stand IP 0.6 으로 귀 무늬(왼쪽 주황, 오른쪽 검정)와 꼬리 색이 stand 와 같아졌다"
         },
         "happy": {
           "tags": "jumping, happy, open mouth, closed eyes, smile, arms up",
@@ -379,14 +545,34 @@
           "retries": [
             1,
             2
-          ]
+          ],
+          "base": "stand",
+          "inpaint": {
+            "ellipses": [
+              [
+                320,
+                400,
+                740,
+                650
+              ]
+            ],
+            "tags": "happy, smile, (open mouth:1.2), big round green eyes, pink blush",
+            "seed": 5,
+            "denoise": 0.85,
+            "negative_extra": "closed eyes, tears, sparkle, highlights"
+          },
+          "tried": [
+            "233 + stand IP (키 큰 몸)",
+            "stand 감은 눈 ^^ 판 (시드 5)"
+          ],
+          "_s3d": "S3d: 까미와 같다"
         },
         "sad": {
           "tags": "sitting, sad, teary eyes, droopy ears, looking down",
           "seed": 33,
           "silhouette": "draft",
           "draft_seed": 33,
-          "scale_adjust": 1.15
+          "scale_adjust": 1.1
         },
         "sleep": {
           "tags": "sleeping, curled up, lying, closed eyes",
@@ -434,13 +620,28 @@
               ]
             ],
             "_note2": "흰 칠만 하면 눈이 사라지고(시도 2·3), 칠 없이는 옛 눈이 비쳐(시도 1) 감은 눈 호를 밑그림으로 그린 뒤 낮은 denoise 로 화풍만 입힌다"
-          },
-          "scale_adjust": 1.15
+          }
         }
       },
       "expressions": {},
       "sprite": {
         "prefix": "SPR_CatNabi",
+        "eye": {
+          "hue": [
+            0.2,
+            0.42
+          ],
+          "min_sat": 0.08,
+          "min_val": 0.45,
+          "min_area": 1500,
+          "max_area": 40000,
+          "color": [
+            160,
+            206,
+            140
+          ],
+          "pupil": 0.55
+        },
         "scale_fur": "calico",
         "use_fur_name": false
       }
@@ -474,14 +675,24 @@
           "silhouette": "reference"
         },
         "walk": {
-          "tags": "walking, side view, profile, facing right, four legs, (one eye visible:1.1)",
-          "seed": 411,
-          "silhouette": "draft",
+          "tags": "walking, side view, profile, facing left, four legs, (one eye visible:1.1)",
+          "seed": 412,
+          "silhouette": "file",
           "draft_seed": 111,
           "retries": [
             1,
             2
-          ]
+          ],
+          "flip": true,
+          "ip_ref": "stand",
+          "ip_weight": 0.6,
+          "silhouette_file": "Nabi/draft_walk_133.png",
+          "tried": [
+            411,
+            "411 (자기 초안 111 + stand IP: 다시 두 배 덩어리)",
+            "411 (나비 초안: 귀가 작다)"
+          ],
+          "_s3d": "S3d: 까미 초안(111)이 몸통 덩어리라 나비의 걷기 초안 외곽선을 빌린다. 초안이 왼쪽을 보아 flip"
         },
         "happy": {
           "tags": "jumping, happy, open mouth, closed eyes, smile, arms up",
@@ -491,7 +702,28 @@
           "retries": [
             1,
             2
-          ]
+          ],
+          "base": "stand",
+          "inpaint": {
+            "ellipses": [
+              [
+                330,
+                400,
+                720,
+                660
+              ]
+            ],
+            "tags": "happy, smile, (open mouth:1.2), big round yellow eyes, pink blush",
+            "seed": 5,
+            "denoise": 0.85,
+            "negative_extra": "closed eyes, tears, sparkle, highlights"
+          },
+          "tried": [
+            211,
+            "211 + stand IP (남색 몸, 큰 눈)",
+            "stand 감은 눈 ^^ 판 (시드 5: 감은 눈 뒤에 분홍 원)"
+          ],
+          "_s3d": "S3d: 뛰는 초안이 몸 비율을 바꿔 stand 그림의 얼굴만 웃는 얼굴로 다시 그린다. 뛰기는 CatMotion 트윈"
         },
         "sad": {
           "tags": "sitting, sad, teary eyes, droopy ears, looking down",
@@ -501,7 +733,7 @@
           "retries": [
             1
           ],
-          "scale_adjust": 0.92
+          "scale_adjust": 0.9
         },
         "sleep": {
           "tags": "sleeping, curled up, lying on side, head resting on paws, tail around body, (closed eyes:1.3), sleeping face, peaceful",
@@ -517,12 +749,42 @@
           ],
           "negative_extra": "open eyes, pupils, iris, eyeballs, looking at viewer, ball, sphere",
           "ip_end_at": 0.5,
-          "silhouette_min_component_ratio": 0.25
+          "silhouette_min_component_ratio": 0.25,
+          "scale_adjust": 0.85,
+          "tried": [
+            "311 + stand IP (얼굴에 노란 덩어리가 번짐)"
+          ],
+          "_s3d": "S3d: 그림은 S3 그대로. 보랏빛 털은 sprite.dark_fur 가 stand 의 검정으로 맞춘다"
         }
       },
       "expressions": {},
       "sprite": {
         "prefix": "SPR_CatKkami",
+        "dark_fur": {
+          "max_val": 0.55,
+          "max_sat": 0.5,
+          "color": [
+            34,
+            32,
+            40
+          ]
+        },
+        "eye": {
+          "hue": [
+            0.1,
+            0.19
+          ],
+          "min_sat": 0.2,
+          "min_val": 0.6,
+          "min_area": 1500,
+          "max_area": 40000,
+          "color": [
+            255,
+            226,
+            140
+          ],
+          "pupil": 0.55
+        },
         "scale_fur": "black",
         "use_fur_name": false
       }
