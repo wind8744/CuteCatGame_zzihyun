@@ -1,5 +1,4 @@
 using System.Collections;
-using System.Globalization;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.TestTools;
@@ -17,7 +16,6 @@ namespace CatGames.CatVillage.Tests
     {
         private const string FarmRegionId = "Farm";
         private const string HoeItemId = "Hoe";
-        private const string SlotNamePrefix = "Slot";
         private const string TouchscreenDeviceName = "TestTouchscreen";
 
         // 새 게임의 가방에서 호미가 든 칸. 손가락으로 눌러 보는 칸이기도 하다.
@@ -103,7 +101,7 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(Inventory.NoSelection, Bag.SelectedIndex, "전제: 새 게임은 고른 칸이 없다");
 
             yield return PlayModeTestHelpers.TouchAt(
-                _touchscreen, PlayModeTestHelpers.ScreenPointOfUi(FindSlot(HoeSlotIndex)));
+                _touchscreen, PlayModeTestHelpers.ScreenPointOfUi(ExpandedSlot(HoeSlotIndex)));
             yield return PlayModeTestHelpers.WaitUntil(() => Bag.SelectedIndex == HoeSlotIndex, "터치한 칸이 골라짐");
 
             // 같은 터치가 월드로도 새면 고양이가 화면 아래쪽으로 걷기 시작한다.
@@ -138,11 +136,13 @@ namespace CatGames.CatVillage.Tests
             var soil = new Vector2Int(SoilCellX, SoilCellY);
             yield return LoadBesideSoilWithHoe();
             Vector2 soilPoint = PlayModeTestHelpers.ScreenPointOfCell(World.CurrentRegion, soil);
-            Vector2 slotPoint = PlayModeTestHelpers.ScreenPointOfUi(FindSlot(DragSlotIndex));
 
             // 흙 위에 손가락을 대고, 핫바의 다른 칸으로 끌어가서 뗀다.
             PlayModeTestHelpers.QueueTouch(_touchscreen, TouchPhase.Began, soilPoint);
             yield return null;
+
+            // 흙을 누른 순간 판은 접힌다 (M10c S5). 칸 위에서 떼는 경우를 만들려고 그 뒤에 펼친다.
+            Vector2 slotPoint = PlayModeTestHelpers.ScreenPointOfUi(ExpandedSlot(DragSlotIndex));
             PlayModeTestHelpers.QueueTouch(_touchscreen, TouchPhase.Moved, slotPoint);
             yield return null;
             PlayModeTestHelpers.QueueTouch(_touchscreen, TouchPhase.Ended, slotPoint);
@@ -170,7 +170,7 @@ namespace CatGames.CatVillage.Tests
             yield return LoadBesideSoilWithHoe();
             Vector3 startPosition = Player.transform.position;
             Vector2 soilPoint = PlayModeTestHelpers.ScreenPointOfCell(World.CurrentRegion, soil);
-            Vector2 slotPoint = PlayModeTestHelpers.ScreenPointOfUi(FindSlot(DragSlotIndex));
+            Vector2 slotPoint = PlayModeTestHelpers.ScreenPointOfUi(ExpandedSlot(DragSlotIndex));
 
             // 핫바의 칸 위에 손가락을 대고, 흙으로 끌어가서 뗀다.
             PlayModeTestHelpers.QueueTouch(_touchscreen, TouchPhase.Began, slotPoint);
@@ -193,7 +193,7 @@ namespace CatGames.CatVillage.Tests
             var soil = new Vector2Int(SoilCellX, SoilCellY);
             yield return LoadBesideSoilWithHoe();
             Vector2 soilPoint = PlayModeTestHelpers.ScreenPointOfCell(World.CurrentRegion, soil);
-            Vector2 slotPoint = PlayModeTestHelpers.ScreenPointOfUi(FindSlot(DragSlotIndex));
+            Vector2 slotPoint = PlayModeTestHelpers.ScreenPointOfUi(ExpandedSlot(DragSlotIndex));
 
             // 두 엄지로 번갈아 누를 때 겹치는 순간: 첫 손가락이 핫바의 칸에 닿아 있는 채로 다른 손가락이 흙을 누른다.
             PlayModeTestHelpers.QueueTouch(_touchscreen, FirstFingerId, TouchPhase.Began, slotPoint);
@@ -255,7 +255,7 @@ namespace CatGames.CatVillage.Tests
             var soil = new Vector2Int(SoilCellX, SoilCellY);
             yield return LoadBesideSoilWithHoe();
             Vector2 soilPoint = PlayModeTestHelpers.ScreenPointOfCell(World.CurrentRegion, soil);
-            Vector2 slotPoint = PlayModeTestHelpers.ScreenPointOfUi(FindSlot(DragSlotIndex));
+            Vector2 slotPoint = PlayModeTestHelpers.ScreenPointOfUi(ExpandedSlot(DragSlotIndex));
 
             PlayModeTestHelpers.QueueTouch(_touchscreen, FirstFingerId, TouchPhase.Began, slotPoint);
             yield return null;
@@ -284,12 +284,14 @@ namespace CatGames.CatVillage.Tests
             yield return LoadBesideSoilWithHoe();
             Vector3 startPosition = Player.transform.position;
             Vector2 restingPoint = PlayModeTestHelpers.ScreenPointOfCell(World.CurrentRegion, besideSoil);
-            Vector2 slotPoint = PlayModeTestHelpers.ScreenPointOfUi(FindSlot(DragSlotIndex));
 
             // 고양이가 서 있는 칸에 손가락을 얹어 둔다 (그 칸으로의 이동이라 제자리다).
             PlayModeTestHelpers.QueueTouch(_touchscreen, FirstFingerId, TouchPhase.Began, restingPoint);
             yield return null;
             yield return null;
+
+            // 월드를 누른 순간에는 판이 접힌다 (M10c S5). 첫 손가락이 얹힌 뒤에 펼친다.
+            Vector2 slotPoint = PlayModeTestHelpers.ScreenPointOfUi(ExpandedSlot(DragSlotIndex));
 
             // 둘째 손가락이 핫바의 칸에 닿는 프레임에 첫 손가락(월드 위)의 움직임이 뒤따라 온다.
             // 칸을 누른 손가락은 월드의 탭이 아니다. 칸 아래의 땅으로 걸어가지 않는다.
@@ -313,15 +315,17 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator Touch_TwoFingersInOneFrameSoilThenHotbar_TillsAndSelects()
+        public IEnumerator Touch_TwoFingersInOneFrameSoilThenHotbar_TillsAndExpands()
         {
             var soil = new Vector2Int(SoilCellX, SoilCellY);
             yield return LoadBesideSoilWithHoe();
             Vector2 soilPoint = PlayModeTestHelpers.ScreenPointOfCell(World.CurrentRegion, soil);
-            Vector2 slotPoint = PlayModeTestHelpers.ScreenPointOfUi(FindSlot(DragSlotIndex));
 
-            // 두 손가락이 같은 프레임에 닿는다: 먼저 흙, 이어서 핫바의 칸.
-            // 한 프레임의 탭은 닿은 순서대로 전부 처리한다. 뒤에 온 칸의 터치가 앞의 월드 탭을 지우지 않는다.
+            // 접힌 핫바(M10c S5)에서 늘 보이는 것은 지금 든 칸이다. 펼친 판은 같은 프레임의 흙 누름(바깥 누름)에 접힌다.
+            Vector2 slotPoint = PlayModeTestHelpers.ScreenPointOfUi(HotbarToggle());
+
+            // 두 손가락이 같은 프레임에 닿는다: 먼저 흙, 이어서 핫바.
+            // 한 프레임의 탭은 닿은 순서대로 전부 처리한다. 뒤에 온 핫바의 터치가 앞의 월드 탭을 지우지 않는다.
             PlayModeTestHelpers.QueueTouch(_touchscreen, FirstFingerId, TouchPhase.Began, soilPoint);
             PlayModeTestHelpers.QueueTouch(_touchscreen, SecondFingerId, TouchPhase.Began, slotPoint);
 
@@ -330,8 +334,7 @@ namespace CatGames.CatVillage.Tests
 
             PlayModeTestHelpers.QueueTouch(_touchscreen, FirstFingerId, TouchPhase.Ended, soilPoint);
             PlayModeTestHelpers.QueueTouch(_touchscreen, SecondFingerId, TouchPhase.Ended, slotPoint);
-            yield return PlayModeTestHelpers.WaitUntil(
-                () => Bag.SelectedIndex == DragSlotIndex, "칸을 누른 손가락을 그 칸에서 떼면 골라짐");
+            yield return PlayModeTestHelpers.WaitUntil(() => Hotbar.IsExpanded, "핫바를 누른 손가락을 그 자리에서 떼면 펼쳐짐");
 
             Assert.AreEqual(1, Farm.PlotCount, "갈린 칸은 흙을 누른 손가락의 것 하나다");
             Assert.AreEqual(
@@ -487,7 +490,7 @@ namespace CatGames.CatVillage.Tests
             bool found = false;
             for (int i = 0; i < Bag.SlotCount && !found; i++)
             {
-                slotPoint = PlayModeTestHelpers.ScreenPointOfUi(FindSlot(i));
+                slotPoint = PlayModeTestHelpers.ScreenPointOfUi(ExpandedSlot(i));
                 underSlot = World.CurrentRegion.WorldToCell(Camera.main.ScreenToWorldPoint(
                     new Vector3(slotPoint.x, slotPoint.y, -Camera.main.transform.position.z)));
                 found = underSlot != first && Farm.GetAction(underSlot) == FarmAction.Till;
@@ -495,8 +498,11 @@ namespace CatGames.CatVillage.Tests
 
             Assert.IsTrue(found, "전제: 아래가 맨흙인 핫바 칸이 있다 (마지막으로 본 칸 아래: " + underSlot + ")");
 
+            // 월드를 누르면 펼친 판이 접힌다 (M10c S5). 끌기가 시작된 뒤에 판을 다시 펼쳐, 손가락이 판 위를 지나는 경우를 만든다.
+            Hotbar.Collapse();
             PlayModeTestHelpers.QueueTouch(_touchscreen, TouchPhase.Began, PlayModeTestHelpers.ScreenPointOfCell(World.CurrentRegion, first));
             yield return null;
+            ExpandHotbar();
             PlayModeTestHelpers.QueueTouch(_touchscreen, TouchPhase.Moved, slotPoint);
             yield return null;
             yield return null;
@@ -643,13 +649,11 @@ namespace CatGames.CatVillage.Tests
             return count;
         }
 
-        // 핫바의 칸. 칸의 피벗은 가운데라 그 화면 좌표가 칸의 중심이다.
-        private Transform FindSlot(int index)
+        // 펼친 핫바의 칸. 칸은 펼친 판에만 보이므로 먼저 펼친다 (M10c S5). 칸의 피벗은 가운데라 그 화면 좌표가 칸의 중심이다.
+        private Transform ExpandedSlot(int index)
         {
-            string slotName = SlotNamePrefix + index.ToString(CultureInfo.InvariantCulture);
-            Transform slot = Hotbar.transform.Find(slotName);
-            Assert.IsNotNull(slot, "핫바 아래에 칸이 없다: " + slotName);
-            return slot;
+            ExpandHotbar();
+            return HotbarSlot(index);
         }
 
         // 얹어 둔 손가락의 작은 움직임 (화면 픽셀). 칸을 벗어나지 않고 끌기로도 판정되지 않는 크기다.

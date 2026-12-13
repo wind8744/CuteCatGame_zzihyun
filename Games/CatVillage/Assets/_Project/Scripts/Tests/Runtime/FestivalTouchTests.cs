@@ -141,7 +141,8 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(NoSelectedIndex, Bag.SelectedIndex, "전제: 고른 칸이 없다");
             string[] snapshot = SnapshotBag();
 
-            // 핫바의 칸은 창의 밖이고 가림막의 밑이다. 핫바에는 잠금이 없어 가림막이 막아야 한다.
+            // 핫바의 칸은 창의 밖이고 가림막의 밑이다. 핫바에는 잠금이 없어 가림막이 막아야 한다. 칸은 펼친 판에만 있다.
+            ExpandHotbar();
             Vector2 slotPoint = PlayModeTestHelpers.ScreenPointOfUi(HotbarSlot(FirstHotbarSlot));
             yield return PlayModeTestHelpers.TouchAt(_touchscreen, slotPoint);
             yield return PlayModeTestHelpers.WaitForRealSeconds(NothingHappensSeconds);

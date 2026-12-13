@@ -1,5 +1,4 @@
 using System.Collections;
-using System.Globalization;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.TestTools;
@@ -17,7 +16,6 @@ namespace CatGames.CatVillage.Tests
         private const string VillageRegionId = "Village";
         private const string FarmRegionId = "Farm";
         private const string HoeItemId = "Hoe";
-        private const string SlotNamePrefix = "Slot";
         private const string MouseDeviceName = "TestMouse";
         private const string TouchscreenDeviceName = "TestTouchscreen";
 
@@ -94,7 +92,7 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(Inventory.NoSelection, Bag.SelectedIndex, "전제: 새 게임은 고른 칸이 없다");
 
             yield return PlayModeTestHelpers.ClickAt(
-                _mouse, PlayModeTestHelpers.ScreenPointOfUi(FindSlot(ClickedSlotIndex)));
+                _mouse, PlayModeTestHelpers.ScreenPointOfUi(ExpandedSlot(ClickedSlotIndex)));
             yield return PlayModeTestHelpers.WaitUntil(() => Bag.SelectedIndex == ClickedSlotIndex, "클릭한 칸이 골라짐");
 
             // 같은 클릭이 월드로도 새면 고양이가 화면 아래쪽으로 걷기 시작한다.
@@ -114,8 +112,8 @@ namespace CatGames.CatVillage.Tests
             Vector3 startPosition = Player.transform.position;
 
             // 이웃한 두 칸의 가운데는 칸이 아니라 판이다. 판이 탭을 받아 월드로 새지 않게 막는다.
-            Vector2 left = PlayModeTestHelpers.ScreenPointOfUi(FindSlot(GapLeftSlotIndex));
-            Vector2 right = PlayModeTestHelpers.ScreenPointOfUi(FindSlot(GapRightSlotIndex));
+            Vector2 left = PlayModeTestHelpers.ScreenPointOfUi(ExpandedSlot(GapLeftSlotIndex));
+            Vector2 right = PlayModeTestHelpers.ScreenPointOfUi(ExpandedSlot(GapRightSlotIndex));
             Vector2 gap = Vector2.Lerp(left, right, GapMidpoint);
 
             yield return PlayModeTestHelpers.ClickAt(_mouse, gap);
@@ -189,7 +187,7 @@ namespace CatGames.CatVillage.Tests
             try
             {
                 // 손가락으로 화면 오른쪽 끝의 빈 칸을 눌렀다 뗀다. 터치스크린에 그 좌표가 남는다.
-                Transform lastSlot = FindSlot(PlayModeTestHelpers.BagSlotCount - 1);
+                Transform lastSlot = ExpandedSlot(PlayModeTestHelpers.BagSlotCount - 1);
                 yield return PlayModeTestHelpers.TouchAt(touchscreen, PlayModeTestHelpers.ScreenPointOfUi(lastSlot));
                 yield return PlayModeTestHelpers.WaitUntil(
                     () => Bag.SelectedIndex == PlayModeTestHelpers.BagSlotCount - 1, "손가락으로 누른 마지막 칸이 골라짐");
@@ -222,7 +220,7 @@ namespace CatGames.CatVillage.Tests
             yield return null;
 
             yield return PlayModeTestHelpers.ClickAt(
-                _mouse, PlayModeTestHelpers.ScreenPointOfUi(FindSlot(ClickedSlotIndex)));
+                _mouse, PlayModeTestHelpers.ScreenPointOfUi(ExpandedSlot(ClickedSlotIndex)));
             yield return PlayModeTestHelpers.WaitForRealSeconds(NothingHappensSeconds);
 
             // 패널이 핫바 위에 그려져 탭을 가로챈다. 잠금 코드는 없다.
@@ -234,13 +232,11 @@ namespace CatGames.CatVillage.Tests
             yield return PlayModeTestHelpers.WaitUntil(() => !SleepConfirm.IsOpen, "No 를 눌러 패널이 닫힘");
         }
 
-        // 핫바의 칸. 칸의 피벗은 가운데라 그 화면 좌표가 칸의 중심이다.
-        private Transform FindSlot(int index)
+        // 펼친 핫바의 칸. 칸은 펼친 판에만 보이므로 먼저 펼친다 (M10c S5). 칸의 피벗은 가운데라 그 화면 좌표가 칸의 중심이다.
+        private Transform ExpandedSlot(int index)
         {
-            string slotName = SlotNamePrefix + index.ToString(CultureInfo.InvariantCulture);
-            Transform slot = Hotbar.transform.Find(slotName);
-            Assert.IsNotNull(slot, "핫바 아래에 칸이 없다: " + slotName);
-            return slot;
+            ExpandHotbar();
+            return HotbarSlot(index);
         }
 
         private static void AssertAt(Vector3 expected, Vector3 actual)

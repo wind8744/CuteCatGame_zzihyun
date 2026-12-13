@@ -294,7 +294,7 @@ namespace CatGames.CatVillage.Tests
             return SlotNamePrefix + index.ToString(CultureInfo.InvariantCulture);
         }
 
-        // UI_Hud/Hotbar/Slot<index> 를, childName 을 주면 그 아래의 자식을 이름으로 찾는다. HotbarHud 가 쥔 배열을 거치지 않는다.
+        // UI_Hud/Hotbar/Panel/Slot<index> 를 (M10c S5 에 칸이 펼친 판 아래로 갔다), childName 을 주면 그 아래의 자식을 이름으로 찾는다. HotbarHud 가 쥔 배열을 거치지 않는다.
         private static Transform FindSlotPart(int index, string childName)
         {
             GameObject canvas = GameObject.Find(HudCanvasName);
@@ -303,7 +303,7 @@ namespace CatGames.CatVillage.Tests
             Assert.IsTrue(bar != null, HudCanvasName + " 아래에 없다: " + HotbarName);
 
             string path = childName == null ? SlotName(index) : SlotName(index) + "/" + childName;
-            Transform part = bar.Find(path);
+            Transform part = bar.Find(HotbarPanelName + "/" + path);
             Assert.IsTrue(part != null, HotbarName + " 아래에 없다: " + path);
             return part;
         }

@@ -259,3 +259,45 @@ Unity 는 한 번에 하나다. SA 는 Unity 없이 나란히 한다.
 - 새 EditMode `NoStayAssetTests` 4: 지역마다 포털 칸이 금지 칸이다 (빈 표로 통과하지 않게), 주민의 일과 칸, 애완동물의 야생 칸, 집 친구 자리(처음 집과 넓힌 집 둘 다)가 금지 칸이 아니다.
 - 결과: 지금 데이터는 모두 통과했다. 빌더의 표(`PlaceholderResidents`, `PlaceholderPets`)는 고치지 않았다 (빌더가 이미 포털·스폰·시설에서 떨어뜨려 둔다).
 - S4 와 함께 맡았다 (같은 Unity 를 쓰는 짧은 일이라 나누지 않았다).
+
+### S5 접는 핫바, Safe Area, 대사 창 아래로 (2026-12-14)
+
+- 한 것:
+  - 접는 핫바 (사용자 결정 A). `UI_Hud/Hotbar` 는 그림 없는 뿌리로 화면 오른쪽 아래 구석에 붙는다. `Toggle` (지금 든 것 한 칸 120 + 꺾쇠, 투명한 판이 둘을 함께 덮는 버튼)과 그 위의 `Panel` (6 × 2 칸, 784 × 272, 오른변이 Toggle 과 같다)이다. 칸 0–5 가 윗줄이다.
+    - Toggle 을 누르면 펼치고 다시 누르면 접는다. 칸을 누르면 `HotbarSlotTapped` 를 내고 접는다 (계약 그대로). 언제나 접힌 채 시작하고 저장하지 않는다.
+    - 바깥 누름: `HotbarHud` 가 플레이어의 탭 액션(`Gameplay/Tap`)의 사본(`InputAction.Clone`)을 듣는다. 펼친 동안 판과 Toggle 밖의 누름이면 접는다. 막지 않으므로 그 누름은 월드의 탭(또는 그 자리의 다른 UI)으로 그대로 처리된다. 다른 손가락이 아직 칸을 누르고 있으면 접지 않는다 (두 엄지).
+    - 접힌 칸은 고른 칸을 비춘다 (그림, 수량 글자, 고른 테). 든 것이 없으면 빈 칸이다.
+    - 꺾쇠는 UI 키트의 새 조각 `SPR_UI_Chevron` (44 × 26, 굵기는 고른 테와 같다). 펼치면 180° 돈다.
+  - Safe Area: 새 `SafeAreaFitter` 가 `UI_Hud` 와 `UI_TitleScreen` 의 루트 캔버스에 붙는다. 빌더가 대상을 고른다: 화면 전체를 덮는 것(앵커 0..1: Blocker, 페이더, 화면 전체 버튼, 날씨 무늬)은 그대로 두고 그 안을 보며, 그 밖의 것(가장자리 HUD, 창의 판과 그림자)을 옮긴다. 옮기는 양은 "Safe Area 크기의 부모 아래에 둔 것과 같은 자리"다 (앵커 0 은 왼쪽 여백만큼, 1 은 오른쪽 여백만큼, 가운데는 차의 반). `Start` 와 `OnRectTransformDimensionsChange` 에서만 맞춘다.
+  - 안내는 화면 아래 가운데 (아래 여백 24, 560 × 72).
+  - 대사 창은 안내 바로 위(아랫변 112)로 내리고 폭을 1400 → 1320 으로 줄였다 (가장 좁은 4:3 캔버스 폭 1663 에서 접힌 칸과 겹치지 않는 값). 본문 1300 → 1240, 이름은 창 안쪽으로 40 당김. 카메라는 그대로다.
+  - 가운데 창들(가게, 게시판, 요리, 일꾼, 가구, 도감, 축제, 설정)의 바닥은 `WindowFloor` 280 으로 그대로 둔다 (전의 "핫바 + 안내의 윗변" 값). 창의 자리는 이 단계의 범위 밖이다.
+  - 카메라 아래 여백은 두지 않았다: 캡처에서 접힌 칸은 화면 오른쪽 아래 한 칸쯤만 가리고, 그 자리는 지역마다 숲 가장자리나 집 밖의 검은 곳이다. 탭해야 하는 칸이 UI 밑이 아닌지 보는 기존 테스트(목장, 채집, 집)가 모두 통과한다.
+- 버린 것:
+  - 화면 전체의 투명한 막으로 바깥 누름 받기: 그 누름을 먹어 월드의 탭이 되지 않는다.
+  - 플레이어가 버스로 "월드를 눌렀다" 를 내고 핫바가 듣기: 다른 UI(톱니 등)를 누른 경우를 못 본다. 핫바가 같은 바인딩의 사본을 듣는 쪽이 UI 안에서 끝난다.
+  - 플레이어의 액션을 그대로 함께 쓰기: 플레이어가 잠금 때 끄면(`enabled = false`) 핫바도 듣지 못하고, 핫바가 꺼질 때 플레이어의 액션을 끈다.
+  - HUD 를 Safe Area 크기의 자식 아래로 옮기기: 테스트 수십 곳이 `UI_Hud/<이름>` 경로와 형제 순서를 고정한다. 요소별로 옮기는 쪽이 같은 결과를 낸다.
+  - 대사 창을 좌우로 늘이기(앵커 0..1): 좁은 화면에서 본문이 좁아져 넘침 테스트가 화면에 따라 달라진다.
+- 새 수치: 없음 (UI 배치 값은 빌더 상수 `PlaceholderScenes` 와 `UiKit`).
+- 할당: `Update` 계열을 고치지 않았다. 새 코드는 입력 콜백(`OnPressPerformed`, 누를 때만)과 `OnRectTransformDimensionsChange` 뿐이고 둘 다 할당하지 않는다 (배열은 `Awake` 에서 만든다).
+- 새 테스트:
+  - PlayMode `HotbarLayoutTests` 다시 씀 8: 접힌 채 오른쪽 아래, 접혀 있으면 탭을 받는 것이 Toggle 하나이고 그 폭이 화면 폭의 10% 아래, 펼친 판의 6 × 2 칸이 Toggle 위에 겹치지 않음, 노치 기기(좌우 47/844, 아래 21/390)의 Safe Area 를 넣으면 Toggle·판·안내·시계·대사 창이 그 안이고 페이더는 화면 끝까지, 수량 두 자리(접힌 칸 포함), 탭을 받는 것은 Toggle·판·칸뿐, 안내가 아래 가운데에서 접힌 칸·펼친 판과 겹치지 않고 탭을 가리지 않음, 그리는 순서.
+  - PlayMode `HotbarFoldTests` 7 (가상 마우스): Toggle → 칸의 탭 2번으로 고르고 접힘, Toggle 두 번은 접기만, 펼친 채 바깥(풀밭)을 누르면 접히며 걷기 시작, 펼친 채 흙을 누르면 접히며 갊, 판의 틈은 접히지 않고 월드로 새지 않음, 접힌 칸이 고른 칸의 그림과 수량을 따름, 펼친 채 저장하고 다시 불러도 접힘.
+  - PlayMode `ResidentLayoutTests` +2: Mochi 옆 칸에서 말을 걸면 두 고양이의 그림(렌더러 상자를 화면 좌표로)이 창의 윗변보다 위, 창의 오른변이 접힌 칸의 왼변보다 왼쪽.
+  - 캡처 `HotbarCaptureTests` 2 (영어·한국어): `m10c-{en,ko}-hotbar-collapsed.png`, `-hotbar-expanded.png`, `-dialogue-beside.png`.
+- 바뀐 기존 테스트 (모두 "핫바의 열두 칸이 늘 화면 아래에 보인다" 를 전제로 하던 것. 설계 6 이 바꾼 동작이다):
+  - 칸을 누르기 전에 먼저 펼침 (`SceneTestBase.ExpandHotbar`, 지역 도우미 `FindSlot` → `ExpandedSlot`): `FarmInputTests` 넷 (`Click_OnHotbarSlot_…`, `Click_OnHotbarGap_…`, `Click_OnSoilAfterTouchOnHotbar_…`, `Click_OnHotbarWhileSleepConfirmOpen_…`), 칸을 먼저 누르는 `FarmTouchTests` 넷 (`Touch_OnHotbarSlot_…`, `Touch_PressedOnHotbarReleasedOnSoil_…`, `Touch_SecondFingerOnSoilWhileFirstHoldsHotbar_…`, `Touch_SecondFingerOnSoilWhileFirstMovesOnHotbar_…`), `EconomyInputTests.Click_OnHotbarWhileShopOpen_DoesNotSelect`, `FishingTouchTests.Touch_OnHotbarWhileWaiting_DoesNotReelIn`, `ResidentInputTests.Click_OnHotbarWhileDialogueOpen_DoesNotSelectSlot`, 창 밑의 핫바를 누르는 `DecorTouchTests`·`FestivalTouchTests`·`KitchenTouchTests`·`WorkTouchTests` 의 하나씩, `HoldWalkInputTests.Hold_OnHotbar_DoesNotMovePlayer`, `MealTouchTests.Finger_OnHotbarDishSlot_SelectsAndDoesNotEat` (고르면 접히므로 두 번째 누름 전에 다시 펼침).
+  - 월드를 먼저 누르는 여러 손가락·끌기 시험은 월드 누름 뒤에 펼침 (월드 누름이 판을 접으므로): `FarmTouchTests.Touch_PressedOnSoilReleasedOnHotbar_TillsAndDoesNotSelect`, `Touch_SecondFingerOnHotbarWhileFirstMovesOnWorld_DoesNotWalk`, `Drag_FingerOverHotbar_AddsNoCells`.
+  - `FarmTouchTests.Touch_TwoFingersInOneFrameSoilThenHotbar_TillsAndSelects` → `..._TillsAndExpands`: 같은 프레임의 흙 누름이 바깥 누름이라 펼친 판은 칸을 누르기 전에 접힌다. 늘 보이는 Toggle 을 둘째 손가락으로 눌러 "뒤의 핫바 터치가 앞의 월드 탭을 지우지 않는다" 를 본다.
+  - `HoldWalkInputTests.Hold_DraggedFromWorldOntoHotbar_DoesNotWalkUnderIt`: 끌어 올리는 곳을 칸에서 Toggle 로 (월드 누름에 판이 접힌다).
+  - "재는 방식이 맞는지" 단언의 UI 점을 칸에서 Toggle 로: `FurnitureLayoutTests` 둘, `ForageTouchTests.Spots_CatStandingOnThem_AreNotUnderUi`, `RanchTouchTests.TappableCells_AreNotUnderUi`. 목장 시험의 "농장 맨 아래 줄은 핫바의 판 밑이다" 단언은 지웠다 (이제 판은 접혀 있어 그 줄을 가리지 않는다. 이 단계가 노린 결과다).
+  - 칸의 경로 `Hotbar/Slot<n>` → `Hotbar/Panel/Slot<n>`: `HotbarTests.FindSlotPart`, `KoreanLayoutTests` 의 `HotbarCount` 칸 (접힌 칸의 수량도 더함).
+  - `SettingsLayoutTests.Gear_OnBothScenes_HasHitAreaOfHotbarSlot`: 비교하는 칸을 `Hotbar` 의 첫 자식에서 `Hotbar/Toggle/Held` 로.
+  - `HotbarLayoutTests`: 열두 칸 한 줄을 고정하던 시험을 위의 새 시험으로 바꿨다.
+- 검증: EditMode 1753/1753 (건너뜀 0, 캡처 폴더 줌), PlayMode 1560/1560 (건너뜀 0, 690초, 종료 0, 실제 저장 폴더 그대로). 빌더 두 번이 같은 에셋 (두 번째는 씬 셋의 fileID 만 바뀜). Boot 는 fileID 만 바뀌어 되돌렸고, Game·Title 은 핫바의 새 계층과 `SafeAreaFitter`, `ATL_UI.png` 는 꺾쇠 조각이 더해졌다.
+- 본 캡처: 접힘(오른쪽 아래 한 칸과 꺾쇠, 길이 다 보임, 안내는 아래 가운데), 펼침(지금 든 칸 위의 6 × 2 판, 고른 칸에 테), 대사 창(Mochi 와 고양이가 창 위에 온몸이 보임). 영어·한국어 모두 글자가 넘치지 않는다. 고른 것이 없으면 접힌 칸은 빈 칸과 꺾쇠만 보인다.
+- 남은 것:
+  - Safe Area 는 기기(시뮬레이터)에서 아직 보지 않았다. 테스트는 노치 기기의 값을 흉내 낸 것이다. S8 의 시뮬레이터 확인에서 본다.
+  - 가운데 창들은 화면 세로 가운데보다 조금 위·아래로 치우친 그대로다 (바닥 280). 안내가 내려가 창 아래에 빈 띠가 생겼다. 창의 자리를 맞출지는 S7 이나 리뷰에서 본다.
+  - 같은 프레임에 월드와 펼친 칸을 함께 누르면 칸은 골라지지 않는다 (바깥 누름이 먼저 접는다). 드물고, 늘 보이는 접힌 칸은 그대로 받는다.

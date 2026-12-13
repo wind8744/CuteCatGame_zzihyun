@@ -1,5 +1,4 @@
 using System.Collections;
-using System.Globalization;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.TestTools;
@@ -15,7 +14,6 @@ namespace CatGames.CatVillage.Tests
     public sealed class ResidentInputTests : SceneTestBase
     {
         private const string ClockName = "Clock";
-        private const string SlotNamePrefix = "Slot";
         private const string MouseDeviceName = "TestMouse";
 
         // 대사 창이 떠 있는 동안 눌러 보는 핫바의 칸 (호미).
@@ -126,8 +124,10 @@ namespace CatGames.CatVillage.Tests
             Assert.IsTrue(DialoguePanel.IsOpen, "전제: 대사 창이 떴다");
             yield return null;
 
+            // 칸은 펼친 판에만 있다 (M10c S5). 창 밑의 펼친 칸을 누른다.
+            ExpandHotbar();
             yield return PlayModeTestHelpers.ClickAt(
-                _mouse, PlayModeTestHelpers.ScreenPointOfUi(FindSlot(ClickedSlotIndex)));
+                _mouse, PlayModeTestHelpers.ScreenPointOfUi(HotbarSlot(ClickedSlotIndex)));
             yield return PlayModeTestHelpers.WaitUntil(() => !Cycle.IsBusy, "핫바 자리를 클릭해 대화 흐름이 끝남");
 
             // 창의 화면 전체 버튼이 핫바 위에 그려져 탭을 가로챈다. 핫바를 잠그는 코드는 없다.
@@ -154,15 +154,6 @@ namespace CatGames.CatVillage.Tests
             Assert.IsFalse(
                 RectTransformUtility.RectangleContainsScreenPoint(rect, point, null),
                 "전제: 누를 좌표가 " + rect.name + " 의 밖이다");
-        }
-
-        // 핫바의 칸. 칸의 피벗은 가운데라 그 화면 좌표가 칸의 중심이다.
-        private Transform FindSlot(int index)
-        {
-            string slotName = SlotNamePrefix + index.ToString(CultureInfo.InvariantCulture);
-            Transform slot = Hotbar.transform.Find(slotName);
-            Assert.IsNotNull(slot, "핫바 아래에 칸이 없다: " + slotName);
-            return slot;
         }
     }
 }

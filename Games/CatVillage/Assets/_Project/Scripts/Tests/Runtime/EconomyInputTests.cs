@@ -21,7 +21,6 @@ namespace CatGames.CatVillage.Tests
         private const string FarmRegionId = "Farm";
         private const string CatnipSeedsItemId = "CatnipSeeds";
         private const string CarrotItemId = "Carrot";
-        private const string SlotNamePrefix = "Slot";
         private const string MouseDeviceName = "TestMouse";
 
         // 출하 상자에 당근 둘을 넣었을 때의 안내.
@@ -217,7 +216,7 @@ namespace CatGames.CatVillage.Tests
             yield return OpenShop();
 
             yield return PlayModeTestHelpers.ClickAt(
-                _mouse, PlayModeTestHelpers.ScreenPointOfUi(FindSlot(ClickedSlotIndex)));
+                _mouse, PlayModeTestHelpers.ScreenPointOfUi(ExpandedSlot(ClickedSlotIndex)));
             yield return PlayModeTestHelpers.WaitForRealSeconds(NothingHappensSeconds);
 
             // 창의 가림막이 핫바 위에 그려져 탭을 가로챈다. 핫바를 잠그는 코드는 없다.
@@ -351,13 +350,11 @@ namespace CatGames.CatVillage.Tests
             return button;
         }
 
-        // 핫바의 칸. 칸의 피벗은 가운데라 그 화면 좌표가 칸의 중심이다.
-        private Transform FindSlot(int index)
+        // 펼친 핫바의 칸. 칸은 펼친 판에만 보이므로 먼저 펼친다 (M10c S5). 칸의 피벗은 가운데라 그 화면 좌표가 칸의 중심이다.
+        private Transform ExpandedSlot(int index)
         {
-            string slotName = SlotNamePrefix + index.ToString(CultureInfo.InvariantCulture);
-            Transform slot = Hotbar.transform.Find(slotName);
-            Assert.IsNotNull(slot, "핫바 아래에 칸이 없다: " + slotName);
-            return slot;
+            ExpandHotbar();
+            return HotbarSlot(index);
         }
 
         private void OnShopBuyRequested(ShopBuyRequested message)

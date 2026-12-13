@@ -4,13 +4,14 @@ using System.Globalization;
 using UnityEngine;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
+using CatGames.CatVillage.UI;
 using NUnit.Framework;
 using TMPro;
 
 namespace CatGames.CatVillage.Tests
 {
     /// <summary>
-    /// 핫바와 안내의 배치 실수를 화면을 보지 않고 잡는다. 전부 [정지] 다.
+    /// 접는 핫바(M10c S5)와 안내의 배치 실수를 화면을 보지 않고 잡는다. 전부 [정지] 다.
     /// UI_Hud 는 Screen Space Overlay 라 월드 좌표가 곧 화면 픽셀이다. 그래서 포함, 겹침, 위아래는 월드 모서리로 비교하고,
     /// 크기는 캔버스 단위인 로컬 rect 로 잰다 (배치 화면에서 칸의 월드 한 변은 46 픽셀쯤이라 크기를 월드로 재면 안 된다).
     /// </summary>
@@ -25,6 +26,7 @@ namespace CatGames.CatVillage.Tests
         private const string CountName = "Count";
         private const string PlateName = "Plate";
         private const string LabelName = "Label";
+        private const string DialogueWindowPath = "UI_Dialogue/Window";
 
         private const string BagFullText = "Bag is full";
 
@@ -37,19 +39,20 @@ namespace CatGames.CatVillage.Tests
         // 칸의 한 변이 이보다 작으면 손가락으로 누르기 어렵다 (캔버스 단위. 빌더의 값은 120 이다).
         private const float MinSlotSize = 110f;
 
-        // 화면 아래 가운데.
-        private const float BottomCenterX = 0.5f;
-        private const float BottomCenterY = 0f;
+        // 접힌 핫바가 가리는 폭의 상한 (화면 폭에 대한 비율). M10c 의 끝났다는 기준이다.
+        private const float MaxCollapsedWidthRatio = 0.1f;
 
-        // 열두 칸의 판의 폭 (캔버스 단위. 128 × 11 + 120 + 24) 과 봐주는 오차.
-        private const float TwelveSlotBarWidth = 1552f;
-        private const float BarWidthTolerance = 0.5f;
+        // 펼친 판의 칸 줄: 한 줄에 여섯, 두 줄.
+        private const int SlotsPerRow = 6;
+        private const int RowCount = 2;
 
-        // 판의 양옆에 남아야 하는 캔버스의 폭 (캔버스 단위).
-        private const float MinSideMargin = 16f;
+        // 노치 기기(가로)의 Safe Area 를 화면에 대한 비율로 흉내 낸다: 844 × 390 pt 에서 좌우 47, 아래 21 (홈 막대).
+        private const float NotchSideRatio = 47f / 844f;
+        private const float HomeBarRatio = 21f / 390f;
 
-        // 탭을 받는 것은 판 하나와 칸들뿐이다.
-        private const int BarGraphicCount = 1;
+        // 탭을 받는 것: 접혀 있으면 Toggle 하나, 펼치면 Toggle, 판, 칸 열둘.
+        private const int CollapsedTapTargetCount = 1;
+        private const int ExpandedFrameTapTargetCount = 2;
 
         // GetWorldCorners 가 채우는 순서: 왼쪽 아래, 왼쪽 위, 오른쪽 위, 오른쪽 아래.
         private const int CornerCount = 4;
@@ -57,89 +60,142 @@ namespace CatGames.CatVillage.Tests
         private const int TopLeft = 1;
         private const int TopRight = 2;
 
+        private const float Half = 0.5f;
+
         [UnityTest]
-        public IEnumerator Hud_Hotbar_IsAnchoredBottomCenterInsideCanvas()
+        public IEnumerator Hud_Hotbar_StartsCollapsedInBottomRightCorner()
         {
             yield return LoadGameFrozen();
             RectTransform bar = FindHudChild(HotbarName);
 
-            var bottomCenter = new Vector2(BottomCenterX, BottomCenterY);
-            Assert.AreEqual(bottomCenter, bar.anchorMin, HotbarName + " 의 anchorMin");
-            Assert.AreEqual(bottomCenter, bar.anchorMax, HotbarName + " 의 anchorMax");
-            Assert.AreEqual(bottomCenter, bar.pivot, HotbarName + " 의 pivot");
+            var bottomRight = new Vector2(1f, 0f);
+            Assert.AreEqual(bottomRight, bar.anchorMin, HotbarName + " 의 anchorMin");
+            Assert.AreEqual(bottomRight, bar.anchorMax, HotbarName + " 의 anchorMax");
+            Assert.AreEqual(bottomRight, bar.pivot, HotbarName + " 의 pivot");
+            Assert.IsFalse(Hotbar.IsExpanded, "핫바는 접힌 채로 시작한다");
+            Assert.IsFalse(FindChild(bar, HotbarPanelName).gameObject.activeSelf, "펼친 판은 꺼진 채로 시작한다");
 
             Canvas.ForceUpdateCanvases();
             AssertRectsInsideCanvas(bar);
+
+            // 오른쪽 아래 사분면 안이다.
+            var corners = new Vector3[CornerCount];
+            ((RectTransform)HotbarToggle()).GetWorldCorners(corners);
+            Assert.Greater(corners[BottomLeft].x, Screen.width * Half, HotbarToggleName + " 가 화면 오른쪽 반에 있지 않다");
+            Assert.Less(corners[TopLeft].y, Screen.height * Half, HotbarToggleName + " 가 화면 아래 반에 있지 않다");
         }
 
         [UnityTest]
-        public IEnumerator Hud_HotbarSlots_AreEightInsideBarWithoutOverlap()
+        public IEnumerator Hotbar_Collapsed_CoversUnderTenthOfScreenWidth()
         {
             yield return LoadGameFrozen();
-            RectTransform bar = FindHudChild(HotbarName);
             Canvas.ForceUpdateCanvases();
 
-            Assert.AreEqual(PlayModeTestHelpers.BagSlotCount, bar.childCount, HotbarName + " 의 자식은 칸 열둘이어야 한다");
-            var barCorners = new Vector3[CornerCount];
+            // 접혀 있을 때 탭을 받는 것(가리는 것)은 Toggle 하나뿐이고, 그 폭이 화면 폭의 10% 아래다.
+            List<Graphic> receiving = ActiveTapTargets(FindHudChild(HotbarName));
+            Assert.AreEqual(CollapsedTapTargetCount, receiving.Count, "접힌 핫바에서 탭을 받는 것은 Toggle 하나다");
+            Assert.AreEqual(HotbarToggleName, receiving[0].name, "접힌 핫바에서 탭을 받는 것");
+
             var corners = new Vector3[CornerCount];
-            bar.GetWorldCorners(barCorners);
-            float previousRight = 0f;
-            for (int i = 0; i < bar.childCount; i++)
+            receiving[0].rectTransform.GetWorldCorners(corners);
+            float width = corners[TopRight].x - corners[BottomLeft].x;
+            Assert.Less(width / Screen.width, MaxCollapsedWidthRatio, "접힌 핫바가 화면 폭의 10% 이상을 가린다");
+            Assert.GreaterOrEqual(
+                ((RectTransform)FindChild(Hotbar.transform, HotbarToggleName + "/" + HotbarHeldName)).rect.width,
+                MinSlotSize, "접힌 칸이 너무 좁다");
+        }
+
+        [UnityTest]
+        public IEnumerator Hotbar_Expanded_TwelveSlotsInTwoRowsAboveToggle()
+        {
+            yield return LoadGameFrozen();
+            ExpandHotbar();
+            RectTransform panel = (RectTransform)FindChild(Hotbar.transform, HotbarPanelName);
+            RectTransform toggle = (RectTransform)HotbarToggle();
+            AssertRectsInsideCanvas(FindHudChild(HotbarName));
+
+            Assert.AreEqual(PlayModeTestHelpers.BagSlotCount, panel.childCount, HotbarPanelName + " 의 자식은 칸 열둘이어야 한다");
+            Assert.AreEqual(SlotsPerRow * RowCount, PlayModeTestHelpers.BagSlotCount, "전제: 가방은 6 × 2 칸이다");
+
+            var panelCorners = new Vector3[CornerCount];
+            var toggleCorners = new Vector3[CornerCount];
+            var corners = new Vector3[CornerCount];
+            panel.GetWorldCorners(panelCorners);
+            toggle.GetWorldCorners(toggleCorners);
+
+            // 판은 Toggle 바로 위에 뜨고 오른변이 같다 (손가락이 멀리 가지 않는다).
+            Assert.GreaterOrEqual(
+                panelCorners[BottomLeft].y, toggleCorners[TopLeft].y - LayoutTolerance, HotbarPanelName + " 가 " + HotbarToggleName + " 와 겹친다");
+            Assert.AreEqual(toggleCorners[TopRight].x, panelCorners[TopRight].x, LayoutTolerance, HotbarPanelName + " 의 오른변");
+
+            float[] rowTops = new float[RowCount];
+            for (int i = 0; i < panel.childCount; i++)
             {
-                Transform child = bar.GetChild(i);
-                Assert.AreEqual(SlotName(i), child.name, HotbarName + " 의 " + i.ToString(CultureInfo.InvariantCulture) + " 번째 자식");
+                Transform child = panel.GetChild(i);
+                Assert.AreEqual(SlotName(i), child.name, HotbarPanelName + " 의 " + i.ToString(CultureInfo.InvariantCulture) + " 번째 자식");
                 Assert.IsTrue(child.TryGetComponent(out Button _), child.name + " 에 Button 이 없다");
 
-                // 포함과 겹침은 월드 모서리(화면 픽셀)로 본다.
                 var slot = (RectTransform)child;
                 slot.GetWorldCorners(corners);
-                AssertCornersInside(corners, barCorners, child.name, HotbarName);
-                if (i > 0)
-                {
-                    Assert.LessOrEqual(
-                        previousRight, corners[BottomLeft].x + LayoutTolerance, SlotName(i - 1) + " 과 " + child.name + " 이 겹친다");
-                }
-
-                previousRight = corners[TopRight].x;
-
-                // 크기는 로컬 rect(캔버스 단위)로 잰다.
+                AssertCornersInside(corners, panelCorners, child.name, HotbarPanelName);
                 Assert.GreaterOrEqual(slot.rect.width, MinSlotSize, child.name + " 의 폭이 너무 좁다");
                 Assert.GreaterOrEqual(slot.rect.height, MinSlotSize, child.name + " 의 높이가 너무 낮다");
+
+                // 같은 줄은 같은 높이이고 왼쪽에서 오른쪽으로 겹치지 않는다. 0 번 줄이 위다.
+                int column = i % SlotsPerRow;
+                int row = i / SlotsPerRow;
+                if (column == 0)
+                {
+                    rowTops[row] = corners[TopLeft].y;
+                }
+                else
+                {
+                    Assert.AreEqual(rowTops[row], corners[TopLeft].y, LayoutTolerance, child.name + " 이 줄에서 어긋났다");
+                    var previous = (RectTransform)panel.GetChild(i - 1);
+                    var previousCorners = new Vector3[CornerCount];
+                    previous.GetWorldCorners(previousCorners);
+                    Assert.LessOrEqual(
+                        previousCorners[TopRight].x, corners[BottomLeft].x + LayoutTolerance, previous.name + " 과 " + child.name + " 이 겹친다");
+                }
             }
+
+            Assert.Greater(rowTops[0], rowTops[1], "0 번 줄(칸 0–5)이 위다");
         }
 
         [UnityTest]
-        public IEnumerator Hotbar_TwelveSlots_FitInsideCanvasWithSideMargin()
+        public IEnumerator Hotbar_WithNotchSafeArea_StaysInsideSafeArea()
         {
-            // 배치 모드의 화면(4:3)이 가장 좁은 가로 화면이다.
             yield return LoadGameFrozen();
-            RectTransform canvas = FindHudCanvas();
-            RectTransform bar = FindHudChild(HotbarName);
-            Canvas.ForceUpdateCanvases();
+            SafeAreaFitter fitter = FindHudCanvas().GetComponent<SafeAreaFitter>();
+            Assert.IsNotNull(fitter, HudCanvasName + " 에 SafeAreaFitter 가 없다. 월드 빌더를 다시 돌린다");
+            Rect original = fitter.AppliedSafeArea;
 
-            Assert.AreEqual(TwelveSlotBarWidth, bar.rect.width, BarWidthTolerance, HotbarName + " 의 판의 폭");
-
-            // 여백은 월드 모서리(화면 픽셀)의 차이를 캔버스의 배율로 나눠 캔버스 단위로 잰다.
-            var canvasCorners = new Vector3[CornerCount];
-            var barCorners = new Vector3[CornerCount];
-            canvas.GetWorldCorners(canvasCorners);
-            bar.GetWorldCorners(barCorners);
-            float scale = canvas.lossyScale.x;
-            Assert.Greater(scale, 0f, "전제: 캔버스의 배율이 0 보다 크다");
-            Assert.GreaterOrEqual(
-                (barCorners[BottomLeft].x - canvasCorners[BottomLeft].x) / scale, MinSideMargin, HotbarName + " 의 왼쪽 여백이 모자라다");
-            Assert.GreaterOrEqual(
-                (canvasCorners[TopRight].x - barCorners[TopRight].x) / scale, MinSideMargin, HotbarName + " 의 오른쪽 여백이 모자라다");
-
-            var corners = new Vector3[CornerCount];
-            float previousRight = barCorners[BottomLeft].x;
-            for (int i = 0; i < PlayModeTestHelpers.BagSlotCount; i++)
+            float side = Screen.width * NotchSideRatio;
+            float bottom = Screen.height * HomeBarRatio;
+            var notch = new Rect(side, bottom, Screen.width - side * 2f, Screen.height - bottom);
+            try
             {
-                var slot = (RectTransform)FindChild(bar, SlotName(i));
-                slot.GetWorldCorners(corners);
-                AssertCornersInside(corners, barCorners, slot.name, HotbarName);
-                Assert.LessOrEqual(previousRight, corners[BottomLeft].x + LayoutTolerance, slot.name + " 이 앞의 칸과 겹친다");
-                previousRight = corners[TopRight].x;
+                fitter.Apply(notch);
+                ExpandHotbar();
+
+                // 가장자리에 붙은 것과 창의 판은 Safe Area 안이다.
+                AssertInsideRect((RectTransform)HotbarToggle(), notch);
+                AssertInsideRect((RectTransform)FindChild(Hotbar.transform, HotbarPanelName), notch);
+                AssertInsideRect(FindHudChild(NoticeName), notch);
+                AssertInsideRect(FindHudChild(ClockName), notch);
+                AssertInsideRect((RectTransform)FindChild(FindHudCanvas(), DialogueWindowPath), notch);
+
+                // 화면 전체를 덮는 것(페이더)은 노치 쪽까지 그대로 덮어 탭이 새지 않는다.
+                var fader = FindHudChild(ScreenFaderName);
+                var corners = new Vector3[CornerCount];
+                fader.GetWorldCorners(corners);
+                Assert.AreEqual(0f, corners[BottomLeft].x, LayoutTolerance, ScreenFaderName + " 의 왼변");
+                Assert.AreEqual(0f, corners[BottomLeft].y, LayoutTolerance, ScreenFaderName + " 의 아랫변");
+                Assert.AreEqual(Screen.width, corners[TopRight].x, LayoutTolerance, ScreenFaderName + " 의 오른변");
+            }
+            finally
+            {
+                fitter.Apply(original);
             }
         }
 
@@ -149,42 +205,44 @@ namespace CatGames.CatVillage.Tests
             yield return LoadGameFrozen();
             RectTransform bar = FindHudChild(HotbarName);
 
+            var paths = new List<string> { HotbarToggleName + "/" + HotbarHeldName + "/" + CountName };
             for (int i = 0; i < PlayModeTestHelpers.BagSlotCount; i++)
             {
-                string path = SlotName(i) + "/" + CountName;
-                TMP_Text count = FindText(bar, path);
+                paths.Add(HotbarPanelName + "/" + SlotName(i) + "/" + CountName);
+            }
+
+            for (int i = 0; i < paths.Count; i++)
+            {
+                TMP_Text count = FindText(bar, paths[i]);
                 string shownText = count.text;
 
                 count.text = WidestCountText;
                 count.ForceMeshUpdate();
-                Assert.IsFalse(count.isTextOverflowing, path + " 이 세로로 넘친다");
+                Assert.IsFalse(count.isTextOverflowing, paths[i] + " 이 세로로 넘친다");
                 Assert.LessOrEqual(
-                    count.GetPreferredValues().x, count.rectTransform.rect.width + LayoutTolerance, path + " 이 가로로 넘친다");
+                    count.GetPreferredValues().x, count.rectTransform.rect.width + LayoutTolerance, paths[i] + " 이 가로로 넘친다");
 
                 count.text = shownText;
             }
         }
 
         [UnityTest]
-        public IEnumerator Hud_Hotbar_OnlyBarAndSlotsReceiveTaps()
+        public IEnumerator Hud_Hotbar_OnlyToggleFrameAndSlotsReceiveTaps()
         {
             yield return LoadGameFrozen();
+            ExpandHotbar();
             RectTransform bar = FindHudChild(HotbarName);
 
-            // 판은 칸 사이의 틈을 누른 탭이 월드로 새지 않게 막고, 칸은 버튼이다.
+            // 판은 칸 사이의 틈을 누른 탭이 월드로 새지 않게 막고, 칸과 Toggle 은 버튼이다.
             var tapTargets = new List<Graphic>();
-            Assert.IsTrue(bar.TryGetComponent(out Graphic barGraphic), HotbarName + " 에 Graphic 이 없다");
-            Assert.IsTrue(barGraphic.raycastTarget, HotbarName + " 의 판이 탭을 받지 않는다");
-            tapTargets.Add(barGraphic);
+            tapTargets.Add(FindGraphic(bar, HotbarToggleName));
+            tapTargets.Add(FindGraphic(bar, HotbarPanelName));
             for (int i = 0; i < PlayModeTestHelpers.BagSlotCount; i++)
             {
-                Transform slot = FindChild(bar, SlotName(i));
-                Assert.IsTrue(slot.TryGetComponent(out Graphic slotGraphic), slot.name + " 에 Graphic 이 없다");
-                Assert.IsTrue(slotGraphic.raycastTarget, slot.name + " 이 탭을 받지 않는다");
-                tapTargets.Add(slotGraphic);
+                tapTargets.Add(FindGraphic(bar, HotbarPanelName + "/" + SlotName(i)));
             }
 
-            // 그 밖의 것(선택 표시, 아이콘, 수량 글자)은 탭을 가리지 않는다. 꺼져 있는 것까지 본다.
+            // 그 밖의 것(선택 표시, 아이콘, 수량 글자, 꺾쇠, 접힌 칸의 그림)은 탭을 가리지 않는다. 꺼져 있는 것까지 본다.
             Graphic[] graphics = bar.GetComponentsInChildren<Graphic>(true);
             int receivingCount = 0;
             for (int i = 0; i < graphics.Length; i++)
@@ -197,21 +255,25 @@ namespace CatGames.CatVillage.Tests
                 receivingCount++;
                 Assert.IsTrue(
                     tapTargets.Contains(graphics[i]),
-                    "판과 칸이 아닌 것이 탭을 받는다: " + graphics[i].transform.parent.name + "/" + graphics[i].name);
+                    "Toggle, 판, 칸이 아닌 것이 탭을 받는다: " + graphics[i].transform.parent.name + "/" + graphics[i].name);
             }
 
-            Assert.AreEqual(BarGraphicCount + PlayModeTestHelpers.BagSlotCount, receivingCount, "탭을 받는 것은 판 하나와 칸 열둘뿐이다");
+            Assert.AreEqual(
+                ExpandedFrameTapTargetCount + PlayModeTestHelpers.BagSlotCount, receivingCount, "탭을 받는 것은 Toggle, 판, 칸 열둘뿐이다");
         }
 
         [UnityTest]
-        public IEnumerator Hud_Notice_SitsAboveHotbarAndIgnoresTaps()
+        public IEnumerator Hud_Notice_SitsBottomCenterClearOfHotbarAndIgnoresTaps()
         {
             yield return LoadGameFrozen();
-            RectTransform bar = FindHudChild(HotbarName);
             RectTransform notice = FindHudChild(NoticeName);
             Transform plate = FindChild(notice, PlateName);
             TMP_Text label = FindText(plate, LabelName);
             Assert.IsFalse(plate.gameObject.activeSelf, NoticeName + " 의 판은 꺼진 채로 시작한다");
+
+            var bottomCenter = new Vector2(Half, 0f);
+            Assert.AreEqual(bottomCenter, notice.anchorMin, NoticeName + " 의 anchorMin");
+            Assert.AreEqual(bottomCenter, notice.anchorMax, NoticeName + " 의 anchorMax");
 
             // 씬에 저장된 글자가 플레이 중에 뜨는 글자와 같아야 글자가 든 채로 배치를 볼 수 있다.
             Assert.AreEqual(BagFullText, label.text, NoticeName + " 의 글자");
@@ -220,14 +282,12 @@ namespace CatGames.CatVillage.Tests
             plate.gameObject.SetActive(true);
             try
             {
-                Canvas.ForceUpdateCanvases();
-                var barCorners = new Vector3[CornerCount];
-                var noticeCorners = new Vector3[CornerCount];
-                bar.GetWorldCorners(barCorners);
-                notice.GetWorldCorners(noticeCorners);
-                Assert.GreaterOrEqual(
-                    noticeCorners[BottomLeft].y, barCorners[TopLeft].y - LayoutTolerance, NoticeName + " 가 " + HotbarName + " 와 겹친다");
+                ExpandHotbar();
                 AssertRectsInsideCanvas(notice);
+
+                // 접힌 칸과도, 펼친 판과도 겹치지 않는다.
+                AssertNoOverlap(notice, (RectTransform)HotbarToggle(), NoticeName, HotbarToggleName);
+                AssertNoOverlap(notice, (RectTransform)FindChild(Hotbar.transform, HotbarPanelName), NoticeName, HotbarPanelName);
 
                 label.ForceMeshUpdate();
                 Assert.IsFalse(label.isTextOverflowing, NoticeName + " 의 글자가 세로로 넘친다");
@@ -268,6 +328,22 @@ namespace CatGames.CatVillage.Tests
             return SlotNamePrefix + index.ToString(CultureInfo.InvariantCulture);
         }
 
+        // 켜져 있고 탭을 받는 그림들.
+        private static List<Graphic> ActiveTapTargets(Transform root)
+        {
+            var result = new List<Graphic>();
+            Graphic[] graphics = root.GetComponentsInChildren<Graphic>(false);
+            for (int i = 0; i < graphics.Length; i++)
+            {
+                if (graphics[i].raycastTarget && graphics[i].isActiveAndEnabled)
+                {
+                    result.Add(graphics[i]);
+                }
+            }
+
+            return result;
+        }
+
         private static RectTransform FindHudCanvas()
         {
             GameObject canvasObject = GameObject.Find(HudCanvasName);
@@ -282,7 +358,7 @@ namespace CatGames.CatVillage.Tests
             return (RectTransform)FindChild(FindHudCanvas(), childName);
         }
 
-        // 꺼져 있는 자식도 찾는다. childPath 는 "Slot0/Count" 처럼 여러 단계여도 된다.
+        // 꺼져 있는 자식도 찾는다. childPath 는 "Panel/Slot0/Count" 처럼 여러 단계여도 된다.
         private static Transform FindChild(Transform parent, string childPath)
         {
             Transform child = parent.Find(childPath);
@@ -297,9 +373,18 @@ namespace CatGames.CatVillage.Tests
             return text;
         }
 
+        private static Graphic FindGraphic(Transform parent, string childPath)
+        {
+            Transform child = FindChild(parent, childPath);
+            Assert.IsTrue(child.TryGetComponent(out Graphic graphic), parent.name + "/" + childPath + " 에 Graphic 이 없다");
+            Assert.IsTrue(graphic.raycastTarget, parent.name + "/" + childPath + " 이 탭을 받지 않는다");
+            return graphic;
+        }
+
         // root 와 그 아래의 모든 RectTransform 의 네 모서리가 루트 캔버스 안이어야 한다. 꺼져 있는 것까지 본다.
         private static void AssertRectsInsideCanvas(RectTransform root)
         {
+            Canvas.ForceUpdateCanvases();
             RectTransform canvas = FindHudCanvas();
             var canvasCorners = new Vector3[CornerCount];
             var corners = new Vector3[CornerCount];
@@ -312,6 +397,32 @@ namespace CatGames.CatVillage.Tests
                 rects[i].GetWorldCorners(corners);
                 AssertCornersInside(corners, canvasCorners, rects[i].name, canvas.name);
             }
+        }
+
+        // rect 의 네 모서리가 화면 픽셀의 area 안이어야 한다.
+        private static void AssertInsideRect(RectTransform rect, Rect area)
+        {
+            var corners = new Vector3[CornerCount];
+            rect.GetWorldCorners(corners);
+            var outer = new Vector3[CornerCount];
+            outer[BottomLeft] = new Vector3(area.xMin, area.yMin, 0f);
+            outer[TopLeft] = new Vector3(area.xMin, area.yMax, 0f);
+            outer[TopRight] = new Vector3(area.xMax, area.yMax, 0f);
+            outer[CornerCount - 1] = new Vector3(area.xMax, area.yMin, 0f);
+            AssertCornersInside(corners, outer, rect.name, "Safe Area");
+        }
+
+        private static void AssertNoOverlap(RectTransform a, RectTransform b, string aName, string bName)
+        {
+            var ac = new Vector3[CornerCount];
+            var bc = new Vector3[CornerCount];
+            a.GetWorldCorners(ac);
+            b.GetWorldCorners(bc);
+            bool separate = ac[TopRight].x <= bc[BottomLeft].x + LayoutTolerance
+                || bc[TopRight].x <= ac[BottomLeft].x + LayoutTolerance
+                || ac[TopRight].y <= bc[BottomLeft].y + LayoutTolerance
+                || bc[TopRight].y <= ac[BottomLeft].y + LayoutTolerance;
+            Assert.IsTrue(separate, aName + " 가 " + bName + " 와 겹친다");
         }
 
         // inner 의 네 모서리가 outer 의 왼쪽 아래와 오른쪽 위 사이에 있어야 한다 (둘 다 돌지 않은 사각형이다).

@@ -1,6 +1,5 @@
 using System.Collections;
 using System.Collections.Generic;
-using System.Globalization;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
@@ -19,11 +18,9 @@ namespace CatGames.CatVillage.Tests
     {
         private const string FarmRegionId = "Farm";
         private const string FromRanchSpawnId = "FromRanch";
-        private const string SlotNamePrefix = "Slot";
         private const string TouchscreenDeviceName = "TestTouchscreen";
 
         // 재는 방식이 맞는지 보는 전제의 칸: 핫바의 첫 칸은 탭을 받는 UI 다.
-        private const int FirstSlot = 0;
 
         private const int FirstChicken = 0;
         private const int Cow = 2;
@@ -43,10 +40,6 @@ namespace CatGames.CatVillage.Tests
         private readonly Vector2Int _firstEggCell = new Vector2Int(5, 9);
         private readonly Vector2Int _gate = new Vector2Int(29, 8);
         private readonly Vector2Int _besideGate = new Vector2Int(28, 8);
-        private readonly Vector2Int _farmBottom = new Vector2Int(5, 1);
-
-        // 농장의 맨 아래 줄(숲 가장자리)의 칸. 고양이가 _farmBottom 에 서면 핫바의 판 밑이다 (화면 세로 7.5 칸에서 판은 1.3 칸쯤).
-        private readonly Vector2Int _farmBottomEdge = new Vector2Int(5, 0);
 
         // 화면 좌표에 걸린 UI 를 받는 목록. 칸마다 다시 쓴다.
         private readonly List<RaycastResult> _hits = new List<RaycastResult>();
@@ -146,14 +139,10 @@ namespace CatGames.CatVillage.Tests
             Region farm = World.CurrentRegion;
             AssertCellIsNotUnderUi(farm, _besideGate, _gate);
 
-            // 재는 방식이 맞는지: 농장의 맨 아래 줄은 핫바의 판 밑이다.
-            StandAt(_farmBottom);
+            // 재는 방식이 맞는지: 접힌 핫바의 칸(늘 보이는 것)에서는 UI 가 맞는다.
+            // M10c S5 전에는 농장 맨 아래 줄이 핫바의 판 밑이었다. 이제 판은 접혀 있어 그 줄을 가리지 않는다.
             Assert.Greater(
-                CountUiHitsAt(PlayModeTestHelpers.ScreenPointOfCell(farm, _farmBottomEdge)),
-                0,
-                "핫바의 판 밑의 칸에서 UI 가 맞지 않았다 (재는 방식이 틀렸다)");
-            Assert.Greater(
-                CountUiHitsAt(PlayModeTestHelpers.ScreenPointOfUi(FindSlot(FirstSlot))), 0, "핫바의 칸에서 UI 가 맞지 않았다 (재는 방식이 틀렸다)");
+                CountUiHitsAt(PlayModeTestHelpers.ScreenPointOfUi(HotbarToggle())), 0, "핫바의 칸에서 UI 가 맞지 않았다 (재는 방식이 틀렸다)");
         }
 
         // 고양이를 standCell 에 세워 카메라를 맞추고, target 칸의 가운데에 탭을 받는 UI 가 없는지 본다.
@@ -175,15 +164,6 @@ namespace CatGames.CatVillage.Tests
             int count = _hits.Count;
             _hits.Clear();
             return count;
-        }
-
-        // 핫바의 칸. 칸의 피벗은 가운데라 그 화면 좌표가 칸의 중심이다.
-        private Transform FindSlot(int index)
-        {
-            string slotName = SlotNamePrefix + index.ToString(CultureInfo.InvariantCulture);
-            Transform slot = Hotbar.transform.Find(slotName);
-            Assert.IsNotNull(slot, "핫바 아래에 칸이 없다: " + slotName);
-            return slot;
         }
     }
 }

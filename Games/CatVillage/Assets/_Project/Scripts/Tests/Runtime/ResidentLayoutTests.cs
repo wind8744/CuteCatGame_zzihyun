@@ -33,6 +33,10 @@ namespace CatGames.CatVillage.Tests
 
         // GetWorldCorners 가 채우는 순서: 왼쪽 아래, 왼쪽 위, 오른쪽 위, 오른쪽 아래.
         private const int CornerCount = 4;
+
+        // Mochi 의 아침 칸 (8, 16) 과 그 오른쪽 옆 칸 (대화할 때 서는 칸, ResidentCaptureTests 와 같다).
+        private readonly Vector2Int _mochiMorning = new Vector2Int(8, 16);
+        private readonly Vector2Int _rightOfMochi = new Vector2Int(9, 16);
         private const int BottomLeft = 0;
         private const int TopLeft = 1;
         private const int TopRight = 2;
@@ -90,6 +94,49 @@ namespace CatGames.CatVillage.Tests
             AssertCornersInside(childCorners, windowCorners, TitleName, DialogueWindowName);
             FindText(window, BodyName).rectTransform.GetWorldCorners(childCorners);
             AssertCornersInside(childCorners, windowCorners, BodyName, DialogueWindowName);
+
+            yield return CloseDialogue();
+        }
+
+        [UnityTest]
+        public IEnumerator Dialogue_BesideMochi_BothCatsShowAboveWindow()
+        {
+            // M10c S5: 창이 화면 가운데를 덮어 옆에 선 두 고양이가 귀만 보였다. 창은 화면 아래로 내려 두 고양이 그림 전체가 창 위에 보인다.
+            yield return LoadGameFrozen();
+            Assert.AreEqual(_mochiMorning, ResidentCell(MochiId), "전제: Mochi 가 아침 칸에 서 있다");
+            StandAt(_rightOfMochi);
+            RequestTalk(MochiId);
+            yield return null;
+            Assert.IsTrue(DialoguePanel.IsOpen, "대사 창이 뜨지 않았다");
+            Canvas.ForceUpdateCanvases();
+
+            var windowCorners = new Vector3[CornerCount];
+            FindWindow().GetWorldCorners(windowCorners);
+            Rect window = Rect.MinMaxRect(
+                windowCorners[BottomLeft].x, windowCorners[BottomLeft].y, windowCorners[TopRight].x, windowCorners[TopRight].y);
+
+            AssertSpriteAboveWindow(Player.gameObject, window, "플레이어 고양이");
+            AssertSpriteAboveWindow(ResidentOf(MochiId).gameObject, window, MochiId);
+
+            yield return CloseDialogue();
+        }
+
+        [UnityTest]
+        public IEnumerator Dialogue_Window_ClearOfCollapsedHotbar()
+        {
+            yield return LoadGameFrozen();
+            RequestTalk(MochiId);
+            yield return null;
+            Canvas.ForceUpdateCanvases();
+
+            var windowCorners = new Vector3[CornerCount];
+            var toggleCorners = new Vector3[CornerCount];
+            FindWindow().GetWorldCorners(windowCorners);
+            ((RectTransform)HotbarToggle()).GetWorldCorners(toggleCorners);
+
+            // 같은 높이에 있어도 창의 오른변이 접힌 칸의 왼변보다 왼쪽이다 (가장 좁은 4:3 화면에서도).
+            Assert.LessOrEqual(
+                windowCorners[TopRight].x, toggleCorners[BottomLeft].x + LayoutTolerance, DialogueWindowName + " 가 접힌 핫바와 겹친다");
 
             yield return CloseDialogue();
         }
@@ -183,6 +230,26 @@ namespace CatGames.CatVillage.Tests
             Transform child = FindHudCanvas().Find(childName);
             Assert.IsTrue(child != null, HudCanvasName + " 아래에 없다: " + childName);
             return (RectTransform)child;
+        }
+
+        // 고양이의 그림(켜진 렌더러 전부를 합친 상자)이 화면에서 창의 윗변보다 위에 있다. 메인 카메라로 화면 픽셀로 옮겨 본다.
+        private static void AssertSpriteAboveWindow(GameObject cat, Rect window, string catName)
+        {
+            Renderer[] renderers = cat.GetComponentsInChildren<Renderer>(false);
+            Assert.Greater(renderers.Length, 0, catName + " 에 그림이 없다");
+            Bounds bounds = renderers[0].bounds;
+            for (int i = 1; i < renderers.Length; i++)
+            {
+                bounds.Encapsulate(renderers[i].bounds);
+            }
+
+            Camera camera = Camera.main;
+            Assert.IsNotNull(camera, "메인 카메라가 없다");
+            Vector3 low = camera.WorldToScreenPoint(bounds.min);
+            Vector3 high = camera.WorldToScreenPoint(bounds.max);
+            Assert.Greater(high.y, low.y, "전제: " + catName + " 의 그림이 화면에서 위아래로 놓인다");
+            Assert.GreaterOrEqual(low.y, window.yMax - LayoutTolerance, catName + " 의 그림이 대사 창에 가린다");
+            Assert.Less(high.y, Screen.height, catName + " 의 그림이 화면 위로 나간다");
         }
 
         // 대사 창의 판 (UI_Dialogue/Window). 창이 닫혀 있어도 찾는다.

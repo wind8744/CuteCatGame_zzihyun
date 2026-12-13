@@ -216,7 +216,7 @@ namespace CatGames.CatVillage.Tests
             AssertHitArea(hud);
 
             // 핫바의 칸과 같은 크기다 (손가락으로 누르기 쉬운 크기).
-            var slot = (RectTransform)FindChild(hud, HotbarName).GetChild(0);
+            var slot = (RectTransform)FindChild(hud, HotbarName + "/" + HotbarToggleName + "/" + HotbarHeldName);
             Assert.AreEqual(HotbarSlotSize, slot.rect.width, LayoutTolerance, "핫바 칸의 폭");
             Assert.AreEqual(HotbarSlotSize, slot.rect.height, LayoutTolerance, "핫바 칸의 높이");
         }

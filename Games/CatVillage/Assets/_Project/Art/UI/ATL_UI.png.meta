@@ -411,6 +411,28 @@ TextureImporter:
       indices: 
       edges: []
       weights: []
+    - serializedVersion: 2
+      name: SPR_UI_Chevron
+      rect:
+        serializedVersion: 2
+        x: 264
+        y: 124
+        width: 44
+        height: 26
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 52d9aa2a11fe9628cf875fbcff1f6076
+      internalID: 1141672483
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
     outline: []
     customData: 
     physicsShape: []
@@ -431,6 +453,7 @@ TextureImporter:
       SPR_UI_ButtonSecondary_Normal: 957409545
       SPR_UI_ButtonSecondary_Pressed: 1140114126
       SPR_UI_Button_Disabled: 1664842479
+      SPR_UI_Chevron: 1141672483
       SPR_UI_Pill: -1097985083
       SPR_UI_Plate: -396726552
       SPR_UI_Slot: 2100311040

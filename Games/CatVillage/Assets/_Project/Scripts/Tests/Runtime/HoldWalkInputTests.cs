@@ -141,6 +141,7 @@ namespace CatGames.CatVillage.Tests
         {
             yield return LoadWithMouse();
             Vector3 startPosition = Player.transform.position;
+            ExpandHotbar();
             Vector2 slotPoint = PlayModeTestHelpers.ScreenPointOfUi(HotbarSlot(FirstHotbarSlot));
 
             yield return PressMouse(slotPoint);
@@ -172,7 +173,8 @@ namespace CatGames.CatVillage.Tests
         {
             yield return LoadWithMouse();
             Vector3 startPosition = Player.transform.position;
-            Vector2 slotPoint = PlayModeTestHelpers.ScreenPointOfUi(HotbarSlot(FirstHotbarSlot));
+            // 월드를 누른 순간 펼친 판은 접히므로 늘 보이는 접힌 칸(M10c S5)으로 끌어 둔다.
+            Vector2 slotPoint = PlayModeTestHelpers.ScreenPointOfUi(HotbarToggle());
 
             // 고양이 칸(제자리 이동)을 누르고 바로 핫바 위로 끌어 둔다. 끌기 문턱과 시간 문턱을 다 넘긴다.
             yield return PressMouse(PlayModeTestHelpers.ScreenPointOfCell(World.CurrentRegion, PlayerCell));

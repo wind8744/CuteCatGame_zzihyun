@@ -46,6 +46,11 @@ namespace CatGames.CatVillage.Tests
         protected const string HotbarName = "Hotbar";
         protected const string NoticeName = "Notice";
 
+        // 접는 핫바의 지금 든 것 한 칸(칸과 꺾쇠를 덮은 버튼)과 펼친 판.
+        protected const string HotbarToggleName = "Toggle";
+        protected const string HotbarPanelName = "Panel";
+        protected const string HotbarHeldName = "Held";
+
         // 지역 프리팹의 Grid 아래에 있는 밭 그림 층. FarmTileNameAt 에 넘긴다.
         protected const string FarmSoilLayerName = "FarmSoil";
         protected const string FarmCropsLayerName = "FarmCrops";
@@ -984,6 +989,25 @@ namespace CatGames.CatVillage.Tests
             Transform found = Kitchen.transform.Find(path);
             Assert.IsNotNull(found, KitchenName + " 아래에 줄이 없다: " + path + RebuildHint);
             return found.gameObject;
+        }
+
+        /// <summary>
+        /// 접는 핫바(M10c S5)의 판을 펼친다. 칸은 펼친 판에만 보이므로 칸의 자리를 누르는 입력 테스트는 먼저 부른다.
+        /// 손가락으로 Toggle 을 누른 것과 같다 (그 경로는 HotbarFoldTests 가 본다).
+        /// </summary>
+        protected void ExpandHotbar()
+        {
+            Hotbar.Expand();
+            Canvas.ForceUpdateCanvases();
+            Assert.IsTrue(Hotbar.IsExpanded, "핫바가 펼쳐지지 않았다");
+        }
+
+        /// <summary>접힌 핫바의 칸(지금 든 것). 누르면 펼치거나 접는다. 그 화면 좌표(피벗)는 칸과 꺾쇠를 덮은 판의 가운데다.</summary>
+        protected Transform HotbarToggle()
+        {
+            Transform toggle = Hotbar.transform.Find(HotbarToggleName);
+            Assert.IsNotNull(toggle, HotbarName + " 아래에 없다: " + HotbarToggleName + RebuildHint);
+            return toggle;
         }
 
         /// <summary>핫바의 그 칸 (Hotbar 아래의 Slot&lt;index&gt;). 칸의 피벗은 가운데라 그 화면 좌표가 칸의 중심이다. 없으면 실패한다.</summary>

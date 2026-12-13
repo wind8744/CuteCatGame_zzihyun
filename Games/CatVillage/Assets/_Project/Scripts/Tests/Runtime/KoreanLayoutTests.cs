@@ -245,7 +245,7 @@ namespace CatGames.CatVillage.Tests
                 case "FurnitureCoins":
                     return One(Window("UI_Furniture") + "Coins/Label$", "444444");
                 case "HotbarCount":
-                    return One("^UI_Hud/Hotbar/Slot\\d+/Count$", "44");
+                    return One("^UI_Hud/Hotbar/(Panel/Slot\\d+|Toggle/Held)/Count$", "44");
                 case "ShopPrice":
                     return One(Window("UI_Shop") + "Row\\d+/Price$", "444");
                 case "KitchenCount":

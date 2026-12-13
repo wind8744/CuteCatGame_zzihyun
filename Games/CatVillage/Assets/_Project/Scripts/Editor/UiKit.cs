@@ -34,6 +34,13 @@ namespace CatGames.CatVillage.Editor
         internal const string SecondaryPressed = "SPR_UI_ButtonSecondary_Pressed";
         internal const string Disabled = "SPR_UI_Button_Disabled";
 
+        /// <summary>접는 핫바의 꺾쇠 (위를 가리킨다. 아래는 돌려서 쓴다).</summary>
+        internal const string Chevron = "SPR_UI_Chevron";
+
+        /// <summary>꺾쇠 그림의 크기 (캔버스 단위 = 그림의 px).</summary>
+        internal const int ChevronWidth = 44;
+        internal const int ChevronHeight = 26;
+
         // 시트의 칸 사이 여백. Bilinear 가 이웃 그림을 섞지 않게 한다.
         private const int Gap = 4;
 
@@ -123,6 +130,7 @@ namespace CatGames.CatVillage.Editor
                 Button(SecondaryNormal, style, style.SecondaryFill, style.SecondaryLip, style.Line, false),
                 Button(SecondaryPressed, style, style.SecondaryPressed, style.SecondaryLip, style.Line, true),
                 Button(Disabled, style, style.DisabledFill, style.DisabledLip, style.DisabledLine, false),
+                ChevronPiece(style),
             };
         }
 
@@ -159,6 +167,53 @@ namespace CatGames.CatVillage.Editor
             }
 
             return new Piece(name, width, height, pixels, new Vector4(side, vertical, side, vertical));
+        }
+
+        // 위를 가리키는 꺾쇠 (^). 두 획은 끝이 둥글고 굵기는 핫바의 고른 테와 같다. 늘리지 않는다 (9-slice 없음).
+        private static Piece ChevronPiece(UiStyle style)
+        {
+            int width = ChevronWidth;
+            int height = ChevronHeight;
+            float half = style.SelectedLineWidth * 0.5f;
+            var left = new Vector2(half, half);
+            var apex = new Vector2(width * 0.5f, height - half);
+            var right = new Vector2(width - half, half);
+            Color32 color = style.Line;
+            var pixels = new Color32[width * height];
+            for (int y = 0; y < height; y++)
+            {
+                for (int x = 0; x < width; x++)
+                {
+                    int hits = 0;
+                    for (int sy = 0; sy < Samples; sy++)
+                    {
+                        for (int sx = 0; sx < Samples; sx++)
+                        {
+                            var p = new Vector2(x + (sx + 0.5f) / Samples, y + (sy + 0.5f) / Samples);
+                            if (SegmentDistance(p, left, apex) <= half || SegmentDistance(p, apex, right) <= half)
+                            {
+                                hits++;
+                            }
+                        }
+                    }
+
+                    if (hits > 0)
+                    {
+                        float coverage = hits / (float)(Samples * Samples);
+                        pixels[y * width + x] = new Color32(color.r, color.g, color.b, (byte)Mathf.RoundToInt(color.a * coverage));
+                    }
+                }
+            }
+
+            return new Piece(Chevron, width, height, pixels, Vector4.zero);
+        }
+
+        // 점 p 에서 선분 ab 까지의 거리.
+        private static float SegmentDistance(Vector2 p, Vector2 a, Vector2 b)
+        {
+            Vector2 ab = b - a;
+            float t = Mathf.Clamp01(Vector2.Dot(p - a, ab) / ab.sqrMagnitude);
+            return Vector2.Distance(p, a + ab * t);
         }
 
         // 창 뒤에 까는 흐린 그림자. 창과 같은 모양을 흐리게 한 것이고 사방에 흐림만큼의 여백이 있다 (창보다 그만큼 크게 놓는다).

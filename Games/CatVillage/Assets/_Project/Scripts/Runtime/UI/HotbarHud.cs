@@ -1,18 +1,22 @@
 using System.Globalization;
 using UnityEngine;
 using UnityEngine.Events;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
 using UnityEngine.UI;
 using CatGames.CatVillage.Core;
 using CatGames.CatVillage.Data;
 using CatGames.Core;
 using CatGames.Core.Events;
 using TMPro;
+using TouchPhase = UnityEngine.InputSystem.TouchPhase;
 
 namespace CatGames.CatVillage.UI
 {
     /// <summary>
-    /// 화면 아래 가운데의 핫바. 칸마다 아이콘, 수량, 선택 표시를 그리고, 칸이 눌리면 HotbarSlotTapped 를 낸다.
-    /// 가방의 값은 버스 이벤트로만 받는다 (가방을 직접 알지 못한다). 수량 글자는 값이 바뀔 때만 다시 만든다.
+    /// 화면 오른쪽 아래의 접는 핫바 (M10c S5). 접혀 있으면 지금 든 것 한 칸(Toggle)만 보이고, 누르면 그 위에 6 × 2 칸의 판(Panel)이 펼쳐진다.
+    /// 칸을 고르거나 핫바 밖을 누르면 접힌다. 바깥 누름은 막지 않으므로 월드의 탭으로도 그대로 처리된다. 언제나 접힌 채 시작한다 (저장하지 않는다).
+    /// 칸이 눌리면 HotbarSlotTapped 를 낸다. 가방의 값은 버스 이벤트로만 받는다 (가방을 직접 알지 못한다). 수량 글자는 값이 바뀔 때만 다시 만든다.
     /// </summary>
     public sealed class HotbarHud : MonoBehaviour
     {
@@ -22,7 +26,24 @@ namespace CatGames.CatVillage.UI
         // 아직 한 번도 그리지 않은 칸의 기억해 둔 수. 첫 이벤트가 씬에 들어 있던 글자를 반드시 덮어쓴다.
         private const int NothingDrawn = -2;
 
+        // 고른 칸이 없을 때의 번호 (가방의 NoSelection 과 같은 값).
+        private const int NoSelection = -1;
+
+        // 핫바 안에서 누른 채인 손가락을 기억하는 수. 두 엄지와 마우스면 넉넉하다.
+        private const int MaxInsidePresses = 4;
+
+        // 꺾쇠는 접혀 있으면 위(펼침)를, 펼쳐 있으면 아래(접음)를 가리킨다.
+        private const float ChevronCollapsedAngle = 0f;
+        private const float ChevronExpandedAngle = 180f;
+
         [SerializeField] private ItemCatalog _catalog;
+        [SerializeField] private InputActionReference _pressAction;
+        [SerializeField] private Button _toggleButton;
+        [SerializeField] private RectTransform _panel;
+        [SerializeField] private RectTransform _chevron;
+        [SerializeField] private Image _heldIcon;
+        [SerializeField] private TMP_Text _heldCount;
+        [SerializeField] private Image _heldSelection;
         [SerializeField] private Button[] _slotButtons;
         [SerializeField] private Image[] _slotIcons;
         [SerializeField] private TMP_Text[] _slotCounts;
@@ -32,13 +53,31 @@ namespace CatGames.CatVillage.UI
         private UnityAction[] _slotClickActions;
         private string[] _shownItemIds;
         private int[] _shownCounts;
+        private int _selectedIndex = NoSelection;
+        private RectTransform _toggleRect;
+
+        // 핫바를 보는 누름 액션. 플레이어의 액션과 같은 바인딩의 사본이라 서로의 켜고 끄기에 끼어들지 않는다.
+        private InputAction _press;
+        private ButtonControl[] _insidePresses;
 
         /// <summary>핫바의 칸 수.</summary>
         public int SlotCount => _slotButtons.Length;
 
+        /// <summary>칸의 판이 펼쳐져 있으면 true.</summary>
+        public bool IsExpanded { get; private set; }
+
+        /// <summary>접힌 칸(지금 든 것)에 보이는 아이콘. 든 것이 없으면 null.</summary>
+        public Sprite HeldIcon => _heldIcon.enabled ? _heldIcon.sprite : null;
+
+        /// <summary>접힌 칸(지금 든 것)의 수량 글자.</summary>
+        public string HeldCountText => _heldCount.text;
+
         private void Awake()
         {
             _bus = Services.Get<EventBus>();
+            _toggleRect = (RectTransform)_toggleButton.transform;
+            _press = _pressAction.action.Clone();
+            _insidePresses = new ButtonControl[MaxInsidePresses];
 
             int slotCount = _slotButtons.Length;
             _slotClickActions = new UnityAction[slotCount];
@@ -48,10 +87,13 @@ namespace CatGames.CatVillage.UI
             {
                 // 핸들러는 여기서 한 번만 만든다. 람다가 루프 변수가 아니라 이 칸의 번호를 잡게 지역 변수에 담는다.
                 int index = i;
-                _slotClickActions[i] = () => _bus.Publish(new HotbarSlotTapped(index));
+                _slotClickActions[i] = () => OnSlotClicked(index);
                 _shownItemIds[i] = string.Empty;
                 _shownCounts[i] = NothingDrawn;
             }
+
+            SetExpanded(false);
+            RefreshHeld();
         }
 
         private void OnEnable()
@@ -61,6 +103,9 @@ namespace CatGames.CatVillage.UI
                 _slotButtons[i].onClick.AddListener(_slotClickActions[i]);
             }
 
+            _toggleButton.onClick.AddListener(OnToggleClicked);
+            _press.performed += OnPressPerformed;
+            _press.Enable();
             _bus.Subscribe<HotbarSlotChanged>(OnHotbarSlotChanged);
             _bus.Subscribe<HotbarSelectionChanged>(OnHotbarSelectionChanged);
         }
@@ -72,8 +117,28 @@ namespace CatGames.CatVillage.UI
                 _slotButtons[i].onClick.RemoveListener(_slotClickActions[i]);
             }
 
+            _toggleButton.onClick.RemoveListener(OnToggleClicked);
+            _press.performed -= OnPressPerformed;
+            _press.Disable();
             _bus.Unsubscribe<HotbarSlotChanged>(OnHotbarSlotChanged);
             _bus.Unsubscribe<HotbarSelectionChanged>(OnHotbarSelectionChanged);
+        }
+
+        private void OnDestroy()
+        {
+            _press?.Dispose();
+        }
+
+        /// <summary>칸의 판을 펼친다. 손가락으로는 Toggle 을 누른 것과 같다.</summary>
+        public void Expand()
+        {
+            SetExpanded(true);
+        }
+
+        /// <summary>칸의 판을 접는다.</summary>
+        public void Collapse()
+        {
+            SetExpanded(false);
         }
 
         /// <summary>지금 그 칸에 보이는 아이템 id. 빈 칸은 빈 문자열.</summary>
@@ -98,6 +163,115 @@ namespace CatGames.CatVillage.UI
         public bool IsSelected(int index)
         {
             return _slotSelections[index].enabled;
+        }
+
+        private void SetExpanded(bool expanded)
+        {
+            IsExpanded = expanded;
+            _panel.gameObject.SetActive(expanded);
+            _chevron.localEulerAngles = new Vector3(0f, 0f, expanded ? ChevronExpandedAngle : ChevronCollapsedAngle);
+            if (!expanded)
+            {
+                for (int i = 0; i < _insidePresses.Length; i++)
+                {
+                    _insidePresses[i] = null;
+                }
+            }
+        }
+
+        private void OnToggleClicked()
+        {
+            SetExpanded(!IsExpanded);
+        }
+
+        private void OnSlotClicked(int index)
+        {
+            _bus.Publish(new HotbarSlotTapped(index));
+            SetExpanded(false);
+        }
+
+        // 손가락이 닿거나 버튼이 눌린 순간마다 불린다 (PlayerController 의 탭과 같은 바인딩). 펼친 동안 핫바 밖의 누름이면 접는다.
+        // 누름을 막지 않으므로 그 누름은 월드의 탭(또는 그 자리의 다른 UI)으로 그대로 처리된다.
+        private void OnPressPerformed(InputAction.CallbackContext context)
+        {
+            if (!IsExpanded)
+            {
+                return;
+            }
+
+            Vector2 screenPosition;
+            ButtonControl button;
+            if (context.control.parent is TouchControl touch)
+            {
+                if (touch.phase.ReadValue() != TouchPhase.Began)
+                {
+                    return;
+                }
+
+                screenPosition = touch.position.ReadValue();
+                button = touch.press;
+            }
+            else if (context.control.device is Pointer pointer)
+            {
+                // 마우스 버튼과 펜촉은 떼는 순간에도 불린다.
+                if (!context.ReadValueAsButton())
+                {
+                    return;
+                }
+
+                screenPosition = pointer.position.ReadValue();
+                button = context.control as ButtonControl;
+            }
+            else
+            {
+                return;
+            }
+
+            // 화면 공간 오버레이 캔버스라 카메라 없이 화면 좌표로 묻는다.
+            if (RectTransformUtility.RectangleContainsScreenPoint(_panel, screenPosition)
+                || RectTransformUtility.RectangleContainsScreenPoint(_toggleRect, screenPosition))
+            {
+                RememberInsidePress(button);
+                return;
+            }
+
+            // 다른 손가락이 아직 칸을 누르고 있으면 그 손가락이 떼어 고를 수 있게 접지 않는다 (두 엄지로 번갈아 누를 때).
+            if (IsHoldingInside())
+            {
+                return;
+            }
+
+            SetExpanded(false);
+        }
+
+        private void RememberInsidePress(ButtonControl button)
+        {
+            if (button == null)
+            {
+                return;
+            }
+
+            for (int i = 0; i < _insidePresses.Length; i++)
+            {
+                if (_insidePresses[i] == null || !_insidePresses[i].isPressed || _insidePresses[i] == button)
+                {
+                    _insidePresses[i] = button;
+                    return;
+                }
+            }
+        }
+
+        private bool IsHoldingInside()
+        {
+            for (int i = 0; i < _insidePresses.Length; i++)
+            {
+                if (_insidePresses[i] != null && _insidePresses[i].isPressed)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private void OnHotbarSlotChanged(HotbarSlotChanged message)
@@ -131,13 +305,16 @@ namespace CatGames.CatVillage.UI
                 icon.enabled = false;
             }
 
-            if (count == _shownCounts[index])
+            if (count != _shownCounts[index])
             {
-                return;
+                _shownCounts[index] = count;
+                _slotCounts[index].text = count == NoCountShown ? string.Empty : count.ToString(CultureInfo.InvariantCulture);
             }
 
-            _shownCounts[index] = count;
-            _slotCounts[index].text = count == NoCountShown ? string.Empty : count.ToString(CultureInfo.InvariantCulture);
+            if (index == _selectedIndex)
+            {
+                RefreshHeld();
+            }
         }
 
         private void OnHotbarSelectionChanged(HotbarSelectionChanged message)
@@ -146,6 +323,28 @@ namespace CatGames.CatVillage.UI
             {
                 _slotSelections[i].enabled = i == message.SelectedIndex;
             }
+
+            _selectedIndex = message.SelectedIndex;
+            RefreshHeld();
+        }
+
+        // 접힌 칸은 고른 칸을 그대로 비춘다: 같은 그림, 같은 수량 글자(같은 문자열을 다시 쓰므로 새로 만들지 않는다), 고른 테.
+        private void RefreshHeld()
+        {
+            bool hasSelection = _selectedIndex >= 0 && _selectedIndex < _slotIcons.Length;
+            _heldSelection.enabled = hasSelection;
+            if (!hasSelection)
+            {
+                _heldIcon.sprite = null;
+                _heldIcon.enabled = false;
+                _heldCount.text = string.Empty;
+                return;
+            }
+
+            Image slotIcon = _slotIcons[_selectedIndex];
+            _heldIcon.sprite = slotIcon.sprite;
+            _heldIcon.enabled = slotIcon.enabled;
+            _heldCount.text = _slotCounts[_selectedIndex].text;
         }
     }
 }
