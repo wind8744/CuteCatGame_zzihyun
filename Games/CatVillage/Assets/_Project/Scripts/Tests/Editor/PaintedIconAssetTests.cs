@@ -22,7 +22,7 @@ namespace CatGames.CatVillage.Editor.Tests
         private const int PlaceholderPixelsPerUnit = 16;
 
         // 첫날에 보이는 아이템 (괭이, 물뿌리개, 무·당근 씨앗, 무, 당근, 낚싯대). 동전과 톱니는 아이템이 아니다.
-        private const int PaintedItemCount = 7;
+        private const int PaintedItemCount = 10;
 
         [Test]
         public void PaintedIcons_EveryName_IsIconInIconAtlas()

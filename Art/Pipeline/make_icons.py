@@ -31,6 +31,9 @@ ICONS = {
     "icon_carrot_seeds": "CarrotSeeds",
     "icon_carrot": "Carrot",
     "icon_coin": "Coin",
+    "icon_catnip_seeds": "CatnipSeeds",
+    "icon_pumpkin_seeds": "PumpkinSeeds",
+    "icon_catnip": "Catnip",
 }
 
 

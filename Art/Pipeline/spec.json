@@ -1054,6 +1054,25 @@
           4901
         ],
         "negative_extra": "pan, plate, record, disk"
+      },
+      "icon_catnip_seeds": {
+        "seed": 4311,
+        "outline_width": 12,
+        "tags": "no humans, one small paper seed packet, cream paper bag with a picture of a small green catnip sprig with soft leaves on the front, folded top, object focus, front view, centered, isolated, simple background, white background, game item icon, chibi, whole object visible, small in the center",
+        "note": "S5c 첫날 아이콘 (봄 가게의 씨앗과 수확물)"
+      },
+      "icon_pumpkin_seeds": {
+        "seed": 4321,
+        "outline_width": 12,
+        "tags": "no humans, one small paper seed packet, cream paper bag with a picture of a round orange pumpkin on the front, folded top, object focus, front view, centered, isolated, simple background, white background, game item icon, chibi, whole object visible, small in the center",
+        "note": "S5c 첫날 아이콘 (봄 가게의 씨앗과 수확물)"
+      },
+      "icon_catnip": {
+        "seed": 4331,
+        "outline_width": 12,
+        "tags": "no humans, object focus, one small bunch of fresh catnip herb, a few short stems with soft rounded mint green leaves and tiny pale lavender flowers on top, tied with a small pink ribbon, cute, front view, centered, isolated, simple background, white background",
+        "note": "S5c 첫날 아이콘 (봄 가게의 씨앗과 수확물)",
+        "negative_extra": "cat, animal, pot, frame, box"
       }
     },
     "tiles": {
