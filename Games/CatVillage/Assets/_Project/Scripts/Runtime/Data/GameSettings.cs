@@ -2,7 +2,10 @@ using UnityEngine;
 
 namespace CatGames.CatVillage.Data
 {
-    /// <summary>하루와 무관한 수치: 주기 저장 간격, 가방 칸 수, 안내가 떠 있는 시간, 재화의 상한, 누르고 걷기의 문턱, 밭 끌기의 예약, 칸이 비기를 기다리는 시간.</summary>
+    /// <summary>
+    /// 하루와 무관한 수치: 주기 저장 간격, 가방 칸 수, 안내가 떠 있는 시간, 재화의 상한, 누르고 걷기의 문턱, 밭 끌기의 예약, 칸이 비기를 기다리는 시간,
+    /// 바로 열린 창이 입력을 받지 않는 시간, 밭 가까이에서 카메라가 흙을 보이게 치우치는 범위와 화면 위아래의 가려진 띠.
+    /// </summary>
     [CreateAssetMenu(fileName = "SO_GameSettings_New", menuName = "CatGames/CatVillage/Game Settings")]
     public sealed class GameSettings : ScriptableObject
     {
@@ -15,6 +18,10 @@ namespace CatGames.CatVillage.Data
         [SerializeField, Min(1)] private int _farmDragMaxCells = 24;
         [SerializeField, Min(0f)] private float _farmTaskSeconds = 0.2f;
         [SerializeField, Min(0f)] private float _cellWaitSeconds = 0.6f;
+        [SerializeField, Min(0f)] private float _windowTapGuardSeconds = 0.25f;
+        [SerializeField, Min(0f)] private float _farmCameraRange = 3f;
+        [SerializeField, Range(0f, 0.5f)] private float _cameraTopInset = 0.12f;
+        [SerializeField, Range(0f, 0.5f)] private float _cameraBottomInset = 0.04f;
 
         /// <summary>Game 씬에서 주기 저장 사이의 실제 시간 (초).</summary>
         public float AutoSaveSeconds => _autoSaveSeconds;
@@ -44,5 +51,19 @@ namespace CatGames.CatVillage.Data
         /// 걷는 주민의 다음 칸이 차 있을 때 그 자리에서 기다리는 시간 (게임 시간, 초). 지나면 차 있는 칸을 피해 길을 다시 찾고, 그래도 없으면 지나간다.
         /// </summary>
         public float CellWaitSeconds => _cellWaitSeconds;
+
+        /// <summary>
+        /// 탭한 프레임에 열린 창(가게, 게시판, 대사, 지도…)이 연 뒤 이 시간(실제 시간, 초) 동안 창 안의 버튼을 누르지 않는다. 광클의 둘째 탭이 창 안의 버튼이 되지 않게 한다.
+        /// </summary>
+        public float WindowTapGuardSeconds => _windowTapGuardSeconds;
+
+        /// <summary>고양이가 지역의 흙(밭)을 둘러싼 사각형에서 이 거리(칸) 안에 있으면 카메라가 흙 전체가 보이는 쪽으로 치우친다. 0 이면 치우치지 않는다.</summary>
+        public float FarmCameraRange => _farmCameraRange;
+
+        /// <summary>화면 위에서 HUD(시계 줄)가 가리는 띠의 높이 (화면 높이에 대한 비율). 카메라가 흙을 이 띠 아래에 보이게 한다.</summary>
+        public float CameraTopInset => _cameraTopInset;
+
+        /// <summary>화면 아래에서 안내·핫바가 가리는 띠의 높이 (화면 높이에 대한 비율). 카메라가 흙을 이 띠 위에 보이게 한다.</summary>
+        public float CameraBottomInset => _cameraBottomInset;
     }
 }

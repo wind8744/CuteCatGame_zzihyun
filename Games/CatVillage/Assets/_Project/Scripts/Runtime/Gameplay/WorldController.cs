@@ -325,7 +325,31 @@ namespace CatGames.CatVillage.Gameplay
         {
             _player.Teleport(position);
             _cameraFollow.SetBounds(_currentRegion.WorldBounds);
+            SetCameraFocus();
             _cameraFollow.SnapToTarget();
+        }
+
+        // 지금 지역의 흙(밭) 칸 전부를 둘러싼 사각형을 카메라에 알린다. 흙이 없으면 치우치지 않는다. 지역이 바뀔 때만 불린다.
+        private void SetCameraFocus()
+        {
+            int count = _currentDefinition.SoilCellCount;
+            if (count == 0)
+            {
+                _cameraFollow.ClearFocus();
+                return;
+            }
+
+            // 칸의 중심들을 감싼 뒤 한 칸만큼(양쪽 반 칸씩) 넓혀 칸의 가장자리까지 넣는다.
+            Vector2Int first = _currentDefinition.GetSoilCell(0);
+            Vector3 cellSize = _currentRegion.CellToWorld(first + Vector2Int.one) - _currentRegion.CellToWorld(first);
+            var focus = new Bounds(_currentRegion.CellToWorld(first), Vector3.zero);
+            for (int i = 1; i < count; i++)
+            {
+                focus.Encapsulate(_currentRegion.CellToWorld(_currentDefinition.GetSoilCell(i)));
+            }
+
+            focus.Expand(new Vector3(Mathf.Abs(cellSize.x), Mathf.Abs(cellSize.y), 0f));
+            _cameraFollow.SetFocus(focus);
         }
 
         private void AnnounceRegion()

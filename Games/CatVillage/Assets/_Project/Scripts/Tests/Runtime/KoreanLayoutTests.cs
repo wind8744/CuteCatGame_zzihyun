@@ -431,7 +431,7 @@ namespace CatGames.CatVillage.Tests
                     var texts = new List<string>();
                     foreach (string key in KeysWithPrefix(table, "dialogue."))
                     {
-                        if (key != TextKeys.DialogueFriendship && !key.Contains(".gift."))
+                        if (key != TextKeys.DialogueFriendship && key != TextKeys.DialogueGive && !key.Contains(".gift."))
                         {
                             texts.Add(DialogueFormatter.FormatBody(table, GameText.Get(table, key), HeartsAndFriendshipMax, HeartsAndFriendshipMax));
                         }

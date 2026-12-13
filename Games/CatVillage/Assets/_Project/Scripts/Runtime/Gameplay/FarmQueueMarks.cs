@@ -25,7 +25,7 @@ namespace CatGames.CatVillage.Gameplay
 
         private void Awake()
         {
-            // 첫 칸은 탭이 맡으므로 남은 예약은 상한보다 하나 적다. 넉넉히 상한만큼 둔다.
+            // 남은 예약은 첫 칸까지 넣어 상한만큼이다 (첫 칸으로 걸어가는 중이거나 씨앗 끌기면 첫 칸도 남은 예약이다).
             int count = _settings.FarmDragMaxCells;
             _marks = new SpriteRenderer[count];
             _template.enabled = false;
@@ -53,7 +53,16 @@ namespace CatGames.CatVillage.Gameplay
                 Vector2Int cell = queue.GetPending(i);
                 Vector2Int previous = queue.GetPendingPrevious(i);
                 Vector2Int direction = cell - previous;
-                float degrees = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg - SpriteForwardDegrees;
+
+                // 끌기의 첫 칸에는 앞 칸이 없다. 다음 칸 쪽을 보고, 다음 칸도 없으면 그림 그대로(위) 둔다.
+                if (direction == Vector2Int.zero && i + 1 < queue.PendingCount)
+                {
+                    direction = queue.GetPending(i + 1) - cell;
+                }
+
+                float degrees = direction == Vector2Int.zero
+                    ? 0f
+                    : Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg - SpriteForwardDegrees;
 
                 SpriteRenderer mark = _marks[i];
                 Transform markTransform = mark.transform;

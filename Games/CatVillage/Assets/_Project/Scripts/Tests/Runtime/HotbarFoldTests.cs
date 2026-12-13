@@ -141,20 +141,19 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator Click_OnPanelGap_KeepsExpandedAndDoesNotWalk()
+        public IEnumerator Click_OnPanelGap_SelectsNeighborAndDoesNotWalk()
         {
             yield return LoadGame();
             Vector3 startPosition = Player.transform.position;
             ExpandHotbar();
 
-            // 이웃한 두 칸의 가운데는 판이다. 핫바 안이라 접히지 않고, 판이 탭을 막아 월드로 새지 않는다.
+            // 이웃한 두 칸의 가운데. M10c R1 부터 칸의 누르는 영역(44 pt)이 칸 사이 틈을 덮어 이웃 칸 하나가 골라진다. 월드로는 새지 않는다.
             Vector2 left = PlayModeTestHelpers.ScreenPointOfUi(HotbarSlot(HoeSlotIndex));
             Vector2 right = PlayModeTestHelpers.ScreenPointOfUi(HotbarSlot(WateringCanSlotIndex));
             yield return PlayModeTestHelpers.ClickAt(_mouse, Vector2.Lerp(left, right, GapMidpoint));
             yield return PlayModeTestHelpers.WaitForRealSeconds(NothingHappensSeconds);
 
-            Assert.IsTrue(Hotbar.IsExpanded, "칸 사이의 틈을 눌렀는데 접혔다");
-            Assert.AreEqual(Inventory.NoSelection, Bag.SelectedIndex, "칸 사이의 틈을 눌렀는데 칸이 골라졌다");
+            Assert.That(Bag.SelectedIndex, Is.EqualTo(HoeSlotIndex).Or.EqualTo(WateringCanSlotIndex), "칸 사이의 틈이 이웃 칸을 고르지 않았다");
             Assert.IsFalse(Mover.IsMoving, "칸 사이의 틈을 눌렀는데 고양이가 걷는다");
             AssertAt(startPosition, Player.transform.position);
         }

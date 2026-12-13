@@ -87,6 +87,7 @@ namespace CatGames.CatVillage.Tests
             SelectItem(PumpkinItemId);
             RequestTalk(MochiId);
             Assert.IsTrue(DialoguePanel.IsOpen, "대사 창이 뜨지 않았다");
+            yield return GiveInDialogue();
             Assert.AreEqual(CarriedPumpkinCount - 1, Bag.CountOf(PumpkinItemId), "선물한 것이 하나 줄지 않았다");
             yield return null;
             SaveShot(directory, GiftFileName);

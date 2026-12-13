@@ -59,6 +59,16 @@ namespace CatGames.CatVillage.Editor
         // 비켜 지나갈 만큼이고, 그 뒤로는 돌아가거나 지나간다. 길 위에 선 플레이어 앞에서 오래 서 있지 않는다.
         internal const float CellWaitSeconds = 0.6f;
 
+        // 탭한 프레임에 열린 창이 버튼을 받지 않는 시간 (SO_GameSettings_Main, 실제 시간, 초). 광클의 두 탭 사이(0.1–0.2초)보다 조금 길고,
+        // 창을 보고 버튼을 고르는 데 걸리는 시간(0.4초 넘게)보다 짧아 느껴지지 않는다.
+        internal const float WindowTapGuardSeconds = 0.25f;
+
+        // 밭 가까이의 카메라 (SO_GameSettings_Main). 흙의 사각형에서 3칸 안이면 흙 전체가 보이게 치우친다 (큰길에서 밭으로 들어서는 거리).
+        // 위 띠는 시계 줄(캔버스 1080 중 아래 여백까지 108, 가장 낮은 19.5:9 캔버스에서 약 11 %)에 여유를 둔 값, 아래 띠는 안내의 아랫단 여백이다.
+        internal const float FarmCameraRange = 3f;
+        internal const float CameraTopInset = 0.12f;
+        internal const float CameraBottomInset = 0.04f;
+
         // 값이 없는 아이템의 값 칸. 도구는 사지도 팔지도 못하고, 수확물은 사지 못한다.
         private const int NoPrice = 0;
 
@@ -335,6 +345,10 @@ namespace CatGames.CatVillage.Editor
             SetInt(settings, "_farmDragMaxCells", FarmDragMaxCells);
             SetFloat(settings, "_farmTaskSeconds", FarmTaskSeconds);
             SetFloat(settings, "_cellWaitSeconds", CellWaitSeconds);
+            SetFloat(settings, "_windowTapGuardSeconds", WindowTapGuardSeconds);
+            SetFloat(settings, "_farmCameraRange", FarmCameraRange);
+            SetFloat(settings, "_cameraTopInset", CameraTopInset);
+            SetFloat(settings, "_cameraBottomInset", CameraBottomInset);
         }
 
         // ------------------------------------------------------------------ 검증

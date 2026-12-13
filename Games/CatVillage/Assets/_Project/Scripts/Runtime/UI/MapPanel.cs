@@ -8,7 +8,7 @@ namespace CatGames.CatVillage.UI
 {
     /// <summary>
     /// 지도 창 (M10c S6). 지역 카드와 그 사이의 길은 빌더가 놓고, 이 창은 띄울 때마다 "여기" 표시, 잠김, 얼굴만 바꾼다.
-    /// 카드를 누르면 그 카드의 번호로 닫히고, Close 나 지금 지역의 카드를 누르면 NoCard 로 닫힌다. 잠긴 카드는 눌리지 않는다.
+    /// 카드를 누르면 그 카드의 번호로 닫히고, Close 나 바깥(Blocker)이나 지금 지역의 카드를 누르면 NoCard 로 닫힌다. 잠긴 카드는 눌리지 않는다.
     /// 얼굴은 선 자세 그림을 동그란 틀 안에 머리만 보이게 놓는다 (머리의 자리는 그림마다의 데이터다). 글자는 전부 씬의 라벨이다.
     /// Game 에서 MapController 가 ShowAsync 로 띄운다 (시계가 멈춘 독점 흐름).
     /// </summary>
@@ -19,6 +19,8 @@ namespace CatGames.CatVillage.UI
 
         [SerializeField] private GameObject _content;
         [SerializeField] private Button _closeButton;
+        [Tooltip("The full-screen blocker behind the window. Tapping it closes the map like Close.")]
+        [SerializeField] private Button _blockerButton;
         [SerializeField] private Button[] _cards;
         [SerializeField] private GameObject[] _hereMarks;
         [SerializeField] private GameObject[] _lockMarks;
@@ -64,6 +66,11 @@ namespace CatGames.CatVillage.UI
         private void OnEnable()
         {
             _closeButton.onClick.AddListener(OnCloseButtonClicked);
+            if (_blockerButton != null)
+            {
+                _blockerButton.onClick.AddListener(OnCloseButtonClicked);
+            }
+
             for (int i = 0; i < _cards.Length; i++)
             {
                 _cards[i].onClick.AddListener(_cardActions[i]);
@@ -73,6 +80,11 @@ namespace CatGames.CatVillage.UI
         private void OnDisable()
         {
             _closeButton.onClick.RemoveListener(OnCloseButtonClicked);
+            if (_blockerButton != null)
+            {
+                _blockerButton.onClick.RemoveListener(OnCloseButtonClicked);
+            }
+
             for (int i = 0; i < _cards.Length; i++)
             {
                 _cards[i].onClick.RemoveListener(_cardActions[i]);

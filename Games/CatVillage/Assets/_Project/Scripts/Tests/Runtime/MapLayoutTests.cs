@@ -29,10 +29,6 @@ namespace CatGames.CatVillage.Tests
 
         private const float LayoutTolerance = 0.5f;
 
-        // 손가락으로 누르기 좋은 한 변의 하한 (캔버스 단위). 가장 좁은 19.5:9 폰(844 × 390 pt)에서 1 pt 는 약 2.5 캔버스 단위라
-        // 44 pt 는 약 110 이다. 핫바의 칸과 같은 하한이다 (HotbarLayoutTests.MinSlotSize).
-        private const float MinTapSize = 110f;
-
         // 19.5:9 폰의 홈 막대(390 pt 중 21 pt). 가장 낮은 캔버스에서 창이 드는지는 CenterWindowLayoutTests 가 본다.
         private const float HomeBarRatio = 21f / 390f;
 
@@ -54,12 +50,11 @@ namespace CatGames.CatVillage.Tests
             Assert.IsTrue(image.raycastTarget, MapButtonName + " 이 탭을 받지 않는다");
             Assert.IsTrue(button.TryGetComponent(out Button _), MapButtonName + " 에 Button 이 없다");
 
-            // raycastPadding 은 음수가 바깥으로 넓힌다 (왼쪽, 아래, 오른쪽, 위).
-            Vector4 padding = image.raycastPadding;
-            float width = button.rect.width - padding.x - padding.z;
-            float height = button.rect.height - padding.y - padding.w;
-            Assert.GreaterOrEqual(width, MinTapSize, MapButtonName + " 의 누르는 폭");
-            Assert.GreaterOrEqual(height, MinTapSize, MapButtonName + " 의 누르는 높이");
+            // 하한은 지원하는 가장 작은 화면(16:9, 667 × 375 pt)의 44 pt 다 (M10c R1 에서 19.5:9 의 110 에서 올렸다).
+            float minTapSize = PlayModeTestHelpers.MinTapCanvasSize(button.GetComponentInParent<CanvasScaler>());
+            Vector2 hit = PlayModeTestHelpers.HitSize(image);
+            Assert.GreaterOrEqual(hit.x, minTapSize, MapButtonName + " 의 누르는 폭");
+            Assert.GreaterOrEqual(hit.y, minTapSize, MapButtonName + " 의 누르는 높이");
 
             // 톱니의 누르는 영역과 겹치지 않는다 (겹치면 뒤에 그려지는 지도 버튼이 톱니의 가장자리 탭을 가져간다).
             Rect mapHit = HitRect(button);

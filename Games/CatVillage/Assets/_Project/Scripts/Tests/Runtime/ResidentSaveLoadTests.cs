@@ -141,9 +141,10 @@ namespace CatGames.CatVillage.Tests
                 PlayModeTestHelpers.SlotJson(CarrotItemId, CarriedCarrotCount));
             yield return LoadGameWithResidents(true, FirstDay, WakeMinute, VillageRegionId, _start, bag, null);
 
-            // 선물 한 번과 그날의 첫 대화.
+            // 그날의 첫 대화와 그 창에서 건넨 선물 한 번 (M10c R1: 주기 버튼). 둘째 대화는 점수가 없다.
             SelectItem(PumpkinItemId);
             RequestTalk(MochiId);
+            yield return GiveInDialogue();
             yield return CloseDialogue();
             RequestTalk(MochiId);
             yield return CloseDialogue();
@@ -158,6 +159,7 @@ namespace CatGames.CatVillage.Tests
             // 하루 한 번이 저장을 넘어 이어진다.
             SelectItem(PumpkinItemId);
             RequestTalk(MochiId);
+            Assert.IsFalse(DialoguePanel.IsSecondaryShown, "다시 켠 뒤에 그날 받은 주민에게 주기 버튼이 보인다");
             Assert.AreEqual(LovedGiftAndTalkPoints, Residents.GetPoints(MochiId), "다시 켠 뒤에 그날의 점수를 또 줬다");
             Assert.AreEqual(CarriedPumpkinCount - 1, Bag.CountOf(PumpkinItemId), "다시 켠 뒤에 그날의 선물을 또 받았다");
             yield return CloseDialogue();

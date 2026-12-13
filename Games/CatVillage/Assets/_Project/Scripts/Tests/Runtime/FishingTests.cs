@@ -680,6 +680,7 @@ namespace CatGames.CatVillage.Tests
             SelectItem(PlayModeTestHelpers.CarpItemId);
             RequestTalk(MochiId);
             yield return PlayModeTestHelpers.WaitUntil(() => DialoguePanel.IsOpen, "물고기를 들고 말을 걸어 대사 창이 뜸");
+            yield return GiveInDialogue();
 
             Assert.AreEqual(0, Bag.CountOf(PlayModeTestHelpers.CarpItemId), "선물한 물고기가 줄지 않았다");
             Assert.AreEqual(

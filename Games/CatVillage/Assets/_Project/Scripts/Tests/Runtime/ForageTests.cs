@@ -397,9 +397,11 @@ namespace CatGames.CatVillage.Tests
             SelectItem(PlayModeTestHelpers.DandelionItemId);
             RequestTalk(NabiId);
             yield return PlayModeTestHelpers.WaitUntil(() => DialoguePanel.IsOpen, "채집물을 들고 말을 걸어 대사 창이 뜸");
+            yield return GiveInDialogue();
 
             Assert.AreEqual(1, Bag.CountOf(PlayModeTestHelpers.DandelionItemId), "선물한 것이 하나 줄지 않았다");
-            Assert.AreEqual(PlayModeTestHelpers.LikedGiftPoints, Residents.GetPoints(NabiId), "좋아하는 선물의 점수");
+            Assert.AreEqual(
+                PlayModeTestHelpers.TalkPoints + PlayModeTestHelpers.LikedGiftPoints, Residents.GetPoints(NabiId), "대화와 좋아하는 선물의 점수");
             yield return CloseDialogue();
 
             // 남은 하나는 수확물과 같은 길로 출하된다.

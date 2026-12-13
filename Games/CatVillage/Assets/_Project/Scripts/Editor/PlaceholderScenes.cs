@@ -120,6 +120,15 @@ namespace CatGames.CatVillage.Editor
 
         // 씬에 미리 넣어 두는 글자. 배치를 글자가 든 채로 확인한다. 플레이 중에는 ResidentController 가 넣는다.
         private const string DialogueSampleTitle = "Mochi";
+
+        // 대사 창의 "주기" 버튼: 이름 줄의 오른쪽 끝 (창의 가운데가 원점). 왼쪽에 든 것의 그림, 오른쪽에 글자. 강조색이다.
+        private const string DialogueGiveName = "GiveButton";
+        private const float DialogueGiveWidth = 300f;
+        private const float DialogueGiveHeight = 96f;
+        private const float DialogueGiveInset = 40f;
+        private const float DialogueGiveY = 100f;
+        private const float DialogueGiveIconSize = 72f;
+        private const float DialogueGiveIconInset = 16f;
         private const string DialogueSampleBody = "Hello.\nFriendship 0 / 5";
 
         private const string ResidentsRootName = "Residents";
@@ -366,11 +375,16 @@ namespace CatGames.CatVillage.Editor
 
         // 설정 톱니: 재화 표시의 오른쪽 옆에 같은 높이로 놓이는 그림 하나(84 × 84)다. Game 의 UI_Hud 와 Title 의 UI_TitleScreen 이 같은 앵커·같은 좌표를 쓴다.
         // x 는 화면의 가운데에서 톱니의 왼변까지의 거리다 (시계 반폭 + 틈 + 재화 폭 + 틈 = 552). 모서리가 아니라 위 가운데에 두는 까닭: 19.5:9 화면의 세이프 인셋.
-        // 누르는 영역은 그림보다 사방으로 SettingsHitPadding 만큼 넓다 (120 × 120, 핫바의 칸과 같다. S0 실측: 그림 밖 17 은 맞고 19 는 빗나간다).
+        // 누르는 영역은 그림보다 사방으로 SettingsHitPadding 만큼 넓어 MinHitSize 다 (128 × 128).
         private const string SettingsGearName = "Settings";
         private const string SettingsPanelName = "UI_Settings";
         private const float SettingsGap = 16f;
-        private const float SettingsHitPadding = 18f;
+        private const float SettingsHitPadding = (MinHitSize - HudPlateHeight) * 0.5f;
+
+        // 손가락으로 누르기 좋은 한 변의 하한 (캔버스 단위). 지원하는 가장 작은 화면(16:9, 667 × 375 pt)에서 CanvasScaler(1920 × 1080, 너비·높이 반반)는
+        // 1 pt 를 약 2.88 캔버스 단위로 그려 44 pt 가 약 127 이다. HUD 버튼, 핫바의 칸, 창의 Close 는 그림은 그대로 두고 누르는 영역(raycastPadding)만 이만큼 넓힌다.
+        private const float MinHitSize = 128f;
+        private const string CloseButtonName = "CloseButton";
 
         // 설정 창. 가게 창과 같은 틀(960 × 540, 아랫변은 안내의 윗변 위)이다. 창 안의 좌표는 창의 가운데가 원점이다:
         // 머리줄(y ShopHeaderY)에 제목(-460..-140)과 Close(220..460), 그 아래 언어 줄의 글자(y 60)와 버튼 둘(y -60, 300 × 110, 가운데에서 양쪽으로 170).
@@ -808,6 +822,17 @@ namespace CatGames.CatVillage.Editor
             CreateNotice(hud.transform, gameSettings, festivalSettings);
             ModalPanel dialogue = CreateDialoguePanel(hud.transform, "UI_Dialogue");
 
+            // 탭한 프레임에 열리는 창들(Interactable.OpensOnTap 이 여는 창, 대사, 지도). 광클의 둘째 탭이 창 안의 버튼을 누르지 않게 한다.
+            AddWindowTapGuard(FindContent(shop), gameSettings);
+            AddWindowTapGuard(FindContent(questBoard), gameSettings);
+            AddWindowTapGuard(FindContent(kitchen), gameSettings);
+            AddWindowTapGuard(FindContent(work), gameSettings);
+            AddWindowTapGuard(FindContent(furniture), gameSettings);
+            AddWindowTapGuard(FindContent(almanacPanel), gameSettings);
+            AddWindowTapGuard(FindContent(festivalPanel), gameSettings);
+            AddWindowTapGuard(FindContent(mapPanel), gameSettings);
+            AddWindowTapGuard(dialogue.gameObject, gameSettings);
+
             Image faderImage = CreateImage(hud.transform, "ScreenFader", Color.black);
             Stretch(faderImage.rectTransform);
             var faderGroup = faderImage.gameObject.AddComponent<CanvasGroup>();
@@ -868,6 +893,7 @@ namespace CatGames.CatVillage.Editor
             SetObject(economy, "_seasons", seasons);
 
             SetObject(follow, "_target", player.transform);
+            SetObject(follow, "_settings", gameSettings);
 
             SetObject(dayCycle, "_settings", settings);
             SetObject(dayCycle, "_world", worldController);
@@ -1431,6 +1457,7 @@ namespace CatGames.CatVillage.Editor
             Image toggleArea = CreateImage(root, "Toggle", new Color(1f, 1f, 1f, 0f));
             toggleArea.raycastTarget = true;
             Stretch(toggleArea.rectTransform);
+            EnsureHitSize(toggleArea, new Vector2(HotbarSlotSize, HotbarToggleHeight));
             var toggle = toggleArea.gameObject.AddComponent<Button>();
 
             Image held = CreateSlicedImage(toggleArea.transform, "Held", UiKit.Slot);
@@ -1466,6 +1493,9 @@ namespace CatGames.CatVillage.Editor
                 Image slot = CreateSlicedImage(panel.transform, "Slot" + i, UiKit.Slot);
                 slot.raycastTarget = true;
                 Place(slot.rectTransform, new Vector2(firstSlotX + HotbarSlotPitch * column, firstSlotY - HotbarSlotPitch * row), slotSize);
+
+                // 칸 사이의 틈(HotbarSlotPitch - HotbarSlotSize)이 누르는 영역의 넓힘보다 넓어 이웃 칸과 겹치지 않는다.
+                EnsureHitSize(slot, slotSize);
                 var button = slot.gameObject.AddComponent<Button>();
                 button.targetGraphic = slot;
                 SlotParts parts = CreateSlotParts(slot.transform, style);
@@ -2789,12 +2819,60 @@ namespace CatGames.CatVillage.Editor
                 new Vector2(0f, -40f), new Vector2(DialogueBodyWidth, 200f));
             body.textWrappingMode = TextWrappingModes.Normal;
 
+            // "주기" 버튼: 선물할 수 있는 것을 들고 말을 걸었을 때만 ResidentController 가 켠다. 꺼진 채로 저장한다.
+            // 누르는 영역은 MinHitSize 까지 넓힌다 (창 위의 빈자리로 넘는 것은 그 뒤의 화면 전체 버튼보다 앞이다).
+            var giveSize = new Vector2(DialogueGiveWidth, DialogueGiveHeight);
+            Button giveButton = CreateLocalizedButton(
+                window.transform, DialogueGiveName, TextKeys.DialogueGive,
+                new Vector2(DialogueWindowWidth * 0.5f - DialogueGiveInset - DialogueGiveWidth * 0.5f, DialogueGiveY), giveSize);
+            MakePrimary(giveButton);
+            EnsureHitSize(giveButton.targetGraphic, giveSize);
+
+            // 그림은 버튼의 왼쪽, 글자는 그 오른쪽의 나머지 칸 가운데.
+            Image giveIcon = CreateImage(giveButton.transform, "Icon", Color.white);
+            giveIcon.preserveAspect = true;
+            giveIcon.raycastTarget = false;
+            PlaceAt(giveIcon.rectTransform, new Vector2(0f, 0.5f),
+                new Vector2(DialogueGiveIconInset + DialogueGiveIconSize * 0.5f, UiStyle.Current.ButtonLip * 0.5f),
+                new Vector2(DialogueGiveIconSize, DialogueGiveIconSize));
+            var giveLabel = giveButton.GetComponentInChildren<TextMeshProUGUI>(true).rectTransform;
+            giveLabel.offsetMin = new Vector2(DialogueGiveIconInset + DialogueGiveIconSize, giveLabel.offsetMin.y);
+            giveButton.gameObject.SetActive(false);
+
             SetObject(panel, "_title", title);
             SetObject(panel, "_body", body);
             SetObject(panel, "_primaryButton", primaryButton);
+            SetObject(panel, "_secondaryButton", giveButton);
+            SetObject(panel, "_secondaryIcon", giveIcon);
 
             panelObject.SetActive(false);
             return panel;
+        }
+
+        // 탭한 프레임에 열리는 창의 켜지고 꺼지는 오브젝트(창의 Content, 대사 창의 뿌리)에 막을 단다. 막은 마지막 자식이라 창의 모든 버튼 위에 놓이고
+        // 화면 전체를 덮는다. 처음에는 꺼진 채로 저장하고 WindowTapGuard 가 창이 켜질 때 잠깐 켠다.
+        private static void AddWindowTapGuard(GameObject target, GameSettings settings)
+        {
+            Image shield = CreateImage(target.transform, "TapGuard", new Color(1f, 1f, 1f, 0f));
+            Stretch(shield.rectTransform);
+            // 쉬는 동안은 그림도 탭 받기도 끈다. WindowTapGuard 가 창이 켜질 때 둘을 함께 켠다.
+            shield.raycastTarget = false;
+            shield.enabled = false;
+            var guard = target.AddComponent<WindowTapGuard>();
+            SetObject(guard, "_shield", shield);
+            SetObject(guard, "_settings", settings);
+        }
+
+        // 패널 아래의 창 내용(Content). 없으면 빌더의 실수다.
+        private static GameObject FindContent(Component panel)
+        {
+            Transform content = panel.transform.Find("Content");
+            if (content == null)
+            {
+                throw new System.InvalidOperationException("[Scenes] 창에 Content 가 없다: " + panel.name);
+            }
+
+            return content.gameObject;
         }
 
         // UI 키트의 보조 버튼 (크림 바탕, 갈색 선, 아래 입술). 강조 버튼은 만든 뒤 MakePrimary 로 바꾼다.
@@ -2920,7 +2998,22 @@ namespace CatGames.CatVillage.Editor
         {
             Button button = CreateButton(parent, name, PlaceholderStrings.English(key), position, size);
             BindLocalized(button.GetComponentInChildren<TextMeshProUGUI>(true), key);
+
+            // 창의 Close 는 모두 같은 이름이다. 그림(높이 96)보다 누르는 영역을 MinHitSize 까지 넓힌다.
+            if (name == CloseButtonName)
+            {
+                EnsureHitSize(button.targetGraphic, size);
+            }
+
             return button;
+        }
+
+        // 그림의 크기(size)는 그대로 두고 누르는 영역이 한 변 MinHitSize 이상이 되도록 모자란 만큼 사방으로 고르게 넓힌다 (raycastPadding 은 음수가 바깥).
+        private static void EnsureHitSize(Graphic graphic, Vector2 size)
+        {
+            float padX = Mathf.Max(0f, (MinHitSize - size.x) * 0.5f);
+            float padY = Mathf.Max(0f, (MinHitSize - size.y) * 0.5f);
+            graphic.raycastPadding = new Vector4(-padX, -padY, -padX, -padY);
         }
 
         // 라벨에 LocalizeStringEvent 를 붙이고 OnUpdateString 을 그 TMP_Text 의 text 에 잇는다. 편집 중에도 켜 둔다.

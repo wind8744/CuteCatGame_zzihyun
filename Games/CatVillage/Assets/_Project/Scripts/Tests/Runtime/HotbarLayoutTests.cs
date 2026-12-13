@@ -36,7 +36,7 @@ namespace CatGames.CatVillage.Tests
         // 월드 모서리를 비교할 때 봐주는 오차 (화면 픽셀).
         private const float LayoutTolerance = 0.5f;
 
-        // 칸의 한 변이 이보다 작으면 손가락으로 누르기 어렵다 (캔버스 단위. 빌더의 값은 120 이다).
+        // 칸의 그림의 한 변의 하한 (캔버스 단위. 빌더의 값은 120 이다). 누르는 영역은 따로 MinTapCanvasSize 로 본다 (M10c R1).
         private const float MinSlotSize = 110f;
 
         // 접힌 핫바가 가리는 폭의 상한 (화면 폭에 대한 비율). M10c 의 끝났다는 기준이다.
@@ -140,6 +140,9 @@ namespace CatGames.CatVillage.Tests
                 AssertCornersInside(corners, panelCorners, child.name, HotbarPanelName);
                 Assert.GreaterOrEqual(slot.rect.width, MinSlotSize, child.name + " 의 폭이 너무 좁다");
                 Assert.GreaterOrEqual(slot.rect.height, MinSlotSize, child.name + " 의 높이가 너무 낮다");
+                Vector2 hit = PlayModeTestHelpers.HitSize(slot.GetComponent<Button>().targetGraphic);
+                float minTapSize = PlayModeTestHelpers.MinTapCanvasSize(slot.GetComponentInParent<CanvasScaler>());
+                Assert.GreaterOrEqual(Mathf.Min(hit.x, hit.y), minTapSize, child.name + " 의 누르는 영역이 가장 작은 화면에서 44 pt 보다 작다");
 
                 // 같은 줄은 같은 높이이고 왼쪽에서 오른쪽으로 겹치지 않는다. 0 번 줄이 위다.
                 int column = i % SlotsPerRow;

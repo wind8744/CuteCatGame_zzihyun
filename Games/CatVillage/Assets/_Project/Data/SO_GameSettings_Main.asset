@@ -21,3 +21,7 @@ MonoBehaviour:
   _farmDragMaxCells: 24
   _farmTaskSeconds: 0.2
   _cellWaitSeconds: 0.6
+  _windowTapGuardSeconds: 0.25
+  _farmCameraRange: 3
+  _cameraTopInset: 0.12
+  _cameraBottomInset: 0.04

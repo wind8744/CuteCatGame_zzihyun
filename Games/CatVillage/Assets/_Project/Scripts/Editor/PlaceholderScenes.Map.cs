@@ -79,6 +79,12 @@ namespace CatGames.CatVillage.Editor
         // 톱니와 지도 버튼 사이. 두 버튼의 누르는 영역(그림 밖 SettingsHitPadding)이 맞닿기만 하고 겹치지 않는 값이다.
         private const float MapButtonGap = SettingsHitPadding * 2f;
 
+        // 카드를 누른 티: 카드 전체를 덮는 갈색 막의 색과 알파. 누른 동안만 보인다.
+        private const string MapPressName = "Press";
+        private static readonly Color s_mapPressColorBase = new Color32(92, 64, 40, 255);
+        private const float MapPressAlpha = 0.28f;
+        private static Color MapPressColor => new Color(s_mapPressColorBase.r, s_mapPressColorBase.g, s_mapPressColorBase.b, MapPressAlpha);
+
         // 집 안 주민의 얼굴에 곱하는 색 (흐리게).
         private const float MapIndoorAlpha = 0.45f;
 
@@ -125,9 +131,16 @@ namespace CatGames.CatVillage.Editor
             contentObject.transform.SetParent(mapObject.transform, false);
             Stretch((RectTransform)contentObject.transform);
 
+            // 바깥(Blocker)을 누르면 닫힌다 (고르지 않고). 누른 티는 내지 않는다.
             Image blocker = CreateImage(contentObject.transform, "Blocker", style.Blocker);
             Stretch(blocker.rectTransform);
             blocker.raycastTarget = true;
+            var blockerButton = blocker.gameObject.AddComponent<Button>();
+            blockerButton.transition = Selectable.Transition.None;
+            blockerButton.targetGraphic = blocker;
+            var blockerNavigation = blockerButton.navigation;
+            blockerNavigation.mode = Navigation.Mode.None;
+            blockerButton.navigation = blockerNavigation;
 
             Image window = CreateImage(contentObject.transform, "Window", Color.white);
             window.raycastTarget = false;
@@ -188,6 +201,7 @@ namespace CatGames.CatVillage.Editor
 
             SetObject(panel, "_content", contentObject);
             SetObject(panel, "_closeButton", closeButton);
+            SetObject(panel, "_blockerButton", blockerButton);
             SetObjectArray(panel, "_cards", cards);
             SetObjectArray(panel, "_hereMarks", hereMarks);
             SetObjectArray(panel, "_lockMarks", lockMarks);
@@ -233,12 +247,11 @@ namespace CatGames.CatVillage.Editor
             float halfWidth = MapCardWidth * 0.5f;
             float halfHeight = MapCardHeight * 0.5f;
 
-            // 판이 곧 버튼이다. 잠기면 버튼이 꺼지고 판이 조금 어두워진다.
+            // 판이 곧 버튼이다 (판이 탭을 받는다). 잠기면 버튼이 꺼진다 (잠김 덮개가 회색을 낸다).
             Image frame = CreatePlateImage(window, MapCardNamePrefix + index);
             frame.raycastTarget = true;
             Place(frame.rectTransform, position, new Vector2(MapCardWidth, MapCardHeight));
             var button = frame.gameObject.AddComponent<Button>();
-            button.targetGraphic = frame;
             var navigation = button.navigation;
             navigation.mode = Navigation.Mode.None;
             button.navigation = navigation;
@@ -315,6 +328,23 @@ namespace CatGames.CatVillage.Editor
             Stretch(hereLabel.rectTransform);
             hereMarks.Add(hereObject);
             hereObject.SetActive(false);
+
+            // 누른 티: 카드 전체(그림, 이름, 얼굴, 테)를 덮는 어두운 막. 버튼의 색 전환이 이 막의 알파만 바꾼다 (평소 0, 누르면 MapPressAlpha).
+            // 판의 색만 바꾸면 그림이 판을 덮어 누른 티가 거의 보이지 않는다. 막은 마지막 자식이라 맨 위에 그려지고 탭은 받지 않는다.
+            Image press = CreateImage(frame.transform, MapPressName, MapPressColor);
+            press.raycastTarget = false;
+            Stretch(press.rectTransform);
+            button.transition = Selectable.Transition.ColorTint;
+            button.targetGraphic = press;
+            var hidden = new Color(1f, 1f, 1f, 0f);
+            ColorBlock colors = button.colors;
+            colors.normalColor = hidden;
+            colors.highlightedColor = hidden;
+            colors.selectedColor = hidden;
+            colors.disabledColor = hidden;
+            colors.pressedColor = Color.white;
+            colors.colorMultiplier = 1f;
+            button.colors = colors;
         }
 
         // 동그란 얼굴 틀: 크림색 동그라미가 마스크이고 그 안에 고양이 그림(Cat), 위에 테두리(Ring). 고양이 그림을 돌려준다.

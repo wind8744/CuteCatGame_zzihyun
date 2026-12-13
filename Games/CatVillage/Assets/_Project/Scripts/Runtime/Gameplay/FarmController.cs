@@ -62,6 +62,16 @@ namespace CatGames.CatVillage.Gameplay
             }
         }
 
+        /// <summary>지금 고른 것이 작물이 있는 씨앗이면 true. 씨앗을 든 채 맨흙을 끈 밭 끌기가 갈고 바로 심는지 정하는 데 쓴다.</summary>
+        public bool HoldsSeed
+        {
+            get
+            {
+                ItemDefinition held = _inventory.SelectedItem;
+                return held != null && held.Kind == ItemKind.Seed && held.Crop != null;
+            }
+        }
+
         public string SaveId => SaveSectionId;
 
         public int SaveVersion => SaveSectionVersion;

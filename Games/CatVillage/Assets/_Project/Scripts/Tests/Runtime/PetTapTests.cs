@@ -127,7 +127,10 @@ namespace CatGames.CatVillage.Tests
 
             Assert.IsTrue(TapCell(_sparrowCell), "주민이 선 칸의 탭이 거절됐다");
             yield return PlayModeTestHelpers.WaitUntil(() => DialoguePanel.IsOpen, "주민 옆에서 대사 창이 뜸");
+            AssertPetLedger(PlayModeTestHelpers.SparrowPetId, NoProgress, false, NoBond, NoDay);
 
+            // 고른 것은 대사 창의 주기 버튼으로 주민에게 간다 (M10c R1).
+            yield return GiveInDialogue();
             Assert.AreEqual(
                 PlayModeTestHelpers.SparrowVisitDay, Residents.GetLastGiftDay(MochiId), "고른 것이 주민에게 선물로 가야 한다");
             Assert.AreEqual(1, Bag.CountOf(PlayModeTestHelpers.CloverItemId), "선물이 정확히 하나 줄어야 한다");

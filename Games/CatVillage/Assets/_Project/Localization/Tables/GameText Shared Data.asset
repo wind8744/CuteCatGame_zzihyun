@@ -1019,6 +1019,10 @@ MonoBehaviour:
     m_Key: region.Ranch
     m_Metadata:
       m_Items: []
+  - m_Id: 1763342577295360
+    m_Key: dialogue.give
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

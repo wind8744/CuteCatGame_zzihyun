@@ -15,7 +15,7 @@ namespace CatGames.CatVillage.Tests
 {
     /// <summary>
     /// 하루 한 바퀴를 M10c 의 조작(지도로 건너뛰기, 탭하면 바로 열기, 자동 밭일과 끌기, 접힌 핫바)으로 실제로 돌며 누른 수를 센다 (M10c 끝났다는 기준 5).
-    /// 집 침대 옆 → 마을 씨앗 가게에서 씨앗 다섯 → 농장 흙 다섯 칸을 갈고 심고 물 주기 → 마을 Mochi 와 말 → 집 침대에서 잠.
+    /// 집 침대 옆 → 마을 씨앗 가게에서 씨앗 다섯 → 농장 흙 다섯 칸을 갈고 심고(끌기 하나) 물 주기 → 마을 Mochi 와 말 → 집 침대에서 잠.
     /// 누름은 전부 가상 터치스크린의 실제 손가락이다. 탭 한 번과 끌기 한 번(대고, 끌고, 떼기)을 각각 1 로 센다.
     /// 걷는 탭의 수는 화면비에 따라 다를 수 있다. 이 테스트는 테스트 화면(4:3)의 수이고, 표의 계산(마일스톤 파일)은 19.5:9 폰의 수다. 둘 다 같다.
     /// </summary>
@@ -48,8 +48,9 @@ namespace CatGames.CatVillage.Tests
         private const int StartDay = 1;
 
         // 하루 한 바퀴에 누르는 수 (M10c). 내역은 마일스톤 파일의 표와 같다:
-        // 지도 2, 가게 1, 사기 5, 닫기 1, 지도 2, 씨앗 고르기 2, 끌기 3, 지도 2, 걷기 1, 주민 1, 대사 닫기 1, 지도 2, 침대 1, 잘까요 1.
-        private const int ExpectedTaps = 25;
+        // 지도 2, 가게 1, 사기 5, 닫기 1, 지도 2, 씨앗 고르기 2, 끌기 2, 지도 2, 걷기 1, 주민 1, 대사 닫기 1, 지도 2, 침대 1, 잘까요 1.
+        // M10c R1: 씨앗을 든 채 맨흙을 끌면 갈고 바로 심어 끌기가 셋에서 둘이 됐다 (25 → 24).
+        private const int ExpectedTaps = 24;
 
         // 농장의 흙 아랫줄에서 끌 칸의 수.
         private const int SoilCount = 5;
@@ -103,7 +104,7 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator OneDay_WithMapAutoFarmAndDrag_TakesTwentyFiveTaps()
+        public IEnumerator OneDay_WithMapAutoFarmAndDrag_TakesTwentyFourTaps()
         {
             string bag = PlayModeTestHelpers.InventoryJson(
                 NoSelection, PlayModeTestHelpers.SlotJson(HoeItemId, 1), PlayModeTestHelpers.SlotJson(WateringCanItemId, 1));
@@ -122,7 +123,7 @@ namespace CatGames.CatVillage.Tests
             yield return TravelByMap(VillageId);
             yield return Tap(PlayModeTestHelpers.ScreenPointOfCell(World.CurrentRegion, _seedStall));
             yield return PlayModeTestHelpers.WaitUntil(() => Shop.IsOpen, "좌판을 탭해 가게 창이 뜸");
-            yield return null;
+            yield return WaitForWindowTapGuards();
             Transform buy = ShopRow(CatnipSeedsRow).Find(BuyButtonName);
             for (int i = 0; i < SeedsToBuy; i++)
             {
@@ -134,7 +135,7 @@ namespace CatGames.CatVillage.Tests
             yield return PlayModeTestHelpers.WaitUntil(() => !Cycle.IsBusy, "Close 를 탭해 가게 흐름이 끝남");
             Assert.AreEqual(SeedsToBuy, Bag.CountOf(CatnipSeedsItemId), "씨앗 다섯을 샀다");
 
-            // 4. 지도로 농장 (탭 2). 5. 씨앗 고르기: 접힌 칸 → 펼친 칸 (탭 2). 6. 갈기·심기·물 주기를 끌기 셋으로 (탭 3).
+            // 4. 지도로 농장 (탭 2). 5. 씨앗 고르기: 접힌 칸 → 펼친 칸 (탭 2). 6. 갈고 심기, 물 주기를 끌기 둘로 (탭 2).
             yield return TravelByMap(FarmId);
             yield return Tap(PlayModeTestHelpers.ScreenPointOfUi(HotbarToggle()));
             yield return null;
@@ -142,8 +143,7 @@ namespace CatGames.CatVillage.Tests
             yield return PlayModeTestHelpers.WaitUntil(() => Bag.SelectedIndex == SeedSlotIndex, "씨앗 칸을 골랐다");
 
             Vector2Int[] row = SoilRow();
-            yield return DragAndFinish(row, cell => Farm.TryGetPlot(FarmId, cell, out _), "다섯 칸이 갈림");
-            yield return DragAndFinish(row, cell => Farm.TryGetPlot(FarmId, cell, out FarmPlot plot) && plot.HasCrop, "다섯 칸에 심음");
+            yield return DragAndFinish(row, cell => Farm.TryGetPlot(FarmId, cell, out FarmPlot plot) && plot.HasCrop, "다섯 칸을 갈고 심음");
             yield return DragAndFinish(row, cell => Farm.TryGetPlot(FarmId, cell, out FarmPlot plot) && plot.IsWatered, "다섯 칸에 물을 줌");
 
             // 7. 지도로 마을 (탭 2). 8. Mochi 가 보이는 데까지 한 번 걷고 탭 (탭 2, 바로 열림). 9. 대사 닫기 (탭 1).
@@ -157,6 +157,7 @@ namespace CatGames.CatVillage.Tests
             yield return Tap(mochi);
             yield return PlayModeTestHelpers.WaitUntil(() => DialoguePanel.IsOpen, "Mochi 를 탭해 대사 창이 뜸");
             yield return PlayModeTestHelpers.WaitUntil(() => !Mover.IsMoving, "창 뒤에서 Mochi 옆에 도착함");
+            yield return WaitForWindowTapGuards();
             yield return Tap(new Vector2(Screen.width * 0.5f, Screen.height * 0.5f));
             yield return PlayModeTestHelpers.WaitUntil(() => !Cycle.IsBusy, "대사 창을 닫아 대화가 끝남");
             Assert.AreEqual(PlayModeTestHelpers.TalkPoints, Residents.GetPoints(MochiId), "Mochi 와 말했다");
@@ -186,7 +187,7 @@ namespace CatGames.CatVillage.Tests
             var map = hud.Find(MapPanelName).GetComponent<MapPanel>();
             yield return Tap(CenterOnScreen((RectTransform)hud.Find(MapButtonName)));
             yield return PlayModeTestHelpers.WaitUntil(() => map.IsOpen, "지도 버튼을 탭해 지도가 뜸");
-            yield return null;
+            yield return WaitForWindowTapGuards();
             Canvas.ForceUpdateCanvases();
             yield return Tap(CenterOnScreen((RectTransform)CardOf(map, regionId)));
             yield return PlayModeTestHelpers.WaitUntil(

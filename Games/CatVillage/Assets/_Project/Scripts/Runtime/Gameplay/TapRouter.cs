@@ -1,7 +1,7 @@
 namespace CatGames.CatVillage.Gameplay
 {
     /// <summary>
-    /// 탭 한 번이 어느 갈래인지 정한다. 순서가 곧 우선순위다: 낚시 중이면 당기기, 그다음 밭일, 드리우기, 줍기,
+    /// 탭 한 번이 어느 갈래인지 정한다. 순서가 곧 우선순위다: 낚시 중이면 당기기, 밭 끌기의 예약이 남았는데 고양이 자신을 누르면 그만두기, 그다음 밭일, 드리우기, 줍기,
     /// 제자리 먹기(같은 칸의 대상이 먼저), 꾸미기, 애완동물, 창을 여는 대상, 나머지는 평소의 이동이다 (몸으로 하는 대상은 걸어가서 한다). 상태가 없는 순수 로직이라 할당이 없다.
     /// </summary>
     public static class TapRouter
@@ -10,6 +10,8 @@ namespace CatGames.CatVillage.Gameplay
         public static TapIntent Route(TapFacts facts)
         {
             if (Has(facts, TapFacts.Fishing)) return TapIntent.Pull;
+            // 예약이 남은 동안 고양이 자신을 누르면 그만두기다. 자기 칸의 밭일·먹기보다 먼저다 (예약이 없으면 그대로).
+            if (Has(facts, TapFacts.OwnCell) && Has(facts, TapFacts.FarmQueued)) return TapIntent.CancelFarm;
             if (Has(facts, TapFacts.Farm)) return TapIntent.Farm;
             if (Has(facts, TapFacts.Cast)) return TapIntent.Cast;
             if (Has(facts, TapFacts.Forage)) return TapIntent.Forage;

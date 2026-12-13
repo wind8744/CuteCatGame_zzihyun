@@ -252,8 +252,11 @@ namespace CatGames.CatVillage.Tests
             Assert.IsTrue(TapSelf(), "주민이 선 자기 칸의 탭이 받아들여지지 않았다");
             yield return PlayModeTestHelpers.WaitUntil(() => DialoguePanel.IsOpen, "같은 칸의 주민에게 도착해 대사 창이 뜸");
 
-            // 그 칸의 대상이 먼저다. 요리는 선물이 되고 먹지 않는다.
-            Assert.AreEqual(PlayModeTestHelpers.LovedGiftPoints, Residents.GetPoints(MochiId), "Mochi 의 점수");
+            // 그 칸의 대상이 먼저다. 먹지 않고 대사 창이 뜨며, 요리는 주기를 누르면 선물이 된다 (M10c R1).
+            yield return PlayModeTestHelpers.WaitUntil(() => !Mover.IsMoving, "같은 칸의 주민 옆에 섬");
+            AssertNotFed("대사 창이 뜬 뒤");
+            yield return GiveInDialogue();
+            Assert.AreEqual(PlayModeTestHelpers.TalkPoints + PlayModeTestHelpers.LovedGiftPoints, Residents.GetPoints(MochiId), "Mochi 의 점수");
             Assert.AreEqual(0, Bag.CountOf(PlayModeTestHelpers.PuddingItemId), "선물한 것이 줄지 않았다");
             Assert.AreEqual(NoFedDay, Cooking.FedDay, "선물했는데 먹은 날이 적혔다");
             AssertNotFed("선물한 뒤");

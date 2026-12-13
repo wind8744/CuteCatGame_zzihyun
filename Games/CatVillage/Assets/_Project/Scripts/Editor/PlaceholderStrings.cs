@@ -579,6 +579,7 @@ namespace CatGames.CatVillage.Editor
             ("summary.line.earned", "Earned"),
             ("summary.line.foraged", "Foraged"),
             ("dialogue.friendship", "Friendship {0} / {1}"),
+            ("dialogue.give", "Give"),
             ("work.hint", "Friendship {0}+"),
             ("work.crate", "Box {0}/{1}"),
             ("festival.count", "x{0}"),

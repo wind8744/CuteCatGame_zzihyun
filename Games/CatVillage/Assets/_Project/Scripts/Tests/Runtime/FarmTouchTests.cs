@@ -2,6 +2,7 @@ using System.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.TestTools;
+using CatGames.CatVillage.Data;
 using CatGames.CatVillage.Gameplay;
 using NUnit.Framework;
 using TouchPhase = UnityEngine.InputSystem.TouchPhase;
@@ -60,6 +61,24 @@ namespace CatGames.CatVillage.Tests
 
         // "일어나지 않는다"를 볼 때 기다리는 실제 시간 (초). 배속 1 에서도 고양이가 한 칸 넘게 걷는 시간이다.
         private const float NothingHappensSeconds = 0.3f;
+
+        // 지도 밖의 한 점 (월드 단위). 이 탭은 거절된다.
+        private const float RejectedTapDistance = 50f;
+
+        // 흙은 6칸 × 3줄이다 (Farm 지도). 세 줄을 뱀 모양으로 한 번에 끌면 18칸이다.
+        private const int SoilColumns = 6;
+        private const int SoilRows = 3;
+        private const int WholeSoilCells = SoilColumns * SoilRows;
+
+        // 끌기를 멈춘 채로 고양이가 일하는 동안 지켜볼 갈린 칸 수 (둘째 줄까지 걸어간다).
+        private const int CellsToWatchWhileHeld = SoilColumns + 2;
+
+        // 흙에 닿지 않는 길 칸 (Farm 지도의 길). 여기서 끌면 첫 칸까지 걸어가야 한다.
+        private const int FarFromFirstCellOffset = 3;
+
+        // 카메라 위치 비교와 화면 좌표 비교의 오차.
+        private const float CameraTolerance = 0.0001f;
+        private const float ScreenPixelTolerance = 1f;
 
         private Touchscreen _touchscreen;
         private InputSettings.BackgroundBehavior _previousBackgroundBehavior;
@@ -536,6 +555,160 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
+        public IEnumerator Drag_WholeSoilInThreeRows_QueuesEighteenAndHoldsCamera()
+        {
+            yield return LoadBesideSoilWithHoe();
+            Vector2Int[] snake = SoilSnake();
+            Assert.AreEqual(WholeSoilCells, snake.Length, "전제: 흙 전체를 지난다");
+
+            // 끄는 동안은 시간을 세워 둔다: 첫 칸(닿는 칸)은 누른 순간 갈리고 나머지 17칸이 예약에 든다.
+            Time.timeScale = 0f;
+            CameraFollow follow = Camera.main.GetComponent<CameraFollow>();
+            Vector3 cameraAtPress = Camera.main.transform.position;
+            yield return DragAcross(snake, false);
+
+            FarmQueueMarks marks = FindMarks();
+            Assert.AreEqual(1, Farm.PlotCount, "누른 첫 칸만 바로 갈린다");
+            Assert.AreEqual(WholeSoilCells - 1, marks.VisibleCount, "한 번의 끌기로 나머지 칸이 다 예약에 들어야 한다");
+            Assert.IsTrue(follow.IsHeld, "손가락을 대고 끄는 동안 카메라가 멈춰 있지 않다");
+            AssertCameraAt(cameraAtPress, "끄는 동안 카메라가 움직였다");
+
+            // 손가락을 뗀 채로 두고 고양이가 일하게 한다. 고양이가 둘째 줄까지 걸어가도 카메라는 그대로다.
+            Time.timeScale = FastTimeScale;
+            yield return PlayModeTestHelpers.WaitUntil(() =>
+            {
+                AssertCameraAt(cameraAtPress, "손가락이 닿아 있는 동안 카메라가 움직였다");
+                return Farm.PlotCount >= CellsToWatchWhileHeld;
+            }, "손가락을 댄 채로 고양이가 둘째 줄까지 감");
+
+            // 떼면 다시 따라간다. 예약은 끝까지 간다.
+            PlayModeTestHelpers.QueueTouch(_touchscreen, TouchPhase.Ended, LastPoint(snake));
+            yield return null;
+            yield return null;
+            Assert.IsFalse(follow.IsHeld, "손가락을 뗐는데 카메라가 멈춰 있다");
+            yield return PlayModeTestHelpers.WaitUntil(() => Farm.PlotCount == WholeSoilCells, "18칸이 모두 갈림");
+            yield return PlayModeTestHelpers.WaitUntil(() => marks.VisibleCount == 0, "다 하면 발자국이 사라짐");
+        }
+
+        [UnityTest]
+        public IEnumerator Camera_BesideSoil_ShowsWholeSoilBetweenHudBands()
+        {
+            yield return LoadBesideSoilWithHoe();
+            yield return null;
+
+            // 흙에 가까이 서면 흙 전체가 위 HUD 띠 아래, 아래 띠 위에 들어오고 고양이도 화면 안이다 (M10c R1).
+            GameSettings settings = PlayModeTestHelpers.FindLoadedAsset<GameSettings>();
+            Camera camera = Camera.main;
+            Region region = World.CurrentRegion;
+            Vector2Int[] snake = SoilSnake();
+            Vector3 half = (region.CellToWorld(snake[0] + Vector2Int.one) - region.CellToWorld(snake[0])) * 0.5f;
+            half.z = 0f;
+            float top = float.MinValue;
+            float bottom = float.MaxValue;
+            float left = float.MaxValue;
+            float right = float.MinValue;
+            foreach (Vector2Int cell in snake)
+            {
+                Vector3 center = region.CellToWorld(cell);
+                Vector3 high = camera.WorldToScreenPoint(center + half);
+                Vector3 low = camera.WorldToScreenPoint(center - half);
+                top = Mathf.Max(top, high.y);
+                right = Mathf.Max(right, high.x);
+                bottom = Mathf.Min(bottom, low.y);
+                left = Mathf.Min(left, low.x);
+            }
+
+            Assert.LessOrEqual(top, Screen.height * (1f - settings.CameraTopInset) + ScreenPixelTolerance, "흙의 윗변이 위 HUD 띠 밑에 숨는다");
+            Assert.GreaterOrEqual(bottom, Screen.height * settings.CameraBottomInset - ScreenPixelTolerance, "흙의 아랫변이 아래 띠 밑에 숨는다");
+            Assert.GreaterOrEqual(left, -ScreenPixelTolerance, "흙의 왼쪽이 화면 밖이다");
+            Assert.LessOrEqual(right, Screen.width + ScreenPixelTolerance, "흙의 오른쪽이 화면 밖이다");
+            Vector3 cat = camera.WorldToScreenPoint(Player.transform.position);
+            Assert.IsTrue(cat.x > 0f && cat.x < Screen.width && cat.y > 0f && cat.y < Screen.height, "고양이가 화면 밖이다");
+        }
+
+        [UnityTest]
+        public IEnumerator Drag_FirstCellOutOfReach_MarksFirstCellToo()
+        {
+            yield return LoadBesideSoilWithHoe();
+            Time.timeScale = 0f;
+            Vector2Int[] row = SoilRow(SoilColumns);
+            var far = new Vector2Int[row.Length - FarFromFirstCellOffset];
+            System.Array.Copy(row, FarFromFirstCellOffset, far, 0, far.Length);
+
+            yield return DragAcross(far, false);
+
+            // 첫 칸은 걸어가야 닿는다. 걸어가는 동안 그 칸에도 발자국이 있어야 끈 칸이 다 보인다 (M10c R1).
+            Assert.AreEqual(0, Farm.PlotCount, "전제: 닿지 않는 첫 칸이 바로 갈렸다");
+            Assert.AreEqual(far.Length, FindMarks().VisibleCount, "첫 칸을 포함해 끈 칸마다 발자국이 있어야 한다");
+            PlayModeTestHelpers.QueueTouch(_touchscreen, TouchPhase.Ended, LastPoint(far));
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator Tap_RejectedWhileReserved_KeepsReservations()
+        {
+            yield return LoadBesideSoilWithHoe();
+            Time.timeScale = 0f;
+            Vector2Int[] row = SoilRow(DragRowLength);
+            yield return DragAcross(row, true);
+            Assert.AreEqual(row.Length - 1, FindMarks().VisibleCount, "전제: 첫 칸 뒤의 칸이 예약에 있다");
+
+            // 지도 밖의 탭은 거절된다. 거절된 탭은 예약을 지우지 않는다 (M10c R1).
+            Assert.IsFalse(Player.RequestTapAt(new Vector3(-RejectedTapDistance, -RejectedTapDistance, 0f)), "전제: 지도 밖의 탭이 받아들여졌다");
+            Assert.AreEqual(row.Length - 1, FindMarks().VisibleCount, "거절된 탭이 예약을 지웠다");
+
+            Time.timeScale = FastTimeScale;
+            yield return PlayModeTestHelpers.WaitUntil(() => Farm.PlotCount == row.Length, "남은 예약대로 다 갈림");
+        }
+
+        [UnityTest]
+        public IEnumerator TapSelf_WhileReserved_ClearsReservationsOnly()
+        {
+            yield return LoadBesideSoilWithHoe();
+            Time.timeScale = 0f;
+            Vector2Int[] row = SoilRow(DragRowLength);
+            yield return DragAcross(row, true);
+            Assert.AreEqual(row.Length - 1, FindMarks().VisibleCount, "전제: 첫 칸 뒤의 칸이 예약에 있다");
+
+            // 고양이 자신을 탭하면 예약만 지운다 (M10c R1). 그 밖의 일(먹기 등)은 하지 않는다.
+            Assert.IsTrue(TapSelf(), "고양이를 탭한 것이 거절됐다");
+            yield return null;
+            Assert.AreEqual(0, FindMarks().VisibleCount, "고양이를 탭했는데 예약이 남았다");
+            Time.timeScale = FastTimeScale;
+            yield return PlayModeTestHelpers.WaitForRealSeconds(NothingHappensSeconds);
+
+            Assert.AreEqual(1, Farm.PlotCount, "지운 예약의 칸을 갈았다");
+            Assert.AreEqual(new Vector2Int(BesideSoilCellX, BesideSoilCellY), PlayerCell, "예약을 지웠는데 걸었다");
+        }
+
+        [UnityTest]
+        public IEnumerator Drag_SeedsOverBareSoil_TillsAndPlantsUpToSeedCount()
+        {
+            yield return LoadGameWithFarm(
+                false, FarmRegionId, new Vector2Int(BesideSoilCellX, BesideSoilCellY),
+                PlayModeTestHelpers.FarmJson(NothingHarvested),
+                PlayModeTestHelpers.InventoryJson(0, PlayModeTestHelpers.SlotJson(CatnipSeedsItemId, ThreeSeeds)));
+            Assert.AreEqual(CatnipSeedsItemId, Bag.SelectedItem.Id, "전제: 씨앗 세 개를 골랐다");
+            Vector2Int[] row = SoilRow(DragRowLength);
+            Time.timeScale = FastTimeScale;
+
+            // 씨앗을 든 채 맨흙을 끌면 칸마다 갈고 바로 심는다 (M10c R1). 예약은 씨앗 수까지다.
+            yield return DragAcross(row, true);
+
+            yield return PlayModeTestHelpers.WaitUntil(() => CountPlanted(row) == ThreeSeeds, "씨앗 수만큼 갈고 심음");
+            yield return PlayModeTestHelpers.WaitUntil(() => !FarmQueueIsBusy(), "예약이 끝남");
+            yield return PlayModeTestHelpers.WaitForRealSeconds(NothingHappensSeconds);
+
+            for (int i = 0; i < ThreeSeeds; i++)
+            {
+                Assert.IsTrue(IsPlanted(row[i]), "끈 순서의 앞 칸부터 갈고 심는다: " + row[i]);
+            }
+
+            Assert.AreEqual(ThreeSeeds, Farm.PlotCount, "씨앗이 없는 칸까지 갈았다");
+            Assert.AreEqual(0, Bag.CountOf(CatnipSeedsItemId), "씨앗을 다 썼다");
+        }
+
+        [UnityTest]
         public IEnumerator Capture_DragReservationPaws_SavesWhenRequested()
         {
             string directory = System.Environment.GetEnvironmentVariable(PlayModeTestHelpers.CaptureDirectoryVariable);
@@ -610,6 +783,29 @@ namespace CatGames.CatVillage.Tests
                 PlayModeTestHelpers.QueueTouch(_touchscreen, TouchPhase.Ended, LastPoint(cells));
                 yield return null;
             }
+        }
+
+        // 흙 전체를 아랫줄은 오른쪽, 가운데 줄은 왼쪽, 윗줄은 오른쪽으로 잇는다 (손가락이 떨어지지 않는 한 번의 끌기).
+        private static Vector2Int[] SoilSnake()
+        {
+            var cells = new Vector2Int[WholeSoilCells];
+            for (int row = 0; row < SoilRows; row++)
+            {
+                for (int column = 0; column < SoilColumns; column++)
+                {
+                    int x = row % 2 == 0 ? column : SoilColumns - 1 - column;
+                    cells[row * SoilColumns + column] = new Vector2Int(SoilCellX + x, SoilCellY + row);
+                }
+            }
+
+            return cells;
+        }
+
+        private static void AssertCameraAt(Vector3 expected, string message)
+        {
+            Vector3 actual = Camera.main.transform.position;
+            Assert.AreEqual(expected.x, actual.x, CameraTolerance, message + " (x)");
+            Assert.AreEqual(expected.y, actual.y, CameraTolerance, message + " (y)");
         }
 
         private Vector2 LastPoint(Vector2Int[] cells)

@@ -40,6 +40,9 @@ namespace CatGames.CatVillage.Tests
         protected const string SleepConfirmName = "UI_SleepConfirm";
         protected const string DaySummaryName = "UI_DaySummary";
         protected const string PrimaryButtonName = "PrimaryButton";
+
+        /// <summary>대사 창의 "주기" 버튼 이름 (빌더와 같다).</summary>
+        protected const string DialogueGiveName = "GiveButton";
         protected const string SecondaryButtonName = "SecondaryButton";
 
         // UI_Hud 아래의 핫바와 안내.
@@ -1734,6 +1737,27 @@ namespace CatGames.CatVillage.Tests
             PlayModeTestHelpers.Click(DialoguePanel, PrimaryButtonName);
             yield return PlayModeTestHelpers.WaitUntil(() => !Cycle.IsBusy, "대사 창을 닫은 뒤 대화 흐름이 끝남");
             Assert.IsFalse(DialoguePanel.IsOpen, "대사 창을 누르고 흐름이 끝났는데 창이 열려 있다");
+        }
+
+        /// <summary>
+        /// 대사 창의 "주기" 버튼을 누르고(M10c R1: 선물은 누른 순간이다) 같은 창에 고마움의 대사가 뜰 때까지 기다린다.
+        /// 누르기 전에 창이 열려 있고 버튼이 보이는지 단언한다.
+        /// </summary>
+        protected IEnumerator GiveInDialogue()
+        {
+            Assert.IsTrue(DialoguePanel.IsOpen, "주기를 누를 대사 창이 열려 있지 않다");
+            Assert.IsTrue(DialoguePanel.IsSecondaryShown, "대사 창에 주기 버튼이 없다");
+            PlayModeTestHelpers.Click(DialoguePanel, DialogueGiveName);
+            yield return PlayModeTestHelpers.WaitUntil(
+                () => !Cycle.IsBusy || (DialoguePanel.IsOpen && !DialoguePanel.IsSecondaryShown), "주기를 눌러 선물을 건넴");
+        }
+
+        /// <summary>
+        /// 탭한 프레임에 열린 창들의 막(WindowTapGuard)이 다 걷힐 때까지 기다린다. 가상 손가락으로 창 안의 버튼을 누르기 전에 쓴다 (M10c R1).
+        /// </summary>
+        protected static IEnumerator WaitForWindowTapGuards()
+        {
+            yield return PlayModeTestHelpers.WaitForWindowTapGuards();
         }
 
         /// <summary>

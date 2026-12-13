@@ -141,6 +141,33 @@ namespace CatGames.CatVillage.Tests
             AssertAtCellCenter(home, departed, "문 칸이 아니라 떠난 칸으로 돌아가 서야 한다");
         }
 
+        [UnityTest]
+        public IEnumerator TapSameDestination_AfterEatCutTheWalk_WalksOnToIt()
+        {
+            // M10c R1: 먹기(그 자리 일)가 걷던 길을 향하던 칸에서 자른 뒤에도 옛 목적지가 기억에 남아, 같은 곳을 곧바로 다시 탭하면 삼켰다.
+            yield return LoadKitchen(false, BagWithDish());
+            Time.timeScale = 1f;
+            SelectItem(PlayModeTestHelpers.FishSkewerItemId);
+            Region region = World.CurrentRegion;
+            Vector2Int start = PlayerCell;
+            Vector2Int direction = FindOpenDirection(region, start, ShortWalkCells);
+            Vector2Int destination = start + direction * ShortWalkCells;
+
+            Assert.IsTrue(Player.RequestMoveTo(region.CellToWorld(destination)), "전제: 걷지 않는다");
+            Vector3 from = default;
+            Vector3 to = default;
+            yield return PlayModeTestHelpers.WaitUntil(
+                () => Mover.TryGetSegment(out from, out to) && IsMidSegment(from, to), "칸 사이에 들어섬");
+            Assert.IsTrue(TapSelf(), "제자리 먹기 탭이 받아들여지지 않았다");
+            Assert.IsTrue(Mover.IsMoving, "전제: 먹은 뒤 향하던 칸까지 걷는 중이다");
+
+            // 걷는 중에 같은 목적지를 다시 탭한다. 잘린 길의 끝(향하던 칸)이 아니라 그 목적지까지 간다.
+            Assert.IsTrue(TapCell(destination), "같은 목적지의 탭이 받아들여지지 않았다");
+            yield return PlayModeTestHelpers.WaitUntil(() => !Mover.IsMoving, "선다");
+
+            AssertAtCellCenter(region, destination, "다시 탭한 목적지까지 가야 한다");
+        }
+
         private static string BagWithDish()
         {
             return PlayModeTestHelpers.StarterBagJson(

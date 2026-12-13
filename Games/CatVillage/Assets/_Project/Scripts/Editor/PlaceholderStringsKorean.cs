@@ -143,6 +143,7 @@ namespace CatGames.CatVillage.Editor
             ("summary.line.earned", "번 돈"),
             ("summary.line.foraged", "채집"),
             ("dialogue.friendship", "호감도 {0} / {1}"),
+            ("dialogue.give", "주기"),
             ("work.hint", "호감도 {0} 이상"),
             ("work.crate", "상자 {0}/{1}"),
             ("festival.count", "{0}개"),

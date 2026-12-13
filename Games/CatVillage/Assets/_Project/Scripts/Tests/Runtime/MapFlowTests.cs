@@ -51,6 +51,15 @@ namespace CatGames.CatVillage.Tests
         private const float LongAdvanceSeconds = 60f;
         private const float NothingHappensSeconds = 0.3f;
 
+        // 지도 창 바깥의 한 점 (화면 비율). 창은 가운데에 있고 아래 모서리는 Blocker 다.
+        private const float OutsideScreenRatio = 0.03f;
+        private const string BlockerName = "Blocker";
+        private const string TapGuardName = "TapGuard";
+        private const string PressName = "Press";
+        private const int CornerCount = 4;
+        private const int BottomLeft = 0;
+        private const int TopRight = 2;
+
         // 낚시: 농장의 물가와 그 앞의 물 칸 (MealTests 와 같다).
         private readonly Vector2Int _shore = new Vector2Int(19, 10);
         private readonly Vector2Int _waterEdge = new Vector2Int(19, 11);
@@ -195,6 +204,94 @@ namespace CatGames.CatVillage.Tests
             Assert.IsFalse(panel.IsOpen, "지금 지역의 카드를 눌렀는데 지도가 닫히지 않았다");
             Assert.AreEqual(VillageId, World.CurrentRegion.Id, "지금 지역의 카드를 눌렀는데 지역이 바뀌었다");
             Assert.AreEqual(start, Player.transform.position, "지금 지역의 카드를 눌렀는데 고양이가 옮겨졌다");
+        }
+
+        [UnityTest]
+        public IEnumerator Blocker_OnClick_ClosesWithoutTravel()
+        {
+            yield return LoadGameFrozen();
+            MapPanel panel = FindPanel();
+            Vector3 start = Player.transform.position;
+            yield return ClickMapButton();
+
+            // 창 바깥(왼쪽 아래 모서리 근처, Blocker)을 누르면 고르지 않고 닫힌다 (M10c R1).
+            Vector2 outside = new Vector2(Screen.width * OutsideScreenRatio, Screen.height * OutsideScreenRatio);
+            AssertTopHitIs(outside, BlockerName);
+            yield return PlayModeTestHelpers.ClickAt(_mouse, outside);
+            yield return PlayModeTestHelpers.WaitUntil(() => !Cycle.IsBusy, "바깥을 눌러 지도가 닫힘");
+
+            Assert.IsFalse(panel.IsOpen, "바깥을 눌렀는데 지도가 닫히지 않았다");
+            Assert.AreEqual(VillageId, World.CurrentRegion.Id, "바깥을 눌렀는데 지역이 바뀌었다");
+            Assert.AreEqual(start, Player.transform.position, "바깥을 눌렀는데 고양이가 옮겨졌다");
+        }
+
+        [UnityTest]
+        public IEnumerator MapOpenedByTap_SecondTapWithinGuard_HitsNoCard()
+        {
+            yield return LoadGameFrozen();
+            MapPanel panel = FindPanel();
+            TapMapButton();
+            Assert.IsTrue(panel.IsOpen, "전제: 지도가 뜨지 않았다");
+            yield return null;
+            Canvas.ForceUpdateCanvases();
+            Vector2 farmCard = CenterOnScreen((RectTransform)CardOf(panel, FarmId));
+
+            // 연 직후의 두 번째 탭은 창 안의 버튼이 아니라 막이 받는다 (M10c R1). 막은 설정의 시간 뒤에 걷힌다.
+            AssertTopHitIs(farmCard, TapGuardName);
+            yield return PlayModeTestHelpers.ClickAtNow(_mouse, farmCard);
+            yield return null;
+            Assert.IsTrue(panel.IsOpen, "막이 있는 동안의 탭이 카드를 눌렀다");
+            Assert.AreEqual(VillageId, World.CurrentRegion.Id, "막이 있는 동안의 탭으로 옮겨졌다");
+
+            float guardSeconds = PlayModeTestHelpers.FindLoadedAsset<CatGames.CatVillage.Data.GameSettings>().WindowTapGuardSeconds;
+            Assert.Greater(guardSeconds, 0f, "전제: 막의 시간이 0 이다");
+            yield return WaitForWindowTapGuards();
+            Assert.AreNotEqual(TapGuardName, TopHitName(farmCard), "막의 시간이 지났는데 막이 탭을 받는다");
+            yield return CloseMap(panel);
+        }
+
+        [UnityTest]
+        public IEnumerator Card_PressedState_IsOverlayOverWholeCard()
+        {
+            yield return LoadGameFrozen();
+            MapPanel panel = FindPanel();
+            TapMapButton();
+            yield return null;
+            Canvas.ForceUpdateCanvases();
+
+            // 누른 티는 카드 전체(그림 위)를 덮는 막의 색 전환이다 (M10c R1). 평소에는 보이지 않는다.
+            var card = (RectTransform)CardOf(panel, FarmId);
+            Button button = card.GetComponentInChildren<Button>(true);
+            Assert.IsNotNull(button, "카드에 Button 이 없다");
+            Graphic press = button.targetGraphic;
+            Assert.AreEqual(PressName, press.name, "카드의 누른 티가 덮는 막이 아니다");
+            Assert.AreEqual(press.transform.parent.childCount - 1, press.transform.GetSiblingIndex(), "누른 티의 막이 그림 위(마지막)에 있지 않다");
+            Assert.IsFalse(press.raycastTarget, "누른 티의 막이 탭을 받는다");
+            Assert.AreEqual(Selectable.Transition.ColorTint, button.transition);
+            Assert.AreEqual(0f, button.colors.normalColor.a, "평소에 누른 티가 보인다");
+            Assert.Greater(button.colors.pressedColor.a, 0f, "누를 때 누른 티가 보이지 않는다");
+
+            var corners = new Vector3[CornerCount];
+            var cardCorners = new Vector3[CornerCount];
+            press.rectTransform.GetWorldCorners(corners);
+            ((RectTransform)press.transform.parent).GetWorldCorners(cardCorners);
+            Assert.AreEqual(cardCorners[BottomLeft], corners[BottomLeft], "누른 티가 카드를 다 덮지 않는다 (왼쪽 아래)");
+            Assert.AreEqual(cardCorners[TopRight], corners[TopRight], "누른 티가 카드를 다 덮지 않는다 (오른쪽 위)");
+            yield return CloseMap(panel);
+        }
+
+        // 그 화면 점의 맨 위 UI 가 그 이름인지 본다.
+        private static void AssertTopHitIs(Vector2 screenPoint, string name)
+        {
+            Assert.AreEqual(name, TopHitName(screenPoint), "그 점의 맨 위 UI");
+        }
+
+        private static string TopHitName(Vector2 screenPoint)
+        {
+            var data = new UnityEngine.EventSystems.PointerEventData(UnityEngine.EventSystems.EventSystem.current) { position = screenPoint };
+            var hits = new List<UnityEngine.EventSystems.RaycastResult>();
+            UnityEngine.EventSystems.EventSystem.current.RaycastAll(data, hits);
+            return hits.Count == 0 ? string.Empty : hits[0].gameObject.name;
         }
 
         [UnityTest]
@@ -371,7 +468,9 @@ namespace CatGames.CatVillage.Tests
             MapPanel panel = FindPanel();
             yield return PlayModeTestHelpers.ClickAt(_mouse, CenterOnScreen(MapButton()));
             yield return PlayModeTestHelpers.WaitUntil(() => panel.IsOpen, "지도 버튼을 눌러 지도가 뜸");
-            yield return null;
+
+            // 막 연 창은 잠깐 탭을 받지 않는다 (M10c R1, 연타 막기). 사람의 두 번째 탭처럼 그 뒤에 누른다.
+            yield return WaitForWindowTapGuards();
         }
 
         // 탭 2: 그 지역의 카드를 실제로 누르고 도착과 흐름의 끝을 기다린다.

@@ -121,6 +121,7 @@ namespace CatGames.CatVillage.Core
         public const string SummaryLineEarned = "summary.line.earned";
         public const string SummaryLineForaged = "summary.line.foraged";
         public const string DialogueFriendship = "dialogue.friendship";
+        public const string DialogueGive = "dialogue.give";
         public const string WorkHint = "work.hint";
         public const string WorkCrate = "work.crate";
         public const string FestivalCount = "festival.count";

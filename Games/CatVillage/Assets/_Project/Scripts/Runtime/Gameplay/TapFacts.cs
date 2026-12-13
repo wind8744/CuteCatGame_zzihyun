@@ -37,5 +37,8 @@ namespace CatGames.CatVillage.Gameplay
 
         /// <summary>그 칸의 상호작용 대상이 창을 여는 대상이다 (Interactable.OpensOnTap). Interactable 과 함께 선다.</summary>
         OpensOnTap = 1 << 9,
+
+        /// <summary>밭 끌기의 예약이 남아 있다 (손가락이 아직 칸을 더하는 중이거나 고양이가 하러 갈 칸이 있다).</summary>
+        FarmQueued = 1 << 10,
     }
 }

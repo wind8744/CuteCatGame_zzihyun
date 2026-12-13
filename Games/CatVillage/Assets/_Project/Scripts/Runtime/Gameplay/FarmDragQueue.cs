@@ -6,7 +6,8 @@ namespace CatGames.CatVillage.Gameplay
     /// <summary>
     /// 밭 끌기 한 번의 예약. 첫 칸의 동작으로 고정하고, 손가락이 지나간 칸 가운데 지금 같은 동작이 되는 칸만 지나간 순서로 받는다.
     /// 같은 칸은 한 번만 받고(첫 칸과 이미 한 칸 포함), 한 끌기에 받는 칸은 첫 칸을 넣어 maxCells 까지다 (심기는 든 씨앗 수를 넘기지 않게 부르는 쪽이 줄인다).
-    /// 첫 칸은 탭이 이미 했거나 하러 가는 중이라 꺼낼 차례에 들지 않는다. 버퍼는 생성자에서 한 번 만들고 할당이 없다.
+    /// 첫 칸은 탭이 이미 했으면 꺼낼 차례에 들지 않고, 하러 걸어가는 중이면(firstPending) 첫 예약이다 (발자국이 그 칸에도 찍힌다).
+    /// 버퍼는 생성자에서 한 번 만들고 할당이 없다.
     /// </summary>
     public sealed class FarmDragQueue
     {
@@ -48,9 +49,10 @@ namespace CatGames.CatVillage.Gameplay
 
         /// <summary>
         /// 새 끌기를 시작한다. 앞의 예약은 버린다. firstCell 은 탭이 맡은 첫 칸이고, maxCells 는 첫 칸을 넣은 이 끌기의 상한이다 (Capacity 로 자른다).
+        /// firstPending 이 true 면 첫 칸은 아직 하지 않았다 (고양이가 하러 걸어가는 중): 남은 예약의 맨 앞이다.
         /// action 이 None 이거나 maxCells 가 1 보다 작으면 끌기를 시작하지 않는다.
         /// </summary>
-        public void Begin(FarmAction action, Vector2Int firstCell, int maxCells)
+        public void Begin(FarmAction action, Vector2Int firstCell, int maxCells, bool firstPending = false)
         {
             Clear();
             if (action == FarmAction.None || maxCells < 1)
@@ -62,8 +64,27 @@ namespace CatGames.CatVillage.Gameplay
             _maxCells = Math.Min(maxCells, _cells.Length);
             _cells[0] = firstCell;
             _count = 1;
-            _head = 1;
+            _head = firstPending ? 0 : 1;
             IsAccepting = true;
+            if (firstPending)
+            {
+                Version++;
+            }
+        }
+
+        /// <summary>
+        /// 이미 한 첫 칸을 다시 남은 예약의 맨 앞에 둔다 (씨앗을 든 채 맨흙을 끌면 탭이 간 첫 칸에도 심는다). 아직 아무것도 꺼내지 않았을 때만 하고 그때 true.
+        /// </summary>
+        public bool ReopenFirst()
+        {
+            if (_count < 1 || _head != 1)
+            {
+                return false;
+            }
+
+            _head = 0;
+            Version++;
+            return true;
         }
 
         /// <summary>
@@ -124,7 +145,7 @@ namespace CatGames.CatVillage.Gameplay
 
         /// <summary>
         /// index 번째로 남은 예약 칸의 바로 앞 칸: 그 칸으로 끌려 온 칸이다 (0 번의 앞은 앞서 한 칸이거나 첫 칸).
-        /// 발자국이 끈 방향을 보는 데 쓴다.
+        /// 첫 칸 자신이 남은 예약이면 앞 칸이 없어 그 칸을 돌려준다. 발자국이 끈 방향을 보는 데 쓴다.
         /// </summary>
         public Vector2Int GetPendingPrevious(int index)
         {
@@ -133,7 +154,8 @@ namespace CatGames.CatVillage.Gameplay
                 throw new ArgumentOutOfRangeException(nameof(index));
             }
 
-            return _cells[_head + index - 1];
+            int at = _head + index;
+            return at == 0 ? _cells[0] : _cells[at - 1];
         }
 
         /// <summary>손가락을 뗐다. 더하지 않고 남은 예약은 끝까지 한다.</summary>
