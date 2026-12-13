@@ -968,6 +968,92 @@
           3601
         ],
         "negative_extra": "table"
+      },
+      "icon_hoe": {
+        "seed": 4103,
+        "outline_width": 12,
+        "tags": "no humans, object focus, one small farming hoe, long straight light brown wooden stick, at the top end a small flat grey metal plate attached perpendicular like the letter L, cute, simple, front view, centered, isolated, simple background, white background",
+        "note": "S5 첫날 아이콘. 시도 1: 삽 모양. 시도 2 (4102): 도끼",
+        "tried": [
+          4101,
+          4102
+        ],
+        "negative_extra": "axe, hatchet, shovel, spade, hammer"
+      },
+      "icon_watering_can": {
+        "seed": 4203,
+        "outline_width": 12,
+        "tags": "no humans, object focus, one cute pastel blue watering can sitting on nothing, round tank, curved handle on top, spout pointing up to the right, side view, front view, centered, isolated, simple background, white background",
+        "note": "S5 첫날 아이콘. 시도 1: 종 모양. 시도 2 (4202): 받침대",
+        "tried": [
+          4201,
+          4202
+        ],
+        "negative_extra": "stand, pedestal, legs, table"
+      },
+      "icon_radish_seeds": {
+        "seed": 4301,
+        "outline_width": 12,
+        "tags": "no humans, one small paper seed packet, cream paper bag with a picture of a pink round radish on the front, folded top, object focus, front view, centered, isolated, simple background, white background, game item icon, chibi, whole object visible, small in the center",
+        "note": "S5 첫날 아이콘"
+      },
+      "icon_carrot_seeds": {
+        "seed": 4401,
+        "outline_width": 12,
+        "tags": "no humans, one small paper seed packet, cream paper bag with a picture of an orange carrot on the front, folded top, object focus, front view, centered, isolated, simple background, white background, game item icon, chibi, whole object visible, small in the center",
+        "note": "S5 첫날 아이콘"
+      },
+      "icon_radish": {
+        "seed": 4503,
+        "outline_width": 12,
+        "tags": "no humans, object focus, one small round red radish, bright pink red round ball shaped root, tiny white tail at the bottom, two small green leaves on top, cute, front view, centered, isolated, simple background, white background",
+        "note": "S5 첫날 아이콘. 시도 1: 상자 속 노란 원. 시도 2 (4502): 흰 무",
+        "tried": [
+          4501,
+          4502
+        ],
+        "negative_extra": "daikon, white radish, long, turnip"
+      },
+      "icon_carrot": {
+        "seed": 4602,
+        "outline_width": 12,
+        "tags": "no humans, object focus, one whole orange carrot vegetable lying diagonally, long pointed orange root with lines, bushy green leaves at the top, cute, front view, centered, isolated, simple background, white background",
+        "note": "S5 첫날 아이콘. 시도 1: 초록 공 위 주황 점",
+        "tried": [
+          4601
+        ],
+        "negative_extra": "ball, sphere, circle, frame, plate"
+      },
+      "icon_coin": {
+        "seed": 4702,
+        "outline_width": 12,
+        "tags": "no humans, object focus, one round golden coin, thick rim, small paw print in the center, slightly tilted, shiny, front view, centered, isolated, simple background, white background",
+        "note": "S5 첫날 아이콘. 시도 1: 네모 틀 안의 동전",
+        "tried": [
+          4701
+        ],
+        "negative_extra": "frame, card, square, box, border"
+      },
+      "icon_fishing_rod": {
+        "seed": 4803,
+        "outline_width": 12,
+        "tags": "no humans, object focus, one cute wooden fishing rod, thick brown rod bending in a curve from bottom left to top right, small round reel near the handle, string hanging from the tip to a red and white bobber, front view, centered, isolated, simple background, white background",
+        "note": "S5 첫날 아이콘. 시도 1: 가는 선과 빨간 공. 시도 2 (4802): 십자 막대",
+        "tried": [
+          4801,
+          4802
+        ],
+        "negative_extra": "cross, sword, stick figure"
+      },
+      "icon_gear": {
+        "seed": 4902,
+        "outline_width": 12,
+        "tags": "no humans, object focus, one cog wheel, gear with eight rounded teeth around the edge, pastel grey, round hole in the middle, flat, thick outline, front view, centered, isolated, simple background, white background",
+        "note": "S5 첫날 아이콘. 시도 1: 프라이팬 같은 원판. 시도 2 (4902): 둥근 판. 톱니는 코드로 그린다 (make_icons.py)",
+        "tried": [
+          4901
+        ],
+        "negative_extra": "pan, plate, record, disk"
       }
     },
     "tiles": {

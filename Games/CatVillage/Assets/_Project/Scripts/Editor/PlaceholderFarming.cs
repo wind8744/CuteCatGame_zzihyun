@@ -25,6 +25,12 @@ namespace CatGames.CatVillage.Editor
         /// <summary>재화 표시와 가게 창이 쓰는 동전 아이콘. 아이템이 아니라서 카탈로그에 없다. 씬 빌더가 이 경로로 다시 불러온다.</summary>
         internal const string CoinIconPath = ItemIconsFolder + IconSpritePrefix + CoinIconName + PngExtension;
 
+        /// <summary>재화 표시와 가게 창이 쓰는 동전. 새 아이콘(M10b S5b)이 임시 그림을 덮는다. 씬 빌더는 씬을 연 뒤에 이것으로 다시 불러온다.</summary>
+        internal static Sprite LoadCoinIcon()
+        {
+            return PaintedIcons.Resolve(PaintedIcons.CoinName, LoadRequiredAsset<Sprite>(CoinIconPath));
+        }
+
         /// <summary>가방(= 핫바)의 칸 수. SO_GameSettings_Main 과 Game 씬의 핫바 조립이 함께 쓴다.</summary>
         internal const int BagSlotCount = 12;
 
@@ -227,10 +233,12 @@ namespace CatGames.CatVillage.Editor
             for (int i = 0; i < items.Length; i++)
             {
                 string path = ItemIconsFolder + IconSpritePrefix + items[i].Id + PngExtension;
-                art.Icons.Add(items[i].Id, PlaceholderArt.CreateSprite(path, PaintIcon(items[i], crops, palettes)));
+                // 임시 그림은 늘 그린다 (그림끼리 겹치지 않는지 보는 검증이 전부를 견준다). 새 아이콘이 있는 아이템은 그것을 쓴다 (M10b S5b).
+                Sprite placeholder = PlaceholderArt.CreateSprite(path, PaintIcon(items[i], crops, palettes));
+                art.Icons.Add(items[i].Id, PaintedIcons.Resolve(items[i].Id, placeholder));
             }
 
-            art.Coin = PlaceholderArt.CreateSprite(CoinIconPath, PaintCoinIcon());
+            art.Coin = PaintedIcons.Resolve(PaintedIcons.CoinName, PlaceholderArt.CreateSprite(CoinIconPath, PaintCoinIcon()));
             return art;
         }
 

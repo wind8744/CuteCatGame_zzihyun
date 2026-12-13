@@ -544,7 +544,7 @@ namespace CatGames.CatVillage.Editor
             GameSettings gameSettings = LoadRequiredAsset<GameSettings>(PlaceholderFarming.GameSettingsAssetPath);
             TileBase tilledTile = LoadRequiredAsset<TileBase>(PlaceholderArt.SoilTilledTilePath);
             TileBase wateredTile = LoadRequiredAsset<TileBase>(PlaceholderArt.SoilWateredTilePath);
-            Sprite coinSprite = LoadRequiredAsset<Sprite>(PlaceholderFarming.CoinIconPath);
+            Sprite coinSprite = PlaceholderFarming.LoadCoinIcon();
             WildSettings wildSettings = LoadRequiredAsset<WildSettings>(PlaceholderWilds.SettingsAssetPath);
             Sprite bobberSprite = LoadRequiredAsset<Sprite>(PlaceholderWilds.BobberSpritePath);
             Sprite alertSprite = LoadRequiredAsset<Sprite>(PlaceholderWilds.AlertSpritePath);

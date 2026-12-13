@@ -184,6 +184,15 @@
     { "_file": "Village/SPR_Tile_FlowerPatch_Spring.png", "_kind": "Tile", "_atlas": "ATL_Tiles" },
     { "_file": "Village/SPR_Tile_FlowerPatch_Summer.png", "_kind": "Tile", "_atlas": "ATL_Tiles" },
     { "_file": "Village/SPR_Tile_FlowerPatch_Autumn.png", "_kind": "Tile", "_atlas": "ATL_Tiles" },
-    { "_file": "Village/SPR_Tile_FlowerPatch_Winter.png", "_kind": "Tile", "_atlas": "ATL_Tiles" }
+    { "_file": "Village/SPR_Tile_FlowerPatch_Winter.png", "_kind": "Tile", "_atlas": "ATL_Tiles" },
+    { "_file": "Icons/SPR_Icon_Hoe.png", "_kind": "Icon", "_atlas": "ATL_Icons" },
+    { "_file": "Icons/SPR_Icon_WateringCan.png", "_kind": "Icon", "_atlas": "ATL_Icons" },
+    { "_file": "Icons/SPR_Icon_RadishSeeds.png", "_kind": "Icon", "_atlas": "ATL_Icons" },
+    { "_file": "Icons/SPR_Icon_CarrotSeeds.png", "_kind": "Icon", "_atlas": "ATL_Icons" },
+    { "_file": "Icons/SPR_Icon_Radish.png", "_kind": "Icon", "_atlas": "ATL_Icons" },
+    { "_file": "Icons/SPR_Icon_Carrot.png", "_kind": "Icon", "_atlas": "ATL_Icons" },
+    { "_file": "Icons/SPR_Icon_FishingRod.png", "_kind": "Icon", "_atlas": "ATL_Icons" },
+    { "_file": "Icons/SPR_Icon_Coin.png", "_kind": "Icon", "_atlas": "ATL_Icons" },
+    { "_file": "Icons/SPR_Icon_Gear.png", "_kind": "Icon", "_atlas": "ATL_Icons" }
   ]
 }

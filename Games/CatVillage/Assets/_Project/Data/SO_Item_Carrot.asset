@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: CatGames.CatVillage::CatGames.CatVillage.Data.ItemDefinition
   _id: Carrot
   _kind: 4
-  _icon: {fileID: 21300000, guid: df486083430ab4ffc9f1f741bc1fea41, type: 3}
+  _icon: {fileID: 21300000, guid: d4dbc835ef5c5430e90ca46e86a7f497, type: 3}
   _maxStack: 99
   _startingCount: 0
   _crop: {fileID: 0}

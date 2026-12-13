@@ -20,6 +20,7 @@
 | `make_sprites.py` | 고양이 자세 원본 전부 → 스프라이트. 고양이마다 배율 하나 (아래) |
 | `contact_sheet.py` | 여러 PNG 를 이름표 붙여 한 장에 모으는 검토용 |
 | `make_village.py` | 마을 원본 → 땅 타일·가장자리·소품·울타리 PNG, 검수 시트 (아래 "마을") |
+| `make_icons.py` | 첫날 아이콘 원본 → 128² 아이콘 PNG (아래 "아이콘") |
 
 ## 단계와 명령
 모든 명령은 이 폴더에서 돌린다. 원본은 `--out` (기본 `Art/Cats`) 아래 `<고양이>/` 에 쌓인다.
@@ -64,6 +65,16 @@ python make_village.py --sheets <검수 폴더>           # 게임용 PNG → Pa
 - **소품.** `village.props.<이름>.size` 는 게임 px (100 = 한 칸) 의 높이나 너비, `canvas` 기본 256². 발 피벗 (캔버스 아래 4 px 줄의 가운데). 나무 계절은 `seasons.<계절>.leaf` (밝음→어두움) 로 잎 색만 옮기고 겨울은 `snow` 로 윗부분을 덮는다. 닫힌 부스처럼 한 그림의 일부만 바꾸는 것은 `items.<이름>.inpaint` (`base`, `rects`, `denoise`). 소품마다 `outline_px` (게임 px 외곽선, 기본 `village.outline_px`) 와 `margin` (그림 아래 빈 줄, 기본 `post.margin`) 을 바꿀 수 있다: 들꽃은 100² 칸 한 장의 땅 장식이라 가는 선 1.2 와 여백 21 로 칸 가운데에 둔다. 계절의 `hidden` 은 그 계절에 빈 그림을 만든다 (겨울 들꽃).
 - **울타리.** 칸 경계에서 픽셀이 정확히 맞아야 해 생성하지 않고 `village.fence` 값으로 그린다. 16장 `SPR_Fence_<연결>` (N E S W 순, 없으면 `Post`). 가로대는 양옆 칸 가운데까지 넓게 그린 뒤 잘라 끝막음 선이 없다. 북쪽 연결은 위 칸 기둥의 발까지 세로 판자를 이 조각이 그린다 (남쪽 조각이 앞이므로).
 - 검수 시트: `all.png` (전부), `seams_3x3.png` (타일마다 3×3) + `seams_3x3_mix_*.png` (풀 변형 섞기), `seasons4.png`, `village_composite.png` (지도를 실제 크기로 흉내 낸 합성, 고양이 몇 마리), `village_night_approx.png` (곱하기로 흉내 낸 밤. 실제 조명은 Unity).
+
+## 아이콘 (M10b S5b)
+```bash
+python generate.py village icon_coin,icon_carrot --out ../Icons   # 원본 → Art/Icons/ (spec 의 village.items.icon_*)
+python make_icons.py                                              # → Painted/Icons/SPR_Icon_<이름>.png (128²)
+```
+- 원본을 오리고 외곽선(게임 3 px)을 둘러 112² 상자에 맞춰 128² 가운데에 둔다 (`make_village.cut_prop` 을 쓴다). 피벗은 가운데.
+- **톱니·괭이·무·낚싯대는 코드로 그린다** (생성이 세 번씩 다른 물건으로 나왔다. 버린 시드는 spec 의 `tried`). 4배로 그려 줄인다.
+- 이름은 게임의 임시 아이콘과 같다. 게임은 `PaintedIcons` 의 이름 목록에 있는 것만 새 그림으로 바꾼다. 아이콘을 더하면 `PaintedArt.json` (Icon, `ATL_Icons`)과 그 목록에 함께 넣는다.
+- 결정적: 같은 원본이면 같은 바이트.
 
 ## spec.json 의 뜻
 - `common.style / quality / negative` 프롬프트 공통 조각. 최종 프롬프트는 `태그, style, quality`.

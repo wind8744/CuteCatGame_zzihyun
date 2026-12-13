@@ -72,10 +72,11 @@ namespace CatGames.CatVillage.Editor
             };
         }
 
-        /// <summary>설정 톱니의 그림(SPR_Icon_Gear.png)을 만든다. 두 씬이 같은 그림을 쓰므로 씬 빌더가 각자 불러 같은 바이트로 다시 쓴다. 아이콘 폴더가 먼저 있어야 한다.</summary>
+        /// <summary>설정 톱니의 임시 그림(SPR_Icon_Gear.png)을 만들고 씬에 놓을 톱니(새 아이콘)를 돌려준다. 두 씬이 같은 그림을 쓰므로 씬 빌더가 각자 불러 같은 바이트로 다시 쓴다. 아이콘 폴더가 먼저 있어야 한다.</summary>
         internal static Sprite BuildGearIcon()
         {
-            return CreateSprite(GearIconPath, PaintGearIcon());
+            // 임시 그림은 그대로 다시 쓰고, 씬에는 새 톱니(M10b S5b)를 놓는다.
+            return PaintedIcons.Resolve(PaintedIcons.GearName, CreateSprite(GearIconPath, PaintGearIcon()));
         }
 
         /// <summary>설정 톱니의 그림 (16 × 16): 가운데가 뚫린 회색 톱니바퀴. 글자가 없다.</summary>
