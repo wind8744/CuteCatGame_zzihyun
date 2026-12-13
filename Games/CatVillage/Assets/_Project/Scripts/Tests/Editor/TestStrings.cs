@@ -20,7 +20,8 @@ namespace CatGames.CatVillage.Editor.Tests
 
         // 글꼴 에셋 (빌더의 PlaceholderFonts 와 같은 경로). 테스트는 빌더를 부르지 않으므로 자기 상수를 둔다.
         internal const string JuaAssetPath = "Assets/_Project/Art/Fonts/FNT_Jua_SDF.asset";
-        internal const string EnglishFontAssetPath = "Assets/_Project/Art/Fonts/FNT_LiberationSans_SDF.asset";
+        // 영어의 글꼴 표가 가리키는 에셋. UI 키트 B (M10b S5) 에서 Jua 다. 시안 A·C 면 FNT_LiberationSans_SDF.asset 으로 돌린다.
+        internal const string EnglishFontAssetPath = "Assets/_Project/Art/Fonts/FNT_Jua_SDF.asset";
         internal const string JuaFontFilePath = "Assets/_Project/Art/Fonts/FNT_Jua.ttf";
         internal const string FontKey = "font.ui";
 

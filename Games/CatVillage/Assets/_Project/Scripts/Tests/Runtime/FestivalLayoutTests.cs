@@ -97,7 +97,8 @@ namespace CatGames.CatVillage.Tests
         private const string NextSummerText = "Next fair: Summer 20";
         private const string NextAutumnText = "Next fair: Autumn 20";
         private const string NextWinterText = "Next fair: Winter 20";
-        private const string WidestNoticeText = "Snow Feast tomorrow";
+        // 영어 글꼴에 따라 다르다: LiberationSans 면 "Snow Feast tomorrow", Jua(UI 키트 시안 B) 면 이것이다.
+        private const string WidestNoticeText = "Sprout Fair tomorrow";
         private const int FairDayOfSeason = 20;
         private const int CheapCost = 8;
 

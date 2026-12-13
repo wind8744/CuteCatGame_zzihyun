@@ -182,6 +182,9 @@ namespace CatGames.CatVillage.Editor
             PlaceholderFonts.EnsureFonts();
             PlaceholderLocalization.EnsureFontTable();
 
+            // UI 키트의 틀 그림 (UiStyle.Current). 씬의 창·버튼·HUD 가 이 한 장을 가리키므로 씬보다 먼저 만든다.
+            UiKit.Build(UiStyle.Current);
+
             // 씬을 열면 그 전에 불러온 에셋 참조가 무효가 되므로, 씬 빌더는 필요한 에셋을 경로로 다시 불러온다.
             PlaceholderScenes.BuildBootScene();
             PlaceholderScenes.BuildTitleScene();

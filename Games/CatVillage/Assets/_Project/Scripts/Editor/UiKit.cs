@@ -1,0 +1,489 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Security.Cryptography;
+using System.Text;
+using UnityEditor;
+using UnityEditor.U2D.Sprites;
+using UnityEngine;
+using static CatGames.CatVillage.Editor.EditorAssetUtil;
+using Object = UnityEngine.Object;
+
+namespace CatGames.CatVillage.Editor
+{
+    /// <summary>
+    /// UI 키트의 틀 그림 (M10b S5). 창·판·버튼(켜짐·눌림·꺼짐)·HUD 알약·핫바 칸을 코드로 그린 둥근 사각형으로 만들어
+    /// 한 장(ATL_UI.png)에 붙이고 9-slice 스프라이트로 자른다. 손으로 그린 그림이 없고 값은 전부 UiStyle 에서 온다.
+    /// 한 장이라 UI 가 한 텍스처로 묶여 그려진다. 같은 스타일이면 같은 바이트다 (두 번 돌려도 같다).
+    /// </summary>
+    internal static class UiKit
+    {
+        internal const string Folder = PlaceholderWorldBuilder.ProjectRoot + "/Art/UI";
+        internal const string SheetPath = Folder + "/ATL_UI.png";
+
+        internal const string Window = "SPR_UI_Window";
+        internal const string WindowShadow = "SPR_UI_WindowShadow";
+        internal const string Plate = "SPR_UI_Plate";
+        internal const string Pill = "SPR_UI_Pill";
+        internal const string Bar = "SPR_UI_Bar";
+        internal const string Slot = "SPR_UI_Slot";
+        internal const string SlotSelected = "SPR_UI_SlotSelected";
+        internal const string PrimaryNormal = "SPR_UI_ButtonPrimary_Normal";
+        internal const string PrimaryPressed = "SPR_UI_ButtonPrimary_Pressed";
+        internal const string SecondaryNormal = "SPR_UI_ButtonSecondary_Normal";
+        internal const string SecondaryPressed = "SPR_UI_ButtonSecondary_Pressed";
+        internal const string Disabled = "SPR_UI_Button_Disabled";
+
+        // 시트의 칸 사이 여백. Bilinear 가 이웃 그림을 섞지 않게 한다.
+        private const int Gap = 4;
+
+        // 9-slice 의 가운데(늘어나는 곳)의 한 변.
+        private const int Center = 4;
+
+        // 모서리를 재는 여유 (반지름 바깥의 픽셀).
+        private const int EdgeSlack = 2;
+
+        // 안티에일리어싱의 한 축 표본 수 (4 × 4).
+        private const int Samples = 4;
+        private const int SheetWidth = 512;
+        private const int PixelsPerUnit = 100;
+
+        /// <summary>스타일대로 시트를 그려 들여온다. 씬보다 먼저 부른다.</summary>
+        internal static void Build(UiStyle style)
+        {
+            EnsureFolder(Folder);
+            List<Piece> pieces = CreatePieces(style);
+
+            // 줄 채우기: 왼쪽부터 놓고 넘치면 다음 줄. 텍스처의 아래(y=0)부터 쌓는다.
+            int x = Gap;
+            int y = Gap;
+            int rowHeight = 0;
+            var rects = new RectInt[pieces.Count];
+            for (int i = 0; i < pieces.Count; i++)
+            {
+                if (x + pieces[i].Width + Gap > SheetWidth)
+                {
+                    x = Gap;
+                    y += rowHeight + Gap;
+                    rowHeight = 0;
+                }
+
+                rects[i] = new RectInt(x, y, pieces[i].Width, pieces[i].Height);
+                x += pieces[i].Width + Gap;
+                rowHeight = Math.Max(rowHeight, pieces[i].Height);
+            }
+
+            int height = Mathf.NextPowerOfTwo(y + rowHeight + Gap);
+            var sheet = new Color32[SheetWidth * height];
+            for (int i = 0; i < pieces.Count; i++)
+            {
+                for (int py = 0; py < pieces[i].Height; py++)
+                {
+                    for (int px = 0; px < pieces[i].Width; px++)
+                    {
+                        sheet[(rects[i].y + py) * SheetWidth + rects[i].x + px] = pieces[i].Pixels[py * pieces[i].Width + px];
+                    }
+                }
+            }
+
+            WritePngIfChanged(sheet, SheetWidth, height);
+            Import(pieces, rects);
+        }
+
+        /// <summary>시트의 스프라이트 하나. 없으면 던진다 (Build 를 먼저 부른다).</summary>
+        internal static Sprite Load(string name)
+        {
+            foreach (Object asset in AssetDatabase.LoadAllAssetRepresentationsAtPath(SheetPath))
+            {
+                if (asset is Sprite sprite && sprite.name == name)
+                {
+                    return sprite;
+                }
+            }
+
+            throw new InvalidOperationException("[UiKit] 틀 그림이 없다: " + name + " (" + SheetPath + ")");
+        }
+
+        // ------------------------------------------------------------------ 조각
+
+        private static List<Piece> CreatePieces(UiStyle style)
+        {
+            var transparent = new Color32(0, 0, 0, 0);
+            return new List<Piece>
+            {
+                Frame(Window, style.WindowFill, style.Line, style.WindowLine, style.WindowRadius),
+                ShadowPiece(style),
+                Frame(Plate, style.PlateFill, style.PlateLine, style.PlateLineWidth, style.SmallRadius),
+                Frame(Pill, style.HudFill, style.Line, style.HudLine, style.SmallRadius),
+                Frame(Bar, style.BarFill, style.Line, style.HudLine, style.WindowRadius),
+                Frame(Slot, style.SlotFill, style.SlotLine, style.SlotLineWidth, style.SmallRadius),
+                Frame(SlotSelected, transparent, style.SelectedLine, style.SelectedLineWidth, style.SmallRadius),
+                Button(PrimaryNormal, style, style.Accent, style.AccentLip, style.Line, false),
+                Button(PrimaryPressed, style, style.AccentPressed, style.AccentLip, style.Line, true),
+                Button(SecondaryNormal, style, style.SecondaryFill, style.SecondaryLip, style.Line, false),
+                Button(SecondaryPressed, style, style.SecondaryPressed, style.SecondaryLip, style.Line, true),
+                Button(Disabled, style, style.DisabledFill, style.DisabledLip, style.DisabledLine, false),
+            };
+        }
+
+        // 바탕과 선이 있는 둥근 사각형. 가운데가 늘어난다.
+        private static Piece Frame(string name, Color32 fill, Color32 line, int lineWidth, int radius)
+        {
+            int border = radius + EdgeSlack;
+            int size = border * 2 + Center;
+            Color32[] pixels = RoundedRect(size, size, 0, 0, size, size, radius, lineWidth, fill, line);
+            return new Piece(name, size, size, pixels, new Vector4(border, border, border, border));
+        }
+
+        // 입술이 있는 버튼. 켜짐: 몸이 위, 아래에 입술. 눌림: 몸이 입술만큼 내려가고 입술이 없다 (위쪽이 빈다).
+        private static Piece Button(string name, UiStyle style, Color32 fill, Color32 lip, Color32 line, bool pressed)
+        {
+            int radius = style.SmallRadius;
+            int side = radius + EdgeSlack;
+            int vertical = radius + style.ButtonLip + EdgeSlack;
+            int width = side * 2 + Center;
+            int height = vertical * 2 + Center;
+            int bodyHeight = height - style.ButtonLip;
+
+            Color32[] pixels;
+            if (pressed)
+            {
+                pixels = RoundedRect(width, height, 0, 0, width, bodyHeight, radius, style.ButtonLine, fill, line);
+            }
+            else
+            {
+                pixels = RoundedRect(width, height, 0, 0, width, bodyHeight, radius, style.ButtonLine, lip, line);
+                Color32[] body = RoundedRect(
+                    width, height, 0, style.ButtonLip, width, bodyHeight, radius, style.ButtonLine, fill, line);
+                Over(body, pixels);
+            }
+
+            return new Piece(name, width, height, pixels, new Vector4(side, vertical, side, vertical));
+        }
+
+        // 창 뒤에 까는 흐린 그림자. 창과 같은 모양을 흐리게 한 것이고 사방에 흐림만큼의 여백이 있다 (창보다 그만큼 크게 놓는다).
+        private static Piece ShadowPiece(UiStyle style)
+        {
+            int margin = ShadowMargin(style);
+            int radius = style.WindowRadius;
+            int border = margin + radius + EdgeSlack;
+            int size = border * 2 + Center;
+            var mask = new float[size * size];
+            float half = (size - margin * 2) * 0.5f;
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    mask[y * size + x] = Coverage(x, y, size * 0.5f, size * 0.5f, half, half, radius, 0f);
+                }
+            }
+
+            if (style.ShadowBlur > 0)
+            {
+                mask = Blur(mask, size, size, style.ShadowBlur * 0.5f);
+            }
+
+            var pixels = new Color32[size * size];
+            Color32 color = style.Shadow;
+            for (int i = 0; i < pixels.Length; i++)
+            {
+                pixels[i] = new Color32(color.r, color.g, color.b, (byte)Mathf.RoundToInt(color.a * mask[i]));
+            }
+
+            return new Piece(WindowShadow, size, size, pixels, new Vector4(border, border, border, border));
+        }
+
+        /// <summary>그림자 그림이 창보다 사방으로 큰 정도 (캔버스 단위).</summary>
+        internal static int ShadowMargin(UiStyle style)
+        {
+            return style.ShadowBlur * 2;
+        }
+
+        // ------------------------------------------------------------------ 그리기
+
+        // (left, bottom) 에서 w × h 인 둥근 사각형을 그린 캔버스. 선은 안쪽으로 lineWidth.
+        private static Color32[] RoundedRect(
+            int canvasWidth, int canvasHeight, int left, int bottom, int w, int h, int radius, int lineWidth,
+            Color32 fill, Color32 line)
+        {
+            var pixels = new Color32[canvasWidth * canvasHeight];
+            float cx = left + w * 0.5f;
+            float cy = bottom + h * 0.5f;
+            float hx = w * 0.5f;
+            float hy = h * 0.5f;
+            for (int y = 0; y < canvasHeight; y++)
+            {
+                for (int x = 0; x < canvasWidth; x++)
+                {
+                    float outer = Coverage(x, y, cx, cy, hx, hy, radius, 0f);
+                    if (outer <= 0f)
+                    {
+                        continue;
+                    }
+
+                    float inner = Coverage(x, y, cx, cy, hx, hy, radius, lineWidth);
+                    float fillAlpha = fill.a / 255f * inner;
+                    float lineAlpha = line.a / 255f * (outer - inner);
+                    float alpha = fillAlpha + lineAlpha;
+                    if (alpha <= 0f)
+                    {
+                        continue;
+                    }
+
+                    pixels[y * canvasWidth + x] = new Color32(
+                        Mix(fill.r, fillAlpha, line.r, lineAlpha, alpha),
+                        Mix(fill.g, fillAlpha, line.g, lineAlpha, alpha),
+                        Mix(fill.b, fillAlpha, line.b, lineAlpha, alpha),
+                        (byte)Mathf.RoundToInt(Mathf.Clamp01(alpha) * 255f));
+                }
+            }
+
+            return pixels;
+        }
+
+        private static byte Mix(byte a, float aWeight, byte b, float bWeight, float total)
+        {
+            return (byte)Mathf.RoundToInt((a * aWeight + b * bWeight) / total);
+        }
+
+        // 픽셀 (x, y) 가 둥근 사각형(가운데 cx, cy / 반 크기 hx, hy / 반지름 r)을 안쪽으로 inset 만큼 줄인 것에 덮이는 비율.
+        private static float Coverage(int x, int y, float cx, float cy, float hx, float hy, float r, float inset)
+        {
+            float ihx = hx - inset;
+            float ihy = hy - inset;
+            float ir = Mathf.Max(0f, r - inset);
+            if (ihx <= 0f || ihy <= 0f)
+            {
+                return 0f;
+            }
+
+            int hits = 0;
+            for (int sy = 0; sy < Samples; sy++)
+            {
+                for (int sx = 0; sx < Samples; sx++)
+                {
+                    float px = x + (sx + 0.5f) / Samples - cx;
+                    float py = y + (sy + 0.5f) / Samples - cy;
+                    float qx = Mathf.Abs(px) - (ihx - ir);
+                    float qy = Mathf.Abs(py) - (ihy - ir);
+                    float outside = new Vector2(Mathf.Max(qx, 0f), Mathf.Max(qy, 0f)).magnitude;
+                    float distance = outside + Mathf.Min(Mathf.Max(qx, qy), 0f) - ir;
+                    if (distance <= 0f)
+                    {
+                        hits++;
+                    }
+                }
+            }
+
+            return hits / (float)(Samples * Samples);
+        }
+
+        // 위(top)를 아래(bottom) 위에 얹는다 (알파 합성). bottom 을 고친다.
+        private static void Over(Color32[] top, Color32[] bottom)
+        {
+            for (int i = 0; i < top.Length; i++)
+            {
+                float ta = top[i].a / 255f;
+                if (ta <= 0f)
+                {
+                    continue;
+                }
+
+                float ba = bottom[i].a / 255f * (1f - ta);
+                float alpha = ta + ba;
+                bottom[i] = new Color32(
+                    Mix(top[i].r, ta, bottom[i].r, ba, alpha),
+                    Mix(top[i].g, ta, bottom[i].g, ba, alpha),
+                    Mix(top[i].b, ta, bottom[i].b, ba, alpha),
+                    (byte)Mathf.RoundToInt(alpha * 255f));
+            }
+        }
+
+        // 가우스 흐림 (가로, 세로 따로). 가장자리 밖은 0 이다.
+        private static float[] Blur(float[] source, int width, int height, float sigma)
+        {
+            int radius = Mathf.CeilToInt(sigma * 3f);
+            var kernel = new float[radius * 2 + 1];
+            float sum = 0f;
+            for (int i = -radius; i <= radius; i++)
+            {
+                kernel[i + radius] = Mathf.Exp(-(i * i) / (2f * sigma * sigma));
+                sum += kernel[i + radius];
+            }
+
+            for (int i = 0; i < kernel.Length; i++)
+            {
+                kernel[i] /= sum;
+            }
+
+            var horizontal = new float[source.Length];
+            for (int y = 0; y < height; y++)
+            {
+                for (int x = 0; x < width; x++)
+                {
+                    float value = 0f;
+                    for (int k = -radius; k <= radius; k++)
+                    {
+                        int sx = x + k;
+                        if (sx >= 0 && sx < width)
+                        {
+                            value += source[y * width + sx] * kernel[k + radius];
+                        }
+                    }
+
+                    horizontal[y * width + x] = value;
+                }
+            }
+
+            var result = new float[source.Length];
+            for (int y = 0; y < height; y++)
+            {
+                for (int x = 0; x < width; x++)
+                {
+                    float value = 0f;
+                    for (int k = -radius; k <= radius; k++)
+                    {
+                        int sy = y + k;
+                        if (sy >= 0 && sy < height)
+                        {
+                            value += horizontal[sy * width + x] * kernel[k + radius];
+                        }
+                    }
+
+                    result[y * width + x] = value;
+                }
+            }
+
+            return result;
+        }
+
+        // ------------------------------------------------------------------ 파일과 들여오기
+
+        private static void WritePngIfChanged(Color32[] pixels, int width, int height)
+        {
+            var texture = new Texture2D(width, height, TextureFormat.RGBA32, false);
+            try
+            {
+                texture.SetPixels32(pixels);
+                texture.Apply();
+                byte[] bytes = texture.EncodeToPNG();
+                if (File.Exists(SheetPath) && SameBytes(File.ReadAllBytes(SheetPath), bytes))
+                {
+                    return;
+                }
+
+                File.WriteAllBytes(SheetPath, bytes);
+            }
+            finally
+            {
+                Object.DestroyImmediate(texture);
+            }
+        }
+
+        private static bool SameBytes(byte[] a, byte[] b)
+        {
+            if (a.Length != b.Length)
+            {
+                return false;
+            }
+
+            for (int i = 0; i < a.Length; i++)
+            {
+                if (a[i] != b[i])
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        private static void Import(List<Piece> pieces, RectInt[] rects)
+        {
+            AssetDatabase.ImportAsset(SheetPath, ImportAssetOptions.ForceUpdate);
+            var importer = (TextureImporter)AssetImporter.GetAtPath(SheetPath);
+
+            // 틀은 작은 한 장이라 압축하지 않는다 (선과 둥근 모서리가 블록 압축에 번진다).
+            importer.textureType = TextureImporterType.Sprite;
+            importer.spriteImportMode = SpriteImportMode.Multiple;
+            importer.spritePixelsPerUnit = PixelsPerUnit;
+            importer.filterMode = FilterMode.Bilinear;
+            importer.mipmapEnabled = false;
+            importer.wrapMode = TextureWrapMode.Clamp;
+            importer.alphaIsTransparency = true;
+            importer.sRGBTexture = true;
+            importer.isReadable = false;
+            importer.textureCompression = TextureImporterCompression.Uncompressed;
+            var settings = new TextureImporterSettings();
+            importer.ReadTextureSettings(settings);
+            settings.spriteMeshType = SpriteMeshType.FullRect;
+            settings.spriteGenerateFallbackPhysicsShape = false;
+            importer.SetTextureSettings(settings);
+            importer.SaveAndReimport();
+
+            var factory = new SpriteDataProviderFactories();
+            factory.Init();
+            ISpriteEditorDataProvider provider = factory.GetSpriteEditorDataProviderFromObject(importer);
+            provider.InitSpriteEditorDataProvider();
+
+            var spriteRects = new SpriteRect[pieces.Count];
+            var pairs = new List<SpriteNameFileIdPair>();
+            for (int i = 0; i < pieces.Count; i++)
+            {
+                // 스프라이트의 id 를 이름에서 정한다. 다시 만들어도 같은 id 라 씬의 참조가 그대로다.
+                GUID id = StableId(pieces[i].Name);
+                spriteRects[i] = new SpriteRect
+                {
+                    name = pieces[i].Name,
+                    spriteID = id,
+                    rect = new Rect(rects[i].x, rects[i].y, rects[i].width, rects[i].height),
+                    alignment = SpriteAlignment.Center,
+                    pivot = new Vector2(0.5f, 0.5f),
+                    border = pieces[i].Border,
+                };
+                pairs.Add(new SpriteNameFileIdPair(pieces[i].Name, id));
+            }
+
+            provider.SetSpriteRects(spriteRects);
+            var names = provider.GetDataProvider<ISpriteNameFileIdDataProvider>();
+            names?.SetNameFileIdPairs(pairs);
+            provider.Apply();
+            importer.SaveAndReimport();
+        }
+
+        private static GUID StableId(string name)
+        {
+            using (MD5 md5 = MD5.Create())
+            {
+                byte[] hash = md5.ComputeHash(Encoding.UTF8.GetBytes(name));
+                var hex = new StringBuilder(hash.Length * 2);
+                foreach (byte value in hash)
+                {
+                    hex.Append(value.ToString("x2"));
+                }
+
+                return new GUID(hex.ToString());
+            }
+        }
+
+        private readonly struct Piece
+        {
+            internal Piece(string name, int width, int height, Color32[] pixels, Vector4 border)
+            {
+                Name = name;
+                Width = width;
+                Height = height;
+                Pixels = pixels;
+                Border = border;
+            }
+
+            internal string Name { get; }
+            internal int Width { get; }
+            internal int Height { get; }
+            internal Color32[] Pixels { get; }
+
+            // 9-slice 의 왼, 아래, 오른, 위 (Unity 의 순서).
+            internal Vector4 Border { get; }
+        }
+    }
+}

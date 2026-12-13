@@ -359,7 +359,7 @@ namespace CatGames.CatVillage.Tests
             PlayModeTestHelpers.Click(FindTitleRoot(), NewGameButtonName);
             yield return PlayModeTestHelpers.WaitUntil(() => confirm.IsOpen, "새 게임 확인 패널이 뜸");
             PlayModeTestHelpers.Click(confirm, PrimaryButtonName);
-            yield return PlayModeTestHelpers.WaitForActiveScene(SceneNames.Game);
+            yield return PlayModeTestHelpers.PickFurAndWaitForGame();
             yield return BindGame();
             yield return PlayModeTestHelpers.WaitForRealSeconds(NothingHappensSeconds);
 

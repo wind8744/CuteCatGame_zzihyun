@@ -68,7 +68,6 @@ namespace CatGames.CatVillage.Tests
         private const string KoreanGameTitle = "고양이 마을";
         private const string KoreanConfirmNew = "새 게임을 시작할까요?";
         private const string JuaFontName = "FNT_Jua_SDF";
-        private const string LiberationFontName = "FNT_LiberationSans_SDF";
 
         // 저장된 설정 섹션과 게임 저장의 모양.
         private const string KoreanSettingsJson = "{\"_language\":\"ko\"}";
@@ -77,10 +76,11 @@ namespace CatGames.CatVillage.Tests
         private const string SettingsSectionIdText = "\"_id\":\"settings\"";
         private const int GameSectionCount = 17;
 
-        // 고른 칸의 색 (민트).
-        private const byte PickedRed = 184;
-        private const byte PickedGreen = 230;
-        private const byte PickedBlue = 196;
+        // 고른 칸에 곱하는 색 (UI 키트, M10b S5): 보조 버튼의 바탕(255, 252, 244)이 강조색(150, 214, 186)이 되는 비율 (UiStyle.SelectedTint).
+        private const float PickedRed = 150f / 255f;
+        private const float PickedGreen = 214f / 252f;
+        private const float PickedBlue = 186f / 244f;
+        private const float PickedTolerance = 0.01f;
 
         // 새 게임의 첫 시각과 심어 두는 저장 (3일째 10:15).
         private const int FirstDay = 1;
@@ -404,7 +404,7 @@ namespace CatGames.CatVillage.Tests
             yield return PlayModeTestHelpers.WaitUntil(() => confirm.IsOpen, "새 게임 확인 패널이 뜸");
             Assert.AreEqual(KoreanConfirmNew, confirm.BodyText);
             PlayModeTestHelpers.Click(confirm, PrimaryButtonName);
-            yield return PlayModeTestHelpers.WaitForActiveScene(SceneNames.Game);
+            yield return PlayModeTestHelpers.PickFurAndWaitForGame();
             yield return BindGame();
 
             // 새 게임은 게임 저장만 비운다. 고른 언어는 다른 파일이라 그대로다.
@@ -688,8 +688,9 @@ namespace CatGames.CatVillage.Tests
         // 그 칸이 고른 색이다.
         private static bool IsPicked(SettingsPanel panel, int index)
         {
-            Color32 color = LanguageButtonOf(panel, index).targetGraphic.color;
-            return color.r == PickedRed && color.g == PickedGreen && color.b == PickedBlue;
+            Color color = LanguageButtonOf(panel, index).targetGraphic.color;
+            return Mathf.Abs(color.r - PickedRed) < PickedTolerance && Mathf.Abs(color.g - PickedGreen) < PickedTolerance
+                && Mathf.Abs(color.b - PickedBlue) < PickedTolerance;
         }
 
         // 두 언어 버튼은 어느 언어에서도 자기 언어의 이름과 자기 언어의 글꼴이다.
@@ -698,7 +699,7 @@ namespace CatGames.CatVillage.Tests
             TMP_Text english = LabelOf(panel, LanguageButtonPathPrefix + EnglishIndex + ButtonLabelSuffix);
             TMP_Text korean = LabelOf(panel, LanguageButtonPathPrefix + KoreanIndex + ButtonLabelSuffix);
             Assert.AreEqual(EnglishName, english.text, "영어 버튼의 글자 (현재 언어 " + CurrentCode() + ")");
-            Assert.AreEqual(LiberationFontName, english.font.name, "영어 버튼의 글꼴 (현재 언어 " + CurrentCode() + ")");
+            Assert.AreEqual(PlayModeTestHelpers.EnglishFontName, english.font.name, "영어 버튼의 글꼴 (현재 언어 " + CurrentCode() + ")");
             Assert.AreEqual(KoreanName, korean.text, "한국어 버튼의 글자 (현재 언어 " + CurrentCode() + ")");
             Assert.AreEqual(JuaFontName, korean.font.name, "한국어 버튼의 글꼴 (현재 언어 " + CurrentCode() + ")");
         }

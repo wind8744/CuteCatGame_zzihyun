@@ -30,6 +30,8 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string ItemNamePrefix = "name.item.";
         private const string PetNamePrefix = "name.pet.";
         private const string CatNamePrefix = "name.cat.";
+        private const string FurNamePrefix = "name.fur.";
+        private const string FurSettingsAssetPath = DataFolder + "/SO_PlayerFurSettings_Main.asset";
         private const string NoticePrefix = "notice.";
         private const string SummaryLinePrefix = "summary.line.";
         private const int SummaryLineCount = 12;
@@ -39,7 +41,7 @@ namespace CatGames.CatVillage.Editor.Tests
         private const int ExpectedDialogueCount = 15;
         private const string KeyPattern = @"^[a-z][A-Za-z0-9]*(\.[A-Za-z0-9]+)+$";
         private const string FamilyPattern =
-            @"^(name\.(item|pet|cat)\.[A-Za-z]+|dialogue\.[A-Z][A-Za-z]+(\.gift)?\.\d+|almanac\.tab\.\d+|work\.job\.[A-Za-z]+)$";
+            @"^(name\.(item|pet|cat|fur)\.[A-Za-z]+|dialogue\.[A-Z][A-Za-z]+(\.gift)?\.\d+|almanac\.tab\.\d+|work\.job\.[A-Za-z]+)$";
         private const string PlaceholderPattern = @"\{\d+\}";
         private const string RosterFolder = "Packages/com.catgames.cats/Runtime/Roster";
         private const string LatinPattern = "[A-Za-z]";
@@ -178,6 +180,24 @@ namespace CatGames.CatVillage.Editor.Tests
             {
                 Assert.IsTrue(english.TryGetValue(TextKeys.CatName(id), out string text), "이름이 없다: " + id);
                 Assert.AreEqual(id, text, "주민의 영어 이름은 id 다");
+            }
+        }
+
+        [Test]
+        public void FurNames_InEveryLocale_CoverEveryFurAndOnlyThose()
+        {
+            var settings = AssetDatabase.LoadAssetAtPath<PlayerFurSettings>(FurSettingsAssetPath);
+            Assert.IsNotNull(settings, "털 설정이 없다: " + FurSettingsAssetPath);
+            foreach (string code in TestStrings.LocaleCodes())
+            {
+                Dictionary<string, string> texts = TestStrings.Texts(code);
+                Assert.AreEqual(settings.Count, CountKeys(texts, FurNamePrefix), code + ": 털의 수와 이름 키의 수가 다르다");
+                for (int i = 0; i < settings.Count; i++)
+                {
+                    string id = settings.GetFurId(i);
+                    Assert.IsTrue(texts.TryGetValue(TextKeys.FurName(id), out string text), code + ": 털의 이름이 없다: " + id);
+                    Assert.IsFalse(string.IsNullOrWhiteSpace(text), code + ": 털의 이름이 비었다: " + id);
+                }
             }
         }
 

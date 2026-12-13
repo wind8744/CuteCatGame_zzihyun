@@ -14,11 +14,13 @@ namespace CatGames.CatVillage.Core
         public const string CommonNo = "common.no";
         public const string CommonClose = "common.close";
         public const string CommonBuy = "common.buy";
+        public const string CommonBack = "common.back";
         public const string TitleGame = "title.game";
         public const string TitleContinue = "title.continue";
         public const string TitleStart = "title.start";
         public const string TitleNewGame = "title.newGame";
         public const string TitleConfirmNew = "title.confirmNew";
+        public const string FurTitle = "fur.title";
         public const string SleepConfirm = "sleep.confirm";
         public const string SummaryHint = "summary.hint";
         public const string ShopTitle = "shop.title";
@@ -133,6 +135,7 @@ namespace CatGames.CatVillage.Core
         private const string ItemNamePrefix = "name.item.";
         private const string PetNamePrefix = "name.pet.";
         private const string CatNamePrefix = "name.cat.";
+        private const string FurNamePrefix = "name.fur.";
         private const string AlmanacTabPrefix = "almanac.tab.";
         private const string WorkJobPrefix = "work.job.";
         private const string DialoguePrefix = "dialogue.";
@@ -212,6 +215,12 @@ namespace CatGames.CatVillage.Core
         public static string CatName(string residentId)
         {
             return CatNamePrefix + RequireId(residentId);
+        }
+
+        /// <summary>주인공의 털 이름 키 (새 게임의 털 고르기). furId 는 털 후보의 id 다.</summary>
+        public static string FurName(string furId)
+        {
+            return FurNamePrefix + RequireId(furId);
         }
 
         /// <summary>도감 탭의 키. categoryIndex 는 도감 설정의 분류 순서다.</summary>

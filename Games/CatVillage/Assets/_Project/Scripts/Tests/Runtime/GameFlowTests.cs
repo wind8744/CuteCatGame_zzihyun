@@ -32,6 +32,13 @@ namespace CatGames.CatVillage.Tests
         private const string ClockSectionId = "clock";
         private const string WorldSectionId = "world";
         private const string BackupSuffix = ".bak";
+        private const string FurSectionId = "fur";
+        private const string PickedCardName = "Card1";
+        private const string PickerConfirmName = "ConfirmButton";
+        private const string PickerBackName = "BackButton";
+        private const int PickedCard = 1;
+        private const string SavedFurId = "GreyTabby";
+        private const string SavedFurJson = "{\"_furId\":\"GreyTabby\"}";
 
         // 심어 두는 세이브: 3일째 10:15, 농장의 집 문 앞.
         private const int SavedDay = 3;
@@ -67,7 +74,7 @@ namespace CatGames.CatVillage.Tests
             Assert.IsNotNull(startButton, "타이틀 씬에 시작 버튼이 없다");
 
             startButton.onClick.Invoke();
-            yield return PlayModeTestHelpers.WaitForActiveScene(SceneNames.Game);
+            yield return PlayModeTestHelpers.PickFurAndWaitForGame();
 
             Assert.AreEqual(SceneNames.Game, SceneManager.GetActiveScene().name);
             Assert.IsNotNull(Object.FindAnyObjectByType<WorldController>(), "게임 씬에 WorldController 가 없다");
@@ -128,7 +135,7 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(NewGameQuestion, confirm.BodyText);
 
             PlayModeTestHelpers.Click(confirm, PrimaryButtonName);
-            yield return PlayModeTestHelpers.WaitForActiveScene(SceneNames.Game);
+            yield return PlayModeTestHelpers.PickFurAndWaitForGame();
             yield return BindGame();
 
             // 다시 묻지 않고 첫날 아침, 시작 지역의 시작 지점이다.
@@ -178,7 +185,7 @@ namespace CatGames.CatVillage.Tests
             PlayModeTestHelpers.Click(FindTitleRoot(), NewGameButtonName);
             yield return PlayModeTestHelpers.WaitUntil(() => confirm.IsOpen, "새 게임 확인 패널이 뜸");
             PlayModeTestHelpers.Click(confirm, PrimaryButtonName);
-            yield return PlayModeTestHelpers.WaitForActiveScene(SceneNames.Game);
+            yield return PlayModeTestHelpers.PickFurAndWaitForGame();
             yield return BindGame();
 
             // 새 게임을 고르고 Game 씬이 뜬 것만으로는 디스크의 이전 저장을 건드리지 않는다.
@@ -191,6 +198,83 @@ namespace CatGames.CatVillage.Tests
             // 첫 저장이 이전 파일을 백업으로 밀어 낸다.
             Assert.AreEqual(original, File.ReadAllText(path + BackupSuffix), "이전 저장이 백업으로 남지 않았다");
             StringAssert.Contains("\"_day\":1", PlayModeTestHelpers.ReadSection(SaveDirectory, ClockSectionId));
+        }
+
+        [UnityTest]
+        public IEnumerator Title_NewGameFurPicked_StartsWithThatFurAndSavesIt()
+        {
+            FreezeTime();
+            yield return PlayModeTestHelpers.LoadScene(SceneNames.Title);
+            FurPickerPanel picker = PlayModeTestHelpers.FindFurPicker();
+
+            // 저장이 없으면 확인 없이 바로 털 고르기가 뜬다. 처음 고른 칸은 기본 털(첫 후보)이다.
+            PlayModeTestHelpers.Click(FindTitleRoot(), NewGameButtonName);
+            yield return PlayModeTestHelpers.WaitUntil(() => picker.IsOpen, "털 고르기가 뜸");
+            Assert.AreEqual(0, picker.SelectedIndex, "처음 고른 칸이 기본 털이 아니다");
+            Assert.AreEqual(SceneNames.Title, SceneManager.GetActiveScene().name, "고르기 전에 씬이 넘어갔다");
+
+            // 둘째 카드를 눌러 고르고 Start 를 누른다.
+            PlayModeTestHelpers.Click(picker, PickedCardName);
+            Assert.AreEqual(PickedCard, picker.SelectedIndex, "카드를 눌렀는데 고른 칸이 바뀌지 않았다");
+            PlayModeTestHelpers.Click(picker, PickerConfirmName);
+            yield return PlayModeTestHelpers.WaitForActiveScene(SceneNames.Game);
+            yield return BindGame();
+
+            PlayerFurController fur = Object.FindAnyObjectByType<PlayerFurController>();
+            Assert.IsNotNull(fur, "게임 씬에 PlayerFurController 가 없다");
+            string expected = fur.Settings.GetFurId(PickedCard);
+            Assert.AreEqual(expected, fur.FurId, "고른 털로 시작하지 않았다");
+            Assert.IsFalse(Services.IsRegistered<NewGameChoice>(), "새 게임의 고르기가 쓰인 뒤에도 남아 있다");
+
+            AutoSave autoSave = Object.FindAnyObjectByType<AutoSave>();
+            Assert.IsTrue(autoSave.SaveNow(), "첫 저장이 쓰이지 않았다");
+            StringAssert.Contains(expected, PlayModeTestHelpers.ReadSection(SaveDirectory, FurSectionId), "저장에 고른 털이 없다");
+        }
+
+        [UnityTest]
+        public IEnumerator Title_FurPickerBack_StaysOnTitleAndKeepsSave()
+        {
+            SeedClockAndWorldSave();
+            yield return PlayModeTestHelpers.LoadScene(SceneNames.Title);
+            ModalPanel confirm = PlayModeTestHelpers.FindPanel(TitleCanvasName, NewGameConfirmName);
+            FurPickerPanel picker = PlayModeTestHelpers.FindFurPicker();
+
+            PlayModeTestHelpers.Click(FindTitleRoot(), NewGameButtonName);
+            yield return PlayModeTestHelpers.WaitUntil(() => confirm.IsOpen, "새 게임 확인 패널이 뜸");
+            PlayModeTestHelpers.Click(confirm, PrimaryButtonName);
+            yield return PlayModeTestHelpers.WaitUntil(() => picker.IsOpen, "털 고르기가 뜸");
+
+            // Back 은 고르기를 그만둔다: 타이틀에 남고 저장은 그대로다.
+            PlayModeTestHelpers.Click(picker, PickerBackName);
+            yield return PlayModeTestHelpers.WaitUntil(() => !picker.IsOpen, "Back 으로 털 고르기가 닫힘");
+            yield return PlayModeTestHelpers.WaitForRealSeconds(StaySeconds);
+            Assert.AreEqual(SceneNames.Title, SceneManager.GetActiveScene().name);
+            Assert.IsFalse(Services.Get<ISceneFlow>().IsLoading, "Back 을 눌렀는데 씬을 불러오기 시작했다");
+            Assert.IsTrue(Services.Get<SaveSystem>().HasSave, "Back 을 눌렀는데 저장이 비워졌다");
+            Assert.IsFalse(Services.IsRegistered<NewGameChoice>(), "Back 을 눌렀는데 새 게임의 고르기가 남았다");
+        }
+
+        [UnityTest]
+        public IEnumerator Title_ContinueWithSavedFur_SkipsPickerAndKeepsFur()
+        {
+            FreezeTime();
+            PlayModeTestHelpers.WriteSave(
+                SaveDirectory,
+                Now,
+                ClockSectionId,
+                PlayModeTestHelpers.ClockJson(SavedDay, SavedMinute),
+                FurSectionId,
+                SavedFurJson);
+            RestartSaveSystem();
+            yield return PlayModeTestHelpers.LoadScene(SceneNames.Title);
+            FurPickerPanel picker = PlayModeTestHelpers.FindFurPicker();
+
+            PlayModeTestHelpers.Click(FindTitleRoot(), ContinueButtonName);
+            Assert.IsFalse(picker.IsOpen, "이어 하기인데 털 고르기가 떴다");
+            yield return PlayModeTestHelpers.WaitForActiveScene(SceneNames.Game);
+            yield return BindGame();
+
+            Assert.AreEqual(SavedFurId, Object.FindAnyObjectByType<PlayerFurController>().FurId, "저장된 털이 아니다");
         }
 
         [UnityTest]

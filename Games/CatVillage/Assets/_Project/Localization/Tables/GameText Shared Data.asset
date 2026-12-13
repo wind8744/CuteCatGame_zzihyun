@@ -971,6 +971,26 @@ MonoBehaviour:
     m_Key: name.pet.Otter
     m_Metadata:
       m_Items: []
+  - m_Id: 1524045777461248
+    m_Key: common.back
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1524045785849856
+    m_Key: fur.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1524045785849857
+    m_Key: name.fur.CheeseTabby
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1524045785849858
+    m_Key: name.fur.Tuxedo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1524045785849859
+    m_Key: name.fur.GreyTabby
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

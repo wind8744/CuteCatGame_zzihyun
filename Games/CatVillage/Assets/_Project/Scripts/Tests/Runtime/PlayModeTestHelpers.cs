@@ -11,6 +11,7 @@ using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+using CatGames.CatVillage.Core;
 using CatGames.CatVillage.Gameplay;
 using CatGames.CatVillage.UI;
 using CatGames.Core;
@@ -27,6 +28,12 @@ namespace CatGames.CatVillage.Tests
     {
         public const float TimeoutSeconds = 15f;
         public const string CaptureDirectoryVariable = "CATVILLAGE_CAPTURE_DIR";
+
+        /// <summary>
+        /// 영어의 글꼴 에셋 이름. UI 키트 B (M10b S5) 에서 영어도 한국어와 같은 Jua 다.
+        /// 시안 A·C 로 바꾸면 "FNT_LiberationSans_SDF" 로 돌린다 (빌더의 UiStyle.EnglishFontAssetPath 와 짝).
+        /// </summary>
+        public const string EnglishFontName = "FNT_Jua_SDF";
 
         public const int CaptureWidth = 1334;
         public const int CaptureHeight = 750;
@@ -333,6 +340,32 @@ namespace CatGames.CatVillage.Tests
         public static IEnumerator WaitForActiveScene(string sceneName)
         {
             return WaitUntil(() => SceneManager.GetActiveScene().name == sceneName, "활성 씬이 " + sceneName);
+        }
+
+        /// <summary>타이틀의 털 고르기 패널의 이름 (UI_TitleScreen 의 자식).</summary>
+        public const string FurPickerName = "UI_FurPicker";
+
+        /// <summary>
+        /// 새 게임을 누른 뒤 (확인 창이 있으면 답한 뒤) 털 고르기가 뜨기를 기다려 기본 털 그대로 Start 를 누르고, Game 이 활성 씬이 될 때까지 기다린다.
+        /// </summary>
+        public static IEnumerator PickFurAndWaitForGame()
+        {
+            FurPickerPanel picker = FindFurPicker();
+            yield return WaitUntil(() => picker.IsOpen, "털 고르기가 뜸");
+            Click(picker, "ConfirmButton");
+            yield return WaitForActiveScene(SceneNames.Game);
+        }
+
+        /// <summary>타이틀의 털 고르기 패널 (꺼져 있어도 찾는다).</summary>
+        public static FurPickerPanel FindFurPicker()
+        {
+            foreach (FurPickerPanel picker in Object.FindObjectsByType<FurPickerPanel>(FindObjectsInactive.Include))
+            {
+                return picker;
+            }
+
+            Assert.Fail("타이틀에 털 고르기가 없다: " + FurPickerName);
+            return null;
         }
 
         /// <summary>배속과 무관한 실제 시간만큼 프레임을 넘긴다. "일어나지 않는다"를 볼 때만 쓴다.</summary>
@@ -1210,6 +1243,51 @@ namespace CatGames.CatVillage.Tests
             }
 
             follow.SnapToTarget();
+            Object.Destroy(texture);
+            renderTexture.Release();
+            Object.Destroy(renderTexture);
+        }
+
+        /// <summary>
+        /// 카메라 추적이 없는 씬(타이틀)을 찍는다. Capture 와 같게 루트 캔버스를 찍는 동안만 카메라 공간으로 바꿔 한 번 그린다.
+        /// </summary>
+        public static void CaptureTitle(string path)
+        {
+            Camera camera = Camera.main;
+            Assert.IsNotNull(camera, "타이틀에 메인 카메라가 없다");
+
+            var renderTexture = new RenderTexture(CaptureWidth, CaptureHeight, 24);
+            RenderTexture previousActive = RenderTexture.active;
+            var changed = new List<Canvas>();
+            foreach (Canvas canvas in Object.FindObjectsByType<Canvas>())
+            {
+                if (canvas.isRootCanvas && canvas.renderMode == RenderMode.ScreenSpaceOverlay)
+                {
+                    canvas.renderMode = RenderMode.ScreenSpaceCamera;
+                    canvas.worldCamera = camera;
+                    canvas.planeDistance = CaptureCanvasDistance;
+                    changed.Add(canvas);
+                }
+            }
+
+            camera.targetTexture = renderTexture;
+            Canvas.ForceUpdateCanvases();
+            camera.Render();
+
+            RenderTexture.active = renderTexture;
+            var texture = new Texture2D(CaptureWidth, CaptureHeight, TextureFormat.RGB24, false);
+            texture.ReadPixels(new Rect(0, 0, CaptureWidth, CaptureHeight), 0, 0);
+            texture.Apply();
+            File.WriteAllBytes(path, texture.EncodeToPNG());
+
+            RenderTexture.active = previousActive;
+            camera.targetTexture = null;
+            for (int i = 0; i < changed.Count; i++)
+            {
+                changed[i].renderMode = RenderMode.ScreenSpaceOverlay;
+                changed[i].worldCamera = null;
+            }
+
             Object.Destroy(texture);
             renderTexture.Release();
             Object.Destroy(renderTexture);

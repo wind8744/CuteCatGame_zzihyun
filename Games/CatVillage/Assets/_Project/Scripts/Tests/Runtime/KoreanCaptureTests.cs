@@ -41,9 +41,6 @@ namespace CatGames.CatVillage.Tests
         private const int SoilLeftX = 5;
         private const int SoilY = 11;
 
-        // 타이틀 씬에는 CameraFollow 가 없어 PlayModeTestHelpers.Capture 를 쓸 수 없다. 같은 방식으로 직접 찍는다.
-        private const float CaptureCanvasDistance = 1f;
-
         private const string TitleFileName = "m10a-ko-title.png";
         private const string FarmFileName = "m10a-ko-farm-hud-notice.png";
         private const string SettingsFileName = "m10a-ko-settings.png";
@@ -205,50 +202,11 @@ namespace CatGames.CatVillage.Tests
             Assert.IsTrue(File.Exists(path), "캡처 파일이 없다: " + path);
         }
 
-        // 타이틀은 카메라 추적이 없다. PlayModeTestHelpers.Capture 와 같게 루트 캔버스를 카메라 공간으로 바꿔 한 번 그린다.
+        // 타이틀은 카메라 추적이 없다. PlayModeTestHelpers.CaptureTitle 이 루트 캔버스를 카메라 공간으로 바꿔 한 번 그린다.
         private static void SaveTitleShot(string directory, string fileName)
         {
             string path = Path.Combine(directory, fileName);
-            Camera camera = Camera.main;
-            Assert.IsNotNull(camera, "타이틀에 메인 카메라가 없다");
-
-            int width = PlayModeTestHelpers.CaptureWidth;
-            int height = PlayModeTestHelpers.CaptureHeight;
-            var renderTexture = new RenderTexture(width, height, 24);
-            RenderTexture previousActive = RenderTexture.active;
-            var changed = new List<Canvas>();
-            foreach (Canvas canvas in UnityEngine.Object.FindObjectsByType<Canvas>())
-            {
-                if (canvas.isRootCanvas && canvas.renderMode == RenderMode.ScreenSpaceOverlay)
-                {
-                    canvas.renderMode = RenderMode.ScreenSpaceCamera;
-                    canvas.worldCamera = camera;
-                    canvas.planeDistance = CaptureCanvasDistance;
-                    changed.Add(canvas);
-                }
-            }
-
-            camera.targetTexture = renderTexture;
-            Canvas.ForceUpdateCanvases();
-            camera.Render();
-
-            RenderTexture.active = renderTexture;
-            var texture = new Texture2D(width, height, TextureFormat.RGB24, false);
-            texture.ReadPixels(new Rect(0, 0, width, height), 0, 0);
-            texture.Apply();
-            File.WriteAllBytes(path, texture.EncodeToPNG());
-
-            RenderTexture.active = previousActive;
-            camera.targetTexture = null;
-            for (int i = 0; i < changed.Count; i++)
-            {
-                changed[i].renderMode = RenderMode.ScreenSpaceOverlay;
-                changed[i].worldCamera = null;
-            }
-
-            UnityEngine.Object.Destroy(texture);
-            renderTexture.Release();
-            UnityEngine.Object.Destroy(renderTexture);
+            PlayModeTestHelpers.CaptureTitle(path);
             Assert.IsTrue(File.Exists(path), "캡처 파일이 없다: " + path);
         }
     }

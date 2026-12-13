@@ -46,10 +46,11 @@ namespace CatGames.CatVillage.Tests
         private const float MissingIconAlpha = 0.35f;
         private const float ColorTolerance = 0.01f;
 
-        // 빌더가 창에 넣는 판의 색, 강조색(플레이어의 줄, Enter, Buy), 고른 칸의 색.
-        private readonly Color _plateColor = new Color32(255, 250, 240, 255);
-        private readonly Color _selectedColor = new Color32(255, 214, 102, 255);
-        private readonly Color _pickedColor = new Color32(184, 230, 196, 255);
+        // 빌더가 창에 넣는 판의 곱하는 색 (UI 키트, M10b S5): 판은 그림 그대로(흰색), 플레이어의 줄은 따뜻한 노랑(UiStyle.HighlightTint),
+        // 고른 칸은 강조색에 가깝게 (UiStyle.SelectedTint = 민트 / 보조 버튼의 바탕).
+        private readonly Color _plateColor = Color.white;
+        private readonly Color _selectedColor = new Color(1f, 0.92f, 0.66f, 1f);
+        private readonly Color _pickedColor = new Color(150f / 255f, 214f / 252f, 186f / 244f, 1f);
 
         private int _pickCount;
         private int _enterCount;
@@ -184,15 +185,14 @@ namespace CatGames.CatVillage.Tests
         {
             yield return LoadGameFrozen();
             Button buy = BuyButton(0);
-            AssertColor(_selectedColor, buy.targetGraphic.color, "Buy 의 바탕색");
 
             FestivalWindow.SetSelectedEntry(2);
 
-            // 고른 칸이 Buy·Enter 와 같은 색이면 칸이 버튼처럼 보인다.
-            Color picked = FestivalEntry(2).GetComponent<Image>().color;
-            AssertColor(_pickedColor, picked, "고른 칸의 판의 색");
-            Assert.Greater(ColorDistance(picked, buy.targetGraphic.color), ColorTolerance, "고른 칸의 색이 Buy 의 바탕색과 같다");
-            Assert.Greater(ColorDistance(picked, _plateColor), ColorTolerance, "고른 칸의 색이 판의 색과 같다");
+            // 고른 칸이 Buy·Enter 와 같은 그림이면 칸이 누르는 버튼처럼 보인다.
+            Image picked = FestivalEntry(2).GetComponent<Image>();
+            AssertColor(_pickedColor, picked.color, "고른 칸의 판의 색");
+            Assert.AreNotEqual(((Image)buy.targetGraphic).sprite, picked.sprite, "고른 칸의 그림이 Buy 의 바탕과 같다");
+            Assert.Greater(ColorDistance(picked.color, _plateColor), ColorTolerance, "고른 칸의 색이 판의 색과 같다");
         }
 
         [UnityTest]
@@ -204,13 +204,14 @@ namespace CatGames.CatVillage.Tests
             Button enter = enterTransform.GetComponent<Button>();
             Button buy = BuyButton(0);
 
-            // 바탕색(일반색)과 버튼의 상태별 색(꺼진 색 포함)이 Buy 와 같다.
-            AssertColor(_selectedColor, enter.targetGraphic.color, "Enter 의 바탕색");
+            // 바탕 그림(켜짐)과 상태별 그림(눌림·꺼짐)이 Buy 와 같고, 꺼진 그림은 켜진 그림과 다르다 (§9 163).
             AssertColor(buy.targetGraphic.color, enter.targetGraphic.color, "Enter 의 바탕색이 Buy 와 다르다");
+            Assert.AreEqual(((Image)buy.targetGraphic).sprite, ((Image)enter.targetGraphic).sprite, "Enter 의 바탕 그림이 Buy 와 다르다");
             Assert.AreEqual(buy.transition, enter.transition, "Enter 의 전환 방식이 Buy 와 다르다");
-            Assert.AreEqual(buy.colors, enter.colors, "Enter 의 상태별 색이 Buy 와 다르다");
-            Assert.Greater(
-                ColorDistance(enter.colors.normalColor, enter.colors.disabledColor), ColorTolerance, "Enter 의 꺼진 색이 켜진 색과 같다");
+            Assert.AreEqual(Selectable.Transition.SpriteSwap, enter.transition, "Enter 의 전환이 그림 바꾸기가 아니다");
+            Assert.AreEqual(buy.spriteState, enter.spriteState, "Enter 의 상태별 그림이 Buy 와 다르다");
+            Assert.AreNotEqual(
+                ((Image)enter.targetGraphic).sprite, enter.spriteState.disabledSprite, "Enter 의 꺼진 그림이 켜진 그림과 같다");
         }
 
         [UnityTest]

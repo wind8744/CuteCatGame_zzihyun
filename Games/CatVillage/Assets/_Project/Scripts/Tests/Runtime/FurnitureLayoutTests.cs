@@ -398,7 +398,7 @@ namespace CatGames.CatVillage.Tests
 
                 // 버튼의 바탕이 줄의 판과 같은 색이면 어디를 눌러야 하는지 보이지 않는다.
                 Assert.IsTrue(row.TryGetComponent(out Image plate), RowName(i) + " 에 판이 없다");
-                Assert.AreNotEqual(plate.color, button.targetGraphic.color, label + " 의 바탕색이 줄의 판과 같다");
+                Assert.AreNotEqual(plate.sprite, ((Image)button.targetGraphic).sprite, label + " 의 바탕이 줄의 판과 같다");
             }
 
             var close = (RectTransform)FindChild(window, CloseButtonName);

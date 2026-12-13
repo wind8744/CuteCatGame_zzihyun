@@ -27,7 +27,6 @@ namespace CatGames.CatVillage.Tests
         private const string KoreanCode = "ko";
         private const string EnglishCode = "en";
         private const string JuaFontName = "FNT_Jua_SDF";
-        private const string LiberationFontName = "FNT_LiberationSans_SDF";
         private const string TitleCanvasName = "UI_TitleScreen";
         private const string NewGameButtonName = "NewGameButton";
         private const string NewGameLabelPath = "NewGameButton/Label";
@@ -227,7 +226,7 @@ namespace CatGames.CatVillage.Tests
             {
                 if (!PlayModeTestHelpers.IsLanguageButton(text))
                 {
-                    Assert.AreEqual(LiberationFontName, text.font.name, PlayModeTestHelpers.PathOf(text.transform));
+                    Assert.AreEqual(PlayModeTestHelpers.EnglishFontName, text.font.name, PlayModeTestHelpers.PathOf(text.transform));
                 }
             }
 
@@ -334,7 +333,7 @@ namespace CatGames.CatVillage.Tests
 
             // 시작 버튼으로 Game 씬으로 넘어가도 옛 씬의 구독이 남아 오류를 내지 않는다 (예상 밖의 오류 로그는 테스트를 실패시킨다).
             PlayModeTestHelpers.Click(Canvas(), NewGameButtonName);
-            yield return PlayModeTestHelpers.WaitForActiveScene(SceneNames.Game);
+            yield return PlayModeTestHelpers.PickFurAndWaitForGame();
             yield return BindGame();
             SelectLocale(EnglishCode);
             yield return null;

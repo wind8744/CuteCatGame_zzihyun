@@ -271,7 +271,7 @@ namespace CatGames.CatVillage.Tests
             PlayModeTestHelpers.Click(titleCanvas.transform, NewGameButtonName);
             yield return PlayModeTestHelpers.WaitUntil(() => confirm.IsOpen, "새 게임 확인 패널이 뜸");
             PlayModeTestHelpers.Click(confirm, PrimaryButtonName);
-            yield return PlayModeTestHelpers.WaitForActiveScene(SceneNames.Game);
+            yield return PlayModeTestHelpers.PickFurAndWaitForGame();
             yield return BindGame();
 
             // 새 게임은 저장된 재화와 상자를 이어받지 않는다.
