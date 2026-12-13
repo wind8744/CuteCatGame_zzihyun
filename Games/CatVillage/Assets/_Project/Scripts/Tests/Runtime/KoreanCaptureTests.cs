@@ -37,12 +37,9 @@ namespace CatGames.CatVillage.Tests
         private const int Dry = 0;
         private const int Watered = 1;
 
-        // Farm 의 흙은 x 3..8, y 7..9 다. 세 칸을 심고 그 왼쪽 풀밭에 선다.
-        private const int SoilLeftX = 3;
-        private const int SoilY = 8;
-
-        // 타이틀 씬에는 CameraFollow 가 없어 PlayModeTestHelpers.Capture 를 쓸 수 없다. 같은 방식으로 직접 찍는다.
-        private const float CaptureCanvasDistance = 1f;
+        // Farm 의 흙은 x 5..10, y 10..12 다. 세 칸을 심고 그 왼쪽 풀밭에 선다.
+        private const int SoilLeftX = 5;
+        private const int SoilY = 11;
 
         private const string TitleFileName = "m10a-ko-title.png";
         private const string FarmFileName = "m10a-ko-farm-hud-notice.png";
@@ -53,10 +50,10 @@ namespace CatGames.CatVillage.Tests
         private const string AlmanacNeighborsFileName = "m10a-ko-almanac-neighbors.png";
 
         // Village 의 아침 장면: 세 마리가 한 화면에 드는 칸 (ResidentCaptureTests 와 같다).
-        private readonly Vector2Int _morningView = new Vector2Int(12, 11);
+        private readonly Vector2Int _morningView = new Vector2Int(33, 15);
 
         // Farm 에서 심은 흙의 왼쪽 풀밭.
-        private readonly Vector2Int _besideSoil = new Vector2Int(2, 6);
+        private readonly Vector2Int _besideSoil = new Vector2Int(4, 9);
 
         // 집의 바닥 (AlmanacCaptureTests 와 같다).
         private readonly Vector2Int _homeFloor = new Vector2Int(4, 3);
@@ -205,50 +202,11 @@ namespace CatGames.CatVillage.Tests
             Assert.IsTrue(File.Exists(path), "캡처 파일이 없다: " + path);
         }
 
-        // 타이틀은 카메라 추적이 없다. PlayModeTestHelpers.Capture 와 같게 루트 캔버스를 카메라 공간으로 바꿔 한 번 그린다.
+        // 타이틀은 카메라 추적이 없다. PlayModeTestHelpers.CaptureTitle 이 루트 캔버스를 카메라 공간으로 바꿔 한 번 그린다.
         private static void SaveTitleShot(string directory, string fileName)
         {
             string path = Path.Combine(directory, fileName);
-            Camera camera = Camera.main;
-            Assert.IsNotNull(camera, "타이틀에 메인 카메라가 없다");
-
-            int width = PlayModeTestHelpers.CaptureWidth;
-            int height = PlayModeTestHelpers.CaptureHeight;
-            var renderTexture = new RenderTexture(width, height, 24);
-            RenderTexture previousActive = RenderTexture.active;
-            var changed = new List<Canvas>();
-            foreach (Canvas canvas in UnityEngine.Object.FindObjectsByType<Canvas>())
-            {
-                if (canvas.isRootCanvas && canvas.renderMode == RenderMode.ScreenSpaceOverlay)
-                {
-                    canvas.renderMode = RenderMode.ScreenSpaceCamera;
-                    canvas.worldCamera = camera;
-                    canvas.planeDistance = CaptureCanvasDistance;
-                    changed.Add(canvas);
-                }
-            }
-
-            camera.targetTexture = renderTexture;
-            Canvas.ForceUpdateCanvases();
-            camera.Render();
-
-            RenderTexture.active = renderTexture;
-            var texture = new Texture2D(width, height, TextureFormat.RGB24, false);
-            texture.ReadPixels(new Rect(0, 0, width, height), 0, 0);
-            texture.Apply();
-            File.WriteAllBytes(path, texture.EncodeToPNG());
-
-            RenderTexture.active = previousActive;
-            camera.targetTexture = null;
-            for (int i = 0; i < changed.Count; i++)
-            {
-                changed[i].renderMode = RenderMode.ScreenSpaceOverlay;
-                changed[i].worldCamera = null;
-            }
-
-            UnityEngine.Object.Destroy(texture);
-            renderTexture.Release();
-            UnityEngine.Object.Destroy(renderTexture);
+            PlayModeTestHelpers.CaptureTitle(path);
             Assert.IsTrue(File.Exists(path), "캡처 파일이 없다: " + path);
         }
     }

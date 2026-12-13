@@ -118,12 +118,12 @@ namespace CatGames.CatVillage.Tests
 
         // 테스트가 쓰는 칸. Vector2Int 는 const 가 될 수 없고 테스트는 static 필드를 두지 않으므로 인스턴스의 readonly 필드로 둔다.
         // N: Farm 의 풀밭. S: Farm 의 흙. S2: 그 오른쪽의 흙.
-        private readonly Vector2Int _besideSoil = new Vector2Int(2, 6);
-        private readonly Vector2Int _soil = new Vector2Int(3, 7);
-        private readonly Vector2Int _secondSoil = new Vector2Int(4, 7);
+        private readonly Vector2Int _besideSoil = new Vector2Int(4, 9);
+        private readonly Vector2Int _soil = new Vector2Int(5, 10);
+        private readonly Vector2Int _secondSoil = new Vector2Int(6, 10);
 
         // Village 의 Start 스폰.
-        private readonly Vector2Int _villageStart = new Vector2Int(5, 3);
+        private readonly Vector2Int _villageStart = new Vector2Int(7, 2);
 
         // Home 의 침대 옆 (스폰 BedSide). 날을 넘기면 여기서 깬다.
         private readonly Vector2Int _bedSide = new Vector2Int(1, 4);
@@ -359,7 +359,7 @@ namespace CatGames.CatVillage.Tests
             PlayModeTestHelpers.Click(FindTitleRoot(), NewGameButtonName);
             yield return PlayModeTestHelpers.WaitUntil(() => confirm.IsOpen, "새 게임 확인 패널이 뜸");
             PlayModeTestHelpers.Click(confirm, PrimaryButtonName);
-            yield return PlayModeTestHelpers.WaitForActiveScene(SceneNames.Game);
+            yield return PlayModeTestHelpers.PickFurAndWaitForGame();
             yield return BindGame();
             yield return PlayModeTestHelpers.WaitForRealSeconds(NothingHappensSeconds);
 

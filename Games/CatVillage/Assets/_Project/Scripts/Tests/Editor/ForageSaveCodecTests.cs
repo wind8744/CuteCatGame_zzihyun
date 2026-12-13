@@ -36,6 +36,9 @@ namespace CatGames.CatVillage.Editor.Tests
         private const int FirstDay = 1;
         private const int ThirdDay = 3;
 
+        // 지도를 넓힌 뒤 Village 의 옛 자리 (1, 11) 가 옮겨 간 칸 (가짜 규칙).
+        private readonly Vector2Int _movedVillageCell = new Vector2Int(2, 19);
+
         [Test]
         public void Capture_EmptyLedger_WritesGoldenText()
         {
@@ -86,6 +89,40 @@ namespace CatGames.CatVillage.Editor.Tests
             Assert.AreEqual(1, ledger.Count);
             Assert.IsTrue(ledger.IsPicked(VillageId, new Vector2Int(VillageCellX, VillageCellY), FirstDay));
             Assert.IsFalse(ledger.IsPicked(FarmId, new Vector2Int(FarmCellX, FarmCellY), ThirdDay));
+        }
+
+        [Test]
+        public void Restore_PreviousSpotCell_MovesToCurrentSpot()
+        {
+            ForageSaveData data = JsonUtility.FromJson<ForageSaveData>(GoldenForageText);
+            var ledger = new ForageLedger();
+
+            // 지도가 넓어져 Village 의 자리가 옮겨 갔다. 옛 칸은 지금 자리가 아니다.
+            int adjusted = ForageSaveCodec.Restore(data, ledger, IsNotOldVillageSpot, MoveOldVillageSpot);
+
+            Assert.AreEqual(1, adjusted, "옮긴 기록도 고친 기록으로 센다");
+            Assert.AreEqual(2, ledger.Count);
+            Assert.IsTrue(ledger.IsPicked(VillageId, _movedVillageCell, FirstDay), "옮긴 자리에 주운 날이 그대로다");
+            Assert.IsFalse(ledger.Contains(VillageId, new Vector2Int(VillageCellX, VillageCellY)));
+            Assert.IsTrue(ledger.IsPicked(FarmId, new Vector2Int(FarmCellX, FarmCellY), ThirdDay));
+        }
+
+        [Test]
+        public void Restore_PreviousSpotCellOntoTakenSpot_SkipsIt()
+        {
+            // 지금 자리의 기록이 먼저 있고, 같은 자리로 옮겨질 옛 기록이 뒤에 있다. 지금 것을 남긴다.
+            var spots = new List<ForageSpotSaveData>
+            {
+                new ForageSpotSaveData(VillageId, _movedVillageCell.x, _movedVillageCell.y, ThirdDay),
+                new ForageSpotSaveData(VillageId, VillageCellX, VillageCellY, FirstDay),
+            };
+            var ledger = new ForageLedger();
+
+            int adjusted = ForageSaveCodec.Restore(new ForageSaveData(spots), ledger, IsNotOldVillageSpot, MoveOldVillageSpot);
+
+            Assert.AreEqual(1, adjusted);
+            Assert.AreEqual(1, ledger.Count);
+            Assert.IsTrue(ledger.IsPicked(VillageId, _movedVillageCell, ThirdDay));
         }
 
         [Test]
@@ -151,6 +188,19 @@ namespace CatGames.CatVillage.Editor.Tests
         private static bool AnySpot(string regionId, Vector2Int cell)
         {
             return true;
+        }
+
+        // Village 의 옛 자리 칸만 지금 자리가 아니다.
+        private static bool IsNotOldVillageSpot(string regionId, Vector2Int cell)
+        {
+            return !(regionId == VillageId && cell == new Vector2Int(VillageCellX, VillageCellY));
+        }
+
+        // Village 의 옛 자리 칸을 _movedVillageCell 로 옮긴다.
+        private bool MoveOldVillageSpot(string regionId, Vector2Int previousCell, out Vector2Int cell)
+        {
+            cell = _movedVillageCell;
+            return regionId == VillageId && previousCell == new Vector2Int(VillageCellX, VillageCellY);
         }
 
         private static ForageSpotSaveData CreateInvalidEntry(string caseName)

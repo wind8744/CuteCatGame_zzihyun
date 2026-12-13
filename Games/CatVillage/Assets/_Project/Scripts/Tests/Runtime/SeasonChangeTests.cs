@@ -38,7 +38,7 @@ namespace CatGames.CatVillage.Tests
         private const string ForcedLine = "Dozed off. A neighbor carried you home.";
 
         // 정리된 S1 이 디스크의 farm 섹션에 적히는 모양 (갈린 빈 흙, 마름).
-        private const string ClearedFirstSoilJson = "\"_cellX\":3,\"_cellY\":7,\"_cropId\":\"\",\"_growthDays\":0,\"_watered\":0";
+        private const string ClearedFirstSoilJson = "\"_cellX\":5,\"_cellY\":10,\"_cropId\":\"\",\"_growthDays\":0,\"_watered\":0";
 
         private const int WakeMinute = 360;
         private const int MidMorningMinute = 600;
@@ -82,14 +82,14 @@ namespace CatGames.CatVillage.Tests
         private const int Watered = 1;
 
         // Farm 의 흙 넷 (S1 ~ S4) 과 S1 ~ S3 에 닿는 풀밭 (N). Vector2Int 는 const 가 될 수 없으므로 인스턴스의 readonly 필드로 둔다.
-        private readonly Vector2Int _firstSoil = new Vector2Int(3, 7);
-        private readonly Vector2Int _secondSoil = new Vector2Int(4, 7);
-        private readonly Vector2Int _thirdSoil = new Vector2Int(5, 7);
-        private readonly Vector2Int _fourthSoil = new Vector2Int(6, 7);
-        private readonly Vector2Int _besideSoils = new Vector2Int(4, 6);
+        private readonly Vector2Int _firstSoil = new Vector2Int(5, 10);
+        private readonly Vector2Int _secondSoil = new Vector2Int(6, 10);
+        private readonly Vector2Int _thirdSoil = new Vector2Int(7, 10);
+        private readonly Vector2Int _fourthSoil = new Vector2Int(8, 10);
+        private readonly Vector2Int _besideSoils = new Vector2Int(6, 9);
 
         // Village 의 흙과 Home 의 침대 옆.
-        private readonly Vector2Int _villageSoil = new Vector2Int(9, 3);
+        private readonly Vector2Int _villageSoil = new Vector2Int(16, 4);
         private readonly Vector2Int _bedSide = new Vector2Int(1, 4);
 
         [UnityTest]

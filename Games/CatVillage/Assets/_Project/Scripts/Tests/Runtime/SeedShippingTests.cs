@@ -65,11 +65,11 @@ namespace CatGames.CatVillage.Tests
         private const int Dry = 0;
 
         // BH: Farm 의 출하 상자 바로 아래의 풀밭.
-        private readonly Vector2Int _besideBin = new Vector2Int(18, 2);
+        private readonly Vector2Int _besideBin = new Vector2Int(24, 3);
 
         // S: Farm 의 흙. N: S 에 닿는 풀밭.
-        private readonly Vector2Int _soil = new Vector2Int(3, 7);
-        private readonly Vector2Int _besideSoil = new Vector2Int(2, 6);
+        private readonly Vector2Int _soil = new Vector2Int(5, 10);
+        private readonly Vector2Int _besideSoil = new Vector2Int(4, 9);
 
         [UnityTest]
         public IEnumerator ShipRequested_SeedSelected_MovesThatStackWithProduce()

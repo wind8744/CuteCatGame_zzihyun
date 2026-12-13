@@ -12,7 +12,10 @@ using TMPro;
 
 namespace CatGames.CatVillage.UI
 {
-    /// <summary>타이틀 화면. 저장이 있으면 Continue 와 New Game, 없으면 Start 하나를 보여 준다. 톱니를 누르면 설정 창이 뜬다.</summary>
+    /// <summary>
+    /// 타이틀 화면. 저장이 있으면 Continue 와 New Game, 없으면 Start 하나를 보여 준다. 톱니를 누르면 설정 창이 뜬다.
+    /// 새 게임은 (저장이 있으면 확인한 뒤) 털 고르기를 띄우고, 고른 털을 NewGameChoice 로 Game 에 넘긴다.
+    /// </summary>
     [DefaultExecutionOrder(ExecutionOrder)]
     public sealed class TitleScreen : MonoBehaviour
     {
@@ -23,6 +26,7 @@ namespace CatGames.CatVillage.UI
         [SerializeField] private Button _newGameButton;
         [SerializeField] private TMP_Text _newGameLabel;
         [SerializeField] private ModalPanel _confirm;
+        [SerializeField] private FurPickerPanel _furPicker;
         [SerializeField] private Button _settingsButton;
         [SerializeField] private SettingsPanel _settingsPanel;
 
@@ -120,8 +124,18 @@ namespace CatGames.CatVillage.UI
                     return;
                 }
 
+                // Back 이면 아무것도 비우지 않고 타이틀에 남는다.
+                string furId = await _furPicker.PickAsync(token);
+                if (furId == null)
+                {
+                    _isStarting = false;
+                    return;
+                }
+
                 // 메모리의 섹션만 비운다. 디스크의 이전 파일은 새 게임의 첫 저장 때 백업으로 밀린다.
                 _saves.Clear();
+                Services.Unregister<NewGameChoice>();
+                Services.Register(new NewGameChoice(furId));
                 await _sceneFlow.LoadAsync(SceneNames.Game);
             }
             catch (OperationCanceledException)
@@ -130,6 +144,8 @@ namespace CatGames.CatVillage.UI
             }
             catch (Exception exception)
             {
+                // Game 을 열지 못했으면 고른 털을 남기지 않는다. 남으면 다음에 이어하기로 연 게임이 그 털을 새 게임의 고르기로 읽는다.
+                Services.Unregister<NewGameChoice>();
                 _isStarting = false;
                 CatLog.Exception(exception, this);
             }

@@ -68,7 +68,7 @@ namespace CatGames.CatVillage.Tests
         private const int CoinsBetweenWinterPrices = 30;
 
         // Village 의 스폰 Start.
-        private readonly Vector2Int _villageStart = new Vector2Int(5, 3);
+        private readonly Vector2Int _villageStart = new Vector2Int(7, 2);
 
         [UnityTest]
         public IEnumerator Shop_Rows_FollowSeasonOfTheDay()

@@ -75,21 +75,21 @@ namespace CatGames.CatVillage.Tests
 
         // Farm: 물가(풀), 물의 가장자리, 안쪽(물가에서 2칸), 건너편 가장자리(물가에서 3칸), 서쪽 가장자리, 먼 길 위, 맨흙.
         // Vector2Int 는 const 가 될 수 없으므로 인스턴스의 readonly 필드로 둔다.
-        private readonly Vector2Int _shore = new Vector2Int(14, 6);
-        private readonly Vector2Int _waterEdge = new Vector2Int(14, 7);
-        private readonly Vector2Int _waterInterior = new Vector2Int(14, 8);
-        private readonly Vector2Int _waterFarEdge = new Vector2Int(14, 9);
-        private readonly Vector2Int _waterWestEdge = new Vector2Int(13, 8);
-        private readonly Vector2Int _farPath = new Vector2Int(5, 5);
-        private readonly Vector2Int _bareSoil = new Vector2Int(8, 7);
+        private readonly Vector2Int _shore = new Vector2Int(19, 10);
+        private readonly Vector2Int _waterEdge = new Vector2Int(19, 11);
+        private readonly Vector2Int _waterInterior = new Vector2Int(19, 12);
+        private readonly Vector2Int _waterFarEdge = new Vector2Int(19, 13);
+        private readonly Vector2Int _waterWestEdge = new Vector2Int(18, 12);
+        private readonly Vector2Int _farPath = new Vector2Int(5, 8);
+        private readonly Vector2Int _bareSoil = new Vector2Int(10, 10);
 
         // 지도 밖의 칸. 주변 어디에도 걸을 수 있는 칸이 없어 갈 수 없다.
         private readonly Vector2Int _nowhere = new Vector2Int(-20, -20);
 
         // Village: 물가, 물, 스폰 Start.
-        private readonly Vector2Int _villageShore = new Vector2Int(12, 7);
-        private readonly Vector2Int _villageWater = new Vector2Int(12, 8);
-        private readonly Vector2Int _villageStart = new Vector2Int(5, 3);
+        private readonly Vector2Int _villageShore = new Vector2Int(19, 13);
+        private readonly Vector2Int _villageWater = new Vector2Int(19, 14);
+        private readonly Vector2Int _villageStart = new Vector2Int(7, 2);
 
         [UnityTest]
         public IEnumerator TapWater_RodSelectedInReach_CastsWithoutWalking()

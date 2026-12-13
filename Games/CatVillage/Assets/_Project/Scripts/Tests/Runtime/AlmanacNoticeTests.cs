@@ -88,11 +88,11 @@ namespace CatGames.CatVillage.Tests
         private readonly Vector2Int _boardFront = new Vector2Int(4, 5);
 
         // 마을의 스폰 Start. Farm 의 흙과 그 옆의 풀밭, 물가와 닿는 물.
-        private readonly Vector2Int _villageStart = new Vector2Int(5, 3);
-        private readonly Vector2Int _soil = new Vector2Int(3, 7);
-        private readonly Vector2Int _besideSoil = new Vector2Int(2, 6);
-        private readonly Vector2Int _shore = new Vector2Int(14, 6);
-        private readonly Vector2Int _waterEdge = new Vector2Int(14, 7);
+        private readonly Vector2Int _villageStart = new Vector2Int(7, 2);
+        private readonly Vector2Int _soil = new Vector2Int(5, 10);
+        private readonly Vector2Int _besideSoil = new Vector2Int(4, 9);
+        private readonly Vector2Int _shore = new Vector2Int(19, 10);
+        private readonly Vector2Int _waterEdge = new Vector2Int(19, 11);
 
         // 씬보다 먼저 구독한 핸들러가 적는 값.
         private int _discoveredCount;

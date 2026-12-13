@@ -62,8 +62,8 @@ namespace CatGames.CatVillage.Tests
         private readonly Vector2Int _besideFirstSpot = new Vector2Int(6, 2);
 
         // 마을의 참새의 칸과 그 이웃.
-        private readonly Vector2Int _sparrowCell = new Vector2Int(21, 5);
-        private readonly Vector2Int _besideSparrow = new Vector2Int(20, 5);
+        private readonly Vector2Int _sparrowCell = new Vector2Int(29, 15);
+        private readonly Vector2Int _besideSparrow = new Vector2Int(28, 15);
 
         // 이 테스트가 센 "[Pets]" 로그 (경고와 오류).
         private int _petLogCount;

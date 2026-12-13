@@ -22,27 +22,33 @@ namespace CatGames.CatVillage.Tests
         private const string AnimalSpriteChildName = "Sprite";
         private const string AnimalHeartChildName = "Heart";
 
-        // 빌더가 넣는 수 (PlaceholderRanch): 동물·산출물·하트의 정렬 순서, 하트가 동물의 칸 가운데에서 위로 뜨는 높이 (칸).
+        // 빌더가 넣는 수 (PlaceholderRanch): 동물·산출물·하트의 정렬 순서, 하트의 가운데가 동물 그림의 윗변에서 뜨는 높이와 하트의 배율.
         private const int AnimalSortingOrder = 9;
         private const int ProductSortingOrder = 4;
         private const int HeartSortingOrder = 11;
-        private const float HeartOffsetY = 0.75f;
+        private const float HeartLift = 0.2f;
+        private const float HeartScale = 0.6f;
+        private const float HalfCell = 0.5f;
 
         private const int AnimalCount = 3;
         private const int FirstChicken = 0;
         private const int Cow = 2;
 
-        // 그림의 배율과, 커진 그림을 발이 칸의 아랫변에 닿게 올린 높이 ((배율 − 1) × 0.5 칸).
-        private const float ChickenScale = 1f;
-        private const float CowScale = 1.5f;
-        private const float ChickenLift = 0f;
-        private const float CowLift = 0.25f;
+        // 그림의 배율(고양이를 0.7 칸으로 맞춘 M10b S4i 의 비율 0.4375 로 줄였다)과, 발이 칸의 아랫변에 닿게 옮긴 높이 ((배율 − 1) × 0.5 칸).
+        private const float ChickenScale = 0.4375f;
+        private const float CowScale = 0.65625f;
+        private const float ChickenLift = -0.28125f;
+        private const float CowLift = -0.171875f;
+
+        // 땅에 놓인 산출물의 배율 (PlaceholderRanch, M10b S4f). 같은 16 px 한 칸 그림이라 배율이 곧 크기다.
+        private const float EggScale = 0.25f;
+        private const float MilkScale = 0.4f;
 
         private const int StartDay = 2;
         private const float PositionTolerance = 0.001f;
 
         // 목장의 스폰 FromFarm. Vector2Int 는 const 가 될 수 없으므로 인스턴스의 readonly 필드로 둔다.
-        private readonly Vector2Int _ranchSpawn = new Vector2Int(1, 5);
+        private readonly Vector2Int _ranchSpawn = new Vector2Int(1, 7);
 
         [UnityTest]
         public IEnumerator RanchSprites_SortBetweenGroundAndCat()
@@ -71,17 +77,20 @@ namespace CatGames.CatVillage.Tests
                 Assert.AreEqual(ProductSortingOrder, product.sortingOrder, "산출물의 정렬 순서: " + i);
                 Assert.AreEqual(HeartSortingOrder, heart.sortingOrder, "하트의 정렬 순서: " + i);
 
-                // 산출물은 작물 층의 위, 동물의 아래. 동물은 고양이의 아래, 하트는 고양이의 위다.
+                // 산출물은 작물 층의 위, 동물의 아래. 동물과 고양이는 한 순서에서 발바닥의 y 로 앞뒤를 정하고(M10b S3), 하트는 고양이의 위다.
                 Assert.Greater(product.sortingOrder, crops.sortingOrder, "산출물이 작물 층에 가린다: " + i);
                 Assert.Less(product.sortingOrder, animal.sortingOrder, "산출물이 동물을 가린다: " + i);
-                Assert.Less(animal.sortingOrder, cat.sortingOrder, "동물이 고양이를 가린다: " + i);
+                Assert.AreEqual(cat.sortingOrder, animal.sortingOrder, "동물과 고양이는 한 정렬 순서다: " + i);
+                Assert.AreEqual(SpriteSortPoint.Pivot, animal.spriteSortPoint, "동물은 발바닥(피벗)으로 앞뒤를 정한다: " + i);
                 Assert.Greater(heart.sortingOrder, cat.sortingOrder, "하트가 고양이에 가린다: " + i);
 
-                // 하트는 동물의 칸 가운데에서 위로 뜬다.
+                // 하트는 동물 그림의 윗변에서 위로 뜬다. 동물마다 키가 달라 높이도 다르다.
                 Assert.IsNotNull(heart.sprite, "하트에 그림이 없다: " + i);
                 Vector3 heartOffset = heart.transform.localPosition;
+                float animalScale = ChildRenderer(AnimalObject(i).transform, AnimalSpriteChildName).transform.localScale.y;
                 Assert.AreEqual(0f, heartOffset.x, PositionTolerance, "하트가 동물의 가운데 위에 있지 않다 (x): " + i);
-                Assert.AreEqual(HeartOffsetY, heartOffset.y, PositionTolerance, "하트가 뜨는 높이: " + i);
+                Assert.AreEqual(animalScale - HalfCell + HeartLift, heartOffset.y, PositionTolerance, "하트가 뜨는 높이: " + i);
+                Assert.AreEqual(HeartScale, heart.transform.localScale.y, PositionTolerance, "하트의 배율: " + i);
             }
         }
 
@@ -91,9 +100,36 @@ namespace CatGames.CatVillage.Tests
             yield return LoadRanch(true, _ranchSpawn, StartDay, null, null);
             Region region = World.CurrentRegion;
 
-            // 소는 한 칸짜리 대상이다. 오브젝트는 칸의 가운데에 있고 그림만 커져 위로 올라간다.
+            // 소는 한 칸짜리 대상이다. 오브젝트는 칸의 가운데에 있고 그림은 닭보다 크며, 배율만큼 줄어 발이 칸의 아랫변에 닿는다.
             AssertAnimalDrawn(region, Cow, CowScale, CowLift);
             AssertAnimalDrawn(region, FirstChicken, ChickenScale, ChickenLift);
+        }
+
+        [UnityTest]
+        public IEnumerator Products_OnTheGround_AreDrawnSmallerThanTheirAnimals()
+        {
+            // 1일째에 셋 다 돌본 저장이라 2일째 아침에 알 둘과 우유가 놓여 있다.
+            string tendedYesterday = PlayModeTestHelpers.RanchAnimalJson(StartDay - 1, 0, 0);
+            yield return LoadRanch(
+                true, _ranchSpawn, StartDay, null, PlayModeTestHelpers.RanchJson(tendedYesterday, tendedYesterday, tendedYesterday));
+            Region region = World.CurrentRegion;
+            for (int i = 0; i < AnimalCount; i++)
+            {
+                AnimalProduct product = ProductObject(i);
+                Assert.IsTrue(product.gameObject.activeInHierarchy, "전제: 어제 돌본 동물의 산출물이 놓여 있다: " + i);
+
+                // 산출물은 제 칸의 가운데에 줄어 놓이고, 같은 16 px 그림인 동물보다 작게 그려진다 (알 < 닭, 우유 < 소).
+                float expected = i == Cow ? MilkScale : EggScale;
+                Vector3 cellCenter = region.CellToWorld(RanchData.GetProductCell(i));
+                Assert.AreEqual(cellCenter.x, product.transform.position.x, PositionTolerance, "산출물이 칸의 가운데에 있지 않다 (x): " + i);
+                Assert.AreEqual(cellCenter.y, product.transform.position.y, PositionTolerance, "산출물이 칸의 가운데에 있지 않다 (y): " + i);
+                Assert.AreEqual(expected, product.transform.lossyScale.y, PositionTolerance, "산출물의 배율: " + i);
+
+                SpriteRenderer productSprite = product.GetComponent<SpriteRenderer>();
+                SpriteRenderer animalSprite = ChildRenderer(AnimalObject(i).transform, AnimalSpriteChildName);
+                Assert.Less(productSprite.bounds.size.y, animalSprite.bounds.size.y, "산출물이 동물보다 크다: " + i);
+                Assert.Less(productSprite.bounds.size.x, animalSprite.bounds.size.x, "산출물이 동물보다 넓다: " + i);
+            }
         }
 
         // 그 동물의 오브젝트가 제 칸의 가운데에 있고, 그림의 배율과 올린 높이가 기대와 같다.

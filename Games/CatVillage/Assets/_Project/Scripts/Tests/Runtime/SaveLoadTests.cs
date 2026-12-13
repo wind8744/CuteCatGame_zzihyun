@@ -49,7 +49,7 @@ namespace CatGames.CatVillage.Tests
             AssertClock(3, 615);
             Assert.AreEqual("Spring 3  10:10", FindHud().Text);
             Assert.AreEqual(FarmRegionId, World.CurrentRegion.Id);
-            Assert.AreEqual(new Vector2Int(1, 5), PlayerCell);
+            Assert.AreEqual(new Vector2Int(1, 8), PlayerCell);
         }
 
         [UnityTest]
@@ -69,7 +69,7 @@ namespace CatGames.CatVillage.Tests
 
             // 화면이 가려진 동안 새 지역의 스폰 칸이 저장된다.
             Assert.AreEqual(
-                PlayModeTestHelpers.WorldJson(FarmRegionId, 1, 5),
+                PlayModeTestHelpers.WorldJson(FarmRegionId, 1, 8),
                 PlayModeTestHelpers.ReadSection(SaveDirectory, WorldSectionId));
         }
 
@@ -190,7 +190,7 @@ namespace CatGames.CatVillage.Tests
 
             // 가까운 칸이 없으면 그 지역의 기본 스폰이다.
             AssertAtSpawn(FarmRegionId, FromVillageSpawnId);
-            Assert.AreEqual(new Vector2Int(1, 5), PlayerCell);
+            Assert.AreEqual(new Vector2Int(1, 8), PlayerCell);
         }
 
         [UnityTest]
@@ -203,7 +203,7 @@ namespace CatGames.CatVillage.Tests
             yield return Relaunch(SceneNames.Game);
 
             AssertAtSpawn(VillageRegionId, StartSpawnId);
-            Assert.AreEqual(new Vector2Int(5, 3), PlayerCell);
+            Assert.AreEqual(new Vector2Int(7, 12), PlayerCell);
         }
 
         [UnityTest]
@@ -408,7 +408,7 @@ namespace CatGames.CatVillage.Tests
             FreezeTime();
 
             // Village 의 포털 칸. 전환 페이드 도중의 일시정지 저장이 이 칸을 남길 수 있다.
-            var portalCell = new Vector2Int(23, 7);
+            var portalCell = new Vector2Int(39, 10);
             PlayModeTestHelpers.WriteSave(
                 SaveDirectory, Now, WorldSectionId, PlayModeTestHelpers.WorldJson(VillageRegionId, portalCell.x, portalCell.y));
 

@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: CatGames.CatVillage::CatGames.CatVillage.Data.ItemDefinition
   _id: CatnipSeeds
   _kind: 3
-  _icon: {fileID: 21300000, guid: 4d7734d5ee52240f7a0bd89e68a797e6, type: 3}
+  _icon: {fileID: 21300000, guid: 367edcba75e304daf8a0c714b015e938, type: 3}
   _maxStack: 99
   _startingCount: 6
   _crop: {fileID: 11400000, guid: 7d0536862b7254d98b2c7d6765f3866e, type: 2}

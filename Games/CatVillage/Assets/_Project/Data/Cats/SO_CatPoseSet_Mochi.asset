@@ -1,0 +1,19 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5edce88cc9dc643cd8a978d46358e97b, type: 3}
+  m_Name: SO_CatPoseSet_Mochi
+  m_EditorClassIdentifier: CatGames.Cats::CatGames.Cats.CatPoseSet
+  _stand: {fileID: 21300000, guid: 0fadda9340cb744b58a844e53dbaa741, type: 3}
+  _walk: {fileID: 21300000, guid: 7fc2bb3fc186a4870b4e24b6fe5e5750, type: 3}
+  _happy: {fileID: 21300000, guid: 1ee27083215df4ea3bae9787a5028d9a, type: 3}
+  _sad: {fileID: 21300000, guid: 7a2f3db768f924fb29601f6a9923bd04, type: 3}
+  _sleep: {fileID: 21300000, guid: c7c88b83ed7e447b4bfd462d7b82bf38, type: 3}

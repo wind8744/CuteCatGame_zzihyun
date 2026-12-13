@@ -54,7 +54,7 @@ namespace CatGames.CatVillage.Tests
         // 집의 열린 바닥과 그 이웃 칸, Farm 의 출하 상자 바로 아래의 풀밭. Vector2Int 는 const 가 될 수 없으므로 인스턴스의 readonly 필드로 둔다.
         private readonly Vector2Int _homeFloor = new Vector2Int(4, 3);
         private readonly Vector2Int _otherFloor = new Vector2Int(4, 4);
-        private readonly Vector2Int _besideBin = new Vector2Int(18, 2);
+        private readonly Vector2Int _besideBin = new Vector2Int(24, 3);
 
         // 버스에서 받은 전날 안내의 수.
         private EventBus _bus;

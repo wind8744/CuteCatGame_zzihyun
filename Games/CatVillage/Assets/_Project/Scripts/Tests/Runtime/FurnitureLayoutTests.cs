@@ -398,7 +398,7 @@ namespace CatGames.CatVillage.Tests
 
                 // 버튼의 바탕이 줄의 판과 같은 색이면 어디를 눌러야 하는지 보이지 않는다.
                 Assert.IsTrue(row.TryGetComponent(out Image plate), RowName(i) + " 에 판이 없다");
-                Assert.AreNotEqual(plate.color, button.targetGraphic.color, label + " 의 바탕색이 줄의 판과 같다");
+                Assert.AreNotEqual(plate.sprite, ((Image)button.targetGraphic).sprite, label + " 의 바탕이 줄의 판과 같다");
             }
 
             var close = (RectTransform)FindChild(window, CloseButtonName);
@@ -469,13 +469,13 @@ namespace CatGames.CatVillage.Tests
             Region home = World.CurrentRegion;
             Assert.AreEqual(PlayModeTestHelpers.HomeRegionId, home.Id, "전제: 집에서 시작한다");
             Assert.AreEqual(PlayModeTestHelpers.HomeLargeWidth, home.WalkGrid.Width, "전제: 넓힌 집이다");
-            StandAt(_entry);
-
-            // 넓힌 집도 화면보다 작아 카메라가 가운데에 고정된다. 새 방의 두 구석, 벽이던 칸, 반대쪽 구석이 화면 안이고 탭을 받는 UI 밑이 아니다.
+            // 넓힌 집은 화면보다 넓어(M10b S4e 의 카메라) 카메라가 가로로 고양이를 따라가고, 세로는 들어가 가운데에 고정된다.
+            // 새 방의 두 구석, 벽이던 칸, 반대쪽 구석은 고양이가 그 칸에 서면 화면 안이고 탭을 받는 UI 밑이 아니다.
             Vector2Int[] cells = { _newRoomBottomRight, _newRoomTopRight, _formerEastWall, _bottomLeftFloor };
             for (int i = 0; i < cells.Length; i++)
             {
                 Assert.IsTrue(home.WalkGrid.IsWalkable(cells[i]), "전제: 넓힌 집의 바닥이다: " + cells[i]);
+                StandAt(cells[i]);
                 Vector2 point = PlayModeTestHelpers.ScreenPointOfCell(home, cells[i]);
                 Assert.IsTrue(
                     point.x >= 0f && point.x <= Screen.width && point.y >= 0f && point.y <= Screen.height,

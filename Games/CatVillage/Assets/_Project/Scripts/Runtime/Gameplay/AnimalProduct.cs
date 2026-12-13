@@ -19,10 +19,11 @@ namespace CatGames.CatVillage.Gameplay
             _ranch.Collect(_index);
         }
 
-        /// <summary>그 자리에 그 그림으로 켠다.</summary>
-        public void Show(Vector3 position, Sprite sprite)
+        /// <summary>그 자리(칸의 가운데)에 그 그림을 scale 배로 켠다. 탭은 칸 단위라 크기와 무관하다.</summary>
+        public void Show(Vector3 position, Sprite sprite, float scale)
         {
             transform.position = position;
+            transform.localScale = new Vector3(scale, scale, 1f);
             _sprite.sprite = sprite;
             gameObject.SetActive(true);
         }

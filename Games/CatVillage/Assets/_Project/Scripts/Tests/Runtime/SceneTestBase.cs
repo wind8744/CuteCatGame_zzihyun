@@ -190,10 +190,10 @@ namespace CatGames.CatVillage.Tests
         // UI_QuestBoard 아래에서 창의 자식까지의 길.
         private const string BoardWindowPath = "Content/Window/";
 
-        // Village 의 게시판 앞. 게시판 (4, 10) 의 바로 아래 칸이다.
+        // Village 의 게시판 앞. 게시판 (6, 17) 의 바로 아래 칸이다.
         private const string QuestStartRegionId = "Village";
-        private const int QuestStartCellX = 4;
-        private const int QuestStartCellY = 9;
+        private const int QuestStartCellX = 6;
+        private const int QuestStartCellY = 16;
 
         // UI_Kitchen 아래에서 창의 줄까지의 길 (뒤에 줄 번호가 붙는다).
         private const string KitchenRowPath = "Content/Window/Row";
@@ -251,10 +251,10 @@ namespace CatGames.CatVillage.Tests
         private const string RebuildHint = ". 빌더를 다시 돌렸는가 (PlaceholderWorldBuilder.Build 가 Game 씬에 넣는다)";
 
         /// <summary>축제 부스의 칸 (마을의 오른쪽 집 벽).</summary>
-        protected readonly Vector2Int BoothCell = new Vector2Int(19, 10);
+        protected readonly Vector2Int BoothCell = new Vector2Int(33, 17);
 
         /// <summary>부스의 앞 칸. 부스를 탭하면 고양이가 여기에 선다.</summary>
-        protected readonly Vector2Int BoothFrontCell = new Vector2Int(19, 9);
+        protected readonly Vector2Int BoothFrontCell = new Vector2Int(33, 16);
 
         // 화면을 가리는 막(ScreenFader)의 CanvasGroup. BindGame 이 찾아 둔다.
         private CanvasGroup _faderGroup;
@@ -896,7 +896,7 @@ namespace CatGames.CatVillage.Tests
         }
 
         /// <summary>
-        /// 저장을 심고 Village 의 게시판 앞 (4, 9) 에서 시작한다: 날 1 10:00, inventory, economy(coins), null 이 아닌 quest.
+        /// 저장을 심고 Village 의 게시판 앞 (6, 16) 에서 시작한다: 날 1 10:00, inventory, economy(coins), null 이 아닌 quest.
         /// inventoryJson 이 null 이면 진짜 시작 가방이다. isFrozen 이면 [정지] 다.
         /// </summary>
         protected IEnumerator LoadQuest(bool isFrozen, string inventoryJson, int coins, string questJson)

@@ -45,7 +45,7 @@ namespace CatGames.CatVillage.Tests
         private const int PuddingRow = 3;
 
         // 마을의 스폰 Start. Vector2Int 는 const 가 될 수 없으므로 인스턴스의 readonly 필드로 둔다.
-        private readonly Vector2Int _villageStart = new Vector2Int(5, 3);
+        private readonly Vector2Int _villageStart = new Vector2Int(7, 2);
 
         [UnityTest]
         public IEnumerator NewGame_Save_WritesCookingSectionGolden()

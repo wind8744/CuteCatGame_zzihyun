@@ -71,7 +71,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: ce462a4ec3cef466ab232b736e90f744, type: 2}
   _expansionPrice: 5000
   _expandConfirmSeconds: 3
-  _coinIcon: {fileID: 21300000, guid: 9097bb9ca165346f3a277800e5a17217, type: 3}
+  _coinIcon: {fileID: 21300000, guid: 7632183853850469e9be1b5a8ddbc0ad, type: 3}
   _expansionIcon: {fileID: 21300000, guid: 564bbd83ee93f4b9c993a8b9c8c213b8, type: 3}
   _mapWidth: 9
   _mapHeight: 7

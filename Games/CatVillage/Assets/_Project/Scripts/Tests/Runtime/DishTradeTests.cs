@@ -55,8 +55,8 @@ namespace CatGames.CatVillage.Tests
         private const int CarriedCarrotCount = 2;
 
         // Farm 의 출하 상자 아래 칸과 Village 의 스폰 Start.
-        private readonly Vector2Int _besideBin = new Vector2Int(18, 2);
-        private readonly Vector2Int _villageStart = new Vector2Int(5, 3);
+        private readonly Vector2Int _besideBin = new Vector2Int(24, 3);
+        private readonly Vector2Int _villageStart = new Vector2Int(7, 2);
 
         [UnityTest]
         public IEnumerator Ship_BagWithDishes_MovesThemAndKeepsToolsAndSeeds()

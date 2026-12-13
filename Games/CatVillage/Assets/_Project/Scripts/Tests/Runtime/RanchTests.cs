@@ -63,20 +63,20 @@ namespace CatGames.CatVillage.Tests
 
         // 목장의 스폰 FromFarm, 동물이 서는 칸 셋, 산출물이 놓이는 칸 셋 (명세 6.3절). Village 의 스폰 Start, Farm 의 큰길과 문.
         // Vector2Int 는 const 가 될 수 없으므로 인스턴스의 readonly 필드로 둔다.
-        private readonly Vector2Int _ranchSpawn = new Vector2Int(1, 5);
+        private readonly Vector2Int _ranchSpawn = new Vector2Int(1, 7);
         private readonly Vector2Int[] _animalCells =
         {
-            new Vector2Int(3, 7), new Vector2Int(6, 7), new Vector2Int(12, 6),
+            new Vector2Int(5, 10), new Vector2Int(8, 10), new Vector2Int(17, 9),
         };
 
         private readonly Vector2Int[] _productCells =
         {
-            new Vector2Int(3, 6), new Vector2Int(6, 6), new Vector2Int(12, 5),
+            new Vector2Int(5, 9), new Vector2Int(8, 9), new Vector2Int(17, 8),
         };
 
-        private readonly Vector2Int _villageStart = new Vector2Int(5, 3);
-        private readonly Vector2Int _farmRoad = new Vector2Int(15, 5);
-        private readonly Vector2Int _gate = new Vector2Int(19, 5);
+        private readonly Vector2Int _villageStart = new Vector2Int(7, 2);
+        private readonly Vector2Int _farmRoad = new Vector2Int(25, 8);
+        private readonly Vector2Int _gate = new Vector2Int(29, 8);
 
         [UnityTest]
         public IEnumerator Ranch_WhenOpen_ShowsThreeAnimalsOnTheirCells()

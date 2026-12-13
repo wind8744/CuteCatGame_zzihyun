@@ -25,7 +25,6 @@ namespace CatGames.CatVillage.Tests
         private const string KoreanCode = "ko";
         private const string EnglishCode = "en";
         private const string JuaFontName = "FNT_Jua_SDF";
-        private const string LiberationFontName = "FNT_LiberationSans_SDF";
 
         // 월드 모서리가 아니라 로컬 폭(캔버스 단위)을 재므로 기존 배치 테스트와 같은 오차를 쓴다.
         private const float LayoutTolerance = 0.5f;
@@ -98,6 +97,24 @@ namespace CatGames.CatVillage.Tests
             yield return AssertProbesFit(RuntimeProbes(id, GameText.CurrentTable()), KoreanCode);
         }
 
+        // 같은 칸을 영어로 잰다. UI 키트 B (M10b S5) 에서 영어도 Jua 라 영어 문구의 폭이 LiberationSans 때와 다르다.
+        [UnityTest]
+        public IEnumerator RuntimeText_WorstInEnglish_FitsBox(
+            [Values(
+                "NoticeFixed", "NoticeShipped", "NoticeCrateTaken", "NoticePetCounts", "NoticeNewEntry", "NoticeNewEntryMore",
+                "NoticeFestivalNext", "NoticeFestivalOpensAt", "NoticeFestivalEve", "ClockHud", "SummaryTitle", "SummaryBodyForced",
+                "SummaryBodyAway", "SummaryBodySlept", "DialogueLines", "DialogueGiftLines", "DialogueName", "WorkHint", "WorkCrate",
+                "WorkStatus", "WorkCellNames", "AlmanacDetail", "AlmanacCellNames", "AlmanacClaim", "FestivalTitle", "FestivalHint",
+                "FestivalYouAndCount")]
+            string id)
+        {
+            yield return LoadGameFrozen();
+            SelectLocale(EnglishCode);
+            yield return null;
+
+            yield return AssertProbesFit(RuntimeProbes(id, GameText.CurrentTable()), EnglishCode);
+        }
+
         // ---- 씬의 바인딩 -------------------------------------------------------------------------------------------
 
         private IEnumerator AssertBoundLabelsFit(string sceneName)
@@ -123,7 +140,7 @@ namespace CatGames.CatVillage.Tests
                 SelectLocale(codes[c]);
                 yield return null;
 
-                string expectedFont = codes[c] == KoreanCode ? JuaFontName : LiberationFontName;
+                string expectedFont = codes[c] == KoreanCode ? JuaFontName : PlayModeTestHelpers.EnglishFontName;
                 for (int i = 0; i < bindings.Length; i++)
                 {
                     string where = sceneName + " " + PlayModeTestHelpers.PathOf(labels[i].transform) + " (" + codes[c] + ")";
@@ -152,7 +169,7 @@ namespace CatGames.CatVillage.Tests
             ActivateWithAncestors(all);
             yield return null;
 
-            string expectedFont = code == KoreanCode ? JuaFontName : LiberationFontName;
+            string expectedFont = code == KoreanCode ? JuaFontName : PlayModeTestHelpers.EnglishFontName;
             for (int p = 0; p < probes.Length; p++)
             {
                 Assert.Greater(probes[p].Texts.Length, 0, "잴 글자가 없다: " + probes[p].Pattern);

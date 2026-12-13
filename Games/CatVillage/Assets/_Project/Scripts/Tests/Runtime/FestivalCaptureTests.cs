@@ -65,8 +65,8 @@ namespace CatGames.CatVillage.Tests
         private const string ResultsFileName = "m9d-fair-results.png";
         private const string WinterFileName = "m9d-fair-winter.png";
 
-        // 부스 (19, 10) 의 두 칸 아래. 고양이가 부스를 가리지 않는다. Vector2Int 는 const 가 될 수 없으므로 인스턴스의 readonly 필드로 둔다.
-        private readonly Vector2Int _belowBooth = new Vector2Int(19, 8);
+        // 부스 (33, 17) 의 두 칸 아래. 고양이가 부스를 가리지 않는다. Vector2Int 는 const 가 될 수 없으므로 인스턴스의 readonly 필드로 둔다.
+        private readonly Vector2Int _belowBooth = new Vector2Int(33, 15);
 
         [UnityTest]
         public IEnumerator Capture_VillageOnFairDay_ShowsOpenBoothAndFlag()

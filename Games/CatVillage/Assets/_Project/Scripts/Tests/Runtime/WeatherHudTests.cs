@@ -60,7 +60,7 @@ namespace CatGames.CatVillage.Tests
         private const float StandsStillSeconds = 0.3f;
 
         // Village 의 스폰 Start 와 Home 의 침대 옆. Vector2Int 는 const 가 될 수 없으므로 인스턴스의 readonly 필드로 둔다.
-        private readonly Vector2Int _start = new Vector2Int(5, 3);
+        private readonly Vector2Int _start = new Vector2Int(7, 2);
         private readonly Vector2Int _bedSide = new Vector2Int(1, 4);
 
         [UnityTest]

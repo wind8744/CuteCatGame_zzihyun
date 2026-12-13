@@ -79,7 +79,7 @@ namespace CatGames.CatVillage.Tests
         private readonly string[] _residentIds = { MochiId, NabiId, KkamiId };
 
         // Village 의 스폰 Start.
-        private readonly Vector2Int _start = new Vector2Int(5, 3);
+        private readonly Vector2Int _start = new Vector2Int(7, 2);
 
         [UnityTest]
         public IEnumerator Save_NewGame_WritesEveryResidentAtZero()

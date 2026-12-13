@@ -22,8 +22,8 @@ namespace CatGames.CatVillage.Tests
 
         // BOARD: Village 의 게시판. 막힌 칸이다. NEAR: 게시판이 화면에 보이는 길 위의 칸.
         // Vector2Int 는 const 가 될 수 없으므로 인스턴스의 readonly 필드로 둔다.
-        private readonly Vector2Int _board = new Vector2Int(4, 10);
-        private readonly Vector2Int _nearBoard = new Vector2Int(5, 7);
+        private readonly Vector2Int _board = new Vector2Int(6, 17);
+        private readonly Vector2Int _nearBoard = new Vector2Int(7, 14);
 
         private Touchscreen _touchscreen;
         private InputSettings.BackgroundBehavior _previousBackgroundBehavior;

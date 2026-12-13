@@ -42,6 +42,15 @@ namespace CatGames.CatVillage.Gameplay
         /// </summary>
         public static int Restore(FarmSaveData data, FarmField target)
         {
+            return Restore(data, target, null);
+        }
+
+        /// <summary>
+        /// Restore 와 같고, 지금 흙이 아닌 칸의 기록은 버리기 전에 moveSoil 에 묻는다. 예전 지도의 흙 칸이면 옮겨 간 칸으로 읽는다
+        /// (지도를 넓히기 전의 저장, M10b S4g). 옮긴 기록도 고친 기록으로 센다. moveSoil 이 null 이면 옮기지 않는다.
+        /// </summary>
+        public static int Restore(FarmSaveData data, FarmField target, RegionCellMove moveSoil)
+        {
             if (target == null)
             {
                 throw new ArgumentNullException(nameof(target));
@@ -56,11 +65,19 @@ namespace CatGames.CatVillage.Gameplay
                 FarmPlotSaveData saved = plots[i];
                 var cell = new Vector2Int(saved.CellX, saved.CellY);
 
-                // 지도가 바뀌어 흙이 아니게 된 칸이나 사라진 지역의 기록은 버린다.
+                // 지도가 바뀌어 흙이 아니게 된 칸이나 사라진 지역의 기록은 버린다. 다만 흙이 옮겨 간 칸이면 그 칸으로 읽는다.
                 if (!target.IsSoil(saved.RegionId, cell))
                 {
                     adjusted++;
-                    continue;
+                    if (moveSoil == null
+                        || !moveSoil(saved.RegionId, cell, out Vector2Int moved)
+                        || !target.IsSoil(saved.RegionId, moved)
+                        || target.TryGet(saved.RegionId, moved, out _))
+                    {
+                        continue;
+                    }
+
+                    cell = moved;
                 }
 
                 string cropId = saved.CropId ?? string.Empty;

@@ -141,13 +141,13 @@ namespace CatGames.CatVillage.Gameplay
 
             // 새 장부에 읽은 뒤 끝에서 바꿔 끼운다. 코덱이 던져도 지금 장부는 건드려지지 않는다.
             var restored = new ForageLedger();
-            int skipped = ForageSaveCodec.Restore(data, restored, _isSpot);
+            int skipped = ForageSaveCodec.Restore(data, restored, _isSpot, _settings.TryGetMovedForageSpot);
             _ledger = restored;
 
-            // 지도가 바뀌면 정상 저장도 벗어난다. 던지지 않고 건너뛴다.
+            // 지도가 바뀌면 정상 저장도 벗어난다. 던지지 않고 옮기거나 건너뛴다.
             if (skipped > 0)
             {
-                CatLog.Warn("[Forage] RestoreAdjusted: 저장된 채집 기록에서 지금 없는 자리를 건너뛰었다: " + skipped.ToString(CultureInfo.InvariantCulture), this);
+                CatLog.Warn("[Forage] RestoreAdjusted: 저장된 채집 기록에서 지금 없는 자리를 옮기거나 건너뛰었다: " + skipped.ToString(CultureInfo.InvariantCulture), this);
             }
         }
 

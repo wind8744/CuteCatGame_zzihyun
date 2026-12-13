@@ -26,7 +26,7 @@ namespace CatGames.CatVillage.Tests
         private const string EarnedLine = "Earned: 330";
 
         // Farm 의 출하 상자 아래 칸.
-        private readonly Vector2Int _besideBin = new Vector2Int(18, 2);
+        private readonly Vector2Int _besideBin = new Vector2Int(24, 3);
 
         [UnityTest]
         public IEnumerator Dialogue_OnTalk_ShowsTableLineAndName()

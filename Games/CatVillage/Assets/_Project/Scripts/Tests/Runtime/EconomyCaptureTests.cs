@@ -76,18 +76,18 @@ namespace CatGames.CatVillage.Tests
         private const string AwaySummaryFileName = "m4_8_away_summary.png";
 
         // 테스트가 쓰는 칸. Vector2Int 는 const 가 될 수 없고 테스트는 static 필드를 두지 않으므로 인스턴스의 readonly 필드로 둔다.
-        // BH: Farm 의 출하 상자 (18, 3) 바로 아래의 풀밭.
-        private readonly Vector2Int _besideBin = new Vector2Int(18, 2);
+        // BH: Farm 의 출하 상자 (24, 4) 바로 아래의 풀밭.
+        private readonly Vector2Int _besideBin = new Vector2Int(24, 3);
 
-        // Village 의 스폰 Start 와, SS: 가게 좌판 (3, 8) 바로 아래의 길.
-        private readonly Vector2Int _start = new Vector2Int(5, 3);
-        private readonly Vector2Int _besideStall = new Vector2Int(3, 7);
+        // Village 의 스폰 Start 와, SS: 가게 좌판 (5, 13) 바로 아래의 풀밭.
+        private readonly Vector2Int _start = new Vector2Int(7, 2);
+        private readonly Vector2Int _besideStall = new Vector2Int(5, 12);
 
         // S: Farm 의 흙. S2: 그 오른쪽의 흙. N: S 에만 닿는 풀밭. A: 두 흙에 모두 닿는 풀밭.
-        private readonly Vector2Int _soil = new Vector2Int(3, 7);
-        private readonly Vector2Int _secondSoil = new Vector2Int(4, 7);
-        private readonly Vector2Int _besideSoil = new Vector2Int(2, 6);
-        private readonly Vector2Int _belowSoils = new Vector2Int(4, 6);
+        private readonly Vector2Int _soil = new Vector2Int(5, 10);
+        private readonly Vector2Int _secondSoil = new Vector2Int(6, 10);
+        private readonly Vector2Int _besideSoil = new Vector2Int(4, 9);
+        private readonly Vector2Int _belowSoils = new Vector2Int(6, 9);
 
         [UnityTest]
         public IEnumerator Capture_EconomyScreens_SavesWhenRequested()

@@ -38,12 +38,15 @@ namespace CatGames.CatVillage.Tests
         // 목장의 스폰 FromFarm, 소가 서는 칸, 0번 닭의 산출물이 놓이는 칸 (명세 6.3절).
         // Farm 의 문과 그 앞 칸, 그리고 핫바의 판에 가리는 아래쪽 칸.
         // Vector2Int 는 const 가 될 수 없으므로 인스턴스의 readonly 필드로 둔다.
-        private readonly Vector2Int _ranchSpawn = new Vector2Int(1, 5);
-        private readonly Vector2Int _cowCell = new Vector2Int(12, 6);
-        private readonly Vector2Int _firstEggCell = new Vector2Int(3, 6);
-        private readonly Vector2Int _gate = new Vector2Int(19, 5);
-        private readonly Vector2Int _besideGate = new Vector2Int(18, 5);
+        private readonly Vector2Int _ranchSpawn = new Vector2Int(1, 7);
+        private readonly Vector2Int _cowCell = new Vector2Int(17, 9);
+        private readonly Vector2Int _firstEggCell = new Vector2Int(5, 9);
+        private readonly Vector2Int _gate = new Vector2Int(29, 8);
+        private readonly Vector2Int _besideGate = new Vector2Int(28, 8);
         private readonly Vector2Int _farmBottom = new Vector2Int(5, 1);
+
+        // 농장의 맨 아래 줄(숲 가장자리)의 칸. 고양이가 _farmBottom 에 서면 핫바의 판 밑이다 (화면 세로 7.5 칸에서 판은 1.3 칸쯤).
+        private readonly Vector2Int _farmBottomEdge = new Vector2Int(5, 0);
 
         // 화면 좌표에 걸린 UI 를 받는 목록. 칸마다 다시 쓴다.
         private readonly List<RaycastResult> _hits = new List<RaycastResult>();
@@ -143,10 +146,10 @@ namespace CatGames.CatVillage.Tests
             Region farm = World.CurrentRegion;
             AssertCellIsNotUnderUi(farm, _besideGate, _gate);
 
-            // 재는 방식이 맞는지: 농장의 아래쪽 칸은 핫바의 판 밑이다.
+            // 재는 방식이 맞는지: 농장의 맨 아래 줄은 핫바의 판 밑이다.
             StandAt(_farmBottom);
             Assert.Greater(
-                CountUiHitsAt(PlayModeTestHelpers.ScreenPointOfCell(farm, _farmBottom)),
+                CountUiHitsAt(PlayModeTestHelpers.ScreenPointOfCell(farm, _farmBottomEdge)),
                 0,
                 "핫바의 판 밑의 칸에서 UI 가 맞지 않았다 (재는 방식이 틀렸다)");
             Assert.Greater(

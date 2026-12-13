@@ -62,10 +62,10 @@ namespace CatGames.CatVillage.Editor.Tests
 
         // 칸 좌표는 빌더의 지도(PlaceholderRegions)에서 왼쪽 아래를 (0, 0) 으로 센 값이다.
         // 출하 상자는 Farm 의 집 오른쪽 옆, 가게 좌판은 Village 의 왼쪽 집 앞 길가다.
-        private const int BinCellX = 18;
-        private const int BinCellY = 3;
-        private const int StallCellX = 3;
-        private const int StallCellY = 8;
+        private const int BinCellX = 24;
+        private const int BinCellY = 4;
+        private const int StallCellX = 5;
+        private const int StallCellY = 13;
 
         // PlayerController 와 같은 값: 막힌 칸을 탭했을 때 걸을 수 있는 칸을 찾는 최대 거리와, 대상에 닿았다고 보는 거리 (칸).
         private const int MaxSnapRadius = 4;
@@ -415,17 +415,19 @@ namespace CatGames.CatVillage.Editor.Tests
         public void Regions_KnownStandingCells_AreUnchangedByNewObstacles()
         {
             // 기존 테스트가 기대는 길과 서는 칸. 상자와 좌판을 놓은 뒤에도 칸 하나까지 같아야 한다.
-            var villageStartCell = new Vector2Int(5, 3);
-            var villageRoadCell = new Vector2Int(5, 6);
-            Vector2Int[] villageRoadPath = { new Vector2Int(5, 4), new Vector2Int(5, 5), new Vector2Int(5, 6) };
-            var villageSoilCell = new Vector2Int(9, 3);
-            var villageSoilStandCell = new Vector2Int(8, 2);
-            var stallStandCell = new Vector2Int(3, 7);
-            var farmEntryCell = new Vector2Int(1, 5);
-            var farmSoilCell = new Vector2Int(3, 7);
-            var farmSoilStandCell = new Vector2Int(2, 6);
-            var farmHomeDoorstepCell = new Vector2Int(16, 1);
-            var binStandCell = new Vector2Int(18, 2);
+            // 새 게임의 스폰은 가게 옆 (7, 12) 이고 (M10b S6), 길과 서는 칸은 테스트가 저장으로 놓는 옛 시작 칸 (7, 2) 에서 본다.
+            var villageSpawnCell = new Vector2Int(7, 12);
+            var villageStartCell = new Vector2Int(7, 2);
+            var villageRoadCell = new Vector2Int(7, 5);
+            Vector2Int[] villageRoadPath = { new Vector2Int(7, 3), new Vector2Int(7, 4), new Vector2Int(7, 5) };
+            var villageSoilCell = new Vector2Int(16, 4);
+            var villageSoilStandCell = new Vector2Int(15, 3);
+            var stallStandCell = new Vector2Int(5, 12);
+            var farmEntryCell = new Vector2Int(1, 8);
+            var farmSoilCell = new Vector2Int(5, 10);
+            var farmSoilStandCell = new Vector2Int(4, 9);
+            var farmHomeDoorstepCell = new Vector2Int(22, 2);
+            var binStandCell = new Vector2Int(24, 3);
 
             WorldDefinition world = LoadWorld();
             var pathfinder = new GridPathfinder();
@@ -434,7 +436,9 @@ namespace CatGames.CatVillage.Editor.Tests
             Region village = InstantiateRegion(world, VillageId);
             try
             {
-                Vector2Int start = RequireSpawnCell(village, StartSpawnId, villageStartCell);
+                RequireSpawnCell(village, StartSpawnId, villageSpawnCell);
+                Vector2Int start = villageStartCell;
+                Assert.IsTrue(village.WalkGrid.IsWalkable(start), "Village 의 옛 시작 칸 " + start + " 을 걸을 수 없다");
 
                 Assert.IsTrue(
                     pathfinder.TryFindPath(village.WalkGrid, start, villageRoadCell, path),

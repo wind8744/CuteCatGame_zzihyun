@@ -46,15 +46,15 @@ namespace CatGames.CatVillage.Editor.Tests
         private const int QuestCoins = 500;
         private const int QuestRowCount = 4;
 
-        // 게시판은 Village 의 왼쪽 집 벽 (4, 10) 에 있고 고양이는 그 아래 (4, 9) 에 선다.
-        private const int BoardCellX = 4;
-        private const int BoardCellY = 10;
-        private const int BesideBoardCellY = 9;
+        // 게시판은 Village 의 왼쪽 집 벽 (6, 17) 에 있고 고양이는 그 아래 (6, 16) 에 선다.
+        private const int BoardCellX = 6;
+        private const int BoardCellY = 17;
+        private const int BesideBoardCellY = 16;
         private const string ObstaclesPath = "Grid/Obstacles";
         private const string QuestBoardTileName = "TILE_QuestBoard";
 
-        // 게시판이 벽의 자리에 놓여 Village 의 걸을 수 있는 칸은 게시판이 생기기 전과 같다.
-        private const int VillageWalkableCellCount = 227;
+        // 게시판이 벽의 자리에 놓여 Village 의 걸을 수 있는 칸은 게시판과 상관없다 (빈 풀밭을 소품으로 채운 뒤(M10b S4h)에 잰 값).
+        private const int VillageWalkableCellCount = 631;
 
         // 지역은 넷이다: Village, Farm, Home, Ranch.
         private const string RanchId = "Ranch";
@@ -70,31 +70,34 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string FromRanchSpawnId = "FromRanch";
         private const string UnknownRegionId = "Nowhere";
 
-        // Farm 의 큰길 동쪽 끝 (19, 5) 가 목장으로 가는 문이고, 그 앞 (18, 5) 가 목장에서 돌아오는 자리다.
-        // 문은 나무가 있던 칸이라 닫힌 프리팹의 걸을 수 있는 칸은 문이 생기기 전과 같고, 문이 열린 인스턴스는 한 칸 많다.
-        private const int GateCellX = 19;
-        private const int BesideGateCellX = 18;
-        private const int GateCellY = 5;
-        private const int FarmWalkableCellCount = 157;
-        private const int OpenFarmWalkableCellCount = 158;
+        // Farm 의 큰길 동쪽 끝 (29, 8) 이 목장으로 가는 문이고, 그 앞 (28, 8) 이 목장에서 돌아오는 자리다.
+        // 문은 나무가 있던 칸이라 닫힌 프리팹의 걸을 수 있는 칸은 문이 없을 때와 같고, 문이 열린 인스턴스는 한 칸 많다.
+        // 걸을 수 있는 칸의 수는 빈 풀밭을 소품으로 채운 뒤(M10b S4h)에 잰 값이다.
+        private const int GateCellX = 29;
+        private const int BesideGateCellX = 28;
+        private const int GateCellY = 8;
+        private const int FarmWalkableCellCount = 347;
+        private const int OpenFarmWalkableCellCount = 348;
 
-        // Ranch 의 포털 (0, 5) 와 그 옆의 기본 스폰 (1, 5).
+        // Ranch 의 포털 (0, 7) 과 그 옆의 기본 스폰 (1, 7).
         private const int RanchPortalCellX = 0;
         private const int RanchSpawnCellX = 1;
-        private const int RanchRoadCellY = 5;
-        private const int RanchWalkableCellCount = 107;
+        private const int RanchRoadCellY = 7;
+        private const int RanchWalkableCellCount = 216;
 
         // 동물은 셋이다: 닭 둘과 소 하나. 번호가 저장 순서다.
         private const string ChickenId = "Chicken";
         private const string CowId = "Cow";
         private const string AnimalSpriteNamePrefix = "SPR_Animal_";
         private const int AnimalCount = 3;
-        private const float ChickenScale = 1f;
-        private const float CowScale = 1.5f;
+        // 고양이와 같은 비율(0.4375)로 줄인 크기 (M10b S4i): 닭 1 → 0.4375, 소 1.5 → 0.65625.
+        private const float ChickenScale = 0.4375f;
+        private const float CowScale = 0.65625f;
 
         // 탭해야 하는 칸은 핫바의 판과 시계의 판에 가리지 않는 줄에 있고, 포털에서 두 칸 이상 떨어져 있다.
+        // 카메라가 지도 끝에서 멈추므로 아래 끝 세 줄과 위 끝 두 줄이 가린다.
         private const int MinRanchCellY = 3;
-        private const int MaxRanchCellY = 8;
+        private const int TopCoveredRows = 2;
         private const int MinPortalDistance = 2;
 
         // Application.dataPath 아래의 그림 파일.
@@ -462,8 +465,8 @@ namespace CatGames.CatVillage.Editor.Tests
         {
             RanchSettings settings = LoadSettings();
             string[] animalIds = { ChickenId, ChickenId, CowId };
-            Vector2Int[] animalCells = { new Vector2Int(3, 7), new Vector2Int(6, 7), new Vector2Int(12, 6) };
-            Vector2Int[] productCells = { new Vector2Int(3, 6), new Vector2Int(6, 6), new Vector2Int(12, 5) };
+            Vector2Int[] animalCells = { new Vector2Int(5, 10), new Vector2Int(8, 10), new Vector2Int(17, 9) };
+            Vector2Int[] productCells = { new Vector2Int(5, 9), new Vector2Int(8, 9), new Vector2Int(17, 8) };
 
             Assert.AreEqual(RanchId, settings.RegionId);
             Assert.AreEqual(AnimalCount, settings.AnimalCount, "동물의 수");
@@ -515,7 +518,7 @@ namespace CatGames.CatVillage.Editor.Tests
 
                     // 핫바의 판과 시계의 판에 가리지 않는 줄.
                     Assert.GreaterOrEqual(cell.y, MinRanchCellY, "핫바에 가리는 줄이다: " + cell);
-                    Assert.LessOrEqual(cell.y, MaxRanchCellY, "시계에 가리는 줄이다: " + cell);
+                    Assert.LessOrEqual(cell.y, region.WalkGrid.Height - 1 - TopCoveredRows, "시계에 가리는 줄이다: " + cell);
 
                     foreach (RegionPortal portal in portals)
                     {

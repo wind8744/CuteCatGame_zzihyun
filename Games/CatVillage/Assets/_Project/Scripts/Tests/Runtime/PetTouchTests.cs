@@ -44,8 +44,8 @@ namespace CatGames.CatVillage.Tests
         private const float NothingHappensSeconds = 0.3f;
 
         // Village: 야생 참새의 칸과 그 이웃.
-        private readonly Vector2Int _sparrowCell = new Vector2Int(21, 5);
-        private readonly Vector2Int _besideSparrow = new Vector2Int(20, 5);
+        private readonly Vector2Int _sparrowCell = new Vector2Int(29, 15);
+        private readonly Vector2Int _besideSparrow = new Vector2Int(28, 15);
 
         // 집: 후보의 첫 셋과 넷째, 첫 후보에 닿는 칸, 넷째 후보의 동쪽.
         private readonly Vector2Int _firstSpot = new Vector2Int(7, 1);
@@ -56,8 +56,8 @@ namespace CatGames.CatVillage.Tests
         private readonly Vector2Int _eastOfFourthSpot = new Vector2Int(2, 1);
 
         // Farm: 풀밭과 그 서쪽.
-        private readonly Vector2Int _farmCat = new Vector2Int(6, 5);
-        private readonly Vector2Int _farmWest = new Vector2Int(5, 5);
+        private readonly Vector2Int _farmCat = new Vector2Int(6, 8);
+        private readonly Vector2Int _farmWest = new Vector2Int(5, 8);
 
         private Touchscreen _touchscreen;
         private InputSettings.BackgroundBehavior _previousBackgroundBehavior;

@@ -67,18 +67,18 @@ namespace CatGames.CatVillage.Tests
 
         // 테스트가 쓰는 칸. Vector2Int 는 const 가 될 수 없고 테스트는 static 필드를 두지 않으므로 인스턴스의 readonly 필드로 둔다.
         // S: Farm 의 흙. S2: 그 오른쪽의 흙. 그 오른쪽의 셋째 흙.
-        private readonly Vector2Int _soil = new Vector2Int(3, 7);
-        private readonly Vector2Int _secondSoil = new Vector2Int(4, 7);
-        private readonly Vector2Int _thirdSoil = new Vector2Int(5, 7);
+        private readonly Vector2Int _soil = new Vector2Int(5, 10);
+        private readonly Vector2Int _secondSoil = new Vector2Int(6, 10);
+        private readonly Vector2Int _thirdSoil = new Vector2Int(7, 10);
 
         // N: Farm 의 풀밭. 닿는 흙은 S 하나뿐이다.
-        private readonly Vector2Int _besideSoil = new Vector2Int(2, 6);
+        private readonly Vector2Int _besideSoil = new Vector2Int(4, 9);
 
         // A: Farm 의 풀밭. 위의 세 흙에 모두 닿는다.
-        private readonly Vector2Int _belowThreeSoils = new Vector2Int(4, 6);
+        private readonly Vector2Int _belowThreeSoils = new Vector2Int(6, 9);
 
         // V: Village 의 흙.
-        private readonly Vector2Int _villageSoil = new Vector2Int(9, 3);
+        private readonly Vector2Int _villageSoil = new Vector2Int(16, 4);
 
         // Home 의 침대 옆(스폰 BedSide). 강제 취침 뒤에 깨는 자리이기도 하다.
         private readonly Vector2Int _bedSide = new Vector2Int(1, 4);

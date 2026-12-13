@@ -24,7 +24,7 @@ namespace CatGames.CatVillage.Editor
         internal const int MaxFriendshipLevel = 5;
         internal const int LinesPerLevel = 2;
         internal const int MaxLineLength = 48;
-        internal const int ResidentSortingOrder = 9;
+        internal const int ResidentSortingOrder = PaintedArtRules.CharacterSortingOrder;
         internal const float ResidentWalkSpeed = 2f;
 
         // 호감도의 수치 (Docs/CatVillage.md 의 결정). 빌더를 쓰는 동안은 에셋이 아니라 이 상수가 원본이다.
@@ -52,7 +52,6 @@ namespace CatGames.CatVillage.Editor
         private const string SpritePrefix = "/SPR_";
         private const string SpriteSuffix = "_Idle.png";
         private const string AssetExtension = ".asset";
-        private const string PlayerArtName = "Player";
 
         // 일과의 시각 (자정부터 센 분).
         private const int Minute0600 = 360;
@@ -84,10 +83,10 @@ namespace CatGames.CatVillage.Editor
                     SlotStartMinutes = new[] { Minute0600, Minute1000, Minute1700, Minute2000 },
                     SlotCells = new List<Vector2Int>
                     {
-                        new Vector2Int(6, 9),
-                        new Vector2Int(8, 11),
-                        new Vector2Int(12, 10),
-                        new Vector2Int(6, 9),
+                        new Vector2Int(8, 16),
+                        new Vector2Int(13, 17),
+                        new Vector2Int(12, 12),
+                        new Vector2Int(8, 16),
                     },
                     SlotIndoors = new[] { false, false, false, true },
                     LovedGiftIds = new[] { "Pumpkin", "Pudding" },
@@ -122,10 +121,10 @@ namespace CatGames.CatVillage.Editor
                     SlotStartMinutes = new[] { Minute0600, Minute0900, Minute1700, Minute2100 },
                     SlotCells = new List<Vector2Int>
                     {
-                        new Vector2Int(18, 9),
-                        new Vector2Int(16, 4),
-                        new Vector2Int(21, 11),
-                        new Vector2Int(18, 9),
+                        new Vector2Int(32, 16),
+                        new Vector2Int(24, 5),
+                        new Vector2Int(27, 13),
+                        new Vector2Int(32, 16),
                     },
                     SlotIndoors = new[] { false, false, false, true },
                     LovedGiftIds = new[] { "Catnip", "CatnipCookie" },
@@ -160,10 +159,10 @@ namespace CatGames.CatVillage.Editor
                     SlotStartMinutes = new[] { Minute0600, Minute0800, Minute1800, Minute2200 },
                     SlotCells = new List<Vector2Int>
                     {
-                        new Vector2Int(20, 9),
-                        new Vector2Int(22, 12),
-                        new Vector2Int(14, 9),
-                        new Vector2Int(20, 9),
+                        new Vector2Int(34, 16),
+                        new Vector2Int(37, 19),
+                        new Vector2Int(12, 8),
+                        new Vector2Int(34, 16),
                     },
                     SlotIndoors = new[] { false, false, false, true },
                     LovedGiftIds = new[] { "Carrot", "HotPot" },
@@ -222,8 +221,6 @@ namespace CatGames.CatVillage.Editor
                 paintingNames.Add(spec.Id);
             }
 
-            paintings.Add(PlaceholderArt.PaintPlayerCat());
-            paintingNames.Add(PlayerArtName);
             ValidateArt(paintings, paintingNames);
         }
 
@@ -551,7 +548,7 @@ namespace CatGames.CatVillage.Editor
             }
         }
 
-        // 주민끼리, 그리고 플레이어와 그림이 같으면 화면에서 구분되지 않는다.
+        // 주민끼리 그림이 같으면 화면(도감의 얼굴)에서 구분되지 않는다.
         private static void ValidateArt(List<Color32[]> paintings, List<string> names)
         {
             for (int i = 0; i < paintings.Count; i++)
@@ -592,7 +589,7 @@ namespace CatGames.CatVillage.Editor
 
         // ------------------------------------------------------------------ 그림과 데이터
 
-        // 무늬가 없으면 털 색을, 둘째 무늬가 없으면 첫째 무늬 색을 쓴다. 주민은 볼을 칠하지 않는다 (플레이어와 구분된다).
+        // 무늬가 없으면 털 색을, 둘째 무늬가 없으면 첫째 무늬 색을 쓴다. 주민은 볼을 칠하지 않는다.
         private static Color32[] PaintResident(ResidentSpec spec, CatDefinition cat)
         {
             // Color32 에서 온 값이라 왕복이 정확하다.

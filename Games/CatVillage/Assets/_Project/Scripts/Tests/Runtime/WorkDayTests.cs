@@ -69,9 +69,9 @@ namespace CatGames.CatVillage.Tests
         // 집의 일꾼 게시판 앞에 서는 칸. Farm 의 흙 두 칸과 Village 의 흙 한 칸.
         // Vector2Int 는 const 가 될 수 없으므로 인스턴스의 readonly 필드로 둔다.
         private readonly Vector2Int _boardFront = new Vector2Int(4, 5);
-        private readonly Vector2Int _soil = new Vector2Int(3, 7);
-        private readonly Vector2Int _secondSoil = new Vector2Int(4, 7);
-        private readonly Vector2Int _villageSoil = new Vector2Int(9, 4);
+        private readonly Vector2Int _soil = new Vector2Int(5, 10);
+        private readonly Vector2Int _secondSoil = new Vector2Int(6, 10);
+        private readonly Vector2Int _villageSoil = new Vector2Int(16, 5);
 
         [UnityTest]
         public IEnumerator Sleep_WithWaterWorker_WetsDryPlotsNextMorning()

@@ -264,11 +264,13 @@ namespace CatGames.CatVillage.Tests
         }
 
         // 탭을 바꾼 뒤 Claim 버튼의 색 전환(실제 시간으로 흐른다)이 끝날 때까지 기다린다: 켜진 버튼은 normalColor, 꺼진 버튼은 disabledColor.
-        // 버튼이 보이지 않는 탭이면 기다릴 것이 없다.
+        // 버튼이 보이지 않는 탭이거나 색으로 바뀌는 버튼이 아니면 기다릴 것이 없다.
         private IEnumerator WaitForClaimColorSettled()
         {
             Button claim = FindClaimButton();
-            if (!claim.gameObject.activeInHierarchy)
+
+            // UI 키트의 버튼(M10b S5)은 그림 바꾸기라 기다릴 색 전환이 없다.
+            if (!claim.gameObject.activeInHierarchy || claim.transition != Selectable.Transition.ColorTint)
             {
                 yield break;
             }

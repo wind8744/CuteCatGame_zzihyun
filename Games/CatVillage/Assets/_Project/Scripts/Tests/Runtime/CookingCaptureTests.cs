@@ -41,7 +41,7 @@ namespace CatGames.CatVillage.Tests
         // Home: 북쪽 벽의 화덕과 그 바로 아래의 칸. Village: 스폰 Start.
         private readonly Vector2Int _stove = new Vector2Int(6, 6);
         private readonly Vector2Int _besideStove = new Vector2Int(6, 5);
-        private readonly Vector2Int _villageStart = new Vector2Int(5, 3);
+        private readonly Vector2Int _villageStart = new Vector2Int(7, 2);
 
         [UnityTest]
         public IEnumerator Capture_Kitchen_SavesShot()

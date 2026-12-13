@@ -15,6 +15,10 @@ namespace CatGames.CatVillage.Data
         [SerializeField] private Vector2Int[] _soilCells = new Vector2Int[0];
         [Tooltip("Water cells that can be fished. Written by the placeholder world builder from the water tiles of the map.")]
         [SerializeField] private Vector2Int[] _waterCells = new Vector2Int[0];
+        [Tooltip("Soil cells of an earlier map. Each moved to the cell at the same index of Moved Soil To. Used only to load saves made before the map changed.")]
+        [SerializeField] private Vector2Int[] _movedSoilFrom = new Vector2Int[0];
+        [Tooltip("Where each cell of Moved Soil From is now. Same length as Moved Soil From.")]
+        [SerializeField] private Vector2Int[] _movedSoilTo = new Vector2Int[0];
         [Tooltip("Larger variant of the prefab with the same cell coordinates. Null when the region cannot be expanded.")]
         [SerializeField] private Region _expandedPrefab;
 
@@ -54,6 +58,26 @@ namespace CatGames.CatVillage.Data
                 }
             }
 
+            return false;
+        }
+
+        /// <summary>
+        /// 예전 지도의 흙 칸이 지금 지도의 어느 흙 칸으로 옮겨졌는지. 지도를 넓히기 전의 저장을 읽을 때만 쓴다 (M10b S4g).
+        /// 옮겨진 칸이 아니면 false. 할당이 없다.
+        /// </summary>
+        public bool TryGetMovedSoil(Vector2Int previousCell, out Vector2Int cell)
+        {
+            int count = Mathf.Min(_movedSoilFrom.Length, _movedSoilTo.Length);
+            for (int i = 0; i < count; i++)
+            {
+                if (_movedSoilFrom[i] == previousCell)
+                {
+                    cell = _movedSoilTo[i];
+                    return true;
+                }
+            }
+
+            cell = previousCell;
             return false;
         }
 

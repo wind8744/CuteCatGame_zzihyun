@@ -51,26 +51,26 @@ namespace CatGames.CatVillage.Tests
         private const float PlacedTolerance = 0.001f;
         private const float ArrivedTolerance = 0.01f;
 
-        // Farm 의 풀밭 한 줄 (y = 5).
-        private readonly Vector2Int _farmCat = new Vector2Int(6, 5);
-        private readonly Vector2Int _farmWest = new Vector2Int(5, 5);
-        private readonly Vector2Int _farmEast = new Vector2Int(7, 5);
-        private readonly Vector2Int _farmTwoEast = new Vector2Int(8, 5);
-        private readonly Vector2Int _farmThreeEast = new Vector2Int(9, 5);
-        private readonly Vector2Int _farmWalkEnd = new Vector2Int(12, 5);
-        private readonly Vector2Int _farmBeforeWalkEnd = new Vector2Int(11, 5);
+        // Farm 의 큰길 한 줄 (y = 8).
+        private readonly Vector2Int _farmCat = new Vector2Int(6, 8);
+        private readonly Vector2Int _farmWest = new Vector2Int(5, 8);
+        private readonly Vector2Int _farmEast = new Vector2Int(7, 8);
+        private readonly Vector2Int _farmTwoEast = new Vector2Int(8, 8);
+        private readonly Vector2Int _farmThreeEast = new Vector2Int(9, 8);
+        private readonly Vector2Int _farmWalkEnd = new Vector2Int(12, 8);
+        private readonly Vector2Int _farmBeforeWalkEnd = new Vector2Int(11, 8);
 
         // Farm 의 먼 풀밭과 그 서쪽.
-        private readonly Vector2Int _farmFar = new Vector2Int(12, 9);
-        private readonly Vector2Int _farmFarWest = new Vector2Int(11, 9);
+        private readonly Vector2Int _farmFar = new Vector2Int(14, 12);
+        private readonly Vector2Int _farmFarWest = new Vector2Int(13, 12);
 
-        // Farm 의 스폰 셋과 그 옆: FromVillage (1, 5) 는 서쪽이 포털이다. FromHome (16, 1) 의 북쪽이 집의 문 (16, 2) 다.
-        private readonly Vector2Int _farmFromVillage = new Vector2Int(1, 5);
-        private readonly Vector2Int _farmFromVillageEast = new Vector2Int(2, 5);
-        private readonly Vector2Int _farmFromHome = new Vector2Int(16, 1);
-        private readonly Vector2Int _farmFromHomeWest = new Vector2Int(15, 1);
-        private readonly Vector2Int _farmDoor = new Vector2Int(16, 2);
-        private readonly Vector2Int _farmFromRanchWest = new Vector2Int(17, 5);
+        // Farm 의 스폰 셋과 그 옆: FromVillage (1, 8) 은 서쪽이 포털이다. FromHome (22, 2) 의 북쪽이 집의 문 (22, 3) 이다.
+        private readonly Vector2Int _farmFromVillage = new Vector2Int(1, 8);
+        private readonly Vector2Int _farmFromVillageEast = new Vector2Int(2, 8);
+        private readonly Vector2Int _farmFromHome = new Vector2Int(22, 2);
+        private readonly Vector2Int _farmFromHomeWest = new Vector2Int(21, 2);
+        private readonly Vector2Int _farmDoor = new Vector2Int(22, 3);
+        private readonly Vector2Int _farmFromRanchWest = new Vector2Int(27, 8);
 
         // 집: 가운데와 그 양옆, 문 안과 그 서쪽, 문, 침대 옆과 그 동쪽, 첫 후보 칸과 그 옆과 그 서쪽.
         private readonly Vector2Int _homeCenter = new Vector2Int(4, 3);
@@ -85,19 +85,19 @@ namespace CatGames.CatVillage.Tests
         private readonly Vector2Int _besideFirstSpot = new Vector2Int(6, 2);
         private readonly Vector2Int _besideFirstSpotWest = new Vector2Int(5, 2);
 
-        // Village: 스폰 Start 와 그 양옆. 야생 참새의 칸과 그 동쪽 칸 (22, 5) 의 남북.
-        private readonly Vector2Int _villageStart = new Vector2Int(5, 3);
-        private readonly Vector2Int _villageStartWest = new Vector2Int(4, 3);
-        private readonly Vector2Int _villageStartEast = new Vector2Int(6, 3);
-        private readonly Vector2Int _sparrowCell = new Vector2Int(21, 5);
-        private readonly Vector2Int _eastOfSparrow = new Vector2Int(22, 5);
-        private readonly Vector2Int _southOfEast = new Vector2Int(22, 4);
-        private readonly Vector2Int _northOfEast = new Vector2Int(22, 6);
-        private readonly Vector2Int _awayFromSparrow = new Vector2Int(20, 3);
+        // Village: 스폰 Start 와 그 양옆. 야생 참새의 칸과 그 동쪽 칸 (30, 15) 의 남북.
+        private readonly Vector2Int _villageStart = new Vector2Int(7, 12);
+        private readonly Vector2Int _villageStartWest = new Vector2Int(6, 12);
+        private readonly Vector2Int _villageStartEast = new Vector2Int(8, 12);
+        private readonly Vector2Int _sparrowCell = new Vector2Int(29, 15);
+        private readonly Vector2Int _eastOfSparrow = new Vector2Int(30, 15);
+        private readonly Vector2Int _southOfEast = new Vector2Int(30, 14);
+        private readonly Vector2Int _northOfEast = new Vector2Int(30, 16);
+        private readonly Vector2Int _awayFromSparrow = new Vector2Int(28, 13);
 
         // Ranch 의 스폰 FromFarm 과 그 동쪽 (서쪽은 포털이다).
-        private readonly Vector2Int _ranchSpawn = new Vector2Int(1, 5);
-        private readonly Vector2Int _ranchSpawnEast = new Vector2Int(2, 5);
+        private readonly Vector2Int _ranchSpawn = new Vector2Int(1, 7);
+        private readonly Vector2Int _ranchSpawnEast = new Vector2Int(2, 7);
 
         // 다시 놓기를 잴 때 번갈아 옮기는 두 자리.
         private Vector3 _hopFar;
@@ -493,17 +493,19 @@ namespace CatGames.CatVillage.Tests
             AssertPetAt(PlayModeTestHelpers.SparrowPetId, _sparrowCell);
             Assert.IsTrue(Pets.IsFollowing, "전제: 수달이 따라온다");
 
-            // 주민이 남쪽 이웃에 선다.
+            // 주민 둘이 남쪽과 동쪽 이웃에 선다. 지도를 넓힌 뒤(M10b S4g)로는 동쪽이 나무가 아니라 주민으로 막는다.
+            Vector2Int eastOfEast = _eastOfSparrow + Vector2Int.right;
             ResidentOf(MochiId).Place(region.CellToWorld(_southOfEast), true);
+            ResidentOf(NabiId).Place(region.CellToWorld(eastOfEast), true);
             Assert.IsTrue(region.TryGetInteractableAt(_southOfEast, out Interactable _), "전제: 남쪽 칸에 주민이 있다");
-            Assert.IsFalse(region.WalkGrid.IsWalkable(_eastOfSparrow + Vector2Int.right), "전제: 동쪽 칸은 나무다");
+            Assert.IsTrue(region.TryGetInteractableAt(eastOfEast, out Interactable _), "전제: 동쪽 칸에 주민이 있다");
             Assert.IsTrue(region.WalkGrid.IsWalkable(_sparrowCell), "전제: 참새의 칸은 걸을 수 있다");
             Assert.IsTrue(region.WalkGrid.IsWalkable(_southOfEast), "전제: 주민의 칸은 걸을 수 있다");
 
             StandAt(_eastOfSparrow);
             Pets.Advance(0f);
 
-            // 서 (야생 참새), 동 (나무), 남 (주민) 을 건너뛰고 북에 놓인다.
+            // 서 (야생 참새), 동 (주민), 남 (주민) 을 건너뛰고 북에 놓인다.
             AssertPetAt(PlayModeTestHelpers.OtterPetId, _northOfEast);
             AssertCentered(PlayModeTestHelpers.OtterPetId, _northOfEast, PlacedTolerance);
             AssertPetAt(PlayModeTestHelpers.SparrowPetId, _sparrowCell);

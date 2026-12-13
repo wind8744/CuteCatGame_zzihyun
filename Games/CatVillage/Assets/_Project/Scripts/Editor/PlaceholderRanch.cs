@@ -27,12 +27,15 @@ namespace CatGames.CatVillage.Editor
         internal const int AnimalPoolSize = 3;
 
         // 정렬 순서: 동물은 주민과 같고(9), 산출물은 채집물과 같고(4), 하트는 고양이(10) 위다.
-        internal const int AnimalSortingOrder = 9;
+        internal const int AnimalSortingOrder = PaintedArtRules.CharacterSortingOrder;
         internal const int ProductSortingOrder = 4;
         internal const int HeartSortingOrder = 11;
 
-        /// <summary>하트가 동물의 칸 가운데에서 위로 뜨는 높이 (칸).</summary>
-        internal const float HeartOffsetY = 0.75f;
+        /// <summary>하트의 가운데가 동물 그림의 윗변(칸의 아랫변에서 배율만큼)에서 위로 뜨는 높이 (칸). Animal.Show 가 동물마다 놓는다.</summary>
+        internal const float HeartLift = 0.2f;
+
+        /// <summary>하트의 배율 (그림 한 장이 한 칸). 0.7 칸의 고양이 머리 위에 얹혀 보이는 크기다.</summary>
+        internal const float HeartScale = 0.6f;
 
         private const string EggId = "Egg";
         private const string MilkId = "Milk";
@@ -43,14 +46,23 @@ namespace CatGames.CatVillage.Editor
         private const string ItemAssetPrefix = "/SO_Item_";
         private const string ChickenId = "Chicken";
         private const string CowId = "Cow";
-        private const float ChickenScale = 1f;
-        private const float CowScale = 1.5f;
-        private const float MinAnimalScale = 1f;
-        private const float MaxAnimalScale = 2f;
+        // 고양이를 줄이며(M10b S4e, S4i 에서 0.7 칸) 동물도 같은 비율(PaintedCats.BodyScale)로 줄였다. 전에는 닭 1, 소 1.5 칸이었다.
+        // 소의 키는 고양이와 비슷하고 닭은 그 반쯤이다. 동물은 한 칸짜리 대상이라 한 칸을 넘지 않는다.
+        private const float ChickenScale = 1f * PaintedCats.BodyScale;
+        private const float CowScale = 1.5f * PaintedCats.BodyScale;
+        private const float MinAnimalScale = 0.25f;
+        private const float MaxAnimalScale = 1f;
 
-        // 탭해야 하는 칸의 줄. 그 아래는 핫바의 판에, 그 위는 시계의 판에 가린다.
+        // 땅에 놓인 산출물의 배율 (M10b S4f). 그림은 가방 아이콘(16 px 한 칸)이라 그대로면 알이 닭보다 컸다.
+        // 보이는 키는 알 약 0.2 칸(닭 0.28 칸보다 작다), 우유 약 0.35 칸(소 0.56 칸보다 작다). 주울 것이 눈에 띄게 너무 줄이지는 않는다.
+        private const float EggScale = 0.25f;
+        private const float MilkScale = 0.4f;
+        private const float MinProductScale = 0.2f;
+
+        // 탭해야 하는 칸의 줄. 카메라는 지도 끝에서 멈추므로 지도의 아래 끝 세 줄은 핫바의 판에, 위 끝 두 줄은 시계의 판에 가린다.
+        // 지도가 화면보다 커서(M10b S4g) 가운데의 줄은 카메라가 따라와 가리지 않는다.
         private const int MinRanchCellY = 3;
-        private const int MaxRanchCellY = 8;
+        private const int TopCoveredRows = 2;
 
         // 동물과 산출물의 칸이 포털에서 떨어져 있어야 하는 칸 수 (가로·세로 칸 차이 가운데 큰 쪽). 주민의 것과 같다.
         private const int MinPortalDistance = 2;
@@ -105,13 +117,13 @@ namespace CatGames.CatVillage.Editor
                 QuestCoins);
         }
 
-        /// <summary>동물의 종의 표: id, 산출물, 그림의 배율. id 는 에셋 이름에 들어간다.</summary>
+        /// <summary>동물의 종의 표: id, 산출물, 그림의 배율, 산출물의 배율. id 는 에셋 이름에 들어간다.</summary>
         internal static AnimalSpec[] CreateAnimals()
         {
             return new[]
             {
-                new AnimalSpec(ChickenId, EggId, ChickenScale),
-                new AnimalSpec(CowId, MilkId, CowScale),
+                new AnimalSpec(ChickenId, EggId, ChickenScale, EggScale),
+                new AnimalSpec(CowId, MilkId, CowScale, MilkScale),
             };
         }
 
@@ -123,9 +135,9 @@ namespace CatGames.CatVillage.Editor
         {
             return new[]
             {
-                new SpotSpec(ChickenId, new Vector2Int(3, 7), new Vector2Int(3, 6)),
-                new SpotSpec(ChickenId, new Vector2Int(6, 7), new Vector2Int(6, 6)),
-                new SpotSpec(CowId, new Vector2Int(12, 6), new Vector2Int(12, 5)),
+                new SpotSpec(ChickenId, new Vector2Int(5, 10), new Vector2Int(5, 9)),
+                new SpotSpec(ChickenId, new Vector2Int(8, 10), new Vector2Int(8, 9)),
+                new SpotSpec(CowId, new Vector2Int(17, 9), new Vector2Int(17, 8)),
             };
         }
 
@@ -249,6 +261,7 @@ namespace CatGames.CatVillage.Editor
                     LoadRequiredAsset<ItemDefinition>(
                         PlaceholderWorldBuilder.DataFolder + ItemAssetPrefix + spec.ProductId + AssetExtension));
                 SetFloat(animal, "_scale", spec.Scale);
+                SetFloat(animal, "_productScale", spec.ProductScale);
                 definitions[i] = animal;
             }
 
@@ -382,6 +395,14 @@ namespace CatGames.CatVillage.Editor
                         "동물의 크기가 " + MinAnimalScale + " 이상 " + MaxAnimalScale + " 이하가 아니다: " + animal.Id + " = "
                         + animal.Scale);
                 }
+
+                // 산출물은 그 동물보다 작아야 한다 (같은 16 px 한 칸 그림이라 배율로 견준다).
+                if (animal.ProductScale < MinProductScale || animal.ProductScale >= animal.Scale)
+                {
+                    throw Invalid(
+                        "산출물의 크기가 " + MinProductScale + " 이상, 동물의 크기 미만이 아니다: " + animal.Id + " = "
+                        + animal.ProductScale);
+                }
             }
         }
 
@@ -448,10 +469,11 @@ namespace CatGames.CatVillage.Editor
                 throw Invalid(label + "이 다른 자리의 칸과 겹친다: " + cell);
             }
 
-            if (cell.y < MinRanchCellY || cell.y > MaxRanchCellY)
+            int maxCellY = ranch.Rows.Length - 1 - TopCoveredRows;
+            if (cell.y < MinRanchCellY || cell.y > maxCellY)
             {
                 throw Invalid(
-                    label + "이 UI 에 가리는 줄에 있다 (y 는 " + MinRanchCellY + " 이상 " + MaxRanchCellY + " 이하): " + cell);
+                    label + "이 UI 에 가리는 줄에 있다 (y 는 " + MinRanchCellY + " 이상 " + maxCellY + " 이하): " + cell);
             }
 
             for (int i = 0; i < portals.Count; i++)
@@ -864,16 +886,18 @@ namespace CatGames.CatVillage.Editor
         /// <summary>동물의 종의 표의 한 줄.</summary>
         internal sealed class AnimalSpec
         {
-            public AnimalSpec(string id, string productId, float scale)
+            public AnimalSpec(string id, string productId, float scale, float productScale)
             {
                 Id = id;
                 ProductId = productId;
                 Scale = scale;
+                ProductScale = productScale;
             }
 
             public string Id { get; }
             public string ProductId { get; }
             public float Scale { get; }
+            public float ProductScale { get; }
         }
 
         /// <summary>자리의 표의 한 줄. 칸은 목장 지역의 칸이다.</summary>

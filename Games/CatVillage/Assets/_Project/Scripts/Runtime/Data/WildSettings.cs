@@ -27,6 +27,8 @@ namespace CatGames.CatVillage.Data
         [Tooltip("Forage spots: region id and cell, same index in both arrays.")]
         [SerializeField] private string[] _forageRegionIds = new string[0];
         [SerializeField] private Vector2Int[] _forageCells = new Vector2Int[0];
+        [Tooltip("Forage spot cells on the map before it was widened (M10b S4g), same index as Forage Cells. Old saves are moved by this.")]
+        [SerializeField] private Vector2Int[] _foragePreviousCells = new Vector2Int[0];
         [SerializeField] private WildItemDefinition[] _fish = new WildItemDefinition[0];
         [SerializeField, Min(0.1f)] private float _minWaitSeconds = 4f;
         [SerializeField, Min(0.1f)] private float _maxWaitSeconds = 10f;
@@ -79,6 +81,28 @@ namespace CatGames.CatVillage.Data
                 if (_forageCells[i] == cell && string.Equals(_forageRegionIds[i], regionId, StringComparison.Ordinal))
                 {
                     index = i;
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>그 지역의 예전 지도의 자리 칸이면 true 와 같은 번호의 지금 칸. 아니면 false. 할당이 없다.</summary>
+        public bool TryGetMovedForageSpot(string regionId, Vector2Int previousCell, out Vector2Int cell)
+        {
+            cell = previousCell;
+            if (string.IsNullOrEmpty(regionId))
+            {
+                return false;
+            }
+
+            int count = Mathf.Min(ForageSpotCount, _foragePreviousCells.Length);
+            for (int i = 0; i < count; i++)
+            {
+                if (_foragePreviousCells[i] == previousCell && string.Equals(_forageRegionIds[i], regionId, StringComparison.Ordinal))
+                {
+                    cell = _forageCells[i];
                     return true;
                 }
             }

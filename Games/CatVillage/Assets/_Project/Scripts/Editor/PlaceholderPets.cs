@@ -21,11 +21,17 @@ namespace CatGames.CatVillage.Editor
         internal const string SulkSpritePath = SpritesFolder + "/SPR_Pet_Sulk.png";
 
         // 정렬 순서: 애완동물은 주민·목장 동물과 같고(9) 고양이(10) 아래, 가구 층(4) 위다. 표시는 하트·느낌표와 같다(11).
-        internal const int PetSortingOrder = 9;
+        internal const int PetSortingOrder = PaintedArtRules.CharacterSortingOrder;
         internal const int BadgeSortingOrder = 11;
 
-        /// <summary>표시가 애완동물의 칸 가운데에서 위로 뜨는 높이 (칸). 표시는 PetScale 로 줄여 그려서 자기 칸 안에 든다 (위 칸의 것을 덮지 않는다).</summary>
-        internal const float BadgeOffsetY = 0.30f;
+        /// <summary>
+        /// 표시가 애완동물의 칸 가운데에서 위로 뜨는 높이 (칸): 작아진 그림의 윗변(칸의 아랫변에서 PetScale)에서 하트와 같은 만큼 위다.
+        /// 표시는 BadgeScale 로 줄여 그려서 자기 칸 안에 든다 (위 칸의 것을 덮지 않는다).
+        /// </summary>
+        internal const float BadgeOffsetY = PetScale + PlaceholderRanch.HeartLift - HalfCell;
+
+        /// <summary>표시의 배율. 목장의 하트와 같은 크기다.</summary>
+        internal const float BadgeScale = PlaceholderRanch.HeartScale;
 
         // 나타남의 씨앗. 첫 주의 이틀이 종마다 날 2~7 에 든다 (Validate 가 본다). 바꾸면 모든 날의 나타남이 바뀐다.
         internal const int Seed = 9003;
@@ -42,8 +48,14 @@ namespace CatGames.CatVillage.Editor
         /// <summary>함께 다니는 것의 걸음 (칸/초). 고양이보다 빨라야 뒤처지지 않는다.</summary>
         internal const float FollowSpeed = 4.4f;
 
-        /// <summary>그림의 배율. 한 칸의 0.6 이다.</summary>
-        internal const float PetScale = 0.6f;
+        /// <summary>
+        /// 그림의 배율 (한 칸이 1). 고양이(0.6 칸, M10b S4e)보다 작게, 보이는 키가 고양이의 반쯤(0.3 칸)이다.
+        /// 고양이와 같은 비율로 줄인 0.225 와 0.3 은 캡처에서 점으로 보이고 머리 위의 하트보다 작아 버렸다.
+        /// </summary>
+        internal const float PetScale = 0.45f;
+
+        // 칸의 절반. 그림은 칸의 아랫변에 발을 대고 선다 (Pet.Show).
+        private const float HalfCell = 0.5f;
 
         private const string SparrowId = "Sparrow";
         private const string SquirrelId = "Squirrel";
@@ -89,15 +101,15 @@ namespace CatGames.CatVillage.Editor
             return new[]
             {
                 new PetSpec(
-                    SparrowId, PlaceholderRegions.VillageId, new Vector2Int(21, 5),
+                    SparrowId, PlaceholderRegions.VillageId, new Vector2Int(29, 15),
                     new[] { "Dandelion", "Clover", "Berry", "Acorn", "Pinecone" }, "Berry",
                     new Color32(190, 150, 110, 255), new Color32(250, 240, 225, 255)),
                 new PetSpec(
-                    SquirrelId, PlaceholderRegions.FarmId, new Vector2Int(11, 8),
+                    SquirrelId, PlaceholderRegions.FarmId, new Vector2Int(15, 11),
                     new[] { "Acorn", "Mushroom", "Pinecone", "Clover", "Carrot" }, "Acorn",
                     new Color32(215, 140, 80, 255), new Color32(250, 225, 190, 255)),
                 new PetSpec(
-                    OtterId, PlaceholderRegions.VillageId, new Vector2Int(10, 8),
+                    OtterId, PlaceholderRegions.VillageId, new Vector2Int(16, 17),
                     new[] { "Minnow", "Carp", "Catfish", "Trout", "Smelt" }, "Minnow",
                     new Color32(140, 110, 90, 255), new Color32(235, 220, 200, 255)),
             };

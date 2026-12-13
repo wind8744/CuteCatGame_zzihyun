@@ -27,6 +27,9 @@ namespace CatGames.CatVillage.Gameplay
         [SerializeField] private DaySettings _settings;
         [SerializeField] private WorldController _world;
         [SerializeField] private PlayerController _player;
+
+        // 잠과 그동안의 흐름에서 플레이어 고양이를 잠든 모습으로 둔다.
+        [SerializeField] private CatStateDriver _playerCat;
         [SerializeField] private ScreenFader _fader;
         [SerializeField] private ModalPanel _sleepConfirm;
         [SerializeField] private ModalPanel _daySummary;
@@ -374,6 +377,9 @@ namespace CatGames.CatVillage.Gameplay
                     {
                         _player.enabled = true;
                     }
+
+                    // 잠과 그동안은 밝아진 뒤 여기서 깬다. 다른 흐름은 잠들지 않았으니 그대로다.
+                    SetPlayerAsleep(false);
                 }
             }
         }
@@ -386,6 +392,8 @@ namespace CatGames.CatVillage.Gameplay
                 return;
             }
 
+            // 어두워지는 동안과 다시 밝아지는 동안 고양이는 몸을 말고 잔다. 흐름이 끝나면(RunFlow) 깬다.
+            SetPlayerAsleep(true);
             await _fader.FadeAsync(1f, _settings.SleepFadeSeconds, token);
             DaySummary summary = EndDay(isForced);
             await _daySummary.ShowAsync(
@@ -401,6 +409,9 @@ namespace CatGames.CatVillage.Gameplay
         {
             // 길이가 0 이라 이 줄 안에서 화면이 검어지고 탭이 막힌다. 이미 끝난 것을 받아만 두고 아래에서 기다린다.
             Awaitable blackout = _fader.FadeAsync(1f, 0f, token);
+
+            // 밝아질 때 침대 옆에서 자고 있다가 흐름이 끝나면(RunFlow) 깬다.
+            SetPlayerAsleep(true);
 
             // 날 넘기기와 저장이 Advance 를 부른 그 호출 안에서 끝난다. 첫 await 가 언제 이어지는지에 기대지 않는다.
             DaySummary summary = SkipDays(days, whileAway);
@@ -453,6 +464,15 @@ namespace CatGames.CatVillage.Gameplay
             // 적용한 직후 저장한다. 다시 켜면 그 뒤의 틈만 센다.
             _saves.Save();
             return summary;
+        }
+
+        // 씬이 내려가는 중이면 고양이가 먼저 파괴됐을 수 있다.
+        private void SetPlayerAsleep(bool isAsleep)
+        {
+            if (_playerCat != null)
+            {
+                _playerCat.SetAsleep(isAsleep);
+            }
         }
 
         private void PublishClock()

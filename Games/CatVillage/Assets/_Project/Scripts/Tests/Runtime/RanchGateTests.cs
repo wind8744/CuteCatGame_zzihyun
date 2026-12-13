@@ -24,18 +24,18 @@ namespace CatGames.CatVillage.Tests
 
         private const int FirstDay = 1;
 
-        // Farm 의 큰길 동쪽 끝이 목장으로 가는 문이고, 그 앞이 목장에서 돌아오는 자리다. 큰길 위의 (15, 5) 에서 걷기 시작한다.
+        // Farm 의 큰길 동쪽 끝이 목장으로 가는 문이고, 그 앞이 목장에서 돌아오는 자리다. 큰길 끝 너머의 (25, 8) 에서 걷기 시작한다.
         // Vector2Int 는 const 가 될 수 없으므로 인스턴스의 readonly 필드로 둔다.
-        private readonly Vector2Int _gate = new Vector2Int(19, 5);
-        private readonly Vector2Int _besideGate = new Vector2Int(18, 5);
-        private readonly Vector2Int _farmRoad = new Vector2Int(15, 5);
+        private readonly Vector2Int _gate = new Vector2Int(29, 8);
+        private readonly Vector2Int _besideGate = new Vector2Int(28, 8);
+        private readonly Vector2Int _farmRoad = new Vector2Int(25, 8);
 
         // Ranch 의 포털과 그 옆의 스폰 FromFarm, 길 위의 칸 둘, 길 밖의 풀 한 칸.
-        private readonly Vector2Int _ranchPortal = new Vector2Int(0, 5);
-        private readonly Vector2Int _ranchSpawn = new Vector2Int(1, 5);
-        private readonly Vector2Int _ranchRoadNear = new Vector2Int(3, 5);
-        private readonly Vector2Int _ranchRoadFar = new Vector2Int(5, 5);
-        private readonly Vector2Int _ranchGrass = new Vector2Int(2, 7);
+        private readonly Vector2Int _ranchPortal = new Vector2Int(0, 7);
+        private readonly Vector2Int _ranchSpawn = new Vector2Int(1, 7);
+        private readonly Vector2Int _ranchRoadNear = new Vector2Int(3, 7);
+        private readonly Vector2Int _ranchRoadFar = new Vector2Int(5, 7);
+        private readonly Vector2Int _ranchGrass = new Vector2Int(2, 9);
 
         [UnityTest]
         public IEnumerator NewGame_FarmGate_IsBlockedAndShowsClosedTile()

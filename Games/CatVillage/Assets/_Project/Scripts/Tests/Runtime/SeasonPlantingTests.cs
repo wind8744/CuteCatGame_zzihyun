@@ -60,8 +60,8 @@ namespace CatGames.CatVillage.Tests
         // Farm 의 흙 여섯 (S1 ~ S6). Vector2Int 는 const 가 될 수 없으므로 인스턴스의 readonly 필드로 둔다.
         private readonly Vector2Int[] _soils =
         {
-            new Vector2Int(3, 7), new Vector2Int(4, 7), new Vector2Int(5, 7),
-            new Vector2Int(6, 7), new Vector2Int(7, 7), new Vector2Int(8, 7),
+            new Vector2Int(5, 10), new Vector2Int(6, 10), new Vector2Int(7, 10),
+            new Vector2Int(8, 10), new Vector2Int(9, 10), new Vector2Int(10, 10),
         };
 
         // 여섯 씨앗 가방의 씨앗이 심는 작물 (S1 ~ S6 에 차례로 심어 본다).
@@ -71,12 +71,12 @@ namespace CatGames.CatVillage.Tests
         };
 
         // N: S1 ~ S3 에 닿는 풀밭. N2: S4 ~ S6 에 닿는 풀밭.
-        private readonly Vector2Int _besideFirstSoils = new Vector2Int(4, 6);
-        private readonly Vector2Int _besideLastSoils = new Vector2Int(7, 6);
+        private readonly Vector2Int _besideFirstSoils = new Vector2Int(6, 9);
+        private readonly Vector2Int _besideLastSoils = new Vector2Int(9, 9);
 
         // 어느 흙에도 닿지 않는 칸과, 갈지 않은 흙.
-        private readonly Vector2Int _farCell = new Vector2Int(10, 6);
-        private readonly Vector2Int _untilledSoil = new Vector2Int(5, 8);
+        private readonly Vector2Int _farCell = new Vector2Int(12, 9);
+        private readonly Vector2Int _untilledSoil = new Vector2Int(7, 11);
 
         [UnityTest]
         public IEnumerator TapTilledSoil_OutOfSeasonSeed_ShowsNoticeAndKeepsSeed()

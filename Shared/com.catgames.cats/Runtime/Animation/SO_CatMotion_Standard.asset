@@ -1,0 +1,165 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5d11cf69f445548db9eb70b0d013d81d, type: 3}
+  m_Name: SO_CatMotion_Standard
+  m_EditorClassIdentifier: CatGames.Cats::CatGames.Cats.CatMotion
+  _states:
+  - _state: 0
+    _pose: 0
+    _hopHeight: 0
+    _hopsPerSecond: 0
+    _squash: 0
+    _lift: 0
+    _stretch: 0
+    _breath: 0.025
+    _breathsPerSecond: 0.5
+    _swayDegrees: 0
+    _swaysPerSecond: 0
+    _shake: 0
+    _shakesPerSecond: 0
+    _onceSeconds: 0
+    _fadesOut: 0
+  - _state: 1
+    _pose: 1
+    _hopHeight: 0.07
+    _hopsPerSecond: 4
+    _squash: 0.06
+    _lift: 0
+    _stretch: 0
+    _breath: 0
+    _breathsPerSecond: 0
+    _swayDegrees: 0
+    _swaysPerSecond: 0
+    _shake: 0
+    _shakesPerSecond: 0
+    _onceSeconds: 0
+    _fadesOut: 0
+  - _state: 2
+    _pose: 1
+    _hopHeight: 0.11
+    _hopsPerSecond: 6
+    _squash: 0.08
+    _lift: 0
+    _stretch: 0
+    _breath: 0
+    _breathsPerSecond: 0
+    _swayDegrees: 0
+    _swaysPerSecond: 0
+    _shake: 0
+    _shakesPerSecond: 0
+    _onceSeconds: 0
+    _fadesOut: 0
+  - _state: 3
+    _pose: 2
+    _hopHeight: 0
+    _hopsPerSecond: 0
+    _squash: 0
+    _lift: 0.3
+    _stretch: 0.08
+    _breath: 0
+    _breathsPerSecond: 0
+    _swayDegrees: 0
+    _swaysPerSecond: 0
+    _shake: 0
+    _shakesPerSecond: 0
+    _onceSeconds: 0
+    _fadesOut: 0
+  - _state: 4
+    _pose: 2
+    _hopHeight: 0
+    _hopsPerSecond: 0
+    _squash: 0
+    _lift: 0.15
+    _stretch: 0.04
+    _breath: 0
+    _breathsPerSecond: 0
+    _swayDegrees: 0
+    _swaysPerSecond: 0
+    _shake: 0
+    _shakesPerSecond: 0
+    _onceSeconds: 0
+    _fadesOut: 0
+  - _state: 5
+    _pose: 0
+    _hopHeight: 0
+    _hopsPerSecond: 0
+    _squash: 0
+    _lift: 0
+    _stretch: -0.12
+    _breath: 0
+    _breathsPerSecond: 0
+    _swayDegrees: 0
+    _swaysPerSecond: 0
+    _shake: 0
+    _shakesPerSecond: 0
+    _onceSeconds: 0.25
+    _fadesOut: 1
+  - _state: 6
+    _pose: 2
+    _hopHeight: 0.22
+    _hopsPerSecond: 2.5
+    _squash: 0.08
+    _lift: 0
+    _stretch: 0
+    _breath: 0
+    _breathsPerSecond: 0
+    _swayDegrees: 0
+    _swaysPerSecond: 0
+    _shake: 0
+    _shakesPerSecond: 0
+    _onceSeconds: 1.2
+    _fadesOut: 0
+  - _state: 7
+    _pose: 3
+    _hopHeight: 0
+    _hopsPerSecond: 0
+    _squash: 0
+    _lift: 0
+    _stretch: 0
+    _breath: 0.015
+    _breathsPerSecond: 0.3
+    _swayDegrees: 2
+    _swaysPerSecond: 0.25
+    _shake: 0
+    _shakesPerSecond: 0
+    _onceSeconds: 0
+    _fadesOut: 0
+  - _state: 8
+    _pose: 4
+    _hopHeight: 0
+    _hopsPerSecond: 0
+    _squash: 0
+    _lift: 0
+    _stretch: 0
+    _breath: 0.035
+    _breathsPerSecond: 0.25
+    _swayDegrees: 0
+    _swaysPerSecond: 0
+    _shake: 0
+    _shakesPerSecond: 0
+    _onceSeconds: 0
+    _fadesOut: 0
+  - _state: 9
+    _pose: 3
+    _hopHeight: 0
+    _hopsPerSecond: 0
+    _squash: 0
+    _lift: 0
+    _stretch: 0
+    _breath: 0
+    _breathsPerSecond: 0
+    _swayDegrees: 0
+    _swaysPerSecond: 0
+    _shake: 0.05
+    _shakesPerSecond: 12
+    _onceSeconds: 0.4
+    _fadesOut: 1

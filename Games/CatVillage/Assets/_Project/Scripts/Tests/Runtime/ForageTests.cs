@@ -66,21 +66,21 @@ namespace CatGames.CatVillage.Tests
 
         // Village: 자리 0 과 그 옆, 자리 0 에서 정확히 2칸 떨어진 풀, 자리 1, 자리 2 와 그 위의 길, 자리 3, 스폰 Start.
         // Vector2Int 는 const 가 될 수 없으므로 인스턴스의 readonly 필드로 둔다.
-        private readonly Vector2Int _spotZero = new Vector2Int(1, 11);
-        private readonly Vector2Int _besideSpotZero = new Vector2Int(2, 11);
-        private readonly Vector2Int _twoFromSpotZero = new Vector2Int(1, 9);
-        private readonly Vector2Int _spotOne = new Vector2Int(10, 12);
-        private readonly Vector2Int _spotTwo = new Vector2Int(16, 6);
-        private readonly Vector2Int _pathAboveSpotTwo = new Vector2Int(16, 7);
-        private readonly Vector2Int _spotThree = new Vector2Int(22, 2);
-        private readonly Vector2Int _villageStart = new Vector2Int(5, 3);
+        private readonly Vector2Int _spotZero = new Vector2Int(2, 19);
+        private readonly Vector2Int _besideSpotZero = new Vector2Int(3, 19);
+        private readonly Vector2Int _twoFromSpotZero = new Vector2Int(2, 17);
+        private readonly Vector2Int _spotOne = new Vector2Int(21, 19);
+        private readonly Vector2Int _spotTwo = new Vector2Int(11, 4);
+        private readonly Vector2Int _pathAboveSpotTwo = new Vector2Int(11, 5);
+        private readonly Vector2Int _spotThree = new Vector2Int(31, 6);
+        private readonly Vector2Int _villageStart = new Vector2Int(7, 2);
 
         // Farm: 자리 4 와 그 옆, 자리 6, 물가(풀)와 물의 가장자리.
-        private readonly Vector2Int _spotFour = new Vector2Int(1, 10);
-        private readonly Vector2Int _besideSpotFour = new Vector2Int(2, 10);
-        private readonly Vector2Int _spotSix = new Vector2Int(10, 4);
-        private readonly Vector2Int _shore = new Vector2Int(14, 6);
-        private readonly Vector2Int _waterEdge = new Vector2Int(14, 7);
+        private readonly Vector2Int _spotFour = new Vector2Int(2, 12);
+        private readonly Vector2Int _besideSpotFour = new Vector2Int(3, 12);
+        private readonly Vector2Int _spotSix = new Vector2Int(12, 5);
+        private readonly Vector2Int _shore = new Vector2Int(19, 10);
+        private readonly Vector2Int _waterEdge = new Vector2Int(19, 11);
 
         [UnityTest]
         public IEnumerator Start_DayOneVillage_ShowsFourSeededSpots()

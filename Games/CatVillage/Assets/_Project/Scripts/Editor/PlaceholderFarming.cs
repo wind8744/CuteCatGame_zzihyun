@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using UnityEditor;
 using UnityEngine;
 using UnityEngine.Tilemaps;
 using CatGames.CatVillage.Core;
@@ -24,6 +25,12 @@ namespace CatGames.CatVillage.Editor
         /// <summary>재화 표시와 가게 창이 쓰는 동전 아이콘. 아이템이 아니라서 카탈로그에 없다. 씬 빌더가 이 경로로 다시 불러온다.</summary>
         internal const string CoinIconPath = ItemIconsFolder + IconSpritePrefix + CoinIconName + PngExtension;
 
+        /// <summary>재화 표시와 가게 창이 쓰는 동전. 새 아이콘(M10b S5b)이 임시 그림을 덮는다. 씬 빌더는 씬을 연 뒤에 이것으로 다시 불러온다.</summary>
+        internal static Sprite LoadCoinIcon()
+        {
+            return PaintedIcons.Resolve(PaintedIcons.CoinName, LoadRequiredAsset<Sprite>(CoinIconPath));
+        }
+
         /// <summary>가방(= 핫바)의 칸 수. SO_GameSettings_Main 과 Game 씬의 핫바 조립이 함께 쓴다.</summary>
         internal const int BagSlotCount = 12;
 
@@ -36,6 +43,12 @@ namespace CatGames.CatVillage.Editor
 
         // 가질 수 있는 재화의 상한 (SO_GameSettings_Main). 아이템의 값은 이보다 클 수 없다.
         internal const int MaxCoins = 999999;
+
+        // 누르고 걷기의 문턱 (SO_GameSettings_Main). 시간은 실제 시간(초), 끌기는 화면의 짧은 변에 대한 비율이다.
+        // 0.35초: 천천히 누르는 탭(0.15–0.3초)을 걷기로 오인하지 않으면서, 누른 칸(약 세 칸)에 닿기 전에 걷기를 이어 받는다.
+        // 0.04: 아이폰 가로의 짧은 변(약 375pt)에서 15pt 쯤이다. 손가락이 탭하며 흔들리는 거리(약 10pt)보다 조금 넉넉하다.
+        internal const float HoldWalkSeconds = 0.35f;
+        internal const float HoldWalkSlop = 0.04f;
 
         // 값이 없는 아이템의 값 칸. 도구는 사지도 팔지도 못하고, 수확물은 사지 못한다.
         private const int NoPrice = 0;
@@ -61,6 +74,10 @@ namespace CatGames.CatVillage.Editor
         private const string CoinIconName = "Coin";
         private const string AssetExtension = ".asset";
         private const string PngExtension = ".png";
+
+        // 작물 그림의 배율 (M10b S4f). 타일의 변환으로 칸의 가운데를 중심으로 줄여, 흙(한 칸 그대로)의 가운데에 심긴 것처럼 보인다.
+        // 다 자란 작물의 보이는 크기가 약 0.5 칸이 되어 0.6 칸의 고양이보다 조금 작다. 탭은 칸 단위라 그대로다.
+        internal const float CropScale = 0.75f;
 
         // 그림의 가운데. 한 변이 짝수라 가운데는 두 픽셀 사이다.
         private const float Center = (PlaceholderArt.TileSize - 1) * 0.5f;
@@ -207,8 +224,13 @@ namespace CatGames.CatVillage.Editor
                 {
                     // 배열의 자리가 곧 단계의 번호다 (CropDefinition 이 그 번호로 꺼낸다).
                     CropStage stage = stages[stageIndex];
-                    tiles[stageIndex] = PlaceholderArt.CreateTile(
-                        GetCropTileName(crops[i].Id, stage), PaintCropStage(stage, palette));
+                    Tile tile = PlaceholderArt.CreateTile(GetCropTileName(crops[i].Id, stage), PaintCropStage(stage, palette));
+
+                    // 타일맵은 놓을 때 타일의 변환을 칸에 쓴다. LockTransform 으로 칸의 변환이 다른 코드에 덮이지 않게 한다.
+                    tile.transform = Matrix4x4.Scale(new Vector3(CropScale, CropScale, 1f));
+                    tile.flags = TileFlags.LockColor | TileFlags.LockTransform;
+                    EditorUtility.SetDirty(tile);
+                    tiles[stageIndex] = tile;
                 }
 
                 art.StageTiles.Add(crops[i].Id, tiles);
@@ -217,10 +239,12 @@ namespace CatGames.CatVillage.Editor
             for (int i = 0; i < items.Length; i++)
             {
                 string path = ItemIconsFolder + IconSpritePrefix + items[i].Id + PngExtension;
-                art.Icons.Add(items[i].Id, PlaceholderArt.CreateSprite(path, PaintIcon(items[i], crops, palettes)));
+                // 임시 그림은 늘 그린다 (그림끼리 겹치지 않는지 보는 검증이 전부를 견준다). 새 아이콘이 있는 아이템은 그것을 쓴다 (M10b S5b).
+                Sprite placeholder = PlaceholderArt.CreateSprite(path, PaintIcon(items[i], crops, palettes));
+                art.Icons.Add(items[i].Id, PaintedIcons.Resolve(items[i].Id, placeholder));
             }
 
-            art.Coin = PlaceholderArt.CreateSprite(CoinIconPath, PaintCoinIcon());
+            art.Coin = PaintedIcons.Resolve(PaintedIcons.CoinName, PlaceholderArt.CreateSprite(CoinIconPath, PaintCoinIcon()));
             return art;
         }
 
@@ -297,6 +321,8 @@ namespace CatGames.CatVillage.Editor
             SetInt(settings, "_bagSlotCount", BagSlotCount);
             SetFloat(settings, "_noticeSeconds", NoticeSeconds);
             SetInt(settings, "_maxCoins", MaxCoins);
+            SetFloat(settings, "_holdWalkSeconds", HoldWalkSeconds);
+            SetFloat(settings, "_holdWalkSlop", HoldWalkSlop);
         }
 
         // ------------------------------------------------------------------ 검증

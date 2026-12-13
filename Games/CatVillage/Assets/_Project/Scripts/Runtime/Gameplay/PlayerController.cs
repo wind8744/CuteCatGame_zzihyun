@@ -3,6 +3,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.Controls;
+using CatGames.CatVillage.Data;
 using TouchPhase = UnityEngine.InputSystem.TouchPhase;
 
 namespace CatGames.CatVillage.Gameplay
@@ -18,6 +19,9 @@ namespace CatGames.CatVillage.Gameplay
     /// 이 컴포넌트를 끄면 입력이 잠기고 걷던 것이 멈추고 드리운 줄이 거둬진다.
     /// 탭은 손가락마다 받는다. 한 손가락이 화면에 닿아 있어도 다른 손가락이 새로 닿으면 탭이고,
     /// 한 프레임에 여럿이 닿으면 닿은 순서대로 전부 처리한다.
+    /// 누르고 걷기: 탭은 닿는 순간 위와 같이 처리하고, 마지막으로 월드를 누른 손가락 하나를 계속 본다. 그 손가락이 머물거나(평소의 이동일 때만)
+    /// 끌리면 그때부터 고양이가 손가락이 가리키는 칸 쪽으로 계속 걷고, 걸어가서 하려던 일은 버린다. 떼면 지금 향하는 칸에서 멈춘다.
+    /// 뗀다고 탭이 되지 않는다. UI 를 누른 손가락, 낚시 중의 누름, 입력이 잠기거나 지역이 바뀐 뒤의 손가락은 걷게 하지 않는다.
     /// </summary>
     [RequireComponent(typeof(CatMover))]
     public sealed class PlayerController : MonoBehaviour
@@ -43,6 +47,7 @@ namespace CatGames.CatVillage.Gameplay
         [SerializeField] private CookingController _cooking;
         [SerializeField] private DecorController _decor;
         [SerializeField] private PetController _pets;
+        [SerializeField] private GameSettings _settings;
 
         private readonly GridPathfinder _pathfinder = new GridPathfinder();
         private readonly List<Vector2Int> _cellPath = new List<Vector2Int>();
@@ -51,6 +56,12 @@ namespace CatGames.CatVillage.Gameplay
 
         // 이번 프레임에 닿은 탭들의 화면 좌표. 입력 콜백이 쌓고 Update 가 닿은 순서대로 처리한다.
         private readonly Vector2[] _pendingTaps = new Vector2[MaxPendingTaps];
+
+        // 탭마다 그 손가락(이나 버튼)의 눌림과 좌표 컨트롤. 누르고 걷기가 그 손가락을 계속 읽는다. 처리한 뒤에는 참조를 비운다.
+        private readonly ButtonControl[] _pendingButtons = new ButtonControl[MaxPendingTaps];
+        private readonly Vector2Control[] _pendingPositions = new Vector2Control[MaxPendingTaps];
+
+        private readonly PressHoldTracker _press = new PressHoldTracker();
 
         private CatMover _mover;
         private Interactable _pendingInteractable;
@@ -61,6 +72,16 @@ namespace CatGames.CatVillage.Gameplay
         private PendingUse _pendingUse;
         private Vector2Int _pendingUseCell;
         private Region _pendingUseRegion;
+
+        // 누르고 걷기가 보는 손가락. 누른 지역이 바뀌면 그만둔다. 손가락이 가리킨 마지막 칸이 바뀔 때만 길을 다시 찾는다.
+        private ButtonControl _holdButton;
+        private Vector2Control _holdPosition;
+        private Region _holdRegion;
+        private Vector2Int _holdFingerCell;
+        private bool _hasHoldFingerCell;
+
+        // 마지막 탭이 평소의 이동이 아니라 할 일(밭일, 낚시, 줍기, 먹기, 꾸미기, 애완동물, 대상)이었으면 true. 그런 누름은 끌어야만 걷기가 된다.
+        private bool _lastTapActed;
 
         // 걸어가서 할 일의 종류. None 이면 기다리는 일이 없다.
         private enum PendingUse
@@ -87,27 +108,14 @@ namespace CatGames.CatVillage.Gameplay
 
         private void Update()
         {
-            if (_pendingTapCount == 0)
+            if (_pendingTapCount > 0)
             {
-                return;
+                ProcessPendingTaps();
             }
 
-            // 입력 콜백 안에서 밭과 길을 바꾸지 않는다. 좌표만 쌓아 두고 여기서 닿은 순서대로 처리한다.
-            int count = _pendingTapCount;
-            _pendingTapCount = 0;
-            for (int i = 0; i < count; i++)
+            if (_press.IsTracking)
             {
-                Vector2 screenPosition = _pendingTaps[i];
-
-                // UI 를 누른 손가락은 월드의 탭이 아니다. 같은 프레임의 다른 손가락은 그대로 처리한다.
-                if (IsOverUi(screenPosition))
-                {
-                    continue;
-                }
-
-                Vector3 worldPosition = _camera.ScreenToWorldPoint(
-                    new Vector3(screenPosition.x, screenPosition.y, -_camera.transform.position.z));
-                RequestTapAt(worldPosition);
+                UpdateHold();
             }
         }
 
@@ -116,7 +124,8 @@ namespace CatGames.CatVillage.Gameplay
             _mover.Arrived -= OnMoverArrived;
             _tapAction.action.performed -= OnTapPerformed;
             _tapAction.action.Disable();
-            _pendingTapCount = 0;
+            ClearPendingTaps();
+            EndPress();
             _pendingInteractable = null;
             ClearPendingUse();
             _mover.Stop();
@@ -138,6 +147,9 @@ namespace CatGames.CatVillage.Gameplay
             {
                 return false;
             }
+
+            // 아래의 평소의 이동만 false 로 바꾼다.
+            _lastTapActed = true;
 
             Region region = _world.CurrentRegion;
             if (region == null || _world.IsTransitioning)
@@ -191,7 +203,10 @@ namespace CatGames.CatVillage.Gameplay
                 }
 
                 // 할 일이 없는 칸은 평소의 이동이다 (침대와 포털 포함). 흙 위로도 그냥 걸어간다.
-                return RequestMoveTo(worldPosition);
+                // 대상(침대, 주민, 가게)으로 걸어가는 것은 할 일이다. 누른 채 머물러도 걷기로 바꾸지 않는다.
+                bool moved = RequestMoveTo(worldPosition);
+                _lastTapActed = moved && _pendingInteractable != null;
+                return moved;
             }
 
             if (InReach(start, tapped, InteractRange))
@@ -461,6 +476,158 @@ namespace CatGames.CatVillage.Gameplay
             _mover.SetPath(_worldPath);
         }
 
+        // 이번 프레임에 쌓인 탭을 닿은 순서대로 처리한다. 월드를 누른 마지막 손가락을 누르고 걷기가 이어 본다.
+        private void ProcessPendingTaps()
+        {
+            // 입력 콜백 안에서 밭과 길을 바꾸지 않는다. 좌표만 쌓아 두고 여기서 닿은 순서대로 처리한다.
+            int count = _pendingTapCount;
+            _pendingTapCount = 0;
+            for (int i = 0; i < count; i++)
+            {
+                Vector2 screenPosition = _pendingTaps[i];
+                ButtonControl button = _pendingButtons[i];
+                Vector2Control position = _pendingPositions[i];
+                _pendingButtons[i] = null;
+                _pendingPositions[i] = null;
+
+                // UI 를 누른 손가락은 월드의 탭이 아니다. 같은 프레임의 다른 손가락은 그대로 처리한다.
+                // 걷던 손가락도 그대로 둔다 (걸으면서 핫바를 고를 수 있다).
+                if (IsOverUi(screenPosition))
+                {
+                    continue;
+                }
+
+                // 낚시 중의 누름은 당기기다. 그 손가락으로는 걷지 않는다.
+                bool wasFishing = _fishing.IsActive;
+                RequestTapAt(ScreenToWorld(screenPosition));
+                BeginPress(button, position, screenPosition, !wasFishing);
+            }
+        }
+
+        private void ClearPendingTaps()
+        {
+            _pendingTapCount = 0;
+            for (int i = 0; i < MaxPendingTaps; i++)
+            {
+                _pendingButtons[i] = null;
+                _pendingPositions[i] = null;
+            }
+        }
+
+        // 월드를 누른 손가락을 따라가기 시작한다. 앞의 손가락은 잊는다 (새 탭이 이미 길을 바꿨다).
+        // 탭으로 입력이 잠겼거나(흐름이 시작됨), 이미 뗐거나, 지역 전환 중이면 따라가지 않는다.
+        private void BeginPress(ButtonControl button, Vector2Control position, Vector2 screenPosition, bool canHold)
+        {
+            Region region = _world.CurrentRegion;
+            if (!canHold || button == null || position == null || !button.isPressed
+                || !isActiveAndEnabled || region == null || _world.IsTransitioning)
+            {
+                EndPress();
+                return;
+            }
+
+            _press.Begin(screenPosition, Time.unscaledTime, !_lastTapActed);
+            _holdButton = button;
+            _holdPosition = position;
+            _holdRegion = region;
+            _hasHoldFingerCell = false;
+        }
+
+        // 따라가는 손가락을 매 프레임 본다. 할당이 없다: 컨트롤을 읽고, 칸이 바뀔 때만 기존 버퍼로 길을 찾는다.
+        private void UpdateHold()
+        {
+            // 지역이 바뀌었거나 전환 중이면 그만둔다. 전환이 끝나도 같은 손가락으로는 다시 걷지 않는다.
+            Region region = _world.CurrentRegion;
+            if (region == null || region != _holdRegion || _world.IsTransitioning || _fishing.IsActive)
+            {
+                EndPress();
+                return;
+            }
+
+            // 떼면 지금 향하는 칸에서 멈춘다. 탭으로 시작한 걷기(아직 누르고 걷기가 아님)는 그대로 둔다.
+            if (!_holdButton.isPressed)
+            {
+                bool wasHolding = _press.IsHolding;
+                EndPress();
+                if (wasHolding)
+                {
+                    _mover.StopAtNextWaypoint();
+                }
+
+                return;
+            }
+
+            // 손가락이 UI(핫바, HUD) 위에 있는 동안은 걷기가 되지 않고 길도 바꾸지 않는다 (걷던 길은 끝까지 간다).
+            // 월드를 누르고 핫바로 끌어 뗀 손가락이 그 아래의 월드로 걷게 하지 않는다. 레이캐스트는 판정이 바뀔 때만 한다.
+            Vector2 screenPosition = _holdPosition.ReadValue();
+            if (!_press.IsHolding)
+            {
+                float slopPixels = Mathf.Min(Screen.width, Screen.height) * _settings.HoldWalkSlop;
+                if (!_press.ShouldHold(screenPosition, Time.unscaledTime, _settings.HoldWalkSeconds, slopPixels)
+                    || IsOverUi(screenPosition))
+                {
+                    return;
+                }
+
+                // 누르고 걷기가 된 순간이다. 누르고 걷기는 아무것도 하지 않으므로 걸어가서 하려던 일을 버린다.
+                _press.MarkHolding();
+                _pendingInteractable = null;
+                ClearPendingUse();
+            }
+
+            // 카메라가 고양이를 따라 움직이므로 손가락이 머물러도 가리키는 칸은 바뀐다. 칸이 바뀔 때만 길을 다시 찾는다.
+            Vector2Int fingerCell = region.WorldToCell(ScreenToWorld(screenPosition));
+            if (_hasHoldFingerCell && fingerCell == _holdFingerCell)
+            {
+                return;
+            }
+
+            if (IsOverUi(screenPosition))
+            {
+                return;
+            }
+
+            _holdFingerCell = fingerCell;
+            _hasHoldFingerCell = true;
+            WalkToward(region, fingerCell);
+        }
+
+        // 손가락이 가리키는 칸 쪽으로 길을 바꾼다. 걷는 중이면 지금 향하는 칸에서 이어 간다.
+        // 지금 칸의 중심으로 되돌아가지 않으므로 칸마다 길을 바꿔도 멈칫하지 않는다.
+        private void WalkToward(Region region, Vector2Int fingerCell)
+        {
+            Vector2Int from = _mover.TryGetNextWaypoint(out Vector3 next)
+                ? region.WorldToCell(next)
+                : region.WorldToCell(transform.position);
+            if (!HoldWalkTarget.TryFindGoal(region.WalkGrid, _pathfinder, from, fingerCell, _cellPath, out Vector2Int goal))
+            {
+                return;
+            }
+
+            // 손가락이 고양이 칸을 가리키고 이미 서 있다. 길을 새로 주면 제자리 도착(포털 칸이면 전환)이 생긴다.
+            if (goal == from && !_mover.IsMoving)
+            {
+                return;
+            }
+
+            WalkAlongCellPath(region, from);
+        }
+
+        private void EndPress()
+        {
+            _press.End();
+            _holdButton = null;
+            _holdPosition = null;
+            _holdRegion = null;
+            _hasHoldFingerCell = false;
+        }
+
+        private Vector3 ScreenToWorld(Vector2 screenPosition)
+        {
+            return _camera.ScreenToWorldPoint(
+                new Vector3(screenPosition.x, screenPosition.y, -_camera.transform.position.z));
+        }
+
         private void ClearPendingUse()
         {
             _pendingUse = PendingUse.None;
@@ -473,15 +640,19 @@ namespace CatGames.CatVillage.Gameplay
         private void OnTapPerformed(InputAction.CallbackContext context)
         {
             Vector2 screenPosition;
+            ButtonControl button;
+            Vector2Control position;
             if (context.control.parent is TouchControl touch)
             {
-                // 손가락이 새로 닿은 순간만 탭이다. 끌기와 떼기는 버린다.
+                // 손가락이 새로 닿은 순간만 탭이다. 끌기와 떼기는 버린다 (누르고 걷기는 Update 가 그 손가락을 읽어 본다).
                 if (touch.phase.ReadValue() != TouchPhase.Began)
                 {
                     return;
                 }
 
                 screenPosition = touch.position.ReadValue();
+                button = touch.press;
+                position = touch.position;
             }
             else if (context.control.device is Pointer pointer)
             {
@@ -492,6 +663,8 @@ namespace CatGames.CatVillage.Gameplay
                 }
 
                 screenPosition = pointer.position.ReadValue();
+                button = context.control as ButtonControl;
+                position = pointer.position;
             }
             else
             {
@@ -501,6 +674,8 @@ namespace CatGames.CatVillage.Gameplay
             if (_pendingTapCount < MaxPendingTaps)
             {
                 _pendingTaps[_pendingTapCount] = screenPosition;
+                _pendingButtons[_pendingTapCount] = button;
+                _pendingPositions[_pendingTapCount] = position;
                 _pendingTapCount++;
             }
         }

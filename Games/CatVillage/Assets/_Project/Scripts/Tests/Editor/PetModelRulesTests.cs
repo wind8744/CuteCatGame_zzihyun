@@ -35,7 +35,7 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string PetUseCall = "_pets.UseAt(";
         private const int PetUseCount = 2;
         private const string DecorCanUseCall = "_decor.CanUseAt(";
-        private const string PlainMoveReturn = "return RequestMoveTo(worldPosition);";
+        private const string PlainMoveReturn = "bool moved = RequestMoveTo(worldPosition);";
         private const string NoticeValueWord = "PetNotice";
         private const string PetWord = "Pet";
 

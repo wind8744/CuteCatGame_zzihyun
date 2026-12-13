@@ -32,10 +32,20 @@ namespace CatGames.CatVillage.Gameplay
         }
 
         /// <summary>
-        /// target 은 방금 만든 빈 장부다. isSpot: (지역 id, 칸) → 지금 채집 자리인가. 건너뛴 기록의 수를 돌려준다.
+        /// target 은 방금 만든 빈 장부다. isSpot: (지역 id, 칸) → 지금 채집 자리인가. 건너뛰거나 옮긴 기록의 수를 돌려준다.
         /// 넣기 전에 전부 검증한다. 던졌다면 target 을 건드리지 않은 것이다.
         /// </summary>
         public static int Restore(ForageSaveData data, ForageLedger target, Func<string, Vector2Int, bool> isSpot)
+        {
+            return Restore(data, target, isSpot, null);
+        }
+
+        /// <summary>
+        /// Restore 와 같고, 지금 자리가 아닌 칸의 기록은 버리기 전에 moveSpot 에 묻는다. 예전 지도의 자리면 옮겨 간 자리로 읽는다
+        /// (지도를 넓히기 전의 저장, M10b S4g). 옮긴 기록도 고친 기록으로 센다. 옮길 자리에 이미 기록이 있으면 버린다.
+        /// moveSpot 이 null 이면 옮기지 않는다.
+        /// </summary>
+        public static int Restore(ForageSaveData data, ForageLedger target, Func<string, Vector2Int, bool> isSpot, RegionCellMove moveSpot)
         {
             if (target == null)
             {
@@ -63,11 +73,19 @@ namespace CatGames.CatVillage.Gameplay
                 ForageSpotSaveData saved = spots[i];
                 var cell = new Vector2Int(saved.CellX, saved.CellY);
 
-                // 지도가 바뀌어 자리가 아니게 된 칸이나 사라진 지역의 기록은 버린다.
+                // 지도가 바뀌어 자리가 아니게 된 칸이나 사라진 지역의 기록은 버린다. 다만 자리가 옮겨 간 칸이면 그 자리로 읽는다.
                 if (!isSpot(saved.RegionId, cell))
                 {
                     skipped++;
-                    continue;
+                    if (moveSpot == null
+                        || !moveSpot(saved.RegionId, cell, out Vector2Int moved)
+                        || !isSpot(saved.RegionId, moved)
+                        || target.Contains(saved.RegionId, moved))
+                    {
+                        continue;
+                    }
+
+                    cell = moved;
                 }
 
                 target.MarkPicked(saved.RegionId, cell, saved.PickedDay);

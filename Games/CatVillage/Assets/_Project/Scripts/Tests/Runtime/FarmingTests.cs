@@ -2,6 +2,7 @@ using System.Collections;
 using System.Globalization;
 using UnityEngine;
 using UnityEngine.TestTools;
+using UnityEngine.Tilemaps;
 using CatGames.CatVillage.Core;
 using CatGames.CatVillage.Gameplay;
 using CatGames.Core;
@@ -42,6 +43,11 @@ namespace CatGames.CatVillage.Tests
         private const string CatnipMatureTileName = "TILE_CropCatnip_Mature";
         private const string CarrotSproutTileName = "TILE_CropCarrot_Sprout";
 
+        // 작물 타일의 배율 (PlaceholderFarming.CropScale, M10b S4f). 작물은 칸의 가운데를 중심으로 줄고 흙은 한 칸 그대로다.
+        private const float CropScale = 0.75f;
+        private const float ScaleTolerance = 0.001f;
+        private const string GridPathPrefix = "Grid/";
+
         // 새 게임의 가방: 칸 0 이 호미이고, 도구는 하나씩, 씨앗은 여섯 개씩이다.
         private const int HoeSlotIndex = 0;
         private const int StarterToolCount = 1;
@@ -73,38 +79,38 @@ namespace CatGames.CatVillage.Tests
 
         // 테스트가 쓰는 칸. Vector2Int 는 const 가 될 수 없고 테스트는 static 필드를 두지 않으므로 인스턴스의 readonly 필드로 둔다.
         // S: Farm 의 흙.
-        private readonly Vector2Int _soil = new Vector2Int(3, 7);
+        private readonly Vector2Int _soil = new Vector2Int(5, 10);
 
         // S2: S 오른쪽의 흙.
-        private readonly Vector2Int _secondSoil = new Vector2Int(4, 7);
+        private readonly Vector2Int _secondSoil = new Vector2Int(6, 10);
 
         // 어느 테스트도 기록을 심지 않는 Farm 의 흙.
-        private readonly Vector2Int _untouchedSoil = new Vector2Int(5, 8);
+        private readonly Vector2Int _untouchedSoil = new Vector2Int(7, 11);
 
         // T: Farm 의 흙에서 스폰과 가장 먼 모서리.
-        private readonly Vector2Int _farSoil = new Vector2Int(8, 9);
+        private readonly Vector2Int _farSoil = new Vector2Int(10, 12);
 
         // N: Farm 의 풀밭. 닿는 흙은 S 하나뿐이다.
-        private readonly Vector2Int _besideSoil = new Vector2Int(2, 6);
+        private readonly Vector2Int _besideSoil = new Vector2Int(4, 9);
 
-        // F: Farm 의 스폰 FromVillage. 닿는 흙이 없다. F 에서 S 로 가는 가장 짧은 길은 N 을 지나는 하나뿐이다.
-        private readonly Vector2Int _farSpawn = new Vector2Int(1, 5);
+        // F: Farm 의 스폰 FromVillage. 닿는 흙이 없다. F 에서 S 로 가는 길(길찾기의 정해진 순서)은 N 에서 처음 S 에 닿는다.
+        private readonly Vector2Int _farSpawn = new Vector2Int(1, 8);
 
         // G: Farm 의 풀밭. 어떤 흙에도 닿지 않는다.
-        private readonly Vector2Int _awayGrass = new Vector2Int(2, 4);
+        private readonly Vector2Int _awayGrass = new Vector2Int(4, 7);
 
         // T 의 대각선 이웃인 풀밭. 흙이 아니고 T 에 닿는다.
-        private readonly Vector2Int _grassBesideFarSoil = new Vector2Int(9, 10);
+        private readonly Vector2Int _grassBesideFarSoil = new Vector2Int(11, 13);
 
         // N 바로 위의 풀밭. 걸을 수 있고 흙이 아니다.
-        private readonly Vector2Int _grassAboveCat = new Vector2Int(2, 7);
+        private readonly Vector2Int _grassAboveCat = new Vector2Int(4, 10);
 
         // N 에서 오른쪽으로 멀리 떨어진 풀밭.
-        private readonly Vector2Int _distantGrass = new Vector2Int(10, 6);
+        private readonly Vector2Int _distantGrass = new Vector2Int(12, 9);
 
         // V: Village 의 흙. VN: 그 아래의 풀밭.
-        private readonly Vector2Int _villageSoil = new Vector2Int(9, 3);
-        private readonly Vector2Int _besideVillageSoil = new Vector2Int(9, 2);
+        private readonly Vector2Int _villageSoil = new Vector2Int(16, 4);
+        private readonly Vector2Int _besideVillageSoil = new Vector2Int(16, 3);
 
         // Home 의 들어오는 자리(스폰 FromFarm)와 바닥 한 칸.
         private readonly Vector2Int _homeEntry = new Vector2Int(4, 1);
@@ -592,6 +598,27 @@ namespace CatGames.CatVillage.Tests
         {
             Assert.AreEqual(soilTileName, FarmTileNameAt(FarmSoilLayerName, cell), "FarmSoil 층의 타일 " + CellText(cell));
             Assert.AreEqual(cropTileName, FarmTileNameAt(FarmCropsLayerName, cell), "FarmCrops 층의 타일 " + CellText(cell));
+            if (cropTileName == null)
+            {
+                return;
+            }
+
+            // 작물은 칸의 가운데에 줄어 그려지고, 흙은 한 칸을 채운다.
+            var position = new Vector3Int(cell.x, cell.y, 0);
+            Matrix4x4 crop = FarmLayer(FarmCropsLayerName).GetTransformMatrix(position);
+            Matrix4x4 soil = FarmLayer(FarmSoilLayerName).GetTransformMatrix(position);
+            Assert.AreEqual(CropScale, crop.lossyScale.x, ScaleTolerance, "작물의 가로 배율 " + CellText(cell));
+            Assert.AreEqual(CropScale, crop.lossyScale.y, ScaleTolerance, "작물의 세로 배율 " + CellText(cell));
+            Assert.AreEqual(Vector4.zero, crop.GetColumn(3) - new Vector4(0f, 0f, 0f, 1f), "작물이 칸의 가운데에서 밀렸다 " + CellText(cell));
+            Assert.AreEqual(1f, soil.lossyScale.y, ScaleTolerance, "흙은 한 칸을 채운다 " + CellText(cell));
+        }
+
+        private Tilemap FarmLayer(string layerName)
+        {
+            Transform layer = World.CurrentRegion.transform.Find(GridPathPrefix + layerName);
+            Assert.IsNotNull(layer, "지역에 층이 없다: " + layerName);
+            Assert.IsTrue(layer.TryGetComponent(out Tilemap tilemap), layerName + " 에 Tilemap 이 없다");
+            return tilemap;
         }
 
         private void AssertCatAtCenterOf(Vector2Int cell)

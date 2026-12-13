@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: faa057e3b9d84452a941d1eb739b9944, type: 3}
+  m_Name: SO_PlayerFurSettings_Main
+  m_EditorClassIdentifier: CatGames.CatVillage::CatGames.CatVillage.Data.PlayerFurSettings
+  _furIds:
+  - CheeseTabby
+  - Tuxedo
+  - GreyTabby
+  _poseSets:
+  - {fileID: 11400000, guid: 6dfe918338ec24a3f9810858af56c8b6, type: 2}
+  - {fileID: 11400000, guid: 155ef3458df9e402796552edd6141ff3, type: 2}
+  - {fileID: 11400000, guid: 85105776d647248c4ac8490e3beedb39, type: 2}

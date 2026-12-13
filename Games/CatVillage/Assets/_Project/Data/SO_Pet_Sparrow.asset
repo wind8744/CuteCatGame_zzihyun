@@ -14,9 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: CatGames.CatVillage::CatGames.CatVillage.Data.PetDefinition
   _id: Sparrow
   _sprite: {fileID: 21300000, guid: f3eb0ed17dafa4598bb3fd4826daafe1, type: 3}
-  _scale: 0.6
+  _scale: 0.45
   _regionId: Village
-  _wildCell: {x: 21, y: 5}
+  _wildCell: {x: 29, y: 15}
   _foods:
   - {fileID: 11400000, guid: ddddba29fd4314179b6799bfbfdd61ae, type: 2}
   - {fileID: 11400000, guid: ac2c5f84e11bd496f9309be60473f3a5, type: 2}

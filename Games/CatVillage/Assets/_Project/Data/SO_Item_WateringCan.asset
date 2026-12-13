@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: CatGames.CatVillage::CatGames.CatVillage.Data.ItemDefinition
   _id: WateringCan
   _kind: 2
-  _icon: {fileID: 21300000, guid: 9d4ea461912f14d5b9ba7887cbee413e, type: 3}
+  _icon: {fileID: 21300000, guid: 39524202c7013447599f1b30f37094d3, type: 3}
   _maxStack: 1
   _startingCount: 1
   _crop: {fileID: 0}

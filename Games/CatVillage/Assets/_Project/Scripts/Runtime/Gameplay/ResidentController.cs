@@ -173,10 +173,12 @@ namespace CatGames.CatVillage.Gameplay
             string body = DialogueFormatter.FormatBody(
                 table, line, _friendship.GetLevel(residentIndex), _friendship.MaxLevel);
 
-            // 창이 떠 있는 동안 세 마리가 다 선다. 창이 어떻게 닫히든 다시 걷는다.
+            // 창이 떠 있는 동안 세 마리가 다 선다. 창이 어떻게 닫히든 다시 걷는다. 말을 건 주민은 잠깐 기뻐한다.
+            // Cheer 도 try 안에 둔다. 거기서 던져도 세 마리가 선 채로 남지 않는다.
             SetAllPaused(true);
             try
             {
+                resident.Cheer();
                 await _dialogue.ShowAsync(GameText.Get(table, TextKeys.CatName(definition.Id)), body, cancellationToken);
             }
             finally

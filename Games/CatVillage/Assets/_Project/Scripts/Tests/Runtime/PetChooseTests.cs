@@ -54,16 +54,16 @@ namespace CatGames.CatVillage.Tests
         private readonly Vector2Int _bedSideEast = new Vector2Int(2, 4);
 
         // Farm: 풀밭과 그 서쪽, 집 앞과 그 서쪽, 집의 문.
-        private readonly Vector2Int _farmCat = new Vector2Int(6, 5);
-        private readonly Vector2Int _farmWest = new Vector2Int(5, 5);
-        private readonly Vector2Int _farmFromHome = new Vector2Int(16, 1);
-        private readonly Vector2Int _farmFromHomeWest = new Vector2Int(15, 1);
-        private readonly Vector2Int _farmDoor = new Vector2Int(16, 2);
+        private readonly Vector2Int _farmCat = new Vector2Int(6, 8);
+        private readonly Vector2Int _farmWest = new Vector2Int(5, 8);
+        private readonly Vector2Int _farmFromHome = new Vector2Int(22, 2);
+        private readonly Vector2Int _farmFromHomeWest = new Vector2Int(21, 2);
+        private readonly Vector2Int _farmDoor = new Vector2Int(22, 3);
 
         // Village: 야생 참새의 칸, 그 이웃(고양이)과 고양이의 서쪽.
-        private readonly Vector2Int _sparrowCell = new Vector2Int(21, 5);
-        private readonly Vector2Int _besideSparrow = new Vector2Int(20, 5);
-        private readonly Vector2Int _westOfBesideSparrow = new Vector2Int(19, 5);
+        private readonly Vector2Int _sparrowCell = new Vector2Int(29, 15);
+        private readonly Vector2Int _besideSparrow = new Vector2Int(28, 15);
+        private readonly Vector2Int _westOfBesideSparrow = new Vector2Int(27, 15);
 
         [UnityTest]
         public IEnumerator Choose_TapAHomeFriendWithEmptyHand_ItFollows()

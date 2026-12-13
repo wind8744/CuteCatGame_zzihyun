@@ -56,13 +56,13 @@ namespace CatGames.CatVillage.Tests
         private const int PointsNearCap = 480;
 
         // Village 의 스폰 Start.
-        private readonly Vector2Int _start = new Vector2Int(5, 3);
+        private readonly Vector2Int _start = new Vector2Int(7, 2);
 
         // Mochi 의 아침 칸과, 거기서 세 칸·네 칸 오른쪽, 길에서 처음 닿는 칸.
-        private readonly Vector2Int _mochiMorning = new Vector2Int(6, 9);
-        private readonly Vector2Int _threeRightOfMochi = new Vector2Int(9, 9);
-        private readonly Vector2Int _fourRightOfMochi = new Vector2Int(10, 9);
-        private readonly Vector2Int _rightOfMochi = new Vector2Int(7, 9);
+        private readonly Vector2Int _mochiMorning = new Vector2Int(8, 16);
+        private readonly Vector2Int _threeRightOfMochi = new Vector2Int(11, 16);
+        private readonly Vector2Int _fourRightOfMochi = new Vector2Int(12, 16);
+        private readonly Vector2Int _rightOfMochi = new Vector2Int(9, 16);
 
         [UnityTest]
         public IEnumerator Gift_LovedProduce_TakesOneAndAddsEightyPoints()

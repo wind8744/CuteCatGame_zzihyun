@@ -15,4 +15,5 @@ MonoBehaviour:
   _id: Cow
   _sprite: {fileID: 21300000, guid: 344f4f30192df4bf981e08b7dcafc7cc, type: 3}
   _product: {fileID: 11400000, guid: 874e105c783f947b7986b0b4866a1624, type: 2}
-  _scale: 1.5
+  _scale: 0.65625
+  _productScale: 0.4

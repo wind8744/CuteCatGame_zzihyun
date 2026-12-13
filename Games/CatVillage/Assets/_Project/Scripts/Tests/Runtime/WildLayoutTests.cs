@@ -26,9 +26,13 @@ namespace CatGames.CatVillage.Tests
         // 지역 프리팹의 Grid 아래에 있는 층의 경로 앞머리.
         private const string GridPathPrefix = "Grid/";
 
-        // 빌더가 넣는 수 (PlaceholderWilds): 찌와 채집물의 정렬 순서, 느낌표가 찌 위로 뜨는 높이 (칸).
+        // 빌더가 넣는 수 (PlaceholderWilds): 찌와 채집물의 정렬 순서, 느낌표가 찌 위로 뜨는 높이 (칸),
+        // 0.6 칸의 고양이에 맞춘 작은 물건의 월드 배율 (M10b S4f).
         private const int WildSortingOrder = 4;
-        private const float AlertOffsetY = 0.75f;
+        private const float AlertOffsetY = 0.5f;
+        private const float BobberScale = 0.6f;
+        private const float AlertScale = 0.6f;
+        private const float ForageScale = 0.5f;
 
         // 씬의 채집물 그림의 수 (Foraging/Spot0 ~ Spot3). 날 1 의 Village 에는 네 자리에 전부 난다 (명세 6.4절).
         private const int SpotRendererCount = 4;
@@ -39,9 +43,9 @@ namespace CatGames.CatVillage.Tests
 
         // Farm: 물가(풀)와 물의 가장자리. Village: 자리 0 의 옆.
         // Vector2Int 는 const 가 될 수 없으므로 인스턴스의 readonly 필드로 둔다.
-        private readonly Vector2Int _shore = new Vector2Int(14, 6);
-        private readonly Vector2Int _waterEdge = new Vector2Int(14, 7);
-        private readonly Vector2Int _besideSpotZero = new Vector2Int(2, 11);
+        private readonly Vector2Int _shore = new Vector2Int(19, 10);
+        private readonly Vector2Int _waterEdge = new Vector2Int(19, 11);
+        private readonly Vector2Int _besideSpotZero = new Vector2Int(3, 19);
 
         [UnityTest]
         public IEnumerator Notice_CaughtText_FitsThePlate()
@@ -103,6 +107,8 @@ namespace CatGames.CatVillage.Tests
             AssertSamePosition(World.CurrentRegion.CellToWorld(_waterEdge), Bobber.transform.position, "찌가 물 칸의 가운데에 있지 않다");
             AssertSamePosition(
                 Bobber.transform.position + new Vector3(0f, AlertOffsetY, 0f), Alert.transform.position, "느낌표가 찌 위의 제자리에 있지 않다");
+            AssertWorldScale(BobberScale, Bobber.transform, "찌");
+            AssertWorldScale(AlertScale, Alert.transform, "느낌표");
         }
 
         [UnityTest]
@@ -138,6 +144,7 @@ namespace CatGames.CatVillage.Tests
                 Assert.IsTrue(Wilds.TryFindForageSpot(region.Id, cell, out int _), "채집물의 그림이 채집 자리가 아닌 칸에 있다: " + cell);
                 Assert.IsNotNull(Forage.GetItemAt(cell), "그림이 켜진 칸에 오늘 난 것이 없다: " + cell);
                 Assert.IsNotNull(spot.sprite, "켜진 채집물에 그림이 없다: " + cell);
+                AssertWorldScale(ForageScale, spot.transform, "채집물 " + cell);
             }
 
             Assert.AreEqual(SpotRendererCount, shown, "전제: 날 1 의 Village 에는 네 자리에 전부 난다 (명세 6.4절)");
@@ -173,6 +180,13 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(1, label.textInfo.lineCount, NoticeName + " 의 글자가 접혔다: " + label.text);
             Assert.LessOrEqual(
                 label.GetPreferredValues().x, label.rectTransform.rect.width + LayoutTolerance, NoticeName + " 의 글자가 가로로 넘친다: " + label.text);
+        }
+
+        private static void AssertWorldScale(float expected, Transform target, string label)
+        {
+            Vector3 scale = target.lossyScale;
+            Assert.AreEqual(expected, scale.x, PositionTolerance, label + "의 가로 배율");
+            Assert.AreEqual(expected, scale.y, PositionTolerance, label + "의 세로 배율");
         }
 
         private static void AssertSamePosition(Vector3 expected, Vector3 actual, string message)

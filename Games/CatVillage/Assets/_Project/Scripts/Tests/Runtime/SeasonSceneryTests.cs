@@ -48,10 +48,10 @@ namespace CatGames.CatVillage.Tests
         private readonly Vector2Int _tree = new Vector2Int(0, 0);
 
         // Village 의 길, 맨흙, 집의 벽, 스폰 Start.
-        private readonly Vector2Int _path = new Vector2Int(1, 7);
-        private readonly Vector2Int _soil = new Vector2Int(9, 3);
-        private readonly Vector2Int _wall = new Vector2Int(3, 10);
-        private readonly Vector2Int _start = new Vector2Int(5, 3);
+        private readonly Vector2Int _path = new Vector2Int(1, 10);
+        private readonly Vector2Int _soil = new Vector2Int(16, 4);
+        private readonly Vector2Int _wall = new Vector2Int(5, 18);
+        private readonly Vector2Int _start = new Vector2Int(7, 2);
 
         // Home 의 바닥과 침대 옆.
         private readonly Vector2Int _floor = new Vector2Int(2, 2);

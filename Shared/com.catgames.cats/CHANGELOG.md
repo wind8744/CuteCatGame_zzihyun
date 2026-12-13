@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.3.0] - 2026-12-12
+- 표준 애니메이터 추가 (`CatGames.Cats`): `CatAnimator` 가 표준 상태 열 10개(`CatAnimState`)를 자세 그림 다섯(`CatPose`, `CatPoseSet`)과 코드 트윈(`CatMotion`·`CatStateMotion`·`CatTween`)으로 그린다. 트윈은 자식 그림에만 걸리고 매 프레임 할당이 없다. 표준 표 `Runtime/Animation/SO_CatMotion_Standard` 와 그것을 만드는 `CatMotionBuilder` (메뉴 CatGames/Cats)
+
 ## [0.2.0] - 2026-11-26
 - `CatDefinition` 추가 (`CatGames.Cats`): 코드 이름, 표기, 털 색·무늬 색, 성격 태그
 - 로스터의 고양이 에셋 `Runtime/Roster/SO_Cat_Mochi`, `SO_Cat_Nabi`, `SO_Cat_Kkami` 와 그것을 만드는 `CatRosterBuilder` (메뉴 CatGames/Cats)

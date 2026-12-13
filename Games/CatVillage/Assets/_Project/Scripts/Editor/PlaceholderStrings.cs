@@ -69,7 +69,7 @@ namespace CatGames.CatVillage.Editor
         {
             return new[]
             {
-                new LanguageSpec(EnglishCode, PlaceholderFonts.EnglishAssetPath),
+                new LanguageSpec(EnglishCode, UiStyle.Current.EnglishFontAssetPath),
                 new LanguageSpec(KoreanCode, PlaceholderFonts.JuaAssetPath),
             };
         }
@@ -186,6 +186,12 @@ namespace CatGames.CatVillage.Editor
                     }
                 }
 
+                // 글꼴이 Jua 인 언어는 모든 글자가 Jua 에 있어야 한다 (UI 키트 B 에서 영어도 Jua 다).
+                if (code != KoreanCode && languages[i].FontAssetPath == PlaceholderFonts.JuaAssetPath)
+                {
+                    RequireGlyphsInJua(code, texts);
+                }
+
                 RequireDistinct(code, texts, NoticePrefix, true);
                 RequireDistinct(code, texts, SummaryLinePrefix, false);
                 if (code == KoreanCode)
@@ -199,7 +205,7 @@ namespace CatGames.CatVillage.Editor
         private static void ValidateKorean(Dictionary<string, string> texts)
         {
             RequireNoLatinLetters(texts);
-            RequireGlyphsInJua(texts);
+            RequireGlyphsInJua(KoreanCode, texts);
             RequireNoParticleAfterPlaceholder(texts);
             RequireSeasonNamesWithFinalConsonant(texts);
             RequireCatNamesFromRoster(texts);
@@ -222,7 +228,7 @@ namespace CatGames.CatVillage.Editor
         }
 
         // 5. 모든 글자가 Jua 의 TTF 에 있다. 없는 글자 하나라도 있으면 그 글자와 키를 적고 던진다.
-        private static void RequireGlyphsInJua(Dictionary<string, string> texts)
+        private static void RequireGlyphsInJua(string code, Dictionary<string, string> texts)
         {
             var all = new StringBuilder();
             foreach (string text in texts.Values)
@@ -248,7 +254,7 @@ namespace CatGames.CatVillage.Editor
                 }
             }
 
-            throw Invalid("ko 에 글꼴(Jua)에 없는 글자가 있다: " + PlaceholderFonts.Describe(missing) + " / " + string.Join(", ", owners));
+            throw Invalid(code + " 에 글꼴(Jua)에 없는 글자가 있다: " + PlaceholderFonts.Describe(missing) + " / " + string.Join(", ", owners));
         }
 
         // 6. 자리표시 바로 뒤에 받침에 따라 달라지는 조사를 두지 않는다. 예외는 계절 이름이 오는 한 키다.
@@ -463,11 +469,16 @@ namespace CatGames.CatVillage.Editor
             ("common.no", "No"),
             ("common.close", "Close"),
             ("common.buy", "Buy"),
+            ("common.back", "Back"),
             ("title.game", "Cat Village"),
             ("title.continue", "Continue"),
             ("title.start", "Start"),
             ("title.newGame", "New Game"),
             ("title.confirmNew", "Start a new game?"),
+            ("fur.title", "Which cat are you?"),
+            ("name.fur.CheeseTabby", "Cheese Tabby"),
+            ("name.fur.Tuxedo", "Tuxedo"),
+            ("name.fur.GreyTabby", "Grey Tabby"),
             ("sleep.confirm", "Sleep until morning?"),
             ("summary.hint", "Tap to continue"),
             ("shop.title", "Seed Shop"),

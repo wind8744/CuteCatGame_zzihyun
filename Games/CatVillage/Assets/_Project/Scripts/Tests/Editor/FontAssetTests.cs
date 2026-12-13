@@ -63,7 +63,7 @@ namespace CatGames.CatVillage.Editor.Tests
         }
 
         [Test]
-        public void FontTable_ForEnglish_IsLiberationCopy()
+        public void FontTable_ForEnglish_IsUiKitFont()
         {
             Assert.AreEqual(TestStrings.EnglishFontAssetPath, FontPathOf(TestStrings.EnglishCode));
         }

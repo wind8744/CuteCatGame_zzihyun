@@ -86,17 +86,21 @@ namespace CatGames.CatVillage.Editor.Tests
         private const int ForageWeight = 1;
         private const int WildMaxStack = 99;
 
-        // 물 칸. 빌더의 지도에서 왼쪽 아래를 (0, 0) 으로 센 값이다: Village 는 x 11..13, y 8..9, Farm 은 x 13..16, y 7..9.
-        private const int VillageWaterCellCount = 6;
-        private const int VillageWaterMinX = 11;
-        private const int VillageWaterMaxX = 13;
-        private const int VillageWaterMinY = 8;
-        private const int VillageWaterMaxY = 9;
+        // 물 칸. 빌더의 지도에서 왼쪽 아래를 (0, 0) 으로 센 값이다 (M10b S4g):
+        // Village 는 x 17..22, y 15..17 에 그 아래 줄 x 18..21, y 14 를 더한 연못, Farm 은 x 18..21, y 11..13.
+        private const int VillageWaterCellCount = 22;
+        private const int VillageWaterMinX = 17;
+        private const int VillageWaterMaxX = 22;
+        private const int VillageWaterMinY = 15;
+        private const int VillageWaterMaxY = 17;
+        private const int VillageWaterBottomMinX = 18;
+        private const int VillageWaterBottomMaxX = 21;
+        private const int VillageWaterBottomY = 14;
         private const int FarmWaterCellCount = 12;
-        private const int FarmWaterMinX = 13;
-        private const int FarmWaterMaxX = 16;
-        private const int FarmWaterMinY = 7;
-        private const int FarmWaterMaxY = 9;
+        private const int FarmWaterMinX = 18;
+        private const int FarmWaterMaxX = 21;
+        private const int FarmWaterMinY = 11;
+        private const int FarmWaterMaxY = 13;
 
         // 계절의 길이와 하루가 시작하는 분, 기존 테스트가 시계를 맞춰 두는 날과 분.
         private const int DaysPerSeason = 28;
@@ -220,6 +224,37 @@ namespace CatGames.CatVillage.Editor.Tests
         }
 
         [Test]
+        public void ForageSpots_PreviousCells_MoveToTheSameNumberedSpot()
+        {
+            string[] regionIds = ExpectedSpotRegionIds();
+            Vector2Int[] cells = ExpectedSpotCells();
+
+            // 지도를 넓히기 전(M10b S4g)의 자리 여덟, 같은 순서. 옛 저장의 채집 기록이 이 칸에 있다.
+            Vector2Int[] previous =
+            {
+                new Vector2Int(1, 11), new Vector2Int(10, 12), new Vector2Int(16, 6), new Vector2Int(22, 2),
+                new Vector2Int(1, 10), new Vector2Int(11, 10), new Vector2Int(10, 4), new Vector2Int(18, 6),
+            };
+
+            WildSettings settings = LoadSettings();
+            Assert.AreEqual(ForageSpotCount, previous.Length, "전제: 옛 자리의 수");
+            for (int i = 0; i < ForageSpotCount; i++)
+            {
+                string label = "자리 " + Text(i);
+                Assert.IsTrue(settings.TryGetMovedForageSpot(regionIds[i], previous[i], out Vector2Int moved), label + " 의 옛 칸을 옮기지 못했다");
+                Assert.AreEqual(cells[i], moved, label + " 의 옮긴 칸");
+            }
+
+            // 지금의 자리는 옮겨지지 않는다 (옛 칸과 겹치지 않는다).
+            for (int i = 0; i < ForageSpotCount; i++)
+            {
+                Assert.IsFalse(settings.TryGetMovedForageSpot(regionIds[i], cells[i], out _), "지금 자리가 옛 칸으로도 적혀 있다: " + Text(i));
+            }
+
+            Assert.IsFalse(settings.TryGetMovedForageSpot(null, previous[0], out _));
+        }
+
+        [Test]
         public void ForageSpots_Table_MatchesDecisions()
         {
             string[] regionIds = ExpectedSpotRegionIds();
@@ -327,6 +362,7 @@ namespace CatGames.CatVillage.Editor.Tests
             // 낚시는 지도의 물 타일에서만 한다. 연못은 Village 와 Farm 에 있고 실내에는 없다.
             Assert.AreEqual(VillageWaterCellCount, village.WaterCellCount);
             AssertWaterBlock(village, VillageWaterMinX, VillageWaterMaxX, VillageWaterMinY, VillageWaterMaxY);
+            AssertWaterBlock(village, VillageWaterBottomMinX, VillageWaterBottomMaxX, VillageWaterBottomY, VillageWaterBottomY);
             Assert.AreEqual(FarmWaterCellCount, farm.WaterCellCount);
             AssertWaterBlock(farm, FarmWaterMinX, FarmWaterMaxX, FarmWaterMinY, FarmWaterMaxY);
             Assert.AreEqual(0, home.WaterCellCount);
@@ -626,8 +662,8 @@ namespace CatGames.CatVillage.Editor.Tests
         {
             return new[]
             {
-                new Vector2Int(1, 11), new Vector2Int(10, 12), new Vector2Int(16, 6), new Vector2Int(22, 2),
-                new Vector2Int(1, 10), new Vector2Int(11, 10), new Vector2Int(10, 4), new Vector2Int(18, 6),
+                new Vector2Int(2, 19), new Vector2Int(21, 19), new Vector2Int(11, 4), new Vector2Int(31, 6),
+                new Vector2Int(2, 12), new Vector2Int(14, 13), new Vector2Int(12, 5), new Vector2Int(26, 10),
             };
         }
 

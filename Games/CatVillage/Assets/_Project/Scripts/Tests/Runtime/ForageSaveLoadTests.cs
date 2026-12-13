@@ -26,6 +26,12 @@ namespace CatGames.CatVillage.Tests
             "{\"_spots\":[{\"_regionId\":\"Village\",\"_cellX\":1,\"_cellY\":11,\"_pickedDay\":1},"
             + "{\"_regionId\":\"Farm\",\"_cellX\":10,\"_cellY\":4,\"_pickedDay\":3}]}";
 
+        // 위 골든을 지금 지도로 다시 쓴 글자. 지도를 넓히며 (M10b S4g) 자리가 옮겨 가 기록도 같은 번호의 자리로 옮겨진다:
+        // Village 자리 0 (1, 11) → (2, 19), Farm 자리 6 (10, 4) → (12, 5). 순서와 날짜는 그대로다.
+        private const string GoldenForageTextOnCurrentMap =
+            "{\"_spots\":[{\"_regionId\":\"Village\",\"_cellX\":2,\"_cellY\":19,\"_pickedDay\":1},"
+            + "{\"_regionId\":\"Farm\",\"_cellX\":12,\"_cellY\":5,\"_pickedDay\":3}]}";
+
         // 채집물의 그림 (Foraging/Spot<번호>). Village 의 자리 0 은 Spot0, 자리 2 는 Spot2 다.
         private const int FirstSpot = 0;
         private const int ThirdSpot = 2;
@@ -36,7 +42,7 @@ namespace CatGames.CatVillage.Tests
 
         // 4번: 채집 자리가 아닌 Village 의 칸 (큰길 위).
         private const int UnknownCellX = 5;
-        private const int UnknownCellY = 7;
+        private const int UnknownCellY = 10;
 
         // 5번: 주운 날짜가 0 인 기록. 날짜는 1 부터다.
         private const int NoDay = 0;
@@ -50,10 +56,10 @@ namespace CatGames.CatVillage.Tests
         private const int CaughtYesterday = 2;
 
         // Village: 자리 0 과 그 옆, 자리 2 와 그 위의 길. Vector2Int 는 const 가 될 수 없으므로 인스턴스의 readonly 필드로 둔다.
-        private readonly Vector2Int _spotZero = new Vector2Int(1, 11);
-        private readonly Vector2Int _besideSpotZero = new Vector2Int(2, 11);
-        private readonly Vector2Int _spotTwo = new Vector2Int(16, 6);
-        private readonly Vector2Int _pathAboveSpotTwo = new Vector2Int(16, 7);
+        private readonly Vector2Int _spotZero = new Vector2Int(2, 19);
+        private readonly Vector2Int _besideSpotZero = new Vector2Int(3, 19);
+        private readonly Vector2Int _spotTwo = new Vector2Int(11, 4);
+        private readonly Vector2Int _pathAboveSpotTwo = new Vector2Int(11, 5);
 
         [UnityTest]
         public IEnumerator Relaunch_PickedToday_StaysPicked()
@@ -98,7 +104,7 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator Relaunch_GoldenForageSection_RestoresAndRewritesSameText()
+        public IEnumerator Relaunch_GoldenForageSection_RestoresOntoCurrentSpots()
         {
             yield return LoadVillage(_besideSpotZero, SeededDay, ForageSectionId, GoldenForageText);
 
@@ -107,7 +113,7 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(1, Forage.ForagedToday, "골든에 날 1 로 적힌 기록은 하나다");
 
             Assert.IsTrue(Saver.SaveNow(), "저장하지 못했다");
-            Assert.AreEqual(GoldenForageText, PlayModeTestHelpers.ReadSection(SaveDirectory, ForageSectionId));
+            Assert.AreEqual(GoldenForageTextOnCurrentMap, PlayModeTestHelpers.ReadSection(SaveDirectory, ForageSectionId));
         }
 
         [UnityTest]

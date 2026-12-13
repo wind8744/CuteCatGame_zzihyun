@@ -30,10 +30,10 @@ namespace CatGames.CatVillage.Tests
         private const int SpotCount = 8;
 
         // Village: 자리 0 과 그 옆. Farm: 자리 6 과 그 위의 길. Vector2Int 는 const 가 될 수 없으므로 인스턴스의 readonly 필드로 둔다.
-        private readonly Vector2Int _spotZero = new Vector2Int(1, 11);
-        private readonly Vector2Int _besideSpotZero = new Vector2Int(2, 11);
-        private readonly Vector2Int _spotSix = new Vector2Int(10, 4);
-        private readonly Vector2Int _pathAboveSpotSix = new Vector2Int(10, 5);
+        private readonly Vector2Int _spotZero = new Vector2Int(2, 19);
+        private readonly Vector2Int _besideSpotZero = new Vector2Int(3, 19);
+        private readonly Vector2Int _spotSix = new Vector2Int(12, 5);
+        private readonly Vector2Int _pathAboveSpotSix = new Vector2Int(12, 6);
 
         // 화면 좌표에 걸린 UI 를 받는 목록. 자리마다 다시 쓴다.
         private readonly List<RaycastResult> _hits = new List<RaycastResult>();

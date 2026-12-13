@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: CatGames.CatVillage::CatGames.CatVillage.Data.ItemDefinition
   _id: Radish
   _kind: 4
-  _icon: {fileID: 21300000, guid: 477c51fd888004a16b3dc3e4c1d3522b, type: 3}
+  _icon: {fileID: 21300000, guid: c18c71d7385864f7ea28bdfcb366341b, type: 3}
   _maxStack: 99
   _startingCount: 0
   _crop: {fileID: 0}

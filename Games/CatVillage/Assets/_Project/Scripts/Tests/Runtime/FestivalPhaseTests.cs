@@ -35,7 +35,7 @@ namespace CatGames.CatVillage.Tests
         private const int LastOpenMinute = 1199;
 
         // 농장의 FromVillage 스폰 칸.
-        private readonly Vector2Int _farmSpawnCell = new Vector2Int(1, 5);
+        private readonly Vector2Int _farmSpawnCell = new Vector2Int(1, 8);
 
         // 버스에서 받은 단계의 바뀜.
         private readonly List<FestivalPhase> _phases = new List<FestivalPhase>();

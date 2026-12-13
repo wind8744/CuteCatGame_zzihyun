@@ -351,7 +351,7 @@ namespace CatGames.CatVillage.Editor
             SetObjectArray(settings, "_recipes", recipes);
             SetInt(settings, "_expansionPrice", ExpansionPrice);
             SetFloat(settings, "_expandConfirmSeconds", ExpandConfirmSeconds);
-            SetObject(settings, "_coinIcon", LoadRequiredAsset<Sprite>(PlaceholderFarming.CoinIconPath));
+            SetObject(settings, "_coinIcon", PlaceholderFarming.LoadCoinIcon());
             SetObject(settings, "_expansionIcon", LoadRequiredAsset<Sprite>(ExpansionIconPath));
             SetInt(settings, "_mapWidth", home.Rows[0].Length);
             SetInt(settings, "_mapHeight", home.Rows.Length);

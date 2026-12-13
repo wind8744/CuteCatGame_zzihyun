@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnityEngine.TestTools;
 using CatGames.CatVillage.Core;
 using CatGames.CatVillage.Gameplay;
@@ -22,9 +23,9 @@ namespace CatGames.CatVillage.Tests
 
         // Residents 아래의 이름과 그림.
         private const string ResidentNamePrefix = "Resident_";
-        private const string SpriteChildName = "Sprite";
-        private const string SpriteNamePrefix = "SPR_";
-        private const string SpriteNameSuffix = "_Idle";
+        private const string SpriteChildName = "Body/Sprite";
+        private const string SpriteNamePrefix = "SPR_Cat";
+        private const string SpriteNameSuffix = "_Stand";
 
         // 주민을 그리는 순서. 고양이(10)보다 아래다.
         private const int ResidentSortingOrder = 9;
@@ -63,22 +64,22 @@ namespace CatGames.CatVillage.Tests
         private readonly string[] _residentIds = { MochiId, NabiId, KkamiId };
 
         // 아침(집 앞), 낮, 저녁의 칸. _residentIds 와 같은 순서다.
-        private readonly Vector2Int[] _morningCells = { new Vector2Int(6, 9), new Vector2Int(18, 9), new Vector2Int(20, 9) };
-        private readonly Vector2Int[] _daytimeCells = { new Vector2Int(8, 11), new Vector2Int(16, 4), new Vector2Int(22, 12) };
-        private readonly Vector2Int[] _eveningCells = { new Vector2Int(12, 10), new Vector2Int(21, 11), new Vector2Int(14, 9) };
+        private readonly Vector2Int[] _morningCells = { new Vector2Int(8, 16), new Vector2Int(32, 16), new Vector2Int(34, 16) };
+        private readonly Vector2Int[] _daytimeCells = { new Vector2Int(13, 17), new Vector2Int(24, 5), new Vector2Int(37, 19) };
+        private readonly Vector2Int[] _eveningCells = { new Vector2Int(12, 12), new Vector2Int(27, 13), new Vector2Int(12, 8) };
 
         // Mochi 의 칸들.
-        private readonly Vector2Int _mochiMorning = new Vector2Int(6, 9);
-        private readonly Vector2Int _mochiDaytime = new Vector2Int(8, 11);
-        private readonly Vector2Int _mochiEvening = new Vector2Int(12, 10);
+        private readonly Vector2Int _mochiMorning = new Vector2Int(8, 16);
+        private readonly Vector2Int _mochiDaytime = new Vector2Int(13, 17);
+        private readonly Vector2Int _mochiEvening = new Vector2Int(12, 12);
 
         // Village 의 스폰 Start 와 Farm 의 집 문 앞.
-        private readonly Vector2Int _start = new Vector2Int(5, 3);
-        private readonly Vector2Int _farmDoor = new Vector2Int(1, 5);
+        private readonly Vector2Int _start = new Vector2Int(7, 2);
+        private readonly Vector2Int _farmDoor = new Vector2Int(1, 8);
 
-        // 14번: Mochi 의 아침 칸 (6, 9) 을 사이에 둔 두 칸.
-        private readonly Vector2Int _leftOfMochi = new Vector2Int(4, 9);
-        private readonly Vector2Int _rightOfMochi = new Vector2Int(8, 9);
+        // 14번: Mochi 의 아침 칸 (8, 16) 을 사이에 둔 두 칸.
+        private readonly Vector2Int _leftOfMochi = new Vector2Int(6, 16);
+        private readonly Vector2Int _rightOfMochi = new Vector2Int(10, 16);
 
         [UnityTest]
         public IEnumerator NewGame_VillageMorning_ShowsThreeResidentsAtMorningCells()
@@ -376,9 +377,11 @@ namespace CatGames.CatVillage.Tests
                 Assert.AreEqual(SpriteNamePrefix + id + SpriteNameSuffix, spriteRenderer.sprite.name, child.name + " 의 그림");
                 Assert.IsTrue(spriteNames.Add(spriteRenderer.sprite.name), "두 주민이 같은 그림을 쓴다: " + spriteRenderer.sprite.name);
 
-                // 겹치면 고양이가 위에 그려진다.
+                // 고양이와 한 정렬 순서이고, 겹치면 발바닥(뿌리)의 y 가 작은 쪽이 앞이다 (M10b S3).
                 Assert.AreEqual(ResidentSortingOrder, spriteRenderer.sortingOrder, child.name + " 의 그리는 순서");
-                Assert.Less(spriteRenderer.sortingOrder, playerSortingOrder, child.name + " 가 고양이보다 위에 그려진다");
+                Assert.AreEqual(playerSortingOrder, spriteRenderer.sortingOrder, child.name + " 와 고양이의 정렬 순서가 다르다");
+                Assert.IsTrue(child.TryGetComponent(out SortingGroup group), child.name + " 에 Sorting Group 이 없다");
+                Assert.AreEqual(ResidentSortingOrder, group.sortingOrder, child.name + " 의 Sorting Group 순서");
             }
         }
 

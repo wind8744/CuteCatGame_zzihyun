@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: CatGames.CatVillage::CatGames.CatVillage.Data.ItemDefinition
   _id: CarrotSeeds
   _kind: 3
-  _icon: {fileID: 21300000, guid: 0eeecc3328e134873894d7f53dbf122a, type: 3}
+  _icon: {fileID: 21300000, guid: 2125fbd9f25f441e491f6bfa484db382, type: 3}
   _maxStack: 99
   _startingCount: 6
   _crop: {fileID: 11400000, guid: f5755e9855a9b4eb5b535ed58b930e10, type: 2}
