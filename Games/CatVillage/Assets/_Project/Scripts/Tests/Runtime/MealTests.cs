@@ -310,10 +310,10 @@ namespace CatGames.CatVillage.Tests
 
             Assert.IsTrue(TapSelf(), "걷는 중의 자기 칸의 탭이 받아들여지지 않았다");
 
-            // 받아들인 탭이므로 걷던 길이 지워지고 그 자리에서 먹는다.
-            Assert.IsFalse(Mover.IsMoving, "먹었는데 고양이가 걷는다");
+            // 받아들인 탭이므로 걷던 길이 지워지고 그 자리에서 먹는다. 칸 사이에 서지 않고 향하던 칸까지만 가서 선다 (M10c S1).
             Assert.AreEqual(TwoDishes - 1, Bag.CountOf(PlayModeTestHelpers.FishSkewerItemId), "걷는 중에 먹지 않았다");
             AssertFed("걷는 중의 탭 뒤");
+            yield return PlayModeTestHelpers.WaitUntil(() => !Mover.IsMoving, "향하던 칸에서 선다");
 
             for (int i = 0; i < SettleFrames; i++)
             {

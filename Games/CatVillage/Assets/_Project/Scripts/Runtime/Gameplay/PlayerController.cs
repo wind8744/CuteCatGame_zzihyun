@@ -26,14 +26,14 @@ namespace CatGames.CatVillage.Gameplay
     [RequireComponent(typeof(CatMover))]
     public sealed class PlayerController : MonoBehaviour
     {
-        // 막힌 칸을 탭했을 때 주변에서 걸을 수 있는 칸을 찾는 최대 거리 (칸).
-        private const int MaxSnapRadius = 4;
-
-        // 상호작용 대상이나 밭 칸에 닿았다고 보는 거리 (칸, 대각선 포함).
-        private const int InteractRange = 1;
+        // 상호작용 대상이나 밭 칸에 닿았다고 보는 거리 (칸, 대각선 포함). 길을 자르는 거리와 같다.
+        private const int InteractRange = TapPathPlanner.InteractRange;
 
         // 물 칸에 낚싯대가 닿는 거리 (칸, 대각선 포함). 물은 막힌 칸이라 물가에서 던진다.
         private const int CastRange = 2;
+
+        // 고양이가 경유지 위에 있다고 보는 거리의 제곱 (월드 단위).
+        private const float AtPointSqrDistance = 0.000001f;
 
         // 한 프레임에 기억해 두는 탭의 수. 터치스크린이 함께 다루는 손가락의 수와 같다. 넘치는 탭은 버린다.
         private const int MaxPendingTaps = 10;
@@ -51,6 +51,9 @@ namespace CatGames.CatVillage.Gameplay
 
         private readonly GridPathfinder _pathfinder = new GridPathfinder();
         private readonly List<Vector2Int> _cellPath = new List<Vector2Int>();
+
+        // 걷는 중의 탭이 두 시작 칸의 길을 견줄 때 쓰는 둘째 버퍼.
+        private readonly List<Vector2Int> _sparePath = new List<Vector2Int>();
         private readonly List<Vector3> _worldPath = new List<Vector3>();
         private readonly List<RaycastResult> _uiHits = new List<RaycastResult>();
 
@@ -79,6 +82,10 @@ namespace CatGames.CatVillage.Gameplay
         private Region _holdRegion;
         private Vector2Int _holdFingerCell;
         private bool _hasHoldFingerCell;
+
+        // 지금 걷는 길의 마지막 칸과 그 지역. 목적지와 할 일이 같은 탭은 길을 다시 놓지 않는다.
+        private Vector2Int _walkGoal;
+        private Region _walkRegion;
 
         // 마지막 탭이 평소의 이동이 아니라 할 일(밭일, 낚시, 줍기, 먹기, 꾸미기, 애완동물, 대상)이었으면 true. 그런 누름은 끌어야만 걷기가 된다.
         private bool _lastTapActed;
@@ -157,86 +164,58 @@ namespace CatGames.CatVillage.Gameplay
                 return false;
             }
 
-            // 낚시 중의 탭은 어디를 누르든 당기기다. 걷지 않고 밭일도 하지 않는다.
-            if (_fishing.IsActive)
-            {
-                _fishing.Pull();
-                return true;
-            }
-
             Vector2Int tapped = region.WorldToCell(worldPosition);
             Vector2Int start = region.WorldToCell(transform.position);
-            if (!_farm.CanUseAt(tapped))
+
+            // 탭한 칸에 대해 주인들에게 묻기만 한다. 어느 갈래인지는 TapRouter 가 정한다 (우선순위가 거기 한 곳에 있다).
+            TapFacts facts = _fishing.IsActive ? TapFacts.Fishing : TapFacts.None;
+            facts |= _farm.CanUseAt(tapped) ? TapFacts.Farm : TapFacts.None;
+            facts |= _fishing.CanCastAt(tapped) ? TapFacts.Cast : TapFacts.None;
+            facts |= _forage.CanPickAt(tapped) ? TapFacts.Forage : TapFacts.None;
+            facts |= tapped == start ? TapFacts.OwnCell : TapFacts.None;
+            facts |= _cooking.CanEat() ? TapFacts.HoldsDish : TapFacts.None;
+            facts |= region.TryGetInteractableAt(tapped, out Interactable _) ? TapFacts.Interactable : TapFacts.None;
+            facts |= _decor.CanUseAt(tapped) ? TapFacts.Decor : TapFacts.None;
+            facts |= _pets.CanUseAt(tapped) ? TapFacts.Pet : TapFacts.None;
+
+            // 여기서는 갈래마다 한다.
+            switch (TapRouter.Route(facts))
             {
-                if (_fishing.CanCastAt(tapped))
-                {
-                    return RequestCastAt(region, start, tapped);
-                }
+                case TapIntent.Pull:
+                    // 낚시 중의 탭은 어디를 누르든 당기기다. 걷지 않고 밭일도 하지 않는다.
+                    _fishing.Pull();
+                    return true;
 
-                if (_forage.CanPickAt(tapped))
-                {
-                    return RequestPickAt(region, start, tapped);
-                }
+                case TapIntent.Farm:
+                    return RequestUseAt(region, start, tapped, PendingUse.Farm);
 
-                // 요리를 고른 채 자기 칸을 탭하면 그 자리에서 먹는다. 그 칸에 다른 대상(같은 칸에 선 주민)이 있으면 그쪽이 먼저다.
-                // 자기 칸이 아니면 주인을 부르지도 않는다. 요리를 고르지 않았으면 아래의 평소의 이동이다.
-                if (tapped == start && _cooking.CanEat() && !region.TryGetInteractableAt(tapped, out Interactable _))
-                {
+                case TapIntent.Cast:
+                    return RequestUseAt(region, start, tapped, PendingUse.Cast);
+
+                case TapIntent.Forage:
+                    return RequestUseAt(region, start, tapped, PendingUse.Forage);
+
+                case TapIntent.Eat:
                     // 받아들인 탭이므로 걷던 길과 기다리던 것을 지운다. 결과와 무관하게 탭은 받아들여진 것이다 (오늘 이미 먹었어도 그렇다).
-                    _mover.Stop();
-                    _pendingInteractable = null;
-                    ClearPendingUse();
+                    StopForAction(region);
                     _cooking.EatSelected();
                     return true;
-                }
 
-                // 집의 꾸미기: 놓인 것이 있는 칸이거나, 가구를 고른 채 누른 빈 바닥이다. 그 밖의 칸은 아래의 평소의 이동이다.
-                if (_decor.CanUseAt(tapped))
+                case TapIntent.Decor:
+                    return RequestUseAt(region, start, tapped, PendingUse.Decor);
+
+                case TapIntent.Pet:
+                    return RequestUseAt(region, start, tapped, PendingUse.Pet);
+
+                default:
                 {
-                    return RequestDecorAt(region, start, tapped);
+                    // 할 일이 없는 칸은 평소의 이동이다 (침대와 포털 포함). 흙 위로도 그냥 걸어간다.
+                    // 대상(침대, 주민, 가게)으로 걸어가는 것은 할 일이다. 누른 채 머물러도 걷기로 바꾸지 않는다.
+                    bool moved = RequestMoveTo(worldPosition);
+                    _lastTapActed = moved && _pendingInteractable != null;
+                    return moved;
                 }
-
-                // 애완동물이 선 칸이다. 먹이를 주거나 쓰다듬는다. 문과 다른 대상이 있는 칸은 주인이 걸러 평소의 이동으로 간다.
-                if (_pets.CanUseAt(tapped))
-                {
-                    return RequestPetAt(region, start, tapped);
-                }
-
-                // 할 일이 없는 칸은 평소의 이동이다 (침대와 포털 포함). 흙 위로도 그냥 걸어간다.
-                // 대상(침대, 주민, 가게)으로 걸어가는 것은 할 일이다. 누른 채 머물러도 걷기로 바꾸지 않는다.
-                bool moved = RequestMoveTo(worldPosition);
-                _lastTapActed = moved && _pendingInteractable != null;
-                return moved;
             }
-
-            if (InReach(start, tapped, InteractRange))
-            {
-                // 이미 닿는다. 걷지 않고 이 호출 안에서 한다. 받아들인 탭이므로 걷던 길과 기다리던 것을 지운다.
-                _mover.Stop();
-                _pendingInteractable = null;
-                ClearPendingUse();
-
-                // 결과와 무관하게 탭은 받아들여진 것이다 (가방이 가득 차 수확하지 못해도 그렇다).
-                _farm.UseAt(tapped);
-                return true;
-            }
-
-            if (!_pathfinder.TryFindPath(region.WalkGrid, start, tapped, _cellPath))
-            {
-                return false;
-            }
-
-            // 서는 칸은 길에서 처음으로 대상에 닿는 칸이다. 그 뒤의 칸을 버린다.
-            // 시작 칸은 닿지 않으므로 대상의 이웃 칸에서 반드시 잘린다. 그래서 탭한 칸 위에는 올라서지 않는다.
-            TrimPathToReach(start, tapped);
-
-            // 받아들인 탭만 걷던 길과 기다리던 것을 바꾼다.
-            WalkAlongCellPath(region, start);
-            _pendingInteractable = null;
-            _pendingUse = PendingUse.Farm;
-            _pendingUseCell = tapped;
-            _pendingUseRegion = region;
-            return true;
         }
 
         /// <summary>
@@ -258,26 +237,18 @@ namespace CatGames.CatVillage.Gameplay
                 return false;
             }
 
-            WalkGrid grid = region.WalkGrid;
-            Vector2Int start = region.WorldToCell(transform.position);
             Vector2Int tapped = region.WorldToCell(worldPosition);
             region.TryGetInteractableAt(tapped, out Interactable interactable);
-
-            if (!GridPathfinder.TryFindNearestWalkable(grid, tapped, start, MaxSnapRadius, out Vector2Int goal))
+            TapPathGoal goal = interactable != null ? TapPathGoal.WalkToTarget : TapPathGoal.Walk;
+            if (!TryPlanPath(region, tapped, goal, out Vector2Int start))
             {
                 return false;
             }
 
-            if (!_pathfinder.TryFindPath(grid, start, goal, _cellPath))
+            // 같은 곳을 연달아 탭했다. 길을 다시 놓지 않는다.
+            if (IsCurrentWalk(region, start, PendingUse.None, default, interactable))
             {
-                return false;
-            }
-
-            // 걸을 수 있는 칸에 선 대상(주민)은 그 칸을 밟지 않고 닿는 칸에서 멈춘다.
-            // 막힌 칸의 대상(침대, 상자, 좌판)은 goal 이 이미 그 옆 칸이라 길을 자르지 않는다.
-            if (interactable != null && goal == tapped)
-            {
-                TrimPathToReach(start, tapped);
+                return true;
             }
 
             // 받아들인 요청만 걷던 길과 기다리던 것을 바꾼다. 대상이 없는 칸이면 기다리던 상호작용이 지워지고, 기다리던 밭일은 언제나 지워진다.
@@ -289,183 +260,158 @@ namespace CatGames.CatVillage.Gameplay
             return true;
         }
 
-        private static bool InReach(Vector2Int from, Vector2Int to, int range)
+        // 그 일이 닿는 거리 (칸). 낚싯대만 물가에서 두 칸 닿는다.
+        private static int ReachOf(PendingUse use)
         {
-            return Mathf.Max(Mathf.Abs(from.x - to.x), Mathf.Abs(from.y - to.y)) <= range;
+            return use == PendingUse.Cast ? CastRange : InteractRange;
         }
 
-        // 낚싯대를 고르고 물 칸을 탭했다. 닿으면 이 호출 안에서 드리우고, 아니면 그 칸에서 가장 가까운 걸을 수 있는 칸(물가)까지 걸어가서 드리운다.
-        private bool RequestCastAt(Region region, Vector2Int start, Vector2Int tapped)
+        // 그 일을 하러 갈 때의 길 모양.
+        private static TapPathGoal GoalOf(PendingUse use)
         {
-            if (InReach(start, tapped, CastRange))
+            switch (use)
             {
-                // 받아들인 탭이므로 걷던 길과 기다리던 것을 지운다.
-                _mover.Stop();
-                _pendingInteractable = null;
-                ClearPendingUse();
+                case PendingUse.Cast:
+                    return TapPathGoal.Shore;
+                case PendingUse.Decor:
+                case PendingUse.Pet:
+                    return TapPathGoal.Beside;
+                default:
+                    return TapPathGoal.Onto;
+            }
+        }
 
-                // 결과와 무관하게 탭은 받아들여진 것이다 (가방이 가득 차 드리우지 못해도 그렇다).
-                _fishing.CastAt(tapped);
+        // 할 일(밭일, 드리우기, 줍기, 꾸미기, 애완동물)이 있는 칸을 탭했다. 닿으면 이 호출 안에서 하고, 아니면 그 일의 길 모양대로 걸어가서 한다.
+        // 길이 없으면 아무것도 바꾸지 않는다 (걷던 길과 기다리던 것이 그대로다).
+        private bool RequestUseAt(Region region, Vector2Int start, Vector2Int tapped, PendingUse use)
+        {
+            if (TapPathPlanner.InReach(start, tapped, ReachOf(use)))
+            {
+                // 이미 닿는다. 걷지 않고 이 호출 안에서 한다. 받아들인 탭이므로 걷던 길과 기다리던 것을 지운다.
+                StopForAction(region);
+
+                // 결과와 무관하게 탭은 받아들여진 것이다 (가방이 가득 차 하지 못해도 그렇다).
+                UseInReach(use, tapped);
                 return true;
             }
 
-            WalkGrid grid = region.WalkGrid;
-            if (!GridPathfinder.TryFindNearestWalkable(grid, tapped, start, MaxSnapRadius, out Vector2Int goal))
+            if (!TryPlanPath(region, tapped, GoalOf(use), out Vector2Int from))
             {
                 return false;
             }
 
-            if (!_pathfinder.TryFindPath(grid, start, goal, _cellPath))
+            // 같은 일을 하러 이미 그리로 가는 중이다. 길을 다시 놓지 않는다.
+            if (IsCurrentWalk(region, from, use, tapped, null))
             {
-                return false;
+                return true;
             }
 
-            // 길을 자르지 않는다. 가는 길에 이미 닿아도 물가까지 간다.
-            WalkAlongCellPath(region, start);
+            // 받아들인 탭만 걷던 길과 기다리던 것을 바꾼다.
+            WalkAlongCellPath(region, from);
             _pendingInteractable = null;
-            _pendingUse = PendingUse.Cast;
+            _pendingUse = use;
             _pendingUseCell = tapped;
             _pendingUseRegion = region;
             return true;
         }
 
-        // 채집 자리에 난 것이 있는 칸을 탭했다. 닿으면 이 호출 안에서 줍고, 아니면 길에서 처음으로 닿는 칸까지 걸어가서 줍는다 (밭과 같다).
-        private bool RequestPickAt(Region region, Vector2Int start, Vector2Int tapped)
+        // 그 자리에서 하는 일 앞에서 걷던 것과 기다리던 것을 지운다. 칸 사이에 서지 않고 향하던 칸까지 가서 선다 (누르고 걷기를 뗄 때와 같다).
+        // 향하던 칸이 포털이면 도착이 지역 전환을 일으키므로 떠난 칸으로 돌아가 선다. 둘 다 포털이면 그 자리에 선다.
+        private void StopForAction(Region region)
         {
-            if (InReach(start, tapped, InteractRange))
-            {
-                // 받아들인 탭이므로 걷던 길과 기다리던 것을 지운다.
-                _mover.Stop();
-                _pendingInteractable = null;
-                ClearPendingUse();
-
-                // 결과와 무관하게 탭은 받아들여진 것이다 (가방이 가득 차 줍지 못해도 그렇다).
-                _forage.PickAt(tapped);
-                return true;
-            }
-
-            if (!_pathfinder.TryFindPath(region.WalkGrid, start, tapped, _cellPath))
-            {
-                return false;
-            }
-
-            // 자리는 걸을 수 있는 칸이지만 그 위에 올라서지 않고 이웃 칸에서 멈춘다.
-            TrimPathToReach(start, tapped);
-            WalkAlongCellPath(region, start);
             _pendingInteractable = null;
-            _pendingUse = PendingUse.Forage;
-            _pendingUseCell = tapped;
-            _pendingUseRegion = region;
-            return true;
-        }
-
-        // 집의 꾸미기가 있는 칸을 탭했다. 닿으면 이 호출 안에서 놓거나 거두고, 아니면 길에서 처음으로 닿는 칸까지 걸어가서 한다.
-        private bool RequestDecorAt(Region region, Vector2Int start, Vector2Int tapped)
-        {
-            if (InReach(start, tapped, InteractRange))
+            ClearPendingUse();
+            if (!_mover.TryGetSegment(out Vector3 fromPoint, out Vector3 toPoint))
             {
-                // 받아들인 탭이므로 걷던 길과 기다리던 것을 지운다.
-                _mover.Stop();
-                _pendingInteractable = null;
-                ClearPendingUse();
-
-                // 결과와 무관하게 탭은 받아들여진 것이다 (가방이 가득 차 거두지 못해도 그렇다).
-                _decor.UseAt(tapped);
-                return true;
-            }
-
-            if (!TryFindDecorPath(region.WalkGrid, start, tapped))
-            {
-                // 걸어서 닿는 이웃이 없다. 아무것도 바꾸지 않는다 (걷던 길과 기다리던 것이 그대로다).
-                return false;
-            }
-
-            // 처음으로 닿는 칸에서 멈춘다. 놓을 칸 위에는 올라서지 않는다.
-            TrimPathToReach(start, tapped);
-            WalkAlongCellPath(region, start);
-            _pendingInteractable = null;
-            _pendingUse = PendingUse.Decor;
-            _pendingUseCell = tapped;
-            _pendingUseRegion = region;
-            return true;
-        }
-
-        // 애완동물이 선 칸을 탭했다. 닿으면 이 호출 안에서 하고, 아니면 길에서 처음으로 닿는 칸까지 걸어가서 한다.
-        // 길은 꾸미기의 탭과 같이 찾는다: 그 칸이 가구에 둘러싸여 걸어서 닿지 않으면 길이 있는 이웃 칸으로 간다.
-        private bool RequestPetAt(Region region, Vector2Int start, Vector2Int tapped)
-        {
-            if (InReach(start, tapped, InteractRange))
-            {
-                _mover.Stop();
-                _pendingInteractable = null;
-                ClearPendingUse();
-                _pets.UseAt(tapped);
-                return true;
-            }
-
-            if (!TryFindDecorPath(region.WalkGrid, start, tapped))
-            {
-                return false;
-            }
-
-            TrimPathToReach(start, tapped);
-            WalkAlongCellPath(region, start);
-            _pendingInteractable = null;
-            _pendingUse = PendingUse.Pet;
-            _pendingUseCell = tapped;
-            _pendingUseRegion = region;
-            return true;
-        }
-
-        // 탭한 칸(막힌 칸이면 그 옆의 가장 가까운 칸)까지의 길을 _cellPath 에 담는다.
-        // 그 칸이 걸어서 닿지 않는 곳이면(둘러싸인 빈 칸이거나 그런 칸이 가장 가까운 칸으로 골라졌을 때)
-        // 탭한 칸의 여덟 이웃을 아래 줄부터, 줄 안에서는 왼쪽부터 돌며 길이 있는 첫 칸으로 간다. 기존 버퍼만 쓰므로 할당이 없다.
-        private bool TryFindDecorPath(WalkGrid grid, Vector2Int start, Vector2Int tapped)
-        {
-            if (GridPathfinder.TryFindNearestWalkable(grid, tapped, start, MaxSnapRadius, out Vector2Int goal)
-                && _pathfinder.TryFindPath(grid, start, goal, _cellPath))
-            {
-                return true;
-            }
-
-            for (int dy = -InteractRange; dy <= InteractRange; dy++)
-            {
-                for (int dx = -InteractRange; dx <= InteractRange; dx++)
-                {
-                    var side = new Vector2Int(tapped.x + dx, tapped.y + dy);
-                    if (side != tapped && _pathfinder.TryFindPath(grid, start, side, _cellPath))
-                    {
-                        return true;
-                    }
-                }
-            }
-
-            return false;
-        }
-
-        // _cellPath 를 target 에 처음 닿는 칸에서 자른다. 이미 닿아 있으면 걷지 않는다 (길을 비운다).
-        private void TrimPathToReach(Vector2Int start, Vector2Int target)
-        {
-            if (InReach(start, target, InteractRange))
-            {
-                _cellPath.Clear();
                 return;
             }
 
-            for (int i = 0; i < _cellPath.Count; i++)
+            // 이미 향하던 점 위다 (길을 막 받았다). 기다리지 않고 바로 선다. 시계가 멈춘 동안에는 남은 0 거리도 걷지 못한다.
+            if ((toPoint - transform.position).sqrMagnitude <= AtPointSqrDistance)
             {
-                if (InReach(_cellPath[i], target, InteractRange))
-                {
-                    _cellPath.RemoveRange(i + 1, _cellPath.Count - i - 1);
-                    return;
-                }
+                _mover.Stop();
+                return;
+            }
+
+            Vector2Int heading = region.WorldToCell(toPoint);
+            if (!region.TryGetPortalAt(heading, out RegionPortal _))
+            {
+                _mover.StopAtNextWaypoint();
+                return;
+            }
+
+            Vector2Int departed = region.WorldToCell(fromPoint);
+            if (departed == heading || region.TryGetPortalAt(departed, out RegionPortal _))
+            {
+                _mover.Stop();
+                return;
+            }
+
+            _cellPath.Clear();
+            WalkAlongCellPath(region, departed);
+        }
+
+        // 새 길을 _cellPath 에 담고 시작 칸을 고른다. 서 있으면 선 칸에서, 걷는 중이면 지금 선분의 두 끝 칸 가운데 길이 짧은 쪽에서 시작한다.
+        // 지금 칸의 중심으로 되돌아가지 않으므로 연달아 탭해도 고양이가 앞뒤로 떨지 않는다. 누르고 걷기(WalkToward)도 향하는 칸에서 잇는다.
+        private bool TryPlanPath(Region region, Vector2Int tapped, TapPathGoal goal, out Vector2Int start)
+        {
+            Vector2Int heading;
+            Vector2Int departed;
+            if (_mover.TryGetSegment(out Vector3 fromPoint, out Vector3 toPoint))
+            {
+                heading = region.WorldToCell(toPoint);
+                departed = region.WorldToCell(fromPoint);
+            }
+            else
+            {
+                heading = region.WorldToCell(transform.position);
+                departed = heading;
+            }
+
+            return TapPathPlanner.TryPlan(
+                region.WalkGrid, _pathfinder, heading, departed, tapped, goal, _cellPath, _sparePath, out start);
+        }
+
+        // 막 찾은 길(_cellPath)이 지금 걷는 길과 목적지·할 일이 같으면 true. 서 있으면 false 다 (제자리 탭은 다시 한다).
+        private bool IsCurrentWalk(Region region, Vector2Int start, PendingUse use, Vector2Int useCell, Interactable target)
+        {
+            Vector2Int goal = _cellPath.Count > 0 ? _cellPath[_cellPath.Count - 1] : start;
+            return _mover.IsMoving
+                   && region == _walkRegion
+                   && goal == _walkGoal
+                   && use == _pendingUse
+                   && target == _pendingInteractable
+                   && (use == PendingUse.None || useCell == _pendingUseCell);
+        }
+
+        // 닿는 자리에서 그 일을 주인에게 시킨다. 걸어가 도착한 자리의 일은 OnMoverArrived 가 시킨다.
+        // 무엇을 할지는 주인이 지금의 선택과 칸의 상태로 다시 판정한다. 할 일이 없으면 아무 일도 없다.
+        private void UseInReach(PendingUse use, Vector2Int cell)
+        {
+            switch (use)
+            {
+                case PendingUse.Farm:
+                    _farm.UseAt(cell);
+                    break;
+                case PendingUse.Cast:
+                    _fishing.CastAt(cell);
+                    break;
+                case PendingUse.Forage:
+                    _forage.PickAt(cell);
+                    break;
+                case PendingUse.Decor:
+                    _decor.UseAt(cell);
+                    break;
+                case PendingUse.Pet:
+                    _pets.UseAt(cell);
+                    break;
             }
         }
 
         // _cellPath 의 칸들을 따라 걷기 시작한다. 버퍼를 재사용하므로 할당이 없다.
         private void WalkAlongCellPath(Region region, Vector2Int start)
         {
-            // 칸과 칸 사이를 걷던 중이면 먼저 지금 칸의 중심으로 돌아가야 장애물 모서리를 스치지 않는다.
+            // start 는 선 칸이거나 걷던 선분의 한 끝이다. 칸 중심을 거쳐야 장애물 모서리를 스치지 않는다.
             _worldPath.Clear();
             _worldPath.Add(region.CellToWorld(start));
             for (int i = 0; i < _cellPath.Count; i++)
@@ -474,6 +420,8 @@ namespace CatGames.CatVillage.Gameplay
             }
 
             _mover.SetPath(_worldPath);
+            _walkGoal = _cellPath.Count > 0 ? _cellPath[_cellPath.Count - 1] : start;
+            _walkRegion = region;
         }
 
         // 이번 프레임에 쌓인 탭을 닿은 순서대로 처리한다. 월드를 누른 마지막 손가락을 누르고 걷기가 이어 본다.
@@ -726,23 +674,23 @@ namespace CatGames.CatVillage.Gameplay
                 }
 
                 // 무엇을 할지는 주인이 지금의 선택과 칸의 상태로 다시 판정한다. 할 일이 없으면 아무 일도 없다 (낚싯대를 내려놓았으면 드리우지 않는다).
-                if (use == PendingUse.Farm && InReach(cell, useCell, InteractRange))
+                if (use == PendingUse.Farm && TapPathPlanner.InReach(cell, useCell, InteractRange))
                 {
                     _farm.UseAt(useCell);
                 }
-                else if (use == PendingUse.Cast && InReach(cell, useCell, CastRange))
+                else if (use == PendingUse.Cast && TapPathPlanner.InReach(cell, useCell, CastRange))
                 {
                     _fishing.CastAt(useCell);
                 }
-                else if (use == PendingUse.Forage && InReach(cell, useCell, InteractRange))
+                else if (use == PendingUse.Forage && TapPathPlanner.InReach(cell, useCell, InteractRange))
                 {
                     _forage.PickAt(useCell);
                 }
-                else if (use == PendingUse.Decor && InReach(cell, useCell, InteractRange))
+                else if (use == PendingUse.Decor && TapPathPlanner.InReach(cell, useCell, InteractRange))
                 {
                     _decor.UseAt(useCell);
                 }
-                else if (use == PendingUse.Pet && InReach(cell, useCell, InteractRange))
+                else if (use == PendingUse.Pet && TapPathPlanner.InReach(cell, useCell, InteractRange))
                 {
                     _pets.UseAt(useCell);
                 }
@@ -757,7 +705,7 @@ namespace CatGames.CatVillage.Gameplay
             }
 
             Vector2Int targetCell = region.WorldToCell(target.transform.position);
-            if (InReach(cell, targetCell, InteractRange))
+            if (TapPathPlanner.InReach(cell, targetCell, InteractRange))
             {
                 target.Interact();
             }

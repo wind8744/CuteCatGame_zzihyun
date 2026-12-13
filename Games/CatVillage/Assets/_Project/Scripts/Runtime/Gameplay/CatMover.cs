@@ -15,6 +15,9 @@ namespace CatGames.CatVillage.Gameplay
 
         private readonly List<Vector3> _waypoints = new List<Vector3>();
         private int _nextWaypoint;
+
+        // 지금 걷는 선분의 시작점: 마지막으로 지난 경유지, 아직 하나도 지나지 않았으면 길을 받은 순간의 위치.
+        private Vector3 _segmentStart;
         private float _speedMultiplier = NormalSpeedMultiplier;
 
         public bool IsMoving => _nextWaypoint < _waypoints.Count;
@@ -48,6 +51,7 @@ namespace CatGames.CatVillage.Gameplay
                 if (distance <= remaining)
                 {
                     position = _waypoints[_nextWaypoint];
+                    _segmentStart = position;
                     remaining -= distance;
                     _nextWaypoint++;
                 }
@@ -72,6 +76,7 @@ namespace CatGames.CatVillage.Gameplay
             _waypoints.Clear();
             _waypoints.AddRange(waypoints);
             _nextWaypoint = 0;
+            _segmentStart = transform.position;
         }
 
         /// <summary>걷는 속도에 곱하는 배율을 정한다. 걷는 중에 바꾸면 다음 프레임부터 그 속도다. 길과 위치는 그대로다. 0 이하이거나 NaN 이거나 무한대면 ArgumentOutOfRangeException.</summary>
@@ -96,6 +101,23 @@ namespace CatGames.CatVillage.Gameplay
             }
 
             waypoint = _waypoints[_nextWaypoint];
+            return true;
+        }
+
+        /// <summary>
+        /// 걷는 중이면 지금 걷는 선분의 시작점(마지막으로 지난 경유지, 아직 없으면 길을 받은 순간의 위치)과 끝(지금 향하는 경유지)을 담고 true. 서 있으면 false.
+        /// </summary>
+        public bool TryGetSegment(out Vector3 from, out Vector3 to)
+        {
+            if (!IsMoving)
+            {
+                from = default;
+                to = default;
+                return false;
+            }
+
+            from = _segmentStart;
+            to = _waypoints[_nextWaypoint];
             return true;
         }
 
