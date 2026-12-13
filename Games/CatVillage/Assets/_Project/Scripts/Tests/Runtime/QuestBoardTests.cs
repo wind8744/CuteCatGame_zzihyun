@@ -97,7 +97,7 @@ namespace CatGames.CatVillage.Tests
 
         // 테스트가 쓰는 칸. Vector2Int 는 const 가 될 수 없고 테스트는 static 필드를 두지 않으므로 인스턴스의 readonly 필드로 둔다.
         // Village 의 스폰 Start 와 거기서 걸어갈 수 있는 풀밭.
-        private readonly Vector2Int _start = new Vector2Int(7, 2);
+        private readonly Vector2Int _start = new Vector2Int(7, 12);
         private readonly Vector2Int _walkableGrass = new Vector2Int(7, 5);
 
         // BOARD: Village 의 게시판. 막힌 칸이다. BB: 그 아래의 풀. 게시판을 탭하면 서는 칸이다.

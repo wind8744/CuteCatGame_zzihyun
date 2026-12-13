@@ -97,6 +97,8 @@ namespace CatGames.CatVillage.Editor
         internal static PaintedTerrain BuildTerrain(PlaceholderArt.TileSet tiles)
         {
             var rows = new List<KeyValuePair<TileBase, TileBase[]>>();
+            var grassSet = new List<TileBase[]>();
+            var treeSet = new List<TileBase[]>();
             foreach (Season season in Seasons())
             {
                 // 풀의 짝: 변형 셋과 그 위에 깔린 들꽃 (S4h). 들꽃은 표시 층에 있지만 짝지어 바꾸기는 모든 그림 층을 본다.
@@ -108,15 +110,23 @@ namespace CatGames.CatVillage.Editor
 
                 grass[s_grassVariantSuffixes.Length] = VillageTile(FlowerPatchSprite + season);
                 rows.Add(Row(LoadRequiredAsset<TileBase>(PlaceholderSeasons.GetGrassTilePath(season)), grass));
+                grassSet.Add(grass);
 
                 // 나무의 짝: 나무, 덤불, 꽃 덤불 (꽃 덤불의 칸도 보이지 않는 나무 타일이 막는다).
-                rows.Add(Row(
-                    LoadRequiredAsset<TileBase>(PlaceholderSeasons.GetTreeTilePath(season)),
-                    new[] { VillageTile("SPR_Tree_" + season), VillageTile("SPR_Bush_" + season), VillageTile(FlowerBushSprite + season) }));
+                var tree = new[] { VillageTile("SPR_Tree_" + season), VillageTile("SPR_Bush_" + season), VillageTile(FlowerBushSprite + season) };
+                rows.Add(Row(LoadRequiredAsset<TileBase>(PlaceholderSeasons.GetTreeTilePath(season)), tree));
+                treeSet.Add(tree);
             }
 
-            rows.Add(Row(tiles.FestivalBoothClosed, new[] { VillageTile("SPR_FestivalBooth_Closed") }));
-            rows.Add(Row(tiles.FestivalBoothOpen, new[] { VillageTile("SPR_FestivalBooth_Open") }));
+            var boothClosed = new[] { VillageTile("SPR_FestivalBooth_Closed") };
+            var boothOpen = new[] { VillageTile("SPR_FestivalBooth_Open") };
+            rows.Add(Row(tiles.FestivalBoothClosed, boothClosed));
+            rows.Add(Row(tiles.FestivalBoothOpen, boothOpen));
+
+            // Region.SwapTerrainTile 이 서로 바꾸는 줄끼리 (계절은 어느 계절에서 어느 계절로든 건너뛴다).
+            ValidateSwapSet("grass", grassSet);
+            ValidateSwapSet("tree", treeSet);
+            ValidateSwapSet("festival booth", new List<TileBase[]> { boothClosed, boothOpen });
             rows.Add(Row(tiles.Soil, new[] { VillageTile("SPR_Tile_Soil") }));
             rows.Add(Row(tiles.SoilTilled, new[] { VillageTile("SPR_Tile_SoilTilled") }));
             rows.Add(Row(tiles.SoilWatered, new[] { VillageTile("SPR_Tile_SoilWatered") }));
@@ -559,6 +569,41 @@ namespace CatGames.CatVillage.Editor
             // 키 큰 층은 타일마다 칸의 자리(발)로 고양이와 앞뒤를 가린다 (2D 렌더러의 정렬 축).
             renderer.mode = individual ? TilemapRenderer.Mode.Individual : TilemapRenderer.Mode.Chunk;
             return tilemap;
+        }
+
+        // Region.SwapPaintedTiles 는 짝을 앞에서부터 차례로 Tilemap.SwapTile 한다. 앞의 짝의 to 가 뒤의 짝의 from 과 같으면
+        // 이미 바꾼 칸이 다시 바뀐다 (사슬). 수가 다르면 런타임은 바꾸지 않고 경고만 한다. 둘 다 빌드에서 막는다.
+        private static void ValidateSwapSet(string name, List<TileBase[]> set)
+        {
+            for (int a = 0; a < set.Count; a++)
+            {
+                for (int b = 0; b < set.Count; b++)
+                {
+                    if (a == b)
+                    {
+                        continue;
+                    }
+
+                    TileBase[] from = set[a];
+                    TileBase[] to = set[b];
+                    if (from.Length != to.Length)
+                    {
+                        throw new InvalidOperationException("그림 표의 " + name + " 줄끼리 그림 수가 다르다: " + from.Length + " != " + to.Length);
+                    }
+
+                    for (int i = 0; i < to.Length; i++)
+                    {
+                        for (int j = i + 1; j < from.Length; j++)
+                        {
+                            if (to[i] != null && from[j] == to[i] && from[i] != to[i])
+                            {
+                                throw new InvalidOperationException(
+                                    "그림 표의 " + name + " 줄에 사슬이 있다: " + i + " 번의 to 가 " + j + " 번의 from 과 같다 (" + to[i].name + ")");
+                            }
+                        }
+                    }
+                }
+            }
         }
 
         private static KeyValuePair<TileBase, TileBase[]> Row(TileBase terrain, TileBase[] painted)

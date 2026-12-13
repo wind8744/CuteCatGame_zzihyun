@@ -86,9 +86,9 @@ namespace CatGames.CatVillage.Tests
         private readonly Vector2Int _besideFirstSpotWest = new Vector2Int(5, 2);
 
         // Village: 스폰 Start 와 그 양옆. 야생 참새의 칸과 그 동쪽 칸 (30, 15) 의 남북.
-        private readonly Vector2Int _villageStart = new Vector2Int(7, 2);
-        private readonly Vector2Int _villageStartWest = new Vector2Int(6, 2);
-        private readonly Vector2Int _villageStartEast = new Vector2Int(8, 2);
+        private readonly Vector2Int _villageStart = new Vector2Int(7, 12);
+        private readonly Vector2Int _villageStartWest = new Vector2Int(6, 12);
+        private readonly Vector2Int _villageStartEast = new Vector2Int(8, 12);
         private readonly Vector2Int _sparrowCell = new Vector2Int(29, 15);
         private readonly Vector2Int _eastOfSparrow = new Vector2Int(30, 15);
         private readonly Vector2Int _southOfEast = new Vector2Int(30, 14);

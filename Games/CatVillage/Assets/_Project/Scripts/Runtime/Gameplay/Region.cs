@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Tilemaps;
 using CatGames.CatVillage.Data;
+using CatGames.Core;
 
 namespace CatGames.CatVillage.Gameplay
 {
@@ -249,11 +250,29 @@ namespace CatGames.CatVillage.Gameplay
 
         private void SwapPaintedTiles(TileBase from, TileBase to)
         {
-            if (_paintedTerrain == null
-                || !_paintedTerrain.TryGetPainted(from, out TileBase[] paintedFrom)
-                || !_paintedTerrain.TryGetPainted(to, out TileBase[] paintedTo)
-                || paintedFrom.Length != paintedTo.Length)
+            if (_paintedTerrain == null)
             {
+                return;
+            }
+
+            bool hasFrom = _paintedTerrain.TryGetPainted(from, out TileBase[] paintedFrom);
+            bool hasTo = _paintedTerrain.TryGetPainted(to, out TileBase[] paintedTo);
+
+            // 둘 다 없으면 그림이 없는 타일이다 (실내 등). 한쪽만 있거나 수가 다르면 그림 층이 계절을 따라가지 못하므로 알린다.
+            if (!hasFrom && !hasTo)
+            {
+                return;
+            }
+
+            if (hasFrom != hasTo)
+            {
+                CatLog.Warn("[Region] PaintedSwapMissing: 그림 표에 한쪽만 있다: " + from.name + " -> " + to.name, this);
+                return;
+            }
+
+            if (paintedFrom.Length != paintedTo.Length)
+            {
+                CatLog.Warn("[Region] PaintedSwapMismatch: 그림 타일 수가 다르다: " + from.name + " -> " + to.name, this);
                 return;
             }
 

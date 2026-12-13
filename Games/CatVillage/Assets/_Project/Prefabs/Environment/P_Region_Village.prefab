@@ -6757,8 +6757,8 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 6996484324247295350}
   - {fileID: 8236126443968242281}
+  - {fileID: 6996484324247295350}
   m_Father: {fileID: 6843464460796412976}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &4949914622272384538
@@ -6787,7 +6787,7 @@ Transform:
   m_GameObject: {fileID: 4949914622272384538}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 7.5, y: 2.5, z: 0}
+  m_LocalPosition: {x: 7.5, y: 12.5, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -25628,8 +25628,8 @@ MonoBehaviour:
   _ground: {fileID: 463906562192886141}
   _obstacles: {fileID: 5981912063805932238}
   _spawnPoints:
-  - {fileID: 5261989943215349682}
   - {fileID: 6925769947228359541}
+  - {fileID: 5261989943215349682}
   _portals:
   - {fileID: 7145593721955461972}
   _defaultSpawnId: Start

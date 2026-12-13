@@ -415,6 +415,8 @@ namespace CatGames.CatVillage.Editor.Tests
         public void Regions_KnownStandingCells_AreUnchangedByNewObstacles()
         {
             // 기존 테스트가 기대는 길과 서는 칸. 상자와 좌판을 놓은 뒤에도 칸 하나까지 같아야 한다.
+            // 새 게임의 스폰은 가게 옆 (7, 12) 이고 (M10b S6), 길과 서는 칸은 테스트가 저장으로 놓는 옛 시작 칸 (7, 2) 에서 본다.
+            var villageSpawnCell = new Vector2Int(7, 12);
             var villageStartCell = new Vector2Int(7, 2);
             var villageRoadCell = new Vector2Int(7, 5);
             Vector2Int[] villageRoadPath = { new Vector2Int(7, 3), new Vector2Int(7, 4), new Vector2Int(7, 5) };
@@ -434,7 +436,9 @@ namespace CatGames.CatVillage.Editor.Tests
             Region village = InstantiateRegion(world, VillageId);
             try
             {
-                Vector2Int start = RequireSpawnCell(village, StartSpawnId, villageStartCell);
+                RequireSpawnCell(village, StartSpawnId, villageSpawnCell);
+                Vector2Int start = villageStartCell;
+                Assert.IsTrue(village.WalkGrid.IsWalkable(start), "Village 의 옛 시작 칸 " + start + " 을 걸을 수 없다");
 
                 Assert.IsTrue(
                     pathfinder.TryFindPath(village.WalkGrid, start, villageRoadCell, path),

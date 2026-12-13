@@ -203,7 +203,7 @@ namespace CatGames.CatVillage.Tests
             yield return Relaunch(SceneNames.Game);
 
             AssertAtSpawn(VillageRegionId, StartSpawnId);
-            Assert.AreEqual(new Vector2Int(7, 2), PlayerCell);
+            Assert.AreEqual(new Vector2Int(7, 12), PlayerCell);
         }
 
         [UnityTest]

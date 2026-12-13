@@ -48,19 +48,19 @@ namespace CatGames.CatVillage.Tests
         // 자리를 비운 하루를 넘긴 뒤의 날짜.
         private const int DayAfterOneAwayDay = 2;
 
-        // Village 의 시작 지점 (7, 2).
+        // Village 의 시작 지점 (7, 12).
         private const int StartCellX = 7;
-        private const int StartCellY = 2;
+        private const int StartCellY = 12;
 
-        // Village 의 가게 좌판 (5, 13) 과, 좌판을 탭했을 때 서는 그 아래 칸 (5, 12).
+        // Village 의 가게 좌판 (5, 13) 과, 시작 지점에서 좌판을 탭했을 때 서는 그 오른쪽 옆 칸 (6, 13).
         private const int StallCellX = 5;
         private const int StallCellY = 13;
-        private const int BesideStallCellX = 5;
-        private const int BesideStallCellY = 12;
+        private const int BesideStallCellX = 6;
+        private const int BesideStallCellY = 13;
 
-        // Village 의 풀밭 (4, 3). 시작 지점에서 보면 가게 창의 왼쪽 밖에 찍히고 핫바, 안내, 시계에도 걸리지 않는다.
+        // Village 의 풀밭 (4, 14). 시작 지점에서 보면 가게 창의 왼쪽 밖에 찍히고 핫바, 안내, 시계에도 걸리지 않는다.
         private const int OutsideWindowCellX = 4;
-        private const int OutsideWindowCellY = 3;
+        private const int OutsideWindowCellY = 14;
 
         // Farm 의 집 문 앞 (22, 2), 출하 상자 (24, 4), 문 앞에서 상자를 탭했을 때 서는 칸 (24, 3).
         private const int FromHomeCellX = 22;
@@ -237,6 +237,7 @@ namespace CatGames.CatVillage.Tests
 
             // 고양이가 서 있는 동안에는 카메라가 움직이지 않는다. 같은 좌표를 창이 떠 있을 때와 닫힌 뒤에 한 번씩 누른다.
             Vector2 point = PlayModeTestHelpers.ScreenPointOfCell(World.CurrentRegion, outsideCell);
+            Assert.IsTrue(new Rect(0f, 0f, Screen.width, Screen.height).Contains(point), "전제: 눌러 볼 칸이 화면 안에 있다: " + point);
 
             yield return OpenShop();
             Assert.IsFalse(

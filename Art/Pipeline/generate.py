@@ -6,7 +6,7 @@
   python generate.py prop tree
   python generate.py village tree                     마을 그림 (spec 의 village.items) → Art/Village/tree.png
   python generate.py village all
-  python generate.py cutout --out DIR  → postprocess.py 를 쓴다
+오려 내기(배경 지우기)는 이 스크립트의 일이 아니다. postprocess.py 를 쓴다.
 
 환경변수: COMFY_URL (기본 http://127.0.0.1:8188), COMFY_DIR (ComfyUI 폴더. 모델 파일 확인용, 없어도 된다).
 이미 있는 파일은 다시 만들지 않는다 (--force 로 덮어쓴다)."""
@@ -208,7 +208,8 @@ def main(argv=None):
             r.village(n)
         return 0
     if a.kind == "prop":
-        return r.prop(a.name)
+        r.prop(a.name)
+        return 0
     cat = spec["cats"].get(a.name, {})
 
     def pick(value, table, default=None):

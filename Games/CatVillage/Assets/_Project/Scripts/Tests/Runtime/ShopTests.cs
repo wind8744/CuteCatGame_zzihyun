@@ -135,14 +135,14 @@ namespace CatGames.CatVillage.Tests
 
         // 테스트가 쓰는 칸. Vector2Int 는 const 가 될 수 없고 테스트는 static 필드를 두지 않으므로 인스턴스의 readonly 필드로 둔다.
         // Village 의 스폰 Start.
-        private readonly Vector2Int _start = new Vector2Int(7, 2);
+        private readonly Vector2Int _start = new Vector2Int(7, 12);
 
         // Village 의 풀밭. Start 에서 걸어갈 수 있다.
         private readonly Vector2Int _walkableGrass = new Vector2Int(7, 5);
 
-        // STALL: Village 의 가게 좌판. 막힌 칸이다. SS: 그 아래의 풀밭. 좌판을 탭하면 서는 칸이다.
+        // STALL: Village 의 가게 좌판. 막힌 칸이다. SS: 그 오른쪽 옆의 풀밭. Start 에서 좌판을 탭하면 서는 칸이다.
         private readonly Vector2Int _stall = new Vector2Int(5, 13);
-        private readonly Vector2Int _besideStall = new Vector2Int(5, 12);
+        private readonly Vector2Int _besideStall = new Vector2Int(6, 13);
 
         // S: Farm 의 흙. N: S 에 닿는 풀밭.
         private readonly Vector2Int _soil = new Vector2Int(5, 10);
@@ -531,7 +531,7 @@ namespace CatGames.CatVillage.Tests
             yield return PlayModeTestHelpers.WaitUntil(() => Shop.IsOpen, "좌판 옆까지 걸어가 가게 창이 뜸");
 
             // 막힌 칸의 대상은 그 칸에서 가장 가깝고 고양이에게 더 가까운 걸을 수 있는 칸(SS)에서 실행된다.
-            Assert.AreEqual(_besideStall, PlayerCell, "좌판 바로 아래의 길(SS)에 서야 한다");
+            Assert.AreEqual(_besideStall, PlayerCell, "좌판 오른쪽 옆의 칸(SS)에 서야 한다");
             Assert.IsFalse(Mover.IsMoving, "가게 창이 떴는데 계속 걷는다");
             Assert.IsTrue(Cycle.IsBusy, "가게 창이 떴는데 흐름이 잠기지 않았다");
 

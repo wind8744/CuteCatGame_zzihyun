@@ -630,7 +630,9 @@ namespace CatGames.CatVillage.Editor
         // 40 × 22 (M10b S4g, 사용자 결정 "B 두 배"). 화면(가로 약 16 칸, 세로 7.5 칸)보다 커서 카메라가 고양이를 따라간다.
         // 큰길(y 10)이 서쪽 끝에서 동쪽 끝의 포털(1)까지 가로지르고, 가운데에 광장(8 × 3 의 길), 그 위에 연못이 있다.
         // 연못은 시안보다 한 줄 낮다 (6 칸 넓이에 다섯 줄이면 가운데 물 칸에 낚싯대가 닿지 않아 PlaceholderWilds 의 검증에 걸린다).
-        // 집 둘(4 × 2)의 왼쪽 위 칸은 (5, 18)·(31, 18) 이고, 각 집에서 길이 큰길로 내려간다. 왼쪽 집의 길은 아래 끝의 Start(S) 까지 이어진다.
+        // 집 둘(4 × 2)의 왼쪽 위 칸은 (5, 18)·(31, 18) 이고, 각 집에서 길이 큰길로 내려간다. 왼쪽 집의 길은 큰길을 건너 아래 끝 (7, 2) 까지 이어진다.
+        // 새 게임의 Start(S) 는 가게 좌판과 큰길 사이의 (7, 12) 다 (M10b S6). 첫 화면에 가게, 큰길(핫바 위), 아침의 Mochi 가 보인다.
+        // 화면은 세로 7.5 칸이라 큰길(y 10)과 집의 아랫줄(y 17)을 함께 담지 못한다. 한 칸 위면 큰길이 핫바에 가린다.
         // 게시판(q)·가구 진열대(n)는 왼쪽 집의 벽 칸 (6, 17)·(7, 17), 축제 부스(v)는 오른쪽 집의 벽 칸 (33, 17) 이고, 가게 좌판(m)은 왼쪽 길 옆의 (5, 13) 이다.
         // 밭은 아래쪽 가운데의 흙 4 × 2 (x 16–19, y 4–5) 이고 울타리가 세 쪽을 두르고 아래로 열린다.
         // 흙의 수는 넓히기 전과 같은 여덟 칸이다 (경제를 바꾸지 않는다). 넓히기 전의 흙에서 옮겨 온 칸은 CreateMovedSoil 이 갖는다.
@@ -656,7 +658,7 @@ namespace CatGames.CatVillage.Editor
                     "Tggggggpgggggggg*wwwwwwggggggggggpggTggT",
                     "TggggggpggggRgggggwwwwgggggRgggggpggg*gT",
                     "Tggg*mgpggggggggTggggggggggggggggpgggggT",
-                    "TggggggpgggggggLggNggNggLggggggggpggRggT",
+                    "TggggggSgggggggLggNggNggLggggggggpggRggT",
                     "TggRgggpg*ggggggpppppppp*ggggggggpggg*gT",
                     "Tpppppppppppppppppppppppppppppppppppppa1",
                     "TggggggpggggggggppppppppggggggggRggggggT",
@@ -666,7 +668,7 @@ namespace CatGames.CatVillage.Editor
                     "TTTTgggpgggggF*fssssfgFgggTTTTTgggTggggT",
                     "TTTTgggpgggggggfssssfgggggTTTTTggggggFgT",
                     "TTTTg**pggggggggggggggggggTTTTgggggTgggT",
-                    "TggTFggSggFgggg*gggggRgggggggggggggggggT",
+                    "TggTFggpggFgggg*gggggRgggggggggggggggggT",
                     "TggggggggggggggggggggggggggggggggggggggT",
                     "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
                 },

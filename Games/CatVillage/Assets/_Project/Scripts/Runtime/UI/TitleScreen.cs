@@ -144,6 +144,8 @@ namespace CatGames.CatVillage.UI
             }
             catch (Exception exception)
             {
+                // Game 을 열지 못했으면 고른 털을 남기지 않는다. 남으면 다음에 이어하기로 연 게임이 그 털을 새 게임의 고르기로 읽는다.
+                Services.Unregister<NewGameChoice>();
                 _isStarting = false;
                 CatLog.Exception(exception, this);
             }

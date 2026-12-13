@@ -25,8 +25,8 @@ namespace CatGames.CatVillage.Tests
         private const float NothingHappensSeconds = 0.3f;
 
         // Village 의 스폰 Start 와, 거기서 보면 시계·핫바·안내에 걸리지 않는 풀밭 (대사 창이 뜨면 창의 판 안이다).
-        private readonly Vector2Int _start = new Vector2Int(7, 2);
-        private readonly Vector2Int _grass = new Vector2Int(4, 3);
+        private readonly Vector2Int _start = new Vector2Int(7, 12);
+        private readonly Vector2Int _grass = new Vector2Int(4, 14);
 
         // Mochi 의 아침 칸과, 거기서 세 칸 오른쪽, 길에서 처음 닿는 칸.
         private readonly Vector2Int _mochiMorning = new Vector2Int(8, 16);
@@ -101,8 +101,9 @@ namespace CatGames.CatVillage.Tests
             yield return null;
 
             // 대사 창은 아무 데나 누르면 닫힌다. 화면 전체의 버튼이 받는다.
-            yield return PlayModeTestHelpers.ClickAt(
-                _mouse, PlayModeTestHelpers.ScreenPointOfCell(World.CurrentRegion, _grass));
+            Vector2 point = PlayModeTestHelpers.ScreenPointOfCell(World.CurrentRegion, _grass);
+            Assert.IsTrue(new Rect(0f, 0f, Screen.width, Screen.height).Contains(point), "전제: 눌러 볼 칸이 화면 안에 있다: " + point);
+            yield return PlayModeTestHelpers.ClickAt(_mouse, point);
             yield return PlayModeTestHelpers.WaitUntil(() => !Cycle.IsBusy, "화면을 클릭해 대화 흐름이 끝남");
             Assert.IsFalse(DialoguePanel.IsOpen, "화면을 클릭했는데 대사 창이 열려 있다");
 
