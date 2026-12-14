@@ -4,7 +4,8 @@ namespace CatGames.CatVillage.Data
 {
     /// <summary>
     /// 하루와 무관한 수치: 주기 저장 간격, 가방 칸 수, 안내가 떠 있는 시간, 재화의 상한, 누른 채 갈고 심기의 쉼, 칸이 비기를 기다리는 시간,
-    /// 바로 열린 창이 입력을 받지 않는 시간, 밭 가까이에서 카메라가 흙을 보이게 치우치는 범위와 화면 위아래의 가려진 띠, 가방에 든 것을 접힌 핫바에 보이는 시간과 튐.
+    /// 바로 열린 창이 입력을 받지 않는 시간, 밭 가까이에서 카메라가 흙을 보이게 치우치는 범위와 화면 위아래의 가려진 띠, 가방에 든 것을 접힌 핫바에 보이는 시간과 튐,
+    /// 가게에서 한 번에 여러 개를 사는 수.
     /// </summary>
     [CreateAssetMenu(fileName = "SO_GameSettings_New", menuName = "CatGames/CatVillage/Game Settings")]
     public sealed class GameSettings : ScriptableObject
@@ -23,6 +24,7 @@ namespace CatGames.CatVillage.Data
         [SerializeField, Min(0.1f)] private float _gainShowSeconds = 1.2f;
         [SerializeField, Min(0.01f)] private float _gainBounceSeconds = 0.24f;
         [SerializeField, Range(1f, 1.5f)] private float _gainBounceScale = 1.12f;
+        [SerializeField, Min(2)] private int _shopBulkCount = 10;
 
         /// <summary>Game 씬에서 주기 저장 사이의 실제 시간 (초).</summary>
         public float AutoSaveSeconds => _autoSaveSeconds;
@@ -69,5 +71,8 @@ namespace CatGames.CatVillage.Data
 
         /// <summary>튈 때 접힌 칸이 가장 커지는 배율.</summary>
         public float GainBounceScale => _gainBounceScale;
+
+        /// <summary>가게 줄의 여러 개 버튼이 한 번에 사는 수. 전부 살 수 있을 때만 켜진다 (몇 개만 사지 않는다).</summary>
+        public int ShopBulkCount => _shopBulkCount;
     }
 }

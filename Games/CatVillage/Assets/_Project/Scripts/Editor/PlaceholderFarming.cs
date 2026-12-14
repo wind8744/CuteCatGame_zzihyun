@@ -71,6 +71,10 @@ namespace CatGames.CatVillage.Editor
         internal const float GainBounceSeconds = 0.24f;
         internal const float GainBounceScale = 1.12f;
 
+        // 가게 줄의 여러 개 버튼이 한 번에 사는 수 (SO_GameSettings_Main, M11 S5). 넓힌 밭 40 칸의 씨앗을 네 누름에 산다.
+        // 씨앗 한 묶음(99)에 들어가야 빈 칸 하나로 산다 (아래 검증).
+        internal const int ShopBulkCount = 10;
+
         // 값이 없는 아이템의 값 칸. 도구는 사지도 팔지도 못하고, 수확물은 사지 못한다.
         private const int NoPrice = 0;
 
@@ -352,6 +356,7 @@ namespace CatGames.CatVillage.Editor
             SetFloat(settings, "_gainShowSeconds", GainShowSeconds);
             SetFloat(settings, "_gainBounceSeconds", GainBounceSeconds);
             SetFloat(settings, "_gainBounceScale", GainBounceScale);
+            SetInt(settings, "_shopBulkCount", ShopBulkCount);
         }
 
         // ------------------------------------------------------------------ 검증
@@ -414,6 +419,12 @@ namespace CatGames.CatVillage.Editor
                 if (item.StartingCount > 0)
                 {
                     starterItemCount++;
+                }
+
+                // 여러 개 사기가 한 묶음에 들어가야 빈 칸 하나로 산다. 넘치면 빈 칸이 있어도 "가방이 가득"이 뜰 수 있다.
+                if (item.BuyPrice > 0 && ShopBulkCount > item.MaxStack)
+                {
+                    throw Invalid("가게의 여러 개 사기가 최대 묶음보다 크다: " + item.Id + " = " + item.MaxStack + " < " + ShopBulkCount);
                 }
 
                 ValidatePrices(item);

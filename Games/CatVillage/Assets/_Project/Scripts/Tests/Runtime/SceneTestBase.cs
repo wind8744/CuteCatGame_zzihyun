@@ -82,6 +82,7 @@ namespace CatGames.CatVillage.Tests
         protected const string ShopWindowName = "Window";
         protected const string CloseButtonName = "CloseButton";
         protected const string BuyButtonName = "BuyButton";
+        protected const string BuyManyButtonName = "BuyManyButton";
         protected const string ShopRowNamePrefix = "Row";
 
         // UI_Hud 아래의 대사 창과 그 판, 주민 셋의 id (고양이의 코드 이름).
@@ -825,10 +826,22 @@ namespace CatGames.CatVillage.Tests
             Services.Get<EventBus>().Publish(new ShopBuyRequested(itemId));
         }
 
+        /// <summary>그 아이템을 count 개 사 달라고 요청한다: 버스에 ShopBuyRequested 를 낸다. 가게 창이 닫혀 있어도 낸다.</summary>
+        protected static void RequestBuy(string itemId, int count)
+        {
+            Services.Get<EventBus>().Publish(new ShopBuyRequested(itemId, count));
+        }
+
         /// <summary>가게 창의 그 줄의 Buy 버튼을 누른다 (onClick.Invoke. 꺼진 버튼도 눌린다).</summary>
         protected void ClickBuy(int row)
         {
             PlayModeTestHelpers.Click(ShopRow(row), BuyButtonName);
+        }
+
+        /// <summary>가게 창의 그 줄의 여러 개 버튼을 누른다 (onClick.Invoke. 꺼진 버튼도 눌린다).</summary>
+        protected void ClickBuyMany(int row)
+        {
+            PlayModeTestHelpers.Click(ShopRow(row), BuyManyButtonName);
         }
 
         /// <summary>가게 창의 그 줄 (UI_Shop/Content/Window/Row&lt;row&gt;). 창이 닫혀 있어도 찾는다. 없으면 실패한다.</summary>

@@ -47,7 +47,7 @@ namespace CatGames.CatVillage.Tests
         private const int AwayCoins = 400;
         private const long ThreeDaysAway = 3 * (long)PlayModeTestHelpers.AwayDaySeconds;
         private const string BroughtLine = "Workers brought: 34";
-        private const string WagesLine = "Wages: 390";
+        private const string WagesLine = "Wages: 360";
 
         // 처음의 호감도 (버튼이 꺼진다).
         private const int NoPoints = 0;

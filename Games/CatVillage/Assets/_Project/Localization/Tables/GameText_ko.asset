@@ -1098,6 +1098,10 @@ MonoBehaviour:
     m_Localized: "\uB3D9\uBB3C {0}\uB9C8\uB9AC\uAC00 \uC640\uC694"
     m_Metadata:
       m_Items: []
+  - m_Id: 2084652163522560
+    m_Localized: "{0}\uAC1C"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

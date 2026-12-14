@@ -32,6 +32,7 @@ namespace CatGames.CatVillage.Core
         public const string ExpandRanchOpens = "expand.ranch.opens";
         public const string SummaryHint = "summary.hint";
         public const string ShopTitle = "shop.title";
+        public const string ShopBuyMany = "shop.buyMany";
         public const string QuestTitle = "quest.title";
         public const string QuestDeliver = "quest.deliver";
         public const string QuestRestored = "quest.restored";

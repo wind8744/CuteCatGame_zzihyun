@@ -47,7 +47,7 @@ namespace CatGames.CatVillage.Tests
         private const int MorningMinute = 360;
 
         // 가게 창 아래에서 탭을 받는 것의 수: 가림막 하나, Close 버튼 하나, 줄마다의 Buy 버튼 셋.
-        private const int ShopTapTargetCount = 5;
+        private const int ShopTapTargetCount = 8;
 
         // 월드 모서리를 비교할 때 봐주는 오차 (화면 픽셀).
         private const float LayoutTolerance = 0.5f;
@@ -59,9 +59,14 @@ namespace CatGames.CatVillage.Tests
         // 재화 표시의 오른변과 캔버스의 오른변 사이에 남아야 하는 여백 (캔버스 너비에 대한 비율). 모서리에 붙지 않는다.
         private const float MinRightMarginRatio = 0.1f;
 
-        // 버튼이 이보다 작으면 손가락으로 누르기 어렵다 (캔버스 단위. 빌더의 값은 Buy 260 x 110, Close 240 x 96 이다).
+        // 버튼이 이보다 작으면 손가락으로 누르기 어렵다 (캔버스 단위. 빌더의 값은 Buy 240 x 110, 여러 개 180 x 110, Close 240 x 96 이다).
         private const float MinBuyButtonWidth = 240f;
         private const float MinBuyButtonHeight = 100f;
+        private const float MinBuyManyButtonWidth = 160f;
+
+        // 줄의 Buy 와 여러 개 버튼 사이에 남아야 하는 틈 (캔버스 단위). 하나를 누르려다 열 개를 사지 않는다.
+        private const float MinBuyButtonsGap = 30f;
+        private const float Half = 0.5f;
         private const float MinCloseButtonWidth = 200f;
         private const float MinCloseButtonHeight = 88f;
 
@@ -249,7 +254,8 @@ namespace CatGames.CatVillage.Tests
                 var rowCorners = new Vector3[CornerCount];
                 var buyCorners = new Vector3[CornerCount];
                 window.GetWorldCorners(windowCorners);
-                string[] rowChildNames = { IconName, PriceIconName, PriceName, BuyButtonName };
+                var buyManyCorners = new Vector3[CornerCount];
+                string[] rowChildNames = { IconName, PriceIconName, PriceName, BuyButtonName, BuyManyButtonName };
                 float previousBottom = 0f;
                 for (int i = 0; i < ShopRowCount; i++)
                 {
@@ -259,7 +265,7 @@ namespace CatGames.CatVillage.Tests
                         RowName(i), child.name, ShopWindowName + " 의 " + childIndex.ToString(CultureInfo.InvariantCulture) + " 번째 자식");
                     Assert.IsTrue(child == ShopRow(i), child.name + " 이 바탕 클래스가 찾는 줄과 다르다");
 
-                    // 줄마다 아이콘, 동전 그림, 값, Buy 버튼이 이 순서로 있다.
+                    // 줄마다 아이콘, 동전 그림, 값, Buy 버튼, 여러 개 버튼이 이 순서로 있다.
                     Assert.AreEqual(rowChildNames.Length, child.childCount, child.name + " 의 자식 수");
                     for (int j = 0; j < rowChildNames.Length; j++)
                     {
@@ -296,6 +302,19 @@ namespace CatGames.CatVillage.Tests
                     Assert.IsTrue(buy.TryGetComponent(out Image buyPlate), child.name + "/" + BuyButtonName + " 에 Image 가 없다");
                     Assert.AreNotEqual(
                         rowPlate.sprite, buyPlate.sprite, child.name + "/" + BuyButtonName + " 의 바탕이 줄의 판과 같다");
+
+                    // 여러 개 버튼은 Buy 의 오른쪽에 틈을 두고 줄 안에 있다. 높이는 Buy 와 같고 폭은 누름 영역의 최소보다 넓다.
+                    string buyManyPath = child.name + "/" + BuyManyButtonName;
+                    var buyMany = (RectTransform)FindChild(child, BuyManyButtonName);
+                    Assert.IsTrue(buyMany.TryGetComponent(out Button _), buyManyPath + " 에 Button 이 없다");
+                    buyMany.GetWorldCorners(buyManyCorners);
+                    AssertCornersInside(buyManyCorners, rowCorners, buyManyPath, child.name);
+                    Assert.GreaterOrEqual(buyMany.rect.width, MinBuyManyButtonWidth, buyManyPath + " 의 폭이 너무 좁다");
+                    Assert.GreaterOrEqual(buyMany.rect.height, MinBuyButtonHeight, buyManyPath + " 의 높이가 너무 낮다");
+                    float gap = buyMany.anchoredPosition.x - (buyMany.rect.width * Half) - (buy.anchoredPosition.x + (buy.rect.width * Half));
+                    Assert.GreaterOrEqual(gap, MinBuyButtonsGap, buyManyPath + " 이 " + BuyButtonName + " 에 너무 붙었다");
+                    Assert.IsTrue(buyMany.TryGetComponent(out Image buyManyPlate), buyManyPath + " 에 Image 가 없다");
+                    Assert.AreNotEqual(rowPlate.sprite, buyManyPlate.sprite, buyManyPath + " 의 바탕이 줄의 판과 같다");
                 }
 
                 var close = (RectTransform)FindChild(window, CloseButtonName);
@@ -329,6 +348,7 @@ namespace CatGames.CatVillage.Tests
             for (int i = 0; i < ShopRowCount; i++)
             {
                 tapTargets.Add(RequireTapTarget(FindChild(ShopRow(i), BuyButtonName)));
+                tapTargets.Add(RequireTapTarget(FindChild(ShopRow(i), BuyManyButtonName)));
             }
 
             // 그 밖의 것(창의 판, 줄의 판, 그림, 글자)은 탭을 가리지 않는다. 꺼져 있는 것까지 본다.
@@ -347,7 +367,7 @@ namespace CatGames.CatVillage.Tests
                     "가림막과 버튼이 아닌 것이 탭을 받는다: " + graphics[i].transform.parent.name + "/" + graphics[i].name);
             }
 
-            Assert.AreEqual(ShopTapTargetCount, receivingCount, "탭을 받는 것은 가림막 하나, Close 하나, Buy 셋뿐이다");
+            Assert.AreEqual(ShopTapTargetCount, receivingCount, "탭을 받는 것은 가림막 하나, Close 하나, 줄마다의 Buy 와 여러 개 버튼 여섯뿐이다");
 
             // 꺼져 있는 창을 잠깐 켜서 보고 다시 끈다. 사이에 프레임을 넘기지 않는다.
             content.gameObject.SetActive(true);

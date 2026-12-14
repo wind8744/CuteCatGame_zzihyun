@@ -26,3 +26,4 @@ MonoBehaviour:
   _gainShowSeconds: 1.2
   _gainBounceSeconds: 0.24
   _gainBounceScale: 1.12
+  _shopBulkCount: 10

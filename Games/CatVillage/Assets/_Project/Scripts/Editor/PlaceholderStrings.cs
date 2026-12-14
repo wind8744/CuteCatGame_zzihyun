@@ -589,6 +589,7 @@ namespace CatGames.CatVillage.Editor
             ("work.hint", "Friendship {0}+"),
             ("work.crate", "Box {0}/{1}"),
             ("festival.count", "x{0}"),
+            ("shop.buyMany", "x{0}"),
             ("expand.price", "Price: {0}"),
             ("expand.short", "{0} short"),
             ("expand.farm.opens", "Opens {0} more plots"),

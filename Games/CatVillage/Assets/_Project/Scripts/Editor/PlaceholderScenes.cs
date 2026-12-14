@@ -134,6 +134,17 @@ namespace CatGames.CatVillage.Editor
         private const float ShopHeaderY = 202f;
         private const float ShopFirstRowY = 82f;
         private const float ShopRowPitch = 132f;
+
+        // 가게 줄의 두 버튼 (M11 S5). 줄의 판은 900 폭 (−450..450): Buy 는 −20..220 (폭은 예전의 최소 240 그대로), 여러 개는 260..440.
+        // 사이 40 은 하나를 누르려다 열 개를 사지 않을 만큼이다. 여러 개의 폭 180 은 누름 영역의 최소 (MinHitSize 128) 보다 넓다.
+        private const float ShopBuyX = 100f;
+        private const float ShopBuyWidth = 240f;
+        private const float ShopBuyManyX = 350f;
+        private const float ShopBuyManyWidth = 180f;
+        private const float ShopRowButtonHeight = 110f;
+
+        // 여러 개 버튼에 씬이 저장하는 견본 글자. ShopPanel 이 Awake 에서 표의 글자로 덮는다.
+        private const string ShopBuyManySample = "x10";
         private const string ShopRowNamePrefix = "Row";
 
         // 대사 창. 아랫변이 오른쪽 아래 조작 뭉치의 작은 버튼 줄(접힌 핫바 칸과 그 귀, 지도 버튼)의 윗변에서 이만큼 위다 (M10c R2: 지도 버튼이 아래로 와
@@ -897,7 +908,7 @@ namespace CatGames.CatVillage.Editor
             Button mapButton = CreateMapButton(hud.transform);
             ActionPadButton actionButton = CreateActionButton(hud.transform, controls);
             HotbarHud hotbar = CreateHotbar(hud.transform, catalog);
-            ShopPanel shop = CreateShop(hud.transform, catalog, coinSprite, seasons);
+            ShopPanel shop = CreateShop(hud.transform, catalog, coinSprite, seasons, gameSettings);
             QuestBoardPanel questBoard = CreateQuestBoard(hud.transform, coinSprite);
             KitchenPanel kitchen = CreateKitchen(hud.transform);
             WorkPanel work = CreateWork(hud.transform, coinSprite);
@@ -1816,10 +1827,11 @@ namespace CatGames.CatVillage.Editor
         }
 
         // 가게 창. UI_Shop 은 늘 켜져 버스를 듣고 (닫혀 있어도 재화를 안다) 창의 내용인 Content 만 꺼진 채로 저장한다.
-        // 떠 있는 동안 Blocker 가 핫바와 월드 탭을 막는다. 탭을 받는 것은 Blocker, Close 버튼, 줄마다의 Buy 버튼뿐이다.
+        // 떠 있는 동안 Blocker 가 핫바와 월드 탭을 막는다. 탭을 받는 것은 Blocker, Close 버튼, 줄마다의 Buy 와 여러 개 (BuyManyButton) 버튼뿐이다.
         // 줄의 아이콘과 값은 ShopPanel 이 Awake 에서 카탈로그로 채운다. 씬에 저장되는 값의 글자는 "0" 이다.
+        // 여러 개 버튼의 글자는 수치 에셋의 수로 ShopPanel 이 쓴다 (견본, 바인딩 없음).
         private static ShopPanel CreateShop(
-            Transform parent, ItemCatalog catalog, Sprite coinSprite, SeasonSettings seasons)
+            Transform parent, ItemCatalog catalog, Sprite coinSprite, SeasonSettings seasons, GameSettings settings)
         {
             var textColor = UiStyle.Current.Text;
 
@@ -1859,6 +1871,8 @@ namespace CatGames.CatVillage.Editor
             var rowIcons = new List<Object>();
             var rowPrices = new List<Object>();
             var rowBuyButtons = new List<Object>();
+            var rowBuyManyButtons = new List<Object>();
+            var rowBuyManyLabels = new List<Object>();
             for (int i = 0; i < PlaceholderFarming.ShopRowCount; i++)
             {
                 Image row = CreatePlateImage(window.transform, ShopRowNamePrefix + i);
@@ -1882,14 +1896,21 @@ namespace CatGames.CatVillage.Editor
 
                 // 버튼의 바탕은 줄의 판과 다른 강조색이다 (CreateButton 의 바탕은 줄의 판과 같은 색이라 켜진 버튼이 보이지 않는다).
                 // 색 전환은 기본값이다. 값이 모자라 꺼진 버튼은 같은 색이 옅어져 켜진 버튼보다 흐리게 보인다.
+                // 두 버튼 사이를 40 띄운다: 하나를 누르려다 열 개를 사지 않게.
                 Button buyButton = CreateLocalizedButton(row.transform, "BuyButton", TextKeys.CommonBuy,
-                    new Vector2(310f, 0f), new Vector2(260f, 110f));
+                    new Vector2(ShopBuyX, 0f), new Vector2(ShopBuyWidth, ShopRowButtonHeight));
                 MakePrimary(buyButton);
+
+                Button buyManyButton = CreateButton(row.transform, "BuyManyButton", ShopBuyManySample,
+                    new Vector2(ShopBuyManyX, 0f), new Vector2(ShopBuyManyWidth, ShopRowButtonHeight));
+                MakePrimary(buyManyButton);
 
                 rows.Add(row.gameObject);
                 rowIcons.Add(icon);
                 rowPrices.Add(price);
                 rowBuyButtons.Add(buyButton);
+                rowBuyManyButtons.Add(buyManyButton);
+                rowBuyManyLabels.Add(buyManyButton.GetComponentInChildren<TextMeshProUGUI>(true));
             }
 
             SetObject(panel, "_catalog", catalog);
@@ -1900,7 +1921,10 @@ namespace CatGames.CatVillage.Editor
             SetObjectArray(panel, "_rowIcons", rowIcons);
             SetObjectArray(panel, "_rowPrices", rowPrices);
             SetObjectArray(panel, "_rowBuyButtons", rowBuyButtons);
+            SetObjectArray(panel, "_rowBuyManyButtons", rowBuyManyButtons);
+            SetObjectArray(panel, "_rowBuyManyLabels", rowBuyManyLabels);
             SetObject(panel, "_seasons", seasons);
+            SetObject(panel, "_settings", settings);
 
             contentObject.SetActive(false);
             return panel;

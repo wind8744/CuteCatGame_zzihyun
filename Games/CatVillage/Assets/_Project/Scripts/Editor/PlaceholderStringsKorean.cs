@@ -153,6 +153,7 @@ namespace CatGames.CatVillage.Editor
             ("work.hint", "호감도 {0} 이상"),
             ("work.crate", "상자 {0}/{1}"),
             ("festival.count", "{0}개"),
+            ("shop.buyMany", "{0}개"),
             ("expand.price", "값: {0}"),
             ("expand.short", "{0} 모자라요"),
             ("expand.farm.opens", "밭 {0}칸이 열려요"),

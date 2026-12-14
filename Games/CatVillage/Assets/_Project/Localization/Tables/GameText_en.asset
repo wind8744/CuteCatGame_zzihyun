@@ -1098,6 +1098,10 @@ MonoBehaviour:
     m_Localized: '{0} more animals move in'
     m_Metadata:
       m_Items: []
+  - m_Id: 2084652163522560
+    m_Localized: x{0}
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

@@ -69,6 +69,17 @@ namespace CatGames.CatVillage.Gameplay
         /// <summary>오늘 물을 주지 않았고 다 자라지 않은 칸의 수 (모든 지역, 빈 갈린 흙 포함). 아무것도 바꾸지 않는다.</summary>
         public int DryPlotCount => _field.CountDry();
 
+        /// <summary>
+        /// 그 새 날의 아침에 물을 주면 자랄 작물의 수: 심겼고, 오늘 마르고, 다 자라지 않았고, 그날의 정리 (깨어서 맞은 계절의 첫날) 에 지워지지 않는 칸.
+        /// 빈 갈린 흙은 세지 않는다. 그날의 정리를 할지는 밭의 규칙이라 여기서 그 날의 시작으로 판단한다: 묻는 쪽은 받은 DayStarted 를 그대로 넘긴다.
+        /// 밭이 그 DayStarted 를 먼저 받았든 뒤에 받았든 값이 같다 (비는 세지 않으므로 날씨는 묻는 쪽이 날짜로 본다). 아무것도 바꾸지 않고 할당이 없다.
+        /// </summary>
+        public int CountCropsToWater(DayStarted started)
+        {
+            int day = started.Day;
+            return ClearsOutOfSeasonOn(day, started.WhileAway) ? _field.CountDryCrops(_seasons.GetSeason(day)) : _field.CountDryCrops();
+        }
+
         /// <summary>지금 고른 칸에 든 아이템의 수. 고른 칸이 없으면 0. 밭 끌기가 심기의 예약을 든 씨앗 수까지로 줄이는 데 쓴다.</summary>
         public int SelectedCount
         {
@@ -453,7 +464,7 @@ namespace CatGames.CatVillage.Gameplay
 
             // 깨어서 맞은 계절의 첫날에만 정리한다. 새 계절에 못 자라고 덜 자란 작물이 갈린 빈 흙으로 남는다.
             // 자리를 비운 사이에 넘어간 계절의 작물은 남아 계속 자라고, 다음에 깨어서 맞는 계절의 첫날에 규칙대로 정리된다.
-            if (!message.WhileAway && _seasons.GetDayOfSeason(day) == FirstDayOfSeason)
+            if (ClearsOutOfSeasonOn(day, message.WhileAway))
             {
                 int cleared = _field.ClearOutOfSeason(_seasons.GetSeason(day));
                 if (cleared > 0 && message.Summary != null)
@@ -469,6 +480,12 @@ namespace CatGames.CatVillage.Gameplay
             }
 
             PaintCurrentRegion();
+        }
+
+        // 그날의 DayStarted 가 계절에 못 자라는 작물을 지우는가. 정리와 CountCropsToWater 가 같은 판정을 쓴다.
+        private bool ClearsOutOfSeasonOn(int day, bool whileAway)
+        {
+            return !whileAway && _seasons.GetDayOfSeason(day) == FirstDayOfSeason;
         }
 
         // WorldController 는 새 지역을 띄우고 고양이를 놓은 뒤에 발행한다.

@@ -39,6 +39,7 @@ namespace CatGames.CatVillage.Tests
                 @"(^|/)UI_Almanac/.+/(Tab\d+/Label|ClaimButton/Label)$",
                 @"(^|/)UI_Festival/.+/(Title|Hint|Entry\d+/Count|Result\d+/Name)$",
                 @"(^|/)UI_Furniture/.+/(Title|Row\d+/OrderButton/Label)$",
+                @"(^|/)UI_Shop/.+/Row\d+/BuyManyButton/Label$",
                 @"(^|/)UI_Work/.+/(Crate/Label|Hint|Row\d+/Cell\d+/Label)$",
             };
         }

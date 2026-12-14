@@ -1095,6 +1095,10 @@ MonoBehaviour:
     m_Key: expand.ranch.opens
     m_Metadata:
       m_Items: []
+  - m_Id: 2084652163522560
+    m_Key: shop.buyMany
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

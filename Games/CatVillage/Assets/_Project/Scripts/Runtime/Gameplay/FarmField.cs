@@ -448,6 +448,47 @@ namespace CatGames.CatVillage.Gameplay
         }
 
         /// <summary>
+        /// 오늘 물을 주지 않았고 다 자라지 않은 작물이 심긴 칸의 수 (모든 지역). 빈 갈린 흙은 세지 않는다: 물을 줘도 자랄 것이 없다.
+        /// 물 일꾼이 그날 일하는 까닭이다. 아무것도 바꾸지 않고 할당이 없다.
+        /// </summary>
+        public int CountDryCrops()
+        {
+            return CountDryCrops(false, default);
+        }
+
+        /// <summary>
+        /// CountDryCrops() 와 같되 그 계절에 자랄 수 없는 작물은 세지 않는다. ClearOutOfSeason(season) 이 지울 칸이 빠지므로,
+        /// 정리하기 전에 불러도 뒤에 불러도 값이 같다. 아무것도 바꾸지 않고 할당이 없다.
+        /// </summary>
+        public int CountDryCrops(Season season)
+        {
+            return CountDryCrops(true, season);
+        }
+
+        private int CountDryCrops(bool onlyGrowingIn, Season season)
+        {
+            int dry = 0;
+            for (int i = 0; i < _plots.Count; i++)
+            {
+                FarmPlot plot = _plots[i];
+                if (!plot.HasCrop || plot.IsWatered || IsMature(plot))
+                {
+                    continue;
+                }
+
+                // ClearOutOfSeason 의 거르는 조건과 같은 판정이다 (다 자란 것은 위에서 이미 빠졌다).
+                if (onlyGrowingIn && !CanGrowIn(plot.CropId, season))
+                {
+                    continue;
+                }
+
+                dry++;
+            }
+
+            return dry;
+        }
+
+        /// <summary>
         /// 복원용. 단계를 그 값으로 올린다. 지금 단계보다 낮거나 끝 단계보다 높으면 ArgumentOutOfRangeException (단계는 줄지 않는다).
         /// </summary>
         public void SetLevel(int level)
