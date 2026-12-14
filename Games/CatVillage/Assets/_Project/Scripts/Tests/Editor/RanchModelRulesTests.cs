@@ -23,6 +23,12 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string LockInputStatement = "_player.enabled = false";
         private const string BoardFlowWord = "Flow.Board";
 
+        // 하루의 주인이 목장을 아는 단 한 곳: 넓히기의 축사 줄을 그 주인에게 넘긴다.
+        private const string RanchOwnerField = "private RanchController _ranch;";
+        private const string RanchExpansionCase = "case ExpansionKind.Ranch:";
+        private const string RanchOwnerUse = "_ranch.";
+        private const string RanchExpansionCall = "return _ranch.ShowExpandAsync(token);";
+
         [Test]
         public void PureModels_Sources_DoNotKnowEngineOrAssets()
         {
@@ -92,10 +98,16 @@ namespace CatGames.CatVillage.Editor.Tests
             StringAssert.Contains(BoardFlowWord, source, "게시판 창이 흐름이 아니다");
 
             // 하루의 주인은 목장과 동물을 모른다 (의뢰의 주인에게 창을 띄워 달라고만 한다).
+            // 하나만 안다 (M11 S4): 축사는 넓히기의 한 줄이고 그 확인 창은 목장의 주인이 띄운다. 그 참조와 그 줄의 분기와 그 한 호출뿐이다.
+            Assert.AreEqual(1, CountOf(source, RanchOwnerField), "목장의 주인을 잡는 곳의 수: " + RanchOwnerField);
+            Assert.AreEqual(1, CountOf(source, RanchExpansionCase), "축사의 줄을 가르는 곳의 수: " + RanchExpansionCase);
+            Assert.AreEqual(1, CountOf(source, RanchOwnerUse), "목장의 주인을 쓰는 곳의 수: " + RanchOwnerUse);
+            StringAssert.Contains(RanchExpansionCall, source, "목장의 주인에게 시키는 일이 넓히기 확인 창이 아니다");
+            string rest = source.Replace(RanchOwnerField, string.Empty).Replace(RanchExpansionCase, string.Empty);
             string[] forbiddenWords = { "Ranch", "Animal" };
             foreach (string word in forbiddenWords)
             {
-                Assert.IsFalse(source.Contains(word), DayCycleFileName + " 에 쓰지 않는 글자가 있다 (주석 포함): " + word);
+                Assert.IsFalse(rest.Contains(word), DayCycleFileName + " 에 쓰지 않는 글자가 있다 (주석 포함): " + word);
             }
         }
 

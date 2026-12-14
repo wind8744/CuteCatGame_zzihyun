@@ -23,8 +23,11 @@ namespace CatGames.CatVillage.Editor
         /// <summary>게시판 창의 아이템 줄 수. 의뢰의 줄은 이보다 많을 수 없다.</summary>
         internal const int QuestRowCount = 4;
 
-        /// <summary>Game 씬의 Ranch 아래에 두는 동물·산출물 오브젝트의 수. 자리의 표의 줄 수와 같아야 한다.</summary>
-        internal const int AnimalPoolSize = 3;
+        /// <summary>Game 씬의 Ranch 아래에 두는 동물·산출물 오브젝트의 수. 자리의 표의 줄 수와 같아야 한다 (모든 단계의 동물을 합친 수).</summary>
+        internal const int AnimalPoolSize = 8;
+
+        /// <summary>넓히지 않은 축사의 단계. 이 단계의 동물은 처음부터 있다.</summary>
+        internal const int BaseLevel = 0;
 
         // 정렬 순서: 동물은 주민과 같고(9), 산출물은 채집물과 같고(4), 하트는 고양이(10) 위다.
         internal const int AnimalSortingOrder = PaintedArtRules.CharacterSortingOrder;
@@ -46,6 +49,10 @@ namespace CatGames.CatVillage.Editor
         private const string ItemAssetPrefix = "/SO_Item_";
         private const string ChickenId = "Chicken";
         private const string CowId = "Cow";
+
+        // 축사를 넓힌 단계 (M11). 값은 PlaceholderExpansion 의 표에 있다.
+        private const int FirstLevel = 1;
+        private const int SecondLevel = 2;
         // 고양이를 줄이며(M10b S4e, S4i 에서 0.7 칸) 동물도 같은 비율(PaintedCats.BodyScale)로 줄였다. 전에는 닭 1, 소 1.5 칸이었다.
         // 소의 키는 고양이와 비슷하고 닭은 그 반쯤이다. 동물은 한 칸짜리 대상이라 한 칸을 넘지 않는다.
         private const float ChickenScale = 1f * PaintedCats.BodyScale;
@@ -61,8 +68,8 @@ namespace CatGames.CatVillage.Editor
 
         // 다가가 동작해야 하는 칸의 줄. 카메라는 지도 끝에서 멈추므로 지도의 아래 끝 세 줄은 핫바의 판에, 위 끝 두 줄은 시계의 판에 가린다.
         // 지도가 화면보다 커서(M10b S4g) 가운데의 줄은 카메라가 따라와 가리지 않는다.
-        private const int MinRanchCellY = 3;
-        private const int TopCoveredRows = 2;
+        internal const int MinRanchCellY = 3;
+        internal const int TopCoveredRows = 2;
 
         // 동물과 산출물의 칸이 포털에서 떨어져 있어야 하는 칸 수 (가로·세로 칸 차이 가운데 큰 쪽). 주민의 것과 같다.
         private const int MinPortalDistance = 2;
@@ -128,17 +135,53 @@ namespace CatGames.CatVillage.Editor
         }
 
         /// <summary>
-        /// 자리의 표: 동물, 동물이 서는 칸, 산출물이 놓이는 칸 (목장 지역의 칸). 이 순서가 동물의 번호이고 저장 순서다.
-        /// 내보낸 뒤에는 순서를 바꾸지 않고 끝에만 붙인다.
+        /// 자리의 표: 동물, 동물이 서는 칸, 산출물이 놓이는 칸 (목장 지역의 칸), 그 동물이 오는 축사의 단계 (0 은 처음부터).
+        /// 이 순서가 동물의 번호이고 저장 순서다. 내보낸 뒤에는 순서를 바꾸지 않고 끝에만 붙인다. 단계는 번호를 따라 줄지 않는다.
+        /// 축사 1 (M11): 닭 +1, 소 +1 (다섯 마리). 축사 2: 닭 +1, 소 +2 (여덟 마리). 닭은 축사 왼쪽 마당에 두 줄로 (x 5·8), 소는 오른쪽 풀밭에 모인다 (x 17·20).
+        /// 뒷줄 닭의 달걀은 앞줄 닭의 머리 위 칸에 놓인다 (제 닭의 바로 아래다).
         /// </summary>
         internal static SpotSpec[] CreateSpots()
         {
             return new[]
             {
-                new SpotSpec(ChickenId, new Vector2Int(5, 10), new Vector2Int(5, 9)),
-                new SpotSpec(ChickenId, new Vector2Int(8, 10), new Vector2Int(8, 9)),
-                new SpotSpec(CowId, new Vector2Int(17, 9), new Vector2Int(17, 8)),
+                new SpotSpec(ChickenId, new Vector2Int(5, 10), new Vector2Int(5, 9), BaseLevel),
+                new SpotSpec(ChickenId, new Vector2Int(8, 10), new Vector2Int(8, 9), BaseLevel),
+                new SpotSpec(CowId, new Vector2Int(17, 9), new Vector2Int(17, 8), BaseLevel),
+                new SpotSpec(ChickenId, new Vector2Int(5, 12), new Vector2Int(5, 11), FirstLevel),
+                new SpotSpec(CowId, new Vector2Int(20, 7), new Vector2Int(20, 6), FirstLevel),
+                new SpotSpec(ChickenId, new Vector2Int(8, 12), new Vector2Int(8, 11), SecondLevel),
+                new SpotSpec(CowId, new Vector2Int(17, 5), new Vector2Int(17, 4), SecondLevel),
+                new SpotSpec(CowId, new Vector2Int(20, 5), new Vector2Int(20, 4), SecondLevel),
             };
+        }
+
+        /// <summary>자리의 표에서 가장 높은 단계. 축사를 넓히는 값의 수와 같아야 한다 (PlaceholderExpansion 이 견준다).</summary>
+        internal static int FindMaxLevel()
+        {
+            SpotSpec[] spots = CreateSpots();
+            int max = BaseLevel;
+            for (int i = 0; i < spots.Length; i++)
+            {
+                max = Mathf.Max(max, spots[i].Level);
+            }
+
+            return max;
+        }
+
+        /// <summary>축사가 그 단계일 때 있는 동물의 수 (그 단계까지 온 자리의 수).</summary>
+        internal static int CountSpotsAt(int level)
+        {
+            SpotSpec[] spots = CreateSpots();
+            int count = 0;
+            for (int i = 0; i < spots.Length; i++)
+            {
+                if (spots[i].Level <= level)
+                {
+                    count++;
+                }
+            }
+
+            return count;
         }
 
         internal static string GetAnimalAssetPath(string animalId)
@@ -269,11 +312,13 @@ namespace CatGames.CatVillage.Editor
             var spotAnimals = new List<Object>();
             var animalCells = new List<Vector2Int>();
             var productCells = new List<Vector2Int>();
+            var animalLevels = new int[spots.Length];
             for (int i = 0; i < spots.Length; i++)
             {
                 spotAnimals.Add(definitions[IndexOfAnimal(animals, spots[i].AnimalId)]);
                 animalCells.Add(spots[i].AnimalCell);
                 productCells.Add(spots[i].ProductCell);
+                animalLevels[i] = spots[i].Level;
             }
 
             var settings = LoadOrCreateAsset<RanchSettings>(SettingsAssetPath);
@@ -281,6 +326,7 @@ namespace CatGames.CatVillage.Editor
             SetObjectArray(settings, "_animals", spotAnimals);
             SetVector2IntArray(settings, "_animalCells", animalCells);
             SetVector2IntArray(settings, "_productCells", productCells);
+            SetIntArray(settings, "_animalLevels", animalLevels);
         }
 
         // ------------------------------------------------------------------ 검증
@@ -408,7 +454,7 @@ namespace CatGames.CatVillage.Editor
 
         // 자리: 동물과 산출물은 목장의 지도에 직접 적힌 풀에 놓인다 (걸을 수 있는 칸이고 마커·길이 아니다).
         // 다가가 동작해야 하므로 UI 의 판에 가리지 않는 줄이어야 하고, 다가가다 지역이 바뀌지 않게 포털에서 떨어져 있어야 한다.
-        private static void ValidateSpots(SpotSpec[] spots, AnimalSpec[] animals, PlaceholderRegions.RegionSpec[] regions)
+        internal static void ValidateSpots(SpotSpec[] spots, AnimalSpec[] animals, PlaceholderRegions.RegionSpec[] regions)
         {
             if (spots.Length != AnimalPoolSize)
             {
@@ -438,6 +484,15 @@ namespace CatGames.CatVillage.Editor
                 if (IndexOfAnimal(animals, spot.AnimalId) < 0)
                 {
                     throw Invalid("자리의 동물이 동물 표에 없다: 자리 " + i + " → " + spot.AnimalId);
+                }
+
+                // 단계: 첫 자리는 처음부터 있고, 번호를 따라 줄지 않고, 한 번에 한 단계만 오른다.
+                // 줄면 있는 동물의 번호가 앞에서부터 이어지지 않고 (일꾼과 저장이 번호의 앞쪽만 센다), 건너뛰면 값을 치르고도 아무도 오지 않는 단계가 생긴다.
+                int previousLevel = i == 0 ? BaseLevel : spots[i - 1].Level;
+                if (spot.Level < previousLevel || spot.Level > previousLevel + 1)
+                {
+                    throw Invalid(
+                        "자리의 단계가 앞 자리에서 줄거나 한 단계를 건너뛴다: 자리 " + i + " = " + spot.Level + ", 앞은 " + previousLevel);
                 }
 
                 int distance = Mathf.Max(
@@ -694,7 +749,7 @@ namespace CatGames.CatVillage.Editor
             return count;
         }
 
-        private static Vector2Int FindDefaultSpawnCell(PlaceholderRegions.RegionSpec region)
+        internal static Vector2Int FindDefaultSpawnCell(PlaceholderRegions.RegionSpec region)
         {
             for (int i = 0; i < region.Markers.Length; i++)
             {
@@ -903,16 +958,20 @@ namespace CatGames.CatVillage.Editor
         /// <summary>자리의 표의 한 줄. 칸은 목장 지역의 칸이다.</summary>
         internal sealed class SpotSpec
         {
-            public SpotSpec(string animalId, Vector2Int animalCell, Vector2Int productCell)
+            public SpotSpec(string animalId, Vector2Int animalCell, Vector2Int productCell, int level)
             {
                 AnimalId = animalId;
                 AnimalCell = animalCell;
                 ProductCell = productCell;
+                Level = level;
             }
 
             public string AnimalId { get; }
             public Vector2Int AnimalCell { get; }
             public Vector2Int ProductCell { get; }
+
+            /// <summary>그 동물이 오는 축사의 단계 (처음부터 있으면 0).</summary>
+            public int Level { get; }
         }
     }
 }

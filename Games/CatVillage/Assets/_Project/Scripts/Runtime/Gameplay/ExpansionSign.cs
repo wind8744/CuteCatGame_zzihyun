@@ -7,7 +7,7 @@ namespace CatGames.CatVillage.Gameplay
 {
     /// <summary>
     /// 넓히기를 사는 곳인 표지판 하나 (M11). Game 씬에 있고 지역 프리팹의 것이 아니다. 상태가 없다: 어느 지역의 어느 칸에 서는지, 보이는지는
-    /// 그 줄의 모습을 맡은 쪽이 정한다 (밭은 FarmExpansionScenery). 고양이가 옆에 오면 그 줄의 넓히기 확인을 요청한다.
+    /// 그 줄의 모습을 맡은 쪽이 정한다 (밭은 FarmExpansionScenery, 축사는 RanchController). 고양이가 옆에 오면 그 줄의 넓히기 확인을 요청한다.
     /// 꺼져 있으면(다른 지역, 다 넓힌 뒤) 동작의 대상으로 찾아지지 않는다.
     /// </summary>
     public sealed class ExpansionSign : Interactable

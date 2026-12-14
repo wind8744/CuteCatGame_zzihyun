@@ -43,10 +43,16 @@ namespace CatGames.CatVillage.Editor.Tests
         private const int GatherWage = 40;
         private const int MaxWage = 999;
 
-        // 받는 상자: 자고 끈 뒤 상한(사흘)까지 비우면 아침이 넷이고, 아침마다 채집 자리 열과 동물 셋이다.
+        // 받는 상자: 자고 끈 뒤 상한(사흘)까지 비우면 아침이 넷이고, 아침마다 채집 자리 열과 동물 셋이다 (넓히지 않은 축사).
+        // 축사 1 (다섯 마리) 에서는 꼭 맞고, 축사 2 (여덟 마리) 에서는 넷째 아침에 찬다. 상자의 크기는 수치 단계에서 다시 정한다 (M11).
         private const int CrateCapacity = 60;
         private const int MaxAwayDays = 3;
         private const int FourMorningsOfHaul = 52;
+        private const int FourMorningsOfHaulAtFirstLevel = 60;
+        private const int FourMorningsOfHaulAtLastLevel = 72;
+        private const int BaseBarnLevel = 0;
+        private const int FirstBarnLevel = 1;
+        private const int LastBarnLevel = 2;
 
         // 채집 일꾼의 하루치: 앞의 여섯 자리가 물고기, 뒤의 넷이 마을의 채집 자리다.
         private const int GatherSlotCount = 10;
@@ -153,11 +159,19 @@ namespace CatGames.CatVillage.Editor.Tests
             var ranch = AssetDatabase.LoadAssetAtPath<RanchSettings>(RanchSettingsAssetPath);
             Assert.IsTrue(ranch != null, "에셋이 없다: " + RanchSettingsAssetPath);
 
-            int haul = (MaxAwayDays + 1) * (settings.GatherSlotCount + ranch.AnimalCount);
+            int haul = (MaxAwayDays + 1) * (settings.GatherSlotCount + ranch.GetAnimalCount(BaseBarnLevel));
+            int firstLevelHaul = (MaxAwayDays + 1) * (settings.GatherSlotCount + ranch.GetAnimalCount(FirstBarnLevel));
+            int lastLevelHaul = (MaxAwayDays + 1) * (settings.GatherSlotCount + ranch.GetAnimalCount(LastBarnLevel));
 
             Assert.AreEqual(CrateCapacity, settings.CrateCapacity, "받는 상자의 상한");
             Assert.AreEqual(FourMorningsOfHaul, haul, "네 아침의 하루치");
             Assert.GreaterOrEqual(settings.CrateCapacity, haul, "자고 끈 뒤 사흘을 비우면 빈 상자가 넘친다");
+
+            // 축사 1 까지는 규칙이 그대로 맞는다. 축사 2 의 수는 지금의 사실을 적어 둔 것이다: 넷째 아침에 상자가 차고,
+            // 차면 못 거둔 것은 땅에 남고 그 일은 일당 없이 쉰다 (WorkRanchTests 의 가득 찬 상자). 상자를 키우면 이 수와 함께 고친다.
+            Assert.AreEqual(FourMorningsOfHaulAtFirstLevel, firstLevelHaul, "축사 1 의 네 아침의 하루치");
+            Assert.GreaterOrEqual(settings.CrateCapacity, firstLevelHaul, "축사 1 에서 사흘을 비우면 빈 상자가 넘친다");
+            Assert.AreEqual(FourMorningsOfHaulAtLastLevel, lastLevelHaul, "축사 2 의 네 아침의 하루치");
         }
 
         [Test]

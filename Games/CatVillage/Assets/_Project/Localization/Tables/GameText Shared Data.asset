@@ -1083,6 +1083,18 @@ MonoBehaviour:
     m_Key: expand.farm.opens
     m_Metadata:
       m_Items: []
+  - m_Id: 2076709477146624
+    m_Key: expand.ranch.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2076709481340928
+    m_Key: notice.ranchExpanded
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2076709481340929
+    m_Key: expand.ranch.opens
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

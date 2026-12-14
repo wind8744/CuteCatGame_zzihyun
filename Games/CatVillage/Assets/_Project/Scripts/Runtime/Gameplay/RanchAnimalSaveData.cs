@@ -4,7 +4,7 @@ using UnityEngine;
 namespace CatGames.CatVillage.Gameplay
 {
     /// <summary>
-    /// 세이브 섹션 "ranch" 버전 1 의 동물 하나: 날짜 셋 (1 부터. 없으면 0).
+    /// 세이브 섹션 "ranch" 의 동물 하나: 날짜 셋 (1 부터. 없으면 0). 버전 1 과 2 가 같다.
     /// 필드 이름과 선언 순서가 곧 파일 형식이다. 바꾸려면 섹션 버전을 올린다.
     /// </summary>
     [Serializable]

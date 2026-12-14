@@ -1086,6 +1086,18 @@ MonoBehaviour:
     m_Localized: Opens {0} more plots
     m_Metadata:
       m_Items: []
+  - m_Id: 2076709477146624
+    m_Localized: Bigger Barn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2076709481340928
+    m_Localized: Barn expanded!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2076709481340929
+    m_Localized: '{0} more animals move in'
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

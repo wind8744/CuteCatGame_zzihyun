@@ -69,6 +69,9 @@ namespace CatGames.CatVillage.Editor.Tests
             AssertText(TextKeys.ExpandFarmOpens, "Opens {0} more plots", "밭 {0}칸이 열려요");
             AssertText(TextKeys.ExpandPrice, "Price: {0}", "값: {0}");
             AssertText(TextKeys.ExpandShort, "{0} short", "{0} 모자라요");
+            AssertText(TextKeys.ExpandRanchTitle, "Bigger Barn", "축사 넓히기");
+            AssertText(TextKeys.ExpandRanchOpens, "{0} more animals move in", "동물 {0}마리가 와요");
+            AssertText(TextKeys.NoticeRanchExpanded, "Barn expanded!", "축사가 넓어졌어요!");
         }
 
         private static void AssertText(string key, string english, string korean)

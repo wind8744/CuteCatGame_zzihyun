@@ -23,6 +23,8 @@ namespace CatGames.CatVillage.Editor.Tests
 
         private const string LockInputStatement = "_player.enabled = false";
         private const string WorkFlowWord = "Flow.Work";
+        private const string RanchOwnerField = "private RanchController _ranch;";
+        private const string RanchExpansionCase = "case ExpansionKind.Ranch:";
 
         [Test]
         public void PureModels_Sources_DoNotKnowEngineOrAssets()
@@ -91,10 +93,12 @@ namespace CatGames.CatVillage.Editor.Tests
             StringAssert.Contains(WorkFlowWord, source, "일꾼 창이 흐름이 아니다");
 
             // 하루의 주인은 일꾼이 맡는 일의 대상을 모른다 (일꾼의 주인에게 창을 띄워 달라고만 한다).
+            // 넓히기의 축사 줄을 목장의 주인에게 넘기는 참조와 분기만 뺀다 (M11 S4. 그 둘이 하나씩인지는 RanchModelRulesTests 가 센다).
+            string rest = source.Replace(RanchOwnerField, string.Empty).Replace(RanchExpansionCase, string.Empty);
             string[] forbiddenWords = { "Ranch", "Animal", "Fishing", "Forage" };
             foreach (string word in forbiddenWords)
             {
-                Assert.IsFalse(source.Contains(word), DayCycleFileName + " 에 쓰지 않는 글자가 있다 (주석 포함): " + word);
+                Assert.IsFalse(rest.Contains(word), DayCycleFileName + " 에 쓰지 않는 글자가 있다 (주석 포함): " + word);
             }
         }
 

@@ -60,6 +60,11 @@ namespace CatGames.CatVillage.Tests
         /// </summary>
         public const int FarmSectionVersion = 2;
 
+        /// <summary>
+        /// 세이브 섹션 "ranch" 의 지금 버전 (M11). 버전 2 는 끝에 축사의 단계가 붙고 모든 단계의 동물(여덟)을 적는다. 버전 1 은 넓히기가 없던 때라 동물이 셋이다.
+        /// </summary>
+        public const int RanchSectionVersion = 2;
+
         /// <summary>자리를 비운 하루로 세는 실제 시간(초). SO_DaySettings_Main 의 값과 같다.</summary>
         public const int AwayDaySeconds = 1800;
 
@@ -326,8 +331,10 @@ namespace CatGames.CatVillage.Tests
         public const int FairOpenMinute = 600;
         public const int FairCloseMinute = 1200;
 
-        // 목장의 동물 수. 빌더의 표(PlaceholderRanch.CreateSpots)와 같다. RanchJson 이 모자란 동물을 이 수까지 채운다.
-        private const int RanchAnimalCount = 3;
+        // 목장의 동물 수: 모든 단계를 합친 수와, 넓히기가 없던 때(버전 1)의 수. 빌더의 표(PlaceholderRanch.CreateSpots)와 같다.
+        // RanchJson 과 LegacyRanchJson 이 모자란 동물을 이 수까지 채운다.
+        private const int RanchAnimalCount = 8;
+        private const int LegacyRanchAnimalCount = 3;
 
         private const float CaptureCanvasDistance = 1f;
 
@@ -352,6 +359,7 @@ namespace CatGames.CatVillage.Tests
         private const string InventorySectionId = "inventory";
         private const string ClockSectionId = "clock";
         private const string FarmSectionId = "farm";
+        private const string RanchSectionId = "ranch";
 
         // 가방·시계·밭 말고 모든 섹션의 버전, 그리고 WriteLegacySave 가 쓰는 버전.
         private const int FirstSectionVersion = 1;
@@ -518,7 +526,8 @@ namespace CatGames.CatVillage.Tests
 
         /// <summary>
         /// 섹션들을 담은 정상 세이브 파일을 폴더에 만든다. sections 는 id 와 JSON 을 번갈아 준다.
-        /// "inventory" 는 InventorySectionVersion 으로, "clock" 은 ClockSectionVersion 으로, "farm" 은 FarmSectionVersion 으로, 나머지는 버전 1 로 쓴다.
+        /// "inventory" 는 InventorySectionVersion 으로, "clock" 은 ClockSectionVersion 으로, "farm" 은 FarmSectionVersion 으로, "ranch" 는 RanchSectionVersion 으로,
+        /// 나머지는 버전 1 로 쓴다.
         /// 게임이 이미 저장한 폴더에 다시 심을 수 있어야 한다 (더 낮은 버전으로 등록하면 SaveSystem 이 더 새 섹션이라며 오류를 낸다).
         /// 버전 1 의 시계를 심으려면 WriteLegacySave 나 WriteRawSave 를, 버전 1 의 밭을 심으려면 WriteSaveWithLegacyFarm 을 쓴다.
         /// </summary>
@@ -561,6 +570,8 @@ namespace CatGames.CatVillage.Tests
                     return ClockSectionVersion;
                 case FarmSectionId:
                     return FarmSectionVersion;
+                case RanchSectionId:
+                    return RanchSectionVersion;
                 default:
                     return FirstSectionVersion;
             }
@@ -816,7 +827,7 @@ namespace CatGames.CatVillage.Tests
         }
 
         /// <summary>
-        /// 세이브 섹션 "ranch" 버전 1 의 동물 하나: 마지막으로 돌본 날, 놓여 있는 산출물이 생긴 날, 마지막으로 주운 날 (1 부터. 없으면 0).
+        /// 세이브 섹션 "ranch" 의 동물 하나 (버전 1 과 2 가 같다): 마지막으로 돌본 날, 놓여 있는 산출물이 생긴 날, 마지막으로 주운 날 (1 부터. 없으면 0).
         /// </summary>
         public static string RanchAnimalJson(int tendedDay, int readyDay, int collectedDay)
         {
@@ -826,12 +837,32 @@ namespace CatGames.CatVillage.Tests
         }
 
         /// <summary>
-        /// 세이브 섹션 "ranch" 버전 1 의 JSON. 동물은 RanchAnimalJson 으로 만들어 번호 순서로 준다. 셋보다 적으면 뒤를 RanchAnimalJson(0, 0, 0) 으로 채운다.
+        /// 세이브 섹션 "ranch" 의 JSON: 넓히지 않은 축사 (단계 0). 게임이 버전 2 로 쓰는 글자와 같다. 동물은 RanchAnimalJson 으로 만들어 번호 순서로 준다.
+        /// 여덟보다 적으면 뒤를 RanchAnimalJson(0, 0, 0) 으로 채운다.
         /// </summary>
         public static string RanchJson(params string[] animalJsons)
         {
+            return RanchLevelJson(0, animalJsons);
+        }
+
+        /// <summary>세이브 섹션 "ranch" 버전 2 의 JSON: 축사의 단계가 level 이다 (0 은 넓히지 않은 축사). 동물은 여덟까지 빈 기록으로 채운다.</summary>
+        public static string RanchLevelJson(int level, params string[] animalJsons)
+        {
+            string animals = RanchAnimalsJson(RanchAnimalCount, animalJsons);
+            return animals.Substring(0, animals.Length - 1) + ",\"_level\":" + level.ToString(CultureInfo.InvariantCulture) + "}";
+        }
+
+        /// <summary>세이브 섹션 "ranch" 버전 1 의 JSON: 단계의 칸이 없고 동물이 셋이다 (M10d 까지의 빌드가 쓴 글자). 셋보다 적으면 뒤를 빈 기록으로 채운다.</summary>
+        public static string LegacyRanchJson(params string[] animalJsons)
+        {
+            return RanchAnimalsJson(LegacyRanchAnimalCount, animalJsons);
+        }
+
+        // {"_animals":[...]} 까지. 준 것이 minimumCount 보다 적으면 뒤를 빈 기록으로 채운다.
+        private static string RanchAnimalsJson(int minimumCount, string[] animalJsons)
+        {
             int given = animalJsons == null ? 0 : animalJsons.Length;
-            int animalCount = Mathf.Max(given, RanchAnimalCount);
+            int animalCount = Mathf.Max(given, minimumCount);
             var builder = new StringBuilder("{\"_animals\":[");
             for (int i = 0; i < animalCount; i++)
             {

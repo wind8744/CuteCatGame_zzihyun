@@ -15,3 +15,5 @@ MonoBehaviour:
   _farmPrices: d007000070170000i
   _farmSignRegionId: Farm
   _farmSignCell: {x: 15, y: 9}
+  _ranchPrices: b80b000028230000i
+  _ranchSignCell: {x: 11, y: 11}

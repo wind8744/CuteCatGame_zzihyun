@@ -28,6 +28,8 @@ namespace CatGames.CatVillage.Core
         public const string ExpandShort = "expand.short";
         public const string ExpandFarmTitle = "expand.farm.title";
         public const string ExpandFarmOpens = "expand.farm.opens";
+        public const string ExpandRanchTitle = "expand.ranch.title";
+        public const string ExpandRanchOpens = "expand.ranch.opens";
         public const string SummaryHint = "summary.hint";
         public const string ShopTitle = "shop.title";
         public const string QuestTitle = "quest.title";
@@ -80,6 +82,7 @@ namespace CatGames.CatVillage.Core
         public const string NoticeExpandConfirm = "notice.expandConfirm";
         public const string NoticeHomeExpanded = "notice.homeExpanded";
         public const string NoticeFarmExpanded = "notice.farmExpanded";
+        public const string NoticeRanchExpanded = "notice.ranchExpanded";
         public const string NoticePetHungry = "notice.pet.hungry";
         public const string NoticePetBefriended = "notice.pet.befriended";
         public const string NoticePetBefriendedHome = "notice.pet.befriendedHome";

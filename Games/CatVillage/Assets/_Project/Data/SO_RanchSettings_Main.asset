@@ -17,11 +17,27 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 4c2d971af762340159e1e017f162a47a, type: 2}
   - {fileID: 11400000, guid: 4c2d971af762340159e1e017f162a47a, type: 2}
   - {fileID: 11400000, guid: 07b846def0611401992e3e41421aa901, type: 2}
+  - {fileID: 11400000, guid: 4c2d971af762340159e1e017f162a47a, type: 2}
+  - {fileID: 11400000, guid: 07b846def0611401992e3e41421aa901, type: 2}
+  - {fileID: 11400000, guid: 4c2d971af762340159e1e017f162a47a, type: 2}
+  - {fileID: 11400000, guid: 07b846def0611401992e3e41421aa901, type: 2}
+  - {fileID: 11400000, guid: 07b846def0611401992e3e41421aa901, type: 2}
   _animalCells:
   - {x: 5, y: 10}
   - {x: 8, y: 10}
   - {x: 17, y: 9}
+  - {x: 5, y: 12}
+  - {x: 20, y: 7}
+  - {x: 8, y: 12}
+  - {x: 17, y: 5}
+  - {x: 20, y: 5}
   _productCells:
   - {x: 5, y: 9}
   - {x: 8, y: 9}
   - {x: 17, y: 8}
+  - {x: 5, y: 11}
+  - {x: 20, y: 6}
+  - {x: 8, y: 11}
+  - {x: 17, y: 4}
+  - {x: 20, y: 4}
+  _animalLevels: 0000000000000000000000000100000001000000020000000200000002000000i

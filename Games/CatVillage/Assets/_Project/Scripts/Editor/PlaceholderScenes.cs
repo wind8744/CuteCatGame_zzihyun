@@ -833,6 +833,10 @@ namespace CatGames.CatVillage.Editor
                 ranchProducts.Add(CreateAnimalProduct(ranchObject.transform, i, ranchController));
             }
 
+            // 축사 넓히기를 사는 표지판. 밭의 것과 같은 그림이고 RanchController 가 열린 목장에서 자리를 정해 켠다.
+            ExpansionSign ranchSign = CreateExpansionSign(
+                ranchObject.transform, PlaceholderExpansion.RanchSignName, ExpansionKind.Ranch, expansionSignSprite);
+
             // 요리의 주인. 화덕은 지역 프리팹(Home)에 있고 레시피와 요리 창의 내용은 여기서 나온다.
             var cookingObject = new GameObject(CookingRootName);
             var cooking = cookingObject.AddComponent<CookingController>();
@@ -1057,6 +1061,7 @@ namespace CatGames.CatVillage.Editor
             SetObject(dayCycle, "_settingsPanel", settingsPanel);
             SetObject(dayCycle, "_map", mapController);
             SetObject(dayCycle, "_farm", farm);
+            SetObject(dayCycle, "_ranch", ranchController);
 
             var mapCards = new List<Object>();
             for (int i = 0; i < world.RegionCount; i++)
@@ -1132,6 +1137,10 @@ namespace CatGames.CatVillage.Editor
             SetObject(ranchController, "_inventory", inventory);
             SetObjectArray(ranchController, "_animals", ranchAnimals);
             SetObjectArray(ranchController, "_products", ranchProducts);
+            SetObject(ranchController, "_economy", economy);
+            SetObject(ranchController, "_expansion", expansionSettings);
+            SetObject(ranchController, "_expandConfirm", expandConfirm);
+            SetObject(ranchController, "_sign", ranchSign);
 
             SetObject(residentController, "_settings", friendshipSettings);
             SetObject(residentController, "_world", worldController);

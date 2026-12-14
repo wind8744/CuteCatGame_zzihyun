@@ -287,6 +287,9 @@ namespace CatGames.CatVillage.UI
                 case ExpansionKind.Farm:
                     ShowKey(TextKeys.NoticeFarmExpanded);
                     break;
+                case ExpansionKind.Ranch:
+                    ShowKey(TextKeys.NoticeRanchExpanded);
+                    break;
             }
         }
 

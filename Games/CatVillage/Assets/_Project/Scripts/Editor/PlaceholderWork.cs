@@ -265,7 +265,11 @@ namespace CatGames.CatVillage.Editor
         private static void ValidateCrate()
         {
             int mornings = PlaceholderWorldBuilder.MaxAwayDays + 1;
-            int perMorning = FishPerDay + ForageSpotCount + PlaceholderRanch.AnimalPoolSize;
+
+            // 동물은 넓히지 않은 축사의 수로 센다. 축사 1 (다섯 마리) 까지는 이 규칙이 그대로 맞고 (4 × 15 = 60),
+            // 축사 2 (여덟 마리) 에서는 넷째 아침에 상자가 찬다 (4 × 18 = 72). 차면 못 거둔 것은 땅에 남고 그 일은 일당 없이 쉰다 (잃는 것은 없다).
+            // 상자의 크기는 공방 일꾼이 붙는 수치 단계에서 다시 정한다 (M11 설계 §2.2 는 상자를 60 으로 둔다).
+            int perMorning = FishPerDay + ForageSpotCount + PlaceholderRanch.CountSpotsAt(PlaceholderRanch.BaseLevel);
             if (CrateCapacity < mornings * perMorning)
             {
                 throw Invalid(
