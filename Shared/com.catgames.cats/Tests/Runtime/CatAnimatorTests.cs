@@ -150,6 +150,99 @@ namespace CatGames.Cats.Tests
         }
 
         [UnityTest]
+        public IEnumerator SetFacingLeft_SpriteFacingRight_FlipsOnlyWhenFacingLeft()
+        {
+            CatAnimator animator = CreateCat(CreatePoses("A"));
+            yield return null;
+
+            Assert.IsFalse(animator.IsFacingLeft, "처음에는 오른쪽을 본다");
+            Assert.IsFalse(animator.Renderer.flipX, "오른쪽을 보는 그림은 그대로 그린다");
+
+            animator.SetFacingLeft(true);
+            Assert.IsTrue(animator.IsFacingLeft);
+            Assert.IsTrue(animator.Renderer.flipX);
+        }
+
+        [UnityTest]
+        public IEnumerator SetFacingLeft_SpriteFacingLeft_FlipsWhenFacingRight()
+        {
+            CatPoseSet poses = CreatePoses("A");
+            poses.SetFacing(CatPose.Stand, CatFacing.Left);
+            CatAnimator animator = CreateCat(poses);
+            yield return null;
+
+            Assert.IsTrue(animator.Renderer.flipX, "왼쪽을 보는 선 자세 그림은 오른쪽을 볼 때 뒤집는다");
+            animator.SetFacingLeft(true);
+            Assert.IsFalse(animator.Renderer.flipX, "왼쪽을 볼 때는 그대로 그린다");
+        }
+
+        [UnityTest]
+        public IEnumerator SetState_PoseWithOtherFacing_KeepsLookingTheSameSide()
+        {
+            // 선 자세는 왼쪽, 걷기는 오른쪽을 보는 그림. 고양이가 보는 쪽은 자세가 바뀌어도 그대로여야 한다.
+            CatPoseSet poses = CreatePoses("A");
+            poses.SetFacing(CatPose.Stand, CatFacing.Left);
+            CatAnimator animator = CreateCat(poses);
+            yield return null;
+
+            animator.SetFacingLeft(false);
+            animator.SetState(CatAnimState.Walk);
+            Assert.IsFalse(animator.Renderer.flipX, "오른쪽으로 걸을 때 오른쪽을 보는 그림은 그대로다");
+            animator.SetState(CatAnimState.Idle);
+            Assert.IsTrue(animator.Renderer.flipX, "오른쪽을 보고 서면 왼쪽을 보는 선 그림을 뒤집는다");
+
+            animator.SetFacingLeft(true);
+            Assert.IsFalse(animator.Renderer.flipX);
+            animator.PlayOnce(CatAnimState.Happy);
+            Assert.IsTrue(animator.Renderer.flipX, "오른쪽을 보는 기쁨 그림을 왼쪽으로 뒤집는다");
+            animator.Tick(HappySeconds * 2f);
+            Assert.AreEqual(CatAnimState.Idle, animator.State);
+            Assert.IsFalse(animator.Renderer.flipX, "돌아온 선 자세도 왼쪽을 본다");
+        }
+
+        [UnityTest]
+        public IEnumerator SetPoses_OtherFacing_ReappliesFlip()
+        {
+            CatPoseSet second = CreatePoses("B");
+            second.SetFacing(CatPose.Stand, CatFacing.Left);
+            CatAnimator animator = CreateCat(CreatePoses("A"));
+            yield return null;
+
+            Assert.IsFalse(animator.Renderer.flipX);
+            animator.SetPoses(second);
+            Assert.IsTrue(animator.Renderer.flipX, "새 모음의 선 그림이 왼쪽을 보면 오른쪽을 볼 때 뒤집는다");
+            Assert.IsFalse(animator.IsFacingLeft, "털을 바꿔도 보는 쪽은 그대로다");
+        }
+
+        [UnityTest]
+        public IEnumerator SetFacingLeft_BeforeAwake_IsUsedWhenEnabled()
+        {
+            CatAnimator animator = CreateCat(CreatePoses("A"), CreateMotion(), false);
+            animator.SetFacingLeft(true);
+            animator.gameObject.SetActive(true);
+            yield return null;
+
+            Assert.IsTrue(animator.IsFacingLeft);
+            Assert.IsTrue(animator.Renderer.flipX);
+        }
+
+        [UnityTest]
+        public IEnumerator SetFacingLeft_DoesNotAllocate()
+        {
+            CatPoseSet poses = CreatePoses("A");
+            poses.SetFacing(CatPose.Stand, CatFacing.Left);
+            CatAnimator animator = CreateCat(poses);
+            yield return null;
+
+            animator.SetFacingLeft(true);
+            Assert.That(() =>
+            {
+                animator.SetFacingLeft(false);
+                animator.SetFacingLeft(true);
+            }, Is.Not.AllocatingGCMemory());
+        }
+
+        [UnityTest]
         public IEnumerator Disable_MidHop_LeavesChildAtRest()
         {
             CatAnimator animator = CreateCat(CreatePoses("A"));

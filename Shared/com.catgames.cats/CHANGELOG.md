@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.5.0] - 2026-12-14
+- 자세 그림마다 원래 보는 옆쪽: `CatFacing`, `CatPoseSet.GetFacing` (정하지 않으면 오른쪽). `CatAnimator.SetFacingLeft`·`IsFacingLeft` 가 고양이가 볼 쪽을 받아 자세 그림의 쪽과 견주어 뒤집는다 (자세·털이 바뀌어도 보는 쪽은 그대로)
+
 ## [0.4.0] - 2026-12-14
 - `CatPoseSet.Face`: 선 자세 그림에서 머리를 감싸는 사각형(그림에 대한 비율). 동그란 얼굴 그림(지도의 얼굴 등)을 자를 때 쓴다. 정하지 않았으면 그림 전체
 

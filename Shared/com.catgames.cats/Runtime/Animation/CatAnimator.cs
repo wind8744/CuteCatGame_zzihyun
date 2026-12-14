@@ -8,6 +8,7 @@ namespace CatGames.Cats
     /// 고양이 한 마리를 표준 상태 열로 그린다: 상태의 자세 그림(CatPoseSet)을 SpriteRenderer 에 넣고 트윈(CatMotion)을 그 Transform 에 건다.
     /// 그림은 이 오브젝트의 자식이어야 한다. 트윈은 자식만 움직이므로 이 오브젝트의 자리(이동, 충돌, 정렬의 발바닥)는 그대로다.
     /// 상태는 쓰는 쪽(게임)이 정한다: SetState 는 되풀이하는 바탕 상태, PlayOnce 는 잠깐 그린 뒤 바탕으로 돌아가는 상태다.
+    /// 바라보는 좌우(SetFacingLeft)는 쓰는 쪽이 정하고, 자세 그림마다 원래 보는 쪽(CatPoseSet.GetFacing)과 견주어 그림을 뒤집는다 (SpriteRenderer.flipX).
     /// 매 프레임의 갱신(Update, Tick)은 할당하지 않는다. 그림의 쉬는 자세는 자리 0, 크기 1, 회전 0 이다.
     /// </summary>
     [DisallowMultipleComponent]
@@ -23,6 +24,7 @@ namespace CatGames.Cats
         private float _onceLeft;
         private float _onceLength;
         private bool _isReady;
+        private bool _isFacingLeft;
 
         /// <summary>지금 그리는 상태 (한 번만 그리는 중이면 그 상태).</summary>
         public CatAnimState State => _state;
@@ -35,6 +37,9 @@ namespace CatGames.Cats
 
         /// <summary>지금 쓰는 자세 그림 모음.</summary>
         public CatPoseSet Poses => _poses;
+
+        /// <summary>고양이가 왼쪽을 보면 true. 그림이 뒤집혔는지(flipX)가 아니라 고양이가 보는 쪽이다.</summary>
+        public bool IsFacingLeft => _isFacingLeft;
 
         /// <summary>그림을 그리는 SpriteRenderer (트윈이 걸리는 자식).</summary>
         public SpriteRenderer Renderer => _renderer;
@@ -114,6 +119,19 @@ namespace CatGames.Cats
             }
         }
 
+        /// <summary>
+        /// 고양이가 볼 옆쪽을 정한다. 자세 그림마다 원래 보는 쪽이 달라, 그림을 뒤집을지는 지금 자세와 함께 정한다 (자세가 바뀌어도 보는 쪽은 그대로다).
+        /// Awake 전에 불러도 된다. 할당이 없다.
+        /// </summary>
+        public void SetFacingLeft(bool isFacingLeft)
+        {
+            _isFacingLeft = isFacingLeft;
+            if (_isReady)
+            {
+                ApplyFlip();
+            }
+        }
+
         /// <summary>시간을 deltaTime 초 흘리고 그림과 트윈을 갱신한다. Update 가 매 프레임 부르는 것과 같은 길이고 테스트가 시간을 넘길 때도 쓴다. 할당이 없다.</summary>
         public void Tick(float deltaTime)
         {
@@ -187,6 +205,14 @@ namespace CatGames.Cats
         private void ShowPose()
         {
             _renderer.sprite = _poses.GetSprite(_motion.Get(_state).Pose);
+            ApplyFlip();
+        }
+
+        // 그림이 원래 보는 쪽과 볼 쪽이 다르면 뒤집는다.
+        private void ApplyFlip()
+        {
+            bool spriteFacesLeft = _poses.GetFacing(_motion.Get(_state).Pose) == CatFacing.Left;
+            _renderer.flipX = _isFacingLeft != spriteFacesLeft;
         }
 
         private void ApplyFrame(CatTweenFrame frame)
