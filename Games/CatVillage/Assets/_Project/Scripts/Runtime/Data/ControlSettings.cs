@@ -31,6 +31,20 @@ namespace CatGames.CatVillage.Data
         [SerializeField, Range(0f, 0.5f)] private float _markPopDistance = 0.12f;
         [SerializeField, Min(0.01f)] private float _markPopSeconds = 0.18f;
         [SerializeField, Range(0f, 1f)] private float _cameraHudMargin = 0.35f;
+        [SerializeField, Range(0f, 0.5f)] private float _markPicturePadding = 0.14f;
+        [SerializeField, Range(0f, 0.4f)] private float _cameraTopBand = 0.14f;
+
+        [Header("Feedback (M10d R2)")]
+        [SerializeField, Range(0f, 30f)] private float _refuseTiltDegrees = 10f;
+        [SerializeField, Min(0.05f)] private float _refuseTiltSeconds = 0.32f;
+        [SerializeField, Range(0f, 0.3f)] private float _workBumpHeight = 0.06f;
+        [SerializeField, Min(0.05f)] private float _workBumpSeconds = 0.16f;
+        [SerializeField, Min(0.05f)] private float _workBitSeconds = 0.2f;
+        [SerializeField, Range(0f, 1f)] private float _workBitRise = 0.25f;
+        [SerializeField, Range(0f, 1f)] private float _stickHintAlpha = 0.5f;
+        [SerializeField, Min(0f)] private float _stickHintBounceDistance = 36f;
+        [SerializeField, Min(0.05f)] private float _stickHintBounceSeconds = 0.35f;
+        [SerializeField, Min(0f)] private float _stickHintInset = 70f;
 
         /// <summary>조이스틱을 댈 수 있는 구역의 너비 (화면 너비에 대한 비율, 왼쪽부터).</summary>
         public float StickZoneWidth => _stickZoneWidth;
@@ -99,5 +113,41 @@ namespace CatGames.CatVillage.Data
         /// 뭉치의 왼변보다 이만큼 왼쪽부터 그렇게 한다. 0 이면 중심이 뭉치의 가장자리에 걸쳐도 된다.
         /// </summary>
         public float CameraHudMargin => _cameraHudMargin;
+
+        /// <summary>그림이 있는 고양이 대상(주민, 애완동물, 목장 동물)의 꺾쇠가 실루엣의 경계에서 바깥으로 떨어진 거리 (칸). 꺾쇠의 팔이 귀·꼬리에 닿지 않게 칸보다 넉넉하다.</summary>
+        public float MarkPicturePadding => _markPicturePadding;
+
+        /// <summary>화면 위 HUD 띠(시계·재화 줄)의 높이 (화면 높이에 대한 비율). 대상 꺾쇠가 이 띠에 들어가면 카메라가 지역 위 가장자리를 넘어서라도 올라간다.</summary>
+        public float CameraTopBand => _cameraTopBand;
+
+        /// <summary>동작 버튼을 눌렀는데 할 일이 없거나 거절됐을 때 고양이가 갸웃하는 기울기 (도).</summary>
+        public float RefuseTiltDegrees => _refuseTiltDegrees;
+
+        /// <summary>갸웃 한 번의 시간 (초).</summary>
+        public float RefuseTiltSeconds => _refuseTiltSeconds;
+
+        /// <summary>밭일 한 칸마다 고양이가 통 튀는 높이 (칸). 걷기는 끊지 않는다.</summary>
+        public float WorkBumpHeight => _workBumpHeight;
+
+        /// <summary>통 튐 한 번의 시간 (초).</summary>
+        public float WorkBumpSeconds => _workBumpSeconds;
+
+        /// <summary>밭일 한 칸마다 튀는 흙·물 조각이 보이는 시간 (초).</summary>
+        public float WorkBitSeconds => _workBitSeconds;
+
+        /// <summary>흙·물 조각이 그동안 떠오르는 높이 (칸).</summary>
+        public float WorkBitRise => _workBitRise;
+
+        /// <summary>처음 걷기 전에 조이스틱의 쉬는 자리에 보이는 흐린 원판의 비침.</summary>
+        public float StickHintAlpha => _stickHintAlpha;
+
+        /// <summary>빈 월드를 누르면 쉬는 자리의 원판이 한 번 튀는 높이 (캔버스 단위).</summary>
+        public float StickHintBounceDistance => _stickHintBounceDistance;
+
+        /// <summary>원판이 한 번 튀는 시간 (초, 실제 시간).</summary>
+        public float StickHintBounceSeconds => _stickHintBounceSeconds;
+
+        /// <summary>쉬는 자리 원판의 가장자리가 조이스틱 구역의 아래·바깥 모서리(Safe Area 안)에서 떨어진 거리 (캔버스 단위).</summary>
+        public float StickHintInset => _stickHintInset;
     }
 }

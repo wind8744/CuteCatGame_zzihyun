@@ -1,0 +1,194 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
+using CatGames.CatVillage.Core;
+using CatGames.CatVillage.Data;
+using CatGames.Core;
+using CatGames.Core.Events;
+
+namespace CatGames.CatVillage.UI
+{
+    /// <summary>
+    /// 첫 만남의 조이스틱 안내 (M10d R2): 처음 한 번 걸을 때까지 조이스틱 구역의 쉬는 자리(아래 바깥 모서리, Safe Area 안)에 흐린 원판과 발바닥을 보인다.
+    /// 그동안 조이스틱 구역 밖의 빈 월드(어느 UI 도 받지 않는 자리)를 누르면 그 원판이 한 번 튀어 "여기를 대고 끌어라"를 알린다.
+    /// 걷기(Move 액션이 0 이 아님: 화면 조이스틱, 키보드, 게임패드)가 한 번 되면 이 판에서는 다시 보이지 않는다. 저장하지 않는다 (판마다 첫 걸음 전 잠깐이다).
+    /// 조이스틱을 쥔 동안(진짜 원판이 보임)과 조작이 잠긴 동안(창·대사·지도)은 숨는다. 게임플레이를 모른다: 입력 액션과 버스만 본다.
+    /// 누름은 IA_Gameplay 의 Tap(PassThrough) 사본으로 받는다 (월드를 덮는 누름 판을 더하지 않는다). 빈 자리인지 묻는 레이캐스트는 누른 순간에만 하고 목록을 다시 쓴다.
+    /// </summary>
+    public sealed class StickRestHint : MonoBehaviour
+    {
+        [SerializeField] private ControlSettings _settings;
+        [SerializeField] private FloatingStick _stick;
+        [SerializeField] private InputActionReference _moveAction;
+        [SerializeField] private InputActionReference _pressAction;
+        [Tooltip("The faint disc and paw. Its anchored position is the rest spot inside the stick zone.")]
+        [SerializeField] private RectTransform _disc;
+        [SerializeField] private CanvasGroup _group;
+
+        private EventBus _bus;
+        private InputAction _move;
+        private InputAction _press;
+        private RectTransform _zone;
+        private SafeAreaFitter _safeArea;
+        private Canvas _canvas;
+        private PointerEventData _pointer;
+        private List<RaycastResult> _hits;
+        private bool _isDismissed;
+        private bool _isLocked;
+        private float _bounceStart = float.NegativeInfinity;
+
+        /// <summary>안내 원판이 보이면 true.</summary>
+        public bool IsShown => _group.alpha > 0f;
+
+        /// <summary>한 번 걸어 이 판에서는 다시 보이지 않으면 true.</summary>
+        public bool IsDismissed => _isDismissed;
+
+        /// <summary>빈 월드를 눌러 원판이 튄 횟수 (시험이 본다).</summary>
+        public int BounceCount { get; private set; }
+
+        /// <summary>원판의 쉬는 자리 (조이스틱 구역의 로컬, 튐을 뺀 것).</summary>
+        public Vector2 RestPosition { get; private set; }
+
+        private void Awake()
+        {
+            _bus = Services.Get<EventBus>();
+            _zone = (RectTransform)_stick.transform;
+            _safeArea = GetComponentInParent<SafeAreaFitter>();
+            _canvas = GetComponentInParent<Canvas>().rootCanvas;
+            _move = _moveAction.action.Clone();
+            _press = _pressAction.action.Clone();
+            _hits = new List<RaycastResult>();
+        }
+
+        private void OnEnable()
+        {
+            _press.performed += OnPressPerformed;
+            _press.Enable();
+            _move.Enable();
+            _bus.Subscribe<ControlsLockChanged>(OnControlsLockChanged);
+        }
+
+        private void OnDisable()
+        {
+            _press.performed -= OnPressPerformed;
+            _press.Disable();
+            _move.Disable();
+            _bus.Unsubscribe<ControlsLockChanged>(OnControlsLockChanged);
+        }
+
+        private void OnDestroy()
+        {
+            _move.Dispose();
+            _press.Dispose();
+        }
+
+        private void LateUpdate()
+        {
+            if (!_isDismissed && _move.ReadValue<Vector2>().sqrMagnitude > 0f)
+            {
+                _isDismissed = true;
+            }
+
+            bool isShown = !_isDismissed && !_isLocked && !_stick.IsHeld;
+            _group.alpha = isShown ? _settings.StickHintAlpha : 0f;
+            if (!isShown)
+            {
+                return;
+            }
+
+            RestPosition = RestSpot();
+            float progress = (Time.unscaledTime - _bounceStart) / _settings.StickHintBounceSeconds;
+            float bounce = progress >= 0f && progress < 1f ? Mathf.Sin(progress * Mathf.PI) * _settings.StickHintBounceDistance : 0f;
+            _disc.anchoredPosition = RestPosition + Vector2.up * bounce;
+        }
+
+        /// <summary>원판을 한 번 튀게 한다 (빈 월드를 누른 것과 같다). 숨어 있으면 아무 일도 없다.</summary>
+        public void Bounce()
+        {
+            if (_isDismissed || _isLocked)
+            {
+                return;
+            }
+
+            _bounceStart = Time.unscaledTime;
+            BounceCount++;
+        }
+
+        // 쉬는 자리: 구역의 아래 바깥 모서리(구역이 화면 왼쪽이면 왼쪽 아래, 좌우 반전이면 오른쪽 아래)에서 Safe Area 여백 + StickHintInset + 반지름 안쪽.
+        private Vector2 RestSpot()
+        {
+            Rect zone = _zone.rect;
+            Vector4 insets = _safeArea != null ? _safeArea.AppliedInsets : Vector4.zero;
+            float radius = _settings.StickRadius;
+            bool isLeft = _zone.anchorMin.x < 0.5f;
+            float edge = (isLeft ? insets.x : insets.z) + _settings.StickHintInset + radius;
+            float x = isLeft ? edge : zone.width - edge;
+            float y = insets.y + _settings.StickHintInset + radius;
+            return new Vector2(x, y);
+        }
+
+        // 누른 순간: 안내가 보이는 동안 조이스틱 구역 밖이고 어느 UI 도 받지 않는 자리면 원판이 튄다.
+        private void OnPressPerformed(InputAction.CallbackContext context)
+        {
+            if (_isDismissed || _isLocked || !TryGetPressPosition(context, out Vector2 screenPosition))
+            {
+                return;
+            }
+
+            Camera eventCamera = _canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : _canvas.worldCamera;
+            if (RectTransformUtility.RectangleContainsScreenPoint(_zone, screenPosition, eventCamera) || IsOverUi(screenPosition))
+            {
+                return;
+            }
+
+            Bounce();
+        }
+
+        private bool IsOverUi(Vector2 screenPosition)
+        {
+            EventSystem eventSystem = EventSystem.current;
+            if (eventSystem == null)
+            {
+                return false;
+            }
+
+            _pointer ??= new PointerEventData(eventSystem);
+            _pointer.position = screenPosition;
+            _hits.Clear();
+            eventSystem.RaycastAll(_pointer, _hits);
+            bool isOver = _hits.Count > 0;
+            _hits.Clear();
+            return isOver;
+        }
+
+        private static bool TryGetPressPosition(InputAction.CallbackContext context, out Vector2 screenPosition)
+        {
+            screenPosition = default;
+            if (context.control.parent is TouchControl touch)
+            {
+                if (touch.phase.ReadValue() != UnityEngine.InputSystem.TouchPhase.Began)
+                {
+                    return false;
+                }
+
+                screenPosition = touch.position.ReadValue();
+                return true;
+            }
+
+            if (context.control.device is Pointer pointer && context.ReadValueAsButton())
+            {
+                screenPosition = pointer.position.ReadValue();
+                return true;
+            }
+
+            return false;
+        }
+
+        private void OnControlsLockChanged(ControlsLockChanged changed)
+        {
+            _isLocked = changed.IsLocked;
+        }
+    }
+}

@@ -8,7 +8,7 @@ namespace CatGames.CatVillage.Editor
     /// <summary>
     /// 동작 버튼의 아이콘 (M10d S2, 설계 2.6 의 첫 판 열한 가지 + 입질 당기기). 할 일의 그림을 코드로 그려 한 장(ATL_ActionIcons.png)에 붙인다.
     /// 추상 기호(A/X)는 쓰지 않는다. 겉선은 HUD 의 갈색 테와 같고 속은 파스텔이다. 같은 스타일이면 같은 바이트다 (두 번 돌려도 같다).
-    /// 그림 하나가 여러 종류를 맡는다 (KindIcon 의 표). 할 일이 없을 때(None)는 발바닥을 버튼이 흐리게 칠한다.
+    /// 그림 하나가 여러 종류를 맡는다 (KindIcon 의 표). 할 일이 없을 때(None)는 따뜻한 베이지 발바닥이고, 열기(시설)는 문, 출하는 상자와 화살표다 (M10d R2).
     /// </summary>
     internal static partial class UiKit
     {
@@ -26,6 +26,9 @@ namespace CatGames.CatVillage.Editor
         internal const string ActionHeart = "SPR_Action_Heart";
         internal const string ActionBite = "SPR_Action_Bite";
         internal const string ActionArrows = "SPR_Action_Arrows";
+        internal const string ActionPawEmpty = "SPR_Action_PawEmpty";
+        internal const string ActionShip = "SPR_Action_Ship";
+        internal const string ActionDoor = "SPR_Action_Door";
 
         /// <summary>아이콘 그림의 한 변 (px). 버튼에서 줄여 쓴다 (가장 큰 폰 3배 화면에서도 늘리지 않는 크기).</summary>
         internal const int ActionIconSize = 120;
@@ -33,13 +36,24 @@ namespace CatGames.CatVillage.Editor
         // 겉선의 굵기 (px).
         private const float IconOutline = 6f;
 
+        // 초승달을 이루는 동그라미들: 원호 위의 수, 원호의 시작·끝 각(도, 왼쪽으로 열린 C 를 오른쪽으로 돌린 모양), 끝과 가운데의 반지름 (px).
+        private const int MoonSamples = 64;
+        private const float MoonStartDegrees = 60f;
+        private const float MoonEndDegrees = 290f;
+        private const float MoonTipRadius = 6f;
+        private const float MoonMiddleRadius = 21f;
+
         // 파스텔 속 색들.
         private static readonly Color32 s_bubble = new Color32(255, 252, 244, 255);
         private static readonly Color32 s_wood = new Color32(214, 160, 104, 255);
         private static readonly Color32 s_metal = new Color32(176, 192, 204, 255);
         private static readonly Color32 s_leaf = new Color32(140, 204, 120, 255);
         private static readonly Color32 s_soil = new Color32(196, 146, 104, 255);
-        private static readonly Color32 s_waterCan = new Color32(150, 202, 240, 255);
+        private static readonly Color32 s_waterCan = new Color32(104, 196, 206, 255);
+        private static readonly Color32 s_waterDrop = new Color32(170, 224, 244, 255);
+
+        // 할 일이 없을 때의 발바닥: 따뜻한 베이지 (회색으로 보이지 않게, M10d R2).
+        private static readonly Color32 s_pawEmpty = new Color32(226, 204, 172, 255);
         private static readonly Color32 s_wicker = new Color32(236, 190, 124, 255);
         private static readonly Color32 s_fruit = new Color32(240, 124, 112, 255);
         private static readonly Color32 s_bobberRed = new Color32(238, 112, 112, 255);
@@ -77,6 +91,12 @@ namespace CatGames.CatVillage.Editor
                     return ActionRodBite;
                 case ActionKind.Eat:
                     return ActionBite;
+                case ActionKind.Ship:
+                    return ActionShip;
+                case ActionKind.Open:
+                    return ActionDoor;
+                case ActionKind.None:
+                    return ActionPawEmpty;
                 case ActionKind.Place:
                 case ActionKind.Take:
                     return ActionArrows;
@@ -105,6 +125,9 @@ namespace CatGames.CatVillage.Editor
                 Icon(ActionHeart, p => HeartIcon(p, line)),
                 Icon(ActionBite, p => BiteIcon(p, line)),
                 Icon(ActionArrows, p => ArrowsIcon(p, line)),
+                Icon(ActionPawEmpty, p => PawIcon(p, s_pawEmpty)),
+                Icon(ActionShip, p => ShipIcon(p, line)),
+                Icon(ActionDoor, p => DoorIcon(p, line)),
             };
             BuildSheet(ActionSheetPath, pieces);
         }
@@ -142,8 +165,8 @@ namespace CatGames.CatVillage.Editor
         {
             // 둥근 말풍선과 왼쪽 아래 꼬리, 속의 점 셋.
             float bubble = RoundedBoxDistance(p - new Vector2(60f, 68f), new Vector2(48f, 34f), 18f);
-            float tail = Triangle(p, new Vector2(26f, 14f), new Vector2(58f, 40f), new Vector2(34f, 44f));
-            Color32 color = Layer(default, Mathf.Min(bubble, tail), s_bubble, line);
+            float tail = RoundTriangle(p, new Vector2(26f, 14f), new Vector2(58f, 40f), new Vector2(34f, 44f), 3f);
+            Color32 color = Layer(default, SmoothMin(bubble, tail, 6f), s_bubble, line);
             for (int i = 0; i < 3; i++)
             {
                 if (Vector2.Distance(p, new Vector2(38f + i * 22f, 68f)) <= 7f)
@@ -157,10 +180,18 @@ namespace CatGames.CatVillage.Editor
 
         private static Color32 HoeIcon(Vector2 p, Color32 line)
         {
-            // 나무 자루가 왼쪽 아래에서 오른쪽 위로, 끝에 쇠 날이 아래로 꺾인다.
-            Color32 color = Layer(default, Capsule(p, new Vector2(20f, 16f), new Vector2(74f, 96f), 10f), s_wood, line);
-            float blade = RoundedBoxDistance(Rotate(p - new Vector2(92f, 80f), -26.6f), new Vector2(15f, 24f), 6f);
-            return Layer(color, blade, s_metal, line);
+            // 가방의 호미 그림과 같은 실루엣 (M10d R2): 나무 자루가 왼쪽 아래에서 오른쪽 위로 뻗고, 자루 끝에서 쇠 날이 자루와 직각으로 오른쪽 아래로 붙는다.
+            // 날은 끝이 둥근 넓적한 판이라 칼날로 읽히지 않는다.
+            var foot = new Vector2(22f, 14f);
+            var top = new Vector2(70f, 98f);
+            Vector2 along = (top - foot).normalized;
+            var across = new Vector2(along.y, -along.x);
+            Color32 color = Layer(default, Capsule(p, foot, top, 9f), s_wood, line);
+            Vector2 bladeCenter = top + across * 22f - along * 8f;
+            float bladeDegrees = Mathf.Atan2(across.y, across.x) * Mathf.Rad2Deg;
+            float blade = RoundedBoxDistance(Rotate(p - bladeCenter, -bladeDegrees), new Vector2(24f, 15f), 8f);
+            color = Layer(color, blade, s_metal, line);
+            return Layer(color, Vector2.Distance(p, top) - 11f, s_wood, line);
         }
 
         private static Color32 SproutIcon(Vector2 p, Color32 line)
@@ -174,16 +205,18 @@ namespace CatGames.CatVillage.Editor
 
         private static Color32 WaterIcon(Vector2 p, Color32 line)
         {
-            // 손잡이 고리, 몸통, 오른쪽 위로 뻗은 주둥이, 떨어지는 물방울.
-            float handle = Mathf.Abs(Vector2.Distance(p, new Vector2(46f, 74f)) - 18f) - 8f;
-            Color32 color = p.y >= 66f ? Layer(default, handle, s_waterCan, line) : default;
-            float body = RoundedBoxDistance(p - new Vector2(50f, 48f), new Vector2(32f, 28f), 10f);
-            float spout = Capsule(p, new Vector2(74f, 56f), new Vector2(100f, 84f), 10f);
-            color = Layer(color, Mathf.Min(body, spout), s_waterCan, line);
-            float drop = Mathf.Min(
-                Vector2.Distance(p, new Vector2(108f, 62f)) - 9f,
-                Vector2.Distance(p, new Vector2(100f, 40f)) - 8f);
-            return Layer(color, drop, s_waterCan, line);
+            // 가방의 물뿌리개 그림과 같은 실루엣·색 계열 (M10d R2): 둥근 청록 몸통, 오른쪽의 손잡이 고리, 왼쪽 위로 길게 뻗은 주둥이와 끝의 꼭지, 떨어지는 방울 둘.
+            float handle = Mathf.Abs(Vector2.Distance(p, new Vector2(90f, 50f)) - 18f) - 7f;
+            Color32 color = p.x >= 84f ? Layer(default, handle, s_waterCan, line) : default;
+            float body = Vector2.Distance(p, new Vector2(68f, 44f)) - 30f;
+            float spout = Capsule(p, new Vector2(52f, 54f), new Vector2(20f, 90f), 7f);
+            color = Layer(color, SmoothMin(body, spout, 6f), s_waterCan, line);
+            float rose = Ellipse(p, new Vector2(17f, 94f), 13f, 9f, 40f);
+            color = Layer(color, rose, s_waterCan, line);
+            float lid = RoundedBoxDistance(p - new Vector2(68f, 76f), new Vector2(14f, 7f), 6f);
+            color = Layer(color, lid, s_waterCan, line);
+            float drops = Mathf.Min(Vector2.Distance(p, new Vector2(12f, 66f)) - 6f, Vector2.Distance(p, new Vector2(28f, 70f)) - 5f);
+            return Layer(color, drops, s_waterDrop, line);
         }
 
         private static Color32 BasketIcon(Vector2 p, Color32 line)
@@ -205,17 +238,18 @@ namespace CatGames.CatVillage.Editor
 
         private static Color32 RodIcon(Vector2 p, Color32 line, bool isBiting)
         {
-            // 왼쪽 아래에서 오른쪽 위로 뻗은 낚싯대와 감개. 입질이면 찌 대신 빨간 느낌표.
-            Color32 color = Layer(default, Capsule(p, new Vector2(16f, 16f), new Vector2(80f, 104f), 9f), s_wood, line);
+            // 왼쪽 아래에서 오른쪽 위로 뻗은 낚싯대와 감개. 입질이면 찌 대신 빨간 느낌표 (겉선 안에 속이 보이게 굵다).
+            Color32 color = Layer(default, Capsule(p, new Vector2(16f, 16f), new Vector2(76f, 104f), 9f), s_wood, line);
             color = Layer(color, Vector2.Distance(p, new Vector2(32f, 34f)) - 10f, s_metal, line);
             if (isBiting)
             {
-                float bar = Capsule(p, new Vector2(100f, 98f), new Vector2(100f, 58f), 8f);
-                float dot = Vector2.Distance(p, new Vector2(100f, 38f)) - 9f;
+                float bar = Capsule(p, new Vector2(100f, 100f), new Vector2(100f, 62f), 12f);
+                float dot = Vector2.Distance(p, new Vector2(100f, 32f)) - 12f;
                 return Layer(color, Mathf.Min(bar, dot), s_bobberRed, line);
             }
 
-            if (Capsule(p, new Vector2(80f, 104f), new Vector2(98f, 54f), 1.5f) <= 0f)
+            // 줄은 겉선색으로 3 px 넘게 (작은 버튼에서도 끊기지 않는다).
+            if (Capsule(p, new Vector2(76f, 104f), new Vector2(98f, 58f), 2f) <= 0f)
             {
                 return line;
             }
@@ -226,16 +260,28 @@ namespace CatGames.CatVillage.Editor
 
         private static Color32 MoonIcon(Vector2 p, Color32 line)
         {
-            // 초승달: 큰 동그라미에서 오른쪽 위의 동그라미를 뺀다. 작은 별 하나.
-            float moon = Mathf.Max(Vector2.Distance(p, new Vector2(56f, 58f)) - 44f, -(Vector2.Distance(p, new Vector2(84f, 78f)) - 36f));
+            // 초승달: 둥근 원호를 따라 늘어놓은 동그라미들의 합. 가운데가 굵고 두 끝이 둥글게 가늘어진다 (뾰족한 끝이 없다).
+            float moon = float.MaxValue;
+            var center = new Vector2(62f, 60f);
+            for (int i = 0; i <= MoonSamples; i++)
+            {
+                float u = i / (float)MoonSamples;
+                float angle = Mathf.Lerp(MoonStartDegrees, MoonEndDegrees, u) * Mathf.Deg2Rad;
+                var point = center + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * 30f;
+                float radius = Mathf.Lerp(MoonTipRadius, MoonMiddleRadius, Mathf.Sin(u * Mathf.PI));
+                moon = Mathf.Min(moon, Vector2.Distance(p, point) - radius);
+            }
+
             return Layer(default, moon, s_moon, line);
         }
 
         private static Color32 HeartIcon(Vector2 p, Color32 line)
         {
-            float lobes = Mathf.Min(Vector2.Distance(p, new Vector2(40f, 78f)) - 26f, Vector2.Distance(p, new Vector2(80f, 78f)) - 26f);
-            float point = Triangle(p, new Vector2(60f, 12f), new Vector2(104f, 78f), new Vector2(16f, 78f));
-            return Layer(default, Mathf.Min(lobes, point), s_heart, line);
+            // 두 동그라미와 둥근 끝의 아래 꼭지를 부드럽게 합친다 (골에 이음새 선이 생기지 않는다).
+            float lobes = SmoothMin(
+                Vector2.Distance(p, new Vector2(40f, 76f)) - 26f, Vector2.Distance(p, new Vector2(80f, 76f)) - 26f, 8f);
+            float point = RoundTriangle(p, new Vector2(60f, 14f), new Vector2(102f, 72f), new Vector2(18f, 72f), 6f);
+            return Layer(default, SmoothMin(lobes, point, 6f), s_heart, line);
         }
 
         private static Color32 BiteIcon(Vector2 p, Color32 line)
@@ -250,14 +296,47 @@ namespace CatGames.CatVillage.Editor
 
         private static Color32 ArrowsIcon(Vector2 p, Color32 line)
         {
-            // 왼쪽은 내려놓기(아래), 오른쪽은 거두기(위).
-            float down = Mathf.Min(
-                Capsule(p, new Vector2(38f, 104f), new Vector2(38f, 52f), 11f),
-                Triangle(p, new Vector2(38f, 14f), new Vector2(62f, 50f), new Vector2(14f, 50f)));
-            float up = Mathf.Min(
-                Capsule(p, new Vector2(82f, 16f), new Vector2(82f, 68f), 11f),
-                Triangle(p, new Vector2(82f, 106f), new Vector2(58f, 70f), new Vector2(106f, 70f)));
+            // 왼쪽은 내려놓기(아래), 오른쪽은 거두기(위). 화살촉 끝이 둥글다.
+            float down = SmoothMin(
+                Capsule(p, new Vector2(38f, 104f), new Vector2(38f, 48f), 11f),
+                RoundTriangle(p, new Vector2(38f, 14f), new Vector2(62f, 50f), new Vector2(14f, 50f), 5f), 3f);
+            float up = SmoothMin(
+                Capsule(p, new Vector2(82f, 16f), new Vector2(82f, 72f), 11f),
+                RoundTriangle(p, new Vector2(82f, 106f), new Vector2(58f, 70f), new Vector2(106f, 70f), 5f), 3f);
             return Layer(default, Mathf.Min(down, up), s_mint, line);
+        }
+
+        private static Color32 ShipIcon(Vector2 p, Color32 line)
+        {
+            // 출하: 나무 상자에 위에서 들어가는 화살표 (M10d R2, 출하 전용). 상자는 뚜껑 선과 판자 선 하나.
+            float box = RoundedBoxDistance(p - new Vector2(60f, 34f), new Vector2(46f, 28f), 10f);
+            Color32 color = Layer(default, box, s_wicker, line);
+            if (box <= -IconOutline && (Mathf.Abs(p.y - 46f) <= IconOutline * 0.5f || Mathf.Abs(p.x - 60f) <= IconOutline * 0.5f && p.y < 46f))
+            {
+                color = line;
+            }
+
+            float arrow = SmoothMin(
+                Capsule(p, new Vector2(60f, 112f), new Vector2(60f, 80f), 10f),
+                RoundTriangle(p, new Vector2(60f, 52f), new Vector2(84f, 84f), new Vector2(36f, 84f), 5f), 3f);
+            return Layer(color, arrow, s_mint, line);
+        }
+
+        private static Color32 DoorIcon(Vector2 p, Color32 line)
+        {
+            // 열기(시설): 위가 둥근 나무 문과 손잡이, 문턱. 할 일이 없을 때의 발바닥과 모양이 다르다 (M10d R2).
+            float lower = RoundedBoxDistance(p - new Vector2(60f, 46f), new Vector2(32f, 40f), 6f);
+            float arch = Vector2.Distance(p, new Vector2(60f, 78f)) - 32f;
+            float door = Mathf.Min(lower, Mathf.Max(arch, 78f - p.y));
+            Color32 color = Layer(default, door, s_wood, line);
+            float panel = RoundedBoxDistance(p - new Vector2(60f, 66f), new Vector2(18f, 22f), 8f);
+            if (Mathf.Abs(panel) <= IconOutline * 0.4f)
+            {
+                color = line;
+            }
+
+            color = Layer(color, Vector2.Distance(p, new Vector2(80f, 46f)) - 7f, s_metal, line);
+            return Layer(color, RoundedBoxDistance(p - new Vector2(60f, 8f), new Vector2(42f, 6f), 5f), s_soil, line);
         }
 
         // ---- 거리 함수 (안이 음수)
@@ -273,6 +352,27 @@ namespace CatGames.CatVillage.Editor
             return distance > -IconOutline ? line : fill;
         }
 
+        // 두 거리의 부드러운 합 (k 픽셀에 걸쳐 섞는다). 두 모양이 만나는 골에 겉선이 남지 않는다.
+        private static float SmoothMin(float a, float b, float k)
+        {
+            float h = Mathf.Clamp01(0.5f + 0.5f * (b - a) / k);
+            return Mathf.Lerp(b, a, h) - k * h * (1f - h);
+        }
+
+        // 꼭짓점이 둥근 삼각형 (반지름 radius): 무게중심 쪽으로 radius 만큼 줄인 삼각형까지의 정확한 거리에서 radius 를 뺀다.
+        private static float RoundTriangle(Vector2 p, Vector2 a, Vector2 b, Vector2 c, float radius)
+        {
+            Vector2 centroid = (a + b + c) / 3f;
+            a += (centroid - a).normalized * radius * 2f;
+            b += (centroid - b).normalized * radius * 2f;
+            c += (centroid - c).normalized * radius * 2f;
+            float inside = Mathf.Min(Mathf.Min(EdgeDistance(p, a, b), EdgeDistance(p, b, c)), EdgeDistance(p, c, a));
+            float distance = inside >= 0f
+                ? -inside
+                : Mathf.Min(Mathf.Min(SegmentDistance(p, a, b), SegmentDistance(p, b, c)), SegmentDistance(p, c, a));
+            return distance - radius;
+        }
+
         private static float Capsule(Vector2 p, Vector2 a, Vector2 b, float radius)
         {
             return SegmentDistance(p, a, b) - radius;
@@ -284,12 +384,6 @@ namespace CatGames.CatVillage.Editor
             Vector2 q = Rotate(p - center, -degrees);
             float k = Mathf.Sqrt(q.x * q.x / (radiusX * radiusX) + q.y * q.y / (radiusY * radiusY));
             return (k - 1f) * Mathf.Min(radiusX, radiusY);
-        }
-
-        // 반시계 방향 세 꼭짓점의 삼각형까지의 거리 (안은 정확, 밖은 대략).
-        private static float Triangle(Vector2 p, Vector2 a, Vector2 b, Vector2 c)
-        {
-            return -Mathf.Min(Mathf.Min(EdgeDistance(p, a, b), EdgeDistance(p, b, c)), EdgeDistance(p, c, a));
         }
 
         private static Vector2 Rotate(Vector2 v, float degrees)

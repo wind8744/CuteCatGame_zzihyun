@@ -70,8 +70,8 @@ namespace CatGames.CatVillage.Tests
         private const string JuaFontName = "FNT_Jua_SDF";
 
         // 저장된 설정 섹션과 게임 저장의 모양.
-        private const string KoreanSettingsJson = "{\"_language\":\"ko\"}";
-        private const string EnglishSettingsJson = "{\"_language\":\"en\"}";
+        private const string KoreanSettingsJson = "{\"_language\":\"ko\",\"_leftHanded\":false}";
+        private const string EnglishSettingsJson = "{\"_language\":\"en\",\"_leftHanded\":false}";
         private const string SectionIdPrefix = "\"_id\":\"";
         private const string SettingsSectionIdText = "\"_id\":\"settings\"";
         private const int GameSectionCount = 17;

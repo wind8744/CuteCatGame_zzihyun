@@ -32,12 +32,14 @@ namespace CatGames.CatVillage.Tests
         private const string HomeRegionId = "Home";
         private const string IconChildName = "Icon";
         private const string CatnipSeedsItemId = "CatnipSeeds";
-        private const string PawSpriteName = "SPR_Action_Paw";
+        private const string EmptyPawSpriteName = "SPR_Action_PawEmpty";
+        private const string DiscChildName = "Picture";
         private const string HoeSpriteName = "SPR_Action_Hoe";
         private const int BaseLevel = 0;
         private const int ExpandedLevel = 1;
         private const int RanchDay = 2;
-        private const float DimAlphaAtMost = 0.5f;
+        private const float DimDiscAlphaBelow = 0.95f;
+        private const float PicturePaddingAtLeast = 0.1f;
         private const float AreaTolerance = 0.0001f;
 
         // 무작위 걷기: 프레임 수, 한 프레임의 고정 시간(배치 모드는 초당 수천 프레임이라 걷기가 보이게 고정한다), 누를 확률, 한 방향을 미는 프레임.
@@ -591,8 +593,11 @@ namespace CatGames.CatVillage.Tests
 
             yield return FaceAndRefresh(_emptyRoad, Vector2Int.down);
             Assert.AreEqual(ActionKind.None, button.ShownKind);
-            Assert.AreEqual(PawSpriteName, icon.sprite.name, "할 일이 없으면 발바닥");
-            Assert.LessOrEqual(icon.color.a, DimAlphaAtMost, "할 일이 없으면 흐리다");
+            // M10d R2: 빈 발바닥은 따뜻한 베이지로 그린 그림이고 (흰 원판 위에서 사라지지 않게 그림은 또렷하다), 원판이 조금 비친다.
+            Assert.AreEqual(EmptyPawSpriteName, icon.sprite.name, "할 일이 없으면 빈 발바닥");
+            Assert.AreEqual(1f, icon.color.a, AreaTolerance, "빈 발바닥 그림은 또렷하다");
+            Image disc = button.transform.Find(DiscChildName).GetComponent<Image>();
+            Assert.Less(disc.color.a, DimDiscAlphaBelow, "할 일이 없으면 원판이 조금 비친다");
             Assert.IsTrue(button.gameObject.activeInHierarchy, "할 일이 없어도 숨지 않는다");
         }
 
@@ -611,6 +616,21 @@ namespace CatGames.CatVillage.Tests
             yield return null;
             Assert.IsTrue(mark.IsVisible, "주민에게 표시가 없다");
             AssertArea(region.TargetArea(resident), mark.Area, "주민의 그림");
+
+            // M10d R2: 고양이 대상은 실루엣보다 넉넉히 바깥이고, 꺾쇠는 고양이(캐릭터 층) 뒤에 그린다.
+            Rect outline = mark.Outline;
+            Rect picture = mark.Area;
+            Assert.GreaterOrEqual(picture.xMin - outline.xMin, PicturePaddingAtLeast, "꺾쇠가 주민의 왼변에 붙었다");
+            Assert.GreaterOrEqual(outline.xMax - picture.xMax, PicturePaddingAtLeast, "꺾쇠가 주민의 오른변에 붙었다");
+            Assert.GreaterOrEqual(outline.yMax - picture.yMax, PicturePaddingAtLeast, "꺾쇠가 주민의 머리에 붙었다");
+            int residentOrder = resident.GetComponentInChildren<SpriteRenderer>().sortingOrder;
+            SpriteRenderer[] corners = mark.GetComponentsInChildren<SpriteRenderer>(true);
+            Assert.IsNotEmpty(corners, "꺾쇠 그림이 없다");
+            for (int i = 0; i < corners.Length; i++)
+            {
+                Assert.Less(corners[i].sortingOrder, residentOrder, "꺾쇠가 주민 앞에 그려진다");
+                Assert.Less(corners[i].sortingOrder, Player.GetComponentInChildren<SpriteRenderer>().sortingOrder, "꺾쇠가 플레이어 앞에 그려진다");
+            }
             Rect cell = region.CellArea(_belowShop);
             Assert.IsFalse(
                 Mathf.Abs(mark.Area.yMax - cell.yMax) < AreaTolerance && Mathf.Abs(mark.Area.xMin - cell.xMin) < AreaTolerance,

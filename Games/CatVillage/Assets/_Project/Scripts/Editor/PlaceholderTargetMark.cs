@@ -35,8 +35,9 @@ namespace CatGames.CatVillage.Editor
         private const float ArmEnd = 34f;
         private const int Supersample = 4;
 
-        // 고양이·애완동물의 표시(11) 위. 서 있는 그림의 머리를 감싸도 가리지 않는다.
-        private const int MarkSortingOrder = 12;
+        // 바닥 층: 흙(2)·작물(3)·바닥 장식(4) 위, 서 있는 것(고양이·주민·좌판, 9) 아래 (M10d R2). 고양이가 선 칸이나 그 옆 칸을 골라도
+        // 꺾쇠가 고양이의 얼굴을 덮지 않고, 주민·시설의 꺾쇠는 그림 뒤에 깔려 실루엣을 자르지 않는다.
+        internal const int MarkSortingOrder = PaintedArtRules.CharacterSortingOrder - 1;
 
         // 크림 속과 갈색 겉선 (UI 키트의 크림·테와 같은 계열).
         private static readonly Color32 s_fill = new Color32(255, 247, 226, 255);

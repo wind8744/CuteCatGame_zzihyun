@@ -6,7 +6,7 @@ using CatGames.Core.Save;
 namespace CatGames.CatVillage.Core
 {
     /// <summary>
-    /// 기기 설정 (지금은 고른 언어 하나). 게임 저장과 다른 파일에 둔다: 타이틀 화면이 세이브를 읽기 전에 필요하고,
+    /// 기기 설정: 고른 언어와 좌우 반전 (왼손 조작, M10d R2. 조이스틱 구역과 조작 뭉치를 좌우로 바꾼다). 게임 저장과 다른 파일에 둔다: 타이틀 화면이 세이브를 읽기 전에 필요하고,
     /// 새 게임을 시작해도 남아야 하고, 설정만 있는 파일이 Continue 를 켜면 안 된다.
     /// 고르기 전에는 저장하지 않는다 (그때까지는 매번 기기 언어를 따른다).
     /// </summary>
@@ -15,12 +15,13 @@ namespace CatGames.CatVillage.Core
         /// <summary>저장 파일 안의 섹션 id.</summary>
         public const string SectionId = "settings";
 
-        /// <summary>섹션 형식의 지금 버전.</summary>
-        public const int Version = 1;
+        /// <summary>섹션 형식의 지금 버전. 2 에서 좌우 반전이 더해졌다 (1 의 섹션은 오른손 조작으로 읽는다).</summary>
+        public const int Version = 2;
 
         private readonly SaveSystem _store;
 
         private string _languageCode;
+        private bool _isLeftHanded;
 
         /// <summary>store 에 자신을 등록한다. 등록이 저장된 값을 복원한다. store 가 null 이면 ArgumentNullException.</summary>
         public DeviceSettings(SaveSystem store)
@@ -35,6 +36,9 @@ namespace CatGames.CatVillage.Core
 
         /// <summary>Locale 의 코드 ("ko", "en"). 고른 적이 없으면 null.</summary>
         public string LanguageCode => _languageCode;
+
+        /// <summary>왼손 조작(조이스틱 오른쪽, 조작 뭉치 왼쪽)이면 true. 기본은 오른손 조작이다.</summary>
+        public bool IsLeftHanded => _isLeftHanded;
 
         /// <summary>저장 파일의 전체 경로. 파일 없이 메모리에만 있으면 null.</summary>
         public string FilePath => _store?.FilePath;
@@ -63,10 +67,17 @@ namespace CatGames.CatVillage.Core
             _store?.Save();
         }
 
+        /// <summary>좌우 반전을 정하고 곧바로 저장한다. 같은 값이어도 저장한다.</summary>
+        public void SetLeftHanded(bool isLeftHanded)
+        {
+            _isLeftHanded = isLeftHanded;
+            _store?.Save();
+        }
+
         /// <summary>현재 상태를 JSON 으로 돌려준다 (ISaveable). 고른 적이 없으면 빈 글자를 담는다.</summary>
         public string CaptureState()
         {
-            return JsonUtility.ToJson(new Data(_languageCode ?? string.Empty));
+            return JsonUtility.ToJson(new Data(_languageCode ?? string.Empty, _isLeftHanded));
         }
 
         /// <summary>
@@ -77,6 +88,7 @@ namespace CatGames.CatVillage.Core
         public void RestoreState(int version, string json)
         {
             _languageCode = null;
+            _isLeftHanded = false;
             Data data;
             try
             {
@@ -89,27 +101,39 @@ namespace CatGames.CatVillage.Core
                 return;
             }
 
-            if (data != null && !string.IsNullOrEmpty(data.Language))
+            if (data == null)
+            {
+                return;
+            }
+
+            if (!string.IsNullOrEmpty(data.Language))
             {
                 _languageCode = data.Language;
             }
+
+            // 버전 1 에는 이 값이 없다 (JsonUtility 가 기본값 false 로 둔다).
+            _isLeftHanded = version >= 2 && data.LeftHanded;
         }
 
         [Serializable]
         private sealed class Data
         {
             [SerializeField] private string _language;
+            [SerializeField] private bool _leftHanded;
 
             public Data()
             {
             }
 
-            public Data(string language)
+            public Data(string language, bool leftHanded)
             {
                 _language = language;
+                _leftHanded = leftHanded;
             }
 
             public string Language => _language;
+
+            public bool LeftHanded => _leftHanded;
         }
     }
 }

@@ -185,6 +185,12 @@ namespace CatGames.CatVillage.Gameplay
                 PaintPlot(region, plot);
             }
 
+            // 손이 닿은 칸의 작은 반응 (M10d R2). 거둔 칸은 흙이 사라졌을 수 있어 그 뒤에 알린다.
+            if (changed)
+            {
+                _bus.Publish(new FieldWorked(KindOf(action), region.CellToWorld(cell)));
+            }
+
             return changed;
         }
 
@@ -371,6 +377,21 @@ namespace CatGames.CatVillage.Gameplay
         private void OnRegionEntered(RegionEntered message)
         {
             PaintCurrentRegion();
+        }
+
+        private static ActionKind KindOf(FarmAction action)
+        {
+            switch (action)
+            {
+                case FarmAction.Till:
+                    return ActionKind.Till;
+                case FarmAction.Plant:
+                    return ActionKind.Plant;
+                case FarmAction.Water:
+                    return ActionKind.Water;
+                default:
+                    return ActionKind.Harvest;
+            }
         }
     }
 }

@@ -60,6 +60,9 @@ namespace CatGames.CatVillage.Tests
         private const float TurnTolerance = 0.05f;
         private const int MaxLegFrames = 600;
 
+        // 키보드 설정 변경을 흉내 내는 간격 (프레임).
+        private const int ConfigChangeEveryFrames = 5;
+
         [TearDown]
         public void TearDownFrameTime()
         {
@@ -71,8 +74,13 @@ namespace CatGames.CatVillage.Tests
         {
             yield return LoadRow(PlayModeTestHelpers.StarterInventoryJson(Inventory.NoSelection), null);
             Assert.AreEqual(ActionKind.Till, Player.Offer.Kind, "전제: 앞 흙은 갈기");
+            PlayerCues cues = UnityEngine.Object.FindAnyObjectByType<PlayerCues>();
+            int bumps = cues.BumpCount;
 
             yield return HoldActAndWalkRow(RowLength, 1f, FrameSeconds, HeldCaptureFileName);
+
+            // M10d R2: 칸마다 한 번 통 튀고 흙 조각이 뜬다. 걷기가 끊기지 않은 것은 HoldActAndWalkRow 가 프레임마다 봤다.
+            Assert.AreEqual(bumps + RowLength, cues.BumpCount, "칸마다 한 번 튀지 않았다");
 
             for (int i = 0; i < RowLength; i++)
             {
@@ -83,6 +91,49 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(1, Player.ActCount, "누름은 한 번이다");
             Assert.AreEqual(RowLength - 1, Player.RepeatCount, "첫 칸 뒤 다섯 칸은 반복이 했다");
             Capture(CaptureFileName);
+        }
+
+        [UnityTest]
+        public IEnumerator HoldWalk_KeyboardConfigurationChangedMidRow_KeepsRepeatingAndWalking()
+        {
+            // M10d R2: OS 가 키보드 설정이 바뀌었다고 알리면(입력기 전환, 하드웨어 키보드 연결) Input System 이 Act 를 다시 묶어 단계를 Waiting 으로 되돌린다.
+            // 버튼은 그대로 쥐고 있으므로 누른 채 반복은 그치지 않는다. 줄 가운데에서 그 이벤트를 몇 번 흉내 낸다.
+            yield return LoadRow(PlayModeTestHelpers.StarterInventoryJson(Inventory.NoSelection), null);
+            Keyboard keyboard = Keys;
+            Time.captureDeltaTime = FrameSeconds;
+            InputSystem.QueueStateEvent(Pad, new GamepadState { leftStick = Vector2.right }.WithButton(GamepadButton.South));
+            yield return PlayModeTestHelpers.WaitUntil(() => Player.IsRepeating, "누른 채 반복이 시작됨");
+
+            int lastX = Row(RowLength - 1).x;
+            int frames = 0;
+            float previousX = BodyPosition.x;
+            while (PlayerCell.x < lastX)
+            {
+                if (frames % ConfigChangeEveryFrames == 0)
+                {
+                    InputSystem.QueueConfigChangeEvent(keyboard);
+                }
+
+                yield return null;
+                frames++;
+                Assert.Less(frames, MaxLegFrames, "줄 끝에 닿지 못했다");
+                Assert.IsTrue(Player.IsRepeating, "키보드 설정 변경 뒤 반복이 그쳤다 (프레임 " + frames + ")");
+
+                // 스틱도 그대로 밀고 있으므로 걸음이 한 프레임도 서지 않는다.
+                Assert.Greater(BodyPosition.x - previousX, 0f, "키보드 설정 변경 뒤 걸음이 섰다 (프레임 " + frames + ")");
+                previousX = BodyPosition.x;
+            }
+
+            InputSystem.QueueStateEvent(Pad, new GamepadState());
+            yield return null;
+            yield return null;
+            Assert.IsFalse(Player.IsRepeating, "뗀 뒤에는 반복하지 않는다");
+            for (int i = 0; i < RowLength; i++)
+            {
+                Assert.IsTrue(Farm.TryGetPlot(FarmRegionId, Row(i), out FarmPlot _), "빠뜨린 칸: " + Row(i));
+            }
+
+            Assert.AreEqual(1, Player.ActCount, "설정 변경이 누름을 하나 더 만들지 않는다");
         }
 
         [UnityTest]

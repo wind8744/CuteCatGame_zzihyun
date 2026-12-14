@@ -43,6 +43,9 @@ namespace CatGames.CatVillage.Editor
         /// <summary>동그라미의 테두리 (얼굴 틀의 선).</summary>
         internal const string Ring = "SPR_UI_Ring";
 
+        /// <summary>가는 동그라미 테 (동작 버튼의 눌림 고리, 조이스틱 원판의 테, M10d R2).</summary>
+        internal const string ThinRing = "SPR_UI_RingThin";
+
         /// <summary>자물쇠 (지도의 잠긴 지역).</summary>
         internal const string Lock = "SPR_UI_Lock";
 
@@ -189,6 +192,7 @@ namespace CatGames.CatVillage.Editor
                 ChevronPiece(style),
                 DiscPiece(),
                 RingPiece(style),
+                ThinRingPiece(style),
                 LockPiece(style),
                 MapIconPiece(style),
                 Frame(HudSlot, style.SecondaryFill, style.Line, style.ButtonLine, style.SmallRadius),
@@ -289,6 +293,7 @@ namespace CatGames.CatVillage.Editor
         // 자물쇠와 얼굴 테의 선 굵기 (그림의 px). 잠긴 카드 위에서, 작게 줄인 얼굴 둘레에서도 진하게 보이는 굵기다 (M10c R2).
         private const float LockLineWidth = 6f;
         private const float RingLineWidth = 12f;
+        private const float ThinRingLineWidth = 5f;
 
         // 접힌 지도: 세로 접힌 판 셋. 접힌 선(x)마다 아랫변과 윗변의 높이가 번갈아 내려간다. 핀은 가운데 판 위다.
         private static readonly float[] s_mapFoldX = { 6f, 30f, 54f, 78f };
@@ -299,7 +304,6 @@ namespace CatGames.CatVillage.Editor
         private const float MapPinRadius = 11f;
         private const float MapPinDotRadius = 4f;
         private const float IconLineWidth = 4f;
-        private static readonly Color32 s_iconLine = new Color32(56, 46, 42, 255);
         private static readonly Color32 s_mapPanelLight = new Color32(255, 248, 232, 255);
         private static readonly Color32 s_mapPin = new Color32(238, 112, 112, 255);
         private static readonly Color32 s_white = new Color32(255, 255, 255, 255);
@@ -323,6 +327,19 @@ namespace CatGames.CatVillage.Editor
                 return d <= r && d >= r - RingLineWidth ? line : default;
             });
             return new Piece(Ring, DiscSize, DiscSize, pixels, Vector4.zero);
+        }
+
+        private static Piece ThinRingPiece(UiStyle style)
+        {
+            float r = DiscSize * 0.5f;
+            var center = new Vector2(r, r);
+            Color32 line = style.Line;
+            Color32[] pixels = Paint(DiscSize, DiscSize, p =>
+            {
+                float d = Vector2.Distance(p, center);
+                return d <= r && d >= r - ThinRingLineWidth ? line : default;
+            });
+            return new Piece(ThinRing, DiscSize, DiscSize, pixels, Vector4.zero);
         }
 
         // 크림색 몸통과 고리, 갈색 선과 열쇠 구멍. 회색으로 덮인 카드 위에서 또렷하다.
@@ -363,10 +380,13 @@ namespace CatGames.CatVillage.Editor
             return new Piece(Lock, LockWidth, LockHeight, pixels, Vector4.zero);
         }
 
-        // 세 판으로 접힌 지도와 가운데의 핀. 겉선은 톱니 그림처럼 짙다.
+        // 세 판으로 접힌 지도와 가운데의 핀. 겉선은 HUD 테와 같은 갈색이다.
         private static Piece MapIconPiece(UiStyle style)
         {
             Color32 accent = style.Accent;
+
+            // 겉선은 HUD 의 갈색 테와 같다 (M10d R2: 짙은 선이 크림 원판 위에서 혼자 튀었다).
+            Color32 iconLine = style.Line;
             var pin = new Vector2(MapPinX, MapPinY);
             Color32[] pixels = Paint(MapIconSize, MapIconSize, p =>
             {
@@ -378,7 +398,7 @@ namespace CatGames.CatVillage.Editor
                         return s_white;
                     }
 
-                    return pinDistance > MapPinRadius - IconLineWidth ? s_iconLine : s_mapPin;
+                    return pinDistance > MapPinRadius - IconLineWidth ? iconLine : s_mapPin;
                 }
 
                 for (int i = 0; i < s_mapFoldX.Length - 1; i++)
@@ -388,7 +408,7 @@ namespace CatGames.CatVillage.Editor
                     {
                         if (inside < IconLineWidth)
                         {
-                            return s_iconLine;
+                            return iconLine;
                         }
 
                         return i % 2 == 0 ? accent : s_mapPanelLight;

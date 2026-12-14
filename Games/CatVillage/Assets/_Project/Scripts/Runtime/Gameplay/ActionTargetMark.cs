@@ -7,6 +7,8 @@ namespace CatGames.CatVillage.Gameplay
     /// <summary>
     /// 동작 버튼의 대상 표시 (M10d S2, 사용자 결정 §9 168: 크림 모서리 꺾쇠). 플레이어의 제안(PlayerController.Offer)이 칸이면 그 칸을, 그림이 있는 대상(주민, 좌판, 동물, 애완동물)이면
     /// 그 그림의 범위(Region.TargetArea)를 네 모서리 꺾쇠로 감싼다. 제안이 없거나 고양이 자신의 일(당기기, 먹기)이면 숨는다.
+    /// 꺾쇠는 바닥 층이다 (서 있는 것들의 정렬 순서보다 아래): 고양이·주민·좌판 뒤에 깔려 발밑 칸을 고르든 옆 칸을 고르든 얼굴을 덮지 않는다 (M10d R2).
+    /// 고양이 대상(주민, 애완동물, 목장 동물)은 실루엣 경계에서 MarkPicturePadding 만큼 떨어져 귀·꼬리를 자르지 않는다.
     /// 꺾쇠는 살짝 숨쉬듯 벌어졌다 오므라들고, 대상이 바뀌거나 동작 버튼이 일을 하면(누른 채 반복의 칸마다도) 한 번 튄다. 플레이어의 Update 뒤(LateUpdate)에 그 프레임의 제안을 그린다. 할당이 없다.
     /// </summary>
     public sealed class ActionTargetMark : MonoBehaviour
@@ -33,8 +35,11 @@ namespace CatGames.CatVillage.Gameplay
         /// <summary>꺾쇠가 보이면 true.</summary>
         public bool IsVisible => _isVisible;
 
-        /// <summary>꺾쇠가 감싼 월드 사각형 (튐과 숨쉬기를 뺀 것). 보이지 않으면 뜻이 없다.</summary>
+        /// <summary>꺾쇠가 감싼 대상의 월드 사각형 (여백·튐·숨쉬기를 뺀 것). 보이지 않으면 뜻이 없다.</summary>
         public Rect Area { get; private set; }
+
+        /// <summary>꺾쇠가 놓인 월드 사각형 (여백을 더한 것, 튐·숨쉬기는 뺀 것). 카메라가 이것을 위 HUD 띠 밖에 둔다. 보이지 않으면 뜻이 없다.</summary>
+        public Rect Outline { get; private set; }
 
         private void Start()
         {
@@ -69,7 +74,9 @@ namespace CatGames.CatVillage.Gameplay
             _shownRepeatCount = _player.RepeatCount;
             Rect area = AreaOf(region, offer);
             Area = area;
-            Place(area);
+            float padding = PaddingOf(offer.Kind);
+            Outline = Rect.MinMaxRect(area.xMin - padding, area.yMin - padding, area.xMax + padding, area.yMax + padding);
+            Place(area, padding);
             SetVisible(true);
         }
 
@@ -91,14 +98,22 @@ namespace CatGames.CatVillage.Gameplay
             return region.CellArea(offer.Cell);
         }
 
+        // 고양이 대상은 실루엣을 넉넉히 감싼다. 칸·시설은 칸·그림에 붙인다.
+        private float PaddingOf(ActionKind kind)
+        {
+            return kind == ActionKind.Talk || kind == ActionKind.Pet || kind == ActionKind.Animal
+                ? _settings.MarkPicturePadding
+                : _settings.MarkPadding;
+        }
+
         // 네 꺾쇠를 사각형의 모서리 바깥에 놓는다. 숨쉬기와 튐은 바깥으로 벌어지는 거리다.
-        private void Place(Rect area)
+        private void Place(Rect area, float padding)
         {
             float time = Time.unscaledTime;
             float breath = Mathf.Sin(time * FullTurn / _settings.MarkPulseSeconds) * _settings.MarkPulseDistance;
             float popProgress = (time - _popStartTime) / _settings.MarkPopSeconds;
             float pop = popProgress < 1f ? Mathf.Sin(Mathf.Clamp01(popProgress) * Mathf.PI) * _settings.MarkPopDistance : 0f;
-            float spread = _settings.MarkPadding + breath + pop;
+            float spread = padding + breath + pop;
             float z = transform.position.z;
             for (int i = 0; i < CornerCount; i++)
             {

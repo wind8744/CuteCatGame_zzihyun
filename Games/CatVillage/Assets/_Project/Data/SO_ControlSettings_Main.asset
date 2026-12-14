@@ -32,3 +32,15 @@ MonoBehaviour:
   _markPopDistance: 0.12
   _markPopSeconds: 0.18
   _cameraHudMargin: 0.35
+  _markPicturePadding: 0.14
+  _cameraTopBand: 0.14
+  _refuseTiltDegrees: 10
+  _refuseTiltSeconds: 0.32
+  _workBumpHeight: 0.06
+  _workBumpSeconds: 0.16
+  _workBitSeconds: 0.2
+  _workBitRise: 0.25
+  _stickHintAlpha: 0.5
+  _stickHintBounceDistance: 36
+  _stickHintBounceSeconds: 0.35
+  _stickHintInset: 70

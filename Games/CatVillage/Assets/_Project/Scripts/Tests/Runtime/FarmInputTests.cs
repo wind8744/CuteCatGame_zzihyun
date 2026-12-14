@@ -25,13 +25,14 @@ namespace CatGames.CatVillage.Tests
         // 눌러 보는 칸 (물뿌리개).
         private const int ClickedSlotIndex = 1;
 
-        // 확인 패널이 떠 있을 때 누르는 칸: 펼친 판의 맨 오른쪽 위 칸. 판이 조작 뭉치 위로 옮겨(M10d S6a) 둘째 칸 자리는 확인 패널의 버튼 위가 되었다.
+        // 확인 패널이 떠 있을 때 누르는 칸: 펼친 판의 5 번 칸 (M10d R2 의 4 × 3 판에서는 가운데 줄 둘째). 판이 조작 뭉치 위로 옮겨(M10d S6a) 둘째 칸 자리는 확인 패널의 버튼 위가 되었다.
         // 이 시험은 버튼이 아닌 곳(패널의 막)이 핫바 탭을 가로채는지 본다.
         private const int BlockedSlotIndex = 5;
 
         // 이 두 칸의 가운데가 칸 사이의 틈이다. 틈에는 판만 있다.
-        private const int GapLeftSlotIndex = 3;
-        private const int GapRightSlotIndex = 4;
+        // 같은 줄의 이웃 두 칸 (판은 4 × 3, M10d R2).
+        private const int GapLeftSlotIndex = 1;
+        private const int GapRightSlotIndex = 2;
 
         // 심는 밭의 수확 수 (빈 밭).
         private const int NothingHarvested = 0;

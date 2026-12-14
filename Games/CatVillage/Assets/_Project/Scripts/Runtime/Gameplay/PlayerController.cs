@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Utilities;
 using CatGames.CatVillage.Core;
 using CatGames.CatVillage.Data;
 using CatGames.Core;
@@ -34,6 +35,9 @@ namespace CatGames.CatVillage.Gameplay
 
         // 칸 (x, y) 의 가운데는 격자 좌표로 (x + 0.5, y + 0.5) 다.
         private const float HalfCell = 0.5f;
+
+        // 장치 설정이 바뀌어 액션이 다시 묶인 뒤 Move 가 0 으로 읽히는 동안 지난 값을 쓰는 프레임 수 (다시 묶인 액션이 컨트롤 값을 다시 읽기까지).
+        private const int RebindGraceFrames = 2;
 
         [SerializeField] private WorldController _world;
         [SerializeField] private FarmController _farm;
@@ -75,11 +79,18 @@ namespace CatGames.CatVillage.Gameplay
         private ActionOffer _lastActed;
         private int _actCount;
 
+        // 동작 버튼을 눌렀는데 아무 일도 하지 않은 횟수 (할 일이 없었거나 누른 프레임에 그 일이 아니었다).
+        private int _refusedCount;
+
         // 켜진 뒤 Move 가 아직 0 으로 돌아오지 않았다. 잠금 전부터 민 손가락(키)은 떼었다 다시 대야 걷는다.
         private bool _waitsForMoveRelease;
 
         // 낚시 중에 조이스틱을 민 시간 (게임 초). 놓으면 0 이다.
         private float _reelSteerSeconds;
+
+        // 마지막으로 읽은 Move 값과, 장치 설정 변경 뒤 그 값을 대신 쓸 남은 프레임 (M10d R2).
+        private Vector2 _lastMove;
+        private int _rebindGraceFrames;
 
         /// <summary>바라보는 방향 (위·아래·왼쪽·오른쪽 가운데 하나의 단위 벡터). 조종이 바꾸고, 동작 버튼의 앞 칸이 이것으로 정해진다.</summary>
         public Vector2Int Facing => _facing;
@@ -92,6 +103,9 @@ namespace CatGames.CatVillage.Gameplay
 
         /// <summary>동작 버튼(Act)이 제안을 실행한 횟수. 늘 때마다 한 번 실행했다.</summary>
         public int ActCount => _actCount;
+
+        /// <summary>동작 버튼(Act 액션)을 눌렀는데 아무 일도 하지 않은 횟수 (빈 누름, 누른 프레임에 보인 일이 이미 아닌 것). 플레이어의 갸웃이 본다.</summary>
+        public int RefusedCount => _refusedCount;
 
         /// <summary>누른 채 반복이 칸의 일을 한 횟수 (누른 순간의 첫 일은 ActCount, 갈고 심기의 심기 포함).</summary>
         public int RepeatCount => _repeatCount;
@@ -110,6 +124,7 @@ namespace CatGames.CatVillage.Gameplay
             _actAction.action.performed += OnActPerformed;
             _actAction.action.Enable();
             _moveAction.action.Enable();
+            InputSystem.onDeviceChange += OnDeviceChange;
             _bus.Subscribe<ActionOfferRequested>(OnActionOfferRequested);
             _waitsForMoveRelease = true;
             _reelSteerSeconds = 0f;
@@ -123,10 +138,14 @@ namespace CatGames.CatVillage.Gameplay
             if (_actRequested)
             {
                 _actRequested = false;
-                ActOnOffer();
+                if (!ActOnOffer())
+                {
+                    // 빈 누름이거나 보인 일이 이미 아니다. 엄지 밖에서 보이는 반응(갸웃)이 이 수를 본다.
+                    _refusedCount++;
+                }
             }
 
-            Steer(_moveAction.action.ReadValue<Vector2>());
+            Steer(ReadMove());
 
             // 걸은 뒤에 한다: 이번 프레임에 지나간 칸까지 본다.
             if (_repeat.IsBusy)
@@ -142,6 +161,9 @@ namespace CatGames.CatVillage.Gameplay
             _actAction.action.performed -= OnActPerformed;
             _actAction.action.Disable();
             _moveAction.action.Disable();
+            InputSystem.onDeviceChange -= OnDeviceChange;
+            _lastMove = Vector2.zero;
+            _rebindGraceFrames = 0;
             _actRequested = false;
             _repeat.Cancel();
             _repeatRegion = null;
@@ -256,7 +278,7 @@ namespace CatGames.CatVillage.Gameplay
             bool executed = Execute(offer.Kind, cell, offer.Target);
 
             // 반복되는 일을 누른 채면 그 종류로 잠근다. 일이 됐는지는 그 칸이 아직 같은 일인지로 본다 (가방 가득·철 지난 씨앗이면 그대로다).
-            if (executed && RepeatLock.IsRepeatable(offer.Kind) && _actAction.action.IsPressed()
+            if (executed && RepeatLock.IsRepeatable(offer.Kind) && IsActHeld()
                 && !IsStillOffered(region, start, offer))
             {
                 _repeat.Begin(
@@ -277,7 +299,7 @@ namespace CatGames.CatVillage.Gameplay
                 return;
             }
 
-            if (_repeat.IsHeld && !_actAction.action.IsPressed())
+            if (_repeat.IsHeld && !IsActHeld())
             {
                 _repeat.Release();
             }
@@ -629,6 +651,51 @@ namespace CatGames.CatVillage.Gameplay
         private void OnActPerformed(InputAction.CallbackContext context)
         {
             _actRequested = true;
+        }
+
+        // OS 가 장치 설정이 바뀌었다고 알리면(키보드 ConfigurationChanged: 입력기 전환, 하드웨어 키보드 연결) Input System 이 그 장치를 쓰는 액션을 다시 묶으며
+        // 진행 중인 단계를 Waiting 으로 되돌린다. 그동안 Move 는 스틱을 민 채여도 0 으로 읽혀 걸음이 한 프레임 선다 (실측). 몇 프레임 지난 값을 쓴다.
+        private void OnDeviceChange(InputDevice device, InputDeviceChange change)
+        {
+            if (change == InputDeviceChange.ConfigurationChanged)
+            {
+                _rebindGraceFrames = RebindGraceFrames;
+            }
+        }
+
+        // Move 액션의 값. 장치 설정 변경 직후 다시 묶여 0 으로 읽히는 프레임은 지난 값을 쓴다. 할당이 없다.
+        private Vector2 ReadMove()
+        {
+            InputAction move = _moveAction.action;
+            Vector2 value = move.ReadValue<Vector2>();
+            if (_rebindGraceFrames > 0)
+            {
+                _rebindGraceFrames--;
+                if (value == Vector2.zero && move.phase == InputActionPhase.Waiting)
+                {
+                    return _lastMove;
+                }
+            }
+
+            _lastMove = value;
+            return value;
+        }
+
+        // 동작 버튼을 쥐고 있는지는 액션의 단계가 아니라 묶인 컨트롤의 값으로 본다 (M10d R2).
+        // OS 가 장치 설정을 바꿨다고 알리면(키보드 ConfigurationChanged, 하드웨어 키보드 연결·입력기 전환) Input System 이 액션을 다시 묶으며
+        // 진행 중인 단계를 Waiting 으로 되돌린다. 버튼은 그대로 눌려 있으므로 컨트롤 값으로 보면 누른 채 반복이 그치지 않는다. 할당이 없다.
+        private bool IsActHeld()
+        {
+            ReadOnlyArray<InputControl> controls = _actAction.action.controls;
+            for (int i = 0; i < controls.Count; i++)
+            {
+                if (controls[i].IsPressed())
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         // 몸 곁 칸에 막는 것이 막 놓였으면 몸을 선 칸 안으로 민다. 조종하는 몸은 칸 가운데에 서지 않으므로 걸친 채 남을 수 있다.

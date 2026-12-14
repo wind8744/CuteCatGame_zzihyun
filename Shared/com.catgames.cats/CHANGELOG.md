@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.6.0] - 2026-12-14
+- `CatAnimator.Nudge(lift, degrees, seconds)`·`IsNudging`: 지금 상태와 자세 그림 위에 짧은 트윈(통 튐, 갸웃)을 더한다. 걷는 중에도 걷기가 끊기지 않고 할당이 없다
+
 ## [0.5.0] - 2026-12-14
 - 자세 그림마다 원래 보는 옆쪽: `CatFacing`, `CatPoseSet.GetFacing` (정하지 않으면 오른쪽). `CatAnimator.SetFacingLeft`·`IsFacingLeft` 가 고양이가 볼 쪽을 받아 자세 그림의 쪽과 견주어 뒤집는다 (자세·털이 바뀌어도 보는 쪽은 그대로)
 

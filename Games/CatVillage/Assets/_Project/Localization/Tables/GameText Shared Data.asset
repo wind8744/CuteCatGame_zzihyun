@@ -1035,6 +1035,18 @@ MonoBehaviour:
     m_Key: key.map
     m_Metadata:
       m_Items: []
+  - m_Id: 1948680977375232
+    m_Key: settings.hand
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1948680981569536
+    m_Key: settings.hand.right
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1948680981569537
+    m_Key: settings.hand.left
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

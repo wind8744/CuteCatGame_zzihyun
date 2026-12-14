@@ -112,6 +112,56 @@ namespace CatGames.Cats.Tests
         }
 
         [UnityTest]
+        public IEnumerator Nudge_WhileWalking_LiftsAndTiltsThenReturnsWithoutChangingPose()
+        {
+            CatPoseSet poses = CreatePoses("A");
+            CatAnimator animator = CreateCat(poses);
+            yield return null;
+
+            animator.SetState(CatAnimState.Walk);
+            animator.Tick(Frame);
+            Sprite walking = animator.Renderer.sprite;
+            const float Lift = 0.1f;
+            const float Degrees = 10f;
+            const float Seconds = 0.2f;
+            animator.Nudge(Lift, Degrees, Seconds);
+
+            // 반을 지나면 가장 높이 뜨고 가장 크게 기운다 (걷기 트윈 위에 더해진다).
+            float highest = 0f;
+            float tilted = 0f;
+            for (float t = 0f; t < Seconds; t += Frame)
+            {
+                animator.Tick(Frame);
+                Assert.AreEqual(CatAnimState.Walk, animator.State, "상태는 그대로다");
+                Assert.AreSame(walking, animator.Renderer.sprite, "자세 그림은 그대로다");
+                highest = Mathf.Max(highest, animator.Renderer.transform.localPosition.y);
+                tilted = Mathf.Max(tilted, Mathf.DeltaAngle(0f, animator.Renderer.transform.localEulerAngles.z));
+            }
+
+            Assert.Greater(highest, Lift * 0.9f, "떴다");
+            Assert.Greater(tilted, Degrees * 0.9f, "기울었다");
+            animator.Tick(Frame);
+            Assert.IsFalse(animator.IsNudging, "끝났다");
+            Assert.AreEqual(0f, Mathf.DeltaAngle(0f, animator.Renderer.transform.localEulerAngles.z), Tolerance, "기울기는 돌아왔다");
+        }
+
+        [UnityTest]
+        public IEnumerator Nudge_ZeroSeconds_ThrowsAndTickDoesNotAllocate()
+        {
+            CatAnimator animator = CreateCat(CreatePoses("A"));
+            yield return null;
+
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => animator.Nudge(0.1f, 0f, 0f));
+            animator.Nudge(0.1f, 5f, 1f);
+            animator.Tick(Frame);
+            Assert.That(() =>
+            {
+                animator.Nudge(0.1f, 5f, 1f);
+                animator.Tick(Frame);
+            }, Is.Not.AllocatingGCMemory());
+        }
+
+        [UnityTest]
         public IEnumerator PlayOnce_LoopOnlyState_Throws()
         {
             CatAnimator animator = CreateCat(CreatePoses("A"));

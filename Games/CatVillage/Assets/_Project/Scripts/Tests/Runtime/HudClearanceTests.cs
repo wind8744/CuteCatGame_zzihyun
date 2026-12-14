@@ -18,6 +18,7 @@ namespace CatGames.CatVillage.Tests
     /// - 조작 뭉치(동작 · 든 것 · 지도): 크기(72 / 48 pt, 누르는 영역 88 pt), 사이(12 pt), 누르는 영역끼리 겹치지 않음, Safe Area 안, 아래 한 줄의 순서.
     /// - 펼친 핫바의 판, 대사 창, 안내가 뭉치와 겹치지 않는다.
     /// - 조이스틱의 누르는 판은 화면 끝까지라 노치 쪽 구석에서도 잡히고, 원판 그림의 중심은 Safe Area 안이다 (M10d R1).
+    /// - 좌우 반전(왼손 조작, M10d R2)에서도 위의 것이 모두 거울로 맞다 (칸과 뭉치 시험은 양쪽 배치로 돈다). 펼친 판은 조이스틱 구역과 겹치지 않는다.
     /// </summary>
     public sealed class HudClearanceTests : SceneTestBase
     {
@@ -54,7 +55,7 @@ namespace CatGames.CatVillage.Tests
 
         [UnityTest]
         public IEnumerator WalkableCells_EveryRegion_AreOnScreenAndClearOfHud(
-            [ValueSource(nameof(PhoneSizes))] Vector3Int phone)
+            [ValueSource(nameof(PhoneSizes))] Vector3Int phone, [Values(false, true)] bool isMirrored)
         {
             yield return LoadGameFrozen();
             WorldDefinition world = PlayModeTestHelpers.FindLoadedAsset<WorldDefinition>();
@@ -64,6 +65,7 @@ namespace CatGames.CatVillage.Tests
             try
             {
                 yield return view.Settle(phone.z != 0);
+                Mirror(isMirrored);
                 for (int r = 0; r < world.RegionCount; r++)
                 {
                     RegionDefinition definition = world.GetRegion(r);
@@ -80,13 +82,13 @@ namespace CatGames.CatVillage.Tests
             }
 
             Assert.Greater(checkedCells, 0, "본 칸이 없다");
-            Assert.IsEmpty(failures, Label(phone) + ": HUD 밑이거나 화면 밖인 칸 " + failures.Count + " 개 (본 칸 " + checkedCells + "): "
+            Assert.IsEmpty(failures, Label(phone, isMirrored) + ": HUD 밑이거나 화면 밖인 칸 " + failures.Count + " 개 (본 칸 " + checkedCells + "): "
                 + string.Join(", ", failures));
         }
 
         [UnityTest]
         public IEnumerator WalkableCells_ExpandedHome_AreOnScreenAndClearOfHud(
-            [ValueSource(nameof(PhoneSizes))] Vector3Int phone)
+            [ValueSource(nameof(PhoneSizes))] Vector3Int phone, [Values(false, true)] bool isMirrored)
         {
             yield return LoadHome(
                 true, _homeEntry, null, PlayModeTestHelpers.DecorSectionId, PlayModeTestHelpers.DecorJson(ExpandedLevel));
@@ -97,6 +99,7 @@ namespace CatGames.CatVillage.Tests
             try
             {
                 yield return view.Settle(phone.z != 0);
+                Mirror(isMirrored);
                 checkedCells = CheckRegion(view, "ExpandedHome", failures);
             }
             finally
@@ -105,7 +108,7 @@ namespace CatGames.CatVillage.Tests
             }
 
             Assert.Greater(checkedCells, 0, "본 칸이 없다");
-            Assert.IsEmpty(failures, Label(phone) + ": HUD 밑이거나 화면 밖인 칸 " + failures.Count + ": " + string.Join(", ", failures));
+            Assert.IsEmpty(failures, Label(phone, isMirrored) + ": HUD 밑이거나 화면 밖인 칸 " + failures.Count + ": " + string.Join(", ", failures));
         }
 
         [UnityTest]
@@ -148,13 +151,14 @@ namespace CatGames.CatVillage.Tests
 
         [UnityTest]
         public IEnumerator Cluster_OnSmallestAndWidestPhones_HasChosenSizesGapsAndOrderInsideSafeArea(
-            [ValueSource(nameof(PhoneSizes))] Vector3Int phone)
+            [ValueSource(nameof(PhoneSizes))] Vector3Int phone, [Values(false, true)] bool isMirrored)
         {
             yield return LoadGameFrozen();
             PhoneView view = PhoneView.Begin(phone.x, phone.y);
             try
             {
                 yield return view.Settle(phone.z != 0);
+                Mirror(isMirrored);
                 float pixelsPerPoint = phone.x / (phone.x == PhoneView.SmallWidth ? SmallWidthPoints : WideWidthPoints);
                 Transform hud = Hud();
 
@@ -165,7 +169,12 @@ namespace CatGames.CatVillage.Tests
                 Graphic mapHit = hud.Find(MapButtonName).GetComponent<Graphic>();
                 Rect held = view.RectOf((RectTransform)HotbarToggle().Find(HotbarHeldName));
                 Rect map = view.RectOf(mapHit.rectTransform);
-                string where = Label(phone);
+                Rect zone = view.RectOf((RectTransform)hud.Find(StickZoneName));
+                string where = Label(phone, isMirrored);
+
+                // 조이스틱 구역과 뭉치는 서로 반대쪽 구석이다 (반전이면 구역이 오른쪽).
+                Assert.AreEqual(isMirrored, zone.center.x > view.Width * 0.5f, where + ": 조이스틱 구역의 쪽");
+                Assert.AreEqual(isMirrored, actionPicture.center.x < view.Width * 0.5f, where + ": 동작 버튼의 쪽");
 
                 // 72 pt 는 가장 작은 폰의 값이다. 캔버스는 너비·높이의 중간으로 맞추므로 더 큰 폰에서는 조금 커진다.
                 if (phone.x == PhoneView.SmallWidth)
@@ -182,9 +191,11 @@ namespace CatGames.CatVillage.Tests
                 Assert.GreaterOrEqual(held.height / pixelsPerPoint, SmallButtonPoints - PointTolerance, where + ": 든 것 칸의 높이");
                 Assert.GreaterOrEqual(map.width / pixelsPerPoint, SmallButtonPoints - PointTolerance, where + ": 지도 버튼의 지름");
 
-                // 아래 한 줄, 오른쪽부터 동작 · 든 것 · 지도. 그림 사이는 12 pt 이상이고 누르는 영역끼리 겹치지 않는다.
-                Assert.GreaterOrEqual((actionPicture.xMin - held.xMax) / pixelsPerPoint, GapPoints - PointTolerance, where + ": 동작 버튼과 든 것 칸 사이");
-                Assert.GreaterOrEqual((held.xMin - map.xMax) / pixelsPerPoint, GapPoints - PointTolerance, where + ": 든 것 칸과 지도 사이");
+                // 아래 한 줄, 바깥 구석부터 동작 · 든 것 · 지도 (반전이면 왼쪽부터). 그림 사이는 12 pt 이상이고 누르는 영역끼리 겹치지 않는다.
+                float actionHeldGap = isMirrored ? held.xMin - actionPicture.xMax : actionPicture.xMin - held.xMax;
+                float heldMapGap = isMirrored ? map.xMin - held.xMax : held.xMin - map.xMax;
+                Assert.GreaterOrEqual(actionHeldGap / pixelsPerPoint, GapPoints - PointTolerance, where + ": 동작 버튼과 든 것 칸 사이");
+                Assert.GreaterOrEqual(heldMapGap / pixelsPerPoint, GapPoints - PointTolerance, where + ": 든 것 칸과 지도 사이");
                 Assert.AreEqual(actionPicture.yMin, held.yMin, pixelsPerPoint, where + ": 든 것 칸이 동작 버튼과 아랫변을 맞추지 않는다");
                 Assert.AreEqual(actionPicture.yMin, map.yMin, pixelsPerPoint, where + ": 지도가 동작 버튼과 아랫변을 맞추지 않는다");
                 AssertApart(view.HitRectOf(actionHit), view.HitRectOf(heldHit), where + ": 동작 버튼과 든 것 칸의 누르는 영역");
@@ -202,6 +213,7 @@ namespace CatGames.CatVillage.Tests
                 AssertInside(panel, view.SafeArea, where + ": 펼친 판이 Safe Area 밖이다");
                 AssertApart(panel, view.HitRectOf(actionHit), where + ": 펼친 판과 동작 버튼");
                 AssertApart(panel, view.HitRectOf(mapHit), where + ": 펼친 판과 지도");
+                AssertApart(panel, zone, where + ": 펼친 판과 조이스틱 구역");
                 Hotbar.Collapse();
 
                 Rect notice = view.RectOf((RectTransform)hud.Find(NoticeName));
@@ -335,10 +347,19 @@ namespace CatGames.CatVillage.Tests
                 what + ": " + inner + " / " + outer);
         }
 
-        private static string Label(Vector3Int phone)
+        private static string Label(Vector3Int phone, bool isMirrored = false)
         {
             return phone.x.ToString(CultureInfo.InvariantCulture) + "x" + phone.y.ToString(CultureInfo.InvariantCulture)
-                + (phone.z != 0 ? " 노치" : string.Empty);
+                + (phone.z != 0 ? " 노치" : string.Empty) + (isMirrored ? " 반전" : string.Empty);
+        }
+
+        // 좌우 반전을 켜거나 끄고, 바뀐 뭉치의 자리를 카메라가 곧바로 알게 한다.
+        private static void Mirror(bool isMirrored)
+        {
+            Transform hud = Hud();
+            hud.GetComponent<HudMirror>().SetMirrored(isMirrored);
+            Canvas.ForceUpdateCanvases();
+            hud.GetComponent<HudCornerReporter>().ReportNow();
         }
 
         private static string Cell(Vector2Int cell)

@@ -10,7 +10,8 @@ namespace CatGames.CatVillage.Gameplay
     /// 대상을 부드럽게 따라가되 지역 밖이 보이지 않도록 범위를 제한한다.
     /// 지역에 흙(밭)이 있고 대상이 그 가까이(GameSettings.FarmCameraRange)에 있으면 흙 전체가 HUD 띠 사이에 보이는 쪽으로 치우친다. 그 바깥(FarmCameraBlend)에서는 치우침이 거리에 따라 줄어든다. 대상은 언제나 보인다.
     /// 대상이 오른쪽 아래 조작 뭉치(HudCornerChanged) 밑으로 들어가면 지역의 아래 가장자리를 넘어서라도 카메라를 내려 대상을 뭉치 위에 둔다 (M10d S6a).
-    /// 뭉치의 자리는 HUD 가 버스로 알린다 (화면비·Safe Area 마다 다르다). 멈춘 카메라가 고양이를 버튼 밑에 숨기지 않게 한다.
+    /// 뭉치의 자리는 HUD 가 버스로 알린다 (화면비·Safe Area 마다 다르다, 좌우 반전이면 왼쪽 아래다). 멈춘 카메라가 고양이를 버튼 밑에 숨기지 않게 한다.
+    /// 동작 버튼의 대상 꺾쇠(ActionTargetMark)가 화면 위 HUD 띠(ControlSettings.CameraTopBand)에 들어가면 지역 위 가장자리를 넘어서라도 카메라를 올린다 (M10d R2: 집 북쪽 시설 줄).
     /// </summary>
     [RequireComponent(typeof(Camera))]
     public sealed class CameraFollow : MonoBehaviour
@@ -22,6 +23,8 @@ namespace CatGames.CatVillage.Gameplay
         [SerializeField, Min(0f)] private float _smoothTime = 0.15f;
         [SerializeField] private GameSettings _settings;
         [SerializeField] private ControlSettings _controls;
+        [Tooltip("The action target mark. The camera keeps its corners below the top HUD band.")]
+        [SerializeField] private ActionTargetMark _mark;
 
         private Camera _camera;
         private Vector3 _velocity;
@@ -102,6 +105,11 @@ namespace CatGames.CatVillage.Gameplay
 
             position.x = ClampAxis(position.x, _bounds.min.x, _bounds.max.x, halfWidth);
             position.y = ClampAxis(position.y, _bounds.min.y, _bounds.max.y, halfHeight);
+            if (_mark != null && _mark.IsVisible && _controls != null)
+            {
+                position.y = KeepMarkBelowTopBand(position.y, halfHeight);
+            }
+
             if (_hasHudCorner)
             {
                 position.y = KeepTargetAboveCorner(position, _target.position, halfWidth, halfHeight);
@@ -110,14 +118,30 @@ namespace CatGames.CatVillage.Gameplay
             return position;
         }
 
-        // 대상이 뭉치의 왼변(여백만큼 왼쪽)보다 오른쪽이고 윗변(여백만큼 위)보다 아래면, 카메라를 내려 대상을 그 윗변 위에 둔다. 내리기만 한다.
+        // 꺾쇠의 윗변이 위 HUD 띠 아래에 오는 가장 낮은 카메라 높이. 올리기만 한다 (꺾쇠는 고양이 곁이라 고양이는 화면 안에 남는다).
+        private float KeepMarkBelowTopBand(float cameraY, float halfHeight)
+        {
+            float lowest = _mark.Outline.yMax - halfHeight + _controls.CameraTopBand * halfHeight * 2f;
+            return Mathf.Max(cameraY, lowest);
+        }
+
+        // 대상이 뭉치의 안쪽 변(여백만큼 바깥)보다 구석 쪽이고 윗변(여백만큼 위)보다 아래면, 카메라를 내려 대상을 그 윗변 위에 둔다. 내리기만 한다.
+        // 뭉치는 오른쪽 아래, 좌우 반전이면 왼쪽 아래다 (사각형의 가운데가 어느 쪽인지로 안다).
         private float KeepTargetAboveCorner(Vector3 camera, Vector3 target, float halfWidth, float halfHeight)
         {
             float margin = _controls != null ? _controls.CameraHudMargin : 0f;
             float left = camera.x - halfWidth;
             float bottom = camera.y - halfHeight;
-            float cornerLeft = left + _hudCorner.xMin * halfWidth * 2f - margin;
-            if (target.x < cornerLeft)
+            bool isLeftCorner = _hudCorner.center.x < 0.5f;
+            if (isLeftCorner)
+            {
+                float cornerRight = left + _hudCorner.xMax * halfWidth * 2f + margin;
+                if (target.x > cornerRight)
+                {
+                    return camera.y;
+                }
+            }
+            else if (target.x < left + _hudCorner.xMin * halfWidth * 2f - margin)
             {
                 return camera.y;
             }

@@ -15,6 +15,7 @@ namespace CatGames.CatVillage.UI
     /// 그림은 지금 누르면 할 일(ActionOfferChanged)의 아이콘이다 (M10d S2). 할 일이 없으면 숨지 않고 흐린 발바닥이다 (엄지의 기준점).
     /// 게임플레이를 모른다: 버스의 값만 듣고, 켜질 때 지금 값을 묻는다 (ActionOfferRequested).
     /// 조작이 잠긴 동안(ControlsLockChanged, 창·대사·지도) 숨고 누름을 받지 않는다 (설계 2.7). 누르고 있던 손가락은 놓은 것으로 친다.
+    /// 눌린 동안 그림 테두리 밖에 고리가 켜진다 (엄지에 가려도 가장자리로 보인다, M10d R2). 할 일이 없으면 원판도 조금 비친다.
     /// </summary>
     public sealed class ActionPadButton : OnScreenControl, IPointerDownHandler, IPointerUpHandler
     {
@@ -33,6 +34,12 @@ namespace CatGames.CatVillage.UI
         [SerializeField] private Color _emptyColor = new Color(1f, 1f, 1f, 0.35f);
         [Tooltip("Hides the button and stops it from receiving touches while the controls are locked.")]
         [SerializeField] private CanvasGroup _group;
+        [Tooltip("The ring outside the button's rim, shown while a finger holds the button.")]
+        [SerializeField] private Graphic _pressRing;
+        [Tooltip("The button disc. It is a little see-through while there is nothing to do.")]
+        [SerializeField] private Graphic _disc;
+        [SerializeField] private Color _discColor = Color.white;
+        [SerializeField] private Color _emptyDiscColor = new Color(1f, 1f, 1f, 0.8f);
 
         private int _pointerId = NoPointer;
         private EventBus _bus;
@@ -49,6 +56,9 @@ namespace CatGames.CatVillage.UI
 
         /// <summary>지금 그린 할 일의 종류 (그림이 이것의 아이콘이다).</summary>
         public ActionKind ShownKind => _kind;
+
+        /// <summary>눌림 고리가 보이면 true.</summary>
+        public bool IsRingShown => _pressRing != null && _pressRing.enabled;
 
         /// <summary>조작이 잠겨 숨어 있으면 true.</summary>
         public bool IsLocked { get; private set; }
@@ -73,6 +83,7 @@ namespace CatGames.CatVillage.UI
             _bus.Unsubscribe<ControlsLockChanged>(OnControlsLockChanged);
             _pointerId = NoPointer;
             _picture.localScale = Vector3.one;
+            ShowRing(false);
             base.OnDisable();
         }
 
@@ -86,6 +97,7 @@ namespace CatGames.CatVillage.UI
 
             _pointerId = eventData.pointerId;
             _picture.localScale = Vector3.one * _pressedScale;
+            ShowRing(true);
             SendValueToControl(1f);
         }
 
@@ -99,6 +111,7 @@ namespace CatGames.CatVillage.UI
 
             _pointerId = NoPointer;
             _picture.localScale = Vector3.one;
+            ShowRing(false);
             SendValueToControl(0f);
         }
 
@@ -120,7 +133,16 @@ namespace CatGames.CatVillage.UI
             {
                 _pointerId = NoPointer;
                 _picture.localScale = Vector3.one;
+                ShowRing(false);
                 SendValueToControl(0f);
+            }
+        }
+
+        private void ShowRing(bool isShown)
+        {
+            if (_pressRing != null)
+            {
+                _pressRing.enabled = isShown;
             }
         }
 
@@ -128,6 +150,11 @@ namespace CatGames.CatVillage.UI
         private void ShowKind(ActionKind kind)
         {
             _kind = kind;
+            if (_disc != null)
+            {
+                _disc.color = kind == ActionKind.None ? _emptyDiscColor : _discColor;
+            }
+
             int index = (int)kind;
             if (_icon == null || _kindIcons.Length == 0)
             {

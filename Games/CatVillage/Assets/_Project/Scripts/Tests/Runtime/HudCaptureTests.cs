@@ -41,6 +41,8 @@ namespace CatGames.CatVillage.Tests
         private readonly Vector2Int _farmSoil = new Vector2Int(7, 11);
         private readonly Vector2Int _homeEntry = new Vector2Int(4, 1);
         private readonly Vector2Int _homeCorner = new Vector2Int(11, 1);
+        private readonly Vector2Int _homeBedSide = new Vector2Int(1, 4);
+        private readonly Vector2Int _belowBookshelf = new Vector2Int(3, 5);
 
         private bool _stickHeld;
         private Vector2 _stickPoint;
@@ -106,6 +108,63 @@ namespace CatGames.CatVillage.Tests
             });
         }
 
+        [UnityTest]
+        public IEnumerator Capture_Phones_MirroredFirstMeetingKoreanSettingsAndHomeNorthRow(
+            [ValueSource(nameof(CapturePhones))] Vector3Int phone)
+        {
+            // M10d R2: 첫 만남의 쉬는 자리 원판, 좌우 반전(왼손 조작)의 화면과 그 펼친 가방·키 표시, 한국어 설정 창(조작 손 줄), 집 북쪽 줄의 꺾쇠.
+            string directory = Environment.GetEnvironmentVariable(PlayModeTestHelpers.CaptureDirectoryVariable);
+            if (string.IsNullOrEmpty(directory))
+            {
+                Assert.Ignore(PlayModeTestHelpers.CaptureDirectoryVariable + " 환경 변수가 없어 화면 캡처를 건너뛴다");
+            }
+
+            Directory.CreateDirectory(directory);
+            string suffix = phone.x == PhoneView.SmallWidth ? "-se" : "-wide";
+            const string prefix = "m10d-r2-";
+
+            yield return LoadWithBag(PlayModeTestHelpers.VillageRegionId, _villageStart);
+            Assert.IsTrue(Object.FindAnyObjectByType<StickRestHint>().IsShown, "전제: 첫 걸음 전이다");
+            yield return Shoot(phone, Path.Combine(directory, prefix + "first-meeting" + suffix + PngExtension), null);
+
+            HudMirror mirror = Object.FindAnyObjectByType<HudMirror>();
+            mirror.SetMirrored(true);
+            yield return Shoot(phone, Path.Combine(directory, prefix + "mirrored" + suffix + PngExtension), () =>
+            {
+                StandAt(_villageCorner);
+                return null;
+            });
+            yield return Shoot(phone, Path.Combine(directory, prefix + "mirrored-bag" + suffix + PngExtension), () =>
+            {
+                StandAt(_villageStart);
+                Hotbar.Expand();
+                return null;
+            });
+            Hotbar.Collapse();
+            HoldKeys(Key.LeftShift);
+            yield return null;
+            yield return null;
+            HoldKeys();
+            yield return null;
+            yield return Shoot(phone, Path.Combine(directory, prefix + "mirrored-keys" + suffix + PngExtension), null);
+            mirror.SetMirrored(false);
+
+            SelectLocale("ko");
+            yield return null;
+            Transform hud = GameObject.Find(HudCanvasName).transform;
+            hud.Find("Settings").GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+            yield return PlayModeTestHelpers.WaitForWindowTapGuards();
+            yield return Shoot(phone, Path.Combine(directory, prefix + "settings-ko" + suffix + PngExtension), null);
+            SelectLocale("en");
+
+            yield return LoadHome(true, _homeBedSide, null, PlayModeTestHelpers.DecorSectionId, PlayModeTestHelpers.DecorJson(0));
+            yield return Shoot(phone, Path.Combine(directory, prefix + "home-north-row" + suffix + PngExtension), () =>
+            {
+                StandFacing(_belowBookshelf, Vector2Int.up);
+                return SnapCameraAfterMark();
+            });
+        }
+
         /// <summary>캡처할 폰: SE 가로와 노치 19.5:9 (노치 없는 19.5:9 의 배치는 HudClearanceTests 가 본다).</summary>
         public static IEnumerable<Vector3Int> CapturePhones()
         {
@@ -139,6 +198,14 @@ namespace CatGames.CatVillage.Tests
             {
                 view.End();
             }
+        }
+
+        // 꺾쇠가 자리를 잡은 뒤 카메라를 곧바로 맞춘다 (시간이 멈춰 있어 카메라가 따라가지 않는다).
+        private static IEnumerator SnapCameraAfterMark()
+        {
+            yield return null;
+            yield return null;
+            Object.FindAnyObjectByType<CatGames.CatVillage.Gameplay.CameraFollow>().SnapToTarget();
         }
 
         // 폰 화면의 픽셀로 왼쪽 아래 조이스틱 구역에 손가락을 대고 조금 끈다 (카메라 캔버스의 누름은 그 카메라의 픽셀로 잰다).

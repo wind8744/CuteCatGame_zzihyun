@@ -42,9 +42,9 @@ namespace CatGames.CatVillage.Tests
         // 접힌 핫바가 가리는 폭의 상한 (화면 폭에 대한 비율). M10c 의 끝났다는 기준이다.
         private const float MaxCollapsedWidthRatio = 0.1f;
 
-        // 펼친 판의 칸 줄: 한 줄에 여섯, 두 줄.
-        private const int SlotsPerRow = 6;
-        private const int RowCount = 2;
+        // 펼친 판의 칸 줄: 한 줄에 넷, 세 줄 (M10d R2: 오른손 엄지가 닿게 뭉치 위로 세로로 올렸다).
+        private const int SlotsPerRow = 4;
+        private const int RowCount = 3;
 
         // 노치 기기(가로)의 Safe Area 를 화면에 대한 비율로 흉내 낸다: 844 × 390 pt 에서 좌우 47, 아래 21 (홈 막대).
         private const float NotchSideRatio = 47f / 844f;
@@ -106,7 +106,7 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator Hotbar_Expanded_TwelveSlotsInTwoRowsAboveToggle()
+        public IEnumerator Hotbar_Expanded_TwelveSlotsInThreeRowsAboveToggle()
         {
             yield return LoadGameFrozen();
             ExpandHotbar();
@@ -115,7 +115,7 @@ namespace CatGames.CatVillage.Tests
             AssertRectsInsideCanvas(FindHudChild(HotbarName));
 
             Assert.AreEqual(PlayModeTestHelpers.BagSlotCount, panel.childCount, HotbarPanelName + " 의 자식은 칸 열둘이어야 한다");
-            Assert.AreEqual(SlotsPerRow * RowCount, PlayModeTestHelpers.BagSlotCount, "전제: 가방은 6 × 2 칸이다");
+            Assert.AreEqual(SlotsPerRow * RowCount, PlayModeTestHelpers.BagSlotCount, "전제: 가방은 4 × 3 칸이다");
 
             var panelCorners = new Vector3[CornerCount];
             var toggleCorners = new Vector3[CornerCount];
@@ -167,7 +167,10 @@ namespace CatGames.CatVillage.Tests
                 }
             }
 
-            Assert.Greater(rowTops[0], rowTops[1], "0 번 줄(칸 0–5)이 위다");
+            for (int row = 1; row < RowCount; row++)
+            {
+                Assert.Greater(rowTops[row - 1], rowTops[row], row.ToString(CultureInfo.InvariantCulture) + " 번 줄이 그 앞 줄보다 위다 (0 번 줄이 맨 위)");
+            }
         }
 
         [UnityTest]

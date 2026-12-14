@@ -9,7 +9,7 @@ using NUnit.Framework;
 
 namespace CatGames.CatVillage.Editor.Tests
 {
-    /// <summary>기기 설정(고른 언어)의 저장. 전부 임시 폴더만 읽고 쓴다.</summary>
+    /// <summary>기기 설정(고른 언어, 좌우 반전)의 저장. 전부 임시 폴더만 읽고 쓴다.</summary>
     public sealed class DeviceSettingsTests
     {
         private const long FixedNowUnix = 1800000000L;
@@ -129,6 +129,41 @@ namespace CatGames.CatVillage.Editor.Tests
         }
 
         [Test]
+        public void IsLeftHanded_WithoutSave_IsFalse()
+        {
+            Assert.IsFalse(CreateOnDisk().IsLeftHanded, "처음에는 오른손 조작이다");
+        }
+
+        [Test]
+        public void SetLeftHanded_ThenNewInstance_RestoresItAndLanguage()
+        {
+            DeviceSettings settings = CreateOnDisk();
+            settings.SetLanguageCode(LanguageKorean);
+            settings.SetLeftHanded(true);
+
+            DeviceSettings reopened = CreateOnDisk();
+
+            Assert.IsTrue(reopened.IsLeftHanded, "왼손 조작이 저장되지 않았다");
+            Assert.AreEqual(LanguageKorean, reopened.LanguageCode, "언어가 함께 남지 않았다");
+
+            reopened.SetLeftHanded(false);
+            Assert.IsFalse(CreateOnDisk().IsLeftHanded, "오른손으로 되돌린 것이 저장되지 않았다");
+        }
+
+        [Test]
+        public void RestoreState_VersionOne_KeepsLanguageAndIsRightHanded()
+        {
+            // 버전 1 의 섹션(M10d R2 전)에는 좌우 반전이 없다. 언어는 그대로 읽고 오른손 조작으로 둔다.
+            DeviceSettings settings = DeviceSettings.CreateVolatile();
+            settings.SetLeftHanded(true);
+
+            settings.RestoreState(1, "{\"_language\":\"ko\",\"_leftHanded\":true}");
+
+            Assert.AreEqual(LanguageKorean, settings.LanguageCode);
+            Assert.IsFalse(settings.IsLeftHanded, "버전 1 의 섹션에서 왼손 조작을 읽었다");
+        }
+
+        [Test]
         public void RestoreState_WithBrokenJson_LeavesUnset()
         {
             DeviceSettings settings = DeviceSettings.CreateVolatile();
@@ -161,12 +196,13 @@ namespace CatGames.CatVillage.Editor.Tests
         }
 
         [Test]
-        public void CaptureState_OfDto_HasOnlyLanguageField()
+        public void CaptureState_OfDto_HasOnlyLanguageAndHandFields()
         {
             DeviceSettings settings = DeviceSettings.CreateVolatile();
             settings.SetLanguageCode(LanguageKorean);
+            settings.SetLeftHanded(true);
 
-            Assert.AreEqual("{\"_language\":\"ko\"}", settings.CaptureState());
+            Assert.AreEqual("{\"_language\":\"ko\",\"_leftHanded\":true}", settings.CaptureState());
         }
 
         private DeviceSettings CreateOnDisk()

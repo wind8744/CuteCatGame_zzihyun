@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 namespace CatGames.CatVillage.UI
@@ -54,6 +55,31 @@ namespace CatGames.CatVillage.UI
             }
 
             Apply(Screen.safeArea);
+        }
+
+        /// <summary>
+        /// 요소들의 자리를 바꾼다 (좌우 반전, M10d R2): 여백 0 의 자리로 되돌린 뒤 change 가 고치고, 그 자리를 새 여백 0 의 자리로 삼아 마지막 Safe Area 로 다시 맞춘다.
+        /// 아직 맞춘 적이 없으면(Start 전) 다시 맞추기는 Start 가 한다.
+        /// </summary>
+        public void Rebase(Action change)
+        {
+            for (int i = 0; i < _targets.Length; i++)
+            {
+                _targets[i].offsetMin = _baseOffsetMin[i];
+                _targets[i].offsetMax = _baseOffsetMax[i];
+            }
+
+            change();
+            for (int i = 0; i < _targets.Length; i++)
+            {
+                _baseOffsetMin[i] = _targets[i].offsetMin;
+                _baseOffsetMax[i] = _targets[i].offsetMax;
+            }
+
+            if (AppliedSafeArea.width > 0f && AppliedSafeArea.height > 0f)
+            {
+                Apply(AppliedSafeArea);
+            }
         }
 
         /// <summary>

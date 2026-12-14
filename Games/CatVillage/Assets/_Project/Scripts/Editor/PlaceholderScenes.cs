@@ -42,14 +42,14 @@ namespace CatGames.CatVillage.Editor
         private const int FaderSortingOrder = 100;
 
         // 접는 핫바 (캔버스 단위, M10c S5). 화면 오른쪽 아래(Safe Area 안)에 지금 든 것 한 칸(Toggle)과 그 위의 꺾쇠만 있고,
-        // 누르면 그 위에 6 × 2 칸의 판(Panel)이 펼쳐진다. 칸은 한 변 120 (기기에서 48pt 쯤), 칸 사이 틈 8, 판은 칸 줄보다 사방으로 12 크다.
-        // 판은 784 × 272 이고 오른변이 Toggle 의 오른변과 같다.
+        // 누르면 그 위에 4 × 3 칸의 판(Panel)이 펼쳐진다 (M10d R2: 6 × 2 는 왼쪽 위 칸이 오른손 엄지에서 멀었다). 칸은 한 변 120 (기기에서 48pt 쯤), 칸 사이 틈 8,
+        // 판은 칸 줄보다 사방으로 12 크다. 판은 528 × 400 이고 오른변이 조작 뭉치의 오른변(동작 버튼 그림의 오른변)과 같다.
         private const string HotbarName = "Hotbar";
         private const float HotbarEdgeMargin = 24f;
         private const float HotbarSlotSize = 120f;
         private const float HotbarSlotPitch = 128f;
         private const float HotbarPadding = 12f;
-        private const int HotbarColumns = 6;
+        private const int HotbarColumns = 4;
         private const float HotbarPanelGap = 12f;
         private const float HotbarIconSize = 96f;
         private const float HotbarCountWidth = 72f;
@@ -429,19 +429,23 @@ namespace CatGames.CatVillage.Editor
         private const string SecondaryButtonName = "SecondaryButton";
 
         // 설정 창. 가게 창과 같은 틀(960 × 540, 아랫변은 안내의 윗변 위)이다. 창 안의 좌표는 창의 가운데가 원점이다:
-        // 머리줄(y ShopHeaderY)에 제목(-460..-140)과 Close(220..460), 그 아래 언어 줄의 글자(y 60)와 버튼 둘(y -60, 300 × 110, 가운데에서 양쪽으로 170).
+        // 머리줄(y ShopHeaderY)에 제목(-460..-140)과 Close(220..460), 그 아래 줄 둘: 언어(y 40)와 조작 손(y -130, M10d R2 좌우 반전).
+        // 줄마다 왼쪽에 글자(-440..-140), 오른쪽에 버튼 둘(270 × 110: -100..170, 190..460).
         private const float SettingsTitleX = -300f;
         private const float SettingsTitleWidth = 320f;
         private const float SettingsHeaderHeight = 96f;
         private const float SettingsCloseX = 340f;
         private const float SettingsCloseWidth = 240f;
-        private const float SettingsLanguageLabelY = 60f;
+        private const float SettingsRowLabelX = -290f;
         private const float SettingsLanguageLabelWidth = 300f;
         private const float SettingsLanguageLabelFontSize = 48f;
-        private const float SettingsLanguageButtonY = -60f;
-        private const float SettingsLanguageButtonPitch = 340f;
-        private const float SettingsLanguageButtonWidth = 300f;
+        private const float SettingsLanguageRowY = 40f;
+        private const float SettingsHandRowY = -130f;
+        private const float SettingsRowButtonFirstX = 35f;
+        private const float SettingsLanguageButtonPitch = 290f;
+        private const float SettingsLanguageButtonWidth = 270f;
         private const float SettingsLanguageButtonHeight = 110f;
+        private const string HandButtonNamePrefix = "HandButton";
 
         // 일꾼 창. 가게 창과 같은 아랫변과 높이(ShopWindowHeight)고 폭만 넓다. 머리줄의 y 는 ShopHeaderY, 줄의 y 는 ShopFirstRowY 에서 ShopRowPitch 씩이다.
         // 창 안의 좌표는 창의 가운데가 원점이다 (반폭 770): 머리줄에 왼쪽부터 제목(-750..-450), 맡길 수 있는 호감도(-430..-140), 상자의 수(-115..155), Take(175..355), Close(530..750).
@@ -912,8 +916,10 @@ namespace CatGames.CatVillage.Editor
                 sleepConfirm.gameObject, FindButton(sleepConfirm.transform, PrimaryButtonName), FindButton(sleepConfirm.transform, SecondaryButtonName), null));
             Button summaryClose = FindButton(daySummary.transform, PrimaryButtonName);
             keyWindows.Add(new KeyWindow(daySummary.gameObject, summaryClose, summaryClose, null));
-            AddHudKeys(hud, hotbar, gameSettings, keyWindows, CreateKeyHints(actionButton, hotbar, mapButton));
+            List<Object> keyHints = CreateKeyHints(actionButton, hotbar, mapButton);
+            AddHudKeys(hud, hotbar, gameSettings, keyWindows, keyHints);
             AddHudCornerReporter(hud, actionButton, hotbar, mapButton);
+            AddHudMirror(hud, actionButton, hotbar, mapButton, notice, keyHints);
 
             SetObject(worldController, "_world", world);
             SetObject(worldController, "_player", player.GetComponent<CatMover>());
@@ -929,7 +935,10 @@ namespace CatGames.CatVillage.Editor
             SetObject(controller, "_pets", petController);
 
             // 동작 버튼의 대상 표시 (꺾쇠). 플레이어의 제안을 LateUpdate 에 그린다.
-            PlaceholderTargetMark.CreateMark(worldObject.transform, controller, worldController, petController, controls);
+            ActionTargetMark targetMark = PlaceholderTargetMark.CreateMark(worldObject.transform, controller, worldController, petController, controls);
+
+            // 빈 누름·거절의 갸웃, 밭일 칸마다의 통 튐과 흙·물 조각 (M10d R2).
+            PlaceholderPlayerCues.CreateCues(worldObject.transform, controller, controls);
 
             SetObject(autoSave, "_settings", gameSettings);
 
@@ -966,6 +975,7 @@ namespace CatGames.CatVillage.Editor
             SetObject(follow, "_target", player.transform);
             SetObject(follow, "_settings", gameSettings);
             SetObject(follow, "_controls", controls);
+            SetObject(follow, "_mark", targetMark);
 
             SetObject(dayCycle, "_settings", settings);
             SetObject(dayCycle, "_world", worldController);
@@ -2702,19 +2712,19 @@ namespace CatGames.CatVillage.Editor
                 new Vector2(SettingsCloseX, ShopHeaderY), new Vector2(SettingsCloseWidth, SettingsHeaderHeight));
 
             CreateLocalizedText(window.transform, "LanguageLabel", TextKeys.SettingsLanguage, SettingsLanguageLabelFontSize, textColor,
-                new Vector2(0f, SettingsLanguageLabelY), new Vector2(SettingsLanguageLabelWidth, SettingsHeaderHeight));
+                new Vector2(SettingsRowLabelX, SettingsLanguageRowY), new Vector2(SettingsLanguageLabelWidth, SettingsHeaderHeight));
 
-            // 언어의 순서는 표를 만드는 목록의 순서다 (영어, 한국어). 버튼은 가운데에서 양쪽으로 놓인다.
+            // 언어의 순서는 표를 만드는 목록의 순서다 (영어, 한국어). 버튼은 줄의 오른쪽에 놓인다.
             PlaceholderStrings.LanguageSpec[] languages = PlaceholderStrings.CreateLanguages();
             var buttons = new List<Object>();
             var marks = new List<Object>();
             var codes = new string[languages.Length];
             for (int i = 0; i < languages.Length; i++)
             {
-                float x = (i - (languages.Length - 1) * 0.5f) * SettingsLanguageButtonPitch;
+                float x = SettingsRowButtonFirstX + i * SettingsLanguageButtonPitch;
                 Button button = CreateButton(
                     window.transform, LanguageButtonNamePrefix + i, PlaceholderStrings.Text(languages[i].Code, TextKeys.LanguageName),
-                    new Vector2(x, SettingsLanguageButtonY), new Vector2(SettingsLanguageButtonWidth, SettingsLanguageButtonHeight));
+                    new Vector2(x, SettingsLanguageRowY), new Vector2(SettingsLanguageButtonWidth, SettingsLanguageButtonHeight));
 
                 // 글꼴은 그 언어의 것이다. 글꼴 에셋을 씬이 직접 가리키면 빌드에 두 번 실리므로 (플레이어와 Addressables 묶음)
                 // 글꼴 표에서 그 언어의 것을 가져오게 하고, 글꼴을 언어에 맞추는 단계(ApplyLocalizedFonts)는 이 버튼을 건드리지 않는다.
@@ -2727,8 +2737,25 @@ namespace CatGames.CatVillage.Editor
                 codes[i] = languages[i].Code;
             }
 
+            // 조작 손 (M10d R2 좌우 반전): 오른손 · 왼손. 고른 칸은 SettingsPanel 이 기기 설정에서 읽어 칠한다.
+            CreateLocalizedText(window.transform, "HandLabel", TextKeys.SettingsHand, SettingsLanguageLabelFontSize, textColor,
+                new Vector2(SettingsRowLabelX, SettingsHandRowY), new Vector2(SettingsLanguageLabelWidth, SettingsHeaderHeight));
+            string[] handKeys = { TextKeys.SettingsHandRight, TextKeys.SettingsHandLeft };
+            var handButtons = new List<Object>();
+            var handMarks = new List<Object>();
+            for (int i = 0; i < handKeys.Length; i++)
+            {
+                Button handButton = CreateLocalizedButton(window.transform, HandButtonNamePrefix + i, handKeys[i],
+                    new Vector2(SettingsRowButtonFirstX + i * SettingsLanguageButtonPitch, SettingsHandRowY),
+                    new Vector2(SettingsLanguageButtonWidth, SettingsLanguageButtonHeight));
+                handButtons.Add(handButton);
+                handMarks.Add(handButton.targetGraphic);
+            }
+
             SetObject(panel, "_content", contentObject);
             SetObject(panel, "_closeButton", closeButton);
+            SetObjectArray(panel, "_handButtons", handButtons);
+            SetObjectArray(panel, "_handMarks", handMarks);
             SetObjectArray(panel, "_languageButtons", buttons);
             SetStringArray(panel, "_localeCodes", codes);
             SetObjectArray(panel, "_languageMarks", marks);

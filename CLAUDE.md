@@ -30,7 +30,7 @@ Cat/
 
 **공통 패키지 현황.** 아래에 없는 API 는 아직 없다. 필요하면 패키지에 구현하고 테스트를 붙인 뒤 이 줄을 고친다.
 - `core`: `Services` 로케이터, `SceneFlow`, `EventBus`, `ISaveable`/`SaveSystem`, `CatLog`. 예정: 풀링, 오디오.
-- `cats`: `CatDefinition` (코드 이름, 표기, 털·무늬 색, 성격 태그. 에셋 `Runtime/Roster/SO_Cat_<Name>`). `CatAnimator` (표준 상태 10개 = `CatPoseSet` 의 자세 그림 다섯 + `CatMotion` 의 코드 트윈, 표 `Runtime/Animation/SO_CatMotion_Standard`). `CatPoseSet.Face` (선 자세 그림 속 머리의 정사각형, 동그란 얼굴을 자를 때). `CatPoseSet.GetFacing` (자세 그림이 원래 보는 옆쪽, 꼬리의 반대)와 `CatAnimator.SetFacingLeft` (볼 쪽을 받아 그림마다 뒤집는다. 게임이 `flipX` 를 직접 쓰지 않는다). 예정: 표정·음성·스킨·눈 색, `CatFace`.
+- `cats`: `CatDefinition` (코드 이름, 표기, 털·무늬 색, 성격 태그. 에셋 `Runtime/Roster/SO_Cat_<Name>`). `CatAnimator` (표준 상태 10개 = `CatPoseSet` 의 자세 그림 다섯 + `CatMotion` 의 코드 트윈, 표 `Runtime/Animation/SO_CatMotion_Standard`). `CatPoseSet.Face` (선 자세 그림 속 머리의 정사각형, 동그란 얼굴을 자를 때). `CatPoseSet.GetFacing` (자세 그림이 원래 보는 옆쪽, 꼬리의 반대)와 `CatAnimator.SetFacingLeft` (볼 쪽을 받아 그림마다 뒤집는다. 게임이 `flipX` 를 직접 쓰지 않는다). `CatAnimator.Nudge` (자세는 그대로 두고 짧은 통 튐·갸웃을 더한다). 예정: 표정·음성·스킨·눈 색, `CatFace`.
 - `ui`, `services`: 전부 예정.
 
 ## 3. 기술 스택

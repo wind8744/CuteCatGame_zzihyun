@@ -131,6 +131,9 @@ namespace CatGames.CatVillage.Core
         public const string FestivalTitleWinter = "festival.title.Winter";
         public const string SettingsTitle = "settings.title";
         public const string SettingsLanguage = "settings.language";
+        public const string SettingsHand = "settings.hand";
+        public const string SettingsHandRight = "settings.hand.right";
+        public const string SettingsHandLeft = "settings.hand.left";
         public const string LanguageName = "language.name";
         public const string MapTitle = "map.title";
         public const string MapHere = "map.here";

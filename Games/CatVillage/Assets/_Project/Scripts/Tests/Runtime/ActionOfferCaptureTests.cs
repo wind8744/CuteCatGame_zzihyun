@@ -5,6 +5,7 @@ using UnityEngine;
 using UnityEngine.TestTools;
 using CatGames.CatVillage.Core;
 using CatGames.CatVillage.Gameplay;
+using CatGames.CatVillage.UI;
 using CatGames.Cats;
 using CatGames.Core;
 using CatGames.Core.Events;
@@ -14,7 +15,8 @@ using Object = UnityEngine.Object;
 namespace CatGames.CatVillage.Tests
 {
     /// <summary>
-    /// 동작 버튼의 대상 표시(꺾쇠)와 버튼 그림 (M10d S2) 을 PNG 로 남긴다: 흙 칸, 가게 앞의 주민, 가게(좌판), 버튼 그림 여섯, 서서 서로 보는 플레이어와 주민 (S3b).
+    /// 동작 버튼의 대상 표시(꺾쇠)와 버튼 그림 (M10d S2) 을 PNG 로 남긴다: 흙 칸, 가게 앞의 주민, 가게(좌판), 버튼 그림의 모든 종류(R2), 눌린 버튼의 고리(R2),
+    /// 서서 서로 보는 플레이어와 주민 (S3b).
     /// 사람이 눈으로 확인할 때만 쓴다. 환경 변수 CATVILLAGE_CAPTURE_DIR 이 없으면 건너뛴다.
     /// </summary>
     public sealed class ActionOfferCaptureTests : SceneTestBase
@@ -28,11 +30,7 @@ namespace CatGames.CatVillage.Tests
         private const string StandFacingFilePrefix = "m10d-s3b-stand-facing-";
         private const string PngExtension = ".png";
 
-        // 버튼 그림 여섯: 말걸기, 갈기, 물, 드리우기, 열기(발바닥), 할 일 없음(흐린 발바닥).
-        private static readonly ActionKind[] ButtonKinds =
-        {
-            ActionKind.Talk, ActionKind.Till, ActionKind.Water, ActionKind.Cast, ActionKind.Open, ActionKind.None,
-        };
+        private const string ButtonPressedFileName = "m10d-r2-button-pressed.png";
 
         private readonly Vector2Int _soilMiddle = new Vector2Int(7, 11);
         private readonly Vector2Int _villageStart = new Vector2Int(7, 2);
@@ -95,22 +93,39 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator Capture_ButtonIcons_SixKinds()
+        public IEnumerator Capture_ButtonIcons_EveryKindOnFinalLayout()
         {
+            // M10d R2: 모든 종류를 버튼이 켜진(잠기지 않은) 채로, 씬이 자리 잡은 최종 배치(Safe Area, 접힌 핫바, 카메라)에서 찍는다.
             string directory = RequireCaptureDirectory();
             yield return LoadWild(true, VillageRegionId, _villageStart, SeededDay, SeededMinute, null);
+            ActionPadButton button = Object.FindAnyObjectByType<ActionPadButton>();
+            Assert.IsNotNull(button, "동작 버튼이 없다");
 
             // 플레이어를 끄면 제안이 None 으로 고정된다. 버튼에는 버스로 종류를 직접 준다.
             Player.enabled = false;
             var bus = Services.Get<EventBus>();
-            for (int i = 0; i < ButtonKinds.Length; i++)
+            bus.Publish(new ControlsLockChanged(false));
+            Array kinds = Enum.GetValues(typeof(ActionKind));
+            foreach (ActionKind kind in kinds)
             {
-                bus.Publish(new ActionOfferChanged(ButtonKinds[i]));
+                bus.Publish(new ActionOfferChanged(kind));
                 yield return null;
-                string fileName = ButtonFilePrefix + ButtonKinds[i].ToString().ToLowerInvariant() + PngExtension;
+                Assert.IsFalse(button.IsLocked, "버튼이 잠겨 있다");
+                Assert.AreEqual(kind, button.ShownKind, "버튼이 종류를 따르지 않았다");
+                string fileName = ButtonFilePrefix + kind.ToString().ToLowerInvariant() + PngExtension;
                 PlayModeTestHelpers.Capture(Path.Combine(directory, fileName), true);
             }
 
+            // 눌린 동안의 고리 (R2): 화면 누름으로 누른다.
+            bus.Publish(new ActionOfferChanged(ActionKind.Till));
+            var pointer = new UnityEngine.EventSystems.PointerEventData(UnityEngine.EventSystems.EventSystem.current) { pointerId = 0 };
+            button.OnPointerDown(pointer);
+            yield return null;
+            Assert.IsTrue(button.IsRingShown, "누른 동안 고리가 없다");
+            PlayModeTestHelpers.Capture(Path.Combine(directory, ButtonPressedFileName), true);
+            button.OnPointerUp(pointer);
+            yield return null;
+            Assert.IsFalse(button.IsRingShown, "뗐는데 고리가 남았다");
             Player.enabled = true;
         }
 

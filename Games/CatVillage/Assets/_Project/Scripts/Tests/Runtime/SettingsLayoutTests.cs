@@ -41,7 +41,7 @@ namespace CatGames.CatVillage.Tests
         private const string LanguageButton0Name = "LanguageButton0";
         private const string LanguageButton1Name = "LanguageButton1";
         private const string LabelName = "Label";
-        private const int WindowChildCount = 5;
+        private const int WindowChildCount = 8;
         private const string SoundWord = "Sound";
         private const string VolumeWord = "Volume";
 
@@ -386,9 +386,12 @@ namespace CatGames.CatVillage.Tests
             Transform panel = FindChild(FindCanvas(HudCanvasName), PanelName);
             Transform window = FindChild(panel, WindowPath);
 
-            // 창의 자식은 제목, 닫기, 언어 줄(글자와 버튼 둘) 뿐이다. 소리 줄은 이 단계에 없다.
+            // 창의 자식은 제목, 닫기, 언어 줄(글자와 버튼 둘), 조작 손 줄(글자와 버튼 둘, M10d R2) 뿐이다. 소리 줄은 이 단계에 없다.
             Assert.AreEqual(WindowChildCount, window.childCount, "창의 자식의 수");
-            string[] expected = { WindowTitleName, CloseButtonName, LanguageLabelName, LanguageButton0Name, LanguageButton1Name };
+            string[] expected =
+            {
+                WindowTitleName, CloseButtonName, LanguageLabelName, LanguageButton0Name, LanguageButton1Name, "HandLabel", "HandButton0", "HandButton1",
+            };
             for (int i = 0; i < expected.Length; i++)
             {
                 Assert.IsNotNull(window.Find(expected[i]), "창 아래에 없다: " + expected[i]);

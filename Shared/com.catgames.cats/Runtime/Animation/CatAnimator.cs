@@ -26,6 +26,12 @@ namespace CatGames.Cats
         private bool _isReady;
         private bool _isFacingLeft;
 
+        // 지금 상태 위에 더하는 짧은 트윈 (Nudge): 남은 시간, 전체 시간, 가장 높이 뜨는 거리, 가장 크게 기우는 각.
+        private float _nudgeLeft;
+        private float _nudgeLength;
+        private float _nudgeLift;
+        private float _nudgeDegrees;
+
         /// <summary>지금 그리는 상태 (한 번만 그리는 중이면 그 상태).</summary>
         public CatAnimState State => _state;
 
@@ -40,6 +46,9 @@ namespace CatGames.Cats
 
         /// <summary>고양이가 왼쪽을 보면 true. 그림이 뒤집혔는지(flipX)가 아니라 고양이가 보는 쪽이다.</summary>
         public bool IsFacingLeft => _isFacingLeft;
+
+        /// <summary>Nudge 로 더한 짧은 트윈이 아직 남아 있으면 true.</summary>
+        public bool IsNudging => _nudgeLeft > 0f;
 
         /// <summary>그림을 그리는 SpriteRenderer (트윈이 걸리는 자식).</summary>
         public SpriteRenderer Renderer => _renderer;
@@ -64,6 +73,7 @@ namespace CatGames.Cats
         private void OnDisable()
         {
             // 꺼진 채로 공중에 멈춰 있지 않게 쉬는 자세로 둔다.
+            _nudgeLeft = 0f;
             if (_renderer != null)
             {
                 ApplyFrame(CatTweenFrame.Rest);
@@ -102,6 +112,24 @@ namespace CatGames.Cats
             Enter(state);
             _onceLeft = seconds;
             _onceLength = seconds;
+        }
+
+        /// <summary>
+        /// 지금 상태와 자세 그림은 그대로 두고 그 위에 짧은 트윈 하나를 seconds 초 동안 더한다: 그림이 lift 만큼 떴다가(통 튐) 내려오고, degrees 만큼 기울었다가(갸웃) 돌아온다.
+        /// 세기는 반 사인(0 → 1 → 0)이라 끝에서 쉬는 자세의 트윈으로 이어진다. 걷는 중에 불러도 걷기 그림과 트윈이 끊기지 않는다. 이미 하는 중이면 새로 시작한다.
+        /// seconds 가 0 이하면 ArgumentOutOfRangeException. 할당이 없다.
+        /// </summary>
+        public void Nudge(float lift, float degrees, float seconds)
+        {
+            if (seconds <= 0f)
+            {
+                throw new ArgumentOutOfRangeException(nameof(seconds), seconds, "짧은 트윈의 시간은 0 보다 커야 한다");
+            }
+
+            _nudgeLift = lift;
+            _nudgeDegrees = degrees;
+            _nudgeLeft = seconds;
+            _nudgeLength = seconds;
         }
 
         /// <summary>자세 그림 모음을 바꾼다 (털 색 바꾸기). 그리는 그림이 그 자리에서 바뀐다. Awake 전에 불러도 된다.</summary>
@@ -157,7 +185,16 @@ namespace CatGames.Cats
             }
 
             CatStateMotion motion = _motion.Get(_state);
-            ApplyFrame(CatTween.Evaluate(motion, _time, envelope));
+            CatTweenFrame frame = CatTween.Evaluate(motion, _time, envelope);
+            if (_nudgeLeft > 0f)
+            {
+                _nudgeLeft = Mathf.Max(0f, _nudgeLeft - deltaTime);
+                float weight = Mathf.Sin((1f - _nudgeLeft / _nudgeLength) * Mathf.PI);
+                frame = new CatTweenFrame(
+                    frame.Offset + new Vector2(0f, _nudgeLift * weight), frame.Scale, frame.Angle + _nudgeDegrees * weight);
+            }
+
+            ApplyFrame(frame);
         }
 
         // 테스트만 쓴다 (AssemblyInfo). 게임은 빌더가 직렬화 필드로 넣는다. Awake 전에만 부른다.
