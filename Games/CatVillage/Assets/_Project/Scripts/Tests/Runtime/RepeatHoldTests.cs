@@ -7,6 +7,7 @@ using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.TestTools;
 using CatGames.CatVillage.Core;
 using CatGames.CatVillage.Gameplay;
+using CatGames.Cats;
 using NUnit.Framework;
 
 namespace CatGames.CatVillage.Tests
@@ -202,6 +203,10 @@ namespace CatGames.CatVillage.Tests
             yield return Face(StartCell, Vector2Int.right);
             Assert.AreEqual(Vector2Int.right, Player.Facing);
             Assert.IsFalse(Mover.IsFacingLeft, "오른쪽을 보는데 그림이 왼쪽을 본다");
+            // 선 자세 그림은 꼬리가 오른쪽이라(왼쪽을 봄) 오른쪽을 보고 설 때 뒤집혀야 꼬리가 꺾쇠의 반대쪽에 온다 (S3b).
+            var cat = Player.GetComponent<CatAnimator>();
+            Assert.AreSame(cat.Poses.GetSprite(CatPose.Stand), cat.Renderer.sprite, "전제: 서 있다");
+            Assert.AreEqual(cat.Poses.GetFacing(CatPose.Stand) == CatFacing.Left, cat.Renderer.flipX, "선 그림이 오른쪽을 보게 그려지지 않았다");
             Capture(FacingFilePrefix + "right" + PngExtension);
 
             // 위·아래는 그림이 없다. 가로 성분이 없는 입력은 좌우를 그대로 둔다.

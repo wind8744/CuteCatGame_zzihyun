@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using CatGames.Cats;
 
 namespace CatGames.CatVillage.Gameplay
 {
@@ -14,7 +15,7 @@ namespace CatGames.CatVillage.Gameplay
         private const float NormalSpeedMultiplier = 1f;
 
         [SerializeField, Min(0.1f)] private float _speed = 4f;
-        [SerializeField] private SpriteRenderer _sprite;
+        [SerializeField] private CatAnimator _animator;
 
         private readonly List<Vector3> _waypoints = new List<Vector3>();
         private int _nextWaypoint;
@@ -64,8 +65,8 @@ namespace CatGames.CatVillage.Gameplay
         /// <summary>걷는 속도에 곱하는 배율. 평소는 1 이다.</summary>
         public float SpeedMultiplier => _speedMultiplier;
 
-        /// <summary>그림이 왼쪽을 보면 true (오른쪽을 보는 그림을 뒤집었다).</summary>
-        public bool IsFacingLeft => _sprite.flipX;
+        /// <summary>고양이가 왼쪽을 보면 true. 그림을 뒤집을지는 CatAnimator 가 자세 그림마다 원래 보는 쪽과 견주어 정한다.</summary>
+        public bool IsFacingLeft => _animator.IsFacingLeft;
 
         /// <summary>마지막 경유지에 도착했을 때 호출된다. Stop 이나 Teleport 로 멈춘 경우에는 호출되지 않는다.</summary>
         public event Action Arrived;
@@ -103,7 +104,7 @@ namespace CatGames.CatVillage.Gameplay
 
                 if (Mathf.Abs(toTarget.x) > FacingThreshold)
                 {
-                    _sprite.flipX = toTarget.x < 0f;
+                    _animator.SetFacingLeft(toTarget.x < 0f);
                 }
 
                 if (distance <= remaining)
@@ -166,7 +167,7 @@ namespace CatGames.CatVillage.Gameplay
 
             if (Mathf.Abs(headingX) > FacingThreshold)
             {
-                _sprite.flipX = headingX < 0f;
+                _animator.SetFacingLeft(headingX < 0f);
             }
 
             transform.position = position;
@@ -215,7 +216,7 @@ namespace CatGames.CatVillage.Gameplay
             float dx = point.x - transform.position.x;
             if (Mathf.Abs(dx) > FacingThreshold)
             {
-                _sprite.flipX = dx < 0f;
+                _animator.SetFacingLeft(dx < 0f);
             }
         }
 

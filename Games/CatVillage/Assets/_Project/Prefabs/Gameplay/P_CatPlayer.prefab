@@ -51,7 +51,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: CatGames.CatVillage::CatGames.CatVillage.Gameplay.CatMover
   _speed: 4
-  _sprite: {fileID: 7227027107587171011}
+  _animator: {fileID: 3330549348350444480}
 --- !u!114 &7212109288520867011
 MonoBehaviour:
   m_ObjectHideFlags: 0

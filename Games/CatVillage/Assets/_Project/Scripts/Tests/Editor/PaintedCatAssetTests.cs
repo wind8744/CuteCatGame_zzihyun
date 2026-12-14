@@ -97,7 +97,7 @@ namespace CatGames.CatVillage.Editor.Tests
             Assert.AreSame(motion, new SerializedObject(animator).FindProperty("_motion").objectReferenceValue, "표준 표를 써야 한다");
 
             var mover = player.GetComponent<CatMover>();
-            Assert.AreSame(renderer, new SerializedObject(mover).FindProperty("_sprite").objectReferenceValue, "CatMover 가 같은 그림을 뒤집어야 한다");
+            Assert.AreSame(animator, new SerializedObject(mover).FindProperty("_animator").objectReferenceValue, "CatMover 가 같은 애니메이터에 볼 쪽을 알려야 한다");
 
             var driver = player.GetComponent<CatStateDriver>();
             Assert.IsTrue(driver != null, "플레이어에 CatStateDriver 가 없다");
@@ -133,6 +133,36 @@ namespace CatGames.CatVillage.Editor.Tests
             {
                 var poses = AssetDatabase.LoadAssetAtPath<CatPoseSet>(PaintedCats.ResidentPoseSetPath(spec.Id));
                 AssertStandHeight(poses.GetSprite(CatPose.Stand), worldScale);
+            }
+        }
+
+        [Test]
+        public void PoseSets_Facing_WalkFacesRightAndFursShareTheDrawing()
+        {
+            // 걷기 그림은 모두 오른쪽을 본다 (그림의 규격). 털 셋은 같은 그림이므로 자세마다 보는 쪽이 같다.
+            // 플레이어의 선 자세는 꼬리가 그림 오른쪽에 있어 왼쪽을 본다: 이것이 오른쪽이면 오른쪽을 보고 선 고양이가 대상에 꼬리를 내민다 (M10d S3b).
+            var settings = AssetDatabase.LoadAssetAtPath<PlayerFurSettings>(PaintedCats.FurSettingsPath);
+            CatPoseSet first = settings.GetPoses(0);
+            for (int i = 0; i < settings.Count; i++)
+            {
+                CatPoseSet poses = settings.GetPoses(i);
+                Assert.AreEqual(CatFacing.Right, poses.GetFacing(CatPose.Walk), poses.name);
+                Assert.AreEqual(CatFacing.Left, poses.GetFacing(CatPose.Stand), poses.name);
+                foreach (CatPose pose in PaintedCats.Poses())
+                {
+                    Assert.AreEqual(first.GetFacing(pose), poses.GetFacing(pose), poses.name + " " + pose);
+                    Assert.AreEqual(PaintedCats.HeroFacing(pose), poses.GetFacing(pose), poses.name + " " + pose);
+                }
+            }
+
+            foreach (PlaceholderResidents.ResidentSpec spec in PlaceholderResidents.CreateSpecs())
+            {
+                var poses = AssetDatabase.LoadAssetAtPath<CatPoseSet>(PaintedCats.ResidentPoseSetPath(spec.Id));
+                Assert.AreEqual(CatFacing.Right, poses.GetFacing(CatPose.Walk), poses.name);
+                foreach (CatPose pose in PaintedCats.Poses())
+                {
+                    Assert.AreEqual(PaintedCats.ResidentFacing(spec.Id, pose), poses.GetFacing(pose), poses.name + " " + pose);
+                }
             }
         }
 

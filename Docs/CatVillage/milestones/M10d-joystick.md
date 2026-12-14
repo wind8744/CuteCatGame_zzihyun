@@ -444,6 +444,27 @@ Unity 는 한 번에 하나라 순서대로 한다. SA 만 Unity 없이 나란�
 
 **검증**: EditMode 1811/1811, PlayMode 1665/1665 (둘 다 `CATVILLAGE_CAPTURE_DIR` 를 주어 건너뜀 0, 종료 0, 실제 저장 폴더 그대로), 빌더 두 번: 씬 셋이 fileID 만 바뀌어(번호를 지운 줄 모음이 HEAD 와 같음) 되돌림, 그 밖의 에셋 변화 없음. 시험의 반복 칸 갈기를 끄는 변이(줄 잇기를 마지막 칸만)는 60 fps·5 fps 둘 다 시험을 통과했다: 발밑 줄과 앞 칸 줄이 한 프레임 두 칸 넘게 뛰지 않는 한 서로 메운다 (`maximumDeltaTime` 0.333 초 × 6 칸/초 = 2 칸). 줄 잇기는 그 너머의 방어다.
 
+### S3b 고양이 그림의 좌우 (implementer, Opus, 2026-12-14)
+
+**바뀐 것**
+- `com.catgames.cats` 0.5.0: `CatFacing`(Right 기본, Left), `CatPoseSet.GetFacing(pose)` — 자세 그림마다 그림 속 고양이가 보는 옆쪽(머리 쪽, 꼬리의 반대). `CatAnimator.SetFacingLeft`·`IsFacingLeft` — 고양이가 볼 쪽을 받고, 자세가 바뀌거나(`Enter`) 털이 바뀔 때(`SetPoses`) 그 그림의 쪽과 견주어 `flipX` 를 다시 정한다. Awake 전에 불러도 된다. 할당 0 (시험).
+- `CatMover`: `_sprite`(SpriteRenderer) 대신 `_animator`(CatAnimator) 를 들고 `flipX` 를 직접 쓰지 않는다. `IsFacingLeft` 는 그림의 뒤집힘이 아니라 고양이가 보는 쪽이다. `Resident.TurnToward` → `FaceToward` 도 같은 길이라 주민이 돌아보는 것도 맞다 (캡처).
+- `PaintedCats` 빌더가 자세 모음 여섯에 값을 넣는다 (`HeroFacing`, `ResidentFacing`). 애완동물(`Pet`, 그림 한 장)은 넷 다 오른쪽을 보는 그림이라 그대로.
+
+**정한 값** (그림을 직접 보고, 꼬리의 반대쪽): 플레이어(털 셋 같은 그림) 걷기만 오른쪽, 선·기쁨·시무룩·잠은 왼쪽 (꼬리가 그림 오른쪽, 잠은 머리가 왼쪽). 주민 셋(모찌·나비·까미)은 앉은 그림의 꼬리가 왼쪽이라 오른쪽, 잠만 왼쪽(머리가 왼쪽). 나비의 시무룩(꼬리가 몸을 한 바퀴 감음)은 어느 쪽으로도 읽혀 기본(오른쪽)으로 두었다.
+- 잠 그림도 왼쪽으로 정했으므로 잠든 고양이의 머리가 이제 보던 쪽에 온다 (전에는 오른쪽을 보면 머리가 왼쪽). 침대 그림과의 맞춤은 확인하지 않았다.
+
+**시험**: 패키지 EditMode `CatPoseSetTests` +3 (기본 오른쪽, 한 자세만 바뀜, 모르는 자세 던짐), PlayMode `CatAnimatorTests` +6 (오른쪽 그림·왼쪽 그림의 뒤집기, 자세가 바뀌어도 보는 쪽 유지와 한 번 그리기 뒤 복귀, 털 바꾸면 다시 뒤집기, Awake 전, 할당 0). 게임 EditMode `PaintedCatAssetTests`: `CatMover` 의 `_sprite` 대신 `_animator` 를 보게 바꿈(필드가 바뀌어서) + 새 시험 하나(걷기는 모두 오른쪽, 플레이어 선 자세는 왼쪽, 털 셋이 같음, 빌더 표와 에셋이 같음). PlayMode `RepeatHoldTests.SteerInPlace_FrozenClock_PictureFollowsFacing` 에 "오른쪽을 보고 선 그림이 오른쪽을 보게 그려진다" 를 더함, `ActionOfferCaptureTests.Capture_StandingFacing_PlayerAndResidentFaceEachOther` 새로 (서서 왼쪽·오른쪽, 주민이 돌아봄, 그린 쪽 단언 + 캡처 `m10d-s3b-stand-facing-*.png`).
+
+**고른 것과 버린 대안**
+- 값은 자세마다 Right/Left 두 값. 버린 것: "앞(Front)" 셋째 값 — 앉은 그림도 꼬리가 한쪽에 나와 있어 옆쪽으로 읽히고, 앞이면 뒤집지 말라는 규칙은 오른쪽을 보고 설 때 꼬리가 대상 쪽에 오는 지금 문제를 그대로 남긴다.
+- 뒤집기는 `CatAnimator` 가 한다 (자세를 아는 곳). 버린 것: `CatMover` 가 자세 모음을 읽어 `flipX` 를 계산 — 자세가 바뀌는 순간(서기↔걷기, 기쁨 한 번)을 모른다.
+- 필드 다섯 개(자세마다). 버린 것: 비트 마스크 하나 — 인스펙터에서 읽기 어렵다.
+
+**검증**: EditMode 1815/1815 (건너뜀 0, 종료 0), PlayMode 1672/1672 (둘 다 `CATVILLAGE_CAPTURE_DIR` 를 주어 건너뜀 0, 종료 0), 실제 저장 폴더 그대로. 빌더 두 번: 자세 모음 여섯(필드 다섯 추가), `P_CatPlayer`(`_animator`), `Game.unity`(주민 셋의 `_animator`, 번호를 지운 줄 모음에서 이 세 줄만 다름) 이 두 번 같은 결과, `Boot`·`Title` 은 fileID 만 바뀌어 되돌림.
+
+**확인 못 한 것**: 잠든 고양이와 침대 그림의 맞춤(머리 쪽이 바뀜), 기쁨·시무룩 그림을 화면에서 (시험의 단언만), 시뮬레이터 (S8).
+
 ### SA (그림 시안, implementer Opus, Unity 없음)
 
 S0 시뮬레이터 캡처와 M10c 캡처 위에 합성한 비교 그림 네 장 (조이스틱 모양, 조작 뭉치 배치, 대상 표시, 동작 버튼 크기 64/72/80 pt). 스크립트로 두 번 만들어 같은 바이트. 사용자가 네 가지 모두 추천안을 골랐다 (§9 168): 댄 동안만 보이는 크림 원판 + 발바닥 손잡이, 아래 한 줄 동작 · 든 것 · 지도, 크림 모서리 꺾쇠, 72 pt. 시안이 짚은 것: 든 것 칸과 지도는 SE 에서 약 41 pt 라 44 pt 기준에 못 미친다 → S6a 에서 48 pt, 버튼 사이 12 pt 로 그렸다. Jua 에 `·` `×` `→` 가 없다.
