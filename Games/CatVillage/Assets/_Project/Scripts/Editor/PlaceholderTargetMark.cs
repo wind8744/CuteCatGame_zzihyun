@@ -27,12 +27,13 @@ namespace CatGames.CatVillage.Editor
         private const int CanvasSize = 40;
 
         // 팔의 굵기(크림 속)와 갈색 겉선의 굵기 (px). 풀밭·흙·바닥 어디서나 읽히게 겉선을 두른다.
+        // 겉선은 3.5 (M10d R3: 2.5 는 크림 벽·마루의 실내에서 꺾쇠가 바닥에 묻혔다).
         private const float ArmWidth = 7f;
-        private const float OutlineWidth = 2.5f;
+        private const float OutlineWidth = 3.5f;
 
         // 꺾인 점(그림의 피벗)과 팔의 끝 (px, 왼쪽 아래가 원점). 팔은 오른쪽과 위로 뻗는다.
-        private const float CornerAt = 6f;
-        private const float ArmEnd = 34f;
+        private const float CornerAt = 7f;
+        private const float ArmEnd = 33f;
         private const int Supersample = 4;
 
         // 바닥 층: 흙(2)·작물(3)·바닥 장식(4) 위, 서 있는 것(고양이·주민·좌판, 9) 아래 (M10d R2). 고양이가 선 칸이나 그 옆 칸을 골라도

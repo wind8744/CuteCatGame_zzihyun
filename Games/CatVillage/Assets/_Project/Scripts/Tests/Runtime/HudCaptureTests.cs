@@ -5,6 +5,8 @@ using System.IO;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.TestTools;
+using CatGames.CatVillage.Data;
+using CatGames.CatVillage.Gameplay;
 using CatGames.CatVillage.UI;
 using NUnit.Framework;
 using Object = UnityEngine.Object;
@@ -21,6 +23,10 @@ namespace CatGames.CatVillage.Tests
         private const string FilePrefix = "m10d-s6-";
         private const string PngExtension = ".png";
         private const string FarmRegionId = "Farm";
+        private const string WateringCanItemId = "WateringCan";
+        private const string CatnipSeedsItemId = "CatnipSeeds";
+        private const float WorkBitMidSeconds = 0.07f;
+        private const float StickCanvasHeight = 1080f;
         private const string PumpkinItemId = "Pumpkin";
         private const string CatnipItemId = "Catnip";
         private const string CarrotItemId = "Carrot";
@@ -37,6 +43,11 @@ namespace CatGames.CatVillage.Tests
         private const int StickDragFrames = 4;
 
         private readonly Vector2Int _villageCorner = new Vector2Int(38, 1);
+        private readonly Vector2Int _villageTop = new Vector2Int(20, 20);
+        private readonly Vector2Int _villageWestCorner = new Vector2Int(1, 1);
+        private readonly Vector2Int _farmCorner = new Vector2Int(28, 1);
+        private readonly Vector2Int _farmWorkStand = new Vector2Int(4, 11);
+        private readonly Vector2Int _farmWorkSoil = new Vector2Int(5, 11);
         private readonly Vector2Int _villageStart = new Vector2Int(7, 2);
         private readonly Vector2Int _farmSoil = new Vector2Int(7, 11);
         private readonly Vector2Int _homeEntry = new Vector2Int(4, 1);
@@ -163,6 +174,100 @@ namespace CatGames.CatVillage.Tests
                 StandFacing(_belowBookshelf, Vector2Int.up);
                 return SnapCameraAfterMark();
             });
+        }
+
+        [UnityTest]
+        public IEnumerator Capture_Phones_R3CornersStickOverCatAndWorkBit(
+            [ValueSource(nameof(CapturePhones))] Vector3Int phone)
+        {
+            // M10d R3: 지역 바깥 테두리(마을의 오른쪽 아래·위 구석, 밭의 오른쪽 아래 구석), 좌우 반전 구석의 쉬는 자리 원판 밑 고양이, 진짜 원판 밑 고양이,
+            // 밭일 칸의 흙·물 조각이 튀는 순간.
+            string directory = Environment.GetEnvironmentVariable(PlayModeTestHelpers.CaptureDirectoryVariable);
+            if (string.IsNullOrEmpty(directory))
+            {
+                Assert.Ignore(PlayModeTestHelpers.CaptureDirectoryVariable + " 환경 변수가 없어 화면 캡처를 건너뛴다");
+            }
+
+            Directory.CreateDirectory(directory);
+            string suffix = phone.x == PhoneView.SmallWidth ? "-se" : "-wide";
+            const string prefix = "m10d-r3-";
+
+            yield return LoadWithBag(PlayModeTestHelpers.VillageRegionId, _villageStart);
+            yield return Shoot(phone, Path.Combine(directory, prefix + "village-corner" + suffix + PngExtension), () =>
+            {
+                StandAt(_villageCorner);
+                return SnapCameraAfterMark();
+            });
+            HudMirror mirror = Object.FindAnyObjectByType<HudMirror>();
+            mirror.SetMirrored(true);
+            yield return Shoot(phone, Path.Combine(directory, prefix + "mirrored-corner" + suffix + PngExtension), () =>
+            {
+                StandAt(_villageCorner);
+                return SnapCameraAfterMark();
+            });
+            mirror.SetMirrored(false);
+
+            yield return Shoot(phone, Path.Combine(directory, prefix + "village-top" + suffix + PngExtension), () =>
+            {
+                StandAt(_villageTop);
+                return SnapCameraAfterMark();
+            });
+
+            // 왼쪽 아래 구석에 선 고양이 위에 엄지를 댄 순간 (진짜 원판).
+            yield return Shoot(phone, Path.Combine(directory, prefix + "stick-over-cat" + suffix + PngExtension), () =>
+            {
+                StandAt(_villageWestCorner);
+                return TouchStickOnCat(phone);
+            });
+
+            yield return LoadWithBag(FarmRegionId, _farmCorner);
+            yield return Shoot(phone, Path.Combine(directory, prefix + "farm-corner" + suffix + PngExtension), () =>
+            {
+                StandAt(_farmCorner);
+                return SnapCameraAfterMark();
+            });
+
+            // 밭일 조각: 흙을 갈고 물을 준 바로 뒤 (조각은 0.2 초 떠오른다).
+            yield return LoadWithBag(FarmRegionId, _farmWorkStand);
+            yield return Shoot(phone, Path.Combine(directory, prefix + "work-bit-soil" + suffix + PngExtension), () => WorkAndWait(false));
+            yield return Shoot(phone, Path.Combine(directory, prefix + "work-bit-water" + suffix + PngExtension), () => WorkAndWait(true));
+        }
+
+        // 발밑 옆 흙 칸을 갈거나(처음) 씨앗을 심어 물을 주고 조각이 떠오르는 중간까지 기다린다.
+        private IEnumerator WorkAndWait(bool isWater)
+        {
+            StandAt(_farmWorkStand);
+            if (isWater)
+            {
+                // 물은 심은 칸에만 준다: 먼저 씨앗을 심는다.
+                SelectItem(CatnipSeedsItemId);
+                Assert.IsTrue(UseCell(_farmWorkSoil), "씨앗을 심지 못했다");
+                SelectItem(WateringCanItemId);
+            }
+
+            Assert.IsTrue(UseCell(_farmWorkSoil), (isWater ? "물을 주지" : "흙을 갈지") + " 못했다");
+            PlayerCues cues = Object.FindAnyObjectByType<PlayerCues>();
+            yield return PlayModeTestHelpers.WaitUntil(() => cues.ActiveBitCount > 0, "밭일 조각");
+            yield return new WaitForSecondsRealtime(WorkBitMidSeconds);
+        }
+
+        // 고양이의 화면 자리에 조이스틱 손가락을 댄다 (원판이 고양이를 덮는다).
+        private IEnumerator TouchStickOnCat(Vector3Int phone)
+        {
+            // 앞 장면의 꺾쇠가 남아 카메라를 붙들지 않게 꺾쇠가 자리를 잡은 뒤 카메라를 맞춘다.
+            yield return SnapCameraAfterMark();
+            Camera camera = Camera.main;
+            ControlSettings controls = PlayModeTestHelpers.FindLoadedAsset<ControlSettings>();
+            Vector3 screen = camera.WorldToScreenPoint(Player.transform.position + Vector3.up * controls.StickCoverHeight);
+
+            // 손잡이(엄지 자리)가 고양이를 덮지 않게 원판 반지름의 반쯤 오른쪽 위에 댄다. 원판은 Safe Area 안으로 죄여 고양이를 덮는다.
+            float offset = controls.StickRadius * 0.5f * phone.y / StickCanvasHeight;
+            _stickPoint = new Vector2(screen.x + offset, screen.y + offset);
+            PlayModeTestHelpers.QueueTouch(ControlTouch, StickFinger, UnityEngine.InputSystem.TouchPhase.Began, _stickPoint);
+            yield return null;
+            yield return null;
+            _stickHeld = true;
+            Assert.IsTrue(Object.FindAnyObjectByType<FloatingStick>().IsHeld, "조이스틱이 손가락을 잡지 않았다");
         }
 
         /// <summary>캡처할 폰: SE 가로와 노치 19.5:9 (노치 없는 19.5:9 의 배치는 HudClearanceTests 가 본다).</summary>

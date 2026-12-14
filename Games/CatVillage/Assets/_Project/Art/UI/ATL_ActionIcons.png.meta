@@ -408,32 +408,10 @@ TextureImporter:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: SPR_Action_Arrows
-      rect:
-        serializedVersion: 2
-        x: 376
-        y: 252
-        width: 120
-        height: 120
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: 6bb891a75bf93a6309d49e45d04828b1
-      internalID: 1271180318
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
       name: SPR_Action_PawEmpty
       rect:
         serializedVersion: 2
-        x: 4
+        x: 128
         y: 376
         width: 120
         height: 120
@@ -455,7 +433,7 @@ TextureImporter:
       name: SPR_Action_Ship
       rect:
         serializedVersion: 2
-        x: 128
+        x: 252
         y: 376
         width: 120
         height: 120
@@ -474,10 +452,32 @@ TextureImporter:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: SPR_Action_Door
+      name: SPR_Action_ArrowDown
       rect:
         serializedVersion: 2
-        x: 252
+        x: 376
+        y: 252
+        width: 120
+        height: 120
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 03c6ffb1080749690dd318ce2ab6888e
+      internalID: -1108904510
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Action_ArrowUp
+      rect:
+        serializedVersion: 2
+        x: 4
         y: 376
         width: 120
         height: 120
@@ -489,8 +489,30 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 9246e56d4c19e5e2971cd29cbc0a1e25
-      internalID: 2033409887
+      spriteID: 60fa56ce4cb03fcae7452e9e92fa3671
+      internalID: 1521544805
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Action_Look
+      rect:
+        serializedVersion: 2
+        x: 376
+        y: 376
+        width: 120
+        height: 120
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4a55bc601cd34ea7d6522acd2f6aa7d8
+      internalID: -394894658
       vertices: []
       indices: 
       edges: []
@@ -509,12 +531,13 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      SPR_Action_Arrows: 1271180318
+      SPR_Action_ArrowDown: -1108904510
+      SPR_Action_ArrowUp: 1521544805
       SPR_Action_Basket: 523771027
       SPR_Action_Bite: 977009767
-      SPR_Action_Door: 2033409887
       SPR_Action_Heart: 561923394
       SPR_Action_Hoe: -66586340
+      SPR_Action_Look: -394894658
       SPR_Action_Moon: 124943614
       SPR_Action_Paw: -1520056314
       SPR_Action_PawEmpty: -998756824

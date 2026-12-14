@@ -33,6 +33,8 @@ namespace CatGames.CatVillage.Tests
         private const string ContinueButtonName = "ContinueButton";
         private const string NewGameButtonName = "NewGameButton";
         private const string GearSpriteName = "SPR_Icon_Gear";
+        private const string GearIconName = "Icon";
+        private const string HudDiscSpriteName = "SPR_UI_HudDisc";
         private const string WindowPath = "Content/Window";
 
         // 창 안의 이름. 소리 줄 같은 다른 자식은 없다.
@@ -370,13 +372,17 @@ namespace CatGames.CatVillage.Tests
             yield return LoadGameFrozen();
             Transform gear = FindChild(FindCanvas(HudCanvasName), GearName);
 
-            // 그림 하나가 곧 버튼이다. 글자가 없고 언어를 바꿔도 달라질 것이 없다.
+            // 크림 원판 위의 톱니 그림이 곧 버튼이다 (M10d R3: 다른 HUD 처럼 원판 위). 글자가 없고 언어를 바꿔도 달라질 것이 없다.
             Assert.AreEqual(0, gear.GetComponentsInChildren<TMP_Text>(true).Length, GearName + " 아래에 글자가 있다");
             Assert.IsTrue(gear.TryGetComponent(out Image image), GearName + " 에 Image 가 없다");
-            Assert.IsNotNull(image.sprite, GearName + " 에 그림이 없다");
-            Assert.AreEqual(GearSpriteName, image.sprite.name, GearName + " 의 그림");
+            Assert.AreEqual(HudDiscSpriteName, image.sprite.name, GearName + " 의 바탕이 HUD 원판이 아니다");
+            Transform icon = gear.Find(GearIconName);
+            Assert.IsNotNull(icon, GearName + " 위에 톱니 그림이 없다");
+            Image iconImage = icon.GetComponent<Image>();
+            Assert.AreEqual(GearSpriteName, iconImage.sprite.name, GearName + " 의 그림");
+            Assert.IsFalse(iconImage.raycastTarget, "톱니 그림이 누름을 가로챈다");
             Assert.IsTrue(gear.TryGetComponent(out Button button), GearName + " 에 Button 이 없다");
-            Assert.AreSame(image, button.targetGraphic, GearName + " 의 버튼이 그림을 누른다");
+            Assert.AreSame(image, button.targetGraphic, GearName + " 의 버튼이 원판을 누른다");
         }
 
         [UnityTest]

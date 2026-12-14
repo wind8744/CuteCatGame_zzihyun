@@ -46,6 +46,10 @@ namespace CatGames.CatVillage.Data
         [SerializeField, Min(0.05f)] private float _stickHintBounceSeconds = 0.35f;
         [SerializeField, Min(0f)] private float _stickHintInset = 70f;
 
+        [Header("Stick over the cat (M10d R3)")]
+        [SerializeField, Range(0f, 1f)] private float _stickCoverAlpha = 0.3f;
+        [SerializeField, Range(0f, 1.5f)] private float _stickCoverHeight = 0.6f;
+
         /// <summary>조이스틱을 댈 수 있는 구역의 너비 (화면 너비에 대한 비율, 왼쪽부터).</summary>
         public float StickZoneWidth => _stickZoneWidth;
 
@@ -149,5 +153,14 @@ namespace CatGames.CatVillage.Data
 
         /// <summary>쉬는 자리 원판의 가장자리가 조이스틱 구역의 아래·바깥 모서리(Safe Area 안)에서 떨어진 거리 (캔버스 단위).</summary>
         public float StickHintInset => _stickHintInset;
+
+        /// <summary>
+        /// 조이스틱 원판(진짜 원판과 첫 만남의 쉬는 자리 원판)이 고양이를 덮을 때 곱하는 비침 (M10d R3). 쉬는 자리 원판은 그동안 발바닥도 숨긴다.
+        /// 구석에 선 고양이가 원판 밑에 깔려 안 보이지 않게 한다 (카메라는 그대로다: 원판은 잠깐 보이거나 손가락 자리라 카메라를 흔들 까닭이 없다).
+        /// </summary>
+        public float StickCoverAlpha => _stickCoverAlpha;
+
+        /// <summary>원판이 고양이를 덮는지 볼 때 쓰는 고양이 몸의 가운데 높이 (발에서 칸 단위).</summary>
+        public float StickCoverHeight => _stickCoverHeight;
     }
 }

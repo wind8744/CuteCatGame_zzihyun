@@ -93,6 +93,10 @@ namespace CatGames.CatVillage.Editor
         private const float StickHintBounceSeconds = 0.35f;
         private const float StickHintInset = 70f;
 
+        // 원판이 고양이를 덮을 때 곱하는 비침과, 덮는지 볼 고양이 몸의 가운데 높이 (칸, 발에서) (M10d R3).
+        private const float StickCoverAlpha = 0.3f;
+        private const float StickCoverHeight = 0.6f;
+
         // 조작 뭉치 (사용자 결정 §9 168, 설계 2.8): 아래 한 줄에 오른쪽부터 동작 · 든 것 · 지도. 동작 버튼 그림은 구석에서 가장자리 여백(HotbarEdgeMargin)만큼 안쪽이고,
         // 그 왼쪽으로 든 것 칸(Toggle)과 지도 버튼이 아랫변을 맞춰 놓인다. 그림 사이는 ClusterGap (SE 에서 12.5 pt) 이고 누르는 영역끼리도 겹치지 않는다
         // (동작 버튼의 누르는 영역은 그림보다 사방 23 넓어 든 것 칸과 13 떨어진다).
@@ -109,8 +113,8 @@ namespace CatGames.CatVillage.Editor
         private const float PawRatio = 0.55f;
         private const float ActionIconRatio = 0.62f;
 
-        // 할 일이 없을 때: 아이콘은 따뜻한 베이지 발바닥(그림 자체의 색), 원판은 조금 비친다. 숨기지 않는다 (엄지의 기준점, M10d R2).
-        private const float ActionEmptyDiscAlpha = 0.82f;
+        // 할 일이 없을 때: 아이콘은 따뜻한 베이지 발바닥(그림 자체의 색), 원판은 불투명한 베이지 원판과 옅은 테(UiKit.HudDiscIdle)다.
+        // 숨기지 않는다 (엄지의 기준점, M10d R2). 비치게 두면 뒤의 덤불 선이 비쳐 얼룩졌다 (M10d R3).
 
         // 눌림 고리: 그림 테두리에서 바깥으로 떨어진 거리 (캔버스 단위, 고리 굵기 포함)와 색 (UI 키트의 갈색 테를 조금 밝게).
         private const float ActionRingSpread = 16f;
@@ -124,14 +128,15 @@ namespace CatGames.CatVillage.Editor
         private const float KeyHintWideWidth = 150f;
         private const float KeyHintFontSize = 30f;
         private const float KeyHintGap = 8f;
+
+        // 든 것 칸의 "I" 알약은 귀의 왼변에서 더 띄운다: 8 로는 SE 에서 알약과 귀의 테가 붙어 보였다 (6 단위 ≈ SE 4 px, M10d R3).
+        private const float KeyHintBagExtraGap = 6f;
         private const float Diagonal = 0.70710678f;
 
         // 원판과 손잡이의 크림색과 비침. 동작 버튼의 발바닥은 글자색(갈색)이다.
-        private static readonly Color StickBaseColor = new Color(1f, 0.97f, 0.9f, 0.35f);
+        // 원판 바탕은 반쯤 비친다 (월드가 보이게). 테는 불투명한 두 겹(크림·갈색)이라 어떤 바닥에서도 같은 색으로 읽힌다 (M10d R3).
+        private static readonly Color StickBaseColor = new Color(1f, 0.97f, 0.9f, 0.5f);
         private static readonly Color StickKnobColor = new Color(1f, 1f, 1f, 0.92f);
-
-        // 원판의 테: 갈색 테 그림(Ring)을 옅게. 원판 그림의 비침을 곱해 받지 않도록 따로 둔다.
-        private static readonly Color StickRimColor = new Color(1f, 1f, 1f, 0.4f);
 
         // 쉬는 자리 원판은 진짜 원판보다 짙은 크림이다 (비침은 CanvasGroup 의 StickHintAlpha 가 정한다).
         private static readonly Color StickHintDiscColor = new Color(1f, 0.97f, 0.9f, 0.9f);
@@ -172,11 +177,14 @@ namespace CatGames.CatVillage.Editor
             SetFloat(settings, "_stickHintBounceDistance", StickHintBounceDistance);
             SetFloat(settings, "_stickHintBounceSeconds", StickHintBounceSeconds);
             SetFloat(settings, "_stickHintInset", StickHintInset);
+            SetFloat(settings, "_stickCoverAlpha", StickCoverAlpha);
+            SetFloat(settings, "_stickCoverHeight", StickCoverHeight);
         }
 
         // 떠 있는 조이스틱의 구역: 왼쪽 아래 넓게, 위 띠는 뺀다. 그림이 없는 투명한 판이 누름을 받고, 원판과 손잡이는 댄 동안만 보인다.
         // 떨어지는 무늬 다음, 누르는 HUD 의 맨 아래 형제로 만든다: 같은 자리의 다른 UI 가 먼저 맞고, 창의 막(Blocker)이 뜨면 그 위를 덮는다.
-        private static FloatingStick CreateStick(Transform parent, ControlSettings settings)
+        // 원판이 고양이(watched)를 덮으면 흐리게 한다 (M10d R3). worldCamera 는 고양이를 화면에 옮길 월드 카메라다.
+        private static FloatingStick CreateStick(Transform parent, ControlSettings settings, Transform watched, Camera worldCamera)
         {
             Image zone = CreateImage(parent, StickZoneName, new Color(1f, 1f, 1f, 0f));
             zone.raycastTarget = true;
@@ -193,11 +201,14 @@ namespace CatGames.CatVillage.Editor
             PlaceAt(stickBase.rectTransform, Vector2.zero, Vector2.zero, Vector2.one * settings.StickRadius * 2f);
             stickBase.rectTransform.pivot = new Vector2(0.5f, 0.5f);
 
-            // 원판의 옅은 갈색 테 (M10d R2): 밝은 바닥(집 마루, 모래 길)에서도 원판의 가장자리가 읽힌다.
-            Image stickRim = CreateImage(stickBase.transform, "Rim", StickRimColor);
-            stickRim.sprite = UiKit.Load(UiKit.ThinRing);
+            // 원판의 두 겹 테 (M10d R3, 바깥 크림·안쪽 갈색): 밝은 바닥(집 마루, 모래 길)과 어두운 바닥(숲, 흙)에서 같은 색으로 읽힌다.
+            Image stickRim = CreateImage(stickBase.transform, "Rim", Color.white);
+            stickRim.sprite = UiKit.Load(UiKit.StickRim);
             stickRim.raycastTarget = false;
             Stretch(stickRim.rectTransform);
+            var baseGroup = stickBase.gameObject.AddComponent<CanvasGroup>();
+            baseGroup.blocksRaycasts = false;
+            baseGroup.interactable = false;
 
             // 손잡이는 동작 버튼과 같은 크림 원판(갈색 테)이다 (SA 시안 A: 풀밭·흙 위에서 테두리로 읽힌다).
             Image knob = CreateImage(rect, "Knob", StickKnobColor);
@@ -213,12 +224,16 @@ namespace CatGames.CatVillage.Editor
             SetObject(stick, "_zoneGraphic", zone);
             SetObject(stick, "_base", stickBase.rectTransform);
             SetObject(stick, "_knob", knob.rectTransform);
-            CreateStickRestHint(rect, stick, settings, disc);
+            SetObject(stick, "_baseGroup", baseGroup);
+            SetObject(stick, "_watched", watched);
+            SetObject(stick, "_worldCamera", worldCamera);
+            CreateStickRestHint(rect, stick, settings, disc, watched, worldCamera);
             return stick;
         }
 
         // 첫 만남의 쉬는 자리 원판 (M10d R2): 진짜 원판과 같은 크림 원판·옅은 테·발바닥을 흐리게. 자리는 StickRestHint 가 Safe Area 를 보고 정한다.
-        private static void CreateStickRestHint(RectTransform zone, FloatingStick stick, ControlSettings settings, Sprite disc)
+        private static void CreateStickRestHint(
+            RectTransform zone, FloatingStick stick, ControlSettings settings, Sprite disc, Transform watched, Camera worldCamera)
         {
             Image hint = CreateImage(zone, StickRestHintName, StickHintDiscColor);
             hint.sprite = disc;
@@ -226,10 +241,10 @@ namespace CatGames.CatVillage.Editor
             PlaceAt(hint.rectTransform, Vector2.zero, Vector2.zero, Vector2.one * settings.StickRadius * 2f);
             hint.rectTransform.pivot = new Vector2(0.5f, 0.5f);
             Image rim = CreateImage(hint.transform, "Rim", Color.white);
-            rim.sprite = UiKit.Load(UiKit.ThinRing);
+            rim.sprite = UiKit.Load(UiKit.StickRim);
             rim.raycastTarget = false;
             Stretch(rim.rectTransform);
-            AddPaw(hint.rectTransform, settings.StickRadius * StickKnobRatio, UiStyle.Current.Text);
+            Image paw = AddPaw(hint.rectTransform, settings.StickRadius * StickKnobRatio, UiStyle.Current.Text);
 
             var group = hint.gameObject.AddComponent<CanvasGroup>();
             group.alpha = 0f;
@@ -243,6 +258,9 @@ namespace CatGames.CatVillage.Editor
             SetObject(restHint, "_pressAction", PlaceholderWorldBuilder.LoadActionReference(PlaceholderWorldBuilder.TapActionPath));
             SetObject(restHint, "_disc", hint.rectTransform);
             SetObject(restHint, "_group", group);
+            SetObject(restHint, "_paw", paw.gameObject);
+            SetObject(restHint, "_watched", watched);
+            SetObject(restHint, "_worldCamera", worldCamera);
         }
 
         // 동작 버튼: 오른쪽 아래 구석 (조작 뭉치의 맨 오른쪽). 투명한 누르는 영역(지름 ActionButtonHitSize) 안에 크림 원판과 할 일의 아이콘이 있다.
@@ -260,7 +278,7 @@ namespace CatGames.CatVillage.Editor
 
             // 눌린 동안만 켜지는 고리: 그림 테두리 밖 (엄지가 그림을 덮어도 가장자리로 보인다, M10d R2). 그림은 눌리면 줄어들고 고리는 그대로다.
             Image ring = CreateImage(hit.transform, "PressRing", ActionRingColor);
-            ring.sprite = UiKit.Load(UiKit.ThinRing);
+            ring.sprite = UiKit.Load(UiKit.PressRing);
             ring.raycastTarget = false;
             Place(ring.rectTransform, Vector2.zero, Vector2.one * (settings.ActionButtonSize + ActionRingSpread * 2f));
             ring.enabled = false;
@@ -298,8 +316,8 @@ namespace CatGames.CatVillage.Editor
             SetObject(button, "_group", group);
             SetObject(button, "_pressRing", ring);
             SetObject(button, "_disc", picture);
-            SetColor(button, "_discColor", Color.white);
-            SetColor(button, "_emptyDiscColor", new Color(1f, 1f, 1f, ActionEmptyDiscAlpha));
+            SetObject(button, "_discSprite", picture.sprite);
+            SetObject(button, "_emptyDiscSprite", UiKit.Load(UiKit.HudDiscIdle));
             return button;
         }
 
@@ -412,7 +430,7 @@ namespace CatGames.CatVillage.Editor
             float actionRim = ActionButtonSize * 0.5f * Diagonal + KeyHintGap;
             float mapRim = HotbarHeldSize * 0.5f * Diagonal + KeyHintGap;
             var toggleCorner = new Vector2(
-                -UiKit.TabWidth * 0.5f - KeyHintGap, HotbarToggleHeight * 0.5f - HotbarTabVisible + KeyHintGap);
+                -UiKit.TabWidth * 0.5f - KeyHintGap - KeyHintBagExtraGap, HotbarToggleHeight * 0.5f - HotbarTabVisible + KeyHintGap);
             return new List<Object>
             {
                 CreateKeyHint(action.transform.Find("Picture"), TextKeys.KeyAct, KeyHintWideWidth, new Vector2(-actionRim, actionRim)),
@@ -471,13 +489,14 @@ namespace CatGames.CatVillage.Editor
             return found;
         }
 
-        private static void AddPaw(RectTransform parent, float size, Color color)
+        private static Image AddPaw(RectTransform parent, float size, Color color)
         {
             Image paw = CreateImage(parent, "Paw", color);
             paw.sprite = AssetDatabase.LoadAssetAtPath<Sprite>(PlaceholderStickPaw.PawSpritePath);
             paw.preserveAspect = true;
             paw.raycastTarget = false;
             Place(paw.rectTransform, Vector2.zero, Vector2.one * size * PawRatio);
+            return paw;
         }
 
         // 조이스틱과 동작 버튼은 가상 게임패드에 쓴다. UI 모듈이 그 스틱으로 버튼 사이를 옮겨 다니고 동작 버튼(남쪽 버튼)으로 고른 UI 를 누르지 않게

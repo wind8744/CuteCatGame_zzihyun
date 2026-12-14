@@ -848,7 +848,7 @@ namespace CatGames.CatVillage.Editor
 
             // 떠 있는 조이스틱 구역은 떨어지는 무늬 바로 다음, 누르는 HUD 의 맨 아래 형제다 (같은 자리의 다른 UI 가 먼저 맞는다).
             var controls = LoadRequiredAsset<ControlSettings>(ControlSettingsAssetPath);
-            CreateStick(hud.transform, controls);
+            CreateStick(hud.transform, controls, player.transform, camera);
             CreateClock(hud.transform, settings, seasons);
             WeatherHud weather = CreateWeather(hud.transform, clearIcon);
             CreateCoins(hud.transform, coinSprite);
@@ -1443,12 +1443,20 @@ namespace CatGames.CatVillage.Editor
         // 재화 표시의 오른쪽 옆에 같은 높이로 놓이는 설정 톱니. 그림 하나가 곧 버튼이다 (Image + Button). 글자가 없다.
         // Game 의 것은 SettingsButton 이 눌림을 버스에 싣고, Title 의 것은 TitleScreen 이 onClick 을 쌍으로 건다 (이 함수는 연결하지 않는다).
         // 누르는 영역은 raycastPadding 으로만 넓힌다 (그림의 크기는 그대로).
+        // 톱니 그림은 원판 지름의 이 비율이다 (지도 버튼의 그림과 같은 비율).
+        private const float SettingsGearIconRatio = 0.7f;
+
         private static Button CreateSettingsGear(Transform parent, Sprite gearSprite, bool isPublisher)
         {
+            // 다른 HUD 처럼 크림 원판(갈색 테) 위에 톱니를 얹는다 (M10d R3: 맨 톱니는 풀밭·나무 위에서 묻혔다). 누르는 것은 원판이다.
             Image image = CreateImage(parent, SettingsGearName, Color.white);
-            image.sprite = gearSprite;
-            image.preserveAspect = true;
+            image.sprite = UiKit.Load(UiKit.HudDisc);
             image.raycastTarget = true;
+            Image gear = CreateImage(image.transform, "Icon", Color.white);
+            gear.sprite = gearSprite;
+            gear.preserveAspect = true;
+            gear.raycastTarget = false;
+            Place(gear.rectTransform, Vector2.zero, Vector2.one * HudPlateHeight * SettingsGearIconRatio);
             image.raycastPadding = new Vector4(
                 -SettingsHitPadding, -SettingsHitPadding, -SettingsHitPadding, -SettingsHitPadding);
 

@@ -20,6 +20,7 @@ namespace CatGames.CatVillage.UI
     /// 누르는 판(이 구역)은 화면 끝까지라 노치·홈 막대 쪽 가장자리에서도 잡힌다. 원판 그림의 중심만 Safe Area 안으로 죈다 (값은 손가락이 댄 자리 기준).
     /// 가상 스틱에는 장치의 데드존이 늘 걸리므로 그 역을 씌워 쓴다 (실효 데드존 = ControlSettings.StickDeadZone 하나).
     /// 앱이 포커스를 잃거나 멈추면 쥔 손가락을 놓는다 (떼는 이벤트가 오지 않아 다음 손가락을 무시하지 않게).
+    /// 원판이 고양이를 덮으면 원판을 더 흐리게 한다 (M10d R3, ControlSettings.StickCoverAlpha). 손잡이는 엄지 밑이라 그대로다.
     /// </summary>
     public sealed class FloatingStick : OnScreenControl, IPointerDownHandler, IInitializePotentialDragHandler, IDragHandler, IPointerUpHandler
     {
@@ -32,11 +33,16 @@ namespace CatGames.CatVillage.UI
         [SerializeField] private string _controlPath = "<Gamepad>/leftStick";
         [Tooltip("The transparent zone that receives touches. It stops receiving them while the controls are locked.")]
         [SerializeField] private Graphic _zoneGraphic;
+        [Tooltip("Fades the base disc while it covers the watched transform (the player cat).")]
+        [SerializeField] private CanvasGroup _baseGroup;
+        [SerializeField] private Transform _watched;
+        [SerializeField] private Camera _worldCamera;
 
         private RectTransform _zone;
         private RectTransform _root;
         private SafeAreaFitter _safeArea;
         private EventBus _bus;
+        private Canvas _canvas;
         private int _pointerId = NoPointer;
         private Vector2 _center;
 
@@ -56,6 +62,9 @@ namespace CatGames.CatVillage.UI
         /// <summary>조작이 잠겨 누름을 받지 않으면 true.</summary>
         public bool IsLocked { get; private set; }
 
+        /// <summary>쥔 동안 원판이 고양이를 덮어 흐리게 그리고 있으면 true.</summary>
+        public bool IsCoveringWatched { get; private set; }
+
         /// <summary>원판 그림의 중심 (구역의 로컬, 왼쪽 아래가 0). 손가락이 댄 자리를 Safe Area 안으로 죈 것이다.</summary>
         public Vector2 ShownCenter => _base.anchoredPosition;
 
@@ -72,6 +81,7 @@ namespace CatGames.CatVillage.UI
             _safeArea = GetComponentInParent<SafeAreaFitter>();
             Canvas canvas = GetComponentInParent<Canvas>();
             _root = canvas != null ? (RectTransform)canvas.rootCanvas.transform : _zone;
+            _canvas = canvas != null ? canvas.rootCanvas : null;
             SetVisible(false);
         }
 
@@ -90,6 +100,17 @@ namespace CatGames.CatVillage.UI
             Value = Vector2.zero;
             SetVisible(false);
             base.OnDisable();
+        }
+
+        // 쥔 동안 원판이 고양이를 덮으면 흐리게 (월드 카메라가 따라간 뒤에 본다).
+        private void LateUpdate()
+        {
+            bool isCovering = IsHeld && StickCover.Covers(_base, StickCover.EventCamera(_canvas), _watched, _worldCamera, _settings.StickCoverHeight);
+            IsCoveringWatched = isCovering;
+            if (_baseGroup != null)
+            {
+                _baseGroup.alpha = isCovering ? _settings.StickCoverAlpha : 1f;
+            }
         }
 
         // 앱을 떠나는 동안 뗀 손가락의 떼는 이벤트는 오지 않는다. 쥔 손가락을 놓아 다음 손가락을 받게 한다.

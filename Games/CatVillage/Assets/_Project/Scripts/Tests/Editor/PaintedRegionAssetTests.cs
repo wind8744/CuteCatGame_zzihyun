@@ -66,6 +66,57 @@ namespace CatGames.CatVillage.Editor.Tests
         }
 
         [Test]
+        public void OutdoorRegions_OutsideBorder_IsGrassWithBushRowAndPathThrough([ValueSource(nameof(s_outdoorPrefabs))] string prefabName)
+        {
+            // M10d R3: 카메라가 지역 밖을 보일 때 바탕색이 아니라 풀과 덤불 한 줄이 보인다. 걷기·카메라 경계(숨긴 지형 층)는 그대로다.
+            Region region = LoadPrefab(prefabName);
+            Tilemap ground = Layer(region, "Ground");
+            Tilemap painted = Layer(region, PaintedRegions.GroundLayerName);
+            Tilemap edges = Layer(region, PaintedRegions.EdgesLayerName);
+            Tilemap tall = Layer(region, PaintedRegions.TallLayerName);
+            ground.CompressBounds();
+            BoundsInt inside = ground.cellBounds;
+            Assert.AreEqual(Vector3Int.zero, inside.min, prefabName + " 의 지형 층이 바깥으로 넓어졌다");
+            int margin = PaintedRegions.OutsideMargin;
+            for (int y = inside.yMin - margin; y < inside.yMax + margin; y++)
+            {
+                for (int x = inside.xMin - margin; x < inside.xMax + margin; x++)
+                {
+                    var cell = new Vector3Int(x, y, 0);
+                    if (inside.Contains(cell))
+                    {
+                        continue;
+                    }
+
+                    Assert.IsTrue(painted.GetTile(cell).name.StartsWith("TILE_GrassSpring", System.StringComparison.Ordinal), prefabName + " 바깥 풀 " + cell);
+                    bool isTouching = x >= inside.xMin - 1 && x <= inside.xMax && y >= inside.yMin - 1 && y <= inside.yMax;
+                    bool isPath = edges.HasTile(cell);
+                    if (isTouching && !isPath)
+                    {
+                        Assert.AreEqual("TILE_Bush_Spring", tall.GetTile(cell).name, prefabName + " 바깥 덤불 줄 " + cell);
+                    }
+                    else if (!isTouching)
+                    {
+                        Assert.IsNull(tall.GetTile(cell), prefabName + " 덤불 줄 바깥에 서는 것이 있다 " + cell);
+                    }
+                }
+            }
+        }
+
+        [Test]
+        public void Village_PortalPath_ContinuesOutsideBorder()
+        {
+            Region region = LoadPrefab("P_Region_Village");
+            Tilemap edges = Layer(region, PaintedRegions.EdgesLayerName);
+            for (int step = 1; step <= PaintedRegions.OutsideMargin; step++)
+            {
+                var outside = new Vector2Int(_portal.x + step, _portal.y);
+                Assert.AreEqual("TILE_PathEdge_068", edges.GetTile(ToCell(outside)).name, "출입구 바깥의 길 " + outside);
+                Assert.IsNull(Layer(region, PaintedRegions.TallLayerName).GetTile(ToCell(outside)), "출입구 바깥 길에 덤불이 있다 " + outside);
+            }
+        }
+
+        [Test]
         public void HomeRegion_HasNoPaintedLayers_AndDrawsTerrainLayers()
         {
             Region region = LoadPrefab("P_Region_Home");

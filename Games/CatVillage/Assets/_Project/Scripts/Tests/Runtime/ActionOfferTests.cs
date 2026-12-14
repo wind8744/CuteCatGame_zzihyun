@@ -38,7 +38,8 @@ namespace CatGames.CatVillage.Tests
         private const int BaseLevel = 0;
         private const int ExpandedLevel = 1;
         private const int RanchDay = 2;
-        private const float DimDiscAlphaBelow = 0.95f;
+        private const string IdleDiscSpriteName = "SPR_UI_HudDiscIdle";
+        private const string ActiveDiscSpriteName = "SPR_UI_HudDisc";
         private const float PicturePaddingAtLeast = 0.1f;
         private const float AreaTolerance = 0.0001f;
 
@@ -593,11 +594,16 @@ namespace CatGames.CatVillage.Tests
 
             yield return FaceAndRefresh(_emptyRoad, Vector2Int.down);
             Assert.AreEqual(ActionKind.None, button.ShownKind);
-            // M10d R2: 빈 발바닥은 따뜻한 베이지로 그린 그림이고 (흰 원판 위에서 사라지지 않게 그림은 또렷하다), 원판이 조금 비친다.
+            // M10d R2: 빈 발바닥은 따뜻한 베이지로 그린 그림이고 (흰 원판 위에서 사라지지 않게 그림은 또렷하다).
+            // M10d R3: 원판은 비치지 않고 흐린 베이지 원판(옅은 테)으로 바뀐다 (비치면 배경 선이 얼룩진다). 할 일이 생기면 크림 원판으로 돌아온다.
             Assert.AreEqual(EmptyPawSpriteName, icon.sprite.name, "할 일이 없으면 빈 발바닥");
             Assert.AreEqual(1f, icon.color.a, AreaTolerance, "빈 발바닥 그림은 또렷하다");
             Image disc = button.transform.Find(DiscChildName).GetComponent<Image>();
-            Assert.Less(disc.color.a, DimDiscAlphaBelow, "할 일이 없으면 원판이 조금 비친다");
+            Assert.AreEqual(IdleDiscSpriteName, disc.sprite.name, "할 일이 없으면 흐린 원판");
+            Assert.AreEqual(1f, disc.color.a, AreaTolerance, "흐린 원판도 비치지 않는다");
+
+            yield return FaceAndRefresh(_soilMiddle, Vector2Int.right);
+            Assert.AreEqual(ActiveDiscSpriteName, disc.sprite.name, "할 일이 생겼는데 크림 원판으로 돌아오지 않았다");
             Assert.IsTrue(button.gameObject.activeInHierarchy, "할 일이 없어도 숨지 않는다");
         }
 

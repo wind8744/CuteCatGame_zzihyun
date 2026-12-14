@@ -15,6 +15,7 @@ namespace CatGames.CatVillage.UI
     /// 그동안 조이스틱 구역 밖의 빈 월드(어느 UI 도 받지 않는 자리)를 누르면 그 원판이 한 번 튀어 "여기를 대고 끌어라"를 알린다.
     /// 걷기(Move 액션이 0 이 아님: 화면 조이스틱, 키보드, 게임패드)가 한 번 되면 이 판에서는 다시 보이지 않는다. 저장하지 않는다 (판마다 첫 걸음 전 잠깐이다).
     /// 조이스틱을 쥔 동안(진짜 원판이 보임)과 조작이 잠긴 동안(창·대사·지도)은 숨는다. 게임플레이를 모른다: 입력 액션과 버스만 본다.
+    /// 고양이가 원판 밑에 오면 원판을 더 흐리게 하고 발바닥을 숨긴다 (M10d R3: 좌우 반전 구석에서 고양이가 깔렸다).
     /// 누름은 IA_Gameplay 의 Tap(PassThrough) 사본으로 받는다 (월드를 덮는 누름 판을 더하지 않는다). 빈 자리인지 묻는 레이캐스트는 누른 순간에만 하고 목록을 다시 쓴다.
     /// </summary>
     public sealed class StickRestHint : MonoBehaviour
@@ -26,6 +27,10 @@ namespace CatGames.CatVillage.UI
         [Tooltip("The faint disc and paw. Its anchored position is the rest spot inside the stick zone.")]
         [SerializeField] private RectTransform _disc;
         [SerializeField] private CanvasGroup _group;
+        [SerializeField] private GameObject _paw;
+        [Tooltip("The player cat. The disc fades and hides its paw while it covers the cat.")]
+        [SerializeField] private Transform _watched;
+        [SerializeField] private Camera _worldCamera;
 
         private EventBus _bus;
         private InputAction _move;
@@ -44,6 +49,9 @@ namespace CatGames.CatVillage.UI
 
         /// <summary>한 번 걸어 이 판에서는 다시 보이지 않으면 true.</summary>
         public bool IsDismissed => _isDismissed;
+
+        /// <summary>원판이 고양이를 덮어 더 흐리게 그리고 있으면 true.</summary>
+        public bool IsCoveringWatched { get; private set; }
 
         /// <summary>빈 월드를 눌러 원판이 튄 횟수 (시험이 본다).</summary>
         public int BounceCount { get; private set; }
@@ -92,9 +100,10 @@ namespace CatGames.CatVillage.UI
             }
 
             bool isShown = !_isDismissed && !_isLocked && !_stick.IsHeld;
-            _group.alpha = isShown ? _settings.StickHintAlpha : 0f;
             if (!isShown)
             {
+                _group.alpha = 0f;
+                IsCoveringWatched = false;
                 return;
             }
 
@@ -102,6 +111,15 @@ namespace CatGames.CatVillage.UI
             float progress = (Time.unscaledTime - _bounceStart) / _settings.StickHintBounceSeconds;
             float bounce = progress >= 0f && progress < 1f ? Mathf.Sin(progress * Mathf.PI) * _settings.StickHintBounceDistance : 0f;
             _disc.anchoredPosition = RestPosition + Vector2.up * bounce;
+
+            // 자리를 옮긴 뒤에 덮는지 본다.
+            bool isCovering = StickCover.Covers(_disc, StickCover.EventCamera(_canvas), _watched, _worldCamera, _settings.StickCoverHeight);
+            IsCoveringWatched = isCovering;
+            _group.alpha = isCovering ? _settings.StickHintAlpha * _settings.StickCoverAlpha : _settings.StickHintAlpha;
+            if (_paw != null && _paw.activeSelf == isCovering)
+            {
+                _paw.SetActive(!isCovering);
+            }
         }
 
         /// <summary>원판을 한 번 튀게 한다 (빈 월드를 누른 것과 같다). 숨어 있으면 아무 일도 없다.</summary>

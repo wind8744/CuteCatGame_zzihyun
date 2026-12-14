@@ -51,14 +51,14 @@ namespace CatGames.CatVillage.Editor
         private static readonly Color32 s_soil = new Color32(176, 122, 82, 255);
         private static readonly Color32 s_water = new Color32(150, 210, 240, 255);
         private static readonly Color32 s_outline = new Color32(110, 74, 50, 255);
-        private static readonly Color32 s_waterOutline = new Color32(70, 130, 170, 255);
 
         /// <summary>조각 그림 둘을 쓰고 임포트한다.</summary>
         internal static void BuildArt()
         {
             EnsureFolder(PlaceholderStickPaw.SpritesFolder);
             Write(SoilBitPath, Paint(s_clods, s_soil, s_outline, false));
-            Write(WaterBitPath, Paint(s_drops, s_water, s_waterOutline, true));
+            // 물방울도 흙 조각·꺾쇠와 같은 갈색 겉선이다 (M10d R3: 파란 겉선은 젖은 흙 위에서 묻히고 HUD·꺾쇠의 갈색 문법과 따로 놀았다).
+            Write(WaterBitPath, Paint(s_drops, s_water, s_outline, true));
         }
 
         /// <summary>Game 씬의 parent 아래에 PlayerCues 와 조각 풀을 놓는다.</summary>

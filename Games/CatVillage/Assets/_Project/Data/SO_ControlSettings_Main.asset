@@ -44,3 +44,5 @@ MonoBehaviour:
   _stickHintBounceDistance: 36
   _stickHintBounceSeconds: 0.35
   _stickHintInset: 70
+  _stickCoverAlpha: 0.3
+  _stickCoverHeight: 0.6

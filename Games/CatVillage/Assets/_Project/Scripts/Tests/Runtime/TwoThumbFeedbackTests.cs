@@ -32,6 +32,8 @@ namespace CatGames.CatVillage.Tests
         private const string FarmRegionId = "Farm";
         private const string PictureName = "Picture";
         private const string RingName = "PressRing";
+        private const string PawName = "Paw";
+        private const string BaseName = "Base";
         private const string GearName = "Settings";
         private const string SettingsPanelName = "UI_Settings";
         private const string HandButtonPath = "Content/Window/HandButton";
@@ -180,6 +182,60 @@ namespace CatGames.CatVillage.Tests
             PlayModeTestHelpers.QueueTouch(ControlTouch, EmptyFinger, TouchPhase.Ended, empty);
             yield return null;
             Assert.AreEqual(1, hint.BounceCount, "걸은 뒤에도 튀었다");
+        }
+
+        [UnityTest]
+        public IEnumerator StickDiscs_OverCat_FadeAndHidePaw_WithoutAllocating()
+        {
+            // M10d R3: 구석에 선 고양이가 쉬는 자리 원판이나 진짜 원판 밑에 깔리지 않는다. 원판이 더 흐려지고 쉬는 자리 원판은 발바닥을 숨긴다.
+            yield return LoadGameFrozen();
+            StickRestHint hint = Object.FindAnyObjectByType<StickRestHint>();
+            FloatingStick stick = Object.FindAnyObjectByType<FloatingStick>();
+            ControlSettings controls = PlayModeTestHelpers.FindLoadedAsset<ControlSettings>();
+            var disc = (RectTransform)hint.transform;
+            Transform paw = disc.Find(PawName);
+            Assert.IsNotNull(paw, "쉬는 자리 원판에 발바닥이 없다");
+            yield return null;
+            Assert.IsTrue(hint.IsShown, "전제: 첫 걸음 전이다");
+            Assert.IsFalse(hint.IsCoveringWatched, "전제: 시작 자리의 고양이는 원판 밑이 아니다");
+            CanvasGroup hintGroup = hint.GetComponent<CanvasGroup>();
+            Assert.AreEqual(controls.StickHintAlpha, hintGroup.alpha, ViewportTolerance, "전제: 덮지 않으면 원래의 비침");
+
+            // 고양이를 원판 가운데 밑으로 옮긴다 ([정지] 라 카메라는 그대로다).
+            Vector2 center = RectTransformUtility.WorldToScreenPoint(null, disc.TransformPoint(disc.rect.center));
+            Camera camera = Camera.main;
+            Vector3 under = camera.ScreenToWorldPoint(new Vector3(center.x, center.y, -camera.transform.position.z));
+            Mover.Teleport(new Vector3(under.x, under.y - controls.StickCoverHeight, 0f));
+            yield return null;
+            Assert.IsTrue(hint.IsCoveringWatched, "고양이가 원판 밑인데 덮었다고 보지 않는다");
+            Assert.Less(hintGroup.alpha, controls.StickHintAlpha, "고양이를 덮었는데 원판이 더 흐려지지 않았다");
+            Assert.Greater(hintGroup.alpha, 0f, "덮어도 원판은 남는다 (자리 안내)");
+            Assert.IsFalse(paw.gameObject.activeSelf, "고양이를 덮었는데 발바닥이 남았다");
+            Action hintLateUpdate = PrivateAction(hint, "LateUpdate");
+            hintLateUpdate();
+            Assert.That(() => hintLateUpdate(), Is.Not.AllocatingGCMemory());
+
+            // 그 자리에 엄지를 대면 진짜 원판이 고양이를 덮고, 그 원판도 흐려진다.
+            PlayModeTestHelpers.QueueTouch(ControlTouch, ZoneFinger, TouchPhase.Began, center);
+            yield return null;
+            yield return null;
+            Assert.IsTrue(stick.IsHeld, "전제: 조이스틱이 잡혔다");
+            Assert.IsTrue(stick.IsCoveringWatched, "진짜 원판이 고양이를 덮었는데 덮었다고 보지 않는다");
+            CanvasGroup baseGroup = stick.transform.Find(BaseName).GetComponent<CanvasGroup>();
+            Assert.AreEqual(controls.StickCoverAlpha, baseGroup.alpha, ViewportTolerance, "고양이를 덮은 진짜 원판이 흐려지지 않았다");
+            Action stickLateUpdate = PrivateAction(stick, "LateUpdate");
+            stickLateUpdate();
+            Assert.That(() => stickLateUpdate(), Is.Not.AllocatingGCMemory());
+            PlayModeTestHelpers.QueueTouch(ControlTouch, ZoneFinger, TouchPhase.Ended, center);
+            yield return null;
+            yield return null;
+
+            // 고양이가 비켜나면 되돌아온다.
+            StandAt(_villageStart);
+            yield return null;
+            Assert.IsFalse(hint.IsCoveringWatched, "고양이가 비켰는데 덮었다고 본다");
+            Assert.AreEqual(controls.StickHintAlpha, hintGroup.alpha, ViewportTolerance, "비켰는데 원래의 비침으로 돌아오지 않았다");
+            Assert.IsTrue(paw.gameObject.activeSelf, "비켰는데 발바닥이 돌아오지 않았다");
         }
 
         [UnityTest]
