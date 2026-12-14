@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Tilemaps;
+using CatGames.CatVillage.Core;
 using CatGames.CatVillage.Data;
 using CatGames.CatVillage.Gameplay;
 using NUnit.Framework;
@@ -12,7 +13,8 @@ namespace CatGames.CatVillage.Editor.Tests
 {
     /// <summary>
     /// 밭 넓히기의 데이터를 에셋에서 확인한다 (M11 S2): 처음의 흙 26 칸이 M10d 그대로인가, 단계마다의 칸 수 (26 → 38 → 48),
-    /// 넓히면 열리는 칸의 자리와 순서, 그 칸이 지금 지도에서 빈 풀인가, 넓히는 값. 빌더의 검증이 틀린 표를 막는지도 본다.
+    /// 넓히면 열리는 칸의 자리와 순서, 그 칸이 지도와 프리팹에서 처음부터 흙인가 (잠긴 동안은 덮개가 가린다, M11 S3), 넓히는 값,
+    /// 넓히기를 사는 표지판의 자리와 잠긴 칸의 덮개 그림. 빌더의 검증이 틀린 표를 막는지도 본다.
     /// </summary>
     public sealed class FarmExpansionAssetTests
     {
@@ -21,7 +23,25 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string SettingsAssetPath = DataFolder + "/SO_ExpansionSettings_Main.asset";
         private const string GroundPath = "Grid/Ground";
         private const string ObstaclesPath = "Grid/Obstacles";
+        private const string PaintedGroundPath = "Grid/PaintedGround";
+        private const string DecorPath = "Grid/Decor";
         private const string GrassTileName = "TILE_Grass";
+        private const string SoilTileName = "TILE_Soil";
+
+        // 잠긴 칸의 덮개와 표지판의 그림 (그림 들이기가 만든 에셋).
+        private const string VillageArtFolder = "Assets/_Project/Art/Painted/Village/";
+        private const string WeedTilePrefix = "TILE_Weeds_";
+        private const string WeedSpritePrefix = "SPR_Tile_Weeds_";
+        private const string SignSpritePath = VillageArtFolder + "SPR_ExpansionSign_Default.png";
+        private const string AssetExtension = ".asset";
+        private const int WeedVariantCount = 3;
+        private const int SeasonCount = 4;
+        private const int PixelsPerUnit = 100;
+        private const int TilePixels = 100;
+        private const float PivotTolerance = 0.001f;
+
+        // 키 큰 소품의 발: 보이는 맨 아랫줄이 캔버스 아래에서 이만큼(픽셀) 위다 (PaintedArtRules 의 규칙과 같은 값).
+        private const int FeetMarginPixels = 4;
 
         private const string VillageId = "Village";
         private const string FarmId = "Farm";
@@ -47,8 +67,10 @@ namespace CatGames.CatVillage.Editor.Tests
         private const int FirstLevelPrice = 2000;
         private const int SecondLevelPrice = 6000;
 
-        // 지도의 빈 풀과 들꽃의 글자.
+        // 지도의 빈 풀, 흙, 길, 들꽃의 글자.
         private const char GrassSymbol = 'g';
+        private const char SoilSymbol = 's';
+        private const char PathSymbol = 'p';
         private const char FlowerSymbol = '*';
 
         // M10d 의 흙: Farm 6 × 3 (x 5–10, y 10–12), Village 4 × 2 (x 16–19, y 4–5).
@@ -61,6 +83,10 @@ namespace CatGames.CatVillage.Editor.Tests
 
         // 1 단계의 자리에 있던 들꽃이 옮겨 간 칸.
         private static readonly Vector2Int s_movedFlower = new Vector2Int(16, 10);
+
+        // 밭의 표지판이 서는 칸: 1 단계의 덩어리와 2 단계의 줄이 만나는 모서리의 옆, 큰길 (15, 8) 의 바로 위.
+        private static readonly Vector2Int s_farmSign = new Vector2Int(15, 9);
+        private static readonly Vector2Int s_belowFarmSign = new Vector2Int(15, 8);
 
         [Test]
         public void Regions_BaseSoilCells_AreTheM10dTwentySixInTheSameOrder()
@@ -149,7 +175,7 @@ namespace CatGames.CatVillage.Editor.Tests
         }
 
         [Test]
-        public void Farm_ExpansionCells_AreEmptyGrassOnTheMapAndInThePrefab()
+        public void Farm_ExpansionCells_AreBareSoilOnTheMapAndInThePrefab()
         {
             RegionDefinition farm = RequireRegion(LoadWorld(), FarmId);
             PlaceholderRegions.RegionSpec spec = FindSpec(PlaceholderRegions.CreateSpecs(), FarmId);
@@ -161,13 +187,20 @@ namespace CatGames.CatVillage.Editor.Tests
             {
                 Tilemap ground = RequireTilemap(region, GroundPath);
                 Tilemap obstacles = RequireTilemap(region, ObstaclesPath);
+                Tilemap painted = RequireTilemap(region, PaintedGroundPath);
+                Tilemap decor = RequireTilemap(region, DecorPath);
                 foreach (Vector2Int cell in expansion)
                 {
-                    // 화면은 아직 그대로다 (S2): 열리기 전의 칸은 걷는 빈 풀이고, 들꽃·소품·시설·포털이 없다.
-                    Assert.AreEqual(GrassSymbol, SymbolAt(spec, cell), "지도의 글자: " + cell);
+                    // 넓히면 열리는 칸은 처음부터 흙이다: 지도의 글자, 숨긴 바닥 층, 보이는 그림 층이 모두 흙이라 덮개를 걷으면 그 자리에서 밭이 드러난다.
+                    Assert.AreEqual(SoilSymbol, SymbolAt(spec, cell), "지도의 글자: " + cell);
                     var position = new Vector3Int(cell.x, cell.y, 0);
                     TileBase tile = ground.GetTile(position);
-                    Assert.IsTrue(tile != null && tile.name == GrassTileName, "바닥이 풀이 아니다: " + cell);
+                    Assert.IsTrue(tile != null && tile.name == SoilTileName, "바닥이 흙이 아니다: " + cell);
+                    TileBase picture = painted.GetTile(position);
+                    Assert.IsTrue(picture != null && picture.name == SoilTileName, "그림 바닥이 흙이 아니다: " + cell);
+
+                    // 덮개는 프리팹의 것이 아니다 (플레이 중에 단계와 계절을 보고 놓는다). 잠긴 동안에도 걷는 칸이고 소품·시설·포털·물이 없다.
+                    Assert.IsTrue(decor.GetTile(position) == null, "프리팹의 꾸미기 층에 타일이 있다: " + cell);
                     Assert.IsTrue(obstacles.GetTile(position) == null, "장애물이 있다: " + cell);
                     Assert.IsTrue(region.WalkGrid.IsWalkable(cell), "걸을 수 없다: " + cell);
                     Assert.IsFalse(region.TryGetInteractableAt(cell, out _), "상호작용 대상이 있다: " + cell);
@@ -182,6 +215,114 @@ namespace CatGames.CatVillage.Editor.Tests
             // 1 단계의 자리에 있던 들꽃 하나는 밭 밖으로 옮겼다.
             Assert.AreEqual(FlowerSymbol, SymbolAt(spec, s_movedFlower), "옮긴 들꽃");
             Assert.AreEqual(RegionDefinition.NotSoil, farm.GetSoilLevel(s_movedFlower), "옮긴 들꽃이 밭 안이다");
+        }
+
+        [Test]
+        public void Regions_SoilSymbolsOnTheMap_AreExactlyTheSoilOfEveryLevel()
+        {
+            WorldDefinition world = LoadWorld();
+            foreach (PlaceholderRegions.RegionSpec spec in PlaceholderRegions.CreateSpecs())
+            {
+                RegionDefinition definition = RequireRegion(world, spec.Id);
+
+                // 지도에 흙 글자를 더하고 넓어지는 흙의 목록에 넣지 않으면 그 칸은 값 없이 처음부터 열린 밭이 된다.
+                // 처음의 흙의 수는 Regions_BaseSoilCells 가 묶어 두고, 여기서는 지도의 흙 글자가 전부 어느 단계의 흙인지 본다.
+                var symbols = new List<Vector2Int>();
+                for (int y = 0; y < spec.Rows.Length; y++)
+                {
+                    for (int x = 0; x < spec.Rows[0].Length; x++)
+                    {
+                        var cell = new Vector2Int(x, y);
+                        if (SymbolAt(spec, cell) == SoilSymbol)
+                        {
+                            symbols.Add(cell);
+                        }
+                    }
+                }
+
+                CollectionAssert.AreEquivalent(
+                    OpenCells(definition, definition.MaxSoilLevel), symbols, spec.Id + " 의 지도의 흙 글자와 모든 단계의 흙");
+            }
+        }
+
+        [Test]
+        public void ExpansionSettings_FarmSign_StandsOnEmptyGrassBesideBothLockedStages()
+        {
+            var settings = AssetDatabase.LoadAssetAtPath<ExpansionSettings>(SettingsAssetPath);
+            Assert.IsTrue(settings != null, "에셋이 없다: " + SettingsAssetPath);
+            Assert.AreEqual(FarmId, settings.FarmSignRegionId);
+            Assert.AreEqual(s_farmSign, settings.FarmSignCell);
+
+            RegionDefinition farm = RequireRegion(LoadWorld(), FarmId);
+            PlaceholderRegions.RegionSpec spec = FindSpec(PlaceholderRegions.CreateSpecs(), FarmId);
+            Vector2Int sign = settings.FarmSignCell;
+            Assert.AreEqual(GrassSymbol, SymbolAt(spec, sign), "표지판의 칸의 글자");
+            Assert.AreEqual(PathSymbol, SymbolAt(spec, s_belowFarmSign), "표지판 아래는 큰길이다 (거기 서서 위를 보고 쓴다)");
+            Assert.AreEqual(RegionDefinition.NotSoil, farm.GetSoilLevel(sign), "표지판이 밭 안이다");
+
+            // 두 단계의 잠긴 땅이 모두 표지판의 곁(여덟 방향)이다: 무엇을 넓히는 표지판인지 자리로 읽힌다.
+            Assert.IsTrue(IsBeside(sign, CellsOf(s_farmFirst)), "표지판이 1 단계의 칸의 곁이 아니다");
+            Assert.IsTrue(IsBeside(sign, CellsOf(s_farmSecond)), "표지판이 2 단계의 칸의 곁이 아니다");
+
+            Region region = Object.Instantiate(farm.Prefab);
+            try
+            {
+                // 프리팹에서는 걷는 빈 풀이다. 표지판은 Game 씬의 것이고, 서 있는 동안만 그 칸을 막는다.
+                var position = new Vector3Int(sign.x, sign.y, 0);
+                TileBase tile = RequireTilemap(region, GroundPath).GetTile(position);
+                Assert.IsTrue(tile != null && tile.name == GrassTileName, "표지판의 칸의 바닥이 풀이 아니다");
+                Assert.IsTrue(RequireTilemap(region, ObstaclesPath).GetTile(position) == null, "표지판의 칸에 장애물이 있다");
+                Assert.IsTrue(region.WalkGrid.IsWalkable(sign), "표지판의 칸을 걸을 수 없다 (다 넓힌 뒤에는 걷는 풀이다)");
+                Assert.IsFalse(region.TryGetInteractableAt(sign, out _), "표지판의 칸에 프리팹의 상호작용 대상이 있다");
+                Assert.IsTrue(region.WalkGrid.IsWalkable(s_belowFarmSign), "표지판 아래에 설 수 없다");
+                Assert.IsFalse(region.TryGetPortalAt(s_belowFarmSign, out _), "표지판 아래가 포털이다");
+            }
+            finally
+            {
+                Object.DestroyImmediate(region.gameObject);
+            }
+        }
+
+        [Test]
+        public void WeedCoverTiles_EverySeasonAndVariant_AreFullCellTiles()
+        {
+            string[] suffixes = { string.Empty, "_B", "_C" };
+            Assert.AreEqual(WeedVariantCount, suffixes.Length);
+            var seen = new List<Sprite>();
+            foreach (Season season in Enum.GetValues(typeof(Season)))
+            {
+                foreach (string suffix in suffixes)
+                {
+                    string name = season + suffix;
+                    var tile = AssetDatabase.LoadAssetAtPath<Tile>(VillageArtFolder + WeedTilePrefix + name + AssetExtension);
+                    Assert.IsTrue(tile != null, "덮개 타일이 없다: " + WeedTilePrefix + name);
+                    Sprite sprite = tile.sprite;
+                    Assert.IsTrue(sprite != null, "덮개 타일에 그림이 없다: " + name);
+                    Assert.AreEqual(WeedSpritePrefix + name, sprite.name);
+
+                    // 한 칸을 빈틈없이 덮는다: 100 × 100 픽셀, 칸 가운데가 피벗이다. 아래의 흙 그림이 비치지 않는다.
+                    Assert.AreEqual(TilePixels, Mathf.RoundToInt(sprite.rect.width), name + " 의 폭");
+                    Assert.AreEqual(TilePixels, Mathf.RoundToInt(sprite.rect.height), name + " 의 높이");
+                    Assert.AreEqual(PixelsPerUnit, Mathf.RoundToInt(sprite.pixelsPerUnit), name + " 의 PPU");
+                    Assert.AreEqual(Tile.ColliderType.None, tile.colliderType, name + " 에 충돌체가 있다");
+                    CollectionAssert.DoesNotContain(seen, sprite, "같은 그림이 두 번 쓰였다: " + name);
+                    seen.Add(sprite);
+                }
+            }
+
+            Assert.AreEqual(SeasonCount * WeedVariantCount, seen.Count);
+        }
+
+        [Test]
+        public void ExpansionSign_Sprite_StandsOnItsFeet()
+        {
+            var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(SignSpritePath);
+            Assert.IsTrue(sprite != null, "표지판의 그림이 없다: " + SignSpritePath);
+
+            // 키 큰 소품의 규칙: 피벗이 발(가로 가운데, 아래에서 4 픽셀)이라 칸 가운데에 놓으면 발이 칸에 서고, 고양이와 y 로 앞뒤가 갈린다.
+            Assert.AreEqual(PixelsPerUnit, Mathf.RoundToInt(sprite.pixelsPerUnit));
+            Assert.AreEqual(sprite.rect.width * 0.5f, sprite.pivot.x, PivotTolerance, "피벗의 x");
+            Assert.AreEqual(FeetMarginPixels, sprite.pivot.y, PivotTolerance, "피벗의 y");
         }
 
         [Test]
@@ -260,11 +401,67 @@ namespace CatGames.CatVillage.Editor.Tests
         {
             PlaceholderRegions.RegionSpec[] specs = PlaceholderRegions.CreateSpecs();
 
-            // 지도에서 2 단계를 빼면 값은 둘인데 열리는 단계는 하나다.
-            FindSpec(specs, FarmId).ExpansionSoil = new[] { s_farmFirst };
+            // 지도에서 2 단계를 빼면 (그 칸은 풀로 돌아간다) 값은 둘인데 열리는 단계는 하나다.
+            PlaceholderRegions.RegionSpec farm = FindSpec(specs, FarmId);
+            farm.ExpansionSoil = new[] { s_farmFirst };
+            Repaint(farm, s_farmSecond, GrassSymbol);
 
             Assert.DoesNotThrow(() => PlaceholderRegions.Validate(specs), "준비: 지도만으로는 맞는 표다");
             Assert.Throws<InvalidOperationException>(() => PlaceholderExpansion.Validate(specs));
+        }
+
+        [Test]
+        public void Builder_SoilSymbolOutsideEveryStage_BecomesBaseSoilAndBreaksMovedSoil()
+        {
+            PlaceholderRegions.RegionSpec[] specs = PlaceholderRegions.CreateSpecs();
+
+            // 목록에서만 2 단계를 빼고 지도의 흙 글자를 두면 그 줄은 처음부터 열린 흙이 된다.
+            // 그 줄의 왼쪽 네 칸은 예전 지도의 흙이라, 예전 저장의 칸을 옮겨 읽을 수 없게 된다 (그래서 빌더가 막는다).
+            FindSpec(specs, FarmId).ExpansionSoil = new[] { s_farmFirst };
+
+            Assert.Throws<InvalidOperationException>(() => PlaceholderRegions.Validate(specs));
+        }
+
+        [TestCase("OnSoil")]
+        [TestCase("OnRoad")]
+        [TestCase("OnFlower")]
+        [TestCase("FarFromLockedSoil")]
+        [TestCase("Boxed")]
+        [TestCase("OutsideMap")]
+        public void Builder_BadFarmSign_IsRejected(string kind)
+        {
+            PlaceholderRegions.RegionSpec[] specs = PlaceholderRegions.CreateSpecs();
+            PlaceholderRegions.RegionSpec farm = FindSpec(specs, FarmId);
+            Assert.DoesNotThrow(() => PlaceholderExpansion.ValidateFarmSign(specs, s_farmSign), "준비: 고치기 전의 표는 맞다");
+            Vector2Int cell = s_farmSign;
+            switch (kind)
+            {
+                case "OnSoil":
+                    cell = new Vector2Int(14, 9);
+                    break;
+                case "OnRoad":
+                    cell = s_belowFarmSign;
+                    break;
+                case "OnFlower":
+                    Repaint(farm, new RectInt(s_farmSign.x, s_farmSign.y, 1, 1), FlowerSymbol);
+                    break;
+                case "FarFromLockedSoil":
+                    cell = new Vector2Int(16, 9);
+                    break;
+                case "Boxed":
+                    // 네 옆이 흙이거나 들꽃이면 서서 쓸 자리가 없다 (왼쪽은 이미 흙이다).
+                    Repaint(farm, new RectInt(s_farmSign.x, s_farmSign.y + 1, 1, 1), FlowerSymbol);
+                    Repaint(farm, new RectInt(s_farmSign.x + 1, s_farmSign.y, 1, 1), FlowerSymbol);
+                    Repaint(farm, new RectInt(s_farmSign.x, s_farmSign.y - 1, 1, 1), FlowerSymbol);
+                    break;
+                case "OutsideMap":
+                    cell = new Vector2Int(-1, 9);
+                    break;
+                default:
+                    throw new ArgumentException("모르는 종류: " + kind, nameof(kind));
+            }
+
+            Assert.Throws<InvalidOperationException>(() => PlaceholderExpansion.ValidateFarmSign(specs, cell));
         }
 
         private static WorldDefinition LoadWorld()
@@ -338,6 +535,32 @@ namespace CatGames.CatVillage.Editor.Tests
         private static char SymbolAt(PlaceholderRegions.RegionSpec spec, Vector2Int cell)
         {
             return spec.Rows[spec.Rows.Length - 1 - cell.y][cell.x];
+        }
+
+        // 그 표의 지도에서 사각형의 칸의 글자를 바꾼다 (에셋은 건드리지 않는다. CreateSpecs 가 부를 때마다 새 표다).
+        private static void Repaint(PlaceholderRegions.RegionSpec spec, RectInt rect, char symbol)
+        {
+            foreach (Vector2Int cell in CellsOf(rect))
+            {
+                int row = spec.Rows.Length - 1 - cell.y;
+                char[] symbols = spec.Rows[row].ToCharArray();
+                symbols[cell.x] = symbol;
+                spec.Rows[row] = new string(symbols);
+            }
+        }
+
+        // 그 칸이 칸들 가운데 하나의 곁(여덟 방향, 같은 칸은 아니다)인가.
+        private static bool IsBeside(Vector2Int cell, List<Vector2Int> cells)
+        {
+            foreach (Vector2Int other in cells)
+            {
+                if (Mathf.Max(Mathf.Abs(cell.x - other.x), Mathf.Abs(cell.y - other.y)) == 1)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private static Tilemap RequireTilemap(Region region, string path)

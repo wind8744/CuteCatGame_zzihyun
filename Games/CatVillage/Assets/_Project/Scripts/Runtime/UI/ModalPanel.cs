@@ -10,6 +10,7 @@ namespace CatGames.CatVillage.UI
     /// 글자와 버튼 한두 개를 띄우고 버튼이 눌릴 때까지 기다리는 패널. 씬에는 꺼진 채로 두고 ShowAsync 가 켰다 끈다.
     /// 잠자기 확인, 하루 정산, 새 게임 확인, 대사 창이 모두 이 컴포넌트의 인스턴스다.
     /// 대사 창의 둘째 버튼(선물 "주기")은 띄울 때마다 보일지와 그 안의 그림을 SetSecondary 로 정한다.
+    /// 넓히기 확인의 첫 버튼("넓히기")은 띄울 때마다 눌리는지를 SetPrimaryInteractable 로 정한다 (재화가 모자라면 끈다).
     /// </summary>
     public sealed class ModalPanel : MonoBehaviour
     {
@@ -32,6 +33,9 @@ namespace CatGames.CatVillage.UI
 
         /// <summary>본문 글자.</summary>
         public string BodyText => _body.text;
+
+        /// <summary>첫 버튼이 눌리는 상태면 true.</summary>
+        public bool IsPrimaryInteractable => _primaryButton.interactable;
 
         /// <summary>둘째 버튼이 있고 켜져 있으면 true.</summary>
         public bool IsSecondaryShown => _secondaryButton != null && _secondaryButton.gameObject.activeSelf;
@@ -101,6 +105,15 @@ namespace CatGames.CatVillage.UI
 
             _body.text = body;
             return ShowAsync(cancellationToken);
+        }
+
+        /// <summary>
+        /// 첫 버튼이 눌리는지를 정한다. 꺼진 버튼은 흐리게 보이고 탭과 단축 키를 받지 않는다 (둘째 버튼으로만 닫힌다).
+        /// 다시 정할 때까지 그대로다. 떠 있는 동안 불러도 된다.
+        /// </summary>
+        public void SetPrimaryInteractable(bool isInteractable)
+        {
+            _primaryButton.interactable = isInteractable;
         }
 
         /// <summary>

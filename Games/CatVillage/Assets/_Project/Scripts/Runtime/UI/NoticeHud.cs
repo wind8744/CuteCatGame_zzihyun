@@ -73,6 +73,7 @@ namespace CatGames.CatVillage.UI
             _bus.Subscribe<FurnitureCrafted>(OnFurnitureCrafted);
             _bus.Subscribe<ExpandConfirmNeeded>(OnExpandConfirmNeeded);
             _bus.Subscribe<HomeExpanded>(OnHomeExpanded);
+            _bus.Subscribe<ExpansionLevelRaised>(OnExpansionLevelRaised);
             _bus.Subscribe<PetNotice>(OnPetNotice);
             _bus.Subscribe<AlmanacItemDiscovered>(OnAlmanacItemDiscovered);
             _bus.Subscribe<AlmanacRewardClaimed>(OnAlmanacRewardClaimed);
@@ -106,6 +107,7 @@ namespace CatGames.CatVillage.UI
             _bus.Unsubscribe<FurnitureCrafted>(OnFurnitureCrafted);
             _bus.Unsubscribe<ExpandConfirmNeeded>(OnExpandConfirmNeeded);
             _bus.Unsubscribe<HomeExpanded>(OnHomeExpanded);
+            _bus.Unsubscribe<ExpansionLevelRaised>(OnExpansionLevelRaised);
             _bus.Unsubscribe<PetNotice>(OnPetNotice);
             _bus.Unsubscribe<AlmanacItemDiscovered>(OnAlmanacItemDiscovered);
             _bus.Unsubscribe<AlmanacRewardClaimed>(OnAlmanacRewardClaimed);
@@ -275,6 +277,17 @@ namespace CatGames.CatVillage.UI
         private void OnHomeExpanded(HomeExpanded message)
         {
             ShowKey(TextKeys.NoticeHomeExpanded);
+        }
+
+        // 넓어진 그 자리에서 온다. 모르는 줄은 아무것도 띄우지 않는다.
+        private void OnExpansionLevelRaised(ExpansionLevelRaised message)
+        {
+            switch (message.Kind)
+            {
+                case ExpansionKind.Farm:
+                    ShowKey(TextKeys.NoticeFarmExpanded);
+                    break;
+            }
         }
 
         // 동작 한 번마다 온다. 수가 든 글자는 여기서 만든다 (프레임마다가 아니다). 모르는 종류는 아무것도 띄우지 않는다.

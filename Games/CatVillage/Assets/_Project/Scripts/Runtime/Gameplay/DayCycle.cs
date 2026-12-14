@@ -14,7 +14,7 @@ namespace CatGames.CatVillage.Gameplay
 {
     /// <summary>
     /// 하루를 맡는다. 시계를 돌리고, 하루의 끝에 닿으면 재우고, 앱을 꺼 둔 사이에 지난 날을 넘긴다.
-    /// 시계를 멈추고 입력을 잠그는 열세 흐름(잠, 그동안, 가게, 대화, 게시판, 부엌, 일꾼 게시판, 가구 가게, 작업대, 도감, 축제, 설정, 지도)을 한 번에 하나씩 실행한다.
+    /// 시계를 멈추고 입력을 잠그는 열네 흐름(잠, 그동안, 가게, 대화, 게시판, 부엌, 일꾼 게시판, 가구 가게, 작업대, 도감, 축제, 설정, 지도, 넓히기)을 한 번에 하나씩 실행한다.
     /// </summary>
     public sealed class DayCycle : MonoBehaviour, ISaveable
     {
@@ -22,7 +22,7 @@ namespace CatGames.CatVillage.Gameplay
         // 버전 2 (M11): 틈의 기준 시각 _awayAnchorUnix 가 늘었다. 버전 1 은 그 칸이 없어 0 으로 읽히고 뜻이 그대로다 (엔벨로프의 저장 시각이 기준).
         private const int SaveSectionVersion = 2;
 
-        // 흐름에 넘기는 수. 잠은 "강제인가"(0 이 아니면 강제), 그동안과 건너뛰기는 넘길 날 수, 가게와 게시판과 부엌과 일꾼 게시판과 가구 가게와 작업대와 설정은 쓰지 않는다. 대화는 주민의 번호 (모르는 id 는 -1).
+        // 흐름에 넘기는 수. 잠은 "강제인가"(0 이 아니면 강제), 그동안과 건너뛰기는 넘길 날 수, 가게와 게시판과 부엌과 일꾼 게시판과 가구 가게와 작업대와 설정은 쓰지 않는다. 대화는 주민의 번호 (모르는 id 는 -1). 넓히기는 줄의 종류 (ExpansionKind).
         private const int NoArgument = 0;
         private const int ForcedArgument = 1;
 
@@ -46,6 +46,7 @@ namespace CatGames.CatVillage.Gameplay
         [SerializeField] private FestivalController _festival;
         [SerializeField] private SettingsPanel _settingsPanel;
         [SerializeField] private MapController _map;
+        [SerializeField] private FarmController _farm;
 
         private EventBus _bus;
         private SaveSystem _saves;
@@ -61,7 +62,7 @@ namespace CatGames.CatVillage.Gameplay
         /// <summary>자정부터 센 분.</summary>
         public int MinuteOfDay => _clock.MinuteOfDay;
 
-        /// <summary>잠·그동안·가게·대화·게시판·부엌·일꾼 게시판·가구 가게·작업대·도감·축제·설정·지도의 흐름이 시작된 순간부터 끝날 때까지 true. 이 동안 시계가 멈추고 입력이 잠긴다.</summary>
+        /// <summary>잠·그동안·가게·대화·게시판·부엌·일꾼 게시판·가구 가게·작업대·도감·축제·설정·지도·넓히기의 흐름이 시작된 순간부터 끝날 때까지 true. 이 동안 시계가 멈추고 입력이 잠긴다.</summary>
         public bool IsBusy => _isBusy;
 
         public string SaveId => SaveSectionId;
@@ -99,6 +100,7 @@ namespace CatGames.CatVillage.Gameplay
             _bus.Subscribe<FestivalBoothRequested>(OnFestivalBoothRequested);
             _bus.Subscribe<SettingsRequested>(OnSettingsRequested);
             _bus.Subscribe<MapRequested>(OnMapRequested);
+            _bus.Subscribe<ExpansionRequested>(OnExpansionRequested);
         }
 
         private void Start()
@@ -125,6 +127,7 @@ namespace CatGames.CatVillage.Gameplay
             _bus.Unsubscribe<FestivalBoothRequested>(OnFestivalBoothRequested);
             _bus.Unsubscribe<SettingsRequested>(OnSettingsRequested);
             _bus.Unsubscribe<MapRequested>(OnMapRequested);
+            _bus.Unsubscribe<ExpansionRequested>(OnExpansionRequested);
         }
 
         private void OnDestroy()
@@ -339,7 +342,12 @@ namespace CatGames.CatVillage.Gameplay
             return true;
         }
 
-        // 열세 흐름의 공통 진입점. 핸들러 열과 Advance 가 같은 길로 시작하고 누구도 끝을 기다릴 수 없어 값을 돌려주지 않는다.
+        private void OnExpansionRequested(ExpansionRequested message)
+        {
+            TryBeginFlow(Flow.Expansion, (int)message.Kind);
+        }
+
+        // 열네 흐름의 공통 진입점. 핸들러 열과 Advance 가 같은 길로 시작하고 누구도 끝을 기다릴 수 없어 값을 돌려주지 않는다.
         // 그래서 예외는 전부 여기서 잡아 기록한다. TryBeginFlow 만 부른다. 다른 곳에서 부르면 잠그지 않은 흐름이 생긴다.
         private async void RunFlow(Flow flow, int argument)
         {
@@ -406,6 +414,10 @@ namespace CatGames.CatVillage.Gameplay
                         // Close 가 눌릴 때까지, 다른 지역을 골랐으면 그 전환이 끝날 때까지 기다린다. 그동안 시계가 멈춰 건너뛰기에 시간이 들지 않는다.
                         await _map.ShowAsync(_clock.MinuteOfDay, token);
                         break;
+                    case Flow.Expansion:
+                        // "넓히기"나 "나중에"가 눌릴 때까지 기다린다. 샀으면 그 줄의 주인이 창이 닫힌 그 호출 안에서 값을 치르고 넓히고 저장한다.
+                        await ShowExpansionAsync((ExpansionKind)argument, token);
+                        break;
                 }
             }
             catch (OperationCanceledException)
@@ -435,6 +447,18 @@ namespace CatGames.CatVillage.Gameplay
                     // 잠과 그동안은 밝아진 뒤 여기서 깬다. 다른 흐름은 잠들지 않았으니 그대로다.
                     SetPlayerAsleep(false);
                 }
+            }
+        }
+
+        // 그 줄의 주인에게 확인 창을 맡긴다. 주인이 없는 줄이면 ArgumentOutOfRangeException (RunFlow 가 기록하고 잠금을 푼다).
+        private Awaitable ShowExpansionAsync(ExpansionKind kind, CancellationToken token)
+        {
+            switch (kind)
+            {
+                case ExpansionKind.Farm:
+                    return _farm.ShowExpandAsync(token);
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(kind), kind, "주인이 없는 넓히기 줄이다");
             }
         }
 
@@ -565,6 +589,7 @@ namespace CatGames.CatVillage.Gameplay
             Festival,
             Settings,
             Map,
+            Expansion,
         }
     }
 }

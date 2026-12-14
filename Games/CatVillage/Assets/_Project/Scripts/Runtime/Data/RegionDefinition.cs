@@ -10,8 +10,8 @@ namespace CatGames.CatVillage.Data
         /// <summary>GetSoilLevel 이 흙이 아닌 칸에 답하는 값.</summary>
         public const int NotSoil = -1;
 
-        // 처음부터 열려 있는 흙의 단계.
-        private const int BaseSoilLevel = 0;
+        /// <summary>처음부터 열려 있는 흙의 단계. 넓히면 열리는 칸은 이 다음 단계부터다.</summary>
+        public const int BaseSoilLevel = 0;
 
         [SerializeField] private string _id;
         [SerializeField] private string _displayName;

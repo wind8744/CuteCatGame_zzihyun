@@ -1055,6 +1055,34 @@ MonoBehaviour:
     m_Key: settings.toTitleConfirm
     m_Metadata:
       m_Items: []
+  - m_Id: 2058393761079296
+    m_Key: expand.confirm
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058393765273600
+    m_Key: expand.later
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058393765273601
+    m_Key: expand.farm.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058393765273602
+    m_Key: notice.farmExpanded
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058393765273603
+    m_Key: expand.price
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058393765273604
+    m_Key: expand.short
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058393765273605
+    m_Key: expand.farm.opens
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

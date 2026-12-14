@@ -34,6 +34,7 @@ namespace CatGames.CatVillage.Tests
                 @"(^|/)Clock/Label$",
                 @"(^|/)Notice/Plate/Label$",
                 @"(^|/)UI_DaySummary/(Title|Body)$",
+                @"(^|/)UI_ExpandConfirm/Window/(Title|Body)$",
                 @"(^|/)UI_Dialogue/.+/(Title|Body)$",
                 @"(^|/)UI_Almanac/.+/(Tab\d+/Label|ClaimButton/Label)$",
                 @"(^|/)UI_Festival/.+/(Title|Hint|Entry\d+/Count|Result\d+/Name)$",

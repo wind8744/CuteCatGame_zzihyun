@@ -460,6 +460,15 @@ namespace CatGames.CatVillage.Editor
         // 타이틀로 확인 창 (M10d R5): 창의 아랫변이 타이틀로 버튼의 누르는 영역(MinHitSize) 윗변보다 TitleConfirmClearance 위다.
         // 그래서 창의 예·아니오가 타이틀로를 누른 손가락 밑에 놓이지 않는다. 좌표는 화면 가운데가 원점이다 (다른 확인 창은 0).
         private const float ConfirmWindowHeight = 440f;
+
+        // 넓히기 확인 창 (M11 S3). 제목, 본문 세 줄(무엇이 열리는지, 값, 모자란 수), 버튼 둘이 위에서 아래로 놓인다.
+        private const string ExpandConfirmName = "UI_ExpandConfirm";
+        private const float ExpandWindowHeight = 620f;
+        private const float ExpandTitleY = 225f;
+        private const float ExpandBodyY = 45f;
+        private const float ExpandBodyHeight = 230f;
+        private const float ExpandBodyFontSize = 48f;
+        private const float ExpandButtonY = -205f;
         private const float TitleConfirmClearance = 16f;
         private const float TitleConfirmCenterY =
             WindowCenterY + SettingsTitleButtonY + SettingsTitleRowExtra * 0.5f + MinHitSize * 0.5f + TitleConfirmClearance + ConfirmWindowHeight * 0.5f;
@@ -652,6 +661,8 @@ namespace CatGames.CatVillage.Editor
             QuestDefinition quest = LoadRequiredAsset<QuestDefinition>(PlaceholderRanch.QuestAssetPath);
             RanchSettings ranchSettings = LoadRequiredAsset<RanchSettings>(PlaceholderRanch.SettingsAssetPath);
             ExpansionSettings expansionSettings = LoadRequiredAsset<ExpansionSettings>(PlaceholderExpansion.SettingsAssetPath);
+            Sprite expansionSignSprite = LoadRequiredAsset<Sprite>(PlaceholderExpansion.SignSpritePath);
+            List<Object> weedTiles = PlaceholderExpansion.LoadWeedTiles();
             Sprite heartSprite = LoadRequiredAsset<Sprite>(PlaceholderRanch.HeartSpritePath);
             CookingSettings cookingSettings = LoadRequiredAsset<CookingSettings>(PlaceholderCooking.SettingsAssetPath);
             Sprite fedSprite = LoadRequiredAsset<Sprite>(PlaceholderCooking.FedIconPath);
@@ -755,6 +766,12 @@ namespace CatGames.CatVillage.Editor
             var farmingObject = new GameObject("Farming");
             var inventory = farmingObject.AddComponent<InventoryController>();
             var farm = farmingObject.AddComponent<FarmController>();
+
+            // 밭 넓히기를 사는 표지판과, 밭의 단계에 맞춰 잠긴 칸의 덮개와 그 표지판을 입히는 쪽.
+            // 농장 지역은 프리팹이고 표지판은 여기에 있다 (꺼진 채로 저장하고 농장에서 자리를 정해 켠다).
+            var farmScenery = farmingObject.AddComponent<FarmExpansionScenery>();
+            ExpansionSign farmSign = CreateExpansionSign(
+                farmingObject.transform, PlaceholderExpansion.FarmSignName, ExpansionKind.Farm, expansionSignSprite);
 
             // 재화와 출하 상자의 주인. 가방은 Farming 의 것을 쓴다.
             var economyObject = new GameObject("Economy");
@@ -913,6 +930,9 @@ namespace CatGames.CatVillage.Editor
 
             ModalPanel sleepConfirm = CreateConfirmPanel(hud.transform, "UI_SleepConfirm", TextKeys.SleepConfirm);
 
+            // 넓히기 확인 (M11 S3). 표지판마다 같은 창을 쓰고, 제목과 본문은 그 줄의 주인이 띄울 때 채운다.
+            ModalPanel expandConfirm = CreateExpandPanel(hud.transform, ExpandConfirmName);
+
             // 설정 창의 타이틀로 확인 (M10d R4). 설정 창보다 뒤의 자식이라 그 위에 뜨고, 그 Blocker 가 설정 창의 버튼을 가린다.
             // 창을 타이틀로 버튼의 누르는 영역 위로 올리고 막 뜬 동안 누름을 막는다 (M10d R5): 타이틀로를 두 번 누른 둘째 누름이 예·아니오가 되지 않는다.
             ModalPanel titleConfirm = CreateConfirmPanel(
@@ -940,6 +960,8 @@ namespace CatGames.CatVillage.Editor
             keyWindows.Add(new KeyWindow(dialogue.gameObject, dialogueClose, dialogueClose, FindButton(dialogue.transform, DialogueGiveName)));
             keyWindows.Add(new KeyWindow(
                 sleepConfirm.gameObject, FindButton(sleepConfirm.transform, PrimaryButtonName), FindButton(sleepConfirm.transform, SecondaryButtonName), null));
+            keyWindows.Add(new KeyWindow(
+                expandConfirm.gameObject, FindButton(expandConfirm.transform, PrimaryButtonName), FindButton(expandConfirm.transform, SecondaryButtonName), null));
             keyWindows.Add(new KeyWindow(
                 titleConfirm.gameObject, FindButton(titleConfirm.transform, PrimaryButtonName), FindButton(titleConfirm.transform, SecondaryButtonName), null));
             Button summaryClose = FindButton(daySummary.transform, PrimaryButtonName);
@@ -995,6 +1017,16 @@ namespace CatGames.CatVillage.Editor
             SetObject(farm, "_wateredTile", wateredTile);
             SetObject(farm, "_seasons", seasons);
             SetObject(farm, "_expansion", expansionSettings);
+            SetObject(farm, "_economy", economy);
+            SetObject(farm, "_expandConfirm", expandConfirm);
+
+            SetObject(farmScenery, "_farm", farm);
+            SetObject(farmScenery, "_world", worldController);
+            SetObject(farmScenery, "_worldDefinition", world);
+            SetObject(farmScenery, "_seasons", seasons);
+            SetObject(farmScenery, "_expansion", expansionSettings);
+            SetObject(farmScenery, "_sign", farmSign);
+            SetObjectArray(farmScenery, "_weedTiles", weedTiles);
 
             SetObject(economy, "_catalog", catalog);
             SetObject(economy, "_settings", gameSettings);
@@ -1024,6 +1056,7 @@ namespace CatGames.CatVillage.Editor
             SetObject(dayCycle, "_festival", festival);
             SetObject(dayCycle, "_settingsPanel", settingsPanel);
             SetObject(dayCycle, "_map", mapController);
+            SetObject(dayCycle, "_farm", farm);
 
             var mapCards = new List<Object>();
             for (int i = 0; i < world.RegionCount; i++)
@@ -1175,6 +1208,27 @@ namespace CatGames.CatVillage.Editor
 
             animalObject.SetActive(false);
             return animal;
+        }
+
+        // 넓히기를 사는 표지판 하나: 자식 Sprite. 그림의 발(피벗)이 칸의 가운데에 온다 (타일맵에 서는 소품과 같다).
+        // 주민과 같이 기본 재질이라 낮밤의 조명을 함께 받는다. 첫 놓기가 Awake 보다 먼저이므로 참조를 여기서 넣어 둔다. 꺼진 채로 저장한다.
+        private static ExpansionSign CreateExpansionSign(Transform parent, string name, ExpansionKind kind, Sprite sprite)
+        {
+            var signObject = new GameObject(name);
+            signObject.transform.SetParent(parent, false);
+            var sign = signObject.AddComponent<ExpansionSign>();
+
+            var spriteObject = new GameObject(PlaceholderExpansion.SignSpriteName);
+            spriteObject.transform.SetParent(signObject.transform, false);
+            var spriteRenderer = spriteObject.AddComponent<SpriteRenderer>();
+            spriteRenderer.sprite = sprite;
+            PaintedArtRules.ApplyCharacterSorting(spriteRenderer);
+
+            SetEnumIndex(sign, "_kind", (int)kind);
+            SetObject(sign, "_sprite", spriteRenderer);
+
+            signObject.SetActive(false);
+            return sign;
         }
 
         // 애완동물 오브젝트 하나: 자식 Sprite 와 그 위에 뜨는 Badge. 그림과 표시는 PetController 가 정해 놓는다.
@@ -2952,6 +3006,48 @@ namespace CatGames.CatVillage.Editor
             Button secondaryButton = CreateLocalizedButton(window.transform, "SecondaryButton", TextKeys.CommonNo,
                 new Vector2(190f, -110f), new Vector2(320f, 110f));
 
+            SetObject(panel, "_body", body);
+            SetObject(panel, "_primaryButton", primaryButton);
+            SetObject(panel, "_secondaryButton", secondaryButton);
+
+            panelObject.SetActive(false);
+            return panel;
+        }
+
+        // 넓히기 확인 창 (M11 S3): 제목, 본문, "넓히기"와 "나중에". 제목과 본문은 띄우는 쪽이 채우므로 (ExpansionOffer) 현지화 묶음을 붙이지 않는다.
+        // 씬에 든 글자는 밭의 영어 문구다 (크기를 재는 본보기). 재화가 모자라면 띄우는 쪽이 첫 버튼을 끈다.
+        // 떠 있는 동안 Blocker 가 뒤의 월드 탭을 막는다. 씬에는 꺼진 채로 저장한다.
+        private static ModalPanel CreateExpandPanel(Transform parent, string name)
+        {
+            var panelObject = new GameObject(name, typeof(RectTransform));
+            panelObject.transform.SetParent(parent, false);
+            Stretch((RectTransform)panelObject.transform);
+            var panel = panelObject.AddComponent<ModalPanel>();
+
+            Image blocker = CreateImage(panelObject.transform, "Blocker", UiStyle.Current.Blocker);
+            Stretch(blocker.rectTransform);
+            blocker.raycastTarget = true;
+
+            Image window = CreateImage(panelObject.transform, "Window", Color.white);
+            Place(window.rectTransform, Vector2.zero, new Vector2(900f, ExpandWindowHeight));
+            StyleWindow(window);
+
+            TextMeshProUGUI title = CreateText(
+                window.transform, "Title", PlaceholderStrings.English(TextKeys.ExpandFarmTitle), 56f, UiStyle.Current.Text,
+                new Vector2(0f, ExpandTitleY), new Vector2(800f, 80f));
+            string sampleBody = string.Format(CultureInfo.InvariantCulture, PlaceholderStrings.English(TextKeys.ExpandFarmOpens), 12)
+                + "\n" + string.Format(CultureInfo.InvariantCulture, PlaceholderStrings.English(TextKeys.ExpandPrice), 2000);
+            TextMeshProUGUI body = CreateText(window.transform, "Body", sampleBody, ExpandBodyFontSize, UiStyle.Current.Text,
+                new Vector2(0f, ExpandBodyY), new Vector2(800f, ExpandBodyHeight));
+            body.textWrappingMode = TextWrappingModes.Normal;
+
+            Button primaryButton = CreateLocalizedButton(window.transform, "PrimaryButton", TextKeys.ExpandConfirm,
+                new Vector2(-190f, ExpandButtonY), new Vector2(320f, 110f));
+            MakePrimary(primaryButton);
+            Button secondaryButton = CreateLocalizedButton(window.transform, "SecondaryButton", TextKeys.ExpandLater,
+                new Vector2(190f, ExpandButtonY), new Vector2(320f, 110f));
+
+            SetObject(panel, "_title", title);
             SetObject(panel, "_body", body);
             SetObject(panel, "_primaryButton", primaryButton);
             SetObject(panel, "_secondaryButton", secondaryButton);

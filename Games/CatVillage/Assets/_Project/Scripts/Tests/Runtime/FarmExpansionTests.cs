@@ -18,7 +18,8 @@ namespace CatGames.CatVillage.Tests
 {
     /// <summary>
     /// 밭의 단계를 Game 씬에서 검증한다 (M11 S2): 버전 1 의 저장이 단계 0 으로 읽히고 기록이 줄지 않는가, 버전 2 의 단계 복원과 고쳐 읽기,
-    /// 잠긴 칸에는 밭일이 없고 넓히면 생기는가, 단계가 저장을 건너 남는가. 화면(표지판·사는 길·덮개)은 아직 없어 넓히기는 Farm.Expand 를 직접 부른다.
+    /// 잠긴 칸에는 밭일이 없고 넓히면 생기는가, 단계가 저장을 건너 남는가. 넓히기는 Farm.Expand 를 직접 부른다
+    /// (표지판에서 사는 길, 덮개, 카메라는 FarmExpansionBuyTests 가 본다).
     /// 전부 [정지] 다. 모든 파일은 이 테스트의 임시 폴더에만 쓴다.
     /// </summary>
     public sealed class FarmExpansionTests : SceneTestBase
@@ -32,7 +33,6 @@ namespace CatGames.CatVillage.Tests
         private const string TilledTileName = "TILE_SoilTilled";
         private const string WateredTileName = "TILE_SoilWatered";
         private const string RefreshOfferMethodName = "RefreshOffer";
-        private const string FocusFieldName = "_focus";
 
         // 섹션 "farm" 버전 1 의 골든 문자열 (FarmSaveLoadTests 의 상수와 글자까지 같다). 고치지 않는다.
         private const string GoldenFarmText = "{\"_plots\":[{\"_regionId\":\"Farm\",\"_cellX\":3,\"_cellY\":7,\"_cropId\":\"Catnip\",\"_growthDays\":1,\"_watered\":1},{\"_regionId\":\"Farm\",\"_cellX\":4,\"_cellY\":7,\"_cropId\":\"Pumpkin\",\"_growthDays\":4,\"_watered\":0},{\"_regionId\":\"Village\",\"_cellX\":9,\"_cellY\":3,\"_cropId\":\"\",\"_growthDays\":0,\"_watered\":0}],\"_harvestedToday\":2}";
@@ -60,7 +60,6 @@ namespace CatGames.CatVillage.Tests
         private const int NoGrowthDays = 0;
         private const int OneGrowthDay = 1;
         private const int DryFlag = 0;
-        private const float WorldTolerance = 0.001f;
 
         // 처음부터 열린 흙 (x 5–10, y 10–12), 1 단계에 열리는 흙 (x 11–14, y 10–12), 2 단계에 열리는 흙 (x 5–14, y 9).
         private static readonly RectInt s_baseSoil = new RectInt(5, 10, 6, 3);
@@ -374,27 +373,6 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator CameraFocus_FollowsTheOpenSoil()
-        {
-            yield return LoadFarm(PlayModeTestHelpers.FarmJson(NothingHarvested));
-            CameraFollow follow = Object.FindAnyObjectByType<CameraFollow>();
-            Assert.IsNotNull(follow, "게임 씬에 CameraFollow 가 없다");
-
-            // 카메라가 치우쳐 보여 주는 사각형은 지금 열린 흙이다. 넓히면 그 자리에서 함께 넓어진다.
-            AssertFocus(follow, new RectInt(5, 10, 6, 3), "넓히기 전");
-            Assert.IsTrue(Farm.Expand());
-            AssertFocus(follow, new RectInt(5, 10, 10, 3), "1 단계");
-            Assert.IsTrue(Farm.Expand());
-            AssertFocus(follow, new RectInt(5, 9, 10, 4), "2 단계");
-
-            // 다시 켜도 저장된 단계의 흙을 본다.
-            Assert.IsTrue(Saver.SaveNow(), "저장하지 못했다");
-            yield return Relaunch(SceneNames.Game);
-            follow = Object.FindAnyObjectByType<CameraFollow>();
-            AssertFocus(follow, new RectInt(5, 9, 10, 4), "다시 켠 뒤");
-        }
-
-        [UnityTest]
         public IEnumerator Offer_OnFullyExpandedFarm_DoesNotAllocate()
         {
             yield return LoadFarm(PlayModeTestHelpers.FarmLevelJson(
@@ -457,21 +435,6 @@ namespace CatGames.CatVillage.Tests
             Assert.IsFalse(
                 kind == ActionKind.Till || kind == ActionKind.Plant || kind == ActionKind.Water,
                 label + ": 잠긴 칸에 밭일을 제안했다 (" + kind + ")");
-        }
-
-        // 카메라가 치우쳐 보는 사각형이 그 칸들의 가장자리까지인지 본다.
-        private void AssertFocus(CameraFollow follow, RectInt cells, string label)
-        {
-            FieldInfo field = typeof(CameraFollow).GetField(FocusFieldName, BindingFlags.Instance | BindingFlags.NonPublic);
-            Assert.IsNotNull(field, "CameraFollow." + FocusFieldName + " 이 없다");
-            var focus = (Bounds)field.GetValue(follow);
-            Region region = World.CurrentRegion;
-            Rect first = region.CellArea(new Vector2Int(cells.xMin, cells.yMin));
-            Rect last = region.CellArea(new Vector2Int(cells.xMax - 1, cells.yMax - 1));
-            Assert.AreEqual(first.xMin, focus.min.x, WorldTolerance, label + ": 왼쪽");
-            Assert.AreEqual(first.yMin, focus.min.y, WorldTolerance, label + ": 아래");
-            Assert.AreEqual(last.xMax, focus.max.x, WorldTolerance, label + ": 오른쪽");
-            Assert.AreEqual(last.yMax, focus.max.y, WorldTolerance, label + ": 위");
         }
 
         // 넓히지 않은 밭에서 잠겨 있는 Farm 의 칸 전부.

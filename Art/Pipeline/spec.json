@@ -1656,6 +1656,84 @@
           ],
           "margin": 6
         }
+      },
+      "weeds": {
+        "name": "Weeds",
+        "_note": "잠긴 밭의 잡초 덮개 (M11 S3, 임시 그림. 진짜 그림은 S8). 그 계절 풀(season_base)의 색 셋 뒤에 season_colors 를 붙여 칠한다: 바탕이 풀과 같아 풀 옆에 놓아도 이음매가 없다. 무늬는 칸 안쪽(margin)에만 둔다. 변형 셋(기본, _B, _C)을 칸마다 섞어 줄 맞춘 작물처럼 보이지 않게 한다.",
+        "season_base": "grass",
+        "season_colors": {
+          "Spring": [
+            [
+              112,
+              172,
+              100
+            ]
+          ],
+          "Summer": [
+            [
+              78,
+              148,
+              82
+            ]
+          ],
+          "Autumn": [
+            [
+              172,
+              120,
+              62
+            ]
+          ],
+          "Winter": [
+            [
+              184,
+              200,
+              220
+            ]
+          ]
+        },
+        "scatter": {
+          "seed": 15,
+          "ss": 4,
+          "motifs": [
+            {
+              "shape": "tuft",
+              "color": 3,
+              "count": 7,
+              "size": [
+                11,
+                18
+              ],
+              "min_dist": 22,
+              "rot": 0.35
+            },
+            {
+              "shape": "tuft",
+              "color": 1,
+              "count": 4,
+              "size": [
+                7,
+                10
+              ],
+              "min_dist": 18,
+              "rot": 0.25
+            },
+            {
+              "shape": "dot",
+              "color": 2,
+              "count": 4,
+              "size": [
+                2.5,
+                3.5
+              ],
+              "min_dist": 18
+            }
+          ],
+          "margin": 18,
+          "variants": [
+            25,
+            35
+          ]
+        }
       }
     },
     "portal": {
@@ -2070,6 +2148,45 @@
         },
         "_note": "걸을 수 있는 땅 장식이라 칸 한 장(100²)의 타일로 만들고 칸 가운데에 둔다 (아래 여백 margin). 외곽선은 가는 1.2 px. 잎은 나무와 같은 띠로 계절마다 바꾼다 (원본의 누런 풀이 칠한 풀과 어울리게). 겨울에는 빈 그림이다: 들꽃은 겨울에 피지 않고, 거의 흰 겨울 풀 위의 눈 더미 시안은 까닭 없는 흰 덩어리로 읽혔다"
       }
+    },
+    "sign": {
+      "_comment": "스크립트로 그리는 넓히기 표지판 한 장 (M11 S3, 임시 그림. 진짜 그림은 S8). 단위 px (게임 크기). 기둥 하나에 판 하나, 판에 더하기 표시. 외곽선의 맨 아래가 발바닥 줄(캔버스 아래 margin)이다.",
+      "name": "SPR_ExpansionSign_Default",
+      "canvas": [
+        100,
+        110
+      ],
+      "margin": 4,
+      "post_width": 14,
+      "board": [
+        70,
+        42
+      ],
+      "board_lift": 34,
+      "board_radius": 9,
+      "mark_size": 24,
+      "mark_width": 8,
+      "outline": 3,
+      "outline_color": [
+        40,
+        30,
+        28
+      ],
+      "post_color": [
+        214,
+        184,
+        140
+      ],
+      "board_color": [
+        244,
+        228,
+        196
+      ],
+      "mark_color": [
+        104,
+        174,
+        100
+      ]
     },
     "fence": {
       "_comment": "스크립트로 그리는 울타리 16장 (N E S W 연결). 단위 px (게임 크기). 발 = 캔버스 아래 margin 줄 = 칸 가운데.",

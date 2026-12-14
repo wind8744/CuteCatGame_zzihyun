@@ -22,6 +22,12 @@ namespace CatGames.CatVillage.Core
         public const string TitleConfirmNew = "title.confirmNew";
         public const string FurTitle = "fur.title";
         public const string SleepConfirm = "sleep.confirm";
+        public const string ExpandConfirm = "expand.confirm";
+        public const string ExpandLater = "expand.later";
+        public const string ExpandPrice = "expand.price";
+        public const string ExpandShort = "expand.short";
+        public const string ExpandFarmTitle = "expand.farm.title";
+        public const string ExpandFarmOpens = "expand.farm.opens";
         public const string SummaryHint = "summary.hint";
         public const string ShopTitle = "shop.title";
         public const string QuestTitle = "quest.title";
@@ -73,6 +79,7 @@ namespace CatGames.CatVillage.Core
         public const string NoticeCrafted = "notice.crafted";
         public const string NoticeExpandConfirm = "notice.expandConfirm";
         public const string NoticeHomeExpanded = "notice.homeExpanded";
+        public const string NoticeFarmExpanded = "notice.farmExpanded";
         public const string NoticePetHungry = "notice.pet.hungry";
         public const string NoticePetBefriended = "notice.pet.befriended";
         public const string NoticePetBefriendedHome = "notice.pet.befriendedHome";

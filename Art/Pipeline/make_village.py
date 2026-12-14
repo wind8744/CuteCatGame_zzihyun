@@ -11,6 +11,8 @@
   정한 게임 크기(px)로 줄여 캔버스 아래 가운데(발 피벗)에 둔다.
 - 들꽃 타일 (계절 넷, 100² 한 칸, 겨울은 빈 그림): 걸을 수 있는 땅 장식이라 키 큰 층이 아니라 표시 층에 깐다.
 - 울타리 16장: 이웃 넷(N E S W) 연결로 고른다. 칸 경계에서 정확히 이어져야 해서 스크립트로 그린다.
+- 잡초 타일 (계절 넷, 100² 한 칸): 잠긴 밭을 덮는다. 그 계절 풀의 색에 더 짙은 큰 포기를 흩뿌린다 (풀 옆에서 이음매가 없다).
+- 넓히기 표지판 한 장: 스크립트로 그린다 (임시 그림).
 """
 import argparse
 import json
@@ -557,6 +559,44 @@ def fence_piece(conn, f):
 N_BIT, E_BIT, S_BIT, W_BIT = 1, 2, 4, 8
 
 
+def sign_piece(g):
+    """넓히기 표지판 → RGBA. 기둥 하나에 판 하나, 판 가운데에 더하기 표시. 외곽선의 맨 아래가 발바닥 줄(캔버스 아래 margin)이다."""
+    CW, H = g["canvas"]
+    m, ow, ss = g["margin"], g["outline"], 4
+    base = H - m - ow                  # 기둥의 맨 아래. 그 아래 ow 줄은 외곽선이다
+    cx = CW / 2
+    bw, bh = g["board"]
+    by1 = base - g["board_lift"]       # 판의 아랫변
+    by0 = by1 - bh
+    layers = {k: Image.new("L", (CW * ss, H * ss), 0) for k in ("post", "board", "mark")}
+
+    def rect(key, x0, y0, x1, y1, rad=0):
+        ImageDraw.Draw(layers[key]).rounded_rectangle(
+            [x0 * ss, y0 * ss, x1 * ss - 1, y1 * ss - 1], radius=rad * ss, fill=255)
+
+    pw = g["post_width"]
+    rect("post", cx - pw / 2, by0 + bh / 2, cx + pw / 2, base)
+    rect("board", cx - bw / 2, by0, cx + bw / 2, by1, g["board_radius"])
+    ms, mt, my = g["mark_size"], g["mark_width"], (by0 + by1) / 2
+    rect("mark", cx - ms / 2, my - mt / 2, cx + ms / 2, my + mt / 2, mt / 2)
+    rect("mark", cx - mt / 2, my - ms / 2, cx + mt / 2, my + ms / 2, mt / 2)
+    post, board, mark = (np.asarray(layers[k], np.float32).reshape(H, ss, CW, ss).mean((1, 3)) / 255
+                         for k in ("post", "board", "mark"))
+    yy, xx = np.ogrid[-ow:ow + 1, -ow:ow + 1]
+    disc = (xx * xx + yy * yy) <= ow * ow
+    grown = ndimage.grey_dilation(np.maximum(post, board), footprint=disc)
+    line = np.array(g["outline_color"], np.float32)
+    rgb = np.zeros((H, CW, 3), np.float32)
+    rgb[:] = line
+    rgb = rgb * (1 - post[..., None]) + np.array(g["post_color"], np.float32) * post[..., None]
+    # 판이 기둥 앞에 있다. 판의 외곽선으로 기둥과 갈라 둔다
+    board_line = np.clip(ndimage.grey_dilation(board, footprint=disc) - board, 0, 1) * (post > 0)
+    rgb = rgb * (1 - board_line[..., None]) + line * board_line[..., None]
+    rgb = rgb * (1 - board[..., None]) + np.array(g["board_color"], np.float32) * board[..., None]
+    rgb = rgb * (1 - mark[..., None]) + np.array(g["mark_color"], np.float32) * mark[..., None]
+    return np.clip(np.rint(np.dstack([rgb, grown * 255])), 0, 255).astype(np.uint8)
+
+
 def fence_name(conn):
     s = "".join(c for b, c in ((N_BIT, "N"), (E_BIT, "E"), (S_BIT, "S"), (W_BIT, "W")) if conn & b)
     return "SPR_Fence_" + (s or "Post")
@@ -630,6 +670,10 @@ def build(out_dir, only_tiles=False):
                     rgb = render_labels(lab, pal)
                     save("SPR_Tile_Grass" + sea + suf, opaque(rgb))
                     base_rgb.setdefault("Grass" + sea, rgb)
+        elif "season_base" in t:  # 계절의 풀 위에 덧그리는 땅 (잡초): 그 계절 풀의 색 뒤에 제 색을 붙여 칠한다
+            for sea, pal in tiles[t["season_base"]]["seasons"].items():
+                for suf, lab in labels[name]:
+                    save("SPR_Tile_" + t["name"] + "_" + sea + suf, opaque(render_labels(lab, pal + t["season_colors"][sea])))
         else:
             for suf, lab in labels[name]:
                 rgb = render_labels(lab, t["palette"])
@@ -677,6 +721,7 @@ def build(out_dir, only_tiles=False):
     f = v["fence"]
     for conn in range(16):
         save(fence_name(conn), fence_piece(conn, f))
+    save(v["sign"]["name"], sign_piece(v["sign"]))
     return made
 
 

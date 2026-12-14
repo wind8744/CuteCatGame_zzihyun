@@ -1,8 +1,11 @@
 using System.Globalization;
+using System.Threading;
 using UnityEngine;
+using UnityEngine.Localization.Tables;
 using UnityEngine.Tilemaps;
 using CatGames.CatVillage.Core;
 using CatGames.CatVillage.Data;
+using CatGames.CatVillage.UI;
 using CatGames.Core;
 using CatGames.Core.Events;
 using CatGames.Core.Save;
@@ -17,6 +20,8 @@ namespace CatGames.CatVillage.Gameplay
     /// 비 오는 날에 새로 간 밭은 젖는다. 맡긴 일꾼이 아침에 물을 준다 (비와 같은 규칙).
     /// 밭의 단계 (0 부터, 넓히면 오른다) 도 이 섹션에 있다. 지금 단계까지 열린 칸만 흙이고, 아직 열리지 않은 칸은 걷는 풀밭이라 밭일이 제안되지 않는다.
     /// 기록은 열린 흙에만 생기므로 마른 칸의 수, 비, 일꾼의 물은 따로 단계를 보지 않아도 열린 칸만 센다.
+    /// 넓히기는 그 자리의 표지판에서 산다: 값을 치르면 그 호출 안에서 재화, 단계, 그림, 알림, 저장이 함께 끝난다.
+    /// 잠긴 칸의 잡초 덮개와 표지판의 모습은 FarmExpansionScenery 가 이 주인의 단계를 읽어 입힌다 (단계가 오르면 ExpansionLevelRaised 로 알린다).
     /// </summary>
     public sealed class FarmController : MonoBehaviour, ISaveable
     {
@@ -38,6 +43,9 @@ namespace CatGames.CatVillage.Gameplay
         [SerializeField] private TileBase _wateredTile;
         [SerializeField] private SeasonSettings _seasons;
         [SerializeField] private ExpansionSettings _expansion;
+        [SerializeField] private EconomyController _economy;
+        [Tooltip("The confirm panel shared by every expansion sign.")]
+        [SerializeField] private ModalPanel _expandConfirm;
 
         private EventBus _bus;
         private SaveSystem _saves;
@@ -207,8 +215,9 @@ namespace CatGames.CatVillage.Gameplay
         }
 
         /// <summary>
-        /// 밭을 한 단계 넓힌다. 그 단계에 열리는 칸이 그 자리에서 흙이 된다 (갈아야 기록이 생긴다). 이미 끝 단계면 아무것도 바꾸지 않고 false.
-        /// 값을 치르는 일과 저장은 부르는 쪽의 몫이다. 단계는 다음 저장에 실린다.
+        /// 밭을 한 단계 넓힌다. 그 단계에 열리는 칸이 그 자리에서 흙이 된다 (갈아야 기록이 생긴다). 카메라의 초점이 넓어지고,
+        /// ExpansionLevelRaised 를 낸다 (그 안에서 덮개가 걷히고 알림이 뜬다). 이미 끝 단계면 아무것도 바꾸지 않고 false.
+        /// 값을 치르지 않고 저장하지 않는다 (단계는 다음 저장에 실린다). 값을 치르는 길은 BuyExpansion 이다.
         /// </summary>
         public bool Expand()
         {
@@ -218,7 +227,59 @@ namespace CatGames.CatVillage.Gameplay
             }
 
             _world.SetSoilLevel(_field.Level);
+            _bus.Publish(new ExpansionLevelRaised(ExpansionKind.Farm, _field.Level));
             return true;
+        }
+
+        /// <summary>다음 단계로 넓히는 값. 이미 끝 단계면 0.</summary>
+        public int NextExpansionPrice => _field.Level < _field.MaxLevel ? _expansion.GetFarmPrice(_field.Level + 1) : 0;
+
+        /// <summary>
+        /// 값을 치르고 밭을 한 단계 넓힌다. 재화 차감, 단계, 그림과 알림 (Expand 가 내는 ExpansionLevelRaised), 저장이 이 호출 안에서 끝난다.
+        /// 이미 끝 단계거나 재화가 모자라면 아무것도 바꾸지 않고 false (안내도 없다). 창이 닫혀 있어도 된다.
+        /// </summary>
+        public bool BuyExpansion()
+        {
+            if (_field.Level >= _field.MaxLevel)
+            {
+                return false;
+            }
+
+            // 여기부터 끝까지 await 가 없다. 재화만 줄고 밭이 그대로인 채로, 또는 그 반대로 저장될 틈이 없다.
+            if (!_economy.TrySpend(_expansion.GetFarmPrice(_field.Level + 1)))
+            {
+                return false;
+            }
+
+            Expand();
+
+            // 산 그 자리에서 쓴다. 바로 뒤에 앱이 꺼져도 줄어든 재화와 넓어진 밭이 같은 파일에 있다.
+            _saves.Save();
+            return true;
+        }
+
+        /// <summary>
+        /// 밭 넓히기 확인 창을 다음 단계의 값과 지금 재화로 채워 띄우고 닫힐 때까지 기다린다. "넓히기"가 눌렸으면 그 자리에서 산다 (BuyExpansion).
+        /// 이미 끝 단계면 띄우지 않고 끝난다. DayCycle 의 넓히기 흐름만 부른다 (잠근 뒤에).
+        /// </summary>
+        public async Awaitable ShowExpandAsync(CancellationToken cancellationToken)
+        {
+            if (_field.Level >= _field.MaxLevel)
+            {
+                return;
+            }
+
+            int next = _field.Level + 1;
+            int opened = _worldDefinition.GetSoilCellCount(next) - _worldDefinition.GetSoilCellCount(_field.Level);
+            StringTable table = GameText.CurrentTable();
+            string opens = GameText.Format(table, TextKeys.ExpandFarmOpens, opened.ToString(CultureInfo.InvariantCulture));
+            bool isBuying = await ExpansionOffer.ShowAsync(
+                _expandConfirm, GameText.Get(table, TextKeys.ExpandFarmTitle), opens, _expansion.GetFarmPrice(next), _economy.Coins,
+                cancellationToken);
+            if (isBuying)
+            {
+                BuyExpansion();
+            }
         }
 
         /// <summary>

@@ -12,7 +12,8 @@ namespace CatGames.CatVillage.Editor
     /// <summary>
     /// 지역의 지도(문자열 격자)와 그 검증, 지역 프리팹 조립. 글자는 그 지역의 마커 표에서 먼저 찾고 없으면 공통 지형 표에서 찾는다.
     /// 맨 윗줄이 북쪽이고 칸 좌표는 왼쪽 아래가 (0, 0) 이다. 지도에 흙 글자로 적힌 칸이 그 지역의 밭이다.
-    /// 밭을 넓히면 흙이 되는 칸은 지도의 글자가 아니라 지역의 사각형 목록(ExpansionSoil)이 갖는다 (M11. 지도에서는 풀이고, 열리기 전에는 걷는 풀밭이다).
+    /// 밭을 넓히면 열리는 칸도 지도에서는 흙 글자다 (M11 S3: 프리팹에 처음부터 흙으로 그려 둔다). 어느 칸이 어느 단계에 열리는지는
+    /// 지역의 사각형 목록(ExpansionSoil)이 갖고, 잠긴 동안은 Game 씬의 FarmExpansionScenery 가 그 칸에 잡초 덮개를 입힌다 (걸을 수 있다).
     /// 침대, 출하 상자, 가게 좌판, 화덕, 가구 진열대, 작업대는 칸을 막는 마커다. 고양이는 그 옆 칸에 서서 쓴다.
     /// 막힌 길(Gate)은 장애물 타일로 덮인 포털이다. 프리팹에서는 닫혀 있고, 플레이 중에 주인이 그 인스턴스의 것을 연다.
     /// 집의 지도는 둘이다: 처음 집과, 같은 좌표에 동쪽 벽만 민 넓힌 집. 집의 칸을 고칠 때는 두 지도를 함께 고친다.
@@ -53,9 +54,6 @@ namespace CatGames.CatVillage.Editor
 
         // 낚시할 수 있는 물. 지도에 직접 적힌 이 글자의 칸이 지역 정의의 물 칸 목록이 된다.
         private const char WaterSymbol = 'w';
-
-        // 아무것도 없는 풀. 밭을 넓히면 흙이 되는 칸은 지도에서 이 글자여야 한다.
-        private const char GrassSymbol = 'g';
 
         // 처음부터 열려 있는 흙의 단계. 넓히면 열리는 칸은 이 다음 단계부터다.
         private const int BaseSoilLevel = 0;
@@ -289,9 +287,9 @@ namespace CatGames.CatVillage.Editor
         }
 
         /// <summary>
-        /// 지도에 흙 글자로 직접 적힌 칸 (처음부터 열려 있는 밭). y 오름차순, 같은 y 안에서는 x 오름차순이다.
-        /// 마커의 바닥은 흙일 수 없으므로 (Validate) 프리팹의 Ground 에 칠해지는 흙 타일의 칸과 같다.
+        /// 처음부터 열려 있는 밭: 지도에 흙 글자로 적힌 칸에서 넓히면 열리는 칸(ExpansionSoil)을 뺀 것. y 오름차순, 같은 y 안에서는 x 오름차순이다.
         /// 넓히면 열리는 칸은 들어 있지 않다 (FindExpansionSoil, FindAllSoilCells).
+        /// 마커의 바닥은 흙일 수 없으므로 (Validate) 프리팹의 Ground 에 칠해지는 흙 타일의 칸은 FindAllSoilCells 와 같다.
         /// </summary>
         internal static List<Vector2Int> FindSoilCells(RegionSpec spec)
         {
@@ -302,7 +300,7 @@ namespace CatGames.CatVillage.Editor
                 string line = spec.Rows[height - 1 - y];
                 for (int x = 0; x < line.Length; x++)
                 {
-                    if (line[x] == SoilSymbol)
+                    if (line[x] == SoilSymbol && !IsExpansionSoil(spec, x, y))
                     {
                         cells.Add(new Vector2Int(x, y));
                     }
@@ -310,6 +308,28 @@ namespace CatGames.CatVillage.Editor
             }
 
             return cells;
+        }
+
+        // 넓히면 열리는 흙의 사각형 가운데 하나에 든 칸인가.
+        private static bool IsExpansionSoil(RegionSpec spec, int x, int y)
+        {
+            RectInt[] stages = spec.ExpansionSoil;
+            if (stages == null)
+            {
+                // 목록이 없는 표는 검증(ValidateExpansionSoil)이 막는다. 여기서는 넓어지는 칸이 없는 것으로 본다.
+                return false;
+            }
+
+            var cell = new Vector2Int(x, y);
+            for (int i = 0; i < stages.Length; i++)
+            {
+                if (stages[i].Contains(cell))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         /// <summary>
@@ -768,10 +788,10 @@ namespace CatGames.CatVillage.Editor
                     "Tgggg*gggggggTTTTgggggTTTggggT",
                     "TgTTRggggggFgTTTgggggggTTTTggT",
                     "TgTgggggggggTgggggwwwwgRggTggT",
-                    "Tggggssssssggggg*gwwwwggggg*gT",
-                    "Tg*ggssssssgggggggwwwwggTggTgT",
-                    "TggFgssssssggggg*ggggg*ggggggT",
-                    "Tggggggggggggggggggggggggg*ggT",
+                    "Tggggssssssssssg*gwwwwggggg*gT",
+                    "Tg*ggssssssssssgggwwwwggTggTgT",
+                    "TggFgssssssssssg*ggggg*ggggggT",
+                    "Tggggssssssssssggggggggggg*ggT",
                     "1apppppppppppppppppppppgggggc3",
                     "Tgggggg*ggggg*ggggggpggggggggT",
                     "Tgg*ggggFgggggggRgggpggggFgggT",
@@ -799,7 +819,8 @@ namespace CatGames.CatVillage.Editor
                 PreviousSoil = new RectInt(3, 7, 6, 3),
                 PreviousSoilOffset = new Vector2Int(2, 3),
 
-                // 밭 1 단계에 +12 칸, 2 단계에 +10 칸 (설계 §2.3). 값은 PlaceholderExpansion 의 표가 갖는다.
+                // 밭 1 단계에 +12 칸, 2 단계에 +10 칸 (설계 §2.3). 지도에서는 처음의 흙(x 5–10, y 10–12)과 같은 흙 글자다.
+                // 값과 표지판의 자리는 PlaceholderExpansion 의 표가 갖는다.
                 ExpansionSoil = new[] { new RectInt(11, 10, 4, 3), new RectInt(5, 9, 10, 1) },
             };
         }
@@ -1125,7 +1146,7 @@ namespace CatGames.CatVillage.Editor
             }
         }
 
-        // 넓히면 흙이 되는 칸은 지금 지도에서 아무것도 없는 풀이어야 한다 (길, 들꽃, 소품, 마커, 이미 흙인 칸이 아니다).
+        // 넓히면 열리는 칸은 지도에서 흙 글자여야 한다 (프리팹에 처음부터 흙으로 그려 둔다. 길, 들꽃, 소품, 마커가 아니다).
         // 열린 뒤에는 흙과 같으므로 흙의 규칙(실내가 아니다, 옆 칸이 포털이 아니다)도 같이 지킨다. 한 칸이 두 단계에 들지 않는다.
         private static void ValidateExpansionSoil(RegionSpec spec)
         {
@@ -1153,9 +1174,9 @@ namespace CatGames.CatVillage.Editor
             for (int i = 0; i < cells.Count; i++)
             {
                 Vector2Int cell = cells[i];
-                if (!TryGetSymbol(spec, cell.x, cell.y, out char symbol) || symbol != GrassSymbol)
+                if (!TryGetSymbol(spec, cell.x, cell.y, out char symbol) || symbol != SoilSymbol)
                 {
-                    throw Invalid(spec, "넓히면 흙이 되는 칸 (" + cell.x + ", " + cell.y + ") 이 지도의 빈 풀이 아니다");
+                    throw Invalid(spec, "넓히면 열리는 칸 (" + cell.x + ", " + cell.y + ") 이 지도의 흙 글자가 아니다");
                 }
 
                 if (cells.IndexOf(cell) != i)

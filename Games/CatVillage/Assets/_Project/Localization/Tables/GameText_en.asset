@@ -1058,6 +1058,34 @@ MonoBehaviour:
     m_Localized: Save and go to the title?
     m_Metadata:
       m_Items: []
+  - m_Id: 2058393761079296
+    m_Localized: Expand
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058393765273600
+    m_Localized: Later
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058393765273601
+    m_Localized: Bigger Field
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058393765273602
+    m_Localized: Field expanded!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058393765273603
+    m_Localized: 'Price: {0}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058393765273604
+    m_Localized: '{0} short'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058393765273605
+    m_Localized: Opens {0} more plots
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

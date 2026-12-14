@@ -409,8 +409,8 @@ namespace CatGames.CatVillage.Editor.Tests
                         }
                     }
 
-                    // 프리팹에 칠한 흙은 처음부터 열린 흙이다 (넓히면 열리는 칸은 지도에서 풀이다).
-                    List<Vector2Int> baked = GetSoilCells(definition, BaseSoilLevel);
+                    // 프리팹에 칠한 흙은 끝 단계까지의 모든 흙이다: 넓히면 열리는 칸도 처음부터 흙으로 그려 두고, 잠긴 동안은 덮개가 가린다 (M11 S3).
+                    List<Vector2Int> baked = GetSoilCells(definition, definition.MaxSoilLevel);
                     CollectionAssert.AllItemsAreUnique(baked, regionId + " 의 흙 칸 목록에 같은 칸이 두 번 있다");
                     CollectionAssert.AreEquivalent(painted, baked, regionId + " 의 흙 칸 목록이 프리팹의 흙 타일과 다르다");
                 }
