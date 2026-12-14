@@ -2,7 +2,6 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
-using UnityEngine.InputSystem;
 using UnityEngine.TestTools;
 using CatGames.CatVillage.Gameplay;
 using NUnit.Framework;
@@ -10,16 +9,14 @@ using NUnit.Framework;
 namespace CatGames.CatVillage.Tests
 {
     /// <summary>
-    /// 가상 터치스크린으로 채집의 실제 입력 경로를 검증한다: 자리에 손가락을 대면 줍고, 핫바의 판 바로 위에 있는 Farm 의 자리도 손가락으로 주워지고,
+    /// 가상 손가락으로 채집의 실제 입력 경로를 검증한다 (M10d S4a 에서 화면 동작 버튼으로 바꿈): 자리를 보고 동작 버튼을 누르면 줍고, 화면 아래쪽 Farm 의 자리도 주워지고,
     /// 고양이가 그 위에 섰을 때 어느 자리도 탭을 받는 UI 밑이 아니다. 전부 [정지] 다. 배치 모드의 화면(4:3)에서 본다.
-    /// 포인터 기기는 테스트마다 터치스크린 하나만 둔다.
     /// </summary>
     public sealed class ForageTouchTests : SceneTestBase
     {
         private const string VillageRegionId = "Village";
         private const string FarmRegionId = "Farm";
         private const string FromVillageSpawnId = "FromVillage";
-        private const string TouchscreenDeviceName = "TestTouchscreen";
 
         // 재는 방식이 맞는지 보는 전제의 칸: 핫바의 첫 칸은 탭을 받는 UI 다.
 
@@ -35,68 +32,36 @@ namespace CatGames.CatVillage.Tests
         // 화면 좌표에 걸린 UI 를 받는 목록. 자리마다 다시 쓴다.
         private readonly List<RaycastResult> _hits = new List<RaycastResult>();
 
-        private Touchscreen _touchscreen;
-        private InputSettings.BackgroundBehavior _previousBackgroundBehavior;
-        private InputSettings.EditorInputBehaviorInPlayMode _previousEditorBehavior;
-
-        [SetUp]
-        public void SetUp()
-        {
-            // 배치 모드에는 포커스를 가진 게임 창이 없다. 포커스와 무관하게 입력이 게임에 전달되게 한다.
-            InputSettings settings = InputSystem.settings;
-            _previousBackgroundBehavior = settings.backgroundBehavior;
-            _previousEditorBehavior = settings.editorInputBehaviorInPlayMode;
-            settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
-            settings.editorInputBehaviorInPlayMode =
-                InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
-
-            _touchscreen = InputSystem.AddDevice<Touchscreen>(TouchscreenDeviceName);
-        }
-
-        [TearDown]
-        public void TearDown()
-        {
-            if (_touchscreen != null)
-            {
-                InputSystem.RemoveDevice(_touchscreen);
-                _touchscreen = null;
-            }
-
-            InputSettings settings = InputSystem.settings;
-            settings.backgroundBehavior = _previousBackgroundBehavior;
-            settings.editorInputBehaviorInPlayMode = _previousEditorBehavior;
-        }
-
         [UnityTest]
-        public IEnumerator Touch_OnSpot_PicksIt()
+        public IEnumerator ActionButton_FacingSpot_PicksIt()
         {
             yield return LoadStandingAt(VillageRegionId, _besideSpotZero);
             Assert.IsTrue(Forage.CanPickAt(_spotZero), "전제: 자리 0 에 주울 것이 있다");
+            StandFacing(_besideSpotZero, Vector2Int.left);
 
-            yield return PlayModeTestHelpers.TouchAt(
-                _touchscreen, PlayModeTestHelpers.ScreenPointOfCell(World.CurrentRegion, _spotZero));
+            yield return TouchActionButton();
             yield return PlayModeTestHelpers.WaitUntil(
-                () => Bag.CountOf(PlayModeTestHelpers.DandelionItemId) == 1, "닿는 자리를 터치해 주움");
+                () => Bag.CountOf(PlayModeTestHelpers.DandelionItemId) == 1, "바라본 자리의 것을 동작 버튼으로 주움");
 
             Assert.AreEqual(1, Forage.ForagedToday);
-            Assert.IsFalse(Mover.IsMoving, "닿는 자리를 터치했는데 고양이가 걷는다");
-            Assert.AreEqual(_besideSpotZero, PlayerCell, "닿는 자리는 걷지 않고 그 자리에서 줍는다");
+            Assert.IsFalse(Mover.IsMoving, "동작 버튼을 눌렀는데 고양이가 걷는다");
+            Assert.AreEqual(_besideSpotZero, PlayerCell, "선 자리에서 줍는다");
         }
 
         [UnityTest]
-        public IEnumerator Touch_OnFarmSpotAboveHotbar_PicksIt()
+        public IEnumerator ActionButton_FarmSpotAtBottomOfScreen_PicksIt()
         {
-            // 자리 6 은 Farm 의 아래쪽이다. 핫바의 판 밑이면 PlayerController 가 그 탭을 건너뛰어 여기서 시간 초과로 실패한다.
+            // 자리 6 은 Farm 의 아래쪽이다. 고양이가 그 위 길에 서서 아래를 보면 화면 아래 가장자리 근처지만 동작 버튼으로 줍는다.
             yield return LoadStandingAt(FarmRegionId, _pathAboveSpotSix);
             Assert.IsTrue(Forage.CanPickAt(_spotSix), "전제: 자리 6 에 주울 것이 있다");
+            StandFacing(_pathAboveSpotSix, Vector2Int.down);
 
-            yield return PlayModeTestHelpers.TouchAt(
-                _touchscreen, PlayModeTestHelpers.ScreenPointOfCell(World.CurrentRegion, _spotSix));
+            yield return TouchActionButton();
             yield return PlayModeTestHelpers.WaitUntil(
-                () => Bag.CountOf(PlayModeTestHelpers.DandelionItemId) == 1, "핫바 위의 자리를 터치해 주움");
+                () => Bag.CountOf(PlayModeTestHelpers.DandelionItemId) == 1, "아래 자리를 동작 버튼으로 주움");
 
             Assert.AreEqual(1, Forage.ForagedToday);
-            Assert.AreEqual(_pathAboveSpotSix, PlayerCell, "닿는 자리는 걷지 않고 그 자리에서 줍는다");
+            Assert.AreEqual(_pathAboveSpotSix, PlayerCell, "선 자리에서 줍는다");
         }
 
         [UnityTest]

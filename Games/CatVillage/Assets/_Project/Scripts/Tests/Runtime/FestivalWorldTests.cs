@@ -94,7 +94,7 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(0, Bag.CountOf(SnowCatItemId), "전제: 놓은 가구가 가방에 없다");
 
             // 놓인 것을 탭하면 무엇을 골랐든 거둔다.
-            Assert.IsTrue(TapCell(_otherFloor), "놓인 축제 가구의 탭이 거절됐다");
+            Assert.IsTrue(UseCell(_otherFloor), "놓인 축제 가구의 탭이 거절됐다");
             yield return PlayModeTestHelpers.WaitUntil(
                 () => !Decor.TryGetPieceAt(_otherFloor, out DecorPiece _), "축제 가구가 거둬짐");
 
@@ -260,7 +260,7 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(FirstSlot, Bag.SelectedIndex, "전제: 축제 가구의 칸이 골라져 있다");
             AssertNoPiece(_otherFloor);
 
-            Assert.IsTrue(TapCell(_otherFloor), "이웃한 빈 바닥의 탭이 거절됐다");
+            Assert.IsTrue(UseCell(_otherFloor), "이웃한 빈 바닥의 탭이 거절됐다");
             yield return PlayModeTestHelpers.WaitUntil(
                 () => Decor.TryGetPieceAt(_otherFloor, out DecorPiece _), "축제 가구가 놓임");
         }

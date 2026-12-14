@@ -286,7 +286,7 @@ namespace CatGames.CatVillage.Tests
             Assert.IsFalse(Notice.IsVisible, "켤 때 집과 출하 상자에 있던 것에 알림이 떴다");
 
             // 놓여 있던 탁자를 거둔다. 훑기가 이미 기록했다.
-            Assert.IsTrue(TapCell(_pieceCell), "탁자의 탭이 거절됐다");
+            Assert.IsTrue(UseCell(_pieceCell), "탁자의 탭이 거절됐다");
             Assert.AreEqual(1, Bag.CountOf(PlayModeTestHelpers.TableItemId), "전제: 거둔 탁자가 가방에 들었다");
             Notice.Advance(Tick);
             Assert.IsFalse(Notice.IsVisible, "집에 놓여 있던 것을 거두자 알림이 떴다");
@@ -345,7 +345,7 @@ namespace CatGames.CatVillage.Tests
             Notice.Advance(ClearSeconds);
 
             // 수확에는 다른 안내가 없다.
-            Assert.IsTrue(TapCell(_soil), "다 자란 칸의 탭이 거절됐다");
+            Assert.IsTrue(UseCell(_soil), "다 자란 칸의 탭이 거절됐다");
             Assert.AreEqual(1, Bag.CountOf(CatnipItemId), "전제: 수확물 하나가 가방에 들어왔다");
             Assert.IsFalse(Notice.IsVisible, "알림이 얻은 자리에서 떴다");
 
@@ -362,9 +362,9 @@ namespace CatGames.CatVillage.Tests
             Notice.Advance(ClearSeconds);
             float noticeSeconds = NoticeSeconds();
 
-            Assert.IsTrue(TapCell(_waterEdge), "물 칸의 탭이 받아들여지지 않았다");
+            Assert.IsTrue(UseCell(_waterEdge), "물 칸의 탭이 받아들여지지 않았다");
             StartBite();
-            Assert.IsTrue(TapCell(_waterEdge), "입질 중의 탭이 받아들여지지 않았다");
+            Assert.IsTrue(UseCell(_waterEdge), "입질 중의 탭이 받아들여지지 않았다");
             Assert.AreEqual(1, Bag.CountOf(PlayModeTestHelpers.CarpItemId), "전제: Carp 를 낚았다");
             AssertShown(CaughtText);
 
@@ -710,7 +710,7 @@ namespace CatGames.CatVillage.Tests
             float noticeSeconds = NoticeSeconds();
             string[] bag = SnapshotBag();
 
-            TapCell(_soil);
+            UseCell(_soil);
 
             // 들어오지 않은 것은 얻은 것이 아니다.
             AssertShown(BagFullNoticeText);

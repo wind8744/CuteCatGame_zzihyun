@@ -112,7 +112,7 @@ namespace CatGames.CatVillage.Tests
         public IEnumerator Touch_OnHotbarWhileWaiting_DoesNotReelIn()
         {
             yield return LoadAtShoreWithRod();
-            Assert.IsTrue(TapCell(_waterEdge), "전제: 드리웠다");
+            Assert.IsTrue(UseCell(_waterEdge), "전제: 드리웠다");
             Assert.AreEqual(FishingPhase.Waiting, Fishing.Phase, "전제: 기다리는 중이다");
 
             yield return PlayModeTestHelpers.TouchAt(

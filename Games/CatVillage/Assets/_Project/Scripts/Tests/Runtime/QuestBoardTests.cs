@@ -121,7 +121,7 @@ namespace CatGames.CatVillage.Tests
             Cycle.Advance(LongAdvanceSeconds);
             AssertClock(FirstDay, WakeMinute);
 
-            Assert.IsFalse(TapCell(_walkableGrass), "입력이 잠겨 있는데 탭이 받아들여졌다");
+            Assert.IsFalse(UseCell(_walkableGrass), "입력이 잠겨 있는데 탭이 받아들여졌다");
 
             yield return CloseBoard();
         }
@@ -160,7 +160,7 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(VillageRegionId, World.CurrentRegion.Id, "전제: 새 게임은 Village 에서 시작한다");
             Assert.AreEqual(_start, PlayerCell, "전제: 고양이가 Start 에 있다");
 
-            Assert.IsTrue(TapCell(_board), "게시판 옆까지 가는 길을 찾지 못했다");
+            Assert.IsTrue(UseCell(_board), "게시판 옆까지 가는 길을 찾지 못했다");
             Assert.IsTrue(Board.IsOpen, "탭한 프레임에 창이 뜨지 않았다 (M10c S2)");
 
             // 걷기의 시작이나 끝이 아니라 결과(창이 뜸)로 기다린다.

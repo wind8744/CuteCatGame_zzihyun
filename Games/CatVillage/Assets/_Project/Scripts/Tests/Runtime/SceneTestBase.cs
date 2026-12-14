@@ -28,7 +28,7 @@ namespace CatGames.CatVillage.Tests
     /// 씬보다 먼저 Services 에 올리고, 끝나면 씬의 오브젝트를 전부 파괴해 이전 씬의 구독자와 흐름을 끊는다.
     /// 어떤 테스트도 실제 저장 폴더와 기기의 시계를 읽지 않는다.
     /// </summary>
-    public abstract class SceneTestBase
+    public abstract partial class SceneTestBase
     {
         /// <summary>테스트용 시계의 시작 값 (UTC 유닉스 초).</summary>
         protected const long StartUnixSeconds = 1800000000L;
@@ -460,6 +460,7 @@ namespace CatGames.CatVillage.Tests
 
             Time.timeScale = 1f;
             RemoveTestDevices();
+            RestoreControlInput();
             yield return PlayModeTestHelpers.DestroySceneObjects();
             if (Directory.Exists(SaveDirectory))
             {
@@ -1604,7 +1605,7 @@ namespace CatGames.CatVillage.Tests
             CollectionAssert.AreEqual(snapshot, SnapshotBag(), message);
         }
 
-        /// <summary>고양이가 선 칸을 탭한다 (TapCell(PlayerCell)). 탭이 받아들여졌으면 true.</summary>
+        /// <summary>고양이가 선 칸을 탭한다 (TapCell(PlayerCell)). 탭이 받아들여졌으면 true. 탭 길의 도우미다 (M10d): 새 시험은 UseOwnCell 을 쓴다. S5 에서 지운다.</summary>
         protected bool TapSelf()
         {
             return TapCell(PlayerCell);
@@ -1667,7 +1668,10 @@ namespace CatGames.CatVillage.Tests
             Assert.Fail("가방에 아이템이 없다: " + itemId);
         }
 
-        /// <summary>화면 탭과 같은 경로: Player.RequestTapAt(지금 지역의 칸 중심). 탭이 받아들여졌으면 true.</summary>
+        /// <summary>
+        /// 화면 탭과 같은 경로: Player.RequestTapAt(지금 지역의 칸 중심). 탭이 받아들여졌으면 true.
+        /// 탭 길의 도우미다 (M10d). 새 시험은 UseCell·WalkToCell 을 쓴다. S4b 가 남은 쓰임을 옮기고 S5 에서 탭 길과 함께 지운다.
+        /// </summary>
         protected bool TapCell(Vector2Int cell)
         {
             return Player.RequestTapAt(World.CurrentRegion.CellToWorld(cell));

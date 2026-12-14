@@ -65,7 +65,7 @@ namespace CatGames.CatVillage.Tests
         public IEnumerator Relaunch_WhileWaiting_ComesBackIdle()
         {
             yield return LoadAtShore(SeededDay);
-            Assert.IsTrue(TapCell(_waterEdge), "전제: 드리웠다");
+            Assert.IsTrue(UseCell(_waterEdge), "전제: 드리웠다");
             Assert.AreEqual(FishingPhase.Waiting, Fishing.Phase, "전제: 기다리는 중이다");
             Assert.IsTrue(Saver.SaveNow(), "저장하지 못했다");
 
@@ -165,9 +165,9 @@ namespace CatGames.CatVillage.Tests
         // 드리우고, 입질을 부르고, 당겨서 한 마리를 잡는다 (날 1, 분 600 의 Farm 은 Carp 다).
         private void CatchOne()
         {
-            Assert.IsTrue(TapCell(_waterEdge), "드리우는 탭이 받아들여지지 않았다");
+            Assert.IsTrue(UseCell(_waterEdge), "드리우는 탭이 받아들여지지 않았다");
             StartBite();
-            Assert.IsTrue(TapCell(_waterEdge), "당기는 탭이 받아들여지지 않았다");
+            Assert.IsTrue(UseCell(_waterEdge), "당기는 탭이 받아들여지지 않았다");
             Assert.AreEqual(1, Bag.CountOf(PlayModeTestHelpers.CarpItemId), "잡은 물고기가 가방에 들어오지 않았다");
         }
     }

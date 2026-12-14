@@ -16,6 +16,7 @@ namespace CatGames.CatVillage.Tests
     /// 요리를 고르지 않았거나, 자기 칸이 아니거나, 그 칸에 밭일·줍기·다른 대상이 있으면 탭은 전과 같은 길로 간다.
     /// 먹은 상태는 먹은 날짜가 오늘과 같은가다: 날이 넘어가는 어떤 길에서도 꺼지고 먹은 날짜는 지우지 않는다.
     /// 먹기는 걷지 않으므로 거의 전부 [정지] 다. 도착해서 일어나는 것과 걷는 속도를 보는 테스트만 시간을 흘린다.
+    /// M10d S4a 에서 자기 칸의 탭(TapSelf)을 자기 칸의 동작(UseOwnCell)으로 바꿨다. 시험 이름의 "Tap" 은 옛 이름이다. "S5 에서 지움" 이 붙은 시험만 탭 길로 남는다.
     /// </summary>
     public sealed class MealTests : SceneTestBase
     {
@@ -98,7 +99,7 @@ namespace CatGames.CatVillage.Tests
             yield return LoadWithSkewers(TwoDishes);
             AssertNotFed("전제");
 
-            Assert.IsTrue(TapSelf(), "자기 칸의 탭이 받아들여지지 않았다");
+            Assert.IsTrue(UseOwnCell(), "자기 칸의 탭이 받아들여지지 않았다");
 
             // 전부 그 호출 안에서 바뀐다.
             Assert.AreEqual(TwoDishes - 1, Bag.CountOf(PlayModeTestHelpers.FishSkewerItemId), "요리가 하나 줄지 않았다");
@@ -115,11 +116,11 @@ namespace CatGames.CatVillage.Tests
         public IEnumerator TapSelf_SecondTimeSameDay_KeepsDishAndShowsAlreadyAte()
         {
             yield return LoadWithSkewers(TwoDishes);
-            Assert.IsTrue(TapSelf(), "전제: 먹었다");
+            Assert.IsTrue(UseOwnCell(), "전제: 먹었다");
             Assert.AreEqual(EatenText, Notice.Text, "전제: 먹은 안내가 떴다");
 
             // 곧바로 다시 누른다 (두 번 연달아 누른 손가락). 탭은 받아들여지지만 먹지 않고, 먹은 안내를 덮지 않는다.
-            Assert.IsTrue(TapSelf(), "둘째 탭이 받아들여지지 않았다");
+            Assert.IsTrue(UseOwnCell(), "둘째 탭이 받아들여지지 않았다");
 
             Assert.AreEqual(TwoDishes - 1, Bag.CountOf(PlayModeTestHelpers.FishSkewerItemId), "같은 날 다시 먹어 요리가 줄었다");
             Assert.AreEqual(FirstDay, Cooking.FedDay);
@@ -131,7 +132,7 @@ namespace CatGames.CatVillage.Tests
             Notice.Advance(NoticeGoneSeconds);
             Assert.IsFalse(Notice.IsVisible, "전제: 안내가 내려갔다");
 
-            Assert.IsTrue(TapSelf(), "셋째 탭이 받아들여지지 않았다");
+            Assert.IsTrue(UseOwnCell(), "셋째 탭이 받아들여지지 않았다");
 
             Assert.AreEqual(TwoDishes - 1, Bag.CountOf(PlayModeTestHelpers.FishSkewerItemId), "같은 날 다시 먹어 요리가 줄었다");
             Assert.IsTrue(Notice.IsVisible, "오늘 이미 먹었다는 안내가 뜨지 않았다");
@@ -149,7 +150,7 @@ namespace CatGames.CatVillage.Tests
                 PlayModeTestHelpers.SlotJson(CarrotItemId, CarriedCarrotCount)));
             SelectItem(CarrotItemId);
 
-            TapSelf();
+            UseOwnCell();
 
             Assert.AreEqual(CarriedCarrotCount, Bag.CountOf(CarrotItemId), "수확물을 먹었다");
             AssertNotFed("수확물을 고른 탭 뒤");
@@ -164,18 +165,19 @@ namespace CatGames.CatVillage.Tests
                 PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.FishSkewerItemId, TwoDishes)));
             Assert.AreEqual(Inventory.NoSelection, Bag.SelectedIndex, "전제: 고른 칸이 없다");
 
-            TapSelf();
+            UseOwnCell();
 
             Assert.AreEqual(TwoDishes, Bag.CountOf(PlayModeTestHelpers.FishSkewerItemId), "고르지 않은 요리를 먹었다");
             AssertNotFed("아무것도 고르지 않은 탭 뒤");
 
             SelectItem(HoeItemId);
-            TapSelf();
+            UseOwnCell();
 
             Assert.AreEqual(TwoDishes, Bag.CountOf(PlayModeTestHelpers.FishSkewerItemId), "호미를 골랐는데 요리를 먹었다");
             AssertNotFed("호미를 고른 탭 뒤");
         }
 
+        // S5 에서 지움: 탭 걷기가 주제다 (다른 칸의 탭은 걷기). 동작 버튼에는 다른 칸이 없다 (M10d 분류표 B).
         [UnityTest]
         public IEnumerator TapOtherCell_WithDishSelected_WalksAndDoesNotEat()
         {
@@ -195,7 +197,7 @@ namespace CatGames.CatVillage.Tests
             yield return LoadWithSkewers(OneDish);
             Assert.AreEqual(FirstExtraSlot, Bag.SelectedIndex, "전제: 요리의 칸을 골랐다");
 
-            Assert.IsTrue(TapSelf(), "자기 칸의 탭이 받아들여지지 않았다");
+            Assert.IsTrue(UseOwnCell(), "자기 칸의 탭이 받아들여지지 않았다");
 
             Assert.AreEqual(string.Empty, Bag.GetItemId(FirstExtraSlot), "마지막 요리를 먹었는데 칸이 비지 않았다");
             Assert.AreEqual(0, Bag.GetCount(FirstExtraSlot));
@@ -203,7 +205,7 @@ namespace CatGames.CatVillage.Tests
             AssertFed("마지막 요리를 먹은 뒤");
 
             // 고른 칸이 비었다. 다시 누르면 먹기의 갈래가 아니라 평소의 이동이라 안내가 바뀌지 않는다.
-            TapSelf();
+            UseOwnCell();
 
             Assert.IsFalse(Cooking.CanEat(), "빈 칸을 골랐는데 먹을 수 있다");
             Assert.AreEqual(EatenText, Notice.Text, "빈 칸을 고른 탭이 안내를 바꿨다");
@@ -224,14 +226,14 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(_soil, PlayerCell, "전제: 고양이가 다 자란 칸 위에 있다");
             SelectItem(PlayModeTestHelpers.FishSkewerItemId);
 
-            Assert.IsTrue(TapSelf(), "다 자란 칸의 탭이 받아들여지지 않았다");
+            Assert.IsTrue(UseOwnCell(), "다 자란 칸의 탭이 받아들여지지 않았다");
 
             // 밭일이 먼저다. 수확하고 먹지 않는다.
             Assert.AreEqual(1, Bag.CountOf(CatnipItemId), "수확물이 가방에 들어오지 않았다");
             Assert.AreEqual(OneDish, Bag.CountOf(PlayModeTestHelpers.FishSkewerItemId), "수확하는 탭이 요리를 먹었다");
             AssertNotFed("수확한 탭 뒤");
 
-            Assert.IsTrue(TapSelf(), "수확한 뒤의 탭이 받아들여지지 않았다");
+            Assert.IsTrue(UseOwnCell(), "수확한 뒤의 탭이 받아들여지지 않았다");
 
             Assert.AreEqual(0, Bag.CountOf(PlayModeTestHelpers.FishSkewerItemId), "밭일이 없는 칸에서 먹지 않았다");
             AssertFed("수확한 뒤의 탭 뒤");
@@ -249,7 +251,7 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(ResidentCell(MochiId), PlayerCell, "전제: 고양이가 Mochi 와 같은 칸에 있다");
             SelectItem(PlayModeTestHelpers.PuddingItemId);
 
-            Assert.IsTrue(TapSelf(), "주민이 선 자기 칸의 탭이 받아들여지지 않았다");
+            Assert.IsTrue(UseOwnCell(), "주민이 선 자기 칸의 탭이 받아들여지지 않았다");
             yield return PlayModeTestHelpers.WaitUntil(() => DialoguePanel.IsOpen, "같은 칸의 주민에게 도착해 대사 창이 뜸");
 
             // 그 칸의 대상이 먼저다. 먹지 않고 대사 창이 뜨며, 요리는 주기를 누르면 선물이 된다 (M10c R1).
@@ -271,14 +273,14 @@ namespace CatGames.CatVillage.Tests
                 true, FarmRegionId, _shore, SeededDay, SeededMinute,
                 PlayModeTestHelpers.StarterBagJson(PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.FishSkewerItemId, OneDish)));
             SelectRod();
-            Assert.IsTrue(TapCell(_waterEdge), "물 칸의 탭이 받아들여지지 않았다");
+            Assert.IsTrue(UseCell(_waterEdge), "물 칸의 탭이 받아들여지지 않았다");
             Assert.IsTrue(Fishing.IsActive, "전제: 줄을 드리웠다");
 
             // 다른 칸을 골라도 줄은 그대로다.
             SelectItem(PlayModeTestHelpers.FishSkewerItemId);
             Assert.IsTrue(Fishing.IsActive, "전제: 요리를 골라도 줄이 그대로다");
 
-            Assert.IsTrue(TapSelf(), "낚시 중의 탭이 받아들여지지 않았다");
+            Assert.IsTrue(UseOwnCell(), "낚시 중의 탭이 받아들여지지 않았다");
 
             // 낚시 중의 탭은 어디든 당기기다. 기다리는 중이라 조용히 거둔다.
             Assert.IsFalse(Fishing.IsActive, "낚시 중의 탭이 줄을 당기지 않았다");
@@ -292,7 +294,7 @@ namespace CatGames.CatVillage.Tests
             yield return LoadWithSkewers(TwoDishes);
             yield return OpenShop();
 
-            Assert.IsFalse(TapSelf(), "흐름 중의 탭이 받아들여졌다");
+            Assert.IsFalse(UseOwnCell(), "흐름 중의 탭이 받아들여졌다");
 
             Assert.AreEqual(TwoDishes, Bag.CountOf(PlayModeTestHelpers.FishSkewerItemId), "흐름 중에 먹었다");
             AssertNotFed("흐름 중의 탭 뒤");
@@ -300,6 +302,7 @@ namespace CatGames.CatVillage.Tests
             yield return CloseShop();
         }
 
+        // S5 에서 지움: 탭 걷기가 주제다. 새 조작의 뜻은 ControlCarryOverTests.HoldAct_EatWhileWalking_EatsOnceAndKeepsWalking (M10d 분류표 B).
         // [8배속]
         [UnityTest]
         public IEnumerator TapSelf_WhileWalking_StopsAndEats()
@@ -340,7 +343,7 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(NormalWalkSpeed, speed, WalkSpeedTolerance, "먹기 전의 걷는 속도 (칸/초)");
 
             StandAt(_roadWest);
-            Assert.IsTrue(TapSelf(), "자기 칸의 탭이 받아들여지지 않았다");
+            Assert.IsTrue(UseOwnCell(), "자기 칸의 탭이 받아들여지지 않았다");
             AssertFed("먹은 뒤");
 
             yield return MeasureSpeed(value => speed = value);
@@ -354,7 +357,7 @@ namespace CatGames.CatVillage.Tests
         public IEnumerator Sleep_AfterEating_NextDayIsNotFedAndKeepsFedDay()
         {
             yield return LoadWithSkewers(TwoDishes);
-            Assert.IsTrue(TapSelf(), "전제: 먹었다");
+            Assert.IsTrue(UseOwnCell(), "전제: 먹었다");
             Region region = World.CurrentRegion;
 
             // 평소의 잠: 확인 창을 거친다. 강제 취침과 다른 길이다.
@@ -379,7 +382,7 @@ namespace CatGames.CatVillage.Tests
         public IEnumerator ForcedSleep_AfterEating_NextDayIsNotFed()
         {
             yield return LoadWithSkewers(TwoDishes);
-            Assert.IsTrue(TapSelf(), "전제: 먹었다");
+            Assert.IsTrue(UseOwnCell(), "전제: 먹었다");
 
             // 강제 취침: 확인 창 없이 하루의 끝으로 간다.
             yield return SleepToSummary();
@@ -394,7 +397,7 @@ namespace CatGames.CatVillage.Tests
         public IEnumerator Away_AfterEating_ComesBackNotFed()
         {
             yield return LoadWithSkewers(TwoDishes);
-            Assert.IsTrue(TapSelf(), "전제: 먹었다");
+            Assert.IsTrue(UseOwnCell(), "전제: 먹었다");
 
             Now += PlayModeTestHelpers.AwayDaySeconds;
             Cycle.Advance(0f);
@@ -409,7 +412,7 @@ namespace CatGames.CatVillage.Tests
         public IEnumerator SetTimeAndSkipAhead_FollowTheDate()
         {
             yield return LoadWithSkewers(TwoDishes);
-            Assert.IsTrue(TapSelf(), "전제: 먹었다");
+            Assert.IsTrue(UseOwnCell(), "전제: 먹었다");
 
             Cycle.SetTime(SecondDay, SeededMinute);
             AssertNotFed("다음 날로 옮긴 뒤");
@@ -430,11 +433,11 @@ namespace CatGames.CatVillage.Tests
         public IEnumerator TapSelf_NextDay_EatsAgain()
         {
             yield return LoadWithSkewers(TwoDishes);
-            Assert.IsTrue(TapSelf(), "전제: 먹었다");
+            Assert.IsTrue(UseOwnCell(), "전제: 먹었다");
             Assert.AreEqual(TwoDishes - 1, Bag.CountOf(PlayModeTestHelpers.FishSkewerItemId), "전제: 하나가 줄었다");
 
             Cycle.SetTime(SecondDay, SeededMinute);
-            Assert.IsTrue(TapSelf(), "다음 날의 탭이 받아들여지지 않았다");
+            Assert.IsTrue(UseOwnCell(), "다음 날의 탭이 받아들여지지 않았다");
 
             Assert.AreEqual(0, Bag.CountOf(PlayModeTestHelpers.FishSkewerItemId), "다음 날에 다시 먹지 않았다");
             Assert.AreEqual(SecondDay, Cooking.FedDay, "먹은 날");
@@ -448,7 +451,7 @@ namespace CatGames.CatVillage.Tests
         {
             yield return LoadWithSkewers(TwoDishes);
 
-            Assert.IsTrue(TapSelf(), "전제: 먹었다");
+            Assert.IsTrue(UseOwnCell(), "전제: 먹었다");
             AssertFed("먹은 뒤");
 
             // 주민도 같은 CatMover 를 쓴다. 배율은 고양이의 것만 바뀐다.
@@ -512,7 +515,7 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(_spotZero, PlayerCell, "전제: 고양이가 채집 자리 0 위에 있다");
             Assert.IsTrue(Forage.CanPickAt(PlayerCell), "전제: 선 칸에 주울 것이 있다");
 
-            Assert.IsTrue(TapSelf(), "채집 자리의 탭이 받아들여지지 않았다");
+            Assert.IsTrue(UseOwnCell(), "채집 자리의 탭이 받아들여지지 않았다");
 
             // 줍기가 먼저다. 줍고 먹지 않는다.
             Assert.AreEqual(1, Bag.CountOf(PlayModeTestHelpers.DandelionItemId), "주운 것이 가방에 들어오지 않았다");
@@ -521,7 +524,7 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(NoFedDay, Cooking.FedDay, "주웠는데 먹은 날이 적혔다");
             Assert.IsFalse(Forage.CanPickAt(PlayerCell), "주웠는데 그 칸에 주울 것이 남았다");
 
-            Assert.IsTrue(TapSelf(), "주운 뒤의 탭이 받아들여지지 않았다");
+            Assert.IsTrue(UseOwnCell(), "주운 뒤의 탭이 받아들여지지 않았다");
 
             Assert.AreEqual(0, Bag.CountOf(PlayModeTestHelpers.FishSkewerItemId), "주울 것이 없는 칸에서 먹지 않았다");
             AssertFed("주운 뒤의 탭 뒤");

@@ -468,3 +468,16 @@ Unity 는 한 번에 하나라 순서대로 한다. SA 만 Unity 없이 나란�
 ### SA (그림 시안, implementer Opus, Unity 없음)
 
 S0 시뮬레이터 캡처와 M10c 캡처 위에 합성한 비교 그림 네 장 (조이스틱 모양, 조작 뭉치 배치, 대상 표시, 동작 버튼 크기 64/72/80 pt). 스크립트로 두 번 만들어 같은 바이트. 사용자가 네 가지 모두 추천안을 골랐다 (§9 168): 댄 동안만 보이는 크림 원판 + 발바닥 손잡이, 아래 한 줄 동작 · 든 것 · 지도, 크림 모서리 꺾쇠, 72 pt. 시안이 짚은 것: 든 것 칸과 지도는 SE 에서 약 41 pt 라 44 pt 기준에 못 미친다 → S6a 에서 48 pt, 버튼 사이 12 pt 로 그렸다. Jua 에 `·` `×` `→` 가 없다.
+
+### S4a 테스트 이주의 틀 (implementer, Opus, 2026-12-14)
+
+분류표와 S4b 일감은 [`M10d-test-migration.md`](M10d-test-migration.md) 에 있다.
+
+- **도우미**: `SceneTestBase` 를 `partial` 로 하고 새 조작 도우미를 `SceneTestBase.Controls.cs` 에 모았다 (`Act`, `StandFacing`, `UseCell`, `UseOwnCell`, `WalkToCell`, `HoldStick`/`HoldAct`/`HoldKeys`, `TouchStick`/`TouchStickAt`/`TouchActionButton`). 가상 기기는 처음 쓸 때 더하고 `CleanUpIsolatedRun` 이 떼며 입력 설정도 되돌린다. `SteerTestBase`·`TwoThumbControlsTests`·`ForageTouchTests`·`MealTouchTests` 의 파일마다 기기 코드를 지웠다.
+- **시험용 공개 API**: `PlayerController.PickOffer()` (지금 자리·방향으로 제안을 다시 골라 돌려준다). `Update` 길은 그대로라 할당이 바뀌지 않는다.
+- **본보기**: A `FishingTests`(35 곳)·`MealTests`(25) + 실험에서 그대로 통과한 30 파일(71) 을 치환. C `ForageTouchTests`·`MealTouchTests`·`TwoThumbControlsTests`. D `HomeRegionTests`·`DayCycleTests`(포털 하나)·`RanchGateTests`. 걷기가 주제인 시험은 `// S5 에서 지움` 표시로 탭 길에 남겼다.
+- **B 의 성질 옮기기** (`ControlCarryOverTests`, 새 5): HUD 버튼이 조이스틱 구역과 겹치지 않고 버튼에 댄 손가락은 걷지 않음, 스틱을 쥔 채 둘째 손가락으로 핫바, 동작 버튼을 쥔 채 잠자기 확인이 떠도 뗀 것이 답이 되지 않음, 누른 채 수확하다 가방이 차면 그침, 걷는 중 먹기 한 번.
+- **고른 것**: `TapCell` 을 한 곳에서 `UseCell` 로 바꿔 끼우는 길은 실험만 하고 되돌렸다 (1672 중 97 실패 → 대각선 서기를 더해 75). 실패는 대부분 "탭은 이동이다" 단언이라 한 곳 치환으로 끝나지 않는다. 그래서 통과한 파일만 이름을 바꿔 끼우고 나머지는 표로 넘긴다. 버린 것: 한 곳 치환 + 실패 시험만 탭 길로 되돌리기 (어느 시험이 새 조작을 보는지 이름으로 알 수 없다).
+- **고른 것**: `UseCell` 은 순간 이동(`StandFacing`)이다. 버린 것: 매번 `WalkToCell` 로 걷기 (전체 PlayMode 가 수 분 늘고, 걷기는 B·D 와 S1 시험이 본다).
+- **설계와 다른 것**: 설계 2.12 의 "UI 위에서 시작한 손가락은 걷지 않음" 을 그대로 시험할 수 없었다 — 지금 배치에서 켜진 HUD 버튼 어느 것도 조이스틱 구역(왼쪽 45 %, 위 16 % 아래)과 겹치지 않는다. 그래서 "겹치지 않음" 을 단언하고 핫바 버튼에서 시작한 끌기가 걷지 않음을 본다. S6a 가 배치를 바꾸면 이 시험이 먼저 잡는다.
+- **찾은 설계 문제 후보**: 앞 칸이 가구로 막힌 책장은 대각선에서 더 가까운 작업대·게시판이 이겨 동작 버튼으로 쓸 길이 없다 (분류표 3절 G5). S4b 전에 오케스트레이터가 정한다.

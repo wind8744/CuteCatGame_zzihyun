@@ -222,7 +222,7 @@ namespace CatGames.CatVillage.Tests
             }
 
             // 수확물이 들어갈 칸이 없다. 탭은 받아들여지지만 밭도 가방도 그대로다.
-            Assert.IsTrue(TapCell(_soil), "다 자란 칸의 탭이 거절됐다");
+            Assert.IsTrue(UseCell(_soil), "다 자란 칸의 탭이 거절됐다");
             Assert.AreEqual(BagFullText, Notice.Text);
             Assert.AreEqual(CatnipCropId, PlotAt(FarmRegionId, _soil).CropId, "가방이 가득 찼는데 작물이 사라졌다");
             Assert.AreEqual(0, Bag.CountOf(CatnipItemId), "가방이 가득 찼는데 수확물이 들어왔다");
@@ -236,7 +236,7 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(SeedCount, Economy.CountShipped(PumpkinSeedsItemId), "고른 씨앗의 묶음이 상자에 들지 않았다");
 
             // 이제 수확된다. 수확물은 비워진 칸에 놓인다.
-            Assert.IsTrue(TapCell(_soil), "다 자란 칸의 탭이 거절됐다");
+            Assert.IsTrue(UseCell(_soil), "다 자란 칸의 탭이 거절됐다");
             Assert.IsFalse(PlotAt(FarmRegionId, _soil).HasCrop, "칸이 비었는데 수확되지 않았다");
             AssertSlot(PumpkinSeedsSlot, CatnipItemId, 1);
         }

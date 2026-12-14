@@ -14,8 +14,9 @@ using Is = UnityEngine.TestTools.Constraints.Is;
 namespace CatGames.CatVillage.Tests
 {
     /// <summary>
-    /// 낚시를 Game 씬에서 확인한다: 낚싯대를 고르고 물 칸을 탭하면 드리우고, 입질 중의 탭으로 잡고, 늦으면 놓친다.
-    /// 낚시 중의 탭은 걷지 않고 당기기이며, 어떤 흐름이나 지역 이동이든 줄을 거둔다.
+    /// 낚시를 Game 씬에서 확인한다: 낚싯대를 고르고 물 칸에 동작하면(UseCell) 드리우고, 입질 중의 동작으로 잡고, 늦으면 놓친다.
+    /// 낚시 중의 동작은 걷지 않고 당기기이며, 어떤 흐름이나 지역 이동이든 줄을 거둔다.
+    /// M10d S4a 에서 탭(TapCell)을 동작(UseCell)으로 바꿨다. 시험 이름의 "Tap" 은 옛 이름이다. "S5 에서 지움" 이 붙은 시험만 탭 길로 남는다.
     /// 표시가 없는 테스트는 [정지] 다. 낚시의 초는 테스트가 Fishing.Advance 로 직접 흘린다.
     /// [8배속] 에서는 줄이 실제로 흐르므로 "낚시 중이거나 놓침을 받음"을 드리웠다는 증거로 삼는다.
     /// </summary>
@@ -99,7 +100,7 @@ namespace CatGames.CatVillage.Tests
             Assert.IsFalse(Fishing.CanCastAt(_shore), "낚싯대를 들었어도 풀밭에는 드리울 수 없다");
             Assert.IsFalse(Fishing.CanCastAt(_farPath), "낚싯대를 들었어도 길에는 드리울 수 없다");
 
-            Assert.IsTrue(TapCell(_waterEdge), "물 칸의 탭이 받아들여지지 않았다");
+            Assert.IsTrue(UseCell(_waterEdge), "물 칸의 탭이 받아들여지지 않았다");
 
             Assert.AreEqual(FishingPhase.Waiting, Fishing.Phase);
             Assert.AreEqual(_waterEdge, Fishing.TargetCell, "찌가 놓인 칸");
@@ -111,59 +112,29 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator TapWater_NoRodSelected_DoesNotCast()
+        public IEnumerator UseWater_NoRodOrHoeSelected_DoesNotCast()
         {
-            yield return LoadWild(
-                true, FarmRegionId, _farPath, SeededDay, SeededMinute,
-                PlayModeTestHelpers.StarterInventoryJson(Inventory.NoSelection));
-            Vector3 waterPosition = World.CurrentRegion.CellToWorld(_waterWestEdge);
-
-            // 고른 것이 없다. 물 칸의 탭은 평소의 이동이다.
-            bool tapWithNothing = TapCell(_waterWestEdge);
-            bool isMovingWithNothing = Mover.IsMoving;
-            Assert.AreEqual(FishingPhase.Idle, Fishing.Phase, "낚싯대를 고르지 않았는데 드리웠다");
-            Assert.IsFalse(Bobber.activeInHierarchy, "낚싯대를 고르지 않았는데 찌가 떴다");
-
-            // 호미를 골랐다. 마찬가지다.
-            Mover.Stop();
-            SelectItem(HoeItemId);
-            bool tapWithHoe = TapCell(_waterWestEdge);
-            bool isMovingWithHoe = Mover.IsMoving;
-            Assert.AreEqual(FishingPhase.Idle, Fishing.Phase, "호미를 들고 드리웠다");
-            Assert.IsFalse(Bobber.activeInHierarchy, "호미를 들었는데 찌가 떴다");
-
-            // 같은 자리에서 RequestMoveTo 를 직접 부른 것과 반환도 걷기도 같다.
-            Mover.Stop();
-            bool moveResult = Player.RequestMoveTo(waterPosition);
-            bool isMovingByMove = Mover.IsMoving;
-            Assert.IsTrue(moveResult, "전제: 물 칸으로의 이동은 가까운 물가로 받아들여진다");
-            Assert.IsTrue(isMovingByMove, "전제: 먼 물가로 걷기 시작한다");
-            Assert.AreEqual(moveResult, tapWithNothing, "고른 것이 없을 때의 반환");
-            Assert.AreEqual(isMovingByMove, isMovingWithNothing, "고른 것이 없을 때 걷는지");
-            Assert.AreEqual(moveResult, tapWithHoe, "호미를 들었을 때의 반환");
-            Assert.AreEqual(isMovingByMove, isMovingWithHoe, "호미를 들었을 때 걷는지");
-            Assert.AreEqual(_farPath, PlayerCell, "[정지] 라 걷기가 나아가지 않는다");
-
-            // 닿는 물도 마찬가지다. 먼 물은 던지려고 걷는 것과 그냥 걷는 것이 같아 보이므로 물가에서 한 번 더 본다.
+            // 탭 길의 같은 시험은 "물 칸의 탭은 평소의 이동과 같다" 도 보았다. 동작 버튼에는 이동이 없어 그 부분은 없다 (M10d S4a).
             yield return LoadWild(
                 true, FarmRegionId, _shore, SeededDay, SeededMinute,
                 PlayModeTestHelpers.StarterInventoryJson(Inventory.NoSelection));
             Assert.AreEqual(_shore, PlayerCell, "전제: 고양이가 물가에 있다");
             Assert.AreEqual(Inventory.NoSelection, Bag.SelectedIndex, "전제: 고른 것이 없다");
 
-            TapCell(_waterEdge);
+            Assert.IsFalse(UseCell(_waterEdge), "고른 것이 없는데 물 칸에 할 일이 있다");
             Assert.AreEqual(FishingPhase.Idle, Fishing.Phase, "물가에서 낚싯대를 고르지 않았는데 드리웠다");
             Assert.IsFalse(Bobber.activeInHierarchy, "물가에서 낚싯대를 고르지 않았는데 찌가 떴다");
             Assert.IsFalse(Fishing.CanCastAt(_waterEdge), "고른 것이 없는데 물 칸에 드리울 수 있다고 한다");
 
-            Mover.Stop();
             SelectItem(HoeItemId);
-            TapCell(_waterEdge);
+            Assert.IsFalse(UseCell(_waterEdge), "호미를 들었는데 물 칸에 할 일이 있다");
             Assert.AreEqual(FishingPhase.Idle, Fishing.Phase, "물가에서 호미를 들고 드리웠다");
             Assert.IsFalse(Bobber.activeInHierarchy, "물가에서 호미를 들었는데 찌가 떴다");
             Assert.IsFalse(Fishing.CanCastAt(_waterEdge), "호미를 들었는데 물 칸에 드리울 수 있다고 한다");
+            Assert.AreEqual(_shore, PlayerCell, "물가에서 물을 보면 걷지 않는다");
         }
 
+        // S5 에서 지움: 탭 걷기가 주제다 (걸어가서 드리우기, 닿는 거리). 새 조작은 걸어가지 않는다 (M10d 분류표 B).
         // [8배속]
         [UnityTest]
         public IEnumerator TapWater_FarAway_WalksToShoreThenCasts()
@@ -192,6 +163,7 @@ namespace CatGames.CatVillage.Tests
             AssertStandsInCastReach(_waterWestEdge);
         }
 
+        // S5 에서 지움: 탭 걷기가 주제다 (걸어가서 드리우기, 닿는 거리). 새 조작은 걸어가지 않는다 (M10d 분류표 B).
         [UnityTest]
         public IEnumerator TapInteriorWater_FromShore_CastsTwoCellsAway()
         {
@@ -205,6 +177,7 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(_shore, PlayerCell);
         }
 
+        // S5 에서 지움: 탭 걷기가 주제다 (걸어가서 드리우기, 닿는 거리). 새 조작은 걸어가지 않는다 (M10d 분류표 B).
         // [8배속]
         [UnityTest]
         public IEnumerator TapWater_ThreeCellsAway_WalksInsteadOfCastingFromHere()
@@ -250,7 +223,7 @@ namespace CatGames.CatVillage.Tests
             bus.Subscribe<FishEscaped>(OnFishEscaped);
             try
             {
-                Assert.IsTrue(TapCell(_waterEdge), "물 칸의 탭이 받아들여지지 않았다");
+                Assert.IsTrue(UseCell(_waterEdge), "물 칸의 탭이 받아들여지지 않았다");
                 Assert.AreEqual(FishingPhase.Waiting, Fishing.Phase, "전제: 드리워 기다리는 중이다");
 
                 // 테스트는 초를 넣지 않는다. 낚시의 주인이 게임의 시간으로 스스로 흘려야 입질이 온다.
@@ -270,7 +243,7 @@ namespace CatGames.CatVillage.Tests
         public IEnumerator Advance_MaxWait_StartsBiteAndShowsAlert()
         {
             yield return LoadAtShore();
-            Assert.IsTrue(TapCell(_waterEdge));
+            Assert.IsTrue(UseCell(_waterEdge));
             Assert.IsTrue(Bobber.activeInHierarchy, "전제: 찌가 떴다");
             Assert.IsFalse(Alert.activeInHierarchy, "기다리는 중인데 느낌표가 떴다");
 
@@ -284,11 +257,11 @@ namespace CatGames.CatVillage.Tests
         public IEnumerator Tap_DuringBite_CatchesHookedFish()
         {
             yield return LoadAtShore();
-            Assert.IsTrue(TapCell(_waterEdge));
+            Assert.IsTrue(UseCell(_waterEdge));
             StartBite();
 
             // 어디를 누르든 당기기다.
-            Assert.IsTrue(TapCell(_farPath), "입질 중의 탭이 받아들여지지 않았다");
+            Assert.IsTrue(UseCell(_farPath), "입질 중의 탭이 받아들여지지 않았다");
 
             Assert.AreEqual(1, Bag.CountOf(PlayModeTestHelpers.CarpItemId), "걸린 물고기가 가방에 들어오지 않았다");
             Assert.AreEqual(PlayModeTestHelpers.CarpItemId, Bag.GetItemId(FirstEmptySlot), "물고기는 가장 낮은 빈 칸에 들어온다");
@@ -305,10 +278,10 @@ namespace CatGames.CatVillage.Tests
         public IEnumerator Tap_DuringWait_ReelsInSilently()
         {
             yield return LoadAtShore();
-            Assert.IsTrue(TapCell(_waterEdge));
+            Assert.IsTrue(UseCell(_waterEdge));
             Assert.AreEqual(FishingPhase.Waiting, Fishing.Phase, "전제: 기다리는 중이다");
 
-            Assert.IsTrue(TapCell(_farPath), "기다리는 중의 탭이 받아들여지지 않았다");
+            Assert.IsTrue(UseCell(_farPath), "기다리는 중의 탭이 받아들여지지 않았다");
 
             Assert.AreEqual(FishingPhase.Idle, Fishing.Phase);
             AssertNoFishInBag();
@@ -321,7 +294,7 @@ namespace CatGames.CatVillage.Tests
         public IEnumerator Advance_PastBite_EscapesAndShowsNotice()
         {
             yield return LoadAtShore();
-            Assert.IsTrue(TapCell(_waterEdge));
+            Assert.IsTrue(UseCell(_waterEdge));
             StartBite();
 
             Fishing.Advance(Wilds.BiteSeconds);
@@ -336,34 +309,31 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator Tap_WhileFishing_DoesNotMoveCat()
+        public IEnumerator Act_WhileFishing_ReelsWithoutMovingCat()
         {
+            // 탭 길의 같은 시험은 "거둔 뒤의 탭은 걷기" 도 보았다. 동작 버튼에는 이동이 없어 그 부분은 없다 (M10d S4a).
             yield return LoadAtShore();
-            Assert.IsTrue(TapCell(_waterEdge));
+            Assert.IsTrue(UseCell(_waterEdge));
 
-            Assert.IsTrue(TapCell(_farPath), "낚시 중의 탭이 받아들여지지 않았다");
+            Assert.IsTrue(Act(), "낚시 중의 동작이 받아들여지지 않았다");
 
-            Assert.AreEqual(_shore, PlayerCell, "낚시 중의 탭이 고양이를 옮겼다");
-            Assert.IsFalse(Mover.IsMoving, "낚시 중의 탭으로 고양이가 걷는다");
-            Assert.AreEqual(FishingPhase.Idle, Fishing.Phase, "낚시 중의 탭은 당기기다");
-
-            // 줄을 거둔 뒤의 탭은 평소의 탭이다.
-            Assert.IsTrue(TapCell(_farPath), "거둔 뒤의 탭이 받아들여지지 않았다");
-            Assert.IsTrue(Mover.IsMoving, "거둔 뒤에 한 번 더 탭했는데 걷지 않는다");
+            Assert.AreEqual(_shore, PlayerCell, "낚시 중의 동작이 고양이를 옮겼다");
+            Assert.IsFalse(Mover.IsMoving, "낚시 중의 동작으로 고양이가 걷는다");
+            Assert.AreEqual(FishingPhase.Idle, Fishing.Phase, "낚시 중의 동작은 당기기다");
         }
 
         [UnityTest]
         public IEnumerator TapSoil_WhileFishing_DoesNotFarm()
         {
             yield return LoadAtShore();
-            Assert.IsTrue(TapCell(_waterEdge));
+            Assert.IsTrue(UseCell(_waterEdge));
 
             // 핫바에서 호미를 고른다. 줄은 그대로다.
             TapSlot(HoeSlot);
             Assert.AreEqual(HoeSlot, Bag.SelectedIndex, "전제: 호미를 골랐다");
             Assert.AreEqual(FishingPhase.Waiting, Fishing.Phase, "전제: 다른 칸을 골라도 낚시가 이어진다");
 
-            Assert.IsTrue(TapCell(_bareSoil), "낚시 중의 탭이 받아들여지지 않았다");
+            Assert.IsTrue(UseCell(_bareSoil), "낚시 중의 탭이 받아들여지지 않았다");
 
             Assert.AreEqual(0, Farm.PlotCount, "낚시 중의 탭이 밭을 갈았다");
             Assert.AreEqual(FishingPhase.Idle, Fishing.Phase, "낚시 중의 탭은 당기기다");
@@ -386,7 +356,7 @@ namespace CatGames.CatVillage.Tests
             Assert.IsFalse(Notice.IsVisible, "전제: 안내가 떠 있지 않다");
 
             // 결과와 무관하게 탭은 받아들여진 것이다.
-            Assert.IsTrue(TapCell(_waterEdge), "가득 찬 가방으로 한 물 칸의 탭이 받아들여지지 않았다");
+            Assert.IsTrue(UseCell(_waterEdge), "가득 찬 가방으로 한 물 칸의 탭이 받아들여지지 않았다");
 
             Assert.AreEqual(FishingPhase.Idle, Fishing.Phase, "물고기가 들어갈 자리가 없는데 드리웠다");
             Assert.IsNull(Fishing.HookedFish);
@@ -401,14 +371,14 @@ namespace CatGames.CatVillage.Tests
         {
             yield return LoadAtShore();
 
-            Assert.IsTrue(TapCell(_waterEdge));
+            Assert.IsTrue(UseCell(_waterEdge));
             string firstFish = Fishing.HookedFish.Id;
             float firstWait = Fishing.SecondsLeft;
 
             // 거두고 같은 분에 다시 던진다.
-            Assert.IsTrue(TapCell(_waterEdge));
+            Assert.IsTrue(UseCell(_waterEdge));
             Assert.AreEqual(FishingPhase.Idle, Fishing.Phase, "전제: 둘째 탭은 거두기다");
-            Assert.IsTrue(TapCell(_waterEdge));
+            Assert.IsTrue(UseCell(_waterEdge));
 
             Assert.AreEqual(FishingPhase.Waiting, Fishing.Phase);
             Assert.AreEqual(PlayModeTestHelpers.CarpItemId, firstFish);
@@ -423,7 +393,7 @@ namespace CatGames.CatVillage.Tests
             yield return LoadAtShore();
             Cycle.SetTime(SeededDay, TwoMinutesLater);
 
-            Assert.IsTrue(TapCell(_waterEdge));
+            Assert.IsTrue(UseCell(_waterEdge));
 
             Assert.AreEqual(FishingPhase.Waiting, Fishing.Phase);
             Assert.AreEqual(PlayModeTestHelpers.MinnowItemId, Fishing.HookedFish.Id, "두 분 뒤의 물고기 (명세 6.4절)");
@@ -437,7 +407,7 @@ namespace CatGames.CatVillage.Tests
                 PlayModeTestHelpers.StarterInventoryJson(PlayModeTestHelpers.RodSlot));
             AssertWeather(PlayModeTestHelpers.FirstRainyDay, Weather.Rain);
 
-            Assert.IsTrue(TapCell(_waterEdge));
+            Assert.IsTrue(UseCell(_waterEdge));
 
             Assert.AreEqual(FishingPhase.Waiting, Fishing.Phase);
             Assert.AreEqual(RainyWaitSeconds, Fishing.SecondsLeft, SecondsTolerance, "비 오는 날의 기다림은 3/4 이다");
@@ -451,7 +421,7 @@ namespace CatGames.CatVillage.Tests
                 PlayModeTestHelpers.StarterInventoryJson(PlayModeTestHelpers.RodSlot));
 
             // 연못은 얼지 않는다.
-            Assert.IsTrue(TapCell(_waterEdge));
+            Assert.IsTrue(UseCell(_waterEdge));
 
             Assert.AreEqual(FishingPhase.Waiting, Fishing.Phase);
             Assert.AreEqual(PlayModeTestHelpers.SmeltItemId, Fishing.HookedFish.Id, "겨울 첫날 Farm 의 물고기 (명세 6.4절)");
@@ -465,7 +435,7 @@ namespace CatGames.CatVillage.Tests
                 PlayModeTestHelpers.StarterInventoryJson(PlayModeTestHelpers.RodSlot));
             Assert.AreEqual(_villageShore, PlayerCell, "전제: 고양이가 Village 의 물가에 있다");
 
-            Assert.IsTrue(TapCell(_villageWater));
+            Assert.IsTrue(UseCell(_villageWater));
 
             Assert.AreEqual(FishingPhase.Waiting, Fishing.Phase);
             Assert.AreEqual(_villageWater, Fishing.TargetCell);
@@ -477,7 +447,7 @@ namespace CatGames.CatVillage.Tests
         public IEnumerator SleepRequested_WhileWaiting_CancelsLine()
         {
             yield return LoadAtShore();
-            Assert.IsTrue(TapCell(_waterEdge));
+            Assert.IsTrue(UseCell(_waterEdge));
             Assert.AreEqual(FishingPhase.Waiting, Fishing.Phase, "전제: 기다리는 중이다");
 
             RequestSleep(true);
@@ -501,7 +471,7 @@ namespace CatGames.CatVillage.Tests
         {
             yield return LoadAtShore();
             Cycle.SetTime(SeededDay, LastMinuteOfDay);
-            Assert.IsTrue(TapCell(_waterEdge));
+            Assert.IsTrue(UseCell(_waterEdge));
             Assert.AreEqual(FishingPhase.Waiting, Fishing.Phase, "전제: 기다리는 중이다");
 
             Cycle.Advance(TwoGameMinutesSeconds);
@@ -522,7 +492,7 @@ namespace CatGames.CatVillage.Tests
 
             // 지금의 실제 시각을 한 번 보게 한 뒤에 드리운다.
             Cycle.Advance(0f);
-            Assert.IsTrue(TapCell(_waterEdge));
+            Assert.IsTrue(UseCell(_waterEdge));
             Assert.AreEqual(FishingPhase.Waiting, Fishing.Phase, "전제: 기다리는 중이다");
 
             Now += PlayModeTestHelpers.AwayDaySeconds;
@@ -541,7 +511,7 @@ namespace CatGames.CatVillage.Tests
         public IEnumerator WarpTo_WhileWaiting_CancelsLine()
         {
             yield return LoadAtShore();
-            Assert.IsTrue(TapCell(_waterEdge));
+            Assert.IsTrue(UseCell(_waterEdge));
             Assert.AreEqual(FishingPhase.Waiting, Fishing.Phase, "전제: 기다리는 중이다");
 
             Assert.IsTrue(World.WarpTo(VillageRegionId, StartSpawnId), "전제: 지역을 옮겼다");
@@ -556,7 +526,7 @@ namespace CatGames.CatVillage.Tests
         public IEnumerator SelectOtherSlot_WhileWaiting_KeepsLine()
         {
             yield return LoadAtShore();
-            Assert.IsTrue(TapCell(_waterEdge));
+            Assert.IsTrue(UseCell(_waterEdge));
 
             TapSlot(HoeSlot);
 
@@ -566,7 +536,7 @@ namespace CatGames.CatVillage.Tests
 
             // 낚싯대를 내려놓은 채로도 잡힌다.
             StartBite();
-            Assert.IsTrue(TapCell(_farPath));
+            Assert.IsTrue(UseCell(_farPath));
             Assert.AreEqual(1, Bag.CountOf(PlayModeTestHelpers.CarpItemId), "낚싯대를 내려놓은 채 당긴 물고기가 들어오지 않았다");
         }
 
@@ -574,7 +544,7 @@ namespace CatGames.CatVillage.Tests
         public IEnumerator Advance_ClockWhileWaiting_KeepsRunningAndNotBusy()
         {
             yield return LoadAtShore();
-            Assert.IsTrue(TapCell(_waterEdge));
+            Assert.IsTrue(UseCell(_waterEdge));
             float secondsLeft = Fishing.SecondsLeft;
 
             Cycle.Advance(TwoGameMinutesSeconds);
@@ -587,12 +557,13 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(secondsLeft, Fishing.SecondsLeft, "시계가 낚시의 초를 흘렸다 (낚시의 주인이 스스로 흘린다)");
         }
 
+        // S5 에서 지움: 탭 걷기가 주제다 (걸어가서 드리우기, 닿는 거리). 새 조작은 걸어가지 않는다 (M10d 분류표 B).
         [UnityTest]
         public IEnumerator RequestMoveTo_WhileWaiting_CancelsAndWalks()
         {
             yield return LoadAtShore();
             Region region = World.CurrentRegion;
-            Assert.IsTrue(TapCell(_waterEdge));
+            Assert.IsTrue(UseCell(_waterEdge));
             Assert.AreEqual(FishingPhase.Waiting, Fishing.Phase, "전제: 기다리는 중이다");
 
             Assert.IsTrue(Player.RequestMoveTo(region.CellToWorld(_farPath)), "갈 수 있는 곳으로의 이동이 거절됐다");
@@ -602,7 +573,7 @@ namespace CatGames.CatVillage.Tests
             Assert.IsTrue(Mover.IsMoving, "받아들인 이동인데 걷지 않는다");
 
             // 갈 수 없는 곳을 가리킨 요청은 낚시를 건드리지 않는다. 고양이는 [정지] 라 아직 물가다.
-            Assert.IsTrue(TapCell(_waterEdge));
+            Assert.IsTrue(UseCell(_waterEdge));
             Assert.AreEqual(FishingPhase.Waiting, Fishing.Phase, "전제: 다시 드리웠다");
             Assert.IsFalse(Player.RequestMoveTo(region.CellToWorld(_nowhere)), "전제: 갈 수 없는 곳으로의 이동은 거절된다");
             Assert.AreEqual(FishingPhase.Waiting, Fishing.Phase, "거절된 이동이 줄을 거뒀다");
@@ -615,8 +586,8 @@ namespace CatGames.CatVillage.Tests
             yield return LoadAtShore();
 
             // 프레임을 넘기지 않는다. 첫 탭이 드리우고 둘째 탭이 (기다리는 중이므로) 거둔다.
-            bool firstTap = TapCell(_waterEdge);
-            bool secondTap = TapCell(_waterEdge);
+            bool firstTap = UseCell(_waterEdge);
+            bool secondTap = UseCell(_waterEdge);
 
             Assert.IsTrue(firstTap, "첫 탭");
             Assert.IsTrue(secondTap, "둘째 탭");
@@ -630,9 +601,9 @@ namespace CatGames.CatVillage.Tests
         public IEnumerator Sleep_AfterCatching_AddsFishCaughtLineAndSells()
         {
             yield return LoadAtShore();
-            Assert.IsTrue(TapCell(_waterEdge));
+            Assert.IsTrue(UseCell(_waterEdge));
             StartBite();
-            Assert.IsTrue(TapCell(_waterEdge));
+            Assert.IsTrue(UseCell(_waterEdge));
             Assert.AreEqual(1, Bag.CountOf(PlayModeTestHelpers.CarpItemId), "전제: Carp 를 잡았다");
 
             // 물고기는 수확물과 같은 길로 출하된다.
@@ -696,7 +667,7 @@ namespace CatGames.CatVillage.Tests
         public IEnumerator Advance_WhileWaiting_DoesNotAllocate()
         {
             yield return LoadAtShore();
-            Assert.IsTrue(TapCell(_waterEdge));
+            Assert.IsTrue(UseCell(_waterEdge));
             Assert.AreEqual(FishingPhase.Waiting, Fishing.Phase, "전제: 기다리는 중이다");
 
             // 처음 불릴 때 한 번만 생기는 할당을 빼려고, 같은 델리게이트를 한 번 미리 부른 뒤에 잰다.
@@ -711,6 +682,7 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(FishingPhase.Waiting, Fishing.Phase, "재는 동안 입질까지 넘어갔다");
         }
 
+        // S5 에서 지움: 탭 걷기가 주제다 (걸어가서 드리우기, 닿는 거리). 새 조작은 걸어가지 않는다 (M10d 분류표 B).
         // [8배속]
         [UnityTest]
         public IEnumerator TapWater_RodDeselectedWhileWalking_DoesNotCastOnArrival()

@@ -118,7 +118,7 @@ namespace CatGames.CatVillage.Tests
             Time.timeScale = FastTimeScale;
             RegionPortal portal = World.CurrentRegion.GetComponentInChildren<RegionPortal>();
             Assert.IsNotNull(portal, "시작 지역에 포털이 없다");
-            Assert.IsTrue(Player.RequestMoveTo(portal.transform.position));
+            yield return WalkToCell(World.CurrentRegion.WorldToCell(portal.transform.position), false);
 
             yield return PlayModeTestHelpers.WaitUntil(() => World.IsTransitioning, "지역 전환 시작");
             int minute = Cycle.MinuteOfDay;

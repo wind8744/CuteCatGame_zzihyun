@@ -379,6 +379,16 @@ namespace CatGames.CatVillage.Gameplay
             return ActOnOffer();
         }
 
+        /// <summary>
+        /// 지금 자리와 방향으로 제안을 다시 골라 돌려준다 (동기. 시계가 멈춰 있어도 된다). Update 가 매 프레임 끝에 하는 것과 같고, 하지는 않는다.
+        /// 시험이 "이 자리에서 누르면 무엇을 하나"를 누르기 전에 볼 때 쓴다. 꺼져 있거나 전환 중이면 None.
+        /// </summary>
+        public ActionOffer PickOffer()
+        {
+            RefreshOffer();
+            return _offer;
+        }
+
         // 보인 제안(_offer)을 그 자리에서 한다. 누른 프레임에 그 칸의 새 답으로도 같은 일일 때만 한다 (보인 것과 다른 일은 하지 않는다).
         private bool ActOnOffer()
         {

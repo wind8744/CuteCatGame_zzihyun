@@ -222,7 +222,7 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(BagCatnipCount, Economy.CountShipped(CatnipItemId), "전제: 첫 출하로 Catnip 셋이 상자에 들었다");
 
             // 다 자란 칸을 수확해 Catnip 하나를 가방에 넣고 다시 출하한다.
-            Assert.IsTrue(TapCell(_soil), "다 자란 칸의 탭이 거절됐다");
+            Assert.IsTrue(UseCell(_soil), "다 자란 칸의 탭이 거절됐다");
             Assert.AreEqual(HarvestedCount, Bag.CountOf(CatnipItemId), "전제: 수확물 하나가 가방에 들어왔다");
             RequestShip();
 
@@ -566,7 +566,7 @@ namespace CatGames.CatVillage.Tests
                 null,
                 PlayModeTestHelpers.EconomyJson(0, PlayModeTestHelpers.SlotJson(CarrotItemId, FarmWorkCarrotCount)));
 
-            Assert.IsTrue(TapCell(_soil), "다 자란 칸의 탭이 거절됐다");
+            Assert.IsTrue(UseCell(_soil), "다 자란 칸의 탭이 거절됐다");
             Assert.AreEqual(HarvestedCount, Farm.HarvestedToday, "전제: 오늘 하나를 수확했다");
             Assert.AreEqual(FarmWorkCarrotCount, Economy.ShippedCount, "전제: 상자에 Carrot 둘이 들어 있다");
         }

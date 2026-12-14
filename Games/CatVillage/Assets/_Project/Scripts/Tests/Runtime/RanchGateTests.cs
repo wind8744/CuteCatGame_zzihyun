@@ -24,6 +24,9 @@ namespace CatGames.CatVillage.Tests
 
         private const int FirstDay = 1;
 
+        // 닫힌 문 쪽으로 스틱을 민 채 지켜보는 실제 시간 (초).
+        private const float GateWatchSeconds = 0.3f;
+
         // Farm 의 큰길 동쪽 끝이 목장으로 가는 문이고, 그 앞이 목장에서 돌아오는 자리다. 큰길 끝 너머의 (25, 8) 에서 걷기 시작한다.
         // Vector2Int 는 const 가 될 수 없으므로 인스턴스의 readonly 필드로 둔다.
         private readonly Vector2Int _gate = new Vector2Int(29, 8);
@@ -50,17 +53,20 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator TapGate_WhenLocked_WalksNextToItAndStaysInFarm()
+        public IEnumerator SteerIntoGate_WhenLocked_StaysInFarm()
         {
             yield return LoadWild(false, FarmRegionId, _farmRoad, FirstDay, SeededMinute, null);
             Time.timeScale = FastTimeScale;
             Assert.IsFalse(Ranch.IsOpen, "전제: 의뢰를 완수하지 않았다");
 
-            Assert.IsTrue(TapCell(_gate), "닫힌 문의 탭이 받아들여지지 않았다");
-            yield return PlayModeTestHelpers.WaitUntil(
-                () => PlayerCell == _besideGate && !Mover.IsMoving, "문 앞 칸에 도착해 멈춤");
+            // 문 앞까지 걸어가 닫힌 문 쪽으로 스틱을 민 채 둔다 (M10d S4a: 탭 길은 "문을 탭하면 문 앞까지 걷는다" 였다).
+            yield return WalkToCell(_besideGate);
+            HoldStick(_gate - _besideGate);
+            yield return PlayModeTestHelpers.WaitForRealSeconds(GateWatchSeconds);
+            ReleaseStick();
+            yield return null;
 
-            // 전환은 도착한 그 호출 안에서 시작된다. 도착한 프레임에 시작되지 않았으면 일어나지 않는다.
+            Assert.AreEqual(_besideGate, PlayerCell, "닫힌 문을 밀고 지나갔다");
             Assert.IsFalse(World.IsTransitioning, "닫힌 문 앞에서 지역 전환이 시작됐다");
             Assert.AreEqual(FarmRegionId, World.CurrentRegion.Id);
         }
@@ -82,7 +88,7 @@ namespace CatGames.CatVillage.Tests
             yield return LoadFarmCompleted(false, _farmRoad);
             Time.timeScale = FastTimeScale;
 
-            Assert.IsTrue(TapCell(_gate), "열린 문의 탭이 받아들여지지 않았다");
+            yield return WalkToCell(_gate);
             yield return PlayModeTestHelpers.WaitUntil(
                 () => World.CurrentRegion.Id == PlayModeTestHelpers.RanchRegionId && !World.IsTransitioning,
                 "Ranch 로 넘어가 전환이 끝남");
@@ -96,7 +102,7 @@ namespace CatGames.CatVillage.Tests
             yield return LoadRanch(false, _ranchRoadNear, FirstDay, null, null);
             Time.timeScale = FastTimeScale;
 
-            Assert.IsTrue(TapCell(_ranchPortal), "목장의 포털의 탭이 받아들여지지 않았다");
+            yield return WalkToCell(_ranchPortal);
             yield return PlayModeTestHelpers.WaitUntil(
                 () => World.CurrentRegion.Id == FarmRegionId && !World.IsTransitioning, "Farm 으로 넘어가 전환이 끝남");
 

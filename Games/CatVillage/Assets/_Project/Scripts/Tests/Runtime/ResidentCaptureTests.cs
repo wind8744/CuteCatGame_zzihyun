@@ -114,7 +114,7 @@ namespace CatGames.CatVillage.Tests
             // 탭한 프레임에 창이 뜨고 고양이가 창 뒤에서 주민 옆까지 걸어와 서로 본다 (M10c S2). 걸어야 하므로 [정지] 가 아니다.
             yield return LoadGame();
             StandAt(_farFromMochi);
-            Assert.IsTrue(TapCell(_mochiMorning), "주민 탭이 받아들여지지 않았다");
+            Assert.IsTrue(UseCell(_mochiMorning), "주민 탭이 받아들여지지 않았다");
             Assert.IsTrue(DialoguePanel.IsOpen, "대사 창이 뜨지 않았다");
             yield return PlayModeTestHelpers.WaitUntil(() => !Mover.IsMoving, "창 뒤에서 주민 옆에 도착함");
             Assert.AreEqual(_rightOfMochi, PlayerCell, "주민 옆 칸에 서지 않았다");

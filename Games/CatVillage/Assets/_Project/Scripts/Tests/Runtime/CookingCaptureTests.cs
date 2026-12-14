@@ -101,7 +101,7 @@ namespace CatGames.CatVillage.Tests
             SelectItem(PlayModeTestHelpers.FishSkewerItemId);
             Assert.IsFalse(FedDisplay.IsShown, "전제: 먹기 전인데 먹은 표시가 켜져 있다");
 
-            Assert.IsTrue(TapSelf(), "자기 칸의 탭이 받아들여지지 않았다");
+            Assert.IsTrue(UseOwnCell(), "자기 칸의 탭이 받아들여지지 않았다");
             Assert.AreEqual(CarriedSkewers - 1, Bag.CountOf(PlayModeTestHelpers.FishSkewerItemId), "요리가 하나 줄지 않았다");
             Assert.IsTrue(FedDisplay.IsShown, "찍을 먹은 표시가 꺼져 있다");
             yield return null;

@@ -65,7 +65,7 @@ namespace CatGames.CatVillage.Tests
         {
             yield return LoadInVillage(ThirdDay, SkewerBag(TwoDishes));
             SelectItem(PlayModeTestHelpers.FishSkewerItemId);
-            Assert.IsTrue(TapSelf(), "전제: 먹었다");
+            Assert.IsTrue(UseOwnCell(), "전제: 먹었다");
 
             Assert.IsTrue(Saver.SaveNow(), "저장하지 못했다");
             Assert.AreEqual(FedOnDayThreeText, PlayModeTestHelpers.ReadSection(SaveDirectory, CookingSectionId));
@@ -81,7 +81,7 @@ namespace CatGames.CatVillage.Tests
 
             // 다시 켠 뒤에 또 먹지 못한다.
             SelectItem(PlayModeTestHelpers.FishSkewerItemId);
-            Assert.IsTrue(TapSelf(), "자기 칸의 탭이 받아들여지지 않았다");
+            Assert.IsTrue(UseOwnCell(), "자기 칸의 탭이 받아들여지지 않았다");
 
             Assert.AreEqual(TwoDishes - 1, Bag.CountOf(PlayModeTestHelpers.FishSkewerItemId), "다시 켠 뒤에 같은 날 또 먹었다");
             Assert.IsTrue(Notice.IsVisible, "오늘 이미 먹었다는 안내가 뜨지 않았다");
@@ -99,7 +99,7 @@ namespace CatGames.CatVillage.Tests
             AssertNotFed();
 
             SelectItem(PlayModeTestHelpers.FishSkewerItemId);
-            Assert.IsTrue(TapSelf(), "자기 칸의 탭이 받아들여지지 않았다");
+            Assert.IsTrue(UseOwnCell(), "자기 칸의 탭이 받아들여지지 않았다");
 
             Assert.AreEqual(SecondDay, Cooking.FedDay, "오늘 먹었는데 먹은 날이 오늘이 아니다");
             Assert.IsTrue(Cooking.IsFed, "어제 먹은 저장에서 오늘 먹지 못했다");
@@ -170,7 +170,7 @@ namespace CatGames.CatVillage.Tests
             AssertNotFed();
 
             SelectItem(PlayModeTestHelpers.FishSkewerItemId);
-            Assert.IsTrue(TapSelf(), "자기 칸의 탭이 받아들여지지 않았다");
+            Assert.IsTrue(UseOwnCell(), "자기 칸의 탭이 받아들여지지 않았다");
 
             Assert.AreEqual(ThirdDay, Cooking.FedDay, "먹었는데 먹은 날이 오늘이 아니다");
             Assert.IsTrue(Cooking.IsFed, "뒤의 날짜가 적힌 저장에서 오늘 먹지 못했다");

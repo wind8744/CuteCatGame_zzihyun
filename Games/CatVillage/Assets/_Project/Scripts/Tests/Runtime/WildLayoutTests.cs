@@ -98,7 +98,7 @@ namespace CatGames.CatVillage.Tests
             Assert.Greater(alert.sortingOrder, cat.sortingOrder, "느낌표가 고양이에 가린다");
 
             // 드리우고 입질이 오면 찌는 그 물 칸의 가운데, 느낌표는 그 위에 뜬다.
-            Assert.IsTrue(TapCell(_waterEdge), "물 칸의 탭이 받아들여지지 않았다");
+            Assert.IsTrue(UseCell(_waterEdge), "물 칸의 탭이 받아들여지지 않았다");
             StartBite();
             Assert.IsTrue(Bobber.activeInHierarchy, "입질 중인데 찌가 꺼져 있다");
             Assert.IsTrue(Alert.activeInHierarchy, "입질 중인데 느낌표가 꺼져 있다");

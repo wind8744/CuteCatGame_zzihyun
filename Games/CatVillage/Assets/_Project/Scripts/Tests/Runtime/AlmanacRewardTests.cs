@@ -242,7 +242,7 @@ namespace CatGames.CatVillage.Tests
 
             // 다른 가구와 같은 길로 놓인다.
             SelectItem(PlayModeTestHelpers.TrophyCropsItemId);
-            Assert.IsTrue(TapCell(_placeCell), "빈 바닥의 탭이 거절됐다");
+            Assert.IsTrue(UseCell(_placeCell), "빈 바닥의 탭이 거절됐다");
             yield return PlayModeTestHelpers.WaitUntil(() => Decor.PieceCount == 1, "기념 가구가 놓임");
 
             AssertPiece(_placeCell, PlayModeTestHelpers.TrophyCropsItemId);
@@ -253,7 +253,7 @@ namespace CatGames.CatVillage.Tests
 
             // 무엇을 골랐든 놓인 가구를 탭하면 거둔다.
             SelectItem(HoeItemId);
-            Assert.IsTrue(TapCell(_placeCell), "놓인 기념 가구의 탭이 거절됐다");
+            Assert.IsTrue(UseCell(_placeCell), "놓인 기념 가구의 탭이 거절됐다");
             yield return PlayModeTestHelpers.WaitUntil(() => Decor.PieceCount == 0, "기념 가구를 거둠");
 
             AssertNoPiece(_placeCell);

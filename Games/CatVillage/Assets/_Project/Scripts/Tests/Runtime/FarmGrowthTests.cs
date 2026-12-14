@@ -118,7 +118,7 @@ namespace CatGames.CatVillage.Tests
                 Plot(FarmRegionId, _soil, CatnipCropId, CatnipDays, Dry),
                 Plot(FarmRegionId, _secondSoil, CarrotCropId, 0, Watered),
                 Plot(FarmRegionId, _thirdSoil, PumpkinCropId, 1, Watered));
-            Assert.IsTrue(TapCell(_soil), "다 자란 칸의 탭이 거절됐다");
+            Assert.IsTrue(UseCell(_soil), "다 자란 칸의 탭이 거절됐다");
             Assert.AreEqual(1, Farm.HarvestedToday, "전제: 오늘 하나를 수확했다");
 
             DaySummary summary = PublishDayEnded();
@@ -232,11 +232,11 @@ namespace CatGames.CatVillage.Tests
 
             // 첫째 날: 갈고, 심고, 물을 준다.
             SelectItem(HoeItemId);
-            Assert.IsTrue(TapCell(_soil), "갈기");
+            Assert.IsTrue(UseCell(_soil), "갈기");
             SelectItem(CatnipSeedsItemId);
-            Assert.IsTrue(TapCell(_soil), "심기");
+            Assert.IsTrue(UseCell(_soil), "심기");
             SelectItem(WateringCanItemId);
-            Assert.IsTrue(TapCell(_soil), "첫째 날의 물 주기");
+            Assert.IsTrue(UseCell(_soil), "첫째 날의 물 주기");
             AssertPlot(PlotAt(FarmRegionId, _soil), CatnipCropId, 0, true);
 
             yield return SleepToSummary();
@@ -244,7 +244,7 @@ namespace CatGames.CatVillage.Tests
 
             // 둘째 날: 강제 취침이라 집에서 깼다. 밭으로 돌아가 다시 물을 준다 (물뿌리개를 고른 채다).
             yield return ReturnToSoil();
-            Assert.IsTrue(TapCell(_soil), "둘째 날의 물 주기");
+            Assert.IsTrue(UseCell(_soil), "둘째 날의 물 주기");
             AssertPlot(PlotAt(FarmRegionId, _soil), CatnipCropId, 1, true);
 
             yield return SleepToSummary();
@@ -254,7 +254,7 @@ namespace CatGames.CatVillage.Tests
 
             // 셋째 날: 다 자란 칸은 무엇을 골랐든 수확이다.
             yield return ReturnToSoil();
-            Assert.IsTrue(TapCell(_soil), "수확");
+            Assert.IsTrue(UseCell(_soil), "수확");
             Assert.AreEqual(1, Bag.CountOf(CatnipItemId), "수확물이 가방에 들어와야 한다");
             Assert.AreEqual(StarterSeedCount - 1, Bag.CountOf(CatnipSeedsItemId), "씨앗은 심을 때 하나만 줄어야 한다");
 
