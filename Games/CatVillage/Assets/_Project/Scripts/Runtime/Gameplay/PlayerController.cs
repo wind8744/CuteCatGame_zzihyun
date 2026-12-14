@@ -37,6 +37,10 @@ namespace CatGames.CatVillage.Gameplay
     /// 대상 표시·버튼 그림·실행이 이 값 하나를 함께 쓴다. 종류가 바뀌면 버스에 ActionOfferChanged 를 낸다.
     /// Act 액션(화면 동작 버튼·스페이스)은 지난 프레임 끝에 보인 제안을 그 자리에서 한다 (걸어가지 않는다). 누른 프레임에 그 일이 이미 아니면 아무 일도 없다 (표시 = 실행).
     /// 앞 칸에 막는 것을 놓아 몸이 걸치면 몸을 선 칸 안으로 민다.
+    /// 누른 채 반복 (M10d S3, RepeatLock): 누른 순간 한 일이 반복되는 종류(밭일 넷, 줍기, 산출물 거두기)면 그 종류로 잠그고, 누르는 동안 새로 지나간 앞 칸·발밑 칸 가운데
+    /// 같은 종류의 일이 되는 칸마다 한 번 한다. 걷기를 멈추지 않고 칸 사이에 쉬지 않는다 (지나간 칸은 프레임 사이도 이어 본다). 갈고 심기는 그 칸을 FarmTaskSeconds 뒤에 심는다.
+    /// 반복하는 동안 제안(Offer)은 잠긴 종류의 지금 할 칸이고, 없으면 방금 한 칸이다. 일이 안 되면(가방 가득, 철 지난 씨앗) 반복을 그친다.
+    /// 그림의 좌우는 바라보는 방향을 따른다 (서서 방향만 바꿔도, 시계가 멈춰 있어도). 위·아래를 보면 누른 방향의 가로 성분을 따른다.
     /// </summary>
     [RequireComponent(typeof(CatMover))]
     public sealed class PlayerController : MonoBehaviour
@@ -52,6 +56,9 @@ namespace CatGames.CatVillage.Gameplay
 
         // 동작 버튼의 후보 칸의 수: 앞, 앞의 앞, 발밑, 나머지 이웃 일곱.
         private const int MaxActionCells = 10;
+
+        // 갈고 심기에서 심기를 기다리는 칸의 상한. 빠른 걸음(1.5 배, 6 칸/초) × FarmTaskSeconds(0.2 초) 보다 넉넉하다.
+        private const int RepeatPlantCapacity = 8;
 
         // 칸 (x, y) 의 가운데는 격자 좌표로 (x + 0.5, y + 0.5) 다.
         private const float HalfCell = 0.5f;
@@ -93,6 +100,11 @@ namespace CatGames.CatVillage.Gameplay
 
         // 동작 버튼의 후보 칸들. 매 프레임 다시 채운다 (할당이 없다).
         private readonly ActionCell[] _actionCells = new ActionCell[MaxActionCells];
+
+        // 누른 채 반복의 잠금과, 잠근 지역 (지역이 바뀌면 버린다).
+        private readonly RepeatLock _repeat = new RepeatLock(RepeatPlantCapacity);
+        private Region _repeatRegion;
+        private int _repeatCount;
 
         private CatMover _mover;
         private EventBus _bus;
@@ -204,6 +216,12 @@ namespace CatGames.CatVillage.Gameplay
         /// <summary>동작 버튼(Act)이 제안을 실행한 횟수. 늘 때마다 한 번 실행했다.</summary>
         public int ActCount => _actCount;
 
+        /// <summary>누른 채 반복이 칸의 일을 한 횟수 (누른 순간의 첫 일은 ActCount, 갈고 심기의 심기 포함).</summary>
+        public int RepeatCount => _repeatCount;
+
+        /// <summary>누른 채 반복이 새 칸을 받는 중이면 true (동작 버튼을 누르고 있고 반복되는 일로 시작했다).</summary>
+        public bool IsRepeating => _repeat.IsHeld;
+
         private void Awake()
         {
             _mover = GetComponent<CatMover>();
@@ -245,6 +263,12 @@ namespace CatGames.CatVillage.Gameplay
 
             Steer(_moveAction.action.ReadValue<Vector2>());
 
+            // 걸은 뒤에 한다: 이번 프레임에 지나간 칸까지 본다.
+            if (_repeat.IsBusy)
+            {
+                UpdateRepeat();
+            }
+
             if (_press.IsTracking)
             {
                 UpdateHold();
@@ -273,6 +297,8 @@ namespace CatGames.CatVillage.Gameplay
             _actAction.action.Disable();
             _moveAction.action.Disable();
             _actRequested = false;
+            _repeat.Cancel();
+            _repeatRegion = null;
             _bus.Unsubscribe<ActionOfferRequested>(OnActionOfferRequested);
 
             // 잠긴 동안은 할 일이 없다. 버튼은 흐린 발바닥이 되고 대상 표시는 사라진다.
@@ -377,7 +403,143 @@ namespace CatGames.CatVillage.Gameplay
             Vector2Int cell = offer.Slot == ActionSlot.Self ? start : offer.Cell;
             _lastActed = offer;
             _actCount++;
-            return Execute(ActionPicker.ToIntent(offer.Kind), region, start, cell, offer.Target, region.CellToWorld(cell), false);
+
+            // 갈고 심기인지와 씨앗 수는 하기 전에 본다 (갈면 그 칸의 일이 바뀐다).
+            bool heldSeed = _farm.HoldsSeed;
+            int heldCount = _farm.SelectedCount;
+            bool executed = Execute(ActionPicker.ToIntent(offer.Kind), region, start, cell, offer.Target, region.CellToWorld(cell), false);
+
+            // 반복되는 일을 누른 채면 그 종류로 잠근다. 일이 됐는지는 그 칸이 아직 같은 일인지로 본다 (가방 가득·철 지난 씨앗이면 그대로다).
+            if (executed && RepeatLock.IsRepeatable(offer.Kind) && _actAction.action.IsPressed()
+                && !IsStillOffered(region, start, offer))
+            {
+                _repeat.Begin(
+                    offer.Kind, cell, start + _facing, start, heldSeed, heldCount, Time.time, _settings.FarmTaskSeconds);
+                _repeatRegion = region;
+            }
+
+            return executed;
+        }
+
+        // 누른 채 반복 한 프레임: 뗐으면 새 칸을 그만 받고, 때가 된 심기를 하고, 누르는 동안 지난 프레임부터 새로 지나간 발밑 칸·앞 칸을 지나간 순서로 한다. 할당이 없다.
+        private void UpdateRepeat()
+        {
+            Region region = _world.CurrentRegion;
+            if (region == null || region != _repeatRegion || _world.IsTransitioning)
+            {
+                _repeat.Cancel();
+                return;
+            }
+
+            if (_repeat.IsHeld && !_actAction.action.IsPressed())
+            {
+                _repeat.Release();
+            }
+
+            while (_repeat.TryTakeDuePlant(Time.time, out Vector2Int plantCell))
+            {
+                // 그사이 든 것을 바꿨으면 심기가 아니다. 건너뛴다.
+                if (_farm.GetAction(plantCell) != FarmAction.Plant)
+                {
+                    continue;
+                }
+
+                if (!_farm.UseAt(plantCell))
+                {
+                    _repeat.Cancel();
+                    return;
+                }
+
+                _repeat.MarkPlanted(plantCell);
+                _repeatCount++;
+            }
+
+            if (!_repeat.IsHeld)
+            {
+                return;
+            }
+
+            Vector2Int own = region.WorldToCell(transform.position);
+            Vector2Int front = own + _facing;
+            Vector2 body = region.WorldToGrid(transform.position);
+            if (SweepRepeat(region, own, body, _repeat.LastOwn, own, ActionSlot.Own)
+                && SweepRepeat(region, own, body, _repeat.LastFront, front, ActionSlot.Front))
+            {
+                _repeat.Advance(front, own);
+            }
+        }
+
+        // from 다음 칸부터 to 까지 곧은 줄로 지나간 칸마다 잠긴 일을 한다. 일이 안 되어 반복을 그쳤으면 false.
+        private bool SweepRepeat(Region region, Vector2Int start, Vector2 body, Vector2Int from, Vector2Int to, ActionSlot slot)
+        {
+            int steps = RepeatLock.StepCount(from, to);
+            for (int step = 1; step <= steps; step++)
+            {
+                Vector2Int cell = RepeatLock.StepAlong(from, to, step);
+                ActionCell answer = ReadActionCell(region, start, body, cell, slot);
+                ActionKind kind = ActionPicker.KindOf(answer);
+                if (!_repeat.Accepts(kind))
+                {
+                    continue;
+                }
+
+                if (!DoRepeatAt(kind, cell, answer.Target))
+                {
+                    _repeat.Cancel();
+                    return false;
+                }
+
+                _repeat.MarkDone(cell, Time.time, _settings.FarmTaskSeconds);
+                _repeatCount++;
+            }
+
+            return true;
+        }
+
+        // 반복되는 일 하나를 그 자리에서 한다. 걷기를 멈추지 않는다. 일이 됐으면 true.
+        private bool DoRepeatAt(ActionKind kind, Vector2Int cell, Interactable target)
+        {
+            switch (kind)
+            {
+                case ActionKind.Till:
+                case ActionKind.Plant:
+                case ActionKind.Water:
+                case ActionKind.Harvest:
+                    return _farm.UseAt(cell);
+                case ActionKind.Forage:
+                    return _forage.PickAt(cell);
+                case ActionKind.Collect:
+                    // 주우면 그 대상이 꺼진다. 켜진 채면 가방에 들어가지 않은 것이다.
+                    if (target == null)
+                    {
+                        return false;
+                    }
+
+                    target.Interact();
+                    return !target.isActiveAndEnabled;
+                default:
+                    return false;
+            }
+        }
+
+        // 반복하는 동안의 제안: 잠긴 일이 되는 앞 칸, 없으면 발밑 칸, 둘 다 없으면 방금 한 칸 (버튼 그림은 잠긴 종류 그대로다).
+        private ActionOffer RepeatOffer(int front, int own)
+        {
+            if (TryRepeatOfferAt(front, out ActionOffer offer) || TryRepeatOfferAt(own, out offer))
+            {
+                return offer;
+            }
+
+            return new ActionOffer(_repeat.Kind, _repeat.LastDoneCell, ActionSlot.Front, null);
+        }
+
+        private bool TryRepeatOfferAt(int index, out ActionOffer offer)
+        {
+            ActionKind kind = ActionPicker.KindOf(_actionCells[index]);
+            offer = _repeat.Accepts(kind)
+                ? new ActionOffer(kind, _actionCells[index].Cell, _actionCells[index].Slot, _actionCells[index].Target)
+                : ActionOffer.None;
+            return offer.HasAction;
         }
 
         // 그 제안이 지금도 같은 일인가. 칸의 일은 그 칸을 같은 자리로 다시 물어 보고, 고양이 자신의 일은 낚시·든 요리를 본다.
@@ -408,6 +570,7 @@ namespace CatGames.CatVillage.Gameplay
             Vector2 body = region.WorldToGrid(transform.position);
             Vector2Int front = start + _facing;
             int count = 0;
+            int frontIndex = count;
             _actionCells[count++] = ReadActionCell(region, start, body, front, ActionSlot.Front);
             _actionCells[count++] = ReadActionCell(region, start, body, front + _facing, ActionSlot.Ahead);
             int own = count;
@@ -422,6 +585,13 @@ namespace CatGames.CatVillage.Gameplay
                         _actionCells[count++] = ReadActionCell(region, start, body, cell, ActionSlot.Neighbor);
                     }
                 }
+            }
+
+            if (_repeat.IsHeld)
+            {
+                _offer = RepeatOffer(frontIndex, own);
+                PublishOffer();
+                return;
             }
 
             // 낚시와 든 요리는 칸과 무관하다. 발밑 칸의 답에 같이 들어 있다.
@@ -664,7 +834,9 @@ namespace CatGames.CatVillage.Gameplay
             Vector2 next = GridBody.Move(
                 region.WalkGrid, region.WorldToGrid(position), direction * _mover.StepLength,
                 _controls.BodyRadius, _controls.CornerSlip, _controls.LineAlign);
-            _mover.Steer(region.GridToWorld(next, position.z), direction.x);
+            // 그림의 좌우는 바라보는 방향을 따른다 (히스테리시스로 붙든 방향과 대각선 입력이 어긋나도 꺾쇠 쪽을 본다). 위·아래를 보면 누른 방향의 가로 성분.
+            float headingX = _facing.x != 0 ? _facing.x : direction.x;
+            _mover.Steer(region.GridToWorld(next, position.z), headingX);
 
             Vector2Int after = region.WorldToCell(transform.position);
             if (after != before && region.TryGetPortalAt(after, out RegionPortal _))
