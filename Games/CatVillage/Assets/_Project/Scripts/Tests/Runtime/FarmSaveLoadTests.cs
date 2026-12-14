@@ -83,8 +83,13 @@ namespace CatGames.CatVillage.Tests
         private const int GoldenSelectedIndex = 1;
 
         // 새 게임의 가방: 칸 0 호미, 1 물뿌리개, 2~3 씨앗(Catnip, Carrot) 여섯 개씩, 4~7 빈 칸.
+        // HoeSlot·WateringCanSlot 은 새 게임 가방을 보는 AssertStarterKit 만 쓴다 (M11 S7 이 바꾼다).
         private const int HoeSlot = 0;
         private const int WateringCanSlot = 1;
+
+        // 깨진 가방을 심는 시험의 앞 두 칸. 도구가 있던 자리를 낚싯대로 채운다 (M11 S6: 채움일 뿐이라 정규화의 판정과 무관하다).
+        private const int FirstFillerSlot = 0;
+        private const int SecondFillerSlot = 1;
         private const int CatnipSeedsSlot = 2;
         private const int CarrotSeedsSlot = 3;
         private const int StarterFirstEmptySlot = 4;
@@ -168,11 +173,12 @@ namespace CatGames.CatVillage.Tests
             yield return SeedFarm(true, EmptyFarmJson(), null);
 
             // 갈고, 심고, 물을 준다. 고양이가 흙에 닿는 칸에 있어 걷지 않고 그 자리에서 한다.
-            SelectItem(HoeItemId);
+            // M11 S6: 빈손으로 갈고 씨앗을 든 채 심고 물을 준다. 복원을 보는 고른 칸은 씨앗의 칸이다 (물뿌리개의 칸 대신).
+            Assert.AreEqual(Inventory.NoSelection, Bag.SelectedIndex, "전제: 빈손이다");
             Assert.IsTrue(UseCell(soil), "가는 동작이 받아들여지지 않았다");
             SelectItem(CatnipSeedsItemId);
+            int seedSlot = Bag.SelectedIndex;
             Assert.IsTrue(UseCell(soil), "심는 동작이 받아들여지지 않았다");
-            SelectItem(WateringCanItemId);
             Assert.IsTrue(UseCell(soil), "물 주는 동작이 받아들여지지 않았다");
             Assert.IsTrue(Saver.SaveNow(), "저장하지 못했다");
 
@@ -183,8 +189,8 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(0, plot.GrowthDays, "성장일");
             Assert.IsTrue(plot.IsWatered, "물 표시");
             Assert.AreEqual(StarterSeedCount - 1, Bag.CountOf(CatnipSeedsItemId), "남은 씨앗");
-            Assert.AreEqual(WateringCanSlot, Bag.SelectedIndex, "고른 칸");
-            Assert.IsTrue(Hotbar.IsSelected(WateringCanSlot), "핫바의 선택 표시");
+            Assert.AreEqual(seedSlot, Bag.SelectedIndex, "고른 칸");
+            Assert.IsTrue(Hotbar.IsSelected(seedSlot), "핫바의 선택 표시");
             Assert.AreEqual(WateredTileName, FarmTileNameAt(FarmSoilLayerName, soil), "흙 그림");
             Assert.AreEqual(CatnipSeedTileName, FarmTileNameAt(FarmCropsLayerName, soil), "작물 그림");
         }
@@ -212,8 +218,9 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(
                 PlayModeTestHelpers.WorldJson(FarmRegionId, GoldenM2CellX, GoldenM2CellY), ReadSavedSection(WorldSectionId));
             Assert.AreEqual(GoldenEmptyFarmText, ReadSavedSection(FarmSectionId));
-            Assert.AreEqual(
-                PlayModeTestHelpers.StarterInventoryJson(Inventory.NoSelection), ReadSavedSection(InventorySectionId));
+            // M11 S6: 쓰인 가방을 시험 도우미의 시작 가방 문자열(도구 둘이 든)과 견주지 않고, 메모리의 가방과 견준다.
+            // 메모리의 가방이 새 게임의 시작 물품인지는 위의 AssertStarterKit 이 본다.
+            Assert.AreEqual(Bag.CaptureState(), ReadSavedSection(InventorySectionId));
         }
 
         [UnityTest]
@@ -336,18 +343,18 @@ namespace CatGames.CatVillage.Tests
         [UnityTest]
         public IEnumerator Relaunch_UnknownItemAndOverfullStack_AreNormalized()
         {
-            // 시작 물품에서 칸 2 를 모르는 아이템으로, 칸 3 을 최대 묶음을 넘는 수량으로 바꾼 가방.
+            // 시작 물품에서 칸 2 를 모르는 아이템으로, 칸 3 을 최대 묶음을 넘는 수량으로 바꾼 가방. 앞 두 칸은 낚싯대다.
             string bag = PlayModeTestHelpers.InventoryJson(
                 Inventory.NoSelection,
-                PlayModeTestHelpers.SlotJson(HoeItemId, ToolCount),
-                PlayModeTestHelpers.SlotJson(WateringCanItemId, ToolCount),
+                PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.RodItemId, ToolCount),
+                PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.RodItemId, ToolCount),
                 PlayModeTestHelpers.SlotJson(UnknownItemId, UnknownItemCount),
                 PlayModeTestHelpers.SlotJson(CarrotSeedsItemId, OverfullCount),
                 PlayModeTestHelpers.SlotJson(PumpkinSeedsItemId, StarterSeedCount));
             yield return SeedFarm(true, EmptyFarmJson(), bag);
 
-            AssertSlot(HoeSlot, HoeItemId, ToolCount);
-            AssertSlot(WateringCanSlot, WateringCanItemId, ToolCount);
+            AssertSlot(FirstFillerSlot, PlayModeTestHelpers.RodItemId, ToolCount);
+            AssertSlot(SecondFillerSlot, PlayModeTestHelpers.RodItemId, ToolCount);
             AssertSlot(CatnipSeedsSlot, string.Empty, EmptySlotCount);
             AssertSlot(CarrotSeedsSlot, CarrotSeedsItemId, SeedMaxStack);
             AssertSlot(PumpkinSeedsSlot, PumpkinSeedsItemId, StarterSeedCount);
@@ -367,17 +374,17 @@ namespace CatGames.CatVillage.Tests
                 NothingHarvested,
                 PlayModeTestHelpers.PlotJson(FarmRegionId, SoilCellX, SoilCellY, string.Empty, NoGrowthDays, DryFlag));
 
-            // 앞 칸들은 시작 물품과 다른 정상 값이고 마지막 칸만 잘못됐다.
+            // 앞 칸들은 시작 물품과 다른 정상 값이고 마지막 칸만 잘못됐다. 앞 두 칸과 마지막 칸은 낚싯대다 (M11 S6: 호미·물뿌리개 대신).
             string bag = PlayModeTestHelpers.InventoryJson(
                 BrokenBagSelectedIndex,
-                PlayModeTestHelpers.SlotJson(HoeItemId, ToolCount),
-                PlayModeTestHelpers.SlotJson(WateringCanItemId, ToolCount),
+                PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.RodItemId, ToolCount),
+                PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.RodItemId, ToolCount),
                 PlayModeTestHelpers.SlotJson(CatnipSeedsItemId, BrokenBagCatnipSeedCount),
                 PlayModeTestHelpers.SlotJson(CarrotSeedsItemId, StarterSeedCount),
                 PlayModeTestHelpers.SlotJson(PumpkinSeedsItemId, StarterSeedCount),
                 PlayModeTestHelpers.SlotJson(CatnipItemId, BrokenBagCatnipCount),
                 PlayModeTestHelpers.SlotJson(string.Empty, EmptySlotCount),
-                PlayModeTestHelpers.SlotJson(HoeItemId, NegativeCount));
+                PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.RodItemId, NegativeCount));
 
             // 가방의 주인이 읽다가 던지고 SaveSystem 이 기록한다. 로그는 씬을 불러오는 중에 난다.
             LogAssert.Expect(LogType.Exception, new Regex("InvalidDataException"));
@@ -412,7 +419,8 @@ namespace CatGames.CatVillage.Tests
                 NothingHarvested,
                 PlayModeTestHelpers.PlotJson(FarmRegionId, SoilCellX, SoilCellY, string.Empty, NoGrowthDays, DryFlag),
                 PlayModeTestHelpers.PlotJson(FarmRegionId, SoilCellX, SoilCellY, CatnipCropId, OneGrowthDay, WateredFlag));
-            string bag = PlayModeTestHelpers.StarterInventoryJson(WateringCanSlot);
+            // M11 S6: 고른 칸은 물뿌리개의 칸 대신 Catnip 씨앗의 칸이다. 복원되는 것은 칸 번호라 든 것과 무관하다.
+            string bag = PlayModeTestHelpers.StarterInventoryJson(CatnipSeedsSlot);
 
             // 밭의 주인이 읽다가 던지고 SaveSystem 이 기록한다. 로그는 씬을 불러오는 중에 난다.
             LogAssert.Expect(LogType.Exception, new Regex("InvalidDataException"));
@@ -422,7 +430,7 @@ namespace CatGames.CatVillage.Tests
             Assert.IsNull(FarmTileNameAt(FarmSoilLayerName, soil), "던진 복원의 앞 기록이 칠해졌다");
 
             // 밭 섹션만 기본 상태가 된다. 가방은 저장된 대로다.
-            Assert.AreEqual(WateringCanSlot, Bag.SelectedIndex, "가방의 선택이 복원되지 않았다");
+            Assert.AreEqual(CatnipSeedsSlot, Bag.SelectedIndex, "가방의 선택이 복원되지 않았다");
             AssertSlot(CatnipSeedsSlot, CatnipSeedsItemId, StarterSeedCount);
         }
 
@@ -463,7 +471,8 @@ namespace CatGames.CatVillage.Tests
             yield return SeedFarm(true, EmptyFarmJson(), null);
             float half = AutoSavePeriod() * HalfOfPeriod;
 
-            SelectItem(HoeItemId);
+            // M11 S6: 호미 대신 빈손으로 간다. 지키는 것은 밭일이 주기 저장에 실리는 때다.
+            Assert.AreEqual(Inventory.NoSelection, Bag.SelectedIndex, "전제: 빈손이다");
             Assert.IsTrue(UseCell(soil), "가는 동작이 받아들여지지 않았다");
 
             // 밭일 직후에는 따로 저장하지 않는다. 주기가 찰 때까지 디스크의 밭은 심어 둔 빈 밭이다.
@@ -493,7 +502,8 @@ namespace CatGames.CatVillage.Tests
             yield return SeedFarm(false, EmptyFarmJson(), null);
             Time.timeScale = FastTimeScale;
 
-            SelectItem(HoeItemId);
+            // M11 S6: 호미 대신 빈손으로 간다. 지키는 것은 지역 전환이 밭 섹션을 저장한다는 것이다.
+            Assert.AreEqual(Inventory.NoSelection, Bag.SelectedIndex, "전제: 빈손이다");
             Assert.IsTrue(UseCell(soil), "가는 동작이 받아들여지지 않았다");
             Assert.IsTrue(Farm.TryGetPlot(FarmRegionId, soil, out _), "전제: 닿는 흙이 그 자리에서 갈렸다");
             Assert.AreEqual(EmptyFarmJson(), ReadSavedSection(FarmSectionId), "전제: 밭일만으로는 디스크에 쓰지 않는다");

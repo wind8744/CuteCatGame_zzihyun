@@ -56,7 +56,7 @@ namespace CatGames.CatVillage.Tests
         private const int MaxLockedFrames = 600;
 
         // 무작위 걷기의 울타리 (Farm): 흙(5–10, 10–12)과 그 둘레 한 칸. 큰길·포털·문·출하 상자는 뺀다 (낚시는 SpaceKey 시험이 본다).
-        // 고르는 칸은 시작 물품 넷(괭이, 물뿌리개, 씨앗 둘)이라 갈기·심기·물이 섞인다.
+        // 고르는 칸은 앞 네 칸(StarterInventoryJson 의 빈 칸 둘과 씨앗 둘)이라 갈기·심기·물이 섞인다 (M11 S6: 빈손이 괭이·물뿌리개를 대신한다).
         private const int StarterSlotCount = 4;
         private const int WalkMinX = 4;
         private const int WalkMaxX = 11;

@@ -24,11 +24,10 @@ namespace CatGames.CatVillage.Tests
         private const string TitleCanvasName = "UI_TitleScreen";
         private const string NewGameButtonName = "NewGameButton";
         private const string BackButtonName = "BackButton";
-        private const string HoeItemId = "Hoe";
-        private const string CanItemId = "WateringCan";
         private const string CatnipSeedsId = "CatnipSeeds";
         private const string CarrotSeedsId = "CarrotSeeds";
         private const int SeedCount = 6;
+        // 고른 칸 (Carrot 씨앗). M11 S6: 호미·물뿌리개 두 칸을 빼 씨앗이 칸 0·1 이다. 캡처는 고른 칸의 표시를 보이는 것이라 든 것과 무관하다.
         private const int SelectedSlot = 1;
 
         // 봄 가게는 두 줄(10, 20)이다. 15 면 첫 줄이 켜지고 둘째 줄이 꺼진다.
@@ -45,8 +44,6 @@ namespace CatGames.CatVillage.Tests
             string directory = RequireCaptureDirectory();
             string inventory = PlayModeTestHelpers.InventoryJson(
                 SelectedSlot,
-                PlayModeTestHelpers.SlotJson(HoeItemId, 1),
-                PlayModeTestHelpers.SlotJson(CanItemId, 1),
                 PlayModeTestHelpers.SlotJson(CatnipSeedsId, SeedCount),
                 PlayModeTestHelpers.SlotJson(CarrotSeedsId, SeedCount),
                 PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.RodItemId, 1));

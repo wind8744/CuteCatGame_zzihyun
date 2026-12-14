@@ -54,6 +54,10 @@ namespace CatGames.CatVillage.Tests
         private const int PumpkinSeedsSlot = 4;
         private const int GoldenCatnipSlot = 5;
         private const int GoldenFirstEmptySlot = 6;
+
+        // 지금 버전으로 심는 가방의 앞 두 칸.
+        private const int FirstSlot = 0;
+        private const int SecondSlot = 1;
         private const int GoldenSelectedIndex = 1;
         private const int GoldenCatnipSeedCount = 5;
         private const int GoldenCatnipCount = 2;
@@ -104,17 +108,19 @@ namespace CatGames.CatVillage.Tests
         [UnityTest]
         public IEnumerator Relaunch_V2BagWithoutRod_DoesNotGrant()
         {
+            // M11 S6: 앞 두 칸은 호미·물뿌리개 대신 씨앗 둘이다. 지금 버전으로 심는 가방이라 곧 없어질 도구를 담지 않는다.
+            // 지키는 것은 그대로다: 낚싯대 없이 적힌 지금 버전의 가방에 낚싯대를 넣어 주지 않는다.
             string bag = PlayModeTestHelpers.InventoryJson(
                 Inventory.NoSelection,
-                PlayModeTestHelpers.SlotJson(HoeItemId, ToolCount),
-                PlayModeTestHelpers.SlotJson(WateringCanItemId, ToolCount));
+                PlayModeTestHelpers.SlotJson(CatnipSeedsItemId, StarterSeedCount),
+                PlayModeTestHelpers.SlotJson(CarrotSeedsItemId, StarterSeedCount));
             yield return LoadCurrent(bag);
 
             // 버전 2 의 저장은 적힌 그대로 읽는다.
             Assert.AreEqual(0, Bag.CountOf(PlayModeTestHelpers.RodItemId), "버전 2 의 저장에 낚싯대를 넣어 줬다");
-            AssertSlot(HoeSlot, HoeItemId, ToolCount);
-            AssertSlot(WateringCanSlot, WateringCanItemId, ToolCount);
-            AssertEmptyBetween(CatnipSeedsSlot, Bag.SlotCount);
+            AssertSlot(FirstSlot, CatnipSeedsItemId, StarterSeedCount);
+            AssertSlot(SecondSlot, CarrotSeedsItemId, StarterSeedCount);
+            AssertEmptyBetween(SecondSlot + 1, Bag.SlotCount);
         }
 
         [UnityTest]

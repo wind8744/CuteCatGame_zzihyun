@@ -539,9 +539,10 @@ namespace CatGames.CatVillage.Editor.Tests
             // 탭마다 도는 경로다. 마지막 기록까지 훑게 맨 끝 칸을 묻는다.
             // 재는 람다 자체를 미리 한 번 부른다. 람다가 처음 불릴 때 한 번만 생기는 할당(컴파일)을 재는 구간 밖으로 뺀다.
             FarmAction action = FarmAction.Harvest;
-            TestDelegate measured = () => { action = field.GetAction(FarmRegion, lastCell, ItemKind.WateringCan, NoCrop); };
+            // M11 S6: 빈손으로 묻는다 (물뿌리개 대신). 재는 것은 칸을 훑는 길의 할당이라 든 것과 무관하다.
+            TestDelegate measured = () => { action = field.GetAction(FarmRegion, lastCell, ItemKind.None, NoCrop); };
             measured();
-            Assert.AreEqual(FarmAction.None, action, "준비: 이미 물을 준 칸에는 물뿌리개로 할 일이 없다");
+            Assert.AreEqual(FarmAction.None, action, "준비: 이미 물을 준 칸에는 빈손으로 할 일이 없다");
             action = FarmAction.Harvest;
 
             Assert.That(measured, Is.Not.AllocatingGCMemory());

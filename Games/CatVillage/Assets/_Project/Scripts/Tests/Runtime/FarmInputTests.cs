@@ -15,14 +15,10 @@ namespace CatGames.CatVillage.Tests
     {
         private const string VillageRegionId = "Village";
         private const string FarmRegionId = "Farm";
-        private const string HoeItemId = "Hoe";
         private const string MouseDeviceName = "TestMouse";
         private const string TouchscreenDeviceName = "TestTouchscreen";
 
-        // 새 게임의 가방에서 호미가 든 칸.
-        private const int HoeSlotIndex = 0;
-
-        // 눌러 보는 칸 (물뿌리개).
+        // 눌러 보는 칸. 빈 칸도 골라지므로 칸에 든 것과 무관하다 (M11 S6: 쓰지 않던 호미 상수를 뺐다).
         private const int ClickedSlotIndex = 1;
 
         // 확인 패널이 떠 있을 때 누르는 칸: 펼친 판의 5 번 칸 (M10d R2 의 4 × 3 판에서는 가운데 줄 둘째). 판이 조작 뭉치 위로 옮겨(M10d S6a) 둘째 칸 자리는 확인 패널의 버튼 위가 되었다.

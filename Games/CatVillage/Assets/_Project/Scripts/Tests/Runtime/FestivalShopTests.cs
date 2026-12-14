@@ -16,7 +16,6 @@ namespace CatGames.CatVillage.Tests
     /// </summary>
     public sealed class FestivalShopTests : SceneTestBase
     {
-        private const string HoeItemId = "Hoe";
         private const string CarrotItemId = "Carrot";
         private const string CatnipItemId = "Catnip";
         private const string RadishItemId = "Radish";
@@ -210,7 +209,7 @@ namespace CatGames.CatVillage.Tests
         public IEnumerator Buy_WithEmptySelectedSlot_DropsSelection()
         {
             // 빈 칸 4 를 골라 둔 채다.
-            string bag = PlayModeTestHelpers.InventoryJson(EmptySelectedSlot, PlayModeTestHelpers.SlotJson(HoeItemId, 1));
+            string bag = PlayModeTestHelpers.InventoryJson(EmptySelectedSlot, PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.RodItemId, 1));
             yield return LoadOpenFair(PlayModeTestHelpers.SpringFairDay, bag, Tickets(PlentyOfTickets));
             Assert.AreEqual(EmptySelectedSlot, Bag.SelectedIndex, "전제: 빈 칸을 골라 두었다");
             Assert.AreEqual(0, Bag.GetCount(EmptySelectedSlot), "전제: 고른 칸이 비어 있다");
@@ -468,17 +467,17 @@ namespace CatGames.CatVillage.Tests
         // 도구뿐인 가방. 고른 칸이 없다.
         private static string ToolBag()
         {
-            return PlayModeTestHelpers.InventoryJson(NoSelectedIndex, PlayModeTestHelpers.SlotJson(HoeItemId, 1));
+            return PlayModeTestHelpers.InventoryJson(NoSelectedIndex, PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.RodItemId, 1));
         }
 
         // 도구와 그 물건 하나. 고른 칸이 없다.
         private static string BagOf(string itemId)
         {
             return PlayModeTestHelpers.InventoryJson(
-                NoSelectedIndex, PlayModeTestHelpers.SlotJson(itemId, 1), PlayModeTestHelpers.SlotJson(HoeItemId, 1));
+                NoSelectedIndex, PlayModeTestHelpers.SlotJson(itemId, 1), PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.RodItemId, 1));
         }
 
-        // 봄 가방: Carrot 3, Catnip 2, Radish 1, Hoe 1. 고른 칸이 없다.
+        // 봄 가방: Carrot 3, Catnip 2, Radish 1, FishingRod 1 (M11 S6: 출품할 수 없는 도구 칸. 호미 대신 낚싯대). 고른 칸이 없다.
         private static string SpringBag()
         {
             return PlayModeTestHelpers.InventoryJson(
@@ -486,7 +485,7 @@ namespace CatGames.CatVillage.Tests
                 PlayModeTestHelpers.SlotJson(CarrotItemId, CarrotCount),
                 PlayModeTestHelpers.SlotJson(CatnipItemId, 2),
                 PlayModeTestHelpers.SlotJson(RadishItemId, 1),
-                PlayModeTestHelpers.SlotJson(HoeItemId, 1));
+                PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.RodItemId, 1));
         }
 
         // [정지] 로 그 축제 날의 여는 분에 부스 앞에서 띄운다.

@@ -80,9 +80,8 @@ namespace CatGames.CatVillage.Tests
         private const int FirstRow = 0;
         private const int SecondRow = 1;
 
-        // 새 게임의 가방에 든 씨앗의 수와, 고른 칸이 없는 저장의 값.
+        // 새 게임의 가방에 든 씨앗의 수.
         private const int StarterSeedCount = 6;
-        private const int NoSelectedIndex = -1;
 
         // 타일 에셋의 이름. 빌더가 만든 에셋의 파일 이름과 같다.
         private const string WinterGrassTileName = "TILE_GrassWinter";
@@ -189,11 +188,11 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(StarterSeedCount, Bag.CountOf(CatnipSeedsItemId));
             Assert.AreEqual(StarterSeedCount, Bag.CountOf(CarrotSeedsItemId));
 
+            string bagBefore = Bag.CaptureState();
             Saver.SaveNow();
 
-            Assert.AreEqual(
-                PlayModeTestHelpers.StarterInventoryJson(NoSelectedIndex),
-                PlayModeTestHelpers.ReadSection(SaveDirectory, InventorySectionId));
+            // M11 S6: 쓰인 가방을 시험 도우미의 시작 가방 문자열(도구 둘이 든)과 견주지 않고, 저장 전의 가방과 견준다.
+            Assert.AreEqual(bagBefore, PlayModeTestHelpers.ReadSection(SaveDirectory, InventorySectionId));
         }
 
         [UnityTest]

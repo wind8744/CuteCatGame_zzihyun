@@ -26,7 +26,6 @@ namespace CatGames.CatVillage.Tests
     /// </summary>
     public sealed class AlmanacNoticeTests : SceneTestBase
     {
-        private const string HoeItemId = "Hoe";
         private const string CatnipItemId = "Catnip";
         private const string CarrotItemId = "Carrot";
         private const string PumpkinItemId = "Pumpkin";
@@ -54,7 +53,7 @@ namespace CatGames.CatVillage.Tests
         private const int ItemCellTotal = 33;
 
         private const int FirstExtraSlot = 4;
-        private const int HoeSlot = 0;
+        private const int FirstSlot = 0;
         private const int SomeCoins = 500;
         private const int BaseLevel = 0;
 
@@ -331,7 +330,8 @@ namespace CatGames.CatVillage.Tests
             Notice.Advance(Tick);
             Assert.IsFalse(Notice.IsVisible, "씨앗을 샀는데 알림이 떴다");
 
-            Services.Get<EventBus>().Publish(new HotbarSlotChanged(HoeSlot, HoeItemId, 1));
+            // M11 S6: 도감에 칸이 없는 도구는 호미 대신 낚싯대로 본다.
+            Services.Get<EventBus>().Publish(new HotbarSlotChanged(PlayModeTestHelpers.RodSlot, PlayModeTestHelpers.RodItemId, 1));
             Notice.Advance(Tick);
             Assert.IsFalse(Notice.IsVisible, "도구에 알림이 떴다");
 
@@ -788,7 +788,7 @@ namespace CatGames.CatVillage.Tests
             AlmanacController almanac = Object.FindAnyObjectByType<AlmanacController>();
             _hookFoundAlmanac = almanac != null;
             _knownBeforeHook = _hookFoundAlmanac && almanac.IsItemKnown(PumpkinItemId);
-            Services.Get<EventBus>().Publish(new HotbarSlotChanged(HoeSlot, PumpkinItemId, 1));
+            Services.Get<EventBus>().Publish(new HotbarSlotChanged(FirstSlot, PumpkinItemId, 1));
         }
 
         private void AdvanceOnce()

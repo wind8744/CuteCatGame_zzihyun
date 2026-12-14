@@ -23,7 +23,6 @@ namespace CatGames.CatVillage.Tests
         private const string FilePrefix = "m10d-s6-";
         private const string PngExtension = ".png";
         private const string FarmRegionId = "Farm";
-        private const string WateringCanItemId = "WateringCan";
         private const string CatnipSeedsItemId = "CatnipSeeds";
         private const float WorkBitMidSeconds = 0.07f;
         private const float StickCanvasHeight = 1080f;
@@ -286,10 +285,9 @@ namespace CatGames.CatVillage.Tests
             StandAt(_farmWorkStand);
             if (isWater)
             {
-                // 물은 심은 칸에만 준다: 먼저 씨앗을 심는다.
+                // 물은 심은 칸에만 준다: 먼저 씨앗을 심는다. 씨앗을 든 채로 물을 준다 (M11 S6: 물뿌리개를 고르지 않는다. 흙 상태가 물을 정한다).
                 SelectItem(CatnipSeedsItemId);
                 Assert.IsTrue(UseCell(_farmWorkSoil), "씨앗을 심지 못했다");
-                SelectItem(WateringCanItemId);
             }
 
             Assert.IsTrue(UseCell(_farmWorkSoil), (isWater ? "물을 주지" : "흙을 갈지") + " 못했다");

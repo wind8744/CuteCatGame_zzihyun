@@ -25,8 +25,6 @@ namespace CatGames.CatVillage.Tests
         private const string FromVillageSpawnId = "FromVillage";
         private const string FromFarmSpawnId = "FromFarm";
 
-        private const string HoeItemId = "Hoe";
-        private const string WateringCanItemId = "WateringCan";
         private const string CatnipSeedsItemId = "CatnipSeeds";
         private const string CarrotSeedsItemId = "CarrotSeeds";
         private const int ToolCount = 1;
@@ -171,11 +169,11 @@ namespace CatGames.CatVillage.Tests
         [UnityTest]
         public IEnumerator UseSpot_BagFull_ShowsBagFullAndKeepsSpot()
         {
-            // 시작 물품 네 칸 뒤가 전부 낚싯대라 빈 칸이 없다.
+            // 낚싯대 둘과 씨앗 둘 뒤가 전부 낚싯대라 빈 칸이 없다 (M11 S6: 앞 두 칸은 호미·물뿌리개 대신 낚싯대다).
             string bag = PlayModeTestHelpers.FullBagJson(
                 Inventory.NoSelection,
-                PlayModeTestHelpers.SlotJson(HoeItemId, ToolCount),
-                PlayModeTestHelpers.SlotJson(WateringCanItemId, ToolCount),
+                PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.RodItemId, ToolCount),
+                PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.RodItemId, ToolCount),
                 PlayModeTestHelpers.SlotJson(CatnipSeedsItemId, StarterSeedCount),
                 PlayModeTestHelpers.SlotJson(CarrotSeedsItemId, StarterSeedCount));
             yield return LoadWild(true, VillageRegionId, _besideSpotZero, SeededDay, SeededMinute, bag);
@@ -195,15 +193,16 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator UseSpot_HoeSelected_StillPicks()
+        public IEnumerator UseSpot_ToolSelected_StillPicks()
         {
+            // M11 S6: 호미 대신 낚싯대를 든다. 채집과 무관한 도구를 들었다는 것은 같다.
             yield return LoadBesideSpotZero();
-            SelectItem(HoeItemId);
+            SelectRod();
 
-            Assert.IsTrue(UseCell(_spotZero), "호미를 든 채 한 자리의 동작이 받아들여지지 않았다");
+            Assert.IsTrue(UseCell(_spotZero), "낚싯대를 든 채 한 자리의 동작이 받아들여지지 않았다");
 
             // 줍기는 무엇을 들었든 한다.
-            Assert.AreEqual(1, Bag.CountOf(PlayModeTestHelpers.DandelionItemId), "호미를 들었다고 줍지 않았다");
+            Assert.AreEqual(1, Bag.CountOf(PlayModeTestHelpers.DandelionItemId), "낚싯대를 들었다고 줍지 않았다");
             Assert.IsFalse(SpotRenderer(FirstSpot).gameObject.activeInHierarchy);
             Assert.AreEqual(_besideSpotZero, PlayerCell);
         }

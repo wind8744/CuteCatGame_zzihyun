@@ -22,7 +22,6 @@ namespace CatGames.CatVillage.Tests
         private const string FarmRegionId = "Farm";
         private const string VillageRegionId = "Village";
 
-        private const string HoeItemId = "Hoe";
         private const string CatnipItemId = "Catnip";
         private const string CarrotItemId = "Carrot";
 
@@ -169,11 +168,12 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(TwoDishes, Bag.CountOf(PlayModeTestHelpers.FishSkewerItemId), "고르지 않은 요리를 먹었다");
             AssertNotFed("아무것도 고르지 않은 탭 뒤");
 
-            SelectItem(HoeItemId);
+            // M11 S6: 호미 대신 낚싯대를 고른다. 요리가 아닌 도구를 든 탭이라는 것은 같다.
+            SelectRod();
             UseOwnCell();
 
-            Assert.AreEqual(TwoDishes, Bag.CountOf(PlayModeTestHelpers.FishSkewerItemId), "호미를 골랐는데 요리를 먹었다");
-            AssertNotFed("호미를 고른 탭 뒤");
+            Assert.AreEqual(TwoDishes, Bag.CountOf(PlayModeTestHelpers.FishSkewerItemId), "낚싯대를 골랐는데 요리를 먹었다");
+            AssertNotFed("낚싯대를 고른 탭 뒤");
         }
 
         [UnityTest]
@@ -425,12 +425,13 @@ namespace CatGames.CatVillage.Tests
         [UnityTest]
         public IEnumerator EatSelected_BeforeAnyDish_ReturnsFalse()
         {
+            // M11 S6: 호미 대신 낚싯대를 고른다. 먹을 수 없는 도구라는 것은 같다.
             yield return LoadInVillage(null);
-            SelectItem(HoeItemId);
+            SelectRod();
 
             Assert.IsFalse(Cooking.EatSelected(), "요리가 없는데 먹었다");
 
-            Assert.IsFalse(Cooking.CanEat(), "호미는 먹을 수 없다");
+            Assert.IsFalse(Cooking.CanEat(), "낚싯대는 먹을 수 없다");
             Assert.AreEqual(NoFedDay, Cooking.FedDay, "먹지 않았는데 먹은 날이 적혔다");
             Assert.IsFalse(Notice.IsVisible, "먹지 않았는데 안내가 떴다");
         }

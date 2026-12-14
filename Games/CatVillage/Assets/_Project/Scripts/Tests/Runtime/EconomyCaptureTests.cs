@@ -18,8 +18,6 @@ namespace CatGames.CatVillage.Tests
         private const string VillageRegionId = "Village";
         private const string StartSpawnId = "Start";
 
-        private const string HoeItemId = "Hoe";
-        private const string WateringCanItemId = "WateringCan";
         private const string CatnipSeedsItemId = "CatnipSeeds";
         private const string CarrotSeedsItemId = "CarrotSeeds";
         private const string PumpkinSeedsItemId = "PumpkinSeeds";
@@ -202,13 +200,14 @@ namespace CatGames.CatVillage.Tests
             yield return DismissSummary();
         }
 
-        // 빈 칸이 없는 가방 (아래 여덟 칸 뒤의 네 칸은 낚싯대다). Catnip 씨앗의 묶음도 가득 차서 하나도 더 들어가지 않는다. 고른 칸은 없다.
+        // 빈 칸이 없는 가방 (아래 여덟 칸 뒤의 네 칸도 낚싯대다). Catnip 씨앗의 묶음도 가득 차서 하나도 더 들어가지 않는다. 고른 칸은 없다.
+        // M11 S6: 앞 두 칸은 호미·물뿌리개 대신 낚싯대다 (가득 찬 가방의 채움).
         private static string CreateFullBagJson()
         {
             return PlayModeTestHelpers.FullBagJson(
                 NoSelectedIndex,
-                PlayModeTestHelpers.SlotJson(HoeItemId, StarterToolCount),
-                PlayModeTestHelpers.SlotJson(WateringCanItemId, StarterToolCount),
+                PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.RodItemId, StarterToolCount),
+                PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.RodItemId, StarterToolCount),
                 PlayModeTestHelpers.SlotJson(CatnipSeedsItemId, FullStack),
                 PlayModeTestHelpers.SlotJson(CarrotSeedsItemId, StarterSeedCount),
                 PlayModeTestHelpers.SlotJson(PumpkinSeedsItemId, StarterSeedCount),

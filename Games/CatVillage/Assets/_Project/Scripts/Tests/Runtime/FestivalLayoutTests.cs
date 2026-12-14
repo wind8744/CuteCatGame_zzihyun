@@ -110,8 +110,7 @@ namespace CatGames.CatVillage.Tests
         private const char FirstPrintableAscii = ' ';
         private const char LastPrintableAscii = '~';
 
-        // 봄 가방: Carrot 3, Catnip 2, Radish 1, Hoe 1. 봄 축제의 출품 목록에서 Carrot 은 칸 2 다.
-        private const string HoeItemId = "Hoe";
+        // 봄 가방: Carrot 3, Catnip 2, Radish 1, FishingRod 1 (M11 S6: 출품할 수 없는 도구 칸. 호미 대신 낚싯대). 봄 축제의 출품 목록에서 Carrot 은 칸 2 다.
         private const string CarrotItemId = "Carrot";
         private const string CatnipItemId = "Catnip";
         private const string RadishItemId = "Radish";
@@ -724,7 +723,7 @@ namespace CatGames.CatVillage.Tests
             yield return CloseFestival();
         }
 
-        // 봄 가방: Carrot 3, Catnip 2, Radish 1, Hoe 1. 고른 칸이 없다.
+        // 봄 가방: Carrot 3, Catnip 2, Radish 1, FishingRod 1 (M11 S6: 출품할 수 없는 도구 칸. 호미 대신 낚싯대). 고른 칸이 없다.
         private static string SpringBag()
         {
             return PlayModeTestHelpers.InventoryJson(
@@ -732,7 +731,7 @@ namespace CatGames.CatVillage.Tests
                 PlayModeTestHelpers.SlotJson(CarrotItemId, CarrotCount),
                 PlayModeTestHelpers.SlotJson(CatnipItemId, CatnipCount),
                 PlayModeTestHelpers.SlotJson(RadishItemId, 1),
-                PlayModeTestHelpers.SlotJson(HoeItemId, 1));
+                PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.RodItemId, 1));
         }
 
         private static string Text(int value)

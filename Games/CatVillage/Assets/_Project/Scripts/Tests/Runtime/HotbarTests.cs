@@ -45,18 +45,19 @@ namespace CatGames.CatVillage.Tests
         private const string CountName = "Count";
 
         // 새 게임의 가방: 칸 0 괭이, 1 물뿌리개, 2 캣닢 씨앗, 3 당근 씨앗, 4~7 빈 칸.
-        private const int HoeSlot = 0;
-        private const int WateringCanSlot = 1;
         private const int CatnipSeedsSlot = 2;
         private const int FirstEmptySlot = 4;
         private const int EmptySlot = 6;
+
+        // 선택을 옮겨 보는 두 칸. 빈 칸도 골라지므로 칸에 든 것과 무관하다 (M11 S6: 호미·물뿌리개 칸의 이름을 뺐다).
+        private const int FirstSlot = 0;
+        private const int SecondSlot = 1;
 
         // 고른 칸이 없을 때의 번호. 가방의 칸 번호보다 하나 작은 번호이기도 하다.
         private const int NoSelectedIndex = -1;
         private const int BelowRangeIndex = -1;
 
-        // 심는 저장의 수량: 도구 하나, 마지막 씨앗 하나, 나머지 씨앗 여섯. 빈 칸의 수량은 0 이다.
-        private const int ToolCount = 1;
+        // 심는 저장의 수량: 마지막 씨앗 하나, 나머지 씨앗 여섯. 빈 칸의 수량은 0 이다.
         private const int LastSeedCount = 1;
         private const int StarterSeedCount = 6;
         private const int NoCount = 0;
@@ -157,14 +158,14 @@ namespace CatGames.CatVillage.Tests
         public IEnumerator HotbarSlotTapped_OtherSlot_MovesSelection()
         {
             yield return LoadGameFrozen();
-            TapSlot(HoeSlot);
-            Assert.AreEqual(HoeSlot, Bag.SelectedIndex, "첫 탭이 칸을 고르지 않았다");
+            TapSlot(FirstSlot);
+            Assert.AreEqual(FirstSlot, Bag.SelectedIndex, "첫 탭이 칸을 고르지 않았다");
 
-            TapSlot(WateringCanSlot);
+            TapSlot(SecondSlot);
 
-            Assert.AreEqual(WateringCanSlot, Bag.SelectedIndex, "다른 칸을 탭해도 선택이 옮겨 가지 않았다");
-            AssertSelectionShown(WateringCanSlot);
-            AssertSelectionShownInHierarchy(WateringCanSlot);
+            Assert.AreEqual(SecondSlot, Bag.SelectedIndex, "다른 칸을 탭해도 선택이 옮겨 가지 않았다");
+            AssertSelectionShown(SecondSlot);
+            AssertSelectionShownInHierarchy(SecondSlot);
         }
 
         [UnityTest]
@@ -202,14 +203,14 @@ namespace CatGames.CatVillage.Tests
             var nearCell = new Vector2Int(NearCellX, NearCellY);
             var soilCell = new Vector2Int(SoilCellX, SoilCellY);
 
-            // 갈린 빈 흙 하나와, 캣닢 씨앗만 하나 남은 가방.
+            // 갈린 빈 흙 하나와, 캣닢 씨앗만 하나 남은 가방. 앞 두 칸은 비었다 (M11 S6: 호미·물뿌리개를 빼고 씨앗을 칸 2 에 둔다).
             string farm = PlayModeTestHelpers.FarmJson(
                 NothingHarvestedToday,
                 PlayModeTestHelpers.PlotJson(FarmRegionId, SoilCellX, SoilCellY, NoCropId, NoGrowthDays, NotWatered));
             string bag = PlayModeTestHelpers.InventoryJson(
                 NoSelectedIndex,
-                PlayModeTestHelpers.SlotJson(HoeItemId, ToolCount),
-                PlayModeTestHelpers.SlotJson(WateringCanItemId, ToolCount),
+                PlayModeTestHelpers.SlotJson(NoItemId, NoCount),
+                PlayModeTestHelpers.SlotJson(NoItemId, NoCount),
                 PlayModeTestHelpers.SlotJson(CatnipSeedsItemId, LastSeedCount),
                 PlayModeTestHelpers.SlotJson(CarrotSeedsItemId, StarterSeedCount),
                 PlayModeTestHelpers.SlotJson(PumpkinSeedsItemId, StarterSeedCount));

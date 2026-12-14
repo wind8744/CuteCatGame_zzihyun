@@ -15,7 +15,6 @@ namespace CatGames.CatVillage.Tests
     /// </summary>
     public sealed class FestivalWorldTests : SceneTestBase
     {
-        private const string HoeItemId = "Hoe";
         private const string SnowCatItemId = "SnowCat";
         private const string FishFlagItemId = "FishFlag";
         private const string TulipVaseItemId = "TulipVase";
@@ -244,7 +243,7 @@ namespace CatGames.CatVillage.Tests
         // 도구 하나. 고른 칸이 없다.
         private static string ToolBag()
         {
-            return PlayModeTestHelpers.InventoryJson(NoSelectedIndex, PlayModeTestHelpers.SlotJson(HoeItemId, 1));
+            return PlayModeTestHelpers.InventoryJson(NoSelectedIndex, PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.RodItemId, 1));
         }
 
         // 그 가구 하나가 든 칸 0 을 고른 가방.

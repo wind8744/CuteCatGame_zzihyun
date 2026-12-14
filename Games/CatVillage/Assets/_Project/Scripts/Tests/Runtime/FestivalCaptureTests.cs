@@ -19,7 +19,6 @@ namespace CatGames.CatVillage.Tests
     public sealed class FestivalCaptureTests : SceneTestBase
     {
         private const string OpenTileName = "TILE_FestivalBoothOpen";
-        private const string HoeItemId = "Hoe";
         private const string CarrotItemId = "Carrot";
         private const string CatnipItemId = "Catnip";
         private const string RadishItemId = "Radish";
@@ -183,7 +182,7 @@ namespace CatGames.CatVillage.Tests
                 NoSelectedIndex,
                 PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.PuddingItemId, 1),
                 PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.HotPotItemId, 1),
-                PlayModeTestHelpers.SlotJson(HoeItemId, 1));
+                PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.RodItemId, 1));
             yield return LoadFestivalAtBooth(
                 true,
                 PlayModeTestHelpers.WinterFairDay,
@@ -216,10 +215,10 @@ namespace CatGames.CatVillage.Tests
         // 도구 하나. 고른 칸이 없다.
         private static string ToolBag()
         {
-            return PlayModeTestHelpers.InventoryJson(NoSelectedIndex, PlayModeTestHelpers.SlotJson(HoeItemId, 1));
+            return PlayModeTestHelpers.InventoryJson(NoSelectedIndex, PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.RodItemId, 1));
         }
 
-        // 봄 가방: Carrot 3, Catnip 2, Radish 1, Hoe 1. 고른 칸이 없다.
+        // 봄 가방: Carrot 3, Catnip 2, Radish 1, FishingRod 1 (M11 S6: 출품할 수 없는 도구 칸. 호미 대신 낚싯대). 고른 칸이 없다.
         private static string SpringBag()
         {
             return PlayModeTestHelpers.InventoryJson(
@@ -227,7 +226,7 @@ namespace CatGames.CatVillage.Tests
                 PlayModeTestHelpers.SlotJson(CarrotItemId, CarrotCount),
                 PlayModeTestHelpers.SlotJson(CatnipItemId, CatnipCount),
                 PlayModeTestHelpers.SlotJson(RadishItemId, 1),
-                PlayModeTestHelpers.SlotJson(HoeItemId, 1));
+                PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.RodItemId, 1));
         }
 
         // 그 버튼의 지금 상태의 정지 색: 켜진 버튼은 normalColor, 꺼진 버튼은 disabledColor 에 배수를 곱한 것이다.

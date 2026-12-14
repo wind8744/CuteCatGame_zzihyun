@@ -21,8 +21,6 @@ namespace CatGames.CatVillage.Tests
         private const string FromVillageSpawnId = "FromVillage";
         private const string FarmSectionId = "farm";
 
-        private const string HoeItemId = "Hoe";
-        private const string WateringCanItemId = "WateringCan";
         private const string CatnipSeedsItemId = "CatnipSeeds";
         private const string CatnipItemId = "Catnip";
 
@@ -230,19 +228,19 @@ namespace CatGames.CatVillage.Tests
         {
             yield return LoadFarmFrozen(_besideSoil);
 
-            // 첫째 날: 갈고, 심고, 물을 준다.
-            SelectItem(HoeItemId);
+            // 첫째 날: 빈손으로 갈고, 씨앗을 골라 심고, 씨앗을 든 채 물을 준다.
+            // M11 S6: 호미·물뿌리개를 고르지 않는다. 흙 상태가 일을 정하므로 같은 세 일이 같은 순서로 일어난다.
+            Assert.AreEqual(Inventory.NoSelection, Bag.SelectedIndex, "전제: 빈손이다");
             Assert.IsTrue(UseCell(_soil), "갈기");
             SelectItem(CatnipSeedsItemId);
             Assert.IsTrue(UseCell(_soil), "심기");
-            SelectItem(WateringCanItemId);
             Assert.IsTrue(UseCell(_soil), "첫째 날의 물 주기");
             AssertPlot(PlotAt(FarmRegionId, _soil), CatnipCropId, 0, true);
 
             yield return SleepToSummary();
             yield return DismissSummary();
 
-            // 둘째 날: 강제 취침이라 집에서 깼다. 밭으로 돌아가 다시 물을 준다 (물뿌리개를 고른 채다).
+            // 둘째 날: 강제 취침이라 집에서 깼다. 밭으로 돌아가 다시 물을 준다 (씨앗을 고른 채다).
             yield return ReturnToSoil();
             Assert.IsTrue(UseCell(_soil), "둘째 날의 물 주기");
             AssertPlot(PlotAt(FarmRegionId, _soil), CatnipCropId, 1, true);

@@ -28,7 +28,6 @@ namespace CatGames.CatVillage.Tests
         private const string TomatoCropId = "Tomato";
         private const string NoCrop = "";
         private const string CarrotItemId = "Carrot";
-        private const string HoeItemId = "Hoe";
 
         // 타일 에셋의 이름. 빌더가 만든 에셋의 파일 이름과 같다.
         private const string TilledTileName = "TILE_SoilTilled";
@@ -318,7 +317,8 @@ namespace CatGames.CatVillage.Tests
             Assert.IsTrue(World.WarpTo(FarmRegionId, FromHomeSpawnId), "Farm 으로 옮기지 못했다");
             yield return null;
             StandAt(_besideSoils);
-            SelectItem(HoeItemId);
+
+            // M11 S6: 호미를 고르지 않는다. 다 자란 칸은 무엇을 들었든 수확이다.
 
             // 철 지난 다 자란 작물은 기한 없이 수확된다.
             Assert.IsTrue(UseCell(_firstSoil), "다 자란 칸의 동작");

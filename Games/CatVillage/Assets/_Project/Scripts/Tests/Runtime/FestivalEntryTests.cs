@@ -15,7 +15,6 @@ namespace CatGames.CatVillage.Tests
     /// </summary>
     public sealed class FestivalEntryTests : SceneTestBase
     {
-        private const string HoeItemId = "Hoe";
         private const string CarrotItemId = "Carrot";
         private const string CatnipItemId = "Catnip";
         private const string RadishItemId = "Radish";
@@ -186,7 +185,7 @@ namespace CatGames.CatVillage.Tests
                 PlayModeTestHelpers.SlotJson(CarrotItemId, CarrotCount),
                 PlayModeTestHelpers.SlotJson(CatnipItemId, CatnipCount),
                 PlayModeTestHelpers.SlotJson(RadishItemId, 1),
-                PlayModeTestHelpers.SlotJson(HoeItemId, 1));
+                PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.RodItemId, 1));
             yield return LoadOpenFair(PlayModeTestHelpers.SpringFairDay, bag, null);
             Assert.AreEqual(RadishSlot, Bag.SelectedIndex, "전제: Radish 의 칸을 골라 두었다");
             yield return OpenFestival();
@@ -450,10 +449,10 @@ namespace CatGames.CatVillage.Tests
         private static string BagOf(string itemId)
         {
             return PlayModeTestHelpers.InventoryJson(
-                NoSelectedIndex, PlayModeTestHelpers.SlotJson(itemId, 1), PlayModeTestHelpers.SlotJson(HoeItemId, 1));
+                NoSelectedIndex, PlayModeTestHelpers.SlotJson(itemId, 1), PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.RodItemId, 1));
         }
 
-        // 봄 가방: Carrot 3, Catnip 2, Radish 1, Hoe 1. 고른 칸이 없다.
+        // 봄 가방: Carrot 3, Catnip 2, Radish 1, FishingRod 1 (M11 S6: 출품할 수 없는 도구 칸. 호미 대신 낚싯대). 고른 칸이 없다.
         private static string SpringBag()
         {
             return PlayModeTestHelpers.InventoryJson(
@@ -461,7 +460,7 @@ namespace CatGames.CatVillage.Tests
                 PlayModeTestHelpers.SlotJson(CarrotItemId, CarrotCount),
                 PlayModeTestHelpers.SlotJson(CatnipItemId, CatnipCount),
                 PlayModeTestHelpers.SlotJson(RadishItemId, 1),
-                PlayModeTestHelpers.SlotJson(HoeItemId, 1));
+                PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.RodItemId, 1));
         }
 
         // [정지] 로 그 축제 날의 여는 분에 부스 앞에서 띄운다.

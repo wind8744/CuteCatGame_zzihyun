@@ -20,7 +20,6 @@ namespace CatGames.CatVillage.Tests
     {
         private const string ClaimLabel = "Claim";
         private const string ClaimedLabel = "Claimed";
-        private const string HoeItemId = "Hoe";
         private const string ResidentsSectionId = "residents";
         private const string TrophyWord = "Trophy";
         private const string CatnipItemId = "Catnip";
@@ -251,8 +250,8 @@ namespace CatGames.CatVillage.Tests
             AssertClaim(AlmanacClaimState.Owned, false, ClaimedLabel);
             yield return CloseAlmanac();
 
-            // 무엇을 골랐든 놓인 가구를 탭하면 거둔다.
-            SelectItem(HoeItemId);
+            // 무엇을 골랐든 놓인 가구를 탭하면 거둔다. M11 S6: 호미 대신 낚싯대를 고른다 (가구가 아닌 도구).
+            SelectRod();
             Assert.IsTrue(UseCell(_placeCell), "놓인 기념 가구의 동작이 거절됐다");
             yield return PlayModeTestHelpers.WaitUntil(() => Decor.PieceCount == 0, "기념 가구를 거둠");
 

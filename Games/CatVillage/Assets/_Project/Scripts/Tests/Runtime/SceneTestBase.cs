@@ -1641,21 +1641,46 @@ namespace CatGames.CatVillage.Tests
         /// <summary>그 아이템이 든 첫 칸이 골라져 있게 한다 (이미 골라져 있으면 그대로). 그 아이템이 없으면 실패한다.</summary>
         protected void SelectItem(string itemId)
         {
+            int index = SlotOf(itemId);
+            if (Bag.SelectedIndex != index)
+            {
+                TapSlot(index);
+            }
+
+            Assert.AreEqual(index, Bag.SelectedIndex, "칸이 골라지지 않았다: " + itemId);
+        }
+
+        /// <summary>
+        /// 그 아이템이 든 첫 칸의 번호. 없으면 실패한다.
+        /// 새 게임 가방의 칸 번호를 상수로 두지 않으려고 쓴다 (M11 S6: 가방의 모양이 도구에 기대지 않게).
+        /// </summary>
+        protected int SlotOf(string itemId)
+        {
             for (int i = 0; i < Bag.SlotCount; i++)
             {
                 if (Bag.GetItemId(i) == itemId)
                 {
-                    if (Bag.SelectedIndex != i)
-                    {
-                        TapSlot(i);
-                    }
-
-                    Assert.AreEqual(i, Bag.SelectedIndex, "칸이 골라지지 않았다: " + itemId);
-                    return;
+                    return i;
                 }
             }
 
             Assert.Fail("가방에 아이템이 없다: " + itemId);
+            return Inventory.NoSelection;
+        }
+
+        /// <summary>번호가 가장 낮은 빈 칸 (새로 얻은 것이 드는 칸). 빈 칸이 없으면 실패한다.</summary>
+        protected int LowestEmptySlot()
+        {
+            for (int i = 0; i < Bag.SlotCount; i++)
+            {
+                if (Bag.GetCount(i) == 0)
+                {
+                    return i;
+                }
+            }
+
+            Assert.Fail("가방에 빈 칸이 없다");
+            return Inventory.NoSelection;
         }
 
         /// <summary>그 칸의 밭 기록 (떠 있지 않은 지역도 찾는다). 없으면 실패한다.</summary>

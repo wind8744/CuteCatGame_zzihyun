@@ -297,16 +297,25 @@ namespace CatGames.CatVillage.Tests
         [UnityTest]
         public IEnumerator Craft_FromSelectedIngredientSlot_NextActDoesNotPlace()
         {
-            yield return LoadCraft(false, _tableFront, TankBag(MinnowNeeded, CarpNeeded));
+            // M11 S6: 재료를 가방의 앞 칸에 둔다. 도구 두 칸이 빠진 시작 가방에서는 앞의 빈 칸이 고른 칸보다 낮아,
+            // "비운 고른 칸이 번호가 가장 낮은 빈 칸이다"라는 이 시험의 전제를 도구 없이 세우려는 것이다.
+            yield return LoadCraft(
+                false,
+                _tableFront,
+                PlayModeTestHelpers.InventoryJson(
+                    Inventory.NoSelection,
+                    PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.MinnowItemId, MinnowNeeded),
+                    PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.CarpItemId, CarpNeeded)));
             Time.timeScale = FastTimeScale;
             SelectItem(PlayModeTestHelpers.MinnowItemId);
+            int selectedSlot = Bag.SelectedIndex;
             yield return OpenCraft();
 
             ClickOrder(FishTankRow);
 
             // 고른 재료 칸이 비고 그 칸(번호가 가장 낮은 빈 칸)에 가구가 들어왔다. 선택은 풀려 있다.
-            Assert.AreEqual(PlayModeTestHelpers.FishTankItemId, Bag.GetItemId(FirstExtraSlot), "전제: 가구가 골라져 있던 칸에 들어왔다");
-            Assert.AreEqual(1, Bag.GetCount(FirstExtraSlot));
+            Assert.AreEqual(PlayModeTestHelpers.FishTankItemId, Bag.GetItemId(selectedSlot), "전제: 가구가 골라져 있던 칸에 들어왔다");
+            Assert.AreEqual(1, Bag.GetCount(selectedSlot));
             Assert.AreEqual(Inventory.NoSelection, Bag.SelectedIndex, "만든 뒤에 선택이 풀리지 않았다");
             yield return CloseFurniture();
 

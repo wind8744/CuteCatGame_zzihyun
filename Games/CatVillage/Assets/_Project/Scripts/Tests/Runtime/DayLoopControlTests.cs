@@ -26,8 +26,6 @@ namespace CatGames.CatVillage.Tests
         private const string CardsPath = "Content/Window";
         private const string PictureName = "Picture";
         private const string MapPicturePrefix = "SPR_Map_";
-        private const string HoeItemId = "Hoe";
-        private const string WateringCanItemId = "WateringCan";
         private const string CatnipSeedsItemId = "CatnipSeeds";
 
         // 씨앗은 가방의 셋째 칸에 들어간다 (호미, 물뿌리개 다음).
@@ -85,8 +83,11 @@ namespace CatGames.CatVillage.Tests
         public IEnumerator OneDay_WithStickAndActionButton_WithinTimeAndPresses()
         {
             float started = Time.realtimeSinceStartup;
+            // M11 S6: 앞 두 칸은 호미·물뿌리개 대신 낚싯대다. 산 씨앗이 칸 2 에 들게 하는 채움일 뿐이라 누름 수가 같다.
             string bag = PlayModeTestHelpers.InventoryJson(
-                NoSelection, PlayModeTestHelpers.SlotJson(HoeItemId, 1), PlayModeTestHelpers.SlotJson(WateringCanItemId, 1));
+                NoSelection,
+                PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.RodItemId, 1),
+                PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.RodItemId, 1));
             PlayModeTestHelpers.WriteSave(
                 SaveDirectory, Now,
                 "clock", PlayModeTestHelpers.ClockJson(StartDay, StartMinute),

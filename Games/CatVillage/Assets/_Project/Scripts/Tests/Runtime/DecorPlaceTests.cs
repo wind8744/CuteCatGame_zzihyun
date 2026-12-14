@@ -21,7 +21,6 @@ namespace CatGames.CatVillage.Tests
         private const string FromHomeSpawnId = "FromHome";
         private const string FromFarmSpawnId = "FromFarm";
 
-        private const string HoeItemId = "Hoe";
         private const string CatnipItemId = "Catnip";
         private const string RugTileName = "TILE_FurnitureRug";
 
@@ -35,7 +34,6 @@ namespace CatGames.CatVillage.Tests
         private const string EarnedPillowsAndTanksLine = "Earned: 238";
 
         // 새 게임의 가방: 칸 0 호미, 1 물뿌리개, 2·3 씨앗, 4~10 빈 칸, 11 낚싯대. 심는 것은 칸 4 부터 든다.
-        private const int HoeSlot = 0;
         private const int FirstExtraSlot = 4;
 
         // 집의 처음 단계.
@@ -179,16 +177,18 @@ namespace CatGames.CatVillage.Tests
             yield return LoadHomeWith(
                 true, _center, PlayModeTestHelpers.StarterBagJson(), Piece(PlayModeTestHelpers.TableItemId, _rightOfCenter));
             AssertPiece(_rightOfCenter, PlayModeTestHelpers.TableItemId);
-            SelectItem(HoeItemId);
+
+            // M11 S6: 호미 대신 낚싯대를 든다. 가구가 아닌 도구를 든 채라는 것은 같다.
+            SelectRod();
 
             Assert.IsTrue(UseCell(_rightOfCenter), "놓인 가구의 동작이 거절됐다");
 
-            // 무엇을 골랐든 거둔다. 고른 칸에 호미가 들어 있으므로 선택은 그대로다.
+            // 무엇을 골랐든 거둔다. 고른 칸에 낚싯대가 들어 있으므로 선택은 그대로다.
             AssertNoPiece(_rightOfCenter);
             Assert.AreEqual(0, Decor.PieceCount, "조각의 수");
             Assert.AreEqual(1, Bag.CountOf(PlayModeTestHelpers.TableItemId), "거둔 가구가 가방에 들지 않았다");
-            Assert.AreEqual(HoeSlot, Bag.SelectedIndex, "거뒀더니 선택이 바뀌었다");
-            Assert.AreEqual(HoeItemId, Bag.SelectedItem.Id, "고른 것이 호미가 아니다");
+            Assert.AreEqual(PlayModeTestHelpers.RodSlot, Bag.SelectedIndex, "거뒀더니 선택이 바뀌었다");
+            Assert.AreEqual(PlayModeTestHelpers.RodItemId, Bag.SelectedItem.Id, "고른 것이 낚싯대가 아니다");
             Assert.IsFalse(Notice.IsVisible, "거두기에는 안내가 없다");
         }
 
@@ -355,7 +355,9 @@ namespace CatGames.CatVillage.Tests
                 true, _center, PlayModeTestHelpers.StarterBagJson(), Piece(PlayModeTestHelpers.RugItemId, _center));
             Assert.AreEqual(_center, PlayerCell, "전제: 고양이가 깔개 위에 있다 (밟는 가구의 칸은 문에서 닿는다)");
             Assert.AreEqual(0, DecorWarningCount, "전제: 깔개 위의 고양이는 옮겨지지 않는다");
-            SelectItem(HoeItemId);
+
+            // M11 S6: 호미 대신 낚싯대를 든다 (가구가 아닌 도구).
+            SelectRod();
 
             // M10d S4b (G2): 가구 거두기는 앞 칸만이다. 깔개 위에 선 채로는 거두지 않고, 비켜서서 그 칸을 보고 누르면 거둔다.
             for (int i = 0; i < _fourDirections.Length; i++)
@@ -522,8 +524,10 @@ namespace CatGames.CatVillage.Tests
 
             // 고른 것이 없거나 도구면 조각이 있는 칸만 참이다 (거두기).
             AssertCanUse("고른 것 없음", true, false, open);
-            SelectItem(HoeItemId);
-            AssertCanUse("호미", true, false, open);
+
+            // M11 S6: 도구는 호미 대신 낚싯대로 본다.
+            SelectRod();
+            AssertCanUse("낚싯대", true, false, open);
 
             // 가구를 고르면 열린 바닥도 참이다 (놓기의 시도). 비워 두는 칸, 벽, 시설, 자기 칸은 여전히 거짓이다.
             SelectItem(PlayModeTestHelpers.ChairItemId);
@@ -742,8 +746,12 @@ namespace CatGames.CatVillage.Tests
         [UnityTest]
         public IEnumerator UsePiece_AfterPlacingLastOne_PicksUpAndClearsEmptySelection()
         {
+            // M11 S6: 앞 네 칸이 찬 가방이다 (도구 두 칸 대신 낚싯대). 고른 칸이 번호가 가장 낮은 빈 칸이라는 전제를 도구 없이 세운다.
             yield return LoadHomeWith(
-                true, _center, ChairBag(1), Piece(PlayModeTestHelpers.TableItemId, _rightOfCenter));
+                true,
+                _center,
+                PlayModeTestHelpers.PackedBagJson(PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.ChairItemId, 1)),
+                Piece(PlayModeTestHelpers.TableItemId, _rightOfCenter));
             SelectItem(PlayModeTestHelpers.ChairItemId);
             Assert.IsTrue(UseCell(_leftOfCenter), "마지막 하나를 놓는 동작이 거절됐다");
             AssertPiece(_leftOfCenter, PlayModeTestHelpers.ChairItemId);
@@ -782,7 +790,9 @@ namespace CatGames.CatVillage.Tests
                     PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.ChairItemId, ShippedChairs),
                     PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.CatnipPillowItemId, 1),
                     PlayModeTestHelpers.SlotJson(CatnipItemId, ShippedCatnip)));
-            SelectItem(HoeItemId);
+
+            // M11 S6: 호미 대신 낚싯대를 고른다 (가구가 아닌 도구).
+            SelectRod();
 
             RequestShip();
 
@@ -795,7 +805,7 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(ShippedThreeText, Notice.Text);
 
             // 같은 동작의 두 번째: 가구만 남은 가방에서 아무것도 고르지 않으면 옮길 것이 없다.
-            TapSlot(HoeSlot);
+            TapSlot(PlayModeTestHelpers.RodSlot);
             Assert.AreEqual(Inventory.NoSelection, Bag.SelectedIndex, "전제: 선택을 풀었다");
             string[] bag = SnapshotBag();
 
