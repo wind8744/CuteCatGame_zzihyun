@@ -82,7 +82,7 @@ namespace CatGames.CatVillage.Editor.Tests
         private const int CheapPrizeCost = 8;
         private const int DearPrizeCost = 16;
 
-        private const int ItemCount = 58;
+        private const int ItemCount = 56;
         private const int FurnitureCount = 24;
         private const int FestivalCount = 8;
         private const int FirstFestivalFurnitureIndex = 16;

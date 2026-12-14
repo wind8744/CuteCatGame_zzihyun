@@ -31,7 +31,7 @@ namespace CatGames.CatVillage.Tests
         private const int StarterSeedCount = 6;
 
         // 새 게임의 가방에서 첫 빈 칸 (첫 채집물이 들어오는 칸).
-        private const int FirstEmptySlot = 4;
+        private const int FirstEmptySlot = 2;
 
         // 씬의 채집물 그림의 수 (Foraging/Spot0 ~ Spot3) 와 채집 자리의 수 (Village 넷, Farm 넷).
         private const int SpotRendererCount = 4;
@@ -494,7 +494,10 @@ namespace CatGames.CatVillage.Tests
         {
             Assert.AreEqual(0, Bag.CountOf(PlayModeTestHelpers.DandelionItemId), "가방에 Dandelion 이 있다");
             Assert.AreEqual(0, Bag.CountOf(PlayModeTestHelpers.CloverItemId), "가방에 Clover 가 있다");
-            Assert.AreEqual(string.Empty, Bag.GetItemId(FirstEmptySlot), "첫 빈 칸에 무엇이 들어왔다");
+            Assert.AreEqual(0, Bag.CountOf(PlayModeTestHelpers.BerryItemId), "가방에 Berry 가 있다");
+            Assert.AreEqual(0, Bag.CountOf(PlayModeTestHelpers.AcornItemId), "가방에 Acorn 이 있다");
+            Assert.AreEqual(0, Bag.CountOf(PlayModeTestHelpers.MushroomItemId), "가방에 Mushroom 이 있다");
+            Assert.AreEqual(0, Bag.CountOf(PlayModeTestHelpers.PineconeItemId), "가방에 Pinecone 이 있다");
             Assert.AreEqual(0, Forage.ForagedToday);
         }
 

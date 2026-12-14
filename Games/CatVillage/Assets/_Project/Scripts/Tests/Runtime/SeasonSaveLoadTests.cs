@@ -131,8 +131,9 @@ namespace CatGames.CatVillage.Tests
         [UnityTest]
         public IEnumerator Relaunch_GoldenM3Sections_LoadsAsSpringAndKeepsPumpkin()
         {
+            // 골든의 가방에는 괭이와 물뿌리개가 있다. 그 아이템이 있던 때의 버전(2)으로 심는다 (M11 S7).
             FreezeTime();
-            PlayModeTestHelpers.WriteSave(
+            PlayModeTestHelpers.WriteSaveWithToolBag(
                 SaveDirectory,
                 Now,
                 ClockSectionId,

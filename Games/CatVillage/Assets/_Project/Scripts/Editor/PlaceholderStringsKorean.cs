@@ -233,8 +233,6 @@ namespace CatGames.CatVillage.Editor
             ("dialogue.Kkami.gift.0", "...고마워. 뭐, 그럭저럭."),
             ("dialogue.Kkami.gift.1", "ㅇㅇ. 꽤 괜찮네."),
             ("dialogue.Kkami.gift.2", "이거... 어, 어떻게 알았어?"),
-            ("name.item.Hoe", "괭이"),
-            ("name.item.WateringCan", "물뿌리개"),
             ("name.item.FishingRod", "낚싯대"),
             ("name.item.CatnipSeeds", "캣닙 씨앗"),
             ("name.item.CarrotSeeds", "당근 씨앗"),

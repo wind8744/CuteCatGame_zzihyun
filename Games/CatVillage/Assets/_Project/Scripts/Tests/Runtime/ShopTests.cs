@@ -57,8 +57,8 @@ namespace CatGames.CatVillage.Tests
         private const string CatnipSeedsPriceText = "10";
         private const string CarrotSeedsPriceText = "20";
 
-        // 새 게임의 가방: 칸 0 호미, 1 물뿌리개, 2~3 씨앗, 4~7 빈 칸. 도구는 하나씩, 씨앗은 여섯 개씩이다.
-        private const int CarrotSeedsSlot = 3;
+        // 새 게임의 가방 (M11 S7: 괭이와 물뿌리개가 없다): 칸 0~1 씨앗 (Catnip, Carrot), 2~10 빈 칸, 11 낚싯대. 도구는 하나씩, 씨앗은 여섯 개씩이다.
+        private const int CarrotSeedsSlot = 1;
         private const int StarterToolCount = 1;
         private const int StarterSeedCount = 6;
         private const string StarterSeedCountText = "6";

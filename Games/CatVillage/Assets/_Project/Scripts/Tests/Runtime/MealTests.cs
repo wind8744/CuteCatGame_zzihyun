@@ -25,7 +25,7 @@ namespace CatGames.CatVillage.Tests
         private const string CatnipItemId = "Catnip";
         private const string CarrotItemId = "Carrot";
 
-        // 새 게임의 가방에서 시작 물품 다음의 첫 칸.
+        // StarterBagJson 으로 심은 가방에서 요리가 놓이는 칸 (빈 칸 둘과 씨앗 둘의 뒤. 괭이와 물뿌리개가 있던 저장을 읽은 모양이다).
         private const int FirstExtraSlot = 4;
 
         // 가방에 넣어 두는 요리의 수.

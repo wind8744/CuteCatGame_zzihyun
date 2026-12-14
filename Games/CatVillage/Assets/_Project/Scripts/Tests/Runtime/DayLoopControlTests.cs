@@ -28,7 +28,7 @@ namespace CatGames.CatVillage.Tests
         private const string MapPicturePrefix = "SPR_Map_";
         private const string CatnipSeedsItemId = "CatnipSeeds";
 
-        // 씨앗은 가방의 셋째 칸에 들어간다 (호미, 물뿌리개 다음).
+        // 이 시험이 심는 가방은 앞 두 칸이 차 있어 (낚싯대 둘) 산 씨앗이 셋째 칸에 들어간다.
         private const int SeedSlotIndex = 2;
         private const int NoSelection = -1;
 

@@ -13,8 +13,6 @@ MonoBehaviour:
   m_Name: SO_ItemCatalog_Main
   m_EditorClassIdentifier: CatGames.CatVillage::CatGames.CatVillage.Data.ItemCatalog
   _items:
-  - {fileID: 11400000, guid: bdfde76b4a56a44a3aad533ec89d2c43, type: 2}
-  - {fileID: 11400000, guid: c5716b4f314a5448eac08c286cd89106, type: 2}
   - {fileID: 11400000, guid: e1d47530004024830ad5da0eb1e299c1, type: 2}
   - {fileID: 11400000, guid: 8a012c3ae63bc4c3b9381c9f3f523213, type: 2}
   - {fileID: 11400000, guid: 25db93e06086a4296a05e67de9bf443d, type: 2}

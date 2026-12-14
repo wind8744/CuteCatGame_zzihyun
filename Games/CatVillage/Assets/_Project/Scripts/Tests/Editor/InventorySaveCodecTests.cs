@@ -10,7 +10,9 @@ namespace CatGames.CatVillage.Editor.Tests
 {
     /// <summary>
     /// 가방 모델과 "inventory" 섹션 DTO 사이의 변환과 복원 검증을 Unity 오브젝트 없이 확인한다.
-    /// 최대 묶음은 가짜 규칙이 답한다: 도구는 1, 씨앗과 수확물은 99, 그 밖은 모르는 아이템(0)이다.
+    /// 최대 묶음은 가짜 규칙이 답한다: 낚싯대는 1, 씨앗과 수확물은 99, 그 밖은 모르는 아이템(0)이다 (지금의 카탈로그처럼 괭이와 물뿌리개를 모른다).
+    /// M11 S7: 버전 2 까지의 저장은 괭이와 물뿌리개의 칸만 비워 읽는다. 옛 골든의 글자는 고치지 않고, 그것을 읽은 결과의 단언만 바꿨다.
+    /// 옮김을 뺀 변이를 잡으려고 그 두 도구를 아직 아는 가짜 규칙(GetMaxStackWithFarmTools)으로도 읽어 본다.
     /// </summary>
     public sealed class InventorySaveCodecTests
     {
@@ -44,6 +46,40 @@ namespace CatGames.CatVillage.Editor.Tests
             + "{\"_itemId\":\"FishingRod\",\"_count\":1}"
             + "],\"_selectedIndex\":-1}";
 
+        // 버전 3 의 새 게임 가방: 열두 칸, 씨앗 두 가지, 빈 칸 아홉, 끝 칸에 낚싯대, 고른 칸 없음. 한 번 통과한 뒤에는 고치지 않는다.
+        private const string InventoryGoldenV3 =
+            "{\"_slots\":["
+            + "{\"_itemId\":\"CatnipSeeds\",\"_count\":6},"
+            + "{\"_itemId\":\"CarrotSeeds\",\"_count\":6},"
+            + "{\"_itemId\":\"\",\"_count\":0},"
+            + "{\"_itemId\":\"\",\"_count\":0},"
+            + "{\"_itemId\":\"\",\"_count\":0},"
+            + "{\"_itemId\":\"\",\"_count\":0},"
+            + "{\"_itemId\":\"\",\"_count\":0},"
+            + "{\"_itemId\":\"\",\"_count\":0},"
+            + "{\"_itemId\":\"\",\"_count\":0},"
+            + "{\"_itemId\":\"\",\"_count\":0},"
+            + "{\"_itemId\":\"\",\"_count\":0},"
+            + "{\"_itemId\":\"FishingRod\",\"_count\":1}"
+            + "],\"_selectedIndex\":-1}";
+
+        // 버전 2 의 골든을 읽은 가방을 다시 쓴 글자 (버전 3): 괭이와 물뿌리개의 두 칸만 비고 나머지 칸의 자리와 수, 고른 칸이 그대로다.
+        private const string GoldenV2AsV3 =
+            "{\"_slots\":["
+            + "{\"_itemId\":\"\",\"_count\":0},"
+            + "{\"_itemId\":\"\",\"_count\":0},"
+            + "{\"_itemId\":\"CatnipSeeds\",\"_count\":6},"
+            + "{\"_itemId\":\"CarrotSeeds\",\"_count\":6},"
+            + "{\"_itemId\":\"\",\"_count\":0},"
+            + "{\"_itemId\":\"\",\"_count\":0},"
+            + "{\"_itemId\":\"\",\"_count\":0},"
+            + "{\"_itemId\":\"\",\"_count\":0},"
+            + "{\"_itemId\":\"\",\"_count\":0},"
+            + "{\"_itemId\":\"\",\"_count\":0},"
+            + "{\"_itemId\":\"\",\"_count\":0},"
+            + "{\"_itemId\":\"FishingRod\",\"_count\":1}"
+            + "],\"_selectedIndex\":-1}";
+
         // 칸 목록의 타입이 어긋난 섹션. JsonUtility 는 던지지 않고 빈 목록으로 읽는다.
         private const string WrongTypedSlotsJson = "{\"_slots\":3}";
         private const string EmptyObjectJson = "{}";
@@ -58,6 +94,11 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string PumpkinId = "Pumpkin";
         private const string UnknownItemId = "Ghost";
         private const string SeedsSuffix = "Seeds";
+
+        // 섹션의 버전. 1 은 여덟 칸, 2 는 열두 칸과 낚싯대, 3 은 괭이와 물뿌리개가 없다.
+        private const int VersionOne = 1;
+        private const int VersionTwo = 2;
+        private const int CurrentVersion = 3;
 
         private const int ToolMaxStack = 1;
         private const int StackMaxStack = 99;
@@ -95,17 +136,19 @@ namespace CatGames.CatVillage.Editor.Tests
             Assert.AreEqual(InventoryGoldenV1, json);
         }
 
-        [Test]
-        public void Restore_GoldenV1_RebuildsBag()
+        [TestCase(false)]
+        [TestCase(true)]
+        public void Restore_GoldenV1_ClearsOnlyToolSlotsAndKeepsRest(bool catalogKnowsFarmTools)
         {
             var bag = new Inventory(BagSlotCount);
 
             int adjusted = InventorySaveCodec.Restore(
-                JsonUtility.FromJson<InventorySaveData>(InventoryGoldenV1), bag, GetMaxStack);
+                JsonUtility.FromJson<InventorySaveData>(InventoryGoldenV1), bag, MaxStackRule(catalogKnowsFarmTools), VersionOne);
 
+            // 괭이와 물뿌리개의 칸만 빈다. 고친 것으로 세지 않고, 다른 칸을 당기지 않고, 고른 칸(물뿌리개가 있던 칸 1)도 그대로다.
             Assert.AreEqual(0, adjusted);
-            AssertSlot(bag, 0, HoeId, 1);
-            AssertSlot(bag, 1, WateringCanId, 1);
+            AssertSlot(bag, 0, string.Empty, 0);
+            AssertSlot(bag, 1, string.Empty, 0);
             AssertSlot(bag, 2, CatnipSeedsId, 5);
             AssertSlot(bag, 3, CarrotSeedsId, 6);
             AssertSlot(bag, 4, PumpkinSeedsId, 6);
@@ -120,13 +163,13 @@ namespace CatGames.CatVillage.Editor.Tests
             var bag = new Inventory(TwelveSlotCount);
 
             int adjusted = InventorySaveCodec.Restore(
-                JsonUtility.FromJson<InventorySaveData>(InventoryGoldenV1), bag, GetMaxStack);
+                JsonUtility.FromJson<InventorySaveData>(InventoryGoldenV1), bag, GetMaxStack, VersionOne);
 
-            // 저장에 없는 뒤 네 칸은 건드리지 않는다. 고친 것으로 세지도 않는다.
+            // 저장에 없는 뒤 네 칸은 건드리지 않는다. 고친 것으로 세지도 않는다. 앞 두 칸(괭이, 물뿌리개)은 빈다.
             Assert.AreEqual(0, adjusted);
             Assert.AreEqual(TwelveSlotCount, bag.SlotCount);
-            AssertSlot(bag, 0, HoeId, 1);
-            AssertSlot(bag, 1, WateringCanId, 1);
+            AssertSlot(bag, 0, string.Empty, 0);
+            AssertSlot(bag, 1, string.Empty, 0);
             AssertSlot(bag, 2, CatnipSeedsId, 5);
             AssertSlot(bag, 3, CarrotSeedsId, 6);
             AssertSlot(bag, 4, PumpkinSeedsId, 6);
@@ -150,17 +193,18 @@ namespace CatGames.CatVillage.Editor.Tests
             Assert.AreEqual(InventoryGoldenV2, json);
         }
 
-        [Test]
-        public void Restore_GoldenV2Text_RestoresRodInLastSlot()
+        [TestCase(false)]
+        [TestCase(true)]
+        public void Restore_GoldenV2Text_ClearsOnlyToolSlotsAndKeepsRodInLastSlot(bool catalogKnowsFarmTools)
         {
             var bag = new Inventory(TwelveSlotCount);
 
             int adjusted = InventorySaveCodec.Restore(
-                JsonUtility.FromJson<InventorySaveData>(InventoryGoldenV2), bag, GetMaxStack);
+                JsonUtility.FromJson<InventorySaveData>(InventoryGoldenV2), bag, MaxStackRule(catalogKnowsFarmTools), VersionTwo);
 
             Assert.AreEqual(0, adjusted);
-            AssertSlot(bag, 0, HoeId, 1);
-            AssertSlot(bag, 1, WateringCanId, 1);
+            AssertSlot(bag, 0, string.Empty, 0);
+            AssertSlot(bag, 1, string.Empty, 0);
             AssertSlot(bag, 2, CatnipSeedsId, 6);
             AssertSlot(bag, 3, CarrotSeedsId, 6);
             for (int i = 4; i < RodSlot; i++)
@@ -173,12 +217,141 @@ namespace CatGames.CatVillage.Editor.Tests
         }
 
         [Test]
+        public void Capture_NewGameBag_WritesGoldenV3Text()
+        {
+            var bag = new Inventory(TwelveSlotCount);
+            bag.SetSlot(0, CatnipSeedsId, 6);
+            bag.SetSlot(1, CarrotSeedsId, 6);
+            bag.SetSlot(RodSlot, RodId, 1);
+
+            string json = JsonUtility.ToJson(InventorySaveCodec.Capture(bag));
+
+            Assert.AreEqual(InventoryGoldenV3, json);
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void RestoreThenCapture_GoldenV2_WritesV3TextThatReadsBackTheSame(bool catalogKnowsFarmTools)
+        {
+            Func<string, int> maxStackOf = MaxStackRule(catalogKnowsFarmTools);
+            var migrated = new Inventory(TwelveSlotCount);
+            InventorySaveCodec.Restore(JsonUtility.FromJson<InventorySaveData>(InventoryGoldenV2), migrated, maxStackOf, VersionTwo);
+
+            string written = JsonUtility.ToJson(InventorySaveCodec.Capture(migrated));
+
+            // 버전 2 를 읽어 버전 3 으로 쓴 글자: 두 칸만 비었다.
+            Assert.AreEqual(GoldenV2AsV3, written);
+
+            // 그것을 버전 3 으로 다시 읽고 다시 써도 같다 (왕복). 고친 곳이 없다.
+            var reread = new Inventory(TwelveSlotCount);
+            int adjusted = InventorySaveCodec.Restore(
+                JsonUtility.FromJson<InventorySaveData>(written), reread, GetMaxStack, CurrentVersion);
+            Assert.AreEqual(0, adjusted);
+            Assert.AreEqual(written, JsonUtility.ToJson(InventorySaveCodec.Capture(reread)));
+        }
+
+        [TestCase(VersionOne, false)]
+        [TestCase(VersionOne, true)]
+        [TestCase(VersionTwo, false)]
+        [TestCase(VersionTwo, true)]
+        public void Restore_OldVersionToolsAnywhere_ClearsThoseSlotsOnly(int version, bool catalogKnowsFarmTools)
+        {
+            // 도구를 옮겨 둔 가방: 괭이가 칸 5, 물뿌리개가 칸 9 에 있고 고른 칸이 괭이의 칸이다. 나머지는 흩어진 묶음들이다.
+            InventorySlotSaveData[] slots = CreateEmptySlots(TwelveSlotCount);
+            slots[0] = CreateSlot(CarrotId, 40);
+            slots[2] = CreateSlot(CatnipSeedsId, 5);
+            slots[5] = CreateSlot(HoeId, 1);
+            slots[6] = CreateSlot(CarrotId, 99);
+            slots[9] = CreateSlot(WateringCanId, 1);
+            slots[10] = CreateSlot(PumpkinId, 7);
+            slots[RodSlot] = CreateSlot(RodId, 1);
+            var bag = new Inventory(TwelveSlotCount);
+
+            int adjusted = InventorySaveCodec.Restore(CreateData(5, slots), bag, MaxStackRule(catalogKnowsFarmTools), version);
+
+            Assert.AreEqual(0, adjusted, "없앤 도구의 칸을 비우는 것은 고친 것으로 세지 않는다");
+            AssertSlot(bag, 0, CarrotId, 40);
+            AssertSlot(bag, 1, string.Empty, 0);
+            AssertSlot(bag, 2, CatnipSeedsId, 5);
+            AssertSlot(bag, 3, string.Empty, 0);
+            AssertSlot(bag, 4, string.Empty, 0);
+            AssertSlot(bag, 5, string.Empty, 0);
+            AssertSlot(bag, 6, CarrotId, 99);
+            AssertSlot(bag, 7, string.Empty, 0);
+            AssertSlot(bag, 8, string.Empty, 0);
+            AssertSlot(bag, 9, string.Empty, 0);
+            AssertSlot(bag, 10, PumpkinId, 7);
+            AssertSlot(bag, RodSlot, RodId, 1);
+            Assert.AreEqual(5, bag.SelectedIndex, "고른 칸의 번호는 그 칸이 비어도 그대로다");
+            Assert.AreEqual(0, bag.CountOf(HoeId) + bag.CountOf(WateringCanId), "없앤 도구가 가방에 남았다");
+        }
+
+        [Test]
+        public void Restore_OldVersionToolBeyondBag_IsNotCountedAsAdjusted()
+        {
+            // 가방 칸 수를 넘는 칸의 도구도 옮김이다 (넘쳐서 버린 것으로 세지 않는다). 넘치는 다른 아이템은 예전처럼 센다.
+            InventorySlotSaveData[] slots = CreateEmptySlots(OverflowSlotCount);
+            slots[0] = CreateSlot(CatnipSeedsId, 5);
+            slots[BagSlotCount] = CreateSlot(HoeId, 1);
+            slots[BagSlotCount + 1] = CreateSlot(CatnipId, 2);
+            var bag = new Inventory(BagSlotCount);
+
+            int adjusted = InventorySaveCodec.Restore(CreateData(Inventory.NoSelection, slots), bag, GetMaxStack, VersionTwo);
+
+            Assert.AreEqual(1, adjusted);
+            AssertSlot(bag, 0, CatnipSeedsId, 5);
+            AssertEmptyFrom(bag, 1);
+        }
+
+        [Test]
+        public void Restore_CurrentVersionWithRetiredToolIds_TreatsThemAsUnknownItems()
+        {
+            // 버전 3 의 주인은 괭이와 물뿌리개를 쓰지 않는다. 그래도 적혀 있으면 사라진 아이템과 같은 길이다: 그 칸만 비우고 고친 것으로 센다.
+            InventorySaveData data = CreateData(
+                Inventory.NoSelection, CreateSlot(HoeId, 1), CreateSlot(WateringCanId, 1), CreateSlot(CatnipSeedsId, 5));
+            var bag = new Inventory(BagSlotCount);
+
+            int adjusted = InventorySaveCodec.Restore(data, bag, GetMaxStack, CurrentVersion);
+
+            Assert.AreEqual(2, adjusted);
+            AssertSlot(bag, 0, string.Empty, 0);
+            AssertSlot(bag, 1, string.Empty, 0);
+            AssertSlot(bag, 2, CatnipSeedsId, 5);
+            AssertEmptyFrom(bag, 3);
+        }
+
+        [TestCase(-1)]
+        [TestCase(0)]
+        public void Restore_OldVersionToolSlotWithInvalidCount_StillThrows(int count)
+        {
+            // 검사가 옮김보다 먼저다. 없앨 칸이어도 주인이 쓰지 않는 값(음수, 0 개짜리 아이템)이면 깨진 저장이다.
+            InventorySaveData data = CreateData(Inventory.NoSelection, CreateSlot(CatnipSeedsId, 5), CreateSlot(HoeId, count));
+            var bag = new Inventory(BagSlotCount);
+
+            Assert.Throws<InvalidDataException>(() => InventorySaveCodec.Restore(data, bag, GetMaxStack, VersionTwo));
+
+            AssertUntouched(bag);
+        }
+
+        [Test]
+        public void IsRetiredFarmTool_OnlyHoeAndWateringCan_AreRetired()
+        {
+            Assert.IsTrue(InventorySaveCodec.IsRetiredFarmTool(HoeId));
+            Assert.IsTrue(InventorySaveCodec.IsRetiredFarmTool(WateringCanId));
+            Assert.IsFalse(InventorySaveCodec.IsRetiredFarmTool(RodId));
+            Assert.IsFalse(InventorySaveCodec.IsRetiredFarmTool(CatnipSeedsId));
+            Assert.IsFalse(InventorySaveCodec.IsRetiredFarmTool(string.Empty));
+            Assert.IsFalse(InventorySaveCodec.IsRetiredFarmTool(null));
+            Assert.AreEqual(VersionTwo, InventorySaveCodec.LastVersionWithFarmTools);
+        }
+
+        [Test]
         public void Restore_NullData_Throws()
         {
             var bag = new Inventory(BagSlotCount);
 
             // 빈 섹션을 읽으면 DTO 가 null 이다.
-            Assert.Throws<InvalidDataException>(() => InventorySaveCodec.Restore(null, bag, GetMaxStack));
+            Assert.Throws<InvalidDataException>(() => InventorySaveCodec.Restore(null, bag, GetMaxStack, CurrentVersion));
 
             AssertUntouched(bag);
         }
@@ -197,7 +370,7 @@ namespace CatGames.CatVillage.Editor.Tests
             var bag = new Inventory(BagSlotCount);
             InventorySaveData data = CreateInvalidData(kind);
 
-            Assert.Throws<InvalidDataException>(() => InventorySaveCodec.Restore(data, bag, GetMaxStack));
+            Assert.Throws<InvalidDataException>(() => InventorySaveCodec.Restore(data, bag, GetMaxStack, CurrentVersion));
 
             // 검사가 넣기보다 먼저다. 앞의 정상 칸도 들어가지 않았다.
             AssertUntouched(bag);
@@ -218,13 +391,13 @@ namespace CatGames.CatVillage.Editor.Tests
                     // 사라진 아이템의 칸만 비운다. 앞뒤 칸은 그대로다.
                     InventorySaveData data = CreateData(
                         Inventory.NoSelection,
-                        CreateSlot(HoeId, 1),
+                        CreateSlot(RodId, 1),
                         CreateSlot(UnknownItemId, 3),
                         CreateSlot(CatnipSeedsId, 5));
 
-                    Assert.AreEqual(1, InventorySaveCodec.Restore(data, bag, GetMaxStack));
+                    Assert.AreEqual(1, InventorySaveCodec.Restore(data, bag, GetMaxStack, CurrentVersion));
 
-                    AssertSlot(bag, 0, HoeId, 1);
+                    AssertSlot(bag, 0, RodId, 1);
                     AssertSlot(bag, 1, string.Empty, 0);
                     AssertSlot(bag, 2, CatnipSeedsId, 5);
                     AssertEmptyFrom(bag, 3);
@@ -236,11 +409,11 @@ namespace CatGames.CatVillage.Editor.Tests
                 {
                     // 최대 묶음이 줄었다. 넘치는 수량은 최대 묶음으로 자른다.
                     InventorySaveData data = CreateData(
-                        Inventory.NoSelection, CreateSlot(HoeId, 1), CreateSlot(CatnipSeedsId, OversizedCount));
+                        Inventory.NoSelection, CreateSlot(RodId, 1), CreateSlot(CatnipSeedsId, OversizedCount));
 
-                    Assert.AreEqual(1, InventorySaveCodec.Restore(data, bag, GetMaxStack));
+                    Assert.AreEqual(1, InventorySaveCodec.Restore(data, bag, GetMaxStack, CurrentVersion));
 
-                    AssertSlot(bag, 0, HoeId, 1);
+                    AssertSlot(bag, 0, RodId, 1);
                     AssertSlot(bag, 1, CatnipSeedsId, StackMaxStack);
                     AssertEmptyFrom(bag, 2);
                     break;
@@ -251,14 +424,14 @@ namespace CatGames.CatVillage.Editor.Tests
                     // 가방 칸 수가 늘었다. 모자란 칸은 빈 칸으로 남고 세지 않는다.
                     InventorySaveData data = CreateData(
                         Inventory.NoSelection,
-                        CreateSlot(HoeId, 1),
-                        CreateSlot(WateringCanId, 1),
+                        CreateSlot(RodId, 1),
+                        CreateSlot(RodId, 1),
                         CreateSlot(CatnipSeedsId, 5));
 
-                    Assert.AreEqual(0, InventorySaveCodec.Restore(data, bag, GetMaxStack));
+                    Assert.AreEqual(0, InventorySaveCodec.Restore(data, bag, GetMaxStack, CurrentVersion));
 
-                    AssertSlot(bag, 0, HoeId, 1);
-                    AssertSlot(bag, 1, WateringCanId, 1);
+                    AssertSlot(bag, 0, RodId, 1);
+                    AssertSlot(bag, 1, RodId, 1);
                     AssertSlot(bag, 2, CatnipSeedsId, 5);
                     AssertEmptyFrom(bag, 3);
                     break;
@@ -268,14 +441,14 @@ namespace CatGames.CatVillage.Editor.Tests
                 {
                     // 가방 칸 수가 줄었다. 아홉째 칸(번호 8)의 아이템은 버리고 앞 여덟 칸만 읽는다.
                     InventorySlotSaveData[] slots = CreateEmptySlots(OverflowSlotCount);
-                    slots[0] = CreateSlot(HoeId, 1);
+                    slots[0] = CreateSlot(RodId, 1);
                     slots[BagSlotCount] = CreateSlot(CatnipSeedsId, 5);
                     InventorySaveData data = CreateData(Inventory.NoSelection, slots);
 
-                    Assert.AreEqual(1, InventorySaveCodec.Restore(data, bag, GetMaxStack));
+                    Assert.AreEqual(1, InventorySaveCodec.Restore(data, bag, GetMaxStack, CurrentVersion));
 
                     Assert.AreEqual(BagSlotCount, bag.SlotCount);
-                    AssertSlot(bag, 0, HoeId, 1);
+                    AssertSlot(bag, 0, RodId, 1);
                     AssertEmptyFrom(bag, 1);
                     Assert.AreEqual(0, bag.CountOf(CatnipSeedsId));
                     break;
@@ -285,12 +458,12 @@ namespace CatGames.CatVillage.Editor.Tests
                 {
                     // 고른 칸이 가방 밖이면 선택 없음으로 읽는다.
                     InventorySlotSaveData[] slots = CreateEmptySlots(BagSlotCount);
-                    slots[0] = CreateSlot(HoeId, 1);
+                    slots[0] = CreateSlot(RodId, 1);
                     InventorySaveData data = CreateData(SelectedIndexBeyondBag, slots);
 
-                    Assert.AreEqual(1, InventorySaveCodec.Restore(data, bag, GetMaxStack));
+                    Assert.AreEqual(1, InventorySaveCodec.Restore(data, bag, GetMaxStack, CurrentVersion));
 
-                    AssertSlot(bag, 0, HoeId, 1);
+                    AssertSlot(bag, 0, RodId, 1);
                     AssertEmptyFrom(bag, 1);
                     Assert.AreEqual(Inventory.NoSelection, bag.SelectedIndex);
                     break;
@@ -306,13 +479,13 @@ namespace CatGames.CatVillage.Editor.Tests
         {
             var bag = new Inventory(BagSlotCount);
             InventorySaveData data = CreateData(
-                Inventory.NoSelection, CreateSlot(HoeId, 1), CreateSlot(null, 0), CreateSlot(CatnipSeedsId, 5));
+                Inventory.NoSelection, CreateSlot(RodId, 1), CreateSlot(null, 0), CreateSlot(CatnipSeedsId, 5));
 
-            int adjusted = InventorySaveCodec.Restore(data, bag, GetMaxStack);
+            int adjusted = InventorySaveCodec.Restore(data, bag, GetMaxStack, CurrentVersion);
 
             // 아이템 id 가 null 이고 수량이 0 인 칸은 빈 칸이다. 고친 것으로 세지 않는다.
             Assert.AreEqual(0, adjusted);
-            AssertSlot(bag, 0, HoeId, 1);
+            AssertSlot(bag, 0, RodId, 1);
             AssertSlot(bag, 1, string.Empty, 0);
             AssertSlot(bag, 2, CatnipSeedsId, 5);
             AssertEmptyFrom(bag, 3);
@@ -326,7 +499,7 @@ namespace CatGames.CatVillage.Editor.Tests
             // 주인의 복원과 같은 두 걸음이다: 섹션 글자를 DTO 로 읽고, 그 DTO 를 코덱에 넘긴다.
             // 어느 걸음이 던지는지는 가리지 않는다. 타입이 어긋난 목록이 정상 가방으로 읽히지만 않으면 된다.
             Assert.Catch(() => InventorySaveCodec.Restore(
-                JsonUtility.FromJson<InventorySaveData>(WrongTypedSlotsJson), bag, GetMaxStack));
+                JsonUtility.FromJson<InventorySaveData>(WrongTypedSlotsJson), bag, GetMaxStack, CurrentVersion));
 
             AssertUntouched(bag);
         }
@@ -338,7 +511,7 @@ namespace CatGames.CatVillage.Editor.Tests
                 return 0;
             }
 
-            if (itemId == HoeId || itemId == WateringCanId || itemId == RodId)
+            if (itemId == RodId)
             {
                 return ToolMaxStack;
             }
@@ -350,6 +523,17 @@ namespace CatGames.CatVillage.Editor.Tests
             }
 
             return 0;
+        }
+
+        // 괭이와 물뿌리개를 아직 아는 규칙 (M11 전의 카탈로그). 옮김이 "모르는 아이템이라 비워진 것"에 기대지 않는지 볼 때 쓴다.
+        private static int GetMaxStackWithFarmTools(string itemId)
+        {
+            return itemId == HoeId || itemId == WateringCanId ? ToolMaxStack : GetMaxStack(itemId);
+        }
+
+        private static Func<string, int> MaxStackRule(bool knowsFarmTools)
+        {
+            return knowsFarmTools ? (Func<string, int>)GetMaxStackWithFarmTools : GetMaxStack;
         }
 
         private static InventorySlotSaveData CreateSlot(string itemId, int count)
@@ -385,24 +569,24 @@ namespace CatGames.CatVillage.Editor.Tests
                 case "NullSlotList":
                     return new InventorySaveData(null, Inventory.NoSelection);
                 case "NullSlotElement":
-                    return CreateData(Inventory.NoSelection, CreateSlot(HoeId, 1), null);
+                    return CreateData(Inventory.NoSelection, CreateSlot(RodId, 1), null);
                 case "NegativeCount":
-                    return CreateData(Inventory.NoSelection, CreateSlot(HoeId, 1), CreateSlot(CatnipSeedsId, -1));
+                    return CreateData(Inventory.NoSelection, CreateSlot(RodId, 1), CreateSlot(CatnipSeedsId, -1));
                 case "CountWithoutItem":
-                    return CreateData(Inventory.NoSelection, CreateSlot(HoeId, 1), CreateSlot(string.Empty, 2));
+                    return CreateData(Inventory.NoSelection, CreateSlot(RodId, 1), CreateSlot(string.Empty, 2));
                 case "NullItemWithCount":
                     // 키가 없는 문자열은 null 로 읽힌다. 빈 문자열과 같은 "비었다"다.
-                    return CreateData(Inventory.NoSelection, CreateSlot(HoeId, 1), CreateSlot(null, 2));
+                    return CreateData(Inventory.NoSelection, CreateSlot(RodId, 1), CreateSlot(null, 2));
                 case "ItemWithoutCount":
-                    return CreateData(Inventory.NoSelection, CreateSlot(HoeId, 1), CreateSlot(CatnipSeedsId, 0));
+                    return CreateData(Inventory.NoSelection, CreateSlot(RodId, 1), CreateSlot(CatnipSeedsId, 0));
                 case "SelectedBelowMinusOne":
-                    return CreateData(Inventory.NoSelection - 1, CreateSlot(HoeId, 1));
+                    return CreateData(Inventory.NoSelection - 1, CreateSlot(RodId, 1));
                 case "InvalidOverflowSlot":
                 {
                     // 가방 칸 수를 넘는 칸도 검사한다: 앞 아홉 칸은 정상이고 열째 칸의 수량이 음수다.
                     InventorySlotSaveData[] slots = CreateEmptySlots(OverflowSlotCount);
-                    slots[0] = CreateSlot(HoeId, 1);
-                    slots[OverflowSlotCount - 1] = CreateSlot(HoeId, -1);
+                    slots[0] = CreateSlot(RodId, 1);
+                    slots[OverflowSlotCount - 1] = CreateSlot(RodId, -1);
                     return CreateData(Inventory.NoSelection, slots);
                 }
 

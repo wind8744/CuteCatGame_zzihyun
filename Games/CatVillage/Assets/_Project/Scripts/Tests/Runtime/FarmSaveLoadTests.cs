@@ -30,6 +30,7 @@ namespace CatGames.CatVillage.Tests
 
         private const string HoeItemId = "Hoe";
         private const string WateringCanItemId = "WateringCan";
+        private const string NoItemId = "";
         private const string CatnipSeedsItemId = "CatnipSeeds";
         private const string CarrotSeedsItemId = "CarrotSeeds";
         private const string PumpkinSeedsItemId = "PumpkinSeeds";
@@ -82,17 +83,20 @@ namespace CatGames.CatVillage.Tests
         private const int GoldenCatnipCount = 2;
         private const int GoldenSelectedIndex = 1;
 
-        // 새 게임의 가방: 칸 0 호미, 1 물뿌리개, 2~3 씨앗(Catnip, Carrot) 여섯 개씩, 4~7 빈 칸.
-        // HoeSlot·WateringCanSlot 은 새 게임 가방을 보는 AssertStarterKit 만 쓴다 (M11 S7 이 바꾼다).
-        private const int HoeSlot = 0;
-        private const int WateringCanSlot = 1;
+        // 새 게임의 가방 (M11 S7): 칸 0~1 씨앗(Catnip, Carrot) 여섯 개씩, 칸 2 부터 낚싯대의 칸 앞까지 빈 칸. 괭이와 물뿌리개는 없다.
+        private const int NewGameCatnipSeedsSlot = 0;
+        private const int NewGameCarrotSeedsSlot = 1;
+        private const int NewGameFirstEmptySlot = 2;
+
+        // 골든의 가방에서 괭이와 물뿌리개가 있던 칸. 읽으면 그 두 칸만 빈다.
+        private const int GoldenHoeSlot = 0;
+        private const int GoldenWateringCanSlot = 1;
 
         // 깨진 가방을 심는 시험의 앞 두 칸. 도구가 있던 자리를 낚싯대로 채운다 (M11 S6: 채움일 뿐이라 정규화의 판정과 무관하다).
         private const int FirstFillerSlot = 0;
         private const int SecondFillerSlot = 1;
         private const int CatnipSeedsSlot = 2;
         private const int CarrotSeedsSlot = 3;
-        private const int StarterFirstEmptySlot = 4;
 
         // 심는 저장의 가방(골든 문자열과 그 모양을 딴 것): 칸 4 에 호박 씨앗이 있고 첫 수확물은 칸 5 에 놓였다. 5 뒤는 빈 칸이다.
         // 호박 씨앗이 시작 물품이던 때의 저장의 모양이다.
@@ -229,7 +233,20 @@ namespace CatGames.CatVillage.Tests
             var soil = new Vector2Int(SoilCellX, SoilCellY);
             var secondSoil = new Vector2Int(SecondSoilCellX, SecondSoilCellY);
             var villageSoil = new Vector2Int(VillageSoilCellX, VillageSoilCellY);
-            yield return SeedFarm(true, GoldenFarmText, GoldenInventoryText);
+            // 골든의 가방에는 괭이와 물뿌리개가 있다. 그 아이템이 있던 때의 버전(2)으로 심는다 (M11 S7).
+            FreezeTime();
+            PlayModeTestHelpers.WriteSaveWithToolBag(
+                SaveDirectory,
+                Now,
+                ClockSectionId,
+                PlayModeTestHelpers.ClockJson(SeededDay, SeededMinute),
+                WorldSectionId,
+                PlayModeTestHelpers.WorldJson(FarmRegionId, BesideSoilCellX, BesideSoilCellY),
+                FarmSectionId,
+                GoldenFarmText,
+                InventorySectionId,
+                GoldenInventoryText);
+            yield return Relaunch(SceneNames.Game);
 
             Assert.AreEqual(GoldenPlotCount, Farm.PlotCount, "기록의 수");
             Assert.AreEqual(GoldenHarvestedToday, Farm.HarvestedToday, "오늘의 수확 수");
@@ -250,7 +267,13 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(0, third.GrowthDays, "셋째 기록의 성장일");
             Assert.IsFalse(third.IsWatered, "셋째 기록의 물 표시");
 
+            // 가방은 괭이와 물뿌리개의 두 칸만 비고 나머지 칸의 자리와 수, 고른 칸이 그대로다 (M11 S7).
+            AssertSlot(GoldenHoeSlot, NoItemId, EmptySlotCount);
+            AssertSlot(GoldenWateringCanSlot, NoItemId, EmptySlotCount);
+            Assert.AreEqual(0, Bag.CountOf(HoeItemId) + Bag.CountOf(WateringCanItemId), "없앤 도구가 가방에 남았다");
             AssertSlot(CatnipSeedsSlot, CatnipSeedsItemId, GoldenCatnipSeedCount);
+            AssertSlot(CarrotSeedsSlot, CarrotSeedsItemId, StarterSeedCount);
+            AssertSlot(PumpkinSeedsSlot, PumpkinSeedsItemId, StarterSeedCount);
             AssertSlot(FirstEmptySlot, CatnipItemId, GoldenCatnipCount);
             Assert.AreEqual(GoldenSelectedIndex, Bag.SelectedIndex, "고른 칸");
 
@@ -390,8 +413,9 @@ namespace CatGames.CatVillage.Tests
             LogAssert.Expect(LogType.Exception, new Regex("InvalidDataException"));
             yield return SeedFarm(true, farm, bag);
 
-            // 가방은 시작 물품 그대로다. 앞 칸을 먼저 넣고 던지는 구현이면 칸 2 가 1개다.
-            Assert.AreEqual(StarterSeedCount, Bag.GetCount(CatnipSeedsSlot), "깨진 가방의 앞 칸이 들어왔다");
+            // 가방은 시작 물품 그대로다. 앞 칸을 먼저 넣고 던지는 구현이면 칸 0 이 낚싯대고 칸 2 에 씨앗 하나가 있다.
+            Assert.AreEqual(CatnipSeedsItemId, Bag.GetItemId(NewGameCatnipSeedsSlot), "깨진 가방의 앞 칸이 들어왔다");
+            Assert.AreEqual(EmptySlotCount, Bag.GetCount(CatnipSeedsSlot), "깨진 가방의 씨앗 칸이 들어왔다");
             Assert.AreEqual(string.Empty, Bag.GetItemId(FirstEmptySlot), "깨진 가방의 수확물이 들어왔다");
             Assert.AreEqual(Inventory.NoSelection, Bag.SelectedIndex, "깨진 가방의 선택이 들어왔다");
             AssertStarterKit();
@@ -522,8 +546,8 @@ namespace CatGames.CatVillage.Tests
         {
             FreezeTime();
 
-            // 밭과 가방이 든 저장을 심고 SaveSystem 이 그것을 읽게 한다.
-            PlayModeTestHelpers.WriteSave(
+            // 밭과 가방이 든 저장을 심고 SaveSystem 이 그것을 읽게 한다. 골든의 가방은 괭이와 물뿌리개가 있던 때의 버전(2)이다.
+            PlayModeTestHelpers.WriteSaveWithToolBag(
                 SaveDirectory,
                 Now,
                 ClockSectionId,
@@ -625,15 +649,14 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(count, Bag.GetCount(index), slotText + " 의 수량");
         }
 
-        // 새 게임의 가방: 도구 둘, 씨앗 둘(여섯 개씩), 빈 칸 일곱, 끝 칸에 낚싯대, 고른 칸 없음.
+        // 새 게임의 가방 (M11 S7): 씨앗 둘(여섯 개씩), 빈 칸 아홉, 끝 칸에 낚싯대, 고른 칸 없음. 괭이와 물뿌리개는 없다.
         private void AssertStarterKit()
         {
             Assert.AreEqual(PlayModeTestHelpers.BagSlotCount, Bag.SlotCount, "가방의 칸 수");
-            AssertSlot(HoeSlot, HoeItemId, ToolCount);
-            AssertSlot(WateringCanSlot, WateringCanItemId, ToolCount);
-            AssertSlot(CatnipSeedsSlot, CatnipSeedsItemId, StarterSeedCount);
-            AssertSlot(CarrotSeedsSlot, CarrotSeedsItemId, StarterSeedCount);
-            for (int i = StarterFirstEmptySlot; i < PlayModeTestHelpers.RodSlot; i++)
+            Assert.AreEqual(0, Bag.CountOf(HoeItemId) + Bag.CountOf(WateringCanItemId), "새 게임의 가방에 없앤 도구가 있다");
+            AssertSlot(NewGameCatnipSeedsSlot, CatnipSeedsItemId, StarterSeedCount);
+            AssertSlot(NewGameCarrotSeedsSlot, CarrotSeedsItemId, StarterSeedCount);
+            for (int i = NewGameFirstEmptySlot; i < PlayModeTestHelpers.RodSlot; i++)
             {
                 AssertSlot(i, string.Empty, EmptySlotCount);
             }

@@ -74,7 +74,7 @@ namespace CatGames.CatVillage.Editor
             };
         }
 
-        /// <summary>줄을 모으고 검증한 뒤 GameText 의 언어별 표를 채운다. 값이 같으면 쓰지 않는다. 표에만 있는 키가 있으면 던진다.</summary>
+        /// <summary>줄을 모으고 검증한 뒤 GameText 의 언어별 표를 채운다. 값이 같으면 쓰지 않는다. 표에만 있는 키가 있으면 던진다 (없애기로 정한 키 CreateRetiredKeys 만 지운다).</summary>
         internal static void Build()
         {
             LanguageSpec[] languages = CreateLanguages();
@@ -87,7 +87,9 @@ namespace CatGames.CatVillage.Editor
             Validate(languages, linesByLanguage);
 
             StringTableCollection collection = PlaceholderLocalization.GetStringCollection();
-            bool changed = false;
+
+            // 없애기로 정한 키를 먼저 지운다. 그래야 아래의 "표에만 있는 키" 검사가 그 밖의 것만 잡는다.
+            bool changed = RemoveRetiredKeys(collection, linesByLanguage[languages[0].Code]);
             for (int i = 0; i < languages.Length; i++)
             {
                 changed |= FillTable(collection, languages[i].Code, linesByLanguage[languages[i].Code]);
@@ -101,6 +103,23 @@ namespace CatGames.CatVillage.Editor
             }
 
             AssetDatabase.SaveAssets();
+        }
+
+        /// <summary>
+        /// 없애기로 정한 키. 사람이 정한 것만 근거와 함께 적는다. 빌더는 표와 공유 데이터에서 이 키만 지우고, 그 밖의 "표에만 있는 키"에는 여전히 던진다.
+        /// 표를 지우고 다시 만들지 않으므로 다른 키의 id 는 그대로다.
+        /// </summary>
+        internal static string[] CreateRetiredKeys()
+        {
+            // M11 (§9 171, 사용자 결정): 괭이와 물뿌리개 아이템을 없앴다. 그 이름은 화면 어디에도 닿지 않는다.
+            string[] itemIds = PlaceholderFarming.CreateRetiredItemIds();
+            var keys = new string[itemIds.Length];
+            for (int i = 0; i < itemIds.Length; i++)
+            {
+                keys[i] = TextKeys.ItemName(itemIds[i]);
+            }
+
+            return keys;
         }
 
         /// <summary>씬 빌더가 굽는 영어 글자. 없는 키면 던진다.</summary>
@@ -616,6 +635,44 @@ namespace CatGames.CatVillage.Editor
         }
 
         // ------------------------------------------------------------------ 표 채우기
+
+        // 없애기로 정한 키를 모든 언어의 표와 공유 데이터에서 지운다. 이미 없으면 아무 일도 없다 (두 번 돌려도 같다).
+        // 없앤 키가 원천의 줄에 있으면 던진다 (지웠다가 다시 넣어 키 id 가 바뀌는 일을 막는다).
+        private static bool RemoveRetiredKeys(StringTableCollection collection, List<KeyValuePair<string, string>> lines)
+        {
+            string[] retired = CreateRetiredKeys();
+            bool changed = false;
+            for (int i = 0; i < retired.Length; i++)
+            {
+                for (int line = 0; line < lines.Count; line++)
+                {
+                    if (lines[line].Key == retired[i])
+                    {
+                        throw Invalid("없애기로 정한 키가 원천에 있다: " + retired[i]);
+                    }
+                }
+
+                if (!collection.SharedData.Contains(retired[i]))
+                {
+                    continue;
+                }
+
+                collection.RemoveEntry(retired[i]);
+                changed = true;
+            }
+
+            if (changed)
+            {
+                foreach (StringTable table in collection.StringTables)
+                {
+                    EditorUtility.SetDirty(table);
+                }
+
+                EditorUtility.SetDirty(collection.SharedData);
+            }
+
+            return changed;
+        }
 
         private static bool FillTable(StringTableCollection collection, string code, List<KeyValuePair<string, string>> lines)
         {

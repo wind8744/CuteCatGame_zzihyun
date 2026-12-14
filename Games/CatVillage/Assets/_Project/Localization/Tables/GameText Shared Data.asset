@@ -727,14 +727,6 @@ MonoBehaviour:
     m_Key: work.job.Gather
     m_Metadata:
       m_Items: []
-  - m_Id: 632283313
-    m_Key: name.item.Hoe
-    m_Metadata:
-      m_Items: []
-  - m_Id: 632283314
-    m_Key: name.item.WateringCan
-    m_Metadata:
-      m_Items: []
   - m_Id: 632283315
     m_Key: name.item.CatnipSeeds
     m_Metadata:

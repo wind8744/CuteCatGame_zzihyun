@@ -28,8 +28,11 @@ namespace CatGames.CatVillage.Tests
         private const string PumpkinItemId = "Pumpkin";
         private const string SaveSectionIdPrefix = "\"_id\":\"";
 
-        // 새 게임의 가방: 칸 0 호미, 1 물뿌리개, 2~3 씨앗, 4 부터 받은 칸, 끝 칸에 낚싯대.
-        private const int FirstExtraSlot = 4;
+        // 새 게임의 가방 (M11 S7: 괭이와 물뿌리개가 없다): 칸 0~1 씨앗, 2 부터 받은 칸, 끝 칸에 낚싯대.
+        private const int FirstExtraSlot = 2;
+
+        // StarterBagJson 으로 심은 가방에서 더 넣은 것이 놓이는 칸 (빈 칸 둘과 씨앗 둘의 뒤. 괭이와 물뿌리개가 있던 저장을 읽은 모양이다).
+        private const int SeededExtraSlot = 4;
 
         // 도감의 칸의 번호 (탭 안의 순서).
         private const int CarrotCell = 1;
@@ -255,9 +258,9 @@ namespace CatGames.CatVillage.Tests
         {
             yield return LoadHome(
                 true, _homeFloor, PlayModeTestHelpers.StarterBagJson(PlayModeTestHelpers.SlotJson(CarrotItemId, 1)));
-            Assert.AreEqual(CarrotItemId, Bag.GetItemId(FirstExtraSlot), "전제: Carrot 은 4번 칸에 있다");
+            Assert.AreEqual(CarrotItemId, Bag.GetItemId(SeededExtraSlot), "전제: Carrot 은 4번 칸에 있다");
 
-            Assert.IsTrue(Bag.TryRemoveAt(FirstExtraSlot, 1), "Carrot 을 빼지 못했다");
+            Assert.IsTrue(Bag.TryRemoveAt(SeededExtraSlot, 1), "Carrot 을 빼지 못했다");
 
             // 가진 것이 없어도 기록은 남는다.
             Assert.AreEqual(0, Bag.CountOf(CarrotItemId), "전제: Carrot 이 가방에 없다");
@@ -415,14 +418,14 @@ namespace CatGames.CatVillage.Tests
         {
             yield return LoadHome(
                 true, _homeFloor, PlayModeTestHelpers.StarterBagJson(PlayModeTestHelpers.SlotJson(CarrotItemId, 1)));
-            Assert.AreEqual(CarrotItemId, Bag.GetItemId(FirstExtraSlot), "전제: Carrot 은 4번 칸에 있다");
+            Assert.AreEqual(CarrotItemId, Bag.GetItemId(SeededExtraSlot), "전제: Carrot 은 4번 칸에 있다");
             Assert.IsTrue(Almanac.IsItemKnown(CarrotItemId), "전제: Carrot 은 켤 때 기록됐다");
             // M11 S6: 도감에 칸이 없는 칸은 호미의 칸 0 대신 끝 칸의 낚싯대다.
             Assert.IsFalse(Almanac.IsItemKnown(Bag.GetItemId(PlayModeTestHelpers.RodSlot)), "전제: 끝 칸의 도구는 도감에 칸이 없다");
 
             // 핫바에 이미 보이는 값 그대로 낸다. 같은 이벤트를 듣는 핫바가 글자를 다시 만들지 않는다.
             _bus = Services.Get<EventBus>();
-            _knownSlot = new HotbarSlotChanged(FirstExtraSlot, Bag.GetItemId(FirstExtraSlot), Bag.GetCount(FirstExtraSlot));
+            _knownSlot = new HotbarSlotChanged(SeededExtraSlot, Bag.GetItemId(SeededExtraSlot), Bag.GetCount(SeededExtraSlot));
             _untrackedSlot = new HotbarSlotChanged(PlayModeTestHelpers.RodSlot, Bag.GetItemId(PlayModeTestHelpers.RodSlot), Bag.GetCount(PlayModeTestHelpers.RodSlot));
 
             // 처음 불릴 때 한 번만 생기는 할당을 빼려고, 같은 델리게이트를 한 번 미리 부른 뒤에 곧바로 잰다.
@@ -435,7 +438,7 @@ namespace CatGames.CatVillage.Tests
             Assert.That(untracked, Is.Not.AllocatingGCMemory());
 
             Assert.AreEqual(Bag.GetItemId(PlayModeTestHelpers.RodSlot), Hotbar.GetItemId(PlayModeTestHelpers.RodSlot), "핫바의 끝 칸이 가방과 어긋났다");
-            Assert.AreEqual(Bag.GetItemId(FirstExtraSlot), Hotbar.GetItemId(FirstExtraSlot), "핫바의 4번 칸이 가방과 어긋났다");
+            Assert.AreEqual(Bag.GetItemId(SeededExtraSlot), Hotbar.GetItemId(SeededExtraSlot), "핫바의 4번 칸이 가방과 어긋났다");
         }
 
         [UnityTest]
@@ -457,7 +460,7 @@ namespace CatGames.CatVillage.Tests
 
                 // 더 얻어도, 다 쓰고 다시 얻어도 한 번뿐이다.
                 AddToBag(PlayModeTestHelpers.MinnowItemId, 1);
-                Assert.AreEqual(PlayModeTestHelpers.MinnowItemId, Bag.GetItemId(FirstExtraSlot), "전제: Minnow 는 4번 칸에 있다");
+                Assert.AreEqual(PlayModeTestHelpers.MinnowItemId, Bag.GetItemId(FirstExtraSlot), "전제: Minnow 는 2번 칸에 있다");
                 Assert.IsTrue(Bag.TryRemoveAt(FirstExtraSlot, Bag.GetCount(FirstExtraSlot)), "Minnow 를 빼지 못했다");
                 Assert.AreEqual(0, Bag.CountOf(PlayModeTestHelpers.MinnowItemId), "전제: Minnow 를 전부 뺐다");
                 AddToBag(PlayModeTestHelpers.MinnowItemId, 1);

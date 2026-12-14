@@ -730,14 +730,6 @@ MonoBehaviour:
     m_Localized: Gather
     m_Metadata:
       m_Items: []
-  - m_Id: 632283313
-    m_Localized: Hoe
-    m_Metadata:
-      m_Items: []
-  - m_Id: 632283314
-    m_Localized: Watering Can
-    m_Metadata:
-      m_Items: []
   - m_Id: 632283315
     m_Localized: Catnip Seeds
     m_Metadata:

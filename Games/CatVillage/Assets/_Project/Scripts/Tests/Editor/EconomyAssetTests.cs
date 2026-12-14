@@ -46,7 +46,7 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string FromHomeSpawnId = "FromHome";
         private const string UnknownItemId = "Ghost";
 
-        private const int ItemCount = 58;
+        private const int ItemCount = 56;
 
         // 카탈로그의 끝에 놓인 축제 가구의 수와, 그 바로 앞에 놓인 도감의 기념 가구의 수.
         private const int FestivalCount = 8;
@@ -79,7 +79,7 @@ namespace CatGames.CatVillage.Editor.Tests
         {
             string[] ids =
             {
-                "Hoe", "WateringCan", "CatnipSeeds", "CarrotSeeds", "PumpkinSeeds", "Catnip", "Carrot", "Pumpkin",
+                "CatnipSeeds", "CarrotSeeds", "PumpkinSeeds", "Catnip", "Carrot", "Pumpkin",
                 "TomatoSeeds", "RadishSeeds", "CabbageSeeds", "Tomato", "Radish", "Cabbage",
                 "FishingRod",
                 "Minnow", "Carp", "Catfish", "Trout", "Smelt",
@@ -93,7 +93,7 @@ namespace CatGames.CatVillage.Editor.Tests
             };
             int[] buyPrices =
             {
-                0, 0, 10, 20, 40, 0, 0, 0, 30, 15, 50, 0, 0, 0, 0,
+                10, 20, 40, 0, 0, 0, 30, 15, 50, 0, 0, 0, 0,
                 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
                 0, 0,
                 0, 0, 0, 0, 0, 0,
@@ -103,7 +103,7 @@ namespace CatGames.CatVillage.Editor.Tests
             };
             int[] sellPrices =
             {
-                0, 0, 5, 10, 20, 25, 60, 130, 15, 7, 25, 100, 35, 170, 0,
+                5, 10, 20, 25, 60, 130, 15, 7, 25, 100, 35, 170, 0,
                 3, 7, 9, 8, 4, 8, 10, 15, 12, 18, 10,
                 30, 80,
                 13, 65, 80, 165, 120, 345,
@@ -143,8 +143,6 @@ namespace CatGames.CatVillage.Editor.Tests
                 ItemDefinition item = RequireItem(catalog, i);
                 switch (item.Kind)
                 {
-                    case ItemKind.Hoe:
-                    case ItemKind.WateringCan:
                     case ItemKind.FishingRod:
                         Assert.AreEqual(0, item.BuyPrice, "도구에 사는 값이 있다: " + item.Id);
                         Assert.AreEqual(0, item.SellPrice, "도구에 파는 값이 있다: " + item.Id);
@@ -182,7 +180,7 @@ namespace CatGames.CatVillage.Editor.Tests
             int[] sellPrices = { 25, 60, 130 };
 
             // 값이 없는 아이템(도구)과 목록에 없는 id. 던지지 않고 0 이다.
-            string[] pricelessIds = { "Hoe", UnknownItemId, string.Empty, null };
+            string[] pricelessIds = { "FishingRod", "Hoe", UnknownItemId, string.Empty, null };
 
             ItemCatalog catalog = LoadCatalog();
 

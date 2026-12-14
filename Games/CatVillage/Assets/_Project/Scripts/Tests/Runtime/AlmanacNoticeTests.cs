@@ -729,8 +729,8 @@ namespace CatGames.CatVillage.Tests
             AssertShown(PlayModeTestHelpers.NewEntryNotice(PlayModeTestHelpers.MinnowItemId));
 
             // Minnow 를 가방에서 뺀다. 다시 켰을 때 훑기가 다시 잡지 못한다.
-            Assert.AreEqual(PlayModeTestHelpers.MinnowItemId, Bag.GetItemId(FirstExtraSlot), "전제: Minnow 는 4번 칸에 있다");
-            Assert.IsTrue(Bag.TryRemoveAt(FirstExtraSlot, 1), "Minnow 를 빼지 못했다");
+            // 새 게임의 가방이라 Minnow 는 첫 빈 칸에 들었다. 칸 번호를 상수로 두지 않는다 (M11 S7 에서 새 게임의 가방이 바뀌었다).
+            Assert.IsTrue(Bag.TryRemoveAt(SlotOf(PlayModeTestHelpers.MinnowItemId), 1), "Minnow 를 빼지 못했다");
             Assert.AreEqual(0, Bag.CountOf(PlayModeTestHelpers.MinnowItemId), "전제: Minnow 가 가방에 없다");
 
             // 다른 안내 뒤에서 기다리는 알림을 둔 채 저장하고 다시 켠다.

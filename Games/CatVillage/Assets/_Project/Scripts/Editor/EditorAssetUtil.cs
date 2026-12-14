@@ -304,6 +304,30 @@ namespace CatGames.CatVillage.Editor
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
+        /// <summary>
+        /// enum 필드를 값으로 쓴다. 번호가 비어 있는 enum (없앤 값의 번호를 다시 쓰지 않는 ItemKind) 은 선언 순서의 번호와 값이 달라서 이쪽을 쓴다.
+        /// 선언되지 않은 값은 던진다.
+        /// </summary>
+        public static void SetEnumValue(Object target, string propertyName, int value)
+        {
+            var serialized = new SerializedObject(target);
+            SerializedProperty property = FindProperty(serialized, propertyName);
+            if (property.propertyType != SerializedPropertyType.Enum)
+            {
+                throw new InvalidOperationException(
+                    target.GetType().Name + "." + propertyName + " 은 enum 필드가 아니다: " + property.propertyType);
+            }
+
+            property.intValue = value;
+            if (property.enumValueIndex < 0)
+            {
+                throw new InvalidOperationException(
+                    target.GetType().Name + "." + propertyName + " 에 없는 enum 값이다: " + value);
+            }
+
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
         private static SerializedProperty FindProperty(SerializedObject serialized, string propertyName)
         {
             SerializedProperty property = serialized.FindProperty(propertyName);

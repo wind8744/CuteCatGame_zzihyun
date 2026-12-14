@@ -26,8 +26,8 @@ namespace CatGames.CatVillage.Tests
         private const int MergedSecondCount = 2;
         private const string BagCountSeparator = "/";
 
-        // 새 게임의 가방: 0 호미, 1 물뿌리개, 2 캣닢 씨앗, ….
-        private const int SeedSlotIndex = 2;
+        // 새 게임의 가방: 0 캣닢 씨앗, 1 당근 씨앗, … (M11 S7: 괭이와 물뿌리개가 없다).
+        private const int SeedSlotIndex = 0;
 
         // 대사 창의 바깥 막이 월드를 어둡게 하는 최소 알파.
         private const float MinDimAlpha = 0.2f;

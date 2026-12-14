@@ -17,8 +17,8 @@ namespace CatGames.CatVillage.Tests
         private const string FarmRegionId = "Farm";
         private const string SeedItemId = "CatnipSeeds";
 
-        // 새 게임의 가방: 2 캣닢 씨앗(쌓임).
-        private const int SeedSlotIndex = 2;
+        // 새 게임의 가방: 0 캣닢 씨앗(쌓임). M11 S7 에서 괭이와 물뿌리개가 없어져 씨앗이 첫 칸이다.
+        private const int SeedSlotIndex = 0;
 
         // 이웃한 두 칸. 빈 칸도 골라지므로 칸에 든 것과 무관하다 (M11 S6: 호미·물뿌리개 칸의 이름을 뺐다).
         private const int GapLeftSlot = 0;
@@ -200,7 +200,7 @@ namespace CatGames.CatVillage.Tests
             Assert.IsNull(Hotbar.HeldIcon, "전제: 새 게임은 든 것이 없어 접힌 칸이 비었다");
 
             TapSlot(SeedSlotIndex);
-            Assert.AreEqual(SeedItemId, Bag.GetItemId(SeedSlotIndex), "전제: 칸 2 에 캣닢 씨앗이 있다");
+            Assert.AreEqual(SeedItemId, Bag.GetItemId(SeedSlotIndex), "전제: 칸 0 에 캣닢 씨앗이 있다");
             Assert.IsNotNull(Hotbar.HeldIcon, "고른 씨앗의 그림이 접힌 칸에 없다");
             Assert.AreEqual(Hotbar.GetCountText(SeedSlotIndex), Hotbar.HeldCountText, "접힌 칸의 수량이 고른 칸과 다르다");
             Assert.IsNotEmpty(Hotbar.HeldCountText, "쌓이는 씨앗인데 접힌 칸에 수량이 없다");

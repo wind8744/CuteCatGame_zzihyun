@@ -26,7 +26,10 @@ namespace CatGames.CatVillage.Editor
         private const string SpritePrefix = "/SPR_Icon_";
         private const string PngExtension = ".png";
 
-        /// <summary>새 그림이 있는 아이콘의 이름 (아이템 id, 동전, 톱니). 첫날에 보이는 것들이다 (봄 가게의 캣닢·호박 씨앗과 캣닢은 S5c).</summary>
+        /// <summary>
+        /// 새 그림이 있는 아이콘의 이름 (아이템 id, 동전, 톱니). 첫날에 보이는 것들이다 (봄 가게의 캣닢·호박 씨앗과 캣닢은 S5c).
+        /// Hoe 와 WateringCan 은 M11 에서 아이템이 없어져 그림만 남았다 (지우는 에셋은 아이템 둘뿐이다. 목록과 아틀라스는 그대로 지킨다).
+        /// </summary>
         internal static string[] Names()
         {
             return new[] { "Hoe", "WateringCan", "RadishSeeds", "CarrotSeeds", "Radish", "Carrot", "FishingRod", "CatnipSeeds", "PumpkinSeeds", "Catnip", CoinName, GearName };

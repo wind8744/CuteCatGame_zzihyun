@@ -29,6 +29,9 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string WateredSpriteFileName = "SPR_Tile_SoilWatered.png";
 
         private const string IconNamePrefix = "SPR_Icon_";
+        private const string RetiredItemAssetPrefix = "Assets/_Project/Data/SO_Item_";
+        private const string MetaExtension = ".meta";
+        private const string ActionIconsPath = "Assets/_Project/Art/UI/ATL_ActionIcons.png";
         private const string CropTileNamePrefix = "TILE_Crop";
         private const string CropSpriteNamePrefix = "SPR_Tile_Crop";
 
@@ -45,10 +48,10 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string UnknownRegionId = "Moon";
         private const string UnknownId = "Ghost";
 
-        private const int ItemCount = 58;
+        private const int ItemCount = 56;
 
         // 낚싯대가 카탈로그에 놓인 자리와 그 id.
-        private const int FishingRodIndex = 14;
+        private const int FishingRodIndex = 12;
         private const string FishingRodId = "FishingRod";
         private const int SeedCropCount = 6;
         private const int StageTileCount = 24;
@@ -81,7 +84,7 @@ namespace CatGames.CatVillage.Editor.Tests
             // 목록의 순서가 새 게임의 가방에 시작 물품이 놓이는 순서다.
             string[] ids =
             {
-                "Hoe", "WateringCan", "CatnipSeeds", "CarrotSeeds", "PumpkinSeeds", "Catnip", "Carrot", "Pumpkin",
+                "CatnipSeeds", "CarrotSeeds", "PumpkinSeeds", "Catnip", "Carrot", "Pumpkin",
                 "TomatoSeeds", "RadishSeeds", "CabbageSeeds", "Tomato", "Radish", "Cabbage",
                 "FishingRod",
                 "Minnow", "Carp", "Catfish", "Trout", "Smelt",
@@ -95,7 +98,7 @@ namespace CatGames.CatVillage.Editor.Tests
             };
             ItemKind[] kinds =
             {
-                ItemKind.Hoe, ItemKind.WateringCan, ItemKind.Seed, ItemKind.Seed, ItemKind.Seed,
+                ItemKind.Seed, ItemKind.Seed, ItemKind.Seed,
                 ItemKind.Produce, ItemKind.Produce, ItemKind.Produce,
                 ItemKind.Seed, ItemKind.Seed, ItemKind.Seed,
                 ItemKind.Produce, ItemKind.Produce, ItemKind.Produce,
@@ -113,7 +116,7 @@ namespace CatGames.CatVillage.Editor.Tests
             };
             int[] maxStacks =
             {
-                1, 1, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 1,
+                99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 1,
                 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99,
                 99, 99,
                 99, 99, 99, 99, 99, 99,
@@ -123,7 +126,7 @@ namespace CatGames.CatVillage.Editor.Tests
             };
             int[] startingCounts =
             {
-                1, 1, 6, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1,
+                6, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1,
                 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
                 0, 0,
                 0, 0, 0, 0, 0, 0,
@@ -153,6 +156,45 @@ namespace CatGames.CatVillage.Editor.Tests
             }
 
             Assert.AreEqual(ItemCount, icons.Count, "아이콘이 서로 다른 에셋이 아니다");
+        }
+
+        [Test]
+        public void Catalog_RetiredFarmTools_AreGoneButActionArtStays()
+        {
+            // M11 S7 (§9 171): 괭이와 물뿌리개는 아이템이 아니다. 카탈로그가 모르고 (최대 묶음 0 = 모르는 아이템), 에셋과 .meta 가 없다.
+            ItemCatalog catalog = LoadCatalog();
+            foreach (string id in new[] { "Hoe", "WateringCan" })
+            {
+                Assert.IsFalse(catalog.TryGetItem(id, out ItemDefinition _), "없앤 아이템이 카탈로그에 있다: " + id);
+                Assert.AreEqual(0, catalog.GetMaxStack(id), "없앤 아이템에 최대 묶음이 있다: " + id);
+                Assert.IsTrue(InventorySaveCodec.IsRetiredFarmTool(id), "가방의 저장 옮김이 없앤 아이템을 모른다: " + id);
+
+                string path = RetiredItemAssetPrefix + id + AssetExtension;
+                Assert.IsTrue(AssetDatabase.LoadMainAssetAtPath(path) == null, "없앤 아이템의 에셋이 남았다: " + path);
+                Assert.IsFalse(File.Exists(path), "없앤 아이템의 파일이 남았다: " + path);
+                Assert.IsFalse(File.Exists(path + MetaExtension), "없앤 아이템의 .meta 가 남았다: " + path);
+            }
+
+            // 종류의 번호 1 과 2 (괭이, 물뿌리개) 를 쓰는 아이템이 없다. 에셋에 남으면 이름 없는 종류로 읽힌다.
+            for (int i = 0; i < catalog.ItemCount; i++)
+            {
+                ItemDefinition item = RequireItem(catalog, i);
+                Assert.IsTrue(System.Enum.IsDefined(typeof(ItemKind), item.Kind), item.Id + " 의 종류가 없는 번호다: " + ((int)item.Kind));
+                Assert.IsFalse(InventorySaveCodec.IsRetiredFarmTool(item.Id), "없앤 아이템의 id 를 다시 쓴다: " + item.Id);
+            }
+
+            // 동작 버튼의 그림은 남긴다 (갈기와 물의 그림이 그 도구의 모양이다).
+            var names = new HashSet<string>();
+            foreach (Object asset in AssetDatabase.LoadAllAssetsAtPath(ActionIconsPath))
+            {
+                if (asset is Sprite)
+                {
+                    names.Add(asset.name);
+                }
+            }
+
+            CollectionAssert.Contains(names, "SPR_Action_Hoe");
+            CollectionAssert.Contains(names, "SPR_Action_Water");
         }
 
         [Test]
@@ -255,7 +297,7 @@ namespace CatGames.CatVillage.Editor.Tests
         }
 
         [Test]
-        public void Catalog_StartingItems_FillFirstFourSlots()
+        public void Catalog_StartingItems_FillFirstTwoSlots()
         {
             ItemCatalog catalog = LoadCatalog();
             GameSettings settings = LoadSettings();
@@ -279,12 +321,12 @@ namespace CatGames.CatVillage.Editor.Tests
                 }
             }
 
-            // 새 게임의 시작 물품은 호미, 물뿌리개, 봄의 두 가지 씨앗 여섯 개씩이다. 첫 수확물은 칸 4 에 놓인다.
+            // 새 게임의 시작 물품은 봄의 두 가지 씨앗 여섯 개씩이다 (M11 S7: 괭이와 물뿌리개가 없다). 첫 수확물은 칸 2 에 놓인다.
             Assert.AreEqual(BagSlotCount, bag.SlotCount);
-            AssertSlot(bag, 0, "Hoe", 1);
-            AssertSlot(bag, 1, "WateringCan", 1);
-            AssertSlot(bag, 2, "CatnipSeeds", 6);
-            AssertSlot(bag, 3, "CarrotSeeds", 6);
+            AssertSlot(bag, 0, "CatnipSeeds", 6);
+            AssertSlot(bag, 1, "CarrotSeeds", 6);
+            AssertSlot(bag, 2, string.Empty, 0);
+            AssertSlot(bag, 3, string.Empty, 0);
             AssertSlot(bag, 4, string.Empty, 0);
             AssertSlot(bag, 5, string.Empty, 0);
             AssertSlot(bag, 6, string.Empty, 0);

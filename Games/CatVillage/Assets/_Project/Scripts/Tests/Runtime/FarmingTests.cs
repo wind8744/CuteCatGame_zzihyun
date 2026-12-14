@@ -314,16 +314,38 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator UseCell_NothingToDoOnSoil_WalksOntoCell()
+        public IEnumerator UseCell_RodOnBareSoil_TillsThenHasNothingToDo()
         {
-            // M10c: 빈손은 맨흙을 간다. 밭일과 무관한 것(낚싯대)을 들면 다 자라지 않은 흙에 할 일이 없다.
-            yield return LoadFarmWalking();
+            // M11 S7 (§9 171): 밭일은 손에 든 것과 무관하게 흙 상태로 정해진다. 밭일과 무관한 것(낚싯대)을 들어도 맨흙은 갈린다.
+            // (M10c 부터 S6 까지는 낚싯대를 들면 흙에 할 일이 없었다. 그 규칙을 지키던 UseCell_NothingToDoOnSoil_WalksOntoCell 을 바꿨다.)
+            yield return LoadFarmFrozen();
+            SelectRod();
+            StandFacing(_grassAboveCat, Vector2Int.right);
+
+            Assert.IsTrue(UseCell(_soil), "낚싯대를 든 채 본 맨흙이 갈리지 않았다");
+
+            AssertPlot(PlotAt(FarmRegionId, _soil), NoCrop, 0, false);
+            AssertFarmTiles(_soil, TilledTileName, null);
+            Assert.AreEqual(PlayModeTestHelpers.RodItemId, Bag.GetItemId(Bag.SelectedIndex), "갈았더니 든 것이 바뀌었다");
+
+            // 갈린 빈 흙의 할 일은 심기뿐이고 심기는 씨앗을 든 때만이다. 낚싯대로는 할 일이 없다.
+            Assert.IsFalse(Farm.CanUseAt(_soil), "갈린 빈 흙에 낚싯대로 할 일이 있다고 답했다");
+            Assert.IsFalse(UseCell(_soil), "할 일이 없는 흙에 할 일이 있다");
+            AssertPlot(PlotAt(FarmRegionId, _soil), NoCrop, 0, false);
+            Assert.AreEqual(1, Farm.PlotCount);
+        }
+
+        [UnityTest]
+        public IEnumerator UseCell_RodOnPlantedDrySoil_Waters()
+        {
+            // M11 S7 (§9 171): 심고 마른 칸의 물도 든 것과 무관하다.
+            yield return LoadFarmFrozen(Plot(FarmRegionId, _soil, CatnipCropId, 0, Dry));
             SelectRod();
 
-            // 할 일이 없으면 동작은 아무 일도 하지 않는다.
-            Assert.IsFalse(UseCell(_soil), "할 일이 없는 흙에 할 일이 있다");
+            Assert.IsTrue(UseCell(_soil), "낚싯대를 든 채 심긴 마른 흙에 물을 주지 못했다");
 
-            Assert.AreEqual(0, Farm.PlotCount, "낚싯대를 들었는데 밭이 바뀌었다");
+            AssertPlot(PlotAt(FarmRegionId, _soil), CatnipCropId, 0, true);
+            Assert.AreEqual(WateredTileName, FarmTileNameAt(FarmSoilLayerName, _soil), "물 준 흙의 그림");
         }
 
         [UnityTest]

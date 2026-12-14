@@ -21,8 +21,9 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string GameScenePath = "Assets/_Project/Scenes/Game.unity";
         private const int PlaceholderPixelsPerUnit = 16;
 
-        // 첫날에 보이는 아이템 (괭이, 물뿌리개, 무·당근 씨앗, 무, 당근, 낚싯대). 동전과 톱니는 아이템이 아니다.
-        private const int PaintedItemCount = 10;
+        // 새 아이콘을 쓰는 아이템 (씨앗 넷, 무, 당근, 캣닢, 낚싯대). 동전과 톱니는 아이템이 아니다.
+        // M11 S7: 괭이와 물뿌리개는 아이템이 없어져 열에서 여덟이 됐다. 그 두 그림은 목록과 아틀라스에 남아 있다.
+        private const int PaintedItemCount = 8;
 
         [Test]
         public void PaintedIcons_EveryName_IsIconInIconAtlas()

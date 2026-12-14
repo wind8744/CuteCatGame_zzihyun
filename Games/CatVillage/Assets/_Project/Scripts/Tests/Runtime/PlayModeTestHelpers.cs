@@ -47,8 +47,16 @@ namespace CatGames.CatVillage.Tests
         /// <summary>새 게임에서 낚싯대가 놓이는 칸 (맨 끝 칸).</summary>
         public const int RodSlot = BagSlotCount - 1;
 
-        /// <summary>세이브 섹션 "inventory" 의 지금 버전. 버전 1 은 가방이 여덟 칸이고 낚싯대가 없던 때다.</summary>
-        public const int InventorySectionVersion = 2;
+        /// <summary>
+        /// 세이브 섹션 "inventory" 의 지금 버전 (M11). 버전 1 은 가방이 여덟 칸이고 낚싯대가 없던 때다.
+        /// 버전 3 은 모양이 버전 2 와 같고 괭이와 물뿌리개가 없다.
+        /// </summary>
+        public const int InventorySectionVersion = 3;
+
+        /// <summary>
+        /// 괭이와 물뿌리개가 아이템이던 마지막 "inventory" 버전 (열두 칸, M6b 부터 M11 S6 까지). 이 버전까지의 가방은 그 두 아이템의 칸만 비워 읽힌다.
+        /// </summary>
+        public const int ToolBagSectionVersion = 2;
 
         /// <summary>
         /// 세이브 섹션 "clock" 의 지금 버전 (M11). 버전 1 에는 틈의 기준 시각이 없다. 버전 2 도 그 칸이 없거나 0 이면 뜻이 같다 (파일의 저장 시각이 기준).
@@ -526,11 +534,22 @@ namespace CatGames.CatVillage.Tests
         /// "inventory" 는 InventorySectionVersion 으로, "clock" 은 ClockSectionVersion 으로, "farm" 은 FarmSectionVersion 으로, "ranch" 는 RanchSectionVersion 으로,
         /// 나머지는 버전 1 로 쓴다.
         /// 게임이 이미 저장한 폴더에 다시 심을 수 있어야 한다 (더 낮은 버전으로 등록하면 SaveSystem 이 더 새 섹션이라며 오류를 낸다).
-        /// 버전 1 의 시계를 심으려면 WriteLegacySave 나 WriteRawSave 를, 버전 1 의 밭을 심으려면 WriteSaveWithLegacyFarm 을 쓴다.
+        /// 버전 1 의 시계를 심으려면 WriteLegacySave 나 WriteRawSave 를, 버전 1 의 밭을 심으려면 WriteSaveWithLegacyFarm 을,
+        /// 괭이와 물뿌리개가 든 옛 가방(버전 2)을 심으려면 WriteSaveWithToolBag 을 쓴다.
         /// </summary>
         public static void WriteSave(string directory, long unixSeconds, params string[] sections)
         {
-            WriteSections(directory, unixSeconds, false, sections);
+            WriteSections(directory, unixSeconds, false, false, sections);
+        }
+
+        /// <summary>
+        /// WriteSave 와 같되 "inventory" 만 버전 2 (ToolBagSectionVersion) 로 쓴다: 괭이와 물뿌리개가 아이템이던 때(M11 S6 까지)의 빌드가 쓴 가방이다.
+        /// 옛 골든의 가방 글자(괭이·물뿌리개가 든)는 이것으로 심는다. 게임이 아직 저장하지 않은 폴더에만 쓴다
+        /// (버전 3 의 inventory 가 있는 폴더에서는 SaveSystem 이 더 새 섹션이라며 오류를 낸다).
+        /// </summary>
+        public static void WriteSaveWithToolBag(string directory, long unixSeconds, params string[] sections)
+        {
+            WriteSections(directory, unixSeconds, false, true, sections);
         }
 
         /// <summary>
@@ -539,10 +558,10 @@ namespace CatGames.CatVillage.Tests
         /// </summary>
         public static void WriteSaveWithLegacyFarm(string directory, long unixSeconds, params string[] sections)
         {
-            WriteSections(directory, unixSeconds, true, sections);
+            WriteSections(directory, unixSeconds, true, false, sections);
         }
 
-        private static void WriteSections(string directory, long unixSeconds, bool hasLegacyFarm, string[] sections)
+        private static void WriteSections(string directory, long unixSeconds, bool hasLegacyFarm, bool hasToolBag, string[] sections)
         {
             Assert.AreEqual(0, sections.Length % 2, "sections 는 id 와 JSON 의 쌍이어야 한다");
             var saves = new SaveSystem(directory, () => unixSeconds);
@@ -550,6 +569,11 @@ namespace CatGames.CatVillage.Tests
             {
                 bool isLegacy = hasLegacyFarm && sections[i] == FarmSectionId;
                 int version = isLegacy ? FirstSectionVersion : CurrentVersionOf(sections[i]);
+                if (hasToolBag && sections[i] == InventorySectionId)
+                {
+                    version = ToolBagSectionVersion;
+                }
+
                 saves.Register(new TestSaveable(sections[i], version, sections[i + 1]));
             }
 
@@ -656,17 +680,17 @@ namespace CatGames.CatVillage.Tests
                 + ",\"_cellY\":" + cellY.ToString(CultureInfo.InvariantCulture) + "}";
         }
 
-        /// <summary>세이브 섹션 "inventory" 버전 2 의 칸 하나 (버전 1 과 모양이 같다). 빈 칸은 SlotJson("", 0) 이다.</summary>
+        /// <summary>세이브 섹션 "inventory" 의 칸 하나 (버전 1 부터 3 까지 모양이 같다). 빈 칸은 SlotJson("", 0) 이다.</summary>
         public static string SlotJson(string itemId, int count)
         {
             return "{\"_itemId\":\"" + itemId + "\",\"_count\":" + count.ToString(CultureInfo.InvariantCulture) + "}";
         }
 
         /// <summary>
-        /// 세이브 섹션 "inventory" 버전 2 의 JSON. 칸은 SlotJson 으로 만들어 번호 순서로 준다.
+        /// 세이브 섹션 "inventory" 의 JSON (버전 2 와 3 이 같은 모양이다). 칸은 SlotJson 으로 만들어 번호 순서로 준다.
         /// BagSlotCount 보다 적으면 뒤를 빈 칸으로 채우고, 많으면 그대로 다 쓴다. 고른 칸이 없으면 selectedIndex 는 -1 이다.
-        /// 낚싯대는 넣지 않는다. 옛 골든의 여덟 칸 글자를 WriteSave 로 심으면 "칸이 여덟뿐인 버전 2"로 읽힌다
-        /// (낚싯대를 넣어 주지 않고 뒤 네 칸이 빈다). 진짜 버전 1 의 길은 BagTwelveTests 가 WriteLegacySave 로 본다.
+        /// 낚싯대는 넣지 않는다. 옛 골든의 여덟 칸 글자(괭이·물뿌리개가 든)는 WriteSaveWithToolBag 으로 심는다: "칸이 여덟뿐인 버전 2"로 읽혀
+        /// 낚싯대를 넣어 주지 않고, 뒤 네 칸과 도구의 두 칸이 빈다. 진짜 버전 1 의 길은 BagTwelveTests 가 WriteLegacySave 로 본다.
         /// </summary>
         public static string InventoryJson(int selectedIndex, params string[] slotJsons)
         {
@@ -690,8 +714,8 @@ namespace CatGames.CatVillage.Tests
         }
 
         /// <summary>
-        /// 시작 가방에서 도구 둘을 뺀 가방 (빈 칸 둘, 씨앗 두 칸, 빈 칸 일곱, 끝 칸에 낚싯대) 을 담은 "inventory" 섹션의 JSON. 고른 칸만 정한다.
-        /// 씨앗은 새 게임처럼 칸 2·3 이다. 도구의 칸이 비는 것은 도구를 없앤 가방을 옛 저장에서 읽은 모양과 같다 (M11 §1-8).
+        /// 옛 저장(버전 2)의 시작 가방을 읽은 모양 (빈 칸 둘, 씨앗 두 칸, 빈 칸 일곱, 끝 칸에 낚싯대) 을 담은 "inventory" 섹션의 JSON. 고른 칸만 정한다.
+        /// 씨앗이 칸 2·3 이고 괭이와 물뿌리개가 있던 앞 두 칸이 빈다 (M11 §1-8). 진짜 새 게임의 가방은 씨앗이 칸 0·1 이다 (도구가 없어 앞으로 당겨졌다).
         /// </summary>
         public static string StarterInventoryJson(int selectedIndex)
         {

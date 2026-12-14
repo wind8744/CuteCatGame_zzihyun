@@ -5,6 +5,7 @@ using UnityEngine;
 using UnityEngine.Tilemaps;
 using CatGames.CatVillage.Core;
 using CatGames.CatVillage.Data;
+using CatGames.CatVillage.Gameplay;
 using static CatGames.CatVillage.Editor.EditorAssetUtil;
 using Object = UnityEngine.Object;
 
@@ -12,7 +13,7 @@ namespace CatGames.CatVillage.Editor
 {
     /// <summary>
     /// 농사와 경제의 임시 데이터와 그림. 아이템 표(값 포함)와 작물 표가 SO 에셋 값의 원본이고 (빌더는 실행할 때마다 모든 필드를 다시 쓴다),
-    /// 표의 검증, 작물 타일과 아이콘(아이템 쉰, 동전 하나) 그리기, 아이템·작물·카탈로그·게임 설정 에셋 만들기를 맡는다.
+    /// 표의 검증, 작물 타일과 아이콘(아이템마다 하나, 동전 하나) 그리기, 아이템·작물·카탈로그·게임 설정 에셋 만들기를 맡는다.
     /// 그림은 화면을 보지 않고 정한 출발값이다. 캡처를 보고 고칠 때는 에셋이 아니라 여기를 고치고 빌더를 다시 돌린다.
     /// </summary>
     internal static class PlaceholderFarming
@@ -110,7 +111,8 @@ namespace CatGames.CatVillage.Editor
         /// <summary>
         /// 아이템 표: id, 종류, 최대 묶음, 시작 수량, (씨앗이면) 심기는 작물의 id, 가게에서 사는 값, 출하해서 파는 값.
         /// 이 순서가 카탈로그의 순서이고 새 게임의 가방에 시작 물품이 놓이는 칸의 순서다. id 는 저장 파일에 들어가므로 바꾸지 않는다.
-        /// 새 게임은 도구 둘과 봄에 심을 수 있는 씨앗 두 가지로 시작한다. 씨앗의 파는 값은 사는 값의 절반이다 (나머지는 버린다).
+        /// 새 게임은 봄에 심을 수 있는 씨앗 두 가지와 낚싯대로 시작한다 (낚싯대는 주인이 끝 칸에 따로 놓는다).
+        /// 괭이와 물뿌리개는 M11 에서 없앴다 (§9 171, CreateRetiredItemIds). 씨앗의 파는 값은 사는 값의 절반이다 (나머지는 버린다).
         /// 사는 값이 있는 아이템 가운데 그 계절에 심을 수 있는 씨앗이 이 순서대로 가게 창의 줄이 된다.
         /// 새 아이템은 끝에 붙인다 (앞의 순서가 바뀌면 시작 물품의 칸과 가게의 줄이 바뀐다).
         /// 낚싯대 뒤의 열하나는 물고기와 채집물이다. 그 표(PlaceholderWilds.CreateSpecs)의 순서대로 붙는다.
@@ -122,8 +124,6 @@ namespace CatGames.CatVillage.Editor
         {
             var items = new List<ItemSpec>
             {
-                new ItemSpec("Hoe", ItemKind.Hoe, 1, 1, NoCrop, NoPrice, NoPrice),
-                new ItemSpec("WateringCan", ItemKind.WateringCan, 1, 1, NoCrop, NoPrice, NoPrice),
                 new ItemSpec("CatnipSeeds", ItemKind.Seed, 99, 6, "Catnip", 10, 5),
                 new ItemSpec("CarrotSeeds", ItemKind.Seed, 99, 6, "Carrot", 20, 10),
                 new ItemSpec("PumpkinSeeds", ItemKind.Seed, 99, 0, "Pumpkin", 40, 20),
@@ -174,6 +174,22 @@ namespace CatGames.CatVillage.Editor
             }
 
             return items.ToArray();
+        }
+
+        /// <summary>
+        /// 없앤 아이템의 id (M11: 괭이, 물뿌리개). 빌더가 그 아이템의 에셋(SO_Item_&lt;id&gt;)을 지우고, 아이템 표가 이 id 를 다시 쓰지 못하게 막는다
+        /// ("inventory" 버전 2 까지의 저장을 읽을 때 이 id 의 칸을 비운다. InventorySaveCodec.IsRetiredFarmTool).
+        /// 아이콘 그림(새 그림과 임시 그림)과 동작 버튼의 그림(SPR_Action_*)은 지우지 않는다.
+        /// </summary>
+        internal static string[] CreateRetiredItemIds()
+        {
+            return new[] { "Hoe", "WateringCan" };
+        }
+
+        /// <summary>없앤 아이템의 에셋 경로.</summary>
+        internal static string RetiredItemAssetPath(string id)
+        {
+            return PlaceholderWorldBuilder.DataFolder + ItemAssetPrefix + id + AssetExtension;
         }
 
         /// <summary>
@@ -232,7 +248,7 @@ namespace CatGames.CatVillage.Editor
             ValidateArt(items, crops, palettes);
         }
 
-        /// <summary>작물 타일 스물네 장, 아이템 아이콘 쉰 장, 동전 아이콘 한 장을 만든다. Validate 를 통과한 표로만 부른다.</summary>
+        /// <summary>작물 타일 스물네 장, 아이템마다 아이콘 한 장, 동전 아이콘 한 장을 만든다. Validate 를 통과한 표로만 부른다.</summary>
         internal static FarmArt BuildArt()
         {
             ItemSpec[] items = CreateItemSpecs();
@@ -300,7 +316,8 @@ namespace CatGames.CatVillage.Editor
                 ItemSpec spec = itemSpecs[i];
                 ItemDefinition item = items[spec.Id];
                 SetString(item, "_id", spec.Id);
-                SetEnumIndex(item, "_kind", (int)spec.Kind);
+                // ItemKind 는 번호가 비어 있다 (없앤 괭이와 물뿌리개의 1 과 2). 선언 순서의 번호가 아니라 값으로 쓴다.
+                SetEnumValue(item, "_kind", (int)spec.Kind);
                 SetObject(item, "_icon", art.Icons[spec.Id]);
                 SetInt(item, "_maxStack", spec.MaxStack);
                 SetInt(item, "_startingCount", spec.StartingCount);
@@ -316,7 +333,7 @@ namespace CatGames.CatVillage.Editor
                     ClearObject(item, "_crop");
                 }
 
-                // enum 은 선언 순서의 번호로 썼다. 번호와 값이 어긋나면 다른 종류가 들어간다.
+                // 값으로 쓴 것이 그 종류로 읽히는지 본다. 번호와 값이 어긋나면 다른 종류가 들어간다.
                 if (item.Kind != spec.Kind)
                 {
                     throw new InvalidOperationException(
@@ -341,6 +358,9 @@ namespace CatGames.CatVillage.Editor
             var catalog = LoadOrCreateAsset<ItemCatalog>(CatalogAssetPath);
             SetObjectArray(catalog, "_items", catalogItems);
 
+            // 카탈로그가 더는 가리키지 않게 된 뒤에 없앤 아이템의 에셋을 지운다 (.meta 도 함께). 이미 없으면 아무 일도 없다.
+            DeleteRetiredItemAssets();
+
             var settings = LoadOrCreateAsset<GameSettings>(GameSettingsAssetPath);
             SetFloat(settings, "_autoSaveSeconds", AutoSaveSeconds);
             SetInt(settings, "_bagSlotCount", BagSlotCount);
@@ -359,10 +379,40 @@ namespace CatGames.CatVillage.Editor
             SetInt(settings, "_shopBulkCount", ShopBulkCount);
         }
 
+        private static void DeleteRetiredItemAssets()
+        {
+            string[] retired = CreateRetiredItemIds();
+            for (int i = 0; i < retired.Length; i++)
+            {
+                string path = RetiredItemAssetPath(retired[i]);
+                if (AssetDatabase.LoadMainAssetAtPath(path) == null)
+                {
+                    continue;
+                }
+
+                // 쓰던 것을 끊은 것이 디스크에 적힌 뒤에 지운다.
+                AssetDatabase.SaveAssets();
+                if (!AssetDatabase.DeleteAsset(path))
+                {
+                    throw Invalid("없앤 아이템의 에셋을 지우지 못했다: " + path);
+                }
+            }
+        }
+
         // ------------------------------------------------------------------ 검증
 
         private static void ValidateItems(ItemSpec[] items, CropSpec[] crops)
         {
+            // 없앤 id 의 목록과 저장을 옮기는 코드가 아는 id 가 같아야 한다. 어긋나면 에셋만 지워지고 옛 저장의 칸이 "모르는 아이템"으로 읽힌다.
+            string[] retired = CreateRetiredItemIds();
+            for (int i = 0; i < retired.Length; i++)
+            {
+                if (!InventorySaveCodec.IsRetiredFarmTool(retired[i]))
+                {
+                    throw Invalid("없앤 아이템의 id 를 가방의 저장 옮김이 모른다: " + retired[i]);
+                }
+            }
+
             var ids = new HashSet<string>();
             int starterItemCount = 0;
             for (int i = 0; i < items.Length; i++)
@@ -372,6 +422,12 @@ namespace CatGames.CatVillage.Editor
                 if (!ids.Add(item.Id))
                 {
                     throw Invalid("아이템 id 가 겹친다: " + item.Id);
+                }
+
+                // 옛 저장을 읽을 때 그 id 의 칸을 비우므로, 같은 id 의 새 아이템은 옛 저장에서 사라진다.
+                if (InventorySaveCodec.IsRetiredFarmTool(item.Id) || Array.IndexOf(retired, item.Id) >= 0)
+                {
+                    throw Invalid("없앤 아이템의 id 를 다시 쓴다: " + item.Id);
                 }
 
                 if (item.Kind == ItemKind.None)
@@ -594,7 +650,7 @@ namespace CatGames.CatVillage.Editor
             }
         }
 
-        // 그림을 메모리에만 그려 본다. 줄 그림의 크기가 틀리면 여기서 멈추고, 여든한 장(갈린 흙, 물 준 흙, 작물 스물넷, 아이콘 쉰,
+        // 그림을 메모리에만 그려 본다. 줄 그림의 크기가 틀리면 여기서 멈추고, 전부(갈린 흙, 물 준 흙, 작물 스물넷, 아이템마다의 아이콘,
         // 출하 상자, 가게 좌판, 동전, 낚시의 찌와 느낌표)이 서로 다른 그림인지 확인한다. 같은 그림이 둘이면 화면에서 단계나 아이템을 구분할 수 없다.
         private static void ValidateArt(ItemSpec[] items, CropSpec[] crops, CropPalette[] palettes)
         {
@@ -851,10 +907,6 @@ namespace CatGames.CatVillage.Editor
         {
             switch (item.Kind)
             {
-                case ItemKind.Hoe:
-                    return PaintHoeIcon();
-                case ItemKind.WateringCan:
-                    return PaintWateringCanIcon();
                 case ItemKind.Seed:
                     return PaintSeedPacketIcon(FindPalette(palettes, item.CropId).Fruit);
                 case ItemKind.Produce:
@@ -889,34 +941,6 @@ namespace CatGames.CatVillage.Editor
             }
         }
 
-        // 대각선 자루와 위쪽 끝에 달린 회색 날.
-        private static Color32[] PaintHoeIcon()
-        {
-            string[] rows =
-            {
-                "................",
-                ".......ooooooo..",
-                "......obbbbbbbo.",
-                "......obbbbbbbo.",
-                "......obbooohho.",
-                "......ooo.ohho..",
-                ".........ohho...",
-                "........ohho....",
-                ".......ohho.....",
-                "......ohho......",
-                ".....ohho.......",
-                "....ohho........",
-                "...ohho.........",
-                "..ohho..........",
-                "..ooo...........",
-                "................",
-            };
-
-            return PaintRows(
-                "Hoe", rows, "ohb",
-                new[] { CreateOutlineColor(), new Color32(176, 132, 90, 255), new Color32(170, 178, 190, 255) });
-        }
-
         // 왼쪽 아래에서 오른쪽 위로 가는 대, 끝에서 늘어진 줄, 줄 끝의 빨간 찌.
         private static Color32[] PaintFishingRodIcon()
         {
@@ -947,33 +971,6 @@ namespace CatGames.CatVillage.Editor
                     CreateOutlineColor(), new Color32(150, 105, 60, 255), new Color32(225, 225, 235, 255),
                     new Color32(220, 70, 60, 255),
                 });
-        }
-
-        // 손잡이가 달린 몸통과 왼쪽 위로 뻗은 주둥이.
-        private static Color32[] PaintWateringCanIcon()
-        {
-            string[] rows =
-            {
-                "................",
-                "................",
-                ".......oooooo...",
-                "......o......o..",
-                ".oo...o......o..",
-                "occo.oooooooooo.",
-                ".occoocccccccco.",
-                "..occccccccccco.",
-                "...ooccccccccco.",
-                ".....occcccccco.",
-                ".....occcccccco.",
-                ".....occcccccco.",
-                ".....occcccccco.",
-                ".....oooooooooo.",
-                "................",
-                "................",
-            };
-
-            return PaintRows(
-                "WateringCan", rows, "oc", new[] { CreateOutlineColor(), new Color32(120, 170, 210, 255) });
         }
 
         // 크림색 씨앗 봉투. 가운데의 동그라미가 그 씨앗에서 나는 열매의 색이다.

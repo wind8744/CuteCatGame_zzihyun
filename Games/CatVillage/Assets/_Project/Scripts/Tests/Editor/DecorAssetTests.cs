@@ -66,8 +66,8 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string UnknownItemId = "Ghost";
         private const string RugId = "Rug";
 
-        private const int ItemCount = 58;
-        private const int FirstFurnitureIndex = 34;
+        private const int ItemCount = 56;
+        private const int FirstFurnitureIndex = 32;
 
         // 가구 스물넷: 앞의 여덟은 사거나 만드는 기본 가구, 다음 여덟은 도감의 기념 가구, 끝의 여덟은 축제 가구다 (뒤의 열여섯은 값도 레시피도 없다).
         private const int FurnitureCount = 24;

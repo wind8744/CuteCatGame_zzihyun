@@ -24,11 +24,25 @@ namespace CatGames.CatVillage.Tests
         private const string DialogueFileName = "dialogue-beside.png";
         private const string EmptyFileName = "hotbar-empty.png";
         private const string GainFileName = "hotbar-gain.png";
+        private const string NewGameBagFileName = "m11-s7-ko-hotbar-newgame.png";
+        private const string OldSaveBagFileName = "m11-s7-ko-hotbar-v2read.png";
+        private const string InventorySectionId = "inventory";
         private const string CatnipItemId = "Catnip";
+        private const string CarrotItemId = "Carrot";
+        private const string CatnipSeedsItemId = "CatnipSeeds";
+        private const string CarrotSeedsItemId = "CarrotSeeds";
+        private const string HoeItemId = "Hoe";
+        private const string WateringCanItemId = "WateringCan";
+
+        // 옛 저장의 가방에서 괭이가 있던 칸 (고른 칸) 과 다른 칸의 수량.
+        private const int OldHoeSlot = 3;
+        private const int OldCarrotCount = 40;
+        private const int OldSeedCount = 5;
+        private const int OldEggCount = 3;
         private const int GainCount = 3;
 
-        // 고른 칸: 캣닢 씨앗 (수량이 보이는 칸).
-        private const int SeedSlotIndex = 2;
+        // 고른 칸: 캣닢 씨앗 (수량이 보이는 칸). 새 게임의 첫 칸이다 (M11 S7: 괭이와 물뿌리개가 없다).
+        private const int SeedSlotIndex = 0;
 
         // Mochi 의 아침 칸 (8, 16) 의 오른쪽 옆 칸.
         private readonly Vector2Int _rightOfMochi = new Vector2Int(9, 16);
@@ -46,6 +60,46 @@ namespace CatGames.CatVillage.Tests
             string directory = RequireDirectory();
             UseDeviceLanguage(SystemLanguage.Korean);
             yield return CaptureAll(directory, KoreanPrefix);
+        }
+
+        [UnityTest]
+        public IEnumerator Capture_HotbarWithoutFarmTools_NewGameAndOldSave()
+        {
+            string directory = RequireDirectory();
+            UseDeviceLanguage(SystemLanguage.Korean);
+
+            // 새 게임: 씨앗 둘, 빈 칸 아홉, 끝 칸에 낚싯대. 괭이와 물뿌리개가 없다 (M11 S7).
+            yield return LoadGameFrozen();
+            ExpandHotbar();
+            yield return null;
+            SaveShot(directory, NewGameBagFileName);
+            Hotbar.Collapse();
+
+            // 괭이(칸 3, 고른 칸)와 물뿌리개(칸 1)를 옮겨 둔 버전 2 의 가방을 읽은 모습: 그 두 칸만 비고 나머지는 제자리다.
+            PlayModeTestHelpers.WriteSaveWithToolBag(
+                SaveDirectory,
+                Now,
+                InventorySectionId,
+                PlayModeTestHelpers.InventoryJson(
+                    OldHoeSlot,
+                    PlayModeTestHelpers.SlotJson(CarrotItemId, OldCarrotCount),
+                    PlayModeTestHelpers.SlotJson(WateringCanItemId, 1),
+                    PlayModeTestHelpers.SlotJson(CatnipSeedsItemId, OldSeedCount),
+                    PlayModeTestHelpers.SlotJson(HoeItemId, 1),
+                    PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.EggItemId, OldEggCount),
+                    PlayModeTestHelpers.SlotJson(string.Empty, 0),
+                    PlayModeTestHelpers.SlotJson(CatnipItemId, GainCount),
+                    PlayModeTestHelpers.SlotJson(string.Empty, 0),
+                    PlayModeTestHelpers.SlotJson(string.Empty, 0),
+                    PlayModeTestHelpers.SlotJson(string.Empty, 0),
+                    PlayModeTestHelpers.SlotJson(CarrotSeedsItemId, OldSeedCount),
+                    PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.RodItemId, 1)));
+            yield return Relaunch(SceneNames.Game);
+            Assert.AreEqual(0, Bag.CountOf(HoeItemId) + Bag.CountOf(WateringCanItemId), "없앤 도구가 가방에 남았다");
+            ExpandHotbar();
+            yield return null;
+            SaveShot(directory, OldSaveBagFileName);
+            Hotbar.Collapse();
         }
 
         private IEnumerator CaptureAll(string directory, string prefix)

@@ -11,6 +11,13 @@ namespace CatGames.CatVillage.Gameplay
     /// </summary>
     public static class InventorySaveCodec
     {
+        /// <summary>괭이와 물뿌리개가 아이템이던 마지막 섹션 버전 (M11 에서 없앴다. §9 171). 이 버전까지의 저장은 그 두 아이템의 칸을 비워 읽는다.</summary>
+        public const int LastVersionWithFarmTools = 2;
+
+        // 없앤 두 도구의 아이템 id. 저장 파일에 적힌 글자라 바꾸지 않고, 새 아이템의 id 로 다시 쓰지도 않는다.
+        private const string RetiredHoeId = "Hoe";
+        private const string RetiredWateringCanId = "WateringCan";
+
         /// <summary>모든 칸을 빈 칸까지 번호 순서로 담는다.</summary>
         public static InventorySaveData Capture(Inventory inventory)
         {
@@ -29,11 +36,19 @@ namespace CatGames.CatVillage.Gameplay
             return new InventorySaveData(slots, inventory.SelectedIndex);
         }
 
+        /// <summary>M11 에서 없앤 밭 도구(괭이, 물뿌리개)의 아이템 id 면 true. 이 id 는 새 아이템에 다시 쓰지 않는다 (옛 저장의 그 칸을 비우기 때문이다).</summary>
+        public static bool IsRetiredFarmTool(string itemId)
+        {
+            return itemId == RetiredHoeId || itemId == RetiredWateringCanId;
+        }
+
         /// <summary>
         /// target 은 방금 만든 빈 가방이다. 검증을 통과한 값만 넣고, 고치거나 버린 곳의 수를 돌려준다.
         /// maxStackOf 는 아이템 id → 최대 묶음이고, 0 이하면 모르는 아이템이다. 던졌다면 target 을 건드리지 않은 것이다.
+        /// version 은 그 섹션이 적힌 버전이다. LastVersionWithFarmTools 까지의 저장은 괭이와 물뿌리개의 칸만 비워 읽는다:
+        /// 다른 칸을 당기지 않고, 고른 칸의 번호도 그대로 두고, 고친 곳으로 세지 않는다 (옮김이지 손상이 아니다).
         /// </summary>
-        public static int Restore(InventorySaveData data, Inventory target, Func<string, int> maxStackOf)
+        public static int Restore(InventorySaveData data, Inventory target, Func<string, int> maxStackOf, int version)
         {
             if (target == null)
             {
@@ -48,11 +63,18 @@ namespace CatGames.CatVillage.Gameplay
             Validate(data);
 
             List<InventorySlotSaveData> slots = data.Slots;
+            bool hadFarmTools = version <= LastVersionWithFarmTools;
             int adjusted = 0;
             for (int i = 0; i < slots.Count; i++)
             {
                 InventorySlotSaveData saved = slots[i];
                 if (string.IsNullOrEmpty(saved.ItemId))
+                {
+                    continue;
+                }
+
+                // 없앤 도구의 칸은 빈 칸으로 읽는다. 카탈로그가 모르는 아이템이 되기 전에 여기서 거른다 (경고 없이, 고친 곳으로 세지 않고).
+                if (hadFarmTools && IsRetiredFarmTool(saved.ItemId))
                 {
                     continue;
                 }
