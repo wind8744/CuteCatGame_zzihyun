@@ -4,7 +4,10 @@ using UnityEngine;
 
 namespace CatGames.CatVillage.Gameplay
 {
-    /// <summary>주어진 경유지를 따라 고양이를 일정한 속도로 옮긴다. 길찾기는 하지 않는다.</summary>
+    /// <summary>
+    /// 주어진 경유지를 따라 고양이를 일정한 속도로 옮긴다. 길찾기는 하지 않는다.
+    /// 조종 걸음(M10d): 길 없이 한 프레임씩 받은 자리로 옮긴다 (Steer). 조종하는 동안과 그다음 한 프레임은 IsMoving 이 참이고 길(TryGetDestination 등)은 없다.
+    /// </summary>
     public sealed class CatMover : MonoBehaviour
     {
         private const float FacingThreshold = 0.001f;
@@ -34,7 +37,23 @@ namespace CatGames.CatVillage.Gameplay
         // 다음 한 번은 묻지 않고 지나간다 (기다려도 돌아갈 길이 없을 때).
         private bool _passesNextGate;
 
-        public bool IsMoving => _nextWaypoint < _waypoints.Count;
+        // 마지막으로 조종 걸음을 받은 프레임. 새 길, Stop, Teleport 가 지운다.
+        private int _steerFrame;
+        private bool _hasSteered;
+
+        /// <summary>길을 걷거나 조종 걸음을 받는 중이면 true.</summary>
+        public bool IsMoving => IsWalkingPath || IsSteering;
+
+        /// <summary>
+        /// 이번 프레임이나 지난 프레임에 조종 걸음을 받았으면 true. 컴포넌트의 Update 순서와 무관하게 걷는 그림이 끊기지 않게 한 프레임을 더 본다.
+        /// </summary>
+        public bool IsSteering => _hasSteered && Time.frameCount - _steerFrame <= 1;
+
+        /// <summary>이번 프레임에 조종 걸음 한 번이 갈 거리 (월드 단위). 속도와 배율과 프레임 시간의 곱이다.</summary>
+        public float StepLength => _speed * _speedMultiplier * Time.deltaTime;
+
+        // 길(경유지)이 남았으면 true. 조종 걸음과 무관하다.
+        private bool IsWalkingPath => _nextWaypoint < _waypoints.Count;
 
         /// <summary>갈 길이 남았는데 이번 프레임에 문이 막아 경유지에 서 있으면 true.</summary>
         public bool IsHeld { get; private set; }
@@ -54,7 +73,7 @@ namespace CatGames.CatVillage.Gameplay
         private void Update()
         {
             IsHeld = false;
-            if (!IsMoving)
+            if (!IsWalkingPath)
             {
                 return;
             }
@@ -104,7 +123,7 @@ namespace CatGames.CatVillage.Gameplay
 
             transform.position = position;
 
-            if (!IsMoving)
+            if (!IsWalkingPath)
             {
                 if (_hasArrivalFacing)
                 {
@@ -126,7 +145,39 @@ namespace CatGames.CatVillage.Gameplay
             _hasArrivalFacing = false;
             _isSegmentGranted = false;
             _passesNextGate = false;
+            _hasSteered = false;
             CommandCount++;
+        }
+
+        /// <summary>
+        /// 조종 걸음: 걷던 길을 버리고 이번 프레임에 고양이를 position 으로 옮긴다. 충돌은 부른 쪽이 이미 풀었다.
+        /// 그림은 headingX(누른 방향의 가로 성분) 쪽을 본다. 실제로 옮긴 거리가 아니라 누른 방향을 보는 것은 줄 맞춤·벽 미끄러짐이 그림을 뒤집지 않게 하려는 것이다.
+        /// </summary>
+        public void Steer(Vector3 position, float headingX)
+        {
+            if (IsWalkingPath)
+            {
+                _waypoints.Clear();
+                _nextWaypoint = 0;
+                _hasArrivalFacing = false;
+                _passesNextGate = false;
+                CommandCount++;
+            }
+
+            if (Mathf.Abs(headingX) > FacingThreshold)
+            {
+                _sprite.flipX = headingX < 0f;
+            }
+
+            transform.position = position;
+            _steerFrame = Time.frameCount;
+            _hasSteered = true;
+        }
+
+        /// <summary>조종 걸음이 새 칸(포털)에 들어선 것을 도착으로 알린다. 길의 끝과 같은 Arrived 를 부른다.</summary>
+        public void ArriveBySteering()
+        {
+            Arrived?.Invoke();
         }
 
         /// <summary>
@@ -148,7 +199,7 @@ namespace CatGames.CatVillage.Gameplay
         /// <summary>걷는 중이면 이 길의 마지막 경유지를 담고 true. 서 있으면 false.</summary>
         public bool TryGetDestination(out Vector3 destination)
         {
-            if (!IsMoving)
+            if (!IsWalkingPath)
             {
                 destination = default;
                 return false;
@@ -171,7 +222,7 @@ namespace CatGames.CatVillage.Gameplay
         /// <summary>걷는 중이면 이 길의 끝에 닿은 순간(Arrived 앞)에 그 점을 본다. 서 있으면 바로 본다.</summary>
         public void FaceOnArrival(Vector3 point)
         {
-            if (!IsMoving)
+            if (!IsWalkingPath)
             {
                 FaceToward(point);
                 return;
@@ -196,7 +247,7 @@ namespace CatGames.CatVillage.Gameplay
         /// <summary>걷는 중이면 지금 향하는 경유지를 waypoint 에 담고 true 를 돌려준다. 서 있으면 false.</summary>
         public bool TryGetNextWaypoint(out Vector3 waypoint)
         {
-            if (!IsMoving)
+            if (!IsWalkingPath)
             {
                 waypoint = default;
                 return false;
@@ -211,7 +262,7 @@ namespace CatGames.CatVillage.Gameplay
         /// </summary>
         public bool TryGetSegment(out Vector3 from, out Vector3 to)
         {
-            if (!IsMoving)
+            if (!IsWalkingPath)
             {
                 from = default;
                 to = default;
@@ -226,7 +277,7 @@ namespace CatGames.CatVillage.Gameplay
         /// <summary>지금 향하는 경유지에서 멈추게 그 뒤의 길을 버린다. 그 경유지에 닿으면 Arrived 가 불린다. 서 있으면 아무 일도 없다.</summary>
         public void StopAtNextWaypoint()
         {
-            if (!IsMoving)
+            if (!IsWalkingPath)
             {
                 return;
             }
@@ -242,6 +293,7 @@ namespace CatGames.CatVillage.Gameplay
             _nextWaypoint = 0;
             _hasArrivalFacing = false;
             _passesNextGate = false;
+            _hasSteered = false;
             IsHeld = false;
             CommandCount++;
         }

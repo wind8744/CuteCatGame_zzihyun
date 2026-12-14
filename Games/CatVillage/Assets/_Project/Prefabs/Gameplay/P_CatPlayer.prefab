@@ -75,6 +75,9 @@ MonoBehaviour:
   _pets: {fileID: 0}
   _settings: {fileID: 11400000, guid: 78076208930724a57865741f0d09188a, type: 2}
   _farmMarks: {fileID: 0}
+  _moveAction: {fileID: 611172516208580405, guid: 60e0a3f781bf04568be3b28b9709475c, type: 3}
+  _actAction: {fileID: -6597524123293803997, guid: 60e0a3f781bf04568be3b28b9709475c, type: 3}
+  _controls: {fileID: 11400000, guid: 154c7c21a97b14e3bb658005b525a3d9, type: 2}
 --- !u!210 &2635362283379717336
 SortingGroup:
   m_ObjectHideFlags: 0

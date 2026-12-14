@@ -37,6 +37,8 @@ namespace CatGames.CatVillage.Tests
         protected const float FastTimeScale = 8f;
 
         protected const string HudCanvasName = "UI_Hud";
+        protected const string StickZoneName = "UI_Stick";
+        protected const string ActionButtonName = "UI_ActionButton";
         protected const string SleepConfirmName = "UI_SleepConfirm";
         protected const string DaySummaryName = "UI_DaySummary";
         protected const string PrimaryButtonName = "PrimaryButton";
@@ -711,6 +713,10 @@ namespace CatGames.CatVillage.Tests
             FestivalData = PlayModeTestHelpers.FindLoadedAsset<FestivalSettings>();
             Assert.IsNotNull(FestivalData, "불러온 FestivalSettings 가 없다" + RebuildHint);
 
+            // 두 엄지 조작의 시안(M10d S0)은 탭 길과 함께 있다. 탭 길의 테스트가 누르는 자리(왼쪽 아래, 핫바 위)를 가로채지 않게 꺼 둔다.
+            // 새 조작의 테스트는 BindGame 뒤에 SetTwoThumbControlsActive(true) 로 켠다. S5 에서 탭 길과 함께 지운다.
+            SetTwoThumbControlsActive(false);
+
             ScreenFader fader = Object.FindAnyObjectByType<ScreenFader>();
             Assert.IsNotNull(fader, "게임 씬에 ScreenFader 가 없다");
             _faderGroup = fader.GetComponent<CanvasGroup>();
@@ -719,6 +725,19 @@ namespace CatGames.CatVillage.Tests
             SummaryPanel = PlayModeTestHelpers.FindPanel(HudCanvasName, DaySummaryName);
             DialoguePanel = PlayModeTestHelpers.FindPanel(HudCanvasName, DialogueName);
             yield return PlayModeTestHelpers.WaitUntil(() => World.CurrentRegion != null, "첫 지역이 뜸");
+        }
+
+        /// <summary>HUD 의 떠 있는 조이스틱 구역과 동작 버튼을 켜거나 끈다 (M10d). 없으면 실패한다.</summary>
+        protected static void SetTwoThumbControlsActive(bool isActive)
+        {
+            GameObject hud = GameObject.Find(HudCanvasName);
+            Assert.IsNotNull(hud, "게임 씬에 HUD 가 없다: " + HudCanvasName);
+            Transform stick = hud.transform.Find(StickZoneName);
+            Transform action = hud.transform.Find(ActionButtonName);
+            Assert.IsNotNull(stick, "HUD 에 조이스틱 구역이 없다: " + StickZoneName + RebuildHint);
+            Assert.IsNotNull(action, "HUD 에 동작 버튼이 없다: " + ActionButtonName + RebuildHint);
+            stick.gameObject.SetActive(isActive);
+            action.gameObject.SetActive(isActive);
         }
 
         /// <summary>

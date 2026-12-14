@@ -26,6 +26,9 @@ namespace CatGames.CatVillage.Gameplay
     /// 밭 끌기: 밭일이 있는 칸에서 시작한 누름은 끌어도 걷지 않고, 첫 칸과 같은 동작이 되는 칸을 손가락이 지나간 순서로 예약한다(FarmDragQueue).
     /// 고양이는 예약을 차례로 닿는 곳에서는 그 자리에서, 아니면 닿는 칸까지 걸어가서 한다. 떼도 끝까지 하고, 받아들인 새 탭·누르고 걷기·잠금·지역 전환·가방 가득이면 버린다.
     /// 예약이 남은 동안 고양이 자신을 누르면 예약을 비우고 선다. 씨앗을 든 채 맨흙을 끌면 칸마다 갈고 바로 심는다. 끄는 동안 카메라는 멈춘다.
+    /// 두 엄지 조작 (M10d S0 시안, 탭 길과 함께 있다): Move 액션(화면 조이스틱·키보드·게임패드)이 0 이 아니면 그 방향으로 자유 이동한다 (격자 충돌은 GridBody).
+    /// 걷던 탭 길과 기다리던 일은 버린다. 조종 걸음이 포털 칸에 들어서면 길의 끝과 같은 도착으로 알린다. 바라보는 방향은 넷이고 히스테리시스로 붙든다.
+    /// Act 액션(화면 동작 버튼·스페이스)은 앞 칸에 탭의 갈래 그대로의 일을 그 자리에서 한다. 걸어가지 않고, 할 일이 없으면 아무 일도 없다.
     /// </summary>
     [RequireComponent(typeof(CatMover))]
     public sealed class PlayerController : MonoBehaviour
@@ -53,6 +56,9 @@ namespace CatGames.CatVillage.Gameplay
         [SerializeField] private PetController _pets;
         [SerializeField] private GameSettings _settings;
         [SerializeField] private FarmQueueMarks _farmMarks;
+        [SerializeField] private InputActionReference _moveAction;
+        [SerializeField] private InputActionReference _actAction;
+        [SerializeField] private ControlSettings _controls;
 
         private readonly GridPathfinder _pathfinder = new GridPathfinder();
         private readonly List<Vector2Int> _cellPath = new List<Vector2Int>();
@@ -137,6 +143,12 @@ namespace CatGames.CatVillage.Gameplay
         // 마지막 탭이 평소의 이동이 아니라 할 일(밭일, 낚시, 줍기, 먹기, 꾸미기, 애완동물, 대상)이었으면 true. 그런 누름은 끌어야만 걷기가 된다.
         private bool _lastTapActed;
 
+        // 조종 걸음이 바라보는 방향 (넷 가운데 하나). 동작 버튼의 앞 칸이 이것으로 정해진다.
+        private Vector2Int _facing = Vector2Int.right;
+
+        // 동작 버튼이 눌렸다. 입력 콜백은 표시만 하고 Update 가 조종 걸음 뒤에 한다.
+        private bool _actRequested;
+
         // 걸어가서 할 일의 종류. None 이면 기다리는 일이 없다.
         private enum PendingUse
         {
@@ -164,6 +176,9 @@ namespace CatGames.CatVillage.Gameplay
             _mover.Arrived += OnMoverArrived;
             _tapAction.action.performed += OnTapPerformed;
             _tapAction.action.Enable();
+            _actAction.action.performed += OnActPerformed;
+            _actAction.action.Enable();
+            _moveAction.action.Enable();
         }
 
         private void Update()
@@ -171,6 +186,18 @@ namespace CatGames.CatVillage.Gameplay
             if (_pendingTapCount > 0)
             {
                 ProcessPendingTaps();
+            }
+
+            Vector2 steer = _moveAction.action.ReadValue<Vector2>();
+            if (steer.sqrMagnitude > 0f)
+            {
+                SteerToward(steer);
+            }
+
+            if (_actRequested)
+            {
+                _actRequested = false;
+                ActOnFront();
             }
 
             if (_press.IsTracking)
@@ -195,6 +222,10 @@ namespace CatGames.CatVillage.Gameplay
             _mover.Arrived -= OnMoverArrived;
             _tapAction.action.performed -= OnTapPerformed;
             _tapAction.action.Disable();
+            _actAction.action.performed -= OnActPerformed;
+            _actAction.action.Disable();
+            _moveAction.action.Disable();
+            _actRequested = false;
             ClearPendingTaps();
             EndPress();
             _pendingInteractable = null;
@@ -257,7 +288,35 @@ namespace CatGames.CatVillage.Gameplay
             // 탭한 칸은 그 점의 칸이 아니라 그 점에 보이는 것의 칸이다: 좌판의 차양, 주민의 머리처럼 그림이 뒤 칸까지 솟은 곳도 그 대상이다 (M10c R3).
             Vector2Int tapped = region.PickTapCell(worldPosition);
             Vector2Int start = region.WorldToCell(transform.position);
+            return RouteAt(region, start, tapped, worldPosition, true);
+        }
 
+        /// <summary>
+        /// 동작 버튼 한 번 (M10d S0 시안): 바라보는 앞 칸에 탭의 갈래 그대로의 일을 그 자리에서 한다. 낚시 중이면 당긴다.
+        /// 걸어가지 않는다. 이 컴포넌트가 꺼져 있거나 전환 중이거나 할 일이 없으면 false.
+        /// </summary>
+        public bool ActOnFront()
+        {
+            if (!isActiveAndEnabled)
+            {
+                return false;
+            }
+
+            Region region = _world.CurrentRegion;
+            if (region == null || _world.IsTransitioning)
+            {
+                return false;
+            }
+
+            Vector2Int start = region.WorldToCell(transform.position);
+            Vector2Int front = start + _facing;
+            return RouteAt(region, start, front, region.CellToWorld(front), false);
+        }
+
+        // 탭의 갈래 한 곳. tapped 칸에 할 일이 있으면 닿는 곳에서는 그 자리에서, 아니면(walks 일 때만) 걸어가서 한다.
+        // walks 가 false 면(동작 버튼) 걷지 않는다: 대상은 그 자리에서 실행하고, 할 일이 없는 칸은 아무 일도 없다.
+        private bool RouteAt(Region region, Vector2Int start, Vector2Int tapped, Vector3 worldPosition, bool walks)
+        {
             // 탭한 칸에 대해 주인들에게 묻기만 한다. 어느 갈래인지는 TapRouter 가 정한다 (우선순위가 거기 한 곳에 있다).
             TapFacts facts = _fishing.IsActive ? TapFacts.Fishing : TapFacts.None;
             facts |= _farm.CanUseAt(tapped) ? TapFacts.Farm : TapFacts.None;
@@ -327,11 +386,21 @@ namespace CatGames.CatVillage.Gameplay
                     return AcceptTap(RequestUseAt(region, start, tapped, PendingUse.Pet));
 
                 case TapIntent.Open:
+                    if (!walks)
+                    {
+                        return AcceptTap(UseTargetInPlace(region, target));
+                    }
+
                     OpenOnTap(region, tapped, target);
                     return AcceptTap(true);
 
                 default:
                 {
+                    if (!walks)
+                    {
+                        return AcceptTap(UseTargetInPlace(region, target));
+                    }
+
                     // 할 일이 없는 칸은 평소의 이동이다 (침대와 포털 포함). 흙 위로도 그냥 걸어간다.
                     // 대상(침대, 주민, 가게)으로 걸어가는 것은 할 일이다. 누른 채 머물러도 걷기로 바꾸지 않는다.
                     // 그림 위의 탭이면 그 대상의 칸으로 간다 (몸으로 하는 대상: 출하 상자, 동물의 그림이 뒤 칸까지 솟은 곳).
@@ -345,6 +414,68 @@ namespace CatGames.CatVillage.Gameplay
                     return AcceptTap(moved);
                 }
             }
+        }
+
+        // 동작 버튼이 고른 대상을 걷지 않고 그 자리에서 실행한다. 대상이 없으면 false.
+        private bool UseTargetInPlace(Region region, Interactable target)
+        {
+            if (target == null)
+            {
+                return false;
+            }
+
+            StopForAction(region);
+            _fishing.Cancel();
+            Vector3 targetPosition = target.transform.position;
+            _mover.FaceToward(targetPosition);
+            target.TurnToward(transform.position);
+            target.Interact();
+            return true;
+        }
+
+        // 조종 걸음 한 프레임. 걷던 탭 길과 기다리던 일, 드리운 줄을 버리고, 격자 충돌을 푼 자리로 옮긴다. 포털 칸에 들어서면 도착으로 알린다. 할당이 없다.
+        private void SteerToward(Vector2 input)
+        {
+            Region region = _world.CurrentRegion;
+            if (region == null || _world.IsTransitioning)
+            {
+                return;
+            }
+
+            Vector2 direction = SteerRules.ToEightWay(input);
+            _facing = SteerRules.NextFacing(_facing, input, _controls.FacingHysteresisDegrees);
+
+            if (_mover.TryGetSegment(out Vector3 _, out Vector3 _) || _pendingUse != PendingUse.None || _pendingInteractable != null)
+            {
+                _pendingInteractable = null;
+                ClearPendingUse();
+                _farmQueue.Clear();
+                ForgetWalkGoal();
+                EndPress();
+            }
+
+            if (_fishing.IsActive)
+            {
+                _fishing.Cancel();
+            }
+
+            Vector3 position = transform.position;
+            Vector2Int before = region.WorldToCell(position);
+            Vector2 next = GridBody.Move(
+                region.WalkGrid, region.WorldToGrid(position), direction * _mover.StepLength,
+                _controls.BodyRadius, _controls.CornerSlip, _controls.LineAlign);
+            _mover.Steer(region.GridToWorld(next, position.z), direction.x);
+
+            Vector2Int after = region.WorldToCell(transform.position);
+            if (after != before && region.TryGetPortalAt(after, out RegionPortal _))
+            {
+                _mover.ArriveBySteering();
+            }
+        }
+
+        private void OnActPerformed(InputAction.CallbackContext context)
+        {
+            _actRequested = true;
         }
 
         /// <summary>

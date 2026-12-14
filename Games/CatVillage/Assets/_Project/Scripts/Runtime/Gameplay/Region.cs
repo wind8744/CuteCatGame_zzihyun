@@ -124,6 +124,22 @@ namespace CatGames.CatVillage.Gameplay
             return _grid.GetCellCenterWorld(new Vector3Int(cell.x, cell.y, 0));
         }
 
+        /// <summary>월드 좌표를 격자 좌표로: 칸 (x, y) 가 [x, x+1) × [y, y+1) 인 연속 좌표 (자유 이동의 충돌, GridBody 가 쓴다).</summary>
+        public Vector2 WorldToGrid(Vector3 worldPosition)
+        {
+            Vector3 local = worldPosition - _grid.CellToWorld(Vector3Int.zero);
+            Vector3 size = _grid.cellSize;
+            return new Vector2(local.x / size.x, local.y / size.y);
+        }
+
+        /// <summary>격자 좌표를 월드 좌표로 (WorldToGrid 의 반대). z 는 그대로 쓴다.</summary>
+        public Vector3 GridToWorld(Vector2 gridPosition, float z)
+        {
+            Vector3 origin = _grid.CellToWorld(Vector3Int.zero);
+            Vector3 size = _grid.cellSize;
+            return new Vector3(origin.x + gridPosition.x * size.x, origin.y + gridPosition.y * size.y, z);
+        }
+
         public bool TryGetSpawnPosition(string spawnId, out Vector3 position)
         {
             for (int i = 0; i < _spawnPoints.Length; i++)

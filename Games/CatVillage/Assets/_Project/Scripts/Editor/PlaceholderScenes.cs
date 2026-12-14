@@ -836,6 +836,10 @@ namespace CatGames.CatVillage.Editor
             // 대사 창은 안내 위다: 화면 전체의 버튼이 핫바와 월드 탭을 가로챈다.
             GameObject hud = CreateCanvas("UI_Hud", FaderSortingOrder);
             RawImage weatherPattern = CreateWeatherOverlay(hud.transform, rainOverlay);
+
+            // 떠 있는 조이스틱 구역은 떨어지는 무늬 바로 다음, 누르는 HUD 의 맨 아래 형제다 (같은 자리의 다른 UI 가 먼저 맞는다).
+            var controls = LoadRequiredAsset<ControlSettings>(ControlSettingsAssetPath);
+            CreateStick(hud.transform, controls);
             CreateClock(hud.transform, settings, seasons);
             WeatherHud weather = CreateWeather(hud.transform, clearIcon);
             CreateCoins(hud.transform, coinSprite);
@@ -843,6 +847,7 @@ namespace CatGames.CatVillage.Editor
             CreateFestivalFlag(hud.transform, festivalSprite);
             CreateSettingsGear(hud.transform, gearSprite, true);
             CreateMapButton(hud.transform);
+            CreateActionButton(hud.transform, controls);
             CreateHotbar(hud.transform, catalog);
             ShopPanel shop = CreateShop(hud.transform, catalog, coinSprite, seasons);
             QuestBoardPanel questBoard = CreateQuestBoard(hud.transform, coinSprite);
@@ -1059,7 +1064,7 @@ namespace CatGames.CatVillage.Editor
             SetObject(forage, "_inventory", inventory);
             SetObjectArray(forage, "_spotRenderers", spotRenderers);
 
-            CreateEventSystem();
+            DetachUiNavigation(CreateEventSystem());
             ApplyLocalizedFonts(scene);
             SaveScene(scene);
         }
@@ -1242,10 +1247,11 @@ namespace CatGames.CatVillage.Editor
             return canvasObject;
         }
 
-        private static void CreateEventSystem()
+        private static InputSystemUIInputModule CreateEventSystem()
         {
             var eventSystem = new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
             eventSystem.transform.SetAsLastSibling();
+            return eventSystem.GetComponent<InputSystemUIInputModule>();
         }
 
         // 화면 위 가운데의 시계. 반투명 판 위에 글자를 얹는다. 둘 다 탭을 가리지 않는다.

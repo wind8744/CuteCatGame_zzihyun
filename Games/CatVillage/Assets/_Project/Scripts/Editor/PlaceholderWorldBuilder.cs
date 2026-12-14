@@ -42,6 +42,10 @@ namespace CatGames.CatVillage.Editor
         /// <summary>입력 에셋의 탭 액션 (플레이어와 접는 핫바가 같은 바인딩을 본다).</summary>
         internal const string TapActionPath = "Gameplay/Tap";
 
+        // 조종 걸음과 동작 버튼의 액션 (M10d). 화면 조이스틱·동작 버튼, 키보드, 게임패드가 같은 액션에 묶인다.
+        private const string MoveActionPath = "Gameplay/Move";
+        private const string ActActionPath = "Gameplay/Act";
+
         // 하루의 수치 (Docs/CatVillage.md 의 가정). 빌더를 쓰는 동안은 에셋이 아니라 이 상수가 원본이다.
         // 빌더는 실행할 때마다 SO_DaySettings_Main 의 모든 필드를 이 값으로 다시 쓴다.
         // 일어나는 시각과 잠드는 시각은 주민의 일과 검증도 쓴다.
@@ -181,6 +185,9 @@ namespace CatGames.CatVillage.Editor
             PlaceholderFestival.BuildDataAssets();
             // 새 고양이 그림의 자세 모음과 털 색 후보. 플레이어 프리팹과 씬의 주민이 가리키므로 그 둘보다 먼저 만든다.
             PaintedCats.Build();
+
+            // 조작의 수치 (M10d). 플레이어 프리팹과 씬의 조이스틱·동작 버튼이 가리키므로 그 둘보다 먼저 만든다.
+            PlaceholderScenes.BuildControlSettings();
             BuildPlayerPrefab();
             AssetDatabase.SaveAssets();
 
@@ -307,6 +314,7 @@ namespace CatGames.CatVillage.Editor
             InputActionReference tap = LoadActionReference(TapActionPath);
             var furs = LoadRequiredAsset<PlayerFurSettings>(PaintedCats.FurSettingsPath);
             var gameSettings = LoadRequiredAsset<GameSettings>(PlaceholderFarming.GameSettingsAssetPath);
+            var controls = LoadRequiredAsset<ControlSettings>(PlaceholderScenes.ControlSettingsAssetPath);
 
             var root = new GameObject("P_CatPlayer");
             root.AddComponent<CatMover>();
@@ -316,6 +324,9 @@ namespace CatGames.CatVillage.Editor
 
             SetObject(controller, "_tapAction", tap);
             SetObject(controller, "_settings", gameSettings);
+            SetObject(controller, "_moveAction", LoadActionReference(MoveActionPath));
+            SetObject(controller, "_actAction", LoadActionReference(ActActionPath));
+            SetObject(controller, "_controls", controls);
             SetObject(fur, "_settings", furs);
             SetObject(fur, "_player", cat.Animator);
 

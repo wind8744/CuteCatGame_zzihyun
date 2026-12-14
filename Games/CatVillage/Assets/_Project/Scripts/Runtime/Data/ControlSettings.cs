@@ -1,0 +1,53 @@
+using UnityEngine;
+
+namespace CatGames.CatVillage.Data
+{
+    /// <summary>
+    /// 두 엄지 조작(M10d)의 수치: 떠 있는 조이스틱의 구역·반지름·데드존, 자유 이동의 몸 반지름·모서리 넘기기·줄 맞춤, 바라보는 방향의 히스테리시스, 동작 버튼의 크기.
+    /// 화면 길이는 캔버스 단위(1920 × 1080 기준, 가장 작은 폰 667 × 375 pt 에서 1 단위 ≈ 0.35 pt)다. 칸 길이는 칸 단위다.
+    /// </summary>
+    [CreateAssetMenu(fileName = "SO_ControlSettings_New", menuName = "CatGames/CatVillage/Control Settings")]
+    public sealed class ControlSettings : ScriptableObject
+    {
+        [SerializeField, Range(0.2f, 0.6f)] private float _stickZoneWidth = 0.45f;
+        [SerializeField, Range(0f, 0.4f)] private float _stickZoneTopInset = 0.16f;
+        [SerializeField, Min(40f)] private float _stickRadius = 170f;
+        [SerializeField, Range(0f, 0.5f)] private float _stickDeadZone = 0.12f;
+        [SerializeField, Range(0.1f, 0.49f)] private float _bodyRadius = 0.3f;
+        [SerializeField, Range(0f, 0.49f)] private float _cornerSlip = 0.35f;
+        [SerializeField, Range(0f, 2f)] private float _lineAlign = 0.5f;
+        [SerializeField, Range(0f, 30f)] private float _facingHysteresisDegrees = 10f;
+        [SerializeField, Min(88f)] private float _actionButtonSize = 200f;
+        [SerializeField, Min(88f)] private float _actionButtonHitSize = 250f;
+
+        /// <summary>조이스틱을 댈 수 있는 구역의 너비 (화면 너비에 대한 비율, 왼쪽부터).</summary>
+        public float StickZoneWidth => _stickZoneWidth;
+
+        /// <summary>조이스틱 구역에서 뺀 위쪽 띠의 높이 (화면 높이에 대한 비율). 시계·재화 줄을 누를 때 조이스틱이 생기지 않게 한다.</summary>
+        public float StickZoneTopInset => _stickZoneTopInset;
+
+        /// <summary>조이스틱 원판의 반지름이자 최대 끌기 거리 (캔버스 단위). 손가락이 이보다 멀어지면 원판이 따라온다.</summary>
+        public float StickRadius => _stickRadius;
+
+        /// <summary>반지름에 대한 데드존의 비율. 이 안의 끌기는 0 이다 (엄지가 닿기만 한 것).</summary>
+        public float StickDeadZone => _stickDeadZone;
+
+        /// <summary>고양이 몸의 반지름 (칸). 몸은 이 반지름의 정사각형으로 막힌 칸과 부딪는다. 0.5 보다 작아야 한 칸 폭 길을 지난다.</summary>
+        public float BodyRadius => _bodyRadius;
+
+        /// <summary>곧게 가다 모서리에 이만큼(칸) 이하로 걸리면 옆으로 밀어 지나가게 한다. 0 이면 끈다.</summary>
+        public float CornerSlip => _cornerSlip;
+
+        /// <summary>가로·세로로 곧게 걸을 때 걸은 거리에 이 배율을 곱한 만큼 칸 가운데 줄 쪽으로 당긴다. 0 이면 끈다.</summary>
+        public float LineAlign => _lineAlign;
+
+        /// <summary>바라보는 방향(넷)을 바꾸기 전에 지금 방향의 사분면을 양쪽으로 넓히는 각 (도). 대각선에서 방향이 깜빡이지 않게 한다.</summary>
+        public float FacingHysteresisDegrees => _facingHysteresisDegrees;
+
+        /// <summary>동작 버튼 그림의 지름 (캔버스 단위).</summary>
+        public float ActionButtonSize => _actionButtonSize;
+
+        /// <summary>동작 버튼을 누르는 영역의 지름 (캔버스 단위). 그림보다 크다.</summary>
+        public float ActionButtonHitSize => _actionButtonHitSize;
+    }
+}
