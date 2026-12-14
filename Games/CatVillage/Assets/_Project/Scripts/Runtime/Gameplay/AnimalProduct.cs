@@ -1,4 +1,5 @@
 using UnityEngine;
+using CatGames.CatVillage.Core;
 
 namespace CatGames.CatVillage.Gameplay
 {
@@ -16,6 +17,9 @@ namespace CatGames.CatVillage.Gameplay
 
         /// <summary>탭을 받는 그림 (칸보다 크면 머리 쪽의 탭도 이 대상이다).</summary>
         public override SpriteRenderer Picture => _sprite;
+
+        /// <summary>동작 버튼의 할 일.</summary>
+        public override ActionKind ActionKind => ActionKind.Collect;
 
         public override void Interact()
         {

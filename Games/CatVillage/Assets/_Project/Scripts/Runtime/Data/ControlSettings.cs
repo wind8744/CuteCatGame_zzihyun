@@ -3,7 +3,7 @@ using UnityEngine;
 namespace CatGames.CatVillage.Data
 {
     /// <summary>
-    /// 두 엄지 조작(M10d)의 수치: 떠 있는 조이스틱의 구역·반지름·데드존, 자유 이동의 몸 반지름·모서리 넘기기·줄 맞춤, 바라보는 방향의 히스테리시스, 멈춘 뒤 칸을 차지하기까지의 시간, 낚시 중 줄을 거두는 밀기 시간, 동작 버튼의 크기.
+    /// 두 엄지 조작(M10d)의 수치: 떠 있는 조이스틱의 구역·반지름·데드존, 자유 이동의 몸 반지름·모서리 넘기기·줄 맞춤, 바라보는 방향의 히스테리시스, 멈춘 뒤 칸을 차지하기까지의 시간, 낚시 중 줄을 거두는 밀기 시간, 동작 버튼의 크기, 대상 표시(꺾쇠)의 여백·숨쉬기·튐.
     /// 화면 길이는 캔버스 단위(1920 × 1080 기준, 가장 작은 폰 667 × 375 pt 에서 1 단위 ≈ 0.35 pt)다. 칸 길이는 칸 단위다.
     /// </summary>
     [CreateAssetMenu(fileName = "SO_ControlSettings_New", menuName = "CatGames/CatVillage/Control Settings")]
@@ -17,10 +17,18 @@ namespace CatGames.CatVillage.Data
         [SerializeField, Range(0f, 0.49f)] private float _cornerSlip = 0.35f;
         [SerializeField, Range(0f, 2f)] private float _lineAlign = 0.5f;
         [SerializeField, Range(0f, 30f)] private float _facingHysteresisDegrees = 10f;
+        [SerializeField, Range(0f, 1f)] private float _targetStickCells = 0.3f;
         [SerializeField, Range(0f, 2f)] private float _playerClaimDelaySeconds = 0.3f;
         [SerializeField, Range(0f, 1f)] private float _reelSteerSeconds = 0.2f;
         [SerializeField, Min(88f)] private float _actionButtonSize = 200f;
         [SerializeField, Min(88f)] private float _actionButtonHitSize = 250f;
+
+        [Header("Target mark (cells)")]
+        [SerializeField, Range(0f, 0.5f)] private float _markPadding = 0.04f;
+        [SerializeField, Range(0f, 0.2f)] private float _markPulseDistance = 0.03f;
+        [SerializeField, Min(0.1f)] private float _markPulseSeconds = 1.2f;
+        [SerializeField, Range(0f, 0.5f)] private float _markPopDistance = 0.12f;
+        [SerializeField, Min(0.01f)] private float _markPopSeconds = 0.18f;
 
         /// <summary>조이스틱을 댈 수 있는 구역의 너비 (화면 너비에 대한 비율, 왼쪽부터).</summary>
         public float StickZoneWidth => _stickZoneWidth;
@@ -46,6 +54,9 @@ namespace CatGames.CatVillage.Data
         /// <summary>바라보는 방향(넷)을 바꾸기 전에 지금 방향의 사분면을 양쪽으로 넓히는 각 (도). 대각선에서 방향이 깜빡이지 않게 한다.</summary>
         public float FacingHysteresisDegrees => _facingHysteresisDegrees;
 
+        /// <summary>동작 버튼이 이웃에서 고른 대상을, 가장 가까운 이웃보다 이 거리(칸)까지 멀어져도 붙든다. 같은 거리의 둘 사이에서 걸을 때 깜빡이지 않게 한다.</summary>
+        public float TargetStickCells => _targetStickCells;
+
         /// <summary>
         /// 조종하던 고양이가 멈춘 뒤 이만큼(초, 게임 시간) 서 있어야 그 칸을 차지한 것으로 친다 (그 칸의 주민·애완동물이 비킨다).
         /// 지나가는 고양이마다 주민이 비켜 마을이 부산해지지 않게 한다.
@@ -60,5 +71,20 @@ namespace CatGames.CatVillage.Data
 
         /// <summary>동작 버튼을 누르는 영역의 지름 (캔버스 단위). 그림보다 크다.</summary>
         public float ActionButtonHitSize => _actionButtonHitSize;
+
+        /// <summary>대상 표시의 꺾쇠가 감싼 범위(칸이나 그림)의 모서리에서 바깥으로 떨어진 거리 (칸).</summary>
+        public float MarkPadding => _markPadding;
+
+        /// <summary>꺾쇠가 숨쉬듯 벌어졌다 오므라드는 폭 (칸). 0 이면 가만히 있다.</summary>
+        public float MarkPulseDistance => _markPulseDistance;
+
+        /// <summary>숨쉬기 한 번의 시간 (초, 실제 시간).</summary>
+        public float MarkPulseSeconds => _markPulseSeconds;
+
+        /// <summary>대상이 바뀌거나 동작 버튼이 일을 할 때 꺾쇠가 한 번 튀는 폭 (칸).</summary>
+        public float MarkPopDistance => _markPopDistance;
+
+        /// <summary>한 번 튀는 시간 (초, 실제 시간).</summary>
+        public float MarkPopSeconds => _markPopSeconds;
     }
 }

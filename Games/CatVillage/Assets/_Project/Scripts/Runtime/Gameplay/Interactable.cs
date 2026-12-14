@@ -1,4 +1,5 @@
 using UnityEngine;
+using CatGames.CatVillage.Core;
 
 namespace CatGames.CatVillage.Gameplay
 {
@@ -14,6 +15,9 @@ namespace CatGames.CatVillage.Gameplay
         /// false 면 몸으로 하는 대상이다 (침대, 출하 상자, 동물): 고양이가 옆 칸에 도착했을 때 Interact 가 불린다.
         /// </summary>
         public virtual bool OpensOnTap => false;
+
+        /// <summary>동작 버튼이 이 대상에 할 일의 종류 (M10d). 버튼 그림과 대상 고르기의 우선순위가 이것을 본다. 기본은 시설 열기다.</summary>
+        public virtual ActionKind ActionKind => ActionKind.Open;
 
         /// <summary>
         /// 이 대상을 그리는 그림 (서 있는 고양이·동물). 탭이 칸이 아니라 이 그림 위에 떨어져도 이 대상을 고른다 (Region.PickTapCell).

@@ -196,7 +196,7 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(Vector2Int.right, Player.Facing, "전제: 오른쪽을 본다");
             Assert.AreEqual(_homeCenter, PlayerCell, "전제: 몸 가운데는 가운데 칸이다");
 
-            Assert.IsTrue(Player.ActOnFront(), "앞 칸에 놓지 못했다");
+            Assert.IsTrue(Player.Act(), "앞 칸에 놓지 못했다");
 
             AssertPiece(_rightOfHomeCenter, PlayModeTestHelpers.ChairItemId);
             Assert.IsTrue(GridBody.Fits(region.WalkGrid, BodyPosition, radius), "몸이 놓인 가구에 걸쳐 있다: " + BodyPosition);

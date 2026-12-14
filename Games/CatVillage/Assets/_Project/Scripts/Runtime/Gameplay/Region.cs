@@ -252,6 +252,49 @@ namespace CatGames.CatVillage.Gameplay
             return picked;
         }
 
+        /// <summary>그 칸이 덮는 월드 사각형 (축에 맞춤). 동작 버튼의 대상 표시(꺾쇠)가 칸을 감쌀 때 쓴다. 할당이 없다.</summary>
+        public Rect CellArea(Vector2Int cell)
+        {
+            Vector3 min = _grid.CellToWorld(new Vector3Int(cell.x, cell.y, 0));
+            Vector3 max = _grid.CellToWorld(new Vector3Int(cell.x + 1, cell.y + 1, 0));
+            return WorldArea(min, max);
+        }
+
+        /// <summary>
+        /// 대상의 보이는 그림이 덮는 월드 사각형 (M10d 대상 표시). 탭이 그림을 고를 때(PickTapCell)와 같은 범위다: 대상이 알려 준 그림, 없으면 키 큰 그림 층의 타일.
+        /// 그림이 없으면(실내의 임시 그림) 대상의 칸이다. 할당이 없다.
+        /// </summary>
+        public Rect TargetArea(Interactable target)
+        {
+            Vector2Int cell = WorldToCell(target.transform.position);
+            TapPicture picture = PictureOf(target, cell);
+            return picture.Area.width > 0f && picture.Area.height > 0f ? picture.Area : CellArea(cell);
+        }
+
+        /// <summary>그 렌더러의 그림(스프라이트 그물)이 덮는 월드 사각형 (애완동물처럼 대상이 아닌 그림). 그림이 없거나 꺼져 있으면 false. 할당이 없다.</summary>
+        public bool TryGetPictureArea(SpriteRenderer renderer, out Rect area)
+        {
+            area = default;
+            if (renderer == null || !renderer.enabled || !TryGetOutline(renderer.sprite, out Vector2 min, out Vector2 max))
+            {
+                return false;
+            }
+
+            if (renderer.flipX)
+            {
+                (min.x, max.x) = (-max.x, -min.x);
+            }
+
+            if (renderer.flipY)
+            {
+                (min.y, max.y) = (-max.y, -min.y);
+            }
+
+            Transform pictureTransform = renderer.transform;
+            area = WorldArea(pictureTransform.TransformPoint(min), pictureTransform.TransformPoint(max));
+            return true;
+        }
+
         /// <summary>그 칸을 차지한 상호작용 대상을 찾는다.</summary>
         public bool TryGetInteractableAt(Vector2Int cell, out Interactable interactable)
         {
@@ -396,25 +439,14 @@ namespace CatGames.CatVillage.Gameplay
             SpriteRenderer renderer = target.Picture;
             if (renderer != null)
             {
-                if (!renderer.enabled || !TryGetOutline(renderer.sprite, out Vector2 min, out Vector2 max))
+                // flipX/flipY 는 피벗을 축으로 그물을 뒤집는다 (TryGetPictureArea).
+                if (!TryGetPictureArea(renderer, out Rect pictureArea))
                 {
                     return TapPicture.Flat(sortY);
                 }
 
-                // flipX/flipY 는 피벗을 축으로 그물을 뒤집는다.
-                if (renderer.flipX)
-                {
-                    (min.x, max.x) = (-max.x, -min.x);
-                }
-
-                if (renderer.flipY)
-                {
-                    (min.y, max.y) = (-max.y, -min.y);
-                }
-
-                Transform pictureTransform = renderer.transform;
                 return new TapPicture(
-                    WorldArea(pictureTransform.TransformPoint(min), pictureTransform.TransformPoint(max)),
+                    pictureArea,
                     SortingLayer.GetLayerValueFromID(renderer.sortingLayerID),
                     renderer.sortingOrder,
                     sortY);

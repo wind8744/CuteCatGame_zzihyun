@@ -61,6 +61,9 @@ namespace CatGames.CatVillage.Gameplay
             _mover.Arrived -= OnMoverArrived;
         }
 
+        /// <summary>동작 버튼의 할 일.</summary>
+        public override ActionKind ActionKind => ActionKind.Talk;
+
         public override void Interact()
         {
             _bus.Publish(new TalkRequested(Id));

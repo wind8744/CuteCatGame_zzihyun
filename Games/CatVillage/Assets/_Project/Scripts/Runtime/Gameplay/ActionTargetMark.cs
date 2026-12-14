@@ -1,0 +1,125 @@
+using UnityEngine;
+using CatGames.CatVillage.Core;
+using CatGames.CatVillage.Data;
+
+namespace CatGames.CatVillage.Gameplay
+{
+    /// <summary>
+    /// 동작 버튼의 대상 표시 (M10d S2, 사용자 결정 §9 168: 크림 모서리 꺾쇠). 플레이어의 제안(PlayerController.Offer)이 칸이면 그 칸을, 그림이 있는 대상(주민, 좌판, 동물, 애완동물)이면
+    /// 그 그림의 범위(Region.TargetArea, 탭이 그림을 고르는 범위와 같다)를 네 모서리 꺾쇠로 감싼다. 제안이 없거나 고양이 자신의 일(당기기, 먹기)이면 숨는다.
+    /// 꺾쇠는 살짝 숨쉬듯 벌어졌다 오므라들고, 대상이 바뀌거나 동작 버튼이 일을 하면 한 번 튄다. 플레이어의 Update 뒤(LateUpdate)에 그 프레임의 제안을 그린다. 할당이 없다.
+    /// </summary>
+    public sealed class ActionTargetMark : MonoBehaviour
+    {
+        // 꺾쇠 넷의 순서: 왼쪽 아래, 오른쪽 아래, 왼쪽 위, 오른쪽 위. 그림은 왼쪽 아래 모서리이고 나머지는 뒤집어 쓴다.
+        private const int CornerCount = 4;
+        private const int RightBit = 1;
+        private const int TopBit = 2;
+        private const float FullTurn = Mathf.PI * 2f;
+
+        [SerializeField] private PlayerController _player;
+        [SerializeField] private WorldController _world;
+        [SerializeField] private PetController _pets;
+        [SerializeField] private ControlSettings _settings;
+        [Tooltip("Corner renderers: bottom-left, bottom-right, top-left, top-right. The sprite is a bottom-left corner.")]
+        [SerializeField] private SpriteRenderer[] _corners = new SpriteRenderer[CornerCount];
+
+        private ActionOffer _shown;
+        private int _shownActCount;
+        private float _popStartTime = float.NegativeInfinity;
+        private bool _isVisible = true;
+
+        /// <summary>꺾쇠가 보이면 true.</summary>
+        public bool IsVisible => _isVisible;
+
+        /// <summary>꺾쇠가 감싼 월드 사각형 (튐과 숨쉬기를 뺀 것). 보이지 않으면 뜻이 없다.</summary>
+        public Rect Area { get; private set; }
+
+        private void Start()
+        {
+            for (int i = 0; i < CornerCount; i++)
+            {
+                _corners[i].flipX = (i & RightBit) != 0;
+                _corners[i].flipY = (i & TopBit) != 0;
+            }
+
+            SetVisible(false);
+        }
+
+        private void LateUpdate()
+        {
+            ActionOffer offer = _player.Offer;
+            Region region = _world.CurrentRegion;
+            if (!_player.isActiveAndEnabled || region == null || !offer.HasAction || offer.Slot == ActionSlot.Self)
+            {
+                _shown = ActionOffer.None;
+                SetVisible(false);
+                return;
+            }
+
+            // 대상이 바뀌거나 버튼이 일을 하면 한 번 튄다.
+            if (!offer.SameAs(_shown) || _player.ActCount != _shownActCount)
+            {
+                _popStartTime = Time.unscaledTime;
+            }
+
+            _shown = offer;
+            _shownActCount = _player.ActCount;
+            Rect area = AreaOf(region, offer);
+            Area = area;
+            Place(area);
+            SetVisible(true);
+        }
+
+        // 제안이 감쌀 월드 사각형: 대상은 그 그림, 애완동물은 그 그림, 나머지(흙, 물, 채집물, 가구 자리)는 칸.
+        private Rect AreaOf(Region region, in ActionOffer offer)
+        {
+            if (offer.Target != null)
+            {
+                return region.TargetArea(offer.Target);
+            }
+
+            if (offer.Kind == ActionKind.Pet
+                && _pets.TryGetPictureAt(offer.Cell, out SpriteRenderer picture)
+                && region.TryGetPictureArea(picture, out Rect pictureArea))
+            {
+                return pictureArea;
+            }
+
+            return region.CellArea(offer.Cell);
+        }
+
+        // 네 꺾쇠를 사각형의 모서리 바깥에 놓는다. 숨쉬기와 튐은 바깥으로 벌어지는 거리다.
+        private void Place(Rect area)
+        {
+            float time = Time.unscaledTime;
+            float breath = Mathf.Sin(time * FullTurn / _settings.MarkPulseSeconds) * _settings.MarkPulseDistance;
+            float popProgress = (time - _popStartTime) / _settings.MarkPopSeconds;
+            float pop = popProgress < 1f ? Mathf.Sin(Mathf.Clamp01(popProgress) * Mathf.PI) * _settings.MarkPopDistance : 0f;
+            float spread = _settings.MarkPadding + breath + pop;
+            float z = transform.position.z;
+            for (int i = 0; i < CornerCount; i++)
+            {
+                bool right = (i & RightBit) != 0;
+                bool top = (i & TopBit) != 0;
+                float x = right ? area.xMax + spread : area.xMin - spread;
+                float y = top ? area.yMax + spread : area.yMin - spread;
+                _corners[i].transform.position = new Vector3(x, y, z);
+            }
+        }
+
+        private void SetVisible(bool isVisible)
+        {
+            if (_isVisible == isVisible)
+            {
+                return;
+            }
+
+            _isVisible = isVisible;
+            for (int i = 0; i < CornerCount; i++)
+            {
+                _corners[i].enabled = isVisible;
+            }
+        }
+    }
+}

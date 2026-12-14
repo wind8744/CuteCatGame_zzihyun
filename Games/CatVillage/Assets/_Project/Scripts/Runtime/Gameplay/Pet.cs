@@ -21,6 +21,9 @@ namespace CatGames.CatVillage.Gameplay
         /// <summary>켜져 있으면 true.</summary>
         public bool IsShown => gameObject.activeSelf;
 
+        /// <summary>몸의 그림 (동작 버튼의 대상 표시가 이 그림의 범위를 감싼다).</summary>
+        public SpriteRenderer Picture => _sprite;
+
         /// <summary>머리 위에 떠 있는 표시의 그림. 표시가 꺼져 있으면 null.</summary>
         public Sprite BadgeSprite => _badge.gameObject.activeSelf ? _badge.sprite : null;
 

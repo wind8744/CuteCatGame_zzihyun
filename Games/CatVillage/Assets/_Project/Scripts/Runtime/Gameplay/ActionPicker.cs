@@ -1,0 +1,309 @@
+using UnityEngine;
+using CatGames.CatVillage.Core;
+
+namespace CatGames.CatVillage.Gameplay
+{
+    /// <summary>
+    /// 동작 버튼의 대상 고르기 (M10d S2, TapRouter 의 후계). 후보 칸마다 주인들에게 물은 답(ActionCell)만 보고 할 일 하나(ActionOffer)를 정한다.
+    /// 순서: 낚시 중이면 당기기 → 앞 칸 → 앞의 앞(낚싯대를 드리울 물만) → 발밑 → 이웃 일곱(가까운 순, 같으면 종류 우선순위, 그다음 바라보는 쪽) → 요리를 들었으면 먹기.
+    /// 칸 안의 우선순위: 대상(주민·시설) > 애완동물 > 채집물 > 밭일 > 드리우기 > 가구(놓기·거두기). 밭일은 앞 칸과 발밑만, 가구와 드리우기는 앞 칸만이다.
+    /// 고정: 지난번에 고른 칸이 이웃으로 아직 그대로 할 수 있고 가장 가까운 이웃보다 stickCells 넘게 멀어지지 않은 동안 바꾸지 않는다 (같은 거리의 둘 사이에서 걷는 동안 깜빡이지 않는다).
+    /// 앞 칸·발밑이 생기면 그쪽이 이긴다.
+    /// 상태가 없는 순수 로직이라 할당이 없다.
+    /// </summary>
+    public static class ActionPicker
+    {
+        // 이웃 칸의 거리가 이만큼(칸의 제곱) 안으로 같으면 같은 거리로 본다 (칸 가운데에 선 몸의 부동소수 오차).
+        private const float SameDistanceSqr = 0.0001f;
+
+        // 이웃에서 고를 때의 종류 우선순위. 작을수록 먼저다.
+        private const int TalkRank = 0;
+        private const int FacilityRank = 1;
+        private const int PetRank = 2;
+        private const int ForageRank = 3;
+        private const int NoRank = int.MaxValue;
+
+        /// <summary>
+        /// 후보 칸들에서 할 일 하나를 고른다. cells 의 앞 count 개만 본다. previous 는 지난 프레임에 보인 제안이고 stickCells 는 그것을 붙드는 거리 여유(칸)다 (이웃의 고정).
+        /// 아무 할 일이 없으면 ActionOffer.None.
+        /// </summary>
+        public static ActionOffer Pick(
+            ActionCell[] cells, int count, bool isFishing, bool isBiting, bool holdsDish, in ActionOffer previous, float stickCells)
+        {
+            if (isFishing)
+            {
+                return new ActionOffer(isBiting ? ActionKind.ReelBite : ActionKind.Reel, default, ActionSlot.Self, null);
+            }
+
+            // 앞, 앞의 앞, 발밑은 칸이 하나씩이다. 이 순서로 먼저 할 일이 있는 칸이 이긴다.
+            if (TryPickSlot(cells, count, ActionSlot.Front, out ActionOffer offer)
+                || TryPickSlot(cells, count, ActionSlot.Ahead, out offer)
+                || TryPickSlot(cells, count, ActionSlot.Own, out offer))
+            {
+                return offer;
+            }
+
+            int best = -1;
+            int kept = -1;
+            ActionKind bestKind = ActionKind.None;
+            for (int i = 0; i < count; i++)
+            {
+                if (cells[i].Slot != ActionSlot.Neighbor)
+                {
+                    continue;
+                }
+
+                ActionKind kind = KindOf(cells[i]);
+                if (kind == ActionKind.None)
+                {
+                    continue;
+                }
+
+                // 고정의 후보: 지난번에 고른 칸(앞 칸이었어도)이 이웃이 되었고 아직 같은 일이다.
+                if (previous.Slot != ActionSlot.Self && IsSame(previous, cells[i], kind))
+                {
+                    kept = i;
+                }
+
+                if (best < 0 || IsBetterNeighbor(cells[i], kind, cells[best], bestKind))
+                {
+                    best = i;
+                    bestKind = kind;
+                }
+            }
+
+            if (kept >= 0
+                && Mathf.Sqrt(cells[kept].DistanceSqr) <= Mathf.Sqrt(cells[best].DistanceSqr) + stickCells)
+            {
+                return new ActionOffer(previous.Kind, cells[kept].Cell, ActionSlot.Neighbor, cells[kept].Target);
+            }
+
+            if (best >= 0)
+            {
+                return new ActionOffer(bestKind, cells[best].Cell, ActionSlot.Neighbor, cells[best].Target);
+            }
+
+            return holdsDish ? new ActionOffer(ActionKind.Eat, default, ActionSlot.Self, null) : ActionOffer.None;
+        }
+
+        /// <summary>
+        /// 그 후보 칸에서 할 일의 종류. 칸의 자리(Slot)마다 고를 수 있는 일이 다르다 (밭일은 앞 칸·발밑, 가구·드리우기는 앞 칸, 드리우기는 앞의 앞도).
+        /// 할 일이 없으면 None.
+        /// </summary>
+        public static ActionKind KindOf(in ActionCell cell)
+        {
+            TapFacts facts = cell.Facts;
+            ActionSlot slot = cell.Slot;
+            if (slot == ActionSlot.Self)
+            {
+                return ActionKind.None;
+            }
+
+            if (slot == ActionSlot.Ahead)
+            {
+                return Has(facts, TapFacts.Cast) ? ActionKind.Cast : ActionKind.None;
+            }
+
+            if (Has(facts, TapFacts.Interactable) && cell.TargetKind != ActionKind.None)
+            {
+                return cell.TargetKind;
+            }
+
+            if (Has(facts, TapFacts.Pet))
+            {
+                return ActionKind.Pet;
+            }
+
+            if (Has(facts, TapFacts.Forage))
+            {
+                return ActionKind.Forage;
+            }
+
+            if (slot == ActionSlot.Neighbor)
+            {
+                return ActionKind.None;
+            }
+
+            if (Has(facts, TapFacts.Farm))
+            {
+                ActionKind farm = FromFarm(cell.Farm);
+                if (farm != ActionKind.None)
+                {
+                    return farm;
+                }
+            }
+
+            if (slot != ActionSlot.Front)
+            {
+                return ActionKind.None;
+            }
+
+            if (Has(facts, TapFacts.Cast))
+            {
+                return ActionKind.Cast;
+            }
+
+            if (Has(facts, TapFacts.Decor))
+            {
+                return cell.DecorTakes ? ActionKind.Take : ActionKind.Place;
+            }
+
+            return ActionKind.None;
+        }
+
+        /// <summary>
+        /// 보인 제안이 지금 그 칸의 새 답으로도 같은 일이면 true (누른 프레임에 다시 확인한다: 보인 것과 다른 일은 하지 않는다).
+        /// 고양이 자신의 일(당기기, 먹기)은 쓰지 않는다. 그쪽은 IsStillSelf 로 본다.
+        /// </summary>
+        public static bool IsStillOffered(in ActionOffer offer, in ActionCell fresh)
+        {
+            return offer.HasAction && offer.Slot != ActionSlot.Self && IsSame(offer, fresh, KindOf(fresh));
+        }
+
+        /// <summary>고양이 자신의 일(당기기, 먹기)이 지금도 그대로 할 수 있으면 true. 당기기는 입질이 막 시작됐어도 당기기다.</summary>
+        public static bool IsStillSelf(in ActionOffer offer, bool isFishing, bool holdsDish)
+        {
+            switch (offer.Kind)
+            {
+                case ActionKind.Reel:
+                case ActionKind.ReelBite:
+                    return isFishing;
+                case ActionKind.Eat:
+                    return !isFishing && holdsDish;
+                default:
+                    return false;
+            }
+        }
+
+        /// <summary>그 종류의 일을 하는 탭의 갈래 (실행은 탭의 갈래 그대로의 길을 걷지 않고 쓴다). 대상의 일은 모두 Open 이다 (그 자리에서 Interact).</summary>
+        public static TapIntent ToIntent(ActionKind kind)
+        {
+            switch (kind)
+            {
+                case ActionKind.Reel:
+                case ActionKind.ReelBite:
+                    return TapIntent.Pull;
+                case ActionKind.Till:
+                case ActionKind.Plant:
+                case ActionKind.Water:
+                case ActionKind.Harvest:
+                    return TapIntent.Farm;
+                case ActionKind.Cast:
+                    return TapIntent.Cast;
+                case ActionKind.Forage:
+                    return TapIntent.Forage;
+                case ActionKind.Eat:
+                    return TapIntent.Eat;
+                case ActionKind.Pet:
+                    return TapIntent.Pet;
+                case ActionKind.Place:
+                case ActionKind.Take:
+                    return TapIntent.Decor;
+                case ActionKind.Talk:
+                case ActionKind.Open:
+                case ActionKind.Sleep:
+                case ActionKind.Ship:
+                case ActionKind.Animal:
+                case ActionKind.Collect:
+                    return TapIntent.Open;
+                default:
+                    return TapIntent.Move;
+            }
+        }
+
+        /// <summary>밭일의 종류.</summary>
+        public static ActionKind FromFarm(FarmAction action)
+        {
+            switch (action)
+            {
+                case FarmAction.Till:
+                    return ActionKind.Till;
+                case FarmAction.Plant:
+                    return ActionKind.Plant;
+                case FarmAction.Water:
+                    return ActionKind.Water;
+                case FarmAction.Harvest:
+                    return ActionKind.Harvest;
+                default:
+                    return ActionKind.None;
+            }
+        }
+
+        private static bool TryPickSlot(ActionCell[] cells, int count, ActionSlot slot, out ActionOffer offer)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                if (cells[i].Slot != slot)
+                {
+                    continue;
+                }
+
+                ActionKind kind = KindOf(cells[i]);
+                if (kind != ActionKind.None)
+                {
+                    offer = new ActionOffer(kind, cells[i].Cell, slot, cells[i].Target);
+                    return true;
+                }
+            }
+
+            offer = ActionOffer.None;
+            return false;
+        }
+
+        private static bool IsSame(in ActionOffer offer, in ActionCell cell, ActionKind kind)
+        {
+            return offer.Kind == kind && offer.Cell == cell.Cell && ReferenceEquals(offer.Target, cell.Target);
+        }
+
+        // 이웃 a 가 지금까지 고른 b 보다 먼저인가: 가까운 순, 같으면 종류 우선순위, 같으면 바라보는 쪽. 그래도 같으면 먼저 본 칸(b)이다.
+        private static bool IsBetterNeighbor(in ActionCell a, ActionKind aKind, in ActionCell b, ActionKind bKind)
+        {
+            float difference = a.DistanceSqr - b.DistanceSqr;
+            if (difference < -SameDistanceSqr)
+            {
+                return true;
+            }
+
+            if (difference > SameDistanceSqr)
+            {
+                return false;
+            }
+
+            int aRank = RankOf(aKind);
+            int bRank = RankOf(bKind);
+            if (aRank != bRank)
+            {
+                return aRank < bRank;
+            }
+
+            return a.FacingDot > b.FacingDot;
+        }
+
+        private static int RankOf(ActionKind kind)
+        {
+            switch (kind)
+            {
+                case ActionKind.Talk:
+                    return TalkRank;
+                case ActionKind.Pet:
+                    return PetRank;
+                case ActionKind.Forage:
+                    return ForageRank;
+                case ActionKind.Open:
+                case ActionKind.Sleep:
+                case ActionKind.Ship:
+                case ActionKind.Animal:
+                case ActionKind.Collect:
+                    return FacilityRank;
+                default:
+                    return NoRank;
+            }
+        }
+
+        // Enum.HasFlag 는 박싱이 있을 수 있어 비트로 본다.
+        private static bool Has(TapFacts facts, TapFacts flag)
+        {
+            return (facts & flag) != 0;
+        }
+    }
+}

@@ -16,7 +16,7 @@ namespace CatGames.CatVillage.Editor
     /// 한 장(ATL_UI.png)에 붙이고 9-slice 스프라이트로 자른다. 손으로 그린 그림이 없고 값은 전부 UiStyle 에서 온다.
     /// 한 장이라 UI 가 한 텍스처로 묶여 그려진다. 같은 스타일이면 같은 바이트다 (두 번 돌려도 같다).
     /// </summary>
-    internal static class UiKit
+    internal static partial class UiKit
     {
         internal const string Folder = PlaceholderWorldBuilder.ProjectRoot + "/Art/UI";
         internal const string SheetPath = Folder + "/ATL_UI.png";
@@ -106,8 +106,12 @@ namespace CatGames.CatVillage.Editor
         internal static void Build(UiStyle style)
         {
             EnsureFolder(Folder);
-            List<Piece> pieces = CreatePieces(style);
+            BuildSheet(SheetPath, CreatePieces(style));
+        }
 
+        // 조각들을 한 장에 줄 채우기로 놓고 쓰고 들여온다. 같은 조각이면 같은 바이트다.
+        private static void BuildSheet(string path, List<Piece> pieces)
+        {
             // 줄 채우기: 왼쪽부터 놓고 넘치면 다음 줄. 텍스처의 아래(y=0)부터 쌓는다.
             int x = Gap;
             int y = Gap;
@@ -140,14 +144,19 @@ namespace CatGames.CatVillage.Editor
                 }
             }
 
-            WritePngIfChanged(sheet, SheetWidth, height);
-            Import(pieces, rects);
+            WritePngIfChanged(path, sheet, SheetWidth, height);
+            Import(path, pieces, rects);
         }
 
         /// <summary>시트의 스프라이트 하나. 없으면 던진다 (Build 를 먼저 부른다).</summary>
         internal static Sprite Load(string name)
         {
-            foreach (Object asset in AssetDatabase.LoadAllAssetRepresentationsAtPath(SheetPath))
+            return LoadFrom(SheetPath, name);
+        }
+
+        private static Sprite LoadFrom(string path, string name)
+        {
+            foreach (Object asset in AssetDatabase.LoadAllAssetRepresentationsAtPath(path))
             {
                 if (asset is Sprite sprite && sprite.name == name)
                 {
@@ -155,7 +164,7 @@ namespace CatGames.CatVillage.Editor
                 }
             }
 
-            throw new InvalidOperationException("[UiKit] 틀 그림이 없다: " + name + " (" + SheetPath + ")");
+            throw new InvalidOperationException("[UiKit] 틀 그림이 없다: " + name + " (" + path + ")");
         }
 
         // ------------------------------------------------------------------ 조각
@@ -755,7 +764,7 @@ namespace CatGames.CatVillage.Editor
 
         // ------------------------------------------------------------------ 파일과 들여오기
 
-        private static void WritePngIfChanged(Color32[] pixels, int width, int height)
+        private static void WritePngIfChanged(string path, Color32[] pixels, int width, int height)
         {
             var texture = new Texture2D(width, height, TextureFormat.RGBA32, false);
             try
@@ -763,12 +772,12 @@ namespace CatGames.CatVillage.Editor
                 texture.SetPixels32(pixels);
                 texture.Apply();
                 byte[] bytes = texture.EncodeToPNG();
-                if (File.Exists(SheetPath) && SameBytes(File.ReadAllBytes(SheetPath), bytes))
+                if (File.Exists(path) && SameBytes(File.ReadAllBytes(path), bytes))
                 {
                     return;
                 }
 
-                File.WriteAllBytes(SheetPath, bytes);
+                File.WriteAllBytes(path, bytes);
             }
             finally
             {
@@ -794,10 +803,10 @@ namespace CatGames.CatVillage.Editor
             return true;
         }
 
-        private static void Import(List<Piece> pieces, RectInt[] rects)
+        private static void Import(string path, List<Piece> pieces, RectInt[] rects)
         {
-            AssetDatabase.ImportAsset(SheetPath, ImportAssetOptions.ForceUpdate);
-            var importer = (TextureImporter)AssetImporter.GetAtPath(SheetPath);
+            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
 
             // 틀은 작은 한 장이라 압축하지 않는다 (선과 둥근 모서리가 블록 압축에 번진다).
             importer.textureType = TextureImporterType.Sprite;

@@ -3,7 +3,10 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.Controls;
+using CatGames.CatVillage.Core;
 using CatGames.CatVillage.Data;
+using CatGames.Core;
+using CatGames.Core.Events;
 using TouchPhase = UnityEngine.InputSystem.TouchPhase;
 
 namespace CatGames.CatVillage.Gameplay
@@ -30,7 +33,9 @@ namespace CatGames.CatVillage.Gameplay
     /// 걷던 탭 길과 기다리던 일은 버린다. 조종 걸음이 포털 칸에 들어서면 길의 끝과 같은 도착으로 알리고, 민 채로 전환이 끝나면 새 지역에서 이어 걷는다.
     /// 바라보는 방향은 넷이고 히스테리시스로 붙든다 (그림은 좌우 뒤집기뿐). 낚시 중에는 ControlSettings.ReelSteerSeconds 넘게 밀어야 줄을 거두고 걷는다.
     /// 잠금(이 컴포넌트를 끄기)이 풀린 뒤에는 Move 가 한 번 0 으로 돌아와야 걷는다 (창이 닫힌 뒤 손가락을 다시 대야 걷는다).
-    /// Act 액션(화면 동작 버튼·스페이스)은 앞 칸에 탭의 갈래 그대로의 일을 그 자리에서 한다. 걸어가지 않고, 할 일이 없으면 아무 일도 없다.
+    /// 동작 버튼의 제안 (M10d S2): 매 프레임 끝에 후보 칸(앞, 앞의 앞, 발밑, 이웃 일곱)마다 주인들에게 묻고(FactsAt, 탭의 갈래와 같은 한 곳) ActionPicker 가 할 일 하나(Offer)를 고른다.
+    /// 대상 표시·버튼 그림·실행이 이 값 하나를 함께 쓴다. 종류가 바뀌면 버스에 ActionOfferChanged 를 낸다.
+    /// Act 액션(화면 동작 버튼·스페이스)은 지난 프레임 끝에 보인 제안을 그 자리에서 한다 (걸어가지 않는다). 누른 프레임에 그 일이 이미 아니면 아무 일도 없다 (표시 = 실행).
     /// 앞 칸에 막는 것을 놓아 몸이 걸치면 몸을 선 칸 안으로 민다.
     /// </summary>
     [RequireComponent(typeof(CatMover))]
@@ -44,6 +49,12 @@ namespace CatGames.CatVillage.Gameplay
 
         // 고양이가 경유지 위에 있다고 보는 거리의 제곱 (월드 단위).
         private const float AtPointSqrDistance = 0.000001f;
+
+        // 동작 버튼의 후보 칸의 수: 앞, 앞의 앞, 발밑, 나머지 이웃 일곱.
+        private const int MaxActionCells = 10;
+
+        // 칸 (x, y) 의 가운데는 격자 좌표로 (x + 0.5, y + 0.5) 다.
+        private const float HalfCell = 0.5f;
 
         // 한 프레임에 기억해 두는 탭의 수. 터치스크린이 함께 다루는 손가락의 수와 같다. 넘치는 탭은 버린다.
         private const int MaxPendingTaps = 10;
@@ -80,7 +91,11 @@ namespace CatGames.CatVillage.Gameplay
 
         private readonly PressHoldTracker _press = new PressHoldTracker();
 
+        // 동작 버튼의 후보 칸들. 매 프레임 다시 채운다 (할당이 없다).
+        private readonly ActionCell[] _actionCells = new ActionCell[MaxActionCells];
+
         private CatMover _mover;
+        private EventBus _bus;
         private Interactable _pendingInteractable;
         private PointerEventData _uiPointer;
         private int _pendingTapCount;
@@ -149,8 +164,16 @@ namespace CatGames.CatVillage.Gameplay
         // 조종 걸음이 바라보는 방향 (넷 가운데 하나). 동작 버튼의 앞 칸이 이것으로 정해진다.
         private Vector2Int _facing = Vector2Int.right;
 
-        // 동작 버튼이 눌렸다. 입력 콜백은 표시만 하고 Update 가 조종 걸음 뒤에 한다.
+        // 동작 버튼이 눌렸다. 입력 콜백은 표시만 하고 Update 가 조종 걸음 앞에 한다 (지난 프레임에 보인 제안 그대로).
         private bool _actRequested;
+
+        // 지금 보이는 동작 버튼의 제안과, 버스에 마지막으로 알린 종류.
+        private ActionOffer _offer;
+        private ActionKind _shownKind;
+
+        // 마지막으로 실행한 제안과 실행한 횟수 (대상 표시의 한 번 튐과 시험이 본다).
+        private ActionOffer _lastActed;
+        private int _actCount;
 
         // 켜진 뒤 Move 가 아직 0 으로 돌아오지 않았다. 잠금 전부터 민 손가락(키)은 떼었다 다시 대야 걷는다.
         private bool _waitsForMoveRelease;
@@ -172,9 +195,19 @@ namespace CatGames.CatVillage.Gameplay
         /// <summary>바라보는 방향 (위·아래·왼쪽·오른쪽 가운데 하나의 단위 벡터). 조종이 바꾸고, 동작 버튼의 앞 칸이 이것으로 정해진다.</summary>
         public Vector2Int Facing => _facing;
 
+        /// <summary>동작 버튼의 지금 제안 (M10d). 지난 Update 끝에 고른 값이고, 대상 표시·버튼 그림이 이것을 보인다. 꺼져 있으면 None.</summary>
+        public ActionOffer Offer => _offer;
+
+        /// <summary>동작 버튼(Act)이 마지막으로 실행한 제안.</summary>
+        public ActionOffer LastActed => _lastActed;
+
+        /// <summary>동작 버튼(Act)이 제안을 실행한 횟수. 늘 때마다 한 번 실행했다.</summary>
+        public int ActCount => _actCount;
+
         private void Awake()
         {
             _mover = GetComponent<CatMover>();
+            _bus = Services.Get<EventBus>();
             _farmQueue = new FarmDragQueue(_settings.FarmDragMaxCells);
         }
 
@@ -191,6 +224,7 @@ namespace CatGames.CatVillage.Gameplay
             _actAction.action.performed += OnActPerformed;
             _actAction.action.Enable();
             _moveAction.action.Enable();
+            _bus.Subscribe<ActionOfferRequested>(OnActionOfferRequested);
             _waitsForMoveRelease = true;
             _reelSteerSeconds = 0f;
         }
@@ -202,13 +236,14 @@ namespace CatGames.CatVillage.Gameplay
                 ProcessPendingTaps();
             }
 
-            Steer(_moveAction.action.ReadValue<Vector2>());
-
+            // 동작은 걷기 전에 한다: 지난 프레임 끝에 보인 제안이 그 자리 그대로의 일이다.
             if (_actRequested)
             {
                 _actRequested = false;
-                ActOnFront();
+                ActOnOffer();
             }
+
+            Steer(_moveAction.action.ReadValue<Vector2>());
 
             if (_press.IsTracking)
             {
@@ -225,6 +260,8 @@ namespace CatGames.CatVillage.Gameplay
                 _shownFarmQueueVersion = _farmQueue.Version;
                 ShowFarmMarks();
             }
+
+            RefreshOffer();
         }
 
         private void OnDisable()
@@ -236,6 +273,11 @@ namespace CatGames.CatVillage.Gameplay
             _actAction.action.Disable();
             _moveAction.action.Disable();
             _actRequested = false;
+            _bus.Unsubscribe<ActionOfferRequested>(OnActionOfferRequested);
+
+            // 잠긴 동안은 할 일이 없다. 버튼은 흐린 발바닥이 되고 대상 표시는 사라진다.
+            _offer = ActionOffer.None;
+            PublishOffer();
             ClearPendingTaps();
             EndPress();
             _pendingInteractable = null;
@@ -298,16 +340,23 @@ namespace CatGames.CatVillage.Gameplay
             // 탭한 칸은 그 점의 칸이 아니라 그 점에 보이는 것의 칸이다: 좌판의 차양, 주민의 머리처럼 그림이 뒤 칸까지 솟은 곳도 그 대상이다 (M10c R3).
             Vector2Int tapped = region.PickTapCell(worldPosition);
             Vector2Int start = region.WorldToCell(transform.position);
-            return RouteAt(region, start, tapped, worldPosition, true);
+            return RouteAt(region, start, tapped, worldPosition);
         }
 
         /// <summary>
-        /// 동작 버튼 한 번 (M10d S0 시안): 바라보는 앞 칸에 탭의 갈래 그대로의 일을 그 자리에서 한다. 낚시 중이면 당긴다.
+        /// 동작 버튼 한 번과 같은 일을 지금 한다 (동기. 시계가 멈춰 있어도 된다): 지금 자리와 방향으로 제안을 다시 고르고(Offer) 그것을 그 자리에서 한다.
         /// 걸어가지 않는다. 이 컴포넌트가 꺼져 있거나 전환 중이거나 할 일이 없으면 false.
         /// </summary>
-        public bool ActOnFront()
+        public bool Act()
         {
-            if (!isActiveAndEnabled)
+            RefreshOffer();
+            return ActOnOffer();
+        }
+
+        // 보인 제안(_offer)을 그 자리에서 한다. 누른 프레임에 그 칸의 새 답으로도 같은 일일 때만 한다 (보인 것과 다른 일은 하지 않는다).
+        private bool ActOnOffer()
+        {
+            if (!isActiveAndEnabled || !_offer.HasAction)
             {
                 return false;
             }
@@ -318,31 +367,134 @@ namespace CatGames.CatVillage.Gameplay
                 return false;
             }
 
+            ActionOffer offer = _offer;
             Vector2Int start = region.WorldToCell(transform.position);
-            Vector2Int front = start + _facing;
-            return RouteAt(region, start, front, region.CellToWorld(front), false);
+            if (!IsStillOffered(region, start, offer))
+            {
+                return false;
+            }
+
+            Vector2Int cell = offer.Slot == ActionSlot.Self ? start : offer.Cell;
+            _lastActed = offer;
+            _actCount++;
+            return Execute(ActionPicker.ToIntent(offer.Kind), region, start, cell, offer.Target, region.CellToWorld(cell), false);
         }
 
-        // 탭의 갈래 한 곳. tapped 칸에 할 일이 있으면 닿는 곳에서는 그 자리에서, 아니면(walks 일 때만) 걸어가서 한다.
-        // walks 가 false 면(동작 버튼) 걷지 않는다: 대상은 그 자리에서 실행하고, 할 일이 없는 칸은 아무 일도 없다.
-        private bool RouteAt(Region region, Vector2Int start, Vector2Int tapped, Vector3 worldPosition, bool walks)
+        // 그 제안이 지금도 같은 일인가. 칸의 일은 그 칸을 같은 자리로 다시 물어 보고, 고양이 자신의 일은 낚시·든 요리를 본다.
+        private bool IsStillOffered(Region region, Vector2Int start, in ActionOffer offer)
         {
-            // 탭한 칸에 대해 주인들에게 묻기만 한다. 어느 갈래인지는 TapRouter 가 정한다 (우선순위가 거기 한 곳에 있다).
+            if (offer.Slot == ActionSlot.Self)
+            {
+                TapFacts own = FactsAt(region, start, start, out Interactable _);
+                return ActionPicker.IsStillSelf(offer, _fishing.IsActive, (own & TapFacts.HoldsDish) != 0);
+            }
+
+            ActionCell fresh = ReadActionCell(region, start, region.WorldToGrid(transform.position), offer.Cell, offer.Slot);
+            return ActionPicker.IsStillOffered(offer, fresh);
+        }
+
+        // 동작 버튼의 제안을 지금 자리·방향·든 것으로 다시 고른다. 후보 칸마다 주인들에게 묻는다 (FactsAt). 할당이 없다.
+        private void RefreshOffer()
+        {
+            Region region = _world.CurrentRegion;
+            if (!isActiveAndEnabled || region == null || _world.IsTransitioning)
+            {
+                _offer = ActionOffer.None;
+                PublishOffer();
+                return;
+            }
+
+            Vector2Int start = region.WorldToCell(transform.position);
+            Vector2 body = region.WorldToGrid(transform.position);
+            Vector2Int front = start + _facing;
+            int count = 0;
+            _actionCells[count++] = ReadActionCell(region, start, body, front, ActionSlot.Front);
+            _actionCells[count++] = ReadActionCell(region, start, body, front + _facing, ActionSlot.Ahead);
+            int own = count;
+            _actionCells[count++] = ReadActionCell(region, start, body, start, ActionSlot.Own);
+            for (int dy = 1; dy >= -1; dy--)
+            {
+                for (int dx = -1; dx <= 1; dx++)
+                {
+                    var cell = new Vector2Int(start.x + dx, start.y + dy);
+                    if (cell != start && cell != front && count < MaxActionCells)
+                    {
+                        _actionCells[count++] = ReadActionCell(region, start, body, cell, ActionSlot.Neighbor);
+                    }
+                }
+            }
+
+            // 낚시와 든 요리는 칸과 무관하다. 발밑 칸의 답에 같이 들어 있다.
+            TapFacts ownFacts = _actionCells[own].Facts;
+            _offer = ActionPicker.Pick(
+                _actionCells, count, (ownFacts & TapFacts.Fishing) != 0, _fishing.Phase == FishingPhase.Biting,
+                (ownFacts & TapFacts.HoldsDish) != 0, _offer, _controls.TargetStickCells);
+            PublishOffer();
+        }
+
+        // 후보 칸 하나의 답. 거리는 몸의 자리(격자 좌표)에서 칸 가운데까지다.
+        private ActionCell ReadActionCell(Region region, Vector2Int start, Vector2 body, Vector2Int cell, ActionSlot slot)
+        {
+            TapFacts facts = FactsAt(region, start, cell, out Interactable target);
+            FarmAction farm = (facts & TapFacts.Farm) != 0 ? _farm.GetAction(cell) : FarmAction.None;
+            bool takes = (facts & TapFacts.Decor) != 0 && _decor.TryGetPieceAt(cell, out _);
+            ActionKind targetKind = target != null ? target.ActionKind : ActionKind.None;
+            var center = new Vector2(cell.x + HalfCell, cell.y + HalfCell);
+            Vector2Int offset = cell - start;
+            int facingDot = offset.x * _facing.x + offset.y * _facing.y;
+            return new ActionCell(cell, slot, facts, farm, target, targetKind, takes, (center - body).sqrMagnitude, facingDot);
+        }
+
+        // 버튼 그림이 바뀔 때만 버스에 알린다.
+        private void PublishOffer()
+        {
+            if (_offer.Kind == _shownKind)
+            {
+                return;
+            }
+
+            _shownKind = _offer.Kind;
+            _bus.Publish(new ActionOfferChanged(_shownKind));
+        }
+
+        // 버튼이 켜지면서 물었다. 지금 값을 다시 알린다.
+        private void OnActionOfferRequested(ActionOfferRequested request)
+        {
+            _bus.Publish(new ActionOfferChanged(_shownKind));
+        }
+
+        // 칸 하나에 대해 주인들에게 묻는 한 곳. 탭의 갈래(RouteAt)와 동작 버튼의 후보 칸(ReadActionCell)이 함께 쓴다. 어느 갈래인지는 TapRouter·ActionPicker 가 정한다.
+        private TapFacts FactsAt(Region region, Vector2Int start, Vector2Int tapped, out Interactable target)
+        {
             TapFacts facts = _fishing.IsActive ? TapFacts.Fishing : TapFacts.None;
             facts |= _farm.CanUseAt(tapped) ? TapFacts.Farm : TapFacts.None;
             facts |= _fishing.CanCastAt(tapped) ? TapFacts.Cast : TapFacts.None;
             facts |= _forage.CanPickAt(tapped) ? TapFacts.Forage : TapFacts.None;
             facts |= tapped == start ? TapFacts.OwnCell : TapFacts.None;
             facts |= _cooking.CanEat() ? TapFacts.HoldsDish : TapFacts.None;
-            bool hasTarget = region.TryGetInteractableAt(tapped, out Interactable target);
+            bool hasTarget = region.TryGetInteractableAt(tapped, out target);
             facts |= hasTarget ? TapFacts.Interactable : TapFacts.None;
             facts |= hasTarget && target.OpensOnTap ? TapFacts.OpensOnTap : TapFacts.None;
             facts |= _decor.CanUseAt(tapped) ? TapFacts.Decor : TapFacts.None;
             facts |= _pets.CanUseAt(tapped) ? TapFacts.Pet : TapFacts.None;
             facts |= _farmQueue.IsActive ? TapFacts.FarmQueued : TapFacts.None;
+            return facts;
+        }
 
+        // 탭의 갈래 한 곳: 탭한 칸에 대해 묻고(FactsAt) TapRouter 가 정한 갈래를 한다.
+        private bool RouteAt(Region region, Vector2Int start, Vector2Int tapped, Vector3 worldPosition)
+        {
+            TapFacts facts = FactsAt(region, start, tapped, out Interactable target);
+            return Execute(TapRouter.Route(facts), region, start, tapped, target, worldPosition, true);
+        }
+
+        // 갈래 하나를 한다. tapped 칸에 할 일이 있으면 닿는 곳에서는 그 자리에서, 아니면(walks 일 때만) 걸어가서 한다.
+        // walks 가 false 면(동작 버튼) 걷지 않는다: 대상은 그 자리에서 실행하고, 할 일이 없는 칸은 아무 일도 없다.
+        private bool Execute(
+            TapIntent intent, Region region, Vector2Int start, Vector2Int tapped, Interactable target, Vector3 worldPosition, bool walks)
+        {
             // 여기서는 갈래마다 한다.
-            switch (TapRouter.Route(facts))
+            switch (intent)
             {
                 case TapIntent.Pull:
                     // 낚시 중의 탭은 어디를 누르든 당기기다. 걷지 않고 밭일도 하지 않는다.

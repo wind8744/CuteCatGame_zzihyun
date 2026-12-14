@@ -1,7 +1,9 @@
+using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.InputSystem.UI;
 using UnityEngine.UI;
+using CatGames.CatVillage.Core;
 using CatGames.CatVillage.Data;
 using CatGames.CatVillage.UI;
 using static CatGames.CatVillage.Editor.EditorAssetUtil;
@@ -30,18 +32,33 @@ namespace CatGames.CatVillage.Editor
         private const float CornerSlip = 0.35f;
         private const float LineAlign = 0.5f;
         private const float FacingHysteresisDegrees = 10f;
+
+        // 동작 버튼이 이웃에서 고른 대상을 붙드는 거리 여유 (칸). 바로 옆(1)과 대각(1.41)의 차보다 작다.
+        private const float TargetStickCells = 0.3f;
         private const float PlayerClaimDelaySeconds = 0.3f;
         private const float ReelSteerSeconds = 0.2f;
-        private const float ActionButtonSize = 200f;
-        private const float ActionButtonHitSize = 250f;
+        // 동작 버튼은 가장 작은 폰(SE 가로)에서 72 pt, 누르는 영역 88 pt (사용자 결정 §9 168). 1 단위 ≈ 0.3473 pt.
+        private const float ActionButtonSize = 208f;
+        private const float ActionButtonHitSize = 254f;
         private const float ActionPressedScale = 0.9f;
+
+        // 대상 표시(꺾쇠)의 여백·숨쉬기·튐 (칸, 초).
+        private const float MarkPadding = 0.04f;
+        private const float MarkPulseDistance = 0.03f;
+        private const float MarkPulseSeconds = 1.2f;
+        private const float MarkPopDistance = 0.12f;
+        private const float MarkPopSeconds = 0.18f;
 
         // 동작 버튼은 핫바·지도 버튼 줄 위다. 그림의 오른쪽 변이 핫바와 같은 여백에 오고, 누르는 영역은 그림 둘레로 고르게 넓다.
         private const float ActionButtonGap = 24f;
 
-        // 손잡이는 원판 반지름의 이 비율이 지름이다. 발바닥은 손잡이·버튼 그림의 이 비율이다.
+        // 손잡이는 원판 반지름의 이 비율이 지름이다. 발바닥은 손잡이 그림의 이 비율이다. 동작 버튼의 아이콘은 버튼 그림의 이 비율이다.
         private const float StickKnobRatio = 0.9f;
         private const float PawRatio = 0.55f;
+        private const float ActionIconRatio = 0.62f;
+
+        // 할 일이 없을 때 아이콘(발바닥)의 비침. 숨기지 않고 흐리게 둔다 (엄지의 기준점).
+        private const float ActionEmptyAlpha = 0.3f;
 
         // 원판과 손잡이의 크림색과 비침. 동작 버튼의 발바닥은 글자색(갈색)이다.
         private static readonly Color StickBaseColor = new Color(1f, 0.97f, 0.9f, 0.35f);
@@ -59,10 +76,16 @@ namespace CatGames.CatVillage.Editor
             SetFloat(settings, "_cornerSlip", CornerSlip);
             SetFloat(settings, "_lineAlign", LineAlign);
             SetFloat(settings, "_facingHysteresisDegrees", FacingHysteresisDegrees);
+            SetFloat(settings, "_targetStickCells", TargetStickCells);
             SetFloat(settings, "_playerClaimDelaySeconds", PlayerClaimDelaySeconds);
             SetFloat(settings, "_reelSteerSeconds", ReelSteerSeconds);
             SetFloat(settings, "_actionButtonSize", ActionButtonSize);
             SetFloat(settings, "_actionButtonHitSize", ActionButtonHitSize);
+            SetFloat(settings, "_markPadding", MarkPadding);
+            SetFloat(settings, "_markPulseDistance", MarkPulseDistance);
+            SetFloat(settings, "_markPulseSeconds", MarkPulseSeconds);
+            SetFloat(settings, "_markPopDistance", MarkPopDistance);
+            SetFloat(settings, "_markPopSeconds", MarkPopSeconds);
         }
 
         // 떠 있는 조이스틱의 구역: 왼쪽 아래 넓게, 위 띠는 뺀다. 그림이 없는 투명한 판이 누름을 받고, 원판과 손잡이는 댄 동안만 보인다.
@@ -99,7 +122,8 @@ namespace CatGames.CatVillage.Editor
             return stick;
         }
 
-        // 동작 버튼: 오른쪽, 핫바·지도 줄 위. 투명한 누르는 영역(지름 ActionButtonHitSize) 안에 크림 원판과 발바닥이 있다.
+        // 동작 버튼: 오른쪽, 핫바·지도 줄 위. 투명한 누르는 영역(지름 ActionButtonHitSize) 안에 크림 원판과 할 일의 아이콘이 있다.
+        // 아이콘은 ActionKind 마다 하나 (UiKit.KindIcon 의 표). 할 일이 없으면 흐린 발바닥이다.
         private static ActionPadButton CreateActionButton(Transform parent, ControlSettings settings)
         {
             Image hit = CreateImage(parent, ActionButtonName, new Color(1f, 1f, 1f, 0f));
@@ -113,11 +137,32 @@ namespace CatGames.CatVillage.Editor
             picture.sprite = UiKit.Load(UiKit.HudDisc);
             picture.raycastTarget = false;
             Place(picture.rectTransform, Vector2.zero, Vector2.one * settings.ActionButtonSize);
-            AddPaw(picture.rectTransform, settings.ActionButtonSize, UiStyle.Current.Text);
+
+            Image icon = CreateImage(picture.transform, "Icon", Color.white);
+            icon.sprite = UiKit.LoadActionIcon(UiKit.ActionPaw);
+            icon.preserveAspect = true;
+            icon.raycastTarget = false;
+            Place(icon.rectTransform, Vector2.zero, Vector2.one * settings.ActionButtonSize * ActionIconRatio);
+
+            var kinds = (ActionKind[])System.Enum.GetValues(typeof(ActionKind));
+            var icons = new List<Object>();
+            for (int i = 0; i < kinds.Length; i++)
+            {
+                if ((int)kinds[i] != i)
+                {
+                    throw new System.InvalidOperationException("ActionKind 의 값이 칸 번호와 다르다: " + kinds[i]);
+                }
+
+                icons.Add(UiKit.LoadActionIcon(UiKit.KindIcon(kinds[i])));
+            }
 
             var button = hit.gameObject.AddComponent<ActionPadButton>();
             SetObject(button, "_picture", picture.rectTransform);
             SetFloat(button, "_pressedScale", ActionPressedScale);
+            SetObject(button, "_icon", icon);
+            SetObjectArray(button, "_kindIcons", icons);
+            SetColor(button, "_iconColor", Color.white);
+            SetColor(button, "_emptyColor", new Color(1f, 1f, 1f, ActionEmptyAlpha));
             return button;
         }
 

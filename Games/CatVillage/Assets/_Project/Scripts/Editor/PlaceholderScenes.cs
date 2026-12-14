@@ -903,6 +903,9 @@ namespace CatGames.CatVillage.Editor
             SetObject(controller, "_pets", petController);
             SetObject(controller, "_farmMarks", farmMarks);
 
+            // 동작 버튼의 대상 표시 (꺾쇠). 플레이어의 제안을 LateUpdate 에 그린다.
+            PlaceholderTargetMark.CreateMark(worldObject.transform, controller, worldController, petController, controls);
+
             SetObject(autoSave, "_settings", gameSettings);
 
             SetObject(scenery, "_seasons", seasons);

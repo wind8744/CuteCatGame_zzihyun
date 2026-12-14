@@ -248,6 +248,26 @@ namespace CatGames.CatVillage.Gameplay
                 && !region.TryGetInteractableAt(cell, out _);
         }
 
+        /// <summary>지금 지역의 그 칸에 선 애완동물의 그림 (동작 버튼의 대상 표시). 없으면 false. 할당이 없다.</summary>
+        public bool TryGetPictureAt(Vector2Int cell, out SpriteRenderer picture)
+        {
+            picture = null;
+            Region region = _world.CurrentRegion;
+            if (region == null || _world.IsTransitioning)
+            {
+                return false;
+            }
+
+            int index = FindPetAt(region, cell, PetRoster.NoPet);
+            if (index < 0)
+            {
+                return false;
+            }
+
+            picture = _pets[index].Picture;
+            return true;
+        }
+
         /// <summary>
         /// 그 칸의 애완동물에게 먹이를 주거나, 고르거나, 쓰다듬는다. 거리는 보지 않는다. 장부가 바뀌었으면 true.
         /// 그 종이 먹는 것을 골랐고 오늘 아직 안 먹였을 때만 고른 칸에서 하나가 줄고 장부가 바뀐다.
