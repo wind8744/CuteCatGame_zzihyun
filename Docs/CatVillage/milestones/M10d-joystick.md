@@ -697,11 +697,16 @@ S0 시뮬레이터 캡처와 M10c 캡처 위에 합성한 비교 그림 네 장 
 
 - **iOS 시뮬레이터는 안 된다** (S0 실측: 시뮬레이터 앱의 장치 목록에 키보드가 없고 방향키·`w` 에 반응 없음). 시뮬레이터 메뉴 I/O → Keyboard → Connect Hardware Keyboard 를 켠 상태였는지는 S0 기록에 없다. 켜고 다시 보는 것은 해 볼 만하지만 확인하지 않았다.
 - **에디터 Play 는 쓰지 않는다**: 에디터의 `persistentDataPath` 는 `~/Library/Application Support/CatGames/Cat Village` 이고, 이것이 이 맥의 실제 저장 폴더다 (CLAUDE.md "실제 저장을 쓰는 플레이 모드는 GUI 에서 돌리지 않는다").
-- **macOS 독립 빌드를 그대로 만들면 안 된다**: Unity 문서상 맥 플레이어는 `~/Library/Application Support/unity.<company>.<product>` 를 쓰되 **에디터 경로(`<company>/<product>`)가 이미 있으면 그쪽을 쓴다**. 이 맥에는 에디터 경로가 있으므로 같은 실제 저장을 읽고 쓴다.
-- **되는 길**: Product Name 만 다른 맥 빌드. Unity 6 의 Build Profiles 에서 macOS 프로필을 만들고 Add Settings → Player Settings 덮어쓰기로 Product Name 을 예컨대 `Cat Village KeyTest` 로 둔다. 그러면 에디터 경로가 없으니 저장이 `~/Library/Application Support/unity.CatGames.Cat Village KeyTest` 로 가고, 실제 저장 폴더와 테스트 스크립트가 지켜보는 `CatGames/` 폴더 둘 다 건드리지 않는다. Mac 빌드 모듈은 설치돼 있다 (`MacStandaloneSupport`). 주의 둘: Addressables(현지화 표·글꼴)는 활성 플랫폼을 macOS 로 바꾼 뒤 만들어야 실린다 (iOS 의 실측과 같은 까닭), 빌드가 바꾼 `ProjectSettings`·URP 설정은 되돌린다. 처음 켠 뒤 Player.log 의 경로나 Finder 로 저장 폴더가 `unity.CatGames.Cat Village KeyTest` 인지 먼저 본다.
-- 이번에 빌드는 만들지 않았다 (브리프). 반복 가능하게 하려면 `IosBuild` 처럼 메뉴 하나(`CatGames > Build macOS (Key test)`)를 두는 것이 좋다 — 범위 밖이라 S8 에 넘긴다. 다른 길(개발 빌드에서 명령줄로 저장 폴더를 바꾸는 코드)은 저장 코드를 건드려 넣지 않았다.
+- **맥 빌드는 번들 id 로 저장 폴더를 가른다** (S8 실측, 6000.6.3f1): 맥 플레이어의 저장은 `~/Library/Application Support/<번들 id>/Save/` 에 생겼다 (`com.catgames.catvillage.keytest/Save/save.json`). 조사 때 문서로 본 `unity.<company>.<product>`·`<company>/<product>` 가 아니었다. 그래서 KeyTest 빌드는 번들 id(`com.catgames.catvillage.keytest`)와 제품 이름(`Cat Village KeyTest`, 앱·Player.log 이름)을 둘 다 바꾼다. 켜서 새 게임을 시작하고 걷고 끈 앞뒤로 실제 저장 폴더(`CatGames/Cat Village/Save/`)의 파일·수정 시각이 그대로였고, `CatGames/` 아래에 새 폴더가 생기지 않았다 (테스트 스크립트의 감시와도 겹치지 않는다).
+- **메뉴**: `CatGames > Build macOS (Key test)` (`MacKeyTestBuild.BuildKeyTest`). 활성 플랫폼을 맥으로 두고(아니면 바꿨다가 되돌림) Addressables 를 함께 만들고, 제품 이름·번들 id 를 빌드 동안만 바꿨다가 되돌린다. 뒷정리는 `ios-sim-check` 스킬 6 과 같다 (URP 설정 두 파일을 `git checkout`). `ProjectSettings` 는 그대로 남는다. 앱이 이상하면 `CATGAMES_DEV_BUILD=1` 로 개발 빌드를 뽑아 `CatLog` 를 Player.log 에서 본다.
 
 ### A. 맥 키보드 빌드 (약 10분, 새 게임에서)
+
+**여는 법**
+- 앱: `Games/CatVillage/Builds/macOS-KeyTest/Cat Village KeyTest.app` (Finder 에서 두 번 누름). 없거나 낡았으면 에디터 메뉴 `CatGames > Build macOS (Key test)` 로 다시 뽑는다 (1–2분). Apple 칩 맥 전용(arm64)이다.
+- 서명하지 않은 앱이다. 이 맥에서 뽑은 것은 그대로 열린다 (실측). 다른 맥에서 받아 와서 "확인되지 않은 개발자"·"열 수 없음" 이 뜨면: 창을 닫고 **시스템 설정 → 개인정보 보호 및 보안** 아래쪽의 "Cat Village KeyTest … 그래도 열기" 를 누르고 한 번 더 연다. 또는 터미널에서 `xattr -dr com.apple.quarantine "<앱 경로>"`.
+- 전체 화면으로 뜬다. **앱이 앞에 있지 않으면 멈춘다** (게임이 백그라운드에서 돌지 않게 되어 있다). 크림색 빈 화면이면 앱을 한 번 누른다. 타이틀의 시작과 고양이 고르기는 마우스로 누른다 (키가 없다). 끌 때는 ⌘Q (끌 때 저장된다).
+- 저장은 `~/Library/Application Support/com.catgames.catvillage.keytest/` 에, 로그는 `~/Library/Logs/CatGames/Cat Village KeyTest/Player.log` 에 생긴다. 시험 뒤 이 두 폴더와 `~/Library/Preferences/com.catgames.catvillage.keytest.plist`(생겼다면), 앱 폴더 `Builds/macOS-KeyTest/` 는 지워도 된다. 실제 저장 `~/Library/Application Support/CatGames/Cat Village/` 는 건드리지 않는다.
 
 | # | 어디서 | 무엇을 | 무엇과 견줘 / 볼 것 |
 |---|---|---|---|
@@ -714,6 +719,7 @@ S0 시뮬레이터 캡처와 M10c 캡처 위에 합성한 비교 그림 네 장 
 | A7 | 어디서나 | I(가방), M(지도), Esc(닫기·설정), 대사 창에서 F(주기)·스페이스, 잠 확인에서 엔터 | 키 표시가 버튼에 붙고, 화면을 마우스로 누르면 사라진다. 창을 연 스페이스를 누른 채여도 창이 저절로 답하지 않는다 |
 | A8 | 물가 | 낚싯대를 들고 스페이스로 드리우고, 느낌표에 스페이스. 기다리는 동안 방향키를 살짝 눌렀다 떼기 | 살짝 스친 것으로 줄을 거두지 않는다 (0.2 초) |
 | A9 | 하루 한 바퀴 | 씨앗 사기 → 밭 → 주민 → 잠을 키보드만으로 | 막히는 곳이 없는가. 걸린 시간을 대략 적어 준다 |
+| A10 | 어디서나 | Esc 로 설정 창을 열고 위 시계(예: 06:40)를 20–30 초 지켜본 뒤 닫기 | 설정 창이 열린 동안 시계가 흐르는가 멈추는가. 어느 쪽이 맞다고 느끼는지도 적어 준다 |
 
 ### B. iOS 시뮬레이터 (약 5분, 마우스는 손가락 하나)
 
@@ -723,10 +729,10 @@ S0 시뮬레이터 캡처와 M10c 캡처 위에 합성한 비교 그림 네 장 
 | B2 | 오른쪽 아래 | 동작 버튼, 든 것, 지도 | 72 pt 동작 버튼이 엄지 자리로 보이는가. 할 일이 없을 때 베이지 빈 발바닥(불투명한 베이지 원판, R3), 누른 동안 테 바깥 고리. 버튼 그림이 뜻이 읽히는가 (말풍선, 괭이, 새싹, 물뿌리개, 바구니, 낚싯대, 달, 하트, 한 입, 내려놓기·거두기 화살표, 돋보기, 상자+화살표) |
 | B5 | 새 게임 첫 화면 | 걷기 전에 오른쪽 빈 월드를 눌러 보기, 그다음 왼쪽 아래 원판 자리를 끌기 | 흐린 원판이 한 번 튀어 "여기"를 알리는가. 한 번 걸으면 사라진다 (R2) |
 | B6 | 설정 창 | 조작 손 → 왼손, 다시 켜기 | 조이스틱·버튼·가방 판·키 표시가 좌우로 바뀌고, 다시 켜도 남는다 (R2) |
-| B3 | 대사·창이 뜬 동안 | 화면 왼쪽을 끌기 | 조이스틱이 생기지 않고, 창을 닫은 뒤 손가락을 다시 대야 걷는다 |
+| B3 | 대사·창이 뜬 동안 | 화면 왼쪽을 누른 채 창을 닫고(다른 손가락·키로), 누른 손가락을 조금 끌기 | 창이 떠 있는 동안은 조이스틱이 생기지 않고 걷지 않는다. 창이 닫히면 그때 손가락 자리에 원판이 새로 생기고(새 중심), 조금 끌면 걷는다. 닫히자마자 저절로 걷지는 않는다 (R1) |
 | B4 | 노치 쪽·홈 막대 쪽 | 가로 두 방향 | 조이스틱·버튼이 노치·홈 막대에 걸리지 않는다 |
 
-**리뷰가 자신 없어 할 곳 (사람이 꼭 볼 것)**: 조이스틱 손맛(B1, 기기 없이는 반만 본다), 대각선 시설 고르기(A2), 누른 채 반복(A4), 구석 카메라 내림과 어두운 띠(A6), 키보드(A7 — 맥 빌드가 있어야 한다).
+**리뷰가 자신 없어 할 곳 (사람이 꼭 볼 것)**: 조이스틱 손맛(B1, 기기 없이는 반만 본다), 대각선 시설 고르기(A2), 누른 채 반복(A4), 구석 카메라 내림과 어두운 띠(A6), 키보드(A7, 맥 KeyTest 빌드).
 
 ## 남은 문제 (S7 기준, 병합 전 리뷰 전에 알려진 것)
 
@@ -736,7 +742,7 @@ S0 시뮬레이터 캡처와 M10c 캡처 위에 합성한 비교 그림 네 장 
 | R2 | 좌우 반전 설정 | **R2 단계에서 넣음** (§9 169) | 기기에서 왼손으로 쥐어 본다 (B6) |
 | R3 | 넓힌 집의 오른쪽 아래 구석 (9–11, 1) — 뭉치 밑이라 카메라 내림으로 풀었다 (S6a). 넓힌 집 프리팹의 포털을 PlayMode 로 지나는 시험은 없다 (S1, EditMode 1만 걸음만) | 카메라 내림은 `HudClearanceTests` 가 지킨다 | 시뮬레이터에서 넓힌 집 구석·문을 걸어 본다 (A6) |
 | R4 | 조이스틱 손맛 수치(데드존, 반지름, 몸 반지름, 모서리 넘기기, 줄 맞춤)는 시뮬레이터 마우스와 EditMode 로만 정했다 | 전부 `SO_ControlSettings_Main` | 외부 테스터 이슈로 고친다 |
-| R5 | 키보드를 사용자가 볼 길이 아직 없다 (위 조사) | 맥 KeyTest 빌드 절차만 적음 | S8 에서 빌드 메뉴를 만들지 정한다 |
+| R5 | 키보드를 사용자가 볼 길이 | **S8 에서 `CatGames > Build macOS (Key test)` 를 넣고 빌드·저장 폴더를 실측** (위 조사) | 사용자가 A 절로 본다. 타이틀은 마우스로 눌러야 한다 (키 없음) |
 | R6 | 서 있는 그림이 앞을 보는 그림이라 위·아래를 볼 때 방향이 그림으로 안 읽힌다 (S3, 설계 5절 3) | 대상 꺾쇠가 대신 알린다 | `com.catgames.cats` 의 앞·뒷모습 자세 (범위 밖) |
 | R7 | 잠든 고양이의 머리 쪽이 S3b 에서 바뀌었고 침대 그림과의 맞춤은 안 봤다 | — | 시뮬레이터에서 잠 |
 | R8 | 목장 산출물 거두기·줍기의 누른 채 반복, 가방이 차서·철 지난 씨앗에서 그치는 반복은 PlayMode 로 본 적이 없다 (S3) | EditMode 의 종류 표와 주인 반환값 길 | 필요하면 시험을 더한다 |
