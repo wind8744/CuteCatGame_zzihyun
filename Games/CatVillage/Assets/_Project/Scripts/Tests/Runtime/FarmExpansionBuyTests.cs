@@ -16,7 +16,7 @@ namespace CatGames.CatVillage.Tests
     /// <summary>
     /// 밭을 넓히는 길을 Game 씬에서 검증한다 (M11 S3): 표지판이 그 자리에 서서 동작 버튼의 "열기"가 되는가, 확인 창이 뜬 동안 입력과 시계가 잠기는가,
     /// 재화가 모자라면 살 수 없는가, 산 그 호출 안에서 재화·단계·그림·알림·저장이 함께 끝나는가 (바로 다시 켜도 남는가),
-    /// 잠긴 칸의 덮개가 단계와 계절을 따르는가, 다 넓히면 표지판이 사라지는가, 카메라가 튀지 않는가.
+    /// 잠긴 칸의 덮개가 단계와 계절을 따르는가, 다 넓히면 표지판이 사라지는가, 카메라가 사기 전부터 살 땅을 보이고 산 순간에 움직이지 않는가 (S8).
     /// 모든 파일은 이 테스트의 임시 폴더에만 쓴다.
     /// </summary>
     public sealed class FarmExpansionBuyTests : SceneTestBase
@@ -29,7 +29,7 @@ namespace CatGames.CatVillage.Tests
         private const string EconomySectionId = "economy";
 
         private const string ExpandConfirmName = "UI_ExpandConfirm";
-        private const string SignSpriteName = "SPR_ExpansionSign_Default";
+        private const string SignSpriteName = "SPR_ExpansionSign_Farm";
         private const string WeedTilePrefix = "TILE_Weeds_";
         private const string SoilTileName = "TILE_Soil";
         private const string PaintedGroundLayerName = "PaintedGround";
@@ -64,9 +64,13 @@ namespace CatGames.CatVillage.Tests
         // 창이 뜬 동안 시계가 멈춰 있는지 볼 실제 시간 (초).
         private const float ClockWatchSeconds = 0.5f;
 
-        // 카메라가 자리를 잡았다고 보는 거리 (월드 단위) 와, 치우침이 있다고 보는 가장 작은 높이 차.
-        private const float CameraSettledDistance = 0.01f;
+        // 카메라가 그대로라고 보는 거리 (월드 단위) 와, 치우침이 있다고 보는 가장 작은 높이 차.
+        private const float CameraStillDistance = 0.001f;
         private const float CameraLeanThreshold = 0.05f;
+
+        // 산 뒤 카메라가 움직이지 않는지 지켜보는 프레임 (60 fps 로 고정해 반 초).
+        private const int CameraWatchFrames = 30;
+        private const float FrameSeconds = 1f / 60f;
 
         // 처음부터 열린 흙 (x 5–10, y 10–12), 1 단계에 열리는 흙 (x 11–14, y 10–12), 2 단계에 열리는 흙 (x 5–14, y 9).
         private static readonly RectInt s_baseSoil = new RectInt(5, 10, 6, 3);
@@ -78,11 +82,17 @@ namespace CatGames.CatVillage.Tests
         private readonly Vector2Int _belowSign = new Vector2Int(15, 8);
         private readonly Vector2Int _rightOfSign = new Vector2Int(16, 9);
 
-        // 2 단계의 줄보다 3.5 칸 아래의 풀. 그 줄이 열려야 카메라가 밭 쪽으로 치우치는 거리다.
+        // 2 단계의 줄보다 3.5 칸 아래의 풀. 그 줄까지가 밭이어야 (처음의 밭만이면 멀다) 카메라가 밭 쪽으로 치우치는 거리다.
         private readonly Vector2Int _farBelowSecondRow = new Vector2Int(10, 5);
 
         private ModalPanel _confirm;
         private ExpansionSign _sign;
+
+        [TearDown]
+        public void TearDownFrameTime()
+        {
+            Time.captureDeltaTime = 0f;
+        }
 
         // ---- 표지판 ----
 
@@ -472,66 +482,65 @@ namespace CatGames.CatVillage.Tests
         // ---- 카메라 ----
 
         [UnityTest]
-        public IEnumerator Camera_AfterBuying_GlidesToTheOpenedSoilWithoutSnapping()
+        public IEnumerator Camera_AtTheSign_ShowsTheLockedSoilAndDoesNotMoveWhenBought()
         {
-            // 시계가 도는 채로 (카메라의 보간은 시간이 흘러야 움직인다) 표지판 아래에 선다.
+            // M11 S8: 초점이 처음부터 끝 단계의 밭 전체다. 시계가 도는 채로 (카메라의 보간은 시간이 흘러야 움직인다) 표지판 아래에 선다.
             yield return LoadFarmOnDay(BaseLevel, FirstPrice, SeededDay, false);
             StandAt(_belowSign);
             yield return null;
             Camera camera = Camera.main;
-            CameraFollow follow = camera.GetComponent<CameraFollow>();
-            Vector3 before = camera.transform.position;
-
-            // 넓히기 전: 처음의 밭은 표지판에서 멀어 카메라가 고양이 위에 있다.
-            Assert.Less(Mathf.Abs(Lean(camera)), CameraLeanThreshold, "전제: 넓히기 전 표지판 아래에서는 치우치지 않는다");
-
-            Assert.IsTrue(Farm.BuyExpansion());
-
-            // 사는 호출은 카메라를 옮기지 않는다 (그림은 그 자리에서 바뀌고 카메라는 뒤따라 미끄러진다).
-            Assert.AreEqual(before, camera.transform.position, "사는 호출이 카메라를 그 자리에서 옮겼다");
-
-            // 한 프레임 뒤: 움직이기 시작했지만 아직 다 가지 않았다 (튀지 않는다).
-            yield return null;
-            Vector3 afterOneFrame = camera.transform.position;
-            yield return PlayModeTestHelpers.WaitUntil(
-                () => SettledDistance(camera, follow) < CameraSettledDistance, "카메라가 넓어진 밭 쪽에 자리 잡음");
-            Vector3 settled = camera.transform.position;
-            float total = Vector3.Distance(before, settled);
-            Assert.Greater(total, CameraLeanThreshold, "넓힌 뒤에도 카메라가 밭 쪽으로 가지 않았다");
-            Assert.Less(Vector3.Distance(before, afterOneFrame), total, "카메라가 한 프레임에 끝까지 갔다 (튀었다)");
-
-            // 자리 잡은 뒤: 방금 열린 덩어리의 윗줄이 화면 안에 있고 고양이도 화면 안에 있다.
             Region region = World.CurrentRegion;
+
+            // 사기 전: 살 땅(1 단계의 덩어리)의 윗줄까지 화면 안에 있고, 카메라가 그쪽으로 치우쳐 있다.
+            Assert.Greater(Lean(camera), CameraLeanThreshold, "사기 전 표지판 아래에서 살 땅 쪽으로 치우치지 않는다");
             Rect topRight = region.CellArea(new Vector2Int(s_firstSoil.xMax - 1, s_firstSoil.yMax - 1));
-            Assert.LessOrEqual(topRight.yMax, settled.y + camera.orthographicSize, "열린 밭의 윗줄이 화면 위로 잘렸다");
+            Rect bottomLeft = region.CellArea(new Vector2Int(s_firstSoil.xMin, s_firstSoil.yMin));
+            float halfWidth = camera.orthographicSize * camera.aspect;
+            Assert.LessOrEqual(topRight.yMax, camera.transform.position.y + camera.orthographicSize, "살 땅의 윗줄이 화면 위로 잘렸다");
+            Assert.GreaterOrEqual(bottomLeft.xMin, camera.transform.position.x - halfWidth, "살 땅의 왼쪽 줄이 화면 밖이다");
             Vector3 cat = camera.WorldToViewportPoint(Player.transform.position);
             Assert.IsTrue(cat.x > 0f && cat.x < 1f && cat.y > 0f && cat.y < 1f, "카메라가 고양이를 화면 밖에 두었다: " + cat);
-            Assert.Greater(Lean(camera), CameraLeanThreshold, "넓힌 뒤 표지판 아래에서 밭 쪽으로 치우치지 않는다");
+
+            // 산 호출도, 그 뒤의 반 초도 카메라를 옮기지 않는다 (걷히는 덮개를 멈춘 화면에서 본다).
+            Vector3 before = camera.transform.position;
+            Time.captureDeltaTime = FrameSeconds;
+            Assert.IsTrue(Farm.BuyExpansion());
+            Assert.AreEqual(before, camera.transform.position, "사는 호출이 카메라를 그 자리에서 옮겼다");
+            for (int i = 0; i < CameraWatchFrames; i++)
+            {
+                yield return null;
+                Assert.Less(
+                    Vector3.Distance(before, camera.transform.position), CameraStillDistance, "산 뒤 카메라가 움직였다 (프레임 " + i + ")");
+            }
+
+            Time.captureDeltaTime = 0f;
         }
 
         [UnityTest]
-        public IEnumerator Camera_Lean_FollowsTheOpenSoilAtEachLevel()
+        public IEnumerator Camera_Lean_IsTheSameAtEveryLevel()
         {
             yield return LoadFarm(BaseLevel, FirstPrice);
             Camera camera = Camera.main;
 
-            // 0 단계: 2 단계의 줄보다 한참 아래에서는 치우치지 않는다. 처음의 밭은 그만큼 멀다.
+            // 0 단계부터: 2 단계의 줄보다 한참 아래에서 밭 쪽으로 치우친다 (초점이 잠긴 줄까지 넣는다. 처음의 밭만이면 치우치지 않는 거리다).
             yield return SettleAt(_farBelowSecondRow);
-            Assert.Less(Mathf.Abs(Lean(camera)), CameraLeanThreshold, "0 단계");
+            float lean = Lean(camera);
+            Assert.Greater(lean, CameraLeanThreshold, "0 단계");
+            Vector3 position = camera.transform.position;
+
+            // 넓혀도 같은 자리다.
             Assert.IsTrue(Farm.Expand());
             yield return SettleAt(_farBelowSecondRow);
-            Assert.Less(Mathf.Abs(Lean(camera)), CameraLeanThreshold, "1 단계 (아래 줄은 아직 잠겨 있다)");
-
-            // 2 단계: 아래 줄이 열려 밭이 한 칸 가까워졌다. 같은 자리에서 밭 쪽으로 치우친다.
+            Assert.Less(Vector3.Distance(position, camera.transform.position), CameraStillDistance, "1 단계");
             Assert.IsTrue(Farm.Expand());
             yield return SettleAt(_farBelowSecondRow);
-            Assert.Greater(Lean(camera), CameraLeanThreshold, "2 단계");
+            Assert.Less(Vector3.Distance(position, camera.transform.position), CameraStillDistance, "2 단계");
 
-            // 다시 켜도 저장된 단계의 밭을 본다.
+            // 다시 켜도 같다.
             Assert.IsTrue(Saver.SaveNow(), "저장하지 못했다");
             yield return Relaunch(SceneNames.Game);
             yield return SettleAt(_farBelowSecondRow);
-            Assert.Greater(Lean(Camera.main), CameraLeanThreshold, "다시 켠 뒤");
+            Assert.Less(Vector3.Distance(position, Camera.main.transform.position), CameraStillDistance, "다시 켠 뒤");
         }
 
         // ---- 도우미 ----
@@ -641,16 +650,6 @@ namespace CatGames.CatVillage.Tests
         private float Lean(Camera camera)
         {
             return camera.transform.position.y - Player.transform.position.y;
-        }
-
-        // 카메라가 지금 가려는 자리까지 남은 거리. 바로 맞춘 자리와 견주고 되돌린다.
-        private static float SettledDistance(Camera camera, CameraFollow follow)
-        {
-            Vector3 current = camera.transform.position;
-            follow.SnapToTarget();
-            float distance = Vector3.Distance(current, camera.transform.position);
-            camera.transform.position = current;
-            return distance;
         }
 
         private static List<Vector2Int> CellsOf(RectInt rect)

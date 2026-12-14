@@ -30,7 +30,7 @@ namespace CatGames.CatVillage.Tests
         private const string CorruptSuffix = ".corrupt-";
 
         private const string ExpandConfirmName = "UI_ExpandConfirm";
-        private const string SignSpriteName = "SPR_ExpansionSign_Default";
+        private const string SignSpriteName = "SPR_ExpansionSign_Ranch";
         private const string ChickenSpriteName = "SPR_Animal_Chicken";
         private const string CowSpriteName = "SPR_Animal_Cow";
         private const string AnimalSpriteChildName = "Sprite";

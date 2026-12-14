@@ -12,12 +12,17 @@ namespace CatGames.CatVillage.Gameplay
     /// 아직 잠긴 칸에 그 계절의 잡초 덮개를 꾸미기 층에 놓고 (걸을 수 있다), 넓힐 단계가 남은 동안 사는 곳인 표지판을 그 자리에 세운다.
     /// 지역에 들어올 때, 밭이 넓어진 때, 날짜가 바뀐 때에만 일하고 상태를 저장하지 않는다. 단계는 FarmController 에게 묻는다.
     /// 꾸미기 층은 계절 그림 바꾸기(SeasonScenery)가 닿지 않는 층이라 여기서 그 날의 계절의 타일을 고른다 (구독 순서에 기대지 않는다).
+    /// 밭이 넓어진 순간에는 방금 걷은 덮개의 그림을 ExpansionCues 에 넘겨 표지판에서 가까운 칸부터 떠오르며 사라지게 한다 (M11 S8. 보여 주기만 한다).
     /// </summary>
     public sealed class FarmExpansionScenery : MonoBehaviour
     {
-        // 덮개의 변형을 칸마다 고르는 두 수 (서로소인 작은 홀수. 가로·세로로 같은 변형이 줄지어 서지 않는다).
-        private const int CoverHashX = 7;
-        private const int CoverHashY = 13;
+        // 덮개의 변형을 칸마다 고르는 두 걸음: 옆 칸은 다음 변형, 위 칸은 둘 건너의 변형이다. 변형이 다섯이면 여덟 이웃이 모두 다른 그림이라
+        // 같은 그림이 줄지어 서지 않는다 (M11 S8. 전의 곱하고 XOR 하는 식은 아랫줄에 같은 변형이 넷 이어졌다).
+        private const int CoverStepX = 1;
+        private const int CoverStepY = 2;
+
+        // 걷히는 덮개 몇 칸마다 하나에 반짝임이 뒤따른다.
+        private const int SparkEvery = 3;
 
         [SerializeField] private FarmController _farm;
         [SerializeField] private WorldController _world;
@@ -28,6 +33,8 @@ namespace CatGames.CatVillage.Gameplay
         [SerializeField] private ExpansionSign _sign;
         [Tooltip("Weed cover tiles for locked soil: Season (Spring, Summer, Autumn, Winter) times the same number of variants, season first.")]
         [SerializeField] private TileBase[] _weedTiles = new TileBase[0];
+        [Tooltip("Plays the lifting covers when the field grows. Optional: without it the covers just vanish.")]
+        [SerializeField] private ExpansionCues _cues;
 
         private EventBus _bus;
 
@@ -80,8 +87,40 @@ namespace CatGames.CatVillage.Gameplay
                 return;
             }
 
+            LiftOpenedCovers(message.Level);
             PaintCovers();
             PlaceSign();
+        }
+
+        // 방금 열린 칸마다, 걷히기 전의 덮개 그림을 그 자리에서 떠오르며 사라지게 한다 (표지판에서 가까운 칸부터 차례로). 타일은 PaintCovers 가 바로 걷는다.
+        // 그 단계에 열린 칸이 지금 지역에 없으면 (다른 지역에 있다) 아무 일도 없다.
+        private void LiftOpenedCovers(int level)
+        {
+            Region region = _world.CurrentRegion;
+            if (_cues == null || region == null || !_worldDefinition.TryGetRegion(region.Id, out RegionDefinition definition))
+            {
+                return;
+            }
+
+            int variants = _weedTiles.Length / GameCalendar.SeasonCount;
+            if (level <= RegionDefinition.BaseSoilLevel || level > definition.MaxSoilLevel
+                || variants < 1 || variants * GameCalendar.SeasonCount != _weedTiles.Length)
+            {
+                return;
+            }
+
+            int season = (int)_seasons.GetSeason(_day);
+            Vector2Int sign = _expansion.FarmSignCell;
+            int first = definition.GetSoilCellCount(level - 1);
+            int end = definition.GetSoilCellCount(level);
+            for (int i = first; i < end; i++)
+            {
+                Vector2Int cell = definition.GetSoilCell(i);
+                var tile = _weedTiles[season * variants + CoverVariant(cell, variants)] as Tile;
+                int distance = Mathf.Abs(cell.x - sign.x) + Mathf.Abs(cell.y - sign.y);
+                float delay = Mathf.Min(_expansion.RevealSpread, _expansion.RevealStagger * distance);
+                _cues.Lift(region.CellToWorld(cell), tile != null ? tile.sprite : null, delay, (i - first) % SparkEvery == 0);
+            }
         }
 
         // 넓히면 열리는 칸 가운데 아직 잠긴 칸에 그 계절의 덮개를 놓고, 열린 칸에서는 걷는다. 덮개는 걸을 수 있다 (걷기 판정은 지형 그대로다).
@@ -116,7 +155,7 @@ namespace CatGames.CatVillage.Gameplay
         // 칸마다 늘 같은 변형. 같은 그림이 줄 맞춰 놓이면 심어 둔 작물처럼 보인다.
         private static int CoverVariant(Vector2Int cell, int variants)
         {
-            return ((cell.x * CoverHashX) ^ (cell.y * CoverHashY)) % variants;
+            return (cell.x * CoverStepX + cell.y * CoverStepY) % variants;
         }
 
         // 표지판은 넓힐 단계가 남은 동안 그 지역의 그 칸에 서고, 서 있는 동안 그 칸은 지나갈 수 없다. 다 넓히면 사라지고 칸은 지형대로 돌아간다.

@@ -13,8 +13,9 @@ namespace CatGames.CatVillage.Editor
     /// <summary>
     /// 넓히기의 임시 에셋: 수치 SO 하나. 표의 상수가 에셋 값의 원본이다. 반복 실행해도 같은 결과다.
     /// 밭의 줄 (M11 S2): 어느 칸이 어느 단계에 열리는지는 지도(PlaceholderRegions 의 ExpansionSoil)가 갖고, 여기는 단계마다의 값과
-    /// 사는 곳인 표지판의 자리를 갖는다 (S3). 표지판과 잠긴 칸의 잡초 덮개의 그림은 Art/Pipeline 이 만든 새 그림이다 (임시 그림).
-    /// 축사의 줄 (S4): 어느 동물이 어느 단계에 오는지는 PlaceholderRanch 의 자리의 표가 갖고, 여기는 값과 표지판의 칸을 갖는다 (그림은 밭의 것과 같다).
+    /// 사는 곳인 표지판의 자리를 갖는다 (S3). 표지판과 잠긴 칸의 잡초 덮개의 그림은 Art/Pipeline 의 make_village.py 가 그린다 (S8).
+    /// 축사의 줄 (S4): 어느 동물이 어느 단계에 오는지는 PlaceholderRanch 의 자리의 표가 갖고, 여기는 값과 표지판의 칸을 갖는다 (판은 같고 판 위의 그림이 다르다).
+    /// 넓어지는 순간 (S8): 느낌의 수치, 먼지·반짝임 그림 둘 (코드로 그린다), Game 씬의 ExpansionCues 와 그 렌더러 풀.
     /// </summary>
     internal static class PlaceholderExpansion
     {
@@ -23,16 +24,62 @@ namespace CatGames.CatVillage.Editor
         /// <summary>밭의 표지판이 서는 지역.</summary>
         internal const string FarmSignRegionId = PlaceholderRegions.FarmId;
 
-        /// <summary>표지판의 그림 (Art/Pipeline 의 make_village.py 가 그린다).</summary>
-        internal const string SignSpritePath = PaintedRegions.VillageFolder + "/SPR_ExpansionSign_Default.png";
+        /// <summary>밭의 표지판의 그림: 판에 새싹 (Art/Pipeline 의 make_village.py 가 그린다).</summary>
+        internal const string FarmSignSpritePath = PaintedRegions.VillageFolder + "/SPR_ExpansionSign_Farm.png";
+
+        /// <summary>축사의 표지판의 그림: 판에 병아리.</summary>
+        internal const string RanchSignSpritePath = PaintedRegions.VillageFolder + "/SPR_ExpansionSign_Ranch.png";
+
+        /// <summary>넓어지는 순간의 먼지와 반짝임 그림 (여기서 코드로 그린다).</summary>
+        internal const string DustSpritePath = PlaceholderStickPaw.SpritesFolder + "/SPR_ExpansionBit_Dust.png";
+        internal const string SparkSpritePath = PlaceholderStickPaw.SpritesFolder + "/SPR_ExpansionBit_Spark.png";
+
+        /// <summary>Game 씬의 연출 오브젝트의 이름. 테스트가 이 이름으로 찾는다.</summary>
+        internal const string CuesObjectName = "ExpansionCues";
 
         /// <summary>표지판 오브젝트의 이름. 테스트가 이 이름으로 찾는다.</summary>
         internal const string FarmSignName = "FarmExpansionSign";
         internal const string RanchSignName = "RanchExpansionSign";
         internal const string SignSpriteName = "Sprite";
 
-        // 잡초 덮개의 변형 셋과 그 이름 뒤에 붙는 글자 (SPR_Tile_Weeds_<계절>, _B, _C).
+        // 잡초 덮개의 그림 이름 (SPR_Tile_Weeds_<계절> 과 그 뒤에 붙는 변형의 글자).
         private const string WeedSpritePrefix = "SPR_Tile_Weeds_";
+
+        // 넓어지는 순간의 느낌 (S8). 덮개 하나가 떠오르며 사라지는 시간, 표지판에서 한 칸 멀어질 때마다 늦어지는 시간과 그 상한, 떠오르는 높이.
+        // 가장 먼 칸까지 0.4 + 0.32 초 안에 끝난다 (알림 한 줄이 떠 있는 동안이다).
+        private const float RevealSeconds = 0.32f;
+        private const float RevealStagger = 0.045f;
+        private const float RevealSpread = 0.4f;
+        private const float RevealRise = 0.16f;
+
+        // 새 동물이 통 튀며 나타나는 시간과 뛰는 높이, 여럿이 올 때의 사이.
+        private const float ArriveSeconds = 0.42f;
+        private const float ArriveHop = 0.35f;
+        private const float ArriveStagger = 0.14f;
+
+        // 먼지와 반짝임 그림의 한 변 (px, 100 px = 1 칸) 과 겉선.
+        private const int DustCanvasSize = 64;
+        private const int SparkCanvasSize = 40;
+        private const int SparkSupersample = 4;
+        private const float SparkOutlineWidth = 2.5f;
+
+        // 반짝임: 네 끝이 뾰족한 별 (|x|^p + |y|^p <= r^p, p 가 1 보다 작으면 변이 안으로 휜다).
+        private const float SparkRadius = 18f;
+        private const float SparkPower = 0.62f;
+
+        // 걷히는 덮개는 꾸미기 층(4) 바로 위, 서 있는 것(9) 아래다. 먼지와 반짝임은 서 있는 것 위 (밭일 조각과 같다).
+        private const int LiftedCoverSortingOrder = 5;
+        private const int BitSortingOrder = PaintedArtRules.CharacterSortingOrder + 1;
+
+        // 먼지 한 뭉치: 겹친 동그라미 넷 (중심과 반지름, px).
+        private static readonly Vector3[] s_dustBlobs =
+        {
+            new Vector3(22f, 28f, 13f), new Vector3(40f, 30f, 14f), new Vector3(31f, 40f, 12f), new Vector3(30f, 22f, 10f),
+        };
+
+        private static readonly Color32 s_dust = new Color32(246, 238, 216, 255);
+        private static readonly Color32 s_spark = new Color32(255, 242, 170, 255);
+        private static readonly Color32 s_bitOutline = new Color32(110, 74, 50, 255);
 
         // 표지판의 칸: 1 단계의 덩어리(x 11–14, y 10–12)와 2 단계의 줄(x 5–14, y 9)이 만나는 모서리의 바로 옆, 큰길 (15, 8) 의 바로 위다.
         // 길에서 위를 보고 쓴다. 두 단계의 잠긴 땅이 모두 표지판 곁에 있다.
@@ -87,7 +134,7 @@ namespace CatGames.CatVillage.Editor
         /// </summary>
         internal static List<Object> LoadWeedTiles()
         {
-            string[] suffixes = { string.Empty, "_B", "_C" };
+            string[] suffixes = { string.Empty, "_B", "_C", "_D", "_E" };
             var tiles = new List<Object>();
             foreach (Season season in Enum.GetValues(typeof(Season)))
             {
@@ -136,6 +183,125 @@ namespace CatGames.CatVillage.Editor
             SetVector2Int(settings, "_farmSignCell", FarmSignCell);
             SetIntArray(settings, "_ranchPrices", CreateRanchPrices());
             SetVector2Int(settings, "_ranchSignCell", RanchSignCell);
+            SetFloat(settings, "_revealSeconds", RevealSeconds);
+            SetFloat(settings, "_revealStagger", RevealStagger);
+            SetFloat(settings, "_revealSpread", RevealSpread);
+            SetFloat(settings, "_revealRise", RevealRise);
+            SetFloat(settings, "_arriveSeconds", ArriveSeconds);
+            SetFloat(settings, "_arriveHop", ArriveHop);
+            SetFloat(settings, "_arriveStagger", ArriveStagger);
+        }
+
+        /// <summary>먼지와 반짝임 그림 둘을 쓰고 임포트한다. 같은 입력이면 같은 바이트다.</summary>
+        internal static void BuildArt()
+        {
+            EnsureFolder(PlaceholderStickPaw.SpritesFolder);
+            PlaceholderPlayerCues.Write(
+                DustSpritePath, PlaceholderPlayerCues.Paint(DustCanvasSize, s_dustBlobs, s_dust, s_bitOutline, false), DustCanvasSize);
+            PlaceholderPlayerCues.Write(SparkSpritePath, PaintSpark(), SparkCanvasSize);
+        }
+
+        /// <summary>
+        /// Game 씬의 parent 아래에 ExpansionCues 와 렌더러 풀을 놓는다. 걷히는 덮개의 풀은 한 번에 열리는 가장 많은 칸 수만큼,
+        /// 먼지·반짝임의 풀은 그 칸마다의 먼지와 몇 칸마다의 반짝임, 그리고 한 번에 오는 동물의 먼지와 반짝임까지 넉넉히 둔다.
+        /// 나타나는 동물의 자리는 목장의 동물 수만큼이다 (animalCount).
+        /// </summary>
+        internal static ExpansionCues CreateCues(
+            Transform parent, ExpansionSettings settings, PlaceholderRegions.RegionSpec[] specs, int animalCount)
+        {
+            int cells = FindMostCellsOpenedAtOnce(specs);
+            var cuesObject = new GameObject(CuesObjectName);
+            cuesObject.transform.SetParent(parent, false);
+            var cues = cuesObject.AddComponent<ExpansionCues>();
+            SetObject(cues, "_settings", settings);
+            SetObjectArray(cues, "_covers", CreateRenderers(cuesObject.transform, "Cover", cells, LiftedCoverSortingOrder));
+            SetObjectArray(cues, "_bits", CreateRenderers(cuesObject.transform, "Bit", cells * 2, BitSortingOrder));
+            SetObject(cues, "_dust", LoadRequiredAsset<Sprite>(DustSpritePath));
+            SetObject(cues, "_spark", LoadRequiredAsset<Sprite>(SparkSpritePath));
+            SetInt(cues, "_arrivalSlots", animalCount);
+            return cues;
+        }
+
+        // 꺼 둔 렌더러 count 개. 기본 재질이라 낮밤의 조명을 함께 받는다 (덮개 타일, 밭일 조각과 같다).
+        private static List<Object> CreateRenderers(Transform parent, string prefix, int count, int sortingOrder)
+        {
+            var renderers = new List<Object>();
+            for (int i = 0; i < count; i++)
+            {
+                var rendererObject = new GameObject(prefix + i);
+                rendererObject.transform.SetParent(parent, false);
+                var renderer = rendererObject.AddComponent<SpriteRenderer>();
+                renderer.sortingOrder = sortingOrder;
+                renderer.enabled = false;
+                renderers.Add(renderer);
+            }
+
+            return renderers;
+        }
+
+        // 한 번의 넓히기에 열리는 칸이 가장 많은 단계의 칸 수 (모든 지역).
+        private static int FindMostCellsOpenedAtOnce(PlaceholderRegions.RegionSpec[] specs)
+        {
+            int most = 0;
+            for (int i = 0; i < specs.Length; i++)
+            {
+                RectInt[] stages = specs[i].ExpansionSoil;
+                for (int stage = 0; stage < stages.Length; stage++)
+                {
+                    most = Mathf.Max(most, stages[stage].width * stages[stage].height);
+                }
+            }
+
+            return most;
+        }
+
+        // 네 끝이 뾰족한 별 하나. 겉선 안에 속 (밭일 조각과 같은 갈색 겉선).
+        private static Color32[] PaintSpark()
+        {
+            var pixels = new Color32[SparkCanvasSize * SparkCanvasSize];
+            int samples = SparkSupersample * SparkSupersample;
+            float center = SparkCanvasSize * 0.5f;
+            float outer = Mathf.Pow(SparkRadius, SparkPower);
+            float inner = Mathf.Pow(SparkRadius - SparkOutlineWidth * 2f, SparkPower);
+            for (int y = 0; y < SparkCanvasSize; y++)
+            {
+                for (int x = 0; x < SparkCanvasSize; x++)
+                {
+                    int fillHits = 0;
+                    int lineHits = 0;
+                    for (int sy = 0; sy < SparkSupersample; sy++)
+                    {
+                        for (int sx = 0; sx < SparkSupersample; sx++)
+                        {
+                            float dx = Mathf.Abs(x + (sx + 0.5f) / SparkSupersample - center);
+                            float dy = Mathf.Abs(y + (sy + 0.5f) / SparkSupersample - center);
+                            float value = Mathf.Pow(dx, SparkPower) + Mathf.Pow(dy, SparkPower);
+                            if (value <= inner)
+                            {
+                                fillHits++;
+                            }
+                            else if (value <= outer)
+                            {
+                                lineHits++;
+                            }
+                        }
+                    }
+
+                    int hits = fillHits + lineHits;
+                    if (hits == 0)
+                    {
+                        continue;
+                    }
+
+                    pixels[y * SparkCanvasSize + x] = new Color32(
+                        (byte)((s_spark.r * fillHits + s_bitOutline.r * lineHits) / hits),
+                        (byte)((s_spark.g * fillHits + s_bitOutline.g * lineHits) / hits),
+                        (byte)((s_spark.b * fillHits + s_bitOutline.b * lineHits) / hits),
+                        (byte)(hits * byte.MaxValue / samples));
+                }
+            }
+
+            return pixels;
         }
 
         // 값은 0 보다 크고 뒤의 단계가 더 비싸다 (사다리).

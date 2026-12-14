@@ -672,7 +672,8 @@ namespace CatGames.CatVillage.Editor
             QuestDefinition quest = LoadRequiredAsset<QuestDefinition>(PlaceholderRanch.QuestAssetPath);
             RanchSettings ranchSettings = LoadRequiredAsset<RanchSettings>(PlaceholderRanch.SettingsAssetPath);
             ExpansionSettings expansionSettings = LoadRequiredAsset<ExpansionSettings>(PlaceholderExpansion.SettingsAssetPath);
-            Sprite expansionSignSprite = LoadRequiredAsset<Sprite>(PlaceholderExpansion.SignSpritePath);
+            Sprite farmSignSprite = LoadRequiredAsset<Sprite>(PlaceholderExpansion.FarmSignSpritePath);
+            Sprite ranchSignSprite = LoadRequiredAsset<Sprite>(PlaceholderExpansion.RanchSignSpritePath);
             List<Object> weedTiles = PlaceholderExpansion.LoadWeedTiles();
             Sprite heartSprite = LoadRequiredAsset<Sprite>(PlaceholderRanch.HeartSpritePath);
             CookingSettings cookingSettings = LoadRequiredAsset<CookingSettings>(PlaceholderCooking.SettingsAssetPath);
@@ -782,7 +783,7 @@ namespace CatGames.CatVillage.Editor
             // 농장 지역은 프리팹이고 표지판은 여기에 있다 (꺼진 채로 저장하고 농장에서 자리를 정해 켠다).
             var farmScenery = farmingObject.AddComponent<FarmExpansionScenery>();
             ExpansionSign farmSign = CreateExpansionSign(
-                farmingObject.transform, PlaceholderExpansion.FarmSignName, ExpansionKind.Farm, expansionSignSprite);
+                farmingObject.transform, PlaceholderExpansion.FarmSignName, ExpansionKind.Farm, farmSignSprite);
 
             // 재화와 출하 상자의 주인. 가방은 Farming 의 것을 쓴다.
             var economyObject = new GameObject("Economy");
@@ -846,7 +847,7 @@ namespace CatGames.CatVillage.Editor
 
             // 축사 넓히기를 사는 표지판. 밭의 것과 같은 그림이고 RanchController 가 열린 목장에서 자리를 정해 켠다.
             ExpansionSign ranchSign = CreateExpansionSign(
-                ranchObject.transform, PlaceholderExpansion.RanchSignName, ExpansionKind.Ranch, expansionSignSprite);
+                ranchObject.transform, PlaceholderExpansion.RanchSignName, ExpansionKind.Ranch, ranchSignSprite);
 
             // 요리의 주인. 화덕은 지역 프리팹(Home)에 있고 레시피와 요리 창의 내용은 여기서 나온다.
             var cookingObject = new GameObject(CookingRootName);
@@ -1005,6 +1006,10 @@ namespace CatGames.CatVillage.Editor
             // 빈 누름·거절의 갸웃, 밭일 칸마다의 통 튐과 흙·물 조각 (M10d R2).
             PlaceholderPlayerCues.CreateCues(worldObject.transform, controller, controls);
 
+            // 넓어지는 순간의 연출 (M11 S8): 걷히는 덮개, 먼지, 반짝임, 새 동물의 등장. 밭의 모습을 입히는 쪽과 목장의 주인이 부른다.
+            ExpansionCues expansionCues = PlaceholderExpansion.CreateCues(
+                worldObject.transform, expansionSettings, PlaceholderRegions.CreateSpecs(), ranchAnimals.Count);
+
             SetObject(autoSave, "_settings", gameSettings);
 
             SetObject(scenery, "_seasons", seasons);
@@ -1042,6 +1047,7 @@ namespace CatGames.CatVillage.Editor
             SetObject(farmScenery, "_expansion", expansionSettings);
             SetObject(farmScenery, "_sign", farmSign);
             SetObjectArray(farmScenery, "_weedTiles", weedTiles);
+            SetObject(farmScenery, "_cues", expansionCues);
 
             SetObject(economy, "_catalog", catalog);
             SetObject(economy, "_settings", gameSettings);
@@ -1152,6 +1158,7 @@ namespace CatGames.CatVillage.Editor
             SetObject(ranchController, "_expansion", expansionSettings);
             SetObject(ranchController, "_expandConfirm", expandConfirm);
             SetObject(ranchController, "_sign", ranchSign);
+            SetObject(ranchController, "_cues", expansionCues);
 
             SetObject(residentController, "_settings", friendshipSettings);
             SetObject(residentController, "_world", worldController);

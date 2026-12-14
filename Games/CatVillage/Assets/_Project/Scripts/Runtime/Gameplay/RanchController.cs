@@ -42,6 +42,8 @@ namespace CatGames.CatVillage.Gameplay
         [SerializeField] private ModalPanel _expandConfirm;
         [Tooltip("The sign that sells the barn expansion. Lives in the Game scene, off until the open ranch shows it.")]
         [SerializeField] private ExpansionSign _sign;
+        [Tooltip("Plays the pop-in of a newly arrived animal and the dust puff under it. Optional: without it the animal just appears.")]
+        [SerializeField] private ExpansionCues _cues;
 
         private EventBus _bus;
         private SaveSystem _saves;
@@ -194,18 +196,20 @@ namespace CatGames.CatVillage.Gameplay
         }
 
         /// <summary>
-        /// 축사를 한 단계 넓힌다. 그 단계에 오는 동물이 그 자리에서 있는 동물이 되고 (목장에 있으면 바로 보인다), ExpansionLevelRaised 를 낸다 (알림이 뜬다).
+        /// 축사를 한 단계 넓힌다. 그 단계에 오는 동물이 그 자리에서 있는 동물이 되고 (목장에 있으면 통 튀며 나타난다), ExpansionLevelRaised 를 낸다 (알림이 뜬다).
         /// 다 넓혔으면 표지판이 사라진다. 이미 끝 단계면 아무것도 바꾸지 않고 false.
         /// 값을 치르지 않고 저장하지 않는다 (단계는 다음 저장에 실린다). 값을 치르는 길은 BuyExpansion 이다.
         /// </summary>
         public bool Expand()
         {
+            int before = AnimalCount;
             if (!_ledger.Expand())
             {
                 return false;
             }
 
             Paint();
+            ShowArrivals(before);
             PlaceSign();
             _bus.Publish(new ExpansionLevelRaised(ExpansionKind.Ranch, _ledger.Level));
             return true;
@@ -412,6 +416,26 @@ namespace CatGames.CatVillage.Gameplay
                 else
                 {
                     _products[i].Hide();
+                }
+            }
+        }
+
+        // 방금 온 동물(번호 first 부터)이 한 마리씩 차례로 통 튀며 나타나고 발밑에 먼지가 핀다. 그림만의 일이다: 동물은 Paint 가 이미 놓았고 바로 돌볼 수 있다.
+        // 목장이 보이지 않으면 (다른 지역에서 넓혔다) 아무 일도 없다.
+        private void ShowArrivals(int first)
+        {
+            if (_cues == null || !IsShown())
+            {
+                return;
+            }
+
+            Region region = _world.CurrentRegion;
+            int count = Mathf.Min(AnimalCount, _animals.Length);
+            for (int i = first; i < count; i++)
+            {
+                if (_animals[i] != null)
+                {
+                    _cues.Arrive(_animals[i], region.CellToWorld(_settings.GetAnimalCell(i)), (i - first) * _expansion.ArriveStagger);
                 }
             }
         }

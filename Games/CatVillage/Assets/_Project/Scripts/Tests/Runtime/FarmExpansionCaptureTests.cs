@@ -7,6 +7,7 @@ using CatGames.CatVillage.Core;
 using CatGames.CatVillage.Gameplay;
 using CatGames.CatVillage.UI;
 using NUnit.Framework;
+using Object = UnityEngine.Object;
 
 namespace CatGames.CatVillage.Tests
 {
@@ -59,14 +60,17 @@ namespace CatGames.CatVillage.Tests
             yield return ShootSign(directory, FirstAutumnDay, Season.Autumn);
             yield return ShootSign(directory, SeededDay, Season.Spring);
 
-            // 1 단계와 2 단계: 봄과 가을. 사는 길 그대로 (값을 치른다) 넓힌다.
+            // 1 단계와 2 단계: 네 계절 (M11 S8). 사는 길 그대로 (값을 치른다) 넓힌다.
             for (int level = 1; level <= Farm.MaxLevel; level++)
             {
                 Cycle.SetTime(SeededDay, NoonMinute);
                 Assert.IsTrue(Farm.BuyExpansion(), level + " 단계를 사지 못했다");
+                yield return LetExpansionCuesFinish();
                 yield return PlayModeTestHelpers.WaitUntil(() => !Notice.IsVisible, "넓어졌다는 알림이 사라짐");
                 yield return ShootField(directory, SeededDay, Season.Spring);
+                yield return ShootField(directory, FirstSummerDay, Season.Summer);
                 yield return ShootField(directory, FirstAutumnDay, Season.Autumn);
+                yield return ShootField(directory, FirstWinterDay, Season.Winter);
                 yield return ShootSign(directory, SeededDay, Season.Spring);
             }
         }
@@ -157,6 +161,16 @@ namespace CatGames.CatVillage.Tests
             yield return null;
             yield return null;
             SaveShot(directory, SignFilePrefix + season + LevelWord + Farm.Level + PngExtension, true);
+        }
+
+        // 넓어지는 순간의 연출 (걷히는 덮개, 나타나는 동물) 은 게임 시간으로 돈다. [정지] 에서는 끝나지 않으므로 잠깐 시간을 흘려 다 끝낸 뒤에 찍는다.
+        private static IEnumerator LetExpansionCuesFinish()
+        {
+            ExpansionCues cues = Object.FindAnyObjectByType<ExpansionCues>();
+            Assert.IsNotNull(cues, "게임 씬에 ExpansionCues 가 없다");
+            Time.timeScale = 1f;
+            yield return PlayModeTestHelpers.WaitUntil(() => !cues.IsBusy, "넓어지는 연출이 끝남");
+            Time.timeScale = 0f;
         }
 
         private IEnumerator OpenConfirm(ModalPanel confirm)

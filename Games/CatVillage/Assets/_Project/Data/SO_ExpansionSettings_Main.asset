@@ -17,3 +17,10 @@ MonoBehaviour:
   _farmSignCell: {x: 15, y: 9}
   _ranchPrices: b80b000028230000i
   _ranchSignCell: {x: 11, y: 11}
+  _revealSeconds: 0.32
+  _revealStagger: 0.045
+  _revealSpread: 0.4
+  _revealRise: 0.16
+  _arriveSeconds: 0.42
+  _arriveHop: 0.35
+  _arriveStagger: 0.14

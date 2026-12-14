@@ -32,9 +32,10 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string VillageArtFolder = "Assets/_Project/Art/Painted/Village/";
         private const string WeedTilePrefix = "TILE_Weeds_";
         private const string WeedSpritePrefix = "SPR_Tile_Weeds_";
-        private const string SignSpritePath = VillageArtFolder + "SPR_ExpansionSign_Default.png";
+        private const string FarmSignSpritePath = VillageArtFolder + "SPR_ExpansionSign_Farm.png";
+        private const string RanchSignSpritePath = VillageArtFolder + "SPR_ExpansionSign_Ranch.png";
         private const string AssetExtension = ".asset";
-        private const int WeedVariantCount = 3;
+        private const int WeedVariantCount = 5;
         private const int SeasonCount = 4;
         private const int PixelsPerUnit = 100;
         private const int TilePixels = 100;
@@ -286,7 +287,7 @@ namespace CatGames.CatVillage.Editor.Tests
         [Test]
         public void WeedCoverTiles_EverySeasonAndVariant_AreFullCellTiles()
         {
-            string[] suffixes = { string.Empty, "_B", "_C" };
+            string[] suffixes = { string.Empty, "_B", "_C", "_D", "_E" };
             Assert.AreEqual(WeedVariantCount, suffixes.Length);
             var seen = new List<Sprite>();
             foreach (Season season in Enum.GetValues(typeof(Season)))
@@ -314,10 +315,10 @@ namespace CatGames.CatVillage.Editor.Tests
         }
 
         [Test]
-        public void ExpansionSign_Sprite_StandsOnItsFeet()
+        public void ExpansionSign_Sprite_StandsOnItsFeet([Values(FarmSignSpritePath, RanchSignSpritePath)] string path)
         {
-            var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(SignSpritePath);
-            Assert.IsTrue(sprite != null, "표지판의 그림이 없다: " + SignSpritePath);
+            var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(path);
+            Assert.IsTrue(sprite != null, "표지판의 그림이 없다: " + path);
 
             // 키 큰 소품의 규칙: 피벗이 발(가로 가운데, 아래에서 4 픽셀)이라 칸 가운데에 놓으면 발이 칸에 서고, 고양이와 y 로 앞뒤가 갈린다.
             Assert.AreEqual(PixelsPerUnit, Mathf.RoundToInt(sprite.pixelsPerUnit));

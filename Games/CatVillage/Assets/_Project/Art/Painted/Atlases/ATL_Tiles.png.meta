@@ -2758,7 +2758,7 @@ TextureImporter:
       name: SPR_Tile_Weeds_Summer
       rect:
         serializedVersion: 2
-        x: 1300
+        x: 1516
         y: 112
         width: 100
         height: 100
@@ -2780,7 +2780,7 @@ TextureImporter:
       name: SPR_Tile_Weeds_Summer_B
       rect:
         serializedVersion: 2
-        x: 1408
+        x: 1624
         y: 112
         width: 100
         height: 100
@@ -2802,7 +2802,7 @@ TextureImporter:
       name: SPR_Tile_Weeds_Summer_C
       rect:
         serializedVersion: 2
-        x: 1516
+        x: 1732
         y: 112
         width: 100
         height: 100
@@ -2824,8 +2824,8 @@ TextureImporter:
       name: SPR_Tile_Weeds_Autumn
       rect:
         serializedVersion: 2
-        x: 1624
-        y: 112
+        x: 112
+        y: 4
         width: 100
         height: 100
       alignment: 0
@@ -2846,8 +2846,8 @@ TextureImporter:
       name: SPR_Tile_Weeds_Autumn_B
       rect:
         serializedVersion: 2
-        x: 1732
-        y: 112
+        x: 220
+        y: 4
         width: 100
         height: 100
       alignment: 0
@@ -2868,8 +2868,8 @@ TextureImporter:
       name: SPR_Tile_Weeds_Autumn_C
       rect:
         serializedVersion: 2
-        x: 1840
-        y: 112
+        x: 328
+        y: 4
         width: 100
         height: 100
       alignment: 0
@@ -2890,7 +2890,7 @@ TextureImporter:
       name: SPR_Tile_Weeds_Winter
       rect:
         serializedVersion: 2
-        x: 4
+        x: 652
         y: 4
         width: 100
         height: 100
@@ -2912,7 +2912,7 @@ TextureImporter:
       name: SPR_Tile_Weeds_Winter_B
       rect:
         serializedVersion: 2
-        x: 112
+        x: 760
         y: 4
         width: 100
         height: 100
@@ -2934,7 +2934,7 @@ TextureImporter:
       name: SPR_Tile_Weeds_Winter_C
       rect:
         serializedVersion: 2
-        x: 220
+        x: 868
         y: 4
         width: 100
         height: 100
@@ -2948,6 +2948,182 @@ TextureImporter:
       bones: []
       spriteID: 82b4a7f65101d19bb31c0ae8e1ca5e0e
       internalID: 1948511428
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_Weeds_Spring_D
+      rect:
+        serializedVersion: 2
+        x: 1300
+        y: 112
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1e0520c2796d0eb52b3c2f34679bae9d
+      internalID: 283016182
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_Weeds_Spring_E
+      rect:
+        serializedVersion: 2
+        x: 1408
+        y: 112
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: fc10ae28532d988f9c340a1519310887
+      internalID: -1014261990
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_Weeds_Summer_D
+      rect:
+        serializedVersion: 2
+        x: 1840
+        y: 112
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 45ed508cbef0a1f5fed241e5095c0bb2
+      internalID: -1672810100
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_Weeds_Summer_E
+      rect:
+        serializedVersion: 2
+        x: 4
+        y: 4
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a3e44f27bd9b8253d78e3ad855769a71
+      internalID: -1631101027
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_Weeds_Autumn_D
+      rect:
+        serializedVersion: 2
+        x: 436
+        y: 4
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c9d051bc1dd1c5787a4b0317dc6d48c2
+      internalID: 1627447275
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_Weeds_Autumn_E
+      rect:
+        serializedVersion: 2
+        x: 544
+        y: 4
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6fb5d388df76c7e3a28ce6e8148de167
+      internalID: 585447016
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_Weeds_Winter_D
+      rect:
+        serializedVersion: 2
+        x: 976
+        y: 4
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 486a512ad3f92d09e123101c3dd9cd9b
+      internalID: -1745707716
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Tile_Weeds_Winter_E
+      rect:
+        serializedVersion: 2
+        x: 1084
+        y: 4
+        width: 100
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 54f6a553a963974689a0e21a9031af70
+      internalID: -219636334
       vertices: []
       indices: 
       edges: []
@@ -3086,15 +3262,23 @@ TextureImporter:
       SPR_Tile_Weeds_Autumn: -834654288
       SPR_Tile_Weeds_Autumn_B: 1737111768
       SPR_Tile_Weeds_Autumn_C: -1140798912
+      SPR_Tile_Weeds_Autumn_D: 1627447275
+      SPR_Tile_Weeds_Autumn_E: 585447016
       SPR_Tile_Weeds_Spring: 368363638
       SPR_Tile_Weeds_Spring_B: -456906117
       SPR_Tile_Weeds_Spring_C: 430708394
+      SPR_Tile_Weeds_Spring_D: 283016182
+      SPR_Tile_Weeds_Spring_E: -1014261990
       SPR_Tile_Weeds_Summer: -1740088975
       SPR_Tile_Weeds_Summer_B: -1498114030
       SPR_Tile_Weeds_Summer_C: 20385679
+      SPR_Tile_Weeds_Summer_D: -1672810100
+      SPR_Tile_Weeds_Summer_E: -1631101027
       SPR_Tile_Weeds_Winter: -901662800
       SPR_Tile_Weeds_Winter_B: -784169009
       SPR_Tile_Weeds_Winter_C: 1948511428
+      SPR_Tile_Weeds_Winter_D: -1745707716
+      SPR_Tile_Weeds_Winter_E: -219636334
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

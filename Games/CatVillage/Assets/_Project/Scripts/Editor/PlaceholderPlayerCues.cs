@@ -56,9 +56,9 @@ namespace CatGames.CatVillage.Editor
         internal static void BuildArt()
         {
             EnsureFolder(PlaceholderStickPaw.SpritesFolder);
-            Write(SoilBitPath, Paint(s_clods, s_soil, s_outline, false));
+            Write(SoilBitPath, Paint(CanvasSize, s_clods, s_soil, s_outline, false), CanvasSize);
             // 물방울도 흙 조각·꺾쇠와 같은 갈색 겉선이다 (M10d R3: 파란 겉선은 젖은 흙 위에서 묻히고 HUD·꺾쇠의 갈색 문법과 따로 놀았다).
-            Write(WaterBitPath, Paint(s_drops, s_water, s_outline, true));
+            Write(WaterBitPath, Paint(CanvasSize, s_drops, s_water, s_outline, true), CanvasSize);
         }
 
         /// <summary>Game 씬의 parent 아래에 PlayerCues 와 조각 풀을 놓는다.</summary>
@@ -93,9 +93,10 @@ namespace CatGames.CatVillage.Editor
             return cues;
         }
 
-        private static void Write(string path, Color32[] pixels)
+        /// <summary>한 변이 size px 인 그림을 쓰고 스프라이트로 임포트한다 (피벗 가운데, 압축 없음).</summary>
+        internal static void Write(string path, Color32[] pixels, int size)
         {
-            var texture = new Texture2D(CanvasSize, CanvasSize, TextureFormat.RGBA32, false);
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
             texture.SetPixels32(pixels);
             texture.Apply();
             File.WriteAllBytes(path, texture.EncodeToPNG());
@@ -113,14 +114,14 @@ namespace CatGames.CatVillage.Editor
             importer.SaveAndReimport();
         }
 
-        // 동그라미(방울이면 위가 뾰족한 물방울) 셋. 겉선 안에 속.
-        private static Color32[] Paint(Vector3[] blobs, Color32 fill, Color32 outline, bool isDrop)
+        /// <summary>동그라미(방울이면 위가 뾰족한 물방울) 몇을 한 변이 size px 인 그림에 그린다. 겉선 안에 속. blobs 는 중심과 반지름 (px).</summary>
+        internal static Color32[] Paint(int size, Vector3[] blobs, Color32 fill, Color32 outline, bool isDrop)
         {
-            var pixels = new Color32[CanvasSize * CanvasSize];
+            var pixels = new Color32[size * size];
             int samples = Supersample * Supersample;
-            for (int y = 0; y < CanvasSize; y++)
+            for (int y = 0; y < size; y++)
             {
-                for (int x = 0; x < CanvasSize; x++)
+                for (int x = 0; x < size; x++)
                 {
                     int fillHits = 0;
                     int lineHits = 0;
@@ -152,7 +153,7 @@ namespace CatGames.CatVillage.Editor
                         continue;
                     }
 
-                    pixels[y * CanvasSize + x] = new Color32(
+                    pixels[y * size + x] = new Color32(
                         (byte)((fill.r * fillHits + outline.r * lineHits) / hits),
                         (byte)((fill.g * fillHits + outline.g * lineHits) / hits),
                         (byte)((fill.b * fillHits + outline.b * lineHits) / hits),

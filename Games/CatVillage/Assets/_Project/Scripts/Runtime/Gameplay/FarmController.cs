@@ -114,9 +114,6 @@ namespace CatGames.CatVillage.Gameplay
 
             // 등록하는 이 호출 안에서 RestoreState 가 불린다. 그릴 지역은 아직 없다. 그림은 첫 RegionEntered 가 그린다.
             _saves.Register(this);
-
-            // 지역은 Start 에서 뜬다. 그 전에 단계를 알려 두면 첫 지역의 카메라가 지금 열린 흙을 본다 (WorldController 는 값만 받아 둔다).
-            _world.SetSoilLevel(_field.Level);
         }
 
         private void OnEnable()
@@ -226,8 +223,8 @@ namespace CatGames.CatVillage.Gameplay
         }
 
         /// <summary>
-        /// 밭을 한 단계 넓힌다. 그 단계에 열리는 칸이 그 자리에서 흙이 된다 (갈아야 기록이 생긴다). 카메라의 초점이 넓어지고,
-        /// ExpansionLevelRaised 를 낸다 (그 안에서 덮개가 걷히고 알림이 뜬다). 이미 끝 단계면 아무것도 바꾸지 않고 false.
+        /// 밭을 한 단계 넓힌다. 그 단계에 열리는 칸이 그 자리에서 흙이 된다 (갈아야 기록이 생긴다).
+        /// ExpansionLevelRaised 를 낸다 (그 안에서 덮개가 걷히고 알림이 뜬다). 카메라는 그대로다 (초점이 처음부터 끝 단계의 밭이다). 이미 끝 단계면 아무것도 바꾸지 않고 false.
         /// 값을 치르지 않고 저장하지 않는다 (단계는 다음 저장에 실린다). 값을 치르는 길은 BuyExpansion 이다.
         /// </summary>
         public bool Expand()
@@ -237,7 +234,6 @@ namespace CatGames.CatVillage.Gameplay
                 return false;
             }
 
-            _world.SetSoilLevel(_field.Level);
             _bus.Publish(new ExpansionLevelRaised(ExpansionKind.Farm, _field.Level));
             return true;
         }

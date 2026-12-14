@@ -65,6 +65,7 @@ namespace CatGames.CatVillage.Tests
                 {
                     Cycle.SetTime(StartDay, NoonMinute);
                     Assert.IsTrue(Ranch.BuyExpansion(), level + " 단계를 사지 못했다");
+                    yield return LetExpansionCuesFinish();
                     yield return PlayModeTestHelpers.WaitUntil(() => !Notice.IsVisible, "넓어졌다는 알림이 사라짐");
                 }
 
@@ -188,6 +189,16 @@ namespace CatGames.CatVillage.Tests
             StandAt(stand);
             yield return null;
             SaveShot(directory, YardFilePrefix + name + PngExtension);
+        }
+
+        // 넓어지는 순간의 연출 (걷히는 덮개, 나타나는 동물) 은 게임 시간으로 돈다. [정지] 에서는 끝나지 않으므로 잠깐 시간을 흘려 다 끝낸 뒤에 찍는다.
+        private static IEnumerator LetExpansionCuesFinish()
+        {
+            ExpansionCues cues = Object.FindAnyObjectByType<ExpansionCues>();
+            Assert.IsNotNull(cues, "게임 씬에 ExpansionCues 가 없다");
+            Time.timeScale = 1f;
+            yield return PlayModeTestHelpers.WaitUntil(() => !cues.IsBusy, "넓어지는 연출이 끝남");
+            Time.timeScale = 0f;
         }
 
         private IEnumerator OpenConfirm(ModalPanel confirm)

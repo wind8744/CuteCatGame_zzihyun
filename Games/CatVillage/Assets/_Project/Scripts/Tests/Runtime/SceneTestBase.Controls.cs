@@ -540,7 +540,7 @@ namespace CatGames.CatVillage.Tests
         }
 
         // 지금 칸에서 그 칸까지 가로·세로 칸의 길 (처음과 끝 포함). 끝이 아닌 포털 칸은 지나지 않는다. 없으면 null.
-        private static List<Vector2Int> FindCellPath(Region region, Vector2Int start, Vector2Int goal)
+        protected static List<Vector2Int> FindCellPath(Region region, Vector2Int start, Vector2Int goal)
         {
             WalkGrid grid = region.WalkGrid;
             var previous = new Dictionary<Vector2Int, Vector2Int> { [start] = start };
