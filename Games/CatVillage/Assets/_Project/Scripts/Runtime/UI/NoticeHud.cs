@@ -226,7 +226,7 @@ namespace CatGames.CatVillage.UI
 
         private void OnAlreadyFed(AlreadyFed message)
         {
-            // 먹은 안내가 떠 있는 동안의 다시 탭(두 번 연달아 누른 손가락)은 그 안내를 덮지 않는다. 먹었는데 실패한 것처럼 읽히지 않게 한다.
+            // 먹은 안내가 떠 있는 동안의 다시 누름(두 번 연달아 누른 손가락)은 그 안내를 덮지 않는다. 먹었는데 실패한 것처럼 읽히지 않게 한다.
             if (_plate.activeSelf && _shownKey == TextKeys.NoticeEaten)
             {
                 return;
@@ -235,7 +235,7 @@ namespace CatGames.CatVillage.UI
             ShowKey(TextKeys.NoticeAlreadyFed);
         }
 
-        // 확인의 둘째 탭은 이 안내와 상관없이 주인이 받는다. 먹으면 먹은 안내가 이 글자를 덮는다 (Show 는 떠 있는 글자를 가리지 않고 바꾼다).
+        // 확인의 둘째 누름은 이 안내와 상관없이 주인이 받는다. 먹으면 먹은 안내가 이 글자를 덮는다 (Show 는 떠 있는 글자를 가리지 않고 바꾼다).
         private void OnEatConfirmNeeded(EatConfirmNeeded message)
         {
             ShowKey(TextKeys.NoticeEatConfirm);
@@ -277,7 +277,7 @@ namespace CatGames.CatVillage.UI
             ShowKey(TextKeys.NoticeHomeExpanded);
         }
 
-        // 탭 한 번마다 온다. 수가 든 글자는 여기서 만든다 (프레임마다가 아니다). 모르는 종류는 아무것도 띄우지 않는다.
+        // 동작 한 번마다 온다. 수가 든 글자는 여기서 만든다 (프레임마다가 아니다). 모르는 종류는 아무것도 띄우지 않는다.
         private void OnPetNotice(PetNotice message)
         {
             switch (message.Kind)

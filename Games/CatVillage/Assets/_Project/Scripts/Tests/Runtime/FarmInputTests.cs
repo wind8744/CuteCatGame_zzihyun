@@ -8,7 +8,7 @@ using NUnit.Framework;
 namespace CatGames.CatVillage.Tests
 {
     /// <summary>
-    /// 가상 마우스로 핫바와 밭의 실제 입력 경로(포인터 누름 -> UI 판정 -> 칸 버튼 또는 월드 탭 -> 밭일)를 검증한다.
+    /// 가상 마우스로 핫바와 밭의 실제 입력 경로(포인터 누름 -> UI 판정 -> 칸 버튼. 월드는 누름을 받지 않는다, M10d)를 검증한다.
     /// 화면 좌표는 누르기 직전에 구한다. 포인터 기기는 테스트마다 하나만 둔다 (기기가 둘인 구성을 보는 테스트 하나만 예외다).
     /// </summary>
     public sealed class FarmInputTests : SceneTestBase
@@ -25,9 +25,14 @@ namespace CatGames.CatVillage.Tests
         // 눌러 보는 칸 (물뿌리개).
         private const int ClickedSlotIndex = 1;
 
+        // 확인 패널이 떠 있을 때 누르는 칸: 펼친 판의 5 번 칸 (M10d R2 의 4 × 3 판에서는 가운데 줄 둘째). 판이 조작 뭉치 위로 옮겨(M10d S6a) 둘째 칸 자리는 확인 패널의 버튼 위가 되었다.
+        // 이 시험은 버튼이 아닌 곳(패널의 막)이 핫바 탭을 가로채는지 본다.
+        private const int BlockedSlotIndex = 5;
+
         // 이 두 칸의 가운데가 칸 사이의 틈이다. 틈에는 판만 있다.
-        private const int GapLeftSlotIndex = 3;
-        private const int GapRightSlotIndex = 4;
+        // 같은 줄의 이웃 두 칸 (판은 4 × 3, M10d R2).
+        private const int GapLeftSlotIndex = 1;
+        private const int GapRightSlotIndex = 2;
 
         // 심는 밭의 수확 수 (빈 밭).
         private const int NothingHarvested = 0;
@@ -126,89 +131,6 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator Click_OnSoilWithHoeSelected_WalksIntoReachAndTills()
-        {
-            var soil = new Vector2Int(VillageSoilCellX, VillageSoilCellY);
-            yield return LoadGame();
-            Time.timeScale = FastTimeScale;
-            Assert.AreEqual(VillageRegionId, World.CurrentRegion.Id, "전제: 새 게임은 Village 에서 시작한다");
-
-            TapSlot(HoeSlotIndex);
-            Assert.AreEqual(HoeSlotIndex, Bag.SelectedIndex, "전제: 호미가 골라졌다");
-            Assert.AreEqual(HoeItemId, Bag.GetItemId(HoeSlotIndex), "전제: 칸 0 에 호미가 있다");
-
-            yield return PlayModeTestHelpers.ClickAt(
-                _mouse, PlayModeTestHelpers.ScreenPointOfCell(World.CurrentRegion, soil));
-
-            // 걷기의 시작이 아니라 결과(흙이 갈림)로 기다린다. 밭일은 닿는 칸에 도착한 순간에 일어난다.
-            yield return PlayModeTestHelpers.WaitUntil(
-                () => Farm.TryGetPlot(VillageRegionId, soil, out _), "걸어가서 Village 의 흙을 갊");
-
-            Assert.IsFalse(Mover.IsMoving, "밭일을 한 뒤에도 걷고 있다");
-            Assert.AreEqual(
-                new Vector2Int(VillageStandCellX, VillageStandCellY), PlayerCell, "흙에 처음 닿는 칸에 서야 한다 (흙 위가 아니다)");
-        }
-
-        [UnityTest]
-        public IEnumerator Click_OnSoilInReach_TillsWithoutMoving()
-        {
-            var soil = new Vector2Int(SoilCellX, SoilCellY);
-            var besideSoil = new Vector2Int(BesideSoilCellX, BesideSoilCellY);
-            yield return LoadGameWithFarm(
-                false, FarmRegionId, besideSoil, PlayModeTestHelpers.FarmJson(NothingHarvested), null);
-            Assert.AreEqual(besideSoil, PlayerCell, "전제: 고양이가 흙에 닿는 칸에 있다");
-            Vector3 startPosition = Player.transform.position;
-            SelectItem(HoeItemId);
-
-            yield return PlayModeTestHelpers.ClickAt(
-                _mouse, PlayModeTestHelpers.ScreenPointOfCell(World.CurrentRegion, soil));
-            yield return PlayModeTestHelpers.WaitUntil(
-                () => Farm.TryGetPlot(FarmRegionId, soil, out _), "닿는 흙을 클릭해 갊");
-
-            // 버튼을 떼는 것은 탭이 아니다. 떼기가 탭으로 받아들여지면 갈린 흙 위로 걸어 올라간다. 떼기가 처리될 시간을 준다.
-            yield return PlayModeTestHelpers.WaitForRealSeconds(NothingHappensSeconds);
-
-            Assert.IsFalse(Mover.IsMoving, "닿는 흙을 클릭했는데 고양이가 걷는다");
-            Assert.AreEqual(besideSoil, PlayerCell, "닿는 흙은 걷지 않고 그 자리에서 간다");
-            AssertAt(startPosition, Player.transform.position);
-        }
-
-        [UnityTest]
-        public IEnumerator Click_OnSoilAfterTouchOnHotbar_TillsAtClickedCell()
-        {
-            var soil = new Vector2Int(SoilCellX, SoilCellY);
-            var besideSoil = new Vector2Int(BesideSoilCellX, BesideSoilCellY);
-            yield return LoadGameWithFarm(
-                false, FarmRegionId, besideSoil, PlayModeTestHelpers.FarmJson(NothingHarvested), null);
-
-            // 포인터 기기가 둘인 구성 (터치스크린과 마우스, 또는 태블릿의 손가락과 펜)을 일부러 만든다.
-            // 탭의 좌표는 탭한 기기에서 읽는다. 다른 기기가 마지막으로 닿았던 자리가 섞이면 안 된다.
-            Touchscreen touchscreen = InputSystem.AddDevice<Touchscreen>(TouchscreenDeviceName);
-            try
-            {
-                // 손가락으로 화면 오른쪽 끝의 빈 칸을 눌렀다 뗀다. 터치스크린에 그 좌표가 남는다.
-                Transform lastSlot = ExpandedSlot(PlayModeTestHelpers.BagSlotCount - 1);
-                yield return PlayModeTestHelpers.TouchAt(touchscreen, PlayModeTestHelpers.ScreenPointOfUi(lastSlot));
-                yield return PlayModeTestHelpers.WaitUntil(
-                    () => Bag.SelectedIndex == PlayModeTestHelpers.BagSlotCount - 1, "손가락으로 누른 마지막 칸이 골라짐");
-                SelectItem(HoeItemId);
-
-                // 마우스로 닿는 흙을 클릭한다. 마우스가 가리킨 그 칸이 갈린다.
-                yield return PlayModeTestHelpers.ClickAt(
-                    _mouse, PlayModeTestHelpers.ScreenPointOfCell(World.CurrentRegion, soil));
-                yield return PlayModeTestHelpers.WaitUntil(
-                    () => Farm.TryGetPlot(FarmRegionId, soil, out _), "손가락이 닿았던 자리가 아니라 마우스로 클릭한 흙이 갈림");
-
-                Assert.AreEqual(1, Farm.PlotCount, "갈린 칸은 클릭한 흙 하나다");
-                Assert.AreEqual(besideSoil, PlayerCell, "닿는 흙은 걷지 않고 그 자리에서 간다");
-            }
-            finally
-            {
-                InputSystem.RemoveDevice(touchscreen);
-            }
-        }
-
-        [UnityTest]
         public IEnumerator Click_OnHotbarWhileSleepConfirmOpen_DoesNotSelect()
         {
             yield return LoadGame();
@@ -220,7 +142,7 @@ namespace CatGames.CatVillage.Tests
             yield return null;
 
             yield return PlayModeTestHelpers.ClickAt(
-                _mouse, PlayModeTestHelpers.ScreenPointOfUi(ExpandedSlot(ClickedSlotIndex)));
+                _mouse, PlayModeTestHelpers.ScreenPointOfUi(ExpandedSlot(BlockedSlotIndex)));
             yield return PlayModeTestHelpers.WaitForRealSeconds(NothingHappensSeconds);
 
             // 패널이 핫바 위에 그려져 탭을 가로챈다. 잠금 코드는 없다.

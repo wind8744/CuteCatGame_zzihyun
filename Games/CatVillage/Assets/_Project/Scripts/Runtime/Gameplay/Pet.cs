@@ -4,7 +4,7 @@ namespace CatGames.CatVillage.Gameplay
 {
     /// <summary>
     /// 애완동물 오브젝트 하나. Game 씬에 있고 지역 프리팹의 것이 아니다. 상태가 없다: 자리와 그림과 표시는 PetController 가 정한다.
-    /// 상호작용 대상이 아니다 (지역이 탭으로 찾아 주지 않는다). 걸을 수 있는 칸 판정을 바꾸지 않는다.
+    /// 상호작용 대상이 아니다 (지역이 동작의 대상으로 찾아 주지 않는다). 걸을 수 있는 칸 판정을 바꾸지 않는다.
     /// </summary>
     public sealed class Pet : MonoBehaviour
     {
@@ -20,6 +20,9 @@ namespace CatGames.CatVillage.Gameplay
 
         /// <summary>켜져 있으면 true.</summary>
         public bool IsShown => gameObject.activeSelf;
+
+        /// <summary>몸의 그림 (동작 버튼의 대상 표시가 이 그림의 범위를 감싼다).</summary>
+        public SpriteRenderer Picture => _sprite;
 
         /// <summary>머리 위에 떠 있는 표시의 그림. 표시가 꺼져 있으면 null.</summary>
         public Sprite BadgeSprite => _badge.gameObject.activeSelf ? _badge.sprite : null;

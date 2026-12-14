@@ -20,3 +20,9 @@ description: CatGames 게임을 iOS 시뮬레이터 빌드로 만들어 직접 �
    - `Builds/iOS-Simulator` 와 `$TMPDIR/catgames-dd` 를 지운다.
    - 시뮬레이터에서 앱을 지운다.
 7. 본 것과 캡처, 고친 것을 마일스톤 문서의 진행 기록에 적는다.
+
+## 키보드 시험용 맥 빌드 (시뮬레이터는 키보드를 받지 않는다)
+
+- `CatGames > Build macOS (Key test)` (`MacKeyTestBuild.BuildKeyTest`) 가 `Games/CatVillage/Builds/macOS-KeyTest/Cat Village KeyTest.app` 을 만든다. 번들 id `com.catgames.catvillage.keytest` 라서 저장은 `~/Library/Application Support/com.catgames.catvillage.keytest/` 로 가고 실제 저장과 겹치지 않는다 (실측). 번들 id·제품 이름을 바꾸지 않은 맥 빌드는 켜지 않는다.
+- 뒷정리는 위 6 과 같다: URP 설정 두 파일을 `git checkout`. 켰다면 앞뒤로 실제 저장 폴더의 수정 시각을 견준다.
+- 앱은 앞에 있을 때만 돈다 (크림색 빈 화면이면 눌러 앞으로). `CatLog` 는 `CATGAMES_DEV_BUILD=1` 로 뽑은 개발 빌드에서만 `~/Library/Logs/CatGames/Cat Village KeyTest/Player.log` 에 남는다.

@@ -13,7 +13,7 @@ using CatGames.Core.Save;
 namespace CatGames.CatVillage.Gameplay
 {
     /// <summary>
-    /// 세이브 섹션 "decor" 의 주인. 집에서 탭 한 번으로 가구를 놓거나 거두고, 집에 들어설 때마다 놓인 조각을 그 지역의 꾸미기 층에 칠하고 그 칸을 막는다.
+    /// 세이브 섹션 "decor" 의 주인. 집에서 동작 한 번으로 앞 칸에 가구를 놓거나 거두고, 집에 들어설 때마다 놓인 조각을 그 지역의 꾸미기 층에 칠하고 그 칸을 막는다.
     /// 놓기의 규칙은 DecorLayout 이, 복원 검증은 DecorSaveCodec 이 갖는다. 지역 프리팹은 상태를 갖지 않는다.
     /// 집을 넓혔는지(단계)도 여기서 저장하고, 깨어날 때 월드에 알려 첫 지역이 넓힌 프리팹으로 뜨게 한다.
     /// 가구를 재화로 사고 재료로 만드는 것도 여기서 한다 (재료를 빼고 넣는 것은 가방이 한 번에 한다). 가구 창 하나를 가게와 작업대의 두 모양으로 채워 띄운다.
@@ -221,7 +221,7 @@ namespace CatGames.CatVillage.Gameplay
                 return false;
             }
 
-            // 산 가구가 골라진 빈 칸에 들어와 고른 것이 되지 않게 한다 (걸으려던 다음 탭이 그것을 놓는다).
+            // 산 가구가 골라진 빈 칸에 들어와 고른 것이 되지 않게 한다 (다음 동작이 그것을 놓는다).
             DropEmptySelection();
             _inventory.TryAdd(item, BoughtPerOrder);
             Refresh();

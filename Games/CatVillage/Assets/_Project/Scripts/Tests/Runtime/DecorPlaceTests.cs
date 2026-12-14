@@ -3,14 +3,15 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.TestTools;
 using CatGames.CatVillage.Core;
+using CatGames.CatVillage.Data;
 using CatGames.CatVillage.Gameplay;
 using NUnit.Framework;
 
 namespace CatGames.CatVillage.Tests
 {
     /// <summary>
-    /// 집에서 가구를 놓고 거두는 탭을 Game 씬에서 확인한다: 닿는 칸은 그 자리에서, 먼 칸은 걸어가서 하고, 길을 막는 칸은 안내와 함께 거절된다.
-    /// 비워 두는 칸·문·시설·집 밖의 탭은 가구를 들었어도 평소와 같다. 가구는 고른 칸의 묶음만 출하되고 선물도 씨앗 가게의 줄도 아니다.
+    /// 집에서 가구를 놓고 거두는 동작을 Game 씬에서 확인한다: 앞 칸에 놓고 거두며, 길을 막는 칸은 안내와 함께 거절된다.
+    /// 비워 두는 칸·문·시설·집 밖의 동작은 가구를 들었어도 평소와 같다. 가구는 고른 칸의 묶음만 출하되고 선물도 씨앗 가게의 줄도 아니다.
     /// 한 테스트가 배치(모델), 그림, 길, 가방을 함께 본다. [정지] 는 걷지 않고 그 호출 안에서 끝나는 것만이고, 걸어가서 일어나는 것은 시간을 흘리고 조건으로 기다린다.
     /// </summary>
     public sealed class DecorPlaceTests : SceneTestBase
@@ -43,10 +44,10 @@ namespace CatGames.CatVillage.Tests
         // 닿는 거리 (칸, 대각선 포함).
         private const int Reach = 1;
 
-        // 걷는 선분의 앞쪽 (선분 길이에 대한 비율): 아직 떠난 칸 안이다. 도착을 보는 오차 (월드 단위).
-        private const float EarlySegmentMin = 0.05f;
-        private const float EarlySegmentMax = 0.4f;
-        private const float ArriveTolerance = 0.01f;
+        // 몸이 앞 칸에 걸쳤다고 보는 여유, 놓은 뒤 스틱을 더 민 시간 (실제 초), 몸의 자리를 보는 오차 (칸).
+        private const float OverlapMargin = 0.05f;
+        private const float PushOnSeconds = 0.2f;
+        private const float BodyTolerance = 0.001f;
 
         // 출하의 값: Catnip 하나의 파는 값과, 쿠션 둘의 재료(Catnip 12, Clover 8)를 그대로 출하했을 때의 값.
         private const int CatnipSellPrice = 25;
@@ -73,6 +74,8 @@ namespace CatGames.CatVillage.Tests
         private const int NeverReceivedDay = 0;
 
         // 집의 칸. 문, 문 앞, 침대 옆(깨는 자리), 작업대 앞, 화덕 앞, 화덕, 벽, 침대.
+        private readonly Vector2Int[] _fourDirections = { Vector2Int.up, Vector2Int.right, Vector2Int.down, Vector2Int.left };
+
         private readonly Vector2Int _door = new Vector2Int(4, 0);
         private readonly Vector2Int _entry = new Vector2Int(4, 1);
         private readonly Vector2Int _bedSide = new Vector2Int(1, 4);
@@ -88,7 +91,6 @@ namespace CatGames.CatVillage.Tests
         private readonly Vector2Int _aboveCenter = new Vector2Int(3, 4);
         private readonly Vector2Int _leftOfCenter = new Vector2Int(2, 3);
         private readonly Vector2Int _diagonalOfCenter = new Vector2Int(4, 4);
-        private readonly Vector2Int _farFloor = new Vector2Int(6, 3);
         private readonly Vector2Int _corner = new Vector2Int(1, 1);
 
         // Farm 의 출하 상자 바로 아래의 풀밭. Village 의 스폰 Start.
@@ -96,12 +98,12 @@ namespace CatGames.CatVillage.Tests
         private readonly Vector2Int _villageStart = new Vector2Int(7, 2);
 
         [UnityTest]
-        public IEnumerator TapOpenCellInReach_WithFurnitureSelected_PlacesWithoutWalking()
+        public IEnumerator UseOpenCell_WithFurnitureSelected_Places()
         {
             yield return LoadHomeWith(true, _center, ChairBag(2));
             SelectItem(PlayModeTestHelpers.ChairItemId);
 
-            Assert.IsTrue(TapCell(_rightOfCenter), "닿는 빈 바닥의 탭이 거절됐다");
+            Assert.IsTrue(UseCell(_rightOfCenter), "닿는 빈 바닥의 동작이 거절됐다");
 
             // 그 호출 안에서 끝난다: 배치, 그림, 길, 가방이 함께 바뀐다.
             AssertPiece(_rightOfCenter, PlayModeTestHelpers.ChairItemId);
@@ -113,13 +115,13 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator TapOpenCells_UntilStackRunsOut_ThenTapJustWalks()
+        public IEnumerator UseOpenCells_UntilStackRunsOut_ThenNothingToDo()
         {
             yield return LoadHomeWith(true, _center, ChairBag(2));
             SelectItem(PlayModeTestHelpers.ChairItemId);
-            Assert.IsTrue(TapCell(_rightOfCenter), "첫 탭이 거절됐다");
+            Assert.IsTrue(UseCell(_rightOfCenter), "첫 동작이 거절됐다");
 
-            Assert.IsTrue(TapCell(_aboveCenter), "둘째 탭이 거절됐다");
+            Assert.IsTrue(UseCell(_aboveCenter), "둘째 동작이 거절됐다");
 
             // 같은 동작의 두 번째: 조각이 둘이고 묶음이 다 떨어졌다. 그 칸은 빈 채로 골라져 있다.
             AssertPiece(_rightOfCenter, PlayModeTestHelpers.ChairItemId);
@@ -130,99 +132,56 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(0, Bag.GetCount(FirstExtraSlot), "고른 칸이 비지 않았다");
             Assert.IsNull(Bag.SelectedItem, "빈 칸을 골랐는데 고른 아이템이 있다");
 
-            // 고른 것이 없으면 빈 바닥의 탭은 걷기다. 받아들여지지만 아무것도 놓이지 않는다.
-            Assert.IsTrue(TapCell(_leftOfCenter), "걷기의 탭이 거절됐다");
+            // 고른 것이 없으면 빈 바닥에는 할 일이 없다. 아무것도 놓이지 않는다.
+            Assert.IsFalse(UseCell(_leftOfCenter), "고른 것이 없는데 빈 바닥에 할 일이 있다");
             Assert.AreEqual(2, Decor.PieceCount, "고른 것이 없는데 조각이 늘었다");
             AssertNoPiece(_leftOfCenter);
         }
 
         [UnityTest]
-        public IEnumerator TapFarOpenCell_WalksIntoReachThenPlaces()
+        public IEnumerator Act_WhileSteeringIntoFrontCell_PlacesAndKeepsBodyOutOfPiece()
         {
-            yield return LoadHomeWith(false, _corner, ChairBag(1));
-            Time.timeScale = FastTimeScale;
-            SelectItem(PlayModeTestHelpers.ChairItemId);
-
-            Assert.IsTrue(TapCell(_farFloor), "먼 빈 바닥의 탭이 거절됐다");
-            Assert.AreEqual(0, Decor.PieceCount, "닿기 전에 놓였다");
-
-            // 걷기의 시작이나 끝이 아니라 결과(조각이 생김)로 기다린다.
-            yield return PlayModeTestHelpers.WaitUntil(() => Decor.PieceCount == 1, "닿는 칸까지 걸어가 가구가 놓임");
-
-            AssertPiece(_farFloor, PlayModeTestHelpers.ChairItemId);
-            Assert.AreEqual(0, Bag.CountOf(PlayModeTestHelpers.ChairItemId), "놓은 가구가 가방에 남았다");
-            Assert.AreNotEqual(_farFloor, PlayerCell, "놓을 칸 위에 올라섰다");
-            Assert.LessOrEqual(Distance(PlayerCell, _farFloor), Reach, "닿는 칸에서 놓아야 한다");
-        }
-
-        [UnityTest]
-        public IEnumerator TapHeadingCell_WhileWalking_PlacesAndStandsOnDepartedCell()
-        {
-            // M10c R1: 걷다가 향하던 칸(다음 경유지)에 가구를 놓으면, 그 자리 일이라 향하던 칸까지 가서 서던 고양이가 가구 위에 갇혔다.
-            // 이제 향하던 칸이 곧 막힐 칸이면 떠난 칸으로 돌아가 선다 (문 칸과 같은 규칙).
+            // M10c R1 의 성질을 두 엄지 조작으로 본다 (M10d S5): 걷다가 들어서던 앞 칸에 가구를 놓아도 고양이가 가구 속에 갇히지 않고, 그 뒤에도 걷는다.
+            // 탭 길에서는 "떠난 칸의 가운데로 돌아가 선다" 였다. 조종하는 몸은 칸 가운데에 서지 않으므로, 몸이 선 칸 안으로 밀려 놓인 칸에 걸치지 않는 것을 본다.
             yield return LoadHomeWith(false, _center, ChairBag(1));
             Time.timeScale = 1f;
             SelectItem(PlayModeTestHelpers.ChairItemId);
             Region home = World.CurrentRegion;
+            float bodyRadius = PlayModeTestHelpers.FindLoadedAsset<ControlSettings>().BodyRadius;
 
-            Assert.IsTrue(Player.RequestMoveTo(home.CellToWorld(_farFloor)), "전제: 먼 바닥으로 걷지 않는다");
-            Vector3 from = default;
-            Vector3 to = default;
+            // 오른쪽으로 걸어 몸이 오른쪽 칸에 걸쳤지만 아직 가운데 칸 안인 순간에 누른다.
+            float overlapsAt = _rightOfCenter.x - bodyRadius + OverlapMargin;
+            HoldStick(Vector2.right);
             yield return PlayModeTestHelpers.WaitUntil(
-                () => Mover.TryGetSegment(out from, out to) && home.WorldToCell(to) == _rightOfCenter
-                      && IsEarlyInSegment(from, to),
-                "가운데에서 오른쪽 칸으로 가는 선분의 앞쪽에 들어섬");
+                () => home.WorldToGrid(Player.transform.position).x > overlapsAt,
+                "몸이 오른쪽 칸에 걸침");
             Assert.AreEqual(_center, PlayerCell, "전제: 아직 떠난 칸 안이다");
+            Assert.AreEqual(ActionKind.Place, Player.PickOffer().Kind, "전제: 들어서던 앞 칸에 놓는 것이 제안이다");
 
-            Assert.IsTrue(TapCell(_rightOfCenter), "향하던 칸의 탭이 거절됐다");
+            Assert.IsTrue(Act(), "들어서던 칸에 놓기가 거절됐다");
             AssertPiece(_rightOfCenter, PlayModeTestHelpers.ChairItemId);
-            yield return PlayModeTestHelpers.WaitUntil(() => !Mover.IsMoving, "선다");
 
+            // 스틱을 민 채 몇 프레임 더 걸어도 가구에 막힐 뿐 그 칸으로 들어가지 않는다.
+            yield return PlayModeTestHelpers.WaitForRealSeconds(PushOnSeconds);
+            ReleaseStick();
+            yield return null;
+            Vector2 body = home.WorldToGrid(Player.transform.position);
             Assert.AreEqual(_center, PlayerCell, "가구 위가 아니라 떠난 칸에 서야 한다");
-            Vector3 center = home.CellToWorld(_center);
-            Assert.AreEqual(center.x, Player.transform.position.x, ArriveTolerance, "떠난 칸의 가운데 (x)");
-            Assert.AreEqual(center.y, Player.transform.position.y, ArriveTolerance, "떠난 칸의 가운데 (y)");
-            Assert.IsTrue(Player.RequestMoveTo(home.CellToWorld(_corner)), "놓은 뒤에도 걸을 수 있어야 한다");
-        }
+            Assert.LessOrEqual(body.x + bodyRadius, _rightOfCenter.x + BodyTolerance, "몸이 놓인 칸에 걸쳐 있다");
 
-        // 고양이가 선분의 앞쪽(떠난 칸 안, 가운데보다 앞)에 있으면 true.
-        private bool IsEarlyInSegment(Vector3 from, Vector3 to)
-        {
-            float length = Vector3.Distance(from, to);
-            float walked = Vector3.Distance(from, Player.transform.position);
-            return length > 0f && walked > length * EarlySegmentMin && walked < length * EarlySegmentMax;
+            yield return WalkToCell(_corner);
+            Assert.AreEqual(_corner, PlayerCell, "놓은 뒤에도 걸을 수 있어야 한다");
         }
 
         [UnityTest]
-        public IEnumerator TapFarOpenCell_DeselectedBeforeArrival_PlacesNothing()
-        {
-            yield return LoadHomeWith(false, _corner, ChairBag(1));
-            Time.timeScale = FastTimeScale;
-            SelectItem(PlayModeTestHelpers.ChairItemId);
-            Assert.IsTrue(TapCell(_farFloor), "먼 빈 바닥의 탭이 거절됐다");
-            Assert.IsTrue(Mover.IsMoving, "전제: 걷기 시작했다");
-
-            // 걷는 사이에 가구를 내려놓는다. 무엇을 할지는 도착한 순간의 선택으로 다시 본다.
-            TapSlot(FirstExtraSlot);
-            Assert.AreEqual(Inventory.NoSelection, Bag.SelectedIndex, "전제: 선택을 풀었다");
-            yield return PlayModeTestHelpers.WaitUntil(() => !Mover.IsMoving, "닿는 칸에 도착함");
-
-            Assert.LessOrEqual(Distance(PlayerCell, _farFloor), Reach, "전제: 닿는 칸까지 걸어왔다");
-            Assert.AreEqual(0, Decor.PieceCount, "내려놓았는데 놓였다");
-            AssertNoPiece(_farFloor);
-            Assert.AreEqual(1, Bag.CountOf(PlayModeTestHelpers.ChairItemId), "놓이지 않았는데 가구가 줄었다");
-            Assert.IsFalse(Notice.IsVisible, "아무 일도 없었는데 안내가 떴다");
-        }
-
-        [UnityTest]
-        public IEnumerator TapPieceInReach_WithToolSelected_ReturnsItToBagAndFreesCell()
+        public IEnumerator UsePiece_WithToolSelected_ReturnsItToBagAndFreesCell()
         {
             yield return LoadHomeWith(
                 true, _center, PlayModeTestHelpers.StarterBagJson(), Piece(PlayModeTestHelpers.TableItemId, _rightOfCenter));
             AssertPiece(_rightOfCenter, PlayModeTestHelpers.TableItemId);
             SelectItem(HoeItemId);
 
-            Assert.IsTrue(TapCell(_rightOfCenter), "놓인 가구의 탭이 거절됐다");
+            Assert.IsTrue(UseCell(_rightOfCenter), "놓인 가구의 동작이 거절됐다");
 
             // 무엇을 골랐든 거둔다. 고른 칸에 호미가 들어 있으므로 선택은 그대로다.
             AssertNoPiece(_rightOfCenter);
@@ -234,25 +193,7 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator TapFarPiece_WalksNextToItThenPicksUp()
-        {
-            yield return LoadHomeWith(
-                false, _corner, PlayModeTestHelpers.StarterBagJson(), Piece(PlayModeTestHelpers.ChairItemId, _farFloor));
-            Time.timeScale = FastTimeScale;
-            AssertPiece(_farFloor, PlayModeTestHelpers.ChairItemId);
-
-            Assert.IsTrue(TapCell(_farFloor), "먼 가구의 탭이 거절됐다");
-            Assert.AreEqual(1, Decor.PieceCount, "닿기 전에 거둬졌다");
-            yield return PlayModeTestHelpers.WaitUntil(() => Decor.PieceCount == 0, "가구 옆까지 걸어가 거둠");
-
-            AssertNoPiece(_farFloor);
-            Assert.AreEqual(1, Bag.CountOf(PlayModeTestHelpers.ChairItemId), "거둔 가구가 가방에 들지 않았다");
-            Assert.AreNotEqual(_farFloor, PlayerCell, "가구의 칸 위에 올라섰다");
-            Assert.AreEqual(Reach, Distance(PlayerCell, _farFloor), "가구의 옆 칸에서 거둬야 한다");
-        }
-
-        [UnityTest]
-        public IEnumerator TapPiece_WithFullBag_ShowsBagFullThenPicksUpAfterRoomIsMade()
+        public IEnumerator UsePiece_WithFullBag_ShowsBagFullThenPicksUpAfterRoomIsMade()
         {
             yield return LoadHomeWith(
                 true,
@@ -261,7 +202,7 @@ namespace CatGames.CatVillage.Tests
                 Piece(PlayModeTestHelpers.ChairItemId, _rightOfCenter));
             string[] bag = SnapshotBag();
 
-            Assert.IsTrue(TapCell(_rightOfCenter), "가방이 가득 차도 탭은 받아들여진다");
+            Assert.IsTrue(UseCell(_rightOfCenter), "가방이 가득 차도 동작은 받아들여진다");
 
             // 안 되면 전부 그대로다: 배치, 그림, 길, 가방.
             Assert.IsTrue(Notice.IsVisible, "가방이 가득 찼는데 안내가 뜨지 않았다");
@@ -272,7 +213,7 @@ namespace CatGames.CatVillage.Tests
 
             // 한 칸을 비우고 같은 칸을 다시 탭하면 거둬진다.
             Assert.IsTrue(Bag.TryRemoveAt(FreedSlot, 1), "전제: 한 칸을 비웠다");
-            Assert.IsTrue(TapCell(_rightOfCenter), "둘째 탭이 거절됐다");
+            Assert.IsTrue(UseCell(_rightOfCenter), "둘째 동작이 거절됐다");
 
             AssertNoPiece(_rightOfCenter);
             Assert.AreEqual(1, Bag.CountOf(PlayModeTestHelpers.ChairItemId), "자리를 만들었는데 거둬지지 않았다");
@@ -280,7 +221,7 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator TapPiece_WithFullBagButSameStack_Stacks()
+        public IEnumerator UsePiece_WithFullBagButSameStack_Stacks()
         {
             yield return LoadHomeWith(
                 true,
@@ -289,7 +230,7 @@ namespace CatGames.CatVillage.Tests
                     Inventory.NoSelection, PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.ChairItemId, StackedChairs)),
                 Piece(PlayModeTestHelpers.ChairItemId, _rightOfCenter));
 
-            Assert.IsTrue(TapCell(_rightOfCenter), "놓인 가구의 탭이 거절됐다");
+            Assert.IsTrue(UseCell(_rightOfCenter), "놓인 가구의 동작이 거절됐다");
 
             // 빈 칸이 없어도 같은 가구의 묶음에 쌓인다.
             Assert.AreEqual(StackedChairs + 1, Bag.GetCount(FreedSlot), "같은 묶음에 쌓이지 않았다");
@@ -300,7 +241,7 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator TapKeepClearCells_WithFurnitureSelected_JustWalksThere()
+        public IEnumerator UseKeepClearCells_WithFurnitureSelected_HasNothingToDo()
         {
             yield return LoadHomeWith(false, _center, ChairBag(1));
             Time.timeScale = FastTimeScale;
@@ -308,12 +249,10 @@ namespace CatGames.CatVillage.Tests
             string[] bag = SnapshotBag();
 
             // 비워 두는 칸은 가구를 들었어도 평소의 이동이다.
-            Assert.IsTrue(TapCell(_stoveFront), "화덕 앞 칸의 탭이 거절됐다");
-            yield return WaitForArrival(_stoveFront, "화덕 앞 칸에 도착함");
+            Assert.IsFalse(UseCell(_stoveFront), "화덕 앞 칸에 할 일이 있다");
             Assert.AreEqual(0, Decor.PieceCount, "비워 두는 칸에 놓였다");
 
-            Assert.IsTrue(TapCell(_tableFront), "작업대 앞 칸의 탭이 거절됐다");
-            yield return WaitForArrival(_tableFront, "작업대 앞 칸에 도착함");
+            Assert.IsFalse(UseCell(_tableFront), "작업대 앞 칸에 할 일이 있다");
 
             Assert.AreEqual(0, Decor.PieceCount, "비워 두는 칸에 놓였다");
             AssertNoPiece(_stoveFront);
@@ -323,30 +262,29 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator TapDoor_WithFurnitureSelected_LeavesHome()
+        public IEnumerator WalkThroughDoor_WithFurnitureSelected_LeavesHome()
         {
             yield return LoadHomeWith(false, new Vector2Int(4, 2), ChairBag(1));
             Time.timeScale = FastTimeScale;
             SelectItem(PlayModeTestHelpers.ChairItemId);
             string[] bag = SnapshotBag();
 
-            Assert.IsTrue(TapCell(_door), "문의 탭이 거절됐다");
-            yield return PlayModeTestHelpers.WaitUntil(
-                () => World.CurrentRegion.Id == FarmRegionId && !World.IsTransitioning, "문으로 걸어 나가 Farm 에 섬");
+            yield return WalkToCell(_door);
+            Assert.AreEqual(FarmRegionId, World.CurrentRegion.Id, "문으로 걸어 나가 Farm 에 서지 않았다");
 
             Assert.AreEqual(0, Decor.PieceCount, "문을 지나며 놓였다");
             AssertBagUnchanged(bag, "문을 지났을 뿐인데 가방이 바뀌었다");
         }
 
         [UnityTest]
-        public IEnumerator TapOwnCell_WithFurnitureSelected_PlacesNothing()
+        public IEnumerator UseOwnCell_WithFurnitureSelected_PlacesNothing()
         {
             yield return LoadHomeWith(true, _center, ChairBag(1));
             SelectItem(PlayModeTestHelpers.ChairItemId);
             string[] bag = SnapshotBag();
             Assert.IsFalse(Decor.CanUseAt(_center), "고양이가 선 칸에 놓을 수 있다고 한다");
 
-            TapSelf();
+            UseOwnCell();
 
             // 자기 칸에는 놓지 않고, 가구는 먹을 수도 없다.
             Assert.AreEqual(0, Decor.PieceCount, "고양이가 선 칸에 놓였다");
@@ -356,7 +294,7 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator TapCellThatWouldBlockPath_ShowsNoticeAndKeepsBagThenNextCellPlaces()
+        public IEnumerator UseCellThatWouldBlockPath_ShowsNoticeAndKeepsBagThenNextCellPlaces()
         {
             var blocking = new Vector2Int(4, 2);
             var beside = new Vector2Int(5, 2);
@@ -364,7 +302,7 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(0, DecorWarningCount, "전제: 정상 배치가 경고 없이 읽혔다");
             SelectItem(PlayModeTestHelpers.ChairItemId);
 
-            Assert.IsTrue(TapCell(blocking), "길을 막는 칸의 탭도 받아들여진다");
+            Assert.IsTrue(UseCell(blocking), "길을 막는 칸의 동작도 받아들여진다");
 
             // 문과 문 앞이 나머지와 끊기는 칸이다. 안내만 뜨고 전부 그대로다.
             Assert.IsTrue(Notice.IsVisible, "길을 막는 칸인데 안내가 뜨지 않았다");
@@ -374,14 +312,14 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(2, Bag.CountOf(PlayModeTestHelpers.ChairItemId), "놓지 못했는데 가구가 줄었다");
 
             // 바로 옆의 칸은 길을 막지 않는다.
-            Assert.IsTrue(TapCell(beside), "옆 칸의 탭이 거절됐다");
+            Assert.IsTrue(UseCell(beside), "옆 칸의 동작이 거절됐다");
             AssertPiece(beside, PlayModeTestHelpers.ChairItemId);
             Assert.AreEqual(3, Decor.PieceCount, "조각의 수");
             Assert.AreEqual(1, Bag.CountOf(PlayModeTestHelpers.ChairItemId), "놓은 가구가 하나 줄지 않았다");
         }
 
         [UnityTest]
-        public IEnumerator TapSameCell_WithRugSelected_PlacesRugAndCatWalksOverIt()
+        public IEnumerator UseSameCell_WithRugSelected_PlacesRugAndCatWalksOverIt()
         {
             var between = new Vector2Int(4, 2);
             yield return LoadHomeWith(
@@ -392,7 +330,8 @@ namespace CatGames.CatVillage.Tests
             Time.timeScale = FastTimeScale;
             SelectItem(PlayModeTestHelpers.RugItemId);
 
-            Assert.IsTrue(TapCell(between), "깔개를 놓는 탭이 거절됐다");
+            Assert.IsTrue(UseCell(between), "깔개를 놓는 동작 버튼이 거절됐다");
+            Assert.AreEqual(_rightOfCenter, PlayerCell, "전제: 바로 옆 칸이라 그 자리에서 놓았다");
 
             // 의자라면 길을 막는 칸이지만 깔개는 밟을 수 있어 놓인다.
             AssertPiece(between, PlayModeTestHelpers.RugItemId);
@@ -401,16 +340,16 @@ namespace CatGames.CatVillage.Tests
             Assert.IsFalse(Notice.IsVisible, "깔개를 놓았는데 안내가 떴다");
             Assert.IsNull(Bag.SelectedItem, "전제: 마지막 깔개를 놓아 고른 칸이 비었다");
 
-            // 문 앞으로 가는 길은 깔개의 칸 하나뿐이다. 밟고 지난다.
-            Assert.IsTrue(TapCell(_entry), "문 앞 칸의 탭이 거절됐다");
-            yield return WaitForArrival(_entry, "깔개를 밟고 문 앞에 도착함");
+            // 문 앞으로 가는 길은 깔개의 칸 하나뿐이다. 스틱으로 밟고 지난다 (M10d S4b: 탭 걷기 대신).
+            yield return WalkToCell(_entry);
+            Assert.AreEqual(_entry, PlayerCell, "깔개를 밟고 문 앞에 닿지 못했다");
 
             AssertPiece(between, PlayModeTestHelpers.RugItemId);
             Assert.AreEqual(3, Decor.PieceCount, "걸었을 뿐인데 조각이 바뀌었다");
         }
 
         [UnityTest]
-        public IEnumerator TapRugUnderCat_WithToolSelected_PicksItUp()
+        public IEnumerator UseRugUnderCat_WithToolSelected_PicksItUp()
         {
             yield return LoadHomeWith(
                 true, _center, PlayModeTestHelpers.StarterBagJson(), Piece(PlayModeTestHelpers.RugItemId, _center));
@@ -418,7 +357,15 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(0, DecorWarningCount, "전제: 깔개 위의 고양이는 옮겨지지 않는다");
             SelectItem(HoeItemId);
 
-            Assert.IsTrue(TapSelf(), "발밑의 깔개의 탭이 거절됐다");
+            // M10d S4b (G2): 가구 거두기는 앞 칸만이다. 깔개 위에 선 채로는 거두지 않고, 비켜서서 그 칸을 보고 누르면 거둔다.
+            for (int i = 0; i < _fourDirections.Length; i++)
+            {
+                StandFacing(_center, _fourDirections[i]);
+                Assert.AreNotEqual(ActionKind.Take, Player.PickOffer().Kind, "발밑의 깔개가 거두기로 골라졌다: " + _fourDirections[i]);
+            }
+
+            Assert.IsTrue(UseCell(_center), "비켜서서 깔개를 본 동작 버튼이 거절됐다");
+            Assert.AreNotEqual(_center, PlayerCell, "깔개 위에 선 채로 거뒀다");
 
             AssertNoPiece(_center);
             Assert.AreEqual(0, Decor.PieceCount, "조각의 수");
@@ -426,7 +373,7 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator TapRugUnderCat_WithDishSelected_EatsAndKeepsRug()
+        public IEnumerator UseRugUnderCat_WithDishSelected_EatsAndKeepsRug()
         {
             yield return LoadHomeWith(
                 true,
@@ -435,7 +382,7 @@ namespace CatGames.CatVillage.Tests
                 Piece(PlayModeTestHelpers.RugItemId, _center));
             SelectItem(PlayModeTestHelpers.FishSkewerItemId);
 
-            Assert.IsTrue(TapSelf(), "자기 칸의 탭이 거절됐다");
+            Assert.IsTrue(UseOwnCell(), "자기 칸의 동작이 거절됐다");
 
             // 먹기가 꾸미기보다 먼저다.
             Assert.IsTrue(Cooking.IsFed, "요리를 골랐는데 먹지 않았다");
@@ -470,7 +417,7 @@ namespace CatGames.CatVillage.Tests
 
             Assert.AreEqual(0, DecorWarningCount, "정상 배치를 읽는데 꾸미기의 경고가 났다");
 
-            Assert.IsTrue(TapCell(_stove), "화덕의 탭이 거절됐다");
+            Assert.IsTrue(UseCell(_stove), "화덕의 동작이 거절됐다");
             yield return PlayModeTestHelpers.WaitUntil(() => Kitchen.IsOpen, "가구 사이로 화덕 앞까지 걸어가 요리 창이 뜸");
 
             // M10c S2: 창은 탭한 프레임에 뜨고 고양이는 창 뒤에서 걸어온다. 선 뒤에 칸을 본다.
@@ -480,7 +427,7 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator TapCells_OutsideHome_NeitherPlaceNorPickUp()
+        public IEnumerator UseCells_OutsideHome_NeitherPlaceNorPickUp()
         {
             // 마을의 풀밭. 집의 좌표로는 (5, 2) 가 열린 바닥이고 (2, 2) 가 조각이 있는 칸이다.
             // 마을의 (3, 3) 은 M10b S4h 에 왼쪽 아래 숲이 되어 집 가운데 대신 (5, 2) 를 탭한다.
@@ -503,8 +450,7 @@ namespace CatGames.CatVillage.Tests
 
             // 가구를 골랐어도 집 밖에서는 놓이지 않는다.
             Assert.IsFalse(Decor.CanUseAt(homeFloorCell), "집 밖에서 놓을 수 있다고 한다");
-            Assert.IsTrue(TapCell(homeFloorCell), "풀밭의 탭이 거절됐다");
-            yield return WaitForArrival(homeFloorCell, "풀밭의 칸에 도착함");
+            Assert.IsFalse(UseCell(homeFloorCell), "풀밭에 할 일이 있다");
 
             Assert.AreEqual(1, Decor.PieceCount, "집 밖에서 놓였다");
             AssertBagUnchanged(bag, "집 밖에서 걸었을 뿐인데 가방이 바뀌었다");
@@ -515,8 +461,7 @@ namespace CatGames.CatVillage.Tests
             TapSlot(FirstExtraSlot);
             Assert.AreEqual(Inventory.NoSelection, Bag.SelectedIndex, "전제: 선택을 풀었다");
             Assert.IsFalse(Decor.CanUseAt(homePieceCell), "집 밖에서 거둘 수 있다고 한다");
-            Assert.IsTrue(TapCell(homePieceCell), "풀밭의 탭이 거절됐다");
-            yield return WaitForArrival(homePieceCell, "집의 조각과 같은 좌표의 풀밭에 도착함");
+            Assert.IsFalse(UseCell(homePieceCell), "집의 조각과 같은 좌표의 풀밭에 할 일이 있다");
 
             Assert.AreEqual(1, Decor.PieceCount, "집 밖에서 거둬졌다");
             Assert.AreEqual(1, Bag.CountOf(PlayModeTestHelpers.ChairItemId), "집 밖에서 가구가 늘었다");
@@ -568,19 +513,6 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator TapPiece_DiagonallyInReach_PicksUp()
-        {
-            yield return LoadHomeWith(
-                true, _center, PlayModeTestHelpers.StarterBagJson(), Piece(PlayModeTestHelpers.ChairItemId, _diagonalOfCenter));
-
-            Assert.IsTrue(TapCell(_diagonalOfCenter), "대각선의 가구의 탭이 거절됐다");
-
-            AssertNoPiece(_diagonalOfCenter);
-            Assert.AreEqual(1, Bag.CountOf(PlayModeTestHelpers.ChairItemId), "거둔 가구가 가방에 들지 않았다");
-            Assert.AreEqual(_center, PlayerCell, "대각선으로 닿는데 걸었다");
-        }
-
-        [UnityTest]
         public IEnumerator CanUseAt_SelectionAndCellTable_AnswersWithoutChanging()
         {
             var open = new Vector2Int(2, 2);
@@ -604,13 +536,13 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator TapStove_WithFurnitureSelected_OpensKitchen()
+        public IEnumerator UseStove_WithFurnitureSelected_OpensKitchen()
         {
             yield return LoadHomeWith(false, new Vector2Int(5, 4), ChairBag(1));
             Time.timeScale = FastTimeScale;
             SelectItem(PlayModeTestHelpers.ChairItemId);
 
-            Assert.IsTrue(TapCell(_stove), "화덕의 탭이 거절됐다");
+            Assert.IsTrue(UseCell(_stove), "화덕의 동작이 거절됐다");
             yield return PlayModeTestHelpers.WaitUntil(() => Kitchen.IsOpen, "가구를 든 채 화덕 옆까지 걸어가 요리 창이 뜸");
 
             Assert.AreEqual(0, Decor.PieceCount, "화덕을 탭했는데 놓였다");
@@ -717,42 +649,13 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator MoveBehindPiece_PathGoesAroundIt()
-        {
-            var lower = new Vector2Int(4, 2);
-            var goal = new Vector2Int(5, 2);
-            yield return LoadHomeWith(
-                false,
-                new Vector2Int(3, 2),
-                PlayModeTestHelpers.StarterBagJson(),
-                Piece(PlayModeTestHelpers.ChairItemId, lower),
-                Piece(PlayModeTestHelpers.ChairItemId, _rightOfCenter));
-
-            Assert.IsTrue(
-                Player.RequestMoveTo(World.CurrentRegion.CellToWorld(goal)), "가구 뒤의 칸까지 가는 길을 찾지 못했다");
-
-            // 걷는 동안 프레임마다 본다: 고양이는 가구의 칸을 밟지 않는다.
-            float deadline = Time.realtimeSinceStartup + PlayModeTestHelpers.TimeoutSeconds;
-            while (PlayerCell != goal || Mover.IsMoving)
-            {
-                Assert.Less(Time.realtimeSinceStartup, deadline, "가구를 돌아 뒤의 칸에 도착하지 못했다");
-                Assert.AreNotEqual(lower, PlayerCell, "가구의 칸을 밟았다");
-                Assert.AreNotEqual(_rightOfCenter, PlayerCell, "가구의 칸을 밟았다");
-                yield return null;
-            }
-
-            Assert.AreEqual(goal, PlayerCell);
-            Assert.AreEqual(2, Decor.PieceCount, "걸었을 뿐인데 조각이 바뀌었다");
-        }
-
-        [UnityTest]
-        public IEnumerator TapSameOpenCellTwice_PlacesThenPicksUp_AndThirdTapPlacesAgain()
+        public IEnumerator UseSameOpenCellTwice_PlacesThenPicksUp_AndThirdPlacesAgain()
         {
             yield return LoadHomeWith(true, _center, ChairBag(2));
             SelectItem(PlayModeTestHelpers.ChairItemId);
 
-            Assert.IsTrue(TapCell(_rightOfCenter), "첫 탭이 거절됐다");
-            Assert.IsTrue(TapCell(_rightOfCenter), "둘째 탭이 거절됐다");
+            Assert.IsTrue(UseCell(_rightOfCenter), "첫 동작이 거절됐다");
+            Assert.IsTrue(UseCell(_rightOfCenter), "둘째 동작이 거절됐다");
 
             // 놓았다가 거둔 것이다. 조각도 가방도 처음과 같고, 무엇이 든 칸의 선택은 풀리지 않는다.
             Assert.AreEqual(0, Decor.PieceCount, "놓고 거뒀는데 조각이 남았다");
@@ -761,13 +664,13 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(2, Bag.GetCount(FirstExtraSlot), "거둔 가구가 같은 묶음에 쌓이지 않았다");
             Assert.AreEqual(FirstExtraSlot, Bag.SelectedIndex, "거뒀더니 선택이 풀렸다");
 
-            Assert.IsTrue(TapCell(_rightOfCenter), "셋째 탭이 거절됐다");
+            Assert.IsTrue(UseCell(_rightOfCenter), "셋째 동작이 거절됐다");
             AssertPiece(_rightOfCenter, PlayModeTestHelpers.ChairItemId);
             Assert.AreEqual(1, Bag.CountOf(PlayModeTestHelpers.ChairItemId), "다시 놓은 가구가 하나 줄지 않았다");
         }
 
         [UnityTest]
-        public IEnumerator TapFarPieceBesidePocket_WalksToReachableSideAndPicksUp()
+        public IEnumerator UsePieceBesidePocket_FromReachableSide_PicksUp()
         {
             var pocket = new Vector2Int(5, 2);
             var target = new Vector2Int(5, 3);
@@ -790,7 +693,7 @@ namespace CatGames.CatVillage.Tests
             Assert.IsFalse(
                 new GridPathfinder().TryFindPath(grid, _entry, pocket, new List<Vector2Int>()), "전제: 그 칸까지 길이 없다");
 
-            Assert.IsTrue(TapCell(target), "걸어서 닿는 이웃이 있는데 탭이 거절됐다");
+            Assert.IsTrue(UseCell(target), "걸어서 닿는 이웃이 있는데 동작이 거절됐다");
             yield return PlayModeTestHelpers.WaitUntil(() => Decor.PieceCount == 3, "걸어서 닿는 옆 칸으로 가서 거둠");
 
             AssertNoPiece(target);
@@ -801,38 +704,48 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator TapFarPocketCell_WithFurnitureSelected_WalksToReachableSideAndPlaces()
+        public IEnumerator UsePocketCell_WithFurnitureSelected_PlacesOnlyFromOpenSide()
         {
+            // M10d S4b (G2): 가구 놓기는 앞 칸만이다. 가로·세로 옆이 다 막힌 구석 칸은 대각선의 유일한 옆 칸에서 놓을 수 없다.
+            // 막은 가구 하나를 거두면 그 자리에서 구석을 보고 놓는다 (플레이어가 구석을 채우는 길). 막아도 닿는 칸이 줄지 않는 것은 그대로 본다.
             var pocket = new Vector2Int(7, 1);
             var onlySide = new Vector2Int(6, 2);
+            var westBlock = new Vector2Int(6, 1);
             yield return LoadHomeWith(
                 false,
                 _center,
                 ChairBag(1),
-                Piece(PlayModeTestHelpers.ChairItemId, new Vector2Int(6, 1)),
+                Piece(PlayModeTestHelpers.ChairItemId, westBlock),
                 Piece(PlayModeTestHelpers.ChairItemId, new Vector2Int(7, 2)));
             Time.timeScale = FastTimeScale;
             Assert.AreEqual(0, DecorWarningCount, "전제: 가구에 둘러싸인 빈 칸이 있는 배치는 고쳐지지 않는다");
             SelectItem(PlayModeTestHelpers.ChairItemId);
 
-            Assert.IsTrue(TapCell(pocket), "걸어서 닿는 이웃이 있는데 탭이 거절됐다");
-            Assert.AreEqual(2, Decor.PieceCount, "닿기 전에 놓였다");
-            yield return PlayModeTestHelpers.WaitUntil(() => Decor.PieceCount == 3, "걸어서 닿는 옆 칸으로 가서 놓음");
+            Assert.IsFalse(UseCell(pocket), "대각선에서 구석 칸에 가구를 놓았다");
+            Assert.AreEqual(onlySide, PlayerCell, "그 칸의 여덟 이웃 가운데 걸어서 닿는 칸은 하나다");
+            Assert.AreEqual(2, Decor.PieceCount, "놓을 수 없는 칸에 놓였다");
+
+            // 막은 가구 하나를 거둔다 (가구를 든 채로도 놓인 것을 보면 거두기다).
+            Assert.IsTrue(UseCell(westBlock), "구석을 막은 가구를 거두지 못했다");
+            AssertNoPiece(westBlock);
+            Assert.AreEqual(2, Bag.CountOf(PlayModeTestHelpers.ChairItemId), "거둔 가구가 가방에 들지 않았다");
+
+            Assert.IsTrue(UseCell(pocket), "거둔 자리에서 구석 칸을 본 동작 버튼이 거절됐다");
 
             // 문에서 닿지 않던 칸은 막아도 닿는 칸이 줄지 않는다.
             AssertPiece(pocket, PlayModeTestHelpers.ChairItemId);
-            Assert.AreEqual(0, Bag.CountOf(PlayModeTestHelpers.ChairItemId), "놓은 가구가 가방에 남았다");
-            Assert.AreEqual(onlySide, PlayerCell, "그 칸의 여덟 이웃 가운데 걸어서 닿는 칸은 하나다");
+            Assert.AreEqual(westBlock, PlayerCell, "구석 칸의 비운 옆 칸에서 놓아야 한다");
+            Assert.AreEqual(1, Bag.CountOf(PlayModeTestHelpers.ChairItemId), "놓은 가구가 가방에 남았다");
             Assert.IsFalse(Notice.IsVisible, "놓였는데 안내가 떴다");
         }
 
         [UnityTest]
-        public IEnumerator TapPiece_AfterPlacingLastOne_PicksUpAndClearsEmptySelection()
+        public IEnumerator UsePiece_AfterPlacingLastOne_PicksUpAndClearsEmptySelection()
         {
             yield return LoadHomeWith(
                 true, _center, ChairBag(1), Piece(PlayModeTestHelpers.TableItemId, _rightOfCenter));
             SelectItem(PlayModeTestHelpers.ChairItemId);
-            Assert.IsTrue(TapCell(_leftOfCenter), "마지막 하나를 놓는 탭이 거절됐다");
+            Assert.IsTrue(UseCell(_leftOfCenter), "마지막 하나를 놓는 동작이 거절됐다");
             AssertPiece(_leftOfCenter, PlayModeTestHelpers.ChairItemId);
 
             // 전제: 빈 칸이 골라져 있고, 그 칸이 번호가 가장 낮은 빈 칸이다 (거둔 가구가 들어올 자리다).
@@ -843,7 +756,7 @@ namespace CatGames.CatVillage.Tests
                 Assert.Greater(Bag.GetCount(i), 0, "전제: 그 앞의 칸은 전부 차 있다");
             }
 
-            Assert.IsTrue(TapCell(_rightOfCenter), "놓인 가구의 탭이 거절됐다");
+            Assert.IsTrue(UseCell(_rightOfCenter), "놓인 가구의 동작이 거절됐다");
 
             // 거둔 가구가 그 빈 칸에 들어온다. 빈 칸의 선택은 풀려서, 거둔 가구가 고른 것이 되지 않는다.
             AssertNoPiece(_rightOfCenter);
@@ -852,8 +765,10 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(Inventory.NoSelection, Bag.SelectedIndex, "빈 칸의 선택이 풀리지 않았다");
             Assert.IsNull(Bag.SelectedItem, "거둔 가구가 고른 것이 됐다");
 
-            // 걸으려던 다음 탭이 거둔 가구를 놓지 않는다.
-            Assert.IsTrue(TapCell(_aboveCenter), "걷기의 탭이 거절됐다");
+            // 걸으려던 다음 길이 거둔 가구를 놓지 않는다.
+            Time.timeScale = FastTimeScale;
+            yield return WalkToCell(_aboveCenter);
+            Assert.AreEqual(_aboveCenter, PlayerCell, "걸어서 닿지 못했다");
             Assert.AreEqual(1, Decor.PieceCount, "거둔 가구가 다음 탭에 놓였다");
             AssertNoPiece(_aboveCenter);
             Assert.AreEqual(1, Bag.CountOf(PlayModeTestHelpers.TableItemId), "거둔 가구가 가방에서 빠졌다");
@@ -965,12 +880,6 @@ namespace CatGames.CatVillage.Tests
                 inventoryJson,
                 "economy",
                 PlayModeTestHelpers.EconomyJson(0));
-        }
-
-        // 고양이가 그 칸에 서서 멈출 때까지 기다린다.
-        private IEnumerator WaitForArrival(Vector2Int cell, string description)
-        {
-            return PlayModeTestHelpers.WaitUntil(() => PlayerCell == cell && !Mover.IsMoving, description);
         }
 
         // 조각이 있는 칸은 무엇을 골랐든 참이다. 열린 바닥은 가구를 골랐을 때만 참이고, 나머지 칸은 언제나 거짓이다.

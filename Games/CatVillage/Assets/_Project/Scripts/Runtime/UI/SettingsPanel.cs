@@ -7,27 +7,42 @@ using UnityEngine.Localization.Settings;
 using UnityEngine.UI;
 using CatGames.CatVillage.Core;
 using CatGames.Core;
+using CatGames.Core.Events;
 
 namespace CatGames.CatVillage.UI
 {
     /// <summary>
-    /// 설정 창. 지금은 언어 버튼 둘과 Close 뿐이다. 언어 버튼은 먼저 기기 설정에 고른 언어를 저장하고, 그다음 패키지의 SelectedLocale 에 대입한다
+    /// 설정 창. 언어 버튼 둘, 조작 손 버튼 둘(오른손·왼손, M10d R2 좌우 반전), Close 다. Game 의 창에는 맨 아래에 "타이틀로" 버튼이 더 있다 (M10d R4).
+    /// 타이틀로는 확인 창으로 한 번 묻고, 예면 창을 닫으며 ShowAsync 가 true 를 돌려준다. 저장과 씬 전환은 창을 띄운 쪽(DayCycle)이 한다. 아니오면 창은 그대로 떠 있다.
+    /// 조작 손 버튼은 기기 설정에 저장하고 버스에 HandednessChanged 를 낸다 (Game 의 HUD 가 그 자리에서 배치를 바꾼다). 고른 칸은 기기 설정에서 읽어 칠한다. 언어 버튼은 먼저 기기 설정에 고른 언어를 저장하고, 그다음 패키지의 SelectedLocale 에 대입한다
     /// (런타임에서 그 대입은 이 파일 하나다). 화면은 같은 프레임에 새 언어로 바뀌고 창은 열린 채다.
     /// 고른 칸은 SelectedLocale 에서 읽어 칠한다 (이 컴포넌트는 언어를 따로 기억하지 않는다).
     /// Game 에서는 DayCycle 이 ShowAsync 로 띄우고 (시계가 멈춘 독점 흐름), Title 에서는 TitleScreen 이 Open 으로 연다.
     /// </summary>
     public sealed class SettingsPanel : MonoBehaviour
     {
+        // 조작 손 버튼의 순서: 0 오른손, 1 왼손.
+        private const int LeftHandIndex = 1;
+
         [SerializeField] private GameObject _content;
         [SerializeField] private Button _closeButton;
         [SerializeField] private Button[] _languageButtons;
         [SerializeField] private string[] _localeCodes;
         [SerializeField] private Image[] _languageMarks;
+        [Tooltip("Right-handed then left-handed.")]
+        [SerializeField] private Button[] _handButtons = new Button[0];
+        [SerializeField] private Image[] _handMarks = new Image[0];
+        [Tooltip("Optional. Game only: asks once, then closes the window and makes ShowAsync return true.")]
+        [SerializeField] private Button _titleButton;
+        [SerializeField] private ModalPanel _titleConfirm;
         [SerializeField] private Color _plateColor = new Color32(255, 250, 240, 255);
         [SerializeField] private Color _pickedColor = new Color32(184, 230, 196, 255);
 
         private UnityAction[] _languageActions;
+        private UnityAction[] _handActions;
         private bool _isOpen;
+        private bool _isTitleRequested;
+        private bool _leavesToTitle;
 
         /// <summary>창이 떠 있으면 true.</summary>
         public bool IsOpen => _isOpen;
@@ -42,6 +57,13 @@ namespace CatGames.CatVillage.UI
                 int index = i;
                 _languageActions[i] = () => OnLanguageButtonClicked(index);
             }
+
+            _handActions = new UnityAction[_handButtons.Length];
+            for (int i = 0; i < _handButtons.Length; i++)
+            {
+                bool isLeft = i == LeftHandIndex;
+                _handActions[i] = () => OnHandButtonClicked(isLeft);
+            }
         }
 
         private void OnEnable()
@@ -50,6 +72,16 @@ namespace CatGames.CatVillage.UI
             for (int i = 0; i < _languageButtons.Length; i++)
             {
                 _languageButtons[i].onClick.AddListener(_languageActions[i]);
+            }
+
+            for (int i = 0; i < _handButtons.Length; i++)
+            {
+                _handButtons[i].onClick.AddListener(_handActions[i]);
+            }
+
+            if (_titleButton != null)
+            {
+                _titleButton.onClick.AddListener(OnTitleButtonClicked);
             }
 
             LocalizationSettings.SelectedLocaleChanged += OnLocaleChanged;
@@ -61,6 +93,16 @@ namespace CatGames.CatVillage.UI
             for (int i = 0; i < _languageButtons.Length; i++)
             {
                 _languageButtons[i].onClick.RemoveListener(_languageActions[i]);
+            }
+
+            for (int i = 0; i < _handButtons.Length; i++)
+            {
+                _handButtons[i].onClick.RemoveListener(_handActions[i]);
+            }
+
+            if (_titleButton != null)
+            {
+                _titleButton.onClick.RemoveListener(OnTitleButtonClicked);
             }
 
             LocalizationSettings.SelectedLocaleChanged -= OnLocaleChanged;
@@ -75,6 +117,8 @@ namespace CatGames.CatVillage.UI
             }
 
             _isOpen = true;
+            _leavesToTitle = false;
+            _isTitleRequested = false;
             _content.SetActive(true);
             RefreshMarks();
         }
@@ -91,8 +135,12 @@ namespace CatGames.CatVillage.UI
             _content.SetActive(false);
         }
 
-        /// <summary>창을 띄우고 닫힐 때까지 기다린다. 이미 떠 있으면 InvalidOperationException, 취소되면 OperationCanceledException 이다. 어느 경우든 끝나면 창을 끈다.</summary>
-        public async Awaitable ShowAsync(CancellationToken cancellationToken)
+        /// <summary>
+        /// 창을 띄우고 닫힐 때까지 기다린다. 타이틀로를 확인하고 닫혔으면 true, Close 로 닫혔으면 false.
+        /// 타이틀로를 누르면 이 흐름 안에서 확인 창을 띄워 기다린다 (창은 그동안 그 밑에 떠 있다).
+        /// 이미 떠 있으면 InvalidOperationException, 취소되면 OperationCanceledException 이다. 어느 경우든 끝나면 창을 끈다.
+        /// </summary>
+        public async Awaitable<bool> ShowAsync(CancellationToken cancellationToken)
         {
             if (_isOpen)
             {
@@ -104,8 +152,22 @@ namespace CatGames.CatVillage.UI
             {
                 while (_isOpen)
                 {
+                    if (_isTitleRequested)
+                    {
+                        _isTitleRequested = false;
+                        if (await _titleConfirm.ShowAsync(cancellationToken) && _isOpen)
+                        {
+                            _leavesToTitle = true;
+                            Close();
+                        }
+
+                        continue;
+                    }
+
                     await Awaitable.NextFrameAsync(cancellationToken);
                 }
+
+                return _leavesToTitle;
             }
             finally
             {
@@ -125,6 +187,29 @@ namespace CatGames.CatVillage.UI
             {
                 _languageMarks[i].color = _localeCodes[i] == code ? _pickedColor : _plateColor;
             }
+
+            bool isLeftHanded = Services.TryGet(out DeviceSettings settings) && settings.IsLeftHanded;
+            for (int i = 0; i < _handMarks.Length; i++)
+            {
+                _handMarks[i].color = (i == LeftHandIndex) == isLeftHanded ? _pickedColor : _plateColor;
+            }
+        }
+
+        // 저장이 먼저다 (언어와 같은 까닭). 그다음 HUD 에 알린다.
+        private void OnHandButtonClicked(bool isLeftHanded)
+        {
+            if (!_isOpen)
+            {
+                return;
+            }
+
+            Services.Get<DeviceSettings>().SetLeftHanded(isLeftHanded);
+            if (Services.TryGet(out EventBus bus))
+            {
+                bus.Publish(new HandednessChanged(isLeftHanded));
+            }
+
+            RefreshMarks();
         }
 
         private void OnLocaleChanged(Locale locale)
@@ -156,6 +241,18 @@ namespace CatGames.CatVillage.UI
         private void OnCloseButtonClicked()
         {
             Close();
+        }
+
+        // 확인은 ShowAsync 의 흐름이 묻는다 (확인 창은 이 창 위에 떠 그 막이 이 창의 버튼을 가린다). 아니오면 이 창으로 돌아온다.
+        // ShowAsync 로 띄운 창(Game)에만 이 버튼이 있다.
+        private void OnTitleButtonClicked()
+        {
+            if (!_isOpen)
+            {
+                return;
+            }
+
+            _isTitleRequested = true;
         }
     }
 }

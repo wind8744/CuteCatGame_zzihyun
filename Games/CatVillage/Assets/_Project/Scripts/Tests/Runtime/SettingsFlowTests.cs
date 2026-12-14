@@ -70,8 +70,8 @@ namespace CatGames.CatVillage.Tests
         private const string JuaFontName = "FNT_Jua_SDF";
 
         // 저장된 설정 섹션과 게임 저장의 모양.
-        private const string KoreanSettingsJson = "{\"_language\":\"ko\"}";
-        private const string EnglishSettingsJson = "{\"_language\":\"en\"}";
+        private const string KoreanSettingsJson = "{\"_language\":\"ko\",\"_leftHanded\":false}";
+        private const string EnglishSettingsJson = "{\"_language\":\"en\",\"_leftHanded\":false}";
         private const string SectionIdPrefix = "\"_id\":\"";
         private const string SettingsSectionIdText = "\"_id\":\"settings\"";
         private const int GameSectionCount = 17;
@@ -137,8 +137,7 @@ namespace CatGames.CatVillage.Tests
             TapGear(hud);
 
             Assert.IsFalse(Player.enabled, "설정 창이 떴는데 입력이 잠기지 않았다");
-            Assert.IsFalse(
-                Player.RequestMoveTo(World.CurrentRegion.CellToWorld(_walkableGrass)), "입력이 잠겨 있는데 이동이 받아들여졌다");
+            AssertInputLocked("설정 창이 떴는데 입력이 잠기지 않았다");
 
             yield return CloseSettings(panel);
         }
@@ -157,7 +156,11 @@ namespace CatGames.CatVillage.Tests
             Assert.IsFalse(ContentOf(panel).activeSelf, "닫았는데 내용이 켜져 있다");
             Assert.IsFalse(Cycle.IsBusy, "닫았는데 흐름이 잠긴 채다");
             Assert.IsTrue(Player.enabled, "닫았는데 입력이 풀리지 않았다");
-            Assert.IsTrue(TapCell(_walkableGrass), "닫았는데 탭이 받아들여지지 않는다");
+
+            // M10d S4b (L): 잠금이 풀렸으면 스틱으로 걷는다 ([정지] 를 풀고 실제로 걷는다).
+            Time.timeScale = 1f;
+            yield return WalkToCell(_walkableGrass);
+            Assert.AreEqual(_walkableGrass, PlayerCell, "닫았는데 스틱으로 걷지 못했다");
         }
 
         [UnityTest]
@@ -190,8 +193,7 @@ namespace CatGames.CatVillage.Tests
             SettingsPanel panel = PanelOf(hud);
             RegionPortal portal = World.CurrentRegion.GetComponentInChildren<RegionPortal>();
             Assert.IsNotNull(portal, "시작 지역에 포털이 없다");
-            Assert.IsTrue(Player.RequestMoveTo(portal.transform.position), "포털까지 가는 길을 찾지 못했다");
-            yield return PlayModeTestHelpers.WaitUntil(() => World.IsTransitioning, "지역 전환 시작");
+            yield return WalkToCell(World.CurrentRegion.WorldToCell(portal.transform.position), false);
             Assert.IsTrue(World.IsTransitioning, "전제: 아직 지역 전환 중이다");
 
             TapGear(hud);

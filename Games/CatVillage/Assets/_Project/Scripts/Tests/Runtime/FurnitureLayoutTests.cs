@@ -472,6 +472,8 @@ namespace CatGames.CatVillage.Tests
             // 넓힌 집은 화면보다 넓어(M10b S4e 의 카메라) 카메라가 가로로 고양이를 따라가고, 세로는 들어가 가운데에 고정된다.
             // 새 방의 두 구석, 벽이던 칸, 반대쪽 구석은 고양이가 그 칸에 서면 화면 안이고 탭을 받는 UI 밑이 아니다.
             Vector2Int[] cells = { _newRoomBottomRight, _newRoomTopRight, _formerEastWall, _bottomLeftFloor };
+            // 오른쪽 아래 구석 (11, 1) 은 조작 뭉치 밑이 될 자리다. 카메라가 고양이를 뭉치 위로 올린다 (M10d S6a, HudCornerChanged).
+            PhoneView.ReportHudCorner();
             for (int i = 0; i < cells.Length; i++)
             {
                 Assert.IsTrue(home.WalkGrid.IsWalkable(cells[i]), "전제: 넓힌 집의 바닥이다: " + cells[i]);
@@ -620,9 +622,37 @@ namespace CatGames.CatVillage.Tests
             var pointer = new PointerEventData(eventSystem) { position = screenPoint };
             _hits.Clear();
             eventSystem.RaycastAll(pointer, _hits);
-            int count = _hits.Count;
+            int count = 0;
+            for (int i = 0; i < _hits.Count; i++)
+            {
+                Transform hit = _hits[i].gameObject.transform;
+                if (!IsUnderStickZone(hit))
+                {
+                    count++;
+                }
+            }
+
             _hits.Clear();
             return count;
+        }
+
+        // 조이스틱 구역은 그림 없이 누름만 받는 판이다 (설계 2.2). 월드는 누름을 받지 않으므로(M10d S5) 그 밑의 칸은 가려지지 않은 것이다.
+        private static bool IsUnderStickZone(Transform transform)
+        {
+            return IsUnder(transform, StickZoneName);
+        }
+
+        private static bool IsUnder(Transform transform, string name)
+        {
+            for (Transform t = transform; t != null; t = t.parent)
+            {
+                if (t.name == name)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
     }
 }

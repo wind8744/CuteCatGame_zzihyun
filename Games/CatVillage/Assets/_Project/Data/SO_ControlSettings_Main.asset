@@ -1,0 +1,48 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 97d8339689c514b489454527f87a2b4e, type: 3}
+  m_Name: SO_ControlSettings_Main
+  m_EditorClassIdentifier: CatGames.CatVillage::CatGames.CatVillage.Data.ControlSettings
+  _stickZoneWidth: 0.45
+  _stickZoneTopInset: 0.16
+  _stickRadius: 170
+  _stickDeadZone: 0.12
+  _bodyRadius: 0.3
+  _cornerSlip: 0.35
+  _lineAlign: 0.5
+  _facingHysteresisDegrees: 10
+  _headingHysteresisDegrees: 6
+  _targetStickCells: 0.3
+  _playerClaimDelaySeconds: 0.3
+  _reelSteerSeconds: 0.2
+  _actionButtonSize: 208
+  _actionButtonHitSize: 254
+  _markPadding: 0.04
+  _markPulseDistance: 0.03
+  _markPulseSeconds: 1.2
+  _markPopDistance: 0.12
+  _markPopSeconds: 0.18
+  _cameraHudMargin: 0.35
+  _markPicturePadding: 0.14
+  _cameraTopBand: 0.14
+  _refuseTiltDegrees: 10
+  _refuseTiltSeconds: 0.32
+  _workBumpHeight: 0.06
+  _workBumpSeconds: 0.16
+  _workBitSeconds: 0.2
+  _workBitRise: 0.25
+  _stickHintAlpha: 0.5
+  _stickHintBounceDistance: 36
+  _stickHintBounceSeconds: 0.35
+  _stickHintInset: 70
+  _stickCoverAlpha: 0.3
+  _stickCoverHeight: 0.6

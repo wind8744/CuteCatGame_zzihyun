@@ -11,7 +11,7 @@ using NUnit.Framework;
 namespace CatGames.CatVillage.Tests
 {
     /// <summary>
-    /// 축제 부스의 흐름을 Game 씬에서 확인한다: 부스를 탭하면 앞 칸 (19, 9) 으로 걸어가고, 축제가 열려 있으면 창이 뜨고 시계와 입력이 잠기며,
+    /// 축제 부스의 흐름을 Game 씬에서 확인한다: 부스 앞 칸 (19, 9) 에서 동작하면, 축제가 열려 있으면 창이 뜨고 시계와 입력이 잠기며,
     /// 아니면 창 없이 안내 하나("Next fair: …", "Opens at 10:00", "Fair is over")만 뜨고 잠금이 그 호출 안에서 풀린다.
     /// 걷는 테스트는 시간을 흘리고 결과(안내나 창)로 기다린다. 그 밖은 [정지] 이고 요청을 버스로 낸다.
     /// 같은 글자의 안내를 다시 기대할 때는 그 사이에 판을 비운다 (판은 글자를 덮어쓸 뿐이다).
@@ -60,14 +60,14 @@ namespace CatGames.CatVillage.Tests
 
         // [흐름]
         [UnityTest]
-        public IEnumerator Tap_OnOrdinaryDay_WalksToFrontAndShowsNextFair()
+        public IEnumerator Act_OnOrdinaryDay_ShowsNextFair()
         {
             yield return LoadFestival(
                 false, FirstDay, PlayModeTestHelpers.FairOpenMinute, PlayModeTestHelpers.VillageRegionId, _roadCell, ToolBag(), null);
             Time.timeScale = FastTimeScale;
             ClearNotice();
 
-            Assert.IsTrue(TapCell(BoothCell), "부스 옆까지 가는 길을 찾지 못했다");
+            Assert.IsTrue(UseCell(BoothCell), "부스 옆까지 가는 길을 찾지 못했다");
             yield return PlayModeTestHelpers.WaitUntil(
                 () => Notice.IsVisible && Notice.Text == NextSpringText, "부스를 탭해 다음 축제의 안내가 뜸");
 
@@ -80,7 +80,7 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator Tap_AfterSpringFair_NamesSummerFair()
+        public IEnumerator Act_AfterSpringFair_NamesSummerFair()
         {
             yield return LoadFestivalAtBooth(true, DayAfterSpringFair, PlayModeTestHelpers.FairOpenMinute, ToolBag(), null);
             ClearNotice();
@@ -100,7 +100,7 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator Tap_AfterWinterFair_NamesNextSpring()
+        public IEnumerator Act_AfterWinterFair_NamesNextSpring()
         {
             yield return LoadFestivalAtBooth(true, DayAfterWinterFair, PlayModeTestHelpers.FairOpenMinute, ToolBag(), null);
             ClearNotice();
@@ -116,7 +116,7 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator Tap_BeforeOpen_ShowsOpensAt()
+        public IEnumerator Act_BeforeOpen_ShowsOpensAt()
         {
             yield return LoadFestivalAtBooth(true, PlayModeTestHelpers.SpringFairDay, NineOClock, ToolBag(), null);
             ClearNotice();
@@ -132,7 +132,7 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator Tap_AfterClose_ShowsFairIsOver()
+        public IEnumerator Act_AfterClose_ShowsFairIsOver()
         {
             yield return LoadFestivalAtBooth(
                 true, PlayModeTestHelpers.SpringFairDay, PlayModeTestHelpers.FairCloseMinute, ToolBag(), null);
@@ -149,14 +149,14 @@ namespace CatGames.CatVillage.Tests
 
         // [흐름]
         [UnityTest]
-        public IEnumerator Tap_WhileOpen_OpensWindow()
+        public IEnumerator Act_WhileOpen_OpensWindow()
         {
             yield return LoadFestivalAtBooth(
                 false, PlayModeTestHelpers.SpringFairDay, PlayModeTestHelpers.FairOpenMinute, ToolBag(), null);
             Time.timeScale = FastTimeScale;
             ClearNotice();
 
-            Assert.IsTrue(TapCell(BoothCell), "부스의 탭이 받아들여지지 않았다");
+            Assert.IsTrue(UseCell(BoothCell), "부스의 동작이 받아들여지지 않았다");
             yield return PlayModeTestHelpers.WaitUntil(() => FestivalWindow.IsOpen, "열린 축제의 부스를 탭해 창이 뜸");
 
             Assert.IsFalse(Player.enabled, "축제 창이 떴는데 입력이 잠기지 않았다");
@@ -232,7 +232,11 @@ namespace CatGames.CatVillage.Tests
             Assert.IsTrue(Player.enabled, "안내만 낸 흐름 뒤에 입력이 잠겨 있다");
             Assert.IsFalse(Cycle.IsBusy, "안내만 낸 흐름 뒤에 흐름이 잠겨 있다");
             Assert.IsFalse(FestivalWindow.IsOpen, "축제 날이 아닌데 창이 떴다");
-            Assert.IsTrue(TapCell(_diagonalCell), "잠금이 풀렸는데 걷기가 받아들여지지 않는다");
+
+            // M10d S4b (L): 잠금이 풀렸으면 스틱으로 걷는다 ([정지] 를 풀고 실제로 걷는다).
+            Time.timeScale = 1f;
+            yield return WalkToCell(_diagonalCell);
+            Assert.AreEqual(_diagonalCell, PlayerCell, "잠금이 풀렸는데 스틱으로 걷지 못했다");
         }
 
         [UnityTest]
@@ -287,7 +291,7 @@ namespace CatGames.CatVillage.Tests
             // 흐른다면 게임 2시간이 지난다.
             Cycle.Advance(LongAdvanceSeconds);
             AssertClock(PlayModeTestHelpers.SpringFairDay, PlayModeTestHelpers.FairOpenMinute);
-            Assert.IsFalse(TapCell(_diagonalCell), "입력이 잠겨 있는데 탭이 받아들여졌다");
+            Assert.IsFalse(UseCell(_diagonalCell), "입력이 잠겨 있는데 동작이 받아들여졌다");
 
             yield return CloseFestival();
 
@@ -330,31 +334,6 @@ namespace CatGames.CatVillage.Tests
 
             yield return CloseShop();
             yield return OpenFestival();
-            yield return CloseFestival();
-        }
-
-        // [흐름]
-        [UnityTest]
-        public IEnumerator Tap_StandingDiagonal_StepsToFrontAndOpensWindow()
-        {
-            yield return LoadFestival(
-                false,
-                PlayModeTestHelpers.SpringFairDay,
-                PlayModeTestHelpers.FairOpenMinute,
-                PlayModeTestHelpers.VillageRegionId,
-                _diagonalCell,
-                ToolBag(),
-                null);
-            Time.timeScale = FastTimeScale;
-            Assert.AreEqual(_diagonalCell, PlayerCell, "전제: 부스의 대각 칸에 서 있다");
-
-            Assert.IsTrue(TapCell(BoothCell), "부스의 탭이 받아들여지지 않았다");
-            yield return PlayModeTestHelpers.WaitUntil(() => FestivalWindow.IsOpen, "대각 칸에서 부스를 탭해 창이 뜸");
-
-            // 닿는 대각 칸에 서 있어도 앞 칸으로 한 칸 걸어와 연다.
-            // M10c S2: 창은 탭한 프레임에 뜨고 고양이는 창 뒤에서 걸어온다. 선 뒤에 칸을 본다.
-            yield return PlayModeTestHelpers.WaitUntil(() => !Mover.IsMoving, "창 뒤에서 대상 옆에 도착함");
-            Assert.AreEqual(BoothFrontCell, PlayerCell, "부스 바로 아래의 칸으로 걸어와야 한다");
             yield return CloseFestival();
         }
 

@@ -54,7 +54,7 @@ namespace CatGames.CatVillage.Tests
             yield return LoadSparrow(true, ThirdDay, StartBond, SecondDay, Bag1(PlayModeTestHelpers.CloverItemId, 2));
             SelectItem(PlayModeTestHelpers.CloverItemId);
 
-            Assert.IsTrue(TapCell(_firstSpot), "친구의 칸의 탭이 거절됐다");
+            Assert.IsTrue(UseCell(_firstSpot), "친구의 칸의 동작이 거절됐다");
 
             Assert.AreEqual(1, Bag.CountOf(PlayModeTestHelpers.CloverItemId), "먹이가 정확히 하나 줄어야 한다");
             AssertSparrow(BondAfterOneFeed, ThirdDay);
@@ -70,7 +70,7 @@ namespace CatGames.CatVillage.Tests
             yield return LoadSparrow(true, ThirdDay, StartBond, SecondDay, Bag1(PlayModeTestHelpers.BerryItemId, 1));
             SelectItem(PlayModeTestHelpers.BerryItemId);
 
-            Assert.IsTrue(TapCell(_firstSpot), "친구의 칸의 탭이 거절됐다");
+            Assert.IsTrue(UseCell(_firstSpot), "친구의 칸의 동작이 거절됐다");
 
             Assert.AreEqual(0, Bag.CountOf(PlayModeTestHelpers.BerryItemId), "좋아하는 것이 줄지 않았다");
             AssertSparrow(BondAfterFavorite, ThirdDay);
@@ -82,11 +82,11 @@ namespace CatGames.CatVillage.Tests
         {
             yield return LoadSparrow(true, ThirdDay, StartBond, SecondDay, Bag1(PlayModeTestHelpers.CloverItemId, 2));
             SelectItem(PlayModeTestHelpers.CloverItemId);
-            Assert.IsTrue(TapCell(_firstSpot), "전제: 첫 먹이의 탭");
+            Assert.IsTrue(UseCell(_firstSpot), "전제: 첫 먹이의 동작");
             Assert.AreEqual(1, Bag.CountOf(PlayModeTestHelpers.CloverItemId), "전제: 첫 먹이가 줄었다");
             string[] bag = SnapshotBag();
 
-            Assert.IsTrue(TapCell(_firstSpot), "둘째 탭이 거절됐다");
+            Assert.IsTrue(UseCell(_firstSpot), "둘째 동작이 거절됐다");
 
             AssertNotice(PetAlreadyFedText);
             AssertBagUnchanged(bag, "오늘 이미 먹였는데 먹이가 줄었다");
@@ -101,7 +101,7 @@ namespace CatGames.CatVillage.Tests
             SelectItem(PlayModeTestHelpers.MinnowItemId);
             string[] bag = SnapshotBag();
 
-            Assert.IsTrue(TapCell(_firstSpot), "친구의 칸의 탭이 거절됐다");
+            Assert.IsTrue(UseCell(_firstSpot), "친구의 칸의 동작이 거절됐다");
 
             AssertNotice(PetNotFoodText);
             Assert.AreEqual(2, Bag.CountOf(PlayModeTestHelpers.MinnowItemId), "먹지 않는 것이 줄었다");
@@ -117,7 +117,7 @@ namespace CatGames.CatVillage.Tests
                 true, ThirdDay, PlayModeTestHelpers.PetMaxBond, SecondDay, Bag1(PlayModeTestHelpers.BerryItemId, 1));
             SelectItem(PlayModeTestHelpers.BerryItemId);
 
-            Assert.IsTrue(TapCell(_firstSpot), "친구의 칸의 탭이 거절됐다");
+            Assert.IsTrue(UseCell(_firstSpot), "친구의 칸의 동작이 거절됐다");
 
             // 상한이어도 먹는다: 먹이가 줄고 오늘 먹인 것으로 적힌다 (내일 시무룩하지 않다).
             Assert.AreEqual(0, Bag.CountOf(PlayModeTestHelpers.BerryItemId), "상한의 친구가 먹이를 받지 않았다");
@@ -134,7 +134,7 @@ namespace CatGames.CatVillage.Tests
                 true, ThirdDay, BondBelowTwoHearts, SecondDay, Bag1(PlayModeTestHelpers.CloverItemId, 1));
             SelectItem(PlayModeTestHelpers.CloverItemId);
 
-            Assert.IsTrue(TapCell(_firstSpot), "친구의 칸의 탭이 거절됐다");
+            Assert.IsTrue(UseCell(_firstSpot), "친구의 칸의 동작이 거절됐다");
 
             Assert.AreEqual(0, Bag.CountOf(PlayModeTestHelpers.CloverItemId), "먹이가 줄지 않았다");
             AssertSparrow(TwoHeartsBond, ThirdDay);
@@ -160,7 +160,7 @@ namespace CatGames.CatVillage.Tests
             Assert.IsTrue(Pets.IsSulky(PlayModeTestHelpers.SparrowPetId), "전제: 시무룩하다");
             SelectItem(PlayModeTestHelpers.CloverItemId);
 
-            Assert.IsTrue(TapCell(_firstSpot), "시무룩한 친구의 칸의 탭이 거절됐다");
+            Assert.IsTrue(UseCell(_firstSpot), "시무룩한 친구의 칸의 동작이 거절됐다");
 
             Assert.IsFalse(Pets.IsSulky(PlayModeTestHelpers.SparrowPetId), "먹였는데 시무룩이 풀리지 않았다");
             Assert.AreSame(PetData.FedBadge, SparrowObject().BadgeSprite, "먹인 그 호출 안에서 표시가 하트로 바뀌어야 한다");
@@ -174,7 +174,7 @@ namespace CatGames.CatVillage.Tests
         {
             yield return LoadSparrow(false, ThirdDay, SeededBond, SecondDay, Bag1(PlayModeTestHelpers.CloverItemId, 1));
             SelectItem(PlayModeTestHelpers.CloverItemId);
-            Assert.IsTrue(TapCell(_firstSpot), "전제: 먹이의 탭");
+            Assert.IsTrue(UseCell(_firstSpot), "전제: 먹이의 동작");
             AssertSparrow(SeededBondAfterFeed, ThirdDay);
 
             yield return SleepToSummary();
@@ -266,7 +266,7 @@ namespace CatGames.CatVillage.Tests
 
             // 수달만 먹인다 (좋아하는 것).
             SelectItem(PlayModeTestHelpers.MinnowItemId);
-            Assert.IsTrue(TapCell(_secondSpot), "수달의 칸의 탭이 거절됐다");
+            Assert.IsTrue(UseCell(_secondSpot), "수달의 칸의 동작이 거절됐다");
             Assert.AreEqual(0, Bag.CountOf(PlayModeTestHelpers.MinnowItemId), "먹이가 줄지 않았다");
             AssertPetLedger(
                 PlayModeTestHelpers.OtterPetId, PlayModeTestHelpers.PetTameFeeds, true, OtterBondAfterFavorite, ThirdDay);

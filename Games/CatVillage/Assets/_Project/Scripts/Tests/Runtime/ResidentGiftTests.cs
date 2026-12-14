@@ -327,14 +327,14 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator TapResident_HoldingProduce_OpensAtTapAndGivesOnPress()
+        public IEnumerator UseResident_HoldingProduce_OpensAndGivesOnPress()
         {
             yield return LoadWithGiftBag(false, WakeMinute, null);
             Time.timeScale = FastTimeScale;
             StandAt(_threeRightOfMochi);
             SelectItem(PumpkinItemId);
 
-            Assert.IsTrue(TapCell(_mochiMorning), "주민의 칸을 탭했는데 받아들여지지 않았다");
+            Assert.IsTrue(UseCell(_mochiMorning), "주민의 칸을 동작했는데 받아들여지지 않았다");
             Assert.IsTrue(DialoguePanel.IsOpen, "탭한 프레임에 대사 창이 뜨지 않았다");
 
             // 탭만으로는 주지 않는다 (M10c R1). 창 뒤에서 걸어와 옆에 선 뒤 주기를 누른다.
@@ -350,19 +350,19 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator TapResident_SelectionChangedWhileWalking_UsesSelectionAtTap()
+        public IEnumerator UseResident_SelectionChangedBefore_UsesSelectionAtPress()
         {
             yield return LoadWithGiftBag(false, WakeMinute, null);
             Time.timeScale = FastTimeScale;
             StandAt(_fourRightOfMochi);
 
             // 고른 것 없이 탭하고, 창 뒤에서 걸어가는 사이에 수확물을 고른다 (M10c S2: 대화는 탭한 프레임에 정해진다).
-            Assert.IsTrue(TapCell(_mochiMorning), "주민의 칸을 탭했는데 받아들여지지 않았다");
+            Assert.IsTrue(UseCell(_mochiMorning), "주민의 칸을 동작했는데 받아들여지지 않았다");
             Assert.IsTrue(DialoguePanel.IsOpen, "탭한 프레임에 대사 창이 뜨지 않았다");
             SelectItem(PumpkinItemId);
             yield return PlayModeTestHelpers.WaitUntil(() => !Mover.IsMoving, "창 뒤에서 주민 옆에 도착함");
 
-            // 탭한 순간의 선택(빈손)으로 정했다. 주기 버튼이 없고, 걷는 사이에 고른 것은 선물이 되지 않는다.
+            // 말을 건 순간의 선택(빈손)으로 정했다. 주기 버튼이 없고, 걷는 사이에 고른 것은 선물이 되지 않는다.
             Assert.IsFalse(DialoguePanel.IsSecondaryShown, "빈손으로 말을 걸었는데 주기 버튼이 보인다");
             Assert.AreEqual(PlayModeTestHelpers.TalkPoints, Residents.GetPoints(MochiId), "도착한 순간의 선택으로 정했다");
             Assert.AreEqual(CarriedPumpkinCount, Bag.CountOf(PumpkinItemId), "걷는 사이에 고른 것이 선물로 빠졌다");

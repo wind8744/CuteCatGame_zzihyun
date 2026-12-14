@@ -220,7 +220,7 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(CatnipSeedsSlot, Bag.SelectedIndex, "캣닢 씨앗이 칸 2 에 있지 않다");
             Assert.AreEqual(SingleCountText, Hotbar.GetCountText(CatnipSeedsSlot), "하나 남은 씨앗의 수량 글자");
 
-            Assert.IsTrue(TapCell(soilCell), "닿는 칸에 심는 탭이 받아들여지지 않았다");
+            Assert.IsTrue(UseCell(soilCell), "닿는 칸에 심는 동작이 받아들여지지 않았다");
 
             Assert.AreEqual(CatnipCropId, PlotAt(FarmRegionId, soilCell).CropId, "씨앗이 심기지 않았다");
             Assert.AreEqual(NoItemId, Bag.GetItemId(CatnipSeedsSlot), "마지막 씨앗을 쓴 칸이 비지 않았다");
@@ -250,7 +250,7 @@ namespace CatGames.CatVillage.Tests
             Assert.IsFalse(Hotbar.HasIcon(FirstEmptySlot), "수확하기 전에 칸 4 에 아이콘이 보인다");
 
             // 다 자란 칸은 고른 것이 없어도 수확이다.
-            Assert.IsTrue(TapCell(soilCell), "닿는 칸의 수확 탭이 받아들여지지 않았다");
+            Assert.IsTrue(UseCell(soilCell), "닿는 칸의 수확 동작이 받아들여지지 않았다");
 
             // 첫 수확물은 번호가 가장 낮은 빈 칸(4)에 놓인다. 쌓이는 아이템은 하나여도 수량을 보인다.
             Assert.AreEqual(CatnipItemId, Hotbar.GetItemId(FirstEmptySlot), "수확물이 칸 4 에 보이지 않는다");

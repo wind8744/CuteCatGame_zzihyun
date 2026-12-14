@@ -12,7 +12,7 @@ using Is = UnityEngine.TestTools.Constraints.Is;
 namespace CatGames.CatVillage.Tests
 {
     /// <summary>
-    /// 채집을 Game 씬에서 확인한다: 그날 난 것이 지금 지역의 자리에 그려지고, 탭하면 닿는 곳에서는 그 자리에서, 아니면 옆까지 걸어가 줍고,
+    /// 채집을 Game 씬에서 확인한다: 그날 난 것이 지금 지역의 자리에 그려지고, 동작 버튼으로 줍고 (지나가기만 해서는 줍지 않는다),
     /// 주운 자리는 그날 다시 주워지지 않고, 날이 바뀌면 지우는 것 없이 날짜의 표대로 다시 난다. 주운 것은 수확물과 같은 길로 선물되고 출하된다.
     /// 표시가 없는 테스트는 [정지] 다. 무엇이 나는지는 명세 6.4절의 표를 상수로 적었다 (표가 맞는지는 EditMode 의 WildAssetTests 가 본다).
     /// </summary>
@@ -118,12 +118,12 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator TapSpot_InReach_PicksIntoBag()
+        public IEnumerator UseSpot_InReach_PicksIntoBag()
         {
             yield return LoadBesideSpotZero();
             Assert.IsTrue(Forage.CanPickAt(_spotZero), "전제: 자리 0 에 주울 것이 있다");
 
-            Assert.IsTrue(TapCell(_spotZero), "채집 자리의 탭이 받아들여지지 않았다");
+            Assert.IsTrue(UseCell(_spotZero), "채집 자리의 동작이 받아들여지지 않았다");
 
             Assert.AreEqual(1, Bag.CountOf(PlayModeTestHelpers.DandelionItemId), "주운 것이 가방에 들어오지 않았다");
             Assert.AreEqual(PlayModeTestHelpers.DandelionItemId, Bag.GetItemId(FirstEmptySlot), "첫 빈 칸에 들어와야 한다");
@@ -136,48 +136,25 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(SpotRendererCount - 1, CountShownSpots());
         }
 
-        // [8배속]
         [UnityTest]
-        public IEnumerator TapSpot_FarAway_WalksNextToItThenPicks()
-        {
-            yield return LoadWild(false, VillageRegionId, _villageStart, SeededDay, SeededMinute, null);
-            Time.timeScale = FastTimeScale;
-            Assert.AreEqual(_villageStart, PlayerCell, "전제: 고양이가 Start 에 있다");
-
-            Assert.IsTrue(TapCell(_spotThree), "먼 채집 자리의 탭이 받아들여지지 않았다");
-            Assert.AreEqual(0, Bag.CountOf(PlayModeTestHelpers.DandelionItemId), "닿지 않는 자리의 것을 그 자리에서 주웠다");
-            Assert.IsTrue(Mover.IsMoving, "먼 자리를 탭했는데 걷지 않는다");
-
-            yield return PlayModeTestHelpers.WaitUntil(
-                () => Bag.CountOf(PlayModeTestHelpers.DandelionItemId) == 1, "자리 옆에 도착해 주움");
-
-            Vector2Int cell = PlayerCell;
-            Assert.AreNotEqual(_spotThree, cell, "채집 자리 위에 올라섰다");
-            Assert.AreEqual(InteractRange, Distance(cell, _spotThree), "고양이가 자리의 이웃 칸에 서 있지 않다: " + cell);
-            Assert.IsFalse(SpotRenderer(FourthSpot).gameObject.activeInHierarchy, "주웠는데 그림이 켜져 있다");
-            Assert.AreEqual(1, Forage.ForagedToday);
-        }
-
-        [UnityTest]
-        public IEnumerator TapSpot_AlreadyPicked_IsPlainMove()
+        public IEnumerator UseSpot_AlreadyPicked_HasNothingToDo()
         {
             yield return LoadBesideSpotZero();
-            Assert.IsTrue(TapCell(_spotZero));
+            Assert.IsTrue(UseCell(_spotZero));
             Assert.AreEqual(1, Bag.CountOf(PlayModeTestHelpers.DandelionItemId), "전제: 한 번 주웠다");
 
             Assert.IsFalse(Forage.CanPickAt(_spotZero), "오늘 주운 자리를 다시 주울 수 있다고 답했다");
             Assert.IsNull(Forage.GetItemAt(_spotZero));
 
-            // 주울 것이 없는 칸은 평소의 이동이다. 풀밭이라 그 칸으로 걷기 시작한다.
-            Assert.IsTrue(TapCell(_spotZero), "주운 자리의 탭은 평소의 이동으로 받아들여진다");
-            Assert.IsTrue(Mover.IsMoving, "주운 자리로 걷지 않는다");
+            // 주울 것이 없는 칸에는 할 일이 없다.
+            Assert.IsFalse(UseCell(_spotZero), "주운 자리에 할 일이 있다");
 
             Assert.AreEqual(1, Bag.CountOf(PlayModeTestHelpers.DandelionItemId), "한 자리에서 하루에 두 번 주웠다");
             Assert.AreEqual(1, Forage.ForagedToday);
         }
 
         [UnityTest]
-        public IEnumerator TapSpot_NothingGrewToday_IsPlainMove()
+        public IEnumerator UseSpot_NothingGrewToday_HasNothingToDo()
         {
             // 날 1 의 Farm 자리 4 에는 아무것도 나지 않았다.
             yield return LoadWild(true, FarmRegionId, _besideSpotFour, SeededDay, SeededMinute, null);
@@ -186,14 +163,13 @@ namespace CatGames.CatVillage.Tests
             Assert.IsFalse(Forage.CanPickAt(_spotFour), "아무것도 나지 않은 자리를 주울 수 있다고 답했다");
             Assert.IsNull(Forage.GetItemAt(_spotFour));
 
-            Assert.IsTrue(TapCell(_spotFour), "빈 자리의 탭은 평소의 이동으로 받아들여진다");
-            Assert.IsTrue(Mover.IsMoving, "빈 자리로 걷지 않는다");
+            Assert.IsFalse(UseCell(_spotFour), "빈 자리에 할 일이 있다");
 
             AssertNothingForaged();
         }
 
         [UnityTest]
-        public IEnumerator TapSpot_BagFull_ShowsBagFullAndKeepsSpot()
+        public IEnumerator UseSpot_BagFull_ShowsBagFullAndKeepsSpot()
         {
             // 시작 물품 네 칸 뒤가 전부 낚싯대라 빈 칸이 없다.
             string bag = PlayModeTestHelpers.FullBagJson(
@@ -207,7 +183,7 @@ namespace CatGames.CatVillage.Tests
             Assert.IsFalse(Notice.IsVisible, "전제: 안내가 떠 있지 않다");
 
             // 결과와 무관하게 탭은 받아들여진 것이다.
-            Assert.IsTrue(TapCell(_spotZero), "가득 찬 가방으로 한 자리의 탭이 받아들여지지 않았다");
+            Assert.IsTrue(UseCell(_spotZero), "가득 찬 가방으로 한 자리의 동작이 받아들여지지 않았다");
 
             Assert.IsTrue(SpotRenderer(FirstSpot).gameObject.activeInHierarchy, "줍지 못했는데 그림이 꺼졌다");
             Assert.IsTrue(Forage.CanPickAt(_spotZero), "줍지 못했는데 자리가 주운 것으로 적혔다");
@@ -219,12 +195,12 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator TapSpot_HoeSelected_StillPicks()
+        public IEnumerator UseSpot_HoeSelected_StillPicks()
         {
             yield return LoadBesideSpotZero();
             SelectItem(HoeItemId);
 
-            Assert.IsTrue(TapCell(_spotZero), "호미를 든 채 한 자리의 탭이 받아들여지지 않았다");
+            Assert.IsTrue(UseCell(_spotZero), "호미를 든 채 한 자리의 동작이 받아들여지지 않았다");
 
             // 줍기는 무엇을 들었든 한다.
             Assert.AreEqual(1, Bag.CountOf(PlayModeTestHelpers.DandelionItemId), "호미를 들었다고 줍지 않았다");
@@ -234,16 +210,15 @@ namespace CatGames.CatVillage.Tests
 
         // [8배속]
         [UnityTest]
-        public IEnumerator RequestMoveTo_AcrossSpot_DoesNotPick()
+        public IEnumerator WalkAcrossSpot_DoesNotPick()
         {
             yield return LoadWild(false, VillageRegionId, _besideSpotZero, SeededDay, SeededMinute, null);
             Time.timeScale = FastTimeScale;
             Assert.AreEqual(_besideSpotZero, PlayerCell, "전제: 고양이가 자리 옆에 있다");
 
-            // 탭이 아니라 그냥 걷기다. 자리는 걸을 수 있는 풀밭이라 그 칸 위에 선다.
-            Assert.IsTrue(Player.RequestMoveTo(World.CurrentRegion.CellToWorld(_spotZero)), "자리의 칸으로 걷지 못했다");
-            yield return PlayModeTestHelpers.WaitUntil(
-                () => PlayerCell == _spotZero && !Mover.IsMoving, "자리의 칸에 도착함");
+            // 스틱으로 그냥 걷는다 (M10d S4b: 탭 길의 RequestMoveTo 대신). 자리는 걸을 수 있는 풀밭이라 그 칸 위에 선다.
+            yield return WalkToCell(_spotZero);
+            Assert.AreEqual(_spotZero, PlayerCell, "자리의 칸에 닿지 못했다");
 
             // 밟고 지나가도 줍지 않는다.
             AssertNothingForaged();
@@ -256,7 +231,7 @@ namespace CatGames.CatVillage.Tests
         {
             // 자리 2 는 날 1 에 Clover, 날 2 에 Dandelion 이 난다 (자리 0 은 날 2 에 나지 않아 "한 번 주우면 영영 주운 것"을 가리지 못한다).
             yield return LoadWild(true, VillageRegionId, _pathAboveSpotTwo, SeededDay, SeededMinute, null);
-            Assert.IsTrue(TapCell(_spotTwo), "자리 2 의 탭이 받아들여지지 않았다");
+            Assert.IsTrue(UseCell(_spotTwo), "자리 2 의 동작이 받아들여지지 않았다");
             Assert.AreEqual(1, Bag.CountOf(PlayModeTestHelpers.CloverItemId), "전제: 날 1 의 Clover 를 주웠다");
             Assert.IsFalse(SpotRenderer(ThirdSpot).gameObject.activeInHierarchy, "주웠는데 그림이 켜져 있다");
 
@@ -278,7 +253,7 @@ namespace CatGames.CatVillage.Tests
         public IEnumerator SetTime_OtherDay_RepaintsWithoutSleeping()
         {
             yield return LoadBesideSpotZero();
-            Assert.IsTrue(TapCell(_spotZero));
+            Assert.IsTrue(UseCell(_spotZero));
             Assert.IsFalse(SpotRenderer(FirstSpot).gameObject.activeInHierarchy, "전제: 날 1 에 자리 0 을 주웠다");
 
             Cycle.SetTime(ThirdDay, SeededMinute);
@@ -343,7 +318,7 @@ namespace CatGames.CatVillage.Tests
                 true, VillageRegionId, _besideSpotZero, SeededDay, SeededMinute, null,
                 FishingSectionId, PlayModeTestHelpers.FishingJson(SeededDay, CaughtBefore));
             Assert.AreEqual(CaughtBefore, Fishing.CaughtToday, "전제: 오늘 잡은 수가 심겼다");
-            Assert.IsTrue(TapCell(_spotZero));
+            Assert.IsTrue(UseCell(_spotZero));
             Assert.IsTrue(Forage.PickAt(_spotOne), "자리 1 을 줍지 못했다");
             Assert.AreEqual(2, Forage.ForagedToday, "전제: 두 자리를 주웠다");
 
@@ -389,7 +364,7 @@ namespace CatGames.CatVillage.Tests
         {
             yield return LoadBesideSpotZero();
             Assert.IsTrue(IsResidentVisible(NabiId), "전제: Nabi 가 Village 에 나와 있다");
-            Assert.IsTrue(TapCell(_spotZero));
+            Assert.IsTrue(UseCell(_spotZero));
             Assert.IsTrue(Forage.PickAt(_spotOne), "자리 1 을 줍지 못했다");
             Assert.AreEqual(2, Bag.CountOf(PlayModeTestHelpers.DandelionItemId), "전제: Dandelion 을 둘 주웠다");
 
@@ -412,17 +387,17 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator TapSpot_WhileFishing_ReelsInInsteadOfPicking()
+        public IEnumerator UseSpot_WhileFishing_ReelsInInsteadOfPicking()
         {
             yield return LoadWild(
                 true, FarmRegionId, _shore, SeededDay, SeededMinute,
                 PlayModeTestHelpers.StarterInventoryJson(PlayModeTestHelpers.RodSlot));
             Assert.IsTrue(Forage.CanPickAt(_spotSix), "전제: 자리 6 에 주울 것이 있다");
-            Assert.IsTrue(TapCell(_waterEdge), "전제: 드리웠다");
+            Assert.IsTrue(UseCell(_waterEdge), "전제: 드리웠다");
             Assert.AreEqual(FishingPhase.Waiting, Fishing.Phase, "전제: 기다리는 중이다");
 
             // 낚시 중의 탭은 어디를 누르든 당기기다.
-            Assert.IsTrue(TapCell(_spotSix), "낚시 중의 탭이 받아들여지지 않았다");
+            Assert.IsTrue(UseCell(_spotSix), "낚시 중의 동작이 받아들여지지 않았다");
 
             Assert.AreEqual(FishingPhase.Idle, Fishing.Phase, "낚시 중에 자리를 탭했는데 줄이 그대로다");
             AssertNothingForaged();
@@ -458,22 +433,6 @@ namespace CatGames.CatVillage.Tests
             // 재는 호출이 실제로 두 갈래(자리인 칸, 아닌 칸)를 탔다.
             Assert.IsTrue(Forage.CanPickAt(_spotZero), "자리인 칸");
             Assert.IsFalse(Forage.CanPickAt(_besideSpotZero), "자리가 아닌 칸");
-        }
-
-        [UnityTest]
-        public IEnumerator TapSpot_TwoCellsAway_WalksInsteadOfPickingFromThere()
-        {
-            // 자리 0 에서 정확히 2칸: 낚싯대가 닿는 거리 안이지만 줍기가 닿는 거리 밖이다.
-            yield return LoadWild(true, VillageRegionId, _twoFromSpotZero, SeededDay, SeededMinute, null);
-            Assert.AreEqual(_twoFromSpotZero, PlayerCell, "전제: 고양이가 자리에서 2칸 떨어져 있다");
-
-            Assert.IsTrue(TapCell(_spotZero), "2칸 떨어진 자리의 탭이 받아들여지지 않았다");
-
-            // [정지] 라 걷기가 나아가지 않는다. 그 호출 안에서 주워졌으면 닿는 거리가 틀린 것이다.
-            AssertNothingForaged();
-            Assert.IsTrue(SpotRenderer(FirstSpot).gameObject.activeInHierarchy, "닿지 않는 자리의 그림이 꺼졌다");
-            Assert.IsTrue(Mover.IsMoving, "닿지 않는 자리를 탭했는데 걷지 않는다");
-            Assert.AreEqual(_twoFromSpotZero, PlayerCell);
         }
 
         // [정지] Village 의 자리 0 옆에 섰다 (날 1, 분 600, 진짜 시작 가방).

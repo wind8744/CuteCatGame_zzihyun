@@ -140,7 +140,7 @@ namespace CatGames.CatVillage.Tests
         // Village 의 풀밭. Start 에서 걸어갈 수 있다.
         private readonly Vector2Int _walkableGrass = new Vector2Int(7, 5);
 
-        // STALL: Village 의 가게 좌판. 막힌 칸이다. SS: 그 오른쪽 옆의 풀밭. Start 에서 좌판을 탭하면 서는 칸이다.
+        // STALL: Village 의 가게 좌판. 막힌 칸이다. SS: 그 오른쪽 옆의 풀밭. 좌판을 옆에서 보고 쓰는 칸이다.
         private readonly Vector2Int _stall = new Vector2Int(5, 13);
         private readonly Vector2Int _besideStall = new Vector2Int(6, 13);
 
@@ -181,8 +181,7 @@ namespace CatGames.CatVillage.Tests
             Cycle.Advance(LongAdvanceSeconds);
             AssertClock(FirstDay, WakeMinute);
 
-            Assert.IsFalse(
-                Player.RequestMoveTo(World.CurrentRegion.CellToWorld(_walkableGrass)), "입력이 잠겨 있는데 이동이 받아들여졌다");
+            AssertInputLocked("가게 창이 떴는데 입력이 잠기지 않았다");
 
             yield return CloseShop();
         }
@@ -454,8 +453,7 @@ namespace CatGames.CatVillage.Tests
             Time.timeScale = FastTimeScale;
             RegionPortal portal = World.CurrentRegion.GetComponentInChildren<RegionPortal>();
             Assert.IsTrue(portal != null, "시작 지역에 포털이 없다");
-            Assert.IsTrue(Player.RequestMoveTo(portal.transform.position), "포털까지 가는 길을 찾지 못했다");
-            yield return PlayModeTestHelpers.WaitUntil(() => World.IsTransitioning, "지역 전환 시작");
+            yield return WalkToCell(World.CurrentRegion.WorldToCell(portal.transform.position), false);
 
             // 전환 중임을 확인한 그 프레임에 요청을 낸다.
             Assert.IsTrue(World.IsTransitioning, "전제: 아직 지역 전환 중이다");
@@ -511,7 +509,7 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator Shop_Tapped_WalksNextToStallAndOpens()
+        public IEnumerator Shop_Used_Opens()
         {
             yield return LoadGame();
             Time.timeScale = FastTimeScale;
@@ -524,11 +522,11 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(_stall, region.WorldToCell(stall.transform.position), "가게 좌판의 칸");
             Assert.IsFalse(region.WalkGrid.IsWalkable(_stall), "가게 좌판의 칸은 걸을 수 없어야 한다");
 
-            Assert.IsTrue(Player.RequestMoveTo(stall.transform.position), "좌판 옆까지 가는 길을 찾지 못했다");
             Assert.IsFalse(Shop.IsOpen, "좌판에 닿기 전에 가게 창이 떴다");
 
-            // 걷기의 시작이나 끝이 아니라 결과(창이 뜸)로 기다린다.
-            yield return PlayModeTestHelpers.WaitUntil(() => Shop.IsOpen, "좌판 옆까지 걸어가 가게 창이 뜸");
+            StandFacing(_besideStall, _stall - _besideStall);
+            Assert.IsTrue(UseCell(_stall), "좌판을 본 동작이 거절됐다");
+            yield return PlayModeTestHelpers.WaitUntil(() => Shop.IsOpen, "좌판 옆에서 가게 창이 뜸");
 
             // 막힌 칸의 대상은 그 칸에서 가장 가깝고 고양이에게 더 가까운 걸을 수 있는 칸(SS)에서 실행된다.
             Assert.AreEqual(_besideStall, PlayerCell, "좌판 오른쪽 옆의 칸(SS)에 서야 한다");
@@ -595,7 +593,7 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(0, Bag.CountOf(CatnipSeedsItemId), "전제: 가방에 씨앗이 없다");
 
             // 수확해서 상자에 넣는다.
-            Assert.IsTrue(TapCell(_soil), "다 자란 칸의 탭이 거절됐다");
+            Assert.IsTrue(UseCell(_soil), "다 자란 칸의 동작이 거절됐다");
             Assert.AreEqual(LoopShippedCount, Bag.CountOf(CatnipItemId), "전제: 수확물 하나가 가방에 들어왔다");
             RequestShip();
             Assert.AreEqual(LoopShippedCount, Economy.ShippedCount, "수확물이 상자에 들지 않았다");
@@ -625,7 +623,7 @@ namespace CatGames.CatVillage.Tests
             yield return null;
             StandAt(_besideSoil);
             SelectItem(CatnipSeedsItemId);
-            Assert.IsTrue(TapCell(_soil), "갈린 흙에 씨앗을 쓰는 탭이 거절됐다");
+            Assert.IsTrue(UseCell(_soil), "갈린 흙에 씨앗을 쓰는 동작이 거절됐다");
 
             // 수확물을 팔아 산 씨앗이 밭에 심겼다.
             FarmPlot plot = PlotAt(FarmRegionId, _soil);

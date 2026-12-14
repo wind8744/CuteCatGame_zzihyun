@@ -2,6 +2,7 @@
 name: genre-researcher
 description: 마일스톤 설계 전에 같은 장르의 잘 만든 게임들이 그 문제를 어떻게 푸는지 조사해 설계 원리로 정리한다. 특정 게임을 베끼지 않는다.
 model: opus
+effort: high
 tools: Read, Grep, Glob, WebSearch, WebFetch
 ---
 

@@ -28,7 +28,7 @@ namespace CatGames.CatVillage.Tests
     /// 씬보다 먼저 Services 에 올리고, 끝나면 씬의 오브젝트를 전부 파괴해 이전 씬의 구독자와 흐름을 끊는다.
     /// 어떤 테스트도 실제 저장 폴더와 기기의 시계를 읽지 않는다.
     /// </summary>
-    public abstract class SceneTestBase
+    public abstract partial class SceneTestBase
     {
         /// <summary>테스트용 시계의 시작 값 (UTC 유닉스 초).</summary>
         protected const long StartUnixSeconds = 1800000000L;
@@ -37,6 +37,8 @@ namespace CatGames.CatVillage.Tests
         protected const float FastTimeScale = 8f;
 
         protected const string HudCanvasName = "UI_Hud";
+        protected const string StickZoneName = "UI_Stick";
+        protected const string ActionButtonName = "UI_ActionButton";
         protected const string SleepConfirmName = "UI_SleepConfirm";
         protected const string DaySummaryName = "UI_DaySummary";
         protected const string PrimaryButtonName = "PrimaryButton";
@@ -261,7 +263,7 @@ namespace CatGames.CatVillage.Tests
         /// <summary>축제 부스의 칸 (마을의 오른쪽 집 벽).</summary>
         protected readonly Vector2Int BoothCell = new Vector2Int(33, 17);
 
-        /// <summary>부스의 앞 칸. 부스를 탭하면 고양이가 여기에 선다.</summary>
+        /// <summary>부스의 앞 칸. 여기서 위를 보고 동작하면 부스를 쓴다.</summary>
         protected readonly Vector2Int BoothFrontCell = new Vector2Int(33, 16);
 
         // 화면을 가리는 막(ScreenFader)의 CanvasGroup. BindGame 이 찾아 둔다.
@@ -458,6 +460,7 @@ namespace CatGames.CatVillage.Tests
 
             Time.timeScale = 1f;
             RemoveTestDevices();
+            RestoreControlInput();
             yield return PlayModeTestHelpers.DestroySceneObjects();
             if (Directory.Exists(SaveDirectory))
             {
@@ -1234,7 +1237,7 @@ namespace CatGames.CatVillage.Tests
                 isFrozen, day, minute, PlayModeTestHelpers.VillageRegionId, BoothFrontCell, inventoryJson, festivalJson, extraSections);
         }
 
-        /// <summary>축제 부스를 탭한 것과 같다 (부스 옆에 도착한 것과 같다): 버스에 FestivalBoothRequested 를 낸다.</summary>
+        /// <summary>부스 앞에서 동작 버튼을 누른 것과 같다: 버스에 FestivalBoothRequested 를 낸다.</summary>
         protected static void RequestBooth()
         {
             Services.Get<EventBus>().Publish(new FestivalBoothRequested());
@@ -1585,12 +1588,6 @@ namespace CatGames.CatVillage.Tests
             CollectionAssert.AreEqual(snapshot, SnapshotBag(), message);
         }
 
-        /// <summary>고양이가 선 칸을 탭한다 (TapCell(PlayerCell)). 탭이 받아들여졌으면 true.</summary>
-        protected bool TapSelf()
-        {
-            return TapCell(PlayerCell);
-        }
-
         /// <summary>
         /// 평소의 잠: 침대에 도착한 것과 같은 요청(RequestSleep(false))을 내고, 확인 창이 뜨면 "잔다"를 눌러 정산 패널이 열릴 때까지 기다린다.
         /// 강제 취침(SleepToSummary)과 다른 길이다. 고양이를 옮기지 않는다.
@@ -1646,12 +1643,6 @@ namespace CatGames.CatVillage.Tests
             }
 
             Assert.Fail("가방에 아이템이 없다: " + itemId);
-        }
-
-        /// <summary>화면 탭과 같은 경로: Player.RequestTapAt(지금 지역의 칸 중심). 탭이 받아들여졌으면 true.</summary>
-        protected bool TapCell(Vector2Int cell)
-        {
-            return Player.RequestTapAt(World.CurrentRegion.CellToWorld(cell));
         }
 
         /// <summary>그 칸의 밭 기록 (떠 있지 않은 지역도 찾는다). 없으면 실패한다.</summary>

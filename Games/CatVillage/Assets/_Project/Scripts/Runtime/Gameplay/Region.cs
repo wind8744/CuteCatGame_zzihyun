@@ -50,7 +50,7 @@ namespace CatGames.CatVillage.Gameplay
 
         private WalkGrid _walkGrid;
 
-        // 키 큰 그림 층의 렌더러. 탭의 앞뒤를 가릴 때 처음 한 번 찾는다.
+        // 키 큰 그림 층의 렌더러. 그림의 앞뒤를 정할 때 처음 한 번 찾는다.
         private TilemapRenderer _paintedTallRenderer;
         private NoStayCells _noStayCells;
 
@@ -124,6 +124,22 @@ namespace CatGames.CatVillage.Gameplay
             return _grid.GetCellCenterWorld(new Vector3Int(cell.x, cell.y, 0));
         }
 
+        /// <summary>월드 좌표를 격자 좌표로: 칸 (x, y) 가 [x, x+1) × [y, y+1) 인 연속 좌표 (자유 이동의 충돌, GridBody 가 쓴다).</summary>
+        public Vector2 WorldToGrid(Vector3 worldPosition)
+        {
+            Vector3 local = worldPosition - _grid.CellToWorld(Vector3Int.zero);
+            Vector3 size = _grid.cellSize;
+            return new Vector2(local.x / size.x, local.y / size.y);
+        }
+
+        /// <summary>격자 좌표를 월드 좌표로 (WorldToGrid 의 반대). z 는 그대로 쓴다.</summary>
+        public Vector3 GridToWorld(Vector2 gridPosition, float z)
+        {
+            Vector3 origin = _grid.CellToWorld(Vector3Int.zero);
+            Vector3 size = _grid.cellSize;
+            return new Vector3(origin.x + gridPosition.x * size.x, origin.y + gridPosition.y * size.y, z);
+        }
+
         public bool TryGetSpawnPosition(string spawnId, out Vector3 position)
         {
             for (int i = 0; i < _spawnPoints.Length; i++)
@@ -193,47 +209,47 @@ namespace CatGames.CatVillage.Gameplay
             return false;
         }
 
-        /// <summary>
-        /// 탭한 월드 점이 고르는 칸 (M10c R3). 그 점의 칸에 선 대상과 보이는 그림이 그 점을 덮는 대상 가운데 화면에서 가장 앞의 것의 칸이고,
-        /// 걸린 대상이 없으면 그 점의 칸이다. 좌판의 차양이나 주민의 머리처럼 그림이 뒤 칸까지 솟은 곳을 눌러도 그 대상을 고른다.
-        /// 앞뒤는 TapPicker 가 렌더러와 같은 순서로 가린다. 할당이 없다.
-        /// </summary>
-        public Vector2Int PickTapCell(Vector3 worldPosition)
+        /// <summary>그 칸이 덮는 월드 사각형 (축에 맞춤). 동작 버튼의 대상 표시(꺾쇠)가 칸을 감쌀 때 쓴다. 할당이 없다.</summary>
+        public Rect CellArea(Vector2Int cell)
         {
-            Vector2 point = worldPosition;
-            Vector2Int pointCell = WorldToCell(worldPosition);
-            Vector2Int picked = pointCell;
-            bool found = false;
-            bool bestOnCell = false;
-            TapPicture best = default;
+            Vector3 min = _grid.CellToWorld(new Vector3Int(cell.x, cell.y, 0));
+            Vector3 max = _grid.CellToWorld(new Vector3Int(cell.x + 1, cell.y + 1, 0));
+            return WorldArea(min, max);
+        }
 
-            int total = _interactables.Length + _visitors.Count;
-            for (int i = 0; i < total; i++)
+        /// <summary>
+        /// 대상의 보이는 그림이 덮는 월드 사각형 (M10d 대상 표시). 대상이 알려 준 그림, 없으면 키 큰 그림 층의 타일 (M10c R3 의 그림 범위).
+        /// 그림이 없으면(실내의 임시 그림) 대상의 칸이다. 할당이 없다.
+        /// </summary>
+        public Rect TargetArea(Interactable target)
+        {
+            Vector2Int cell = WorldToCell(target.transform.position);
+            TapPicture picture = PictureOf(target, cell);
+            return picture.Area.width > 0f && picture.Area.height > 0f ? picture.Area : CellArea(cell);
+        }
+
+        /// <summary>그 렌더러의 그림(스프라이트 그물)이 덮는 월드 사각형 (애완동물처럼 대상이 아닌 그림). 그림이 없거나 꺼져 있으면 false. 할당이 없다.</summary>
+        public bool TryGetPictureArea(SpriteRenderer renderer, out Rect area)
+        {
+            area = default;
+            if (renderer == null || !renderer.enabled || !TryGetOutline(renderer.sprite, out Vector2 min, out Vector2 max))
             {
-                Interactable target = i < _interactables.Length ? _interactables[i] : _visitors[i - _interactables.Length];
-                if (target == null || !target.gameObject.activeInHierarchy)
-                {
-                    continue;
-                }
-
-                Vector2Int cell = WorldToCell(target.transform.position);
-                bool onCell = cell == pointCell;
-                TapPicture picture = PictureOf(target, cell);
-                if (!TapPicker.IsHit(picture, onCell, point))
-                {
-                    continue;
-                }
-
-                if (!found || TapPicker.IsAhead(picture, onCell, best, bestOnCell))
-                {
-                    found = true;
-                    best = picture;
-                    bestOnCell = onCell;
-                    picked = cell;
-                }
+                return false;
             }
 
-            return picked;
+            if (renderer.flipX)
+            {
+                (min.x, max.x) = (-max.x, -min.x);
+            }
+
+            if (renderer.flipY)
+            {
+                (min.y, max.y) = (-max.y, -min.y);
+            }
+
+            Transform pictureTransform = renderer.transform;
+            area = WorldArea(pictureTransform.TransformPoint(min), pictureTransform.TransformPoint(max));
+            return true;
         }
 
         /// <summary>그 칸을 차지한 상호작용 대상을 찾는다.</summary>
@@ -380,25 +396,14 @@ namespace CatGames.CatVillage.Gameplay
             SpriteRenderer renderer = target.Picture;
             if (renderer != null)
             {
-                if (!renderer.enabled || !TryGetOutline(renderer.sprite, out Vector2 min, out Vector2 max))
+                // flipX/flipY 는 피벗을 축으로 그물을 뒤집는다 (TryGetPictureArea).
+                if (!TryGetPictureArea(renderer, out Rect pictureArea))
                 {
                     return TapPicture.Flat(sortY);
                 }
 
-                // flipX/flipY 는 피벗을 축으로 그물을 뒤집는다.
-                if (renderer.flipX)
-                {
-                    (min.x, max.x) = (-max.x, -min.x);
-                }
-
-                if (renderer.flipY)
-                {
-                    (min.y, max.y) = (-max.y, -min.y);
-                }
-
-                Transform pictureTransform = renderer.transform;
                 return new TapPicture(
-                    WorldArea(pictureTransform.TransformPoint(min), pictureTransform.TransformPoint(max)),
+                    pictureArea,
                     SortingLayer.GetLayerValueFromID(renderer.sortingLayerID),
                     renderer.sortingOrder,
                     sortY);

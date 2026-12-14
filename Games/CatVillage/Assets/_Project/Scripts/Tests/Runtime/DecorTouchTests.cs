@@ -90,74 +90,14 @@ namespace CatGames.CatVillage.Tests
             yield return LoadHomeWith(ChairBag(1));
             SelectItem(PlayModeTestHelpers.ChairItemId);
 
-            yield return PlayModeTestHelpers.TouchAt(
-                _touchscreen, PlayModeTestHelpers.ScreenPointOfCell(World.CurrentRegion, _rightOfCenter));
-            yield return PlayModeTestHelpers.WaitUntil(() => Decor.PieceCount == 1, "손가락으로 누른 빈 바닥에 가구가 놓임");
+            // M10d S4b (C): 오른쪽 칸을 보고, 화면의 동작 버튼을 손가락으로 누른다 (시스템마다 하나, 끝에서 끝까지).
+            Assert.IsTrue(FaceCell(_rightOfCenter), "빈 바닥이 동작 버튼의 대상이 되는 자리가 없다");
+            yield return TouchActionButton();
+            yield return PlayModeTestHelpers.WaitUntil(() => Decor.PieceCount == 1, "화면의 동작 버튼을 손가락으로 눌러 빈 바닥에 가구가 놓임");
 
             AssertPiece(_rightOfCenter, PlayModeTestHelpers.ChairItemId);
             Assert.AreEqual(0, Bag.CountOf(PlayModeTestHelpers.ChairItemId), "놓은 가구가 가방에 남았다");
             Assert.AreEqual(_center, PlayerCell, "닿는 칸인데 걸었다");
-        }
-
-        [UnityTest]
-        public IEnumerator Finger_OnPiece_PicksUp()
-        {
-            yield return LoadHomeWith(
-                PlayModeTestHelpers.StarterBagJson(),
-                PlayModeTestHelpers.PieceJson(PlayModeTestHelpers.ChairItemId, _rightOfCenter.x, _rightOfCenter.y));
-            AssertPiece(_rightOfCenter, PlayModeTestHelpers.ChairItemId);
-
-            yield return PlayModeTestHelpers.TouchAt(
-                _touchscreen, PlayModeTestHelpers.ScreenPointOfCell(World.CurrentRegion, _rightOfCenter));
-            yield return PlayModeTestHelpers.WaitUntil(() => Decor.PieceCount == 0, "손가락으로 누른 가구가 거둬짐");
-
-            AssertNoPiece(_rightOfCenter);
-            Assert.AreEqual(1, Bag.CountOf(PlayModeTestHelpers.ChairItemId), "거둔 가구가 가방에 들지 않았다");
-        }
-
-        [UnityTest]
-        public IEnumerator Finger_OnStallCell_WalksAndOpensFurnitureShop()
-        {
-            yield return LoadWild(false, VillageRegionId, _road, SeededDay, SeededMinute, null);
-            Time.timeScale = FastTimeScale;
-            StandAt(_road);
-            Region region = World.CurrentRegion;
-            Assert.AreEqual(VillageRegionId, region.Id, "전제: 마을에서 시작한다");
-            Assert.IsFalse(FurnitureWindow.IsOpen, "전제: 가구 창이 닫혀 있다");
-
-            // 그 칸의 화면 좌표에 탭을 받는 UI 가 있으면 손가락이 월드에 닿지 않아 창이 뜨지 않는다.
-            yield return PlayModeTestHelpers.TouchAt(_touchscreen, PlayModeTestHelpers.ScreenPointOfCell(region, _stall));
-            yield return PlayModeTestHelpers.WaitUntil(() => FurnitureWindow.IsOpen, "진열대의 칸을 터치해 걸어가 가구 창이 뜸");
-
-            Assert.AreEqual(ShopTitle, FurnitureWindow.TitleText, "진열대에서 연 창의 제목");
-            Assert.IsTrue(Cycle.IsBusy, "가구 창이 떴는데 흐름이 잠기지 않았다");
-            // M10c S2: 창은 탭한 프레임에 뜨고 고양이는 창 뒤에서 걸어온다. 선 뒤에 칸을 본다.
-            yield return PlayModeTestHelpers.WaitUntil(() => !Mover.IsMoving, "창 뒤에서 대상 옆에 도착함");
-            Assert.AreEqual(_besideStall, PlayerCell, "진열대 바로 아래의 칸에 서야 한다");
-
-            // 테스트가 연 창은 버튼으로 닫고 끝낸다.
-            yield return CloseFurniture();
-        }
-
-        [UnityTest]
-        public IEnumerator Finger_OnCraftTableCell_WalksAndOpensCraft()
-        {
-            yield return LoadHome(false, _entry, null);
-            Time.timeScale = FastTimeScale;
-            StandAt(_entry);
-            Region region = World.CurrentRegion;
-            Assert.IsFalse(FurnitureWindow.IsOpen, "전제: 가구 창이 닫혀 있다");
-
-            yield return PlayModeTestHelpers.TouchAt(_touchscreen, PlayModeTestHelpers.ScreenPointOfCell(region, _craftTable));
-            yield return PlayModeTestHelpers.WaitUntil(() => FurnitureWindow.IsOpen, "작업대의 칸을 터치해 걸어가 가구 창이 뜸");
-
-            Assert.AreEqual(CraftTitle, FurnitureWindow.TitleText, "작업대에서 연 창의 제목");
-            Assert.IsTrue(Cycle.IsBusy, "가구 창이 떴는데 흐름이 잠기지 않았다");
-            // M10c S2: 창은 탭한 프레임에 뜨고 고양이는 창 뒤에서 걸어온다. 선 뒤에 칸을 본다.
-            yield return PlayModeTestHelpers.WaitUntil(() => !Mover.IsMoving, "창 뒤에서 대상 옆에 도착함");
-            Assert.AreEqual(_tableFront, PlayerCell, "작업대 바로 아래의 칸에 서야 한다");
-
-            yield return CloseFurniture();
         }
 
         [UnityTest]
@@ -209,29 +149,6 @@ namespace CatGames.CatVillage.Tests
             yield return PlayModeTestHelpers.TouchAt(_touchscreen, slotPoint);
             yield return PlayModeTestHelpers.WaitUntil(
                 () => Bag.SelectedIndex == FirstHotbarSlot, "창을 닫은 뒤 같은 좌표의 터치가 핫바의 첫 칸을 고름");
-        }
-
-        [UnityTest]
-        public IEnumerator TwoFingers_InOneFrameOnTwoOpenCells_PlaceBoth()
-        {
-            yield return LoadHomeWith(ChairBag(2));
-            SelectItem(PlayModeTestHelpers.ChairItemId);
-            Vector2 rightPoint = PlayModeTestHelpers.ScreenPointOfCell(World.CurrentRegion, _rightOfCenter);
-            Vector2 leftPoint = PlayModeTestHelpers.ScreenPointOfCell(World.CurrentRegion, _leftOfCenter);
-
-            // 두 손가락이 같은 프레임에 닿고, 그 뒤에 둘 다 뗀다. 한 프레임의 탭은 닿은 순서대로 전부 처리한다.
-            PlayModeTestHelpers.QueueTouch(_touchscreen, FirstFingerId, TouchPhase.Began, rightPoint);
-            PlayModeTestHelpers.QueueTouch(_touchscreen, SecondFingerId, TouchPhase.Began, leftPoint);
-            yield return null;
-            yield return null;
-            PlayModeTestHelpers.QueueTouch(_touchscreen, FirstFingerId, TouchPhase.Ended, rightPoint);
-            PlayModeTestHelpers.QueueTouch(_touchscreen, SecondFingerId, TouchPhase.Ended, leftPoint);
-            yield return PlayModeTestHelpers.WaitUntil(() => Decor.PieceCount == 2, "한 프레임의 두 손가락이 둘 다 놓음");
-
-            AssertPiece(_rightOfCenter, PlayModeTestHelpers.ChairItemId);
-            AssertPiece(_leftOfCenter, PlayModeTestHelpers.ChairItemId);
-            Assert.AreEqual(0, Bag.CountOf(PlayModeTestHelpers.ChairItemId), "놓은 가구가 가방에 남았다");
-            Assert.AreEqual(_center, PlayerCell, "닿는 칸인데 걸었다");
         }
 
         // 집의 가운데에서 시작한다. 시간은 흐른다 (입력은 프레임마다 처리된다). 조각은 처음 단계의 "decor" 섹션으로 심는다.

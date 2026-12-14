@@ -9,7 +9,7 @@ namespace CatGames.CatVillage.Editor.Tests
     /// <summary>
     /// 요리가 지키는 경계를 소스 글자로 확인한다: 가방은 빼고 넣을 뿐 요리의 뜻을 모른다.
     /// 요리 창은 DayCycle 의 흐름이고 잠그는 곳은 여전히 하나다. 요리의 스크립트에는 프레임마다 도는 메시지가 없다.
-    /// 저장하는 것은 정수 하나고, 탭의 길은 먹기의 주인만 알고, 걷기는 왜 빨라지는지 모른다.
+    /// 저장하는 것은 정수 하나고, 동작의 길은 먹기의 주인만 알고, 걷기는 왜 빨라지는지 모른다.
     /// 주석에 적은 것도 센다 (주석과 코드를 가르지 않아야 검사가 단순하다). 경로는 Application.dataPath 에서만 얻는다.
     /// </summary>
     public sealed class CookingModelRulesTests

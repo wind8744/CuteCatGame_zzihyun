@@ -16,13 +16,11 @@ MonoBehaviour:
   _bagSlotCount: 12
   _noticeSeconds: 1.5
   _maxCoins: 999999
-  _holdWalkSeconds: 0.35
-  _holdWalkSlop: 0.04
-  _farmDragMaxCells: 24
   _farmTaskSeconds: 0.2
   _cellWaitSeconds: 0.6
   _windowTapGuardSeconds: 0.25
   _farmCameraRange: 3
+  _farmCameraBlend: 1.5
   _cameraTopInset: 0.12
   _cameraBottomInset: 0.04
   _gainShowSeconds: 1.2

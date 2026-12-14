@@ -167,16 +167,16 @@ namespace CatGames.CatVillage.Tests
             StandAt(_leftOfMochi);
             Time.timeScale = FastTimeScale;
 
-            Assert.IsTrue(TapCell(_rightOfMochi), "주민 너머의 칸으로 가는 탭이 받아들여지지 않았다");
             bool passed = false;
-            yield return PlayModeTestHelpers.WaitUntil(
-                () =>
+            yield return WalkToCell(
+                _rightOfMochi,
+                until: () =>
                 {
                     passed |= PlayerCell == _mochiMorning;
                     Assert.AreEqual(_mochiMorning, ResidentCell(MochiId), "지나가기만 하는 고양이에게 Mochi 가 비켰다");
-                    return !Mover.IsMoving && PlayerCell == _rightOfMochi;
-                },
-                "고양이가 Mochi 의 칸을 지나 건너편에 도착함");
+                    return false;
+                });
+            Assert.AreEqual(_rightOfMochi, PlayerCell, "고양이가 Mochi 의 칸을 지나 건너편에 도착하지 않았다");
             Assert.IsTrue(passed, "고양이가 Mochi 의 칸을 지나지 않았다");
         }
 
@@ -214,9 +214,8 @@ namespace CatGames.CatVillage.Tests
             Assert.IsTrue(World.CurrentRegion.WalkGrid.IsWalkable(right), "전제: Mochi 너머의 칸을 걸을 수 있다");
 
             Time.timeScale = FastTimeScale;
-            Assert.IsTrue(TapCell(right), "탭이 받아들여지지 않았다");
-            yield return PlayModeTestHelpers.WaitUntil(
-                () => !Mover.IsMoving && PlayerCell == right, "고양이가 Mochi 너머에 도착함");
+            yield return WalkToCell(right);
+            Assert.AreEqual(right, PlayerCell, "고양이가 Mochi 너머에 도착하지 않았다");
             yield return WaitGameSeconds(SettleSeconds);
 
             Assert.IsTrue(Pets.TryGetCell(PlayModeTestHelpers.SparrowPetId, out Vector2Int rest), "참새가 놓여 있지 않다");
@@ -237,7 +236,7 @@ namespace CatGames.CatVillage.Tests
             Assert.IsTrue(region.NoStayCells.Contains(doorSide), "전제: 포털 옆 칸은 머물기 금지다");
 
             // 포털 옆에서 한 칸 걸어 금지 칸 밖에 선다. 쉴 칸(떠난 칸)은 포털 옆이다.
-            // 참새가 선 칸은 탭하면 참새의 탭이라 그 칸이 아닌 곳으로 간다.
+            // 참새가 선 칸을 보면 동작은 참새의 것이다.
             Assert.IsTrue(Pets.TryGetCell(PlayModeTestHelpers.SparrowPetId, out Vector2Int placed), "참새가 놓여 있지 않다");
             Vector2Int outside = doorSide;
             for (int dy = -NeighborDistance; dy <= NeighborDistance; dy++)
@@ -253,9 +252,8 @@ namespace CatGames.CatVillage.Tests
             Assert.AreNotEqual(doorSide, outside, "전제: 포털 옆의 이웃에 머물 수 있는 빈 칸이 있다");
 
             Time.timeScale = FastTimeScale;
-            Assert.IsTrue(TapCell(outside), "탭이 받아들여지지 않았다");
-            yield return PlayModeTestHelpers.WaitUntil(
-                () => !Mover.IsMoving && PlayerCell == outside, "고양이가 포털에서 한 칸 걸어 섬");
+            yield return WalkToCell(outside);
+            Assert.AreEqual(outside, PlayerCell, "고양이가 포털에서 한 칸 걸어 서지 않았다");
             yield return WaitGameSeconds(SettleSeconds);
 
             Assert.IsTrue(Pets.TryGetCell(PlayModeTestHelpers.SparrowPetId, out Vector2Int rest), "참새가 놓여 있지 않다");

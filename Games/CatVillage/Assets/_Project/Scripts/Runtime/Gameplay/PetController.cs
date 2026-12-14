@@ -10,7 +10,7 @@ using CatGames.Core.Save;
 namespace CatGames.CatVillage.Gameplay
 {
     /// <summary>
-    /// 세이브 섹션 "pets" 의 주인. 야생에 나타난 것, 집에 있는 친구, 함께 다니는 하나의 자리와 표시를 정하고, 먹이와 고르기의 탭을 받는다.
+    /// 세이브 섹션 "pets" 의 주인. 야생에 나타난 것, 집에 있는 친구, 함께 다니는 하나의 자리와 표시를 정하고, 먹이와 고르기의 동작을 받는다.
     /// 위치는 저장하지 않는다. 걸을 수 있는 칸 판정을 바꾸지 않는다. 칸 예약(WorldController.Occupancy)에 자리를 적어 주민의 걸음이 피하게 하고,
     /// 고양이가 자리에 서면 비켜 선다. 머물기 금지 칸(Region.NoStayCells)에는 쉬거나 앉지 않는다.
     /// </summary>
@@ -25,7 +25,7 @@ namespace CatGames.CatVillage.Gameplay
         // 아직 날짜를 듣지 못했다.
         private const int NoDay = 0;
 
-        // 아직 탭으로 먹이를 주거나 함께 다니는 것을 바꾼 적이 없다.
+        // 아직 동작으로 먹이를 주거나 함께 다니는 것을 바꾼 적이 없다.
         private const int NoFrame = -1;
 
         // 집의 친구가 전부 앉아 있다 (자리를 못 찾아 숨은 것이 없다).
@@ -59,8 +59,8 @@ namespace CatGames.CatVillage.Gameplay
         // 마지막으로 들은 날짜. 아직 못 들었으면 NoDay.
         private int _day = NoDay;
 
-        // 탭으로 먹이를 줬거나 함께 다니는 것을 바꾼 마지막 프레임. 같은 프레임의 먹이 없는 탭을 받지 않는다
-        // (두 손가락이 고르고 곧바로 떼어 놓거나, 마지막 먹이를 준 뒤 빈손의 탭으로 넘어가지 않게).
+        // 동작으로 먹이를 줬거나 함께 다니는 것을 바꾼 마지막 프레임. 같은 프레임의 먹이 없는 동작을 받지 않는다
+        // (마지막 먹이를 준 뒤 빈손의 동작으로 넘어가지 않게. 탭 길(M10c)에서는 두 손가락이 한 프레임에 닿았다. 동작 버튼은 프레임에 한 번이라 지금은 방어다).
         private int _chooseFrame = NoFrame;
 
         // 집의 친구가 앉을 칸을 못 찾았을 때의 조각의 수. 그 수가 달라졌을 때만 다시 앉혀 본다 (자리가 없는 동안 프레임마다 격자를 돌지 않는다).
@@ -235,7 +235,7 @@ namespace CatGames.CatVillage.Gameplay
         }
 
         /// <summary>
-        /// 지금 지역의 그 칸에 애완동물의 탭이 있으면 true: 그 칸에 애완동물이 서 있고, 그 칸이 포털이 아니고, 다른 대상(주민)이 없다.
+        /// 지금 지역의 그 칸에 애완동물의 동작이 있으면 true: 그 칸에 애완동물이 서 있고, 그 칸이 포털이 아니고, 다른 대상(주민)이 없다.
         /// 아무것도 바꾸지 않고 할당이 없다.
         /// </summary>
         public bool CanUseAt(Vector2Int cell)
@@ -246,6 +246,42 @@ namespace CatGames.CatVillage.Gameplay
                 && FindPetAt(region, cell, PetRoster.NoPet) >= 0
                 && !region.TryGetPortalAt(cell, out _)
                 && !region.TryGetInteractableAt(cell, out _);
+        }
+
+        /// <summary>
+        /// 그 칸에서 동작을 받을 애완동물(CanUseAt 이 고르는 것)이 함께 다니는 것이면 true. 동반은 늘 고양이 곁에 있으므로
+        /// 동작 버튼은 그것을 이웃 물러서기로 고르지 않는다 (요리·수확물을 든 채 곁의 동반에 손이 가지 않게, M10d R1). 할당이 없다.
+        /// </summary>
+        public bool IsCompanionAt(Vector2Int cell)
+        {
+            Region region = _world.CurrentRegion;
+            if (region == null || _world.IsTransitioning)
+            {
+                return false;
+            }
+
+            int index = FindPetAt(region, cell, PetRoster.NoPet);
+            return index >= 0 && _roles[index] == Role.Companion;
+        }
+
+        /// <summary>지금 지역의 그 칸에 선 애완동물의 그림 (동작 버튼의 대상 표시). 없으면 false. 할당이 없다.</summary>
+        public bool TryGetPictureAt(Vector2Int cell, out SpriteRenderer picture)
+        {
+            picture = null;
+            Region region = _world.CurrentRegion;
+            if (region == null || _world.IsTransitioning)
+            {
+                return false;
+            }
+
+            int index = FindPetAt(region, cell, PetRoster.NoPet);
+            if (index < 0)
+            {
+                return false;
+            }
+
+            picture = _pets[index].Picture;
+            return true;
         }
 
         /// <summary>
@@ -267,7 +303,7 @@ namespace CatGames.CatVillage.Gameplay
             ItemDefinition held = _inventory.SelectedItem;
             if (held != null && held.Kind == ItemKind.Produce)
             {
-                // 수확물을 골랐으면 언제나 먹이의 탭이다. 먹지 않는 것과 오늘 이미 먹인 것은 줄지 않는다.
+                // 수확물을 골랐으면 언제나 먹이 주기다. 먹지 않는 것과 오늘 이미 먹인 것은 줄지 않는다.
                 if (!definition.Eats(held.Id))
                 {
                     Publish(PetNoticeKind.NotFood, 0, 0);
@@ -289,7 +325,7 @@ namespace CatGames.CatVillage.Gameplay
 
                 PetFeedResult result = _roster.Feed(index, _day, _settings.GetFeedBond(isFavorite));
 
-                // 마지막 하나를 줬으면 고른 칸이 비어, 같은 프레임의 둘째 손가락이 먹이 없는 탭이 된다. 그 탭을 받지 않는다.
+                // 마지막 하나를 줬으면 고른 칸이 비어, 같은 프레임의 다음 동작이 먹이 없는 동작이 된다. 그것을 받지 않는다.
                 _chooseFrame = Time.frameCount;
 
                 // 함께 다니는 것이 없을 때의 새 친구는 그 자리에서 따라온다.
@@ -316,7 +352,7 @@ namespace CatGames.CatVillage.Gameplay
                 return true;
             }
 
-            // 먹이를 고르지 않았다 (빈손, 도구, 씨앗, 가구). 먹이를 줬거나 함께 다니는 것을 바꾼 프레임의 먹이 없는 탭은 받지 않는다:
+            // 먹이를 고르지 않았다 (빈손, 도구, 씨앗, 가구). 먹이를 줬거나 함께 다니는 것을 바꾼 프레임의 먹이 없는 동작은 받지 않는다:
             // 아무것도 바꾸지 않고 안내도 덮지 않는다.
             if (Time.frameCount == _chooseFrame)
             {
@@ -395,7 +431,9 @@ namespace CatGames.CatVillage.Gameplay
             }
 
             // 고양이가 차지하려는 칸: 서 있으면 선 칸, 걸으면 갈 칸. Wild·Home 은 그 칸을 비켜 선다.
+            // 차지했는지는 칸 예약의 플레이어 자리로 본다 (CellTraffic 의 규칙: 조종하는 동안과 멈춘 직후는 지나가는 것이라 비키지 않는다, M10d R1).
             Vector2Int playerCell = region.WorldToCell(_player.transform.position);
+            bool hasPlayerClaim = _world.Occupancy.TryGetCells(_world.PlayerOccupant, out _, out _);
             Vector2Int playerClaim = _player.TryGetDestination(out Vector3 destination)
                 ? region.WorldToCell(destination)
                 : playerCell;
@@ -403,7 +441,7 @@ namespace CatGames.CatVillage.Gameplay
             {
                 if (_roles[i] == Role.Wild || _roles[i] == Role.Home)
                 {
-                    AdvanceStanding(region, i, playerCell, playerClaim, seconds);
+                    AdvanceStanding(region, i, playerCell, hasPlayerClaim, playerClaim, seconds);
                 }
             }
 
@@ -765,11 +803,13 @@ namespace CatGames.CatVillage.Gameplay
 
         // Wild·Home 하나: 고양이가 그 칸에 서 있거나 그 칸으로 가면 (지나가기만 하면 그대로) 빈 이웃 칸으로 비키고, 고양이가 떠났고 제자리가 비었으면 돌아온다.
         // 서는 칸으로 함께 다니는 것의 걸음으로 옮긴다.
-        private void AdvanceStanding(Region region, int index, Vector2Int playerCell, Vector2Int playerClaim, float seconds)
+        // hasPlayerClaim 이 거짓이면(고양이가 걷는 중이거나 막 멈췄다) 비키지 않는다. 제자리로 돌아갈 때는 고양이가 선 칸을 피한다.
+        private void AdvanceStanding(
+            Region region, int index, Vector2Int playerCell, bool hasPlayerClaim, Vector2Int playerClaim, float seconds)
         {
             Vector2Int stand = _standCells[index];
             Vector2Int home = _cells[index];
-            if (stand == playerClaim)
+            if (hasPlayerClaim && stand == playerClaim)
             {
                 bool isHome = _roles[index] == Role.Home;
                 for (int n = 0; n < FollowTrail.NeighborCount; n++)

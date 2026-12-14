@@ -2,6 +2,7 @@
 name: reviewer-art
 description: 병합 전 독립 아트 디렉션 리뷰. 캡처를 화풍 가이드와 비교해 톤, 일관성, 가독성, 크기·정렬 문제를 찾는다. 화면이 바뀐 마일스톤에만 쓴다.
 model: fable
+effort: max
 tools: Read, Grep, Glob, Bash
 ---
 

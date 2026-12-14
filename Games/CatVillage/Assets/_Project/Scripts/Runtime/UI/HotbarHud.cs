@@ -14,8 +14,8 @@ using TouchPhase = UnityEngine.InputSystem.TouchPhase;
 namespace CatGames.CatVillage.UI
 {
     /// <summary>
-    /// 화면 오른쪽 아래의 접는 핫바 (M10c S5). 접혀 있으면 지금 든 것 한 칸(Toggle)만 보이고, 누르면 그 위에 6 × 2 칸의 판(Panel)이 펼쳐진다.
-    /// 칸을 고르거나 핫바 밖을 누르면 접힌다. 바깥 누름은 막지 않으므로 월드의 탭으로도 그대로 처리된다. 언제나 접힌 채 시작한다 (저장하지 않는다).
+    /// 화면 오른쪽 아래의 접는 핫바 (M10c S5). 접혀 있으면 지금 든 것 한 칸(Toggle)만 보이고, 누르면 조작 뭉치 위에 4 × 3 칸의 판(Panel)이 펼쳐진다 (M10d R2, 오른손 엄지가 닿게).
+    /// 칸을 고르거나 핫바 밖을 누르면 접힌다. 바깥 누름은 막지 않으므로 그 자리의 UI(조이스틱 구역, 동작 버튼)도 그대로 받는다. 조이스틱을 밀거나 동작을 눌러도 접힌다. 언제나 접힌 채 시작한다 (저장하지 않는다).
     /// 칸이 눌리면 HotbarSlotTapped 를 낸다. 가방의 값은 버스 이벤트로만 받는다 (가방을 직접 알지 못한다). 수량 글자는 값이 바뀔 때만 다시 만든다.
     /// 고른 것이 없으면 접힌 칸에 가방 그림과 "찬 칸/칸 수" 를 보인다. 가방에 무엇이 들면(ItemAdded) 접힌 칸 위에 그 그림과 "+N" 을 잠깐 띄우고 칸을 한 번 튀게 한다 (M10c R2).
     /// 같은 것이 떠 있는 동안 또 들면 수를 더한다. 펼친 동안은 띄우지 않는다. 표시와 튐은 미리 만든 오브젝트를 다시 쓰고 Update 는 할당하지 않는다.
@@ -44,6 +44,9 @@ namespace CatGames.CatVillage.UI
 
         [SerializeField] private ItemCatalog _catalog;
         [SerializeField] private InputActionReference _pressAction;
+        [Tooltip("Walking (Move) and the action button (Act). Starting either folds the open panel, so the keyboard and gamepad fold it too.")]
+        [SerializeField] private InputActionReference _moveAction;
+        [SerializeField] private InputActionReference _actAction;
         [SerializeField] private Button _toggleButton;
         [SerializeField] private RectTransform _panel;
         [SerializeField] private RectTransform _chevron;
@@ -84,10 +87,15 @@ namespace CatGames.CatVillage.UI
 
         // 핫바를 보는 누름 액션. 플레이어의 액션과 같은 바인딩의 사본이라 서로의 켜고 끄기에 끼어들지 않는다.
         private InputAction _press;
+        private InputAction _move;
+        private InputAction _act;
         private ButtonControl[] _insidePresses;
 
         /// <summary>핫바의 칸 수.</summary>
         public int SlotCount => _slotButtons.Length;
+
+        /// <summary>고른 칸의 번호. 고른 것이 없으면 -1.</summary>
+        public int SelectedIndex => _selectedIndex;
 
         /// <summary>칸의 판이 펼쳐져 있으면 true.</summary>
         public bool IsExpanded { get; private set; }
@@ -118,6 +126,8 @@ namespace CatGames.CatVillage.UI
             _bus = Services.Get<EventBus>();
             _toggleRect = (RectTransform)_toggleButton.transform;
             _press = _pressAction.action.Clone();
+            _move = _moveAction.action.Clone();
+            _act = _actAction.action.Clone();
             _insidePresses = new ButtonControl[MaxInsidePresses];
 
             int slotCount = _slotButtons.Length;
@@ -148,6 +158,10 @@ namespace CatGames.CatVillage.UI
             _toggleButton.onClick.AddListener(OnToggleClicked);
             _press.performed += OnPressPerformed;
             _press.Enable();
+            _move.started += OnControlStarted;
+            _move.Enable();
+            _act.started += OnControlStarted;
+            _act.Enable();
             _bus.Subscribe<HotbarSlotChanged>(OnHotbarSlotChanged);
             _bus.Subscribe<HotbarSelectionChanged>(OnHotbarSelectionChanged);
             _bus.Subscribe<ItemAdded>(OnItemAdded);
@@ -163,6 +177,10 @@ namespace CatGames.CatVillage.UI
             _toggleButton.onClick.RemoveListener(OnToggleClicked);
             _press.performed -= OnPressPerformed;
             _press.Disable();
+            _move.started -= OnControlStarted;
+            _move.Disable();
+            _act.started -= OnControlStarted;
+            _act.Disable();
             _bus.Unsubscribe<HotbarSlotChanged>(OnHotbarSlotChanged);
             _bus.Unsubscribe<HotbarSelectionChanged>(OnHotbarSelectionChanged);
             _bus.Unsubscribe<ItemAdded>(OnItemAdded);
@@ -199,6 +217,8 @@ namespace CatGames.CatVillage.UI
         private void OnDestroy()
         {
             _press?.Dispose();
+            _move?.Dispose();
+            _act?.Dispose();
         }
 
         /// <summary>칸의 판을 펼친다. 손가락으로는 Toggle 을 누른 것과 같다.</summary>
@@ -211,6 +231,23 @@ namespace CatGames.CatVillage.UI
         public void Collapse()
         {
             SetExpanded(false);
+        }
+
+        /// <summary>판을 펼쳤으면 접고 접혔으면 펼친다. 손가락으로는 Toggle 을 누른 것과 같다 (키보드 I).</summary>
+        public void ToggleExpanded()
+        {
+            SetExpanded(!IsExpanded);
+        }
+
+        /// <summary>그 칸을 누른 것과 같다: 고르기를 알리고(HotbarSlotTapped) 판을 접는다 (키보드의 숫자·Q·E). 번호가 칸 밖이면 아무것도 하지 않는다.</summary>
+        public void Choose(int index)
+        {
+            if (index < 0 || index >= _slotButtons.Length)
+            {
+                return;
+            }
+
+            OnSlotClicked(index);
         }
 
         /// <summary>지금 그 칸에 보이는 아이템 id. 빈 칸은 빈 문자열.</summary>
@@ -267,8 +304,8 @@ namespace CatGames.CatVillage.UI
             SetExpanded(false);
         }
 
-        // 손가락이 닿거나 버튼이 눌린 순간마다 불린다 (PlayerController 의 탭과 같은 바인딩). 펼친 동안 핫바 밖의 누름이면 접는다.
-        // 누름을 막지 않으므로 그 누름은 월드의 탭(또는 그 자리의 다른 UI)으로 그대로 처리된다.
+        // 손가락이 닿거나 버튼이 눌린 순간마다 불린다 (IA_Gameplay 의 Tap, 이것만 쓴다). 펼친 동안 핫바 밖의 누름이면 접는다.
+        // 누름을 막지 않으므로 그 누름은 그 자리의 UI(조이스틱 구역, 동작 버튼)로 그대로 처리된다. 월드는 누름을 받지 않는다 (M10d).
         private void OnPressPerformed(InputAction.CallbackContext context)
         {
             if (!IsExpanded)
@@ -319,6 +356,16 @@ namespace CatGames.CatVillage.UI
             }
 
             SetExpanded(false);
+        }
+
+        // 걷기(Move)나 동작(Act)이 시작됐다: 키보드·게임패드도 화면 조이스틱·동작 버튼처럼 펼친 판을 접는다.
+        // 다른 손가락이 아직 칸을 누르고 있으면 접지 않는다 (화면 조이스틱을 민 엄지와 칸을 고르는 엄지가 함께일 때).
+        private void OnControlStarted(InputAction.CallbackContext context)
+        {
+            if (IsExpanded && !IsHoldingInside())
+            {
+                SetExpanded(false);
+            }
         }
 
         private void RememberInsidePress(ButtonControl button)

@@ -16,7 +16,7 @@ namespace CatGames.CatVillage.Editor
     /// 한 장(ATL_UI.png)에 붙이고 9-slice 스프라이트로 자른다. 손으로 그린 그림이 없고 값은 전부 UiStyle 에서 온다.
     /// 한 장이라 UI 가 한 텍스처로 묶여 그려진다. 같은 스타일이면 같은 바이트다 (두 번 돌려도 같다).
     /// </summary>
-    internal static class UiKit
+    internal static partial class UiKit
     {
         internal const string Folder = PlaceholderWorldBuilder.ProjectRoot + "/Art/UI";
         internal const string SheetPath = Folder + "/ATL_UI.png";
@@ -42,6 +42,18 @@ namespace CatGames.CatVillage.Editor
 
         /// <summary>동그라미의 테두리 (얼굴 틀의 선).</summary>
         internal const string Ring = "SPR_UI_Ring";
+
+        /// <summary>가는 동그라미 테 (동작 버튼의 눌림 고리, 조이스틱 원판의 테, M10d R2).</summary>
+        internal const string ThinRing = "SPR_UI_RingThin";
+
+        /// <summary>동작 버튼의 눌림 고리 (M10d R3: 눌려 줄어든 버튼 테의 약 1.5 배 굵기).</summary>
+        internal const string PressRing = "SPR_UI_RingPress";
+
+        /// <summary>조이스틱 원판의 두 겹 테: 바깥 크림, 안쪽 갈색 (M10d R3: 어두운 바닥에서도 같은 색으로 읽힌다).</summary>
+        internal const string StickRim = "SPR_UI_StickRim";
+
+        /// <summary>할 일이 없을 때의 동작 버튼 원판: 불투명한 베이지 바탕에 옅은 테 (M10d R3: 비치는 원판은 배경 선이 비쳐 얼룩졌다).</summary>
+        internal const string HudDiscIdle = "SPR_UI_HudDiscIdle";
 
         /// <summary>자물쇠 (지도의 잠긴 지역).</summary>
         internal const string Lock = "SPR_UI_Lock";
@@ -106,8 +118,12 @@ namespace CatGames.CatVillage.Editor
         internal static void Build(UiStyle style)
         {
             EnsureFolder(Folder);
-            List<Piece> pieces = CreatePieces(style);
+            BuildSheet(SheetPath, CreatePieces(style));
+        }
 
+        // 조각들을 한 장에 줄 채우기로 놓고 쓰고 들여온다. 같은 조각이면 같은 바이트다.
+        private static void BuildSheet(string path, List<Piece> pieces)
+        {
             // 줄 채우기: 왼쪽부터 놓고 넘치면 다음 줄. 텍스처의 아래(y=0)부터 쌓는다.
             int x = Gap;
             int y = Gap;
@@ -140,14 +156,19 @@ namespace CatGames.CatVillage.Editor
                 }
             }
 
-            WritePngIfChanged(sheet, SheetWidth, height);
-            Import(pieces, rects);
+            WritePngIfChanged(path, sheet, SheetWidth, height);
+            Import(path, pieces, rects);
         }
 
         /// <summary>시트의 스프라이트 하나. 없으면 던진다 (Build 를 먼저 부른다).</summary>
         internal static Sprite Load(string name)
         {
-            foreach (Object asset in AssetDatabase.LoadAllAssetRepresentationsAtPath(SheetPath))
+            return LoadFrom(SheetPath, name);
+        }
+
+        private static Sprite LoadFrom(string path, string name)
+        {
+            foreach (Object asset in AssetDatabase.LoadAllAssetRepresentationsAtPath(path))
             {
                 if (asset is Sprite sprite && sprite.name == name)
                 {
@@ -155,7 +176,7 @@ namespace CatGames.CatVillage.Editor
                 }
             }
 
-            throw new InvalidOperationException("[UiKit] 틀 그림이 없다: " + name + " (" + SheetPath + ")");
+            throw new InvalidOperationException("[UiKit] 틀 그림이 없다: " + name + " (" + path + ")");
         }
 
         // ------------------------------------------------------------------ 조각
@@ -180,12 +201,16 @@ namespace CatGames.CatVillage.Editor
                 ChevronPiece(style),
                 DiscPiece(),
                 RingPiece(style),
+                ThinRingPiece(style),
+                PressRingPiece(style),
+                StickRimPiece(style),
                 LockPiece(style),
                 MapIconPiece(style),
                 Frame(HudSlot, style.SecondaryFill, style.Line, style.ButtonLine, style.SmallRadius),
                 Frame(HudSlotLine, transparent, style.Line, style.ButtonLine, style.SmallRadius),
                 TabPiece(style),
                 HudDiscPiece(style),
+                HudDiscIdlePiece(style),
                 BagPiece(style),
             };
         }
@@ -280,6 +305,19 @@ namespace CatGames.CatVillage.Editor
         // 자물쇠와 얼굴 테의 선 굵기 (그림의 px). 잠긴 카드 위에서, 작게 줄인 얼굴 둘레에서도 진하게 보이는 굵기다 (M10c R2).
         private const float LockLineWidth = 6f;
         private const float RingLineWidth = 12f;
+        private const float ThinRingLineWidth = 5f;
+
+        // 눌림 고리의 굵기 (지름 DiscSize 그림의 px). 고리는 버튼 그림(208)보다 사방 16 큰 240 으로 놓인다 (M10d R3 측정, SE 가로 화면의 가로 가운데 줄):
+        // 눌려 0.9 로 줄어든 버튼 테가 약 4 px 일 때 R2 의 고리(5 px 그림)는 약 7 px 로 1.75 배였다. 4.3 px 그림이면 약 6 px, 테의 약 1.5 배다.
+        private const float PressRingLineWidth = 4.3f;
+
+        // 조이스틱 원판의 두 겹 테 (지름 DiscSize 그림의 px): 바깥 크림 띠와 그 안의 갈색 띠.
+        private const float StickRimCreamWidth = 3f;
+        private const float StickRimLineWidth = 3.5f;
+
+        // 할 일이 없을 때의 원판: 크림보다 한 톤 짙은 베이지 바탕과 옅은 갈색 테.
+        private static readonly Color32 s_idleFill = new Color32(246, 238, 224, 255);
+        private static readonly Color32 s_idleLine = new Color32(206, 182, 156, 255);
 
         // 접힌 지도: 세로 접힌 판 셋. 접힌 선(x)마다 아랫변과 윗변의 높이가 번갈아 내려간다. 핀은 가운데 판 위다.
         private static readonly float[] s_mapFoldX = { 6f, 30f, 54f, 78f };
@@ -290,7 +328,6 @@ namespace CatGames.CatVillage.Editor
         private const float MapPinRadius = 11f;
         private const float MapPinDotRadius = 4f;
         private const float IconLineWidth = 4f;
-        private static readonly Color32 s_iconLine = new Color32(56, 46, 42, 255);
         private static readonly Color32 s_mapPanelLight = new Color32(255, 248, 232, 255);
         private static readonly Color32 s_mapPin = new Color32(238, 112, 112, 255);
         private static readonly Color32 s_white = new Color32(255, 255, 255, 255);
@@ -314,6 +351,56 @@ namespace CatGames.CatVillage.Editor
                 return d <= r && d >= r - RingLineWidth ? line : default;
             });
             return new Piece(Ring, DiscSize, DiscSize, pixels, Vector4.zero);
+        }
+
+        private static Piece ThinRingPiece(UiStyle style)
+        {
+            float r = DiscSize * 0.5f;
+            var center = new Vector2(r, r);
+            Color32 line = style.Line;
+            Color32[] pixels = Paint(DiscSize, DiscSize, p =>
+            {
+                float d = Vector2.Distance(p, center);
+                return d <= r && d >= r - ThinRingLineWidth ? line : default;
+            });
+            return new Piece(ThinRing, DiscSize, DiscSize, pixels, Vector4.zero);
+        }
+
+        private static Piece PressRingPiece(UiStyle style)
+        {
+            return RingWithWidth(PressRing, style.Line, PressRingLineWidth);
+        }
+
+        // 바깥 크림 띠, 안쪽 갈색 띠. 가운데는 비어 원판 그림(Disc)이 비친다.
+        private static Piece StickRimPiece(UiStyle style)
+        {
+            float r = DiscSize * 0.5f;
+            var center = new Vector2(r, r);
+            Color32 cream = style.SecondaryFill;
+            Color32 line = style.Line;
+            Color32[] pixels = Paint(DiscSize, DiscSize, p =>
+            {
+                float d = Vector2.Distance(p, center);
+                if (d > r || d < r - StickRimCreamWidth - StickRimLineWidth)
+                {
+                    return default;
+                }
+
+                return d >= r - StickRimCreamWidth ? cream : line;
+            });
+            return new Piece(StickRim, DiscSize, DiscSize, pixels, Vector4.zero);
+        }
+
+        private static Piece RingWithWidth(string name, Color32 line, float width)
+        {
+            float r = DiscSize * 0.5f;
+            var center = new Vector2(r, r);
+            Color32[] pixels = Paint(DiscSize, DiscSize, p =>
+            {
+                float d = Vector2.Distance(p, center);
+                return d <= r && d >= r - width ? line : default;
+            });
+            return new Piece(name, DiscSize, DiscSize, pixels, Vector4.zero);
         }
 
         // 크림색 몸통과 고리, 갈색 선과 열쇠 구멍. 회색으로 덮인 카드 위에서 또렷하다.
@@ -354,10 +441,13 @@ namespace CatGames.CatVillage.Editor
             return new Piece(Lock, LockWidth, LockHeight, pixels, Vector4.zero);
         }
 
-        // 세 판으로 접힌 지도와 가운데의 핀. 겉선은 톱니 그림처럼 짙다.
+        // 세 판으로 접힌 지도와 가운데의 핀. 겉선은 HUD 테와 같은 갈색이다.
         private static Piece MapIconPiece(UiStyle style)
         {
             Color32 accent = style.Accent;
+
+            // 겉선은 HUD 의 갈색 테와 같다 (M10d R2: 짙은 선이 크림 원판 위에서 혼자 튀었다).
+            Color32 iconLine = style.Line;
             var pin = new Vector2(MapPinX, MapPinY);
             Color32[] pixels = Paint(MapIconSize, MapIconSize, p =>
             {
@@ -369,7 +459,7 @@ namespace CatGames.CatVillage.Editor
                         return s_white;
                     }
 
-                    return pinDistance > MapPinRadius - IconLineWidth ? s_iconLine : s_mapPin;
+                    return pinDistance > MapPinRadius - IconLineWidth ? iconLine : s_mapPin;
                 }
 
                 for (int i = 0; i < s_mapFoldX.Length - 1; i++)
@@ -379,7 +469,7 @@ namespace CatGames.CatVillage.Editor
                     {
                         if (inside < IconLineWidth)
                         {
-                            return s_iconLine;
+                            return iconLine;
                         }
 
                         return i % 2 == 0 ? accent : s_mapPanelLight;
@@ -439,6 +529,25 @@ namespace CatGames.CatVillage.Editor
                 return d >= r - lineWidth ? line : fill;
             });
             return new Piece(HudDisc, HudDiscSize, HudDiscSize, pixels, Vector4.zero);
+        }
+
+        // 할 일이 없을 때의 원판: HudDisc 와 같은 크기·테 굵기, 불투명한 베이지 바탕과 옅은 테.
+        private static Piece HudDiscIdlePiece(UiStyle style)
+        {
+            float r = HudDiscSize * 0.5f;
+            var center = new Vector2(r, r);
+            float lineWidth = style.ButtonLine;
+            Color32[] pixels = Paint(HudDiscSize, HudDiscSize, p =>
+            {
+                float d = Vector2.Distance(p, center);
+                if (d > r)
+                {
+                    return default;
+                }
+
+                return d >= r - lineWidth ? s_idleLine : s_idleFill;
+            });
+            return new Piece(HudDiscIdle, HudDiscSize, HudDiscSize, pixels, Vector4.zero);
         }
 
         // 손잡이가 달린 가방. 몸통은 살구색, 덮개는 조금 짙고, 선은 버튼의 갈색 테와 같다.
@@ -755,7 +864,7 @@ namespace CatGames.CatVillage.Editor
 
         // ------------------------------------------------------------------ 파일과 들여오기
 
-        private static void WritePngIfChanged(Color32[] pixels, int width, int height)
+        private static void WritePngIfChanged(string path, Color32[] pixels, int width, int height)
         {
             var texture = new Texture2D(width, height, TextureFormat.RGBA32, false);
             try
@@ -763,12 +872,12 @@ namespace CatGames.CatVillage.Editor
                 texture.SetPixels32(pixels);
                 texture.Apply();
                 byte[] bytes = texture.EncodeToPNG();
-                if (File.Exists(SheetPath) && SameBytes(File.ReadAllBytes(SheetPath), bytes))
+                if (File.Exists(path) && SameBytes(File.ReadAllBytes(path), bytes))
                 {
                     return;
                 }
 
-                File.WriteAllBytes(SheetPath, bytes);
+                File.WriteAllBytes(path, bytes);
             }
             finally
             {
@@ -794,10 +903,10 @@ namespace CatGames.CatVillage.Editor
             return true;
         }
 
-        private static void Import(List<Piece> pieces, RectInt[] rects)
+        private static void Import(string path, List<Piece> pieces, RectInt[] rects)
         {
-            AssetDatabase.ImportAsset(SheetPath, ImportAssetOptions.ForceUpdate);
-            var importer = (TextureImporter)AssetImporter.GetAtPath(SheetPath);
+            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
 
             // 틀은 작은 한 장이라 압축하지 않는다 (선과 둥근 모서리가 블록 압축에 번진다).
             importer.textureType = TextureImporterType.Sprite;

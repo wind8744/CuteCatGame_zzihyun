@@ -8,6 +8,7 @@ namespace CatGames.CatVillage.Gameplay
     {
         private string _dishId = string.Empty;
         private float _expiresAt;
+        private float _requestedAt;
 
         /// <summary>확인을 기다리는 요리의 id. 기다리는 것이 없으면 빈 문자열 (시간이 지났는지는 보지 않는다).</summary>
         public string PendingDishId => _dishId;
@@ -21,17 +22,30 @@ namespace CatGames.CatVillage.Gameplay
         /// <summary>
         /// 그 요리를 먹으려 한다. 지금 먹어도 되면 true 를 돌려주고 기다리던 것을 지운다: 확인이 필요 없는 요리거나, 같은 요리의 확인이 살아 있을 때다.
         /// 아니면 그 요리를 holdSeconds 동안 기다리는 것으로 기억하고 false 를 돌려준다 (다른 요리를 기다리던 것은 이 요리로 바뀐다).
+        /// 첫 요청 뒤 minGapSeconds 안의 같은 요리의 요청은 확인으로 받지 않고 false 다 (연타의 둘째 누름이 답이 되지 않게). 기다림은 처음 그대로 남는다.
         /// </summary>
-        public bool Request(string dishId, bool needsConfirm, float now, float holdSeconds)
+        public bool Request(string dishId, bool needsConfirm, float now, float holdSeconds, float minGapSeconds = 0f)
         {
-            if (!needsConfirm || IsPending(dishId, now))
+            if (!needsConfirm)
             {
+                Clear();
+                return true;
+            }
+
+            if (IsPending(dishId, now))
+            {
+                if (now - _requestedAt < minGapSeconds)
+                {
+                    return false;
+                }
+
                 Clear();
                 return true;
             }
 
             _dishId = dishId ?? string.Empty;
             _expiresAt = now + holdSeconds;
+            _requestedAt = now;
             return false;
         }
 
@@ -40,6 +54,7 @@ namespace CatGames.CatVillage.Gameplay
         {
             _dishId = string.Empty;
             _expiresAt = 0f;
+            _requestedAt = 0f;
         }
     }
 }

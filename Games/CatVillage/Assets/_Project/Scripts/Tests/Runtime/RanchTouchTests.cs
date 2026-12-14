@@ -11,7 +11,7 @@ namespace CatGames.CatVillage.Tests
 {
     /// <summary>
     /// 가상 터치스크린으로 목장의 실제 입력 경로를 검증한다: 동물의 칸을 누르면 걸어가 돌보고, 산출물의 칸을 누르면 걸어가 줍고,
-    /// 탭해야 하는 칸(동물 셋, 산출물 셋, 농장의 문)은 고양이가 닿는 칸에 섰을 때 탭을 받는 UI 밑이 아니다. 배치 모드의 화면(4:3)에서 본다.
+    /// 동작해야 하는 칸(동물 셋, 산출물 셋, 농장의 문)은 고양이가 닿는 칸에 섰을 때 누름을 받는 UI 밑이 아니다. 배치 모드의 화면(4:3)에서 본다.
     /// 포인터 기기는 테스트마다 터치스크린 하나만 둔다.
     /// </summary>
     public sealed class RanchTouchTests : SceneTestBase
@@ -29,7 +29,7 @@ namespace CatGames.CatVillage.Tests
         private const int FirstDay = 1;
         private const int StartDay = 2;
 
-        // 목장에서 탭해야 하는 칸의 수 (동물 셋, 산출물 셋).
+        // 목장에서 동작해야 하는 칸의 수 (동물 셋, 산출물 셋).
         private const int TappableRanchCellCount = 6;
 
         // 목장의 스폰 FromFarm, 소가 서는 칸, 0번 닭의 산출물이 놓이는 칸 (명세 6.3절).
@@ -85,38 +85,16 @@ namespace CatGames.CatVillage.Tests
             StandAt(_ranchSpawn);
             Assert.IsFalse(Ranch.IsTendedToday(Cow), "전제: 소를 아직 돌보지 않았다");
 
-            // 그 칸의 화면 좌표에 탭을 받는 UI 가 있으면 손가락이 월드에 닿지 않아 돌봐지지 않는다.
-            yield return PlayModeTestHelpers.TouchAt(
-                _touchscreen, PlayModeTestHelpers.ScreenPointOfCell(World.CurrentRegion, _cowCell));
-            yield return PlayModeTestHelpers.WaitUntil(() => Ranch.IsTendedToday(Cow), "동물의 칸을 터치해 걸어가 돌봄");
+            // M10d S4b (C): 동물을 보고, 화면의 동작 버튼을 손가락으로 누른다 (시스템마다 하나, 끝에서 끝까지).
+            Assert.IsTrue(FaceCell(_cowCell), "동물이 동작 버튼의 대상이 되는 자리가 없다");
+            yield return TouchActionButton();
+            yield return PlayModeTestHelpers.WaitUntil(() => Ranch.IsTendedToday(Cow), "화면의 동작 버튼을 손가락으로 눌러 돌봄");
 
             Assert.IsTrue(AnimalObject(Cow).IsHeartShown, "돌봤는데 하트가 켜지지 않았다");
         }
 
-        // [8배속]
         [UnityTest]
-        public IEnumerator Finger_OnProductCell_WalksAndCollects()
-        {
-            yield return LoadRanch(
-                false,
-                _ranchSpawn,
-                StartDay,
-                null,
-                PlayModeTestHelpers.RanchJson(PlayModeTestHelpers.RanchAnimalJson(FirstDay, 0, 0)));
-            Time.timeScale = FastTimeScale;
-            StandAt(_ranchSpawn);
-            Assert.IsTrue(ProductObject(FirstChicken).gameObject.activeInHierarchy, "전제: 0번의 산출물이 놓여 있다");
-
-            yield return PlayModeTestHelpers.TouchAt(
-                _touchscreen, PlayModeTestHelpers.ScreenPointOfCell(World.CurrentRegion, _firstEggCell));
-            yield return PlayModeTestHelpers.WaitUntil(
-                () => Bag.CountOf(PlayModeTestHelpers.EggItemId) == 1, "산출물의 칸을 터치해 걸어가 주움");
-
-            Assert.IsFalse(ProductObject(FirstChicken).gameObject.activeInHierarchy, "주웠는데 산출물이 켜져 있다");
-        }
-
-        [UnityTest]
-        public IEnumerator TappableCells_AreNotUnderUi()
+        public IEnumerator UsableCells_AreNotUnderUi()
         {
             yield return LoadRanch(true, _ranchSpawn, StartDay, null, null);
             Region ranch = World.CurrentRegion;
@@ -161,9 +139,31 @@ namespace CatGames.CatVillage.Tests
             var pointer = new PointerEventData(eventSystem) { position = screenPoint };
             _hits.Clear();
             eventSystem.RaycastAll(pointer, _hits);
-            int count = _hits.Count;
+            int count = 0;
+            for (int i = 0; i < _hits.Count; i++)
+            {
+                if (!IsUnderStickZone(_hits[i].gameObject.transform))
+                {
+                    count++;
+                }
+            }
+
             _hits.Clear();
             return count;
+        }
+
+        // 조이스틱 구역은 그림 없이 누름만 받는 판이다 (설계 2.2). 월드는 누름을 받지 않으므로(M10d S5) 그 밑의 칸은 가려지지 않은 것이다.
+        private static bool IsUnderStickZone(Transform transform)
+        {
+            for (Transform t = transform; t != null; t = t.parent)
+            {
+                if (t.name == StickZoneName)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
     }
 }

@@ -147,7 +147,7 @@ namespace CatGames.CatVillage.Tests
 
             // 비가 내리는 날이다. 새로 간 밭도 젖고, 젖은 흙으로 그려진다.
             SelectItem(HoeItemId);
-            Assert.IsTrue(TapCell(_secondSoil), "갈기");
+            Assert.IsTrue(UseCell(_secondSoil), "갈기");
             AssertPlot(_secondSoil, NoCrop, 0, true, "비 오는 날에 새로 간 밭");
             Assert.AreEqual(WateredTileName, FarmTileNameAt(FarmSoilLayerName, _secondSoil), "새로 간 밭이 젖은 흙으로 그려지지 않았다");
 
@@ -163,7 +163,7 @@ namespace CatGames.CatVillage.Tests
             AssertWeather(DayBeforeFirstRain, Weather.Clear);
 
             SelectItem(HoeItemId);
-            Assert.IsTrue(TapCell(_secondSoil), "갈기");
+            Assert.IsTrue(UseCell(_secondSoil), "갈기");
 
             AssertPlot(_secondSoil, NoCrop, 0, false, "맑은 날에 새로 간 밭");
             Assert.AreEqual(TilledTileName, FarmTileNameAt(FarmSoilLayerName, _secondSoil), "마른 밭이 젖은 흙으로 그려졌다");
@@ -176,7 +176,7 @@ namespace CatGames.CatVillage.Tests
             AssertWeather(PlayModeTestHelpers.FirstSnowyDay, Weather.Snow);
 
             SelectItem(HoeItemId);
-            Assert.IsTrue(TapCell(_secondSoil), "갈기");
+            Assert.IsTrue(UseCell(_secondSoil), "갈기");
 
             // 눈은 흙을 적시지 않는다.
             AssertPlot(_secondSoil, NoCrop, 0, false, "눈 오는 날에 새로 간 밭");
@@ -194,8 +194,8 @@ namespace CatGames.CatVillage.Tests
             AssertWeather(PlayModeTestHelpers.FirstRainyDay, Weather.Rain);
 
             SelectItem(CatnipSeedsItemId);
-            Assert.IsTrue(TapCell(_firstSoil), "심기");
-            Assert.IsTrue(TapCell(_secondSoil), "수확");
+            Assert.IsTrue(UseCell(_firstSoil), "심기");
+            Assert.IsTrue(UseCell(_secondSoil), "수확");
 
             // 젖는 것은 갈 때뿐이다. 심은 칸과 수확한 칸은 마른 채다.
             AssertPlot(_firstSoil, CatnipCropId, 0, false, "비 오는 날에 심은 칸");
@@ -204,7 +204,7 @@ namespace CatGames.CatVillage.Tests
 
             // 같은 날에 가는 밭은 젖는다. 오늘의 날씨로 판정한다 (새 날의 이벤트가 없었어도).
             SelectItem(HoeItemId);
-            Assert.IsTrue(TapCell(_thirdSoil), "갈기");
+            Assert.IsTrue(UseCell(_thirdSoil), "갈기");
             AssertPlot(_thirdSoil, NoCrop, 0, true, "이어 한 비 오는 날에 새로 간 밭");
         }
 

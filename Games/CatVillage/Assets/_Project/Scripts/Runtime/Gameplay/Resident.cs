@@ -10,7 +10,7 @@ namespace CatGames.CatVillage.Gameplay
 {
     /// <summary>
     /// 주민 오브젝트 하나. Game 씬에 있고 지역 프리팹의 것이 아니다. 자리와 켜짐은 ResidentController 가 정하고, 여기에는 상태가 없다.
-    /// 고양이가 옆에 오면 대화를 요청한다. 꺼져 있으면(다른 지역, 집 안) 탭으로 찾아지지 않는다.
+    /// 고양이가 옆에서 동작 버튼을 누르면 대화를 요청한다. 꺼져 있으면(다른 지역, 집 안) 대상으로 찾아지지 않는다.
     /// </summary>
     [RequireComponent(typeof(CatMover))]
     public sealed class Resident : Interactable
@@ -39,11 +39,8 @@ namespace CatGames.CatVillage.Gameplay
         /// <summary>갈 길이 남았으면 true. 서 있는 동안(SetPaused)에도 그렇다.</summary>
         public bool IsWalking => _mover.IsMoving;
 
-        /// <summary>탭을 받는 그림 (칸보다 크면 머리 쪽의 탭도 이 대상이다).</summary>
+        /// <summary>대상 표시가 감싸는 그림 (칸보다 크면 머리 쪽까지).</summary>
         public override SpriteRenderer Picture => _cat.Animator.Renderer;
-
-        /// <summary>창을 연다. 탭한 프레임에 열고, 고양이는 창 뒤에서 걸어온다.</summary>
-        public override bool OpensOnTap => true;
 
         private void Awake()
         {
@@ -60,6 +57,9 @@ namespace CatGames.CatVillage.Gameplay
         {
             _mover.Arrived -= OnMoverArrived;
         }
+
+        /// <summary>동작 버튼의 할 일.</summary>
+        public override ActionKind ActionKind => ActionKind.Talk;
 
         public override void Interact()
         {

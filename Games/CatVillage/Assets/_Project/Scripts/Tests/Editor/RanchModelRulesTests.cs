@@ -9,7 +9,7 @@ namespace CatGames.CatVillage.Editor.Tests
     /// <summary>
     /// 의뢰와 목장이 지키는 경계를 소스 글자로 확인한다: 순수 모델과 코덱은 엔진과 에셋과 난수를 모르고,
     /// 저장 DTO 에는 정수와 글자와 목록만 있다. 게시판 창은 DayCycle 의 흐름이고 잠그는 곳은 여전히 하나다.
-    /// 의뢰와 목장의 스크립트에는 프레임마다 도는 메시지가 없고, 탭의 주인은 의뢰도 목장도 모른다.
+    /// 의뢰와 목장의 스크립트에는 프레임마다 도는 메시지가 없고, 동작의 주인(PlayerController)은 의뢰도 목장도 모른다.
     /// 주석에 적은 것도 센다 (주석과 코드를 가르지 않아야 검사가 단순하다). 경로는 Application.dataPath 에서만 얻는다.
     /// </summary>
     public sealed class RanchModelRulesTests

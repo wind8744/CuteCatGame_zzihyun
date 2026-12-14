@@ -46,7 +46,7 @@ namespace CatGames.CatVillage.Tests
         // 걷기 시작했다고 보는, 출발 지점에서 벗어난 거리 (유닛).
         private const float WalkedAwayDistance = 2f;
 
-        // Home 안에서 침대와 떨어져 있는 걸을 수 있는 칸. 여기서 침대를 탭하면 BedSide 가 아닌 침대 오른쪽 칸 (2, 5) 에 선다.
+        // Home 안에서 침대와 떨어져 있는 걸을 수 있는 칸. 침대는 BedSide 가 아닌 침대 오른쪽 칸 (2, 5) 에서도 쓸 수 있다.
         private const int ElsewhereCellX = 6;
         private const int ElsewhereCellY = 3;
 
@@ -118,7 +118,7 @@ namespace CatGames.CatVillage.Tests
             Time.timeScale = FastTimeScale;
             RegionPortal portal = World.CurrentRegion.GetComponentInChildren<RegionPortal>();
             Assert.IsNotNull(portal, "시작 지역에 포털이 없다");
-            Assert.IsTrue(Player.RequestMoveTo(portal.transform.position));
+            yield return WalkToCell(World.CurrentRegion.WorldToCell(portal.transform.position), false);
 
             yield return PlayModeTestHelpers.WaitUntil(() => World.IsTransitioning, "지역 전환 시작");
             int minute = Cycle.MinuteOfDay;
@@ -166,70 +166,16 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator Bed_Tapped_WalksNextToBedAndAsks()
-        {
-            yield return LoadGame();
-            Time.timeScale = FastTimeScale;
-            Assert.IsTrue(World.WarpTo(HomeRegionId, FromFarmSpawnId));
-            Bed bed = FindBed();
-
-            Assert.IsTrue(Player.RequestMoveTo(bed.transform.position), "침대 옆까지 가는 길을 찾지 못했다");
-
-            // 걷기의 시작이나 끝이 아니라 결과(패널이 열림)로 기다린다.
-            yield return PlayModeTestHelpers.WaitUntil(() => SleepConfirm.IsOpen, "침대 옆에 도착해 확인 패널이 뜸");
-
-            Vector2Int bedCell = World.CurrentRegion.WorldToCell(bed.transform.position);
-            Vector2Int catCell = PlayerCell;
-            int distance = Mathf.Max(Mathf.Abs(catCell.x - bedCell.x), Mathf.Abs(catCell.y - bedCell.y));
-            Assert.AreEqual(1, distance, "침대 바로 옆 칸에 서야 한다");
-            Assert.AreEqual(SleepQuestion, SleepConfirm.BodyText);
-            Assert.IsTrue(Cycle.IsBusy);
-            Assert.IsFalse(Player.enabled);
-        }
-
-        [UnityTest]
-        public IEnumerator Bed_TappedThenTappedElsewhere_CancelsInteraction()
-        {
-            yield return LoadGame();
-            Time.timeScale = FastTimeScale;
-            Assert.IsTrue(World.WarpTo(HomeRegionId, FromFarmSpawnId));
-            Bed bed = FindBed();
-
-            // 둘째 탭의 칸도 침대에 닿는 칸이어야 한다. 기다리던 침대가 지워지지 않았다면 도착했을 때 패널이 뜬다.
-            var elsewhere = new Vector2Int(BesideBedCellX, BesideBedCellY);
-            Region home = World.CurrentRegion;
-            Vector2Int bedCell = home.WorldToCell(bed.transform.position);
-            Assert.IsTrue(home.WalkGrid.IsWalkable(elsewhere), "전제: 둘째 탭의 칸은 걸을 수 있다");
-            Assert.AreEqual(
-                1, Mathf.Max(Mathf.Abs(elsewhere.x - bedCell.x), Mathf.Abs(elsewhere.y - bedCell.y)),
-                "전제: 둘째 탭의 칸은 침대에 닿는 칸이다");
-            Assert.IsTrue(Player.RequestMoveTo(bed.transform.position));
-
-            // 받아들여진 요청은 기다리던 침대를 지운다.
-            Assert.IsTrue(
-                Player.RequestMoveTo(home.CellToWorld(elsewhere)), "걸을 수 있는 칸인데 요청이 거절됐다");
-
-            // 걷기의 시작이 아니라 결과(목표 칸에 도착해 멈춤)로 기다린다.
-            yield return PlayModeTestHelpers.WaitUntil(
-                () => !Mover.IsMoving && PlayerCell == elsewhere, "다른 칸에 도착해 멈춤");
-            yield return PlayModeTestHelpers.WaitForRealSeconds(NothingHappensSeconds);
-
-            Assert.IsFalse(SleepConfirm.IsOpen, "걷기만 골랐는데 침대 옆에 도착하자 확인 패널이 떴다");
-            Assert.IsFalse(Cycle.IsBusy);
-        }
-
-        [UnityTest]
         public IEnumerator Sleep_WhileConfirmOpen_ClockAndInputAreStopped()
         {
             yield return LoadGameFrozen();
             Assert.IsTrue(World.WarpTo(HomeRegionId, BedSideSpawnId));
-            Assert.IsTrue(World.CurrentRegion.TryGetSpawnPosition(FromFarmSpawnId, out Vector3 walkTarget));
 
             yield return OpenSleepConfirm();
 
             Assert.IsTrue(Cycle.IsBusy);
             Assert.IsFalse(Player.enabled);
-            Assert.IsFalse(Player.RequestMoveTo(walkTarget), "입력이 잠겨 있는데 이동 요청이 받아들여졌다");
+            AssertInputLocked("잠자기 확인이 떠 있는데 입력이 잠기지 않았다");
             Cycle.Advance(LongAdvanceSeconds);
             AssertClock(1, 360);
 
@@ -326,11 +272,29 @@ namespace CatGames.CatVillage.Tests
             // FromFarm 에서 출발하면 BedSide 칸에 서게 돼 "옮기지 않았다"를 구별하지 못한다. 침대 오른쪽 칸에 서게 한다.
             Mover.Teleport(World.CurrentRegion.CellToWorld(new Vector2Int(ElsewhereCellX, ElsewhereCellY)));
             Bed bed = FindBed();
-            Assert.IsTrue(Player.RequestMoveTo(bed.transform.position), "침대 옆까지 가는 길을 찾지 못했다");
-            yield return PlayModeTestHelpers.WaitUntil(() => SleepConfirm.IsOpen, "침대 옆에 도착해 확인 패널이 뜸");
-            Vector2Int stoodAt = PlayerCell;
             Region region = World.CurrentRegion;
             Assert.IsTrue(region.TryGetSpawnPosition(BedSideSpawnId, out Vector3 wakeSpot));
+
+            // 깨어나는 자리(BedSide)가 아닌, 침대에 닿는 가로·세로 옆 칸에 서서 침대를 보고 동작한다.
+            Vector2Int bedCell = region.WorldToCell(bed.transform.position);
+            Vector2Int stand = default;
+            bool found = false;
+            foreach (Vector2Int side in new[] { Vector2Int.up, Vector2Int.right, Vector2Int.down, Vector2Int.left })
+            {
+                Vector2Int candidate = bedCell + side;
+                if (region.WalkGrid.IsWalkable(candidate) && candidate != region.WorldToCell(wakeSpot))
+                {
+                    stand = candidate;
+                    found = true;
+                    break;
+                }
+            }
+
+            Assert.IsTrue(found, "전제: 침대 옆에 깨어나는 자리가 아닌 걸을 수 있는 칸이 있다");
+            StandFacing(stand, bedCell - stand);
+            Assert.IsTrue(Act(), "침대 옆에서 침대를 본 동작이 거절됐다");
+            yield return PlayModeTestHelpers.WaitUntil(() => SleepConfirm.IsOpen, "침대 옆에서 확인 패널이 뜸");
+            Vector2Int stoodAt = PlayerCell;
             Assert.AreNotEqual(region.WorldToCell(wakeSpot), stoodAt, "전제: 깨어나는 자리가 아닌 칸에 서서 자야 한다");
 
             PlayModeTestHelpers.Click(SleepConfirm, PrimaryButtonName);
@@ -395,9 +359,12 @@ namespace CatGames.CatVillage.Tests
             Time.timeScale = FastTimeScale;
             Vector3 origin = Player.transform.position;
             Assert.IsTrue(World.CurrentRegion.TryGetSpawnPosition(FromFarmSpawnId, out Vector3 farTarget));
-            Assert.IsTrue(Player.RequestMoveTo(farTarget), "먼 칸까지 가는 길을 찾지 못했다");
-            yield return PlayModeTestHelpers.WaitUntil(
-                () => Vector3.Distance(Player.transform.position, origin) > WalkedAwayDistance, "출발 지점에서 벗어남");
+
+            // 먼 칸 쪽으로 스틱을 민 채 출발 지점에서 벗어난다 (M10d S4b: 탭 길의 RequestMoveTo 대신).
+            yield return WalkToCell(
+                World.CurrentRegion.WorldToCell(farTarget),
+                until: () => Vector3.Distance(Player.transform.position, origin) > WalkedAwayDistance);
+            Assert.IsTrue(Mover.IsMoving, "전제: 아직 걷는 중이다");
 
             ReachMidnight();
 
@@ -471,22 +438,6 @@ namespace CatGames.CatVillage.Tests
                 // 버스는 테스트 사이에 살아남는다. 구독을 남기지 않는다.
                 bus.Unsubscribe<DayEnded>(OnDayEnded);
             }
-        }
-
-        [UnityTest]
-        public IEnumerator Bed_TappedThenUnreachableTap_StillAsks()
-        {
-            yield return LoadGame();
-            Time.timeScale = FastTimeScale;
-            Assert.IsTrue(World.WarpTo(HomeRegionId, FromFarmSpawnId));
-            Bed bed = FindBed();
-            Assert.IsTrue(Player.RequestMoveTo(bed.transform.position));
-
-            // 거절된 요청은 걷던 길도 기다리던 침대도 바꾸지 않는다.
-            Vector3 farOutside = World.CurrentRegion.CellToWorld(new Vector2Int(FarOutsideCellX, FarOutsideCellY));
-            Assert.IsFalse(Player.RequestMoveTo(farOutside), "갈 수 없는 곳인데 요청이 받아들여졌다");
-
-            yield return PlayModeTestHelpers.WaitUntil(() => SleepConfirm.IsOpen, "거절된 탭 뒤에도 침대 옆에서 확인 패널이 뜸");
         }
 
         [UnityTest]

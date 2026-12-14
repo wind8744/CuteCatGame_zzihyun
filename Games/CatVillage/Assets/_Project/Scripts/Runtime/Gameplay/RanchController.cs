@@ -22,7 +22,7 @@ namespace CatGames.CatVillage.Gameplay
         // 정산에서 Collected 줄의 순서 값. Fish caught(7) 아래, Barn restored!(9) 위다.
         private const int CollectedLineOrder = 8;
 
-        // 한 번 탭해 가방에 들어오는 산출물의 수.
+        // 한 번 주워 가방에 들어오는 산출물의 수.
         private const int CollectedPerTap = 1;
 
         [SerializeField] private RanchSettings _settings;

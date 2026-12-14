@@ -133,7 +133,9 @@ namespace CatGames.CatVillage.UI
                 }
 
                 // 메모리의 섹션만 비운다. 디스크의 이전 파일은 새 게임의 첫 저장 때 백업으로 밀린다.
+                // 앞 판이 Title 로 오며 남긴 "그동안"의 날도 그 판의 것이다. 새 판으로 넘기지 않는다 (M10d R5).
                 _saves.Clear();
+                Services.Unregister<AwayHandoff>();
                 Services.Unregister<NewGameChoice>();
                 Services.Register(new NewGameChoice(furId));
                 await _sceneFlow.LoadAsync(SceneNames.Game);

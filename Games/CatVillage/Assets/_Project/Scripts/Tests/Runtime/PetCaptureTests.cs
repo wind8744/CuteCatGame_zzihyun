@@ -92,7 +92,7 @@ namespace CatGames.CatVillage.Tests
             // 안내는 실제 시간으로 사라지므로 뜬 직후에 찍는다.
             // 씬을 불러오느라 길어진 프레임이 안내의 남은 시간을 한 번에 깎지 않게, 그 프레임을 먼저 흘려보낸 뒤에 누른다.
             yield return null;
-            Assert.IsTrue(TapCell(_sparrowCell), "참새의 칸의 탭이 거절됐다");
+            Assert.IsTrue(UseCell(_sparrowCell), "참새의 칸의 동작이 거절됐다");
             yield return null;
 
             // 하트가 뜬 참새와 그 옆의 고양이, 진행의 안내가 한 장에 함께 보여야 눈으로 볼 수 있다.
@@ -178,10 +178,10 @@ namespace CatGames.CatVillage.Tests
             Assert.IsTrue(Pets.IsFollowing, "전제: 동반이 따라다닌다");
 
             // 동쪽으로 곧게 걷는다. 긴 프레임이 걸음을 다시 놓기로 읽어도 서쪽 이웃이 곧 방금 떠난 칸이다.
-            Assert.IsTrue(TapCell(_farmWalkEnd), "걸을 칸의 탭이 거절됐다");
+            yield return WalkToCell(_farmWalkEnd);
+            Assert.AreEqual(_farmWalkEnd, PlayerCell, "고양이가 걸음의 끝에 닿지 않았다");
             yield return PlayModeTestHelpers.WaitUntil(
-                () => !Mover.IsMoving && PlayerCell == _farmWalkEnd && IsCompanionSettledAt(_farmBehindWalkEnd),
-                "고양이가 걸음을 끝내고 동반이 바로 뒤의 칸에 닿아 섬");
+                () => IsCompanionSettledAt(_farmBehindWalkEnd), "동반이 바로 뒤의 칸에 닿아 섬");
 
             // 고양이와 그 한 칸 뒤의 동반이 한 장에 함께 보여야 눈으로 볼 수 있다.
             Assert.AreEqual(_farmWalkEnd, PlayerCell, "찍을 장면에서 고양이가 걸음의 끝에 있지 않다");
@@ -214,7 +214,7 @@ namespace CatGames.CatVillage.Tests
             // 안내는 실제 시간으로 사라지므로 뜬 직후에 찍는다.
             // 씬을 불러오느라 길어진 프레임이 안내의 남은 시간을 한 번에 깎지 않게, 그 프레임을 먼저 흘려보낸 뒤에 누른다.
             yield return null;
-            Assert.IsTrue(TapCell(_homeCenterWest), "동반의 칸의 탭이 거절됐다");
+            Assert.IsTrue(UseCell(_homeCenterWest), "동반의 칸의 동작이 거절됐다");
             yield return null;
 
             // 하트가 뜬 동반과 하트의 수가 든 안내가 한 장에 함께 보여야 눈으로 볼 수 있다.

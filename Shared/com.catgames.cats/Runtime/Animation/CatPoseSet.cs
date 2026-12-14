@@ -18,6 +18,18 @@ namespace CatGames.Cats
         [Tooltip("Square around the head in the Stand sprite, normalized (0..1, origin bottom-left). Used to crop round portraits.")]
         [SerializeField] private Rect _face = new Rect(0f, 0f, 1f, 1f);
 
+        // 자세 그림마다 그림 속 고양이가 보는 옆쪽. 그림마다 꼬리의 자리가 달라 데이터로 둔다 (걷기는 오른쪽, 꼬리가 오른쪽에 나온 선 자세는 왼쪽).
+        [Tooltip("Side the cat faces in the Stand sprite (head side, opposite the tail).")]
+        [SerializeField] private CatFacing _standFacing;
+        [Tooltip("Side the cat faces in the Walk sprite.")]
+        [SerializeField] private CatFacing _walkFacing;
+        [Tooltip("Side the cat faces in the Happy sprite.")]
+        [SerializeField] private CatFacing _happyFacing;
+        [Tooltip("Side the cat faces in the Sad sprite.")]
+        [SerializeField] private CatFacing _sadFacing;
+        [Tooltip("Side the cat faces in the Sleep sprite.")]
+        [SerializeField] private CatFacing _sleepFacing;
+
         /// <summary>다섯 자세에 모두 그림이 있으면 true.</summary>
         public bool IsComplete => _stand != null && _walk != null && _happy != null && _sad != null && _sleep != null;
 
@@ -41,6 +53,54 @@ namespace CatGames.Cats
         internal void SetFace(Rect face)
         {
             _face = face;
+        }
+
+        // 테스트만 쓴다 (AssemblyInfo). 게임의 빌더는 직렬화 필드로 넣는다.
+        internal void SetFacing(CatPose pose, CatFacing facing)
+        {
+            switch (pose)
+            {
+                case CatPose.Stand:
+                    _standFacing = facing;
+                    break;
+                case CatPose.Walk:
+                    _walkFacing = facing;
+                    break;
+                case CatPose.Happy:
+                    _happyFacing = facing;
+                    break;
+                case CatPose.Sad:
+                    _sadFacing = facing;
+                    break;
+                case CatPose.Sleep:
+                    _sleepFacing = facing;
+                    break;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(pose), pose, "모르는 자세다");
+            }
+        }
+
+        /// <summary>
+        /// 그 자세 그림 속 고양이가 보는 옆쪽 (머리 쪽, 꼬리의 반대). 정하지 않았으면 오른쪽이다. 모르는 자세면 ArgumentOutOfRangeException.
+        /// CatAnimator 는 바라볼 쪽이 이것과 다르면 그림을 뒤집는다.
+        /// </summary>
+        public CatFacing GetFacing(CatPose pose)
+        {
+            switch (pose)
+            {
+                case CatPose.Stand:
+                    return _standFacing;
+                case CatPose.Walk:
+                    return _walkFacing;
+                case CatPose.Happy:
+                    return _happyFacing;
+                case CatPose.Sad:
+                    return _sadFacing;
+                case CatPose.Sleep:
+                    return _sleepFacing;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(pose), pose, "모르는 자세다");
+            }
         }
 
         /// <summary>그 자세의 그림. 비어 있으면 null. 모르는 자세면 ArgumentOutOfRangeException.</summary>

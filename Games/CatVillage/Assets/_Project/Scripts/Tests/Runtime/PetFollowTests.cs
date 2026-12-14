@@ -11,7 +11,7 @@ namespace CatGames.CatVillage.Tests
     /// <summary>
     /// 함께 다니는 애완동물의 따라가기를 Game 씬에서 확인한다: 고양이가 방금 떠난 칸으로 걷고, 지역이 바뀌거나 고양이가 이웃이 아닌 칸으로
     /// 옮겨지면 고양이 옆의 빈 칸에 걷지 않고 다시 놓인다 (문, 다른 대상, 다른 애완동물, 조각의 칸을 피한다).
-    /// 길을 막지 않고 탭으로 찾아지는 대상이 아니며, 시무룩하면 따라오지 않는다. 프레임마다의 걸음과 다시 놓기는 할당이 없다.
+    /// 길을 막지 않고 Interactable 이 아니며 (동작은 PetController 가 칸으로 받는다), 시무룩하면 따라오지 않는다. 프레임마다의 걸음과 다시 놓기는 할당이 없다.
     /// 저장: 날 3, 동반 Sparrow, 친구 Sparrow (친밀도 6, 따로 적지 않으면 어제 먹였다).
     /// [정지] 의 "걸음"은 StandAt(이웃 칸) 뒤의 Pets.Advance 다.
     /// </summary>
@@ -159,10 +159,10 @@ namespace CatGames.CatVillage.Tests
             AssertCompanionAt(_farmWest);
 
             // 동쪽으로 곧게 걷는다. 긴 프레임이 걸음을 다시 놓기로 읽어도 서쪽 이웃이 곧 방금 떠난 칸이다.
-            Assert.IsTrue(TapCell(_farmWalkEnd), "걸을 칸의 탭이 거절됐다");
+            yield return WalkToCell(_farmWalkEnd);
+            Assert.AreEqual(_farmWalkEnd, PlayerCell, "고양이가 걸음의 끝에 닿지 않았다");
             yield return PlayModeTestHelpers.WaitUntil(
-                () => !Mover.IsMoving && PlayerCell == _farmWalkEnd && IsCompanionSettledAt(_farmBeforeWalkEnd),
-                "고양이가 걸음을 끝내고 동반이 길의 바로 앞 칸에 닿아 섬");
+                () => IsCompanionSettledAt(_farmBeforeWalkEnd), "동반이 길의 바로 앞 칸에 닿아 섬");
 
             AssertCompanionAt(_farmBeforeWalkEnd);
             AssertCompanionCentered(_farmBeforeWalkEnd, ArrivedTolerance);
@@ -264,20 +264,16 @@ namespace CatGames.CatVillage.Tests
             Assert.IsTrue(World.CurrentRegion.NoStayCells.Contains(_farmFromHomeWest), "전제: 집 앞의 서쪽은 문의 이웃이다");
 
             // 집의 문으로 걸어 들어간다. RegionEntered 는 전환 도중에 온다.
-            Assert.IsTrue(TapCell(_farmDoor), "집 문의 탭이 거절됐다");
-            yield return PlayModeTestHelpers.WaitUntil(
-                () => World.CurrentRegion.Id == PlayModeTestHelpers.HomeRegionId && !World.IsTransitioning,
-                "문으로 걸어 들어가 집에 섬");
+            yield return WalkToCell(_farmDoor);
+            Assert.AreEqual(PlayModeTestHelpers.HomeRegionId, World.CurrentRegion.Id, "문으로 걸어 들어가 집에 서지 않았다");
             Assert.AreEqual(_homeEntry, PlayerCell, "전제: 집의 문 안");
             AssertCompanionPlacedAt(_homeEntryNorth);
             Assert.AreNotEqual(_homeDoor, CompanionCell(), "동반이 문 위에 놓였다");
             Assert.IsTrue(World.CurrentRegion.NoStayCells.Contains(_homeEntryWest), "전제: 문 안의 서쪽은 문의 이웃이다");
 
             // 문으로 걸어 나간다.
-            Assert.IsTrue(TapCell(_homeDoor), "문의 탭이 거절됐다");
-            yield return PlayModeTestHelpers.WaitUntil(
-                () => World.CurrentRegion.Id == PlayModeTestHelpers.FarmRegionId && !World.IsTransitioning,
-                "문으로 걸어 나가 Farm 에 섬");
+            yield return WalkToCell(_homeDoor);
+            Assert.AreEqual(PlayModeTestHelpers.FarmRegionId, World.CurrentRegion.Id, "문으로 걸어 나가 Farm 에 서지 않았다");
             Assert.AreEqual(_farmFromHome, PlayerCell, "전제: Farm 의 집 앞");
             AssertCompanionPlacedAt(_farmFromHomeSouth);
             Assert.AreNotEqual(_farmDoor, CompanionCell(), "동반이 집의 문 위에 놓였다");
@@ -292,8 +288,8 @@ namespace CatGames.CatVillage.Tests
             AssertCompanionPlacedAt(_homeCenterWest);
             SelectItem(PlayModeTestHelpers.ChairItemId);
 
-            // 꾸미기가 애완동물보다 먼저다: 가구를 든 채 동반의 칸을 누르면 가구가 놓인다.
-            Assert.IsTrue(TapCell(_homeCenterWest), "동반이 선 칸의 탭이 거절됐다");
+            // 꾸미기가 애완동물보다 먼저다: 가구를 든 채 동반이 선 앞 칸을 보고 누르면 가구가 놓인다 (M10d S4b G3).
+            Assert.IsTrue(UseCell(_homeCenterWest), "동반이 선 칸을 본 동작 버튼이 거절됐다");
             AssertPiece(_homeCenterWest, PlayModeTestHelpers.ChairItemId);
             Assert.IsFalse(World.CurrentRegion.WalkGrid.IsWalkable(_homeCenterWest), "전제: 의자의 칸은 걸을 수 없다");
 
@@ -306,7 +302,7 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator Follow_Companion_ChangesNoWalkableCellAndIsNoTapTarget()
+        public IEnumerator Follow_Companion_ChangesNoWalkableCellAndIsNoTarget()
         {
             yield return LoadFollowing(true, PlayModeTestHelpers.HomeRegionId, _homeCenter, SecondDay, null);
             AssertCompanionPlacedAt(_homeCenterWest);
@@ -342,17 +338,17 @@ namespace CatGames.CatVillage.Tests
             Assert.IsTrue(World.CurrentRegion.WalkGrid.IsWalkable(_farmCat), "동반이 선 칸이 막혔다");
 
             // 동반의 칸을 지나는 곧은 길이다.
-            Assert.IsTrue(TapCell(_farmThreeEast), "동반 너머의 칸의 탭이 거절됐다");
+            yield return WalkToCell(_farmThreeEast);
+            Assert.AreEqual(_farmThreeEast, PlayerCell, "동반의 칸을 지나 그 너머에 도착하지 않았다");
             yield return PlayModeTestHelpers.WaitUntil(
-                () => !Mover.IsMoving && PlayerCell == _farmThreeEast && IsCompanionSettledAt(_farmTwoEast),
-                "동반의 칸을 지나 그 너머에 도착하고 동반이 뒤따라 섬");
+                () => IsCompanionSettledAt(_farmTwoEast), "동반이 뒤따라 섬");
 
             AssertCompanionAt(_farmTwoEast);
             Assert.AreNotEqual(PlayerCell, CompanionCell(), "동반이 고양이와 한 칸에 섰다");
         }
 
         [UnityTest]
-        public IEnumerator Follow_RestingOnAPortalCell_TheTapStillUsesThePortal()
+        public IEnumerator Follow_RestingOnAPortalCell_WalkingStillUsesThePortal()
         {
             yield return LoadFollowing(false, PlayModeTestHelpers.FarmRegionId, _farmFromHome, SecondDay, null);
             Assert.IsTrue(World.CurrentRegion.TryGetPortalAt(_farmDoor, out _), "전제: 집의 문은 포털이다");
@@ -368,10 +364,8 @@ namespace CatGames.CatVillage.Tests
 
             // 동반이 문 곁을 지나도 그 칸의 탭은 문의 것이다.
             Assert.IsFalse(Pets.CanUseAt(_farmDoor), "문 위의 동반이 탭을 가로챘다");
-            Assert.IsTrue(TapCell(_farmDoor), "문의 탭이 거절됐다");
-            yield return PlayModeTestHelpers.WaitUntil(
-                () => World.CurrentRegion.Id == PlayModeTestHelpers.HomeRegionId && !World.IsTransitioning,
-                "동반이 선 문으로 걸어 들어가 집에 섬");
+            yield return WalkToCell(_farmDoor);
+            Assert.AreEqual(PlayModeTestHelpers.HomeRegionId, World.CurrentRegion.Id, "동반이 선 문으로 걸어 들어가 집에 서지 않았다");
 
             Assert.AreEqual(_homeEntry, PlayerCell, "문을 지나 집의 문 안에 서지 않았다");
             Assert.IsTrue(Pets.IsFollowing, "문을 지난 뒤 동반이 따라오지 않는다");

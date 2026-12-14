@@ -1,10 +1,11 @@
 using UnityEngine;
+using CatGames.CatVillage.Core;
 
 namespace CatGames.CatVillage.Gameplay
 {
     /// <summary>
     /// 목장의 동물 오브젝트 하나. Game 씬에 있고 지역 프리팹의 것이 아니다. 상태가 없다: 자리와 그림은 RanchController 가 정한다.
-    /// 고양이가 옆에 오면 돌봄을 알린다. 꺼져 있으면(목장 밖, 닫힌 축사) 탭으로 찾아지지 않는다.
+    /// 고양이가 옆에 오면 돌봄을 알린다. 꺼져 있으면(목장 밖, 닫힌 축사) 동작의 대상으로 찾아지지 않는다.
     /// </summary>
     public sealed class Animal : Interactable
     {
@@ -23,8 +24,11 @@ namespace CatGames.CatVillage.Gameplay
         /// <summary>오늘 돌봤다는 하트가 켜져 있으면 true.</summary>
         public bool IsHeartShown => _heart.activeSelf;
 
-        /// <summary>탭을 받는 그림 (칸보다 크면 머리 쪽의 탭도 이 대상이다).</summary>
+        /// <summary>대상의 그림 (칸보다 크면 머리 쪽 칸에서도 이 대상을 고른다).</summary>
         public override SpriteRenderer Picture => _sprite;
+
+        /// <summary>동작 버튼의 할 일.</summary>
+        public override ActionKind ActionKind => ActionKind.Animal;
 
         public override void Interact()
         {

@@ -136,7 +136,7 @@ namespace CatGames.CatVillage.Tests
         // BIN: Farm 의 출하 상자. 막힌 칸이다.
         private readonly Vector2Int _bin = new Vector2Int(24, 4);
 
-        // BH: 상자 바로 아래의 풀밭. FromHome 에서 상자를 탭하면 서는 칸이다.
+        // BH: 상자 바로 아래의 풀밭. 상자를 아래에서 보고 쓰는 칸이다.
         private readonly Vector2Int _besideBin = new Vector2Int(24, 3);
 
         // Farm 의 스폰 FromHome. 상자에 닿지 않는다.
@@ -222,7 +222,7 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(BagCatnipCount, Economy.CountShipped(CatnipItemId), "전제: 첫 출하로 Catnip 셋이 상자에 들었다");
 
             // 다 자란 칸을 수확해 Catnip 하나를 가방에 넣고 다시 출하한다.
-            Assert.IsTrue(TapCell(_soil), "다 자란 칸의 탭이 거절됐다");
+            Assert.IsTrue(UseCell(_soil), "다 자란 칸의 동작이 거절됐다");
             Assert.AreEqual(HarvestedCount, Bag.CountOf(CatnipItemId), "전제: 수확물 하나가 가방에 들어왔다");
             RequestShip();
 
@@ -266,46 +266,19 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator Bin_Tapped_WalksNextToBinAndShips()
+        public IEnumerator Bin_Used_Ships()
         {
             yield return LoadWalkingFromHomeDoor();
-            ShippingBin bin = FindBin();
-
-            Assert.IsTrue(Player.RequestMoveTo(bin.transform.position), "상자 옆까지 가는 길을 찾지 못했다");
+            FindBin();
             Assert.AreEqual(0, Economy.ShippedCount, "상자에 닿기 전에 출하됐다");
 
-            // 걷기의 시작이나 끝이 아니라 결과(상자에 든 수)로 기다린다.
-            yield return PlayModeTestHelpers.WaitUntil(
-                () => Economy.ShippedCount == BagCarrotCount, "상자 옆까지 걸어가 Carrot 둘을 출하함");
+            Assert.IsTrue(UseCell(_bin), "상자를 본 동작이 거절됐다");
+            Assert.AreEqual(BagCarrotCount, Economy.ShippedCount, "상자 옆에서 Carrot 둘을 출하하지 않았다");
 
             // 막힌 칸의 대상은 그 칸에서 가장 가깝고 고양이에게 더 가까운 걸을 수 있는 칸(BH)에서 실행된다.
             Assert.IsFalse(Mover.IsMoving, "출하한 뒤에도 계속 걷는다");
             Assert.AreEqual(_besideBin, PlayerCell, "상자 바로 아래 칸(BH)에 서야 한다");
             AssertCatAtCenterOf(_besideBin);
-        }
-
-        [UnityTest]
-        public IEnumerator Bin_TappedThenMovedElsewhere_DoesNotShip()
-        {
-            yield return LoadWalkingFromHomeDoor();
-            ShippingBin bin = FindBin();
-
-            Assert.IsTrue(Player.RequestMoveTo(bin.transform.position), "상자 옆까지 가는 길을 찾지 못했다");
-
-            // 둘째 목적지는 상자에 닿는 칸이다. 기다리던 상자가 지워지지 않으면 도착하자마자 출하돼 이 테스트가 실패한다.
-            // (상자에 닿지 않는 칸으로 가면 도착 때의 거리 검사가 대신 막아, 지우는 줄이 빠져도 통과한다.)
-            Assert.IsTrue(InReach(_besideBin, _bin), "전제: 둘째 목적지(BH)가 상자에 닿는다");
-
-            // 같은 프레임의 받아들여진 이동 요청이 걷던 길과 기다리던 상호작용을 대체한다.
-            Assert.IsTrue(
-                Player.RequestMoveTo(World.CurrentRegion.CellToWorld(_besideBin)), "걸을 수 있는 칸인데 요청이 거절됐다");
-
-            yield return PlayModeTestHelpers.WaitUntil(
-                () => !Mover.IsMoving && PlayerCell == _besideBin, "상자 아래 칸(BH)에 도착해 멈춤");
-            yield return PlayModeTestHelpers.WaitForRealSeconds(NothingHappensSeconds);
-
-            Assert.AreEqual(0, Economy.ShippedCount, "걷기만 골랐는데 기다리던 출하가 실행됐다");
-            Assert.AreEqual(BagCarrotCount, Bag.CountOf(CarrotItemId), "걷기만 골랐는데 가방의 수확물이 줄었다");
         }
 
         [UnityTest]
@@ -566,7 +539,7 @@ namespace CatGames.CatVillage.Tests
                 null,
                 PlayModeTestHelpers.EconomyJson(0, PlayModeTestHelpers.SlotJson(CarrotItemId, FarmWorkCarrotCount)));
 
-            Assert.IsTrue(TapCell(_soil), "다 자란 칸의 탭이 거절됐다");
+            Assert.IsTrue(UseCell(_soil), "다 자란 칸의 동작이 거절됐다");
             Assert.AreEqual(HarvestedCount, Farm.HarvestedToday, "전제: 오늘 하나를 수확했다");
             Assert.AreEqual(FarmWorkCarrotCount, Economy.ShippedCount, "전제: 상자에 Carrot 둘이 들어 있다");
         }

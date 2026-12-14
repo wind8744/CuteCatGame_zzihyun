@@ -58,6 +58,7 @@ namespace CatGames.CatVillage.Editor
         private const string FurIdsField = "_furIds";
         private const string PoseSetsField = "_poseSets";
         private const string FaceField = "_face";
+        private const string FacingFieldSuffix = "Facing";
 
         // 선 자세 그림(256 px)에서 머리를 감싸는 정사각형: 가운데(위에서 잰 픽셀)와 한 변. 동그란 얼굴(지도)이 이 칸을 자른다.
         // 그림을 보고 잰 값이다 (M10c S6): 귀 끝과 뺨이 동그라미 안에 들고 몸통은 거의 들지 않는다. 털 셋은 같은 그림이라 같은 값이다.
@@ -74,6 +75,33 @@ namespace CatGames.CatVillage.Editor
         private const float KkamiFaceX = 142f;
         private const float KkamiFaceY = 138f;
         private const float KkamiFaceSize = 130f;
+
+        /// <summary>
+        /// 플레이어 그림(털 셋이 같은 그림)의 자세마다 그림 속 고양이가 보는 옆쪽 (머리 쪽, 꼬리의 반대). 그림을 보고 정했다 (M10d S3b):
+        /// 걷기만 오른쪽을 보고(꼬리 왼쪽), 선·기쁨·시무룩은 꼬리가 그림 오른쪽에 나와 왼쪽을 보고, 잠은 머리가 왼쪽이다.
+        /// 이 값이 틀리면 오른쪽을 보고 선 고양이가 대상 쪽으로 꼬리를 내밀어 등을 돌린 것처럼 읽힌다.
+        /// </summary>
+        internal static CatFacing HeroFacing(CatPose pose)
+        {
+            return pose == CatPose.Walk ? CatFacing.Right : CatFacing.Left;
+        }
+
+        /// <summary>
+        /// 그 주민의 자세 그림이 보는 옆쪽. 그림을 보고 정했다 (M10d S3b): 모찌·나비·까미는 앉은 그림의 꼬리가 왼쪽이라 오른쪽을 보고, 잠만 머리가 왼쪽이다.
+        /// 나비의 시무룩(꼬리가 몸을 한 바퀴 감음)은 어느 쪽으로도 읽혀 기본(오른쪽)으로 둔다.
+        /// </summary>
+        internal static CatFacing ResidentFacing(string residentId, CatPose pose)
+        {
+            switch (residentId)
+            {
+                case "Mochi":
+                case "Nabi":
+                case "Kkami":
+                    return pose == CatPose.Sleep ? CatFacing.Left : CatFacing.Right;
+                default:
+                    throw new InvalidOperationException("[PaintedCats] 그림이 보는 쪽을 모르는 주민이다: " + residentId);
+            }
+        }
 
         /// <summary>털 색 후보의 id. 첫 줄이 기본이다. 저장 파일에 들어가므로 바꾸지 않는다.</summary>
         internal static string[] FurIds()
@@ -143,7 +171,7 @@ namespace CatGames.CatVillage.Editor
             var furPoseSets = new List<Object>();
             foreach (string furId in FurIds())
             {
-                CatPoseSet poses = BuildPoseSet(HeroPoseSetPath(furId), pose => HeroSpritePath(furId, pose));
+                CatPoseSet poses = BuildPoseSet(HeroPoseSetPath(furId), pose => HeroSpritePath(furId, pose), HeroFacing);
                 SetRect(poses, FaceField, FaceRect(HeroFaceX, HeroFaceY, HeroFaceSize));
                 furPoseSets.Add(poses);
             }
@@ -151,7 +179,7 @@ namespace CatGames.CatVillage.Editor
             foreach (PlaceholderResidents.ResidentSpec spec in PlaceholderResidents.CreateSpecs())
             {
                 string id = spec.Id;
-                CatPoseSet poses = BuildPoseSet(ResidentPoseSetPath(id), pose => ResidentSpritePath(id, pose));
+                CatPoseSet poses = BuildPoseSet(ResidentPoseSetPath(id), pose => ResidentSpritePath(id, pose), pose => ResidentFacing(id, pose));
                 SetRect(poses, FaceField, ResidentFace(id));
             }
 
@@ -161,7 +189,7 @@ namespace CatGames.CatVillage.Editor
         }
 
         /// <summary>
-        /// 고양이의 몸을 붙인다: 뿌리 → Body(BodyScale 배) → Sprite 의 SpriteRenderer, 뿌리의 CatAnimator(표준 표)·CatStateDriver·Sorting Group. 뿌리의 CatMover 가 그 그림을 뒤집는다.
+        /// 고양이의 몸을 붙인다: 뿌리 → Body(BodyScale 배) → Sprite 의 SpriteRenderer, 뿌리의 CatAnimator(표준 표)·CatStateDriver·Sorting Group. 뿌리의 CatMover 가 CatAnimator 에 볼 쪽을 알린다.
         /// 트윈은 Sprite 만 움직이고(Body 의 단위라 고양이의 키에 비례한다), Sorting Group 이 뿌리(발바닥)의 자리로 앞뒤를 정하므로 통통 튀어도 앞뒤가 바뀌지 않는다.
         /// 에셋 참조는 부르는 쪽이 지금 열린 씬에서 불러온 것을 넘긴다.
         /// </summary>
@@ -194,7 +222,7 @@ namespace CatGames.CatVillage.Editor
 
             var driver = root.AddComponent<CatStateDriver>();
             SetObject(driver, "_animator", animator);
-            SetObject(mover, "_sprite", renderer);
+            SetObject(mover, "_animator", animator);
             return driver;
         }
 
@@ -225,19 +253,20 @@ namespace CatGames.CatVillage.Editor
                 size / StandSpriteSize);
         }
 
-        private static CatPoseSet BuildPoseSet(string path, Func<CatPose, string> spritePath)
+        private static CatPoseSet BuildPoseSet(string path, Func<CatPose, string> spritePath, Func<CatPose, CatFacing> facing)
         {
             var poses = LoadOrCreateAsset<CatPoseSet>(path);
             foreach (CatPose pose in Poses())
             {
                 // 들여오지 않은 PNG 는 Sprite 가 아니어서 여기서 멈춘다. 먼저 CatGames/Setup/Build Painted Art 를 돌린다.
                 SetObject(poses, FieldName(pose), LoadRequiredAsset<Sprite>(spritePath(pose)));
+                SetEnumIndex(poses, FieldName(pose) + FacingFieldSuffix, (int)facing(pose));
             }
 
             return poses;
         }
 
-        // CatPoseSet 의 필드 이름: _stand, _walk, _happy, _sad, _sleep.
+        // CatPoseSet 의 필드 이름: _stand, _walk, _happy, _sad, _sleep (보는 쪽은 뒤에 Facing).
         private static string FieldName(CatPose pose)
         {
             string name = pose.ToString();

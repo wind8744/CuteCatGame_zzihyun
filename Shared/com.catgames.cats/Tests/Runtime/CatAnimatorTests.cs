@@ -112,6 +112,56 @@ namespace CatGames.Cats.Tests
         }
 
         [UnityTest]
+        public IEnumerator Nudge_WhileWalking_LiftsAndTiltsThenReturnsWithoutChangingPose()
+        {
+            CatPoseSet poses = CreatePoses("A");
+            CatAnimator animator = CreateCat(poses);
+            yield return null;
+
+            animator.SetState(CatAnimState.Walk);
+            animator.Tick(Frame);
+            Sprite walking = animator.Renderer.sprite;
+            const float Lift = 0.1f;
+            const float Degrees = 10f;
+            const float Seconds = 0.2f;
+            animator.Nudge(Lift, Degrees, Seconds);
+
+            // 반을 지나면 가장 높이 뜨고 가장 크게 기운다 (걷기 트윈 위에 더해진다).
+            float highest = 0f;
+            float tilted = 0f;
+            for (float t = 0f; t < Seconds; t += Frame)
+            {
+                animator.Tick(Frame);
+                Assert.AreEqual(CatAnimState.Walk, animator.State, "상태는 그대로다");
+                Assert.AreSame(walking, animator.Renderer.sprite, "자세 그림은 그대로다");
+                highest = Mathf.Max(highest, animator.Renderer.transform.localPosition.y);
+                tilted = Mathf.Max(tilted, Mathf.DeltaAngle(0f, animator.Renderer.transform.localEulerAngles.z));
+            }
+
+            Assert.Greater(highest, Lift * 0.9f, "떴다");
+            Assert.Greater(tilted, Degrees * 0.9f, "기울었다");
+            animator.Tick(Frame);
+            Assert.IsFalse(animator.IsNudging, "끝났다");
+            Assert.AreEqual(0f, Mathf.DeltaAngle(0f, animator.Renderer.transform.localEulerAngles.z), Tolerance, "기울기는 돌아왔다");
+        }
+
+        [UnityTest]
+        public IEnumerator Nudge_ZeroSeconds_ThrowsAndTickDoesNotAllocate()
+        {
+            CatAnimator animator = CreateCat(CreatePoses("A"));
+            yield return null;
+
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => animator.Nudge(0.1f, 0f, 0f));
+            animator.Nudge(0.1f, 5f, 1f);
+            animator.Tick(Frame);
+            Assert.That(() =>
+            {
+                animator.Nudge(0.1f, 5f, 1f);
+                animator.Tick(Frame);
+            }, Is.Not.AllocatingGCMemory());
+        }
+
+        [UnityTest]
         public IEnumerator PlayOnce_LoopOnlyState_Throws()
         {
             CatAnimator animator = CreateCat(CreatePoses("A"));
@@ -147,6 +197,99 @@ namespace CatGames.Cats.Tests
 
             Assert.AreEqual(CatAnimState.Sleep, animator.State);
             Assert.AreSame(second.GetSprite(CatPose.Sleep), animator.Renderer.sprite);
+        }
+
+        [UnityTest]
+        public IEnumerator SetFacingLeft_SpriteFacingRight_FlipsOnlyWhenFacingLeft()
+        {
+            CatAnimator animator = CreateCat(CreatePoses("A"));
+            yield return null;
+
+            Assert.IsFalse(animator.IsFacingLeft, "처음에는 오른쪽을 본다");
+            Assert.IsFalse(animator.Renderer.flipX, "오른쪽을 보는 그림은 그대로 그린다");
+
+            animator.SetFacingLeft(true);
+            Assert.IsTrue(animator.IsFacingLeft);
+            Assert.IsTrue(animator.Renderer.flipX);
+        }
+
+        [UnityTest]
+        public IEnumerator SetFacingLeft_SpriteFacingLeft_FlipsWhenFacingRight()
+        {
+            CatPoseSet poses = CreatePoses("A");
+            poses.SetFacing(CatPose.Stand, CatFacing.Left);
+            CatAnimator animator = CreateCat(poses);
+            yield return null;
+
+            Assert.IsTrue(animator.Renderer.flipX, "왼쪽을 보는 선 자세 그림은 오른쪽을 볼 때 뒤집는다");
+            animator.SetFacingLeft(true);
+            Assert.IsFalse(animator.Renderer.flipX, "왼쪽을 볼 때는 그대로 그린다");
+        }
+
+        [UnityTest]
+        public IEnumerator SetState_PoseWithOtherFacing_KeepsLookingTheSameSide()
+        {
+            // 선 자세는 왼쪽, 걷기는 오른쪽을 보는 그림. 고양이가 보는 쪽은 자세가 바뀌어도 그대로여야 한다.
+            CatPoseSet poses = CreatePoses("A");
+            poses.SetFacing(CatPose.Stand, CatFacing.Left);
+            CatAnimator animator = CreateCat(poses);
+            yield return null;
+
+            animator.SetFacingLeft(false);
+            animator.SetState(CatAnimState.Walk);
+            Assert.IsFalse(animator.Renderer.flipX, "오른쪽으로 걸을 때 오른쪽을 보는 그림은 그대로다");
+            animator.SetState(CatAnimState.Idle);
+            Assert.IsTrue(animator.Renderer.flipX, "오른쪽을 보고 서면 왼쪽을 보는 선 그림을 뒤집는다");
+
+            animator.SetFacingLeft(true);
+            Assert.IsFalse(animator.Renderer.flipX);
+            animator.PlayOnce(CatAnimState.Happy);
+            Assert.IsTrue(animator.Renderer.flipX, "오른쪽을 보는 기쁨 그림을 왼쪽으로 뒤집는다");
+            animator.Tick(HappySeconds * 2f);
+            Assert.AreEqual(CatAnimState.Idle, animator.State);
+            Assert.IsFalse(animator.Renderer.flipX, "돌아온 선 자세도 왼쪽을 본다");
+        }
+
+        [UnityTest]
+        public IEnumerator SetPoses_OtherFacing_ReappliesFlip()
+        {
+            CatPoseSet second = CreatePoses("B");
+            second.SetFacing(CatPose.Stand, CatFacing.Left);
+            CatAnimator animator = CreateCat(CreatePoses("A"));
+            yield return null;
+
+            Assert.IsFalse(animator.Renderer.flipX);
+            animator.SetPoses(second);
+            Assert.IsTrue(animator.Renderer.flipX, "새 모음의 선 그림이 왼쪽을 보면 오른쪽을 볼 때 뒤집는다");
+            Assert.IsFalse(animator.IsFacingLeft, "털을 바꿔도 보는 쪽은 그대로다");
+        }
+
+        [UnityTest]
+        public IEnumerator SetFacingLeft_BeforeAwake_IsUsedWhenEnabled()
+        {
+            CatAnimator animator = CreateCat(CreatePoses("A"), CreateMotion(), false);
+            animator.SetFacingLeft(true);
+            animator.gameObject.SetActive(true);
+            yield return null;
+
+            Assert.IsTrue(animator.IsFacingLeft);
+            Assert.IsTrue(animator.Renderer.flipX);
+        }
+
+        [UnityTest]
+        public IEnumerator SetFacingLeft_DoesNotAllocate()
+        {
+            CatPoseSet poses = CreatePoses("A");
+            poses.SetFacing(CatPose.Stand, CatFacing.Left);
+            CatAnimator animator = CreateCat(poses);
+            yield return null;
+
+            animator.SetFacingLeft(true);
+            Assert.That(() =>
+            {
+                animator.SetFacingLeft(false);
+                animator.SetFacingLeft(true);
+            }, Is.Not.AllocatingGCMemory());
         }
 
         [UnityTest]

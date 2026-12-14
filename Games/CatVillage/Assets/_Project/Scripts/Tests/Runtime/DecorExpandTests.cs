@@ -320,9 +320,8 @@ namespace CatGames.CatVillage.Tests
 
             // 벽이던 칸이 바닥이 됐고, 새 방까지 걸어서 간다.
             Assert.IsTrue(World.CurrentRegion.WalkGrid.IsWalkable(_formerEastWall), "동쪽 벽이던 칸을 걸을 수 없다");
-            Assert.IsTrue(TapCell(_newRoomWalkGoal), "새 방의 칸의 탭이 거절됐다");
-            yield return PlayModeTestHelpers.WaitUntil(
-                () => PlayerCell == _newRoomWalkGoal && !Mover.IsMoving, "새 방의 칸에 걸어서 도착함");
+            yield return WalkToCell(_newRoomWalkGoal);
+            Assert.AreEqual(_newRoomWalkGoal, PlayerCell, "새 방의 칸에 걸어서 도착하지 않았다");
 
             Assert.AreEqual(3, Decor.PieceCount, "걸었을 뿐인데 조각이 바뀌었다");
         }
@@ -361,16 +360,16 @@ namespace CatGames.CatVillage.Tests
                     "비워 두는 칸까지 길이 없다: " + _keepClearCells[i]);
             }
 
-            // 열린 칸이지만 여덟 이웃 가운데 걸어서 닿는 칸이 없다. 탭이 받아들여지지 않는다.
+            // 열린 칸이지만 여덟 이웃 가운데 걸어서 닿는 칸이 없다. 동작이 받아들여지지 않는다.
             string[] snapshot = SnapshotBag();
-            Assert.IsFalse(TapCell(_newRoomCell), "걸어서 닿는 이웃이 없는데 탭이 받아들여졌다");
+            Assert.IsFalse(UseCell(_newRoomCell), "걸어서 닿는 이웃이 없는데 동작이 받아들여졌다");
             Assert.IsFalse(Mover.IsMoving, "받아들여지지 않은 탭에 고양이가 걷는다");
             Assert.AreEqual(5, Decor.PieceCount, "받아들여지지 않은 탭이 조각을 바꿨다");
             AssertBagUnchanged(snapshot, "받아들여지지 않은 탭이 가방을 바꿨다");
 
             // 가로막은 가구 하나를 거두면 열린다. 닿는 칸이라 그 자리에서 거둔다.
             StandAt(_besideEastColumn);
-            Assert.IsTrue(TapCell(_eastColumnMiddle), "닿는 가구의 탭이 거절됐다");
+            Assert.IsTrue(UseCell(_eastColumnMiddle), "닿는 가구의 동작이 거절됐다");
 
             Assert.AreEqual(4, Decor.PieceCount, "가구를 거두지 못했다");
             AssertNoPiece(_eastColumnMiddle);
@@ -382,7 +381,7 @@ namespace CatGames.CatVillage.Tests
                 "하나를 거뒀는데 새 방까지 길이 없다");
 
             // 이제 새 방까지 걸어가서 놓는다.
-            Assert.IsTrue(TapCell(_newRoomCell), "길이 열렸는데 탭이 거절됐다");
+            Assert.IsTrue(UseCell(_newRoomCell), "길이 열렸는데 동작이 거절됐다");
             yield return PlayModeTestHelpers.WaitUntil(() => Decor.PieceCount == 5, "새 방까지 걸어가서 의자를 놓음");
 
             AssertPiece(_newRoomCell, PlayModeTestHelpers.ChairItemId);
@@ -474,7 +473,7 @@ namespace CatGames.CatVillage.Tests
             // 새 방의 칸에 서서 바로 옆 칸에 놓는다. 닿는 칸이라 그 호출 안에서 놓인다.
             StandAt(_newRoomCell);
             SelectItem(PlayModeTestHelpers.ChairItemId);
-            Assert.IsTrue(TapCell(_newRoomPieceCell), "새 방의 열린 칸의 탭이 거절됐다");
+            Assert.IsTrue(UseCell(_newRoomPieceCell), "새 방의 열린 칸의 동작이 거절됐다");
 
             Assert.AreEqual(1, Decor.PieceCount, "새 방에 놓이지 않았다");
             AssertPiece(_newRoomPieceCell, PlayModeTestHelpers.ChairItemId);

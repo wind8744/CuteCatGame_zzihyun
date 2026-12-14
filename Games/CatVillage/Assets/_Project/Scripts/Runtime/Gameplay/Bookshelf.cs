@@ -9,9 +9,6 @@ namespace CatGames.CatVillage.Gameplay
     {
         private EventBus _bus;
 
-        /// <summary>창을 연다. 탭한 프레임에 열고, 고양이는 창 뒤에서 걸어온다.</summary>
-        public override bool OpensOnTap => true;
-
         private void Awake()
         {
             _bus = Services.Get<EventBus>();

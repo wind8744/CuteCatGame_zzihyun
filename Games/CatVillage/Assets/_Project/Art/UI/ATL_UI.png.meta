@@ -482,7 +482,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 136
-        y: 256
+        y: 388
         width: 64
         height: 80
       alignment: 0
@@ -504,7 +504,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 204
-        y: 256
+        y: 388
         width: 84
         height: 84
       alignment: 0
@@ -526,7 +526,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 292
-        y: 256
+        y: 388
         width: 48
         height: 48
       alignment: 0
@@ -548,7 +548,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 344
-        y: 256
+        y: 388
         width: 48
         height: 48
       alignment: 0
@@ -570,7 +570,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 396
-        y: 256
+        y: 388
         width: 84
         height: 44
       alignment: 0
@@ -592,7 +592,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 4
-        y: 388
+        y: 520
         width: 120
         height: 120
       alignment: 0
@@ -613,8 +613,8 @@ TextureImporter:
       name: SPR_UI_Bag
       rect:
         serializedVersion: 2
-        x: 128
-        y: 388
+        x: 252
+        y: 520
         width: 64
         height: 64
       alignment: 0
@@ -627,6 +627,94 @@ TextureImporter:
       bones: []
       spriteID: 79d8fb0410721872717367bcb4b39ea1
       internalID: 80889722
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_UI_RingThin
+      rect:
+        serializedVersion: 2
+        x: 136
+        y: 256
+        width: 128
+        height: 128
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e3e42558f87d9092c1aee5b00c64c78d
+      internalID: 1775203381
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_UI_RingPress
+      rect:
+        serializedVersion: 2
+        x: 268
+        y: 256
+        width: 128
+        height: 128
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4c298967dc1b0653c55dd0c3978daf3c
+      internalID: 20173084
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_UI_StickRim
+      rect:
+        serializedVersion: 2
+        x: 4
+        y: 388
+        width: 128
+        height: 128
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ad3b48925552c4213dc733cc8b123068
+      internalID: 1149457808
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_UI_HudDiscIdle
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 520
+        width: 120
+        height: 120
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 23555064063a4f357b9eab8389939dfd
+      internalID: 1018223689
       vertices: []
       indices: 
       edges: []
@@ -655,6 +743,7 @@ TextureImporter:
       SPR_UI_Chevron: 1141672483
       SPR_UI_Disc: -102528458
       SPR_UI_HudDisc: -521591830
+      SPR_UI_HudDiscIdle: 1018223689
       SPR_UI_HudSlot: -1638607348
       SPR_UI_HudSlotLine: -98503693
       SPR_UI_HudTab: -489785553
@@ -663,8 +752,11 @@ TextureImporter:
       SPR_UI_Pill: -1097985083
       SPR_UI_Plate: -396726552
       SPR_UI_Ring: -1875521028
+      SPR_UI_RingPress: 20173084
+      SPR_UI_RingThin: 1775203381
       SPR_UI_Slot: 2100311040
       SPR_UI_SlotSelected: 1093466382
+      SPR_UI_StickRim: 1149457808
       SPR_UI_Window: 1246121936
       SPR_UI_WindowShadow: 417615100
   mipmapLimitGroupName: 

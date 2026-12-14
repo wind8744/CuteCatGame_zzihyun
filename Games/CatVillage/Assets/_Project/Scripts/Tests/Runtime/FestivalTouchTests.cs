@@ -12,8 +12,8 @@ using TouchPhase = UnityEngine.InputSystem.TouchPhase;
 namespace CatGames.CatVillage.Tests
 {
     /// <summary>
-    /// 가상 터치스크린으로 축제의 실제 입력 경로를 검증한다: 부스의 칸을 누르면 걸어가 창이 뜨고, 창의 칸·Enter·Buy·Close 는 손가락으로 눌리고,
-    /// 창이 떠 있는 동안에는 그 밑의 핫바와 땅이 눌리지 않는다. 다른 손가락이 화면에 닿아 있어도 부스의 탭이 먹힌다.
+    /// 가상 터치스크린으로 축제의 실제 입력 경로를 검증한다: 부스 앞에서 화면의 동작 버튼을 누르면 창이 뜨고, 창의 칸·Enter·Buy·Close 는 손가락으로 눌리고,
+    /// 창이 떠 있는 동안에는 그 밑의 핫바와 땅이 눌리지 않는다. 다른 손가락이 화면에 닿아 있어도 동작 버튼이 먹힌다.
     /// 시간을 흘린다 (고양이가 걸어야 한다). 포인터 기기는 테스트마다 터치스크린 하나만 둔다.
     /// </summary>
     public sealed class FestivalTouchTests : SceneTestBase
@@ -30,10 +30,6 @@ namespace CatGames.CatVillage.Tests
         private const string WindowPath = "Content/Window";
         private const string EnterButtonPath = "Content/Window/EntryRoot/EnterButton";
         private const string CloseButtonPath = "Content/Window/CloseButton";
-
-        // 함께 닿아 있는 두 손가락의 터치 id. 서로 달라야 한다.
-        private const int FirstFingerId = 1;
-        private const int SecondFingerId = 2;
 
         // "일어나지 않는다"를 볼 때 기다리는 실제 시간 (초). 배속 1 에서도 고양이가 한 칸 넘게 걷는 시간이다.
         private const float NothingHappensSeconds = 0.3f;
@@ -88,15 +84,12 @@ namespace CatGames.CatVillage.Tests
             yield return LoadOnRoad();
             Assert.IsFalse(FestivalWindow.IsOpen, "전제: 축제 창이 닫혀 있다");
 
-            // 그 칸의 화면 좌표에 탭을 받는 UI 가 있으면 손가락이 월드에 닿지 않아 창이 뜨지 않는다.
-            yield return PlayModeTestHelpers.TouchAt(
-                _touchscreen, PlayModeTestHelpers.ScreenPointOfCell(World.CurrentRegion, BoothCell));
-            yield return PlayModeTestHelpers.WaitUntil(() => FestivalWindow.IsOpen, "부스의 칸을 터치해 걸어가 축제 창이 뜸");
-
-            // 창이 뜬 뒤에 칸을 본다 (부스는 칸의 가운데에 닿은 뒤에 열린다).
-            // M10c S2: 창은 탭한 프레임에 뜨고 고양이는 창 뒤에서 걸어온다. 선 뒤에 칸을 본다.
-            yield return PlayModeTestHelpers.WaitUntil(() => !Mover.IsMoving, "창 뒤에서 대상 옆에 도착함");
+            // M10d S4b (C): 부스 앞에 서서 부스를 보고, 화면의 동작 버튼을 손가락으로 누른다 (시스템마다 하나, 끝에서 끝까지).
+            Assert.IsTrue(FaceCell(BoothCell), "부스가 동작 버튼의 대상이 되는 자리가 없다");
             Assert.AreEqual(BoothFrontCell, PlayerCell, "부스 바로 아래의 칸에 서야 한다");
+            yield return TouchActionButton();
+            yield return PlayModeTestHelpers.WaitUntil(() => FestivalWindow.IsOpen, "화면의 동작 버튼을 손가락으로 눌러 축제 창이 뜸");
+            Assert.AreEqual(BoothFrontCell, PlayerCell, "동작 버튼인데 고양이가 자리를 옮겼다");
             Assert.IsTrue(Cycle.IsBusy, "축제 창이 떴는데 흐름이 잠기지 않았다");
 
             // 테스트가 연 창은 버튼으로 닫고 끝낸다.
@@ -237,40 +230,31 @@ namespace CatGames.CatVillage.Tests
             Assert.IsFalse(Mover.IsMoving, "Close 를 누른 터치가 월드로 새어 고양이가 걷는다");
             Assert.AreEqual(BoothFrontCell, PlayerCell, "Close 를 누른 터치로 고양이가 자리를 옮겼다");
 
-            // 입력이 정말 풀렸다: 땅을 누르면 걷는다.
-            yield return PlayModeTestHelpers.TouchAt(
-                _touchscreen, PlayModeTestHelpers.ScreenPointOfCell(World.CurrentRegion, _grassCell));
-            yield return PlayModeTestHelpers.WaitUntil(
-                () => PlayerCell == _grassCell && !Mover.IsMoving, "창을 닫은 뒤 땅을 터치해 그 칸까지 걸어감");
-            Assert.IsFalse(FestivalWindow.IsOpen, "땅을 눌렀는데 축제 창이 떴다");
+            // 입력이 정말 풀렸다: 스틱으로 걷는다 (M10d S4b: 땅을 누르는 탭 걷기 대신).
+            yield return WalkToCell(_grassCell);
+            Assert.AreEqual(_grassCell, PlayerCell, "창을 닫은 뒤 스틱으로 그 칸까지 걷지 못했다");
+            Assert.IsFalse(FestivalWindow.IsOpen, "걸었는데 축제 창이 떴다");
         }
 
         [UnityTest]
         public IEnumerator Touch_BoothWithSecondFingerHeld_StillOpens()
         {
             yield return LoadOnRoad();
-            Region region = World.CurrentRegion;
-            Vector2 restingPoint = PlayModeTestHelpers.ScreenPointOfCell(region, _roadCell);
-            Vector2 boothPoint = PlayModeTestHelpers.ScreenPointOfCell(region, BoothCell);
+            Assert.IsTrue(FaceCell(BoothCell), "부스가 동작 버튼의 대상이 되는 자리가 없다");
 
-            // 화면에 얹어 둔 손가락: 고양이가 서 있는 길을 누른 채 떼지 않는다 (그 칸으로의 이동이라 제자리다).
-            PlayModeTestHelpers.QueueTouch(_touchscreen, FirstFingerId, TouchPhase.Began, restingPoint);
-            yield return null;
-            yield return null;
-            Assert.IsFalse(FestivalWindow.IsOpen, "전제: 길을 누른 것으로는 창이 뜨지 않는다");
-            Assert.AreEqual(_roadCell, PlayerCell, "전제: 길을 누른 것으로는 자리를 옮기지 않는다");
+            // 왼손 엄지를 조이스틱 구역에 얹어 둔다 (데드존 안이라 걷지 않는다. M10d S4b: 화면에 얹어 둔 손가락의 새 모양).
+            yield return TouchStick(Vector2.zero);
+            Assert.IsFalse(FestivalWindow.IsOpen, "전제: 얹어 둔 엄지로는 창이 뜨지 않는다");
+            Assert.AreEqual(BoothFrontCell, PlayerCell, "전제: 얹어 둔 엄지로는 자리를 옮기지 않는다");
 
-            // 얹어 둔 손가락이 있어도 다른 손가락의 탭이 먹힌다.
-            PlayModeTestHelpers.QueueTouch(_touchscreen, SecondFingerId, TouchPhase.Began, boothPoint);
+            // 얹어 둔 엄지가 있어도 다른 손가락의 동작 버튼이 먹힌다.
+            yield return TouchActionButton();
             yield return PlayModeTestHelpers.WaitUntil(
-                () => FestivalWindow.IsOpen, "손가락 하나를 얹어 둔 채 다른 손가락으로 누른 부스가 창을 띄움");
-            // M10c S2: 창은 탭한 프레임에 뜨고 고양이는 창 뒤에서 걸어온다. 선 뒤에 칸을 본다.
-            yield return PlayModeTestHelpers.WaitUntil(() => !Mover.IsMoving, "창 뒤에서 대상 옆에 도착함");
+                () => FestivalWindow.IsOpen, "엄지를 얹어 둔 채 다른 손가락으로 누른 동작 버튼이 창을 띄움");
             Assert.AreEqual(BoothFrontCell, PlayerCell, "부스 바로 아래의 칸에 서야 한다");
 
-            // 떼는 것은 탭이 아니다. 창도 흐름도 그대로다.
-            PlayModeTestHelpers.QueueTouch(_touchscreen, FirstFingerId, TouchPhase.Ended, restingPoint);
-            PlayModeTestHelpers.QueueTouch(_touchscreen, SecondFingerId, TouchPhase.Ended, boothPoint);
+            // 떼는 것은 누름이 아니다. 창도 흐름도 그대로다.
+            ReleaseTouchStick();
             yield return PlayModeTestHelpers.WaitForRealSeconds(NothingHappensSeconds);
 
             Assert.IsTrue(FestivalWindow.IsOpen, "손가락을 뗀 것으로 축제 창이 닫혔다");

@@ -90,7 +90,7 @@ namespace CatGames.CatVillage.Tests
             // 흐른다면 게임 2시간이 지난다.
             Cycle.Advance(LongAdvanceSeconds);
             AssertClock(FirstDay, SeededMinute);
-            Assert.IsFalse(TapCell(_besideStall), "입력이 잠겨 있는데 탭이 받아들여졌다");
+            Assert.IsFalse(UseCell(_besideStall), "입력이 잠겨 있는데 동작이 받아들여졌다");
 
             yield return CloseFurniture();
 
@@ -411,7 +411,7 @@ namespace CatGames.CatVillage.Tests
             // 집으로 가서 산 깔개를 골라 놓는다. 문 앞에서 두 칸 떨어진 바닥이라 걸어가서 놓는다.
             Assert.IsTrue(World.WarpTo(PlayModeTestHelpers.HomeRegionId, FromFarmSpawnId), "집으로 옮기지 못했다");
             SelectItem(PlayModeTestHelpers.RugItemId);
-            Assert.IsTrue(TapCell(_homeFloor), "열린 바닥의 탭이 거절됐다");
+            Assert.IsTrue(UseCell(_homeFloor), "열린 바닥의 동작이 거절됐다");
             yield return PlayModeTestHelpers.WaitUntil(() => Decor.PieceCount == 1, "산 깔개가 집의 바닥에 놓임");
 
             AssertPiece(_homeFloor, PlayModeTestHelpers.RugItemId);

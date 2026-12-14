@@ -9,7 +9,7 @@ using TouchPhase = UnityEngine.InputSystem.TouchPhase;
 namespace CatGames.CatVillage.Tests
 {
     /// <summary>
-    /// 가상 터치스크린으로 낚시의 실제 입력 경로를 검증한다: 물 칸에 손가락을 대면 드리우고, 한 손가락이 닿아 있어도 다른 손가락의 탭으로 잡고,
+    /// 가상 터치스크린으로 낚시의 실제 입력 경로를 검증한다: 물을 보고 화면의 동작 버튼을 누르면 드리우고, 조이스틱에 엄지가 닿아 있어도 동작 버튼으로 잡고,
     /// 핫바를 누른 손가락은 줄을 당기지 않는다. 전부 [정지] 다 (낚시의 초는 테스트가 흘린다). 포인터 기기는 테스트마다 터치스크린 하나만 둔다.
     /// </summary>
     public sealed class FishingTouchTests : SceneTestBase
@@ -19,10 +19,6 @@ namespace CatGames.CatVillage.Tests
 
         // 새 게임의 가방에서 호미가 든 칸. 손가락으로 눌러 보는 칸이다.
         private const int HoeSlot = 0;
-
-        // 함께 닿아 있는 두 손가락의 터치 id. 서로 달라야 한다.
-        private const int FirstFingerId = 1;
-        private const int SecondFingerId = 2;
 
         // "일어나지 않는다"를 볼 때 기다리는 실제 시간 (초).
         private const float NothingHappensSeconds = 0.3f;
@@ -68,10 +64,11 @@ namespace CatGames.CatVillage.Tests
         {
             yield return LoadAtShoreWithRod();
 
-            yield return PlayModeTestHelpers.TouchAt(
-                _touchscreen, PlayModeTestHelpers.ScreenPointOfCell(World.CurrentRegion, _waterEdge));
+            // M10d S4b (C): 물을 보고 화면의 동작 버튼을 손가락으로 누른다 (시스템마다 하나, 끝에서 끝까지).
+            Assert.IsTrue(FaceCell(_waterEdge), "물이 동작 버튼의 대상이 되는 자리가 없다");
+            yield return TouchActionButton();
             yield return PlayModeTestHelpers.WaitUntil(
-                () => Fishing.Phase == FishingPhase.Waiting, "물 칸을 터치해 드리움");
+                () => Fishing.Phase == FishingPhase.Waiting, "동작 버튼을 손가락으로 눌러 드리움");
 
             Assert.AreEqual(_waterEdge, Fishing.TargetCell, "찌가 놓인 칸");
             Assert.IsTrue(Bobber.activeInHierarchy, "찌가 뜨지 않았다");
@@ -83,23 +80,22 @@ namespace CatGames.CatVillage.Tests
         public IEnumerator Touch_SecondFingerDuringBite_Catches()
         {
             yield return LoadAtShoreWithRod();
-            Vector2 waterPoint = PlayModeTestHelpers.ScreenPointOfCell(World.CurrentRegion, _waterEdge);
-            Vector2 shorePoint = PlayModeTestHelpers.ScreenPointOfCell(World.CurrentRegion, _shore);
+            Assert.IsTrue(FaceCell(_waterEdge), "물이 동작 버튼의 대상이 되는 자리가 없다");
 
-            // 첫 손가락이 물을 눌러 드리우고, 떼지 않는다.
-            PlayModeTestHelpers.QueueTouch(_touchscreen, FirstFingerId, TouchPhase.Began, waterPoint);
+            // 왼손 엄지를 조이스틱 구역에 얹어 둔 채 (데드존 안, 줄을 거두지 않는다) 동작 버튼으로 드리운다 (M10d S4b: 얹어 둔 손가락의 새 모양).
+            yield return TouchStick(Vector2.zero);
+            yield return TouchActionButton();
             yield return PlayModeTestHelpers.WaitUntil(
-                () => Fishing.Phase == FishingPhase.Waiting, "첫 손가락으로 물 칸을 눌러 드리움");
+                () => Fishing.Phase == FishingPhase.Waiting, "엄지를 얹어 둔 채 동작 버튼으로 드리움");
             StartBite();
 
-            // 얹어 둔 손가락이 있어도 다른 손가락의 탭이 당기기로 먹힌다.
-            PlayModeTestHelpers.QueueTouch(_touchscreen, SecondFingerId, TouchPhase.Began, shorePoint);
+            // 얹어 둔 엄지가 있어도 동작 버튼이 당기기로 먹힌다.
+            yield return TouchActionButton();
             yield return PlayModeTestHelpers.WaitUntil(
-                () => Bag.CountOf(PlayModeTestHelpers.CarpItemId) == 1, "첫 손가락이 닿아 있는 동안 둘째 손가락으로 잡음");
+                () => Bag.CountOf(PlayModeTestHelpers.CarpItemId) == 1, "엄지가 닿아 있는 동안 동작 버튼으로 잡음");
 
-            // 떼는 것은 탭이 아니다. 다시 드리우지도 걷지도 않는다.
-            PlayModeTestHelpers.QueueTouch(_touchscreen, SecondFingerId, TouchPhase.Ended, shorePoint);
-            PlayModeTestHelpers.QueueTouch(_touchscreen, FirstFingerId, TouchPhase.Ended, waterPoint);
+            // 떼는 것은 누름이 아니다. 다시 드리우지도 걷지도 않는다.
+            ReleaseTouchStick();
             yield return PlayModeTestHelpers.WaitForRealSeconds(NothingHappensSeconds);
 
             Assert.AreEqual(FishingPhase.Idle, Fishing.Phase, "손가락을 뗀 것으로 다시 드리웠다");
@@ -112,14 +108,14 @@ namespace CatGames.CatVillage.Tests
         public IEnumerator Touch_OnHotbarWhileWaiting_DoesNotReelIn()
         {
             yield return LoadAtShoreWithRod();
-            Assert.IsTrue(TapCell(_waterEdge), "전제: 드리웠다");
+            Assert.IsTrue(UseCell(_waterEdge), "전제: 드리웠다");
             Assert.AreEqual(FishingPhase.Waiting, Fishing.Phase, "전제: 기다리는 중이다");
 
             yield return PlayModeTestHelpers.TouchAt(
                 _touchscreen, PlayModeTestHelpers.ScreenPointOfUi(ExpandedSlot(HoeSlot)));
             yield return PlayModeTestHelpers.WaitUntil(() => Bag.SelectedIndex == HoeSlot, "터치한 칸이 골라짐");
 
-            // 같은 터치가 월드로도 새면 낚시 중의 탭이라 줄이 거둬진다.
+            // 같은 터치가 동작 버튼으로도 새면 낚시 중의 당기기라 줄이 거둬진다.
             yield return PlayModeTestHelpers.WaitForRealSeconds(NothingHappensSeconds);
 
             Assert.IsTrue(Player.enabled, "입력이 잠겨 있으면 핫바가 탭을 막았는지 알 수 없다");

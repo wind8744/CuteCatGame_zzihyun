@@ -17,7 +17,7 @@ paths:
   - 실제 `persistentDataPath` 와 `PlayerPrefs` 를 건드리지 않는다. 세이브를 쓰는 씬은 열기 전에 임시 폴더의 `SaveSystem` 을 `Services` 에 올린다.
   - 테스트가 끝나면 `timeScale`, 가상 입력 기기, 씬 오브젝트를 되돌린다.
   - 언어는 `en` 으로 고정하고, 기기 언어는 가짜로 끼운다.
-- **입력** (실측. 본보기: `TapInputTests`, `FarmTouchTests`)
+- **입력** (실측. 본보기: `SceneTestBase.Controls` 의 스틱·동작 버튼 도우미, `TwoThumbControlsTests`, `HudTouchTests`)
   - `InputTestFixture` 는 쓰지 않는다. 이 버전에서 오류가 난다.
   - 기기는 `InputSystem.AddDevice` 로 더하고 `QueueStateEvent` 로 상태를 넣는다. 두 손가락은 `touchId` 를 달리 준다.
 - **할당 검사** (`Is.Not.AllocatingGCMemory()`): 델리게이트를 한 번 미리 부른 뒤에 단언한다. 첫 호출에만 생기는 할당이 섞인다 (실측).

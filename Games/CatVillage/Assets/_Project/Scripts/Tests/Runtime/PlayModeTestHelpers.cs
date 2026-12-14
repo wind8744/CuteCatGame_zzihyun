@@ -1175,7 +1175,7 @@ namespace CatGames.CatVillage.Tests
         }
 
         /// <summary>
-        /// 가상 마우스로 화면의 한 점을 클릭한다: 포인터를 옮긴 뒤 누르고, 두 프레임 뒤에 뗀다 (TapInputTests 와 같은 순서).
+        /// 가상 마우스로 화면의 한 점을 클릭한다: 포인터를 옮긴 뒤 누르고, 두 프레임 뒤에 뗀다.
         /// 떼는 이벤트는 다음 프레임에 처리되므로, 부른 쪽은 결과를 조건이나 실제 시간으로 기다린다.
         /// </summary>
         public static IEnumerator ClickAt(Mouse mouse, Vector2 screenPoint)
@@ -1232,7 +1232,7 @@ namespace CatGames.CatVillage.Tests
         }
 
         /// <summary>
-        /// 가상 터치스크린으로 화면의 한 점을 탭한다: 손가락을 대고, 두 프레임 뒤에 뗀다 (TouchInputTests 와 같은 순서).
+        /// 가상 터치스크린으로 화면의 한 점을 탭한다: 손가락을 대고, 두 프레임 뒤에 뗀다.
         /// 떼는 이벤트는 다음 프레임에 처리되므로, 부른 쪽은 결과를 조건이나 실제 시간으로 기다린다.
         /// </summary>
         public static IEnumerator TouchAt(Touchscreen touchscreen, Vector2 screenPoint)
@@ -1374,10 +1374,10 @@ namespace CatGames.CatVillage.Tests
             return parent != null && parent.name.StartsWith(LanguageButtonNamePrefix, StringComparison.Ordinal);
         }
 
-        /// <summary>영문자를 써도 되는 라벨의 경로 무늬 (없다). 호출마다 새 배열.</summary>
+        /// <summary>영문자를 써도 되는 라벨의 경로 무늬: 키보드 글쇠 표시 (M10d S6b). 호출마다 새 배열.</summary>
         public static string[] LatinAllowedPathPatterns()
         {
-            return new string[0];
+            return new[] { "/KeyHint/Label$" };
         }
 
         /// <summary>켜진 라벨 중 언어 버튼이 아닌 것의 글자에 영문자가 없다. 어긋나면 경로와 글자를 모두 적어 실패한다.</summary>

@@ -102,6 +102,26 @@ namespace CatGames.CatVillage.Editor
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
+        // SetObjectArray 와 같고 빈 칸(null)을 허락한다. 값이 있는 칸은 들어갔는지 본다.
+        public static void SetObjectArrayWithEmpty(Object target, string propertyName, List<Object> values)
+        {
+            var serialized = new SerializedObject(target);
+            SerializedProperty property = FindProperty(serialized, propertyName);
+            property.arraySize = values.Count;
+            for (int i = 0; i < values.Count; i++)
+            {
+                SerializedProperty element = property.GetArrayElementAtIndex(i);
+                element.objectReferenceValue = values[i];
+                if (values[i] != null && element.objectReferenceValue != values[i])
+                {
+                    throw new InvalidOperationException(
+                        target.GetType().Name + "." + propertyName + "[" + i + "] 에 값을 넣을 수 없다");
+                }
+            }
+
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
         public static void SetString(Object target, string propertyName, string value)
         {
             var serialized = new SerializedObject(target);

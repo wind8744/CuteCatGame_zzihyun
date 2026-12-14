@@ -18,6 +18,9 @@ namespace CatGames.CatVillage.Tests
         // 요리 창의 첫 줄 (FishSkewer: Minnow 셋) 과 넷째 줄 (Pudding: 먹기 전에 한 번 더 묻는 값이다).
         private const int FishSkewerRow = 0;
         private const int PuddingRow = 3;
+
+        // 비싼 요리의 연타를 막는 시간(0.4 초)을 넘길 때 더 기다리는 실제 시간 (초).
+        private const float GapMarginSeconds = 0.05f;
         private const int MinnowForOneDish = 3;
 
         // 손가락을 뗀 뒤 결과가 없음을 볼 때 넘기는 프레임 수. 떼는 이벤트는 다음 프레임에 처리된다.
@@ -74,14 +77,14 @@ namespace CatGames.CatVillage.Tests
             Region region = World.CurrentRegion;
             Assert.IsFalse(Kitchen.IsOpen, "전제: 요리 창이 닫혀 있다");
 
-            // 그 칸의 화면 좌표에 탭을 받는 UI 가 있으면 손가락이 월드에 닿지 않아 창이 뜨지 않는다.
-            yield return PlayModeTestHelpers.TouchAt(_touchscreen, PlayModeTestHelpers.ScreenPointOfCell(region, _stove));
-            yield return PlayModeTestHelpers.WaitUntil(() => Kitchen.IsOpen, "화덕의 칸을 터치해 걸어가 요리 창이 뜸");
+            // M10d S4b (C): 화덕 앞에 서서 화덕을 보고, 화면의 동작 버튼을 손가락으로 누른다 (시스템마다 하나, 끝에서 끝까지).
+            Assert.IsTrue(FaceCell(_stove), "화덕이 동작 버튼의 대상이 되는 자리가 없다");
+            Assert.AreEqual(_besideStove, PlayerCell, "화덕 바로 아래의 칸에 서야 한다");
+            yield return TouchActionButton();
+            yield return PlayModeTestHelpers.WaitUntil(() => Kitchen.IsOpen, "화면의 동작 버튼을 손가락으로 눌러 요리 창이 뜸");
 
             Assert.IsTrue(Cycle.IsBusy, "요리 창이 떴는데 흐름이 잠기지 않았다");
-            // M10c S2: 창은 탭한 프레임에 뜨고 고양이는 창 뒤에서 걸어온다. 선 뒤에 칸을 본다.
-            yield return PlayModeTestHelpers.WaitUntil(() => !Mover.IsMoving, "창 뒤에서 대상 옆에 도착함");
-            Assert.AreEqual(_besideStove, PlayerCell, "화덕 바로 아래의 칸에 서야 한다");
+            Assert.AreEqual(_besideStove, PlayerCell, "동작 버튼인데 고양이가 자리를 옮겼다");
 
             // 테스트가 연 창은 버튼으로 닫고 끝낸다.
             yield return CloseKitchen();
@@ -144,7 +147,8 @@ namespace CatGames.CatVillage.Tests
                 () => Notice.IsVisible && Notice.Text == EatConfirmText, "비싼 요리의 Eat 을 터치해 다시 누르라는 안내가 뜸");
             Assert.AreEqual(1, Bag.CountOf(PlayModeTestHelpers.PuddingItemId), "첫 터치가 요리를 먹었다");
 
-            // 안내가 떠 있는 동안의 둘째 터치가 삼켜지지 않는다.
+            // 안내가 떠 있는 동안의 둘째 터치가 삼켜지지 않는다 (연타를 막는 시간 뒤의 터치).
+            yield return PlayModeTestHelpers.WaitForRealSeconds(CookingData.EatConfirmMinGapSeconds + GapMarginSeconds);
             yield return PlayModeTestHelpers.TouchAt(_touchscreen, eatPoint);
             yield return PlayModeTestHelpers.WaitUntil(
                 () => Bag.CountOf(PlayModeTestHelpers.PuddingItemId) == 0, "같은 Eat 을 다시 터치해 먹음");

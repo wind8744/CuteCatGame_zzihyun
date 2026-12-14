@@ -17,7 +17,7 @@ using TouchPhase = UnityEngine.InputSystem.TouchPhase;
 namespace CatGames.CatVillage.Tests
 {
     /// <summary>
-    /// 설정 톱니와 설정 창의 배치 실수를 화면을 보지 않고 잡는다. 톱니는 HUD 와 타이틀에 같은 자리로 놓이고, 창은 가게 창과 같은 틀이다.
+    /// 설정 톱니와 설정 창의 배치 실수를 화면을 보지 않고 잡는다. 톱니는 HUD 와 타이틀에 같은 자리로 놓이고, 창은 가게 창과 같은 틀이다 (Game 의 창은 타이틀로 줄만큼 높다, M10d R4).
     /// UI 캔버스는 Screen Space Overlay 라 월드 좌표가 곧 화면 픽셀이다. 그래서 포함과 겹침은 월드 모서리로 비교한다.
     /// 터치 테스트는 가상 터치스크린을 쓴다 (포인터 기기는 테스트마다 터치스크린 하나만 둔다).
     /// </summary>
@@ -33,6 +33,8 @@ namespace CatGames.CatVillage.Tests
         private const string ContinueButtonName = "ContinueButton";
         private const string NewGameButtonName = "NewGameButton";
         private const string GearSpriteName = "SPR_Icon_Gear";
+        private const string GearIconName = "Icon";
+        private const string HudDiscSpriteName = "SPR_UI_HudDisc";
         private const string WindowPath = "Content/Window";
 
         // 창 안의 이름. 소리 줄 같은 다른 자식은 없다.
@@ -41,7 +43,16 @@ namespace CatGames.CatVillage.Tests
         private const string LanguageButton0Name = "LanguageButton0";
         private const string LanguageButton1Name = "LanguageButton1";
         private const string LabelName = "Label";
-        private const int WindowChildCount = 5;
+        private const int WindowChildCount = 9;
+        private const string TitleButtonName = "TitleButton";
+        private const string TitleConfirmName = "UI_TitleConfirm";
+        private const string ConfirmWindowName = "Window";
+        private const string TapGuardName = "TapGuard";
+        private const string HandButton0Name = "HandButton0";
+        private const string HandButton1Name = "HandButton1";
+
+        // Game 의 설정 창은 타이틀로 줄만큼 가게 창보다 높다 (M10d R4).
+        private const float TitleRowExtra = 150f;
         private const string SoundWord = "Sound";
         private const string VolumeWord = "Volume";
 
@@ -52,6 +63,7 @@ namespace CatGames.CatVillage.Tests
         // 누르는 영역은 그림보다 사방으로 이만큼 넓어 128 이다: 가장 작은 화면(16:9, 667 × 375 pt)의 44 pt 를 넘는다 (M10c R1 에서 18 → 22).
         private const float HitPadding = 22f;
         private const float HotbarSlotSize = 120f;
+        private const string HotbarSlotZeroName = "Slot0";
 
         // 화면 한가운데에서 이만큼 안쪽이면 노치와 둥근 모서리에 걸리지 않는다 (19.5:9 화면의 세이프 영역, 캔버스 단위).
         private const float SafeHalfWidthAtNineteenHalfByNine = 913f;
@@ -76,8 +88,7 @@ namespace CatGames.CatVillage.Tests
         private const int TopRight = 2;
         private const int BottomRight = 3;
 
-        // 함께 닿아 있는 두 손가락의 터치 id. 서로 달라야 한다.
-        private const int FirstFingerId = 1;
+        // 조이스틱에 얹어 둔 엄지(1번)와 다른 손가락의 터치 id. 서로 달라야 한다.
         private const int SecondFingerId = 2;
 
         private const string KoreanCode = "ko";
@@ -216,8 +227,8 @@ namespace CatGames.CatVillage.Tests
             Transform hud = FindCanvas(HudCanvasName);
             AssertHitArea(hud);
 
-            // 핫바의 칸과 같은 크기다 (손가락으로 누르기 쉬운 크기).
-            var slot = (RectTransform)FindChild(hud, HotbarName + "/" + HotbarToggleName + "/" + HotbarHeldName);
+            // 핫바(펼친 판)의 칸과 같은 크기다 (손가락으로 누르기 쉬운 크기). 접힌 칸은 M10d S6a 에서 48 pt 로 커졌다.
+            var slot = (RectTransform)FindChild(hud, HotbarName + "/" + HotbarPanelName + "/" + HotbarSlotZeroName);
             Assert.AreEqual(HotbarSlotSize, slot.rect.width, LayoutTolerance, "핫바 칸의 폭");
             Assert.AreEqual(HotbarSlotSize, slot.rect.height, LayoutTolerance, "핫바 칸의 높이");
         }
@@ -232,11 +243,23 @@ namespace CatGames.CatVillage.Tests
             Assert.Greater(window, FindChild(hud, FestivalName).GetSiblingIndex(), PanelName + " 이 " + FestivalName + " 보다 앞이다");
             Assert.Less(window, FindChild(hud, NoticeName).GetSiblingIndex(), PanelName + " 이 " + NoticeName + " 보다 뒤다");
 
-            // 창은 가게 창과 같은 틀이다: 폭과 높이가 같고, 아랫변이 같다.
+            // 창은 가게 창과 같은 폭과 가운데이고, 타이틀로 줄만큼 위·아래로 반씩 높다 (M10d R4).
             var settings = (RectTransform)FindChild(hud, PanelName).Find(WindowPath);
             var shop = (RectTransform)FindChild(hud, ShopName).Find(WindowPath);
-            Assert.AreEqual(shop.sizeDelta, settings.sizeDelta, "설정 창의 크기가 가게 창과 다르다");
+            Assert.AreEqual(shop.sizeDelta.x, settings.sizeDelta.x, LayoutTolerance, "설정 창의 폭이 가게 창과 다르다");
+            Assert.AreEqual(shop.sizeDelta.y + TitleRowExtra, settings.sizeDelta.y, LayoutTolerance, "설정 창의 높이");
             Assert.AreEqual(shop.anchoredPosition, settings.anchoredPosition, "설정 창의 자리가 가게 창과 다르다");
+
+            // 가장 낮은 캔버스(19.5:9)에서도 위 시계 판의 아랫변과 아래 안내의 윗변 사이에 든다. 창은 캔버스의 세로 가운데에 앵커가 있다.
+            var clock = (RectTransform)FindChild(hud, ClockName);
+            var notice = (RectTransform)FindChild(hud, NoticeName);
+            float halfCanvas = TallestScreenCanvasHeight * 0.5f;
+            float windowTop = halfCanvas + settings.anchoredPosition.y + settings.sizeDelta.y * 0.5f;
+            float windowBottom = halfCanvas + settings.anchoredPosition.y - settings.sizeDelta.y * 0.5f;
+            float clockBottom = TallestScreenCanvasHeight + clock.anchoredPosition.y - clock.sizeDelta.y;
+            float noticeTop = notice.anchoredPosition.y + notice.sizeDelta.y;
+            Assert.Less(windowTop, clockBottom, "가장 낮은 캔버스에서 설정 창이 시계 판에 닿는다");
+            Assert.Greater(windowBottom, noticeTop, "가장 낮은 캔버스에서 설정 창이 안내에 닿는다");
         }
 
         [UnityTest]
@@ -273,7 +296,10 @@ namespace CatGames.CatVillage.Tests
             Canvas.ForceUpdateCanvases();
 
             Vector3[] windowCorners = CornersOf(FindChild(panel, WindowPath));
-            string[] names = { WindowTitleName, LanguageLabelName, CloseButtonName, LanguageButton0Name, LanguageButton1Name };
+            string[] names =
+            {
+                WindowTitleName, LanguageLabelName, CloseButtonName, LanguageButton0Name, LanguageButton1Name, HandButton0Name, HandButton1Name, TitleButtonName,
+            };
             var corners = new List<Vector3[]>();
             for (int i = 0; i < names.Length; i++)
             {
@@ -303,6 +329,103 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
+        public IEnumerator TitleButton_InGame_IsFingerSizedAndClearOfHandRow()
+        {
+            yield return LoadGameFrozen();
+            Transform hud = FindCanvas(HudCanvasName);
+            Transform panel = FindChild(hud, PanelName);
+            yield return OpenWindow(hud, true);
+            Canvas.ForceUpdateCanvases();
+
+            // 누르는 영역이 가장 작은 화면에서도 44 pt 이상이다.
+            Image image = FindChild(panel, WindowPath + "/" + TitleButtonName).GetComponent<Image>();
+            float minTapSize = PlayModeTestHelpers.MinTapCanvasSize(hud.GetComponent<CanvasScaler>());
+            Vector2 hit = PlayModeTestHelpers.HitSize(image);
+            Assert.GreaterOrEqual(hit.x, minTapSize, "타이틀로의 누르는 영역의 폭이 가장 작은 화면에서 44 pt 보다 작다");
+            Assert.GreaterOrEqual(hit.y, minTapSize, "타이틀로의 누르는 영역의 높이가 가장 작은 화면에서 44 pt 보다 작다");
+
+            // 넓힌 누르는 영역도 조작 손 버튼의 그림과 겹치지 않고 창 안이다. 가운데는 타이틀로에 맞는다.
+            RectTransform title = image.rectTransform;
+            Vector3[] hitCorners = HitCornersOf(image);
+            AssertCornersInside(hitCorners, CornersOf(FindChild(panel, WindowPath)), TitleButtonName, WindowPath);
+            Assert.IsFalse(Overlaps(hitCorners, CornersOf(FindChild(panel, WindowPath + "/" + HandButton0Name))), "타이틀로의 누르는 영역이 오른손 버튼과 겹친다");
+            Assert.IsFalse(Overlaps(hitCorners, CornersOf(FindChild(panel, WindowPath + "/" + HandButton1Name))), "타이틀로의 누르는 영역이 왼손 버튼과 겹친다");
+            GameObject top = TopHit(CenterOnScreen(title));
+            Assert.IsTrue(top == title.gameObject, "타이틀로의 가운데를 누르면 다른 것이 맞는다: " + (top == null ? "없음" : top.name));
+
+            // 확인 창은 설정 창보다 뒤의 자식이라 그 위에 뜬다.
+            Assert.Greater(FindChild(hud, TitleConfirmName).GetSiblingIndex(), panel.GetSiblingIndex(), "타이틀로 확인 창이 설정 창 밑에 깔린다");
+
+            PlayModeTestHelpers.Click(panel, CloseButtonName);
+            yield return PlayModeTestHelpers.WaitUntil(() => !Cycle.IsBusy, "Close 를 누른 뒤 설정 흐름이 끝남");
+        }
+
+        [UnityTest]
+        public IEnumerator TitleConfirm_InGame_SitsAboveTitleButtonAndGuardsFirstTaps()
+        {
+            // M10d R5: 타이틀로를 누른 손가락 밑에 확인 창의 예·아니오가 놓이지 않는다 (창 전체가 타이틀로의 누르는 영역 위다).
+            // 막 뜬 동안은 막(WindowTapGuard)이 누름을 받아 버려, 타이틀로를 두 번 누른 둘째 누름이 답이 되지 않는다.
+            yield return LoadGameFrozen();
+            Transform hud = FindCanvas(HudCanvasName);
+            Transform panel = FindChild(hud, PanelName);
+            yield return OpenWindow(hud, true);
+            Canvas.ForceUpdateCanvases();
+            Image titleImage = FindChild(panel, WindowPath + "/" + TitleButtonName).GetComponent<Image>();
+            Vector3[] titleHit = HitCornersOf(titleImage);
+            Vector2 titleCenter = CenterOnScreen(titleImage.rectTransform);
+
+            ModalPanel confirm = PlayModeTestHelpers.FindPanel(HudCanvasName, TitleConfirmName);
+            WindowTapGuard guard = confirm.GetComponent<WindowTapGuard>();
+            Assert.IsNotNull(guard, "타이틀로 확인 창에 막이 없다");
+            PlayModeTestHelpers.Click(panel, TitleButtonName);
+            yield return PlayModeTestHelpers.WaitUntil(() => confirm.IsOpen, "타이틀로 확인 창이 뜸");
+
+            // 막 켜진 그림은 한 번 그려진 뒤에야 누름에 맞는다 (MapFlowTests 의 막 시험과 같다).
+            yield return null;
+            Canvas.ForceUpdateCanvases();
+
+            RectTransform window = FindChild(confirm.transform, ConfirmWindowName);
+            var yes = (RectTransform)window.Find(PrimaryButtonName);
+            var no = (RectTransform)window.Find(SecondaryButtonName);
+
+            // 막 뜬 동안: 예의 가운데도 타이틀로의 가운데도 버튼이 아닌 것이 맞는다.
+            Assert.IsTrue(guard.IsGuarding, "막 뜬 확인 창이 누름을 막지 않는다");
+            Assert.AreEqual(TapGuardName, NameOf(TopHit(CenterOnScreen(yes))), "막 뜬 확인 창의 예가 곧바로 눌린다");
+            Assert.AreEqual(TapGuardName, NameOf(TopHit(titleCenter)), "막 뜬 확인 창 밑의 타이틀로 자리가 막에 맞지 않는다");
+
+            yield return PlayModeTestHelpers.WaitForWindowTapGuards();
+            Assert.IsTrue(TopHit(CenterOnScreen(yes)) == yes.gameObject, "막이 걷힌 뒤 예의 가운데가 예에 맞지 않는다");
+            Assert.IsTrue(TopHit(CenterOnScreen(no)) == no.gameObject, "막이 걷힌 뒤 아니오의 가운데가 아니오에 맞지 않는다");
+
+            // 타이틀로를 누르던 자리는 확인 창의 어느 버튼도 아니다 (그 밑의 타이틀로도 가려져 있다).
+            GameObject underFinger = TopHit(titleCenter);
+            Assert.IsFalse(underFinger == yes.gameObject || underFinger == no.gameObject, "타이틀로를 누른 자리에 확인 창의 버튼이 놓였다");
+            Assert.IsFalse(underFinger == titleImage.gameObject, "확인 창이 떠 있는데 타이틀로가 눌린다");
+
+            // 창 전체가 타이틀로의 누르는 영역 위에 있고 캔버스 안이다. 버튼의 누르는 영역도 겹치지 않는다.
+            Vector3[] windowCorners = CornersOf(window);
+            Assert.GreaterOrEqual(windowCorners[BottomLeft].y, titleHit[TopLeft].y - LayoutTolerance, "확인 창이 타이틀로의 누르는 영역까지 내려온다");
+            AssertCornersInside(windowCorners, CornersOf((RectTransform)hud), TitleConfirmName, HudCanvasName);
+            Assert.IsFalse(Overlaps(titleHit, HitCornersOf(yes.GetComponent<Image>())), "타이틀로와 확인 창의 예의 누르는 영역이 겹친다");
+            Assert.IsFalse(Overlaps(titleHit, HitCornersOf(no.GetComponent<Image>())), "타이틀로와 확인 창의 아니오의 누르는 영역이 겹친다");
+
+            PlayModeTestHelpers.Click(confirm, SecondaryButtonName);
+            yield return PlayModeTestHelpers.WaitUntil(() => !confirm.IsOpen, "아니오로 확인 창이 닫힘");
+            PlayModeTestHelpers.Click(panel, CloseButtonName);
+            yield return PlayModeTestHelpers.WaitUntil(() => !Cycle.IsBusy, "Close 를 누른 뒤 설정 흐름이 끝남");
+        }
+
+        [UnityTest]
+        public IEnumerator TitleButton_OnTitle_IsAbsent()
+        {
+            // 타이틀의 설정 창에는 타이틀로가 없다 (이미 타이틀이다). 창의 크기도 가게 창과 같은 540 그대로다.
+            yield return PlayModeTestHelpers.LoadScene(SceneNames.Title);
+            Transform panel = FindChild(FindCanvas(TitleCanvasName), PanelName);
+            Assert.IsNull(panel.Find(WindowPath + "/" + TitleButtonName), "타이틀의 설정 창에 타이틀로가 있다");
+            Assert.AreEqual(WindowChildCount - 1, panel.Find(WindowPath).childCount, "타이틀의 설정 창의 자식의 수");
+        }
+
+        [UnityTest]
         public IEnumerator Gear_UnderFinger_DoesNotWalk()
         {
             // 시간을 흘린다 (걷는다면 걷는다). 톱니 밑의 월드를 누른 것으로 쳐지면 고양이가 움직인다.
@@ -329,27 +452,26 @@ namespace CatGames.CatVillage.Tests
             yield return LoadGame();
             Transform hud = FindCanvas(HudCanvasName);
             SettingsPanel panel = hud.Find(PanelName).GetComponent<SettingsPanel>();
-            Vector2 restingPoint = PlayModeTestHelpers.ScreenPointOfCell(World.CurrentRegion, PlayerCell);
+            Vector2Int startCell = PlayerCell;
             Vector2 gearPoint = CenterOnScreen(FindChild(hud, GearName));
             EventBus bus = Services.Get<EventBus>();
             bus.Subscribe<SettingsRequested>(OnSettingsRequested);
             try
             {
-                // 화면에 얹어 둔 손가락: 고양이가 서 있는 칸을 누른 채 떼지 않는다 (제자리다).
-                PlayModeTestHelpers.QueueTouch(_touchscreen, FirstFingerId, TouchPhase.Began, restingPoint);
-                yield return null;
-                yield return null;
-                Assert.IsFalse(panel.IsOpen, "전제: 칸을 누른 것으로는 창이 뜨지 않는다");
+                // 왼손 엄지를 조이스틱 구역에 얹어 둔다 (데드존 안이라 제자리다. M10d S4b: 얹어 둔 손가락의 새 모양).
+                yield return TouchStick(Vector2.zero);
+                Assert.IsFalse(panel.IsOpen, "전제: 얹어 둔 엄지로는 창이 뜨지 않는다");
+                Assert.AreEqual(startCell, PlayerCell, "전제: 얹어 둔 엄지로는 걷지 않는다");
 
-                // 얹어 둔 손가락이 있어도 다른 손가락의 탭이 먹힌다: 대고, 두 프레임 뒤에 뗀다.
-                PlayModeTestHelpers.QueueTouch(_touchscreen, SecondFingerId, TouchPhase.Began, gearPoint);
+                // 얹어 둔 엄지가 있어도 같은 화면의 다른 손가락이 누른 톱니가 먹힌다: 대고, 두 프레임 뒤에 뗀다.
+                PlayModeTestHelpers.QueueTouch(ControlTouch, SecondFingerId, TouchPhase.Began, gearPoint);
                 yield return null;
                 yield return null;
-                PlayModeTestHelpers.QueueTouch(_touchscreen, SecondFingerId, TouchPhase.Ended, gearPoint);
-                yield return PlayModeTestHelpers.WaitUntil(() => panel.IsOpen, "손가락 하나를 얹어 둔 채 다른 손가락으로 누른 톱니가 창을 띄움");
+                PlayModeTestHelpers.QueueTouch(ControlTouch, SecondFingerId, TouchPhase.Ended, gearPoint);
+                yield return PlayModeTestHelpers.WaitUntil(() => panel.IsOpen, "엄지를 얹어 둔 채 다른 손가락으로 누른 톱니가 창을 띄움");
 
-                // 얹어 둔 손가락을 떼는 것은 탭이 아니다. 요청은 한 번뿐이고 창도 흐름도 그대로다.
-                PlayModeTestHelpers.QueueTouch(_touchscreen, FirstFingerId, TouchPhase.Ended, restingPoint);
+                // 얹어 둔 엄지를 떼는 것은 누름이 아니다. 요청은 한 번뿐이고 창도 흐름도 그대로다.
+                ReleaseTouchStick();
                 yield return PlayModeTestHelpers.WaitForRealSeconds(NothingHappensSeconds);
 
                 Assert.AreEqual(1, _requestCount, "설정 요청의 수");
@@ -371,13 +493,17 @@ namespace CatGames.CatVillage.Tests
             yield return LoadGameFrozen();
             Transform gear = FindChild(FindCanvas(HudCanvasName), GearName);
 
-            // 그림 하나가 곧 버튼이다. 글자가 없고 언어를 바꿔도 달라질 것이 없다.
+            // 크림 원판 위의 톱니 그림이 곧 버튼이다 (M10d R3: 다른 HUD 처럼 원판 위). 글자가 없고 언어를 바꿔도 달라질 것이 없다.
             Assert.AreEqual(0, gear.GetComponentsInChildren<TMP_Text>(true).Length, GearName + " 아래에 글자가 있다");
             Assert.IsTrue(gear.TryGetComponent(out Image image), GearName + " 에 Image 가 없다");
-            Assert.IsNotNull(image.sprite, GearName + " 에 그림이 없다");
-            Assert.AreEqual(GearSpriteName, image.sprite.name, GearName + " 의 그림");
+            Assert.AreEqual(HudDiscSpriteName, image.sprite.name, GearName + " 의 바탕이 HUD 원판이 아니다");
+            Transform icon = gear.Find(GearIconName);
+            Assert.IsNotNull(icon, GearName + " 위에 톱니 그림이 없다");
+            Image iconImage = icon.GetComponent<Image>();
+            Assert.AreEqual(GearSpriteName, iconImage.sprite.name, GearName + " 의 그림");
+            Assert.IsFalse(iconImage.raycastTarget, "톱니 그림이 누름을 가로챈다");
             Assert.IsTrue(gear.TryGetComponent(out Button button), GearName + " 에 Button 이 없다");
-            Assert.AreSame(image, button.targetGraphic, GearName + " 의 버튼이 그림을 누른다");
+            Assert.AreSame(image, button.targetGraphic, GearName + " 의 버튼이 원판을 누른다");
         }
 
         [UnityTest]
@@ -387,9 +513,13 @@ namespace CatGames.CatVillage.Tests
             Transform panel = FindChild(FindCanvas(HudCanvasName), PanelName);
             Transform window = FindChild(panel, WindowPath);
 
-            // 창의 자식은 제목, 닫기, 언어 줄(글자와 버튼 둘) 뿐이다. 소리 줄은 이 단계에 없다.
+            // 창의 자식은 제목, 닫기, 언어 줄(글자와 버튼 둘), 조작 손 줄(글자와 버튼 둘, M10d R2), 타이틀로(M10d R4) 뿐이다. 소리 줄은 이 단계에 없다.
             Assert.AreEqual(WindowChildCount, window.childCount, "창의 자식의 수");
-            string[] expected = { WindowTitleName, CloseButtonName, LanguageLabelName, LanguageButton0Name, LanguageButton1Name };
+            string[] expected =
+            {
+                WindowTitleName, CloseButtonName, LanguageLabelName, LanguageButton0Name, LanguageButton1Name, "HandLabel", HandButton0Name, HandButton1Name,
+                TitleButtonName,
+            };
             for (int i = 0; i < expected.Length; i++)
             {
                 Assert.IsNotNull(window.Find(expected[i]), "창 아래에 없다: " + expected[i]);
@@ -432,6 +562,24 @@ namespace CatGames.CatVillage.Tests
         private static Vector3[] CornersOf(Transform transform)
         {
             return CornersOf((RectTransform)transform);
+        }
+
+        // 그림의 누르는 영역(raycastPadding 으로 넓힌 것)의 월드 모서리. 순서는 GetWorldCorners 와 같다.
+        private static Vector3[] HitCornersOf(Image image)
+        {
+            RectTransform rect = image.rectTransform;
+            Vector4 padding = image.raycastPadding;
+            Vector2 min = rect.rect.min + new Vector2(padding.x, padding.y);
+            Vector2 max = rect.rect.max - new Vector2(padding.z, padding.w);
+            return new[]
+            {
+                rect.TransformPoint(min), rect.TransformPoint(new Vector2(min.x, max.y)), rect.TransformPoint(max), rect.TransformPoint(new Vector2(max.x, min.y)),
+            };
+        }
+
+        private static string NameOf(GameObject target)
+        {
+            return target == null ? "없음" : target.name;
         }
 
         // 두 사각형이 오차보다 넓게 겹치면 true (둘 다 돌지 않은 사각형이다).
@@ -541,6 +689,9 @@ namespace CatGames.CatVillage.Tests
                 WindowPath + "/" + CloseButtonName + "/" + LabelName,
                 WindowPath + "/" + LanguageButton0Name + "/" + LabelName,
                 WindowPath + "/" + LanguageButton1Name + "/" + LabelName,
+                WindowPath + "/" + HandButton0Name + "/" + LabelName,
+                WindowPath + "/" + HandButton1Name + "/" + LabelName,
+                isGame ? WindowPath + "/" + TitleButtonName + "/" + LabelName : WindowPath + "/" + HandButton1Name + "/" + LabelName,
             };
             for (int i = 0; i < paths.Length; i++)
             {

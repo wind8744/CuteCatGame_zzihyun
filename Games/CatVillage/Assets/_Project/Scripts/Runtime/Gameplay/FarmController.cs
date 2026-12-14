@@ -10,7 +10,7 @@ using CatGames.Core.Save;
 namespace CatGames.CatVillage.Gameplay
 {
     /// <summary>
-    /// 세이브 섹션 "farm" 의 주인. 탭 한 번의 밭일을 실행하고, 하루가 끝나면 작물을 키워 정산 줄을 더하고,
+    /// 세이브 섹션 "farm" 의 주인. 동작 한 번의 밭일을 실행하고, 하루가 끝나면 작물을 키워 정산 줄을 더하고,
     /// 지금 떠 있는 지역의 기록을 그 지역의 밭 그림 층에 칠한다. 규칙은 FarmField 가, 복원 검증은 FarmSaveCodec 이 갖는다.
     /// 모든 지역의 기록이 한 모델에 있으므로 고양이가 어디 있든 똑같이 자란다.
     /// 새 날이 시작되면 계절이 바뀐 날의 정리(깨어서 맞은 날에만)와 비 오는 날의 물을 적용한다. 지금 계절에 심을 수 없는 씨앗은 심지 않고 알린다.
@@ -155,7 +155,7 @@ namespace CatGames.CatVillage.Gameplay
                 case FarmAction.Plant:
                     if (!_field.CanGrowIn(held.Crop.Id, _seasons.GetSeason(_day)))
                     {
-                        // 씨앗도 밭도 그대로다. 받아들인 탭이므로 안내만 낸다.
+                        // 씨앗도 밭도 그대로다. 받아들인 동작이므로 안내만 낸다.
                         _bus.Publish(new SeedOutOfSeason());
                         changed = false;
                         break;
@@ -183,6 +183,12 @@ namespace CatGames.CatVillage.Gameplay
             if (changed && _field.TryGet(region.Id, cell, out FarmPlot plot))
             {
                 PaintPlot(region, plot);
+            }
+
+            // 손이 닿은 칸의 작은 반응 (M10d R2). 거둔 칸은 흙이 사라졌을 수 있어 그 뒤에 알린다.
+            if (changed)
+            {
+                _bus.Publish(new FieldWorked(KindOf(action), region.CellToWorld(cell)));
             }
 
             return changed;
@@ -371,6 +377,21 @@ namespace CatGames.CatVillage.Gameplay
         private void OnRegionEntered(RegionEntered message)
         {
             PaintCurrentRegion();
+        }
+
+        private static ActionKind KindOf(FarmAction action)
+        {
+            switch (action)
+            {
+                case FarmAction.Till:
+                    return ActionKind.Till;
+                case FarmAction.Plant:
+                    return ActionKind.Plant;
+                case FarmAction.Water:
+                    return ActionKind.Water;
+                default:
+                    return ActionKind.Harvest;
+            }
         }
     }
 }

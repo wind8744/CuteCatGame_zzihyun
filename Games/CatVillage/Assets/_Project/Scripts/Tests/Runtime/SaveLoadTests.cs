@@ -61,11 +61,8 @@ namespace CatGames.CatVillage.Tests
             Assert.IsNotNull(portal, "시작 지역에 포털이 없다");
             Assert.IsFalse(File.Exists(PlayModeTestHelpers.SaveFilePath(SaveDirectory)), "걷기 전에 이미 세이브 파일이 있다");
 
-            Assert.IsTrue(Player.RequestMoveTo(portal.transform.position), "포털까지 가는 길을 찾지 못했다");
-
-            // 걷기의 시작이나 끝이 아니라 결과(지역이 바뀌고 전환이 끝남)로 기다린다.
-            yield return PlayModeTestHelpers.WaitUntil(
-                () => World.CurrentRegion.Id == FarmRegionId && !World.IsTransitioning, "Farm 으로 넘어가 전환이 끝남");
+            yield return WalkToCell(World.CurrentRegion.WorldToCell(portal.transform.position));
+            Assert.AreEqual(FarmRegionId, World.CurrentRegion.Id, "Farm 으로 넘어가지 않았다");
 
             // 화면이 가려진 동안 새 지역의 스폰 칸이 저장된다.
             Assert.AreEqual(

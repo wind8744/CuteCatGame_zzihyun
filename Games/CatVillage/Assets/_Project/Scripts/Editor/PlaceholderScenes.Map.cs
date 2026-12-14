@@ -84,8 +84,6 @@ namespace CatGames.CatVillage.Editor
         private static readonly Color32 s_mapPathColor = new Color32(226, 200, 156, 255);
         private const float MapLockedPathAlpha = 0.35f;
 
-        // 지도 버튼과 접힌 핫바 칸 사이 (M10c R2). 두 버튼의 누르는 영역(그림 밖 4씩)이 겹치지 않고, 칸이 튀어도(1.12배) 닿지 않는 틈이다.
-        private const float MapButtonGap = 24f;
         private const string MapButtonIconName = "Icon";
 
         // 카드를 누른 티: 카드 전체를 덮는 갈색 막의 색과 알파. 누른 동안만 보인다.
@@ -97,7 +95,7 @@ namespace CatGames.CatVillage.Editor
         // 집 안 주민의 얼굴에 곱하는 색 (흐리게).
         private const float MapIndoorAlpha = 0.45f;
 
-        // 엄지가 닿는 화면 오른쪽 아래, 접힌 핫바 칸의 왼쪽에 같은 높이·같은 크기로 놓이는 지도 버튼 (M10c R2, 전에는 위 톱니 옆).
+        // 엄지가 닿는 화면 오른쪽 아래 뭉치의 왼쪽 끝 (오른쪽부터 동작 · 든 것 · 지도, M10d S6a). 든 것 칸과 같은 크기·같은 아랫변이다 (M10c R2, 전에는 위 톱니 옆).
         // 크림 원판(HudDisc, 갈색 테)이 버튼이고 그 위에 접힌 지도 그림을 얹는다. 원판이 풀밭·흙 위에서 버튼을 읽히게 한다. 글자가 없다.
         // 누르는 영역은 원판보다 사방으로 넓혀 MinHitSize 다. Safe Area 는 핫바처럼 오른쪽 아래 구석을 따른다 (SafeAreaFitter 가 앵커로 옮긴다).
         private static Button CreateMapButton(Transform parent)
@@ -105,16 +103,16 @@ namespace CatGames.CatVillage.Editor
             Image disc = CreateImage(parent, MapButtonName, Color.white);
             disc.sprite = UiKit.Load(UiKit.HudDisc);
             disc.raycastTarget = true;
-            var discSize = new Vector2(UiKit.HudDiscSize, UiKit.HudDiscSize);
+            var discSize = new Vector2(HotbarHeldSize, HotbarHeldSize);
             EnsureHitSize(disc, discSize);
-            PlaceAt(disc.rectTransform, new Vector2(1f, 0f),
-                new Vector2(-(HotbarEdgeMargin + HotbarSlotSize + MapButtonGap), HotbarEdgeMargin), discSize);
+            PlaceAt(disc.rectTransform, new Vector2(1f, 0f), new Vector2(-MapRightOffset, HotbarEdgeMargin), discSize);
 
             Image icon = CreateImage(disc.transform, MapButtonIconName, Color.white);
             icon.sprite = UiKit.Load(UiKit.MapIcon);
             icon.preserveAspect = true;
             icon.raycastTarget = false;
-            Place(icon.rectTransform, Vector2.zero, new Vector2(UiKit.MapIconSize, UiKit.MapIconSize));
+            float iconSize = UiKit.MapIconSize * HotbarHeldSize / UiKit.HudDiscSize;
+            Place(icon.rectTransform, Vector2.zero, new Vector2(iconSize, iconSize));
 
             var button = disc.gameObject.AddComponent<Button>();
             button.targetGraphic = disc;

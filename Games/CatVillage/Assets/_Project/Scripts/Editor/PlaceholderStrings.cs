@@ -212,7 +212,7 @@ namespace CatGames.CatVillage.Editor
             RequireDialogueRules(texts);
         }
 
-        // 4. 영문자가 없다 (자리표시는 뺀다). 허용 목록은 비어 있다.
+        // 4. 영문자가 없다 (자리표시는 뺀다). 허용 목록은 키보드 글쇠의 이름뿐이다.
         private static void RequireNoLatinLetters(Dictionary<string, string> texts)
         {
             var latin = new Regex(LatinPattern);
@@ -369,10 +369,10 @@ namespace CatGames.CatVillage.Editor
             }
         }
 
-        // 영문자를 써도 되는 키 (없다). 호출마다 새 배열.
+        // 영문자를 써도 되는 키: 키보드 글쇠의 이름 (한국어 자판에도 영문자로 찍혀 있다, M10d S6b). 호출마다 새 배열.
         private static string[] KoreanLatinAllowedKeys()
         {
-            return new string[0];
+            return new[] { "key.bag", "key.map" };
         }
 
         // 자리표시 바로 뒤에 조사를 써도 되는 키. 계절 이름이 오는 한 키뿐이고 받침 전제를 따로 검사한다. 호출마다 새 배열.
@@ -585,10 +585,18 @@ namespace CatGames.CatVillage.Editor
             ("festival.count", "x{0}"),
             ("settings.title", "Settings"),
             ("settings.language", "Language"),
+            ("settings.hand", "Controls"),
+            ("settings.hand.right", "Right hand"),
+            ("settings.hand.left", "Left hand"),
+            ("settings.toTitle", "To Title"),
+            ("settings.toTitleConfirm", "Save and go to the title?"),
             ("language.name", "English"),
             ("map.title", "Map"),
             ("map.here", "Here"),
             ("map.locked", "Restore the barn to open"),
+            ("key.act", "Space"),
+            ("key.bag", "I"),
+            ("key.map", "M"),
             ("region.Village", "Village"),
             ("region.Farm", "Farm"),
             ("region.Home", "Home"),

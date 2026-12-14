@@ -83,7 +83,7 @@ namespace CatGames.CatVillage.Tests
             Cycle.Advance(LongAdvanceSeconds);
             AssertClock(FirstDay, SeededMinute);
 
-            Assert.IsFalse(TapCell(_door), "입력이 잠겨 있는데 탭이 받아들여졌다");
+            Assert.IsFalse(UseCell(_door), "입력이 잠겨 있는데 동작이 받아들여졌다");
 
             yield return CloseKitchen();
         }
@@ -107,13 +107,13 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator TapStove_FromDoor_WalksNextToItAndOpens()
+        public IEnumerator UseStove_FromBeside_Opens()
         {
             yield return LoadWild(false, PlayModeTestHelpers.HomeRegionId, _door, SeededDay, SeededMinute, null);
             Time.timeScale = FastTimeScale;
             Assert.AreEqual(_door, PlayerCell, "전제: 고양이가 문 앞에 있다");
 
-            Assert.IsTrue(TapCell(_stove), "화덕 옆까지 가는 길을 찾지 못했다");
+            Assert.IsTrue(UseCell(_stove), "화덕 옆까지 가는 길을 찾지 못했다");
             Assert.IsTrue(Kitchen.IsOpen, "탭한 프레임에 창이 뜨지 않았다 (M10c S2)");
 
             // 걷기의 시작이나 끝이 아니라 결과(창이 뜸)로 기다린다.
@@ -404,7 +404,7 @@ namespace CatGames.CatVillage.Tests
             Assert.IsTrue(Bag.SelectedItem == null, "조리한 뒤에 고른 것이 있다");
 
             // 고른 것이 없으므로 자기 칸의 탭이 방금 만든 요리를 먹지 않는다.
-            TapSelf();
+            UseOwnCell();
             Assert.AreEqual(1, Bag.CountOf(PlayModeTestHelpers.FishSkewerItemId), "선택이 풀렸는데 만든 요리를 먹었다");
         }
 

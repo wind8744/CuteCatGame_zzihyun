@@ -33,9 +33,9 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string PetCanUseCall = "_pets.CanUseAt(";
         private const int PetCanUseCount = 1;
         private const string PetUseCall = "_pets.UseAt(";
-        private const int PetUseCount = 2;
+        private const int PetUseCount = 1;
         private const string DecorCanUseCall = "_decor.CanUseAt(";
-        private const string PlainMoveReturn = "bool moved = RequestMoveTo(worldPosition);";
+        private const string GeneralTargetReturn = "return UseTargetInPlace(target);";
         private const string NoticeValueWord = "PetNotice";
         private const string PetWord = "Pet";
 
@@ -239,21 +239,19 @@ namespace CatGames.CatVillage.Editor.Tests
         }
 
         [Test]
-        public void PlayerController_Source_AsksThePetOwnerOnceAfterDecor()
+        public void PlayerController_Source_AsksThePetOwnerInOnePlace()
         {
-            // 애완동물의 탭은 꾸미기 다음, 평소의 이동 앞의 한 갈래다. 주인을 부르는 곳은 판정 하나와 실행 둘(그 자리에서, 걸어가서)이다.
+            // 애완동물의 주인을 부르는 곳은 판정 하나(칸마다 묻는 한 곳)와 실행 하나(동작 버튼이 그 자리에서)다.
+            // M10d S5: 탭 길의 "걸어가 도착한 자리의 실행" 과 평소의 이동이 없어져 실행은 둘에서 하나다. 대상 일반(그 자리의 Interact)으로 떨어지는 줄도 하나다.
+            // 칸 안의 순서(꾸미기 > 애완동물 > 대상 일반)는 소스의 줄 순서가 아니라 ActionPicker 가 정한다: 묻는 곳은 비트를 모으기만 하고
+            // 실행은 고른 종류의 switch 다. 그래서 순서는 EditMode ActionPickerTests (KindOf_FrontCell_FollowsInCellPriority,
+            // KindOf_FrontPetWithFurnitureHeld_PlacesFirst, KindOf_Companion_OnlyFrontOrOwnNotNeighbor) 의 표가 지킨다 (M10d R1).
             string source = ReadSource(GameplayFolderName, PlayerControllerFileName);
 
             Assert.AreEqual(PetCanUseCount, CountOf(source, PetCanUseCall), PlayerControllerFileName + " 의 " + PetCanUseCall);
             Assert.AreEqual(PetUseCount, CountOf(source, PetUseCall), PlayerControllerFileName + " 의 " + PetUseCall);
-
-            int decorAt = source.IndexOf(DecorCanUseCall, StringComparison.Ordinal);
-            int petAt = source.IndexOf(PetCanUseCall, StringComparison.Ordinal);
-            int moveAt = source.IndexOf(PlainMoveReturn, StringComparison.Ordinal);
-            Assert.IsTrue(decorAt >= 0, PlayerControllerFileName + " 에 없다: " + DecorCanUseCall);
-            Assert.IsTrue(moveAt >= 0, PlayerControllerFileName + " 에 없다: " + PlainMoveReturn);
-            Assert.IsTrue(decorAt < petAt, "애완동물의 판정이 꾸미기의 판정보다 앞에 있다");
-            Assert.IsTrue(petAt < moveAt, "애완동물의 판정이 평소의 이동보다 뒤에 있다");
+            Assert.AreEqual(1, CountOf(source, GeneralTargetReturn), PlayerControllerFileName + " 의 " + GeneralTargetReturn);
+            Assert.AreEqual(1, CountOf(source, DecorCanUseCall), PlayerControllerFileName + " 의 " + DecorCanUseCall);
         }
 
         [Test]

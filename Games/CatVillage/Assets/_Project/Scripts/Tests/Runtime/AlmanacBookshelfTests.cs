@@ -1,6 +1,8 @@
 using System.Collections;
 using UnityEngine;
 using UnityEngine.TestTools;
+using CatGames.CatVillage.Core;
+using CatGames.CatVillage.Gameplay;
 using NUnit.Framework;
 
 namespace CatGames.CatVillage.Tests
@@ -28,14 +30,20 @@ namespace CatGames.CatVillage.Tests
         private readonly Vector2Int _diagonal = new Vector2Int(4, 5);
         private readonly Vector2Int _otherFloor = new Vector2Int(4, 4);
 
+        // 앞 칸이 막혔을 때: 책장의 다른 대각선 칸(작업대 아래), 앞 칸의 아래, 작업대, 게시판.
+        private readonly Vector2Int _otherDiagonal = new Vector2Int(2, 5);
+        private readonly Vector2Int _belowFront = new Vector2Int(3, 4);
+        private readonly Vector2Int _craftTable = new Vector2Int(2, 6);
+        private readonly Vector2Int _workBoard = new Vector2Int(4, 6);
+
         // [흐름]
         [UnityTest]
-        public IEnumerator Bookshelf_Tap_WalksAndOpensAlmanac()
+        public IEnumerator Bookshelf_Used_OpensAlmanac()
         {
             yield return LoadHome(false, _homeFloor, null);
             Time.timeScale = FastTimeScale;
 
-            Assert.IsTrue(TapCell(_bookshelf), "책장 옆까지 가는 길을 찾지 못했다");
+            Assert.IsTrue(UseCell(_bookshelf), "책장 옆까지 가는 길을 찾지 못했다");
             Assert.IsTrue(AlmanacWindow.IsOpen, "탭한 프레임에 창이 뜨지 않았다 (M10c S2)");
             yield return PlayModeTestHelpers.WaitUntil(() => AlmanacWindow.IsOpen, "책장 옆까지 걸어가 도감 창이 뜸");
 
@@ -48,7 +56,7 @@ namespace CatGames.CatVillage.Tests
 
         // [흐름]
         [UnityTest]
-        public IEnumerator Bookshelf_TapWithFrontBlocked_OpensFromDiagonal()
+        public IEnumerator Bookshelf_UsedWithFrontBlocked_OpensFromDiagonal()
         {
             yield return LoadHome(
                 false,
@@ -58,28 +66,37 @@ namespace CatGames.CatVillage.Tests
                 PlayModeTestHelpers.DecorJson(
                     BaseLevel, PlayModeTestHelpers.PieceJson(PlayModeTestHelpers.ChairItemId, _front.x, _front.y)));
             AssertPiece(_front, PlayModeTestHelpers.ChairItemId);
-            Time.timeScale = FastTimeScale;
+            Interactable bookshelf = TargetAt(_bookshelf);
 
-            Assert.IsTrue(TapCell(_bookshelf), "앞 칸이 막힌 책장 옆까지 가는 길을 찾지 못했다");
-            yield return PlayModeTestHelpers.WaitUntil(() => AlmanacWindow.IsOpen, "대각의 칸까지 걸어가 도감 창이 뜸");
+            // M10d S4b (G5): 앞 칸이 막힌 책장은 대각선에서만 닿는다. 대각선 두 칸에서 책장 쪽(가구 쪽)을 보면 앞 칸의 가구 거두기와
+            // 바로 위의 게시판·작업대(더 가깝다)보다 책장이 먼저다. 위를 보면 바로 위의 것, 등지면 가까운 이웃이다.
+            AssertOffer(_diagonal, Vector2Int.left, ActionKind.Open, _bookshelf, bookshelf);
+            AssertOffer(_otherDiagonal, Vector2Int.right, ActionKind.Open, _bookshelf, bookshelf);
+            AssertOffer(_diagonal, Vector2Int.up, ActionKind.Open, _workBoard, TargetAt(_workBoard));
+            AssertOffer(_otherDiagonal, Vector2Int.up, ActionKind.Open, _craftTable, TargetAt(_craftTable));
+            AssertOffer(_diagonal, Vector2Int.right, ActionKind.Open, _workBoard, TargetAt(_workBoard));
 
-            // 책장에서 같은 거리인 두 대각 칸 가운데 출발에서 가까운 쪽에 선다.
-            // M10c S2: 창은 탭한 프레임에 뜨고 고양이는 창 뒤에서 걸어온다. 선 뒤에 칸을 본다.
-            yield return PlayModeTestHelpers.WaitUntil(() => !Mover.IsMoving, "창 뒤에서 대상 옆에 도착함");
-            Assert.AreEqual(_diagonal, PlayerCell, "앞 칸이 막혔으면 대각의 비워 두는 칸에 서야 한다");
+            // 가구는 막지 않은 옆(아래)에서 보면 거둔다.
+            AssertOffer(_belowFront, Vector2Int.up, ActionKind.Take, _front, null);
+
+            StandFacing(_diagonal, Vector2Int.left);
+            Assert.IsTrue(Act(), "앞 칸이 막힌 책장을 대각선에서 본 동작 버튼이 거절됐다");
+            yield return PlayModeTestHelpers.WaitUntil(() => AlmanacWindow.IsOpen, "대각선에서 도감 창이 뜸");
+            Assert.AreEqual(_diagonal, PlayerCell, "동작 버튼인데 고양이가 걸었다");
+            AssertPiece(_front, PlayModeTestHelpers.ChairItemId);
             yield return CloseAlmanac();
         }
 
         // [흐름]
         [UnityTest]
-        public IEnumerator Bookshelf_TapInLargeHome_Opens()
+        public IEnumerator Bookshelf_UsedInLargeHome_Opens()
         {
             yield return LoadHome(
                 false, _homeFloor, null, PlayModeTestHelpers.DecorSectionId, PlayModeTestHelpers.DecorJson(ExpandedLevel));
             Assert.AreEqual(PlayModeTestHelpers.HomeLargeWidth, World.CurrentRegion.WalkGrid.Width, "전제: 넓힌 집이다");
             Time.timeScale = FastTimeScale;
 
-            Assert.IsTrue(TapCell(_bookshelf), "넓힌 집의 책장 옆까지 가는 길을 찾지 못했다");
+            Assert.IsTrue(UseCell(_bookshelf), "넓힌 집의 책장 옆까지 가는 길을 찾지 못했다");
             yield return PlayModeTestHelpers.WaitUntil(() => AlmanacWindow.IsOpen, "넓힌 집의 책장 옆까지 걸어가 도감 창이 뜸");
 
             // M10c S2: 창은 탭한 프레임에 뜨고 고양이는 창 뒤에서 걸어온다. 선 뒤에 칸을 본다.
@@ -104,7 +121,7 @@ namespace CatGames.CatVillage.Tests
             // 흐른다면 게임 2시간이 지난다.
             Cycle.Advance(LongAdvanceSeconds);
             AssertClock(SeededDay, SeededMinute);
-            Assert.IsFalse(TapCell(_otherFloor), "입력이 잠겨 있는데 탭이 받아들여졌다");
+            Assert.IsFalse(UseCell(_otherFloor), "입력이 잠겨 있는데 동작이 받아들여졌다");
 
             yield return CloseAlmanac();
 
@@ -125,7 +142,11 @@ namespace CatGames.CatVillage.Tests
             Assert.IsFalse(AlmanacWindow.IsOpen, "닫았는데 도감 창이 열려 있다");
             Assert.IsFalse(Cycle.IsBusy, "창이 닫혔는데 흐름이 잠긴 채다");
             Assert.IsTrue(Player.enabled, "창이 닫혔는데 입력이 풀리지 않았다");
-            Assert.IsTrue(TapCell(_otherFloor), "창이 닫혔는데 탭이 받아들여지지 않는다");
+
+            // M10d S4b (L): 잠금이 풀렸으면 스틱으로 걷는다 ([정지] 를 풀고 실제로 걷는다).
+            Time.timeScale = 1f;
+            yield return WalkToCell(_otherFloor);
+            Assert.AreEqual(_otherFloor, PlayerCell, "창이 닫혔는데 스틱으로 걷지 못했다");
         }
 
         [UnityTest]
@@ -192,13 +213,13 @@ namespace CatGames.CatVillage.Tests
             SelectItem(PlayModeTestHelpers.ChairItemId);
 
             // 책장의 앞 칸은 비워 두는 칸이 아니다. 가구가 놓인다.
-            Assert.IsTrue(TapCell(_front), "책장의 앞 칸의 탭이 거절됐다");
-            yield return PlayModeTestHelpers.WaitUntil(() => Decor.PieceCount == 1, "책장의 앞 칸까지 걸어가 의자를 놓음");
+            Assert.IsTrue(UseCell(_front), "책장의 앞 칸에 가구를 놓는 동작 버튼이 거절됐다");
             AssertPiece(_front, PlayModeTestHelpers.ChairItemId);
             Assert.AreEqual(0, Bag.CountOf(PlayModeTestHelpers.ChairItemId), "놓은 의자가 가방에 남았다");
 
-            // 앞이 막혀도 책장은 대각에서 닿는다.
-            Assert.IsTrue(TapCell(_bookshelf), "앞 칸에 가구를 놓은 뒤 책장의 탭이 거절됐다");
+            // 앞이 막혀도 책장은 대각에서 닿는다 (M10d S4b G5: 대각선에서만 닿는 대상은 바라보는 쪽이면 앞 칸처럼 친다).
+            Assert.IsTrue(UseCell(_bookshelf), "앞 칸에 가구를 놓은 뒤 책장을 본 동작 버튼이 거절됐다");
+            Assert.AreNotEqual(_front, PlayerCell, "가구의 칸 위에 섰다");
             yield return PlayModeTestHelpers.WaitUntil(() => AlmanacWindow.IsOpen, "앞 칸이 막힌 책장 옆에서 도감 창이 뜸");
             yield return CloseAlmanac();
         }
@@ -232,6 +253,26 @@ namespace CatGames.CatVillage.Tests
                 savedBefore,
                 PlayModeTestHelpers.ReadSection(SaveDirectory, PlayModeTestHelpers.AlmanacSectionId),
                 "도감 창을 보기만 했는데 저장이 바뀌었다");
+        }
+
+        // 그 칸에 서서 그쪽을 보면 동작 버튼의 제안이 그 종류·칸(·대상)이다.
+        private void AssertOffer(Vector2Int stand, Vector2Int facing, ActionKind kind, Vector2Int cell, Interactable target)
+        {
+            StandFacing(stand, facing);
+            ActionOffer offer = Player.PickOffer();
+            string where = stand + " 에서 " + facing + " 을 봄";
+            Assert.AreEqual(kind, offer.Kind, where + ": 종류");
+            Assert.AreEqual(cell, offer.Cell, where + ": 칸");
+            if (target != null)
+            {
+                Assert.AreSame(target, offer.Target, where + ": 대상");
+            }
+        }
+
+        private Interactable TargetAt(Vector2Int cell)
+        {
+            Assert.IsTrue(World.CurrentRegion.TryGetInteractableAt(cell, out Interactable target), "전제: 그 칸에 대상이 있다: " + cell);
+            return target;
         }
     }
 }

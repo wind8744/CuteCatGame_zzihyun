@@ -59,7 +59,7 @@ namespace CatGames.CatVillage.Editor
         private const float MilkScale = 0.4f;
         private const float MinProductScale = 0.2f;
 
-        // 탭해야 하는 칸의 줄. 카메라는 지도 끝에서 멈추므로 지도의 아래 끝 세 줄은 핫바의 판에, 위 끝 두 줄은 시계의 판에 가린다.
+        // 다가가 동작해야 하는 칸의 줄. 카메라는 지도 끝에서 멈추므로 지도의 아래 끝 세 줄은 핫바의 판에, 위 끝 두 줄은 시계의 판에 가린다.
         // 지도가 화면보다 커서(M10b S4g) 가운데의 줄은 카메라가 따라와 가리지 않는다.
         private const int MinRanchCellY = 3;
         private const int TopCoveredRows = 2;
@@ -407,7 +407,7 @@ namespace CatGames.CatVillage.Editor
         }
 
         // 자리: 동물과 산출물은 목장의 지도에 직접 적힌 풀에 놓인다 (걸을 수 있는 칸이고 마커·길이 아니다).
-        // 탭해야 하므로 UI 의 판에 가리지 않는 줄이어야 하고, 다가가다 지역이 바뀌지 않게 포털에서 떨어져 있어야 한다.
+        // 다가가 동작해야 하므로 UI 의 판에 가리지 않는 줄이어야 하고, 다가가다 지역이 바뀌지 않게 포털에서 떨어져 있어야 한다.
         private static void ValidateSpots(SpotSpec[] spots, AnimalSpec[] animals, PlaceholderRegions.RegionSpec[] regions)
         {
             if (spots.Length != AnimalPoolSize)
@@ -495,7 +495,7 @@ namespace CatGames.CatVillage.Editor
             }
         }
 
-        // 지도: 목장에는 밭일·낚시·채집의 탭이 걸릴 것이 없다 (그래서 동물과 산출물의 탭이 걸어가기의 갈래로 간다).
+        // 지도: 목장에는 밭일·낚시·채집이 걸릴 것이 없다 (그래서 동물과 산출물 둘레의 동작은 언제나 그 대상이다).
         // 농장의 막힌 길 하나가 목장으로 가고, 목장의 포털 하나가 농장으로 돌아온다.
         private static void ValidateMaps(PlaceholderRegions.RegionSpec[] regions)
         {

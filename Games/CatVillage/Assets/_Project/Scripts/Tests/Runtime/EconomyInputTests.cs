@@ -12,7 +12,7 @@ using NUnit.Framework;
 namespace CatGames.CatVillage.Tests
 {
     /// <summary>
-    /// 가상 마우스로 가게와 출하 상자의 실제 입력 경로(포인터 누름 -> UI 판정 -> 버튼 또는 월드 탭 -> 걸어가서 상호작용)를 검증한다.
+    /// 가상 마우스로 가게와 출하 상자의 실제 입력 경로(포인터 누름 -> UI 판정 -> 버튼)를 검증한다. 가게·상자를 여는 것은 동작 버튼이다 (M10d).
     /// 화면 좌표는 누르기 직전에 구한다. 포인터 기기는 이 마우스 하나다. 표시가 없는 테스트는 배속 1 이다.
     /// </summary>
     public sealed class EconomyInputTests : SceneTestBase
@@ -113,41 +113,6 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator Click_OnShopStall_WalksNextToStallAndOpensShop()
-        {
-            var stall = new Vector2Int(StallCellX, StallCellY);
-            var besideStall = new Vector2Int(BesideStallCellX, BesideStallCellY);
-            yield return LoadGame();
-            Time.timeScale = FastTimeScale;
-            Assert.AreEqual(VillageRegionId, World.CurrentRegion.Id, "전제: 새 게임은 Village 에서 시작한다");
-            Assert.AreEqual(new Vector2Int(StartCellX, StartCellY), PlayerCell, "전제: 고양이가 시작 지점에 있다");
-            Assert.IsFalse(World.CurrentRegion.WalkGrid.IsWalkable(stall), "전제: 좌판은 막힌 칸이다");
-            Assert.IsFalse(Shop.IsOpen, "전제: 가게 창은 닫힌 채로 시작한다");
-
-            yield return PlayModeTestHelpers.ClickAt(
-                _mouse, PlayModeTestHelpers.ScreenPointOfCell(World.CurrentRegion, stall));
-
-            // 창은 탭한 프레임에 뜨고 (M10c S2), 고양이는 창 뒤에서 좌판 옆까지 걸어온다.
-            yield return PlayModeTestHelpers.WaitUntil(() => Shop.IsOpen, "좌판을 클릭해 가게 창이 뜸");
-            yield return PlayModeTestHelpers.WaitUntil(() => !Mover.IsMoving, "창 뒤에서 좌판 옆에 도착함");
-            Assert.AreEqual(besideStall, PlayerCell, "좌판 옆의 길 위에 서야 한다 (좌판 위가 아니다)");
-
-            // 창이 켜진 프레임에는 아직 그려지지 않아 레이캐스트에 잡히지 않을 수 있다. 한 프레임 넘긴 뒤 누른다.
-            yield return null;
-
-            yield return PlayModeTestHelpers.ClickAt(_mouse, PlayModeTestHelpers.ScreenPointOfUi(FindCloseButton()));
-            yield return PlayModeTestHelpers.WaitUntil(() => !Cycle.IsBusy, "Close 를 클릭해 가게 흐름이 끝남");
-            Assert.IsFalse(Shop.IsOpen, "Close 를 클릭했는데 가게 창이 열려 있다");
-
-            // Close 를 누른 클릭이 월드로도 새면 입력이 풀린 고양이가 그 자리로 걷기 시작한다.
-            yield return PlayModeTestHelpers.WaitForRealSeconds(NothingHappensSeconds);
-
-            Assert.IsTrue(Player.enabled, "가게 창을 닫았는데 입력이 잠긴 채다");
-            Assert.IsFalse(Mover.IsMoving, "Close 를 누른 클릭이 월드로 새어 고양이가 걷는다");
-            Assert.AreEqual(besideStall, PlayerCell, "Close 를 누른 클릭이 월드로 새어 고양이가 자리를 떴다");
-        }
-
-        [UnityTest]
         public IEnumerator Click_OnBuyButton_BuysExactlyOneSeed()
         {
             yield return SeedInVillage(PlentyOfCoins);
@@ -224,65 +189,6 @@ namespace CatGames.CatVillage.Tests
             Assert.IsTrue(Shop.IsOpen, "핫바 자리를 클릭했는데 가게 창이 닫혔다");
 
             yield return CloseShop();
-        }
-
-        [UnityTest]
-        public IEnumerator Click_OnWorldWhileShopOpen_DoesNotMovePlayer()
-        {
-            var outsideCell = new Vector2Int(OutsideWindowCellX, OutsideWindowCellY);
-            yield return LoadGame();
-            Assert.AreEqual(new Vector2Int(StartCellX, StartCellY), PlayerCell, "전제: 고양이가 시작 지점에 있다");
-            Assert.IsTrue(World.CurrentRegion.WalkGrid.IsWalkable(outsideCell), "전제: 눌러 볼 칸은 걸을 수 있다");
-            Vector3 startPosition = Player.transform.position;
-
-            // 고양이가 서 있는 동안에는 카메라가 움직이지 않는다. 같은 좌표를 창이 떠 있을 때와 닫힌 뒤에 한 번씩 누른다.
-            Vector2 point = PlayModeTestHelpers.ScreenPointOfCell(World.CurrentRegion, outsideCell);
-            Assert.IsTrue(new Rect(0f, 0f, Screen.width, Screen.height).Contains(point), "전제: 눌러 볼 칸이 화면 안에 있다: " + point);
-
-            yield return OpenShop();
-            Assert.IsFalse(
-                RectTransformUtility.RectangleContainsScreenPoint(FindShopWindow(), point, null),
-                "전제: 눌러 볼 좌표가 가게 창의 밖이다");
-
-            yield return PlayModeTestHelpers.ClickAt(_mouse, point);
-            yield return PlayModeTestHelpers.WaitForRealSeconds(NothingHappensSeconds);
-
-            // 창 밖을 눌러도 닫히지 않는다. Close 로만 닫힌다.
-            Assert.IsFalse(Mover.IsMoving, "가게 창이 떠 있는데 월드 탭으로 고양이가 걷는다");
-            AssertAt(startPosition, Player.transform.position);
-            Assert.IsTrue(Shop.IsOpen, "창 밖을 클릭했는데 가게 창이 닫혔다");
-
-            yield return CloseShop();
-
-            // 대조: 창이 닫히면 같은 좌표의 클릭이 먹힌다. 위에서 움직이지 않은 것이 좌표 탓이 아니다.
-            yield return PlayModeTestHelpers.ClickAt(_mouse, point);
-            yield return PlayModeTestHelpers.WaitUntil(
-                () => !Mover.IsMoving && PlayerCell == outsideCell, "가게 창을 닫은 뒤 같은 좌표를 클릭해 그 칸에 도착함");
-        }
-
-        [UnityTest]
-        public IEnumerator Click_OnShippingBin_WalksNextToBinAndShips()
-        {
-            var bin = new Vector2Int(BinCellX, BinCellY);
-            var fromHome = new Vector2Int(FromHomeCellX, FromHomeCellY);
-            string bag = PlayModeTestHelpers.StarterBagJson(PlayModeTestHelpers.SlotJson(CarrotItemId, CarriedCarrotCount));
-            yield return LoadGameWithEconomy(
-                false, FarmRegionId, fromHome, PlayModeTestHelpers.FarmJson(NothingHarvested), bag, null);
-            Time.timeScale = FastTimeScale;
-            Assert.AreEqual(fromHome, PlayerCell, "전제: 고양이가 집 문 앞에 있다");
-            Assert.IsFalse(World.CurrentRegion.WalkGrid.IsWalkable(bin), "전제: 출하 상자는 막힌 칸이다");
-            Assert.AreEqual(CarriedCarrotCount, Bag.CountOf(CarrotItemId), "전제: 가방에 당근이 있다");
-            Assert.AreEqual(0, Economy.ShippedCount, "전제: 상자가 비어 있다");
-
-            yield return PlayModeTestHelpers.ClickAt(
-                _mouse, PlayModeTestHelpers.ScreenPointOfCell(World.CurrentRegion, bin));
-
-            // 걷기의 시작이 아니라 결과(상자에 들어감)로 기다린다. 출하는 상자 옆에 도착한 순간에 일어난다.
-            yield return PlayModeTestHelpers.WaitUntil(
-                () => Economy.ShippedCount == CarriedCarrotCount, "걸어가서 상자 옆에 도착해 당근을 출하함");
-
-            Assert.AreEqual(new Vector2Int(BesideBinCellX, BesideBinCellY), PlayerCell, "상자 옆 칸에 서야 한다 (상자 위가 아니다)");
-            Assert.AreEqual(ShippedTwoText, Notice.Text, "출하한 수를 알리는 안내");
         }
 
         [UnityTest]

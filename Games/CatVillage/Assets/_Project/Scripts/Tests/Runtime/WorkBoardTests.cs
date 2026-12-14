@@ -108,13 +108,13 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator Board_TappedFromDoor_WalksToFrontAndOpens()
+        public IEnumerator Board_UsedFromFront_Opens()
         {
             yield return LoadWork(false, PlayModeTestHelpers.HomeRegionId, _homeDoor, ThirdDay, null, null, null, null);
             Time.timeScale = FastTimeScale;
             Assert.AreEqual(_homeDoor, PlayerCell, "전제: 고양이가 문 앞에 있다");
 
-            Assert.IsTrue(TapCell(_board), "게시판 앞까지 가는 길을 찾지 못했다");
+            Assert.IsTrue(UseCell(_board), "게시판 앞까지 가는 길을 찾지 못했다");
             Assert.IsTrue(WorkWindow.IsOpen, "탭한 프레임에 창이 뜨지 않았다 (M10c S2)");
 
             // 걷기의 시작이나 끝이 아니라 결과(창이 뜸)로 기다린다.

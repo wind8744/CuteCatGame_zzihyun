@@ -91,7 +91,7 @@ namespace CatGames.CatVillage.Tests
             Assert.IsTrue(SpotRenderer(ThirdSpot).gameObject.activeInHierarchy, "어제 주운 자리에 오늘의 것이 나지 않았다");
             Assert.AreEqual(0, Forage.ForagedToday);
 
-            Assert.IsTrue(TapCell(_spotTwo), "자리 2 의 탭이 받아들여지지 않았다");
+            Assert.IsTrue(UseCell(_spotTwo), "자리 2 의 동작이 받아들여지지 않았다");
 
             Assert.AreEqual(1, Bag.CountOf(PlayModeTestHelpers.DandelionItemId), "날 2 의 Dandelion 이 주워지지 않았다");
             Assert.AreEqual(1, Forage.ForagedToday);
@@ -219,7 +219,7 @@ namespace CatGames.CatVillage.Tests
         // 자리 0 을 탭해 줍는다 (날 1 의 Village 자리 0 은 Dandelion 이다).
         private void PickSpotZero()
         {
-            Assert.IsTrue(TapCell(_spotZero), "자리 0 의 탭이 받아들여지지 않았다");
+            Assert.IsTrue(UseCell(_spotZero), "자리 0 의 동작이 받아들여지지 않았다");
             Assert.AreEqual(1, Bag.CountOf(PlayModeTestHelpers.DandelionItemId), "주운 것이 가방에 들어오지 않았다");
             Assert.AreEqual(1, Forage.ForagedToday, "주운 것이 오늘의 수에 잡히지 않았다");
         }

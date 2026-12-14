@@ -114,7 +114,7 @@ namespace CatGames.CatVillage.Tests
             yield return LoadPets(
                 true, PlayModeTestHelpers.VillageRegionId, _besideSparrow, PlayModeTestHelpers.SparrowVisitDay, CloverBag(SeededClover), null);
             SelectItem(PlayModeTestHelpers.CloverItemId);
-            Assert.IsTrue(TapCell(_sparrowCell), "전제: 참새의 칸의 탭");
+            Assert.IsTrue(UseCell(_sparrowCell), "전제: 참새의 칸의 동작");
             Assert.AreEqual(1, Bag.CountOf(PlayModeTestHelpers.CloverItemId), "전제: 먹이가 하나 줄었다");
             Saver.SaveNow();
 
@@ -127,7 +127,7 @@ namespace CatGames.CatVillage.Tests
 
             // 먹인 날이 저장돼 있어 같은 날에 다시 먹일 수 없다.
             SelectItem(PlayModeTestHelpers.CloverItemId);
-            Assert.IsTrue(TapCell(_sparrowCell), "다시 켠 뒤의 탭이 거절됐다");
+            Assert.IsTrue(UseCell(_sparrowCell), "다시 켠 뒤의 동작이 거절됐다");
 
             AssertNotice(PetAlreadyFedText);
             Assert.AreEqual(1, Bag.CountOf(PlayModeTestHelpers.CloverItemId), "오늘 이미 먹였는데 먹이가 줄었다");
@@ -248,7 +248,7 @@ namespace CatGames.CatVillage.Tests
             Assert.IsNull(SparrowObject().BadgeSprite, "미래의 날인데 표시가 떴다");
 
             SelectItem(PlayModeTestHelpers.CloverItemId);
-            Assert.IsTrue(TapCell(_firstSpot), "친구의 칸의 탭이 거절됐다");
+            Assert.IsTrue(UseCell(_firstSpot), "친구의 칸의 동작이 거절됐다");
 
             // 먹이면 오늘로 덮인다.
             Assert.AreEqual(0, Bag.CountOf(PlayModeTestHelpers.CloverItemId), "먹이가 줄지 않았다");

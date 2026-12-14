@@ -51,7 +51,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: CatGames.CatVillage::CatGames.CatVillage.Gameplay.CatMover
   _speed: 4
-  _sprite: {fileID: 7227027107587171011}
+  _animator: {fileID: 3330549348350444480}
 --- !u!114 &7212109288520867011
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -65,8 +65,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: CatGames.CatVillage::CatGames.CatVillage.Gameplay.PlayerController
   _world: {fileID: 0}
-  _camera: {fileID: 0}
-  _tapAction: {fileID: -1923467490536071876, guid: 60e0a3f781bf04568be3b28b9709475c, type: 3}
   _farm: {fileID: 0}
   _fishing: {fileID: 0}
   _forage: {fileID: 0}
@@ -74,7 +72,9 @@ MonoBehaviour:
   _decor: {fileID: 0}
   _pets: {fileID: 0}
   _settings: {fileID: 11400000, guid: 78076208930724a57865741f0d09188a, type: 2}
-  _farmMarks: {fileID: 0}
+  _moveAction: {fileID: 611172516208580405, guid: 60e0a3f781bf04568be3b28b9709475c, type: 3}
+  _actAction: {fileID: -6597524123293803997, guid: 60e0a3f781bf04568be3b28b9709475c, type: 3}
+  _controls: {fileID: 11400000, guid: 154c7c21a97b14e3bb658005b525a3d9, type: 2}
 --- !u!210 &2635362283379717336
 SortingGroup:
   m_ObjectHideFlags: 0

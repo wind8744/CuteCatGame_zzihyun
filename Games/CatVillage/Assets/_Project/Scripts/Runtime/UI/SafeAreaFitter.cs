@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 namespace CatGames.CatVillage.UI
@@ -5,7 +6,7 @@ namespace CatGames.CatVillage.UI
     /// <summary>
     /// 루트 캔버스에 붙어 정해진 UI 요소들을 Safe Area(노치, 홈 막대를 뺀 곳) 안으로 옮긴다.
     /// 요소를 Safe Area 크기의 부모 아래로 옮긴 것과 같은 자리가 되게 앵커마다 앞뒤 여백을 더한다: 왼쪽에 붙은 것은 왼쪽 여백만큼,
-    /// 가운데에 붙은 것은 두 여백의 차의 반만큼 옮긴다. 화면 전체를 덮는 것(Blocker, 페이더)은 목록에 넣지 않는다 (빈 틈으로 탭이 새지 않게).
+    /// 가운데에 붙은 것은 두 여백의 차의 반만큼 옮긴다. 화면 전체를 덮는 것(Blocker, 페이더)과 조이스틱의 누르는 판은 목록에 넣지 않는다 (빈 틈으로 탭이 새지 않게, 가장자리에서도 조이스틱이 잡히게).
     /// 화면의 크기가 바뀔 때만 다시 맞춘다. 프레임마다 돌지 않는다.
     /// </summary>
     [RequireComponent(typeof(Canvas))]
@@ -20,6 +21,9 @@ namespace CatGames.CatVillage.UI
 
         /// <summary>마지막으로 맞춘 Safe Area (화면 픽셀).</summary>
         public Rect AppliedSafeArea { get; private set; }
+
+        /// <summary>마지막으로 맞춘 Safe Area 의 네 변 여백 (캔버스 단위): x 왼쪽, y 아래, z 오른쪽, w 위. 목록 밖의 요소(조이스틱의 그림)가 스스로 죌 때 쓴다.</summary>
+        public Vector4 AppliedInsets { get; private set; }
 
         private void Awake()
         {
@@ -54,6 +58,31 @@ namespace CatGames.CatVillage.UI
         }
 
         /// <summary>
+        /// 요소들의 자리를 바꾼다 (좌우 반전, M10d R2): 여백 0 의 자리로 되돌린 뒤 change 가 고치고, 그 자리를 새 여백 0 의 자리로 삼아 마지막 Safe Area 로 다시 맞춘다.
+        /// 아직 맞춘 적이 없으면(Start 전) 다시 맞추기는 Start 가 한다.
+        /// </summary>
+        public void Rebase(Action change)
+        {
+            for (int i = 0; i < _targets.Length; i++)
+            {
+                _targets[i].offsetMin = _baseOffsetMin[i];
+                _targets[i].offsetMax = _baseOffsetMax[i];
+            }
+
+            change();
+            for (int i = 0; i < _targets.Length; i++)
+            {
+                _baseOffsetMin[i] = _targets[i].offsetMin;
+                _baseOffsetMax[i] = _targets[i].offsetMax;
+            }
+
+            if (AppliedSafeArea.width > 0f && AppliedSafeArea.height > 0f)
+            {
+                Apply(AppliedSafeArea);
+            }
+        }
+
+        /// <summary>
         /// 화면 픽셀의 safeArea 로 요소들을 옮긴다. 기기는 Screen.safeArea 를 쓰고, 테스트는 노치 기기의 값을 넣어 본다.
         /// </summary>
         public void Apply(Rect safeArea)
@@ -70,6 +99,7 @@ namespace CatGames.CatVillage.UI
             float right = (Screen.width - safeArea.xMax) / scale;
             float bottom = safeArea.yMin / scale;
             float top = (Screen.height - safeArea.yMax) / scale;
+            AppliedInsets = new Vector4(left, bottom, right, top);
 
             for (int i = 0; i < _targets.Length; i++)
             {

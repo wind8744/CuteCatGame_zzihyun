@@ -342,7 +342,7 @@ namespace CatGames.CatVillage.Gameplay
 
             _ledger.TrySpend(cost);
 
-            // 고른 빈 칸에 가구가 들어와 다음 탭이 그것을 놓지 않게 한다.
+            // 고른 빈 칸에 가구가 들어와 다음 동작이 그것을 놓지 않게 한다.
             DropEmptySelection();
             _inventory.TryAdd(item, 1);
             Refresh();

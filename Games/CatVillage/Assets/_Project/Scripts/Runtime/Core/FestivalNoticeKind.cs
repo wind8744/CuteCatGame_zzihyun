@@ -3,10 +3,10 @@ namespace CatGames.CatVillage.Core
     /// <summary>축제가 낸 안내의 종류. 화면의 글자는 UI 가 정한다.</summary>
     public enum FestivalNoticeKind
     {
-        /// <summary>축제 날이 아닌 날 부스를 탭했다 (Season = 다음 축제의 계절, Value = 계절 안의 날).</summary>
+        /// <summary>축제 날이 아닌 날 부스를 썼다 (Season = 다음 축제의 계절, Value = 계절 안의 날).</summary>
         Next = 0,
 
-        /// <summary>축제 날, 열기 전에 부스를 탭했다 (Value = 여는 분).</summary>
+        /// <summary>축제 날, 열기 전에 부스를 썼다 (Value = 여는 분).</summary>
         OpensAt = 1,
 
         /// <summary>축제 날, 닫은 뒤다.</summary>

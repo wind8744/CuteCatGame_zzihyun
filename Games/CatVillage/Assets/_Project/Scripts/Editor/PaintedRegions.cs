@@ -57,6 +57,12 @@ namespace CatGames.CatVillage.Editor
         private const long VariantHashY = 19349663L;
         private const int VariantHashModulo = 7;
 
+        /// <summary>
+        /// 지역 바깥에 그림 층만 까는 테두리의 너비 (칸, M10d R3). 카메라는 구석의 고양이를 조작 뭉치 위로 올리거나(약 2 칸) 꺾쇠를 위 HUD 띠 밑으로 내릴 때
+        /// 지역 밖을 보인다. 그 자리에 "지도 밖"의 바탕색 대신 같은 풀과 덤불 한 줄이 보이게 한다. 걷기 격자와 카메라 경계(숨긴 지형 층)는 그대로다.
+        /// </summary>
+        internal const int OutsideMargin = 4;
+
         // 나무의 잎은 발에서 약 2.3칸 솟고 좌우로 반 칸 넘게 퍼진다. 그 안(위 두 줄, 옆 한 칸)에 출입구·밭·채집 자리가 있으면
         // 그 칸을 가리지 않게 덤불(약 0.85칸)을 둔다. 덤불은 바로 위 칸의 아래쪽만 조금 덮는다.
         private const int TreeCoverRows = 2;
@@ -211,6 +217,7 @@ namespace CatGames.CatVillage.Editor
             }
 
             PlaceHouses(spec, tall, tiles);
+            DressOutside(spec, ground, edges, tall);
 
             foreach (Tilemap hidden in hiddenLayers)
             {
@@ -223,11 +230,51 @@ namespace CatGames.CatVillage.Editor
             SetObject(region, "_paintedFarmSoil", marks);
         }
 
-        /// <summary>칸의 풀 변형 번호 (0..변형 수-1). 결정적이라 같은 칸은 늘 같은 변형이다.</summary>
+        /// <summary>칸의 풀 변형 번호 (0..변형 수-1). 결정적이라 같은 칸은 늘 같은 변형이다. 지역 바깥(음수 칸)도 0 이상이다.</summary>
         internal static int VariantIndex(int x, int y)
         {
             long hash = (x * VariantHashX) ^ (y * VariantHashY);
-            return (int)(hash % VariantHashModulo % s_grassVariantSuffixes.Length);
+            long index = hash % VariantHashModulo % s_grassVariantSuffixes.Length;
+            return (int)(index < 0 ? index + s_grassVariantSuffixes.Length : index);
+        }
+
+        // 지역 바깥 테두리 (OutsideMargin 칸): 바닥은 풀(변형 섞음)이고, 지역에 바로 붙은 한 줄은 덤불이다. 지역 끝까지 온 길(출입구)은
+        // 그 줄에서 바깥으로 곧게 이어지고 덤불을 두지 않는다. 풀·덤불은 지역 안의 그림과 같은 타일이라 계절이 바뀌면 함께 바뀐다.
+        private static void DressOutside(PlaceholderRegions.RegionSpec spec, Tilemap ground, Tilemap edges, Tilemap tall)
+        {
+            int width = spec.Rows[0].Length;
+            int height = spec.Rows.Length;
+            TileBase bush = VillageTile("SPR_Bush_" + Season.Spring);
+            for (int y = -OutsideMargin; y < height + OutsideMargin; y++)
+            {
+                for (int x = -OutsideMargin; x < width + OutsideMargin; x++)
+                {
+                    bool isOutsideX = x < 0 || x >= width;
+                    bool isOutsideY = y < 0 || y >= height;
+                    if (!isOutsideX && !isOutsideY)
+                    {
+                        continue;
+                    }
+
+                    var cell = new Vector3Int(x, y, 0);
+                    ground.SetTile(cell, GrassTile(Season.Spring, VariantIndex(x, y)));
+
+                    // 한쪽 축으로만 바깥인 칸은 가장 가까운 안쪽 칸의 땅을 본다 (모서리 바깥은 늘 풀이다).
+                    bool continuesPath = isOutsideX != isOutsideY
+                        && SameAt(spec, x, y, IsPathLike);
+                    if (continuesPath)
+                    {
+                        edges.SetTile(cell, EdgeTile("PathEdge", Mask(spec, x, y, IsPathLike)));
+                        continue;
+                    }
+
+                    bool isTouching = x >= -1 && x <= width && y >= -1 && y <= height;
+                    if (isTouching)
+                    {
+                        tall.SetTile(cell, bush);
+                    }
+                }
+            }
         }
 
         /// <summary>그 계절의 풀 변형 타일 (봄의 0 번이 SPR_Tile_GrassSpring).</summary>

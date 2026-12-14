@@ -8,8 +8,8 @@ namespace CatGames.CatVillage.Tests
 {
     /// <summary>
     /// 야생의 작은 동물을 Game 씬에서 확인한다: 날 1 에는 아무도 없고, 오는 날에만 자기 지역의 정해진 칸에 서고, 한 번 먹이를 받으면 친해질 때까지 매일 온다.
-    /// 그 종이 먹는 것을 고른 채 그 칸을 탭하면 하나가 줄고 진행이 1 오른다 (하루 한 번). 세 번이면 친구가 되어 야생을 떠난다.
-    /// 먹이의 테스트는 가방의 수와 장부의 수 넷을 함께 본다. [정지] 의 탭은 닿는 칸에서만 하고, 걸어가서 일어나는 것은 시간을 흘리고 조건으로 기다린다.
+    /// 그 종이 먹는 것을 고른 채 그 칸에 동작하면 하나가 줄고 진행이 1 오른다 (하루 한 번). 세 번이면 친구가 되어 야생을 떠난다.
+    /// 먹이의 테스트는 가방의 수와 장부의 수 넷을 함께 본다. 동작은 닿는 칸에 서서 하고 (UseCell), 걸어서 일어나는 것은 시간을 흘리고 조건으로 기다린다.
     /// </summary>
     public sealed class PetWildTests : SceneTestBase
     {
@@ -114,23 +114,21 @@ namespace CatGames.CatVillage.Tests
             AssertPetHidden(PlayModeTestHelpers.SquirrelPetId);
 
             // 걸어서 넘어가면 RegionEntered 가 전환 도중에 온다.
-            Assert.IsTrue(TapCell(_farmPortal), "포털의 탭이 거절됐다");
-            yield return PlayModeTestHelpers.WaitUntil(
-                () => World.CurrentRegion.Id == PlayModeTestHelpers.FarmRegionId && !World.IsTransitioning,
-                "포털로 걸어 들어가 Farm 에 섬");
+            yield return WalkToCell(_farmPortal);
+            Assert.AreEqual(PlayModeTestHelpers.FarmRegionId, World.CurrentRegion.Id, "포털로 걸어 들어가 Farm 에 서지 않았다");
 
             AssertPetAt(PlayModeTestHelpers.SquirrelPetId, _squirrelCell);
             Assert.IsTrue(Pets.CanUseAt(_squirrelCell), "전환이 끝났는데 다람쥐의 칸에 탭이 없다");
         }
 
         [UnityTest]
-        public IEnumerator Wild_TapWithEmptyHand_AsksForFoodAndChangesNothing()
+        public IEnumerator Wild_ActWithEmptyHand_AsksForFoodAndChangesNothing()
         {
             yield return LoadVillage(true, _besideSparrow, PlayModeTestHelpers.SparrowVisitDay, null, null);
             Assert.IsNull(Bag.SelectedItem, "전제: 고른 것이 없다");
             string[] bag = SnapshotBag();
 
-            Assert.IsTrue(TapCell(_sparrowCell), "참새의 칸의 탭이 거절됐다");
+            Assert.IsTrue(UseCell(_sparrowCell), "참새의 칸의 동작이 거절됐다");
 
             AssertNotice(PetHungryText);
             AssertPetLedger(PlayModeTestHelpers.SparrowPetId, NoProgress, false, NoBond, NoDay);
@@ -140,12 +138,12 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator Wild_TapWithFoodInReach_TakesOneAndCountsOne()
+        public IEnumerator Wild_ActWithFoodInReach_TakesOneAndCountsOne()
         {
             yield return LoadVillage(true, _besideSparrow, PlayModeTestHelpers.SparrowVisitDay, CloverBag(3), null);
             SelectItem(PlayModeTestHelpers.CloverItemId);
 
-            Assert.IsTrue(TapCell(_sparrowCell), "참새의 칸의 탭이 거절됐다");
+            Assert.IsTrue(UseCell(_sparrowCell), "참새의 칸의 동작이 거절됐다");
 
             Assert.AreEqual(2, Bag.CountOf(PlayModeTestHelpers.CloverItemId), "먹이가 정확히 하나 줄어야 한다");
             AssertPetLedger(
@@ -164,11 +162,11 @@ namespace CatGames.CatVillage.Tests
         {
             yield return LoadVillage(true, _besideSparrow, PlayModeTestHelpers.SparrowVisitDay, CloverBag(3), null);
             SelectItem(PlayModeTestHelpers.CloverItemId);
-            Assert.IsTrue(TapCell(_sparrowCell), "전제: 첫 먹이의 탭");
+            Assert.IsTrue(UseCell(_sparrowCell), "전제: 첫 먹이의 동작");
             Assert.AreEqual(2, Bag.CountOf(PlayModeTestHelpers.CloverItemId), "전제: 첫 먹이가 줄었다");
             string[] bag = SnapshotBag();
 
-            Assert.IsTrue(TapCell(_sparrowCell), "둘째 탭이 거절됐다");
+            Assert.IsTrue(UseCell(_sparrowCell), "둘째 동작이 거절됐다");
 
             AssertNotice(PetAlreadyFedText);
             AssertBagUnchanged(bag, "오늘 이미 먹였는데 먹이가 줄었다");
@@ -177,14 +175,14 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator Wild_TapWithProduceItDoesNotEat_KeepsIt()
+        public IEnumerator Wild_ActWithProduceItDoesNotEat_KeepsIt()
         {
             string bag = PlayModeTestHelpers.StarterBagJson(PlayModeTestHelpers.SlotJson(CarrotItemId, 2));
             yield return LoadVillage(true, _besideSparrow, PlayModeTestHelpers.SparrowVisitDay, bag, null);
             SelectItem(CarrotItemId);
             string[] snapshot = SnapshotBag();
 
-            Assert.IsTrue(TapCell(_sparrowCell), "참새의 칸의 탭이 거절됐다");
+            Assert.IsTrue(UseCell(_sparrowCell), "참새의 칸의 동작이 거절됐다");
 
             AssertNotice(PetNotFoodText);
             Assert.AreEqual(2, Bag.CountOf(CarrotItemId), "먹지 않는 것이 줄었다");
@@ -193,7 +191,7 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator Wild_TapWithDish_KeepsIt()
+        public IEnumerator Wild_ActWithDish_KeepsIt()
         {
             string bag = PlayModeTestHelpers.StarterBagJson(
                 PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.CarrotCakeItemId, 1));
@@ -201,7 +199,7 @@ namespace CatGames.CatVillage.Tests
             SelectItem(PlayModeTestHelpers.CarrotCakeItemId);
             string[] snapshot = SnapshotBag();
 
-            Assert.IsTrue(TapCell(_sparrowCell), "참새의 칸의 탭이 거절됐다");
+            Assert.IsTrue(UseCell(_sparrowCell), "참새의 칸의 동작이 거절됐다");
 
             // 요리는 어느 종의 먹는 것도 아니다. 먹히지도 않는다 (먹기는 자기 칸의 탭이다).
             AssertNotice(PetNotFoodText);
@@ -209,31 +207,6 @@ namespace CatGames.CatVillage.Tests
             AssertBagUnchanged(snapshot, "요리를 줬는데 가방이 바뀌었다");
             Assert.IsFalse(Cooking.IsFed, "애완동물의 칸을 눌렀는데 고양이가 먹었다");
             AssertPetLedger(PlayModeTestHelpers.SparrowPetId, NoProgress, false, NoBond, NoDay);
-        }
-
-        [UnityTest]
-        public IEnumerator Wild_TapFromAfar_WalksBesideItThenFeeds()
-        {
-            yield return LoadVillage(false, _farFromSparrow, PlayModeTestHelpers.SparrowVisitDay, CloverBag(3), null);
-            Time.timeScale = FastTimeScale;
-            SelectItem(PlayModeTestHelpers.CloverItemId);
-
-            Assert.IsTrue(TapCell(_sparrowCell), "먼 참새의 칸의 탭이 거절됐다");
-            Assert.AreEqual(3, Bag.CountOf(PlayModeTestHelpers.CloverItemId), "걸어가기도 전에 먹이가 줄었다");
-            yield return PlayModeTestHelpers.WaitUntil(
-                () => !Mover.IsMoving && Pets.GetTameCount(PlayModeTestHelpers.SparrowPetId) == OneFeed,
-                "참새 옆까지 걸어가 먹이를 줌");
-
-            Vector2Int cat = PlayerCell;
-            Assert.AreNotEqual(_sparrowCell, cat, "참새의 칸 위에 올라섰다");
-            Assert.LessOrEqual(
-                Mathf.Max(Mathf.Abs(cat.x - _sparrowCell.x), Mathf.Abs(cat.y - _sparrowCell.y)),
-                Reach,
-                "참새에 닿는 칸에서 멈춰야 한다");
-            Assert.AreEqual(2, Bag.CountOf(PlayModeTestHelpers.CloverItemId), "먹이가 정확히 하나 줄어야 한다");
-            AssertPetLedger(
-                PlayModeTestHelpers.SparrowPetId, OneFeed, false, NoBond, PlayModeTestHelpers.SparrowVisitDay);
-            AssertPetAt(PlayModeTestHelpers.SparrowPetId, _sparrowCell);
         }
 
         [UnityTest]
@@ -251,7 +224,7 @@ namespace CatGames.CatVillage.Tests
                 PetObject(Pets.IndexOf(PlayModeTestHelpers.SparrowPetId)).BadgeSprite, "어제 먹은 것의 표시가 오늘도 떠 있다");
 
             SelectItem(PlayModeTestHelpers.CloverItemId);
-            Assert.IsTrue(TapCell(_sparrowCell), "참새의 칸의 탭이 거절됐다");
+            Assert.IsTrue(UseCell(_sparrowCell), "참새의 칸의 동작이 거절됐다");
 
             Assert.AreEqual(1, Bag.CountOf(PlayModeTestHelpers.CloverItemId), "먹이가 정확히 하나 줄어야 한다");
             AssertPetLedger(
@@ -274,7 +247,7 @@ namespace CatGames.CatVillage.Tests
             AssertPetAt(PlayModeTestHelpers.SparrowPetId, _sparrowCell);
             SelectItem(PlayModeTestHelpers.CloverItemId);
 
-            Assert.IsTrue(TapCell(_sparrowCell), "참새의 칸의 탭이 거절됐다");
+            Assert.IsTrue(UseCell(_sparrowCell), "참새의 칸의 동작이 거절됐다");
 
             Assert.AreEqual(0, Bag.CountOf(PlayModeTestHelpers.CloverItemId), "마지막 먹이가 줄지 않았다");
             AssertPetLedger(

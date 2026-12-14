@@ -23,3 +23,8 @@ MonoBehaviour:
     y: 0.1875
     width: 0.546875
     height: 0.546875
+  _standFacing: 0
+  _walkFacing: 0
+  _happyFacing: 0
+  _sadFacing: 0
+  _sleepFacing: 1

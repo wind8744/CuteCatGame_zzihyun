@@ -70,7 +70,7 @@ namespace CatGames.CatVillage.Tests
             yield return null;
             SaveShot(directory, prefix + CollapsedFileName);
 
-            // 펼침: 지금 든 칸 위의 6 × 2 판.
+            // 펼침: 조작 뭉치 위의 4 × 3 판.
             ExpandHotbar();
             yield return null;
             SaveShot(directory, prefix + ExpandedFileName);

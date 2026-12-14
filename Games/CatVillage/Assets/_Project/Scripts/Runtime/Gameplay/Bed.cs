@@ -14,6 +14,9 @@ namespace CatGames.CatVillage.Gameplay
             _bus = Services.Get<EventBus>();
         }
 
+        /// <summary>동작 버튼의 할 일.</summary>
+        public override ActionKind ActionKind => ActionKind.Sleep;
+
         public override void Interact()
         {
             _bus.Publish(new SleepRequested(false));

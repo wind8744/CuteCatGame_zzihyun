@@ -27,7 +27,7 @@ namespace CatGames.CatVillage.Tests
             Assert.IsTrue(World.WarpTo(FarmRegionId, FromHomeSpawnId));
             RegionPortal door = FindPortalTo(HomeRegionId);
 
-            Assert.IsTrue(Player.RequestMoveTo(door.transform.position), "집 문까지 가는 길을 찾지 못했다");
+            yield return WalkToCell(World.CurrentRegion.WorldToCell(door.transform.position));
 
             // 걷기의 시작이나 끝이 아니라 결과(지역이 바뀌고 전환이 끝남)로 기다린다.
             yield return PlayModeTestHelpers.WaitUntil(
@@ -46,7 +46,7 @@ namespace CatGames.CatVillage.Tests
             Assert.IsTrue(World.WarpTo(HomeRegionId, FromFarmSpawnId));
             RegionPortal exit = FindPortalTo(FarmRegionId);
 
-            Assert.IsTrue(Player.RequestMoveTo(exit.transform.position), "나가는 문까지 가는 길을 찾지 못했다");
+            yield return WalkToCell(World.CurrentRegion.WorldToCell(exit.transform.position));
             yield return PlayModeTestHelpers.WaitUntil(
                 () => World.CurrentRegion.Id == FarmRegionId && !World.IsTransitioning, "Farm 으로 나가 전환이 끝남");
 
@@ -91,7 +91,7 @@ namespace CatGames.CatVillage.Tests
             Time.timeScale = FastTimeScale;
             RegionPortal portal = World.CurrentRegion.GetComponentInChildren<RegionPortal>();
             Assert.IsNotNull(portal, "시작 지역에 포털이 없다");
-            Assert.IsTrue(Player.RequestMoveTo(portal.transform.position), "포털까지 가는 길을 찾지 못했다");
+            yield return WalkToCell(World.CurrentRegion.WorldToCell(portal.transform.position), false);
             yield return PlayModeTestHelpers.WaitUntil(() => World.IsTransitioning, "지역 전환 시작");
 
             LogAssert.Expect(LogType.Error, new Regex("지역 전환 중에는 옮길 수 없다: " + HomeRegionId));
