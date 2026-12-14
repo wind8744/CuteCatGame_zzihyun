@@ -21,7 +21,15 @@ namespace CatGames.CatVillage.Editor.Tests
             + "{\"_regionId\":\"Village\",\"_cellX\":9,\"_cellY\":3,\"_cropId\":\"\",\"_growthDays\":0,\"_watered\":0}"
             + "],\"_harvestedToday\":2}";
 
-        // 새 게임의 farm 섹션.
+        // 위의 밭을 지금 버전(2)으로 쓴 글자: 끝에 밭의 단계가 붙는다. 넓히지 않은 밭이라 0 이다. 한 번 통과한 뒤에는 고치지 않는다.
+        private const string FarmGoldenV2 =
+            "{\"_plots\":["
+            + "{\"_regionId\":\"Farm\",\"_cellX\":3,\"_cellY\":7,\"_cropId\":\"Catnip\",\"_growthDays\":1,\"_watered\":1},"
+            + "{\"_regionId\":\"Farm\",\"_cellX\":4,\"_cellY\":7,\"_cropId\":\"Pumpkin\",\"_growthDays\":4,\"_watered\":0},"
+            + "{\"_regionId\":\"Village\",\"_cellX\":9,\"_cellY\":3,\"_cropId\":\"\",\"_growthDays\":0,\"_watered\":0}"
+            + "],\"_harvestedToday\":2,\"_level\":0}";
+
+        // 버전 1 의 새 게임의 farm 섹션.
         private const string EmptyFarmGolden = "{\"_plots\":[],\"_harvestedToday\":0}";
 
         // 원소에 키가 하나도 없는 밭. JsonUtility 는 문자열 필드가 null 인 원소를 만든다.
@@ -64,7 +72,7 @@ namespace CatGames.CatVillage.Editor.Tests
         private const int GrassCellX = 2;
 
         [Test]
-        public void Capture_ThreePlots_MatchesGoldenV1()
+        public void Capture_ThreePlots_MatchesGoldenV2()
         {
             FarmField field = CreateField();
             Assert.IsTrue(field.Add(new FarmPlot(FarmId, FirstCell(), CatnipId, 1, true)));
@@ -74,15 +82,19 @@ namespace CatGames.CatVillage.Editor.Tests
 
             string json = JsonUtility.ToJson(FarmSaveCodec.Capture(field));
 
-            Assert.AreEqual(FarmGoldenV1, json);
+            // 버전 1 의 글자에 단계 0 이 붙은 것이 버전 2 다. 앞의 글자는 한 글자도 다르지 않다.
+            Assert.AreEqual(FarmGoldenV2, json);
+            StringAssert.StartsWith(FarmGoldenV1.Substring(0, FarmGoldenV1.Length - 1), json);
         }
 
-        [Test]
-        public void Restore_GoldenV1_RebuildsField()
+        [TestCase(1)]
+        [TestCase(2)]
+        public void Restore_GoldenV1_RebuildsField(int version)
         {
             FarmField field = CreateField();
 
-            int adjusted = FarmSaveCodec.Restore(JsonUtility.FromJson<FarmSaveData>(FarmGoldenV1), field);
+            // 단계의 칸이 없는 글자는 어느 버전으로 읽어도 넓히지 않은 밭이다.
+            int adjusted = FarmSaveCodec.Restore(version, JsonUtility.FromJson<FarmSaveData>(FarmGoldenV1), field, null);
 
             Assert.AreEqual(0, adjusted);
             Assert.AreEqual(GoldenPlotCount, field.Count);
@@ -92,17 +104,30 @@ namespace CatGames.CatVillage.Editor.Tests
             Assert.IsFalse(field.IsMature(field.GetPlot(0)), "하루 자란 Catnip 은 아직 다 자라지 않았다");
             Assert.IsTrue(field.IsMature(field.GetPlot(1)), "나흘 자란 Pumpkin 은 다 자랐다");
             Assert.AreEqual(GoldenHarvestedToday, field.HarvestedToday);
+            Assert.AreEqual(0, field.Level, "단계가 없는 저장은 넓히지 않은 밭이다");
         }
 
         [Test]
-        public void Restore_ThenCapture_RoundTripsGoldenV1()
+        public void Restore_GoldenV1ThenCapture_WritesGoldenV2()
         {
             FarmField field = CreateField();
-            FarmSaveCodec.Restore(JsonUtility.FromJson<FarmSaveData>(FarmGoldenV1), field);
+            FarmSaveCodec.Restore(1, JsonUtility.FromJson<FarmSaveData>(FarmGoldenV1), field, null);
 
             string json = JsonUtility.ToJson(FarmSaveCodec.Capture(field));
 
-            Assert.AreEqual(FarmGoldenV1, json);
+            // 버전 1 을 읽어 다시 쓰면 기록은 그대로고 단계 0 만 붙는다.
+            Assert.AreEqual(FarmGoldenV2, json);
+        }
+
+        [Test]
+        public void Restore_ThenCapture_RoundTripsGoldenV2()
+        {
+            FarmField field = CreateField();
+            FarmSaveCodec.Restore(JsonUtility.FromJson<FarmSaveData>(FarmGoldenV2), field);
+
+            string json = JsonUtility.ToJson(FarmSaveCodec.Capture(field));
+
+            Assert.AreEqual(FarmGoldenV2, json);
         }
 
         [Test]
@@ -119,6 +144,7 @@ namespace CatGames.CatVillage.Editor.Tests
         [TestCase("NullPlotList")]
         [TestCase("NullPlotElement")]
         [TestCase("NegativeHarvested")]
+        [TestCase("NegativeLevel")]
         [TestCase("EmptyRegionId")]
         [TestCase("NullRegionId")]
         [TestCase("NegativeGrowth")]
@@ -342,6 +368,8 @@ namespace CatGames.CatVillage.Editor.Tests
                     return CreateDataWithSecondPlot(null);
                 case "NegativeHarvested":
                     return new FarmSaveData(new List<FarmPlotSaveData> { CreateGoodPlot() }, -1);
+                case "NegativeLevel":
+                    return new FarmSaveData(new List<FarmPlotSaveData> { CreateGoodPlot() }, 0, -1);
                 case "EmptyRegionId":
                     return CreateDataWithSecondPlot(
                         new FarmPlotSaveData(string.Empty, SecondCellX, FarmCellY, CatnipId, 1, 0));

@@ -651,6 +651,7 @@ namespace CatGames.CatVillage.Editor
             Sprite alertSprite = LoadRequiredAsset<Sprite>(PlaceholderWilds.AlertSpritePath);
             QuestDefinition quest = LoadRequiredAsset<QuestDefinition>(PlaceholderRanch.QuestAssetPath);
             RanchSettings ranchSettings = LoadRequiredAsset<RanchSettings>(PlaceholderRanch.SettingsAssetPath);
+            ExpansionSettings expansionSettings = LoadRequiredAsset<ExpansionSettings>(PlaceholderExpansion.SettingsAssetPath);
             Sprite heartSprite = LoadRequiredAsset<Sprite>(PlaceholderRanch.HeartSpritePath);
             CookingSettings cookingSettings = LoadRequiredAsset<CookingSettings>(PlaceholderCooking.SettingsAssetPath);
             Sprite fedSprite = LoadRequiredAsset<Sprite>(PlaceholderCooking.FedIconPath);
@@ -993,6 +994,7 @@ namespace CatGames.CatVillage.Editor
             SetObject(farm, "_tilledTile", tilledTile);
             SetObject(farm, "_wateredTile", wateredTile);
             SetObject(farm, "_seasons", seasons);
+            SetObject(farm, "_expansion", expansionSettings);
 
             SetObject(economy, "_catalog", catalog);
             SetObject(economy, "_settings", gameSettings);

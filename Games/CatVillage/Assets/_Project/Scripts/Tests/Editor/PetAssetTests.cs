@@ -261,7 +261,7 @@ namespace CatGames.CatVillage.Editor.Tests
                 }
 
                 Assert.IsTrue(world.TryGetRegion(pet.RegionId, out RegionDefinition definition), "지역이 없다: " + pet.RegionId);
-                Assert.IsFalse(definition.IsSoil(cell), pet.Id + " 의 야생의 칸이 흙이다: " + cell);
+                Assert.IsFalse(definition.IsSoil(cell, definition.MaxSoilLevel), pet.Id + " 의 야생의 칸이 흙이다: " + cell);
                 Assert.IsFalse(definition.IsWater(cell), pet.Id + " 의 야생의 칸이 물이다: " + cell);
 
                 Region region = InstantiateRegion(definition);

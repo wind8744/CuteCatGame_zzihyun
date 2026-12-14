@@ -80,6 +80,9 @@ namespace CatGames.CatVillage.Editor
             PlaceholderRegions.RegionSpec expandedHome = PlaceholderRegions.CreateHomeExpandedSpec();
             PlaceholderRegions.Validate(PlaceholderRegions.CreateSpecsWithExpandedHome());
             PlaceholderFarming.Validate();
+
+            // 밭을 넓히는 값의 수가 지도의 단계의 수와 맞아야 한다.
+            PlaceholderExpansion.Validate(specs);
             PlaceholderResidents.Validate(specs);
             PlaceholderSeasons.Validate();
             PlaceholderWilds.Validate(specs);
@@ -159,6 +162,9 @@ namespace CatGames.CatVillage.Editor
             PlaceholderSeasons.BuildSettings();
             PlaceholderFarming.BuildDataAssets(farmArt);
 
+            // 넓히기의 수치. 씬의 밭의 주인이 가리키므로 씬보다 먼저 만든다.
+            PlaceholderExpansion.BuildDataAssets();
+
             // 물고기와 채집물의 정의는 아이템을 가리킨다. 주민의 선물 취향이 그 아이템을 읽으므로 주민보다 먼저 만든다.
             PlaceholderWilds.BuildDataAssets();
 
@@ -232,6 +238,13 @@ namespace CatGames.CatVillage.Editor
 
             // 흙 칸은 지도가 원본이다. 지역이 떠 있지 않아도 어느 칸이 밭인지 이 목록으로 안다.
             SetVector2IntArray(definition, "_soilCells", PlaceholderRegions.FindSoilCells(spec));
+
+            // 밭을 넓히면 흙이 되는 칸과 그 칸이 열리는 단계 (M11). 단계의 오름차순이다.
+            var expansionCells = new List<Vector2Int>();
+            var expansionLevels = new List<int>();
+            PlaceholderRegions.FindExpansionSoil(spec, expansionCells, expansionLevels);
+            SetVector2IntArray(definition, "_expansionSoilCells", expansionCells);
+            SetIntArray(definition, "_expansionSoilLevels", expansionLevels.ToArray());
             SetVector2IntArray(definition, "_waterCells", PlaceholderRegions.FindWaterCells(spec));
 
             // 지도를 넓히기 전의 저장이 심어 둔 밭을 옮겨 읽는다 (M10b S4g).

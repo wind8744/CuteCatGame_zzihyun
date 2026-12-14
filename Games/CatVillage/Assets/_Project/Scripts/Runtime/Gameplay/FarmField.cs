@@ -8,23 +8,35 @@ namespace CatGames.CatVillage.Gameplay
 {
     /// <summary>
     /// 모든 지역의 밭 기록과 농사 규칙. 흙인지, 작물의 일수, 작물의 계절은 생성자가 받은 델리게이트로 묻는다 (에셋을 모른다).
-    /// 기록은 흙 칸 위에만 생기고, 한번 생기면 사라지지 않는다. 엔진의 오브젝트나 시간에 의존하지 않는다.
+    /// 밭에는 단계가 있다 (0 부터, 넓히면 오른다. 줄지 않는다). 흙은 칸마다 열리는 단계가 있고, 지금 단계까지 열린 칸만 흙이다.
+    /// 기록은 열린 흙 칸 위에만 생기고, 한번 생기면 사라지지 않는다. 엔진의 오브젝트나 시간에 의존하지 않는다.
     /// </summary>
     public sealed class FarmField
     {
-        // 지금 지도의 흙은 26칸이다. 그 안에서는 목록이 다시 자라지 않는다.
-        private const int InitialCapacity = 32;
+        /// <summary>흙의 단계를 묻는 델리게이트가 흙이 아닌 칸에 답하는 값. 음수는 모두 흙이 아닌 것으로 읽는다.</summary>
+        public const int NotSoil = -1;
+
+        // 끝까지 넓힌 지도의 흙은 48칸이다. 그 안에서는 목록이 다시 자라지 않는다.
+        private const int InitialCapacity = 48;
         private const int NotFound = -1;
 
+        // 넓히기가 없는 밭의 단계. 흙인가만 답하는 델리게이트로 만든 밭은 모든 흙이 이 단계에 열려 있다.
+        private const int BaseLevel = 0;
+
+        // 둘 가운데 하나만 있다. _isSoil 은 단계가 없는 밭(모든 흙이 처음부터 열림)의 것이다.
         private readonly Func<string, Vector2Int, bool> _isSoil;
+        private readonly Func<string, Vector2Int, int> _soilLevel;
+        private readonly int _maxLevel;
         private readonly Func<string, int> _daysToGrow;
         private readonly Func<string, Season, bool> _canGrowIn;
         private readonly List<FarmPlot> _plots = new List<FarmPlot>(InitialCapacity);
 
         private int _harvestedToday;
+        private int _level = BaseLevel;
 
         /// <summary>
         /// isSoil: (지역 id, 칸) → 농사를 지을 수 있는 흙인가. daysToGrow: 작물 id → 일수 (모르는 작물이면 0 이하).
+        /// 단계가 없는 밭이다: 모든 흙이 처음부터 열려 있고 넓힐 수 없다.
         /// </summary>
         public FarmField(Func<string, Vector2Int, bool> isSoil, Func<string, int> daysToGrow)
             : this(isSoil, daysToGrow, GrowsInEverySeason)
@@ -53,12 +65,55 @@ namespace CatGames.CatVillage.Gameplay
             }
 
             _isSoil = isSoil;
+            _maxLevel = BaseLevel;
+            _daysToGrow = daysToGrow;
+            _canGrowIn = canGrowIn;
+        }
+
+        /// <summary>
+        /// 넓힐 수 있는 밭. soilLevel: (지역 id, 칸) → 그 칸이 흙으로 열리는 단계 (처음부터 흙이면 0, 어느 단계에도 흙이 아니면 NotSoil).
+        /// maxLevel: 끝 단계 (0 이상). 밭은 0 단계에서 시작한다.
+        /// </summary>
+        public FarmField(
+            Func<string, Vector2Int, int> soilLevel,
+            int maxLevel,
+            Func<string, int> daysToGrow,
+            Func<string, Season, bool> canGrowIn)
+        {
+            if (soilLevel == null)
+            {
+                throw new ArgumentNullException(nameof(soilLevel));
+            }
+
+            if (maxLevel < BaseLevel)
+            {
+                throw new ArgumentOutOfRangeException(nameof(maxLevel));
+            }
+
+            if (daysToGrow == null)
+            {
+                throw new ArgumentNullException(nameof(daysToGrow));
+            }
+
+            if (canGrowIn == null)
+            {
+                throw new ArgumentNullException(nameof(canGrowIn));
+            }
+
+            _soilLevel = soilLevel;
+            _maxLevel = maxLevel;
             _daysToGrow = daysToGrow;
             _canGrowIn = canGrowIn;
         }
 
         /// <summary>기록이 있는 칸의 수 (모든 지역).</summary>
         public int Count => _plots.Count;
+
+        /// <summary>밭의 단계. 0 에서 시작하고 넓히면 오른다. 줄지 않는다.</summary>
+        public int Level => _level;
+
+        /// <summary>밭의 끝 단계. 단계가 없는 밭이면 0.</summary>
+        public int MaxLevel => _maxLevel;
 
         /// <summary>오늘 수확한 아이템 수. 하루가 끝나면 0 이 된다.</summary>
         public int HarvestedToday => _harvestedToday;
@@ -74,10 +129,48 @@ namespace CatGames.CatVillage.Gameplay
             return _plots[index];
         }
 
-        /// <summary>그 지역의 그 칸이 농사를 지을 수 있는 흙이면 true. 지역 id 가 비었으면 false.</summary>
+        /// <summary>
+        /// 그 지역의 그 칸이 지금 단계에서 농사를 지을 수 있는 흙이면 true. 아직 열리지 않은 칸은 흙이 아니다 (걷는 풀밭이다).
+        /// 지역 id 가 비었으면 false. 할당이 없다.
+        /// </summary>
         public bool IsSoil(string regionId, Vector2Int cell)
         {
-            return !string.IsNullOrEmpty(regionId) && _isSoil(regionId, cell);
+            int required = GetSoilLevel(regionId, cell);
+            return required >= BaseLevel && required <= _level;
+        }
+
+        /// <summary>
+        /// 그 지역의 그 칸이 흙으로 열리는 단계 (지금 단계와 무관하다). 어느 단계에도 흙이 아니거나 끝 단계에도 열리지 않거나 지역 id 가 비었으면 NotSoil.
+        /// 복원이 저장된 단계보다 높은 칸의 기록을 알아보는 데 쓴다. 할당이 없다.
+        /// </summary>
+        public int GetSoilLevel(string regionId, Vector2Int cell)
+        {
+            if (string.IsNullOrEmpty(regionId))
+            {
+                return NotSoil;
+            }
+
+            if (_soilLevel == null)
+            {
+                return _isSoil(regionId, cell) ? BaseLevel : NotSoil;
+            }
+
+            int required = _soilLevel(regionId, cell);
+            return required >= BaseLevel && required <= _maxLevel ? required : NotSoil;
+        }
+
+        /// <summary>
+        /// 밭을 한 단계 넓힌다. 그 단계에 열리는 칸이 흙이 된다 (기록은 생기지 않는다. 갈아야 생긴다). 이미 끝 단계면 아무것도 바꾸지 않고 false.
+        /// </summary>
+        public bool Expand()
+        {
+            if (_level >= _maxLevel)
+            {
+                return false;
+            }
+
+            _level++;
+            return true;
         }
 
         /// <summary>그 작물이 다 자라는 데 걸리는 물 준 날의 수. 모르는 작물이나 빈 id 는 0.</summary>
@@ -355,8 +448,21 @@ namespace CatGames.CatVillage.Gameplay
         }
 
         /// <summary>
+        /// 복원용. 단계를 그 값으로 올린다. 지금 단계보다 낮거나 끝 단계보다 높으면 ArgumentOutOfRangeException (단계는 줄지 않는다).
+        /// </summary>
+        public void SetLevel(int level)
+        {
+            if (level < _level || level > _maxLevel)
+            {
+                throw new ArgumentOutOfRangeException(nameof(level));
+            }
+
+            _level = level;
+        }
+
+        /// <summary>
         /// 복원용. 받은 값 그대로 목록 끝에 더한다 (값 검증은 부르는 쪽이 한다).
-        /// 흙이 아니거나 같은 칸의 기록이 있으면 false.
+        /// 지금 단계의 흙이 아니거나 같은 칸의 기록이 있으면 false.
         /// </summary>
         public bool Add(FarmPlot plot)
         {

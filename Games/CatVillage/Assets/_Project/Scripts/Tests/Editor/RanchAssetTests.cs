@@ -258,7 +258,7 @@ namespace CatGames.CatVillage.Editor.Tests
 
             // 바깥이라 계절의 색과 날씨가 그대로 적용된다. 밭일, 낚시, 채집의 탭이 걸릴 것이 없다.
             Assert.IsFalse(ranch.IsIndoor, "Ranch 는 바깥 지역이다");
-            Assert.AreEqual(0, ranch.SoilCellCount, "Ranch 의 흙 칸");
+            Assert.AreEqual(0, ranch.GetSoilCellCount(ranch.MaxSoilLevel), "Ranch 의 흙 칸");
             Assert.AreEqual(0, ranch.WaterCellCount, "Ranch 의 물 칸");
 
             var wilds = AssetDatabase.LoadAssetAtPath<WildSettings>(WildSettingsAssetPath);

@@ -56,6 +56,9 @@ namespace CatGames.CatVillage.Editor.Tests
         private const int BagSlotCount = 12;
         private const float AutoSaveSeconds = 30f;
 
+        // 넓히지 않은 밭의 단계.
+        private const int BaseSoilLevel = 0;
+
         // 흙 칸. 빌더의 지도에서 왼쪽 아래를 (0, 0) 으로 센 값이다: Farm 은 x 3..8, y 7..9, Village 는 x 9..12, y 3..4.
         private const int FarmSoilCellCount = 18;
         private const int FarmSoilMinX = 5;
@@ -368,11 +371,12 @@ namespace CatGames.CatVillage.Editor.Tests
             RegionDefinition home = RequireRegion(world, HomeId);
 
             // 농사는 지도의 흙 타일에서만 짓는다. 밭은 Farm 과 Village 에 있고 실내에는 없다.
-            Assert.AreEqual(FarmSoilCellCount, farm.SoilCellCount);
+            // 넓히지 않은 밭(0 단계)의 흙이다. 넓히면 열리는 칸은 FarmExpansionAssetTests 가 본다.
+            Assert.AreEqual(FarmSoilCellCount, farm.GetSoilCellCount(BaseSoilLevel));
             AssertSoilBlock(farm, FarmSoilMinX, FarmSoilMaxX, FarmSoilMinY, FarmSoilMaxY);
-            Assert.AreEqual(VillageSoilCellCount, village.SoilCellCount);
+            Assert.AreEqual(VillageSoilCellCount, village.GetSoilCellCount(BaseSoilLevel));
             AssertSoilBlock(village, VillageSoilMinX, VillageSoilMaxX, VillageSoilMinY, VillageSoilMaxY);
-            Assert.AreEqual(0, home.SoilCellCount);
+            Assert.AreEqual(0, home.GetSoilCellCount(home.MaxSoilLevel));
         }
 
         [Test]
@@ -405,7 +409,8 @@ namespace CatGames.CatVillage.Editor.Tests
                         }
                     }
 
-                    List<Vector2Int> baked = GetSoilCells(definition);
+                    // 프리팹에 칠한 흙은 처음부터 열린 흙이다 (넓히면 열리는 칸은 지도에서 풀이다).
+                    List<Vector2Int> baked = GetSoilCells(definition, BaseSoilLevel);
                     CollectionAssert.AllItemsAreUnique(baked, regionId + " 의 흙 칸 목록에 같은 칸이 두 번 있다");
                     CollectionAssert.AreEquivalent(painted, baked, regionId + " 의 흙 칸 목록이 프리팹의 흙 타일과 다르다");
                 }
@@ -436,7 +441,8 @@ namespace CatGames.CatVillage.Editor.Tests
                         regionId + " 에 기본 스폰 지점이 없다");
                     Vector2Int start = region.WorldToCell(defaultPosition);
 
-                    foreach (Vector2Int cell in GetSoilCells(definition))
+                    // 넓히면 열리는 칸도 열린 뒤에는 흙이다. 같은 규칙을 지킨다.
+                    foreach (Vector2Int cell in GetSoilCells(definition, definition.MaxSoilLevel))
                     {
                         string label = regionId + " " + cell;
                         checkedCells++;
@@ -516,11 +522,11 @@ namespace CatGames.CatVillage.Editor.Tests
 
             WorldDefinition world = LoadWorld();
 
-            Assert.IsTrue(world.IsSoil(FarmId, farmSoilCell), "Farm 의 흙 칸");
-            Assert.IsFalse(world.IsSoil(FarmId, farmGrassCell), "Farm 의 풀밭");
-            Assert.IsTrue(world.IsSoil(VillageId, villageSoilCell), "Village 의 흙 칸");
-            Assert.IsFalse(world.IsSoil(HomeId, homeFloorCell), "Home 의 바닥");
-            Assert.IsFalse(world.IsSoil(UnknownRegionId, farmSoilCell), "월드에 없는 지역");
+            Assert.IsTrue(world.IsSoil(FarmId, farmSoilCell, BaseSoilLevel), "Farm 의 흙 칸");
+            Assert.IsFalse(world.IsSoil(FarmId, farmGrassCell, world.MaxSoilLevel), "Farm 의 풀밭");
+            Assert.IsTrue(world.IsSoil(VillageId, villageSoilCell, BaseSoilLevel), "Village 의 흙 칸");
+            Assert.IsFalse(world.IsSoil(HomeId, homeFloorCell, world.MaxSoilLevel), "Home 의 바닥");
+            Assert.IsFalse(world.IsSoil(UnknownRegionId, farmSoilCell, world.MaxSoilLevel), "월드에 없는 지역");
         }
 
         [Test]
@@ -542,9 +548,14 @@ namespace CatGames.CatVillage.Editor.Tests
                     for (int x = field.xMin; x < field.xMax; x++)
                     {
                         var previous = new Vector2Int(x, y);
-                        Assert.IsFalse(world.IsSoil(regionId, previous), regionId + " 의 예전 흙 칸이 지금도 흙이다: " + previous);
+                        // 처음부터 열린 흙과 겹치지 않는다. 넓히면 열리는 칸과는 겹칠 수 있다 (Farm 의 (5..8, 9)): 예전 지도의 저장은
+                        // 버전 1 이고, 버전 1 은 넓히면 열리는 칸을 흙으로 읽지 않아 옮겨 읽는다 (FarmSaveCodecTests).
+                        Assert.IsFalse(
+                            world.IsSoil(regionId, previous, BaseSoilLevel), regionId + " 의 예전 흙 칸이 지금도 흙이다: " + previous);
                         Assert.IsTrue(world.TryGetMovedSoil(regionId, previous, out Vector2Int cell), regionId + " 의 예전 흙 칸이 옮겨지지 않았다: " + previous);
-                        Assert.IsTrue(world.IsSoil(regionId, cell), regionId + " 의 옮겨 간 칸이 흙이 아니다: " + previous + " -> " + cell);
+                        Assert.IsTrue(
+                            world.IsSoil(regionId, cell, BaseSoilLevel),
+                            regionId + " 의 옮겨 간 칸이 처음부터 열린 흙이 아니다: " + previous + " -> " + cell);
                         Assert.IsTrue(moved.Add(cell), regionId + " 의 두 칸이 한 칸으로 옮겨졌다: " + cell);
                     }
                 }
@@ -620,10 +631,12 @@ namespace CatGames.CatVillage.Editor.Tests
             return definition;
         }
 
-        private static List<Vector2Int> GetSoilCells(RegionDefinition definition)
+        // 밭이 그 단계일 때 열려 있는 흙 칸.
+        private static List<Vector2Int> GetSoilCells(RegionDefinition definition, int level)
         {
             var cells = new List<Vector2Int>();
-            for (int i = 0; i < definition.SoilCellCount; i++)
+            int count = definition.GetSoilCellCount(level);
+            for (int i = 0; i < count; i++)
             {
                 cells.Add(definition.GetSoilCell(i));
             }
@@ -631,7 +644,7 @@ namespace CatGames.CatVillage.Editor.Tests
             return cells;
         }
 
-        // 사각형 안의 모든 칸이 그 지역의 흙인지 본다.
+        // 사각형 안의 모든 칸이 그 지역의 처음부터 열린 흙인지 본다.
         private static void AssertSoilBlock(RegionDefinition definition, int minX, int maxX, int minY, int maxY)
         {
             for (int y = minY; y <= maxY; y++)
@@ -639,7 +652,8 @@ namespace CatGames.CatVillage.Editor.Tests
                 for (int x = minX; x <= maxX; x++)
                 {
                     var cell = new Vector2Int(x, y);
-                    Assert.IsTrue(definition.IsSoil(cell), definition.Id + " 의 흙이어야 하는 칸이 흙이 아니다: " + cell);
+                    Assert.IsTrue(
+                        definition.IsSoil(cell, BaseSoilLevel), definition.Id + " 의 흙이어야 하는 칸이 흙이 아니다: " + cell);
                 }
             }
         }

@@ -45,6 +45,9 @@ namespace CatGames.CatVillage.Gameplay
         // 다음에 띄울 때부터 넓힌 프리팹으로 띄우는 지역 (하나다). 저장하지 않는다: 넓혔는지는 그것을 정한 주인이 저장하고 다시 알린다.
         private RegionDefinition _expandedRegion;
 
+        // 밭의 단계. 카메라가 지금 열린 흙만 둘러싸게 하는 데 쓴다. 저장하지 않는다: 밭의 주인이 저장하고 다시 알린다.
+        private int _soilLevel;
+
         public Region CurrentRegion => _currentRegion;
 
         public bool IsTransitioning => _isTransitioning;
@@ -204,6 +207,19 @@ namespace CatGames.CatVillage.Gameplay
             return true;
         }
 
+        /// <summary>
+        /// 밭의 단계를 받아 둔다. 카메라가 흙으로 치우칠 때 그 단계까지 열린 칸만 둘러싼다. 지역이 떠 있으면 초점을 다시 정하고 (카메라는 튀지 않고 따라간다),
+        /// 아직 없으면 값만 받는다 (다른 주인의 Awake 에서 불러도 된다).
+        /// </summary>
+        public void SetSoilLevel(int level)
+        {
+            _soilLevel = level;
+            if (_currentRegion != null)
+            {
+                SetCameraFocus();
+            }
+        }
+
         public string CaptureState()
         {
             if (_currentRegion == null)
@@ -329,10 +345,11 @@ namespace CatGames.CatVillage.Gameplay
             _cameraFollow.SnapToTarget();
         }
 
-        // 지금 지역의 흙(밭) 칸 전부를 둘러싼 사각형을 카메라에 알린다. 흙이 없으면 치우치지 않는다. 지역이 바뀔 때만 불린다.
+        // 지금 지역에서 밭의 단계까지 열린 흙(밭) 칸 전부를 둘러싼 사각형을 카메라에 알린다. 흙이 없으면 치우치지 않는다.
+        // 지역이 바뀔 때와 밭의 단계가 바뀔 때만 불린다.
         private void SetCameraFocus()
         {
-            int count = _currentDefinition.SoilCellCount;
+            int count = _currentDefinition.GetSoilCellCount(_soilLevel);
             if (count == 0)
             {
                 _cameraFollow.ClearFocus();

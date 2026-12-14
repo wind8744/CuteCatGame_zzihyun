@@ -146,42 +146,45 @@ namespace CatGames.CatVillage.Tests
             Assert.GreaterOrEqual(corners[0].x, 0f, "원판이 화면 왼쪽 밖이다");
             Assert.GreaterOrEqual(corners[0].y, 0f, "원판이 화면 아래 밖이다");
 
+            // 넣은 누름이 어느 프레임에 처리되는지는 정해져 있지 않다 (배치 모드에서 한 프레임 늦기도 한다). 그리고 코루틴은 Update 뒤 LateUpdate 앞에 깨어나서,
+            // 조이스틱이 잡힌 바로 그 프레임에는 원판의 LateUpdate 가 아직 돌지 않았다. 그래서 프레임 수가 아니라 조건으로 기다린다.
+
             // 빈 월드 누름: 한 번 튄다.
             var empty = new Vector2(Screen.width * EmptyWorldRatio.x, Screen.height * EmptyWorldRatio.y);
             Assert.IsEmpty(UiHitsAt(empty), "전제: 빈 월드 자리가 UI 밑이다");
             PlayModeTestHelpers.QueueTouch(ControlTouch, EmptyFinger, TouchPhase.Began, empty);
-            yield return null;
-            yield return null;
+            yield return PlayModeTestHelpers.WaitUntil(() => hint.BounceCount > 0, "빈 월드를 누르면 원판이 튐");
             PlayModeTestHelpers.QueueTouch(ControlTouch, EmptyFinger, TouchPhase.Ended, empty);
-            yield return null;
-            Assert.AreEqual(1, hint.BounceCount, "빈 월드를 눌렀는데 원판이 튀지 않았다");
+            yield return WaitForTouchPressed(false, "빈 월드의 손가락을 뗌");
+            Assert.AreEqual(1, hint.BounceCount, "빈 월드를 한 번 눌렀는데 원판이 한 번 튀지 않았다");
 
             // 구역 안 누름: 튀지 않고, 진짜 원판이 뜬 동안 숨는다.
             var inZone = new Vector2(Screen.width * ZoneRatio.x, Screen.height * ZoneRatio.y);
             PlayModeTestHelpers.QueueTouch(ControlTouch, ZoneFinger, TouchPhase.Began, inZone);
-            yield return null;
-            yield return null;
-            Assert.IsTrue(stick.IsHeld, "전제: 조이스틱이 잡혔다");
+            yield return PlayModeTestHelpers.WaitUntil(() => stick.IsHeld, "조이스틱 구역을 누르면 조이스틱이 잡힘");
+            yield return PlayModeTestHelpers.WaitUntil(() => !hint.IsShown, "조이스틱을 쥔 동안 쉬는 자리 원판이 숨음");
+            Assert.IsTrue(stick.IsHeld, "전제: 조이스틱을 쥔 채다");
             Assert.AreEqual(1, hint.BounceCount, "조이스틱 구역의 누름에 튀었다");
-            Assert.IsFalse(hint.IsShown, "조이스틱을 쥔 동안 쉬는 자리 원판이 보인다");
             PlayModeTestHelpers.QueueTouch(ControlTouch, ZoneFinger, TouchPhase.Ended, inZone);
-            yield return null;
-            yield return null;
-            Assert.IsTrue(hint.IsShown, "아직 걷지 않았는데 원판이 사라졌다");
+            yield return PlayModeTestHelpers.WaitUntil(() => !stick.IsHeld, "손가락을 떼면 조이스틱이 풀림");
+            yield return PlayModeTestHelpers.WaitUntil(() => hint.IsShown, "아직 걷지 않았으니 쉬는 자리 원판이 다시 보임");
+            Assert.IsFalse(hint.IsDismissed, "걷지 않았는데 안내가 끝났다");
 
             // 한 번 걸으면 이 판에서는 다시 보이지 않는다.
             HoldStick(Vector2.right);
-            yield return null;
-            yield return null;
+            yield return PlayModeTestHelpers.WaitUntil(() => hint.IsDismissed, "걸으면 안내가 끝남");
             ReleaseStick();
             yield return null;
-            Assert.IsTrue(hint.IsDismissed, "걸었는데 안내가 남았다");
             Assert.IsFalse(hint.IsShown, "걸었는데 원판이 보인다");
+
+            // 걸은 뒤의 빈 월드 누름: 그 누름이 들어온 것을 확인한 뒤에 튀지 않았는지 본다.
             PlayModeTestHelpers.QueueTouch(ControlTouch, EmptyFinger, TouchPhase.Began, empty);
+            yield return WaitForTouchPressed(true, "걸은 뒤 빈 월드를 누름");
             yield return null;
             PlayModeTestHelpers.QueueTouch(ControlTouch, EmptyFinger, TouchPhase.Ended, empty);
-            yield return null;
+            yield return WaitForTouchPressed(false, "걸은 뒤 빈 월드의 손가락을 뗌");
             Assert.AreEqual(1, hint.BounceCount, "걸은 뒤에도 튀었다");
+            Assert.IsFalse(hint.IsShown, "걸은 뒤의 누름에 원판이 다시 보인다");
         }
 
         [UnityTest]
@@ -308,6 +311,12 @@ namespace CatGames.CatVillage.Tests
         private static float ScreenCenterX(RectTransform rect)
         {
             return RectTransformUtility.WorldToScreenPoint(null, rect.TransformPoint(rect.rect.center)).x;
+        }
+
+        // 넣은 터치가 입력 시스템에 들어올(또는 떼어질) 때까지 기다린다. 누름을 듣는 쪽의 콜백은 그 갱신 안에서 이미 불렸다.
+        private IEnumerator WaitForTouchPressed(bool isPressed, string description)
+        {
+            return PlayModeTestHelpers.WaitUntil(() => ControlTouch.primaryTouch.press.isPressed == isPressed, description);
         }
 
         private static List<RaycastResult> UiHitsAt(Vector2 screenPoint)

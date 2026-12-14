@@ -399,7 +399,7 @@ namespace CatGames.CatVillage.Editor.Tests
                             reachableNeighbours, 0, "기본 스폰 " + start + " 에서 상호작용 대상의 옆까지 갈 수 없다: " + label);
 
                         // 흙 칸의 탭은 밭일이 먼저 가져간다. 대상이 흙 위에 있으면 탭이 닿지 않을 때가 생긴다.
-                        Assert.IsFalse(definition.IsSoil(cell), "상호작용 대상이 흙 칸에 있다: " + label);
+                        Assert.IsFalse(definition.IsSoil(cell, definition.MaxSoilLevel), "상호작용 대상이 흙 칸에 있다: " + label);
                     }
                 }
                 finally

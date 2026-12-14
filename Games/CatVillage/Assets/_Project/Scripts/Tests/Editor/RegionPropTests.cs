@@ -168,8 +168,8 @@ namespace CatGames.CatVillage.Editor.Tests
                 }
             }
 
-            // 밭은 흙의 둘레 어디서나 다가갈 수 있어야 한다: 흙 칸은 모두 닿는다.
-            foreach (Vector2Int soil in PlaceholderRegions.FindSoilCells(spec))
+            // 밭은 흙의 둘레 어디서나 다가갈 수 있어야 한다: 흙 칸은 모두 닿는다 (넓히면 열리는 칸도).
+            foreach (Vector2Int soil in PlaceholderRegions.FindAllSoilCells(spec))
             {
                 Assert.IsTrue(reached.Contains(soil), regionId + " 의 흙에 닿지 않는다: " + soil);
             }

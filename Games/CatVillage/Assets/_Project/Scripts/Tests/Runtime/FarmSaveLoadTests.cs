@@ -71,8 +71,8 @@ namespace CatGames.CatVillage.Tests
         private const string GoldenFarmText = "{\"_plots\":[{\"_regionId\":\"Farm\",\"_cellX\":3,\"_cellY\":7,\"_cropId\":\"Catnip\",\"_growthDays\":1,\"_watered\":1},{\"_regionId\":\"Farm\",\"_cellX\":4,\"_cellY\":7,\"_cropId\":\"Pumpkin\",\"_growthDays\":4,\"_watered\":0},{\"_regionId\":\"Village\",\"_cellX\":9,\"_cellY\":3,\"_cropId\":\"\",\"_growthDays\":0,\"_watered\":0}],\"_harvestedToday\":2}";
         private const string GoldenInventoryText = "{\"_slots\":[{\"_itemId\":\"Hoe\",\"_count\":1},{\"_itemId\":\"WateringCan\",\"_count\":1},{\"_itemId\":\"CatnipSeeds\",\"_count\":5},{\"_itemId\":\"CarrotSeeds\",\"_count\":6},{\"_itemId\":\"PumpkinSeeds\",\"_count\":6},{\"_itemId\":\"Catnip\",\"_count\":2},{\"_itemId\":\"\",\"_count\":0},{\"_itemId\":\"\",\"_count\":0}],\"_selectedIndex\":1}";
 
-        // 새 게임의 farm 섹션 (빈 밭).
-        private const string GoldenEmptyFarmText = "{\"_plots\":[],\"_harvestedToday\":0}";
+        // 새 게임의 farm 섹션 (빈 밭). 버전 2 (M11): 끝에 밭의 단계가 붙는다.
+        private const string GoldenEmptyFarmText = "{\"_plots\":[],\"_harvestedToday\":0,\"_level\":0}";
 
         // 골든 두 섹션에 든 값.
         private const int GoldenPlotCount = 3;

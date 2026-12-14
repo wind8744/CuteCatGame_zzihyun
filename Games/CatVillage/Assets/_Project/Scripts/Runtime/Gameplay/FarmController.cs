@@ -15,11 +15,13 @@ namespace CatGames.CatVillage.Gameplay
     /// 모든 지역의 기록이 한 모델에 있으므로 고양이가 어디 있든 똑같이 자란다.
     /// 새 날이 시작되면 계절이 바뀐 날의 정리(깨어서 맞은 날에만)와 비 오는 날의 물을 적용한다. 지금 계절에 심을 수 없는 씨앗은 심지 않고 알린다.
     /// 비 오는 날에 새로 간 밭은 젖는다. 맡긴 일꾼이 아침에 물을 준다 (비와 같은 규칙).
+    /// 밭의 단계 (0 부터, 넓히면 오른다) 도 이 섹션에 있다. 지금 단계까지 열린 칸만 흙이고, 아직 열리지 않은 칸은 걷는 풀밭이라 밭일이 제안되지 않는다.
+    /// 기록은 열린 흙에만 생기므로 마른 칸의 수, 비, 일꾼의 물은 따로 단계를 보지 않아도 열린 칸만 센다.
     /// </summary>
     public sealed class FarmController : MonoBehaviour, ISaveable
     {
         private const string SaveSectionId = "farm";
-        private const int SaveSectionVersion = 1;
+        private const int SaveSectionVersion = FarmSaveCodec.CurrentVersion;
 
         // 정산에서 Out of season 줄의 순서 값. 농사의 수 줄(DaySummary.DefaultLineOrder = 0)보다 크고 출하·수입의 줄(EconomyLineOrder = 10)보다 작다.
         // 같은 순서 값이면 처음 더해진 순서라, 여러 날의 정산에서 Crops grew 보다 위에 놓일 수 있다.
@@ -35,6 +37,7 @@ namespace CatGames.CatVillage.Gameplay
         [SerializeField] private TileBase _tilledTile;
         [SerializeField] private TileBase _wateredTile;
         [SerializeField] private SeasonSettings _seasons;
+        [SerializeField] private ExpansionSettings _expansion;
 
         private EventBus _bus;
         private SaveSystem _saves;
@@ -45,6 +48,12 @@ namespace CatGames.CatVillage.Gameplay
 
         /// <summary>기록이 있는 칸의 수 (모든 지역).</summary>
         public int PlotCount => _field.Count;
+
+        /// <summary>밭의 단계. 0 에서 시작하고 넓히면 오른다. 줄지 않는다.</summary>
+        public int Level => _field.Level;
+
+        /// <summary>밭의 끝 단계 (넓히기 수치의 밭 줄의 길이).</summary>
+        public int MaxLevel => _field.MaxLevel;
 
         /// <summary>오늘 수확한 아이템 수. 하루가 끝나면 0 이 된다.</summary>
         public int HarvestedToday => _field.HarvestedToday;
@@ -86,6 +95,9 @@ namespace CatGames.CatVillage.Gameplay
 
             // 등록하는 이 호출 안에서 RestoreState 가 불린다. 그릴 지역은 아직 없다. 그림은 첫 RegionEntered 가 그린다.
             _saves.Register(this);
+
+            // 지역은 Start 에서 뜬다. 그 전에 단계를 알려 두면 첫 지역의 카메라가 지금 열린 흙을 본다 (WorldController 는 값만 받아 둔다).
+            _world.SetSoilLevel(_field.Level);
         }
 
         private void OnEnable()
@@ -195,6 +207,21 @@ namespace CatGames.CatVillage.Gameplay
         }
 
         /// <summary>
+        /// 밭을 한 단계 넓힌다. 그 단계에 열리는 칸이 그 자리에서 흙이 된다 (갈아야 기록이 생긴다). 이미 끝 단계면 아무것도 바꾸지 않고 false.
+        /// 값을 치르는 일과 저장은 부르는 쪽의 몫이다. 단계는 다음 저장에 실린다.
+        /// </summary>
+        public bool Expand()
+        {
+            if (!_field.Expand())
+            {
+                return false;
+            }
+
+            _world.SetSoilLevel(_field.Level);
+            return true;
+        }
+
+        /// <summary>
         /// 비와 같은 규칙으로 모든 지역의 밭에 물을 준다: 오늘 물을 주지 않았고 다 자라지 않은 칸이 젖는다 (빈 갈린 흙 포함).
         /// 고른 것과 지역을 보지 않는다. 젖은 칸의 수를 돌려주고, 하나라도 젖었으면 지금 지역을 다시 그린다.
         /// </summary>
@@ -222,8 +249,17 @@ namespace CatGames.CatVillage.Gameplay
 
             // 새 밭에 읽은 뒤 끝에서 바꿔 끼운다. 코덱이 넣는 도중에 던져도 지금 밭은 건드려지지 않는다.
             FarmField restored = CreateField();
-            int adjusted = FarmSaveCodec.Restore(data, restored, _worldDefinition.TryGetMovedSoil);
+            int adjusted = FarmSaveCodec.Restore(version, data, restored, _worldDefinition.TryGetMovedSoil);
             _field = restored;
+
+            // 끝 단계를 넘는 값은 잘라 읽고, 저장된 단계보다 높은 칸에 기록이 있으면 그 칸까지 넓힌 것으로 읽는다 (기록을 버리지 않는다).
+            if (restored.Level != data.Level)
+            {
+                CatLog.Warn(
+                    "[Farm] LevelAdjusted: 저장된 밭의 단계를 고쳐 읽었다: " + data.Level.ToString(CultureInfo.InvariantCulture)
+                    + " -> " + restored.Level.ToString(CultureInfo.InvariantCulture),
+                    this);
+            }
 
             // 지도나 작물이 바뀌면 정상 저장도 벗어난다. 던지지 않고 건너뛰거나 고쳐 읽는다.
             if (adjusted > 0)
@@ -232,10 +268,11 @@ namespace CatGames.CatVillage.Gameplay
             }
         }
 
-        // 흙인지, 작물의 일수, 작물의 계절을 에셋에 묻는 빈 밭. 다른 MonoBehaviour 를 읽지 않는다 (Awake 순서에 기대지 않는다).
+        // 흙이 열리는 단계, 끝 단계, 작물의 일수, 작물의 계절을 에셋에 묻는 빈 밭 (0 단계). 다른 MonoBehaviour 를 읽지 않는다 (Awake 순서에 기대지 않는다).
         private FarmField CreateField()
         {
-            return new FarmField(_worldDefinition.IsSoil, _catalog.GetDaysToGrow, _catalog.CanGrowIn);
+            return new FarmField(
+                _worldDefinition.GetSoilLevel, _expansion.FarmLevelCount, _catalog.GetDaysToGrow, _catalog.CanGrowIn);
         }
 
         // 지금 지역의 그 칸에 지금 고른 것으로 할 일을 고른다. 지역이 없거나 전환 중이면 None 이다.

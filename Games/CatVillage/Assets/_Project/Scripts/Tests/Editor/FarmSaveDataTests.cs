@@ -8,8 +8,9 @@ using NUnit.Framework;
 namespace CatGames.CatVillage.Editor.Tests
 {
     /// <summary>
-    /// 세이브 섹션 "inventory" 와 "farm" 버전 1 의 파일 형식을 고정한다.
+    /// 세이브 섹션 "inventory" 버전 1 과 "farm" 버전 1·2 의 파일 형식을 고정한다.
     /// 골든 문자열은 한 번 통과한 뒤에는 고치지 않는다. 여기가 깨지면 필드를 되돌리거나 섹션 버전을 올린다.
+    /// "farm" 은 M11 에서 버전 2 가 됐다: 끝에 밭의 단계(_level)가 붙는다. 버전 1 의 글자는 읽는 쪽의 골든으로 남는다.
     /// </summary>
     public sealed class FarmSaveDataTests
     {
@@ -34,8 +35,19 @@ namespace CatGames.CatVillage.Editor.Tests
             + "{\"_regionId\":\"Village\",\"_cellX\":9,\"_cellY\":3,\"_cropId\":\"\",\"_growthDays\":0,\"_watered\":0}"
             + "],\"_harvestedToday\":2}";
 
-        // 새 게임의 farm 섹션.
+        // 같은 밭을 한 번 넓힌 버전 2 의 글자: 끝에 밭의 단계가 붙는다.
+        private const string FarmGoldenV2 =
+            "{\"_plots\":["
+            + "{\"_regionId\":\"Farm\",\"_cellX\":3,\"_cellY\":7,\"_cropId\":\"Catnip\",\"_growthDays\":1,\"_watered\":1},"
+            + "{\"_regionId\":\"Farm\",\"_cellX\":4,\"_cellY\":7,\"_cropId\":\"Pumpkin\",\"_growthDays\":4,\"_watered\":0},"
+            + "{\"_regionId\":\"Village\",\"_cellX\":9,\"_cellY\":3,\"_cropId\":\"\",\"_growthDays\":0,\"_watered\":0}"
+            + "],\"_harvestedToday\":2,\"_level\":1}";
+
+        // 버전 1 의 새 게임의 farm 섹션.
         private const string EmptyFarmGolden = "{\"_plots\":[],\"_harvestedToday\":0}";
+
+        // 버전 2 의 새 게임의 farm 섹션.
+        private const string EmptyFarmGoldenV2 = "{\"_plots\":[],\"_harvestedToday\":0,\"_level\":0}";
 
         private const string EmptyObjectJson = "{}";
         private const int GoldenSlotCount = 8;
@@ -45,6 +57,7 @@ namespace CatGames.CatVillage.Editor.Tests
         private const int NoSelectionValue = -1;
         private const int GoldenPlotCount = 3;
         private const int GoldenHarvestedToday = 2;
+        private const int GoldenV2Level = 1;
 
         [Test]
         public void InventorySaveData_ToJson_MatchesGoldenV1()
@@ -81,7 +94,7 @@ namespace CatGames.CatVillage.Editor.Tests
         }
 
         [Test]
-        public void FarmSaveData_ToJson_MatchesGoldenV1()
+        public void FarmSaveData_ToJson_MatchesGoldenV2()
         {
             var plots = new List<FarmPlotSaveData>
             {
@@ -90,9 +103,21 @@ namespace CatGames.CatVillage.Editor.Tests
                 new FarmPlotSaveData("Village", 9, 3, string.Empty, 0, 0),
             };
 
-            string json = JsonUtility.ToJson(new FarmSaveData(plots, GoldenHarvestedToday));
+            string json = JsonUtility.ToJson(new FarmSaveData(plots, GoldenHarvestedToday, GoldenV2Level));
 
-            Assert.AreEqual(FarmGoldenV1, json);
+            Assert.AreEqual(FarmGoldenV2, json);
+        }
+
+        [Test]
+        public void FarmSaveData_FromGoldenV2_ReadsLevel()
+        {
+            FarmSaveData data = JsonUtility.FromJson<FarmSaveData>(FarmGoldenV2);
+
+            Assert.IsNotNull(data);
+            Assert.AreEqual(GoldenPlotCount, data.Plots.Count);
+            AssertPlot(data.Plots[1], "Farm", 4, 7, "Pumpkin", 4, 0);
+            Assert.AreEqual(GoldenHarvestedToday, data.HarvestedToday);
+            Assert.AreEqual(GoldenV2Level, data.Level);
         }
 
         [Test]
@@ -107,6 +132,9 @@ namespace CatGames.CatVillage.Editor.Tests
             AssertPlot(data.Plots[1], "Farm", 4, 7, "Pumpkin", 4, 0);
             AssertPlot(data.Plots[2], "Village", 9, 3, string.Empty, 0, 0);
             Assert.AreEqual(GoldenHarvestedToday, data.HarvestedToday);
+
+            // 버전 1 에는 단계의 칸이 없다. 없는 칸은 0 이고 0 은 넓히지 않은 밭이다.
+            Assert.AreEqual(0, data.Level);
         }
 
         [Test]
@@ -130,7 +158,13 @@ namespace CatGames.CatVillage.Editor.Tests
             Assert.IsNotNull(data.Plots);
             Assert.AreEqual(0, data.Plots.Count);
             Assert.AreEqual(0, data.HarvestedToday);
-            Assert.AreEqual(EmptyFarmGolden, JsonUtility.ToJson(new FarmSaveData()));
+            Assert.AreEqual(0, data.Level);
+            Assert.AreEqual(EmptyFarmGoldenV2, JsonUtility.ToJson(new FarmSaveData()));
+
+            // 버전 1 의 빈 밭도 같은 빈 밭으로 읽힌다.
+            FarmSaveData legacy = JsonUtility.FromJson<FarmSaveData>(EmptyFarmGolden);
+            Assert.AreEqual(0, legacy.Plots.Count);
+            Assert.AreEqual(0, legacy.Level);
         }
 
         [Test]

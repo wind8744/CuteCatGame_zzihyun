@@ -506,9 +506,9 @@ namespace CatGames.CatVillage.Editor
                 throw Invalid("목장이나 농장 지역이 없다");
             }
 
-            if (PlaceholderRegions.FindSoilCells(ranch).Count > 0)
+            if (PlaceholderRegions.FindAllSoilCells(ranch).Count > 0)
             {
-                throw Invalid("목장에 흙 칸이 있다: " + PlaceholderRegions.FindSoilCells(ranch)[0]);
+                throw Invalid("목장에 흙 칸이 있다: " + PlaceholderRegions.FindAllSoilCells(ranch)[0]);
             }
 
             if (PlaceholderRegions.FindWaterCells(ranch).Count > 0)

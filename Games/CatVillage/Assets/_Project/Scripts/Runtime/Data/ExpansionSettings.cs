@@ -1,0 +1,33 @@
+using System;
+using UnityEngine;
+
+namespace CatGames.CatVillage.Data
+{
+    /// <summary>
+    /// 넓히기의 수치. 밭의 줄: 한 단계씩 넓히는 값의 목록이고, 그 길이가 밭의 끝 단계다 (어느 칸이 어느 단계에 열리는지는 지역 정의가 갖는다).
+    /// 값은 재화다. 읽기만 하고 아무것도 바꾸지 않는다.
+    /// </summary>
+    [CreateAssetMenu(fileName = "SO_ExpansionSettings_New", menuName = "CatGames/CatVillage/Expansion Settings")]
+    public sealed class ExpansionSettings : ScriptableObject
+    {
+        // 처음의 단계. 값을 치르지 않는다.
+        private const int BaseLevel = 0;
+
+        [Tooltip("Coins to expand the field to level 1, 2, ... in this order. The number of entries is the last field level.")]
+        [SerializeField] private int[] _farmPrices = new int[0];
+
+        /// <summary>밭을 넓힐 수 있는 횟수. 밭의 끝 단계와 같다 (처음은 0 단계).</summary>
+        public int FarmLevelCount => _farmPrices.Length;
+
+        /// <summary>밭을 그 단계(1 이상, FarmLevelCount 이하)로 넓히는 값. 범위 밖이면 ArgumentOutOfRangeException.</summary>
+        public int GetFarmPrice(int level)
+        {
+            if (level <= BaseLevel || level > _farmPrices.Length)
+            {
+                throw new ArgumentOutOfRangeException(nameof(level));
+            }
+
+            return _farmPrices[level - 1];
+        }
+    }
+}
