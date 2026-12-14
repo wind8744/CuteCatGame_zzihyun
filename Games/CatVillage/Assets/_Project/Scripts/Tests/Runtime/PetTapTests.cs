@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.TestTools;
 using UnityEngine.TestTools.Constraints;
+using CatGames.CatVillage.Core;
 using CatGames.CatVillage.Gameplay;
 using NUnit.Framework;
 using Is = UnityEngine.TestTools.Constraints.Is;
@@ -80,18 +81,25 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator Tap_OwnCellOnAPetWithADish_EatsFirst()
+        public IEnumerator Act_OwnCellOnAPetWithADish_OffersThePetAndEatsOneStepAway()
         {
+            // M10d S4b (G1): 탭 길에서는 자기 칸의 탭이 애완동물보다 먹기가 먼저였다. 동작 버튼은 발밑의 애완동물이 먹기보다 먼저다 (ActionPickerTests).
+            // 먹는 길은 애완동물에게서 비켜선 자리의 동작 버튼이다. 그동안 애완동물은 그대로다.
             string bag = PlayModeTestHelpers.StarterBagJson(
                 PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.FishSkewerItemId, 1));
             yield return LoadVillage(true, _besideSparrow, PlayModeTestHelpers.SparrowVisitDay, bag);
             StandAt(_sparrowCell);
             SelectItem(PlayModeTestHelpers.FishSkewerItemId);
 
-            Assert.IsTrue(TapSelf(), "자기 칸의 탭이 거절됐다");
+            ActionOffer onPet = Player.PickOffer();
+            Assert.AreEqual(ActionKind.Pet, onPet.Kind, "요리를 든 채 애완동물의 칸에 서면 동작 버튼은 애완동물이다");
+            Assert.AreEqual(_sparrowCell, onPet.Cell, "발밑의 애완동물이 대상이다");
 
-            // 먹기가 애완동물보다 먼저다.
-            Assert.IsTrue(Cooking.IsFed, "요리를 고른 채 자기 칸을 눌렀는데 먹지 않았다");
+            StandAt(_belowSparrow);
+            Assert.AreEqual(ActionKind.Eat, Player.PickOffer().Kind, "전제: 애완동물에게서 비켜서면 동작 버튼은 먹기다");
+            Assert.IsTrue(UseOwnCell(), "비켜선 자리의 먹기가 거절됐다");
+
+            Assert.IsTrue(Cooking.IsFed, "비켜선 자리에서 동작 버튼을 눌렀는데 먹지 않았다");
             Assert.AreEqual(0, Bag.CountOf(PlayModeTestHelpers.FishSkewerItemId), "먹은 요리가 줄지 않았다");
             AssertNotice(EatenText);
             AssertPetLedger(PlayModeTestHelpers.SparrowPetId, NoProgress, false, NoBond, NoDay);

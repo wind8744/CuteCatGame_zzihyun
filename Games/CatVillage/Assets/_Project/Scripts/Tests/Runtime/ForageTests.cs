@@ -240,10 +240,9 @@ namespace CatGames.CatVillage.Tests
             Time.timeScale = FastTimeScale;
             Assert.AreEqual(_besideSpotZero, PlayerCell, "전제: 고양이가 자리 옆에 있다");
 
-            // 탭이 아니라 그냥 걷기다. 자리는 걸을 수 있는 풀밭이라 그 칸 위에 선다.
-            Assert.IsTrue(Player.RequestMoveTo(World.CurrentRegion.CellToWorld(_spotZero)), "자리의 칸으로 걷지 못했다");
-            yield return PlayModeTestHelpers.WaitUntil(
-                () => PlayerCell == _spotZero && !Mover.IsMoving, "자리의 칸에 도착함");
+            // 스틱으로 그냥 걷는다 (M10d S4b: 탭 길의 RequestMoveTo 대신). 자리는 걸을 수 있는 풀밭이라 그 칸 위에 선다.
+            yield return WalkToCell(_spotZero);
+            Assert.AreEqual(_spotZero, PlayerCell, "자리의 칸에 닿지 못했다");
 
             // 밟고 지나가도 줍지 않는다.
             AssertNothingForaged();

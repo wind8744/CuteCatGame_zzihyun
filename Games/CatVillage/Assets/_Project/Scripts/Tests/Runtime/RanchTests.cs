@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Text;
 using UnityEngine;
 using UnityEngine.TestTools;
+using CatGames.CatVillage.Core;
 using CatGames.CatVillage.Gameplay;
 using NUnit.Framework;
 
@@ -270,6 +271,30 @@ namespace CatGames.CatVillage.Tests
 
             Assert.AreNotEqual(productCell, PlayerCell, "산출물의 칸 위에 올라섰다");
             Assert.IsFalse(ProductObject(Cow).gameObject.activeInHierarchy, "주웠는데 산출물이 켜져 있다");
+            Assert.AreEqual(1, Ranch.CollectedToday);
+        }
+
+        [UnityTest]
+        public IEnumerator UseCell_Product_CollectsWithTheActionButtonOncePerDay()
+        {
+            // M10d S4b: 동작 버튼으로 산출물을 거둔다 (S2·S3 가 PlayMode 로 보지 못한 대상). 산출물 옆에 서서 그 칸을 보고 누른다.
+            yield return LoadRanchOnStartDay(OneTendedYesterday(Cow));
+            Vector2Int productCell = _productCells[Cow];
+            Assert.IsTrue(ProductObject(Cow).gameObject.activeInHierarchy, "전제: 소의 산출물이 놓여 있다");
+
+            Assert.IsTrue(UseCell(productCell), "산출물을 본 동작 버튼이 거절됐다");
+
+            Assert.AreEqual(ActionKind.Collect, Player.LastActed.Kind, "동작 버튼이 한 일이 산출물 거두기가 아니다");
+            Assert.AreEqual(productCell, Player.LastActed.Cell, "동작 버튼이 다른 칸의 일을 했다");
+            Assert.AreEqual(1, Bag.CountOf(PlayModeTestHelpers.MilkItemId), "거둔 우유가 가방에 들어오지 않았다");
+            Assert.IsFalse(ProductObject(Cow).gameObject.activeInHierarchy, "거뒀는데 산출물이 켜져 있다");
+            Assert.IsFalse(Ranch.HasProduct(Cow), "거뒀는데 장부에 산출물이 남았다");
+            Assert.AreEqual(1, Ranch.CollectedToday);
+            Assert.AreNotEqual(productCell, PlayerCell, "산출물의 칸 위에 올라섰다");
+
+            // 거둔 칸에는 더 할 일이 없다. 다시 눌러도 하나 더 생기지 않는다.
+            Assert.IsFalse(UseCell(productCell), "거둔 산출물의 칸에 할 일이 남았다");
+            Assert.AreEqual(1, Bag.CountOf(PlayModeTestHelpers.MilkItemId), "거둔 산출물이 다시 거둬졌다");
             Assert.AreEqual(1, Ranch.CollectedToday);
         }
 

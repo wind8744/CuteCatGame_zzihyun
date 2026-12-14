@@ -1,5 +1,7 @@
 using System.Collections;
+using UnityEngine;
 using UnityEngine.TestTools;
+using CatGames.CatVillage.Core;
 using CatGames.CatVillage.Gameplay;
 using NUnit.Framework;
 
@@ -27,6 +29,10 @@ namespace CatGames.CatVillage.Tests
         private const int SecondDay = 2;
         private const int NoFedDay = 0;
         private const float NormalSpeedMultiplier = 1f;
+
+        // 둘레 여덟 칸에 주민·시설·애완동물이 없는 집 가운데 (M10d S4b G1: 이웃이 있으면 동작 버튼은 먹기보다 그쪽이다).
+        private readonly Vector2Int _clearFloor = new Vector2Int(3, 3);
+        private readonly Vector2Int _stove = new Vector2Int(6, 6);
 
         // 확인이 살아 있는 시간을 넘길 때 더 기다리는 실제 시간 (초).
         private const float HoldMarginSeconds = 0.5f;
@@ -67,7 +73,7 @@ namespace CatGames.CatVillage.Tests
         {
             yield return LoadKitchen(true, BagWith(PlayModeTestHelpers.FishSkewerItemId, TwoDishes));
             SelectItem(PlayModeTestHelpers.FishSkewerItemId);
-            Assert.IsTrue(TapSelf(), "전제: 자기 칸의 탭으로 먹었다");
+            Assert.IsTrue(EatAwayFromStove(), "전제: 자기 칸의 탭으로 먹었다");
             Assert.IsTrue(Cooking.IsFed, "전제: 먹은 상태다");
             Notice.Advance(NoticeGoneSeconds);
 
@@ -309,14 +315,14 @@ namespace CatGames.CatVillage.Tests
             SelectItem(PlayModeTestHelpers.PuddingItemId);
 
             // 먹지 않았어도 탭은 받아들여진 것이다 (걷지 않는다).
-            Assert.IsTrue(TapSelf(), "첫 탭이 받아들여지지 않았다");
+            Assert.IsTrue(EatAwayFromStove(), "첫 탭이 받아들여지지 않았다");
 
             Assert.AreEqual(OneDish, Bag.CountOf(PlayModeTestHelpers.PuddingItemId), "비싼 요리의 첫 탭이 요리를 먹었다");
             AssertNotFed("자기 칸의 첫 탭 뒤");
             AssertNotice(EatConfirmText);
             Assert.IsFalse(Mover.IsMoving, "확인을 기다리는데 고양이가 걷는다");
 
-            Assert.IsTrue(TapSelf(), "둘째 탭이 받아들여지지 않았다");
+            Assert.IsTrue(EatAwayFromStove(), "둘째 탭이 받아들여지지 않았다");
 
             Assert.AreEqual(0, Bag.CountOf(PlayModeTestHelpers.PuddingItemId), "둘째 탭에 먹지 않았다");
             Assert.AreEqual(FirstDay, Cooking.FedDay, "먹은 날");
@@ -329,12 +335,12 @@ namespace CatGames.CatVillage.Tests
         {
             yield return LoadKitchen(true, BagWith(PlayModeTestHelpers.PuddingItemId, OneDish));
             SelectItem(PlayModeTestHelpers.PuddingItemId);
-            Assert.IsTrue(TapSelf(), "전제: 첫 탭이 받아들여졌다");
+            Assert.IsTrue(EatAwayFromStove(), "전제: 첫 탭이 받아들여졌다");
             AssertNotice(EatConfirmText);
 
             yield return PlayModeTestHelpers.WaitForRealSeconds(CookingData.EatConfirmSeconds + HoldMarginSeconds);
 
-            Assert.IsTrue(TapSelf(), "시간이 지난 뒤의 탭이 받아들여지지 않았다");
+            Assert.IsTrue(EatAwayFromStove(), "시간이 지난 뒤의 탭이 받아들여지지 않았다");
 
             Assert.AreEqual(OneDish, Bag.CountOf(PlayModeTestHelpers.PuddingItemId), "시간이 지난 뒤의 탭이 요리를 먹었다");
             AssertNotFed("시간이 지난 뒤의 탭 뒤");
@@ -348,17 +354,17 @@ namespace CatGames.CatVillage.Tests
                 PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.PuddingItemId, OneDish),
                 PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.CatnipCookieItemId, OneDish)));
             SelectItem(PlayModeTestHelpers.PuddingItemId);
-            Assert.IsTrue(TapSelf(), "전제: 첫 탭이 받아들여졌다");
+            Assert.IsTrue(EatAwayFromStove(), "전제: 첫 탭이 받아들여졌다");
 
             // 다른 비싼 요리를 골라 누르면 그 요리의 첫 탭이다.
             SelectItem(PlayModeTestHelpers.CatnipCookieItemId);
-            Assert.IsTrue(TapSelf(), "다른 요리의 탭이 받아들여지지 않았다");
+            Assert.IsTrue(EatAwayFromStove(), "다른 요리의 탭이 받아들여지지 않았다");
 
             Assert.AreEqual(OneDish, Bag.CountOf(PlayModeTestHelpers.PuddingItemId), "다른 요리의 탭이 앞의 요리를 먹었다");
             Assert.AreEqual(OneDish, Bag.CountOf(PlayModeTestHelpers.CatnipCookieItemId), "다른 요리의 첫 탭이 그 요리를 먹었다");
             AssertNotFed("다른 요리의 첫 탭 뒤");
 
-            Assert.IsTrue(TapSelf(), "같은 요리의 둘째 탭이 받아들여지지 않았다");
+            Assert.IsTrue(EatAwayFromStove(), "같은 요리의 둘째 탭이 받아들여지지 않았다");
 
             Assert.AreEqual(0, Bag.CountOf(PlayModeTestHelpers.CatnipCookieItemId), "같은 요리의 둘째 탭에 먹지 않았다");
             Assert.AreEqual(OneDish, Bag.CountOf(PlayModeTestHelpers.PuddingItemId));
@@ -370,7 +376,7 @@ namespace CatGames.CatVillage.Tests
         {
             yield return LoadKitchen(true, BagWith(PlayModeTestHelpers.PuddingItemId, OneDish));
             SelectItem(PlayModeTestHelpers.PuddingItemId);
-            Assert.IsTrue(TapSelf(), "전제: 첫 탭이 받아들여졌다");
+            Assert.IsTrue(EatAwayFromStove(), "전제: 첫 탭이 받아들여졌다");
             Assert.AreEqual(OneDish, Bag.CountOf(PlayModeTestHelpers.PuddingItemId), "전제: 첫 탭은 먹지 않았다");
 
             // 자기 칸의 탭이 건 확인을 창의 Eat 이 잇는다.
@@ -395,7 +401,7 @@ namespace CatGames.CatVillage.Tests
             yield return CloseKitchen();
 
             // 창의 Eat 이 건 확인을 자기 칸의 탭이 잇는다.
-            Assert.IsTrue(TapSelf(), "창을 닫은 뒤의 탭이 받아들여지지 않았다");
+            Assert.IsTrue(EatAwayFromStove(), "창을 닫은 뒤의 탭이 받아들여지지 않았다");
 
             Assert.AreEqual(0, Bag.CountOf(PlayModeTestHelpers.PuddingItemId), "Eat 이 건 확인을 탭이 잇지 못했다");
             AssertFed("Eat 뒤의 탭 뒤");
@@ -407,12 +413,12 @@ namespace CatGames.CatVillage.Tests
         {
             yield return LoadKitchen(true, BagWith(PlayModeTestHelpers.PuddingItemId, OneDish));
             SelectItem(PlayModeTestHelpers.PuddingItemId);
-            Assert.IsTrue(TapSelf(), "전제: 첫 탭이 받아들여졌다");
+            Assert.IsTrue(EatAwayFromStove(), "전제: 첫 탭이 받아들여졌다");
 
             Cycle.SetTime(SecondDay, SeededMinute);
 
             // 어제 건 확인은 오늘의 탭을 둘째 탭으로 만들지 않는다.
-            Assert.IsTrue(TapSelf(), "다음 날의 탭이 받아들여지지 않았다");
+            Assert.IsTrue(EatAwayFromStove(), "다음 날의 탭이 받아들여지지 않았다");
 
             Assert.AreEqual(OneDish, Bag.CountOf(PlayModeTestHelpers.PuddingItemId), "어제 건 확인으로 먹었다");
             AssertNotFed("다음 날의 첫 탭 뒤");
@@ -426,18 +432,46 @@ namespace CatGames.CatVillage.Tests
                 PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.FishSkewerItemId, OneDish),
                 PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.PuddingItemId, OneDish)));
             SelectItem(PlayModeTestHelpers.FishSkewerItemId);
-            Assert.IsTrue(TapSelf(), "전제: 싼 요리를 먹었다");
+            Assert.IsTrue(EatAwayFromStove(), "전제: 싼 요리를 먹었다");
             Notice.Advance(NoticeGoneSeconds);
 
             SelectItem(PlayModeTestHelpers.PuddingItemId);
-            Assert.IsTrue(TapSelf(), "먹은 날의 탭이 받아들여지지 않았다");
+            Assert.IsTrue(EatAwayFromStove(), "먹은 날의 탭이 받아들여지지 않았다");
             AssertNotice(AlreadyFedText);
 
             // 확인이 걸리지 않았다. 다시 눌러도 같은 안내고 요리는 그대로다.
-            Assert.IsTrue(TapSelf(), "먹은 날의 둘째 탭이 받아들여지지 않았다");
+            Assert.IsTrue(EatAwayFromStove(), "먹은 날의 둘째 탭이 받아들여지지 않았다");
 
             Assert.AreEqual(OneDish, Bag.CountOf(PlayModeTestHelpers.PuddingItemId), "오늘 이미 먹었는데 비싼 요리를 먹었다");
             AssertNotice(AlreadyFedText);
+        }
+
+        [UnityTest]
+        public IEnumerator Act_BesideStoveWithDish_OpensKitchenWhoseEatEats()
+        {
+            // 화덕 옆에서 요리를 들고 누르면 먹기가 아니라 화덕이다 (이웃 > 먹기, M10d S2). 그래도 먹는 길이 있다: 열린 요리 창의 Eat.
+            yield return LoadKitchen(true, BagWith(PlayModeTestHelpers.FishSkewerItemId, OneDish));
+            SelectItem(PlayModeTestHelpers.FishSkewerItemId);
+            StandFacing(_stove + Vector2Int.down, Vector2Int.up);
+
+            Assert.IsTrue(Act(), "화덕 앞에서 누른 동작 버튼이 아무 일도 하지 않았다");
+            Assert.IsTrue(Kitchen.IsOpen, "화덕 앞의 동작 버튼이 요리 창을 열지 않았다");
+            Assert.AreEqual(OneDish, Bag.CountOf(PlayModeTestHelpers.FishSkewerItemId), "화덕 앞의 동작 버튼이 요리를 먹었다");
+            Assert.IsTrue(Kitchen.IsRowEatable(FishSkewerRow), "요리 창의 Eat 이 꺼져 있다");
+
+            ClickEat(FishSkewerRow);
+
+            Assert.AreEqual(0, Bag.CountOf(PlayModeTestHelpers.FishSkewerItemId), "요리 창의 Eat 이 먹지 않았다");
+            AssertFed("화덕 앞에서 연 창의 Eat 뒤");
+            yield return CloseKitchen();
+        }
+
+        // 자기 칸의 먹기 (탭 길의 TapSelf 의 후계): 둘레가 빈 칸에 서서 동작 버튼으로 먹는다. 동작 버튼이 먹기를 했으면 true.
+        private bool EatAwayFromStove()
+        {
+            StandAt(_clearFloor);
+            Assert.AreEqual(ActionKind.Eat, Player.PickOffer().Kind, "전제: 둘레가 빈 칸에서 요리를 들면 동작 버튼은 먹기다");
+            return UseOwnCell();
         }
 
         // 시작 물품 뒤의 첫 칸에 그 아이템을 count 개 넣은 가방.

@@ -223,13 +223,12 @@ namespace CatGames.CatVillage.Tests
         {
             yield return LoadGameFrozen();
             Assert.IsTrue(World.WarpTo(HomeRegionId, BedSideSpawnId));
-            Assert.IsTrue(World.CurrentRegion.TryGetSpawnPosition(FromFarmSpawnId, out Vector3 walkTarget));
 
             yield return OpenSleepConfirm();
 
             Assert.IsTrue(Cycle.IsBusy);
             Assert.IsFalse(Player.enabled);
-            Assert.IsFalse(Player.RequestMoveTo(walkTarget), "입력이 잠겨 있는데 이동 요청이 받아들여졌다");
+            AssertInputLocked("잠자기 확인이 떠 있는데 입력이 잠기지 않았다");
             Cycle.Advance(LongAdvanceSeconds);
             AssertClock(1, 360);
 
@@ -395,9 +394,12 @@ namespace CatGames.CatVillage.Tests
             Time.timeScale = FastTimeScale;
             Vector3 origin = Player.transform.position;
             Assert.IsTrue(World.CurrentRegion.TryGetSpawnPosition(FromFarmSpawnId, out Vector3 farTarget));
-            Assert.IsTrue(Player.RequestMoveTo(farTarget), "먼 칸까지 가는 길을 찾지 못했다");
-            yield return PlayModeTestHelpers.WaitUntil(
-                () => Vector3.Distance(Player.transform.position, origin) > WalkedAwayDistance, "출발 지점에서 벗어남");
+
+            // 먼 칸 쪽으로 스틱을 민 채 출발 지점에서 벗어난다 (M10d S4b: 탭 길의 RequestMoveTo 대신).
+            yield return WalkToCell(
+                World.CurrentRegion.WorldToCell(farTarget),
+                until: () => Vector3.Distance(Player.transform.position, origin) > WalkedAwayDistance);
+            Assert.IsTrue(Mover.IsMoving, "전제: 아직 걷는 중이다");
 
             ReachMidnight();
 

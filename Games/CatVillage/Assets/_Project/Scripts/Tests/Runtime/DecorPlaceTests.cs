@@ -73,6 +73,8 @@ namespace CatGames.CatVillage.Tests
         private const int NeverReceivedDay = 0;
 
         // 집의 칸. 문, 문 앞, 침대 옆(깨는 자리), 작업대 앞, 화덕 앞, 화덕, 벽, 침대.
+        private readonly Vector2Int[] _fourDirections = { Vector2Int.up, Vector2Int.right, Vector2Int.down, Vector2Int.left };
+
         private readonly Vector2Int _door = new Vector2Int(4, 0);
         private readonly Vector2Int _entry = new Vector2Int(4, 1);
         private readonly Vector2Int _bedSide = new Vector2Int(1, 4);
@@ -392,7 +394,8 @@ namespace CatGames.CatVillage.Tests
             Time.timeScale = FastTimeScale;
             SelectItem(PlayModeTestHelpers.RugItemId);
 
-            Assert.IsTrue(TapCell(between), "깔개를 놓는 탭이 거절됐다");
+            Assert.IsTrue(UseCell(between), "깔개를 놓는 동작 버튼이 거절됐다");
+            Assert.AreEqual(_rightOfCenter, PlayerCell, "전제: 바로 옆 칸이라 그 자리에서 놓았다");
 
             // 의자라면 길을 막는 칸이지만 깔개는 밟을 수 있어 놓인다.
             AssertPiece(between, PlayModeTestHelpers.RugItemId);
@@ -401,9 +404,9 @@ namespace CatGames.CatVillage.Tests
             Assert.IsFalse(Notice.IsVisible, "깔개를 놓았는데 안내가 떴다");
             Assert.IsNull(Bag.SelectedItem, "전제: 마지막 깔개를 놓아 고른 칸이 비었다");
 
-            // 문 앞으로 가는 길은 깔개의 칸 하나뿐이다. 밟고 지난다.
-            Assert.IsTrue(TapCell(_entry), "문 앞 칸의 탭이 거절됐다");
-            yield return WaitForArrival(_entry, "깔개를 밟고 문 앞에 도착함");
+            // 문 앞으로 가는 길은 깔개의 칸 하나뿐이다. 스틱으로 밟고 지난다 (M10d S4b: 탭 걷기 대신).
+            yield return WalkToCell(_entry);
+            Assert.AreEqual(_entry, PlayerCell, "깔개를 밟고 문 앞에 닿지 못했다");
 
             AssertPiece(between, PlayModeTestHelpers.RugItemId);
             Assert.AreEqual(3, Decor.PieceCount, "걸었을 뿐인데 조각이 바뀌었다");
@@ -418,7 +421,15 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(0, DecorWarningCount, "전제: 깔개 위의 고양이는 옮겨지지 않는다");
             SelectItem(HoeItemId);
 
-            Assert.IsTrue(TapSelf(), "발밑의 깔개의 탭이 거절됐다");
+            // M10d S4b (G2): 가구 거두기는 앞 칸만이다. 깔개 위에 선 채로는 거두지 않고, 비켜서서 그 칸을 보고 누르면 거둔다.
+            for (int i = 0; i < _fourDirections.Length; i++)
+            {
+                StandFacing(_center, _fourDirections[i]);
+                Assert.AreNotEqual(ActionKind.Take, Player.PickOffer().Kind, "발밑의 깔개가 거두기로 골라졌다: " + _fourDirections[i]);
+            }
+
+            Assert.IsTrue(UseCell(_center), "비켜서서 깔개를 본 동작 버튼이 거절됐다");
+            Assert.AreNotEqual(_center, PlayerCell, "깔개 위에 선 채로 거뒀다");
 
             AssertNoPiece(_center);
             Assert.AreEqual(0, Decor.PieceCount, "조각의 수");
@@ -803,26 +814,36 @@ namespace CatGames.CatVillage.Tests
         [UnityTest]
         public IEnumerator TapFarPocketCell_WithFurnitureSelected_WalksToReachableSideAndPlaces()
         {
+            // M10d S4b (G2): 가구 놓기는 앞 칸만이다. 가로·세로 옆이 다 막힌 구석 칸은 대각선의 유일한 옆 칸에서 놓을 수 없다.
+            // 막은 가구 하나를 거두면 그 자리에서 구석을 보고 놓는다 (플레이어가 구석을 채우는 길). 막아도 닿는 칸이 줄지 않는 것은 그대로 본다.
             var pocket = new Vector2Int(7, 1);
             var onlySide = new Vector2Int(6, 2);
+            var westBlock = new Vector2Int(6, 1);
             yield return LoadHomeWith(
                 false,
                 _center,
                 ChairBag(1),
-                Piece(PlayModeTestHelpers.ChairItemId, new Vector2Int(6, 1)),
+                Piece(PlayModeTestHelpers.ChairItemId, westBlock),
                 Piece(PlayModeTestHelpers.ChairItemId, new Vector2Int(7, 2)));
             Time.timeScale = FastTimeScale;
             Assert.AreEqual(0, DecorWarningCount, "전제: 가구에 둘러싸인 빈 칸이 있는 배치는 고쳐지지 않는다");
             SelectItem(PlayModeTestHelpers.ChairItemId);
 
-            Assert.IsTrue(TapCell(pocket), "걸어서 닿는 이웃이 있는데 탭이 거절됐다");
-            Assert.AreEqual(2, Decor.PieceCount, "닿기 전에 놓였다");
-            yield return PlayModeTestHelpers.WaitUntil(() => Decor.PieceCount == 3, "걸어서 닿는 옆 칸으로 가서 놓음");
+            Assert.IsFalse(UseCell(pocket), "대각선에서 구석 칸에 가구를 놓았다");
+            Assert.AreEqual(onlySide, PlayerCell, "그 칸의 여덟 이웃 가운데 걸어서 닿는 칸은 하나다");
+            Assert.AreEqual(2, Decor.PieceCount, "놓을 수 없는 칸에 놓였다");
+
+            // 막은 가구 하나를 거둔다 (가구를 든 채로도 놓인 것을 보면 거두기다).
+            Assert.IsTrue(UseCell(westBlock), "구석을 막은 가구를 거두지 못했다");
+            AssertNoPiece(westBlock);
+            Assert.AreEqual(2, Bag.CountOf(PlayModeTestHelpers.ChairItemId), "거둔 가구가 가방에 들지 않았다");
+
+            Assert.IsTrue(UseCell(pocket), "거둔 자리에서 구석 칸을 본 동작 버튼이 거절됐다");
 
             // 문에서 닿지 않던 칸은 막아도 닿는 칸이 줄지 않는다.
             AssertPiece(pocket, PlayModeTestHelpers.ChairItemId);
-            Assert.AreEqual(0, Bag.CountOf(PlayModeTestHelpers.ChairItemId), "놓은 가구가 가방에 남았다");
-            Assert.AreEqual(onlySide, PlayerCell, "그 칸의 여덟 이웃 가운데 걸어서 닿는 칸은 하나다");
+            Assert.AreEqual(westBlock, PlayerCell, "구석 칸의 비운 옆 칸에서 놓아야 한다");
+            Assert.AreEqual(1, Bag.CountOf(PlayModeTestHelpers.ChairItemId), "놓은 가구가 가방에 남았다");
             Assert.IsFalse(Notice.IsVisible, "놓였는데 안내가 떴다");
         }
 

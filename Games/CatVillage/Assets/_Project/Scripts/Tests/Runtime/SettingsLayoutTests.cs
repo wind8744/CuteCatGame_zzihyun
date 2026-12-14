@@ -76,8 +76,7 @@ namespace CatGames.CatVillage.Tests
         private const int TopRight = 2;
         private const int BottomRight = 3;
 
-        // 함께 닿아 있는 두 손가락의 터치 id. 서로 달라야 한다.
-        private const int FirstFingerId = 1;
+        // 조이스틱에 얹어 둔 엄지(1번)와 다른 손가락의 터치 id. 서로 달라야 한다.
         private const int SecondFingerId = 2;
 
         private const string KoreanCode = "ko";
@@ -329,27 +328,26 @@ namespace CatGames.CatVillage.Tests
             yield return LoadGame();
             Transform hud = FindCanvas(HudCanvasName);
             SettingsPanel panel = hud.Find(PanelName).GetComponent<SettingsPanel>();
-            Vector2 restingPoint = PlayModeTestHelpers.ScreenPointOfCell(World.CurrentRegion, PlayerCell);
+            Vector2Int startCell = PlayerCell;
             Vector2 gearPoint = CenterOnScreen(FindChild(hud, GearName));
             EventBus bus = Services.Get<EventBus>();
             bus.Subscribe<SettingsRequested>(OnSettingsRequested);
             try
             {
-                // 화면에 얹어 둔 손가락: 고양이가 서 있는 칸을 누른 채 떼지 않는다 (제자리다).
-                PlayModeTestHelpers.QueueTouch(_touchscreen, FirstFingerId, TouchPhase.Began, restingPoint);
-                yield return null;
-                yield return null;
-                Assert.IsFalse(panel.IsOpen, "전제: 칸을 누른 것으로는 창이 뜨지 않는다");
+                // 왼손 엄지를 조이스틱 구역에 얹어 둔다 (데드존 안이라 제자리다. M10d S4b: 얹어 둔 손가락의 새 모양).
+                yield return TouchStick(Vector2.zero);
+                Assert.IsFalse(panel.IsOpen, "전제: 얹어 둔 엄지로는 창이 뜨지 않는다");
+                Assert.AreEqual(startCell, PlayerCell, "전제: 얹어 둔 엄지로는 걷지 않는다");
 
-                // 얹어 둔 손가락이 있어도 다른 손가락의 탭이 먹힌다: 대고, 두 프레임 뒤에 뗀다.
-                PlayModeTestHelpers.QueueTouch(_touchscreen, SecondFingerId, TouchPhase.Began, gearPoint);
+                // 얹어 둔 엄지가 있어도 같은 화면의 다른 손가락이 누른 톱니가 먹힌다: 대고, 두 프레임 뒤에 뗀다.
+                PlayModeTestHelpers.QueueTouch(ControlTouch, SecondFingerId, TouchPhase.Began, gearPoint);
                 yield return null;
                 yield return null;
-                PlayModeTestHelpers.QueueTouch(_touchscreen, SecondFingerId, TouchPhase.Ended, gearPoint);
-                yield return PlayModeTestHelpers.WaitUntil(() => panel.IsOpen, "손가락 하나를 얹어 둔 채 다른 손가락으로 누른 톱니가 창을 띄움");
+                PlayModeTestHelpers.QueueTouch(ControlTouch, SecondFingerId, TouchPhase.Ended, gearPoint);
+                yield return PlayModeTestHelpers.WaitUntil(() => panel.IsOpen, "엄지를 얹어 둔 채 다른 손가락으로 누른 톱니가 창을 띄움");
 
-                // 얹어 둔 손가락을 떼는 것은 탭이 아니다. 요청은 한 번뿐이고 창도 흐름도 그대로다.
-                PlayModeTestHelpers.QueueTouch(_touchscreen, FirstFingerId, TouchPhase.Ended, restingPoint);
+                // 얹어 둔 엄지를 떼는 것은 누름이 아니다. 요청은 한 번뿐이고 창도 흐름도 그대로다.
+                ReleaseTouchStick();
                 yield return PlayModeTestHelpers.WaitForRealSeconds(NothingHappensSeconds);
 
                 Assert.AreEqual(1, _requestCount, "설정 요청의 수");

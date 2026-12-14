@@ -292,8 +292,8 @@ namespace CatGames.CatVillage.Tests
             AssertCompanionPlacedAt(_homeCenterWest);
             SelectItem(PlayModeTestHelpers.ChairItemId);
 
-            // 꾸미기가 애완동물보다 먼저다: 가구를 든 채 동반의 칸을 누르면 가구가 놓인다.
-            Assert.IsTrue(TapCell(_homeCenterWest), "동반이 선 칸의 탭이 거절됐다");
+            // 꾸미기가 애완동물보다 먼저다: 가구를 든 채 동반이 선 앞 칸을 보고 누르면 가구가 놓인다 (M10d S4b G3).
+            Assert.IsTrue(UseCell(_homeCenterWest), "동반이 선 칸을 본 동작 버튼이 거절됐다");
             AssertPiece(_homeCenterWest, PlayModeTestHelpers.ChairItemId);
             Assert.IsFalse(World.CurrentRegion.WalkGrid.IsWalkable(_homeCenterWest), "전제: 의자의 칸은 걸을 수 없다");
 

@@ -24,7 +24,9 @@ namespace CatGames.CatVillage.Editor.Tests
             // 대상 > 애완동물 > 채집물 > 밭일 > 드리우기 > 가구.
             TapFacts all = TapFacts.Interactable | TapFacts.Pet | TapFacts.Forage | TapFacts.Farm | TapFacts.Cast | TapFacts.Decor;
             Assert.AreEqual(ActionKind.Talk, ActionPicker.KindOf(Cell(ActionSlot.Front, all, FarmAction.Till, ActionKind.Talk)));
-            Assert.AreEqual(ActionKind.Pet, ActionPicker.KindOf(Cell(ActionSlot.Front, all & ~TapFacts.Interactable, FarmAction.Till)));
+            Assert.AreEqual(
+                ActionKind.Pet, ActionPicker.KindOf(Cell(ActionSlot.Front, all & ~TapFacts.Interactable & ~TapFacts.Decor, FarmAction.Till)));
+            Assert.AreEqual(ActionKind.Pet, ActionPicker.KindOf(Cell(ActionSlot.Front, all & ~TapFacts.Interactable, FarmAction.Till, decorTakes: true)));
             Assert.AreEqual(
                 ActionKind.Forage, ActionPicker.KindOf(Cell(ActionSlot.Front, TapFacts.Forage | TapFacts.Farm | TapFacts.Decor, FarmAction.Till)));
             Assert.AreEqual(ActionKind.Water, ActionPicker.KindOf(Cell(ActionSlot.Front, TapFacts.Farm | TapFacts.Cast, FarmAction.Water)));
@@ -32,6 +34,18 @@ namespace CatGames.CatVillage.Editor.Tests
             Assert.AreEqual(ActionKind.Place, ActionPicker.KindOf(Cell(ActionSlot.Front, TapFacts.Decor)));
             Assert.AreEqual(ActionKind.Take, ActionPicker.KindOf(Cell(ActionSlot.Front, TapFacts.Decor, decorTakes: true)));
             Assert.AreEqual(ActionKind.None, ActionPicker.KindOf(Cell(ActionSlot.Front, TapFacts.None)));
+        }
+
+        [Test]
+        public void KindOf_FrontPetWithFurnitureHeld_PlacesFirst()
+        {
+            // G3: 가구를 든 채 애완동물이 선 앞 칸이면 놓기다 (집의 친구는 비키지 않아 그 칸에 가구를 놓을 길이 이것뿐이다). 놓인 조각(깔개) 위의 애완동물은 애완동물이다.
+            Assert.AreEqual(ActionKind.Place, ActionPicker.KindOf(Cell(ActionSlot.Front, TapFacts.Pet | TapFacts.Decor)));
+            Assert.AreEqual(ActionKind.Pet, ActionPicker.KindOf(Cell(ActionSlot.Front, TapFacts.Pet | TapFacts.Decor, decorTakes: true)));
+            Assert.AreEqual(ActionKind.Pet, ActionPicker.KindOf(Cell(ActionSlot.Own, TapFacts.Pet | TapFacts.Decor)));
+            Assert.AreEqual(ActionKind.Pet, ActionPicker.KindOf(Cell(ActionSlot.Neighbor, TapFacts.Pet | TapFacts.Decor)));
+            Assert.AreEqual(
+                ActionKind.Open, ActionPicker.KindOf(Cell(ActionSlot.Front, TapFacts.Interactable | TapFacts.Pet | TapFacts.Decor, targetKind: ActionKind.Open)));
         }
 
         [Test]
@@ -154,6 +168,59 @@ namespace CatGames.CatVillage.Editor.Tests
         }
 
         [Test]
+        public void Pick_CorneredTargetOnFacingDiagonal_BeatsFrontDecorAndCloserNeighbors()
+        {
+            // G5: 책장(4,6)의 앞 칸(4,5)에 가구를 놓았다. 대각선 (5,5) 에서 왼쪽을 보면 앞 칸은 놓인 가구, 바로 위는 게시판(더 가깝다), 왼쪽 위가 책장이다.
+            // 책장은 대각선에서만 닿으므로 바라보는 쪽에 있으면 앞 칸처럼 친다: 가구 거두기와 더 가까운 게시판보다 먼저다.
+            ActionCell chairFront = Cell(ActionSlot.Front, TapFacts.Decor, decorTakes: true, cell: new Vector2Int(4, 5));
+            ActionCell boardAbove = Cell(
+                ActionSlot.Neighbor, TapFacts.Interactable, targetKind: ActionKind.Open, cell: new Vector2Int(5, 6), distanceSqr: 1f, facingDot: 0);
+            ActionCell shelfFacing = Cell(
+                ActionSlot.Neighbor, TapFacts.Interactable, targetKind: ActionKind.Open, cell: new Vector2Int(4, 6), distanceSqr: 2f, facingDot: 1,
+                onlyDiagonal: true);
+            AssertOffer(ActionKind.Open, shelfFacing.Cell, Pick(chairFront, boardAbove, shelfFacing));
+            AssertOffer(ActionKind.Open, shelfFacing.Cell, Pick(Empty(ActionSlot.Front), boardAbove, shelfFacing));
+
+            // 놓기도 같다 (그 칸은 막혀 있지 않을 것이라 실제로는 대각선에서만 닿는 대상이 아니다. 순서만 본다).
+            AssertOffer(ActionKind.Open, shelfFacing.Cell, Pick(Cell(ActionSlot.Front, TapFacts.Decor, cell: new Vector2Int(4, 5)), shelfFacing));
+
+            // 등 뒤나 옆(내적 0 이하)에 있으면 여느 이웃이다: 가까운 게시판, 앞 칸의 가구가 먼저다.
+            ActionCell shelfBehind = Cell(
+                ActionSlot.Neighbor, TapFacts.Interactable, targetKind: ActionKind.Open, cell: new Vector2Int(4, 6), distanceSqr: 2f, facingDot: -1,
+                onlyDiagonal: true);
+            AssertOffer(ActionKind.Open, boardAbove.Cell, Pick(Empty(ActionSlot.Front), boardAbove, shelfBehind));
+            AssertOffer(ActionKind.Take, chairFront.Cell, Pick(chairFront, boardAbove, shelfBehind));
+
+            // 앞 칸에 가구 아닌 일(대상, 밭일)이 있으면 앞 칸이다.
+            ActionCell boardFront = Cell(ActionSlot.Front, TapFacts.Interactable, targetKind: ActionKind.Open, cell: new Vector2Int(5, 6));
+            AssertOffer(ActionKind.Open, boardFront.Cell, Pick(boardFront, shelfFacing));
+            ActionCell soilFront = Cell(ActionSlot.Front, TapFacts.Farm, FarmAction.Water, cell: new Vector2Int(4, 5));
+            AssertOffer(ActionKind.Water, soilFront.Cell, Pick(soilFront, shelfFacing));
+
+            // 마주 서는 자리가 있는 대상(대각선에서만 닿는 것이 아님)은 바라보는 쪽이어도 여느 이웃이다 (S2 의 좁은 곳 ①② 그대로: 가까운 쪽).
+            ActionCell shelfOpen = Cell(
+                ActionSlot.Neighbor, TapFacts.Interactable, targetKind: ActionKind.Open, cell: new Vector2Int(4, 6), distanceSqr: 2f, facingDot: 1);
+            AssertOffer(ActionKind.Open, boardAbove.Cell, Pick(Empty(ActionSlot.Front), boardAbove, shelfOpen));
+            AssertOffer(ActionKind.Take, chairFront.Cell, Pick(chairFront, boardAbove, shelfOpen));
+        }
+
+        [Test]
+        public void Pick_TwoCorneredTargetsOnFacingSide_NearestThenRank()
+        {
+            ActionCell near = Cell(
+                ActionSlot.Neighbor, TapFacts.Interactable, targetKind: ActionKind.Open, cell: new Vector2Int(4, 6), distanceSqr: 1.5f, facingDot: 1,
+                onlyDiagonal: true);
+            ActionCell far = Cell(
+                ActionSlot.Neighbor, TapFacts.Interactable, targetKind: ActionKind.Talk, cell: new Vector2Int(4, 4), distanceSqr: 2.5f, facingDot: 1,
+                onlyDiagonal: true);
+            AssertOffer(ActionKind.Open, near.Cell, Pick(far, near));
+            ActionCell farSame = Cell(
+                ActionSlot.Neighbor, TapFacts.Interactable, targetKind: ActionKind.Talk, cell: new Vector2Int(4, 4), distanceSqr: 1.5f, facingDot: 1,
+                onlyDiagonal: true);
+            AssertOffer(ActionKind.Talk, farSame.Cell, Pick(near, farSame));
+        }
+
+        [Test]
         public void Pick_OnlyLooksAtFirstCount()
         {
             ActionCell[] cells = { Empty(ActionSlot.Front), Cell(ActionSlot.Neighbor, TapFacts.Forage) };
@@ -263,9 +330,10 @@ namespace CatGames.CatVillage.Editor.Tests
 
         private static ActionCell Cell(
             ActionSlot slot, TapFacts facts, FarmAction farm = FarmAction.None, ActionKind targetKind = ActionKind.None,
-            bool decorTakes = false, Vector2Int? cell = null, float distanceSqr = 1f, int facingDot = 0)
+            bool decorTakes = false, Vector2Int? cell = null, float distanceSqr = 1f, int facingDot = 0, bool onlyDiagonal = false)
         {
-            return new ActionCell(cell ?? Stand + Right, slot, facts, farm, null, targetKind, decorTakes, distanceSqr, facingDot);
+            return new ActionCell(
+                cell ?? Stand + Right, slot, facts, farm, null, targetKind, decorTakes, distanceSqr, facingDot, onlyDiagonal);
         }
     }
 }

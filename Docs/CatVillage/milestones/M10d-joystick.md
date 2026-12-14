@@ -481,3 +481,27 @@ S0 시뮬레이터 캡처와 M10c 캡처 위에 합성한 비교 그림 네 장 
 - **고른 것**: `UseCell` 은 순간 이동(`StandFacing`)이다. 버린 것: 매번 `WalkToCell` 로 걷기 (전체 PlayMode 가 수 분 늘고, 걷기는 B·D 와 S1 시험이 본다).
 - **설계와 다른 것**: 설계 2.12 의 "UI 위에서 시작한 손가락은 걷지 않음" 을 그대로 시험할 수 없었다 — 지금 배치에서 켜진 HUD 버튼 어느 것도 조이스틱 구역(왼쪽 45 %, 위 16 % 아래)과 겹치지 않는다. 그래서 "겹치지 않음" 을 단언하고 핫바 버튼에서 시작한 끌기가 걷지 않음을 본다. S6a 가 배치를 바꾸면 이 시험이 먼저 잡는다.
 - **찾은 설계 문제 후보**: 앞 칸이 가구로 막힌 책장은 대각선에서 더 가까운 작업대·게시판이 이겨 동작 버튼으로 쓸 길이 없다 (분류표 3절 G5). S4b 전에 오케스트레이터가 정한다.
+
+### S4b-1 판단이 필요한 이주 (implementer, Opus, 2026-12-14)
+
+처리 하나하나는 [`M10d-test-migration.md`](M10d-test-migration.md) 3절(규칙 G)과 4절의 "끝남" 에 있다.
+
+**오케스트레이터 결정과 다르게 한 것 (G5)**: 결정 (b) "이웃 물러서기에서 바라보는 쪽 대각선을 앞세움" 을 그대로 넣으면 목표가 이뤄지지 않는다. 앞 칸이 막힌 책장의 대각선 (4, 5) 에서 책장 쪽(왼쪽)을 보면 앞 칸이 놓인 의자라 앞 칸의 거두기가 이웃보다 먼저고, 위를 보면 게시판이 앞 칸이다. 또 모든 이웃에 넣으면 S2 의 좁은 곳 ①(6, 13)↓·②(3, 5)← 의 답이 바뀐다. 그래서 (b) 를 좁히고 한 걸음 더 갔다: **가로·세로 옆이 모두 막혀 대각선에서만 닿는 대상이 바라보는 쪽 대각선에 있으면 앞 칸처럼 친다 (앞 칸의 일이 가구거나 없으면 이긴다)**. S2 의 표·전수·불변식은 그대로 통과한다. 가구 놓기 금지 (a) 는 오케스트레이터가 버렸다.
+
+**게임을 고친 것 (G3)**: 동작 버튼은 애완동물을 가구 놓기보다 먼저 골라, 자리에 앉아 비키지 않는 집의 친구 칸에는 가구를 놓을 길이 없었다. 앞 칸의 애완동물보다 고른 가구 놓기가 먼저다 (탭 길과 원문 구조의 "꾸미기 → 애완동물" 순서와 같다). 깔개 위·발밑·이웃의 애완동물은 그대로다.
+
+**확인한 길 (G1)**: 화덕 옆에서 요리를 들고 누르면 먹기가 아니라 요리 창이다. 창의 Eat 이 먹는다 (새 시험). 애완동물 칸에서는 애완동물이고, 비켜서면 먹는다 (다시 씀).
+
+**바뀐 것**
+- 게임 코드: `ActionPicker` (대각선에서만 닿는 대상, 앞 칸 애완동물 < 가구 놓기), `ActionCell.ReachedOnlyDiagonally`, `PlayerController.ReadActionCell` + `HasOpenSide` (대각선 이웃의 대상마다 `WalkGrid` 네 번, 할당 없음. 금지 낱말 0, 원문 구조의 개수·순서 그대로).
+- 도우미: `FaceCell` (`UseCell` 의 서기만, 가상 손가락 시험용), `AssertInputLocked`, `WalkToCell(…, until)`.
+- 시험: G 23 (KitchenEat 8 + 새 1, PetTap 1 다시 씀, PetChoose 4, PetHome 3 주인 API, PetFollow 1, DecorPlace 3, 책장 2, Farming 1), L 3, 4.3 일곱 곳 (Away 2, DayCycle 2, SettingsFlow, Shop, Forage), C 넷 파일 (FestivalTouch 3, FishingTouch 2, HotbarFold 2, SettingsLayout 1), RanchTests 새 1 (`UseCell_Product_CollectsWithTheActionButtonOncePerDay`), EditMode `ActionPickerTests` +3.
+- 분류표: S4b-2 일감은 "끝남" 이 없는 줄뿐이고, 22 파일 한꺼번 치환 실측(348 중 49 실패, 되돌림)이 표의 W·P·F·N 과 정확히 같다. "다른 파일로 옮김" 둘은 S5 로 넘겼다.
+
+**고른 것과 버린 대안**
+- 대각선에서만 닿는지는 플레이어가 칸마다 걸을 수 있는 옆 칸을 본다. 버린 것: 대상(`Interactable`)에 "앞 칸" 을 적어 두기 — 가구가 놓일 때마다 바뀌는 사실이라 격자가 진실이다.
+- `PetHomeTests` 3 은 주인 API. 버린 것: 둘째·셋째 친구의 칸에 서서 버튼으로 — 그 친구가 비켜 주제(그 칸의 친구만 옮김)가 흐려진다. 버튼의 길은 `PetFollowTests` 와 EditMode 가 본다.
+- `PetChooseTests.Choose_AnotherFriend_…` 의 "새 동반이 먼저 다니던 것의 칸으로" 는 버튼에서는 일어나지 않는다 (고른 친구는 늘 고양이 옆). "떠난 자리에 탭이 남지 않음" 은 집으로 간 쪽에 대해 본다.
+
+**검증**: EditMode 1818/1818, PlayMode 1679/1679 (둘 다 `CATVILLAGE_CAPTURE_DIR` 를 주어 건너뜀 0, 종료 0, 실제 저장 폴더 그대로), 빌더 두 번: 씬 셋이 fileID 만 바뀌어(번호를 지운 줄 모음이 HEAD 와 같음) 되돌림, 그 밖의 에셋 변화 없음. `Update` 경로: `ReadActionCell` 에 `WalkGrid.IsWalkable` 넷(대각선 대상이 있을 때만)과 bool 하나가 더해졌을 뿐 할당 없음 (`ActionOfferTests` 의 제안+표시 한 프레임 할당 0 통과, `Pick_ManyTimes_DoesNotAllocate` 통과).
+

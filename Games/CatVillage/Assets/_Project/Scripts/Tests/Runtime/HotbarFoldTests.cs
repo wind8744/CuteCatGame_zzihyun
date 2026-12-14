@@ -119,10 +119,9 @@ namespace CatGames.CatVillage.Tests
             Vector2Int target = start + _walkOffset;
             ExpandHotbar();
 
-            // 바깥 누름은 막지 않는다: 접히면서 그 자리의 월드 탭(걷기)도 된다.
+            // 바깥 누름은 펼친 판을 접는다. 월드의 결과(탭 걷기)는 보지 않는다 (M10d S4b: 월드 탭은 S5 에서 없어지고 IA_Gameplay/Tap 은 핫바만 쓴다).
             yield return PlayModeTestHelpers.ClickAt(_mouse, PlayModeTestHelpers.ScreenPointOfCell(World.CurrentRegion, target));
             yield return PlayModeTestHelpers.WaitUntil(() => !Hotbar.IsExpanded, "바깥을 눌러 접힘");
-            yield return PlayModeTestHelpers.WaitUntil(() => Mover.IsMoving || PlayerCell == target, "바깥 누름이 걷기가 됨");
             Assert.AreEqual(Inventory.NoSelection, Bag.SelectedIndex, "바깥을 눌렀는데 칸이 골라졌다");
         }
 
@@ -134,9 +133,9 @@ namespace CatGames.CatVillage.Tests
             SelectItem(HoeItemId);
             ExpandHotbar();
 
+            // 바깥(흙) 누름은 펼친 판을 접고 선택은 그대로다. 월드의 결과(탭 갈기)는 보지 않는다 (M10d S4b: 월드 탭은 S5 에서 없어진다).
             yield return PlayModeTestHelpers.ClickAt(_mouse, PlayModeTestHelpers.ScreenPointOfCell(World.CurrentRegion, _soil));
-            yield return PlayModeTestHelpers.WaitUntil(() => Farm.TryGetPlot(FarmRegionId, _soil, out _), "펼친 채 흙을 눌러 갊");
-            Assert.IsFalse(Hotbar.IsExpanded, "바깥(흙)을 눌렀는데 접히지 않았다");
+            yield return PlayModeTestHelpers.WaitUntil(() => !Hotbar.IsExpanded, "바깥(흙)을 눌러 접힘");
             Assert.AreEqual(HoeSlotIndex, Bag.SelectedIndex, "흙을 눌렀는데 선택이 바뀌었다");
         }
 

@@ -11,7 +11,7 @@ namespace CatGames.CatVillage.Gameplay
     {
         public ActionCell(
             Vector2Int cell, ActionSlot slot, TapFacts facts, FarmAction farm, Interactable target, ActionKind targetKind,
-            bool decorTakes, float distanceSqr, int facingDot)
+            bool decorTakes, float distanceSqr, int facingDot, bool reachedOnlyDiagonally = false)
         {
             Cell = cell;
             Slot = slot;
@@ -22,6 +22,7 @@ namespace CatGames.CatVillage.Gameplay
             DecorTakes = decorTakes;
             DistanceSqr = distanceSqr;
             FacingDot = facingDot;
+            ReachedOnlyDiagonally = reachedOnlyDiagonally;
         }
 
         /// <summary>지역의 칸.</summary>
@@ -50,5 +51,11 @@ namespace CatGames.CatVillage.Gameplay
 
         /// <summary>선 칸에서 그 칸으로의 방향과 바라보는 방향의 내적. 거리와 종류가 같으면 바라보는 쪽을 먼저 고른다.</summary>
         public int FacingDot { get; }
+
+        /// <summary>
+        /// 대각선 이웃 칸의 대상이고 그 대상의 가로·세로 옆 칸이 모두 막혀(벽·시설·놓인 가구) 대각선에서만 닿으면 true (M10d S4b G5).
+        /// 바라보는 쪽에 있으면 앞 칸처럼 친다 (ActionPicker).
+        /// </summary>
+        public bool ReachedOnlyDiagonally { get; }
     }
 }

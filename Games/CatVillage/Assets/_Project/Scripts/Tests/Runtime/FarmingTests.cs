@@ -79,6 +79,8 @@ namespace CatGames.CatVillage.Tests
 
         // 테스트가 쓰는 칸. Vector2Int 는 const 가 될 수 없고 테스트는 static 필드를 두지 않으므로 인스턴스의 readonly 필드로 둔다.
         // S: Farm 의 흙.
+        private readonly Vector2Int[] _fourDirections = { Vector2Int.up, Vector2Int.right, Vector2Int.down, Vector2Int.left };
+
         private readonly Vector2Int _soil = new Vector2Int(5, 10);
 
         // S2: S 오른쪽의 흙.
@@ -125,11 +127,20 @@ namespace CatGames.CatVillage.Tests
             yield return LoadFarmFrozen();
             SelectItem(HoeItemId);
 
-            Assert.IsTrue(TapCell(_soil), "닿는 맨흙의 탭이 거절됐다");
+            // M10d S4b (G): 밭일은 앞 칸과 발밑만이다. 시작 칸 (대각선) 에서는 어느 쪽을 봐도 그 흙이 골라지지 않는다 (옆 줄 흙에 손이 가지 않는다).
+            for (int i = 0; i < _fourDirections.Length; i++)
+            {
+                StandFacing(_besideSoil, _fourDirections[i]);
+                Assert.AreNotEqual(_soil, Player.PickOffer().Cell, "대각선의 흙이 골라졌다: " + _fourDirections[i]);
+            }
+
+            // 가로 옆 칸에서 그 흙을 보고 누르면 그 자리에서 간다.
+            StandFacing(_grassAboveCat, Vector2Int.right);
+            Assert.IsTrue(UseCell(_soil), "옆 칸에서 본 맨흙의 동작 버튼이 거절됐다");
 
             // 그 호출 안에서 끝난다. 프레임을 넘기지 않고 본다.
             AssertPlot(PlotAt(FarmRegionId, _soil), NoCrop, 0, false);
-            Assert.AreEqual(_besideSoil, PlayerCell, "닿는 칸인데 고양이가 자리를 옮겼다");
+            Assert.AreEqual(_grassAboveCat, PlayerCell, "닿는 칸인데 고양이가 자리를 옮겼다");
             Assert.IsFalse(Mover.IsMoving, "닿는 칸인데 걷기 시작했다");
             AssertFarmTiles(_soil, TilledTileName, null);
 

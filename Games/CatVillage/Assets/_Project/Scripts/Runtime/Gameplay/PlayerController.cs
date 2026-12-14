@@ -622,7 +622,17 @@ namespace CatGames.CatVillage.Gameplay
             var center = new Vector2(cell.x + HalfCell, cell.y + HalfCell);
             Vector2Int offset = cell - start;
             int facingDot = offset.x * _facing.x + offset.y * _facing.y;
-            return new ActionCell(cell, slot, facts, farm, target, targetKind, takes, (center - body).sqrMagnitude, facingDot);
+            bool onlyDiagonal = slot == ActionSlot.Neighbor && target != null && offset.x != 0 && offset.y != 0
+                && !HasOpenSide(region.WalkGrid, cell);
+            return new ActionCell(
+                cell, slot, facts, farm, target, targetKind, takes, (center - body).sqrMagnitude, facingDot, onlyDiagonal);
+        }
+
+        // 그 칸의 가로·세로 옆 가운데 걸을 수 있는 칸이 있는가 (대상에 마주 서는 자리가 있는가).
+        private static bool HasOpenSide(WalkGrid grid, Vector2Int cell)
+        {
+            return grid.IsWalkable(new Vector2Int(cell.x, cell.y + 1)) || grid.IsWalkable(new Vector2Int(cell.x, cell.y - 1))
+                || grid.IsWalkable(new Vector2Int(cell.x + 1, cell.y)) || grid.IsWalkable(new Vector2Int(cell.x - 1, cell.y));
         }
 
         // 버튼 그림이 바뀔 때만 버스에 알린다.

@@ -137,8 +137,7 @@ namespace CatGames.CatVillage.Tests
             TapGear(hud);
 
             Assert.IsFalse(Player.enabled, "설정 창이 떴는데 입력이 잠기지 않았다");
-            Assert.IsFalse(
-                Player.RequestMoveTo(World.CurrentRegion.CellToWorld(_walkableGrass)), "입력이 잠겨 있는데 이동이 받아들여졌다");
+            AssertInputLocked("설정 창이 떴는데 입력이 잠기지 않았다");
 
             yield return CloseSettings(panel);
         }
@@ -157,7 +156,11 @@ namespace CatGames.CatVillage.Tests
             Assert.IsFalse(ContentOf(panel).activeSelf, "닫았는데 내용이 켜져 있다");
             Assert.IsFalse(Cycle.IsBusy, "닫았는데 흐름이 잠긴 채다");
             Assert.IsTrue(Player.enabled, "닫았는데 입력이 풀리지 않았다");
-            Assert.IsTrue(TapCell(_walkableGrass), "닫았는데 탭이 받아들여지지 않는다");
+
+            // M10d S4b (L): 잠금이 풀렸으면 스틱으로 걷는다 ([정지] 를 풀고 실제로 걷는다).
+            Time.timeScale = 1f;
+            yield return WalkToCell(_walkableGrass);
+            Assert.AreEqual(_walkableGrass, PlayerCell, "닫았는데 스틱으로 걷지 못했다");
         }
 
         [UnityTest]

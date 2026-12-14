@@ -181,8 +181,7 @@ namespace CatGames.CatVillage.Tests
             Cycle.Advance(LongAdvanceSeconds);
             AssertClock(FirstDay, WakeMinute);
 
-            Assert.IsFalse(
-                Player.RequestMoveTo(World.CurrentRegion.CellToWorld(_walkableGrass)), "입력이 잠겨 있는데 이동이 받아들여졌다");
+            AssertInputLocked("가게 창이 떴는데 입력이 잠기지 않았다");
 
             yield return CloseShop();
         }

@@ -143,8 +143,10 @@ namespace CatGames.CatVillage.Tests
             AssertEmptyHomeSeats();
             SelectItem(PlayModeTestHelpers.ChairItemId);
 
-            // 꾸미기가 애완동물보다 먼저다: 가구를 든 채 친구의 칸을 누르면 가구가 놓인다.
-            Assert.IsTrue(TapCell(_firstSpot), "친구가 앉은 칸의 탭이 거절됐다");
+            // 친구가 앉은 칸에 가구를 놓는다. 주제는 친구가 비키는 것이라 꾸미기의 주인에게 바로 놓는다 (M10d S4b G3).
+            // 첫 후보는 구석이라 동작 버튼으로 놓으려면 둘째·셋째 친구의 칸에 서야 하고 그 친구가 비킨다. 버튼의 길(애완동물 칸에 가구 놓기)은
+            // PetFollowTests.Follow_BlockingFurnitureOnTheRestCell_HopsBesideTheCat 와 ActionPickerTests.KindOf_FrontPetWithFurnitureHeld_PlacesFirst 가 본다.
+            Assert.IsTrue(Decor.UseAt(_firstSpot), "친구가 앉은 칸에 가구를 놓지 못했다");
             AssertPiece(_firstSpot, PlayModeTestHelpers.ChairItemId);
             Assert.AreEqual(0, Bag.CountOf(PlayModeTestHelpers.ChairItemId), "놓은 가구가 줄지 않았다");
 
@@ -159,7 +161,7 @@ namespace CatGames.CatVillage.Tests
         {
             yield return LoadThreeFriends(true, _besideFirstSpot, FurnitureBag(PlayModeTestHelpers.ChairItemId), null);
             SelectItem(PlayModeTestHelpers.ChairItemId);
-            Assert.IsTrue(TapCell(_firstSpot), "전제: 가구를 놓는 탭");
+            Assert.IsTrue(Decor.UseAt(_firstSpot), "전제: 친구가 앉은 칸에 가구를 놓았다 (주인에게 바로, M10d S4b G3)");
             AssertPiece(_firstSpot, PlayModeTestHelpers.ChairItemId);
             Pets.Advance(0f);
             AssertSeats(_fourthSpot, _secondSpot, _thirdSpot);
@@ -171,7 +173,7 @@ namespace CatGames.CatVillage.Tests
             }
 
             Assert.IsNull(Bag.SelectedItem, "전제: 고른 것이 없다");
-            Assert.IsTrue(TapCell(_firstSpot), "놓인 가구의 칸의 탭이 거절됐다");
+            Assert.IsTrue(Decor.UseAt(_firstSpot), "놓인 가구를 거두지 못했다");
             AssertNoPiece(_firstSpot);
             Assert.AreEqual(1, Bag.CountOf(PlayModeTestHelpers.ChairItemId), "거둔 가구가 가방에 들어오지 않았다");
 
@@ -310,7 +312,7 @@ namespace CatGames.CatVillage.Tests
             AssertEmptyHomeSeats();
             SelectItem(PlayModeTestHelpers.RugItemId);
 
-            Assert.IsTrue(TapCell(_firstSpot), "친구가 앉은 칸의 탭이 거절됐다");
+            Assert.IsTrue(Decor.UseAt(_firstSpot), "친구가 앉은 칸에 깔개를 놓지 못했다 (주인에게 바로, M10d S4b G3)");
             AssertPiece(_firstSpot, PlayModeTestHelpers.RugItemId);
             Assert.AreEqual(0, Bag.CountOf(PlayModeTestHelpers.RugItemId), "놓은 깔개가 줄지 않았다");
             Assert.IsTrue(World.CurrentRegion.WalkGrid.IsWalkable(_firstSpot), "깔개의 칸은 걸을 수 있어야 한다");

@@ -549,9 +549,11 @@ namespace CatGames.CatVillage.Tests
             RememberNow();
             Vector3 origin = Player.transform.position;
             Assert.IsTrue(World.CurrentRegion.TryGetSpawnPosition(FromFarmSpawnId, out Vector3 farTarget));
-            Assert.IsTrue(Player.RequestMoveTo(farTarget), "먼 칸까지 가는 길을 찾지 못했다");
-            yield return PlayModeTestHelpers.WaitUntil(
-                () => Vector3.Distance(Player.transform.position, origin) > WalkedAwayDistance, "출발 지점에서 벗어남");
+
+            // 먼 칸 쪽으로 스틱을 민 채 출발 지점에서 벗어난다 (M10d S4b: 탭 길의 RequestMoveTo 대신).
+            yield return WalkToCell(
+                World.CurrentRegion.WorldToCell(farTarget),
+                until: () => Vector3.Distance(Player.transform.position, origin) > WalkedAwayDistance);
             Assert.IsTrue(Mover.IsMoving, "전제: 아직 걷는 중이다");
 
             Now += DaySeconds;
@@ -609,15 +611,13 @@ namespace CatGames.CatVillage.Tests
             RememberNow();
             Now += DaySeconds;
             yield return WaitForAwaySummary();
-            Assert.IsTrue(World.CurrentRegion.TryGetSpawnPosition(FromFarmSpawnId, out Vector3 walkTarget));
-            Assert.AreNotEqual(World.CurrentRegion.WorldToCell(walkTarget), PlayerCell, "전제: 걸어갈 칸은 지금 선 칸이 아니다");
 
             // 그동안 화면이 떠 있는 동안 시계가 멈춰 있다. 흐른다면 게임 2시간이다.
             Cycle.Advance(LongAdvanceSeconds);
             AssertClock(FirstDay + 1, WakeMinute);
 
             // 입력과 다른 흐름의 요청은 버려진다.
-            Assert.IsFalse(Player.RequestMoveTo(walkTarget), "입력이 잠겨 있는데 이동 요청이 받아들여졌다");
+            AssertInputLocked("그동안 화면이 떠 있는데 입력이 잠기지 않았다");
             RequestShop();
             Assert.IsFalse(Shop.IsOpen, "그동안 화면이 떠 있는데 가게 창이 열렸다");
             RequestSleep(false);

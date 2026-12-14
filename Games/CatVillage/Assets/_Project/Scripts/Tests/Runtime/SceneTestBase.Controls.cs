@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
@@ -125,8 +126,7 @@ namespace CatGames.CatVillage.Tests
 
         /// <summary>
         /// 탭 길의 TapCell 의 후계: 그 칸에 할 일이 보이는 자리에 서서 동작 버튼을 한 번 누른 것과 같다. 동기라 [정지] 에서도 된다.
-        /// 고양이가 이미 그 칸의 옆(가로·세로)이나 위에 서서 그 일이 보이면 움직이지 않는다. 아니면 지금 칸에서 걸어 닿는 가장 가까운 옆 칸에 순간 이동해 그 칸을 본다
-        /// (걷기는 수단인 시험의 시간을 줄인다. 걷기가 주제면 WalkToCell). 할 일이 보이는 자리가 없으면 하지 않고 false (고양이는 그 옆 칸에 서 있다).
+        /// 서는 자리는 FaceCell 과 같다. 할 일이 보이는 자리가 없으면 하지 않고 false (고양이는 그 옆 칸에 서 있다).
         /// 꺼져 있거나(창·흐름) 전환 중이면 아무것도 바꾸지 않고 false. 낚시 중이면 어느 칸이든 당기기다 (게임과 같다).
         /// </summary>
         protected bool UseCell(Vector2Int cell)
@@ -136,9 +136,6 @@ namespace CatGames.CatVillage.Tests
                 return false;
             }
 
-            Region region = World.CurrentRegion;
-            Vector2Int start = PlayerCell;
-
             // 낚시 중에는 무엇을 보든 당기기다. 자리를 바꾸지 않는다.
             ActionOffer here = Player.PickOffer();
             if (here.Kind == ActionKind.Reel || here.Kind == ActionKind.ReelBite)
@@ -146,11 +143,31 @@ namespace CatGames.CatVillage.Tests
                 return Player.Act();
             }
 
+            return FaceCell(cell) && Player.Act();
+        }
+
+        /// <summary>
+        /// 그 칸의 일이 동작 버튼의 제안이 되는 자리에 서서 그쪽을 본다 (누르지는 않는다). 동기라 [정지] 에서도 된다. 찾으면 true.
+        /// 고양이가 이미 그 칸의 옆(가로·세로)이나 위, 대각선에 서서 어느 방향으로 그 일이 보이면 움직이지 않는다.
+        /// 아니면 지금 칸에서 걸어 닿는 가장 가까운 가로·세로 옆 칸(막혔으면 대각선 칸)에 순간 이동해 그 칸을 본다
+        /// (걷기는 수단인 시험의 시간을 줄인다. 걷기가 주제면 WalkToCell). 없으면 false (고양이는 그 옆 칸에 서 있다).
+        /// 가상 손가락으로 화면의 동작 버튼을 누르는 시험은 이것 다음에 TouchActionButton 을 부른다.
+        /// </summary>
+        protected bool FaceCell(Vector2Int cell)
+        {
+            if (!Player.isActiveAndEnabled || World.IsTransitioning || World.CurrentRegion == null)
+            {
+                return false;
+            }
+
+            Region region = World.CurrentRegion;
+            Vector2Int start = PlayerCell;
+
             // 지금 자리: 그 칸 위나 둘레 여덟 칸이면 그대로 서서(방향만 바꿔) 본다. 이웃 물러서기(주민·시설·애완동물·채집물)는 대각선에서도 보인다.
             Vector2Int toCell = cell - start;
             if (Mathf.Abs(toCell.x) <= 1 && Mathf.Abs(toCell.y) <= 1 && TryFaceOffering(region, start, cell))
             {
-                return Player.Act();
+                return true;
             }
 
             // 걸어 닿는 가로·세로 옆 칸을 가까운 순으로 서서 그 칸을 본다 (탭 길이 걸어가던 자리와 같은 뜻).
@@ -160,17 +177,17 @@ namespace CatGames.CatVillage.Tests
                 Vector2Int stand = stands[i];
                 if (TryFaceFrom(region, stand, cell - stand, cell))
                 {
-                    return Player.Act();
+                    return true;
                 }
             }
 
-            // 가로·세로 옆이 막혔으면 대각선 칸에서 (이웃 물러서기로 보이는 대상만).
+            // 가로·세로 옆이 막혔으면 대각선 칸에서 (이웃 물러서기로 보이는 대상, 대각선에서만 닿는 대상).
             List<Vector2Int> diagonals = FindStandCells(region, start, cell, DiagonalSides);
             for (int i = 0; i < diagonals.Count; i++)
             {
                 if (TryFaceOffering(region, diagonals[i], cell))
                 {
-                    return Player.Act();
+                    return true;
                 }
             }
 
@@ -180,6 +197,19 @@ namespace CatGames.CatVillage.Tests
             }
 
             return false;
+        }
+
+        /// <summary>
+        /// 입력이 잠겨 있다 (창·흐름·전환): 플레이어가 꺼져 있고, 동작 버튼이 아무 일도 하지 않고, 제안도 없다. 탭 길의 "잠긴 동안 RequestMoveTo 가 false" 의 후계.
+        /// [정지] 에서도 된다. 스틱으로 걷지 않는 것은 SteerLockTests 가 흐름마다 본다.
+        /// </summary>
+        protected void AssertInputLocked(string message)
+        {
+            int acts = Player.ActCount;
+            Assert.IsFalse(Player.enabled, message + " (플레이어가 켜져 있다)");
+            Assert.IsFalse(Act(), message + " (동작 버튼이 받아들여졌다)");
+            Assert.AreEqual(acts, Player.ActCount, message + " (한 일이 늘었다)");
+            Assert.IsFalse(Player.PickOffer().HasAction, message + " (제안이 있다)");
         }
 
         /// <summary>
@@ -202,8 +232,9 @@ namespace CatGames.CatVillage.Tests
         /// 가상 게임패드의 스틱으로 그 칸까지 실제로 걷는다 (시간이 흘러야 한다). 길은 시험 쪽에서 가로·세로 칸으로 찾고, 칸마다 다음 칸 가운데를 겨눠 민다.
         /// 그 칸이 포털이면 들어서서 전환이 끝날 때까지 기다린다 (waitsForTransition 이 false 면 전환이 시작된 프레임에 돌아온다). 닿으면 스틱을 놓는다.
         /// 길이 없거나 제한 시간 안에 닿지 못하면 실패한다.
+        /// until 을 주면 그것이 참이 된 프레임에 스틱을 민 채로 돌아온다 (걷는 중을 보는 시험: 탭 길의 RequestMoveTo + "출발 지점에서 벗어남" 의 후계).
         /// </summary>
-        protected IEnumerator WalkToCell(Vector2Int cell, bool waitsForTransition = true)
+        protected IEnumerator WalkToCell(Vector2Int cell, bool waitsForTransition = true, Func<bool> until = null)
         {
             Assert.Greater(Time.timeScale, 0f, "WalkToCell 은 시간이 흘러야 걷는다 ([정지] 면 UseCell 이나 StandAt)");
             Region region = World.CurrentRegion;
@@ -220,6 +251,11 @@ namespace CatGames.CatVillage.Tests
             float deadline = Time.realtimeSinceStartup + PlayModeTestHelpers.TimeoutSeconds;
             while (true)
             {
+                if (until != null && until())
+                {
+                    yield break;
+                }
+
                 if (isPortal && (World.IsTransitioning || World.CurrentRegion != region))
                 {
                     ReleaseStick();

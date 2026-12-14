@@ -5,10 +5,12 @@ namespace CatGames.CatVillage.Gameplay
 {
     /// <summary>
     /// 동작 버튼의 대상 고르기 (M10d S2, TapRouter 의 후계). 후보 칸마다 주인들에게 물은 답(ActionCell)만 보고 할 일 하나(ActionOffer)를 정한다.
-    /// 순서: 낚시 중이면 당기기 → 앞 칸 → 앞의 앞(낚싯대를 드리울 물만) → 발밑 → 이웃 일곱(가까운 순, 같으면 종류 우선순위, 그다음 바라보는 쪽) → 요리를 들었으면 먹기.
-    /// 칸 안의 우선순위: 대상(주민·시설) > 애완동물 > 채집물 > 밭일 > 드리우기 > 가구(놓기·거두기). 밭일은 앞 칸과 발밑만, 가구와 드리우기는 앞 칸만이다.
+    /// 순서: 낚시 중이면 당기기 → 앞 칸 (그 일이 가구거나 없으면 먼저 바라보는 쪽 대각선의, 대각선에서만 닿는 대상) → 앞의 앞(낚싯대를 드리울 물만) → 발밑 → 이웃 일곱(가까운 순, 같으면 종류 우선순위, 그다음 바라보는 쪽) → 요리를 들었으면 먹기.
+    /// 칸 안의 우선순위: 대상(주민·시설) > 애완동물 > 채집물 > 밭일 > 드리우기 > 가구(놓기·거두기). 다만 앞 칸의 애완동물보다 고른 가구 놓기가 먼저다. 밭일은 앞 칸과 발밑만, 가구와 드리우기는 앞 칸만이다.
     /// 고정: 지난번에 고른 칸이 이웃으로 아직 그대로 할 수 있고 가장 가까운 이웃보다 stickCells 넘게 멀어지지 않은 동안 바꾸지 않는다 (같은 거리의 둘 사이에서 걷는 동안 깜빡이지 않는다).
     /// 앞 칸·발밑이 생기면 그쪽이 이긴다.
+    /// 대각선에서만 닿는 대상(가로·세로 옆이 모두 막힌 시설, 예: 앞 칸에 가구를 놓은 책장)이 바라보는 쪽 대각선에 있으면 앞 칸처럼 친다:
+    /// 앞 칸의 일이 가구(놓기·거두기)거나 없으면 그것이 이긴다 (M10d S4b G5). 앞 칸에 가구 아닌 일이 있으면 앞 칸이다.
     /// 상태가 없는 순수 로직이라 할당이 없다.
     /// </summary>
     public static class ActionPicker
@@ -35,9 +37,27 @@ namespace CatGames.CatVillage.Gameplay
                 return new ActionOffer(isBiting ? ActionKind.ReelBite : ActionKind.Reel, default, ActionSlot.Self, null);
             }
 
-            // 앞, 앞의 앞, 발밑은 칸이 하나씩이다. 이 순서로 먼저 할 일이 있는 칸이 이긴다.
-            if (TryPickSlot(cells, count, ActionSlot.Front, out ActionOffer offer)
-                || TryPickSlot(cells, count, ActionSlot.Ahead, out offer)
+            // 앞 칸의 일이 가구(놓기·거두기)가 아니면 그것이다.
+            bool hasFront = TryPickSlot(cells, count, ActionSlot.Front, out ActionOffer front);
+            if (hasFront && !IsDecor(front.Kind))
+            {
+                return front;
+            }
+
+            // 바라보는 쪽 대각선에 대각선에서만 닿는 대상(앞 칸이 막힌 시설)이 있으면 앞 칸처럼 친다. 앞 칸의 가구 일보다 먼저다
+            // (가구는 그 앞의 다른 옆 칸에서 거둘 수 있지만 그 대상은 대각선 말고 닿는 자리가 없다).
+            if (TryPickCornered(cells, count, out ActionOffer offer))
+            {
+                return offer;
+            }
+
+            if (hasFront)
+            {
+                return front;
+            }
+
+            // 앞의 앞, 발밑은 칸이 하나씩이다. 이 순서로 먼저 할 일이 있는 칸이 이긴다.
+            if (TryPickSlot(cells, count, ActionSlot.Ahead, out offer)
                 || TryPickSlot(cells, count, ActionSlot.Own, out offer))
             {
                 return offer;
@@ -107,6 +127,13 @@ namespace CatGames.CatVillage.Gameplay
             if (Has(facts, TapFacts.Interactable) && cell.TargetKind != ActionKind.None)
             {
                 return cell.TargetKind;
+            }
+
+            // 가구를 든 채 애완동물이 선 앞 칸을 보면 놓기다 (탭 길의 꾸미기 > 애완동물 그대로, 놓으면 애완동물이 비킨다. M10d S4b G3).
+            // 집의 친구는 자리에 앉아 비키지 않으므로 애완동물이 먼저면 그 칸에 가구를 놓을 길이 없다. 애완동물의 일은 가구를 내려놓고 한다.
+            if (slot == ActionSlot.Front && Has(facts, TapFacts.Pet) && Has(facts, TapFacts.Decor) && !cell.DecorTakes)
+            {
+                return ActionKind.Place;
             }
 
             if (Has(facts, TapFacts.Pet))
@@ -248,6 +275,35 @@ namespace CatGames.CatVillage.Gameplay
 
             offer = ActionOffer.None;
             return false;
+        }
+
+        // 바라보는 쪽(내적 > 0)의 이웃 가운데 대각선에서만 닿는 대상. 둘이면 이웃의 순서(가까운 순 → 종류 → 바라보는 쪽)로.
+        private static bool TryPickCornered(ActionCell[] cells, int count, out ActionOffer offer)
+        {
+            int best = -1;
+            ActionKind bestKind = ActionKind.None;
+            for (int i = 0; i < count; i++)
+            {
+                if (cells[i].Slot != ActionSlot.Neighbor || !cells[i].ReachedOnlyDiagonally || cells[i].FacingDot <= 0)
+                {
+                    continue;
+                }
+
+                ActionKind kind = KindOf(cells[i]);
+                if (kind != ActionKind.None && (best < 0 || IsBetterNeighbor(cells[i], kind, cells[best], bestKind)))
+                {
+                    best = i;
+                    bestKind = kind;
+                }
+            }
+
+            offer = best >= 0 ? new ActionOffer(bestKind, cells[best].Cell, ActionSlot.Neighbor, cells[best].Target) : ActionOffer.None;
+            return best >= 0;
+        }
+
+        private static bool IsDecor(ActionKind kind)
+        {
+            return kind == ActionKind.Place || kind == ActionKind.Take;
         }
 
         private static bool IsSame(in ActionOffer offer, in ActionCell cell, ActionKind kind)

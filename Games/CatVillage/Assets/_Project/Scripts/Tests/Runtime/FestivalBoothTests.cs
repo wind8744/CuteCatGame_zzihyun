@@ -232,7 +232,11 @@ namespace CatGames.CatVillage.Tests
             Assert.IsTrue(Player.enabled, "안내만 낸 흐름 뒤에 입력이 잠겨 있다");
             Assert.IsFalse(Cycle.IsBusy, "안내만 낸 흐름 뒤에 흐름이 잠겨 있다");
             Assert.IsFalse(FestivalWindow.IsOpen, "축제 날이 아닌데 창이 떴다");
-            Assert.IsTrue(TapCell(_diagonalCell), "잠금이 풀렸는데 걷기가 받아들여지지 않는다");
+
+            // M10d S4b (L): 잠금이 풀렸으면 스틱으로 걷는다 ([정지] 를 풀고 실제로 걷는다).
+            Time.timeScale = 1f;
+            yield return WalkToCell(_diagonalCell);
+            Assert.AreEqual(_diagonalCell, PlayerCell, "잠금이 풀렸는데 스틱으로 걷지 못했다");
         }
 
         [UnityTest]
