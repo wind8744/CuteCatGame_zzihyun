@@ -8,6 +8,7 @@ using CatGames.CatVillage.UI;
 using CatGames.Core;
 using CatGames.Core.Events;
 using CatGames.Core.Save;
+using CatGames.Core.Scenes;
 
 namespace CatGames.CatVillage.Gameplay
 {
@@ -47,6 +48,7 @@ namespace CatGames.CatVillage.Gameplay
 
         private EventBus _bus;
         private SaveSystem _saves;
+        private ISceneFlow _sceneFlow;
         private WallClock _wallClock;
         private GameClock _clock;
         private AwayTracker _away;
@@ -69,6 +71,7 @@ namespace CatGames.CatVillage.Gameplay
         {
             _bus = Services.Get<EventBus>();
             _saves = Services.Get<SaveSystem>();
+            _sceneFlow = Services.Get<ISceneFlow>();
             _wallClock = Services.Get<WallClock>();
             _clock = new GameClock(_settings.WakeMinute, _settings.BedtimeMinute, _settings.SecondsPerGameMinute);
 
@@ -364,7 +367,12 @@ namespace CatGames.CatVillage.Gameplay
                         break;
                     case Flow.Settings:
                         // Close 가 눌릴 때까지 기다린다. 언어를 고르는 일은 그 사이에 창이 스스로 한다.
-                        await _settingsPanel.ShowAsync(token);
+                        // 타이틀로를 확인하고 닫혔으면 잠근 채로 저장하고 Title 로 간다 (풀지 않는다: 씬이 내려가며 함께 사라진다).
+                        if (await _settingsPanel.ShowAsync(token))
+                        {
+                            await LeaveToTitleAsync(token);
+                        }
+
                         break;
                     case Flow.Map:
                         // Close 가 눌릴 때까지, 다른 지역을 골랐으면 그 전환이 끝날 때까지 기다린다. 그동안 시계가 멈춰 건너뛰기에 시간이 들지 않는다.
@@ -440,6 +448,16 @@ namespace CatGames.CatVillage.Gameplay
                     GameText.CurrentTable(), summary, _settings.ClockStepMinutes, _seasons.DaysPerSeason),
                 token);
             await _fader.FadeAsync(0f, _settings.SleepFadeSeconds, token);
+        }
+
+        // 저장 -> 어두워짐 -> Title (M10d R4). 저장이 먼저다: 씬이 내려가면 주인들이 등록을 풀어 담을 것이 없다.
+        // 파일 쓰기가 실패해도(Save 가 false) 간다. 담은 섹션은 SaveSystem 의 메모리에 남아 같은 실행의 이어하기가 그것을 읽는다.
+        // 같은 내용을 2 초 안에 다시 쓰지 않는 것도 false 지만 그때는 파일이 이미 같다.
+        private async Awaitable LeaveToTitleAsync(CancellationToken token)
+        {
+            _saves.Save();
+            await _fader.FadeAsync(1f, _settings.SleepFadeSeconds, token);
+            await _sceneFlow.LoadAsync(SceneNames.Title);
         }
 
         // await 가 없는 동기 구간이다. 상태가 반쯤 바뀐 채로 저장될 틈이 없다.

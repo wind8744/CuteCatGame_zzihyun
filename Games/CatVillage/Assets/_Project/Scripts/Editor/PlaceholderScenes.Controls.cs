@@ -345,6 +345,15 @@ namespace CatGames.CatVillage.Editor
             return new KeyWindow(content, null, FindButton(content.transform, CloseButtonName), null);
         }
 
+        // Game 의 설정 창: 취소(Esc)는 Close, 확인(스페이스·엔터)은 타이틀로 (M10d R4). 확인은 곧바로 떠나지 않고 확인 창을 띄운다.
+        // 설정 창의 다른 버튼(언어, 조작 손)은 고를 것이 둘씩이라 키 하나로 정할 수 없다.
+        private static KeyWindow SettingsWindow(SettingsPanel panel)
+        {
+            GameObject content = FindContent(panel);
+            return new KeyWindow(
+                content, FindButton(content.transform, SettingsTitleButtonName), FindButton(content.transform, CloseButtonName), null);
+        }
+
         // HUD 의 키보드·게임패드 단축 (HudKeys) 과 키 표시 (KeyHints) 를 HUD 캔버스에 붙인다. windows 는 그리는 순서다 (뒤의 것이 위).
         private static void AddHudKeys(
             GameObject hud, HotbarHud hotbar, GameSettings settings, List<KeyWindow> windows, List<Object> hints)

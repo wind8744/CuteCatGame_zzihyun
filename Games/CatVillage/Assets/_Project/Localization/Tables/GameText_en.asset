@@ -1050,6 +1050,14 @@ MonoBehaviour:
     m_Localized: Left hand
     m_Metadata:
       m_Items: []
+  - m_Id: 1993248540188672
+    m_Localized: To Title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1993248544382976
+    m_Localized: Save and go to the title?
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

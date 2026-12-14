@@ -447,6 +447,16 @@ namespace CatGames.CatVillage.Editor
         private const float SettingsLanguageButtonHeight = 110f;
         private const string HandButtonNamePrefix = "HandButton";
 
+        // Game 의 설정 창은 맨 아래에 "타이틀로" 줄이 더 있어 그만큼 높다 (M10d R4). 가운데(WindowCenterY)는 같고 위·아래로 반씩 자란다:
+        // 가장 낮은 캔버스(19.5:9, 높이 979)에서 위 시계 판·아래 안내와 32 씩 떨어진다. 위의 줄들은 창의 윗변에서 Title 의 창과 같은 거리에 있다.
+        // 버튼은 가운데, 조작 손 줄의 버튼과 40 떨어지고 그림(110)보다 누르는 영역을 MinHitSize 까지 넓힌다. 아래 여백은 Title 의 창과 같은 85 다.
+        private const string SettingsTitleButtonName = "TitleButton";
+        private const string SettingsTitleConfirmName = "UI_TitleConfirm";
+        private const float SettingsTitleRowExtra = 150f;
+        private const float SettingsTitleButtonWidth = 400f;
+        private const float SettingsTitleRowGap = 40f;
+        private const float SettingsTitleButtonY = SettingsHandRowY - SettingsLanguageButtonHeight - SettingsTitleRowGap;
+
         // 일꾼 창. 가게 창과 같은 아랫변과 높이(ShopWindowHeight)고 폭만 넓다. 머리줄의 y 는 ShopHeaderY, 줄의 y 는 ShopFirstRowY 에서 ShopRowPitch 씩이다.
         // 창 안의 좌표는 창의 가운데가 원점이다 (반폭 770): 머리줄에 왼쪽부터 제목(-750..-450), 맡길 수 있는 호감도(-430..-140), 상자의 수(-115..155), Take(175..355), Close(530..750).
         // 줄(-750..750) 안의 좌표는 줄의 가운데가 원점이다: 일의 이름(-745..-535), 동전(-523..-467), 일당(-460..-360), 주민의 버튼 셋(-345..-115, -95..135, 155..385), 상태(465..695).
@@ -595,7 +605,7 @@ namespace CatGames.CatVillage.Editor
             // 톱니는 두 확인 창과 설정 창의 Blocker 보다 앞에 둔다 (창이 떠 있는 동안 Blocker 가 톱니를 가린다).
             Button settingsButton = CreateSettingsGear(canvasObject.transform, gearSprite, false);
             ModalPanel confirm = CreateConfirmPanel(canvasObject.transform, "UI_NewGameConfirm", TextKeys.TitleConfirmNew);
-            SettingsPanel settingsPanel = CreateSettings(canvasObject.transform);
+            SettingsPanel settingsPanel = CreateSettings(canvasObject.transform, false);
 
             // 털 고르기는 마지막 자식이라 떠 있는 동안 그 Blocker 가 톱니와 타이틀의 버튼을 모두 가린다.
             FurPickerPanel furPicker = CreateFurPicker(canvasObject.transform);
@@ -865,7 +875,7 @@ namespace CatGames.CatVillage.Editor
             FurniturePanel furniture = CreateFurniture(hud.transform, coinSprite);
             AlmanacPanel almanacPanel = CreateAlmanac(hud.transform);
             FestivalPanel festivalPanel = CreateFestival(hud.transform, ticketSprite);
-            SettingsPanel settingsPanel = CreateSettings(hud.transform);
+            SettingsPanel settingsPanel = CreateSettings(hud.transform, true);
             MapPanel mapPanel = CreateMap(hud.transform, world, residentSpecs.Length);
             NoticeHud notice = CreateNotice(hud.transform, gameSettings, festivalSettings);
             ModalPanel dialogue = CreateDialoguePanel(hud.transform, "UI_Dialogue");
@@ -894,6 +904,11 @@ namespace CatGames.CatVillage.Editor
             var fader = faderImage.gameObject.AddComponent<ScreenFader>();
 
             ModalPanel sleepConfirm = CreateConfirmPanel(hud.transform, "UI_SleepConfirm", TextKeys.SleepConfirm);
+
+            // 설정 창의 타이틀로 확인 (M10d R4). 설정 창보다 뒤의 자식이라 그 위에 뜨고, 그 Blocker 가 설정 창의 버튼을 가린다.
+            ModalPanel titleConfirm = CreateConfirmPanel(hud.transform, SettingsTitleConfirmName, TextKeys.SettingsToTitleConfirm);
+            SetObject(settingsPanel, "_titleConfirm", titleConfirm);
+
             ModalPanel daySummary = CreateSummaryPanel(hud.transform, "UI_DaySummary");
             AddSafeAreaFitter(hud);
 
@@ -907,13 +922,15 @@ namespace CatGames.CatVillage.Editor
                 CloseOnlyWindow(furniture),
                 CloseOnlyWindow(almanacPanel),
                 CloseOnlyWindow(festivalPanel),
-                CloseOnlyWindow(settingsPanel),
+                SettingsWindow(settingsPanel),
                 CloseOnlyWindow(mapPanel),
             };
             Button dialogueClose = FindButton(dialogue.transform, PrimaryButtonName);
             keyWindows.Add(new KeyWindow(dialogue.gameObject, dialogueClose, dialogueClose, FindButton(dialogue.transform, DialogueGiveName)));
             keyWindows.Add(new KeyWindow(
                 sleepConfirm.gameObject, FindButton(sleepConfirm.transform, PrimaryButtonName), FindButton(sleepConfirm.transform, SecondaryButtonName), null));
+            keyWindows.Add(new KeyWindow(
+                titleConfirm.gameObject, FindButton(titleConfirm.transform, PrimaryButtonName), FindButton(titleConfirm.transform, SecondaryButtonName), null));
             Button summaryClose = FindButton(daySummary.transform, PrimaryButtonName);
             keyWindows.Add(new KeyWindow(daySummary.gameObject, summaryClose, summaryClose, null));
             List<Object> keyHints = CreateKeyHints(actionButton, hotbar, mapButton);
@@ -2686,10 +2703,11 @@ namespace CatGames.CatVillage.Editor
         }
 
         // 설정 창. 가게 창과 같은 뼈대, 같은 자리, 같은 크기다 (두 씬이 같은 함수를 쓴다). UI_Settings 는 늘 켜져 있고 창의 내용인 Content 만 꺼진 채로 저장한다.
-        // 떠 있는 동안 Blocker 가 뒤의 탭을 막는다. 탭을 받는 것은 Blocker, Close 버튼, 언어 버튼 둘뿐이다. 소리 줄은 없다.
+        // 떠 있는 동안 Blocker 가 뒤의 탭을 막는다. 탭을 받는 것은 Blocker, Close 버튼, 언어 버튼 둘, 조작 손 버튼 둘, (Game 만) 타이틀로다. 소리 줄은 없다.
         // 언어 버튼은 그 언어의 language.name 글자와 그 언어의 글꼴로 굽는다. 바인딩과 글꼴 컴포넌트를 붙이지 않는다 (어느 언어에서도 자기 표기로 남는다).
         // 어느 칸이 고른 것인지는 창이 열릴 때와 언어가 바뀔 때 SettingsPanel 이 칠한다. 씬에는 모두 고르지 않은 색으로 저장한다.
-        private static SettingsPanel CreateSettings(Transform parent)
+        // hasTitleButton: Game 의 창이다 (맨 아래 타이틀로 줄, 그만큼 높은 창). Title 의 창은 그 줄이 없다.
+        private static SettingsPanel CreateSettings(Transform parent, bool hasTitleButton)
         {
             var textColor = UiStyle.Current.Text;
             Color plateColor = Color.white;
@@ -2710,17 +2728,21 @@ namespace CatGames.CatVillage.Editor
 
             Image window = CreateImage(contentObject.transform, "Window", Color.white);
             window.raycastTarget = false;
-            PlaceCenterWindow(window.rectTransform, ShopWindowWidth);
+            float extra = hasTitleButton ? SettingsTitleRowExtra : 0f;
+            PlaceCenterWindow(window.rectTransform, ShopWindowWidth, ShopWindowHeight + extra);
             StyleWindow(window);
 
+            // 줄들은 창의 윗변에서 같은 거리에 둔다. 창이 위·아래로 반씩 자랐으니 그만큼 올린다.
+            float lift = extra * 0.5f;
+
             CreateLocalizedText(window.transform, "Title", TextKeys.SettingsTitle, 56f, textColor,
-                new Vector2(SettingsTitleX, ShopHeaderY), new Vector2(SettingsTitleWidth, SettingsHeaderHeight));
+                new Vector2(SettingsTitleX, ShopHeaderY + lift), new Vector2(SettingsTitleWidth, SettingsHeaderHeight));
 
             Button closeButton = CreateLocalizedButton(window.transform, "CloseButton", TextKeys.CommonClose,
-                new Vector2(SettingsCloseX, ShopHeaderY), new Vector2(SettingsCloseWidth, SettingsHeaderHeight));
+                new Vector2(SettingsCloseX, ShopHeaderY + lift), new Vector2(SettingsCloseWidth, SettingsHeaderHeight));
 
             CreateLocalizedText(window.transform, "LanguageLabel", TextKeys.SettingsLanguage, SettingsLanguageLabelFontSize, textColor,
-                new Vector2(SettingsRowLabelX, SettingsLanguageRowY), new Vector2(SettingsLanguageLabelWidth, SettingsHeaderHeight));
+                new Vector2(SettingsRowLabelX, SettingsLanguageRowY + lift), new Vector2(SettingsLanguageLabelWidth, SettingsHeaderHeight));
 
             // 언어의 순서는 표를 만드는 목록의 순서다 (영어, 한국어). 버튼은 줄의 오른쪽에 놓인다.
             PlaceholderStrings.LanguageSpec[] languages = PlaceholderStrings.CreateLanguages();
@@ -2732,7 +2754,7 @@ namespace CatGames.CatVillage.Editor
                 float x = SettingsRowButtonFirstX + i * SettingsLanguageButtonPitch;
                 Button button = CreateButton(
                     window.transform, LanguageButtonNamePrefix + i, PlaceholderStrings.Text(languages[i].Code, TextKeys.LanguageName),
-                    new Vector2(x, SettingsLanguageRowY), new Vector2(SettingsLanguageButtonWidth, SettingsLanguageButtonHeight));
+                    new Vector2(x, SettingsLanguageRowY + lift), new Vector2(SettingsLanguageButtonWidth, SettingsLanguageButtonHeight));
 
                 // 글꼴은 그 언어의 것이다. 글꼴 에셋을 씬이 직접 가리키면 빌드에 두 번 실리므로 (플레이어와 Addressables 묶음)
                 // 글꼴 표에서 그 언어의 것을 가져오게 하고, 글꼴을 언어에 맞추는 단계(ApplyLocalizedFonts)는 이 버튼을 건드리지 않는다.
@@ -2747,17 +2769,27 @@ namespace CatGames.CatVillage.Editor
 
             // 조작 손 (M10d R2 좌우 반전): 오른손 · 왼손. 고른 칸은 SettingsPanel 이 기기 설정에서 읽어 칠한다.
             CreateLocalizedText(window.transform, "HandLabel", TextKeys.SettingsHand, SettingsLanguageLabelFontSize, textColor,
-                new Vector2(SettingsRowLabelX, SettingsHandRowY), new Vector2(SettingsLanguageLabelWidth, SettingsHeaderHeight));
+                new Vector2(SettingsRowLabelX, SettingsHandRowY + lift), new Vector2(SettingsLanguageLabelWidth, SettingsHeaderHeight));
             string[] handKeys = { TextKeys.SettingsHandRight, TextKeys.SettingsHandLeft };
             var handButtons = new List<Object>();
             var handMarks = new List<Object>();
             for (int i = 0; i < handKeys.Length; i++)
             {
                 Button handButton = CreateLocalizedButton(window.transform, HandButtonNamePrefix + i, handKeys[i],
-                    new Vector2(SettingsRowButtonFirstX + i * SettingsLanguageButtonPitch, SettingsHandRowY),
+                    new Vector2(SettingsRowButtonFirstX + i * SettingsLanguageButtonPitch, SettingsHandRowY + lift),
                     new Vector2(SettingsLanguageButtonWidth, SettingsLanguageButtonHeight));
                 handButtons.Add(handButton);
                 handMarks.Add(handButton.targetGraphic);
+            }
+
+            // 타이틀로 (M10d R4, Game 만). 확인 창은 Game 의 빌더가 설정 창보다 뒤에 만들어 잇는다.
+            if (hasTitleButton)
+            {
+                var titleSize = new Vector2(SettingsTitleButtonWidth, SettingsLanguageButtonHeight);
+                Button titleButton = CreateLocalizedButton(window.transform, SettingsTitleButtonName, TextKeys.SettingsToTitle,
+                    new Vector2(0f, SettingsTitleButtonY + lift), titleSize);
+                EnsureHitSize(titleButton.targetGraphic, titleSize);
+                SetObject(panel, "_titleButton", titleButton);
             }
 
             SetObject(panel, "_content", contentObject);

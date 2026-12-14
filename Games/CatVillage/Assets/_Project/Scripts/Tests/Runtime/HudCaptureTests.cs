@@ -233,6 +233,53 @@ namespace CatGames.CatVillage.Tests
             yield return Shoot(phone, Path.Combine(directory, prefix + "work-bit-water" + suffix + PngExtension), () => WorkAndWait(true));
         }
 
+        [UnityTest]
+        public IEnumerator Capture_Phones_R4SettingsToTitle(
+            [ValueSource(nameof(CapturePhones))] Vector3Int phone)
+        {
+            // M10d R4: 설정 창의 타이틀로 줄 (영어·오른손, 한국어·왼손) 과 그 확인 창 (한국어·영어).
+            string directory = Environment.GetEnvironmentVariable(PlayModeTestHelpers.CaptureDirectoryVariable);
+            if (string.IsNullOrEmpty(directory))
+            {
+                Assert.Ignore(PlayModeTestHelpers.CaptureDirectoryVariable + " 환경 변수가 없어 화면 캡처를 건너뛴다");
+            }
+
+            Directory.CreateDirectory(directory);
+            string suffix = phone.x == PhoneView.SmallWidth ? "-se" : "-wide";
+            const string prefix = "m10d-r4-";
+
+            yield return LoadWithBag(PlayModeTestHelpers.VillageRegionId, _villageStart);
+            Transform hud = GameObject.Find(HudCanvasName).transform;
+            Transform panel = hud.Find("UI_Settings");
+            ModalPanel confirm = PlayModeTestHelpers.FindPanel(HudCanvasName, "UI_TitleConfirm");
+            hud.Find("Settings").GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+            yield return PlayModeTestHelpers.WaitForWindowTapGuards();
+            yield return Shoot(phone, Path.Combine(directory, prefix + "settings-en-right" + suffix + PngExtension), null);
+
+            PlayModeTestHelpers.Click(panel, "TitleButton");
+            yield return PlayModeTestHelpers.WaitUntil(() => confirm.IsOpen, "타이틀로 확인 창이 뜸");
+            yield return Shoot(phone, Path.Combine(directory, prefix + "confirm-en" + suffix + PngExtension), null);
+            PlayModeTestHelpers.Click(confirm, SecondaryButtonName);
+            yield return PlayModeTestHelpers.WaitUntil(() => !confirm.IsOpen, "아니오로 확인 창이 닫힘");
+
+            // 한국어·왼손: 창의 버튼으로 바꾼다 (HUD 가 그 자리에서 좌우를 바꾼다).
+            SelectLocale("ko");
+            PlayModeTestHelpers.Click(panel, "HandButton1");
+            yield return null;
+            yield return Shoot(phone, Path.Combine(directory, prefix + "settings-ko-left" + suffix + PngExtension), null);
+
+            PlayModeTestHelpers.Click(panel, "TitleButton");
+            yield return PlayModeTestHelpers.WaitUntil(() => confirm.IsOpen, "타이틀로 확인 창이 뜸");
+            yield return Shoot(phone, Path.Combine(directory, prefix + "confirm-ko-left" + suffix + PngExtension), null);
+            PlayModeTestHelpers.Click(confirm, SecondaryButtonName);
+            yield return PlayModeTestHelpers.WaitUntil(() => !confirm.IsOpen, "아니오로 확인 창이 닫힘");
+
+            PlayModeTestHelpers.Click(panel, "HandButton0");
+            SelectLocale("en");
+            PlayModeTestHelpers.Click(panel, CloseButtonName);
+            yield return PlayModeTestHelpers.WaitUntil(() => !Cycle.IsBusy, "Close 로 설정 흐름이 끝남");
+        }
+
         // 발밑 옆 흙 칸을 갈거나(처음) 씨앗을 심어 물을 주고 조각이 떠오르는 중간까지 기다린다.
         private IEnumerator WorkAndWait(bool isWater)
         {
