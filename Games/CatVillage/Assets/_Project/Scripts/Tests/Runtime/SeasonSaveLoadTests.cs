@@ -70,7 +70,6 @@ namespace CatGames.CatVillage.Tests
 
         // 가을의 둘째 날, 둘째 해 겨울의 넷째 날, 첫 비(날 12)의 전날.
         private const int SecondAutumnDay = 58;
-        private const string SecondAutumnClockJson = "{\"_day\":58,\"_minuteOfDay\":600}";
         private const int SecondYearWinterDay = 200;
         private const string SecondYearWinterClockText = "Winter 4  10:00";
         private const string SecondYearWinterTitle = "Winter 4, Year 2";
@@ -125,7 +124,9 @@ namespace CatGames.CatVillage.Tests
             // 계절과 날씨는 날짜에서 계산한다. 저장에는 그 낱말이 없다.
             StringAssert.DoesNotContain(SeasonWordTail, text);
             StringAssert.DoesNotContain(WeatherWordTail, text);
-            Assert.AreEqual(SecondAutumnClockJson, PlayModeTestHelpers.ReadSection(SaveDirectory, ClockSectionId));
+            Assert.AreEqual(
+                PlayModeTestHelpers.ClockJson(SecondAutumnDay, MidMorningMinute, Now),
+                PlayModeTestHelpers.ReadSection(SaveDirectory, ClockSectionId));
         }
 
         [UnityTest]

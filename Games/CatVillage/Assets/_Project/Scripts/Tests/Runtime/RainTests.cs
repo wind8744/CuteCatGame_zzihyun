@@ -240,7 +240,7 @@ namespace CatGames.CatVillage.Tests
             Assert.IsNotNull(farm, "정산이 떴는데 디스크에 farm 섹션이 없다");
             StringAssert.Contains(RainWateredCatnipJson, farm);
             Assert.AreEqual(
-                PlayModeTestHelpers.ClockJson(PlayModeTestHelpers.FirstRainyDay, WakeMinute),
+                PlayModeTestHelpers.ClockJson(PlayModeTestHelpers.FirstRainyDay, WakeMinute, Now),
                 PlayModeTestHelpers.ReadSection(SaveDirectory, ClockSectionId),
                 "새 날짜가 저장되지 않았다");
             yield return DismissSummary();

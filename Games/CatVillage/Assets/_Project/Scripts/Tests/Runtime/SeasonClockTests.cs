@@ -150,7 +150,7 @@ namespace CatGames.CatVillage.Tests
             Assert.IsTrue(Cycle.IsBusy, "그동안 화면이 떠 있는데 흐름이 끝났다");
             yield return DismissSummary();
             Assert.AreEqual(
-                PlayModeTestHelpers.ClockJson(FirstDay + TwoDays, WakeMinute),
+                PlayModeTestHelpers.ClockJson(FirstDay + TwoDays, WakeMinute, Now),
                 PlayModeTestHelpers.ReadSection(SaveDirectory, ClockSectionId),
                 "건너뛴 날짜가 저장되지 않았다");
         }
@@ -211,7 +211,7 @@ namespace CatGames.CatVillage.Tests
                 yield return SleepToSummary();
 
                 int secondDay = FirstDay + 1;
-                string secondMorning = PlayModeTestHelpers.ClockJson(secondDay, WakeMinute);
+                string secondMorning = PlayModeTestHelpers.ClockJson(secondDay, WakeMinute, Now);
                 CollectionAssert.AreEqual(
                     new[] { EndedMark, StartedMark(secondDay), ClockMark(secondDay, WakeMinute) },
                     marks,

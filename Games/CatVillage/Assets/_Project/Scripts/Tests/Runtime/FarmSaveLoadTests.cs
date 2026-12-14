@@ -207,8 +207,8 @@ namespace CatGames.CatVillage.Tests
 
             Assert.IsTrue(Saver.SaveNow(), "저장하지 못했다");
 
-            // 기존 두 섹션의 형식은 그대로고, 새 두 섹션이 붙는다.
-            Assert.AreEqual(PlayModeTestHelpers.ClockJson(GoldenM2Day, GoldenM2Minute), ReadSavedSection(ClockSectionId));
+            // 기존 두 섹션의 날짜·분·자리는 그대로고, 새 두 섹션이 붙는다. 시계는 버전 2 로 쓰여 틈의 기준 시각(지금)이 붙는다 (M11).
+            Assert.AreEqual(PlayModeTestHelpers.ClockJson(GoldenM2Day, GoldenM2Minute, Now), ReadSavedSection(ClockSectionId));
             Assert.AreEqual(
                 PlayModeTestHelpers.WorldJson(FarmRegionId, GoldenM2CellX, GoldenM2CellY), ReadSavedSection(WorldSectionId));
             Assert.AreEqual(GoldenEmptyFarmText, ReadSavedSection(FarmSectionId));

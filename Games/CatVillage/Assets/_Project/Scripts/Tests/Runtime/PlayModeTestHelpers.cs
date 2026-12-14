@@ -50,6 +50,11 @@ namespace CatGames.CatVillage.Tests
         /// <summary>세이브 섹션 "inventory" 의 지금 버전. 버전 1 은 가방이 여덟 칸이고 낚싯대가 없던 때다.</summary>
         public const int InventorySectionVersion = 2;
 
+        /// <summary>
+        /// 세이브 섹션 "clock" 의 지금 버전 (M11). 버전 1 에는 틈의 기준 시각이 없다. 버전 2 도 그 칸이 없거나 0 이면 뜻이 같다 (파일의 저장 시각이 기준).
+        /// </summary>
+        public const int ClockSectionVersion = 2;
+
         /// <summary>자리를 비운 하루로 세는 실제 시간(초). SO_DaySettings_Main 의 값과 같다.</summary>
         public const int AwayDaySeconds = 1800;
 
@@ -338,10 +343,11 @@ namespace CatGames.CatVillage.Tests
         private const int StarterToolCount = 1;
         private const int StarterSeedCount = 6;
 
-        // "inventory" 섹션의 id. WriteSave 가 이 섹션만 InventorySectionVersion 으로 쓴다.
+        // "inventory" 와 "clock" 섹션의 id. WriteSave 가 이 둘만 지금 버전(InventorySectionVersion, ClockSectionVersion)으로 쓴다.
         private const string InventorySectionId = "inventory";
+        private const string ClockSectionId = "clock";
 
-        // 가방 말고 모든 섹션의 버전, 그리고 WriteLegacySave 가 쓰는 버전.
+        // 가방과 시계 말고 모든 섹션의 버전, 그리고 WriteLegacySave 가 쓰는 버전.
         private const int FirstSectionVersion = 1;
 
         // 시작 물품 네 칸과 낚싯대의 칸 사이에 있는 빈 칸의 수. StarterBagJson 이 받을 수 있는 칸의 상한이다.
@@ -506,7 +512,9 @@ namespace CatGames.CatVillage.Tests
 
         /// <summary>
         /// 섹션들을 담은 정상 세이브 파일을 폴더에 만든다. sections 는 id 와 JSON 을 번갈아 준다.
-        /// "inventory" 는 InventorySectionVersion 으로, 나머지는 버전 1 로 쓴다.
+        /// "inventory" 는 InventorySectionVersion 으로, "clock" 은 ClockSectionVersion 으로, 나머지는 버전 1 로 쓴다.
+        /// 게임이 이미 저장한 폴더에 다시 심을 수 있어야 한다 (더 낮은 버전으로 등록하면 SaveSystem 이 더 새 섹션이라며 오류를 낸다).
+        /// 버전 1 의 시계를 심으려면 WriteLegacySave 나 WriteRawSave 를 쓴다.
         /// </summary>
         public static void WriteSave(string directory, long unixSeconds, params string[] sections)
         {
@@ -514,11 +522,24 @@ namespace CatGames.CatVillage.Tests
             var saves = new SaveSystem(directory, () => unixSeconds);
             for (int i = 0; i < sections.Length; i += 2)
             {
-                int version = sections[i] == InventorySectionId ? InventorySectionVersion : FirstSectionVersion;
-                saves.Register(new TestSaveable(sections[i], version, sections[i + 1]));
+                saves.Register(new TestSaveable(sections[i], CurrentVersionOf(sections[i]), sections[i + 1]));
             }
 
             Assert.IsTrue(saves.Save(), "세이브 파일을 심지 못했다");
+        }
+
+        // WriteSave 가 그 섹션을 쓰는 버전. 버전이 오른 섹션만 지금 버전이고 나머지는 1 이다.
+        private static int CurrentVersionOf(string sectionId)
+        {
+            switch (sectionId)
+            {
+                case InventorySectionId:
+                    return InventorySectionVersion;
+                case ClockSectionId:
+                    return ClockSectionVersion;
+                default:
+                    return FirstSectionVersion;
+            }
         }
 
         /// <summary>
@@ -574,11 +595,26 @@ namespace CatGames.CatVillage.Tests
             File.WriteAllText(directory, "blocked");
         }
 
-        /// <summary>세이브 섹션 "clock" 버전 1 의 JSON.</summary>
+        /// <summary>
+        /// 세이브 섹션 "clock" 버전 1 의 JSON. 저장을 심을 때 쓴다: 틈의 기준 시각이 없어 파일의 저장 시각이 기준이다 (M10d 까지의 저장).
+        /// WriteSave 는 이것을 버전 2 의 섹션으로 쓴다. 기준 시각의 칸이 없는 버전 2 는 버전 1 과 뜻이 같다 (주인은 버전을 보지 않는다).
+        /// 지금의 빌드가 쓴 섹션과 견줄 때는 기준 시각을 받는 쪽을 쓴다.
+        /// </summary>
         public static string ClockJson(int day, int minuteOfDay)
         {
             return "{\"_day\":" + day.ToString(CultureInfo.InvariantCulture)
                 + ",\"_minuteOfDay\":" + minuteOfDay.ToString(CultureInfo.InvariantCulture) + "}";
+        }
+
+        /// <summary>
+        /// 세이브 섹션 "clock" 버전 2 의 JSON (M11). awayAnchorUnix 는 틈의 기준 시각 (UTC 유닉스 초) 이다:
+        /// 마지막으로 본 시각 − 아직 넘기지 않은 날 × AwayDaySeconds. 기다리는 날이 없으면 저장할 때의 Now 다.
+        /// </summary>
+        public static string ClockJson(int day, int minuteOfDay, long awayAnchorUnix)
+        {
+            return "{\"_day\":" + day.ToString(CultureInfo.InvariantCulture)
+                + ",\"_minuteOfDay\":" + minuteOfDay.ToString(CultureInfo.InvariantCulture)
+                + ",\"_awayAnchorUnix\":" + awayAnchorUnix.ToString(CultureInfo.InvariantCulture) + "}";
         }
 
         /// <summary>세이브 섹션 "world" 버전 1 의 JSON.</summary>

@@ -236,7 +236,7 @@ namespace CatGames.CatVillage.Tests
 
             // 정산이 열린 것을 처음 본 프레임이다. 정리된 밭이 새 날짜와 같은 저장에 실려 이미 디스크에 있어야 한다.
             Assert.AreEqual(
-                PlayModeTestHelpers.ClockJson(PlayModeTestHelpers.FirstSummerDay, WakeMinute),
+                PlayModeTestHelpers.ClockJson(PlayModeTestHelpers.FirstSummerDay, WakeMinute, Now),
                 PlayModeTestHelpers.ReadSection(SaveDirectory, ClockSectionId),
                 "새 날짜가 저장되지 않았다");
             string farm = PlayModeTestHelpers.ReadSection(SaveDirectory, FarmSectionId);
