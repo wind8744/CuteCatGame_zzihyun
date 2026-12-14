@@ -100,7 +100,7 @@ namespace CatGames.CatVillage.Tests
         private readonly Vector2Int _start = new Vector2Int(7, 12);
         private readonly Vector2Int _walkableGrass = new Vector2Int(7, 5);
 
-        // BOARD: Village 의 게시판. 막힌 칸이다. BB: 그 아래의 풀. 게시판을 탭하면 서는 칸이다.
+        // BOARD: Village 의 게시판. 막힌 칸이다. BB: 그 아래의 풀. 게시판을 보고 쓰는 칸이다.
         private readonly Vector2Int _board = new Vector2Int(6, 17);
         private readonly Vector2Int _besideBoard = new Vector2Int(6, 16);
 

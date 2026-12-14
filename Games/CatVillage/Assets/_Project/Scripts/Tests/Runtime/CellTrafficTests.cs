@@ -236,7 +236,7 @@ namespace CatGames.CatVillage.Tests
             Assert.IsTrue(region.NoStayCells.Contains(doorSide), "전제: 포털 옆 칸은 머물기 금지다");
 
             // 포털 옆에서 한 칸 걸어 금지 칸 밖에 선다. 쉴 칸(떠난 칸)은 포털 옆이다.
-            // 참새가 선 칸은 탭하면 참새의 탭이라 그 칸이 아닌 곳으로 간다.
+            // 참새가 선 칸을 보면 동작은 참새의 것이다.
             Assert.IsTrue(Pets.TryGetCell(PlayModeTestHelpers.SparrowPetId, out Vector2Int placed), "참새가 놓여 있지 않다");
             Vector2Int outside = doorSide;
             for (int dy = -NeighborDistance; dy <= NeighborDistance; dy++)

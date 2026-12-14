@@ -1,6 +1,6 @@
 namespace CatGames.CatVillage.Core
 {
-    /// <summary>애완동물의 탭이 낸 안내. 탭 한 번에 많아야 하나다.</summary>
+    /// <summary>애완동물에게 한 동작이 낸 안내. 동작 한 번에 많아야 하나다.</summary>
     public readonly struct PetNotice
     {
         public PetNotice(PetNoticeKind kind, int value, int max)

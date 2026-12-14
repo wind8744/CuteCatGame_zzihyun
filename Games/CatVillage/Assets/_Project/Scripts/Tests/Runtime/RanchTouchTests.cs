@@ -11,7 +11,7 @@ namespace CatGames.CatVillage.Tests
 {
     /// <summary>
     /// 가상 터치스크린으로 목장의 실제 입력 경로를 검증한다: 동물의 칸을 누르면 걸어가 돌보고, 산출물의 칸을 누르면 걸어가 줍고,
-    /// 탭해야 하는 칸(동물 셋, 산출물 셋, 농장의 문)은 고양이가 닿는 칸에 섰을 때 탭을 받는 UI 밑이 아니다. 배치 모드의 화면(4:3)에서 본다.
+    /// 동작해야 하는 칸(동물 셋, 산출물 셋, 농장의 문)은 고양이가 닿는 칸에 섰을 때 누름을 받는 UI 밑이 아니다. 배치 모드의 화면(4:3)에서 본다.
     /// 포인터 기기는 테스트마다 터치스크린 하나만 둔다.
     /// </summary>
     public sealed class RanchTouchTests : SceneTestBase
@@ -29,7 +29,7 @@ namespace CatGames.CatVillage.Tests
         private const int FirstDay = 1;
         private const int StartDay = 2;
 
-        // 목장에서 탭해야 하는 칸의 수 (동물 셋, 산출물 셋).
+        // 목장에서 동작해야 하는 칸의 수 (동물 셋, 산출물 셋).
         private const int TappableRanchCellCount = 6;
 
         // 목장의 스폰 FromFarm, 소가 서는 칸, 0번 닭의 산출물이 놓이는 칸 (명세 6.3절).

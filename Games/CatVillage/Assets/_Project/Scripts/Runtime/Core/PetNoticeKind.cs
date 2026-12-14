@@ -1,9 +1,9 @@
 namespace CatGames.CatVillage.Core
 {
-    /// <summary>애완동물의 탭이 낸 안내의 종류. 화면의 글자는 UI 가 정한다.</summary>
+    /// <summary>애완동물에게 한 동작이 낸 안내의 종류. 화면의 글자는 UI 가 정한다.</summary>
     public enum PetNoticeKind
     {
-        /// <summary>야생의 것을 먹이 없이 탭했다.</summary>
+        /// <summary>야생의 것을 먹이 없이 동작했다.</summary>
         Hungry = 0,
 
         /// <summary>야생의 것이 먹었다 (Value = 진행, Max = 필요한 수).</summary>

@@ -95,7 +95,7 @@ namespace CatGames.CatVillage.Tests
             yield return PlayModeTestHelpers.WaitUntil(
                 () => Quests.GetDelivered(CatnipEntry) == SomeCatnip, "Deliver 를 터치해 가방의 Catnip 을 냄");
 
-            // 탭이 월드로도 샜다면 길이 잡혀 있다. [정지] 에서는 걷지 못해도 길이 잡히면 IsMoving 이 참이다.
+            // 터치가 창 밖으로 새어 무언가 걷기를 시작했다면 IsMoving 이 참이다 (월드는 누름을 받지 않지만 회귀를 막는다).
             Assert.IsFalse(Mover.IsMoving, "Deliver 를 누른 터치가 월드로 새어 길이 잡혔다");
             Assert.IsTrue(Board.IsOpen, "Deliver 를 눌렀는데 게시판 창이 닫혔다");
             Assert.AreEqual(0, Bag.CountOf(CatnipItemId), "낸 것이 가방에 남아 있다");

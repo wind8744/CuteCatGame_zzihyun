@@ -356,7 +356,7 @@ namespace CatGames.CatVillage.Gameplay
 
             _day = message.Day;
 
-            // 어제 건 확인으로 오늘의 첫 탭에 먹지 않는다.
+            // 어제 건 확인으로 오늘의 첫 누름에 먹지 않는다.
             _eatConfirm.Clear();
             ApplyFed();
         }

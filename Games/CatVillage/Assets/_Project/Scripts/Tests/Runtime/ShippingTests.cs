@@ -136,7 +136,7 @@ namespace CatGames.CatVillage.Tests
         // BIN: Farm 의 출하 상자. 막힌 칸이다.
         private readonly Vector2Int _bin = new Vector2Int(24, 4);
 
-        // BH: 상자 바로 아래의 풀밭. FromHome 에서 상자를 탭하면 서는 칸이다.
+        // BH: 상자 바로 아래의 풀밭. 상자를 아래에서 보고 쓰는 칸이다.
         private readonly Vector2Int _besideBin = new Vector2Int(24, 3);
 
         // Farm 의 스폰 FromHome. 상자에 닿지 않는다.

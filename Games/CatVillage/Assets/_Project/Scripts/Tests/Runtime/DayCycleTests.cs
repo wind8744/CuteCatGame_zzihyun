@@ -46,7 +46,7 @@ namespace CatGames.CatVillage.Tests
         // 걷기 시작했다고 보는, 출발 지점에서 벗어난 거리 (유닛).
         private const float WalkedAwayDistance = 2f;
 
-        // Home 안에서 침대와 떨어져 있는 걸을 수 있는 칸. 여기서 침대를 탭하면 BedSide 가 아닌 침대 오른쪽 칸 (2, 5) 에 선다.
+        // Home 안에서 침대와 떨어져 있는 걸을 수 있는 칸. 침대는 BedSide 가 아닌 침대 오른쪽 칸 (2, 5) 에서도 쓸 수 있다.
         private const int ElsewhereCellX = 6;
         private const int ElsewhereCellY = 3;
 

@@ -4,7 +4,7 @@ using CatGames.Core.Events;
 
 namespace CatGames.CatVillage.Gameplay
 {
-    /// <summary>축제 부스. 탭하면 요청 하나를 낸다. 열렸는지는 모른다.</summary>
+    /// <summary>축제 부스. 동작 버튼으로 쓰면 요청 하나를 낸다. 열렸는지는 모른다.</summary>
     public sealed class FestivalBooth : Interactable
     {
         private EventBus _bus;

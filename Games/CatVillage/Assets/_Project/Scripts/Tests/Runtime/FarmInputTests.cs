@@ -8,7 +8,7 @@ using NUnit.Framework;
 namespace CatGames.CatVillage.Tests
 {
     /// <summary>
-    /// 가상 마우스로 핫바와 밭의 실제 입력 경로(포인터 누름 -> UI 판정 -> 칸 버튼 또는 월드 탭 -> 밭일)를 검증한다.
+    /// 가상 마우스로 핫바와 밭의 실제 입력 경로(포인터 누름 -> UI 판정 -> 칸 버튼. 월드는 누름을 받지 않는다, M10d)를 검증한다.
     /// 화면 좌표는 누르기 직전에 구한다. 포인터 기기는 테스트마다 하나만 둔다 (기기가 둘인 구성을 보는 테스트 하나만 예외다).
     /// </summary>
     public sealed class FarmInputTests : SceneTestBase

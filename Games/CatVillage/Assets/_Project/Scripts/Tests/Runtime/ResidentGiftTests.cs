@@ -362,7 +362,7 @@ namespace CatGames.CatVillage.Tests
             SelectItem(PumpkinItemId);
             yield return PlayModeTestHelpers.WaitUntil(() => !Mover.IsMoving, "창 뒤에서 주민 옆에 도착함");
 
-            // 탭한 순간의 선택(빈손)으로 정했다. 주기 버튼이 없고, 걷는 사이에 고른 것은 선물이 되지 않는다.
+            // 말을 건 순간의 선택(빈손)으로 정했다. 주기 버튼이 없고, 걷는 사이에 고른 것은 선물이 되지 않는다.
             Assert.IsFalse(DialoguePanel.IsSecondaryShown, "빈손으로 말을 걸었는데 주기 버튼이 보인다");
             Assert.AreEqual(PlayModeTestHelpers.TalkPoints, Residents.GetPoints(MochiId), "도착한 순간의 선택으로 정했다");
             Assert.AreEqual(CarriedPumpkinCount, Bag.CountOf(PumpkinItemId), "걷는 사이에 고른 것이 선물로 빠졌다");

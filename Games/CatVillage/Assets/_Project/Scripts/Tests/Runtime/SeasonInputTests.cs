@@ -8,8 +8,7 @@ using NUnit.Framework;
 namespace CatGames.CatVillage.Tests
 {
     /// <summary>
-    /// 가상 마우스로 계절의 실제 입력 경로(포인터 누름 -> UI 판정 -> 월드 탭 -> 걸어가서 상호작용)를 검증한다:
-    /// 철 지난 씨앗의 탭이 걸어가서 안내를 띄우고, 화면을 덮은 비의 무늬가 월드 탭을 가리지 않는다.
+    /// 가상 마우스로 계절의 실제 입력 경로(포인터 누름 -> UI 판정)을 검증한다. 월드 탭으로 걷던 시험은 M10d S5 에서 지웠다 (철 지난 씨앗의 안내는 SeasonPlantingTests 가 동작 버튼으로 본다).
     /// 화면 좌표는 누르기 직전에 구한다. 포인터 기기는 이 마우스 하나다. 둘 다 [8배속] 이다.
     /// </summary>
     public sealed class SeasonInputTests : SceneTestBase

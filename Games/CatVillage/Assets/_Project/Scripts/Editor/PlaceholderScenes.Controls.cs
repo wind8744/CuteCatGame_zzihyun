@@ -12,8 +12,8 @@ using static CatGames.CatVillage.Editor.EditorAssetUtil;
 namespace CatGames.CatVillage.Editor
 {
     /// <summary>
-    /// 두 엄지 조작의 시안 (M10d S0): 조작 수치 에셋(SO_ControlSettings_Main), HUD 의 떠 있는 조이스틱 구역과 동작 버튼.
-    /// 탭 길과 함께 있다. 자리와 그림은 S6a 에서 고른 시안대로 다시 놓는다.
+    /// 두 엄지 조작 (M10d, S0 에서 시작): 조작 수치 에셋(SO_ControlSettings_Main), HUD 의 떠 있는 조이스틱 구역과 동작 버튼.
+    /// 자리와 그림은 S6a 에서 고른 시안(§9 168)대로다. 월드 탭 길은 S5 에서 지웠다.
     /// </summary>
     internal static partial class PlaceholderScenes
     {

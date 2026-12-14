@@ -263,7 +263,7 @@ namespace CatGames.CatVillage.Tests
         /// <summary>축제 부스의 칸 (마을의 오른쪽 집 벽).</summary>
         protected readonly Vector2Int BoothCell = new Vector2Int(33, 17);
 
-        /// <summary>부스의 앞 칸. 부스를 탭하면 고양이가 여기에 선다.</summary>
+        /// <summary>부스의 앞 칸. 여기서 위를 보고 동작하면 부스를 쓴다.</summary>
         protected readonly Vector2Int BoothFrontCell = new Vector2Int(33, 16);
 
         // 화면을 가리는 막(ScreenFader)의 CanvasGroup. BindGame 이 찾아 둔다.
@@ -1237,7 +1237,7 @@ namespace CatGames.CatVillage.Tests
                 isFrozen, day, minute, PlayModeTestHelpers.VillageRegionId, BoothFrontCell, inventoryJson, festivalJson, extraSections);
         }
 
-        /// <summary>축제 부스를 탭한 것과 같다 (부스 옆에 도착한 것과 같다): 버스에 FestivalBoothRequested 를 낸다.</summary>
+        /// <summary>부스 앞에서 동작 버튼을 누른 것과 같다: 버스에 FestivalBoothRequested 를 낸다.</summary>
         protected static void RequestBooth()
         {
             Services.Get<EventBus>().Publish(new FestivalBoothRequested());

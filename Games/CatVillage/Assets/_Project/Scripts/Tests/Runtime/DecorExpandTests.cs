@@ -360,7 +360,7 @@ namespace CatGames.CatVillage.Tests
                     "비워 두는 칸까지 길이 없다: " + _keepClearCells[i]);
             }
 
-            // 열린 칸이지만 여덟 이웃 가운데 걸어서 닿는 칸이 없다. 탭이 받아들여지지 않는다.
+            // 열린 칸이지만 여덟 이웃 가운데 걸어서 닿는 칸이 없다. 동작이 받아들여지지 않는다.
             string[] snapshot = SnapshotBag();
             Assert.IsFalse(UseCell(_newRoomCell), "걸어서 닿는 이웃이 없는데 동작이 받아들여졌다");
             Assert.IsFalse(Mover.IsMoving, "받아들여지지 않은 탭에 고양이가 걷는다");

@@ -140,7 +140,7 @@ namespace CatGames.CatVillage.Tests
         // Village 의 풀밭. Start 에서 걸어갈 수 있다.
         private readonly Vector2Int _walkableGrass = new Vector2Int(7, 5);
 
-        // STALL: Village 의 가게 좌판. 막힌 칸이다. SS: 그 오른쪽 옆의 풀밭. Start 에서 좌판을 탭하면 서는 칸이다.
+        // STALL: Village 의 가게 좌판. 막힌 칸이다. SS: 그 오른쪽 옆의 풀밭. 좌판을 옆에서 보고 쓰는 칸이다.
         private readonly Vector2Int _stall = new Vector2Int(5, 13);
         private readonly Vector2Int _besideStall = new Vector2Int(6, 13);
 

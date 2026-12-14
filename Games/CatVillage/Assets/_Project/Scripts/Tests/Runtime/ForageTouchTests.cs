@@ -10,7 +10,7 @@ namespace CatGames.CatVillage.Tests
 {
     /// <summary>
     /// 가상 손가락으로 채집의 실제 입력 경로를 검증한다 (M10d S4a 에서 화면 동작 버튼으로 바꿈): 자리를 보고 동작 버튼을 누르면 줍고, 화면 아래쪽 Farm 의 자리도 주워지고,
-    /// 고양이가 그 위에 섰을 때 어느 자리도 탭을 받는 UI 밑이 아니다. 전부 [정지] 다. 배치 모드의 화면(4:3)에서 본다.
+    /// 고양이가 그 위에 섰을 때 어느 자리도 누름을 받는 UI 밑이 아니다. 전부 [정지] 다. 배치 모드의 화면(4:3)에서 본다.
     /// </summary>
     public sealed class ForageTouchTests : SceneTestBase
     {

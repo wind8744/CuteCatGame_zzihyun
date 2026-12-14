@@ -12,7 +12,7 @@ using Is = UnityEngine.TestTools.Constraints.Is;
 namespace CatGames.CatVillage.Tests
 {
     /// <summary>
-    /// 채집을 Game 씬에서 확인한다: 그날 난 것이 지금 지역의 자리에 그려지고, 탭하면 닿는 곳에서는 그 자리에서, 아니면 옆까지 걸어가 줍고,
+    /// 채집을 Game 씬에서 확인한다: 그날 난 것이 지금 지역의 자리에 그려지고, 동작 버튼으로 줍고 (지나가기만 해서는 줍지 않는다),
     /// 주운 자리는 그날 다시 주워지지 않고, 날이 바뀌면 지우는 것 없이 날짜의 표대로 다시 난다. 주운 것은 수확물과 같은 길로 선물되고 출하된다.
     /// 표시가 없는 테스트는 [정지] 다. 무엇이 나는지는 명세 6.4절의 표를 상수로 적었다 (표가 맞는지는 EditMode 의 WildAssetTests 가 본다).
     /// </summary>

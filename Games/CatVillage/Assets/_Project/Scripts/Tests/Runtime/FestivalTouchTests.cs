@@ -12,8 +12,8 @@ using TouchPhase = UnityEngine.InputSystem.TouchPhase;
 namespace CatGames.CatVillage.Tests
 {
     /// <summary>
-    /// 가상 터치스크린으로 축제의 실제 입력 경로를 검증한다: 부스의 칸을 누르면 걸어가 창이 뜨고, 창의 칸·Enter·Buy·Close 는 손가락으로 눌리고,
-    /// 창이 떠 있는 동안에는 그 밑의 핫바와 땅이 눌리지 않는다. 다른 손가락이 화면에 닿아 있어도 부스의 탭이 먹힌다.
+    /// 가상 터치스크린으로 축제의 실제 입력 경로를 검증한다: 부스 앞에서 화면의 동작 버튼을 누르면 창이 뜨고, 창의 칸·Enter·Buy·Close 는 손가락으로 눌리고,
+    /// 창이 떠 있는 동안에는 그 밑의 핫바와 땅이 눌리지 않는다. 다른 손가락이 화면에 닿아 있어도 동작 버튼이 먹힌다.
     /// 시간을 흘린다 (고양이가 걸어야 한다). 포인터 기기는 테스트마다 터치스크린 하나만 둔다.
     /// </summary>
     public sealed class FestivalTouchTests : SceneTestBase

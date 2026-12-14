@@ -12,7 +12,7 @@ using NUnit.Framework;
 namespace CatGames.CatVillage.Tests
 {
     /// <summary>
-    /// 가상 마우스로 가게와 출하 상자의 실제 입력 경로(포인터 누름 -> UI 판정 -> 버튼 또는 월드 탭 -> 걸어가서 상호작용)를 검증한다.
+    /// 가상 마우스로 가게와 출하 상자의 실제 입력 경로(포인터 누름 -> UI 판정 -> 버튼)를 검증한다. 가게·상자를 여는 것은 동작 버튼이다 (M10d).
     /// 화면 좌표는 누르기 직전에 구한다. 포인터 기기는 이 마우스 하나다. 표시가 없는 테스트는 배속 1 이다.
     /// </summary>
     public sealed class EconomyInputTests : SceneTestBase

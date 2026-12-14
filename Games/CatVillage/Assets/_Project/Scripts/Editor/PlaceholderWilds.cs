@@ -495,7 +495,7 @@ namespace CatGames.CatVillage.Editor
             }
         }
 
-        // 규칙 6: 주민이 서는 칸에는 자리를 두지 않는다. 그 칸의 탭은 대화여야 한다.
+        // 규칙 6: 주민이 서는 칸에는 자리를 두지 않는다. 그 칸의 동작은 대화여야 한다.
         private static void ValidateSpotsAwayFromResidents(SpotSpec[] spots)
         {
             PlaceholderResidents.ResidentSpec[] residents = PlaceholderResidents.CreateSpecs();

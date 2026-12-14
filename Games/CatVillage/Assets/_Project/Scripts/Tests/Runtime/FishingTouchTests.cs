@@ -9,7 +9,7 @@ using TouchPhase = UnityEngine.InputSystem.TouchPhase;
 namespace CatGames.CatVillage.Tests
 {
     /// <summary>
-    /// 가상 터치스크린으로 낚시의 실제 입력 경로를 검증한다: 물 칸에 손가락을 대면 드리우고, 한 손가락이 닿아 있어도 다른 손가락의 탭으로 잡고,
+    /// 가상 터치스크린으로 낚시의 실제 입력 경로를 검증한다: 물을 보고 화면의 동작 버튼을 누르면 드리우고, 조이스틱에 엄지가 닿아 있어도 동작 버튼으로 잡고,
     /// 핫바를 누른 손가락은 줄을 당기지 않는다. 전부 [정지] 다 (낚시의 초는 테스트가 흘린다). 포인터 기기는 테스트마다 터치스크린 하나만 둔다.
     /// </summary>
     public sealed class FishingTouchTests : SceneTestBase
@@ -115,7 +115,7 @@ namespace CatGames.CatVillage.Tests
                 _touchscreen, PlayModeTestHelpers.ScreenPointOfUi(ExpandedSlot(HoeSlot)));
             yield return PlayModeTestHelpers.WaitUntil(() => Bag.SelectedIndex == HoeSlot, "터치한 칸이 골라짐");
 
-            // 같은 터치가 월드로도 새면 낚시 중의 탭이라 줄이 거둬진다.
+            // 같은 터치가 동작 버튼으로도 새면 낚시 중의 당기기라 줄이 거둬진다.
             yield return PlayModeTestHelpers.WaitForRealSeconds(NothingHappensSeconds);
 
             Assert.IsTrue(Player.enabled, "입력이 잠겨 있으면 핫바가 탭을 막았는지 알 수 없다");

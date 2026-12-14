@@ -17,6 +17,7 @@ namespace CatGames.CatVillage.Data
         [SerializeField, Min(0f)] private float _cellWaitSeconds = 0.6f;
         [SerializeField, Min(0f)] private float _windowTapGuardSeconds = 0.25f;
         [SerializeField, Min(0f)] private float _farmCameraRange = 3f;
+        [SerializeField, Min(0f)] private float _farmCameraBlend = 1.5f;
         [SerializeField, Range(0f, 0.5f)] private float _cameraTopInset = 0.12f;
         [SerializeField, Range(0f, 0.5f)] private float _cameraBottomInset = 0.04f;
         [SerializeField, Min(0.1f)] private float _gainShowSeconds = 1.2f;
@@ -50,6 +51,9 @@ namespace CatGames.CatVillage.Data
 
         /// <summary>고양이가 지역의 흙(밭)을 둘러싼 사각형에서 이 거리(칸) 안에 있으면 카메라가 흙 전체가 보이는 쪽으로 치우친다. 0 이면 치우치지 않는다.</summary>
         public float FarmCameraRange => _farmCameraRange;
+
+        /// <summary>FarmCameraRange 바깥으로 이 거리(칸)에 걸쳐 치우침이 줄어 없어진다. 경계를 넘을 때 카메라가 미끄러지지 않고 걸음을 따라 옮겨 간다. 0 이면 경계에서 바로 바뀐다.</summary>
+        public float FarmCameraBlend => _farmCameraBlend;
 
         /// <summary>화면 위에서 HUD(시계 줄)가 가리는 띠의 높이 (화면 높이에 대한 비율). 카메라가 흙을 이 띠 아래에 보이게 한다.</summary>
         public float CameraTopInset => _cameraTopInset;

@@ -9,7 +9,7 @@ namespace CatGames.CatVillage.Tests
 {
     /// <summary>
     /// 접는 핫바(M10c S5)를 가상 마우스의 실제 입력 경로로 본다: 지금 든 칸을 눌러 펼치고 칸을 골라 접는 탭 두 번,
-    /// 바깥 누름이 접히면서 월드의 탭으로도 처리되는 것, 언제나 접힌 채 시작하는 것.
+    /// 바깥 누름이 판을 접는 것 (그 누름은 막지 않는다), 언제나 접힌 채 시작하는 것.
     /// </summary>
     public sealed class HotbarFoldTests : SceneTestBase
     {
@@ -112,28 +112,28 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator Click_OutsideWhileExpanded_CollapsesAndWalks()
+        public IEnumerator Click_OutsideWhileExpanded_Collapses()
         {
             yield return LoadGame();
             Vector2Int start = PlayerCell;
             Vector2Int target = start + _walkOffset;
             ExpandHotbar();
 
-            // 바깥 누름은 펼친 판을 접는다. 월드의 결과(탭 걷기)는 보지 않는다 (M10d S4b: 월드 탭은 S5 에서 없어지고 IA_Gameplay/Tap 은 핫바만 쓴다).
+            // 바깥 누름은 펼친 판을 접는다. 월드는 누름을 받지 않는다 (M10d S5. IA_Gameplay/Tap 은 핫바만 쓴다).
             yield return PlayModeTestHelpers.ClickAt(_mouse, PlayModeTestHelpers.ScreenPointOfCell(World.CurrentRegion, target));
             yield return PlayModeTestHelpers.WaitUntil(() => !Hotbar.IsExpanded, "바깥을 눌러 접힘");
             Assert.AreEqual(Inventory.NoSelection, Bag.SelectedIndex, "바깥을 눌렀는데 칸이 골라졌다");
         }
 
         [UnityTest]
-        public IEnumerator Click_OnSoilWhileExpanded_CollapsesAndTills()
+        public IEnumerator Click_OnSoilWhileExpanded_CollapsesAndKeepsSelection()
         {
             yield return LoadGameWithFarm(
                 false, FarmRegionId, _besideSoil, PlayModeTestHelpers.FarmJson(NothingHarvested), null);
             SelectItem(HoeItemId);
             ExpandHotbar();
 
-            // 바깥(흙) 누름은 펼친 판을 접고 선택은 그대로다. 월드의 결과(탭 갈기)는 보지 않는다 (M10d S4b: 월드 탭은 S5 에서 없어진다).
+            // 바깥(흙) 누름은 펼친 판을 접고 선택은 그대로다. 월드는 누름을 받지 않는다 (M10d S5).
             yield return PlayModeTestHelpers.ClickAt(_mouse, PlayModeTestHelpers.ScreenPointOfCell(World.CurrentRegion, _soil));
             yield return PlayModeTestHelpers.WaitUntil(() => !Hotbar.IsExpanded, "바깥(흙)을 눌러 접힘");
             Assert.AreEqual(HoeSlotIndex, Bag.SelectedIndex, "흙을 눌렀는데 선택이 바뀌었다");

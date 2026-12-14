@@ -85,8 +85,8 @@ namespace CatGames.CatVillage.Gameplay
             _bus.Subscribe<RegionEntered>(OnRegionEntered);
         }
 
-        // Update 가 아니다. 그 프레임에 닿은 탭(PlayerController.Update)이 먼저 당기고, 초는 그 뒤에 흐른다.
-        // 그래서 입질이 끝나는 프레임의 탭은 잡은 것이다.
+        // Update 가 아니다. 그 프레임의 동작 버튼(PlayerController.Update)이 먼저 당기고, 초는 그 뒤에 흐른다.
+        // 그래서 입질이 끝나는 프레임의 누름은 잡은 것이다.
         private void LateUpdate()
         {
             if (_line.Phase == FishingPhase.Idle)

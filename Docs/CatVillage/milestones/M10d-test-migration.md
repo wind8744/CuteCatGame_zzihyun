@@ -166,7 +166,7 @@ S2 의 고르기 규칙이 탭과 다른 곳이다. S4b-1 (Opus) 이 하나씩 �
 | QuestTouchTests, ResidentTouchTests, WorkTouchTests | 월드 하나씩 | 하나·하나·둘 |
 | RanchTouchTests (끝남 S4b-2) | `Finger_OnAnimalCell_…` 하나, `Finger_OnProductCell_…` W, `TappableCells_AreNotUnderUi` 는 E (S6a) | — |
 | EconomyInputTests, FarmInputTests, ResidentInputTests, SeasonInputTests (끝남 S4b-2: W 표시, `Click_WhileDialogueOpen_ClosesItWithoutMovingCat` 는 UI 로 남김) | 가상 마우스의 월드 칸 클릭은 전부 W (손가락 시험이 시스템마다 하나 있다). `Click_OnWorldWhileShopOpen_DoesNotMovePlayer` 는 `SteerLockTests` 가 본다 | UI 클릭 남김 |
-| HotbarFoldTests | **끝남 (S4b-1)**: `Click_OutsideWhileExpanded_CollapsesAndWalks`, `Click_OnSoilWhileExpanded_…` 의 월드 결과(걷기·갈기) 단언을 지우고 접힘·선택만 (`IA_Gameplay/Tap` 은 남는다, 설계 2.11) | 셋 |
+| HotbarFoldTests | **끝남 (S4b-1)**: `Click_OutsideWhileExpanded_CollapsesAndWalks` (S7 에서 `…_Collapses`), `Click_OnSoilWhileExpanded_…` 의 월드 결과(걷기·갈기) 단언을 지우고 접힘·선택만 (`IA_Gameplay/Tap` 은 남는다, 설계 2.11) | 셋 |
 | SettingsLayoutTests | **끝남 (S4b-1)**: `Gear_WithSecondFinger_StillOpensOnce` 의 얹어 둔 손가락을 조이스틱 엄지로 (톱니 손가락도 같은 `ControlTouch`) | `Gear_UnderFinger_DoesNotWalk` 남김 |
 | MapFlowTests | — (UI 만. 358 줄은 4.3) | 다섯 |
 

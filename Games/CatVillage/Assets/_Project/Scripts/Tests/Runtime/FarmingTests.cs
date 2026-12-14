@@ -55,6 +55,11 @@ namespace CatGames.CatVillage.Tests
         private static readonly Vector2Int SoilMin = new Vector2Int(5, 10);
         private static readonly Vector2Int SoilMax = new Vector2Int(10, 12);
         private const float ScreenPixelTolerance = 1f;
+
+        // 밭 카메라 경계 넘기 (M10d S7): 다섯 칸을 0.05 칸씩. 한 걸음에 카메라는 고양이 걸음의 4 배까지 (치우침이 1.5 칸에 걸쳐 약 3 칸 풀리면 걸음의 3 배 안팎).
+        private const int EdgeWalkCells = 5;
+        private const float EdgeStepCells = 0.05f;
+        private const float MaxEdgeStepRatio = 4f;
         private const int StarterToolCount = 1;
         private const int StarterSeedCount = 6;
 
@@ -543,6 +548,39 @@ namespace CatGames.CatVillage.Tests
             Assert.LessOrEqual(right, Screen.width + ScreenPixelTolerance, "흙의 오른쪽이 화면 밖이다");
             Vector3 cat = camera.WorldToScreenPoint(Player.transform.position);
             Assert.IsTrue(cat.x > 0f && cat.x < Screen.width && cat.y > 0f && cat.y < Screen.height, "고양이가 화면 밖이다");
+        }
+
+        [UnityTest]
+        public IEnumerator Camera_WalkingAcrossFarmRangeEdge_MovesWithoutJump()
+        {
+            // 흙 (5, 10)–(10, 12) 아래 (7, 9) 에서 곧장 아래로 다섯 칸: 흙에서 3칸(FarmCameraRange)의 경계를 넘어 치우침이 없어지는 데까지 (M10d S7).
+            var start = new Vector2Int(7, 9);
+            yield return LoadGameWithFarm(true, FarmRegionId, start, PlayModeTestHelpers.FarmJson(0), null);
+            var follow = Object.FindAnyObjectByType<CameraFollow>();
+            Assert.IsNotNull(follow, "카메라 따라가기가 없다");
+            Region region = World.CurrentRegion;
+            Vector3 from = region.CellToWorld(start);
+            Vector3 to = region.CellToWorld(start + Vector2Int.down * EdgeWalkCells);
+
+            // 고양이를 조금씩 옮기며 카메라가 원하는 자리(보간 없이)를 잰다. 한 걸음에 카메라가 고양이보다 크게 움직인 몫이 튐이다.
+            int steps = Mathf.RoundToInt(EdgeWalkCells / EdgeStepCells);
+            Player.transform.position = from;
+            follow.SnapToTarget();
+            Vector3 previous = follow.transform.position;
+            float leanAtStart = previous.y - from.y;
+            float largest = 0f;
+            for (int i = 1; i <= steps; i++)
+            {
+                Player.transform.position = Vector3.Lerp(from, to, (float)i / steps);
+                follow.SnapToTarget();
+                Vector3 now = follow.transform.position;
+                largest = Mathf.Max(largest, (now - previous).magnitude);
+                previous = now;
+            }
+
+            float leanAtEnd = previous.y - to.y;
+            Assert.Greater(leanAtStart - leanAtEnd, EdgeStepCells * MaxEdgeStepRatio, "전제: 흙 가까이에서는 카메라가 흙 쪽으로 치우치고 멀어지면 풀린다");
+            Assert.LessOrEqual(largest, EdgeStepCells * MaxEdgeStepRatio, "경계를 넘는 걸음에서 카메라의 원하는 자리가 튄다");
         }
 
         private Tilemap FarmLayer(string layerName)

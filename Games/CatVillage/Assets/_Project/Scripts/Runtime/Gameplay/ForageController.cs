@@ -22,7 +22,7 @@ namespace CatGames.CatVillage.Gameplay
         // 정산에서 Foraged 줄의 순서 값. Out of season(5) 아래, Fish caught(7) 위다.
         private const int ForagedLineOrder = 6;
 
-        // 한 번 탭해 가방에 들어오는 채집물의 수.
+        // 한 번 주워 가방에 들어오는 채집물의 수.
         private const int PickedPerTap = 1;
 
         [SerializeField] private WildSettings _settings;

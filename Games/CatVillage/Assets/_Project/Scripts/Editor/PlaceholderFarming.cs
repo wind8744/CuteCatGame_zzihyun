@@ -58,6 +58,10 @@ namespace CatGames.CatVillage.Editor
         // 밭 가까이의 카메라 (SO_GameSettings_Main). 흙의 사각형에서 3칸 안이면 흙 전체가 보이게 치우친다 (큰길에서 밭으로 들어서는 거리).
         // 위 띠는 시계 줄(캔버스 1080 중 아래 여백까지 108, 가장 낮은 19.5:9 캔버스에서 약 11 %)에 여유를 둔 값, 아래 띠는 안내의 아랫단 여백이다.
         internal const float FarmCameraRange = 3f;
+
+        // 그 바깥 1.5칸에 걸쳐 치우침을 줄인다 (M10d S7). 경계에서 켜고 끄면 조이스틱으로 경계를 오가는 동안 카메라가 0.15초씩 미끄러진다.
+        // 1.5칸은 걷기 속도(4칸/초)로 약 0.4초라 SmoothDamp(0.15초)보다 길어 옮겨 가는 것이 걸음에 붙어 보인다.
+        internal const float FarmCameraBlend = 1.5f;
         internal const float CameraTopInset = 0.12f;
         internal const float CameraBottomInset = 0.04f;
 
@@ -93,7 +97,7 @@ namespace CatGames.CatVillage.Editor
         private const string PngExtension = ".png";
 
         // 작물 그림의 배율 (M10b S4f). 타일의 변환으로 칸의 가운데를 중심으로 줄여, 흙(한 칸 그대로)의 가운데에 심긴 것처럼 보인다.
-        // 다 자란 작물의 보이는 크기가 약 0.5 칸이 되어 0.6 칸의 고양이보다 조금 작다. 탭은 칸 단위라 그대로다.
+        // 다 자란 작물의 보이는 크기가 약 0.5 칸이 되어 0.6 칸의 고양이보다 조금 작다. 동작의 대상은 칸 단위라 그대로다.
         internal const float CropScale = 0.75f;
 
         // 그림의 가운데. 한 변이 짝수라 가운데는 두 픽셀 사이다.
@@ -342,6 +346,7 @@ namespace CatGames.CatVillage.Editor
             SetFloat(settings, "_cellWaitSeconds", CellWaitSeconds);
             SetFloat(settings, "_windowTapGuardSeconds", WindowTapGuardSeconds);
             SetFloat(settings, "_farmCameraRange", FarmCameraRange);
+            SetFloat(settings, "_farmCameraBlend", FarmCameraBlend);
             SetFloat(settings, "_cameraTopInset", CameraTopInset);
             SetFloat(settings, "_cameraBottomInset", CameraBottomInset);
             SetFloat(settings, "_gainShowSeconds", GainShowSeconds);
