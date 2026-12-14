@@ -20,6 +20,11 @@ namespace CatGames.CatVillage.Editor.Tests
         private const float AtHoldEnd = FirstTime + HoldSeconds;
         private const float AfterHold = FirstTime + 3.5f;
 
+        // 연타를 막는 시간과 그 안·밖의 둘째 요청의 시각 (초).
+        private const float MinGapSeconds = 0.4f;
+        private const float WithinGap = FirstTime + 0.1f;
+        private const float AfterGap = FirstTime + 0.5f;
+
         [Test]
         public void Request_NoConfirmNeeded_EatsAtOnce()
         {
@@ -120,6 +125,28 @@ namespace CatGames.CatVillage.Editor.Tests
             // 살아 있는 시간이 0 이면 같은 시각의 둘째 요청도 늦은 것이다.
             Assert.IsFalse(confirm.Request(PuddingId, true, FirstTime, 0f));
             Assert.IsFalse(confirm.Request(PuddingId, true, FirstTime, 0f));
+        }
+
+        [Test]
+        public void Request_SameDishWithinMinGap_IsNotTheConfirmAndKeepsWaiting()
+        {
+            var confirm = new EatConfirm();
+            Assert.IsFalse(confirm.Request(PuddingId, true, FirstTime, HoldSeconds, MinGapSeconds));
+
+            // 연타의 둘째 요청은 확인이 아니다. 기다림은 처음 것 그대로다 (시간을 다시 재지 않는다).
+            Assert.IsFalse(confirm.Request(PuddingId, true, WithinGap, HoldSeconds, MinGapSeconds), "막는 시간 안의 둘째 요청이 확인이 됐다");
+            Assert.IsTrue(confirm.IsPending(PuddingId, WithinHold), "막는 시간 안의 요청이 기다림을 지웠다");
+
+            Assert.IsTrue(confirm.Request(PuddingId, true, AfterGap, HoldSeconds, MinGapSeconds), "막는 시간 뒤의 둘째 요청이 확인이 되지 않았다");
+        }
+
+        [Test]
+        public void Request_CheapDishWithinMinGap_EatsAtOnce()
+        {
+            var confirm = new EatConfirm();
+            confirm.Request(PuddingId, true, FirstTime, HoldSeconds, MinGapSeconds);
+
+            Assert.IsTrue(confirm.Request(SkewerId, false, WithinGap, HoldSeconds, MinGapSeconds), "확인이 필요 없는 요리는 막지 않는다");
         }
     }
 }

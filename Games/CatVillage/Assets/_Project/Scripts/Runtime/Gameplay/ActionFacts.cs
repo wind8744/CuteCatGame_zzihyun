@@ -34,5 +34,8 @@ namespace CatGames.CatVillage.Gameplay
 
         /// <summary>그 칸의 애완동물에게 할 일이 있다.</summary>
         Pet = 1 << 8,
+
+        /// <summary>그 칸의 애완동물이 함께 다니는 것이다 (늘 고양이 곁에 있어 이웃 물러서기로는 고르지 않는다).</summary>
+        Companion = 1 << 9,
     }
 }

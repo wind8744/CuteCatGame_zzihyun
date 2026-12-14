@@ -18,6 +18,9 @@ namespace CatGames.CatVillage.Tests
         // 요리 창의 첫 줄 (FishSkewer: Minnow 셋) 과 넷째 줄 (Pudding: 먹기 전에 한 번 더 묻는 값이다).
         private const int FishSkewerRow = 0;
         private const int PuddingRow = 3;
+
+        // 비싼 요리의 연타를 막는 시간(0.4 초)을 넘길 때 더 기다리는 실제 시간 (초).
+        private const float GapMarginSeconds = 0.05f;
         private const int MinnowForOneDish = 3;
 
         // 손가락을 뗀 뒤 결과가 없음을 볼 때 넘기는 프레임 수. 떼는 이벤트는 다음 프레임에 처리된다.
@@ -144,7 +147,8 @@ namespace CatGames.CatVillage.Tests
                 () => Notice.IsVisible && Notice.Text == EatConfirmText, "비싼 요리의 Eat 을 터치해 다시 누르라는 안내가 뜸");
             Assert.AreEqual(1, Bag.CountOf(PlayModeTestHelpers.PuddingItemId), "첫 터치가 요리를 먹었다");
 
-            // 안내가 떠 있는 동안의 둘째 터치가 삼켜지지 않는다.
+            // 안내가 떠 있는 동안의 둘째 터치가 삼켜지지 않는다 (연타를 막는 시간 뒤의 터치).
+            yield return PlayModeTestHelpers.WaitForRealSeconds(CookingData.EatConfirmMinGapSeconds + GapMarginSeconds);
             yield return PlayModeTestHelpers.TouchAt(_touchscreen, eatPoint);
             yield return PlayModeTestHelpers.WaitUntil(
                 () => Bag.CountOf(PlayModeTestHelpers.PuddingItemId) == 0, "같은 Eat 을 다시 터치해 먹음");

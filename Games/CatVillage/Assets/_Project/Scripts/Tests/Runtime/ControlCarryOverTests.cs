@@ -17,7 +17,7 @@ namespace CatGames.CatVillage.Tests
     /// - 걷는 엄지를 둔 채 다른 손가락으로 핫바를 고른다 (FarmTouchTests 의 두 손가락 시험들).
     /// - 창을 연 누름을 떼는 것이 그 창의 답이 되지 않는다 (TouchInputTests.Touch_HeldWhileConfirmOpens_ReleaseOnYesDoesNotAnswer).
     /// - 누른 채 반복이 가방이 차면 그친다 (FarmTouchTests.Drag_BagFillsMidway_ClearsReservations).
-    /// - 걷는 중에 먹어도 걷기가 끊기지 않고 한 번만 먹는다 (TapWalkTests 의 "걷는 중 먹기").
+    /// - 걷는 중에는 먹지 않고 (M10d R1), 멈춘 뒤 누르면 한 번만 먹는다.
     /// </summary>
     public sealed class ControlCarryOverTests : SteerTestBase
     {
@@ -144,24 +144,29 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator HoldAct_EatWhileWalking_EatsOnceAndKeepsWalking()
+        public IEnumerator HoldAct_WhileWalkingWithDish_DoesNotEatUntilStopped()
         {
+            // 걷는 동안은 먹기를 제안하지 않는다 (M10d R1): 지나가며 누른 버튼이 비싼 요리를 먹지 않게. 멈춘 뒤의 누름은 먹고, 쥔 채 두어도 한 번이다.
             string bag = PlayModeTestHelpers.InventoryJson(0, PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.FishSkewerItemId, TwoDishes));
             yield return LoadWild(false, FarmRegionId, BelowSoil, SeededDay, SeededMinute, bag);
             HoldStick(Vector2.right);
             yield return PlayModeTestHelpers.WaitUntil(() => Mover.IsMoving, "스틱으로 걷기 시작");
 
+            Assert.AreNotEqual(ActionKind.Eat, Player.Offer.Kind, "걷는 중에 먹기가 제안됐다");
             HoldAct();
-            yield return PlayModeTestHelpers.WaitUntil(() => Cooking.IsFed, "걷는 중에 누른 버튼으로 먹음");
-            float afterEatX = BodyPosition.x;
             yield return PlayModeTestHelpers.WaitForRealSeconds(HoldSeconds);
+            Assert.IsFalse(Cooking.IsFed, "걷는 중에 누른 버튼으로 먹었다");
+            Assert.AreEqual(TwoDishes, Bag.CountOf(PlayModeTestHelpers.FishSkewerItemId), "걷는 중에 요리가 줄었다");
             ReleaseAct();
             ReleaseStick();
-            yield return null;
+            yield return PlayModeTestHelpers.WaitUntil(() => Player.Offer.Kind == ActionKind.Eat, "멈추자 먹기가 제안됨");
 
-            Assert.Greater(BodyPosition.x - afterEatX, WalkedCells, "먹은 뒤 걷기가 끊겼다");
+            HoldAct();
+            yield return PlayModeTestHelpers.WaitUntil(() => Cooking.IsFed, "멈춘 뒤 누른 버튼으로 먹음");
+            yield return PlayModeTestHelpers.WaitForRealSeconds(HoldSeconds);
+            ReleaseAct();
+            yield return null;
             Assert.AreEqual(TwoDishes - 1, Bag.CountOf(PlayModeTestHelpers.FishSkewerItemId), "누른 채 둔 버튼이 한 번 넘게 먹었다");
-            Assert.AreEqual(1, Player.ActCount, "누름은 한 번이다 (먹기는 반복되지 않는다)");
         }
 
         // 켜진 HUD 버튼 가운데 조이스틱 구역과 겹치는 것이 없다.

@@ -9,7 +9,7 @@ namespace CatGames.CatVillage.Tests
 {
     /// <summary>
     /// 접는 핫바(M10c S5)를 가상 마우스의 실제 입력 경로로 본다: 지금 든 칸을 눌러 펼치고 칸을 골라 접는 탭 두 번,
-    /// 바깥 누름이 판을 접는 것 (그 누름은 막지 않는다), 언제나 접힌 채 시작하는 것.
+    /// 바깥 누름이 판을 접는 것 (그 누름은 막지 않는다), 키보드·게임패드의 걷기·동작도 접는 것, 언제나 접힌 채 시작하는 것.
     /// </summary>
     public sealed class HotbarFoldTests : SceneTestBase
     {
@@ -123,6 +123,38 @@ namespace CatGames.CatVillage.Tests
             yield return PlayModeTestHelpers.ClickAt(_mouse, PlayModeTestHelpers.ScreenPointOfCell(World.CurrentRegion, target));
             yield return PlayModeTestHelpers.WaitUntil(() => !Hotbar.IsExpanded, "바깥을 눌러 접힘");
             Assert.AreEqual(Inventory.NoSelection, Bag.SelectedIndex, "바깥을 눌렀는데 칸이 골라졌다");
+        }
+
+        [UnityTest]
+        public IEnumerator KeyboardAndGamepad_MoveOrActWhileExpanded_Collapses()
+        {
+            // 화면 조이스틱·동작 버튼(누름)처럼 키보드·게임패드의 걷기와 동작도 펼친 판을 접는다 (M10d R1).
+            yield return LoadGame();
+
+            ExpandHotbar();
+            HoldKeys(Key.W);
+            yield return PlayModeTestHelpers.WaitUntil(() => !Hotbar.IsExpanded, "W 로 걷기 시작하자 접힘");
+            HoldKeys();
+            yield return null;
+
+            ExpandHotbar();
+            HoldKeys(Key.Space);
+            yield return PlayModeTestHelpers.WaitUntil(() => !Hotbar.IsExpanded, "스페이스(동작)로 접힘");
+            HoldKeys();
+            yield return null;
+
+            ExpandHotbar();
+            HoldStick(Vector2.right);
+            yield return PlayModeTestHelpers.WaitUntil(() => !Hotbar.IsExpanded, "게임패드 스틱으로 접힘");
+            ReleaseStick();
+            yield return null;
+
+            ExpandHotbar();
+            HoldAct();
+            yield return PlayModeTestHelpers.WaitUntil(() => !Hotbar.IsExpanded, "게임패드 동작 버튼으로 접힘");
+            ReleaseAct();
+            yield return null;
+            Assert.AreEqual(Inventory.NoSelection, Bag.SelectedIndex, "접히면서 칸이 골라졌다");
         }
 
         [UnityTest]

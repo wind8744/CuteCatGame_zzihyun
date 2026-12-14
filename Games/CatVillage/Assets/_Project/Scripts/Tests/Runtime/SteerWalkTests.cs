@@ -12,7 +12,7 @@ namespace CatGames.CatVillage.Tests
 {
     /// <summary>
     /// 조종 걸음의 확정 (M10d S1): 키보드 Move(WASD·방향키)가 조이스틱과 같은 길로 걷는다, 바라보는 방향 넷과 히스테리시스,
-    /// 낚시 중 잠깐 민 스틱은 줄을 거두지 않는다, 주민은 지나가는 고양이에게 비키지 않고 멈춰 선 고양이에게 비킨다,
+    /// 낚시 중 잠깐 민 스틱은 줄을 거두지 않는다, 주민은 지나가는 고양이에게 비키지 않고 멈춰 선 고양이에게 비킨다, 조종하는 동안은 칸을 예약하지 않는다,
     /// 앞 칸에 놓은 가구에 걸친 몸은 선 칸 안으로 밀린다, 카메라가 걷는 고양이를 화면 안에 두고 튀지 않는다, 조종 한 프레임은 할당이 없다.
     /// </summary>
     public sealed class SteerWalkTests : SteerTestBase
@@ -176,6 +176,35 @@ namespace CatGames.CatVillage.Tests
             yield return PlayModeTestHelpers.WaitUntil(
                 () => ResidentCell(MochiId) != _mochiMorning && !ResidentOf(MochiId).IsWalking, "멈춰 선 고양이에게 Mochi 가 비켜 섬");
             Assert.AreEqual(_mochiMorning, PlayerCell, "플레이어가 밀려났다");
+        }
+
+        [UnityTest]
+        public IEnumerator Occupancy_WhileSteering_NoPlayerReservationUntilClaimDelay()
+        {
+            // M10d R1: 조종하는 동안 플레이어는 칸을 예약하지 않는다 (지나가는 길의 칸을 막아 주민·애완동물이 돌아가지 않게). 멈춘 뒤 지연이 지나야 선 칸을 차지한다.
+            yield return LoadGame();
+            StandAt(_leftOfMochi);
+            yield return null;
+
+            HoldStick(Vector2.right);
+            yield return PlayModeTestHelpers.WaitUntil(() => Mover.IsMoving, "스틱으로 걷기 시작");
+
+            // 걷기 시작한 프레임에는 칸 예약이 플레이어보다 먼저 돌았을 수 있다 (선 채 차지한 것을 다음 프레임에 지운다).
+            yield return null;
+            for (int i = 0; i < OpenRunCells; i++)
+            {
+                Assert.IsFalse(World.Occupancy.TryGetCells(World.PlayerOccupant, out _, out _), "조종하는 동안 칸을 예약했다");
+                yield return null;
+            }
+
+            ReleaseStick();
+            yield return null;
+            yield return WaitGameSeconds(BeforeClaimSeconds);
+            Assert.IsFalse(World.Occupancy.TryGetCells(World.PlayerOccupant, out _, out _), "멈추자마자(지연 전에) 칸을 예약했다");
+
+            yield return PlayModeTestHelpers.WaitUntil(
+                () => World.Occupancy.TryGetCells(World.PlayerOccupant, out Vector2Int standing, out _) && standing == PlayerCell,
+                "멈춘 뒤 지연이 지나 선 칸을 차지함");
         }
 
         [UnityTest]

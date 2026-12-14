@@ -23,7 +23,7 @@ namespace CatGames.CatVillage.UI
         [SerializeField] private InputActionReference _submitAction;
         [SerializeField] private InputActionReference _cancelAction;
         [SerializeField] private InputActionReference _giveAction;
-        [Tooltip("Number keys. Each binding scales the press to its slot number (1..10).")]
+        [Tooltip("Number keys (pass-through). Each binding scales the press to its slot number (1..10), so every key is judged on its own.")]
         [SerializeField] private InputActionReference _slotAction;
         [SerializeField] private InputActionReference _slotPreviousAction;
         [SerializeField] private InputActionReference _slotNextAction;
@@ -51,6 +51,9 @@ namespace CatGames.CatVillage.UI
         private InputAction _map;
 
         private bool _isLocked;
+
+        // 이번 프레임에 눌린 숫자 키의 칸 번호 (0 부터). 없으면 -1. 키마다 따로 받는다 (다른 숫자 키를 누른 채여도 새 키가 고른다).
+        private int _pressedSlot = NoSelection;
         private int _shownWindow = NoWindow;
         private float _windowShownAt;
         private bool _isArmed;
@@ -78,18 +81,24 @@ namespace CatGames.CatVillage.UI
         private void OnEnable()
         {
             _bus.Subscribe<ControlsLockChanged>(OnControlsLockChanged);
+            _slot.performed += OnSlotPerformed;
             SetActionsEnabled(true);
         }
 
         private void OnDisable()
         {
             _bus.Unsubscribe<ControlsLockChanged>(OnControlsLockChanged);
+            _slot.performed -= OnSlotPerformed;
             SetActionsEnabled(false);
+            _pressedSlot = NoSelection;
         }
 
         // LateUpdate: 그 프레임의 Update 에서 뜬 창을 같은 프레임(같은 시각)에 알아본다. 창의 WindowTapGuard 와 막는 시간의 시작이 같다.
         private void LateUpdate()
         {
+            // 숫자 키는 이번 프레임의 것만 받는다 (창·잠금 중에 눌린 것은 버린다).
+            int pressedSlot = _pressedSlot;
+            _pressedSlot = NoSelection;
             int top = FindTopWindow();
             if (top != _shownWindow)
             {
@@ -106,7 +115,7 @@ namespace CatGames.CatVillage.UI
 
             if (!_isLocked)
             {
-                UpdateHud();
+                UpdateHud(pressedSlot);
             }
         }
 
@@ -139,15 +148,14 @@ namespace CatGames.CatVillage.UI
             }
         }
 
-        private void UpdateHud()
+        private void UpdateHud(int pressedSlot)
         {
-            if (_slot.WasPressedThisFrame())
+            if (pressedSlot != NoSelection)
             {
-                // 묶인 키마다 칸 번호(1..10)로 늘린 값이다. 이미 든 칸이면 그대로 둔다 (누름이 내려놓기가 되지 않게).
-                int index = Mathf.RoundToInt(_slot.ReadValue<float>()) - 1;
-                if (index != _hotbar.SelectedIndex)
+                // 이미 든 칸이면 그대로 둔다 (누름이 내려놓기가 되지 않게).
+                if (pressedSlot != _hotbar.SelectedIndex)
                 {
-                    _hotbar.Choose(index);
+                    _hotbar.Choose(pressedSlot);
                 }
             }
             else if (_slotPrevious.WasPressedThisFrame())
@@ -216,6 +224,16 @@ namespace CatGames.CatVillage.UI
             if (button != null && button.isActiveAndEnabled && button.IsInteractable())
             {
                 button.onClick.Invoke();
+            }
+        }
+
+        // 숫자 키 하나가 바뀔 때마다 불린다 (PassThrough: 다른 키를 누른 채여도 키마다 온다). 값은 그 키의 칸 번호(1..10)로 늘린 것이고 뗄 때는 0 이다.
+        private void OnSlotPerformed(InputAction.CallbackContext context)
+        {
+            int number = Mathf.RoundToInt(context.ReadValue<float>());
+            if (number >= 1)
+            {
+                _pressedSlot = number - 1;
             }
         }
 

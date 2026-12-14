@@ -22,6 +22,9 @@ namespace CatGames.CatVillage.Gameplay
         private int _plantCount;
         private int _plantedCount;
 
+        // 누를 때 섰던 칸을 아직 보지 않았다 (누른 채 첫 걸음을 떼면 한 번 본다).
+        private bool _startPending;
+
         /// <summary>plantCapacity: 심기를 기다리는 칸의 상한 (걷기 속도 × taskSeconds 보다 넉넉히). 1 보다 작으면 던진다.</summary>
         public RepeatLock(int plantCapacity)
         {
@@ -61,6 +64,9 @@ namespace CatGames.CatVillage.Gameplay
         /// <summary>마지막으로 본 발밑 칸.</summary>
         public Vector2Int LastOwn { get; private set; }
 
+        /// <summary>누른 순간 고양이가 섰던 칸 (출발 칸).</summary>
+        public Vector2Int StartCell { get; private set; }
+
         /// <summary>심기를 기다리는 칸의 수.</summary>
         public int PendingPlantCount => _plantCount;
 
@@ -95,7 +101,25 @@ namespace CatGames.CatVillage.Gameplay
             TillsLeft = PlantsAfterTill ? seeds : 0;
             LastFront = front;
             LastOwn = own;
+            StartCell = own;
+            _startPending = true;
             MarkDone(firstCell, now, taskSeconds);
+        }
+
+        /// <summary>
+        /// 누른 채 출발 칸을 벗어났으면(own 이 출발 칸이 아니면) 한 번만 true 와 출발 칸을 준다. 지나간 칸은 지난 칸의 다음부터 이으므로
+        /// 출발 칸은 이것으로 따로 본다 (누른 순간의 일이 앞 칸이었으면 출발 칸의 일이 빠진다). 떼거나 그치면 다시 주지 않는다.
+        /// </summary>
+        public bool TryTakeStart(Vector2Int own, out Vector2Int start)
+        {
+            start = StartCell;
+            if (!IsHeld || !_startPending || own == StartCell)
+            {
+                return false;
+            }
+
+            _startPending = false;
+            return true;
         }
 
         /// <summary>누르는 동안 그 종류의 일이 되는 칸을 받으면 true. 갈고 심기는 씨앗이 남은 동안만 간다.</summary>
@@ -164,6 +188,7 @@ namespace CatGames.CatVillage.Gameplay
             }
 
             IsHeld = false;
+            _startPending = false;
             if (DoneCount <= 1 && _plantedCount == 0)
             {
                 ClearPlants();
@@ -174,6 +199,7 @@ namespace CatGames.CatVillage.Gameplay
         public void Cancel()
         {
             IsHeld = false;
+            _startPending = false;
             Kind = ActionKind.None;
             PlantsAfterTill = false;
             TillsLeft = 0;

@@ -12,7 +12,8 @@
     "Unity.Localization.Editor",
     "Unity.Addressables",
     "Unity.Addressables.Editor",
-    "Unity.TextMeshPro"
+    "Unity.TextMeshPro",
+    "Unity.InputSystem"
   ],
   "includePlatforms": [
     "Editor"

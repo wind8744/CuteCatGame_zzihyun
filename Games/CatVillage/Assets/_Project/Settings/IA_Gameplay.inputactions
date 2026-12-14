@@ -61,7 +61,7 @@
                 },
                 {
                     "name": "Slot",
-                    "type": "Button",
+                    "type": "PassThrough",
                     "id": "bcb51ee7-5cf5-4d1f-a83f-e690aedb8558",
                     "expectedControlType": "Button",
                     "processors": "",

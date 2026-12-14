@@ -48,6 +48,18 @@ namespace CatGames.CatVillage.Tests
         private static readonly Vector2Int RowStart = new Vector2Int(5, 11);
         private static readonly Vector2Int StartCell = new Vector2Int(4, 11);
 
+        // 밭 전체 (5..10, 10..12) 와 지그재그의 출발 칸 (밭 왼쪽 위 흙).
+        private const int FieldMinX = 5;
+        private const int FieldMaxX = 10;
+        private const int FieldMinY = 10;
+        private const int FieldMaxY = 12;
+        private const int FieldCellCount = 18;
+        private static readonly Vector2Int ZigzagStart = new Vector2Int(FieldMinX, FieldMaxY);
+
+        // 지그재그 한 다리에서 칸 가운데에 닿았다고 보는 남은 거리 (월드)와 한 다리의 프레임 상한.
+        private const float TurnTolerance = 0.05f;
+        private const int MaxLegFrames = 600;
+
         [TearDown]
         public void TearDownFrameTime()
         {
@@ -138,6 +150,68 @@ namespace CatGames.CatVillage.Tests
             }
 
             Assert.AreEqual(0, Bag.CountOf(CatnipCropId), "물로 시작했는데 거뒀다");
+        }
+
+        [UnityTest]
+        public IEnumerator HoldWalk_ZigzagWholeField_TillsAllEighteenIncludingStart()
+        {
+            // M10d R1: 밭 안의 흙에 서서 시작해도 출발 칸을 빠뜨리지 않는다 (반복이 된 순간 출발 칸도 잠긴 일이면 한다).
+            // 밭 6×3 을 누른 채 지그재그로 한 번 지나면 18 칸이 다 갈린다. 짧은 누름(반복이 되지 않음)은 발밑을 하지 않는 그대로다.
+            yield return LoadRow(PlayModeTestHelpers.StarterInventoryJson(Inventory.NoSelection), null);
+            yield return Face(ZigzagStart, Vector2Int.right);
+            Assert.AreEqual(ActionKind.Till, Player.Offer.Kind, "전제: 흙 위에서 앞 흙은 갈기");
+            Assert.AreEqual(ZigzagStart + Vector2Int.right, Player.Offer.Cell, "전제: 앞 칸을 간다");
+            Time.captureDeltaTime = FrameSeconds;
+
+            Vector2Int[] turns =
+            {
+                new Vector2Int(FieldMaxX, FieldMaxY), new Vector2Int(FieldMaxX, FieldMaxY - 1),
+                new Vector2Int(FieldMinX, FieldMaxY - 1), new Vector2Int(FieldMinX, FieldMinY),
+                new Vector2Int(FieldMaxX, FieldMinY),
+            };
+            Vector2Int from = ZigzagStart;
+            for (int i = 0; i < turns.Length; i++)
+            {
+                yield return HoldActToward(from, turns[i]);
+                from = turns[i];
+            }
+
+            InputSystem.QueueStateEvent(Pad, new GamepadState());
+            yield return null;
+            yield return WaitGameSeconds(PlantWaitSeconds);
+
+            string missed = string.Empty;
+            for (int x = FieldMinX; x <= FieldMaxX; x++)
+            {
+                for (int y = FieldMinY; y <= FieldMaxY; y++)
+                {
+                    if (!Farm.TryGetPlot(FarmRegionId, new Vector2Int(x, y), out FarmPlot _))
+                    {
+                        missed += " " + new Vector2Int(x, y);
+                    }
+                }
+            }
+
+            Assert.IsEmpty(missed, "빠뜨린 칸 (반복 " + Player.RepeatCount + "):" + missed);
+
+            Assert.AreEqual(FieldCellCount, Farm.PlotCount, "밭 밖을 갈았다");
+            Assert.AreEqual(1, Player.ActCount, "누름은 한 번이다");
+        }
+
+        [UnityTest]
+        public IEnumerator ShortPress_OnSoil_DoesNotTillOwnCell()
+        {
+            // 짧은 누름은 그대로다: 흙에 서서 앞 칸만 간다 (발밑은 반복이 된 때만).
+            yield return LoadRow(PlayModeTestHelpers.StarterInventoryJson(Inventory.NoSelection), null);
+            yield return Face(ZigzagStart, Vector2Int.right);
+            HoldAct();
+            yield return null;
+            yield return null;
+            ReleaseAct();
+            yield return WaitGameSeconds(PlantWaitSeconds);
+
+            Assert.IsTrue(Farm.TryGetPlot(FarmRegionId, ZigzagStart + Vector2Int.right, out FarmPlot _), "앞 칸을 갈지 않았다");
+            Assert.IsFalse(Farm.TryGetPlot(FarmRegionId, ZigzagStart, out FarmPlot _), "짧은 누름이 발밑을 갈았다");
         }
 
         [UnityTest]
@@ -322,6 +396,21 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(speedMultiplier, Mover.SpeedMultiplier, "전제: 속도 배율");
             Assert.GreaterOrEqual(
                 smallestStep, expectedStep * MinStepRatio, "반복하는 동안 걸음이 끊겼다 (가장 작은 걸음 " + smallestStep + ", 기대 " + expectedStep + ")");
+        }
+
+        // 버튼을 쥔 채 from 에서 to 로 곧게 걷는다 (한 축만). to 칸 가운데에 닿으면 돌아온다 (버튼은 계속 쥔다).
+        private IEnumerator HoldActToward(Vector2Int from, Vector2Int to)
+        {
+            Vector2Int step = new Vector2Int(Math.Sign(to.x - from.x), Math.Sign(to.y - from.y));
+            Vector3 target = World.CurrentRegion.CellToWorld(to);
+            var stick = new Vector2(step.x, step.y);
+            int frames = 0;
+            while (Vector3.Dot(target - Player.transform.position, stick) > TurnTolerance)
+            {
+                Assert.Less(frames++, MaxLegFrames, from + " → " + to + " 에 닿지 못했다 (지금 " + PlayerCell + ")");
+                InputSystem.QueueStateEvent(Pad, new GamepadState { leftStick = stick }.WithButton(GamepadButton.South));
+                yield return null;
+            }
         }
 
         private IEnumerator Face(Vector2Int stand, Vector2Int facing)

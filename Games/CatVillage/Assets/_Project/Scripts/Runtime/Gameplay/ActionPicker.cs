@@ -7,6 +7,7 @@ namespace CatGames.CatVillage.Gameplay
     /// 동작 버튼의 대상 고르기 (M10d S2). 후보 칸마다 주인들에게 물은 답(ActionCell)만 보고 할 일 하나(ActionOffer)를 정한다.
     /// 순서: 낚시 중이면 당기기 → 앞 칸 (그 일이 가구거나 없으면 먼저 바라보는 쪽 대각선의, 대각선에서만 닿는 대상) → 앞의 앞(낚싯대를 드리울 물만) → 발밑 → 이웃 일곱(가까운 순, 같으면 종류 우선순위, 그다음 바라보는 쪽) → 요리를 들었으면 먹기.
     /// 칸 안의 우선순위: 대상(주민·시설) > 애완동물 > 채집물 > 밭일 > 드리우기 > 가구(놓기·거두기). 다만 앞 칸의 애완동물보다 고른 가구 놓기가 먼저다. 밭일은 앞 칸과 발밑만, 가구와 드리우기는 앞 칸만이다.
+    /// 출하 상자와 함께 다니는 애완동물은 이웃 물러서기로 고르지 않는다 (출하는 앞 칸만, 동반은 앞 칸·발밑만. M10d R1). 먹기는 부르는 쪽이 걷는 동안 holdsDish 를 끈다.
     /// 고정: 지난번에 고른 칸이 이웃으로 아직 그대로 할 수 있고 가장 가까운 이웃보다 stickCells 넘게 멀어지지 않은 동안 바꾸지 않는다 (같은 거리의 둘 사이에서 걷는 동안 깜빡이지 않는다).
     /// 앞 칸·발밑이 생기면 그쪽이 이긴다.
     /// 대각선에서만 닿는 대상(가로·세로 옆이 모두 막힌 시설, 예: 앞 칸에 가구를 놓은 책장)이 바라보는 쪽 대각선에 있으면 앞 칸처럼 친다:
@@ -126,6 +127,12 @@ namespace CatGames.CatVillage.Gameplay
 
             if (Has(facts, ActionFacts.Interactable) && cell.TargetKind != ActionKind.None)
             {
+                // 출하는 가방의 수확물을 확인 없이 전부 내보낸다. 상자를 마주 볼 때(앞 칸)만이다 (등지거나 대각선으로 스쳐 지나며 누르지 않게, M10d R1).
+                if (cell.TargetKind == ActionKind.Ship && slot != ActionSlot.Front)
+                {
+                    return ActionKind.None;
+                }
+
                 return cell.TargetKind;
             }
 
@@ -136,7 +143,9 @@ namespace CatGames.CatVillage.Gameplay
                 return ActionKind.Place;
             }
 
-            if (Has(facts, ActionFacts.Pet))
+            // 함께 다니는 것은 늘 곁(이웃)에 있다. 이웃 물러서기에 넣으면 이웃 칸을 독차지해 먹기·다른 대상이 가려지고 든 수확물이 먹이로 나간다 (M10d R1).
+            // 그래서 마주 보거나(앞 칸) 발밑일 때만 고른다. 야생·집의 친구는 제자리에 있어 그대로 이웃에서도 고른다.
+            if (Has(facts, ActionFacts.Pet) && !(slot == ActionSlot.Neighbor && Has(facts, ActionFacts.Companion)))
             {
                 return ActionKind.Pet;
             }

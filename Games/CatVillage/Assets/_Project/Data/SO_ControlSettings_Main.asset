@@ -20,6 +20,7 @@ MonoBehaviour:
   _cornerSlip: 0.35
   _lineAlign: 0.5
   _facingHysteresisDegrees: 10
+  _headingHysteresisDegrees: 6
   _targetStickCells: 0.3
   _playerClaimDelaySeconds: 0.3
   _reelSteerSeconds: 0.2

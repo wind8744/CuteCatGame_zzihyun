@@ -248,6 +248,22 @@ namespace CatGames.CatVillage.Gameplay
                 && !region.TryGetInteractableAt(cell, out _);
         }
 
+        /// <summary>
+        /// 그 칸에서 동작을 받을 애완동물(CanUseAt 이 고르는 것)이 함께 다니는 것이면 true. 동반은 늘 고양이 곁에 있으므로
+        /// 동작 버튼은 그것을 이웃 물러서기로 고르지 않는다 (요리·수확물을 든 채 곁의 동반에 손이 가지 않게, M10d R1). 할당이 없다.
+        /// </summary>
+        public bool IsCompanionAt(Vector2Int cell)
+        {
+            Region region = _world.CurrentRegion;
+            if (region == null || _world.IsTransitioning)
+            {
+                return false;
+            }
+
+            int index = FindPetAt(region, cell, PetRoster.NoPet);
+            return index >= 0 && _roles[index] == Role.Companion;
+        }
+
         /// <summary>지금 지역의 그 칸에 선 애완동물의 그림 (동작 버튼의 대상 표시). 없으면 false. 할당이 없다.</summary>
         public bool TryGetPictureAt(Vector2Int cell, out SpriteRenderer picture)
         {
@@ -415,7 +431,9 @@ namespace CatGames.CatVillage.Gameplay
             }
 
             // 고양이가 차지하려는 칸: 서 있으면 선 칸, 걸으면 갈 칸. Wild·Home 은 그 칸을 비켜 선다.
+            // 차지했는지는 칸 예약의 플레이어 자리로 본다 (CellTraffic 의 규칙: 조종하는 동안과 멈춘 직후는 지나가는 것이라 비키지 않는다, M10d R1).
             Vector2Int playerCell = region.WorldToCell(_player.transform.position);
+            bool hasPlayerClaim = _world.Occupancy.TryGetCells(_world.PlayerOccupant, out _, out _);
             Vector2Int playerClaim = _player.TryGetDestination(out Vector3 destination)
                 ? region.WorldToCell(destination)
                 : playerCell;
@@ -423,7 +441,7 @@ namespace CatGames.CatVillage.Gameplay
             {
                 if (_roles[i] == Role.Wild || _roles[i] == Role.Home)
                 {
-                    AdvanceStanding(region, i, playerCell, playerClaim, seconds);
+                    AdvanceStanding(region, i, playerCell, hasPlayerClaim, playerClaim, seconds);
                 }
             }
 
@@ -785,11 +803,13 @@ namespace CatGames.CatVillage.Gameplay
 
         // Wild·Home 하나: 고양이가 그 칸에 서 있거나 그 칸으로 가면 (지나가기만 하면 그대로) 빈 이웃 칸으로 비키고, 고양이가 떠났고 제자리가 비었으면 돌아온다.
         // 서는 칸으로 함께 다니는 것의 걸음으로 옮긴다.
-        private void AdvanceStanding(Region region, int index, Vector2Int playerCell, Vector2Int playerClaim, float seconds)
+        // hasPlayerClaim 이 거짓이면(고양이가 걷는 중이거나 막 멈췄다) 비키지 않는다. 제자리로 돌아갈 때는 고양이가 선 칸을 피한다.
+        private void AdvanceStanding(
+            Region region, int index, Vector2Int playerCell, bool hasPlayerClaim, Vector2Int playerClaim, float seconds)
         {
             Vector2Int stand = _standCells[index];
             Vector2Int home = _cells[index];
-            if (stand == playerClaim)
+            if (hasPlayerClaim && stand == playerClaim)
             {
                 bool isHome = _roles[index] == Role.Home;
                 for (int n = 0; n < FollowTrail.NeighborCount; n++)

@@ -61,6 +61,9 @@ namespace CatGames.CatVillage.Gameplay
         // 조종 걸음이 바라보는 방향 (넷 가운데 하나). 동작 버튼의 앞 칸이 이것으로 정해진다.
         private Vector2Int _facing = Vector2Int.right;
 
+        // 지금 걷는 여덟 방향 (히스테리시스로 붙든다). 손을 떼면 0 이라 새로 민 방향은 그대로 가까운 쪽이다.
+        private Vector2 _heading;
+
         // 동작 버튼이 눌렸다. 입력 콜백은 표시만 하고 Update 가 조종 걸음 앞에 한다 (지난 프레임에 보인 제안 그대로).
         private bool _actRequested;
 
@@ -110,6 +113,7 @@ namespace CatGames.CatVillage.Gameplay
             _bus.Subscribe<ActionOfferRequested>(OnActionOfferRequested);
             _waitsForMoveRelease = true;
             _reelSteerSeconds = 0f;
+            _heading = Vector2.zero;
             _bus.Publish(new ControlsLockChanged(false));
         }
 
@@ -191,6 +195,7 @@ namespace CatGames.CatVillage.Gameplay
             {
                 _waitsForMoveRelease = false;
                 _reelSteerSeconds = 0f;
+                _heading = Vector2.zero;
                 return;
             }
 
@@ -200,6 +205,24 @@ namespace CatGames.CatVillage.Gameplay
             }
 
             SteerToward(input);
+        }
+
+        /// <summary>
+        /// 걷지 않고 바라보는 방향만 facing(위·아래·왼쪽·오른쪽 가운데 하나)으로 정한다. 그림의 좌우는 가로면 그쪽을 보고, 위·아래면 그대로다.
+        /// 꺼져 있거나 낚시 중이면(조종과 같이 방향을 붙든다) 아무 일도 없다. 시험이 자리를 세운 뒤 방향을 정할 때 쓴다.
+        /// </summary>
+        public void Face(Vector2Int facing)
+        {
+            if (!isActiveAndEnabled || _fishing.IsActive || facing == Vector2Int.zero)
+            {
+                return;
+            }
+
+            _facing = facing;
+            if (facing.x != 0)
+            {
+                _mover.FaceToward(transform.position + new Vector3(facing.x, 0f, 0f));
+            }
         }
 
         // 보인 제안(_offer)을 그 자리에서 한다. 누른 프레임에 그 칸의 새 답으로도 같은 일일 때만 한다 (보인 것과 다른 일은 하지 않는다).
@@ -285,6 +308,14 @@ namespace CatGames.CatVillage.Gameplay
             Vector2Int own = region.WorldToCell(transform.position);
             Vector2Int front = own + _facing;
             Vector2 body = region.WorldToGrid(transform.position);
+
+            // 누른 채 첫 걸음을 뗀 순간(반복이 된 순간) 누를 때 섰던 칸도 잠긴 일이면 한다. 지나간 칸은 그 칸의 다음부터 이으므로 출발 칸은 따로 본다.
+            // 짧은 누름(걷기 전에 뗀 것)은 여기 오지 않는다.
+            if (_repeat.TryTakeStart(own, out Vector2Int startCell) && !SweepRepeat(region, own, body, startCell, startCell, ActionSlot.Own, true))
+            {
+                return;
+            }
+
             if (SweepRepeat(region, own, body, _repeat.LastOwn, own, ActionSlot.Own)
                 && SweepRepeat(region, own, body, _repeat.LastFront, front, ActionSlot.Front))
             {
@@ -293,10 +324,12 @@ namespace CatGames.CatVillage.Gameplay
         }
 
         // from 다음 칸부터 to 까지 곧은 줄로 지나간 칸마다 잠긴 일을 한다. 일이 안 되어 반복을 그쳤으면 false.
-        private bool SweepRepeat(Region region, Vector2Int start, Vector2 body, Vector2Int from, Vector2Int to, ActionSlot slot)
+        // includeFrom 이면 from 칸부터 본다 (출발 칸 하나).
+        private bool SweepRepeat(
+            Region region, Vector2Int start, Vector2 body, Vector2Int from, Vector2Int to, ActionSlot slot, bool includeFrom = false)
         {
             int steps = RepeatLock.StepCount(from, to);
-            for (int step = 1; step <= steps; step++)
+            for (int step = includeFrom ? 0 : 1; step <= steps; step++)
             {
                 Vector2Int cell = RepeatLock.StepAlong(from, to, step);
                 ActionCell answer = ReadActionCell(region, start, body, cell, slot);
@@ -418,10 +451,12 @@ namespace CatGames.CatVillage.Gameplay
             }
 
             // 낚시와 든 요리는 칸과 무관하다. 발밑 칸의 답에 같이 들어 있다.
+            // 걷는(조종) 동안은 먹기를 제안하지 않는다: 지나가며 누른 버튼이 요리를 먹지 않게 한다 (먹기는 멈춰 선 자리의 일이다, M10d R1).
             ActionFacts ownFacts = _actionCells[own].Facts;
+            bool offersEat = (ownFacts & ActionFacts.HoldsDish) != 0 && !_mover.IsSteering;
             _offer = ActionPicker.Pick(
                 _actionCells, count, (ownFacts & ActionFacts.Fishing) != 0, _fishing.Phase == FishingPhase.Biting,
-                (ownFacts & ActionFacts.HoldsDish) != 0, _offer, _controls.TargetStickCells);
+                offersEat, _offer, _controls.TargetStickCells);
             PublishOffer();
         }
 
@@ -479,7 +514,12 @@ namespace CatGames.CatVillage.Gameplay
             bool hasTarget = region.TryGetInteractableAt(cell, out target);
             facts |= hasTarget ? ActionFacts.Interactable : ActionFacts.None;
             facts |= _decor.CanUseAt(cell) ? ActionFacts.Decor : ActionFacts.None;
-            facts |= _pets.CanUseAt(cell) ? ActionFacts.Pet : ActionFacts.None;
+            if (_pets.CanUseAt(cell))
+            {
+                facts |= ActionFacts.Pet;
+                facts |= _pets.IsCompanionAt(cell) ? ActionFacts.Companion : ActionFacts.None;
+            }
+
             return facts;
         }
 
@@ -565,7 +605,9 @@ namespace CatGames.CatVillage.Gameplay
                 _fishing.Cancel();
             }
 
-            Vector2 direction = SteerRules.ToEightWay(input);
+            // 여덟 방향의 경계 근처에서 엄지가 떨려도 걷는 방향이 지그재그로 바뀌지 않게 지금 방향을 붙든다.
+            _heading = SteerRules.NextEightWay(_heading, input, _controls.HeadingHysteresisDegrees);
+            Vector2 direction = _heading;
             _facing = SteerRules.NextFacing(_facing, input, _controls.FacingHysteresisDegrees);
 
             Vector3 position = transform.position;

@@ -47,6 +47,9 @@ namespace CatGames.CatVillage.Editor
         private const float LineAlign = 0.5f;
         private const float FacingHysteresisDegrees = 10f;
 
+        // 걷는 여덟 방향의 히스테리시스 (도). 경계(22.5°)에서 엄지의 떨림(몇 도)보다 크고, 대각선으로 바꾸려는 뜻(45° 돌림)보다 훨씬 작다.
+        private const float HeadingHysteresisDegrees = 6f;
+
         // 동작 버튼이 이웃에서 고른 대상을 붙드는 거리 여유 (칸). 바로 옆(1)과 대각(1.41)의 차보다 작다.
         private const float TargetStickCells = 0.3f;
         private const float PlayerClaimDelaySeconds = 0.3f;
@@ -109,6 +112,7 @@ namespace CatGames.CatVillage.Editor
             SetFloat(settings, "_cornerSlip", CornerSlip);
             SetFloat(settings, "_lineAlign", LineAlign);
             SetFloat(settings, "_facingHysteresisDegrees", FacingHysteresisDegrees);
+            SetFloat(settings, "_headingHysteresisDegrees", HeadingHysteresisDegrees);
             SetFloat(settings, "_targetStickCells", TargetStickCells);
             SetFloat(settings, "_playerClaimDelaySeconds", PlayerClaimDelaySeconds);
             SetFloat(settings, "_reelSteerSeconds", ReelSteerSeconds);

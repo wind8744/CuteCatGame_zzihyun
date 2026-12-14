@@ -81,10 +81,19 @@ namespace CatGames.CatVillage.Gameplay
             }
 
             CellOccupancy occupancy = _world.Occupancy;
-            WriteCells(region, occupancy, _player, _playerOccupant);
 
             // 플레이어가 차지하려는 칸: 길을 걸으면 갈 칸, 조종하면 없음, 서 있으면 (조종을 멈춘 뒤 잠깐 지나) 선 칸. 이 칸에 선 것은 비킨다.
+            // 예약에도 이것만 적는다: 조종하는 동안과 멈춘 직후의 플레이어는 지나가는 것이라 주민의 문이 막지 않는다 (멈칫·돌아가기가 없다).
+            // 애완동물의 주인도 이 예약으로 플레이어가 차지한 칸을 본다 (같은 규칙).
             bool hasPlayerClaim = TryGetPlayerClaim(region, seconds, out Vector2Int playerClaim);
+            if (hasPlayerClaim)
+            {
+                occupancy.Set(_playerOccupant, region.WorldToCell(_player.transform.position), playerClaim);
+            }
+            else
+            {
+                occupancy.Remove(_playerOccupant);
+            }
 
             for (int i = 0; i < _walkers.Length; i++)
             {

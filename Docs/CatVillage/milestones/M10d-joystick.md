@@ -580,6 +580,47 @@ S0 시뮬레이터 캡처와 M10c 캡처 위에 합성한 비교 그림 네 장 
 
 **검증**: EditMode 1762/1762, PlayMode 1593/1593 (둘 다 `CATVILLAGE_CAPTURE_DIR` 를 주어 건너뜀 0, 종료 0, 실제 저장 폴더 그대로). 전체 실행 중의 하루 한 바퀴 15.82 초 (단독 16.12 초). 빌더 두 번: `SO_GameSettings_Main` 에 `_farmCameraBlend: 1.5` 한 줄이 두 번 같은 바이트, 씬 셋은 번호를 지운 줄 모음이 HEAD 와 같아 되돌림. 화면이 바뀐 곳은 밭 경계 3–4.5 칸 사이의 카메라 자리뿐이라 캡처는 새로 보지 않았다 (경계 안쪽의 밭 캡처는 그대로).
 
+### R1 리뷰 수정 — 게임 동작·코드 (implementer, Opus, 2026-12-14)
+
+병합 전 리뷰(코드·디자인·UX)의 지적 가운데 게임 동작과 코드 몫. 아이콘·그림 몫은 R2 로 넘긴다.
+
+**리뷰 지적과 처리**
+
+| # | 지적 (심각도) | 처리 |
+|---|---|---|
+| 1 | 동반 애완동물이 이웃 물러서기를 독차지 (심각) | `ActionFacts.Companion` 을 더하고 `ActionPicker.KindOf` 가 동반은 이웃에서 고르지 않는다 (앞 칸·발밑만). 야생·집 친구는 그대로. 시험 `CompanionOfferTests` (요리 → 먹기, 수확물 → 쓰다듬기 아님, 빈손 → 없음, 마주 보면 쓰다듬기), `ActionPickerTests` 표 둘 |
+| 2a | 출하가 이웃 물러서기로 확인 없이 됨 (심각) | 출하는 상자를 마주 볼 때(앞 칸)만. `ActionOfferTests.Offer_AroundShippingBin_FollowsTable` 를 옆·등·대각선은 출하 아님으로 고침, `ActionPickerTests.KindOf_ShippingBin_OnlyWhenFacingIt`. `ActionKind.Ship` 은 이미 따로이고 아이콘은 발바닥 그대로 → **R2** |
+| 2b | 먹기 확인이 연타 둘째 누름에 넘어감 (심각) | `EatConfirm.Request` 에 최소 간격: 첫 누름 뒤 `CookingSettings.EatConfirmMinGapSeconds` **0.4 초** 안의 둘째 누름은 확인이 아니다 (기다림은 이어짐). 시험 `EatConfirmTests` 둘, `KitchenEatTests` 하나 (기존 둘째 누름 시험 일곱은 간격 뒤에 누르게) |
+| 2c | 걷는 중 먹기 (심각) | 조종 중(`CatMover.IsSteering`)에는 먹기를 제안하지 않는다. `ControlCarryOverTests.HoldAct_WhileWalkingWithDish_DoesNotEatUntilStopped` 로 바꿈 (전: 걷는 중에 먹고 걸음 유지) |
+| 3 | 흙 위에서 시작한 누른 채 반복이 출발 칸을 빠뜨림 (중간) | `RepeatLock.TryTakeStart`: 반복이 된 순간(발밑 칸이 처음 바뀜) 출발 칸도 잠긴 일이면 한다. 짧은 누름은 그대로. 시험 `RepeatHoldTests.HoldWalk_ZigzagWholeField_TillsAllEighteenIncludingStart`, `ShortPress_OnSoil_DoesNotTillOwnCell` |
+| 4 | 펼친 핫바가 키보드·게임패드로는 안 접힘 (보통) | `HotbarHud` 가 Move·Act 의 시작(started)에 접는다 (안쪽을 쥔 손가락이 있으면 접지 않음). 빌더가 두 액션을 잇는다. `HotbarFoldTests.KeyboardAndGamepad_MoveOrActWhileExpanded_Collapses` |
+| 5 | "실행 = 직전 표시" 시험이 실행 기록을 믿음 (보통) | `Act_RandomWalkTwoThousandFrames_ExecutesWhatWasShown` 을 결과로 본다: 누르기 전 울타리 안 밭 칸 상태를 찍고, 바뀐 칸은 보인 칸 + 반복 수 이하, 버튼 그림(`ShownKind`)과 꺾쇠(`Area`)가 제안과 같음, 거절 ≤ 2 |
+| 6 | `PetModelRulesTests` 의 소스 줄 순서 단언 (보통) | 순서 단언을 지우고 `ActionPickerTests` 의 칸 안 순위 표를 가리킨다. 개수·금지 낱말 단언은 그대로 (`PlayerController_Source_AsksThePetOwnerInOnePlace`) |
+| 7 | 조종 중에도 플레이어가 칸을 예약 (보통) | `CellTraffic` 은 조종 중 예약하지 않고 멈춘 0.3 초 뒤에만 선 칸을 차지한다. `PetController` 의 비키기도 같은 규칙 (예약이 있을 때만). `SteerWalkTests.Occupancy_WhileSteering_NoPlayerReservationUntilClaimDelay` |
+| 8 | 조이스틱 데드존이 두 번 걸림 (사소) | `StickShape.ToStickControl` 로 가상 게임패드 스틱의 장치 데드존 역을 씌워 쓴다 → 실효 데드존 = `StickDeadZone` 12 % 하나 (전 약 23 %). EditMode 둘, PlayMode `TwoThumbControlsTests.Stick_DraggedJustPastOwnDeadZone_Walks_InsideIt_DoesNot` (15 % 걷고 10 % 섬) |
+| 9 | 조이스틱 판이 Safe Area 로 줄어 노치 쪽 가장자리가 안 잡힘 (중간) | 빌더가 `UI_Stick` 을 SafeAreaFitter 대상에서 뺀다 (판은 화면 끝까지). `SafeAreaFitter.AppliedInsets` 로 원판 그림의 중심만 Safe Area 안으로 죈다 (값은 손가락 기준). `HudClearanceTests.StickZone_PressedInNotchCorner_GrabsAndDrawsBaseInsideSafeArea` (폰 셋) |
+| 10 | 포커스를 잃으면 쥔 손가락이 남음 (UX) | `FloatingStick.ReleaseHeld` 를 `OnApplicationFocus(false)`·`OnApplicationPause(true)` 에서. `TwoThumbControlsTests.Stick_ReleasedOnFocusLoss_NextFingerGrabs` |
+| 11 | 걷는 8방향 스냅이 경계에서 떨림 (디자인) | `SteerRules.NextEightWay` + `ControlSettings.HeadingHysteresisDegrees` **6°**. EditMode 셋 |
+| 12 | 창이 닫힌 뒤 닿아 있는 손가락을 무시 (디자인) | 잠글 때 손가락을 기억하고(자리만 따라감), 풀릴 때 남아 있으면 그 자리를 새 중심으로 값 0 에서 다시 잡는다. 창 뒤 걷기는 없다. 키보드·게임패드는 전처럼 한 번 0 으로. `TwoThumbControlsTests.Stick_HeldThroughShop_RegrabsWhereFingerIsAndWalksOnSmallDrag`, `SteerLockTests` 그대로 통과 |
+| 13 | 시험 도우미 `StandFacing` 이 실제로 걸음 (사소) | `PlayerController.Face` (방향만)를 더하고 도우미가 그것을 쓴다 |
+| 14 | 숫자 키를 겹쳐 누르면 새 키가 무시됨 (사소) | `IA_Gameplay/Slot` 을 PassThrough 로, `HudKeys` 가 키마다 `performed` 를 받는다. `HudKeysTests.NumberKeys_PressedWhileAnotherHeld_EachKeyPicksItsSlot` |
+
+**고른 것과 버린 대안**
+- 동반 제외는 사실 비트(`Companion`) 하나와 고르기 규칙 한 줄. 버린 것: 동반을 `FactsAt` 에서 아예 빼기 — 마주 보거나 발밑일 때의 쓰다듬기까지 사라진다.
+- 먹기 최소 간격은 `EatConfirm` 안(순수)에. 버린 것: 동작 버튼 쪽 연타 막기 — 다른 일의 빠른 연타까지 막는다.
+- 걷는 중 먹기는 제안에서 뺀다. 버린 것: 실행만 막기 — 버튼 그림이 먹기를 보이는데 누르면 아무 일도 없다.
+- 데드존 역변환. 버린 것: 액션 바인딩에 `stickDeadzone(min=0,max=1)` — 실제 게임패드의 데드존까지 꺼진다. 가상 장치 레이아웃 바꾸기 — 더 넓은 변경.
+- 조이스틱 그림 죄기는 `FloatingStick` 이 `SafeAreaFitter` 가 맞춘 여백을 읽어서. 버린 것: `Screen.safeArea` 를 직접 — 시험(PhoneView)이 넣는 노치 값을 못 본다.
+- 숫자 키 PassThrough. 버린 것: 키마다 액션 열 개 — 액션 표와 키 표시가 커진다.
+
+**할당**: `Update`·`LateUpdate` 계열에 더한 것 — `PlayerController.RefreshOffer` 의 bool, `SteerToward` 의 `NextEightWay`(벡터 계산), `UpdateRepeat` 의 `TryTakeStart`, `CellTraffic.Advance`·`PetController.LateUpdate` 의 분기, `HudKeys.LateUpdate` 의 int, `FloatingStick.Send`·`Draw` 의 벡터 계산, 입력 콜백(`HotbarHud.OnControlStarted`, `HudKeys.OnSlotPerformed`) — 모두 값 형식이라 할당이 없다. `Pick_ManyTimes_DoesNotAllocate`, `Steer_OneFrameAndTraffic_DoNotAllocate` 통과.
+
+**검증**: EditMode **1772/1772** (전 1762, +10), PlayMode 전체 **1607/1608** (전 1593, +15). 둘 다 `CATVILLAGE_CAPTURE_DIR` 를 주어 건너뜀 0, 실제 저장 폴더 그대로. PlayMode 의 하나는 `RepeatHoldTests.HoldWalk_ZigzagWholeField_…` 로, 아래 "남은 문제"의 키보드 설정 변경 때문이다 (조사: 실패한 판마다 손 누른 동안 `Keyboard ConfigurationChanged` 가 와서 액션을 다시 묶으며 쥔 `Act` 를 놓는다. 같은 판에서 그 이벤트가 없으면 통과). 정리 뒤 `RepeatHoldTests`+`SteerWalkTests` 20/20 두 번. 빌더 두 번: `SO_ControlSettings_Main` 의 `_headingHysteresisDegrees: 6`, `SO_CookingSettings_Main` 의 `_eatConfirmMinGapSeconds: 0.4` 가 두 번 같은 바이트. 씬은 번호를 지운 줄 모음으로 두 번이 같고, HEAD 와 다른 것은 `Game.unity` 의 세 줄뿐 (`HotbarHud._moveAction`·`_actAction`, SafeAreaFitter 대상에서 `UI_Stick` 하나 빠짐). `Boot`·`Title` 은 HEAD 와 같아 되돌림. 화면 캡처는 새로 보지 않았다 (그림이 바뀐 것은 노치 폰에서 조이스틱 원판을 구석에 댈 때의 자리뿐, 시험이 수치로 본다).
+
+**남은 문제 (R1)**
+- **키보드 설정 변경이 쥔 동작 버튼을 놓는다** (실측, 이번에 처음 보임). 배치 모드 PlayMode 에서 OS 가 `Keyboard` 에 `ConfigurationChanged` 를 보내면(판마다 0–13 번, 사용 중인 맥의 입력기 전환으로 보인다) Input System 이 그 장치를 쓰는 액션을 모두 다시 묶으며 진행 중인 `Act` 를 Waiting 으로 되돌린다. Button 액션이라 버튼을 쥔 채면 다시 눌리지 않아 누른 채 반복이 그친다. 그 프레임에 반복 시험이 돌면 실패한다 (R1 앞 코드도 같은 길이다. 지그재그 시험은 오래 쥐어 더 잘 걸린다). 게임에서는 하드웨어 키보드를 단 iPad·맥에서 입력기를 바꾸는 순간의 일이라 드물다. 고치려면 반복의 "쥐고 있음" 을 액션 단계가 아니라 컨트롤 값(`IsPressed` 대신 바인딩된 컨트롤 중 하나라도 눌림)으로 보거나, Act 를 PassThrough 로 — R1 범위 밖이라 두었다.
+- 출하 아이콘은 발바닥 그대로 (R2).
+
 ## 사용자 플레이 체크리스트 (M10d, 10–15분)
 
 사용자는 아이폰이 없다. 그래서 둘로 나눈다: **A. 맥 키보드** (사용자가 손맛을 직접 보는 길), **B. iOS 시뮬레이터** (화면 배치·버튼 그림, 마우스는 손가락 하나). 두 엄지를 동시에 쓰는 손맛은 외부 테스터(기기)의 이슈로 받는다.

@@ -22,3 +22,4 @@ MonoBehaviour:
   _fedSpeedMultiplier: 1.5
   _eatConfirmSellPrice: 100
   _eatConfirmSeconds: 3
+  _eatConfirmMinGapSeconds: 0.4

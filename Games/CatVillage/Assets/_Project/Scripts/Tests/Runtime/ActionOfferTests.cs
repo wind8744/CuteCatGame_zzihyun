@@ -22,7 +22,7 @@ namespace CatGames.CatVillage.Tests
 {
     /// <summary>
     /// 동작 버튼의 대상과 동작 (M10d S2):
-    /// 모든 지역의 모든 대상이 정면 칸에서 제안된다 (전수), 좁은 곳 다섯의 표, 무작위 걷기 2000 프레임 동안 실행 = 직전 표시,
+    /// 모든 지역의 모든 대상이 정면 칸에서 제안된다 (전수), 좁은 곳 다섯의 표, 무작위 걷기 2000 프레임 동안 누른 결과 = 직전 표시(제안·버튼 그림·꺾쇠, 바뀐 밭 칸),
     /// 스페이스가 버튼과 같다, 시스템마다 동작 버튼 한 번의 일, 버튼 그림과 대상 표시, 제안 고르기와 표시의 할당 0.
     /// </summary>
     public sealed class ActionOfferTests : SteerTestBase
@@ -59,6 +59,16 @@ namespace CatGames.CatVillage.Tests
         private const int WalkMaxX = 11;
         private const int WalkMinY = 9;
         private const int WalkMaxY = 13;
+        private const int FenceCellCount = (WalkMaxX - WalkMinX + 1) * (WalkMaxY - WalkMinY + 1);
+
+        // 밭 칸 상태를 수 하나로 담는 비트.
+        private const int PlotBit = 1;
+        private const int CropBit = 2;
+        private const int WaterBit = 4;
+        private const int GrowthShift = 3;
+
+        // 보인 일이 누른 프레임에 거절되어도 되는 수. 표시와 실행 사이 한 프레임에 그 칸이 바뀌는 길은 늦은 심기 하나뿐이다.
+        private const int MaxRefused = 2;
 
         private static readonly Vector2Int[] Directions = { Vector2Int.up, Vector2Int.right, Vector2Int.down, Vector2Int.left };
 
@@ -218,11 +228,16 @@ namespace CatGames.CatVillage.Tests
             Interactable bin = TargetAt(_shippingBin);
             _failures.Clear();
 
-            // ⑤ 출하 상자의 세 옆 (서쪽은 집 벽)과, 아래에서 옆을 볼 때(이웃 물러서기).
+            // ⑤ 출하 상자의 세 옆 (서쪽은 집 벽)에서 마주 보면 출하다.
             yield return Expect(new Vector2Int(24, 3), Vector2Int.up, bin, ActionKind.Ship);
             yield return Expect(new Vector2Int(25, 4), Vector2Int.left, bin, ActionKind.Ship);
             yield return Expect(new Vector2Int(24, 5), Vector2Int.down, bin, ActionKind.Ship);
-            yield return Expect(new Vector2Int(24, 3), Vector2Int.right, bin, ActionKind.Ship);
+
+            // 출하는 가방의 수확물을 확인 없이 내보내므로 이웃 물러서기로는 고르지 않는다 (M10d R1): 옆을 보거나 등지거나 대각선이면 출하가 아니다.
+            yield return ExpectNotShip(new Vector2Int(24, 3), Vector2Int.right);
+            yield return ExpectNotShip(new Vector2Int(24, 3), Vector2Int.down);
+            yield return ExpectNotShip(new Vector2Int(25, 3), Vector2Int.up);
+            yield return ExpectNotShip(new Vector2Int(25, 5), Vector2Int.left);
             Assert.IsEmpty(_failures, string.Join("\n", _failures));
         }
 
@@ -231,11 +246,20 @@ namespace CatGames.CatVillage.Tests
         [UnityTest]
         public IEnumerator Act_RandomWalkTwoThousandFrames_ExecutesWhatWasShown()
         {
+            // 누르는 프레임에 보이는 것(제안 = 버튼 그림 = 꺾쇠)과 울타리 안 밭 칸들의 상태를 찍고, 다음 프레임에 그 누름이 한 일을 상태로 본다:
+            // 바뀐 칸은 보인 칸뿐이다 (누른 채 반복과 심기가 한 칸 수만큼은 더 바뀔 수 있다). 실행 기록(LastActed)을 믿지 않고 결과로 본다.
             yield return LoadWild(
                 false, FarmRegionId, _soilMiddle, SeededDay, SeededMinute, PlayModeTestHelpers.StarterInventoryJson(0));
+            ActionPadButton button = Object.FindAnyObjectByType<ActionPadButton>();
+            ActionTargetMark mark = Object.FindAnyObjectByType<ActionTargetMark>(FindObjectsInactive.Include);
+            Assert.IsNotNull(button, "동작 버튼이 없다");
+            Assert.IsNotNull(mark, "대상 표시가 없다");
+            Region region = World.CurrentRegion;
             Time.captureDeltaTime = WalkFrameSeconds;
             var random = new Random(WalkSeed);
             var actedKinds = new HashSet<ActionKind>();
+            var before = new int[FenceCellCount];
+            var after = new int[FenceCellCount];
             int acts = 0;
             int mismatches = 0;
             int refused = 0;
@@ -246,6 +270,7 @@ namespace CatGames.CatVillage.Tests
             bool pendingCheck = false;
             ActionOffer shown = ActionOffer.None;
             int countBefore = 0;
+            int repeatBefore = 0;
             string firstMismatch = null;
 
             ReleaseStick();
@@ -257,19 +282,11 @@ namespace CatGames.CatVillage.Tests
                 if (pendingCheck)
                 {
                     pendingCheck = false;
-                    if (Player.ActCount > countBefore)
+                    string mismatch = CheckPress(region, mark, shown, before, after, countBefore, repeatBefore, ref acts, ref refused, actedKinds);
+                    if (mismatch != null)
                     {
-                        acts++;
-                        actedKinds.Add(Player.LastActed.Kind);
-                        if (!Player.LastActed.SameAs(shown))
-                        {
-                            mismatches++;
-                            firstMismatch ??= "프레임 " + frame + ": 보인 " + Describe(shown) + ", 한 " + Describe(Player.LastActed);
-                        }
-                    }
-                    else if (shown.HasAction)
-                    {
-                        refused++;
+                        mismatches++;
+                        firstMismatch ??= "프레임 " + frame + ": " + mismatch;
                     }
                 }
 
@@ -318,8 +335,17 @@ namespace CatGames.CatVillage.Tests
 
                 if (press)
                 {
+                    // 이 프레임 끝에 그려질 것: 제안과 버튼 그림은 이미 같아야 한다 (꺾쇠는 다음 확인 때 본다).
                     shown = Player.Offer;
+                    if (button.ShownKind != shown.Kind)
+                    {
+                        mismatches++;
+                        firstMismatch ??= "프레임 " + frame + ": 제안 " + Describe(shown) + " 인데 버튼 그림은 " + button.ShownKind;
+                    }
+
+                    SnapshotFence(region, before);
                     countBefore = Player.ActCount;
+                    repeatBefore = Player.RepeatCount;
                     pendingCheck = true;
                 }
 
@@ -332,6 +358,93 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(0, mismatches, firstMismatch);
             Assert.GreaterOrEqual(acts, MinActs, "누른 일이 너무 적다");
             Assert.GreaterOrEqual(actedKinds.Count, MinActedKinds, "한 일의 종류가 너무 적다: " + string.Join(",", actedKinds));
+            Assert.LessOrEqual(refused, MaxRefused, "보인 일이 누른 프레임에 거절된 일이 많다 (표시와 실행 사이에 칸이 바뀐다)");
+        }
+
+        // 누른 다음 프레임의 확인. 어긋남이 없으면 null.
+        // 꺾쇠: 누른 프레임 끝(지난 LateUpdate)에 그린 것이 보인 제안의 범위다. 칸: 한 일이면 보인 칸이 바뀌었고, 그 밖에 바뀐 칸은 반복·심기가 한 수를 넘지 않는다.
+        private string CheckPress(
+            Region region, ActionTargetMark mark, in ActionOffer shown, int[] before, int[] after, int countBefore, int repeatBefore,
+            ref int acts, ref int refused, HashSet<ActionKind> actedKinds)
+        {
+            if (shown.HasAction && shown.Slot != ActionSlot.Self && shown.Kind != ActionKind.Pet)
+            {
+                Rect expected = shown.Target != null ? region.TargetArea(shown.Target) : region.CellArea(shown.Cell);
+                if (!mark.IsVisible || !SameArea(expected, mark.Area))
+                {
+                    return "보인 " + Describe(shown) + " 인데 꺾쇠는 " + (mark.IsVisible ? mark.Area.ToString() : "숨음");
+                }
+            }
+            else if (!shown.HasAction && mark.IsVisible)
+            {
+                return "할 일이 없는데 꺾쇠가 보인다";
+            }
+
+            SnapshotFence(region, after);
+            int changed = 0;
+            bool shownChanged = false;
+            for (int i = 0; i < FenceCellCount; i++)
+            {
+                if (before[i] != after[i])
+                {
+                    changed++;
+                    shownChanged |= FenceCell(i) == shown.Cell;
+                }
+            }
+
+            int repeated = Player.RepeatCount - repeatBefore;
+            bool acted = Player.ActCount > countBefore;
+            if (!acted)
+            {
+                if (shown.HasAction)
+                {
+                    refused++;
+                }
+
+                return changed > repeated ? "누름이 거절됐는데 밭 칸 " + changed + " 곳이 바뀌었다 (반복 " + repeated + ")" : null;
+            }
+
+            acts++;
+            actedKinds.Add(shown.Kind);
+            if (IsFarmKind(shown.Kind) && !shownChanged)
+            {
+                return "보인 " + Describe(shown) + " 을 했다는데 그 칸이 그대로다";
+            }
+
+            int explained = (IsFarmKind(shown.Kind) ? 1 : 0) + repeated;
+            return changed > explained ? "보인 " + Describe(shown) + " 말고도 밭 칸이 바뀌었다 (바뀐 " + changed + ", 반복 " + repeated + ")" : null;
+        }
+
+        // 울타리 안 칸마다 밭의 상태를 수 하나로: 흙이 있음, 작물이 있음, 물을 줌, 자란 날.
+        private void SnapshotFence(Region region, int[] states)
+        {
+            for (int i = 0; i < FenceCellCount; i++)
+            {
+                int state = 0;
+                if (Farm.TryGetPlot(region.Id, FenceCell(i), out FarmPlot plot))
+                {
+                    state = PlotBit | (plot.HasCrop ? CropBit : 0) | (plot.IsWatered ? WaterBit : 0) | (plot.GrowthDays << GrowthShift);
+                }
+
+                states[i] = state;
+            }
+        }
+
+        private static Vector2Int FenceCell(int index)
+        {
+            int width = WalkMaxX - WalkMinX + 1;
+            return new Vector2Int(WalkMinX + index % width, WalkMinY + index / width);
+        }
+
+        private static bool IsFarmKind(ActionKind kind)
+        {
+            return kind == ActionKind.Till || kind == ActionKind.Plant || kind == ActionKind.Water || kind == ActionKind.Harvest;
+        }
+
+        private static bool SameArea(Rect expected, Rect actual)
+        {
+            return Mathf.Abs(expected.xMin - actual.xMin) < AreaTolerance && Mathf.Abs(expected.xMax - actual.xMax) < AreaTolerance
+                && Mathf.Abs(expected.yMin - actual.yMin) < AreaTolerance && Mathf.Abs(expected.yMax - actual.yMax) < AreaTolerance;
         }
 
         [UnityTest]
@@ -610,6 +723,20 @@ namespace CatGames.CatVillage.Tests
             }
         }
 
+        private IEnumerator ExpectNotShip(Vector2Int stand, Vector2Int facing)
+        {
+            if (!World.CurrentRegion.WalkGrid.IsWalkable(stand))
+            {
+                yield break;
+            }
+
+            yield return FaceAndRefresh(stand, facing);
+            if (Player.Offer.Kind == ActionKind.Ship)
+            {
+                _failures.Add(stand + " 에서 " + facing + " 을 보면 출하가 아니어야 하는데 " + Describe(Player.Offer));
+            }
+        }
+
         private IEnumerator ExpectCell(Vector2Int stand, Vector2Int facing, ActionKind kind, Vector2Int cell)
         {
             yield return FaceAndRefresh(stand, facing);
@@ -623,11 +750,7 @@ namespace CatGames.CatVillage.Tests
         // 그 칸 가운데에 서서 그쪽을 보고, 한 프레임 흘려 제안이 다시 골라지게 한다.
         private IEnumerator FaceAndRefresh(Vector2Int stand, Vector2Int facing)
         {
-            StandAt(stand);
-            Player.Steer(Vector2.zero);
-            Player.Steer(facing);
-            Player.Steer(Vector2.zero);
-            StandAt(stand);
+            StandFacing(stand, facing);
             yield return null;
             Assert.AreEqual(facing, Player.Facing, "전제: " + facing + " 을 본다");
         }

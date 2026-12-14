@@ -37,6 +37,9 @@ namespace CatGames.CatVillage.Tests
         // 확인이 살아 있는 시간을 넘길 때 더 기다리는 실제 시간 (초).
         private const float HoldMarginSeconds = 0.5f;
 
+        // 연타를 막는 시간(0.4 초)을 넘길 때 더 기다리는 실제 시간 (초).
+        private const float GapMarginSeconds = 0.05f;
+
         // 떠 있는 안내를 내릴 때 흘리는 실제 시간 (초). 안내는 1.5초 동안 뜬다.
         private const float NoticeGoneSeconds = 10f;
 
@@ -210,7 +213,8 @@ namespace CatGames.CatVillage.Tests
             ClickEat(PuddingRow);
             AssertNotice(EatConfirmText);
 
-            // 안내가 떠 있는 동안의 둘째 탭이다. 삼켜지지 않고 먹는다.
+            // 안내가 떠 있는 동안의 둘째 탭이다 (연타가 아닌, 막는 시간 뒤의 누름). 삼켜지지 않고 먹는다.
+            yield return WaitPastEatGap();
             ClickEat(PuddingRow);
 
             Assert.AreEqual(TwoDishes - 1, Bag.CountOf(PlayModeTestHelpers.PuddingItemId), "둘째 탭에 하나가 줄지 않았다");
@@ -246,6 +250,7 @@ namespace CatGames.CatVillage.Tests
             AssertNotice(EatConfirmText);
 
             // 그 탭이 새 첫 탭이다. 이어서 누르면 먹는다.
+            yield return WaitPastEatGap();
             ClickEat(PuddingRow);
 
             Assert.AreEqual(0, Bag.CountOf(PlayModeTestHelpers.PuddingItemId), "다시 건 확인의 둘째 탭에 먹지 않았다");
@@ -279,6 +284,7 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(OneDish, Bag.CountOf(PlayModeTestHelpers.PuddingItemId), "바뀐 확인으로 앞의 요리를 먹었다");
             AssertNotFed("앞의 요리로 돌아간 첫 탭 뒤");
 
+            yield return WaitPastEatGap();
             ClickEat(PuddingRow);
 
             Assert.AreEqual(0, Bag.CountOf(PlayModeTestHelpers.PuddingItemId), "같은 요리의 둘째 탭에 먹지 않았다");
@@ -322,12 +328,32 @@ namespace CatGames.CatVillage.Tests
             AssertNotice(EatConfirmText);
             Assert.IsFalse(Mover.IsMoving, "확인을 기다리는데 고양이가 걷는다");
 
+            yield return WaitPastEatGap();
             Assert.IsTrue(EatAwayFromStove(), "둘째 탭이 받아들여지지 않았다");
 
             Assert.AreEqual(0, Bag.CountOf(PlayModeTestHelpers.PuddingItemId), "둘째 탭에 먹지 않았다");
             Assert.AreEqual(FirstDay, Cooking.FedDay, "먹은 날");
             AssertFed("자기 칸의 둘째 탭 뒤");
             AssertNotice(EatenText);
+        }
+
+        [UnityTest]
+        public IEnumerator UseOwnCell_ExpensiveDish_SecondActRightAfterFirst_IsNotTheConfirm()
+        {
+            // 동작 버튼 연타: 첫 누름 직후(막는 시간 안)의 둘째 누름은 "먹는다" 가 아니다. 기다림은 그대로라 막는 시간 뒤의 누름은 먹는다.
+            yield return LoadKitchen(true, BagWith(PlayModeTestHelpers.PuddingItemId, OneDish));
+            SelectItem(PlayModeTestHelpers.PuddingItemId);
+            Assert.IsTrue(EatAwayFromStove(), "전제: 첫 누름이 받아들여졌다");
+            Assert.IsTrue(EatAwayFromStove(), "전제: 연타의 둘째 누름도 받아들여졌다 (동작은 먹기)");
+
+            Assert.AreEqual(OneDish, Bag.CountOf(PlayModeTestHelpers.PuddingItemId), "연타의 둘째 누름이 비싼 요리를 먹었다");
+            AssertNotFed("연타의 둘째 누름 뒤");
+            AssertNotice(EatConfirmText);
+
+            yield return WaitPastEatGap();
+            Assert.IsTrue(EatAwayFromStove(), "막는 시간 뒤의 누름이 받아들여지지 않았다");
+            Assert.AreEqual(0, Bag.CountOf(PlayModeTestHelpers.PuddingItemId), "막는 시간 뒤의 둘째 누름에 먹지 않았다");
+            AssertFed("막는 시간 뒤의 둘째 누름 뒤");
         }
 
         [UnityTest]
@@ -364,6 +390,7 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(OneDish, Bag.CountOf(PlayModeTestHelpers.CatnipCookieItemId), "다른 요리의 첫 탭이 그 요리를 먹었다");
             AssertNotFed("다른 요리의 첫 탭 뒤");
 
+            yield return WaitPastEatGap();
             Assert.IsTrue(EatAwayFromStove(), "같은 요리의 둘째 탭이 받아들여지지 않았다");
 
             Assert.AreEqual(0, Bag.CountOf(PlayModeTestHelpers.CatnipCookieItemId), "같은 요리의 둘째 탭에 먹지 않았다");
@@ -380,6 +407,7 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(OneDish, Bag.CountOf(PlayModeTestHelpers.PuddingItemId), "전제: 첫 탭은 먹지 않았다");
 
             // 자기 칸의 탭이 건 확인을 창의 Eat 이 잇는다.
+            yield return WaitPastEatGap();
             yield return OpenKitchen();
             ClickEat(PuddingRow);
 
@@ -401,6 +429,7 @@ namespace CatGames.CatVillage.Tests
             yield return CloseKitchen();
 
             // 창의 Eat 이 건 확인을 자기 칸의 탭이 잇는다.
+            yield return WaitPastEatGap();
             Assert.IsTrue(EatAwayFromStove(), "창을 닫은 뒤의 탭이 받아들여지지 않았다");
 
             Assert.AreEqual(0, Bag.CountOf(PlayModeTestHelpers.PuddingItemId), "Eat 이 건 확인을 탭이 잇지 못했다");
@@ -464,6 +493,12 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(0, Bag.CountOf(PlayModeTestHelpers.FishSkewerItemId), "요리 창의 Eat 이 먹지 않았다");
             AssertFed("화덕 앞에서 연 창의 Eat 뒤");
             yield return CloseKitchen();
+        }
+
+        // 비싼 요리의 첫 누름 뒤 둘째 누름을 확인으로 받기까지의 실제 시간을 넘긴다 (연타는 확인이 아니다, M10d R1).
+        private IEnumerator WaitPastEatGap()
+        {
+            yield return PlayModeTestHelpers.WaitForRealSeconds(CookingData.EatConfirmMinGapSeconds + GapMarginSeconds);
         }
 
         // 자기 칸의 먹기 (탭 길의 TapSelf 의 후계): 둘레가 빈 칸에 서서 동작 버튼으로 먹는다. 동작 버튼이 먹기를 했으면 true.

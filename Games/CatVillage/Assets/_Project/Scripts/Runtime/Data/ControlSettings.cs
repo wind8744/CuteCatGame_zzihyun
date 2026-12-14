@@ -17,6 +17,7 @@ namespace CatGames.CatVillage.Data
         [SerializeField, Range(0f, 0.49f)] private float _cornerSlip = 0.35f;
         [SerializeField, Range(0f, 2f)] private float _lineAlign = 0.5f;
         [SerializeField, Range(0f, 30f)] private float _facingHysteresisDegrees = 10f;
+        [SerializeField, Range(0f, 20f)] private float _headingHysteresisDegrees = 6f;
         [SerializeField, Range(0f, 1f)] private float _targetStickCells = 0.3f;
         [SerializeField, Range(0f, 2f)] private float _playerClaimDelaySeconds = 0.3f;
         [SerializeField, Range(0f, 1f)] private float _reelSteerSeconds = 0.2f;
@@ -54,6 +55,11 @@ namespace CatGames.CatVillage.Data
 
         /// <summary>바라보는 방향(넷)을 바꾸기 전에 지금 방향의 사분면을 양쪽으로 넓히는 각 (도). 대각선에서 방향이 깜빡이지 않게 한다.</summary>
         public float FacingHysteresisDegrees => _facingHysteresisDegrees;
+
+        /// <summary>
+        /// 걷는 여덟 방향을 바꾸기 전에 지금 방향의 칸(±22.5°)을 양쪽으로 넓히는 각 (도). 두 방향의 경계에서 엄지가 떨려도 지그재그로 걷지 않게 한다.
+        /// </summary>
+        public float HeadingHysteresisDegrees => _headingHysteresisDegrees;
 
         /// <summary>동작 버튼이 이웃에서 고른 대상을, 가장 가까운 이웃보다 이 거리(칸)까지 멀어져도 붙든다. 같은 거리의 둘 사이에서 걸을 때 깜빡이지 않게 한다.</summary>
         public float TargetStickCells => _targetStickCells;

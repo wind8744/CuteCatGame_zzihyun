@@ -31,6 +31,9 @@ namespace CatGames.CatVillage.Editor
         private const int EatConfirmSellPrice = 100;
         private const float EatConfirmSeconds = 3f;
 
+        // 첫 누름 뒤 이 시간 안의 둘째 누름은 확인이 아니다 (동작 버튼 연타, M10d R1). 사람의 일부러 한 두 번째 누름보다 짧다.
+        private const float EatConfirmMinGapSeconds = 0.4f;
+
         // 요리의 파는 값은 재료 값의 합의 이 범위(%) 안이다. 아래쪽이 100 보다 커서 요리는 언제나 재료보다 비싸게 팔린다.
         private const int MinPricePercent = 130;
         private const int MaxPricePercent = 160;
@@ -187,6 +190,7 @@ namespace CatGames.CatVillage.Editor
             SetFloat(settings, "_fedSpeedMultiplier", FedSpeedMultiplier);
             SetInt(settings, "_eatConfirmSellPrice", EatConfirmSellPrice);
             SetFloat(settings, "_eatConfirmSeconds", EatConfirmSeconds);
+            SetFloat(settings, "_eatConfirmMinGapSeconds", EatConfirmMinGapSeconds);
         }
 
         private static ItemDefinition LoadItem(string itemId)

@@ -113,15 +113,14 @@ namespace CatGames.CatVillage.Tests
 
         /// <summary>
         /// 고양이를 stand 칸 가운데에 세우고 facing(위·아래·왼쪽·오른쪽) 을 보게 한다. 동기라 [정지] 에서도 된다.
-        /// 조종 한 프레임(Player.Steer)으로 방향만 바꾸고 다시 그 칸 가운데에 놓는다. 낚시 중이면 방향은 그대로다 (게임과 같다).
+        /// 걷지 않고 방향만 정한다 (Player.Face). 조종 걸음을 쓰지 않으므로 이번 프레임을 "걷는 중" 으로 만들지 않는다 (걷는 동안은 먹기를 제안하지 않는다).
+        /// Steer(0) 은 켜진 뒤의 "다시 대기" 를 푼다 (게임에서 스틱을 놓은 것과 같다). 낚시 중이면 방향은 그대로다 (게임과 같다).
         /// </summary>
         protected void StandFacing(Vector2Int stand, Vector2Int facing)
         {
             StandAt(stand);
             Player.Steer(Vector2.zero);
-            Player.Steer(facing);
-            Player.Steer(Vector2.zero);
-            StandAt(stand);
+            Player.Face(facing);
         }
 
         /// <summary>
@@ -356,6 +355,20 @@ namespace CatGames.CatVillage.Tests
             }
 
             _touchStickPoint = origin + direction * radiusPixels;
+        }
+
+        /// <summary>TouchStick 의 손가락을 떼지 않고 지금 자리에서 delta(화면 픽셀)만큼 옮긴다 (한 프레임).</summary>
+        protected IEnumerator MoveTouchStickBy(Vector2 delta)
+        {
+            _touchStickPoint += delta;
+            PlayModeTestHelpers.QueueTouch(ControlTouch, StickFingerId, TouchPhase.Moved, _touchStickPoint);
+            yield return null;
+        }
+
+        /// <summary>화면 조이스틱의 반지름이 화면의 몇 픽셀인가.</summary>
+        protected float StickRadiusPixels()
+        {
+            return PlayModeTestHelpers.FindLoadedAsset<ControlSettings>().StickRadius * HudScaleFactor();
         }
 
         /// <summary>TouchStick 의 손가락을 뗀다 (다음 프레임에 처리된다).</summary>

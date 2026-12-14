@@ -5,7 +5,7 @@ namespace CatGames.CatVillage.UI
     /// <summary>
     /// 루트 캔버스에 붙어 정해진 UI 요소들을 Safe Area(노치, 홈 막대를 뺀 곳) 안으로 옮긴다.
     /// 요소를 Safe Area 크기의 부모 아래로 옮긴 것과 같은 자리가 되게 앵커마다 앞뒤 여백을 더한다: 왼쪽에 붙은 것은 왼쪽 여백만큼,
-    /// 가운데에 붙은 것은 두 여백의 차의 반만큼 옮긴다. 화면 전체를 덮는 것(Blocker, 페이더)은 목록에 넣지 않는다 (빈 틈으로 탭이 새지 않게).
+    /// 가운데에 붙은 것은 두 여백의 차의 반만큼 옮긴다. 화면 전체를 덮는 것(Blocker, 페이더)과 조이스틱의 누르는 판은 목록에 넣지 않는다 (빈 틈으로 탭이 새지 않게, 가장자리에서도 조이스틱이 잡히게).
     /// 화면의 크기가 바뀔 때만 다시 맞춘다. 프레임마다 돌지 않는다.
     /// </summary>
     [RequireComponent(typeof(Canvas))]
@@ -20,6 +20,9 @@ namespace CatGames.CatVillage.UI
 
         /// <summary>마지막으로 맞춘 Safe Area (화면 픽셀).</summary>
         public Rect AppliedSafeArea { get; private set; }
+
+        /// <summary>마지막으로 맞춘 Safe Area 의 네 변 여백 (캔버스 단위): x 왼쪽, y 아래, z 오른쪽, w 위. 목록 밖의 요소(조이스틱의 그림)가 스스로 죌 때 쓴다.</summary>
+        public Vector4 AppliedInsets { get; private set; }
 
         private void Awake()
         {
@@ -70,6 +73,7 @@ namespace CatGames.CatVillage.UI
             float right = (Screen.width - safeArea.xMax) / scale;
             float bottom = safeArea.yMin / scale;
             float top = (Screen.height - safeArea.yMax) / scale;
+            AppliedInsets = new Vector4(left, bottom, right, top);
 
             for (int i = 0; i < _targets.Length; i++)
             {

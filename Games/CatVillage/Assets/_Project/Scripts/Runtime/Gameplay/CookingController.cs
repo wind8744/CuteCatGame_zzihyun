@@ -251,7 +251,8 @@ namespace CatGames.CatVillage.Gameplay
 
             // 비싼 요리는 한 번 더 묻는다. 먹어도 된다는 답이면 기다리던 것은 이 호출 안에서 지워진다.
             bool needsConfirm = dish.SellPrice >= _settings.EatConfirmSellPrice;
-            if (!_eatConfirm.Request(dish.Id, needsConfirm, Time.unscaledTime, _settings.EatConfirmSeconds))
+            if (!_eatConfirm.Request(
+                    dish.Id, needsConfirm, Time.unscaledTime, _settings.EatConfirmSeconds, _settings.EatConfirmMinGapSeconds))
             {
                 _bus.Publish(new EatConfirmNeeded());
                 return false;

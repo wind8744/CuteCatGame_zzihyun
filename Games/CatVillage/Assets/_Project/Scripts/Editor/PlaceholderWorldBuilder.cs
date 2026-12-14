@@ -43,8 +43,8 @@ namespace CatGames.CatVillage.Editor
         internal const string TapActionPath = "Gameplay/Tap";
 
         // 조종 걸음과 동작 버튼의 액션 (M10d). 화면 조이스틱·동작 버튼, 키보드, 게임패드가 같은 액션에 묶인다.
-        private const string MoveActionPath = "Gameplay/Move";
-        private const string ActActionPath = "Gameplay/Act";
+        internal const string MoveActionPath = "Gameplay/Move";
+        internal const string ActActionPath = "Gameplay/Act";
 
         // 하루의 수치 (Docs/CatVillage.md 의 가정). 빌더를 쓰는 동안은 에셋이 아니라 이 상수가 원본이다.
         // 빌더는 실행할 때마다 SO_DaySettings_Main 의 모든 필드를 이 값으로 다시 쓴다.

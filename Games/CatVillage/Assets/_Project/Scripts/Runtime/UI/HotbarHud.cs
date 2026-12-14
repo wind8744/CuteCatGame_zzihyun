@@ -44,6 +44,9 @@ namespace CatGames.CatVillage.UI
 
         [SerializeField] private ItemCatalog _catalog;
         [SerializeField] private InputActionReference _pressAction;
+        [Tooltip("Walking (Move) and the action button (Act). Starting either folds the open panel, so the keyboard and gamepad fold it too.")]
+        [SerializeField] private InputActionReference _moveAction;
+        [SerializeField] private InputActionReference _actAction;
         [SerializeField] private Button _toggleButton;
         [SerializeField] private RectTransform _panel;
         [SerializeField] private RectTransform _chevron;
@@ -84,6 +87,8 @@ namespace CatGames.CatVillage.UI
 
         // 핫바를 보는 누름 액션. 플레이어의 액션과 같은 바인딩의 사본이라 서로의 켜고 끄기에 끼어들지 않는다.
         private InputAction _press;
+        private InputAction _move;
+        private InputAction _act;
         private ButtonControl[] _insidePresses;
 
         /// <summary>핫바의 칸 수.</summary>
@@ -121,6 +126,8 @@ namespace CatGames.CatVillage.UI
             _bus = Services.Get<EventBus>();
             _toggleRect = (RectTransform)_toggleButton.transform;
             _press = _pressAction.action.Clone();
+            _move = _moveAction.action.Clone();
+            _act = _actAction.action.Clone();
             _insidePresses = new ButtonControl[MaxInsidePresses];
 
             int slotCount = _slotButtons.Length;
@@ -151,6 +158,10 @@ namespace CatGames.CatVillage.UI
             _toggleButton.onClick.AddListener(OnToggleClicked);
             _press.performed += OnPressPerformed;
             _press.Enable();
+            _move.started += OnControlStarted;
+            _move.Enable();
+            _act.started += OnControlStarted;
+            _act.Enable();
             _bus.Subscribe<HotbarSlotChanged>(OnHotbarSlotChanged);
             _bus.Subscribe<HotbarSelectionChanged>(OnHotbarSelectionChanged);
             _bus.Subscribe<ItemAdded>(OnItemAdded);
@@ -166,6 +177,10 @@ namespace CatGames.CatVillage.UI
             _toggleButton.onClick.RemoveListener(OnToggleClicked);
             _press.performed -= OnPressPerformed;
             _press.Disable();
+            _move.started -= OnControlStarted;
+            _move.Disable();
+            _act.started -= OnControlStarted;
+            _act.Disable();
             _bus.Unsubscribe<HotbarSlotChanged>(OnHotbarSlotChanged);
             _bus.Unsubscribe<HotbarSelectionChanged>(OnHotbarSelectionChanged);
             _bus.Unsubscribe<ItemAdded>(OnItemAdded);
@@ -202,6 +217,8 @@ namespace CatGames.CatVillage.UI
         private void OnDestroy()
         {
             _press?.Dispose();
+            _move?.Dispose();
+            _act?.Dispose();
         }
 
         /// <summary>칸의 판을 펼친다. 손가락으로는 Toggle 을 누른 것과 같다.</summary>
@@ -339,6 +356,16 @@ namespace CatGames.CatVillage.UI
             }
 
             SetExpanded(false);
+        }
+
+        // 걷기(Move)나 동작(Act)이 시작됐다: 키보드·게임패드도 화면 조이스틱·동작 버튼처럼 펼친 판을 접는다.
+        // 다른 손가락이 아직 칸을 누르고 있으면 접지 않는다 (화면 조이스틱을 민 엄지와 칸을 고르는 엄지가 함께일 때).
+        private void OnControlStarted(InputAction.CallbackContext context)
+        {
+            if (IsExpanded && !IsHoldingInside())
+            {
+                SetExpanded(false);
+            }
         }
 
         private void RememberInsidePress(ButtonControl button)

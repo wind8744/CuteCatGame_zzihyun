@@ -67,6 +67,52 @@ namespace CatGames.CatVillage.Editor.Tests
         }
 
         [Test]
+        public void KindOf_Companion_OnlyFrontOrOwnNotNeighbor()
+        {
+            // M10d R1: 함께 다니는 것은 늘 곁에 있어 이웃 물러서기로 고르면 이웃을 독차지한다. 마주 보거나 발밑일 때만 애완동물이다.
+            ActionFacts companion = ActionFacts.Pet | ActionFacts.Companion;
+            Assert.AreEqual(ActionKind.Pet, ActionPicker.KindOf(Cell(ActionSlot.Front, companion)));
+            Assert.AreEqual(ActionKind.Pet, ActionPicker.KindOf(Cell(ActionSlot.Own, companion)));
+            Assert.AreEqual(ActionKind.None, ActionPicker.KindOf(Cell(ActionSlot.Neighbor, companion)));
+            Assert.AreEqual(ActionKind.Forage, ActionPicker.KindOf(Cell(ActionSlot.Neighbor, companion | ActionFacts.Forage)), "동반이 선 이웃의 채집물은 그대로 고른다");
+
+            // 야생·집의 친구(동반 아님)는 이웃에서도 고른다.
+            Assert.AreEqual(ActionKind.Pet, ActionPicker.KindOf(Cell(ActionSlot.Neighbor, ActionFacts.Pet)));
+        }
+
+        [Test]
+        public void Pick_CompanionBesideWithDishOrNothing_EatsOrNothing()
+        {
+            // 동반이 이웃에 있어도 요리를 들면 먹기, 빈손이면 할 일 없음 (전에는 이웃의 동반이 늘 이겼다).
+            ActionCell[] cells =
+            {
+                Empty(ActionSlot.Front), Empty(ActionSlot.Own),
+                Cell(ActionSlot.Neighbor, ActionFacts.Pet | ActionFacts.Companion, cell: Stand + Vector2Int.down, distanceSqr: 1f),
+            };
+            Assert.AreEqual(ActionKind.Eat, ActionPicker.Pick(cells, cells.Length, false, false, true, ActionOffer.None, Stick).Kind);
+            Assert.IsFalse(ActionPicker.Pick(cells, cells.Length, false, false, false, ActionOffer.None, Stick).HasAction);
+
+            // 마주 보면 애완동물이다.
+            cells[0] = Cell(ActionSlot.Front, ActionFacts.Pet | ActionFacts.Companion);
+            Assert.AreEqual(ActionKind.Pet, ActionPicker.Pick(cells, cells.Length, false, false, true, ActionOffer.None, Stick).Kind);
+        }
+
+        [Test]
+        public void KindOf_ShippingBin_OnlyWhenFacingIt()
+        {
+            // M10d R1: 출하는 가방의 수확물을 확인 없이 내보낸다. 상자를 마주 볼 때(앞 칸)만이다.
+            ActionFacts bin = ActionFacts.Interactable;
+            Assert.AreEqual(ActionKind.Ship, ActionPicker.KindOf(Cell(ActionSlot.Front, bin, targetKind: ActionKind.Ship)));
+            Assert.AreEqual(ActionKind.None, ActionPicker.KindOf(Cell(ActionSlot.Neighbor, bin, targetKind: ActionKind.Ship)));
+            Assert.AreEqual(ActionKind.None, ActionPicker.KindOf(Cell(ActionSlot.Own, bin, targetKind: ActionKind.Ship)));
+
+            // 대각선에서만 닿는 자리여도 앞 칸이 아니면 출하가 아니다.
+            ActionCell cornered = Cell(
+                ActionSlot.Neighbor, bin, targetKind: ActionKind.Ship, cell: Stand + new Vector2Int(1, 1), facingDot: 1, onlyDiagonal: true);
+            Assert.IsFalse(Pick(Empty(ActionSlot.Front), cornered).HasAction);
+        }
+
+        [Test]
         public void KindOf_FarmFactWithoutAction_FallsThrough()
         {
             Assert.AreEqual(ActionKind.Cast, ActionPicker.KindOf(Cell(ActionSlot.Front, ActionFacts.Farm | ActionFacts.Cast, FarmAction.None)));

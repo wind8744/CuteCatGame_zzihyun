@@ -1625,6 +1625,8 @@ namespace CatGames.CatVillage.Editor
 
             SetObject(hud, "_catalog", catalog);
             SetObject(hud, "_pressAction", PlaceholderWorldBuilder.LoadActionReference(PlaceholderWorldBuilder.TapActionPath));
+            SetObject(hud, "_moveAction", PlaceholderWorldBuilder.LoadActionReference(PlaceholderWorldBuilder.MoveActionPath));
+            SetObject(hud, "_actAction", PlaceholderWorldBuilder.LoadActionReference(PlaceholderWorldBuilder.ActActionPath));
             SetObject(hud, "_toggleButton", toggle);
             SetObject(hud, "_panel", panelRect);
             SetObject(hud, "_chevron", chevron.rectTransform);
@@ -1686,6 +1688,12 @@ namespace CatGames.CatVillage.Editor
             for (int i = 0; i < parent.childCount; i++)
             {
                 var child = (RectTransform)parent.GetChild(i);
+                if (child.name == StickZoneName)
+                {
+                    // 조이스틱의 누르는 판은 화면 끝까지다 (노치 폰의 왼쪽·아래 가장자리에서도 잡힌다). 원판 그림만 FloatingStick 이 Safe Area 안으로 죈다 (M10d R1).
+                    continue;
+                }
+
                 if (child.anchorMin == Vector2.zero && child.anchorMax == Vector2.one)
                 {
                     CollectSafeAreaTargets(child, targets);

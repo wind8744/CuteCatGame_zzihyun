@@ -13,6 +13,8 @@ namespace CatGames.CatVillage.Data
         [SerializeField, Min(0)] private int _eatConfirmSellPrice = 100;
         [Tooltip("Real seconds the second tap is waited for.")]
         [SerializeField, Min(0f)] private float _eatConfirmSeconds = 3f;
+        [Tooltip("Real seconds after the first tap during which a second tap is not taken as the confirmation (a double tap is not a yes).")]
+        [SerializeField, Min(0f)] private float _eatConfirmMinGapSeconds = 0.4f;
 
         public int RecipeCount => _recipes.Length;
 
@@ -24,6 +26,9 @@ namespace CatGames.CatVillage.Data
 
         /// <summary>먹기의 확인이 살아 있는 실제 시간 (초).</summary>
         public float EatConfirmSeconds => _eatConfirmSeconds;
+
+        /// <summary>첫 요청 뒤 이 실제 시간(초) 안의 다시 누름은 확인으로 받지 않는다. 버튼 연타의 둘째 누름이 "먹는다"가 되지 않게 한다.</summary>
+        public float EatConfirmMinGapSeconds => _eatConfirmMinGapSeconds;
 
         /// <summary>index 번째 레시피. 범위 밖이면 ArgumentOutOfRangeException. 비어 있는 자리면 null.</summary>
         public RecipeDefinition GetRecipe(int index)

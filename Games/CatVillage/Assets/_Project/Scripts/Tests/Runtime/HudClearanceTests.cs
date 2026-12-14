@@ -6,6 +6,7 @@ using UnityEngine.TestTools;
 using UnityEngine.UI;
 using CatGames.CatVillage.Data;
 using CatGames.CatVillage.Gameplay;
+using CatGames.CatVillage.UI;
 using NUnit.Framework;
 
 namespace CatGames.CatVillage.Tests
@@ -16,6 +17,7 @@ namespace CatGames.CatVillage.Tests
     ///   조이스틱 구역은 그림이 없는 판이라 세지 않는다 (월드는 누름을 받지 않는다, M10d S5).
     /// - 조작 뭉치(동작 · 든 것 · 지도): 크기(72 / 48 pt, 누르는 영역 88 pt), 사이(12 pt), 누르는 영역끼리 겹치지 않음, Safe Area 안, 아래 한 줄의 순서.
     /// - 펼친 핫바의 판, 대사 창, 안내가 뭉치와 겹치지 않는다.
+    /// - 조이스틱의 누르는 판은 화면 끝까지라 노치 쪽 구석에서도 잡히고, 원판 그림의 중심은 Safe Area 안이다 (M10d R1).
     /// </summary>
     public sealed class HudClearanceTests : SceneTestBase
     {
@@ -36,6 +38,12 @@ namespace CatGames.CatVillage.Tests
         private const float SmallButtonPoints = 48f;
         private const float GapPoints = 12f;
         private const float PointTolerance = 0.6f;
+
+        // 조이스틱 구석 누름: 손가락 id, 화면 끝에서 가장 가까운 자리 (픽셀), 원판 중심을 볼 때의 오차 (픽셀), 원판 그림의 이름.
+        private const int CornerFinger = 7;
+        private const float CornerMinPixels = 4f;
+        private const float PixelTolerance = 1f;
+        private const string StickBaseName = "Base";
 
         // 넓힌 집 (FurnitureLayoutTests 와 같다).
         private const int ExpandedLevel = 1;
@@ -98,6 +106,44 @@ namespace CatGames.CatVillage.Tests
 
             Assert.Greater(checkedCells, 0, "본 칸이 없다");
             Assert.IsEmpty(failures, Label(phone) + ": HUD 밑이거나 화면 밖인 칸 " + failures.Count + ": " + string.Join(", ", failures));
+        }
+
+        [UnityTest]
+        public IEnumerator StickZone_PressedInNotchCorner_GrabsAndDrawsBaseInsideSafeArea(
+            [ValueSource(nameof(PhoneSizes))] Vector3Int phone)
+        {
+            // M10d R1: 조이스틱의 누르는 판은 화면 끝까지다. 노치·홈 막대 쪽 왼쪽 아래 구석(Safe Area 밖)에 대도 잡히고, 원판 그림의 중심은 Safe Area 안이다.
+            yield return LoadGameFrozen();
+            PhoneView view = PhoneView.Begin(phone.x, phone.y);
+            FloatingStick stick = Object.FindAnyObjectByType<FloatingStick>();
+            Assert.IsNotNull(stick, "조이스틱이 없다");
+            Vector2 corner = Vector2.zero;
+            try
+            {
+                yield return view.Settle(phone.z != 0);
+                Rect safe = view.SafeArea;
+                corner = new Vector2(Mathf.Max(CornerMinPixels, safe.xMin * 0.5f), Mathf.Max(CornerMinPixels, safe.yMin * 0.5f));
+                PlayModeTestHelpers.QueueTouch(ControlTouch, CornerFinger, UnityEngine.InputSystem.TouchPhase.Began, corner);
+                yield return null;
+                yield return null;
+                string where = Label(phone);
+                Assert.IsTrue(stick.IsHeld, where + ": 구석 " + corner + " 의 누름을 조이스틱이 잡지 않았다");
+                Assert.AreEqual(Vector2.zero, stick.Value, where + ": 막 댄 손가락의 값은 0 이다");
+
+                var picture = (RectTransform)Hud().Find(StickZoneName + "/" + StickBaseName);
+                Assert.IsNotNull(picture, "조이스틱 원판 그림이 없다");
+                Vector2 center = view.RectOf(picture).center;
+                Assert.GreaterOrEqual(center.x, safe.xMin - PixelTolerance, where + ": 원판 중심이 Safe Area 왼쪽 밖이다 " + center + " / " + safe);
+                Assert.GreaterOrEqual(center.y, safe.yMin - PixelTolerance, where + ": 원판 중심이 Safe Area 아래 밖이다 " + center + " / " + safe);
+            }
+            finally
+            {
+                PlayModeTestHelpers.QueueTouch(ControlTouch, CornerFinger, UnityEngine.InputSystem.TouchPhase.Ended, corner);
+                view.End();
+            }
+
+            yield return null;
+            Assert.IsFalse(stick.IsHeld, "손가락을 뗐는데 쥐고 있다");
         }
 
         [UnityTest]

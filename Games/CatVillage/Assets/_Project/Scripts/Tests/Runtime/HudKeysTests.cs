@@ -127,6 +127,35 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
+        public IEnumerator NumberKeys_PressedWhileAnotherHeld_EachKeyPicksItsSlot()
+        {
+            // 숫자 키는 키마다 판정한다 (M10d R1): 1 을 누른 채 3 을 누르면 셋째 칸, 그대로 2 를 더 누르면 둘째 칸.
+            yield return LoadWithBag();
+            HoldKeys(Key.Digit1);
+            yield return null;
+            yield return null;
+            Assert.AreEqual(0, Bag.SelectedIndex, "1 로 첫 칸을 들지 않았다");
+
+            HoldKeys(Key.Digit1, Key.Digit3);
+            yield return null;
+            yield return null;
+            Assert.AreEqual(2, Bag.SelectedIndex, "1 을 누른 채 누른 3 이 셋째 칸을 들지 않았다");
+
+            HoldKeys(Key.Digit1, Key.Digit3, Key.Digit2);
+            yield return null;
+            yield return null;
+            Assert.AreEqual(1, Bag.SelectedIndex, "두 키를 누른 채 누른 2 가 둘째 칸을 들지 않았다");
+
+            // 키를 떼는 것은 고르기가 아니다.
+            HoldKeys(Key.Digit3);
+            yield return null;
+            yield return null;
+            Assert.AreEqual(1, Bag.SelectedIndex, "키를 뗀 것이 칸을 바꿨다");
+            HoldKeys();
+            yield return null;
+        }
+
+        [UnityTest]
         public IEnumerator MapAndSettingsKeys_WithoutWindow_OpenThemAndEscapeCloses()
         {
             yield return LoadGame();
