@@ -20,6 +20,7 @@ namespace CatGames.CatVillage.UI
     /// 누르는 판(이 구역)은 화면 끝까지라 노치·홈 막대 쪽 가장자리에서도 잡힌다. 원판 그림의 중심만 Safe Area 안으로 죈다 (값은 손가락이 댄 자리 기준).
     /// 가상 스틱에는 장치의 데드존이 늘 걸리므로 그 역을 씌워 쓴다 (실효 데드존 = ControlSettings.StickDeadZone 하나).
     /// 앱이 포커스를 잃거나 멈추면 쥔 손가락을 놓는다 (떼는 이벤트가 오지 않아 다음 손가락을 무시하지 않게).
+    /// 조작 손을 바꾸면(HandednessChanged) 쥔 손가락과 잠금 때문에 놓아 둔 손가락을 놓는다: 구역이 반대쪽으로 옮겨 가 기억한 자리가 맞지 않는다 (M10d R5).
     /// 원판이 고양이를 덮으면 원판을 더 흐리게 한다 (M10d R3, ControlSettings.StickCoverAlpha). 손잡이는 엄지 밑이라 그대로다.
     /// </summary>
     public sealed class FloatingStick : OnScreenControl, IPointerDownHandler, IInitializePotentialDragHandler, IDragHandler, IPointerUpHandler
@@ -89,11 +90,13 @@ namespace CatGames.CatVillage.UI
         {
             base.OnEnable();
             _bus.Subscribe<ControlsLockChanged>(OnControlsLockChanged);
+            _bus.Subscribe<HandednessChanged>(OnHandednessChanged);
         }
 
         protected override void OnDisable()
         {
             _bus.Unsubscribe<ControlsLockChanged>(OnControlsLockChanged);
+            _bus.Unsubscribe<HandednessChanged>(OnHandednessChanged);
             // 쥔 손가락을 놓은 것으로 친다. 스틱 값은 기반 클래스가 기본값(0)으로 돌린다.
             _pointerId = NoPointer;
             _suspendedPointerId = NoPointer;
@@ -232,6 +235,13 @@ namespace CatGames.CatVillage.UI
                 _suspendedPointerId = NoPointer;
                 Grab(pointerId, _suspendedLocal);
             }
+        }
+
+        // 구역이 화면 반대쪽으로 옮겨 간다 (HudMirror). 기억한 자리(_suspendedLocal, 중심)는 옛 구역의 것이라 버린다.
+        // 설정 창이 닫힌 뒤 그 손가락은 떼었다 다시 대야 잡힌다 (엉뚱한 자리의 중심에서 다시 잡혀 걷지 않게).
+        private void OnHandednessChanged(HandednessChanged changed)
+        {
+            ReleaseHeld();
         }
 
         // 손가락 하나를 그 자리(구역의 로컬)에서 잡는다: 그 자리가 중심이고 값은 0 이다.

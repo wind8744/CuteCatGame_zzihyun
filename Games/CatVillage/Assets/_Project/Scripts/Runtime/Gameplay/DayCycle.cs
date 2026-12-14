@@ -75,9 +75,8 @@ namespace CatGames.CatVillage.Gameplay
             _wallClock = Services.Get<WallClock>();
             _clock = new GameClock(_settings.WakeMinute, _settings.BedtimeMinute, _settings.SecondsPerGameMinute);
 
-            // 이 씬에서 첫 저장이 일어나기 전의 값이다 (= 파일의 저장 시각). 새 게임이면 0 이라 "본 적 없음"이 된다.
             _away = new AwayTracker(_settings.AwayDaySeconds, _settings.MaxAwayDays);
-            _away.Restart(_saves.SavedAtUnix);
+            BeginAway();
 
             // 등록하는 이 호출 안에서 RestoreState 가 불린다. 그 전에 시계가 만들어져 있어야 한다.
             _saves.Register(this);
@@ -224,6 +223,30 @@ namespace CatGames.CatVillage.Gameplay
             {
                 CatLog.Warn("[DayCycle] ClockClamped: 저장된 시각이 범위를 벗어나 잘라 넣었다", this);
             }
+        }
+
+        // 틈을 어디서부터 셀지 정한다. 깨어날 때 한 번 부른다.
+        // 같은 실행에서 Title 을 다녀왔으면(타이틀로 → 이어하기) 떠날 때 남긴 것을 잇는다: 마지막으로 본 시각과 아직 넘기지 않은 날.
+        // 저장 시각에서 다시 세면 창을 연 채 쌓인 날을 잃고, 떠날 때 쓰기가 실패했으면 낡은 저장 시각 탓에 플레이한 시간까지 틈으로 센다 (M10d R5).
+        // Title 에 머문 시간은 틈이다 (앱을 껐다 켠 뒤 Title 에 머문 시간과 같다).
+        private void BeginAway()
+        {
+            bool hasHandoff = Services.TryGet(out AwayHandoff handoff);
+            if (hasHandoff)
+            {
+                // 한 번 읽고 내린다. 맞지 않는 것(다른 SaveSystem 의 것)도 여기서 버려진다.
+                Services.Unregister<AwayHandoff>();
+            }
+
+            // 저장이 없는 판(새 게임)은 이을 것이 없다. TitleScreen 이 저장을 비울 때 함께 내리지만 여기서도 받지 않는다.
+            if (hasHandoff && handoff.IsFor(_saves) && _saves.HasSave)
+            {
+                _away.Resume(handoff.LastSeenUnix, handoff.PendingDays);
+                return;
+            }
+
+            // 이 씬에서 첫 저장이 일어나기 전의 값이다 (= 파일의 저장 시각). 새 게임이면 0 이라 "본 적 없음"이 된다.
+            _away.Restart(_saves.SavedAtUnix);
         }
 
         private void OnSleepRequested(SleepRequested message)
@@ -453,11 +476,26 @@ namespace CatGames.CatVillage.Gameplay
         // 저장 -> 어두워짐 -> Title (M10d R4). 저장이 먼저다: 씬이 내려가면 주인들이 등록을 풀어 담을 것이 없다.
         // 파일 쓰기가 실패해도(Save 가 false) 간다. 담은 섹션은 SaveSystem 의 메모리에 남아 같은 실행의 이어하기가 그것을 읽는다.
         // 같은 내용을 2 초 안에 다시 쓰지 않는 것도 false 지만 그때는 파일이 이미 같다.
+        // 떠나기 직전에 틈을 세던 것(마지막으로 본 시각, 창을 연 채 쌓인 날)을 앱 수명으로 올린다 (AwayHandoff, M10d R5).
+        // 다시 연 Game 의 DayCycle 이 이어받아, 쌓인 날은 창을 Close 로 닫았을 때처럼 그동안 화면과 함께 넘어간다.
         private async Awaitable LeaveToTitleAsync(CancellationToken token)
         {
             _saves.Save();
             await _fader.FadeAsync(1f, _settings.SleepFadeSeconds, token);
-            await _sceneFlow.LoadAsync(SceneNames.Title);
+
+            // 어두워진 뒤에 담는다 (그 사이에 본 틈도 실린다). 이 뒤에 이 씬이 더 보는 틈은 버려져도 된다: 다시 연 Game 이 여기 담은 시각부터 다시 센다.
+            Services.Unregister<AwayHandoff>();
+            Services.Register(new AwayHandoff(_saves, _away.LastSeenUnix, _away.PendingDays));
+            try
+            {
+                await _sceneFlow.LoadAsync(SceneNames.Title);
+            }
+            catch (Exception)
+            {
+                // 떠나지 못했다. 이 씬이 계속 세므로 남긴 것을 거둔다 (RunFlow 가 기록하고 잠금을 푼다).
+                Services.Unregister<AwayHandoff>();
+                throw;
+            }
         }
 
         // await 가 없는 동기 구간이다. 상태가 반쯤 바뀐 채로 저장될 틈이 없다.

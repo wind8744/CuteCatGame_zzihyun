@@ -212,6 +212,65 @@ namespace CatGames.CatVillage.Editor.Tests
             Assert.AreEqual(0, tracker.PendingDays, "1초씩의 틈은 하루가 되지 않는다");
         }
 
+        [Test]
+        public void Resume_FromAnotherTracker_KeepsPendingDaysAndCountsOnFromItsLastSeen()
+        {
+            // M10d R5: Game 을 떠났다 돌아온 새 추적기가 앞의 것이 보던 시각과 쌓아 둔 날을 이어받는다.
+            AwayTracker before = CreateTrackerWithTwoPendingDays();
+            AwayTracker after = CreateTracker();
+
+            after.Resume(before.LastSeenUnix, before.PendingDays);
+
+            Assert.AreEqual(TwoDayGapNow(), after.LastSeenUnix, "마지막으로 본 시각을 이어받지 않았다");
+            Assert.AreEqual(2, after.PendingDays, "쌓아 둔 날을 이어받지 않았다");
+
+            // 그 뒤의 틈은 이어받은 시각부터 센다: 하루에 못 미치면 그대로, 하루면 하나 더.
+            after.Observe(TwoDayGapNow() + SecondsPerDay - 1L);
+            Assert.AreEqual(2, after.PendingDays, "하루에 못 미친 틈이 날로 세어졌다");
+            after.Observe(TwoDayGapNow() + 2L * SecondsPerDay - 1L);
+            Assert.AreEqual(MaxDays, after.PendingDays, "이어받은 뒤의 하루가 더해지지 않았다");
+        }
+
+        [TestCase(-1, 0)]
+        [TestCase(0, 0)]
+        [TestCase(MaxDays, MaxDays)]
+        [TestCase(MaxDays + 1, MaxDays)]
+        [TestCase(int.MaxValue, MaxDays)]
+        public void Resume_PendingDaysOutOfRange_AreClamped(int pendingDays, int expectedDays)
+        {
+            AwayTracker tracker = CreateTracker();
+
+            tracker.Resume(SavedAt, pendingDays);
+
+            Assert.AreEqual(expectedDays, tracker.PendingDays);
+            Assert.AreEqual(expectedDays, tracker.TakePending(), "가져간 날 수가 다르다");
+        }
+
+        [Test]
+        public void Resume_NeverSeen_KeepsDaysAndOnlyRemembersNow()
+        {
+            // 본 적 없는 시각(0)을 이어받으면 첫 관찰은 틈을 세지 않는다. 이어받은 날은 남는다.
+            AwayTracker tracker = CreateTracker();
+
+            tracker.Resume(-5L, 1);
+            tracker.Observe(RealisticNow);
+
+            Assert.AreEqual(1, tracker.PendingDays);
+            Assert.AreEqual(RealisticNow, tracker.LastSeenUnix);
+        }
+
+        [Test]
+        public void Restart_AfterResume_DropsPendingDays()
+        {
+            AwayTracker tracker = CreateTracker();
+            tracker.Resume(SavedAt, 2);
+
+            tracker.Restart(0L);
+
+            Assert.AreEqual(0, tracker.PendingDays, "새로 시작했는데 이어받은 날이 남았다");
+            Assert.AreEqual(0L, tracker.LastSeenUnix, "새 게임은 본 적 없음이다");
+        }
+
         private static AwayTracker CreateTracker()
         {
             return new AwayTracker(SecondsPerDay, MaxDays);

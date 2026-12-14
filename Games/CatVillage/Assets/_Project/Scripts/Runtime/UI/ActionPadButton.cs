@@ -15,6 +15,7 @@ namespace CatGames.CatVillage.UI
     /// 그림은 지금 누르면 할 일(ActionOfferChanged)의 아이콘이다 (M10d S2). 할 일이 없으면 숨지 않고 흐린 발바닥이다 (엄지의 기준점).
     /// 게임플레이를 모른다: 버스의 값만 듣고, 켜질 때 지금 값을 묻는다 (ActionOfferRequested).
     /// 조작이 잠긴 동안(ControlsLockChanged, 창·대사·지도) 숨고 누름을 받지 않는다 (설계 2.7). 누르고 있던 손가락은 놓은 것으로 친다.
+    /// 앱이 포커스를 잃거나 멈추면 누르던 손가락을 놓는다 (떼는 이벤트가 오지 않아 버튼이 눌린 채 굳지 않게, M10d R5. FloatingStick 과 같다).
     /// 눌린 동안 그림 테두리 밖에 고리가 켜진다 (엄지에 가려도 가장자리로 보인다, M10d R2). 할 일이 없으면 원판이 불투명한 베이지 원판(옅은 테)으로 바뀐다 (M10d R3: 비치는 원판은 배경 선이 비쳐 얼룩졌다).
     /// </summary>
     public sealed class ActionPadButton : OnScreenControl, IPointerDownHandler, IPointerUpHandler
@@ -87,6 +88,23 @@ namespace CatGames.CatVillage.UI
             base.OnDisable();
         }
 
+        // 앱을 떠나는 동안 뗀 손가락의 떼는 이벤트는 오지 않는다. 누르던 손가락을 놓아 Act 가 눌린 채 남지 않고 다음 손가락을 받게 한다.
+        private void OnApplicationFocus(bool hasFocus)
+        {
+            if (!hasFocus)
+            {
+                ReleaseHeld();
+            }
+        }
+
+        private void OnApplicationPause(bool isPaused)
+        {
+            if (isPaused)
+            {
+                ReleaseHeld();
+            }
+        }
+
         /// <summary>누름을 쓴다. 이미 다른 손가락이 누르고 있으면 무시한다.</summary>
         public void OnPointerDown(PointerEventData eventData)
         {
@@ -105,6 +123,21 @@ namespace CatGames.CatVillage.UI
         public void OnPointerUp(PointerEventData eventData)
         {
             if (eventData.pointerId != _pointerId)
+            {
+                return;
+            }
+
+            ReleaseHeld();
+        }
+
+        /// <summary>
+        /// 누르던 손가락을 놓은 것으로 친다: 값 0 을 쓰고 그림 크기와 고리를 되돌린다. 다음에 닿는 손가락이 새로 누른다.
+        /// 앱이 포커스를 잃거나 멈출 때 부른다 (그동안 뗀 손가락의 떼는 이벤트가 오지 않을 수 있다). 시험도 이것을 직접 부른다.
+        /// </summary>
+        public void ReleaseHeld()
+        {
+            // 누른 손가락이 없으면 아무것도 쓰지 않는다 (포커스가 오갈 때마다 가상 게임패드에 쓸 까닭이 없다).
+            if (!IsPressed)
             {
                 return;
             }
@@ -129,12 +162,9 @@ namespace CatGames.CatVillage.UI
                 _group.blocksRaycasts = !changed.IsLocked;
             }
 
-            if (changed.IsLocked && IsPressed)
+            if (changed.IsLocked)
             {
-                _pointerId = NoPointer;
-                _picture.localScale = Vector3.one;
-                ShowRing(false);
-                SendValueToControl(0f);
+                ReleaseHeld();
             }
         }
 

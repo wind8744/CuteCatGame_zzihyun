@@ -457,6 +457,13 @@ namespace CatGames.CatVillage.Editor
         private const float SettingsTitleRowGap = 40f;
         private const float SettingsTitleButtonY = SettingsHandRowY - SettingsLanguageButtonHeight - SettingsTitleRowGap;
 
+        // 타이틀로 확인 창 (M10d R5): 창의 아랫변이 타이틀로 버튼의 누르는 영역(MinHitSize) 윗변보다 TitleConfirmClearance 위다.
+        // 그래서 창의 예·아니오가 타이틀로를 누른 손가락 밑에 놓이지 않는다. 좌표는 화면 가운데가 원점이다 (다른 확인 창은 0).
+        private const float ConfirmWindowHeight = 440f;
+        private const float TitleConfirmClearance = 16f;
+        private const float TitleConfirmCenterY =
+            WindowCenterY + SettingsTitleButtonY + SettingsTitleRowExtra * 0.5f + MinHitSize * 0.5f + TitleConfirmClearance + ConfirmWindowHeight * 0.5f;
+
         // 일꾼 창. 가게 창과 같은 아랫변과 높이(ShopWindowHeight)고 폭만 넓다. 머리줄의 y 는 ShopHeaderY, 줄의 y 는 ShopFirstRowY 에서 ShopRowPitch 씩이다.
         // 창 안의 좌표는 창의 가운데가 원점이다 (반폭 770): 머리줄에 왼쪽부터 제목(-750..-450), 맡길 수 있는 호감도(-430..-140), 상자의 수(-115..155), Take(175..355), Close(530..750).
         // 줄(-750..750) 안의 좌표는 줄의 가운데가 원점이다: 일의 이름(-745..-535), 동전(-523..-467), 일당(-460..-360), 주민의 버튼 셋(-345..-115, -95..135, 155..385), 상태(465..695).
@@ -906,7 +913,10 @@ namespace CatGames.CatVillage.Editor
             ModalPanel sleepConfirm = CreateConfirmPanel(hud.transform, "UI_SleepConfirm", TextKeys.SleepConfirm);
 
             // 설정 창의 타이틀로 확인 (M10d R4). 설정 창보다 뒤의 자식이라 그 위에 뜨고, 그 Blocker 가 설정 창의 버튼을 가린다.
-            ModalPanel titleConfirm = CreateConfirmPanel(hud.transform, SettingsTitleConfirmName, TextKeys.SettingsToTitleConfirm);
+            // 창을 타이틀로 버튼의 누르는 영역 위로 올리고 막 뜬 동안 누름을 막는다 (M10d R5): 타이틀로를 두 번 누른 둘째 누름이 예·아니오가 되지 않는다.
+            ModalPanel titleConfirm = CreateConfirmPanel(
+                hud.transform, SettingsTitleConfirmName, TextKeys.SettingsToTitleConfirm, TitleConfirmCenterY);
+            AddWindowTapGuard(titleConfirm.gameObject, gameSettings);
             SetObject(settingsPanel, "_titleConfirm", titleConfirm);
 
             ModalPanel daySummary = CreateSummaryPanel(hud.transform, "UI_DaySummary");
@@ -922,7 +932,7 @@ namespace CatGames.CatVillage.Editor
                 CloseOnlyWindow(furniture),
                 CloseOnlyWindow(almanacPanel),
                 CloseOnlyWindow(festivalPanel),
-                SettingsWindow(settingsPanel),
+                CloseOnlyWindow(settingsPanel),
                 CloseOnlyWindow(mapPanel),
             };
             Button dialogueClose = FindButton(dialogue.transform, PrimaryButtonName);
@@ -2914,7 +2924,8 @@ namespace CatGames.CatVillage.Editor
         }
 
         // 예/아니오를 묻는 패널. 떠 있는 동안 Blocker 가 뒤의 월드 탭을 막는다. 씬에는 꺼진 채로 저장한다.
-        private static ModalPanel CreateConfirmPanel(Transform parent, string name, string bodyKey)
+        // centerY 는 창의 가운데 (화면 가운데가 0). 밑에 깔린 창의 버튼을 피해야 하는 확인 창만 준다.
+        private static ModalPanel CreateConfirmPanel(Transform parent, string name, string bodyKey, float centerY = 0f)
         {
             var panelObject = new GameObject(name, typeof(RectTransform));
             panelObject.transform.SetParent(parent, false);
@@ -2926,7 +2937,7 @@ namespace CatGames.CatVillage.Editor
             blocker.raycastTarget = true;
 
             Image window = CreateImage(panelObject.transform, "Window", Color.white);
-            Place(window.rectTransform, Vector2.zero, new Vector2(900f, 440f));
+            Place(window.rectTransform, new Vector2(0f, centerY), new Vector2(900f, ConfirmWindowHeight));
             StyleWindow(window);
 
             TextMeshProUGUI body = CreateLocalizedText(window.transform, "Body", bodyKey, 56f, UiStyle.Current.Text,

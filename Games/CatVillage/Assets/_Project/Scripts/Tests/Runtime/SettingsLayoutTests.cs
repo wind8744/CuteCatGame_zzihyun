@@ -46,6 +46,8 @@ namespace CatGames.CatVillage.Tests
         private const int WindowChildCount = 9;
         private const string TitleButtonName = "TitleButton";
         private const string TitleConfirmName = "UI_TitleConfirm";
+        private const string ConfirmWindowName = "Window";
+        private const string TapGuardName = "TapGuard";
         private const string HandButton0Name = "HandButton0";
         private const string HandButton1Name = "HandButton1";
 
@@ -344,13 +346,7 @@ namespace CatGames.CatVillage.Tests
 
             // 넓힌 누르는 영역도 조작 손 버튼의 그림과 겹치지 않고 창 안이다. 가운데는 타이틀로에 맞는다.
             RectTransform title = image.rectTransform;
-            Vector4 padding = image.raycastPadding;
-            Vector2 min = title.rect.min + new Vector2(padding.x, padding.y);
-            Vector2 max = title.rect.max - new Vector2(padding.z, padding.w);
-            Vector3[] hitCorners =
-            {
-                title.TransformPoint(min), title.TransformPoint(new Vector2(min.x, max.y)), title.TransformPoint(max), title.TransformPoint(new Vector2(max.x, min.y)),
-            };
+            Vector3[] hitCorners = HitCornersOf(image);
             AssertCornersInside(hitCorners, CornersOf(FindChild(panel, WindowPath)), TitleButtonName, WindowPath);
             Assert.IsFalse(Overlaps(hitCorners, CornersOf(FindChild(panel, WindowPath + "/" + HandButton0Name))), "타이틀로의 누르는 영역이 오른손 버튼과 겹친다");
             Assert.IsFalse(Overlaps(hitCorners, CornersOf(FindChild(panel, WindowPath + "/" + HandButton1Name))), "타이틀로의 누르는 영역이 왼손 버튼과 겹친다");
@@ -360,6 +356,61 @@ namespace CatGames.CatVillage.Tests
             // 확인 창은 설정 창보다 뒤의 자식이라 그 위에 뜬다.
             Assert.Greater(FindChild(hud, TitleConfirmName).GetSiblingIndex(), panel.GetSiblingIndex(), "타이틀로 확인 창이 설정 창 밑에 깔린다");
 
+            PlayModeTestHelpers.Click(panel, CloseButtonName);
+            yield return PlayModeTestHelpers.WaitUntil(() => !Cycle.IsBusy, "Close 를 누른 뒤 설정 흐름이 끝남");
+        }
+
+        [UnityTest]
+        public IEnumerator TitleConfirm_InGame_SitsAboveTitleButtonAndGuardsFirstTaps()
+        {
+            // M10d R5: 타이틀로를 누른 손가락 밑에 확인 창의 예·아니오가 놓이지 않는다 (창 전체가 타이틀로의 누르는 영역 위다).
+            // 막 뜬 동안은 막(WindowTapGuard)이 누름을 받아 버려, 타이틀로를 두 번 누른 둘째 누름이 답이 되지 않는다.
+            yield return LoadGameFrozen();
+            Transform hud = FindCanvas(HudCanvasName);
+            Transform panel = FindChild(hud, PanelName);
+            yield return OpenWindow(hud, true);
+            Canvas.ForceUpdateCanvases();
+            Image titleImage = FindChild(panel, WindowPath + "/" + TitleButtonName).GetComponent<Image>();
+            Vector3[] titleHit = HitCornersOf(titleImage);
+            Vector2 titleCenter = CenterOnScreen(titleImage.rectTransform);
+
+            ModalPanel confirm = PlayModeTestHelpers.FindPanel(HudCanvasName, TitleConfirmName);
+            WindowTapGuard guard = confirm.GetComponent<WindowTapGuard>();
+            Assert.IsNotNull(guard, "타이틀로 확인 창에 막이 없다");
+            PlayModeTestHelpers.Click(panel, TitleButtonName);
+            yield return PlayModeTestHelpers.WaitUntil(() => confirm.IsOpen, "타이틀로 확인 창이 뜸");
+
+            // 막 켜진 그림은 한 번 그려진 뒤에야 누름에 맞는다 (MapFlowTests 의 막 시험과 같다).
+            yield return null;
+            Canvas.ForceUpdateCanvases();
+
+            RectTransform window = FindChild(confirm.transform, ConfirmWindowName);
+            var yes = (RectTransform)window.Find(PrimaryButtonName);
+            var no = (RectTransform)window.Find(SecondaryButtonName);
+
+            // 막 뜬 동안: 예의 가운데도 타이틀로의 가운데도 버튼이 아닌 것이 맞는다.
+            Assert.IsTrue(guard.IsGuarding, "막 뜬 확인 창이 누름을 막지 않는다");
+            Assert.AreEqual(TapGuardName, NameOf(TopHit(CenterOnScreen(yes))), "막 뜬 확인 창의 예가 곧바로 눌린다");
+            Assert.AreEqual(TapGuardName, NameOf(TopHit(titleCenter)), "막 뜬 확인 창 밑의 타이틀로 자리가 막에 맞지 않는다");
+
+            yield return PlayModeTestHelpers.WaitForWindowTapGuards();
+            Assert.IsTrue(TopHit(CenterOnScreen(yes)) == yes.gameObject, "막이 걷힌 뒤 예의 가운데가 예에 맞지 않는다");
+            Assert.IsTrue(TopHit(CenterOnScreen(no)) == no.gameObject, "막이 걷힌 뒤 아니오의 가운데가 아니오에 맞지 않는다");
+
+            // 타이틀로를 누르던 자리는 확인 창의 어느 버튼도 아니다 (그 밑의 타이틀로도 가려져 있다).
+            GameObject underFinger = TopHit(titleCenter);
+            Assert.IsFalse(underFinger == yes.gameObject || underFinger == no.gameObject, "타이틀로를 누른 자리에 확인 창의 버튼이 놓였다");
+            Assert.IsFalse(underFinger == titleImage.gameObject, "확인 창이 떠 있는데 타이틀로가 눌린다");
+
+            // 창 전체가 타이틀로의 누르는 영역 위에 있고 캔버스 안이다. 버튼의 누르는 영역도 겹치지 않는다.
+            Vector3[] windowCorners = CornersOf(window);
+            Assert.GreaterOrEqual(windowCorners[BottomLeft].y, titleHit[TopLeft].y - LayoutTolerance, "확인 창이 타이틀로의 누르는 영역까지 내려온다");
+            AssertCornersInside(windowCorners, CornersOf((RectTransform)hud), TitleConfirmName, HudCanvasName);
+            Assert.IsFalse(Overlaps(titleHit, HitCornersOf(yes.GetComponent<Image>())), "타이틀로와 확인 창의 예의 누르는 영역이 겹친다");
+            Assert.IsFalse(Overlaps(titleHit, HitCornersOf(no.GetComponent<Image>())), "타이틀로와 확인 창의 아니오의 누르는 영역이 겹친다");
+
+            PlayModeTestHelpers.Click(confirm, SecondaryButtonName);
+            yield return PlayModeTestHelpers.WaitUntil(() => !confirm.IsOpen, "아니오로 확인 창이 닫힘");
             PlayModeTestHelpers.Click(panel, CloseButtonName);
             yield return PlayModeTestHelpers.WaitUntil(() => !Cycle.IsBusy, "Close 를 누른 뒤 설정 흐름이 끝남");
         }
@@ -511,6 +562,24 @@ namespace CatGames.CatVillage.Tests
         private static Vector3[] CornersOf(Transform transform)
         {
             return CornersOf((RectTransform)transform);
+        }
+
+        // 그림의 누르는 영역(raycastPadding 으로 넓힌 것)의 월드 모서리. 순서는 GetWorldCorners 와 같다.
+        private static Vector3[] HitCornersOf(Image image)
+        {
+            RectTransform rect = image.rectTransform;
+            Vector4 padding = image.raycastPadding;
+            Vector2 min = rect.rect.min + new Vector2(padding.x, padding.y);
+            Vector2 max = rect.rect.max - new Vector2(padding.z, padding.w);
+            return new[]
+            {
+                rect.TransformPoint(min), rect.TransformPoint(new Vector2(min.x, max.y)), rect.TransformPoint(max), rect.TransformPoint(new Vector2(max.x, min.y)),
+            };
+        }
+
+        private static string NameOf(GameObject target)
+        {
+            return target == null ? "없음" : target.name;
         }
 
         // 두 사각형이 오차보다 넓게 겹치면 true (둘 다 돌지 않은 사각형이다).

@@ -339,19 +339,12 @@ namespace CatGames.CatVillage.Editor
         }
 
         // Close 하나로 닫는 창 (가게, 게시판, 요리, 일꾼, 가구, 도감, 축제, 설정, 지도). 확인 키는 받지 않는다 (으뜸 버튼이 하나로 정해져 있지 않다).
+        // 설정 창도 여기다 (M10d R5): 타이틀로는 이 창의 으뜸 일이 아니고, 확인 키(스페이스)는 평소 가장 자주 누르는 동작 키라
+        // Esc → 스페이스 → 스페이스로 게임을 나가게 두지 않는다. 타이틀로는 버튼을 직접 누르고, 그 확인 창만 확인 키(예)·취소 키(아니오)를 받는다.
         private static KeyWindow CloseOnlyWindow(Component panel)
         {
             GameObject content = FindContent(panel);
             return new KeyWindow(content, null, FindButton(content.transform, CloseButtonName), null);
-        }
-
-        // Game 의 설정 창: 취소(Esc)는 Close, 확인(스페이스·엔터)은 타이틀로 (M10d R4). 확인은 곧바로 떠나지 않고 확인 창을 띄운다.
-        // 설정 창의 다른 버튼(언어, 조작 손)은 고를 것이 둘씩이라 키 하나로 정할 수 없다.
-        private static KeyWindow SettingsWindow(SettingsPanel panel)
-        {
-            GameObject content = FindContent(panel);
-            return new KeyWindow(
-                content, FindButton(content.transform, SettingsTitleButtonName), FindButton(content.transform, CloseButtonName), null);
         }
 
         // HUD 의 키보드·게임패드 단축 (HudKeys) 과 키 표시 (KeyHints) 를 HUD 캔버스에 붙인다. windows 는 그리는 순서다 (뒤의 것이 위).

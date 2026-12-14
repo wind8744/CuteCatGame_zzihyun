@@ -31,11 +31,24 @@ namespace CatGames.CatVillage.Gameplay
         /// <summary>넘기려고 쌓아 둔 날 수. 0 이상 상한 이하다.</summary>
         public int PendingDays => _pendingDays;
 
+        /// <summary>마지막으로 본 시각 (UTC 유닉스 초). 본 적이 없으면 0.</summary>
+        public long LastSeenUnix => _lastSeenUnix;
+
         /// <summary>마지막으로 본 시각을 정하고 대기를 비운다. 세이브의 저장 시각으로 한 번 부른다. 0 이하면 "본 적 없음"이다 (새 게임).</summary>
         public void Restart(long lastSeenUnix)
         {
             _lastSeenUnix = Math.Max(0L, lastSeenUnix);
             _pendingDays = 0;
+        }
+
+        /// <summary>
+        /// 다른 AwayTracker 가 보던 것을 이어받는다: 마지막으로 본 시각과 아직 넘기지 않은 날. 그 뒤의 틈은 여기서 이어 센다.
+        /// 날 수는 0 과 상한 사이로 잘라 넣는다. Restart 와 달리 대기를 버리지 않는다 (Game 을 떠났다 돌아올 때).
+        /// </summary>
+        public void Resume(long lastSeenUnix, int pendingDays)
+        {
+            _lastSeenUnix = Math.Max(0L, lastSeenUnix);
+            _pendingDays = Math.Min(_maxDays, Math.Max(0, pendingDays));
         }
 
         /// <summary>지금 시각을 알린다. 마지막으로 본 시각과의 틈에서 온전한 하루들을 세어 대기에 더하고, 지금을 마지막으로 본 시각으로 삼는다.</summary>
