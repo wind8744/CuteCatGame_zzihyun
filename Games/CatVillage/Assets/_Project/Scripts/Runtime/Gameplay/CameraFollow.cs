@@ -1,11 +1,16 @@
 using UnityEngine;
+using CatGames.CatVillage.Core;
 using CatGames.CatVillage.Data;
+using CatGames.Core;
+using CatGames.Core.Events;
 
 namespace CatGames.CatVillage.Gameplay
 {
     /// <summary>
     /// 대상을 부드럽게 따라가되 지역 밖이 보이지 않도록 범위를 제한한다.
     /// 지역에 흙(밭)이 있고 대상이 그 가까이(GameSettings.FarmCameraRange)에 있으면 흙 전체가 HUD 띠 사이에 보이는 쪽으로 치우친다. 대상은 언제나 보인다.
+    /// 대상이 오른쪽 아래 조작 뭉치(HudCornerChanged) 밑으로 들어가면 지역의 아래 가장자리를 넘어서라도 카메라를 내려 대상을 뭉치 위에 둔다 (M10d S6a).
+    /// 뭉치의 자리는 HUD 가 버스로 알린다 (화면비·Safe Area 마다 다르다). 멈춘 카메라가 고양이를 버튼 밑에 숨기지 않게 한다.
     /// </summary>
     [RequireComponent(typeof(Camera))]
     public sealed class CameraFollow : MonoBehaviour
@@ -16,6 +21,7 @@ namespace CatGames.CatVillage.Gameplay
         [SerializeField] private Transform _target;
         [SerializeField, Min(0f)] private float _smoothTime = 0.15f;
         [SerializeField] private GameSettings _settings;
+        [SerializeField] private ControlSettings _controls;
 
         private Camera _camera;
         private Vector3 _velocity;
@@ -23,10 +29,24 @@ namespace CatGames.CatVillage.Gameplay
         private bool _hasBounds;
         private Bounds _focus;
         private bool _hasFocus;
+        private EventBus _bus;
+        private Rect _hudCorner;
+        private bool _hasHudCorner;
 
         private void Awake()
         {
             _camera = GetComponent<Camera>();
+            _bus = Services.Get<EventBus>();
+        }
+
+        private void OnEnable()
+        {
+            _bus.Subscribe<HudCornerChanged>(OnHudCornerChanged);
+        }
+
+        private void OnDisable()
+        {
+            _bus.Unsubscribe<HudCornerChanged>(OnHudCornerChanged);
         }
 
         private void LateUpdate()
@@ -81,7 +101,35 @@ namespace CatGames.CatVillage.Gameplay
 
             position.x = ClampAxis(position.x, _bounds.min.x, _bounds.max.x, halfWidth);
             position.y = ClampAxis(position.y, _bounds.min.y, _bounds.max.y, halfHeight);
+            if (_hasHudCorner)
+            {
+                position.y = KeepTargetAboveCorner(position, _target.position, halfWidth, halfHeight);
+            }
+
             return position;
+        }
+
+        // 대상이 뭉치의 왼변(여백만큼 왼쪽)보다 오른쪽이고 윗변(여백만큼 위)보다 아래면, 카메라를 내려 대상을 그 윗변 위에 둔다. 내리기만 한다.
+        private float KeepTargetAboveCorner(Vector3 camera, Vector3 target, float halfWidth, float halfHeight)
+        {
+            float margin = _controls != null ? _controls.CameraHudMargin : 0f;
+            float left = camera.x - halfWidth;
+            float bottom = camera.y - halfHeight;
+            float cornerLeft = left + _hudCorner.xMin * halfWidth * 2f - margin;
+            if (target.x < cornerLeft)
+            {
+                return camera.y;
+            }
+
+            // 대상의 높이가 (아래변 + 뭉치 윗변 + 여백) 이상이 되는 가장 높은 아래변.
+            float highestBottom = target.y - margin - _hudCorner.yMax * halfHeight * 2f;
+            return bottom <= highestBottom ? camera.y : highestBottom + halfHeight;
+        }
+
+        private void OnHudCornerChanged(HudCornerChanged changed)
+        {
+            _hudCorner = changed.Viewport;
+            _hasHudCorner = true;
         }
 
         // 대상이 흙의 사각형에서 FarmCameraRange 안이면 true (사각형 안이면 거리 0).

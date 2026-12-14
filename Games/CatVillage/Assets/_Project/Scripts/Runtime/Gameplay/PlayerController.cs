@@ -110,6 +110,7 @@ namespace CatGames.CatVillage.Gameplay
             _bus.Subscribe<ActionOfferRequested>(OnActionOfferRequested);
             _waitsForMoveRelease = true;
             _reelSteerSeconds = 0f;
+            _bus.Publish(new ControlsLockChanged(false));
         }
 
         private void Update()
@@ -145,6 +146,7 @@ namespace CatGames.CatVillage.Gameplay
             // 잠긴 동안은 할 일이 없다. 버튼은 흐린 발바닥이 되고 대상 표시는 사라진다.
             _offer = ActionOffer.None;
             PublishOffer();
+            _bus.Publish(new ControlsLockChanged(true));
             _mover.Stop();
 
             // 어떤 흐름이든 시작되면 이 컴포넌트가 꺼진다. 드리운 줄을 여기서 거둔다. 씬이 내려갈 때는 먼저 파괴됐을 수 있다.

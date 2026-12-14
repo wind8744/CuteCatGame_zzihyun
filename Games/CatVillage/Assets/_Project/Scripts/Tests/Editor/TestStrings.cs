@@ -37,10 +37,10 @@ namespace CatGames.CatVillage.Editor.Tests
             return new[] { EnglishCode, KoreanCode };
         }
 
-        /// <summary>한국어에서 영문자를 써도 되는 키 (없다). 호출마다 새 배열.</summary>
+        /// <summary>한국어에서 영문자를 써도 되는 키: 키보드 글쇠의 이름 (M10d S6b). 호출마다 새 배열.</summary>
         internal static string[] KoreanLatinAllowedKeys()
         {
-            return new string[0];
+            return new[] { "key.bag", "key.map" };
         }
 
         /// <summary>한국어에서 자리표시 바로 뒤에 조사를 써도 되는 키 (계절 이름이 오는 한 키). 호출마다 새 배열.</summary>

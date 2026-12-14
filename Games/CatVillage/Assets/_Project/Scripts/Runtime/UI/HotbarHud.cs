@@ -89,6 +89,9 @@ namespace CatGames.CatVillage.UI
         /// <summary>핫바의 칸 수.</summary>
         public int SlotCount => _slotButtons.Length;
 
+        /// <summary>고른 칸의 번호. 고른 것이 없으면 -1.</summary>
+        public int SelectedIndex => _selectedIndex;
+
         /// <summary>칸의 판이 펼쳐져 있으면 true.</summary>
         public bool IsExpanded { get; private set; }
 
@@ -211,6 +214,23 @@ namespace CatGames.CatVillage.UI
         public void Collapse()
         {
             SetExpanded(false);
+        }
+
+        /// <summary>판을 펼쳤으면 접고 접혔으면 펼친다. 손가락으로는 Toggle 을 누른 것과 같다 (키보드 I).</summary>
+        public void ToggleExpanded()
+        {
+            SetExpanded(!IsExpanded);
+        }
+
+        /// <summary>그 칸을 누른 것과 같다: 고르기를 알리고(HotbarSlotTapped) 판을 접는다 (키보드의 숫자·Q·E). 번호가 칸 밖이면 아무것도 하지 않는다.</summary>
+        public void Choose(int index)
+        {
+            if (index < 0 || index >= _slotButtons.Length)
+            {
+                return;
+            }
+
+            OnSlotClicked(index);
         }
 
         /// <summary>지금 그 칸에 보이는 아이템 id. 빈 칸은 빈 문자열.</summary>

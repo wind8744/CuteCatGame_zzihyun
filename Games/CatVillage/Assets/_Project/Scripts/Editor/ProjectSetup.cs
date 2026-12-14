@@ -147,6 +147,9 @@ namespace CatGames.CatVillage.Editor
             PlayerSettings.iOS.targetOSVersionString = MinimumIosVersion;
             PlayerSettings.iOS.targetDevice = iOSTargetDevice.iPhoneAndiPad;
 
+            // 아래 가장자리의 시스템 제스처(홈으로 쓸기)를 한 번 미룬다 (M10d S6a): 조이스틱과 조작 뭉치가 화면 아래에 있어 엄지가 자주 닿는다.
+            PlayerSettings.iOS.deferSystemGesturesMode = UnityEngine.iOS.SystemGestureDeferMode.BottomEdge;
+
             // 가로 고정 (Docs/CatVillage.md §8).
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
             PlayerSettings.allowedAutorotateToLandscapeLeft = true;

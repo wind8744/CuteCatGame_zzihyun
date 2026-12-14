@@ -135,6 +135,9 @@ namespace CatGames.CatVillage.Core
         public const string MapTitle = "map.title";
         public const string MapHere = "map.here";
         public const string MapLocked = "map.locked";
+        public const string KeyAct = "key.act";
+        public const string KeyBag = "key.bag";
+        public const string KeyMap = "key.map";
         public const string RegionVillage = "region.Village";
         public const string RegionFarm = "region.Farm";
         public const string RegionHome = "region.Home";

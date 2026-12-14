@@ -63,8 +63,12 @@ namespace CatGames.CatVillage.Editor
         private const float HotbarTabOverlap = 7f;
         private const float HotbarTabVisible = UiKit.TabHeight - HotbarTabOverlap;
 
+        // 접힌 칸(든 것)과 지도 버튼은 가장 작은 폰(SE 가로, 1 단위 ≈ 0.3473 pt)에서 48 pt 다 (M10d S6a, SA 시안: 120 단위 = 41 pt 는 44 pt 기준에 못 미쳤다).
+        // 펼친 판의 칸은 그대로 120 이다 (누르는 영역은 EnsureHitSize 가 넓힌다).
+        private const float HotbarHeldSize = 140f;
+
         // Toggle 의 높이: 칸과 그 위로 보이는 귀.
-        private const float HotbarToggleHeight = HotbarSlotSize + HotbarTabVisible;
+        private const float HotbarToggleHeight = HotbarHeldSize + HotbarTabVisible;
 
         // 고른 것이 없는 접힌 칸: 위쪽의 가방 그림과 아래쪽의 "찬 칸/칸 수" (칸의 가운데가 원점).
         private const float HotbarBagIconSize = 60f;
@@ -85,8 +89,10 @@ namespace CatGames.CatVillage.Editor
         private const float HotbarGainFontSize = 40f;
         private const string HotbarGainSample = "+1";
 
-        // 안내는 화면 아래 가운데(Safe Area 안)에 뜬다. 접힌 핫바는 오른쪽 구석이라 겹치지 않는다.
+        // 안내는 화면 아래 가운데(Safe Area 안)에 뜬다. 오른쪽 아래 조작 뭉치(지도까지)와 겹치지 않게 가운데에서 왼쪽으로 조금 비킨다 (M10d S6a):
+        // 가장 좁은 4:3 화면에서 지도의 왼변보다 왼쪽이고, 16:9 에서는 눈에 띄지 않는 정도다 (폭의 3 %).
         private const float NoticeBottomMargin = 24f;
+        private const float NoticeLeftShift = 64f;
         private const float NoticeWidth = 560f;
         private const float NoticeHeight = 72f;
         private const float NoticeTop = NoticeBottomMargin + NoticeHeight;
@@ -130,14 +136,14 @@ namespace CatGames.CatVillage.Editor
         private const float ShopRowPitch = 132f;
         private const string ShopRowNamePrefix = "Row";
 
-        // 대사 창. 아랫변이 오른쪽 아래 HUD 줄(접힌 핫바 칸과 지도 버튼, 높이 HotbarSlotSize)의 윗변에서 이만큼 위다 (M10c R2: 지도 버튼이 아래로 와
-        // 4:3 화면에서 창과 겹쳤다). 높이는 전과 같은 320 이고 윗변(472)은 가장 낮은 캔버스(19.5:9, 높이 979)의 가운데보다 아래라
+        // 대사 창. 아랫변이 오른쪽 아래 조작 뭉치의 작은 버튼 줄(접힌 핫바 칸과 그 귀, 지도 버튼)의 윗변에서 이만큼 위다 (M10c R2: 지도 버튼이 아래로 와
+        // 4:3 화면에서 창과 겹쳤다. M10d S6a: 뭉치가 넓어져 19.5:9 에서도 칸의 귀가 창 밑에 온다). 동작 버튼은 대사 중에 숨는다. 높이는 전과 같은 320 이고 윗변(472)은 가장 낮은 캔버스(19.5:9, 높이 979)의 가운데보다 아래라
         // 화면 가운데에 선 두 고양이를 가리지 않는다. 본문 칸은 가장 넓은 글자로 접힌 두 줄과 호감도 줄이 드는 200 이다 (ResidentLayoutTests).
         // 폭은 가장 좁은 화면(4:3, 캔버스 폭 1663)에서도 오른쪽 아래의 접힌 핫바와 겹치지 않는 값이다 (1663 - 2 × (24 + 120 + 16) = 1343).
         // 창 안의 좌표는 창의 가운데가 원점이다: 윗줄의 이름(왼쪽)과 주기 버튼(오른쪽)은 윗변에서 DialogueTopInset 아래에 윗변을 맞추고,
         // 본문(대사, 호감도)은 그 아래에서 위로 붙여 쓴다 (이름과 본문 사이가 벌어지지 않는다).
         private const float DialogueWindowGap = 12f;
-        private const float DialogueWindowBottom = HotbarEdgeMargin + HotbarSlotSize + DialogueWindowGap;
+        private const float DialogueWindowBottom = HotbarEdgeMargin + HotbarToggleHeight + DialogueWindowGap;
         private const float DialogueWindowWidth = 1320f;
         private const float DialogueWindowHeight = 320f;
         private const float DialogueTopInset = 18f;
@@ -419,6 +425,8 @@ namespace CatGames.CatVillage.Editor
         // 1 pt 를 약 2.88 캔버스 단위로 그려 44 pt 가 약 127 이다. HUD 버튼, 핫바의 칸, 창의 Close 는 그림은 그대로 두고 누르는 영역(raycastPadding)만 이만큼 넓힌다.
         private const float MinHitSize = 128f;
         private const string CloseButtonName = "CloseButton";
+        private const string PrimaryButtonName = "PrimaryButton";
+        private const string SecondaryButtonName = "SecondaryButton";
 
         // 설정 창. 가게 창과 같은 틀(960 × 540, 아랫변은 안내의 윗변 위)이다. 창 안의 좌표는 창의 가운데가 원점이다:
         // 머리줄(y ShopHeaderY)에 제목(-460..-140)과 Close(220..460), 그 아래 언어 줄의 글자(y 60)와 버튼 둘(y -60, 300 × 110, 가운데에서 양쪽으로 170).
@@ -843,9 +851,9 @@ namespace CatGames.CatVillage.Editor
             CreateFed(hud.transform, fedSprite);
             CreateFestivalFlag(hud.transform, festivalSprite);
             CreateSettingsGear(hud.transform, gearSprite, true);
-            CreateMapButton(hud.transform);
-            CreateActionButton(hud.transform, controls);
-            CreateHotbar(hud.transform, catalog);
+            Button mapButton = CreateMapButton(hud.transform);
+            ActionPadButton actionButton = CreateActionButton(hud.transform, controls);
+            HotbarHud hotbar = CreateHotbar(hud.transform, catalog);
             ShopPanel shop = CreateShop(hud.transform, catalog, coinSprite, seasons);
             QuestBoardPanel questBoard = CreateQuestBoard(hud.transform, coinSprite);
             KitchenPanel kitchen = CreateKitchen(hud.transform);
@@ -884,6 +892,28 @@ namespace CatGames.CatVillage.Editor
             ModalPanel sleepConfirm = CreateConfirmPanel(hud.transform, "UI_SleepConfirm", TextKeys.SleepConfirm);
             ModalPanel daySummary = CreateSummaryPanel(hud.transform, "UI_DaySummary");
             AddSafeAreaFitter(hud);
+
+            // 창의 키보드·게임패드 단축 (M10d S6b). 그리는 순서대로: 가운데 창들, 대사 창, 잠 확인, 정산.
+            var keyWindows = new List<KeyWindow>
+            {
+                CloseOnlyWindow(shop),
+                CloseOnlyWindow(questBoard),
+                CloseOnlyWindow(kitchen),
+                CloseOnlyWindow(work),
+                CloseOnlyWindow(furniture),
+                CloseOnlyWindow(almanacPanel),
+                CloseOnlyWindow(festivalPanel),
+                CloseOnlyWindow(settingsPanel),
+                CloseOnlyWindow(mapPanel),
+            };
+            Button dialogueClose = FindButton(dialogue.transform, PrimaryButtonName);
+            keyWindows.Add(new KeyWindow(dialogue.gameObject, dialogueClose, dialogueClose, FindButton(dialogue.transform, DialogueGiveName)));
+            keyWindows.Add(new KeyWindow(
+                sleepConfirm.gameObject, FindButton(sleepConfirm.transform, PrimaryButtonName), FindButton(sleepConfirm.transform, SecondaryButtonName), null));
+            Button summaryClose = FindButton(daySummary.transform, PrimaryButtonName);
+            keyWindows.Add(new KeyWindow(daySummary.gameObject, summaryClose, summaryClose, null));
+            AddHudKeys(hud, hotbar, gameSettings, keyWindows, CreateKeyHints(actionButton, hotbar, mapButton));
+            AddHudCornerReporter(hud, actionButton, hotbar, mapButton);
 
             SetObject(worldController, "_world", world);
             SetObject(worldController, "_player", player.GetComponent<CatMover>());
@@ -935,6 +965,7 @@ namespace CatGames.CatVillage.Editor
 
             SetObject(follow, "_target", player.transform);
             SetObject(follow, "_settings", gameSettings);
+            SetObject(follow, "_controls", controls);
 
             SetObject(dayCycle, "_settings", settings);
             SetObject(dayCycle, "_world", worldController);
@@ -1489,24 +1520,25 @@ namespace CatGames.CatVillage.Editor
                 HotbarSlotPitch * (HotbarColumns - 1) + HotbarSlotSize + HotbarPadding * 2f,
                 HotbarSlotPitch * (rowCount - 1) + HotbarSlotSize + HotbarPadding * 2f);
 
-            // 뿌리는 그림이 없는 자리다. 오른쪽 아래 구석에 Toggle 의 크기로 붙는다.
+            // 뿌리는 그림이 없는 자리다. 오른쪽 아래 조작 뭉치의 가운데(동작 버튼의 왼쪽)에 Toggle 의 크기로 붙는다 (M10d S6a, 사용자 결정 §9 168).
             var rootObject = new GameObject(HotbarName, typeof(RectTransform));
             rootObject.transform.SetParent(parent, false);
             var root = (RectTransform)rootObject.transform;
-            PlaceAt(root, new Vector2(1f, 0f), new Vector2(-HotbarEdgeMargin, HotbarEdgeMargin), new Vector2(HotbarSlotSize, HotbarToggleHeight));
+            var heldSize = new Vector2(HotbarHeldSize, HotbarHeldSize);
+            PlaceAt(root, new Vector2(1f, 0f), new Vector2(-HeldRightOffset, HotbarEdgeMargin), new Vector2(HotbarHeldSize, HotbarToggleHeight));
             var hud = rootObject.AddComponent<HotbarHud>();
 
             // Toggle: 투명한 판이 칸과 귀를 함께 덮어 어느 쪽을 눌러도 펼친다. 누른 티는 칸의 그림이 낸다.
             Image toggleArea = CreateImage(root, "Toggle", new Color(1f, 1f, 1f, 0f));
             toggleArea.raycastTarget = true;
             Stretch(toggleArea.rectTransform);
-            EnsureHitSize(toggleArea, new Vector2(HotbarSlotSize, HotbarToggleHeight));
+            EnsureHitSize(toggleArea, new Vector2(HotbarHeldSize, HotbarToggleHeight));
             var toggle = toggleArea.gameObject.AddComponent<Button>();
 
             // 접힌 칸은 판 버튼처럼 크림 바탕에 갈색 테다 (빈 칸도 배경에서 읽힌다, M10c R2). 가방에 든 순간 이 그림이 튄다 (가운데 아래가 피벗).
             Image held = CreateSlicedImage(toggleArea.transform, "Held", UiKit.HudSlot);
             held.raycastTarget = false;
-            PlaceAt(held.rectTransform, new Vector2(0.5f, 0f), Vector2.zero, slotSize);
+            PlaceAt(held.rectTransform, new Vector2(0.5f, 0f), Vector2.zero, heldSize);
             toggle.targetGraphic = held;
             SlotParts heldParts = CreateSlotParts(held.transform, style);
 
@@ -1552,14 +1584,16 @@ namespace CatGames.CatVillage.Editor
             gainCount.rectTransform.offsetMin = new Vector2(HotbarGainIconInset + HotbarGainIconSize, 0f);
             gain.gameObject.SetActive(false);
 
-            // 펼친 판: Toggle 의 위, 오른변을 맞춘다. 판은 칸 사이의 틈을 누른 탭이 월드로 새지 않게 막는다. 씬에는 꺼진 채로 저장한다.
+            // 펼친 판: 조작 뭉치의 위, 오른변을 뭉치의 오른변(동작 버튼 그림의 오른변)에 맞춘다 (M10d S6a). Toggle 에 맞추면 판이 왼쪽으로 뻗어
+            // 4:3 화면에서 조이스틱 구역(왼쪽 45 %)에 들어간다. 아랫변은 동작 버튼의 누르는 영역 위다.
+            // 판은 칸 사이의 틈을 누른 탭이 월드로 새지 않게 막는다. 씬에는 꺼진 채로 저장한다.
             Image panel = CreateSlicedImage(root, "Panel", UiKit.Bar);
             panel.raycastTarget = true;
             RectTransform panelRect = panel.rectTransform;
             panelRect.anchorMin = Vector2.one;
             panelRect.anchorMax = Vector2.one;
             panelRect.pivot = new Vector2(1f, 0f);
-            panelRect.anchoredPosition = new Vector2(0f, HotbarPanelGap);
+            panelRect.anchoredPosition = new Vector2(HeldRightOffset - HotbarEdgeMargin, HotbarPanelLift);
             panelRect.sizeDelta = panelSize;
 
             var buttons = new List<Object>();
@@ -2704,7 +2738,7 @@ namespace CatGames.CatVillage.Editor
             var noticeObject = new GameObject("Notice", typeof(RectTransform));
             noticeObject.transform.SetParent(parent, false);
             PlaceAt(
-                (RectTransform)noticeObject.transform, new Vector2(0.5f, 0f), new Vector2(0f, NoticeBottomMargin),
+                (RectTransform)noticeObject.transform, new Vector2(0.5f, 0f), new Vector2(-NoticeLeftShift, NoticeBottomMargin),
                 new Vector2(NoticeWidth, NoticeHeight));
             var hud = noticeObject.AddComponent<NoticeHud>();
 

@@ -123,10 +123,15 @@ namespace CatGames.CatVillage.Tests
             panel.GetWorldCorners(panelCorners);
             toggle.GetWorldCorners(toggleCorners);
 
-            // 판은 Toggle 바로 위에 뜨고 오른변이 같다 (손가락이 멀리 가지 않는다).
+            // 판은 조작 뭉치 바로 위에 뜬다: Toggle 위이고, Toggle 을 덮어 가로로 걸치며 (손가락이 멀리 가지 않는다),
+            // 오른변은 뭉치의 오른변(동작 버튼 그림)이다 (M10d S6a: Toggle 에 맞추면 4:3 에서 조이스틱 구역에 들어간다).
             Assert.GreaterOrEqual(
                 panelCorners[BottomLeft].y, toggleCorners[TopLeft].y - LayoutTolerance, HotbarPanelName + " 가 " + HotbarToggleName + " 와 겹친다");
-            Assert.AreEqual(toggleCorners[TopRight].x, panelCorners[TopRight].x, LayoutTolerance, HotbarPanelName + " 의 오른변");
+            Assert.LessOrEqual(panelCorners[BottomLeft].x, toggleCorners[BottomLeft].x, HotbarPanelName + " 가 " + HotbarToggleName + " 의 왼변에 걸치지 않는다");
+            Assert.GreaterOrEqual(panelCorners[TopRight].x, toggleCorners[TopRight].x, HotbarPanelName + " 가 " + HotbarToggleName + " 의 오른변에 걸치지 않는다");
+            var actionPicture = (RectTransform)FindHudChild(ActionButtonName).Find("Picture");
+            actionPicture.GetWorldCorners(corners);
+            Assert.AreEqual(corners[TopRight].x, panelCorners[TopRight].x, LayoutTolerance, HotbarPanelName + " 의 오른변이 동작 버튼의 오른변이 아니다");
 
             float[] rowTops = new float[RowCount];
             for (int i = 0; i < panel.childCount; i++)

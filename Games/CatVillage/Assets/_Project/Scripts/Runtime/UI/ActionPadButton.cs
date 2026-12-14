@@ -14,6 +14,7 @@ namespace CatGames.CatVillage.UI
     /// 누른 손가락 하나만 따라간다: 다른 손가락(걷는 엄지)이 떼어져도 눌림이 풀리지 않는다.
     /// 그림은 지금 누르면 할 일(ActionOfferChanged)의 아이콘이다 (M10d S2). 할 일이 없으면 숨지 않고 흐린 발바닥이다 (엄지의 기준점).
     /// 게임플레이를 모른다: 버스의 값만 듣고, 켜질 때 지금 값을 묻는다 (ActionOfferRequested).
+    /// 조작이 잠긴 동안(ControlsLockChanged, 창·대사·지도) 숨고 누름을 받지 않는다 (설계 2.7). 누르고 있던 손가락은 놓은 것으로 친다.
     /// </summary>
     public sealed class ActionPadButton : OnScreenControl, IPointerDownHandler, IPointerUpHandler
     {
@@ -30,6 +31,8 @@ namespace CatGames.CatVillage.UI
         [SerializeField] private Color _iconColor = Color.white;
         [Tooltip("Icon tint while there is nothing to do: a faint paw, never hidden.")]
         [SerializeField] private Color _emptyColor = new Color(1f, 1f, 1f, 0.35f);
+        [Tooltip("Hides the button and stops it from receiving touches while the controls are locked.")]
+        [SerializeField] private CanvasGroup _group;
 
         private int _pointerId = NoPointer;
         private EventBus _bus;
@@ -47,6 +50,9 @@ namespace CatGames.CatVillage.UI
         /// <summary>지금 그린 할 일의 종류 (그림이 이것의 아이콘이다).</summary>
         public ActionKind ShownKind => _kind;
 
+        /// <summary>조작이 잠겨 숨어 있으면 true.</summary>
+        public bool IsLocked { get; private set; }
+
         private void Awake()
         {
             _bus = Services.Get<EventBus>();
@@ -57,12 +63,14 @@ namespace CatGames.CatVillage.UI
             base.OnEnable();
             ShowKind(ActionKind.None);
             _bus.Subscribe<ActionOfferChanged>(OnActionOfferChanged);
+            _bus.Subscribe<ControlsLockChanged>(OnControlsLockChanged);
             _bus.Publish(new ActionOfferRequested());
         }
 
         protected override void OnDisable()
         {
             _bus.Unsubscribe<ActionOfferChanged>(OnActionOfferChanged);
+            _bus.Unsubscribe<ControlsLockChanged>(OnControlsLockChanged);
             _pointerId = NoPointer;
             _picture.localScale = Vector3.one;
             base.OnDisable();
@@ -71,7 +79,7 @@ namespace CatGames.CatVillage.UI
         /// <summary>누름을 쓴다. 이미 다른 손가락이 누르고 있으면 무시한다.</summary>
         public void OnPointerDown(PointerEventData eventData)
         {
-            if (IsPressed)
+            if (IsPressed || IsLocked)
             {
                 return;
             }
@@ -97,6 +105,23 @@ namespace CatGames.CatVillage.UI
         private void OnActionOfferChanged(ActionOfferChanged changed)
         {
             ShowKind(changed.Kind);
+        }
+
+        private void OnControlsLockChanged(ControlsLockChanged changed)
+        {
+            IsLocked = changed.IsLocked;
+            if (_group != null)
+            {
+                _group.alpha = changed.IsLocked ? 0f : 1f;
+                _group.blocksRaycasts = !changed.IsLocked;
+            }
+
+            if (changed.IsLocked && IsPressed)
+            {
+                _pointerId = NoPointer;
+                _picture.localScale = Vector3.one;
+                SendValueToControl(0f);
+            }
         }
 
         // 그 종류의 아이콘으로 바꾼다. 표에 없는 종류는 발바닥(0 번)이다.

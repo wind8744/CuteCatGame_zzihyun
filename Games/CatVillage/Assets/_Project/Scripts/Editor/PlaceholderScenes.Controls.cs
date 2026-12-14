@@ -6,6 +6,7 @@ using UnityEngine.UI;
 using CatGames.CatVillage.Core;
 using CatGames.CatVillage.Data;
 using CatGames.CatVillage.UI;
+using TMPro;
 using static CatGames.CatVillage.Editor.EditorAssetUtil;
 
 namespace CatGames.CatVillage.Editor
@@ -21,6 +22,19 @@ namespace CatGames.CatVillage.Editor
         /// <summary>조이스틱 구역과 동작 버튼의 이름 (테스트가 이 이름으로 찾는다).</summary>
         internal const string StickZoneName = "UI_Stick";
         internal const string ActionButtonName = "UI_ActionButton";
+
+        /// <summary>키 표시의 이름 (그 아래 라벨은 Label). 영문자를 써도 되는 라벨의 경로가 이것이다 (PlayModeTestHelpers.LatinAllowedPathPatterns).</summary>
+        internal const string KeyHintName = "KeyHint";
+
+        // HUD 단축 액션 (IA_Gameplay, M10d S6b).
+        private const string SubmitActionPath = "Gameplay/Submit";
+        private const string CancelActionPath = "Gameplay/Cancel";
+        private const string GiveActionPath = "Gameplay/Give";
+        private const string SlotActionPath = "Gameplay/Slot";
+        private const string SlotPreviousActionPath = "Gameplay/SlotPrevious";
+        private const string SlotNextActionPath = "Gameplay/SlotNext";
+        private const string BagActionPath = "Gameplay/Bag";
+        private const string MapActionPath = "Gameplay/Map";
 
         // 조작의 수치. 빌더를 쓰는 동안은 에셋이 아니라 이 상수가 원본이다 (실측은 마일스톤 파일 M10d S0 의 표).
         // 캔버스 단위는 1920 × 1080 기준이고 가장 작은 폰(667 × 375 pt)에서 1 단위가 약 0.35 pt 다: 170 ≈ 59 pt, 200 ≈ 69 pt, 250 ≈ 87 pt.
@@ -49,8 +63,19 @@ namespace CatGames.CatVillage.Editor
         private const float MarkPopDistance = 0.12f;
         private const float MarkPopSeconds = 0.18f;
 
-        // 동작 버튼은 핫바·지도 버튼 줄 위다. 그림의 오른쪽 변이 핫바와 같은 여백에 오고, 누르는 영역은 그림 둘레로 고르게 넓다.
-        private const float ActionButtonGap = 24f;
+        // 지역 구석에 선 고양이를 조작 뭉치 위로 올릴 때 뭉치의 윗변·왼변에서 둘 여백 (칸). 고양이의 중심과 몸 대부분이 버튼 밖에 온다.
+        private const float CameraHudMargin = 0.35f;
+
+        // 조작 뭉치 (사용자 결정 §9 168, 설계 2.8): 아래 한 줄에 오른쪽부터 동작 · 든 것 · 지도. 동작 버튼 그림은 구석에서 가장자리 여백(HotbarEdgeMargin)만큼 안쪽이고,
+        // 그 왼쪽으로 든 것 칸(Toggle)과 지도 버튼이 아랫변을 맞춰 놓인다. 그림 사이는 ClusterGap (SE 에서 12.5 pt) 이고 누르는 영역끼리도 겹치지 않는다
+        // (동작 버튼의 누르는 영역은 그림보다 사방 23 넓어 든 것 칸과 13 떨어진다).
+        private const float ClusterGap = 36f;
+        private const float HeldRightOffset = HotbarEdgeMargin + ActionButtonSize + ClusterGap;
+        private const float MapRightOffset = HeldRightOffset + HotbarHeldSize + ClusterGap;
+
+        // 펼친 판의 아랫변을 접힌 칸의 윗변에서 올리는 거리: 동작 버튼의 누르는 영역 윗변 + 틈 (화면 아래에서) 에 닿게 한다.
+        private const float ActionHitTop = HotbarEdgeMargin + ActionButtonSize + (ActionButtonHitSize - ActionButtonSize) * 0.5f;
+        private const float HotbarPanelLift = ActionHitTop + HotbarPanelGap - HotbarEdgeMargin - HotbarToggleHeight;
 
         // 손잡이는 원판 반지름의 이 비율이 지름이다. 발바닥은 손잡이 그림의 이 비율이다. 동작 버튼의 아이콘은 버튼 그림의 이 비율이다.
         private const float StickKnobRatio = 0.9f;
@@ -60,9 +85,17 @@ namespace CatGames.CatVillage.Editor
         // 할 일이 없을 때 아이콘(발바닥)의 비침. 숨기지 않고 흐리게 둔다 (엄지의 기준점).
         private const float ActionEmptyAlpha = 0.3f;
 
+        // 키 표시: 버튼 그림의 왼쪽 위 모서리에 걸친 작은 크림 알약과 글쇠 이름 (마지막 입력이 키보드일 때만 보인다).
+        // 넓은 것은 "Space"·"스페이스", 좁은 것은 글자 하나다. 알약은 모서리에서 KeyHintOverhang 만큼 바깥으로 걸친다.
+        private const float KeyHintHeight = 52f;
+        private const float KeyHintLetterWidth = 52f;
+        private const float KeyHintWideWidth = 150f;
+        private const float KeyHintFontSize = 30f;
+        private const float KeyHintOverhang = 10f;
+
         // 원판과 손잡이의 크림색과 비침. 동작 버튼의 발바닥은 글자색(갈색)이다.
         private static readonly Color StickBaseColor = new Color(1f, 0.97f, 0.9f, 0.35f);
-        private static readonly Color StickKnobColor = new Color(1f, 0.97f, 0.9f, 0.9f);
+        private static readonly Color StickKnobColor = new Color(1f, 1f, 1f, 0.92f);
 
         /// <summary>조작 수치 에셋을 위의 상수로 다시 쓴다. 플레이어 프리팹과 씬보다 먼저 부른다.</summary>
         internal static void BuildControlSettings()
@@ -86,6 +119,7 @@ namespace CatGames.CatVillage.Editor
             SetFloat(settings, "_markPulseSeconds", MarkPulseSeconds);
             SetFloat(settings, "_markPopDistance", MarkPopDistance);
             SetFloat(settings, "_markPopSeconds", MarkPopSeconds);
+            SetFloat(settings, "_cameraHudMargin", CameraHudMargin);
         }
 
         // 떠 있는 조이스틱의 구역: 왼쪽 아래 넓게, 위 띠는 뺀다. 그림이 없는 투명한 판이 누름을 받고, 원판과 손잡이는 댄 동안만 보인다.
@@ -107,8 +141,9 @@ namespace CatGames.CatVillage.Editor
             PlaceAt(stickBase.rectTransform, Vector2.zero, Vector2.zero, Vector2.one * settings.StickRadius * 2f);
             stickBase.rectTransform.pivot = new Vector2(0.5f, 0.5f);
 
+            // 손잡이는 동작 버튼과 같은 크림 원판(갈색 테)이다 (SA 시안 A: 풀밭·흙 위에서 테두리로 읽힌다).
             Image knob = CreateImage(rect, "Knob", StickKnobColor);
-            knob.sprite = disc;
+            knob.sprite = UiKit.Load(UiKit.HudDisc);
             knob.raycastTarget = false;
             float knobSize = settings.StickRadius * StickKnobRatio;
             PlaceAt(knob.rectTransform, Vector2.zero, Vector2.zero, Vector2.one * knobSize);
@@ -117,21 +152,24 @@ namespace CatGames.CatVillage.Editor
 
             var stick = zone.gameObject.AddComponent<FloatingStick>();
             SetObject(stick, "_settings", settings);
+            SetObject(stick, "_zoneGraphic", zone);
             SetObject(stick, "_base", stickBase.rectTransform);
             SetObject(stick, "_knob", knob.rectTransform);
             return stick;
         }
 
-        // 동작 버튼: 오른쪽, 핫바·지도 줄 위. 투명한 누르는 영역(지름 ActionButtonHitSize) 안에 크림 원판과 할 일의 아이콘이 있다.
+        // 동작 버튼: 오른쪽 아래 구석 (조작 뭉치의 맨 오른쪽). 투명한 누르는 영역(지름 ActionButtonHitSize) 안에 크림 원판과 할 일의 아이콘이 있다.
+        // 그림의 아랫변·오른변이 가장자리 여백에 온다. 조작이 잠긴 동안 CanvasGroup 으로 숨는다.
         // 아이콘은 ActionKind 마다 하나 (UiKit.KindIcon 의 표). 할 일이 없으면 흐린 발바닥이다.
         private static ActionPadButton CreateActionButton(Transform parent, ControlSettings settings)
         {
             Image hit = CreateImage(parent, ActionButtonName, new Color(1f, 1f, 1f, 0f));
             hit.raycastTarget = true;
             float hitSize = settings.ActionButtonHitSize;
-            float bottom = HotbarEdgeMargin + HotbarToggleHeight + ActionButtonGap;
+            float spill = (hitSize - settings.ActionButtonSize) * 0.5f;
             PlaceAt(hit.rectTransform, new Vector2(1f, 0f),
-                new Vector2(-(HotbarEdgeMargin + settings.ActionButtonSize * 0.5f) + hitSize * 0.5f, bottom), Vector2.one * hitSize);
+                new Vector2(-(HotbarEdgeMargin - spill), HotbarEdgeMargin - spill), Vector2.one * hitSize);
+            var group = hit.gameObject.AddComponent<CanvasGroup>();
 
             Image picture = CreateImage(hit.transform, "Picture", Color.white);
             picture.sprite = UiKit.Load(UiKit.HudDisc);
@@ -163,7 +201,134 @@ namespace CatGames.CatVillage.Editor
             SetObjectArray(button, "_kindIcons", icons);
             SetColor(button, "_iconColor", Color.white);
             SetColor(button, "_emptyColor", new Color(1f, 1f, 1f, ActionEmptyAlpha));
+            SetObject(button, "_group", group);
             return button;
+        }
+
+        /// <summary>키보드·게임패드 단축에서 창 하나: 떠 있는 동안 켜져 있는 오브젝트와 확인·취소·주기 키가 누르는 버튼 (없으면 null).</summary>
+        private readonly struct KeyWindow
+        {
+            public KeyWindow(GameObject root, Button submit, Button cancel, Button give)
+            {
+                Root = root;
+                Submit = submit;
+                Cancel = cancel;
+                Give = give;
+            }
+
+            public GameObject Root { get; }
+            public Button Submit { get; }
+            public Button Cancel { get; }
+            public Button Give { get; }
+        }
+
+        // Close 하나로 닫는 창 (가게, 게시판, 요리, 일꾼, 가구, 도감, 축제, 설정, 지도). 확인 키는 받지 않는다 (으뜸 버튼이 하나로 정해져 있지 않다).
+        private static KeyWindow CloseOnlyWindow(Component panel)
+        {
+            GameObject content = FindContent(panel);
+            return new KeyWindow(content, null, FindButton(content.transform, CloseButtonName), null);
+        }
+
+        // HUD 의 키보드·게임패드 단축 (HudKeys) 과 키 표시 (KeyHints) 를 HUD 캔버스에 붙인다. windows 는 그리는 순서다 (뒤의 것이 위).
+        private static void AddHudKeys(
+            GameObject hud, HotbarHud hotbar, GameSettings settings, List<KeyWindow> windows, List<Object> hints)
+        {
+            var keys = hud.AddComponent<HudKeys>();
+            SetObject(keys, "_submitAction", PlaceholderWorldBuilder.LoadActionReference(SubmitActionPath));
+            SetObject(keys, "_cancelAction", PlaceholderWorldBuilder.LoadActionReference(CancelActionPath));
+            SetObject(keys, "_giveAction", PlaceholderWorldBuilder.LoadActionReference(GiveActionPath));
+            SetObject(keys, "_slotAction", PlaceholderWorldBuilder.LoadActionReference(SlotActionPath));
+            SetObject(keys, "_slotPreviousAction", PlaceholderWorldBuilder.LoadActionReference(SlotPreviousActionPath));
+            SetObject(keys, "_slotNextAction", PlaceholderWorldBuilder.LoadActionReference(SlotNextActionPath));
+            SetObject(keys, "_bagAction", PlaceholderWorldBuilder.LoadActionReference(BagActionPath));
+            SetObject(keys, "_mapAction", PlaceholderWorldBuilder.LoadActionReference(MapActionPath));
+            SetObject(keys, "_hotbar", hotbar);
+            SetObject(keys, "_settings", settings);
+
+            var roots = new List<Object>();
+            var submits = new List<Object>();
+            var cancels = new List<Object>();
+            var gives = new List<Object>();
+            for (int i = 0; i < windows.Count; i++)
+            {
+                roots.Add(windows[i].Root);
+                submits.Add(windows[i].Submit);
+                cancels.Add(windows[i].Cancel);
+                gives.Add(windows[i].Give);
+            }
+
+            SetObjectArray(keys, "_windows", roots);
+            SetObjectArrayWithEmpty(keys, "_submitButtons", submits);
+            SetObjectArray(keys, "_cancelButtons", cancels);
+            SetObjectArrayWithEmpty(keys, "_giveButtons", gives);
+
+            var keyHints = hud.AddComponent<KeyHints>();
+            SetObjectArray(keyHints, "_hints", hints);
+        }
+
+        // 조작 뭉치(동작 버튼의 누르는 영역, 든 것 칸과 귀, 지도)가 차지한 사각형을 카메라에 알리는 것 (HudCornerReporter).
+        private static void AddHudCornerReporter(GameObject hud, ActionPadButton action, HotbarHud hotbar, Button map)
+        {
+            var reporter = hud.AddComponent<HudCornerReporter>();
+            SetObjectArray(reporter, "_pieces", new List<Object>
+            {
+                action.transform, hotbar.transform.Find("Toggle"), map.transform,
+            });
+        }
+
+        // 조작 뭉치의 키 표시 셋: 동작 버튼(스페이스), 든 것 칸(I), 지도(M). 동작 버튼의 것은 그림의 자식이라 버튼과 함께 숨고 눌릴 때 함께 줄어든다.
+        private static List<Object> CreateKeyHints(ActionPadButton action, HotbarHud hotbar, Button map)
+        {
+            return new List<Object>
+            {
+                CreateKeyHint(action.transform.Find("Picture"), TextKeys.KeyAct, KeyHintWideWidth),
+                CreateKeyHint(hotbar.transform.Find("Toggle"), TextKeys.KeyBag, KeyHintLetterWidth),
+                CreateKeyHint(map.transform, TextKeys.KeyMap, KeyHintLetterWidth),
+            };
+        }
+
+        private static GameObject CreateKeyHint(Transform parent, string key, float width)
+        {
+            if (parent == null)
+            {
+                throw new System.InvalidOperationException("[Scenes] 키 표시를 붙일 곳이 없다: " + key);
+            }
+
+            Image pill = CreatePillImage(parent, KeyHintName);
+            pill.raycastTarget = false;
+            PlaceAt(pill.rectTransform, new Vector2(0f, 1f), new Vector2(-KeyHintOverhang, KeyHintOverhang), new Vector2(width, KeyHintHeight));
+            TextMeshProUGUI label = CreateLocalizedText(
+                pill.transform, "Label", key, KeyHintFontSize, UiStyle.Current.Text, Vector2.zero, Vector2.zero);
+            Stretch(label.rectTransform);
+            pill.gameObject.SetActive(false);
+            return pill.gameObject;
+        }
+
+        // root 아래에서 이름이 name 인 버튼 하나. 없거나 둘 이상이면 빌드를 멈춘다.
+        private static Button FindButton(Transform root, string name)
+        {
+            Button found = null;
+            foreach (Button button in root.GetComponentsInChildren<Button>(true))
+            {
+                if (button.name != name)
+                {
+                    continue;
+                }
+
+                if (found != null)
+                {
+                    throw new System.InvalidOperationException("[Scenes] " + root.name + " 아래에 " + name + " 이 둘 이상이다");
+                }
+
+                found = button;
+            }
+
+            if (found == null)
+            {
+                throw new System.InvalidOperationException("[Scenes] " + root.name + " 아래에 " + name + " 이 없다");
+            }
+
+            return found;
         }
 
         private static void AddPaw(RectTransform parent, float size, Color color)

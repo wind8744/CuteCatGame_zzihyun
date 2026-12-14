@@ -29,6 +29,7 @@ namespace CatGames.CatVillage.Data
         [SerializeField, Min(0.1f)] private float _markPulseSeconds = 1.2f;
         [SerializeField, Range(0f, 0.5f)] private float _markPopDistance = 0.12f;
         [SerializeField, Min(0.01f)] private float _markPopSeconds = 0.18f;
+        [SerializeField, Range(0f, 1f)] private float _cameraHudMargin = 0.35f;
 
         /// <summary>조이스틱을 댈 수 있는 구역의 너비 (화면 너비에 대한 비율, 왼쪽부터).</summary>
         public float StickZoneWidth => _stickZoneWidth;
@@ -86,5 +87,11 @@ namespace CatGames.CatVillage.Data
 
         /// <summary>한 번 튀는 시간 (초, 실제 시간).</summary>
         public float MarkPopSeconds => _markPopSeconds;
+
+        /// <summary>
+        /// 고양이가 오른쪽 아래 조작 뭉치(HudCornerChanged) 밑으로 들어가면 카메라가 지역 밖까지 내려가 고양이의 중심을 뭉치의 윗변에서 이만큼(칸) 위에 둔다 (M10d S6a).
+        /// 뭉치의 왼변보다 이만큼 왼쪽부터 그렇게 한다. 0 이면 중심이 뭉치의 가장자리에 걸쳐도 된다.
+        /// </summary>
+        public float CameraHudMargin => _cameraHudMargin;
     }
 }

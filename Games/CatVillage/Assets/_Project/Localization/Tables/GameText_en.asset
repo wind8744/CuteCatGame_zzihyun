@@ -1026,6 +1026,18 @@ MonoBehaviour:
     m_Localized: Give
     m_Metadata:
       m_Items: []
+  - m_Id: 1902931916873728
+    m_Localized: Space
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1902931925262336
+    m_Localized: I
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1902931925262337
+    m_Localized: M
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

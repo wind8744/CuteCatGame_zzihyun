@@ -134,9 +134,10 @@ namespace CatGames.CatVillage.Tests
             FindWindow().GetWorldCorners(windowCorners);
             ((RectTransform)HotbarToggle()).GetWorldCorners(toggleCorners);
 
-            // 같은 높이에 있어도 창의 오른변이 접힌 칸의 왼변보다 왼쪽이다 (가장 좁은 4:3 화면에서도).
-            Assert.LessOrEqual(
-                windowCorners[TopRight].x, toggleCorners[BottomLeft].x + LayoutTolerance, DialogueWindowName + " 가 접힌 핫바와 겹친다");
+            // 창은 조작 뭉치의 줄(접힌 칸) 위에 뜬다 (M10d S6a). 전에는 같은 높이에서 창의 오른변이 접힌 칸의 왼변보다 왼쪽이었으나,
+            // 뭉치가 동작 · 든 것 · 지도로 넓어져 4:3 에서 그 자리가 없다. 대사 중에도 든 것 칸(주기의 그림)은 보여야 한다.
+            Assert.GreaterOrEqual(
+                windowCorners[BottomLeft].y, toggleCorners[TopLeft].y - LayoutTolerance, DialogueWindowName + " 가 접힌 핫바와 겹친다");
 
             yield return CloseDialogue();
         }

@@ -526,3 +526,24 @@ S0 시뮬레이터 캡처와 M10c 캡처 위에 합성한 비교 그림 네 장 
 - **구조 시험의 닻**: `_decor.UseAt(`·`_pets.UseAt(` 2 → 1, 순서의 닻 `bool moved = RequestMoveTo(worldPosition);` → `return UseTargetInPlace(target);` (대상 일반). 실행의 순서(꾸미기 → 애완동물 → 대상 일반)도 같은 시험에서 본다.
 - **드러난 것 (S6a 로)**: 조작이 켜진 채 재니 넓힌 집의 오른쪽 아래 구석 (11, 1) 에 선 고양이가 동작 버튼 밑이다. `FurnitureLayoutTests.ExpandedHomeCells_…` 에 이 하나만 예외로 두었다 (주석에 S6a 가 지운다고 적음). 조이스틱 구역(그림 없는 판)은 "UI 밑" 에서 뺐다 (`FurnitureLayoutTests`, `ForageTouchTests`, `RanchTouchTests`).
 - **규칙 문서**: `csharp.md` 의 "화면 탭 입력" → "화면 입력" (두 엄지 조작), `testing.md` 의 입력 본보기, CLAUDE.md §5 의 한 낱말.
+
+### S6a HUD 배치 (implementer, Opus, 2026-12-14)
+
+- **조작 뭉치** (§9 168): 아래 한 줄, 오른쪽부터 동작 (그림 208 = SE 72 pt, 누르는 영역 254 = 88 pt, 오른쪽·아래 여백 24) · 든 것 칸 (140 = 48.6 pt, 귀 포함 Toggle) · 지도 (140). 그림 사이 36 (12.5 pt), 누르는 영역끼리도 겹치지 않는다. 아랫변이 같다. 펼친 판은 뭉치 위, 오른변을 동작 버튼 그림의 오른변에 맞추고 아랫변은 동작 버튼의 누르는 영역 위다 (Toggle 에 맞추면 4:3 에서 조이스틱 구역 45 % 에 들어간다). 대사 창의 아랫변은 뭉치 줄 위 (24 + 177 + 12). 안내는 가운데에서 왼쪽으로 64 비킨다 (4:3 에서 지도와 겹치지 않게).
+- **흐름 중 숨김**: `PlayerController` 가 켜지고 꺼질 때 `ControlsLockChanged` 를 낸다. `ActionPadButton` 은 `CanvasGroup` 으로 숨고 누름을 받지 않으며, `FloatingStick` 은 구역의 누름을 끄고 쥔 손가락을 놓는다 (값 0). 든 것 칸·지도는 대사 중에도 보인다 (주기의 그림, 지도 요청은 흐름이 버린다).
+- **조이스틱 그림**: 댄 동안만 보이는 크림 원판 + 발바닥 손잡이 (`UiKit.HudDisc` + `SPR_Stick_Paw`).
+- **넓힌 집 (11, 1) 등 구석**: `HudCornerReporter` (HUD) 가 뭉치(동작·든 것·지도)의 뷰포트 사각형을 바뀔 때만 `HudCornerChanged` 로 알리고, `CameraFollow` 가 대상이 그 사각형(여백 `ControlSettings.CameraHudMargin` 0.35 칸)에 들어가면 지역 아래 가장자리를 넘어서라도 카메라를 내려 대상을 뭉치 위에 둔다. `FurnitureLayoutTests` 의 `_ignoresActionButton` 예외를 지웠다.
+- **iOS**: 아래 가장자리 시스템 제스처를 미룬다 (`ProjectSetup`, `deferSystemGesturesMode: 4`).
+- **새 시험**: `HudClearanceTests` (SE 가로, 노치 19.5:9, 노치 없는 19.5:9 × 모든 지역 + 넓힌 집의 걸을 수 있는 칸 1229 + 넓힌 집: 칸 가운데가 화면 안이고 누름을 받는 HUD 밑이 아님 / 뭉치의 크기·사이·순서·Safe Area, 펼친 판·안내·대사 창과 안 겹침). 폰 흉내는 `PhoneView` (카메라 RenderTexture + 루트 캔버스를 카메라 공간으로). 처음 재었을 때 가려진 칸: SE 5, 노치 19.5:9 15, 노치 없는 19.5:9 7 (마을·밭·목장의 아래 오른쪽 구석, 넓힌 집 (9–11, 1)).
+- **바꾼 시험 (뜻은 같고 기준 자리가 옮겨짐)**: `HotbarLayoutTests` 펼친 판의 오른변 = 동작 버튼 그림의 오른변 (판은 여전히 Toggle 위이고 Toggle 을 가로로 덮는다), `ResidentLayoutTests.Dialogue_Window_ClearOfCollapsedHotbar` 창이 접힌 칸 옆 → 위, `SettingsLayoutTests` 톱니 = 펼친 판의 칸 크기 (접힌 칸은 48 pt 로 커졌다), `FarmInputTests.Click_OnHotbarWhileSleepConfirmOpen_…` 누르는 칸 1 → 5 (옮긴 판의 둘째 칸 자리가 확인 패널의 버튼 위가 되었다. 버튼이 아닌 막이 가로채는지 본다).
+- **보이는 것**: 구석에 서면 지역 아래 바깥(어두운 띠)이 뭉치 높이만큼 보인다.
+- **고른 것**: 카메라 들어올리기 / 버린 것: 카메라 아래 여백 상시(늘 빈 띠가 보인다), 뭉치를 줄이기(72·48 pt 결정과 어긋남), 지역 가장자리 칸을 막기(내용 변경).
+- **넘긴 것**: 좌우 반전 설정 (설계 2.10, S6a 행에 있으나 이번 브리프 밖). 버튼 아이콘은 S2 의 것 그대로.
+
+### S6b 키보드와 안내 (implementer, Opus, 2026-12-14)
+
+- `IA_Gameplay` 에 Submit (스페이스·엔터·패드 A), Cancel (Esc·패드 B), Give (F), Slot (1–9·0, `Scale` 로 칸 번호), SlotPrevious/Next (Q·E, LB·RB), Bag (I), Map (M). Tap·Move·Act 그대로.
+- `HudKeys` (HUD, `LateUpdate`): 맨 위의 창(빌더가 그리는 순서로 등록한 12 창)에 스페이스·엔터 = 기본 버튼, Esc = 닫기(닫기만 있는 창) 또는 둘째 버튼, F = 주기. 창이 뜬 뒤 확인·취소·주기 키가 한 번 떼어지고 `WindowTapGuardSeconds` 가 지나야 받는다 (창을 연 스페이스를 누른 채로 답하지 않는다). 창이 없고 잠기지 않았으면 숫자·Q·E·I·M, Esc = 펼친 가방 접기 또는 설정. 버튼은 `onClick.Invoke` (보이고 눌릴 수 있을 때만).
+- `KeyHints`: 키보드를 쓰면 동작 버튼·든 것 칸·지도에 글쇠 이름 (`key.act` 스페이스/Space, `key.bag` I, `key.map` M), 화면을 누르면 숨는다. 한국어 표의 I·M 은 라틴 허용 키 (`KoreanLatinAllowedKeys`), PlayMode 의 허용 경로 `/KeyHint/Label$`.
+- **새 시험**: `HudKeysTests` 10 (Esc 닫기와 막, 누른 채인 스페이스, 엔터로 잠·스페이스로 정산, Esc 로 잠 취소, F 주기, 숫자·Q·E·I·Esc, M·Esc 설정, 창 중 HUD 키 무시, 잠금 때 숨김과 손가락 놓기, 키 표시). 캡처 `HudCaptureTests` (SE·노치 19.5:9 × 마을 구석, 펼친 가방, 대사 창, 키 표시, 밭, 넓힌 집 구석 + 조이스틱).
+- **할당**: `HudKeys.LateUpdate`, `KeyHints.Update`, `HudCornerReporter.LateUpdate` (모서리 배열 미리 둠, 구조체 이벤트), `CameraFollow` 의 더한 계산은 할당이 없다.

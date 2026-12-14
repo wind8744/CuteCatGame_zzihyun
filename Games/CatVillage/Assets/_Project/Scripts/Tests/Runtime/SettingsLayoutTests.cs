@@ -52,6 +52,7 @@ namespace CatGames.CatVillage.Tests
         // 누르는 영역은 그림보다 사방으로 이만큼 넓어 128 이다: 가장 작은 화면(16:9, 667 × 375 pt)의 44 pt 를 넘는다 (M10c R1 에서 18 → 22).
         private const float HitPadding = 22f;
         private const float HotbarSlotSize = 120f;
+        private const string HotbarSlotZeroName = "Slot0";
 
         // 화면 한가운데에서 이만큼 안쪽이면 노치와 둥근 모서리에 걸리지 않는다 (19.5:9 화면의 세이프 영역, 캔버스 단위).
         private const float SafeHalfWidthAtNineteenHalfByNine = 913f;
@@ -215,8 +216,8 @@ namespace CatGames.CatVillage.Tests
             Transform hud = FindCanvas(HudCanvasName);
             AssertHitArea(hud);
 
-            // 핫바의 칸과 같은 크기다 (손가락으로 누르기 쉬운 크기).
-            var slot = (RectTransform)FindChild(hud, HotbarName + "/" + HotbarToggleName + "/" + HotbarHeldName);
+            // 핫바(펼친 판)의 칸과 같은 크기다 (손가락으로 누르기 쉬운 크기). 접힌 칸은 M10d S6a 에서 48 pt 로 커졌다.
+            var slot = (RectTransform)FindChild(hud, HotbarName + "/" + HotbarPanelName + "/" + HotbarSlotZeroName);
             Assert.AreEqual(HotbarSlotSize, slot.rect.width, LayoutTolerance, "핫바 칸의 폭");
             Assert.AreEqual(HotbarSlotSize, slot.rect.height, LayoutTolerance, "핫바 칸의 높이");
         }

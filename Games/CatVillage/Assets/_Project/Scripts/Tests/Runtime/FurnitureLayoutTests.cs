@@ -94,9 +94,6 @@ namespace CatGames.CatVillage.Tests
 
         private readonly List<RaycastResult> _hits = new List<RaycastResult>();
 
-        // 아래 알려진 겹침 하나에서만 동작 버튼을 세지 않는다. 시험마다 처음에 끈다 (NUnit 은 시험끼리 이 객체를 같이 쓴다).
-        private bool _ignoresActionButton;
-
         [UnityTest]
         public IEnumerator Hud_Children_KeepFurnitureBetweenWorkAndNotice()
         {
@@ -440,7 +437,6 @@ namespace CatGames.CatVillage.Tests
         [UnityTest]
         public IEnumerator HomeCells_FloorAndFacilities_AreNotUnderHud()
         {
-            _ignoresActionButton = false;
             yield return LoadHome(true, _entry, null);
             Region home = World.CurrentRegion;
             Assert.AreEqual(PlayModeTestHelpers.HomeRegionId, home.Id, "전제: 집에서 시작한다");
@@ -476,9 +472,8 @@ namespace CatGames.CatVillage.Tests
             // 넓힌 집은 화면보다 넓어(M10b S4e 의 카메라) 카메라가 가로로 고양이를 따라가고, 세로는 들어가 가운데에 고정된다.
             // 새 방의 두 구석, 벽이던 칸, 반대쪽 구석은 고양이가 그 칸에 서면 화면 안이고 탭을 받는 UI 밑이 아니다.
             Vector2Int[] cells = { _newRoomBottomRight, _newRoomTopRight, _formerEastWall, _bottomLeftFloor };
-            // 알려진 겹침 (M10d S5 에서 드러남): 오른쪽 아래 구석 (11, 1) 에 선 고양이가 동작 버튼 밑이다. 테스트가 두 엄지 조작을 끄고 재던 동안 보이지 않았다.
-            // 동작 버튼의 자리는 S6a(설계 기준 6, 분류표 4.7)의 일이다. S6a 가 배치를 고치며 이 예외를 지운다.
-            _ignoresActionButton = true;
+            // 오른쪽 아래 구석 (11, 1) 은 조작 뭉치 밑이 될 자리다. 카메라가 고양이를 뭉치 위로 올린다 (M10d S6a, HudCornerChanged).
+            PhoneView.ReportHudCorner();
             for (int i = 0; i < cells.Length; i++)
             {
                 Assert.IsTrue(home.WalkGrid.IsWalkable(cells[i]), "전제: 넓힌 집의 바닥이다: " + cells[i]);
@@ -489,8 +484,6 @@ namespace CatGames.CatVillage.Tests
                     "넓힌 집의 칸이 화면 밖이다: " + cells[i]);
                 Assert.AreEqual(0, CountUiHitsAt(point), "탭해야 하는 넓힌 집의 칸이 탭을 받는 UI 밑에 있다: " + cells[i]);
             }
-
-            _ignoresActionButton = false;
 
             // 재는 방식이 맞는지: 접힌 핫바의 칸(늘 보이는 것)에서는 UI 가 맞는다.
             Assert.Greater(
@@ -633,7 +626,7 @@ namespace CatGames.CatVillage.Tests
             for (int i = 0; i < _hits.Count; i++)
             {
                 Transform hit = _hits[i].gameObject.transform;
-                if (!IsUnderStickZone(hit) && !(_ignoresActionButton && IsUnder(hit, ActionButtonName)))
+                if (!IsUnderStickZone(hit))
                 {
                     count++;
                 }
