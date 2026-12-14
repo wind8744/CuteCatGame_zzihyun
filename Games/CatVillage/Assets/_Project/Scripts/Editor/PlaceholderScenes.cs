@@ -726,9 +726,6 @@ namespace CatGames.CatVillage.Editor
             var inventory = farmingObject.AddComponent<InventoryController>();
             var farm = farmingObject.AddComponent<FarmController>();
 
-            // 밭 끌기의 예약 표시 (발자국). 플레이어가 예약이 바뀔 때 그리게 시킨다.
-            FarmQueueMarks farmMarks = PlaceholderFarmMarks.CreateMarks(farmingObject.transform, gameSettings);
-
             // 재화와 출하 상자의 주인. 가방은 Farming 의 것을 쓴다.
             var economyObject = new GameObject("Economy");
             var economy = economyObject.AddComponent<EconomyController>();
@@ -865,7 +862,7 @@ namespace CatGames.CatVillage.Editor
             HideWhileShown hideNotice = dialogue.gameObject.AddComponent<HideWhileShown>();
             SetObject(hideNotice, "_target", notice.GetComponent<CanvasGroup>());
 
-            // 탭한 프레임에 열리는 창들(Interactable.OpensOnTap 이 여는 창, 대사, 지도). 광클의 둘째 탭이 창 안의 버튼을 누르지 않게 한다.
+            // 누른 프레임에 열리는 창들(대상이 여는 창, 대사, 지도). 연타의 둘째 누름이 창 안의 버튼을 누르지 않게 한다.
             AddWindowTapGuard(FindContent(shop), gameSettings);
             AddWindowTapGuard(FindContent(questBoard), gameSettings);
             AddWindowTapGuard(FindContent(kitchen), gameSettings);
@@ -894,14 +891,12 @@ namespace CatGames.CatVillage.Editor
             SetObject(worldController, "_fader", fader);
 
             SetObject(controller, "_world", worldController);
-            SetObject(controller, "_camera", camera);
             SetObject(controller, "_farm", farm);
             SetObject(controller, "_fishing", fishing);
             SetObject(controller, "_forage", forage);
             SetObject(controller, "_cooking", cooking);
             SetObject(controller, "_decor", decor);
             SetObject(controller, "_pets", petController);
-            SetObject(controller, "_farmMarks", farmMarks);
 
             // 동작 버튼의 대상 표시 (꺾쇠). 플레이어의 제안을 LateUpdate 에 그린다.
             PlaceholderTargetMark.CreateMark(worldObject.transform, controller, worldController, petController, controls);

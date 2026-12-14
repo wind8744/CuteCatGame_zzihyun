@@ -184,7 +184,7 @@ namespace CatGames.CatVillage.Editor.Tests
         [Test]
         public void PlayerController_Source_KnowsOnlyTheDecorOwner()
         {
-            // 탭의 갈래는 꾸미기의 주인 하나만 안다. 가구, 가게, 작업대, 확장, 배치의 모델은 그 주인의 일이다.
+            // 동작 버튼의 갈래는 꾸미기의 주인 하나만 안다. 가구, 가게, 작업대, 확장, 배치의 모델은 그 주인의 일이다.
             string[] fileNames =
             {
                 "PlayerController.cs",
@@ -202,10 +202,10 @@ namespace CatGames.CatVillage.Editor.Tests
 
             Assert.IsEmpty(offenders, "PlayerController 에 쓰지 않는 글자가 있다 (주석 포함): " + string.Join(", ", offenders));
 
-            // 묻는 곳은 탭의 우선순위 한 곳, 하는 곳은 닿는 자리와 걸어가 도착한 자리의 둘이다.
+            // 묻는 곳은 칸마다 묻는 한 곳, 하는 곳은 동작 버튼이 그 자리에서 하는 한 곳이다 (M10d S5: 걸어가 도착한 자리가 없어져 둘에서 하나).
             string source = ReadSource(GameplayFolderName, "PlayerController.cs");
             Assert.AreEqual(1, CountOf(source, "_decor.CanUseAt("), "_decor.CanUseAt( 의 수");
-            Assert.AreEqual(2, CountOf(source, "_decor.UseAt("), "_decor.UseAt( 의 수");
+            Assert.AreEqual(1, CountOf(source, "_decor.UseAt("), "_decor.UseAt( 의 수");
         }
 
         [Test]

@@ -335,7 +335,6 @@ namespace CatGames.CatVillage.Tests
 
         /// <summary>
         /// 가상 손가락으로 화면 조이스틱 구역(왼쪽 아래)에 대고 direction 쪽으로 반지름만큼 끈다 (몇 프레임에 나눠). ReleaseTouchStick 까지 쥔 채다.
-        /// 탭 길과 함께 있는 동안 BindGame 이 끈 조작을 켠다.
         /// </summary>
         protected IEnumerator TouchStick(Vector2 direction)
         {
@@ -345,7 +344,6 @@ namespace CatGames.CatVillage.Tests
         /// <summary>TouchStick 과 같지만 손가락을 대는 화면 좌표를 준다 (UI 위에서 시작한 손가락이 조이스틱이 되지 않는지 볼 때).</summary>
         protected IEnumerator TouchStickAt(Vector2 origin, Vector2 direction)
         {
-            yield return EnsureTwoThumbControls();
             float radiusPixels = PlayModeTestHelpers.FindLoadedAsset<ControlSettings>().StickRadius * HudScaleFactor();
             PlayModeTestHelpers.QueueTouch(ControlTouch, StickFingerId, TouchPhase.Began, origin);
             yield return null;
@@ -368,11 +366,10 @@ namespace CatGames.CatVillage.Tests
 
         /// <summary>
         /// 가상 손가락(조이스틱과 다른 손가락)으로 화면의 동작 버튼 가운데를 두 프레임 눌렀다 뗀다. 막 열린 창의 막이 걷힐 때까지 먼저 기다린다.
-        /// 탭 길과 함께 있는 동안 BindGame 이 끈 조작을 켠다. 결과는 부른 쪽이 조건으로 기다린다.
+        /// 결과는 부른 쪽이 조건으로 기다린다.
         /// </summary>
         protected IEnumerator TouchActionButton()
         {
-            yield return EnsureTwoThumbControls();
             yield return PlayModeTestHelpers.WaitForWindowTapGuards();
             Transform hud = GameObject.Find(HudCanvasName).transform;
             var button = (RectTransform)hud.Find(ActionButtonName);
@@ -429,19 +426,6 @@ namespace CatGames.CatVillage.Tests
             }
 
             InputSystem.QueueStateEvent(Pad, state);
-        }
-
-        // 꺼 둔 화면 조이스틱·동작 버튼을 켜고, 버튼이 지금 제안을 받도록 한 프레임 넘긴다.
-        private static IEnumerator EnsureTwoThumbControls()
-        {
-            Transform hud = GameObject.Find(HudCanvasName).transform;
-            if (hud.Find(StickZoneName).gameObject.activeSelf && hud.Find(ActionButtonName).gameObject.activeSelf)
-            {
-                yield break;
-            }
-
-            SetTwoThumbControlsActive(true);
-            yield return null;
         }
 
         private static float HudScaleFactor()

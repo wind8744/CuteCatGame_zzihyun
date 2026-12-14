@@ -594,7 +594,7 @@ namespace CatGames.CatVillage.Editor.Tests
             return cell;
         }
 
-        // PlayerController.RequestTapAt 과 같은 걸음: 밭 칸까지의 길에서 처음으로 그 칸에 닿는 칸에 선다.
+        // 밭 칸까지 걸어가는 길에서 처음으로 그 칸에 닿는 칸 (M10d S5 에 지운 탭 길의 걸음을 대표 자리로 쓴다).
         private static Vector2Int FindFirstCellInReach(
             GridPathfinder pathfinder, List<Vector2Int> path, Region region, Vector2Int start, Vector2Int target)
         {
@@ -613,7 +613,7 @@ namespace CatGames.CatVillage.Editor.Tests
             return start;
         }
 
-        // PlayerController.RequestMoveTo 와 같은 걸음: 막힌 칸에서 가장 가깝고, 같으면 고양이에게 더 가까운 걸을 수 있는 칸에 선다.
+        // 막힌 칸에서 가장 가깝고, 같으면 고양이에게 더 가까운 걸을 수 있는 칸 (M10d S5 에 지운 탭 길의 걸음을 대표 자리로 쓴다).
         private static Vector2Int FindStandingCell(Region region, Vector2Int blockedCell, Vector2Int catCell)
         {
             Assert.IsTrue(

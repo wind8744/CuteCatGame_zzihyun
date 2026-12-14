@@ -6,7 +6,7 @@ namespace CatGames.CatVillage.Gameplay
 {
     /// <summary>
     /// 동작 버튼의 대상 표시 (M10d S2, 사용자 결정 §9 168: 크림 모서리 꺾쇠). 플레이어의 제안(PlayerController.Offer)이 칸이면 그 칸을, 그림이 있는 대상(주민, 좌판, 동물, 애완동물)이면
-    /// 그 그림의 범위(Region.TargetArea, 탭이 그림을 고르는 범위와 같다)를 네 모서리 꺾쇠로 감싼다. 제안이 없거나 고양이 자신의 일(당기기, 먹기)이면 숨는다.
+    /// 그 그림의 범위(Region.TargetArea)를 네 모서리 꺾쇠로 감싼다. 제안이 없거나 고양이 자신의 일(당기기, 먹기)이면 숨는다.
     /// 꺾쇠는 살짝 숨쉬듯 벌어졌다 오므라들고, 대상이 바뀌거나 동작 버튼이 일을 하면(누른 채 반복의 칸마다도) 한 번 튄다. 플레이어의 Update 뒤(LateUpdate)에 그 프레임의 제안을 그린다. 할당이 없다.
     /// </summary>
     public sealed class ActionTargetMark : MonoBehaviour

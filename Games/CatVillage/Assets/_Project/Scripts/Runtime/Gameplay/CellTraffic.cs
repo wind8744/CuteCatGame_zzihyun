@@ -162,7 +162,7 @@ namespace CatGames.CatVillage.Gameplay
             return true;
         }
 
-        // 플레이어가 차지하려는 칸. 길을 걸으면 그 끝 칸이고, 그 길로 도착해 서면 바로 그 칸이다 (탭 길: 기다림 없이 이어 차지한다).
+        // 플레이어가 차지하려는 칸. 길을 걸으면 그 끝 칸이고, 그 길로 도착해 서면 바로 그 칸이다.
         // 조종하는 동안은 없고, 조종을 멈춘 뒤 PlayerClaimDelaySeconds 가 지나야 선 칸이다.
         private bool TryGetPlayerClaim(Region region, float seconds, out Vector2Int claim)
         {

@@ -192,7 +192,6 @@ namespace CatGames.CatVillage.Tests
             yield return LoadWild(
                 true, FarmRegionId, StartCell, SeededDay, SeededMinute,
                 PlayModeTestHelpers.StarterInventoryJson(Inventory.NoSelection));
-            SetTwoThumbControlsActive(true);
             Vector3 position = Player.transform.position;
 
             yield return Face(StartCell, Vector2Int.left);
@@ -273,7 +272,6 @@ namespace CatGames.CatVillage.Tests
             }
 
             Assert.IsTrue(IsOpenRun(StartCell, Vector2Int.right, RowLength + 1), "전제: 흙 줄과 그 오른쪽 칸이 걸을 수 있다");
-            SetTwoThumbControlsActive(true);
             yield return Face(StartCell, Vector2Int.right);
         }
 

@@ -38,7 +38,7 @@ namespace CatGames.CatVillage.Tests
 
         // [흐름]
         [UnityTest]
-        public IEnumerator Bookshelf_Tap_WalksAndOpensAlmanac()
+        public IEnumerator Bookshelf_Used_OpensAlmanac()
         {
             yield return LoadHome(false, _homeFloor, null);
             Time.timeScale = FastTimeScale;
@@ -56,7 +56,7 @@ namespace CatGames.CatVillage.Tests
 
         // [흐름]
         [UnityTest]
-        public IEnumerator Bookshelf_TapWithFrontBlocked_OpensFromDiagonal()
+        public IEnumerator Bookshelf_UsedWithFrontBlocked_OpensFromDiagonal()
         {
             yield return LoadHome(
                 false,
@@ -89,7 +89,7 @@ namespace CatGames.CatVillage.Tests
 
         // [흐름]
         [UnityTest]
-        public IEnumerator Bookshelf_TapInLargeHome_Opens()
+        public IEnumerator Bookshelf_UsedInLargeHome_Opens()
         {
             yield return LoadHome(
                 false, _homeFloor, null, PlayModeTestHelpers.DecorSectionId, PlayModeTestHelpers.DecorJson(ExpandedLevel));
@@ -121,7 +121,7 @@ namespace CatGames.CatVillage.Tests
             // 흐른다면 게임 2시간이 지난다.
             Cycle.Advance(LongAdvanceSeconds);
             AssertClock(SeededDay, SeededMinute);
-            Assert.IsFalse(UseCell(_otherFloor), "입력이 잠겨 있는데 탭이 받아들여졌다");
+            Assert.IsFalse(UseCell(_otherFloor), "입력이 잠겨 있는데 동작이 받아들여졌다");
 
             yield return CloseAlmanac();
 

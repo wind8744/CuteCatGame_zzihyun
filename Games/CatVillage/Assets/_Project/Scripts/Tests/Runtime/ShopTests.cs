@@ -509,7 +509,7 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator Shop_Tapped_WalksNextToStallAndOpens()
+        public IEnumerator Shop_Used_Opens()
         {
             yield return LoadGame();
             Time.timeScale = FastTimeScale;
@@ -593,7 +593,7 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(0, Bag.CountOf(CatnipSeedsItemId), "전제: 가방에 씨앗이 없다");
 
             // 수확해서 상자에 넣는다.
-            Assert.IsTrue(UseCell(_soil), "다 자란 칸의 탭이 거절됐다");
+            Assert.IsTrue(UseCell(_soil), "다 자란 칸의 동작이 거절됐다");
             Assert.AreEqual(LoopShippedCount, Bag.CountOf(CatnipItemId), "전제: 수확물 하나가 가방에 들어왔다");
             RequestShip();
             Assert.AreEqual(LoopShippedCount, Economy.ShippedCount, "수확물이 상자에 들지 않았다");
@@ -623,7 +623,7 @@ namespace CatGames.CatVillage.Tests
             yield return null;
             StandAt(_besideSoil);
             SelectItem(CatnipSeedsItemId);
-            Assert.IsTrue(UseCell(_soil), "갈린 흙에 씨앗을 쓰는 탭이 거절됐다");
+            Assert.IsTrue(UseCell(_soil), "갈린 흙에 씨앗을 쓰는 동작이 거절됐다");
 
             // 수확물을 팔아 산 씨앗이 밭에 심겼다.
             FarmPlot plot = PlotAt(FarmRegionId, _soil);

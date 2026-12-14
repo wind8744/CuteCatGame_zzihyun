@@ -93,31 +93,8 @@ namespace CatGames.CatVillage.Tests
             Assert.IsTrue(AnimalObject(Cow).IsHeartShown, "돌봤는데 하트가 켜지지 않았다");
         }
 
-        // S5 에서 지움: 월드 칸을 손가락으로 누르는 길이다. 새 조작은 동작 버튼 하나다 (시스템마다 하나가 남는다). 대신하는 시험: 같은 파일의 Finger_OnAnimalCell_WalksAndTends, RanchTests.UseCell_Product_CollectsWithTheActionButtonOncePerDay. (M10d 분류표 C).
-        // [8배속]
         [UnityTest]
-        public IEnumerator Finger_OnProductCell_WalksAndCollects()
-        {
-            yield return LoadRanch(
-                false,
-                _ranchSpawn,
-                StartDay,
-                null,
-                PlayModeTestHelpers.RanchJson(PlayModeTestHelpers.RanchAnimalJson(FirstDay, 0, 0)));
-            Time.timeScale = FastTimeScale;
-            StandAt(_ranchSpawn);
-            Assert.IsTrue(ProductObject(FirstChicken).gameObject.activeInHierarchy, "전제: 0번의 산출물이 놓여 있다");
-
-            yield return PlayModeTestHelpers.TouchAt(
-                _touchscreen, PlayModeTestHelpers.ScreenPointOfCell(World.CurrentRegion, _firstEggCell));
-            yield return PlayModeTestHelpers.WaitUntil(
-                () => Bag.CountOf(PlayModeTestHelpers.EggItemId) == 1, "산출물의 칸을 터치해 걸어가 주움");
-
-            Assert.IsFalse(ProductObject(FirstChicken).gameObject.activeInHierarchy, "주웠는데 산출물이 켜져 있다");
-        }
-
-        [UnityTest]
-        public IEnumerator TappableCells_AreNotUnderUi()
+        public IEnumerator UsableCells_AreNotUnderUi()
         {
             yield return LoadRanch(true, _ranchSpawn, StartDay, null, null);
             Region ranch = World.CurrentRegion;
@@ -162,9 +139,31 @@ namespace CatGames.CatVillage.Tests
             var pointer = new PointerEventData(eventSystem) { position = screenPoint };
             _hits.Clear();
             eventSystem.RaycastAll(pointer, _hits);
-            int count = _hits.Count;
+            int count = 0;
+            for (int i = 0; i < _hits.Count; i++)
+            {
+                if (!IsUnderStickZone(_hits[i].gameObject.transform))
+                {
+                    count++;
+                }
+            }
+
             _hits.Clear();
             return count;
+        }
+
+        // 조이스틱 구역은 그림 없이 누름만 받는 판이다 (설계 2.2). 월드는 누름을 받지 않으므로(M10d S5) 그 밑의 칸은 가려지지 않은 것이다.
+        private static bool IsUnderStickZone(Transform transform)
+        {
+            for (Transform t = transform; t != null; t = t.parent)
+            {
+                if (t.name == StickZoneName)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
     }
 }

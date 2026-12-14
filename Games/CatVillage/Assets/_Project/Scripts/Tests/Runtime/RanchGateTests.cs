@@ -83,7 +83,7 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator TapGate_WhenOpen_EntersRanchAtFromFarm()
+        public IEnumerator WalkThroughGate_WhenOpen_EntersRanchAtFromFarm()
         {
             yield return LoadFarmCompleted(false, _farmRoad);
             Time.timeScale = FastTimeScale;
@@ -97,7 +97,7 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator TapRanchPortal_ReturnsToFarmNextToOpenGate()
+        public IEnumerator WalkIntoRanchPortal_ReturnsToFarmNextToOpenGate()
         {
             yield return LoadRanch(false, _ranchRoadNear, FirstDay, null, null);
             Time.timeScale = FastTimeScale;

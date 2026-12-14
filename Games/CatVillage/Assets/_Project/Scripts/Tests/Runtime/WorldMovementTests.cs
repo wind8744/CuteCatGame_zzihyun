@@ -48,58 +48,6 @@ namespace CatGames.CatVillage.Tests
             yield break;
         }
 
-        // S5 에서 지움: 탭 걷기(길 찾기)가 주제다. 플레이어는 길을 찾지 않는다. 벽은 SteerRegionWalkTests 가 본다 (M10d 분류표 B).
-        [UnityTest]
-        public IEnumerator RequestMoveTo_WalkableCell_ArrivesWithoutEnteringBlockedCells()
-        {
-            Region region = _world.CurrentRegion;
-            Assert.IsTrue(region.TryGetSpawnPosition(FromFarmSpawnId, out Vector3 target));
-
-            Assert.IsTrue(_player.RequestMoveTo(target), "걸을 수 있는 칸인데 길을 찾지 못했다");
-            Assert.IsTrue(_mover.IsMoving);
-
-            yield return WalkUntilStopped(region);
-
-            AssertAt(target, _player.transform.position);
-            Assert.AreSame(region, _world.CurrentRegion, "포털이 아닌 칸인데 지역이 바뀌었다");
-        }
-
-        // S5 에서 지움: 탭 걷기(길 찾기)가 주제다. 플레이어는 길을 찾지 않는다. 벽은 SteerRegionWalkTests 가 본다 (M10d 분류표 B).
-        [UnityTest]
-        public IEnumerator RequestMoveTo_BlockedCell_StopsOnNeighbouringWalkableCell()
-        {
-            Region region = _world.CurrentRegion;
-            Vector2Int blocked = FindReachableBlockedCell(region);
-
-            Assert.IsTrue(_player.RequestMoveTo(region.CellToWorld(blocked)));
-            yield return WalkUntilStopped(region);
-
-            Vector2Int finalCell = region.WorldToCell(_player.transform.position);
-            Assert.IsTrue(region.WalkGrid.IsWalkable(finalCell));
-            Assert.AreEqual(
-                1,
-                Mathf.Max(Mathf.Abs(finalCell.x - blocked.x), Mathf.Abs(finalCell.y - blocked.y)),
-                "막힌 칸 바로 옆에서 멈춰야 한다");
-        }
-
-        // S5 에서 지움: 탭 걷기(길 찾기)가 주제다. 플레이어는 길을 찾지 않는다. 벽은 SteerRegionWalkTests 가 본다 (M10d 분류표 B).
-        [UnityTest]
-        public IEnumerator RequestMoveTo_WhileMoving_ChangesDestination()
-        {
-            Region region = _world.CurrentRegion;
-            Assert.IsTrue(region.TryGetSpawnPosition(FromFarmSpawnId, out Vector3 farTarget));
-            Assert.IsTrue(region.TryGetSpawnPosition(StartSpawnId, out Vector3 home));
-
-            Assert.IsTrue(_player.RequestMoveTo(farTarget));
-            yield return PlayModeTestHelpers.WaitUntil(
-                () => Vector3.Distance(_player.transform.position, home) > 2f, "출발 지점에서 벗어남");
-
-            Assert.IsTrue(_player.RequestMoveTo(home));
-            yield return WalkUntilStopped(region);
-
-            AssertAt(home, _player.transform.position);
-        }
-
         [UnityTest]
         public IEnumerator WalkingOntoPortal_MovesPlayerToTargetRegionSpawn()
         {

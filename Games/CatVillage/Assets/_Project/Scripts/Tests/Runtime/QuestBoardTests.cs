@@ -121,7 +121,7 @@ namespace CatGames.CatVillage.Tests
             Cycle.Advance(LongAdvanceSeconds);
             AssertClock(FirstDay, WakeMinute);
 
-            Assert.IsFalse(UseCell(_walkableGrass), "입력이 잠겨 있는데 탭이 받아들여졌다");
+            Assert.IsFalse(UseCell(_walkableGrass), "입력이 잠겨 있는데 동작이 받아들여졌다");
 
             yield return CloseBoard();
         }
@@ -153,7 +153,7 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator TapBoard_FromStart_WalksNextToItAndOpens()
+        public IEnumerator UseBoard_FromBeside_Opens()
         {
             yield return LoadGame();
             Time.timeScale = FastTimeScale;

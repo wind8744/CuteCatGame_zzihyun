@@ -67,7 +67,7 @@ Cat/
 
 ## 5. 아키텍처
 
-C# 세부 규칙(MonoBehaviour, `Update` 금지 사항, 비동기, 탭 입력, static 상태, 에디터 스크립트)은 `.claude/rules/csharp.md`, 현지화는 `.claude/rules/localization.md` (근거 ADR 0003) 에 있다.
+C# 세부 규칙(MonoBehaviour, `Update` 금지 사항, 비동기, 화면 입력, static 상태, 에디터 스크립트)은 `.claude/rules/csharp.md`, 현지화는 `.claude/rules/localization.md` (근거 ADR 0003) 에 있다.
 
 - 전역 접근은 `Services.Get<T>()` 하나로 한다. 매니저마다 `Instance` 를 두지 않는다.
 - 시스템 사이의 통신은 `EventBus` 로 한다. UI 는 게임플레이를 직접 참조하지 않는다.

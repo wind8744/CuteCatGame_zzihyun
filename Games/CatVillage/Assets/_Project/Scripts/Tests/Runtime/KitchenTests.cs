@@ -83,7 +83,7 @@ namespace CatGames.CatVillage.Tests
             Cycle.Advance(LongAdvanceSeconds);
             AssertClock(FirstDay, SeededMinute);
 
-            Assert.IsFalse(UseCell(_door), "입력이 잠겨 있는데 탭이 받아들여졌다");
+            Assert.IsFalse(UseCell(_door), "입력이 잠겨 있는데 동작이 받아들여졌다");
 
             yield return CloseKitchen();
         }
@@ -107,7 +107,7 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator TapStove_FromDoor_WalksNextToItAndOpens()
+        public IEnumerator UseStove_FromBeside_Opens()
         {
             yield return LoadWild(false, PlayModeTestHelpers.HomeRegionId, _door, SeededDay, SeededMinute, null);
             Time.timeScale = FastTimeScale;

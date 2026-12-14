@@ -3,7 +3,7 @@ using UnityEngine;
 namespace CatGames.CatVillage.Data
 {
     /// <summary>
-    /// 하루와 무관한 수치: 주기 저장 간격, 가방 칸 수, 안내가 떠 있는 시간, 재화의 상한, 누르고 걷기의 문턱, 밭 끌기의 예약, 칸이 비기를 기다리는 시간,
+    /// 하루와 무관한 수치: 주기 저장 간격, 가방 칸 수, 안내가 떠 있는 시간, 재화의 상한, 누른 채 갈고 심기의 쉼, 칸이 비기를 기다리는 시간,
     /// 바로 열린 창이 입력을 받지 않는 시간, 밭 가까이에서 카메라가 흙을 보이게 치우치는 범위와 화면 위아래의 가려진 띠, 가방에 든 것을 접힌 핫바에 보이는 시간과 튐.
     /// </summary>
     [CreateAssetMenu(fileName = "SO_GameSettings_New", menuName = "CatGames/CatVillage/Game Settings")]
@@ -13,9 +13,6 @@ namespace CatGames.CatVillage.Data
         [SerializeField, Min(1)] private int _bagSlotCount = 8;
         [SerializeField, Min(0.1f)] private float _noticeSeconds = 1.5f;
         [SerializeField, Min(1)] private int _maxCoins = 999999;
-        [SerializeField, Min(0.05f)] private float _holdWalkSeconds = 0.35f;
-        [SerializeField, Range(0.005f, 0.2f)] private float _holdWalkSlop = 0.04f;
-        [SerializeField, Min(1)] private int _farmDragMaxCells = 24;
         [SerializeField, Min(0f)] private float _farmTaskSeconds = 0.2f;
         [SerializeField, Min(0f)] private float _cellWaitSeconds = 0.6f;
         [SerializeField, Min(0f)] private float _windowTapGuardSeconds = 0.25f;
@@ -38,16 +35,7 @@ namespace CatGames.CatVillage.Data
         /// <summary>가질 수 있는 재화의 상한.</summary>
         public int MaxCoins => _maxCoins;
 
-        /// <summary>월드를 누른 손가락이 이만큼(실제 시간, 초) 머물면 탭이 아니라 누르고 걷기다. 걸어가서 할 일을 누른 손가락에는 쓰지 않는다.</summary>
-        public float HoldWalkSeconds => _holdWalkSeconds;
-
-        /// <summary>월드를 누른 손가락이 화면의 짧은 변에 대한 이 비율보다 멀리 끌리면 누르고 걷기다. 기기 해상도와 무관하게 같은 손 움직임이다.</summary>
-        public float HoldWalkSlop => _holdWalkSlop;
-
-        /// <summary>밭 끌기 한 번에 예약할 수 있는 칸의 상한 (첫 칸 포함).</summary>
-        public int FarmDragMaxCells => _farmDragMaxCells;
-
-        /// <summary>예약한 밭일 하나를 마친 뒤 다음 칸의 일을 시작하기까지의 시간 (게임 시간, 초). 고양이가 일하는 장면이 한 칸씩 보이게 한다.</summary>
+        /// <summary>누른 채 갈고 심기에서 한 칸을 간 뒤 그 칸을 심기까지의 시간 (게임 시간, 초, RepeatLock). 가는 장면과 심는 장면이 갈려 보인다.</summary>
         public float FarmTaskSeconds => _farmTaskSeconds;
 
         /// <summary>
@@ -56,7 +44,7 @@ namespace CatGames.CatVillage.Data
         public float CellWaitSeconds => _cellWaitSeconds;
 
         /// <summary>
-        /// 탭한 프레임에 열린 창(가게, 게시판, 대사, 지도…)이 연 뒤 이 시간(실제 시간, 초) 동안 창 안의 버튼을 누르지 않는다. 광클의 둘째 탭이 창 안의 버튼이 되지 않게 한다.
+        /// 바로 열린 창(가게, 게시판, 대사, 지도…)이 연 뒤 이 시간(실제 시간, 초) 동안 창 안의 버튼을 누르지 않는다. 연타의 둘째 누름이 창 안의 버튼이 되지 않게 한다.
         /// </summary>
         public float WindowTapGuardSeconds => _windowTapGuardSeconds;
 

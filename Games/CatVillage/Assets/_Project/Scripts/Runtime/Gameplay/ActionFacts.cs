@@ -2,9 +2,9 @@ using System;
 
 namespace CatGames.CatVillage.Gameplay
 {
-    /// <summary>탭한 칸에 대해 주인들에게 물은 답. TapRouter 가 이것만 보고 탭의 갈래를 정한다.</summary>
+    /// <summary>동작 버튼의 후보 칸 하나에 대해 주인들에게 물은 답 (PlayerController.FactsAt). ActionPicker 가 이것만 보고 할 일을 고른다.</summary>
     [Flags]
-    public enum TapFacts
+    public enum ActionFacts
     {
         None = 0,
 
@@ -34,11 +34,5 @@ namespace CatGames.CatVillage.Gameplay
 
         /// <summary>그 칸의 애완동물에게 할 일이 있다.</summary>
         Pet = 1 << 8,
-
-        /// <summary>그 칸의 상호작용 대상이 창을 여는 대상이다 (Interactable.OpensOnTap). Interactable 과 함께 선다.</summary>
-        OpensOnTap = 1 << 9,
-
-        /// <summary>밭 끌기의 예약이 남아 있다 (손가락이 아직 칸을 더하는 중이거나 고양이가 하러 갈 칸이 있다).</summary>
-        FarmQueued = 1 << 10,
     }
 }

@@ -165,61 +165,6 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual("Spring 1  06:10", hud.Text);
         }
 
-        // S5 에서 지움: 탭 걷기가 주제다 (침대로 걸어가기를 기다리는 상호작용). 동작 버튼에는 기다리던 상호작용이 없다. 침대는 Sleep_InBed_WakesWhereItStood 가 본다 (M10d 분류표 B).
-        [UnityTest]
-        public IEnumerator Bed_Tapped_WalksNextToBedAndAsks()
-        {
-            yield return LoadGame();
-            Time.timeScale = FastTimeScale;
-            Assert.IsTrue(World.WarpTo(HomeRegionId, FromFarmSpawnId));
-            Bed bed = FindBed();
-
-            Assert.IsTrue(Player.RequestMoveTo(bed.transform.position), "침대 옆까지 가는 길을 찾지 못했다");
-
-            // 걷기의 시작이나 끝이 아니라 결과(패널이 열림)로 기다린다.
-            yield return PlayModeTestHelpers.WaitUntil(() => SleepConfirm.IsOpen, "침대 옆에 도착해 확인 패널이 뜸");
-
-            Vector2Int bedCell = World.CurrentRegion.WorldToCell(bed.transform.position);
-            Vector2Int catCell = PlayerCell;
-            int distance = Mathf.Max(Mathf.Abs(catCell.x - bedCell.x), Mathf.Abs(catCell.y - bedCell.y));
-            Assert.AreEqual(1, distance, "침대 바로 옆 칸에 서야 한다");
-            Assert.AreEqual(SleepQuestion, SleepConfirm.BodyText);
-            Assert.IsTrue(Cycle.IsBusy);
-            Assert.IsFalse(Player.enabled);
-        }
-
-        // S5 에서 지움: 탭 걷기가 주제다 (침대로 걸어가기를 기다리는 상호작용). 동작 버튼에는 기다리던 상호작용이 없다. 침대는 Sleep_InBed_WakesWhereItStood 가 본다 (M10d 분류표 B).
-        [UnityTest]
-        public IEnumerator Bed_TappedThenTappedElsewhere_CancelsInteraction()
-        {
-            yield return LoadGame();
-            Time.timeScale = FastTimeScale;
-            Assert.IsTrue(World.WarpTo(HomeRegionId, FromFarmSpawnId));
-            Bed bed = FindBed();
-
-            // 둘째 탭의 칸도 침대에 닿는 칸이어야 한다. 기다리던 침대가 지워지지 않았다면 도착했을 때 패널이 뜬다.
-            var elsewhere = new Vector2Int(BesideBedCellX, BesideBedCellY);
-            Region home = World.CurrentRegion;
-            Vector2Int bedCell = home.WorldToCell(bed.transform.position);
-            Assert.IsTrue(home.WalkGrid.IsWalkable(elsewhere), "전제: 둘째 탭의 칸은 걸을 수 있다");
-            Assert.AreEqual(
-                1, Mathf.Max(Mathf.Abs(elsewhere.x - bedCell.x), Mathf.Abs(elsewhere.y - bedCell.y)),
-                "전제: 둘째 탭의 칸은 침대에 닿는 칸이다");
-            Assert.IsTrue(Player.RequestMoveTo(bed.transform.position));
-
-            // 받아들여진 요청은 기다리던 침대를 지운다.
-            Assert.IsTrue(
-                Player.RequestMoveTo(home.CellToWorld(elsewhere)), "걸을 수 있는 칸인데 요청이 거절됐다");
-
-            // 걷기의 시작이 아니라 결과(목표 칸에 도착해 멈춤)로 기다린다.
-            yield return PlayModeTestHelpers.WaitUntil(
-                () => !Mover.IsMoving && PlayerCell == elsewhere, "다른 칸에 도착해 멈춤");
-            yield return PlayModeTestHelpers.WaitForRealSeconds(NothingHappensSeconds);
-
-            Assert.IsFalse(SleepConfirm.IsOpen, "걷기만 골랐는데 침대 옆에 도착하자 확인 패널이 떴다");
-            Assert.IsFalse(Cycle.IsBusy);
-        }
-
         [UnityTest]
         public IEnumerator Sleep_WhileConfirmOpen_ClockAndInputAreStopped()
         {
@@ -493,23 +438,6 @@ namespace CatGames.CatVillage.Tests
                 // 버스는 테스트 사이에 살아남는다. 구독을 남기지 않는다.
                 bus.Unsubscribe<DayEnded>(OnDayEnded);
             }
-        }
-
-        // S5 에서 지움: 탭 걷기가 주제다 (침대로 걸어가기를 기다리는 상호작용). 동작 버튼에는 기다리던 상호작용이 없다. 침대는 Sleep_InBed_WakesWhereItStood 가 본다 (M10d 분류표 B).
-        [UnityTest]
-        public IEnumerator Bed_TappedThenUnreachableTap_StillAsks()
-        {
-            yield return LoadGame();
-            Time.timeScale = FastTimeScale;
-            Assert.IsTrue(World.WarpTo(HomeRegionId, FromFarmSpawnId));
-            Bed bed = FindBed();
-            Assert.IsTrue(Player.RequestMoveTo(bed.transform.position));
-
-            // 거절된 요청은 걷던 길도 기다리던 침대도 바꾸지 않는다.
-            Vector3 farOutside = World.CurrentRegion.CellToWorld(new Vector2Int(FarOutsideCellX, FarOutsideCellY));
-            Assert.IsFalse(Player.RequestMoveTo(farOutside), "갈 수 없는 곳인데 요청이 받아들여졌다");
-
-            yield return PlayModeTestHelpers.WaitUntil(() => SleepConfirm.IsOpen, "거절된 탭 뒤에도 침대 옆에서 확인 패널이 뜸");
         }
 
         [UnityTest]

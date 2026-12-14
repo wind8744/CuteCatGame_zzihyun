@@ -6,7 +6,6 @@ namespace CatGames.CatVillage.Gameplay
     /// <summary>
     /// 대상을 부드럽게 따라가되 지역 밖이 보이지 않도록 범위를 제한한다.
     /// 지역에 흙(밭)이 있고 대상이 그 가까이(GameSettings.FarmCameraRange)에 있으면 흙 전체가 HUD 띠 사이에 보이는 쪽으로 치우친다. 대상은 언제나 보인다.
-    /// 밭 끌기처럼 손가락이 화면의 칸을 짚는 동안은 Hold 로 멈추고, 풀면 다시 따라간다.
     /// </summary>
     [RequireComponent(typeof(Camera))]
     public sealed class CameraFollow : MonoBehaviour
@@ -25,9 +24,6 @@ namespace CatGames.CatVillage.Gameplay
         private Bounds _focus;
         private bool _hasFocus;
 
-        /// <summary>true 인 동안 카메라가 움직이지 않는다 (밭 끌기). 지역을 바꾼 직후의 SnapToTarget 은 그대로 옮긴다.</summary>
-        public bool IsHeld { get; private set; }
-
         private void Awake()
         {
             _camera = GetComponent<Camera>();
@@ -35,11 +31,6 @@ namespace CatGames.CatVillage.Gameplay
 
         private void LateUpdate()
         {
-            if (IsHeld)
-            {
-                return;
-            }
-
             Vector3 desired = GetDesiredPosition();
             transform.position = Vector3.SmoothDamp(transform.position, desired, ref _velocity, _smoothTime);
         }
@@ -62,13 +53,6 @@ namespace CatGames.CatVillage.Gameplay
         public void ClearFocus()
         {
             _hasFocus = false;
-        }
-
-        /// <summary>카메라를 멈추거나(true) 다시 따라가게 한다(false). 멈춘 동안의 속도는 버린다 (풀 때 튀지 않는다).</summary>
-        public void Hold(bool isHeld)
-        {
-            IsHeld = isHeld;
-            _velocity = Vector3.zero;
         }
 
         /// <summary>보간 없이 즉시 대상 위치로 옮긴다. 지역을 바꾼 직후에 쓴다.</summary>

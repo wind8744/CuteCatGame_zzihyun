@@ -48,13 +48,11 @@ namespace CatGames.CatVillage.Tests
             yield return LoadWild(
                 true, FarmRegionId, _soilMiddle, SeededDay, SeededMinute,
                 PlayModeTestHelpers.StarterInventoryJson(Inventory.NoSelection));
-            SetTwoThumbControlsActive(true);
             yield return Face(_soilMiddle, Vector2Int.right);
             Assert.AreEqual(ActionKind.Till, Player.Offer.Kind, "전제: 흙 칸의 갈기");
             PlayModeTestHelpers.Capture(Path.Combine(directory, SoilFileName), true);
 
             yield return LoadWild(true, VillageRegionId, _villageStart, SeededDay, SeededMinute, null);
-            SetTwoThumbControlsActive(true);
             Resident resident = AnyResident();
             resident.GetComponent<CatMover>().Teleport(World.CurrentRegion.CellToWorld(_belowShop));
             yield return Face(_belowResident, Vector2Int.up);
@@ -74,7 +72,6 @@ namespace CatGames.CatVillage.Tests
             // 주민은 말을 걸 때처럼 플레이어 쪽으로 돈다(TurnToward). 왼쪽·오른쪽 한 장씩.
             string directory = RequireCaptureDirectory();
             yield return LoadWild(true, VillageRegionId, _villageStart, SeededDay, SeededMinute, null);
-            SetTwoThumbControlsActive(true);
             Resident resident = AnyResident();
             Vector2Int left = _belowResident;
             Vector2Int right = _belowResident + Vector2Int.right;
@@ -102,7 +99,6 @@ namespace CatGames.CatVillage.Tests
         {
             string directory = RequireCaptureDirectory();
             yield return LoadWild(true, VillageRegionId, _villageStart, SeededDay, SeededMinute, null);
-            SetTwoThumbControlsActive(true);
 
             // 플레이어를 끄면 제안이 None 으로 고정된다. 버튼에는 버스로 종류를 직접 준다.
             Player.enabled = false;

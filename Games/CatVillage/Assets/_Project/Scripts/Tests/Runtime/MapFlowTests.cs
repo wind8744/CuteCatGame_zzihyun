@@ -317,7 +317,7 @@ namespace CatGames.CatVillage.Tests
             yield return LoadWild(true, FarmId, _shore, SeededDay, SeededMinute, PlayModeTestHelpers.StarterBagJson());
             MapPanel panel = FindPanel();
             SelectRod();
-            Assert.IsTrue(UseCell(_waterEdge), "물 칸의 탭이 받아들여지지 않았다");
+            Assert.IsTrue(UseCell(_waterEdge), "물 칸의 동작이 받아들여지지 않았다");
             Assert.IsTrue(Fishing.IsActive, "전제: 줄을 드리웠다");
 
             TapMapButton();

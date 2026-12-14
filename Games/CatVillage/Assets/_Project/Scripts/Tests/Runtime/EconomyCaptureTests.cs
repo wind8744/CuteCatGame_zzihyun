@@ -170,7 +170,7 @@ namespace CatGames.CatVillage.Tests
                 PlayModeTestHelpers.StarterBagJson(),
                 PlayModeTestHelpers.EconomyJson(
                     0, PlayModeTestHelpers.SlotJson(CarrotItemId, SummaryBinCarrotCount)));
-            Assert.IsTrue(UseCell(_soil), "다 자란 칸의 탭이 거절됐다");
+            Assert.IsTrue(UseCell(_soil), "다 자란 칸의 동작이 거절됐다");
             Assert.AreEqual(1, Farm.HarvestedToday, "정산에 찍을 수확이 일어나지 않았다");
             yield return SleepToSummary();
             yield return null;

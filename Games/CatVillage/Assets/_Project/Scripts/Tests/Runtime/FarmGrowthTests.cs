@@ -118,7 +118,7 @@ namespace CatGames.CatVillage.Tests
                 Plot(FarmRegionId, _soil, CatnipCropId, CatnipDays, Dry),
                 Plot(FarmRegionId, _secondSoil, CarrotCropId, 0, Watered),
                 Plot(FarmRegionId, _thirdSoil, PumpkinCropId, 1, Watered));
-            Assert.IsTrue(UseCell(_soil), "다 자란 칸의 탭이 거절됐다");
+            Assert.IsTrue(UseCell(_soil), "다 자란 칸의 동작이 거절됐다");
             Assert.AreEqual(1, Farm.HarvestedToday, "전제: 오늘 하나를 수확했다");
 
             DaySummary summary = PublishDayEnded();

@@ -309,7 +309,7 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator TapSelf_ExpensiveDish_FirstTapAsksAndSecondEats()
+        public IEnumerator UseOwnCell_ExpensiveDish_FirstActAsksAndSecondEats()
         {
             yield return LoadKitchen(true, BagWith(PlayModeTestHelpers.PuddingItemId, OneDish));
             SelectItem(PlayModeTestHelpers.PuddingItemId);
@@ -331,7 +331,7 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator TapSelf_ExpensiveDish_AfterHoldTime_AsksAgain()
+        public IEnumerator UseOwnCell_ExpensiveDish_AfterHoldTime_AsksAgain()
         {
             yield return LoadKitchen(true, BagWith(PlayModeTestHelpers.PuddingItemId, OneDish));
             SelectItem(PlayModeTestHelpers.PuddingItemId);
@@ -348,7 +348,7 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator TapSelf_OtherDishSelected_JudgesThatDish()
+        public IEnumerator UseOwnCell_OtherDishSelected_JudgesThatDish()
         {
             yield return LoadKitchen(true, PlayModeTestHelpers.StarterBagJson(
                 PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.PuddingItemId, OneDish),
@@ -372,7 +372,7 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator TapSelfThenEatButton_SameExpensiveDish_Eats()
+        public IEnumerator UseOwnCellThenEatButton_SameExpensiveDish_Eats()
         {
             yield return LoadKitchen(true, BagWith(PlayModeTestHelpers.PuddingItemId, OneDish));
             SelectItem(PlayModeTestHelpers.PuddingItemId);
@@ -391,7 +391,7 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator EatButtonThenTapSelf_SameExpensiveDish_Eats()
+        public IEnumerator EatButtonThenUseOwnCell_SameExpensiveDish_Eats()
         {
             yield return LoadKitchen(true, BagWith(PlayModeTestHelpers.PuddingItemId, OneDish));
             SelectItem(PlayModeTestHelpers.PuddingItemId);
@@ -426,7 +426,7 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator TapSelf_ExpensiveDishWhenAlreadyFed_ShowsAlreadyAteWithoutConfirm()
+        public IEnumerator UseOwnCell_ExpensiveDishWhenAlreadyFed_ShowsAlreadyAteWithoutConfirm()
         {
             yield return LoadKitchen(true, PlayModeTestHelpers.StarterBagJson(
                 PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.FishSkewerItemId, OneDish),

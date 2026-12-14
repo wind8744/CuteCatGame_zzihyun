@@ -3,8 +3,8 @@ using UnityEngine;
 namespace CatGames.CatVillage.Gameplay
 {
     /// <summary>
-    /// 탭을 받는 대상의 보이는 그림: 월드의 범위와 화면에서의 앞뒤(정렬 층, 정렬 순서, 발의 y). 그림이 없는 대상은 범위가 비고 가장 뒤다 (Flat).
-    /// 값만 갖는 구조체라 만들어도 할당이 없다. 앞뒤는 TapPicker 가 가린다.
+    /// 대상의 보이는 그림: 월드의 범위와 화면에서의 앞뒤(정렬 층, 정렬 순서, 발의 y). 그림이 없는 대상은 범위가 비고 가장 뒤다 (Flat).
+    /// 대상 표시(Region.TargetArea)가 범위를 쓴다. 값만 갖는 구조체라 만들어도 할당이 없다.
     /// </summary>
     public readonly struct TapPicture
     {

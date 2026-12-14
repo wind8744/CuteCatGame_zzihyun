@@ -10,7 +10,8 @@ using TouchPhase = UnityEngine.InputSystem.TouchPhase;
 namespace CatGames.CatVillage.Tests
 {
     /// <summary>
-    /// 탭 걷기가 주제라 S5 에서 탭 길과 함께 지울 시험(분류 B)이 지키던 성질 가운데 두 엄지 조작에도 뜻이 있는 것을 새 조작으로 옮긴다 (M10d S4a).
+    /// 탭 걷기가 주제라 S5 에서 탭 길과 함께 지운 시험(분류 B)이 지키던 성질 가운데 두 엄지 조작에도 뜻이 있는 것을 새 조작으로 옮겼다 (M10d S4a).
+    /// 아래 괄호 안의 이름은 지운 옛 시험이다.
     /// 옮긴 곳은 분류표(Docs/CatVillage/milestones/M10d-test-migration.md)의 "새 시험" 칸에 있다.
     /// - UI 위에서 시작한 손가락은 걷지 않는다 (TapInputTests·HoldWalkInputTests·FarmTouchTests 의 "UI 위 누름은 걷지 않는다").
     /// - 걷는 엄지를 둔 채 다른 손가락으로 핫바를 고른다 (FarmTouchTests 의 두 손가락 시험들).
@@ -48,7 +49,6 @@ namespace CatGames.CatVillage.Tests
         public IEnumerator Stick_HudButtonsOutsideZoneAndFingerOnButton_DoesNotWalk()
         {
             yield return LoadGameWithFarm(false, FarmRegionId, BelowSoil, PlayModeTestHelpers.FarmJson(0), null);
-            SetTwoThumbControlsActive(true);
             yield return null;
 
             // 배치: 켜진 HUD 버튼(접힌 핫바, 펼친 핫바)은 조이스틱 구역과 겹치지 않는다. 겹치면 그 버튼에 댄 손가락의 몫이 조이스틱과 다툰다.
@@ -121,7 +121,6 @@ namespace CatGames.CatVillage.Tests
                 Inventory.NoSelection, PlayModeTestHelpers.SlotJson(CatnipItemId, FullStack - RoomForTwo));
             yield return LoadWild(
                 false, FarmRegionId, RowStand, SeededDay, SeededMinute, bag, "farm", PlayModeTestHelpers.FarmJson(0, plots));
-            SetTwoThumbControlsActive(true);
             StandFacing(RowStand, Vector2Int.right);
             yield return null;
             Assert.AreEqual(ActionKind.Harvest, Player.Offer.Kind, "전제: 앞 칸은 다 자란 작물");
@@ -149,7 +148,6 @@ namespace CatGames.CatVillage.Tests
         {
             string bag = PlayModeTestHelpers.InventoryJson(0, PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.FishSkewerItemId, TwoDishes));
             yield return LoadWild(false, FarmRegionId, BelowSoil, SeededDay, SeededMinute, bag);
-            SetTwoThumbControlsActive(true);
             HoldStick(Vector2.right);
             yield return PlayModeTestHelpers.WaitUntil(() => Mover.IsMoving, "스틱으로 걷기 시작");
 
@@ -208,7 +206,6 @@ namespace CatGames.CatVillage.Tests
         // 동작 버튼에 손가락을 대고 떼지 않는다 (ReleaseActionButtonTouch 로 뗀다).
         private IEnumerator TouchActionButtonDown()
         {
-            SetTwoThumbControlsActive(true);
             yield return null;
             PlayModeTestHelpers.QueueTouch(ControlTouch, ActionTouchFinger, TouchPhase.Began, ActionButtonPoint());
             yield return null;

@@ -50,7 +50,7 @@ namespace CatGames.CatVillage.Gameplay
 
         private WalkGrid _walkGrid;
 
-        // 키 큰 그림 층의 렌더러. 탭의 앞뒤를 가릴 때 처음 한 번 찾는다.
+        // 키 큰 그림 층의 렌더러. 그림의 앞뒤를 정할 때 처음 한 번 찾는다.
         private TilemapRenderer _paintedTallRenderer;
         private NoStayCells _noStayCells;
 
@@ -209,49 +209,6 @@ namespace CatGames.CatVillage.Gameplay
             return false;
         }
 
-        /// <summary>
-        /// 탭한 월드 점이 고르는 칸 (M10c R3). 그 점의 칸에 선 대상과 보이는 그림이 그 점을 덮는 대상 가운데 화면에서 가장 앞의 것의 칸이고,
-        /// 걸린 대상이 없으면 그 점의 칸이다. 좌판의 차양이나 주민의 머리처럼 그림이 뒤 칸까지 솟은 곳을 눌러도 그 대상을 고른다.
-        /// 앞뒤는 TapPicker 가 렌더러와 같은 순서로 가린다. 할당이 없다.
-        /// </summary>
-        public Vector2Int PickTapCell(Vector3 worldPosition)
-        {
-            Vector2 point = worldPosition;
-            Vector2Int pointCell = WorldToCell(worldPosition);
-            Vector2Int picked = pointCell;
-            bool found = false;
-            bool bestOnCell = false;
-            TapPicture best = default;
-
-            int total = _interactables.Length + _visitors.Count;
-            for (int i = 0; i < total; i++)
-            {
-                Interactable target = i < _interactables.Length ? _interactables[i] : _visitors[i - _interactables.Length];
-                if (target == null || !target.gameObject.activeInHierarchy)
-                {
-                    continue;
-                }
-
-                Vector2Int cell = WorldToCell(target.transform.position);
-                bool onCell = cell == pointCell;
-                TapPicture picture = PictureOf(target, cell);
-                if (!TapPicker.IsHit(picture, onCell, point))
-                {
-                    continue;
-                }
-
-                if (!found || TapPicker.IsAhead(picture, onCell, best, bestOnCell))
-                {
-                    found = true;
-                    best = picture;
-                    bestOnCell = onCell;
-                    picked = cell;
-                }
-            }
-
-            return picked;
-        }
-
         /// <summary>그 칸이 덮는 월드 사각형 (축에 맞춤). 동작 버튼의 대상 표시(꺾쇠)가 칸을 감쌀 때 쓴다. 할당이 없다.</summary>
         public Rect CellArea(Vector2Int cell)
         {
@@ -261,7 +218,7 @@ namespace CatGames.CatVillage.Gameplay
         }
 
         /// <summary>
-        /// 대상의 보이는 그림이 덮는 월드 사각형 (M10d 대상 표시). 탭이 그림을 고를 때(PickTapCell)와 같은 범위다: 대상이 알려 준 그림, 없으면 키 큰 그림 층의 타일.
+        /// 대상의 보이는 그림이 덮는 월드 사각형 (M10d 대상 표시). 대상이 알려 준 그림, 없으면 키 큰 그림 층의 타일 (M10c R3 의 그림 범위).
         /// 그림이 없으면(실내의 임시 그림) 대상의 칸이다. 할당이 없다.
         /// </summary>
         public Rect TargetArea(Interactable target)

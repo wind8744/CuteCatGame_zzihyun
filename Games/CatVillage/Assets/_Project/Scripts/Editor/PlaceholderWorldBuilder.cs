@@ -39,7 +39,7 @@ namespace CatGames.CatVillage.Editor
         private const string GameplayPrefabsFolder = ProjectRoot + "/Prefabs/Gameplay";
         private const string InputActionsPath = ProjectRoot + "/Settings/IA_Gameplay.inputactions";
 
-        /// <summary>입력 에셋의 탭 액션 (플레이어와 접는 핫바가 같은 바인딩을 본다).</summary>
+        /// <summary>입력 에셋의 탭 액션. 접는 핫바의 "바깥 누름" 만 쓴다 (월드는 탭을 받지 않는다, M10d).</summary>
         internal const string TapActionPath = "Gameplay/Tap";
 
         // 조종 걸음과 동작 버튼의 액션 (M10d). 화면 조이스틱·동작 버튼, 키보드, 게임패드가 같은 액션에 묶인다.
@@ -123,7 +123,7 @@ namespace CatGames.CatVillage.Editor
             PlaceholderDecor.BuildArt();
             PlaceholderPets.BuildArt();
             PlaceholderFestival.BuildArt();
-            PlaceholderFarmMarks.BuildArt();
+            PlaceholderStickPaw.BuildArt();
             PlaceholderTargetMark.BuildArt();
 
             // 바깥 지역의 그림 층이 따르는 표. 임시 타일(계절·축제 포함)과 새 그림의 타일(Build Painted Art)이 모두 있은 뒤, 지역 프리팹보다 먼저 만든다.
@@ -313,7 +313,6 @@ namespace CatGames.CatVillage.Editor
         // 플레이어 고양이: 이동·입력·애니메이션 상태·털 색의 주인이 뿌리에, 그림은 자식 Sprite 에 있다 (PaintedCats.AddCatBody).
         private static void BuildPlayerPrefab()
         {
-            InputActionReference tap = LoadActionReference(TapActionPath);
             var furs = LoadRequiredAsset<PlayerFurSettings>(PaintedCats.FurSettingsPath);
             var gameSettings = LoadRequiredAsset<GameSettings>(PlaceholderFarming.GameSettingsAssetPath);
             var controls = LoadRequiredAsset<ControlSettings>(PlaceholderScenes.ControlSettingsAssetPath);
@@ -324,7 +323,6 @@ namespace CatGames.CatVillage.Editor
             CatStateDriver cat = PaintedCats.AddCatBody(root, furs.GetPoses(furs.IndexOf(furs.DefaultFurId)));
             var fur = root.AddComponent<PlayerFurController>();
 
-            SetObject(controller, "_tapAction", tap);
             SetObject(controller, "_settings", gameSettings);
             SetObject(controller, "_moveAction", LoadActionReference(MoveActionPath));
             SetObject(controller, "_actAction", LoadActionReference(ActActionPath));

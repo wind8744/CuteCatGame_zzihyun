@@ -222,7 +222,7 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(BagCatnipCount, Economy.CountShipped(CatnipItemId), "전제: 첫 출하로 Catnip 셋이 상자에 들었다");
 
             // 다 자란 칸을 수확해 Catnip 하나를 가방에 넣고 다시 출하한다.
-            Assert.IsTrue(UseCell(_soil), "다 자란 칸의 탭이 거절됐다");
+            Assert.IsTrue(UseCell(_soil), "다 자란 칸의 동작이 거절됐다");
             Assert.AreEqual(HarvestedCount, Bag.CountOf(CatnipItemId), "전제: 수확물 하나가 가방에 들어왔다");
             RequestShip();
 
@@ -266,7 +266,7 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator Bin_Tapped_WalksNextToBinAndShips()
+        public IEnumerator Bin_Used_Ships()
         {
             yield return LoadWalkingFromHomeDoor();
             FindBin();
@@ -279,31 +279,6 @@ namespace CatGames.CatVillage.Tests
             Assert.IsFalse(Mover.IsMoving, "출하한 뒤에도 계속 걷는다");
             Assert.AreEqual(_besideBin, PlayerCell, "상자 바로 아래 칸(BH)에 서야 한다");
             AssertCatAtCenterOf(_besideBin);
-        }
-
-        // S5 에서 지움: 탭 걷기가 주제다 (상자로 걸어가는 길의 다른 이동이 기다리던 출하를 취소). 동작 버튼에는 기다리던 상호작용이 없다 (M10d 분류표 B).
-        [UnityTest]
-        public IEnumerator Bin_TappedThenMovedElsewhere_DoesNotShip()
-        {
-            yield return LoadWalkingFromHomeDoor();
-            ShippingBin bin = FindBin();
-
-            Assert.IsTrue(Player.RequestMoveTo(bin.transform.position), "상자 옆까지 가는 길을 찾지 못했다");
-
-            // 둘째 목적지는 상자에 닿는 칸이다. 기다리던 상자가 지워지지 않으면 도착하자마자 출하돼 이 테스트가 실패한다.
-            // (상자에 닿지 않는 칸으로 가면 도착 때의 거리 검사가 대신 막아, 지우는 줄이 빠져도 통과한다.)
-            Assert.IsTrue(InReach(_besideBin, _bin), "전제: 둘째 목적지(BH)가 상자에 닿는다");
-
-            // 같은 프레임의 받아들여진 이동 요청이 걷던 길과 기다리던 상호작용을 대체한다.
-            Assert.IsTrue(
-                Player.RequestMoveTo(World.CurrentRegion.CellToWorld(_besideBin)), "걸을 수 있는 칸인데 요청이 거절됐다");
-
-            yield return PlayModeTestHelpers.WaitUntil(
-                () => !Mover.IsMoving && PlayerCell == _besideBin, "상자 아래 칸(BH)에 도착해 멈춤");
-            yield return PlayModeTestHelpers.WaitForRealSeconds(NothingHappensSeconds);
-
-            Assert.AreEqual(0, Economy.ShippedCount, "걷기만 골랐는데 기다리던 출하가 실행됐다");
-            Assert.AreEqual(BagCarrotCount, Bag.CountOf(CarrotItemId), "걷기만 골랐는데 가방의 수확물이 줄었다");
         }
 
         [UnityTest]
@@ -564,7 +539,7 @@ namespace CatGames.CatVillage.Tests
                 null,
                 PlayModeTestHelpers.EconomyJson(0, PlayModeTestHelpers.SlotJson(CarrotItemId, FarmWorkCarrotCount)));
 
-            Assert.IsTrue(UseCell(_soil), "다 자란 칸의 탭이 거절됐다");
+            Assert.IsTrue(UseCell(_soil), "다 자란 칸의 동작이 거절됐다");
             Assert.AreEqual(HarvestedCount, Farm.HarvestedToday, "전제: 오늘 하나를 수확했다");
             Assert.AreEqual(FarmWorkCarrotCount, Economy.ShippedCount, "전제: 상자에 Carrot 둘이 들어 있다");
         }

@@ -108,7 +108,7 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator Board_TappedFromDoor_WalksToFrontAndOpens()
+        public IEnumerator Board_UsedFromFront_Opens()
         {
             yield return LoadWork(false, PlayModeTestHelpers.HomeRegionId, _homeDoor, ThirdDay, null, null, null, null);
             Time.timeScale = FastTimeScale;

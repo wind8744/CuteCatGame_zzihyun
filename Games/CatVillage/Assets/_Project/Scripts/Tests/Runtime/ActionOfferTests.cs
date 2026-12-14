@@ -467,7 +467,6 @@ namespace CatGames.CatVillage.Tests
             yield return LoadWild(
                 true, FarmRegionId, _soilMiddle, SeededDay, SeededMinute,
                 PlayModeTestHelpers.StarterInventoryJson(Inventory.NoSelection));
-            SetTwoThumbControlsActive(true);
             ActionPadButton button = Object.FindAnyObjectByType<ActionPadButton>();
             Assert.IsNotNull(button, "동작 버튼이 없다");
             Image icon = FindIcon(button.transform);

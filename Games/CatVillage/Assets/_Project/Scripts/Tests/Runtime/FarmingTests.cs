@@ -12,8 +12,8 @@ using NUnit.Framework;
 namespace CatGames.CatVillage.Tests
 {
     /// <summary>
-    /// 탭 한 번이 밭에 닿는 경로(RequestTapAt → UseAt → 밭 기록 → 타일)를 Game 씬에서 확인한다. 입력 기기를 쓰지 않는다.
-    /// 밭과 가방의 처음 상태는 저장을 심어 만든다. 닿는 칸의 밭일은 걷지 않으므로 [정지] 에서 보고, 걸어가서 하는 밭일만 [8배속] 으로 본다.
+    /// 동작 한 번이 밭에 닿는 경로(UseCell → 동작 버튼 → UseAt → 밭 기록 → 타일)를 Game 씬에서 확인한다. 입력 기기를 쓰지 않는다.
+    /// 밭과 가방의 처음 상태는 저장을 심어 만든다. 밭일은 걷지 않으므로 [정지] 에서 본다.
     /// </summary>
     public sealed class FarmingTests : SceneTestBase
     {
@@ -50,6 +50,11 @@ namespace CatGames.CatVillage.Tests
 
         // 새 게임의 가방: 칸 0 이 호미이고, 도구는 하나씩, 씨앗은 여섯 개씩이다.
         private const int HoeSlotIndex = 0;
+
+        // Farm 의 흙 전체 (6칸 × 3줄, 왼쪽 아래와 오른쪽 위)와 화면 좌표 비교의 오차.
+        private static readonly Vector2Int SoilMin = new Vector2Int(5, 10);
+        private static readonly Vector2Int SoilMax = new Vector2Int(10, 12);
+        private const float ScreenPixelTolerance = 1f;
         private const int StarterToolCount = 1;
         private const int StarterSeedCount = 6;
 
@@ -122,7 +127,7 @@ namespace CatGames.CatVillage.Tests
         private int _inventoryFullCount;
 
         [UnityTest]
-        public IEnumerator RequestTapAt_HoeOnBareSoilInReach_TillsWithoutWalking()
+        public IEnumerator UseCell_HoeOnBareSoilInReach_TillsWithoutWalking()
         {
             yield return LoadFarmFrozen();
             SelectItem(HoeItemId);
@@ -150,25 +155,25 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator RequestTapAt_HoeOnVillageSoil_TillsInVillage()
+        public IEnumerator UseCell_HoeOnVillageSoil_TillsInVillage()
         {
             yield return LoadGameWithFarm(
                 true, VillageRegionId, _besideVillageSoil, PlayModeTestHelpers.FarmJson(0), null);
             SelectItem(HoeItemId);
 
-            Assert.IsTrue(UseCell(_villageSoil), "Village 의 닿는 맨흙의 탭이 거절됐다");
+            Assert.IsTrue(UseCell(_villageSoil), "Village 의 닿는 맨흙의 동작이 거절됐다");
 
             AssertPlot(PlotAt(VillageRegionId, _villageSoil), NoCrop, 0, false);
             Assert.AreEqual(TilledTileName, FarmTileNameAt(FarmSoilLayerName, _villageSoil), "Village 의 FarmSoil 층");
         }
 
         [UnityTest]
-        public IEnumerator RequestTapAt_SeedOnTilledSoil_PlantsAndUsesOneSeed()
+        public IEnumerator UseCell_SeedOnTilledSoil_PlantsAndUsesOneSeed()
         {
             yield return LoadFarmFrozen(Plot(FarmRegionId, _soil, NoCrop, 0, Dry));
             SelectItem(CatnipSeedsItemId);
 
-            Assert.IsTrue(UseCell(_soil), "갈린 흙에 씨앗을 쓰는 탭이 거절됐다");
+            Assert.IsTrue(UseCell(_soil), "갈린 흙에 씨앗을 쓰는 동작이 거절됐다");
 
             AssertPlot(PlotAt(FarmRegionId, _soil), CatnipCropId, 0, false);
             Assert.AreEqual(StarterSeedCount - 1, Bag.CountOf(CatnipSeedsItemId), "씨앗이 하나 줄어야 한다");
@@ -176,12 +181,12 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator RequestTapAt_WateringCanOnPlantedSoil_WatersOnce()
+        public IEnumerator UseCell_WateringCanOnPlantedSoil_WatersOnce()
         {
             yield return LoadFarmFrozen(Plot(FarmRegionId, _soil, CatnipCropId, 0, Dry));
             SelectItem(WateringCanItemId);
 
-            Assert.IsTrue(UseCell(_soil), "심긴 흙에 물을 주는 탭이 거절됐다");
+            Assert.IsTrue(UseCell(_soil), "심긴 흙에 물을 주는 동작이 거절됐다");
 
             AssertPlot(PlotAt(FarmRegionId, _soil), CatnipCropId, 0, true);
             Assert.AreEqual(WateredTileName, FarmTileNameAt(FarmSoilLayerName, _soil), "물 준 흙의 그림");
@@ -195,7 +200,7 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator RequestTapAt_WateringCanOnTilledEmptySoil_HasNothingToDo()
+        public IEnumerator UseCell_WateringCanOnTilledEmptySoil_HasNothingToDo()
         {
             // M10c: 갈린 빈 흙에는 씨앗을 들었을 때만 할 일(심기)이 있다. 물은 심은 칸에만 준다 (물 표시는 심어도 남아 결과가 같다).
             yield return LoadFarmFrozen(Plot(FarmRegionId, _soil, NoCrop, 0, Dry));
@@ -209,14 +214,14 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator RequestTapAt_MatureCropNothingSelected_HarvestsIntoBag()
+        public IEnumerator UseCell_MatureCropNothingSelected_HarvestsIntoBag()
         {
             yield return LoadFarmFrozen(MatureCatnipPlot());
             Assert.AreEqual(Inventory.NoSelection, Bag.SelectedIndex, "전제: 아무것도 고르지 않았다");
             Assert.AreEqual(
                 CatnipMatureTileName, FarmTileNameAt(FarmCropsLayerName, _soil), "전제: 불러온 직후 다 자란 작물이 그려져 있다");
 
-            Assert.IsTrue(UseCell(_soil), "다 자란 칸의 탭이 거절됐다");
+            Assert.IsTrue(UseCell(_soil), "다 자란 칸의 동작이 거절됐다");
 
             // 수확한 칸은 갈린 빈 흙으로 남는다.
             AssertPlot(PlotAt(FarmRegionId, _soil), NoCrop, 0, false);
@@ -226,12 +231,12 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator RequestTapAt_MatureCropWateringCanSelected_HarvestsInsteadOfWatering()
+        public IEnumerator UseCell_MatureCropWateringCanSelected_HarvestsInsteadOfWatering()
         {
             yield return LoadFarmFrozen(MatureCatnipPlot());
             SelectItem(WateringCanItemId);
 
-            Assert.IsTrue(UseCell(_soil), "다 자란 칸의 탭이 거절됐다");
+            Assert.IsTrue(UseCell(_soil), "다 자란 칸의 동작이 거절됐다");
 
             // 다 자란 칸은 무엇을 골랐든 수확이다. 물은 주지 않는다.
             AssertPlot(PlotAt(FarmRegionId, _soil), NoCrop, 0, false);
@@ -239,7 +244,7 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator RequestTapAt_MatureCropBagFull_KeepsCropAndPublishesInventoryFull()
+        public IEnumerator UseCell_MatureCropBagFull_KeepsCropAndPublishesInventoryFull()
         {
             yield return LoadGameWithFarm(
                 true,
@@ -260,7 +265,7 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator RequestTapAt_MatureCropRoomInStack_AddsToExistingStack()
+        public IEnumerator UseCell_MatureCropRoomInStack_AddsToExistingStack()
         {
             yield return LoadGameWithFarm(
                 true,
@@ -278,7 +283,7 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator RequestTapAt_HoeOnGrass_WalksInsteadOfTilling()
+        public IEnumerator UseCell_HoeOnGrass_WalksInsteadOfTilling()
         {
             yield return LoadFarmFrozen();
             SelectItem(HoeItemId);
@@ -289,7 +294,7 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator RequestTapAt_HoeOnHomeFloor_DoesNotTill()
+        public IEnumerator UseCell_HoeOnHomeFloor_DoesNotTill()
         {
             yield return LoadGameWithFarm(true, HomeRegionId, _homeEntry, PlayModeTestHelpers.FarmJson(0), null);
             SelectItem(HoeItemId);
@@ -299,27 +304,8 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(0, Farm.PlotCount, "실내 바닥이 갈렸다");
         }
 
-        // S5 에서 지움: 탭 걷기가 주제다 (멀리 탭하면 걸어가서 한다). 새 조작은 걸어가지 않는다 (M10d 분류표 B). 대신하는 시험: RepeatHoldTests, ActionOfferTests.Act_SoilEmptyHanded_….
         [UnityTest]
-        public IEnumerator RequestTapAt_SoilOutOfReach_StopsInReachAndTills()
-        {
-            yield return LoadFarmWalking();
-            SelectItem(HoeItemId);
-
-            Assert.IsTrue(TapCell(_soil), "닿지 않는 맨흙까지 가는 탭이 거절됐다");
-            Assert.IsFalse(HasFarmPlot(_soil), "닿지 않는 칸인데 걸어가기 전에 갈렸다");
-
-            // 걷기의 시작이나 끝이 아니라 결과(흙이 갈림)로 기다린다.
-            yield return PlayModeTestHelpers.WaitUntil(() => HasFarmPlot(_soil), "닿는 칸까지 걸어가 S 를 갊");
-
-            // F 에서 S 로 가는 가장 짧은 길은 하나뿐이라 서는 칸을 직접 단언한다. 탭한 칸 위에는 올라서지 않는다.
-            Assert.IsFalse(Mover.IsMoving, "밭일을 한 뒤에도 계속 걷는다");
-            Assert.AreEqual(_besideSoil, PlayerCell, "처음 닿는 칸(N)에 서야 한다");
-            AssertCatAtCenterOf(_besideSoil);
-        }
-
-        [UnityTest]
-        public IEnumerator RequestTapAt_NothingToDoOnSoil_WalksOntoCell()
+        public IEnumerator UseCell_NothingToDoOnSoil_WalksOntoCell()
         {
             // M10c: 빈손은 맨흙을 간다. 밭일과 무관한 것(낚싯대)을 들면 다 자라지 않은 흙에 할 일이 없다.
             yield return LoadFarmWalking();
@@ -332,7 +318,7 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator RequestTapAt_SeedOnSoilUnderCat_PlantsWithoutWalking()
+        public IEnumerator UseCell_SeedOnSoilUnderCat_PlantsWithoutWalking()
         {
             // 닿는 칸에는 고양이가 밟고 있는 칸 자신도 든다.
             yield return LoadGameWithFarm(
@@ -340,7 +326,7 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(_soil, PlayerCell, "전제: 고양이가 갈린 흙 S 위에 있다");
             SelectItem(CatnipSeedsItemId);
 
-            Assert.IsTrue(UseCell(_soil), "밟고 있는 갈린 흙에 씨앗을 쓰는 탭이 거절됐다");
+            Assert.IsTrue(UseCell(_soil), "밟고 있는 갈린 흙에 씨앗을 쓰는 동작이 거절됐다");
 
             AssertPlot(PlotAt(FarmRegionId, _soil), CatnipCropId, 0, false);
             Assert.AreEqual(StarterSeedCount - 1, Bag.CountOf(CatnipSeedsItemId), "씨앗이 하나 줄어야 한다");
@@ -348,99 +334,15 @@ namespace CatGames.CatVillage.Tests
             Assert.IsFalse(Mover.IsMoving, "밟고 있는 칸인데 걷기 시작했다");
         }
 
-        // S5 에서 지움: 탭 걷기가 주제다 (가는 길의 다른 이동이 기다리던 일을 취소). 대기하는 일이 없다 (M10d 분류표 B).
         [UnityTest]
-        public IEnumerator RequestTapAt_ThenAcceptedMoveElsewhere_CancelsPendingUse()
-        {
-            yield return LoadFarmWalking();
-            SelectItem(HoeItemId);
-
-            Assert.IsTrue(TapCell(_farSoil), "먼 맨흙(T)까지 가는 탭이 거절됐다");
-
-            // 둘째 목적지는 T 에 닿는 풀밭이다. 기다리던 밭일이 지워지지 않으면 도착했을 때 T 가 갈려 이 테스트가 실패한다.
-            // (T 에 닿지 않는 칸으로 가면 도착 때의 거리 검사가 대신 막아, 지우는 줄이 빠져도 통과한다.)
-            Assert.IsTrue(World.CurrentRegion.WalkGrid.IsWalkable(_grassBesideFarSoil), "전제: T 옆의 풀밭은 걸을 수 있다");
-            Assert.IsTrue(InReach(_grassBesideFarSoil, _farSoil), "전제: 둘째 목적지가 T 에 닿는다");
-
-            // 같은 프레임의 받아들여진 이동 요청이 걷던 길과 기다리던 밭일을 대체한다.
-            Assert.IsTrue(
-                Player.RequestMoveTo(World.CurrentRegion.CellToWorld(_grassBesideFarSoil)), "걸을 수 있는 칸인데 요청이 거절됐다");
-
-            yield return PlayModeTestHelpers.WaitUntil(
-                () => !Mover.IsMoving && PlayerCell == _grassBesideFarSoil, "T 옆의 풀밭에 도착해 멈춤");
-            yield return PlayModeTestHelpers.WaitForRealSeconds(NothingHappensSeconds);
-
-            Assert.AreEqual(0, Farm.PlotCount, "걷기만 골랐는데 기다리던 밭일이 실행됐다");
-        }
-
-        // S5 에서 지움: 탭 걷기가 주제다 (가는 길의 거절된 이동). 대기하는 일이 없다 (M10d 분류표 B).
-        [UnityTest]
-        public IEnumerator RequestTapAt_ThenRejectedMove_StillActs()
-        {
-            yield return LoadFarmWalking();
-            SelectItem(HoeItemId);
-
-            Assert.IsTrue(TapCell(_soil), "닿지 않는 맨흙까지 가는 탭이 거절됐다");
-
-            // 거절된 요청은 걷던 길도 기다리던 밭일도 바꾸지 않는다.
-            Assert.IsFalse(
-                Player.RequestMoveTo(new Vector3(FarOutsideX, FarOutsideY, 0f)), "갈 수 없는 곳인데 요청이 받아들여졌다");
-
-            yield return PlayModeTestHelpers.WaitUntil(() => HasFarmPlot(_soil), "거절된 탭 뒤에도 걸어가 S 를 갊");
-        }
-
-        // S5 에서 지움: 탭 걷기가 주제다 (가는 길에 고른 것을 바꿈). 동작 버튼은 걷지 않는다 (M10d 분류표 B).
-        [UnityTest]
-        public IEnumerator RequestTapAt_SelectionChangedToRodBeforeArrival_DoesNothing()
-        {
-            yield return LoadFarmWalking();
-            SelectItem(HoeItemId);
-
-            Assert.IsTrue(TapCell(_farSoil), "먼 맨흙(T)까지 가는 탭이 거절됐다");
-
-            // 같은 프레임에 낚싯대로 바꾼다. 무엇을 할지는 도착한 순간의 선택으로 정해진다.
-            // M10c: 빈손은 맨흙을 가므로 선택을 푸는 대신 밭일과 무관한 것을 든다.
-            SelectRod();
-
-            yield return PlayModeTestHelpers.WaitUntil(
-                () => !Mover.IsMoving && InReach(PlayerCell, _farSoil), "T 에 닿는 칸에 도착해 멈춤");
-
-            // 가장 짧은 길이 둘이라 서는 칸을 직접 단언하지 않는다: 대상에 닿고, 대상 칸이 아니고, 칸의 중심이다.
-            Vector2Int stoodAt = PlayerCell;
-            Assert.AreNotEqual(_farSoil, stoodAt, "탭한 칸 위에 올라섰다");
-            AssertCatAtCenterOf(stoodAt);
-
-            yield return PlayModeTestHelpers.WaitForRealSeconds(NothingHappensSeconds);
-
-            Assert.AreEqual(0, Farm.PlotCount, "낚싯대로 바꿨는데 도착해서 밭을 갈았다");
-        }
-
-        // S5 에서 지움: 탭 걷기가 주제다 (걷다가 닿으면 멈추고 한다). 대기하는 일이 없다 (M10d 분류표 B).
-        [UnityTest]
-        public IEnumerator RequestTapAt_InReachWhileWalking_StopsAndActs()
-        {
-            yield return LoadFarmFrozen();
-            SelectItem(HoeItemId);
-            Assert.IsTrue(
-                Player.RequestMoveTo(World.CurrentRegion.CellToWorld(_distantGrass)), "걸을 수 있는 칸인데 요청이 거절됐다");
-            Assert.IsTrue(Mover.IsMoving, "전제: 걷는 중이다");
-
-            Assert.IsTrue(TapCell(_soil), "걷는 중에 닿는 맨흙을 탭했는데 거절됐다");
-
-            // 받아들인 탭이 걷던 길을 대체한다. 닿는 칸이므로 멈추고 그 자리에서 한다.
-            AssertPlot(PlotAt(FarmRegionId, _soil), NoCrop, 0, false);
-            Assert.IsFalse(Mover.IsMoving, "밭일을 했는데 계속 걷는다");
-        }
-
-        [UnityTest]
-        public IEnumerator RequestTapAt_WhileSleepConfirmOpen_ReturnsFalse()
+        public IEnumerator UseCell_WhileSleepConfirmOpen_ReturnsFalse()
         {
             yield return LoadFarmFrozen();
             SelectItem(HoeItemId);
             RequestSleep(false);
             yield return PlayModeTestHelpers.WaitUntil(() => SleepConfirm.IsOpen, "잠자기 확인 패널이 뜸");
 
-            Assert.IsFalse(UseCell(_soil), "입력이 잠겨 있는데 탭이 받아들여졌다");
+            Assert.IsFalse(UseCell(_soil), "입력이 잠겨 있는데 동작이 받아들여졌다");
 
             Assert.AreEqual(0, Farm.PlotCount, "입력이 잠겨 있는데 밭이 갈렸다");
 
@@ -450,7 +352,7 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator RequestTapAt_DuringRegionTransition_ReturnsFalse()
+        public IEnumerator UseCell_DuringRegionTransition_ReturnsFalse()
         {
             yield return LoadGame();
             Time.timeScale = FastTimeScale;
@@ -502,29 +404,6 @@ namespace CatGames.CatVillage.Tests
             AssertFarmTiles(_soil, WateredTileName, CarrotSproutTileName);
             AssertFarmTiles(_secondSoil, TilledTileName, null);
             AssertFarmTiles(_untouchedSoil, null, null);
-        }
-
-        // S5 에서 지움: 탭 걷기가 주제다 (걷는 중의 둘째 탭). 대기하는 일이 없다 (M10d 분류표 B).
-        [UnityTest]
-        public IEnumerator RequestTapAt_SecondSoilWhileWalking_ActsOnlyOnSecond()
-        {
-            yield return LoadFarmWalking();
-            SelectItem(HoeItemId);
-
-            Assert.IsTrue(TapCell(_farSoil), "먼 맨흙(T)까지 가는 탭이 거절됐다");
-
-            // 같은 프레임의 둘째 탭. 나중에 받아들인 탭이 앞의 길과 기다리던 칸을 대체한다.
-            Assert.IsTrue(TapCell(_soil), "둘째 맨흙(S)까지 가는 탭이 거절됐다");
-
-            yield return PlayModeTestHelpers.WaitUntil(() => HasFarmPlot(_soil), "닿는 칸까지 걸어가 S 를 갊");
-            Assert.IsFalse(Mover.IsMoving, "밭일을 한 뒤에도 계속 걷는다");
-            Assert.AreEqual(_besideSoil, PlayerCell, "S 에 처음 닿는 칸(N)에 서야 한다");
-
-            yield return PlayModeTestHelpers.WaitForRealSeconds(NothingHappensSeconds);
-
-            // 일감을 줄 세우지 않는다. T 는 갈리지 않았다.
-            Assert.AreEqual(1, Farm.PlotCount, "앞의 탭(T)까지 실행됐다");
-            Assert.IsFalse(HasFarmPlot(_farSoil), "앞의 탭(T)이 갈렸다");
         }
 
         // [정지] 로 Farm 을 불러온다: 고양이는 S 에 닿는 풀밭(N), 밭은 받은 기록, 가방은 시작 물품이다.
@@ -623,6 +502,47 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(CropScale, crop.lossyScale.y, ScaleTolerance, "작물의 세로 배율 " + CellText(cell));
             Assert.AreEqual(Vector4.zero, crop.GetColumn(3) - new Vector4(0f, 0f, 0f, 1f), "작물이 칸의 가운데에서 밀렸다 " + CellText(cell));
             Assert.AreEqual(1f, soil.lossyScale.y, ScaleTolerance, "흙은 한 칸을 채운다 " + CellText(cell));
+        }
+
+        [UnityTest]
+        public IEnumerator Camera_BesideSoil_ShowsWholeSoilBetweenHudBands()
+        {
+            // 흙 (5, 10)–(10, 12) 의 왼쪽 아래 (4, 9) 에 선다 (M10d S5 에서 FarmTouchTests 를 지우며 옮겼다).
+            var besideSoil = new Vector2Int(4, 9);
+            yield return LoadGameWithFarm(false, FarmRegionId, besideSoil, PlayModeTestHelpers.FarmJson(0), null);
+            Assert.AreEqual(besideSoil, PlayerCell, "전제: 고양이가 흙에 닿는 칸에 있다");
+            yield return null;
+
+            // 흙에 가까이 서면 흙 전체가 위 HUD 띠 아래, 아래 띠 위에 들어오고 고양이도 화면 안이다 (M10c R1).
+            var settings = PlayModeTestHelpers.FindLoadedAsset<CatGames.CatVillage.Data.GameSettings>();
+            Camera camera = Camera.main;
+            Region region = World.CurrentRegion;
+            Vector3 half = (region.CellToWorld(SoilMin + Vector2Int.one) - region.CellToWorld(SoilMin)) * 0.5f;
+            half.z = 0f;
+            float top = float.MinValue;
+            float bottom = float.MaxValue;
+            float left = float.MaxValue;
+            float right = float.MinValue;
+            for (int y = SoilMin.y; y <= SoilMax.y; y++)
+            {
+                for (int x = SoilMin.x; x <= SoilMax.x; x++)
+                {
+                    Vector3 center = region.CellToWorld(new Vector2Int(x, y));
+                    Vector3 high = camera.WorldToScreenPoint(center + half);
+                    Vector3 low = camera.WorldToScreenPoint(center - half);
+                    top = Mathf.Max(top, high.y);
+                    right = Mathf.Max(right, high.x);
+                    bottom = Mathf.Min(bottom, low.y);
+                    left = Mathf.Min(left, low.x);
+                }
+            }
+
+            Assert.LessOrEqual(top, Screen.height * (1f - settings.CameraTopInset) + ScreenPixelTolerance, "흙의 윗변이 위 HUD 띠 밑에 숨는다");
+            Assert.GreaterOrEqual(bottom, Screen.height * settings.CameraBottomInset - ScreenPixelTolerance, "흙의 아랫변이 아래 띠 밑에 숨는다");
+            Assert.GreaterOrEqual(left, -ScreenPixelTolerance, "흙의 왼쪽이 화면 밖이다");
+            Assert.LessOrEqual(right, Screen.width + ScreenPixelTolerance, "흙의 오른쪽이 화면 밖이다");
+            Vector3 cat = camera.WorldToScreenPoint(Player.transform.position);
+            Assert.IsTrue(cat.x > 0f && cat.x < Screen.width && cat.y > 0f && cat.y < Screen.height, "고양이가 화면 밖이다");
         }
 
         private Tilemap FarmLayer(string layerName)

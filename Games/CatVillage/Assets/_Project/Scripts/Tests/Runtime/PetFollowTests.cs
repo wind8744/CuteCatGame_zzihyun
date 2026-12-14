@@ -302,7 +302,7 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator Follow_Companion_ChangesNoWalkableCellAndIsNoTapTarget()
+        public IEnumerator Follow_Companion_ChangesNoWalkableCellAndIsNoTarget()
         {
             yield return LoadFollowing(true, PlayModeTestHelpers.HomeRegionId, _homeCenter, SecondDay, null);
             AssertCompanionPlacedAt(_homeCenterWest);
@@ -348,7 +348,7 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator Follow_RestingOnAPortalCell_TheTapStillUsesThePortal()
+        public IEnumerator Follow_RestingOnAPortalCell_WalkingStillUsesThePortal()
         {
             yield return LoadFollowing(false, PlayModeTestHelpers.FarmRegionId, _farmFromHome, SecondDay, null);
             Assert.IsTrue(World.CurrentRegion.TryGetPortalAt(_farmDoor, out _), "전제: 집의 문은 포털이다");

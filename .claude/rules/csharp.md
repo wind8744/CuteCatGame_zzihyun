@@ -26,10 +26,9 @@ paths:
 - **비동기**
   - `async Awaitable` 을 쓰고, 취소는 `destroyCancellationToken` 으로 한다. 이 토큰은 첫 `await` 전에 지역 변수에 담는다.
   - Unity 메시지와 이벤트·버튼 핸들러는 `async Awaitable` 로 만들지 않는다. 예외가 기록 없이 사라진다 (실측). `async void` + `try`/`catch` + `CatLog.Exception` 으로 쓴다.
-- **화면 탭 입력**
-  - `<Pointer>/press` 에 묶지 않는다. 먼저 닿은 손가락 하나만 받는다 (실측).
-  - PassThrough 액션을 `<Touchscreen>/touch*/press`, `<Mouse>/leftButton`, `<Pen>/tip` 에 묶는다.
-  - UI 위 판정은 그 좌표로 `EventSystem.RaycastAll` 을 한다. 본보기는 `PlayerController` 와 `IA_Gameplay` 다.
+- **화면 입력** (두 엄지 조작, M10d)
+  - 월드는 화면 누름을 받지 않는다. 걷기는 `Move`, 일은 `Act` 액션이고, 화면에서는 UGUI 위의 `OnScreenControl`(`FloatingStick`, `ActionPadButton`)이 그 값을 낸다. UI 위의 누름은 UGUI 의 이벤트가 가른다.
+  - 화면 아무 데나의 누름을 봐야 하면 `<Pointer>/press` 에 묶지 않는다. 먼저 닿은 손가락 하나만 받는다 (실측). PassThrough 액션을 `<Touchscreen>/touch*/press`, `<Mouse>/leftButton`, `<Pen>/tip` 에 묶는다 (본보기 `IA_Gameplay` 의 `Tap`, 핫바가 판 밖 누름에 접는 데 쓴다).
 
 ## 일반
 

@@ -4,7 +4,7 @@ namespace CatGames.CatVillage.Gameplay
 {
     /// <summary>
     /// 애완동물 오브젝트 하나. Game 씬에 있고 지역 프리팹의 것이 아니다. 상태가 없다: 자리와 그림과 표시는 PetController 가 정한다.
-    /// 상호작용 대상이 아니다 (지역이 탭으로 찾아 주지 않는다). 걸을 수 있는 칸 판정을 바꾸지 않는다.
+    /// 상호작용 대상이 아니다 (지역이 동작의 대상으로 찾아 주지 않는다). 걸을 수 있는 칸 판정을 바꾸지 않는다.
     /// </summary>
     public sealed class Pet : MonoBehaviour
     {

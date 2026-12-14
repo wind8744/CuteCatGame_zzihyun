@@ -163,7 +163,7 @@ namespace CatGames.CatVillage.Tests
             // 안내는 실제 시간으로 사라지므로 뜬 직후에 찍는다.
             // 씬을 불러오느라 길어진 프레임이 안내의 남은 시간을 한 번에 깎지 않게, 그 프레임을 먼저 흘려보낸 뒤에 누른다.
             yield return null;
-            Assert.IsTrue(UseCell(_firstSoil), "철 지난 씨앗의 탭이 받아들여지지 않았다");
+            Assert.IsTrue(UseCell(_firstSoil), "철 지난 씨앗의 동작이 받아들여지지 않았다");
             yield return null;
             Assert.IsTrue(Notice.IsVisible, "안내를 찍기 전에 사라졌거나 뜨지 않았다");
             Assert.AreEqual(OutOfSeasonText, Notice.Text);

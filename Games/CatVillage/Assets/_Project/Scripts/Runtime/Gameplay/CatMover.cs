@@ -6,7 +6,7 @@ using CatGames.Cats;
 namespace CatGames.CatVillage.Gameplay
 {
     /// <summary>
-    /// 주어진 경유지를 따라 고양이를 일정한 속도로 옮긴다. 길찾기는 하지 않는다.
+    /// 주어진 경유지를 따라 고양이를 일정한 속도로 옮긴다 (주민의 길). 길찾기는 하지 않는다.
     /// 조종 걸음(M10d): 길 없이 한 프레임씩 받은 자리로 옮긴다 (Steer). 조종하는 동안과 그다음 한 프레임은 IsMoving 이 참이고 길(TryGetDestination 등)은 없다.
     /// </summary>
     public sealed class CatMover : MonoBehaviour
@@ -23,10 +23,6 @@ namespace CatGames.CatVillage.Gameplay
         // 지금 걷는 선분의 시작점: 마지막으로 지난 경유지, 아직 하나도 지나지 않았으면 길을 받은 순간의 위치.
         private Vector3 _segmentStart;
         private float _speedMultiplier = NormalSpeedMultiplier;
-
-        // 이 길의 끝에 닿으면 바라볼 점. 새 길, Stop, Teleport 가 지운다 (StopAtNextWaypoint 는 남긴다).
-        private Vector3 _arrivalFacingPoint;
-        private bool _hasArrivalFacing;
 
         // 칸 예약의 문. 없으면(플레이어) 묻지 않고 걷는다.
         private ICellGate _gate;
@@ -126,12 +122,6 @@ namespace CatGames.CatVillage.Gameplay
 
             if (!IsWalkingPath)
             {
-                if (_hasArrivalFacing)
-                {
-                    _hasArrivalFacing = false;
-                    FaceToward(_arrivalFacingPoint);
-                }
-
                 Arrived?.Invoke();
             }
         }
@@ -143,7 +133,6 @@ namespace CatGames.CatVillage.Gameplay
             _waypoints.AddRange(waypoints);
             _nextWaypoint = 0;
             _segmentStart = transform.position;
-            _hasArrivalFacing = false;
             _isSegmentGranted = false;
             _passesNextGate = false;
             _hasSteered = false;
@@ -160,7 +149,6 @@ namespace CatGames.CatVillage.Gameplay
             {
                 _waypoints.Clear();
                 _nextWaypoint = 0;
-                _hasArrivalFacing = false;
                 _passesNextGate = false;
                 CommandCount++;
             }
@@ -220,19 +208,6 @@ namespace CatGames.CatVillage.Gameplay
             }
         }
 
-        /// <summary>걷는 중이면 이 길의 끝에 닿은 순간(Arrived 앞)에 그 점을 본다. 서 있으면 바로 본다.</summary>
-        public void FaceOnArrival(Vector3 point)
-        {
-            if (!IsWalkingPath)
-            {
-                FaceToward(point);
-                return;
-            }
-
-            _arrivalFacingPoint = point;
-            _hasArrivalFacing = true;
-        }
-
         /// <summary>걷는 속도에 곱하는 배율을 정한다. 걷는 중에 바꾸면 다음 프레임부터 그 속도다. 길과 위치는 그대로다. 0 이하이거나 NaN 이거나 무한대면 ArgumentOutOfRangeException.</summary>
         public void SetSpeedMultiplier(float multiplier)
         {
@@ -243,19 +218,6 @@ namespace CatGames.CatVillage.Gameplay
             }
 
             _speedMultiplier = multiplier;
-        }
-
-        /// <summary>걷는 중이면 지금 향하는 경유지를 waypoint 에 담고 true 를 돌려준다. 서 있으면 false.</summary>
-        public bool TryGetNextWaypoint(out Vector3 waypoint)
-        {
-            if (!IsWalkingPath)
-            {
-                waypoint = default;
-                return false;
-            }
-
-            waypoint = _waypoints[_nextWaypoint];
-            return true;
         }
 
         /// <summary>
@@ -275,24 +237,11 @@ namespace CatGames.CatVillage.Gameplay
             return true;
         }
 
-        /// <summary>지금 향하는 경유지에서 멈추게 그 뒤의 길을 버린다. 그 경유지에 닿으면 Arrived 가 불린다. 서 있으면 아무 일도 없다.</summary>
-        public void StopAtNextWaypoint()
-        {
-            if (!IsWalkingPath)
-            {
-                return;
-            }
-
-            int keep = _nextWaypoint + 1;
-            _waypoints.RemoveRange(keep, _waypoints.Count - keep);
-        }
-
-        /// <summary>걷기를 멈춘다. Arrived 는 불리지 않고, 끝에서 보려던 점도 잊는다.</summary>
+        /// <summary>걷기를 멈춘다. Arrived 는 불리지 않는다.</summary>
         public void Stop()
         {
             _waypoints.Clear();
             _nextWaypoint = 0;
-            _hasArrivalFacing = false;
             _passesNextGate = false;
             _hasSteered = false;
             IsHeld = false;

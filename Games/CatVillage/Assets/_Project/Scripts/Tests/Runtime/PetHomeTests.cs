@@ -235,7 +235,7 @@ namespace CatGames.CatVillage.Tests
 
             // 깔개 하나를 거둔다 (고른 것이 없으면 조각의 칸의 탭은 거두기다).
             Assert.IsNull(Bag.SelectedItem, "전제: 고른 것이 없다");
-            Assert.IsTrue(UseCell(_firstSpot), "깔개의 칸의 탭이 거절됐다");
+            Assert.IsTrue(UseCell(_firstSpot), "깔개의 칸의 동작이 거절됐다");
             AssertNoPiece(_firstSpot);
 
             Pets.Advance(0f);

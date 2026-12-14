@@ -152,27 +152,6 @@ namespace CatGames.CatVillage.Tests
             Assert.IsTrue(AnimalObject(FirstChicken).IsHeartShown, "두 번째 돌봄에 하트가 꺼졌다");
         }
 
-        // S5 에서 지움: 탭 걷기가 주제다 (멀리 탭하면 걸어가서 한다). 새 조작은 걸어가지 않는다 (M10d 분류표 B). 대신하는 시험: RanchTests.UseCell_Product_CollectsWithTheActionButtonOncePerDay.
-        // [8배속]
-        [UnityTest]
-        public IEnumerator TapAnimal_FromAfar_WalksNextToItAndTends()
-        {
-            yield return LoadRanch(false, _ranchSpawn, StartDay, null, null);
-            Time.timeScale = FastTimeScale;
-            Vector2Int animalCell = _animalCells[FirstChicken];
-            Assert.Greater(Distance(PlayerCell, animalCell), InteractRange, "전제: 고양이가 동물에 닿지 않는 곳에 있다");
-
-            Assert.IsTrue(TapCell(animalCell), "동물의 칸의 탭이 받아들여지지 않았다");
-            Assert.IsFalse(Ranch.IsTendedToday(FirstChicken), "닿지 않는 동물을 그 자리에서 돌봤다");
-
-            yield return PlayModeTestHelpers.WaitUntil(() => Ranch.IsTendedToday(FirstChicken), "동물 옆에 도착해 돌봄");
-
-            Vector2Int cell = PlayerCell;
-            Assert.AreNotEqual(animalCell, cell, "동물의 칸 위에 올라섰다");
-            Assert.LessOrEqual(Distance(cell, animalCell), InteractRange, "고양이가 동물의 이웃 칸에 서 있지 않다: " + cell);
-            Assert.IsTrue(AnimalObject(FirstChicken).IsHeartShown, "걸어가 돌봤는데 하트가 켜지지 않았다");
-        }
-
         [UnityTest]
         public IEnumerator Sleep_AfterTend_ProductLiesNextMorning()
         {
@@ -253,27 +232,6 @@ namespace CatGames.CatVillage.Tests
             Assert.IsTrue(ProductObject(FirstChicken).gameObject.activeInHierarchy, "줍지 못했는데 산출물이 꺼졌다");
             Assert.AreEqual(0, Ranch.CollectedToday);
             Assert.AreEqual(0, Bag.CountOf(PlayModeTestHelpers.EggItemId));
-        }
-
-        // S5 에서 지움: 탭 걷기가 주제다 (멀리 탭하면 걸어가서 한다). 새 조작은 걸어가지 않는다 (M10d 분류표 B). 대신하는 시험: RanchTests.UseCell_Product_CollectsWithTheActionButtonOncePerDay.
-        // [8배속]
-        [UnityTest]
-        public IEnumerator TapProduct_FromAfar_WalksNextToItAndCollects()
-        {
-            yield return LoadRanch(false, _ranchSpawn, StartDay, null, OneTendedYesterday(Cow));
-            Time.timeScale = FastTimeScale;
-            Vector2Int productCell = _productCells[Cow];
-            Assert.IsTrue(ProductObject(Cow).gameObject.activeInHierarchy, "전제: 소의 산출물이 놓여 있다");
-
-            Assert.IsTrue(TapCell(productCell), "산출물의 칸의 탭이 받아들여지지 않았다");
-            Assert.AreEqual(0, Bag.CountOf(PlayModeTestHelpers.MilkItemId), "닿지 않는 산출물을 그 자리에서 주웠다");
-
-            yield return PlayModeTestHelpers.WaitUntil(
-                () => Bag.CountOf(PlayModeTestHelpers.MilkItemId) == 1, "산출물 옆에 도착해 주움");
-
-            Assert.AreNotEqual(productCell, PlayerCell, "산출물의 칸 위에 올라섰다");
-            Assert.IsFalse(ProductObject(Cow).gameObject.activeInHierarchy, "주웠는데 산출물이 켜져 있다");
-            Assert.AreEqual(1, Ranch.CollectedToday);
         }
 
         [UnityTest]
@@ -525,7 +483,7 @@ namespace CatGames.CatVillage.Tests
 
         // [8배속]
         [UnityTest]
-        public IEnumerator WalkThroughGate_IntoRanch_ShowsAnimalsAndTaps()
+        public IEnumerator WalkThroughGate_IntoRanch_ShowsAnimalsToUse()
         {
             yield return LoadWild(
                 false,
@@ -552,7 +510,7 @@ namespace CatGames.CatVillage.Tests
                 World.CurrentRegion.TryGetInteractableAt(animalCell, out Interactable found), "걸어서 들어온 목장의 동물의 칸에 대상이 없다");
             Assert.AreSame(AnimalObject(FirstChicken), found, "동물의 칸의 대상이 그 동물이 아니다");
 
-            Assert.IsTrue(UseCell(animalCell), "동물의 칸의 탭이 받아들여지지 않았다");
+            Assert.IsTrue(UseCell(animalCell), "동물의 칸의 동작이 받아들여지지 않았다");
             yield return PlayModeTestHelpers.WaitUntil(() => Ranch.IsTendedToday(FirstChicken), "걸어서 들어온 목장에서 동물을 돌봄");
         }
 

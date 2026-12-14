@@ -197,5 +197,5 @@ S2 의 고르기 규칙이 탭과 다른 곳이다. S4b-1 (Opus) 이 하나씩 �
 | S4b-2: 남은 `TapCell`·`TapSelf` (4.2) | 20 | 치환만 + 손이 가는 시험 49 (W 19, P 9, F 10, N 11). 판단할 곳 없음 |
 | S4b-2: `RequestMoveTo`·`RequestTapAt` (4.3) | 12 (+ EditMode 닻 1, S5) | 끝남 표시가 없는 줄 |
 | S4b-2: C (4.5) | 12 | 끝남 표시가 없는 줄: 시스템마다 하나 `FaceCell` + `TouchActionButton`, 나머지 W |
-| S5 에서 지움 (B) | Runtime 8 + EditMode 6 + A 안의 W | 약 90 시험 |
+| S5 에서 지움 (B) — **끝남 S5** | Runtime 8 + EditMode 6 + A 안의 W | 57 + 55 + W 55 + `ToIntent` 1. 남기던 셋(요약 창, 핫바 칸, 흙 카메라)은 `HudTouchTests`·`FarmingTests` 로 옮김 |
 | S4a 의 새 조작 시험 | `ControlCarryOverTests` 5 | — |

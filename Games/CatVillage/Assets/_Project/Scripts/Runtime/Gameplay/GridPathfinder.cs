@@ -137,7 +137,7 @@ namespace CatGames.CatVillage.Gameplay
 
         /// <summary>
         /// target 에서 가장 가까운 걸을 수 있는 칸을 찾는다. 거리가 같으면 reference 에 더 가까운 칸을 고른다.
-        /// 나무나 집처럼 막힌 곳을 탭했을 때 그 앞까지 걸어가게 하는 데 쓴다.
+        /// 저장된 자리가 막혔을 때 그 가까이 세우는 데 쓴다 (SavedLocationResolver).
         /// </summary>
         public static bool TryFindNearestWalkable(
             WalkGrid grid, Vector2Int target, Vector2Int reference, int maxRadius, out Vector2Int result)

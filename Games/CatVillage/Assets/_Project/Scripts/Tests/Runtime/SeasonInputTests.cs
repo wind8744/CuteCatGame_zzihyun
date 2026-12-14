@@ -76,64 +76,6 @@ namespace CatGames.CatVillage.Tests
             settings.editorInputBehaviorInPlayMode = _previousEditorBehavior;
         }
 
-        // S5 에서 지움: 월드 칸을 마우스로 누르는 길이다. 새 조작은 동작 버튼이다. 대신하는 시험: SeasonPlantingTests. (M10d 분류표 C).
-        // [8배속]
-        [UnityTest]
-        public IEnumerator Click_OnTilledSoilWithOutOfSeasonSeed_WalksAndShowsNotice()
-        {
-            string farm = PlayModeTestHelpers.FarmJson(
-                0, PlayModeTestHelpers.PlotJson(FarmRegionId, _soil.x, _soil.y, NoCrop, 0, Dry));
-
-            // 호박 씨앗은 시작 물품이 아니다. 시작 물품 뒤의 칸에 넣어 둔다.
-            string bag = PlayModeTestHelpers.StarterBagJson(PlayModeTestHelpers.SlotJson(PumpkinSeedsItemId, StarterSeedCount));
-            yield return LoadGameOnDay(false, FirstDay, MidMorningMinute, FarmRegionId, _farFromSoil, farm, bag, null);
-            Time.timeScale = FastTimeScale;
-            Assert.AreEqual(_farFromSoil, PlayerCell, "전제: 고양이가 길 위에 있다");
-            Assert.Greater(
-                Mathf.Max(Mathf.Abs(_soil.x - _farFromSoil.x), Mathf.Abs(_soil.y - _farFromSoil.y)),
-                InteractRange,
-                "전제: 흙에 닿지 않는 칸에서 시작한다");
-            SelectItem(PumpkinSeedsItemId);
-            Assert.IsFalse(Notice.IsVisible, "전제: 안내는 꺼진 채로 시작한다");
-
-            Vector2 point = PlayModeTestHelpers.ScreenPointOfCell(World.CurrentRegion, _soil);
-            AssertOutsideHud(point);
-            yield return PlayModeTestHelpers.ClickAt(_mouse, point);
-
-            // 걷기의 시작이 아니라 결과(안내가 뜸)로 기다린다. 안내는 흙 옆에 도착해 씨앗을 쓴 순간에 뜬다.
-            yield return PlayModeTestHelpers.WaitUntil(() => Notice.IsVisible, "걸어가서 철 지난 씨앗을 써 안내가 뜸");
-            Assert.AreEqual(OutOfSeasonText, Notice.Text);
-            Assert.AreEqual(StarterSeedCount, Bag.CountOf(PumpkinSeedsItemId), "심기지 않았는데 씨앗이 줄었다");
-            Assert.IsFalse(PlotAt(FarmRegionId, _soil).HasCrop, "봄에 호박이 심겼다");
-        }
-
-        // S5 에서 지움: 월드 칸을 마우스로 누르는 길이다. 새 조작은 동작 버튼이다. 걷기가 주제다 (탭 길). (M10d 분류표 C).
-        // [8배속]
-        [UnityTest]
-        public IEnumerator Click_ThroughRainOverlay_StillMovesCat()
-        {
-            yield return LoadGame();
-            AssertWeather(PlayModeTestHelpers.FirstRainyDay, Weather.Rain);
-            Cycle.SetTime(PlayModeTestHelpers.FirstRainyDay, MidMorningMinute);
-            Assert.IsTrue(WeatherDisplay.IsOverlayVisible, "전제: 비의 무늬가 화면을 덮고 있다");
-            Time.timeScale = FastTimeScale;
-            Assert.AreEqual(VillageRegionId, World.CurrentRegion.Id, "전제: 새 게임은 Village 에서 시작한다");
-            Assert.AreEqual(_start, PlayerCell, "전제: 고양이가 시작 지점에 있다");
-            Assert.IsTrue(World.CurrentRegion.WalkGrid.IsWalkable(_grass), "전제: 눌러 볼 칸은 걸을 수 있다");
-
-            // 무늬가 그려진 뒤에 누른다 (켜진 프레임에는 아직 레이캐스트에 잡히지 않을 수 있다).
-            yield return null;
-
-            Vector2 point = PlayModeTestHelpers.ScreenPointOfCell(World.CurrentRegion, _grass);
-            Assert.IsTrue(new Rect(0f, 0f, Screen.width, Screen.height).Contains(point), "전제: 눌러 볼 칸이 화면 안에 있다: " + point);
-            AssertOutsideHud(point);
-            yield return PlayModeTestHelpers.ClickAt(_mouse, point);
-
-            // 무늬가 월드 탭을 가리지 않는다.
-            yield return PlayModeTestHelpers.WaitUntil(
-                () => !Mover.IsMoving && PlayerCell == _grass, "비의 무늬 너머로 클릭한 칸에 도착함");
-        }
-
         // 누를 점이 시계, 날씨, 재화, 핫바, 안내의 사각형 밖이어야 월드 탭으로 간다.
         private static void AssertOutsideHud(Vector2 point)
         {

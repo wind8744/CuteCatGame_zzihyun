@@ -327,14 +327,14 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator TapResident_HoldingProduce_OpensAtTapAndGivesOnPress()
+        public IEnumerator UseResident_HoldingProduce_OpensAndGivesOnPress()
         {
             yield return LoadWithGiftBag(false, WakeMinute, null);
             Time.timeScale = FastTimeScale;
             StandAt(_threeRightOfMochi);
             SelectItem(PumpkinItemId);
 
-            Assert.IsTrue(UseCell(_mochiMorning), "주민의 칸을 탭했는데 받아들여지지 않았다");
+            Assert.IsTrue(UseCell(_mochiMorning), "주민의 칸을 동작했는데 받아들여지지 않았다");
             Assert.IsTrue(DialoguePanel.IsOpen, "탭한 프레임에 대사 창이 뜨지 않았다");
 
             // 탭만으로는 주지 않는다 (M10c R1). 창 뒤에서 걸어와 옆에 선 뒤 주기를 누른다.
@@ -350,14 +350,14 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator TapResident_SelectionChangedWhileWalking_UsesSelectionAtTap()
+        public IEnumerator UseResident_SelectionChangedBefore_UsesSelectionAtPress()
         {
             yield return LoadWithGiftBag(false, WakeMinute, null);
             Time.timeScale = FastTimeScale;
             StandAt(_fourRightOfMochi);
 
             // 고른 것 없이 탭하고, 창 뒤에서 걸어가는 사이에 수확물을 고른다 (M10c S2: 대화는 탭한 프레임에 정해진다).
-            Assert.IsTrue(UseCell(_mochiMorning), "주민의 칸을 탭했는데 받아들여지지 않았다");
+            Assert.IsTrue(UseCell(_mochiMorning), "주민의 칸을 동작했는데 받아들여지지 않았다");
             Assert.IsTrue(DialoguePanel.IsOpen, "탭한 프레임에 대사 창이 뜨지 않았다");
             SelectItem(PumpkinItemId);
             yield return PlayModeTestHelpers.WaitUntil(() => !Mover.IsMoving, "창 뒤에서 주민 옆에 도착함");

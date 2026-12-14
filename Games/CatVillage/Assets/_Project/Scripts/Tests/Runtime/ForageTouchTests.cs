@@ -118,9 +118,31 @@ namespace CatGames.CatVillage.Tests
             var pointer = new PointerEventData(eventSystem) { position = screenPoint };
             _hits.Clear();
             eventSystem.RaycastAll(pointer, _hits);
-            int count = _hits.Count;
+            int count = 0;
+            for (int i = 0; i < _hits.Count; i++)
+            {
+                if (!IsUnderStickZone(_hits[i].gameObject.transform))
+                {
+                    count++;
+                }
+            }
+
             _hits.Clear();
             return count;
+        }
+
+        // 조이스틱 구역은 그림 없이 누름만 받는 판이다 (설계 2.2). 월드는 누름을 받지 않으므로(M10d S5) 그 밑의 칸은 가려지지 않은 것이다.
+        private static bool IsUnderStickZone(Transform transform)
+        {
+            for (Transform t = transform; t != null; t = t.parent)
+            {
+                if (t.name == StickZoneName)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
     }
 }

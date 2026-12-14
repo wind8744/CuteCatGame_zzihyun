@@ -4,7 +4,7 @@ using CatGames.CatVillage.Core;
 namespace CatGames.CatVillage.Gameplay
 {
     /// <summary>
-    /// 동작 버튼의 대상 고르기 (M10d S2, TapRouter 의 후계). 후보 칸마다 주인들에게 물은 답(ActionCell)만 보고 할 일 하나(ActionOffer)를 정한다.
+    /// 동작 버튼의 대상 고르기 (M10d S2). 후보 칸마다 주인들에게 물은 답(ActionCell)만 보고 할 일 하나(ActionOffer)를 정한다.
     /// 순서: 낚시 중이면 당기기 → 앞 칸 (그 일이 가구거나 없으면 먼저 바라보는 쪽 대각선의, 대각선에서만 닿는 대상) → 앞의 앞(낚싯대를 드리울 물만) → 발밑 → 이웃 일곱(가까운 순, 같으면 종류 우선순위, 그다음 바라보는 쪽) → 요리를 들었으면 먹기.
     /// 칸 안의 우선순위: 대상(주민·시설) > 애완동물 > 채집물 > 밭일 > 드리우기 > 가구(놓기·거두기). 다만 앞 칸의 애완동물보다 고른 가구 놓기가 먼저다. 밭일은 앞 칸과 발밑만, 가구와 드리우기는 앞 칸만이다.
     /// 고정: 지난번에 고른 칸이 이웃으로 아직 그대로 할 수 있고 가장 가까운 이웃보다 stickCells 넘게 멀어지지 않은 동안 바꾸지 않는다 (같은 거리의 둘 사이에서 걷는 동안 깜빡이지 않는다).
@@ -112,7 +112,7 @@ namespace CatGames.CatVillage.Gameplay
         /// </summary>
         public static ActionKind KindOf(in ActionCell cell)
         {
-            TapFacts facts = cell.Facts;
+            ActionFacts facts = cell.Facts;
             ActionSlot slot = cell.Slot;
             if (slot == ActionSlot.Self)
             {
@@ -121,27 +121,27 @@ namespace CatGames.CatVillage.Gameplay
 
             if (slot == ActionSlot.Ahead)
             {
-                return Has(facts, TapFacts.Cast) ? ActionKind.Cast : ActionKind.None;
+                return Has(facts, ActionFacts.Cast) ? ActionKind.Cast : ActionKind.None;
             }
 
-            if (Has(facts, TapFacts.Interactable) && cell.TargetKind != ActionKind.None)
+            if (Has(facts, ActionFacts.Interactable) && cell.TargetKind != ActionKind.None)
             {
                 return cell.TargetKind;
             }
 
-            // 가구를 든 채 애완동물이 선 앞 칸을 보면 놓기다 (탭 길의 꾸미기 > 애완동물 그대로, 놓으면 애완동물이 비킨다. M10d S4b G3).
+            // 가구를 든 채 애완동물이 선 앞 칸을 보면 놓기다 (묻는 순서의 꾸미기 > 애완동물 그대로, 놓으면 애완동물이 비킨다. M10d S4b G3).
             // 집의 친구는 자리에 앉아 비키지 않으므로 애완동물이 먼저면 그 칸에 가구를 놓을 길이 없다. 애완동물의 일은 가구를 내려놓고 한다.
-            if (slot == ActionSlot.Front && Has(facts, TapFacts.Pet) && Has(facts, TapFacts.Decor) && !cell.DecorTakes)
+            if (slot == ActionSlot.Front && Has(facts, ActionFacts.Pet) && Has(facts, ActionFacts.Decor) && !cell.DecorTakes)
             {
                 return ActionKind.Place;
             }
 
-            if (Has(facts, TapFacts.Pet))
+            if (Has(facts, ActionFacts.Pet))
             {
                 return ActionKind.Pet;
             }
 
-            if (Has(facts, TapFacts.Forage))
+            if (Has(facts, ActionFacts.Forage))
             {
                 return ActionKind.Forage;
             }
@@ -151,7 +151,7 @@ namespace CatGames.CatVillage.Gameplay
                 return ActionKind.None;
             }
 
-            if (Has(facts, TapFacts.Farm))
+            if (Has(facts, ActionFacts.Farm))
             {
                 ActionKind farm = FromFarm(cell.Farm);
                 if (farm != ActionKind.None)
@@ -165,12 +165,12 @@ namespace CatGames.CatVillage.Gameplay
                 return ActionKind.None;
             }
 
-            if (Has(facts, TapFacts.Cast))
+            if (Has(facts, ActionFacts.Cast))
             {
                 return ActionKind.Cast;
             }
 
-            if (Has(facts, TapFacts.Decor))
+            if (Has(facts, ActionFacts.Decor))
             {
                 return cell.DecorTakes ? ActionKind.Take : ActionKind.Place;
             }
@@ -199,42 +199,6 @@ namespace CatGames.CatVillage.Gameplay
                     return !isFishing && holdsDish;
                 default:
                     return false;
-            }
-        }
-
-        /// <summary>그 종류의 일을 하는 탭의 갈래 (실행은 탭의 갈래 그대로의 길을 걷지 않고 쓴다). 대상의 일은 모두 Open 이다 (그 자리에서 Interact).</summary>
-        public static TapIntent ToIntent(ActionKind kind)
-        {
-            switch (kind)
-            {
-                case ActionKind.Reel:
-                case ActionKind.ReelBite:
-                    return TapIntent.Pull;
-                case ActionKind.Till:
-                case ActionKind.Plant:
-                case ActionKind.Water:
-                case ActionKind.Harvest:
-                    return TapIntent.Farm;
-                case ActionKind.Cast:
-                    return TapIntent.Cast;
-                case ActionKind.Forage:
-                    return TapIntent.Forage;
-                case ActionKind.Eat:
-                    return TapIntent.Eat;
-                case ActionKind.Pet:
-                    return TapIntent.Pet;
-                case ActionKind.Place:
-                case ActionKind.Take:
-                    return TapIntent.Decor;
-                case ActionKind.Talk:
-                case ActionKind.Open:
-                case ActionKind.Sleep:
-                case ActionKind.Ship:
-                case ActionKind.Animal:
-                case ActionKind.Collect:
-                    return TapIntent.Open;
-                default:
-                    return TapIntent.Move;
             }
         }
 
@@ -357,7 +321,7 @@ namespace CatGames.CatVillage.Gameplay
         }
 
         // Enum.HasFlag 는 박싱이 있을 수 있어 비트로 본다.
-        private static bool Has(TapFacts facts, TapFacts flag)
+        private static bool Has(ActionFacts facts, ActionFacts flag)
         {
             return (facts & flag) != 0;
         }

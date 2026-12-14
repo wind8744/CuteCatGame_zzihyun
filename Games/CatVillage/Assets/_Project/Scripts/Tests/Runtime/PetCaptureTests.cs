@@ -92,7 +92,7 @@ namespace CatGames.CatVillage.Tests
             // 안내는 실제 시간으로 사라지므로 뜬 직후에 찍는다.
             // 씬을 불러오느라 길어진 프레임이 안내의 남은 시간을 한 번에 깎지 않게, 그 프레임을 먼저 흘려보낸 뒤에 누른다.
             yield return null;
-            Assert.IsTrue(UseCell(_sparrowCell), "참새의 칸의 탭이 거절됐다");
+            Assert.IsTrue(UseCell(_sparrowCell), "참새의 칸의 동작이 거절됐다");
             yield return null;
 
             // 하트가 뜬 참새와 그 옆의 고양이, 진행의 안내가 한 장에 함께 보여야 눈으로 볼 수 있다.
@@ -214,7 +214,7 @@ namespace CatGames.CatVillage.Tests
             // 안내는 실제 시간으로 사라지므로 뜬 직후에 찍는다.
             // 씬을 불러오느라 길어진 프레임이 안내의 남은 시간을 한 번에 깎지 않게, 그 프레임을 먼저 흘려보낸 뒤에 누른다.
             yield return null;
-            Assert.IsTrue(UseCell(_homeCenterWest), "동반의 칸의 탭이 거절됐다");
+            Assert.IsTrue(UseCell(_homeCenterWest), "동반의 칸의 동작이 거절됐다");
             yield return null;
 
             // 하트가 뜬 동반과 하트의 수가 든 안내가 한 장에 함께 보여야 눈으로 볼 수 있다.

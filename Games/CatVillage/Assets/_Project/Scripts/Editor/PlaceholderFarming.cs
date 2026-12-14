@@ -44,15 +44,7 @@ namespace CatGames.CatVillage.Editor
         // 가질 수 있는 재화의 상한 (SO_GameSettings_Main). 아이템의 값은 이보다 클 수 없다.
         internal const int MaxCoins = 999999;
 
-        // 누르고 걷기의 문턱 (SO_GameSettings_Main). 시간은 실제 시간(초), 끌기는 화면의 짧은 변에 대한 비율이다.
-        // 0.35초: 천천히 누르는 탭(0.15–0.3초)을 걷기로 오인하지 않으면서, 누른 칸(약 세 칸)에 닿기 전에 걷기를 이어 받는다.
-        // 0.04: 아이폰 가로의 짧은 변(약 375pt)에서 15pt 쯤이다. 손가락이 탭하며 흔들리는 거리(약 10pt)보다 조금 넉넉하다.
-        internal const float HoldWalkSeconds = 0.35f;
-        internal const float HoldWalkSlop = 0.04f;
-
-        // 밭 끌기의 예약 (SO_GameSettings_Main). 한 끌기의 칸 상한(첫 칸 포함)과 칸 사이의 쉼(게임 시간, 초).
-        // 흙이 가장 많은 지역(Farm, 18칸)을 한 번에 다 끌 수 있는 수다.
-        internal const int FarmDragMaxCells = 24;
+        // 누른 채 갈고 심기에서 간 칸을 심기까지의 쉼 (SO_GameSettings_Main, 게임 시간, 초).
         internal const float FarmTaskSeconds = 0.2f;
 
         // 걷는 주민의 다음 칸이 차 있을 때 기다리는 시간 (SO_GameSettings_Main, 게임 시간, 초). 마주 오는 고양이가 한 칸(주민 속도 2 칸/초로 약 0.5초)을
@@ -346,9 +338,6 @@ namespace CatGames.CatVillage.Editor
             SetInt(settings, "_bagSlotCount", BagSlotCount);
             SetFloat(settings, "_noticeSeconds", NoticeSeconds);
             SetInt(settings, "_maxCoins", MaxCoins);
-            SetFloat(settings, "_holdWalkSeconds", HoldWalkSeconds);
-            SetFloat(settings, "_holdWalkSlop", HoldWalkSlop);
-            SetInt(settings, "_farmDragMaxCells", FarmDragMaxCells);
             SetFloat(settings, "_farmTaskSeconds", FarmTaskSeconds);
             SetFloat(settings, "_cellWaitSeconds", CellWaitSeconds);
             SetFloat(settings, "_windowTapGuardSeconds", WindowTapGuardSeconds);

@@ -10,7 +10,7 @@ namespace CatGames.CatVillage.Gameplay
     public readonly struct ActionCell
     {
         public ActionCell(
-            Vector2Int cell, ActionSlot slot, TapFacts facts, FarmAction farm, Interactable target, ActionKind targetKind,
+            Vector2Int cell, ActionSlot slot, ActionFacts facts, FarmAction farm, Interactable target, ActionKind targetKind,
             bool decorTakes, float distanceSqr, int facingDot, bool reachedOnlyDiagonally = false)
         {
             Cell = cell;
@@ -31,8 +31,8 @@ namespace CatGames.CatVillage.Gameplay
         /// <summary>고양이에게서 어디인가.</summary>
         public ActionSlot Slot { get; }
 
-        /// <summary>그 칸에 대해 주인들에게 물은 답 (탭의 갈래와 같은 사실).</summary>
-        public TapFacts Facts { get; }
+        /// <summary>그 칸에 대해 주인들에게 물은 답.</summary>
+        public ActionFacts Facts { get; }
 
         /// <summary>그 칸의 밭일 (Facts 에 밭일이 없으면 None).</summary>
         public FarmAction Farm { get; }

@@ -714,10 +714,6 @@ namespace CatGames.CatVillage.Tests
             FestivalData = PlayModeTestHelpers.FindLoadedAsset<FestivalSettings>();
             Assert.IsNotNull(FestivalData, "불러온 FestivalSettings 가 없다" + RebuildHint);
 
-            // 두 엄지 조작의 시안(M10d S0)은 탭 길과 함께 있다. 탭 길의 테스트가 누르는 자리(왼쪽 아래, 핫바 위)를 가로채지 않게 꺼 둔다.
-            // 새 조작의 테스트는 BindGame 뒤에 SetTwoThumbControlsActive(true) 로 켠다. S5 에서 탭 길과 함께 지운다.
-            SetTwoThumbControlsActive(false);
-
             ScreenFader fader = Object.FindAnyObjectByType<ScreenFader>();
             Assert.IsNotNull(fader, "게임 씬에 ScreenFader 가 없다");
             _faderGroup = fader.GetComponent<CanvasGroup>();
@@ -726,19 +722,6 @@ namespace CatGames.CatVillage.Tests
             SummaryPanel = PlayModeTestHelpers.FindPanel(HudCanvasName, DaySummaryName);
             DialoguePanel = PlayModeTestHelpers.FindPanel(HudCanvasName, DialogueName);
             yield return PlayModeTestHelpers.WaitUntil(() => World.CurrentRegion != null, "첫 지역이 뜸");
-        }
-
-        /// <summary>HUD 의 떠 있는 조이스틱 구역과 동작 버튼을 켜거나 끈다 (M10d). 없으면 실패한다.</summary>
-        protected static void SetTwoThumbControlsActive(bool isActive)
-        {
-            GameObject hud = GameObject.Find(HudCanvasName);
-            Assert.IsNotNull(hud, "게임 씬에 HUD 가 없다: " + HudCanvasName);
-            Transform stick = hud.transform.Find(StickZoneName);
-            Transform action = hud.transform.Find(ActionButtonName);
-            Assert.IsNotNull(stick, "HUD 에 조이스틱 구역이 없다: " + StickZoneName + RebuildHint);
-            Assert.IsNotNull(action, "HUD 에 동작 버튼이 없다: " + ActionButtonName + RebuildHint);
-            stick.gameObject.SetActive(isActive);
-            action.gameObject.SetActive(isActive);
         }
 
         /// <summary>
@@ -1605,12 +1588,6 @@ namespace CatGames.CatVillage.Tests
             CollectionAssert.AreEqual(snapshot, SnapshotBag(), message);
         }
 
-        /// <summary>고양이가 선 칸을 탭한다 (TapCell(PlayerCell)). 탭이 받아들여졌으면 true. 탭 길의 도우미다 (M10d): 새 시험은 UseOwnCell 을 쓴다. S5 에서 지운다.</summary>
-        protected bool TapSelf()
-        {
-            return TapCell(PlayerCell);
-        }
-
         /// <summary>
         /// 평소의 잠: 침대에 도착한 것과 같은 요청(RequestSleep(false))을 내고, 확인 창이 뜨면 "잔다"를 눌러 정산 패널이 열릴 때까지 기다린다.
         /// 강제 취침(SleepToSummary)과 다른 길이다. 고양이를 옮기지 않는다.
@@ -1666,15 +1643,6 @@ namespace CatGames.CatVillage.Tests
             }
 
             Assert.Fail("가방에 아이템이 없다: " + itemId);
-        }
-
-        /// <summary>
-        /// 화면 탭과 같은 경로: Player.RequestTapAt(지금 지역의 칸 중심). 탭이 받아들여졌으면 true.
-        /// 탭 길의 도우미다 (M10d). 새 시험은 UseCell·WalkToCell 을 쓴다. S4b 가 남은 쓰임을 옮기고 S5 에서 탭 길과 함께 지운다.
-        /// </summary>
-        protected bool TapCell(Vector2Int cell)
-        {
-            return Player.RequestTapAt(World.CurrentRegion.CellToWorld(cell));
         }
 
         /// <summary>그 칸의 밭 기록 (떠 있지 않은 지역도 찾는다). 없으면 실패한다.</summary>

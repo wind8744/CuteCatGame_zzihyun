@@ -33,9 +33,9 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string PetCanUseCall = "_pets.CanUseAt(";
         private const int PetCanUseCount = 1;
         private const string PetUseCall = "_pets.UseAt(";
-        private const int PetUseCount = 2;
+        private const int PetUseCount = 1;
         private const string DecorCanUseCall = "_decor.CanUseAt(";
-        private const string PlainMoveReturn = "bool moved = RequestMoveTo(worldPosition);";
+        private const string GeneralTargetReturn = "return UseTargetInPlace(target);";
         private const string NoticeValueWord = "PetNotice";
         private const string PetWord = "Pet";
 
@@ -241,7 +241,8 @@ namespace CatGames.CatVillage.Editor.Tests
         [Test]
         public void PlayerController_Source_AsksThePetOwnerOnceAfterDecor()
         {
-            // 애완동물의 탭은 꾸미기 다음, 평소의 이동 앞의 한 갈래다. 주인을 부르는 곳은 판정 하나와 실행 둘(그 자리에서, 걸어가서)이다.
+            // 애완동물은 꾸미기 다음, 대상 일반 앞의 한 갈래다. 주인을 부르는 곳은 판정 하나(칸마다 묻는 한 곳)와 실행 하나(동작 버튼이 그 자리에서)다.
+            // M10d S5: 탭 길의 "걸어가 도착한 자리의 실행" 과 평소의 이동이 없어져, 실행은 둘에서 하나로, 순서의 끝은 대상 일반(그 자리의 Interact)으로 바뀌었다.
             string source = ReadSource(GameplayFolderName, PlayerControllerFileName);
 
             Assert.AreEqual(PetCanUseCount, CountOf(source, PetCanUseCall), PlayerControllerFileName + " 의 " + PetCanUseCall);
@@ -249,11 +250,18 @@ namespace CatGames.CatVillage.Editor.Tests
 
             int decorAt = source.IndexOf(DecorCanUseCall, StringComparison.Ordinal);
             int petAt = source.IndexOf(PetCanUseCall, StringComparison.Ordinal);
-            int moveAt = source.IndexOf(PlainMoveReturn, StringComparison.Ordinal);
+            int generalAt = source.IndexOf(GeneralTargetReturn, StringComparison.Ordinal);
             Assert.IsTrue(decorAt >= 0, PlayerControllerFileName + " 에 없다: " + DecorCanUseCall);
-            Assert.IsTrue(moveAt >= 0, PlayerControllerFileName + " 에 없다: " + PlainMoveReturn);
+            Assert.IsTrue(generalAt >= 0, PlayerControllerFileName + " 에 없다: " + GeneralTargetReturn);
+            Assert.AreEqual(1, CountOf(source, GeneralTargetReturn), PlayerControllerFileName + " 의 " + GeneralTargetReturn);
             Assert.IsTrue(decorAt < petAt, "애완동물의 판정이 꾸미기의 판정보다 앞에 있다");
-            Assert.IsTrue(petAt < moveAt, "애완동물의 판정이 평소의 이동보다 뒤에 있다");
+            Assert.IsTrue(petAt < generalAt, "애완동물의 판정이 대상 일반의 실행보다 뒤에 있다");
+
+            // 실행도 같은 순서다: 꾸미기 → 애완동물 → 대상 일반.
+            int decorUseAt = source.IndexOf("_decor.UseAt(", StringComparison.Ordinal);
+            int petUseAt = source.IndexOf(PetUseCall, StringComparison.Ordinal);
+            Assert.IsTrue(decorUseAt >= 0 && decorUseAt < petUseAt, "애완동물의 실행이 꾸미기의 실행보다 앞에 있다");
+            Assert.IsTrue(petUseAt < generalAt, "애완동물의 실행이 대상 일반의 실행보다 뒤에 있다");
         }
 
         [Test]

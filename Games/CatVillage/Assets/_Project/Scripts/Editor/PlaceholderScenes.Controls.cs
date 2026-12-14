@@ -169,7 +169,7 @@ namespace CatGames.CatVillage.Editor
         private static void AddPaw(RectTransform parent, float size, Color color)
         {
             Image paw = CreateImage(parent, "Paw", color);
-            paw.sprite = AssetDatabase.LoadAssetAtPath<Sprite>(PlaceholderFarmMarks.PawSpritePath);
+            paw.sprite = AssetDatabase.LoadAssetAtPath<Sprite>(PlaceholderStickPaw.PawSpritePath);
             paw.preserveAspect = true;
             paw.raycastTarget = false;
             Place(paw.rectTransform, Vector2.zero, Vector2.one * size * PawRatio);

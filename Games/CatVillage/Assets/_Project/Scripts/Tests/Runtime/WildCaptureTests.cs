@@ -76,7 +76,7 @@ namespace CatGames.CatVillage.Tests
             yield return LoadWild(
                 true, FarmRegionId, _shore, SeededDay, SeededMinute,
                 PlayModeTestHelpers.StarterInventoryJson(PlayModeTestHelpers.RodSlot));
-            Assert.IsTrue(UseCell(_waterEdge), "물 칸의 탭이 받아들여지지 않았다");
+            Assert.IsTrue(UseCell(_waterEdge), "물 칸의 동작이 받아들여지지 않았다");
             StartBite();
             yield return null;
             Assert.AreEqual(FishingPhase.Biting, Fishing.Phase, "찍기 전에 입질이 끝났다");

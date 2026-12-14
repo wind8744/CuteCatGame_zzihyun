@@ -512,3 +512,17 @@ S0 시뮬레이터 캡처와 M10c 캡처 위에 합성한 비교 그림 네 장 
 - **남긴 것**: `DecorPlaceTests.TapHeadingCell_WhileWalking_…` 는 탭 길 그대로다 (스틱 걷기에는 경유지 선분이 없고 멈춘 자리가 가운데가 아니라 "떠난 칸의 가운데 0.01" 을 같은 세기로 옮길 수 없다). `ResidentInputTests.Click_WhileDialogueOpen_ClosesItWithoutMovingCat` 는 창을 닫는 UI 클릭으로 보고 그대로 둔다. S5 가 정한다.
 - 단언을 바꾼 곳: `Sleep_InBed_WakesWhereItStood` (깨어나는 자리가 아닌 침대 옆 칸을 골라 `StandFacing`+`Act`), `Shop_Tapped_WalksNextToStallAndOpens` (`StandFacing` 으로 SS 에 먼저 섬), `Choose_Relaunch_…` (`FaceFirstSpot`+`Act`, 저장한 칸 기준), `WorldMovementTests.WalkingOntoPortal_…` (스틱 걷기라 다음 칸 도착을 칸으로 단언, 정확한 좌표 0.01 은 못 쓴다), 두 시험은 `LoadGame()` 로 바꿔 `WalkToCell` 을 쓴다.
 
+
+### S5 탭 길 지우기 (implementer, Opus, 2026-12-14)
+
+설계 2.11 의 "지울 것" 을 지웠다. 월드는 이제 화면 누름을 받지 않는다 (걷기 `Move`, 일 `Act`, UI 의 탭은 그대로).
+- **지운 코드** (파일째 9, 720 줄): `TapRouter`, `TapIntent`, `TapPathPlanner`, `TapPathGoal`, `TapPicker`, `FarmDragQueue`, `FarmQueueMarks`, `PressHoldTracker`, `HoldWalkTarget`. `PlayerController` 1652 → 608 줄 (탭 받기·버퍼·`IsOverUi`, `RequestTapAt`, `RequestMoveTo`, `PendingUse`, `PrepareLock`, `StopForAction`, 길 찾기 걷기, 누르고 걷기, 밭 끌기). 그 밖: `Interactable.OpensOnTap`(재정의 9), `Region.PickTapCell`, `CatMover.FaceOnArrival`·`TryGetNextWaypoint`·`StopAtNextWaypoint`, `CameraFollow.Hold`, `DayCycle.StopsWalk`, `ActionPicker.ToIntent`, `GameSettings` 의 `HoldWalkSeconds`·`HoldWalkSlop`·`FarmDragMaxCells`. `TapFacts` → `ActionFacts` (`OpensOnTap`·`FarmQueued` 뺌).
+- **그림**: `SPR_FarmMark_Paw` 를 지우고 같은 그림을 조이스틱용 `SPR_Stick_Paw` 로 빌더가 만든다 (`PlaceholderFarmMarks` → `PlaceholderStickPaw`). GUID 가 바뀌어 `Game.unity` 의 참조가 새 것이다.
+- **남긴 것**: `CatMover.SetPath`·`TryGetSegment`·`TryGetDestination` (주민·애완동물·`CellTraffic`), `GridPathfinder` (주민, 저장 자리 맞추기), `TapPicture` (대상 표시의 그림 범위), `IA_Gameplay/Tap` (핫바의 바깥 누름), `WindowTapGuard`.
+- **지운 시험**: 파일째 14 (Runtime 8 = 57 시험, EditMode 6 = 55 시험), A 파일 안의 W 55, `ActionPickerTests.ToIntent_…` 1. `DayLoopTapTests` 도 지웠다 → S7 의 `DayLoopControlTests` 로 새로 (기준 16.14 초).
+- **옮기거나 새로 만든 시험**: `HudTouchTests` (새 파일: `Touch_OnHotbarSlot_SelectsSlotAndDoesNotMovePlayer`, `Touch_OnSummaryOverBlackScreen_ClosesSummary`), `FarmingTests.Camera_BesideSoil_ShowsWholeSoilBetweenHudBands`, `DecorPlaceTests.Act_WhileSteeringIntoFrontCell_PlacesAndKeepsBodyOutOfPiece` (걷다가 들어서던 앞 칸에 놓아도 몸이 가구에 갇히지 않고 다시 걷는다. 옛 `TapHeadingCell_WhileWalking_…` 의 성질), `ResidentTouchTests.ActionButton_WhileDialogueOpen_ClosesItWithoutActingOrMovingCat` (옛 `ResidentInputTests.Click_WhileDialogueOpen_…`: 동작 버튼 자리를 눌러도 창만 닫히고 동작·걷기가 없다).
+- **이름**: 월드 탭이던 시험 이름 약 100 개를 `Use…`/`Act…`/`Walk…` 로 (`RequestTapAt_` → `UseCell_`, `TapSelf_` → `UseOwnCell_` 포함). 동작 단언의 "탭" 154 곳을 "동작" 으로. UI 탭(버튼·창·핫바·지도)의 이름은 그대로.
+- **시험 도우미**: `SceneTestBase` 가 두 엄지 조작을 끄던 것을 지웠다. 모든 시험이 게임과 같이 조이스틱·동작 버튼이 켜진 채 돈다 (`TapCell`·`TapSelf` 도 지움).
+- **구조 시험의 닻**: `_decor.UseAt(`·`_pets.UseAt(` 2 → 1, 순서의 닻 `bool moved = RequestMoveTo(worldPosition);` → `return UseTargetInPlace(target);` (대상 일반). 실행의 순서(꾸미기 → 애완동물 → 대상 일반)도 같은 시험에서 본다.
+- **드러난 것 (S6a 로)**: 조작이 켜진 채 재니 넓힌 집의 오른쪽 아래 구석 (11, 1) 에 선 고양이가 동작 버튼 밑이다. `FurnitureLayoutTests.ExpandedHomeCells_…` 에 이 하나만 예외로 두었다 (주석에 S6a 가 지운다고 적음). 조이스틱 구역(그림 없는 판)은 "UI 밑" 에서 뺐다 (`FurnitureLayoutTests`, `ForageTouchTests`, `RanchTouchTests`).
+- **규칙 문서**: `csharp.md` 의 "화면 탭 입력" → "화면 입력" (두 엄지 조작), `testing.md` 의 입력 본보기, CLAUDE.md §5 의 한 낱말.

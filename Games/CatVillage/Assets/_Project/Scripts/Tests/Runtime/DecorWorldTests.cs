@@ -64,7 +64,7 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(_newRoom, PlayerCell, "전제: 고양이가 새 방에 있다");
 
             // 화덕은 처음 집과 같은 칸에 있고 같은 칸에서 열린다.
-            Assert.IsTrue(UseCell(_stove), "화덕의 탭이 거절됐다");
+            Assert.IsTrue(UseCell(_stove), "화덕의 동작이 거절됐다");
             yield return PlayModeTestHelpers.WaitUntil(() => Kitchen.IsOpen, "새 방에서 화덕 옆까지 걸어가 요리 창이 뜸");
             // M10c S2: 창은 탭한 프레임에 뜨고 고양이는 창 뒤에서 걸어온다. 선 뒤에 칸을 본다.
             yield return PlayModeTestHelpers.WaitUntil(() => !Mover.IsMoving, "창 뒤에서 대상 옆에 도착함");
@@ -72,7 +72,7 @@ namespace CatGames.CatVillage.Tests
             yield return CloseKitchen();
 
             // 침대도 그렇다.
-            Assert.IsTrue(UseCell(_bed), "침대의 탭이 거절됐다");
+            Assert.IsTrue(UseCell(_bed), "침대의 동작이 거절됐다");
             yield return PlayModeTestHelpers.WaitUntil(() => SleepConfirm.IsOpen, "침대 옆까지 걸어가 확인 창이 뜸");
             Assert.AreEqual(PlayModeTestHelpers.HomeRegionId, World.CurrentRegion.Id);
         }

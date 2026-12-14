@@ -16,7 +16,7 @@ namespace CatGames.CatVillage.Editor
     /// </summary>
     internal static class PlaceholderTargetMark
     {
-        internal const string CornerSpritePath = PlaceholderFarmMarks.SpritesFolder + "/SPR_TargetMark_Corner.png";
+        internal const string CornerSpritePath = PlaceholderStickPaw.SpritesFolder + "/SPR_TargetMark_Corner.png";
 
         // Game 씬의 오브젝트 이름. 테스트가 이 이름으로 찾는다.
         internal const string MarkObjectName = "ActionTargetMark";
@@ -45,7 +45,7 @@ namespace CatGames.CatVillage.Editor
         /// <summary>꺾쇠 그림을 쓰고 임포트한다. 이미 있으면 같은 바이트로 덮어쓴다.</summary>
         internal static Sprite BuildArt()
         {
-            EnsureFolder(PlaceholderFarmMarks.SpritesFolder);
+            EnsureFolder(PlaceholderStickPaw.SpritesFolder);
             var texture = new Texture2D(CanvasSize, CanvasSize, TextureFormat.RGBA32, false);
             texture.SetPixels32(PaintCorner());
             texture.Apply();

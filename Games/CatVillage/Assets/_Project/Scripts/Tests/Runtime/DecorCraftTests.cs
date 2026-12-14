@@ -295,7 +295,7 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator Craft_FromSelectedIngredientSlot_NextTapDoesNotPlace()
+        public IEnumerator Craft_FromSelectedIngredientSlot_NextActDoesNotPlace()
         {
             yield return LoadCraft(false, _tableFront, TankBag(MinnowNeeded, CarpNeeded));
             Time.timeScale = FastTimeScale;
@@ -419,7 +419,7 @@ namespace CatGames.CatVillage.Tests
 
             // 만든 가구를 골라 열린 바닥에 놓는다. 닿지 않는 칸이라 걸어가서 놓는다.
             SelectItem(PlayModeTestHelpers.PumpkinLampItemId);
-            Assert.IsTrue(UseCell(_farFloor), "열린 바닥의 탭이 거절됐다");
+            Assert.IsTrue(UseCell(_farFloor), "열린 바닥의 동작이 거절됐다");
             yield return PlayModeTestHelpers.WaitUntil(() => Decor.PieceCount == 1, "만든 호박등이 집의 바닥에 놓임");
 
             AssertPiece(_farFloor, PlayModeTestHelpers.PumpkinLampItemId);

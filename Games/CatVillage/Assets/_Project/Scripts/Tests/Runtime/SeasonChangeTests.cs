@@ -321,7 +321,7 @@ namespace CatGames.CatVillage.Tests
             SelectItem(HoeItemId);
 
             // 철 지난 다 자란 작물은 기한 없이 수확된다.
-            Assert.IsTrue(UseCell(_firstSoil), "다 자란 칸의 탭");
+            Assert.IsTrue(UseCell(_firstSoil), "다 자란 칸의 동작");
             Assert.AreEqual(1, Bag.CountOf(CarrotItemId), "수확물이 가방에 들어오지 않았다");
             AssertEmptySoil(FarmRegionId, _firstSoil, "수확한 칸");
         }

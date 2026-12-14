@@ -171,7 +171,7 @@ namespace CatGames.CatVillage.Tests
             AssertNoPiece(second);
 
             // 침대가 다시 닿는다.
-            Assert.IsTrue(UseCell(_bed), "침대의 탭이 거절됐다");
+            Assert.IsTrue(UseCell(_bed), "침대의 동작이 거절됐다");
             yield return PlayModeTestHelpers.WaitUntil(() => SleepConfirm.IsOpen, "침대 옆까지 걸어가 확인 창이 뜸");
         }
 

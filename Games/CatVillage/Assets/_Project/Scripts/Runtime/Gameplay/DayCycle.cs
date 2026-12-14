@@ -299,10 +299,8 @@ namespace CatGames.CatVillage.Gameplay
                 return false;
             }
 
-            // 입력을 끄면 걷던 고양이가 멈추고 기다리던 상호작용과 밭일이 지워진다.
-            // 창을 여는 흐름만은 탭한 대상 옆으로 걷던 길을 창 뒤에서 끝까지 간다 (그 길이 아니면 똑같이 멈춘다).
+            // 입력을 끄면 조종 걸음과 누른 채 반복이 멈추고 드리운 줄이 거둬진다.
             _isBusy = true;
-            _player.PrepareLock(!StopsWalk(flow));
             _player.enabled = false;
 
             // 첫 await 까지는 이 호출 안에서 돈다.
@@ -484,23 +482,6 @@ namespace CatGames.CatVillage.Gameplay
             // 적용한 직후 저장한다. 다시 켜면 그 뒤의 틈만 센다.
             _saves.Save();
             return summary;
-        }
-
-        // 고양이가 자리를 떠나거나(잠, 그동안) 대상 없이 여는(설정, 지도) 흐름은 걷기를 멈춘다. 그 밖은 탭한 대상의 창이라 걷기를 남긴다.
-        // 새 흐름은 여기서 어느 쪽인지 정한다.
-        private static bool StopsWalk(Flow flow)
-        {
-            switch (flow)
-            {
-                case Flow.Sleep:
-                case Flow.Away:
-                case Flow.Skip:
-                case Flow.Settings:
-                case Flow.Map:
-                    return true;
-                default:
-                    return false;
-            }
         }
 
         // 씬이 내려가는 중이면 고양이가 먼저 파괴됐을 수 있다.

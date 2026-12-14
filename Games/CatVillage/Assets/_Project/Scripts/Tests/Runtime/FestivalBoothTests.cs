@@ -60,7 +60,7 @@ namespace CatGames.CatVillage.Tests
 
         // [흐름]
         [UnityTest]
-        public IEnumerator Tap_OnOrdinaryDay_WalksToFrontAndShowsNextFair()
+        public IEnumerator Act_OnOrdinaryDay_ShowsNextFair()
         {
             yield return LoadFestival(
                 false, FirstDay, PlayModeTestHelpers.FairOpenMinute, PlayModeTestHelpers.VillageRegionId, _roadCell, ToolBag(), null);
@@ -80,7 +80,7 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator Tap_AfterSpringFair_NamesSummerFair()
+        public IEnumerator Act_AfterSpringFair_NamesSummerFair()
         {
             yield return LoadFestivalAtBooth(true, DayAfterSpringFair, PlayModeTestHelpers.FairOpenMinute, ToolBag(), null);
             ClearNotice();
@@ -100,7 +100,7 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator Tap_AfterWinterFair_NamesNextSpring()
+        public IEnumerator Act_AfterWinterFair_NamesNextSpring()
         {
             yield return LoadFestivalAtBooth(true, DayAfterWinterFair, PlayModeTestHelpers.FairOpenMinute, ToolBag(), null);
             ClearNotice();
@@ -116,7 +116,7 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator Tap_BeforeOpen_ShowsOpensAt()
+        public IEnumerator Act_BeforeOpen_ShowsOpensAt()
         {
             yield return LoadFestivalAtBooth(true, PlayModeTestHelpers.SpringFairDay, NineOClock, ToolBag(), null);
             ClearNotice();
@@ -132,7 +132,7 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator Tap_AfterClose_ShowsFairIsOver()
+        public IEnumerator Act_AfterClose_ShowsFairIsOver()
         {
             yield return LoadFestivalAtBooth(
                 true, PlayModeTestHelpers.SpringFairDay, PlayModeTestHelpers.FairCloseMinute, ToolBag(), null);
@@ -149,14 +149,14 @@ namespace CatGames.CatVillage.Tests
 
         // [흐름]
         [UnityTest]
-        public IEnumerator Tap_WhileOpen_OpensWindow()
+        public IEnumerator Act_WhileOpen_OpensWindow()
         {
             yield return LoadFestivalAtBooth(
                 false, PlayModeTestHelpers.SpringFairDay, PlayModeTestHelpers.FairOpenMinute, ToolBag(), null);
             Time.timeScale = FastTimeScale;
             ClearNotice();
 
-            Assert.IsTrue(UseCell(BoothCell), "부스의 탭이 받아들여지지 않았다");
+            Assert.IsTrue(UseCell(BoothCell), "부스의 동작이 받아들여지지 않았다");
             yield return PlayModeTestHelpers.WaitUntil(() => FestivalWindow.IsOpen, "열린 축제의 부스를 탭해 창이 뜸");
 
             Assert.IsFalse(Player.enabled, "축제 창이 떴는데 입력이 잠기지 않았다");
@@ -291,7 +291,7 @@ namespace CatGames.CatVillage.Tests
             // 흐른다면 게임 2시간이 지난다.
             Cycle.Advance(LongAdvanceSeconds);
             AssertClock(PlayModeTestHelpers.SpringFairDay, PlayModeTestHelpers.FairOpenMinute);
-            Assert.IsFalse(UseCell(_diagonalCell), "입력이 잠겨 있는데 탭이 받아들여졌다");
+            Assert.IsFalse(UseCell(_diagonalCell), "입력이 잠겨 있는데 동작이 받아들여졌다");
 
             yield return CloseFestival();
 
@@ -334,32 +334,6 @@ namespace CatGames.CatVillage.Tests
 
             yield return CloseShop();
             yield return OpenFestival();
-            yield return CloseFestival();
-        }
-
-        // S5 에서 지움: 대각선에서도 바로 열린다. 대신하는 시험: ActionOfferTests 이웃 물러서기 (M10d 분류표 B).
-        // [흐름]
-        [UnityTest]
-        public IEnumerator Tap_StandingDiagonal_StepsToFrontAndOpensWindow()
-        {
-            yield return LoadFestival(
-                false,
-                PlayModeTestHelpers.SpringFairDay,
-                PlayModeTestHelpers.FairOpenMinute,
-                PlayModeTestHelpers.VillageRegionId,
-                _diagonalCell,
-                ToolBag(),
-                null);
-            Time.timeScale = FastTimeScale;
-            Assert.AreEqual(_diagonalCell, PlayerCell, "전제: 부스의 대각 칸에 서 있다");
-
-            Assert.IsTrue(TapCell(BoothCell), "부스의 탭이 받아들여지지 않았다");
-            yield return PlayModeTestHelpers.WaitUntil(() => FestivalWindow.IsOpen, "대각 칸에서 부스를 탭해 창이 뜸");
-
-            // 닿는 대각 칸에 서 있어도 앞 칸으로 한 칸 걸어와 연다.
-            // M10c S2: 창은 탭한 프레임에 뜨고 고양이는 창 뒤에서 걸어온다. 선 뒤에 칸을 본다.
-            yield return PlayModeTestHelpers.WaitUntil(() => !Mover.IsMoving, "창 뒤에서 대상 옆에 도착함");
-            Assert.AreEqual(BoothFrontCell, PlayerCell, "부스 바로 아래의 칸으로 걸어와야 한다");
             yield return CloseFestival();
         }
 

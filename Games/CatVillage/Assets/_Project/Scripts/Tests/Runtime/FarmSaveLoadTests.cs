@@ -169,11 +169,11 @@ namespace CatGames.CatVillage.Tests
 
             // 갈고, 심고, 물을 준다. 고양이가 흙에 닿는 칸에 있어 걷지 않고 그 자리에서 한다.
             SelectItem(HoeItemId);
-            Assert.IsTrue(UseCell(soil), "가는 탭이 받아들여지지 않았다");
+            Assert.IsTrue(UseCell(soil), "가는 동작이 받아들여지지 않았다");
             SelectItem(CatnipSeedsItemId);
-            Assert.IsTrue(UseCell(soil), "심는 탭이 받아들여지지 않았다");
+            Assert.IsTrue(UseCell(soil), "심는 동작이 받아들여지지 않았다");
             SelectItem(WateringCanItemId);
-            Assert.IsTrue(UseCell(soil), "물 주는 탭이 받아들여지지 않았다");
+            Assert.IsTrue(UseCell(soil), "물 주는 동작이 받아들여지지 않았다");
             Assert.IsTrue(Saver.SaveNow(), "저장하지 못했다");
 
             yield return Relaunch(SceneNames.Game);
@@ -267,7 +267,7 @@ namespace CatGames.CatVillage.Tests
             yield return SeedFarm(true, farm, null);
 
             // 아무것도 고르지 않아도 다 자란 칸은 수확이다.
-            Assert.IsTrue(UseCell(soil), "수확하는 탭이 받아들여지지 않았다");
+            Assert.IsTrue(UseCell(soil), "수확하는 동작이 받아들여지지 않았다");
             Assert.AreEqual(1, Farm.HarvestedToday, "전제: 수확이 오늘의 수확 수에 잡혔다");
             Assert.IsTrue(Saver.SaveNow(), "저장하지 못했다");
 
@@ -464,7 +464,7 @@ namespace CatGames.CatVillage.Tests
             float half = AutoSavePeriod() * HalfOfPeriod;
 
             SelectItem(HoeItemId);
-            Assert.IsTrue(UseCell(soil), "가는 탭이 받아들여지지 않았다");
+            Assert.IsTrue(UseCell(soil), "가는 동작이 받아들여지지 않았다");
 
             // 밭일 직후에는 따로 저장하지 않는다. 주기가 찰 때까지 디스크의 밭은 심어 둔 빈 밭이다.
             Assert.IsFalse(Saver.Advance(half), "주기의 절반에서 저장했다");
@@ -494,7 +494,7 @@ namespace CatGames.CatVillage.Tests
             Time.timeScale = FastTimeScale;
 
             SelectItem(HoeItemId);
-            Assert.IsTrue(UseCell(soil), "가는 탭이 받아들여지지 않았다");
+            Assert.IsTrue(UseCell(soil), "가는 동작이 받아들여지지 않았다");
             Assert.IsTrue(Farm.TryGetPlot(FarmRegionId, soil, out _), "전제: 닿는 흙이 그 자리에서 갈렸다");
             Assert.AreEqual(EmptyFarmJson(), ReadSavedSection(FarmSectionId), "전제: 밭일만으로는 디스크에 쓰지 않는다");
 
