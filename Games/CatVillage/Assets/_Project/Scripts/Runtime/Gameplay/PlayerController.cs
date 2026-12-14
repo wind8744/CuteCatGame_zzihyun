@@ -26,9 +26,12 @@ namespace CatGames.CatVillage.Gameplay
     /// 밭 끌기: 밭일이 있는 칸에서 시작한 누름은 끌어도 걷지 않고, 첫 칸과 같은 동작이 되는 칸을 손가락이 지나간 순서로 예약한다(FarmDragQueue).
     /// 고양이는 예약을 차례로 닿는 곳에서는 그 자리에서, 아니면 닿는 칸까지 걸어가서 한다. 떼도 끝까지 하고, 받아들인 새 탭·누르고 걷기·잠금·지역 전환·가방 가득이면 버린다.
     /// 예약이 남은 동안 고양이 자신을 누르면 예약을 비우고 선다. 씨앗을 든 채 맨흙을 끌면 칸마다 갈고 바로 심는다. 끄는 동안 카메라는 멈춘다.
-    /// 두 엄지 조작 (M10d S0 시안, 탭 길과 함께 있다): Move 액션(화면 조이스틱·키보드·게임패드)이 0 이 아니면 그 방향으로 자유 이동한다 (격자 충돌은 GridBody).
-    /// 걷던 탭 길과 기다리던 일은 버린다. 조종 걸음이 포털 칸에 들어서면 길의 끝과 같은 도착으로 알린다. 바라보는 방향은 넷이고 히스테리시스로 붙든다.
+    /// 두 엄지 조작 (M10d, 탭 길과 함께 있다): Move 액션(화면 조이스틱·키보드 WASD·방향키·게임패드)이 0 이 아니면 그 방향(여덟 방향)으로 자유 이동한다 (격자 충돌은 GridBody).
+    /// 걷던 탭 길과 기다리던 일은 버린다. 조종 걸음이 포털 칸에 들어서면 길의 끝과 같은 도착으로 알리고, 민 채로 전환이 끝나면 새 지역에서 이어 걷는다.
+    /// 바라보는 방향은 넷이고 히스테리시스로 붙든다 (그림은 좌우 뒤집기뿐). 낚시 중에는 ControlSettings.ReelSteerSeconds 넘게 밀어야 줄을 거두고 걷는다.
+    /// 잠금(이 컴포넌트를 끄기)이 풀린 뒤에는 Move 가 한 번 0 으로 돌아와야 걷는다 (창이 닫힌 뒤 손가락을 다시 대야 걷는다).
     /// Act 액션(화면 동작 버튼·스페이스)은 앞 칸에 탭의 갈래 그대로의 일을 그 자리에서 한다. 걸어가지 않고, 할 일이 없으면 아무 일도 없다.
+    /// 앞 칸에 막는 것을 놓아 몸이 걸치면 몸을 선 칸 안으로 민다.
     /// </summary>
     [RequireComponent(typeof(CatMover))]
     public sealed class PlayerController : MonoBehaviour
@@ -149,6 +152,12 @@ namespace CatGames.CatVillage.Gameplay
         // 동작 버튼이 눌렸다. 입력 콜백은 표시만 하고 Update 가 조종 걸음 뒤에 한다.
         private bool _actRequested;
 
+        // 켜진 뒤 Move 가 아직 0 으로 돌아오지 않았다. 잠금 전부터 민 손가락(키)은 떼었다 다시 대야 걷는다.
+        private bool _waitsForMoveRelease;
+
+        // 낚시 중에 조이스틱을 민 시간 (게임 초). 놓으면 0 이다.
+        private float _reelSteerSeconds;
+
         // 걸어가서 할 일의 종류. None 이면 기다리는 일이 없다.
         private enum PendingUse
         {
@@ -159,6 +168,9 @@ namespace CatGames.CatVillage.Gameplay
             Decor,
             Pet,
         }
+
+        /// <summary>바라보는 방향 (위·아래·왼쪽·오른쪽 가운데 하나의 단위 벡터). 조종이 바꾸고, 동작 버튼의 앞 칸이 이것으로 정해진다.</summary>
+        public Vector2Int Facing => _facing;
 
         private void Awake()
         {
@@ -179,6 +191,8 @@ namespace CatGames.CatVillage.Gameplay
             _actAction.action.performed += OnActPerformed;
             _actAction.action.Enable();
             _moveAction.action.Enable();
+            _waitsForMoveRelease = true;
+            _reelSteerSeconds = 0f;
         }
 
         private void Update()
@@ -188,11 +202,7 @@ namespace CatGames.CatVillage.Gameplay
                 ProcessPendingTaps();
             }
 
-            Vector2 steer = _moveAction.action.ReadValue<Vector2>();
-            if (steer.sqrMagnitude > 0f)
-            {
-                SteerToward(steer);
-            }
+            Steer(_moveAction.action.ReadValue<Vector2>());
 
             if (_actRequested)
             {
@@ -433,6 +443,32 @@ namespace CatGames.CatVillage.Gameplay
             return true;
         }
 
+        /// <summary>
+        /// 조종 한 프레임: Update 가 Move 액션의 값으로 부르는 길과 같다. 0 이면 서고, 아니면 그 방향으로 이번 프레임만큼 걷는다.
+        /// 꺼져 있거나 전환 중이면 아무 일도 없다. 켜진 뒤 한 번도 0 을 받지 않았으면 걷지 않는다. 할당이 없다.
+        /// </summary>
+        public void Steer(Vector2 input)
+        {
+            if (!isActiveAndEnabled)
+            {
+                return;
+            }
+
+            if (input.sqrMagnitude <= 0f)
+            {
+                _waitsForMoveRelease = false;
+                _reelSteerSeconds = 0f;
+                return;
+            }
+
+            if (_waitsForMoveRelease)
+            {
+                return;
+            }
+
+            SteerToward(input);
+        }
+
         // 조종 걸음 한 프레임. 걷던 탭 길과 기다리던 일, 드리운 줄을 버리고, 격자 충돌을 푼 자리로 옮긴다. 포털 칸에 들어서면 도착으로 알린다. 할당이 없다.
         private void SteerToward(Vector2 input)
         {
@@ -440,6 +476,18 @@ namespace CatGames.CatVillage.Gameplay
             if (region == null || _world.IsTransitioning)
             {
                 return;
+            }
+
+            // 낚시 중에는 잠깐 민 것으로 줄을 거두지 않는다. 그동안은 서서 기다리고 방향도 그대로다.
+            if (_fishing.IsActive)
+            {
+                _reelSteerSeconds += Time.deltaTime;
+                if (_reelSteerSeconds <= _controls.ReelSteerSeconds)
+                {
+                    return;
+                }
+
+                _fishing.Cancel();
             }
 
             Vector2 direction = SteerRules.ToEightWay(input);
@@ -451,12 +499,12 @@ namespace CatGames.CatVillage.Gameplay
                 ClearPendingUse();
                 _farmQueue.Clear();
                 ForgetWalkGoal();
-                EndPress();
             }
 
-            if (_fishing.IsActive)
+            // 누르고 걷기와 밭 끌기의 손가락은 조종이 이긴다 (끌기가 멈춘 카메라도 이것으로 다시 따라간다).
+            if (_press.IsTracking)
             {
-                _fishing.Cancel();
+                EndPress();
             }
 
             Vector3 position = transform.position;
@@ -729,6 +777,7 @@ namespace CatGames.CatVillage.Gameplay
                     break;
                 case PendingUse.Decor:
                     _decor.UseAt(cell);
+                    SettleBody();
                     break;
                 case PendingUse.Pet:
                     _pets.UseAt(cell);
@@ -736,6 +785,25 @@ namespace CatGames.CatVillage.Gameplay
             }
 
             return true;
+        }
+
+        // 몸 곁 칸에 막는 것이 막 놓였으면 몸을 선 칸 안으로 민다. 조종하는 몸은 칸 가운데에 서지 않으므로 걸친 채 남을 수 있다.
+        // 길을 걷는 중이면(탭 길) 칸 가운데를 지나므로 그대로 둔다.
+        private void SettleBody()
+        {
+            Region region = _world.CurrentRegion;
+            if (region == null || _mover.TryGetSegment(out Vector3 _, out Vector3 _))
+            {
+                return;
+            }
+
+            Vector3 position = transform.position;
+            Vector2 body = region.WorldToGrid(position);
+            Vector2 settled = GridBody.PushOut(region.WalkGrid, body, _controls.BodyRadius);
+            if (settled != body)
+            {
+                _mover.Teleport(region.GridToWorld(settled, position.z));
+            }
         }
 
         // _cellPath 의 칸들을 따라 걷기 시작한다. 버퍼를 재사용하므로 할당이 없다.

@@ -62,6 +62,73 @@ namespace CatGames.CatVillage.Gameplay
             return true;
         }
 
+        /// <summary>
+        /// 몸이 걸친 막힌 이웃 칸(몸 곁에 새로 놓인 가구)에서 몸을 지금 칸 안으로 밀어낸 위치. 걸친 것이 없으면 그대로다.
+        /// 몸 가운데의 칸이 막혔으면(그 칸 자체에 놓였다) 밀 곳을 모르므로 그대로 둔다 (앞쪽 변만 보므로 걸어 나갈 수 있다). radius 는 0.5 보다 작아야 한다.
+        /// </summary>
+        public static Vector2 PushOut(WalkGrid grid, Vector2 position, float radius)
+        {
+            var cell = new Vector2Int(Mathf.FloorToInt(position.x), Mathf.FloorToInt(position.y));
+            if (!grid.IsWalkable(cell))
+            {
+                return position;
+            }
+
+            float low = radius + Skin;
+            float high = 1f - radius - Skin;
+
+            // 옆 칸: 그 축으로 칸 안에 들인다.
+            if (!grid.IsWalkable(cell + Vector2Int.left))
+            {
+                position.x = Mathf.Max(position.x, cell.x + low);
+            }
+
+            if (!grid.IsWalkable(cell + Vector2Int.right))
+            {
+                position.x = Mathf.Min(position.x, cell.x + high);
+            }
+
+            if (!grid.IsWalkable(cell + Vector2Int.down))
+            {
+                position.y = Mathf.Max(position.y, cell.y + low);
+            }
+
+            if (!grid.IsWalkable(cell + Vector2Int.up))
+            {
+                position.y = Mathf.Min(position.y, cell.y + high);
+            }
+
+            // 대각선 칸: 덜 걸친 축으로 민다. 반지름이 반 칸보다 작아 밀어도 칸 안이고 옆 칸에 새로 걸치지 않는다.
+            for (int dx = -1; dx <= 1; dx += 2)
+            {
+                for (int dy = -1; dy <= 1; dy += 2)
+                {
+                    if (grid.IsWalkable(new Vector2Int(cell.x + dx, cell.y + dy)))
+                    {
+                        continue;
+                    }
+
+                    float depthX = dx > 0 ? position.x + radius - (cell.x + 1) : cell.x - (position.x - radius);
+                    float depthY = dy > 0 ? position.y + radius - (cell.y + 1) : cell.y - (position.y - radius);
+                    if (depthX <= 0f || depthY <= 0f)
+                    {
+                        continue;
+                    }
+
+                    if (depthX <= depthY)
+                    {
+                        position.x = dx > 0 ? cell.x + high : cell.x + low;
+                    }
+                    else
+                    {
+                        position.y = dy > 0 ? cell.y + high : cell.y + low;
+                    }
+                }
+            }
+
+            return position;
+        }
+
         private static Vector2 MoveOnce(WalkGrid grid, Vector2 position, Vector2 step, float radius, float slip, float align)
         {
             bool alongX = step.y == 0f && step.x != 0f;

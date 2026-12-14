@@ -8,6 +8,7 @@ namespace CatGames.CatVillage.Gameplay
     /// 고양이끼리 한 칸에 겹쳐 서지 않게 한다. 플레이어와 걷는 것들(주민)의 칸을 지금 지역의 칸 예약에 적고, 걷는 것들의 문(ICellGate)이 된다.
     /// 플레이어는 예약을 보지 않는다 (막히지 않는다). 걷는 것은 다음 칸이 차 있으면 잠깐 서서 기다리고, 그다음 찬 칸을 피해 길을 다시 찾고,
     /// 그래도 없으면 지나간다 (서로 막혀 멈추는 일이 없다). 플레이어가 그 칸에 서거나 그 칸으로 가면 빈 이웃 칸으로 비켰다가 제자리로 돌아온다.
+    /// 조종하는 플레이어(M10d)는 걷는 동안 지나가는 것이라 차지하는 칸이 없다. 멈춘 뒤 ControlSettings.PlayerClaimDelaySeconds 가 지나야 선 칸을 차지한다.
     /// 머물기 금지 칸(Region.NoStayCells)에는 비켜 서지 않는다. 길을 정하는 주인(시각의 일과)은 이 일을 모르고, 막는 것이 없으면 걷는 시간과 길이 그대로다.
     /// 프레임마다의 일에 할당이 없다.
     /// </summary>
@@ -18,6 +19,7 @@ namespace CatGames.CatVillage.Gameplay
         [SerializeField] private WorldController _world;
         [SerializeField] private CatMover _player;
         [SerializeField] private GameSettings _settings;
+        [SerializeField] private ControlSettings _controls;
         [SerializeField] private CatMover[] _walkers;
 
         private readonly GridPathfinder _pathfinder = new GridPathfinder();
@@ -25,6 +27,9 @@ namespace CatGames.CatVillage.Gameplay
         private readonly List<Vector3> _worldPath = new List<Vector3>();
 
         private int _playerOccupant;
+
+        // 플레이어가 조종을 멈추고 서 있은 시간 (게임 초). 처음과 순간 이동 뒤에는 이미 선 것으로 친다 (상한에서 시작한다).
+        private float _playerStillSeconds = float.MaxValue;
 
         // 걷는 것마다: 예약 번호, 칸을 기다린 시간, 마지막으로 본 길 명령의 번호, 길을 정한 주인이 보낸 자리, 비켜 서 있는가.
         private int[] _occupants;
@@ -78,10 +83,8 @@ namespace CatGames.CatVillage.Gameplay
             CellOccupancy occupancy = _world.Occupancy;
             WriteCells(region, occupancy, _player, _playerOccupant);
 
-            // 플레이어가 차지하려는 칸: 서 있으면 선 칸, 걸으면 갈 칸. 이 칸에 선 것은 비킨다.
-            Vector2Int playerClaim = _player.TryGetDestination(out Vector3 destination)
-                ? region.WorldToCell(destination)
-                : region.WorldToCell(_player.transform.position);
+            // 플레이어가 차지하려는 칸: 길을 걸으면 갈 칸, 조종하면 없음, 서 있으면 (조종을 멈춘 뒤 잠깐 지나) 선 칸. 이 칸에 선 것은 비킨다.
+            bool hasPlayerClaim = TryGetPlayerClaim(region, seconds, out Vector2Int playerClaim);
 
             for (int i = 0; i < _walkers.Length; i++)
             {
@@ -121,7 +124,7 @@ namespace CatGames.CatVillage.Gameplay
 
                 _waited[i] = 0f;
                 Vector2Int cell = region.WorldToCell(walker.transform.position);
-                if (cell == playerClaim)
+                if (hasPlayerClaim && cell == playerClaim)
                 {
                     StepAside(region, occupancy, i, cell, playerClaim);
                 }
@@ -129,7 +132,7 @@ namespace CatGames.CatVillage.Gameplay
                 {
                     _isAside[i] = false;
                 }
-                else if (_isAside[i] && _goals[i] != playerClaim && !occupancy.IsTaken(_goals[i], occupant))
+                else if (_isAside[i] && (!hasPlayerClaim || _goals[i] != playerClaim) && !occupancy.IsTaken(_goals[i], occupant))
                 {
                     // 제자리가 비었다. 돌아간다.
                     WalkTo(region, occupancy, i, cell, _goals[i]);
@@ -157,6 +160,34 @@ namespace CatGames.CatVillage.Gameplay
 
             occupancy.Set(occupant, fromCell, toCell);
             return true;
+        }
+
+        // 플레이어가 차지하려는 칸. 길을 걸으면 그 끝 칸이고, 그 길로 도착해 서면 바로 그 칸이다 (탭 길: 기다림 없이 이어 차지한다).
+        // 조종하는 동안은 없고, 조종을 멈춘 뒤 PlayerClaimDelaySeconds 가 지나야 선 칸이다.
+        private bool TryGetPlayerClaim(Region region, float seconds, out Vector2Int claim)
+        {
+            float delay = _controls.PlayerClaimDelaySeconds;
+            if (_player.TryGetDestination(out Vector3 destination))
+            {
+                _playerStillSeconds = delay;
+                claim = region.WorldToCell(destination);
+                return true;
+            }
+
+            claim = region.WorldToCell(_player.transform.position);
+            if (_player.IsSteering)
+            {
+                _playerStillSeconds = 0f;
+                return false;
+            }
+
+            // 더하기만 하면 언젠가 넘치므로 기다림을 채운 뒤에는 그대로 둔다.
+            if (_playerStillSeconds < delay)
+            {
+                _playerStillSeconds += seconds;
+            }
+
+            return _playerStillSeconds >= delay;
         }
 
         // 서 있으면 선 칸 하나, 걸으면 지금 선분의 두 끝 칸. 칸을 기다리며 선 것은 선 칸 하나다 (막힌 칸을 예약하지 않는다).

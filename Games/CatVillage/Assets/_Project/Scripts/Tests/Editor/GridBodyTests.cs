@@ -175,6 +175,56 @@ namespace CatGames.CatVillage.Editor.Tests
         }
 
         [Test]
+        public void PushOut_BodyOverlapsNewlyBlockedSideCell_MovesIntoOwnCell()
+        {
+            // 몸 (1.8, 0.5) 가 오른쪽 칸 (2, 0) 에 0.1 걸쳐 있는데 그 칸이 막혔다 (가구를 놓았다).
+            WalkGrid grid = Parse(
+                "..#.");
+
+            Vector2 end = GridBody.PushOut(grid, new Vector2(1.8f, 0.5f), Radius);
+
+            Assert.AreEqual(2f - Radius, end.x, Tolerance, "막힌 칸의 변에서 몸 반지름만큼 떨어진다");
+            Assert.AreEqual(0.5f, end.y, Tolerance, "다른 축은 그대로다");
+            Assert.IsTrue(GridBody.Fits(grid, end, Radius));
+        }
+
+        [Test]
+        public void PushOut_BodyOverlapsBlockedDiagonalCell_MovesAlongShallowerAxis()
+        {
+            // 몸 (1.75, 1.9) 가 오른쪽 위 대각선 칸 (2, 2) 에 가로 0.05, 세로 0.2 걸쳤다. 덜 걸친 가로로 민다.
+            WalkGrid grid = Parse(
+                "..#",
+                "...",
+                "...");
+
+            Vector2 end = GridBody.PushOut(grid, new Vector2(1.75f, 1.9f), Radius);
+
+            Assert.AreEqual(2f - Radius, end.x, Tolerance);
+            Assert.AreEqual(1.9f, end.y, Tolerance);
+            Assert.IsTrue(GridBody.Fits(grid, end, Radius));
+        }
+
+        [Test]
+        public void PushOut_BodyClearOfBlockedCells_StaysPut()
+        {
+            WalkGrid grid = Parse(
+                "#..#");
+            var start = new Vector2(1.6f, 0.5f);
+
+            Assert.AreEqual(start, GridBody.PushOut(grid, start, Radius));
+        }
+
+        [Test]
+        public void PushOut_CenterCellBlocked_StaysPut()
+        {
+            WalkGrid grid = Parse(
+                ".#.");
+            var start = new Vector2(1.5f, 0.5f);
+
+            Assert.AreEqual(start, GridBody.PushOut(grid, start, Radius), "몸 가운데의 칸이 막혔으면 밀 곳을 모른다 (걸어 나갈 수 있다)");
+        }
+
+        [Test]
         public void Move_AfterWarmUp_DoesNotAllocate()
         {
             WalkGrid grid = Parse(

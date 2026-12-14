@@ -1048,6 +1048,7 @@ namespace CatGames.CatVillage.Editor
             SetObject(traffic, "_world", worldController);
             SetObject(traffic, "_player", player.GetComponent<CatMover>());
             SetObject(traffic, "_settings", gameSettings);
+            SetObject(traffic, "_controls", controls);
             SetObjectArray(traffic, "_walkers", walkers);
 
             SetObject(fishing, "_settings", wildSettings);

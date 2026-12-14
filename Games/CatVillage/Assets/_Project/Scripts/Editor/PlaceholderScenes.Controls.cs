@@ -30,6 +30,8 @@ namespace CatGames.CatVillage.Editor
         private const float CornerSlip = 0.35f;
         private const float LineAlign = 0.5f;
         private const float FacingHysteresisDegrees = 10f;
+        private const float PlayerClaimDelaySeconds = 0.3f;
+        private const float ReelSteerSeconds = 0.2f;
         private const float ActionButtonSize = 200f;
         private const float ActionButtonHitSize = 250f;
         private const float ActionPressedScale = 0.9f;
@@ -57,6 +59,8 @@ namespace CatGames.CatVillage.Editor
             SetFloat(settings, "_cornerSlip", CornerSlip);
             SetFloat(settings, "_lineAlign", LineAlign);
             SetFloat(settings, "_facingHysteresisDegrees", FacingHysteresisDegrees);
+            SetFloat(settings, "_playerClaimDelaySeconds", PlayerClaimDelaySeconds);
+            SetFloat(settings, "_reelSteerSeconds", ReelSteerSeconds);
             SetFloat(settings, "_actionButtonSize", ActionButtonSize);
             SetFloat(settings, "_actionButtonHitSize", ActionButtonHitSize);
         }

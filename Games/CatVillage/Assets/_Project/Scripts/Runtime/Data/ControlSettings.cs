@@ -3,7 +3,7 @@ using UnityEngine;
 namespace CatGames.CatVillage.Data
 {
     /// <summary>
-    /// 두 엄지 조작(M10d)의 수치: 떠 있는 조이스틱의 구역·반지름·데드존, 자유 이동의 몸 반지름·모서리 넘기기·줄 맞춤, 바라보는 방향의 히스테리시스, 동작 버튼의 크기.
+    /// 두 엄지 조작(M10d)의 수치: 떠 있는 조이스틱의 구역·반지름·데드존, 자유 이동의 몸 반지름·모서리 넘기기·줄 맞춤, 바라보는 방향의 히스테리시스, 멈춘 뒤 칸을 차지하기까지의 시간, 낚시 중 줄을 거두는 밀기 시간, 동작 버튼의 크기.
     /// 화면 길이는 캔버스 단위(1920 × 1080 기준, 가장 작은 폰 667 × 375 pt 에서 1 단위 ≈ 0.35 pt)다. 칸 길이는 칸 단위다.
     /// </summary>
     [CreateAssetMenu(fileName = "SO_ControlSettings_New", menuName = "CatGames/CatVillage/Control Settings")]
@@ -17,6 +17,8 @@ namespace CatGames.CatVillage.Data
         [SerializeField, Range(0f, 0.49f)] private float _cornerSlip = 0.35f;
         [SerializeField, Range(0f, 2f)] private float _lineAlign = 0.5f;
         [SerializeField, Range(0f, 30f)] private float _facingHysteresisDegrees = 10f;
+        [SerializeField, Range(0f, 2f)] private float _playerClaimDelaySeconds = 0.3f;
+        [SerializeField, Range(0f, 1f)] private float _reelSteerSeconds = 0.2f;
         [SerializeField, Min(88f)] private float _actionButtonSize = 200f;
         [SerializeField, Min(88f)] private float _actionButtonHitSize = 250f;
 
@@ -43,6 +45,15 @@ namespace CatGames.CatVillage.Data
 
         /// <summary>바라보는 방향(넷)을 바꾸기 전에 지금 방향의 사분면을 양쪽으로 넓히는 각 (도). 대각선에서 방향이 깜빡이지 않게 한다.</summary>
         public float FacingHysteresisDegrees => _facingHysteresisDegrees;
+
+        /// <summary>
+        /// 조종하던 고양이가 멈춘 뒤 이만큼(초, 게임 시간) 서 있어야 그 칸을 차지한 것으로 친다 (그 칸의 주민·애완동물이 비킨다).
+        /// 지나가는 고양이마다 주민이 비켜 마을이 부산해지지 않게 한다.
+        /// </summary>
+        public float PlayerClaimDelaySeconds => _playerClaimDelaySeconds;
+
+        /// <summary>낚시 중에 조이스틱을 이만큼(초, 게임 시간) 넘게 밀어야 줄을 거두고 걷는다. 엄지가 스친 것으로 물고기를 놓치지 않게 한다.</summary>
+        public float ReelSteerSeconds => _reelSteerSeconds;
 
         /// <summary>동작 버튼 그림의 지름 (캔버스 단위).</summary>
         public float ActionButtonSize => _actionButtonSize;
