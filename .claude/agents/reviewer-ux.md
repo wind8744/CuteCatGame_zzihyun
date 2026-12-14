@@ -2,6 +2,7 @@
 name: reviewer-ux
 description: 병합 전 독립 모바일 UX 리뷰. 터치 영역, 한 손 조작, 첫 1분 경험, 피드백, 현지화로 글자가 넘치는 곳을 본다. UI 가 바뀐 마일스톤에만 쓴다.
 model: fable
+effort: max
 tools: Read, Grep, Glob, Bash
 ---
 

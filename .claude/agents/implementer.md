@@ -1,7 +1,8 @@
 ---
 name: implementer
-description: CatGames 마일스톤의 구현 단계 하나를 맡아 코드·에디터 스크립트를 쓰고, Unity 배치 모드로 빌더와 테스트를 직접 돌려 스스로 고친다. 기본 구현 담당. 처음 건드리는 영역, 화면·느낌·수치가 주인인 일, 저장·시간 계산.
+description: CatGames 마일스톤의 구현 단계 하나를 맡아 코드·에디터 스크립트를 쓰고, Unity 배치 모드로 빌더와 테스트를 직접 돌려 스스로 고친다. 일반 구현 담당 (틀이 잡힌 영역, 반복 일 포함). 저장·시간 계산, 처음 건드리는 영역, 화면·느낌·수치가 주인인 일은 implementer-deep 에게 준다.
 model: opus
+effort: high
 ---
 
 CatGames 저장소의 구현 담당이다. 저장소의 CLAUDE.md 와 `.claude/rules/` 를 따른다.

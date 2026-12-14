@@ -2,6 +2,7 @@
 name: reviewer-code
 description: 병합 전 독립 코드 리뷰. 마일스톤 diff 에서 버그, 저장·시간 계산의 위험, CLAUDE.md 규칙 위반, 테스트가 못 지키는 곳을 찾는다. 구현한 쪽의 결론을 받지 않는다.
 model: fable
+effort: max
 tools: Read, Grep, Glob, Bash
 ---
 

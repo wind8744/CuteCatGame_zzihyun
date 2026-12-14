@@ -2,6 +2,7 @@
 name: reviewer-design
 description: 병합 전 독립 게임 디자인 리뷰. 마일스톤이 더한 기능이 핵심 루프, 보상 간격, 난이도, 지루한 구간, 기둥(귀여움·쫓기지 않음·두 엄지로 편하게)에 맞는지 본다. 구현한 쪽의 결론을 받지 않는다.
 model: fable
+effort: max
 tools: Read, Grep, Glob, Bash, WebSearch
 ---
 
