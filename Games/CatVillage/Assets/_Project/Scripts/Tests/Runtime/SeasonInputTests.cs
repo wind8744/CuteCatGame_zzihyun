@@ -76,6 +76,7 @@ namespace CatGames.CatVillage.Tests
             settings.editorInputBehaviorInPlayMode = _previousEditorBehavior;
         }
 
+        // S5 에서 지움: 월드 칸을 마우스로 누르는 길이다. 새 조작은 동작 버튼이다. 대신하는 시험: SeasonPlantingTests. (M10d 분류표 C).
         // [8배속]
         [UnityTest]
         public IEnumerator Click_OnTilledSoilWithOutOfSeasonSeed_WalksAndShowsNotice()
@@ -106,6 +107,7 @@ namespace CatGames.CatVillage.Tests
             Assert.IsFalse(PlotAt(FarmRegionId, _soil).HasCrop, "봄에 호박이 심겼다");
         }
 
+        // S5 에서 지움: 월드 칸을 마우스로 누르는 길이다. 새 조작은 동작 버튼이다. 걷기가 주제다 (탭 길). (M10d 분류표 C).
         // [8배속]
         [UnityTest]
         public IEnumerator Click_ThroughRainOverlay_StillMovesCat()

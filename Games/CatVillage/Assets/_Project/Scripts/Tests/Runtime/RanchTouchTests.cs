@@ -85,14 +85,15 @@ namespace CatGames.CatVillage.Tests
             StandAt(_ranchSpawn);
             Assert.IsFalse(Ranch.IsTendedToday(Cow), "전제: 소를 아직 돌보지 않았다");
 
-            // 그 칸의 화면 좌표에 탭을 받는 UI 가 있으면 손가락이 월드에 닿지 않아 돌봐지지 않는다.
-            yield return PlayModeTestHelpers.TouchAt(
-                _touchscreen, PlayModeTestHelpers.ScreenPointOfCell(World.CurrentRegion, _cowCell));
-            yield return PlayModeTestHelpers.WaitUntil(() => Ranch.IsTendedToday(Cow), "동물의 칸을 터치해 걸어가 돌봄");
+            // M10d S4b (C): 동물을 보고, 화면의 동작 버튼을 손가락으로 누른다 (시스템마다 하나, 끝에서 끝까지).
+            Assert.IsTrue(FaceCell(_cowCell), "동물이 동작 버튼의 대상이 되는 자리가 없다");
+            yield return TouchActionButton();
+            yield return PlayModeTestHelpers.WaitUntil(() => Ranch.IsTendedToday(Cow), "화면의 동작 버튼을 손가락으로 눌러 돌봄");
 
             Assert.IsTrue(AnimalObject(Cow).IsHeartShown, "돌봤는데 하트가 켜지지 않았다");
         }
 
+        // S5 에서 지움: 월드 칸을 손가락으로 누르는 길이다. 새 조작은 동작 버튼 하나다 (시스템마다 하나가 남는다). 대신하는 시험: 같은 파일의 Finger_OnAnimalCell_WalksAndTends, RanchTests.UseCell_Product_CollectsWithTheActionButtonOncePerDay. (M10d 분류표 C).
         // [8배속]
         [UnityTest]
         public IEnumerator Finger_OnProductCell_WalksAndCollects()

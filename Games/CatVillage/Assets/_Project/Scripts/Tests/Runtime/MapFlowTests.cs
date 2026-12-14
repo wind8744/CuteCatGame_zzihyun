@@ -355,8 +355,8 @@ namespace CatGames.CatVillage.Tests
             MapPanel panel = FindPanel();
             RegionPortal portal = World.CurrentRegion.GetComponentInChildren<RegionPortal>();
             Assert.IsNotNull(portal, "시작 지역에 포털이 없다");
-            Assert.IsTrue(Player.RequestMoveTo(portal.transform.position), "포털까지 가는 길을 찾지 못했다");
-            yield return PlayModeTestHelpers.WaitUntil(() => World.IsTransitioning, "지역 전환 시작");
+            yield return WalkToCell(World.CurrentRegion.WorldToCell(portal.transform.position), false);
+            Assert.IsTrue(World.IsTransitioning, "전제: 지역 전환이 시작됐다");
 
             TapMapButton();
 

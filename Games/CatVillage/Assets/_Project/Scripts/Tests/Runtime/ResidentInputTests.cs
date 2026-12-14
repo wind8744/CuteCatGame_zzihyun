@@ -63,6 +63,7 @@ namespace CatGames.CatVillage.Tests
             settings.editorInputBehaviorInPlayMode = _previousEditorBehavior;
         }
 
+        // S5 에서 지움: 월드 칸을 마우스로 누르는 길이다. 새 조작은 동작 버튼이다. 대신하는 시험: ResidentTouchTests.Touch_OnResident_WalksIntoReachAndOpensDialogue. (M10d 분류표 C).
         [UnityTest]
         public IEnumerator Click_OnResident_WalksIntoReachAndOpensDialogue()
         {

@@ -269,14 +269,11 @@ namespace CatGames.CatVillage.Tests
         public IEnumerator Bin_Tapped_WalksNextToBinAndShips()
         {
             yield return LoadWalkingFromHomeDoor();
-            ShippingBin bin = FindBin();
-
-            Assert.IsTrue(Player.RequestMoveTo(bin.transform.position), "상자 옆까지 가는 길을 찾지 못했다");
+            FindBin();
             Assert.AreEqual(0, Economy.ShippedCount, "상자에 닿기 전에 출하됐다");
 
-            // 걷기의 시작이나 끝이 아니라 결과(상자에 든 수)로 기다린다.
-            yield return PlayModeTestHelpers.WaitUntil(
-                () => Economy.ShippedCount == BagCarrotCount, "상자 옆까지 걸어가 Carrot 둘을 출하함");
+            Assert.IsTrue(UseCell(_bin), "상자를 본 동작이 거절됐다");
+            Assert.AreEqual(BagCarrotCount, Economy.ShippedCount, "상자 옆에서 Carrot 둘을 출하하지 않았다");
 
             // 막힌 칸의 대상은 그 칸에서 가장 가깝고 고양이에게 더 가까운 걸을 수 있는 칸(BH)에서 실행된다.
             Assert.IsFalse(Mover.IsMoving, "출하한 뒤에도 계속 걷는다");
@@ -284,6 +281,7 @@ namespace CatGames.CatVillage.Tests
             AssertCatAtCenterOf(_besideBin);
         }
 
+        // S5 에서 지움: 탭 걷기가 주제다 (상자로 걸어가는 길의 다른 이동이 기다리던 출하를 취소). 동작 버튼에는 기다리던 상호작용이 없다 (M10d 분류표 B).
         [UnityTest]
         public IEnumerator Bin_TappedThenMovedElsewhere_DoesNotShip()
         {

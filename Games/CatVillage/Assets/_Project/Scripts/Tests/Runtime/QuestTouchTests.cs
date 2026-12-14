@@ -66,9 +66,10 @@ namespace CatGames.CatVillage.Tests
             Region region = World.CurrentRegion;
             Assert.IsFalse(Board.IsOpen, "전제: 게시판 창이 닫혀 있다");
 
-            // 그 칸의 화면 좌표에 탭을 받는 UI 가 있으면 손가락이 월드에 닿지 않아 창이 뜨지 않는다.
-            yield return PlayModeTestHelpers.TouchAt(_touchscreen, PlayModeTestHelpers.ScreenPointOfCell(region, _board));
-            yield return PlayModeTestHelpers.WaitUntil(() => Board.IsOpen, "게시판의 칸을 터치해 걸어가 게시판 창이 뜸");
+            // M10d S4b (C): 게시판을 보고, 화면의 동작 버튼을 손가락으로 누른다 (시스템마다 하나, 끝에서 끝까지).
+            Assert.IsTrue(FaceCell(_board), "게시판이 동작 버튼의 대상이 되는 자리가 없다");
+            yield return TouchActionButton();
+            yield return PlayModeTestHelpers.WaitUntil(() => Board.IsOpen, "화면의 동작 버튼을 손가락으로 눌러 게시판 창이 뜸");
 
             Assert.IsTrue(Cycle.IsBusy, "게시판 창이 떴는데 흐름이 잠기지 않았다");
 

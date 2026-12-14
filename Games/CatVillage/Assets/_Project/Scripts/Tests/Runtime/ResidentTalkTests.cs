@@ -177,7 +177,7 @@ namespace CatGames.CatVillage.Tests
             Cycle.Advance(LongAdvanceSeconds);
             AssertClock(FirstDay, WakeMinute);
 
-            Assert.IsFalse(TapCell(_aboveStart), "대사 창이 떠 있는데 월드 탭이 받아들여졌다");
+            Assert.IsFalse(UseCell(_aboveStart), "대사 창이 떠 있는데 월드 탭이 받아들여졌다");
 
             RequestShop();
             Assert.IsFalse(Shop.IsOpen, "대사 창이 떠 있는데 가게 창이 열렸다");
@@ -291,7 +291,7 @@ namespace CatGames.CatVillage.Tests
             StandAt(_farFromMochi);
             Assert.AreEqual(_mochiMorning, ResidentCell(MochiId), "전제: Mochi 가 아침 칸에 있다");
 
-            Assert.IsTrue(TapCell(_mochiMorning), "주민의 칸을 탭했는데 받아들여지지 않았다");
+            Assert.IsTrue(UseCell(_mochiMorning), "주민의 칸을 탭했는데 받아들여지지 않았다");
             yield return PlayModeTestHelpers.WaitUntil(() => DialoguePanel.IsOpen, "걸어가서 주민 옆에 도착해 대사 창이 뜸");
 
             // 주민의 칸을 밟지 않는다. 길에서 처음 닿는 칸에 선다.
@@ -311,7 +311,7 @@ namespace CatGames.CatVillage.Tests
             Time.timeScale = FastTimeScale;
             StandAt(_diagonalOfMochi);
 
-            Assert.IsTrue(TapCell(_mochiMorning), "주민의 칸을 탭했는데 받아들여지지 않았다");
+            Assert.IsTrue(UseCell(_mochiMorning), "주민의 칸을 탭했는데 받아들여지지 않았다");
             yield return PlayModeTestHelpers.WaitUntil(() => DialoguePanel.IsOpen, "이미 닿는 주민을 탭해 대사 창이 뜸");
 
             Assert.AreEqual(_diagonalOfMochi, PlayerCell, "이미 닿는데 자리를 옮겼다");
@@ -328,7 +328,7 @@ namespace CatGames.CatVillage.Tests
             // 주민과 고양이는 겹쳐 설 수 있다.
             StandAt(_mochiMorning);
 
-            Assert.IsTrue(TapCell(_mochiMorning), "주민의 칸을 탭했는데 받아들여지지 않았다");
+            Assert.IsTrue(UseCell(_mochiMorning), "주민의 칸을 탭했는데 받아들여지지 않았다");
             yield return PlayModeTestHelpers.WaitUntil(() => DialoguePanel.IsOpen, "같은 칸에 선 주민을 탭해 대사 창이 뜸");
 
             Assert.AreEqual(_mochiMorning, PlayerCell, "같은 칸에 서 있었는데 자리를 옮겼다");

@@ -152,6 +152,7 @@ namespace CatGames.CatVillage.Tests
             Assert.IsTrue(AnimalObject(FirstChicken).IsHeartShown, "두 번째 돌봄에 하트가 꺼졌다");
         }
 
+        // S5 에서 지움: 탭 걷기가 주제다 (멀리 탭하면 걸어가서 한다). 새 조작은 걸어가지 않는다 (M10d 분류표 B). 대신하는 시험: RanchTests.UseCell_Product_CollectsWithTheActionButtonOncePerDay.
         // [8배속]
         [UnityTest]
         public IEnumerator TapAnimal_FromAfar_WalksNextToItAndTends()
@@ -254,6 +255,7 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(0, Bag.CountOf(PlayModeTestHelpers.EggItemId));
         }
 
+        // S5 에서 지움: 탭 걷기가 주제다 (멀리 탭하면 걸어가서 한다). 새 조작은 걸어가지 않는다 (M10d 분류표 B). 대신하는 시험: RanchTests.UseCell_Product_CollectsWithTheActionButtonOncePerDay.
         // [8배속]
         [UnityTest]
         public IEnumerator TapProduct_FromAfar_WalksNextToItAndCollects()
@@ -537,10 +539,8 @@ namespace CatGames.CatVillage.Tests
             Time.timeScale = FastTimeScale;
 
             // 걸어서 들어오면 RegionEntered 가 지역 전환 도중에 온다. 그때 그리지 않으면 그 뒤에는 다시 그릴 계기가 없다.
-            Assert.IsTrue(TapCell(_gate), "열린 문의 탭이 받아들여지지 않았다");
-            yield return PlayModeTestHelpers.WaitUntil(
-                () => World.CurrentRegion.Id == PlayModeTestHelpers.RanchRegionId && !World.IsTransitioning,
-                "Ranch 로 넘어가 전환이 끝남");
+            yield return WalkToCell(_gate);
+            Assert.AreEqual(PlayModeTestHelpers.RanchRegionId, World.CurrentRegion.Id, "Ranch 로 넘어가지 않았다");
 
             for (int i = 0; i < AnimalCount; i++)
             {
@@ -552,7 +552,7 @@ namespace CatGames.CatVillage.Tests
                 World.CurrentRegion.TryGetInteractableAt(animalCell, out Interactable found), "걸어서 들어온 목장의 동물의 칸에 대상이 없다");
             Assert.AreSame(AnimalObject(FirstChicken), found, "동물의 칸의 대상이 그 동물이 아니다");
 
-            Assert.IsTrue(TapCell(animalCell), "동물의 칸의 탭이 받아들여지지 않았다");
+            Assert.IsTrue(UseCell(animalCell), "동물의 칸의 탭이 받아들여지지 않았다");
             yield return PlayModeTestHelpers.WaitUntil(() => Ranch.IsTendedToday(FirstChicken), "걸어서 들어온 목장에서 동물을 돌봄");
         }
 

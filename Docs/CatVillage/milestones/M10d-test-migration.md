@@ -88,47 +88,49 @@ S2 의 고르기 규칙이 탭과 다른 곳이다. S4b-1 (Opus) 이 하나씩 �
 
 | 파일 | 탭/시험 | 실패한 시험과 처리 | 대신하는 새 조작 시험 (W 의 경우) |
 |---|---|---|---|
-| AlmanacBookshelfTests | 4/10 | 없음 (L·G5 끝남. 남은 탭은 치환만) | — |
-| CellTrafficTests | 3/7 | `Resident_PlayerOnlyPassesThrough_…`, `Companion_PlayerStopsWithRestCellOnResident_…`, `Companion_PlayerStopsNextToDoor_…` F (멈춘 뒤 0.3 초 차지가 주제라 `WalkToCell` 필수, `StandAt` 금지) | 있음: `SteerWalkTests` (지나가는 고양이·멈춘 고양이) |
-| DecorCraftTests | 3/12 | `Craft_FromSelectedIngredientSlot_NextTapDoesNotPlace` N | — |
-| DecorExpandTests | 5/13 | `Expand_ThenEnterHome_IsLargeWithPiecesWhereTheyWere` F | — |
-| DecorPlaceTests | 29/34 | `TapFarOpenCell_WalksIntoReachThenPlaces`, `TapFarOpenCell_DeselectedBeforeArrival_PlacesNothing`, `TapFarPiece_WalksNextToItThenPicksUp`, `TapPiece_DiagonallyInReach_PicksUp` W · `TapDoor_WithFurnitureSelected_LeavesHome` P · `TapCells_OutsideHome_NeitherPlaceNorPickUp`, `TapKeepClearCells_WithFurnitureSelected_JustWalksThere`, `TapOpenCells_UntilStackRunsOut_ThenTapJustWalks` N · `TapPiece_AfterPlacingLastOne_…` F(걷기 한 줄) · G2 셋 끝남 | 있음: `ActionOfferTests.Act_FurnitureInFront_PlacesThenTakesBack`, `ActionPickerTests` (가구는 앞 칸만) |
-| DecorWorldTests | 4/7 | `ExpandedHome_ExitAndReturn_StaysLarge`, `FurnishedHome_ExitAndReturnThroughDoor_…` P | — |
-| FarmingTests | 21/22 | `RequestTapAt_SoilOutOfReach_StopsInReachAndTills`, `…_ThenAcceptedMoveElsewhere_CancelsPendingUse`, `…_SelectionChangedToRodBeforeArrival_DoesNothing`, `…_SecondSoilWhileWalking_ActsOnlyOnSecond` W · `…_HoeOnGrass_WalksInsteadOfTilling`, `…_HoeOnHomeFloor_DoesNotTill`, `…_NothingToDoOnSoil_WalksOntoCell`, `…_WateringCanOnPlantedSoil_WatersOnce`(둘째 누름), `…_WateringCanOnTilledEmptySoil_HasNothingToDo` N · `…_HoeOnBareSoilInReach_TillsWithoutWalking` 끝남 | 있음: `RepeatHoldTests`, `ActionOfferTests.Act_SoilEmptyHanded_…` |
-| FestivalBoothTests | 4/16 | `Tap_StandingDiagonal_StepsToFrontAndOpensWindow` W (대각선에서도 바로 열린다) · L 끝남 | 있음: `ActionOfferTests` 이웃 물러서기 |
-| ForageTests | 14/21 (`RequestMoveTo` 244 는 끝남) | `TapSpot_FarAway_WalksNextToItThenPicks`, `TapSpot_TwoCellsAway_WalksInsteadOfPickingFromThere` W · `TapSpot_AlreadyPicked_IsPlainMove`, `TapSpot_NothingGrewToday_IsPlainMove` N | 있음: `ForageTouchTests.ActionButton_FacingSpot_PicksIt` |
+| AlmanacBookshelfTests (끝남 S4b-2) | 4/10 | 없음 (L·G5 끝남. 남은 탭은 치환만) | — |
+| CellTrafficTests (끝남 S4b-2) | 3/7 | `Resident_PlayerOnlyPassesThrough_…`, `Companion_PlayerStopsWithRestCellOnResident_…`, `Companion_PlayerStopsNextToDoor_…` F (멈춘 뒤 0.3 초 차지가 주제라 `WalkToCell` 필수, `StandAt` 금지) | 있음: `SteerWalkTests` (지나가는 고양이·멈춘 고양이) |
+| DecorCraftTests (끝남 S4b-2) | 3/12 | `Craft_FromSelectedIngredientSlot_NextTapDoesNotPlace` N | — |
+| DecorExpandTests (끝남 S4b-2) | 5/13 | `Expand_ThenEnterHome_IsLargeWithPiecesWhereTheyWere` F | — |
+| DecorPlaceTests (끝남 S4b-2, 한 곳 남김: 아래) | 29/34 | `TapFarOpenCell_WalksIntoReachThenPlaces`, `TapFarOpenCell_DeselectedBeforeArrival_PlacesNothing`, `TapFarPiece_WalksNextToItThenPicksUp`, `TapPiece_DiagonallyInReach_PicksUp` W · `TapDoor_WithFurnitureSelected_LeavesHome` P · `TapCells_OutsideHome_NeitherPlaceNorPickUp`, `TapKeepClearCells_WithFurnitureSelected_JustWalksThere`, `TapOpenCells_UntilStackRunsOut_ThenTapJustWalks` N · `TapPiece_AfterPlacingLastOne_…` F(걷기 한 줄) · G2 셋 끝남 | 있음: `ActionOfferTests.Act_FurnitureInFront_PlacesThenTakesBack`, `ActionPickerTests` (가구는 앞 칸만) |
+| DecorWorldTests (끝남 S4b-2) | 4/7 | `ExpandedHome_ExitAndReturn_StaysLarge`, `FurnishedHome_ExitAndReturnThroughDoor_…` P | — |
+| FarmingTests (끝남 S4b-2) | 21/22 | `RequestTapAt_SoilOutOfReach_StopsInReachAndTills`, `…_ThenAcceptedMoveElsewhere_CancelsPendingUse`, `…_SelectionChangedToRodBeforeArrival_DoesNothing`, `…_SecondSoilWhileWalking_ActsOnlyOnSecond` W · `…_HoeOnGrass_WalksInsteadOfTilling`, `…_HoeOnHomeFloor_DoesNotTill`, `…_NothingToDoOnSoil_WalksOntoCell`, `…_WateringCanOnPlantedSoil_WatersOnce`(둘째 누름), `…_WateringCanOnTilledEmptySoil_HasNothingToDo` N · `…_HoeOnBareSoilInReach_TillsWithoutWalking` 끝남 | 있음: `RepeatHoldTests`, `ActionOfferTests.Act_SoilEmptyHanded_…` |
+| FestivalBoothTests (끝남 S4b-2) | 4/16 | `Tap_StandingDiagonal_StepsToFrontAndOpensWindow` W (대각선에서도 바로 열린다) · L 끝남 | 있음: `ActionOfferTests` 이웃 물러서기 |
+| ForageTests (끝남 S4b-2) | 14/21 (`RequestMoveTo` 244 는 끝남) | `TapSpot_FarAway_WalksNextToItThenPicks`, `TapSpot_TwoCellsAway_WalksInsteadOfPickingFromThere` W · `TapSpot_AlreadyPicked_IsPlainMove`, `TapSpot_NothingGrewToday_IsPlainMove` N | 있음: `ForageTouchTests.ActionButton_FacingSpot_PicksIt` |
 | KitchenEatTests | 0/21 | 끝남 (G1) | — |
-| PetCaptureTests | 3/4 | `Capture_Farm_CompanionBehindTheCat` F | — |
-| PetChooseTests | 11/14 | `Choose_OutAndBackIn_…` P · `Choose_Relaunch_KeepsTheCompanionBesideTheCat` F · G4 넷 끝남 | — |
-| PetFeedTests | 10/14 | 없음 (치환만) | — |
-| PetFollowTests | 5/25 | `Follow_CatWalksAPath_EndsOnThePreviousPathCell`, `Follow_CatPath_GoesThroughTheCompanionCell` F (걷기가 주제, `WalkToCell`) · `Follow_ThroughTheDoorBothWays_…`, `Follow_RestingOnAPortalCell_TheTapStillUsesThePortal` P · G3 끝남 | — |
-| PetHomeTests | 3/14 | `Home_OutTheDoorAndBackIn_…` P · G3 셋 끝남 | — |
-| PetTapTests | 11/10 | `Tap_PetCellWhileWalking_StopsAndIsAccepted`, `Tap_FarPetThenPlainMove_DropsTheWaitingFeed`, `Tap_FarPetThenDeselect_ArrivesAndOnlyAsks`, `Tap_CellBeyondThePet_WalksThroughItsCell` W · G1 끝남 (다시 씀, W 아님) | 있음: `ActionPickerTests` (발밑 애완동물 > 먹기), `ActionOfferTests.Act_WildPetInFront_FeedsIt` |
-| PetWildTests | 10/14 | `Wild_TapFromAfar_WalksBesideItThenFeeds` W · `Wild_WalkingInThroughThePortal_…` P | 있음: `ActionOfferTests.Act_WildPetInFront_FeedsIt` |
-| RanchTests | 4/23 | `TapAnimal_FromAfar_…`, `TapProduct_FromAfar_…` W · `WalkThroughGate_IntoRanch_…` P | 있음: `RanchTests.UseCell_Product_CollectsWithTheActionButtonOncePerDay` (S4b-1 새로) |
-| ResidentScheduleTests | 1/15 | `Walk_ThroughResidentCell_IsNotBlocked` F (`WalkToCell`, 걷기가 주제) | — |
-| ResidentTalkTests | 4/18 | 없음 (대각선 서기로 통과) | — |
-| SeasonPlantingTests | 9/11 | `TapTilledSoil_OutOfSeasonSeedFromAfar_WalksThenShowsNotice` W | 있음: 같은 파일의 `TapTilledSoil_OutOfSeasonSeed_ShowsNoticeAndKeepsSeed` (치환 뒤) |
+| PetCaptureTests (끝남 S4b-2) | 3/4 | `Capture_Farm_CompanionBehindTheCat` F | — |
+| PetChooseTests (끝남 S4b-2) | 11/14 | `Choose_OutAndBackIn_…` P · `Choose_Relaunch_KeepsTheCompanionBesideTheCat` F · G4 넷 끝남 | — |
+| PetFeedTests (끝남 S4b-2) | 10/14 | 없음 (치환만) | — |
+| PetFollowTests (끝남 S4b-2) | 5/25 | `Follow_CatWalksAPath_EndsOnThePreviousPathCell`, `Follow_CatPath_GoesThroughTheCompanionCell` F (걷기가 주제, `WalkToCell`) · `Follow_ThroughTheDoorBothWays_…`, `Follow_RestingOnAPortalCell_TheTapStillUsesThePortal` P · G3 끝남 | — |
+| PetHomeTests (끝남 S4b-2) | 3/14 | `Home_OutTheDoorAndBackIn_…` P · G3 셋 끝남 | — |
+| PetTapTests (끝남 S4b-2) | 11/10 | `Tap_PetCellWhileWalking_StopsAndIsAccepted`, `Tap_FarPetThenPlainMove_DropsTheWaitingFeed`, `Tap_FarPetThenDeselect_ArrivesAndOnlyAsks`, `Tap_CellBeyondThePet_WalksThroughItsCell` W · G1 끝남 (다시 씀, W 아님) | 있음: `ActionPickerTests` (발밑 애완동물 > 먹기), `ActionOfferTests.Act_WildPetInFront_FeedsIt` |
+| PetWildTests (끝남 S4b-2) | 10/14 | `Wild_TapFromAfar_WalksBesideItThenFeeds` W · `Wild_WalkingInThroughThePortal_…` P | 있음: `ActionOfferTests.Act_WildPetInFront_FeedsIt` |
+| RanchTests (끝남 S4b-2) | 4/23 | `TapAnimal_FromAfar_…`, `TapProduct_FromAfar_…` W · `WalkThroughGate_IntoRanch_…` P | 있음: `RanchTests.UseCell_Product_CollectsWithTheActionButtonOncePerDay` (S4b-1 새로) |
+| ResidentScheduleTests (끝남 S4b-2) | 1/15 | `Walk_ThroughResidentCell_IsNotBlocked` F (`WalkToCell`, 걷기가 주제) | — |
+| ResidentTalkTests (끝남 S4b-2) | 4/18 | 없음 (대각선 서기로 통과) | — |
+| SeasonPlantingTests (끝남 S4b-2) | 9/11 | `TapTilledSoil_OutOfSeasonSeedFromAfar_WalksThenShowsNotice` W | 있음: 같은 파일의 `TapTilledSoil_OutOfSeasonSeed_ShowsNoticeAndKeepsSeed` (치환 뒤) |
 | SettingsFlowTests | 0/23 | 끝남 (L, 4.3 의 141) | — |
+
+**S4b-2 에서 남긴 것**: `DecorPlaceTests.TapHeadingCell_WhileWalking_PlacesAndStandsOnDepartedCell` 은 탭 길 그대로 (규칙으로 정할 수 없다: 스틱으로 걷다 놓으면 고양이가 가운데에 서지 않아 "떠난 칸의 가운데" 단언(0.01)을 같은 세기로 옮길 수 없고, 선분(Mover 경유지)이 스틱 걷기에는 없다). S5 전에 판단이 필요하다.
 
 ### 4.3 A·D — S4b 일감: `RequestMoveTo`·`RequestTapAt` (탭 길 공개 API)
 
 | 파일:줄 | 처리 |
 |---|---|
-| AwayTests 525 | `WalkToCell(포털 칸, false)` (D) |
+| AwayTests 525 (끝남 S4b-2) | `WalkToCell(포털 칸, false)` (D) |
 | AwayTests 552, DayCycleTests 398 | 끝남 (S4b-1): `WalkToCell(먼 칸, until: 벗어남)` |
 | AwayTests 620, DayCycleTests 232, SettingsFlowTests 141, ShopTests 185 | 끝남 (S4b-1): `AssertInputLocked` |
-| CatAnimationTests 80 | `WalkToCell(_aboveStart)` (걷는 그림이 주제) |
-| DayCycleTests 176, 206–210, 329, 483–487 (줄은 S4b-1 전 기준) | 침대: `UseCell(침대 칸)`. `Bed_TappedThenTappedElsewhere_CancelsInteraction`, `Bed_TappedThenUnreachableTap_StillAsks`, `Bed_Tapped_WalksNextToBedAndAsks` 는 W (기다리던 상호작용이 없다) |
-| DecorPlaceTests 168, 185, 732 | `WalkToCell(칸)` (`MoveBehindPiece_PathGoesAroundIt` 는 W: 플레이어는 길을 찾지 않는다) |
-| DecorWorldTests 129, 162, FarmSaveLoadTests 503, MapFlowTests 358, SaveLoadTests 64, SettingsFlowTests 193, ShopTests 457, FarmingTests 455 | `WalkToCell(포털 칸)` (전환 중을 보면 `false`) (D) |
-| FarmingTests 359, 378, 414 | 속한 시험이 W |
-| FarmingTests 459 | `Assert.IsFalse(UseCell(…))` (전환 중) |
-| FishingTests 569, 578 | 속한 시험이 W (S4a 에서 표시함) |
+| CatAnimationTests 80 (끝남 S4b-2) | `WalkToCell(_aboveStart)` (걷는 그림이 주제) |
+| DayCycleTests 176, 206–210, 329, 483–487 (줄은 S4b-1 전 기준) (끝남 S4b-2) | 침대: `UseCell(침대 칸)`. `Bed_TappedThenTappedElsewhere_CancelsInteraction`, `Bed_TappedThenUnreachableTap_StillAsks`, `Bed_Tapped_WalksNextToBedAndAsks` 는 W (기다리던 상호작용이 없다) |
+| DecorPlaceTests 168, 185, 732 (끝남 S4b-2: 168·185 는 한 시험이 아래 남김, 732 W) | `WalkToCell(칸)` (`MoveBehindPiece_PathGoesAroundIt` 는 W: 플레이어는 길을 찾지 않는다) |
+| DecorWorldTests 129, 162, FarmSaveLoadTests 503, MapFlowTests 358, SaveLoadTests 64, SettingsFlowTests 193, ShopTests 457, FarmingTests 455 (끝남 S4b-2) | `WalkToCell(포털 칸)` (전환 중을 보면 `false`) (D) |
+| FarmingTests 359, 378, 414 (끝남 S4b-2) | 속한 시험이 W |
+| FarmingTests 459 (끝남 S4b-2) | `Assert.IsFalse(UseCell(…))` (전환 중) |
+| FishingTests 569, 578 (끝남 S4b-2) | 속한 시험이 W (S4a 에서 표시함) |
 | ForageTests 244 | 끝남 (S4b-1): `WalkToCell(_spotZero)` |
-| ShippingTests 274, 293, 301 | `Bin_Tapped_WalksNextToBinAndShips` → `UseCell(상자 칸)`. `Bin_TappedThenMovedElsewhere_DoesNotShip` 은 W |
-| ShopTests 527 | `UseCell(좌판 칸)` |
-| WorldMovementTests 전부 | B (탭 길의 길 찾기 걷기). `WalkingOntoPortal_MovesPlayerToTargetRegionSpawn`, `Capture_SavesScreenshotsWhenRequested` 는 `WalkToCell` 로 옮겨 남김 (D) |
+| ShippingTests 274, 293, 301 (끝남 S4b-2) | `Bin_Tapped_WalksNextToBinAndShips` → `UseCell(상자 칸)`. `Bin_TappedThenMovedElsewhere_DoesNotShip` 은 W |
+| ShopTests 527 (끝남 S4b-2) | `UseCell(좌판 칸)` |
+| WorldMovementTests 전부 (끝남 S4b-2) | B (탭 길의 길 찾기 걷기). `WalkingOntoPortal_MovesPlayerToTargetRegionSpawn`, `Capture_SavesScreenshotsWhenRequested` 는 `WalkToCell` 로 옮겨 남김 (D) |
 | PetModelRulesTests (EditMode) `PlainMoveReturn` | 원문 구조 닻. S5 (설계 2.11 의 닻 다시 걸기) |
 
 ### 4.4 B — 탭 걷기 자체가 주제 (S5 에서 파일째 지움)
@@ -155,15 +157,15 @@ S2 의 고르기 규칙이 탭과 다른 곳이다. S4b-1 (Opus) 이 하나씩 �
 | **ForageTouchTests** (S4a 본보기) | `ActionButton_FacingSpot_PicksIt`, `ActionButton_FarmSpotAtBottomOfScreen_PicksIt` 로 바꿈 | `Spots_CatStandingOnThem_AreNotUnderUi` (E 성격, S6a 에서 동작 버튼 뭉치 기준으로) |
 | **MealTouchTests** (S4a 본보기) | `ActionButton_WithDishSelectedNothingAround_Eats` 로 바꿈 | `Finger_OnHotbarDishSlot_SelectsAndDoesNotEat` (기기만 `ControlTouch` 로) |
 | **TwoThumbControlsTests** (S4a) | 도우미를 `TouchStick`·`TouchActionButton` 으로 | — |
-| DecorTouchTests | `Finger_OnOpenCell_…Places` 하나, 나머지 넷 W | 둘 |
+| DecorTouchTests (끝남 S4b-2) | `Finger_OnOpenCell_…Places` 하나, 나머지 넷 W | 둘 |
 | EconomyTouchTests | — | 둘 (기기만) |
 | FestivalTouchTests | **끝남 (S4b-1)**: `Touch_BoothCell_…` 하나, `Touch_BoothWithSecondFingerHeld_StillOpens` 엄지 + 버튼, `Touch_CloseButton_…` 의 마지막 땅 누름 → `WalkToCell`. `Touch_HotbarUnderBlocker_…` 는 창 위의 가림막 시험이라 그대로 (창 밖 땅 누름이 아무것도 하지 않음은 S5 뒤에도 참) | 둘 |
 | FishingTouchTests | **끝남 (S4b-1)**: `Touch_OnWaterWithRod_Casts` 하나, `Touch_SecondFingerDuringBite_Catches` 엄지 + 버튼 두 번 (드리우기·당기기) | 하나 |
-| KitchenTouchTests | `Finger_OnStoveCell_…` 하나 | 넷 |
-| PetTouchTests | `Touch_WildPetWithFood_Feeds` 하나, 두 손가락 셋은 "두 손가락이 같은 프레임" 이 주제라 W (버튼은 하나) | — |
+| KitchenTouchTests (끝남 S4b-2) | `Finger_OnStoveCell_…` 하나 | 넷 |
+| PetTouchTests (끝남 S4b-2) | `Touch_WildPetWithFood_Feeds` 하나, 두 손가락 셋은 "두 손가락이 같은 프레임" 이 주제라 W (버튼은 하나) | — |
 | QuestTouchTests, ResidentTouchTests, WorkTouchTests | 월드 하나씩 | 하나·하나·둘 |
-| RanchTouchTests | `Finger_OnAnimalCell_…` 하나, `Finger_OnProductCell_…` W, `TappableCells_AreNotUnderUi` 는 E (S6a) | — |
-| EconomyInputTests, FarmInputTests, ResidentInputTests, SeasonInputTests | 가상 마우스의 월드 칸 클릭은 전부 W (손가락 시험이 시스템마다 하나 있다). `Click_OnWorldWhileShopOpen_DoesNotMovePlayer` 는 `SteerLockTests` 가 본다 | UI 클릭 남김 |
+| RanchTouchTests (끝남 S4b-2) | `Finger_OnAnimalCell_…` 하나, `Finger_OnProductCell_…` W, `TappableCells_AreNotUnderUi` 는 E (S6a) | — |
+| EconomyInputTests, FarmInputTests, ResidentInputTests, SeasonInputTests (끝남 S4b-2: W 표시, `Click_WhileDialogueOpen_ClosesItWithoutMovingCat` 는 UI 로 남김) | 가상 마우스의 월드 칸 클릭은 전부 W (손가락 시험이 시스템마다 하나 있다). `Click_OnWorldWhileShopOpen_DoesNotMovePlayer` 는 `SteerLockTests` 가 본다 | UI 클릭 남김 |
 | HotbarFoldTests | **끝남 (S4b-1)**: `Click_OutsideWhileExpanded_CollapsesAndWalks`, `Click_OnSoilWhileExpanded_…` 의 월드 결과(걷기·갈기) 단언을 지우고 접힘·선택만 (`IA_Gameplay/Tap` 은 남는다, 설계 2.11) | 셋 |
 | SettingsLayoutTests | **끝남 (S4b-1)**: `Gear_WithSecondFinger_StillOpensOnce` 의 얹어 둔 손가락을 조이스틱 엄지로 (톱니 손가락도 같은 `ControlTouch`) | `Gear_UnderFinger_DoesNotWalk` 남김 |
 | MapFlowTests | — (UI 만. 358 줄은 4.3) | 다섯 |

@@ -90,15 +90,17 @@ namespace CatGames.CatVillage.Tests
             yield return LoadHomeWith(ChairBag(1));
             SelectItem(PlayModeTestHelpers.ChairItemId);
 
-            yield return PlayModeTestHelpers.TouchAt(
-                _touchscreen, PlayModeTestHelpers.ScreenPointOfCell(World.CurrentRegion, _rightOfCenter));
-            yield return PlayModeTestHelpers.WaitUntil(() => Decor.PieceCount == 1, "손가락으로 누른 빈 바닥에 가구가 놓임");
+            // M10d S4b (C): 오른쪽 칸을 보고, 화면의 동작 버튼을 손가락으로 누른다 (시스템마다 하나, 끝에서 끝까지).
+            Assert.IsTrue(FaceCell(_rightOfCenter), "빈 바닥이 동작 버튼의 대상이 되는 자리가 없다");
+            yield return TouchActionButton();
+            yield return PlayModeTestHelpers.WaitUntil(() => Decor.PieceCount == 1, "화면의 동작 버튼을 손가락으로 눌러 빈 바닥에 가구가 놓임");
 
             AssertPiece(_rightOfCenter, PlayModeTestHelpers.ChairItemId);
             Assert.AreEqual(0, Bag.CountOf(PlayModeTestHelpers.ChairItemId), "놓은 가구가 가방에 남았다");
             Assert.AreEqual(_center, PlayerCell, "닿는 칸인데 걸었다");
         }
 
+        // S5 에서 지움: 월드 칸을 손가락으로 누르는 길이다. 새 조작은 동작 버튼 하나다 (시스템마다 하나가 남는다). 대신하는 시험: 같은 파일의 Finger_OnOpenCell_WithFurnitureSelected_Places. (M10d 분류표 C).
         [UnityTest]
         public IEnumerator Finger_OnPiece_PicksUp()
         {
@@ -115,6 +117,7 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(1, Bag.CountOf(PlayModeTestHelpers.ChairItemId), "거둔 가구가 가방에 들지 않았다");
         }
 
+        // S5 에서 지움: 월드 칸을 손가락으로 누르는 길이다. 새 조작은 동작 버튼 하나다 (시스템마다 하나가 남는다). 대신하는 시험: 같은 파일의 Finger_OnOpenCell_WithFurnitureSelected_Places. (M10d 분류표 C).
         [UnityTest]
         public IEnumerator Finger_OnStallCell_WalksAndOpensFurnitureShop()
         {
@@ -139,6 +142,7 @@ namespace CatGames.CatVillage.Tests
             yield return CloseFurniture();
         }
 
+        // S5 에서 지움: 월드 칸을 손가락으로 누르는 길이다. 새 조작은 동작 버튼 하나다 (시스템마다 하나가 남는다). 대신하는 시험: 같은 파일의 Finger_OnOpenCell_WithFurnitureSelected_Places. (M10d 분류표 C).
         [UnityTest]
         public IEnumerator Finger_OnCraftTableCell_WalksAndOpensCraft()
         {
@@ -211,6 +215,7 @@ namespace CatGames.CatVillage.Tests
                 () => Bag.SelectedIndex == FirstHotbarSlot, "창을 닫은 뒤 같은 좌표의 터치가 핫바의 첫 칸을 고름");
         }
 
+        // S5 에서 지움: 월드 칸을 손가락으로 누르는 길이다. 새 조작은 동작 버튼 하나다 (시스템마다 하나가 남는다). 대신하는 시험: 같은 파일의 Finger_OnOpenCell_WithFurnitureSelected_Places. (M10d 분류표 C).
         [UnityTest]
         public IEnumerator TwoFingers_InOneFrameOnTwoOpenCells_PlaceBoth()
         {

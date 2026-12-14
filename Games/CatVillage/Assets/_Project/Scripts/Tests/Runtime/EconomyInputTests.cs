@@ -112,6 +112,7 @@ namespace CatGames.CatVillage.Tests
             settings.editorInputBehaviorInPlayMode = _previousEditorBehavior;
         }
 
+        // S5 에서 지움: 월드 칸을 마우스로 누르는 길이다. 새 조작은 동작 버튼이다. 대신하는 시험: ShopTests 의 좌판 UseCell. (M10d 분류표 C).
         [UnityTest]
         public IEnumerator Click_OnShopStall_WalksNextToStallAndOpensShop()
         {
@@ -226,6 +227,7 @@ namespace CatGames.CatVillage.Tests
             yield return CloseShop();
         }
 
+        // S5 에서 지움: 월드 칸을 마우스로 누르는 길이다. 새 조작은 동작 버튼이다. 창이 떠 있는 동안은 SteerLockTests 가 본다. (M10d 분류표 C).
         [UnityTest]
         public IEnumerator Click_OnWorldWhileShopOpen_DoesNotMovePlayer()
         {
@@ -260,6 +262,7 @@ namespace CatGames.CatVillage.Tests
                 () => !Mover.IsMoving && PlayerCell == outsideCell, "가게 창을 닫은 뒤 같은 좌표를 클릭해 그 칸에 도착함");
         }
 
+        // S5 에서 지움: 월드 칸을 마우스로 누르는 길이다. 새 조작은 동작 버튼이다. 대신하는 시험: ShippingTests.Bin_Tapped_WalksNextToBinAndShips (UseCell). (M10d 분류표 C).
         [UnityTest]
         public IEnumerator Click_OnShippingBin_WalksNextToBinAndShips()
         {

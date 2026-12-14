@@ -96,12 +96,14 @@ namespace CatGames.CatVillage.Tests
         {
             yield return LoadBesideWildSparrow();
 
-            yield return PlayModeTestHelpers.TouchAt(
-                _touchscreen, PlayModeTestHelpers.ScreenPointOfCell(World.CurrentRegion, _sparrowCell));
+            // M10d S4b (C): 야생 참새를 보고, 화면의 동작 버튼을 손가락으로 누른다 (시스템마다 하나, 끝에서 끝까지).
+            Assert.IsTrue(FaceCell(_sparrowCell), "참새가 동작 버튼의 대상이 되는 자리가 없다");
+            Assert.AreEqual(_besideSparrow, PlayerCell, "참새 옆의 칸에 서야 한다");
+            yield return TouchActionButton();
             yield return PlayModeTestHelpers.WaitUntil(
                 () => Pets.GetTameCount(PlayModeTestHelpers.SparrowPetId) == OneFeed
                     && Bag.CountOf(PlayModeTestHelpers.CloverItemId) == 1,
-                "터치한 야생 참새가 먹이를 하나 받음");
+                "화면의 동작 버튼을 손가락으로 눌러 야생 참새가 먹이를 하나 받음");
 
             AssertPetLedger(PlayModeTestHelpers.SparrowPetId, OneFeed, false, NoBond, SecondDay);
             AssertNotice(PetLikedPrefix + CountText(OneFeed, PlayModeTestHelpers.PetTameFeeds));
@@ -109,6 +111,7 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(_besideSparrow, PlayerCell, "닿는 칸의 먹이는 걷지 않고 그 자리에서 준다");
         }
 
+        // S5 에서 지움: 월드 칸을 손가락으로 누르는 길이다 (두 손가락이 같은 프레임에 누름). 동작 버튼은 하나다. 대신하는 시험: 같은 파일의 Touch_WildPetWithFood_Feeds, PetChooseTests. (M10d 분류표 C).
         [UnityTest]
         public IEnumerator Touch_HomeFriend_BecomesTheCompanion()
         {
@@ -128,6 +131,7 @@ namespace CatGames.CatVillage.Tests
             AssertPetLedger(PlayModeTestHelpers.SparrowPetId, PlayModeTestHelpers.PetTameFeeds, true, Bond, SecondDay);
         }
 
+        // S5 에서 지움: 월드 칸을 손가락으로 누르는 길이다 (두 손가락이 같은 프레임에 누름). 동작 버튼은 하나다. 대신하는 시험: 같은 파일의 Touch_WildPetWithFood_Feeds, PetChooseTests. (M10d 분류표 C).
         [UnityTest]
         public IEnumerator Touch_CompanionOutside_ShowsHearts()
         {
@@ -157,6 +161,7 @@ namespace CatGames.CatVillage.Tests
             AssertPetLedger(PlayModeTestHelpers.SparrowPetId, PlayModeTestHelpers.PetTameFeeds, true, Bond, SecondDay);
         }
 
+        // S5 에서 지움: 월드 칸을 손가락으로 누르는 길이다 (두 손가락이 같은 프레임에 누름). 동작 버튼은 하나다. 대신하는 시험: 같은 파일의 Touch_WildPetWithFood_Feeds, PetChooseTests. (M10d 분류표 C).
         [UnityTest]
         public IEnumerator Touch_TwoFingersOnThePetSameFrame_FeedsOnce()
         {
@@ -182,6 +187,7 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(_besideSparrow, PlayerCell, "닿는 칸을 터치했는데 고양이가 걸었다");
         }
 
+        // S5 에서 지움: 월드 칸을 손가락으로 누르는 길이다 (두 손가락이 같은 프레임에 누름). 동작 버튼은 하나다. 대신하는 시험: 같은 파일의 Touch_WildPetWithFood_Feeds, PetChooseTests. (M10d 분류표 C).
         [UnityTest]
         public IEnumerator Touch_TwoFingersOnAHomeFriendWestOfTheCat_StillFollows()
         {
@@ -229,6 +235,7 @@ namespace CatGames.CatVillage.Tests
             Assert.IsTrue(Pets.IsFollowing, "손가락을 뗀 뒤에 따라오지 않는다");
         }
 
+        // S5 에서 지움: 월드 칸을 손가락으로 누르는 길이다 (두 손가락이 같은 프레임에 누름). 동작 버튼은 하나다. 대신하는 시험: 같은 파일의 Touch_WildPetWithFood_Feeds, PetChooseTests. (M10d 분류표 C).
         [UnityTest]
         public IEnumerator Touch_TwoFingersWithTheLastFood_FeedsAndDoesNotChoose()
         {

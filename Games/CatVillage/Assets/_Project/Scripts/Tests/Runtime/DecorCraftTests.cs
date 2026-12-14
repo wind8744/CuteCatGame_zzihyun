@@ -310,13 +310,9 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(Inventory.NoSelection, Bag.SelectedIndex, "만든 뒤에 선택이 풀리지 않았다");
             yield return CloseFurniture();
 
-            // 창을 닫고 누른 바닥 탭은 걷기다. 가구를 놓지 않는다.
-            Assert.IsTrue(TapCell(_walkTarget), "바닥의 탭이 거절됐다");
-            Assert.IsTrue(Mover.IsMoving, "전제: 걷기 시작했다");
-            yield return PlayModeTestHelpers.WaitUntil(() => !Mover.IsMoving, "탭한 바닥에 도착함");
-
-            Assert.AreEqual(_walkTarget, PlayerCell, "탭한 바닥까지 걷지 않았다");
-            Assert.AreEqual(0, Decor.PieceCount, "걸으려던 탭이 만든 가구를 놓았다");
+            // 창을 닫고 누른 바닥의 동작은 할 일이 없다. 가구를 놓지 않는다.
+            Assert.IsFalse(UseCell(_walkTarget), "바닥에 할 일이 없는데 동작이 일어났다");
+            Assert.AreEqual(0, Decor.PieceCount, "바닥의 동작이 만든 가구를 놓았다");
             AssertNoPiece(_walkTarget);
             Assert.AreEqual(1, Bag.CountOf(PlayModeTestHelpers.FishTankItemId), "놓이지 않았는데 가구가 줄었다");
         }
@@ -407,7 +403,7 @@ namespace CatGames.CatVillage.Tests
             Time.timeScale = FastTimeScale;
 
             // 작업대를 탭하면 그 앞까지 걸어가 창이 작업대의 모양으로 뜬다.
-            Assert.IsTrue(TapCell(_craftTable), "작업대 옆까지 가는 길을 찾지 못했다");
+            Assert.IsTrue(UseCell(_craftTable), "작업대 옆까지 가는 길을 찾지 못했다");
             Assert.IsTrue(FurnitureWindow.IsOpen, "탭한 프레임에 창이 뜨지 않았다 (M10c S2)");
             yield return PlayModeTestHelpers.WaitUntil(() => FurnitureWindow.IsOpen, "작업대 옆까지 걸어가 가구 창이 뜸");
             Assert.AreEqual(CraftTitle, FurnitureWindow.TitleText, "작업대에서 연 창의 제목");
@@ -423,7 +419,7 @@ namespace CatGames.CatVillage.Tests
 
             // 만든 가구를 골라 열린 바닥에 놓는다. 닿지 않는 칸이라 걸어가서 놓는다.
             SelectItem(PlayModeTestHelpers.PumpkinLampItemId);
-            Assert.IsTrue(TapCell(_farFloor), "열린 바닥의 탭이 거절됐다");
+            Assert.IsTrue(UseCell(_farFloor), "열린 바닥의 탭이 거절됐다");
             yield return PlayModeTestHelpers.WaitUntil(() => Decor.PieceCount == 1, "만든 호박등이 집의 바닥에 놓임");
 
             AssertPiece(_farFloor, PlayModeTestHelpers.PumpkinLampItemId);

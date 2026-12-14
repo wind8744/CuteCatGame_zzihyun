@@ -125,6 +125,7 @@ namespace CatGames.CatVillage.Tests
             AssertAt(startPosition, Player.transform.position);
         }
 
+        // S5 에서 지움: 월드 칸을 마우스로 누르는 길이다. 새 조작은 동작 버튼이다. 대신하는 시험: FarmingTests, RepeatHoldTests. (M10d 분류표 C).
         [UnityTest]
         public IEnumerator Click_OnSoilWithHoeSelected_WalksIntoReachAndTills()
         {
@@ -149,6 +150,7 @@ namespace CatGames.CatVillage.Tests
                 new Vector2Int(VillageStandCellX, VillageStandCellY), PlayerCell, "흙에 처음 닿는 칸에 서야 한다 (흙 위가 아니다)");
         }
 
+        // S5 에서 지움: 월드 칸을 마우스로 누르는 길이다. 새 조작은 동작 버튼이다. 대신하는 시험: FarmingTests, RepeatHoldTests. (M10d 분류표 C).
         [UnityTest]
         public IEnumerator Click_OnSoilInReach_TillsWithoutMoving()
         {
@@ -173,6 +175,7 @@ namespace CatGames.CatVillage.Tests
             AssertAt(startPosition, Player.transform.position);
         }
 
+        // S5 에서 지움: 월드 칸을 마우스로 누르는 길이다. 새 조작은 동작 버튼이다. 대신하는 시험: FarmingTests, RepeatHoldTests. (M10d 분류표 C).
         [UnityTest]
         public IEnumerator Click_OnSoilAfterTouchOnHotbar_TillsAtClickedCell()
         {

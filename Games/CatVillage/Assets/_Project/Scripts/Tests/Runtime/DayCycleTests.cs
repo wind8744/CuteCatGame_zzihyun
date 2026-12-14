@@ -165,6 +165,7 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual("Spring 1  06:10", hud.Text);
         }
 
+        // S5 에서 지움: 탭 걷기가 주제다 (침대로 걸어가기를 기다리는 상호작용). 동작 버튼에는 기다리던 상호작용이 없다. 침대는 Sleep_InBed_WakesWhereItStood 가 본다 (M10d 분류표 B).
         [UnityTest]
         public IEnumerator Bed_Tapped_WalksNextToBedAndAsks()
         {
@@ -187,6 +188,7 @@ namespace CatGames.CatVillage.Tests
             Assert.IsFalse(Player.enabled);
         }
 
+        // S5 에서 지움: 탭 걷기가 주제다 (침대로 걸어가기를 기다리는 상호작용). 동작 버튼에는 기다리던 상호작용이 없다. 침대는 Sleep_InBed_WakesWhereItStood 가 본다 (M10d 분류표 B).
         [UnityTest]
         public IEnumerator Bed_TappedThenTappedElsewhere_CancelsInteraction()
         {
@@ -325,11 +327,29 @@ namespace CatGames.CatVillage.Tests
             // FromFarm 에서 출발하면 BedSide 칸에 서게 돼 "옮기지 않았다"를 구별하지 못한다. 침대 오른쪽 칸에 서게 한다.
             Mover.Teleport(World.CurrentRegion.CellToWorld(new Vector2Int(ElsewhereCellX, ElsewhereCellY)));
             Bed bed = FindBed();
-            Assert.IsTrue(Player.RequestMoveTo(bed.transform.position), "침대 옆까지 가는 길을 찾지 못했다");
-            yield return PlayModeTestHelpers.WaitUntil(() => SleepConfirm.IsOpen, "침대 옆에 도착해 확인 패널이 뜸");
-            Vector2Int stoodAt = PlayerCell;
             Region region = World.CurrentRegion;
             Assert.IsTrue(region.TryGetSpawnPosition(BedSideSpawnId, out Vector3 wakeSpot));
+
+            // 깨어나는 자리(BedSide)가 아닌, 침대에 닿는 가로·세로 옆 칸에 서서 침대를 보고 동작한다.
+            Vector2Int bedCell = region.WorldToCell(bed.transform.position);
+            Vector2Int stand = default;
+            bool found = false;
+            foreach (Vector2Int side in new[] { Vector2Int.up, Vector2Int.right, Vector2Int.down, Vector2Int.left })
+            {
+                Vector2Int candidate = bedCell + side;
+                if (region.WalkGrid.IsWalkable(candidate) && candidate != region.WorldToCell(wakeSpot))
+                {
+                    stand = candidate;
+                    found = true;
+                    break;
+                }
+            }
+
+            Assert.IsTrue(found, "전제: 침대 옆에 깨어나는 자리가 아닌 걸을 수 있는 칸이 있다");
+            StandFacing(stand, bedCell - stand);
+            Assert.IsTrue(Act(), "침대 옆에서 침대를 본 동작이 거절됐다");
+            yield return PlayModeTestHelpers.WaitUntil(() => SleepConfirm.IsOpen, "침대 옆에서 확인 패널이 뜸");
+            Vector2Int stoodAt = PlayerCell;
             Assert.AreNotEqual(region.WorldToCell(wakeSpot), stoodAt, "전제: 깨어나는 자리가 아닌 칸에 서서 자야 한다");
 
             PlayModeTestHelpers.Click(SleepConfirm, PrimaryButtonName);
@@ -475,6 +495,7 @@ namespace CatGames.CatVillage.Tests
             }
         }
 
+        // S5 에서 지움: 탭 걷기가 주제다 (침대로 걸어가기를 기다리는 상호작용). 동작 버튼에는 기다리던 상호작용이 없다. 침대는 Sleep_InBed_WakesWhereItStood 가 본다 (M10d 분류표 B).
         [UnityTest]
         public IEnumerator Bed_TappedThenUnreachableTap_StillAsks()
         {

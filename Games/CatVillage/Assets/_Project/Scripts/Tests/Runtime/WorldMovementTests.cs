@@ -48,6 +48,7 @@ namespace CatGames.CatVillage.Tests
             yield break;
         }
 
+        // S5 에서 지움: 탭 걷기(길 찾기)가 주제다. 플레이어는 길을 찾지 않는다. 벽은 SteerRegionWalkTests 가 본다 (M10d 분류표 B).
         [UnityTest]
         public IEnumerator RequestMoveTo_WalkableCell_ArrivesWithoutEnteringBlockedCells()
         {
@@ -63,6 +64,7 @@ namespace CatGames.CatVillage.Tests
             Assert.AreSame(region, _world.CurrentRegion, "포털이 아닌 칸인데 지역이 바뀌었다");
         }
 
+        // S5 에서 지움: 탭 걷기(길 찾기)가 주제다. 플레이어는 길을 찾지 않는다. 벽은 SteerRegionWalkTests 가 본다 (M10d 분류표 B).
         [UnityTest]
         public IEnumerator RequestMoveTo_BlockedCell_StopsOnNeighbouringWalkableCell()
         {
@@ -80,6 +82,7 @@ namespace CatGames.CatVillage.Tests
                 "막힌 칸 바로 옆에서 멈춰야 한다");
         }
 
+        // S5 에서 지움: 탭 걷기(길 찾기)가 주제다. 플레이어는 길을 찾지 않는다. 벽은 SteerRegionWalkTests 가 본다 (M10d 분류표 B).
         [UnityTest]
         public IEnumerator RequestMoveTo_WhileMoving_ChangesDestination()
         {
@@ -100,6 +103,7 @@ namespace CatGames.CatVillage.Tests
         [UnityTest]
         public IEnumerator WalkingOntoPortal_MovesPlayerToTargetRegionSpawn()
         {
+            yield return UseBaseGame();
             Region startRegion = _world.CurrentRegion;
             RegionPortal portal = Object.FindAnyObjectByType<RegionPortal>();
             Assert.IsNotNull(portal, "시작 지역에 포털이 없다");
@@ -107,12 +111,8 @@ namespace CatGames.CatVillage.Tests
             string targetSpawnId = portal.TargetSpawnId;
             string startRegionId = startRegion.Id;
 
-            Assert.IsTrue(_player.RequestMoveTo(portal.transform.position));
-            yield return PlayModeTestHelpers.WaitUntil(
-                () => _world.CurrentRegion != null
-                      && _world.CurrentRegion.Id == targetRegionId
-                      && !_world.IsTransitioning,
-                "지역이 " + targetRegionId + " 로 바뀜");
+            yield return WalkToCell(startRegion.WorldToCell(portal.transform.position));
+            Assert.AreEqual(targetRegionId, _world.CurrentRegion.Id, "지역이 " + targetRegionId + " 로 바뀌지 않았다");
 
             Region newRegion = _world.CurrentRegion;
             Assert.AreNotEqual(startRegionId, newRegion.Id);
@@ -122,14 +122,14 @@ namespace CatGames.CatVillage.Tests
 
             // 넘어온 지역에서도 다시 걸을 수 있어야 한다.
             Vector2Int nextCell = newRegion.WorldToCell(spawn) + Vector2Int.right;
-            Assert.IsTrue(_player.RequestMoveTo(newRegion.CellToWorld(nextCell)));
-            yield return WalkUntilStopped(newRegion);
-            AssertAt(newRegion.CellToWorld(nextCell), _player.transform.position);
+            yield return WalkToCell(nextCell);
+            Assert.AreEqual(nextCell, newRegion.WorldToCell(_player.transform.position), "넘어온 지역에서 다음 칸까지 걷지 못했다");
         }
 
         [UnityTest]
         public IEnumerator Capture_SavesScreenshotsWhenRequested()
         {
+            yield return UseBaseGame();
             string directory = Environment.GetEnvironmentVariable(PlayModeTestHelpers.CaptureDirectoryVariable);
             if (string.IsNullOrEmpty(directory))
             {
@@ -142,19 +142,27 @@ namespace CatGames.CatVillage.Tests
             PlayModeTestHelpers.Capture(Path.Combine(directory, "1_village_start.png"), false);
 
             Assert.IsTrue(village.TryGetSpawnPosition(FromFarmSpawnId, out Vector3 nearPortal));
-            Assert.IsTrue(_player.RequestMoveTo(nearPortal));
-            yield return PlayModeTestHelpers.WaitUntil(
-                () => Vector3.Distance(_player.transform.position, nearPortal) < 6f, "포털 근처까지 이동");
+            Vector2Int nearPortalCell = village.WorldToCell(nearPortal);
+            yield return WalkToCell(nearPortalCell, until: () => Vector3.Distance(_player.transform.position, nearPortal) < 6f);
             PlayModeTestHelpers.Capture(Path.Combine(directory, "2_village_walking.png"), false);
-            yield return WalkUntilStopped(village);
+            yield return WalkToCell(nearPortalCell);
 
             RegionPortal portal = Object.FindAnyObjectByType<RegionPortal>();
             string targetRegionId = portal.TargetRegionId;
-            Assert.IsTrue(_player.RequestMoveTo(portal.transform.position));
-            yield return PlayModeTestHelpers.WaitUntil(
-                () => _world.CurrentRegion.Id == targetRegionId && !_world.IsTransitioning, "지역 전환");
+            yield return WalkToCell(village.WorldToCell(portal.transform.position));
+            Assert.AreEqual(targetRegionId, _world.CurrentRegion.Id, "지역 전환");
             yield return null;
             PlayModeTestHelpers.Capture(Path.Combine(directory, "3_farm_arrived.png"), false);
+        }
+
+        // 걷기 도우미(WalkToCell)는 SceneTestBase 가 묶은 게임을 쓴다. 이 두 시험은 그 게임으로 바꿔 쓴다.
+        private IEnumerator UseBaseGame()
+        {
+            yield return LoadGame();
+            Time.timeScale = TestTimeScale;
+            _world = World;
+            _player = Player;
+            _mover = Mover;
         }
 
         private IEnumerator LoadGameScene()

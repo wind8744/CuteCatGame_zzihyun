@@ -51,12 +51,12 @@ namespace CatGames.CatVillage.Tests
             yield return LoadVillage(true, _shore, PlayModeTestHelpers.OtterVisitDay, null);
             AssertPetAt(PlayModeTestHelpers.OtterPetId, _otterCell);
             SelectRod();
-            Assert.IsTrue(TapCell(_water), "전제: 물 칸의 탭");
+            Assert.IsTrue(UseCell(_water), "전제: 물 칸의 탭");
             Assert.IsTrue(Fishing.IsActive, "전제: 줄을 드리웠다");
             Notice.Advance(NoticeClearSeconds);
 
             // 낚시 중의 탭은 어디를 누르든 당기기다. 기다리는 중의 당기기는 조용히 거둔다.
-            Assert.IsTrue(TapCell(_otterCell), "낚시 중의 탭이 거절됐다");
+            Assert.IsTrue(UseCell(_otterCell), "낚시 중의 탭이 거절됐다");
 
             Assert.IsFalse(Fishing.IsActive, "당겼는데 줄이 그대로다");
             Assert.IsFalse(Notice.IsVisible, "낚시 중에 누른 애완동물의 칸이 안내를 냈다: " + Notice.Text);
@@ -71,7 +71,7 @@ namespace CatGames.CatVillage.Tests
             AssertPetAt(PlayModeTestHelpers.OtterPetId, _otterCell);
             SelectRod();
 
-            Assert.IsTrue(TapCell(_otterCell), "수달의 칸의 탭이 거절됐다");
+            Assert.IsTrue(UseCell(_otterCell), "수달의 칸의 탭이 거절됐다");
 
             // 물가의 풀은 물이 아니다. 낚싯대는 먹이가 아니므로 먹이를 달라는 안내가 뜬다.
             Assert.IsFalse(Fishing.IsActive, "애완동물의 칸에 줄을 드리웠다");
@@ -113,7 +113,7 @@ namespace CatGames.CatVillage.Tests
             StandAt(_sparrowCell);
             Assert.IsNull(Bag.SelectedItem, "전제: 고른 것이 없다");
 
-            Assert.IsTrue(TapSelf(), "자기 칸의 탭이 거절됐다");
+            Assert.IsTrue(UseOwnCell(), "자기 칸의 탭이 거절됐다");
 
             AssertNotice(PetHungryText);
             Assert.IsFalse(Cooking.IsFed, "빈손인데 먹었다");
@@ -133,7 +133,7 @@ namespace CatGames.CatVillage.Tests
             ResidentOf(MochiId).Place(World.CurrentRegion.CellToWorld(_sparrowCell), true);
             Assert.IsFalse(Pets.CanUseAt(_sparrowCell), "주민이 선 칸인데 애완동물의 탭이다");
 
-            Assert.IsTrue(TapCell(_sparrowCell), "주민이 선 칸의 탭이 거절됐다");
+            Assert.IsTrue(UseCell(_sparrowCell), "주민이 선 칸의 탭이 거절됐다");
             yield return PlayModeTestHelpers.WaitUntil(() => DialoguePanel.IsOpen, "주민 옆에서 대사 창이 뜸");
             AssertPetLedger(PlayModeTestHelpers.SparrowPetId, NoProgress, false, NoBond, NoDay);
 
@@ -146,6 +146,7 @@ namespace CatGames.CatVillage.Tests
             yield return CloseDialogue();
         }
 
+        // S5 에서 지움: 탭 걷기가 주제다 (걷는 중의 탭). 대신하는 시험: ActionPickerTests (발밑 애완동물 > 먹기) (M10d 분류표 B).
         [UnityTest]
         public IEnumerator Tap_PetCellWhileWalking_StopsAndIsAccepted()
         {
@@ -162,6 +163,7 @@ namespace CatGames.CatVillage.Tests
             Assert.IsFalse(Mover.IsMoving, "멈춘 뒤에 다시 걸었다");
         }
 
+        // S5 에서 지움: 탭 걷기가 주제다 (기다리던 먹이기를 다른 이동이 취소). 대기하는 일이 없다 (M10d 분류표 B).
         [UnityTest]
         public IEnumerator Tap_FarPetThenPlainMove_DropsTheWaitingFeed()
         {
@@ -189,6 +191,7 @@ namespace CatGames.CatVillage.Tests
             Assert.IsFalse(Notice.IsVisible, "버린 먹이의 탭이 안내를 냈다: " + Notice.Text);
         }
 
+        // S5 에서 지움: 탭 걷기가 주제다 (가는 길에 고른 것을 풀면 도착해 묻기만). 동작 버튼은 걷지 않는다 (M10d 분류표 B).
         [UnityTest]
         public IEnumerator Tap_FarPetThenDeselect_ArrivesAndOnlyAsks()
         {
@@ -208,6 +211,7 @@ namespace CatGames.CatVillage.Tests
             AssertPetLedger(PlayModeTestHelpers.SparrowPetId, NoProgress, false, NoBond, NoDay);
         }
 
+        // S5 에서 지움: 탭 걷기가 주제다 (애완동물 너머의 탭은 그 칸을 지나 걷기). 동작 버튼은 걷지 않는다 (M10d 분류표 B).
         [UnityTest]
         public IEnumerator Tap_CellBeyondThePet_WalksThroughItsCell()
         {

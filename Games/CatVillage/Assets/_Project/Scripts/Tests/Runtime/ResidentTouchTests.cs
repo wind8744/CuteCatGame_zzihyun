@@ -59,11 +59,10 @@ namespace CatGames.CatVillage.Tests
             StandAt(_farFromNabi);
             Assert.AreEqual(_nabiMorning, ResidentCell(NabiId), "전제: Nabi 가 아침 칸에 있다");
 
-            yield return PlayModeTestHelpers.TouchAt(
-                _touchscreen, PlayModeTestHelpers.ScreenPointOfCell(World.CurrentRegion, _nabiMorning));
-
-            // 걷기의 시작이 아니라 결과(대사 창이 뜸)로 기다린다.
-            yield return PlayModeTestHelpers.WaitUntil(() => DialoguePanel.IsOpen, "걸어가서 주민 옆에 도착해 대사 창이 뜸");
+            // M10d S4b (C): 주민 옆에 서서 주민을 보고, 화면의 동작 버튼을 손가락으로 누른다 (시스템마다 하나, 끝에서 끝까지).
+            Assert.IsTrue(FaceCell(_nabiMorning), "주민이 동작 버튼의 대상이 되는 자리가 없다");
+            yield return TouchActionButton();
+            yield return PlayModeTestHelpers.WaitUntil(() => DialoguePanel.IsOpen, "화면의 동작 버튼을 손가락으로 눌러 대사 창이 뜸");
             Assert.AreEqual(NabiId, DialoguePanel.TitleText);
             Assert.AreEqual(_leftOfNabi, PlayerCell, "주민 옆 칸에 서야 한다 (주민의 칸이 아니다)");
 

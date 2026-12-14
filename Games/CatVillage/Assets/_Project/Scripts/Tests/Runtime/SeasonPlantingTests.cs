@@ -91,7 +91,7 @@ namespace CatGames.CatVillage.Tests
                 SelectItem(PumpkinSeedsItemId);
 
                 // 닿는 칸이라 이 호출 안에서 끝난다. 심기지 않아도 탭은 받아들여진 것이다.
-                Assert.IsTrue(TapCell(_soils[0]), "철 지난 씨앗의 탭이 받아들여지지 않았다");
+                Assert.IsTrue(UseCell(_soils[0]), "철 지난 씨앗의 탭이 받아들여지지 않았다");
 
                 Assert.IsFalse(PlotAt(FarmRegionId, _soils[0]).HasCrop, "봄에 호박이 심겼다");
                 Assert.AreEqual(SeedCount, Bag.CountOf(PumpkinSeedsItemId), "심기지 않았는데 씨앗이 줄었다");
@@ -117,7 +117,7 @@ namespace CatGames.CatVillage.Tests
             {
                 SelectItem(CarrotSeedsItemId);
 
-                Assert.IsTrue(TapCell(_soils[0]), "제철 씨앗의 탭");
+                Assert.IsTrue(UseCell(_soils[0]), "제철 씨앗의 탭");
 
                 Assert.AreEqual(CarrotCropId, PlotAt(FarmRegionId, _soils[0]).CropId, "봄에 당근이 심기지 않았다");
                 Assert.AreEqual(SeedCountAfterPlanting, Bag.CountOf(CarrotSeedsItemId), "심었는데 씨앗이 하나 줄지 않았다");
@@ -154,6 +154,7 @@ namespace CatGames.CatVillage.Tests
             yield return PlantEverySeedOn(PlayModeTestHelpers.FirstWinterDay, RadishCropId, CabbageCropId);
         }
 
+        // S5 에서 지움: 탭 걷기가 주제다 (멀리 탭하면 걸어가서 한다). 새 조작은 걸어가지 않는다 (M10d 분류표 B). 대신하는 시험: TapTilledSoil_OutOfSeasonSeed_ShowsNoticeAndKeepsSeed.
         [UnityTest]
         public IEnumerator TapTilledSoil_OutOfSeasonSeedFromAfar_WalksThenShowsNotice()
         {
@@ -214,7 +215,7 @@ namespace CatGames.CatVillage.Tests
             {
                 SelectItem(PumpkinSeedsItemId);
 
-                Assert.IsTrue(TapCell(_soils[0]), "다 자란 칸의 탭");
+                Assert.IsTrue(UseCell(_soils[0]), "다 자란 칸의 탭");
 
                 // 다 자란 칸은 무엇을 들었든 수확이다.
                 Assert.AreEqual(1, Bag.CountOf(CatnipItemId), "수확물이 가방에 들어오지 않았다");
@@ -239,7 +240,7 @@ namespace CatGames.CatVillage.Tests
             {
                 // 봄의 마지막 날에는 당근이 심긴다.
                 SelectItem(CarrotSeedsItemId);
-                Assert.IsTrue(TapCell(_soils[0]), "봄의 당근 심기");
+                Assert.IsTrue(UseCell(_soils[0]), "봄의 당근 심기");
                 Assert.AreEqual(CarrotCropId, PlotAt(FarmRegionId, _soils[0]).CropId, "봄의 마지막 날에 당근이 심기지 않았다");
 
                 Cycle.SetTime(PlayModeTestHelpers.FirstSummerDay, MidMorningMinute);
@@ -250,12 +251,12 @@ namespace CatGames.CatVillage.Tests
                 Assert.AreEqual(0, first.GrowthDays, "SetTime 이 작물을 키웠다");
 
                 // 여름이 된 지금은 당근이 심기지 않는다. 오늘은 ClockChanged 가 정한다.
-                Assert.IsTrue(TapCell(_soils[1]), "여름의 당근 탭");
+                Assert.IsTrue(UseCell(_soils[1]), "여름의 당근 탭");
                 Assert.IsFalse(PlotAt(FarmRegionId, _soils[1]).HasCrop, "여름에 당근이 심겼다");
                 Assert.AreEqual(1, refusedCount, "여름의 당근에 SeedOutOfSeason 이 한 번이 아니다");
 
                 SelectItem(TomatoSeedsItemId);
-                Assert.IsTrue(TapCell(_soils[1]), "여름의 토마토 심기");
+                Assert.IsTrue(UseCell(_soils[1]), "여름의 토마토 심기");
                 Assert.AreEqual(TomatoCropId, PlotAt(FarmRegionId, _soils[1]).CropId, "여름에 토마토가 심기지 않았다");
                 Assert.AreEqual(1, refusedCount, "제철 씨앗에 SeedOutOfSeason 이 나갔다");
             }
@@ -270,7 +271,7 @@ namespace CatGames.CatVillage.Tests
         {
             yield return LoadSpringSoil(true, _besideFirstSoils, NoCrop, 0);
             SelectItem(PumpkinSeedsItemId);
-            Assert.IsTrue(TapCell(_soils[0]), "철 지난 씨앗의 탭");
+            Assert.IsTrue(UseCell(_soils[0]), "철 지난 씨앗의 탭");
             Assert.IsTrue(Notice.IsVisible, "전제: 안내가 떴다");
             Assert.AreEqual(OutOfSeasonText, Notice.Text);
 
@@ -334,7 +335,7 @@ namespace CatGames.CatVillage.Tests
                     // 닿는 칸에 서서 탭한다. 그 호출 안에서 끝난다.
                     StandAt(i < half ? _besideFirstSoils : _besideLastSoils);
                     SelectItem(_cropIds[i] + SeedsSuffix);
-                    Assert.IsTrue(TapCell(_soils[i]), _cropIds[i] + " 씨앗의 탭이 받아들여지지 않았다");
+                    Assert.IsTrue(UseCell(_soils[i]), _cropIds[i] + " 씨앗의 탭이 받아들여지지 않았다");
                 }
 
                 for (int i = 0; i < _soils.Length; i++)

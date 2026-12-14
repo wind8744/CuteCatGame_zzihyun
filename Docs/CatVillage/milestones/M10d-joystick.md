@@ -505,3 +505,10 @@ S0 시뮬레이터 캡처와 M10c 캡처 위에 합성한 비교 그림 네 장 
 
 **검증**: EditMode 1818/1818, PlayMode 1679/1679 (둘 다 `CATVILLAGE_CAPTURE_DIR` 를 주어 건너뜀 0, 종료 0, 실제 저장 폴더 그대로), 빌더 두 번: 씬 셋이 fileID 만 바뀌어(번호를 지운 줄 모음이 HEAD 와 같음) 되돌림, 그 밖의 에셋 변화 없음. `Update` 경로: `ReadActionCell` 에 `WalkGrid.IsWalkable` 넷(대각선 대상이 있을 때만)과 bool 하나가 더해졌을 뿐 할당 없음 (`ActionOfferTests` 의 제안+표시 한 프레임 할당 0 통과, `Pick_ManyTimes_DoesNotAllocate` 통과).
 
+### S4b-2 기계적 치환 (implementer-light, 2026-12-14)
+
+분류표 [`M10d-test-migration.md`](M10d-test-migration.md) 4.2·4.3·4.5 의 "끝남" 이 없던 줄을 규칙대로 바꿨다. 게임 코드는 건드리지 않았다. 처리 하나하나는 분류표에 "끝남 S4b-2" 로 표시했다.
+- 바꾼 시험 파일 41, 문서 2. `TapCell`·`TapSelf` → `UseCell`·`UseOwnCell` 133 곳, W("S5 에서 지움") 48, P 9, F 10, N 11, `RequestMoveTo`·`RequestTapAt` 12 줄 (`WalkToCell`/`UseCell`/`AssertInputLocked`), C: 월드 칸 손가락 `FaceCell`+`TouchActionButton` 6 (Decor, Kitchen, Quest, Resident, Work, Ranch, Pet 각 하나).
+- **남긴 것**: `DecorPlaceTests.TapHeadingCell_WhileWalking_…` 는 탭 길 그대로다 (스틱 걷기에는 경유지 선분이 없고 멈춘 자리가 가운데가 아니라 "떠난 칸의 가운데 0.01" 을 같은 세기로 옮길 수 없다). `ResidentInputTests.Click_WhileDialogueOpen_ClosesItWithoutMovingCat` 는 창을 닫는 UI 클릭으로 보고 그대로 둔다. S5 가 정한다.
+- 단언을 바꾼 곳: `Sleep_InBed_WakesWhereItStood` (깨어나는 자리가 아닌 침대 옆 칸을 골라 `StandFacing`+`Act`), `Shop_Tapped_WalksNextToStallAndOpens` (`StandFacing` 으로 SS 에 먼저 섬), `Choose_Relaunch_…` (`FaceFirstSpot`+`Act`, 저장한 칸 기준), `WorldMovementTests.WalkingOntoPortal_…` (스틱 걷기라 다음 칸 도착을 칸으로 단언, 정확한 좌표 0.01 은 못 쓴다), 두 시험은 `LoadGame()` 로 바꿔 `WalkToCell` 을 쓴다.
+

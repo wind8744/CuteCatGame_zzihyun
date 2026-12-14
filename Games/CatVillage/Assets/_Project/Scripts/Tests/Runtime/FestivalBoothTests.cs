@@ -67,7 +67,7 @@ namespace CatGames.CatVillage.Tests
             Time.timeScale = FastTimeScale;
             ClearNotice();
 
-            Assert.IsTrue(TapCell(BoothCell), "부스 옆까지 가는 길을 찾지 못했다");
+            Assert.IsTrue(UseCell(BoothCell), "부스 옆까지 가는 길을 찾지 못했다");
             yield return PlayModeTestHelpers.WaitUntil(
                 () => Notice.IsVisible && Notice.Text == NextSpringText, "부스를 탭해 다음 축제의 안내가 뜸");
 
@@ -156,7 +156,7 @@ namespace CatGames.CatVillage.Tests
             Time.timeScale = FastTimeScale;
             ClearNotice();
 
-            Assert.IsTrue(TapCell(BoothCell), "부스의 탭이 받아들여지지 않았다");
+            Assert.IsTrue(UseCell(BoothCell), "부스의 탭이 받아들여지지 않았다");
             yield return PlayModeTestHelpers.WaitUntil(() => FestivalWindow.IsOpen, "열린 축제의 부스를 탭해 창이 뜸");
 
             Assert.IsFalse(Player.enabled, "축제 창이 떴는데 입력이 잠기지 않았다");
@@ -291,7 +291,7 @@ namespace CatGames.CatVillage.Tests
             // 흐른다면 게임 2시간이 지난다.
             Cycle.Advance(LongAdvanceSeconds);
             AssertClock(PlayModeTestHelpers.SpringFairDay, PlayModeTestHelpers.FairOpenMinute);
-            Assert.IsFalse(TapCell(_diagonalCell), "입력이 잠겨 있는데 탭이 받아들여졌다");
+            Assert.IsFalse(UseCell(_diagonalCell), "입력이 잠겨 있는데 탭이 받아들여졌다");
 
             yield return CloseFestival();
 
@@ -337,6 +337,7 @@ namespace CatGames.CatVillage.Tests
             yield return CloseFestival();
         }
 
+        // S5 에서 지움: 대각선에서도 바로 열린다. 대신하는 시험: ActionOfferTests 이웃 물러서기 (M10d 분류표 B).
         // [흐름]
         [UnityTest]
         public IEnumerator Tap_StandingDiagonal_StepsToFrontAndOpensWindow()

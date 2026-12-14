@@ -500,11 +500,8 @@ namespace CatGames.CatVillage.Tests
 
             Region farmRegion = World.CurrentRegion;
             Assert.IsTrue(farmRegion.TryGetPortalAt(portalCell, out _), "전제: Farm 의 (0, 5) 에 포털이 있다");
-            Assert.IsTrue(Player.RequestMoveTo(farmRegion.CellToWorld(portalCell)), "포털까지 가는 길을 찾지 못했다");
-
-            // 걷기의 시작이나 끝이 아니라 결과(지역이 바뀌고 전환이 끝남)로 기다린다.
-            yield return PlayModeTestHelpers.WaitUntil(
-                () => World.CurrentRegion.Id == VillageRegionId && !World.IsTransitioning, "Village 로 넘어가 전환이 끝남");
+            yield return WalkToCell(portalCell);
+            Assert.AreEqual(VillageRegionId, World.CurrentRegion.Id, "Village 로 넘어가지 않았다");
 
             // 화면이 가려진 동안의 저장에 밭이 함께 실린다.
             StringAssert.Contains(SoilCellSavedText, ReadSavedSection(FarmSectionId));

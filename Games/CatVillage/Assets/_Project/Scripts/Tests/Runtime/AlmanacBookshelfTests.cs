@@ -43,7 +43,7 @@ namespace CatGames.CatVillage.Tests
             yield return LoadHome(false, _homeFloor, null);
             Time.timeScale = FastTimeScale;
 
-            Assert.IsTrue(TapCell(_bookshelf), "책장 옆까지 가는 길을 찾지 못했다");
+            Assert.IsTrue(UseCell(_bookshelf), "책장 옆까지 가는 길을 찾지 못했다");
             Assert.IsTrue(AlmanacWindow.IsOpen, "탭한 프레임에 창이 뜨지 않았다 (M10c S2)");
             yield return PlayModeTestHelpers.WaitUntil(() => AlmanacWindow.IsOpen, "책장 옆까지 걸어가 도감 창이 뜸");
 
@@ -96,7 +96,7 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(PlayModeTestHelpers.HomeLargeWidth, World.CurrentRegion.WalkGrid.Width, "전제: 넓힌 집이다");
             Time.timeScale = FastTimeScale;
 
-            Assert.IsTrue(TapCell(_bookshelf), "넓힌 집의 책장 옆까지 가는 길을 찾지 못했다");
+            Assert.IsTrue(UseCell(_bookshelf), "넓힌 집의 책장 옆까지 가는 길을 찾지 못했다");
             yield return PlayModeTestHelpers.WaitUntil(() => AlmanacWindow.IsOpen, "넓힌 집의 책장 옆까지 걸어가 도감 창이 뜸");
 
             // M10c S2: 창은 탭한 프레임에 뜨고 고양이는 창 뒤에서 걸어온다. 선 뒤에 칸을 본다.
@@ -121,7 +121,7 @@ namespace CatGames.CatVillage.Tests
             // 흐른다면 게임 2시간이 지난다.
             Cycle.Advance(LongAdvanceSeconds);
             AssertClock(SeededDay, SeededMinute);
-            Assert.IsFalse(TapCell(_otherFloor), "입력이 잠겨 있는데 탭이 받아들여졌다");
+            Assert.IsFalse(UseCell(_otherFloor), "입력이 잠겨 있는데 탭이 받아들여졌다");
 
             yield return CloseAlmanac();
 

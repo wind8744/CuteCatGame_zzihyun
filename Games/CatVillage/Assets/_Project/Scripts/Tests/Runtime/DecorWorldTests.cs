@@ -64,7 +64,7 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(_newRoom, PlayerCell, "전제: 고양이가 새 방에 있다");
 
             // 화덕은 처음 집과 같은 칸에 있고 같은 칸에서 열린다.
-            Assert.IsTrue(TapCell(_stove), "화덕의 탭이 거절됐다");
+            Assert.IsTrue(UseCell(_stove), "화덕의 탭이 거절됐다");
             yield return PlayModeTestHelpers.WaitUntil(() => Kitchen.IsOpen, "새 방에서 화덕 옆까지 걸어가 요리 창이 뜸");
             // M10c S2: 창은 탭한 프레임에 뜨고 고양이는 창 뒤에서 걸어온다. 선 뒤에 칸을 본다.
             yield return PlayModeTestHelpers.WaitUntil(() => !Mover.IsMoving, "창 뒤에서 대상 옆에 도착함");
@@ -72,7 +72,7 @@ namespace CatGames.CatVillage.Tests
             yield return CloseKitchen();
 
             // 침대도 그렇다.
-            Assert.IsTrue(TapCell(_bed), "침대의 탭이 거절됐다");
+            Assert.IsTrue(UseCell(_bed), "침대의 탭이 거절됐다");
             yield return PlayModeTestHelpers.WaitUntil(() => SleepConfirm.IsOpen, "침대 옆까지 걸어가 확인 창이 뜸");
             Assert.AreEqual(PlayModeTestHelpers.HomeRegionId, World.CurrentRegion.Id);
         }
@@ -120,16 +120,13 @@ namespace CatGames.CatVillage.Tests
             AssertLargeHome();
 
             // 문으로 걸어 나간다.
-            Assert.IsTrue(TapCell(_door), "문의 탭이 거절됐다");
-            yield return PlayModeTestHelpers.WaitUntil(
-                () => World.CurrentRegion.Id == FarmRegionId && !World.IsTransitioning, "문으로 걸어 나가 Farm 에 섬");
+            yield return WalkToCell(_door);
+            Assert.AreEqual(FarmRegionId, World.CurrentRegion.Id, "문으로 걸어 나가 Farm 에 서지 않았다");
 
             // 집의 문으로 걸어 들어온다.
             RegionPortal homeDoor = FindPortalTo(PlayModeTestHelpers.HomeRegionId);
-            Assert.IsTrue(Player.RequestMoveTo(homeDoor.transform.position), "집 문까지 가는 길을 찾지 못했다");
-            yield return PlayModeTestHelpers.WaitUntil(
-                () => World.CurrentRegion.Id == PlayModeTestHelpers.HomeRegionId && !World.IsTransitioning,
-                "집으로 걸어 들어와 전환이 끝남");
+            yield return WalkToCell(World.CurrentRegion.WorldToCell(homeDoor.transform.position));
+            Assert.AreEqual(PlayModeTestHelpers.HomeRegionId, World.CurrentRegion.Id, "집으로 걸어 들어오지 않았다");
 
             AssertLargeHome();
             Assert.AreEqual(_entry, PlayerCell, "문 앞에 서야 한다");
@@ -153,16 +150,13 @@ namespace CatGames.CatVillage.Tests
             Region before = World.CurrentRegion;
 
             // 문으로 걸어 나간다.
-            Assert.IsTrue(TapCell(_door), "문의 탭이 거절됐다");
-            yield return PlayModeTestHelpers.WaitUntil(
-                () => World.CurrentRegion.Id == FarmRegionId && !World.IsTransitioning, "문으로 걸어 나가 Farm 에 섬");
+            yield return WalkToCell(_door);
+            Assert.AreEqual(FarmRegionId, World.CurrentRegion.Id, "문으로 걸어 나가 Farm 에 서지 않았다");
 
             // 집의 문으로 걸어 들어온다. 이 길에서는 집에 들어온 알림이 전환 중에 온다 (WarpTo 와 다르다).
             RegionPortal homeDoor = FindPortalTo(PlayModeTestHelpers.HomeRegionId);
-            Assert.IsTrue(Player.RequestMoveTo(homeDoor.transform.position), "집 문까지 가는 길을 찾지 못했다");
-            yield return PlayModeTestHelpers.WaitUntil(
-                () => World.CurrentRegion.Id == PlayModeTestHelpers.HomeRegionId && !World.IsTransitioning,
-                "집으로 걸어 들어와 전환이 끝남");
+            yield return WalkToCell(World.CurrentRegion.WorldToCell(homeDoor.transform.position));
+            Assert.AreEqual(PlayModeTestHelpers.HomeRegionId, World.CurrentRegion.Id, "집으로 걸어 들어오지 않았다");
 
             // 새로 뜬 집에 조각이 다시 그려지고 칸이 다시 막힌다.
             Assert.AreNotSame(before, World.CurrentRegion, "전제: 집이 새로 떴다");

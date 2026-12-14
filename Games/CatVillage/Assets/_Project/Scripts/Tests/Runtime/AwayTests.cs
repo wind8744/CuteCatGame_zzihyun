@@ -522,8 +522,7 @@ namespace CatGames.CatVillage.Tests
             RememberNow();
             RegionPortal portal = World.CurrentRegion.GetComponentInChildren<RegionPortal>();
             Assert.IsNotNull(portal, "시작 지역에 포털이 없다");
-            Assert.IsTrue(Player.RequestMoveTo(portal.transform.position), "포털까지 가는 길을 찾지 못했다");
-            yield return PlayModeTestHelpers.WaitUntil(() => World.IsTransitioning, "지역 전환 시작");
+            yield return WalkToCell(World.CurrentRegion.WorldToCell(portal.transform.position), false);
 
             // 전환 중임을 확인한 그 프레임에 틈을 만든다.
             Assert.IsTrue(World.IsTransitioning, "전제: 아직 지역 전환 중이다");

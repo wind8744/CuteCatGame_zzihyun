@@ -98,17 +98,13 @@ namespace CatGames.CatVillage.Tests
             AssertEmptyHomeSeats();
 
             // 문으로 걸어 나간다. RegionEntered 는 전환 도중에 온다.
-            Assert.IsTrue(TapCell(_door), "문의 탭이 거절됐다");
-            yield return PlayModeTestHelpers.WaitUntil(
-                () => World.CurrentRegion.Id == PlayModeTestHelpers.FarmRegionId && !World.IsTransitioning,
-                "문으로 걸어 나가 Farm 에 섬");
+            yield return WalkToCell(_door);
+            Assert.AreEqual(PlayModeTestHelpers.FarmRegionId, World.CurrentRegion.Id, "문으로 걸어 나가 Farm 에 서지 않았다");
             AssertAllHidden("Farm");
 
             // 집의 문으로 걸어 들어온다.
-            Assert.IsTrue(TapCell(_farmDoor), "집 문의 탭이 거절됐다");
-            yield return PlayModeTestHelpers.WaitUntil(
-                () => World.CurrentRegion.Id == PlayModeTestHelpers.HomeRegionId && !World.IsTransitioning,
-                "집으로 걸어 들어와 전환이 끝남");
+            yield return WalkToCell(_farmDoor);
+            Assert.AreEqual(PlayModeTestHelpers.HomeRegionId, World.CurrentRegion.Id, "집으로 걸어 들어오지 않았다");
             AssertEmptyHomeSeats();
         }
 
@@ -239,7 +235,7 @@ namespace CatGames.CatVillage.Tests
 
             // 깔개 하나를 거둔다 (고른 것이 없으면 조각의 칸의 탭은 거두기다).
             Assert.IsNull(Bag.SelectedItem, "전제: 고른 것이 없다");
-            Assert.IsTrue(TapCell(_firstSpot), "깔개의 칸의 탭이 거절됐다");
+            Assert.IsTrue(UseCell(_firstSpot), "깔개의 칸의 탭이 거절됐다");
             AssertNoPiece(_firstSpot);
 
             Pets.Advance(0f);

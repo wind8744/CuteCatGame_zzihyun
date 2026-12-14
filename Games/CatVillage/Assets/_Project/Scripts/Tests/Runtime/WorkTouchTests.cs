@@ -80,14 +80,14 @@ namespace CatGames.CatVillage.Tests
             Region region = World.CurrentRegion;
             Assert.IsFalse(WorkWindow.IsOpen, "전제: 일꾼 창이 닫혀 있다");
 
-            // 그 칸의 화면 좌표에 탭을 받는 UI 가 있으면 손가락이 월드에 닿지 않아 창이 뜨지 않는다 (게시판은 시계 판의 아래다).
-            yield return PlayModeTestHelpers.TouchAt(_touchscreen, PlayModeTestHelpers.ScreenPointOfCell(region, _board));
-            yield return PlayModeTestHelpers.WaitUntil(() => WorkWindow.IsOpen, "게시판의 칸을 터치해 걸어가 일꾼 창이 뜸");
+            // M10d S4b (C): 게시판 앞에 서서 게시판을 보고, 화면의 동작 버튼을 손가락으로 누른다 (시스템마다 하나, 끝에서 끝까지).
+            Assert.IsTrue(FaceCell(_board), "게시판이 동작 버튼의 대상이 되는 자리가 없다");
+            Assert.AreEqual(_boardFront, PlayerCell, "게시판 바로 아래의 칸에 서야 한다");
+            yield return TouchActionButton();
+            yield return PlayModeTestHelpers.WaitUntil(() => WorkWindow.IsOpen, "화면의 동작 버튼을 손가락으로 눌러 일꾼 창이 뜸");
 
             Assert.IsTrue(Cycle.IsBusy, "일꾼 창이 떴는데 흐름이 잠기지 않았다");
-            // M10c S2: 창은 탭한 프레임에 뜨고 고양이는 창 뒤에서 걸어온다. 선 뒤에 칸을 본다.
-            yield return PlayModeTestHelpers.WaitUntil(() => !Mover.IsMoving, "창 뒤에서 대상 옆에 도착함");
-            Assert.AreEqual(_boardFront, PlayerCell, "게시판 바로 아래의 칸에 서야 한다");
+            Assert.AreEqual(_boardFront, PlayerCell, "동작 버튼인데 고양이가 자리를 옮겼다");
 
             // 테스트가 연 창은 버튼으로 닫고 끝낸다.
             yield return CloseWorkBoard();

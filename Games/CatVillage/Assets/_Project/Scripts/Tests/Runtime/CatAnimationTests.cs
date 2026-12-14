@@ -77,11 +77,11 @@ namespace CatGames.CatVillage.Tests
             yield return LoadGame();
             Assert.AreEqual(_start, PlayerCell, "전제: 새 게임은 Start 에서 시작한다");
 
-            Assert.IsTrue(Player.RequestMoveTo(World.CurrentRegion.CellToWorld(_aboveStart)), "갈 길이 없다");
-            yield return PlayModeTestHelpers.WaitUntil(() => PlayerCat.State == CatAnimState.Walk, "걷는 동안 Walk");
+            yield return WalkToCell(_aboveStart, until: () => PlayerCat.State == CatAnimState.Walk);
+            Assert.AreEqual(CatAnimState.Walk, PlayerCat.State, "걷는 동안 Walk");
             Assert.AreSame(FurPoses(CheeseTabby).GetSprite(CatPose.Walk), PlayerCat.Renderer.sprite);
 
-            yield return PlayModeTestHelpers.WaitUntil(() => !Mover.IsMoving, "도착");
+            yield return WalkToCell(_aboveStart);
             yield return null;
             Assert.AreEqual(CatAnimState.Idle, PlayerCat.State, "도착하면 Idle");
             Assert.AreEqual(0f, PlayerCat.Renderer.transform.localPosition.x, "걷기·가만히의 트윈은 그림을 옆으로 옮기지 않는다");

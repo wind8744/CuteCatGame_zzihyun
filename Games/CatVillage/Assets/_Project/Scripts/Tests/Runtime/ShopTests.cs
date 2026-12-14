@@ -453,8 +453,7 @@ namespace CatGames.CatVillage.Tests
             Time.timeScale = FastTimeScale;
             RegionPortal portal = World.CurrentRegion.GetComponentInChildren<RegionPortal>();
             Assert.IsTrue(portal != null, "시작 지역에 포털이 없다");
-            Assert.IsTrue(Player.RequestMoveTo(portal.transform.position), "포털까지 가는 길을 찾지 못했다");
-            yield return PlayModeTestHelpers.WaitUntil(() => World.IsTransitioning, "지역 전환 시작");
+            yield return WalkToCell(World.CurrentRegion.WorldToCell(portal.transform.position), false);
 
             // 전환 중임을 확인한 그 프레임에 요청을 낸다.
             Assert.IsTrue(World.IsTransitioning, "전제: 아직 지역 전환 중이다");
@@ -523,11 +522,11 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(_stall, region.WorldToCell(stall.transform.position), "가게 좌판의 칸");
             Assert.IsFalse(region.WalkGrid.IsWalkable(_stall), "가게 좌판의 칸은 걸을 수 없어야 한다");
 
-            Assert.IsTrue(Player.RequestMoveTo(stall.transform.position), "좌판 옆까지 가는 길을 찾지 못했다");
             Assert.IsFalse(Shop.IsOpen, "좌판에 닿기 전에 가게 창이 떴다");
 
-            // 걷기의 시작이나 끝이 아니라 결과(창이 뜸)로 기다린다.
-            yield return PlayModeTestHelpers.WaitUntil(() => Shop.IsOpen, "좌판 옆까지 걸어가 가게 창이 뜸");
+            StandFacing(_besideStall, _stall - _besideStall);
+            Assert.IsTrue(UseCell(_stall), "좌판을 본 동작이 거절됐다");
+            yield return PlayModeTestHelpers.WaitUntil(() => Shop.IsOpen, "좌판 옆에서 가게 창이 뜸");
 
             // 막힌 칸의 대상은 그 칸에서 가장 가깝고 고양이에게 더 가까운 걸을 수 있는 칸(SS)에서 실행된다.
             Assert.AreEqual(_besideStall, PlayerCell, "좌판 오른쪽 옆의 칸(SS)에 서야 한다");
