@@ -117,7 +117,7 @@ namespace CatGames.CatMakja.Sim.Ai
             for (int i = 1; i < world.CatCount; i++)
             {
                 CatSnapshot b = world.Observe(i, delay);
-                if (b.State == CatState.Air || b.State == CatState.Roll || b.State == CatState.GetUp || b.State == CatState.Carried) continue;
+                if (b.State == CatState.Air || b.State == CatState.Roll || b.State == CatState.GetUp || b.State == CatState.Carried || b.State == CatState.Fall) continue;
                 if (b.Y <= me.Y - Ai.ThreatBehindSlack) continue;
                 float d = Distance(b.X - me.X, b.Y - me.Y);
                 if (d < td)

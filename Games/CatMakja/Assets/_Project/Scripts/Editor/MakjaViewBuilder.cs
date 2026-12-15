@@ -12,7 +12,7 @@ using Object = UnityEngine.Object;
 namespace CatGames.CatMakja.Editor
 {
     /// <summary>
-    /// 경기를 그리는 에셋: 고양이의 그림(`SO_CatLook_*`), 함께 쓰는 그림(`SO_MatchArt_Main`), 맵(`SO_Map_Alley`), 고양이 프리팹(`P_MatchCat`).
+    /// 경기를 그리는 에셋: 고양이의 그림(`SO_CatLook_*`), 함께 쓰는 그림(`SO_MatchArt_Main`), 맵(`SO_Map_*`)과 장치(`SO_HazardFx_Main`), 고양이 프리팹(`P_MatchCat`).
     /// 그림과 수치를 들여온 뒤에 부른다 (MakjaWorldBuilder).
     /// </summary>
     public static class MakjaViewBuilder
@@ -54,6 +54,10 @@ namespace CatGames.CatMakja.Editor
             BuildMatchMotion();
             BuildMatchArt();
             AlleyMapBuilder.Build();
+            RooftopMapBuilder.Build();
+            MarketMapBuilder.Build();
+            LivingMapBuilder.Build();
+            BuildHazardFx();
             BuildCatPrefab();
             BuildStickerPrefab();
             AssetDatabase.SaveAssets();
@@ -194,6 +198,26 @@ namespace CatGames.CatMakja.Editor
             SceneKit.SetObject(art, "_frontGuard", LoadSprite(FxGroup, "SPR_FrontGuard_Arc"));
             SceneKit.SetObject(art, "_warning", LoadSprite(FxGroup, "SPR_Warning_Idle"));
             art.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        // 장치의 그림만 잇는다. 느낌의 수치는 사람이 고친 값을 지킨다.
+        private static void BuildHazardFx()
+        {
+            const string Rooftop = "Rooftop";
+            const string Market = "Market";
+            const string Living = "Living";
+            var fx = new SerializedObject(MakjaDataBuilder.LoadOrCreate<HazardFxAsset>(MakjaPaths.HazardFx));
+            SceneKit.SetObject(fx, "_acUnit", LoadSprite(Rooftop, "SPR_Rooftop_AcUnit"));
+            SceneKit.SetObject(fx, "_acFan", LoadSprite(Rooftop, "SPR_Rooftop_AcFan"));
+            SceneKit.SetObject(fx, "_wind", LoadSprite(Rooftop, "SPR_Rooftop_Wind"));
+            SceneKit.SetObject(fx, "_laundryPole", LoadSprite(Rooftop, "SPR_Rooftop_LaundryPole"));
+            SceneKit.SetObjects(fx, "_laundry", LoadSprites(Rooftop, "SPR_Rooftop_Laundry_Still", "SPR_Rooftop_Laundry_Flutter", "SPR_Rooftop_Laundry_Flap"));
+            SceneKit.SetObject(fx, "_boot", LoadSprite(Market, "SPR_Boot_Stand"));
+            SceneKit.SetObject(fx, "_bootShadow", LoadSprite(Market, "SPR_Boot_Shadow"));
+            SceneKit.SetObject(fx, "_bell", LoadSprite(Market, "SPR_Market_Bell"));
+            SceneKit.SetObject(fx, "_patrol", LoadSprite(Living, "SPR_Vacuum_Patrol"));
+            SceneKit.SetObject(fx, "_dock", LoadSprite(Living, "SPR_Vacuum_Dock"));
+            fx.ApplyModifiedPropertiesWithoutUndo();
         }
 
         private static void BuildCatPrefab()

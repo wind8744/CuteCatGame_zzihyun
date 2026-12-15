@@ -1,7 +1,5 @@
-using UnityEditor;
 using UnityEngine;
-using CatGames.CatMakja.Data;
-using Object = UnityEngine.Object;
+using CatGames.CatMakja.Sim;
 
 namespace CatGames.CatMakja.Editor
 {
@@ -11,7 +9,6 @@ namespace CatGames.CatMakja.Editor
     /// </summary>
     internal static class AlleyMapBuilder
     {
-        private const string Group = "Alley";
         private const float WallLeft = -3.7f;
         private const float WallRight = 3.7f;
 
@@ -26,34 +23,14 @@ namespace CatGames.CatMakja.Editor
 
         public static void Build()
         {
-            var map = new SerializedObject(MakjaDataBuilder.LoadOrCreate<MapAsset>(MakjaPaths.MapAlley));
-            SerializedProperty ground = SceneKit.Find(map, "_ground");
-            (string Sprite, float FromY)[] bands =
-            {
-                ("SPR_AlleyGround_A", 0f), ("SPR_AlleyGround_B", 24.5f), ("SPR_AlleyGround_A", 35f),
-                ("SPR_AlleyGround_B", 49f), ("SPR_AlleyGround_A", 63f),
-            };
-            ground.arraySize = bands.Length;
-            for (int i = 0; i < bands.Length; i++)
-            {
-                SerializedProperty band = ground.GetArrayElementAtIndex(i);
-                band.FindPropertyRelative("_sprite").objectReferenceValue = Load(bands[i].Sprite);
-                band.FindPropertyRelative("_fromY").floatValue = bands[i].FromY;
-            }
-
-            SceneKit.SetObject(map, "_groundSeam", Load("SPR_AlleyGround_Seam"));
-            SceneKit.SetObjects(map, "_sides", new Object[] { Load("SPR_AlleySide_A"), Load("SPR_AlleySide_B"), Load("SPR_AlleySide_C") });
-            SceneKit.Find(map, "_outsideColor").colorValue = Outside;
-            SceneKit.SetObject(map, "_wall", Load("SPR_AlleyChoke_Wall"));
-            SceneKit.SetObjects(map, "_boxStages", new Object[] { Load("SPR_AlleyBoxPile_1"), Load("SPR_AlleyBoxPile_2"), Load("SPR_AlleyBoxPile_3") });
-            SceneKit.SetObject(map, "_startLine", Load("SPR_Alley_StartLine"));
-            SceneKit.SetObject(map, "_finishLine", Load("SPR_Alley_FinishLine"));
-            WritePlacements(map);
-            map.ApplyModifiedPropertiesWithoutUndo();
-        }
-
-        private static void WritePlacements(SerializedObject map)
-        {
+            var map = new MapWriter(MapKind.Alley, "Alley", Outside);
+            map.Ground(
+                "SPR_AlleyGround_Seam", ("SPR_AlleyGround_A", 0f), ("SPR_AlleyGround_B", 24.5f), ("SPR_AlleyGround_A", 35f),
+                ("SPR_AlleyGround_B", 49f), ("SPR_AlleyGround_A", 63f));
+            map.Sprites("_sides", "SPR_AlleySide_A", "SPR_AlleySide_B", "SPR_AlleySide_C");
+            map.Sprites("_walls", "SPR_AlleyChoke_Wall");
+            map.Sprite("_endWall", "SPR_AlleyChoke_Wall");
+            map.Sprites("_boxStages", "SPR_AlleyBoxPile_1", "SPR_AlleyBoxPile_2", "SPR_AlleyBoxPile_3");
             (string Sprite, float X, float Y)[] decals =
             {
                 ("Puddle", -1.7f, -3.6f), ("CrackA", 1.9f, -4.6f),
@@ -88,38 +65,10 @@ namespace CatGames.CatMakja.Editor
                 ("Poster_B", 0.9f, BackWallY), ("Poster_A", -0.5f, BackWallY), ("Poster_A", 1.82f, 23.6f), ("Poster_A", -0.6f, 74f), ("Poster_B", 0.6f, 74f),
             };
 
-            SerializedProperty array = SceneKit.Find(map, "_placements");
-            array.ClearArray();
-            map.ApplyModifiedPropertiesWithoutUndo();
-            array.arraySize = decals.Length + standing.Length + posters.Length;
-            int next = 0;
-            foreach ((string sprite, float x, float y) in decals)
-            {
-                Write(array.GetArrayElementAtIndex(next++), "SPR_AlleyDecal_" + sprite, x, y, PlacementLayer.Ground, 0f);
-            }
-
-            foreach ((string sprite, float x, float y) in standing)
-            {
-                Write(array.GetArrayElementAtIndex(next++), "SPR_Alley_" + sprite, x, y, PlacementLayer.Standing, 0f);
-            }
-
-            foreach ((string sprite, float x, float wallY) in posters)
-            {
-                Write(array.GetArrayElementAtIndex(next++), "SPR_Alley_" + sprite, x, wallY + PosterHeight, PlacementLayer.OnWall, wallY);
-            }
-        }
-
-        private static void Write(SerializedProperty item, string sprite, float x, float y, PlacementLayer layer, float wallY)
-        {
-            item.FindPropertyRelative("_sprite").objectReferenceValue = Load(sprite);
-            item.FindPropertyRelative("_position").vector2Value = new Vector2(x, y);
-            item.FindPropertyRelative("_layer").intValue = (int)layer;
-            item.FindPropertyRelative("_wallY").floatValue = wallY;
-        }
-
-        private static Sprite Load(string name)
-        {
-            return MakjaViewBuilder.LoadSprite(Group, name);
+            foreach ((string sprite, float x, float y) in decals) map.Floor("SPR_AlleyDecal_" + sprite, x, y);
+            foreach ((string sprite, float x, float y) in standing) map.Stand("SPR_Alley_" + sprite, x, y);
+            foreach ((string sprite, float x, float wallY) in posters) map.Hang("SPR_Alley_" + sprite, x, wallY + PosterHeight, wallY);
+            map.Save();
         }
     }
 }

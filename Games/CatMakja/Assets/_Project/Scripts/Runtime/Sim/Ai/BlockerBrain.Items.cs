@@ -20,9 +20,12 @@ namespace CatGames.CatMakja.Sim.Ai
 
         protected override void SteerVacuum(World world, CatBody me)
         {
+            // 깃발 고양이를 향해 내려가며 밀고, 밀었거나 지나쳤으면 자리를 비우지 않게 바로 내린다
             CatSnapshot seen = world.Observe(World.RunnerIndex, Profile.DelayTicks);
-            if (seen.Y < me.Y + world.Items.VacuumRadius) SteerTo(world, me, seen.X, seen.Y, -1);
-            else Move(me.FaceX, me.FaceY);
+            bool down = seen.State == CatState.Air || seen.State == CatState.Roll || seen.State == CatState.GetUp || seen.State == CatState.Fall;
+            if (down || world.ArmorActive || seen.Y > me.Y - world.Tuning.CatRadius) PressItem();
+            float ahead = Profile.Persona.React * Profile.Persona.Predict;
+            SteerTo(world, me, seen.X + seen.Vx * ahead, seen.Y, -1);
         }
 
         protected override bool WantItem(World world, CatBody me)
@@ -45,7 +48,8 @@ namespace CatGames.CatMakja.Sim.Ai
                 case ItemKind.Cucumber:
                     return _planning && AtPlan(me);
                 case ItemKind.Vacuum:
-                    if (!coming || d < Ai.VacuumChargeMin || d > Ai.VacuumChargeMax) return false;
+                    // 올라타는 데 시간이 걸린다: 다가오기 전에, 깃발 고양이가 다른 틈으로 샐 수 없을 때 탄다
+                    if (!coming || d < Ai.VacuumChargeMin || d > Ai.VacuumChargeMax || !AtNarrowPost(world, me)) return false;
                     if (!world.IsLaneClear(me.X, me.Y, seen.X, seen.Y, world.Tuning.CatRadius, false)) return false;
                     Move(dx, dy);
                     return true;

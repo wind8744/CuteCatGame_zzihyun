@@ -59,6 +59,8 @@ namespace CatGames.CatMakja.Match
                 case SimEventType.CucumberScare when e.Target == me:
                 case SimEventType.VacuumBump when e.Actor == me || e.Target == me:
                 case SimEventType.VacuumCrash when e.Actor == me:
+                case SimEventType.HazardBump when e.Target == me:
+                case SimEventType.Fall when e.Actor == me:
                     Play(HapticKind.Medium);
                     break;
             }

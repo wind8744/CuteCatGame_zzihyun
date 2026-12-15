@@ -290,6 +290,122 @@ namespace CatGames.CatMakja.Tests.PlayMode
             Object.Destroy(_texture);
         }
 
+        /// <summary>맵 셋(과 뒷골목)의 출발, 길목, 장치의 예고, 장치에 당함, 골, 막는 턴. 장치의 순간은 고양이를 그 자리에 세워 만든다.</summary>
+        [UnityTest]
+        public IEnumerator Capture_Game_MapMoments()
+        {
+            _dir = Environment.GetEnvironmentVariable(DirVariable);
+            if (string.IsNullOrEmpty(_dir)) Assert.Ignore(DirVariable + " 이 없다");
+            Directory.CreateDirectory(_dir);
+            yield return BootToTitle();
+            yield return TouchStart();
+            _match = Object.FindAnyObjectByType<MatchRunner>();
+            _match.enabled = false;
+            _camera = Camera.main;
+            UseCameraCanvases();
+            SetScreen(PhoneWidth, PhoneHeight);
+            foreach (string course in new[] { "AlleyB", "RooftopA", "RooftopB", "MarketA", "MarketB", "LivingA", "LivingB" })
+            {
+                while (Director.Stage != MatchStage.Lineup) _match.Advance(Frame, default);
+                ChooseCourse(course);
+                Director.SimEventRaised += OnItemEvent;
+                for (int i = 0; i < GoFrames; i++) _match.Advance(Frame, default);
+                yield return Shoot("map_" + course + "_0card", 1, default);
+                yield return ShootPlayed(course);
+                if (course == "RooftopA")
+                {
+                    yield return StageHazard(course, SimEventType.WindWarn, SimEventType.WindBlow, 0f, 29f, 45);
+                    StandAt(0f, 20.5f);
+                    PlaceCat(World.RunnerIndex, 2.7f, 20.5f);
+                    CatBody me = Director.World.Runner;
+                    me.State = CatState.Air;
+                    me.StateTicks = 60;
+                    me.Vx = 8f;
+                    yield return ShootAfter("map_" + course + "_5fall", SimEventType.Fall, 7, default);
+                    yield return ShootAfter("map_" + course + "_6return", SimEventType.FallReturn, 12, default);
+                }
+
+                if (course == "MarketA") yield return StageHazard(course, SimEventType.BootWarn, SimEventType.HazardBump, 0.4f, 46.3f, 5);
+                if (course == "LivingA") yield return StageHazard(course, SimEventType.PatrolTurn, SimEventType.HazardBump, 1.35f, 43f, 5);
+                Director.SimEventRaised -= OnItemEvent;
+
+                // 다음 코스는 대진 카드에서 고른다
+                Director.Begin(SequenceSeed, true);
+                Services.Get<EventBus>().Publish(new MatchBegan());
+                yield return null;
+            }
+
+            _camera.targetTexture = null;
+            _texture.Release();
+            Object.Destroy(_texture);
+        }
+
+        // 손으로 하듯 한 경기를 돌리며 남긴다
+        private IEnumerator ShootPlayed(string course)
+        {
+            Director.Begin(SequenceSeed, true, false);
+            Services.Get<EventBus>().Publish(new MatchBegan());
+            var left = new HashSet<string> { "1start", "2choke", "7goal", "8block", "9block" };
+            for (int frame = 0; frame < MaxFrames && Director.Stage != MatchStage.Result; frame++)
+            {
+                _match.Advance(Frame, ScriptedPlayer.Think(Director));
+                World world = Director.World;
+                bool isRunning = Director.Stage == MatchStage.Run && world.Runner.State == CatState.Free;
+                float y = world.Runner.Y;
+                string moment = null;
+                if (Director.PlayerRuns && Director.Stage == MatchStage.Run && world.ClockSeconds > 0.25f) moment = "1start";
+                if (Director.PlayerRuns && isRunning && y > 33.2f && y < 35.4f) moment = "2choke";
+                if (Director.PlayerRuns && isRunning && y > 69.3f) moment = "7goal";
+                if (!Director.PlayerRuns && isRunning && y > 21.5f && y < 24f) moment = "8block";
+                if (!Director.PlayerRuns && isRunning && y > 45.5f && y < 48f) moment = "9block";
+                if (moment == null || !left.Remove(moment)) continue;
+                Save("map_" + course + "_" + moment);
+                if (moment != "2choke") continue;
+                foreach (Vector2Int size in new[] { new Vector2Int(750, 1334), new Vector2Int(2048, 2732) })
+                {
+                    SetScreen(size.x, size.y);
+                    SnapCamera();
+                    Save("map_" + course + "_screen_" + size.x);
+                }
+
+                SetScreen(PhoneWidth, PhoneHeight);
+                SnapCamera();
+            }
+
+            yield return null;
+        }
+
+        private IEnumerator StageHazard(string course, SimEventType warning, SimEventType hit, float x, float y, int after)
+        {
+            const int Warned = 40;
+            foreach (float below in new[] { 5f, 0f })
+            {
+                // 예고가 올 때까지는 길에서 비켜서 있는다
+                StandAt(-2.8f, y - below);
+                Wait("map_" + course, warning);
+                PlaceCat(Director.PlayerCat, x, y - below);
+                _match.Advance(Frame, default);
+                SnapCamera();
+                yield return Shoot("map_" + course + (below > 0f ? "_3warn_far" : "_3warn"), Warned, default);
+            }
+
+            yield return ShootAfter("map_" + course + "_4hit", hit, after, default);
+        }
+
+        // 전반을 시작해 그 자리에 서고, 막는 고양이는 조금 앞의 양옆에 둔다
+        private void StandAt(float x, float y)
+        {
+            Director.Begin(SequenceSeed, true, false);
+            Services.Get<EventBus>().Publish(new MatchBegan());
+            while (Director.Stage != MatchStage.Run) _match.Advance(Frame, default);
+            for (int i = 0; i < GoFrames; i++) _match.Advance(Frame, default);
+            PlaceCat(Director.PlayerCat, x, y);
+            PlaceCat(1, 2.6f, y + 30f);
+            PlaceCat(2, -2.6f, y + 30f);
+            _match.Advance(Frame, default);
+            SnapCamera();
+        }
+
         private void OnItemEvent(SimEvent e)
         {
             _seen.Add(e.Type);
@@ -351,12 +467,17 @@ namespace CatGames.CatMakja.Tests.PlayMode
 
         private IEnumerator ShootAfter(string name, SimEventType type, int frames, SimInput input)
         {
-            const int Patience = 240;
+            Wait(name, type, input);
+            yield return Shoot(name, frames, default);
+        }
+
+        private void Wait(string name, SimEventType type, SimInput input = default)
+        {
+            const int Patience = 1200;
             _seen.Clear();
             int waited = 0;
             while (!_seen.Contains(type) && waited++ < Patience) _match.Advance(Frame, input);
             CollectionAssert.Contains(_seen, type, name + ": 사건이 나지 않았다");
-            yield return Shoot(name, frames, default);
         }
 
 #if UNITY_EDITOR

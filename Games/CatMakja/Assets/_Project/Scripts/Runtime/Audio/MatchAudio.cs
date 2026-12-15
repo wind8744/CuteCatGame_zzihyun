@@ -24,6 +24,8 @@ namespace CatGames.CatMakja.Audio
         private SoundPlayer _player;
         private EventBus _bus;
         private SoundHandle _charge;
+        private SoundHandle _patrol;
+        private float _nextBootStep;
         private bool _wasReady;
         private int _lastTick;
 
@@ -56,6 +58,7 @@ namespace CatGames.CatMakja.Audio
         private void StopLoops()
         {
             _player.Stop(_charge);
+            _player.Stop(_patrol);
             for (int i = 0; i < _rolls.Length; i++)
             {
                 _player.Stop(_rolls[i]);
@@ -68,6 +71,11 @@ namespace CatGames.CatMakja.Audio
             _player.PlayMusic(clip, _set.MusicVolume, isLoop, fadeSeconds);
         }
 
+        private AudioClip MatchMusic()
+        {
+            return _set.GetMatchMusic(_match.Director.World.Course.Map);
+        }
+
         private void Play(SoundId id)
         {
             _player.Play(_set.Get(id));
@@ -77,6 +85,19 @@ namespace CatGames.CatMakja.Audio
         private void PlayAt(SoundId id, SimEvent e)
         {
             _player.Play(_set.Get(id), VolumeOf(e), 1f, Pan(e.X));
+        }
+
+        // 누구의 것도 아닌 장치의 소리: 내 고양이에게서 멀수록 작다
+        private void PlayNear(SoundId id, float x, float y)
+        {
+            float volume = Hearing(y);
+            if (volume > 0f) _player.Play(_set.Get(id), volume, 1f, Pan(x));
+        }
+
+        private float Hearing(float y)
+        {
+            float away = Mathf.Abs(y - _match.Director.World.GetCat(_match.Director.PlayerCat).Y);
+            return Mathf.Clamp01(1f - away / _set.HazardHearing);
         }
 
         private void Say(int cat, CatVoiceId id)
@@ -101,7 +122,7 @@ namespace CatGames.CatMakja.Audio
             _player.StopAllSounds();
             _player.SetMusicDuck(1f, _set.MusicFadeSeconds);
             for (int cat = 0; cat < _match.Director.World.CatCount; cat++) _match.GetPersona(cat).Voice.Prepare(_player);
-            PlayMusic(_set.MatchMusic, true, _set.MusicFadeSeconds);
+            PlayMusic(MatchMusic(), true, _set.MusicFadeSeconds);
         }
 
         private void OnStageChanged()
@@ -114,11 +135,12 @@ namespace CatGames.CatMakja.Audio
                     Play(SoundId.UiCard);
                     break;
                 case MatchStage.Sweep:
-                    PlayMusic(_set.MatchMusic, true, _set.MusicFadeSeconds);
+                    PlayMusic(MatchMusic(), true, _set.MusicFadeSeconds);
                     Say(director.PlayerCat, CatVoiceId.Meow);
                     break;
                 case MatchStage.Prep:
                     _lastTick = int.MaxValue;
+                    _nextBootStep = 0f;
                     Play(SoundId.MatchReady);
                     break;
                 case MatchStage.Run:
@@ -208,6 +230,37 @@ namespace CatGames.CatMakja.Audio
                     break;
                 default:
                     OnItemEvent(e);
+                    OnHazardEvent(e);
+                    break;
+            }
+        }
+
+        private void OnHazardEvent(SimEvent e)
+        {
+            switch (e.Type)
+            {
+                case SimEventType.WindWarn:
+                    PlayNear(SoundId.WindWarn, e.X, e.Y);
+                    break;
+                case SimEventType.WindBlow:
+                    PlayNear(SoundId.WindBlow, e.X, e.Y);
+                    break;
+                case SimEventType.BootWarn:
+                    PlayNear(SoundId.BootWarn, e.X, e.Y);
+                    break;
+                case SimEventType.PatrolTurn:
+                case SimEventType.GiantYarnStart:
+                    PlayNear(SoundId.PatrolWarn, e.X, e.Y);
+                    break;
+                case SimEventType.HazardBump:
+                    PlayAt((MoverKind)e.Flags == MoverKind.Patrol ? SoundId.VacuumBump : SoundId.HitHeavy, e);
+                    Say(e.Target, CatVoiceId.Startle);
+                    break;
+                case SimEventType.Fall:
+                    PlayAt(SoundId.CatFall, e);
+                    break;
+                case SimEventType.FallReturn:
+                    PlayAt(SoundId.CatReturn, e);
                     break;
             }
         }
@@ -300,6 +353,8 @@ namespace CatGames.CatMakja.Audio
                 FollowVacuum(i, world.GetCat(i), isRunning);
             }
 
+            FollowHazards(world, isRunning);
+
             // 결과의 짧은 곡이 끝나면 잔잔한 곡으로 이어, 화면을 오래 봐도 조용해지지 않는다
             if (director.Stage == MatchStage.Result && !_player.IsMusicPlaying) PlayMusic(_set.TitleMusic, true, _set.MusicFadeSeconds);
         }
@@ -337,6 +392,30 @@ namespace CatGames.CatMakja.Audio
             float pitch = Mathf.Lerp(_set.RollMinPitch, _set.RollMaxPitch, power);
             if (_player.IsPlaying(_rolls[index])) _player.Adjust(_rolls[index], power, pitch);
             else _rolls[index] = _player.Play(_set.Get(SoundId.CatRoll), power, pitch, Pan(cat.X));
+        }
+
+        // 순찰 청소기는 다가올수록 크게 윙윙거리고, 장화는 걸음마다 쿵쿵거린다
+        private void FollowHazards(World world, bool isRunning)
+        {
+            bool isPatrolling = false;
+            for (int i = 0; i < world.MoverCount; i++)
+            {
+                Mover mover = world.GetMover(i);
+                if (!isRunning || mover.Phase != HazardPhase.Active) continue;
+                if (mover.Kind == MoverKind.Boot && world.ClockSeconds >= _nextBootStep)
+                {
+                    _nextBootStep = world.ClockSeconds + _set.BootStepSeconds;
+                    PlayNear(SoundId.BootStep, mover.X, mover.Y);
+                }
+
+                float volume = Hearing(mover.Y) * _set.OthersVolume;
+                if (mover.Kind != MoverKind.Patrol || volume <= 0f) continue;
+                isPatrolling = true;
+                if (_player.IsPlaying(_patrol)) _player.Adjust(_patrol, volume, 1f);
+                else _patrol = _player.Play(_set.Get(SoundId.VacuumLoop), volume, 1f, Pan(mover.X));
+            }
+
+            if (!isPatrolling) _player.Stop(_patrol, _set.RollStopSeconds);
         }
 
         private void FollowVacuum(int index, CatBody cat, bool isRunning)

@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using CatGames.Cats;
 using CatGames.CatMakja.Core;
@@ -23,11 +24,14 @@ namespace CatGames.CatMakja.View
         // 색종이가 내리기 시작하는 높이 (화면이 비추는 고양이에서, u)
         private const float CelebrateAbove = 5f;
 
-        [SerializeField] private MapAsset _map;
+        // 맵마다 하나씩. 코스의 맵과 같은 것으로 그린다.
+        [SerializeField] private MapAsset[] _maps = Array.Empty<MapAsset>();
+        [SerializeField] private Camera _camera;
         [SerializeField] private MatchArtAsset _art;
         [SerializeField] private CatView _catPrefab;
         [SerializeField] private CatMoveAsset _move;
         [SerializeField] private ItemFxAsset _itemFx;
+        [SerializeField] private HazardFxAsset _hazardFx;
         [SerializeField] private ImpactFxAsset _impactFx;
         [SerializeField] private WordSticker _stickerPrefab;
 
@@ -36,6 +40,7 @@ namespace CatGames.CatMakja.View
         private CourseView _course;
         private ImpactFx _fx;
         private ItemsView _items;
+        private HazardsView _hazards;
         private CatView _cheer;
         private SpriteRenderer _recordLine;
         private SpriteRenderer _partnerMark;
@@ -61,11 +66,28 @@ namespace CatGames.CatMakja.View
             return _items.IsShown(slot);
         }
 
+        /// <summary>그 장치의 몸과 예고가 보이는가 (테스트가 본다).</summary>
+        public bool IsHazardShown(int mover, out bool isWarned)
+        {
+            isWarned = _hazards.IsWarned(mover);
+            return _hazards.IsShown(mover);
+        }
+
+        /// <summary>그 바람의 빨래가 얼마나 날리는가: 0 쉼, 1 예고, 2 부는 중 (테스트가 본다).</summary>
+        public int WindStrength(int wind)
+        {
+            return _hazards.WindStrength(wind);
+        }
+
         public override void Build(MatchDirector director, MatchCast cast)
         {
+            Clear();
             _cast = cast;
             World world = director.World;
-            _course = new CourseView(NewGroup("Course"), world, _map, _art);
+            MapAsset map = Array.Find(_maps, m => m.Kind == world.Course.Map);
+            _camera.backgroundColor = map.OutsideColor;
+            _course = new CourseView(NewGroup("Course"), world, map, _art);
+            _hazards = new HazardsView(NewGroup("Hazards"), world, _art, _hazardFx);
 
             Transform group = NewGroup("Cats");
             for (int i = 0; i < _cats.Length; i++)
@@ -100,6 +122,7 @@ namespace CatGames.CatMakja.View
             _cheer.Show(playerRuns ? _cast.Partner : _cast.EnemyMate, 1f, playerRuns, false, false);
             _fx.BeginTurn(director);
             _items.BeginTurn();
+            _hazards.BeginTurn();
             _wasOver = false;
         }
 
@@ -117,6 +140,9 @@ namespace CatGames.CatMakja.View
                     break;
                 case SimEventType.Clash:
                     _cats[e.Actor].Jolt(e.Value);
+                    _cats[e.Target].Jolt(e.Value);
+                    break;
+                case SimEventType.HazardBump:
                     _cats[e.Target].Jolt(e.Value);
                     break;
                 case SimEventType.ItemBlocked:
@@ -151,6 +177,7 @@ namespace CatGames.CatMakja.View
                 else
                 {
                     _cats[i].IsDozing = director.IsDozing(i);
+                    _cats[i].IsGazing = director.IsGazing(i);
                     _cats[i].Render(world, i, x, y, director.DrawLag, worldDelta, deltaTime);
                     if (_cats[i].SteppedThisFrame) _fx.Step(world.GetCat(i), new Vector2(world.Observe(i, 0).Vx, world.Observe(i, 0).Vy));
                     if (_cats[i].LandedThisFrame) _fx.Land(world.GetCat(i));
@@ -177,6 +204,7 @@ namespace CatGames.CatMakja.View
 
             RenderPartnerMark(director, over);
             _items.Render(director, worldDelta);
+            _hazards.Render(director, _cats, worldDelta);
             _fx.Render(deltaTime, worldDelta);
         }
 
@@ -225,6 +253,17 @@ namespace CatGames.CatMakja.View
                     return playerRuns ? _cast.EnemyRunner : _cast.Player;
                 default:
                     return playerRuns ? _cast.EnemyMate : _cast.Partner;
+            }
+        }
+
+        // 다른 코스로 다시 차릴 때 앞 판의 그림을 치운다. 없애는 것은 프레임의 끝이라 먼저 끈다.
+        private void Clear()
+        {
+            for (int i = transform.childCount - 1; i >= 0; i--)
+            {
+                GameObject old = transform.GetChild(i).gameObject;
+                old.SetActive(false);
+                Destroy(old);
             }
         }
 

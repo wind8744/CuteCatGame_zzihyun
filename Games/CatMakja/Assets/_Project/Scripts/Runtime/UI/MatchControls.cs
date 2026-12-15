@@ -42,6 +42,9 @@ namespace CatGames.CatMakja.UI
         [SerializeField] private Sprite[] _itemIcons = Array.Empty<Sprite>();
         [SerializeField] private CanvasGroup[] _itemDots = Array.Empty<CanvasGroup>();
 
+        // 빈 점. 한 번만 쓰는 소품은 하나만 보인다.
+        [SerializeField] private CanvasGroup[] _itemDotPlates = Array.Empty<CanvasGroup>();
+
         [Header("Feel")]
         [SerializeField] private float _itemBusyAlpha = 0.55f;
         [SerializeField] private float _itemEmptyAlpha = 0.35f;
@@ -162,6 +165,7 @@ namespace CatGames.CatMakja.UI
             _itemIconGroup.alpha = !isLeft ? _itemEmptyAlpha : (isBusy ? _itemBusyAlpha : 1f);
             _itemFace.localScale = Vector3.one * (isPressed ? _pressedScale : 1f);
             for (int i = 0; i < _itemDots.Length; i++) _itemDots[i].alpha = i < frame.ItemUses ? 1f : 0f;
+            for (int i = 0; i < _itemDotPlates.Length; i++) _itemDotPlates[i].alpha = i < frame.ItemUsesFull ? 1f : 0f;
         }
 
         private void OnMatchBegan(MatchBegan message)

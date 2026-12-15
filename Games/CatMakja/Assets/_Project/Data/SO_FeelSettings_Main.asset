@@ -46,3 +46,4 @@ MonoBehaviour:
   _itemPressBuffer: 0.2
   _resumeSeconds: 1.5
   _rushSeconds: 10
+  _hazardPointerRange: 18

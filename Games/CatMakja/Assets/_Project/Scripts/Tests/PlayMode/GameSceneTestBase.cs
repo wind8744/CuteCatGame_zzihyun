@@ -154,6 +154,14 @@ namespace CatGames.CatMakja.Tests.PlayMode
             yield return null;
         }
 
+        /// <summary>대진 카드에서 그 코스가 나올 때까지 맵을 바꾼다.</summary>
+        protected static void ChooseCourse(string course)
+        {
+            const int Patience = 16;
+            for (int i = 0; i < Patience && Director.World.Course.Name != course; i++) Match.ChooseNext(MatchChoice.Course);
+            Assert.AreEqual(course, Director.World.Course.Name);
+        }
+
         /// <summary>카드와 훑기를 넘겨 그 구간까지 간다.</summary>
         protected static IEnumerator SkipTo(MatchStage stage)
         {

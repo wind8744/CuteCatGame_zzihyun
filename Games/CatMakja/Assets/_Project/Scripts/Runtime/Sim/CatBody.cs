@@ -46,6 +46,7 @@ namespace CatGames.CatMakja.Sim
         public float BoxTime => BoxTicks * SimTuning.Dt;
         public int BoxHits { get; internal set; }
 
+        public int ItemUsesFull { get; internal set; }
         internal int BoxTicks { get; set; }
         internal int ItemCooldownTicks { get; set; }
         internal bool ItemConsumed { get; set; }
@@ -64,7 +65,7 @@ namespace CatGames.CatMakja.Sim
             || State == CatState.Recover || State == CatState.GetUp
             || State == CatState.Use || State == CatState.Startle || State == CatState.Dizzy;
 
-        /// <summary>날아가거나 구르거나 일어나는 중인가 (조작 불가).</summary>
-        public bool Tumbling => State == CatState.Air || State == CatState.Roll || State == CatState.GetUp;
+        /// <summary>날아가거나 구르거나 떨어지거나 일어나는 중인가 (조작 불가).</summary>
+        public bool Tumbling => State == CatState.Air || State == CatState.Roll || State == CatState.GetUp || State == CatState.Fall;
     }
 }

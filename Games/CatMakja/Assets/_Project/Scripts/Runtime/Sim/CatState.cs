@@ -27,5 +27,8 @@ namespace CatGames.CatMakja.Sim
 
         /// <summary>청소기로 벽에 박아 어질하다.</summary>
         Dizzy = 13,
+
+        /// <summary>빈 곳으로 떨어졌다가 안전한 자리에 다시 서기까지. 누구와도 닿지 않는다.</summary>
+        Fall = 14,
     }
 }

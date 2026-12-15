@@ -71,5 +71,32 @@ namespace CatGames.CatMakja.Sim
 
         /// <summary>놓이거나 구르던 소품이 사라졌다. FlagCleared 면 다른 소품이 치웠다.</summary>
         ItemGone,
+
+        // 맵의 장치 (허브 §9). Actor 는 −1 이다 (누구의 편도 아니다).
+        /// <summary>바람의 예고. Target 은 바람 번호, Value 는 부는 쪽.</summary>
+        WindWarn,
+        WindBlow,
+
+        /// <summary>장화의 그림자와 종. Target 은 장치 번호, Value 는 가는 쪽.</summary>
+        BootWarn,
+        BootStart,
+
+        /// <summary>순찰 청소기가 길 끝에서 돌아선다. Target 은 장치 번호.</summary>
+        PatrolTurn,
+
+        /// <summary>거대 털실이 결승선에서 굴러 나온다. Target 은 장치 번호.</summary>
+        GiantYarnStart,
+
+        /// <summary>지나다니는 것에 밀렸다. Target 은 밀린 고양이, Value 는 힘, Flags 는 MoverKind 다.</summary>
+        HazardBump,
+
+        /// <summary>빈 곳으로 떨어졌다. Actor 가 떨어진 고양이.</summary>
+        Fall,
+
+        /// <summary>떨어진 고양이가 안전한 자리 위에 다시 나타났다.</summary>
+        FallReturn,
+
+        /// <summary>소품 잔치: 소품이 다시 찼다.</summary>
+        ItemRefill,
     }
 }

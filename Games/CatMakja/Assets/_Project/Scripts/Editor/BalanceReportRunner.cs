@@ -19,6 +19,7 @@ namespace CatGames.CatMakja.Editor
         private const string TurnsVariable = "CATMAKJA_REPORT_TURNS";
         private const string DefaultDir = "Temp";
         private const string ReportName = "balance-report.md";
+        private const string MapReportName = "map-report.md";
         private const string ExportName = "tuning-from-so.ini";
         private const int DefaultTurns = 300;
         private const uint Seed = 1000u;
@@ -41,6 +42,12 @@ namespace CatGames.CatMakja.Editor
             string path = Path.Combine(dir, ReportName);
             File.WriteAllText(path, report.Text);
             CatLog.Info("밸런스 보고: " + Path.GetFullPath(path) + " (범위 밖 " + report.FailedCount + " / " + report.Checks.Count + ")");
+
+            // 코스 여덟, 변형 규칙 넷, 맵마다의 소품, 대회의 실제 대진
+            MapReport maps = MapReport.Run(config, turns, Seed);
+            path = Path.Combine(dir, MapReportName);
+            File.WriteAllText(path, maps.Text);
+            CatLog.Info("맵 보고: " + Path.GetFullPath(path) + " (범위 밖 " + maps.FailedCount + " / " + maps.Checks.Count + ")");
         }
     }
 }

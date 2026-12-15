@@ -14,9 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: CatGames.CatMakja::CatGames.CatMakja.Data.AiLevelAsset
   _levelName: Hard
   _reactAdd: 0
-  _aimScale: 1
+  _aimScale: 0.85
   _mistakeScale: 1
-  _eagerScale: 1
+  _eagerScale: 1.2
   _itemScale: 1.3
   _habitScale: 0.3
   _dozes: 0

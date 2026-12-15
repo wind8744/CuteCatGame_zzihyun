@@ -68,7 +68,10 @@ namespace CatGames.CatMakja.Editor
             var set = new SerializedObject(MakjaDataBuilder.LoadOrCreate<AudioSetAsset>(MakjaPaths.AudioSet));
             Fill(SceneKit.Find(set, "_cues"), Enum.GetNames(typeof(SoundId)), name => CueOf((SoundId)Enum.Parse(typeof(SoundId), name)));
             SceneKit.SetObject(set, "_titleMusic", LoadClip(MusicFolder, "BGM_Title"));
-            SceneKit.SetObject(set, "_matchMusic", LoadClip(MusicFolder, "BGM_Match_A"));
+
+            // MapKind 의 순서. 곡은 둘이라 골목과 시장이 한 곡, 높은 곳과 실내가 한 곡이다.
+            string[] matchMusic = { "BGM_Match_A", "BGM_Match_B", "BGM_Match_A", "BGM_Match_B" };
+            SceneKit.SetObjects(set, "_matchMusic", Array.ConvertAll(matchMusic, name => (UnityEngine.Object)LoadClip(MusicFolder, name)));
             SceneKit.SetObject(set, "_rushMusic", LoadClip(MusicFolder, "BGM_Match_Rush"));
             SceneKit.SetObject(set, "_winMusic", LoadClip(MusicFolder, "BGM_Win"));
             SceneKit.SetObject(set, "_loseMusic", LoadClip(MusicFolder, "BGM_Lose"));
@@ -166,6 +169,12 @@ namespace CatGames.CatMakja.Editor
                 case SoundId.VacuumLoop: return new CueStart("SFX_Vacuum_Loop", 1f, 0f, 2, 0f, 1, true);
                 case SoundId.VacuumStop: return new CueStart("SFX_Vacuum_Stop", 1f, 0f, 2, 0.05f, 2);
                 case SoundId.VacuumBump: return new CueStart("SFX_Vacuum_Bump", 1f, 0.04f, 2, 0.05f, 3);
+                case SoundId.WindWarn: return new CueStart("SFX_Wind_Warn", 1f, 0f, 1, 0.1f, 2);
+                case SoundId.WindBlow: return new CueStart("SFX_Wind_Blow", 1f, 0f, 1, 0.1f, 2);
+                case SoundId.BootWarn: return new CueStart("SFX_Boot_Warn", 1f, 0f, 1, 0.1f, 2);
+                case SoundId.BootStep: return new CueStart("SFX_Boot_Step", 1f, 0.04f, 2, 0.05f, 2);
+                case SoundId.PatrolWarn: return new CueStart("SFX_RobotVac_Warn", 1f, 0f, 1, 0.1f, 2);
+                case SoundId.CatFall: return new CueStart("SFX_Cat_Fall", 1f, 0.03f, 2, 0.05f, 3);
                 default: throw new ArgumentOutOfRangeException(nameof(id), id, "시작값이 없는 소리다");
             }
         }

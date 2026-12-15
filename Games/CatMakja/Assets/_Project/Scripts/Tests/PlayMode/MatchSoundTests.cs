@@ -128,6 +128,15 @@ namespace CatGames.CatMakja.Tests.PlayMode
                 (Make(SimEventType.VacuumBump, me, 1f), new[] { "SFX_Vacuum_Bump", "SFX_Nabi_Startle" }),
                 (Make(SimEventType.VacuumCrash, me), new[] { "SFX_Vacuum_Bump", "SFX_Vacuum_Stop" }),
                 (Make(SimEventType.VacuumOff, me), new[] { "SFX_Vacuum_Stop" }),
+                (Make(SimEventType.WindWarn, -1), new[] { "SFX_Wind_Warn" }),
+                (Make(SimEventType.WindBlow, -1), new[] { "SFX_Wind_Blow" }),
+                (Make(SimEventType.BootWarn, -1), new[] { "SFX_Boot_Warn" }),
+                (Make(SimEventType.PatrolTurn, -1), new[] { "SFX_RobotVac_Warn" }),
+                (Make(SimEventType.GiantYarnStart, -1), new[] { "SFX_RobotVac_Warn" }),
+                (Make(SimEventType.HazardBump, -1, 1f, (int)MoverKind.Boot), new[] { "SFX_Hit_Heavy", "SFX_Nabi_Startle" }),
+                (Make(SimEventType.HazardBump, -1, 1f, (int)MoverKind.Patrol), new[] { "SFX_Vacuum_Bump", "SFX_Nabi_Startle" }),
+                (Make(SimEventType.Fall, me), new[] { "SFX_Cat_Fall" }),
+                (Make(SimEventType.FallReturn, me), new[] { "SFX_Cat_Return" }),
             };
             foreach ((SimEvent e, string[] sounds) in table)
             {

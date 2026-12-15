@@ -30,6 +30,9 @@ namespace CatGames.CatMakja.Sim.Ai
         private int _lastUseTick;
         private int _chaseUntil;
         private int _chaseSlot;
+        private int _stuckTicks;
+        private float _stuckX;
+        private float _stuckY;
 
         /// <summary>제 소품이 어디 있는지 깜빡한 동안인가 (실수 주머니).</summary>
         protected bool ForgetsOwnItem => Mistake == MistakeKind.OwnItem;
@@ -46,14 +49,14 @@ namespace CatGames.CatMakja.Sim.Ai
             return other.Team != me.Team && other.State != CatState.Carried;
         }
 
-        /// <summary>그 틈에 보이는 소품이 길을 얼마나 막는가 (없으면 0). 틈을 고르는 셈에서 뺀다.</summary>
+        /// <summary>그 틈에 보이는 소품과 젖은 바닥이 길을 얼마나 막는가 (없으면 0). 틈을 고르는 셈에서 뺀다.</summary>
         protected float GapHazard(World world, int choke, int gap)
         {
-            if (!world.HasItems) return 0f;
+            float cost = world.HasHazards ? WetHazard(world, choke, gap) : 0f;
+            if (!world.HasItems) return cost;
             CatBody me = world.GetCat(Me);
             GapData g = world.GetGap(choke, gap);
             float wallY = world.ChokeY(choke);
-            float cost = 0f;
             for (int i = 0; i < World.MaxFieldItems; i++)
             {
                 FieldItem item = world.GetFieldItem(i);
@@ -79,6 +82,12 @@ namespace CatGames.CatMakja.Sim.Ai
             if (m < 1e-4f) return;
             _out.MoveX = dx / m * FaceOnly;
             _out.MoveY = dy / m * FaceOnly;
+        }
+
+        /// <summary>소품 단추를 누른다 (탄 청소기에서 먼저 내릴 때).</summary>
+        protected void PressItem()
+        {
+            _out.Item = true;
         }
 
         protected float ItemRandom()
@@ -108,6 +117,7 @@ namespace CatGames.CatMakja.Sim.Ai
             _lastUseTick = -SimTuning.Ticks(Ai.ItemSpacing);
             _chaseUntil = 0;
             _chaseSlot = -1;
+            _stuckTicks = 0;
             Array.Clear(_knownSerial, 0, _knownSerial.Length);
             Array.Clear(_wasBoxed, 0, _wasBoxed.Length);
             Array.Clear(_wasRiding, 0, _wasRiding.Length);
@@ -399,6 +409,12 @@ namespace CatGames.CatMakja.Sim.Ai
                 float dx = me.X - item.X;
                 float dy = me.Y - item.Y;
                 float d = MathF.Sqrt(dx * dx + dy * dy);
+                if (d < radius + Ai.HazardLook && LosesPatience(world, me))
+                {
+                    _ignored[i] = true;
+                    return;
+                }
+
                 if (d < radius)
                 {
                     // 안에 서 있다: 듣기 전에 나간다. 가던 쪽을 조금 섞어 앞으로 빠질 수 있으면 앞으로 빠진다.
@@ -434,6 +450,26 @@ namespace CatGames.CatMakja.Sim.Ai
                 Steer(tx * cos + sign * ty * sin, ty * cos - sign * tx * sin);
                 return;
             }
+        }
+
+        // 깃발 고양이가 소품을 비키려다 벽 모서리에서 제자리걸음이면 각오하고 지나간다
+        private bool LosesPatience(World world, CatBody me)
+        {
+            if (!me.IsRunner) return false;
+            float dx = me.X - _stuckX;
+            float dy = me.Y - _stuckY;
+            if (dx * dx + dy * dy > world.Tuning.CatRadius * world.Tuning.CatRadius)
+            {
+                _stuckX = me.X;
+                _stuckY = me.Y;
+                _stuckTicks = 0;
+                return false;
+            }
+
+            _stuckTicks++;
+            if (_stuckTicks < SimTuning.Ticks(Ai.HazardPatience)) return false;
+            _stuckTicks = 0;
+            return true;
         }
 
         // 소품의 그쪽 옆으로 몸 하나가 지날 자리가 있는가 (길목이면 그 틈 안에서)

@@ -9,6 +9,7 @@ namespace CatGames.CatMakja.Data
     {
         // 함께
         [SerializeField] private int _usesPerTurn;
+        [SerializeField] private int _vacuumUsesPerTurn;
         [SerializeField] private float _reuseSeconds;
         [SerializeField] private float _frontDegrees;
 
@@ -66,6 +67,7 @@ namespace CatGames.CatMakja.Data
             return new ItemTuning
             {
                 UsesPerTurn = _usesPerTurn,
+                VacuumUsesPerTurn = _vacuumUsesPerTurn,
                 ReuseSeconds = _reuseSeconds,
                 FrontDegrees = _frontDegrees,
                 YarnThrowSeconds = _yarnThrowSeconds,

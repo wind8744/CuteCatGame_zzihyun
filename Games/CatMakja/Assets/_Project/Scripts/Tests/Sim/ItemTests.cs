@@ -65,11 +65,12 @@ namespace CatGames.CatMakja.Tests.Sim
             _bed.SetInput(Blocker, 0f, -1f, true);
             _bed.Step(1);
             _bed.UseItem(Runner, ItemKind.Vacuum, 0f, 1f);
+            _bed.ClearInput(Blocker);
             _bed.StepSeconds(_bed.Items.VacuumMountSeconds);
 
             Assert.AreEqual(1, _bed.Count(SimEventType.Hit), "전제: 올라타는 동안 맞았다");
             Assert.AreNotEqual(CatState.Ride, _bed.Runner.State, "시동이 끊기면 타지 못한다");
-            Assert.AreEqual(1, _bed.Runner.ItemUses, "쓴 횟수는 돌아오지 않는다");
+            Assert.AreEqual(_bed.Items.VacuumUsesPerTurn - 1, _bed.Runner.ItemUses, "쓴 횟수는 돌아오지 않는다");
         }
 
         // ---- 털실 ----
@@ -513,8 +514,6 @@ namespace CatGames.CatMakja.Tests.Sim
         public void Vacuum_TimeUp_StepsOffWithAnOpening()
         {
             Ride(0f, 1f);
-            _bed.Place(Runner, 0f, 5f);
-            Ride(0f, 1f);
             while (_bed.Runner.State == CatState.Ride) _bed.Step(1);
 
             Assert.AreEqual(CatState.Recover, _bed.Runner.State, "내린 직후 비틀거린다");
@@ -522,6 +521,30 @@ namespace CatGames.CatMakja.Tests.Sim
             _bed.Tap(Blocker, 0f, -1f);
             _bed.StepSeconds(0.4f);
             Assert.IsTrue(SimBed.Has(_bed.First(SimEventType.Hit), SimEvent.FlagCounter));
+        }
+
+        [Test]
+        public void Vacuum_ButtonAgain_StepsOffBeforeTimeIsUp()
+        {
+            Ride(0f, 1f);
+            _bed.StepSeconds(0.5f);
+            _bed.StepHoldingItem(Runner);
+            _bed.ClearInput(Runner);
+
+            Assert.AreEqual(CatState.Recover, _bed.Runner.State, "단추를 다시 누르면 먼저 내린다");
+            Assert.AreEqual(1, _bed.Count(SimEventType.VacuumOff));
+            Assert.AreEqual(0, _bed.Count(SimEventType.VacuumCrash));
+            _bed.StepSeconds(_bed.Items.VacuumStepOffSeconds);
+            Assert.AreEqual(CatState.Free, _bed.Runner.State);
+        }
+
+        [Test]
+        public void Vacuum_HeldSinceMounting_KeepsRiding()
+        {
+            _bed.World.GiveItem(Runner, ItemKind.Vacuum, 1);
+            HoldItem(Runner, _bed.Items.VacuumMountSeconds + 0.5f);
+
+            Assert.AreEqual(CatState.Ride, _bed.Runner.State, "탄 누름을 쥐고 있어도 내리지 않는다");
         }
 
         // ---- 소품끼리 ----

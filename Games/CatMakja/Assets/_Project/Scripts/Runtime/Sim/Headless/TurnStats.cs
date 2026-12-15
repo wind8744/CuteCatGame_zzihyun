@@ -46,6 +46,18 @@ namespace CatGames.CatMakja.Sim.Headless
         /// <summary>털실을 되돌려 보낸 횟수와, 상자·청소기의 정면에 튕긴 밀치기의 횟수.</summary>
         public int YarnReturns { get; private set; }
         public int ItemBlocks { get; private set; }
+
+        /// <summary>장치에 밀린 횟수 (누구든)와 그 가운데 깃발 고양이의 것.</summary>
+        public int HazardBumps { get; private set; }
+        public int RunnerHazardBumps { get; private set; }
+        public int Falls { get; private set; }
+        public int RunnerFalls { get; private set; }
+
+        /// <summary>바람에 밀리거나 젖은 바닥에서 구른 고양이가 있었는가.</summary>
+        public bool FloorTouched { get; private set; }
+
+        /// <summary>장치가 한 번이라도 끼어든 턴인가.</summary>
+        public bool HazardTouched => FloorTouched || HazardBumps > 0 || Falls > 0;
         public IReadOnlyList<float> EngageTimes => _engageTimes;
         public IReadOnlyList<int> StopsPerChoke => _stopsPerChoke;
 
@@ -90,6 +102,11 @@ namespace CatGames.CatMakja.Sim.Headless
             OwnItemHits = 0;
             YarnReturns = 0;
             ItemBlocks = 0;
+            HazardBumps = 0;
+            RunnerHazardBumps = 0;
+            Falls = 0;
+            RunnerFalls = 0;
+            FloorTouched = false;
         }
 
         /// <summary>틱 하나가 끝난 뒤 그 틱의 사건을 센다.</summary>
@@ -181,8 +198,36 @@ namespace CatGames.CatMakja.Sim.Headless
                     case SimEventType.SpringLaunch:
                         FieldItemStop(world, e);
                         break;
+                    case SimEventType.HazardBump:
+                        _actionTimes[e.Target].Add(t);
+                        HazardBumps++;
+                        if (e.Target == World.RunnerIndex) RunnerHazardBumps++;
+                        break;
+                    case SimEventType.Fall:
+                        Falls++;
+                        if (e.Actor == World.RunnerIndex) RunnerFalls++;
+                        break;
                 }
             }
+
+            if (world.HasHazards && !FloorTouched) FloorTouched = TouchesFloor(world);
+        }
+
+        private static bool TouchesFloor(World world)
+        {
+            for (int i = 0; i < world.CatCount; i++)
+            {
+                CatBody c = world.GetCat(i);
+                if (c.State == CatState.Roll && world.IsWet(c.X, c.Y)) return true;
+                if (!c.IsRunner && !c.Tumbling) continue; // 바람 속에 서서 지키는 고양이는 세지 않는다
+                for (int w = 0; w < world.WindCount; w++)
+                {
+                    WindData wind = world.Course.Winds[w];
+                    if (c.Y > wind.Y0 && c.Y < wind.Y1 && world.GetWind(w, out _) == HazardPhase.Active) return true;
+                }
+            }
+
+            return false;
         }
 
         private void CountItemStop(SimEvent e, bool runnerHit)
@@ -195,7 +240,7 @@ namespace CatGames.CatMakja.Sim.Headless
 
             if (!runnerHit || e.Actor == World.RunnerIndex) return;
             ItemStops++;
-            _stopsBy[e.Actor]++;
+            if (e.Actor >= 0) _stopsBy[e.Actor]++; // 변형 규칙이 놓은 오이는 임자가 없다
         }
 
         // 발판은 앞으로 보내면 도움이고 뒤로 보내야 멈춤이다

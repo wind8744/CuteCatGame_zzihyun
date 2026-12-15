@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace CatGames.CatMakja.Sim
 {
     /// <summary>
-    /// 한 턴의 고정 스텝(60 Hz) 세계: 깃발 고양이 하나와 막는 고양이들, 골목의 벽, 근성과 시계 (허브 §7.1).
+    /// 한 턴의 고정 스텝(60 Hz) 세계: 깃발 고양이 하나와 막는 고양이들, 골목의 벽과 장치, 근성과 시계 (허브 §7.1).
     /// 같은 씨앗과 입력이면 같은 결과가 나오고, Step 은 할당하지 않는다.
     /// </summary>
     public sealed partial class World
@@ -56,8 +56,9 @@ namespace CatGames.CatMakja.Sim
         private int _historyCount;
         private int _historyHead;
 
-        public World(SimTuning tuning, CourseData course, ItemTuning items)
+        public World(SimTuning tuning, CourseData course, ItemTuning items, HazardTuning hazards)
         {
+            _h = hazards ?? throw new ArgumentNullException(nameof(hazards));
             _it = items ?? throw new ArgumentNullException(nameof(items));
             _t = tuning ?? throw new ArgumentNullException(nameof(tuning));
             _course = course ?? throw new ArgumentNullException(nameof(course));
@@ -91,6 +92,19 @@ namespace CatGames.CatMakja.Sim
             InitItems(items);
             BuildWalls(course, out _segments, out _boxes, out _gaps, out _baseGapCounts);
             _gapCounts = new int[_baseGapCounts.Length];
+
+            _movers = BuildMovers(course, out _firstGiant);
+            _hasVoid = course.OpenChokes || course.Edges.Length > 0;
+            _hasHazards = _hasVoid || _firstGiant > 0 || course.Winds.Length > 0 || course.Wet.Length > 0;
+            _windPeriodTicks = SimTuning.Ticks(hazards.WindPeriodSeconds);
+            _windWarnTicks = SimTuning.Ticks(hazards.WindWarnSeconds);
+            _windBlowTicks = SimTuning.Ticks(hazards.WindBlowSeconds);
+            _bootPeriodTicks = SimTuning.Ticks(hazards.BootPeriodSeconds);
+            _bootWarnTicks = SimTuning.Ticks(hazards.BootWarnSeconds);
+            _patrolTurnTicks = SimTuning.Ticks(hazards.PatrolTurnSeconds);
+            _fallDropTicks = SimTuning.Ticks(hazards.FallDropSeconds);
+            _fallRunnerTicks = SimTuning.Ticks(hazards.FallRunnerSeconds);
+            _fallBlockerTicks = SimTuning.Ticks(hazards.FallBlockerSeconds);
         }
 
         public SimTuning Tuning => _t;
@@ -192,6 +206,7 @@ namespace CatGames.CatMakja.Sim
             ResetWalls();
             ResetRules();
             ResetItems();
+            ResetHazards();
 
             ResetCat(_cats[RunnerIndex], runner, runnerTeam, true, 0f, _t.RunnerStartY, 1f);
             for (int i = 0; i < blockerCount; i++)
@@ -220,6 +235,8 @@ namespace CatGames.CatMakja.Sim
             }
 
             if (_hasItems) StepItems();
+            if (HasHazards) StepHazards();
+            if (_mutator != null) StepMutator();
             Separate();
             PushHistory();
             _tick++;
@@ -245,7 +262,8 @@ namespace CatGames.CatMakja.Sim
                 h = Fold(h, (uint)c.StateTicks);
             }
 
-            return _hasItems ? FoldItems(h) : h;
+            if (_hasItems) h = FoldItems(h);
+            return HasHazards ? FoldHazards(h) : h;
         }
 
         private static uint Fold(uint hash, uint value)
@@ -281,6 +299,7 @@ namespace CatGames.CatMakja.Sim
             c.LaunchedBy = -1;
             c.Item = ItemKind.None;
             c.ItemUses = 0;
+            c.ItemUsesFull = 0;
             c.ItemCooldownTicks = 0;
             c.ItemConsumed = false;
             c.BoxTicks = 0;

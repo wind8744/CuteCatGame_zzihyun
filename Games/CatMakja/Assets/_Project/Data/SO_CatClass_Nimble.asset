@@ -14,4 +14,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: CatGames.CatMakja::CatGames.CatMakja.Data.CatClassAsset
   _className: Nimble
   _weight: 0.87
-  _speedScale: 1.06
+  _speedScale: 1.03

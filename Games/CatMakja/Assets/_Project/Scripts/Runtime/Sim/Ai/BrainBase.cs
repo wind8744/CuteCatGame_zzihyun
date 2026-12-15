@@ -41,6 +41,7 @@ namespace CatGames.CatMakja.Sim.Ai
             Mistake = MistakeKind.None;
             _bag.Reset();
             ResetItems(seed);
+            ResetHazards(world, seed);
             OnReset(world);
         }
 
@@ -48,18 +49,32 @@ namespace CatGames.CatMakja.Sim.Ai
         {
             _out = default;
             RollLapse(world);
-            if (!world.HasItems)
+            CatBody me = world.GetCat(Me);
+            if (!world.HasHazards)
             {
-                OnThink(world);
+                ThinkOnce(world, me);
                 return _out;
             }
 
-            CatBody me = world.GetCat(Me);
             OnSense(world);
-            if (ReactToItems(world, me)) return _out;
+            if (GazeAtStall(world, me)) return _out;
+            ThinkOnce(world, me);
+            AvoidMovers(world, me);
+            return _out;
+        }
+
+        private void ThinkOnce(World world, CatBody me)
+        {
+            if (!world.HasItems)
+            {
+                OnThink(world);
+                return;
+            }
+
+            OnSense(world);
+            if (ReactToItems(world, me)) return;
             OnThink(world);
             FinishWithItems(world, me);
-            return _out;
         }
 
         protected abstract void OnReset(World world);

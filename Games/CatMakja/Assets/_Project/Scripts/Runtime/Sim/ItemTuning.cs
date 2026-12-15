@@ -6,6 +6,9 @@ namespace CatGames.CatMakja.Sim
         // 함께
         public int UsesPerTurn { get; set; }
 
+        /// <summary>청소기는 길고 센 대신 쓰는 횟수가 따로다.</summary>
+        public int VacuumUsesPerTurn { get; set; }
+
         /// <summary>한 번 쓴 뒤 다시 쓰기까지의 시간 (초). 두 번 누름에 둘 다 나가지 않게 한다.</summary>
         public float ReuseSeconds { get; set; }
 
@@ -67,5 +70,11 @@ namespace CatGames.CatMakja.Sim
         /// <summary>벽면과 이루는 각이 이보다 크게 박으면 내린다.</summary>
         public float VacuumCrashDegrees { get; set; }
         public float VacuumDizzySeconds { get; set; }
+
+        /// <summary>한 턴에 그 소품을 쓰는 횟수.</summary>
+        public int UsesOf(ItemKind kind)
+        {
+            return kind == ItemKind.Vacuum ? VacuumUsesPerTurn : UsesPerTurn;
+        }
     }
 }

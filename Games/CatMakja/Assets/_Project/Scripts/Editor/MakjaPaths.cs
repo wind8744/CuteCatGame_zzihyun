@@ -26,7 +26,7 @@ namespace CatGames.CatMakja.Editor
         public const string ItemTuning = DataFolder + "/SO_ItemTuning_Main.asset";
         public const string AiTuning = DataFolder + "/SO_AiTuning_Main.asset";
         public const string FeelSettings = DataFolder + "/SO_FeelSettings_Main.asset";
-        public const string CourseAlleyA = DataFolder + "/SO_Course_AlleyA.asset";
+        public const string HazardTuning = DataFolder + "/SO_HazardTuning_Main.asset";
 
         public const string ArtFolder = ProjectRoot + "/Art";
         public const string ArtManifest = ArtFolder + "/MakjaArt.json";
@@ -37,11 +37,11 @@ namespace CatGames.CatMakja.Editor
         public const string WordStickerPrefab = PrefabsFolder + "/P_WordSticker.prefab";
         public const string CatMove = DataFolder + "/SO_CatMove_Main.asset";
         public const string ItemFx = DataFolder + "/SO_ItemFx_Main.asset";
+        public const string HazardFx = DataFolder + "/SO_HazardFx_Main.asset";
         public const string ImpactFx = DataFolder + "/SO_ImpactFx_Main.asset";
         public const string MatchMotion = DataFolder + "/SO_CatMotion_Match.asset";
         public const string AudioSet = DataFolder + "/SO_AudioSet_Main.asset";
         public const string MatchArt = DataFolder + "/SO_MatchArt_Main.asset";
-        public const string MapAlley = DataFolder + "/SO_Map_Alley.asset";
 
         // URP 가 주는, 빛을 계산하지 않는 스프라이트 머티리얼 (판에 조명이 없다)
         public const string SpriteMaterial = "Packages/com.unity.render-pipelines.universal/Runtime/Materials/Sprite-Unlit-Default.mat";
@@ -56,6 +56,9 @@ namespace CatGames.CatMakja.Editor
         public const string LocalizationSettings = LocalizationFolder + "/SO_LocalizationSettings_Main.asset";
         public const string LocalePrefix = LocalesFolder + "/Locale_";
 
+        public const string CoursePrefix = DataFolder + "/SO_Course_";
+        public const string MutatorPrefix = DataFolder + "/SO_Mutator_";
+        public const string MapPrefix = DataFolder + "/SO_Map_";
         public const string CatClassPrefix = DataFolder + "/SO_CatClass_";
         public const string PersonaPrefix = DataFolder + "/SO_Persona_";
         public const string AiLevelPrefix = DataFolder + "/SO_AiLevel_";
@@ -63,9 +66,27 @@ namespace CatGames.CatMakja.Editor
         public const string CatVoicePrefix = DataFolder + "/SO_CatVoice_";
         public const string AssetExtension = ".asset";
 
+        /// <summary>코스 여덟. 맵의 순서대로 A, B 다.</summary>
+        public static readonly string[] Courses = { "AlleyA", "AlleyB", "RooftopA", "RooftopB", "MarketA", "MarketB", "LivingA", "LivingB" };
+
         public static string Locale(string code)
         {
             return LocalePrefix + code + AssetExtension;
+        }
+
+        public static string Course(string name)
+        {
+            return CoursePrefix + name + AssetExtension;
+        }
+
+        public static string Mutator(string name)
+        {
+            return MutatorPrefix + name + AssetExtension;
+        }
+
+        public static string Map(string name)
+        {
+            return MapPrefix + name + AssetExtension;
         }
 
         public static string CatClass(string name)

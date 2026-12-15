@@ -108,6 +108,11 @@ namespace CatGames.CatMakja.Data
         [SerializeField] private float _vacuumRideRange;
         [SerializeField] private float _vacuumChargeMin;
         [SerializeField] private float _vacuumChargeMax;
+        [SerializeField] private float _hazardPatience;
+        [SerializeField] private float _moverLook;
+        [SerializeField] private float _moverMargin;
+        [SerializeField] private float _stallRange;
+        [SerializeField] private float _stallNotice;
 
         /// <summary>시뮬레이션에 넘길 복사본. 에셋은 고치지 않는다.</summary>
         public AiTuning ToSim()
@@ -208,6 +213,11 @@ namespace CatGames.CatMakja.Data
                 VacuumRideRange = _vacuumRideRange,
                 VacuumChargeMin = _vacuumChargeMin,
                 VacuumChargeMax = _vacuumChargeMax,
+                HazardPatience = _hazardPatience,
+                MoverLook = _moverLook,
+                MoverMargin = _moverMargin,
+                StallRange = _stallRange,
+                StallNotice = _stallNotice,
             };
         }
     }

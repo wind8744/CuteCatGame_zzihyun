@@ -63,7 +63,7 @@ namespace CatGames.CatMakja.Match
             _lineup = lineup ?? throw new ArgumentNullException(nameof(lineup));
             _feel = feel != null ? feel : throw new ArgumentNullException(nameof(feel));
             _isStaged = isStaged;
-            _world = new World(config.Tuning, config.Course, config.Items);
+            _world = new World(config.Tuning, config.Course, config.Items, config.Hazards);
             _board = new TeamBoard(config.Ai);
             _enemyRunner = new RunnerBrain(config.Ai, new AiProfile(lineup.EnemyRunner, lineup.Level));
             _enemyBlockerA = new BlockerBrain(config.Ai, new AiProfile(lineup.EnemyRunner, lineup.Level), _board);
@@ -137,6 +137,12 @@ namespace CatGames.CatMakja.Match
         public bool IsDozing(int cat)
         {
             return _brains[cat] is BlockerBrain brain && brain.Dozing;
+        }
+
+        /// <summary>그 고양이가 생선 좌판 앞에서 한눈을 파는가.</summary>
+        public bool IsGazing(int cat)
+        {
+            return _brains[cat] is BrainBase brain && brain.Gazing;
         }
 
         /// <summary>지금 구간에 들어선 뒤의 시간 (실시간 초).</summary>
@@ -221,7 +227,7 @@ namespace CatGames.CatMakja.Match
         {
             if (!CanChooseItem || kind == ItemKind.None) return;
             _playerItem = kind;
-            _world.GiveItem(PlayerCat, kind, _world.Items.UsesPerTurn);
+            Give(PlayerCat, kind);
             _stageTime = Math.Min(_stageTime, _feel.CardSkipAfter);
         }
 
@@ -443,6 +449,7 @@ namespace CatGames.CatMakja.Match
                 case SimEventType.CucumberScare:
                 case SimEventType.VacuumBump:
                 case SimEventType.VacuumCrash:
+                case SimEventType.HazardBump:
                     return true;
                 default:
                     return false;
@@ -452,18 +459,22 @@ namespace CatGames.CatMakja.Match
         private void GiveItems(bool playerRuns)
         {
             if (!_lineup.BringsItems) return;
-            int uses = _world.Items.UsesPerTurn;
-            _world.GiveItem(PlayerCat, _playerItem, uses);
+            Give(PlayerCat, _playerItem);
             if (playerRuns)
             {
-                _world.GiveItem(1, _lineup.EnemyRunner.Item, uses);
-                _world.GiveItem(2, _lineup.EnemyMate.Item, uses);
+                Give(1, _lineup.EnemyRunner.Item);
+                Give(2, _lineup.EnemyMate.Item);
             }
             else
             {
-                _world.GiveItem(World.RunnerIndex, _lineup.EnemyRunner.Item, uses);
-                _world.GiveItem(2, _lineup.Partner.Item, uses);
+                Give(World.RunnerIndex, _lineup.EnemyRunner.Item);
+                Give(2, _lineup.Partner.Item);
             }
+        }
+
+        private void Give(int cat, ItemKind kind)
+        {
+            _world.GiveItem(cat, kind, _world.Items.UsesOf(kind));
         }
 
         private void BeginTurn(MatchStage stage)

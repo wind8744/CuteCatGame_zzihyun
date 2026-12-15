@@ -32,7 +32,7 @@ namespace CatGames.CatMakja.Tests.Sim
             Config = LoadConfig();
             tweak?.Invoke(Config.Tuning);
             _spec = Config.Persona(NormalPersona).Spec;
-            World = new World(Config.Tuning, course, Config.Items);
+            World = new World(Config.Tuning, course, Config.Items, Config.Hazards);
             for (int i = 0; i < _blockers.Length; i++)
             {
                 _blockers[i] = _spec;
@@ -43,6 +43,7 @@ namespace CatGames.CatMakja.Tests.Sim
         public World World { get; }
         public SimTuning Tuning => Config.Tuning;
         public ItemTuning Items => Config.Items;
+        public HazardTuning Hazards => Config.Hazards;
         public List<SimEvent> Log { get; } = new List<SimEvent>();
         public CatBody Runner => World.Runner;
 
@@ -83,9 +84,10 @@ namespace CatGames.CatMakja.Tests.Sim
         }
 
         /// <summary>턴을 차리고 준비 구간을 넘긴다.</summary>
-        public void BeginRun(int blockers)
+        public void BeginRun(int blockers, MutatorData mutator = null)
         {
             Begin(blockers);
+            if (mutator != null) World.SetMutator(mutator);
             while (World.Phase == TurnPhase.Prep)
             {
                 Step(1);
@@ -142,7 +144,7 @@ namespace CatGames.CatMakja.Tests.Sim
         /// <summary>그 고양이에게 소품을 주고 그쪽을 보며 한 번 쓴다. 동작이 끝날 때까지는 돌리지 않는다.</summary>
         public void UseItem(int cat, ItemKind kind, float dirX, float dirY)
         {
-            World.GiveItem(cat, kind, Config.Items.UsesPerTurn);
+            World.GiveItem(cat, kind, Config.Items.UsesOf(kind));
             _inputs[cat] = new SimInput { MoveX = dirX, MoveY = dirY, Item = true };
             Step(1);
             ClearInput(cat);

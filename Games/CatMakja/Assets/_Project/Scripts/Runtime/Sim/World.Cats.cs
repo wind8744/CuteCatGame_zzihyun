@@ -80,11 +80,15 @@ namespace CatGames.CatMakja.Sim
                     c.Y += c.Vy * Dt;
                     CollideStatic(c, true);
                     Bowl(c);
+                    if (CheckFall(c)) break;
                     c.StateTicks--;
                     if (c.StateTicks <= 0 && c.State == CatState.Air) c.State = CatState.Roll;
                     break;
                 case CatState.Roll:
                     StepRoll(c);
+                    break;
+                case CatState.Fall:
+                    StepFall(c);
                     break;
                 case CatState.GetUp:
                     c.StateTicks--;
@@ -158,7 +162,7 @@ namespace CatGames.CatMakja.Sim
                 for (int i = 0; i < _catCount; i++)
                 {
                     CatBody o = _cats[i];
-                    if (o.Team == c.Team || o.State == CatState.Carried) continue;
+                    if (o.Team == c.Team || o.State == CatState.Carried || o.State == CatState.Fall) continue;
                     float ox = o.X - c.X;
                     float oy = o.Y - c.Y;
                     float d = MathF.Sqrt(ox * ox + oy * oy);
@@ -234,7 +238,9 @@ namespace CatGames.CatMakja.Sim
                 return;
             }
 
-            float nv = v - _t.RollDecel * Dt;
+            float decel = _t.RollDecel;
+            if (_hasHazards && IsWet(c.X, c.Y)) decel *= _h.WetRollScale;
+            float nv = v - decel * Dt;
             if (nv < 0f) nv = 0f;
             c.Vx *= nv / v;
             c.Vy *= nv / v;
@@ -242,6 +248,7 @@ namespace CatGames.CatMakja.Sim
             c.Y += c.Vy * Dt;
             CollideStatic(c, true);
             Bowl(c);
+            CheckFall(c);
         }
 
         // 돌진이 닿은 상대 하나를 날린다. 같은 편은 닿지 않는다.
@@ -251,7 +258,8 @@ namespace CatGames.CatMakja.Sim
             {
                 CatBody c = _cats[i];
                 if (c == a || c.Team == a.Team) continue;
-                if (c.State == CatState.Air || c.State == CatState.Fly || c.State == CatState.Carried || c.ImmuneTicks > 0) continue;
+                if (c.State == CatState.Air || c.State == CatState.Fly || c.State == CatState.Carried
+                    || c.State == CatState.Fall || c.ImmuneTicks > 0) continue;
                 float dx = c.X - a.X;
                 float dy = c.Y - a.Y;
                 if (dx * dx + dy * dy > _t.HitRange * _t.HitRange) continue;
@@ -314,7 +322,7 @@ namespace CatGames.CatMakja.Sim
             }
 
             if (_hasItems) DropItemsInHand(c);
-            float v = _t.LaunchSpeed * power / c.Spec.Weight;
+            float v = _t.LaunchSpeed * _launchScale * power / c.Spec.Weight;
             c.Vx = dx / d * v;
             c.Vy = dy / d * v;
             c.State = CatState.Air;
@@ -404,7 +412,10 @@ namespace CatGames.CatMakja.Sim
             float hw = _course.Width * 0.5f - r;
             float top = _course.Length + _t.EndWallMargin - r;
             float hitSpeed = 0f;
-            if (c.X < -hw)
+
+            // 날아가는 몸은 난간 없는 가장자리와 지붕 사이를 막힘없이 지난다 (CheckFall 이 떨어뜨린다)
+            bool overEdge = bounce && _hasVoid && MathF.Abs(c.X) > hw && IsOpenEdge(c.X < 0f ? -1 : 1, c.Y);
+            if (c.X < -hw && !overEdge)
             {
                 c.X = -hw;
                 if (bounce && c.Vx < 0f)
@@ -413,7 +424,7 @@ namespace CatGames.CatMakja.Sim
                     c.Vx = -c.Vx * _t.WallBounce;
                 }
             }
-            else if (c.X > hw)
+            else if (c.X > hw && !overEdge)
             {
                 c.X = hw;
                 if (bounce && c.Vx > 0f)
@@ -445,7 +456,7 @@ namespace CatGames.CatMakja.Sim
             for (int i = 0; i < _segments.Length; i++)
             {
                 Segment s = _segments[i];
-                if (!s.Active) continue;
+                if (!s.Active || (bounce && _course.OpenChokes)) continue;
                 if (c.Y + r <= s.Y0 || c.Y - r >= s.Y1) continue;
                 float nx = c.X < s.X0 ? s.X0 : (c.X > s.X1 ? s.X1 : c.X);
                 float ny = c.Y < s.Y0 ? s.Y0 : (c.Y > s.Y1 ? s.Y1 : c.Y);

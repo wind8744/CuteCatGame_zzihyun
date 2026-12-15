@@ -104,5 +104,10 @@ MonoBehaviour:
   _cucumberPlanBelow: 1.35
   _cucumberPlanSeconds: 2.5
   _vacuumRideRange: 7
-  _vacuumChargeMin: 3
-  _vacuumChargeMax: 5
+  _vacuumChargeMin: 5
+  _vacuumChargeMax: 9
+  _hazardPatience: 0.6
+  _moverLook: 0.7
+  _moverMargin: 0.25
+  _stallRange: 2.6
+  _stallNotice: 4.5

@@ -14,13 +14,14 @@ namespace CatGames.CatMakja.Sim.Headless
         private readonly SimInput[] _inputs = new SimInput[World.MaxCats];
         private readonly bool[] _human = new bool[World.MaxCats];
         private readonly ItemKind[] _kinds = new ItemKind[World.MaxCats];
+        private readonly int[] _uses = new int[World.MaxCats];
         private CatSpec _runnerSpec;
         private int _blockerCount;
 
         public TurnRunner(SimConfig config)
         {
             _config = config ?? throw new ArgumentNullException(nameof(config));
-            _world = new World(config.Tuning, config.Course, config.Items);
+            _world = new World(config.Tuning, config.Course, config.Items, config.Hazards);
             _board = new TeamBoard(config.Ai);
         }
 
@@ -34,12 +35,14 @@ namespace CatGames.CatMakja.Sim.Headless
                 ? (IBrain)new IdleBrain()
                 : new RunnerBrain(_config.Ai, new AiProfile(runner.Persona, runner.Level));
             _kinds[World.RunnerIndex] = runner.Item;
+            _uses[World.RunnerIndex] = runner.ItemUses;
             _blockerCount = blockerCount;
             for (int i = 0; i < blockerCount; i++)
             {
                 Seat seat = blockers[i];
                 _blockerSpecs[i] = seat.Persona.Spec;
                 _kinds[1 + i] = seat.Item;
+                _uses[1 + i] = seat.ItemUses;
                 _human[1 + i] = seat.Persona.IsHuman;
                 _brains[1 + i] = seat.Idle
                     ? (IBrain)new IdleBrain()
@@ -66,13 +69,14 @@ namespace CatGames.CatMakja.Sim.Headless
         public void Begin(uint seed, TurnRecord? challenge)
         {
             _world.Begin(_runnerSpec, _blockerSpecs, _blockerCount, 0);
+            _world.SetMutator(_config.Mutator);
             if (challenge.HasValue) _world.SetChallenge(challenge.Value);
             _board.Reset();
             int cats = _world.CatCount;
             for (int i = 0; i < cats; i++)
             {
                 _board.SetHuman(i, _human[i]);
-                _world.GiveItem(i, _kinds[i], _config.Items.UsesPerTurn);
+                _world.GiveItem(i, _kinds[i], _uses[i] > 0 ? _uses[i] : _config.Items.UsesOf(_kinds[i]));
                 _brains[i].Reset(_world, i, seed);
             }
         }

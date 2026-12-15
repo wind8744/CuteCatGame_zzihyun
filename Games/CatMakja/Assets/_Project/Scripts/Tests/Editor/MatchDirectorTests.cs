@@ -102,9 +102,10 @@ namespace CatGames.CatMakja.Tests.Editor
         // S3 에서 그림을 바꾸기 전의 코드로 잰 값이다. 보이는 것을 고치는 일은 판의 결과를 바꾸지 않는다.
         // 규칙이나 시작값(MakjaStartValues.ini)을 일부러 바꿨을 때만, 실패 메시지의 값으로 고친다.
         // S4: AI 의 실수 주머니(허브 §10.3)가 소품 없는 판에도 듣고 난이도와 모찌의 시작값이 바뀌어 새로 쟀다.
-        [TestCase(5u, true, 474598204u)]
-        [TestCase(77u, false, 1453342089u)]
-        [TestCase(4242u, true, 1637310400u)]
+        // 맵이 넷이 되며 체급의 빠르기(통통 0.94, 날쌘 1.03)를 다시 맞춰 새로 쟀다. 장치가 없는 맵의 규칙은 그대로다.
+        [TestCase(5u, true, 1745079334u)]
+        [TestCase(77u, false, 2328334649u)]
+        [TestCase(4242u, true, 1213582085u)]
         public void Match_KnownSeed_PlaysOutExactlyAsBefore(uint seed, bool playerRunsFirst, uint expected)
         {
             MatchDirector director = NewDirector(_feel);

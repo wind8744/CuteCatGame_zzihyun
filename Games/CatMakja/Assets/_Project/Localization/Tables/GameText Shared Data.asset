@@ -303,6 +303,26 @@ MonoBehaviour:
     m_Key: itemNote.Vacuum
     m_Metadata:
       m_Items: []
+  - m_Id: 96017855799296
+    m_Key: card.nextRivals
+    m_Metadata:
+      m_Items: []
+  - m_Id: 96017864187904
+    m_Key: map.Alley
+    m_Metadata:
+      m_Items: []
+  - m_Id: 96017864187905
+    m_Key: map.Rooftop
+    m_Metadata:
+      m_Items: []
+  - m_Id: 96017864187906
+    m_Key: map.Market
+    m_Metadata:
+      m_Items: []
+  - m_Id: 96017864187907
+    m_Key: map.Living
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

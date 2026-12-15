@@ -85,6 +85,8 @@ namespace CatGames.CatMakja.Editor
         public const string WordDizzy = "word.dizzy";
 
         /// <summary>소품의 이름과 한 줄 풀이. 뒤에 ItemKind 의 이름이 붙는다.</summary>
+        public const string CardNextRivals = "card.nextRivals";
+        public const string MapPrefix = "map.";
         public const string ItemPrefix = "item.";
         public const string ItemNotePrefix = "itemNote.";
         public const string CardPickItem = "card.pickItem";
@@ -164,7 +166,12 @@ namespace CatGames.CatMakja.Editor
                 new MakjaLine(WordScare, "오이다!", "EEK!"),
                 new MakjaLine(WordSpring, "뾰옹!", "WHEE!"),
                 new MakjaLine(WordDizzy, "어질", "dizzy"),
-                new MakjaLine(CardPickItem, "두 번 쓸 소품 하나 고르기", "Pick one item to use twice"),
+                new MakjaLine(CardPickItem, "가져갈 소품 하나 고르기", "Pick one item to bring"),
+                new MakjaLine(CardNextRivals, "상대 바꾸기", "Next Rivals"),
+                new MakjaLine(MapPrefix + nameof(MapKind.Alley), "뒷골목", "Back Alley"),
+                new MakjaLine(MapPrefix + nameof(MapKind.Rooftop), "옥상", "Rooftop"),
+                new MakjaLine(MapPrefix + nameof(MapKind.Market), "생선 시장", "Fish Market"),
+                new MakjaLine(MapPrefix + nameof(MapKind.Living), "거실", "Living Room"),
                 new MakjaLine(CardStart, "화면을 눌러 시작", "Tap to start"),
                 new MakjaLine(ItemPrefix + nameof(ItemKind.Yarn), "털실 뭉치", "Yarn Ball"),
                 new MakjaLine(ItemPrefix + nameof(ItemKind.Box), "상자", "Cardboard Box"),
@@ -175,7 +182,7 @@ namespace CatGames.CatMakja.Editor
                 new MakjaLine(ItemNotePrefix + nameof(ItemKind.Box), "앞에서 치면 튕겨 낸다. 옆과 뒤는 뚫린다", "Blocks the front. Not the sides"),
                 new MakjaLine(ItemNotePrefix + nameof(ItemKind.Spring), "밟으면 누구든 화살표 쪽으로 날아간다", "Launches anyone along the arrow"),
                 new MakjaLine(ItemNotePrefix + nameof(ItemKind.Cucumber), "가까이 가면 누구든 놀라 뛴다. 나도 그렇다", "Scares any cat nearby. You too"),
-                new MakjaLine(ItemNotePrefix + nameof(ItemKind.Vacuum), "타고 다 밀어낸다. 벽에 박으면 어질하다", "Ride and bump. Walls make you dizzy"),
+                new MakjaLine(ItemNotePrefix + nameof(ItemKind.Vacuum), "턴마다 한 번. 타고 밀고, 단추로 내린다", "Once a turn. Ride, bump, tap to hop off"),
             };
         }
 

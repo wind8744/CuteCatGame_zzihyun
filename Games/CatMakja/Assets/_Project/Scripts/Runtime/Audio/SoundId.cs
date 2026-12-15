@@ -60,5 +60,17 @@ namespace CatGames.CatMakja.Audio
         VacuumLoop,
         VacuumStop,
         VacuumBump,
+
+        // 맵의 장치 (허브 §9)
+        WindWarn,
+        WindBlow,
+
+        /// <summary>장화가 온다는 종.</summary>
+        BootWarn,
+        BootStep,
+        PatrolWarn,
+
+        /// <summary>지붕에서 떨어지는 고양이.</summary>
+        CatFall,
     }
 }

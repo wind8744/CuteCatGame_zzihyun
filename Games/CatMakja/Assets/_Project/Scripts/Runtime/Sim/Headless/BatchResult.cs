@@ -31,6 +31,11 @@ namespace CatGames.CatMakja.Sim.Headless
         private int _ownItemHits;
         private int _yarnReturns;
         private int _itemBlocks;
+        private int _hazardTurns;
+        private int _hazardBumps;
+        private int _runnerHazardBumps;
+        private int _falls;
+        private int _runnerFalls;
 
         public BatchResult()
         {
@@ -68,6 +73,13 @@ namespace CatGames.CatMakja.Sim.Headless
         public float OwnItemHitsPerTurn => Rate(_ownItemHits);
         public float YarnReturnsPerTurn => Rate(_yarnReturns);
         public float ItemBlocksPerTurn => Rate(_itemBlocks);
+
+        /// <summary>장치가 한 번이라도 끼어든 턴의 몫.</summary>
+        public float HazardRate => Rate(_hazardTurns);
+        public float HazardBumpsPerTurn => Rate(_hazardBumps);
+        public float RunnerHazardBumpsPerTurn => Rate(_runnerHazardBumps);
+        public float FallsPerTurn => Rate(_falls);
+        public float RunnerFallsPerTurn => Rate(_runnerFalls);
 
         /// <summary>막는 쪽 밀치기 성공률 = 깨끗한 멈춤 ÷ (멈춤 + 헛손질 + 맞부딪침).</summary>
         public float SuccessRate
@@ -148,6 +160,11 @@ namespace CatGames.CatMakja.Sim.Headless
             _ownItemHits += s.OwnItemHits;
             _yarnReturns += s.YarnReturns;
             _itemBlocks += s.ItemBlocks;
+            if (s.HazardTouched) _hazardTurns++;
+            _hazardBumps += s.HazardBumps;
+            _runnerHazardBumps += s.RunnerHazardBumps;
+            _falls += s.Falls;
+            _runnerFalls += s.RunnerFalls;
         }
 
         /// <summary>다른 묶음을 더한다 (고양이 번호별 통계는 더하지 않는다).</summary>
@@ -175,6 +192,11 @@ namespace CatGames.CatMakja.Sim.Headless
             _ownItemHits += other._ownItemHits;
             _yarnReturns += other._yarnReturns;
             _itemBlocks += other._itemBlocks;
+            _hazardTurns += other._hazardTurns;
+            _hazardBumps += other._hazardBumps;
+            _runnerHazardBumps += other._runnerHazardBumps;
+            _falls += other._falls;
+            _runnerFalls += other._runnerFalls;
             if (other.MaxStall > MaxStall) MaxStall = other.MaxStall;
         }
 

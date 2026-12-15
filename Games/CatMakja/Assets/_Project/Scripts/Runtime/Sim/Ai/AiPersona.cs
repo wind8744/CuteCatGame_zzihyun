@@ -58,8 +58,17 @@ namespace CatGames.CatMakja.Sim.Ai
         /// <summary>버릇: 구르는 털실을 쫓는 시간 (초). 0 이면 쫓지 않는다.</summary>
         public float YarnChase { get; set; }
 
-        /// <summary>버릇: 청소기가 이만큼 가까우면 물러난다 (u). 0 이면 길에서 비키기만 한다.</summary>
+        /// <summary>버릇: 청소기(탄 것도 순찰도)가 이만큼 가까우면 물러난다 (u). 0 이면 길에서 비키기만 한다.</summary>
         public float VacuumShy { get; set; }
+
+        /// <summary>버릇: 장화가 이만큼 가까우면 비켜 틈을 내준다 (u). 0 이면 부딪치지 않을 만큼만 비킨다.</summary>
+        public float BootShy { get; set; }
+
+        /// <summary>버릇: 젖은 바닥이 깔린 틈을 꺼리는 정도 (틈을 고르는 셈에서 뺀다).</summary>
+        public float WetShy { get; set; }
+
+        /// <summary>버릇: 생선 좌판 앞에서 한눈을 파는 시간 (초).</summary>
+        public float StallGaze { get; set; }
 
         /// <summary>버릇: 깃발 고양이가 이보다 멀면 존다 (u). 조는 난이도에서만 듣는다.</summary>
         public float DozeRange { get; set; }

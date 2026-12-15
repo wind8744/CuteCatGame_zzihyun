@@ -12,6 +12,7 @@ namespace CatGames.CatMakja.View
         public const int Ground = -31900;
         public const int Seam = -31800;
         public const int Decal = -31700;
+        public const int Trail = -31650;
         public const int Line = -31600;
         public const int Side = -31500;
         public const int Flat = -31400;

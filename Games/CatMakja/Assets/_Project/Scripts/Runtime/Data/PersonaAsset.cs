@@ -43,6 +43,9 @@ namespace CatGames.CatMakja.Data
         [SerializeField] private float _yarnReturn;
         [SerializeField] private float _yarnChase;
         [SerializeField] private float _vacuumShy;
+        [SerializeField] private float _bootShy;
+        [SerializeField] private float _wetShy;
+        [SerializeField] private float _stallGaze;
         [SerializeField] private float _dozeRange;
         [SerializeField] private float _lateWeight;
         [SerializeField] private float _whiffWeight;
@@ -88,6 +91,9 @@ namespace CatGames.CatMakja.Data
                 YarnReturn = _yarnReturn,
                 YarnChase = _yarnChase,
                 VacuumShy = _vacuumShy,
+                BootShy = _bootShy,
+                WetShy = _wetShy,
+                StallGaze = _stallGaze,
                 DozeRange = _dozeRange,
                 LateWeight = _lateWeight,
                 WhiffWeight = _whiffWeight,

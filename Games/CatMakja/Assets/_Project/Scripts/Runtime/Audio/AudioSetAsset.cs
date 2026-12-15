@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using CatGames.CatMakja.Sim;
 using CatGames.Core.Audio;
 
 namespace CatGames.CatMakja.Audio
@@ -12,7 +13,9 @@ namespace CatGames.CatMakja.Audio
 
         [Header("Music")]
         [SerializeField] private AudioClip _titleMusic;
-        [SerializeField] private AudioClip _matchMusic;
+
+        // 맵마다 하나 (MapKind 의 순서)
+        [SerializeField] private AudioClip[] _matchMusic = Array.Empty<AudioClip>();
         [SerializeField] private AudioClip _rushMusic;
         [SerializeField] private AudioClip _winMusic;
         [SerializeField] private AudioClip _loseMusic;
@@ -36,12 +39,15 @@ namespace CatGames.CatMakja.Audio
         [SerializeField] private float _rollMaxPitch = 1.2f;
         [SerializeField] private float _rollStopSeconds = 0.08f;
 
+        // 장치의 소리는 이만큼 떨어지면 들리지 않는다 (u). 가까울수록 크다.
+        [SerializeField] private float _hazardHearing = 12f;
+        [SerializeField] private float _bootStepSeconds = 0.42f;
+
         // 떼는 순간 차오르던 소리를 끊는 길이
         [SerializeField] private float _chargeCutSeconds = 0.02f;
         [SerializeField] private int _tickSeconds = 5;
 
         public AudioClip TitleMusic => _titleMusic;
-        public AudioClip MatchMusic => _matchMusic;
         public AudioClip RushMusic => _rushMusic;
         public AudioClip WinMusic => _winMusic;
         public AudioClip LoseMusic => _loseMusic;
@@ -56,9 +62,17 @@ namespace CatGames.CatMakja.Audio
         public float RollFullSpeed => _rollFullSpeed;
         public float RollMinPitch => _rollMinPitch;
         public float RollMaxPitch => _rollMaxPitch;
+        public float HazardHearing => _hazardHearing;
+        public float BootStepSeconds => _bootStepSeconds;
         public float RollStopSeconds => _rollStopSeconds;
         public float ChargeCutSeconds => _chargeCutSeconds;
         public int TickSeconds => _tickSeconds;
+
+        /// <summary>그 맵의 경기 음악.</summary>
+        public AudioClip GetMatchMusic(MapKind map)
+        {
+            return _matchMusic[(int)map];
+        }
 
         public SoundCue Get(SoundId id)
         {

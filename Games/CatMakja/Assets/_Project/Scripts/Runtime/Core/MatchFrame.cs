@@ -67,8 +67,20 @@ namespace CatGames.CatMakja.Core
         public ItemKind Item { get; set; }
         public int ItemUses { get; set; }
 
+        /// <summary>그 소품을 한 턴에 쓸 수 있는 횟수.</summary>
+        public int ItemUsesFull { get; set; }
+
         /// <summary>지금 누르면 바로 나가는가 (준비와 카드 동안에는 거짓).</summary>
         public bool IsItemReady { get; set; }
+
+        /// <summary>이 경기의 맵, 그 맵의 몇째 코스인지 (1 부터), 고른 상대의 번호.</summary>
+        public MapKind Map { get; set; }
+        public int CourseNumber { get; set; }
+        public int Rivals { get; set; }
+
+        /// <summary>화면 밖에서 다가오는 장치가 있는가, 있으면 화면의 어디쯤인가 (왼쪽 아래가 0, 오른쪽 위가 1).</summary>
+        public bool HasHazard { get; set; }
+        public Vector2 HazardView { get; set; }
 
         /// <summary>대진 카드가 저절로 넘어가기까지 남은 시간의 몫 (0..1).</summary>
         public float CardLeft { get; set; }

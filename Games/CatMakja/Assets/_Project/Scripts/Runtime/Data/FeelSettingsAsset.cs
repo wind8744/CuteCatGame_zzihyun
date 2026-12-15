@@ -63,6 +63,10 @@ namespace CatGames.CatMakja.Data
         // 남은 시간이 이만큼이면 막판이다 (음악이 바뀌고 시계가 붉어진다)
         [SerializeField] private float _rushSeconds = 10f;
 
+        // 화면 밖의 장치가 이만큼 가까이 오면 가장자리에서 알린다 (u)
+        [SerializeField] private float _hazardPointerRange = 18f;
+
+        public float HazardPointerRange => _hazardPointerRange;
         public float HitStopShove => _hitStopShove;
         public float HitStopChargeMin => _hitStopChargeMin;
         public float HitStopChargeMax => _hitStopChargeMax;

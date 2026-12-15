@@ -22,9 +22,14 @@ namespace CatGames.CatMakja.Editor
 
         // 우리 팀은 히어로와 까미, 상대는 나비(깃발)와 모찌다. 헤드리스 보고의 첫 짝과 같다.
         private const string PlayerPersona = BalanceReport.Hero;
-        private const string PartnerPersona = BalanceReport.Kkami;
-        private const string EnemyRunnerPersona = BalanceReport.Nabi;
-        private const string EnemyMatePersona = BalanceReport.Mochi;
+
+        /// <summary>고를 수 있는 상대 (허브 §11.1 의 대회 짝): 내 짝꿍, 상대의 달리는 쪽, 그 짝.</summary>
+        internal static readonly (string Partner, string EnemyRunner, string EnemyMate)[] Rivals =
+        {
+            (BalanceReport.Kkami, BalanceReport.Nabi, BalanceReport.Mochi),
+            (BalanceReport.Mochi, BalanceReport.Kkami, BalanceReport.Nabi),
+            (BalanceReport.Nabi, BalanceReport.Mochi, BalanceReport.Kkami),
+        };
 
         [MenuItem("CatGames/Makja/Build Proto Scene (overwrites)")]
         public static void Build()
@@ -57,12 +62,11 @@ namespace CatGames.CatMakja.Editor
             SceneKit.SetObject(serialized, "_tuning", MakjaDataBuilder.LoadRequired<SimTuningAsset>(MakjaPaths.SimTuning));
             SceneKit.SetObject(serialized, "_items", MakjaDataBuilder.LoadRequired<ItemTuningAsset>(MakjaPaths.ItemTuning));
             SceneKit.SetObject(serialized, "_ai", MakjaDataBuilder.LoadRequired<AiTuningAsset>(MakjaPaths.AiTuning));
-            SceneKit.SetObject(serialized, "_course", MakjaDataBuilder.LoadRequired<CourseAsset>(MakjaPaths.CourseAlleyA));
+            SceneKit.SetObject(serialized, "_hazards", MakjaDataBuilder.LoadRequired<HazardTuningAsset>(MakjaPaths.HazardTuning));
+            SetCourses(serialized, new[] { MakjaPaths.Courses[0] });
+            SetRivals(serialized, new[] { Rivals[0] });
             SceneKit.SetObject(serialized, "_feel", MakjaDataBuilder.LoadRequired<FeelSettingsAsset>(MakjaPaths.FeelSettings));
             SceneKit.SetObject(serialized, "_player", Persona(PlayerPersona));
-            SceneKit.SetObject(serialized, "_partner", Persona(PartnerPersona));
-            SceneKit.SetObject(serialized, "_enemyRunner", Persona(EnemyRunnerPersona));
-            SceneKit.SetObject(serialized, "_enemyMate", Persona(EnemyMatePersona));
             SceneKit.SetObject(serialized, "_camera", matchCamera);
             SceneKit.SetObject(serialized, "_view", view);
 
@@ -73,6 +77,31 @@ namespace CatGames.CatMakja.Editor
             SceneKit.Find(serialized, "_startLevel").intValue = NormalLevel;
             serialized.ApplyModifiedPropertiesWithoutUndo();
             return match;
+        }
+
+        /// <summary>경기가 차례로 고르는 코스. 첫째가 처음의 것이다.</summary>
+        internal static void SetCourses(SerializedObject match, string[] courses)
+        {
+            SceneKit.SetObjects(
+                match, "_courses", System.Array.ConvertAll(courses, name => (Object)MakjaDataBuilder.LoadRequired<CourseAsset>(MakjaPaths.Course(name))));
+            match.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        internal static void SetRivals(SerializedObject match, (string Partner, string EnemyRunner, string EnemyMate)[] rivals)
+        {
+            SerializedProperty array = SceneKit.Find(match, "_rivals");
+            array.ClearArray();
+            match.ApplyModifiedPropertiesWithoutUndo();
+            array.arraySize = rivals.Length;
+            for (int i = 0; i < rivals.Length; i++)
+            {
+                SerializedProperty item = array.GetArrayElementAtIndex(i);
+                item.FindPropertyRelative("_partner").objectReferenceValue = Persona(rivals[i].Partner);
+                item.FindPropertyRelative("_enemyRunner").objectReferenceValue = Persona(rivals[i].EnemyRunner);
+                item.FindPropertyRelative("_enemyMate").objectReferenceValue = Persona(rivals[i].EnemyMate);
+            }
+
+            match.ApplyModifiedPropertiesWithoutUndo();
         }
 
         private static PersonaAsset Persona(string name)

@@ -259,7 +259,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 78213282783234
-    m_Localized: Pick one item to use twice
+    m_Localized: Pick one item to bring
     m_Metadata:
       m_Items: []
   - m_Id: 78213282783235
@@ -303,7 +303,27 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 78213282783245
-    m_Localized: Ride and bump. Walls make you dizzy
+    m_Localized: Once a turn. Ride, bump, tap to hop off
+    m_Metadata:
+      m_Items: []
+  - m_Id: 96017855799296
+    m_Localized: Next Rivals
+    m_Metadata:
+      m_Items: []
+  - m_Id: 96017864187904
+    m_Localized: Back Alley
+    m_Metadata:
+      m_Items: []
+  - m_Id: 96017864187905
+    m_Localized: Rooftop
+    m_Metadata:
+      m_Items: []
+  - m_Id: 96017864187906
+    m_Localized: Fish Market
+    m_Metadata:
+      m_Items: []
+  - m_Id: 96017864187907
+    m_Localized: Living Room
     m_Metadata:
       m_Items: []
   references:

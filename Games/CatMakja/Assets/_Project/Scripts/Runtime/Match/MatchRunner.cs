@@ -28,13 +28,14 @@ namespace CatGames.CatMakja.Match
 
         [SerializeField] private SimTuningAsset _tuning;
         [SerializeField] private ItemTuningAsset _items;
+        [SerializeField] private HazardTuningAsset _hazards;
         [SerializeField] private AiTuningAsset _ai;
-        [SerializeField] private CourseAsset _course;
+
+        // 대진 카드에서 차례로 바꾸는 코스와 상대. 하나뿐이면 바꿀 것이 없다.
+        [SerializeField] private CourseAsset[] _courses = Array.Empty<CourseAsset>();
+        [SerializeField] private MatchRivals[] _rivals = Array.Empty<MatchRivals>();
         [SerializeField] private FeelSettingsAsset _feel;
         [SerializeField] private PersonaAsset _player;
-        [SerializeField] private PersonaAsset _partner;
-        [SerializeField] private PersonaAsset _enemyRunner;
-        [SerializeField] private PersonaAsset _enemyMate;
         [SerializeField] private AiLevelAsset[] _levels;
         [SerializeField] private int _startLevel = 1;
         [SerializeField] private uint _seed = 1u;
@@ -52,6 +53,8 @@ namespace CatGames.CatMakja.Match
         private SimConfig _config;
         private MatchDirector[] _directors;
         private MatchDirector _director;
+        private int _course;
+        private int _rival;
         private bool _playerRunsFirst = true;
         private uint _nextSeed;
         private bool _built;
@@ -87,6 +90,25 @@ namespace CatGames.CatMakja.Match
 
         public FeelSettingsAsset Feel => _feel;
 
+        /// <summary>이 경기의 코스와 고른 상대의 번호.</summary>
+        public CourseAsset Course => _courses[_course];
+        public int Rivals => _rival;
+
+        /// <summary>그 맵의 몇째 코스인가 (1 부터).</summary>
+        public int CourseNumber
+        {
+            get
+            {
+                int number = 1;
+                for (int i = 0; i < _course; i++)
+                {
+                    if (_courses[i].Map == Course.Map) number++;
+                }
+
+                return number;
+            }
+        }
+
         /// <summary>조준 보정을 쓰는가 (기기 설정).</summary>
         public bool IsAimAssistOn { get; set; } = true;
 
@@ -105,23 +127,9 @@ namespace CatGames.CatMakja.Match
 
         private void Start()
         {
-            PersonaAsset[] personas = { _player, _partner, _enemyRunner, _enemyMate };
-            _config = SimConfigFactory.Build(_tuning, _items, _ai, _course, personas, _levels);
-
-            // 난이도마다 경기 하나를 미리 만들어 둔다: 다시 하기가 할당 없이 Begin 만 부른다
-            _directors = new MatchDirector[_config.Levels.Length];
-            for (int i = 0; i < _directors.Length; i++)
-            {
-                var lineup = new MatchLineup(
-                    _config.Personas[0], _config.Personas[1], _config.Personas[2], _config.Personas[3], _config.Levels[i], _isStaged);
-                _directors[i] = new MatchDirector(_config, lineup, _feel, _isStaged);
-            }
-
             _nextSeed = _seed;
-            Use(Mathf.Clamp(_startLevel, 0, _directors.Length - 1));
-            _view.Build(_director, new MatchCast(_player.Look, _partner.Look, _enemyRunner.Look, _enemyMate.Look));
+            Prepare();
             if (_protoHud != null) _protoHud.Build(_director.World, _shapes);
-            _camera.Init(_feel, _config.Course.Length);
             _built = true;
             Begin(true);
         }
@@ -177,7 +185,13 @@ namespace CatGames.CatMakja.Match
         /// <summary>그 고양이가 선 자리가 화면의 어디인가 (왼쪽 아래가 0, 오른쪽 위가 1).</summary>
         public Vector2 ViewOf(int cat)
         {
-            return _camera.ToView(new Vector2(_director.DrawX(cat), _director.DrawY(cat)));
+            return ToView(new Vector2(_director.DrawX(cat), _director.DrawY(cat)));
+        }
+
+        /// <summary>판의 그 자리가 화면의 어디인가 (왼쪽 아래가 0, 오른쪽 위가 1).</summary>
+        public Vector2 ToView(Vector2 point)
+        {
+            return _camera.ToView(point);
         }
 
         /// <summary>손가락이 밀치기 단추에 닿았다. 가상 게임패드의 값을 기다리지 않고 이 프레임에 시동을 건다.</summary>
@@ -222,6 +236,18 @@ namespace CatGames.CatMakja.Match
             if (!IsFrozen) _director.ChooseItem(kind);
         }
 
+        /// <summary>대진 카드에서 맵이나 상대를 다음 것으로 바꾼다. 고른 소품은 그대로 들고 간다. 판을 다시 차리므로 카드가 떠 있는 동안에만 듣는다.</summary>
+        public void ChooseNext(MatchChoice choice)
+        {
+            if (IsFrozen || _director.Stage != MatchStage.Lineup) return;
+            ItemKind item = _director.PlayerItem;
+            if (choice == MatchChoice.Course) _course = (_course + 1) % _courses.Length;
+            else _rival = (_rival + 1) % _rivals.Length;
+            Prepare();
+            Begin(true);
+            _director.ChooseItem(item);
+        }
+
         /// <summary>카드나 카메라 훑기를 넘긴다.</summary>
         public void Skip()
         {
@@ -262,15 +288,35 @@ namespace CatGames.CatMakja.Match
         public PersonaAsset GetPersona(int cat)
         {
             bool playerRuns = _director.PlayerRuns;
+            MatchRivals rivals = _rivals[_rival];
             switch (cat)
             {
                 case World.RunnerIndex:
-                    return playerRuns ? _player : _enemyRunner;
+                    return playerRuns ? _player : rivals.EnemyRunner;
                 case 1:
-                    return playerRuns ? _enemyRunner : _player;
+                    return playerRuns ? rivals.EnemyRunner : _player;
                 default:
-                    return playerRuns ? _enemyMate : _partner;
+                    return playerRuns ? rivals.EnemyMate : rivals.Partner;
             }
+        }
+
+        // 고른 코스와 상대로 판을 차린다. 난이도마다 경기 하나를 미리 만들어 둔다: 다시 하기가 할당 없이 Begin 만 부른다.
+        private void Prepare()
+        {
+            MatchRivals rivals = _rivals[_rival];
+            PersonaAsset[] personas = { _player, rivals.Partner, rivals.EnemyRunner, rivals.EnemyMate };
+            _config = SimConfigFactory.Build(_tuning, _items, _hazards, _ai, new[] { Course }, Array.Empty<MutatorAsset>(), personas, _levels);
+            _directors = new MatchDirector[_config.Levels.Length];
+            for (int i = 0; i < _directors.Length; i++)
+            {
+                var lineup = new MatchLineup(
+                    _config.Personas[0], _config.Personas[1], _config.Personas[2], _config.Personas[3], _config.Levels[i], _isStaged);
+                _directors[i] = new MatchDirector(_config, lineup, _feel, _isStaged);
+            }
+
+            Use(Mathf.Clamp(_startLevel, 0, _directors.Length - 1));
+            _view.Build(_director, new MatchCast(_player.Look, rivals.Partner.Look, rivals.EnemyRunner.Look, rivals.EnemyMate.Look));
+            _camera.Init(_feel, _config.Course.Length);
         }
 
         private bool ReadShove()
@@ -429,6 +475,7 @@ namespace CatGames.CatMakja.Match
                 case SimEventType.BoxCollapse:
                 case SimEventType.ItemBlocked:
                 case SimEventType.VacuumCrash:
+                case SimEventType.HazardBump:
                     _camera.AddShake(_feel.ShakeWall);
                     break;
             }

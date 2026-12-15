@@ -12,9 +12,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bc68f2cff700640caa019953a5c9e423, type: 3}
   m_Name: SO_Course_AlleyA
   m_EditorClassIdentifier: CatGames.CatMakja::CatGames.CatMakja.Data.CourseAsset
+  _courseName: AlleyA
+  _map: 0
   _width: 7
   _length: 72
   _chokeThickness: 0.8
+  _openChokes: 0
   _chokes:
   - _y: 12
     _gaps:
@@ -51,3 +54,9 @@ MonoBehaviour:
     - _center: 1.9
       _width: 2.2
     _boxes: []
+  _edges: []
+  _winds: []
+  _wet: []
+  _boots: []
+  _patrol: []
+  _stalls: []

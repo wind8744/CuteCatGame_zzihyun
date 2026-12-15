@@ -1,0 +1,155 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d1d77dd3dbe6c4a89a72744d4df0d53c, type: 3}
+  m_Name: SO_Map_Rooftop
+  m_EditorClassIdentifier: CatGames.CatMakja::CatGames.CatMakja.Data.MapAsset
+  _kind: 1
+  _ground:
+  - _sprite: {fileID: 21300000, guid: 716dbeb593b364f81a703da85788385f, type: 3}
+    _fromY: 0
+  - _sprite: {fileID: 21300000, guid: 7203a2636660c4ed3b340e2b468ee3d5, type: 3}
+    _fromY: 12
+  - _sprite: {fileID: 21300000, guid: 716dbeb593b364f81a703da85788385f, type: 3}
+    _fromY: 24
+  - _sprite: {fileID: 21300000, guid: 7203a2636660c4ed3b340e2b468ee3d5, type: 3}
+    _fromY: 36
+  - _sprite: {fileID: 21300000, guid: 716dbeb593b364f81a703da85788385f, type: 3}
+    _fromY: 48
+  - _sprite: {fileID: 21300000, guid: 7203a2636660c4ed3b340e2b468ee3d5, type: 3}
+    _fromY: 60
+  _groundSeam: {fileID: 0}
+  _sides:
+  - {fileID: 21300000, guid: 1a0a7fd4e4ac64ed28d01f4989648d05, type: 3}
+  - {fileID: 21300000, guid: 1a0a7fd4e4ac64ed28d01f4989648d05, type: 3}
+  - {fileID: 21300000, guid: 61e3447fc8be245c5878fcf9ff1dc6f6, type: 3}
+  _openSide: {fileID: 21300000, guid: b147a1cf2f25c4d728999fa53d1c10f4, type: 3}
+  _outsideColor: {r: 0.40784314, g: 0.44705883, b: 0.57254905, a: 1}
+  _walls: []
+  _endWall: {fileID: 21300000, guid: 95150d95bed6147e6a3ef1049bf691da, type: 3}
+  _gapVoid: {fileID: 21300000, guid: cc6f4e69ecb164d709cf192a4bfc9684, type: 3}
+  _bridge: {fileID: 21300000, guid: 45be00057afae4356a63408d17aac11a, type: 3}
+  _wetFloor: {fileID: 0}
+  _wetShine: {fileID: 0}
+  _trail: {fileID: 0}
+  _stall: {fileID: 0}
+  _boxStages: []
+  _startLine: {fileID: 21300000, guid: 620ea2fa197974bca9e873cb95951bfd, type: 3}
+  _finishLine: {fileID: 21300000, guid: 6a549d766de18418c96438bb4ecbef8e, type: 3}
+  _placements:
+  - _sprite: {fileID: 21300000, guid: 9b2347dd704db415a9bcbb222dccfce6, type: 3}
+    _position: {x: 0, y: 4.2}
+    _layer: 0
+    _wallY: 0
+  - _sprite: {fileID: 21300000, guid: 9b2347dd704db415a9bcbb222dccfce6, type: 3}
+    _position: {x: 0, y: 21}
+    _layer: 0
+    _wallY: 0
+  - _sprite: {fileID: 21300000, guid: 9b2347dd704db415a9bcbb222dccfce6, type: 3}
+    _position: {x: 0, y: 45}
+    _layer: 0
+    _wallY: 0
+  - _sprite: {fileID: 21300000, guid: 9b2347dd704db415a9bcbb222dccfce6, type: 3}
+    _position: {x: 0, y: 57}
+    _layer: 0
+    _wallY: 0
+  - _sprite: {fileID: 21300000, guid: f6f30e289db4b47b6bafd068e54957b1, type: 3}
+    _position: {x: -2.3, y: 8}
+    _layer: 0
+    _wallY: 0
+  - _sprite: {fileID: 21300000, guid: 25bfc2087a7044bb6a54a6cca96d8daf, type: 3}
+    _position: {x: 1.8, y: 27.2}
+    _layer: 0
+    _wallY: 0
+  - _sprite: {fileID: 21300000, guid: f6f30e289db4b47b6bafd068e54957b1, type: 3}
+    _position: {x: 2.4, y: 40}
+    _layer: 0
+    _wallY: 0
+  - _sprite: {fileID: 21300000, guid: 470059148cb384d559b77f4472b2e83e, type: 3}
+    _position: {x: -1.6, y: 65}
+    _layer: 0
+    _wallY: 0
+  - _sprite: {fileID: 21300000, guid: c62de33b64510456cb77e4fdec410396, type: 3}
+    _position: {x: -2.6, y: -1.6}
+    _layer: 1
+    _wallY: 0
+  - _sprite: {fileID: 21300000, guid: ab478ad1204184a1380146fa534485bb, type: 3}
+    _position: {x: 2.7, y: -1.6}
+    _layer: 1
+    _wallY: 0
+  - _sprite: {fileID: 21300000, guid: e33a52a380f4146159a0deda69442c54, type: 3}
+    _position: {x: 4.1, y: -6}
+    _layer: 1
+    _wallY: 0
+  - _sprite: {fileID: 21300000, guid: ab478ad1204184a1380146fa534485bb, type: 3}
+    _position: {x: 3.75, y: 3.4}
+    _layer: 1
+    _wallY: 0
+  - _sprite: {fileID: 21300000, guid: e33a52a380f4146159a0deda69442c54, type: 3}
+    _position: {x: -4.1, y: 5.4}
+    _layer: 1
+    _wallY: 0
+  - _sprite: {fileID: 21300000, guid: c62de33b64510456cb77e4fdec410396, type: 3}
+    _position: {x: 3.8, y: 9}
+    _layer: 1
+    _wallY: 0
+  - _sprite: {fileID: 21300000, guid: ab478ad1204184a1380146fa534485bb, type: 3}
+    _position: {x: -3.75, y: 14.4}
+    _layer: 1
+    _wallY: 0
+  - _sprite: {fileID: 21300000, guid: c62de33b64510456cb77e4fdec410396, type: 3}
+    _position: {x: -3.8, y: 16.6}
+    _layer: 1
+    _wallY: 0
+  - _sprite: {fileID: 21300000, guid: e33a52a380f4146159a0deda69442c54, type: 3}
+    _position: {x: 4.1, y: 25.4}
+    _layer: 1
+    _wallY: 0
+  - _sprite: {fileID: 21300000, guid: ab478ad1204184a1380146fa534485bb, type: 3}
+    _position: {x: -3.75, y: 26.6}
+    _layer: 1
+    _wallY: 0
+  - _sprite: {fileID: 21300000, guid: c62de33b64510456cb77e4fdec410396, type: 3}
+    _position: {x: 3.8, y: 38}
+    _layer: 1
+    _wallY: 0
+  - _sprite: {fileID: 21300000, guid: e33a52a380f4146159a0deda69442c54, type: 3}
+    _position: {x: -4.1, y: 38.6}
+    _layer: 1
+    _wallY: 0
+  - _sprite: {fileID: 21300000, guid: ab478ad1204184a1380146fa534485bb, type: 3}
+    _position: {x: 3.75, y: 50.2}
+    _layer: 1
+    _wallY: 0
+  - _sprite: {fileID: 21300000, guid: c62de33b64510456cb77e4fdec410396, type: 3}
+    _position: {x: -3.8, y: 50.6}
+    _layer: 1
+    _wallY: 0
+  - _sprite: {fileID: 21300000, guid: e33a52a380f4146159a0deda69442c54, type: 3}
+    _position: {x: 4.1, y: 62.4}
+    _layer: 1
+    _wallY: 0
+  - _sprite: {fileID: 21300000, guid: ab478ad1204184a1380146fa534485bb, type: 3}
+    _position: {x: -3.75, y: 65}
+    _layer: 1
+    _wallY: 0
+  - _sprite: {fileID: 21300000, guid: c62de33b64510456cb77e4fdec410396, type: 3}
+    _position: {x: 3.8, y: 69}
+    _layer: 1
+    _wallY: 0
+  - _sprite: {fileID: 21300000, guid: e33a52a380f4146159a0deda69442c54, type: 3}
+    _position: {x: -4.1, y: 78}
+    _layer: 1
+    _wallY: 0
+  - _sprite: {fileID: 21300000, guid: ab478ad1204184a1380146fa534485bb, type: 3}
+    _position: {x: 3.75, y: 80}
+    _layer: 1
+    _wallY: 0

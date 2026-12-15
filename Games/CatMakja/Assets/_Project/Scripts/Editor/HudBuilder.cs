@@ -104,6 +104,7 @@ namespace CatGames.CatMakja.Editor
             RectTransform bar = BuildBar(canvas, hud);
             RectTransform above = BuildPointer(canvas, "PointerAbove", true);
             RectTransform below = BuildPointer(canvas, "PointerBelow", false);
+            BuildHazardPointer(canvas);
             RectTransform middle = BuildMiddle(canvas, hud);
             RectTransform verdicts = BuildVerdicts(canvas, hud);
             SceneKit.Find(hud, "_clockColor").colorValue = UiPalette.Ink;
@@ -204,16 +205,19 @@ namespace CatGames.CatMakja.Editor
             SceneKit.SetObject(controls, "_itemIconGroup", Group(icon));
             SceneKit.SetObjects(controls, "_itemIcons", ItemIcons());
 
+            // 청소기는 한 번뿐이다: 빈 점은 그 소품의 횟수만큼만 보인다 (MatchControls)
             int uses = MakjaDataBuilder.LoadRequired<ItemTuningAsset>(MakjaPaths.ItemTuning).ToSim().UsesPerTurn;
             var dots = new Object[uses];
+            var plates = new Object[uses];
             for (int i = 0; i < uses; i++)
             {
                 var at = new Vector2((i - (uses - 1) * 0.5f) * DotSize.x, -64f);
-                SceneKit.CreateImage(face, "DotOff" + i, "SPR_UseDot_Off", Middle, at, DotSize);
+                plates[i] = Group(SceneKit.CreateImage(face, "DotOff" + i, "SPR_UseDot_Off", Middle, at, DotSize));
                 dots[i] = Group(SceneKit.CreateImage(face, "DotOn" + i, "SPR_UseDot_On", Middle, at, DotSize));
             }
 
             SceneKit.SetObjects(controls, "_itemDots", dots);
+            SceneKit.SetObjects(controls, "_itemDotPlates", plates);
             SceneKit.SetObject(controls, "_item", button);
             SceneKit.SetObject(controls, "_itemGroup", plate.gameObject.AddComponent<CanvasGroup>());
             SceneKit.SetObject(controls, "_itemFace", face);
@@ -303,7 +307,9 @@ namespace CatGames.CatMakja.Editor
             fill.rectTransform.pivot = new Vector2(0.5f, 0f);
             fill.rectTransform.anchoredPosition = Vector2.zero;
 
-            CourseData course = MakjaDataBuilder.LoadRequired<CourseAsset>(MakjaPaths.CourseAlleyA).ToSim();
+            CourseData course = MakjaDataBuilder.LoadRequired<CourseAsset>(MakjaPaths.Course(MakjaPaths.Courses[0])).ToSim();
+
+            // 길목의 높이는 코스 여덟이 같다 (DataAssetTests)
             foreach (ChokeData choke in course.Chokes)
             {
                 SceneKit.CreateImage(bar, "Choke", "SPR_ProgressBar_Tick", new Vector2(0.5f, choke.Y / course.Length), Vector2.zero, new Vector2(40f, 12f));
@@ -440,6 +446,18 @@ namespace CatGames.CatMakja.Editor
 
             pointer.ApplyModifiedPropertiesWithoutUndo();
             return root;
+        }
+
+        // 화면 밖에서 다가오는 장치의 느낌표. 자리는 HazardPointer 가 프레임마다 옮긴다.
+        private static void BuildHazardPointer(RectTransform canvas)
+        {
+            Image body = SceneKit.CreateImage(canvas, "HazardPointer", MakjaViewBuilder.LoadSprite("Fx", "SPR_Warning_Idle"), Middle, Vector2.zero, new Vector2(110f, 110f));
+            body.preserveAspect = true;
+            var pointer = new SerializedObject(canvas.gameObject.AddComponent<HazardPointer>());
+            SceneKit.SetObject(pointer, "_group", Group(body, 0f));
+            SceneKit.SetObject(pointer, "_canvas", canvas);
+            SceneKit.SetObject(pointer, "_body", body.rectTransform);
+            pointer.ApplyModifiedPropertiesWithoutUndo();
         }
 
         private static void Fill(Image image, Image.FillMethod method, int origin)

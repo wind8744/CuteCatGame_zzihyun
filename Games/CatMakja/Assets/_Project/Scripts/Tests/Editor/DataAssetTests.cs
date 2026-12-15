@@ -38,10 +38,28 @@ namespace CatGames.CatMakja.Tests.Editor
         }
 
         [Test]
-        public void CourseAlleyA_EveryChoke_HasAGapACatFitsThrough()
+        public void Courses_EveryMap_HasTwoWithTheSameChokeHeights()
         {
             SimConfig config = MakjaDataBuilder.LoadFromAssets();
-            CourseData course = config.Course;
+            CollectionAssert.AreEqual(MakjaPaths.Courses, System.Array.ConvertAll(config.Courses, course => course.Name));
+            foreach (MapKind map in System.Enum.GetValues(typeof(MapKind)))
+            {
+                Assert.AreEqual(2, System.Array.FindAll(config.Courses, course => course.Map == map).Length, map.ToString());
+            }
+
+            // 진행 막대의 눈금은 하나뿐이다
+            float[] heights = System.Array.ConvertAll(config.Courses[0].Chokes, choke => choke.Y);
+            foreach (CourseData course in config.Courses)
+            {
+                CollectionAssert.AreEqual(heights, System.Array.ConvertAll(course.Chokes, choke => choke.Y), course.Name);
+            }
+        }
+
+        [TestCaseSource(typeof(MakjaPaths), nameof(MakjaPaths.Courses))]
+        public void Course_EveryChoke_HasAGapACatFitsThrough(string name)
+        {
+            SimConfig config = MakjaDataBuilder.LoadFromAssets();
+            CourseData course = config.FindCourse(name);
             float half = course.Width * 0.5f;
             float diameter = config.Tuning.CatRadius * 2f;
             float previous = config.Tuning.BlockerStartY;

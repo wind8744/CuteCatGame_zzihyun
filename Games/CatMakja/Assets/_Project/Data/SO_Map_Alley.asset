@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d1d77dd3dbe6c4a89a72744d4df0d53c, type: 3}
   m_Name: SO_Map_Alley
   m_EditorClassIdentifier: CatGames.CatMakja::CatGames.CatMakja.Data.MapAsset
+  _kind: 0
   _ground:
   - _sprite: {fileID: 21300000, guid: 0a00e344ef84c41d09d22a1f663e80dc, type: 3}
     _fromY: 0
@@ -28,8 +29,17 @@ MonoBehaviour:
   - {fileID: 21300000, guid: d28674c6b6c5242eea3de8fcd35a4f6e, type: 3}
   - {fileID: 21300000, guid: 469e938115690452b80456cf9f761c51, type: 3}
   - {fileID: 21300000, guid: 8df438d9445cb42408cc3f1473286002, type: 3}
+  _openSide: {fileID: 0}
   _outsideColor: {r: 0.6392157, g: 0.6784314, b: 0.59607846, a: 1}
-  _wall: {fileID: 21300000, guid: 5ccc54cdbc13d482d95cc920edd20600, type: 3}
+  _walls:
+  - {fileID: 21300000, guid: 5ccc54cdbc13d482d95cc920edd20600, type: 3}
+  _endWall: {fileID: 21300000, guid: 5ccc54cdbc13d482d95cc920edd20600, type: 3}
+  _gapVoid: {fileID: 0}
+  _bridge: {fileID: 0}
+  _wetFloor: {fileID: 0}
+  _wetShine: {fileID: 0}
+  _trail: {fileID: 0}
+  _stall: {fileID: 0}
   _boxStages:
   - {fileID: 21300000, guid: 92b995cb072204b20bc3ea4f5f6a6bac, type: 3}
   - {fileID: 21300000, guid: 7051124ff772b435182c516b8e01873c, type: 3}

@@ -87,7 +87,9 @@ namespace CatGames.CatMakja.View
         public void OnSimEvent(SimEvent e)
         {
             World world = _director.World;
-            CatBody actor = world.GetCat(e.Actor);
+
+            // 맵의 장치와 임자 없는 오이의 사건에는 Actor 가 없다 (−1)
+            CatBody actor = world.GetCat(Mathf.Max(0, e.Actor));
             bool isMine = e.Actor == _director.PlayerCat;
             switch (e.Type)
             {
@@ -187,6 +189,17 @@ namespace CatGames.CatMakja.View
                 case SimEventType.VacuumCrash:
                     Burst(at, actor.Y, false);
                     Say(WordKind.Dizzy, actor, actor, _fx.WordSizeShove);
+                    break;
+                case SimEventType.HazardBump:
+                    Burst(at, target.Y, true);
+                    Puff(target, _fx.LandDust);
+                    Say(WordKind.Hit, target, target, _fx.WordSizeShove);
+                    break;
+                case SimEventType.FallReturn:
+                    Puff(actor, _fx.LandDust);
+                    break;
+                case SimEventType.ItemRefill:
+                    Scatter(at + Vector2.up * _fx.BurstLift, _fx.SparksBounce, _fx.SparkPowerBounce, _starSmall);
                     break;
                 case SimEventType.ItemGone:
                     OnItemGone((ItemKind)Mathf.RoundToInt(e.Value), at, (e.Flags & SimEvent.FlagCleared) != 0);

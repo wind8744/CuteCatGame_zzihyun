@@ -83,7 +83,7 @@ namespace CatGames.CatMakja.Sim.Ai
             if (me.State != CatState.Free) return;
 
             // 깃발 고양이가 새로 날아갔으면 따라가 한 대 더 칠지 한 번 정한다
-            bool tumbling = seen.State == CatState.Air || seen.State == CatState.Roll || seen.State == CatState.GetUp;
+            bool tumbling = seen.State == CatState.Air || seen.State == CatState.Roll || seen.State == CatState.GetUp || seen.State == CatState.Fall;
             if (tumbling && !_wasTumbling) _follow = Random() < persona.FollowLike;
             _wasTumbling = tumbling;
 
@@ -133,6 +133,7 @@ namespace CatGames.CatMakja.Sim.Ai
                 if (!front && rear && choke + 1 < world.ChokeCount) postChoke = choke + 1;
                 _board.SetPostChoke(Me, postChoke);
                 ChoosePost(world, postChoke, front, formation, rx, ry);
+                if (world.HasHazards) LeaveWetPost(world);
             }
 
             float dx = rx - me.X;
@@ -141,7 +142,7 @@ namespace CatGames.CatMakja.Sim.Ai
             if (Doze(world, me, d)) return;
             if (world.HasItems && ThinkWithItems(world, me, postChoke)) return;
             bool canShove = me.CooldownTicks <= 0 && world.Tick >= LapseUntil;
-            bool hittable = !armored && seen.State != CatState.Air && seen.State != CatState.Carried && runner.Immune <= ImmuneSlack;
+            bool hittable = !armored && seen.State != CatState.Air && seen.State != CatState.Carried && seen.State != CatState.Fall && runner.Immune <= ImmuneSlack;
             bool inFront = ry <= me.Y + Ai.OwnGoalMargin || Mistake == MistakeKind.OwnGoal;
             float trigger = Ai.EngageRange * Profile.Eager;
             if (Mistake == MistakeKind.Whiff) trigger *= Ai.WhiffReach;
@@ -220,6 +221,16 @@ namespace CatGames.CatMakja.Sim.Ai
             float mateGap = world.GetGap(choke, near).Center;
             if (MathF.Abs(rx - mateGap) + Ai.ConvergeBias > MathF.Abs(rx - gap.Center)) return;
             Flank(mateGap, wallY + behind, gap.Center >= mateGap ? 1f : -1f);
+        }
+
+        // 나비의 버릇: 젖은 바닥에 서지 않고 그 뒤로 물러선다
+        private void LeaveWetPost(World world)
+        {
+            if (Profile.Persona.WetShy <= 0f) return;
+            foreach (AreaData wet in world.Course.Wet)
+            {
+                if (wet.Contains(_postX, _postY)) _postY = wet.Y1 + world.Tuning.CatRadius;
+            }
         }
 
         private void Flank(float x, float y, float side)
@@ -327,7 +338,7 @@ namespace CatGames.CatMakja.Sim.Ai
             float dx = seen.X + seen.Vx * Ai.AimLead - me.X;
             float dy = seen.Y + seen.Vy * Ai.AimLead - me.Y;
             float d = MathF.Sqrt(dx * dx + dy * dy);
-            bool hittable = !world.ArmorActive && seen.State != CatState.Air && runner.Immune <= ImmuneSlack;
+            bool hittable = !world.ArmorActive && seen.State != CatState.Air && seen.State != CatState.Fall && runner.Immune <= ImmuneSlack;
             bool held = me.HoldTime >= Ai.ChargeMinHold;
             if (_charging && held && hittable && d < Ai.ChargeReleaseRange && seen.Y <= me.Y + Ai.OwnGoalMargin)
             {

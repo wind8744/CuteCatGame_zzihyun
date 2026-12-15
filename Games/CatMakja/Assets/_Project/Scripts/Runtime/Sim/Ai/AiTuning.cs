@@ -125,5 +125,17 @@ namespace CatGames.CatMakja.Sim.Ai
         public float VacuumRideRange { get; set; }
         public float VacuumChargeMin { get; set; }
         public float VacuumChargeMax { get; set; }
+
+        /// <summary>깃발 고양이가 소품 앞에서 제자리걸음을 참는 시간 (초).</summary>
+        public float HazardPatience { get; set; }
+
+        // 맵의 장치 (허브 §9)
+        /// <summary>지나다니는 것과 부딪칠지 내다보는 시간 (초).</summary>
+        public float MoverLook { get; set; }
+        public float MoverMargin { get; set; }
+
+        /// <summary>생선 좌판에 눈이 가는 거리와, 막을 때 그러는 깃발 고양이의 거리.</summary>
+        public float StallRange { get; set; }
+        public float StallNotice { get; set; }
     }
 }

@@ -19,7 +19,9 @@ namespace CatGames.CatMakja.UI
         [SerializeField] private Image[] _plates = Array.Empty<Image>();
         [SerializeField] private CanvasGroup[] _notes = Array.Empty<CanvasGroup>();
         [SerializeField] private RectTransform _pointer;
-        [SerializeField] private Image _mine;
+
+        // 상대마다 차려 둔 팀에서 내 고양이가 든 소품
+        [SerializeField] private Image[] _mine = Array.Empty<Image>();
         [SerializeField] private Sprite[] _icons = Array.Empty<Sprite>();
 
         // 저절로 시작하기까지 남은 시간
@@ -73,7 +75,7 @@ namespace CatGames.CatMakja.UI
 
             // 색을 못 봐도 고른 것이 보이게 화살이 가리킨다
             _pointer.SetParent(_buttons[picked].transform, false);
-            _mine.sprite = _icons[picked];
+            foreach (Image mine in _mine) mine.sprite = _icons[picked];
         }
 
         private void OnMatchFrame(MatchFrame frame)

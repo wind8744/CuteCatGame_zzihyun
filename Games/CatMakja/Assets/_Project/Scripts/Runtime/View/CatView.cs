@@ -27,9 +27,21 @@ namespace CatGames.CatMakja.View
         private const float CarryHeight = 1.1f;
         private const float CarryAlpha = 0.7f;
 
+        // 떨어질 때 작아지는 끝 크기와 내려앉는 깊이, 다시 설 자리 위에서 내려오는 높이 (u)
+        private const float FallSize = 0.3f;
+        private const float FallDepth = 0.5f;
+        private const float FallSpins = 1.2f;
+        private const float ReturnHeight = 4f;
+
+        // 다시 내려오는 시간의 이만큼에서 발이 닿는다. 그 뒤는 앉아서 쉰다.
+        private const float ReturnLand = 0.55f;
+
         // 일어난 직후의 무적
         private const float BlinkSpeed = 18f;
         private const float BlinkAlpha = 0.55f;
+
+        // 아주 높이 떠도 그림자는 점으로 남는다
+        private const float MinShadow = 0.2f;
 
         // 깃대를 정수리에 이만큼 묻는다
         private const float FlagSink = 0.3f;
@@ -156,6 +168,9 @@ namespace CatGames.CatMakja.View
         /// <summary>졸고 있는가. 서 있는 동안 자는 그림이 된다.</summary>
         public bool IsDozing { get; set; }
 
+        /// <summary>생선 좌판에 한눈을 팔고 있는가.</summary>
+        public bool IsGazing { get; set; }
+
         /// <summary>몸에 붙은 소품의 그림: 던지려 든 것, 쓴 상자, 탄 청소기 (테스트가 본다).</summary>
         public SpriteRenderer Prop => _prop;
 
@@ -236,6 +251,7 @@ namespace CatGames.CatMakja.View
             _last = CatState.Free;
             _stateLength = 0f;
             IsDozing = false;
+            IsGazing = false;
             _animator.Renderer.enabled = true;
             _prop.enabled = false;
             _guard.enabled = false;
@@ -370,6 +386,27 @@ namespace CatGames.CatMakja.View
                 case CatState.Dizzy:
                     sway = Mathf.Sin(_time * _itemFx.DizzySpeed) * _itemFx.DizzySway * (1f - done);
                     break;
+                case CatState.Fall:
+                    float fallen = done * _stateLength;
+                    float drop = world.Hazards.FallDropSeconds;
+                    if (fallen < drop)
+                    {
+                        // 빙글 돌며 작아져 사라진다. 다친 모습은 없다 (허브 §4.4).
+                        float away = Mathf.Clamp01(fallen / drop);
+                        swell = Mathf.Lerp(1f, FallSize, away * away);
+                        _height = -FallDepth * away * away;
+                        alpha = 1f - away * away;
+                        sway = away * FallSpins * 360f;
+                    }
+                    else
+                    {
+                        float back = Mathf.Clamp01((fallen - drop) / ((_stateLength - drop) * ReturnLand));
+                        _height = ReturnHeight * (1f - back * back);
+                        alpha = Mathf.Clamp01(back * 3f);
+                        stretch += (1f - back) * _itemFx.FlyStretch;
+                    }
+
+                    break;
                 case CatState.Carried:
                     _height = CarryHeight;
                     alpha = CarryAlpha;
@@ -397,6 +434,11 @@ namespace CatGames.CatMakja.View
             ShowChargeStars(isDizzy ? 1f : charge, isDizzy ? Crown(false).y + _itemFx.DizzyStarLift : MiddleY());
             RenderAura(world.ArmorActive && _isRunner, screenDelta);
             RenderBadges(x, world.Grit, vx, vy, tumbling, deltaTime, screenDelta);
+            if (cat.State != CatState.Fall) return;
+
+            // 깃발과 바닥의 표시도 함께 사라졌다 나타난다
+            _flag.color = new Color(1f, 1f, 1f, alpha);
+            _shadow.color = _ring.color = new Color(1f, 1f, 1f, alpha);
         }
 
         /// <summary>시뮬레이션 밖의 모습으로 한 자리에 선다 (턴이 끝난 뒤의 기쁨과 시무룩, 결승선의 응원).</summary>
@@ -592,6 +634,8 @@ namespace CatGames.CatMakja.View
                     return CatAnimState.Hurt;
                 case CatState.Carried:
                     return CatAnimState.Sad;
+                case CatState.Fall:
+                    return CatAnimState.Hurt;
                 case CatState.Fly:
                     return CatAnimState.Run;
                 case CatState.Ride:
@@ -602,6 +646,7 @@ namespace CatGames.CatMakja.View
                 case CatState.Dizzy:
                     return CatAnimState.Hurt;
                 default:
+                    if (!_walking && IsGazing) return CatAnimState.Happy;
                     if (!_walking) return IsDozing ? CatAnimState.Sleep : CatAnimState.Idle;
                     return cat.Chasing || _speed > _move.RunOn ? CatAnimState.Run : CatAnimState.Walk;
             }
@@ -677,8 +722,10 @@ namespace CatGames.CatMakja.View
 
             _lean.localScale = new Vector3(scale.x, scale.y, 1f);
             body.color = new Color(1f, 1f, 1f, alpha);
+            _shadow.color = Color.white;
+            _ring.color = Color.white;
 
-            float grounded = 1f - _move.ShadowShrink * Mathf.Max(0f, _height + offset.y);
+            float grounded = Mathf.Max(MinShadow, 1f - _move.ShadowShrink * Mathf.Max(0f, _height + offset.y));
             _shadow.transform.localScale = new Vector3(grounded * scale.x, grounded * scale.x, 1f);
 
             int depth = DrawOrder.Depth(y - FeetDrop);

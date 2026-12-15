@@ -103,11 +103,14 @@ namespace CatGames.CatMakja.Tests.PlayMode
                 Match.Advance(Frame, default);
                 Assert.AreEqual(0f, Alpha(RecordLine), "전반에는 기록이 없다");
 
-                // 홀수째 경기에는 전반만 잘 달리고 후반에 막는다. 짝수째에는 조금만 달린다.
+                // 짝수째 경기에는 조금만 달려 상대가 넘는다. 홀수째에는 끝까지 달리고, 후반의 상대는 길목 하나에 붙들어 둔다
+                // (흉내 손은 잘 막지 못해, 두면 씨앗에 따라 지킨 경기가 안 나온다).
                 for (int i = 0; i < MatchFrames && Director.Stage != MatchStage.MatchEnd; i++)
                 {
                     bool isLazy = match % 2 == 0 && Director.Half == 0 && Director.World.ClockSeconds > ShortRunSeconds;
                     Match.Advance(Frame, isLazy ? default : ScriptedPlayer.Think(Director));
+                    CatBody runner = Director.World.Runner;
+                    if (match % 2 == 1 && Director.Half == 1) runner.Y = Mathf.Min(runner.Y, Director.World.ChokeY(0));
                 }
 
                 bool runnerWon = Director.PlayerWon == Director.PlayerRuns;

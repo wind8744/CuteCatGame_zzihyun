@@ -19,6 +19,9 @@ namespace CatGames.CatMakja.Match
         // 화면과 경기(순서 0)보다 먼저 깨어나 서비스와 언어를 올리고, 첫 경기의 시작을 놓치지 않게 먼저 구독한다.
         private const int ExecutionOrder = -100;
 
+        // 장치의 가운데가 화면 밖으로 이만큼 나가기 전에는 몸과 제 느낌표가 보인다 (화면 높이에 대한 비율)
+        private const float HazardSeenMargin = 0.05f;
+
         [SerializeField] private MatchRunner _match;
 
         private EventBus _bus;
@@ -49,6 +52,7 @@ namespace CatGames.CatMakja.Match
             _bus.Subscribe<ShoveTouched>(OnShoveTouched);
             _bus.Subscribe<ItemTouched>(OnItemTouched);
             _bus.Subscribe<ItemPicked>(OnItemPicked);
+            _bus.Subscribe<MatchChoiceRequested>(OnMatchChoiceRequested);
         }
 
         private void OnDisable()
@@ -65,6 +69,7 @@ namespace CatGames.CatMakja.Match
             _bus.Unsubscribe<ShoveTouched>(OnShoveTouched);
             _bus.Unsubscribe<ItemTouched>(OnItemTouched);
             _bus.Unsubscribe<ItemPicked>(OnItemPicked);
+            _bus.Unsubscribe<MatchChoiceRequested>(OnMatchChoiceRequested);
         }
 
         private void OnApplicationFocus(bool hasFocus)
@@ -110,6 +115,7 @@ namespace CatGames.CatMakja.Match
             CatBody me = world.GetCat(director.PlayerCat);
             float maxCooldown = me.LungeCharged ? world.Tuning.ChargeCooldown : world.Tuning.ShoveCooldown;
             bool countsDown = world.HasChallenge && world.Challenge.Finished;
+            bool hasHazard = FindHazard(world, me, out Vector2 hazardView);
             return new MatchFrame
             {
                 Stage = director.Stage,
@@ -139,11 +145,38 @@ namespace CatGames.CatMakja.Match
                 Cooldown = maxCooldown > 0f ? Mathf.Clamp01(me.Cooldown / maxCooldown) : 0f,
                 Item = director.PlayerItem,
                 ItemUses = me.ItemUses,
+                ItemUsesFull = me.ItemUsesFull,
+                Map = world.Course.Map,
+                CourseNumber = _match.CourseNumber,
+                Rivals = _match.Rivals,
+                HasHazard = hasHazard,
+                HazardView = hazardView,
                 IsItemReady = director.Stage == MatchStage.Run && me.ItemReady && !me.Boxed && me.State == CatState.Free,
                 CardLeft = director.CardLeft,
                 ResumeSecondsLeft = _match.ResumeSecondsLeft,
                 ResumeSeconds = _match.Feel.ResumeSeconds,
             };
+        }
+
+        // 화면 밖에 있고 내 쪽으로 오며 가까운 장치. 화면 안의 것은 바닥의 길 표시가 알린다.
+        private bool FindHazard(World world, CatBody me, out Vector2 view)
+        {
+            view = default;
+            float nearest = _match.Feel.HazardPointerRange;
+            bool isFound = false;
+            for (int i = 0; i < world.MoverCount; i++)
+            {
+                Mover mover = world.GetMover(i);
+                float away = mover.Y - me.Y;
+                if (mover.Phase != HazardPhase.Active || Mathf.Abs(away) >= nearest || mover.DirY * away >= 0f) continue;
+                Vector2 at = _match.ToView(new Vector2(mover.X, mover.Y));
+                if (at.y > -HazardSeenMargin && at.y < 1f + HazardSeenMargin) continue;
+                nearest = Mathf.Abs(away);
+                view = at;
+                isFound = true;
+            }
+
+            return isFound;
         }
 
         private static float Place(World world, int cat)
@@ -225,6 +258,11 @@ namespace CatGames.CatMakja.Match
         private void OnItemPicked(ItemPicked pick)
         {
             _match.ChooseItem(pick.Kind);
+        }
+
+        private void OnMatchChoiceRequested(MatchChoiceRequested request)
+        {
+            if (!_isLeaving) _match.ChooseNext(request.Choice);
         }
 
         private void OnRematchRequested(RematchRequested request)

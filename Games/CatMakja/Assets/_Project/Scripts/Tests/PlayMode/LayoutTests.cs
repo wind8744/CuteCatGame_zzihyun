@@ -83,6 +83,15 @@ namespace CatGames.CatMakja.Tests.PlayMode
                     yield return CheckAll("lineup_" + kind, CardsCanvas, HudCanvas);
                 }
 
+                // 맵의 이름과 상대도 길이가 다르다
+                for (int i = 0; i < 4; i++)
+                {
+                    Match.ChooseNext(MatchChoice.Course);
+                    Match.ChooseNext(MatchChoice.Course);
+                    Match.ChooseNext(MatchChoice.Rivals);
+                    while (!Director.CanSkip) Match.Advance(Frame, default);
+                    yield return CheckAll("lineup_map" + i, CardsCanvas, HudCanvas);
+                }
 
                 AdvanceWhile(MatchStage.Lineup);
                 for (int i = 0; i < SettleFrames; i++) Match.Advance(Frame, default);

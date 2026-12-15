@@ -67,7 +67,7 @@ namespace CatGames.CatMakja.Editor
             SceneKit.SetObject(cards, "_skipArea", skipArea);
             SceneKit.SetObject(cards, "_skipHint", hintGroup);
             cards.ApplyModifiedPropertiesWithoutUndo();
-            SceneKit.Fit(canvas, lineupCard, swapCard, hint);
+            SceneKit.Fit(canvas, lineupCard, lineupCard.transform.Find("NextCourse"), swapCard, hint);
             lineup.gameObject.SetActive(false);
             swap.gameObject.SetActive(false);
             skipArea.gameObject.SetActive(false);
@@ -147,19 +147,77 @@ namespace CatGames.CatMakja.Editor
             Image card = Card(screen, new Vector2(0f, 170f), new Vector2(980f, 1130f));
             Transform root = card.transform;
             Label(root, "Title", MakjaStrings.CardLineup, new Vector2(0f, 472f), new Vector2(800f, 110f), TitleFont * 0.8f, UiPalette.Ink);
-            Image mine = Team(root, "Us", MakjaStrings.HudUs, -229f, UiPalette.AllyFill, BalanceReport.Hero, BalanceReport.Kkami);
-            Team(root, "Them", MakjaStrings.HudThem, 229f, UiPalette.EnemyFill, BalanceReport.Nabi, BalanceReport.Mochi);
+
+            // 고를 수 있는 상대마다 두 팀을 미리 차려 두고 MatchPicker 가 하나만 켠다
+            var teams = new Object[ProtoSceneBuilder.Rivals.Length];
+            var mine = new Object[teams.Length];
+            for (int i = 0; i < teams.Length; i++)
+            {
+                (string partner, string enemyRunner, string enemyMate) = ProtoSceneBuilder.Rivals[i];
+                RectTransform group = SceneKit.CreateRect(root, "Teams" + i, Middle, Vector2.zero, Vector2.zero);
+                mine[i] = Team(group, "Us", MakjaStrings.HudUs, -229f, UiPalette.AllyFill, BalanceReport.Hero, partner);
+                Team(group, "Them", MakjaStrings.HudThem, 229f, UiPalette.EnemyFill, enemyRunner, enemyMate);
+                group.gameObject.SetActive(i == 0);
+                teams[i] = group.gameObject;
+            }
+
             Image versus = SceneKit.CreateImage(
                 root, "Versus", MakjaViewBuilder.LoadSprite(FxGroup, "SPR_WordSticker_Burst"), Middle, new Vector2(0f, 330f), new Vector2(190f, 130f));
             Label(versus.transform, "Label", MakjaStrings.CardVersus, Vector2.zero, new Vector2(110f, 66f), 58f, UiPalette.Ink);
 
             Label(root, "Pick", MakjaStrings.CardPickItem, new Vector2(0f, 0f), new Vector2(860f, 64f), BodyFont * 0.9f, UiPalette.SoftInk);
             BuildPicker(screen, root, mine);
+            BuildMatchPicker(screen, root, teams);
             Label(root, "First", MakjaStrings.CardWeFirst, new Vector2(0f, -426f), new Vector2(800f, 60f), BodyFont * 0.85f, UiPalette.Ink);
             return card;
         }
 
-        private static void BuildPicker(RectTransform screen, Transform card, Image mine)
+        // 카드의 위 가장자리에 걸린 딱지 둘: 맵과 상대를 다음 것으로 바꾼다 (대회가 들어오면 없앤다)
+        private static void BuildMatchPicker(RectTransform screen, Transform card, Object[] teams)
+        {
+            Button course = Chip(card, "NextCourse", -229f);
+            string[] maps = System.Enum.GetNames(typeof(MapKind));
+            var names = new Object[maps.Length];
+            for (int i = 0; i < maps.Length; i++)
+            {
+                TextMeshProUGUI name = Label(
+                    course.transform, "Map_" + maps[i], MakjaStrings.MapPrefix + maps[i], new Vector2(-56f, 0f), new Vector2(270f, 64f), SmallFont, UiPalette.Ink);
+                name.alignment = TextAlignmentOptions.MidlineRight;
+                CanvasGroup group = name.gameObject.AddComponent<CanvasGroup>();
+                group.alpha = i == 0 ? 1f : 0f;
+                names[i] = group;
+            }
+
+            RectTransform number = SceneKit.CreateRect(course.transform, "Number", Middle, new Vector2(108f, 0f), new Vector2(44f, 64f));
+            TextMeshProUGUI courseNumber = SceneKit.AddNumber(number, SmallFont, UiPalette.Ink);
+            Button rivals = Chip(card, "NextRivals", 229f);
+            Label(rivals.transform, "Label", MakjaStrings.CardNextRivals, new Vector2(-30f, 0f), new Vector2(320f, 64f), SmallFont, UiPalette.Ink);
+
+            var picker = new SerializedObject(screen.gameObject.AddComponent<MatchPicker>());
+            SceneKit.SetObject(picker, "_courseButton", course);
+            SceneKit.SetObject(picker, "_rivalsButton", rivals);
+            SceneKit.SetObjects(picker, "_mapNames", names);
+            SceneKit.SetObject(picker, "_courseNumber", courseNumber);
+            SceneKit.SetObjects(picker, "_teams", teams);
+            picker.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static Button Chip(Transform card, string name, float x)
+        {
+            Image plate = SceneKit.CreateImage(card, name, InnerPanel, Middle, new Vector2(x, 630f), new Vector2(430f, 130f));
+            plate.raycastTarget = true;
+            var button = plate.gameObject.AddComponent<Button>();
+            button.targetGraphic = plate;
+            button.transition = Selectable.Transition.None;
+            button.navigation = new Navigation { mode = Navigation.Mode.None };
+            SceneKit.AddSound(button, SoundId.UiTap);
+            Image arrow = SceneKit.CreateImage(
+                plate.transform, "Arrow", MakjaViewBuilder.LoadSprite(FxGroup, "SPR_PlayerArrow_Idle"), Middle, new Vector2(172f, 0f), new Vector2(50f, 43f));
+            arrow.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+            return button;
+        }
+
+        private static void BuildPicker(RectTransform screen, Transform card, Object[] mine)
         {
             const float RowY = -155f;
             const float Gap = 176f;
@@ -215,7 +273,7 @@ namespace CatGames.CatMakja.Editor
             SceneKit.SetObjects(picker, "_notes", notes);
             SceneKit.SetObjects(picker, "_icons", icons);
             SceneKit.SetObject(picker, "_pointer", pointer.rectTransform);
-            SceneKit.SetObject(picker, "_mine", mine);
+            SceneKit.SetObjects(picker, "_mine", mine);
             SceneKit.SetObject(picker, "_timer", timer);
             SceneKit.SetObject(picker, "_startHint", hintGroup);
             SceneKit.Find(picker, "_plainColor").colorValue = Color.white;

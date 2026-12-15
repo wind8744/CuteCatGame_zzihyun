@@ -8,10 +8,47 @@ namespace CatGames.CatMakja.Sim.Headless
     {
         public SimTuning Tuning { get; set; }
         public ItemTuning Items { get; set; }
+        public HazardTuning Hazards { get; set; }
+
+        /// <summary>지금 돌릴 코스. Courses 가운데 하나다.</summary>
         public CourseData Course { get; set; }
+        public CourseData[] Courses { get; set; }
+        public MutatorData[] Mutators { get; set; }
+
+        /// <summary>지금 걸린 변형 규칙 (없으면 null).</summary>
+        public MutatorData Mutator { get; set; }
         public AiTuning Ai { get; set; }
         public AiPersona[] Personas { get; set; }
         public AiLevel[] Levels { get; set; }
+
+        /// <summary>코스와 변형 규칙만 바꾼 한 벌. 나머지 데이터는 함께 쓴다.</summary>
+        public SimConfig With(string course, string mutator = null)
+        {
+            var copy = (SimConfig)MemberwiseClone();
+            copy.Course = FindCourse(course);
+            copy.Mutator = mutator == null ? null : FindMutator(mutator);
+            return copy;
+        }
+
+        public CourseData FindCourse(string name)
+        {
+            foreach (CourseData c in Courses)
+            {
+                if (c.Name == name) return c;
+            }
+
+            throw new ArgumentException("course not found: " + name);
+        }
+
+        public MutatorData FindMutator(string name)
+        {
+            foreach (MutatorData m in Mutators)
+            {
+                if (m.Name == name) return m;
+            }
+
+            throw new ArgumentException("mutator not found: " + name);
+        }
 
         public AiPersona Persona(string name)
         {

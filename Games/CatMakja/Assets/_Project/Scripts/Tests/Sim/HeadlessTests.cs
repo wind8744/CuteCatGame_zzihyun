@@ -231,7 +231,7 @@ namespace CatGames.CatMakja.Tests.Sim
         }
 
         // 턴 하나를 끝까지 돌리며 틱마다의 상태를 한 수로 접는다
-        private static uint RunHash(TurnRunner runner, uint seed)
+        internal static uint RunHash(TurnRunner runner, uint seed)
         {
             const uint prime = 16777619u;
             uint hash = 2166136261u;

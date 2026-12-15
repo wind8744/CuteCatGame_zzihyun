@@ -32,6 +32,16 @@ namespace CatGames.CatMakja.View
         private const float ArchPostDrop = 0.2f;
         private const float ArchBannerRise = 2.5f;
 
+        // 젖은 바닥의 반짝임: 가장자리에서의 거리, 사이, 가운데에서 옆으로 벗어난 몫
+        private const float ShineInset = 1.2f;
+        private const float ShineGap = 1.6f;
+        private const float ShineAside = 0.2f;
+
+        private const float StallInset = 0.2f;
+
+        // 장식이 길목의 벽에 붙은 것으로 보는 거리
+        private const float NearWall = 0.6f;
+
         private readonly MapAsset _map;
         private readonly MatchArtAsset _art;
         private readonly Transform _root;
@@ -54,10 +64,11 @@ namespace CatGames.CatMakja.View
             float bottom = -MarginBelow;
             float top = course.Length + MarginAbove;
             BuildGround(course.Width, bottom, top);
-            BuildSides(course.Width * 0.5f, bottom, top);
+            BuildSides(world, course.Width * 0.5f, bottom, top);
+            BuildHazardFloors(course);
             BuildChokes(world);
             BuildEnds(world);
-            BuildPlacements();
+            BuildPlacements(world);
             Render(world);
         }
 
@@ -89,11 +100,11 @@ namespace CatGames.CatMakja.View
                 float from = i == 0 ? bottom : band.FromY;
                 float to = i + 1 < _map.GroundCount ? _map.GetGround(i + 1).FromY : top;
                 Tiled("Ground", band.Sprite, 0f, (from + to) * 0.5f, width, to - from, DrawOrder.Ground);
-                if (i > 0) Tiled("Seam", _map.GroundSeam, 0f, from, width, SpriteKit.Height(_map.GroundSeam), DrawOrder.Seam);
+                if (i > 0 && _map.GroundSeam != null) Tiled("Seam", _map.GroundSeam, 0f, from, width, SpriteKit.Height(_map.GroundSeam), DrawOrder.Seam);
             }
         }
 
-        private void BuildSides(float halfWidth, float bottom, float top)
+        private void BuildSides(World world, float halfWidth, float bottom, float top)
         {
             float width = SpriteKit.Width(_map.GetSide(0));
             float height = SpriteKit.Height(_map.GetSide(0));
@@ -101,10 +112,12 @@ namespace CatGames.CatMakja.View
             int row = 0;
             for (float y = bottom; y < top; y += height)
             {
-                Place("SideLeft", _map.GetSide(row), -x, y + height * 0.5f, DrawOrder.Side);
+                // 난간 없는 곳은 옆 그림 한 장의 높이와 맞아떨어진다 (코스 데이터가 6 u 씩 나눈다. CourseViewTests)
+                float middle = y + height * 0.5f;
+                Place("SideLeft", world.IsOpenEdge(-1, middle) ? _map.OpenSide : _map.GetSide(row), -x, middle, DrawOrder.Side);
 
                 // 좌우가 같은 높이에서 같은 풍경이면 거울처럼 보여 한 칸 어긋나게 둔다
-                Place("SideRight", _map.GetSide(row + 1), x, y + height * 0.5f, DrawOrder.Side).flipX = true;
+                Place("SideRight", world.IsOpenEdge(1, middle) ? _map.OpenSide : _map.GetSide(row + 1), x, middle, DrawOrder.Side).flipX = true;
                 row++;
             }
 
@@ -114,11 +127,55 @@ namespace CatGames.CatMakja.View
             Tiled("OutsideRight", _map.GetSide(0), outer, bottom + length * 0.5f, OuterWidth, length, DrawOrder.Outside);
         }
 
+        // 장치가 있는 바닥: 젖은 자리와 순찰 청소기가 다니는 길. 예고가 아니라 언제나 보이는 자국이다.
+        private void BuildHazardFloors(CourseData course)
+        {
+            foreach (AreaData area in course.Wet)
+            {
+                var center = new Vector2((area.X0 + area.X1) * 0.5f, (area.Y0 + area.Y1) * 0.5f);
+                SpriteRenderer floor = Tiled("Wet", _map.WetFloor, center.x, center.y, area.X1 - area.X0, area.Y1 - area.Y0, DrawOrder.Decal);
+                floor.drawMode = SpriteDrawMode.Sliced;
+                int side = 1;
+                for (float y = area.Y0 + ShineInset; y < area.Y1 - ShineInset * 0.5f; y += ShineGap)
+                {
+                    Place("WetShine", _map.WetShine, center.x + side * (area.X1 - area.X0) * ShineAside, y, DrawOrder.Trail);
+                    side = -side;
+                }
+            }
+
+            // 좌판은 담에 붙인다. 충돌이 없어 통로로 나오면 막은 것처럼 보인다.
+            foreach (PointData stall in course.Stalls)
+            {
+                Place("Stall", _map.Stall, Mathf.Sign(stall.X) * (course.Width * 0.5f + StallInset), stall.Y, DrawOrder.Depth(stall.Y));
+            }
+
+            for (int i = 0; i + 1 < course.Patrol.Length; i++)
+            {
+                var from = new Vector2(course.Patrol[i].X, course.Patrol[i].Y);
+                var to = new Vector2(course.Patrol[i + 1].X, course.Patrol[i + 1].Y);
+                Vector2 along = to - from;
+                SpriteRenderer trail = Tiled(
+                    "Trail", _map.Trail, (from.x + to.x) * 0.5f, (from.y + to.y) * 0.5f, SpriteKit.Width(_map.Trail), along.magnitude, DrawOrder.Trail);
+                trail.transform.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(-along.x, along.y) * Mathf.Rad2Deg);
+            }
+        }
+
+        private static int ChokeAt(CourseData course, float y)
+        {
+            for (int i = 0; i < course.Chokes.Length; i++)
+            {
+                if (Mathf.Abs(course.Chokes[i].Y - y) < course.ChokeThickness) return i;
+            }
+
+            return 0;
+        }
+
         private void BuildChokes(World world)
         {
             float halfWidth = world.Course.Width * 0.5f;
             float markHeight = SpriteKit.Height(_art.GapMark);
-            for (int i = 0; i < world.SegmentCount; i++)
+            bool isOpen = world.Course.OpenChokes;
+            for (int i = 0; i < world.SegmentCount && !isOpen; i++)
             {
                 world.GetSegment(i, out float x0, out float x1, out float y0, out float y1, out int box, out bool _);
                 if (box >= 0)
@@ -137,7 +194,8 @@ namespace CatGames.CatMakja.View
                     else if (x1 >= halfWidth) x1 = x0 + MinWallWidth;
                 }
 
-                Tiled("ChokeWall", _map.Wall, (x0 + x1) * 0.5f, y0, Mathf.Max(x1 - x0, MinWallWidth), SpriteKit.Height(_map.Wall), DrawOrder.Depth(y0));
+                Sprite wall = _map.GetWall(ChokeAt(world.Course, (y0 + y1) * 0.5f), x1 - x0);
+                Tiled("ChokeWall", wall, (x0 + x1) * 0.5f, y0, Mathf.Max(x1 - x0, MinWallWidth), SpriteKit.Height(wall), DrawOrder.Depth(y0));
             }
 
             // 열린 틈은 코스에서 읽는다. World.GapCount 는 턴이 시작돼야 차고, 뷰는 그 전에 만든다.
@@ -146,9 +204,11 @@ namespace CatGames.CatMakja.View
             {
                 float y = chokes[choke].Y;
                 float baseY = y - world.Course.ChokeThickness * 0.5f;
+                if (isOpen) Tiled("GapVoid", _map.GapVoid, 0f, y, world.Course.Width, SpriteKit.Height(_map.GapVoid), DrawOrder.Decal);
                 foreach (GapData gap in chokes[choke].Gaps)
                 {
-                    Tiled("GapMark", _art.GapMark, gap.Center, y, gap.Width, markHeight, DrawOrder.Line);
+                    if (isOpen) Tiled("Bridge", _map.Bridge, gap.Center, y, gap.Width, SpriteKit.Height(_map.Bridge), DrawOrder.Line);
+                    else Tiled("GapMark", _art.GapMark, gap.Center, y, gap.Width, markHeight, DrawOrder.Line);
                     Place("GapPost", _art.GapPost, gap.Left - PostInset, baseY, DrawOrder.Depth(baseY) + DrawOrder.Front);
                     Place("GapPost", _art.GapPost, gap.Right + PostInset, baseY, DrawOrder.Depth(baseY) + DrawOrder.Front);
                 }
@@ -170,18 +230,20 @@ namespace CatGames.CatMakja.View
                 x = (x0 + x1) * 0.5f;
             }
 
-            Place("ChokeNumber", _art.GetChokeNumber(choke), x, baseY + NumberHeight, DrawOrder.Depth(baseY) + DrawOrder.Front);
+            // 벽이 없으면 빈 곳 앞의 바닥에 적는다
+            if (world.Course.OpenChokes) Place("ChokeNumber", _art.GetChokeNumber(choke), x, baseY - NumberHeight, DrawOrder.Line);
+            else Place("ChokeNumber", _art.GetChokeNumber(choke), x, baseY + NumberHeight, DrawOrder.Depth(baseY) + DrawOrder.Front);
         }
 
         private void BuildEnds(World world)
         {
             CourseData course = world.Course;
-            float wallHeight = SpriteKit.Height(_map.Wall);
-            float wallTop = wallHeight * (1f - _map.Wall.pivot.y / _map.Wall.rect.height);
+            float wallHeight = SpriteKit.Height(_map.EndWall);
+            float wallTop = wallHeight * (1f - _map.EndWall.pivot.y / _map.EndWall.rect.height);
             float backY = BackWallTop - wallTop;
-            Tiled("BackWall", _map.Wall, 0f, backY, course.Width, wallHeight, DrawOrder.Depth(backY));
+            Tiled("BackWall", _map.EndWall, 0f, backY, course.Width, wallHeight, DrawOrder.Depth(backY));
             float endY = course.Length + world.Tuning.EndWallMargin;
-            Tiled("EndWall", _map.Wall, 0f, endY, course.Width, wallHeight, DrawOrder.Depth(endY));
+            Tiled("EndWall", _map.EndWall, 0f, endY, course.Width, wallHeight, DrawOrder.Depth(endY));
 
             float startY = world.Tuning.RunnerStartY + StartLineAhead;
             Tiled("StartLine", _map.StartLine, 0f, startY, course.Width, SpriteKit.Height(_map.StartLine), DrawOrder.Line);
@@ -195,16 +257,41 @@ namespace CatGames.CatMakja.View
             Place("ArchBanner", _art.ArchBanner, 0f, course.Length + ArchBannerRise, order + DrawOrder.Front);
         }
 
-        private void BuildPlacements()
+        private void BuildPlacements(World world)
         {
             for (int i = 0; i < _map.PlacementCount; i++)
             {
                 MapPlacement p = _map.GetPlacement(i);
+                if (!IsBacked(world, p)) continue;
                 int order = DrawOrder.Decal;
                 if (p.Layer == PlacementLayer.Standing) order = DrawOrder.Depth(p.Position.y);
                 else if (p.Layer == PlacementLayer.OnWall) order = DrawOrder.Depth(p.WallY) + DrawOrder.Body;
                 Place("Decor", p.Sprite, p.Position.x, p.Position.y, order);
             }
+        }
+
+        // 길목의 벽에 붙거나 그 앞에 세운 장식은 코스마다 벽이 있는 자리가 달라, 뒤에 벽이 있을 때만 놓는다
+        private static bool IsBacked(World world, MapPlacement p)
+        {
+            float half = world.Course.Width * 0.5f;
+            if (p.Layer == PlacementLayer.Ground || Mathf.Abs(p.Position.x) > half) return true;
+            float y = p.Layer == PlacementLayer.OnWall ? p.WallY : p.Position.y;
+            bool isNearChoke = false;
+            foreach (ChokeData choke in world.Course.Chokes)
+            {
+                isNearChoke |= Mathf.Abs(choke.Y - world.Course.ChokeThickness * 0.5f - y) < NearWall;
+            }
+
+            if (!isNearChoke) return true;
+            float width = SpriteKit.Width(p.Sprite) * 0.5f;
+            for (int i = 0; i < world.SegmentCount; i++)
+            {
+                world.GetSegment(i, out float x0, out float x1, out float y0, out float _, out int box, out bool _);
+                if (box >= 0 || Mathf.Abs(y0 - y) >= NearWall) continue;
+                if ((x0 <= -half || p.Position.x - width >= x0) && (x1 >= half || p.Position.x + width <= x1)) return true;
+            }
+
+            return false;
         }
 
         private SpriteRenderer Place(string name, Sprite sprite, float x, float y, int order)

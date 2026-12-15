@@ -8,8 +8,8 @@ namespace CatGames.CatMakja.Sim
     /// </summary>
     public sealed partial class World
     {
-        /// <summary>골목에 한꺼번에 있을 수 있는 소품의 수 (넷이 두 번씩).</summary>
-        public const int MaxFieldItems = MaxCats * 2;
+        /// <summary>골목에 한꺼번에 있을 수 있는 소품의 수 (넷이 두 번씩, 거기에 오이 풍년이 미리 놓는 여덟).</summary>
+        public const int MaxFieldItems = MaxCats * 4;
 
         private const float DegToRad = MathF.PI / 180f;
 
@@ -62,11 +62,12 @@ namespace CatGames.CatMakja.Sim
             if (uses < 0) throw new ArgumentOutOfRangeException(nameof(uses));
             _cats[cat].Item = kind;
             _cats[cat].ItemUses = kind == ItemKind.None ? 0 : uses;
+            _cats[cat].ItemUsesFull = _cats[cat].ItemUses;
             if (kind != ItemKind.None) _hasItems = true;
         }
 
-        /// <summary>반지름 radius 의 것이 (x0, y0) 에서 (x1, y1) 까지 벽에 걸리지 않고 가는가. overBoxes 면 상자 더미는 넘는다.</summary>
-        public bool IsLaneClear(float x0, float y0, float x1, float y1, float radius, bool overBoxes)
+        /// <summary>반지름 radius 의 것이 (x0, y0) 에서 (x1, y1) 까지 벽에 걸리지 않고 가는가. overLow 면 나는 몸이다: 상자 더미와 빈 곳을 넘는다.</summary>
+        public bool IsLaneClear(float x0, float y0, float x1, float y1, float radius, bool overLow)
         {
             float hw = _course.Width * 0.5f - radius;
             if (x1 < -hw || x1 > hw) return false;
@@ -75,7 +76,7 @@ namespace CatGames.CatMakja.Sim
             for (int i = 0; i < _segments.Length; i++)
             {
                 Segment s = _segments[i];
-                if (!s.Active || (overBoxes && s.Box >= 0)) continue;
+                if (!s.Active || (overLow && (s.Box >= 0 || _course.OpenChokes))) continue;
 
                 // 벽을 반지름만큼 부풀린 사각형과 선분의 만남 (모서리를 네모로 보아 조금 엄하다)
                 float from = 0f;
@@ -294,9 +295,9 @@ namespace CatGames.CatMakja.Sim
             pick.Serial = _itemSerial;
             pick.Active = true;
             pick.Kind = kind;
-            pick.Owner = owner.Index;
-            pick.DirX = owner.FaceX;
-            pick.DirY = owner.FaceY;
+            pick.Owner = owner == null ? -1 : owner.Index;
+            pick.DirX = owner == null ? 0f : owner.FaceX;
+            pick.DirY = owner == null ? 1f : owner.FaceY;
             pick.Bounces = 0;
             pick.UsesLeft = 1;
             pick.Armed = true;
@@ -332,7 +333,7 @@ namespace CatGames.CatMakja.Sim
             {
                 x += item.DirX * ahead / ReachSteps;
                 y += item.DirY * ahead / ReachSteps;
-                PushOut(ref x, ref y, radius, false, out _, out _);
+                PushOut(ref x, ref y, radius, false, false, out _, out _);
             }
 
             item.X = x;
@@ -389,7 +390,7 @@ namespace CatGames.CatMakja.Sim
             c.StateTicks--;
             float x = c.X;
             float y = c.Y;
-            PushOut(ref x, ref y, _t.CatRadius, true, out _, out _);
+            PushOut(ref x, ref y, _t.CatRadius, true, _course.OpenChokes, out _, out _);
             c.X = x;
             c.Y = y;
             if (c.StateTicks > 0) return;
@@ -420,7 +421,11 @@ namespace CatGames.CatMakja.Sim
         private void StepRide(CatBody c, ref SimInput input)
         {
             c.StateTicks--;
-            if (c.StateTicks <= 0)
+
+            // 단추를 다시 누르면 먼저 내린다. 올라탄 직후의 연타는 듣지 않는다.
+            bool hopOff = input.Item && !c.ItemConsumed && c.ItemCooldownTicks <= 0;
+            if (hopOff) c.ItemConsumed = true;
+            if (hopOff || c.StateTicks <= 0)
             {
                 EndRide(c, 0);
                 return;
@@ -429,7 +434,7 @@ namespace CatGames.CatMakja.Sim
             TurnHeading(c, input.MoveX, input.MoveY);
             float x = c.X + c.FaceX * _it.VacuumSpeed * Dt;
             float y = c.Y + c.FaceY * _it.VacuumSpeed * Dt;
-            if (PushOut(ref x, ref y, _t.CatRadius, false, out float nx, out float ny))
+            if (PushOut(ref x, ref y, _t.CatRadius, false, false, out float nx, out float ny))
             {
                 c.X = x;
                 c.Y = y;
@@ -565,9 +570,16 @@ namespace CatGames.CatMakja.Sim
         {
             float x = yarn.X + yarn.DirX * _it.YarnSpeed * Dt;
             float y = yarn.Y + yarn.DirY * _it.YarnSpeed * Dt;
-            bool touched = PushOut(ref x, ref y, _it.YarnRadius, false, out float nx, out float ny);
+            bool touched = PushOut(ref x, ref y, _it.YarnRadius, false, _course.OpenChokes, out float nx, out float ny);
             yarn.X = x;
             yarn.Y = y;
+            if (_hasVoid && IsVoid(x, y))
+            {
+                // 지붕 사이로 굴러떨어진다
+                EndItem(yarn, 0);
+                return;
+            }
+
             if (touched)
             {
                 float into = yarn.DirX * nx + yarn.DirY * ny;
@@ -793,8 +805,8 @@ namespace CatGames.CatMakja.Sim
             if (c.IsRunner) GainGrit(0);
         }
 
-        // 원을 벽 밖으로 밀어낸다. 닿았으면 참이고 n 은 벽에서 나오는 쪽이다. overBoxes 면 상자 더미를 넘는다.
-        private bool PushOut(ref float x, ref float y, float r, bool overBoxes, out float nx, out float ny)
+        // 원을 벽 밖으로 밀어낸다. 닿았으면 참이고 n 은 벽에서 나오는 쪽이다. overBoxes 면 상자 더미를, overVoid 면 지붕 사이를 지난다.
+        private bool PushOut(ref float x, ref float y, float r, bool overBoxes, bool overVoid, out float nx, out float ny)
         {
             nx = 0f;
             ny = 0f;
@@ -832,7 +844,7 @@ namespace CatGames.CatMakja.Sim
             for (int i = 0; i < _segments.Length; i++)
             {
                 Segment s = _segments[i];
-                if (!s.Active || (overBoxes && s.Box >= 0)) continue;
+                if (!s.Active || (overBoxes && s.Box >= 0) || overVoid) continue;
                 float px = x < s.X0 ? s.X0 : (x > s.X1 ? s.X1 : x);
                 float py = y < s.Y0 ? s.Y0 : (y > s.Y1 ? s.Y1 : y);
                 float dx = x - px;

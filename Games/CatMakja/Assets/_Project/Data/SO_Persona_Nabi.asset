@@ -35,6 +35,9 @@ MonoBehaviour:
   _yarnReturn: 0.4
   _yarnChase: 0.8
   _vacuumShy: 0
+  _bootShy: 0
+  _wetShy: 1.5
+  _stallGaze: 0
   _dozeRange: 0
   _lateWeight: 0.5
   _whiffWeight: 3

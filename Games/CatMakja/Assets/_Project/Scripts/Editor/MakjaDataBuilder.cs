@@ -19,6 +19,8 @@ namespace CatGames.CatMakja.Editor
     {
         private const string NameProperty = "Name";
 
+        private static readonly string[] s_hazardArrays = { "_edges", "_winds", "_wet", "_boots", "_patrol", "_stalls" };
+
         [MenuItem("CatGames/Makja/Build Data (overwrites)")]
         public static void Build()
         {
@@ -27,6 +29,7 @@ namespace CatGames.CatMakja.Editor
 
             CopyProperties(config.Tuning, LoadOrCreate<SimTuningAsset>(MakjaPaths.SimTuning), null);
             CopyProperties(config.Items, LoadOrCreate<ItemTuningAsset>(MakjaPaths.ItemTuning), null);
+            CopyProperties(config.Hazards, LoadOrCreate<HazardTuningAsset>(MakjaPaths.HazardTuning), null);
             CopyProperties(config.Ai, LoadOrCreate<AiTuningAsset>(MakjaPaths.AiTuning), null);
             LoadOrCreate<FeelSettingsAsset>(MakjaPaths.FeelSettings);
 
@@ -51,7 +54,16 @@ namespace CatGames.CatMakja.Editor
                 CopyProperties(level, LoadOrCreate<AiLevelAsset>(MakjaPaths.AiLevel(level.Name)), "_levelName");
             }
 
-            WriteCourse(config.Course, LoadOrCreate<CourseAsset>(MakjaPaths.CourseAlleyA));
+            foreach (MutatorData mutator in config.Mutators)
+            {
+                CopyProperties(mutator, LoadOrCreate<MutatorAsset>(MakjaPaths.Mutator(mutator.Name)), "_mutatorName");
+            }
+
+            foreach (CourseData course in config.Courses)
+            {
+                WriteCourse(course, LoadOrCreate<CourseAsset>(MakjaPaths.Course(course.Name)));
+            }
+
             AssetDatabase.SaveAssets();
         }
 
@@ -61,7 +73,7 @@ namespace CatGames.CatMakja.Editor
             return SimConfigText.Parse(File.ReadAllText(MakjaPaths.StartValues));
         }
 
-        /// <summary>지금 있는 SO 에서 경기 데이터 한 벌을 만든다. 성격과 난이도는 시작값 글에 적힌 이름 순서대로다.</summary>
+        /// <summary>지금 있는 SO 에서 경기 데이터 한 벌을 만든다. 성격·난이도·코스·변형 규칙은 시작값 글에 적힌 이름 순서대로다.</summary>
         internal static SimConfig LoadFromAssets()
         {
             SimConfig names = ReadStartValues();
@@ -80,8 +92,10 @@ namespace CatGames.CatMakja.Editor
             return SimConfigFactory.Build(
                 LoadRequired<SimTuningAsset>(MakjaPaths.SimTuning),
                 LoadRequired<ItemTuningAsset>(MakjaPaths.ItemTuning),
+                LoadRequired<HazardTuningAsset>(MakjaPaths.HazardTuning),
                 LoadRequired<AiTuningAsset>(MakjaPaths.AiTuning),
-                LoadRequired<CourseAsset>(MakjaPaths.CourseAlleyA),
+                Array.ConvertAll(names.Courses, c => LoadRequired<CourseAsset>(MakjaPaths.Course(c.Name))),
+                Array.ConvertAll(names.Mutators, m => LoadRequired<MutatorAsset>(MakjaPaths.Mutator(m.Name))),
                 personas,
                 levels);
         }
@@ -163,6 +177,9 @@ namespace CatGames.CatMakja.Editor
         private static void WriteCourse(CourseData course, CourseAsset asset)
         {
             var serialized = new SerializedObject(asset);
+            Find(serialized, "_courseName").stringValue = course.Name;
+            Find(serialized, "_map").intValue = (int)course.Map;
+            Find(serialized, "_openChokes").boolValue = course.OpenChokes;
             Find(serialized, "_width").floatValue = course.Width;
             Find(serialized, "_length").floatValue = course.Length;
             Find(serialized, "_chokeThickness").floatValue = course.ChokeThickness;
@@ -170,6 +187,7 @@ namespace CatGames.CatMakja.Editor
             // 배열을 줄일 때는 비우고 적용한 뒤 다시 채운다 (앞 값이 같으면 길이만 줄인 것이 저장되지 않는다)
             SerializedProperty chokes = Find(serialized, "_chokes");
             chokes.ClearArray();
+            foreach (string hazards in s_hazardArrays) Find(serialized, hazards).ClearArray();
             serialized.ApplyModifiedPropertiesWithoutUndo();
             chokes.arraySize = course.Chokes.Length;
             for (int i = 0; i < course.Chokes.Length; i++)
@@ -180,7 +198,36 @@ namespace CatGames.CatMakja.Editor
                 WriteSpans(choke.FindPropertyRelative("_boxes"), course.Chokes[i].Boxes);
             }
 
+            WriteEach(serialized, "_edges", course.Edges, (p, e) =>
+            {
+                p.FindPropertyRelative("_side").intValue = e.Side;
+                p.FindPropertyRelative("_y0").floatValue = e.Y0;
+                p.FindPropertyRelative("_y1").floatValue = e.Y1;
+            });
+            WriteEach(serialized, "_winds", course.Winds, (p, w) =>
+            {
+                p.FindPropertyRelative("_y0").floatValue = w.Y0;
+                p.FindPropertyRelative("_y1").floatValue = w.Y1;
+                p.FindPropertyRelative("_dir").intValue = w.Dir;
+                p.FindPropertyRelative("_offset").floatValue = w.Offset;
+            });
+            WriteEach(serialized, "_boots", course.Boots, (p, b) =>
+            {
+                p.FindPropertyRelative("_y").floatValue = b.Y;
+                p.FindPropertyRelative("_dir").intValue = b.Dir;
+                p.FindPropertyRelative("_offset").floatValue = b.Offset;
+            });
+            WriteEach(serialized, "_wet", course.Wet, (p, a) => p.rectValue = Rect.MinMaxRect(a.X0, a.Y0, a.X1, a.Y1));
+            WriteEach(serialized, "_patrol", course.Patrol, (p, v) => p.vector2Value = new Vector2(v.X, v.Y));
+            WriteEach(serialized, "_stalls", course.Stalls, (p, v) => p.vector2Value = new Vector2(v.X, v.Y));
             serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void WriteEach<T>(SerializedObject serialized, string name, T[] values, Action<SerializedProperty, T> write)
+        {
+            SerializedProperty array = Find(serialized, name);
+            array.arraySize = values.Length;
+            for (int i = 0; i < values.Length; i++) write(array.GetArrayElementAtIndex(i), values[i]);
         }
 
         private static void WriteSpans(SerializedProperty array, GapData[] spans)
