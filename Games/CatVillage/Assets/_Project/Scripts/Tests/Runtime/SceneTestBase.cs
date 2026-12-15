@@ -358,6 +358,9 @@ namespace CatGames.CatVillage.Tests
         /// <summary>목장의 자리 표 (SO_RanchSettings_Main). 씬이 참조해 올라와 있는 것을 찾는다.</summary>
         protected RanchSettings RanchData { get; private set; }
 
+        /// <summary>공방의 주인 (M11b).</summary>
+        protected AtelierController Atelier { get; private set; }
+
         /// <summary>요리의 주인.</summary>
         protected CookingController Cooking { get; private set; }
 
@@ -595,7 +598,7 @@ namespace CatGames.CatVillage.Tests
 
         /// <summary>
         /// 이미 떠 있는 Game 씬에서 World, Cycle, Player, Mover, Farm, Bag, Hotbar, Notice, Saver, Economy, Shop, CoinsDisplay,
-        /// Residents, ClockDisplay, Seasons, WeatherDisplay, Fishing, Wilds, Bobber, Alert, Forage, Quests, Board, Ranch, RanchData, Cooking, Kitchen, CookingData, FedDisplay, Work, WorkWindow, WorkData, Decor, DecorData, Pets, PetData, Almanac, AlmanacWindow, AlmanacData, Festival, FestivalWindow, FestivalFlag, FestivalData, 화면을 가리는 막, 두 패널과 DialoguePanel 을 찾고 첫 지역이 뜰 때까지 기다린다. 하나라도 없으면 실패한다.
+        /// Residents, ClockDisplay, Seasons, WeatherDisplay, Fishing, Wilds, Bobber, Alert, Forage, Quests, Board, Ranch, RanchData, Atelier, Cooking, Kitchen, CookingData, FedDisplay, Work, WorkWindow, WorkData, Decor, DecorData, Pets, PetData, Almanac, AlmanacWindow, AlmanacData, Festival, FestivalWindow, FestivalFlag, FestivalData, 화면을 가리는 막, 두 패널과 DialoguePanel 을 찾고 첫 지역이 뜰 때까지 기다린다. 하나라도 없으면 실패한다.
         /// </summary>
         protected IEnumerator BindGame()
         {
@@ -664,6 +667,10 @@ namespace CatGames.CatVillage.Tests
             Ranch = Object.FindAnyObjectByType<RanchController>();
             Assert.IsNotNull(Ranch, "게임 씬에 RanchController 가 없다" + RebuildHint);
             RanchData = PlayModeTestHelpers.FindLoadedAsset<RanchSettings>();
+
+            // 공방의 주인도 빌더가 씬에 넣는다.
+            Atelier = Object.FindAnyObjectByType<AtelierController>();
+            Assert.IsNotNull(Atelier, "게임 씬에 AtelierController 가 없다" + RebuildHint);
 
             // 요리의 주인과 요리 창도 빌더가 씬에 넣는다. 창은 루트가 켜져 있고 내용만 꺼져 있다.
             Cooking = Object.FindAnyObjectByType<CookingController>();

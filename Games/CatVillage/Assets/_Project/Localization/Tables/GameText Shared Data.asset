@@ -1115,6 +1115,18 @@ MonoBehaviour:
     m_Key: shop.buyOne
     m_Metadata:
       m_Items: []
+  - m_Id: 2246771412557824
+    m_Key: name.item.Cheese
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2246771425140736
+    m_Key: name.item.PickledEgg
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2246771425140737
+    m_Key: name.item.AgedCheese
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

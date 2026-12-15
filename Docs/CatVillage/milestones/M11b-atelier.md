@@ -15,6 +15,20 @@
   - 잰 것 (뒤 단계가 쓴다): 화면에서 고양이의 겉선은 게임 px 1.5 쯤이고 (고양이 그림이 0.44배로 놓여서) 벤치·가로등 같은 소품은 3.5 쯤이다. 그래서 Q5 의 선 굵기는 "고양이와 같게 1.5" 를 추천으로 냈다. 지금 16×16 동물의 보이는 키는 닭 0.33칸, 소 0.66칸, 참새 0.28칸이다. 넓은 화면 (844×390pt) 에서 동작 버튼의 누르는 넓이는 101pt, 지도 버튼은 56pt, 조이스틱이 받는 곳은 왼쪽 380pt 다. Jua 글꼴에는 `—·×→✓…` 가 없다.
   - 시안이 쓴 자리 (S11 이 정한다): 표지판 (8,4), 치즈 통 (9,5), 절임 단지 (11,5), 숙성 선반 (13,5), 오두막은 x5–7 에 발이 y4 칸의 가운데 (지붕 끝 y 6.6 / 6.9, 길 위 고양이의 발 y 7.5). 오두막 뒤 칸 (x5–7, y5–6) 은 막아야 한다. 동물의 발은 칸 아랫줄에서 0.25칸 위로 그렸다 (지금은 아랫줄).
 
+- **S10 공방 모델·저장** (2026-12-15, implementer-deep = Fable·high, 커밋 없음). 화면·월드·일꾼은 손대지 않았다 (게임에서는 공방이 0 단계로 남는다).
+  - 첫 일 — M11a 골든: 저장 코드를 건드리기 전의 HEAD (게임 코드가 병합 c69213e 와 같다. diff 로 확인) 로 실제 `save.json` 을 만들어 `GoldenM11aSaveTests` 에 넣었다 (날 23, 밭 2단계는 그 빌드에서 사서 덤 씨앗 10 과 새 줄에 심은 것, 축사 2단계 여덟 마리, 상자 넷, 펫 셋, 일 셋 배정). 손대기 전 코드에서 1/1 통과를 본 뒤 구현을 시작했다. 지금은 열일곱 섹션이 버전·글자 그대로고 빈 `atelier` 가 열여덟째로 붙는 것, 다시 읽어 쓴 파일이 글자까지 같은 것을 본다.
+  - 만든 것: 순수 모델 `AtelierStation`·`AtelierLedger` (칸 = 설비·아이템·다 되는 날, 날이 바뀌어도 건드리는 것이 없다), `AtelierSaveData`·`AtelierSlotSaveData`·`AtelierSaveCodec` (v1), 주인 `AtelierController` (Game 씬의 루트 `Atelier`. 지금은 장부·저장·읽기 전용 조회·`Expand()` 뿐), 데이터 `StationDefinition`·`AtelierSettings` 와 에셋 (`SO_Station_CheeseVat`·`PickleJar`·`AgingShelf`, `SO_AtelierSettings_Main`), 가공품 셋 (`Cheese` 150, `PickledEgg` 70, `AgedCheese` 300. 카탈로그의 끝에 붙여 56 → 59), `ExpansionKind.Atelier = 2`, `ExpansionSettings._atelierPrices` 4,000 / 12,000, 빌더 `PlaceholderAtelier` (표·검증·임시 아이콘 셋). ADR 0002 에 `atelier` 의 줄 다섯.
+  - 고른 것 / 버린 것:
+    - 먼 `_readyDay` 당기기는 **다시 켠 뒤 처음 듣는 `ClockChanged`** 에서 한 번 한다 (`DayCycle.Start` 가 복원된 날짜로 내고, 꺼 둔 날을 넘기는 것보다 앞이다). 버림: 복원 안에서 (시계의 주인을 읽게 된다), `Start` 에서 `DayCycle` 을 읽기 (`DayCycle` 의 "목장을 모른다" 가드와 같은 결의 참조가 는다. `DayCycle` 은 건드리지 않았다).
+    - 저장된 단계에 아직 없는 설비의 기록은 **단계를 올리지 않고 넘친 기록으로 남긴다** (B3 의 글 그대로). `farm`·`ranch` 는 기록이 단계를 올리는데 여기서는 따르지 않았다: 깨진 파일이 4,000–12,000 닢의 공방을 공짜로 짓지 않게. 대신 그 기록은 그 단계를 살 때까지 닿지 못한다 (S11 이 "공방이 없는데 든 것이 있는" 때를 어떻게 보일지 정한다. 정상 저장에는 없다).
+    - 가공품은 카탈로그의 **끝** (가구 뒤) 에 붙였다 (앞의 번호가 밀리지 않는다). "가구가 끝" 을 전제로 한 시험 다섯 파일의 번호 계산에 `GoodsCount` 를 넣었다. 버림: 달걀·우유 뒤에 끼우기 (요리·가구의 번호가 전부 밀린다).
+    - **도감 목장 탭 2 → 5 를 여기서 했다** (B4 는 S14). 빌더의 `PlaceholderAlmanac.ValidateCoverage` 가 모든 수확물 종류의 아이템에 도감 칸을 요구해, 아이템을 더하는 순간 필요하다. 버림: S14 까지 검증에 예외를 두기. `almanac` 섹션의 버전과 글자는 그대로다 (골든 둘이 본다). S14 의 그 항목은 끝난 것이고, S11 이 공방을 살 수 있게 하기 전까지 이 브랜치에서는 목장 탭을 다 채울 수 없다.
+    - 설비의 규칙은 순수 클래스 `AtelierStation` 으로 장부에 넘긴다 (장부가 에셋을 모른다). `StationDefinition` 에는 일꾼이 넣는가 (`_workerLoads`, S12 가 쓴다) 까지 적고 자리 (칸) 는 두지 않았다 (S11).
+    - `Expand()` 는 단계만 올린다 (M11a S2·S4 의 전례). 값 치르기·확인 창·표지판·`DayCycle.ShowExpansionAsync` 의 `Atelier` 분기는 S11.
+  - 검증: EditMode 2045/2045, PlayMode 1794/1794 (캡처 폴더 지정, 1007초). 새 시험은 EditMode 72 (`AtelierLedgerTests` 36, `AtelierSaveCodecTests` 22, `AtelierAssetTests` 11, `AtelierModelRulesTests` 3), PlayMode 14 (`AtelierSaveLoadTests` 13, `GoldenM11aSaveTests` 1). 빌더 두 번: 에셋 2,572 파일 가운데 씬 셋만 다르고 fileID 를 지우면 같다 (Boot·Title 은 되돌림, Game 은 `Atelier` 루트 47줄만 늘었다). 실제 저장 폴더는 처음과 끝의 체크섬이 같다. 화면에서 바뀐 것은 도감 목장 탭의 칸 셋뿐이고 임시 아이콘 셋은 확대해 직접 봤다 (그 탭을 찍는 캡처 테스트는 없다).
+  - 변이 확인 (전부 잡히고 되돌림): 틀린 기록에서 던지게 → `AtelierSaveCodecTests` 9 실패 + `Load_OneBrokenRecord_…` 실패 / 당기기를 끔 (장부) → `PullReadyDays_…` 5 실패, (주인) → `Load_FarReadyDay_…` 실패 / 섹션 없는 길이 지어진 채 시작 → `AtelierSaveLoadTests` 5 + 골든 둘 실패 / 다 됨을 하루 늦게 → `AtelierLedgerTests` 8 실패.
+  - 넘길 것: (1) S12 가 넷째 일을 붙이면 골든 M11a 의 `work` 를 다시 쓴 글자가 한 줄 는다 — `GoldenM11aSaveTests.ExpectedRewrite` 에 그 줄만 더한다 (골든은 고치지 않는다). (2) 임시 16×16 아이콘 셋 (`SPR_Icon_Cheese`·`PickledEgg`·`AgedCheese`) 은 S16 이 화풍 그림으로 바꾼다. (3) 설비의 이름 문구와 자리는 S11 (아이템 이름 셋은 ko·en 에 넣었다). (4) 첫 전체 PlayMode 에서 `DayLoopControlTests.OneDay_WithStickAndActionButton_…` 가 한 번 제한 시간에 걸렸다 (혼자 돌린 것과 마지막 전체 실행에서는 통과. 실제 시간으로 스틱을 미는 시험이고 다른 Unity 가 함께 떠 있었다).
+
 ## 설계 보강
 
 원 설계 ([M11-expand.md](M11-expand.md) 의 §1–§7. 아래의 § 번호는 전부 그 파일의 것) 를 M11a 가 실제로 만든 것 (S1–S8, R1–R4) 과 사용자 플레이 (2026-12-15, §9 179) 에 맞춰 고친 글이다. 원 설계와 같은 것은 절 번호로 가리키고 다시 쓰지 않는다. 코드는 읽기만 했다 (HEAD c69213e, 고친 것 없음). 열린 GitHub 이슈는 없다 (`gh issue list` 빈 출력).

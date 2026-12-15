@@ -46,7 +46,10 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string FromHomeSpawnId = "FromHome";
         private const string UnknownItemId = "Ghost";
 
-        private const int ItemCount = 56;
+        private const int ItemCount = 59;
+
+        // 카탈로그의 끝 셋은 공방의 가공품이다 (M11b). 가구는 그 앞에서 끝난다.
+        private const int GoodsCount = 3;
 
         // 카탈로그의 끝에 놓인 축제 가구의 수와, 그 바로 앞에 놓인 도감의 기념 가구의 수.
         private const int FestivalCount = 8;
@@ -90,6 +93,7 @@ namespace CatGames.CatVillage.Editor.Tests
                 "TrophyCrops", "TrophyFish", "TrophyForage", "TrophyRanch",
                 "TrophyDishes", "TrophyFurniture", "TrophyPets", "TrophyResidents",
                 "TulipVase", "FlowerArch", "ShellChime", "FishFlag", "AcornBasket", "LeafLamp", "IceLantern", "SnowCat",
+                "Cheese", "PickledEgg", "AgedCheese",
             };
             int[] buyPrices =
             {
@@ -100,6 +104,7 @@ namespace CatGames.CatVillage.Editor.Tests
                 0, 0, 0, 0, 0, 0, 0, 0,
                 0, 0, 0, 0, 0, 0, 0, 0,
                 0, 0, 0, 0, 0, 0, 0, 0,
+                0, 0, 0,
             };
             int[] sellPrices =
             {
@@ -110,17 +115,18 @@ namespace CatGames.CatVillage.Editor.Tests
                 75, 150, 100, 125, 95, 16, 148, 58,
                 0, 0, 0, 0, 0, 0, 0, 0,
                 0, 0, 0, 0, 0, 0, 0, 0,
+                150, 70, 300,
             };
 
-            // 끝의 여덟은 축제 가구, 그 앞의 여덟은 도감의 기념 가구다. 둘 다 사지도 팔지도 못한다
+            // 가구의 끝의 여덟은 축제 가구, 그 앞의 여덟은 도감의 기념 가구다 (그 뒤의 셋은 공방의 가공품이다). 둘 다 사지도 팔지도 못한다
             // (기념 가구는 출하하고 다시 받아 재화를 불릴 수 없고, 축제 가구는 표가 재화로 새지 않는다).
             var rewardIds = new HashSet<string>();
-            for (int i = ItemCount - FestivalCount - TrophyCount; i < ItemCount - FestivalCount; i++)
+            for (int i = ItemCount - GoodsCount - FestivalCount - TrophyCount; i < ItemCount - GoodsCount - FestivalCount; i++)
             {
                 rewardIds.Add(ids[i]);
             }
 
-            for (int i = ItemCount - FestivalCount; i < ItemCount; i++)
+            for (int i = ItemCount - GoodsCount - FestivalCount; i < ItemCount - GoodsCount; i++)
             {
                 rewardIds.Add(ids[i]);
             }

@@ -42,10 +42,10 @@ namespace CatGames.CatVillage.Editor.Tests
         private const int MaxCells = 10;
 
         // 물건의 칸: 6 + 5 + 6 + 2 + 6 + 8.
-        private const int ItemCellTotal = 33;
+        private const int ItemCellTotal = 36;
 
         // 카탈로그의 수확물(작물 6, 물고기 5, 채집물 6, 축사의 산출물 2, 요리 6), 도구, 씨앗의 수.
-        private const int ProduceCount = 25;
+        private const int ProduceCount = 28;
         private const int ToolCount = 1;
         private const int SeedCount = 6;
 
@@ -79,7 +79,10 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string ItemIconFilesFolder = "_Project/Art/Sprites/Items";
         private const string IconSpriteNamePrefix = "SPR_Icon_";
         private const string TileNamePrefix = "TILE_";
-        private const int ItemCount = 56;
+        private const int ItemCount = 59;
+
+        // 카탈로그의 끝 셋은 공방의 가공품이다 (M11b). 가구는 그 앞에서 끝난다.
+        private const int GoodsCount = 3;
         private const int TrophyCount = 8;
         private const int FestivalCount = 8;
         private const int FurnitureCount = 24;
@@ -745,7 +748,7 @@ namespace CatGames.CatVillage.Editor.Tests
             string[] trophyIds = TrophyIds();
 
             Assert.AreEqual(ItemCount, catalog.ItemCount);
-            int firstTrophy = ItemCount - FestivalCount - TrophyCount;
+            int firstTrophy = ItemCount - GoodsCount - FestivalCount - TrophyCount;
             for (int i = 0; i < TrophyCount; i++)
             {
                 Assert.AreEqual(trophyIds[i], catalog.GetItem(firstTrophy + i).Id, "카탈로그의 끝의 순서: " + Text(i));
@@ -758,7 +761,7 @@ namespace CatGames.CatVillage.Editor.Tests
                 Assert.IsFalse(trophies.Contains(catalog.GetItem(i).Id), "기념 가구가 끝 여덟의 앞에 있다: " + catalog.GetItem(i).Id);
             }
 
-            // 그 뒤의 여덟(축제 가구)에도 기념 가구가 없다.
+            // 그 뒤의 여덟(축제 가구)과 끝의 가공품 셋에도 기념 가구가 없다.
             for (int i = firstTrophy + TrophyCount; i < ItemCount; i++)
             {
                 Assert.IsFalse(trophies.Contains(catalog.GetItem(i).Id), "기념 가구가 축제 가구의 자리에 있다: " + catalog.GetItem(i).Id);
@@ -853,7 +856,7 @@ namespace CatGames.CatVillage.Editor.Tests
                 new[] { "Catnip", "Carrot", "Pumpkin", "Tomato", "Radish", "Cabbage" },
                 new[] { "Minnow", "Carp", "Catfish", "Trout", "Smelt" },
                 new[] { "Dandelion", "Clover", "Berry", "Acorn", "Mushroom", "Pinecone" },
-                new[] { "Egg", "Milk" },
+                new[] { "Egg", "Milk", "Cheese", "PickledEgg", "AgedCheese" },
                 new[] { "FishSkewer", "Salad", "HotPot", "Pudding", "CatnipCookie", "CarrotCake" },
                 BaseFurnitureIds(),
             };

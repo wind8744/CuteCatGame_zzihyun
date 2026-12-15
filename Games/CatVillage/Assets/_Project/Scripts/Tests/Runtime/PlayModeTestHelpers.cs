@@ -191,6 +191,17 @@ namespace CatGames.CatVillage.Tests
         public const string EggItemId = "Egg";
         public const string MilkItemId = "Milk";
 
+        // 공방의 가공품 셋의 아이템 id (M11b). 카탈로그 에셋의 값과 같다.
+        public const string CheeseItemId = "Cheese";
+        public const string PickledEggItemId = "PickledEgg";
+        public const string AgedCheeseItemId = "AgedCheese";
+
+        /// <summary>세이브 섹션 "atelier" 의 id 와, 저장 파일에 들어가는 설비의 id 셋 (M11b. SO_Station_* 의 값과 같다).</summary>
+        public const string AtelierSectionId = "atelier";
+        public const string CheeseVatStationId = "CheeseVat";
+        public const string PickleJarStationId = "PickleJar";
+        public const string AgingShelfStationId = "AgingShelf";
+
         /// <summary>집 지역의 id. 화덕이 여기에 있다.</summary>
         public const string HomeRegionId = "Home";
 
@@ -917,6 +928,22 @@ namespace CatGames.CatVillage.Tests
             return animals.Substring(0, animals.Length - 1) + ",\"_level\":" + level.ToString(CultureInfo.InvariantCulture) + "}";
         }
 
+        /// <summary>세이브 섹션 "atelier" 의 차 있는 칸 하나: 설비의 id, 만드는 아이템의 id, 다 되는 날 (1 부터).</summary>
+        public static string AtelierSlotJson(string stationId, string itemId, int readyDay)
+        {
+            return "{\"_stationId\":\"" + stationId + "\",\"_itemId\":\"" + itemId + "\",\"_readyDay\":"
+                + readyDay.ToString(CultureInfo.InvariantCulture) + "}";
+        }
+
+        /// <summary>
+        /// 세이브 섹션 "atelier" 버전 1 의 JSON: 공방의 단계 (0 은 아직 짓지 않은 것) 와 차 있는 칸 (AtelierSlotJson 으로 만들어 넣은 순서로 준다).
+        /// 게임이 쓰는 글자와 같다.
+        /// </summary>
+        public static string AtelierJson(int level, params string[] slotJsons)
+        {
+            return "{\"_level\":" + level.ToString(CultureInfo.InvariantCulture) + ",\"_slots\":[" + string.Join(",", slotJsons) + "]}";
+        }
+
         /// <summary>세이브 섹션 "ranch" 버전 1 의 JSON: 단계의 칸이 없고 동물이 셋이다 (M10d 까지의 빌드가 쓴 글자). 셋보다 적으면 뒤를 빈 기록으로 채운다.</summary>
         public static string LegacyRanchJson(params string[] animalJsons)
         {
@@ -1251,7 +1278,7 @@ namespace CatGames.CatVillage.Tests
                         DandelionItemId, CloverItemId, BerryItemId, AcornItemId, MushroomItemId, PineconeItemId,
                     };
                 case RanchTab:
-                    return new[] { EggItemId, MilkItemId };
+                    return new[] { EggItemId, MilkItemId, CheeseItemId, PickledEggItemId, AgedCheeseItemId };
                 case DishesTab:
                     return new[]
                     {

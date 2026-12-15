@@ -47,6 +47,9 @@ MonoBehaviour:
     _items:
     - {fileID: 11400000, guid: 9e82f6d3e977149318598bce56a1b564, type: 2}
     - {fileID: 11400000, guid: 874e105c783f947b7986b0b4866a1624, type: 2}
+    - {fileID: 11400000, guid: 674a438a4f4e948e3af95db3683ef6ef, type: 2}
+    - {fileID: 11400000, guid: d69f3fd1e545f4947ae36462b77cd693, type: 2}
+    - {fileID: 11400000, guid: 27c1ddb4875dc4d81916a8fea8dc7a8f, type: 2}
     _trophy: {fileID: 11400000, guid: d48b7010a785746e59d37d6d2b287e0c, type: 2}
   - _title: Dishes
     _kind: 0

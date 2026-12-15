@@ -194,6 +194,7 @@ namespace CatGames.CatVillage.Editor
         private const string SpotNamePrefix = "Spot";
         private const string QuestsRootName = "Quests";
         private const string RanchRootName = "Ranch";
+        private const string AtelierRootName = "Atelier";
         private const string AnimalNamePrefix = "Animal";
         private const string AnimalSpriteName = "Sprite";
         private const string AnimalHeartName = "Heart";
@@ -686,6 +687,7 @@ namespace CatGames.CatVillage.Editor
             Sprite alertSprite = LoadRequiredAsset<Sprite>(PlaceholderWilds.AlertSpritePath);
             QuestDefinition quest = LoadRequiredAsset<QuestDefinition>(PlaceholderRanch.QuestAssetPath);
             RanchSettings ranchSettings = LoadRequiredAsset<RanchSettings>(PlaceholderRanch.SettingsAssetPath);
+            AtelierSettings atelierSettings = LoadRequiredAsset<AtelierSettings>(PlaceholderAtelier.SettingsAssetPath);
             ExpansionSettings expansionSettings = LoadRequiredAsset<ExpansionSettings>(PlaceholderExpansion.SettingsAssetPath);
             Sprite farmSignSprite = LoadRequiredAsset<Sprite>(PlaceholderExpansion.FarmSignSpritePath);
             Sprite ranchSignSprite = LoadRequiredAsset<Sprite>(PlaceholderExpansion.RanchSignSpritePath);
@@ -743,6 +745,7 @@ namespace CatGames.CatVillage.Editor
             RemoveRoot(scene, ForagingRootName);
             RemoveRoot(scene, QuestsRootName);
             RemoveRoot(scene, RanchRootName);
+            RemoveRoot(scene, AtelierRootName);
             RemoveRoot(scene, CookingRootName);
             RemoveRoot(scene, WorkRootName);
             RemoveRoot(scene, DecorRootName);
@@ -775,7 +778,7 @@ namespace CatGames.CatVillage.Editor
             SetObject(dayNight, "_camera", camera);
             SetObject(dayNight, "_seasons", seasons);
 
-            // 루트는 GameSession, P_CatPlayer, World, DayCycle, Farming, Economy, Residents, Fishing, Foraging, Quests, Ranch, Cooking, Work, Decor, Pets, Almanac, Festival, Map, UI_Hud, EventSystem 순서로 만든다.
+            // 루트는 GameSession, P_CatPlayer, World, DayCycle, Farming, Economy, Residents, Fishing, Foraging, Quests, Ranch, Atelier, Cooking, Work, Decor, Pets, Almanac, Festival, Map, UI_Hud, EventSystem 순서로 만든다.
             var sessionObject = new GameObject("GameSession");
             sessionObject.AddComponent<GameSession>();
 
@@ -867,6 +870,10 @@ namespace CatGames.CatVillage.Editor
             ExpansionSign ranchSign = CreateExpansionSign(
                 ranchObject.transform, PlaceholderExpansion.RanchSignName, ExpansionKind.Ranch, ranchSignSprite, badgeOnSprite, badgeOffSprite,
                 expansionSettings);
+
+            // 공방의 주인 (M11b). 지금은 장부와 저장뿐이다: 월드의 설비와 표지판은 뒤의 단계가 이 루트 아래에 놓는다.
+            var atelierObject = new GameObject(AtelierRootName);
+            var atelierController = atelierObject.AddComponent<AtelierController>();
 
             // 요리의 주인. 화덕은 지역 프리팹(Home)에 있고 레시피와 요리 창의 내용은 여기서 나온다.
             var cookingObject = new GameObject(CookingRootName);
@@ -1183,6 +1190,9 @@ namespace CatGames.CatVillage.Editor
             SetObject(ranchController, "_expandConfirm", expandConfirm);
             SetObject(ranchController, "_sign", ranchSign);
             SetObject(ranchController, "_cues", expansionCues);
+
+            SetObject(atelierController, "_settings", atelierSettings);
+            SetObject(atelierController, "_expansion", expansionSettings);
 
             SetObject(residentController, "_settings", friendshipSettings);
             SetObject(residentController, "_world", worldController);

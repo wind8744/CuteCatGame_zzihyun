@@ -30,7 +30,10 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string PngExtension = ".png";
 
         // 카탈로그의 아이템 수와 요리가 놓인 자리 (가구 스물넷의 바로 앞 여섯. 가구는 기본 여덟, 도감의 기념 가구 여덟, 축제 가구 여덟이다).
-        private const int ItemCount = 56;
+        private const int ItemCount = 59;
+
+        // 카탈로그의 끝 셋은 공방의 가공품이다 (M11b). 가구는 그 앞에서 끝난다.
+        private const int GoodsCount = 3;
         private const int FirstDishIndex = 26;
         private const int DishCount = 6;
         private const int FurnitureCount = 24;
@@ -95,7 +98,7 @@ namespace CatGames.CatVillage.Editor.Tests
 
             // 요리는 수확물과 같은 종류다. 그래서 출하와 선물의 코드가 그대로다.
             Assert.AreEqual(ItemCount, catalog.ItemCount);
-            Assert.AreEqual(ItemCount, FirstDishIndex + DishCount + FurnitureCount, "전제: 요리 뒤에는 가구뿐이다");
+            Assert.AreEqual(ItemCount, FirstDishIndex + DishCount + FurnitureCount + GoodsCount, "전제: 요리 뒤에는 가구와 공방의 가공품뿐이다");
             for (int i = 0; i < DishCount; i++)
             {
                 string id = ids[i];

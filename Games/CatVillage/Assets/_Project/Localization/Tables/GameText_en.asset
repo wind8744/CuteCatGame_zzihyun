@@ -1118,6 +1118,18 @@ MonoBehaviour:
     m_Localized: x1
     m_Metadata:
       m_Items: []
+  - m_Id: 2246771412557824
+    m_Localized: Cheese
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2246771425140736
+    m_Localized: Pickled Egg
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2246771425140737
+    m_Localized: Aged Cheese
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

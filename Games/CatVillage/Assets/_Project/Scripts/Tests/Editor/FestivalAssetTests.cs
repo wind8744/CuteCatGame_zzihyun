@@ -82,7 +82,10 @@ namespace CatGames.CatVillage.Editor.Tests
         private const int CheapPrizeCost = 8;
         private const int DearPrizeCost = 16;
 
-        private const int ItemCount = 56;
+        private const int ItemCount = 59;
+
+        // 카탈로그의 끝 셋은 공방의 가공품이다 (M11b). 가구는 그 앞에서 끝난다.
+        private const int GoodsCount = 3;
         private const int FurnitureCount = 24;
         private const int FestivalCount = 8;
         private const int FirstFestivalFurnitureIndex = 16;
@@ -389,10 +392,10 @@ namespace CatGames.CatVillage.Editor.Tests
             FestivalSettings settings = LoadSettings();
             ItemCatalog catalog = LoadCatalog();
 
-            // 카탈로그의 끝 여덟이 축제 가구다.
+            // 카탈로그의 가구의 끝 여덟이 축제 가구다 (그 뒤는 공방의 가공품 셋뿐이다).
             Assert.AreEqual(ItemCount, catalog.ItemCount, "전제: 카탈로그의 아이템 수");
             var remaining = new HashSet<string>(StringComparer.Ordinal);
-            for (int i = ItemCount - FestivalCount; i < ItemCount; i++)
+            for (int i = ItemCount - GoodsCount - FestivalCount; i < ItemCount - GoodsCount; i++)
             {
                 remaining.Add(catalog.GetItem(i).Id);
             }
@@ -495,7 +498,7 @@ namespace CatGames.CatVillage.Editor.Tests
             for (int i = 0; i < FestivalCount; i++)
             {
                 string id = ids[i];
-                ItemDefinition item = catalog.GetItem(ItemCount - FestivalCount + i);
+                ItemDefinition item = catalog.GetItem(ItemCount - GoodsCount - FestivalCount + i);
                 Assert.IsTrue(item != null, "카탈로그의 자리가 비어 있다: " + id);
                 Assert.AreEqual(id, item.Id, "카탈로그의 끝의 순서: " + Text(i));
                 Assert.AreEqual(ItemKind.Furniture, item.Kind, id + " 의 종류");

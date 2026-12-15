@@ -6,6 +6,7 @@ namespace CatGames.CatVillage.Data
     /// <summary>
     /// 넓히기의 수치. 밭의 줄: 한 단계씩 넓히는 값의 목록이고, 그 길이가 밭의 끝 단계다 (어느 칸이 어느 단계에 열리는지는 지역 정의가 갖는다).
     /// 축사의 줄도 같다: 값의 목록의 길이가 축사의 끝 단계다 (어느 동물이 어느 단계에 오는지는 RanchSettings 가 갖는다).
+    /// 공방의 줄도 같다 (M11b): 값의 목록의 길이가 공방의 끝 단계다. 이 줄만 처음 (0 단계) 이 "없음"이라 첫 값이 짓는 값이다 (어느 설비가 몇 칸인지는 StationDefinition 이 갖는다).
     /// 값은 재화다. 사는 곳은 그 자리의 표지판이고, 그 표지판이 서는 지역과 칸도 여기 있다 (축사의 표지판의 지역은 목장이다). 읽기만 하고 아무것도 바꾸지 않는다.
     /// 넓어지는 순간의 느낌의 수치도 여기 있다 (M11 S8, R1): 덮개가 걷히는 연출과 새 동물이 축사 문에서 제 자리까지 뛰어가는 등장 (ExpansionCues),
     /// 다 넓힌 표지판의 퇴장, 살 수 있을 때 표지판의 딱지가 튀는 모습 (ExpansionSign).
@@ -28,6 +29,8 @@ namespace CatGames.CatVillage.Data
         [SerializeField] private Vector2Int _ranchSignCell;
         [Tooltip("Cell of the barn door in the ranch region. Newly arrived animals pop out here and hop to their own cells.")]
         [SerializeField] private Vector2Int _ranchDoorCell;
+        [Tooltip("Coins to build the workshop (level 1) and to expand it to level 2, ... in this order. The number of entries is the last workshop level.")]
+        [SerializeField] private int[] _atelierPrices = new int[0];
         [Tooltip("Seconds the weeds of one cover take to lift off and fade once its turn comes. Its dust cloud fades over the same time.")]
         [SerializeField, Min(0.01f)] private float _revealSeconds = 0.32f;
         [Tooltip("Seconds the grassy ground of one cover takes to fade into the soil, in place, under its dust cloud.")]
@@ -98,6 +101,20 @@ namespace CatGames.CatVillage.Data
 
         /// <summary>축사의 문의 칸 (목장 지역의 칸). 새로 온 동물이 여기서 튀어나와 제 자리로 뛰어간다.</summary>
         public Vector2Int RanchDoorCell => _ranchDoorCell;
+
+        /// <summary>공방을 짓고 넓힐 수 있는 횟수. 공방의 끝 단계와 같다 (처음은 0 단계 = 아직 없음).</summary>
+        public int AtelierLevelCount => _atelierPrices.Length;
+
+        /// <summary>공방을 그 단계(1 이상, AtelierLevelCount 이하)로 올리는 값. 1 단계의 값이 짓는 값이다. 범위 밖이면 ArgumentOutOfRangeException.</summary>
+        public int GetAtelierPrice(int level)
+        {
+            if (level <= BaseLevel || level > _atelierPrices.Length)
+            {
+                throw new ArgumentOutOfRangeException(nameof(level));
+            }
+
+            return _atelierPrices[level - 1];
+        }
 
         /// <summary>덮개 하나의 풀이 제 차례에 떠오르며 사라지는 데 걸리는 시간 (초). 그 칸의 먼지도 같은 시간에 걷힌다.</summary>
         public float RevealSeconds => _revealSeconds;

@@ -67,6 +67,10 @@ namespace CatGames.CatVillage.Tests
 
         // 골든에 든 값.
         private const int GoldenSectionCount = 17;
+
+        // 골든에 없던 섹션 (M11b): 짓지 않은 공방 (0 단계, 빈 칸) 의 글자. 다시 쓴 파일에 열여덟째로 붙는다.
+        private const string NewAtelierText = "{\"_level\":0,\"_slots\":[]}";
+        private const int NoAtelierLevel = 0;
         private const int GoldenDay = 12;
         private const int GoldenMinute = 735;
         private const int GoldenCoins = 2345;
@@ -120,6 +124,12 @@ namespace CatGames.CatVillage.Tests
             {
                 Assert.AreEqual(ExpectedRewrite(section.Key, section.Value), rewritten[section.Key], "다시 쓴 섹션: " + section.Key);
             }
+
+            // 골든에 없던 공방의 섹션이 빈 공방으로 붙는다 (M11b). 그 밖에 늘어난 섹션은 없다.
+            Assert.IsFalse(golden.ContainsKey(PlayModeTestHelpers.AtelierSectionId), "준비: 골든에는 공방의 섹션이 없다");
+            Assert.AreEqual(GoldenSectionCount + 1, Regex.Matches(rewrittenFile, SectionIdPattern).Count, "다시 쓴 파일의 섹션 수");
+            Assert.AreEqual(
+                NewAtelierText, PlayModeTestHelpers.ReadSection(SaveDirectory, PlayModeTestHelpers.AtelierSectionId), "새 섹션의 글자");
 
             // 그 파일을 다시 읽고 다시 써도 같다 (왕복). 다시 쓴 파일을 읽을 때에도 고쳐 읽은 것이 없다.
             warnings.Clear();
@@ -190,6 +200,10 @@ namespace CatGames.CatVillage.Tests
         private void AssertGoldenProgress()
         {
             AssertClock(GoldenDay, GoldenMinute);
+
+            // 공방을 모르던 빌드의 저장이다. 공방은 아직 없다 (M11b).
+            Assert.AreEqual(NoAtelierLevel, Atelier.Level, "공방의 단계");
+            Assert.AreEqual(0, Atelier.FilledCount, "공방의 찬 칸의 수");
 
             Assert.AreEqual(BaseLevel, Farm.Level, "밭의 단계");
             Assert.AreEqual(GoldenPlotCount, Farm.PlotCount, "밭의 기록의 수");

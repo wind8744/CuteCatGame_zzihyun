@@ -81,6 +81,9 @@ namespace CatGames.CatVillage.Editor
             PlaceholderRegions.Validate(PlaceholderRegions.CreateSpecsWithExpandedHome());
             PlaceholderFarming.Validate();
 
+            // 공방의 표는 아이템 표와 축사·요리의 표를 읽는다. 넓히는 값이 그 단계의 수를 읽으므로 그보다 먼저 견준다.
+            PlaceholderAtelier.Validate();
+
             // 밭을 넓히는 값의 수가 지도의 단계의 수와 맞아야 한다.
             PlaceholderExpansion.Validate(specs);
             PlaceholderResidents.Validate(specs);
@@ -171,6 +174,9 @@ namespace CatGames.CatVillage.Editor
 
             // 의뢰와 동물의 종은 아이템을 가리킨다. 아이템이 만들어진 뒤, 씬보다 먼저 만든다.
             PlaceholderRanch.BuildDataAssets();
+
+            // 공방의 설비는 아이템을 가리킨다. 아이템이 만들어진 뒤, 씬보다 먼저 만든다.
+            PlaceholderAtelier.BuildDataAssets();
 
             // 레시피는 아이템을 가리킨다. 아이템이 만들어진 뒤, 씬보다 먼저 만든다.
             PlaceholderCooking.BuildDataAssets();

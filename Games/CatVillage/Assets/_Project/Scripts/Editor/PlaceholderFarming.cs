@@ -132,7 +132,8 @@ namespace CatGames.CatVillage.Editor
         /// 낚싯대 뒤의 열하나는 물고기와 채집물이다. 그 표(PlaceholderWilds.CreateSpecs)의 순서대로 붙는다.
         /// 그 뒤의 둘은 축사의 산출물이다. 그 표(PlaceholderRanch.CreateProducts)의 순서대로 붙는다.
         /// 그 뒤의 여섯은 요리다. 그 표(PlaceholderCooking.CreateDishes)의 순서대로 붙는다.
-        /// 끝의 열여섯은 가구다 (가구 여덟과 도감의 기념 가구 여덟). 그 표(PlaceholderDecor.CreateFurniture)의 순서대로 붙는다.
+        /// 그 뒤의 열여섯은 가구다 (가구 여덟과 도감의 기념 가구 여덟). 그 표(PlaceholderDecor.CreateFurniture)의 순서대로 붙는다.
+        /// 끝의 셋은 공방의 가공품이다 (M11b). 그 표(PlaceholderAtelier.CreateGoods)의 순서대로 붙는다. 새 아이템은 늘 끝에 붙인다 (앞의 번호가 밀리지 않게).
         /// </summary>
         internal static ItemSpec[] CreateItemSpecs()
         {
@@ -185,6 +186,14 @@ namespace CatGames.CatVillage.Editor
                 items.Add(new ItemSpec(
                     furniture[i].Id, ItemKind.Furniture, FurnitureMaxStack, FurnitureStartingCount, NoCrop, NoPrice,
                     furniture[i].SellPrice));
+            }
+
+            // 공방의 가공품도 수확물과 같은 종류다 (출하하고 선물한다). 묶음과 시작 수량은 축사의 산출물과 같다.
+            PlaceholderAtelier.GoodSpec[] goods = PlaceholderAtelier.CreateGoods();
+            for (int i = 0; i < goods.Length; i++)
+            {
+                items.Add(new ItemSpec(
+                    goods[i].Id, ItemKind.Produce, WildMaxStack, WildStartingCount, NoCrop, NoPrice, goods[i].SellPrice));
             }
 
             return items.ToArray();
@@ -482,9 +491,10 @@ namespace CatGames.CatVillage.Editor
                     throw Invalid("씨앗의 작물이 작물 표에 없다: " + item.Id + " → " + item.CropId);
                 }
 
-                // 수확물 아이콘의 색은 그 수확물을 내는 작물의 색 표에서 온다. 물고기와 채집물, 축사의 산출물, 요리는 자기 표의 그림으로 그린다.
+                // 수확물 아이콘의 색은 그 수확물을 내는 작물의 색 표에서 온다. 물고기와 채집물, 축사의 산출물, 요리, 공방의 가공품은 자기 표의 그림으로 그린다.
                 if (item.Kind == ItemKind.Produce && !PlaceholderWilds.IsWild(item.Id)
                     && !PlaceholderRanch.IsProduct(item.Id) && !PlaceholderCooking.IsDish(item.Id)
+                    && !PlaceholderAtelier.IsGood(item.Id)
                     && FindCropOfProduce(crops, item.Id) == null)
                 {
                     throw Invalid("수확물을 내는 작물이 작물 표에 없다: " + item.Id);
@@ -954,6 +964,11 @@ namespace CatGames.CatVillage.Editor
                     if (PlaceholderCooking.IsDish(item.Id))
                     {
                         return PlaceholderCooking.PaintIcon(item.Id);
+                    }
+
+                    if (PlaceholderAtelier.IsGood(item.Id))
+                    {
+                        return PlaceholderAtelier.PaintIcon(item.Id);
                     }
 
                     CropPalette palette = FindPalette(palettes, FindCropOfProduce(crops, item.Id).Id);

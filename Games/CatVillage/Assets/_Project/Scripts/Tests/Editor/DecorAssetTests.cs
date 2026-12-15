@@ -66,7 +66,10 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string UnknownItemId = "Ghost";
         private const string RugId = "Rug";
 
-        private const int ItemCount = 56;
+        private const int ItemCount = 59;
+
+        // 카탈로그의 끝 셋은 공방의 가공품이다 (M11b). 가구는 그 앞에서 끝난다.
+        private const int GoodsCount = 3;
         private const int FirstFurnitureIndex = 32;
 
         // 가구 스물넷: 앞의 여덟은 사거나 만드는 기본 가구, 다음 여덟은 도감의 기념 가구, 끝의 여덟은 축제 가구다 (뒤의 열여섯은 값도 레시피도 없다).
@@ -115,7 +118,7 @@ namespace CatGames.CatVillage.Editor.Tests
             ItemCatalog catalog = LoadCatalog();
 
             Assert.AreEqual(ItemCount, catalog.ItemCount);
-            Assert.AreEqual(ItemCount, FirstFurnitureIndex + FurnitureCount, "전제: 가구가 카탈로그의 끝이다");
+            Assert.AreEqual(ItemCount, FirstFurnitureIndex + FurnitureCount + GoodsCount, "전제: 가구 뒤에는 공방의 가공품뿐이다");
             Assert.AreEqual(
                 FurnitureCount, BaseFurnitureCount + TrophyCount + FestivalCount, "전제: 가구는 기본 가구와 기념 가구와 축제 가구다");
             Assert.AreEqual(FurnitureCount, ids.Length, "전제: 가구의 id 의 수");

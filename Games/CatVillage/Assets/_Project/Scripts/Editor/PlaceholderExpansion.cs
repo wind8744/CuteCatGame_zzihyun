@@ -181,6 +181,16 @@ namespace CatGames.CatVillage.Editor
             return new[] { RanchFirstPrice, RanchSecondPrice };
         }
 
+        // 공방을 짓는 값 (1 단계) 과 2 단계로 넓히는 값 (설계 §2.4). 수치 단계에서 다시 맞춘다.
+        private const int AtelierFirstPrice = 4000;
+        private const int AtelierSecondPrice = 12000;
+
+        /// <summary>공방을 짓고 한 단계씩 넓히는 값. i 번째가 i + 1 단계로 가는 값이고 (0 번이 짓는 값), 길이가 공방의 끝 단계다.</summary>
+        internal static int[] CreateAtelierPrices()
+        {
+            return new[] { AtelierFirstPrice, AtelierSecondPrice };
+        }
+
         /// <summary>밭의 표지판이 서는 칸 (FarmSignRegionId 지역의 칸).</summary>
         internal static Vector2Int FarmSignCell => new Vector2Int(FarmSignCellX, FarmSignCellY);
 
@@ -260,6 +270,16 @@ namespace CatGames.CatVillage.Editor
             }
 
             ValidatePrices("축사", ranchPrices);
+
+            // 공방: 값의 수와 설비의 표의 단계의 수가 다르면 값을 치르고도 열리는 칸이 없거나, 어느 값으로도 열리지 않는 칸이 생긴다.
+            int[] atelierPrices = CreateAtelierPrices();
+            int atelierLevels = PlaceholderAtelier.FindMaxLevel();
+            if (atelierPrices.Length != atelierLevels)
+            {
+                throw Invalid("공방을 짓고 넓히는 값의 수가 설비의 표의 단계의 수와 다르다: " + atelierPrices.Length + " != " + atelierLevels);
+            }
+
+            ValidatePrices("공방", atelierPrices);
             ValidateRanchSign(specs, RanchSignCell);
             ValidateRanchDoor(specs, RanchDoorCell, RanchSignCell);
         }
@@ -271,6 +291,7 @@ namespace CatGames.CatVillage.Editor
             SetString(settings, "_farmSignRegionId", FarmSignRegionId);
             SetVector2Int(settings, "_farmSignCell", FarmSignCell);
             SetIntArray(settings, "_ranchPrices", CreateRanchPrices());
+            SetIntArray(settings, "_atelierPrices", CreateAtelierPrices());
             SetVector2Int(settings, "_ranchSignCell", RanchSignCell);
             SetVector2Int(settings, "_ranchDoorCell", RanchDoorCell);
             SetFloat(settings, "_revealSeconds", RevealSeconds);

@@ -18,6 +18,7 @@ MonoBehaviour:
   _ranchPrices: b80b0000581b0000i
   _ranchSignCell: {x: 11, y: 10}
   _ranchDoorCell: {x: 13, y: 11}
+  _atelierPrices: a00f0000e02e0000i
   _revealSeconds: 0.32
   _revealSwapSeconds: 0.08
   _revealStagger: 0.045
