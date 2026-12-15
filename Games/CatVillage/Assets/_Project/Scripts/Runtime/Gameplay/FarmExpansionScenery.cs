@@ -12,7 +12,8 @@ namespace CatGames.CatVillage.Gameplay
     /// 아직 잠긴 칸에 그 계절의 잡초 덮개를 꾸미기 층에 놓고 (걸을 수 있다), 넓힐 단계가 남은 동안 사는 곳인 표지판을 그 자리에 세운다.
     /// 지역에 들어올 때, 밭이 넓어진 때, 날짜가 바뀐 때에만 일하고 상태를 저장하지 않는다. 단계는 FarmController 에게 묻는다.
     /// 꾸미기 층은 계절 그림 바꾸기(SeasonScenery)가 닿지 않는 층이라 여기서 그 날의 계절의 타일을 고른다 (구독 순서에 기대지 않는다).
-    /// 밭이 넓어진 순간에는 방금 걷은 덮개의 그림을 ExpansionCues 에 넘겨 표지판에서 가까운 칸부터 떠오르며 사라지게 한다 (M11 S8. 보여 주기만 한다).
+    /// 밭이 넓어진 순간에는 방금 걷은 덮개의 그림을 ExpansionCues 에 넘겨 표지판에서 가까운 칸부터 걷히게 한다 (M11 S8, R1. 보여 주기만 한다):
+    /// 바탕은 제자리에서 흙으로 바뀌고 풀만 떠오른다. 고양이가 넓어진 쪽을 보고 기뻐하고, 반짝임 몇이 여운으로 뒤따르고, 다 넓혔으면 표지판이 줄어들며 퇴장한다.
     /// </summary>
     public sealed class FarmExpansionScenery : MonoBehaviour
     {
@@ -24,6 +25,9 @@ namespace CatGames.CatVillage.Gameplay
         // 걷히는 덮개 몇 칸마다 하나에 반짝임이 뒤따른다.
         private const int SparkEvery = 3;
 
+        // 걷힌 뒤의 여운: 열린 칸 가운데 이만큼을 골라 (고르게 건너뛰며) 반짝임이 하나씩 더 뜬다. 첫 반짝임은 물결과 걷힘이 끝난 뒤에 시작한다.
+        private const int TailSparks = 4;
+
         [SerializeField] private FarmController _farm;
         [SerializeField] private WorldController _world;
         [SerializeField] private WorldDefinition _worldDefinition;
@@ -33,6 +37,8 @@ namespace CatGames.CatVillage.Gameplay
         [SerializeField] private ExpansionSign _sign;
         [Tooltip("Weed cover tiles for locked soil: Season (Spring, Summer, Autumn, Winter) times the same number of variants, season first.")]
         [SerializeField] private TileBase[] _weedTiles = new TileBase[0];
+        [Tooltip("The same covers with the ground cut out (weeds only), in the same order as the weed tiles. These rise when a cover lifts.")]
+        [SerializeField] private Sprite[] _weedTufts = new Sprite[0];
         [Tooltip("Plays the lifting covers when the field grows. Optional: without it the covers just vanish.")]
         [SerializeField] private ExpansionCues _cues;
 
@@ -79,7 +85,7 @@ namespace CatGames.CatVillage.Gameplay
             PaintCovers();
         }
 
-        // 밭이 넓어진 그 호출 안에서 온다. 열린 칸의 덮개를 걷고, 다 넓혔으면 표지판을 치운다.
+        // 밭이 넓어진 그 호출 안에서 온다. 열린 칸의 덮개를 걷고, 다 넓혔으면 표지판을 치운다 (보이는 표지판은 줄어들며 퇴장한다).
         private void OnExpansionLevelRaised(ExpansionLevelRaised message)
         {
             if (message.Kind != ExpansionKind.Farm)
@@ -89,10 +95,16 @@ namespace CatGames.CatVillage.Gameplay
 
             LiftOpenedCovers(message.Level);
             PaintCovers();
+            if (_cues != null && _sign.isActiveAndEnabled && _farm.Level >= _farm.MaxLevel)
+            {
+                _cues.Retire(_sign.Picture, _sign.Badge);
+            }
+
             PlaceSign();
         }
 
-        // 방금 열린 칸마다, 걷히기 전의 덮개 그림을 그 자리에서 떠오르며 사라지게 한다 (표지판에서 가까운 칸부터 차례로). 타일은 PaintCovers 가 바로 걷는다.
+        // 방금 열린 칸마다, 걷히기 전의 덮개 그림을 그 자리에 올려 두었다가 표지판에서 가까운 칸부터 차례로 걷는다. 타일은 PaintCovers 가 바로 걷는다.
+        // 고양이는 열린 칸들의 가운데 쪽을 보고 기뻐하고, 걷힘이 끝난 뒤 반짝임 몇이 여운으로 뜬다.
         // 그 단계에 열린 칸이 지금 지역에 없으면 (다른 지역에 있다) 아무 일도 없다.
         private void LiftOpenedCovers(int level)
         {
@@ -113,13 +125,44 @@ namespace CatGames.CatVillage.Gameplay
             Vector2Int sign = _expansion.FarmSignCell;
             int first = definition.GetSoilCellCount(level - 1);
             int end = definition.GetSoilCellCount(level);
+            if (end <= first)
+            {
+                return;
+            }
+
+            Vector3 middle = Vector3.zero;
+            float longest = 0f;
             for (int i = first; i < end; i++)
             {
                 Vector2Int cell = definition.GetSoilCell(i);
-                var tile = _weedTiles[season * variants + CoverVariant(cell, variants)] as Tile;
+                int picture = season * variants + CoverVariant(cell, variants);
+                var tile = _weedTiles[picture] as Tile;
+                Sprite tufts = picture < _weedTufts.Length ? _weedTufts[picture] : null;
                 int distance = Mathf.Abs(cell.x - sign.x) + Mathf.Abs(cell.y - sign.y);
                 float delay = Mathf.Min(_expansion.RevealSpread, _expansion.RevealStagger * distance);
-                _cues.Lift(region.CellToWorld(cell), tile != null ? tile.sprite : null, delay, (i - first) % SparkEvery == 0);
+                Vector3 position = region.CellToWorld(cell);
+                _cues.Lift(position, tile != null ? tile.sprite : null, tufts, delay, (i - first) % SparkEvery == 0);
+                middle += position;
+                longest = Mathf.Max(longest, delay);
+            }
+
+            int count = end - first;
+            _cues.Celebrate(middle / count);
+
+            // 여운: 걷힘이 끝난 때부터 SparkleTailSeconds 까지 고르게 나눠, 열린 칸을 건너뛰며 하나씩.
+            float tailStart = longest + _expansion.RevealSeconds;
+            float tailEnd = _expansion.SparkleTailSeconds - _expansion.RevealSeconds;
+            if (tailEnd <= tailStart)
+            {
+                return;
+            }
+
+            for (int i = 0; i < TailSparks; i++)
+            {
+                // 가운데 칸부터 고르게 건너뛴다 (걸음이 칸 수의 반 남짓이라 이웃한 반짝임이 서로 멀다).
+                int index = first + (count / 2 + i * (count / 2 + 1)) % count;
+                float delay = Mathf.Lerp(tailStart, tailEnd, TailSparks > 1 ? (float)i / (TailSparks - 1) : 0f);
+                _cues.Sparkle(region.CellToWorld(definition.GetSoilCell(index)), delay);
             }
         }
 
@@ -179,7 +222,7 @@ namespace CatGames.CatVillage.Gameplay
 
             // 방문자는 지역 인스턴스가 파괴되면 잊힌다. 새 인스턴스마다 다시 알린다 (같은 인스턴스에 다시 알려도 한 번만 든다).
             region.AddVisitor(_sign);
-            _sign.Show(region.CellToWorld(cell));
+            _sign.Show(region.CellToWorld(cell), _farm.NextExpansionPrice);
         }
     }
 }

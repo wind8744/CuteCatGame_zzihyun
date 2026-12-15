@@ -47,10 +47,14 @@ namespace CatGames.CatVillage.Editor.Tests
         private const int MinPortalDistance = 2;
         private const int MinAnimalDistance = 3;
 
-        // 표지판의 칸: 축사 건물(x 12–15, y 11–12)의 아랫줄 바로 왼쪽. 그 오른쪽이 건물이고 왼쪽에 서서 쓴다.
-        private static readonly Vector2Int s_ranchSign = new Vector2Int(11, 11);
-        private static readonly Vector2Int s_barnBesideSign = new Vector2Int(12, 11);
-        private static readonly Vector2Int s_leftOfSign = new Vector2Int(10, 11);
+        // 표지판의 칸: 축사 건물(x 12–15, y 11–12)의 왼쪽 아래 모서리의 대각선 (R1: 벽에서 한 칸 뗐다). 건물의 모서리가 오른쪽 위이고 왼쪽에 서서 쓴다.
+        private static readonly Vector2Int s_ranchSign = new Vector2Int(11, 10);
+        private static readonly Vector2Int s_barnCorner = new Vector2Int(12, 11);
+        private static readonly Vector2Int s_leftOfSign = new Vector2Int(10, 10);
+
+        // 축사의 문의 칸: 건물 아랫줄. 새 동물이 여기서 나와 그 아래 칸에 내려선다.
+        private static readonly Vector2Int s_ranchDoor = new Vector2Int(13, 11);
+        private const int MaxDoorDistance = 3;
 
         [Test]
         public void ExpansionSettings_RanchPrices_MatchDesignAndAnimalLevels()
@@ -88,8 +92,20 @@ namespace CatGames.CatVillage.Editor.Tests
             PlaceholderRegions.RegionSpec spec = FindSpec(PlaceholderRegions.CreateSpecs(), RanchId);
             Vector2Int sign = settings.RanchSignCell;
             Assert.AreEqual(GrassSymbol, SymbolAt(spec, sign), "표지판의 칸의 글자");
-            Assert.AreEqual(BarnSymbol, SymbolAt(spec, s_barnBesideSign), "표지판의 오른쪽은 축사 건물이다");
+            Assert.AreEqual(BarnSymbol, SymbolAt(spec, s_barnCorner), "표지판의 오른쪽 위는 축사 건물의 모서리다");
             Assert.AreEqual(GrassSymbol, SymbolAt(spec, s_leftOfSign), "표지판의 왼쪽은 서서 쓰는 풀이다");
+
+            // 벽에 붙지 않는다: 네 방향의 바로 옆 어디도 건물이 아니다 (R1).
+            foreach (Vector2Int side in new[] { Vector2Int.up, Vector2Int.down, Vector2Int.left, Vector2Int.right })
+            {
+                Assert.AreNotEqual(BarnSymbol, SymbolAt(spec, sign + side), "표지판이 건물의 벽에 붙어 있다: " + side);
+            }
+
+            // 문은 건물의 아랫줄이고 그 앞은 빈 풀이며, 표지판 곁의 화면 안이다 (새 동물이 고양이가 보는 곳에서 나온다).
+            Assert.AreEqual(s_ranchDoor, settings.RanchDoorCell);
+            Assert.AreEqual(BarnSymbol, SymbolAt(spec, s_ranchDoor), "문의 칸은 축사 건물이다");
+            Assert.AreEqual(GrassSymbol, SymbolAt(spec, s_ranchDoor + Vector2Int.down), "문 앞의 칸은 빈 풀이다");
+            Assert.LessOrEqual(Chebyshev(sign, s_ranchDoor), MaxDoorDistance, "문이 표지판에서 멀다");
 
             // 동물과 산출물의 어느 칸과도 세 칸 이상 떨어져 있다: 표지판의 곁이면서 동물이나 산출물의 곁인 칸이 없다.
             for (int i = 0; i < ranch.AnimalCount; i++)
@@ -108,7 +124,7 @@ namespace CatGames.CatVillage.Editor.Tests
                 Assert.IsTrue(RequireTilemap(region, ObstaclesPath).GetTile(position) == null, "표지판의 칸에 장애물이 있다");
                 Assert.IsTrue(region.WalkGrid.IsWalkable(sign), "표지판의 칸을 걸을 수 없다 (다 넓힌 뒤에는 걷는 풀이다)");
                 Assert.IsFalse(region.TryGetInteractableAt(sign, out _), "표지판의 칸에 프리팹의 상호작용 대상이 있다");
-                Assert.IsFalse(region.WalkGrid.IsWalkable(s_barnBesideSign), "표지판 옆의 건물을 걸을 수 있다");
+                Assert.IsFalse(region.WalkGrid.IsWalkable(s_barnCorner), "건물의 모서리를 걸을 수 있다");
 
                 foreach (RegionPortal portal in region.GetComponentsInChildren<RegionPortal>(true))
                 {
@@ -146,6 +162,7 @@ namespace CatGames.CatVillage.Editor.Tests
             Assert.DoesNotThrow(() => PlaceholderRanch.Validate(specs));
             Assert.DoesNotThrow(() => PlaceholderExpansion.Validate(specs));
             Assert.AreEqual(s_ranchSign, PlaceholderExpansion.RanchSignCell);
+            Assert.AreEqual(s_ranchDoor, PlaceholderExpansion.RanchDoorCell);
             CollectionAssert.AreEqual(
                 new[] { FirstLevelPrice, SecondLevelPrice }, PlaceholderExpansion.CreateRanchPrices(), "축사를 넓히는 값의 표");
             Assert.AreEqual(SecondLevel, PlaceholderRanch.FindMaxLevel());
@@ -159,6 +176,7 @@ namespace CatGames.CatVillage.Editor.Tests
         [TestCase("OnRoad")]
         [TestCase("OnFlower")]
         [TestCase("OnBarn")]
+        [TestCase("AgainstBarnWall")]
         [TestCase("AwayFromBarn")]
         [TestCase("BesideAnimal")]
         [TestCase("UnderClock")]
@@ -177,19 +195,25 @@ namespace CatGames.CatVillage.Editor.Tests
                     break;
                 case "OnFlower":
                     // 들꽃은 걷는 칸이지만 빈 풀이 아니다.
-                    cell = new Vector2Int(11, 10);
+                    cell = new Vector2Int(14, 9);
                     Assert.AreEqual(FlowerSymbol, SymbolAt(ranch, cell), "준비: 그 칸은 들꽃이다");
                     break;
                 case "OnBarn":
-                    cell = s_barnBesideSign;
+                    cell = s_barnCorner;
+                    break;
+                case "AgainstBarnWall":
+                    // 건물의 아랫줄 바로 왼쪽 (R1 전의 자리). 빈 풀이고 동물과도 멀지만 벽에 붙어 판이 벽에 묻힌다.
+                    cell = new Vector2Int(11, 11);
+                    Assert.AreEqual(GrassSymbol, SymbolAt(ranch, cell), "준비: 그 칸은 빈 풀이다");
                     break;
                 case "AwayFromBarn":
-                    // 빈 풀이지만 건물의 바로 옆(네 방향)이 아니다.
-                    cell = s_leftOfSign;
+                    // 빈 풀이지만 건물에서 세 칸이다.
+                    cell = new Vector2Int(11, 8);
+                    Assert.AreEqual(GrassSymbol, SymbolAt(ranch, cell), "준비: 그 칸은 빈 풀이다");
                     break;
                 case "BesideAnimal":
-                    // 건물의 오른쪽 옆. 소 (17, 9) 에서 두 칸이라 한 칸에서 둘이 함께 잡힌다.
-                    cell = new Vector2Int(16, 11);
+                    // 건물의 오른쪽 아래 모서리의 대각선. 소 (17, 9) 의 곁이라 한 칸에서 둘이 함께 잡힌다.
+                    cell = new Vector2Int(16, 10);
                     Assert.AreEqual(GrassSymbol, SymbolAt(ranch, cell), "준비: 그 칸은 빈 풀이다");
                     break;
                 case "UnderClock":
@@ -198,10 +222,11 @@ namespace CatGames.CatVillage.Editor.Tests
                     Assert.AreEqual(GrassSymbol, SymbolAt(ranch, cell), "준비: 그 칸은 빈 풀이다");
                     break;
                 case "Boxed":
-                    // 세 옆이 나무면 서서 쓸 자리가 없다 (오른쪽은 건물이다).
+                    // 네 옆이 모두 나무면 서서 쓸 자리가 없다.
                     Repaint(ranch, new Vector2Int(s_ranchSign.x, s_ranchSign.y + 1), 'T');
                     Repaint(ranch, s_leftOfSign, 'T');
                     Repaint(ranch, new Vector2Int(s_ranchSign.x, s_ranchSign.y - 1), 'T');
+                    Repaint(ranch, new Vector2Int(s_ranchSign.x + 1, s_ranchSign.y), 'T');
                     break;
                 case "OutsideMap":
                     cell = new Vector2Int(-1, 11);
@@ -211,6 +236,30 @@ namespace CatGames.CatVillage.Editor.Tests
             }
 
             Assert.Throws<InvalidOperationException>(() => PlaceholderExpansion.ValidateRanchSign(specs, cell));
+        }
+
+        [TestCase(13, 10, TestName = "Builder_BadRanchDoor_IsRejected(NotBarn)")]
+        [TestCase(13, 12, TestName = "Builder_BadRanchDoor_IsRejected(UpperRowOfBarn)")]
+        [TestCase(15, 11, TestName = "Builder_BadRanchDoor_IsRejected(FarFromSign)")]
+        [TestCase(-1, 11, TestName = "Builder_BadRanchDoor_IsRejected(OutsideMap)")]
+        public void Builder_BadRanchDoor_IsRejected(int x, int y)
+        {
+            PlaceholderRegions.RegionSpec[] specs = PlaceholderRegions.CreateSpecs();
+            Assert.DoesNotThrow(
+                () => PlaceholderExpansion.ValidateRanchDoor(specs, s_ranchDoor, s_ranchSign), "준비: 고치기 전의 표는 맞다");
+
+            // 풀 위의 칸, 건물의 윗줄 (그 앞이 건물이다), 표지판에서 네 칸인 건물의 오른쪽 끝, 지도 밖.
+            Assert.Throws<InvalidOperationException>(
+                () => PlaceholderExpansion.ValidateRanchDoor(specs, new Vector2Int(x, y), s_ranchSign));
+        }
+
+        [Test]
+        public void Builder_RanchDoorInFrontOfTheSign_IsRejected()
+        {
+            // 문 앞의 칸에 표지판이 서 있으면 새 동물이 내려설 자리가 없다.
+            PlaceholderRegions.RegionSpec[] specs = PlaceholderRegions.CreateSpecs();
+            Assert.Throws<InvalidOperationException>(
+                () => PlaceholderExpansion.ValidateRanchDoor(specs, s_ranchDoor, s_ranchDoor + Vector2Int.down));
         }
 
         [TestCase("Decreasing")]

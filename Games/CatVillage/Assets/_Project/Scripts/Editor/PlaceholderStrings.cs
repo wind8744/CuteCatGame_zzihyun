@@ -39,6 +39,7 @@ namespace CatGames.CatVillage.Editor
         private const string ItemNamePrefix = "name.item.";
         private const string SeasonNamePrefix = "season.";
         private const string SeasonComeKey = "summary.seasonCome";
+        private const string RetiredExpandPriceKey = "expand.price";
         private const string ParticlePattern = @"\}(은|는|이|가|을|를|와|과|으로|로)";
         private const string LatinPattern = "[A-Za-z]";
         private const string PlaceholderPattern = @"\{\d\}";
@@ -113,12 +114,14 @@ namespace CatGames.CatVillage.Editor
         {
             // M11 (§9 171, 사용자 결정): 괭이와 물뿌리개 아이템을 없앴다. 그 이름은 화면 어디에도 닿지 않는다.
             string[] itemIds = PlaceholderFarming.CreateRetiredItemIds();
-            var keys = new string[itemIds.Length];
+            var keys = new string[itemIds.Length + 1];
             for (int i = 0; i < itemIds.Length; i++)
             {
                 keys[i] = TextKeys.ItemName(itemIds[i]);
             }
 
+            // M11 R1: 넓히기 확인 창의 값은 동전 그림과 숫자로 그린다 ("값: {0}" 줄이 없어졌다).
+            keys[itemIds.Length] = RetiredExpandPriceKey;
             return keys;
         }
 
@@ -470,6 +473,13 @@ namespace CatGames.CatVillage.Editor
                 lines.Add(new KeyValuePair<string, string>(TextKeys.ItemName(items[i].Id), AlmanacPanel.FormatName(items[i].Id)));
             }
 
+            // 목장의 동물의 종의 이름 (축사 넓히기 확인 창이 오는 동물을 종류와 수로 말한다).
+            PlaceholderRanch.AnimalSpec[] animals = PlaceholderRanch.CreateAnimals();
+            for (int i = 0; i < animals.Length; i++)
+            {
+                lines.Add(new KeyValuePair<string, string>(TextKeys.AnimalName(animals[i].Id), AlmanacPanel.FormatName(animals[i].Id)));
+            }
+
             PlaceholderPets.PetSpec[] pets = PlaceholderPets.CreateSpecs();
             for (int i = 0; i < pets.Length; i++)
             {
@@ -555,7 +565,7 @@ namespace CatGames.CatVillage.Editor
             ("notice.expandConfirm", "Tap again to expand"),
             ("notice.homeExpanded", "Home expanded!"),
             ("notice.farmExpanded", "Field expanded!"),
-            ("notice.ranchExpanded", "Barn expanded!"),
+            ("notice.ranchExpanded", "New friends moved in!"),
             ("notice.pet.hungry", "It looks hungry"),
             ("notice.pet.befriended", "New friend!"),
             ("notice.pet.befriendedHome", "New friend! At home"),
@@ -609,10 +619,11 @@ namespace CatGames.CatVillage.Editor
             ("work.crate", "Box {0}/{1}"),
             ("festival.count", "x{0}"),
             ("shop.buyMany", "x{0}"),
-            ("expand.price", "Price: {0}"),
             ("expand.short", "{0} short"),
             ("expand.farm.opens", "Opens {0} more plots"),
-            ("expand.ranch.opens", "{0} more animals move in"),
+            ("expand.ranch.opens", "New friends: {0}"),
+            ("expand.ranch.kind", "{0} x{1}"),
+            ("expand.ranch.pair", "{0}, {1}"),
             ("settings.title", "Settings"),
             ("settings.language", "Language"),
             ("settings.hand", "Controls"),

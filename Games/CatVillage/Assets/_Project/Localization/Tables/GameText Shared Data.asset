@@ -1063,10 +1063,6 @@ MonoBehaviour:
     m_Key: notice.farmExpanded
     m_Metadata:
       m_Items: []
-  - m_Id: 2058393765273603
-    m_Key: expand.price
-    m_Metadata:
-      m_Items: []
   - m_Id: 2058393765273604
     m_Key: expand.short
     m_Metadata:
@@ -1089,6 +1085,22 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 2084652163522560
     m_Key: shop.buyMany
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2174485233917952
+    m_Key: expand.ranch.kind
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2174485238112256
+    m_Key: expand.ranch.pair
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2174485238112257
+    m_Key: name.animal.Chicken
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2174485238112258
+    m_Key: name.animal.Cow
     m_Metadata:
       m_Items: []
   m_Metadata:

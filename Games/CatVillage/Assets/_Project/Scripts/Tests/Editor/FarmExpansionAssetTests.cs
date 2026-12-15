@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Tilemaps;
@@ -32,8 +33,20 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string VillageArtFolder = "Assets/_Project/Art/Painted/Village/";
         private const string WeedTilePrefix = "TILE_Weeds_";
         private const string WeedSpritePrefix = "SPR_Tile_Weeds_";
+        private const string WeedTuftTilePrefix = "TILE_WeedTufts_";
+        private const string WeedTuftSpritePrefix = "SPR_Tile_WeedTufts_";
         private const string FarmSignSpritePath = VillageArtFolder + "SPR_ExpansionSign_Farm.png";
         private const string RanchSignSpritePath = VillageArtFolder + "SPR_ExpansionSign_Ranch.png";
+        private const string BadgeOnSpritePath = VillageArtFolder + "SPR_ExpansionBadge_On.png";
+        private const string BadgeOffSpritePath = VillageArtFolder + "SPR_ExpansionBadge_Off.png";
+        private const string PngExtension = ".png";
+
+        // "풀만" 그림 (R1): 바탕이 빠져 그림의 대부분이 투명하다 (실측 84–89 %). 풀이 조금은 남아 있다 (불투명 3–6 %).
+        private const float MinClearRatio = 0.7f;
+        private const float MinOpaqueRatio = 0.02f;
+
+        // 딱지의 초록과 회색을 가르는 채도 (가장 큰 색 성분과 가장 작은 색 성분의 차, 0–255). 실측: 초록 딱지는 74, 회색은 16 까지다.
+        private const int GreyChromaLimit = 30;
         private const string AssetExtension = ".asset";
         private const int WeedVariantCount = 5;
         private const int SeasonCount = 4;
@@ -82,8 +95,8 @@ namespace CatGames.CatVillage.Editor.Tests
         private static readonly RectInt s_farmFirst = new RectInt(11, 10, 4, 3);
         private static readonly RectInt s_farmSecond = new RectInt(5, 9, 10, 1);
 
-        // 1 단계의 자리에 있던 들꽃이 옮겨 간 칸.
-        private static readonly Vector2Int s_movedFlower = new Vector2Int(16, 10);
+        // 1 단계의 자리에 있던 들꽃이 옮겨 간 칸. 표지판 (15, 9) 의 곁(여덟 칸)을 비우려고 한 칸 더 뗐다 (R1).
+        private static readonly Vector2Int s_movedFlower = new Vector2Int(17, 10);
 
         // 밭의 표지판이 서는 칸: 1 단계의 덩어리와 2 단계의 줄이 만나는 모서리의 옆, 큰길 (15, 8) 의 바로 위.
         private static readonly Vector2Int s_farmSign = new Vector2Int(15, 9);
@@ -312,6 +325,79 @@ namespace CatGames.CatVillage.Editor.Tests
             }
 
             Assert.AreEqual(SeasonCount * WeedVariantCount, seen.Count);
+        }
+
+        [Test]
+        public void WeedTufts_EverySeasonAndVariant_AreTheCoverWithoutItsGround()
+        {
+            // 걷힐 때 떠오르는 그림 (R1): 덮개와 같은 크기의 타일 그림인데 바탕이 투명하다. 바탕까지 든 네모를 띄우면 초록 카드로 보였다.
+            string[] suffixes = { string.Empty, "_B", "_C", "_D", "_E" };
+            foreach (Season season in Enum.GetValues(typeof(Season)))
+            {
+                foreach (string suffix in suffixes)
+                {
+                    string name = season + suffix;
+                    var tile = AssetDatabase.LoadAssetAtPath<Tile>(VillageArtFolder + WeedTuftTilePrefix + name + AssetExtension);
+                    Assert.IsTrue(tile != null && tile.sprite != null, "풀만 그림의 타일이 없다: " + name);
+                    Assert.AreEqual(WeedTuftSpritePrefix + name, tile.sprite.name);
+                    Assert.AreEqual(TilePixels, Mathf.RoundToInt(tile.sprite.rect.width), name + " 의 폭");
+                    Assert.AreEqual(TilePixels, Mathf.RoundToInt(tile.sprite.rect.height), name + " 의 높이");
+                    Assert.AreEqual(PixelsPerUnit, Mathf.RoundToInt(tile.sprite.pixelsPerUnit), name + " 의 PPU");
+
+                    Color32[] tufts = ReadPng(VillageArtFolder + WeedTuftSpritePrefix + name + PngExtension);
+                    Color32[] cover = ReadPng(VillageArtFolder + WeedSpritePrefix + name + PngExtension);
+                    Assert.AreEqual(cover.Length, tufts.Length, name + " 의 크기가 덮개와 다르다");
+                    int clear = 0;
+                    int opaque = 0;
+                    for (int i = 0; i < tufts.Length; i++)
+                    {
+                        Assert.AreEqual(byte.MaxValue, cover[i].a, name + " 의 덮개에 빈 곳이 있다");
+                        clear += tufts[i].a == 0 ? 1 : 0;
+                        opaque += tufts[i].a == byte.MaxValue ? 1 : 0;
+                    }
+
+                    Assert.Greater(clear, tufts.Length * MinClearRatio, name + " 의 바탕이 투명하지 않다");
+                    Assert.Greater(opaque, tufts.Length * MinOpaqueRatio, name + " 에 풀이 없다");
+
+                    // 네 모서리는 바탕이다. 하나라도 차 있으면 네모가 보인다.
+                    Assert.AreEqual(0, tufts[0].a + tufts[TilePixels - 1].a + tufts[tufts.Length - TilePixels].a + tufts[tufts.Length - 1].a,
+                        name + " 의 모서리가 투명하지 않다");
+                }
+            }
+        }
+
+        [Test]
+        public void ExpansionBadge_Sprites_AreTheSameShapeInGreenAndGrey()
+        {
+            // 표지판의 구석에 얹는 딱지 (R1): 살 수 있을 때의 초록과 모자랄 때의 회색. 모양이 같아야 바뀔 때 자리가 튀지 않는다.
+            var on = AssetDatabase.LoadAssetAtPath<Sprite>(BadgeOnSpritePath);
+            var off = AssetDatabase.LoadAssetAtPath<Sprite>(BadgeOffSpritePath);
+            Assert.IsTrue(on != null && off != null, "딱지의 그림이 없다");
+            Assert.AreEqual(on.rect.size, off.rect.size);
+            foreach (Sprite sprite in new[] { on, off })
+            {
+                Assert.AreEqual(PixelsPerUnit, Mathf.RoundToInt(sprite.pixelsPerUnit));
+                Assert.AreEqual(sprite.rect.width * 0.5f, sprite.pivot.x, PivotTolerance, "피벗의 x");
+                Assert.AreEqual(FeetMarginPixels, sprite.pivot.y, PivotTolerance, "피벗의 y");
+            }
+
+            Color32[] green = ReadPng(BadgeOnSpritePath);
+            Color32[] grey = ReadPng(BadgeOffSpritePath);
+            Assert.AreEqual(green.Length, grey.Length);
+            int greenChroma = 0;
+            int greyChroma = 0;
+            for (int i = 0; i < green.Length; i++)
+            {
+                Assert.AreEqual(green[i].a, grey[i].a, "딱지 둘의 모양이 다르다: 픽셀 " + i);
+                if (green[i].a == byte.MaxValue)
+                {
+                    greenChroma = Mathf.Max(greenChroma, Chroma(green[i]));
+                    greyChroma = Mathf.Max(greyChroma, Chroma(grey[i]));
+                }
+            }
+
+            Assert.Greater(greenChroma, GreyChromaLimit, "살 수 있을 때의 딱지가 초록이 아니다");
+            Assert.Less(greyChroma, GreyChromaLimit, "모자랄 때의 딱지가 회색이 아니다");
         }
 
         [Test]
@@ -571,6 +657,26 @@ namespace CatGames.CatVillage.Editor.Tests
             Tilemap tilemap = child.GetComponent<Tilemap>();
             Assert.IsTrue(tilemap != null, region.Id + " 의 " + path + " 에 Tilemap 이 없다");
             return tilemap;
+        }
+
+        // 그림 파일의 픽셀 (들여온 텍스처는 시트에 실려 읽을 수 없으므로 파일을 직접 읽는다).
+        private static Color32[] ReadPng(string assetPath)
+        {
+            var texture = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+            try
+            {
+                Assert.IsTrue(texture.LoadImage(File.ReadAllBytes(assetPath)), "그림을 읽지 못했다: " + assetPath);
+                return texture.GetPixels32();
+            }
+            finally
+            {
+                Object.DestroyImmediate(texture);
+            }
+        }
+
+        private static int Chroma(Color32 color)
+        {
+            return Mathf.Max(color.r, Mathf.Max(color.g, color.b)) - Mathf.Min(color.r, Mathf.Min(color.g, color.b));
         }
     }
 }

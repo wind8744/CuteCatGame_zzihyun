@@ -63,6 +63,15 @@ namespace CatGames.CatVillage.Editor
         // 그 바깥 1.5칸에 걸쳐 치우침을 줄인다 (M10d S7). 경계에서 켜고 끄면 조이스틱으로 경계를 오가는 동안 카메라가 0.15초씩 미끄러진다.
         // 1.5칸은 걷기 속도(4칸/초)로 약 0.4초라 SmoothDamp(0.15초)보다 길어 옮겨 가는 것이 걸음에 붙어 보인다.
         internal const float FarmCameraBlend = 1.5f;
+
+        // 좌우는 따로다 (M11 R1). 끝 단계의 밭(10칸)이 16:9 화면(13.3칸)에 가까워, 좌우로 3칸을 붙들면 고양이가 화면 끝 반 칸까지 밀리고
+        // 1.5칸에 걸쳐 놓는 동안 카메라가 걸음의 5배로 돈다 (계산과 시험 FarmCameraWalkTests). 붙드는 거리 1.5칸은 표지판 (15, 9) 의 동쪽에 선 자리 (16, 9) 까지다:
+        // 표지판 곁의 어느 자리에서 사도 살 땅 전체가 보이고 산 순간 카메라가 움직이지 않는다. 그 바깥 4.5칸에 걸쳐 고르게 놓아 최고 속도가 걸음의 2배쯤이다.
+        // 좌우 여유 0.2: 치우쳐도 고양이가 화면 좌우 끝에서 너비의 20 % (16:9 에서 2.7칸, 667 pt 폭에서 133 pt) 안쪽에 남는다. 엄지가 쉬는 자리의 바깥이다.
+        // 더 크면 16:9 에서 표지판 아래 (15, 8) 에 섰을 때 밭의 왼쪽 열이 잘린다 (0.2125 까지 안 잘린다).
+        internal const float FarmCameraSideRange = 1.5f;
+        internal const float FarmCameraSideBlend = 4.5f;
+        internal const float CameraSideKeep = 0.2f;
         internal const float CameraTopInset = 0.12f;
         internal const float CameraBottomInset = 0.04f;
 
@@ -371,6 +380,9 @@ namespace CatGames.CatVillage.Editor
             SetFloat(settings, "_windowTapGuardSeconds", WindowTapGuardSeconds);
             SetFloat(settings, "_farmCameraRange", FarmCameraRange);
             SetFloat(settings, "_farmCameraBlend", FarmCameraBlend);
+            SetFloat(settings, "_farmCameraSideRange", FarmCameraSideRange);
+            SetFloat(settings, "_farmCameraSideBlend", FarmCameraSideBlend);
+            SetFloat(settings, "_cameraSideKeep", CameraSideKeep);
             SetFloat(settings, "_cameraTopInset", CameraTopInset);
             SetFloat(settings, "_cameraBottomInset", CameraBottomInset);
             SetFloat(settings, "_gainShowSeconds", GainShowSeconds);

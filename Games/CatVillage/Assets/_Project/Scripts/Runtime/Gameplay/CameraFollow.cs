@@ -8,7 +8,8 @@ namespace CatGames.CatVillage.Gameplay
 {
     /// <summary>
     /// 대상을 부드럽게 따라가되 지역 밖이 보이지 않도록 범위를 제한한다.
-    /// 지역에 흙(밭)이 있고 대상이 그 가까이(GameSettings.FarmCameraRange)에 있으면 흙 전체가 HUD 띠 사이에 보이는 쪽으로 치우친다. 그 바깥(FarmCameraBlend)에서는 치우침이 거리에 따라 줄어든다. 대상은 언제나 보인다.
+    /// 지역에 흙(밭)이 있고 대상이 그 가까이(위아래로 GameSettings.FarmCameraRange, 좌우로 FarmCameraSideRange)에 있으면 흙 전체가 HUD 띠 사이에 보이는 쪽으로 치우친다.
+    /// 그 바깥(FarmCameraBlend, FarmCameraSideBlend)에서는 붙드는 테두리에서의 치우침을 거리에 따라 줄인다 (M11 R1). 대상은 언제나 보이고, 치우침 때문에 화면 좌우 끝(CameraSideKeep)으로 밀리지 않는다.
     /// 대상이 오른쪽 아래 조작 뭉치(HudCornerChanged) 밑으로 들어가면 지역의 아래 가장자리를 넘어서라도 카메라를 내려 대상을 뭉치 위에 둔다 (M10d S6a).
     /// 뭉치의 자리는 HUD 가 버스로 알린다 (화면비·Safe Area 마다 다르다, 좌우 반전이면 왼쪽 아래다). 멈춘 카메라가 고양이를 버튼 밑에 숨기지 않게 한다.
     /// 동작 버튼의 대상 꺾쇠(ActionTargetMark)가 화면 위 HUD 띠(ControlSettings.CameraTopBand)에 들어가면 지역 위 가장자리를 넘어서라도 카메라를 올린다 (M10d R2: 집 북쪽 시설 줄).
@@ -95,7 +96,10 @@ namespace CatGames.CatVillage.Gameplay
             float lean = _hasFocus && _settings != null ? FocusWeight(position) : 0f;
             if (lean > 0f)
             {
-                position = Vector3.Lerp(position, LeanTowardFocus(position, halfWidth, halfHeight), lean);
+                // 붙드는 테두리 안에서는 대상의 자리에서, 바깥에서는 테두리의 가장 가까운 점에서 치우침을 재고 그 몫만큼 옮긴다.
+                // 바깥에서 치우침이 걸음에 비례해 고르게 줄어 카메라의 속도가 한결같다 (대상의 자리에서 재면 멀어질수록 치우침이 커졌다가 끝에서 몰아서 줄어 휙 돈다, M11 R1).
+                Vector3 hold = HoldPoint(position);
+                position += (LeanTowardFocus(hold, halfWidth, halfHeight) - hold) * lean;
             }
 
             if (!_hasBounds)
@@ -127,28 +131,34 @@ namespace CatGames.CatVillage.Gameplay
 
         // 대상이 뭉치의 안쪽 변(여백만큼 바깥)보다 구석 쪽이고 윗변(여백만큼 위)보다 아래면, 카메라를 내려 대상을 그 윗변 위에 둔다. 내리기만 한다.
         // 뭉치는 오른쪽 아래, 좌우 반전이면 왼쪽 아래다 (사각형의 가운데가 어느 쪽인지로 안다).
+        // 안쪽 변의 CameraHudBlend 바깥부터 조금씩 내려 그 변에서 다 내린다 (M11 R1): 변을 넘는 순간에 한꺼번에 내리면,
+        // 밭 쪽으로 치우쳐 화면의 아래쪽에 선 고양이가 뭉치 쪽으로 걸어 들어갈 때 카메라가 튄다 (19.5:9 의 큰길에서 0.2–0.7 칸).
         private float KeepTargetAboveCorner(Vector3 camera, Vector3 target, float halfWidth, float halfHeight)
         {
             float margin = _controls != null ? _controls.CameraHudMargin : 0f;
+            float blend = _controls != null ? _controls.CameraHudBlend : 0f;
             float left = camera.x - halfWidth;
             float bottom = camera.y - halfHeight;
             bool isLeftCorner = _hudCorner.center.x < 0.5f;
-            if (isLeftCorner)
-            {
-                float cornerRight = left + _hudCorner.xMax * halfWidth * 2f + margin;
-                if (target.x > cornerRight)
-                {
-                    return camera.y;
-                }
-            }
-            else if (target.x < left + _hudCorner.xMin * halfWidth * 2f - margin)
+
+            // 대상이 안쪽 변에서 구석 쪽으로 들어온 거리 (바깥이면 음수).
+            float inside = isLeftCorner
+                ? left + _hudCorner.xMax * halfWidth * 2f + margin - target.x
+                : target.x - (left + _hudCorner.xMin * halfWidth * 2f - margin);
+            if (inside < -blend)
             {
                 return camera.y;
             }
 
             // 대상의 높이가 (아래변 + 뭉치 윗변 + 여백) 이상이 되는 가장 높은 아래변.
             float highestBottom = target.y - margin - _hudCorner.yMax * halfHeight * 2f;
-            return bottom <= highestBottom ? camera.y : highestBottom + halfHeight;
+            if (bottom <= highestBottom)
+            {
+                return camera.y;
+            }
+
+            float weight = inside >= 0f || blend <= 0f ? 1f : 1f + inside / blend;
+            return camera.y - (bottom - highestBottom) * weight;
         }
 
         private void OnHudCornerChanged(HudCornerChanged changed)
@@ -157,8 +167,10 @@ namespace CatGames.CatVillage.Gameplay
             _hasHudCorner = true;
         }
 
-        // 치우침의 세기: 흙의 사각형에서 FarmCameraRange 안이면 1, 그 바깥 FarmCameraBlend 에 걸쳐 0 으로 준다 (가로·세로 중 먼 쪽의 거리).
+        // 치우침의 세기: 흙의 사각형에서 위아래로 FarmCameraRange, 좌우로 FarmCameraSideRange 안이면 1 이고 (붙드는 테두리),
+        // 그 바깥으로 FarmCameraBlend, FarmCameraSideBlend 에 걸쳐 0 으로 준다. 두 방향의 세기를 곱한다 (어느 한쪽으로 멀어져도 준다).
         // 세기가 거리에 이어져 있어 경계를 오가도 원하는 자리가 튀지 않는다 (M10d S7. 전에는 켜고 꺼서 SmoothDamp 가 0.15초 미끄러졌다).
+        // 좌우를 따로 둔 까닭 (M11 R1): 끝 단계의 밭은 화면 너비에 가까워, 좌우로 멀리까지 붙들면 고양이가 화면 끝으로 밀리고 놓을 때 카메라가 휙 돈다.
         private float FocusWeight(Vector3 target)
         {
             float range = _settings.FarmCameraRange;
@@ -169,18 +181,34 @@ namespace CatGames.CatVillage.Gameplay
 
             float dx = Mathf.Max(0f, Mathf.Max(_focus.min.x - target.x, target.x - _focus.max.x));
             float dy = Mathf.Max(0f, Mathf.Max(_focus.min.y - target.y, target.y - _focus.max.y));
-            float beyond = Mathf.Max(dx, dy) - range;
+            return Fade(dx - _settings.FarmCameraSideRange, _settings.FarmCameraSideBlend) * Fade(dy - range, _settings.FarmCameraBlend);
+        }
+
+        // 테두리 바깥으로 beyond 만큼 나간 대상의 세기: 테두리 안이면 1, blend 에 걸쳐 0 으로 준다. blend 가 0 이면 경계에서 바로 0 이다.
+        private static float Fade(float beyond, float blend)
+        {
             if (beyond <= 0f)
             {
                 return 1f;
             }
 
-            float blend = _settings.FarmCameraBlend;
             return blend > 0f ? Mathf.Clamp01(1f - beyond / blend) : 0f;
         }
 
+        // 붙드는 테두리(흙의 사각형을 좌우로 FarmCameraSideRange, 위아래로 FarmCameraRange 넓힌 것) 안에서 대상에 가장 가까운 점. 안이면 대상 그대로다.
+        private Vector3 HoldPoint(Vector3 target)
+        {
+            float side = _settings.FarmCameraSideRange;
+            float range = _settings.FarmCameraRange;
+            return new Vector3(
+                Mathf.Clamp(target.x, _focus.min.x - side, _focus.max.x + side),
+                Mathf.Clamp(target.y, _focus.min.y - range, _focus.max.y + range),
+                target.z);
+        }
+
         // 흙 전체가 위·아래 HUD 띠 사이에 보이는 카메라 자리 가운데 대상에 가장 가까운 곳. 흙이 그 띠보다 크면 윗변을 맞춘다 (위가 HUD 밑으로 숨지 않게).
-        // 그다음 대상이 보이는 띠 안에 남도록 다시 자른다 (대상이 언제나 먼저다).
+        // 그다음 대상이 보이는 띠 안에 남도록 다시 자른다 (대상이 언제나 먼저다). 좌우로는 화면 끝에서 CameraSideKeep (너비의 비율) 안쪽에 남긴다:
+        // 흙이 화면만큼 넓어도 고양이가 엄지 밑 화면 끝으로 밀리지 않는다 (M11 R1).
         private Vector3 LeanTowardFocus(Vector3 target, float halfWidth, float halfHeight)
         {
             float topPad = halfHeight * 2f * _settings.CameraTopInset;
@@ -202,8 +230,9 @@ namespace CatGames.CatVillage.Gameplay
                 y = Mathf.Clamp(y, targetLowest, targetHighest);
             }
 
-            float targetLeft = target.x - halfWidth + TargetMargin;
-            float targetRight = target.x + halfWidth - TargetMargin;
+            float sideMargin = Mathf.Max(TargetMargin, halfWidth * 2f * _settings.CameraSideKeep);
+            float targetLeft = target.x - halfWidth + sideMargin;
+            float targetRight = target.x + halfWidth - sideMargin;
             if (targetLeft <= targetRight)
             {
                 x = Mathf.Clamp(x, targetLeft, targetRight);

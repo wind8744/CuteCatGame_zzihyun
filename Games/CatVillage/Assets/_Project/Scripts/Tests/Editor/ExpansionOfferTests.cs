@@ -1,18 +1,25 @@
 using System;
+using UnityEditor;
 using CatGames.CatVillage.Core;
+using CatGames.CatVillage.Data;
 using CatGames.CatVillage.Gameplay;
 using NUnit.Framework;
 
 namespace CatGames.CatVillage.Editor.Tests
 {
     /// <summary>
-    /// 넓히기 확인 창의 본문 (M11 S3): 무엇이 열리는지 한 줄, 값 한 줄, 재화가 모자라면 모자란 수 한 줄. 두 언어의 글자와 경계의 수를 본다.
+    /// 넓히기 확인 창의 글자 (M11 S3, R1): 값은 숫자만이고 (동전 그림이 옆에 있다), 재화가 모자라면 모자란 수 한 줄. 두 언어의 글자와 경계의 수를 본다.
+    /// 축사의 본문은 오는 동물을 종류와 수로 말한다.
     /// </summary>
     public sealed class ExpansionOfferTests
     {
-        private const string OpensEnglish = "Opens 12 more plots";
-        private const string OpensKorean = "밭 12칸이 열려요";
+        private const string RanchSettingsPath = "Assets/_Project/Data/SO_RanchSettings_Main.asset";
         private const int Price = 2000;
+
+        // 축사: 처음 셋, 1 단계에 다섯 (닭 +1, 소 +1), 2 단계에 여덟 (닭 +1, 소 +2).
+        private const int BaseAnimals = 3;
+        private const int FirstStageAnimals = 5;
+        private const int AllAnimals = 8;
 
         [TestCase(2000, true)]
         [TestCase(2001, true)]
@@ -24,38 +31,61 @@ namespace CatGames.CatVillage.Editor.Tests
         }
 
         [Test]
-        public void FormatBody_EnoughCoins_ShowsWhatOpensAndThePrice()
+        public void FormatPrice_AnyPrice_IsDigitsOnly()
         {
-            Assert.AreEqual(
-                "Opens 12 more plots\nPrice: 2000", ExpansionOffer.FormatBody(TestStrings.English(), OpensEnglish, Price, Price));
-            Assert.AreEqual(
-                "밭 12칸이 열려요\n값: 2000", ExpansionOffer.FormatBody(TestStrings.Korean(), OpensKorean, Price, Price + 1));
+            // 수는 문화권과 무관하게 숫자만이다 (쉼표나 점이 끼지 않는다). "값" 이라는 글자는 동전 그림이 대신한다.
+            Assert.AreEqual("2000", ExpansionOffer.FormatPrice(Price));
+            Assert.AreEqual("1234567", ExpansionOffer.FormatPrice(1234567));
+            Assert.Throws<ArgumentOutOfRangeException>(() => ExpansionOffer.FormatPrice(0));
         }
 
         [Test]
-        public void FormatBody_NotEnoughCoins_AddsHowManyAreMissing()
+        public void FormatShortfall_EnoughCoins_IsEmpty()
         {
-            Assert.AreEqual(
-                "Opens 12 more plots\nPrice: 2000\n1 short", ExpansionOffer.FormatBody(TestStrings.English(), OpensEnglish, Price, Price - 1));
-            Assert.AreEqual(
-                "밭 12칸이 열려요\n값: 2000\n2000 모자라요", ExpansionOffer.FormatBody(TestStrings.Korean(), OpensKorean, Price, 0));
+            Assert.AreEqual(string.Empty, ExpansionOffer.FormatShortfall(TestStrings.English(), Price, Price));
+            Assert.AreEqual(string.Empty, ExpansionOffer.FormatShortfall(TestStrings.Korean(), Price, Price + 1));
         }
 
         [Test]
-        public void FormatBody_LargeNumbers_HaveNoGroupingMarks()
+        public void FormatShortfall_NotEnoughCoins_SaysHowManyAreMissing()
         {
-            // 수는 문화권과 무관하게 숫자만이다 (쉼표나 점이 끼지 않는다).
-            Assert.AreEqual(
-                "Opens 12 more plots\nPrice: 1234567\n1234566 short",
-                ExpansionOffer.FormatBody(TestStrings.English(), OpensEnglish, 1234567, 1));
+            Assert.AreEqual("1 short", ExpansionOffer.FormatShortfall(TestStrings.English(), Price, Price - 1));
+            Assert.AreEqual("2000 모자라요", ExpansionOffer.FormatShortfall(TestStrings.Korean(), Price, 0));
+            Assert.AreEqual("1234566 short", ExpansionOffer.FormatShortfall(TestStrings.English(), 1234567, 1));
         }
 
         [Test]
-        public void FormatBody_BadArguments_Throw()
+        public void FormatShortfall_BadArguments_Throw()
         {
-            Assert.Throws<ArgumentNullException>(() => ExpansionOffer.FormatBody(null, OpensEnglish, Price, 0));
-            Assert.Throws<ArgumentOutOfRangeException>(() => ExpansionOffer.FormatBody(TestStrings.English(), OpensEnglish, 0, 0));
-            Assert.Throws<ArgumentOutOfRangeException>(() => ExpansionOffer.FormatBody(TestStrings.English(), OpensEnglish, Price, -1));
+            Assert.Throws<ArgumentNullException>(() => ExpansionOffer.FormatShortfall(null, Price, 0));
+            Assert.Throws<ArgumentOutOfRangeException>(() => ExpansionOffer.FormatShortfall(TestStrings.English(), 0, 0));
+            Assert.Throws<ArgumentOutOfRangeException>(() => ExpansionOffer.FormatShortfall(TestStrings.English(), Price, -1));
+        }
+
+        [Test]
+        public void FormatArrivals_EachStage_NamesTheKindsAndCounts()
+        {
+            // 확인 창이 "동물 2마리" 가 아니라 누가 오는지를 말한다 (R1). 종류는 자리의 표에 처음 나오는 순서다.
+            var ranch = AssetDatabase.LoadAssetAtPath<RanchSettings>(RanchSettingsPath);
+            Assert.IsTrue(ranch != null, "에셋이 없다: " + RanchSettingsPath);
+
+            Assert.AreEqual(
+                "New friends: Chicken x1, Cow x1",
+                RanchController.FormatArrivals(TestStrings.English(), ranch, BaseAnimals, FirstStageAnimals));
+            Assert.AreEqual(
+                "새 식구: 닭 1마리, 소 1마리", RanchController.FormatArrivals(TestStrings.Korean(), ranch, BaseAnimals, FirstStageAnimals));
+            Assert.AreEqual(
+                "New friends: Chicken x1, Cow x2",
+                RanchController.FormatArrivals(TestStrings.English(), ranch, FirstStageAnimals, AllAnimals));
+            Assert.AreEqual(
+                "새 식구: 닭 1마리, 소 2마리", RanchController.FormatArrivals(TestStrings.Korean(), ranch, FirstStageAnimals, AllAnimals));
+
+            // 한 종류만 오면 이음이 없다.
+            Assert.AreEqual(
+                "새 식구: 닭 1마리", RanchController.FormatArrivals(TestStrings.Korean(), ranch, BaseAnimals, BaseAnimals + 1));
+            Assert.Throws<ArgumentNullException>(() => RanchController.FormatArrivals(null, ranch, BaseAnimals, FirstStageAnimals));
+            Assert.Throws<ArgumentNullException>(
+                () => RanchController.FormatArrivals(TestStrings.English(), null, BaseAnimals, FirstStageAnimals));
         }
 
         [Test]
@@ -67,11 +97,14 @@ namespace CatGames.CatVillage.Editor.Tests
             AssertText(TextKeys.ExpandLater, "Later", "나중에");
             AssertText(TextKeys.NoticeFarmExpanded, "Field expanded!", "밭이 넓어졌어요!");
             AssertText(TextKeys.ExpandFarmOpens, "Opens {0} more plots", "밭 {0}칸이 열려요");
-            AssertText(TextKeys.ExpandPrice, "Price: {0}", "값: {0}");
             AssertText(TextKeys.ExpandShort, "{0} short", "{0} 모자라요");
             AssertText(TextKeys.ExpandRanchTitle, "Bigger Barn", "축사 넓히기");
-            AssertText(TextKeys.ExpandRanchOpens, "{0} more animals move in", "동물 {0}마리가 와요");
-            AssertText(TextKeys.NoticeRanchExpanded, "Barn expanded!", "축사가 넓어졌어요!");
+            AssertText(TextKeys.ExpandRanchOpens, "New friends: {0}", "새 식구: {0}");
+            AssertText(TextKeys.ExpandRanchKind, "{0} x{1}", "{0} {1}마리");
+            AssertText(TextKeys.ExpandRanchPair, "{0}, {1}", "{0}, {1}");
+            AssertText(TextKeys.AnimalName("Chicken"), "Chicken", "닭");
+            AssertText(TextKeys.AnimalName("Cow"), "Cow", "소");
+            AssertText(TextKeys.NoticeRanchExpanded, "New friends moved in!", "새 식구가 왔어요!");
         }
 
         private static void AssertText(string key, string english, string korean)

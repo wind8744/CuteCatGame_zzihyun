@@ -72,6 +72,9 @@ namespace CatGames.CatVillage.Editor
         // 지역 구석에 선 고양이를 조작 뭉치 위로 올릴 때 뭉치의 윗변·왼변에서 둘 여백 (칸). 고양이의 중심과 몸 대부분이 버튼 밖에 온다.
         private const float CameraHudMargin = 0.35f;
 
+        // 뭉치의 안쪽 변에서 이만큼(칸) 바깥부터 카메라가 내려가기 시작한다 (M11 R1). 내려갈 높이가 0.7 칸쯤이라 걸음의 절반보다 느리게 내려간다.
+        private const float CameraHudBlend = 1.5f;
+
         // 고양이 대상의 꺾쇠 여백 (칸, M10d R2): 꺾쇠 팔의 굵기(약 0.06)보다 넉넉해 귀·꼬리에 닿지 않는다.
         private const float MarkPicturePadding = 0.14f;
 
@@ -165,6 +168,7 @@ namespace CatGames.CatVillage.Editor
             SetFloat(settings, "_markPopDistance", MarkPopDistance);
             SetFloat(settings, "_markPopSeconds", MarkPopSeconds);
             SetFloat(settings, "_cameraHudMargin", CameraHudMargin);
+            SetFloat(settings, "_cameraHudBlend", CameraHudBlend);
             SetFloat(settings, "_markPicturePadding", MarkPicturePadding);
             SetFloat(settings, "_cameraTopBand", CameraTopBand);
             SetFloat(settings, "_refuseTiltDegrees", RefuseTiltDegrees);

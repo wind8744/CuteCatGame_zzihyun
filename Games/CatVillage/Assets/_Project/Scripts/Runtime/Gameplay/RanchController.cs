@@ -42,7 +42,7 @@ namespace CatGames.CatVillage.Gameplay
         [SerializeField] private ModalPanel _expandConfirm;
         [Tooltip("The sign that sells the barn expansion. Lives in the Game scene, off until the open ranch shows it.")]
         [SerializeField] private ExpansionSign _sign;
-        [Tooltip("Plays the pop-in of a newly arrived animal and the dust puff under it. Optional: without it the animal just appears.")]
+        [Tooltip("Plays the newly arrived animals hopping out of the barn door. Optional: without it the animals just appear.")]
         [SerializeField] private ExpansionCues _cues;
 
         private EventBus _bus;
@@ -196,8 +196,8 @@ namespace CatGames.CatVillage.Gameplay
         }
 
         /// <summary>
-        /// 축사를 한 단계 넓힌다. 그 단계에 오는 동물이 그 자리에서 있는 동물이 되고 (목장에 있으면 통 튀며 나타난다), ExpansionLevelRaised 를 낸다 (알림이 뜬다).
-        /// 다 넓혔으면 표지판이 사라진다. 이미 끝 단계면 아무것도 바꾸지 않고 false.
+        /// 축사를 한 단계 넓힌다. 그 단계에 오는 동물이 그 자리에서 있는 동물이 되고 (목장에 있으면 축사 문에서 나와 제 자리까지 뛰어간다),
+        /// ExpansionLevelRaised 를 낸다 (알림이 뜬다). 다 넓혔으면 표지판이 사라진다 (보이던 표지판은 줄어들며 퇴장한다). 이미 끝 단계면 아무것도 바꾸지 않고 false.
         /// 값을 치르지 않고 저장하지 않는다 (단계는 다음 저장에 실린다). 값을 치르는 길은 BuyExpansion 이다.
         /// </summary>
         public bool Expand()
@@ -210,6 +210,11 @@ namespace CatGames.CatVillage.Gameplay
 
             Paint();
             ShowArrivals(before);
+            if (_cues != null && _sign != null && _sign.isActiveAndEnabled && _ledger.Level >= _ledger.MaxLevel)
+            {
+                _cues.Retire(_sign.Picture, _sign.Badge);
+            }
+
             PlaceSign();
             _bus.Publish(new ExpansionLevelRaised(ExpansionKind.Ranch, _ledger.Level));
             return true;
@@ -251,9 +256,8 @@ namespace CatGames.CatVillage.Gameplay
             }
 
             int next = _ledger.Level + 1;
-            int arriving = _ledger.CountAt(next) - _ledger.ActiveCount;
             StringTable table = GameText.CurrentTable();
-            string opens = GameText.Format(table, TextKeys.ExpandRanchOpens, arriving.ToString(CultureInfo.InvariantCulture));
+            string opens = FormatArrivals(table, _settings, _ledger.ActiveCount, _ledger.CountAt(next));
             bool isBuying = await ExpansionOffer.ShowAsync(
                 _expandConfirm, GameText.Get(table, TextKeys.ExpandRanchTitle), opens, _expansion.GetRanchPrice(next), _economy.Coins,
                 cancellationToken);
@@ -261,6 +265,57 @@ namespace CatGames.CatVillage.Gameplay
             {
                 BuyExpansion();
             }
+        }
+
+        /// <summary>
+        /// 확인 창의 본문: 번호 first 부터 end 앞까지의 동물을 종류와 수로 말한다 ("새 식구: 닭 1마리, 소 2마리"). 종류는 처음 나오는 순서다.
+        /// 창을 띄울 때만 부른다 (문자열을 만든다). table 이나 settings 가 null 이면 ArgumentNullException.
+        /// </summary>
+        public static string FormatArrivals(StringTable table, RanchSettings settings, int first, int end)
+        {
+            if (table == null)
+            {
+                throw new ArgumentNullException(nameof(table));
+            }
+
+            if (settings == null)
+            {
+                throw new ArgumentNullException(nameof(settings));
+            }
+
+            string kinds = string.Empty;
+            for (int i = first; i < end; i++)
+            {
+                AnimalDefinition kind = settings.GetAnimal(i);
+
+                // 이 종류가 앞에서 이미 나왔으면 그때 세었다.
+                bool isCounted = false;
+                for (int earlier = first; earlier < i && !isCounted; earlier++)
+                {
+                    isCounted = settings.GetAnimal(earlier) == kind;
+                }
+
+                if (isCounted)
+                {
+                    continue;
+                }
+
+                int count = 0;
+                for (int later = i; later < end; later++)
+                {
+                    if (settings.GetAnimal(later) == kind)
+                    {
+                        count++;
+                    }
+                }
+
+                string one = GameText.Format(
+                    table, TextKeys.ExpandRanchKind, GameText.Get(table, TextKeys.AnimalName(kind.Id)),
+                    count.ToString(CultureInfo.InvariantCulture));
+                kinds = kinds.Length == 0 ? one : GameText.Format(table, TextKeys.ExpandRanchPair, kinds, one);
+            }
+
+            return GameText.Format(table, TextKeys.ExpandRanchOpens, kinds);
         }
 
         public string CaptureState()
@@ -420,8 +475,8 @@ namespace CatGames.CatVillage.Gameplay
             }
         }
 
-        // 방금 온 동물(번호 first 부터)이 한 마리씩 차례로 통 튀며 나타나고 발밑에 먼지가 핀다. 그림만의 일이다: 동물은 Paint 가 이미 놓았고 바로 돌볼 수 있다.
-        // 목장이 보이지 않으면 (다른 지역에서 넓혔다) 아무 일도 없다.
+        // 방금 온 동물(번호 first 부터)이 한 마리씩 차례로 축사 문에서 튀어나와 제 자리까지 뛰어가고, 고양이가 문 쪽을 보고 기뻐한다.
+        // 그림만의 일이다: 동물은 Paint 가 이미 제 자리에 놓았고 바로 돌볼 수 있다. 목장이 보이지 않으면 (다른 지역에서 넓혔다) 아무 일도 없다.
         private void ShowArrivals(int first)
         {
             if (_cues == null || !IsShown())
@@ -430,13 +485,21 @@ namespace CatGames.CatVillage.Gameplay
             }
 
             Region region = _world.CurrentRegion;
+            Vector3 door = region.CellToWorld(_expansion.RanchDoorCell);
             int count = Mathf.Min(AnimalCount, _animals.Length);
             for (int i = first; i < count; i++)
             {
                 if (_animals[i] != null)
                 {
-                    _cues.Arrive(_animals[i], region.CellToWorld(_settings.GetAnimalCell(i)), (i - first) * _expansion.ArriveStagger);
+                    _cues.Arrive(
+                        _animals[i], door, region.CellToWorld(_settings.GetAnimalCell(i)), _settings.GetAnimal(i).Scale,
+                        (i - first) * _expansion.ArriveStagger);
                 }
+            }
+
+            if (count > first)
+            {
+                _cues.Celebrate(door);
             }
         }
 
@@ -467,7 +530,7 @@ namespace CatGames.CatVillage.Gameplay
 
             // 방문자는 지역 인스턴스가 파괴되면 잊힌다. 새 인스턴스마다 다시 알린다 (같은 인스턴스에 다시 알려도 한 번만 든다).
             region.AddVisitor(_sign);
-            _sign.Show(region.CellToWorld(cell));
+            _sign.Show(region.CellToWorld(cell), NextExpansionPrice);
         }
 
         // 새 지역 인스턴스는 언제나 닫힌 프리팹에서 뜬다. 어느 지역이든 불러 본다: 목장으로 가는 포털이 없는 지역에서는 아무 일도 없다.

@@ -773,7 +773,7 @@ namespace CatGames.CatVillage.Editor
         // 출하 상자(x)는 집의 오른쪽 옆 (24, 4) 이다. 집에서 나와 그 아래 칸 (24, 3) 에 선다.
         // 빈 풀밭 채우기 (M10b S4h): 위 가운데·오른쪽 위·왼쪽 아래·오른쪽 아래 구석의 두 줄 숲, 집 앞 길가의 가로등(L) 하나, 흩어 둔 꽃 덤불·돌·들꽃.
         // 밭 넓히기 (M11): 1 단계는 흙의 오른쪽 4 × 3 (x 11–14, y 10–12), 2 단계는 그 아래 한 줄 10 × 1 (x 5–14, y 9) 이다. 다 넓히면 10 × 4 한 덩어리다.
-        // 처음의 흙 6 × 3 은 그대로다. 1 단계의 자리에 있던 들꽃 (12, 10) 하나만 밭 밖의 (16, 10) 으로 옮겼다.
+        // 처음의 흙 6 × 3 은 그대로다. 1 단계의 자리에 있던 들꽃 (12, 10) 하나만 밭 밖으로 옮겼다: 표지판 (15, 9) 의 곁을 비우려고 (17, 10) 에 둔다 (R1. 전에는 (16, 10)).
         private static RegionSpec CreateFarmSpec()
         {
             return new RegionSpec
@@ -790,7 +790,7 @@ namespace CatGames.CatVillage.Editor
                     "TgTgggggggggTgggggwwwwgRggTggT",
                     "Tggggssssssssssg*gwwwwggggg*gT",
                     "Tg*ggssssssssssgggwwwwggTggTgT",
-                    "TggFgssssssssssg*ggggg*ggggggT",
+                    "TggFgssssssssssgg*gggg*ggggggT",
                     "Tggggssssssssssggggggggggg*ggT",
                     "1apppppppppppppppppppppgggggc3",
                     "Tgggggg*ggggg*ggggggpggggggggT",
@@ -900,6 +900,7 @@ namespace CatGames.CatVillage.Editor
         // 목장 24 × 15 (M10b S4g). 화면보다 커서 카메라가 따라간다. 포털은 Farm 으로 가는 하나뿐이고 흙, 물, 상호작용 대상이 없다.
         // 위쪽의 집(H)은 축사 건물이고 보기만 한다. 동물과 산출물의 칸은 PlaceholderRanch 의 표가 갖는다.
         // 빈 풀밭 채우기 (M10b S4h): 위 양쪽 구석과 울타리 아래 띠의 두 줄 숲 (띠는 양 끝 x 1·22 로 열려 있다), 길 끝의 가로등과 길가의 벤치, 흩어 둔 꽃 덤불·돌·들꽃.
+        // 축사 넓히기의 표지판이 (11, 10) 에 선다 (M11 R1). 그 칸에 있던 들꽃은 건물 앞마당의 (14, 9) 로 옮겼다.
         private static RegionSpec CreateRanchSpec()
         {
             return new RegionSpec
@@ -914,8 +915,8 @@ namespace CatGames.CatVillage.Editor
                     "TTTTTggFgggggggggggTTTTT",
                     "TTTTTg*ggTggHHHHgFgTTTTT",
                     "TgTgggggggggHHHHggggTgTT",
-                    "Tgggggggggg*gggggggggggT",
-                    "Tggggggggggggggggggg*TgT",
+                    "TggggggggggggggggggggggT",
+                    "Tggggggggggggg*ggggg*TgT",
                     "TggRggggggNgggggLggggTgT",
                     "1apppppppppppppggggggg*T",
                     "Tggg*ggggggggggggggRgggT",

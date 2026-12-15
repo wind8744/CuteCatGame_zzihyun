@@ -37,10 +37,13 @@ namespace CatGames.CatVillage.Tests
 
         // 화면 문구 (영어).
         private const string ExpandTitle = "Bigger Barn";
-        private const string FirstOfferBody = "2 more animals move in\nPrice: 3000";
-        private const string FirstOfferShortBody = "2 more animals move in\nPrice: 3000\n500 short";
-        private const string SecondOfferShortBody = "3 more animals move in\nPrice: 9000\n8500 short";
-        private const string RanchExpandedText = "Barn expanded!";
+        private const string FirstOfferOpens = "New friends: Chicken x1, Cow x1";
+        private const string SecondOfferOpens = "New friends: Chicken x1, Cow x2";
+        private const string FirstOfferCost = "3000";
+        private const string SecondOfferCost = "9000";
+        private const string FirstOfferShort = "500 short";
+        private const string SecondOfferShort = "8500 short";
+        private const string RanchExpandedText = "New friends moved in!";
         private const string FiveBroughtLine = "Workers brought: 5";
         private const string ThreeBroughtLine = "Workers brought: 3";
 
@@ -94,10 +97,10 @@ namespace CatGames.CatVillage.Tests
             ChickenSpriteName, CowSpriteName, CowSpriteName,
         };
 
-        // 표지판의 칸 (축사 건물의 아랫줄 바로 왼쪽) 과, 거기서 표지판을 쓰는 자리 둘 (왼쪽에서 오른쪽을 본다, 아래에서 위를 본다).
-        private readonly Vector2Int _signCell = new Vector2Int(11, 11);
-        private readonly Vector2Int _leftOfSign = new Vector2Int(10, 11);
-        private readonly Vector2Int _belowSign = new Vector2Int(11, 10);
+        // 표지판의 칸 (축사 건물의 왼쪽 아래 모서리의 대각선) 과, 거기서 표지판을 쓰는 자리 둘 (왼쪽에서 오른쪽을 본다, 아래에서 위를 본다).
+        private readonly Vector2Int _signCell = new Vector2Int(11, 10);
+        private readonly Vector2Int _leftOfSign = new Vector2Int(10, 10);
+        private readonly Vector2Int _belowSign = new Vector2Int(11, 9);
 
         // 1 단계에 오는 닭 (5, 12) 의 왼쪽 칸. 그 닭이 아직 없으면 여기서 오른쪽을 봐도 할 일이 없다.
         private readonly Vector2Int _leftOfFirstNewAnimal = new Vector2Int(4, 12);
@@ -353,7 +356,7 @@ namespace CatGames.CatVillage.Tests
             Assert.IsTrue(Cycle.IsBusy, "창이 떴는데 흐름이 잠기지 않았다");
             AssertInputLocked("넓히기 확인 창이 뜬 동안");
             Assert.AreEqual(ExpandTitle, _confirm.TitleText);
-            Assert.AreEqual(FirstOfferBody, _confirm.BodyText);
+            AssertOffer(FirstOfferOpens, FirstOfferCost, string.Empty);
             Assert.IsTrue(_confirm.IsPrimaryInteractable, "재화가 넉넉한데 넓히기가 꺼져 있다");
 
             PlayModeTestHelpers.Click(_confirm, PrimaryButtonName);
@@ -373,7 +376,7 @@ namespace CatGames.CatVillage.Tests
 
             // 다음 창은 2 단계의 값과 그 단계에 오는 동물의 수다.
             yield return OpenConfirm();
-            Assert.AreEqual(SecondOfferShortBody, _confirm.BodyText);
+            AssertOffer(SecondOfferOpens, SecondOfferCost, SecondOfferShort);
             Assert.IsFalse(_confirm.IsPrimaryInteractable);
             PlayModeTestHelpers.Click(_confirm, SecondaryButtonName);
             yield return PlayModeTestHelpers.WaitUntil(() => !Cycle.IsBusy, "나중에로 창이 닫힘");
@@ -387,7 +390,7 @@ namespace CatGames.CatVillage.Tests
             string economyBefore = ReadSaved(EconomySectionId);
 
             yield return OpenConfirm();
-            Assert.AreEqual(FirstOfferShortBody, _confirm.BodyText);
+            AssertOffer(FirstOfferOpens, FirstOfferCost, FirstOfferShort);
             Assert.IsFalse(_confirm.IsPrimaryInteractable, "재화가 모자란데 넓히기가 켜져 있다");
 
             // 버튼의 일이 어떻게든 불려도 (onClick 을 직접 부른다) 사는 쪽이 재화를 다시 본다.
@@ -646,6 +649,14 @@ namespace CatGames.CatVillage.Tests
                 Assert.IsTrue(region.TryGetInteractableAt(_animalCells[i], out Interactable found), "동물의 칸에 대상이 없다: " + i);
                 Assert.AreSame(animal, found, "동물의 칸의 대상이 그 동물이 아니다: " + i);
             }
+        }
+
+        // 확인 창의 세 줄: 무엇이 열리는지, 값 (동전 그림 옆의 숫자), 모자란 수 (넉넉하면 빈다).
+        private void AssertOffer(string opens, string cost, string note)
+        {
+            Assert.AreEqual(opens, _confirm.BodyText, "무엇이 열리는지");
+            Assert.AreEqual(cost, _confirm.CostText, "값");
+            Assert.AreEqual(note, _confirm.CostNoteText, "모자란 수");
         }
     }
 }

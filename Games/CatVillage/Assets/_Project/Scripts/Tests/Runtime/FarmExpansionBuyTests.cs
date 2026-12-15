@@ -36,9 +36,12 @@ namespace CatGames.CatVillage.Tests
 
         // 화면 문구 (영어).
         private const string ExpandTitle = "Bigger Field";
-        private const string FirstOfferBody = "Opens 12 more plots\nPrice: 2000";
-        private const string FirstOfferShortBody = "Opens 12 more plots\nPrice: 2000\n500 short";
-        private const string SecondOfferBody = "Opens 10 more plots\nPrice: 6000";
+        private const string FirstOfferOpens = "Opens 12 more plots";
+        private const string SecondOfferOpens = "Opens 10 more plots";
+        private const string FirstOfferCost = "2000";
+        private const string SecondOfferCost = "6000";
+        private const string FirstOfferShort = "500 short";
+        private const string SecondOfferShort = "5500 short";
         private const string FarmExpandedText = "Field expanded!";
 
         // 밭을 넓히는 값 (사용자 결정 §9 174) 과 시험의 재화.
@@ -297,7 +300,7 @@ namespace CatGames.CatVillage.Tests
             Assert.IsTrue(Cycle.IsBusy, "창이 떴는데 흐름이 잠기지 않았다");
             AssertInputLocked("넓히기 확인 창이 뜬 동안");
             Assert.AreEqual(ExpandTitle, _confirm.TitleText);
-            Assert.AreEqual(FirstOfferBody, _confirm.BodyText);
+            AssertOffer(FirstOfferOpens, FirstOfferCost, string.Empty);
             Assert.IsTrue(_confirm.IsPrimaryInteractable, "재화가 넉넉한데 넓히기가 꺼져 있다");
 
             int day = Cycle.Day;
@@ -350,7 +353,7 @@ namespace CatGames.CatVillage.Tests
 
             // 다음 창은 2 단계의 값이다.
             yield return OpenConfirm();
-            Assert.AreEqual(SecondOfferBody + "\n5500 short", _confirm.BodyText);
+            AssertOffer(SecondOfferOpens, SecondOfferCost, SecondOfferShort);
             Assert.IsFalse(_confirm.IsPrimaryInteractable);
             PlayModeTestHelpers.Click(_confirm, SecondaryButtonName);
             yield return PlayModeTestHelpers.WaitUntil(() => !Cycle.IsBusy, "나중에로 창이 닫힘");
@@ -362,7 +365,7 @@ namespace CatGames.CatVillage.Tests
             yield return LoadFarm(BaseLevel, ShortCoins);
 
             yield return OpenConfirm();
-            Assert.AreEqual(FirstOfferShortBody, _confirm.BodyText);
+            AssertOffer(FirstOfferOpens, FirstOfferCost, FirstOfferShort);
             Assert.IsFalse(_confirm.IsPrimaryInteractable, "재화가 모자란데 넓히기가 켜져 있다");
 
             // 키보드의 기본 버튼(엔터)도 꺼진 버튼은 누르지 못한다.
@@ -401,7 +404,7 @@ namespace CatGames.CatVillage.Tests
             Economy.RestoreState(Economy.SaveVersion, PlayModeTestHelpers.EconomyJson(FirstPrice));
             Assert.AreEqual(FirstPrice, Economy.Coins, "전제: 재화가 찼다");
             yield return OpenConfirm();
-            Assert.AreEqual(FirstOfferBody, _confirm.BodyText);
+            AssertOffer(FirstOfferOpens, FirstOfferCost, string.Empty);
             Assert.IsTrue(_confirm.IsPrimaryInteractable, "재화가 찼는데 넓히기가 꺼진 채다");
             PlayModeTestHelpers.Click(_confirm, PrimaryButtonName);
             yield return PlayModeTestHelpers.WaitUntil(() => !Cycle.IsBusy, "넓히기로 창이 닫힘");
@@ -664,6 +667,14 @@ namespace CatGames.CatVillage.Tests
             }
 
             return cells;
+        }
+
+        // 확인 창의 세 줄: 무엇이 열리는지, 값 (동전 그림 옆의 숫자), 모자란 수 (넉넉하면 빈다).
+        private void AssertOffer(string opens, string cost, string note)
+        {
+            Assert.AreEqual(opens, _confirm.BodyText, "무엇이 열리는지");
+            Assert.AreEqual(cost, _confirm.CostText, "값");
+            Assert.AreEqual(note, _confirm.CostNoteText, "모자란 수");
         }
     }
 }

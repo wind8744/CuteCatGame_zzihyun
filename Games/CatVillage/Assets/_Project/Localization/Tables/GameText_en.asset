@@ -1066,8 +1066,8 @@ MonoBehaviour:
     m_Localized: Field expanded!
     m_Metadata:
       m_Items: []
-  - m_Id: 2058393765273603
-    m_Localized: 'Price: {0}'
+  - m_Id: 2174485233917952
+    m_Localized: '{0} x{1}'
     m_Metadata:
       m_Items: []
   - m_Id: 2058393765273604
@@ -1083,15 +1083,27 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 2076709481340928
-    m_Localized: Barn expanded!
+    m_Localized: New friends moved in!
     m_Metadata:
       m_Items: []
   - m_Id: 2076709481340929
-    m_Localized: '{0} more animals move in'
+    m_Localized: 'New friends: {0}'
     m_Metadata:
       m_Items: []
   - m_Id: 2084652163522560
     m_Localized: x{0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2174485238112256
+    m_Localized: '{0}, {1}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2174485238112257
+    m_Localized: Chicken
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2174485238112258
+    m_Localized: Cow
     m_Metadata:
       m_Items: []
   references:

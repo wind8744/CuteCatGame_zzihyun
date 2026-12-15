@@ -32,6 +32,7 @@ MonoBehaviour:
   _markPopDistance: 0.12
   _markPopSeconds: 0.18
   _cameraHudMargin: 0.35
+  _cameraHudBlend: 1.5
   _markPicturePadding: 0.14
   _cameraTopBand: 0.14
   _refuseTiltDegrees: 10

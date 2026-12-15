@@ -31,6 +31,7 @@ namespace CatGames.CatVillage.Data
         [SerializeField, Range(0f, 0.5f)] private float _markPopDistance = 0.12f;
         [SerializeField, Min(0.01f)] private float _markPopSeconds = 0.18f;
         [SerializeField, Range(0f, 1f)] private float _cameraHudMargin = 0.35f;
+        [SerializeField, Range(0f, 4f)] private float _cameraHudBlend = 1.5f;
         [SerializeField, Range(0f, 0.5f)] private float _markPicturePadding = 0.14f;
         [SerializeField, Range(0f, 0.4f)] private float _cameraTopBand = 0.14f;
 
@@ -117,6 +118,12 @@ namespace CatGames.CatVillage.Data
         /// 뭉치의 왼변보다 이만큼 왼쪽부터 그렇게 한다. 0 이면 중심이 뭉치의 가장자리에 걸쳐도 된다.
         /// </summary>
         public float CameraHudMargin => _cameraHudMargin;
+
+        /// <summary>
+        /// 조작 뭉치의 안쪽 변(여백 포함)에서 이만큼(칸) 바깥부터 카메라가 내려가기 시작해 그 변에서 다 내려간다 (M11 R1).
+        /// 0 이면 변을 넘는 순간에 한꺼번에 내려간다: 화면의 아래쪽에 치우친 고양이가 뭉치 쪽으로 걸어 들어갈 때 카메라가 튄다.
+        /// </summary>
+        public float CameraHudBlend => _cameraHudBlend;
 
         /// <summary>그림이 있는 고양이 대상(주민, 애완동물, 목장 동물)의 꺾쇠가 실루엣의 경계에서 바깥으로 떨어진 거리 (칸). 꺾쇠의 팔이 귀·꼬리에 닿지 않게 칸보다 넉넉하다.</summary>
         public float MarkPicturePadding => _markPicturePadding;

@@ -48,7 +48,7 @@ namespace CatGames.CatVillage.Tests
         private const float Half = 0.5f;
 
         // 표지판을 쓰는 자리 (왼쪽에서 오른쪽을 본다), 닭의 마당과 소의 풀밭이 보이는 자리.
-        private readonly Vector2Int _leftOfSign = new Vector2Int(10, 11);
+        private readonly Vector2Int _leftOfSign = new Vector2Int(10, 10);
         private readonly Vector2Int _chickenYard = new Vector2Int(7, 10);
         private readonly Vector2Int _cowPasture = new Vector2Int(18, 7);
 

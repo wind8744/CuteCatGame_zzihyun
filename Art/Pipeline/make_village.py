@@ -322,6 +322,23 @@ def opaque(rgb):
     return np.dstack([rgb, np.full(rgb.shape[:2], 255, np.uint8)])
 
 
+def render_cutout(lab, palette, ground, size=TILE):
+    """색 번호 지도 → size² RGBA. ground 의 색 번호(바탕, 바탕의 잔풀, 땅 얼룩)는 투명하고 나머지 무늬만 남는다 (M11 R1).
+    색을 알파로 미리 곱해 줄이므로 무늬의 가장자리에 바탕색이 묻지 않는다. 감싸는 경계는 render_labels 와 같다."""
+    pal = np.array(palette, np.float32)
+    keep = (~np.isin(lab, list(ground))).astype(np.float32)
+    big_a = np.tile(keep, (3, 3))
+    big = np.tile(pal[lab] * keep[..., None], (3, 3, 1))
+    cut = slice(size, 2 * size)
+    a = pp._resize_f(big_a, (size * 3, size * 3))[cut, cut]
+    pre = np.stack([pp._resize_f(big[..., i], (size * 3, size * 3)) for i in range(3)], -1)[cut, cut]
+    a = np.clip(a, 0.0, 1.0)
+    rgb = np.where(a[..., None] > 1e-4, pre / np.maximum(a[..., None], 1e-6), 0.0)
+    out = np.dstack([np.clip(np.rint(rgb), 0, 255), np.rint(a * 255)]).astype(np.uint8)
+    out[out[..., 3] == 0] = 0  # 보이지 않는 픽셀의 색은 0 (같은 입력이면 같은 바이트)
+    return out
+
+
 # ---------- 가장자리 (blob 47) ----------
 
 def blob_masks():
@@ -726,19 +743,10 @@ def _sign_icon(d, icon, cx, cy, u, c, line, lw):
         raise SystemExit(f"모르는 표지판 그림: {icon}")
 
 
-def sign_piece(g, icon="none", icon_unit=None):
-    """넓히기 표지판 → RGBA (M11 S8). 기둥 하나에 조금 기운 나무 판, 판에는 글자 대신 그림 하나(icon)와 모서리의 더하기 딱지.
-    생성 그림(Art/Village 의 시안)의 문법을 코드로 따른다: 납작한 나무색, 굵은 겉선, 짧은 나뭇결 몇 줄, 모서리의 못.
-    외곽선의 맨 아래가 발바닥 줄(캔버스 아래 margin)이다."""
-    CW, H = g["canvas"]
-    m, ow, ss = g["margin"], g["outline"], 4
+def _sign_canvas(g, CW, H, ss=4):
+    """표지판과 딱지가 같이 쓰는 그리기 판: (canvas, paste, finish). paste 는 겉선으로 부풀려 깔고 속을 얹고, finish 는 줄여 RGBA 로 낸다."""
+    ow = g["outline"]
     line = tuple(g["outline_color"])
-    base = H - m - ow                  # 기둥의 맨 아래. 그 아래 ow 줄은 외곽선이다
-    cx = CW / 2
-    bw, bh = g["board"]
-    by1 = base - g["board_lift"]       # 판의 아랫변
-    by0 = by1 - bh
-    bcy = (by0 + by1) / 2
     yy, xx = np.ogrid[-ow * ss:ow * ss + 1, -ow * ss:ow * ss + 1]
     disc = (xx * xx + yy * yy) <= (ow * ss) ** 2
     canvas = np.zeros((H * ss, CW * ss, 4), np.float32)
@@ -751,6 +759,60 @@ def sign_piece(g, icon="none", icon_unit=None):
             al = alpha[..., None]
             canvas[..., :3] = canvas[..., :3] * (1 - al) + col * al
             canvas[..., 3:] = np.maximum(canvas[..., 3:], al)
+
+    def finish():
+        a = canvas[..., 3:]
+        pre = (canvas[..., :3] * a).reshape(H, ss, CW, ss, 3).mean((1, 3))
+        al = a.reshape(H, ss, CW, ss, 1).mean((1, 3))
+        rgb = np.where(al > 1e-4, pre / np.maximum(al, 1e-6), np.array(line, np.float32))
+        return np.clip(np.rint(np.dstack([rgb, al * 255])), 0, 255).astype(np.uint8)
+
+    return paste, finish
+
+
+def _badge_disc(bd, size, px, py, ss, color=None, mark_color=None):
+    """더하기 딱지 하나의 (mask, 속 그림): (px, py) 가 가운데 (그리는 판의 px)."""
+    r = bd["radius"]
+    badge = Image.new("L", size, 0)
+    ImageDraw.Draw(badge).ellipse([(px - r) * ss, (py - r) * ss, (px + r) * ss, (py + r) * ss], fill=255)
+    brgb = Image.new("RGB", size, tuple(color or bd["color"]))
+    db = ImageDraw.Draw(brgb)
+    ms, mt = bd["mark_size"], bd["mark_width"]
+    for x0, y0, x1, y1 in ((px - ms / 2, py - mt / 2, px + ms / 2, py + mt / 2),
+                           (px - mt / 2, py - ms / 2, px + mt / 2, py + ms / 2)):
+        db.rounded_rectangle([x0 * ss, y0 * ss, x1 * ss, y1 * ss], radius=mt / 2 * ss,
+                             fill=tuple(mark_color or bd["mark_color"]))
+    return badge, brgb
+
+
+def badge_piece(g, piece):
+    """딱지만 한 장 → RGBA (M11 R1). 표지판의 딱지와 같은 동그라미·겉선이고 색만 다르다 (살 수 있음: 초록, 모자람: 회색).
+    게임이 판 위에 따로 얹어 살 수 있을 때만 튀게 한다. 발바닥 줄(캔버스 아래 margin)이 겉선의 맨 아래다."""
+    bd, ss = g["badge"], 4
+    CW, H = bd["canvas"]
+    paste, finish = _sign_canvas(g, CW, H, ss)
+    # 반 px 올린다: 동그라미의 아래 끝 줄이 발바닥 줄을 넘지 않고, 가운데가 판에 그릴 때처럼 반 px 자리에 와서 판 위에 px 가 맞게 얹힌다
+    py = H - g["margin"] - g["outline"] - bd["radius"] - 0.5
+    mask, rgb = _badge_disc(bd, (CW * ss, H * ss), CW / 2, py, ss, piece.get("color"), piece.get("mark_color"))
+    paste(mask, rgb)
+    return finish()
+
+
+def sign_piece(g, icon="none", icon_unit=None, with_badge=True):
+    """넓히기 표지판 → RGBA (M11 S8). 기둥 하나에 조금 기운 나무 판, 판에는 글자 대신 그림 하나(icon)와 모서리의 더하기 딱지.
+    with_badge 가 False 면 딱지를 그리지 않는다 (게임이 badge_piece 의 딱지를 따로 얹는다, M11 R1).
+    생성 그림(Art/Village 의 시안)의 문법을 코드로 따른다: 납작한 나무색, 굵은 겉선, 짧은 나뭇결 몇 줄, 모서리의 못.
+    외곽선의 맨 아래가 발바닥 줄(캔버스 아래 margin)이다."""
+    CW, H = g["canvas"]
+    m, ow, ss = g["margin"], g["outline"], 4
+    line = tuple(g["outline_color"])
+    base = H - m - ow                  # 기둥의 맨 아래. 그 아래 ow 줄은 외곽선이다
+    cx = CW / 2
+    bw, bh = g["board"]
+    by1 = base - g["board_lift"]       # 판의 아랫변
+    by0 = by1 - bh
+    bcy = (by0 + by1) / 2
+    paste, finish = _sign_canvas(g, CW, H, ss)
 
     # 기둥
     pw = g["post_width"]
@@ -791,24 +853,11 @@ def sign_piece(g, icon="none", icon_unit=None):
 
     # 더하기 딱지: 판의 오른쪽 위 모서리에 걸친 동그라미 ("더 넓게"). 기울지 않는다
     bd = g.get("badge")
-    if bd:
-        r = bd["radius"]
-        px, py = cx + bw / 2 + bd["dx"], by0 + bd["dy"]
-        badge = Image.new("L", board.size, 0)
-        ImageDraw.Draw(badge).ellipse([(px - r) * ss, (py - r) * ss, (px + r) * ss, (py + r) * ss], fill=255)
-        brgb = Image.new("RGB", board.size, tuple(bd["color"]))
-        db = ImageDraw.Draw(brgb)
-        ms, mt = bd["mark_size"], bd["mark_width"]
-        for x0, y0, x1, y1 in ((px - ms / 2, py - mt / 2, px + ms / 2, py + mt / 2),
-                               (px - mt / 2, py - ms / 2, px + mt / 2, py + ms / 2)):
-            db.rounded_rectangle([x0 * ss, y0 * ss, x1 * ss, y1 * ss], radius=mt / 2 * ss, fill=tuple(bd["mark_color"]))
-        paste(badge, brgb)
+    if bd and with_badge:
+        mask, rgb = _badge_disc(bd, board.size, cx + bw / 2 + bd["dx"], by0 + bd["dy"], ss)
+        paste(mask, rgb)
 
-    a = canvas[..., 3:]
-    pre = (canvas[..., :3] * a).reshape(H, ss, CW, ss, 3).mean((1, 3))
-    al = a.reshape(H, ss, CW, ss, 1).mean((1, 3))
-    rgb = np.where(al > 1e-4, pre / np.maximum(al, 1e-6), np.array(line, np.float32))
-    return np.clip(np.rint(np.dstack([rgb, al * 255])), 0, 255).astype(np.uint8)
+    return finish()
 
 
 def fence_name(conn):
@@ -888,6 +937,10 @@ def build(out_dir, only_tiles=False):
             for sea, pal in tiles[t["season_base"]]["seasons"].items():
                 for suf, lab in labels[name]:
                     save("SPR_Tile_" + t["name"] + "_" + sea + suf, opaque(render_labels(lab, pal + t["season_colors"][sea])))
+                    if "lift" in t:  # 같은 무늬에서 바탕을 뺀 "풀만": 덮개가 걷힐 때 이것만 떠오른다 (바탕은 제자리에서 흙으로 바뀐다)
+                        lf = t["lift"]
+                        save("SPR_Tile_" + lf["name"] + "_" + sea + suf,
+                             render_cutout(lab, pal + t["season_colors"][sea], lf["ground"]))
         else:
             for suf, lab in labels[name]:
                 rgb = render_labels(lab, t["palette"])
@@ -936,7 +989,9 @@ def build(out_dir, only_tiles=False):
     for conn in range(16):
         save(fence_name(conn), fence_piece(conn, f))
     for sname, sg in v["sign"]["signs"].items():  # 판과 기둥은 같고 판 위의 그림만 다르다
-        save(v["sign"]["name"] + sname, sign_piece(v["sign"], sg["icon"], sg.get("icon_unit")))
+        save(v["sign"]["name"] + sname, sign_piece(v["sign"], sg["icon"], sg.get("icon_unit"), sg.get("badge", True)))
+    for bname, piece in v["sign"]["badge"].get("pieces", {}).items():  # 판 위에 따로 얹는 딱지 (살 수 있음·모자람)
+        save(v["sign"]["badge"]["name"] + bname, badge_piece(v["sign"], piece))
     return made
 
 
