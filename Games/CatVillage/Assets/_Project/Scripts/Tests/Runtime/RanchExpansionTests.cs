@@ -39,19 +39,21 @@ namespace CatGames.CatVillage.Tests
         private const string ExpandTitle = "Bigger Barn";
         private const string FirstOfferOpens = "New friends: Chicken x1, Cow x1";
         private const string SecondOfferOpens = "New friends: Chicken x1, Cow x2";
-        private const string FirstOfferCost = "3000";
-        private const string SecondOfferCost = "9000";
         private const string FirstOfferShort = "500 short";
-        private const string SecondOfferShort = "8500 short";
         private const string RanchExpandedText = "New friends moved in!";
         private const string FiveBroughtLine = "Workers brought: 5";
         private const string ThreeBroughtLine = "Workers brought: 3";
 
         // 축사를 넓히는 값 (설계 §2.2) 과 시험의 재화.
-        private const int FirstPrice = 3000;
-        private const int SecondPrice = 9000;
+        private const int FirstPrice = PlayModeTestHelpers.RanchFirstPrice;
+        private const int SecondPrice = PlayModeTestHelpers.RanchSecondPrice;
         private const int ShortCoins = 2500;
         private const int SpareCoins = 500;
+
+        // 값의 줄의 글자 (숫자만) 와, 1 단계를 사고 SpareCoins 가 남았을 때 2 단계에 모자란 수의 줄.
+        private static readonly string s_firstOfferCost = FirstPrice.ToString(CultureInfo.InvariantCulture);
+        private static readonly string s_secondOfferCost = SecondPrice.ToString(CultureInfo.InvariantCulture);
+        private static readonly string s_secondOfferShort = (SecondPrice - SpareCoins).ToString(CultureInfo.InvariantCulture) + " short";
         private const int CoinsForTwoWages = 200;
 
         private const int BaseLevel = 0;
@@ -356,7 +358,7 @@ namespace CatGames.CatVillage.Tests
             Assert.IsTrue(Cycle.IsBusy, "창이 떴는데 흐름이 잠기지 않았다");
             AssertInputLocked("넓히기 확인 창이 뜬 동안");
             Assert.AreEqual(ExpandTitle, _confirm.TitleText);
-            AssertOffer(FirstOfferOpens, FirstOfferCost, string.Empty);
+            AssertOffer(FirstOfferOpens, s_firstOfferCost, string.Empty);
             Assert.IsTrue(_confirm.IsPrimaryInteractable, "재화가 넉넉한데 넓히기가 꺼져 있다");
 
             PlayModeTestHelpers.Click(_confirm, PrimaryButtonName);
@@ -376,7 +378,7 @@ namespace CatGames.CatVillage.Tests
 
             // 다음 창은 2 단계의 값과 그 단계에 오는 동물의 수다.
             yield return OpenConfirm();
-            AssertOffer(SecondOfferOpens, SecondOfferCost, SecondOfferShort);
+            AssertOffer(SecondOfferOpens, s_secondOfferCost, s_secondOfferShort);
             Assert.IsFalse(_confirm.IsPrimaryInteractable);
             PlayModeTestHelpers.Click(_confirm, SecondaryButtonName);
             yield return PlayModeTestHelpers.WaitUntil(() => !Cycle.IsBusy, "나중에로 창이 닫힘");
@@ -390,7 +392,7 @@ namespace CatGames.CatVillage.Tests
             string economyBefore = ReadSaved(EconomySectionId);
 
             yield return OpenConfirm();
-            AssertOffer(FirstOfferOpens, FirstOfferCost, FirstOfferShort);
+            AssertOffer(FirstOfferOpens, s_firstOfferCost, FirstOfferShort);
             Assert.IsFalse(_confirm.IsPrimaryInteractable, "재화가 모자란데 넓히기가 켜져 있다");
 
             // 버튼의 일이 어떻게든 불려도 (onClick 을 직접 부른다) 사는 쪽이 재화를 다시 본다.
@@ -557,6 +559,34 @@ namespace CatGames.CatVillage.Tests
             string aside = path + CorruptSuffix + Now.ToString(CultureInfo.InvariantCulture);
             Assert.IsTrue(File.Exists(aside), "원본이 남아 있지 않다: " + aside);
             Assert.AreEqual(original, File.ReadAllText(aside));
+        }
+
+        [UnityTest]
+        public IEnumerator Load_OneBrokenRecordInExpandedBarn_KeepsTheLevelAndTheOtherAnimals()
+        {
+            // 재화를 치르고 끝까지 넓힌 축사의 저장인데 둘째 닭의 날짜 하나가 음수다 (손상된 파일).
+            // M11 R2: 던지면 섹션이 통째로 버려져 단계가 0 이 되고 첫 저장이 그것을 덮어쓴다. 단계와 다른 동물의 기록은 살린다.
+            string ranch = PlayModeTestHelpers.RanchLevelJson(
+                MaxLevel,
+                PlayModeTestHelpers.RanchAnimalJson(FirstDay, 0, 0),
+                PlayModeTestHelpers.RanchAnimalJson(FirstDay, -1, 0),
+                PlayModeTestHelpers.RanchAnimalJson(0, 0, 0),
+                PlayModeTestHelpers.RanchAnimalJson(FirstDay, 0, 0));
+
+            // 그 동물만 빈 기록으로 두고 경고 한 줄을 남긴다. 오류는 없다 (나면 테스트 러너가 실패로 만든다).
+            LogAssert.Expect(LogType.Warning, new Regex("\\[Ranch\\] RestoreAdjusted"));
+            yield return LoadBarnWith(ranch, 0);
+
+            Assert.AreEqual(MaxLevel, Ranch.Level, "기록 하나 때문에 넓힌 단계를 잃었다");
+            AssertAnimalsShown(AllAnimalCount);
+            Assert.IsTrue(Ranch.HasProduct(0), "잘못된 기록 앞의 정상 기록");
+            Assert.IsFalse(Ranch.HasProduct(1), "잘못된 기록이 들어왔다");
+            Assert.IsTrue(Ranch.HasProduct(FirstNewAnimal), "잘못된 기록 뒤의 정상 기록");
+            Assert.IsFalse(_sign.gameObject.activeInHierarchy, "끝 단계인데 표지판이 서 있다");
+
+            // 첫 저장이 단계를 그대로 적는다 (0 으로 덮어쓰지 않는다).
+            Assert.IsTrue(Saver.SaveNow(), "저장하지 못했다");
+            StringAssert.EndsWith("\"_level\":2}", ReadSaved(RanchSectionId), "넓힌 단계가 저장되지 않았다");
         }
 
         // ---- 도우미 ----

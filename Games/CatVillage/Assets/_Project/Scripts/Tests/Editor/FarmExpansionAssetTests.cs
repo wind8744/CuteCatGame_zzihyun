@@ -77,15 +77,16 @@ namespace CatGames.CatVillage.Editor.Tests
         private const int FarmSecondLevelSoilCount = 40;
         private const int VillageSoilCount = 8;
 
-        // 밭을 넓히는 값 (사용자 결정 §9 174).
+        // 밭을 넓히는 값 (사용자 결정 §9 174, 2 단계는 175 에서 6,000 → 5,000).
         private const int FirstLevelPrice = 2000;
-        private const int SecondLevelPrice = 6000;
+        private const int SecondLevelPrice = 5000;
 
         // 지도의 빈 풀, 흙, 길, 들꽃의 글자.
         private const char GrassSymbol = 'g';
         private const char SoilSymbol = 's';
         private const char PathSymbol = 'p';
         private const char FlowerSymbol = '*';
+        private const char TreeSymbol = 'T';
 
         // M10d 의 흙: Farm 6 × 3 (x 5–10, y 10–12), Village 4 × 2 (x 16–19, y 4–5).
         private static readonly RectInt s_farmBase = new RectInt(5, 10, 6, 3);
@@ -514,6 +515,7 @@ namespace CatGames.CatVillage.Editor.Tests
         [TestCase("OnFlower")]
         [TestCase("FarFromLockedSoil")]
         [TestCase("Boxed")]
+        [TestCase("StandCutOff")]
         [TestCase("OutsideMap")]
         public void Builder_BadFarmSign_IsRejected(string kind)
         {
@@ -540,6 +542,15 @@ namespace CatGames.CatVillage.Editor.Tests
                     Repaint(farm, new RectInt(s_farmSign.x, s_farmSign.y + 1, 1, 1), FlowerSymbol);
                     Repaint(farm, new RectInt(s_farmSign.x + 1, s_farmSign.y, 1, 1), FlowerSymbol);
                     Repaint(farm, new RectInt(s_farmSign.x, s_farmSign.y - 1, 1, 1), FlowerSymbol);
+                    break;
+                case "StandCutOff":
+                    // 서는 칸 (아래의 큰길) 은 있지만 그 둘레가 나무라 기본 스폰에서 닿지 못한다 (위와 오른쪽은 나무라 서는 칸이 아니다).
+                    Repaint(farm, new RectInt(s_farmSign.x, s_farmSign.y + 1, 1, 1), TreeSymbol);
+                    Repaint(farm, new RectInt(s_farmSign.x + 1, s_farmSign.y, 1, 1), TreeSymbol);
+                    Repaint(farm, new RectInt(s_belowFarmSign.x - 1, s_belowFarmSign.y, 1, 1), TreeSymbol);
+                    Repaint(farm, new RectInt(s_belowFarmSign.x + 1, s_belowFarmSign.y, 1, 1), TreeSymbol);
+                    Repaint(farm, new RectInt(s_belowFarmSign.x, s_belowFarmSign.y - 1, 1, 1), TreeSymbol);
+                    Assert.AreEqual(PathSymbol, SymbolAt(farm, s_belowFarmSign), "준비: 표지판 아래는 그대로 큰길이다 (서는 칸은 있다)");
                     break;
                 case "OutsideMap":
                     cell = new Vector2Int(-1, 9);

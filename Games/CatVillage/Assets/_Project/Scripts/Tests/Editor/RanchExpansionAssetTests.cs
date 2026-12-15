@@ -34,9 +34,9 @@ namespace CatGames.CatVillage.Editor.Tests
         private const int FirstLevel = 1;
         private const int SecondLevel = 2;
 
-        // 축사를 넓히는 값 (설계 §2.2).
+        // 축사를 넓히는 값 (설계 §2.2, 2 단계는 §9 175 에서 9,000 → 7,000).
         private const int FirstLevelPrice = 3000;
-        private const int SecondLevelPrice = 9000;
+        private const int SecondLevelPrice = 7000;
 
         // 단계마다 있는 동물의 수.
         private const int BaseAnimalCount = 3;

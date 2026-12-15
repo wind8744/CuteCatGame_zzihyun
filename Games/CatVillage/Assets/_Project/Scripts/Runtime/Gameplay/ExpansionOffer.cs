@@ -65,13 +65,25 @@ namespace CatGames.CatVillage.Gameplay
         public static Awaitable<bool> ShowAsync(
             ModalPanel panel, string title, string opens, int price, int coins, CancellationToken cancellationToken)
         {
+            return ShowAsync(panel, title, opens, price, coins, string.Empty, cancellationToken);
+        }
+
+        /// <summary>
+        /// 위와 같고, blocked 가 비어 있지 않으면 재화가 넉넉해도 살 수 없는 까닭이다 (이미 그 언어의 글자. 예: 덤이 가방에 들어가지 않는다):
+        /// "넓히기"를 끄고 값 아래의 줄에 그 까닭을 적는다. 재화도 모자라면 모자란 수가 먼저다 (그 줄은 하나다).
+        /// </summary>
+        public static Awaitable<bool> ShowAsync(
+            ModalPanel panel, string title, string opens, int price, int coins, string blocked, CancellationToken cancellationToken)
+        {
             if (panel == null)
             {
                 throw new ArgumentNullException(nameof(panel));
             }
 
-            panel.SetCost(FormatPrice(price), FormatShortfall(GameText.CurrentTable(), price, coins));
-            panel.SetPrimaryInteractable(CanAfford(price, coins));
+            bool isBlocked = !string.IsNullOrEmpty(blocked);
+            string shortfall = FormatShortfall(GameText.CurrentTable(), price, coins);
+            panel.SetCost(FormatPrice(price), shortfall.Length > 0 || !isBlocked ? shortfall : blocked);
+            panel.SetPrimaryInteractable(CanAfford(price, coins) && !isBlocked);
             return panel.ShowAsync(title, opens, cancellationToken);
         }
     }

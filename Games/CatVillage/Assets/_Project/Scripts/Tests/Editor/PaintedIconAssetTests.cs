@@ -22,7 +22,7 @@ namespace CatGames.CatVillage.Editor.Tests
         private const int PlaceholderPixelsPerUnit = 16;
 
         // 새 아이콘을 쓰는 아이템 (씨앗 넷, 무, 당근, 캣닢, 낚싯대). 동전과 톱니는 아이템이 아니다.
-        // M11 S7: 괭이와 물뿌리개는 아이템이 없어져 열에서 여덟이 됐다. 그 두 그림은 목록과 아틀라스에 남아 있다.
+        // M11 S7: 괭이와 물뿌리개는 아이템이 없어져 열에서 여덟이 됐다. 그 두 그림도 지웠다 (R2, §9 178).
         private const int PaintedItemCount = 8;
 
         [Test]

@@ -73,6 +73,15 @@ namespace CatGames.CatVillage.Tests
         /// </summary>
         public const int RanchSectionVersion = 2;
 
+        /// <summary>
+        /// 밭과 축사를 1 단계, 2 단계로 넓히는 값. SO_ExpansionSettings_Main 의 값과 같다 (§9 174, 175).
+        /// 넓히기 시험들은 값을 따로 적지 않고 이 넷을 쓴다. 에셋과 같은지는 FarmExpansionBuyTests 와 RanchExpansionTests 가 NextExpansionPrice 로 본다.
+        /// </summary>
+        public const int FarmFirstPrice = 2000;
+        public const int FarmSecondPrice = 5000;
+        public const int RanchFirstPrice = 3000;
+        public const int RanchSecondPrice = 7000;
+
         /// <summary>자리를 비운 하루로 세는 실제 시간(초). SO_DaySettings_Main 의 값과 같다.</summary>
         public const int AwayDaySeconds = 1800;
 
@@ -217,7 +226,7 @@ namespace CatGames.CatVillage.Tests
         public const int WorkMinLevelPoints = 200;
 
         /// <summary>받는 상자의 상한.</summary>
-        public const int CrateCapacity = 60;
+        public const int CrateCapacity = 80;
 
         /// <summary>집 꾸미기의 세이브 섹션 id.</summary>
         public const string DecorSectionId = "decor";
@@ -535,11 +544,11 @@ namespace CatGames.CatVillage.Tests
         /// 나머지는 버전 1 로 쓴다.
         /// 게임이 이미 저장한 폴더에 다시 심을 수 있어야 한다 (더 낮은 버전으로 등록하면 SaveSystem 이 더 새 섹션이라며 오류를 낸다).
         /// 버전 1 의 시계를 심으려면 WriteLegacySave 나 WriteRawSave 를, 버전 1 의 밭을 심으려면 WriteSaveWithLegacyFarm 을,
-        /// 괭이와 물뿌리개가 든 옛 가방(버전 2)을 심으려면 WriteSaveWithToolBag 을 쓴다.
+        /// 괭이와 물뿌리개가 든 옛 가방(버전 2)을 심으려면 WriteSaveWithToolBag 을, 그 넷을 전부 M10d 의 버전으로 심으려면 WriteSaveBeforeExpansion 을 쓴다.
         /// </summary>
         public static void WriteSave(string directory, long unixSeconds, params string[] sections)
         {
-            WriteSections(directory, unixSeconds, false, false, sections);
+            WriteSections(directory, unixSeconds, CurrentVersionOf, sections);
         }
 
         /// <summary>
@@ -549,7 +558,8 @@ namespace CatGames.CatVillage.Tests
         /// </summary>
         public static void WriteSaveWithToolBag(string directory, long unixSeconds, params string[] sections)
         {
-            WriteSections(directory, unixSeconds, false, true, sections);
+            WriteSections(
+                directory, unixSeconds, id => id == InventorySectionId ? ToolBagSectionVersion : CurrentVersionOf(id), sections);
         }
 
         /// <summary>
@@ -558,23 +568,26 @@ namespace CatGames.CatVillage.Tests
         /// </summary>
         public static void WriteSaveWithLegacyFarm(string directory, long unixSeconds, params string[] sections)
         {
-            WriteSections(directory, unixSeconds, true, false, sections);
+            WriteSections(directory, unixSeconds, id => id == FarmSectionId ? FirstSectionVersion : CurrentVersionOf(id), sections);
         }
 
-        private static void WriteSections(string directory, long unixSeconds, bool hasLegacyFarm, bool hasToolBag, string[] sections)
+        /// <summary>
+        /// 모든 섹션을 M11 앞의 빌드 (M6b 부터 M10d 까지) 가 쓰던 버전으로 쓴다: "inventory" 는 2 (ToolBagSectionVersion), "clock"·"farm"·"ranch" 를 포함한 나머지는 1.
+        /// 넓히기가 없던 때의 저장을 통째로 흉내 낼 때 쓴다 (옛 골든의 밭과 가방). 게임이 아직 저장하지 않은 폴더에만 쓴다.
+        /// </summary>
+        public static void WriteSaveBeforeExpansion(string directory, long unixSeconds, params string[] sections)
+        {
+            WriteSections(
+                directory, unixSeconds, id => id == InventorySectionId ? ToolBagSectionVersion : FirstSectionVersion, sections);
+        }
+
+        private static void WriteSections(string directory, long unixSeconds, Func<string, int> versionOf, string[] sections)
         {
             Assert.AreEqual(0, sections.Length % 2, "sections 는 id 와 JSON 의 쌍이어야 한다");
             var saves = new SaveSystem(directory, () => unixSeconds);
             for (int i = 0; i < sections.Length; i += 2)
             {
-                bool isLegacy = hasLegacyFarm && sections[i] == FarmSectionId;
-                int version = isLegacy ? FirstSectionVersion : CurrentVersionOf(sections[i]);
-                if (hasToolBag && sections[i] == InventorySectionId)
-                {
-                    version = ToolBagSectionVersion;
-                }
-
-                saves.Register(new TestSaveable(sections[i], version, sections[i + 1]));
+                saves.Register(new TestSaveable(sections[i], versionOf(sections[i]), sections[i + 1]));
             }
 
             Assert.IsTrue(saves.Save(), "세이브 파일을 심지 못했다");

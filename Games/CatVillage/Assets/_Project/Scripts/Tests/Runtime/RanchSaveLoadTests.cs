@@ -177,13 +177,14 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator Load_BrokenRanchSection_LogsAndStartsEmpty()
+        public IEnumerator Load_BrokenRanchRecord_WarnsAndLeavesThatAnimalEmpty()
         {
-            // 목장의 주인이 읽다가 던지고 SaveSystem 이 기록한다. 로그는 씬을 불러오는 중에 난다.
-            LogAssert.Expect(LogType.Exception, new Regex("InvalidDataException"));
+            // 음수 날짜가 든 기록 하나다. 목장의 주인이 그 동물만 빈 기록으로 두고 경고 한 줄을 남긴다 (M11 R2: 던지면 축사의 단계까지 잃는다).
+            // 오류는 없다 (나면 테스트 러너가 실패로 만든다). 로그는 씬을 불러오는 중에 난다.
+            LogAssert.Expect(LogType.Warning, new Regex("\\[Ranch\\] RestoreAdjusted"));
             yield return LoadRanch(true, _ranchSpawn, StartDay, null, BrokenRanchText);
 
-            // 목장 섹션만 기본 상태(빈 장부)가 된다. 의뢰는 정상이라 축사는 열려 있고 동물이 보인다.
+            // 그 동물의 기록만 빈다. 의뢰는 정상이라 축사는 열려 있고 동물이 보인다.
             Assert.IsTrue(Ranch.IsOpen, "목장 섹션이 깨졌다고 축사가 닫혔다");
             Assert.AreEqual(PlayModeTestHelpers.RanchRegionId, World.CurrentRegion.Id);
             for (int i = 0; i < AnimalCount; i++)

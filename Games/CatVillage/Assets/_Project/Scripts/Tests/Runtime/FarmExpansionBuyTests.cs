@@ -1,6 +1,8 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Globalization;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.TestTools;
 using CatGames.CatVillage.Core;
@@ -36,23 +38,37 @@ namespace CatGames.CatVillage.Tests
 
         // 화면 문구 (영어).
         private const string ExpandTitle = "Bigger Field";
-        private const string FirstOfferOpens = "Opens 12 more plots";
-        private const string SecondOfferOpens = "Opens 10 more plots";
-        private const string FirstOfferCost = "2000";
-        private const string SecondOfferCost = "6000";
+        private const string FirstOfferOpens = "Opens 12 more plots\nBonus: Catnip Seeds x12";
+        private const string SecondOfferOpens = "Opens 10 more plots\nBonus: Catnip Seeds x10";
+        private const string OpensFormat = "Opens {0} more plots\nBonus: {1} x{0}";
+        private const string BagBlockedText = "No bag room for the seeds";
         private const string FirstOfferShort = "500 short";
-        private const string SecondOfferShort = "5500 short";
         private const string FarmExpandedText = "Field expanded!";
 
-        // 밭을 넓히는 값 (사용자 결정 §9 174) 과 시험의 재화.
-        private const int FirstPrice = 2000;
-        private const int SecondPrice = 6000;
+        // 밭을 넓히는 값 (사용자 결정 §9 174, 175. 에셋과 같은 값은 시험 도우미 한 곳에 있다) 과 시험의 재화.
+        private const int FirstPrice = PlayModeTestHelpers.FarmFirstPrice;
+        private const int SecondPrice = PlayModeTestHelpers.FarmSecondPrice;
         private const int ShortCoins = 1500;
         private const int SpareCoins = 500;
+
+        // 값의 줄의 글자 (숫자만) 와, 1 단계를 사고 SpareCoins 가 남았을 때 2 단계에 모자란 수의 줄.
+        private static readonly string s_firstOfferCost = FirstPrice.ToString(CultureInfo.InvariantCulture);
+        private static readonly string s_secondOfferCost = SecondPrice.ToString(CultureInfo.InvariantCulture);
+        private static readonly string s_secondOfferShort = (SecondPrice - SpareCoins).ToString(CultureInfo.InvariantCulture) + " short";
 
         private const int BaseLevel = 0;
         private const int FirstLevel = 1;
         private const int MaxLevel = 2;
+
+        // 덤 (§9 176): 단계마다 열리는 칸 수만큼, 그 계절에 가게가 파는 가장 싼 씨앗. 새 게임의 가방에는 캣닙·당근 씨앗이 여섯씩 있다.
+        private const string InventorySectionId = "inventory";
+        private const string CatnipSeedsId = "CatnipSeeds";
+        private const string CarrotSeedsId = "CarrotSeeds";
+        private const string RadishSeedsId = "RadishSeeds";
+        private const int StarterSeedCount = 6;
+        private const int FirstOpenedCount = 12;
+        private const int SecondOpenedCount = 10;
+        private const int SeedMaxStack = 99;
         private const int NothingHarvested = 0;
 
         // 계절의 첫날들 (한 계절은 28 일).
@@ -66,6 +82,11 @@ namespace CatGames.CatVillage.Tests
 
         // 창이 뜬 동안 시계가 멈춰 있는지 볼 실제 시간 (초).
         private const float ClockWatchSeconds = 0.5f;
+
+        // 박자로 누르는 사이의 쉼 (실제 시간, 초). 누름 하나가 세 프레임이라 박자는 0.15초쯤이다 (밭일의 박자보다 빠르다).
+        private const float BeatRestSeconds = 0.1f;
+        private const string TapGuardName = "TapGuard";
+        private const string WindowName = "Window";
 
         // 카메라가 그대로라고 보는 거리 (월드 단위) 와, 치우침이 있다고 보는 가장 작은 높이 차.
         private const float CameraStillDistance = 0.001f;
@@ -87,6 +108,11 @@ namespace CatGames.CatVillage.Tests
 
         // 2 단계의 줄보다 3.5 칸 아래의 풀. 그 줄까지가 밭이어야 (처음의 밭만이면 멀다) 카메라가 밭 쪽으로 치우치는 거리다.
         private readonly Vector2Int _farBelowSecondRow = new Vector2Int(10, 5);
+
+        // 계절의 순서 (봄, 여름, 가을, 겨울) 로: 그 계절의 첫날, 덤으로 받는 씨앗 (봄·여름 캣닙 10, 가을 당근 20, 겨울 무 15), 그 이름.
+        private static readonly int[] s_seasonFirstDays = { SeededDay, FirstSummerDay, FirstAutumnDay, FirstWinterDay };
+        private static readonly string[] s_giftSeedIds = { CatnipSeedsId, CatnipSeedsId, CarrotSeedsId, RadishSeedsId };
+        private static readonly string[] s_giftSeedNames = { "Catnip Seeds", "Catnip Seeds", "Carrot Seeds", "Radish Seeds" };
 
         private ModalPanel _confirm;
         private ExpansionSign _sign;
@@ -300,7 +326,7 @@ namespace CatGames.CatVillage.Tests
             Assert.IsTrue(Cycle.IsBusy, "창이 떴는데 흐름이 잠기지 않았다");
             AssertInputLocked("넓히기 확인 창이 뜬 동안");
             Assert.AreEqual(ExpandTitle, _confirm.TitleText);
-            AssertOffer(FirstOfferOpens, FirstOfferCost, string.Empty);
+            AssertOffer(FirstOfferOpens, s_firstOfferCost, string.Empty);
             Assert.IsTrue(_confirm.IsPrimaryInteractable, "재화가 넉넉한데 넓히기가 꺼져 있다");
 
             int day = Cycle.Day;
@@ -353,7 +379,7 @@ namespace CatGames.CatVillage.Tests
 
             // 다음 창은 2 단계의 값이다.
             yield return OpenConfirm();
-            AssertOffer(SecondOfferOpens, SecondOfferCost, SecondOfferShort);
+            AssertOffer(SecondOfferOpens, s_secondOfferCost, s_secondOfferShort);
             Assert.IsFalse(_confirm.IsPrimaryInteractable);
             PlayModeTestHelpers.Click(_confirm, SecondaryButtonName);
             yield return PlayModeTestHelpers.WaitUntil(() => !Cycle.IsBusy, "나중에로 창이 닫힘");
@@ -365,7 +391,7 @@ namespace CatGames.CatVillage.Tests
             yield return LoadFarm(BaseLevel, ShortCoins);
 
             yield return OpenConfirm();
-            AssertOffer(FirstOfferOpens, FirstOfferCost, FirstOfferShort);
+            AssertOffer(FirstOfferOpens, s_firstOfferCost, FirstOfferShort);
             Assert.IsFalse(_confirm.IsPrimaryInteractable, "재화가 모자란데 넓히기가 켜져 있다");
 
             // 키보드의 기본 버튼(엔터)도 꺼진 버튼은 누르지 못한다.
@@ -404,12 +430,82 @@ namespace CatGames.CatVillage.Tests
             Economy.RestoreState(Economy.SaveVersion, PlayModeTestHelpers.EconomyJson(FirstPrice));
             Assert.AreEqual(FirstPrice, Economy.Coins, "전제: 재화가 찼다");
             yield return OpenConfirm();
-            AssertOffer(FirstOfferOpens, FirstOfferCost, string.Empty);
+            AssertOffer(FirstOfferOpens, s_firstOfferCost, string.Empty);
             Assert.IsTrue(_confirm.IsPrimaryInteractable, "재화가 찼는데 넓히기가 꺼진 채다");
             PlayModeTestHelpers.Click(_confirm, PrimaryButtonName);
             yield return PlayModeTestHelpers.WaitUntil(() => !Cycle.IsBusy, "넓히기로 창이 닫힘");
             Assert.AreEqual(0, Economy.Coins);
             Assert.AreEqual(FirstLevel, Farm.Level);
+        }
+
+        // ---- 박자 (M11 R2) ----
+
+        [UnityTest]
+        public IEnumerator Confirm_OpenedInWorkRhythm_TheNextBeatsDoNotBuy()
+        {
+            // 시계가 도는 채로 켠다 (막는 시간은 실제 시간이다). 줄 끝의 표지판 앞에서 스페이스를 밭일의 박자로 누른다.
+            yield return LoadFarmOnDay(BaseLevel, FirstPrice, SeededDay, false);
+            GameSettings settings = PlayModeTestHelpers.FindLoadedAsset<GameSettings>();
+            Assert.Greater(settings.SpendGuardSeconds, settings.WindowTapGuardSeconds, "재화를 쓰는 창이 다른 창보다 길게 막지 않는다");
+            WindowTapGuard guard = _confirm.GetComponent<WindowTapGuard>();
+            Assert.IsNotNull(guard, "넓히기 확인 창에 막이 없다");
+            Assert.AreEqual(settings.SpendGuardSeconds, guard.Seconds, "넓히기 확인 창의 막이 재화를 쓰는 창의 시간이 아니다");
+            HudKeys keys = Object.FindAnyObjectByType<HudKeys>();
+            Assert.IsNotNull(keys, "HUD 에 HudKeys 가 없다");
+            StandFacing(_belowSign, Vector2Int.up);
+            yield return null;
+            Assert.AreSame(_sign, Player.PickOffer().Target, "전제: 표지판을 보고 있다");
+
+            // 첫 박자: 표지판의 동작이 창을 띄운다.
+            yield return PressKey(Key.Space);
+            yield return PlayModeTestHelpers.WaitUntil(() => _confirm.IsOpen, "스페이스로 넓히기 확인 창이 열림");
+            float openedAt = Time.unscaledTime;
+
+            // 막 뜬 창의 "넓히기" 자리는 손가락에도 막이다 (그림이 한 번 그려진 뒤에 누름에 맞는다).
+            yield return null;
+            Canvas.ForceUpdateCanvases();
+            var expand = (RectTransform)_confirm.transform.Find(WindowName + "/" + PrimaryButtonName);
+            Assert.IsNotNull(expand, "넓히기 버튼이 없다");
+            if (Time.unscaledTime - openedAt < settings.SpendGuardSeconds)
+            {
+                Assert.IsTrue(guard.IsGuarding, "막 뜬 넓히기 확인 창이 누름을 막지 않는다");
+                Assert.AreEqual(TapGuardName, TopHitName(expand), "막 뜬 창의 넓히기가 곧바로 눌린다");
+            }
+
+            // 다음 박자들: 막는 시간 안에 끝난 누름은 아무것도 누르지 않는다. 다른 창의 막 (WindowTapGuardSeconds) 이 걷혔을 때에도 그렇다.
+            int guardedBeats = 0;
+            bool isPastShortGuard = false;
+            while (true)
+            {
+                yield return PressKey(Key.Space);
+                float elapsed = Time.unscaledTime - openedAt;
+                if (elapsed >= settings.SpendGuardSeconds)
+                {
+                    break;
+                }
+
+                guardedBeats++;
+                isPastShortGuard |= elapsed > settings.WindowTapGuardSeconds;
+                Assert.IsTrue(_confirm.IsOpen, "막는 시간 안의 누름이 창을 닫았다 (" + elapsed + "초)");
+                AssertNothingBought(FirstPrice, BaseLevel);
+                yield return PlayModeTestHelpers.WaitForRealSeconds(BeatRestSeconds);
+            }
+
+            Assert.Greater(guardedBeats, 0, "막는 시간 안에 한 번도 누르지 못했다");
+            Assert.IsTrue(isPastShortGuard, "다른 창의 막이 걷힌 뒤의 박자를 보지 못했다");
+
+            // 막이 걷힌 뒤의 새 누름은 산다 (키보드로도, 손가락으로도 살 수 있다).
+            if (_confirm.IsOpen)
+            {
+                yield return PlayModeTestHelpers.WaitUntil(() => keys.IsWindowArmed, "떠 있는 창이 키를 받음");
+                Assert.IsFalse(guard.IsGuarding, "키를 받는데 막이 남아 있다");
+                Assert.AreEqual(PrimaryButtonName, TopHitName(expand), "막이 걷힌 뒤 넓히기의 가운데가 넓히기에 맞지 않는다");
+                yield return PressKey(Key.Space);
+            }
+
+            yield return PlayModeTestHelpers.WaitUntil(() => !Cycle.IsBusy, "스페이스로 삼");
+            Assert.AreEqual(FirstLevel, Farm.Level, "막이 걷힌 뒤의 스페이스가 사지 못했다");
+            Assert.AreEqual(0, Economy.Coins);
         }
 
         // ---- 사는 그 호출 ----
@@ -437,6 +533,141 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(SpareCoins, Economy.Coins, "다시 켜니 재화가 돌아왔다");
             Assert.AreEqual(FirstLevel, Farm.Level, "다시 켜니 밭이 줄었다");
             AssertCovers(FirstLevel, Season.Spring);
+        }
+
+        // ---- 덤 (§9 176) ----
+
+        [UnityTest]
+        public IEnumerator BuyExpansion_Gift_IsInTheBagAndInTheSameFileAsTheCoinsAndLevel()
+        {
+            yield return LoadFarm(BaseLevel, FirstPrice + SpareCoins);
+            Assert.AreEqual(StarterSeedCount, Bag.CountOf(CatnipSeedsId), "전제: 캣닙 씨앗 여섯으로 시작한다");
+            Assert.IsTrue(Farm.TryGetExpansionGift(out ItemDefinition seed, out int count), "봄에 덤이 없다");
+            Assert.AreEqual(CatnipSeedsId, seed.Id);
+            Assert.AreEqual(FirstOpenedCount, count);
+
+            // 프레임을 넘기지 않고 본다: 호출이 돌아온 때에 덤이 가방에도, 그 호출이 쓴 파일에도 있다.
+            Assert.IsTrue(Farm.BuyExpansion());
+
+            int expected = StarterSeedCount + FirstOpenedCount;
+            Assert.AreEqual(expected, Bag.CountOf(CatnipSeedsId), "열린 칸 수만큼의 씨앗이 가방에 없다");
+            Assert.AreEqual(StarterSeedCount, Bag.CountOf(CarrotSeedsId), "덤이 아닌 씨앗이 바뀌었다");
+            StringAssert.Contains(
+                PlayModeTestHelpers.SlotJson(CatnipSeedsId, expected), PlayModeTestHelpers.ReadSection(SaveDirectory, InventorySectionId),
+                "산 그 호출이 쓴 파일에 덤이 없다");
+            StringAssert.Contains("\"_level\":1", PlayModeTestHelpers.ReadSection(SaveDirectory, FarmSectionId));
+            StringAssert.Contains("\"_coins\":500", PlayModeTestHelpers.ReadSection(SaveDirectory, EconomySectionId));
+
+            // 알림은 넓어졌다는 것이다 (덤이 든 뒤에 뜬다).
+            Assert.AreEqual(FarmExpandedText, Notice.Text);
+
+            // 산 직후에 꺼졌다 켜진 것과 같다: 덤이 재화, 단계와 함께 남는다.
+            yield return Relaunch(SceneNames.Game);
+            BindExpansion();
+            Assert.AreEqual(expected, Bag.CountOf(CatnipSeedsId), "다시 켜니 덤이 사라졌다");
+            Assert.AreEqual(FirstLevel, Farm.Level);
+            Assert.AreEqual(SpareCoins, Economy.Coins);
+        }
+
+        [UnityTest]
+        public IEnumerator BuyExpansion_Gift_IsTheCheapestSeedTheShopSellsThatSeason([Values(0, 1, 2, 3)] int season)
+        {
+            yield return LoadFarmOnDay(BaseLevel, FirstPrice + SecondPrice, s_seasonFirstDays[season], true);
+            string seedId = s_giftSeedIds[season];
+            int before = Bag.CountOf(seedId);
+            int otherSeeds = Bag.CountOf(CatnipSeedsId) + Bag.CountOf(CarrotSeedsId) + Bag.CountOf(RadishSeedsId) - before;
+
+            // 확인 창이 사기 전에 무엇을 얼마나 받는지 말한다.
+            yield return OpenConfirm();
+            Assert.AreEqual(string.Format(CultureInfo.InvariantCulture, OpensFormat, FirstOpenedCount, s_giftSeedNames[season]), _confirm.BodyText);
+            Assert.IsTrue(_confirm.IsPrimaryInteractable, "가방에 자리가 있는데 넓히기가 꺼져 있다");
+            PlayModeTestHelpers.Click(_confirm, PrimaryButtonName);
+            yield return PlayModeTestHelpers.WaitUntil(() => !Cycle.IsBusy, "넓히기로 창이 닫힘");
+            Assert.AreEqual(before + FirstOpenedCount, Bag.CountOf(seedId), "1 단계의 덤");
+
+            // 2 단계는 열 칸이다.
+            yield return OpenConfirm();
+            Assert.AreEqual(string.Format(CultureInfo.InvariantCulture, OpensFormat, SecondOpenedCount, s_giftSeedNames[season]), _confirm.BodyText);
+            PlayModeTestHelpers.Click(_confirm, PrimaryButtonName);
+            yield return PlayModeTestHelpers.WaitUntil(() => !Cycle.IsBusy, "넓히기로 창이 닫힘");
+            Assert.AreEqual(before + FirstOpenedCount + SecondOpenedCount, Bag.CountOf(seedId), "2 단계의 덤");
+
+            // 그 계절의 씨앗만 늘었다. 끝 단계에는 덤이 없다.
+            Assert.AreEqual(
+                otherSeeds,
+                Bag.CountOf(CatnipSeedsId) + Bag.CountOf(CarrotSeedsId) + Bag.CountOf(RadishSeedsId) - Bag.CountOf(seedId),
+                "덤이 아닌 씨앗이 바뀌었다");
+            Assert.AreEqual(MaxLevel, Farm.Level);
+            Assert.IsFalse(Farm.TryGetExpansionGift(out _, out _), "끝 단계에 덤이 있다");
+        }
+
+        [UnityTest]
+        public IEnumerator BuyExpansion_GiftDoesNotFit_BuysNothingAndTheWindowSaysWhy()
+        {
+            // 빈 칸이 없고 캣닙 씨앗 묶음의 자리가 11 이다: 12 개가 다 들어가지 않는다.
+            int held = SeedMaxStack - FirstOpenedCount + 1;
+            yield return LoadFarmWithBag(
+                FirstPrice, PlayModeTestHelpers.FullBagJson(Inventory.NoSelection, PlayModeTestHelpers.SlotJson(CatnipSeedsId, held)));
+            string bagBefore = PlayModeTestHelpers.ReadSection(SaveDirectory, InventorySectionId);
+
+            // 사는 호출: 재화도 단계도 가방도 파일도 그대로고, 가방이 찼다고 알린다.
+            Assert.IsFalse(Farm.BuyExpansion(), "덤이 들어갈 자리가 없는데 샀다");
+            AssertNothingBought(FirstPrice, BaseLevel);
+            Assert.AreEqual(held, Bag.CountOf(CatnipSeedsId), "사지 않았는데 씨앗이 늘었다");
+            Assert.IsTrue(Notice.IsVisible, "가방이 찼다는 알림이 없다");
+            Assert.AreEqual(BagFullNoticeText, Notice.Text);
+            Assert.AreEqual(bagBefore, PlayModeTestHelpers.ReadSection(SaveDirectory, InventorySectionId), "사지 않았는데 가방을 다시 썼다");
+            StringAssert.Contains("\"_level\":0", PlayModeTestHelpers.ReadSection(SaveDirectory, FarmSectionId));
+            StringAssert.Contains("\"_coins\":2000", PlayModeTestHelpers.ReadSection(SaveDirectory, EconomySectionId));
+
+            // 창: 덤의 줄은 그대로고, 값 아래에 까닭이 있고, 넓히기가 꺼져 있다. 버튼의 일이 어떻게든 불려도 사지 않는다.
+            yield return OpenConfirm();
+            AssertOffer(FirstOfferOpens, s_firstOfferCost, BagBlockedText);
+            Assert.IsFalse(_confirm.IsPrimaryInteractable, "덤이 들어갈 자리가 없는데 넓히기가 켜져 있다");
+            PlayModeTestHelpers.Click(_confirm, PrimaryButtonName);
+            yield return PlayModeTestHelpers.WaitUntil(() => !Cycle.IsBusy, "창이 닫힘");
+            AssertNothingBought(FirstPrice, BaseLevel);
+            Assert.AreEqual(held, Bag.CountOf(CatnipSeedsId));
+
+            // 재화도 모자라면 값 아래의 줄은 모자란 수다 (그 줄은 하나고, 재화가 먼저다).
+            Economy.RestoreState(Economy.SaveVersion, PlayModeTestHelpers.EconomyJson(ShortCoins));
+            yield return OpenConfirm();
+            AssertOffer(FirstOfferOpens, s_firstOfferCost, FirstOfferShort);
+            Assert.IsFalse(_confirm.IsPrimaryInteractable);
+            PlayModeTestHelpers.Click(_confirm, SecondaryButtonName);
+            yield return PlayModeTestHelpers.WaitUntil(() => !Cycle.IsBusy, "나중에로 창이 닫힘");
+        }
+
+        [UnityTest]
+        public IEnumerator BuyExpansion_GiftFitsExactlyInAFullBag_Buys()
+        {
+            // 빈 칸이 없어도 같은 씨앗의 묶음에 꼭 12 의 자리가 있으면 산다.
+            yield return LoadFarmWithBag(
+                FirstPrice,
+                PlayModeTestHelpers.FullBagJson(
+                    Inventory.NoSelection, PlayModeTestHelpers.SlotJson(CatnipSeedsId, SeedMaxStack - FirstOpenedCount)));
+
+            yield return OpenConfirm();
+            AssertOffer(FirstOfferOpens, s_firstOfferCost, string.Empty);
+            Assert.IsTrue(_confirm.IsPrimaryInteractable, "덤이 꼭 들어가는데 넓히기가 꺼져 있다");
+            PlayModeTestHelpers.Click(_confirm, PrimaryButtonName);
+            yield return PlayModeTestHelpers.WaitUntil(() => !Cycle.IsBusy, "넓히기로 창이 닫힘");
+
+            Assert.AreEqual(FirstLevel, Farm.Level);
+            Assert.AreEqual(0, Economy.Coins);
+            Assert.AreEqual(SeedMaxStack, Bag.CountOf(CatnipSeedsId));
+        }
+
+        [UnityTest]
+        public IEnumerator Expand_WithoutPaying_GivesNoGift()
+        {
+            // Expand 는 값을 치르지 않는 길이다 (시험과 개발용). 덤은 사는 것의 일부라 주지 않는다.
+            yield return LoadFarm(BaseLevel, FirstPrice);
+
+            Assert.IsTrue(Farm.Expand());
+
+            Assert.AreEqual(StarterSeedCount, Bag.CountOf(CatnipSeedsId));
+            Assert.AreEqual(FirstPrice, Economy.Coins);
         }
 
         [UnityTest]
@@ -564,6 +795,15 @@ namespace CatGames.CatVillage.Tests
             BindExpansion();
         }
 
+        // 0 단계의 밭과 그 가방으로 표지판 아래에서 [정지] 로 켠다 (첫날, 봄).
+        private IEnumerator LoadFarmWithBag(int coins, string inventoryJson)
+        {
+            yield return LoadGameOnDay(
+                true, SeededDay, SeededMinute, FarmRegionId, _belowSign,
+                PlayModeTestHelpers.FarmLevelJson(BaseLevel, NothingHarvested), inventoryJson, PlayModeTestHelpers.EconomyJson(coins));
+            BindExpansion();
+        }
+
         // 씬을 불러올 때마다 다시 찾는다. 표지판은 꺼져 있을 수 있어 꺼진 것까지 찾는다.
         private void BindExpansion()
         {
@@ -580,6 +820,16 @@ namespace CatGames.CatVillage.Tests
             Assert.AreSame(_sign, Player.PickOffer().Target, "전제: 표지판을 보고 있다");
             Assert.IsTrue(Act(), "표지판의 동작이 거절됐다");
             yield return PlayModeTestHelpers.WaitUntil(() => _confirm.IsOpen, "넓히기 확인 창이 열림");
+        }
+
+        // 그 그림의 가운데 화면 좌표에서 탭을 받는 맨 위의 UI 의 이름. 없으면 빈 글자.
+        private static string TopHitName(RectTransform rect)
+        {
+            Vector2 screenPoint = RectTransformUtility.WorldToScreenPoint(null, rect.TransformPoint(rect.rect.center));
+            var pointer = new PointerEventData(EventSystem.current) { position = screenPoint };
+            var hits = new List<RaycastResult>();
+            EventSystem.current.RaycastAll(pointer, hits);
+            return hits.Count > 0 ? hits[0].gameObject.name : string.Empty;
         }
 
         // 가상 키보드에서 그 키를 눌렀다 뗀다.

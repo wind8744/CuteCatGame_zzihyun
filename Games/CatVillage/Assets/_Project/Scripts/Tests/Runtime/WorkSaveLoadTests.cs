@@ -32,7 +32,7 @@ namespace CatGames.CatVillage.Tests
         // 받는 상자에 심는 수와 그때 창에 적히는 글자.
         private const int CrateEggCount = 2;
         private const int CrateMinnowCount = 4;
-        private const string SixInCrateText = "Box 6/60";
+        private const string SixInCrateText = "Box 6/80";
 
         private const int FirstDay = 1;
         private const int SecondDay = 2;

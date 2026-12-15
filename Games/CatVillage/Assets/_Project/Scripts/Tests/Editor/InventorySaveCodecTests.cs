@@ -63,7 +63,7 @@ namespace CatGames.CatVillage.Editor.Tests
             + "{\"_itemId\":\"FishingRod\",\"_count\":1}"
             + "],\"_selectedIndex\":-1}";
 
-        // 버전 2 의 골든을 읽은 가방을 다시 쓴 글자 (버전 3): 괭이와 물뿌리개의 두 칸만 비고 나머지 칸의 자리와 수, 고른 칸이 그대로다.
+        // 버전 2 의 골든을 읽은 가방을 다시 쓴 글자 (버전 3): 괭이와 물뿌리개의 두 칸만 비고 나머지 칸의 자리와 수가 그대로다 (골든은 고른 칸이 없다).
         private const string GoldenV2AsV3 =
             "{\"_slots\":["
             + "{\"_itemId\":\"\",\"_count\":0},"
@@ -145,7 +145,8 @@ namespace CatGames.CatVillage.Editor.Tests
             int adjusted = InventorySaveCodec.Restore(
                 JsonUtility.FromJson<InventorySaveData>(InventoryGoldenV1), bag, MaxStackRule(catalogKnowsFarmTools), VersionOne);
 
-            // 괭이와 물뿌리개의 칸만 빈다. 고친 것으로 세지 않고, 다른 칸을 당기지 않고, 고른 칸(물뿌리개가 있던 칸 1)도 그대로다.
+            // 괭이와 물뿌리개의 칸만 빈다. 고친 것으로 세지 않고, 다른 칸을 당기지 않는다.
+            // 고른 칸은 물뿌리개가 있던 칸 1 이었다. 그 칸이 비워졌으므로 고른 것이 없는 상태로 읽는다 (M11 R2).
             Assert.AreEqual(0, adjusted);
             AssertSlot(bag, 0, string.Empty, 0);
             AssertSlot(bag, 1, string.Empty, 0);
@@ -154,7 +155,7 @@ namespace CatGames.CatVillage.Editor.Tests
             AssertSlot(bag, 4, PumpkinSeedsId, 6);
             AssertSlot(bag, 5, CatnipId, 2);
             AssertEmptyFrom(bag, 6);
-            Assert.AreEqual(GoldenSelectedIndex, bag.SelectedIndex);
+            Assert.AreEqual(Inventory.NoSelection, bag.SelectedIndex);
         }
 
         [Test]
@@ -175,7 +176,7 @@ namespace CatGames.CatVillage.Editor.Tests
             AssertSlot(bag, 4, PumpkinSeedsId, 6);
             AssertSlot(bag, 5, CatnipId, 2);
             AssertEmptyFrom(bag, 6);
-            Assert.AreEqual(GoldenSelectedIndex, bag.SelectedIndex);
+            Assert.AreEqual(Inventory.NoSelection, bag.SelectedIndex, "고른 칸이 비워진 도구의 칸이면 고른 것이 없다");
         }
 
         [Test]
@@ -282,8 +283,42 @@ namespace CatGames.CatVillage.Editor.Tests
             AssertSlot(bag, 9, string.Empty, 0);
             AssertSlot(bag, 10, PumpkinId, 7);
             AssertSlot(bag, RodSlot, RodId, 1);
-            Assert.AreEqual(5, bag.SelectedIndex, "고른 칸의 번호는 그 칸이 비어도 그대로다");
+            Assert.AreEqual(Inventory.NoSelection, bag.SelectedIndex, "고른 칸이 비워진 도구의 칸이면 고른 것이 없다");
             Assert.AreEqual(0, bag.CountOf(HoeId) + bag.CountOf(WateringCanId), "없앤 도구가 가방에 남았다");
+        }
+
+        [TestCase(VersionOne, 2)]
+        [TestCase(VersionTwo, 2)]
+        [TestCase(VersionOne, 3)]
+        [TestCase(VersionTwo, 3)]
+        [TestCase(VersionTwo, Inventory.NoSelection)]
+        public void Restore_OldVersionSelectionOnAnotherSlot_KeepsThatIndex(int version, int selectedIndex)
+        {
+            // 도구가 아닌 칸 (씨앗의 칸 2, 빈 칸 3) 을 골랐거나 고른 것이 없었다. 옮김은 고른 칸을 건드리지 않는다.
+            InventorySlotSaveData[] slots = CreateEmptySlots(TwelveSlotCount);
+            slots[0] = CreateSlot(HoeId, 1);
+            slots[1] = CreateSlot(WateringCanId, 1);
+            slots[2] = CreateSlot(CatnipSeedsId, 5);
+            var bag = new Inventory(TwelveSlotCount);
+
+            int adjusted = InventorySaveCodec.Restore(CreateData(selectedIndex, slots), bag, GetMaxStack, version);
+
+            Assert.AreEqual(0, adjusted);
+            Assert.AreEqual(selectedIndex, bag.SelectedIndex);
+        }
+
+        [Test]
+        public void Restore_CurrentVersionEmptySlotSelected_KeepsItAsWritten()
+        {
+            // 버전 3 은 적힌 그대로 읽는다. 빈 칸을 고른 것 (칸을 고른 뒤 다 쓴 경우) 은 이 빌드가 스스로 쓰는 모양이다.
+            InventorySlotSaveData[] slots = CreateEmptySlots(TwelveSlotCount);
+            slots[2] = CreateSlot(CatnipSeedsId, 5);
+            var bag = new Inventory(TwelveSlotCount);
+
+            int adjusted = InventorySaveCodec.Restore(CreateData(0, slots), bag, GetMaxStack, CurrentVersion);
+
+            Assert.AreEqual(0, adjusted);
+            Assert.AreEqual(0, bag.SelectedIndex);
         }
 
         [Test]

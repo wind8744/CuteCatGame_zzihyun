@@ -46,7 +46,8 @@ namespace CatGames.CatVillage.Gameplay
         /// target 은 방금 만든 빈 가방이다. 검증을 통과한 값만 넣고, 고치거나 버린 곳의 수를 돌려준다.
         /// maxStackOf 는 아이템 id → 최대 묶음이고, 0 이하면 모르는 아이템이다. 던졌다면 target 을 건드리지 않은 것이다.
         /// version 은 그 섹션이 적힌 버전이다. LastVersionWithFarmTools 까지의 저장은 괭이와 물뿌리개의 칸만 비워 읽는다:
-        /// 다른 칸을 당기지 않고, 고른 칸의 번호도 그대로 두고, 고친 곳으로 세지 않는다 (옮김이지 손상이 아니다).
+        /// 다른 칸을 당기지 않고, 고친 곳으로 세지 않는다 (옮김이지 손상이 아니다). 고른 칸이 그렇게 비워진 칸이면 고른 것이 없는 상태로 읽는다
+        /// (새 게임과 같다. 빈 칸을 고른 채로 두면 다음에 그 칸에 들어온 아이템이 고르지 않았는데 든 것이 된다). 다른 칸을 골랐으면 그 번호 그대로다.
         /// </summary>
         public static int Restore(InventorySaveData data, Inventory target, Func<string, int> maxStackOf, int version)
         {
@@ -64,6 +65,7 @@ namespace CatGames.CatVillage.Gameplay
 
             List<InventorySlotSaveData> slots = data.Slots;
             bool hadFarmTools = version <= LastVersionWithFarmTools;
+            bool isSelectionRetired = false;
             int adjusted = 0;
             for (int i = 0; i < slots.Count; i++)
             {
@@ -76,6 +78,7 @@ namespace CatGames.CatVillage.Gameplay
                 // 없앤 도구의 칸은 빈 칸으로 읽는다. 카탈로그가 모르는 아이템이 되기 전에 여기서 거른다 (경고 없이, 고친 곳으로 세지 않고).
                 if (hadFarmTools && IsRetiredFarmTool(saved.ItemId))
                 {
+                    isSelectionRetired |= i == data.SelectedIndex;
                     continue;
                 }
 
@@ -105,7 +108,12 @@ namespace CatGames.CatVillage.Gameplay
             }
 
             int selectedIndex = data.SelectedIndex;
-            if (selectedIndex >= target.SlotCount)
+            if (isSelectionRetired)
+            {
+                // 들고 있던 도구가 사라졌다. 빈 칸을 고른 채로 두지 않고 빈손으로 읽는다 (옮김이라 고친 곳으로 세지 않는다).
+                selectedIndex = Inventory.NoSelection;
+            }
+            else if (selectedIndex >= target.SlotCount)
             {
                 selectedIndex = Inventory.NoSelection;
                 adjusted++;

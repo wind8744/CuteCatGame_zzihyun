@@ -12,6 +12,7 @@ namespace CatGames.CatVillage.Data
         [SerializeField, Min(0.01f)] private float _secondsPerGameMinute = 0.5f;
         [SerializeField, Min(1)] private int _clockStepMinutes = 10;
         [SerializeField, Min(0f)] private float _sleepFadeSeconds = 0.6f;
+        // 이 수를 바꾸면 "clock" 버전 2 의 _awayAnchorUnix 에 접혀 있던 기다리던 날이 달리 세어진다. 바꿀 때는 clock 을 버전 3 으로 올린다 (ADR 0002).
         [SerializeField, Min(1)] private int _awayDaySeconds = 1800;
         [SerializeField, Min(0)] private int _maxAwayDays = 3;
 

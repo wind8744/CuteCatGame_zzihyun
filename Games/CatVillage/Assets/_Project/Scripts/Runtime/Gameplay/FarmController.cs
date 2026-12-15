@@ -20,7 +20,9 @@ namespace CatGames.CatVillage.Gameplay
     /// 비 오는 날에 새로 간 밭은 젖는다. 맡긴 일꾼이 아침에 물을 준다 (비와 같은 규칙).
     /// 밭의 단계 (0 부터, 넓히면 오른다) 도 이 섹션에 있다. 지금 단계까지 열린 칸만 흙이고, 아직 열리지 않은 칸은 걷는 풀밭이라 밭일이 제안되지 않는다.
     /// 기록은 열린 흙에만 생기므로 마른 칸의 수, 비, 일꾼의 물은 따로 단계를 보지 않아도 열린 칸만 센다.
-    /// 넓히기는 그 자리의 표지판에서 산다: 값을 치르면 그 호출 안에서 재화, 단계, 그림, 알림, 저장이 함께 끝난다.
+    /// 넓히기는 그 자리의 표지판에서 산다: 값을 치르면 그 호출 안에서 재화, 단계, 덤, 그림, 알림, 저장이 함께 끝난다.
+    /// 덤 (§9 176): 열린 칸 수만큼, 그 계절에 가게가 파는 가장 싼 씨앗을 가방에 넣어 준다 (갓 모은 재화를 다 쓰고도 새 칸을 바로 심게).
+    /// 덤이 가방에 전부 들어가지 않으면 사지 않는다 (수확·가게와 같은 "전부 아니면 하나도". 확인 창이 미리 알리고 첫 버튼을 끈다).
     /// 잠긴 칸의 잡초 덮개와 표지판의 모습은 FarmExpansionScenery 가 이 주인의 단계를 읽어 입힌다 (단계가 오르면 ExpansionLevelRaised 로 알린다).
     /// </summary>
     public sealed class FarmController : MonoBehaviour, ISaveable
@@ -62,6 +64,9 @@ namespace CatGames.CatVillage.Gameplay
 
         /// <summary>밭의 끝 단계 (넓히기 수치의 밭 줄의 길이).</summary>
         public int MaxLevel => _field.MaxLevel;
+
+        /// <summary>다음 단계로 넓히는 값. 이미 끝 단계면 0.</summary>
+        public int NextExpansionPrice => _field.Level < _field.MaxLevel ? _expansion.GetFarmPrice(_field.Level + 1) : 0;
 
         /// <summary>오늘 수확한 아이템 수. 하루가 끝나면 0 이 된다.</summary>
         public int HarvestedToday => _field.HarvestedToday;
@@ -225,7 +230,7 @@ namespace CatGames.CatVillage.Gameplay
         /// <summary>
         /// 밭을 한 단계 넓힌다. 그 단계에 열리는 칸이 그 자리에서 흙이 된다 (갈아야 기록이 생긴다).
         /// ExpansionLevelRaised 를 낸다 (그 안에서 덮개가 걷히고 알림이 뜬다). 카메라는 그대로다 (초점이 처음부터 끝 단계의 밭이다). 이미 끝 단계면 아무것도 바꾸지 않고 false.
-        /// 값을 치르지 않고 저장하지 않는다 (단계는 다음 저장에 실린다). 값을 치르는 길은 BuyExpansion 이다.
+        /// 값을 치르지 않고, 덤을 주지 않고, 저장하지 않는다 (단계는 다음 저장에 실린다). 값을 치르는 길은 BuyExpansion 이다.
         /// </summary>
         public bool Expand()
         {
@@ -238,12 +243,28 @@ namespace CatGames.CatVillage.Gameplay
             return true;
         }
 
-        /// <summary>다음 단계로 넓히는 값. 이미 끝 단계면 0.</summary>
-        public int NextExpansionPrice => _field.Level < _field.MaxLevel ? _expansion.GetFarmPrice(_field.Level + 1) : 0;
+        /// <summary>
+        /// 다음 단계를 사면 덤으로 받는 씨앗과 그 수 (열리는 칸 수). 지금 계절에 가게가 파는 가장 싼 씨앗이다.
+        /// 이미 끝 단계거나 그 계절에 파는 씨앗이 없으면 false (덤 없이 산다). 아무것도 바꾸지 않는다.
+        /// </summary>
+        public bool TryGetExpansionGift(out ItemDefinition seed, out int count)
+        {
+            seed = null;
+            count = 0;
+            if (_field.Level >= _field.MaxLevel)
+            {
+                return false;
+            }
+
+            count = _worldDefinition.GetSoilCellCount(_field.Level + 1) - _worldDefinition.GetSoilCellCount(_field.Level);
+            seed = _catalog.FindCheapestSeedSoldIn(_seasons.GetSeason(_day));
+            return seed != null && count > 0;
+        }
 
         /// <summary>
-        /// 값을 치르고 밭을 한 단계 넓힌다. 재화 차감, 단계, 그림과 알림 (Expand 가 내는 ExpansionLevelRaised), 저장이 이 호출 안에서 끝난다.
-        /// 이미 끝 단계거나 재화가 모자라면 아무것도 바꾸지 않고 false (안내도 없다). 창이 닫혀 있어도 된다.
+        /// 값을 치르고 밭을 한 단계 넓힌다. 재화 차감, 단계, 덤 (TryGetExpansionGift 의 씨앗), 그림과 알림 (ExpansionLevelRaised), 저장이 이 호출 안에서 끝난다.
+        /// 이미 끝 단계거나 재화가 모자라면 아무것도 바꾸지 않고 false (안내도 없다).
+        /// 덤이 가방에 전부 들어가지 않으면 아무것도 바꾸지 않고 InventoryFull 을 내고 false (재화도 단계도 그대로다). 창이 닫혀 있어도 된다.
         /// </summary>
         public bool BuyExpansion()
         {
@@ -252,21 +273,40 @@ namespace CatGames.CatVillage.Gameplay
                 return false;
             }
 
-            // 여기부터 끝까지 await 가 없다. 재화만 줄고 밭이 그대로인 채로, 또는 그 반대로 저장될 틈이 없다.
-            if (!_economy.TrySpend(_expansion.GetFarmPrice(_field.Level + 1)))
+            int price = _expansion.GetFarmPrice(_field.Level + 1);
+            if (!ExpansionOffer.CanAfford(price, _economy.Coins))
             {
                 return false;
             }
 
-            Expand();
+            // 덤은 사는 것의 일부다. 들어갈 자리가 없으면 값을 치르기 전에 물러난다 (수확·가게와 같은 규칙: 전부 아니면 하나도).
+            bool hasGift = TryGetExpansionGift(out ItemDefinition seed, out int seedCount);
+            if (hasGift && !_inventory.CanAdd(seed, seedCount))
+            {
+                _bus.Publish(new InventoryFull());
+                return false;
+            }
 
-            // 산 그 자리에서 쓴다. 바로 뒤에 앱이 꺼져도 줄어든 재화와 넓어진 밭이 같은 파일에 있다.
+            // 여기부터 끝까지 await 가 없다. 재화만 줄고 밭이 그대로인 채로, 또는 덤 없이 저장될 틈이 없다.
+            // 위에서 재화와 자리를 확인했으므로 아래는 전부 성공한다.
+            _economy.TrySpend(price);
+            _field.Expand();
+            if (hasGift)
+            {
+                _inventory.TryAdd(seed, seedCount);
+            }
+
+            // 덮개 걷기, 표지판, 알림은 덤이 가방에 든 뒤에 뜬다.
+            _bus.Publish(new ExpansionLevelRaised(ExpansionKind.Farm, _field.Level));
+
+            // 산 그 자리에서 쓴다. 바로 뒤에 앱이 꺼져도 줄어든 재화, 넓어진 밭, 덤으로 받은 씨앗이 같은 파일에 있다.
             _saves.Save();
             return true;
         }
 
         /// <summary>
         /// 밭 넓히기 확인 창을 다음 단계의 값과 지금 재화로 채워 띄우고 닫힐 때까지 기다린다. "넓히기"가 눌렸으면 그 자리에서 산다 (BuyExpansion).
+        /// 본문은 열리는 칸 수 한 줄과 덤 한 줄이다. 덤이 가방에 들어가지 않으면 값 아래에 그 까닭을 적고 "넓히기"를 끈다.
         /// 이미 끝 단계면 띄우지 않고 끝난다. DayCycle 의 넓히기 흐름만 부른다 (잠근 뒤에).
         /// </summary>
         public async Awaitable ShowExpandAsync(CancellationToken cancellationToken)
@@ -280,8 +320,20 @@ namespace CatGames.CatVillage.Gameplay
             int opened = _worldDefinition.GetSoilCellCount(next) - _worldDefinition.GetSoilCellCount(_field.Level);
             StringTable table = GameText.CurrentTable();
             string opens = GameText.Format(table, TextKeys.ExpandFarmOpens, opened.ToString(CultureInfo.InvariantCulture));
+            string blocked = string.Empty;
+            if (TryGetExpansionGift(out ItemDefinition seed, out int seedCount))
+            {
+                opens += "\n" + GameText.Format(
+                    table, TextKeys.ExpandFarmBonus, GameText.Get(table, TextKeys.ItemName(seed.Id)),
+                    seedCount.ToString(CultureInfo.InvariantCulture));
+                if (!_inventory.CanAdd(seed, seedCount))
+                {
+                    blocked = GameText.Get(table, TextKeys.ExpandBagFull);
+                }
+            }
+
             bool isBuying = await ExpansionOffer.ShowAsync(
-                _expandConfirm, GameText.Get(table, TextKeys.ExpandFarmTitle), opens, _expansion.GetFarmPrice(next), _economy.Coins,
+                _expandConfirm, GameText.Get(table, TextKeys.ExpandFarmTitle), opens, _expansion.GetFarmPrice(next), _economy.Coins, blocked,
                 cancellationToken);
             if (isBuying)
             {
@@ -312,10 +364,10 @@ namespace CatGames.CatVillage.Gameplay
         public void RestoreState(int version, string json)
         {
             // 여기서 던지면 SaveSystem.Register 가 기록하고, 밭은 빈 채로 남고, 원본 파일은 덮어쓰기 전에 보존된다.
-            // 잘못된 JSON 이면 FromJson 이 던지고, 이 주인이 쓰지 않는 값이면 코덱이 던진다.
+            // 잘못된 JSON 이면 FromJson 이 던지고, 빈 섹션이나 음수 단계면 코덱이 던진다. 기록 하나가 잘못된 것은 던지지 않고 그 기록만 뺀다.
             FarmSaveData data = JsonUtility.FromJson<FarmSaveData>(json);
 
-            // 새 밭에 읽은 뒤 끝에서 바꿔 끼운다. 코덱이 넣는 도중에 던져도 지금 밭은 건드려지지 않는다.
+            // 새 밭에 읽은 뒤 끝에서 바꿔 끼운다. 코덱이 던져도 지금 밭은 건드려지지 않는다.
             FarmField restored = CreateField();
             int adjusted = FarmSaveCodec.Restore(version, data, restored, _worldDefinition.TryGetMovedSoil);
             _field = restored;
@@ -329,7 +381,7 @@ namespace CatGames.CatVillage.Gameplay
                     this);
             }
 
-            // 지도나 작물이 바뀌면 정상 저장도 벗어난다. 던지지 않고 건너뛰거나 고쳐 읽는다.
+            // 지도나 작물이 바뀌면 정상 저장도 벗어난다. 값이 잘못된 기록도 그 기록만 뺀다 (던지면 넓힌 단계까지 잃는다).
             if (adjusted > 0)
             {
                 CatLog.Warn("[Farm] RestoreAdjusted: 저장된 밭에서 쓸 수 없는 기록을 건너뛰거나 고쳤다: " + adjusted.ToString(CultureInfo.InvariantCulture), this);

@@ -43,9 +43,9 @@ namespace CatGames.CatVillage.Editor.Tests
         private const int GatherWage = 40;
         private const int MaxWage = 999;
 
-        // 받는 상자: 자고 끈 뒤 상한(사흘)까지 비우면 아침이 넷이고, 아침마다 채집 자리 열과 동물 셋이다 (넓히지 않은 축사).
-        // 축사 1 (다섯 마리) 에서는 꼭 맞고, 축사 2 (여덟 마리) 에서는 넷째 아침에 찬다. 상자의 크기는 수치 단계에서 다시 정한다 (M11).
-        private const int CrateCapacity = 60;
+        // 받는 상자: 자고 끈 뒤 상한(사흘)까지 비우면 아침이 넷이고, 아침마다 채집 자리 열과 축사의 동물이다 (셋 → 다섯 → 여덟).
+        // 끝 단계의 축사에서도 넘치지 않는다 (M11 R2: 60 → 80). 공방 일꾼이 붙는 M11b S14 의 수치 단계에서 다시 맞춘다.
+        private const int CrateCapacity = 80;
         private const int MaxAwayDays = 3;
         private const int FourMorningsOfHaul = 52;
         private const int FourMorningsOfHaulAtFirstLevel = 60;
@@ -167,11 +167,12 @@ namespace CatGames.CatVillage.Editor.Tests
             Assert.AreEqual(FourMorningsOfHaul, haul, "네 아침의 하루치");
             Assert.GreaterOrEqual(settings.CrateCapacity, haul, "자고 끈 뒤 사흘을 비우면 빈 상자가 넘친다");
 
-            // 축사 1 까지는 규칙이 그대로 맞는다. 축사 2 의 수는 지금의 사실을 적어 둔 것이다: 넷째 아침에 상자가 차고,
-            // 차면 못 거둔 것은 땅에 남고 그 일은 일당 없이 쉰다 (WorkRanchTests 의 가득 찬 상자). 상자를 키우면 이 수와 함께 고친다.
+            // 넓힌 축사에서도 같다 (M11 R2). 끝 단계가 가장 많다.
             Assert.AreEqual(FourMorningsOfHaulAtFirstLevel, firstLevelHaul, "축사 1 의 네 아침의 하루치");
             Assert.GreaterOrEqual(settings.CrateCapacity, firstLevelHaul, "축사 1 에서 사흘을 비우면 빈 상자가 넘친다");
             Assert.AreEqual(FourMorningsOfHaulAtLastLevel, lastLevelHaul, "축사 2 의 네 아침의 하루치");
+            Assert.AreEqual(ranch.AnimalCount, ranch.GetAnimalCount(LastBarnLevel), "전제: 2 단계가 축사의 끝 단계다 (모든 동물이 있다)");
+            Assert.GreaterOrEqual(settings.CrateCapacity, lastLevelHaul, "끝 단계의 축사에서 사흘을 비우면 빈 상자가 넘친다");
         }
 
         [Test]

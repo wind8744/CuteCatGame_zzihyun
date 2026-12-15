@@ -56,6 +56,11 @@ namespace CatGames.CatVillage.Editor
         // 창을 보고 버튼을 고르는 데 걸리는 시간(0.4초 넘게)보다 짧아 느껴지지 않는다.
         internal const float WindowTapGuardSeconds = 0.25f;
 
+        // 으뜸 버튼이 재화를 쓰는 확인 창(넓히기)이 버튼도 키도 받지 않는 시간 (SO_GameSettings_Main, 실제 시간, 초, M11 R2).
+        // 밭일의 박자 (한 칸 걷고 누르기, 0.3–0.5초) 하나를 넘긴다: 줄 끝의 표지판에서 창이 뜬 뒤의 다음 누름이 사지 않는다.
+        // 창의 글자 세 줄을 읽는 시간보다 짧아 일부러 사는 사람은 기다리지 않는다.
+        internal const float SpendGuardSeconds = 0.5f;
+
         // 밭 가까이의 카메라 (SO_GameSettings_Main). 흙의 사각형에서 3칸 안이면 흙 전체가 보이게 치우친다 (큰길에서 밭으로 들어서는 거리).
         // 위 띠는 시계 줄(캔버스 1080 중 아래 여백까지 108, 가장 낮은 19.5:9 캔버스에서 약 11 %)에 여유를 둔 값, 아래 띠는 안내의 아랫단 여백이다.
         internal const float FarmCameraRange = 3f;
@@ -188,7 +193,8 @@ namespace CatGames.CatVillage.Editor
         /// <summary>
         /// 없앤 아이템의 id (M11: 괭이, 물뿌리개). 빌더가 그 아이템의 에셋(SO_Item_&lt;id&gt;)을 지우고, 아이템 표가 이 id 를 다시 쓰지 못하게 막는다
         /// ("inventory" 버전 2 까지의 저장을 읽을 때 이 id 의 칸을 비운다. InventorySaveCodec.IsRetiredFarmTool).
-        /// 아이콘 그림(새 그림과 임시 그림)과 동작 버튼의 그림(SPR_Action_*)은 지우지 않는다.
+        /// 아이콘 그림도 지운다 (M11 R2, §9 178): 임시 그림은 여기서 (RetiredIconPath), 새 그림은 그림 들이기가 (PaintedArtBuilder.CreateRetiredFiles).
+        /// 동작 버튼의 그림(SPR_Action_*)은 지우지 않는다 (갈기와 물의 그림이 그 도구의 모양이다).
         /// </summary>
         internal static string[] CreateRetiredItemIds()
         {
@@ -199,6 +205,12 @@ namespace CatGames.CatVillage.Editor
         internal static string RetiredItemAssetPath(string id)
         {
             return PlaceholderWorldBuilder.DataFolder + ItemAssetPrefix + id + AssetExtension;
+        }
+
+        /// <summary>없앤 아이템의 임시 아이콘 경로. 아이템 표에서 빠진 뒤로는 아무도 그리지 않는 그림이다.</summary>
+        internal static string RetiredIconPath(string id)
+        {
+            return ItemIconsFolder + IconSpritePrefix + id + PngExtension;
         }
 
         /// <summary>
@@ -378,6 +390,7 @@ namespace CatGames.CatVillage.Editor
             SetFloat(settings, "_farmTaskSeconds", FarmTaskSeconds);
             SetFloat(settings, "_cellWaitSeconds", CellWaitSeconds);
             SetFloat(settings, "_windowTapGuardSeconds", WindowTapGuardSeconds);
+            SetFloat(settings, "_spendGuardSeconds", SpendGuardSeconds);
             SetFloat(settings, "_farmCameraRange", FarmCameraRange);
             SetFloat(settings, "_farmCameraBlend", FarmCameraBlend);
             SetFloat(settings, "_farmCameraSideRange", FarmCameraSideRange);
@@ -396,18 +409,23 @@ namespace CatGames.CatVillage.Editor
             string[] retired = CreateRetiredItemIds();
             for (int i = 0; i < retired.Length; i++)
             {
-                string path = RetiredItemAssetPath(retired[i]);
-                if (AssetDatabase.LoadMainAssetAtPath(path) == null)
-                {
-                    continue;
-                }
+                DeleteRetiredAsset(RetiredItemAssetPath(retired[i]));
+                DeleteRetiredAsset(RetiredIconPath(retired[i]));
+            }
+        }
 
-                // 쓰던 것을 끊은 것이 디스크에 적힌 뒤에 지운다.
-                AssetDatabase.SaveAssets();
-                if (!AssetDatabase.DeleteAsset(path))
-                {
-                    throw Invalid("없앤 아이템의 에셋을 지우지 못했다: " + path);
-                }
+        private static void DeleteRetiredAsset(string path)
+        {
+            if (AssetDatabase.LoadMainAssetAtPath(path) == null)
+            {
+                return;
+            }
+
+            // 쓰던 것을 끊은 것이 디스크에 적힌 뒤에 지운다.
+            AssetDatabase.SaveAssets();
+            if (!AssetDatabase.DeleteAsset(path))
+            {
+                throw Invalid("없앤 아이템의 에셋을 지우지 못했다: " + path);
             }
         }
 

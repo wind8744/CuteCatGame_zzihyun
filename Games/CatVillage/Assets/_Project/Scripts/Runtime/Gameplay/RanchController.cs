@@ -326,7 +326,7 @@ namespace CatGames.CatVillage.Gameplay
         public void RestoreState(int version, string json)
         {
             // 여기서 던지면 SaveSystem.Register 가 기록하고, 장부는 빈 채로 남고, 원본 파일은 덮어쓰기 전에 보존된다.
-            // 잘못된 JSON 이면 FromJson 이 던지고, 이 주인이 쓰지 않는 값이면 코덱이 던진다 (빈 섹션도 코덱이 본다).
+            // 잘못된 JSON 이면 FromJson 이 던지고, 빈 섹션이나 음수 단계면 코덱이 던진다. 기록 하나가 잘못된 것은 던지지 않고 그 동물만 비운다.
             RanchSaveData data = JsonUtility.FromJson<RanchSaveData>(json);
 
             // 새 장부에 읽은 뒤 끝에서 바꿔 끼운다. 코덱이 던져도 지금 장부는 건드려지지 않는다.
@@ -344,10 +344,10 @@ namespace CatGames.CatVillage.Gameplay
                     this);
             }
 
-            // 동물이 줄면 정상 저장도 남는다. 던지지 않고 건너뛴다.
+            // 동물이 줄면 정상 저장도 남는다. 값이 잘못된 기록도 그 동물만 빈 채로 둔다 (던지면 넓힌 단계까지 잃는다).
             if (skipped > 0)
             {
-                CatLog.Warn("[Ranch] RestoreAdjusted: 저장된 동물의 기록에서 지금 없는 동물의 것을 건너뛰었다: " + skipped.ToString(CultureInfo.InvariantCulture), this);
+                CatLog.Warn("[Ranch] RestoreAdjusted: 저장된 동물의 기록에서 쓸 수 없는 것을 건너뛰었다: " + skipped.ToString(CultureInfo.InvariantCulture), this);
             }
         }
 

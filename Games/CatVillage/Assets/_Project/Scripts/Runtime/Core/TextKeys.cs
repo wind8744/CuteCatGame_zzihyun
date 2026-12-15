@@ -27,6 +27,8 @@ namespace CatGames.CatVillage.Core
         public const string ExpandShort = "expand.short";
         public const string ExpandFarmTitle = "expand.farm.title";
         public const string ExpandFarmOpens = "expand.farm.opens";
+        public const string ExpandFarmBonus = "expand.farm.bonus";
+        public const string ExpandBagFull = "expand.bagFull";
         public const string ExpandRanchTitle = "expand.ranch.title";
         public const string ExpandRanchOpens = "expand.ranch.opens";
         public const string ExpandRanchKind = "expand.ranch.kind";

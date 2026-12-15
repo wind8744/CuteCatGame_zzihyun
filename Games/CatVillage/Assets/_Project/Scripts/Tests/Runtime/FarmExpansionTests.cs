@@ -252,6 +252,33 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(original, File.ReadAllText(aside));
         }
 
+        [UnityTest]
+        public IEnumerator Relaunch_OneBrokenPlotInExpandedFarm_KeepsLevelAndDropsOnlyThatPlot()
+        {
+            // 재화를 치르고 끝까지 넓힌 밭의 저장인데 기록 하나의 성장일이 음수다 (손상된 파일).
+            // M11 R2: 던지면 섹션이 통째로 버려져 단계가 0 이 되고 첫 저장이 그것을 덮어쓴다. 단계와 나머지 기록은 살린다.
+            string farm = PlayModeTestHelpers.FarmLevelJson(
+                MaxLevel,
+                NothingHarvested,
+                PlayModeTestHelpers.PlotJson(FarmRegionId, _baseCell.x, _baseCell.y, string.Empty, NoGrowthDays, DryFlag),
+                PlayModeTestHelpers.PlotJson(FarmRegionId, _firstCell.x, _firstCell.y, CatnipCropId, -1, DryFlag),
+                PlayModeTestHelpers.PlotJson(FarmRegionId, _secondCell.x, _secondCell.y, CatnipCropId, OneGrowthDay, DryFlag));
+
+            // 그 기록만 빼고 경고 한 줄을 남긴다. 오류는 없다 (나면 테스트 러너가 실패로 만든다).
+            LogAssert.Expect(LogType.Warning, new Regex("\\[Farm\\] RestoreAdjusted"));
+            yield return LoadFarm(farm);
+
+            Assert.AreEqual(MaxLevel, Farm.Level, "기록 하나 때문에 넓힌 단계를 잃었다");
+            Assert.AreEqual(2, Farm.PlotCount, "잘못된 기록만 빠져야 한다");
+            Assert.IsFalse(Farm.TryGetPlot(FarmRegionId, _firstCell, out _), "잘못된 기록이 들어왔다");
+            Assert.AreEqual(CatnipCropId, PlotAt(FarmRegionId, _secondCell).CropId, "잘못된 기록 뒤의 정상 기록");
+            Assert.AreNotEqual(FarmAction.None, Farm.GetAction(_firstCell), "넓힌 칸이 다시 잠겼다");
+
+            // 첫 저장이 단계를 그대로 적는다 (0 으로 덮어쓰지 않는다).
+            Assert.IsTrue(Saver.SaveNow(), "저장하지 못했다");
+            StringAssert.EndsWith("\"_level\":2}", ReadSavedSection(FarmSectionId), "넓힌 단계가 저장되지 않았다");
+        }
+
         // ---- 잠긴 칸과 넓히기 ----
 
         [UnityTest]

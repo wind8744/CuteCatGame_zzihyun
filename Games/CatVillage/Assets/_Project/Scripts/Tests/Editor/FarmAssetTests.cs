@@ -169,10 +169,21 @@ namespace CatGames.CatVillage.Editor.Tests
                 Assert.AreEqual(0, catalog.GetMaxStack(id), "없앤 아이템에 최대 묶음이 있다: " + id);
                 Assert.IsTrue(InventorySaveCodec.IsRetiredFarmTool(id), "가방의 저장 옮김이 없앤 아이템을 모른다: " + id);
 
-                string path = RetiredItemAssetPrefix + id + AssetExtension;
-                Assert.IsTrue(AssetDatabase.LoadMainAssetAtPath(path) == null, "없앤 아이템의 에셋이 남았다: " + path);
-                Assert.IsFalse(File.Exists(path), "없앤 아이템의 파일이 남았다: " + path);
-                Assert.IsFalse(File.Exists(path + MetaExtension), "없앤 아이템의 .meta 가 남았다: " + path);
+                // 에셋도, 아이콘 그림 둘 (임시 그림과 새 그림) 도 없다 (R2, §9 178).
+                string[] paths =
+                {
+                    RetiredItemAssetPrefix + id + AssetExtension,
+                    PlaceholderFarming.RetiredIconPath(id),
+                    PaintedIcons.SpritePath(id),
+                };
+                foreach (string path in paths)
+                {
+                    Assert.IsTrue(AssetDatabase.LoadMainAssetAtPath(path) == null, "없앤 아이템의 에셋이 남았다: " + path);
+                    Assert.IsFalse(File.Exists(path), "없앤 아이템의 파일이 남았다: " + path);
+                    Assert.IsFalse(File.Exists(path + MetaExtension), "없앤 아이템의 .meta 가 남았다: " + path);
+                }
+
+                Assert.IsFalse(PaintedIcons.IsPainted(id), "없앤 아이템에 새 아이콘이 있다고 한다: " + id);
             }
 
             // 종류의 번호 1 과 2 (괭이, 물뿌리개) 를 쓰는 아이템이 없다. 에셋에 남으면 이름 없는 종류로 읽힌다.

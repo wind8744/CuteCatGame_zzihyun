@@ -1,7 +1,8 @@
 """첫날 아이콘 (M10b S5): Art/Icons/<icon_*>.png 원본 → 게임용 128² PNG (Painted/Icons/SPR_Icon_<이름>.png).
 
 원본은 `generate.py village icon_* --out ../Icons` 로 만든다 (spec 의 village.items 에 시드와 버린 시도가 있다).
-톱니·호미·무·낚싯대는 생성이 세 번씩 모두 다른 물건(원판, 망치, 눈 달린 열매, 막대 묶음)으로 나와 코드로 그린다.
+톱니·무·낚싯대는 생성이 세 번씩 모두 다른 물건(원판, 눈 달린 열매, 막대 묶음)으로 나와 코드로 그린다.
+호미와 물뿌리개는 M11 에서 아이템이 없어져 그림도 뺐다 (CatVillage decisions §9 178).
 화풍이 납작한 색 + 굵은 검은 선이라 도형으로 그려도 어울린다.
 같은 원본이면 같은 바이트 (make_village 의 결정적 PNG 저장을 쓴다).
 """
@@ -26,7 +27,6 @@ OUTLINE_PX = 3.0   # 게임 크기에서의 검은 선 굵기 (고양이 256 그
 
 # 원본 이름 → 게임 이름 (지금 임시 아이콘과 같은 이름이라 아이템 정의는 그림만 바꿔 끼운다)
 ICONS = {
-    "icon_watering_can": "WateringCan",
     "icon_radish_seeds": "RadishSeeds",
     "icon_carrot_seeds": "CarrotSeeds",
     "icon_carrot": "Carrot",
@@ -107,22 +107,6 @@ def _blob(d, box, fill, s):
     d.ellipse(box, fill=fill)
 
 
-def hoe():
-    """자루 끝에서 아래로 늘어진 넓적한 날 (ㄱ 자). 날이 자루와 같은 방향이면 망치로 읽힌다."""
-    s, im = _canvas()
-    d = ImageDraw.Draw(im)
-    k = s
-    lw = _line_w(s)
-    _stick(d, (24 * k, 112 * k), (84 * k, 26 * k), 9 * k, (205, 160, 112, 255), s)   # 자루
-    blade = [(80 * k, 20 * k), (98 * k, 28 * k), (112 * k, 66 * k), (84 * k, 70 * k)]
-    d.polygon(blade, fill=BLACK)
-    inner = [(83 * k, 26 * k), (95 * k, 31 * k), (106 * k, 62 * k), (87 * k, 64 * k)]
-    d.polygon([(x, y) for x, y in inner], fill=(190, 198, 208, 255))
-    d.line([(90 * k, 34 * k), (99 * k, 58 * k)], fill=(235, 240, 245, 255), width=3 * k)
-    _stick(d, (80 * k, 30 * k), (88 * k, 22 * k), 10 * k, (150, 156, 166, 255), s)    # 이음쇠
-    return _done(im)
-
-
 def radish():
     s, im = _canvas()
     d = ImageDraw.Draw(im)
@@ -170,7 +154,7 @@ def build(out_dir):
             made[name] = p
     finally:
         mv.SRC = old_src
-    for name, draw in (("Gear", gear), ("Hoe", hoe), ("Radish", radish), ("FishingRod", fishing_rod)):
+    for name, draw in (("Gear", gear), ("Radish", radish), ("FishingRod", fishing_rod)):
         p = os.path.join(out_dir, f"SPR_Icon_{name}.png")
         pp.save_png(draw(), p)
         made[name] = p

@@ -35,6 +35,9 @@ namespace CatGames.CatVillage.Editor.Tests
         // 원소에 키가 하나도 없는 밭. JsonUtility 는 문자열 필드가 null 인 원소를 만든다.
         private const string PlotWithoutKeysJson = "{\"_plots\":[{}]}";
 
+        // 넓히기가 없던 때의 섹션 버전. 예전 지도의 흙을 옮겨 읽는 것은 이 버전뿐이다.
+        private const int LegacyVersion = 1;
+
         private const string FarmId = "Farm";
         private const string VillageId = "Village";
         private const string UnknownRegionId = "Moon";
@@ -141,10 +144,19 @@ namespace CatGames.CatVillage.Editor.Tests
             Assert.AreEqual(0, field.Count);
         }
 
-        [TestCase("NullPlotList")]
+        [Test]
+        public void Restore_NegativeLevel_ThrowsBeforeTouchingTheField()
+        {
+            FarmField field = CreateField();
+            var data = new FarmSaveData(new List<FarmPlotSaveData> { CreateGoodPlot() }, 0, -1);
+
+            // 섹션 전체가 뜻이 없는 경우만 던진다 (빈 섹션과 음수 단계).
+            Assert.Throws<InvalidDataException>(() => FarmSaveCodec.Restore(data, field));
+
+            Assert.AreEqual(0, field.Count, "던지기 전에 밭에 기록을 넣었다");
+        }
+
         [TestCase("NullPlotElement")]
-        [TestCase("NegativeHarvested")]
-        [TestCase("NegativeLevel")]
         [TestCase("EmptyRegionId")]
         [TestCase("NullRegionId")]
         [TestCase("NegativeGrowth")]
@@ -152,18 +164,44 @@ namespace CatGames.CatVillage.Editor.Tests
         [TestCase("GrowthWithoutCrop")]
         [TestCase("NullCropWithGrowth")]
         [TestCase("DuplicateSoilCell")]
-        public void Restore_InvalidValue_ThrowsInvalidData(string kind)
+        public void Restore_OneInvalidPlot_DropsOnlyThatPlot(string kind)
         {
             FarmField field = CreateField();
             FarmSaveData data = CreateInvalidData(kind);
 
-            Assert.Throws<InvalidDataException>(() => FarmSaveCodec.Restore(data, field));
+            // M11 R2: 기록 하나 때문에 던지면 섹션이 통째로 버려져 넓힌 단계까지 잃는다. 그 기록만 빼고 고친 곳으로 센다.
+            int adjusted = FarmSaveCodec.Restore(data, field);
 
-            // 같은 칸의 기록이 둘인 것은 넣는 도중에야 드러나 앞 기록이 남는다. 그 밖에는 값 검사가 넣기보다 먼저다.
-            if (kind != "DuplicateSoilCell")
-            {
-                Assert.AreEqual(0, field.Count, "던지기 전에 밭에 기록을 넣었다");
-            }
+            Assert.AreEqual(1, adjusted);
+            Assert.AreEqual(1, field.Count, "잘못된 기록이 들어왔거나 정상 기록이 빠졌다");
+            AssertPlot(field.GetPlot(0), FarmId, FirstCell(), CarrotId, 1, true);
+        }
+
+        [Test]
+        public void Restore_NullPlotList_ReadsEmptyField()
+        {
+            FarmField field = CreateField();
+
+            // 목록이 없으면 빈 목록이다 (타입이 어긋난 목록을 JsonUtility 가 빈 목록으로 읽는 것과 같은 결과).
+            int adjusted = FarmSaveCodec.Restore(new FarmSaveData(null, GoldenHarvestedToday), field);
+
+            Assert.AreEqual(0, adjusted);
+            Assert.AreEqual(0, field.Count);
+            Assert.AreEqual(GoldenHarvestedToday, field.HarvestedToday);
+        }
+
+        [Test]
+        public void Restore_NegativeHarvested_ReadsZeroAndKeepsPlots()
+        {
+            FarmField field = CreateField();
+            var data = new FarmSaveData(new List<FarmPlotSaveData> { CreateGoodPlot() }, -1);
+
+            int adjusted = FarmSaveCodec.Restore(data, field);
+
+            // 오늘의 수확 수는 정산의 한 줄일 뿐이다. 밭을 버리지 않고 0 으로 읽고 고친 곳으로 센다.
+            Assert.AreEqual(1, adjusted);
+            Assert.AreEqual(0, field.HarvestedToday);
+            Assert.AreEqual(1, field.Count);
         }
 
         [TestCase("NonSoilCell")]
@@ -211,7 +249,8 @@ namespace CatGames.CatVillage.Editor.Tests
             var data = new FarmSaveData(
                 new List<FarmPlotSaveData> { new FarmPlotSaveData(FarmId, GrassCellX, FarmCellY, CatnipId, 1, 1) }, 0);
 
-            int adjusted = FarmSaveCodec.Restore(data, field, MoveGrassToSecondCell);
+            // 예전 지도의 저장은 버전 1 뿐이다. 옮김은 그 버전에만 있다 (M11 R2).
+            int adjusted = FarmSaveCodec.Restore(LegacyVersion, data, field, MoveGrassToSecondCell);
 
             // 지도가 바뀌어 흙이 옮겨 갔다. 기록은 버리지 않고 옮겨 간 칸으로 읽고, 고친 것으로 센다.
             Assert.AreEqual(1, adjusted);
@@ -231,12 +270,26 @@ namespace CatGames.CatVillage.Editor.Tests
                 },
                 0);
 
-            int adjusted = FarmSaveCodec.Restore(data, field, MoveGrassToSecondCell);
+            int adjusted = FarmSaveCodec.Restore(LegacyVersion, data, field, MoveGrassToSecondCell);
 
             // 옮겨 갈 칸에 이미 기록이 있으면 옮기지 않고 버린다 (던지지 않는다).
             Assert.AreEqual(1, adjusted);
             Assert.AreEqual(1, field.Count);
             AssertPlot(field.GetPlot(0), FarmId, SecondCell(), PumpkinId, 2, false);
+        }
+
+        [Test]
+        public void Restore_PreviousSoilCellInCurrentVersion_IsNotMoved()
+        {
+            FarmField field = CreateField();
+            var data = new FarmSaveData(
+                new List<FarmPlotSaveData> { new FarmPlotSaveData(FarmId, GrassCellX, FarmCellY, CatnipId, 1, 1) }, 0);
+
+            int adjusted = FarmSaveCodec.Restore(FarmSaveCodec.CurrentVersion, data, field, MoveGrassToSecondCell);
+
+            // 버전 2 의 저장에는 예전 지도의 칸이 남아 있지 않다 (읽을 때 옮겨 다시 쓴다). 흙이 아닌 칸의 기록은 옮기지 않고 버린다.
+            Assert.AreEqual(1, adjusted);
+            Assert.AreEqual(0, field.Count, "버전 2 의 기록이 예전 지도의 규칙으로 옮겨졌다");
         }
 
         [Test]
@@ -272,14 +325,14 @@ namespace CatGames.CatVillage.Editor.Tests
         }
 
         [Test]
-        public void Restore_ElementWithoutKeysJson_ThrowsInvalidData()
+        public void Restore_ElementWithoutKeysJson_DropsThatPlot()
         {
             FarmField field = CreateField();
 
-            // 주인의 복원과 같은 두 걸음이다. 키가 없는 원소는 지역 id 가 비어 있어 이 주인이 쓴 값이 아니다.
-            Assert.Throws<InvalidDataException>(
-                () => FarmSaveCodec.Restore(JsonUtility.FromJson<FarmSaveData>(PlotWithoutKeysJson), field));
+            // 주인의 복원과 같은 두 걸음이다. 키가 없는 원소는 지역 id 가 비어 있어 이 주인이 쓴 값이 아니다. 그 기록만 뺀다.
+            int adjusted = FarmSaveCodec.Restore(JsonUtility.FromJson<FarmSaveData>(PlotWithoutKeysJson), field);
 
+            Assert.AreEqual(1, adjusted);
             Assert.AreEqual(0, field.Count);
         }
 
@@ -356,20 +409,14 @@ namespace CatGames.CatVillage.Editor.Tests
             return new FarmPlotSaveData(FarmId, FirstCellX, FarmCellY, CarrotId, 1, 1);
         }
 
-        // 이 섹션의 주인이 스스로는 쓰지 않는 값을 종류 이름으로 만든다 ([TestCase] 의 인자는 결과의 테스트 이름이 된다).
-        // 기록이 있는 종류는 정상 기록 하나 뒤에 한 군데만 어긋난 기록을 둔다.
+        // 이 섹션의 주인이 스스로는 쓰지 않는 기록을 종류 이름으로 만든다 ([TestCase] 의 인자는 결과의 테스트 이름이 된다).
+        // 정상 기록 하나 뒤에 한 군데만 어긋난 기록을 둔다.
         private static FarmSaveData CreateInvalidData(string kind)
         {
             switch (kind)
             {
-                case "NullPlotList":
-                    return new FarmSaveData(null, 0);
                 case "NullPlotElement":
                     return CreateDataWithSecondPlot(null);
-                case "NegativeHarvested":
-                    return new FarmSaveData(new List<FarmPlotSaveData> { CreateGoodPlot() }, -1);
-                case "NegativeLevel":
-                    return new FarmSaveData(new List<FarmPlotSaveData> { CreateGoodPlot() }, 0, -1);
                 case "EmptyRegionId":
                     return CreateDataWithSecondPlot(
                         new FarmPlotSaveData(string.Empty, SecondCellX, FarmCellY, CatnipId, 1, 0));

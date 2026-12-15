@@ -43,6 +43,46 @@ namespace CatGames.CatVillage.Editor.Tests
         }
 
         [Test]
+        public void RetiredFiles_AreGoneWithTheirTilesAndCannotBeListedAgain()
+        {
+            // M11 R2 (§9 178): 호미·물뿌리개 아이콘과 그림 없는 표지판. 파일과 .meta, 그 그림의 TILE_ 가 없고, 아틀라스도 그 이름을 모른다.
+            var listed = new HashSet<string>();
+            foreach (PaintedArtBuilder.ResolvedEntry entry in Entries())
+            {
+                listed.Add(entry.Path);
+            }
+
+            string[] retired = PaintedArtBuilder.CreateRetiredFiles();
+            Assert.IsNotEmpty(retired);
+            foreach (string file in retired)
+            {
+                string path = PaintedArtBuilder.PaintedFolder + "/" + file;
+                foreach (string gone in new[] { path, PaintedArtBuilder.TilePath(path) })
+                {
+                    Assert.IsTrue(AssetDatabase.LoadMainAssetAtPath(gone) == null, "지운 그림의 에셋이 남았다: " + gone);
+                    Assert.IsFalse(File.Exists(gone), "지운 그림의 파일이 남았다: " + gone);
+                    Assert.IsFalse(File.Exists(gone + ".meta"), "지운 그림의 .meta 가 남았다: " + gone);
+                }
+
+                CollectionAssert.DoesNotContain(listed, path, "지운 그림이 목록에 있다");
+
+                // 목록에 다시 넣으면 빌더가 아무것도 만들기 전에 멈춘다.
+                var manifest = JsonUtility.FromJson<PaintedArtManifest>(
+                    "{\"_sprites\":[{\"_file\":\"" + file + "\",\"_kind\":\"Icon\",\"_atlas\":\"ATL_Icons\"}]}");
+                Assert.Throws<System.InvalidOperationException>(() => PaintedArtBuilder.Resolve(manifest), file);
+            }
+
+            foreach (string guid in AssetDatabase.FindAssets("t:Sprite", new[] { PaintedArtBuilder.PaintedFolder }))
+            {
+                string name = Path.GetFileNameWithoutExtension(AssetDatabase.GUIDToAssetPath(guid));
+                foreach (string file in retired)
+                {
+                    Assert.AreNotEqual(Path.GetFileNameWithoutExtension(file), name, "지운 그림과 같은 이름의 스프라이트가 남았다");
+                }
+            }
+        }
+
+        [Test]
         public void Sprites_EveryEntry_UsesPaintedImportSettings()
         {
             foreach (PaintedArtBuilder.ResolvedEntry entry in Entries())

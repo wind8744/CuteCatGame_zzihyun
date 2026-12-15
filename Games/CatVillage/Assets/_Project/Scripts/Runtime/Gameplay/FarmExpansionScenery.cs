@@ -198,7 +198,9 @@ namespace CatGames.CatVillage.Gameplay
         // 칸마다 늘 같은 변형. 같은 그림이 줄 맞춰 놓이면 심어 둔 작물처럼 보인다.
         private static int CoverVariant(Vector2Int cell, int variants)
         {
-            return (cell.x * CoverStepX + cell.y * CoverStepY) % variants;
+            // 음수 좌표의 칸에서도 0 이상이다 (C# 의 나머지는 음수일 수 있다).
+            int step = (cell.x * CoverStepX + cell.y * CoverStepY) % variants;
+            return step < 0 ? step + variants : step;
         }
 
         // 표지판은 넓힐 단계가 남은 동안 그 지역의 그 칸에 서고, 서 있는 동안 그 칸은 지나갈 수 없다. 다 넓히면 사라지고 칸은 지형대로 돌아간다.

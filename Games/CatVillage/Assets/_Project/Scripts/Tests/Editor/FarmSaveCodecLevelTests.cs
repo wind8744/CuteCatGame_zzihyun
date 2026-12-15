@@ -217,6 +217,79 @@ namespace CatGames.CatVillage.Editor.Tests
             Assert.IsFalse(field.TryGet(FarmId, MovedCell(), out _));
         }
 
+        [TestCase("NullElement")]
+        [TestCase("EmptyRegionId")]
+        [TestCase("NegativeGrowth")]
+        [TestCase("WateredTwo")]
+        [TestCase("GrowthWithoutCrop")]
+        [TestCase("DuplicateCell")]
+        public void Restore_OneBrokenPlotInExpandedField_KeepsLevelAndDropsOnlyThatPlot(string kind)
+        {
+            FarmField field = CreateField();
+
+            // 재화를 치르고 끝까지 넓힌 밭이다. 정상 기록 둘 (처음의 칸, 1 단계의 칸) 사이에 잘못된 기록 하나가 있다.
+            // M11 R2: 던지면 섹션이 통째로 버려져 단계가 0 이 되고 다음 저장이 그것을 덮어쓴다. 단계와 다른 기록은 살린다.
+            var data = new FarmSaveData(
+                new List<FarmPlotSaveData>
+                {
+                    new FarmPlotSaveData(FarmId, 0, 0, CatnipId, 1, 1),
+                    CreateBrokenPlot(kind),
+                    new FarmPlotSaveData(FarmId, BaseMaxX + 1, 0, string.Empty, 0, 0),
+                },
+                1,
+                MaxLevel);
+
+            int adjusted = FarmSaveCodec.Restore(data, field);
+
+            Assert.AreEqual(1, adjusted, "잘못된 기록 하나만 고친 곳으로 센다");
+            Assert.AreEqual(MaxLevel, field.Level, "기록 하나 때문에 넓힌 단계를 잃었다");
+            Assert.AreEqual(2, field.Count, "잘못된 기록만 빠져야 한다");
+            Assert.IsTrue(field.TryGet(FarmId, BaseCell(), out FarmPlot first));
+            Assert.AreEqual(CatnipId, first.CropId);
+            Assert.AreEqual(1, first.GrowthDays, "같은 칸의 둘째 기록이 첫 기록을 덮었다");
+            Assert.IsTrue(field.TryGet(FarmId, FirstStageCell(), out _), "잘못된 기록 뒤의 정상 기록이 빠졌다");
+            Assert.AreEqual(1, field.HarvestedToday);
+        }
+
+        [Test]
+        public void Restore_BrokenPlotOnHigherStageCell_DoesNotRaiseLevel()
+        {
+            FarmField field = CreateField();
+
+            // 2 단계의 칸에 있지만 값이 잘못된 기록이다. 버리는 기록 때문에 밭이 넓어지지 않는다.
+            var data = new FarmSaveData(
+                new List<FarmPlotSaveData> { new FarmPlotSaveData(FarmId, 2, SecondStageY, CatnipId, -1, 0) }, 0, 0);
+
+            int adjusted = FarmSaveCodec.Restore(data, field);
+
+            Assert.AreEqual(1, adjusted);
+            Assert.AreEqual(0, field.Level);
+            Assert.AreEqual(0, field.Count);
+        }
+
+        [Test]
+        public void Restore_CurrentPlotAboveLoweredMaxLevel_IsDroppedNotMoved()
+        {
+            // 끝 단계를 1 로 줄인 빌드가 2 단계까지 넓힌 버전 2 의 저장을 읽는다. 2 단계의 칸 (0, 1) 은 이제 흙이 아니다.
+            // 그 칸은 예전 지도의 흙이기도 했지만, 버전 2 의 기록은 예전 지도의 것이 아니다: 옮기지 않고 버린다 (M11 R2).
+            var field = new FarmField(GetSoilLevel, MaxLevel - 1, GetDaysToGrow, GrowsAlways);
+            var data = new FarmSaveData(
+                new List<FarmPlotSaveData>
+                {
+                    new FarmPlotSaveData(FarmId, 0, 0, CatnipId, 1, 1),
+                    new FarmPlotSaveData(FarmId, 0, SecondStageY, CatnipId, 1, 1),
+                },
+                0,
+                MaxLevel);
+
+            int adjusted = FarmSaveCodec.Restore(FarmSaveCodec.CurrentVersion, data, field, MovePreviousCell);
+
+            Assert.AreEqual(1, adjusted);
+            Assert.AreEqual(MaxLevel - 1, field.Level, "저장된 단계는 끝 단계로 잘린다");
+            Assert.AreEqual(1, field.Count);
+            Assert.IsFalse(field.TryGet(FarmId, MovedCell(), out _), "버전 2 의 기록이 예전 지도의 규칙으로 옮겨졌다");
+        }
+
         [Test]
         public void Restore_FullyExpandedField_KeepsEveryPlot()
         {
@@ -271,6 +344,28 @@ namespace CatGames.CatVillage.Editor.Tests
 
             cell = previousCell;
             return false;
+        }
+
+        // 이 주인이 스스로는 쓰지 않는 기록을 종류 이름으로 만든다. 자리는 처음부터 열린 칸 (1, 0) 이다 (같은 칸의 둘째 기록만 (0, 0)).
+        private static FarmPlotSaveData CreateBrokenPlot(string kind)
+        {
+            switch (kind)
+            {
+                case "NullElement":
+                    return null;
+                case "EmptyRegionId":
+                    return new FarmPlotSaveData(string.Empty, 1, 0, CatnipId, 1, 0);
+                case "NegativeGrowth":
+                    return new FarmPlotSaveData(FarmId, 1, 0, CatnipId, -1, 0);
+                case "WateredTwo":
+                    return new FarmPlotSaveData(FarmId, 1, 0, CatnipId, 1, 2);
+                case "GrowthWithoutCrop":
+                    return new FarmPlotSaveData(FarmId, 1, 0, string.Empty, 1, 0);
+                case "DuplicateCell":
+                    return new FarmPlotSaveData(FarmId, 0, 0, CatnipId, 0, 0);
+                default:
+                    throw new System.ArgumentException("모르는 종류: " + kind, nameof(kind));
+            }
         }
 
         private static int GetDaysToGrow(string cropId)

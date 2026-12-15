@@ -21,11 +21,11 @@ namespace CatGames.CatVillage.Tests
         private const int TwoEggs = 2;
 
         // 창의 머리줄에 적히는 상자의 글자.
-        private const string EmptyBoxText = "Box 0/60";
-        private const string TwoInBoxText = "Box 2/60";
-        private const string FiveInBoxText = "Box 5/60";
-        private const string SixInBoxText = "Box 6/60";
-        private const string ThirteenInBoxText = "Box 13/60";
+        private const string EmptyBoxText = "Box 0/80";
+        private const string TwoInBoxText = "Box 2/80";
+        private const string FiveInBoxText = "Box 5/80";
+        private const string SixInBoxText = "Box 6/80";
+        private const string ThirteenInBoxText = "Box 13/80";
 
         // 옮긴 수 (안내의 뒷부분).
         private const string SixTakenText = "6";

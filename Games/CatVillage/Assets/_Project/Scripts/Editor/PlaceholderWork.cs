@@ -25,8 +25,9 @@ namespace CatGames.CatVillage.Editor
         // 일을 맡길 수 있는 호감도의 가장 낮은 단계.
         private const int MinFriendshipLevel = 2;
 
-        // 받는 상자의 상한.
-        private const int CrateCapacity = 60;
+        // 받는 상자의 상한 (M11 R2: 60 → 80). 끝 단계의 축사 (여덟 마리) 에서 자고 끈 뒤 사흘을 비워도 넘치지 않는다 (4 × 18 = 72, ValidateCrate).
+        // 공방 일꾼이 붙는 M11b S14 의 수치 단계에서 공방의 하루치와 함께 다시 맞춘다.
+        private const int CrateCapacity = 80;
 
         // 채집 일꾼의 하루치: 물고기의 수, 첫 물고기의 분과 그 뒤의 간격 (주사위의 입력), 채집 자리의 수 (자리 0 부터).
         private const int FishPerDay = 6;
@@ -266,10 +267,9 @@ namespace CatGames.CatVillage.Editor
         {
             int mornings = PlaceholderWorldBuilder.MaxAwayDays + 1;
 
-            // 동물은 넓히지 않은 축사의 수로 센다. 축사 1 (다섯 마리) 까지는 이 규칙이 그대로 맞고 (4 × 15 = 60),
-            // 축사 2 (여덟 마리) 에서는 넷째 아침에 상자가 찬다 (4 × 18 = 72). 차면 못 거둔 것은 땅에 남고 그 일은 일당 없이 쉰다 (잃는 것은 없다).
-            // 상자의 크기는 공방 일꾼이 붙는 수치 단계에서 다시 정한다 (M11 설계 §2.2 는 상자를 60 으로 둔다).
-            int perMorning = FishPerDay + ForageSpotCount + PlaceholderRanch.CountSpotsAt(PlaceholderRanch.BaseLevel);
+            // 동물은 끝 단계의 축사의 수 (여덟 마리) 로 센다 (M11 R2 에서 되돌렸다. S4 는 상자를 60 으로 둔 채 넓히지 않은 축사로 세었다): 4 × 18 = 72.
+            // 공방 일꾼이 붙으면 (M11b S14) 그 하루치를 여기에 더하고 상자를 다시 맞춘다.
+            int perMorning = FishPerDay + ForageSpotCount + PlaceholderRanch.CountSpotsAt(PlaceholderRanch.FindMaxLevel());
             if (CrateCapacity < mornings * perMorning)
             {
                 throw Invalid(

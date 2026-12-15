@@ -139,25 +139,73 @@ namespace CatGames.CatVillage.Editor.Tests
         }
 
         [Test]
-        public void Restore_NegativeDay_ThrowsAndLeavesTargetUntouched()
+        public void Restore_NegativeDay_SkipsOnlyThatAnimal()
         {
-            // 첫 기록은 정상이다. 둘째 기록의 날짜 하나가 음수다.
+            // 첫 기록과 셋째 기록은 정상이다. 둘째 기록의 날짜 하나가 음수다.
             var animals = new List<RanchAnimalSaveData>
             {
                 new RanchAnimalSaveData(SecondDay, 0, 0),
                 new RanchAnimalSaveData(0, -1, 0),
+                new RanchAnimalSaveData(0, 0, SecondDay),
             };
             var ledger = new RanchLedger(AnimalCount);
 
-            Assert.Throws<InvalidDataException>(() => RanchSaveCodec.Restore(new RanchSaveData(animals, BaseLevel), ledger));
+            // M11 R2: 기록 하나 때문에 던지면 섹션이 통째로 버려져 넓힌 단계까지 잃는다. 그 동물만 빈 기록으로 남긴다.
+            int skipped = RanchSaveCodec.Restore(new RanchSaveData(animals, BaseLevel), ledger);
 
-            // 넣기 전에 전부 검증한다. 앞의 정상 기록도 들어가지 않았다.
-            AssertDays(ledger, 0, 0, 0, 0);
+            Assert.AreEqual(1, skipped);
+            AssertDays(ledger, 0, SecondDay, 0, 0);
+            AssertDays(ledger, 1, 0, 0, 0);
+            AssertDays(ledger, 2, 0, 0, SecondDay);
 
             // 비어 있는 기록도 같다.
             animals[1] = null;
-            Assert.Throws<InvalidDataException>(() => RanchSaveCodec.Restore(new RanchSaveData(animals, BaseLevel), ledger));
-            AssertDays(ledger, 0, 0, 0, 0);
+            ledger = new RanchLedger(AnimalCount);
+            Assert.AreEqual(1, RanchSaveCodec.Restore(new RanchSaveData(animals, BaseLevel), ledger));
+            AssertDays(ledger, 0, SecondDay, 0, 0);
+            AssertDays(ledger, 1, 0, 0, 0);
+            AssertDays(ledger, 2, 0, 0, SecondDay);
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void Restore_OneBrokenRecordInExpandedBarn_KeepsLevelAndTheOtherAnimals(bool isNullRecord)
+        {
+            // 재화를 치르고 끝까지 넓힌 축사다. 1 단계에 온 동물의 기록 하나만 잘못됐다.
+            var animals = new List<RanchAnimalSaveData>();
+            for (int i = 0; i < AllAnimalCount; i++)
+            {
+                animals.Add(new RanchAnimalSaveData(SecondDay, 0, 0));
+            }
+
+            animals[FirstNewAnimal] = isNullRecord ? null : new RanchAnimalSaveData(SecondDay, 0, -1);
+            RanchLedger ledger = CreateExpandable();
+
+            int skipped = RanchSaveCodec.Restore(new RanchSaveData(animals, MaxLevel), ledger);
+
+            Assert.AreEqual(1, skipped, "잘못된 기록 하나만 건너뛴 것으로 센다");
+            Assert.AreEqual(MaxLevel, ledger.Level, "기록 하나 때문에 넓힌 단계를 잃었다");
+            Assert.AreEqual(AllAnimalCount, ledger.ActiveCount);
+            AssertDays(ledger, FirstNewAnimal, 0, 0, 0);
+            AssertDays(ledger, 0, SecondDay, 0, 0);
+            AssertDays(ledger, LastLevelAnimal, SecondDay, 0, 0);
+        }
+
+        [Test]
+        public void Restore_BrokenRecordOfALaterAnimal_DoesNotRaiseTheLevel()
+        {
+            // 저장된 단계는 0 인데 끝 단계에 오는 동물에게 음수 날짜가 든 기록이 있다. 버리는 기록 때문에 축사가 넓어지지 않는다.
+            var animals = new List<RanchAnimalSaveData>();
+            for (int i = 0; i < AllAnimalCount; i++)
+            {
+                animals.Add(new RanchAnimalSaveData(0, 0, 0));
+            }
+
+            animals[LastLevelAnimal] = new RanchAnimalSaveData(SecondDay, -1, 0);
+            RanchLedger ledger = CreateExpandable();
+
+            Assert.AreEqual(1, RanchSaveCodec.Restore(new RanchSaveData(animals, BaseLevel), ledger));
+            Assert.AreEqual(BaseLevel, ledger.Level);
         }
 
         [Test]

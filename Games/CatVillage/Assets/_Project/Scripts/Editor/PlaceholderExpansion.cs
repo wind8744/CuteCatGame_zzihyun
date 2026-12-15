@@ -160,8 +160,9 @@ namespace CatGames.CatVillage.Editor
         private const int MinPortalDistance = 2;
 
         // 밭을 1 단계, 2 단계로 넓히는 값 (사용자 결정 §9 174, 설계 §2.2).
+        // 2 단계는 6,000 에서 낮췄다 (§9 175: 1 단계보다 덜 주는데 세 배 비싸 본전이 한 계절을 넘었다).
         private const int FarmFirstPrice = 2000;
-        private const int FarmSecondPrice = 6000;
+        private const int FarmSecondPrice = 5000;
 
         /// <summary>밭을 한 단계씩 넓히는 값. i 번째가 i + 1 단계로 가는 값이고, 길이가 밭의 끝 단계다.</summary>
         internal static int[] CreateFarmPrices()
@@ -170,8 +171,9 @@ namespace CatGames.CatVillage.Editor
         }
 
         // 축사를 1 단계, 2 단계로 넓히는 값 (설계 §2.2).
+        // 2 단계는 9,000 에서 낮췄다 (§9 175). 공방이 붙는 M11b 의 수치 단계에서 다시 맞춘다.
         private const int RanchFirstPrice = 3000;
-        private const int RanchSecondPrice = 9000;
+        private const int RanchSecondPrice = 7000;
 
         /// <summary>축사를 한 단계씩 넓히는 값. i 번째가 i + 1 단계로 가는 값이고, 길이가 축사의 끝 단계다.</summary>
         internal static int[] CreateRanchPrices()
@@ -588,6 +590,7 @@ namespace CatGames.CatVillage.Editor
 
         // 표지판은 서 있는 동안 그 칸을 막는다. 그래서 아무것도 없는 풀 한 칸이어야 하고 (흙, 길, 소품, 마커, 채집 자리, 야생 동물의 자리가 아니다),
         // 넓히면 열리는 칸의 바로 곁(여덟 방향)이어야 하고, 옆(네 방향)에 서서 쓸 풀이나 길이 있어야 한다.
+        // 표지판이 선 뒤에도 기본 스폰에서 모든 흙과 서는 칸 하나에 닿아야 한다 (R2).
         internal static void ValidateFarmSign(PlaceholderRegions.RegionSpec[] specs, Vector2Int cell)
         {
             PlaceholderRegions.RegionSpec region = Array.Find(specs, spec => spec.Id == FarmSignRegionId);
@@ -615,14 +618,17 @@ namespace CatGames.CatVillage.Editor
             }
 
             Vector2Int[] sides = { Vector2Int.up, Vector2Int.down, Vector2Int.left, Vector2Int.right };
-            bool hasStand = false;
-            for (int i = 0; i < sides.Length && !hasStand; i++)
+            var stands = new List<Vector2Int>();
+            for (int i = 0; i < sides.Length; i++)
             {
                 char symbol = SymbolAt(region, cell + sides[i]);
-                hasStand = symbol == GrassSymbol || symbol == PathSymbol;
+                if (symbol == GrassSymbol || symbol == PathSymbol)
+                {
+                    stands.Add(cell + sides[i]);
+                }
             }
 
-            if (!hasStand)
+            if (stands.Count == 0)
             {
                 throw Invalid("밭의 표지판 옆에 서서 쓸 풀이나 길이 없다: " + cell);
             }
@@ -653,6 +659,32 @@ namespace CatGames.CatVillage.Editor
                 {
                     throw Invalid("밭의 표지판의 칸이 야생 동물의 자리다: " + pets[i].Id + " " + cell);
                 }
+            }
+
+            // 표지판이 선 뒤의 길 (축사의 표지판과 같은 검사, M11 R2): 모든 단계의 흙 칸에 기본 스폰에서 닿고, 서는 칸은 하나만 닿으면 된다.
+            WalkGrid grid = PlaceholderRegions.CreateWalkGrid(region);
+            grid.SetWalkable(cell, false);
+            Vector2Int spawn = PlaceholderRanch.FindDefaultSpawnCell(region);
+            var pathfinder = new GridPathfinder();
+            var path = new List<Vector2Int>();
+            List<Vector2Int> soil = PlaceholderRegions.FindAllSoilCells(region);
+            for (int i = 0; i < soil.Count; i++)
+            {
+                if (!pathfinder.TryFindPath(grid, spawn, soil[i], path))
+                {
+                    throw Invalid("밭의 표지판이 흙 " + soil[i] + " 로 가는 길을 막는다: " + cell);
+                }
+            }
+
+            bool hasReachableStand = false;
+            for (int i = 0; i < stands.Count && !hasReachableStand; i++)
+            {
+                hasReachableStand = pathfinder.TryFindPath(grid, spawn, stands[i], path);
+            }
+
+            if (!hasReachableStand)
+            {
+                throw Invalid("밭의 표지판 옆의 서는 칸까지 기본 스폰에서 길이 없다: " + cell);
             }
         }
 

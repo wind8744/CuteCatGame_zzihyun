@@ -44,8 +44,8 @@ namespace CatGames.CatVillage.Tests
         private const string GoldenInventoryText = "{\"_slots\":[{\"_itemId\":\"Hoe\",\"_count\":1},{\"_itemId\":\"WateringCan\",\"_count\":1},{\"_itemId\":\"CatnipSeeds\",\"_count\":5},{\"_itemId\":\"CarrotSeeds\",\"_count\":6},{\"_itemId\":\"PumpkinSeeds\",\"_count\":6},{\"_itemId\":\"Catnip\",\"_count\":2},{\"_itemId\":\"\",\"_count\":0},{\"_itemId\":\"\",\"_count\":0}],\"_selectedIndex\":1}";
 
         // 골든의 여덟 칸을 열두 칸 가방으로 읽어 다시 쓴 모양: 골든의 칸 뒤에 빈 칸 넷이 붙는다.
-        // M11 S7: 괭이와 물뿌리개의 두 칸은 비워 읽는다 (그 두 칸만. 나머지 칸의 자리와 수, 고른 칸은 그대로다).
-        private const string GoldenInventoryAsTwelveSlotsText = "{\"_slots\":[{\"_itemId\":\"\",\"_count\":0},{\"_itemId\":\"\",\"_count\":0},{\"_itemId\":\"CatnipSeeds\",\"_count\":5},{\"_itemId\":\"CarrotSeeds\",\"_count\":6},{\"_itemId\":\"PumpkinSeeds\",\"_count\":6},{\"_itemId\":\"Catnip\",\"_count\":2},{\"_itemId\":\"\",\"_count\":0},{\"_itemId\":\"\",\"_count\":0},{\"_itemId\":\"\",\"_count\":0},{\"_itemId\":\"\",\"_count\":0},{\"_itemId\":\"\",\"_count\":0},{\"_itemId\":\"\",\"_count\":0}],\"_selectedIndex\":1}";
+        // M11 S7: 괭이와 물뿌리개의 두 칸은 비워 읽는다 (그 두 칸만. 나머지 칸의 자리와 수는 그대로다. 골든이 고른 칸 1 은 물뿌리개였으므로 고른 것은 풀린다, M11 R2).
+        private const string GoldenInventoryAsTwelveSlotsText = "{\"_slots\":[{\"_itemId\":\"\",\"_count\":0},{\"_itemId\":\"\",\"_count\":0},{\"_itemId\":\"CatnipSeeds\",\"_count\":5},{\"_itemId\":\"CarrotSeeds\",\"_count\":6},{\"_itemId\":\"PumpkinSeeds\",\"_count\":6},{\"_itemId\":\"Catnip\",\"_count\":2},{\"_itemId\":\"\",\"_count\":0},{\"_itemId\":\"\",\"_count\":0},{\"_itemId\":\"\",\"_count\":0},{\"_itemId\":\"\",\"_count\":0},{\"_itemId\":\"\",\"_count\":0},{\"_itemId\":\"\",\"_count\":0}],\"_selectedIndex\":-1}";
 
         // 골든 farm 섹션에 든 기록의 수.
         private const int GoldenPlotCount = 3;
@@ -159,9 +159,9 @@ namespace CatGames.CatVillage.Tests
         [UnityTest]
         public IEnumerator Relaunch_GoldenM3Sections_HasZeroCoinsAndEmptyBin()
         {
-            // 골든의 가방에는 괭이와 물뿌리개가 있다. 그 아이템이 있던 때의 버전(2)으로 심는다 (M11 S7).
+            // 골든은 넓히기와 도구 없애기 앞의 저장이다. 그때의 버전으로 심는다: 가방은 2 (괭이와 물뿌리개가 있다), 시계와 밭은 1 (M11 S7, R2).
             FreezeTime();
-            PlayModeTestHelpers.WriteSaveWithToolBag(
+            PlayModeTestHelpers.WriteSaveBeforeExpansion(
                 SaveDirectory,
                 Now,
                 ClockSectionId,
@@ -184,6 +184,7 @@ namespace CatGames.CatVillage.Tests
             Assert.IsTrue(Saver.SaveNow(), "저장하지 못했다");
 
             // 새 섹션이 붙고, 밭은 칸만 지금 지도로 옮겨져 다시 쓰인다. 가방은 열두 칸으로 다시 쓰여 골든의 칸 뒤에 빈 칸 넷이 붙고, 괭이와 물뿌리개의 두 칸이 빈다.
+            // 골든이 고른 칸 (1) 은 물뿌리개였다. 그 칸이 비워졌으므로 고른 것이 풀린다 (-1, M11 R2).
             Assert.AreEqual(GoldenNewGameEconomyText, ReadSection(EconomySectionId));
             Assert.AreEqual(GoldenFarmTextOnCurrentMap, ReadSection(FarmSectionId));
             Assert.AreEqual(GoldenInventoryAsTwelveSlotsText, ReadSection(InventorySectionId));

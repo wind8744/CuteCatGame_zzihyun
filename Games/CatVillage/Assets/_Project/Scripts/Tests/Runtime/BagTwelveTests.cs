@@ -40,8 +40,9 @@ namespace CatGames.CatVillage.Tests
         // 섹션 "inventory" 버전 1 의 골든 문자열 (FarmSaveLoadTests 의 것과 글자까지 같다). 여덟 칸이고 고른 칸은 1 이다. 고치지 않는다.
         private const string GoldenV1InventoryText = "{\"_slots\":[{\"_itemId\":\"Hoe\",\"_count\":1},{\"_itemId\":\"WateringCan\",\"_count\":1},{\"_itemId\":\"CatnipSeeds\",\"_count\":5},{\"_itemId\":\"CarrotSeeds\",\"_count\":6},{\"_itemId\":\"PumpkinSeeds\",\"_count\":6},{\"_itemId\":\"Catnip\",\"_count\":2},{\"_itemId\":\"\",\"_count\":0},{\"_itemId\":\"\",\"_count\":0}],\"_selectedIndex\":1}";
 
-        // 위의 저장을 읽은 뒤 다시 쓴 모양 (버전 3): 괭이와 물뿌리개의 두 칸이 비고, 골든의 나머지 칸, 빈 칸 셋, 끝 칸에 낚싯대. 고른 칸은 그대로다.
-        private const string GoldenV1AsTwelveSlotsText = "{\"_slots\":[{\"_itemId\":\"\",\"_count\":0},{\"_itemId\":\"\",\"_count\":0},{\"_itemId\":\"CatnipSeeds\",\"_count\":5},{\"_itemId\":\"CarrotSeeds\",\"_count\":6},{\"_itemId\":\"PumpkinSeeds\",\"_count\":6},{\"_itemId\":\"Catnip\",\"_count\":2},{\"_itemId\":\"\",\"_count\":0},{\"_itemId\":\"\",\"_count\":0},{\"_itemId\":\"\",\"_count\":0},{\"_itemId\":\"\",\"_count\":0},{\"_itemId\":\"\",\"_count\":0},{\"_itemId\":\"FishingRod\",\"_count\":1}],\"_selectedIndex\":1}";
+        // 위의 저장을 읽은 뒤 다시 쓴 모양 (버전 3): 괭이와 물뿌리개의 두 칸이 비고, 골든의 나머지 칸, 빈 칸 셋, 끝 칸에 낚싯대.
+        // 고른 칸은 물뿌리개가 있던 칸이었으므로 고른 것이 없다 (M11 R2).
+        private const string GoldenV1AsTwelveSlotsText = "{\"_slots\":[{\"_itemId\":\"\",\"_count\":0},{\"_itemId\":\"\",\"_count\":0},{\"_itemId\":\"CatnipSeeds\",\"_count\":5},{\"_itemId\":\"CarrotSeeds\",\"_count\":6},{\"_itemId\":\"PumpkinSeeds\",\"_count\":6},{\"_itemId\":\"Catnip\",\"_count\":2},{\"_itemId\":\"\",\"_count\":0},{\"_itemId\":\"\",\"_count\":0},{\"_itemId\":\"\",\"_count\":0},{\"_itemId\":\"\",\"_count\":0},{\"_itemId\":\"\",\"_count\":0},{\"_itemId\":\"FishingRod\",\"_count\":1}],\"_selectedIndex\":-1}";
 
         // 섹션 "inventory" 버전 2 의 골든 문자열: 새 게임의 가방에서 고른 칸만 낚싯대의 칸으로 바꿨다. 한 번 통과한 뒤에는 고치지 않는다.
         private const string GoldenV2InventoryText = "{\"_slots\":[{\"_itemId\":\"Hoe\",\"_count\":1},{\"_itemId\":\"WateringCan\",\"_count\":1},{\"_itemId\":\"CatnipSeeds\",\"_count\":6},{\"_itemId\":\"CarrotSeeds\",\"_count\":6},{\"_itemId\":\"\",\"_count\":0},{\"_itemId\":\"\",\"_count\":0},{\"_itemId\":\"\",\"_count\":0},{\"_itemId\":\"\",\"_count\":0},{\"_itemId\":\"\",\"_count\":0},{\"_itemId\":\"\",\"_count\":0},{\"_itemId\":\"\",\"_count\":0},{\"_itemId\":\"FishingRod\",\"_count\":1}],\"_selectedIndex\":11}";
@@ -71,7 +72,6 @@ namespace CatGames.CatVillage.Tests
         // 지금 버전으로 심는 가방의 앞 두 칸.
         private const int FirstSlot = 0;
         private const int SecondSlot = 1;
-        private const int GoldenSelectedIndex = 1;
         private const int GoldenCatnipSeedCount = 5;
         private const int GoldenCatnipCount = 2;
 
@@ -265,11 +265,42 @@ namespace CatGames.CatVillage.Tests
             AssertEmptyBetween(9, Bag.SlotCount);
             Assert.AreEqual(0, Bag.CountOf(PlayModeTestHelpers.RodItemId), "버전 2 의 저장에 낚싯대를 넣어 줬다");
 
-            // 고른 칸의 번호는 그대로다. 그 칸이 비었으니 빈손이다 (빈손은 밭일을 다 한다).
-            Assert.AreEqual(MovedHoeSlot, Bag.SelectedIndex, "고른 칸");
-            Assert.IsTrue(Bag.SelectedItem == null, "빈 칸을 골랐는데 든 것이 있다");
+            // 고른 칸이 비워진 도구의 칸이다. 새 게임처럼 고른 것이 없는 상태로 읽는다 (M11 R2. 빈손은 밭일을 다 한다).
+            AssertNothingSelected();
             Assert.IsFalse(Hotbar.HasIcon(MovedHoeSlot), "비워진 칸에 아이콘이 남았다");
             Assert.IsFalse(Hotbar.HasIcon(MovedWateringCanSlot), "비워진 칸에 아이콘이 남았다");
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        [UnityTest]
+        public IEnumerator Relaunch_V2HoeInFirstSlotSelected_StartsWithNothingSelectedAndNextItemIsNotHeld()
+        {
+            // M10d 의 흔한 저장: 괭이가 첫 칸에 있고 그것을 든 채로 껐다. 그 칸은 비워진다.
+            string bag = PlayModeTestHelpers.InventoryJson(
+                FirstSlot,
+                PlayModeTestHelpers.SlotJson(HoeItemId, ToolCount),
+                PlayModeTestHelpers.SlotJson(WateringCanItemId, ToolCount),
+                PlayModeTestHelpers.SlotJson(CatnipSeedsItemId, GoldenCatnipSeedCount));
+            yield return LoadToolBag(bag);
+
+            // 빈 칸에 선택 표시가 남지 않고, 접힌 핫바는 새 게임처럼 가방 그림이다 (빈 카드가 아니다).
+            AssertNothingSelected();
+            Assert.IsTrue(Hotbar.IsBagShown, "고른 것이 없는데 접힌 핫바에 가방 그림이 없다");
+            Assert.IsTrue(Hotbar.HeldIcon == null, "고른 것이 없는데 접힌 핫바에 든 것의 그림이 있다");
+
+            // 처음 얻는 새 아이템은 가장 낮은 빈 칸 (괭이가 있던 칸) 에 들어간다. 고르지 않았으므로 든 것이 되지 않는다.
+            ItemCatalog catalog = PlayModeTestHelpers.FindLoadedAsset<ItemCatalog>();
+            Assert.IsTrue(catalog.TryGetItem(CarrotItemId, out ItemDefinition carrot), "카탈로그에 당근이 없다");
+            Assert.IsTrue(Bag.TryAdd(carrot, CarriedProduceCount), "가방에 넣지 못했다");
+            yield return null;
+            AssertSlot(FirstSlot, CarrotItemId, CarriedProduceCount);
+            AssertNothingSelected();
+            Assert.IsTrue(Hotbar.IsBagShown, "새 아이템이 들어오자 접힌 핫바가 든 것으로 바뀌었다");
+
+            // 다시 써도 고른 것이 없다.
+            Assert.IsTrue(Saver.SaveNow(), "저장하지 못했다");
+            StringAssert.EndsWith(
+                "\"_selectedIndex\":-1}", PlayModeTestHelpers.ReadSection(SaveDirectory, InventorySectionId), "다시 쓴 가방의 고른 칸");
             LogAssert.NoUnexpectedReceived();
         }
 
@@ -369,7 +400,7 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(PlayModeTestHelpers.RodSlot, Bag.SelectedIndex, "고른 칸");
         }
 
-        // 골든의 여덟 칸 가운데 괭이와 물뿌리개의 두 칸만 비고 나머지와 고른 칸이 그대로다. 그 뒤는 빈 칸 셋과 끝 칸의 낚싯대다.
+        // 골든의 여덟 칸 가운데 괭이와 물뿌리개의 두 칸만 비고 나머지는 그대로다. 그 뒤는 빈 칸 셋과 끝 칸의 낚싯대다.
         private void AssertGoldenV1BagWithRod()
         {
             Assert.AreEqual(PlayModeTestHelpers.BagSlotCount, Bag.SlotCount, "가방의 칸 수");
@@ -382,7 +413,21 @@ namespace CatGames.CatVillage.Tests
             AssertSlot(GoldenCatnipSlot, CatnipItemId, GoldenCatnipCount);
             AssertEmptyBetween(GoldenFirstEmptySlot, PlayModeTestHelpers.RodSlot);
             AssertSlot(PlayModeTestHelpers.RodSlot, PlayModeTestHelpers.RodItemId, ToolCount);
-            Assert.AreEqual(GoldenSelectedIndex, Bag.SelectedIndex, "고른 칸");
+
+            // 골든의 고른 칸은 물뿌리개가 있던 칸 1 이다. 그 칸이 비워졌으므로 고른 것이 없다 (M11 R2).
+            AssertNothingSelected();
+        }
+
+        // 가방에도 핫바에도 고른 칸이 없다 (새 게임과 같은 상태).
+        private void AssertNothingSelected()
+        {
+            Assert.AreEqual(Inventory.NoSelection, Bag.SelectedIndex, "가방의 고른 칸");
+            Assert.IsTrue(Bag.SelectedItem == null, "고른 것이 없는데 든 것이 있다");
+            Assert.AreEqual(Inventory.NoSelection, Hotbar.SelectedIndex, "핫바의 고른 칸");
+            for (int i = 0; i < Hotbar.SlotCount; i++)
+            {
+                Assert.IsFalse(Hotbar.IsSelected(i), SlotLabel(i) + " 에 선택 표시가 남았다");
+            }
         }
 
         private static string SlotLabel(int index)

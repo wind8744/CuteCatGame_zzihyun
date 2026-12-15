@@ -25,7 +25,7 @@ namespace CatGames.CatVillage.Tests
         // 창의 글자.
         private const string WorkedText = "Worked";
         private const string NoCoinsText = "No coins";
-        private const string SixInBoxText = "Box 6/60";
+        private const string SixInBoxText = "Box 6/80";
 
         // 받는 상자에 심는 것.
         private const int CrateEggCount = 2;

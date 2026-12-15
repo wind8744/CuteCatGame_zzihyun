@@ -17,6 +17,7 @@ namespace CatGames.CatVillage.Data
         [SerializeField, Min(0f)] private float _farmTaskSeconds = 0.2f;
         [SerializeField, Min(0f)] private float _cellWaitSeconds = 0.6f;
         [SerializeField, Min(0f)] private float _windowTapGuardSeconds = 0.25f;
+        [SerializeField, Min(0f)] private float _spendGuardSeconds = 0.5f;
         [SerializeField, Min(0f)] private float _farmCameraRange = 3f;
         [SerializeField, Min(0f)] private float _farmCameraBlend = 1.5f;
         [SerializeField, Min(0f)] private float _farmCameraSideRange = 1.5f;
@@ -53,6 +54,12 @@ namespace CatGames.CatVillage.Data
         /// 바로 열린 창(가게, 게시판, 대사, 지도…)이 연 뒤 이 시간(실제 시간, 초) 동안 창 안의 버튼을 누르지 않는다. 연타의 둘째 누름이 창 안의 버튼이 되지 않게 한다.
         /// </summary>
         public float WindowTapGuardSeconds => _windowTapGuardSeconds;
+
+        /// <summary>
+        /// 으뜸 버튼이 재화를 쓰는 확인 창(넓히기)이 뜬 뒤 이 시간(실제 시간, 초) 동안 창 안의 버튼도 키도 받지 않는다. WindowTapGuardSeconds 보다 길다:
+        /// 밭일을 박자에 맞춰 누르다 표지판에서 창이 떴을 때 다음 박자가 "넓히기"가 되지 않게 한다.
+        /// </summary>
+        public float SpendGuardSeconds => _spendGuardSeconds;
 
         /// <summary>고양이가 지역의 흙(밭)을 둘러싼 사각형에서 위아래로 이 거리(칸) 안에 있으면 카메라가 흙 전체가 보이는 쪽으로 치우친다. 0 이면 치우치지 않는다.</summary>
         public float FarmCameraRange => _farmCameraRange;

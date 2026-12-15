@@ -132,6 +132,28 @@ namespace CatGames.CatVillage.Editor.Tests
             }
         }
 
+        // 밭을 넓힐 때의 덤 (§9 176): 그 계절에 가게가 파는 씨앗 가운데 가장 싼 것. 봄·여름 캣닙 10, 가을 당근 20, 겨울 무 15.
+        [TestCase(Season.Spring, CatnipId)]
+        [TestCase(Season.Summer, CatnipId)]
+        [TestCase(Season.Autumn, CarrotId)]
+        [TestCase(Season.Winter, RadishId)]
+        public void Catalog_CheapestSeedSoldIn_IsTheLowestPricedRowOfThatSeasonsShop(Season season, string expectedCropId)
+        {
+            ItemCatalog catalog = LoadCatalog();
+
+            ItemDefinition cheapest = catalog.FindCheapestSeedSoldIn(season);
+
+            Assert.IsNotNull(cheapest, season + " 에 덤으로 줄 씨앗이 없다");
+            Assert.AreEqual(expectedCropId + SeedsSuffix, cheapest.Id);
+            Assert.AreEqual(ItemKind.Seed, cheapest.Kind);
+            Assert.IsTrue(cheapest.Crop.CanGrowIn(season), "덤으로 받은 씨앗을 그 계절에 심을 수 없다");
+            foreach (string soldId in CollectSoldIds(catalog, season))
+            {
+                Assert.IsTrue(catalog.TryGetItem(soldId, out ItemDefinition sold));
+                Assert.GreaterOrEqual(sold.BuyPrice, cheapest.BuyPrice, season + " 의 가게에 더 싼 것이 있다: " + soldId);
+            }
+        }
+
         [Test]
         public void Catalog_EverySeed_IsSoldExactlyInItsCropSeasons()
         {

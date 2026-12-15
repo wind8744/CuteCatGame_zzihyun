@@ -48,6 +48,7 @@ namespace CatGames.CatVillage.Editor
         {
             PaintedArtManifest manifest = PaintedArtManifest.Load(ManifestPath);
             List<ResolvedEntry> entries = Resolve(manifest);
+            DeleteRetiredFiles();
 
             foreach (ResolvedEntry entry in entries)
             {
@@ -60,13 +61,29 @@ namespace CatGames.CatVillage.Editor
             CatLog.Info("새 그림 " + entries.Count + "장을 들여왔다");
         }
 
+        /// <summary>
+        /// 지운 그림 (M11 R2, §9 178): 아이템이 없어진 호미·물뿌리개의 아이콘과, 판에 그림이 없는 표지판. PaintedFolder 아래의 경로다.
+        /// 목록(PaintedArt.json)에 다시 넣지 못하고 (Resolve 가 막는다), 파일이 남아 있으면 Build 가 그림과 그 그림에서 만든 TILE_ 를 지운다.
+        /// 만드는 쪽(Art/Pipeline 의 make_icons.py, spec.json 의 sign.signs)에서도 뺐다.
+        /// </summary>
+        internal static string[] CreateRetiredFiles()
+        {
+            return new[] { "Icons/SPR_Icon_Hoe.png", "Icons/SPR_Icon_WateringCan.png", "Village/SPR_ExpansionSign_Default.png" };
+        }
+
         /// <summary>목록의 줄을 검사하고 경로·종류를 푼다. 규격에 맞지 않는 그림이 하나라도 있으면 아무것도 만들지 않고 멈춘다.</summary>
         internal static List<ResolvedEntry> Resolve(PaintedArtManifest manifest)
         {
             var entries = new List<ResolvedEntry>();
             var names = new HashSet<string>();
+            string[] retired = CreateRetiredFiles();
             foreach (PaintedArtEntry raw in manifest.Sprites)
             {
+                if (Array.IndexOf(retired, raw.File) >= 0)
+                {
+                    throw Invalid(raw.File, "지운 그림이다 (CreateRetiredFiles). 다시 쓰려면 그 표에서 먼저 뺀다");
+                }
+
                 if (!Enum.TryParse(raw.Kind, false, out PaintedArtKind kind) || !Enum.IsDefined(typeof(PaintedArtKind), kind))
                 {
                     throw Invalid(raw.File, "모르는 종류: " + raw.Kind);
@@ -298,6 +315,31 @@ namespace CatGames.CatVillage.Editor
 
             PaintedArtRules.ApplyAtlas(importer, list[0].Kind);
             importer.SaveAndReimport();
+        }
+
+        // 지운 그림의 파일이 남아 있으면 지운다 (.meta 는 AssetDatabase 가 함께 지운다). 그 그림에서 만든 TILE_ 가 있으면 그것도.
+        // 아틀라스는 이 뒤에 목록대로 다시 만들어지므로 지운 그림이 빠진다.
+        private static void DeleteRetiredFiles()
+        {
+            foreach (string file in CreateRetiredFiles())
+            {
+                string path = PaintedFolder + "/" + file;
+                DeleteIfPresent(TilePath(path));
+                DeleteIfPresent(path);
+            }
+        }
+
+        private static void DeleteIfPresent(string path)
+        {
+            if (AssetDatabase.LoadMainAssetAtPath(path) == null && !File.Exists(path))
+            {
+                return;
+            }
+
+            if (!AssetDatabase.DeleteAsset(path))
+            {
+                throw Invalid(path, "지운 그림의 파일을 지우지 못했다");
+            }
         }
 
         private static void DeleteStaleAtlases(List<string> keep)

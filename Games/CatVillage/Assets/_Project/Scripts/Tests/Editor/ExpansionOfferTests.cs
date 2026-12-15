@@ -97,6 +97,8 @@ namespace CatGames.CatVillage.Editor.Tests
             AssertText(TextKeys.ExpandLater, "Later", "나중에");
             AssertText(TextKeys.NoticeFarmExpanded, "Field expanded!", "밭이 넓어졌어요!");
             AssertText(TextKeys.ExpandFarmOpens, "Opens {0} more plots", "밭 {0}칸이 열려요");
+            AssertText(TextKeys.ExpandFarmBonus, "Bonus: {0} x{1}", "덤: {0} {1}개");
+            AssertText(TextKeys.ExpandBagFull, "No bag room for the seeds", "가방에 씨앗 넣을 자리가 없어요");
             AssertText(TextKeys.ExpandShort, "{0} short", "{0} 모자라요");
             AssertText(TextKeys.ExpandRanchTitle, "Bigger Barn", "축사 넓히기");
             AssertText(TextKeys.ExpandRanchOpens, "New friends: {0}", "새 식구: {0}");

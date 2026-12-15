@@ -43,10 +43,10 @@ namespace CatGames.CatVillage.Tests
         private const string BadgeOffSpriteName = "SPR_ExpansionBadge_Off";
         private const string FarmSignName = "FarmExpansionSign";
 
-        private const int FarmFirstPrice = 2000;
-        private const int FarmSecondPrice = 6000;
-        private const int RanchFirstPrice = 3000;
-        private const int RanchSecondPrice = 9000;
+        private const int FarmFirstPrice = PlayModeTestHelpers.FarmFirstPrice;
+        private const int FarmSecondPrice = PlayModeTestHelpers.FarmSecondPrice;
+        private const int RanchFirstPrice = PlayModeTestHelpers.RanchFirstPrice;
+        private const int RanchSecondPrice = PlayModeTestHelpers.RanchSecondPrice;
         private const int NothingHarvested = 0;
         private const int FirstDay = 1;
         private const int StartDay = 2;
@@ -509,7 +509,7 @@ namespace CatGames.CatVillage.Tests
 
             Assert.Greater(highest - lowest, BadgeHopSeen, "살 수 있는데 딱지가 뛰지 않는다");
 
-            // 사고 나면 다음 값 (6000) 에 한 푼 모자란다: 그 호출 안에서 회색이 되고 제자리에 가만히 있다.
+            // 사고 나면 다음 값 (2 단계의 값) 에 한 푼 모자란다: 그 호출 안에서 회색이 되고 제자리에 가만히 있다.
             Assert.IsTrue(Farm.BuyExpansion());
             Assert.IsTrue(sign.isActiveAndEnabled, "전제: 넓힐 단계가 남아 표지판이 서 있다");
             Assert.IsFalse(sign.IsAffordable, "값이 모자란데 살 수 있다고 한다");

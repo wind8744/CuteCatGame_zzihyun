@@ -32,8 +32,8 @@ namespace CatGames.CatVillage.Tests
         private const string NoticeFileName = "m11_s4_notice_ko.png";
         private const string LevelWord = "_level";
 
-        private const int FirstPrice = 3000;
-        private const int SecondPrice = 9000;
+        private const int FirstPrice = PlayModeTestHelpers.RanchFirstPrice;
+        private const int SecondPrice = PlayModeTestHelpers.RanchSecondPrice;
         private const int ShortCoins = 2500;
         private const int FirstDay = 1;
         private const int StartDay = 2;

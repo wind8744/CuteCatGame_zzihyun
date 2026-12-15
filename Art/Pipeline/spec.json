@@ -1231,28 +1231,6 @@
         ],
         "negative_extra": "table"
       },
-      "icon_hoe": {
-        "seed": 4103,
-        "outline_width": 12,
-        "tags": "no humans, object focus, one small farming hoe, long straight light brown wooden stick, at the top end a small flat grey metal plate attached perpendicular like the letter L, cute, simple, front view, centered, isolated, simple background, white background",
-        "note": "S5 첫날 아이콘. 시도 1: 삽 모양. 시도 2 (4102): 도끼",
-        "tried": [
-          4101,
-          4102
-        ],
-        "negative_extra": "axe, hatchet, shovel, spade, hammer"
-      },
-      "icon_watering_can": {
-        "seed": 4203,
-        "outline_width": 12,
-        "tags": "no humans, object focus, one cute pastel blue watering can sitting on nothing, round tank, curved handle on top, spout pointing up to the right, side view, front view, centered, isolated, simple background, white background",
-        "note": "S5 첫날 아이콘. 시도 1: 종 모양. 시도 2 (4202): 받침대",
-        "tried": [
-          4201,
-          4202
-        ],
-        "negative_extra": "stand, pedestal, legs, table"
-      },
       "icon_radish_seeds": {
         "seed": 4301,
         "outline_width": 12,
@@ -2946,9 +2924,6 @@
         }
       },
       "signs": {
-        "Default": {
-          "icon": "none"
-        },
         "Farm": {
           "icon": "sprout",
           "icon_unit": 1.3,

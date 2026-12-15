@@ -13,7 +13,7 @@ namespace CatGames.CatVillage.Tests
     /// <summary>
     /// 괭이와 물뿌리개를 없앤 뒤 (M11 S7, §9 171) 옛 저장이 그대로 이어지는지를 Game 씬에서 확인한다. 전부 [정지] 다.
     /// 골든은 그 두 아이템이 있던 마지막 빌드 (M11 S6) 가 실제로 쓴 save.json 의 글자다: "inventory" 가 버전 2 이고 도구를 옮겨 둔 가방이다.
-    /// 지키는 것: 가방은 그 두 칸만 비고 (칸을 당기지 않고 고른 칸의 번호도 그대로), 다른 섹션은 한 글자도 바뀌지 않고,
+    /// 지키는 것: 가방은 그 두 칸만 비고 (칸을 당기지 않는다. 고른 칸이 그 도구의 칸이었으면 고른 것이 없는 상태가 된다, M11 R2), 다른 섹션은 한 글자도 바뀌지 않고,
     /// 다시 쓴 파일 ("inventory" 버전 3) 을 다시 읽어도 같다. 다른 섹션에 옛 id 가 남아 있어도 깨지지 않는다.
     /// </summary>
     public sealed class ToolRemovalSaveTests : SceneTestBase
@@ -25,8 +25,8 @@ namespace CatGames.CatVillage.Tests
         // 위 파일의 저장 시각. 이 값을 지금으로 삼아 읽으면 저장한 그 순간에 다시 켠 것이 된다 (자리를 비운 틈이 없다).
         private const long GoldenSavedAtUnix = 1797000000L;
 
-        // 골든의 가방을 읽어 다시 쓴 글자 ("inventory" 버전 3): 괭이와 물뿌리개의 두 칸만 비었다.
-        private const string GoldenBagAsVersionThreeText = "{\"_slots\":[{\"_itemId\":\"Carrot\",\"_count\":40},{\"_itemId\":\"\",\"_count\":0},{\"_itemId\":\"CatnipSeeds\",\"_count\":5},{\"_itemId\":\"\",\"_count\":0},{\"_itemId\":\"Egg\",\"_count\":3},{\"_itemId\":\"\",\"_count\":0},{\"_itemId\":\"CarrotCake\",\"_count\":1},{\"_itemId\":\"Chair\",\"_count\":2},{\"_itemId\":\"Carp\",\"_count\":4},{\"_itemId\":\"\",\"_count\":0},{\"_itemId\":\"CarrotSeeds\",\"_count\":12},{\"_itemId\":\"FishingRod\",\"_count\":1}],\"_selectedIndex\":3}";
+        // 골든의 가방을 읽어 다시 쓴 글자 ("inventory" 버전 3): 괭이와 물뿌리개의 두 칸만 비었고, 고른 칸이 괭이의 칸이었으므로 고른 것이 없다 (M11 R2).
+        private const string GoldenBagAsVersionThreeText = "{\"_slots\":[{\"_itemId\":\"Carrot\",\"_count\":40},{\"_itemId\":\"\",\"_count\":0},{\"_itemId\":\"CatnipSeeds\",\"_count\":5},{\"_itemId\":\"\",\"_count\":0},{\"_itemId\":\"Egg\",\"_count\":3},{\"_itemId\":\"\",\"_count\":0},{\"_itemId\":\"CarrotCake\",\"_count\":1},{\"_itemId\":\"Chair\",\"_count\":2},{\"_itemId\":\"Carp\",\"_count\":4},{\"_itemId\":\"\",\"_count\":0},{\"_itemId\":\"CarrotSeeds\",\"_count\":12},{\"_itemId\":\"FishingRod\",\"_count\":1}],\"_selectedIndex\":-1}";
 
         private const string InventorySectionId = "inventory";
         private const string ClockSectionId = "clock";
@@ -51,7 +51,6 @@ namespace CatGames.CatVillage.Tests
         private const int GoldenSectionCount = 17;
         private const int GoldenDay = 9;
         private const int GoldenMinute = 600;
-        private const int GoldenSelectedIndex = 3;
         private const int GoldenWateringCanSlot = 1;
         private const int GoldenHoeSlot = 3;
         private const int GoldenCoins = 1234;
@@ -222,8 +221,9 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(0, Bag.CountOf(HoeItemId) + Bag.CountOf(WateringCanItemId), "없앤 도구가 가방에 남았다");
             Assert.AreEqual(NoItemId, Bag.GetItemId(GoldenWateringCanSlot), "물뿌리개가 있던 칸");
             Assert.AreEqual(NoItemId, Bag.GetItemId(GoldenHoeSlot), "괭이가 있던 칸");
-            Assert.AreEqual(GoldenSelectedIndex, Bag.SelectedIndex, "고른 칸의 번호는 그 칸이 비어도 그대로다");
-            Assert.IsTrue(Bag.SelectedItem == null, "빈 칸을 골랐는데 든 것이 있다");
+            Assert.AreEqual(Inventory.NoSelection, Bag.SelectedIndex, "고른 칸이 비워진 도구의 칸이면 고른 것이 없다");
+            Assert.IsTrue(Bag.SelectedItem == null, "고른 것이 없는데 든 것이 있다");
+            Assert.IsFalse(Hotbar.IsSelected(GoldenHoeSlot), "비워진 칸에 선택 표시가 남았다");
             Assert.IsFalse(Hotbar.HasIcon(GoldenWateringCanSlot), "비워진 칸에 아이콘이 남았다");
             Assert.IsFalse(Hotbar.HasIcon(GoldenHoeSlot), "비워진 칸에 아이콘이 남았다");
             Assert.AreEqual(CarrotItemId, Hotbar.GetItemId(0), "핫바의 첫 칸");

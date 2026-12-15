@@ -19,6 +19,7 @@ MonoBehaviour:
   _farmTaskSeconds: 0.2
   _cellWaitSeconds: 0.6
   _windowTapGuardSeconds: 0.25
+  _spendGuardSeconds: 0.5
   _farmCameraRange: 3
   _farmCameraBlend: 1.5
   _farmCameraSideRange: 1.5

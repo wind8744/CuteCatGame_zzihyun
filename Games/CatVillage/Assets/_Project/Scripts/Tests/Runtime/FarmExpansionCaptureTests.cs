@@ -28,9 +28,10 @@ namespace CatGames.CatVillage.Tests
         private const string ConfirmFilePrefix = "m11_s3_confirm_";
         private const string NoticeFileName = "m11_s3_notice_ko.png";
         private const string LevelWord = "_level";
+        private const string BagFullWord = "bagfull_";
 
-        private const int FirstPrice = 2000;
-        private const int SecondPrice = 6000;
+        private const int FirstPrice = PlayModeTestHelpers.FarmFirstPrice;
+        private const int SecondPrice = PlayModeTestHelpers.FarmSecondPrice;
         private const int ShortCoins = 1500;
         private const int NothingHarvested = 0;
         private const int NoonMinute = 720;
@@ -118,6 +119,32 @@ namespace CatGames.CatVillage.Tests
             yield return PlayModeTestHelpers.WaitUntil(() => !Cycle.IsBusy, "넓히기로 창이 닫힘");
             Assert.IsTrue(Notice.IsVisible, "알림을 찍기 전에 사라졌다");
             SaveShot(directory, NoticeFileName, true);
+            SelectLocale(EnglishCode);
+        }
+
+        [UnityTest]
+        public IEnumerator Capture_ConfirmWindow_GiftDoesNotFitInBothLocales()
+        {
+            string directory = RequireCaptureDirectory();
+            string[] codes = { EnglishCode, KoreanCode };
+
+            // 재화는 넉넉한데 덤으로 받을 씨앗이 가방에 들어가지 않는 창 (M11 R2): 값 아래에 까닭이 있고 첫 버튼이 꺼진다.
+            yield return LoadGameOnDay(
+                true, SeededDay, NoonMinute, FarmRegionId, _belowSign,
+                PlayModeTestHelpers.FarmJson(NothingHarvested),
+                PlayModeTestHelpers.FullBagJson(Inventory.NoSelection),
+                PlayModeTestHelpers.EconomyJson(FirstPrice));
+            ModalPanel confirm = PlayModeTestHelpers.FindPanel(HudCanvasName, ExpandConfirmName);
+            foreach (string code in codes)
+            {
+                SelectLocale(code);
+                yield return OpenConfirm(confirm);
+                Assert.IsFalse(confirm.IsPrimaryInteractable, "전제: 덤이 들어가지 않는 창");
+                SaveShot(directory, ConfirmFilePrefix + BagFullWord + code + PngExtension, true);
+                PlayModeTestHelpers.Click(confirm, SecondaryButtonName);
+                yield return PlayModeTestHelpers.WaitUntil(() => !Cycle.IsBusy, "창이 닫힘");
+            }
+
             SelectLocale(EnglishCode);
         }
 
