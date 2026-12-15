@@ -2883,6 +2883,21 @@
           244,
           150,
           80
+        ],
+        "cheese": [
+          250,
+          204,
+          92
+        ],
+        "cheese_light": [
+          255,
+          228,
+          136
+        ],
+        "cheese_hole": [
+          226,
+          160,
+          62
         ]
       },
       "badge": {
@@ -2931,6 +2946,11 @@
         },
         "Ranch": {
           "icon": "chick",
+          "icon_unit": 1.25,
+          "badge": false
+        },
+        "Atelier": {
+          "icon": "cheese",
           "icon_unit": 1.25,
           "badge": false
         }

@@ -739,6 +739,13 @@ def _sign_icon(d, icon, cx, cy, u, c, line, lw):
         d.ellipse([hx - 3.6 * u, hy - 2.6 * u, hx - 0.8 * u, hy + 0.2 * u], fill=line)
         for fx in (bx - 3.5 * u, bx + 3.5 * u):
             d.line([(fx, by + 7.5 * u), (fx, by + 11 * u)], fill=line, width=int(round(lw)))
+    elif icon == "cheese":  # 공방: 치즈 한 조각 (윗면 세모, 앞면 네모, 구멍 셋)
+        ax, cxr, ty, by = cx - 13 * u, cx + 13 * u, cy - 2.5 * u, cy + 8.5 * u
+        poly([(ax, ty), (cx + 7 * u, cy - 11 * u), (cxr, ty)], c["cheese_light"])
+        poly([(ax, ty), (cxr, ty), (cxr, by), (ax, by)], c["cheese"])
+        for hx, hy, hr in ((-6.5, 3.2, 2.7), (3.5, 5.0, 2.1), (8.5, 1.0, 1.7)):
+            d.ellipse([cx + (hx - hr) * u, cy + (hy - hr) * u, cx + (hx + hr) * u, cy + (hy + hr) * u],
+                      fill=c["cheese_hole"], outline=line, width=max(1, int(round(lw * 0.6))))
     elif icon != "none":
         raise SystemExit(f"모르는 표지판 그림: {icon}")
 

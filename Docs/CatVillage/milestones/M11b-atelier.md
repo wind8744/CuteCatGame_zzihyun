@@ -6,6 +6,15 @@
 
 (단계마다 한 줄)
 
+- **S9 시안 묶음** (2026-12-15, implementer-deep = Fable·high, 커밋 없음). 물을 것 넷을 실제 화면 위의 시트 넷으로 만들었다 (Q2 공방 모습, Q5 동물 크기와 선 굵기, Q4 펫 누르기, Q3 자동 배치 창. 추천은 설계 그대로 B·B·A·A). 게임 코드와 저장은 그대로다. Unity 는 바탕 캡처에 한 번 썼다 (임시 캡처 테스트 2개 통과, 실제 저장 폴더 그대로, 테스트 파일은 지움). 받은 것 없음 (모델은 있던 animagine-xl-4.0-opt).
+  - 그림: 표지판 `SPR_ExpansionSign_Atelier` (치즈 조각) 를 `make_village.py` 의 `_sign_icon` 과 `spec.json` 의 `village.sign` 에 더했다 (다른 199장은 바이트가 같다. 다음에 `make_village.py` 를 기본 폴더로 돌리면 이 PNG 가 `Painted/Village` 에 새로 생기니 S11 이 `PaintedArt.json` 과 빌더로 들인다). 추천안 B 의 초벌 (설비 셋, 오두막 1·2단계) 은 `Art/Pipeline/make_atelier.py` 가 코드로 그린다 (두 번 돌려 같은 바이트, 게임에는 아직 안 들임).
+  - 생성 시도 (한 장 170–260초): 공방 소품은 오두막 5401·치즈 통 5101·절임 단지 5201 을 한 번씩 뽑아 모두 버리고 (비스듬한 스케치, 화면을 채운 빈 통, 얼굴 달린 병) 코드 그림으로 갔다. 닭은 6101 실패 (눈이 세로로 둘, 바닥 그림자) → 6102 채택, 소는 6201 채택 (선이 가늘고 코가 돼지 같다)·6202 실패 (`pink muzzle` 이 입마개가 됨), 참새는 6301 채택. 초벌 원본은 임시 폴더에만 있어 S20 은 아래 문구와 시드로 다시 뽑는다 (kind 는 고양이와 같은 `common.style`, 배경 `light green background`).
+    - 닭 6102: `no humans, solo, animal focus, chicken, white hen, chibi, round fluffy body, small round head, very simple face, one big round black eye, tiny orange beak, small red comb, pink blush, two tiny orange feet, standing, from side, facing right, full body, cute` / 빼기 `multiple animals, chick, egg, nest, cat ears, whiskers, open mouth, tongue, two heads, extra eyes, looking at viewer`
+    - 소 6201: `no humans, solo, animal focus, cow, white cow with brown spots, chibi, round body, big round head, very simple face, big round black eyes, pink snout, tiny horns, pink blush, short legs, standing, full body, cute` / 빼기 `multiple animals, udder, bell, grass, cat ears, whiskers`
+    - 참새 6301: `no humans, solo, animal focus, bird, sparrow, tiny round bird, brown head, cream belly, brown wings, chibi, round body, very simple face, big round black eyes, tiny beak, pink blush, tiny feet, standing, full body, cute` / 빼기 `multiple animals, flying, spread wings, branch, nest, cat ears, whiskers`
+  - 잰 것 (뒤 단계가 쓴다): 화면에서 고양이의 겉선은 게임 px 1.5 쯤이고 (고양이 그림이 0.44배로 놓여서) 벤치·가로등 같은 소품은 3.5 쯤이다. 그래서 Q5 의 선 굵기는 "고양이와 같게 1.5" 를 추천으로 냈다. 지금 16×16 동물의 보이는 키는 닭 0.33칸, 소 0.66칸, 참새 0.28칸이다. 넓은 화면 (844×390pt) 에서 동작 버튼의 누르는 넓이는 101pt, 지도 버튼은 56pt, 조이스틱이 받는 곳은 왼쪽 380pt 다. Jua 글꼴에는 `—·×→✓…` 가 없다.
+  - 시안이 쓴 자리 (S11 이 정한다): 표지판 (8,4), 치즈 통 (9,5), 절임 단지 (11,5), 숙성 선반 (13,5), 오두막은 x5–7 에 발이 y4 칸의 가운데 (지붕 끝 y 6.6 / 6.9, 길 위 고양이의 발 y 7.5). 오두막 뒤 칸 (x5–7, y5–6) 은 막아야 한다. 동물의 발은 칸 아랫줄에서 0.25칸 위로 그렸다 (지금은 아랫줄).
+
 ## 설계 보강
 
 원 설계 ([M11-expand.md](M11-expand.md) 의 §1–§7. 아래의 § 번호는 전부 그 파일의 것) 를 M11a 가 실제로 만든 것 (S1–S8, R1–R4) 과 사용자 플레이 (2026-12-15, §9 179) 에 맞춰 고친 글이다. 원 설계와 같은 것은 절 번호로 가리키고 다시 쓰지 않는다. 코드는 읽기만 했다 (HEAD c69213e, 고친 것 없음). 열린 GitHub 이슈는 없다 (`gh issue list` 빈 출력).
