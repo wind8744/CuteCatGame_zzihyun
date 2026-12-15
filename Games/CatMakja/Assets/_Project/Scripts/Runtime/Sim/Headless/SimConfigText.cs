@@ -1,0 +1,248 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Reflection;
+using System.Text;
+using CatGames.CatMakja.Sim.Ai;
+
+namespace CatGames.CatMakja.Sim.Headless
+{
+    /// <summary>
+    /// SimConfig 를 글로 적고 읽는다. Unity 밖의 묶음 실행이 SO 와 같은 값을 쓰게 하는 다리다:
+    /// 에디터가 SO 에서 만든 SimConfig 를 이 글로 내보내고, 밖에서는 그 글을 읽는다.
+    /// </summary>
+    public static class SimConfigText
+    {
+        private const string TuningSection = "Tuning";
+        private const string AiSection = "Ai";
+        private const string CourseSection = "Course";
+        private const string ClassPrefix = "Class.";
+        private const string PersonaPrefix = "Persona.";
+        private const string LevelPrefix = "Level.";
+        private const string ChokeKey = "Choke";
+        private const string ClassKey = "Class";
+
+        public static string Format(SimConfig config)
+        {
+            var sb = new StringBuilder();
+            WriteSection(sb, TuningSection, config.Tuning);
+            WriteSection(sb, AiSection, config.Ai);
+            var classes = new List<CatSpec>();
+            foreach (AiPersona p in config.Personas)
+            {
+                // 이름으로 가린다: SO 에서 온 성격들은 같은 체급이라도 복사본이 따로다
+                bool known = false;
+                foreach (CatSpec c in classes)
+                {
+                    if (c.Name == p.Spec.Name) known = true;
+                }
+
+                if (!known) classes.Add(p.Spec);
+            }
+
+            foreach (CatSpec spec in classes)
+            {
+                WriteSection(sb, ClassPrefix + spec.Name, spec);
+            }
+
+            foreach (AiPersona p in config.Personas)
+            {
+                sb.Append('[').Append(PersonaPrefix).Append(p.Name).Append("]\n");
+                sb.Append(ClassKey).Append(" = ").Append(p.Spec.Name).Append('\n');
+                WriteProperties(sb, p);
+            }
+
+            foreach (AiLevel l in config.Levels)
+            {
+                WriteSection(sb, LevelPrefix + l.Name, l);
+            }
+
+            sb.Append('[').Append(CourseSection).Append("]\n");
+            WriteProperties(sb, config.Course);
+            foreach (ChokeData choke in config.Course.Chokes)
+            {
+                sb.Append(ChokeKey).Append(" = ").Append(Num(choke.Y)).Append(" |");
+                AppendSpans(sb, choke.Gaps);
+                sb.Append(" |");
+                AppendSpans(sb, choke.Boxes);
+                sb.Append('\n');
+            }
+
+            return sb.ToString();
+        }
+
+        public static SimConfig Parse(string text)
+        {
+            var config = new SimConfig { Tuning = new SimTuning(), Ai = new AiTuning(), Course = new CourseData() };
+            var classes = new Dictionary<string, CatSpec>();
+            var personas = new List<AiPersona>();
+            var personaClass = new List<string>();
+            var levels = new List<AiLevel>();
+            var chokes = new List<ChokeData>();
+            object target = null;
+            string section = string.Empty;
+            foreach (string raw in text.Split('\n'))
+            {
+                string line = raw.Trim();
+                if (line.Length == 0 || line[0] == '#') continue;
+                if (line[0] == '[')
+                {
+                    section = line.Substring(1, line.Length - 2);
+                    if (section == TuningSection) target = config.Tuning;
+                    else if (section == AiSection) target = config.Ai;
+                    else if (section == CourseSection) target = config.Course;
+                    else if (section.StartsWith(ClassPrefix, StringComparison.Ordinal))
+                    {
+                        var spec = new CatSpec { Name = section.Substring(ClassPrefix.Length) };
+                        classes[spec.Name] = spec;
+                        target = spec;
+                    }
+                    else if (section.StartsWith(PersonaPrefix, StringComparison.Ordinal))
+                    {
+                        var persona = new AiPersona { Name = section.Substring(PersonaPrefix.Length) };
+                        personas.Add(persona);
+                        personaClass.Add(null);
+                        target = persona;
+                    }
+                    else if (section.StartsWith(LevelPrefix, StringComparison.Ordinal))
+                    {
+                        var level = new AiLevel { Name = section.Substring(LevelPrefix.Length) };
+                        levels.Add(level);
+                        target = level;
+                    }
+                    else throw new FormatException("unknown section: " + section);
+                    continue;
+                }
+
+                int eq = line.IndexOf('=');
+                if (eq < 0) throw new FormatException("bad line: " + line);
+                string key = line.Substring(0, eq).Trim();
+                string value = line.Substring(eq + 1).Trim();
+                if (target is CourseData && key == ChokeKey)
+                {
+                    chokes.Add(ParseChoke(value));
+                }
+                else if (target is AiPersona && key == ClassKey)
+                {
+                    personaClass[personaClass.Count - 1] = value;
+                }
+                else
+                {
+                    SetProperty(target, key, value);
+                }
+            }
+
+            for (int i = 0; i < personas.Count; i++)
+            {
+                personas[i].Spec = classes[personaClass[i]];
+            }
+
+            config.Personas = personas.ToArray();
+            config.Levels = levels.ToArray();
+            config.Course.Chokes = chokes.ToArray();
+            return config;
+        }
+
+        /// <summary>"Tuning.WalkSpeed", "Persona.Nabi.Eager" 같은 길로 값 하나를 바꾼다 (수치 조율용).</summary>
+        public static void Set(SimConfig config, string path, string value)
+        {
+            int dot = path.LastIndexOf('.');
+            string section = path.Substring(0, dot);
+            string key = path.Substring(dot + 1);
+            object target;
+            if (section == TuningSection) target = config.Tuning;
+            else if (section == AiSection) target = config.Ai;
+            else if (section == CourseSection) target = config.Course;
+            else if (section.StartsWith(PersonaPrefix, StringComparison.Ordinal)) target = config.Persona(section.Substring(PersonaPrefix.Length));
+            else if (section.StartsWith(LevelPrefix, StringComparison.Ordinal)) target = config.Level(section.Substring(LevelPrefix.Length));
+            else if (section.StartsWith(ClassPrefix, StringComparison.Ordinal)) target = FindClass(config, section.Substring(ClassPrefix.Length));
+            else throw new FormatException("unknown section: " + section);
+            SetProperty(target, key, value);
+        }
+
+        private static CatSpec FindClass(SimConfig config, string name)
+        {
+            foreach (AiPersona p in config.Personas)
+            {
+                if (p.Spec.Name == name) return p.Spec;
+            }
+
+            throw new FormatException("class not found: " + name);
+        }
+
+        private static void WriteSection(StringBuilder sb, string name, object target)
+        {
+            sb.Append('[').Append(name).Append("]\n");
+            WriteProperties(sb, target);
+        }
+
+        private static void WriteProperties(StringBuilder sb, object target)
+        {
+            foreach (PropertyInfo p in target.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance))
+            {
+                if (!p.CanWrite || p.GetIndexParameters().Length > 0) continue;
+                Type t = p.PropertyType;
+                object v = p.GetValue(target);
+                string text;
+                if (t == typeof(float)) text = Num((float)v);
+                else if (t == typeof(int)) text = ((int)v).ToString(CultureInfo.InvariantCulture);
+                else if (t == typeof(bool)) text = (bool)v ? "true" : "false";
+                else if (t.IsEnum) text = v.ToString();
+                else continue;
+                sb.Append(p.Name).Append(" = ").Append(text).Append('\n');
+            }
+        }
+
+        private static void SetProperty(object target, string key, string value)
+        {
+            PropertyInfo p = target.GetType().GetProperty(key, BindingFlags.Public | BindingFlags.Instance);
+            if (p == null || !p.CanWrite) throw new FormatException("unknown key: " + target.GetType().Name + "." + key);
+            Type t = p.PropertyType;
+            if (t == typeof(float)) p.SetValue(target, float.Parse(value, CultureInfo.InvariantCulture));
+            else if (t == typeof(int)) p.SetValue(target, int.Parse(value, CultureInfo.InvariantCulture));
+            else if (t == typeof(bool)) p.SetValue(target, value == "true" || value == "1");
+            else if (t.IsEnum) p.SetValue(target, Enum.Parse(t, value));
+            else throw new FormatException("unsupported type: " + key);
+        }
+
+        private static ChokeData ParseChoke(string value)
+        {
+            string[] parts = value.Split('|');
+            return new ChokeData
+            {
+                Y = float.Parse(parts[0].Trim(), CultureInfo.InvariantCulture),
+                Gaps = ParseSpans(parts.Length > 1 ? parts[1] : string.Empty),
+                Boxes = ParseSpans(parts.Length > 2 ? parts[2] : string.Empty),
+            };
+        }
+
+        private static GapData[] ParseSpans(string text)
+        {
+            var spans = new List<GapData>();
+            foreach (string item in text.Split(' '))
+            {
+                if (item.Length == 0) continue;
+                int colon = item.IndexOf(':');
+                spans.Add(new GapData(
+                    float.Parse(item.Substring(0, colon), CultureInfo.InvariantCulture),
+                    float.Parse(item.Substring(colon + 1), CultureInfo.InvariantCulture)));
+            }
+
+            return spans.ToArray();
+        }
+
+        private static void AppendSpans(StringBuilder sb, GapData[] spans)
+        {
+            if (spans == null) return;
+            foreach (GapData g in spans)
+            {
+                sb.Append(' ').Append(Num(g.Center)).Append(':').Append(Num(g.Width));
+            }
+        }
+
+        private static string Num(float value)
+        {
+            return value.ToString("R", CultureInfo.InvariantCulture);
+        }
+    }
+}

@@ -1,0 +1,89 @@
+using System;
+using CatGames.CatMakja.Sim.Ai;
+
+namespace CatGames.CatMakja.Sim.Headless
+{
+    /// <summary>두뇌만으로 턴 하나를 끝까지 돌린다. 게임과 같은 세계, 같은 두뇌다 (허브 §14.1).</summary>
+    public sealed class TurnRunner
+    {
+        private readonly SimConfig _config;
+        private readonly World _world;
+        private readonly TeamBoard _board;
+        private readonly IBrain[] _brains = new IBrain[World.MaxCats];
+        private readonly CatSpec[] _blockerSpecs = new CatSpec[World.MaxBlockers];
+        private readonly SimInput[] _inputs = new SimInput[World.MaxCats];
+        private readonly bool[] _human = new bool[World.MaxCats];
+        private CatSpec _runnerSpec;
+        private int _blockerCount;
+
+        public TurnRunner(SimConfig config)
+        {
+            _config = config ?? throw new ArgumentNullException(nameof(config));
+            _world = new World(config.Tuning, config.Course);
+            _board = new TeamBoard(config.Ai);
+        }
+
+        public World World => _world;
+
+        /// <summary>자리를 정한다. blockers 의 앞에서 blockerCount 개를 쓴다.</summary>
+        public void Setup(Seat runner, Seat[] blockers, int blockerCount)
+        {
+            _runnerSpec = runner.Persona.Spec;
+            _brains[World.RunnerIndex] = runner.Idle
+                ? (IBrain)new IdleBrain()
+                : new RunnerBrain(_config.Ai, new AiProfile(runner.Persona, runner.Level));
+            _blockerCount = blockerCount;
+            for (int i = 0; i < blockerCount; i++)
+            {
+                Seat seat = blockers[i];
+                _blockerSpecs[i] = seat.Persona.Spec;
+                _human[1 + i] = seat.Persona.IsHuman;
+                _brains[1 + i] = seat.Idle
+                    ? (IBrain)new IdleBrain()
+                    : new BlockerBrain(_config.Ai, new AiProfile(seat.Persona, seat.Level), _board);
+            }
+        }
+
+        /// <summary>턴 하나. challenge 가 있으면 후반이다 (결과가 정해지는 순간 끝난다).</summary>
+        public TurnRecord Run(uint seed, TurnRecord? challenge, TurnStats stats)
+        {
+            Begin(seed, challenge);
+            stats?.Clear();
+            while (Step())
+            {
+                stats?.Observe(_world);
+            }
+
+            stats?.Observe(_world);
+            stats?.Finish(_world);
+            return _world.Record;
+        }
+
+        /// <summary>턴을 차린다. 그 뒤 Step 을 끝날 때까지 부른다.</summary>
+        public void Begin(uint seed, TurnRecord? challenge)
+        {
+            _world.Begin(_runnerSpec, _blockerSpecs, _blockerCount, 0);
+            if (challenge.HasValue) _world.SetChallenge(challenge.Value);
+            _board.Reset();
+            int cats = _world.CatCount;
+            for (int i = 0; i < cats; i++)
+            {
+                _board.SetHuman(i, _human[i]);
+                _brains[i].Reset(_world, i, seed);
+            }
+        }
+
+        /// <summary>한 틱. 턴이 아직 안 끝났으면 참.</summary>
+        public bool Step()
+        {
+            int cats = _world.CatCount;
+            for (int i = 0; i < cats; i++)
+            {
+                _inputs[i] = _brains[i].Think(_world);
+            }
+
+            _world.Step(_inputs);
+            return _world.Phase != TurnPhase.Done;
+        }
+    }
+}

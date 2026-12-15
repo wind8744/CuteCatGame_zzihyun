@@ -1,0 +1,72 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 576002d5136844f97a817fd3e4eab2f0, type: 3}
+  m_Name: SO_AiTuning_Main
+  m_EditorClassIdentifier: CatGames.CatMakja::CatGames.CatMakja.Data.AiTuningAsset
+  _thinkInterval: 0.15
+  _gapMargin: 0.12
+  _lapseRate: 0.4
+  _lapseMin: 0.3
+  _lapseMax: 0.6
+  _readyCooldown: 0.15
+  _gapThinkInterval: 0.3
+  _gapNearWeight: 0.6
+  _gapWidthWeight: 0.4
+  _gapBlockedPenalty: 2.2
+  _gapKeepBonus: 0.8
+  _gapNoise: 0.4
+  _gapBlockRangeY: 2
+  _gapBlockMargin: 0.6
+  _threatRange: 3.6
+  _threatBehindSlack: 1
+  _dashRange: 2.6
+  _feintRange: 3.3
+  _feintRate: 0.25
+  _feintMin: 0.18
+  _feintMax: 0.3
+  _feintCooldownMin: 0.6
+  _feintCooldownMax: 1.1
+  _dodgeTime: 0.22
+  _strikeRange: 2.9
+  _strikeDelayMax: 0.6
+  _gapStoppedPenalty: 1.5
+  _commitSeconds: 1
+  _commitZone: 4
+  _chargeDangerRange: 4.6
+  _bullGrit: 2
+  _engageRange: 2.3
+  _closeRange: 1.6
+  _closingSpeed: 0.5
+  _prematureRate: 0.03
+  _ownGoalMargin: 0.2
+  _aimLead: 0.16
+  _chargeTwoGapScale: 0.5
+  _gapCoverRange: 3
+  _postBehind: 0.75
+  _flankSide: 1.5
+  _flankBack: 0.2
+  _convergeRange: 5
+  _convergeBias: 0.8
+  _behindSlack: 0.4
+  _staggerMin: 0.25
+  _staggerMax: 0.4
+  _staggerGiveUp: 0.5
+  _yieldSlack: 1.5
+  _yieldMax: 0.4
+  _chargeStartMin: 3.6
+  _chargeStartMax: 6.5
+  _chargeMinHold: 0.5
+  _chargeReleaseRange: 3.6
+  _followRange: 3
+  _patienceCloseRange: 1.4
+  _frontHumanBias: 2
+  _finishGuardAhead: 3
