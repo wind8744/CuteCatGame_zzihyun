@@ -532,7 +532,7 @@ namespace CatGames.CatVillage.Editor
             ("work.title", "Workers"),
             ("work.take", "Take"),
             ("work.fill", "Fill open jobs"),
-            ("work.maxPay", "Max a day"),
+            ("work.maxPay", "Max pay/day"),
             ("almanac.title", "Almanac"),
             ("festival.enter", "Enter"),
             ("festival.footer", "Today only"),

@@ -1265,7 +1265,7 @@ namespace CatGames.CatVillage.Editor
             SetObject(forage, "_inventory", inventory);
             SetObjectArray(forage, "_spotRenderers", spotRenderers);
 
-            DetachUiNavigation(CreateEventSystem());
+            UsePointerOnlyUi(CreateEventSystem());
             ApplyLocalizedFonts(scene);
             SaveScene(scene);
         }

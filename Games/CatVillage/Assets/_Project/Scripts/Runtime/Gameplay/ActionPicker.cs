@@ -5,9 +5,10 @@ namespace CatGames.CatVillage.Gameplay
 {
     /// <summary>
     /// 동작 버튼의 대상 고르기 (M10d S2). 후보 칸마다 주인들에게 물은 답(ActionCell)만 보고 할 일 하나(ActionOffer)를 정한다.
-    /// 순서: 낚시 중이면 당기기 → 앞 칸 (그 일이 가구거나 없으면 먼저 바라보는 쪽 대각선의, 대각선에서만 닿는 대상) → 앞의 앞(낚싯대를 드리울 물만) → 발밑 → 이웃 일곱(가까운 순, 같으면 종류 우선순위, 그다음 바라보는 쪽) → 요리를 들었으면 먹기.
+    /// 순서: 낚시 중이면 당기기 → 앞 칸 (그 일이 가구거나 없으면 먼저 바라보는 쪽 대각선의, 대각선에서만 닿는 대상) → 앞의 앞(낚싯대를 드리울 물만) → 발밑 → 이웃 일곱(가까운 순, 같으면 종류 우선순위, 그다음 바라보는 쪽) → 요리를 들었으면 먹기 → 멈춰 서 있었으면 이웃의 함께 다니는 애완동물 (맨 마지막, M11b S15).
     /// 칸 안의 우선순위: 대상(주민·시설) > 애완동물 > 채집물 > 밭일 > 드리우기 > 가구(놓기·거두기). 다만 앞 칸의 애완동물보다 고른 가구 놓기가 먼저다. 밭일은 앞 칸과 발밑만, 가구와 드리우기는 앞 칸만이다.
     /// 출하 상자와 함께 다니는 애완동물은 이웃 물러서기로 고르지 않는다 (출하는 앞 칸만, 동반은 앞 칸·발밑만. M10d R1). 먹기는 부르는 쪽이 걷는 동안 holdsDish 를 끈다.
+    /// 맨 마지막의 동반은 부르는 쪽이 offersCompanion 을 켰을 때만이다 (멈춰 서서 다른 제안 없이 기다린 뒤, CompanionWait). 자리는 Companion 이라 누른 프레임의 다시 묻기도 같은 규칙으로 본다.
     /// 고정: 지난번에 고른 칸이 이웃으로 아직 그대로 할 수 있고 가장 가까운 이웃보다 stickCells 넘게 멀어지지 않은 동안 바꾸지 않는다 (같은 거리의 둘 사이에서 걷는 동안 깜빡이지 않는다).
     /// 앞 칸·발밑이 생기면 그쪽이 이긴다.
     /// 대각선에서만 닿는 대상(가로·세로 옆이 모두 막힌 시설, 예: 앞 칸에 가구를 놓은 책장)이 바라보는 쪽 대각선에 있으면 앞 칸처럼 친다:
@@ -28,10 +29,12 @@ namespace CatGames.CatVillage.Gameplay
 
         /// <summary>
         /// 후보 칸들에서 할 일 하나를 고른다. cells 의 앞 count 개만 본다. previous 는 지난 프레임에 보인 제안이고 stickCells 는 그것을 붙드는 거리 여유(칸)다 (이웃의 고정).
+        /// offersCompanion 이면 다른 할 일이 하나도 없을 때 이웃에 선 함께 다니는 애완동물을 고른다.
         /// 아무 할 일이 없으면 ActionOffer.None.
         /// </summary>
         public static ActionOffer Pick(
-            ActionCell[] cells, int count, bool isFishing, bool isBiting, bool holdsDish, in ActionOffer previous, float stickCells)
+            ActionCell[] cells, int count, bool isFishing, bool isBiting, bool holdsDish, in ActionOffer previous, float stickCells,
+            bool offersCompanion = false)
         {
             if (isFishing)
             {
@@ -104,7 +107,12 @@ namespace CatGames.CatVillage.Gameplay
                 return new ActionOffer(bestKind, cells[best].Cell, ActionSlot.Neighbor, cells[best].Target);
             }
 
-            return holdsDish ? new ActionOffer(ActionKind.Eat, default, ActionSlot.Self, null) : ActionOffer.None;
+            if (holdsDish)
+            {
+                return new ActionOffer(ActionKind.Eat, default, ActionSlot.Self, null);
+            }
+
+            return offersCompanion ? PickCompanion(cells, count) : ActionOffer.None;
         }
 
         /// <summary>
@@ -118,6 +126,11 @@ namespace CatGames.CatVillage.Gameplay
             if (slot == ActionSlot.Self)
             {
                 return ActionKind.None;
+            }
+
+            if (slot == ActionSlot.Companion)
+            {
+                return IsCompanion(facts) ? ActionKind.Pet : ActionKind.None;
             }
 
             if (slot == ActionSlot.Ahead)
@@ -278,6 +291,25 @@ namespace CatGames.CatVillage.Gameplay
 
             offer = best >= 0 ? new ActionOffer(bestKind, cells[best].Cell, ActionSlot.Neighbor, cells[best].Target) : ActionOffer.None;
             return best >= 0;
+        }
+
+        // 이웃에 선 함께 다니는 애완동물. 많아야 하나다. 자리를 Companion 으로 적어, 이웃에서는 고르지 않는 규칙(KindOf)과 섞이지 않게 한다.
+        private static ActionOffer PickCompanion(ActionCell[] cells, int count)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                if (cells[i].Slot == ActionSlot.Neighbor && IsCompanion(cells[i].Facts))
+                {
+                    return new ActionOffer(ActionKind.Pet, cells[i].Cell, ActionSlot.Companion, null);
+                }
+            }
+
+            return ActionOffer.None;
+        }
+
+        private static bool IsCompanion(ActionFacts facts)
+        {
+            return Has(facts, ActionFacts.Pet) && Has(facts, ActionFacts.Companion);
         }
 
         private static bool IsDecor(ActionKind kind)

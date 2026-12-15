@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.UI;
 using UnityEngine.UI;
 using CatGames.CatVillage.Core;
@@ -57,6 +58,7 @@ namespace CatGames.CatVillage.Editor
         private const float TargetStickCells = 0.3f;
         private const float PlayerClaimDelaySeconds = 0.3f;
         private const float ReelSteerSeconds = 0.2f;
+        private const float CompanionOfferSeconds = 0.5f;
         // 동작 버튼은 가장 작은 폰(SE 가로)에서 72 pt, 누르는 영역 88 pt (사용자 결정 §9 168). 1 단위 ≈ 0.3473 pt.
         private const float ActionButtonSize = 208f;
         private const float ActionButtonHitSize = 254f;
@@ -160,6 +162,7 @@ namespace CatGames.CatVillage.Editor
             SetFloat(settings, "_targetStickCells", TargetStickCells);
             SetFloat(settings, "_playerClaimDelaySeconds", PlayerClaimDelaySeconds);
             SetFloat(settings, "_reelSteerSeconds", ReelSteerSeconds);
+            SetFloat(settings, "_companionOfferSeconds", CompanionOfferSeconds);
             SetFloat(settings, "_actionButtonSize", ActionButtonSize);
             SetFloat(settings, "_actionButtonHitSize", ActionButtonHitSize);
             SetFloat(settings, "_markPadding", MarkPadding);
@@ -506,12 +509,20 @@ namespace CatGames.CatVillage.Editor
         }
 
         // 조이스틱과 동작 버튼은 가상 게임패드에 쓴다. UI 모듈이 그 스틱으로 버튼 사이를 옮겨 다니고 동작 버튼(남쪽 버튼)으로 고른 UI 를 누르지 않게
-        // Game 씬의 UI 모듈에서 방향·확인·취소 액션을 뗀다. 창 안의 버튼은 포인터로만 누른다 (키보드의 창 조작은 S6b 가 우리 액션으로 한다).
-        private static void DetachUiNavigation(InputSystemUIInputModule module)
+        // Game 씬의 UI 모듈은 포인터 액션만 있는 우리 에셋(IA_Ui)을 쓴다. 창 안의 버튼은 포인터로만 누른다 (키보드의 창 조작은 S6b 가 우리 액션으로 한다).
+        // 방향·확인·취소의 참조만 떼고 패키지의 기본 에셋을 쓰면 안 된다 (M11b S15, 실측): 그 에셋에는 키보드 바인딩이 남아 있어, OS 가 키보드 설정이 바뀌었다고 알리면
+        // (입력기 전환, 하드웨어 키보드 연결) Input System 이 에셋 전체를 다시 묶으며 닿아 있던 손가락을 뗐다가 다시 댄 것으로 만든다.
+        // 조이스틱은 그 자리를 새 중심으로 잡아 엄지를 민 채 걸음이 서고, 누르고 있던 동작 버튼은 풀린다.
+        private static void UsePointerOnlyUi(InputSystemUIInputModule module)
         {
-            module.move = null;
-            module.submit = null;
-            module.cancel = null;
+            const string UiActions = PlaceholderWorldBuilder.UiInputActionsPath;
+
+            // 먼저 비운다. 남은 참조가 있으면 모듈이 이름이 같은 액션의 참조를 씬 안에 새로 만들어, 아래의 에셋 참조가 들어가지 않는다.
+            module.UnassignActions();
+            module.actionsAsset = LoadRequiredAsset<InputActionAsset>(UiActions);
+            module.point = PlaceholderWorldBuilder.LoadActionReference(UiActions, "Ui/Point");
+            module.leftClick = PlaceholderWorldBuilder.LoadActionReference(UiActions, "Ui/Click");
+            module.scrollWheel = PlaceholderWorldBuilder.LoadActionReference(UiActions, "Ui/ScrollWheel");
         }
     }
 }

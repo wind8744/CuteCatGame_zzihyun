@@ -39,6 +39,9 @@ namespace CatGames.CatVillage.Editor
         private const string GameplayPrefabsFolder = ProjectRoot + "/Prefabs/Gameplay";
         private const string InputActionsPath = ProjectRoot + "/Settings/IA_Gameplay.inputactions";
 
+        /// <summary>Game 씬의 UI 모듈이 쓰는 포인터 액션 에셋 (M11b S15). 손가락·마우스·펜만 있고 키보드가 없다.</summary>
+        internal const string UiInputActionsPath = ProjectRoot + "/Settings/IA_Ui.inputactions";
+
         /// <summary>입력 에셋의 탭 액션. 접는 핫바의 "바깥 누름" 만 쓴다 (월드는 탭을 받지 않는다, M10d).</summary>
         internal const string TapActionPath = "Gameplay/Tap";
 
@@ -359,10 +362,16 @@ namespace CatGames.CatVillage.Editor
             Object.DestroyImmediate(root);
         }
 
-        /// <summary>입력 에셋에서 그 경로의 액션 참조. 없으면 던진다.</summary>
+        /// <summary>IA_Gameplay 에서 그 경로의 액션 참조. 없으면 던진다.</summary>
         internal static InputActionReference LoadActionReference(string actionPath)
         {
-            Object[] assets = AssetDatabase.LoadAllAssetsAtPath(InputActionsPath);
+            return LoadActionReference(InputActionsPath, actionPath);
+        }
+
+        /// <summary>그 입력 에셋에서 그 경로의 액션 참조. 없으면 던진다.</summary>
+        internal static InputActionReference LoadActionReference(string assetPath, string actionPath)
+        {
+            Object[] assets = AssetDatabase.LoadAllAssetsAtPath(assetPath);
             for (int i = 0; i < assets.Length; i++)
             {
                 if (assets[i] is InputActionReference reference && reference.name == actionPath)
@@ -371,7 +380,7 @@ namespace CatGames.CatVillage.Editor
                 }
             }
 
-            throw new InvalidOperationException(InputActionsPath + " 에 액션이 없다: " + actionPath);
+            throw new InvalidOperationException(assetPath + " 에 액션이 없다: " + actionPath);
         }
     }
 }

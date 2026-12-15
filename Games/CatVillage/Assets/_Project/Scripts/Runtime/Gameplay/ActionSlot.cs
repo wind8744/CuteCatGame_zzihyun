@@ -1,6 +1,6 @@
 namespace CatGames.CatVillage.Gameplay
 {
-    /// <summary>동작 버튼의 후보 칸이 고양이에게서 어디인가 (M10d). 대상 고르기는 이 순서로 본다: 앞, 앞의 앞(낚시), 발밑, 이웃.</summary>
+    /// <summary>동작 버튼의 후보 칸이 고양이에게서 어디인가 (M10d). 대상 고르기는 이 순서로 본다: 앞, 앞의 앞(낚시), 발밑, 이웃, 고양이 자신(먹기), 곁의 동반(멈춰 섰을 때만).</summary>
     public enum ActionSlot
     {
         /// <summary>바라보는 앞 칸. 무엇이든 고른다.</summary>
@@ -17,5 +17,8 @@ namespace CatGames.CatVillage.Gameplay
 
         /// <summary>칸이 아닌 고양이 자신 (줄 당기기, 먹기).</summary>
         Self = 4,
+
+        /// <summary>멈춰 선 고양이의 이웃 칸에 있는 함께 다니는 애완동물 (M11b S15 "멈추면 대상"). 그 애완동물만 고른다. 다른 제안이 하나도 없을 때의 맨 마지막이다.</summary>
+        Companion = 5,
     }
 }

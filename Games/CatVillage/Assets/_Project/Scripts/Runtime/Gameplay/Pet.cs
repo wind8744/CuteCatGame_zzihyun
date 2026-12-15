@@ -54,8 +54,15 @@ namespace CatGames.CatVillage.Gameplay
                 return;
             }
 
-            // 그림은 오른쪽을 본다. 왼쪽으로 갈 때 뒤집는다.
-            float dx = target.x - transform.position.x;
+            FaceToward(target);
+            transform.position = Vector3.MoveTowards(transform.position, target, maxDistance);
+        }
+
+        /// <summary>움직이지 않고 그 점이 있는 옆(왼쪽이나 오른쪽)을 본다. 바로 위나 아래면 그대로다.</summary>
+        public void FaceToward(Vector3 point)
+        {
+            // 그림은 오른쪽을 본다. 왼쪽을 볼 때 뒤집는다.
+            float dx = point.x - transform.position.x;
             if (dx < -FacingThreshold)
             {
                 _sprite.flipX = true;
@@ -64,8 +71,6 @@ namespace CatGames.CatVillage.Gameplay
             {
                 _sprite.flipX = false;
             }
-
-            transform.position = Vector3.MoveTowards(transform.position, target, maxDistance);
         }
 
         /// <summary>끈다. 자리와 그림은 그대로 둔다 (다음에 켤 때 덮는다).</summary>

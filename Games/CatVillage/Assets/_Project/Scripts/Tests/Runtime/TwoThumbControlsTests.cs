@@ -1,5 +1,6 @@
 using System.Collections;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.Controls;
 using UnityEngine.TestTools;
 using CatGames.CatVillage.Core;
@@ -42,6 +43,10 @@ namespace CatGames.CatVillage.Tests
 
         // 앱을 떠나기 전에 동작 버튼을 누르고 있던 손가락 (조이스틱 1, 동작 버튼 도우미 2 와 다르다).
         private const int HeldActFingerId = 8;
+
+        // 키보드 설정 변경을 흉내 내는 횟수와 그 사이의 프레임. 다시 묶는 일은 다음 프레임에 일어난다.
+        private const int ConfigChanges = 4;
+        private const int FramesPerConfigChange = 5;
 
         private const string SettingsPanelPath = "UI_Settings";
         private const string LeftHandButtonName = "HandButton1";
@@ -262,6 +267,48 @@ namespace CatGames.CatVillage.Tests
 
             Assert.Greater(Player.transform.position.x, afterPressX, "다른 손가락으로 동작 버튼을 눌러도 걷기가 끊기지 않는다");
             ReleaseTouchStick();
+        }
+
+        [UnityTest]
+        public IEnumerator HeldThumbs_KeyboardConfigurationChanged_KeepWalkingAndPressOnce()
+        {
+            // M11b S15: 입력기 전환·하드웨어 키보드 연결은 키보드의 설정 변경으로 온다. UI 의 액션에 키보드가 섞여 있으면 Input System 이 그것까지 다시 묶으며
+            // 닿아 있던 손가락을 뗐다가 다시 댄 것으로 만든다: 조이스틱이 값 0 으로 다시 잡혀 걸음이 서고(엄지를 다시 끌 때까지), 누르고 있던 동작 버튼이 풀린다.
+            // ActionButton_TouchedWhileStickHeld_KeepsWalking 이 드물게 실패한 것과 같은 증상이다 (사용 중인 맥에서 배치 시험 한 판에 0–13 번 온다).
+            yield return LoadFarmAt(_belowSoil);
+            Keyboard keyboard = Keys;
+            FloatingStick stick = Object.FindAnyObjectByType<FloatingStick>();
+            ActionPadButton button = Object.FindAnyObjectByType<ActionPadButton>();
+            var rect = (RectTransform)button.transform;
+            Vector2 point = RectTransformUtility.WorldToScreenPoint(null, rect.TransformPoint(rect.rect.center));
+
+            yield return TouchStick(Vector2.right);
+            yield return PlayModeTestHelpers.WaitUntil(() => Mover.IsMoving, "조이스틱으로 걷기 시작");
+            int presses = Player.ActCount + Player.RefusedCount;
+            PlayModeTestHelpers.QueueTouch(ControlTouch, OtherFingerId, TouchPhase.Began, point);
+            yield return PlayModeTestHelpers.WaitUntil(() => Player.ActCount + Player.RefusedCount > presses, "동작 버튼이 눌림");
+
+            for (int i = 0; i < ConfigChanges; i++)
+            {
+                InputSystem.QueueConfigChangeEvent(keyboard);
+                for (int frame = 0; frame < FramesPerConfigChange; frame++)
+                {
+                    float before = Player.transform.position.x;
+                    yield return null;
+                    Assert.IsTrue(stick.IsHeld, "키보드 설정 변경이 조이스틱의 손가락을 놓았다");
+                    Assert.AreEqual(Vector2.right, stick.Value, "키보드 설정 변경이 조이스틱의 값을 지웠다");
+                    Assert.IsTrue(button.IsPressed, "키보드 설정 변경이 동작 버튼의 손가락을 놓았다");
+                    Assert.Greater(Player.transform.position.x, before, "키보드 설정 변경 뒤 걸음이 섰다");
+                }
+            }
+
+            Assert.AreEqual(presses + 1, Player.ActCount + Player.RefusedCount, "키보드 설정 변경이 누름을 하나 더 만들었다");
+            PlayModeTestHelpers.QueueTouch(ControlTouch, OtherFingerId, TouchPhase.Ended, point);
+            ReleaseTouchStick();
+            yield return null;
+            yield return null;
+            Assert.IsFalse(stick.IsHeld, "뗐는데 쥔 채다");
+            Assert.IsFalse(button.IsPressed, "뗐는데 눌린 채다");
         }
 
         private IEnumerator LoadFarmAt(Vector2Int cell)

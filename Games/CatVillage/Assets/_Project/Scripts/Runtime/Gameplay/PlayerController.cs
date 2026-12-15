@@ -18,6 +18,8 @@ namespace CatGames.CatVillage.Gameplay
     /// 동작 버튼의 제안: 매 프레임 끝에 후보 칸(앞, 앞의 앞, 발밑, 이웃 일곱)마다 주인들에게 묻고(FactsAt, 한 곳) ActionPicker 가 할 일 하나(Offer)를 고른다.
     /// 대상 표시·버튼 그림·실행이 이 값 하나를 함께 쓴다. 종류가 바뀌면 버스에 ActionOfferChanged 를 낸다.
     /// Act 액션(화면 동작 버튼·스페이스)은 지난 프레임 끝에 보인 제안을 그 자리에서 한다 (걸어가지 않는다). 누른 프레임에 그 일이 이미 아니면 아무 일도 없다 (표시 = 실행).
+    /// 멈추면 대상 (CompanionWait, M11b S15): 멈춰 서서 ControlSettings.CompanionOfferSeconds 동안 아무 제안이 없으면 이웃에 선 함께 다니는 애완동물이 맨 마지막 대상이 되고 고양이 쪽을 본다.
+    /// 걷거나 다른 제안이 생기면 바로 내려간다. 버튼을 누르고 있는 동안은 올라오지 않는다.
     /// 앞 칸에 막는 것을 놓아 몸이 걸치면 몸을 선 칸 안으로 민다.
     /// 누른 채 반복 (RepeatLock): 누른 순간 한 일이 반복되는 종류(밭일 넷, 줍기, 산출물 거두기)면 그 종류로 잠그고, 누르는 동안 새로 지나간 앞 칸·발밑 칸 가운데
     /// 같은 종류의 일이 되는 칸마다 한 번 한다. 걷기를 멈추지 않고 칸 사이에 쉬지 않는다 (지나간 칸은 프레임 사이도 이어 본다). 갈고 심기는 그 칸을 FarmTaskSeconds 뒤에 심는다.
@@ -58,6 +60,9 @@ namespace CatGames.CatVillage.Gameplay
         private readonly RepeatLock _repeat = new RepeatLock(RepeatPlantCapacity);
         private Region _repeatRegion;
         private int _repeatCount;
+
+        // 멈춰 서서 할 일 없이 기다린 시간. 다 차면 곁의 동반이 맨 마지막 대상이 된다 (M11b S15).
+        private readonly CompanionWait _companionWait = new CompanionWait();
 
         private CatMover _mover;
         private EventBus _bus;
@@ -129,6 +134,7 @@ namespace CatGames.CatVillage.Gameplay
             _waitsForMoveRelease = true;
             _reelSteerSeconds = 0f;
             _heading = Vector2.zero;
+            _companionWait.Restart();
             _bus.Publish(new ControlsLockChanged(false));
         }
 
@@ -138,7 +144,7 @@ namespace CatGames.CatVillage.Gameplay
             if (_actRequested)
             {
                 _actRequested = false;
-                if (!ActOnOffer())
+                if (!PressOffer())
                 {
                     // 빈 누름이거나 보인 일이 이미 아니다. 엄지 밖에서 보이는 반응(갸웃)이 이 수를 본다.
                     _refusedCount++;
@@ -154,6 +160,7 @@ namespace CatGames.CatVillage.Gameplay
             }
 
             RefreshOffer();
+            UpdateCompanionOffer();
         }
 
         private void OnDisable()
@@ -189,7 +196,7 @@ namespace CatGames.CatVillage.Gameplay
         public bool Act()
         {
             RefreshOffer();
-            return ActOnOffer();
+            return PressOffer();
         }
 
         /// <summary>
@@ -245,6 +252,15 @@ namespace CatGames.CatVillage.Gameplay
             {
                 _mover.FaceToward(transform.position + new Vector3(facing.x, 0f, 0f));
             }
+        }
+
+        // 동작 버튼 한 번: 보인 제안을 하고, 동반의 기다림에 그 누름을 알린다 (일을 한 자리에서 연달아 누르는 손이 동반에게 가지 않게).
+        private bool PressOffer()
+        {
+            bool isCompanion = _offer.Slot == ActionSlot.Companion;
+            bool isDone = ActOnOffer();
+            _companionWait.NotePress(isDone && !isCompanion);
+            return isDone;
         }
 
         // 보인 제안(_offer)을 그 자리에서 한다. 누른 프레임에 그 칸의 새 답으로도 같은 일일 때만 한다 (보인 것과 다른 일은 하지 않는다).
@@ -478,8 +494,28 @@ namespace CatGames.CatVillage.Gameplay
             bool offersEat = (ownFacts & ActionFacts.HoldsDish) != 0 && !_mover.IsSteering;
             _offer = ActionPicker.Pick(
                 _actionCells, count, (ownFacts & ActionFacts.Fishing) != 0, _fishing.Phase == FishingPhase.Biting,
-                offersEat, _offer, _controls.TargetStickCells);
+                offersEat, _offer, _controls.TargetStickCells, OffersCompanion());
             PublishOffer();
+        }
+
+        // 곁의 동반을 맨 마지막 대상으로 올려도 되는가: 다 기다렸고 걷지 않는다. 누르고 있는 동안에는 새로 올리지 않는다 (이미 올라온 것은 눌러도 그대로다).
+        private bool OffersCompanion()
+        {
+            return _companionWait.IsReady && !_mover.IsMoving && (_offer.Slot == ActionSlot.Companion || !IsActHeld());
+        }
+
+        // 프레임마다 한 번, 제안을 고른 뒤: 동반의 기다림을 흘리고(다 차면 다음 프레임의 고르기가 올린다), 올라와 있으면 동반이 고양이를 본다. 할당이 없다.
+        // RefreshOffer 에 두지 않는 까닭: 누르는 길(Act)과 시험(PickOffer)도 그것을 불러 시간이 두 번 흐른다.
+        private void UpdateCompanionOffer()
+        {
+            bool isCompanion = _offer.Slot == ActionSlot.Companion;
+            bool isStanding = !_mover.IsMoving && _world.CurrentRegion != null && !_world.IsTransitioning;
+            _companionWait.Advance(
+                isStanding, _offer.HasAction && !isCompanion, IsActHeld(), Time.deltaTime, _controls.CompanionOfferSeconds);
+            if (isCompanion)
+            {
+                _pets.TurnCompanionToward(transform.position);
+            }
         }
 
         // 후보 칸 하나의 답. 거리는 몸의 자리(격자 좌표)에서 칸 가운데까지다.

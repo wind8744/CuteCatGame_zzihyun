@@ -98,6 +98,67 @@ namespace CatGames.CatVillage.Editor.Tests
         }
 
         [Test]
+        public void Pick_CompanionOfferedAfterWait_IsLastOfAll()
+        {
+            // M11b S15 "멈추면 대상": 멈춰 서서 기다린 뒤에도(offersCompanion) 이웃의 동반은 맨 마지막이다. 어느 자리든 다른 할 일이 하나라도 있으면 그것이다.
+            Vector2Int back = Stand + Vector2Int.left;
+            ActionCell companion = Cell(ActionSlot.Neighbor, ActionFacts.Pet | ActionFacts.Companion, cell: back, distanceSqr: 0.5f);
+            Vector2Int side = Stand + Vector2Int.up;
+            var others = new (ActionKind Kind, ActionCell Cell)[]
+            {
+                (ActionKind.Till, Cell(ActionSlot.Front, ActionFacts.Farm, FarmAction.Till)),
+                (ActionKind.Water, Cell(ActionSlot.Own, ActionFacts.Farm, FarmAction.Water, cell: Stand)),
+                (ActionKind.Place, Cell(ActionSlot.Front, ActionFacts.Decor)),
+                (ActionKind.Take, Cell(ActionSlot.Front, ActionFacts.Decor, decorTakes: true)),
+                (ActionKind.Cast, Cell(ActionSlot.Ahead, ActionFacts.Cast, cell: Stand + Right * 2)),
+                (ActionKind.Load, Cell(ActionSlot.Front, ActionFacts.Interactable, targetKind: ActionKind.Load)),
+                (ActionKind.Talk, Cell(ActionSlot.Neighbor, ActionFacts.Interactable, targetKind: ActionKind.Talk, cell: side, distanceSqr: 2f)),
+                (ActionKind.Open, Cell(ActionSlot.Neighbor, ActionFacts.Interactable, targetKind: ActionKind.Open, cell: side, distanceSqr: 2f)),
+                (ActionKind.Collect, Cell(ActionSlot.Neighbor, ActionFacts.Interactable, targetKind: ActionKind.Collect, cell: side, distanceSqr: 2f)),
+                (ActionKind.Forage, Cell(ActionSlot.Neighbor, ActionFacts.Forage, cell: side, distanceSqr: 2f)),
+                (ActionKind.Pet, Cell(ActionSlot.Neighbor, ActionFacts.Pet, cell: side, distanceSqr: 2f)),
+            };
+            foreach ((ActionKind kind, ActionCell other) in others)
+            {
+                AssertOffer(kind, other.Cell, PickStanding(false, companion, other));
+                AssertOffer(kind, other.Cell, PickStanding(true, other, companion));
+            }
+
+            // 든 요리(먹기)와 낚시도 먼저다.
+            ActionOffer eat = PickStanding(true, companion);
+            Assert.AreEqual(ActionKind.Eat, eat.Kind, "요리를 들었으면 먹기다");
+            Assert.AreEqual(ActionSlot.Self, eat.Slot);
+            ActionCell[] only = { companion };
+            Assert.AreEqual(ActionKind.Reel, ActionPicker.Pick(only, 1, true, false, false, ActionOffer.None, Stick, true).Kind, "낚시 중이면 당기기다");
+
+            // 아무것도 없으면 동반이다. 기다리지 않았으면(끄면) 할 일이 없다.
+            ActionOffer last = PickStanding(false, Empty(ActionSlot.Front), Empty(ActionSlot.Own), companion);
+            AssertOffer(ActionKind.Pet, back, last);
+            Assert.AreEqual(ActionSlot.Companion, last.Slot);
+            Assert.IsFalse(Pick(companion).HasAction, "기다리지 않았는데 이웃의 동반을 골랐다");
+
+            // 올라온 다음 프레임에 걷거나 다른 일이 생기면 붙들지 않는다.
+            Assert.IsFalse(ActionPicker.Pick(only, 1, false, false, false, last, Stick).HasAction, "걷기 시작했는데 동반을 붙들었다");
+            ActionCell forage = Cell(ActionSlot.Neighbor, ActionFacts.Forage, cell: side, distanceSqr: 2f);
+            ActionCell[] both = { companion, forage };
+            AssertOffer(ActionKind.Forage, side, ActionPicker.Pick(both, both.Length, false, false, false, last, Stick, true));
+        }
+
+        [Test]
+        public void KindOf_CompanionSlot_OnlyTheCompanion()
+        {
+            // 누른 프레임의 다시 묻기가 보는 규칙: 그 칸에 동반이 그대로 있을 때만 같은 일이다.
+            Vector2Int back = Stand + Vector2Int.left;
+            ActionFacts companion = ActionFacts.Pet | ActionFacts.Companion;
+            var offer = new ActionOffer(ActionKind.Pet, back, ActionSlot.Companion, null);
+            Assert.IsTrue(ActionPicker.IsStillOffered(offer, Cell(ActionSlot.Companion, companion, cell: back)));
+            Assert.IsFalse(ActionPicker.IsStillOffered(offer, Cell(ActionSlot.Companion, ActionFacts.None, cell: back)), "동반이 떠났다");
+            Assert.IsFalse(ActionPicker.IsStillOffered(offer, Cell(ActionSlot.Companion, ActionFacts.Pet, cell: back)), "동반이 아닌 애완동물이다");
+            Assert.AreEqual(
+                ActionKind.None, ActionPicker.KindOf(Cell(ActionSlot.Companion, ActionFacts.Farm | ActionFacts.Forage | ActionFacts.Decor, FarmAction.Till)));
+        }
+
+        [Test]
         public void KindOf_ShippingBin_OnlyWhenFacingIt()
         {
             // M10d R1: 출하는 가방의 수확물을 확인 없이 내보낸다. 상자를 마주 볼 때(앞 칸)만이다.
@@ -363,6 +424,12 @@ namespace CatGames.CatVillage.Editor.Tests
         private static ActionOffer Pick(params ActionCell[] cells)
         {
             return ActionPicker.Pick(cells, cells.Length, false, false, false, ActionOffer.None, Stick);
+        }
+
+        // 멈춰 서서 다 기다린 뒤의 고르기.
+        private static ActionOffer PickStanding(bool holdsDish, params ActionCell[] cells)
+        {
+            return ActionPicker.Pick(cells, cells.Length, false, false, holdsDish, ActionOffer.None, Stick, true);
         }
 
         private static void AssertOffer(ActionKind kind, Vector2Int cell, ActionOffer offer)

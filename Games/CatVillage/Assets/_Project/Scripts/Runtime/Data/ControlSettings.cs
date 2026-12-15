@@ -3,7 +3,7 @@ using UnityEngine;
 namespace CatGames.CatVillage.Data
 {
     /// <summary>
-    /// 두 엄지 조작(M10d)의 수치: 떠 있는 조이스틱의 구역·반지름·데드존, 자유 이동의 몸 반지름·모서리 넘기기·줄 맞춤, 바라보는 방향의 히스테리시스, 멈춘 뒤 칸을 차지하기까지의 시간, 낚시 중 줄을 거두는 밀기 시간, 동작 버튼의 크기, 대상 표시(꺾쇠)의 여백·숨쉬기·튐.
+    /// 두 엄지 조작(M10d)의 수치: 떠 있는 조이스틱의 구역·반지름·데드존, 자유 이동의 몸 반지름·모서리 넘기기·줄 맞춤, 바라보는 방향의 히스테리시스, 멈춘 뒤 칸을 차지하기까지의 시간, 낚시 중 줄을 거두는 밀기 시간, 멈춘 뒤 곁의 동반이 대상이 되기까지의 시간, 동작 버튼의 크기, 대상 표시(꺾쇠)의 여백·숨쉬기·튐.
     /// 화면 길이는 캔버스 단위(1920 × 1080 기준, 가장 작은 폰 667 × 375 pt 에서 1 단위 ≈ 0.35 pt)다. 칸 길이는 칸 단위다.
     /// </summary>
     [CreateAssetMenu(fileName = "SO_ControlSettings_New", menuName = "CatGames/CatVillage/Control Settings")]
@@ -21,6 +21,7 @@ namespace CatGames.CatVillage.Data
         [SerializeField, Range(0f, 1f)] private float _targetStickCells = 0.3f;
         [SerializeField, Range(0f, 2f)] private float _playerClaimDelaySeconds = 0.3f;
         [SerializeField, Range(0f, 1f)] private float _reelSteerSeconds = 0.2f;
+        [SerializeField, Range(0.1f, 2f)] private float _companionOfferSeconds = 0.5f;
         [SerializeField, Min(88f)] private float _actionButtonSize = 200f;
         [SerializeField, Min(88f)] private float _actionButtonHitSize = 250f;
 
@@ -91,6 +92,12 @@ namespace CatGames.CatVillage.Data
 
         /// <summary>낚시 중에 조이스틱을 이만큼(초, 게임 시간) 넘게 밀어야 줄을 거두고 걷는다. 엄지가 스친 것으로 물고기를 놓치지 않게 한다.</summary>
         public float ReelSteerSeconds => _reelSteerSeconds;
+
+        /// <summary>
+        /// 멈춰 서서 동작 버튼에 아무 제안이 없는 채 이만큼(초) 지나면 곁의 함께 다니는 애완동물이 맨 마지막 대상이 된다 (M11b S15 "멈추면 대상").
+        /// 짧게 끊어 걸을 때 표시가 깜빡이지 않고, 도착하자마자 누른 것이 애완동물에게 가지 않을 만큼이다 (0.3–0.8 사이에서 느낌으로 맞춘다).
+        /// </summary>
+        public float CompanionOfferSeconds => _companionOfferSeconds;
 
         /// <summary>동작 버튼 그림의 지름 (캔버스 단위).</summary>
         public float ActionButtonSize => _actionButtonSize;

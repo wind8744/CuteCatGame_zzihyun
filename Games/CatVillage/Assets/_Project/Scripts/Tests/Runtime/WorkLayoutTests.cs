@@ -54,7 +54,7 @@ namespace CatGames.CatVillage.Tests
         private const string TakeText = "Take";
         private const string CloseText = "Close";
         private const string FillText = "Fill open jobs";
-        private const string MaxPayText = "Max a day";
+        private const string MaxPayText = "Max pay/day";
         private const string WidestHintText = "Friendship 5+";
         private const string WidestCrateText = "Box 80/80";
         private const string WidestWageText = "999";

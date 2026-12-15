@@ -24,6 +24,7 @@ MonoBehaviour:
   _targetStickCells: 0.3
   _playerClaimDelaySeconds: 0.3
   _reelSteerSeconds: 0.2
+  _companionOfferSeconds: 0.5
   _actionButtonSize: 208
   _actionButtonHitSize: 254
   _markPadding: 0.04
