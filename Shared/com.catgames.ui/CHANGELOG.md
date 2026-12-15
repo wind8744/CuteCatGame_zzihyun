@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.2.1] - 2026-12-15
+- `SafeAreaFitter.SetTargets`: 겹치는 목록으로 다시 불러도 여백이 쌓이지 않는다. 받은 배열을 복사한다
+- 런타임 어셈블리에 static 정리 분석기 설정 (`CatGames.UI.globalconfig`)
+
 ## [0.2.0] - 2026-12-15
 - `SafeAreaFitter` (첫 게임에서 옮김): 루트 캔버스의 정해진 요소를 앵커마다 Safe Area 여백만큼 옮긴다. `SetTargets` 를 더해 코드로 만드는 UI 도 쓴다
 - 한글 글꼴 Jua (`Runtime/Fonts`: TTF, TMP 동적 다중 아틀라스 에셋, OFL 글. 첫 게임에서 GUID 그대로 옮김)와 `JuaFontBuilder` (에셋 만들기, TTF cmap 으로 없는 글자 찾기)

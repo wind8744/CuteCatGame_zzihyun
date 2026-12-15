@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.4.1] - 2026-12-15
+- `DeviceSettings`: 키가 빠진 v3 섹션은 0·꺼짐이 아니라 기본값으로 읽는다
+- 패키지 소스 규칙 시험 (`PackageSourceRulesTests`): PlayerPrefs 금지, 기기 언어를 읽는 곳 하나, `SelectedLocale` 대입 금지
+
 ## [0.4.0] - 2026-12-15
 - 기기 설정 `DeviceSettings` (`CatGames.Core.Settings`, 첫 게임에서 옮김): 섹션 `settings` 를 v3 으로 올려 음악·효과음 음량, 진동, 화면 흔들림 줄이기, 조준 보정을 더했다. v1·v2 의 섹션은 없던 값을 기본값으로 읽는다. 기기 언어 `ISystemLanguageSource`·`DeviceLanguageSource`·`FixedLanguageSource`
 - 따로 둔 어셈블리 `CatGames.Core.Localization` (com.unity.localization 과 com.unity.ugui 가 있을 때만 컴파일): 시작 언어 선택기 `SavedLanguageSelector`·`DeviceLanguageSelector`, 라벨 글꼴을 언어마다 바꾸는 `LocalizedFontAsset` (언어가 고정된 라벨도 글꼴 표의 항목을 직렬화해 가리킨다)

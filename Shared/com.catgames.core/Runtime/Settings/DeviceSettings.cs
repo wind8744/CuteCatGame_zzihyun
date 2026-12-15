@@ -190,7 +190,7 @@ namespace CatGames.Core.Settings
                 _languageCode = data.Language;
             }
 
-            // JsonUtility 는 글자에 없는 필드를 0·false 로 둔다. 그 버전에 없던 값은 읽지 않고 기본값으로 둔다.
+            // 그 버전에 없던 값은 글자에 들어 있어도 읽지 않고 기본값으로 둔다.
             if (version >= LeftHandedSinceVersion)
             {
                 _isLeftHanded = data.LeftHanded;
@@ -233,17 +233,17 @@ namespace CatGames.Core.Settings
             _isAimAssistOn = DefaultAimAssist;
         }
 
-        // 필드 이름이 저장 파일의 키다. 바꾸지 않는다.
+        // 필드 이름이 저장 파일의 키다. 바꾸지 않는다. 처음 값은 손으로 고쳐 키가 빠진 파일이 소리 0·진동 꺼짐으로 읽히지 않게 한다.
         [Serializable]
         private sealed class Data
         {
             [SerializeField] private string _language;
             [SerializeField] private bool _leftHanded;
-            [SerializeField] private float _musicVolume;
-            [SerializeField] private float _sfxVolume;
-            [SerializeField] private bool _vibration;
-            [SerializeField] private bool _reduceShake;
-            [SerializeField] private bool _aimAssist;
+            [SerializeField] private float _musicVolume = DefaultVolume;
+            [SerializeField] private float _sfxVolume = DefaultVolume;
+            [SerializeField] private bool _vibration = DefaultVibration;
+            [SerializeField] private bool _reduceShake = DefaultReduceShake;
+            [SerializeField] private bool _aimAssist = DefaultAimAssist;
 
             public Data()
             {

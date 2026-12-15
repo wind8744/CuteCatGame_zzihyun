@@ -13,6 +13,7 @@ namespace CatGames.UI.Tests
         private const float Right = 10f;
         private const float Top = 60f;
         private const float Tolerance = 0.001f;
+        private const float CanvasScale = 2f;
 
         private GameObject _canvasObject;
         private SafeAreaFitter _fitter;
@@ -93,6 +94,61 @@ namespace CatGames.UI.Tests
             AssertOffset(new Vector2(Left, Bottom), added, "받은 자리에서 곧바로 맞춘다");
         }
 
+        [UnityTest]
+        public IEnumerator SetTargets_WithOverlappingList_DoesNotStackInsets()
+        {
+            yield return null;
+            _fitter.Apply(NotchSafeArea());
+            RectTransform added = CreateTarget("Added", Vector2.zero);
+
+            _fitter.SetTargets(new[] { added, _bottomLeft });
+            _fitter.SetTargets(new[] { _bottomLeft, added });
+
+            AssertOffset(new Vector2(Left, Bottom), _bottomLeft, "앞 목록에도 있던 요소는 한 번 옮긴 자리다");
+            AssertOffset(new Vector2(Left, Bottom), added, "더한 요소도 한 번 옮긴 자리다");
+        }
+
+        [UnityTest]
+        public IEnumerator SetTargets_ArrayChangedByCaller_KeepsItsOwnList()
+        {
+            yield return null;
+            var list = new[] { _bottomLeft };
+            _fitter.SetTargets(list);
+            list[0] = _topRight;
+
+            _fitter.Apply(NotchSafeArea());
+
+            AssertOffset(new Vector2(Left, Bottom), _bottomLeft, "받은 때의 목록을 따른다");
+            AssertOffset(Vector2.zero, _topRight, "부른 쪽이 나중에 넣은 요소는 옮기지 않는다");
+        }
+
+        [UnityTest]
+        public IEnumerator Apply_StretchedTarget_MovesEachEdgeByItsInset()
+        {
+            yield return null;
+            RectTransform stretched = CreateTarget("Stretched", Vector2.zero);
+            stretched.anchorMax = Vector2.one;
+            stretched.offsetMin = Vector2.zero;
+            stretched.offsetMax = Vector2.zero;
+            _fitter.SetTargets(new[] { stretched });
+
+            _fitter.Apply(NotchSafeArea());
+
+            AssertVector(new Vector2(Left, Bottom), stretched.offsetMin, "왼쪽 아래 변");
+            AssertVector(new Vector2(-Right, -Top), stretched.offsetMax, "오른쪽 위 변");
+        }
+
+        [UnityTest]
+        public IEnumerator Apply_WithScaledCanvas_DividesInsetsByScale()
+        {
+            yield return null;
+            _canvasObject.GetComponent<Canvas>().scaleFactor = CanvasScale;
+
+            _fitter.Apply(NotchSafeArea());
+
+            AssertOffset(new Vector2(Left, Bottom) / CanvasScale, _bottomLeft, "여백은 캔버스 단위다");
+        }
+
         private static Rect NotchSafeArea()
         {
             return new Rect(Left, Bottom, Screen.width - Left - Right, Screen.height - Bottom - Top);
@@ -100,8 +156,15 @@ namespace CatGames.UI.Tests
 
         private static void AssertOffset(Vector2 expected, RectTransform target, string message)
         {
-            Assert.AreEqual(expected.x, target.offsetMin.x, Tolerance, message + " (x)");
-            Assert.AreEqual(expected.y, target.offsetMin.y, Tolerance, message + " (y)");
+            // 크기 0 의 상자라 두 모서리가 함께 움직인다.
+            AssertVector(expected, target.offsetMin, message + " min");
+            AssertVector(expected, target.offsetMax, message + " max");
+        }
+
+        private static void AssertVector(Vector2 expected, Vector2 actual, string message)
+        {
+            Assert.AreEqual(expected.x, actual.x, Tolerance, message + " (x)");
+            Assert.AreEqual(expected.y, actual.y, Tolerance, message + " (y)");
         }
 
         // 크기 0 의 상자를 앵커 한 점에 둔다. 처음 자리(offset)는 0 이다.

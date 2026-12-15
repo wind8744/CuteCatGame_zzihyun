@@ -304,6 +304,21 @@ namespace CatGames.Core.Editor.Tests
         }
 
         [Test]
+        public void RestoreState_VersionThreeWithMissingKeys_UsesDefaults()
+        {
+            DeviceSettings settings = DeviceSettings.CreateVolatile();
+
+            settings.RestoreState(DeviceSettings.Version, "{\"_language\":\"en\"}");
+
+            Assert.AreEqual("en", settings.LanguageCode);
+            Assert.AreEqual(DeviceSettings.DefaultVolume, settings.MusicVolume);
+            Assert.AreEqual(DeviceSettings.DefaultVolume, settings.SfxVolume);
+            Assert.AreEqual(DeviceSettings.DefaultVibration, settings.IsVibrationOn);
+            Assert.AreEqual(DeviceSettings.DefaultReduceShake, settings.IsReduceShakeOn);
+            Assert.AreEqual(DeviceSettings.DefaultAimAssist, settings.IsAimAssistOn);
+        }
+
+        [Test]
         public void RestoreState_WithOutOfRangeVolume_IsClamped()
         {
             DeviceSettings settings = DeviceSettings.CreateVolatile();
