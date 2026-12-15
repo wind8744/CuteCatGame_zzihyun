@@ -150,6 +150,50 @@ namespace CatGames.CatVillage.Editor.Tests
             Assert.AreEqual(expectedReady == 1 ? ledger.GetStation(station).ProductId : null, itemId);
         }
 
+        // 아침의 "다 됨 N": 다 되는 날이 바로 그날인 칸만 센다. 2 단계의 공방에 같은 날 넣은 것은 치즈 통 둘과 절임 항아리 하나 (밤 하나), 숙성 선반 하나 (밤 둘).
+        [TestCase(0, 0)]
+        [TestCase(1, 3)]
+        [TestCase(2, 1)]
+        [TestCase(3, 0)]
+        public void CountBecameReadyOn_EachMorning_CountsOnlyWhatFinishedThatNight(int daysLater, int expected)
+        {
+            AtelierLedger ledger = CreateLoadedLedger();
+
+            Assert.AreEqual(expected, ledger.CountBecameReadyOn(LoadDay + daysLater));
+
+            // 묻는 것은 아무것도 바꾸지 않고, 몇 번을 물어도 같다.
+            Assert.AreEqual(expected, ledger.CountBecameReadyOn(LoadDay + daysLater));
+            Assert.AreEqual(2, ledger.CountFilled(CheeseVat));
+        }
+
+        [Test]
+        public void CountBecameReadyOn_AwayDaysOneByOne_CountsEachSlotOnce()
+        {
+            // 꺼 둔 사흘을 하루씩 넘기며 세면 칸 넷이 한 번씩만 세어진다 (묵은 것을 날마다 다시 세지 않는다).
+            AtelierLedger ledger = CreateLoadedLedger();
+            int total = 0;
+            for (int day = LoadDay + 1; day <= LoadDay + 3; day++)
+            {
+                total += ledger.CountBecameReadyOn(day);
+            }
+
+            Assert.AreEqual(ledger.SlotCount, total);
+        }
+
+        [Test]
+        public void CountBecameReadyOn_RecordsOfStationsNotThereYet_AreNotCounted()
+        {
+            // 넘친 기록: 숙성 선반은 1 단계에 없다. 꺼낼 수 없는 것을 "다 됨" 으로 알리지 않는다. 넓힌 뒤의 아침이면 센다.
+            AtelierLedger ledger = CreateLedger(FirstLevel);
+            ledger.AddRestored(AgingShelf, AgedCheeseId, LoadDay + TwoNights);
+            Assert.IsTrue(ledger.Load(CheeseVat, LoadDay + OneNight));
+            Assert.AreEqual(1, ledger.CountBecameReadyOn(LoadDay + TwoNights));
+
+            ledger.SetLevel(MaxLevel);
+            Assert.AreEqual(2, ledger.CountBecameReadyOn(LoadDay + TwoNights));
+            Assert.Throws<ArgumentOutOfRangeException>(() => ledger.CountBecameReadyOn(0));
+        }
+
         // 잠 한 번에 하루씩, 꺼 둔 사이의 1–3일, 날 건너뛰기: 어느 길이든 장부가 듣는 것은 "오늘이 며칠인가" 하나라 결과가 같다.
         [TestCase(1)]
         [TestCase(2)]

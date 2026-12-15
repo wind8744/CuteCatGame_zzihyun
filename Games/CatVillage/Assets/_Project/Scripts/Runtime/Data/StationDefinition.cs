@@ -4,7 +4,7 @@ namespace CatGames.CatVillage.Data
 {
     /// <summary>
     /// 공방의 설비 하나: 넣는 재료, 나오는 가공품, 걸리는 밤의 수, 공방의 단계마다의 칸의 수, 일꾼이 넣어 주는가.
-    /// 설비 하나에 레시피 하나다 (고르는 창이 없다). id 는 저장 파일에 들어가므로 한번 정하면 바꾸지 않는다. 자리는 여기에 없다.
+    /// 설비 하나에 레시피 하나다 (고르는 창이 없다). id 는 저장 파일에 들어가므로 한번 정하면 바꾸지 않는다. 자리는 여기에 없다 (AtelierSettings).
     /// </summary>
     [CreateAssetMenu(fileName = "SO_Station_New", menuName = "CatGames/CatVillage/Station Definition")]
     public sealed class StationDefinition : ScriptableObject
@@ -13,6 +13,8 @@ namespace CatGames.CatVillage.Data
         private const int BaseLevel = 0;
 
         [SerializeField] private string _id;
+        [Tooltip("Picture of the station standing in the world. Its feet are the pivot.")]
+        [SerializeField] private Sprite _sprite;
         [Tooltip("Item put into this station. One per slot.")]
         [SerializeField] private ItemDefinition _ingredient;
         [Tooltip("Item this station turns the ingredient into. One per slot.")]
@@ -25,6 +27,9 @@ namespace CatGames.CatVillage.Data
         [SerializeField] private bool _workerLoads;
 
         public string Id => _id;
+
+        /// <summary>월드에 선 설비의 그림 (피벗이 발이다).</summary>
+        public Sprite Sprite => _sprite;
 
         /// <summary>넣는 재료. 칸 하나에 하나다.</summary>
         public ItemDefinition Ingredient => _ingredient;

@@ -62,5 +62,8 @@ namespace CatGames.CatVillage.Core
 
         /// <summary>놓인 가구를 거둔다.</summary>
         Take = 18,
+
+        /// <summary>공방의 설비에 재료 하나를 넣는다 (M11b). 가방의 것을 확인 없이 쓰므로 설비를 마주 볼 때만이다.</summary>
+        Load = 19,
     }
 }

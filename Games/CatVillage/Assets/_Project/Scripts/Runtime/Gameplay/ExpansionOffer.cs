@@ -10,7 +10,8 @@ namespace CatGames.CatVillage.Gameplay
 {
     /// <summary>
     /// 넓히기 확인 창을 채워 띄운다 (M11). 본문은 무엇이 열리는지 한 줄이고, 그 아래에 값(동전 그림 옆의 숫자)이 오고, 재화가 모자라면 모자란 수 한 줄이 붙고
-    /// 첫 버튼("넓히기")이 꺼진다. 줄마다의 주인(밭, 축사, 뒤에는 공방)이 같은 창을 이 길로 쓴다. 재화와 단계는 건드리지 않고 답만 돌려준다.
+    /// 첫 버튼이 꺼진다. 첫 버튼의 글자는 띄울 때마다 쓴다: "넓히기"이고, 공방을 처음 지을 때만 "짓기"다 (M11b).
+    /// 줄마다의 주인(밭, 축사, 공방)이 같은 창을 이 길로 쓴다. 재화와 단계는 건드리지 않고 답만 돌려준다.
     /// </summary>
     public static class ExpansionOffer
     {
@@ -75,13 +76,30 @@ namespace CatGames.CatVillage.Gameplay
         public static Awaitable<bool> ShowAsync(
             ModalPanel panel, string title, string opens, int price, int coins, string blocked, CancellationToken cancellationToken)
         {
+            return ShowAsync(panel, title, opens, TextKeys.ExpandConfirm, price, coins, blocked, cancellationToken);
+        }
+
+        /// <summary>
+        /// 위와 같고, 첫 버튼의 글자를 confirmKey 의 글자로 쓴다 (공방을 처음 지을 때의 "짓기"). confirmKey 가 비면 ArgumentException.
+        /// </summary>
+        public static Awaitable<bool> ShowAsync(
+            ModalPanel panel, string title, string opens, string confirmKey, int price, int coins, string blocked,
+            CancellationToken cancellationToken)
+        {
             if (panel == null)
             {
                 throw new ArgumentNullException(nameof(panel));
             }
 
+            if (string.IsNullOrEmpty(confirmKey))
+            {
+                throw new ArgumentException("첫 버튼의 글자의 키가 비었다", nameof(confirmKey));
+            }
+
             bool isBlocked = !string.IsNullOrEmpty(blocked);
-            string shortfall = FormatShortfall(GameText.CurrentTable(), price, coins);
+            StringTable table = GameText.CurrentTable();
+            string shortfall = FormatShortfall(table, price, coins);
+            panel.SetPrimaryLabel(GameText.Get(table, confirmKey));
             panel.SetCost(FormatPrice(price), shortfall.Length > 0 || !isBlocked ? shortfall : blocked);
             panel.SetPrimaryInteractable(CanAfford(price, coins) && !isBlocked);
             return panel.ShowAsync(title, opens, cancellationToken);

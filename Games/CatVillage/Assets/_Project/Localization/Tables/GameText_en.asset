@@ -1130,6 +1130,54 @@ MonoBehaviour:
     m_Localized: Aged Cheese
     m_Metadata:
       m_Items: []
+  - m_Id: 2264026326228992
+    m_Localized: Build
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2264026334617600
+    m_Localized: Build a Workshop
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2264026334617601
+    m_Localized: Adds a cheese vat and a pickle jar
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2264026334617602
+    m_Localized: 'Housewarming gift: ripening cheese'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2264026334617603
+    m_Localized: Bigger Workshop
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2264026334617604
+    m_Localized: More room and an aging shelf
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2264026334617605
+    m_Localized: The workshop is ready!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2264026334617606
+    m_Localized: Workshop expanded!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2264026334617607
+    m_Localized: Add milk to make cheese
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2264026334617608
+    m_Localized: Add an egg to pickle it
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2264026334617609
+    m_Localized: Add cheese to age it
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2264026334617610
+    m_Localized: Workshop ready
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

@@ -10,6 +10,7 @@ namespace CatGames.CatVillage.Editor
     /// 추상 기호(A/X)는 쓰지 않는다. 겉선은 HUD 의 갈색 테와 같고 속은 파스텔이다. 같은 스타일이면 같은 바이트다 (두 번 돌려도 같다).
     /// 그림 하나가 여러 종류를 맡는다 (KindIcon 의 표). 할 일이 없을 때(None)는 따뜻한 베이지 발바닥이고, 출하는 상자와 화살표다 (M10d R2).
     /// 열기(시설)는 돋보기, 내려놓기는 아래 화살표, 거두기는 위 화살표다 (M10d R3: 문은 "나가기"로, 두 화살표는 어느 쪽인지 안 읽혔다).
+    /// 공방의 설비에 넣기는 둥근 단지와 그 안으로 들어가는 화살표다 (M11b: 출하의 네모 상자와 실루엣이 다르다. 무엇을 넣는지는 설비가 보인다).
     /// </summary>
     internal static partial class UiKit
     {
@@ -31,6 +32,7 @@ namespace CatGames.CatVillage.Editor
         internal const string ActionPawEmpty = "SPR_Action_PawEmpty";
         internal const string ActionShip = "SPR_Action_Ship";
         internal const string ActionLook = "SPR_Action_Look";
+        internal const string ActionPot = "SPR_Action_Pot";
 
         /// <summary>아이콘 그림의 한 변 (px). 버튼에서 줄여 쓴다 (가장 큰 폰 3배 화면에서도 늘리지 않는 크기).</summary>
         internal const int ActionIconSize = 120;
@@ -69,6 +71,7 @@ namespace CatGames.CatVillage.Editor
         private static readonly Color32 s_heart = new Color32(246, 150, 172, 255);
         private static readonly Color32 s_bun = new Color32(250, 216, 156, 255);
         private static readonly Color32 s_mint = new Color32(160, 222, 196, 255);
+        private static readonly Color32 s_clay = new Color32(232, 168, 140, 255);
 
         /// <summary>종류마다의 아이콘 이름 (ActionKind 의 값이 칸 번호). 할 일이 없을 때(None)는 발바닥이다.</summary>
         internal static string KindIcon(ActionKind kind)
@@ -109,6 +112,8 @@ namespace CatGames.CatVillage.Editor
                     return ActionArrowDown;
                 case ActionKind.Take:
                     return ActionArrowUp;
+                case ActionKind.Load:
+                    return ActionPot;
                 default:
                     return ActionPaw;
             }
@@ -138,6 +143,7 @@ namespace CatGames.CatVillage.Editor
                 Icon(ActionPawEmpty, p => PawIcon(p, s_pawEmpty)),
                 Icon(ActionShip, p => ShipIcon(p, line)),
                 Icon(ActionLook, p => LookIcon(p, line)),
+                Icon(ActionPot, p => PotIcon(p, line)),
             };
             BuildSheet(ActionSheetPath, pieces);
         }
@@ -344,6 +350,19 @@ namespace CatGames.CatVillage.Editor
             Color32 color = Layer(default, Capsule(p, new Vector2(76f, 44f), new Vector2(104f, 14f), 10f), s_wood, line);
             color = Layer(color, Vector2.Distance(p, lens) - 38f, s_wicker, line);
             return Layer(color, Vector2.Distance(p, lens) - 26f, s_glass, line);
+        }
+
+        private static Color32 PotIcon(Vector2 p, Color32 line)
+        {
+            // 넣기: 양옆에 귀가 달린 둥근 단지에 위에서 들어가는 화살표 (M11b). 몸통은 둥글고 아가리에 테가 있다 (출하의 네모 상자와 다르게 읽힌다).
+            Color32 color = Layer(default, Vector2.Distance(p, new Vector2(18f, 44f)) - 12f, s_clay, line);
+            color = Layer(color, Vector2.Distance(p, new Vector2(102f, 44f)) - 12f, s_clay, line);
+            color = Layer(color, Ellipse(p, new Vector2(60f, 36f), 42f, 30f, 0f), s_clay, line);
+            color = Layer(color, RoundedBoxDistance(p - new Vector2(60f, 60f), new Vector2(36f, 9f), 8f), s_clay, line);
+            float arrow = SmoothMin(
+                Capsule(p, new Vector2(60f, 108f), new Vector2(60f, 84f), 10f),
+                RoundTriangle(p, new Vector2(60f, 56f), new Vector2(84f, 88f), new Vector2(36f, 88f), 5f), 3f);
+            return Layer(color, arrow, s_mint, line);
         }
 
         // ---- 거리 함수 (안이 음수)

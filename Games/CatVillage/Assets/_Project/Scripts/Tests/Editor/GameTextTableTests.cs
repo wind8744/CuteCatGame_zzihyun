@@ -34,14 +34,14 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string FurSettingsAssetPath = DataFolder + "/SO_PlayerFurSettings_Main.asset";
         private const string NoticePrefix = "notice.";
         private const string SummaryLinePrefix = "summary.line.";
-        private const int SummaryLineCount = 12;
+        private const int SummaryLineCount = 13;
         private const int ResidentCount = 3;
 
         // 주민 한 명의 대사: 단계별 열둘과 선물 셋 (영어 표와 같은 수).
         private const int ExpectedDialogueCount = 15;
         private const string KeyPattern = @"^[a-z][A-Za-z0-9]*(\.[A-Za-z0-9]+)+$";
         private const string FamilyPattern =
-            @"^(name\.(item|pet|animal|cat|fur)\.[A-Za-z]+|dialogue\.[A-Z][A-Za-z]+(\.gift)?\.\d+|almanac\.tab\.\d+|work\.job\.[A-Za-z]+)$";
+            @"^(name\.(item|pet|animal|cat|fur)\.[A-Za-z]+|dialogue\.[A-Z][A-Za-z]+(\.gift)?\.\d+|almanac\.tab\.\d+|work\.job\.[A-Za-z]+|notice\.atelierNeeds\.[A-Za-z]+)$";
         private const string PlaceholderPattern = @"\{\d+\}";
         private const string RosterFolder = "Packages/com.catgames.cats/Runtime/Roster";
         private const string LatinPattern = "[A-Za-z]";

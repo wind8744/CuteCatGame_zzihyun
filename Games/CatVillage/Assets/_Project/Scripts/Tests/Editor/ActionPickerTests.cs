@@ -113,6 +113,35 @@ namespace CatGames.CatVillage.Editor.Tests
         }
 
         [Test]
+        public void KindOf_StationLoad_OnlyWhenFacingIt()
+        {
+            // M11b S11: 넣기는 가방의 재료를 확인 없이 쓴다. 출하와 같이 설비를 마주 볼 때(앞 칸)만이다.
+            ActionFacts station = ActionFacts.Interactable;
+            Assert.AreEqual(ActionKind.Load, ActionPicker.KindOf(Cell(ActionSlot.Front, station, targetKind: ActionKind.Load)));
+            Assert.AreEqual(ActionKind.None, ActionPicker.KindOf(Cell(ActionSlot.Neighbor, station, targetKind: ActionKind.Load)));
+            Assert.AreEqual(ActionKind.None, ActionPicker.KindOf(Cell(ActionSlot.Own, station, targetKind: ActionKind.Load)));
+            Assert.AreEqual(ActionKind.None, ActionPicker.KindOf(Cell(ActionSlot.Ahead, station, targetKind: ActionKind.Load)));
+
+            // 곁을 지나가는 것만으로는 (이웃 칸의 설비) 넣기가 뜨지 않는다. 마주 보면 뜬다.
+            ActionCell beside = Cell(ActionSlot.Neighbor, station, targetKind: ActionKind.Load, cell: Stand + Vector2Int.up, distanceSqr: 1f);
+            Assert.IsFalse(Pick(Empty(ActionSlot.Front), beside).HasAction);
+            ActionCell faced = Cell(ActionSlot.Front, station, targetKind: ActionKind.Load, cell: Stand + Right);
+            AssertOffer(ActionKind.Load, Stand + Right, Pick(faced));
+        }
+
+        [Test]
+        public void KindOf_StationCollect_FromAnyTouchingSlot()
+        {
+            // 다 된 것을 꺼내는 것은 얻기만 한다 (산출물 줍기와 같은 종류). 마주 보지 않아도 곁에서 된다.
+            ActionFacts station = ActionFacts.Interactable;
+            Assert.AreEqual(ActionKind.Collect, ActionPicker.KindOf(Cell(ActionSlot.Front, station, targetKind: ActionKind.Collect)));
+            Assert.AreEqual(ActionKind.Collect, ActionPicker.KindOf(Cell(ActionSlot.Neighbor, station, targetKind: ActionKind.Collect)));
+
+            ActionCell beside = Cell(ActionSlot.Neighbor, station, targetKind: ActionKind.Collect, cell: Stand + Vector2Int.up, distanceSqr: 1f);
+            AssertOffer(ActionKind.Collect, Stand + Vector2Int.up, Pick(Empty(ActionSlot.Front), beside));
+        }
+
+        [Test]
         public void KindOf_FarmFactWithoutAction_FallsThrough()
         {
             Assert.AreEqual(ActionKind.Cast, ActionPicker.KindOf(Cell(ActionSlot.Front, ActionFacts.Farm | ActionFacts.Cast, FarmAction.None)));

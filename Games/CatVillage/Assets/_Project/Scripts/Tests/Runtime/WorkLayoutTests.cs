@@ -14,7 +14,7 @@ namespace CatGames.CatVillage.Tests
     /// UI_Hud 는 Screen Space Overlay 라 월드 좌표가 곧 화면 픽셀이다. 그래서 포함, 겹침, 위아래는 월드 모서리로 비교하고,
     /// 크기는 캔버스 단위인 로컬 rect 로 잰다 (KitchenLayoutTests 와 같은 방식이다).
     /// 꺼져 있는 글자는 재지지 않는다. 그래서 창을 흐름으로 열지 않고 창의 내용과 줄 셋과 상자의 묶음을 직접 켠 뒤에 재고 원래대로 되돌린다
-    /// (일이 하나뿐일 때도 세 줄과 상자를 실제로 잰다). 일꾼의 줄이 더해져 열세 줄이 된 하루 정산의 본문도 같은 방식으로 잰다.
+    /// (일이 하나뿐일 때도 세 줄과 상자를 실제로 잰다). 일꾼의 줄과 공방의 줄이 더해져 열네 줄이 된 하루 정산의 본문도 같은 방식으로 잰다.
     /// </summary>
     public sealed class WorkLayoutTests : SceneTestBase
     {
@@ -62,10 +62,10 @@ namespace CatGames.CatVillage.Tests
         // 받는 상자의 것을 가방에 넣었을 때의 안내 가운데 가장 넓은 것 (상자의 상한).
         private const string WidestGotText = "Got 80";
 
-        // 하루 정산의 본문이 가장 길 때의 열세 줄: 강제 취침의 첫 줄, 수 줄 열하나 (일꾼의 줄 셋이 Earned 아래다), 계절이 바뀐 줄.
+        // 하루 정산의 본문이 가장 길 때의 열네 줄: 강제 취침의 첫 줄, 수 줄 열둘 (일꾼의 줄 셋이 Earned 아래고 공방의 줄이 그 아래다), 계절이 바뀐 줄.
         private const string LongestSummaryBody =
             "Dozed off. A neighbor carried you home.\nHarvested: 792\nCrops grew: 26\nOut of season: 26\nForaged: 99\nFish caught: 99\n"
-            + "Collected: 3\nShipped: 792\nEarned: 999999\nWorkers brought: 39\nWages: 390\nSkipped (no coins): 9\nSummer has come.";
+            + "Collected: 3\nShipped: 792\nEarned: 999999\nWorkers brought: 39\nWages: 390\nSkipped (no coins): 9\nWorkshop ready: 12\nSummer has come.";
 
         // 하루 정산의 가장 긴 제목.
         private const string LongestSummaryTitle = "Summer 28, Year 8929";

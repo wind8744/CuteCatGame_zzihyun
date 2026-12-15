@@ -19,6 +19,7 @@ MonoBehaviour:
   _ranchSignCell: {x: 11, y: 10}
   _ranchDoorCell: {x: 13, y: 11}
   _atelierPrices: a00f0000e02e0000i
+  _atelierSignCell: {x: 9, y: 5}
   _revealSeconds: 0.32
   _revealSwapSeconds: 0.08
   _revealStagger: 0.045
@@ -30,6 +31,8 @@ MonoBehaviour:
   _arriveHopLength: 1.5
   _arriveHopSeconds: 0.18
   _arriveStagger: 0.16
+  _raiseSeconds: 0.3
+  _raiseStagger: 0.12
   _signExitSeconds: 0.2
   _badgeHopHeight: 0.07
   _badgeHopSeconds: 0.32

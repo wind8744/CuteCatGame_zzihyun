@@ -152,6 +152,26 @@ namespace CatGames.CatVillage.Gameplay
             return count;
         }
 
+        /// <summary>
+        /// 그날 아침에 막 다 된 칸의 수 (다 되는 날이 바로 그날. 모든 설비). 아침의 "다 됨 N" 이 쓴다: 그날을 넘어 묵은 것은 세지 않으므로
+        /// 꺼 둔 날을 하루씩 넘겨도 칸 하나는 한 번만 세어진다. 지금 단계에 아직 없는 설비의 기록 (넘친 기록) 은 꺼낼 수 없으므로 세지 않는다.
+        /// day 가 1 보다 작으면 ArgumentOutOfRangeException.
+        /// </summary>
+        public int CountBecameReadyOn(int day)
+        {
+            RequireDay(day);
+            int count = 0;
+            for (int i = 0; i < _slotReadyDays.Count; i++)
+            {
+                if (_slotReadyDays[i] == day && _stations[_slotStations[i]].GetSlotCount(_level) > 0)
+                {
+                    count++;
+                }
+            }
+
+            return count;
+        }
+
         /// <summary>그 설비의 빈 칸의 수: 칸의 수에서 차 있는 칸을 뺀 것이고 0 아래로 내려가지 않는다. 범위 밖이면 ArgumentOutOfRangeException.</summary>
         public int CountFree(int station)
         {

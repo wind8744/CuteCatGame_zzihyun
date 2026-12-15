@@ -90,6 +90,9 @@ namespace CatGames.CatVillage.Editor
             PlaceholderSeasons.Validate();
             PlaceholderWilds.Validate(specs);
             PlaceholderRanch.Validate(specs);
+
+            // 공방의 자리는 목장의 지도와 동물의 자리를 읽는다.
+            PlaceholderAtelier.ValidateLayout(specs);
             PlaceholderCooking.Validate();
             PlaceholderWork.Validate(specs);
 
@@ -133,6 +136,7 @@ namespace CatGames.CatVillage.Editor
             PlaceholderTargetMark.BuildArt();
             PlaceholderPlayerCues.BuildArt();
             PlaceholderExpansion.BuildArt();
+            PlaceholderAtelier.BuildArt();
 
             // 바깥 지역의 그림 층이 따르는 표. 임시 타일(계절·축제 포함)과 새 그림의 타일(Build Painted Art)이 모두 있은 뒤, 지역 프리팹보다 먼저 만든다.
             PaintedRegions.BuildTerrain(tiles);

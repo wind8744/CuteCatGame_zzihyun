@@ -15,6 +15,7 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string DataFolder = "Assets/_Project/Data";
         private const string FestivalSettingsAssetPath = DataFolder + "/SO_FestivalSettings_Main.asset";
         private const string WorkSettingsAssetPath = DataFolder + "/SO_WorkSettings_Main.asset";
+        private const string AtelierSettingsAssetPath = DataFolder + "/SO_AtelierSettings_Main.asset";
         private const string ResidentAssetPrefix = DataFolder + "/SO_Resident_";
         private const string AssetExtension = ".asset";
 
@@ -92,6 +93,20 @@ namespace CatGames.CatVillage.Editor.Tests
             {
                 AssertInTable(TextKeys.WorkJob(work.GetJobId(i)));
             }
+        }
+
+        [Test]
+        public void AtelierNeeds_ForEveryStation_IsInTable()
+        {
+            var atelier = AssetDatabase.LoadAssetAtPath<AtelierSettings>(AtelierSettingsAssetPath);
+            Assert.IsNotNull(atelier, "공방 설정이 없다");
+            Assert.Greater(atelier.StationCount, 0);
+            for (int i = 0; i < atelier.StationCount; i++)
+            {
+                AssertInTable(TextKeys.AtelierNeeds(atelier.GetStation(i).Id));
+            }
+
+            Assert.Throws<ArgumentException>(() => TextKeys.AtelierNeeds(string.Empty));
         }
 
         [Test]

@@ -12,6 +12,8 @@ namespace CatGames.CatVillage.Gameplay
     ///   흙으로 바뀌고 (제자리에서 사라진다), 바탕이 투명한 "풀만" 그림이 떠오르며 사라진다. 바탕까지 통째로 띄우면 초록 네모 카드로 보였다 (R1).
     /// - 새 동물의 등장 (Arrive): 축사 문에서 튀어나와 문 앞에 내려선 뒤 제 자리까지 통통 뛰어간다. 문은 표지판 곁이라 고양이가 보는 곳에서 시작한다.
     ///   동물은 이미 제 자리에 있고 바로 돌볼 수 있다 (그림만 옮긴다). 목장의 스크립트는 프레임마다 돌지 않으므로 그 트윈을 여기서 돌린다.
+    /// - 새로 선 것 (Raise, M11b): 공방의 오두막과 설비가 발밑의 먼지와 함께 땅에서 솟아 제 크기를 조금 넘었다 돌아온다. 이미 제 자리에 서 있고 바로 쓸 수 있다
+    ///   (그림의 크기만 바꾼다). 공방의 스크립트는 프레임마다 돌지 않으므로 그 트윈을 여기서 돌린다.
     /// - 표지판의 퇴장 (Retire): 다 넓힌 표지판의 그림이 제자리에서 줄어들고 먼지 한 뭉치가 핀다. 표지판은 이미 꺼졌다.
     /// - 고양이 (Celebrate): 넓어진 쪽을 보고 기쁨을 한 번 그린다.
     /// 그림은 빌더가 미리 놓은 렌더러를 돌려 쓴다 (모자라면 가장 오래된 것을 다시 쓴다). 지역이 바뀌면 전부 끈다. LateUpdate 는 할당하지 않는다.
@@ -66,6 +68,15 @@ namespace CatGames.CatVillage.Gameplay
         private const float FootDustSize = 0.8f;
         private const float FootDustSide = 0.38f;
 
+        // 솟는 것의 발밑 먼지: 그림의 폭에 대한 크기와 발에서 양옆으로 벌어지는 거리 (폭에 대한 비율), 먼지의 크기의 위아래 끝.
+        private const float RaiseDustSize = 0.8f;
+        private const float RaiseDustSide = 0.36f;
+        private const float RaiseDustMin = 0.8f;
+        private const float RaiseDustMax = 1.6f;
+
+        // 솟는 동안의 가로 크기: 처음에 이만큼 좁게 시작해 고르게 제 폭이 된다 (세로는 넘쳤다 돌아온다). 땅에서 밀려 올라오는 느낌을 준다.
+        private const float RaiseStartWidth = 0.7f;
+
         // 퇴장하는 표지판의 먼지의 크기와, 발에서 판의 가운데까지의 높이 (월드 단위).
         private const float SignDustSize = 1.3f;
         private const float SignDustLift = 0.55f;
@@ -85,6 +96,8 @@ namespace CatGames.CatVillage.Gameplay
         [SerializeField] private Sprite _spark;
         [Tooltip("How many animals can hop in at once. One past this just appears.")]
         [SerializeField, Min(0)] private int _arrivalSlots;
+        [Tooltip("How many freshly built things can rise at once. One past this just appears.")]
+        [SerializeField, Min(0)] private int _raiseSlots;
         [Tooltip("The player's mover and cat. They turn toward the new land and cheer.")]
         [SerializeField] private CatMover _playerMover;
         [SerializeField] private CatStateDriver _playerCat;
@@ -105,6 +118,9 @@ namespace CatGames.CatVillage.Gameplay
         private Vector3[] _arrivalFeet;
         private int[] _arrivalHops;
         private int _arrivingCount;
+        private Transform[] _raises;
+        private float[] _raiseStarts;
+        private int _raisingCount;
         private int _nextCover;
         private int _nextTuft;
         private int _nextBit;
@@ -114,14 +130,17 @@ namespace CatGames.CatVillage.Gameplay
         /// <summary>지금 켜져 있는 연출 조각의 수: 덮개의 바탕, 떠오르는 풀, 먼지, 반짝임, 퇴장하는 표지판 (시험이 본다).</summary>
         public int ActiveCount => _activeCount;
 
-        /// <summary>아직 걸려 있는 연출이 있으면 true: 조각이든 뛰어오는 동물이든 (기다리는 것 포함).</summary>
-        public bool IsBusy => _activeCount > 0 || _arrivingCount > 0;
+        /// <summary>아직 걸려 있는 연출이 있으면 true: 조각이든 뛰어오는 동물이든 솟는 것이든 (기다리는 것 포함).</summary>
+        public bool IsBusy => _activeCount > 0 || _arrivingCount > 0 || _raisingCount > 0;
 
         /// <summary>Lift 를 받은 횟수 (시험이 본다).</summary>
         public int LiftCount { get; private set; }
 
         /// <summary>Arrive 를 받은 횟수 (시험이 본다).</summary>
         public int ArriveCount { get; private set; }
+
+        /// <summary>Raise 를 받은 횟수 (시험이 본다).</summary>
+        public int RaiseCount { get; private set; }
 
         /// <summary>Retire 를 받은 횟수 (시험이 본다).</summary>
         public int RetireCount { get; private set; }
@@ -146,6 +165,8 @@ namespace CatGames.CatVillage.Gameplay
             _arrivalDoors = new Vector3[_arrivalSlots];
             _arrivalFeet = new Vector3[_arrivalSlots];
             _arrivalHops = new int[_arrivalSlots];
+            _raises = new Transform[_raiseSlots];
+            _raiseStarts = new float[_raiseSlots];
             HideAll();
         }
 
@@ -166,6 +187,11 @@ namespace CatGames.CatVillage.Gameplay
             if (_arrivingCount > 0)
             {
                 TickArrivals(now);
+            }
+
+            if (_raisingCount > 0)
+            {
+                TickRaises(now);
             }
 
             if (_activeCount == 0)
@@ -276,6 +302,70 @@ namespace CatGames.CatVillage.Gameplay
             float landing = delay + _settings.ArriveSeconds + hops * _settings.ArriveHopSeconds;
             FootDust(feet, scale, landing);
             Sparkle(feet + Vector3.up * (scale - FeetDrop), landing);
+        }
+
+        /// <summary>
+        /// 그 그림 (발이 피벗인 오두막이나 설비의 그림 뿌리) 이 delay 초 뒤에 땅에서 솟는다: 크기 0 에서 제 크기를 조금 넘었다 돌아온다. 그때까지는 보이지 않는다.
+        /// 솟기 시작할 때 발밑 양옆에 먼지가 피고 (크기는 그림의 폭 width 에 맞춘다), 다 서면 머리 위 (발에서 height 위) 에서 반짝임 하나가 뜬다.
+        /// 그림은 이미 켜져 제 자리에 있어야 하고 쉬는 크기는 1 이다. 자리가 모자라면 그냥 서 있다. 이 코드는 할당하지 않는다.
+        /// </summary>
+        public void Raise(Transform picture, float width, float height, float delay)
+        {
+            RaiseCount++;
+            if (picture == null)
+            {
+                return;
+            }
+
+            int slot = -1;
+            for (int i = 0; i < _raises.Length; i++)
+            {
+                if (_raises[i] == picture)
+                {
+                    slot = i;
+                    break;
+                }
+
+                if (slot < 0 && _raises[i] == null)
+                {
+                    slot = i;
+                }
+            }
+
+            if (slot < 0)
+            {
+                return;
+            }
+
+            if (_raises[slot] == null)
+            {
+                _raisingCount++;
+            }
+
+            _raises[slot] = picture;
+            _raiseStarts[slot] = Time.time + delay;
+            picture.localScale = new Vector3(0f, 0f, 1f);
+
+            Vector3 feet = picture.position;
+            float dust = Mathf.Clamp(width * RaiseDustSize, RaiseDustMin, RaiseDustMax);
+            Vector3 side = Vector3.right * (width * RaiseDustSide);
+            StartBit(feet - side, _dust, Time.time + delay, DustBit, dust);
+            StartBit(feet + side, _dust, Time.time + delay, DustBit, dust);
+            Sparkle(feet + Vector3.up * height, delay + _settings.RaiseSeconds);
+        }
+
+        /// <summary>그 그림이 아직 솟는 중이면 true (기다리는 동안 포함).</summary>
+        public bool IsRaising(Transform picture)
+        {
+            for (int i = 0; i < _raises.Length; i++)
+            {
+                if (_raises[i] == picture)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         /// <summary>그 동물이 아직 오는 중이면 true (기다리는 동안 포함).</summary>
@@ -544,6 +634,39 @@ namespace CatGames.CatVillage.Gameplay
             }
         }
 
+        // 솟는 것마다: 제 차례까지 크기 0 으로 두고, 세로는 제 크기를 조금 넘었다 돌아오며 (ease-out-back) 가로는 좁게 시작해 고르게 제 폭이 된다.
+        private void TickRaises(float now)
+        {
+            float seconds = _settings.RaiseSeconds;
+            for (int i = 0; i < _raises.Length; i++)
+            {
+                Transform picture = _raises[i];
+                if (picture == null)
+                {
+                    continue;
+                }
+
+                float progress = (now - _raiseStarts[i]) / seconds;
+                if (progress < 0f)
+                {
+                    continue;
+                }
+
+                if (progress >= 1f)
+                {
+                    picture.localScale = Vector3.one;
+                    _raises[i] = null;
+                    _raisingCount--;
+                    continue;
+                }
+
+                float back = progress - 1f;
+                float tall = 1f + (ArriveOvershoot + 1f) * back * back * back + ArriveOvershoot * back * back;
+                float wide = RaiseStartWidth + (1f - RaiseStartWidth) * (1f - back * back);
+                picture.localScale = new Vector3(wide, Mathf.Max(0f, tall), 1f);
+            }
+        }
+
         // 그 자리(칸의 가운데)에 선 동물의 발밑 양옆의 작은 먼지 둘. 동물보다 작다.
         private void FootDust(Vector3 position, float scale, float delay)
         {
@@ -649,6 +772,18 @@ namespace CatGames.CatVillage.Gameplay
             }
 
             _arrivingCount = 0;
+
+            // 솟던 것도 제 크기로 돌려 둔다.
+            for (int i = 0; i < _raises.Length; i++)
+            {
+                if (_raises[i] != null)
+                {
+                    _raises[i].localScale = Vector3.one;
+                    _raises[i] = null;
+                }
+            }
+
+            _raisingCount = 0;
         }
 
         private static void HideEach(SpriteRenderer[] renderers)

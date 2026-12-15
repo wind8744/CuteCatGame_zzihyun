@@ -9,7 +9,7 @@ namespace CatGames.CatVillage.Data
     /// 공방의 줄도 같다 (M11b): 값의 목록의 길이가 공방의 끝 단계다. 이 줄만 처음 (0 단계) 이 "없음"이라 첫 값이 짓는 값이다 (어느 설비가 몇 칸인지는 StationDefinition 이 갖는다).
     /// 값은 재화다. 사는 곳은 그 자리의 표지판이고, 그 표지판이 서는 지역과 칸도 여기 있다 (축사의 표지판의 지역은 목장이다). 읽기만 하고 아무것도 바꾸지 않는다.
     /// 넓어지는 순간의 느낌의 수치도 여기 있다 (M11 S8, R1): 덮개가 걷히는 연출과 새 동물이 축사 문에서 제 자리까지 뛰어가는 등장 (ExpansionCues),
-    /// 다 넓힌 표지판의 퇴장, 살 수 있을 때 표지판의 딱지가 튀는 모습 (ExpansionSign).
+    /// 새로 선 공방의 오두막과 설비가 땅에서 솟는 모습 (M11b), 다 넓힌 표지판의 퇴장, 살 수 있을 때 표지판의 딱지가 튀는 모습 (ExpansionSign).
     /// </summary>
     [CreateAssetMenu(fileName = "SO_ExpansionSettings_New", menuName = "CatGames/CatVillage/Expansion Settings")]
     public sealed class ExpansionSettings : ScriptableObject
@@ -31,6 +31,8 @@ namespace CatGames.CatVillage.Data
         [SerializeField] private Vector2Int _ranchDoorCell;
         [Tooltip("Coins to build the workshop (level 1) and to expand it to level 2, ... in this order. The number of entries is the last workshop level.")]
         [SerializeField] private int[] _atelierPrices = new int[0];
+        [Tooltip("Cell of the workshop's sign in the workshop's region. The cell is blocked while the sign stands.")]
+        [SerializeField] private Vector2Int _atelierSignCell;
         [Tooltip("Seconds the weeds of one cover take to lift off and fade once its turn comes. Its dust cloud fades over the same time.")]
         [SerializeField, Min(0.01f)] private float _revealSeconds = 0.32f;
         [Tooltip("Seconds the grassy ground of one cover takes to fade into the soil, in place, under its dust cloud.")]
@@ -53,6 +55,10 @@ namespace CatGames.CatVillage.Data
         [SerializeField, Min(0.01f)] private float _arriveHopSeconds = 0.18f;
         [Tooltip("Seconds between the arrivals when several animals come at once.")]
         [SerializeField, Min(0f)] private float _arriveStagger = 0.16f;
+        [Tooltip("Seconds a newly built hut or station takes to rise from the ground to its full size.")]
+        [SerializeField, Min(0.01f)] private float _raiseSeconds = 0.3f;
+        [Tooltip("Seconds between the things that rise when several are built at once.")]
+        [SerializeField, Min(0f)] private float _raiseStagger = 0.12f;
         [Tooltip("Seconds the sign takes to shrink away once the last level is bought.")]
         [SerializeField, Min(0.01f)] private float _signExitSeconds = 0.2f;
         [Tooltip("World units the sign's plus badge hops while the next level is affordable.")]
@@ -115,6 +121,15 @@ namespace CatGames.CatVillage.Data
 
             return _atelierPrices[level - 1];
         }
+
+        /// <summary>공방의 표지판이 서는 칸 (공방이 서는 지역의 칸). 서 있는 동안 지나갈 수 없다.</summary>
+        public Vector2Int AtelierSignCell => _atelierSignCell;
+
+        /// <summary>새로 선 오두막이나 설비 하나가 땅에서 제 크기로 솟는 데 걸리는 시간 (초).</summary>
+        public float RaiseSeconds => _raiseSeconds;
+
+        /// <summary>여럿이 한꺼번에 설 때 하나와 다음 것 사이의 시간 (초).</summary>
+        public float RaiseStagger => _raiseStagger;
 
         /// <summary>덮개 하나의 풀이 제 차례에 떠오르며 사라지는 데 걸리는 시간 (초). 그 칸의 먼지도 같은 시간에 걷힌다.</summary>
         public float RevealSeconds => _revealSeconds;

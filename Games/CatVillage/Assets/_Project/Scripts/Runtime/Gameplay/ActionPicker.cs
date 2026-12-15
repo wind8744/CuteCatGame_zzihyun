@@ -133,6 +133,12 @@ namespace CatGames.CatVillage.Gameplay
                     return ActionKind.None;
                 }
 
+                // 설비에 넣기도 가방의 재료를 확인 없이 쓴다. 설비를 마주 볼 때(앞 칸)만이다 (꺼내기는 산출물 줍기처럼 곁에서도 된다. M11b).
+                if (cell.TargetKind == ActionKind.Load && slot != ActionSlot.Front)
+                {
+                    return ActionKind.None;
+                }
+
                 return cell.TargetKind;
             }
 

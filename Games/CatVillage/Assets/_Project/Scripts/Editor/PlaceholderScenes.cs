@@ -559,8 +559,9 @@ namespace CatGames.CatVillage.Editor
         private const float FedGap = 16f;
         private const float FedIconSize = 56f;
 
-        // 하루 정산 본문의 글자 크기. 열세 줄이 제목과 힌트 사이의 상자(1400 × 610)에 들어가는 크기다.
-        private const float SummaryBodyFontSize = 40f;
+        // 하루 정산 본문의 글자 크기. 열네 줄이 제목과 힌트 사이의 상자(1400 × 610)에 들어가는 크기다
+        // (M11b S11: 공방의 줄이 더해져 열세 줄이 열네 줄이 됐다. 40 에서는 637.6 으로 상자를 넘어 38 로 줄였다: 605.7 / 610).
+        private const float SummaryBodyFontSize = 38f;
 
         // 하루 정산의 세로 자리 (패널의 가운데가 원점). 본문의 윗변 280 은 제목의 아랫변 285 아래고, 아랫변 -330 은 힌트의 윗변 -345 위다.
         private const float SummaryTitleY = 355f;
@@ -691,6 +692,7 @@ namespace CatGames.CatVillage.Editor
             ExpansionSettings expansionSettings = LoadRequiredAsset<ExpansionSettings>(PlaceholderExpansion.SettingsAssetPath);
             Sprite farmSignSprite = LoadRequiredAsset<Sprite>(PlaceholderExpansion.FarmSignSpritePath);
             Sprite ranchSignSprite = LoadRequiredAsset<Sprite>(PlaceholderExpansion.RanchSignSpritePath);
+            Sprite atelierSignSprite = LoadRequiredAsset<Sprite>(PlaceholderExpansion.AtelierSignSpritePath);
             Sprite badgeOnSprite = LoadRequiredAsset<Sprite>(PlaceholderExpansion.BadgeOnSpritePath);
             Sprite badgeOffSprite = LoadRequiredAsset<Sprite>(PlaceholderExpansion.BadgeOffSpritePath);
             List<Object> weedTiles = PlaceholderExpansion.LoadWeedTiles();
@@ -871,9 +873,11 @@ namespace CatGames.CatVillage.Editor
                 ranchObject.transform, PlaceholderExpansion.RanchSignName, ExpansionKind.Ranch, ranchSignSprite, badgeOnSprite, badgeOffSprite,
                 expansionSettings);
 
-            // 공방의 주인 (M11b). 지금은 장부와 저장뿐이다: 월드의 설비와 표지판은 뒤의 단계가 이 루트 아래에 놓는다.
+            // 공방의 주인 (M11b). 표지판, 오두막, 설비는 이 루트 아래에 꺼진 채로 있고 주인이 목장에서 자리를 정해 켠다 (S11).
             var atelierObject = new GameObject(AtelierRootName);
             var atelierController = atelierObject.AddComponent<AtelierController>();
+            CreateAtelierWorld(
+                atelierObject.transform, atelierController, atelierSettings, expansionSettings, atelierSignSprite, badgeOnSprite, badgeOffSprite);
 
             // 요리의 주인. 화덕은 지역 프리팹(Home)에 있고 레시피와 요리 창의 내용은 여기서 나온다.
             var cookingObject = new GameObject(CookingRootName);
@@ -1110,6 +1114,7 @@ namespace CatGames.CatVillage.Editor
             SetObject(dayCycle, "_map", mapController);
             SetObject(dayCycle, "_farm", farm);
             SetObject(dayCycle, "_ranch", ranchController);
+            SetObject(dayCycle, "_atelier", atelierController);
 
             var mapCards = new List<Object>();
             for (int i = 0; i < world.RegionCount; i++)
@@ -1193,6 +1198,12 @@ namespace CatGames.CatVillage.Editor
 
             SetObject(atelierController, "_settings", atelierSettings);
             SetObject(atelierController, "_expansion", expansionSettings);
+            SetObject(atelierController, "_world", worldController);
+            SetObject(atelierController, "_quests", questController);
+            SetObject(atelierController, "_inventory", inventory);
+            SetObject(atelierController, "_economy", economy);
+            SetObject(atelierController, "_expandConfirm", expandConfirm);
+            SetObject(atelierController, "_cues", expansionCues);
 
             SetObject(residentController, "_settings", friendshipSettings);
             SetObject(residentController, "_world", worldController);
@@ -3113,6 +3124,7 @@ namespace CatGames.CatVillage.Editor
 
         // 넓히기 확인 창 (M11 S3, R1): 제목, 무엇이 열리는지 한 줄, 값 (동전 그림과 숫자. HUD·가게와 같은 모양), 모자란 수 한 줄, "넓히기"와 "나중에".
         // 글자는 띄우는 쪽이 채우므로 (ExpansionOffer) 현지화 묶음을 붙이지 않는다. 씬에 든 글자는 밭의 영어 문구와 값이다 (크기를 재는 본보기).
+        // 첫 버튼의 글자도 띄우는 쪽이 쓴다 (M11b: 공방을 처음 지을 때만 "짓기"). 그래서 그 라벨에도 묶음이 없다. "나중에"는 묶여 있다.
         // 재화가 모자라면 띄우는 쪽이 첫 버튼을 끈다. 떠 있는 동안 Blocker 가 뒤의 월드 탭을 막는다. 씬에는 꺼진 채로 저장한다.
         private static ModalPanel CreateExpandPanel(Transform parent, string name, Sprite coinSprite)
         {
@@ -3153,7 +3165,7 @@ namespace CatGames.CatVillage.Editor
 
             // 버튼의 그림은 110 높이고 누르는 영역은 위아래로 넓혀 MinHitSize 다 (R2). 두 버튼 사이 60 은 그대로다.
             var buttonSize = new Vector2(ExpandButtonWidth, ExpandButtonHeight);
-            Button primaryButton = CreateLocalizedButton(window.transform, "PrimaryButton", TextKeys.ExpandConfirm,
+            Button primaryButton = CreateButton(window.transform, "PrimaryButton", PlaceholderStrings.English(TextKeys.ExpandConfirm),
                 new Vector2(-190f, ExpandButtonY), buttonSize);
             MakePrimary(primaryButton);
             EnsureHitSize(primaryButton.targetGraphic, buttonSize);
@@ -3166,6 +3178,7 @@ namespace CatGames.CatVillage.Editor
             SetObject(panel, "_cost", cost);
             SetObject(panel, "_costNote", costNote);
             SetObject(panel, "_primaryButton", primaryButton);
+            SetObject(panel, "_primaryLabel", primaryButton.GetComponentInChildren<TextMeshProUGUI>(true));
             SetObject(panel, "_secondaryButton", secondaryButton);
 
             panelObject.SetActive(false);
@@ -3173,7 +3186,7 @@ namespace CatGames.CatVillage.Editor
         }
 
         // 하루 정산과 "그동안" 화면. 어두워진 화면 위에 글자만 띄우고 아무 데나 탭하면 닫힌다. 씬에는 꺼진 채로 저장한다.
-        // 본문에는 열세 줄이 들어간다 (첫 줄, Harvested, Crops grew, Out of season, Foraged, Fish caught, Collected 나 Barn restored!, Shipped, Earned, Workers brought, Wages, Skipped (no coins), 계절이 바뀐 줄). 제목의 아랫변과 힌트의 윗변 사이에 놓는다.
+        // 본문에는 열네 줄이 들어간다 (첫 줄, Harvested, Crops grew, Out of season, Foraged, Fish caught, Collected 나 Barn restored!, Shipped, Earned, Workers brought, Wages, Skipped (no coins), Workshop ready, 계절이 바뀐 줄). 제목의 아랫변과 힌트의 윗변 사이에 놓는다.
         private static ModalPanel CreateSummaryPanel(Transform parent, string name)
         {
             var panelObject = new GameObject(name, typeof(RectTransform));

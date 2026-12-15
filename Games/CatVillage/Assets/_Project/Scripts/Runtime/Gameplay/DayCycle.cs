@@ -48,6 +48,7 @@ namespace CatGames.CatVillage.Gameplay
         [SerializeField] private MapController _map;
         [SerializeField] private FarmController _farm;
         [SerializeField] private RanchController _ranch;
+        [SerializeField] private AtelierController _atelier;
 
         private EventBus _bus;
         private SaveSystem _saves;
@@ -460,6 +461,8 @@ namespace CatGames.CatVillage.Gameplay
                     return _farm.ShowExpandAsync(token);
                 case ExpansionKind.Ranch:
                     return _ranch.ShowExpandAsync(token);
+                case ExpansionKind.Atelier:
+                    return _atelier.ShowExpandAsync(token);
                 default:
                     throw new ArgumentOutOfRangeException(nameof(kind), kind, "주인이 없는 넓히기 줄이다");
             }

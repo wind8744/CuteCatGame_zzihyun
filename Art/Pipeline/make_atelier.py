@@ -56,7 +56,9 @@ class Painter:
         self.w, self.h = width, height
         self.line = tuple(v["sign"]["outline_color"])
         self.ow = v.get("outline_px", 3.5)
-        self.base = height - MARGIN - self.ow       # 도형의 맨 아래. 그 아래 ow 줄은 겉선이다
+        # 도형의 맨 아래. 그 아래 ow 줄은 겉선이다. PIL 은 끝 좌표의 px 까지 칠하므로 4배 판의 한 px (1 / SS) 를 덜어야
+        # 겉선이 발바닥 줄 아래로 번지지 않는다 (덜지 않으면 그 아래 줄에 옅은 한 줄이 남아 PaintedArtBuilder 가 막는다).
+        self.base = height - MARGIN - self.ow - 1 / SS
         self._paste, self._finish = mv._sign_canvas({"outline": self.ow, "outline_color": self.line}, width, height, SS)
 
     def shape(self, mask_fn, fill, detail_fn=None):

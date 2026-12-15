@@ -24,6 +24,9 @@ namespace CatGames.CatVillage.UI
         // Advance 한 번에 내려가거나 뜰 수 있는 안내의 수 (떠 있던 것, 이어 뜬 새 항목, 그 뒤의 전날 안내).
         private const int AdvancePasses = 3;
 
+        // 공방을 지은 단계 (그 줄만 0 단계가 "없음"이다).
+        private const int FirstLevel = 1;
+
         [SerializeField] private GameObject _plate;
         [SerializeField] private TMP_Text _label;
         [SerializeField] private GameSettings _settings;
@@ -74,6 +77,7 @@ namespace CatGames.CatVillage.UI
             _bus.Subscribe<ExpandConfirmNeeded>(OnExpandConfirmNeeded);
             _bus.Subscribe<HomeExpanded>(OnHomeExpanded);
             _bus.Subscribe<ExpansionLevelRaised>(OnExpansionLevelRaised);
+            _bus.Subscribe<StationIngredientMissing>(OnStationIngredientMissing);
             _bus.Subscribe<PetNotice>(OnPetNotice);
             _bus.Subscribe<AlmanacItemDiscovered>(OnAlmanacItemDiscovered);
             _bus.Subscribe<AlmanacRewardClaimed>(OnAlmanacRewardClaimed);
@@ -108,6 +112,7 @@ namespace CatGames.CatVillage.UI
             _bus.Unsubscribe<ExpandConfirmNeeded>(OnExpandConfirmNeeded);
             _bus.Unsubscribe<HomeExpanded>(OnHomeExpanded);
             _bus.Unsubscribe<ExpansionLevelRaised>(OnExpansionLevelRaised);
+            _bus.Unsubscribe<StationIngredientMissing>(OnStationIngredientMissing);
             _bus.Unsubscribe<PetNotice>(OnPetNotice);
             _bus.Unsubscribe<AlmanacItemDiscovered>(OnAlmanacItemDiscovered);
             _bus.Unsubscribe<AlmanacRewardClaimed>(OnAlmanacRewardClaimed);
@@ -290,7 +295,17 @@ namespace CatGames.CatVillage.UI
                 case ExpansionKind.Ranch:
                     ShowKey(TextKeys.NoticeRanchExpanded);
                     break;
+                case ExpansionKind.Atelier:
+                    // 공방만 처음 (0 단계) 이 "없음"이라 1 단계가 된 것은 지은 것이다.
+                    ShowKey(message.Level <= FirstLevel ? TextKeys.NoticeAtelierBuilt : TextKeys.NoticeAtelierExpanded);
+                    break;
             }
+        }
+
+        // 설비에 넣을 재료가 가방에 없었다. 무엇을 넣으면 무엇이 되는지 한 줄 (설비마다의 글자).
+        private void OnStationIngredientMissing(StationIngredientMissing message)
+        {
+            ShowKey(TextKeys.AtelierNeeds(message.StationId));
         }
 
         // 동작 한 번마다 온다. 수가 든 글자는 여기서 만든다 (프레임마다가 아니다). 모르는 종류는 아무것도 띄우지 않는다.

@@ -387,14 +387,14 @@ namespace CatGames.CatVillage.Gameplay
                 case ActionKind.Forage:
                     return _forage.PickAt(cell);
                 case ActionKind.Collect:
-                    // 주우면 그 대상이 꺼진다. 켜진 채면 가방에 들어가지 않은 것이다.
+                    // 주우면 그 대상이 꺼지거나 (산출물) 더는 줍기가 아니다 (다 꺼낸 설비). 그대로면 가방에 들어가지 않은 것이다.
                     if (target == null)
                     {
                         return false;
                     }
 
                     target.Interact();
-                    return !target.isActiveAndEnabled;
+                    return !target.isActiveAndEnabled || target.ActionKind != ActionKind.Collect;
                 default:
                     return false;
             }
