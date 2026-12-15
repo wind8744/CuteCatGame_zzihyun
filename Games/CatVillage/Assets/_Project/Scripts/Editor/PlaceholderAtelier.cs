@@ -12,8 +12,8 @@ namespace CatGames.CatVillage.Editor
 {
     /// <summary>
     /// 공방의 표와 그 검증, 임시 그림 (M11b). 표가 SO 에셋 값의 원본이다 (빌더는 실행할 때마다 모든 필드를 다시 쓴다).
-    /// 가공품(치즈, 절임 달걀, 숙성 치즈)의 표와 아이콘 셋, 설비(치즈 통, 절임 항아리, 숙성 선반)의 표와
-    /// 그 에셋(SO_Station_*, SO_AtelierSettings_Main)이다. 아이템 에셋과 아이콘 파일은 PlaceholderFarming 이 만든다.
+    /// 가공품(치즈, 절임 달걀, 숙성 치즈)의 표, 설비(치즈 통, 절임 항아리, 숙성 선반)의 표와
+    /// 그 에셋(SO_Station_*, SO_AtelierSettings_Main)이다. 아이템 에셋은 PlaceholderFarming 이 만들고 아이콘은 화풍 그림이다 (PaintedIcons).
     /// 공방을 짓고 넓히는 값과 표지판의 칸은 PlaceholderExpansion 에 있다.
     /// 월드의 자리 (S11): 공방은 목장의 길 아래 풀밭에 선다. 오두막은 왼쪽 (x 5–7, y 4–6 을 막는다), 설비는 그 오른쪽의 한 줄 (y 5) 에 한 칸씩 띄워 선다.
     /// 표지판은 그 줄의 맨 왼쪽 (9, 5) 에 서고, 끝 단계에서 물러난 그 칸에 숙성 선반이 선다: 표지판 곁에 선 고양이의 둘레 (여덟 칸) 에는 어느 단계에도
@@ -61,17 +61,22 @@ namespace CatGames.CatVillage.Editor
         internal const string StationPlateName = "Plate";
         internal const string StationDotPrefix = "Dot";
 
-        /// <summary>칸의 점 셋과 그 뒤의 판 (여기서 코드로 그린다).</summary>
+        /// <summary>칸의 점 셋과 그 뒤의 판 둘 (여느 때, 다 된 것이 있을 때. 여기서 코드로 그린다).</summary>
         internal const string DotEmptySpritePath = PlaceholderStickPaw.SpritesFolder + "/SPR_AtelierDot_Empty.png";
         internal const string DotBusySpritePath = PlaceholderStickPaw.SpritesFolder + "/SPR_AtelierDot_Busy.png";
         internal const string DotReadySpritePath = PlaceholderStickPaw.SpritesFolder + "/SPR_AtelierDot_Ready.png";
         internal const string DotPlateSpritePath = PlaceholderStickPaw.SpritesFolder + "/SPR_AtelierDot_Plate.png";
+        internal const string DotPlateReadySpritePath = PlaceholderStickPaw.SpritesFolder + "/SPR_AtelierDot_PlateReady.png";
 
         /// <summary>점 사이의 거리, 그림의 꼭대기에서 점의 가운데까지, 판의 크기 (점들보다 넓은 몫과 높이). 월드 단위.</summary>
         internal const float DotSpacing = 0.27f;
         internal const float DotLift = 0.12f;
         internal const float PlateExtraWidth = 0.1f;
         internal const float PlateHeight = 0.34f;
+
+        /// <summary>넣거나 꺼낼 때 설비의 그림이 눌렸다 펴지는 시간 (초) 과 눌리는 몫 (키에 대한 비율) (S16).</summary>
+        internal const float BumpSeconds = 0.26f;
+        internal const float BumpAmount = 0.12f;
 
         // 오두막의 발 (앞 벽의 가운데) 이 서는 칸과 오두막이 막는 칸들 (왼쪽 아래 칸과 크기). 그림의 폭은 2.4 칸 (1 단계), 3.2 칸 (2 단계) 이다.
         private const int HutCellX = 6;
@@ -109,26 +114,35 @@ namespace CatGames.CatVillage.Editor
         private const string HutSpritePrefix = "/SPR_AtelierHut_Level";
         private const string SpriteExtension = ".png";
 
-        // 점의 그림: 한 변 (px, 100 px = 1 칸), 가장자리를 부드럽게 하는 표본 수, 점마다의 반지름. 다 된 점이 가장 크고 빈 칸은 속이 빈 고리다
-        // (색을 못 가려도 크기와 모양으로 읽힌다).
+        // 점의 그림: 한 변 (px, 100 px = 1 칸) 과 점마다의 모양 (px). 색을 못 가려도 모양으로 갈린다 (S16): 다 된 점은 가장 크고 흰 체크가 들었고,
+        // 익는 점은 고리의 아래 반이 찼고, 빈 칸은 속이 빈 고리다.
         private const int DotCanvasSize = 28;
-        private const int DotSupersample = 4;
-        private const float ReadyRadius = 12f;
+        private const float ReadyRadius = 12.5f;
+        private const float CheckRadius = 1.8f;
         private const float BusyRadius = 9f;
+        private const float BusyHoleRadius = 6f;
         private const float EmptyRadius = 8f;
-        private const float EmptyHoleRadius = 4.5f;
-        private const float ReadyGlintRadius = 3.5f;
-        private const float ReadyGlintOffset = 4f;
+        private const float EmptyHoleRadius = 5f;
+
+        // 체크의 세 점 (점의 가운데에서, px).
+        private static readonly Vector2 s_checkStart = new Vector2(-6f, -0.5f);
+        private static readonly Vector2 s_checkCorner = new Vector2(-1.8f, -4.8f);
+        private static readonly Vector2 s_checkEnd = new Vector2(6.4f, 4.6f);
 
         // 판의 그림: 폭과 높이 (px). 양 끝이 반원인 알약이고 가로로만 늘린다 (양 끝의 테두리 폭이 높이의 반).
         private const int PlateCanvasWidth = 40;
         private const int PlateCanvasHeight = 34;
 
-        private static readonly Color32 s_dotReady = new Color32(126, 206, 122, 255);
+        // 다 된 것이 있을 때의 판의 밝은 테의 굵기 (px).
+        private const float PlateRimWidth = 3f;
+
+        private static readonly Color32 s_dotReady = new Color32(112, 196, 108, 255);
         private static readonly Color32 s_dotBusy = new Color32(255, 212, 96, 255);
         private static readonly Color32 s_dotEmpty = new Color32(246, 238, 216, 255);
-        private static readonly Color32 s_dotGlint = new Color32(240, 255, 236, 255);
+        private static readonly Color32 s_dotCheck = new Color32(255, 255, 255, 255);
         private static readonly Color32 s_plate = new Color32(74, 52, 40, 224);
+        private static readonly Color32 s_plateReady = new Color32(74, 52, 40, 255);
+        private static readonly Color32 s_plateRim = new Color32(255, 236, 170, 255);
 
         private const string ItemAssetPrefix = "/SO_Item_";
         private const string StationAssetPrefix = "/SO_Station_";
@@ -189,22 +203,6 @@ namespace CatGames.CatVillage.Editor
         internal static bool IsGood(string itemId)
         {
             return FindGood(CreateGoods(), itemId) != null;
-        }
-
-        /// <summary>그 가공품의 아이콘. 모르는 id 면 InvalidOperationException.</summary>
-        internal static Color32[] PaintIcon(string itemId)
-        {
-            switch (itemId)
-            {
-                case CheeseId:
-                    return PaintCheeseIcon();
-                case PickledEggId:
-                    return PaintPickledEggIcon();
-                case AgedCheeseId:
-                    return PaintAgedCheeseIcon();
-                default:
-                    throw Invalid("공방의 가공품이 아닌 아이템의 그림을 그릴 수 없다: " + itemId);
-            }
         }
 
         /// <summary>설비가 서는 칸. 설비의 표와 같은 순서다.</summary>
@@ -276,7 +274,6 @@ namespace CatGames.CatVillage.Editor
             GoodSpec[] goods = CreateGoods();
             ValidateGoods(goods);
             ValidateStations(CreateStations(), goods);
-            ValidateArt(goods);
         }
 
         /// <summary>
@@ -488,14 +485,19 @@ namespace CatGames.CatVillage.Editor
             }
         }
 
-        /// <summary>칸의 점 셋과 판의 그림을 쓰고 임포트한다. 같은 입력이면 같은 바이트다.</summary>
+        /// <summary>칸의 점 셋과 판 둘의 그림을 쓰고 임포트한다. 같은 입력이면 같은 바이트다.</summary>
         internal static void BuildArt()
         {
             EnsureFolder(PlaceholderStickPaw.SpritesFolder);
-            WriteSprite(DotEmptySpritePath, PaintDot(EmptyRadius, EmptyHoleRadius, s_dotEmpty, false), DotCanvasSize, DotCanvasSize, 0);
-            WriteSprite(DotBusySpritePath, PaintDot(BusyRadius, 0f, s_dotBusy, false), DotCanvasSize, DotCanvasSize, 0);
-            WriteSprite(DotReadySpritePath, PaintDot(ReadyRadius, 0f, s_dotReady, true), DotCanvasSize, DotCanvasSize, 0);
-            WriteSprite(DotPlateSpritePath, PaintPlate(), PlateCanvasWidth, PlateCanvasHeight, PlateCanvasHeight / 2);
+            WriteSprite(DotEmptySpritePath, UiKit.Paint(DotCanvasSize, DotCanvasSize, SampleEmptyDot), DotCanvasSize, DotCanvasSize, 0);
+            WriteSprite(DotBusySpritePath, UiKit.Paint(DotCanvasSize, DotCanvasSize, SampleBusyDot), DotCanvasSize, DotCanvasSize, 0);
+            WriteSprite(DotReadySpritePath, UiKit.Paint(DotCanvasSize, DotCanvasSize, SampleReadyDot), DotCanvasSize, DotCanvasSize, 0);
+            WriteSprite(
+                DotPlateSpritePath, UiKit.Paint(PlateCanvasWidth, PlateCanvasHeight, p => SamplePlate(p, s_plate, 0f, s_plate)), PlateCanvasWidth,
+                PlateCanvasHeight, PlateCanvasHeight / 2);
+            WriteSprite(
+                DotPlateReadySpritePath, UiKit.Paint(PlateCanvasWidth, PlateCanvasHeight, p => SamplePlate(p, s_plateReady, PlateRimWidth, s_plateRim)),
+                PlateCanvasWidth, PlateCanvasHeight, PlateCanvasHeight / 2);
         }
 
         /// <summary>
@@ -561,7 +563,7 @@ namespace CatGames.CatVillage.Editor
                     throw Invalid("가공품의 파는 값이 1 보다 작다: " + good.Id + " = " + good.SellPrice);
                 }
 
-                // 아이콘을 그리는 갈래가 하나여야 한다: 작물의 색 표도, 물고기·채집물, 축사, 요리의 표도 아닌 여기의 그림이다.
+                // 아이템마다 표가 하나여야 한다: 작물의 수확물도, 물고기·채집물, 축사, 요리의 표의 것도 아니다.
                 for (int cropIndex = 0; cropIndex < crops.Length; cropIndex++)
                 {
                     if (crops[cropIndex].ProduceId == good.Id)
@@ -675,36 +677,6 @@ namespace CatGames.CatVillage.Editor
             }
         }
 
-        // 가공품의 아이콘 셋이 서로, 그리고 재료인 축사의 산출물의 아이콘과 달라야 한다.
-        private static void ValidateArt(GoodSpec[] goods)
-        {
-            var names = new List<string>();
-            var paintings = new List<Color32[]>();
-            for (int i = 0; i < goods.Length; i++)
-            {
-                names.Add("Icon_" + goods[i].Id);
-                paintings.Add(PaintIcon(goods[i].Id));
-            }
-
-            PlaceholderRanch.ProductSpec[] products = PlaceholderRanch.CreateProducts();
-            for (int i = 0; i < products.Length; i++)
-            {
-                names.Add("Icon_" + products[i].Id);
-                paintings.Add(PlaceholderRanch.PaintIcon(products[i].Id));
-            }
-
-            for (int i = 0; i < paintings.Count; i++)
-            {
-                for (int other = i + 1; other < paintings.Count; other++)
-                {
-                    if (PlaceholderFarming.AreSamePixels(paintings[i], paintings[other]))
-                    {
-                        throw Invalid("임시 그림 둘이 같다: " + names[i] + ", " + names[other]);
-                    }
-                }
-            }
-        }
-
         // id 는 저장 파일과 에셋 이름에 들어간다. 영어 글자와 숫자만 쓴다.
         private static void RequireAsciiId(string id, int index)
         {
@@ -790,91 +762,52 @@ namespace CatGames.CatVillage.Editor
             return min;
         }
 
-        // 점 하나: 반지름 radius 의 동그라미에서 반지름 hole 의 속을 뺀다 (0 이면 꽉 찬 점). hasGlint 면 왼쪽 위에 작은 빛이 든다.
-        private static Color32[] PaintDot(float radius, float hole, Color32 fill, bool hasGlint)
+        // 그림의 한 점의 색 (px, 원점 왼쪽 아래). 빈 칸: 속이 빈 고리.
+        private static Color32 SampleEmptyDot(Vector2 p)
         {
-            var pixels = new Color32[DotCanvasSize * DotCanvasSize];
-            int samples = DotSupersample * DotSupersample;
-            float center = DotCanvasSize * 0.5f;
-            var glint = new Vector2(center - ReadyGlintOffset, center + ReadyGlintOffset);
-            for (int y = 0; y < DotCanvasSize; y++)
-            {
-                for (int x = 0; x < DotCanvasSize; x++)
-                {
-                    int fillHits = 0;
-                    int glintHits = 0;
-                    for (int sy = 0; sy < DotSupersample; sy++)
-                    {
-                        for (int sx = 0; sx < DotSupersample; sx++)
-                        {
-                            var p = new Vector2(x + (sx + 0.5f) / DotSupersample, y + (sy + 0.5f) / DotSupersample);
-                            float distance = Vector2.Distance(p, new Vector2(center, center));
-                            if (distance > radius || distance < hole)
-                            {
-                                continue;
-                            }
-
-                            if (hasGlint && Vector2.Distance(p, glint) <= ReadyGlintRadius)
-                            {
-                                glintHits++;
-                            }
-                            else
-                            {
-                                fillHits++;
-                            }
-                        }
-                    }
-
-                    int hits = fillHits + glintHits;
-                    if (hits == 0)
-                    {
-                        continue;
-                    }
-
-                    pixels[y * DotCanvasSize + x] = new Color32(
-                        (byte)((fill.r * fillHits + s_dotGlint.r * glintHits) / hits),
-                        (byte)((fill.g * fillHits + s_dotGlint.g * glintHits) / hits),
-                        (byte)((fill.b * fillHits + s_dotGlint.b * glintHits) / hits),
-                        (byte)(hits * byte.MaxValue / samples));
-                }
-            }
-
-            return pixels;
+            float distance = (p - DotCenter()).magnitude;
+            return distance <= EmptyRadius && distance >= EmptyHoleRadius ? s_dotEmpty : default;
         }
 
-        // 점들의 뒤의 판: 양 끝이 반원인 짙은 알약. 풀밭 위에서도 점이 읽힌다.
-        private static Color32[] PaintPlate()
+        // 익는 중: 아래 반이 찬 고리. 얼마나 남았는지는 말하지 않는다 (늘 반이다).
+        private static Color32 SampleBusyDot(Vector2 p)
         {
-            var pixels = new Color32[PlateCanvasWidth * PlateCanvasHeight];
-            int samples = DotSupersample * DotSupersample;
-            float radius = PlateCanvasHeight * 0.5f;
-            for (int y = 0; y < PlateCanvasHeight; y++)
-            {
-                for (int x = 0; x < PlateCanvasWidth; x++)
-                {
-                    int hits = 0;
-                    for (int sy = 0; sy < DotSupersample; sy++)
-                    {
-                        for (int sx = 0; sx < DotSupersample; sx++)
-                        {
-                            float px = x + (sx + 0.5f) / DotSupersample;
-                            float py = y + (sy + 0.5f) / DotSupersample;
-                            float nearestX = Mathf.Clamp(px, radius, PlateCanvasWidth - radius);
-                            if (Vector2.Distance(new Vector2(px, py), new Vector2(nearestX, radius)) <= radius)
-                            {
-                                hits++;
-                            }
-                        }
-                    }
+            Vector2 q = p - DotCenter();
+            float distance = q.magnitude;
+            return distance <= BusyRadius && (distance >= BusyHoleRadius || q.y <= 0f) ? s_dotBusy : default;
+        }
 
-                    if (hits > 0)
-                    {
-                        pixels[y * PlateCanvasWidth + x] = new Color32(s_plate.r, s_plate.g, s_plate.b, (byte)(s_plate.a * hits / samples));
-                    }
-                }
+        // 다 됨: 흰 체크가 든 꽉 찬 점.
+        private static Color32 SampleReadyDot(Vector2 p)
+        {
+            Vector2 q = p - DotCenter();
+            if (q.magnitude > ReadyRadius)
+            {
+                return default;
             }
 
-            return pixels;
+            float check = Mathf.Min(
+                UiKit.SegmentDistance(q, s_checkStart, s_checkCorner), UiKit.SegmentDistance(q, s_checkCorner, s_checkEnd));
+            return check <= CheckRadius ? s_dotCheck : s_dotReady;
+        }
+
+        private static Vector2 DotCenter()
+        {
+            return new Vector2(DotCanvasSize * 0.5f, DotCanvasSize * 0.5f);
+        }
+
+        // 점들의 뒤의 판: 양 끝이 반원인 짙은 알약. 풀밭 위에서도 점이 읽힌다. 가장자리에서 rimWidth 까지는 테의 색이다.
+        private static Color32 SamplePlate(Vector2 p, Color32 fill, float rimWidth, Color32 rim)
+        {
+            float radius = PlateCanvasHeight * 0.5f;
+            var nearest = new Vector2(Mathf.Clamp(p.x, radius, PlateCanvasWidth - radius), radius);
+            float depth = radius - Vector2.Distance(p, nearest);
+            if (depth < 0f)
+            {
+                return default;
+            }
+
+            return depth < rimWidth ? rim : fill;
         }
 
         // 그림을 쓰고 스프라이트로 임포트한다 (피벗 가운데, 압축 없음). sideBorder 가 0 보다 크면 양옆에 그만큼의 테두리를 두어 가로로 늘려 쓴다.
@@ -911,104 +844,6 @@ namespace CatGames.CatVillage.Editor
         private static InvalidOperationException Invalid(string problem)
         {
             return new InvalidOperationException("[PlaceholderAtelier] " + problem);
-        }
-
-        // ------------------------------------------------------------------ 그림
-
-        // 노란 치즈 조각. 구멍 둘.
-        private static Color32[] PaintCheeseIcon()
-        {
-            string[] rows =
-            {
-                "................",
-                "................",
-                "................",
-                "..........ooo...",
-                "........ooyyo...",
-                "......ooyyyyo...",
-                "....ooyyyyyyo...",
-                "..ooyyyyyyyyo...",
-                "..oooooooooooo..",
-                "..oyyyyyyyhhyo..",
-                "..oyhhyyyyhhyo..",
-                "..oyhhyyyyyyyo..",
-                "..oyyyyyyyyyyo..",
-                "..oooooooooooo..",
-                "................",
-                "................",
-            };
-
-            return PlaceholderFarming.PaintRows(
-                "Icon_" + CheeseId, rows, "oyh",
-                new[]
-                {
-                    PlaceholderFarming.CreateOutlineColor(), new Color32(250, 208, 96, 255),
-                    new Color32(226, 168, 60, 255),
-                });
-        }
-
-        // 유리병 속의 달걀 둘과 연두색 절임 물, 갈색 뚜껑.
-        private static Color32[] PaintPickledEggIcon()
-        {
-            string[] rows =
-            {
-                "................",
-                ".....oooooo.....",
-                ".....occcco.....",
-                ".....oooooo.....",
-                "....ojjjjjjo....",
-                "...ojjjjjjjjo...",
-                "...ojjeejjjjo...",
-                "...ojeeeejjjo...",
-                "...ojeeeejjjo...",
-                "...ojjeejeejo...",
-                "...ojjjjeeeeo...",
-                "...ojjjjeeeeo...",
-                "...ojjjjjeejo...",
-                "....ojjjjjjo....",
-                ".....oooooo.....",
-                "................",
-            };
-
-            return PlaceholderFarming.PaintRows(
-                "Icon_" + PickledEggId, rows, "ocje",
-                new[]
-                {
-                    PlaceholderFarming.CreateOutlineColor(), new Color32(170, 120, 80, 255),
-                    new Color32(196, 226, 170, 255), new Color32(252, 244, 222, 255),
-                });
-        }
-
-        // 둥근 숙성 치즈 한 덩이. 주황 껍질과 잘라 낸 조각의 노란 속.
-        private static Color32[] PaintAgedCheeseIcon()
-        {
-            string[] rows =
-            {
-                "................",
-                "................",
-                "................",
-                "....oooooooo....",
-                "..oorrrrrrrroo..",
-                ".orrrrrrrrrrrro.",
-                ".orrrrrrrrrrrro.",
-                ".oorrrrrrrrrroo.",
-                ".orooooooooyyyo.",
-                ".orrrrrrrroyyyo.",
-                ".orrrrrrrroyyyo.",
-                ".orrrrrrrroyyyo.",
-                "..oorrrrrroyoo..",
-                "....oooooooo....",
-                "................",
-                "................",
-            };
-
-            return PlaceholderFarming.PaintRows(
-                "Icon_" + AgedCheeseId, rows, "ory",
-                new[]
-                {
-                    PlaceholderFarming.CreateOutlineColor(), new Color32(222, 140, 64, 255),
-                    new Color32(252, 224, 130, 255),
-                });
         }
 
         /// <summary>가공품의 표의 한 줄.</summary>

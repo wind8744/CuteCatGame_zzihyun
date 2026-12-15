@@ -1,10 +1,14 @@
+using System;
 using System.Collections;
+using System.Reflection;
 using UnityEngine;
 using UnityEngine.TestTools;
+using UnityEngine.TestTools.Constraints;
 using CatGames.CatVillage.Core;
 using CatGames.CatVillage.Gameplay;
 using CatGames.Cats;
 using NUnit.Framework;
+using Is = UnityEngine.TestTools.Constraints.Is;
 using Object = UnityEngine.Object;
 
 namespace CatGames.CatVillage.Tests
@@ -12,13 +16,16 @@ namespace CatGames.CatVillage.Tests
     /// <summary>
     /// 공방을 짓고 넓히는 순간의 연출을 Game 씬에서 검증한다 (M11b S11): 오두막과 새 설비가 크기 0 에서 차례로 솟아 제 크기를 조금 넘었다 돌아오는가,
     /// 1 초 안에 전부 끝나는가, 그동안 입력과 흐름을 잡지 않고 카메라가 움직이지 않는가, 솟는 중에도 설비를 쓸 수 있는가,
-    /// 이미 서 있던 설비는 다시 솟지 않는가, 넣을 때 설비 위에서 반짝임이 뜨는가. 시간은 60 fps 로 고정한 게임 시간이다.
+    /// 이미 서 있던 설비는 다시 솟지 않는가, 넣고 꺼낼 때 설비가 눌렸다 펴지고 그 위에서 반짝임이 뜨는가,
+    /// 다 된 것이 있는 설비만 판이 밝아지고 가끔 뛰는가 (S16). 시간은 60 fps 로 고정한 게임 시간이다.
     /// </summary>
     public sealed class AtelierFeelTests : SceneTestBase
     {
         private const string QuestSectionId = "quest";
         private const string EconomySectionId = "economy";
         private const string HutObjectName = "AtelierHut";
+        private const string CheeseVatId = "CheeseVat";
+        private const string FirstDotPath = "Picture/Dot0";
 
         private const int BuildPrice = 4000;
         private const int SecondPrice = 12000;
@@ -38,6 +45,12 @@ namespace CatGames.CatVillage.Tests
         private const float FrameSeconds = 1f / 60f;
         private const int MaxFrames = 240;
         private const float Tolerance = 0.0001f;
+
+        // 넣고 꺼낼 때의 눌림과 다 된 판의 뜀 (칸). 뜀은 두 주기 넘게 본다.
+        private const float MinSquash = 0.05f;
+        private const float BumpLimitSeconds = 0.35f;
+        private const float MinHop = 0.04f;
+        private const int HopWatchFrames = 170;
 
         // 솟는 동안 한 번은 제 크기를 넘는다 (ease-out-back).
         private const float OvershootRatio = 1.02f;
@@ -238,6 +251,8 @@ namespace CatGames.CatVillage.Tests
             Assert.IsTrue(Act(), "넣기가 거절됐다");
             Assert.AreEqual(1, cues.ActiveCount, "넣은 설비 위에 반짝임이 없다");
             Assert.AreEqual(0, cues.RaiseCount, "넣기가 설비를 다시 솟게 했다");
+            Assert.IsTrue(_stations[CheeseVat].IsBumping, "넣은 설비가 눌리지 않는다");
+            Assert.IsFalse(_stations[PickleJar].IsBumping, "넣지 않은 설비가 눌린다");
 
             int frames = 0;
             while (cues.IsBusy)
@@ -249,13 +264,101 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(Vector3.one, _stations[CheeseVat].PictureRoot.localScale);
         }
 
+        [UnityTest]
+        public IEnumerator Collect_SparklesAndTheStationSquashesThenStandsStillAgain()
+        {
+            yield return LoadAtelier(
+                FirstLevel, 0, null, PlayModeTestHelpers.AtelierSlotJson(CheeseVatId, PlayModeTestHelpers.CheeseItemId, StartDay));
+            ExpansionCues cues = FindCues();
+            Time.captureDeltaTime = FrameSeconds;
+            yield return null;
+            StationProp vat = _stations[CheeseVat];
+            Assert.IsTrue(vat.IsCalling, "전제: 다 된 것이 있어 판에 밝은 테가 있다");
+            Assert.IsFalse(_stations[PickleJar].IsCalling, "다 된 것이 없는 항아리의 판이 밝다");
+            StandFacing(_leftOfVat, Vector2Int.right);
+            yield return null;
+
+            Assert.IsTrue(Act(), "꺼내기가 거절됐다");
+            Assert.AreEqual(1, Bag.CountOf(PlayModeTestHelpers.CheeseItemId));
+            Assert.AreEqual(1, cues.ActiveCount, "꺼낸 설비 위에 반짝임이 없다");
+            Assert.IsTrue(vat.IsBumping, "꺼낸 설비가 눌리지 않는다");
+            Assert.IsFalse(vat.IsCalling, "다 꺼냈는데 판이 아직 밝다");
+
+            // 먼저 눌리고, 제 키를 조금 넘었다가, 정확히 제 크기로 선다. 짓는 연출의 뿌리 (PictureRoot) 는 그대로다.
+            Transform picture = vat.Picture.transform;
+            float lowest = 1f;
+            float highest = 1f;
+            float start = Time.time;
+            int frames = 0;
+            while (vat.IsBumping)
+            {
+                yield return null;
+                Assert.Less(frames++, MaxFrames, "눌림이 끝나지 않는다");
+                lowest = Mathf.Min(lowest, picture.localScale.y);
+                highest = Mathf.Max(highest, picture.localScale.y);
+                Assert.AreEqual(Vector3.one, vat.PictureRoot.localScale, "눌림이 그림의 뿌리를 건드렸다");
+            }
+
+            Assert.Less(lowest, 1f - MinSquash, "눌린 것이 보이지 않는다");
+            Assert.Greater(highest, 1f, "다시 펴지며 넘지 않는다");
+            Assert.AreEqual(Vector3.one, picture.localScale, "눌린 채로 남았다");
+            Assert.LessOrEqual(Time.time - start, BumpLimitSeconds, "눌림이 너무 길다");
+        }
+
+        [UnityTest]
+        public IEnumerator ReadyStation_HopsItsPlate_AndTheOthersStayStill()
+        {
+            yield return LoadAtelier(
+                FirstLevel, 0, null, PlayModeTestHelpers.AtelierSlotJson(CheeseVatId, PlayModeTestHelpers.CheeseItemId, StartDay));
+            Time.captureDeltaTime = FrameSeconds;
+            yield return null;
+            Transform ready = _stations[CheeseVat].transform.Find(FirstDotPath);
+            Transform still = _stations[PickleJar].transform.Find(FirstDotPath);
+            Assert.IsNotNull(ready);
+            Assert.IsNotNull(still);
+            float stillHeight = still.localPosition.y;
+            float lowest = float.PositiveInfinity;
+            float highest = float.NegativeInfinity;
+            int resting = 0;
+            for (int i = 0; i < HopWatchFrames; i++)
+            {
+                yield return null;
+                float height = ready.localPosition.y;
+                lowest = Mathf.Min(lowest, height);
+                highest = Mathf.Max(highest, height);
+                resting += Mathf.Abs(height - lowest) < Tolerance ? 1 : 0;
+                Assert.AreEqual(stillHeight, still.localPosition.y, Tolerance, "다 된 것이 없는 설비의 점이 움직인다");
+            }
+
+            Assert.Greater(highest - lowest, MinHop, "다 된 설비의 점이 뛰지 않는다");
+            Assert.Greater(resting, HopWatchFrames / 2, "쉬지 않고 뛴다 (가끔만 뛰어야 한다)");
+
+            // 뛰는 중에도 눌리는 중에도 할당하지 않는다.
+            StationProp vat = _stations[CheeseVat];
+            MethodInfo method = typeof(StationProp).GetMethod("Update", BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.IsNotNull(method, "StationProp 에 Update 가 없다");
+            var update = (Action)Delegate.CreateDelegate(typeof(Action), vat, method);
+            vat.Bump();
+            update();
+            Assert.That(() => update(), Is.Not.AllocatingGCMemory());
+
+            // 지역을 떠나면 눌린 채로도 뛴 채로도 남지 않는다.
+            vat.Bump();
+            yield return null;
+            Assert.IsTrue(World.WarpTo("Farm", "FromRanch"));
+            yield return null;
+            yield return null;
+            Assert.IsFalse(vat.IsBumping);
+            Assert.AreEqual(Vector3.one, vat.Picture.transform.localScale, "떠난 설비가 눌린 채로 남았다");
+        }
+
         // 공방의 단계와 재화를 심고, 되살린 목장의 표지판 왼쪽에서 켠다 (시간이 흐른다).
-        private IEnumerator LoadAtelier(int level, int coins, string inventoryJson)
+        private IEnumerator LoadAtelier(int level, int coins, string inventoryJson, params string[] slotJsons)
         {
             yield return LoadWild(
                 false, PlayModeTestHelpers.RanchRegionId, _leftOfSign, StartDay, SeededMinute, inventoryJson,
                 QuestSectionId, PlayModeTestHelpers.CompletedQuestJson(FirstDay),
-                PlayModeTestHelpers.AtelierSectionId, PlayModeTestHelpers.AtelierJson(level),
+                PlayModeTestHelpers.AtelierSectionId, PlayModeTestHelpers.AtelierJson(level, slotJsons),
                 EconomySectionId, PlayModeTestHelpers.EconomyJson(coins));
             Transform hut = Atelier.transform.Find(HutObjectName);
             Assert.IsNotNull(hut, "게임 씬에 공방의 오두막이 없다");

@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: CatGames.CatVillage::CatGames.CatVillage.Data.ItemDefinition
   _id: Salad
   _kind: 4
-  _icon: {fileID: 21300000, guid: 1e61c6f8818a04d4095f5a729e900747, type: 3}
+  _icon: {fileID: 21300000, guid: bce06763150c94156ab69401bd150f8c, type: 3}
   _maxStack: 99
   _startingCount: 0
   _crop: {fileID: 0}

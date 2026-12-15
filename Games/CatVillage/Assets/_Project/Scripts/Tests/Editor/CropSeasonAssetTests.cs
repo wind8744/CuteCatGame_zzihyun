@@ -25,7 +25,7 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string PngExtension = ".png";
 
         // Application.dataPath 아래의 폴더. PNG 를 임포트를 거치지 않고 파일로 읽는다.
-        private const string ItemIconFilesFolder = "_Project/Art/Sprites/Items";
+        private const string AssetsPrefix = "Assets/";
         private const string TileSpriteFilesFolder = "_Project/Art/Sprites/Tiles";
 
         private const string IconNamePrefix = "SPR_Icon_";
@@ -280,7 +280,8 @@ namespace CatGames.CatVillage.Editor.Tests
             var iconFiles = new List<string>();
             for (int i = 0; i < catalog.ItemCount; i++)
             {
-                iconFiles.Add(ItemIconFilesFolder + "/" + IconNamePrefix + RequireItem(catalog, i).Id + PngExtension);
+                // 아이콘의 자리는 카탈로그가 안다: 화풍 그림만 있는 아이템은 임시 그림이 없다 (M11b S16).
+                iconFiles.Add(AssetDatabase.GetAssetPath(RequireItem(catalog, i).Icon).Substring(AssetsPrefix.Length));
             }
 
             Assert.AreEqual(ItemCount, iconFiles.Count);

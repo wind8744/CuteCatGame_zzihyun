@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: CatGames.CatVillage::CatGames.CatVillage.Data.ItemDefinition
   _id: Cheese
   _kind: 4
-  _icon: {fileID: 21300000, guid: 63c52783a08fe41b9a6dd8706ce4cd00, type: 3}
+  _icon: {fileID: 21300000, guid: 6cb063019495e41c9bd54554e3af8ada, type: 3}
   _maxStack: 99
   _startingCount: 0
   _crop: {fileID: 0}

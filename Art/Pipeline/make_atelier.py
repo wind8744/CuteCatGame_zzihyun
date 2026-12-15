@@ -1,4 +1,4 @@
-"""공방의 초벌 그림 (M11b S9): 설비 셋과 오두막 두 단계를 코드로 그린다 → 게임 크기 PNG (1 칸 = 100 px, 발 피벗).
+"""공방의 그림 (M11b S9 초벌, S16 다듬음): 설비 셋과 오두막 두 단계를 코드로 그린다 → 게임 크기 PNG (1 칸 = 100 px, 발 피벗).
 
 생성(animagine-xl-4.0-opt, 마을 소품의 화풍 문구)은 한 번씩 뽑아 보고 버렸다: 오두막 (시드 5401) 은 비스듬한 스케치에
 창이 눈처럼 나왔고, 치즈 통 (5101) 은 화면을 꽉 채운 가는 선의 빈 통, 절임 단지 (5201) 는 웃는 얼굴이 달린 병이었다.
@@ -9,7 +9,8 @@
   python make_atelier.py --out DIR          # 추천안 B: 설비 셋 + 오두막 1·2단계
   python make_atelier.py --out DIR --all    # 시안 A·C 의 조각(수레, 가판, 우유 통, 마루)까지
 
-S9 는 게임에 들이지 않았다 (--out 을 꼭 준다). 들일 때는 Painted/Village 에 내고 PaintedArt.json 에 줄을 더한 뒤 빌더로 들인다.
+게임 폴더는 Painted/Village 이고 PaintedArt.json 에 줄이 있다 (S11). 시안 조각을 실수로 들이지 않게 --out 을 꼭 준다.
+Painter 와 cheese_* 는 음식 아이콘(make_icons)도 쓴다.
 """
 import argparse
 import math
@@ -38,6 +39,8 @@ ROOF_LINE = (234, 180, 84)
 CHEESE = (250, 204, 92)
 CHEESE_LIGHT = (255, 228, 136)
 CHEESE_HOLE = (226, 160, 62)
+RIND = (214, 138, 78)
+RIND_LINE = (176, 102, 54)
 MILK = (255, 251, 240)
 METAL = (182, 194, 208)
 METAL_LINE = (128, 140, 158)
@@ -51,11 +54,11 @@ STRIPE = (255, 250, 236)
 class Painter:
     """게임 px 로 도형을 받아 4배 판에 그린다. shape 하나마다 겉선이 둘린다 (뒤에 그린 것이 앞)."""
 
-    def __init__(self, width, height):
+    def __init__(self, width, height, outline=None):
         v = mv.load_spec()["village"]
         self.w, self.h = width, height
         self.line = tuple(v["sign"]["outline_color"])
-        self.ow = v.get("outline_px", 3.5)
+        self.ow = outline or v.get("outline_px", 3.5)
         # 도형의 맨 아래. 그 아래 ow 줄은 겉선이다. PIL 은 끝 좌표의 px 까지 칠하므로 4배 판의 한 px (1 / SS) 를 덜어야
         # 겉선이 발바닥 줄 아래로 번지지 않는다 (덜지 않으면 그 아래 줄에 옅은 한 줄이 남아 PaintedArtBuilder 가 막는다).
         self.base = height - MARGIN - self.ow - 1 / SS
@@ -119,10 +122,10 @@ def dot(d, cx, cy, r, color):
 
 # ---------- 치즈 조각들 (선반, 수레, 가판이 같이 쓴다) ----------
 
-def cheese_wheel(p, x0, y1, w, h, color=CHEESE):
+def cheese_wheel(p, x0, y1, w, h, color=CHEESE, rind_color=CHEESE_HOLE):
     """옆에서 본 치즈 한 덩이: (x0, y1) 이 왼쪽 아래."""
     def rind(d):
-        line(d, [(x0 + 5, y1 - h * 0.45), (x0 + w - 5, y1 - h * 0.45)], CHEESE_HOLE, 1.5)
+        line(d, [(x0 + 5, y1 - h * 0.45), (x0 + w - 5, y1 - h * 0.45)], rind_color, 2)
     p.shape(rect(x0, y1 - h, x0 + w, y1, min(h, w) * 0.36), color, rind)
 
 
@@ -132,6 +135,16 @@ def cheese_wedge(p, x0, y1, w, h):
         for hx, hy, hr in ((0.72, 0.36, 0.10), (0.52, 0.17, 0.07), (0.84, 0.68, 0.06)):
             dot(d, x0 + w * hx, y1 - h * hy, w * hr, CHEESE_HOLE)
     p.shape(poly((x0, y1), (x0 + w, y1), (x0 + w, y1 - h)), CHEESE_LIGHT, holes)
+
+
+def cheese_block(p, x0, y1, w, h):
+    """표지판의 치즈와 같은 조각: 밝은 세모 윗면과 구멍 난 앞면."""
+    face = y1 - h * 0.56
+    def holes(d):
+        for hx, hy, hr in ((0.24, 0.24, 0.09), (0.58, 0.16, 0.07), (0.80, 0.34, 0.07)):
+            dot(d, x0 + w * hx, y1 - h * hy, w * hr, CHEESE_HOLE)
+    p.shape(poly((x0, face), (x0 + w * 0.72, y1 - h), (x0 + w, y1 - h * 0.8), (x0 + w, face)), CHEESE_LIGHT)
+    p.shape(rect(x0, face, x0 + w, y1, 2), CHEESE, holes)
 
 
 def mini_jar(p, cx, y1, w, h):
@@ -173,7 +186,7 @@ def cheese_vat():
 
 
 def pickle_jar():
-    """절임 단지: 배가 부른 옹기에 납작한 뚜껑과 꼭지, 어깨에 물결 무늬 한 줄. 108 × 128."""
+    """절임 단지: 배가 부른 옹기에 납작한 뚜껑과 꼭지, 어깨에 물결 무늬 한 줄, 배에 달걀 이름표. 108 × 128."""
     p = Painter(108, 128)
     cx, base = 54, p.base
     mouth = 44
@@ -182,11 +195,16 @@ def pickle_jar():
     right = [(cx + float(prof(t)), mouth + (base - mouth) * t) for t in ts]
     left = [(cx - float(prof(t)), mouth + (base - mouth) * t) for t in ts[::-1]]
     def glaze(d):
-        y = mouth + 24
-        line(d, [(cx - 50 + i * 2, y + 3.2 * math.sin(i * 0.52)) for i in range(51)], CLAY_LIGHT, 2.2)
-        line(d, [(0, y + 10), (108, y + 10)], CLAY_LIGHT, 1.5)
+        line(d, [(cx - 50 + i * 2, mouth + 12 + 2.4 * math.sin(i * 0.52)) for i in range(51)], CLAY_LIGHT, 2.2)
         band(d, 0, base - 9, 108, base, CLAY_DARK)
     p.shape(poly(*(right + left)), CLAY, glaze)
+    # 배의 이름표: 달걀 하나 (무엇을 넣는 항아리인지 멀리서 읽힌다)
+    def label(d):
+        ey = base - 35
+        pts = [(cx + 10 * math.sin(a) * (1 - 0.16 * math.cos(a)), ey - 13 * math.cos(a)) for a in np.linspace(0, 2 * math.pi, 48)]
+        d.polygon([(x * SS, y * SS) for x, y in pts], fill=MILK)
+        line(d, pts + pts[:2], p.line, 2.4)
+    p.shape(oval(cx, base - 35, 20, 20), CLAY_LIGHT, label)
     p.shape(rect(cx - 30, mouth - 7, cx + 30, mouth + 4, 4), CLAY_DARK)
     p.shape(oval(cx, mouth - 11, 37, 8.5), CLAY)
     p.shape(oval(cx, mouth - 20, 9, 5.5), CLAY_DARK)
@@ -206,10 +224,11 @@ def aging_shelf():
             line(d, [(x + 6, top + 14), (x + 6, top + 40)], WOOD_LINE)
             line(d, [(x + 6, mid + 20), (x + 6, mid + 38)], WOOD_LINE)
         p.shape(rect(x, top - 4, x + 12, base, 3), WOOD_DARK, grain)
-    cheese_wheel(p, 26, mid, 40, 23)
-    cheese_wedge(p, 74, mid, 30, 20)
-    cheese_wheel(p, 24, low, 44, 21, (246, 190, 108))
-    cheese_wheel(p, 74, low, 32, 21)
+    # 윗단은 갓 넣은 노란 치즈, 아랫단은 껍질이 짙어진 숙성 치즈 (아이콘의 숙성 치즈와 같은 색)
+    cheese_block(p, 25, mid, 40, 30)
+    cheese_wheel(p, 74, mid, 28, 22)
+    cheese_wheel(p, 25, low, 41, 22, RIND, RIND_LINE)
+    cheese_wheel(p, 75, low, 27, 22, RIND, RIND_LINE)
     return p.finish()
 
 
@@ -237,6 +256,22 @@ def _roof(p, ex0, ex1, eave, rx0, rx1, ridge):
     p.shape(poly((ex0, eave), (rx0, ridge), (rx1, ridge), (ex1, eave)), ROOF, tiles)
 
 
+def _ridge(p, x0, x1, y):
+    """용마루: 지붕 꼭대기에 얹은 둥근 기와 한 줄."""
+    p.shape(rect(x0 - 7, y - 5, x1 + 7, y + 6, 5), ROOF_LINE)
+
+
+def _flower_box(p, cx, y, w):
+    """창 아래의 꽃 상자: 잎과 꽃 셋."""
+    x0, x1 = cx - w / 2, cx + w / 2
+    def petals(d):
+        for i, c in enumerate(((246, 150, 172), (255, 252, 244), (246, 150, 172))):
+            dot(d, x0 + w * (0.19 + 0.31 * i), y - 5 - (i % 2) * 2, 5.4, c)
+            dot(d, x0 + w * (0.19 + 0.31 * i), y - 5 - (i % 2) * 2, 2.0, CHEESE)
+    p.shape(both(*(oval(x0 + w * t, y - 2, w * 0.17, 11) for t in (0.15, 0.38, 0.62, 0.85))), (134, 202, 112), petals)
+    p.shape(rect(x0, y + 2, x1, y + 12, 2), WOOD_DARK)
+
+
 def _chimney(p, x0, x1, y0, y1):
     p.shape(rect(x0, y0, x1, y1), (236, 214, 186))
     p.shape(rect(x0 - 4, y0 - 6, x1 + 4, y0 + 6, 2), WOOD_DARK)
@@ -254,7 +289,7 @@ def _cheese_board(p, x0, y0, x1, y1):
     """벽에 건 치즈 그림판 (표지판의 치즈 그림을 그대로 쓴다)."""
     g = mv.load_spec()["village"]["sign"]
     def icon(d):
-        mv._sign_icon(d, "cheese", (x0 + x1) / 2 * SS, ((y0 + y1) / 2 + 1) * SS, 0.92 * SS, g["icon_colors"], p.line,
+        mv._sign_icon(d, "cheese", (x0 + x1) / 2 * SS, ((y0 + y1) / 2 + 1) * SS, 1.32 * SS, g["icon_colors"], p.line,
                       g["inner_line"] * SS)
     p.shape(rect(x0, y0, x1, y1, 6), tuple(g["board_color"]), icon)
 
@@ -266,28 +301,32 @@ def hut(level):
         p = Painter(236, 252)
         base = p.base
         _wall(p, 34, 132, 202, base)
-        _chimney(p, 150, 172, 44, 96)
+        _chimney(p, 148, 172, 30, 96)
         _roof(p, 10, 226, 142, 52, 184, 58)
-        _window(p, 84, 190, 22)
-        _cheese_board(p, 126, 168, 180, 210)
+        _ridge(p, 52, 184, 58)
+        _window(p, 82, 183, 22)
+        _flower_box(p, 82, 214, 52)
+        _cheese_board(p, 124, 162, 184, 212)
         return p.finish()
     p = Painter(320, 276)
     base = p.base
     # 곁채 (오른쪽): 벽, 여는 창(치즈를 내놓는 턱), 달개 지붕
     _wall(p, 204, 184, 300, base)
-    p.shape(rect(220, 206, 284, 238, 4), WOOD_LIGHT)
-    cheese_wheel(p, 226, 238, 26, 15)
-    cheese_wheel(p, 254, 238, 24, 15, (246, 190, 108))
+    p.shape(rect(220, 202, 284, 238, 4), WOOD_LIGHT)
+    cheese_block(p, 226, 238, 27, 23)
+    cheese_wheel(p, 258, 238, 22, 18, RIND, RIND_LINE)
     p.shape(rect(214, 236, 290, 245, 2), WOOD_DARK)
     def lean(d):
         line(d, [(196, 158), (312, 196)], ROOF_LINE, 2.0)
     p.shape(poly((196, 148), (316, 188), (316, 212), (196, 172)), ROOF, lean)
     # 본채 (1단계와 같은 차림: 창이 왼쪽, 치즈 그림판이 오른쪽)
     _wall(p, 28, 142, 212, base)
-    _chimney(p, 154, 178, 40, 100)
+    _chimney(p, 154, 180, 30, 100)
     _roof(p, 4, 236, 152, 48, 190, 60)
-    _window(p, 84, 208, 23)
-    _cheese_board(p, 124, 184, 184, 230)
+    _ridge(p, 48, 190, 60)
+    _window(p, 80, 201, 24)
+    _flower_box(p, 80, 235, 56)
+    _cheese_board(p, 126, 176, 192, 232)
     return p.finish()
 
 

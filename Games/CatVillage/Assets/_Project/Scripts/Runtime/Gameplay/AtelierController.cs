@@ -222,6 +222,7 @@ namespace CatGames.CatVillage.Gameplay
 
             _inventory.TryAdd(product, count);
             PaintStation(station);
+            ShowUsed(station);
             _bus.Publish(new StationUsed(ActionKind.Collect, PositionOf(station)));
             return count;
         }
@@ -253,12 +254,7 @@ namespace CatGames.CatVillage.Gameplay
 
             _ledger.Load(station, _day);
             PaintStation(station);
-            StationProp prop = PropOf(station);
-            if (_cues != null && prop != null)
-            {
-                _cues.Sparkle(prop.transform.position + Vector3.up * TopOf(prop.Picture), 0f);
-            }
-
+            ShowUsed(station);
             _bus.Publish(new StationUsed(ActionKind.Load, PositionOf(station)));
             return true;
         }
@@ -562,6 +558,22 @@ namespace CatGames.CatVillage.Gameplay
             }
 
             return -1;
+        }
+
+        // 손으로 넣거나 꺼낸 순간: 설비가 눌렸다 펴지고 그 위에서 반짝임 하나가 뜬다.
+        private void ShowUsed(int station)
+        {
+            StationProp prop = PropOf(station);
+            if (prop == null)
+            {
+                return;
+            }
+
+            prop.Bump();
+            if (_cues != null)
+            {
+                _cues.Sparkle(prop.transform.position + Vector3.up * TopOf(prop.Picture), 0f);
+            }
         }
 
         // 그 설비의 월드의 모습. 씬에 없으면 null.

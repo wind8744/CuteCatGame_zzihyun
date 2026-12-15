@@ -244,6 +244,19 @@
     { "_file": "Icons/SPR_Icon_Carrot.png", "_kind": "Icon", "_atlas": "ATL_Icons" },
     { "_file": "Icons/SPR_Icon_FishingRod.png", "_kind": "Icon", "_atlas": "ATL_Icons" },
     { "_file": "Icons/SPR_Icon_Coin.png", "_kind": "Icon", "_atlas": "ATL_Icons" },
-    { "_file": "Icons/SPR_Icon_Gear.png", "_kind": "Icon", "_atlas": "ATL_Icons" }
+    { "_file": "Icons/SPR_Icon_Gear.png", "_kind": "Icon", "_atlas": "ATL_Icons" },
+    { "_file": "Icons/SPR_Icon_Egg.png", "_kind": "Icon", "_atlas": "ATL_Icons" },
+    { "_file": "Icons/SPR_Icon_Milk.png", "_kind": "Icon", "_atlas": "ATL_Icons" },
+    { "_file": "Icons/SPR_Icon_Cheese.png", "_kind": "Icon", "_atlas": "ATL_Icons" },
+    { "_file": "Icons/SPR_Icon_PickledEgg.png", "_kind": "Icon", "_atlas": "ATL_Icons" },
+    { "_file": "Icons/SPR_Icon_AgedCheese.png", "_kind": "Icon", "_atlas": "ATL_Icons" },
+    { "_file": "Icons/SPR_Icon_FishSkewer.png", "_kind": "Icon", "_atlas": "ATL_Icons" },
+    { "_file": "Icons/SPR_Icon_Salad.png", "_kind": "Icon", "_atlas": "ATL_Icons" },
+    { "_file": "Icons/SPR_Icon_HotPot.png", "_kind": "Icon", "_atlas": "ATL_Icons" },
+    { "_file": "Icons/SPR_Icon_Pudding.png", "_kind": "Icon", "_atlas": "ATL_Icons" },
+    { "_file": "Icons/SPR_Icon_CatnipCookie.png", "_kind": "Icon", "_atlas": "ATL_Icons" },
+    { "_file": "Icons/SPR_Icon_CarrotCake.png", "_kind": "Icon", "_atlas": "ATL_Icons" },
+    { "_file": "Icons/SPR_Icon_CheeseOmelet.png", "_kind": "Icon", "_atlas": "ATL_Icons" },
+    { "_file": "Icons/SPR_Icon_EggSalad.png", "_kind": "Icon", "_atlas": "ATL_Icons" }
   ]
 }

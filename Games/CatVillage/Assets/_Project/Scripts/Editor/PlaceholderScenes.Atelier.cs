@@ -39,11 +39,14 @@ namespace CatGames.CatVillage.Editor
             Sprite dotBusy = LoadRequiredAsset<Sprite>(PlaceholderAtelier.DotBusySpritePath);
             Sprite dotReady = LoadRequiredAsset<Sprite>(PlaceholderAtelier.DotReadySpritePath);
             Sprite plate = LoadRequiredAsset<Sprite>(PlaceholderAtelier.DotPlateSpritePath);
+            Sprite plateReady = LoadRequiredAsset<Sprite>(PlaceholderAtelier.DotPlateReadySpritePath);
             int dotCount = PlaceholderAtelier.FindMaxSlots();
             var stations = new List<Object>();
             for (int i = 0; i < settings.StationCount; i++)
             {
-                stations.Add(CreateStationProp(parent, i, settings.GetStation(i), atelier, dotCount, dotEmpty, dotBusy, dotReady, plate));
+                stations.Add(
+                    CreateStationProp(
+                        parent, i, settings.GetStation(i), atelier, expansion, dotCount, dotEmpty, dotBusy, dotReady, plate, plateReady));
             }
 
             SetObject(atelier, "_sign", sign);
@@ -55,8 +58,8 @@ namespace CatGames.CatVillage.Editor
         // (짓는 연출이 이것의 크기를 바꾼다). 점은 설비가 가질 수 있는 가장 많은 칸의 수만큼 두고 주인이 칸에 맞춰 켠다.
         // 주민과 같이 기본 재질이라 낮밤의 조명을 함께 받는다. 첫 놓기가 Awake 보다 먼저이므로 참조를 여기서 넣어 둔다. 꺼진 채로 저장한다.
         private static StationProp CreateStationProp(
-            Transform parent, int index, StationDefinition definition, AtelierController atelier, int dotCount, Sprite dotEmpty, Sprite dotBusy,
-            Sprite dotReady, Sprite plateSprite)
+            Transform parent, int index, StationDefinition definition, AtelierController atelier, ExpansionSettings expansion, int dotCount,
+            Sprite dotEmpty, Sprite dotBusy, Sprite dotReady, Sprite plateSprite, Sprite plateReady)
         {
             var stationObject = new GameObject(PlaceholderAtelier.StationObjectPrefix + definition.Id);
             stationObject.transform.SetParent(parent, false);
@@ -100,6 +103,11 @@ namespace CatGames.CatVillage.Editor
             SetObject(station, "_pictureRoot", pictureObject.transform);
             SetObject(station, "_sprite", spriteRenderer);
             SetObject(station, "_plate", plate);
+            SetObject(station, "_plateIdle", plateSprite);
+            SetObject(station, "_plateReady", plateReady);
+            SetObject(station, "_settings", expansion);
+            SetFloat(station, "_bumpSeconds", PlaceholderAtelier.BumpSeconds);
+            SetFloat(station, "_bumpAmount", PlaceholderAtelier.BumpAmount);
             SetObjectArray(station, "_dots", dots);
             SetObject(station, "_dotEmpty", dotEmpty);
             SetObject(station, "_dotBusy", dotBusy);

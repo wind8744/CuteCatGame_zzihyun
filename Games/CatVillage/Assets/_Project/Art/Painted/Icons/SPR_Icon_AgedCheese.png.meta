@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: 63c52783a08fe41b9a6dd8706ce4cd00
+guid: 42346535c8739468bb7befa4112f002c
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -7379783707415349983
-    second: SPR_Icon_Cheese_0
+      213: -1624599735208673752
+    second: SPR_Icon_AgedCheese_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -37,7 +37,7 @@ TextureImporter:
   maxTextureSize: 2048
   textureSettings:
     serializedVersion: 2
-    filterMode: 0
+    filterMode: 1
     aniso: 1
     mipBias: 0
     wrapU: 1
@@ -49,11 +49,11 @@ TextureImporter:
   spriteMode: 1
   spriteExtrude: 1
   spriteMeshType: 1
-  alignment: 0
+  alignment: 9
   spritePivot: {x: 0.5, y: 0.5}
-  spritePixelsToUnits: 16
+  spritePixelsToUnits: 100
   spriteBorder: {x: 0, y: 0, z: 0, w: 0}
-  spriteGenerateFallbackPhysicsShape: 1
+  spriteGenerateFallbackPhysicsShape: 0
   alphaUsage: 1
   alphaIsTransparency: 1
   spriteTessellationMethod: 0
@@ -115,13 +115,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: SPR_Icon_Cheese_0
+      name: SPR_Icon_AgedCheese_0
       rect:
         serializedVersion: 2
-        x: 1
-        y: 1
-        width: 14
-        height: 13
+        x: 7
+        y: 16
+        width: 114
+        height: 94
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -130,8 +130,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 125fa4061ddb59990800000000000000
-      internalID: -7379783707415349983
+      spriteID: 82e71b8f5234479e0800000000000000
+      internalID: -1624599735208673752
       vertices: []
       indices: 
       edges: []
@@ -150,7 +150,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      SPR_Icon_Cheese_0: -7379783707415349983
+      SPR_Icon_AgedCheese_0: -1624599735208673752
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

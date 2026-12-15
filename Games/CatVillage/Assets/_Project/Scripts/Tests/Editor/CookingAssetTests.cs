@@ -26,7 +26,7 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string IconNamePrefix = "SPR_Icon_";
 
         // Application.dataPath 아래의 그림 파일.
-        private const string ItemIconFilesFolder = "_Project/Art/Sprites/Items";
+        private const string AssetsPrefix = "Assets/";
         private const string PngExtension = ".png";
 
         // 카탈로그의 아이템 수와 요리가 놓인 자리 (가구 스물넷의 바로 앞 여섯과, 가공품을 쓰는 맨 끝 둘. 가구는 기본 여덟, 도감의 기념 가구 여덟, 축제 가구 여덟이다).
@@ -403,8 +403,8 @@ namespace CatGames.CatVillage.Editor.Tests
         {
             foreach (string dishId in CreateDishIds())
             {
-                string path = Path.Combine(Application.dataPath, ItemIconFilesFolder + "/" + IconNamePrefix + dishId + PngExtension);
-                Assert.IsTrue(File.Exists(path), "그림 파일이 없다: " + path);
+                // 요리의 아이콘은 화풍 그림이다 (M11b S16).
+                Assert.IsTrue(File.Exists(PaintedIcons.SpritePath(dishId)), "그림 파일이 없다: " + PaintedIcons.SpritePath(dishId));
             }
 
             // 카탈로그의 모든 아이콘이 서로 다르다. 같은 그림이 둘이면 핫바와 요리 창에서 아이템을 구분할 수 없다.
@@ -412,7 +412,7 @@ namespace CatGames.CatVillage.Editor.Tests
             var iconFiles = new List<string>();
             for (int i = 0; i < catalog.ItemCount; i++)
             {
-                iconFiles.Add(ItemIconFilesFolder + "/" + IconNamePrefix + catalog.GetItem(i).Id + PngExtension);
+                iconFiles.Add(AssetDatabase.GetAssetPath(catalog.GetItem(i).Icon).Substring(AssetsPrefix.Length));
             }
 
             Assert.AreEqual(ItemCount, iconFiles.Count);

@@ -20,8 +20,8 @@
 | `make_sprites.py` | 고양이 자세 원본 전부 → 스프라이트. 고양이마다 배율 하나 (아래) |
 | `contact_sheet.py` | 여러 PNG 를 이름표 붙여 한 장에 모으는 검토용 |
 | `make_village.py` | 마을 원본 → 땅 타일·가장자리·소품·울타리 PNG, 검수 시트 (아래 "마을") |
-| `make_icons.py` | 첫날 아이콘 원본 → 128² 아이콘 PNG (아래 "아이콘") |
-| `make_atelier.py` | 공방의 초벌 그림 (M11b S9): 설비 셋과 오두막 1·2단계를 코드로 그린다 (표지판과 같은 문법). `--out` 을 꼭 준다. S11 이 `Painted/Village` 에 들였다 (`PaintedArt.json`, 마지막 그림은 S16) |
+| `make_icons.py` | 아이템 아이콘 128² PNG: 첫날 것은 원본에서, 먹을 것 열셋은 코드로 (아래 "아이콘") |
+| `make_atelier.py` | 공방의 그림 (M11b S9, S16): 설비 셋과 오두막 1·2단계를 코드로 그린다 (표지판과 같은 문법). `--out` 을 꼭 준다. 게임 폴더는 `Painted/Village` (`PaintedArt.json`) |
 
 ## 단계와 명령
 모든 명령은 이 폴더에서 돌린다. 원본은 `--out` (기본 `Art/Cats`) 아래 `<고양이>/` 에 쌓인다.
@@ -84,14 +84,17 @@ python make_village.py --sheets <검수 폴더>           # 게임용 PNG → Pa
   - 버린 길: ComfyUI(animagine-xl-4.0-opt) 로 표지판을 세 장 뽑아 봤다 (시드 4101–4103). 게시판처럼 세로로 길거나 기둥이 없거나 선이 가늘어 마을 소품 옆에서 따로 놀았고, 판 위의 그림을 밭·축사로 바꿔 끼울 수도 없어 쓰지 않았다.
 - 검수 시트: `all.png` (전부), `seams_3x3.png` (타일마다 3×3) + `seams_3x3_mix_*.png` (풀 변형 섞기), `seasons4.png`, `village_composite.png` (지도를 실제 크기로 흉내 낸 합성, 고양이 몇 마리), `village_night_approx.png` (곱하기로 흉내 낸 밤. 실제 조명은 Unity).
 
-## 아이콘 (M10b S5b)
+## 아이콘 (M10b S5b, M11b S16)
 ```bash
 python generate.py village icon_coin,icon_carrot --out ../Icons   # 원본 → Art/Icons/ (spec 의 village.items.icon_*)
 python make_icons.py                                              # → Painted/Icons/SPR_Icon_<이름>.png (128²)
 ```
 - 원본을 오리고 외곽선(게임 3 px)을 둘러 112² 상자에 맞춰 128² 가운데에 둔다 (`make_village.cut_prop` 을 쓴다). 피벗은 가운데.
 - **톱니·괭이·무·낚싯대는 코드로 그린다** (생성이 세 번씩 다른 물건으로 나왔다. 버린 시드는 spec 의 `tried`). 4배로 그려 줄인다.
-- 이름은 게임의 임시 아이콘과 같다. 게임은 `PaintedIcons` 의 이름 목록에 있는 것만 새 그림으로 바꾼다. 아이콘을 더하면 `PaintedArt.json` (Icon, `ATL_Icons`)과 그 목록에 함께 넣는다.
+- **먹을 것 열셋 (달걀·우유, 가공품 셋, 요리 여덟) 도 코드로 그린다** (S16, `FOODS`. 공방의 설비와 같은 `make_atelier.Painter`). 셋을 먼저 생성해 견줬다 (animagine-xl-4.0-opt, 한 장 2분 반):
+  절임 달걀 (시드 6601) 은 달걀이 없는 초록 물병, 치즈 오믈렛 (6611) 은 붉은 소스가 흘러내리는 돔, 숙성 치즈 (6621) 는 껍질 없는 노란 조각이었다.
+  선이 가늘고 그림마다 크기가 달라 44 px 에서 뭉개지고, 치즈 / 숙성 치즈처럼 짝을 지어 갈라야 하는 것을 맞출 수 없다.
+- 이름은 아이템의 id 다. 게임은 `PaintedIcons` 의 이름 목록에 있는 것만 새 그림으로 바꾼다. 아이콘을 더하면 `PaintedArt.json` (Icon, `ATL_Icons`)과 그 목록에 함께 넣는다.
 - 결정적: 같은 원본이면 같은 바이트.
 
 ## spec.json 의 뜻

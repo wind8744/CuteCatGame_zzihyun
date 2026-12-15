@@ -41,8 +41,8 @@ namespace CatGames.CatVillage.Tests
         private const float CowLift = -0.171875f;
 
         // 땅에 놓인 산출물의 배율 (PlaceholderRanch, M10b S4f). 같은 16 px 한 칸 그림이라 배율이 곧 크기다.
-        private const float EggScale = 0.25f;
-        private const float MilkScale = 0.4f;
+        private const float EggScale = 0.2f;
+        private const float MilkScale = 0.32f;
 
         private const int StartDay = 2;
         private const float PositionTolerance = 0.001f;
@@ -118,7 +118,7 @@ namespace CatGames.CatVillage.Tests
                 AnimalProduct product = ProductObject(i);
                 Assert.IsTrue(product.gameObject.activeInHierarchy, "전제: 어제 돌본 동물의 산출물이 놓여 있다: " + i);
 
-                // 산출물은 제 칸의 가운데에 줄어 놓이고, 같은 16 px 그림인 동물보다 작게 그려진다 (알 < 닭, 우유 < 소).
+                // 산출물은 제 칸의 가운데에 줄어 놓이고, 제 동물보다 작게 그려진다 (알 < 닭, 우유 < 소).
                 float expected = i == Cow ? MilkScale : EggScale;
                 Vector3 cellCenter = region.CellToWorld(RanchData.GetProductCell(i));
                 Assert.AreEqual(cellCenter.x, product.transform.position.x, PositionTolerance, "산출물이 칸의 가운데에 있지 않다 (x): " + i);

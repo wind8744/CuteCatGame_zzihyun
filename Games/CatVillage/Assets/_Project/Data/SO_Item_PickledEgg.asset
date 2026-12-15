@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: CatGames.CatVillage::CatGames.CatVillage.Data.ItemDefinition
   _id: PickledEgg
   _kind: 4
-  _icon: {fileID: 21300000, guid: 5925ae9f1382f4363a17c84c66848395, type: 3}
+  _icon: {fileID: 21300000, guid: 2eca335203528406eb3d5b61c114c41a, type: 3}
   _maxStack: 99
   _startingCount: 0
   _crop: {fileID: 0}

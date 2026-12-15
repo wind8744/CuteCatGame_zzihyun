@@ -354,14 +354,21 @@ namespace CatGames.CatVillage.Editor
 
         private static Color32 PotIcon(Vector2 p, Color32 line)
         {
-            // 넣기: 양옆에 귀가 달린 둥근 단지에 위에서 들어가는 화살표 (M11b). 몸통은 둥글고 아가리에 테가 있다 (출하의 네모 상자와 다르게 읽힌다).
-            Color32 color = Layer(default, Vector2.Distance(p, new Vector2(18f, 44f)) - 12f, s_clay, line);
-            color = Layer(color, Vector2.Distance(p, new Vector2(102f, 44f)) - 12f, s_clay, line);
-            color = Layer(color, Ellipse(p, new Vector2(60f, 36f), 42f, 30f, 0f), s_clay, line);
-            color = Layer(color, RoundedBoxDistance(p - new Vector2(60f, 60f), new Vector2(36f, 9f), 8f), s_clay, line);
+            // 넣기: 양옆에 귀가 달린 둥근 단지에 위에서 들어가는 화살표 (M11b). 몸통은 둥글어 출하의 네모 상자와 다르게 읽힌다.
+            // 아가리는 위에서 본 짙은 구멍이고 화살표의 끝이 그 안에 있다 (S16: 테 앞에 겹친 화살표는 단지 앞을 지나가는 것으로 읽혔다).
+            Color32 color = Layer(default, Vector2.Distance(p, new Vector2(17f, 38f)) - 12f, s_clay, line);
+            color = Layer(color, Vector2.Distance(p, new Vector2(103f, 38f)) - 12f, s_clay, line);
+            color = Layer(color, Ellipse(p, new Vector2(60f, 32f), 43f, 30f, 0f), s_clay, line);
+            var mouth = new Vector2(60f, 53f);
+            color = Layer(color, Ellipse(p, mouth, 44f, 17f, 0f), s_clay, line);
+            if (Ellipse(p, mouth, 31f, 8f, 0f) <= 0f)
+            {
+                color = line;
+            }
+
             float arrow = SmoothMin(
-                Capsule(p, new Vector2(60f, 108f), new Vector2(60f, 84f), 10f),
-                RoundTriangle(p, new Vector2(60f, 56f), new Vector2(84f, 88f), new Vector2(36f, 88f), 5f), 3f);
+                Capsule(p, new Vector2(60f, 110f), new Vector2(60f, 84f), 10f),
+                RoundTriangle(p, new Vector2(60f, 48f), new Vector2(84f, 84f), new Vector2(36f, 84f), 5f), 3f);
             return Layer(color, arrow, s_mint, line);
         }
 

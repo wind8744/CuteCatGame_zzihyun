@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: CatGames.CatVillage::CatGames.CatVillage.Data.ItemDefinition
   _id: CatnipCookie
   _kind: 4
-  _icon: {fileID: 21300000, guid: 6a01b28a8c729442f9f5efde7e1072e6, type: 3}
+  _icon: {fileID: 21300000, guid: 12348b529033748f7aebe4028772b1b6, type: 3}
   _maxStack: 99
   _startingCount: 0
   _crop: {fileID: 0}

@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: CatGames.CatVillage::CatGames.CatVillage.Data.ItemDefinition
   _id: EggSalad
   _kind: 4
-  _icon: {fileID: 21300000, guid: a731d9852b9d8414d8fae234481ab854, type: 3}
+  _icon: {fileID: 21300000, guid: 983bc45a3a738497d9f19be995151d20, type: 3}
   _maxStack: 99
   _startingCount: 0
   _crop: {fileID: 0}

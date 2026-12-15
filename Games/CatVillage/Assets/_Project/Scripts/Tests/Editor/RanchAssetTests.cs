@@ -107,7 +107,6 @@ namespace CatGames.CatVillage.Editor.Tests
         private const int MinPortalDistance = 2;
 
         // Application.dataPath 아래의 그림 파일.
-        private const string ItemIconFilesFolder = "_Project/Art/Sprites/Items";
         private const string RanchSpriteFilesFolder = "_Project/Art/Sprites/Ranch";
         private const string TileSpriteFilesFolder = "_Project/Art/Sprites/Tiles";
         private const string PngExtension = ".png";
@@ -597,11 +596,9 @@ namespace CatGames.CatVillage.Editor.Tests
         [Test]
         public void RanchArt_Files_DifferFromEachOtherAndFromBaseTiles()
         {
-            // 새 그림 일곱 장과, 그것이 놓이는 둘레의 기존 타일 다섯 장. 게시판은 벽과, 닫힌 문은 풀·나무·울타리·포털과 달라야 구분된다.
+            // 새 그림 다섯 장과 (산출물 둘의 아이콘은 화풍 그림이라 PaintedIconAssetTests 가 본다), 그것이 놓이는 둘레의 기존 타일 다섯 장. 게시판은 벽과, 닫힌 문은 풀·나무·울타리·포털과 달라야 구분된다.
             var files = new List<string>
             {
-                ItemIconFilesFolder + "/" + IconNamePrefix + EggId + PngExtension,
-                ItemIconFilesFolder + "/" + IconNamePrefix + MilkId + PngExtension,
                 RanchSpriteFilesFolder + "/" + AnimalSpriteNamePrefix + ChickenId + PngExtension,
                 RanchSpriteFilesFolder + "/" + AnimalSpriteNamePrefix + CowId + PngExtension,
                 RanchSpriteFilesFolder + "/SPR_Ranch_Heart" + PngExtension,

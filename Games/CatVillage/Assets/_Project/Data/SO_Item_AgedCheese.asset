@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: CatGames.CatVillage::CatGames.CatVillage.Data.ItemDefinition
   _id: AgedCheese
   _kind: 4
-  _icon: {fileID: 21300000, guid: 008b9f5c493a64c1e95c092646e60830, type: 3}
+  _icon: {fileID: 21300000, guid: 42346535c8739468bb7befa4112f002c, type: 3}
   _maxStack: 99
   _startingCount: 0
   _crop: {fileID: 0}

@@ -224,10 +224,18 @@ namespace CatGames.CatVillage.Editor
             return PlaceholderWorldBuilder.DataFolder + ItemAssetPrefix + id + AssetExtension;
         }
 
-        /// <summary>없앤 아이템의 임시 아이콘 경로. 아이템 표에서 빠진 뒤로는 아무도 그리지 않는 그림이다.</summary>
+        /// <summary>아무도 그리지 않게 된 임시 아이콘의 경로 (없앤 아이템, 화풍 그림만 쓰는 아이템).</summary>
         internal static string RetiredIconPath(string id)
         {
             return ItemIconsFolder + IconSpritePrefix + id + PngExtension;
+        }
+
+        /// <summary>
+        /// 화풍 그림만 있는 아이템이면 true: 축사의 산출물, 요리, 공방의 가공품 (M11b S16). 임시 그림을 그리지 않고, 남아 있던 임시 그림 파일은 빌더가 지운다.
+        /// </summary>
+        internal static bool IsPaintedOnly(string itemId)
+        {
+            return PlaceholderRanch.IsProduct(itemId) || PlaceholderCooking.IsDish(itemId) || PlaceholderAtelier.IsGood(itemId);
         }
 
         /// <summary>
@@ -317,6 +325,12 @@ namespace CatGames.CatVillage.Editor
 
             for (int i = 0; i < items.Length; i++)
             {
+                if (IsPaintedOnly(items[i].Id))
+                {
+                    art.Icons.Add(items[i].Id, PaintedIcons.Load(items[i].Id));
+                    continue;
+                }
+
                 string path = ItemIconsFolder + IconSpritePrefix + items[i].Id + PngExtension;
                 // 임시 그림은 늘 그린다 (그림끼리 겹치지 않는지 보는 검증이 전부를 견준다). 새 아이콘이 있는 아이템은 그것을 쓴다 (M10b S5b).
                 Sprite placeholder = PlaceholderArt.CreateSprite(path, PaintIcon(items[i], crops, palettes));
@@ -428,6 +442,16 @@ namespace CatGames.CatVillage.Editor
             {
                 DeleteRetiredAsset(RetiredItemAssetPath(retired[i]));
                 DeleteRetiredAsset(RetiredIconPath(retired[i]));
+            }
+
+            // 화풍 그림만 쓰게 된 아이템의 임시 그림 (S16).
+            ItemSpec[] items = CreateItemSpecs();
+            for (int i = 0; i < items.Length; i++)
+            {
+                if (IsPaintedOnly(items[i].Id))
+                {
+                    DeleteRetiredAsset(RetiredIconPath(items[i].Id));
+                }
             }
         }
 
@@ -730,6 +754,11 @@ namespace CatGames.CatVillage.Editor
 
             for (int i = 0; i < items.Length; i++)
             {
+                if (IsPaintedOnly(items[i].Id))
+                {
+                    continue;
+                }
+
                 names.Add("Icon_" + items[i].Id);
                 paintings.Add(PaintIcon(items[i], crops, palettes));
             }
@@ -962,21 +991,6 @@ namespace CatGames.CatVillage.Editor
                     if (PlaceholderWilds.IsWild(item.Id))
                     {
                         return PlaceholderWilds.PaintIcon(item.Id);
-                    }
-
-                    if (PlaceholderRanch.IsProduct(item.Id))
-                    {
-                        return PlaceholderRanch.PaintIcon(item.Id);
-                    }
-
-                    if (PlaceholderCooking.IsDish(item.Id))
-                    {
-                        return PlaceholderCooking.PaintIcon(item.Id);
-                    }
-
-                    if (PlaceholderAtelier.IsGood(item.Id))
-                    {
-                        return PlaceholderAtelier.PaintIcon(item.Id);
                     }
 
                     CropPalette palette = FindPalette(palettes, FindCropOfProduce(crops, item.Id).Id);

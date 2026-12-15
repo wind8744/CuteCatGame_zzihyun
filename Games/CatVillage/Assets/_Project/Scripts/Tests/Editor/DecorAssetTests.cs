@@ -34,6 +34,7 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string PlayerPrefabPath = "Assets/_Project/Prefabs/Gameplay/P_CatPlayer.prefab";
 
         // Application.dataPath 아래의 그림 파일.
+        private const string AssetsPrefix = "Assets/";
         private const string ItemIconFilesFolder = "_Project/Art/Sprites/Items";
         private const string TileSpriteFilesFolder = "_Project/Art/Sprites/Tiles";
         private const string PngExtension = ".png";
@@ -756,7 +757,8 @@ namespace CatGames.CatVillage.Editor.Tests
             var iconFiles = new List<string>();
             for (int i = 0; i < catalog.ItemCount; i++)
             {
-                iconFiles.Add(IconFile(RequireItem(catalog, i).Id));
+                // 아이콘의 자리는 카탈로그가 안다: 화풍 그림만 있는 아이템은 임시 그림이 없다 (M11b S16).
+                iconFiles.Add(AssetDatabase.GetAssetPath(RequireItem(catalog, i).Icon).Substring(AssetsPrefix.Length));
             }
 
             Assert.AreEqual(ItemCount, iconFiles.Count);
