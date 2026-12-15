@@ -39,6 +39,8 @@ namespace CatGames.CatMakja.Tests.Editor
             MatchDirector director = NewDirector(_feel);
             director.Begin(Seed, true);
             var stages = new List<MatchStage> { director.Stage };
+            var endedAt = new List<MatchStage>();
+            director.MatchEnded += () => endedAt.Add(director.Stage);
 
             Play(director, stages);
 
@@ -49,6 +51,7 @@ namespace CatGames.CatMakja.Tests.Editor
                     MatchStage.Prep, MatchStage.Run, MatchStage.Result,
                 },
                 stages);
+            CollectionAssert.AreEqual(new[] { MatchStage.Result }, endedAt, "승패는 결과 구간에서 한 번만 알린다");
             Assert.AreEqual(1, director.Half);
             Assert.IsFalse(director.PlayerRuns, "후반에는 상대가 달린다");
             bool firstWins = MatchRules.FirstTeamWins(director.FirstRecord, director.SecondRecord, true);

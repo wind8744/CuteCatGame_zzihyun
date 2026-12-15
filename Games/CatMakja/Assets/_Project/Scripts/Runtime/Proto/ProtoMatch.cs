@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using CatGames.CatMakja.Data;
 using CatGames.CatMakja.Match;
@@ -8,7 +9,8 @@ using CatGames.CatMakja.Sim.Headless;
 namespace CatGames.CatMakja.Proto
 {
     /// <summary>
-    /// 임시 판 (M1 S1): 도형만으로 한 경기를 돈다. 재미 관문을 사람이 5분 해 보는 데 쓰고 S2 에서 정식 씬으로 바뀐다.
+    /// 임시 판 (M1 S1): 도형만으로 한 경기를 돈다. ProtoMatch 씬(재미 관문)과 Game 씬이 함께 쓰고, S3 에서 진짜 그림으로 바뀐다.
+    /// 서비스를 모른다: Game 씬에서는 GameSession 이 아래의 이벤트를 듣고 EventBus 로 옮긴다.
     /// 키: WASD·화살표 이동, Space·J 밀치기(누르고 있으면 모아 치기), R 다시 하기, Tab 달리는 순서 바꾸기, 1·2·3 난이도.
     /// </summary>
     public sealed class ProtoMatch : MonoBehaviour
@@ -38,6 +40,12 @@ namespace CatGames.CatMakja.Proto
         private bool _playerRunsFirst = true;
         private uint _nextSeed;
         private bool _built;
+
+        /// <summary>새 경기가 시작했다 (첫 경기, 다시 하기, 난이도와 순서 바꾸기).</summary>
+        public event Action MatchBegan;
+
+        /// <summary>승패가 났다.</summary>
+        public event Action MatchEnded;
 
         /// <summary>지금 도는 경기 (테스트와 캡처가 본다).</summary>
         public MatchDirector Director => _director;
@@ -126,6 +134,7 @@ namespace CatGames.CatMakja.Proto
         {
             _director.Begin(_nextSeed, _playerRunsFirst);
             _nextSeed += SeedStep;
+            MatchBegan?.Invoke();
         }
 
         private void Use(int level)
@@ -134,12 +143,14 @@ namespace CatGames.CatMakja.Proto
             _director = _directors[level];
             _director.SimEventRaised += OnSimEventRaised;
             _director.TurnStarted += OnTurnStarted;
+            _director.MatchEnded += OnMatchEnded;
         }
 
         private void Unsubscribe(MatchDirector director)
         {
             director.SimEventRaised -= OnSimEventRaised;
             director.TurnStarted -= OnTurnStarted;
+            director.MatchEnded -= OnMatchEnded;
         }
 
         private void OnTurnStarted()
@@ -147,6 +158,11 @@ namespace CatGames.CatMakja.Proto
             if (!_built) return;
             World world = _director.World;
             _camera.Snap(world.GetCat(_director.PlayerCat).Y, world.Runner.Y, _director.PlayerRuns);
+        }
+
+        private void OnMatchEnded()
+        {
+            MatchEnded?.Invoke();
         }
 
         private void OnSimEventRaised(SimEvent e)

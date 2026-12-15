@@ -4,7 +4,13 @@
   "references": [
     "CatGames.CatMakja.Sim",
     "Unity.InputSystem",
-    "UnityEngine.UI"
+    "UnityEngine.UI",
+    "CatGames.Core",
+    "CatGames.Core.Localization",
+    "CatGames.UI",
+    "Unity.TextMeshPro",
+    "Unity.Localization",
+    "Unity.ResourceManager"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],

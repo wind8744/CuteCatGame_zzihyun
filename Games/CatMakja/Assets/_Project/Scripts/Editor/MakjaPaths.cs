@@ -6,8 +6,17 @@ namespace CatGames.CatMakja.Editor
         public const string ProjectRoot = "Assets/_Project";
         public const string DataFolder = ProjectRoot + "/Data";
         public const string ScenesFolder = ProjectRoot + "/Scenes";
-        public const string TemplateScene = "Assets/Scenes/SampleScene.unity";
+        public const string SettingsFolder = ProjectRoot + "/Settings";
+
+        // URP 2D 템플릿의 씬 (카메라 + Global Light 2D). 새 씬은 이것을 복사해 2D 조명 구성을 그대로 가져온다.
+        public const string TemplateScene = SettingsFolder + "/Scenes/URP2DSceneTemplate.unity";
+        public const string BootScene = ScenesFolder + "/Boot.unity";
+        public const string TitleScene = ScenesFolder + "/Title.unity";
+        public const string GameScene = ScenesFolder + "/Game.unity";
         public const string ProtoScene = ScenesFolder + "/ProtoMatch.unity";
+
+        // UI 가 받는 포인터 액션 (Point, Click, ScrollWheel). 키보드 바인딩을 넣지 않는다 (SceneKit.CreateEventSystem).
+        public const string UiActions = SettingsFolder + "/IA_UI.inputactions";
 
         // 시작값 글. Unity 밖의 묶음 실행이 읽는 것과 같은 형식이다 (SimConfigText).
         public const string StartValues = ProjectRoot + "/Scripts/Editor/Data/MakjaStartValues.ini";
@@ -17,10 +26,24 @@ namespace CatGames.CatMakja.Editor
         public const string FeelSettings = DataFolder + "/SO_FeelSettings_Main.asset";
         public const string CourseAlleyA = DataFolder + "/SO_Course_AlleyA.asset";
 
+        public const string FontsFolder = ProjectRoot + "/Art/Fonts";
+        public const string EnglishFont = FontsFolder + "/FNT_LiberationSans_SDF.asset";
+
+        public const string LocalizationFolder = ProjectRoot + "/Localization";
+        public const string LocalesFolder = LocalizationFolder + "/Locales";
+        public const string TablesFolder = LocalizationFolder + "/Tables";
+        public const string LocalizationSettings = LocalizationFolder + "/SO_LocalizationSettings_Main.asset";
+        public const string LocalePrefix = LocalesFolder + "/Locale_";
+
         public const string CatClassPrefix = DataFolder + "/SO_CatClass_";
         public const string PersonaPrefix = DataFolder + "/SO_Persona_";
         public const string AiLevelPrefix = DataFolder + "/SO_AiLevel_";
         public const string AssetExtension = ".asset";
+
+        public static string Locale(string code)
+        {
+            return LocalePrefix + code + AssetExtension;
+        }
 
         public static string CatClass(string name)
         {

@@ -3,6 +3,7 @@ using UnityEngine.InputSystem.OnScreen;
 using UnityEngine.UI;
 using CatGames.CatMakja.Match;
 using CatGames.CatMakja.Sim;
+using CatGames.UI;
 
 namespace CatGames.CatMakja.Proto
 {
@@ -11,7 +12,7 @@ namespace CatGames.CatMakja.Proto
     /// 아래에 Input System 의 기본 화면 스틱과 단추, 가운데에 준비 숫자와 결과 카드.
     /// 세계를 읽기만 한다.
     /// </summary>
-    [RequireComponent(typeof(RectTransform))]
+    [RequireComponent(typeof(SafeAreaFitter))]
     public sealed class ProtoHud : MonoBehaviour
     {
         private const string FontName = "LegacyRuntime.ttf";
@@ -57,6 +58,9 @@ namespace CatGames.CatMakja.Proto
         private const float KnobAlpha = 0.3f;
         private const float DimAlpha = 0.82f;
         private const float TopBandHeight = 220f;
+
+        // 위 띠가 노치 뒤까지 덮게 화면 밖으로 더 올리는 길이. 세이프에어리어만큼 내려와도 위에 빈 줄이 남지 않는다.
+        private const float TopBandOverscan = 300f;
 
         private readonly Color _mine = new Color(0.3f, 0.7f, 1f);
         private readonly Color _enemy = new Color(1f, 0.5f, 0.3f);
@@ -104,9 +108,9 @@ namespace CatGames.CatMakja.Proto
             RectTransform bandRect = band.rectTransform;
             bandRect.anchorMin = new Vector2(0f, 1f);
             bandRect.anchorMax = new Vector2(1f, 1f);
-            bandRect.pivot = new Vector2(0.5f, 1f);
-            bandRect.anchoredPosition = Vector2.zero;
-            bandRect.sizeDelta = new Vector2(0f, TopBandHeight);
+            bandRect.pivot = new Vector2(0.5f, 0f);
+            bandRect.anchoredPosition = new Vector2(0f, -TopBandHeight);
+            bandRect.sizeDelta = new Vector2(0f, TopBandHeight + TopBandOverscan);
 
             _clock = new ProtoDigits("Clock", _rect, font, ClockDigits, ClockSize);
             Place(_clock.Root, new Vector2(0.5f, 1f), new Vector2(0f, TopRow));
@@ -129,6 +133,7 @@ namespace CatGames.CatMakja.Proto
             _big.Color = _countdown;
 
             BuildCard(shapes, font);
+            FitSafeArea();
         }
 
         /// <summary>한 프레임.</summary>
@@ -217,6 +222,18 @@ namespace CatGames.CatMakja.Proto
             {
                 digits.ShowWhole(Mathf.FloorToInt(record.Progress * Percent));
             }
+        }
+
+        // 자리를 다 잡은 뒤에 넘긴다: 지금 자리가 여백 0 의 자리가 된다.
+        private void FitSafeArea()
+        {
+            var targets = new RectTransform[_rect.childCount];
+            for (int i = 0; i < targets.Length; i++)
+            {
+                targets[i] = (RectTransform)_rect.GetChild(i);
+            }
+
+            GetComponent<SafeAreaFitter>().SetTargets(targets);
         }
 
         private void BuildBar(World world, ProtoShapes shapes)

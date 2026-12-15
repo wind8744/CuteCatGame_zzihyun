@@ -29,6 +29,7 @@
       "depth": 0,
       "source": "local",
       "dependencies": {
+        "com.unity.ugui": "2.0.0",
         "com.catgames.core": "0.1.1",
         "com.catgames.cats": "0.1.1"
       }

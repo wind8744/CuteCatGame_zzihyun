@@ -67,6 +67,9 @@ namespace CatGames.CatMakja.Match
         /// <summary>새 턴이 차려졌다 (전반과 후반의 시작).</summary>
         public event Action TurnStarted;
 
+        /// <summary>승패가 났다. 부를 때 Stage 는 이미 Result 이고 PlayerWon 이 정해져 있다.</summary>
+        public event Action MatchEnded;
+
         public World World => _world;
         public MatchStage Stage => _stage;
 
@@ -310,6 +313,7 @@ namespace CatGames.CatMakja.Match
             bool firstWins = MatchRules.FirstTeamWins(_first, _second, _playerRunsFirst);
             _playerWon = firstWins == _playerRunsFirst;
             Enter(MatchStage.Result);
+            MatchEnded?.Invoke();
         }
 
         private void Enter(MatchStage stage)
