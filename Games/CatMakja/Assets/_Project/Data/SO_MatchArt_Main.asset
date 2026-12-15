@@ -37,3 +37,12 @@ MonoBehaviour:
   _archBanner: {fileID: 21300000, guid: fede1dad036ff49a88dfc62d15a134ff, type: 3}
   _starBig: {fileID: 21300000, guid: 56a47791ac0864085b716e879c3907ef, type: 3}
   _starSmall: {fileID: 21300000, guid: 63943ffb5fb7f46a9afc175ff15d0b11, type: 3}
+  _speedLine: {fileID: 21300000, guid: 5cb7b1b70990e411d97b0aa883fe1ec6, type: 3}
+  _dust:
+  - {fileID: 21300000, guid: 62bc611d9841d42e9bb42a935ce21887, type: 3}
+  - {fileID: 21300000, guid: 4e23ab02544c542b6a4f0fa7a45c3427, type: 3}
+  - {fileID: 21300000, guid: 90e7e6e2968694bf9be3c0a7a04fee0c, type: 3}
+  _confetti:
+  - {fileID: 21300000, guid: 208e64d86f257485f885d551c792d622, type: 3}
+  - {fileID: 21300000, guid: 33d502074ba4b4cd791b1c3f030f8f88, type: 3}
+  - {fileID: 21300000, guid: 60b54f01ea0894b1097e1611c54750c7, type: 3}

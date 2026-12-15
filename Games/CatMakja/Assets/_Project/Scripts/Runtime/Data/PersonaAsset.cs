@@ -1,4 +1,5 @@
 using UnityEngine;
+using CatGames.CatMakja.Audio;
 using CatGames.CatMakja.Sim.Ai;
 
 namespace CatGames.CatMakja.Data
@@ -13,8 +14,9 @@ namespace CatGames.CatMakja.Data
         [SerializeField] private string _personaName;
         [SerializeField] private CatClassAsset _catClass;
 
-        // 그림. 시뮬레이션은 모른다 (ToSim 에 넣지 않는다). 사람 흉내 두뇌는 화면에 나오지 않아 비어 있다.
+        // 그림과 목소리. 시뮬레이션은 모른다 (ToSim 에 넣지 않는다). 사람 흉내 두뇌는 화면에 나오지 않아 비어 있다.
         [SerializeField] private CatLookAsset _look;
+        [SerializeField] private CatVoiceAsset _voice;
 
         // 판단
         [SerializeField] private float _react;
@@ -41,6 +43,9 @@ namespace CatGames.CatMakja.Data
 
         /// <summary>이 고양이의 그림.</summary>
         public CatLookAsset Look => _look;
+
+        /// <summary>이 고양이의 목소리.</summary>
+        public CatVoiceAsset Voice => _voice;
 
         /// <summary>시뮬레이션에 넘길 복사본.</summary>
         public AiPersona ToSim()

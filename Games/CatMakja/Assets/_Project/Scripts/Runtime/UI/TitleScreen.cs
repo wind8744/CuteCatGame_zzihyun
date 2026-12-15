@@ -1,26 +1,33 @@
 using System;
 using UnityEngine;
-using UnityEngine.InputSystem;
+using UnityEngine.Localization;
+using UnityEngine.Localization.Settings;
 using UnityEngine.UI;
+using CatGames.CatMakja.Audio;
 using CatGames.CatMakja.Core;
 using CatGames.Core;
+using CatGames.Core.Audio;
 using CatGames.Core.Scenes;
 
 namespace CatGames.CatMakja.UI
 {
-    /// <summary>타이틀 화면의 임시 배치 (M1 S2): 이름, 시작, 언어. 글자는 씬의 LocalizeStringEvent 가 표에서 채운다.</summary>
+    /// <summary>타이틀 화면: 로고(한국어)나 이름(그 밖의 언어), 고양이들, 시작, 언어, 음악. 글자는 씬의 LocalizeStringEvent 가 표에서 채운다.</summary>
     [DefaultExecutionOrder(ExecutionOrder)]
     public sealed class TitleScreen : MonoBehaviour
     {
         // 라벨과 글꼴 컴포넌트(순서 0)보다 먼저 깨어나 서비스와 언어를 올린다.
         private const int ExecutionOrder = -100;
 
-        private const string ConfirmName = "Confirm";
-
         [SerializeField] private Button _startButton;
+        [SerializeField] private AudioSetAsset _audio;
+
+        // 로고 그림은 한국어 이름이다. 다른 언어는 이름을 글자로 적는다.
+        [SerializeField] private GameObject _logo;
+        [SerializeField] private GameObject _nameLabel;
+        [SerializeField] private string _logoLocaleCode = "ko";
 
         private ISceneFlow _sceneFlow;
-        private InputAction _confirm;
+        private ConfirmKey _confirm;
         private bool _isStarting;
 
         private void Awake()
@@ -28,24 +35,30 @@ namespace CatGames.CatMakja.UI
             GameServices.EnsureRegistered();
             GameServices.EnsureLanguage();
             _sceneFlow = Services.Get<ISceneFlow>();
-
-            // 키보드의 확인 (허브 §6.1). UI 의 액션 에셋(IA_UI)에는 키보드를 넣지 않으므로 따로 듣는다.
-            _confirm = new InputAction(ConfirmName, InputActionType.Button, "<Keyboard>/enter");
-            _confirm.AddBinding("<Keyboard>/numpadEnter");
+            _confirm = new ConfirmKey();
         }
 
         private void OnEnable()
         {
             _startButton.onClick.AddListener(OnStartButtonClicked);
-            _confirm.performed += OnConfirmPerformed;
+            _confirm.Pressed += OnStartButtonClicked;
             _confirm.Enable();
+            LocalizationSettings.SelectedLocaleChanged += OnLocaleChanged;
+            OnLocaleChanged(LocalizationSettings.SelectedLocale);
+        }
+
+        private void Start()
+        {
+            SoundPlayer player = GameAudio.EnsureStarted();
+            player.PlayMusic(_audio.TitleMusic, _audio.MusicVolume, true, _audio.MusicFadeSeconds);
         }
 
         private void OnDisable()
         {
             _startButton.onClick.RemoveListener(OnStartButtonClicked);
-            _confirm.performed -= OnConfirmPerformed;
+            _confirm.Pressed -= OnStartButtonClicked;
             _confirm.Disable();
+            LocalizationSettings.SelectedLocaleChanged -= OnLocaleChanged;
         }
 
         private void OnDestroy()
@@ -53,9 +66,11 @@ namespace CatGames.CatMakja.UI
             _confirm?.Dispose();
         }
 
-        private void OnConfirmPerformed(InputAction.CallbackContext context)
+        private void OnLocaleChanged(Locale locale)
         {
-            OnStartButtonClicked();
+            bool hasLogo = locale != null && locale.Identifier.Code == _logoLocaleCode;
+            _logo.SetActive(hasLogo);
+            _nameLabel.SetActive(!hasLogo);
         }
 
         private async void OnStartButtonClicked()

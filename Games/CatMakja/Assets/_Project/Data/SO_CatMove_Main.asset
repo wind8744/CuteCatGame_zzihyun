@@ -1,0 +1,100 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0d31080d8aa314f8c8bb2ddbd01cae63, type: 3}
+  m_Name: SO_CatMove_Main
+  m_EditorClassIdentifier: CatGames.CatMakja::CatGames.CatMakja.Data.CatMoveAsset
+  _lightWeight: 0.87
+  _heavyWeight: 1.3
+  _walkOn: 1.2
+  _walkOff: 0.5
+  _runOn: 3.4
+  _speedSmoothing: 18
+  _stridesPerUnit:
+    _light: 0.6
+    _heavy: 0.44
+  _hopHeight:
+    _light: 0.17
+    _heavy: 0.09
+  _hopStretch:
+    _light: 0.07
+    _heavy: 0.03
+  _landSquash:
+    _light: 0.08
+    _heavy: 0.17
+  _landSharpness: 3
+  _waddleDegrees:
+    _light: 5.5
+    _heavy: 9.5
+  _gallopDegrees:
+    _light: 7
+    _heavy: 4
+  _waddleShift:
+    _light: 0.02
+    _heavy: 0.05
+  _stepBlend: 14
+  _fullStepSpeed: 3
+  _leanPerSpeed: 1.7
+  _leanMax: 11
+  _leanSpring:
+    _light: 17
+    _heavy: 11
+  _leanDamping:
+    _light: 0.42
+    _heavy: 0.34
+  _bouncePerSpeed:
+    _light: 0.35
+    _heavy: 0.5
+  _bounceSpring:
+    _light: 24
+    _heavy: 17
+  _bounceDamping: 0.4
+  _bounceMax: 0.22
+  _turnSeconds:
+    _light: 0.1
+    _heavy: 0.16
+  _turnWidth: 0.55
+  _walkPitch: 9
+  _lungePitch: 26
+  _windupPitch: -14
+  _pitchSmoothing: 26
+  _windupSquash: 0.2
+  _windupPullBack: 0.12
+  _lungeStretch: 0.22
+  _lungeStretchCharged: 0.34
+  _stretchToWidth: 0.6
+  _chargeSwell: 0.26
+  _chargeShake: 0.05
+  _chargeShakeSpeed: 45
+  _chargeReadyPop: 2.6
+  _chargeOrbit: 0.95
+  _chargeOrbitTurnsPerSecond: 1.6
+  _joltSize: 0.09
+  _joltSpeed: 75
+  _hitBounce: 3.4
+  _arcHeight:
+    _light: 0.95
+    _heavy: 0.6
+  _arcFullSeconds: 0.4
+  _spinDegreesPerUnit:
+    _light: 112
+    _heavy: 78
+  _settleSpeed: 3.2
+  _settleDegreesPerSecond: 1080
+  _shadowShrink: 0.35
+  _flagTiltPerSpeed: 3.2
+  _flagTiltMax: 22
+  _flagSpring: 13
+  _flagDamping: 0.28
+  _flagFollow: 20
+  _flagLagMax: 0.08
+  _flagCoverAlpha: 0.35
+  _flagFadePerSecond: 8

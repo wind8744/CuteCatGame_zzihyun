@@ -1,14 +1,23 @@
+using System;
 using System.Collections;
+using System.Collections.Generic;
+using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+using UnityEngine.Profiling;
 using UnityEngine.TestTools;
 using UnityEngine.TestTools.Constraints;
 using CatGames.Cats;
+using CatGames.CatMakja.Core;
 using CatGames.CatMakja.Match;
 using CatGames.CatMakja.Proto;
 using CatGames.CatMakja.Sim;
 using CatGames.CatMakja.View;
 using Is = UnityEngine.TestTools.Constraints.Is;
+using Object = UnityEngine.Object;
+using TouchPhase = UnityEngine.InputSystem.TouchPhase;
 
 namespace CatGames.CatMakja.Tests.PlayMode
 {
@@ -21,9 +30,16 @@ namespace CatGames.CatMakja.Tests.PlayMode
         private const int WalkFrames = 30;
         private const int Visible = 40;
         private const float SmallestCatPoints = 60f;
+        private const int FrameRate = 60;
+        private const int LateOrder = 100000;
+        private const int InputOrder = -1000;
+        private const string InputUpdateName = "InputSystem.Update";
 
-        private ProtoMatch _match;
+        private MatchRunner _match;
         private PaintedMatchView _view;
+        private List<Action> _updates;
+        private Vector2 _stick;
+        private Vector2 _shove;
 
         [UnityTest]
         public IEnumerator Frames_SixHundredOfAMatch_AllocateNothing()
@@ -39,6 +55,66 @@ namespace CatGames.CatMakja.Tests.PlayMode
 
             Assert.That(frames, Is.Not.AllocatingGCMemory(), MeasuredFrames + " 프레임에 할당이 있다");
             Assert.AreEqual(MatchStage.Run, Director.Stage, "전제: 잰 동안 경기가 돌았다");
+        }
+
+        /// <summary>손가락이 움직이는 600 프레임: 입력 시스템과 EventSystem, 우리 컴포넌트의 Update 와 LateUpdate 전부, 캔버스 다시 그리기를 넣어 잰다.</summary>
+        [UnityTest]
+        public IEnumerator Frames_WithTouchInputAndEveryUpdate_AllocateNothing()
+        {
+            Time.captureFramerate = FrameRate;
+            yield return OpenMatch();
+
+            // 카드가 걷혀야 엄지가 스틱에 닿는다
+            Step();
+            yield return null;
+            _updates = CollectUpdates();
+            _stick = CenterOf(StickZone);
+            _shove = CenterOf(ShoveButton);
+            Touch(1, TouchPhase.Began, _stick);
+            yield return null;
+
+            // 한 경기를 돌려 처음 한 번만 생기는 것을 먼저 만든다
+            for (int i = 0; i < MatchFrames && Director.Stage != MatchStage.Result; i++) FullFrame(i);
+            _match.Restart();
+            ManyFullFrames();
+            _match.Restart();
+            int ticks = Director.World.ClockTicks;
+
+            Dictionary<string, int> counts = CountAllocations();
+
+            // 패키지의 InputSystem.Update 는 에디터에서 빈 씬, 액션 없이도 한 번에 하나를 할당한다. 우리의 입력이 거기에 보태지 않는지 본다.
+            int idle = counts[InputUpdateName];
+            counts.Remove(InputUpdateName);
+            Assert.LessOrEqual(idle, MeasuredFrames, "입력의 처리가 할당한다");
+            foreach (KeyValuePair<string, int> count in counts) Assert.AreEqual(0, count.Value, count.Key + " 이(가) " + MeasuredFrames + " 프레임에 할당한 수");
+            Time.captureFramerate = 0;
+            Assert.AreEqual(MatchStage.Run, Director.Stage, "전제: 잰 동안 경기가 돌았다");
+            Assert.Greater(Director.World.ClockTicks, ticks);
+            Assert.Greater(Gamepad.current.leftStick.ReadValue().magnitude, 0.5f, "전제: 화면의 스틱이 들어왔다");
+            Assert.Greater(_updates.Count, 8, "전제: 컴포넌트들을 모았다");
+        }
+
+        [UnityTest]
+        public IEnumerator Steps_WhileRunning_FollowTheDistanceAndTheWeight()
+        {
+            yield return OpenMatch();
+            while (Director.Stage != MatchStage.Run) Step();
+            int heavy = 0;
+            int light = 0;
+            for (int i = 0; i < 60 * 14; i++)
+            {
+                Step();
+                for (int cat = 0; cat < Director.World.CatCount; cat++)
+                {
+                    CatView view = _view.GetCat(cat);
+                    Assert.That(view.StepPhase, NUnit.Framework.Is.InRange(0f, 1f));
+                    if (view.SteppedThisFrame && cat == 1) light++;
+                    if (view.SteppedThisFrame && cat == 2) heavy++;
+                }
+            }
+
+            Assert.Greater(heavy, 3, "전제: 무거운 모찌가 걸었다");
+            Assert.Greater(light, 3, "전제: 가벼운 나비가 걸었다");
         }
 
         [UnityTest]
@@ -168,16 +244,107 @@ namespace CatGames.CatMakja.Tests.PlayMode
         {
             yield return BootToTitle();
             yield return TouchStart();
-            _match = Object.FindAnyObjectByType<ProtoMatch>();
+            _match = Object.FindAnyObjectByType<MatchRunner>();
             _view = Object.FindAnyObjectByType<PaintedMatchView>();
             Assert.IsNotNull(_view, "Game 씬에 진짜 그림의 뷰가 없다. 빌더를 돌린다");
             _match.enabled = false;
             _match.Restart();
+            _match.Skip();
         }
 
         private void Step()
         {
             _match.Advance(Frame, ScriptedPlayer.Think(Director));
+        }
+
+        private void FullFrame(int index)
+        {
+            Feed(index);
+            InputSystem.Update();
+            for (int i = 0; i < _updates.Count; i++) _updates[i]();
+            Canvas.ForceUpdateCanvases();
+        }
+
+        private void Feed(int index)
+        {
+            // 엄지가 조금씩 흔들리고, 밀치기를 짧게와 길게 번갈아 누른다
+            float wave = Mathf.Sin(index * 0.05f);
+            Touch(1, TouchPhase.Moved, _stick + new Vector2(wave * 0.04f, 0.3f) * Screen.height);
+            int beat = index % 120;
+            if (beat == 10 || beat == 50) Touch(2, TouchPhase.Began, _shove);
+            if (beat == 14 || beat == 95) Touch(2, TouchPhase.Ended, _shove);
+        }
+
+        // 조각마다 할당한 수. 조각 사이의 재는 일은 세지 않는다.
+        private Dictionary<string, int> CountAllocations()
+        {
+            var names = new List<string> { "손가락 흉내", InputUpdateName };
+            foreach (Action update in _updates) names.Add(update.Target.GetType().Name + "." + update.Method.Name);
+            names.Add("캔버스 다시 그리기");
+            var counts = new int[names.Count];
+            Recorder recorder = Recorder.Get("GC.Alloc");
+            recorder.FilterToCurrentThread();
+            for (int frame = 0; frame < MeasuredFrames; frame++)
+            {
+                for (int part = 0; part < counts.Length; part++)
+                {
+                    recorder.enabled = false;
+                    recorder.enabled = true;
+                    if (part == 0) Feed(frame);
+                    else if (part == 1) InputSystem.Update();
+                    else if (part < _updates.Count + 2) _updates[part - 2]();
+                    else Canvas.ForceUpdateCanvases();
+                    recorder.enabled = false;
+                    counts[part] += recorder.sampleBlockCount;
+                }
+            }
+
+            recorder.CollectFromAllThreads();
+            var result = new Dictionary<string, int>();
+            for (int i = 0; i < counts.Length; i++)
+            {
+                result.TryGetValue(names[i], out int before);
+                result[names[i]] = before + counts[i];
+            }
+
+            return result;
+        }
+
+        private void ManyFullFrames()
+        {
+            for (int i = 0; i < MeasuredFrames; i++) FullFrame(i);
+        }
+
+        // 실행 순서대로 부를 Update 와 LateUpdate. 델리게이트로 만들어 부르는 것 자체는 할당하지 않는다.
+        private List<Action> CollectUpdates()
+        {
+            _match.enabled = true;
+            var found = new List<(int Order, Action Call)>();
+            foreach (MonoBehaviour behaviour in Object.FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Include))
+            {
+                string space = behaviour.GetType().Namespace ?? string.Empty;
+                if (!(behaviour is EventSystem) && !space.StartsWith("CatGames.", StringComparison.Ordinal)) continue;
+                if (space.Contains(".Tests")) continue;
+                var attribute = behaviour.GetType().GetCustomAttribute<DefaultExecutionOrder>();
+                int order = behaviour is EventSystem ? InputOrder : (attribute != null ? attribute.order : 0);
+                AddCall(found, behaviour, "Update", order);
+                AddCall(found, behaviour, "LateUpdate", LateOrder + order);
+            }
+
+            found.Sort((a, b) => a.Order.CompareTo(b.Order));
+            _match.enabled = false;
+            return found.ConvertAll(each => each.Call);
+        }
+
+        private static void AddCall(List<(int Order, Action Call)> found, MonoBehaviour behaviour, string name, int order)
+        {
+            for (Type type = behaviour.GetType(); type != null && type != typeof(MonoBehaviour); type = type.BaseType)
+            {
+                MethodInfo method = type.GetMethod(name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly, null, Type.EmptyTypes, null);
+                if (method == null) continue;
+                found.Add((order, (Action)Delegate.CreateDelegate(typeof(Action), behaviour, method)));
+                return;
+            }
         }
 
         private void StepMany()

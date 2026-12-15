@@ -5,6 +5,13 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
+using CatGames.CatMakja.Core;
+using CatGames.CatMakja.Match;
+using CatGames.CatMakja.Sim;
+using CatGames.CatMakja.View;
+using CatGames.Core;
+using CatGames.Core.Events;
+using CatGames.Core.Settings;
 using CatGames.UI;
 using TMPro;
 using Object = UnityEngine.Object;
@@ -12,7 +19,7 @@ using Object = UnityEngine.Object;
 namespace CatGames.CatMakja.Tests.PlayMode
 {
     /// <summary>
-    /// 타이틀과 결과 단추의 배치를 좁고 긴 폰, 작은 폰, iPad 의 크기에서 두 언어로 본다: 세이프에어리어 안, 44 pt 이상의 누르는 자리, 넘치지 않는 글자.
+    /// 타이틀, 카드, HUD(왼손도), 일시정지, 결과의 배치를 작은 폰, 긴 폰 둘, iPad 의 크기에서 두 언어로 본다: 세이프에어리어 안, 44 pt 이상의 누르는 자리, 넘치지 않는 글자.
     /// CATMAKJA_CAPTURE_DIR 을 주면 같은 화면을 그림으로 남긴다.
     /// </summary>
     public sealed class LayoutTests : GameSceneTestBase
@@ -22,13 +29,23 @@ namespace CatGames.CatMakja.Tests.PlayMode
         private const float CanvasDistance = 1f;
         private const float EdgeTolerance = 0.5f;
         private const int DepthBits = 24;
-        private const string HudCanvas = "UI_ProtoHud";
+        private const int FrontOrder = 20000;
+        private const float Frame = 1f / 60f;
+        private const float Blink = 0.0001f;
+        private const int SettleFrames = 30;
+        private const float SettleSeconds = 0.5f;
+        private const float PictureY = 9f;
+        private const float BlockSeconds = 2.5f;
+
+        // 화면을 일부러 다 덮거나 세이프에어리어 밖까지 쓰는 것: 어두운 바탕과 누르는 구역
+        private static readonly string[] FullScreen = { "Dim", "Backdrop", "SkipArea", "StickZone", "ShoveZone" };
 
         private static readonly Device[] Devices =
         {
-            new Device("iPhone", 1206, 2622, 3f, 62f, 34f),
-            new Device("iPhoneSE", 750, 1334, 2f, 20f, 0f),
-            new Device("iPad", 2064, 2752, 2f, 32f, 20f),
+            new Device("750x1334", 750, 1334, 2f, 20f, 0f),
+            new Device("1170x2532", 1170, 2532, 3f, 47f, 34f),
+            new Device("1290x2796", 1290, 2796, 3f, 59f, 34f),
+            new Device("2048x2732", 2048, 2732, 2f, 24f, 20f),
         };
 
         [UnityTest]
@@ -39,26 +56,84 @@ namespace CatGames.CatMakja.Tests.PlayMode
             {
                 yield return Tap(LanguageButtonPrefix + locale);
                 Assert.AreEqual(locale, LocaleCode);
-                foreach (Device device in Devices)
-                {
-                    yield return Check(device, "title", locale, TitleCanvas);
-                }
+                yield return CheckAll("title", TitleCanvas);
             }
         }
 
         [UnityTest]
-        public IEnumerator Result_OnEveryDevice_ButtonsStayClearOfCardAndThumbs()
+        public IEnumerator Match_OnEveryDevice_EveryScreenFitsInBothLanguages()
         {
             foreach (SystemLanguage language in new[] { SystemLanguage.Korean, SystemLanguage.English })
             {
                 yield return Relaunch(language);
                 yield return BootToTitle();
                 yield return TouchStart();
-                yield return PlayToResult();
-                foreach (Device device in Devices)
-                {
-                    yield return Check(device, "result", LocaleCode, ResultCanvas, HudCanvas);
-                }
+                Match.enabled = false;
+                Match.Advance(Frame, default);
+                yield return Settle();
+                yield return CheckAll("lineup", CardsCanvas, HudCanvas);
+
+                AdvanceWhile(MatchStage.Lineup);
+                for (int i = 0; i < SettleFrames; i++) Match.Advance(Frame, default);
+                yield return CheckAll("banner", HudCanvas);
+                AdvanceWhile(MatchStage.Sweep);
+                for (int i = 0; i < SettleFrames; i++) Match.Advance(Frame, default);
+                yield return CheckAll("ready", HudCanvas);
+
+                while (Director.World.Runner.Y < PictureY && Director.Half == 0) Match.Advance(Frame, ScriptedPlayer.Think(Director));
+                yield return CheckAll("hud", HudCanvas);
+                Services.Get<DeviceSettings>().SetLeftHanded(true);
+                Object.FindAnyObjectByType<GameSession>().PauseForLeaving();
+                yield return Settle();
+                yield return CheckAll("pause", PauseCanvas, HudCanvas);
+                Match.Resume();
+                Services.Get<EventBus>().Publish(new PauseChanged(false));
+                yield return null;
+                Match.Advance(Frame, default);
+                yield return CheckAll("count", HudCanvas);
+                while (Match.ResumeSecondsLeft > 0f) Match.Advance(Frame, default);
+                for (int i = 0; i < SettleFrames; i++) Match.Advance(Frame, ScriptedPlayer.Think(Director));
+                yield return CheckAll("left", HudCanvas);
+                Services.Get<DeviceSettings>().SetLeftHanded(false);
+
+                while (Director.Stage != MatchStage.Swap) Match.Advance(Frame, ScriptedPlayer.Think(Director));
+                for (int i = 0; i < SettleFrames * 2; i++) Match.Advance(Frame, default);
+                yield return Settle();
+                yield return CheckAll("swap", CardsCanvas, HudCanvas);
+                AdvanceWhile(MatchStage.Swap);
+                AdvanceWhile(MatchStage.Sweep);
+                AdvanceWhile(MatchStage.Prep);
+                while (Director.Stage == MatchStage.Run && Director.World.ClockSeconds < BlockSeconds) Match.Advance(Frame, ScriptedPlayer.Think(Director));
+                yield return CheckAll("block", HudCanvas);
+
+                while (Director.Stage != MatchStage.Result) Match.Advance(Frame, ScriptedPlayer.Think(Director));
+                yield return WaitUntil(() => Find(ResultButtons).GetComponent<CanvasGroup>().interactable, "결과 단추");
+                yield return Settle();
+                yield return CheckAll("result", ResultCanvas, HudCanvas);
+
+                // 결과 카드의 다른 얼굴 (이김과 짐)
+                Services.Get<EventBus>().Publish(new MatchEnded(!Director.PlayerWon, false, new TeamScore(true, 21.37f, 1f), new TeamScore(true, 24.02f, 1f)));
+                yield return WaitUntil(() => Find(ResultButtons).GetComponent<CanvasGroup>().interactable, "결과 단추");
+                yield return CheckAll("result2", ResultCanvas, HudCanvas);
+            }
+        }
+
+        private static void AdvanceWhile(MatchStage stage)
+        {
+            while (Director.Stage == stage) Match.Advance(Frame, default);
+        }
+
+        // 튀어 오르는 카드가 제 크기가 될 때까지
+        private static IEnumerator Settle()
+        {
+            yield return new WaitForSecondsRealtime(SettleSeconds);
+        }
+
+        private static IEnumerator CheckAll(string screen, params string[] canvasNames)
+        {
+            foreach (Device device in Devices)
+            {
+                yield return Check(device, screen, LocaleCode, canvasNames);
             }
         }
 
@@ -71,12 +146,25 @@ namespace CatGames.CatMakja.Tests.PlayMode
             var texture = new RenderTexture(device.Width, device.Height, DepthBits);
             camera.targetTexture = texture;
 
+            // 화면비에 맞춰 판도 다시 잡는다. 캔버스가 카메라의 크기를 읽기 전이어야 한다.
+            if (Object.FindAnyObjectByType<MatchRunner>() != null)
+            {
+                Match.Advance(Blink, default);
+                if (Director.Stage != MatchStage.Sweep && Director.Stage != MatchStage.Lineup)
+                {
+                    camera.GetComponent<MatchCamera>().Snap(Director.DrawY(Director.PlayerCat), Director.DrawY(World.RunnerIndex), Director.PlayerRuns);
+                }
+            }
+
             // 오버레이 캔버스는 RenderTexture 에 그려지지 않는다. 카메라 공간으로 바꾸면 배율도 그 크기로 다시 잰다.
             foreach (Canvas each in canvases)
             {
                 each.renderMode = RenderMode.ScreenSpaceCamera;
                 each.worldCamera = camera;
                 each.planeDistance = CanvasDistance;
+
+                // 카메라 공간에서는 판의 그림과 순서를 다툰다. 실제 화면처럼 맨 앞에 둔다.
+                each.sortingOrder += FrontOrder;
             }
 
             yield return null;
@@ -95,6 +183,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
             var safe = new Rect(0f, bottom, device.Width, device.Height - top - bottom);
             foreach (Graphic graphic in canvas.GetComponentsInChildren<Graphic>())
             {
+                if (Array.IndexOf(FullScreen, graphic.name) >= 0 || !graphic.gameObject.activeInHierarchy || IsHidden(graphic)) continue;
                 Rect rect = PixelRect(graphic.rectTransform, camera);
                 Assert.GreaterOrEqual(rect.xMin, safe.xMin - EdgeTolerance, where + graphic.name + " 이 왼쪽으로 넘쳤다");
                 Assert.LessOrEqual(rect.xMax, safe.xMax + EdgeTolerance, where + graphic.name + " 이 오른쪽으로 넘쳤다");
@@ -107,7 +196,8 @@ namespace CatGames.CatMakja.Tests.PlayMode
                 Rect rect = PixelRect((RectTransform)button.transform, camera);
                 Assert.GreaterOrEqual(Mathf.Min(rect.width, rect.height) / device.Scale, MinTouchPoints, where + button.name + " 이 누르기에 작다");
                 if (canvases.Length == 1) continue;
-                foreach (string other in new[] { HudCanvas + "/ResultCard", HudCanvas + "/StickBase", ShoveButton })
+                if (canvasNames[0] != ResultCanvas || button.name == "SkipArea") continue;
+                foreach (string other in new[] { HudCanvas + "/ShoveArt", HudCanvas + "/StickHint" })
                 {
                     Assert.IsFalse(rect.Overlaps(PixelRect((RectTransform)Find(other).transform, camera)), where + button.name + " 이 겹쳤다: " + other);
                 }
@@ -115,6 +205,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
 
             foreach (TMP_Text text in canvas.GetComponentsInChildren<TMP_Text>())
             {
+                if (IsHidden(text)) continue;
                 text.ForceMeshUpdate();
                 Vector2 size = text.GetRenderedValues(true);
                 Assert.LessOrEqual(size.x, text.rectTransform.rect.width + EdgeTolerance, where + text.text + " 이 상자보다 넓다");
@@ -124,13 +215,28 @@ namespace CatGames.CatMakja.Tests.PlayMode
             string dir = Environment.GetEnvironmentVariable(DirVariable);
             if (!string.IsNullOrEmpty(dir)) Save(camera, texture, dir, screen + "_" + device.Name + "_" + locale + ".png");
 
-            foreach (Canvas each in canvases) each.renderMode = RenderMode.ScreenSpaceOverlay;
+            foreach (Canvas each in canvases)
+            {
+                each.renderMode = RenderMode.ScreenSpaceOverlay;
+                each.sortingOrder -= FrontOrder;
+            }
+
             camera.targetTexture = null;
             texture.Release();
             Object.Destroy(texture);
             yield return null;
             foreach (Canvas each in canvases) each.GetComponent<SafeAreaFitter>().Apply(new Rect(0f, 0f, Screen.width, Screen.height));
             Canvas.ForceUpdateCanvases();
+        }
+
+        private static bool IsHidden(Graphic graphic)
+        {
+            foreach (CanvasGroup group in graphic.GetComponentsInParent<CanvasGroup>())
+            {
+                if (group.alpha <= 0f) return true;
+            }
+
+            return false;
         }
 
         private static Rect PixelRect(RectTransform rect, Camera camera)

@@ -1,0 +1,45 @@
+namespace CatGames.CatMakja.Audio
+{
+    /// <summary>이 게임의 효과음. 번호가 `SO_AudioSet_Main` 의 자리다. 고양이의 목소리는 CatVoiceAsset 에 따로 있다.</summary>
+    public enum SoundId
+    {
+        ShoveDash,
+        ShoveWhiff,
+        HitLight,
+        HitHeavy,
+        HitCharge,
+        Clash,
+        WallBounce,
+        WallSlam,
+        GritDeflect,
+        GritStep1,
+        GritStep2,
+        GritStep3,
+        GritBurst,
+        CatGetUp,
+
+        /// <summary>구르는 동안의 고리. 속도가 음량과 높이를 정한다.</summary>
+        CatRoll,
+        CatReturn,
+
+        /// <summary>모으는 동안 차오르는 소리. 떼면 끊는다.</summary>
+        ChargeBuild,
+        ChargeReady,
+        BoxTilt,
+        BoxCollapse,
+        MatchReady,
+        MatchGo,
+        MatchTick,
+        MatchFinish,
+        MatchTimeUp,
+
+        /// <summary>턴을 이겼거나 졌다. 경기의 결과는 음악(Win, Lose)이 알린다.</summary>
+        MatchWin,
+        MatchLose,
+        Confetti,
+        UiTap,
+        UiBack,
+        UiStart,
+        UiCard,
+    }
+}

@@ -1,0 +1,137 @@
+using UnityEngine;
+using UnityEngine.UI;
+using CatGames.CatMakja.Core;
+using CatGames.Core;
+using CatGames.Core.Events;
+using CatGames.Core.Settings;
+using CatGames.UI;
+
+namespace CatGames.CatMakja.UI
+{
+    /// <summary>
+    /// 두 엄지의 조작 (허브 §6.1): 떠 있는 스틱, 밀치기 단추(짧게·길게), 모으기 고리와 쿨다운, 왼손 배치.
+    /// 값은 공통 패키지의 TouchStick·TouchButton 이 가상 게임패드로 넣는다. 여기서는 그림과 배치, 잠금만 맡는다.
+    /// 누르는 구역은 화면 끝까지이고(세이프에어리어를 따르지 않는다), 그림만 세이프에어리어 안에 선다.
+    /// </summary>
+    public sealed class MatchControls : MonoBehaviour
+    {
+        [SerializeField] private SafeAreaFitter _fitter;
+        [SerializeField] private TouchStick _stick;
+        [SerializeField] private TouchButton _shove;
+
+        // 스틱을 한 번 써 볼 때까지 그 자리를 알리는 옅은 고리 (허브 §6.3)
+        [SerializeField] private CanvasGroup _hint;
+        [SerializeField] private RectTransform _shoveArt;
+        [SerializeField] private RectTransform _shoveFace;
+        [SerializeField] private CanvasGroup _pressed;
+        [SerializeField] private Image _cooldown;
+        [SerializeField] private CanvasGroup _chargeGroup;
+        [SerializeField] private Image _charge;
+
+        [Header("Feel")]
+        [SerializeField] private float _hintPulse = 3.5f;
+        [SerializeField] private float _hintMinAlpha = 0.25f;
+        [SerializeField] private float _pressedScale = 0.94f;
+        [SerializeField] private float _readyPulse = 0.05f;
+        [SerializeField] private float _readyPulseSpeed = 22f;
+        [SerializeField] private Color _chargingColor = Color.white;
+        [SerializeField] private Color _readyColor = Color.yellow;
+
+        private EventBus _bus;
+        private DeviceSettings _settings;
+        private bool _isMirrored;
+        private bool _hasUsedStick;
+
+        private void Awake()
+        {
+            _bus = Services.Get<EventBus>();
+            _settings = Services.Get<DeviceSettings>();
+        }
+
+        private void OnEnable()
+        {
+            _bus.Subscribe<MatchFrame>(OnMatchFrame);
+            _bus.Subscribe<MatchBegan>(OnMatchBegan);
+            _bus.Subscribe<PauseChanged>(OnPauseChanged);
+            _shove.Pressed += OnShovePressed;
+        }
+
+        private void OnDisable()
+        {
+            _bus.Unsubscribe<MatchFrame>(OnMatchFrame);
+            _bus.Unsubscribe<MatchBegan>(OnMatchBegan);
+            _bus.Unsubscribe<PauseChanged>(OnPauseChanged);
+            _shove.Pressed -= OnShovePressed;
+        }
+
+        private void SetLocked(bool isLocked)
+        {
+            _stick.SetLocked(isLocked);
+            _shove.SetLocked(isLocked);
+        }
+
+        // 왼손 배치: 스틱과 밀치기만 좌우를 바꾼다. 위의 HUD 는 그대로다 (읽는 것이지 누르는 것이 아니다).
+        private void FollowHand()
+        {
+            if (_settings.IsLeftHanded == _isMirrored) return;
+            _isMirrored = _settings.IsLeftHanded;
+            _stick.ReleaseHeld();
+            _shove.ReleaseHeld();
+            Mirror((RectTransform)_stick.transform);
+            Mirror((RectTransform)_shove.transform);
+            _fitter.Rebase(OnRebasing);
+        }
+
+        private void OnRebasing()
+        {
+            Mirror((RectTransform)_hint.transform);
+            Mirror(_shoveArt);
+        }
+
+        private static void Mirror(RectTransform rect)
+        {
+            Vector2 min = rect.anchorMin;
+            Vector2 max = rect.anchorMax;
+            Vector2 position = rect.anchoredPosition;
+            rect.anchorMin = new Vector2(1f - max.x, min.y);
+            rect.anchorMax = new Vector2(1f - min.x, max.y);
+            rect.anchoredPosition = new Vector2(-position.x, position.y);
+        }
+
+        private void OnMatchFrame(MatchFrame frame)
+        {
+            float time = Time.unscaledTime;
+            _hasUsedStick |= _stick.IsHeld;
+            _hint.alpha = _hasUsedStick ? 0f : Mathf.Lerp(_hintMinAlpha, 1f, (Mathf.Sin(time * _hintPulse) + 1f) * 0.5f);
+
+            bool isPressed = _shove.IsPressed;
+            _pressed.alpha = isPressed ? 1f : 0f;
+            _cooldown.fillAmount = frame.Cooldown;
+
+            bool isCharging = frame.Charge > 0f;
+            bool isReady = frame.Charge >= frame.ChargeReadyAt;
+            _chargeGroup.alpha = isCharging ? 1f : 0f;
+            _charge.fillAmount = frame.Charge;
+            _charge.color = isReady ? _readyColor : _chargingColor;
+            float pulse = isCharging && isReady ? _readyPulse * Mathf.Sin(time * _readyPulseSpeed) : 0f;
+            _shoveFace.localScale = Vector3.one * ((isPressed ? _pressedScale : 1f) + pulse);
+        }
+
+        private void OnMatchBegan(MatchBegan message)
+        {
+            FollowHand();
+            SetLocked(false);
+        }
+
+        private void OnPauseChanged(PauseChanged change)
+        {
+            FollowHand();
+            SetLocked(change.IsPaused);
+        }
+
+        private void OnShovePressed()
+        {
+            _bus.Publish(new ShoveTouched());
+        }
+    }
+}

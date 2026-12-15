@@ -25,7 +25,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
         private InputSettings.BackgroundBehavior _previousBackgroundBehavior;
         private InputSettings.EditorInputBehaviorInPlayMode _previousEditorBehavior;
 
-        protected ProtoMatch Match { get; private set; }
+        protected MatchRunner Match { get; private set; }
         protected MatchDirector Director => Match.Director;
 
         [SetUp]
@@ -70,8 +70,8 @@ namespace CatGames.CatMakja.Tests.PlayMode
         {
             yield return SceneManager.LoadSceneAsync(SceneName, LoadSceneMode.Single);
             yield return null;
-            Match = Object.FindAnyObjectByType<ProtoMatch>();
-            Assert.IsNotNull(Match, "씬에 ProtoMatch 가 없다. CatGames > Makja > Rebuild Proto World 를 돌린다");
+            Match = Object.FindAnyObjectByType<MatchRunner>();
+            Assert.IsNotNull(Match, "씬에 MatchRunner 가 없다. CatGames > Makja > Rebuild Proto World 를 돌린다");
             yield return null;
             Assert.IsNotNull(Match.Director, "경기가 차려지지 않았다");
         }

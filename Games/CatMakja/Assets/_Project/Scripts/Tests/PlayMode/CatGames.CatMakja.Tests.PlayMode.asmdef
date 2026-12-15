@@ -12,6 +12,7 @@
     "CatGames.Cats",
     "CatGames.Core.Localization",
     "CatGames.UI",
+    "CatGames.Services",
     "Unity.TextMeshPro",
     "Unity.Localization",
     "Unity.ResourceManager"

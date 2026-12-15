@@ -15,6 +15,12 @@ namespace CatGames.CatMakja.View
         private const float NoiseRowAngle = 7.3f;
         private const float NoiseRowSide = 3.1f;
 
+        // 미는 흔들림이 되돌아오는 빠르기 (초당). 히트스톱이 풀리면 거의 돌아와 있다.
+        private const float PushReturn = 14f;
+
+        // 훑기의 처음 얼마 동안은 결승선에 머문다
+        private const float SweepHold = 0.2f;
+
         private Camera _camera;
         private FeelSettingsAsset _feel;
         private float _courseLength;
@@ -22,6 +28,10 @@ namespace CatGames.CatMakja.View
         private float _velocity;
         private float _trauma;
         private float _noiseTime;
+        private Vector2 _push;
+
+        /// <summary>흔들림 줄이기 (기기 설정): 자리의 흔들림을 줄이고 회전을 없앤다.</summary>
+        public bool IsShakeReduced { get; set; }
 
         private void Awake()
         {
@@ -43,11 +53,29 @@ namespace CatGames.CatMakja.View
             _trauma = Mathf.Clamp01(_trauma + amount);
         }
 
+        /// <summary>그쪽으로 툭 밀었다가 돌아온다 (u).</summary>
+        public void Push(Vector2 offset)
+        {
+            _push += offset;
+        }
+
+        /// <summary>결승선에서 출발선으로 훑는다. k 는 0..1 이고, 1 이면 Snap 의 자리다.</summary>
+        public void Sweep(float k, float ownerY, float otherY, bool ownerRuns)
+        {
+            float finish = _courseLength + _feel.CameraEndMargin - ViewHeight() * HalfOf;
+            float eased = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(SweepHold, 1f, k));
+            _centerY = Mathf.Lerp(finish, Target(ownerY, otherY, ownerRuns), eased);
+            _velocity = 0f;
+            Apply(0f);
+        }
+
         /// <summary>바로 그 자리로 옮긴다 (턴의 시작).</summary>
         public void Snap(float ownerY, float otherY, bool ownerRuns)
         {
             _centerY = Target(ownerY, otherY, ownerRuns);
             _velocity = 0f;
+            _trauma = 0f;
+            _push = Vector2.zero;
             Apply(0f);
         }
 
@@ -93,11 +121,13 @@ namespace CatGames.CatMakja.View
             _camera.orthographicSize = ViewHeight() * HalfOf;
             _trauma = Mathf.Max(0f, _trauma - _feel.ShakeDecayPerSecond * deltaTime);
             _noiseTime += deltaTime * _feel.ShakeFrequency;
-            float power = _trauma;
+            _push *= Mathf.Exp(-PushReturn * deltaTime);
+            float scale = IsShakeReduced ? _feel.ShakeReducedScale : 1f;
+            float power = _trauma * scale;
             float dx = (Mathf.PerlinNoise(_noiseTime, NoiseRowOffset) - HalfOf) * 2f * power * _feel.ShakeMaxOffset;
             float dy = (Mathf.PerlinNoise(_noiseTime, NoiseRowSide) - HalfOf) * 2f * power * _feel.ShakeMaxOffset;
-            float angle = (Mathf.PerlinNoise(_noiseTime, NoiseRowAngle) - HalfOf) * 2f * power * _feel.ShakeMaxDegrees;
-            transform.SetPositionAndRotation(new Vector3(dx, _centerY + dy, Depth), Quaternion.Euler(0f, 0f, angle));
+            float angle = (Mathf.PerlinNoise(_noiseTime, NoiseRowAngle) - HalfOf) * 2f * _trauma * (IsShakeReduced ? 0f : _feel.ShakeMaxDegrees);
+            transform.SetPositionAndRotation(new Vector3(dx + _push.x * scale, _centerY + dy + _push.y * scale, Depth), Quaternion.Euler(0f, 0f, angle));
         }
     }
 }

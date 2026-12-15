@@ -42,6 +42,174 @@ MonoBehaviour:
     m_Localized: Back to Title
     m_Metadata:
       m_Items: []
+  - m_Id: 24131046203392
+    m_Localized: RUN
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592000
+    m_Localized: BLOCK
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592001
+    m_Localized: 1st half
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592002
+    m_Localized: 2nd half
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592003
+    m_Localized: Us
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592004
+    m_Localized: Them
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592005
+    m_Localized: Break through!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592006
+    m_Localized: Carry the flag to the finish
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592007
+    m_Localized: Block them!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592008
+    m_Localized: Shove the flag cat back
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592009
+    m_Localized: Ready
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592010
+    m_Localized: GO!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592011
+    m_Localized: Today's Match
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592012
+    m_Localized: VS
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592013
+    m_Localized: We run first
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592014
+    m_Localized: Switch sides!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592015
+    m_Localized: Our turn to run
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592016
+    m_Localized: Our turn to block
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592017
+    m_Localized: Record to beat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592018
+    m_Localized: Record to defend
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592019
+    m_Localized: Tap to continue
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592020
+    m_Localized: Hero
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592021
+    m_Localized: Mochi
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592022
+    m_Localized: Nabi
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592023
+    m_Localized: Kkami
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592024
+    m_Localized: We won!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592025
+    m_Localized: So close!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592026
+    m_Localized: This alley is ours today
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592027
+    m_Localized: The alley will be here tomorrow
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592028
+    m_Localized: '{0} s apart'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592029
+    m_Localized: '{0}% apart'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592030
+    m_Localized: Just one paw apart
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592031
+    m_Localized: Only one team made it
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592032
+    m_Localized: 'Judges: the challenger was cuter'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592033
+    m_Localized: Paused
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592034
+    m_Localized: Resume
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592035
+    m_Localized: POW!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592036
+    m_Localized: BAM!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592037
+    m_Localized: whiff
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592038
+    m_Localized: BONK!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592039
+    m_Localized: GRIT!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592040
+    m_Localized: BOING!
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

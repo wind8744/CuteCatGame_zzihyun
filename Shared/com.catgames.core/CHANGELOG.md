@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.5.0] - 2026-12-15
+- 소리 재생기 `SoundPlayer`·`SoundCue`·`SoundHandle` (`CatGames.Core.Audio`): 효과음 자리 돌려 쓰기, 같은 소리의 수와 틈 제한, 변형 고르기와 높이 흔들기, 멈출 수 있는 고리 소리, 곡 겹쳐 바꾸기와 낮추기, 일시정지. 음량은 `DeviceSettings` 를 따른다
+- 의존성 `com.unity.modules.audio`
+
 ## [0.4.1] - 2026-12-15
 - `DeviceSettings`: 키가 빠진 v3 섹션은 0·꺼짐이 아니라 기본값으로 읽는다
 - 패키지 소스 규칙 시험 (`PackageSourceRulesTests`): PlayerPrefs 금지, 기기 언어를 읽는 곳 하나, `SelectedLocale` 대입 금지

@@ -16,6 +16,7 @@ namespace CatGames.CatMakja.Editor
             MakjaArtBuilder.Build();
             MakjaAudioBuilder.Build();
             ProtoWorldBuilder.Build();
+            MakjaAudioBuilder.BuildSets();
             MakjaViewBuilder.Build();
             MakjaSceneBuilder.Build();
 

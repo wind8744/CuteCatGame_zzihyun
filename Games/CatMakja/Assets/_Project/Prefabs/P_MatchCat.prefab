@@ -139,7 +139,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: CatGames.Cats::CatGames.Cats.CatAnimator
   _renderer: {fileID: 3543487013024734331}
   _poses: {fileID: 11400000, guid: 6dfe918338ec24a3f9810858af56c8b6, type: 2}
-  _motion: {fileID: 11400000, guid: ca340ee0f3fb94136b15b40879030f94, type: 2}
+  _motion: {fileID: 11400000, guid: 2fc935f7d7e67402abefdc169f72b3cd, type: 2}
 --- !u!1 &253009895928620163
 GameObject:
   m_ObjectHideFlags: 0
@@ -994,7 +994,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: CatGames.CatMakja::CatGames.CatMakja.View.CatView
   _animator: {fileID: 6277283490107139150}
-  _motion: {fileID: 11400000, guid: ca340ee0f3fb94136b15b40879030f94, type: 2}
+  _motion: {fileID: 11400000, guid: 2fc935f7d7e67402abefdc169f72b3cd, type: 2}
+  _move: {fileID: 11400000, guid: 9dcfb076003d047dab3eff05be5e77d8, type: 2}
   _lean: {fileID: 7130399793152750312}
   _shadow: {fileID: 8616459423088070777}
   _ring: {fileID: 4447598468221547526}

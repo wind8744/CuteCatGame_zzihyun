@@ -1,0 +1,318 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7b0d029ec4ac34f55ad95bdc68aaab69, type: 3}
+  m_Name: SO_AudioSet_Main
+  m_EditorClassIdentifier: CatGames.CatMakja::CatGames.CatMakja.Audio.AudioSetAsset
+  _cues:
+  - _clips:
+    - {fileID: 8300000, guid: 1d83d28943f5446d2a8ec4ac13c41db7, type: 3}
+    - {fileID: 8300000, guid: f28f4676ec96f40168dd1ad1b0b35068, type: 3}
+    - {fileID: 8300000, guid: 8060b1b66f0d8413493485454202f35b, type: 3}
+    - {fileID: 8300000, guid: 99e053c6d6441458ca41138272bb4a1b, type: 3}
+    _volume: 0.58
+    _pitchJitter: 0.04
+    _maxVoices: 3
+    _minInterval: 0.03
+    _priority: 2
+    _loop: 0
+  - _clips:
+    - {fileID: 8300000, guid: d0b40159ae76b4742a37bc72b04cedda, type: 3}
+    - {fileID: 8300000, guid: 4772333ff4c204e99a92aa40bffa14c1, type: 3}
+    - {fileID: 8300000, guid: 82f1c235837664cd2a646240df3055f8, type: 3}
+    - {fileID: 8300000, guid: d722b2c598bf249a1a4a0d603a25c9b0, type: 3}
+    _volume: 0.58
+    _pitchJitter: 0.04
+    _maxVoices: 2
+    _minInterval: 0.05
+    _priority: 2
+    _loop: 0
+  - _clips:
+    - {fileID: 8300000, guid: ee720750ad5d8432cb38c1a1fbedb78f, type: 3}
+    - {fileID: 8300000, guid: a63118b7cd5a84907852275da8ac1808, type: 3}
+    - {fileID: 8300000, guid: f497e020bf10f42d49091f67f5d511e8, type: 3}
+    - {fileID: 8300000, guid: a33a67654ab424595ab69c66eae44568, type: 3}
+    _volume: 0.58
+    _pitchJitter: 0.04
+    _maxVoices: 2
+    _minInterval: 0.04
+    _priority: 3
+    _loop: 0
+  - _clips:
+    - {fileID: 8300000, guid: 71e08162d5a104b4c97a233a38f7d0cf, type: 3}
+    - {fileID: 8300000, guid: 7ebbebf26b2d44118a4cc2cf24fbdf30, type: 3}
+    - {fileID: 8300000, guid: 5c48099ca19554c4f870592d19ccd432, type: 3}
+    - {fileID: 8300000, guid: 357ea5d47c5624da1963147958fbf4c3, type: 3}
+    _volume: 0.58
+    _pitchJitter: 0.04
+    _maxVoices: 2
+    _minInterval: 0.04
+    _priority: 3
+    _loop: 0
+  - _clips:
+    - {fileID: 8300000, guid: 7fca86d9f23ea499fbb01d1d78d83eae, type: 3}
+    - {fileID: 8300000, guid: fe8333292a6af478093e0e45f5011324, type: 3}
+    - {fileID: 8300000, guid: 8d7cff21ca33f4bafaae0c6fe8a68835, type: 3}
+    _volume: 0.58
+    _pitchJitter: 0.04
+    _maxVoices: 2
+    _minInterval: 0.04
+    _priority: 3
+    _loop: 0
+  - _clips:
+    - {fileID: 8300000, guid: f3c187e8bc8904095ad41f72bf295766, type: 3}
+    - {fileID: 8300000, guid: 9e4b41b339ab5408caf315b2c3cc351f, type: 3}
+    - {fileID: 8300000, guid: 2dd3a72b84abf48f39c837cca0d0351e, type: 3}
+    _volume: 0.58
+    _pitchJitter: 0.04
+    _maxVoices: 1
+    _minInterval: 0.06
+    _priority: 3
+    _loop: 0
+  - _clips:
+    - {fileID: 8300000, guid: 146f44fe334d14fd59c063ef151921a0, type: 3}
+    - {fileID: 8300000, guid: fb03e61639f2b432da855297b4c5a068, type: 3}
+    - {fileID: 8300000, guid: f89766a93bb054cbba1478451f06f2f5, type: 3}
+    _volume: 0.58
+    _pitchJitter: 0.04
+    _maxVoices: 2
+    _minInterval: 0.06
+    _priority: 2
+    _loop: 0
+  - _clips:
+    - {fileID: 8300000, guid: a149966f7cfa542b3ad8ba058f5a3d98, type: 3}
+    - {fileID: 8300000, guid: 53d553f0a97574363902f32432703b39, type: 3}
+    - {fileID: 8300000, guid: 00c23eae0501749beb00fc50aaae62d6, type: 3}
+    - {fileID: 8300000, guid: f4acd90bbea534c40ae7f686ca162acf, type: 3}
+    _volume: 0.58
+    _pitchJitter: 0.04
+    _maxVoices: 2
+    _minInterval: 0.06
+    _priority: 2
+    _loop: 0
+  - _clips:
+    - {fileID: 8300000, guid: ac43806f0d1264f1686475102a7bdf54, type: 3}
+    - {fileID: 8300000, guid: cb995e527884a40b887ee909c9ebeb04, type: 3}
+    _volume: 0.58
+    _pitchJitter: 0.04
+    _maxVoices: 1
+    _minInterval: 0.06
+    _priority: 3
+    _loop: 0
+  - _clips:
+    - {fileID: 8300000, guid: c1638f73931bf46d08f58391146e72cb, type: 3}
+    _volume: 0.58
+    _pitchJitter: 0
+    _maxVoices: 1
+    _minInterval: 0
+    _priority: 3
+    _loop: 0
+  - _clips:
+    - {fileID: 8300000, guid: bf167ecbe95de4fa58a4929c042bf230, type: 3}
+    _volume: 0.58
+    _pitchJitter: 0
+    _maxVoices: 1
+    _minInterval: 0
+    _priority: 3
+    _loop: 0
+  - _clips:
+    - {fileID: 8300000, guid: 2140c74ec9a6546b8977d544df903c03, type: 3}
+    _volume: 0.58
+    _pitchJitter: 0
+    _maxVoices: 1
+    _minInterval: 0
+    _priority: 3
+    _loop: 0
+  - _clips:
+    - {fileID: 8300000, guid: 554e82fcb24774cc09d3a3a33451a61e, type: 3}
+    _volume: 0.58
+    _pitchJitter: 0
+    _maxVoices: 1
+    _minInterval: 0
+    _priority: 3
+    _loop: 0
+  - _clips:
+    - {fileID: 8300000, guid: f10007aab1be94d7daef1e9f3338b1df, type: 3}
+    - {fileID: 8300000, guid: a703db73e3bc7492ab2c709a480da8fb, type: 3}
+    _volume: 0.58
+    _pitchJitter: 0.04
+    _maxVoices: 2
+    _minInterval: 0.05
+    _priority: 1
+    _loop: 0
+  - _clips:
+    - {fileID: 8300000, guid: 857b7a8c134d54defb608e29042a375b, type: 3}
+    _volume: 0.58
+    _pitchJitter: 0
+    _maxVoices: 3
+    _minInterval: 0
+    _priority: 1
+    _loop: 1
+  - _clips:
+    - {fileID: 8300000, guid: 17fec1e8eb4a840f38a19a7cf0cb77ab, type: 3}
+    _volume: 0.58
+    _pitchJitter: 0
+    _maxVoices: 1
+    _minInterval: 0
+    _priority: 2
+    _loop: 0
+  - _clips:
+    - {fileID: 8300000, guid: 6196e87c80bcf469fb5f41d7f81b8a78, type: 3}
+    - {fileID: 8300000, guid: 04d210c1c8e514b8daba9a0b8bc79b70, type: 3}
+    - {fileID: 8300000, guid: 04c342014ce2b4b3484257d386dedcc9, type: 3}
+    _volume: 0.58
+    _pitchJitter: 0
+    _maxVoices: 1
+    _minInterval: 0
+    _priority: 3
+    _loop: 0
+  - _clips:
+    - {fileID: 8300000, guid: e6e3db191c07d47ac9b4d677bf9f41de, type: 3}
+    _volume: 0.58
+    _pitchJitter: 0
+    _maxVoices: 1
+    _minInterval: 0
+    _priority: 3
+    _loop: 0
+  - _clips:
+    - {fileID: 8300000, guid: 3835c879efb434feebb6170353d348f4, type: 3}
+    _volume: 0.58
+    _pitchJitter: 0.04
+    _maxVoices: 2
+    _minInterval: 0.05
+    _priority: 2
+    _loop: 0
+  - _clips:
+    - {fileID: 8300000, guid: 72c8aed484d3141fa98df9bb6527592d, type: 3}
+    _volume: 0.58
+    _pitchJitter: 0.04
+    _maxVoices: 1
+    _minInterval: 0.05
+    _priority: 2
+    _loop: 0
+  - _clips:
+    - {fileID: 8300000, guid: aeda29df8c5c64c4f8d772f25a8cfee5, type: 3}
+    _volume: 0.58
+    _pitchJitter: 0
+    _maxVoices: 1
+    _minInterval: 0
+    _priority: 3
+    _loop: 0
+  - _clips:
+    - {fileID: 8300000, guid: f59207e508ea4493880e62d37cfe841e, type: 3}
+    _volume: 0.58
+    _pitchJitter: 0
+    _maxVoices: 1
+    _minInterval: 0
+    _priority: 3
+    _loop: 0
+  - _clips:
+    - {fileID: 8300000, guid: 38bda62552dc2411eb12aeb9381290ba, type: 3}
+    - {fileID: 8300000, guid: f4d5490948f9148929766e3f56a05ece, type: 3}
+    _volume: 0.58
+    _pitchJitter: 0
+    _maxVoices: 1
+    _minInterval: 0
+    _priority: 3
+    _loop: 0
+  - _clips:
+    - {fileID: 8300000, guid: 61d45d243b6654249899b696d39995e6, type: 3}
+    _volume: 0.58
+    _pitchJitter: 0
+    _maxVoices: 1
+    _minInterval: 0
+    _priority: 3
+    _loop: 0
+  - _clips:
+    - {fileID: 8300000, guid: 8b5bfb725226e49f29b6c07a7bfd48e8, type: 3}
+    _volume: 0.58
+    _pitchJitter: 0
+    _maxVoices: 1
+    _minInterval: 0
+    _priority: 3
+    _loop: 0
+  - _clips:
+    - {fileID: 8300000, guid: 109c606abc16946d1bd23bdfc67241ea, type: 3}
+    _volume: 0.58
+    _pitchJitter: 0
+    _maxVoices: 1
+    _minInterval: 0
+    _priority: 3
+    _loop: 0
+  - _clips:
+    - {fileID: 8300000, guid: c9aaccecf4bd54da19575e0db3c116f1, type: 3}
+    _volume: 0.58
+    _pitchJitter: 0
+    _maxVoices: 1
+    _minInterval: 0
+    _priority: 3
+    _loop: 0
+  - _clips:
+    - {fileID: 8300000, guid: b3dbc8a65a90344e4947501af9d62bdd, type: 3}
+    _volume: 0.58
+    _pitchJitter: 0
+    _maxVoices: 1
+    _minInterval: 0
+    _priority: 1
+    _loop: 0
+  - _clips:
+    - {fileID: 8300000, guid: 0a779f8c1149240fc8a6e473eb02e296, type: 3}
+    _volume: 0.58
+    _pitchJitter: 0.02
+    _maxVoices: 2
+    _minInterval: 0.03
+    _priority: 3
+    _loop: 0
+  - _clips:
+    - {fileID: 8300000, guid: 9e224d8d6fd3d4c94b0c81ef6b25f490, type: 3}
+    _volume: 0.58
+    _pitchJitter: 0.02
+    _maxVoices: 2
+    _minInterval: 0.03
+    _priority: 3
+    _loop: 0
+  - _clips:
+    - {fileID: 8300000, guid: f328d3e9831224a6eac7ce9d1c0a8c12, type: 3}
+    _volume: 0.58
+    _pitchJitter: 0
+    _maxVoices: 1
+    _minInterval: 0.03
+    _priority: 3
+    _loop: 0
+  - _clips:
+    - {fileID: 8300000, guid: dbbcc29f5d2a4471d8cf06dbbdb9bd19, type: 3}
+    - {fileID: 8300000, guid: b20527a4e5893425dbcbcb205bda49f3, type: 3}
+    - {fileID: 8300000, guid: 34af8a0bcc68b4e0d9ae6ec7f29fc767, type: 3}
+    _volume: 0.58
+    _pitchJitter: 0.04
+    _maxVoices: 1
+    _minInterval: 0.03
+    _priority: 3
+    _loop: 0
+  _titleMusic: {fileID: 8300000, guid: 0df3e95369fef434eafb8fcf8394c122, type: 3}
+  _matchMusic: {fileID: 8300000, guid: 356c5da413623410e884bafbd782e041, type: 3}
+  _rushMusic: {fileID: 8300000, guid: 0869a8f0723e34a139e4e2c59df0b1ea, type: 3}
+  _winMusic: {fileID: 8300000, guid: 4a0a8903321454947aed7eae6be8361e, type: 3}
+  _loseMusic: {fileID: 8300000, guid: 51b24fae442224829b47d18c087acac2, type: 3}
+  _musicVolume: 0.37
+  _musicFadeSeconds: 0.4
+  _rushFadeSeconds: 0.15
+  _pausedMusicScale: 0.35
+  _othersVolume: 0.7
+  _panPerUnit: 0.1
+  _heavyHitPower: 1.2
+  _slamSpeed: 7
+  _rollFullSpeed: 9
+  _rollMinPitch: 0.8
+  _rollMaxPitch: 1.2
+  _rollStopSeconds: 0.08
+  _chargeCutSeconds: 0.02
+  _tickSeconds: 5

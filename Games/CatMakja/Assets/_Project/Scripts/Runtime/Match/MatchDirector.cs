@@ -1,4 +1,5 @@
 using System;
+using CatGames.CatMakja.Core;
 using CatGames.CatMakja.Data;
 using CatGames.CatMakja.Sim;
 using CatGames.CatMakja.Sim.Ai;
@@ -8,6 +9,7 @@ namespace CatGames.CatMakja.Match
 {
     /// <summary>
     /// 경기 하나의 진행 (허브 §4.2, §14.1): 전반 → 교대 → 후반 → 결과, 시뮬레이션 시계, 히트스톱.
+    /// isStaged 이면 사이에 대진 카드, 카메라 훑기, 끝난 순간을 넣는다 (Game 씬). 넣어도 시뮬레이션은 같다.
     /// 세계는 고정 1/60 s 로만 나아가고, 히트스톱은 그 시계를 멈출 뿐이라 기록을 바꾸지 않는다.
     /// 매 프레임 Tick 을 부른다. 틱 안에서는 할당하지 않는다.
     /// </summary>
@@ -27,6 +29,7 @@ namespace CatGames.CatMakja.Match
         private readonly TeamBoard _board;
         private readonly FeelSettingsAsset _feel;
         private readonly MatchLineup _lineup;
+        private readonly bool _isStaged;
         private readonly RunnerBrain _enemyRunner;
         private readonly BlockerBrain _enemyBlockerA;
         private readonly BlockerBrain _enemyBlockerB;
@@ -52,11 +55,12 @@ namespace CatGames.CatMakja.Match
         private TurnRecord _second;
         private bool _playerWon;
 
-        public MatchDirector(SimConfig config, MatchLineup lineup, FeelSettingsAsset feel)
+        public MatchDirector(SimConfig config, MatchLineup lineup, FeelSettingsAsset feel, bool isStaged = false)
         {
             if (config == null) throw new ArgumentNullException(nameof(config));
             _lineup = lineup ?? throw new ArgumentNullException(nameof(lineup));
             _feel = feel != null ? feel : throw new ArgumentNullException(nameof(feel));
+            _isStaged = isStaged;
             _world = new World(config.Tuning, config.Course);
             _board = new TeamBoard(config.Ai);
             _enemyRunner = new RunnerBrain(config.Ai, new AiProfile(lineup.EnemyRunner, lineup.Level));
@@ -72,11 +76,32 @@ namespace CatGames.CatMakja.Match
         /// <summary>새 턴이 차려졌다 (전반과 후반의 시작).</summary>
         public event Action TurnStarted;
 
+        /// <summary>구간이 바뀌었다. 부를 때 Stage 는 이미 새 구간이다.</summary>
+        public event Action StageChanged;
+
         /// <summary>승패가 났다. 부를 때 Stage 는 이미 Result 이고 PlayerWon 이 정해져 있다.</summary>
         public event Action MatchEnded;
 
         public World World => _world;
         public MatchStage Stage => _stage;
+
+        /// <summary>지금 구간을 눌러 넘길 수 있는가 (카드는 조금 본 뒤에, 카메라 훑기는 언제나).</summary>
+        public bool CanSkip
+        {
+            get
+            {
+                switch (_stage)
+                {
+                    case MatchStage.Lineup:
+                    case MatchStage.Swap:
+                        return _stageTime >= _feel.CardSkipAfter;
+                    case MatchStage.Sweep:
+                        return true;
+                    default:
+                        return false;
+                }
+            }
+        }
 
         /// <summary>0 = 전반, 1 = 후반.</summary>
         public int Half => _half;
@@ -105,7 +130,7 @@ namespace CatGames.CatMakja.Match
         public TurnRecord FirstRecord => _first;
         public TurnRecord SecondRecord => _second;
 
-        /// <summary>결과 구간에서만 뜻이 있다.</summary>
+        /// <summary>후반이 끝난 뒤(MatchEnd, Result)에만 뜻이 있다.</summary>
         public bool PlayerWon => _playerWon;
 
         /// <summary>후반에, 전반 기록이 같은 시각에 있던 자리 (0..1). 진행 막대의 유령 표식이다 (허브 §4.3).</summary>
@@ -130,7 +155,7 @@ namespace CatGames.CatMakja.Match
             {
                 if (_stage != MatchStage.Prep && _stage != MatchStage.Run) return 1f;
                 float k = _accumulator / SimTuning.Dt;
-                return k > 1f ? 1f : k;
+                return k < 0f ? 0f : (k > 1f ? 1f : k);
             }
         }
 
@@ -146,8 +171,8 @@ namespace CatGames.CatMakja.Match
             return _fromY[cat] + (_world.GetCat(cat).Y - _fromY[cat]) * Blend;
         }
 
-        /// <summary>새 경기를 전반의 준비부터 시작한다.</summary>
-        public void Begin(uint seed, bool playerRunsFirst)
+        /// <summary>새 경기를 시작한다. showLineup 은 대진 카드부터 볼지다 (같은 상대와 다시 할 때는 건너뛴다).</summary>
+        public void Begin(uint seed, bool playerRunsFirst, bool showLineup = true)
         {
             _seed = seed;
             _playerRunsFirst = playerRunsFirst;
@@ -156,13 +181,19 @@ namespace CatGames.CatMakja.Match
             _first = default;
             _second = default;
             _playerWon = false;
-            BeginTurn();
+            BeginTurn(_isStaged ? (showLineup ? MatchStage.Lineup : MatchStage.Sweep) : MatchStage.Prep);
         }
 
-        /// <summary>이번 프레임에 밀치기 단추가 눌렸다. 프레임이 틱보다 짧아도 놓치지 않게 다음 틱까지 들고 있는다.</summary>
+        /// <summary>이번 프레임에 밀치기 단추가 눌렸다. 이 프레임의 Tick 이 밀린 시간이 모자라도 한 틱을 돌아 바로 시동을 건다 (히트스톱 중이면 풀리는 대로).</summary>
         public void QueuePress()
         {
-            _pressQueued = true;
+            if (_stage == MatchStage.Prep || _stage == MatchStage.Run) _pressQueued = true;
+        }
+
+        /// <summary>카드나 카메라 훑기를 넘긴다. 넘길 수 없는 때면 아무 일도 없다.</summary>
+        public void Skip()
+        {
+            if (CanSkip) LeaveStage();
         }
 
         /// <summary>한 프레임. deltaTime 은 실시간, player 는 내 고양이의 입력이다.</summary>
@@ -176,16 +207,52 @@ namespace CatGames.CatMakja.Match
                 case MatchStage.Run:
                     TickWorld(deltaTime, player);
                     break;
+                case MatchStage.Result:
+                    break;
+                default:
+                    if (_stageTime >= StageSeconds()) LeaveStage();
+                    break;
+            }
+        }
+
+        // 시뮬레이션이 서 있는 구간의 길이
+        private float StageSeconds()
+        {
+            switch (_stage)
+            {
+                case MatchStage.Lineup:
+                    return _feel.LineupSeconds;
+                case MatchStage.Sweep:
+                    return _feel.SweepSeconds;
                 case MatchStage.HalfEnd:
-                    if (_stageTime >= _feel.HalfEndSeconds) Enter(MatchStage.Swap);
+                    return _feel.HalfEndSeconds;
+                case MatchStage.Swap:
+                    return _feel.SwapSeconds;
+                default:
+                    return _feel.MatchEndSeconds;
+            }
+        }
+
+        private void LeaveStage()
+        {
+            switch (_stage)
+            {
+                case MatchStage.Lineup:
+                    Enter(MatchStage.Sweep);
+                    break;
+                case MatchStage.Sweep:
+                    Enter(MatchStage.Prep);
+                    break;
+                case MatchStage.HalfEnd:
+                    Enter(MatchStage.Swap);
                     break;
                 case MatchStage.Swap:
-                    if (_stageTime >= _feel.SwapSeconds)
-                    {
-                        _half = 1;
-                        BeginTurn();
-                    }
-
+                    _half = 1;
+                    BeginTurn(_isStaged ? MatchStage.Sweep : MatchStage.Prep);
+                    break;
+                case MatchStage.MatchEnd:
+                    Enter(MatchStage.Result);
+                    MatchEnded?.Invoke();
                     break;
             }
         }
@@ -200,7 +267,10 @@ namespace CatGames.CatMakja.Match
 
             _accumulator += deltaTime;
             int steps = 0;
-            while (_accumulator >= SimTuning.Dt && steps < MaxStepsPerFrame)
+
+            // 누른 프레임에는 다음 틱을 당겨 돈다. 당겨 쓴 시간은 빚(음수)으로 남아 다음 프레임들이 갚으므로 시계는 빨라지지 않는다.
+            bool isEarly = _pressQueued && _accumulator < SimTuning.Dt;
+            while ((_accumulator >= SimTuning.Dt || (isEarly && steps == 0)) && steps < MaxStepsPerFrame)
             {
                 _accumulator -= SimTuning.Dt;
                 steps++;
@@ -217,7 +287,7 @@ namespace CatGames.CatMakja.Match
 
             // 프레임이 길게 끊겨도 밀린 시간을 한꺼번에 따라잡지 않는다
             if (_accumulator > SimTuning.Dt * MaxStepsPerFrame) _accumulator = 0f;
-            _stage = _world.Phase == TurnPhase.Prep ? MatchStage.Prep : MatchStage.Run;
+            if (_stage == MatchStage.Prep && _world.Phase != TurnPhase.Prep) Enter(MatchStage.Run);
         }
 
         private void Step(SimInput player)
@@ -315,7 +385,7 @@ namespace CatGames.CatMakja.Match
             _sinceHitStop = 0f;
         }
 
-        private void BeginTurn()
+        private void BeginTurn(MatchStage stage)
         {
             bool playerRuns = PlayerRuns;
             CatSpec runner;
@@ -354,8 +424,8 @@ namespace CatGames.CatMakja.Match
             _hitStop = 0f;
             _sinceHitStop = _feel.HitStopRepeatWindow;
             _pressQueued = false;
-            Enter(MatchStage.Prep);
             TurnStarted?.Invoke();
+            Enter(stage);
         }
 
         private void EndTurn()
@@ -370,6 +440,12 @@ namespace CatGames.CatMakja.Match
             _second = _world.Record;
             bool firstWins = MatchRules.FirstTeamWins(_first, _second, _playerRunsFirst);
             _playerWon = firstWins == _playerRunsFirst;
+            if (_isStaged)
+            {
+                Enter(MatchStage.MatchEnd);
+                return;
+            }
+
             Enter(MatchStage.Result);
             MatchEnded?.Invoke();
         }
@@ -378,6 +454,7 @@ namespace CatGames.CatMakja.Match
         {
             _stage = stage;
             _stageTime = 0f;
+            StageChanged?.Invoke();
         }
     }
 }

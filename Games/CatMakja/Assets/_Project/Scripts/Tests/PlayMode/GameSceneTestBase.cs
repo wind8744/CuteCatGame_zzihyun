@@ -12,6 +12,7 @@ using CatGames.CatMakja.Core;
 using CatGames.CatMakja.Match;
 using CatGames.CatMakja.Proto;
 using CatGames.Core;
+using CatGames.Core.Audio;
 using CatGames.Core.Save;
 using CatGames.Core.Scenes;
 using CatGames.Core.Settings;
@@ -32,10 +33,18 @@ namespace CatGames.CatMakja.Tests.PlayMode
         protected const string ResultCanvas = "UI_Result";
         protected const string StartButton = TitleCanvas + "/StartButton";
         protected const string LanguageButtonPrefix = TitleCanvas + "/LanguageButton_";
-        protected const string RematchButton = ResultCanvas + "/Content/RematchButton";
-        protected const string ToTitleButton = ResultCanvas + "/Content/TitleButton";
-        protected const string ShoveButton = "UI_ProtoHud/ShoveButton";
-        protected const string StickKnob = "UI_ProtoHud/StickBase/Stick";
+        protected const string ResultButtons = ResultCanvas + "/Content/Card/Buttons";
+        protected const string RematchButton = ResultButtons + "/RematchButton";
+        protected const string ToTitleButton = ResultButtons + "/TitleButton";
+        protected const string HudCanvas = "UI_Hud";
+        protected const string CardsCanvas = "UI_Cards";
+        protected const string PauseCanvas = "UI_Pause";
+        protected const string PauseButton = HudCanvas + "/PauseButton";
+        protected const string ResumeButton = PauseCanvas + "/Content/Card/ResumeButton";
+        protected const string RestartButton = PauseCanvas + "/Content/Card/RestartButton";
+        protected const string PauseToTitleButton = PauseCanvas + "/Content/Card/TitleButton";
+        protected const string ShoveButton = HudCanvas + "/ShoveZone";
+        protected const string StickZone = HudCanvas + "/StickZone";
         protected const float FastTimeScale = 12f;
 
         private const string TouchscreenName = "MakjaTestTouchscreen";
@@ -46,7 +55,8 @@ namespace CatGames.CatMakja.Tests.PlayMode
         private InputSettings.BackgroundBehavior _previousBackgroundBehavior;
         private InputSettings.EditorInputBehaviorInPlayMode _previousEditorBehavior;
 
-        protected static MatchDirector Director => Object.FindAnyObjectByType<ProtoMatch>().Director;
+        protected static MatchRunner Match => Object.FindAnyObjectByType<MatchRunner>();
+        protected static MatchDirector Director => Object.FindAnyObjectByType<MatchRunner>().Director;
         protected static string LocaleCode => LocalizationSettings.SelectedLocale.Identifier.Code;
 
         [SetUp]
@@ -78,6 +88,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
             _touchscreen = null;
             InputSystem.settings.backgroundBehavior = _previousBackgroundBehavior;
             InputSystem.settings.editorInputBehaviorInPlayMode = _previousEditorBehavior;
+            ReleaseSoundPlayer();
             Services.Clear();
             LocalizationSettings.Instance.ResetState();
             if (Directory.Exists(_dataRoot)) Directory.Delete(_dataRoot, true);
@@ -90,6 +101,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
         /// <summary>앱을 새로 켠 상태로 만든다: 서비스를 비우고 같은 임시 폴더를 다시 읽고, 시작 언어를 다시 고르게 한다. 그다음 씬을 연다.</summary>
         protected void ColdStart(SystemLanguage deviceLanguage)
         {
+            ReleaseSoundPlayer();
             Services.Clear();
             Services.Register<ISystemLanguageSource>(new FixedLanguageSource(deviceLanguage));
             GameServices.EnsureRegistered(_dataRoot);
@@ -134,7 +146,20 @@ namespace CatGames.CatMakja.Tests.PlayMode
             Time.timeScale = FastTimeScale;
             yield return WaitUntil(() => Director.Stage == MatchStage.Result, "경기의 결과");
             Time.timeScale = 1f;
+
+            // 단추는 조금 뒤에 살아난다
+            yield return WaitUntil(() => Find(ResultButtons).GetComponent<CanvasGroup>().interactable, "결과 단추");
             yield return null;
+        }
+
+        /// <summary>카드와 훑기를 넘겨 그 구간까지 간다.</summary>
+        protected static IEnumerator SkipTo(MatchStage stage)
+        {
+            yield return WaitUntil(() =>
+            {
+                if (Director.Stage != stage) Match.Skip();
+                return Director.Stage == stage;
+            }, stage + " 구간");
         }
 
         /// <summary>그 UI 의 가운데를 손가락 하나로 짧게 누른다.</summary>
@@ -176,6 +201,12 @@ namespace CatGames.CatMakja.Tests.PlayMode
                 Assert.Less(Time.realtimeSinceStartup, deadline, "기다리다 시간이 넘었다: " + what);
                 yield return null;
             }
+        }
+
+        // 재생기는 씬을 넘어 살아 있으므로 서비스와 함께 손으로 치운다
+        private static void ReleaseSoundPlayer()
+        {
+            if (Services.TryGet(out SoundPlayer player)) player.Release();
         }
 
         private static IEnumerator DestroySceneObjects()

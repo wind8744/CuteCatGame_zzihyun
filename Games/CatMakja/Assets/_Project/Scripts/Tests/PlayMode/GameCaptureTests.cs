@@ -5,6 +5,7 @@ using System.IO;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
+using CatGames.CatMakja.Core;
 using CatGames.CatMakja.Match;
 using CatGames.CatMakja.Proto;
 using CatGames.CatMakja.Sim;
@@ -28,10 +29,18 @@ namespace CatGames.CatMakja.Tests.PlayMode
         private const int MaxFrames = 20000;
         private const int PhoneWidth = 1170;
         private const int PhoneHeight = 2532;
+        private const int FrontOrder = 20000;
+
+        // 움직임을 보는 연속 그림: 초당 15장, 1초
+        private const int SequenceStride = 4;
+        private const int SequenceFrames = 15;
+        private const int BeforeHit = 16;
+        private const int TurnFrames = 20;
+        private const uint SequenceSeed = 7u;
 
         private readonly List<string> _left = new List<string>();
         private string _dir;
-        private ProtoMatch _match;
+        private MatchRunner _match;
         private Camera _camera;
         private RenderTexture _texture;
         private bool _hit;
@@ -44,7 +53,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
             Directory.CreateDirectory(_dir);
             yield return BootToTitle();
             yield return TouchStart();
-            _match = Object.FindAnyObjectByType<ProtoMatch>();
+            _match = Object.FindAnyObjectByType<MatchRunner>();
             _match.enabled = false;
             _camera = Camera.main;
             UseCameraCanvases();
@@ -52,6 +61,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
             var sizes = new[] { new Vector2Int(750, 1334), new Vector2Int(PhoneWidth, PhoneHeight), new Vector2Int(1290, 2796), new Vector2Int(2048, 2732), new Vector2Int(1920, 1080) };
             SetScreen(PhoneWidth, PhoneHeight);
             _match.Restart();
+            while (Director.Stage != MatchStage.Run) _match.Advance(Frame, default);
             while (Director.World.Runner.Y < 8f && Director.Stage != MatchStage.Swap) _match.Advance(Frame, ScriptedPlayer.Think(Director));
             foreach (Vector2Int size in sizes)
             {
@@ -83,6 +93,83 @@ namespace CatGames.CatMakja.Tests.PlayMode
             _camera.targetTexture = null;
             _texture.Release();
             Object.Destroy(_texture);
+        }
+
+        /// <summary>달리기와 부딪침을 초당 15장씩 1초 동안 남긴다. 부딪침은 먼저 한 번 돌려 시각을 안 뒤, 같은 씨앗의 경기에서 그 조금 앞부터 찍는다.</summary>
+        [UnityTest]
+        public IEnumerator Capture_Game_Sequences()
+        {
+            _dir = Environment.GetEnvironmentVariable(DirVariable);
+            if (string.IsNullOrEmpty(_dir)) Assert.Ignore(DirVariable + " 이 없다");
+            Directory.CreateDirectory(_dir);
+            yield return BootToTitle();
+            yield return TouchStart();
+            _match = Object.FindAnyObjectByType<MatchRunner>();
+            _match.enabled = false;
+            _camera = Camera.main;
+            UseCameraCanvases();
+            SetScreen(PhoneWidth, PhoneHeight);
+
+            // 같은 입력이면 같은 경기다. 씨앗은 다시 하기마다 바뀌므로 director 에 직접 준다.
+            var starts = new Dictionary<string, int> { { "run", -1 }, { "turn", -1 }, { "shove", -1 }, { "charge", -1 }, { "grit", -1 } };
+            int frame = 0;
+            void Find(SimEvent e)
+            {
+                if (!Director.PlayerRuns || Director.Stage != MatchStage.Run) return;
+                bool charged = (e.Flags & SimEvent.FlagCharged) != 0;
+                if (e.Type == SimEventType.Hit && !charged && starts["shove"] == -1) starts["shove"] = frame - BeforeHit;
+                if (e.Type == SimEventType.Hit && charged && starts["charge"] == -1) starts["charge"] = frame - BeforeHit * 2;
+                if (e.Type == SimEventType.ArmorOn && starts["grit"] == -1) starts["grit"] = frame - BeforeHit;
+            }
+
+            Director.SimEventRaised += Find;
+            foreach (bool isBox in new[] { false, true })
+            {
+                Director.Begin(SequenceSeed, true, false);
+                int began = -1;
+                for (frame = 0; frame < MaxFrames && Director.Half == 0; frame++)
+                {
+                    _match.Advance(Frame, Think(isBox));
+                    if (began < 0 && Director.Stage == MatchStage.Run) began = frame;
+                }
+
+                if (starts["run"] == -1)
+                {
+                    starts["run"] = began + 12;
+                    starts["turn"] = began + 70;
+                }
+
+                Director.SimEventRaised -= Find;
+                foreach (string name in new List<string>(starts.Keys))
+                {
+                    if (starts[name] < 0) continue;
+                    Director.Begin(SequenceSeed, true, false);
+                    for (int i = 0; i < starts[name] + SequenceFrames * SequenceStride; i++)
+                    {
+                        // 방향 바꾸기는 좌우로 번갈아 민다
+                        bool isTurning = name == "turn" && i >= starts[name];
+                        var zigzag = new SimInput { MoveX = (i - starts[name]) / TurnFrames % 2 == 0 ? 1f : -1f, MoveY = 0.3f };
+                        _match.Advance(Frame, isTurning ? zigzag : Think(isBox));
+                        int shot = i - starts[name];
+                        if (shot >= 0 && shot % SequenceStride == 0) Save("seq_" + name + (isBox ? "B" : "A") + "_" + (shot / SequenceStride).ToString("00"));
+                    }
+
+                    starts[name] = int.MinValue;
+                    yield return null;
+                }
+
+                Director.SimEventRaised += Find;
+            }
+
+            Director.SimEventRaised -= Find;
+            _camera.targetTexture = null;
+            _texture.Release();
+            Object.Destroy(_texture);
+        }
+
+        private SimInput Think(bool isBox)
+        {
+            return isBox ? ScriptedPlayer.BreakBox(Director) : ScriptedPlayer.Think(Director);
         }
 
         private void OnEvent(SimEvent e)
@@ -159,6 +246,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
                 canvas.renderMode = RenderMode.ScreenSpaceCamera;
                 canvas.worldCamera = _camera;
                 canvas.planeDistance = CanvasDistance;
+                canvas.sortingOrder += FrontOrder;
             }
         }
 

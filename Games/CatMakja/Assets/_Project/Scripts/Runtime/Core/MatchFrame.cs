@@ -1,0 +1,56 @@
+namespace CatGames.CatMakja.Core
+{
+    /// <summary>
+    /// 한 프레임의 경기 모습. GameSession 이 프레임마다 EventBus 로 내고 HUD 와 카드가 그린다 (화면은 경기를 직접 참조하지 않는다).
+    /// 값만 담은 구조체라 할당이 없다.
+    /// </summary>
+    public struct MatchFrame
+    {
+        public MatchStage Stage { get; set; }
+
+        /// <summary>지금 구간에 들어선 뒤의 시간 (초).</summary>
+        public float StageTime { get; set; }
+
+        /// <summary>눌러 넘길 수 있는 구간인가.</summary>
+        public bool CanSkip { get; set; }
+
+        /// <summary>0 = 전반, 1 = 후반.</summary>
+        public int Half { get; set; }
+        public bool PlayerRuns { get; set; }
+
+        /// <summary>출발까지 남은 시간 (Prep 동안).</summary>
+        public float PrepSecondsLeft { get; set; }
+
+        /// <summary>시계에 적을 시간. 완주 기록에 도전하는 후반에는 그 기록에서 줄어든다.</summary>
+        public float ClockSeconds { get; set; }
+
+        /// <summary>이 턴이 끝날 때까지 남은 시간.</summary>
+        public float SecondsLeft { get; set; }
+
+        /// <summary>막판인가.</summary>
+        public bool IsRush { get; set; }
+
+        /// <summary>깃발 고양이가 간 거리 (0..1)와 지금 자리 (되밀리면 줄어든다).</summary>
+        public float Progress { get; set; }
+        public float RunnerPlace { get; set; }
+        public float BlockerPlaceA { get; set; }
+        public float BlockerPlaceB { get; set; }
+
+        /// <summary>후반에, 전반 기록이 같은 시각에 있던 자리. 전반에는 없다.</summary>
+        public bool HasGhost { get; set; }
+        public float GhostPlace { get; set; }
+        public TeamScore Ours { get; set; }
+        public TeamScore Theirs { get; set; }
+
+        /// <summary>내 고양이가 모은 힘 (0..1, 모으는 중이 아니면 0)과 모아 치기가 되는 문턱.</summary>
+        public float Charge { get; set; }
+        public float ChargeReadyAt { get; set; }
+
+        /// <summary>밀치기의 쿨다운이 남은 몫 (0..1).</summary>
+        public float Cooldown { get; set; }
+
+        /// <summary>계속을 누른 뒤 남은 시간 (0 이면 세는 중이 아니다)과 전체 길이.</summary>
+        public float ResumeSecondsLeft { get; set; }
+        public float ResumeSeconds { get; set; }
+    }
+}

@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.3.0] - 2026-12-15
+- `TouchStick`: 떠 있는 스틱. 구역 어디든 댄 자리가 중심이 되고 가상 게임패드의 스틱에 쓴다 (첫 게임의 조이스틱에서 게임을 아는 부분을 뺀 것)
+- `TouchButton`: 누르고 있을 수 있는 화면 단추. 가상 게임패드의 단추에 쓰고, 닿은 프레임에 `Pressed` 를 알린다
+- 의존성 `com.unity.inputsystem`
+
 ## [0.2.1] - 2026-12-15
 - `SafeAreaFitter.SetTargets`: 겹치는 목록으로 다시 불러도 여백이 쌓이지 않는다. 받은 배열을 복사한다
 - 런타임 어셈블리에 static 정리 분석기 설정 (`CatGames.UI.globalconfig`)

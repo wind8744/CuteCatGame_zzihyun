@@ -8,6 +8,7 @@ using CatGames.Core.Events;
 using CatGames.Core.Save;
 using CatGames.Core.Scenes;
 using CatGames.Core.Settings;
+using CatGames.Haptics;
 
 namespace CatGames.CatMakja.Core
 {
@@ -29,7 +30,7 @@ namespace CatGames.CatMakja.Core
         }
 
         /// <summary>
-        /// 아직 등록되지 않은 서비스만 등록한다: ISceneFlow, EventBus, SaveSystem, ISystemLanguageSource, DeviceSettings.
+        /// 아직 등록되지 않은 서비스만 등록한다: ISceneFlow, EventBus, SaveSystem, ISystemLanguageSource, DeviceSettings, IHaptics.
         /// 저장은 dataRoot 아래의 두 폴더를 쓴다. SaveSystem 이 이미 있으면 dataRoot 는 비어도 되고, 그때 DeviceSettings 가 없으면 파일 없는 설정이다.
         /// </summary>
         public static void EnsureRegistered(string dataRoot)
@@ -65,6 +66,11 @@ namespace CatGames.CatMakja.Core
                 Services.Register(string.IsNullOrEmpty(dataRoot)
                     ? DeviceSettings.CreateVolatile()
                     : new DeviceSettings(new SaveSystem(Path.Combine(dataRoot, SettingsFolderName))));
+            }
+
+            if (!Services.IsRegistered<IHaptics>())
+            {
+                Services.Register(HapticsFactory.Create());
             }
         }
 

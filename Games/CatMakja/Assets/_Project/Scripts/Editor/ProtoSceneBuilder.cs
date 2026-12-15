@@ -2,6 +2,7 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using CatGames.CatMakja.Data;
+using CatGames.CatMakja.Match;
 using CatGames.CatMakja.Proto;
 using CatGames.CatMakja.Sim.Headless;
 using CatGames.CatMakja.View;
@@ -29,15 +30,18 @@ namespace CatGames.CatMakja.Editor
         public static void Build()
         {
             Scene scene = SceneKit.OpenEmptied(MakjaPaths.ProtoScene, Color.black, out Camera camera);
-            AddMatch<ProtoWorldView>(camera, out _);
+            MatchRunner match = AddMatch<ProtoWorldView>(camera, out _);
+            var serialized = new SerializedObject(match);
+            SceneKit.SetObject(serialized, "_protoHud", SceneKit.CreateCanvas(HudName, 0, false).gameObject.AddComponent<ProtoHud>());
+            serialized.ApplyModifiedPropertiesWithoutUndo();
             SceneKit.Save(scene);
 
             // PlayMode 테스트가 이름으로 불러오므로 빌드 목록에 남긴다
             ProjectSetup.RegisterBuildScenes();
         }
 
-        /// <summary>열린 씬에 판 하나(경기, 세계의 그림, HUD, EventSystem)를 놓고 카메라에 잇는다. 그림의 참조는 부른 쪽이 채운다.</summary>
-        internal static ProtoMatch AddMatch<TView>(Camera camera, out TView view) where TView : MatchView
+        /// <summary>열린 씬에 판 하나(경기, 세계의 그림, EventSystem)를 놓고 카메라에 잇는다. 그림의 참조와 HUD 는 부른 쪽이 채운다.</summary>
+        internal static MatchRunner AddMatch<TView>(Camera camera, out TView view) where TView : MatchView
         {
             MatchCamera matchCamera = camera.GetComponent<MatchCamera>();
             if (matchCamera == null) matchCamera = camera.gameObject.AddComponent<MatchCamera>();
@@ -46,10 +50,9 @@ namespace CatGames.CatMakja.Editor
             var viewObject = new GameObject(ViewName);
             viewObject.transform.SetParent(matchObject.transform, false);
             view = viewObject.AddComponent<TView>();
-            ProtoHud hud = SceneKit.CreateCanvas(HudName, 0, false).gameObject.AddComponent<ProtoHud>();
             SceneKit.CreateEventSystem();
 
-            ProtoMatch match = matchObject.AddComponent<ProtoMatch>();
+            MatchRunner match = matchObject.AddComponent<MatchRunner>();
             var serialized = new SerializedObject(match);
             SceneKit.SetObject(serialized, "_tuning", MakjaDataBuilder.LoadRequired<SimTuningAsset>(MakjaPaths.SimTuning));
             SceneKit.SetObject(serialized, "_ai", MakjaDataBuilder.LoadRequired<AiTuningAsset>(MakjaPaths.AiTuning));
@@ -61,7 +64,6 @@ namespace CatGames.CatMakja.Editor
             SceneKit.SetObject(serialized, "_enemyMate", Persona(EnemyMatePersona));
             SceneKit.SetObject(serialized, "_camera", matchCamera);
             SceneKit.SetObject(serialized, "_view", view);
-            SceneKit.SetObject(serialized, "_hud", hud);
 
             string[] levels = { BalanceReport.Easy, BalanceReport.Normal, BalanceReport.Hard };
             SceneKit.SetObjects(

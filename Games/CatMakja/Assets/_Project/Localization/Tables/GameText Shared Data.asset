@@ -39,6 +39,174 @@ MonoBehaviour:
     m_Key: result.toTitle
     m_Metadata:
       m_Items: []
+  - m_Id: 24131046203392
+    m_Key: hud.run
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592000
+    m_Key: hud.block
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592001
+    m_Key: hud.half1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592002
+    m_Key: hud.half2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592003
+    m_Key: hud.us
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592004
+    m_Key: hud.them
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592005
+    m_Key: banner.run
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592006
+    m_Key: banner.runHint
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592007
+    m_Key: banner.block
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592008
+    m_Key: banner.blockHint
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592009
+    m_Key: banner.ready
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592010
+    m_Key: banner.go
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592011
+    m_Key: card.lineup
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592012
+    m_Key: card.versus
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592013
+    m_Key: card.weFirst
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592014
+    m_Key: card.swap
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592015
+    m_Key: card.nextRun
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592016
+    m_Key: card.nextBlock
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592017
+    m_Key: card.beat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592018
+    m_Key: card.defend
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592019
+    m_Key: card.skip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592020
+    m_Key: cat.Hero
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592021
+    m_Key: cat.Mochi
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592022
+    m_Key: cat.Nabi
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592023
+    m_Key: cat.Kkami
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592024
+    m_Key: result.win
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592025
+    m_Key: result.lose
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592026
+    m_Key: result.winNote
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592027
+    m_Key: result.loseNote
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592028
+    m_Key: result.seconds
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592029
+    m_Key: result.percent
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592030
+    m_Key: result.close
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592031
+    m_Key: result.onlyOne
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592032
+    m_Key: result.tie
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592033
+    m_Key: pause.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592034
+    m_Key: pause.resume
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592035
+    m_Key: word.hit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592036
+    m_Key: word.charge
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592037
+    m_Key: word.whiff
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592038
+    m_Key: word.clash
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592039
+    m_Key: word.grit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592040
+    m_Key: word.bounce
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

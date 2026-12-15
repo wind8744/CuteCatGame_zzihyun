@@ -15,6 +15,7 @@ MonoBehaviour:
   _personaName: Kkami
   _catClass: {fileID: 11400000, guid: b7a9bb028ff2b4f2d86670084ab471de, type: 2}
   _look: {fileID: 11400000, guid: bb09f9eb93d90489aa4785a8acd6d4b7, type: 2}
+  _voice: {fileID: 11400000, guid: 2ad501cca97204083ae8a2fdcde9a0a6, type: 2}
   _react: 0.22
   _predict: 0.8
   _aimSigma: 0.18

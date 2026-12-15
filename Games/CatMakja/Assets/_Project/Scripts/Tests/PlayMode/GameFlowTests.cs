@@ -4,6 +4,7 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.TestTools;
+using UnityEngine.UI;
 using CatGames.CatMakja.Core;
 using CatGames.CatMakja.Match;
 using CatGames.Core;
@@ -18,6 +19,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
     public sealed class GameFlowTests : GameSceneTestBase
     {
         private const string NameLabel = TitleCanvas + "/NameLabel";
+        private const string Logo = TitleCanvas + "/Logo";
         private const string KoreanFont = "FNT_Jua_SDF";
         private const string EnglishFont = "FNT_LiberationSans_SDF";
 
@@ -84,30 +86,34 @@ namespace CatGames.CatMakja.Tests.PlayMode
 
             yield return Tap(RematchButton);
 
-            Assert.AreEqual(MatchStage.Prep, Director.Stage);
+            Assert.AreEqual(MatchStage.Sweep, Director.Stage, "같은 상대와 다시 하면 대진 카드를 건너뛴다");
             Assert.AreEqual(0, Director.Half);
             Assert.AreEqual(SceneNames.Game, Services.Get<ISceneFlow>().CurrentScene);
             Assert.IsNull(GameObject.Find(RematchButton), "새 경기가 시작하면 결과 단추가 사라진다");
         }
 
         [UnityTest]
-        public IEnumerator Result_ShoveButtonStillTapped_DoesNotPressResultButtons()
+        public IEnumerator Result_ShoveHeldOrTapped_DoesNotPressResultButtons()
         {
             // 화면의 밀치기 단추는 가상 게임패드의 아래 버튼이고, 패키지의 기본 UI 액션에서는 그것이 확인이기도 하다 (IA_UI 에는 없다).
-            // 다시 하기를 손으로 눌러 골라진 채인 다음 판의 끝에 밀치기를 두드려도 결과 단추가 눌리면 안 된다.
+            // 다시 하기를 손으로 눌러 골라진 채인 다음 판의 끝까지 밀치기를 쥐고 있고, 이어서 그 자리를 두드려도 결과 단추가 눌리면 안 된다.
             yield return BootToTitle();
             yield return TouchStart();
             yield return PlayToResult();
             yield return Tap(RematchButton);
+            Vector2 thumb = CenterOf(HudCanvas + "/ShoveArt");
+            Touch(1, TouchPhase.Began, thumb);
             yield return PlayToResult();
+            Assert.IsTrue(Gamepad.current.buttonSouth.isPressed, "전제: 쥔 밀치기가 가상 게임패드의 아래 버튼을 누르고 있다");
+            Touch(1, TouchPhase.Ended, thumb);
+            yield return null;
 
             for (int i = 0; i < 3; i++)
             {
-                Touch(1, TouchPhase.Began, CenterOf(ShoveButton));
+                Touch(1, TouchPhase.Began, thumb);
                 yield return null;
                 yield return null;
-                Assert.IsTrue(Gamepad.current.buttonSouth.isPressed, "전제: 밀치기 단추가 가상 게임패드의 아래 버튼을 누른다");
-                Touch(1, TouchPhase.Ended, CenterOf(ShoveButton));
+                Touch(1, TouchPhase.Ended, thumb);
                 yield return null;
                 yield return null;
             }
@@ -122,9 +128,13 @@ namespace CatGames.CatMakja.Tests.PlayMode
             yield return TouchStart();
             Assert.IsNull(GameObject.Find(RematchButton), "경기 중에는 결과 단추가 없다");
 
+            yield return WaitUntil(() => Director.CanSkip, "카드를 넘길 수 있게 되기");
+            yield return Tap(CardsCanvas + "/SkipArea");
+            Assert.AreEqual(MatchStage.Sweep, Director.Stage, "카드를 누르면 넘어간다");
+
             // 왼손으로 스틱을 위로 밀고 오른손으로 밀치기를 누른 채 달린다
             float startY = Director.World.Runner.Y;
-            Vector2 stick = CenterOf(StickKnob);
+            Vector2 stick = CenterOf(StickZone);
             Vector2 up = stick + Vector2.up * Screen.height * 0.1f;
             Touch(1, TouchPhase.Began, stick);
             yield return null;
@@ -135,6 +145,9 @@ namespace CatGames.CatMakja.Tests.PlayMode
             Touch(1, TouchPhase.Ended, up);
             Touch(2, TouchPhase.Ended, CenterOf(ShoveButton));
 
+            Assert.IsTrue(Director.PlayerRuns, "전반에는 우리가 달린다");
+            yield return WaitUntil(() => Director.Stage == MatchStage.Run && Director.Half == 1, "후반");
+            Assert.IsFalse(Director.PlayerRuns, "후반에는 우리가 막는다");
             yield return PlayToResult();
             Assert.AreEqual(rematchText, LabelOf(RematchButton).text);
             Assert.AreEqual(toTitleText, LabelOf(ToTitleButton).text);
@@ -146,10 +159,21 @@ namespace CatGames.CatMakja.Tests.PlayMode
         private static void AssertTitle(string locale, string name, string start, string font)
         {
             Assert.AreEqual(locale, LocaleCode);
-            TMP_Text nameLabel = Find(NameLabel).GetComponent<TMP_Text>();
-            Assert.AreEqual(name, nameLabel.text);
-            Assert.AreEqual(font, nameLabel.font.name);
+            if (locale == Korean)
+            {
+                // 한국어의 이름은 로고 그림이다
+                Assert.IsNotNull(Find(Logo).GetComponent<Image>().sprite, name);
+                Assert.IsNull(GameObject.Find(NameLabel), "로고와 이름이 함께 보인다");
+            }
+            else
+            {
+                Assert.IsNull(GameObject.Find(Logo), "한국어 로고가 다른 언어에서 보인다");
+                Assert.AreEqual(name, Find(NameLabel).GetComponent<TMP_Text>().text);
+                Assert.AreEqual(font, Find(NameLabel).GetComponent<TMP_Text>().font.name);
+            }
+
             Assert.AreEqual(start, LabelOf(StartButton).text);
+            Assert.AreEqual(font, LabelOf(StartButton).font.name);
 
             // 언어 단추는 어느 언어에서나 자기 언어의 이름과 글꼴이다
             Assert.AreEqual("한국어", LabelOf(LanguageButtonPrefix + Korean).text);

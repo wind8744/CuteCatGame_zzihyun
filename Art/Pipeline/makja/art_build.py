@@ -19,8 +19,8 @@ from PIL import Image
 
 from art_kit import ART, HERE, SPRITES, rgb
 
-MODULES = ("art_alley", "art_props", "art_ui", "art_rooftop", "art_market", "art_living")
-BACK = {"Alley": "#aaa7b1", "Common": "#aaa7b1", "Rooftop": "#a3b8a8", "Market": "#a9b5ba", "Living": "#b7a798", "Props": "#aaa7b1", "Fx": "#8f95a3", "UI": "#8f95a3"}
+MODULES = ("art_alley", "art_props", "art_ui", "art_rooftop", "art_market", "art_living", "art_title")
+BACK = {"Alley": "#aaa7b1", "Common": "#aaa7b1", "Rooftop": "#a3b8a8", "Market": "#a9b5ba", "Living": "#b7a798", "Props": "#aaa7b1", "Fx": "#8f95a3", "UI": "#8f95a3", "Logo": "#fff0da"}
 
 
 def load():

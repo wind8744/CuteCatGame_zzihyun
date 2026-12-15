@@ -11,6 +11,7 @@ using UnityEngine.InputSystem.UI;
 using UnityEngine.Localization.Components;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+using CatGames.CatMakja.Audio;
 using CatGames.CatMakja.Core;
 using CatGames.Core.Localization;
 using CatGames.UI;
@@ -30,13 +31,15 @@ namespace CatGames.CatMakja.Editor
         private const string ScrollActionName = "ScrollWheel";
         private const string LabelName = "Label";
         private const string FixedLocaleField = "_fixedLocaleCode";
-        private const string BuiltinButtonSprite = "UI/Skin/UISprite.psd";
+        private const string UiGroup = "UI";
+        private const string PressedSuffix = "Pressed";
+        private const string KoreanNumbers = MakjaStrings.KoreanCode;
         private const float CameraDistance = 10f;
         private const float ReferenceWidth = 1080f;
         private const float ReferenceHeight = 1920f;
 
-        // 내장 스프라이트의 모서리(10 px)를 이만큼 키워 둥근 단추로 보이게 한다. 단추 그림은 S3 에서 온다.
-        private const float ButtonCornerScale = 0.28f;
+        // 단추 그림의 아래쪽은 두께다. 글은 그만큼 올려 윗면의 가운데에 선다.
+        private const float ButtonThickness = 14f;
 
         /// <summary>씬을 열고(없으면 템플릿에서 만들고) 카메라와 Global Light 2D 만 남긴다. 연 뒤에 에셋을 불러온다 (열면 앞의 참조가 무효가 된다).</summary>
         public static Scene OpenEmptied(string path, Color background, out Camera camera)
@@ -141,16 +144,41 @@ namespace CatGames.CatMakja.Editor
             text.alignment = TextAlignmentOptions.Center;
             text.textWrappingMode = TextWrappingModes.NoWrap;
             text.raycastTarget = false;
+            Localize(text, key, fixedLocale);
+            return text;
+        }
 
-            var localized = rect.gameObject.AddComponent<LocalizeStringEvent>();
+        /// <summary>코드가 채우는 숫자 라벨. 어느 언어에서나 같은 둥근 글꼴이다.</summary>
+        public static TextMeshProUGUI AddNumber(RectTransform rect, float fontSize, Color color, TextAlignmentOptions alignment = TextAlignmentOptions.Center)
+        {
+            var text = rect.gameObject.AddComponent<TextMeshProUGUI>();
+            text.text = "0";
+            text.fontSize = fontSize;
+            text.color = color;
+            text.alignment = alignment;
+            text.textWrappingMode = TextWrappingModes.NoWrap;
+            text.raycastTarget = false;
+            AddFont(text, KoreanNumbers);
+            return text;
+        }
+
+        /// <summary>글을 표의 키에, 글꼴을 글꼴 표에 묶는다. 화면의 글과 판 위의 글이 함께 쓴다.</summary>
+        public static void Localize(TMP_Text text, string key, string fixedLocale = null)
+        {
+            var localized = text.gameObject.AddComponent<LocalizeStringEvent>();
             localized.StringReference.SetReference(GameText.TableName, key);
 
             // 프로퍼티의 set 은 메서드 그룹 이름이 없어 이름으로 델리게이트를 만든다
             var setText = (UnityAction<string>)Delegate.CreateDelegate(typeof(UnityAction<string>), text, "set_text");
             UnityEventTools.AddPersistentListener(localized.OnUpdateString, setText);
 
-            // 씬은 언어별 글꼴을 직접 가리키지 않는다 (가리키면 빌드에 두 번 실린다). 켜질 때 글꼴 표에서 바꾼다.
-            var font = rect.gameObject.AddComponent<LocalizedFontAsset>();
+            AddFont(text, fixedLocale);
+        }
+
+        // 씬은 언어별 글꼴을 직접 가리키지 않는다 (가리키면 빌드에 두 번 실린다). 켜질 때 글꼴 표에서 바꾼다.
+        private static void AddFont(TMP_Text text, string fixedLocale)
+        {
+            var font = text.gameObject.AddComponent<LocalizedFontAsset>();
             font.AssetReference.SetReference(GameText.AssetTableName, GameText.FontKey);
             if (fixedLocale != null)
             {
@@ -158,33 +186,68 @@ namespace CatGames.CatMakja.Editor
                 Find(serialized, FixedLocaleField).stringValue = fixedLocale;
                 serialized.ApplyModifiedPropertiesWithoutUndo();
             }
-
-            return text;
         }
 
-        public static Button CreateButton(
-            Transform parent, string name, string key, Vector2 anchor, Vector2 position, Vector2 size,
-            float fontSize, Color fill, Color textColor, string fixedLocale = null)
+        /// <summary>UI 그림 하나. 가장자리가 있는 그림은 늘여 쓴다. 누름을 받지 않는다.</summary>
+        public static Image CreateImage(Transform parent, string name, string sprite, Vector2 anchor, Vector2 position, Vector2 size)
         {
-            RectTransform rect = CreateRect(parent, name, anchor, position, size);
-            var image = rect.gameObject.AddComponent<Image>();
-            image.sprite = AssetDatabase.GetBuiltinExtraResource<Sprite>(BuiltinButtonSprite);
-            image.type = Image.Type.Sliced;
-            image.pixelsPerUnitMultiplier = ButtonCornerScale;
-            image.color = fill;
+            return CreateImage(parent, name, MakjaViewBuilder.LoadSprite(UiGroup, sprite), anchor, position, size);
+        }
 
-            var button = rect.gameObject.AddComponent<Button>();
+        public static Image CreateImage(Transform parent, string name, Sprite sprite, Vector2 anchor, Vector2 position, Vector2 size)
+        {
+            var image = CreateRect(parent, name, anchor, position, size).gameObject.AddComponent<Image>();
+            image.sprite = sprite;
+            image.type = sprite.border == Vector4.zero ? Image.Type.Simple : Image.Type.Sliced;
+            image.raycastTarget = false;
+            return image;
+        }
+
+        /// <summary>누르는 동안 그림이 바뀌는 단추. 같은 이름에 Pressed 가 붙은 그림이 눌린 모습이다.</summary>
+        public static Button CreateImageButton(
+            Transform parent, string name, string sprite, string pressedSprite, Vector2 anchor, Vector2 position, Vector2 size)
+        {
+            Image image = CreateImage(parent, name, sprite, anchor, position, size);
+            image.raycastTarget = true;
+            var button = image.gameObject.AddComponent<Button>();
             button.targetGraphic = image;
-            ColorBlock colors = button.colors;
-            colors.selectedColor = colors.normalColor;
-            button.colors = colors;
+            button.transition = Selectable.Transition.SpriteSwap;
+            button.spriteState = new SpriteState { pressedSprite = MakjaViewBuilder.LoadSprite(UiGroup, pressedSprite) };
 
-            RectTransform label = CreateRect(rect, LabelName, Vector2.zero, Vector2.zero, Vector2.zero);
-            label.anchorMax = Vector2.one;
-            float inset = size.y * 0.5f;
-            label.sizeDelta = new Vector2(-inset, 0f);
-            AddLabel(label, key, fontSize, fontSize * 0.5f, textColor, fixedLocale);
+            // 키보드와 게임패드로 옮겨 다니지 않는다 (확인 키는 ConfirmKey 가 받는다)
+            button.navigation = new Navigation { mode = Navigation.Mode.None };
             return button;
+        }
+
+        /// <summary>글이 든 넓은 단추와 그 소리.</summary>
+        public static Button CreateButton(
+            Transform parent, string name, string key, string sprite, SoundId sound, Vector2 anchor, Vector2 position, Vector2 size,
+            float fontSize, Color textColor, string fixedLocale = null)
+        {
+            Button button = CreateImageButton(parent, name, sprite, sprite + PressedSuffix, anchor, position, size);
+            RectTransform label = CreateRect(button.transform, LabelName, Vector2.zero, Vector2.zero, Vector2.zero);
+            label.anchorMax = Vector2.one;
+            label.offsetMin = new Vector2(size.y * 0.25f, ButtonThickness);
+            label.offsetMax = new Vector2(-size.y * 0.25f, 0f);
+            AddLabel(label, key, fontSize, fontSize * 0.5f, textColor, fixedLocale);
+            AddSound(button, sound);
+            return button;
+        }
+
+        public static void AddSound(Button button, SoundId sound)
+        {
+            var serialized = new SerializedObject(button.gameObject.AddComponent<ButtonSound>());
+            SetObject(serialized, "_set", MakjaDataBuilder.LoadRequired<AudioSetAsset>(MakjaPaths.AudioSet));
+            Find(serialized, "_sound").intValue = (int)sound;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        /// <summary>그 요소를 세이프에어리어 안으로 옮기게 한다. 화면 전체를 덮는 것과 누르는 구역은 넣지 않는다.</summary>
+        public static void Fit(RectTransform canvas, params Component[] targets)
+        {
+            var fitter = new SerializedObject(canvas.GetComponent<SafeAreaFitter>());
+            SetObjects(fitter, "_targets", Array.ConvertAll(targets, target => (Object)target.transform));
+            fitter.ApplyModifiedPropertiesWithoutUndo();
         }
 
         public static void SetObject(SerializedObject serialized, string name, Object value)

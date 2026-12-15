@@ -1,0 +1,74 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: be5beacefa3044612b2ef37d4c194545, type: 3}
+  m_Name: SO_CatVoice_Kkami
+  m_EditorClassIdentifier: CatGames.CatMakja::CatGames.CatMakja.Audio.CatVoiceAsset
+  _cues:
+  - _clips:
+    - {fileID: 8300000, guid: 34db5dcdcf5ef460db26c510bcd56852, type: 3}
+    - {fileID: 8300000, guid: d95ab13ae85c84793816f53ed263ed4b, type: 3}
+    _volume: 0.58
+    _pitchJitter: 0.04
+    _maxVoices: 1
+    _minInterval: 0.5
+    _priority: 1
+    _loop: 0
+  - _clips:
+    - {fileID: 8300000, guid: 2e907e477899c456c91a3786d9267383, type: 3}
+    _volume: 0.58
+    _pitchJitter: 0.04
+    _maxVoices: 1
+    _minInterval: 0.5
+    _priority: 1
+    _loop: 0
+  - _clips:
+    - {fileID: 8300000, guid: 58ca0e9e0307d49fabf0b17c049db684, type: 3}
+    _volume: 0.58
+    _pitchJitter: 0.04
+    _maxVoices: 1
+    _minInterval: 0.5
+    _priority: 1
+    _loop: 0
+  - _clips:
+    - {fileID: 8300000, guid: 7f8b46dd3f28645bda6e17152aab7cb2, type: 3}
+    _volume: 0.58
+    _pitchJitter: 0.04
+    _maxVoices: 1
+    _minInterval: 0.5
+    _priority: 1
+    _loop: 0
+  - _clips:
+    - {fileID: 8300000, guid: 704e34ff0c60a4d3f84f41ea6a8dc68a, type: 3}
+    - {fileID: 8300000, guid: 168a34933a2d34432bbf3da43805b9f1, type: 3}
+    - {fileID: 8300000, guid: 981beeb53a68d4ca087a71f88a27eafa, type: 3}
+    _volume: 0.58
+    _pitchJitter: 0.04
+    _maxVoices: 1
+    _minInterval: 0.5
+    _priority: 1
+    _loop: 0
+  - _clips:
+    - {fileID: 8300000, guid: abe982f474f89427f8713ed375697416, type: 3}
+    _volume: 0.58
+    _pitchJitter: 0.04
+    _maxVoices: 1
+    _minInterval: 0.5
+    _priority: 1
+    _loop: 0
+  - _clips:
+    - {fileID: 8300000, guid: 3dfff7c2ef8684d25930364bd5f071db, type: 3}
+    _volume: 0.58
+    _pitchJitter: 0.04
+    _maxVoices: 1
+    _minInterval: 0.5
+    _priority: 1
+    _loop: 0

@@ -25,6 +25,11 @@ namespace CatGames.CatMakja.Data
         [SerializeField] private float _shakeMaxOffset = 0.35f;
         [SerializeField] private float _shakeMaxDegrees = 1.5f;
         [SerializeField] private float _shakeFrequency = 28f;
+        [SerializeField] private float _shakeGrit = 0.3f;
+        [SerializeField] private float _shakePushPerPower = 0.1f;
+
+        // 기기 설정 '흔들림 줄이기' 를 켰을 때: 자리의 흔들림을 이만큼으로 줄이고 회전은 없앤다
+        [SerializeField] private float _shakeReducedScale = 0.25f;
 
         // 카메라
         [SerializeField] private float _cameraDamping = 0.15f;
@@ -39,6 +44,18 @@ namespace CatGames.CatMakja.Data
         // 구간의 길이 (초)
         [SerializeField] private float _halfEndSeconds = 1.5f;
         [SerializeField] private float _swapSeconds = 2.5f;
+        [SerializeField] private float _lineupSeconds = 3f;
+        [SerializeField] private float _sweepSeconds = 1.5f;
+        [SerializeField] private float _matchEndSeconds = 1.5f;
+
+        // 카드는 이만큼 본 뒤에 눌러 넘길 수 있다 (치던 손이 넘겨 버리지 않게)
+        [SerializeField] private float _cardSkipAfter = 1f;
+
+        // 계속을 누른 뒤의 3·2·1
+        [SerializeField] private float _resumeSeconds = 1.5f;
+
+        // 남은 시간이 이만큼이면 막판이다 (음악이 바뀌고 시계가 붉어진다)
+        [SerializeField] private float _rushSeconds = 10f;
 
         public float HitStopShove => _hitStopShove;
         public float HitStopChargeMin => _hitStopChargeMin;
@@ -53,6 +70,13 @@ namespace CatGames.CatMakja.Data
         public float ShakeMaxOffset => _shakeMaxOffset;
         public float ShakeMaxDegrees => _shakeMaxDegrees;
         public float ShakeFrequency => _shakeFrequency;
+
+        /// <summary>근성이 켜지는 순간.</summary>
+        public float ShakeGrit => _shakeGrit;
+
+        /// <summary>맞은 쪽으로 카메라를 미는 거리 (u, 밀치기의 세기 1 마다).</summary>
+        public float ShakePushPerPower => _shakePushPerPower;
+        public float ShakeReducedScale => _shakeReducedScale;
         public float CameraDamping => _cameraDamping;
         public float CameraMaxSpeed => _cameraMaxSpeed;
         public float CameraMinHeight => _cameraMinHeight;
@@ -67,5 +91,11 @@ namespace CatGames.CatMakja.Data
         public float CameraOwnerMargin => _cameraOwnerMargin;
         public float HalfEndSeconds => _halfEndSeconds;
         public float SwapSeconds => _swapSeconds;
+        public float LineupSeconds => _lineupSeconds;
+        public float SweepSeconds => _sweepSeconds;
+        public float MatchEndSeconds => _matchEndSeconds;
+        public float CardSkipAfter => _cardSkipAfter;
+        public float ResumeSeconds => _resumeSeconds;
+        public float RushSeconds => _rushSeconds;
     }
 }

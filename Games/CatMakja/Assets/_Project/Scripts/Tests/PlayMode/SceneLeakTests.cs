@@ -9,10 +9,12 @@ using UnityEngine.Localization.Settings;
 using UnityEngine.TestTools;
 using CatGames.CatMakja.Core;
 using CatGames.Core;
+using CatGames.Core.Audio;
 using CatGames.Core.Events;
 using CatGames.Core.Save;
 using CatGames.Core.Scenes;
 using CatGames.Core.Settings;
+using CatGames.Haptics;
 
 namespace CatGames.CatMakja.Tests.PlayMode
 {
@@ -56,6 +58,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
             {
                 Services.Get<ISceneFlow>(), Services.Get<EventBus>(), Services.Get<SaveSystem>(),
                 Services.Get<DeviceSettings>(), Services.Get<ISystemLanguageSource>(),
+                Services.Get<IHaptics>(), Services.Get<SoundPlayer>(),
             };
         }
 

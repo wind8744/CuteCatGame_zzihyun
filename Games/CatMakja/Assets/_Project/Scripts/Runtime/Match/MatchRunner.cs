@@ -1,0 +1,360 @@
+using System;
+using UnityEngine;
+using CatGames.CatMakja.Core;
+using CatGames.CatMakja.Data;
+using CatGames.CatMakja.Proto;
+using CatGames.CatMakja.Sim;
+using CatGames.CatMakja.Sim.Ai;
+using CatGames.CatMakja.Sim.Headless;
+using CatGames.CatMakja.View;
+
+namespace CatGames.CatMakja.Match
+{
+    /// <summary>
+    /// 경기 하나를 돌린다: 입력 → 시뮬레이션 → 카메라와 그림. Game 씬(진짜 그림)과 ProtoMatch 씬(도형 그림, 재미 관문)이 함께 쓴다.
+    /// 무엇으로 그릴지는 씬이 꽂은 MatchView 가 정한다. 서비스를 모른다: Game 씬에서는 GameSession 이 아래의 이벤트를 듣고 EventBus 로 옮긴다.
+    /// 키: Esc·P 일시정지, WASD·화살표 이동, Space·J 밀치기(누르고 있으면 모아 치기), R 다시 하기. ProtoMatch 씬에서만 Tab 달리는 순서 바꾸기, 1·2·3 난이도.
+    /// </summary>
+    [DefaultExecutionOrder(ExecutionOrder)]
+    public sealed class MatchRunner : MonoBehaviour
+    {
+        // EventSystem(순서 0)이 이 프레임의 손가락을 넘긴 뒤에 돈다: 누른 프레임에 시동이 걸린다
+        private const int ExecutionOrder = 10;
+
+        private const uint SeedStep = 7919u;
+
+        // 손가락이 닿은 프레임에 TouchShove 가 먼저 오고, 같은 누름이 가상 게임패드를 거쳐 이 안에 한 번 더 온다
+        private const int TouchEchoFrames = 3;
+
+        [SerializeField] private SimTuningAsset _tuning;
+        [SerializeField] private AiTuningAsset _ai;
+        [SerializeField] private CourseAsset _course;
+        [SerializeField] private FeelSettingsAsset _feel;
+        [SerializeField] private PersonaAsset _player;
+        [SerializeField] private PersonaAsset _partner;
+        [SerializeField] private PersonaAsset _enemyRunner;
+        [SerializeField] private PersonaAsset _enemyMate;
+        [SerializeField] private AiLevelAsset[] _levels;
+        [SerializeField] private int _startLevel = 1;
+        [SerializeField] private uint _seed = 1u;
+        [SerializeField] private MatchCamera _camera;
+        [SerializeField] private MatchView _view;
+
+        // 임시 판에만 있다
+        [SerializeField] private ProtoHud _protoHud;
+
+        // 카드와 카메라 훑기가 있는 경기인가 (Game 씬)
+        [SerializeField] private bool _isStaged;
+
+        private PlayerControls _controls;
+        private ProtoShapes _shapes;
+        private SimConfig _config;
+        private MatchDirector[] _directors;
+        private MatchDirector _director;
+        private bool _playerRunsFirst = true;
+        private uint _nextSeed;
+        private bool _built;
+        private bool _isPaused;
+        private float _resumeLeft;
+        private bool _wasSwept;
+        private int _touchedFrame = -TouchEchoFrames;
+
+        /// <summary>새 경기가 시작했다 (첫 경기, 다시 하기, 난이도와 순서 바꾸기).</summary>
+        public event Action MatchBegan;
+
+        /// <summary>승패가 났다.</summary>
+        public event Action MatchEnded;
+
+        /// <summary>구간이 바뀌었다.</summary>
+        public event Action StageChanged;
+
+        /// <summary>시뮬레이션의 사건 하나 (소리와 진동이 듣는다).</summary>
+        public event Action<SimEvent> SimEventRaised;
+
+        /// <summary>한 프레임을 나아가고 그렸다. 멈춰 있는 동안에는 오지 않는다.</summary>
+        public event Action Advanced;
+
+        /// <summary>일시정지 키가 눌렸다.</summary>
+        public event Action PausePressed;
+
+        /// <summary>지금 도는 경기 (테스트와 캡처가 본다).</summary>
+        public MatchDirector Director => _director;
+
+        public FeelSettingsAsset Feel => _feel;
+
+        /// <summary>조준 보정을 쓰는가 (기기 설정).</summary>
+        public bool IsAimAssistOn { get; set; } = true;
+
+        public bool IsPaused => _isPaused;
+
+        /// <summary>계속을 누른 뒤 이어지기까지 남은 시간.</summary>
+        public float ResumeSecondsLeft => _resumeLeft;
+
+        private bool IsFrozen => _isPaused || _resumeLeft > 0f;
+
+        private void Awake()
+        {
+            _controls = new PlayerControls();
+            if (_protoHud != null) _shapes = new ProtoShapes();
+        }
+
+        private void Start()
+        {
+            PersonaAsset[] personas = { _player, _partner, _enemyRunner, _enemyMate };
+            _config = SimConfigFactory.Build(_tuning, _ai, _course, personas, _levels);
+
+            // 난이도마다 경기 하나를 미리 만들어 둔다: 다시 하기가 할당 없이 Begin 만 부른다
+            _directors = new MatchDirector[_config.Levels.Length];
+            for (int i = 0; i < _directors.Length; i++)
+            {
+                var lineup = new MatchLineup(
+                    _config.Personas[0], _config.Personas[1], _config.Personas[2], _config.Personas[3], _config.Levels[i]);
+                _directors[i] = new MatchDirector(_config, lineup, _feel, _isStaged);
+            }
+
+            _nextSeed = _seed;
+            Use(Mathf.Clamp(_startLevel, 0, _directors.Length - 1));
+            _view.Build(_director, new MatchCast(_player.Look, _partner.Look, _enemyRunner.Look, _enemyMate.Look));
+            if (_protoHud != null) _protoHud.Build(_director.World, _shapes);
+            _camera.Init(_feel, _config.Course.Length);
+            _built = true;
+            Begin(true);
+        }
+
+        private void OnEnable()
+        {
+            _controls.Enable();
+        }
+
+        private void OnDisable()
+        {
+            _controls.Disable();
+        }
+
+        private void OnDestroy()
+        {
+            if (_director != null) Unsubscribe(_director);
+            _controls.Dispose();
+            _shapes?.Dispose();
+        }
+
+        private void Update()
+        {
+            if (!_built) return;
+            ReadKeys();
+            Vector2 move = _controls.Move;
+            var input = new SimInput { MoveX = move.x, MoveY = move.y, Shove = _controls.ShoveHeld, AimAssist = IsAimAssistOn };
+            if (_controls.ShovePressedThisFrame && Time.frameCount - _touchedFrame >= TouchEchoFrames) PressShove();
+
+            // 배속(timeScale)을 따른다: 테스트가 빨리 돌리고, 히트스톱은 MatchDirector 가 시뮬레이션 시계만 멈춘다
+            Advance(Time.deltaTime, input);
+        }
+
+        /// <summary>한 프레임을 나아가고 그린다. Update 가 부르는 것과 같은 길이고, 테스트와 캡처는 이 컴포넌트를 끄고 정해진 입력으로 직접 부른다. 할당이 없다.</summary>
+        public void Advance(float deltaTime, SimInput input)
+        {
+            if (_isPaused) return;
+            if (_resumeLeft > 0f)
+            {
+                _resumeLeft = Mathf.Max(0f, _resumeLeft - deltaTime);
+                Advanced?.Invoke();
+                return;
+            }
+
+            _director.Tick(deltaTime, input);
+            MoveCamera(deltaTime);
+            _view.Render(_director, deltaTime);
+            if (_protoHud != null) _protoHud.Render(_director);
+            Advanced?.Invoke();
+        }
+
+        /// <summary>손가락이 밀치기 단추에 닿았다. 가상 게임패드의 값을 기다리지 않고 이 프레임에 시동을 건다.</summary>
+        public void TouchShove()
+        {
+            _touchedFrame = Time.frameCount;
+            PressShove();
+        }
+
+        /// <summary>밀치기가 막 눌렸다. 달리는 중이면 다음 Advance 에서 시동을 걸고, 카드나 훑기가 떠 있으면 넘긴다.</summary>
+        public void PressShove()
+        {
+            if (IsFrozen) return;
+            if (_director.CanSkip) _director.Skip();
+            else _director.QueuePress();
+        }
+
+        /// <summary>카드나 카메라 훑기를 넘긴다.</summary>
+        public void Skip()
+        {
+            if (!IsFrozen) _director.Skip();
+        }
+
+        /// <summary>경기를 멈춘다. 이미 멈췄거나 결과가 난 뒤면 false.</summary>
+        public bool Pause()
+        {
+            if (_isPaused || _director == null || _director.Stage == MatchStage.Result) return false;
+            _isPaused = true;
+            _resumeLeft = 0f;
+            return true;
+        }
+
+        /// <summary>멈춤을 푼다. 달리던 중이면 조금 세고 이어진다.</summary>
+        public void Resume()
+        {
+            if (!_isPaused) return;
+            _isPaused = false;
+            bool isRunning = _director.Stage == MatchStage.Prep || _director.Stage == MatchStage.Run;
+            _resumeLeft = isRunning ? _feel.ResumeSeconds : 0f;
+        }
+
+        /// <summary>같은 줄세우기로 새 경기를 시작한다 (R 키와 같다). 방금 본 상대라 대진 카드는 건너뛴다.</summary>
+        public void Restart()
+        {
+            Begin(false);
+        }
+
+        /// <summary>흔들림 줄이기를 쓰는가 (기기 설정).</summary>
+        public void SetShakeReduced(bool isReduced)
+        {
+            _camera.IsShakeReduced = isReduced;
+        }
+
+        /// <summary>이번 턴에 세계의 그 번호를 맡은 고양이.</summary>
+        public PersonaAsset GetPersona(int cat)
+        {
+            bool playerRuns = _director.PlayerRuns;
+            switch (cat)
+            {
+                case World.RunnerIndex:
+                    return playerRuns ? _player : _enemyRunner;
+                case 1:
+                    return playerRuns ? _enemyRunner : _player;
+                default:
+                    return playerRuns ? _enemyMate : _partner;
+            }
+        }
+
+        private void ReadKeys()
+        {
+            if (_controls.PausePressedThisFrame) PausePressed?.Invoke();
+            if (_controls.RestartPressedThisFrame)
+            {
+                Restart();
+                return;
+            }
+
+            // 순서와 난이도 바꾸기는 재미를 보는 임시 판의 시험용 키다
+            if (_isStaged) return;
+            int level = _controls.LevelPressedThisFrame;
+            if (level > 0 && level <= _directors.Length)
+            {
+                Use(level - 1);
+                Restart();
+            }
+            else if (_controls.SwapPressedThisFrame)
+            {
+                _playerRunsFirst = !_playerRunsFirst;
+                Restart();
+            }
+        }
+
+        private void Begin(bool showLineup)
+        {
+            _isPaused = false;
+            _resumeLeft = 0f;
+            _director.Begin(_nextSeed, _playerRunsFirst, showLineup);
+            _nextSeed += SeedStep;
+            MatchBegan?.Invoke();
+        }
+
+        private void MoveCamera(float deltaTime)
+        {
+            float ownerY = _director.DrawY(_director.PlayerCat);
+            float runnerY = _director.DrawY(World.RunnerIndex);
+            bool isSweeping = _director.Stage == MatchStage.Lineup || _director.Stage == MatchStage.Sweep;
+            if (isSweeping)
+            {
+                // 결승선에서 출발선으로 훑어 어디까지 가야 하는지 먼저 보인다 (허브 §4.2)
+                float k = _director.Stage == MatchStage.Sweep ? _director.StageTime / _feel.SweepSeconds : 0f;
+                _camera.Sweep(k, ownerY, runnerY, _director.PlayerRuns);
+            }
+            else
+            {
+                // 훑기를 눌러 넘겼으면 남은 길을 건너뛴다
+                if (_wasSwept) _camera.Snap(ownerY, runnerY, _director.PlayerRuns);
+                _camera.Follow(ownerY, runnerY, _director.PlayerRuns, deltaTime);
+            }
+
+            _wasSwept = isSweeping;
+        }
+
+        private void Use(int level)
+        {
+            if (_director != null) Unsubscribe(_director);
+            _director = _directors[level];
+            _director.SimEventRaised += OnSimEventRaised;
+            _director.TurnStarted += OnTurnStarted;
+            _director.StageChanged += OnStageChanged;
+            _director.MatchEnded += OnMatchEnded;
+        }
+
+        private void Unsubscribe(MatchDirector director)
+        {
+            director.SimEventRaised -= OnSimEventRaised;
+            director.TurnStarted -= OnTurnStarted;
+            director.StageChanged -= OnStageChanged;
+            director.MatchEnded -= OnMatchEnded;
+        }
+
+        private void OnTurnStarted()
+        {
+            if (!_built) return;
+            World world = _director.World;
+            _camera.Snap(world.GetCat(_director.PlayerCat).Y, world.Runner.Y, _director.PlayerRuns);
+            _view.BeginTurn(_director);
+        }
+
+        private void OnStageChanged()
+        {
+            StageChanged?.Invoke();
+        }
+
+        private void OnMatchEnded()
+        {
+            MatchEnded?.Invoke();
+        }
+
+        private void OnSimEventRaised(SimEvent e)
+        {
+            _view.OnSimEvent(e);
+            Shake(e);
+            SimEventRaised?.Invoke(e);
+        }
+
+        private void Shake(SimEvent e)
+        {
+            switch (e.Type)
+            {
+                case SimEventType.Hit:
+                    bool isCharged = (e.Flags & SimEvent.FlagCharged) != 0;
+                    _camera.AddShake(isCharged ? _feel.ShakeCharge : _feel.ShakeShove);
+
+                    // 맞은 쪽으로 화면을 툭 민다: 세게 맞을수록 멀리
+                    CatBody target = _director.World.GetCat(e.Target);
+                    _camera.Push(new Vector2(target.Vx, target.Vy).normalized * (e.Value * _feel.ShakePushPerPower));
+                    break;
+                case SimEventType.Clash:
+                    _camera.AddShake(_feel.ShakeShove);
+                    break;
+                case SimEventType.ArmorOn:
+                    _camera.AddShake(_feel.ShakeGrit);
+                    break;
+                case SimEventType.WallBounce:
+                case SimEventType.ArmorBounce:
+                case SimEventType.BoxCollapse:
+                    _camera.AddShake(_feel.ShakeWall);
+                    break;
+            }
+        }
+    }
+}

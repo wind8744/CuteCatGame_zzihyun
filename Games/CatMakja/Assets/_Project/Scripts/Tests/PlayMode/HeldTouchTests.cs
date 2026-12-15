@@ -29,7 +29,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
         {
             _keyboard = InputSystem.AddDevice<Keyboard>(KeyboardName);
 
-            // 경기가 쓰는 것과 같은 조작 (ProtoMatch 는 제 것을 밖에 내놓지 않는다)
+            // 경기가 쓰는 것과 같은 조작 (MatchRunner 는 제 것을 밖에 내놓지 않는다)
             _controls = new PlayerControls();
             _controls.Enable();
         }
@@ -47,7 +47,8 @@ namespace CatGames.CatMakja.Tests.PlayMode
         {
             yield return BootToTitle();
             yield return TouchStart();
-            Vector2 stick = CenterOf(StickKnob);
+            yield return SkipTo(MatchStage.Run);
+            Vector2 stick = CenterOf(StickZone);
             Vector2 up = stick + Vector2.up * Screen.height * 0.1f;
             Touch(1, TouchPhase.Began, stick);
             yield return null;

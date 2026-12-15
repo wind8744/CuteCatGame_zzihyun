@@ -7,6 +7,7 @@ using CatGames.Core.Events;
 using CatGames.Core.Save;
 using CatGames.Core.Scenes;
 using CatGames.Core.Settings;
+using CatGames.Haptics;
 
 namespace CatGames.CatMakja.Tests.Editor
 {
@@ -37,6 +38,7 @@ namespace CatGames.CatMakja.Tests.Editor
             Assert.IsTrue(Services.IsRegistered<ISceneFlow>());
             Assert.IsTrue(Services.IsRegistered<EventBus>());
             Assert.IsTrue(Services.IsRegistered<ISystemLanguageSource>());
+            Assert.IsTrue(Services.IsRegistered<IHaptics>());
             Assert.AreEqual(Path.Combine(_root, "Save", SaveSystem.FileName), Services.Get<SaveSystem>().FilePath);
             Assert.AreEqual(Path.Combine(_root, "Settings", SaveSystem.FileName), Services.Get<DeviceSettings>().FilePath);
         }

@@ -13,6 +13,7 @@
     "CatGames.Cats.Editor",
     "CatGames.Core.Localization",
     "CatGames.UI.Editor",
+    "CatGames.Services",
     "Unity.TextMeshPro",
     "Unity.Localization",
     "Unity.Localization.Editor",

@@ -32,6 +32,11 @@ namespace CatGames.CatMakja.Editor
         public const string AudioFolder = ProjectRoot + "/Audio";
         public const string PrefabsFolder = ProjectRoot + "/Prefabs";
         public const string MatchCatPrefab = PrefabsFolder + "/P_MatchCat.prefab";
+        public const string WordStickerPrefab = PrefabsFolder + "/P_WordSticker.prefab";
+        public const string CatMove = DataFolder + "/SO_CatMove_Main.asset";
+        public const string ImpactFx = DataFolder + "/SO_ImpactFx_Main.asset";
+        public const string MatchMotion = DataFolder + "/SO_CatMotion_Match.asset";
+        public const string AudioSet = DataFolder + "/SO_AudioSet_Main.asset";
         public const string MatchArt = DataFolder + "/SO_MatchArt_Main.asset";
         public const string MapAlley = DataFolder + "/SO_Map_Alley.asset";
 
@@ -52,6 +57,7 @@ namespace CatGames.CatMakja.Editor
         public const string PersonaPrefix = DataFolder + "/SO_Persona_";
         public const string AiLevelPrefix = DataFolder + "/SO_AiLevel_";
         public const string CatLookPrefix = DataFolder + "/SO_CatLook_";
+        public const string CatVoicePrefix = DataFolder + "/SO_CatVoice_";
         public const string AssetExtension = ".asset";
 
         public static string Locale(string code)
@@ -67,6 +73,11 @@ namespace CatGames.CatMakja.Editor
         public static string Persona(string name)
         {
             return PersonaPrefix + name + AssetExtension;
+        }
+
+        public static string CatVoice(string name)
+        {
+            return CatVoicePrefix + name + AssetExtension;
         }
 
         public static string CatLook(string name)

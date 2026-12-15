@@ -19,6 +19,7 @@ namespace CatGames.CatMakja.View
         public const int Ring = -31200;
         public const int Star = -200;
         public const int Badge = -100;
+        public const int Word = -50;
 
         // 같은 깊이 안의 겹: 뒤광, 몸, 앞에 드는 것
         public const int Behind = 0;

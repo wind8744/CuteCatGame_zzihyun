@@ -5,6 +5,7 @@ using UnityEditor.Localization;
 using UnityEngine.Localization;
 using UnityEngine.Localization.Tables;
 using CatGames.CatMakja.Core;
+using CatGames.CatMakja.Sim.Headless;
 using CatGames.Core;
 
 namespace CatGames.CatMakja.Editor
@@ -22,6 +23,53 @@ namespace CatGames.CatMakja.Editor
         public const string TitleStart = "title.start";
         public const string ResultRematch = "result.rematch";
         public const string ResultToTitle = "result.toTitle";
+
+        public const string HudRun = "hud.run";
+        public const string HudBlock = "hud.block";
+        public const string HudFirstHalf = "hud.half1";
+        public const string HudSecondHalf = "hud.half2";
+        public const string HudUs = "hud.us";
+        public const string HudThem = "hud.them";
+        public const string BannerRun = "banner.run";
+        public const string BannerRunHint = "banner.runHint";
+        public const string BannerBlock = "banner.block";
+        public const string BannerBlockHint = "banner.blockHint";
+        public const string BannerReady = "banner.ready";
+        public const string BannerGo = "banner.go";
+
+        public const string CardLineup = "card.lineup";
+        public const string CardVersus = "card.versus";
+        public const string CardWeFirst = "card.weFirst";
+        public const string CardSwap = "card.swap";
+        public const string CardNextRun = "card.nextRun";
+        public const string CardNextBlock = "card.nextBlock";
+        public const string CardBeat = "card.beat";
+        public const string CardDefend = "card.defend";
+        public const string CardSkip = "card.skip";
+
+        /// <summary>고양이의 이름 (`Docs/cat-roster.md` 의 표기). 뒤에 코드 이름이 붙는다.</summary>
+        public const string CatPrefix = "cat.";
+
+        public const string ResultWin = "result.win";
+        public const string ResultLose = "result.lose";
+        public const string ResultWinNote = "result.winNote";
+        public const string ResultLoseNote = "result.loseNote";
+        public const string ResultSeconds = "result.seconds";
+        public const string ResultPercent = "result.percent";
+        public const string ResultClose = "result.close";
+        public const string ResultOnlyOne = "result.onlyOne";
+        public const string ResultTie = "result.tie";
+
+        public const string PauseTitle = "pause.title";
+        public const string PauseResume = "pause.resume";
+
+        // 판 위의 글자 딱지 (WordKind)
+        public const string WordHit = "word.hit";
+        public const string WordCharge = "word.charge";
+        public const string WordWhiff = "word.whiff";
+        public const string WordClash = "word.clash";
+        public const string WordGrit = "word.grit";
+        public const string WordBounce = "word.bounce";
 
         // 언어 단추의 글. 어느 언어에서나 그 언어 자신의 이름이고 글꼴도 그 언어의 것이다.
         public const string LanguagePrefix = "language.";
@@ -43,6 +91,48 @@ namespace CatGames.CatMakja.Editor
                 new MakjaLine(LanguagePrefix + EnglishCode, "English", "English"),
                 new MakjaLine(ResultRematch, "다시 하기", "Play Again"),
                 new MakjaLine(ResultToTitle, "타이틀로", "Back to Title"),
+                new MakjaLine(HudRun, "달리기", "RUN"),
+                new MakjaLine(HudBlock, "막기", "BLOCK"),
+                new MakjaLine(HudFirstHalf, "전반", "1st half"),
+                new MakjaLine(HudSecondHalf, "후반", "2nd half"),
+                new MakjaLine(HudUs, "우리", "Us"),
+                new MakjaLine(HudThem, "상대", "Them"),
+                new MakjaLine(BannerRun, "뚫어라!", "Break through!"),
+                new MakjaLine(BannerRunHint, "깃발을 들고 결승선까지", "Carry the flag to the finish"),
+                new MakjaLine(BannerBlock, "막아라!", "Block them!"),
+                new MakjaLine(BannerBlockHint, "깃발 고양이를 밀어내기", "Shove the flag cat back"),
+                new MakjaLine(BannerReady, "준비", "Ready"),
+                new MakjaLine(BannerGo, "땅!", "GO!"),
+                new MakjaLine(CardLineup, "오늘의 대진", "Today's Match"),
+                new MakjaLine(CardVersus, "대", "VS"),
+                new MakjaLine(CardWeFirst, "우리가 먼저 달려요", "We run first"),
+                new MakjaLine(CardSwap, "공수 교대!", "Switch sides!"),
+                new MakjaLine(CardNextRun, "이번엔 우리가 달린다", "Our turn to run"),
+                new MakjaLine(CardNextBlock, "이번엔 우리가 막는다", "Our turn to block"),
+                new MakjaLine(CardBeat, "넘어야 할 기록", "Record to beat"),
+                new MakjaLine(CardDefend, "지켜야 할 기록", "Record to defend"),
+                new MakjaLine(CardSkip, "화면을 눌러 넘기기", "Tap to continue"),
+                new MakjaLine(CatPrefix + BalanceReport.Hero, "주인공", "Hero"),
+                new MakjaLine(CatPrefix + BalanceReport.Mochi, "모찌", "Mochi"),
+                new MakjaLine(CatPrefix + BalanceReport.Nabi, "나비", "Nabi"),
+                new MakjaLine(CatPrefix + BalanceReport.Kkami, "까미", "Kkami"),
+                new MakjaLine(ResultWin, "이겼다!", "We won!"),
+                new MakjaLine(ResultLose, "아깝다!", "So close!"),
+                new MakjaLine(ResultWinNote, "오늘 이 골목의 주인은 우리", "This alley is ours today"),
+                new MakjaLine(ResultLoseNote, "골목은 내일도 여기 있다", "The alley will be here tomorrow"),
+                new MakjaLine(ResultSeconds, "{0}초 차이", "{0} s apart"),
+                new MakjaLine(ResultPercent, "{0}% 차이", "{0}% apart"),
+                new MakjaLine(ResultClose, "겨우 한 발짝 차이", "Just one paw apart"),
+                new MakjaLine(ResultOnlyOne, "한 팀만 결승선을 넘었다", "Only one team made it"),
+                new MakjaLine(ResultTie, "판정: 도전자가 조금 더 귀여웠음", "Judges: the challenger was cuter"),
+                new MakjaLine(PauseTitle, "잠깐 쉬는 중", "Paused"),
+                new MakjaLine(PauseResume, "계속하기", "Resume"),
+                new MakjaLine(WordHit, "퍽!", "POW!"),
+                new MakjaLine(WordCharge, "쾅!", "BAM!"),
+                new MakjaLine(WordWhiff, "휙", "whiff"),
+                new MakjaLine(WordClash, "쿵!", "BONK!"),
+                new MakjaLine(WordGrit, "근성!", "GRIT!"),
+                new MakjaLine(WordBounce, "튕!", "BOING!"),
             };
         }
 

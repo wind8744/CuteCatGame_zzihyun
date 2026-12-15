@@ -6,6 +6,7 @@ using CatGames.Cats.Editor;
 using CatGames.CatMakja.Data;
 using CatGames.CatMakja.Sim.Headless;
 using CatGames.CatMakja.View;
+using TMPro;
 using Object = UnityEngine.Object;
 
 namespace CatGames.CatMakja.Editor
@@ -27,6 +28,11 @@ namespace CatGames.CatMakja.Editor
         // 그림자와 고리는 발바닥 줄보다 조금 위 (발이 원의 앞쪽에 선다)
         private const float GroundMarkY = -0.32f;
 
+        // 글자 딱지의 글 (u). 터진 모양의 안쪽에 든다.
+        private const float StickerFontSize = 9.6f;
+        private static readonly Vector2 StickerWordSize = new Vector2(1.9f, 1f);
+        private static readonly Color32 Ink = new Color32(35, 29, 36, 255);
+
         [MenuItem("CatGames/Makja/Build View Assets (overwrites)")]
         public static void Build()
         {
@@ -41,9 +47,13 @@ namespace CatGames.CatMakja.Editor
             SetLook(BalanceReport.Nabi, BalanceReport.Nabi);
             SetLook(BalanceReport.Kkami, BalanceReport.Kkami);
 
+            MakjaDataBuilder.LoadOrCreate<CatMoveAsset>(MakjaPaths.CatMove);
+            MakjaDataBuilder.LoadOrCreate<ImpactFxAsset>(MakjaPaths.ImpactFx);
+            BuildMatchMotion();
             BuildMatchArt();
             AlleyMapBuilder.Build();
             BuildCatPrefab();
+            BuildStickerPrefab();
             AssetDatabase.SaveAssets();
         }
 
@@ -60,6 +70,11 @@ namespace CatGames.CatMakja.Editor
         internal static Sprite LoadSprite(string group, string name)
         {
             return MakjaDataBuilder.LoadRequired<Sprite>(MakjaPaths.ArtFolder + "/" + group + "/" + name + ".png");
+        }
+
+        private static Object[] LoadSprites(string group, params string[] names)
+        {
+            return Array.ConvertAll(names, name => (Object)LoadSprite(group, name));
         }
 
         private static void BuildLook(string name)
@@ -85,6 +100,27 @@ namespace CatGames.CatMakja.Editor
         {
             var serialized = new SerializedObject(MakjaDataBuilder.LoadRequired<PersonaAsset>(MakjaPaths.Persona(persona)));
             SceneKit.SetObject(serialized, "_look", MakjaDataBuilder.LoadRequired<CatLookAsset>(MakjaPaths.CatLook(look)));
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        // 공통 표를 그대로 베끼고 걷기와 달리기의 튐만 뺀다: 발 구르기는 CatView 가 간 거리로 세어 만든다.
+        private static void BuildMatchMotion()
+        {
+            CatMotion standard = MakjaDataBuilder.LoadRequired<CatMotion>(MakjaPaths.CatMotion);
+            CatMotion match = MakjaDataBuilder.LoadOrCreate<CatMotion>(MakjaPaths.MatchMotion);
+            string name = match.name;
+            EditorUtility.CopySerialized(standard, match);
+            match.name = name;
+            var serialized = new SerializedObject(match);
+            SerializedProperty states = SceneKit.Find(serialized, "_states");
+            foreach (CatAnimState state in new[] { CatAnimState.Walk, CatAnimState.Run })
+            {
+                SerializedProperty motion = states.GetArrayElementAtIndex((int)state);
+                motion.FindPropertyRelative("_hopHeight").floatValue = 0f;
+                motion.FindPropertyRelative("_hopsPerSecond").floatValue = 0f;
+                motion.FindPropertyRelative("_squash").floatValue = 0f;
+            }
+
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
@@ -115,6 +151,9 @@ namespace CatGames.CatMakja.Editor
             SceneKit.SetObject(art, "_archBanner", LoadSprite(CommonGroup, "SPR_FinishArch_Banner"));
             SceneKit.SetObject(art, "_starBig", LoadSprite(FxGroup, "SPR_HitStar_Big"));
             SceneKit.SetObject(art, "_starSmall", LoadSprite(FxGroup, "SPR_HitStar_Small"));
+            SceneKit.SetObject(art, "_speedLine", LoadSprite(FxGroup, "SPR_SpeedLine_Idle"));
+            SceneKit.SetObjects(art, "_dust", LoadSprites(FxGroup, "SPR_Dust_1", "SPR_Dust_2", "SPR_Dust_3"));
+            SceneKit.SetObjects(art, "_confetti", LoadSprites(FxGroup, "SPR_Confetti_FishBone", "SPR_Confetti_Pink", "SPR_Confetti_Mint"));
             art.ApplyModifiedPropertiesWithoutUndo();
         }
 
@@ -122,7 +161,7 @@ namespace CatGames.CatMakja.Editor
         {
             MakjaDataBuilder.EnsureFolder(MakjaPaths.PrefabsFolder);
             MatchArtAsset art = MakjaDataBuilder.LoadRequired<MatchArtAsset>(MakjaPaths.MatchArt);
-            CatMotion motion = MakjaDataBuilder.LoadRequired<CatMotion>(MakjaPaths.CatMotion);
+            CatMotion motion = MakjaDataBuilder.LoadRequired<CatMotion>(MakjaPaths.MatchMotion);
             CatPoseSet poses = MakjaDataBuilder.LoadRequired<CatLookAsset>(MakjaPaths.CatLook(DefaultLook)).Poses;
             var root = new GameObject("P_MatchCat");
             try
@@ -145,6 +184,7 @@ namespace CatGames.CatMakja.Editor
                 SceneKit.SetObject(view, "_lean", lean);
                 SceneKit.SetObject(view, "_animator", animator);
                 SceneKit.SetObject(view, "_motion", motion);
+                SceneKit.SetObject(view, "_move", MakjaDataBuilder.LoadRequired<CatMoveAsset>(MakjaPaths.CatMove));
 
                 SceneKit.SetObject(view, "_flag", AddSprite(root.transform, "Flag", art.GetFlag(0), art, 0f, 0));
                 SceneKit.SetObject(view, "_arrow", AddSprite(root.transform, "Arrow", art.PlayerArrow, art, 0f, DrawOrder.Badge));
@@ -160,6 +200,51 @@ namespace CatGames.CatMakja.Editor
                 view.ApplyModifiedPropertiesWithoutUndo();
                 PrefabUtility.SaveAsPrefabAsset(root, MakjaPaths.MatchCatPrefab, out bool saved);
                 if (!saved) throw new InvalidOperationException("프리팹 저장 실패: " + MakjaPaths.MatchCatPrefab);
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+            }
+        }
+
+        // 낱말마다 표에 묶인 라벨이 하나씩이다 (WordKind 의 순서)
+        private static void BuildStickerPrefab()
+        {
+            string[] keys =
+            {
+                MakjaStrings.WordHit, MakjaStrings.WordCharge, MakjaStrings.WordWhiff,
+                MakjaStrings.WordClash, MakjaStrings.WordGrit, MakjaStrings.WordBounce,
+            };
+            MatchArtAsset art = MakjaDataBuilder.LoadRequired<MatchArtAsset>(MakjaPaths.MatchArt);
+            Sprite burst = LoadSprite(FxGroup, "SPR_WordSticker_Burst");
+            var root = new GameObject("P_WordSticker");
+            try
+            {
+                var sticker = new SerializedObject(root.AddComponent<WordSticker>());
+                SceneKit.SetObject(sticker, "_plate", AddSprite(root.transform, "Plate", burst, art, 0f, DrawOrder.Star));
+                SceneKit.SetObject(sticker, "_burst", burst);
+                SceneKit.SetObject(sticker, "_puff", LoadSprite(FxGroup, "SPR_WordSticker_Puff"));
+                var words = new Object[keys.Length];
+                for (int i = 0; i < keys.Length; i++)
+                {
+                    var text = new GameObject("Word_" + (WordKind)i).AddComponent<TextMeshPro>();
+                    text.transform.SetParent(root.transform, false);
+                    text.rectTransform.sizeDelta = StickerWordSize;
+                    text.text = MakjaStrings.English(keys[i]);
+                    text.enableAutoSizing = true;
+                    text.fontSizeMax = StickerFontSize;
+                    text.fontSizeMin = StickerFontSize * 0.4f;
+                    text.color = Ink;
+                    text.alignment = TextAlignmentOptions.Center;
+                    text.textWrappingMode = TextWrappingModes.NoWrap;
+                    SceneKit.Localize(text, keys[i]);
+                    words[i] = text.GetComponent<MeshRenderer>();
+                }
+
+                SceneKit.SetObjects(sticker, "_words", words);
+                sticker.ApplyModifiedPropertiesWithoutUndo();
+                PrefabUtility.SaveAsPrefabAsset(root, MakjaPaths.WordStickerPrefab, out bool saved);
+                if (!saved) throw new InvalidOperationException("프리팹 저장 실패: " + MakjaPaths.WordStickerPrefab);
             }
             finally
             {

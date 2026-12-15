@@ -25,6 +25,9 @@ MonoBehaviour:
   _shakeMaxOffset: 0.35
   _shakeMaxDegrees: 1.5
   _shakeFrequency: 28
+  _shakeGrit: 0.3
+  _shakePushPerPower: 0.1
+  _shakeReducedScale: 0.25
   _cameraDamping: 0.15
   _cameraMaxSpeed: 14
   _cameraMinHeight: 15
@@ -35,3 +38,9 @@ MonoBehaviour:
   _cameraOwnerMargin: 0.15
   _halfEndSeconds: 1.5
   _swapSeconds: 2.5
+  _lineupSeconds: 3
+  _sweepSeconds: 1.5
+  _matchEndSeconds: 1.5
+  _cardSkipAfter: 1
+  _resumeSeconds: 1.5
+  _rushSeconds: 10

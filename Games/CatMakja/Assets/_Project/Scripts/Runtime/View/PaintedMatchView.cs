@@ -1,5 +1,6 @@
 using UnityEngine;
 using CatGames.Cats;
+using CatGames.CatMakja.Core;
 using CatGames.CatMakja.Data;
 using CatGames.CatMakja.Match;
 using CatGames.CatMakja.Sim;
@@ -7,7 +8,7 @@ using CatGames.CatMakja.Sim;
 namespace CatGames.CatMakja.View
 {
     /// <summary>
-    /// 진짜 그림으로 그리는 판 (M1 S3): 맵, 고양이 넷, 짝꿍의 자리 표식, 기록선, 맞은 자리의 별.
+    /// 진짜 그림으로 그리는 판 (M1 S3): 맵, 고양이 넷, 짝꿍의 자리 표식, 기록선, 부딪친 자리의 효과.
     /// 세계를 읽기만 하고, 고양이의 자리는 앞 틱과 마지막 틱 사이로 이어 그린다 (MatchDirector.DrawX).
     /// </summary>
     public sealed class PaintedMatchView : MatchView
@@ -19,22 +20,35 @@ namespace CatGames.CatMakja.View
         // 짝꿍이 제자리에 서면 표식이 몸에 가려 지저분하다
         private const float MarkHideDistance = 1f;
 
+        // 색종이가 내리기 시작하는 높이 (내 고양이에서, u)
+        private const float CelebrateAbove = 5f;
+
         [SerializeField] private MapAsset _map;
         [SerializeField] private MatchArtAsset _art;
         [SerializeField] private CatView _catPrefab;
+        [SerializeField] private CatMoveAsset _move;
+        [SerializeField] private ImpactFxAsset _impactFx;
+        [SerializeField] private WordSticker _stickerPrefab;
 
         private readonly CatView[] _cats = new CatView[World.MaxCats];
         private MatchCast _cast;
         private CourseView _course;
-        private HitStars _stars;
+        private ImpactFx _fx;
         private CatView _cheer;
         private SpriteRenderer _recordLine;
         private SpriteRenderer _partnerMark;
+        private bool _wasOver;
 
         /// <summary>세계의 그 고양이를 그리는 것 (테스트가 본다).</summary>
         public CatView GetCat(int index)
         {
             return _cats[index];
+        }
+
+        /// <summary>지금 떠 있는 글자 딱지의 낱말. 없으면 false (테스트가 본다).</summary>
+        public bool TryGetWord(out WordKind word)
+        {
+            return _fx.TryGetWord(out word);
         }
 
         public override void Build(MatchDirector director, MatchCast cast)
@@ -56,7 +70,7 @@ namespace CatGames.CatMakja.View
             var lineSize = new Vector2(width, SpriteKit.Height(_art.RecordLine));
             _recordLine = SpriteKit.PlaceTiled(marks, "RecordLine", _art.RecordLine, _art.SpriteMaterial, Vector2.zero, lineSize, DrawOrder.Line);
             _partnerMark = SpriteKit.Place(marks, "PartnerMark", _art.PartnerMark, _art.SpriteMaterial, Vector2.zero, DrawOrder.Badge);
-            _stars = new HitStars(marks, _art);
+            _fx = new ImpactFx(NewGroup("Fx"), _art, _impactFx, _move, _stickerPrefab);
         }
 
         public override void BeginTurn(MatchDirector director)
@@ -69,16 +83,34 @@ namespace CatGames.CatMakja.View
                 if (_cats[i].gameObject.activeSelf != present) _cats[i].gameObject.SetActive(present);
                 if (!present) continue;
                 bool ally = world.GetCat(i).Team == MatchDirector.PlayerTeam;
-                _cats[i].Show(LookOf(i, playerRuns), ally, i == director.PlayerCat, world.GetCat(i).IsRunner);
+                _cats[i].Show(LookOf(i, playerRuns), world.GetCat(i).Spec.Weight, ally, i == director.PlayerCat, world.GetCat(i).IsRunner);
             }
 
-            _cheer.Show(playerRuns ? _cast.Partner : _cast.EnemyMate, playerRuns, false, false);
-            _stars.Clear();
+            _cheer.Show(playerRuns ? _cast.Partner : _cast.EnemyMate, 1f, playerRuns, false, false);
+            _fx.BeginTurn(director);
+            _wasOver = false;
         }
 
         public override void OnSimEvent(SimEvent e)
         {
-            _stars.OnSimEvent(e);
+            _fx.OnSimEvent(e);
+            switch (e.Type)
+            {
+                case SimEventType.Hit:
+                case SimEventType.ArmorBounce:
+                    _cats[e.Target].Jolt(e.Value);
+                    break;
+                case SimEventType.Clash:
+                    _cats[e.Actor].Jolt(e.Value);
+                    _cats[e.Target].Jolt(e.Value);
+                    break;
+                case SimEventType.GritGain:
+                    _cats[e.Actor].PopGrit(false);
+                    break;
+                case SimEventType.ArmorOn:
+                    _cats[e.Actor].PopGrit(true);
+                    break;
+            }
         }
 
         public override void Render(MatchDirector director, float deltaTime)
@@ -99,24 +131,43 @@ namespace CatGames.CatMakja.View
                 }
                 else
                 {
-                    _cats[i].Render(world, i, x, y, director.DrawLag, worldDelta);
+                    _cats[i].Render(world, i, x, y, director.DrawLag, worldDelta, deltaTime);
+                    if (_cats[i].SteppedThisFrame) _fx.Step(world.GetCat(i), new Vector2(world.Observe(i, 0).Vx, world.Observe(i, 0).Vy));
+                    if (_cats[i].LandedThisFrame) _fx.Land(world.GetCat(i));
                 }
             }
+
+            ClearFacesOfFlag(world);
+            if (over && !_wasOver && happyTeam == MatchDirector.PlayerTeam)
+            {
+                _fx.Celebrate(new Vector2(0f, director.DrawY(director.PlayerCat) + CelebrateAbove));
+            }
+
+            _wasOver = over;
 
             CatAnimState cheer = over && happyTeam != world.Runner.Team ? CatAnimState.Sad : CatAnimState.Happy;
             _cheer.RenderPosed(cheer, CheerX, world.Course.Length + CheerBeyond, deltaTime);
 
-            bool recordLine = director.Half == 1 && !director.FirstRecord.Finished && director.Stage != MatchStage.Result;
+            bool recordLine = director.Half == 1 && !director.FirstRecord.Finished && world.Phase != TurnPhase.Done;
             _recordLine.enabled = recordLine;
             if (recordLine) _recordLine.transform.localPosition = new Vector3(0f, director.FirstRecord.Progress * world.Course.Length, 0f);
 
             RenderPartnerMark(director, over);
-            _stars.Render(deltaTime);
+            _fx.Render(deltaTime, worldDelta);
+        }
+
+        // 깃발이 뒤에 선 고양이의 얼굴 앞에 오면 비쳐 보이게 한다
+        private void ClearFacesOfFlag(World world)
+        {
+            CatView runner = _cats[World.RunnerIndex];
+            bool covers = false;
+            for (int i = 1; i < world.CatCount; i++) covers |= runner.FlagCovers(_cats[i].FacePoint());
+            runner.SetFlagCovering(covers);
         }
 
         private static int HappyTeam(MatchDirector director)
         {
-            if (director.Stage == MatchStage.Result) return director.PlayerWon ? MatchDirector.PlayerTeam : 1 - MatchDirector.PlayerTeam;
+            if (director.Half == 1) return director.PlayerWon ? MatchDirector.PlayerTeam : 1 - MatchDirector.PlayerTeam;
 
             // 전반의 끝: 들어왔으면 달린 쪽이, 막아 냈으면 막은 쪽이 기쁘다
             int runner = director.World.Runner.Team;

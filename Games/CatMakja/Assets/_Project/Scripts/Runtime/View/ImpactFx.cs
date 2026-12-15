@@ -1,0 +1,306 @@
+using UnityEngine;
+using CatGames.CatMakja.Data;
+using CatGames.CatMakja.Match;
+using CatGames.CatMakja.Sim;
+
+namespace CatGames.CatMakja.View
+{
+    /// <summary>
+    /// 판 위의 효과: 부딪친 자리의 별, 발밑과 구르는 몸의 먼지, 돌진의 속도선, 글자 딱지, 이긴 순간의 색종이.
+    /// 전부 미리 만들어 두고 돌려 쓴다. 수치는 ImpactFxAsset 의 것이다.
+    /// </summary>
+    internal sealed class ImpactFx
+    {
+        private const int Bursts = 6;
+        private const int Sparks = 36;
+        private const int Dusts = 48;
+        private const int Lines = 8;
+        private const int Stickers = 4;
+        private const float FullTurn = Mathf.PI * 2f;
+        private const float SparkDrag = 7f;
+        private const float DustDrag = 5f;
+        private const float DustGrow = 1.5f;
+        private const float FeetDrop = CatView.FeetDrop;
+        private const float WordLimitX = 2.5f;
+        private const float ConfettiAbove = 1.5f;
+        private const float ConfettiSize = 0.9f;
+
+        private readonly ImpactFxAsset _fx;
+        private readonly CatMoveAsset _move;
+        private readonly SpritePool _bursts;
+        private readonly SpritePool _sparks;
+        private readonly SpritePool _dust;
+        private readonly SpritePool _lines;
+        private readonly SpritePool _confetti;
+        private readonly WordSticker[] _stickers = new WordSticker[Stickers];
+        private readonly Sprite[] _starBig;
+        private readonly Sprite[] _starSmall;
+        private readonly Sprite[] _dustFrames;
+        private readonly Sprite[] _line;
+        private readonly Sprite[][] _confettiKinds;
+        private readonly float[] _rollDust = new float[World.MaxCats];
+        private MatchDirector _director;
+        private int _nextSticker;
+
+        // 시뮬레이션의 난수를 건드리지 않는 그림만의 난수
+        private uint _noise = 2463534242u;
+
+        public ImpactFx(Transform parent, MatchArtAsset art, ImpactFxAsset fx, CatMoveAsset move, WordSticker stickerPrefab)
+        {
+            _fx = fx;
+            _move = move;
+            _starBig = new[] { art.StarBig };
+            _starSmall = new[] { art.StarSmall };
+            _line = new[] { art.SpeedLine };
+            _dustFrames = art.CopyDust();
+            _confettiKinds = art.CopyConfetti();
+            _bursts = new SpritePool(parent, "Burst", Bursts, art.StarBig, art.SpriteMaterial);
+            _sparks = new SpritePool(parent, "Spark", Sparks, art.StarSmall, art.SpriteMaterial);
+            _dust = new SpritePool(parent, "Dust", Dusts, _dustFrames[0], art.SpriteMaterial);
+            _lines = new SpritePool(parent, "SpeedLine", Lines, art.SpeedLine, art.SpriteMaterial);
+            _confetti = new SpritePool(parent, "Confetti", fx.ConfettiCount, _confettiKinds[0][0], art.SpriteMaterial);
+            for (int i = 0; i < Stickers; i++)
+            {
+                _stickers[i] = Object.Instantiate(stickerPrefab, parent);
+                _stickers[i].name = "WordSticker" + i;
+                _stickers[i].Build(fx, DrawOrder.Word);
+            }
+        }
+
+        /// <summary>마지막에 뜬 딱지가 아직 보이면 그 낱말 (테스트가 본다).</summary>
+        public bool TryGetWord(out WordKind word)
+        {
+            WordSticker last = _stickers[(_nextSticker + Stickers - 1) % Stickers];
+            word = last.Word;
+            return last.IsShown;
+        }
+
+        public void BeginTurn(MatchDirector director)
+        {
+            _director = director;
+            _bursts.Clear();
+            _sparks.Clear();
+            _dust.Clear();
+            _lines.Clear();
+            _confetti.Clear();
+            foreach (WordSticker sticker in _stickers) sticker.Hide();
+        }
+
+        public void OnSimEvent(SimEvent e)
+        {
+            World world = _director.World;
+            CatBody actor = world.GetCat(e.Actor);
+            bool isMine = e.Actor == _director.PlayerCat;
+            switch (e.Type)
+            {
+                case SimEventType.LungeStart:
+                    Line(actor, (e.Flags & SimEvent.FlagCharged) != 0);
+                    break;
+                case SimEventType.Hit:
+                    bool isCharged = (e.Flags & SimEvent.FlagCharged) != 0;
+                    CatBody target = world.GetCat(e.Target);
+                    Burst(Middle(actor, target), Mathf.Max(actor.Y, target.Y), isCharged);
+                    Puff(target, _fx.LandDust);
+                    if (isCharged) Say(WordKind.Charge, actor, target, _fx.WordSizeCharge);
+                    else if (isMine || e.Target == _director.PlayerCat) Say(WordKind.Hit, actor, target, _fx.WordSizeShove);
+                    break;
+                case SimEventType.Clash:
+                    Burst(new Vector2(e.X, e.Y), Mathf.Max(actor.Y, world.GetCat(e.Target).Y), false);
+                    Say(WordKind.Clash, actor, world.GetCat(e.Target), _fx.WordSizeShove);
+                    break;
+                case SimEventType.ArmorBounce:
+                    Burst(Middle(actor, world.GetCat(e.Target)), Mathf.Max(actor.Y, world.GetCat(e.Target).Y), true);
+                    Say(WordKind.Bounce, actor, world.GetCat(e.Target), _fx.WordSizeShove);
+                    break;
+                case SimEventType.ArmorOn:
+                    Scatter(new Vector2(e.X, e.Y + _fx.BurstLift), _fx.SparksCharge, 1f);
+
+                    // 맞은 순간에 켜지므로 그 낱말과 겹친다: 근성만 남긴다
+                    foreach (WordSticker sticker in _stickers) sticker.Hide();
+                    Say(WordKind.Grit, actor, actor, _fx.WordSizeCharge);
+                    break;
+                case SimEventType.Whiff:
+                    if (isMine) Say(WordKind.Whiff, actor, actor, _fx.WordSizeShove);
+                    break;
+                case SimEventType.WallBounce:
+                case SimEventType.Bowl:
+                    Scatter(new Vector2(e.X, e.Y + _fx.BurstLift), _fx.SparksShove, 1f);
+                    break;
+                case SimEventType.BoxTilt:
+                    Scatter(new Vector2(e.X, e.Y + _fx.BurstLift), _fx.SparksShove, 1f);
+                    break;
+                case SimEventType.BoxCollapse:
+                    Scatter(new Vector2(e.X, e.Y + _fx.BurstLift), _fx.SparksCharge, 1.4f);
+                    break;
+            }
+        }
+
+        /// <summary>발 하나를 굴렀다. 뒤쪽으로 작은 먼지가 인다.</summary>
+        public void Step(CatBody cat, Vector2 velocity)
+        {
+            float heaviness = _move.Heaviness(cat.Spec.Weight);
+            var at = new Vector2(cat.X + (Random() - 0.5f) * _fx.DustDrift * 2f, cat.Y - FeetDrop);
+            EmitDust(at, -velocity * _fx.DustDrift + Vector2.up * _fx.DustRise, _fx.DustSize.At(heaviness), cat.Y);
+        }
+
+        /// <summary>날아가던 몸이 땅에 닿았다.</summary>
+        public void Land(CatBody cat)
+        {
+            Puff(cat, _fx.LandDust);
+        }
+
+        /// <summary>우리가 이겼다: 화면 위에서 색종이가 내린다.</summary>
+        public void Celebrate(Vector2 top)
+        {
+            for (int i = 0; i < _fx.ConfettiCount; i++)
+            {
+                var bit = new SpritePool.Bit
+                {
+                    Frames = _confettiKinds[(int)(Random() * _confettiKinds.Length) % _confettiKinds.Length],
+                    Position = top + new Vector2((Random() * 2f - 1f) * _fx.ConfettiSpread, Random() * _fx.ConfettiFall + ConfettiAbove),
+                    Velocity = new Vector2((Random() * 2f - 1f), -_fx.ConfettiFall * (0.7f + 0.6f * Random())),
+                    Angle = Random() * 360f,
+                    Spin = (Random() * 2f - 1f) * _fx.ConfettiSpin,
+                    StartSize = ConfettiSize,
+                    EndSize = ConfettiSize,
+                    Seconds = _fx.ConfettiSeconds * (0.8f + 0.4f * Random()),
+                };
+                _confetti.Emit(bit, DrawOrder.Star);
+            }
+        }
+
+        /// <summary>한 프레임. worldDelta 는 히트스톱 동안 0 이다: 먼지는 판과 함께 멈추고 별과 딱지는 계속 터진다.</summary>
+        public void Render(float deltaTime, float worldDelta)
+        {
+            TrailRolls(worldDelta);
+            _bursts.Render(deltaTime);
+            _sparks.Render(deltaTime);
+            _dust.Render(worldDelta);
+            _lines.Render(worldDelta);
+            _confetti.Render(deltaTime);
+            for (int i = 0; i < Stickers; i++) _stickers[i].Render(deltaTime);
+        }
+
+        private void TrailRolls(float worldDelta)
+        {
+            World world = _director.World;
+            for (int i = 0; i < world.CatCount; i++)
+            {
+                CatBody cat = world.GetCat(i);
+                var velocity = new Vector2(cat.Vx, cat.Vy);
+                bool isRolling = cat.State == CatState.Roll && velocity.sqrMagnitude > _fx.RollDustMinSpeed * _fx.RollDustMinSpeed;
+                _rollDust[i] = isRolling ? _rollDust[i] + worldDelta : 0f;
+                if (_rollDust[i] < _fx.RollDustEvery) continue;
+                _rollDust[i] -= _fx.RollDustEvery;
+                Step(cat, velocity);
+            }
+        }
+
+        private void Burst(Vector2 at, float upperY, bool isCharged)
+        {
+            float size = isCharged ? _fx.BurstSizeCharge : _fx.BurstSizeShove;
+            var bit = new SpritePool.Bit
+            {
+                Frames = _starBig,
+                Position = at + Vector2.up * _fx.BurstLift,
+                Angle = Random() * 360f,
+                StartSize = size,
+                EndSize = size * _fx.BurstGrow,
+                Seconds = _fx.BurstSeconds,
+            };
+
+            // 뒤에 선 고양이보다도 뒤에 그린다: 얼굴은 그대로 보이고 별의 뿔이 둘레로 나온다
+            _bursts.Emit(bit, DrawOrder.Depth(upperY) + DrawOrder.Behind);
+            Scatter(at + Vector2.up * _fx.BurstLift, isCharged ? _fx.SparksCharge : _fx.SparksShove, isCharged ? 1.5f : 1f);
+        }
+
+        private void Scatter(Vector2 at, int count, float power)
+        {
+            float first = Random() * FullTurn;
+            for (int i = 0; i < count; i++)
+            {
+                float angle = first + FullTurn * i / count;
+                var direction = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+                var bit = new SpritePool.Bit
+                {
+                    Frames = _starSmall,
+                    Position = at + direction * _fx.SparkStart,
+                    Velocity = direction * (_fx.SparkSpeed * power * (0.8f + 0.4f * Random())),
+                    Drag = SparkDrag,
+                    Angle = Random() * 360f,
+                    Spin = i % 2 == 0 ? _fx.SparkSpin : -_fx.SparkSpin,
+                    StartSize = _fx.SparkSize * power,
+                    EndSize = _fx.SparkSize * power * 0.5f,
+                    Seconds = _fx.SparkSeconds,
+                };
+                _sparks.Emit(bit, DrawOrder.Star);
+            }
+        }
+
+        private void Puff(CatBody cat, int count)
+        {
+            float size = _fx.DustSize.At(_move.Heaviness(cat.Spec.Weight));
+            for (int i = 0; i < count; i++)
+            {
+                float angle = FullTurn * (i + 0.5f) / count;
+                var velocity = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle) * 0.5f) * _fx.LandDustSpeed;
+                EmitDust(new Vector2(cat.X, cat.Y - FeetDrop), velocity, size, cat.Y);
+            }
+        }
+
+        private void EmitDust(Vector2 at, Vector2 velocity, float size, float catY)
+        {
+            var bit = new SpritePool.Bit
+            {
+                Frames = _dustFrames,
+                Position = at,
+                Velocity = velocity,
+                Drag = DustDrag,
+                StartSize = size,
+                EndSize = size * DustGrow,
+                Seconds = _fx.DustSeconds,
+            };
+            _dust.Emit(bit, DrawOrder.Depth(catY - FeetDrop) + DrawOrder.Behind);
+        }
+
+        private void Line(CatBody cat, bool isCharged)
+        {
+            var direction = new Vector2(cat.LungeX, cat.LungeY);
+            float size = isCharged ? _fx.LineSizeCharge : _fx.LineSize;
+            var bit = new SpritePool.Bit
+            {
+                Frames = _line,
+                Position = new Vector2(cat.X, cat.Y) - direction * _fx.LineBehind,
+                Velocity = direction * _fx.SparkSpeed,
+                Drag = SparkDrag,
+                Angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg - 90f,
+                StartSize = size,
+                EndSize = size,
+                Seconds = _fx.LineSeconds,
+            };
+            _lines.Emit(bit, DrawOrder.Depth(cat.Y - FeetDrop) + DrawOrder.Behind);
+        }
+
+        // 딱지는 둘 가운데 위에 선 고양이의 머리 위에 붙고, 둘이 움직이면 그 위로 따라 올라간다 (얼굴을 덮지 않는다)
+        private void Say(WordKind word, CatBody a, CatBody b, float size)
+        {
+            float x = Mathf.Clamp((a.X + b.X) * 0.5f, -WordLimitX, WordLimitX);
+            WordSticker sticker = _stickers[_nextSticker];
+            _nextSticker = (_nextSticker + 1) % Stickers;
+            sticker.Show(word, a, b, x, size, (Random() * 2f - 1f) * _fx.WordTilt);
+        }
+
+        private static Vector2 Middle(CatBody a, CatBody b)
+        {
+            return new Vector2((a.X + b.X) * 0.5f, (a.Y + b.Y) * 0.5f);
+        }
+
+        private float Random()
+        {
+            _noise ^= _noise << 13;
+            _noise ^= _noise >> 17;
+            _noise ^= _noise << 5;
+            return (_noise & 0xFFFFFF) / (float)0x1000000;
+        }
+    }
+}

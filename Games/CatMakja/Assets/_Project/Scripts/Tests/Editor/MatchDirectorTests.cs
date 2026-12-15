@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
+using CatGames.CatMakja.Core;
 using CatGames.CatMakja.Data;
 using CatGames.CatMakja.Editor;
 using CatGames.CatMakja.Match;
@@ -207,13 +208,82 @@ namespace CatGames.CatMakja.Tests.Editor
             Assert.Fail("후반의 1초에 닿지 못했다");
         }
 
-        private MatchDirector NewDirector(FeelSettingsAsset feel)
+        [Test]
+        public void Staged_PlayedToTheEnd_AddsCardsAndSweepsButKeepsTheRecords()
+        {
+            MatchDirector plain = NewDirector(_feel);
+            plain.Begin(Seed, true);
+            Play(plain, null);
+            MatchDirector staged = NewDirector(_feel, true);
+            staged.Begin(Seed, true);
+            var stages = new List<MatchStage> { staged.Stage };
+
+            Play(staged, stages);
+
+            CollectionAssert.AreEqual(
+                new[]
+                {
+                    MatchStage.Lineup, MatchStage.Sweep, MatchStage.Prep, MatchStage.Run, MatchStage.HalfEnd, MatchStage.Swap,
+                    MatchStage.Sweep, MatchStage.Prep, MatchStage.Run, MatchStage.MatchEnd, MatchStage.Result,
+                },
+                stages);
+            Assert.AreEqual(plain.FirstRecord.Ticks, staged.FirstRecord.Ticks);
+            Assert.AreEqual(plain.SecondRecord.Ticks, staged.SecondRecord.Ticks);
+            Assert.AreEqual(plain.PlayerWon, staged.PlayerWon);
+        }
+
+        [Test]
+        public void Skip_OnCard_WaitsALittleThenGoesOn()
+        {
+            MatchDirector director = NewDirector(_feel, true);
+            director.Begin(Seed, true);
+            director.Skip();
+            Assert.AreEqual(MatchStage.Lineup, director.Stage, "카드가 뜨자마자는 넘어가지 않는다");
+
+            while (director.StageTime < _feel.CardSkipAfter) director.Tick(Frame, default);
+            director.Skip();
+            Assert.AreEqual(MatchStage.Sweep, director.Stage);
+            director.Skip();
+            Assert.AreEqual(MatchStage.Prep, director.Stage);
+            director.Skip();
+            Assert.AreEqual(MatchStage.Prep, director.Stage, "준비와 경기는 넘길 수 없다");
+
+            director.Begin(Seed, true, false);
+            Assert.AreEqual(MatchStage.Sweep, director.Stage, "다시 하기는 대진 카드를 건너뛴다");
+        }
+
+        [Test]
+        public void QueuePress_BetweenTicks_StartsAtOnceWithoutSpeedingTheClock()
+        {
+            const float ShortFrame = Frame * 0.1f;
+            MatchDirector director = NewDirector(_feel);
+            director.Begin(Seed, true);
+            while (director.Stage == MatchStage.Prep) director.Tick(Frame, default);
+            director.Tick(ShortFrame, default);
+            int ticks = director.World.ClockTicks;
+
+            director.QueuePress();
+            director.Tick(ShortFrame, default);
+
+            Assert.AreEqual(CatState.Windup, director.World.GetCat(director.PlayerCat).State, "틱이 안 된 프레임이라도 바로 시동을 건다");
+            Assert.AreEqual(ticks + 1, director.World.ClockTicks);
+            float elapsed = ShortFrame * 2f;
+            while (elapsed < Frame * 20f)
+            {
+                director.Tick(ShortFrame, default);
+                elapsed += ShortFrame;
+            }
+
+            Assert.That(director.World.ClockTicks - ticks, Is.InRange(19, 20), "당겨 쓴 시간은 갚는다");
+        }
+
+        private MatchDirector NewDirector(FeelSettingsAsset feel, bool isStaged = false)
         {
             var lineup = new MatchLineup(
                 _config.Persona(BalanceReport.Hero), _config.Persona(BalanceReport.Kkami),
                 _config.Persona(BalanceReport.Nabi), _config.Persona(BalanceReport.Mochi),
                 _config.Level(BalanceReport.Normal));
-            return new MatchDirector(_config, lineup, feel);
+            return new MatchDirector(_config, lineup, feel, isStaged);
         }
 
         // 고정 프레임으로 결과까지 돌린다. 플레이어는 앞으로 걸으며 단추를 누르고 있는다 (입력이 프레임마다 같아야 히트스톱과 무관하다).
