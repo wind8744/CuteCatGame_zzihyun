@@ -15,17 +15,19 @@ namespace CatGames.CatMakja.Sim
             if (c.ImmuneTicks > 0) c.ImmuneTicks--;
             if (!input.Shove) c.ShoveConsumed = false;
             c.Chasing = false;
+            if (_hasItems && StepCatItem(c, ref input)) return;
 
             switch (c.State)
             {
                 case CatState.Free:
                     if (input.Shove && !c.ShoveConsumed && c.CooldownTicks <= 0)
                     {
+                        if (c.BoxTicks > 0) EndBox(c, SimEvent.FlagPopped);
                         BeginWindup(c, ref input);
                     }
                     else
                     {
-                        Walk(c, ref input, 1f);
+                        Walk(c, ref input, c.BoxTicks > 0 ? _it.BoxMoveScale : 1f);
                     }
 
                     break;
@@ -51,7 +53,7 @@ namespace CatGames.CatMakja.Sim
                     Walk(c, ref input, _t.ChargeMoveScale);
                     if (!input.Shove || c.HoldTicks >= _chargeMaxTicks)
                     {
-                        Aim(c, ref input);
+                        Aim(c, ref input, _t.AimAssistRange);
                         if (c.HoldTicks >= _chargeMinTicks)
                         {
                             float span = _chargeMaxTicks - _chargeMinTicks;
@@ -127,12 +129,12 @@ namespace CatGames.CatMakja.Sim
             c.StateTicks = _windupTicks;
             c.HoldTicks = 0;
             c.HitDone = false;
-            Aim(c, ref input);
+            Aim(c, ref input, _t.AimAssistRange);
             _events.Add(SimEventType.ShoveStart, c.Index, -1, c.X, c.Y, 0f, 0);
         }
 
         // 밀칠 쪽: 스틱 방향, 가운데면 바라보는 쪽. 조준 보정은 그 방향에서 정한 각 안의 상대에게 맞춘다.
-        private void Aim(CatBody c, ref SimInput input)
+        private void Aim(CatBody c, ref SimInput input, float range)
         {
             float dx = input.MoveX;
             float dy = input.MoveY;
@@ -160,7 +162,7 @@ namespace CatGames.CatMakja.Sim
                     float ox = o.X - c.X;
                     float oy = o.Y - c.Y;
                     float d = MathF.Sqrt(ox * ox + oy * oy);
-                    if (d < Tiny || d > _t.AimAssistRange) continue;
+                    if (d < Tiny || d > range) continue;
                     float cos = (ox * dx + oy * dy) / d;
                     if (cos >= best)
                     {
@@ -249,7 +251,7 @@ namespace CatGames.CatMakja.Sim
             {
                 CatBody c = _cats[i];
                 if (c == a || c.Team == a.Team) continue;
-                if (c.State == CatState.Air || c.State == CatState.Carried || c.ImmuneTicks > 0) continue;
+                if (c.State == CatState.Air || c.State == CatState.Fly || c.State == CatState.Carried || c.ImmuneTicks > 0) continue;
                 float dx = c.X - a.X;
                 float dy = c.Y - a.Y;
                 if (dx * dx + dy * dy > _t.HitRange * _t.HitRange) continue;
@@ -262,6 +264,8 @@ namespace CatGames.CatMakja.Sim
                     _events.Add(SimEventType.ArmorBounce, a.Index, c.Index, c.X, c.Y, _t.ArmorBouncePower, 0);
                     return;
                 }
+
+                if (BlockedByItem(a, c, dx, dy)) return;
 
                 if (c.State == CatState.Lunge && !c.HitDone && c.LungeX * a.LungeX + c.LungeY * a.LungeY < _t.ClashDot)
                 {
@@ -309,6 +313,7 @@ namespace CatGames.CatMakja.Sim
                 d = 1f;
             }
 
+            if (_hasItems) DropItemsInHand(c);
             float v = _t.LaunchSpeed * power / c.Spec.Weight;
             c.Vx = dx / d * v;
             c.Vy = dy / d * v;
@@ -332,7 +337,7 @@ namespace CatGames.CatMakja.Sim
 
                 // 방금 나를 밀친 고양이는 돌진의 끝에서 나와 겹쳐 있다: 제 손으로 날린 몸에 치이지 않는다
                 if (o.Index == c.LaunchedBy && c.State == CatState.Air) continue;
-                if (o.State != CatState.Free && o.State != CatState.Windup && o.State != CatState.Charge && o.State != CatState.Recover) continue;
+                if (!Bowlable(o.State)) continue;
                 float dx = o.X - c.X;
                 float dy = o.Y - c.Y;
                 if (dx * dx + dy * dy >= reach * reach) continue;
@@ -346,6 +351,12 @@ namespace CatGames.CatMakja.Sim
                 c.Vy *= _t.BowlKeep;
                 return;
             }
+        }
+
+        private static bool Bowlable(CatState state)
+        {
+            return state == CatState.Free || state == CatState.Windup || state == CatState.Charge || state == CatState.Recover
+                || state == CatState.Use || state == CatState.Startle || state == CatState.Dizzy;
         }
 
         // 서 있는 몸끼리는 겹치지 않는다. 무거운 쪽이 덜 밀린다.

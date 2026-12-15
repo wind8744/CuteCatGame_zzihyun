@@ -8,6 +8,12 @@ namespace CatGames.CatMakja.Sim
         public const int FlagOwnGoal = 4;
         public const int FlagStuck = 8;
 
+        /// <summary>제 소품에 당했다.</summary>
+        public const int FlagOwnItem = 16;
+        public const int FlagTorn = 32;
+        public const int FlagPopped = 64;
+        public const int FlagCleared = 128;
+
         public SimEventType Type { get; set; }
         public int Actor { get; set; }
         public int Target { get; set; }

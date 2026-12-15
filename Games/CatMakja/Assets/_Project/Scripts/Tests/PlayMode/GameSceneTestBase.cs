@@ -44,6 +44,8 @@ namespace CatGames.CatMakja.Tests.PlayMode
         protected const string RestartButton = PauseCanvas + "/Content/Card/RestartButton";
         protected const string PauseToTitleButton = PauseCanvas + "/Content/Card/TitleButton";
         protected const string ShoveButton = HudCanvas + "/ShoveZone";
+        protected const string ItemButton = HudCanvas + "/ItemButton";
+        protected const string PickButtonPrefix = CardsCanvas + "/Lineup/Card/ItemTray/Pick_";
         protected const string StickZone = HudCanvas + "/StickZone";
         protected const float FastTimeScale = 12f;
 

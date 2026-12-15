@@ -9,6 +9,7 @@ namespace CatGames.CatMakja.Editor
         public const string SettingsFolder = ProjectRoot + "/Settings";
 
         // URP 2D 템플릿의 씬 (카메라 + Global Light 2D). 새 씬은 이것을 복사해 2D 조명 구성을 그대로 가져온다.
+        public const string Renderer2D = SettingsFolder + "/Renderer2D.asset";
         public const string TemplateScene = SettingsFolder + "/Scenes/URP2DSceneTemplate.unity";
         public const string BootScene = ScenesFolder + "/Boot.unity";
         public const string TitleScene = ScenesFolder + "/Title.unity";
@@ -22,6 +23,7 @@ namespace CatGames.CatMakja.Editor
         public const string StartValues = ProjectRoot + "/Scripts/Editor/Data/MakjaStartValues.ini";
 
         public const string SimTuning = DataFolder + "/SO_SimTuning_Main.asset";
+        public const string ItemTuning = DataFolder + "/SO_ItemTuning_Main.asset";
         public const string AiTuning = DataFolder + "/SO_AiTuning_Main.asset";
         public const string FeelSettings = DataFolder + "/SO_FeelSettings_Main.asset";
         public const string CourseAlleyA = DataFolder + "/SO_Course_AlleyA.asset";
@@ -34,6 +36,7 @@ namespace CatGames.CatMakja.Editor
         public const string MatchCatPrefab = PrefabsFolder + "/P_MatchCat.prefab";
         public const string WordStickerPrefab = PrefabsFolder + "/P_WordSticker.prefab";
         public const string CatMove = DataFolder + "/SO_CatMove_Main.asset";
+        public const string ItemFx = DataFolder + "/SO_ItemFx_Main.asset";
         public const string ImpactFx = DataFolder + "/SO_ImpactFx_Main.asset";
         public const string MatchMotion = DataFolder + "/SO_CatMotion_Match.asset";
         public const string AudioSet = DataFolder + "/SO_AudioSet_Main.asset";

@@ -30,4 +30,16 @@ MonoBehaviour:
   _plug: 0
   _formation: 1
   _formationWithHuman: 1
+  _item: 3
+  _itemLike: 0.7
+  _yarnReturn: 0.6
+  _yarnChase: 0
+  _vacuumShy: 2.4
+  _dozeRange: 0
+  _lateWeight: 1
+  _whiffWeight: 0.5
+  _fooledWeight: 1.5
+  _ownItemWeight: 0.5
+  _ownGoalWeight: 0.5
+  _habitWeight: 2
   _isHuman: 0

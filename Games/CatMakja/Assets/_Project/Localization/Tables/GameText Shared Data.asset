@@ -243,6 +243,66 @@ MonoBehaviour:
     m_Key: result.loseFarNote
     m_Metadata:
       m_Items: []
+  - m_Id: 78213274394624
+    m_Key: word.scare
+    m_Metadata:
+      m_Items: []
+  - m_Id: 78213282783232
+    m_Key: word.spring
+    m_Metadata:
+      m_Items: []
+  - m_Id: 78213282783233
+    m_Key: word.dizzy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 78213282783234
+    m_Key: card.pickItem
+    m_Metadata:
+      m_Items: []
+  - m_Id: 78213282783235
+    m_Key: card.start
+    m_Metadata:
+      m_Items: []
+  - m_Id: 78213282783236
+    m_Key: item.Yarn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 78213282783237
+    m_Key: item.Box
+    m_Metadata:
+      m_Items: []
+  - m_Id: 78213282783238
+    m_Key: item.Spring
+    m_Metadata:
+      m_Items: []
+  - m_Id: 78213282783239
+    m_Key: item.Cucumber
+    m_Metadata:
+      m_Items: []
+  - m_Id: 78213282783240
+    m_Key: item.Vacuum
+    m_Metadata:
+      m_Items: []
+  - m_Id: 78213282783241
+    m_Key: itemNote.Yarn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 78213282783242
+    m_Key: itemNote.Box
+    m_Metadata:
+      m_Items: []
+  - m_Id: 78213282783243
+    m_Key: itemNote.Spring
+    m_Metadata:
+      m_Items: []
+  - m_Id: 78213282783244
+    m_Key: itemNote.Cucumber
+    m_Metadata:
+      m_Items: []
+  - m_Id: 78213282783245
+    m_Key: itemNote.Vacuum
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

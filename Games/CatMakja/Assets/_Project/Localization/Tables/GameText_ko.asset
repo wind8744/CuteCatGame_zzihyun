@@ -246,6 +246,66 @@ MonoBehaviour:
     m_Localized: "\uC9C0\uACE0\uB3C4 \uAC78\uC74C\uAC78\uC774\uB294 \uCC54\uD53C\uC5B8"
     m_Metadata:
       m_Items: []
+  - m_Id: 78213274394624
+    m_Localized: "\uC624\uC774\uB2E4!"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 78213282783232
+    m_Localized: "\uBFB0\uC639!"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 78213282783233
+    m_Localized: "\uC5B4\uC9C8"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 78213282783234
+    m_Localized: "\uB450 \uBC88 \uC4F8 \uC18C\uD488 \uD558\uB098 \uACE0\uB974\uAE30"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 78213282783235
+    m_Localized: "\uD654\uBA74\uC744 \uB20C\uB7EC \uC2DC\uC791"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 78213282783236
+    m_Localized: "\uD138\uC2E4 \uBB49\uCE58"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 78213282783237
+    m_Localized: "\uC0C1\uC790"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 78213282783238
+    m_Localized: "\uC6A9\uC218\uCCA0 \uBC1C\uD310"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 78213282783239
+    m_Localized: "\uC624\uC774"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 78213282783240
+    m_Localized: "\uB85C\uBD07 \uCCAD\uC18C\uAE30"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 78213282783241
+    m_Localized: "\uBA40\uB9AC \uAD74\uB824 \uB9DE\uD78C\uB2E4. \uCE58\uBA74 \uB418\uB3CC\uC544\uC628\uB2E4"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 78213282783242
+    m_Localized: "\uC55E\uC5D0\uC11C \uCE58\uBA74 \uD295\uACA8 \uB0B8\uB2E4. \uC606\uACFC \uB4A4\uB294 \uB6AB\uB9B0\uB2E4"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 78213282783243
+    m_Localized: "\uBC1F\uC73C\uBA74 \uB204\uAD6C\uB4E0 \uD654\uC0B4\uD45C \uCABD\uC73C\uB85C \uB0A0\uC544\uAC04\uB2E4"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 78213282783244
+    m_Localized: "\uAC00\uAE4C\uC774 \uAC00\uBA74 \uB204\uAD6C\uB4E0 \uB180\uB77C \uB6F4\uB2E4. \uB098\uB3C4 \uADF8\uB807\uB2E4"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 78213282783245
+    m_Localized: "\uD0C0\uACE0 \uB2E4 \uBC00\uC5B4\uB0B8\uB2E4. \uBCBD\uC5D0 \uBC15\uC73C\uBA74 \uC5B4\uC9C8\uD558\uB2E4"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

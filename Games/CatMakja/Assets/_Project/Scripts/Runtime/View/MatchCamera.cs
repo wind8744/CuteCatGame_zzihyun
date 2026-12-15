@@ -94,6 +94,13 @@ namespace CatGames.CatMakja.View
             return new Vector2(point.x / (height * _camera.aspect) + HalfOf, (point.y - _centerY) / height + HalfOf);
         }
 
+        /// <summary>승패가 갈린 고양이에게 간다. 막던 내가 코스 저 아래에 있어도 카드가 뜨기 전에 닿게 빠르기를 막지 않는다.</summary>
+        public void FollowDecided(float runnerY, float deltaTime)
+        {
+            _centerY = Mathf.SmoothDamp(_centerY, Target(runnerY, runnerY, true), ref _velocity, _feel.CameraDamping, Mathf.Infinity, deltaTime);
+            Apply(deltaTime);
+        }
+
         private float Target(float ownerY, float otherY, bool ownerRuns)
         {
             float half = ViewHeight() * HalfOf;

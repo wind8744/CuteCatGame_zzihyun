@@ -35,6 +35,22 @@ namespace CatGames.CatMakja.Data
         [SerializeField] private Sprite[] _dust = Array.Empty<Sprite>();
         [SerializeField] private Sprite[] _confetti = Array.Empty<Sprite>();
 
+        // 소품
+        [SerializeField] private Sprite _yarnBall;
+        [SerializeField] private Sprite _yarnUnravelled;
+        [SerializeField] private Sprite _boxWorn;
+        [SerializeField] private Sprite _boxDented;
+        [SerializeField] private Sprite _boxScrap;
+        [SerializeField] private Sprite _springIdle;
+        [SerializeField] private Sprite _springPopped;
+        [SerializeField] private Sprite _springArrow;
+        [SerializeField] private Sprite _cucumber;
+        [SerializeField] private Sprite _vacuum;
+        [SerializeField] private Sprite _dangerZone;
+        [SerializeField] private Sprite _dangerDash;
+        [SerializeField] private Sprite _frontGuard;
+        [SerializeField] private Sprite _warning;
+
         public Material SpriteMaterial => _spriteMaterial;
         public Sprite Shadow => _shadow;
 
@@ -58,6 +74,30 @@ namespace CatGames.CatMakja.Data
         public Sprite StarBig => _starBig;
         public Sprite StarSmall => _starSmall;
         public Sprite SpeedLine => _speedLine;
+        public Sprite YarnBall => _yarnBall;
+        public Sprite YarnUnravelled => _yarnUnravelled;
+        public Sprite BoxWorn => _boxWorn;
+
+        /// <summary>정면에서 한 번 막은 상자.</summary>
+        public Sprite BoxDented => _boxDented;
+        public Sprite BoxScrap => _boxScrap;
+        public Sprite SpringIdle => _springIdle;
+        public Sprite SpringPopped => _springPopped;
+
+        /// <summary>발판이 보내는 쪽 (위쪽이 앞).</summary>
+        public Sprite SpringArrow => _springArrow;
+        public Sprite Cucumber => _cucumber;
+        public Sprite Vacuum => _vacuum;
+
+        /// <summary>오이가 듣는 둥근 자리 (반지름 1.2 u).</summary>
+        public Sprite DangerZone => _dangerZone;
+
+        /// <summary>털실이 굴러갈 길의 토막 (위쪽이 앞).</summary>
+        public Sprite DangerDash => _dangerDash;
+
+        /// <summary>튕겨 내는 정면의 활 (위쪽이 가운데).</summary>
+        public Sprite FrontGuard => _frontGuard;
+        public Sprite Warning => _warning;
 
         /// <summary>펄럭이는 생선 깃발의 한 장.</summary>
         public Sprite GetFlag(int frame)

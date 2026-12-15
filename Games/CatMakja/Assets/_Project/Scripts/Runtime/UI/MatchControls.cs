@@ -1,6 +1,8 @@
+using System;
 using UnityEngine;
 using UnityEngine.UI;
 using CatGames.CatMakja.Core;
+using CatGames.CatMakja.Sim;
 using CatGames.Core;
 using CatGames.Core.Events;
 using CatGames.Core.Settings;
@@ -9,7 +11,7 @@ using CatGames.UI;
 namespace CatGames.CatMakja.UI
 {
     /// <summary>
-    /// 두 엄지의 조작 (허브 §6.1): 떠 있는 스틱, 밀치기 단추(짧게·길게), 모으기 고리와 쿨다운, 왼손 배치.
+    /// 두 엄지의 조작 (허브 §6.1): 떠 있는 스틱, 밀치기 단추(짧게·길게), 모으기 고리와 쿨다운, 소품 단추와 남은 횟수, 왼손 배치.
     /// 값은 공통 패키지의 TouchStick·TouchButton 이 가상 게임패드로 넣는다. 여기서는 그림과 배치, 잠금만 맡는다.
     /// 구역은 카드와 훑기의 누름 판보다 앞이라, 그때부터 쥔 손가락도 시작하는 순간 먹는다.
     /// 누르는 구역은 화면 끝까지이고(세이프에어리어를 따르지 않는다), 그림만 세이프에어리어 안에 선다.
@@ -29,7 +31,20 @@ namespace CatGames.CatMakja.UI
         [SerializeField] private CanvasGroup _chargeGroup;
         [SerializeField] private Image _charge;
 
+        // 소품 단추. 그림과 누르는 자리가 같고 밀치기 구역의 위에 얹힌다. 아이콘의 자리는 ItemKind 의 번호 − 1 이다.
+        [SerializeField] private TouchButton _item;
+        [SerializeField] private CanvasGroup _itemGroup;
+        [SerializeField] private RectTransform _itemFace;
+        [SerializeField] private CanvasGroup _itemPressed;
+        [SerializeField] private CanvasGroup _itemEmpty;
+        [SerializeField] private CanvasGroup _itemIconGroup;
+        [SerializeField] private Image _itemIcon;
+        [SerializeField] private Sprite[] _itemIcons = Array.Empty<Sprite>();
+        [SerializeField] private CanvasGroup[] _itemDots = Array.Empty<CanvasGroup>();
+
         [Header("Feel")]
+        [SerializeField] private float _itemBusyAlpha = 0.55f;
+        [SerializeField] private float _itemEmptyAlpha = 0.35f;
         [SerializeField] private float _hintPulse = 3.5f;
         [SerializeField] private float _hintMinAlpha = 0.25f;
         [SerializeField] private float _pressedScale = 0.94f;
@@ -42,6 +57,7 @@ namespace CatGames.CatMakja.UI
         private DeviceSettings _settings;
         private bool _isMirrored;
         private bool _hasUsedStick;
+        private ItemKind _shownItem;
 
         private void Awake()
         {
@@ -55,6 +71,7 @@ namespace CatGames.CatMakja.UI
             _bus.Subscribe<MatchBegan>(OnMatchBegan);
             _bus.Subscribe<PauseChanged>(OnPauseChanged);
             _shove.Pressed += OnShovePressed;
+            _item.Pressed += OnItemPressed;
             _stick.Tapped += OnStickTapped;
         }
 
@@ -64,6 +81,7 @@ namespace CatGames.CatMakja.UI
             _bus.Unsubscribe<MatchBegan>(OnMatchBegan);
             _bus.Unsubscribe<PauseChanged>(OnPauseChanged);
             _shove.Pressed -= OnShovePressed;
+            _item.Pressed -= OnItemPressed;
             _stick.Tapped -= OnStickTapped;
         }
 
@@ -71,15 +89,17 @@ namespace CatGames.CatMakja.UI
         {
             _stick.SetLocked(isLocked);
             _shove.SetLocked(isLocked);
+            _item.SetLocked(isLocked);
         }
 
-        // 왼손 배치: 스틱과 밀치기만 좌우를 바꾼다. 위의 HUD 는 그대로다 (읽는 것이지 누르는 것이 아니다).
+        // 왼손 배치: 스틱과 밀치기, 소품만 좌우를 바꾼다. 위의 HUD 는 그대로다 (읽는 것이지 누르는 것이 아니다).
         private void FollowHand()
         {
             if (_settings.IsLeftHanded == _isMirrored) return;
             _isMirrored = _settings.IsLeftHanded;
             _stick.ReleaseHeld();
             _shove.ReleaseHeld();
+            _item.ReleaseHeld();
             Mirror((RectTransform)_stick.transform);
             Mirror((RectTransform)_shove.transform);
             _fitter.Rebase(OnRebasing);
@@ -89,6 +109,7 @@ namespace CatGames.CatMakja.UI
         {
             Mirror((RectTransform)_hint.transform);
             Mirror(_shoveArt);
+            Mirror((RectTransform)_item.transform);
         }
 
         private static void Mirror(RectTransform rect)
@@ -118,6 +139,29 @@ namespace CatGames.CatMakja.UI
             _charge.color = isReady ? _readyColor : _chargingColor;
             float pulse = isCharging && isReady ? _readyPulse * Mathf.Sin(time * _readyPulseSpeed) : 0f;
             _shoveFace.localScale = Vector3.one * ((isPressed ? _pressedScale : 1f) + pulse);
+            ShowItem(frame);
+        }
+
+        private void ShowItem(MatchFrame frame)
+        {
+            bool hasItem = frame.Item != ItemKind.None;
+            _itemGroup.alpha = hasItem ? 1f : 0f;
+            _itemGroup.blocksRaycasts = hasItem;
+            if (!hasItem) return;
+            if (frame.Item != _shownItem)
+            {
+                _shownItem = frame.Item;
+                _itemIcon.sprite = _itemIcons[(int)frame.Item - 1];
+            }
+
+            bool isLeft = frame.ItemUses > 0;
+            bool isPressed = isLeft && _item.IsPressed;
+            _itemPressed.alpha = isPressed ? 1f : 0f;
+            _itemEmpty.alpha = isLeft ? 0f : 1f;
+            bool isBusy = frame.Stage == MatchStage.Run && !frame.IsItemReady;
+            _itemIconGroup.alpha = !isLeft ? _itemEmptyAlpha : (isBusy ? _itemBusyAlpha : 1f);
+            _itemFace.localScale = Vector3.one * (isPressed ? _pressedScale : 1f);
+            for (int i = 0; i < _itemDots.Length; i++) _itemDots[i].alpha = i < frame.ItemUses ? 1f : 0f;
         }
 
         private void OnMatchBegan(MatchBegan message)
@@ -135,6 +179,11 @@ namespace CatGames.CatMakja.UI
         private void OnShovePressed()
         {
             _bus.Publish(new ShoveTouched());
+        }
+
+        private void OnItemPressed()
+        {
+            _bus.Publish(new ItemTouched());
         }
 
         // 카드가 떠 있을 때도 스틱이 손가락을 먼저 받는다 (그대로 쥐고 있으면 시작하는 순간 먹는다). 톡 누른 것이면 화면을 누른 것으로 넘긴다.

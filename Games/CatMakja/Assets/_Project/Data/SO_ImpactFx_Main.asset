@@ -31,6 +31,13 @@ MonoBehaviour:
   _sparkPowerCharge: 1.5
   _sparkPowerBox: 1.4
   _sparkPool: 36
+  _scrapsTorn: 6
+  _scrapsFold: 2
+  _scrapPower: 1.7
+  _sparksBounce: 2
+  _sparkPowerBounce: 0.8
+  _yarnEndSeconds: 0.6
+  _poppedSeconds: 0.35
   _dustSeconds: 0.36
   _dustSize:
     _light: 0.26

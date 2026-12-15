@@ -21,10 +21,11 @@ namespace CatGames.CatMakja.View
         public const int Badge = -100;
         public const int Word = -50;
 
-        // 같은 깊이 안의 겹: 뒤광, 몸, 앞에 드는 것
+        // 같은 깊이 안의 겹: 뒤광, 몸, 앞에 드는 것, 그 위의 깃발
         public const int Behind = 0;
         public const int Body = 1;
         public const int Front = 2;
+        public const int Top = 3;
 
         private const int Layers = 4;
         private const int StepsPerUnit = 50;

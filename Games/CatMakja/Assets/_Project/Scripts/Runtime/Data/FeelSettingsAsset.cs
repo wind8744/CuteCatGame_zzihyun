@@ -45,11 +45,17 @@ namespace CatGames.CatMakja.Data
         [SerializeField] private float _halfEndSeconds = 1.5f;
         [SerializeField] private float _swapSeconds = 2.5f;
         [SerializeField] private float _lineupSeconds = 3f;
+
+        // 소품을 고르는 대진 카드는 다섯을 읽을 만큼 기다린다. 고를 때마다 다시 잰다.
+        [SerializeField] private float _itemLineupSeconds = 12f;
         [SerializeField] private float _sweepSeconds = 1.5f;
         [SerializeField] private float _matchEndSeconds = 1.8f;
 
         // 카드는 이만큼 본 뒤에 눌러 넘길 수 있다 (치던 손이 넘겨 버리지 않게)
         [SerializeField] private float _cardSkipAfter = 1f;
+
+        // 구르거나 나는 동안 누른 소품 단추를 이만큼 기억한다
+        [SerializeField] private float _itemPressBuffer = 0.2f;
 
         // 계속을 누른 뒤의 3·2·1
         [SerializeField] private float _resumeSeconds = 1.5f;
@@ -92,9 +98,15 @@ namespace CatGames.CatMakja.Data
         public float HalfEndSeconds => _halfEndSeconds;
         public float SwapSeconds => _swapSeconds;
         public float LineupSeconds => _lineupSeconds;
+
+        /// <summary>소품을 고르는 대진 카드의 길이.</summary>
+        public float ItemLineupSeconds => _itemLineupSeconds;
         public float SweepSeconds => _sweepSeconds;
         public float MatchEndSeconds => _matchEndSeconds;
         public float CardSkipAfter => _cardSkipAfter;
+
+        /// <summary>소품 단추를 미리 누른 것을 기억하는 시간.</summary>
+        public float ItemPressBuffer => _itemPressBuffer;
         public float ResumeSeconds => _resumeSeconds;
         public float RushSeconds => _rushSeconds;
     }

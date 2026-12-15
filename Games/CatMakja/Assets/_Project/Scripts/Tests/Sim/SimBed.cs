@@ -32,7 +32,7 @@ namespace CatGames.CatMakja.Tests.Sim
             Config = LoadConfig();
             tweak?.Invoke(Config.Tuning);
             _spec = Config.Persona(NormalPersona).Spec;
-            World = new World(Config.Tuning, course);
+            World = new World(Config.Tuning, course, Config.Items);
             for (int i = 0; i < _blockers.Length; i++)
             {
                 _blockers[i] = _spec;
@@ -42,6 +42,7 @@ namespace CatGames.CatMakja.Tests.Sim
         public SimConfig Config { get; }
         public World World { get; }
         public SimTuning Tuning => Config.Tuning;
+        public ItemTuning Items => Config.Items;
         public List<SimEvent> Log { get; } = new List<SimEvent>();
         public CatBody Runner => World.Runner;
 
@@ -136,6 +137,34 @@ namespace CatGames.CatMakja.Tests.Sim
             SetInput(cat, dirX, dirY, true);
             Step(1);
             ClearInput(cat);
+        }
+
+        /// <summary>그 고양이에게 소품을 주고 그쪽을 보며 한 번 쓴다. 동작이 끝날 때까지는 돌리지 않는다.</summary>
+        public void UseItem(int cat, ItemKind kind, float dirX, float dirY)
+        {
+            World.GiveItem(cat, kind, Config.Items.UsesPerTurn);
+            _inputs[cat] = new SimInput { MoveX = dirX, MoveY = dirY, Item = true };
+            Step(1);
+            ClearInput(cat);
+        }
+
+        /// <summary>소품 단추를 누른 채로 한 틱.</summary>
+        public void StepHoldingItem(int cat)
+        {
+            _inputs[cat] = new SimInput { Item = true };
+            Step(1);
+        }
+
+        /// <summary>골목에 놓인 그 종류의 첫 소품. 없으면 null.</summary>
+        public FieldItem Field(ItemKind kind)
+        {
+            for (int i = 0; i < World.MaxFieldItems; i++)
+            {
+                FieldItem item = World.GetFieldItem(i);
+                if (item.Active && item.Kind == kind) return item;
+            }
+
+            return null;
         }
 
         public void Step(int ticks)

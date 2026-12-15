@@ -50,6 +50,8 @@ namespace CatGames.CatMakja.Match
         private float _hitStop;
         private float _sinceHitStop;
         private bool _pressQueued;
+        private float _itemQueuedLeft;
+        private ItemKind _playerItem = ItemKind.Yarn;
         private int _ghostCount;
         private TurnRecord _first;
         private TurnRecord _second;
@@ -61,7 +63,7 @@ namespace CatGames.CatMakja.Match
             _lineup = lineup ?? throw new ArgumentNullException(nameof(lineup));
             _feel = feel != null ? feel : throw new ArgumentNullException(nameof(feel));
             _isStaged = isStaged;
-            _world = new World(config.Tuning, config.Course);
+            _world = new World(config.Tuning, config.Course, config.Items);
             _board = new TeamBoard(config.Ai);
             _enemyRunner = new RunnerBrain(config.Ai, new AiProfile(lineup.EnemyRunner, lineup.Level));
             _enemyBlockerA = new BlockerBrain(config.Ai, new AiProfile(lineup.EnemyRunner, lineup.Level), _board);
@@ -103,6 +105,15 @@ namespace CatGames.CatMakja.Match
             }
         }
 
+        /// <summary>소품을 가져온 경기인가.</summary>
+        public bool HasItems => _lineup.BringsItems;
+
+        /// <summary>내가 고른 소품. 다시 하기에도 남는다.</summary>
+        public ItemKind PlayerItem => _lineup.BringsItems ? _playerItem : ItemKind.None;
+
+        /// <summary>지금 소품을 바꿔 고를 수 있는가 (대진 카드가 떠 있는 동안).</summary>
+        public bool CanChooseItem => _lineup.BringsItems && _stage == MatchStage.Lineup;
+
         /// <summary>0 = 전반, 1 = 후반.</summary>
         public int Half => _half;
 
@@ -122,8 +133,17 @@ namespace CatGames.CatMakja.Match
         public float PartnerPostX => _partner.PostX;
         public float PartnerPostY => _partner.PostY;
 
+        /// <summary>그 고양이가 지키던 자리에서 졸고 있는가 (순한 맛의 두뇌만).</summary>
+        public bool IsDozing(int cat)
+        {
+            return _brains[cat] is BlockerBrain brain && brain.Dozing;
+        }
+
         /// <summary>지금 구간에 들어선 뒤의 시간 (실시간 초).</summary>
         public float StageTime => _stageTime;
+
+        /// <summary>시뮬레이션이 선 구간(카드, 훑기)이 저절로 넘어가기까지 남은 몫 (0..1).</summary>
+        public float CardLeft => _stage == MatchStage.Lineup || _stage == MatchStage.Swap ? Math.Max(0f, 1f - _stageTime / StageSeconds()) : 0f;
 
         public bool HitStopActive => _hitStop > 0f;
         public bool HasFirstRecord => _half > 0 || _stage == MatchStage.HalfEnd || _stage == MatchStage.Swap || _stage == MatchStage.Result;
@@ -190,6 +210,21 @@ namespace CatGames.CatMakja.Match
             if (_stage == MatchStage.Prep || _stage == MatchStage.Run) _pressQueued = true;
         }
 
+        /// <summary>소품 단추가 눌렸다. 구르거나 날고 있으면 조금 기다렸다가 쓴다.</summary>
+        public void QueueItem()
+        {
+            if (_stage == MatchStage.Run) _itemQueuedLeft = _feel.ItemPressBuffer;
+        }
+
+        /// <summary>이 경기에 가져갈 소품을 고른다. 대진 카드에서만 듣고, 고를 때마다 카드의 시간을 다시 잰다.</summary>
+        public void ChooseItem(ItemKind kind)
+        {
+            if (!CanChooseItem || kind == ItemKind.None) return;
+            _playerItem = kind;
+            _world.GiveItem(PlayerCat, kind, _world.Items.UsesPerTurn);
+            _stageTime = Math.Min(_stageTime, _feel.CardSkipAfter);
+        }
+
         /// <summary>카드나 카메라 훑기를 넘긴다. 넘길 수 없는 때면 아무 일도 없다.</summary>
         public void Skip()
         {
@@ -221,7 +256,7 @@ namespace CatGames.CatMakja.Match
             switch (_stage)
             {
                 case MatchStage.Lineup:
-                    return _feel.LineupSeconds;
+                    return _lineup.BringsItems ? _feel.ItemLineupSeconds : _feel.LineupSeconds;
                 case MatchStage.Sweep:
                     return _feel.SweepSeconds;
                 case MatchStage.HalfEnd:
@@ -266,6 +301,7 @@ namespace CatGames.CatMakja.Match
             }
 
             _accumulator += deltaTime;
+            _itemQueuedLeft -= deltaTime;
             int steps = 0;
 
             // 누른 프레임에는 다음 틱을 당겨 돈다. 당겨 쓴 시간은 빚(음수)으로 남아 다음 프레임들이 갚으므로 시계는 빨라지지 않는다.
@@ -307,6 +343,13 @@ namespace CatGames.CatMakja.Match
                 _pressQueued = false;
             }
 
+            if (_itemQueuedLeft > 0f)
+            {
+                SimInput input = _inputs[me];
+                input.Item = true;
+                _inputs[me] = input;
+            }
+
             KeepDrawOrigin();
             _world.Step(_inputs);
             SkipJumps();
@@ -324,6 +367,7 @@ namespace CatGames.CatMakja.Match
             for (int i = 0; i < events.Count; i++)
             {
                 SimEvent e = events[i];
+                if (e.Type == SimEventType.ItemUsed && e.Actor == me) _itemQueuedLeft = 0f;
                 AddHitStop(e);
                 SimEventRaised?.Invoke(e);
             }
@@ -370,7 +414,7 @@ namespace CatGames.CatMakja.Match
                     seconds = _feel.HitStopShove;
                 }
             }
-            else if (e.Type == SimEventType.Clash || e.Type == SimEventType.ArmorBounce)
+            else if (IsShock(e.Type))
             {
                 seconds = _feel.HitStopShove;
             }
@@ -383,6 +427,43 @@ namespace CatGames.CatMakja.Match
             if (seconds > _feel.HitStopCap) seconds = _feel.HitStopCap;
             if (seconds > _hitStop) _hitStop = seconds;
             _sinceHitStop = 0f;
+        }
+
+        // 모아 치기가 아니어도 판이 한 번 움찔하는 부딪침
+        private static bool IsShock(SimEventType type)
+        {
+            switch (type)
+            {
+                case SimEventType.Clash:
+                case SimEventType.ArmorBounce:
+                case SimEventType.YarnHit:
+                case SimEventType.YarnReturned:
+                case SimEventType.ItemBlocked:
+                case SimEventType.SpringBump:
+                case SimEventType.CucumberScare:
+                case SimEventType.VacuumBump:
+                case SimEventType.VacuumCrash:
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
+        private void GiveItems(bool playerRuns)
+        {
+            if (!_lineup.BringsItems) return;
+            int uses = _world.Items.UsesPerTurn;
+            _world.GiveItem(PlayerCat, _playerItem, uses);
+            if (playerRuns)
+            {
+                _world.GiveItem(1, _lineup.EnemyRunner.Item, uses);
+                _world.GiveItem(2, _lineup.EnemyMate.Item, uses);
+            }
+            else
+            {
+                _world.GiveItem(World.RunnerIndex, _lineup.EnemyRunner.Item, uses);
+                _world.GiveItem(2, _lineup.Partner.Item, uses);
+            }
         }
 
         private void BeginTurn(MatchStage stage)
@@ -410,6 +491,7 @@ namespace CatGames.CatMakja.Match
 
             _world.Begin(runner, _blockerSpecs, 2, playerRuns ? PlayerTeam : 1 - PlayerTeam);
             if (_half == 1) _world.SetChallenge(_first);
+            GiveItems(playerRuns);
             KeepDrawOrigin();
             _board.Reset();
             uint seed = SimRandom.Mix(_seed, (uint)_half + 1u);
@@ -424,6 +506,7 @@ namespace CatGames.CatMakja.Match
             _hitStop = 0f;
             _sinceHitStop = _feel.HitStopRepeatWindow;
             _pressQueued = false;
+            _itemQueuedLeft = 0f;
             TurnStarted?.Invoke();
             Enter(stage);
         }

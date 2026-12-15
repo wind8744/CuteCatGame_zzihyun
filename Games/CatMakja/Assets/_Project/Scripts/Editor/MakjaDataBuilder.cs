@@ -26,6 +26,7 @@ namespace CatGames.CatMakja.Editor
             EnsureFolder(MakjaPaths.DataFolder);
 
             CopyProperties(config.Tuning, LoadOrCreate<SimTuningAsset>(MakjaPaths.SimTuning), null);
+            CopyProperties(config.Items, LoadOrCreate<ItemTuningAsset>(MakjaPaths.ItemTuning), null);
             CopyProperties(config.Ai, LoadOrCreate<AiTuningAsset>(MakjaPaths.AiTuning), null);
             LoadOrCreate<FeelSettingsAsset>(MakjaPaths.FeelSettings);
 
@@ -78,6 +79,7 @@ namespace CatGames.CatMakja.Editor
 
             return SimConfigFactory.Build(
                 LoadRequired<SimTuningAsset>(MakjaPaths.SimTuning),
+                LoadRequired<ItemTuningAsset>(MakjaPaths.ItemTuning),
                 LoadRequired<AiTuningAsset>(MakjaPaths.AiTuning),
                 LoadRequired<CourseAsset>(MakjaPaths.CourseAlleyA),
                 personas,

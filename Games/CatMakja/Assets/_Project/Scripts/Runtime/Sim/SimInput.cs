@@ -12,6 +12,9 @@ namespace CatGames.CatMakja.Sim
         /// <summary>밀치기 버튼이 눌려 있는가. 누른 틱에 시동이 서고, 길게 누르면 모은다.</summary>
         public bool Shove { get; set; }
 
+        /// <summary>소품 버튼이 눌려 있는가. 누른 틱에 한 번 쓴다 (누르고 있어도 다시 쓰지 않는다).</summary>
+        public bool Item { get; set; }
+
         /// <summary>조준 보정을 쓰는가 (사람만, 허브 §6.1).</summary>
         public bool AimAssist { get; set; }
     }

@@ -26,6 +26,11 @@ namespace CatGames.CatMakja.Sim.Headless
         private int _chargedHits;
         private int _boxCollapses;
         private int _armorBounces;
+        private int _itemUses;
+        private int _itemStops;
+        private int _ownItemHits;
+        private int _yarnReturns;
+        private int _itemBlocks;
 
         public BatchResult()
         {
@@ -58,6 +63,11 @@ namespace CatGames.CatMakja.Sim.Headless
         public float ChargedHitsPerTurn => Rate(_chargedHits);
         public float BoxCollapsesPerTurn => Rate(_boxCollapses);
         public float ArmorBouncesPerTurn => Rate(_armorBounces);
+        public float ItemUsesPerTurn => Rate(_itemUses);
+        public float ItemStopsPerTurn => Rate(_itemStops);
+        public float OwnItemHitsPerTurn => Rate(_ownItemHits);
+        public float YarnReturnsPerTurn => Rate(_yarnReturns);
+        public float ItemBlocksPerTurn => Rate(_itemBlocks);
 
         /// <summary>막는 쪽 밀치기 성공률 = 깨끗한 멈춤 ÷ (멈춤 + 헛손질 + 맞부딪침).</summary>
         public float SuccessRate
@@ -133,6 +143,11 @@ namespace CatGames.CatMakja.Sim.Headless
             _chargedHits += s.ChargedHits;
             _boxCollapses += s.BoxCollapses;
             _armorBounces += s.ArmorBounces;
+            _itemUses += s.ItemUses;
+            _itemStops += s.ItemStops;
+            _ownItemHits += s.OwnItemHits;
+            _yarnReturns += s.YarnReturns;
+            _itemBlocks += s.ItemBlocks;
         }
 
         /// <summary>다른 묶음을 더한다 (고양이 번호별 통계는 더하지 않는다).</summary>
@@ -155,6 +170,11 @@ namespace CatGames.CatMakja.Sim.Headless
             _chargedHits += other._chargedHits;
             _boxCollapses += other._boxCollapses;
             _armorBounces += other._armorBounces;
+            _itemUses += other._itemUses;
+            _itemStops += other._itemStops;
+            _ownItemHits += other._ownItemHits;
+            _yarnReturns += other._yarnReturns;
+            _itemBlocks += other._itemBlocks;
             if (other.MaxStall > MaxStall) MaxStall = other.MaxStall;
         }
 

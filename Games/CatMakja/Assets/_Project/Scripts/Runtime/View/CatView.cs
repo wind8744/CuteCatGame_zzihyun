@@ -66,6 +66,9 @@ namespace CatGames.CatMakja.View
         private const float AuraPopSeconds = 0.25f;
         private const float AuraPopScale = 0.7f;
 
+        // 상자는 고양이를 통째로 덮는다 (구멍으로 눈만 보인다)
+        private const float BoxSize = 1.15f;
+
         private const int ChargeStars = 3;
         private const float ChargeStarFlat = 0.45f;
         private const float ChargeStarSize = 0.5f;
@@ -85,7 +88,10 @@ namespace CatGames.CatMakja.View
         [SerializeField] private SpriteRenderer[] _pips;
 
         private readonly SpriteRenderer[] _chargeStars = new SpriteRenderer[ChargeStars];
+        private SpriteRenderer _prop;
+        private SpriteRenderer _guard;
         private MatchArtAsset _art;
+        private ItemFxAsset _itemFx;
         private CatLookAsset _look;
         private bool _isRunner;
         private bool _isPlayer;
@@ -123,6 +129,8 @@ namespace CatGames.CatMakja.View
         private Spring _flagTilt;
         private CatPose _pose;
         private CatState _last;
+        private float _stateLength;
+        private float _guardTime;
 
         /// <summary>몸을 그리는 것 (테스트가 자세와 보는 쪽을 본다).</summary>
         public CatAnimator Animator => _animator;
@@ -145,6 +153,15 @@ namespace CatGames.CatMakja.View
         /// </summary>
         public float StepPhase => _phase;
 
+        /// <summary>졸고 있는가. 서 있는 동안 자는 그림이 된다.</summary>
+        public bool IsDozing { get; set; }
+
+        /// <summary>몸에 붙은 소품의 그림: 던지려 든 것, 쓴 상자, 탄 청소기 (테스트가 본다).</summary>
+        public SpriteRenderer Prop => _prop;
+
+        /// <summary>튕겨 내는 정면의 표시.</summary>
+        public SpriteRenderer Guard => _guard;
+
         /// <summary>이번 프레임에 발이 땅에 닿았으면 true (먼지를 일으킨다).</summary>
         public bool SteppedThisFrame => _stepped;
 
@@ -152,9 +169,14 @@ namespace CatGames.CatMakja.View
         public bool LandedThisFrame => _landed;
 
         /// <summary>씬에 한 번만 부른다.</summary>
-        public void Build(MatchArtAsset art)
+        public void Build(MatchArtAsset art, ItemFxAsset itemFx)
         {
             _art = art;
+            _itemFx = itemFx;
+            _prop = SpriteKit.Place(_lean, "Prop", art.BoxWorn, art.SpriteMaterial, Vector2.zero, 0);
+            _guard = SpriteKit.Place(transform, "Guard", art.FrontGuard, art.SpriteMaterial, new Vector2(0f, -FeetDrop), DrawOrder.Ring);
+            _prop.enabled = false;
+            _guard.enabled = false;
             _arrow.sprite = art.PlayerArrow;
             _arrow.transform.localScale = Vector3.one * ArrowScale;
             _shadow.sprite = art.Shadow;
@@ -212,9 +234,14 @@ namespace CatGames.CatMakja.View
             _bounce.Reset();
             _flagTilt.Reset();
             _last = CatState.Free;
+            _stateLength = 0f;
+            IsDozing = false;
+            _animator.Renderer.enabled = true;
+            _prop.enabled = false;
+            _guard.enabled = false;
             _facingLeft = false;
             _animator.SetFacingLeft(false);
-            ShowChargeStars(0f);
+            ShowChargeStars(0f, 0f);
         }
 
         /// <summary>맞았다 (또는 부딪쳤다). 히트스톱 동안 떨고, 풀리면 출렁인다. power 는 밀치기의 세기다.</summary>
@@ -285,6 +312,9 @@ namespace CatGames.CatMakja.View
             float pitch = 0f;
             float swell = 1f;
             float charge = 0f;
+            float done = FollowState(cat, lag);
+            bool isDizzy = cat.State == CatState.Dizzy;
+            float sway = 0f;
             float alpha = cat.Immune > 0f && cat.State == CatState.Free && Mathf.Sin(_time * BlinkSpeed) < 0f ? BlinkAlpha : 1f;
             _height = 0f;
 
@@ -317,6 +347,29 @@ namespace CatGames.CatMakja.View
                     float air = 1f - Mathf.Clamp01(left / _airLength);
                     _height = _move.ArcHeight.At(_heaviness) * Mathf.Clamp01(_airLength / _move.ArcFullSeconds) * 4f * air * (1f - air);
                     break;
+                case CatState.Use:
+                    // 웅크렸다 일어서며 소품을 낸다
+                    stretch += _itemFx.UseSquash * (done * 2f - 1f);
+                    _height = cat.Item == ItemKind.Vacuum ? _itemFx.RideLift * done : _itemFx.UseHop * done;
+                    break;
+                case CatState.Fly:
+                    _height = _itemFx.FlyHeight * 4f * done * (1f - done);
+                    stretch += _itemFx.FlyStretch * (1f - done * 2f);
+                    break;
+                case CatState.Startle:
+                    // 뛰는 동안은 높이 솟고, 내린 뒤에는 굳어서 떤다
+                    float jump = Mathf.Clamp01(done * _stateLength / world.Items.CucumberJumpSeconds);
+                    _height = _itemFx.StartleHeight * 4f * jump * (1f - jump);
+                    stretch += _itemFx.StartleStretch * (1f - jump);
+                    if (jump >= 1f) offset.x += Mathf.Sin(_time * _move.JoltSpeed) * _itemFx.StartleShake * (1f - done);
+                    break;
+                case CatState.Ride:
+                    _height = _itemFx.RideLift;
+                    offset.x += Mathf.Sin(_time * _itemFx.RideShakeSpeed) * _itemFx.RideShake;
+                    break;
+                case CatState.Dizzy:
+                    sway = Mathf.Sin(_time * _itemFx.DizzySpeed) * _itemFx.DizzySway * (1f - done);
+                    break;
                 case CatState.Carried:
                     _height = CarryHeight;
                     alpha = CarryAlpha;
@@ -338,9 +391,10 @@ namespace CatGames.CatMakja.View
             _animator.Tick(deltaTime);
             float turn = _turnLeft > 0f ? Mathf.Lerp(1f, _move.TurnWidth, _turnLeft / _move.TurnSeconds.At(_heaviness)) : 1f;
             var scale = new Vector2(swell * (1f - stretch * _move.StretchToWidth) * turn, swell * (1f + stretch));
-            float lean = (_facingLeft ? -_pitch : _pitch) + _leaning.Value + tilt;
+            float lean = (_facingLeft ? -_pitch : _pitch) + _leaning.Value + tilt + sway;
             PlaceBody(x, y, offset, scale, lean, tumbling, alpha);
-            ShowChargeStars(charge);
+            RenderProp(world, cat, done, alpha, deltaTime);
+            ShowChargeStars(isDizzy ? 1f : charge, isDizzy ? Crown(false).y + _itemFx.DizzyStarLift : MiddleY());
             RenderAura(world.ArmorActive && _isRunner, screenDelta);
             RenderBadges(x, world.Grit, vx, vy, tumbling, deltaTime, screenDelta);
         }
@@ -362,7 +416,10 @@ namespace CatGames.CatMakja.View
             ShowRunBack(false, deltaTime);
             _animator.Tick(deltaTime);
             PlaceBody(x, y, Vector2.zero, new Vector2(1f - stretch * _move.StretchToWidth, 1f + stretch), _leaning.Value, false, 1f);
-            ShowChargeStars(0f);
+            _prop.enabled = false;
+            _guard.enabled = false;
+            _animator.Renderer.enabled = true;
+            ShowChargeStars(0f, 0f);
             RenderAura(false, deltaTime);
             RenderBadges(x, 0, 0f, 0f, false, deltaTime, deltaTime);
         }
@@ -456,6 +513,68 @@ namespace CatGames.CatMakja.View
             _wasReady = isReady;
         }
 
+        // 지금 상태가 얼마나 지났는가 (0..1). 상태의 길이는 들어선 순간에 남은 시간이다.
+        private float FollowState(CatBody cat, float lag)
+        {
+            float left = cat.StateTime + lag;
+            if (cat.State != _last || left > _stateLength) _stateLength = Mathf.Max(left, SimTuning.Dt);
+            return 1f - Mathf.Clamp01(left / _stateLength);
+        }
+
+        // 몸에 붙은 소품: 쓰려고 든 것, 쓴 상자, 탄 청소기. 상자와 청소기는 튕겨 내는 정면도 바닥에 그린다.
+        private void RenderProp(World world, CatBody cat, float done, float alpha, float deltaTime)
+        {
+            bool isRiding = cat.State == CatState.Ride;
+            bool isUsing = cat.State == CatState.Use;
+            bool isMounting = isUsing && cat.Item == ItemKind.Vacuum;
+            _prop.enabled = isRiding || isUsing || cat.Boxed;
+            _guard.enabled = isRiding || cat.Boxed;
+            _animator.Renderer.enabled = !cat.Boxed;
+            if (!_prop.enabled) return;
+
+            int depth = _animator.Renderer.sortingOrder - DrawOrder.Body;
+            float size = 1f;
+            Vector2 at = Vector2.zero;
+            if (isRiding || isMounting)
+            {
+                // 몸은 올라가고 청소기는 바닥에 남는다
+                _prop.sprite = _art.Vacuum;
+                at.y = -_height;
+                size = isMounting ? Mathf.Lerp(0.6f, 1f, done * 2f) : 1f;
+                _prop.flipX = cat.FaceX < 0f;
+            }
+            else if (cat.Boxed)
+            {
+                _prop.sprite = cat.BoxHits > 0 ? _art.BoxDented : _art.BoxWorn;
+                size = BoxSize;
+                _prop.flipX = _facingLeft;
+            }
+            else
+            {
+                _prop.sprite = HeldSprite(cat.Item);
+                at.y = cat.IsRunner ? _itemFx.HeldChest : Anchor().Crown.y + _itemFx.HeldLift;
+                size = Mathf.Lerp(0.4f, 1f, done * 2f);
+                _prop.flipX = false;
+            }
+
+            _prop.color = new Color(1f, 1f, 1f, alpha);
+            _prop.sortingOrder = depth + (isRiding || isMounting ? DrawOrder.Behind : DrawOrder.Front);
+            _prop.transform.localPosition = at;
+            _prop.transform.localScale = Vector3.one * size;
+            if (!_guard.enabled) return;
+            _guardTime += deltaTime;
+            _guard.transform.localPosition = new Vector3(0f, _itemFx.GuardLift - FeetDrop, 0f);
+            _guard.transform.localScale = Vector3.one * _itemFx.GuardSize;
+            _guard.transform.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(-cat.FaceX, cat.FaceY) * Mathf.Rad2Deg);
+            float pulse = (Mathf.Sin(_guardTime * _itemFx.GuardPulseSpeed) + 1f) * 0.5f;
+            _guard.color = new Color(1f, 1f, 1f, Mathf.Lerp(_itemFx.GuardMinAlpha, 1f, pulse));
+        }
+
+        private Sprite HeldSprite(ItemKind kind)
+        {
+            return kind == ItemKind.Spring ? _art.SpringIdle : _art.YarnBall;
+        }
+
         private CatAnimState StateFor(CatBody cat)
         {
             switch (cat.State)
@@ -473,8 +592,17 @@ namespace CatGames.CatMakja.View
                     return CatAnimState.Hurt;
                 case CatState.Carried:
                     return CatAnimState.Sad;
+                case CatState.Fly:
+                    return CatAnimState.Run;
+                case CatState.Ride:
+                    return CatAnimState.Happy;
+                case CatState.Use:
+                    return CatAnimState.Idle;
+                case CatState.Startle:
+                case CatState.Dizzy:
+                    return CatAnimState.Hurt;
                 default:
-                    if (!_walking) return CatAnimState.Idle;
+                    if (!_walking) return IsDozing ? CatAnimState.Sleep : CatAnimState.Idle;
                     return cat.Chasing || _speed > _move.RunOn ? CatAnimState.Run : CatAnimState.Walk;
             }
         }
@@ -556,15 +684,14 @@ namespace CatGames.CatMakja.View
             int depth = DrawOrder.Depth(y - FeetDrop);
             _aura.sortingOrder = depth + DrawOrder.Behind;
             body.sortingOrder = depth + DrawOrder.Body;
-            _flag.sortingOrder = depth + DrawOrder.Front;
+            _flag.sortingOrder = depth + DrawOrder.Top;
         }
 
         // 모으는 힘이 차오르면 작은 별이 몸을 돌며 커진다. 뒤로 돌 때는 몸에 가린다.
-        private void ShowChargeStars(float charge)
+        private void ShowChargeStars(float charge, float middle)
         {
             bool isShown = charge > 0f;
             int depth = _animator.Renderer.sortingOrder;
-            float middle = isShown ? -FeetDrop + Anchor().Center.y : 0f;
             for (int i = 0; i < ChargeStars; i++)
             {
                 SpriteRenderer star = _chargeStars[i];
@@ -576,6 +703,11 @@ namespace CatGames.CatMakja.View
                 star.transform.localScale = Vector3.one * (ChargeStarSize * charge * (_wasReady ? 1.5f : 1f));
                 star.sortingOrder = Mathf.Sin(angle) > 0f ? depth - DrawOrder.Body : depth + DrawOrder.Body;
             }
+        }
+
+        private float MiddleY()
+        {
+            return -FeetDrop + Anchor().Center.y;
         }
 
         private void RenderAura(bool active, float screenDelta)

@@ -9,6 +9,15 @@ namespace CatGames.CatMakja.Sim.Ai
         public float LapseRate { get; set; }
         public float LapseMin { get; set; }
         public float LapseMax { get; set; }
+
+        /// <summary>헛손질하는 동안 밀치기를 거는 거리에 곱한다.</summary>
+        public float WhiffReach { get; set; }
+
+        /// <summary>속임에 넘어간 동안 앞을 어림하는 시간 (초).</summary>
+        public float FooledLook { get; set; }
+
+        /// <summary>제 소품을 깜빡하는 시간 (초).</summary>
+        public float ForgetSeconds { get; set; }
         public float ReadyCooldown { get; set; }
 
         // 깃발 고양이
@@ -66,5 +75,55 @@ namespace CatGames.CatMakja.Sim.Ai
         public float PatienceCloseRange { get; set; }
         public float FrontHumanBias { get; set; }
         public float FinishGuardAhead { get; set; }
+        public float DozeWakeSeconds { get; set; }
+
+        // 소품 앞에서
+        public float HazardGapPenalty { get; set; }
+        public float BoxedGapPenalty { get; set; }
+
+        /// <summary>오이와 발판을 이만큼 앞에서부터 돌아간다 (u).</summary>
+        public float HazardLook { get; set; }
+
+        /// <summary>화살이 이보다 위를 보는 발판은 깃발 고양이가 피하지 않는다.</summary>
+        public float PadGoodDirY { get; set; }
+
+        /// <summary>털실과 청소기가 닿기 몇 초 전부터 반응하는가.</summary>
+        public float YarnNotice { get; set; }
+        public float YarnReturnRange { get; set; }
+        public float YarnChaseRange { get; set; }
+        public float VacuumNotice { get; set; }
+
+        /// <summary>지나가는 청소기의 옆구리를 노리며 기다리는 거리 (u).</summary>
+        public float VacuumAmbush { get; set; }
+
+        /// <summary>옆구리를 칠 때의 어긋남 (초). 조준 오차에 곱한다.</summary>
+        public float VacuumTimingError { get; set; }
+        public float BoxFlankRange { get; set; }
+        public float BoxFlankStand { get; set; }
+
+        /// <summary>상자의 옆이라고 볼 각의 코사인 (정면 60° 보다 조금 넉넉하게).</summary>
+        public float BoxSideCos { get; set; }
+
+        // 소품을 쓸 때
+        /// <summary>두 번째를 쓰기까지 아끼는 시간 (초).</summary>
+        public float ItemSpacing { get; set; }
+        public float YarnThrowMin { get; set; }
+        public float YarnThrowMax { get; set; }
+        public float BoxWearMin { get; set; }
+        public float BoxWearRange { get; set; }
+        public float SpringJumpMin { get; set; }
+        public float SpringJumpMax { get; set; }
+        public float PadPlaceMin { get; set; }
+        public float PadPlaceMax { get; set; }
+        public float CucumberDropAfter { get; set; }
+        public float CucumberChaseMin { get; set; }
+        public float CucumberChaseMax { get; set; }
+        public float CucumberPlanStart { get; set; }
+        public float CucumberPlanStop { get; set; }
+        public float CucumberPlanBelow { get; set; }
+        public float CucumberPlanSeconds { get; set; }
+        public float VacuumRideRange { get; set; }
+        public float VacuumChargeMin { get; set; }
+        public float VacuumChargeMax { get; set; }
     }
 }

@@ -46,6 +46,32 @@ namespace CatGames.CatMakja.Sim.Ai
         /// <summary>근성 두 칸에서 다음 길목으로 물러나는 정도 (0..1).</summary>
         public float RetreatLike { get; set; }
 
+        /// <summary>대표 소품. 대진이 따로 정하지 않으면 이것을 가져온다 (허브 §10.2).</summary>
+        public ItemKind Item { get; set; }
+
+        /// <summary>쓰기 좋은 때를 볼 때마다 소품을 쓰는 정도 (0..1).</summary>
+        public float ItemLike { get; set; }
+
+        /// <summary>굴러오는 털실을 비키지 않고 되돌려 치는 정도 (0..1).</summary>
+        public float YarnReturn { get; set; }
+
+        /// <summary>버릇: 구르는 털실을 쫓는 시간 (초). 0 이면 쫓지 않는다.</summary>
+        public float YarnChase { get; set; }
+
+        /// <summary>버릇: 청소기가 이만큼 가까우면 물러난다 (u). 0 이면 길에서 비키기만 한다.</summary>
+        public float VacuumShy { get; set; }
+
+        /// <summary>버릇: 깃발 고양이가 이보다 멀면 존다 (u). 조는 난이도에서만 듣는다.</summary>
+        public float DozeRange { get; set; }
+
+        /// <summary>실수 주머니의 가중치 (허브 §10.3). 사람 흉내 두뇌는 쓰지 않는다: 늘 늦은 반응이다.</summary>
+        public float LateWeight { get; set; }
+        public float WhiffWeight { get; set; }
+        public float FooledWeight { get; set; }
+        public float OwnItemWeight { get; set; }
+        public float OwnGoalWeight { get; set; }
+        public float HabitWeight { get; set; }
+
         /// <summary>사람 자리인가. 짝꿍이 첫 맞붙음을 양보하고, 난이도가 붙지 않는다.</summary>
         public bool IsHuman { get; set; }
     }

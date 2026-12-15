@@ -5,9 +5,11 @@ using UnityEngine.UI;
 using CatGames.Cats;
 using CatGames.CatMakja.Audio;
 using CatGames.CatMakja.Data;
+using CatGames.CatMakja.Sim;
 using CatGames.CatMakja.Sim.Headless;
 using CatGames.CatMakja.UI;
 using TMPro;
+using Object = UnityEngine.Object;
 
 namespace CatGames.CatMakja.Editor
 {
@@ -39,7 +41,7 @@ namespace CatGames.CatMakja.Editor
         private const string FxGroup = "Fx";
 
         // 결과 카드는 가운데보다 조금 위다: 아래 단추가 밀치던 엄지의 자리와 겹치지 않는다 (LayoutTests)
-        private static readonly Vector2 ResultOffset = new Vector2(0f, 90f);
+        private static readonly Vector2 ResultOffset = new Vector2(0f, 110f);
         private static readonly Vector2 Middle = new Vector2(0.5f, 0.5f);
 
         public static void BuildCards(Button skipArea)
@@ -139,32 +141,108 @@ namespace CatGames.CatMakja.Editor
             return SceneKit.CreateButton(parent, name, key, sprite, sound, Middle, new Vector2(0f, y), new Vector2(640f, 164f), ButtonFont, UiPalette.Ink);
         }
 
+        // 고르는 단추는 두 엄지의 구역보다 위에 있다: 카드부터 스틱을 쥐고 있어도 소품을 건드리지 않는다 (HeldFromCardTests)
         private static Image BuildLineup(RectTransform screen)
         {
-            Image card = Card(screen, new Vector2(0f, 60f), new Vector2(960f, 1330f));
-            Label(card.transform, "Title", MakjaStrings.CardLineup, new Vector2(0f, 555f), new Vector2(800f, 120f), TitleFont * 0.85f, UiPalette.Ink);
-            Team(card.transform, "Them", MakjaStrings.HudThem, 270f, UiPalette.EnemyFill, BalanceReport.Nabi, BalanceReport.Mochi);
-            Team(card.transform, "Us", MakjaStrings.HudUs, -222f, UiPalette.AllyFill, BalanceReport.Hero, BalanceReport.Kkami);
+            Image card = Card(screen, new Vector2(0f, 170f), new Vector2(980f, 1130f));
+            Transform root = card.transform;
+            Label(root, "Title", MakjaStrings.CardLineup, new Vector2(0f, 472f), new Vector2(800f, 110f), TitleFont * 0.8f, UiPalette.Ink);
+            Image mine = Team(root, "Us", MakjaStrings.HudUs, -229f, UiPalette.AllyFill, BalanceReport.Hero, BalanceReport.Kkami);
+            Team(root, "Them", MakjaStrings.HudThem, 229f, UiPalette.EnemyFill, BalanceReport.Nabi, BalanceReport.Mochi);
             Image versus = SceneKit.CreateImage(
-                card.transform, "Versus", MakjaViewBuilder.LoadSprite(FxGroup, "SPR_WordSticker_Burst"), Middle, new Vector2(0f, 24f), new Vector2(270f, 180f));
-            Label(versus.transform, "Label", MakjaStrings.CardVersus, Vector2.zero, new Vector2(150f, 90f), 80f, UiPalette.Ink);
-            Label(card.transform, "First", MakjaStrings.CardWeFirst, new Vector2(0f, -550f), new Vector2(800f, 80f), BodyFont, UiPalette.Ink);
+                root, "Versus", MakjaViewBuilder.LoadSprite(FxGroup, "SPR_WordSticker_Burst"), Middle, new Vector2(0f, 330f), new Vector2(190f, 130f));
+            Label(versus.transform, "Label", MakjaStrings.CardVersus, Vector2.zero, new Vector2(110f, 66f), 58f, UiPalette.Ink);
+
+            Label(root, "Pick", MakjaStrings.CardPickItem, new Vector2(0f, 0f), new Vector2(860f, 64f), BodyFont * 0.9f, UiPalette.SoftInk);
+            BuildPicker(screen, root, mine);
+            Label(root, "First", MakjaStrings.CardWeFirst, new Vector2(0f, -426f), new Vector2(800f, 60f), BodyFont * 0.85f, UiPalette.Ink);
             return card;
         }
 
-        private static void Team(Transform parent, string name, string teamKey, float y, Color fill, string first, string second)
+        private static void BuildPicker(RectTransform screen, Transform card, Image mine)
         {
-            Image box = SceneKit.CreateImage(parent, name, InnerPanel, Middle, new Vector2(0f, y), new Vector2(820f, 460f));
-            box.color = fill;
-            Label(box.transform, "Team", teamKey, new Vector2(-330f, 185f), new Vector2(140f, 64f), SmallFont, UiPalette.SoftInk);
-            Member(box.transform, first, -190f);
-            Member(box.transform, second, 190f);
+            const float RowY = -155f;
+            const float Gap = 176f;
+            var size = new Vector2(160f, 168f);
+
+            // 단추 사이를 잘못 눌러 카드가 넘어가지 않게 줄 전체가 손가락을 받는다
+            Image tray = SceneKit.CreateImage(card, "ItemTray", InnerPanel, Middle, new Vector2(0f, RowY), new Vector2(Gap * 5f + 24f, 196f));
+            tray.raycastTarget = true;
+            tray.color = UiPalette.Tray;
+            Object[] icons = HudBuilder.ItemIcons();
+            var buttons = new Object[icons.Length];
+            var plates = new Object[icons.Length];
+            var notes = new Object[icons.Length];
+            for (int i = 0; i < icons.Length; i++)
+            {
+                string kind = ((ItemKind)(i + 1)).ToString();
+                Image plate = SceneKit.CreateImage(tray.transform, "Pick_" + kind, InnerPanel, Middle, new Vector2((i - 2) * Gap, 0f), size);
+                plate.raycastTarget = true;
+                var button = plate.gameObject.AddComponent<Button>();
+                button.targetGraphic = plate;
+                button.transition = Selectable.Transition.None;
+                button.navigation = new Navigation { mode = Navigation.Mode.None };
+                SceneKit.AddSound(button, SoundId.UiTap);
+                SceneKit.CreateImage(plate.transform, "Icon", (Sprite)icons[i], Middle, Vector2.zero, new Vector2(128f, 128f));
+                buttons[i] = button;
+                plates[i] = plate;
+
+                RectTransform note = SceneKit.CreateRect(card, "Note_" + kind, Middle, new Vector2(0f, -330f), Vector2.zero);
+                Label(note, "Name", MakjaStrings.ItemPrefix + kind, new Vector2(0f, 40f), new Vector2(800f, 76f), BodyFont * 1.1f, UiPalette.Ink);
+                Label(note, "Note", MakjaStrings.ItemNotePrefix + kind, new Vector2(0f, -32f), new Vector2(900f, 60f), SmallFont, UiPalette.SoftInk);
+                CanvasGroup group = note.gameObject.AddComponent<CanvasGroup>();
+                group.alpha = 0f;
+                notes[i] = group;
+            }
+
+            Image pointer = SceneKit.CreateImage(
+                tray.transform, "Pointer", MakjaViewBuilder.LoadSprite(FxGroup, "SPR_PlayerArrow_Idle"), Middle, new Vector2(0f, 96f), new Vector2(62f, 53f));
+
+            // 시작 안내와 저절로 시작하기까지 남은 시간
+            RectTransform hint = SceneKit.CreateRect(card, "StartHint", Middle, new Vector2(0f, -494f), new Vector2(800f, 90f));
+            Label(hint, "Label", MakjaStrings.CardStart, new Vector2(0f, 14f), new Vector2(780f, 52f), SmallFont, UiPalette.SoftInk);
+            Image track = SceneKit.CreateImage(hint, "TimerTrack", "SPR_Caption_Strip", Middle, new Vector2(0f, -28f), new Vector2(420f, 22f));
+            Image timer = SceneKit.CreateImage(track.transform, "Timer", "SPR_ProgressBar_Fill", Middle, Vector2.zero, new Vector2(408f, 12f));
+            timer.type = Image.Type.Filled;
+            timer.fillMethod = Image.FillMethod.Horizontal;
+            CanvasGroup hintGroup = hint.gameObject.AddComponent<CanvasGroup>();
+            hintGroup.alpha = 0f;
+            hintGroup.blocksRaycasts = false;
+
+            var picker = new SerializedObject(screen.gameObject.AddComponent<ItemPicker>());
+            SceneKit.SetObjects(picker, "_buttons", buttons);
+            SceneKit.SetObjects(picker, "_plates", plates);
+            SceneKit.SetObjects(picker, "_notes", notes);
+            SceneKit.SetObjects(picker, "_icons", icons);
+            SceneKit.SetObject(picker, "_pointer", pointer.rectTransform);
+            SceneKit.SetObject(picker, "_mine", mine);
+            SceneKit.SetObject(picker, "_timer", timer);
+            SceneKit.SetObject(picker, "_startHint", hintGroup);
+            SceneKit.Find(picker, "_plainColor").colorValue = Color.white;
+            SceneKit.Find(picker, "_pickedColor").colorValue = UiPalette.Gold;
+            picker.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        private static void Member(Transform parent, string cat, float x)
+        // 돌려주는 것은 첫 고양이가 가져온 소품의 그림이다
+        private static Image Team(Transform parent, string name, string teamKey, float x, Color fill, string first, string second)
         {
-            Portrait(parent, cat, CatPose.Stand, new Vector2(x, 40f), 330f, x * 0.001f);
-            Label(parent, "Name_" + cat, MakjaStrings.CatPrefix + cat, new Vector2(x, -176f), new Vector2(340f, 70f), BodyFont, UiPalette.Ink);
+            Image box = SceneKit.CreateImage(parent, name, InnerPanel, Middle, new Vector2(x, 225f), new Vector2(446f, 366f));
+            box.color = fill;
+            Label(box.transform, "Team", teamKey, new Vector2(0f, 148f), new Vector2(300f, 52f), SmallFont, UiPalette.SoftInk);
+            Image item = Member(box.transform, first, -106f);
+            Member(box.transform, second, 106f);
+            return item;
+        }
+
+        private static Image Member(Transform parent, string cat, float x)
+        {
+            Portrait(parent, cat, CatPose.Stand, new Vector2(x, 20f), 204f, x * 0.002f);
+            Label(parent, "Name_" + cat, MakjaStrings.CatPrefix + cat, new Vector2(x, -146f), new Vector2(200f, 56f), SmallFont, UiPalette.Ink);
+
+            // 가져온 소품이 발치에 놓인다
+            ItemKind kind = MakjaDataBuilder.LoadRequired<PersonaAsset>(MakjaPaths.Persona(cat)).ToSim().Item;
+            string icon = HudBuilder.ItemIconName(kind == ItemKind.None ? ItemKind.Yarn : kind);
+            return SceneKit.CreateImage(parent, "Item_" + cat, icon, Middle, new Vector2(x + 58f, -78f), new Vector2(84f, 84f));
         }
 
         private static Image BuildSwap(RectTransform screen, out GameObject run, out GameObject block, out ScoreLabel record)

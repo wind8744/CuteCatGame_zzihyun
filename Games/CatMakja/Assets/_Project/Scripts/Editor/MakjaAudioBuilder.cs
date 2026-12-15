@@ -151,6 +151,21 @@ namespace CatGames.CatMakja.Editor
                 case SoundId.UiBack: return new CueStart("SFX_UI_Back", 1f, 0.02f, 2, 0.03f, 3);
                 case SoundId.UiStart: return new CueStart("SFX_UI_Start", 1f, 0f, 1, 0.03f, 3);
                 case SoundId.UiCard: return new CueStart("SFX_UI_Sticker", 1f, 0.04f, 1, 0.03f, 3);
+                case SoundId.YarnThrow: return new CueStart("SFX_Yarn_Throw", 1f, 0.04f, 2, 0.04f, 2);
+                case SoundId.YarnBounce: return new CueStart("SFX_Yarn_Bounce", 1f, 0.04f, 2, 0.05f, 1);
+                case SoundId.YarnHit: return new CueStart("SFX_Yarn_Hit", 1f, 0.04f, 2, 0.04f, 3);
+                case SoundId.BoxPutOn: return new CueStart("SFX_Box_PutOn", 1f, 0.04f, 2, 0.05f, 2);
+                case SoundId.BoxBlock: return new CueStart("SFX_Box_Block", 1f, 0.04f, 2, 0.05f, 3);
+                case SoundId.BoxBurst: return new CueStart("SFX_Box_Burst", 1f, 0.04f, 2, 0.05f, 2);
+                case SoundId.SpringPlace: return new CueStart("SFX_Spring_Place", 1f, 0.04f, 2, 0.05f, 2);
+                case SoundId.SpringLaunch: return new CueStart("SFX_Spring_Launch", 1f, 0.04f, 2, 0.05f, 3);
+                case SoundId.SpringLand: return new CueStart("SFX_Spring_Land", 1f, 0.04f, 2, 0.05f, 2);
+                case SoundId.CucumberPlace: return new CueStart("SFX_Cucumber_Place", 1f, 0.04f, 2, 0.05f, 2);
+                case SoundId.CucumberScare: return new CueStart("SFX_Cucumber_Scare", 1f, 0.04f, 2, 0.05f, 3);
+                case SoundId.VacuumStart: return new CueStart("SFX_Vacuum_Start", 1f, 0f, 2, 0.05f, 2);
+                case SoundId.VacuumLoop: return new CueStart("SFX_Vacuum_Loop", 1f, 0f, 2, 0f, 1, true);
+                case SoundId.VacuumStop: return new CueStart("SFX_Vacuum_Stop", 1f, 0f, 2, 0.05f, 2);
+                case SoundId.VacuumBump: return new CueStart("SFX_Vacuum_Bump", 1f, 0.04f, 2, 0.05f, 3);
                 default: throw new ArgumentOutOfRangeException(nameof(id), id, "시작값이 없는 소리다");
             }
         }

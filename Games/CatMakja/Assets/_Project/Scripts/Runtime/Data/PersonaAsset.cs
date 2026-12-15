@@ -1,5 +1,6 @@
 using UnityEngine;
 using CatGames.CatMakja.Audio;
+using CatGames.CatMakja.Sim;
 using CatGames.CatMakja.Sim.Ai;
 
 namespace CatGames.CatMakja.Data
@@ -36,6 +37,20 @@ namespace CatGames.CatMakja.Data
         [SerializeField] private Formation _formation;
         [SerializeField] private Formation _formationWithHuman;
 
+        // 소품과 버릇, 실수 주머니의 가중치
+        [SerializeField] private ItemKind _item;
+        [SerializeField] private float _itemLike;
+        [SerializeField] private float _yarnReturn;
+        [SerializeField] private float _yarnChase;
+        [SerializeField] private float _vacuumShy;
+        [SerializeField] private float _dozeRange;
+        [SerializeField] private float _lateWeight;
+        [SerializeField] private float _whiffWeight;
+        [SerializeField] private float _fooledWeight;
+        [SerializeField] private float _ownItemWeight;
+        [SerializeField] private float _ownGoalWeight;
+        [SerializeField] private float _habitWeight;
+
         [SerializeField] private bool _isHuman;
 
         /// <summary>코드 이름 (`Docs/cat-roster.md`).</summary>
@@ -68,6 +83,18 @@ namespace CatGames.CatMakja.Data
                 ChargeLike = _chargeLike,
                 FollowLike = _followLike,
                 RetreatLike = _retreatLike,
+                Item = _item,
+                ItemLike = _itemLike,
+                YarnReturn = _yarnReturn,
+                YarnChase = _yarnChase,
+                VacuumShy = _vacuumShy,
+                DozeRange = _dozeRange,
+                LateWeight = _lateWeight,
+                WhiffWeight = _whiffWeight,
+                FooledWeight = _fooledWeight,
+                OwnItemWeight = _ownItemWeight,
+                OwnGoalWeight = _ownGoalWeight,
+                HabitWeight = _habitWeight,
                 IsHuman = _isHuman,
             };
         }

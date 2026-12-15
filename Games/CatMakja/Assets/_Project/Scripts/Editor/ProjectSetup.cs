@@ -49,6 +49,7 @@ namespace CatGames.CatMakja.Editor
             }
 
             ApplyPlayerSettings();
+            RemovePostProcessing();
             SyncKeepFiles();
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
@@ -130,6 +131,16 @@ namespace CatGames.CatMakja.Editor
             // 에디터 API 로 옮겨야 GUID 가 유지되어 GraphicsSettings 등의 참조가 깨지지 않는다.
             string error = AssetDatabase.MoveAsset(TemplateSettingsFolder, MakjaPaths.SettingsFolder);
             if (!string.IsNullOrEmpty(error)) throw new IOException("Settings 폴더 이동 실패: " + error);
+        }
+
+        // 후처리를 쓰지 않는다 (카메라 넷 다 꺼져 있다). 렌더러가 후처리 자료를 물고 있으면 빌드에서 빠진 Bloom 셰이더를 프레임마다 찾다 로그를 남긴다.
+        private static void RemovePostProcessing()
+        {
+            var renderer = new SerializedObject(AssetDatabase.LoadMainAssetAtPath(MakjaPaths.Renderer2D));
+            SerializedProperty data = renderer.FindProperty("m_PostProcessData");
+            if (data == null) throw new InvalidOperationException("2D 렌더러에 후처리 자료의 칸이 없다. URP 가 바뀌었는지 본다: " + MakjaPaths.Renderer2D);
+            data.objectReferenceValue = null;
+            renderer.ApplyModifiedPropertiesWithoutUndo();
         }
 
         private static void ApplyPlayerSettings()

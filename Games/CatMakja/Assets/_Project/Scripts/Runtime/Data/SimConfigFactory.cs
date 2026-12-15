@@ -8,9 +8,10 @@ namespace CatGames.CatMakja.Data
     public static class SimConfigFactory
     {
         /// <summary>경기 하나에 드는 데이터. 게임도 헤드리스 보고도 이것으로 시작한다.</summary>
-        public static SimConfig Build(SimTuningAsset tuning, AiTuningAsset ai, CourseAsset course, PersonaAsset[] personas, AiLevelAsset[] levels)
+        public static SimConfig Build(SimTuningAsset tuning, ItemTuningAsset items, AiTuningAsset ai, CourseAsset course, PersonaAsset[] personas, AiLevelAsset[] levels)
         {
             if (tuning == null) throw new ArgumentNullException(nameof(tuning));
+            if (items == null) throw new ArgumentNullException(nameof(items));
             if (ai == null) throw new ArgumentNullException(nameof(ai));
             if (course == null) throw new ArgumentNullException(nameof(course));
             if (personas == null) throw new ArgumentNullException(nameof(personas));
@@ -31,6 +32,7 @@ namespace CatGames.CatMakja.Data
             return new SimConfig
             {
                 Tuning = tuning.ToSim(),
+                Items = items.ToSim(),
                 Ai = ai.ToSim(),
                 Course = course.ToSim(),
                 Personas = simPersonas,

@@ -71,7 +71,18 @@ namespace CatGames.CatMakja.Tests.PlayMode
                 Match.enabled = false;
                 Match.Advance(Frame, default);
                 yield return Settle();
+                while (!Director.CanSkip) Match.Advance(Frame, default);
+                Match.Advance(Frame, default);
                 yield return CheckAll("lineup", CardsCanvas, HudCanvas);
+
+                // 소품마다 이름과 풀이의 길이가 다르다
+                for (ItemKind kind = ItemKind.Box; kind <= ItemKind.Vacuum; kind++)
+                {
+                    Match.ChooseItem(kind);
+                    Match.Advance(Frame, default);
+                    yield return CheckAll("lineup_" + kind, CardsCanvas, HudCanvas);
+                }
+
 
                 AdvanceWhile(MatchStage.Lineup);
                 for (int i = 0; i < SettleFrames; i++) Match.Advance(Frame, default);
@@ -224,9 +235,21 @@ namespace CatGames.CatMakja.Tests.PlayMode
                 Assert.GreaterOrEqual(Mathf.Min(rect.width, rect.height) / device.Scale, MinTouchPoints, where + button.name + " 이 누르기에 작다");
                 if (canvases.Length == 1) continue;
                 if (canvasNames[0] != ResultCanvas || button.name == "SkipArea") continue;
-                foreach (string other in new[] { HudCanvas + "/ShoveArt", HudCanvas + "/StickHint" })
+                foreach (string other in new[] { HudCanvas + "/ShoveArt", HudCanvas + "/StickHint", ItemButton })
                 {
                     Assert.IsFalse(rect.Overlaps(PixelRect((RectTransform)Find(other).transform, camera)), where + button.name + " 이 겹쳤다: " + other);
+                }
+            }
+
+            if (canvasNames[0] == HudCanvas)
+            {
+                Rect item = PixelRect((RectTransform)Find(ItemButton).transform, camera);
+                Assert.GreaterOrEqual(Mathf.Min(item.width, item.height) / device.Scale, MinTouchPoints, where + "소품 단추가 누르기에 작다");
+                foreach (string other in new[] { HudCanvas + "/ShoveArt", HudCanvas + "/StickHint" })
+                {
+                    // 둘 다 둥글다: 가운데 사이가 반지름의 합보다 멀어야 엄지가 섞이지 않는다
+                    Rect circle = PixelRect((RectTransform)Find(other).transform, camera);
+                    Assert.Greater(Vector2.Distance(item.center, circle.center), (item.width + circle.width) * 0.5f, where + "소품 단추가 겹쳤다: " + other);
                 }
             }
 

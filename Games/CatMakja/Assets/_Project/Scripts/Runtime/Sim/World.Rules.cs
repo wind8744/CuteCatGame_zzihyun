@@ -250,6 +250,7 @@ namespace CatGames.CatMakja.Sim
             float hw = _course.Width * 0.5f - _t.CatRadius;
             float x = pick.X + (pick.X >= 0f ? -_t.WatchdogShift : _t.WatchdogShift);
             pick.X = x < -hw ? -hw : (x > hw ? hw : x);
+            if (_hasItems) DropItemsInHand(pick);
             pick.State = CatState.Carried;
             pick.StateTicks = _carryTicks;
             pick.HoldTicks = 0;

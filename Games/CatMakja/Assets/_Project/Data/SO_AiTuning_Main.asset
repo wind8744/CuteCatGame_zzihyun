@@ -70,3 +70,39 @@ MonoBehaviour:
   _patienceCloseRange: 1.4
   _frontHumanBias: 2
   _finishGuardAhead: 3
+  _whiffReach: 1.25
+  _fooledLook: 0.3
+  _forgetSeconds: 3
+  _dozeWakeSeconds: 0.5
+  _hazardGapPenalty: 2.5
+  _boxedGapPenalty: 2
+  _hazardLook: 1.5
+  _padGoodDirY: 0.3
+  _yarnNotice: 0.7
+  _yarnReturnRange: 2.2
+  _yarnChaseRange: 5
+  _vacuumNotice: 0.7
+  _vacuumAmbush: 2.4
+  _vacuumTimingError: 0.3
+  _boxFlankRange: 3.2
+  _boxFlankStand: 1.3
+  _boxSideCos: 0.4
+  _itemSpacing: 5
+  _yarnThrowMin: 2.5
+  _yarnThrowMax: 8
+  _boxWearMin: 1.8
+  _boxWearRange: 4.5
+  _springJumpMin: 1.6
+  _springJumpMax: 4.5
+  _padPlaceMin: 2.5
+  _padPlaceMax: 4.5
+  _cucumberDropAfter: 1.5
+  _cucumberChaseMin: 2.5
+  _cucumberChaseMax: 10
+  _cucumberPlanStart: 8
+  _cucumberPlanStop: 4
+  _cucumberPlanBelow: 1.35
+  _cucumberPlanSeconds: 2.5
+  _vacuumRideRange: 7
+  _vacuumChargeMin: 3
+  _vacuumChargeMax: 5

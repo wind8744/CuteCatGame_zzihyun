@@ -44,6 +44,7 @@ namespace CatGames.CatMakja.Match
             switch (e.Type)
             {
                 case SimEventType.LungeStart when e.Actor == me:
+                case SimEventType.ItemUsed when e.Actor == me:
                     Play(HapticKind.Light);
                     break;
                 case SimEventType.Hit when e.Actor == me:
@@ -52,6 +53,12 @@ namespace CatGames.CatMakja.Match
                 case SimEventType.Hit when e.Target == me:
                 case SimEventType.Clash when e.Actor == me || e.Target == me:
                 case SimEventType.ArmorOn when e.Actor == me:
+                case SimEventType.YarnHit when e.Actor == me || e.Target == me:
+                case SimEventType.ItemBlocked when e.Actor == me || e.Target == me:
+                case SimEventType.SpringLaunch when e.Target == me:
+                case SimEventType.CucumberScare when e.Target == me:
+                case SimEventType.VacuumBump when e.Actor == me || e.Target == me:
+                case SimEventType.VacuumCrash when e.Actor == me:
                     Play(HapticKind.Medium);
                     break;
             }

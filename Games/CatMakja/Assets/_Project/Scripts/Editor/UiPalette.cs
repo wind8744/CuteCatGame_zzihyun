@@ -7,6 +7,7 @@ namespace CatGames.CatMakja.Editor
     {
         public static readonly Color32 Cream = new Color32(255, 240, 218, 255);
         public static readonly Color32 Ink = new Color32(35, 29, 36, 255);
+        public static readonly Color32 Tray = new Color32(236, 214, 190, 255);
         public static readonly Color32 SoftInk = new Color32(112, 92, 88, 255);
         public static readonly Color32 Mint = new Color32(184, 230, 196, 255);
 

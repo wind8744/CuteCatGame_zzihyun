@@ -12,5 +12,20 @@ namespace CatGames.CatMakja.Sim
         Roll = 6,
         GetUp = 7,
         Carried = 8,
+
+        /// <summary>소품을 쓰는 동작: 던지고, 놓고, 올라타는 시동. 이때 맞으면 소품이 날아간다.</summary>
+        Use = 9,
+
+        /// <summary>용수철 발판으로 나는 중. 맞지 않고, 고양이와 낮은 장애물을 넘는다.</summary>
+        Fly = 10,
+
+        /// <summary>오이에 놀라 뒤로 뛰고 굳은 동안.</summary>
+        Startle = 11,
+
+        /// <summary>로봇 청소기를 탔다.</summary>
+        Ride = 12,
+
+        /// <summary>청소기로 벽에 박아 어질하다.</summary>
+        Dizzy = 13,
     }
 }

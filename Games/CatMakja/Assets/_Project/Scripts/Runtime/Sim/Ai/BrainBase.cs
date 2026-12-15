@@ -3,7 +3,7 @@ using System;
 namespace CatGames.CatMakja.Sim.Ai
 {
     /// <summary>AI 두뇌의 공통: 씨앗 난수, 반응 지연, 틈을 지나는 길 찾기.</summary>
-    public abstract class BrainBase : IBrain
+    public abstract partial class BrainBase : IBrain
     {
         private const float EntryStandOff = 0.3f;
         private const float GapTargetBias = 0.5f;
@@ -12,17 +12,23 @@ namespace CatGames.CatMakja.Sim.Ai
         private SimRandom _rng;
         private SimInput _out;
         private int _nextLapseRoll;
+        private readonly MistakeBag _bag;
+        private int _mistakeUntil;
 
         protected BrainBase(AiTuning ai, AiProfile profile)
         {
             Ai = ai ?? throw new ArgumentNullException(nameof(ai));
             Profile = profile ?? throw new ArgumentNullException(nameof(profile));
+            _bag = new MistakeBag(profile.Persona);
         }
 
         public AiProfile Profile { get; }
         protected AiTuning Ai { get; }
         protected int Me { get; private set; }
         protected int LapseUntil { get; private set; }
+
+        /// <summary>지금 저지르고 있는 실수. 늦은 반응은 LapseUntil 이 따로 센다.</summary>
+        public MistakeKind Mistake { get; private set; }
 
         public void Reset(World world, int catIndex, uint seed)
         {
@@ -31,6 +37,10 @@ namespace CatGames.CatMakja.Sim.Ai
             _out = default;
             LapseUntil = 0;
             _nextLapseRoll = 0;
+            _mistakeUntil = 0;
+            Mistake = MistakeKind.None;
+            _bag.Reset();
+            ResetItems(seed);
             OnReset(world);
         }
 
@@ -38,13 +48,28 @@ namespace CatGames.CatMakja.Sim.Ai
         {
             _out = default;
             RollLapse(world);
+            if (!world.HasItems)
+            {
+                OnThink(world);
+                return _out;
+            }
+
+            CatBody me = world.GetCat(Me);
+            OnSense(world);
+            if (ReactToItems(world, me)) return _out;
             OnThink(world);
+            FinishWithItems(world, me);
             return _out;
         }
 
         protected abstract void OnReset(World world);
 
         protected abstract void OnThink(World world);
+
+        /// <summary>소품 때문에 OnThink 를 건너뛰는 틱에도 해야 하는 일 (팀 칠판 읽기).</summary>
+        protected virtual void OnSense(World world)
+        {
+        }
 
         protected float Random()
         {
@@ -138,7 +163,7 @@ namespace CatGames.CatMakja.Sim.Ai
                 for (int i = 0; i < gaps; i++)
                 {
                     float c = world.GetGap(choke, i).Center;
-                    float cost = MathF.Abs(c - me.X) + GapTargetBias * MathF.Abs(c - tx);
+                    float cost = MathF.Abs(c - me.X) + GapTargetBias * MathF.Abs(c - tx) + GapHazard(world, choke, i);
                     if (cost < best)
                     {
                         best = cost;
@@ -182,15 +207,26 @@ namespace CatGames.CatMakja.Sim.Ai
             Move(throughX - me.X, ty - me.Y);
         }
 
-        // 가끔 멍해진다 (늦은 반응). 그동안 두뇌는 새로 밀치지 않는다.
+        // 가끔 실수한다. 늦은 반응이면 그동안 새로 밀치지 않고, 나머지는 두뇌가 Mistake 를 보고 저지른다.
         private void RollLapse(World world)
         {
+            if (Mistake != MistakeKind.None && world.Tick >= _mistakeUntil) Mistake = MistakeKind.None;
             if (world.Tick < _nextLapseRoll) return;
             _nextLapseRoll = world.Tick + SimTuning.Ticks(Ai.ThinkInterval);
-            if (world.Tick >= LapseUntil && _rng.Next() < Profile.Mistake * Ai.LapseRate)
+            if (world.Tick < LapseUntil || _rng.Next() >= Profile.Mistake * Ai.LapseRate) return;
+            int ticks = SimTuning.Ticks(_rng.Range(Ai.LapseMin, Ai.LapseMax));
+            if (Profile.Persona.IsHuman)
             {
-                LapseUntil = world.Tick + SimTuning.Ticks(_rng.Range(Ai.LapseMin, Ai.LapseMax));
+                LapseUntil = world.Tick + ticks;
+                return;
             }
+
+            if (Mistake != MistakeKind.None) return;
+            Mistake = _bag.Draw(ItemRandom(), HasItemOut(world), Me != World.RunnerIndex);
+            if (Mistake == MistakeKind.OwnItem) ticks = SimTuning.Ticks(Ai.ForgetSeconds);
+            if (Mistake == MistakeKind.Late) LapseUntil = world.Tick + ticks;
+            if (Mistake == MistakeKind.Habit) IndulgeHabit();
+            _mistakeUntil = world.Tick + ticks;
         }
     }
 }

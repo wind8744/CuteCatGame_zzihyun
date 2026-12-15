@@ -20,6 +20,7 @@ namespace CatGames.CatMakja.Audio
         [SerializeField] private AudioSetAsset _set;
 
         private readonly SoundHandle[] _rolls = new SoundHandle[World.MaxCats];
+        private readonly SoundHandle[] _vacuums = new SoundHandle[World.MaxCats];
         private SoundPlayer _player;
         private EventBus _bus;
         private SoundHandle _charge;
@@ -55,7 +56,11 @@ namespace CatGames.CatMakja.Audio
         private void StopLoops()
         {
             _player.Stop(_charge);
-            for (int i = 0; i < _rolls.Length; i++) _player.Stop(_rolls[i]);
+            for (int i = 0; i < _rolls.Length; i++)
+            {
+                _player.Stop(_rolls[i]);
+                _player.Stop(_vacuums[i]);
+            }
         }
 
         private void PlayMusic(AudioClip clip, bool isLoop, float fadeSeconds)
@@ -201,6 +206,80 @@ namespace CatGames.CatMakja.Audio
                 case SimEventType.Decided:
                     Play(SoundId.MatchTimeUp);
                     break;
+                default:
+                    OnItemEvent(e);
+                    break;
+            }
+        }
+
+        private void OnItemEvent(SimEvent e)
+        {
+            switch (e.Type)
+            {
+                case SimEventType.ItemUsed:
+                    PlayUse((ItemKind)Mathf.RoundToInt(e.Value), e);
+                    break;
+                case SimEventType.YarnThrown:
+                    PlayAt(SoundId.YarnThrow, e);
+                    break;
+                case SimEventType.YarnBounce:
+                    PlayAt(SoundId.YarnBounce, e);
+                    break;
+                case SimEventType.YarnReturned:
+                    PlayAt(SoundId.HitLight, e);
+                    break;
+                case SimEventType.YarnHit:
+                    PlayAt(SoundId.YarnHit, e);
+                    Say(e.Target, CatVoiceId.Startle);
+                    break;
+                case SimEventType.ItemBlocked:
+                    PlayAt((ItemKind)Mathf.RoundToInt(e.Value) == ItemKind.Vacuum ? SoundId.VacuumBump : SoundId.BoxBlock, e);
+                    break;
+                case SimEventType.BoxOff:
+                    PlayAt(SoundId.BoxBurst, e);
+                    break;
+                case SimEventType.SpringLaunch:
+                    PlayAt(SoundId.SpringLaunch, e);
+                    Say(e.Target, CatVoiceId.Fling);
+                    break;
+                case SimEventType.SpringLand:
+                    PlayAt(SoundId.SpringLand, e);
+                    break;
+                case SimEventType.CucumberScare:
+                    PlayAt(SoundId.CucumberScare, e);
+                    Say(e.Target, CatVoiceId.Startle);
+                    break;
+                case SimEventType.VacuumBump:
+                    PlayAt(SoundId.VacuumBump, e);
+                    Say(e.Target, CatVoiceId.Startle);
+                    break;
+                case SimEventType.VacuumCrash:
+                    PlayAt(SoundId.VacuumBump, e);
+                    PlayAt(SoundId.VacuumStop, e);
+                    break;
+                case SimEventType.VacuumOff:
+                    PlayAt(SoundId.VacuumStop, e);
+                    break;
+            }
+        }
+
+        // 털실은 손을 떠날 때 소리가 난다 (YarnThrown)
+        private void PlayUse(ItemKind kind, SimEvent e)
+        {
+            switch (kind)
+            {
+                case ItemKind.Box:
+                    PlayAt(SoundId.BoxPutOn, e);
+                    break;
+                case ItemKind.Spring:
+                    PlayAt(SoundId.SpringPlace, e);
+                    break;
+                case ItemKind.Cucumber:
+                    PlayAt(SoundId.CucumberPlace, e);
+                    break;
+                case ItemKind.Vacuum:
+                    PlayAt(SoundId.VacuumStart, e);
+                    break;
             }
         }
 
@@ -214,7 +293,12 @@ namespace CatGames.CatMakja.Audio
                 CountDown(MatchClock.SecondsLeft(world));
             }
 
-            for (int i = 0; i < world.CatCount; i++) FollowRoll(i, world.GetCat(i), director.Stage == MatchStage.Run);
+            bool isRunning = director.Stage == MatchStage.Run;
+            for (int i = 0; i < world.CatCount; i++)
+            {
+                FollowRoll(i, world.GetCat(i), isRunning);
+                FollowVacuum(i, world.GetCat(i), isRunning);
+            }
 
             // 결과의 짧은 곡이 끝나면 잔잔한 곡으로 이어, 화면을 오래 봐도 조용해지지 않는다
             if (director.Stage == MatchStage.Result && !_player.IsMusicPlaying) PlayMusic(_set.TitleMusic, true, _set.MusicFadeSeconds);
@@ -253,6 +337,18 @@ namespace CatGames.CatMakja.Audio
             float pitch = Mathf.Lerp(_set.RollMinPitch, _set.RollMaxPitch, power);
             if (_player.IsPlaying(_rolls[index])) _player.Adjust(_rolls[index], power, pitch);
             else _rolls[index] = _player.Play(_set.Get(SoundId.CatRoll), power, pitch, Pan(cat.X));
+        }
+
+        private void FollowVacuum(int index, CatBody cat, bool isRunning)
+        {
+            if (!isRunning || cat.State != CatState.Ride)
+            {
+                _player.Stop(_vacuums[index], _set.RollStopSeconds);
+                return;
+            }
+
+            float volume = index == _match.Director.PlayerCat ? 1f : _set.OthersVolume;
+            if (!_player.IsPlaying(_vacuums[index])) _vacuums[index] = _player.Play(_set.Get(SoundId.VacuumLoop), volume, 1f, Pan(cat.X));
         }
 
         private void OnPauseChanged(PauseChanged change)

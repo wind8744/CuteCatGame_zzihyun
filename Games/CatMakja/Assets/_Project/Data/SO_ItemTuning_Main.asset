@@ -1,0 +1,55 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 74946f50a64304d7d893b408c7ae3944, type: 3}
+  m_Name: SO_ItemTuning_Main
+  m_EditorClassIdentifier: CatGames.CatMakja::CatGames.CatMakja.Data.ItemTuningAsset
+  _usesPerTurn: 2
+  _reuseSeconds: 1
+  _frontDegrees: 60
+  _yarnThrowSeconds: 0.25
+  _yarnSpeed: 9
+  _yarnRadius: 0.5
+  _yarnPower: 0.7
+  _yarnMaxBounces: 3
+  _yarnLifeSeconds: 4
+  _yarnAimRange: 9
+  _boxSeconds: 3.5
+  _boxMoveScale: 0.6
+  _boxFrontHits: 2
+  _boxBouncePower: 0.4
+  _springPlaceSeconds: 0.3
+  _springPlaceAhead: 0.9
+  _springRadius: 0.6
+  _springDistance: 4.5
+  _springFlySeconds: 0.7
+  _springLandRadius: 1.2
+  _springLandPower: 0.5
+  _springLandRecover: 0.4
+  _springLifeSeconds: 10
+  _springUses: 2
+  _springRearmSeconds: 0.4
+  _cucumberArmSeconds: 0.7
+  _cucumberRadius: 1.2
+  _cucumberJump: 3
+  _cucumberJumpSeconds: 0.35
+  _cucumberStunSeconds: 0.9
+  _cucumberLifeSeconds: 12
+  _cucumberBody: 0.3
+  _vacuumMountSeconds: 1
+  _vacuumStepOffSeconds: 0.5
+  _vacuumSeconds: 2.2
+  _vacuumSpeed: 6
+  _vacuumTurnDegrees: 120
+  _vacuumRadius: 0.6
+  _vacuumPower: 0.5
+  _vacuumCrashDegrees: 60
+  _vacuumDizzySeconds: 0.6

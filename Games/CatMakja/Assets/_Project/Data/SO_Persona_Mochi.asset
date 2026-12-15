@@ -19,7 +19,7 @@ MonoBehaviour:
   _react: 0.34
   _predict: 1
   _aimSigma: 0.22
-  _eager: 1.1
+  _eager: 1
   _juke: 0.15
   _strike: 0.95
   _mistake: 0.08
@@ -30,4 +30,16 @@ MonoBehaviour:
   _plug: 1
   _formation: 0
   _formationWithHuman: 0
+  _item: 4
+  _itemLike: 0.5
+  _yarnReturn: 0.3
+  _yarnChase: 0
+  _vacuumShy: 3
+  _dozeRange: 4
+  _lateWeight: 3
+  _whiffWeight: 0.5
+  _fooledWeight: 1
+  _ownItemWeight: 1
+  _ownGoalWeight: 1
+  _habitWeight: 1
   _isHuman: 0

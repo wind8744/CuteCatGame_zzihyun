@@ -14,6 +14,7 @@ namespace CatGames.CatMakja.Sim.Headless
     public static class SimConfigText
     {
         private const string TuningSection = "Tuning";
+        private const string ItemsSection = "Items";
         private const string AiSection = "Ai";
         private const string CourseSection = "Course";
         private const string ClassPrefix = "Class.";
@@ -26,6 +27,7 @@ namespace CatGames.CatMakja.Sim.Headless
         {
             var sb = new StringBuilder();
             WriteSection(sb, TuningSection, config.Tuning);
+            WriteSection(sb, ItemsSection, config.Items);
             WriteSection(sb, AiSection, config.Ai);
             var classes = new List<CatSpec>();
             foreach (AiPersona p in config.Personas)
@@ -73,7 +75,7 @@ namespace CatGames.CatMakja.Sim.Headless
 
         public static SimConfig Parse(string text)
         {
-            var config = new SimConfig { Tuning = new SimTuning(), Ai = new AiTuning(), Course = new CourseData() };
+            var config = new SimConfig { Tuning = new SimTuning(), Items = new ItemTuning(), Ai = new AiTuning(), Course = new CourseData() };
             var classes = new Dictionary<string, CatSpec>();
             var personas = new List<AiPersona>();
             var personaClass = new List<string>();
@@ -89,6 +91,7 @@ namespace CatGames.CatMakja.Sim.Headless
                 {
                     section = line.Substring(1, line.Length - 2);
                     if (section == TuningSection) target = config.Tuning;
+                    else if (section == ItemsSection) target = config.Items;
                     else if (section == AiSection) target = config.Ai;
                     else if (section == CourseSection) target = config.Course;
                     else if (section.StartsWith(ClassPrefix, StringComparison.Ordinal))
@@ -151,6 +154,7 @@ namespace CatGames.CatMakja.Sim.Headless
             string key = path.Substring(dot + 1);
             object target;
             if (section == TuningSection) target = config.Tuning;
+            else if (section == ItemsSection) target = config.Items;
             else if (section == AiSection) target = config.Ai;
             else if (section == CourseSection) target = config.Course;
             else if (section.StartsWith(PersonaPrefix, StringComparison.Ordinal)) target = config.Persona(section.Substring(PersonaPrefix.Length));

@@ -57,6 +57,40 @@ namespace CatGames.CatMakja.Tests.PlayMode
             Assert.AreEqual(MatchStage.Run, Director.Stage, "전제: 잰 동안 경기가 돌았다");
         }
 
+        /// <summary>네 마리가 소품 다섯을 번갈아 쓰는 600 프레임. 내 소품은 100 프레임마다 다음 것으로 채운다.</summary>
+        [UnityTest]
+        public IEnumerator Frames_WithEveryItemInUse_AllocateNothing()
+        {
+            yield return OpenMatch();
+            _match.Restart();
+            for (int i = 0; i < MatchFrames && Director.Stage != MatchStage.Result; i++) StepWithItems(i);
+            _match.Restart();
+            while (Director.Stage != MatchStage.Run) Step();
+            int used = 0;
+            _match.SimEventRaised += e => used += e.Type == SimEventType.ItemUsed && e.Actor == _match.Director.PlayerCat ? 1 : 0;
+            TestDelegate frames = () =>
+            {
+                for (int i = 0; i < MeasuredFrames; i++) StepWithItems(i);
+            };
+
+            Assert.That(frames, Is.Not.AllocatingGCMemory(), MeasuredFrames + " 프레임에 할당이 있다");
+            Assert.GreaterOrEqual(used, 4, "전제: 재는 동안 소품을 썼다");
+        }
+
+        private void StepWithItems(int frame)
+        {
+            const int Stride = 100;
+            if (frame % Stride == 0 && _match.Director.Stage == MatchStage.Run)
+            {
+                int kind = frame / Stride % (int)ItemKind.Vacuum + 1;
+                for (int i = 0; i < _match.Director.World.CatCount; i++) _match.Director.World.GiveItem(i, (ItemKind)kind, 2);
+            }
+
+            // 맞아 누운 동안의 누름은 사라지므로 자주 누른다
+            if (_match.Director.Stage == MatchStage.Run && frame % 10 == 5) _match.PressItem();
+            _match.Advance(Frame, ScriptedPlayer.Think(_match.Director));
+        }
+
         /// <summary>손가락이 움직이는 600 프레임: 입력 시스템과 EventSystem, 우리 컴포넌트의 Update 와 LateUpdate 전부, 캔버스 다시 그리기를 넣어 잰다.</summary>
         [UnityTest]
         public IEnumerator Frames_WithTouchInputAndEveryUpdate_AllocateNothing()

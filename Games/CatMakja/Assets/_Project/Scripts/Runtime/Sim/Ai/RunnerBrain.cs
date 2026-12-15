@@ -3,7 +3,7 @@ using System;
 namespace CatGames.CatMakja.Sim.Ai
 {
     /// <summary>깃발 고양이의 두뇌: 틈 고르기, 속이기, 예고 보고 비키기, 돌진으로 빠지기, 밀치고 가기 (허브 §10.1).</summary>
-    public sealed class RunnerBrain : BrainBase
+    public sealed partial class RunnerBrain : BrainBase
     {
         private const float FarAhead = 1000f;
         private const float SideStep = 1.2f;
@@ -148,7 +148,7 @@ namespace CatGames.CatMakja.Sim.Ai
                 if (tick - _dodgeRollTick > SimTuning.Ticks(Ai.DodgeTime) * 2)
                 {
                     _dodgeRollTick = tick;
-                    if (Random() < Profile.Mistake) return;
+                    if (Random() < Profile.Mistake || Mistake == MistakeKind.Fooled) return;
                     float side = me.X - seen.X >= 0f ? 1f : -1f;
                     float hw = world.Course.Width * 0.5f - r;
                     if (MathF.Abs(me.X + side * SideStep) > hw) side = -side;
@@ -210,7 +210,8 @@ namespace CatGames.CatMakja.Sim.Ai
                 return;
             }
 
-            if (td < Ai.StrikeRange && ready)
+            float reach = Mistake == MistakeKind.Whiff ? Ai.StrikeRange * Ai.WhiffReach : Ai.StrikeRange;
+            if (td < reach && ready)
             {
                 // 길을 막은 몸은 닿는 거리 끝에서 먼저 비스듬히 밀쳐 낸다. 망설이는 성격은 더 걸어 들어간다.
                 if (_strikeTicks == 0)
@@ -264,6 +265,7 @@ namespace CatGames.CatMakja.Sim.Ai
 
                 if (choke == _choke && g == _gap) score += Ai.GapKeepBonus;
                 if (choke == _avoidChoke && g == _avoidGap) score -= Ai.GapStoppedPenalty;
+                score -= GapHazard(world, choke, g);
                 score += RandomRange(-Ai.GapNoise, Ai.GapNoise);
                 if (score > bestScore)
                 {

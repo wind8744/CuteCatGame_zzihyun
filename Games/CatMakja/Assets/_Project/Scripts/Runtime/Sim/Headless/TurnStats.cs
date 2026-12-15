@@ -33,6 +33,19 @@ namespace CatGames.CatMakja.Sim.Headless
         public int GritGains { get; private set; }
         public int ChargedHits { get; private set; }
         public int BoxCollapses { get; private set; }
+
+        /// <summary>소품을 쓴 횟수.</summary>
+        public int ItemUses { get; private set; }
+
+        /// <summary>소품이 깃발 고양이를 멈춘 횟수 (제 것은 빼고).</summary>
+        public int ItemStops { get; private set; }
+
+        /// <summary>제 소품에 당한 횟수 (누구든).</summary>
+        public int OwnItemHits { get; private set; }
+
+        /// <summary>털실을 되돌려 보낸 횟수와, 상자·청소기의 정면에 튕긴 밀치기의 횟수.</summary>
+        public int YarnReturns { get; private set; }
+        public int ItemBlocks { get; private set; }
         public IReadOnlyList<float> EngageTimes => _engageTimes;
         public IReadOnlyList<int> StopsPerChoke => _stopsPerChoke;
 
@@ -72,6 +85,11 @@ namespace CatGames.CatMakja.Sim.Headless
             GritGains = 0;
             ChargedHits = 0;
             BoxCollapses = 0;
+            ItemUses = 0;
+            ItemStops = 0;
+            OwnItemHits = 0;
+            YarnReturns = 0;
+            ItemBlocks = 0;
         }
 
         /// <summary>틱 하나가 끝난 뒤 그 틱의 사건을 센다.</summary>
@@ -139,8 +157,52 @@ namespace CatGames.CatMakja.Sim.Headless
                     case SimEventType.BoxCollapse:
                         BoxCollapses++;
                         break;
+                    case SimEventType.ItemUsed:
+                        ItemUses++;
+                        break;
+                    case SimEventType.YarnReturned:
+                        YarnReturns++;
+                        break;
+                    case SimEventType.ItemBlocked:
+                        // 밀치기가 상대에게 닿았고, 친 쪽이 날아간다
+                        _engageTimes.Add(t);
+                        _actionTimes[e.Actor].Add(t);
+                        ItemBlocks++;
+                        break;
+                    case SimEventType.YarnHit:
+                    case SimEventType.SpringBump:
+                    case SimEventType.VacuumBump:
+                        _actionTimes[e.Target].Add(t);
+                        CountItemStop(e, e.Target == World.RunnerIndex);
+                        break;
+                    case SimEventType.CucumberScare:
+                        CountItemStop(e, e.Target == World.RunnerIndex);
+                        break;
+                    case SimEventType.SpringLaunch:
+                        FieldItemStop(world, e);
+                        break;
                 }
             }
+        }
+
+        private void CountItemStop(SimEvent e, bool runnerHit)
+        {
+            if ((e.Flags & SimEvent.FlagOwnItem) != 0)
+            {
+                OwnItemHits++;
+                return;
+            }
+
+            if (!runnerHit || e.Actor == World.RunnerIndex) return;
+            ItemStops++;
+            _stopsBy[e.Actor]++;
+        }
+
+        // 발판은 앞으로 보내면 도움이고 뒤로 보내야 멈춤이다
+        private void FieldItemStop(World world, SimEvent e)
+        {
+            if (e.Target != World.RunnerIndex || world.Runner.Vy >= 0f) return;
+            CountItemStop(e, true);
         }
 
         public void Finish(World world)

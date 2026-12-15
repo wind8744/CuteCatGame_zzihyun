@@ -1,0 +1,232 @@
+using System;
+using System.Collections;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+using UnityEngine.TestTools;
+using UnityEngine.UI;
+using CatGames.CatMakja.Core;
+using CatGames.CatMakja.Match;
+using CatGames.CatMakja.Sim;
+using CatGames.CatMakja.View;
+using CatGames.Core;
+using CatGames.Core.Settings;
+using Object = UnityEngine.Object;
+
+namespace CatGames.CatMakja.Tests.PlayMode
+{
+    /// <summary>실제 Game 씬의 소품: 대진 카드에서 고르기, 단추와 키보드로 쓰기, 남은 횟수, 왼손, 당하기 전에 보이는 자리 (허브 §8, M1 S4).</summary>
+    public sealed class ItemPlayTests : GameSceneTestBase
+    {
+        private const string KeyboardName = "MakjaItemKeyboard";
+        private const string Face = ItemButton + "/Face";
+        private const float Frame = 1f / 60f;
+
+        private Keyboard _keyboard;
+
+        [SetUp]
+        public void AddKeyboard()
+        {
+            _keyboard = InputSystem.AddDevice<Keyboard>(KeyboardName);
+        }
+
+        [TearDown]
+        public void RemoveKeyboard()
+        {
+            InputSystem.RemoveDevice(_keyboard);
+        }
+
+        [UnityTest]
+        public IEnumerator Lineup_TapAnItem_PicksItAndKeepsTheCard()
+        {
+            yield return OpenLineup();
+            yield return WaitUntil(() => Director.CanSkip, "넘길 수 있는 카드");
+
+            yield return Tap(PickButtonPrefix + ItemKind.Cucumber);
+
+            Assert.AreEqual(MatchStage.Lineup, Director.Stage, "고르는 누름은 카드를 넘기지 않는다");
+            Assert.AreEqual(ItemKind.Cucumber, Director.PlayerItem);
+            Assert.AreEqual(1f, Find(CardsCanvas + "/Lineup/Card/Note_Cucumber").GetComponent<CanvasGroup>().alpha, "고른 것의 풀이가 보인다");
+            Assert.AreEqual(0f, Find(CardsCanvas + "/Lineup/Card/Note_Yarn").GetComponent<CanvasGroup>().alpha);
+
+            yield return SkipTo(MatchStage.Run);
+            yield return null;
+            Assert.AreEqual(2, Director.World.GetCat(Director.PlayerCat).ItemUses);
+            Assert.AreEqual("SPR_Icon_Cucumber", Find(Face + "/Icon").GetComponent<Image>().sprite.name, "단추에도 고른 것이 뜬다");
+        }
+
+        [UnityTest]
+        public IEnumerator Lineup_NumberKey_PicksTheItem()
+        {
+            yield return OpenLineup();
+            yield return Press(Key.Digit5);
+            Assert.AreEqual(ItemKind.Vacuum, Director.PlayerItem);
+            yield return Press(Key.Digit2);
+            Assert.AreEqual(ItemKind.Box, Director.PlayerItem);
+        }
+
+        [UnityTest]
+        public IEnumerator ItemButton_Tapped_UsesOneAndTurnsOffADot()
+        {
+            yield return OpenRun(ItemKind.Box);
+            CatBody me = Director.World.GetCat(Director.PlayerCat);
+            Assert.AreEqual(1f, Dot(0));
+            Assert.AreEqual(1f, Dot(1));
+
+            yield return Tap(ItemButton);
+            yield return WaitUntil(() => me.Boxed, "상자를 씀");
+            yield return null;
+            Assert.AreEqual(1, me.ItemUses, "한 번 누르면 하나다");
+            Assert.AreEqual(1f, Dot(0));
+            Assert.AreEqual(0f, Dot(1), "남은 횟수가 준다");
+            Assert.AreEqual(CatState.Free, me.State, "밀치기로 새지 않는다");
+
+            yield return WaitUntil(() => !me.Boxed && me.ItemReady, "다시 쓸 수 있음");
+            yield return Tap(ItemButton);
+            yield return WaitUntil(() => me.ItemUses == 0, "둘째 상자");
+            yield return null;
+            Assert.AreEqual(1f, Find(Face + "/Empty").GetComponent<CanvasGroup>().alpha, "다 쓰면 빈 단추다");
+        }
+
+        [UnityTest]
+        public IEnumerator ItemKey_Pressed_UsesOne()
+        {
+            yield return OpenRun(ItemKind.Cucumber);
+            yield return Press(Key.K);
+            CatBody me = Director.World.GetCat(Director.PlayerCat);
+            yield return WaitUntil(() => me.ItemUses == 1, "K 로 쓰기");
+            yield return WaitUntil(() => HasField(ItemKind.Cucumber), "놓인 오이");
+        }
+
+        [UnityTest]
+        public IEnumerator ItemButton_LeftHanded_IsOnTheLeftAndWorks()
+        {
+            Services.Get<DeviceSettings>().SetLeftHanded(true);
+            yield return OpenRun(ItemKind.Box);
+            Assert.Less(CenterOf(ItemButton).x, Screen.width * 0.5f);
+            yield return Tap(ItemButton);
+            CatBody me = Director.World.GetCat(Director.PlayerCat);
+            yield return WaitUntil(() => me.Boxed, "왼쪽 단추로 쓰기");
+        }
+
+        [UnityTest]
+        public IEnumerator Danger_OnTheGround_ShowsBeforeItHits()
+        {
+            yield return OpenRun(ItemKind.Cucumber);
+            Match.enabled = false;
+            PaintedMatchView view = Object.FindAnyObjectByType<PaintedMatchView>();
+
+            Use(ItemKind.Cucumber);
+            AdvanceUntil(() => HasField(ItemKind.Cucumber), default);
+            Match.Advance(Frame, default);
+            int slot = SlotOf(ItemKind.Cucumber);
+            Assert.IsFalse(Director.World.GetFieldItem(slot).Armed, "전제: 아직 듣지 않는다");
+            Assert.IsTrue(view.IsItemShown(slot, out bool hasZone, out _));
+            Assert.IsTrue(hasZone, "듣기 전부터 자리가 보인다");
+
+            Use(ItemKind.Spring);
+            AdvanceUntil(() => HasField(ItemKind.Spring), new SimInput { MoveY = 1f });
+            Match.Advance(Frame, default);
+            Assert.IsTrue(view.IsItemShown(SlotOf(ItemKind.Spring), out _, out int arrows));
+            Assert.Greater(arrows, 2, "발판이 보내는 쪽이 보인다");
+
+            Use(ItemKind.Yarn);
+            AdvanceUntil(() => HasField(ItemKind.Yarn), new SimInput { MoveY = 1f });
+            Match.Advance(Frame, default);
+            Assert.IsTrue(view.IsItemShown(SlotOf(ItemKind.Yarn), out _, out int path));
+            Assert.Greater(path, 2, "털실이 굴러갈 길이 보인다");
+
+            AdvanceUntil(() => !HasField(ItemKind.Yarn), default);
+            Match.Advance(Frame, default);
+        }
+
+        [UnityTest]
+        public IEnumerator Worn_BoxAndVacuum_AreDrawnOnTheCatWithTheirFront()
+        {
+            yield return OpenRun(ItemKind.Box);
+            Match.enabled = false;
+            CatBody me = Director.World.GetCat(Director.PlayerCat);
+            CatView view = Object.FindAnyObjectByType<PaintedMatchView>().GetCat(Director.PlayerCat);
+            Assert.IsFalse(view.Prop.enabled);
+
+            Use(ItemKind.Box);
+            AdvanceUntil(() => me.Boxed, default);
+            Match.Advance(Frame, default);
+            Assert.AreEqual("SPR_Box_Worn", view.Prop.sprite.name);
+            Assert.IsTrue(view.Prop.enabled && view.Guard.enabled, "상자와 튕겨 내는 정면이 보인다");
+            Assert.IsFalse(view.Animator.Renderer.enabled, "고양이는 상자 속이다");
+
+            AdvanceUntil(() => !me.Boxed, default);
+            Match.Advance(Frame, default);
+            Assert.IsTrue(view.Animator.Renderer.enabled);
+            Assert.IsFalse(view.Guard.enabled);
+
+            Use(ItemKind.Vacuum);
+            AdvanceUntil(() => me.State == CatState.Ride, default);
+            Match.Advance(Frame, default);
+            Assert.AreEqual("SPR_Vacuum_Ride", view.Prop.sprite.name);
+            Assert.IsTrue(view.Prop.enabled && view.Guard.enabled);
+        }
+
+        private static void Use(ItemKind kind)
+        {
+            CatBody me = Director.World.GetCat(Director.PlayerCat);
+            Director.World.GiveItem(Director.PlayerCat, kind, 2);
+            AdvanceUntil(() => me.State == CatState.Free && me.ItemReady, default);
+            Match.PressItem();
+        }
+
+        // 다른 고양이에게 맞으면 안 올 수도 있다: 끝없이 돌지 않는다
+        private static void AdvanceUntil(Func<bool> condition, SimInput input)
+        {
+            const int Patience = 900;
+            for (int i = 0; i < Patience && !condition(); i++) Match.Advance(Frame, input);
+            Assert.IsTrue(condition(), "기다린 일이 오지 않았다");
+        }
+
+        private static bool HasField(ItemKind kind)
+        {
+            return SlotOf(kind) >= 0;
+        }
+
+        private static int SlotOf(ItemKind kind)
+        {
+            for (int i = 0; i < World.MaxFieldItems; i++)
+            {
+                FieldItem item = Director.World.GetFieldItem(i);
+                if (item.Active && item.Kind == kind && item.Owner == Director.PlayerCat) return i;
+            }
+
+            return -1;
+        }
+
+        private static float Dot(int index)
+        {
+            return Find(Face + "/DotOn" + index).GetComponent<CanvasGroup>().alpha;
+        }
+
+        private IEnumerator OpenLineup()
+        {
+            yield return BootToTitle();
+            yield return TouchStart();
+            Assert.AreEqual(MatchStage.Lineup, Director.Stage);
+        }
+
+        private IEnumerator OpenRun(ItemKind kind)
+        {
+            yield return OpenLineup();
+            Match.ChooseItem(kind);
+            yield return SkipTo(MatchStage.Run);
+            yield return null;
+        }
+
+        private IEnumerator Press(Key key)
+        {
+            InputSystem.QueueStateEvent(_keyboard, new KeyboardState(key));
+            yield return null;
+            InputSystem.QueueStateEvent(_keyboard, new KeyboardState());
+            yield return null;
+        }
+    }
+}

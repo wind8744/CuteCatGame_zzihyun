@@ -1,4 +1,5 @@
 using UnityEngine;
+using CatGames.CatMakja.Sim;
 
 namespace CatGames.CatMakja.Core
 {
@@ -61,6 +62,16 @@ namespace CatGames.CatMakja.Core
 
         /// <summary>밀치기의 쿨다운이 남은 몫 (0..1).</summary>
         public float Cooldown { get; set; }
+
+        /// <summary>내 소품 (없는 경기면 None)과 이번 턴에 남은 횟수.</summary>
+        public ItemKind Item { get; set; }
+        public int ItemUses { get; set; }
+
+        /// <summary>지금 누르면 바로 나가는가 (준비와 카드 동안에는 거짓).</summary>
+        public bool IsItemReady { get; set; }
+
+        /// <summary>대진 카드가 저절로 넘어가기까지 남은 시간의 몫 (0..1).</summary>
+        public float CardLeft { get; set; }
 
         /// <summary>계속을 누른 뒤 남은 시간 (0 이면 세는 중이 아니다)과 전체 길이.</summary>
         public float ResumeSecondsLeft { get; set; }

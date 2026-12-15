@@ -70,8 +70,8 @@ namespace CatGames.CatMakja.UI
                 if (isSwap) _record.Show(willRun ? frame.Theirs : frame.Ours);
             }
 
-            bool isCard = _stage == MatchStage.Lineup || _stage == MatchStage.Swap;
-            _skipHint.alpha = isCard && frame.CanSkip ? 1f : 0f;
+            // 대진 카드의 안내는 ItemPicker 가 카드 안에 그린다
+            _skipHint.alpha = _stage == MatchStage.Swap && frame.CanSkip ? 1f : 0f;
         }
 
         private static void Set(GameObject target, bool isActive)

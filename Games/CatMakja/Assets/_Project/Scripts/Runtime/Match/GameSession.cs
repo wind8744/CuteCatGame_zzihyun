@@ -47,6 +47,8 @@ namespace CatGames.CatMakja.Match
             _bus.Subscribe<ResumeRequested>(OnResumeRequested);
             _bus.Subscribe<SkipRequested>(OnSkipRequested);
             _bus.Subscribe<ShoveTouched>(OnShoveTouched);
+            _bus.Subscribe<ItemTouched>(OnItemTouched);
+            _bus.Subscribe<ItemPicked>(OnItemPicked);
         }
 
         private void OnDisable()
@@ -61,6 +63,8 @@ namespace CatGames.CatMakja.Match
             _bus.Unsubscribe<ResumeRequested>(OnResumeRequested);
             _bus.Unsubscribe<SkipRequested>(OnSkipRequested);
             _bus.Unsubscribe<ShoveTouched>(OnShoveTouched);
+            _bus.Unsubscribe<ItemTouched>(OnItemTouched);
+            _bus.Unsubscribe<ItemPicked>(OnItemPicked);
         }
 
         private void OnApplicationFocus(bool hasFocus)
@@ -133,6 +137,10 @@ namespace CatGames.CatMakja.Match
                 Charge = me.State == CatState.Charge || me.State == CatState.Windup ? Mathf.Clamp01(me.HoldTime / world.Tuning.ChargeMaxHold) : 0f,
                 ChargeReadyAt = world.Tuning.ChargeMinHold / world.Tuning.ChargeMaxHold,
                 Cooldown = maxCooldown > 0f ? Mathf.Clamp01(me.Cooldown / maxCooldown) : 0f,
+                Item = director.PlayerItem,
+                ItemUses = me.ItemUses,
+                IsItemReady = director.Stage == MatchStage.Run && me.ItemReady && !me.Boxed && me.State == CatState.Free,
+                CardLeft = director.CardLeft,
                 ResumeSecondsLeft = _match.ResumeSecondsLeft,
                 ResumeSeconds = _match.Feel.ResumeSeconds,
             };
@@ -207,6 +215,16 @@ namespace CatGames.CatMakja.Match
         private void OnShoveTouched(ShoveTouched touch)
         {
             _match.TouchShove();
+        }
+
+        private void OnItemTouched(ItemTouched touch)
+        {
+            _match.TouchItem();
+        }
+
+        private void OnItemPicked(ItemPicked pick)
+        {
+            _match.ChooseItem(pick.Kind);
         }
 
         private void OnRematchRequested(RematchRequested request)

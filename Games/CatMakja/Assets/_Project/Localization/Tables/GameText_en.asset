@@ -246,6 +246,66 @@ MonoBehaviour:
     m_Localized: Lost the race, kept the strut
     m_Metadata:
       m_Items: []
+  - m_Id: 78213274394624
+    m_Localized: EEK!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 78213282783232
+    m_Localized: WHEE!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 78213282783233
+    m_Localized: dizzy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 78213282783234
+    m_Localized: Pick one item to use twice
+    m_Metadata:
+      m_Items: []
+  - m_Id: 78213282783235
+    m_Localized: Tap to start
+    m_Metadata:
+      m_Items: []
+  - m_Id: 78213282783236
+    m_Localized: Yarn Ball
+    m_Metadata:
+      m_Items: []
+  - m_Id: 78213282783237
+    m_Localized: Cardboard Box
+    m_Metadata:
+      m_Items: []
+  - m_Id: 78213282783238
+    m_Localized: Spring Pad
+    m_Metadata:
+      m_Items: []
+  - m_Id: 78213282783239
+    m_Localized: Cucumber
+    m_Metadata:
+      m_Items: []
+  - m_Id: 78213282783240
+    m_Localized: Robot Vacuum
+    m_Metadata:
+      m_Items: []
+  - m_Id: 78213282783241
+    m_Localized: Roll it far. A shove sends it back
+    m_Metadata:
+      m_Items: []
+  - m_Id: 78213282783242
+    m_Localized: Blocks the front. Not the sides
+    m_Metadata:
+      m_Items: []
+  - m_Id: 78213282783243
+    m_Localized: Launches anyone along the arrow
+    m_Metadata:
+      m_Items: []
+  - m_Id: 78213282783244
+    m_Localized: Scares any cat nearby. You too
+    m_Metadata:
+      m_Items: []
+  - m_Id: 78213282783245
+    m_Localized: Ride and bump. Walls make you dizzy
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

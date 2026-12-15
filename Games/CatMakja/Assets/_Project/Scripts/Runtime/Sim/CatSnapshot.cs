@@ -11,5 +11,10 @@ namespace CatGames.CatMakja.Sim
         public float HoldTime { get; set; }
         public float Cooldown { get; set; }
         public float Immune { get; set; }
+        public float FaceX { get; set; }
+        public float FaceY { get; set; }
+
+        /// <summary>상자를 쓰고 있는가.</summary>
+        public bool Boxed { get; set; }
     }
 }

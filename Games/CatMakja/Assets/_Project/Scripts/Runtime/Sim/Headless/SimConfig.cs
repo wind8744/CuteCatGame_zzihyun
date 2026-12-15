@@ -7,6 +7,7 @@ namespace CatGames.CatMakja.Sim.Headless
     public sealed class SimConfig
     {
         public SimTuning Tuning { get; set; }
+        public ItemTuning Items { get; set; }
         public CourseData Course { get; set; }
         public AiTuning Ai { get; set; }
         public AiPersona[] Personas { get; set; }

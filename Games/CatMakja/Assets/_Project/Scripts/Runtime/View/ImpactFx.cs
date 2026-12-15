@@ -26,6 +26,10 @@ namespace CatGames.CatMakja.View
         private readonly Sprite[] _starSmall;
         private readonly Sprite[] _dustFrames;
         private readonly Sprite[] _line;
+        private readonly Sprite[] _boxScrap;
+        private readonly Sprite[] _yarnEnd;
+        private readonly Sprite[] _springPopped;
+        private readonly Sprite[] _cucumber;
         private readonly Sprite[][] _confettiKinds;
         private readonly float[] _rollDust = new float[World.MaxCats];
         private MatchDirector _director;
@@ -41,6 +45,10 @@ namespace CatGames.CatMakja.View
             _starBig = new[] { art.StarBig };
             _starSmall = new[] { art.StarSmall };
             _line = new[] { art.SpeedLine };
+            _boxScrap = new[] { art.BoxScrap };
+            _yarnEnd = new[] { art.YarnUnravelled };
+            _springPopped = new[] { art.SpringPopped };
+            _cucumber = new[] { art.Cucumber };
             _dustFrames = art.CopyDust();
             _confettiKinds = art.CopyConfetti();
             _bursts = new SpritePool(parent, "Burst", fx.BurstPool, art.StarBig, art.SpriteMaterial);
@@ -122,7 +130,95 @@ namespace CatGames.CatMakja.View
                 case SimEventType.BoxCollapse:
                     Scatter(new Vector2(e.X, e.Y + _fx.BurstLift), _fx.SparksCharge, _fx.SparkPowerBox);
                     break;
+                default:
+                    OnItemEvent(e, world);
+                    break;
             }
+        }
+
+        // 소품의 사건 (허브 §8)
+        private void OnItemEvent(SimEvent e, World world)
+        {
+            // 앞의 사건들은 Target 이 고양이가 아닐 수 있다 (길목, 상자 더미)
+            if (e.Type < SimEventType.ItemUsed) return;
+            CatBody actor = world.GetCat(e.Actor >= 0 ? e.Actor : 0);
+            CatBody target = world.GetCat(e.Target >= 0 ? e.Target : actor.Index);
+            var at = new Vector2(e.X, e.Y);
+            switch (e.Type)
+            {
+                case SimEventType.YarnHit:
+                    Burst(at, target.Y, false);
+                    Puff(target, _fx.LandDust);
+                    Say(WordKind.Hit, target, target, _fx.WordSizeShove);
+                    break;
+                case SimEventType.YarnReturned:
+                    Burst(at, actor.Y, false);
+                    Say(WordKind.Bounce, actor, actor, _fx.WordSizeShove);
+                    break;
+                case SimEventType.YarnBounce:
+                    Scatter(at, _fx.SparksBounce, _fx.SparkPowerBounce, _starSmall);
+                    break;
+                case SimEventType.ItemBlocked:
+                    Burst(Middle(actor, target), Mathf.Max(actor.Y, target.Y), false);
+                    Say(WordKind.Bounce, actor, target, _fx.WordSizeShove);
+                    break;
+                case SimEventType.BoxOff:
+                    // 시간이 다해 벗은 상자는 조용히 접힌다
+                    Scatter(at + Vector2.up * _fx.BurstLift, e.Flags == 0 ? _fx.ScrapsFold : _fx.ScrapsTorn, _fx.ScrapPower, _boxScrap);
+                    Puff(actor, _fx.LandDust);
+                    break;
+                case SimEventType.SpringLaunch:
+                    Leave(_springPopped, at, _fx.PoppedSeconds);
+                    Puff(target, _fx.LandDust);
+                    Say(WordKind.Spring, target, target, _fx.WordSizeShove);
+                    break;
+                case SimEventType.SpringLand:
+                    Puff(actor, _fx.LandDust);
+                    break;
+                case SimEventType.SpringBump:
+                case SimEventType.VacuumBump:
+                    Burst(Middle(actor, target), Mathf.Max(actor.Y, target.Y), false);
+                    Puff(target, _fx.LandDust);
+                    break;
+                case SimEventType.CucumberScare:
+                    Scatter(at + Vector2.up * _fx.BurstLift, _fx.SparksShove, 1f, _starSmall);
+                    Say(WordKind.Scare, target, target, _fx.WordSizeCharge);
+                    break;
+                case SimEventType.VacuumCrash:
+                    Burst(at, actor.Y, false);
+                    Say(WordKind.Dizzy, actor, actor, _fx.WordSizeShove);
+                    break;
+                case SimEventType.ItemGone:
+                    OnItemGone((ItemKind)Mathf.RoundToInt(e.Value), at, (e.Flags & SimEvent.FlagCleared) != 0);
+                    break;
+            }
+        }
+
+        private void OnItemGone(ItemKind kind, Vector2 at, bool wasCleared)
+        {
+            if (kind == ItemKind.Yarn)
+            {
+                Leave(_yarnEnd, at, _fx.YarnEndSeconds);
+            }
+            else if (kind == ItemKind.Cucumber && wasCleared)
+            {
+                // 털실이나 청소기가 치운 오이는 튕겨 나간다
+                Scatter(at, 1, _fx.ScrapPower, _cucumber);
+            }
+        }
+
+        // 소품이 있던 자리에 잠깐 남는 그림
+        private void Leave(Sprite[] frames, Vector2 at, float seconds)
+        {
+            var bit = new SpritePool.Bit
+            {
+                Frames = frames,
+                Position = at + Vector2.down * FeetDrop,
+                StartSize = 1f,
+                EndSize = 1f,
+                Seconds = seconds,
+            };
+            _bursts.Emit(bit, DrawOrder.Depth(at.y - FeetDrop) + DrawOrder.Behind);
         }
 
         /// <summary>발 하나를 굴렀다. 뒤쪽으로 작은 먼지가 인다.</summary>
@@ -206,6 +302,12 @@ namespace CatGames.CatMakja.View
 
         private void Scatter(Vector2 at, int count, float power)
         {
+            Scatter(at, count, power, _starSmall);
+        }
+
+        private void Scatter(Vector2 at, int count, float power, Sprite[] frames)
+        {
+            if (count <= 0) return;
             float first = Random() * FullTurn;
             for (int i = 0; i < count; i++)
             {
@@ -213,7 +315,7 @@ namespace CatGames.CatMakja.View
                 var direction = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
                 var bit = new SpritePool.Bit
                 {
-                    Frames = _starSmall,
+                    Frames = frames,
                     Position = at + direction * _fx.SparkStart,
                     Velocity = direction * (_fx.SparkSpeed * power * Around(_fx.SparkSpeedJitter)),
                     Drag = _fx.SparkDrag,

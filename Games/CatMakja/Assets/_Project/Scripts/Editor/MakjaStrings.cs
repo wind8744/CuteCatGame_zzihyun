@@ -5,6 +5,7 @@ using UnityEditor.Localization;
 using UnityEngine.Localization;
 using UnityEngine.Localization.Tables;
 using CatGames.CatMakja.Core;
+using CatGames.CatMakja.Sim;
 using CatGames.CatMakja.Sim.Headless;
 using CatGames.Core;
 
@@ -79,6 +80,15 @@ namespace CatGames.CatMakja.Editor
         public const string WordClash = "word.clash";
         public const string WordGrit = "word.grit";
         public const string WordBounce = "word.bounce";
+        public const string WordScare = "word.scare";
+        public const string WordSpring = "word.spring";
+        public const string WordDizzy = "word.dizzy";
+
+        /// <summary>소품의 이름과 한 줄 풀이. 뒤에 ItemKind 의 이름이 붙는다.</summary>
+        public const string ItemPrefix = "item.";
+        public const string ItemNotePrefix = "itemNote.";
+        public const string CardPickItem = "card.pickItem";
+        public const string CardStart = "card.start";
 
         // 언어 단추의 글. 어느 언어에서나 그 언어 자신의 이름이고 글꼴도 그 언어의 것이다.
         public const string LanguagePrefix = "language.";
@@ -151,6 +161,21 @@ namespace CatGames.CatMakja.Editor
                 new MakjaLine(WordClash, "쿵!", "BONK!"),
                 new MakjaLine(WordGrit, "근성!", "GRIT!"),
                 new MakjaLine(WordBounce, "튕!", "BOING!"),
+                new MakjaLine(WordScare, "오이다!", "EEK!"),
+                new MakjaLine(WordSpring, "뾰옹!", "WHEE!"),
+                new MakjaLine(WordDizzy, "어질", "dizzy"),
+                new MakjaLine(CardPickItem, "두 번 쓸 소품 하나 고르기", "Pick one item to use twice"),
+                new MakjaLine(CardStart, "화면을 눌러 시작", "Tap to start"),
+                new MakjaLine(ItemPrefix + nameof(ItemKind.Yarn), "털실 뭉치", "Yarn Ball"),
+                new MakjaLine(ItemPrefix + nameof(ItemKind.Box), "상자", "Cardboard Box"),
+                new MakjaLine(ItemPrefix + nameof(ItemKind.Spring), "용수철 발판", "Spring Pad"),
+                new MakjaLine(ItemPrefix + nameof(ItemKind.Cucumber), "오이", "Cucumber"),
+                new MakjaLine(ItemPrefix + nameof(ItemKind.Vacuum), "로봇 청소기", "Robot Vacuum"),
+                new MakjaLine(ItemNotePrefix + nameof(ItemKind.Yarn), "멀리 굴려 맞힌다. 치면 되돌아온다", "Roll it far. A shove sends it back"),
+                new MakjaLine(ItemNotePrefix + nameof(ItemKind.Box), "앞에서 치면 튕겨 낸다. 옆과 뒤는 뚫린다", "Blocks the front. Not the sides"),
+                new MakjaLine(ItemNotePrefix + nameof(ItemKind.Spring), "밟으면 누구든 화살표 쪽으로 날아간다", "Launches anyone along the arrow"),
+                new MakjaLine(ItemNotePrefix + nameof(ItemKind.Cucumber), "가까이 가면 누구든 놀라 뛴다. 나도 그렇다", "Scares any cat nearby. You too"),
+                new MakjaLine(ItemNotePrefix + nameof(ItemKind.Vacuum), "타고 다 밀어낸다. 벽에 박으면 어질하다", "Ride and bump. Walls make you dizzy"),
             };
         }
 

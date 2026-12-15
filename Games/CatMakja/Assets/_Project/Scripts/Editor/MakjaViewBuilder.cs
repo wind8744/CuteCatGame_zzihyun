@@ -50,6 +50,7 @@ namespace CatGames.CatMakja.Editor
 
             MakjaDataBuilder.LoadOrCreate<CatMoveAsset>(MakjaPaths.CatMove);
             MakjaDataBuilder.LoadOrCreate<ImpactFxAsset>(MakjaPaths.ImpactFx);
+            MakjaDataBuilder.LoadOrCreate<ItemFxAsset>(MakjaPaths.ItemFx);
             BuildMatchMotion();
             BuildMatchArt();
             AlleyMapBuilder.Build();
@@ -178,6 +179,20 @@ namespace CatGames.CatMakja.Editor
             SceneKit.SetObject(art, "_speedLine", LoadSprite(FxGroup, "SPR_SpeedLine_Idle"));
             SceneKit.SetObjects(art, "_dust", LoadSprites(FxGroup, "SPR_Dust_1", "SPR_Dust_2", "SPR_Dust_3"));
             SceneKit.SetObjects(art, "_confetti", LoadSprites(FxGroup, "SPR_Confetti_FishBone", "SPR_Confetti_Pink", "SPR_Confetti_Mint"));
+            SceneKit.SetObject(art, "_yarnBall", LoadSprite(PropsGroup, "SPR_Yarn_Ball"));
+            SceneKit.SetObject(art, "_yarnUnravelled", LoadSprite(PropsGroup, "SPR_Yarn_Unravelled"));
+            SceneKit.SetObject(art, "_boxWorn", LoadSprite(PropsGroup, "SPR_Box_Worn"));
+            SceneKit.SetObject(art, "_boxDented", LoadSprite(PropsGroup, "SPR_Box_Dented"));
+            SceneKit.SetObject(art, "_boxScrap", LoadSprite(PropsGroup, "SPR_Box_Scrap"));
+            SceneKit.SetObject(art, "_springIdle", LoadSprite(PropsGroup, "SPR_Spring_Idle"));
+            SceneKit.SetObject(art, "_springPopped", LoadSprite(PropsGroup, "SPR_Spring_Popped"));
+            SceneKit.SetObject(art, "_springArrow", LoadSprite(PropsGroup, "SPR_Spring_Arrow"));
+            SceneKit.SetObject(art, "_cucumber", LoadSprite(PropsGroup, "SPR_Cucumber_Idle"));
+            SceneKit.SetObject(art, "_vacuum", LoadSprite(PropsGroup, "SPR_Vacuum_Ride"));
+            SceneKit.SetObject(art, "_dangerZone", LoadSprite(FxGroup, "SPR_DangerZone_Ring"));
+            SceneKit.SetObject(art, "_dangerDash", LoadSprite(FxGroup, "SPR_DangerDash_Idle"));
+            SceneKit.SetObject(art, "_frontGuard", LoadSprite(FxGroup, "SPR_FrontGuard_Arc"));
+            SceneKit.SetObject(art, "_warning", LoadSprite(FxGroup, "SPR_Warning_Idle"));
             art.ApplyModifiedPropertiesWithoutUndo();
         }
 
@@ -238,6 +253,7 @@ namespace CatGames.CatMakja.Editor
             {
                 MakjaStrings.WordHit, MakjaStrings.WordCharge, MakjaStrings.WordWhiff,
                 MakjaStrings.WordClash, MakjaStrings.WordGrit, MakjaStrings.WordBounce,
+                MakjaStrings.WordScare, MakjaStrings.WordSpring, MakjaStrings.WordDizzy,
             };
             MatchArtAsset art = MakjaDataBuilder.LoadRequired<MatchArtAsset>(MakjaPaths.MatchArt);
             Sprite burst = LoadSprite(FxGroup, "SPR_WordSticker_Burst");

@@ -20,5 +20,14 @@ namespace CatGames.CatMakja.View
 
         /// <summary>근성이 튕겨 냈다.</summary>
         Bounce,
+
+        /// <summary>오이에 놀랐다.</summary>
+        Scare,
+
+        /// <summary>발판이 튀었다.</summary>
+        Spring,
+
+        /// <summary>청소기로 벽에 박았다.</summary>
+        Dizzy,
     }
 }

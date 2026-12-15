@@ -21,9 +21,11 @@ namespace CatGames.CatMakja.Sim.Headless
         public const string Hard = "Hard";
 
         private const float Inf = 1e9f;
-        private const int HumanSeat = 1;
-        private const int PartnerSeat = 2;
+        private const int HumanSeatIndex = 1;
+        private const int PartnerSeatIndex = 2;
         private const uint PairSeedStride = 100003u;
+
+        private readonly ItemKind[] _itemKinds = { ItemKind.Yarn, ItemKind.Box, ItemKind.Spring, ItemKind.Cucumber, ItemKind.Vacuum };
 
         // 대회의 세 판: 내 짝꿍, 상대의 달리는 쪽, 상대의 다른 쪽 (허브 §11.1)
         private readonly string[][] _ties =
@@ -33,6 +35,10 @@ namespace CatGames.CatMakja.Sim.Headless
             new[] { Nabi, Mochi, Kkami },
         };
 
+        private SimConfig _config;
+        private BatchRunner _batch;
+        private int _turns;
+        private uint _seed;
         private readonly List<ReportCheck> _checks = new List<ReportCheck>();
         private readonly StringBuilder _text = new StringBuilder();
 
@@ -62,34 +68,69 @@ namespace CatGames.CatMakja.Sim.Headless
 
         private void Build(SimConfig config, int turns, uint seed)
         {
-            var batch = new BatchRunner(config);
-            float limit = config.Tuning.TimeLimit;
+            _config = config;
+            _batch = new BatchRunner(config);
+            _turns = turns;
+            _seed = seed;
             Line("# CatMakja balance report");
             Line("turns per pairing: " + turns.ToString(CultureInfo.InvariantCulture) + ", seed: " + seed.ToString(CultureInfo.InvariantCulture));
             Line(string.Empty);
 
-            // 1. 난이도마다 여섯 짝
+            // 소품 없는 판
+            var bare = new[] { new Loadout(string.Empty, ItemKind.None, false) };
+            Pairings(bare);
+            HumanSeat(bare);
+            RunningTurn(bare);
+            EvenMatch(bare);
+
+            // 넷이 다 소품을 든 판: 플레이어 자리만 다섯 가지로 바꾸고 나머지는 대표 소품이다
+            var items = new Loadout[_itemKinds.Length];
+            for (int i = 0; i < items.Length; i++)
+            {
+                items[i] = new Loadout("[" + _itemKinds[i] + "] ", _itemKinds[i], true);
+            }
+
+            Pairings(items);
+            HumanSeat(items);
+            RunningTurn(items);
+            EvenMatch(items);
+            ItemLift();
+
+            Line("## Checks");
+            Line("| check | value | target | |");
+            Line("|---|---|---|---|");
+            foreach (ReportCheck c in _checks)
+            {
+                string target = c.Max >= Inf ? ">= " + F1(c.Min) : (c.Min <= -Inf ? "<= " + F1(c.Max) : F1(c.Min) + " .. " + F1(c.Max));
+                Line("| " + c.Name + " | " + F2(c.Value) + " | " + target + " | " + (c.Pass ? "ok" : "OUT") + " |");
+            }
+
+            Line(string.Empty);
+            Line("failed: " + FailedCount.ToString(CultureInfo.InvariantCulture) + " of " + _checks.Count.ToString(CultureInfo.InvariantCulture));
+        }
+
+        // 1. 난이도마다 여섯 짝
+        private void Pairings(Loadout[] loadouts)
+        {
+            string set = loadouts[0].Player == ItemKind.None ? string.Empty : "items: ";
             var medians = new Dictionary<string, float>();
             foreach (string levelName in new[] { Easy, Normal, Hard })
             {
-                AiLevel level = config.Level(levelName);
+                AiLevel level = _config.Level(levelName);
                 var all = new BatchResult();
-                Line("## " + levelName + ": six pairings (1 runner vs 2 blockers)");
-                Line("| runner | blockers | finish % | median s | p10-p90 s | stops/choke | stops/turn | whiff/turn | clash/turn | success % | engage gap med/p90 s | stall>=8s % | max stall s | watchdog % | runner hits/turn | bowls/turn | own goals/turn | charged hits/turn | boxes/turn |");
-                Line("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|");
-                for (int i = 0; i < 6; i++)
+                Line("## " + set + levelName + ": six pairings (1 runner vs 2 blockers)");
+                Line("| runner | blockers | finish % | median s | p10-p90 s | stops/choke | stops/turn | whiff/turn | clash/turn | success % | engage gap med/p90 s | stall>=8s % | max stall s | watchdog % | runner hits/turn | bowls/turn | own goals/turn | charged hits/turn | boxes/turn | item uses/stops/blocks/returns/own |");
+                Line("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|");
+                foreach (Loadout loadout in loadouts)
                 {
-                    GetPairing(i, out string runner, out string a, out string b);
-                    BatchResult r = batch.Turns(
-                        new Seat(config.Persona(runner), level, false),
-                        new Seat(config.Persona(a), level, false),
-                        new Seat(config.Persona(b), level, false),
-                        turns, seed + PairSeedStride * (uint)i);
-                    all.Merge(r);
-                    Row(runner, a + "+" + b, r);
-                    if (levelName == Normal)
+                    for (int i = 0; i < 6; i++)
                     {
-                        string id = runner + " vs " + a + "+" + b;
+                        GetPairing(i, out string runner, out string a, out string b);
+                        BatchResult r = _batch.Turns(Sit(runner, level, loadout), Sit(a, level, loadout), Sit(b, level, loadout), _turns, _seed + PairSeedStride * (uint)i);
+                        all.Merge(r);
+                        Row(loadout.Label + runner, a + "+" + b, r);
+                        if (levelName != Normal) continue;
+                        string id = loadout.Label + runner + " vs " + a + "+" + b;
                         Check(id + ": finish %", r.FinishRate * 100f, 95f, 100f);
                         Check(id + ": median s", r.MedianFinish, 24f, 32f);
                         Check(id + ": p90 s", r.P90Finish, 0f, 40f);
@@ -102,117 +143,164 @@ namespace CatGames.CatMakja.Sim.Headless
                 medians[levelName] = all.MedianFinish;
                 if (levelName == Normal)
                 {
-                    Check("normal: finish %", all.FinishRate * 100f, 95f, 100f);
-                    Check("normal: median s", all.MedianFinish, 24f, 32f);
-                    Check("normal: p90 s", all.P90Finish, 0f, 40f);
-                    Check("normal: stops per choke", all.StopsPerChoke, 0.8f, 1.5f);
-                    Check("normal: stall>=8s %", all.StallRate * 100f, 0f, 5f);
-                    Check("normal: max stall s", all.MaxStall, 0f, 12f);
-                    Check("normal: watchdog %", all.WatchdogRate * 100f, 0f, 1f);
-                    Check("normal: engage gap median s", all.EngageGapMedian, 1.5f, 3f);
-                    Check("normal: engage gap p90 s", all.EngageGapP90, 0f, 6f);
-                    Check("normal: blocker success %", all.SuccessRate * 100f, 30f, 50f);
+                    Check(set + "normal: finish %", all.FinishRate * 100f, 95f, 100f);
+                    Check(set + "normal: median s", all.MedianFinish, 24f, 32f);
+                    Check(set + "normal: p90 s", all.P90Finish, 0f, 40f);
+                    Check(set + "normal: stops per choke", all.StopsPerChoke, 0.8f, 1.5f);
+                    Check(set + "normal: stall>=8s %", all.StallRate * 100f, 0f, 5f);
+                    Check(set + "normal: max stall s", all.MaxStall, 0f, 12f);
+                    Check(set + "normal: watchdog %", all.WatchdogRate * 100f, 0f, 1f);
+                    Check(set + "normal: engage gap median s", all.EngageGapMedian, 1.5f, 3f);
+                    Check(set + "normal: engage gap p90 s", all.EngageGapP90, 0f, 6f);
+                    Check(set + "normal: blocker success %", all.SuccessRate * 100f, 30f, 50f);
                 }
                 else if (levelName == Hard)
                 {
-                    Check("hard: finish %", all.FinishRate * 100f, 90f, 100f);
+                    Check(set + "hard: finish %", all.FinishRate * 100f, 90f, 100f);
                 }
             }
 
-            Check("easy is shorter than normal by s", medians[Normal] - medians[Easy], 2f, 5f);
-            Check("hard is longer than normal by s", medians[Hard] - medians[Normal], 3f, 6f);
+            Check(set + "easy is shorter than normal by s", medians[Normal] - medians[Easy], 2f, 5f);
+            Check(set + "hard is longer than normal by s", medians[Hard] - medians[Normal], 3f, 6f);
+        }
 
-            // 2. 사람 자리: 사람 흉내 두뇌가 짝꿍과 막는 턴
-            AiLevel normal = config.Level(Normal);
-            var human = new Seat(config.Persona(Human), null, false);
-            var idle = new Seat(config.Persona(Human), null, true);
+        // 2. 사람 자리: 사람 흉내 두뇌가 짝꿍과 막는 턴
+        private void HumanSeat(Loadout[] loadouts)
+        {
+            AiLevel normal = _config.Level(Normal);
             Line("## Human seat (human-like brain blocks with partner, Normal)");
             Line("| runner | partner | pair record med s | finish % | human gap med/p90 s | human share % | human stops/turn | partner stops/turn | partner stop turns % | partner gap p90 s | human alone s | partner alone s | idle human + partner s | pair - best single s | skill (pair - idle) s |");
             Line("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|");
-            for (int i = 0; i < _ties.Length; i++)
+            foreach (Loadout loadout in loadouts)
             {
-                string partnerName = _ties[i][0];
-                string runnerName = _ties[i][1];
-                var runner = new Seat(config.Persona(runnerName), normal, false);
-                var partner = new Seat(config.Persona(partnerName), normal, false);
-                uint s = seed + PairSeedStride * (uint)(10 + i);
-                BatchResult pair = batch.Turns(runner, human, partner, turns, s);
-                BatchResult humanAlone = batch.Turns(runner, human, null, turns, s);
-                BatchResult partnerAlone = batch.Turns(runner, partner, null, turns, s);
-                BatchResult withIdle = batch.Turns(runner, idle, partner, turns, s);
-                float bestSingle = humanAlone.MedianAll > partnerAlone.MedianAll ? humanAlone.MedianAll : partnerAlone.MedianAll;
-                float skill = pair.MedianAll - withIdle.MedianAll;
-                Line("| " + runnerName + " | " + partnerName + " | " + F1(pair.MedianAll) + " | " + F1(pair.FinishRate * 100f)
-                    + " | " + F2(pair.ActionGapMedian(HumanSeat)) + " / " + F2(pair.ActionGapP90(HumanSeat))
-                    + " | " + F1(pair.StopShare(HumanSeat) * 100f) + " | " + F2(pair.StopsPerTurnBy(HumanSeat))
-                    + " | " + F2(pair.StopsPerTurnBy(PartnerSeat)) + " | " + F1(pair.TurnsWithStopBy(PartnerSeat) * 100f)
-                    + " | " + F2(pair.ActionGapP90(PartnerSeat))
-                    + " | " + F1(humanAlone.MedianAll) + " | " + F1(partnerAlone.MedianAll) + " | " + F1(withIdle.MedianAll)
-                    + " | " + F1(pair.MedianAll - bestSingle) + " | " + F1(skill) + " |");
-                string id = "human seat with " + partnerName + ": ";
-                Check(id + "own action gap median s", pair.ActionGapMedian(HumanSeat), 1.5f, 3f);
-                Check(id + "own action gap p90 s", pair.ActionGapP90(HumanSeat), 0f, 6f);
-                Check(id + "own share of stops %", pair.StopShare(HumanSeat) * 100f, 35f, 75f);
-                Check(id + "partner stops per turn", pair.StopsPerTurnBy(PartnerSeat), 1f, Inf);
-                Check(id + "pair minus best single s", pair.MedianAll - bestSingle, 0f, Inf);
-                Check(id + "skill sensitivity s", skill, 3f, Inf);
+                Seat human = Sit(Human, null, loadout);
+                var idle = new Seat(_config.Persona(Human), null, true);
+                for (int i = 0; i < _ties.Length; i++)
+                {
+                    string partnerName = _ties[i][0];
+                    string runnerName = _ties[i][1];
+                    Seat runner = Sit(runnerName, normal, loadout);
+                    Seat partner = Sit(partnerName, normal, loadout);
+                    uint s = _seed + PairSeedStride * (uint)(10 + i);
+                    BatchResult pair = _batch.Turns(runner, human, partner, _turns, s);
+                    BatchResult humanAlone = _batch.Turns(runner, human, null, _turns, s);
+                    BatchResult partnerAlone = _batch.Turns(runner, partner, null, _turns, s);
+                    BatchResult withIdle = _batch.Turns(runner, idle, partner, _turns, s);
+                    float bestSingle = humanAlone.MedianAll > partnerAlone.MedianAll ? humanAlone.MedianAll : partnerAlone.MedianAll;
+                    float skill = pair.MedianAll - withIdle.MedianAll;
+                    Line("| " + loadout.Label + runnerName + " | " + partnerName + " | " + F1(pair.MedianAll) + " | " + F1(pair.FinishRate * 100f)
+                        + " | " + F2(pair.ActionGapMedian(HumanSeatIndex)) + " / " + F2(pair.ActionGapP90(HumanSeatIndex))
+                        + " | " + F1(pair.StopShare(HumanSeatIndex) * 100f) + " | " + F2(pair.StopsPerTurnBy(HumanSeatIndex))
+                        + " | " + F2(pair.StopsPerTurnBy(PartnerSeatIndex)) + " | " + F1(pair.TurnsWithStopBy(PartnerSeatIndex) * 100f)
+                        + " | " + F2(pair.ActionGapP90(PartnerSeatIndex))
+                        + " | " + F1(humanAlone.MedianAll) + " | " + F1(partnerAlone.MedianAll) + " | " + F1(withIdle.MedianAll)
+                        + " | " + F1(pair.MedianAll - bestSingle) + " | " + F1(skill) + " |");
+                    string id = loadout.Label + "human seat with " + partnerName + ": ";
+                    Check(id + "own action gap median s", pair.ActionGapMedian(HumanSeatIndex), 1.5f, 3f);
+                    Check(id + "own action gap p90 s", pair.ActionGapP90(HumanSeatIndex), 0f, 6f);
+                    Check(id + "own share of stops %", pair.StopShare(HumanSeatIndex) * 100f, 35f, 75f);
+                    Check(id + "partner stops per turn", pair.StopsPerTurnBy(PartnerSeatIndex), 1f, Inf);
+                    Check(id + "pair minus best single s", pair.MedianAll - bestSingle, 0f, Inf);
+                    Check(id + "skill sensitivity s", skill, 3f, Inf);
+                }
             }
 
             Line(string.Empty);
+        }
 
-            // 3. 달리는 턴: 사람 흉내 두뇌와 가만히 있는 두뇌
+        // 3. 달리는 턴: 사람 흉내 두뇌와 가만히 있는 두뇌
+        private void RunningTurn(Loadout[] loadouts)
+        {
+            AiLevel normal = _config.Level(Normal);
             Line("## Running turn (Normal opponents)");
             Line("| runner | blockers | finish % | median s | p90 s |");
             Line("|---|---|---|---|---|");
-            for (int i = 0; i < _ties.Length; i++)
+            foreach (Loadout loadout in loadouts)
             {
-                var a = new Seat(config.Persona(_ties[i][1]), normal, false);
-                var b = new Seat(config.Persona(_ties[i][2]), normal, false);
-                uint s = seed + PairSeedStride * (uint)(20 + i);
-                BatchResult run = batch.Turns(human, a, b, turns, s);
-                BatchResult still = batch.Turns(idle, a, b, turns / 10 + 1, s);
-                string blockers = _ties[i][1] + "+" + _ties[i][2];
-                Line("| human-like | " + blockers + " | " + F1(run.FinishRate * 100f) + " | " + F1(run.MedianFinish) + " | " + F1(run.P90Finish) + " |");
-                Line("| idle | " + blockers + " | " + F1(still.FinishRate * 100f) + " | - | - |");
-                Check("human-like runner vs " + blockers + ": finish %", run.FinishRate * 100f, 70f, 95f);
-                Check("idle runner vs " + blockers + ": finish %", still.FinishRate * 100f, 0f, 0f);
+                Seat human = Sit(Human, null, loadout);
+                var idle = new Seat(_config.Persona(Human), null, true);
+                for (int i = 0; i < _ties.Length; i++)
+                {
+                    Seat a = Sit(_ties[i][1], normal, loadout);
+                    Seat b = Sit(_ties[i][2], normal, loadout);
+                    uint s = _seed + PairSeedStride * (uint)(20 + i);
+                    BatchResult run = _batch.Turns(human, a, b, _turns, s);
+                    BatchResult still = _batch.Turns(idle, a, b, _turns / 10 + 1, s);
+                    string blockers = _ties[i][1] + "+" + _ties[i][2];
+                    Line("| " + loadout.Label + "human-like | " + blockers + " | " + F1(run.FinishRate * 100f) + " | " + F1(run.MedianFinish) + " | " + F1(run.P90Finish) + " |");
+                    Line("| " + loadout.Label + "idle | " + blockers + " | " + F1(still.FinishRate * 100f) + " | - | - |");
+                    Check(loadout.Label + "human-like runner vs " + blockers + ": finish %", run.FinishRate * 100f, 70f, 95f);
+                    Check(loadout.Label + "idle runner vs " + blockers + ": finish %", still.FinishRate * 100f, 0f, 0f);
+                }
             }
 
             Line(string.Empty);
+        }
 
-            // 4. 같은 실력 두 팀의 승률과 순서의 유불리
+        // 4. 같은 실력 두 팀의 승률과 순서의 유불리
+        private void EvenMatch(Loadout[] loadouts)
+        {
             Line("## Even match win rate (AI Hero + partner vs opponents, Normal)");
             Line("| player team | opponent team | player wins % (runs first) | player wins % (runs second) | average % | order gap %p |");
             Line("|---|---|---|---|---|---|");
-            for (int i = 0; i < _ties.Length; i++)
+            foreach (Loadout loadout in loadouts)
             {
-                var hero = new Seat(config.Persona(Hero), normal, false);
-                var partner = new Seat(config.Persona(_ties[i][0]), normal, false);
-                var oppRunner = new Seat(config.Persona(_ties[i][1]), normal, false);
-                var oppMate = new Seat(config.Persona(_ties[i][2]), normal, false);
-                uint s = seed + PairSeedStride * (uint)(30 + i);
-                float first = batch.Matches(hero, partner, oppRunner, oppMate, true, turns, s) * 100f;
-                float second = (1f - batch.Matches(oppRunner, oppMate, hero, partner, false, turns, s + PairSeedStride / 2u)) * 100f;
-                float average = (first + second) * 0.5f;
-                float gap = first > second ? first - second : second - first;
-                string teams = Hero + "+" + _ties[i][0] + " vs " + _ties[i][1] + "+" + _ties[i][2];
-                Line("| " + Hero + "+" + _ties[i][0] + " | " + _ties[i][1] + "+" + _ties[i][2] + " | " + F1(first) + " | " + F1(second) + " | " + F1(average) + " | " + F1(gap) + " |");
-                Check(teams + ": win %", average, 40f, 60f);
-                Check(teams + ": order gap %p", gap, 0f, 8f);
+                for (int i = 0; i < _ties.Length; i++)
+                {
+                    WinRates(i, loadout, out float first, out float second);
+                    float average = (first + second) * 0.5f;
+                    float gap = first > second ? first - second : second - first;
+                    string mine = loadout.Label + Hero + "+" + _ties[i][0];
+                    string theirs = _ties[i][1] + "+" + _ties[i][2];
+                    Line("| " + mine + " | " + theirs + " | " + F1(first) + " | " + F1(second) + " | " + F1(average) + " | " + F1(gap) + " |");
+                    Check(mine + " vs " + theirs + ": win %", average, 40f, 60f);
+                    Check(mine + " vs " + theirs + ": order gap %p", gap, 0f, 8f);
+                }
             }
 
             Line(string.Empty);
-            Line("## Checks");
-            Line("| check | value | target | |");
-            Line("|---|---|---|---|");
-            foreach (ReportCheck c in _checks)
+        }
+
+        // 5. 소품 하나가 올리는 승률: 주인공 혼자 들었을 때와 아무도 안 들었을 때의 차이
+        private void ItemLift()
+        {
+            Line("## Item lift (only the Hero brings the item, Normal)");
+            Line("| item | player team | opponent team | win % without | win % with | lift %p |");
+            Line("|---|---|---|---|---|---|");
+            foreach (ItemKind kind in _itemKinds)
             {
-                string target = c.Max >= Inf ? ">= " + F1(c.Min) : F1(c.Min) + " .. " + F1(c.Max);
-                Line("| " + c.Name + " | " + F2(c.Value) + " | " + target + " | " + (c.Pass ? "ok" : "OUT") + " |");
+                for (int i = 0; i < _ties.Length; i++)
+                {
+                    WinRates(i, new Loadout(string.Empty, ItemKind.None, false), out float first, out float second);
+                    float without = (first + second) * 0.5f;
+                    WinRates(i, new Loadout(string.Empty, kind, false), out first, out second);
+                    float with = (first + second) * 0.5f;
+                    string mine = Hero + "+" + _ties[i][0];
+                    string theirs = _ties[i][1] + "+" + _ties[i][2];
+                    Line("| " + kind + " | " + mine + " | " + theirs + " | " + F1(without) + " | " + F1(with) + " | " + F1(with - without) + " |");
+                    Check("lift of " + kind + ", " + mine + " vs " + theirs + " %p", with - without, -Inf, 12f);
+                }
             }
 
             Line(string.Empty);
-            Line("failed: " + FailedCount.ToString(CultureInfo.InvariantCulture) + " of " + _checks.Count.ToString(CultureInfo.InvariantCulture));
+        }
+
+        private void WinRates(int tie, Loadout loadout, out float first, out float second)
+        {
+            AiLevel normal = _config.Level(Normal);
+            Seat hero = Sit(Hero, normal, loadout);
+            Seat partner = Sit(_ties[tie][0], normal, loadout);
+            Seat oppRunner = Sit(_ties[tie][1], normal, loadout);
+            Seat oppMate = Sit(_ties[tie][2], normal, loadout);
+            uint s = _seed + PairSeedStride * (uint)(30 + tie);
+            first = _batch.Matches(hero, partner, oppRunner, oppMate, true, _turns, s) * 100f;
+            second = (1f - _batch.Matches(oppRunner, oppMate, hero, partner, false, _turns, s + PairSeedStride / 2u)) * 100f;
+        }
+
+        private Seat Sit(string name, AiLevel level, Loadout loadout)
+        {
+            AiPersona persona = _config.Persona(name);
+            return new Seat(persona, level, false, loadout.For(persona));
         }
 
         // 여섯 짝: 주인공이 상대 둘을 뚫는 셋, 상대가 주인공과 짝꿍을 뚫는 셋
@@ -251,7 +339,8 @@ namespace CatGames.CatMakja.Sim.Headless
                 + " | " + F2(r.EngageGapMedian) + " / " + F2(r.EngageGapP90) + " | " + F1(r.StallRate * 100f)
                 + " | " + F1(r.MaxStall) + " | " + F1(r.WatchdogRate * 100f) + " | " + F2(r.RunnerHitsPerTurn)
                 + " | " + F2(r.BowlsPerTurn) + " | " + F2(r.OwnGoalsPerTurn) + " | " + F2(r.ChargedHitsPerTurn)
-                + " | " + F2(r.BoxCollapsesPerTurn) + " |");
+                + " | " + F2(r.BoxCollapsesPerTurn) + " | " + F2(r.ItemUsesPerTurn) + " / " + F2(r.ItemStopsPerTurn)
+                + " / " + F2(r.ItemBlocksPerTurn) + " / " + F2(r.YarnReturnsPerTurn) + " / " + F2(r.OwnItemHitsPerTurn) + " |");
         }
 
         private void Check(string name, float value, float min, float max)

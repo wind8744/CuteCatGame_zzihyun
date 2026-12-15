@@ -27,7 +27,7 @@ namespace CatGames.CatMakja.Tests.Editor
         public void SetUp()
         {
             SimConfig config = MakjaDataBuilder.LoadFromAssets();
-            _world = new World(config.Tuning, config.Course);
+            _world = new World(config.Tuning, config.Course, config.Items);
             _map = AssetDatabase.LoadAssetAtPath<MapAsset>(MakjaPaths.MapAlley);
             _feel = AssetDatabase.LoadAssetAtPath<FeelSettingsAsset>(MakjaPaths.FeelSettings);
             _root = new GameObject("CourseViewTests");

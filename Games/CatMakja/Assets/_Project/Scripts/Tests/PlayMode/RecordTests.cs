@@ -84,7 +84,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
                 Match.Advance(Frame, default);
                 shown += Frame;
                 if (shown < 0.9f || Director.Stage != MatchStage.MatchEnd) continue;
-                Assert.That(Match.ViewOf(World.RunnerIndex).y, Is.InRange(0.2f, 0.6f), "기록을 넘은 고양이가 화면에 보인다");
+                Assert.That(Match.ViewOf(World.RunnerIndex).y, Is.InRange(0.2f, 0.6f), "기록을 넘은 고양이가 화면에 보인다: 깃발 " + Director.World.Runner.Y + " " + Director.World.Runner.State + ", 나 " + Director.World.GetCat(Director.PlayerCat).Y);
             }
 
             Assert.Greater(shown, 1.2f, "결과가 너무 빨리 뜬다");

@@ -67,6 +67,13 @@ namespace CatGames.CatMakja.Tests.Editor
         }
 
         [Test]
+        public void Renderer_PostProcessing_IsNotLoaded()
+        {
+            var renderer = new SerializedObject(AssetDatabase.LoadMainAssetAtPath(MakjaPaths.Renderer2D));
+            Assert.IsNull(renderer.FindProperty("m_PostProcessData").objectReferenceValue, "안 쓰는 후처리가 실리면 맥·iOS 로그에 Bloom 경고가 프레임마다 찍힌다");
+        }
+
+        [Test]
         public void SimAssembly_HasNoEngineOrAssemblyReferences()
         {
             var asmdef = JsonUtility.FromJson<Asmdef>(File.ReadAllText(SimAsmdef));

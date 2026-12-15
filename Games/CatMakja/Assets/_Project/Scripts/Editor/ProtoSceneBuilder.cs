@@ -55,6 +55,7 @@ namespace CatGames.CatMakja.Editor
             MatchRunner match = matchObject.AddComponent<MatchRunner>();
             var serialized = new SerializedObject(match);
             SceneKit.SetObject(serialized, "_tuning", MakjaDataBuilder.LoadRequired<SimTuningAsset>(MakjaPaths.SimTuning));
+            SceneKit.SetObject(serialized, "_items", MakjaDataBuilder.LoadRequired<ItemTuningAsset>(MakjaPaths.ItemTuning));
             SceneKit.SetObject(serialized, "_ai", MakjaDataBuilder.LoadRequired<AiTuningAsset>(MakjaPaths.AiTuning));
             SceneKit.SetObject(serialized, "_course", MakjaDataBuilder.LoadRequired<CourseAsset>(MakjaPaths.CourseAlleyA));
             SceneKit.SetObject(serialized, "_feel", MakjaDataBuilder.LoadRequired<FeelSettingsAsset>(MakjaPaths.FeelSettings));

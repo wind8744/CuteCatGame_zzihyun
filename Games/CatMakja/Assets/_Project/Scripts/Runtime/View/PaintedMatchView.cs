@@ -27,6 +27,7 @@ namespace CatGames.CatMakja.View
         [SerializeField] private MatchArtAsset _art;
         [SerializeField] private CatView _catPrefab;
         [SerializeField] private CatMoveAsset _move;
+        [SerializeField] private ItemFxAsset _itemFx;
         [SerializeField] private ImpactFxAsset _impactFx;
         [SerializeField] private WordSticker _stickerPrefab;
 
@@ -34,6 +35,7 @@ namespace CatGames.CatMakja.View
         private MatchCast _cast;
         private CourseView _course;
         private ImpactFx _fx;
+        private ItemsView _items;
         private CatView _cheer;
         private SpriteRenderer _recordLine;
         private SpriteRenderer _partnerMark;
@@ -51,6 +53,14 @@ namespace CatGames.CatMakja.View
             return _fx.TryGetWord(out word);
         }
 
+        /// <summary>골목의 그 자리 소품과 위험한 자리가 보이는가 (테스트가 본다).</summary>
+        public bool IsItemShown(int slot, out bool hasZone, out int pathMarks)
+        {
+            hasZone = _items.IsZoneShown(slot);
+            pathMarks = _items.PathShown(slot);
+            return _items.IsShown(slot);
+        }
+
         public override void Build(MatchDirector director, MatchCast cast)
         {
             _cast = cast;
@@ -65,6 +75,7 @@ namespace CatGames.CatMakja.View
 
             _cheer = NewCat("Cheer", group);
 
+            _items = new ItemsView(NewGroup("Items"), _art, _itemFx);
             Transform marks = NewGroup("Marks");
             float width = world.Course.Width;
             var lineSize = new Vector2(width, SpriteKit.Height(_art.RecordLine));
@@ -88,6 +99,7 @@ namespace CatGames.CatMakja.View
 
             _cheer.Show(playerRuns ? _cast.Partner : _cast.EnemyMate, 1f, playerRuns, false, false);
             _fx.BeginTurn(director);
+            _items.BeginTurn();
             _wasOver = false;
         }
 
@@ -98,11 +110,18 @@ namespace CatGames.CatMakja.View
             {
                 case SimEventType.Hit:
                 case SimEventType.ArmorBounce:
+                case SimEventType.YarnHit:
+                case SimEventType.SpringBump:
+                case SimEventType.VacuumBump:
                     _cats[e.Target].Jolt(e.Value);
                     break;
                 case SimEventType.Clash:
                     _cats[e.Actor].Jolt(e.Value);
                     _cats[e.Target].Jolt(e.Value);
+                    break;
+                case SimEventType.ItemBlocked:
+                case SimEventType.CucumberScare:
+                    _cats[e.Target].Jolt(1f);
                     break;
                 case SimEventType.GritGain:
                     _cats[e.Actor].PopGrit(false);
@@ -131,6 +150,7 @@ namespace CatGames.CatMakja.View
                 }
                 else
                 {
+                    _cats[i].IsDozing = director.IsDozing(i);
                     _cats[i].Render(world, i, x, y, director.DrawLag, worldDelta, deltaTime);
                     if (_cats[i].SteppedThisFrame) _fx.Step(world.GetCat(i), new Vector2(world.Observe(i, 0).Vx, world.Observe(i, 0).Vy));
                     if (_cats[i].LandedThisFrame) _fx.Land(world.GetCat(i));
@@ -156,6 +176,7 @@ namespace CatGames.CatMakja.View
             if (recordLine) _recordLine.transform.localPosition = new Vector3(0f, director.FirstRecord.Progress * world.Course.Length, 0f);
 
             RenderPartnerMark(director, over);
+            _items.Render(director, worldDelta);
             _fx.Render(deltaTime, worldDelta);
         }
 
@@ -211,7 +232,7 @@ namespace CatGames.CatMakja.View
         {
             CatView cat = Instantiate(_catPrefab, parent);
             cat.name = name;
-            cat.Build(_art);
+            cat.Build(_art, _itemFx);
             return cat;
         }
 

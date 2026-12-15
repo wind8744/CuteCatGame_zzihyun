@@ -57,6 +57,15 @@ namespace CatGames.CatMakja.Tests.PlayMode
         public IEnumerator SideDownStopAndShove_ShowTheFace()
         {
             yield return OpenRun();
+
+            // 걷는 모습만 본다: 상대에게 맞거나 오이에 놀라면 걷지 못하므로 상대를 재워 둔다
+            for (int i = 1; i < Director.World.CatCount; i++)
+            {
+                CatBody other = Director.World.GetCat(i);
+                other.State = CatState.Dizzy;
+                other.StateTicks = MatchFrames;
+            }
+
             foreach (Vector2 way in new[] { Vector2.right, Vector2.left, new Vector2(0f, -1f), Vector2.zero, new Vector2(1f, 0.3f) })
             {
                 Walk(0f, 1f, SettleFrames);
@@ -66,7 +75,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
             }
 
             Walk(0f, 1f, SettleFrames);
-            Assert.IsTrue(Me.Animator.IsShowingRunBack);
+            Assert.IsTrue(Me.Animator.IsShowingRunBack, "전제: 위로 달리던 중이다: " + Director.World.Runner.State + " " + Director.World.Runner.Y + " 나 " + Director.World.GetCat(Director.PlayerCat).State);
             Director.QueuePress();
             bool hasShoved = false;
             for (int i = 0; i < SettleFrames; i++)
@@ -106,7 +115,8 @@ namespace CatGames.CatMakja.Tests.PlayMode
             {
                 _match.Advance(Frame, ScriptedPlayer.Think(Director));
                 CatView view = _view.GetCat(World.RunnerIndex);
-                CatBody cat = Director.World.Runner;
+                World world = Director.World;
+                CatBody cat = world.Runner;
                 bool isBack = view.Animator.IsShowingRunBack;
                 if (Director.World.Phase == TurnPhase.Run && cat.State != CatState.Free) Assert.IsFalse(isBack, "얼굴이 보여야 한다: " + cat.State);
                 if (isBack)
@@ -127,8 +137,11 @@ namespace CatGames.CatMakja.Tests.PlayMode
                     Vector3 foot = view.Flag.transform.localPosition;
                     Assert.That(crown.y - foot.y, Is.InRange(-0.04f, 0.16f), "깃대는 정수리에 꽂힌다");
                     Assert.AreEqual(crown.x, foot.x, 0.2f, "깃대는 귀 사이에 꽂힌다");
-                    float onBody = view.Animator.Renderer.transform.InverseTransformPoint(view.Flag.transform.position).x;
-                    if (wasBack) Assert.Less(Mathf.Abs(onBody - lastX), MaxFlagStep, "깃발이 걸음마다 덜컥거린다");
+
+                    // 화면에서 움직인 만큼을 잰다: 돌아서느라 몸이 납작한 프레임(가로 0.5 배)에 몸 안의 거리로 재면 두 배로 부푼다
+                    Transform drawn = view.Animator.Renderer.transform;
+                    float onBody = drawn.InverseTransformPoint(view.Flag.transform.position).x * drawn.lossyScale.x;
+                    if (wasBack) Assert.Less(Mathf.Abs(onBody - lastX), MaxFlagStep, "깃발이 걸음마다 덜컥거린다: " + world.ClockSeconds + " s, " + cat.State);
                     lastX = onBody;
                 }
 

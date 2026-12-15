@@ -39,8 +39,10 @@ MonoBehaviour:
   _halfEndSeconds: 1.5
   _swapSeconds: 2.5
   _lineupSeconds: 3
+  _itemLineupSeconds: 12
   _sweepSeconds: 1.5
   _matchEndSeconds: 1.8
   _cardSkipAfter: 1
+  _itemPressBuffer: 0.2
   _resumeSeconds: 1.5
   _rushSeconds: 10

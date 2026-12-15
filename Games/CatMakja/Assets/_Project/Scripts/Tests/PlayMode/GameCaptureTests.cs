@@ -39,6 +39,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
         private const int SequenceFrames = 15;
         private const int BeforeHit = 16;
         private const int TurnFrames = 20;
+        private const int GoFrames = 70;
         private const uint SequenceSeed = 7u;
 
         private readonly List<string> _left = new List<string>();
@@ -47,6 +48,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
         private Camera _camera;
         private RenderTexture _texture;
         private bool _hit;
+        private readonly HashSet<SimEventType> _seen = new HashSet<SimEventType>();
 
         [UnityTest]
         public IEnumerator Capture_Game_ScreensAndMoments()
@@ -208,6 +210,153 @@ namespace CatGames.CatMakja.Tests.PlayMode
             _camera.targetTexture = null;
             _texture.Release();
             Object.Destroy(_texture);
+        }
+
+        /// <summary>소품 다섯의 쓰는 순간, 깔린 모습, 당하는 순간. 고양이를 그 자리에 세워 만든다.</summary>
+        [UnityTest]
+        public IEnumerator Capture_Game_ItemMoments()
+        {
+            _dir = Environment.GetEnvironmentVariable(DirVariable);
+            if (string.IsNullOrEmpty(_dir)) Assert.Ignore(DirVariable + " 이 없다");
+            Directory.CreateDirectory(_dir);
+            yield return BootToTitle();
+            yield return TouchStart();
+            _match = Object.FindAnyObjectByType<MatchRunner>();
+            _match.enabled = false;
+            _camera = Camera.main;
+            UseCameraCanvases();
+            SetScreen(PhoneWidth, PhoneHeight);
+            const int Me = World.RunnerIndex;
+            const int Nabi = 1;
+            const int Mochi = 2;
+            Director.SimEventRaised += OnItemEvent;
+
+            StartItem(ItemKind.Yarn, 0f, 16f);
+            PlaceCat(Nabi, 1.6f, 20.2f);
+            PlaceCat(Mochi, -2f, 24f);
+            yield return Shoot("item_yarn_1use", 12, new SimInput { MoveX = 0.45f, MoveY = 1f });
+            yield return Shoot("item_yarn_2path", 12, default);
+            FieldItem yarn = MyItem();
+            PlaceCat(Nabi, yarn.X + yarn.DirX * 1.3f, yarn.Y + yarn.DirY * 1.3f);
+            yield return ShootAfter("item_yarn_3hit", SimEventType.YarnHit, 5, default);
+
+            StartItem(ItemKind.Box, 0f, 16f);
+            PlaceCat(Nabi, 0.2f, 19.5f);
+            PlaceCat(Mochi, -2.4f, 24f);
+            yield return Shoot("item_box_1use", 8, new SimInput { MoveY = 1f });
+            yield return Shoot("item_box_2worn", 30, new SimInput { MoveY = 0.3f });
+            StartItem(ItemKind.Box, 0f, 16f, false);
+            PlaceCat(Nabi, 0f, 17.4f);
+            PlaceCat(Mochi, -2.4f, 24f);
+            CatBody boxed = Director.World.GetCat(Nabi);
+            boxed.BoxTicks = 200;
+            boxed.FaceX = 0f;
+            boxed.FaceY = -1f;
+            Director.QueuePress();
+            yield return ShootAfter("item_box_3blocked", SimEventType.ItemBlocked, 5, new SimInput { MoveY = 1f });
+
+            StartItem(ItemKind.Spring, 0f, 16f);
+            PlaceCat(Nabi, 2.6f, 23f);
+            PlaceCat(Mochi, -2.4f, 24f);
+            yield return Shoot("item_spring_1use", 10, new SimInput { MoveX = 0.4f, MoveY = 1f });
+            yield return Shoot("item_spring_2pad", 24, default);
+            yield return ShootAfter("item_spring_3launch", SimEventType.SpringLaunch, 16, new SimInput { MoveX = 0.4f, MoveY = 1f });
+            yield return ShootAfter("item_spring_4land", SimEventType.SpringLand, 4, default);
+
+            StartItem(ItemKind.Cucumber, 0f, 16f);
+            PlaceCat(Nabi, 2.6f, 23f);
+            PlaceCat(Mochi, -2.6f, 24f);
+            yield return Shoot("item_cucumber_1place", 14, new SimInput { MoveY = 1f });
+            for (int i = 0; i < 20; i++) _match.Advance(Frame, new SimInput { MoveY = 1f });
+            for (int i = 0; i < 25; i++) _match.Advance(Frame, default);
+            yield return Shoot("item_cucumber_2armed", 10, default);
+            FieldItem cucumber = MyItem();
+            PlaceCat(Nabi, cucumber.X + 0.8f, cucumber.Y + 0.6f);
+            yield return ShootAfter("item_cucumber_3scare", SimEventType.CucumberScare, 8, default);
+
+            StartItem(ItemKind.Vacuum, 0f, 16f);
+            PlaceCat(Nabi, 2.8f, 24f);
+            PlaceCat(Mochi, -2.8f, 24f);
+            yield return Shoot("item_vacuum_1mount", 40, new SimInput { MoveY = 1f });
+            while (Director.World.GetCat(Me).State != CatState.Ride) _match.Advance(Frame, new SimInput { MoveY = 1f });
+            yield return Shoot("item_vacuum_2ride", 10, new SimInput { MoveX = 0.5f, MoveY = 1f });
+            PlaceCat(Nabi, Director.World.GetCat(Me).X + 0.5f, Director.World.GetCat(Me).Y + 1.1f);
+            yield return ShootAfter("item_vacuum_3bump", SimEventType.VacuumBump, 5, new SimInput { MoveX = 0.3f, MoveY = 1f });
+            yield return ShootAfter("item_vacuum_4crash", SimEventType.VacuumCrash, 12, new SimInput { MoveX = 1f });
+
+            Director.SimEventRaised -= OnItemEvent;
+            _camera.targetTexture = null;
+            _texture.Release();
+            Object.Destroy(_texture);
+        }
+
+        private void OnItemEvent(SimEvent e)
+        {
+            _seen.Add(e.Type);
+        }
+
+        // 그 소품을 들고 전반을 시작해 그 자리에 선다. 쓰는 누름은 바로 들어간다.
+        private void StartItem(ItemKind kind, float x, float y, bool isUsing = true)
+        {
+            Director.Begin(SequenceSeed, true);
+            Director.ChooseItem(kind);
+            Services.Get<EventBus>().Publish(new MatchBegan());
+            while (Director.Stage != MatchStage.Run)
+            {
+                _match.Advance(Frame, default);
+                if (Director.CanSkip) _match.Skip();
+            }
+
+            // 땅! 글자가 걷힌 뒤에, 길목 사이의 넓은 곳에서 찍는다
+            PlaceCat(Director.PlayerCat, x, y);
+            PlaceCat(1, 2.6f, y + 30f);
+            PlaceCat(2, -2.6f, y + 30f);
+            for (int i = 0; i < GoFrames; i++) _match.Advance(Frame, default);
+            PlaceCat(Director.PlayerCat, x, y);
+            PlaceCat(1, 2.6f, y + 30f);
+            PlaceCat(2, -2.6f, y + 30f);
+            SnapCamera();
+            if (isUsing) Director.QueueItem();
+        }
+
+        private static void PlaceCat(int index, float x, float y)
+        {
+            CatBody cat = Director.World.GetCat(index);
+            cat.X = x;
+            cat.Y = y;
+            cat.Vx = 0f;
+            cat.Vy = 0f;
+            cat.State = CatState.Free;
+            cat.StateTicks = 0;
+            cat.ImmuneTicks = 0;
+        }
+
+        private static FieldItem MyItem()
+        {
+            for (int i = 0; i < World.MaxFieldItems; i++)
+            {
+                FieldItem item = Director.World.GetFieldItem(i);
+                if (item.Active && item.Owner == Director.PlayerCat) return item;
+            }
+
+            throw new InvalidOperationException("내 소품이 없다");
+        }
+
+        private IEnumerator Shoot(string name, int frames, SimInput input)
+        {
+            for (int i = 0; i < frames; i++) _match.Advance(Frame, input);
+            Save(name);
+            yield return null;
+        }
+
+        private IEnumerator ShootAfter(string name, SimEventType type, int frames, SimInput input)
+        {
+            const int Patience = 240;
+            _seen.Clear();
+            int waited = 0;
+            while (!_seen.Contains(type) && waited++ < Patience) _match.Advance(Frame, input);
+            CollectionAssert.Contains(_seen, type, name + ": 사건이 나지 않았다");
+            yield return Shoot(name, frames, default);
         }
 
 #if UNITY_EDITOR

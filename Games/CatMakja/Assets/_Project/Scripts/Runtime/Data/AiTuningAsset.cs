@@ -71,6 +71,44 @@ namespace CatGames.CatMakja.Data
         [SerializeField] private float _frontHumanBias;
         [SerializeField] private float _finishGuardAhead;
 
+        // 실수와 소품
+        [SerializeField] private float _whiffReach;
+        [SerializeField] private float _fooledLook;
+        [SerializeField] private float _forgetSeconds;
+        [SerializeField] private float _dozeWakeSeconds;
+        [SerializeField] private float _hazardGapPenalty;
+        [SerializeField] private float _boxedGapPenalty;
+        [SerializeField] private float _hazardLook;
+        [SerializeField] private float _padGoodDirY;
+        [SerializeField] private float _yarnNotice;
+        [SerializeField] private float _yarnReturnRange;
+        [SerializeField] private float _yarnChaseRange;
+        [SerializeField] private float _vacuumNotice;
+        [SerializeField] private float _vacuumAmbush;
+        [SerializeField] private float _vacuumTimingError;
+        [SerializeField] private float _boxFlankRange;
+        [SerializeField] private float _boxFlankStand;
+        [SerializeField] private float _boxSideCos;
+        [SerializeField] private float _itemSpacing;
+        [SerializeField] private float _yarnThrowMin;
+        [SerializeField] private float _yarnThrowMax;
+        [SerializeField] private float _boxWearMin;
+        [SerializeField] private float _boxWearRange;
+        [SerializeField] private float _springJumpMin;
+        [SerializeField] private float _springJumpMax;
+        [SerializeField] private float _padPlaceMin;
+        [SerializeField] private float _padPlaceMax;
+        [SerializeField] private float _cucumberDropAfter;
+        [SerializeField] private float _cucumberChaseMin;
+        [SerializeField] private float _cucumberChaseMax;
+        [SerializeField] private float _cucumberPlanStart;
+        [SerializeField] private float _cucumberPlanStop;
+        [SerializeField] private float _cucumberPlanBelow;
+        [SerializeField] private float _cucumberPlanSeconds;
+        [SerializeField] private float _vacuumRideRange;
+        [SerializeField] private float _vacuumChargeMin;
+        [SerializeField] private float _vacuumChargeMax;
+
         /// <summary>시뮬레이션에 넘길 복사본. 에셋은 고치지 않는다.</summary>
         public AiTuning ToSim()
         {
@@ -134,6 +172,42 @@ namespace CatGames.CatMakja.Data
                 PatienceCloseRange = _patienceCloseRange,
                 FrontHumanBias = _frontHumanBias,
                 FinishGuardAhead = _finishGuardAhead,
+                WhiffReach = _whiffReach,
+                FooledLook = _fooledLook,
+                ForgetSeconds = _forgetSeconds,
+                DozeWakeSeconds = _dozeWakeSeconds,
+                HazardGapPenalty = _hazardGapPenalty,
+                BoxedGapPenalty = _boxedGapPenalty,
+                HazardLook = _hazardLook,
+                PadGoodDirY = _padGoodDirY,
+                YarnNotice = _yarnNotice,
+                YarnReturnRange = _yarnReturnRange,
+                YarnChaseRange = _yarnChaseRange,
+                VacuumNotice = _vacuumNotice,
+                VacuumAmbush = _vacuumAmbush,
+                VacuumTimingError = _vacuumTimingError,
+                BoxFlankRange = _boxFlankRange,
+                BoxFlankStand = _boxFlankStand,
+                BoxSideCos = _boxSideCos,
+                ItemSpacing = _itemSpacing,
+                YarnThrowMin = _yarnThrowMin,
+                YarnThrowMax = _yarnThrowMax,
+                BoxWearMin = _boxWearMin,
+                BoxWearRange = _boxWearRange,
+                SpringJumpMin = _springJumpMin,
+                SpringJumpMax = _springJumpMax,
+                PadPlaceMin = _padPlaceMin,
+                PadPlaceMax = _padPlaceMax,
+                CucumberDropAfter = _cucumberDropAfter,
+                CucumberChaseMin = _cucumberChaseMin,
+                CucumberChaseMax = _cucumberChaseMax,
+                CucumberPlanStart = _cucumberPlanStart,
+                CucumberPlanStop = _cucumberPlanStop,
+                CucumberPlanBelow = _cucumberPlanBelow,
+                CucumberPlanSeconds = _cucumberPlanSeconds,
+                VacuumRideRange = _vacuumRideRange,
+                VacuumChargeMin = _vacuumChargeMin,
+                VacuumChargeMax = _vacuumChargeMax,
             };
         }
     }

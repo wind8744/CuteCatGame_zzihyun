@@ -13,6 +13,9 @@ namespace CatGames.CatMakja.Sim.Ai
             AimSigma = persona.AimSigma * (leveled ? level.AimScale : 1f);
             Eager = persona.Eager * (leveled ? level.EagerScale : 1f);
             float mistake = persona.Mistake * (leveled ? level.MistakeScale : 1f);
+            ItemLike = persona.ItemLike * (leveled ? level.ItemScale : 1f);
+            HabitScale = leveled ? level.HabitScale : 1f;
+            DozeRange = leveled && level.Dozes ? persona.DozeRange : 0f;
             Mistake = mistake > MaxMistake ? MaxMistake : mistake;
         }
 
@@ -21,6 +24,9 @@ namespace CatGames.CatMakja.Sim.Ai
         public float AimSigma { get; }
         public float Eager { get; }
         public float Mistake { get; }
+        public float ItemLike { get; }
+        public float HabitScale { get; }
+        public float DozeRange { get; }
         public int DelayTicks => (int)(React * SimTuning.TicksPerSecond);
     }
 }

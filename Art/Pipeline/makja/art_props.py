@@ -402,6 +402,41 @@ def warning():
     return a
 
 
+# 소품의 위험한 자리 (허브 §8). 놓은 쪽도 당하므로 편의 색이 아니라 따로 정한 붉은색이고, 끊긴 선이라 색을 못 봐도 편 고리와 갈린다.
+DANGER, DANGER_L = "#ef5d5d", "#ffb0a6"
+
+
+@sprite("SPR_DangerZone_Ring", "Fx")
+def danger_ring():
+    """반지름 1.2 u 의 둥근 자리. 바닥에 깔고 실제 거리에 맞춰 늘인다."""
+    a = Art(264, 264, wob=0)
+    a.flat(a.shape(ell(132, 132, 120)), DANGER, 0.17)
+    for ol, c in ((12, INK), (7.4, DANGER)):
+        for i in range(10):
+            a.lines(ell(132, 132, 117, 117, 10, i * 36 + 7, i * 36 + 29), ol, c)
+    return a
+
+
+@sprite("SPR_DangerDash_Idle", "Fx")
+def danger_dash():
+    """털실이 굴러갈 길의 토막 하나 (위쪽이 앞)."""
+    a = Art(36, 48, wob=0)
+    for ol, c in ((15, INK), (9.4, DANGER_L)):
+        a.lines([(8, 30), (18, 18), (28, 30)], ol, c)
+    return a
+
+
+@sprite("SPR_FrontGuard_Arc", "Fx")
+def front_guard():
+    """상자와 청소기의 튕겨 내는 정면: 위쪽을 가운데로 좌우 60° 의 활. 바닥에 깔고 보는 쪽으로 돌린다."""
+    a = Art(220, 220, wob=0)
+    for ol, c in ((17, INK), (11, CREAM)):
+        a.lines(ell(110, 110, 98, 98, 24, 213, 327), ol, c)
+    a.lines(ell(110, 110, 80, 80, 24, 230, 310), 10, INK)
+    a.lines(ell(110, 110, 80, 80, 24, 230, 310), 5, GOLD)
+    return a
+
+
 @sprite("SPR_EdgeArrow_Idle", "Fx")
 def edge_arrow():
     """화면 밖을 가리키는 가장자리 화살 (흰 몸, 게임이 편 색을 곱한다)."""

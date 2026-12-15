@@ -41,5 +41,24 @@ namespace CatGames.CatMakja.Audio
         UiBack,
         UiStart,
         UiCard,
+
+        // 소품 (허브 §8). 새 소리는 끝에만 더한다.
+        YarnThrow,
+        YarnBounce,
+        YarnHit,
+        BoxPutOn,
+        BoxBlock,
+        BoxBurst,
+        SpringPlace,
+        SpringLaunch,
+        SpringLand,
+        CucumberPlace,
+        CucumberScare,
+        VacuumStart,
+
+        /// <summary>청소기를 타는 동안의 고리.</summary>
+        VacuumLoop,
+        VacuumStop,
+        VacuumBump,
     }
 }

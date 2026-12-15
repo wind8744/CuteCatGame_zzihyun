@@ -190,6 +190,7 @@ namespace CatGames.CatMakja.Editor
             SceneKit.SetObject(painted, "_art", MakjaDataBuilder.LoadRequired<MatchArtAsset>(MakjaPaths.MatchArt));
             SceneKit.SetObject(painted, "_catPrefab", MakjaDataBuilder.LoadRequired<CatView>(MakjaPaths.MatchCatPrefab));
             SceneKit.SetObject(painted, "_move", MakjaDataBuilder.LoadRequired<CatMoveAsset>(MakjaPaths.CatMove));
+            SceneKit.SetObject(painted, "_itemFx", MakjaDataBuilder.LoadRequired<ItemFxAsset>(MakjaPaths.ItemFx));
             SceneKit.SetObject(painted, "_impactFx", MakjaDataBuilder.LoadRequired<ImpactFxAsset>(MakjaPaths.ImpactFx));
             SceneKit.SetObject(painted, "_stickerPrefab", MakjaDataBuilder.LoadRequired<WordSticker>(MakjaPaths.WordStickerPrefab));
             painted.ApplyModifiedPropertiesWithoutUndo();

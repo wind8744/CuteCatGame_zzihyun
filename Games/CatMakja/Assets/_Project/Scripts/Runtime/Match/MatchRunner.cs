@@ -13,7 +13,7 @@ namespace CatGames.CatMakja.Match
     /// <summary>
     /// 경기 하나를 돌린다: 입력 → 시뮬레이션 → 카메라와 그림. Game 씬(진짜 그림)과 ProtoMatch 씬(도형 그림, 재미 관문)이 함께 쓴다.
     /// 무엇으로 그릴지는 씬이 꽂은 MatchView 가 정한다. 서비스를 모른다: Game 씬에서는 GameSession 이 아래의 이벤트를 듣고 EventBus 로 옮긴다.
-    /// 키: Esc·P 일시정지, WASD·화살표 이동, Space·J 밀치기(누르고 있으면 모아 치기), R 다시 하기. ProtoMatch 씬에서만 Tab 달리는 순서 바꾸기, 1·2·3 난이도.
+    /// 키: Esc·P 일시정지, WASD·화살표 이동, Space·J 밀치기(누르고 있으면 모아 치기), K·E 소품, 대진 카드에서 1–5 소품 고르기, R 다시 하기. ProtoMatch 씬에서만 Tab 달리는 순서 바꾸기, 1·2·3 난이도.
     /// </summary>
     [DefaultExecutionOrder(ExecutionOrder)]
     public sealed class MatchRunner : MonoBehaviour
@@ -27,6 +27,7 @@ namespace CatGames.CatMakja.Match
         private const int TouchEchoFrames = 3;
 
         [SerializeField] private SimTuningAsset _tuning;
+        [SerializeField] private ItemTuningAsset _items;
         [SerializeField] private AiTuningAsset _ai;
         [SerializeField] private CourseAsset _course;
         [SerializeField] private FeelSettingsAsset _feel;
@@ -58,6 +59,7 @@ namespace CatGames.CatMakja.Match
         private float _resumeLeft;
         private bool _wasSwept;
         private int _touchedFrame = -TouchEchoFrames;
+        private int _itemTouchedFrame = -TouchEchoFrames;
 
         // 카드나 훑기에서부터 쥐고 있는 밀치기 (그것을 넘긴 누름도 든다). 땅! 할 때까지 쥐고 있으면 그때부터 먹고, 그 전에 떼면 없던 일이다.
         private bool _isShoveHeldOver;
@@ -104,14 +106,14 @@ namespace CatGames.CatMakja.Match
         private void Start()
         {
             PersonaAsset[] personas = { _player, _partner, _enemyRunner, _enemyMate };
-            _config = SimConfigFactory.Build(_tuning, _ai, _course, personas, _levels);
+            _config = SimConfigFactory.Build(_tuning, _items, _ai, _course, personas, _levels);
 
             // 난이도마다 경기 하나를 미리 만들어 둔다: 다시 하기가 할당 없이 Begin 만 부른다
             _directors = new MatchDirector[_config.Levels.Length];
             for (int i = 0; i < _directors.Length; i++)
             {
                 var lineup = new MatchLineup(
-                    _config.Personas[0], _config.Personas[1], _config.Personas[2], _config.Personas[3], _config.Levels[i]);
+                    _config.Personas[0], _config.Personas[1], _config.Personas[2], _config.Personas[3], _config.Levels[i], _isStaged);
                 _directors[i] = new MatchDirector(_config, lineup, _feel, _isStaged);
             }
 
@@ -148,6 +150,7 @@ namespace CatGames.CatMakja.Match
             Vector2 move = _controls.Move;
             var input = new SimInput { MoveX = move.x, MoveY = move.y, Shove = ReadShove(), AimAssist = IsAimAssistOn };
             if (_controls.ShovePressedThisFrame && Time.frameCount - _touchedFrame >= TouchEchoFrames) PressShove();
+            if (_controls.ItemPressedThisFrame && Time.frameCount - _itemTouchedFrame >= TouchEchoFrames) PressItem();
 
             // 배속(timeScale)을 따른다: 테스트가 빨리 돌리고, 히트스톱은 MatchDirector 가 시뮬레이션 시계만 멈춘다
             Advance(Time.deltaTime, input);
@@ -196,6 +199,27 @@ namespace CatGames.CatMakja.Match
             }
 
             _director.QueuePress();
+        }
+
+        /// <summary>손가락이 소품 단추에 닿았다.</summary>
+        public void TouchItem()
+        {
+            _itemTouchedFrame = Time.frameCount;
+            PressItem();
+        }
+
+        /// <summary>소품 단추가 막 눌렸다. 달리는 중이면 소품을 쓰고, 카드나 훑기가 떠 있으면 화면의 다른 곳처럼 넘긴다.</summary>
+        public void PressItem()
+        {
+            if (IsFrozen) return;
+            if (_director.CanSkip) _director.Skip();
+            else _director.QueueItem();
+        }
+
+        /// <summary>이 경기에 가져갈 소품을 고른다 (대진 카드에서만 듣는다).</summary>
+        public void ChooseItem(ItemKind kind)
+        {
+            if (!IsFrozen) _director.ChooseItem(kind);
         }
 
         /// <summary>카드나 카메라 훑기를 넘긴다.</summary>
@@ -280,9 +304,15 @@ namespace CatGames.CatMakja.Match
                 return;
             }
 
+            int number = _controls.NumberPressedThisFrame;
+            if (_isStaged)
+            {
+                if (number > 0) ChooseItem((ItemKind)number);
+                return;
+            }
+
             // 순서와 난이도 바꾸기는 재미를 보는 임시 판의 시험용 키다
-            if (_isStaged) return;
-            int level = _controls.LevelPressedThisFrame;
+            int level = number;
             if (level > 0 && level <= _directors.Length)
             {
                 Use(level - 1);
@@ -318,7 +348,7 @@ namespace CatGames.CatMakja.Match
             else if (_director.Half == 1 && _director.World.Phase == TurnPhase.Done)
             {
                 // 승패가 갈린 자리는 깃발 고양이다: 멀리서 막고 있었어도 기록 앞(또는 위)에 선 모습을 보여 준다
-                _camera.Follow(runnerY, runnerY, true, deltaTime);
+                _camera.FollowDecided(runnerY, deltaTime);
             }
             else
             {
@@ -386,6 +416,9 @@ namespace CatGames.CatMakja.Match
                     _camera.Push(new Vector2(target.Vx, target.Vy).normalized * (e.Value * _feel.ShakePushPerPower));
                     break;
                 case SimEventType.Clash:
+                case SimEventType.YarnHit:
+                case SimEventType.VacuumBump:
+                case SimEventType.SpringBump:
                     _camera.AddShake(_feel.ShakeShove);
                     break;
                 case SimEventType.ArmorOn:
@@ -394,6 +427,8 @@ namespace CatGames.CatMakja.Match
                 case SimEventType.WallBounce:
                 case SimEventType.ArmorBounce:
                 case SimEventType.BoxCollapse:
+                case SimEventType.ItemBlocked:
+                case SimEventType.VacuumCrash:
                     _camera.AddShake(_feel.ShakeWall);
                     break;
             }

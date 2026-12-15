@@ -101,9 +101,10 @@ namespace CatGames.CatMakja.Tests.Editor
 
         // S3 에서 그림을 바꾸기 전의 코드로 잰 값이다. 보이는 것을 고치는 일은 판의 결과를 바꾸지 않는다.
         // 규칙이나 시작값(MakjaStartValues.ini)을 일부러 바꿨을 때만, 실패 메시지의 값으로 고친다.
-        [TestCase(5u, true, 3580709410u)]
-        [TestCase(77u, false, 3497196893u)]
-        [TestCase(4242u, true, 1558604021u)]
+        // S4: AI 의 실수 주머니(허브 §10.3)가 소품 없는 판에도 듣고 난이도와 모찌의 시작값이 바뀌어 새로 쟀다.
+        [TestCase(5u, true, 474598204u)]
+        [TestCase(77u, false, 1453342089u)]
+        [TestCase(4242u, true, 1637310400u)]
         public void Match_KnownSeed_PlaysOutExactlyAsBefore(uint seed, bool playerRunsFirst, uint expected)
         {
             MatchDirector director = NewDirector(_feel);
@@ -277,12 +278,92 @@ namespace CatGames.CatMakja.Tests.Editor
             Assert.That(director.World.ClockTicks - ticks, Is.InRange(19, 20), "당겨 쓴 시간은 갚는다");
         }
 
-        private MatchDirector NewDirector(FeelSettingsAsset feel, bool isStaged = false)
+        [Test]
+        public void Lineup_WithItems_WaitsLongerAndEachPickStartsTheWaitAgain()
+        {
+            MatchDirector director = NewDirector(_feel, true, true);
+            director.Begin(Seed, true);
+            while (director.StageTime < _feel.LineupSeconds + 1f) director.Tick(Frame, default);
+            Assert.AreEqual(MatchStage.Lineup, director.Stage, "고르는 카드는 보는 카드보다 오래 기다린다");
+
+            director.ChooseItem(ItemKind.Spring);
+            Assert.AreEqual(ItemKind.Spring, director.PlayerItem);
+            Assert.IsTrue(director.CanSkip, "고른 뒤에는 바로 시작할 수 있다");
+            float left = _feel.ItemLineupSeconds - _feel.CardSkipAfter;
+            for (float t = Frame; t < left - 0.1f; t += Frame) director.Tick(Frame, default);
+            Assert.AreEqual(MatchStage.Lineup, director.Stage);
+            for (int i = 0; i < 12; i++) director.Tick(Frame, default);
+            Assert.AreEqual(MatchStage.Sweep, director.Stage, "끝내 누르지 않아도 판은 스스로 시작한다");
+
+            director.ChooseItem(ItemKind.Box);
+            Assert.AreEqual(ItemKind.Spring, director.PlayerItem, "카드가 넘어간 뒤에는 바꿀 수 없다");
+        }
+
+        [Test]
+        public void Items_BothHalves_PlayerGetsThePickAndOthersTheirOwn_TwiceEach()
+        {
+            MatchDirector director = NewDirector(_feel, true, true);
+            director.Begin(Seed, true);
+            director.ChooseItem(ItemKind.Cucumber);
+            var given = new List<string>();
+            director.TurnStarted += () => given.Add(Describe(director));
+            given.Add(Describe(director));
+
+            Play(director, null);
+
+            CollectionAssert.AreEqual(new[] { "Cucumber2 Box2 Cucumber2", "Box2 Cucumber2 Spring2" }, given, "나비는 상자, 모찌는 오이, 까미는 발판이다. 후반에는 다시 찬다");
+            director.Begin(Seed, true, false);
+            Assert.AreEqual(ItemKind.Cucumber, director.World.GetCat(director.PlayerCat).Item, "다시 하기는 고른 것을 그대로 쓴다");
+        }
+
+        [Test]
+        public void QueueItem_PressedOnce_UsesOne_AndOnlyWhileRunning()
+        {
+            MatchDirector director = NewDirector(_feel, true, true);
+            director.Begin(Seed, true);
+            director.ChooseItem(ItemKind.Box);
+            while (director.Stage != MatchStage.Prep)
+            {
+                director.Tick(Frame, default);
+                if (director.CanSkip) director.Skip();
+            }
+
+            Assert.AreEqual(MatchStage.Prep, director.Stage);
+            director.QueueItem();
+            while (director.Stage == MatchStage.Prep) director.Tick(Frame, default);
+            for (int i = 0; i < 30; i++) director.Tick(Frame, default);
+            Assert.AreEqual(2, director.World.Runner.ItemUses, "준비 동안의 누름은 새지 않는다");
+
+            director.QueueItem();
+            for (int i = 0; i < 90; i++) director.Tick(Frame, default);
+            Assert.AreEqual(1, director.World.Runner.ItemUses, "한 번 누르면 하나다");
+        }
+
+        [Test]
+        public void Items_LineupWithoutThem_NobodyCarriesAny()
+        {
+            MatchDirector director = NewDirector(_feel, true);
+            director.Begin(Seed, true);
+            director.ChooseItem(ItemKind.Box);
+
+            Assert.AreEqual(ItemKind.None, director.PlayerItem);
+            Assert.AreEqual("None0 None0 None0", Describe(director));
+            Assert.IsFalse(director.World.HasItems);
+        }
+
+        private static string Describe(MatchDirector director)
+        {
+            World world = director.World;
+            return world.GetCat(0).Item + "" + world.GetCat(0).ItemUses + " " + world.GetCat(1).Item + world.GetCat(1).ItemUses
+                + " " + world.GetCat(2).Item + world.GetCat(2).ItemUses;
+        }
+
+        private MatchDirector NewDirector(FeelSettingsAsset feel, bool isStaged = false, bool bringsItems = false)
         {
             var lineup = new MatchLineup(
                 _config.Persona(BalanceReport.Hero), _config.Persona(BalanceReport.Kkami),
                 _config.Persona(BalanceReport.Nabi), _config.Persona(BalanceReport.Mochi),
-                _config.Level(BalanceReport.Normal));
+                _config.Level(BalanceReport.Normal), bringsItems);
             return new MatchDirector(_config, lineup, feel, isStaged);
         }
 

@@ -80,6 +80,59 @@ namespace CatGames.CatMakja.Tests.Sim
             Assert.That(turn, Is.Not.AllocatingGCMemory());
         }
 
+        [TestCase(ItemKind.Yarn)]
+        [TestCase(ItemKind.Box)]
+        [TestCase(ItemKind.Spring)]
+        [TestCase(ItemKind.Cucumber)]
+        [TestCase(ItemKind.Vacuum)]
+        public void Turn_WithItems_SameSeedSameStates_AndItemsAreUsed(ItemKind kind)
+        {
+            SimConfig config = SimBed.LoadConfig();
+
+            uint a = RunHash(NewRunner(config, kind), 7u);
+            uint b = RunHash(NewRunner(config, kind), 7u);
+            uint without = RunHash(NewRunner(config), 7u);
+
+            Assert.AreEqual(a, b, "소품이 끼어도 같은 씨앗이면 같은 판이다");
+            Assert.AreNotEqual(without, a, "소품을 가져온 판은 달라진다");
+            Assert.Greater(CountUses(config, kind), 0, "두뇌가 " + kind + " 을 한 번도 쓰지 않았다");
+        }
+
+        [TestCase(ItemKind.Yarn)]
+        [TestCase(ItemKind.Box)]
+        [TestCase(ItemKind.Spring)]
+        [TestCase(ItemKind.Cucumber)]
+        [TestCase(ItemKind.Vacuum)]
+        public void Step_WholeTurnWithItems_DoesNotAllocate(ItemKind kind)
+        {
+            SimConfig config = SimBed.LoadConfig();
+            TurnRunner runner = NewRunner(config, kind);
+            TestDelegate turn = () =>
+            {
+                runner.Begin(3u, null);
+                while (runner.Step())
+                {
+                }
+            };
+            turn();
+
+            Assert.That(turn, Is.Not.AllocatingGCMemory());
+        }
+
+        [Test]
+        public void Batch_WithItems_NoTurnStandsStill()
+        {
+            // 소품이 길을 막아 판이 굳지 않는다: 넷이 다 같은 소품을 들어도 대개 들어온다
+            SimConfig config = SimBed.LoadConfig();
+            var batch = new BatchRunner(config);
+            foreach (ItemKind kind in new[] { ItemKind.Yarn, ItemKind.Box, ItemKind.Spring, ItemKind.Cucumber, ItemKind.Vacuum })
+            {
+                BatchResult pair = batch.Turns(AiSeat(config, Nabi, kind), AiSeat(config, Hero, kind), AiSeat(config, Kkami, kind), FenceTurns, Seed);
+                Assert.GreaterOrEqual(pair.FinishRate, 0.8f, kind + ": 완주율");
+                Assert.That(pair.MedianAll, Is.InRange(22f, 40f), kind + ": 완주 시간의 가운데값");
+            }
+        }
+
         [Test]
         public void Batch_NormalPair_FinishesMostTurnsInAReasonableTime()
         {
@@ -144,16 +197,37 @@ namespace CatGames.CatMakja.Tests.Sim
             Assert.That(text, Does.Contain("[Persona." + Hero + "]"));
         }
 
-        private static TurnRunner NewRunner(SimConfig config)
+        private static int CountUses(SimConfig config, ItemKind kind)
+        {
+            const uint Seeds = 10u;
+            TurnRunner runner = NewRunner(config, kind);
+            int uses = 0;
+            for (uint seed = 1u; seed <= Seeds; seed++)
+            {
+                runner.Begin(seed, null);
+                while (runner.Step())
+                {
+                    SimEventBuffer events = runner.World.Events;
+                    for (int i = 0; i < events.Count; i++)
+                    {
+                        if (events[i].Type == SimEventType.ItemUsed) uses++;
+                    }
+                }
+            }
+
+            return uses;
+        }
+
+        private static TurnRunner NewRunner(SimConfig config, ItemKind kind = ItemKind.None)
         {
             var runner = new TurnRunner(config);
-            runner.Setup(AiSeat(config, Nabi), new[] { AiSeat(config, Hero), AiSeat(config, Kkami) }, 2);
+            runner.Setup(AiSeat(config, Nabi, kind), new[] { AiSeat(config, Hero, kind), AiSeat(config, Kkami, kind) }, 2);
             return runner;
         }
 
-        private static Seat AiSeat(SimConfig config, string persona)
+        private static Seat AiSeat(SimConfig config, string persona, ItemKind kind = ItemKind.None)
         {
-            return new Seat(config.Persona(persona), config.Level(BalanceReport.Normal), false);
+            return new Seat(config.Persona(persona), config.Level(BalanceReport.Normal), false, kind);
         }
 
         // 턴 하나를 끝까지 돌리며 틱마다의 상태를 한 수로 접는다

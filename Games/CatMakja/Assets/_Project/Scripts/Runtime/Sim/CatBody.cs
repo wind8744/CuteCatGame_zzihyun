@@ -36,6 +36,19 @@ namespace CatGames.CatMakja.Sim
         /// <summary>추격 본능이 걸려 있는가 (뷰의 속도선).</summary>
         public bool Chasing { get; internal set; }
 
+        /// <summary>이 경기에 가져온 소품과 이번 턴에 남은 횟수.</summary>
+        public ItemKind Item { get; internal set; }
+        public int ItemUses { get; internal set; }
+        public bool ItemReady => Item != ItemKind.None && ItemUses > 0 && ItemCooldownTicks <= 0;
+
+        /// <summary>상자를 쓰고 있는가, 남은 시간, 정면에서 막은 횟수.</summary>
+        public bool Boxed => BoxTicks > 0;
+        public float BoxTime => BoxTicks * SimTuning.Dt;
+        public int BoxHits { get; internal set; }
+
+        internal int BoxTicks { get; set; }
+        internal int ItemCooldownTicks { get; set; }
+        internal bool ItemConsumed { get; set; }
         internal int StateTicks { get; set; }
         internal int CooldownTicks { get; set; }
         internal int ImmuneTicks { get; set; }
@@ -48,7 +61,8 @@ namespace CatGames.CatMakja.Sim
         /// <summary>땅에 서 있어 몸으로 길을 막는 상태인가.</summary>
         public bool Grounded =>
             State == CatState.Free || State == CatState.Windup || State == CatState.Charge
-            || State == CatState.Recover || State == CatState.GetUp;
+            || State == CatState.Recover || State == CatState.GetUp
+            || State == CatState.Use || State == CatState.Startle || State == CatState.Dizzy;
 
         /// <summary>날아가거나 구르거나 일어나는 중인가 (조작 불가).</summary>
         public bool Tumbling => State == CatState.Air || State == CatState.Roll || State == CatState.GetUp;

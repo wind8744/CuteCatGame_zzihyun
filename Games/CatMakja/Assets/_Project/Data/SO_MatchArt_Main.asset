@@ -46,3 +46,17 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 208e64d86f257485f885d551c792d622, type: 3}
   - {fileID: 21300000, guid: 33d502074ba4b4cd791b1c3f030f8f88, type: 3}
   - {fileID: 21300000, guid: 60b54f01ea0894b1097e1611c54750c7, type: 3}
+  _yarnBall: {fileID: 21300000, guid: afe62d29ae82247e1addb69c21b8a1af, type: 3}
+  _yarnUnravelled: {fileID: 21300000, guid: b6d0c10612cdb41eb89826be84c0ca7d, type: 3}
+  _boxWorn: {fileID: 21300000, guid: b9bed55313db94b2b9b7d3a16e86923f, type: 3}
+  _boxDented: {fileID: 21300000, guid: b58e71d5cd3f94f71906c4a27e8a71b9, type: 3}
+  _boxScrap: {fileID: 21300000, guid: 71ec294d7b0c346d786ace8996b2bfbf, type: 3}
+  _springIdle: {fileID: 21300000, guid: a2ec6fd72ba694081bdf2b4f64cacd15, type: 3}
+  _springPopped: {fileID: 21300000, guid: e2e55baa9518240969022461a3969f6a, type: 3}
+  _springArrow: {fileID: 21300000, guid: 18d817f36c0314c3c95e9c3a5be93436, type: 3}
+  _cucumber: {fileID: 21300000, guid: 33a95512dc173498d81d13861b865b43, type: 3}
+  _vacuum: {fileID: 21300000, guid: 342d07c2a1cb1428cb4101e5c00e32b4, type: 3}
+  _dangerZone: {fileID: 21300000, guid: 2e903df0c1e8345a9893887d8d0b57ef, type: 3}
+  _dangerDash: {fileID: 21300000, guid: 2221226c70182452683880d67866313c, type: 3}
+  _frontGuard: {fileID: 21300000, guid: 7c20a4466b80645c5ac989307122ea44, type: 3}
+  _warning: {fileID: 21300000, guid: 4898264b59a564020b05f4bc76e0d2fd, type: 3}

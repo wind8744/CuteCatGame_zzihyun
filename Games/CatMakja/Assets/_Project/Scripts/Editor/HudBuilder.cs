@@ -21,6 +21,7 @@ namespace CatGames.CatMakja.Editor
         internal const string StickZoneName = "StickZone";
         internal const string ShoveZoneName = "ShoveZone";
         internal const string SkipAreaName = "SkipArea";
+        internal const string ItemButtonName = "ItemButton";
 
         private const float BadgeFont = 52f;
         private const float SmallFont = 42f;
@@ -70,12 +71,18 @@ namespace CatGames.CatMakja.Editor
         private static readonly Vector2 ShoveSize = new Vector2(256f, 269f);
         private static readonly Vector2 RingSize = new Vector2(320f, 320f);
 
+        // 소품 단추는 밀치기 단추의 왼쪽이다 (64 pt). 더 올리면 작은 폰에서 결과 카드의 단추 밑에 깔려, 누르던 엄지가 타이틀로 나간다 (LayoutTests).
+        private static readonly Vector2 ItemPosition = new Vector2(-472f, 284f);
+        private static readonly Vector2 ItemSize = new Vector2(204f, 216f);
+        private static readonly Vector2 ItemIconSize = new Vector2(124f, 124f);
+        private static readonly Vector2 DotSize = new Vector2(40f, 40f);
+
         /// <summary>열린 씬에 HUD 를 놓는다. skipArea 는 카드와 카메라 훑기를 눌러 넘기는 판이다 (조작 구역의 뒤라 미리 얹은 엄지는 막지 않는다).</summary>
         public static RectTransform Build(out Button skipArea)
         {
             RectTransform canvas = SceneKit.CreateCanvas(CanvasName, 0, true);
             skipArea = CreateSkipArea(canvas);
-            MatchControls controls = BuildControls(canvas, out Image hint, out RectTransform shoveArt);
+            MatchControls controls = BuildControls(canvas, out Image hint, out RectTransform shoveArt, out TouchButton item);
 
             var hud = new SerializedObject(canvas.gameObject.AddComponent<MatchHud>());
             CanvasGroup runBadge = Badge(canvas, "RunBadge", "SPR_RoleBadge_Run", MakjaStrings.HudRun);
@@ -103,7 +110,7 @@ namespace CatGames.CatMakja.Editor
             SceneKit.Find(hud, "_rushColor").colorValue = UiPalette.Rush;
             hud.ApplyModifiedPropertiesWithoutUndo();
 
-            SceneKit.Fit(canvas, hint, shoveArt, runBadge, blockBadge, halfStrip, clock, scores, pause, bar, above, below, middle, verdicts);
+            SceneKit.Fit(canvas, hint, shoveArt, item, runBadge, blockBadge, halfStrip, clock, scores, pause, bar, above, below, middle, verdicts);
             var fitted = new SerializedObject(controls);
             SceneKit.SetObject(fitted, "_fitter", canvas.GetComponent<SafeAreaFitter>());
             fitted.ApplyModifiedPropertiesWithoutUndo();
@@ -131,7 +138,7 @@ namespace CatGames.CatMakja.Editor
             return image;
         }
 
-        private static MatchControls BuildControls(RectTransform canvas, out Image hint, out RectTransform shoveArt)
+        private static MatchControls BuildControls(RectTransform canvas, out Image hint, out RectTransform shoveArt, out TouchButton item)
         {
             MatchControls controls = canvas.gameObject.AddComponent<MatchControls>();
             var serialized = new SerializedObject(controls);
@@ -162,6 +169,7 @@ namespace CatGames.CatMakja.Editor
             Fill(cooldown, Image.FillMethod.Vertical, (int)Image.OriginVertical.Top);
             cooldown.fillAmount = 0f;
 
+            item = BuildItemButton(canvas, serialized);
             SceneKit.SetObject(serialized, "_stick", stick);
             SceneKit.SetObject(serialized, "_shove", shove);
             SceneKit.SetObject(serialized, "_hint", Group(hint));
@@ -175,6 +183,54 @@ namespace CatGames.CatMakja.Editor
             SceneKit.Find(serialized, "_readyColor").colorValue = Color.white;
             serialized.ApplyModifiedPropertiesWithoutUndo();
             return controls;
+        }
+
+        private static TouchButton BuildItemButton(RectTransform canvas, SerializedObject controls)
+        {
+            Image plate = TouchPlate(canvas, ItemButtonName, new Vector2(1f, 0f), new Vector2(1f, 0f));
+            plate.rectTransform.anchoredPosition = ItemPosition;
+            plate.rectTransform.sizeDelta = ItemSize;
+            TouchButton button = plate.gameObject.AddComponent<TouchButton>();
+            var serialized = new SerializedObject(button);
+            SceneKit.Find(serialized, "_controlPath").stringValue = "<Gamepad>/buttonEast";
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            RectTransform face = SceneKit.CreateRect(plate.transform, "Face", Middle, Vector2.zero, ItemSize);
+            SceneKit.CreateImage(face, "Normal", "SPR_PropButton_Normal", Middle, Vector2.zero, ItemSize);
+            SceneKit.SetObject(controls, "_itemPressed", Group(SceneKit.CreateImage(face, "Pressed", "SPR_PropButton_Pressed", Middle, Vector2.zero, ItemSize), 0f));
+            SceneKit.SetObject(controls, "_itemEmpty", Group(SceneKit.CreateImage(face, "Empty", "SPR_PropButton_Empty", Middle, Vector2.zero, ItemSize), 0f));
+            Image icon = SceneKit.CreateImage(face, "Icon", ItemIconName(ItemKind.Yarn), Middle, new Vector2(0f, 16f), ItemIconSize);
+            SceneKit.SetObject(controls, "_itemIcon", icon);
+            SceneKit.SetObject(controls, "_itemIconGroup", Group(icon));
+            SceneKit.SetObjects(controls, "_itemIcons", ItemIcons());
+
+            int uses = MakjaDataBuilder.LoadRequired<ItemTuningAsset>(MakjaPaths.ItemTuning).ToSim().UsesPerTurn;
+            var dots = new Object[uses];
+            for (int i = 0; i < uses; i++)
+            {
+                var at = new Vector2((i - (uses - 1) * 0.5f) * DotSize.x, -64f);
+                SceneKit.CreateImage(face, "DotOff" + i, "SPR_UseDot_Off", Middle, at, DotSize);
+                dots[i] = Group(SceneKit.CreateImage(face, "DotOn" + i, "SPR_UseDot_On", Middle, at, DotSize));
+            }
+
+            SceneKit.SetObjects(controls, "_itemDots", dots);
+            SceneKit.SetObject(controls, "_item", button);
+            SceneKit.SetObject(controls, "_itemGroup", plate.gameObject.AddComponent<CanvasGroup>());
+            SceneKit.SetObject(controls, "_itemFace", face);
+            return button;
+        }
+
+        internal static string ItemIconName(ItemKind kind)
+        {
+            return "SPR_Icon_" + kind;
+        }
+
+        /// <summary>소품의 아이콘들. 자리는 ItemKind 의 번호 − 1 이다.</summary>
+        internal static Object[] ItemIcons()
+        {
+            var icons = new Object[(int)ItemKind.Vacuum];
+            for (int i = 0; i < icons.Length; i++) icons[i] = MakjaViewBuilder.LoadSprite("UI", ItemIconName((ItemKind)(i + 1)));
+            return icons;
         }
 
         private static CanvasGroup Badge(Transform parent, string name, string sprite, string key)

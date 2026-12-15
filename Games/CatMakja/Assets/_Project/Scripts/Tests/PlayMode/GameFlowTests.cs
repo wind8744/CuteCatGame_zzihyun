@@ -129,7 +129,8 @@ namespace CatGames.CatMakja.Tests.PlayMode
             Assert.IsNull(GameObject.Find(RematchButton), "경기 중에는 결과 단추가 없다");
 
             yield return WaitUntil(() => Director.CanSkip, "카드를 넘길 수 있게 되기");
-            yield return Tap(HudCanvas + "/SkipArea");
+            // 화면 한가운데에는 소품을 고르는 줄이 있다. 카드의 나머지 어디를 눌러도 시작한다.
+            yield return Tap(CardsCanvas + "/Lineup/Card/Title");
             Assert.AreEqual(MatchStage.Sweep, Director.Stage, "카드를 누르면 넘어간다");
 
             // 왼손으로 스틱을 위로 밀고 오른손으로 밀치기를 누른 채 달린다

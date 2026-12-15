@@ -13,13 +13,14 @@ namespace CatGames.CatMakja.Sim.Headless
         private readonly CatSpec[] _blockerSpecs = new CatSpec[World.MaxBlockers];
         private readonly SimInput[] _inputs = new SimInput[World.MaxCats];
         private readonly bool[] _human = new bool[World.MaxCats];
+        private readonly ItemKind[] _kinds = new ItemKind[World.MaxCats];
         private CatSpec _runnerSpec;
         private int _blockerCount;
 
         public TurnRunner(SimConfig config)
         {
             _config = config ?? throw new ArgumentNullException(nameof(config));
-            _world = new World(config.Tuning, config.Course);
+            _world = new World(config.Tuning, config.Course, config.Items);
             _board = new TeamBoard(config.Ai);
         }
 
@@ -32,11 +33,13 @@ namespace CatGames.CatMakja.Sim.Headless
             _brains[World.RunnerIndex] = runner.Idle
                 ? (IBrain)new IdleBrain()
                 : new RunnerBrain(_config.Ai, new AiProfile(runner.Persona, runner.Level));
+            _kinds[World.RunnerIndex] = runner.Item;
             _blockerCount = blockerCount;
             for (int i = 0; i < blockerCount; i++)
             {
                 Seat seat = blockers[i];
                 _blockerSpecs[i] = seat.Persona.Spec;
+                _kinds[1 + i] = seat.Item;
                 _human[1 + i] = seat.Persona.IsHuman;
                 _brains[1 + i] = seat.Idle
                     ? (IBrain)new IdleBrain()
@@ -69,6 +72,7 @@ namespace CatGames.CatMakja.Sim.Headless
             for (int i = 0; i < cats; i++)
             {
                 _board.SetHuman(i, _human[i]);
+                _world.GiveItem(i, _kinds[i], _config.Items.UsesPerTurn);
                 _brains[i].Reset(_world, i, seed);
             }
         }

@@ -56,8 +56,9 @@ namespace CatGames.CatMakja.Sim
         private int _historyCount;
         private int _historyHead;
 
-        public World(SimTuning tuning, CourseData course)
+        public World(SimTuning tuning, CourseData course, ItemTuning items)
         {
+            _it = items ?? throw new ArgumentNullException(nameof(items));
             _t = tuning ?? throw new ArgumentNullException(nameof(tuning));
             _course = course ?? throw new ArgumentNullException(nameof(course));
             for (int i = 0; i < MaxCats; i++)
@@ -87,6 +88,7 @@ namespace CatGames.CatMakja.Sim
             _boxGapTicks = SimTuning.Ticks(tuning.BoxHitGap);
             _aimAssistCos = MathF.Cos(tuning.AimAssistDegrees * (MathF.PI / 180f));
 
+            InitItems(items);
             BuildWalls(course, out _segments, out _boxes, out _gaps, out _baseGapCounts);
             _gapCounts = new int[_baseGapCounts.Length];
         }
@@ -189,6 +191,7 @@ namespace CatGames.CatMakja.Sim
             _events.Clear();
             ResetWalls();
             ResetRules();
+            ResetItems();
 
             ResetCat(_cats[RunnerIndex], runner, runnerTeam, true, 0f, _t.RunnerStartY, 1f);
             for (int i = 0; i < blockerCount; i++)
@@ -216,6 +219,7 @@ namespace CatGames.CatMakja.Sim
                 StepCat(_cats[i], ref input);
             }
 
+            if (_hasItems) StepItems();
             Separate();
             PushHistory();
             _tick++;
@@ -241,7 +245,7 @@ namespace CatGames.CatMakja.Sim
                 h = Fold(h, (uint)c.StateTicks);
             }
 
-            return h;
+            return _hasItems ? FoldItems(h) : h;
         }
 
         private static uint Fold(uint hash, uint value)
@@ -275,6 +279,12 @@ namespace CatGames.CatMakja.Sim
             c.Chasing = false;
             c.ShoveConsumed = false;
             c.LaunchedBy = -1;
+            c.Item = ItemKind.None;
+            c.ItemUses = 0;
+            c.ItemCooldownTicks = 0;
+            c.ItemConsumed = false;
+            c.BoxTicks = 0;
+            c.BoxHits = 0;
         }
 
         private static CatSnapshot Snapshot(CatBody c)
@@ -289,6 +299,9 @@ namespace CatGames.CatMakja.Sim
                 HoldTime = c.HoldTime,
                 Cooldown = c.Cooldown,
                 Immune = c.Immune,
+                FaceX = c.FaceX,
+                FaceY = c.FaceY,
+                Boxed = c.Boxed,
             };
         }
 

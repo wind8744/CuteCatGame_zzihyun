@@ -14,6 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: CatGames.CatMakja::CatGames.CatMakja.Data.AiLevelAsset
   _levelName: Normal
   _reactAdd: 0.05
-  _aimScale: 1.65
+  _aimScale: 1.8
   _mistakeScale: 1.8
-  _eagerScale: 0.95
+  _eagerScale: 0.88
+  _itemScale: 0.5
+  _habitScale: 0.6
+  _dozes: 0

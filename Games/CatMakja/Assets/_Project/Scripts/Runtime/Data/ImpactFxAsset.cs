@@ -42,6 +42,16 @@ namespace CatGames.CatMakja.Data
         [SerializeField] private float _sparkPowerBox = 1.4f;
         [SerializeField] private int _sparkPool = 36;
 
+        // 소품이 내는 조각: 찢긴 상자, 접힌 상자, 튕긴 털실, 풀린 털실과 튀어 오른 발판이 남는 시간
+        [Header("Items")]
+        [SerializeField] private int _scrapsTorn = 6;
+        [SerializeField] private int _scrapsFold = 2;
+        [SerializeField] private float _scrapPower = 1.7f;
+        [SerializeField] private int _sparksBounce = 2;
+        [SerializeField] private float _sparkPowerBounce = 0.8f;
+        [SerializeField] private float _yarnEndSeconds = 0.6f;
+        [SerializeField] private float _poppedSeconds = 0.35f;
+
         [Header("Dust")]
         [SerializeField] private float _dustSeconds = 0.36f;
         [SerializeField] private WeightRange _dustSize = new WeightRange(0.26f, 0.5f);
@@ -111,6 +121,13 @@ namespace CatGames.CatMakja.Data
         public float SparkPowerCharge => _sparkPowerCharge;
         public float SparkPowerBox => _sparkPowerBox;
         public int SparkPool => _sparkPool;
+        public int ScrapsTorn => _scrapsTorn;
+        public int ScrapsFold => _scrapsFold;
+        public float ScrapPower => _scrapPower;
+        public int SparksBounce => _sparksBounce;
+        public float SparkPowerBounce => _sparkPowerBounce;
+        public float YarnEndSeconds => _yarnEndSeconds;
+        public float PoppedSeconds => _poppedSeconds;
         public float DustSeconds => _dustSeconds;
         public WeightRange DustSize => _dustSize;
         public float DustDrift => _dustDrift;

@@ -3,7 +3,7 @@ using System;
 namespace CatGames.CatMakja.Sim.Ai
 {
     /// <summary>막는 고양이의 두뇌: 자리 잡기, 맞붙기, 틈에 버티기, 앞지르기, 따라가 한 대 더, 물러나기 (허브 §10.1).</summary>
-    public sealed class BlockerBrain : BrainBase
+    public sealed partial class BlockerBrain : BrainBase
     {
         private const float PostReached = 0.15f;
         private const float ChargePostSlack = 0.8f;
@@ -51,6 +51,12 @@ namespace CatGames.CatMakja.Sim.Ai
             CatBody me = world.GetCat(Me);
             _postX = me.X;
             _postY = me.Y;
+            ResetItemPlans();
+        }
+
+        protected override void OnSense(World world)
+        {
+            _board.Update(world);
         }
 
         protected override void OnThink(World world)
@@ -105,7 +111,9 @@ namespace CatGames.CatMakja.Sim.Ai
             bool rear = persona.IsHuman ? mate >= 0 && _board.IsRearGuard(mate) : formation == Formation.RearGuard;
 
             // 본 것은 반응 시간만큼 옛것이다. 가던 대로 갔으리라 보고 어림한다 (그래서 꺾는 속임에 넘어간다).
-            float lookAhead = seen.State == CatState.Free || seen.State == CatState.Charge ? persona.React * persona.Predict : 0f;
+            bool walking = seen.State == CatState.Free || seen.State == CatState.Charge;
+            float lookAhead = walking ? persona.React * persona.Predict : 0f;
+            if (walking && Mistake == MistakeKind.Fooled) lookAhead = Ai.FooledLook;
             float rx = seen.X + seen.Vx * lookAhead;
             float ry = seen.Y + seen.Vy * lookAhead;
             int choke = world.NextChokeIndex(MathF.Max(runner.Y, ry) + Ai.BehindSlack);
@@ -130,10 +138,13 @@ namespace CatGames.CatMakja.Sim.Ai
             float dx = rx - me.X;
             float dy = ry - me.Y;
             float d = MathF.Sqrt(dx * dx + dy * dy);
+            if (Doze(world, me, d)) return;
+            if (world.HasItems && ThinkWithItems(world, me, postChoke)) return;
             bool canShove = me.CooldownTicks <= 0 && world.Tick >= LapseUntil;
             bool hittable = !armored && seen.State != CatState.Air && seen.State != CatState.Carried && runner.Immune <= ImmuneSlack;
-            bool inFront = ry <= me.Y + Ai.OwnGoalMargin;
+            bool inFront = ry <= me.Y + Ai.OwnGoalMargin || Mistake == MistakeKind.OwnGoal;
             float trigger = Ai.EngageRange * Profile.Eager;
+            if (Mistake == MistakeKind.Whiff) trigger *= Ai.WhiffReach;
 
             if (tumbling && _follow && !giveUp && hittable && d < Ai.FollowRange && runner.Y <= me.Y + Ai.OwnGoalMargin)
             {
@@ -245,7 +256,8 @@ namespace CatGames.CatMakja.Sim.Ai
             }
 
             bool opening = seen.State == CatState.Recover || seen.State == CatState.Windup || seen.State == CatState.Lunge;
-            if (_patient)
+            if (Mistake == MistakeKind.Whiff) return true;
+            if (_patient || (Mistake == MistakeKind.Habit && persona.Patience > 0f))
             {
                 // 상대의 헛손질을 기다렸다 받아친다
                 return opening || d < Ai.PatienceCloseRange;
