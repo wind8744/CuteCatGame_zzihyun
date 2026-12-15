@@ -68,7 +68,7 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string AnnounceCallWord = "AnnounceEve();";
         private const string MovedGuardWord = "if (moved)";
         private const string QueueEveSignature = "void QueueEve(";
-        private const string PendingEveClearWord = "_pendingEveText = null";
+        private const string WaitingEveClearWord = "_waiting &= ~Waiting.FestivalEve";
         private const string ShowCallWord = "Show(";
 
         // 발행의 줄에서 가드까지 거슬러 볼 줄의 수 (가드의 줄과 여는 중괄호의 줄).
@@ -414,11 +414,11 @@ namespace CatGames.CatVillage.Editor.Tests
             List<string> offenders = FindWordsIn(GameplayFolderName, savedFileNames, needles);
             Assert.IsEmpty(offenders, "저장하는 쪽에 전날 안내의 글자가 있다 (주석 포함): " + string.Join(", ", offenders));
 
-            // 안내는 온 자리에서 띄우지 않는다 (떠 있는 안내를 덮지 않고 기다리게 둔다). 기다리던 글자를 비우는 곳은 둘이다: 띄울 때와 날이 넘어갈 때.
+            // 안내는 온 자리에서 띄우지 않는다 (떠 있는 안내를 덮지 않고 기다리게 둔다). 날이 넘어가면 기다리던 것을 버린다.
             string notice = ReadSource(UiFolderName, NoticeFileName);
             string queue = MethodBody(notice, NoticeFileName, QueueEveSignature);
             Assert.IsFalse(queue.Contains(ShowCallWord), "전날 안내를 온 자리에서 띄운다");
-            Assert.AreEqual(2, CountOf(notice, PendingEveClearWord), NoticeFileName + " 의 " + PendingEveClearWord);
+            Assert.AreEqual(1, CountOf(notice, WaitingEveClearWord), NoticeFileName + " 의 " + WaitingEveClearWord);
         }
 
         private static void AssertCount(string source, int expected, string word)

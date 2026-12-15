@@ -8,16 +8,17 @@ using NUnit.Framework;
 namespace CatGames.CatVillage.Tests
 {
     /// <summary>
-    /// 맡은 버튼·켜진 버튼·꺼진 버튼과 받는 상자가 함께 보이는 세 줄의 일꾼 창, 집의 북쪽 벽의 일꾼 게시판, 일꾼의 줄이 든 그동안 화면을 PNG 로 남긴다.
+    /// 맡은 버튼·켜진 버튼·꺼진 버튼과 받는 상자가 함께 보이는 네 줄의 일꾼 창, 집의 북쪽 벽의 일꾼 게시판, 일꾼의 줄이 든 그동안 화면을 PNG 로 남긴다.
     /// 사람이 색과 배치를 눈으로 확인할 때만 쓴다. 환경 변수 CATVILLAGE_CAPTURE_DIR 이 없으면 건너뛴다.
     /// </summary>
     public sealed class WorkCaptureTests : SceneTestBase
     {
-        // 일의 번호 (창의 줄)와 주민의 열.
-        private const int WaterJob = 0;
-        private const int RanchJob = 1;
-        private const int GatherJob = 2;
-        private const int JobCount = 3;
+        // 창의 줄 (채우는 순서다: 물, 목장, 공방, 채집)과 주민의 열.
+        private const int WaterRow = 0;
+        private const int RanchRow = 1;
+        private const int AtelierRow = 2;
+        private const int GatherRow = 3;
+        private const int RowCount = 4;
         private const int MochiColumn = 0;
         private const int NabiColumn = 1;
         private const int KkamiColumn = 2;
@@ -25,6 +26,7 @@ namespace CatGames.CatVillage.Tests
         // 창의 글자.
         private const string WorkedText = "Worked";
         private const string NoCoinsText = "No coins";
+        private const string NotBuiltText = "Not built";
         private const string SixInBoxText = "Box 6/80";
 
         // 받는 상자에 심는 것.
@@ -97,19 +99,20 @@ namespace CatGames.CatVillage.Tests
                 PlayModeTestHelpers.CompletedQuestJson(FirstDay));
             yield return OpenWorkBoard();
 
-            // 줄 셋, 상태 글자 둘과 빈 글자, 맡은 색·켜진 버튼·꺼진 버튼, 든 상자와 Take 가 한 장에 함께 보여야 눈으로 볼 수 있다.
-            Assert.AreEqual(JobCount, WorkWindow.RowCount, "찍을 창의 줄이 셋이 아니다");
-            Assert.AreEqual(WorkedText, WorkWindow.GetStatusText(WaterJob), "찍을 줄의 상태가 일한 날의 것이 아니다");
-            Assert.AreEqual(NoCoinsText, WorkWindow.GetStatusText(RanchJob), "찍을 줄의 상태가 재화가 모자란 날의 것이 아니다");
-            Assert.AreEqual(string.Empty, WorkWindow.GetStatusText(GatherJob), "맡은 주민이 없는 줄에 상태 글자가 있다");
-            for (int row = 0; row < JobCount; row++)
+            // 줄 넷, 상태 글자 셋과 빈 글자 (공방은 짓기 전이다), 맡은 색·켜진 버튼·꺼진 버튼, 든 상자와 Take 가 한 장에 함께 보여야 눈으로 볼 수 있다.
+            Assert.AreEqual(RowCount, WorkWindow.RowCount, "찍을 창의 줄이 넷이 아니다");
+            Assert.AreEqual(WorkedText, WorkWindow.GetStatusText(WaterRow), "찍을 줄의 상태가 일한 날의 것이 아니다");
+            Assert.AreEqual(NoCoinsText, WorkWindow.GetStatusText(RanchRow), "찍을 줄의 상태가 재화가 모자란 날의 것이 아니다");
+            Assert.AreEqual(NotBuiltText, WorkWindow.GetStatusText(AtelierRow), "짓지 않은 공방의 줄의 상태");
+            Assert.AreEqual(string.Empty, WorkWindow.GetStatusText(GatherRow), "맡은 주민이 없는 줄에 상태 글자가 있다");
+            for (int row = 0; row < RowCount; row++)
             {
                 Assert.IsFalse(WorkWindow.IsCellEnabled(row, KkamiColumn), "찍을 창에서 Kkami 의 버튼이 켜져 있다: 줄 " + row);
             }
 
-            Assert.IsTrue(WorkWindow.IsCellAssigned(WaterJob, NabiColumn), "찍을 창에서 물을 맡은 버튼이 맡은 색이 아니다");
-            Assert.IsTrue(WorkWindow.IsCellAssigned(RanchJob, MochiColumn), "찍을 창에서 동물을 맡은 버튼이 맡은 색이 아니다");
-            Assert.IsTrue(WorkWindow.IsCellEnabled(GatherJob, MochiColumn), "찍을 창에 켜진 버튼이 없다");
+            Assert.IsTrue(WorkWindow.IsCellAssigned(WaterRow, NabiColumn), "찍을 창에서 물을 맡은 버튼이 맡은 색이 아니다");
+            Assert.IsTrue(WorkWindow.IsCellAssigned(RanchRow, MochiColumn), "찍을 창에서 동물을 맡은 버튼이 맡은 색이 아니다");
+            Assert.IsTrue(WorkWindow.IsCellEnabled(GatherRow, MochiColumn), "찍을 창에 켜진 버튼이 없다");
             Assert.AreEqual(SixInBoxText, WorkWindow.CrateText, "찍을 창의 받는 상자의 수");
             Assert.IsTrue(WorkWindow.IsTakeEnabled, "찍을 창에서 Take 가 꺼져 있다");
 

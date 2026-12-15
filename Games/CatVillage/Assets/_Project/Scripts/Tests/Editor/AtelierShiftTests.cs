@@ -94,6 +94,33 @@ namespace CatGames.CatVillage.Editor.Tests
         }
 
         [Test]
+        public void LacksIngredients_OnlyWhenAFreeSlotWaitsForAMissingIngredient()
+        {
+            AtelierLedger ledger = CreateLedger(FirstLevel);
+            WorkRoster crate = CreateCrate(RoomyCapacity);
+            Assert.IsTrue(AtelierShift.LacksIngredients(ledger, _ingredientIds, crate, Day), "빈 칸이 있고 상자가 비었다");
+
+            // 재료가 아닌 것은 세지 않는다. 한 설비의 재료라도 있으면 할 일이 있다.
+            crate.AddToCrate(FishId, 1);
+            Assert.IsTrue(AtelierShift.LacksIngredients(ledger, _ingredientIds, crate, Day));
+            crate.AddToCrate(EggId, 1);
+            Assert.IsFalse(AtelierShift.LacksIngredients(ledger, _ingredientIds, crate, Day), "달걀이 있는데 재료가 없다고 한다");
+            crate.TryTakeFromCrate(EggId);
+
+            // 다 된 것이 있으면 꺼낼 일이 있다. 다 익는 중이면 쉬지만 까닭이 재료가 아니다.
+            Fill(ledger, CheeseVat, CheeseId, Day, 1);
+            Assert.IsFalse(AtelierShift.LacksIngredients(ledger, _ingredientIds, crate, Day));
+            AtelierLedger busy = CreateLedger(FirstLevel);
+            Fill(busy, CheeseVat, CheeseId, Day + 1, FirstLevelSlots);
+            Fill(busy, PickleJar, PickledEggId, Day + 1, FirstLevelSlots);
+            Assert.IsFalse(AtelierShift.LacksIngredients(busy, _ingredientIds, crate, Day), "칸이 전부 만드는 중이다");
+
+            // 짓지 않은 공방과 손으로만 쓰는 설비의 빈 칸은 보지 않는다.
+            Assert.IsFalse(AtelierShift.LacksIngredients(CreateLedger(BaseLevel), _ingredientIds, crate, Day));
+            Assert.IsFalse(AtelierShift.LacksIngredients(ledger, new string[] { null, null, null }, crate, Day));
+        }
+
+        [Test]
         public void HasWork_OnlyRipeningSlots_IsFalseEvenWithIngredients()
         {
             AtelierLedger ledger = CreateLedger(FirstLevel);

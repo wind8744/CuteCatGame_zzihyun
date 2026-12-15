@@ -13,7 +13,7 @@ namespace CatGames.CatVillage.Editor
         internal const string SettingsAssetPath = PlaceholderWorldBuilder.DataFolder + "/SO_WorkSettings_Main.asset";
 
         /// <summary>일꾼 창이 가진 줄과 한 줄의 버튼 수. 씬 빌더가 이만큼 만든다.</summary>
-        internal const int PanelRowCount = 3;
+        internal const int PanelRowCount = 4;
         internal const int PanelColumnCount = 3;
 
         // 표의 일의 수 (설계의 전부).
@@ -21,9 +21,6 @@ namespace CatGames.CatVillage.Editor
 
         // 에셋에 넣는 일의 수: 표의 앞에서부터.
         private const int ActiveJobCount = 4;
-
-        // 에셋에 있지만 창에 아직 줄이 없는 일의 수: 공방 (M11b S12). S13 이 넷째 줄을 놓으며 0 으로 만든다.
-        private const int JobCountWithoutRow = 1;
 
         // 일을 맡길 수 있는 호감도의 가장 낮은 단계.
         private const int MinFriendshipLevel = 2;
@@ -55,7 +52,7 @@ namespace CatGames.CatVillage.Editor
         private const char FirstPrintable = ' ';
         private const char LastPrintable = '~';
 
-        /// <summary>일의 표 넷 (설계의 전부): 종류, 일당, 창에 적는 이름. 이 순서가 창의 줄이고 하루치의 순서다.</summary>
+        /// <summary>일의 표 넷 (설계의 전부): 종류, 일당, 창에 적는 이름. 이 순서가 하루치의 순서다 (창의 줄은 CreateFillOrder 의 순서다).</summary>
         internal static JobSpec[] CreateAllJobs()
         {
             return new[]
@@ -74,6 +71,31 @@ namespace CatGames.CatVillage.Editor
             var jobs = new JobSpec[Math.Min(ActiveJobCount, all.Length)];
             Array.Copy(all, jobs, jobs.Length);
             return jobs;
+        }
+
+        /// <summary>
+        /// 빈 자리를 채우는 순서이자 창의 줄의 순서: 물 → 목장 → 공방 → 채집. 비운 날에 지켜 주는 수입이 큰 것부터다 (끝 단계에서 밭 893, 목장 440,
+        /// 공방의 부가가치 440. M11b B2.1). 하루치의 순서 (CreateAllJobs) 와 다른 데이터다: 거기서는 공방이 그 아침의 다른 일이 끝난 맨 뒤에 일한다.
+        /// </summary>
+        internal static WorkJob[] CreateFillOrder()
+        {
+            return new[] { WorkJob.Water, WorkJob.Ranch, WorkJob.Atelier, WorkJob.Gather };
+        }
+
+        /// <summary>창의 줄의 순서로 놓은 일의 표.</summary>
+        internal static JobSpec[] CreateRowJobs()
+        {
+            JobSpec[] jobs = CreateJobs();
+            WorkJob[] order = CreateFillOrder();
+            var rows = new JobSpec[order.Length];
+            for (int i = 0; i < rows.Length; i++)
+            {
+                WorkJob kind = order[i];
+                rows[i] = Array.Find(jobs, job => job.Job == kind)
+                    ?? throw Invalid("채우는 순서에 에셋에 없는 일이 있다: " + kind);
+            }
+
+            return rows;
         }
 
         /// <summary>일꾼이 될 주민의 id. 주민의 표의 순서 그대로다 (Mochi, Nabi, Kkami).</summary>
@@ -99,6 +121,7 @@ namespace CatGames.CatVillage.Editor
         internal static void Validate(PlaceholderRegions.RegionSpec[] specs)
         {
             ValidateJobs(CreateAllJobs());
+            ValidateFillOrder(CreateJobs(), CreateFillOrder());
             ValidateWorkers(CreateWorkerIds());
             ValidateFriendship();
             ValidateFishing(specs, CreateFishRegionIds());
@@ -130,6 +153,7 @@ namespace CatGames.CatVillage.Editor
             SetObjectArray(settings, "_workers", workers);
             SetIntArray(settings, "_jobs", kinds);
             SetIntArray(settings, "_wages", wages);
+            SetIntArray(settings, "_fillOrder", Array.ConvertAll(CreateFillOrder(), job => (int)job));
             SetInt(settings, "_crateCapacity", CrateCapacity);
             SetObject(settings, "_wild", LoadRequiredAsset<WildSettings>(PlaceholderWilds.SettingsAssetPath));
             SetStringArray(settings, "_fishRegionIds", CreateFishRegionIds());
@@ -149,10 +173,9 @@ namespace CatGames.CatVillage.Editor
                 throw Invalid("표의 일의 수가 다르다: " + jobs.Length + " != " + AllJobCount);
             }
 
-            if (ActiveJobCount < 1 || ActiveJobCount > PanelRowCount + JobCountWithoutRow)
+            if (ActiveJobCount < 1 || ActiveJobCount > PanelRowCount)
             {
-                throw Invalid(
-                    "에셋에 넣는 일의 수가 창의 줄 수를 벗어난다: " + ActiveJobCount + " (1 ~ " + PanelRowCount + " + " + JobCountWithoutRow + ")");
+                throw Invalid("에셋에 넣는 일의 수가 창의 줄 수를 벗어난다: " + ActiveJobCount + " (1 ~ " + PanelRowCount + ")");
             }
 
             var kinds = new HashSet<WorkJob>();
@@ -183,6 +206,29 @@ namespace CatGames.CatVillage.Editor
                 {
                     throw Invalid("일의 이름에 인쇄 가능한 ASCII 가 아닌 글자가 있다: " + job.Job);
                 }
+            }
+        }
+
+        // 규칙 1-2: 채우는 순서에는 에셋의 일이 한 번씩 전부 있다 (빠진 일은 창에 줄이 없다). 재료를 대는 목장이 공방보다 앞이다
+        // (뒤면 한 번 눌러서 공방이 비고, 다시 눌러야 채워진다).
+        private static void ValidateFillOrder(JobSpec[] jobs, WorkJob[] order)
+        {
+            if (order.Length != jobs.Length || new HashSet<WorkJob>(order).Count != order.Length)
+            {
+                throw Invalid("채우는 순서에 일이 한 번씩 있지 않다: " + string.Join(", ", order));
+            }
+
+            for (int i = 0; i < jobs.Length; i++)
+            {
+                if (Array.IndexOf(order, jobs[i].Job) < 0)
+                {
+                    throw Invalid("채우는 순서에 없는 일이 있다: " + jobs[i].Job);
+                }
+            }
+
+            if (Array.IndexOf(order, WorkJob.Atelier) >= 0 && Array.IndexOf(order, WorkJob.Ranch) > Array.IndexOf(order, WorkJob.Atelier))
+            {
+                throw Invalid("채우는 순서에서 목장이 공방보다 뒤다");
             }
         }
 

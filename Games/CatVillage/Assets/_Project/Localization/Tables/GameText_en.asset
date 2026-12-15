@@ -1194,6 +1194,26 @@ MonoBehaviour:
     m_Localized: Workshop
     m_Metadata:
       m_Items: []
+  - m_Id: 2322656408887296
+    m_Localized: Fill open jobs
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2322656417275904
+    m_Localized: Max a day
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2322656417275905
+    m_Localized: No rancher
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2322656417275906
+    m_Localized: No supplies
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2322656417275907
+    m_Localized: Hire at the home board
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

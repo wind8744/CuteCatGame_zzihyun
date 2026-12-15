@@ -13,7 +13,7 @@ namespace CatGames.CatVillage.Editor.Tests
         // 숫자를 아라비아 숫자가 아닌 글자로 적는 문화권.
         private const string OtherDigitsCultureName = "ar-SA";
 
-        private const int StatusCount = 7;
+        private const int StatusCount = 9;
 
         [Test]
         public void FormatHint_Level_IsFriendshipLevelPlus()
@@ -38,6 +38,8 @@ namespace CatGames.CatVillage.Editor.Tests
             Assert.AreEqual("No barn", WorkPanel.FormatStatus(TestStrings.English(), WorkStatus.NoBarn));
             Assert.AreEqual("Box full", WorkPanel.FormatStatus(TestStrings.English(), WorkStatus.BoxFull));
             Assert.AreEqual("Not built", WorkPanel.FormatStatus(TestStrings.English(), WorkStatus.NoAtelier));
+            Assert.AreEqual("No rancher", WorkPanel.FormatStatus(TestStrings.English(), WorkStatus.NoRancher));
+            Assert.AreEqual("No supplies", WorkPanel.FormatStatus(TestStrings.English(), WorkStatus.NoIngredients));
 
             // 상태가 늘면 여기서 걸린다: None 말고는 글자가 있고 서로 다르다.
             Array statuses = Enum.GetValues(typeof(WorkStatus));

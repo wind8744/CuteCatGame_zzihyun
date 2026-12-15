@@ -1434,11 +1434,25 @@ namespace CatGames.CatVillage.Tests
 
         /// <summary>
         /// 그 주민에게 그 일을 맡기거나 그만두게 해 달라고 요청한다 (창의 버튼을 누른 것과 같다): 버스에 WorkAssignRequested 를 낸다.
-        /// 창이 닫혀 있어도, 버튼이 꺼져 있어도 낸다.
+        /// 창이 닫혀 있어도, 버튼이 꺼져 있어도 낸다. job 은 일의 번호고 그 일의 줄 번호로 바꿔 낸다 (없는 일이면 번호 그대로).
         /// </summary>
-        protected static void RequestAssign(int job, int worker)
+        protected void RequestAssign(int job, int worker)
         {
-            Services.Get<EventBus>().Publish(new WorkAssignRequested(job, worker));
+            Services.Get<EventBus>().Publish(new WorkAssignRequested(FindWorkRow(job), worker));
+        }
+
+        /// <summary>그 번호의 일이 놓인 창의 줄 번호 (창의 줄은 채우는 순서다). 없는 일이면 번호 그대로.</summary>
+        protected int FindWorkRow(int job)
+        {
+            for (int row = 0; row < WorkData.JobCount; row++)
+            {
+                if (WorkData.GetFillJob(row) == job)
+                {
+                    return row;
+                }
+            }
+
+            return job;
         }
 
         /// <summary>받는 상자의 것을 가방에 넣어 달라고 요청한다 (창의 Take 를 누른 것과 같다): 버스에 WorkTakeRequested 를 낸다. 창이 닫혀 있어도 낸다.</summary>

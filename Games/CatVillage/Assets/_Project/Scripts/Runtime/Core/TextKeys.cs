@@ -51,6 +51,8 @@ namespace CatGames.CatVillage.Core
         public const string KitchenEat = "kitchen.eat";
         public const string WorkTitle = "work.title";
         public const string WorkTake = "work.take";
+        public const string WorkFill = "work.fill";
+        public const string WorkMaxPay = "work.maxPay";
         public const string AlmanacTitle = "almanac.title";
         public const string FestivalEnter = "festival.enter";
         public const string FestivalFooter = "festival.footer";
@@ -67,6 +69,8 @@ namespace CatGames.CatVillage.Core
         public const string WorkStatusNoBarn = "work.status.NoBarn";
         public const string WorkStatusBoxFull = "work.status.BoxFull";
         public const string WorkStatusNoAtelier = "work.status.NoAtelier";
+        public const string WorkStatusNoRancher = "work.status.NoRancher";
+        public const string WorkStatusNoIngredients = "work.status.NoIngredients";
         public const string FurnitureShopTitle = "furniture.shopTitle";
         public const string FurnitureCraftTitle = "furniture.craftTitle";
         public const string FurnitureMake = "furniture.make";
@@ -96,6 +100,7 @@ namespace CatGames.CatVillage.Core
         public const string NoticeFarmExpanded = "notice.farmExpanded";
         public const string NoticeRanchExpanded = "notice.ranchExpanded";
         public const string NoticeAtelierBuilt = "notice.atelierBuilt";
+        public const string NoticeAtelierHire = "notice.atelierHire";
         public const string NoticeAtelierExpanded = "notice.atelierExpanded";
         public const string NoticePetHungry = "notice.pet.hungry";
         public const string NoticePetBefriended = "notice.pet.befriended";
@@ -239,6 +244,10 @@ namespace CatGames.CatVillage.Core
                     return WorkStatusBoxFull;
                 case WorkStatus.NoAtelier:
                     return WorkStatusNoAtelier;
+                case WorkStatus.NoRancher:
+                    return WorkStatusNoRancher;
+                case WorkStatus.NoIngredients:
+                    return WorkStatusNoIngredients;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(status), status, "알 수 없는 일꾼의 상태다");
             }

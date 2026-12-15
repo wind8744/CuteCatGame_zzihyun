@@ -33,7 +33,7 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string NabiId = "Nabi";
         private const string KkamiId = "Kkami";
 
-        // 에셋에 든 일: 물 주기, 동물 돌보기, 낚시와 채집, 공방. 이 순서가 창의 줄이고 하루치의 순서다 (공방은 그 아침에 목장이 가져온 것을 쓴다).
+        // 에셋에 든 일: 물 주기, 동물 돌보기, 낚시와 채집, 공방. 이 순서가 하루치의 순서다 (공방은 그 아침에 목장이 가져온 것을 쓴다). 창의 줄은 채우는 순서다.
         private const int JobCount = 4;
         private const string WaterJobId = "Water";
         private const string RanchJobId = "Ranch";
@@ -150,6 +150,28 @@ namespace CatGames.CatVillage.Editor.Tests
             Assert.Throws<ArgumentOutOfRangeException>(() => settings.GetJob(JobCount));
             Assert.Throws<ArgumentOutOfRangeException>(() => settings.GetWage(JobCount));
             Assert.Throws<ArgumentOutOfRangeException>(() => settings.GetJobId(JobCount));
+        }
+
+        [Test]
+        public void Settings_FillOrder_IsWaterRanchAtelierGatherAndNotTheDaysOrder()
+        {
+            WorkSettings settings = LoadSettings();
+            WorkJob[] expected = { WorkJob.Water, WorkJob.Ranch, WorkJob.Atelier, WorkJob.Gather };
+
+            Assert.AreEqual(settings.JobCount, expected.Length, "채우는 순서에는 모든 일이 한 번씩 있다 (창의 줄이기도 하다)");
+            for (int i = 0; i < expected.Length; i++)
+            {
+                Assert.AreEqual(settings.IndexOfJob(expected[i]), settings.GetFillJob(i), "채우는 순서 " + Text(i));
+            }
+
+            Assert.AreEqual(-1, settings.GetFillJob(-1));
+            Assert.AreEqual(-1, settings.GetFillJob(expected.Length));
+
+            // 공방만 재료를 대는 일이 있고, 그것은 목장이다.
+            Assert.AreEqual(settings.IndexOfJob(WorkJob.Ranch), settings.GetSupplierJob(settings.IndexOfJob(WorkJob.Atelier)));
+            Assert.AreEqual(-1, settings.GetSupplierJob(settings.IndexOfJob(WorkJob.Water)));
+            Assert.AreEqual(-1, settings.GetSupplierJob(settings.IndexOfJob(WorkJob.Ranch)));
+            Assert.AreEqual(-1, settings.GetSupplierJob(settings.IndexOfJob(WorkJob.Gather)));
         }
 
         [Test]

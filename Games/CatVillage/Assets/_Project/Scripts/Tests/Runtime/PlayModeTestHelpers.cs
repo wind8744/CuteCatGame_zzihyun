@@ -1475,8 +1475,10 @@ namespace CatGames.CatVillage.Tests
         /// <summary>
         /// 메인 카메라를 RenderTexture 에 그려 PNG 로 남긴다. includeUi 면 찍는 동안만 켜진 루트 캔버스를
         /// 카메라 공간으로 바꾼다 (Screen Space Overlay 는 camera.Render() 에 찍히지 않는다). 크기를 주면 그 화면비로 찍는다.
+        /// beforeRender 는 캔버스가 그 크기가 된 뒤, 그리기 직전에 부른다 (그 화면비의 Safe Area 를 넣어 볼 때. 캔버스의 크기가 바뀌면 SafeAreaFitter 가 스스로 다시 맞추므로 먼저 넣으면 지워진다).
         /// </summary>
-        public static void Capture(string path, bool includeUi, int width = CaptureWidth, int height = CaptureHeight)
+        public static void Capture(
+            string path, bool includeUi, int width = CaptureWidth, int height = CaptureHeight, Action beforeRender = null)
         {
             Camera camera = Camera.main;
             CameraFollow follow = camera.GetComponent<CameraFollow>();
@@ -1501,6 +1503,12 @@ namespace CatGames.CatVillage.Tests
             camera.targetTexture = renderTexture;
             follow.SnapToTarget();
             Canvas.ForceUpdateCanvases();
+            if (beforeRender != null)
+            {
+                beforeRender();
+                Canvas.ForceUpdateCanvases();
+            }
+
             camera.Render();
 
             RenderTexture.active = renderTexture;

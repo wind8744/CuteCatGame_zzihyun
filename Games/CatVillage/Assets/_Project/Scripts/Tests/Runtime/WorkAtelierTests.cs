@@ -13,7 +13,7 @@ namespace CatGames.CatVillage.Tests
     /// 공방을 맡은 일꾼의 하루치를 Game 씬에서 확인한다 (M11b S12): 목장 일꾼이 그 아침에 가져온 재료를 바로 칸에 넣고, 어제 넣은 것을 상자로 꺼낸다 (설계 §2.7 의 표).
     /// 며칠을 자든 꺼 두든 건너뛰든 장부와 상자와 재화가 같고, 할 일이 없거나 상자가 가득 찼거나 공방이 없으면 일당이 나가지 않는다.
     /// "공방에서 다 됨 N" 은 일꾼이 먼저 꺼내도 줄지 않는다. 하루치는 그 아침의 저장에 함께 실린다.
-    /// 창의 넷째 줄은 S13 이 놓으므로 배정은 저장으로 심는다. 전부 [정지] 다.
+    /// 배정은 저장으로 심는다 (창에서 맡기는 길은 WorkAutoFillTests 와 WorkBoardTests 가 본다). 전부 [정지] 다.
     /// </summary>
     public sealed class WorkAtelierTests : SceneTestBase
     {
@@ -23,11 +23,11 @@ namespace CatGames.CatVillage.Tests
         private const string KoreanCode = "ko";
         private const string EnglishCode = "en";
 
-        // 일의 번호와 창의 줄의 수 (S13 까지 셋).
+        // 일의 번호 (하루치의 순서다. 창의 줄은 채우는 순서라 다르다).
         private const int RanchJob = 1;
         private const int AtelierJob = 3;
-        private const int WindowRows = 3;
         private const int MochiColumn = 0;
+        private const int NabiColumn = 1;
 
         // 설비의 번호.
         private const int CheeseVat = 0;
@@ -191,7 +191,7 @@ namespace CatGames.CatVillage.Tests
 
             Assert.AreEqual(NextDay, Cycle.Day, "전제: 날이 넘어갔다");
             Assert.AreEqual(SeededCoins, Economy.Coins, "할 일이 없었는데 일당이 나갔다");
-            Assert.AreEqual(WorkStatus.DayOff, Work.GetStatus(AtelierJob));
+            Assert.AreEqual(WorkStatus.NoRancher, Work.GetStatus(AtelierJob));
             StringAssert.DoesNotContain(WagesLabel, body);
             StringAssert.DoesNotContain(SkippedLabel, body);
         }
@@ -209,7 +209,9 @@ namespace CatGames.CatVillage.Tests
 
             yield return Sleep();
             Assert.AreEqual(SeededCoins - AtelierWage, Economy.Coins, "재료가 없는 둘째 날에 일당이 나갔다");
-            Assert.AreEqual(WorkStatus.DayOff, Work.GetStatus(AtelierJob));
+
+            // 쉰 까닭을 알린다: 재료를 가져올 목장 일꾼이 없다.
+            Assert.AreEqual(WorkStatus.NoRancher, Work.GetStatus(AtelierJob));
         }
 
         [UnityTest]
@@ -266,6 +268,48 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(MochiId, Work.GetWorkerId(AtelierJob), "지은 공방의 일을 맡기지 못했다");
         }
 
+        [UnityTest]
+        public IEnumerator Status_AssignedToday_SaysNoRancherUntilOneIsAssigned()
+        {
+            // 공방만 맡긴 날: 빈 칸이 있고 재료가 없다. 목장을 맡기면 오늘은 그냥 쉬는 날이다 (내일 가져온다).
+            yield return LoadShift(SeededCoins, EmptyAtelier(), AtelierOnly());
+            Assert.AreEqual(WorkStatus.NoRancher, Work.GetStatus(AtelierJob));
+
+            RequestAssign(RanchJob, MochiColumn);
+            Assert.AreEqual(MochiId, Work.GetWorkerId(RanchJob), "전제: 목장을 맡겼다");
+            Assert.AreEqual(WorkStatus.DayOff, Work.GetStatus(AtelierJob));
+
+            // 상자에 재료가 있으면 목장 일꾼이 없어도 내일 할 일이 있다. 까닭이 재료가 아니다.
+            yield return LoadShift(
+                SeededCoins, EmptyAtelier(), AtelierOnly(PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.MilkItemId, 1)));
+            Assert.AreEqual(WorkStatus.DayOff, Work.GetStatus(AtelierJob));
+
+            // 칸이 전부 만드는 중이면 넣을 것이 없어 쉬는 것이다.
+            yield return LoadShift(
+                SeededCoins,
+                PlayModeTestHelpers.AtelierJson(FirstLevel, Cheese(NextDay), Cheese(NextDay), Pickled(NextDay), Pickled(NextDay)),
+                AtelierOnly());
+            Assert.AreEqual(WorkStatus.DayOff, Work.GetStatus(AtelierJob));
+        }
+
+        [UnityTest]
+        public IEnumerator Sleep_RancherBringsNothing_SaysNoIngredients()
+        {
+            // 동물을 어제 돌보지 않아 목장 일꾼이 일했는데 가져온 것이 없는 아침.
+            yield return LoadShift(SeededCoins, EmptyAtelier(), RanchAndAtelier(), 0);
+
+            yield return Sleep();
+
+            Assert.AreEqual(WorkStatus.Worked, Work.GetStatus(RanchJob), "전제: 목장 일꾼이 일했다");
+            Assert.AreEqual(0, Work.CrateCount, "전제: 가져온 것이 없다");
+            Assert.AreEqual(WorkStatus.NoIngredients, Work.GetStatus(AtelierJob));
+            Assert.AreEqual(SeededCoins - PlayModeTestHelpers.RanchWage, Economy.Coins, "쉰 공방 일꾼의 일당이 나갔다");
+
+            // 다음 아침에는 목장 일꾼이 돌본 동물이 재료를 낸다.
+            yield return Sleep();
+            Assert.AreEqual(WorkStatus.Worked, Work.GetStatus(AtelierJob));
+        }
+
         // 같은 아침의 이벤트를 누가 먼저 듣는지는 켜진 순서에 달렸다. 어느 쪽이 먼저여도 "공방에서 다 됨 N" 과 하루치가 같다.
         [UnityTest]
         public IEnumerator Sleep_EitherListenerFirst_ReportsTheSameReadyCount([Values(true, false)] bool isWorkFirst)
@@ -309,13 +353,15 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator Window_UntilTheFourthRowExists_OpensWithThreeRowsAndNoErrors()
+        public IEnumerator Window_WithAtelier_ShowsEveryJobInFillOrderWithoutErrors()
         {
             yield return LoadShift(SeededCoins, EmptyAtelier(), RanchAndAtelier());
             yield return OpenWorkBoard();
 
-            Assert.AreEqual(WindowRows, WorkWindow.RowCount);
-            Assert.IsTrue(WorkWindow.IsCellAssigned(RanchJob, MochiColumn));
+            Assert.AreEqual(WorkData.JobCount, WorkWindow.RowCount);
+            Assert.IsTrue(WorkWindow.IsCellAssigned(FindWorkRow(RanchJob), MochiColumn));
+            Assert.IsTrue(WorkWindow.IsCellAssigned(FindWorkRow(AtelierJob), NabiColumn));
+            Assert.AreEqual(Text(AtelierWage), WorkWindow.GetWageText(FindWorkRow(AtelierJob)), "공방의 줄에 다른 일의 일당이 있다");
             LogAssert.NoUnexpectedReceived();
             yield return CloseWorkBoard();
         }
@@ -352,7 +398,8 @@ namespace CatGames.CatVillage.Tests
         }
 
         // [정지] 로 날 3, 집의 게시판 앞에서 시작한다. 축사는 날 1 에 되살렸고 동물 셋을 날 3 에 돌봤다 (다음 아침에 달걀 둘과 우유 하나). 주민 셋 다 문턱의 호감도.
-        private IEnumerator LoadShift(int coins, string atelierJson, string workJson)
+        // tendedDay 가 0 이면 동물을 한 번도 돌보지 않았다 (다음 아침에 나는 것이 없다).
+        private IEnumerator LoadShift(int coins, string atelierJson, string workJson, int tendedDay = StartDay)
         {
             yield return LoadWork(
                 true,
@@ -367,9 +414,9 @@ namespace CatGames.CatVillage.Tests
                 PlayModeTestHelpers.CompletedQuestJson(FirstDay),
                 RanchSectionId,
                 PlayModeTestHelpers.RanchJson(
-                    PlayModeTestHelpers.RanchAnimalJson(StartDay, 0, 0),
-                    PlayModeTestHelpers.RanchAnimalJson(StartDay, 0, 0),
-                    PlayModeTestHelpers.RanchAnimalJson(StartDay, 0, 0)),
+                    PlayModeTestHelpers.RanchAnimalJson(tendedDay, 0, 0),
+                    PlayModeTestHelpers.RanchAnimalJson(tendedDay, 0, 0),
+                    PlayModeTestHelpers.RanchAnimalJson(tendedDay, 0, 0)),
                 PlayModeTestHelpers.AtelierSectionId,
                 atelierJson);
         }

@@ -66,7 +66,7 @@ namespace CatGames.CatVillage.Tests
         [UnityTest]
         public IEnumerator NumericLabel_FoursInKorean_FitsBox(
             [Values(
-                "HudCoins", "ShopCoins", "FurnitureCoins", "HotbarCount", "ShopPrice", "KitchenCount", "WorkWage", "FestivalTickets",
+                "HudCoins", "ShopCoins", "FurnitureCoins", "HotbarCount", "ShopPrice", "KitchenCount", "WorkWage", "WorkMaxPay", "FestivalTickets",
                 "FestivalEntryPoints", "FestivalResultScore", "FestivalReward", "FestivalPrizeCost", "FurnitureCost",
                 "QuestRowCount", "AlmanacProgress", "QuestCoins")]
             string id)
@@ -252,6 +252,8 @@ namespace CatGames.CatVillage.Tests
                     return One(Window("UI_Kitchen") + "Row\\d+/Ingredient\\d+/Count$", "44/4");
                 case "WorkWage":
                     return One(Window("UI_Work") + "Row\\d+/Wage$", "444");
+                case "WorkMaxPay":
+                    return One(Window("UI_Work") + "MaxPayAmount$", "444");
                 case "FestivalTickets":
                     return One(Window("UI_Festival") + "Tickets$", "44");
                 case "FestivalEntryPoints":
@@ -299,7 +301,7 @@ namespace CatGames.CatVillage.Tests
                         TextKeys.NoticePetBefriended, TextKeys.NoticePetBefriendedHome, TextKeys.NoticePetAlreadyFed,
                         TextKeys.NoticePetNotFood, TextKeys.NoticePetSulking, TextKeys.NoticePetFollows, TextKeys.NoticePetStays,
                         TextKeys.NoticeKeepsake, TextKeys.NoticeFestivalOver, TextKeys.NoticeFestivalNoTickets,
-                        TextKeys.NoticeAtelierBuilt, TextKeys.NoticeAtelierExpanded, TextKeys.AtelierNeeds("CheeseVat"),
+                        TextKeys.NoticeAtelierBuilt, TextKeys.NoticeAtelierHire, TextKeys.NoticeAtelierExpanded, TextKeys.AtelierNeeds("CheeseVat"),
                         TextKeys.AtelierNeeds("PickleJar"), TextKeys.AtelierNeeds("AgingShelf"),
                     };
                     return One(NoticePath, Texts(table, keys));

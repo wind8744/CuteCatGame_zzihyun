@@ -57,6 +57,15 @@
   - 검증: EditMode 2085/2085, PlayMode 1851/1851 (캡처 폴더 지정, 1108초, 종료 0). 그 뒤 손·일꾼 비교 시험 하나를 더해 `WorkAtelierTests` 16/16 을 따로 돌렸다 (게임 코드는 그대로). 새 시험: `AtelierShiftTests` 12, `WorkAtelierTests` 16 등. 조이스틱 시험의 실패는 다시 나오지 않았다. 빌더 두 번: 씬 밖의 파일 2,808 이 같고 씬 셋도 fileID 를 빼면 같다 (Boot·Title 은 되돌림, Game 은 `_atelier` 한 줄이 실제로 는다). 실제 저장 폴더의 체크섬이 처음과 같다. 정산·그동안·창의 캡처를 ko·en 으로 직접 봤다.
   - 변이 확인 (전부 잡히고 되돌림, `WorkAtelierTests`): 공방을 맨 먼저 → 5 실패 / 할 일이 없어도 일당 → 3 실패 / 일당 50 → 40 → 7 실패 / 꺼내기 전에 세지 않음 → 1 실패.
   - 넘길 것 (S13): 넷째 줄과 위의 임시 처리 되돌리기, "Workshop"·"Not built" 의 칸 폭, 목장 일꾼이 없어 재료가 없는 날의 상태 글자 (지금은 "Day off"). 문구 초안: `work.job.Atelier` "Workshop"/"공방", `work.status.NoAtelier` "Not built"/"공방 없음".
+- **S13 게시판 넷째 줄·빈 자리 채우기** (2026-12-15, implementer = Opus·high, 커밋 없음). 이제 플레이어가 공방 일꾼을 맡길 수 있다. S12 의 임시 처리 (세 줄, `JobCountWithoutRow`) 는 되돌렸다.
+  - 창은 네 줄과 발치 (왼쪽 "하루 일당 최대" N, 오른쪽 [빈 자리 채우기]). 높이는 B2.1 의 약 770 이 아니라 **712** 다: 770 은 홈 막대를 빼지 않은 값이고, 19.5:9 에서 안내와 시계 사이에 실제로 남는 것은 722 다 (`CenterWindowLayoutTests`). 주민 칸의 누르는 높이는 128 이다.
+  - **창의 줄은 채우는 순서다** (물·목장·공방·채집. 고른 시안의 순서고 채우기가 위에서 아래로 읽힌다. 버림: 하루치 순서 그대로). 하루치의 순서 `_jobs` 는 그대로고, 줄과 일은 `WorkController` 만 잇는다.
+  - 규칙은 순수 함수 `WorkAutoFill.Plan`, 순서는 `WorkSettings._fillOrder`. 손으로 둔 자리는 옮기지도 덮지도 않는다. 공방은 목장에 주민이 있을 때만 (이번에 붙은 주민 포함), 아니면 채집으로 넘어간다. 누르면 "내일부터 일해요" 가 한 번 뜬다. 채운 저장은 손으로 맡긴 저장과 글자까지 같다 (`work` v1 그대로).
+  - 공방이 쉬는 까닭: 목장에 주민이 없으면 "동물 일꾼 없음", 있는데 재료가 없으면 "재료 없음". 목장 일꾼도 오늘 맡겼거나 칸이 전부 만드는 중이면 문제가 아니므로 "쉬는 날" 이다. 저장하지 않고 그릴 때 장부에서 읽는다.
+  - 공방을 지으면 "공방이 생겼어요!" 에 이어 "집 게시판에서 일을 맡겨요" 가 한 번 뜬다 (넓힐 때는 없다). `NoticeHud` 의 기다리는 안내가 셋이 되어 구조 메모대로 줄 하나 (`Waiting`) 로 합쳤다.
+  - 문구 초안 (en / ko): `work.fill` "Fill open jobs" / "빈 자리 채우기", `work.maxPay` "Max a day" / "하루 일당 최대", `work.status.NoRancher` "No rancher" / "동물 일꾼 없음", `work.status.NoIngredients` "No supplies" / "재료 없음", `notice.atelierHire` "Hire at the home board" / "집 게시판에서 일을 맡겨요". 처음 초안 "Max daily pay", "Hire help at your home board", "집 게시판에서 일을 맡길 수 있어요" 는 칸을 넘쳐 줄였다. "Workshop" 이 판과 동전에 붙어 일 이름의 글자를 52 → 46 으로 했다.
+  - 검증: EditMode 2108/2108, PlayMode 1863/1863 (둘 다 캡처 폴더 지정, PlayMode 1141초, 종료 0). 조이스틱 시험의 실패는 나오지 않았다. 빌더 두 번: 씬 밖의 파일이 전부 같고 씬 셋도 fileID 를 빼면 같다 (Boot·Title 은 되돌림). 실제 저장 폴더의 체크섬이 처음과 같다. 여섯 상태를 ko·en × 16:9·19.5:9 (홈 막대 포함) 로 직접 봤다.
+  - 변이 확인 (전부 잡히고 되돌림): 손으로 둔 자리에 덮어씀 → 6 실패 / 손으로 둔 주민을 옮김 → 10 / 목장 조건을 뺌 → 4 / 목장 조건이 이번에 붙은 주민을 못 봄 → 2 / 호감도를 안 봄 → 5 (`WorkAutoFillRulesTests`). 채우는 순서 대신 하루치 순서 → 4 / 목장 일꾼이 없어도 "쉬는 날" → 3 / 넓혀도 일꾼 안내 → 1 (`WorkAutoFillTests`, `WorkAtelierTests`).
 
 ## 설계 보강
 

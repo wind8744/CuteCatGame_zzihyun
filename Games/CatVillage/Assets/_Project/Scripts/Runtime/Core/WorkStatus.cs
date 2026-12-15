@@ -23,5 +23,11 @@ namespace CatGames.CatVillage.Core
 
         /// <summary>공방을 짓기 전이라 맡길 수 없다.</summary>
         NoAtelier = 6,
+
+        /// <summary>공방 일꾼이 쉰다: 재료를 가져올 목장 일꾼이 없다.</summary>
+        NoRancher = 7,
+
+        /// <summary>공방 일꾼이 쉰다: 목장 일꾼은 있지만 빈 칸에 넣을 재료가 받는 상자에 없다.</summary>
+        NoIngredients = 8,
     }
 }

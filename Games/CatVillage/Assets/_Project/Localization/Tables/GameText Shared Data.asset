@@ -1191,6 +1191,26 @@ MonoBehaviour:
     m_Key: work.job.Atelier
     m_Metadata:
       m_Items: []
+  - m_Id: 2322656408887296
+    m_Key: work.fill
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2322656417275904
+    m_Key: work.maxPay
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2322656417275905
+    m_Key: work.status.NoRancher
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2322656417275906
+    m_Key: work.status.NoIngredients
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2322656417275907
+    m_Key: notice.atelierHire
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

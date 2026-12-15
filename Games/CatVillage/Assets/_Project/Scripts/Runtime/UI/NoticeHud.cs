@@ -1,3 +1,4 @@
+using System;
 using System.Globalization;
 using UnityEngine;
 using UnityEngine.Localization;
@@ -12,17 +13,14 @@ using TMPro;
 namespace CatGames.CatVillage.UI
 {
     /// <summary>
-    /// 핫바 위에 잠깐 뜨는 안내. 가방이 가득 차 넣지 못했을 때(수확, 구매), 출하했을 때, 지금 계절에 심을 수 없는 씨앗을 썼을 때, 물고기를 잡았거나 놓쳤을 때, 요리를 만들었을 때, 먹었을 때, 비싼 요리를 먹기 전에 한 번 더 물을 때, 일을 맡겼을 때, 받는 상자의 것을 가방에 넣었을 때, 길이 막혀 가구를 놓지 못했을 때, 가구를 샀거나 만들었을 때, 애완동물에게 먹이를 주거나 골랐을 때, 도감의 새 항목을 처음 얻었을 때, 도감의 기념 가구를 받았을 때, 축제 부스가 닫혀 있거나 축제 가게에서 샀거나 표가 모자랄 때, 축제의 전날에 글자를 보이고, 실제 시간으로 잰 뒤 숨긴다.
+    /// 핫바 위에 잠깐 뜨는 안내. 가방이 가득 차 넣지 못했을 때(수확, 구매), 출하했을 때, 지금 계절에 심을 수 없는 씨앗을 썼을 때, 물고기를 잡았거나 놓쳤을 때, 요리를 만들었을 때, 먹었을 때, 비싼 요리를 먹기 전에 한 번 더 물을 때, 일을 맡겼을 때, 받는 상자의 것을 가방에 넣었을 때, 길이 막혀 가구를 놓지 못했을 때, 가구를 샀거나 만들었을 때, 애완동물에게 먹이를 주거나 골랐을 때, 도감의 새 항목을 처음 얻었을 때, 도감의 기념 가구를 받았을 때, 축제 부스가 닫혀 있거나 축제 가게에서 샀거나 표가 모자랄 때, 축제의 전날에, 공방을 지은 뒤에 일꾼을 어디서 맡기는지 글자를 보이고, 실제 시간으로 잰 뒤 숨긴다.
     /// 이 컴포넌트는 늘 켜져 버스를 듣고, 글자가 든 판만 켰다 끈다.
-    /// 새 항목의 안내와 축제의 전날 안내만은 온 자리에서 띄우지 않는다. 기다리게 두었다가 판이 비었을 때 띄운다 (떠 있는 안내를 덮지 않는다).
+    /// 새 항목의 안내와 축제의 전날 안내와 공방의 일꾼 안내만은 온 자리에서 띄우지 않는다. 기다리게 두었다가 판이 비었을 때 띄운다 (떠 있는 안내를 덮지 않는다).
     /// </summary>
     public sealed class NoticeHud : MonoBehaviour
     {
         // Update 가 한 프레임에 흘릴 수 있는 것은 안내 시간의 이만큼까지다. 프레임이 아무리 길어도 뜬 안내가 그려지기 전에 지나가지 않는다.
         private const float MaxFrameFraction = 0.5f;
-
-        // Advance 한 번에 내려가거나 뜰 수 있는 안내의 수 (떠 있던 것, 이어 뜬 새 항목, 그 뒤의 전날 안내).
-        private const int AdvancePasses = 3;
 
         // 공방을 지은 단계 (그 줄만 0 단계가 "없음"이다).
         private const int FirstLevel = 1;
@@ -35,16 +33,30 @@ namespace CatGames.CatVillage.UI
         private EventBus _bus;
         private float _remainingSeconds;
 
-        // 기다리는 새 항목. 첫 항목의 id (없으면 null) 와 기다리는 수 (0 이면 없다). 저장하지 않는다.
-        private string _pendingEntryId;
-        private int _pendingEntryCount;
+        // 판이 비기를 기다리는 안내들. 저장하지 않는다. 글자가 아니라 종류로 기다리므로 언어가 바뀌어도 띄울 때의 언어로 뜬다.
+        private Waiting _waiting;
 
-        // 기다리는 전날 안내의 글자 (없으면 null)와 그 계절. 저장하지 않는다. 날이 넘어가면 버린다.
-        private string _pendingEveText;
-        private Season _pendingEveSeason;
+        // 기다리는 새 항목의 첫 id 와 수.
+        private string _waitingEntryId;
+        private int _waitingEntryCount;
+
+        // 기다리는 전날 안내의 계절.
+        private Season _waitingEveSeason;
 
         // 떠 있는 안내의 표의 키. 글자 대신 이것으로 어느 안내인지 가른다 (언어가 달라도 같다).
         private string _shownKey;
+
+        // 기다리는 안내의 종류. 작은 값이 먼저 뜬다. 종류를 더할 때는 여기와 ShowWaiting 에 하나씩 더한다.
+        [Flags]
+        private enum Waiting
+        {
+            None = 0,
+
+            // 방금 뜬 "공방이 생겼어요" 에 이어지는 말이라 맨 먼저다.
+            AtelierHire = 1,
+            NewEntry = 2,
+            FestivalEve = 4,
+        }
 
         /// <summary>안내가 떠 있으면 true.</summary>
         public bool IsVisible => _plate.activeSelf;
@@ -123,7 +135,7 @@ namespace CatGames.CatVillage.UI
 
         /// <summary>
         /// 실제 시간을 흘린다. 떠 있는 안내의 남은 시간이 0 이하가 되면 숨긴다. 0, 음수, NaN 은 무시한다.
-        /// 판이 비었고 기다리는 새 항목이나 전날 안내가 있으면 그것을 띄우고, 남은 시간은 방금 뜬 안내에 그대로 흐른다.
+        /// 판이 비었고 기다리는 공방의 일꾼 안내나 새 항목이나 전날 안내가 있으면 그것을 띄우고, 남은 시간은 방금 뜬 안내에 그대로 흐른다.
         /// Update 와 같은 경로이고 테스트가 시간을 넘길 때도 쓴다. 기다리는 것이 없으면 할당이 없다.
         /// </summary>
         public void Advance(float realSeconds)
@@ -134,8 +146,8 @@ namespace CatGames.CatVillage.UI
                 return;
             }
 
-            // 많아야 세 번 돈다: 떠 있던 안내, 이어서 뜬 새 항목의 안내, 그 뒤의 전날 안내.
-            for (int pass = 0; pass < AdvancePasses; pass++)
+            // 돌 때마다 기다리는 것이 하나씩 줄어 끝난다 (떠 있던 안내 한 번 + 기다리는 종류마다 한 번).
+            while (true)
             {
                 if (_remainingSeconds > 0f)
                 {
@@ -153,21 +165,33 @@ namespace CatGames.CatVillage.UI
                     }
                 }
 
-                if (_pendingEntryCount > 0)
-                {
-                    // 새 항목이 먼저다.
-                    ShowPendingEntry();
-                }
-                else if (_pendingEveText != null)
-                {
-                    string text = _pendingEveText;
-                    _pendingEveText = null;
-                    Show(TextKeys.NoticeFestivalEve, text);
-                }
-                else
+                if (_waiting == Waiting.None)
                 {
                     return;
                 }
+
+                ShowWaiting();
+            }
+        }
+
+        // 기다리는 것 가운데 가장 앞의 하나를 줄에서 빼고 띄운다.
+        private void ShowWaiting()
+        {
+            if ((_waiting & Waiting.AtelierHire) != 0)
+            {
+                _waiting &= ~Waiting.AtelierHire;
+                ShowKey(TextKeys.NoticeAtelierHire);
+            }
+            else if ((_waiting & Waiting.NewEntry) != 0)
+            {
+                _waiting &= ~Waiting.NewEntry;
+                ShowNewEntry();
+            }
+            else
+            {
+                _waiting = Waiting.None;
+                StringTable table = GameText.CurrentTable();
+                ShowFormat(TextKeys.NoticeFestivalEve, GameText.Get(table, TextKeys.FestivalTitle(_waitingEveSeason)));
             }
         }
 
@@ -296,8 +320,14 @@ namespace CatGames.CatVillage.UI
                     ShowKey(TextKeys.NoticeRanchExpanded);
                     break;
                 case ExpansionKind.Atelier:
-                    // 공방만 처음 (0 단계) 이 "없음"이라 1 단계가 된 것은 지은 것이다.
-                    ShowKey(message.Level <= FirstLevel ? TextKeys.NoticeAtelierBuilt : TextKeys.NoticeAtelierExpanded);
+                    // 공방만 처음 (0 단계) 이 "없음"이라 1 단계가 된 것은 지은 것이다. 그때 한 번, 일꾼을 맡기는 곳을 이어서 알린다.
+                    bool isBuilt = message.Level <= FirstLevel;
+                    ShowKey(isBuilt ? TextKeys.NoticeAtelierBuilt : TextKeys.NoticeAtelierExpanded);
+                    if (isBuilt)
+                    {
+                        _waiting |= Waiting.AtelierHire;
+                    }
+
                     break;
             }
         }
@@ -362,12 +392,14 @@ namespace CatGames.CatVillage.UI
                 return;
             }
 
-            if (_pendingEntryCount == 0)
+            if ((_waiting & Waiting.NewEntry) == 0)
             {
-                _pendingEntryId = message.ItemId;
+                _waiting |= Waiting.NewEntry;
+                _waitingEntryId = message.ItemId;
+                _waitingEntryCount = 0;
             }
 
-            _pendingEntryCount++;
+            _waitingEntryCount++;
         }
 
         // 부스를 탭했을 때와 창의 버튼이 눌렸을 때, 그리고 전날에 하루 한 번 온다. 수가 든 글자는 여기서 만든다. 모르는 종류는 아무것도 띄우지 않는다.
@@ -397,61 +429,49 @@ namespace CatGames.CatVillage.UI
             }
         }
 
-        // 언어가 바뀌면 떠 있던 안내는 내린다 (옛 언어의 글자를 새 언어로 다시 만들 길이 없다). 기다리는 새 항목은 id 와 수로 기다리므로 손대지 않고,
-        // 기다리는 전날 안내는 담아 둔 계절로 새 언어의 글자를 다시 만든다.
+        // 언어가 바뀌면 떠 있던 안내는 내린다 (옛 언어의 글자를 새 언어로 다시 만들 길이 없다). 기다리는 안내는 글자로 기다리지 않으므로 손대지 않는다.
         private void OnLocaleChanged(Locale locale)
         {
             _plate.SetActive(false);
             _remainingSeconds = 0f;
             _shownKey = null;
-            if (_pendingEveText != null)
-            {
-                QueueEve(_pendingEveSeason);
-            }
         }
 
         // 날이 넘어가면 기다리던 전날 안내를 버린다. 축제의 날이나 그 뒤에 "내일" 이라고 뜨지 않는다. 이미 뜬 안내는 그대로 둔다.
         // 잠, 강제 취침, 자리를 비운 사이의 날마다 온다.
         private void OnDayStarted(DayStarted message)
         {
-            _pendingEveText = null;
+            _waiting &= ~Waiting.FestivalEve;
         }
 
-        // 전날 안내는 떠 있는 안내를 덮지 않는다. 글자만 만들어 두고 Advance 가 판이 비었을 때 띄운다.
+        // 전날 안내는 떠 있는 안내를 덮지 않는다. 계절만 적어 두고 Advance 가 판이 비었을 때 띄운다.
         // 그 계절의 축제가 설정에 없으면 아무것도 하지 않는다 (범위 밖의 계절도 같다).
         private void QueueEve(Season season)
         {
-            FestivalDefinition festival = _festival.GetFestival(season);
-            if (festival == null)
+            if (_festival.GetFestival(season) == null)
             {
                 return;
             }
 
-            // 하루에 한 번 만든다. 계절도 담아 두어 언어가 바뀌면 같은 계절로 다시 만들 수 있게 한다.
-            _pendingEveSeason = season;
-            StringTable table = GameText.CurrentTable();
-            _pendingEveText = GameText.Format(
-                table, TextKeys.NoticeFestivalEve, GameText.Get(table, TextKeys.FestivalTitle(season)));
+            _waiting |= Waiting.FestivalEve;
+            _waitingEveSeason = season;
         }
 
         // 기다리던 새 항목을 한 번에 띄운다: "New: 이름", 둘 이상이면 뒤에 " +나머지 수". 글자는 알림마다 한 번 만든다.
-        private void ShowPendingEntry()
+        private void ShowNewEntry()
         {
-            string name = GameText.Get(GameText.CurrentTable(), TextKeys.ItemName(_pendingEntryId));
-            if (_pendingEntryCount > 1)
+            string name = GameText.Get(GameText.CurrentTable(), TextKeys.ItemName(_waitingEntryId));
+            if (_waitingEntryCount > 1)
             {
                 ShowFormat(
                     TextKeys.NoticeNewEntryMore,
                     name,
-                    (_pendingEntryCount - 1).ToString(CultureInfo.InvariantCulture));
+                    (_waitingEntryCount - 1).ToString(CultureInfo.InvariantCulture));
             }
             else
             {
                 ShowFormat(TextKeys.NoticeNewEntry, name);
             }
-
-            _pendingEntryId = null;
-            _pendingEntryCount = 0;
         }
 
         // "Next fair: 날짜". 날짜는 시계와 같은 서식이다.

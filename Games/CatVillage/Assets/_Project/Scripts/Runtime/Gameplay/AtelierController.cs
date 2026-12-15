@@ -293,6 +293,15 @@ namespace CatGames.CatVillage.Gameplay
         }
 
         /// <summary>
+        /// 일꾼의 몫: 그날 공방 일꾼이 재료가 없어 쉬는 것이면 true (할 일이 없고, 빈 칸은 있는데 그 재료가 상자에 없다). 게시판의 상태 글자가 묻는다.
+        /// 아무것도 바꾸지 않는다. 공방이 없으면 false.
+        /// </summary>
+        public bool LacksIngredients(WorkRoster crate, int day)
+        {
+            return IsBuilt && AtelierShift.LacksIngredients(_ledger, _shiftIngredientIds, crate, day);
+        }
+
+        /// <summary>
         /// 일꾼의 몫: 그날의 하루치를 한다 (칸마다 다 된 것을 상자로 꺼내고 바로 상자의 재료를 넣는다). 상자로 꺼내 온 수를 돌려준다.
         /// 손으로만 쓰는 설비 (숙성 선반) 는 건드리지 않는다. 공방이 없으면 0 이고 그대로다. 사건도 연출도 내지 않는다 (자는 사이의 일이다).
         /// </summary>

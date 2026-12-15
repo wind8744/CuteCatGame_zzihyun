@@ -131,6 +131,8 @@ namespace CatGames.CatVillage.Editor.Tests
         [TestCase(WorkStatus.NoBarn, "축사 없음")]
         [TestCase(WorkStatus.BoxFull, "상자 가득")]
         [TestCase(WorkStatus.NoAtelier, "공방 없음")]
+        [TestCase(WorkStatus.NoRancher, "동물 일꾼 없음")]
+        [TestCase(WorkStatus.NoIngredients, "재료 없음")]
         public void FormatStatus_InKorean_ShowsStatus(WorkStatus status, string expected)
         {
             Assert.AreEqual(expected, WorkPanel.FormatStatus(Ko(), status));

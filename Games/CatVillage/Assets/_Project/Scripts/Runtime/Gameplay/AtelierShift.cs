@@ -35,6 +35,28 @@ namespace CatGames.CatVillage.Gameplay
         }
 
         /// <summary>
+        /// 그날 일꾼이 재료가 없어 쉬는 것이면 true: 할 일이 없고 (HasWork 가 거짓) 빈 칸은 있다. 그러면 그 빈 칸의 재료는 상자에 없다.
+        /// 칸이 전부 만드는 중이라 쉬는 날은 false 다 (까닭이 재료가 아니다). 아무것도 바꾸지 않는다. 인자는 HasWork 와 같다.
+        /// </summary>
+        public static bool LacksIngredients(AtelierLedger ledger, string[] ingredientIds, WorkRoster crate, int day)
+        {
+            if (HasWork(ledger, ingredientIds, crate, day))
+            {
+                return false;
+            }
+
+            for (int station = 0; station < ingredientIds.Length; station++)
+            {
+                if (IsTended(ledger, ingredientIds, station) && ledger.CountFree(station) > 0)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>
         /// 그날의 하루치를 한다. 상자로 꺼내 온 가공품의 수를 돌려준다 (넣기만 한 날은 0 이다). 인자는 HasWork 와 같다.
         /// </summary>
         public static int Run(AtelierLedger ledger, string[] ingredientIds, WorkRoster crate, int day)

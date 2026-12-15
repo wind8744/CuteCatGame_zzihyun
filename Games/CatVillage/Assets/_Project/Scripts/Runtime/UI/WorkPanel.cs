@@ -13,7 +13,8 @@ using TMPro;
 namespace CatGames.CatVillage.UI
 {
     /// <summary>
-    /// 일꾼 창. 줄마다 일의 이름과 일당, 주민의 버튼들, 오늘의 상태를 두고, 머리줄에 맡길 수 있는 호감도와 받는 상자의 수와 Take, Close 를 둔다.
+    /// 일꾼 창. 줄마다 일의 이름과 일당, 주민의 버튼들, 오늘의 상태를 두고, 머리줄에 맡길 수 있는 호감도와 받는 상자의 수와 Take, Close 를,
+    /// 발치 줄에 하루에 나갈 수 있는 가장 많은 일당과 "빈 자리 채우기" 버튼을 둔다.
     /// 내용은 주인이 넣어 준다 (이 창은 일도 주민도 상자도 모른다). 이 컴포넌트는 늘 켜져 있고 창의 내용만 켰다 끈다. 버튼은 요청만 낸다.
     /// </summary>
     public sealed class WorkPanel : MonoBehaviour
@@ -24,6 +25,8 @@ namespace CatGames.CatVillage.UI
         [SerializeField] private GameObject _crate;
         [SerializeField] private TMP_Text _crateLabel;
         [SerializeField] private Button _takeButton;
+        [SerializeField] private TMP_Text _maxPayLabel;
+        [SerializeField] private Button _fillButton;
         [SerializeField] private GameObject[] _rows;
         [SerializeField] private TMP_Text[] _rowWages;
         [SerializeField] private TMP_Text[] _rowStatuses;
@@ -37,6 +40,7 @@ namespace CatGames.CatVillage.UI
         private EventBus _bus;
         private UnityAction[] _cellActions;
         private UnityAction _takeAction;
+        private UnityAction _fillAction;
         private UnityAction _closeAction;
         private bool _isOpen;
         private bool _isCloseRequested;
@@ -66,6 +70,12 @@ namespace CatGames.CatVillage.UI
         /// <summary>Take 가 보이고 누를 수 있으면 true.</summary>
         public bool IsTakeEnabled => _crate.activeSelf && _takeButton.interactable;
 
+        /// <summary>발치 줄의 하루에 나갈 수 있는 가장 많은 일당의 글자.</summary>
+        public string MaxPayText => _maxPayLabel.text;
+
+        /// <summary>"빈 자리 채우기"를 누를 수 있으면 true.</summary>
+        public bool IsFillEnabled => _fillButton.interactable;
+
         private void Awake()
         {
             _bus = Services.Get<EventBus>();
@@ -80,6 +90,7 @@ namespace CatGames.CatVillage.UI
             }
 
             _takeAction = OnTakeButtonClicked;
+            _fillAction = OnFillButtonClicked;
             _closeAction = OnCloseButtonClicked;
 
             // 씬에 저장된 모습은 모든 줄이 켜져 있다. 주인이 처음 채울 때 맞춘다.
@@ -90,6 +101,7 @@ namespace CatGames.CatVillage.UI
         {
             _closeButton.onClick.AddListener(_closeAction);
             _takeButton.onClick.AddListener(_takeAction);
+            _fillButton.onClick.AddListener(_fillAction);
             for (int i = 0; i < _cellButtons.Length; i++)
             {
                 _cellButtons[i].onClick.AddListener(_cellActions[i]);
@@ -100,6 +112,7 @@ namespace CatGames.CatVillage.UI
         {
             _closeButton.onClick.RemoveListener(_closeAction);
             _takeButton.onClick.RemoveListener(_takeAction);
+            _fillButton.onClick.RemoveListener(_fillAction);
             for (int i = 0; i < _cellButtons.Length; i++)
             {
                 _cellButtons[i].onClick.RemoveListener(_cellActions[i]);
@@ -224,6 +237,13 @@ namespace CatGames.CatVillage.UI
             _takeButton.interactable = count > 0;
         }
 
+        /// <summary>발치 줄에 하루에 나갈 수 있는 가장 많은 일당을 적고, "빈 자리 채우기"를 채울 것이 있을 때만 켠다.</summary>
+        public void SetFooter(int maxDailyWages, bool canFill)
+        {
+            _maxPayLabel.text = maxDailyWages.ToString(CultureInfo.InvariantCulture);
+            _fillButton.interactable = canFill;
+        }
+
         /// <summary>창을 띄우고 Close 가 눌릴 때까지 기다린다. 이미 떠 있으면 InvalidOperationException, 취소되면 OperationCanceledException 이다. 어느 경우든 끝나면 창을 끈다.</summary>
         public async Awaitable ShowAsync(CancellationToken cancellationToken)
         {
@@ -295,6 +315,15 @@ namespace CatGames.CatVillage.UI
             if (_isOpen)
             {
                 _bus.Publish(new WorkTakeRequested());
+            }
+        }
+
+        // 채울 것이 있는가는 버스 건너편의 주인이 다시 본다 (꺼진 버튼도 코드로는 눌릴 수 있다).
+        private void OnFillButtonClicked()
+        {
+            if (_isOpen)
+            {
+                _bus.Publish(new WorkAutoFillRequested());
             }
         }
 

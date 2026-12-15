@@ -13,8 +13,8 @@ namespace CatGames.CatVillage.Tests
     /// 일꾼 창의 배치 실수를 화면을 보지 않고 잡는다. 전부 [정지] 다.
     /// UI_Hud 는 Screen Space Overlay 라 월드 좌표가 곧 화면 픽셀이다. 그래서 포함, 겹침, 위아래는 월드 모서리로 비교하고,
     /// 크기는 캔버스 단위인 로컬 rect 로 잰다 (KitchenLayoutTests 와 같은 방식이다).
-    /// 꺼져 있는 글자는 재지지 않는다. 그래서 창을 흐름으로 열지 않고 창의 내용과 줄 셋과 상자의 묶음을 직접 켠 뒤에 재고 원래대로 되돌린다
-    /// (일이 하나뿐일 때도 세 줄과 상자를 실제로 잰다). 일꾼의 줄과 공방의 줄이 더해져 열네 줄이 된 하루 정산의 본문도 같은 방식으로 잰다.
+    /// 꺼져 있는 글자는 재지지 않는다. 그래서 창을 흐름으로 열지 않고 창의 내용과 줄 넷과 상자의 묶음을 직접 켠 뒤에 재고 원래대로 되돌린다
+    /// (일이 하나뿐일 때도 네 줄과 상자를 실제로 잰다). 일꾼의 줄과 공방의 줄이 더해져 열네 줄이 된 하루 정산의 본문도 같은 방식으로 잰다.
     /// </summary>
     public sealed class WorkLayoutTests : SceneTestBase
     {
@@ -35,20 +35,26 @@ namespace CatGames.CatVillage.Tests
         private const string CellNamePrefix = "Cell";
         private const string StatusName = "Status";
         private const string LabelName = "Label";
+        private const string MaxPayName = "MaxPay";
+        private const string MaxPayCoinName = "MaxPayCoin";
+        private const string MaxPayAmountName = "MaxPayAmount";
+        private const string FillButtonName = "FillButton";
         private const string PlateName = "Plate";
         private const string BodyName = "Body";
 
         // 일꾼 창의 줄 수와 한 줄의 버튼 수. 빌더가 만드는 수와 같다.
-        private const int RowCount = 3;
+        private const int RowCount = 4;
         private const int ColumnCount = 3;
 
-        // 일꾼 창 아래에서 탭을 받는 것의 수: 가림막 하나, Close 하나, Take 하나, 주민의 버튼 아홉.
-        private const int WorkTapTargetCount = 12;
+        // 일꾼 창 아래에서 탭을 받는 것의 수: 가림막 하나, Close 하나, Take 하나, 빈 자리 채우기 하나, 주민의 버튼 열둘.
+        private const int WorkTapTargetCount = 16;
 
         // 씬에 저장된 글자 (화면에 그대로 나온다)와, 주인이 넣는 자리에 보일 수 있는 가장 넓은 글자.
         private const string TitleText = "Workers";
         private const string TakeText = "Take";
         private const string CloseText = "Close";
+        private const string FillText = "Fill open jobs";
+        private const string MaxPayText = "Max a day";
         private const string WidestHintText = "Friendship 5+";
         private const string WidestCrateText = "Box 80/80";
         private const string WidestWageText = "999";
@@ -58,6 +64,9 @@ namespace CatGames.CatVillage.Tests
         private const string NoCoinsText = "No coins";
         private const string NoBarnText = "No barn";
         private const string BoxFullText = "Box full";
+        private const string NotBuiltText = "Not built";
+        private const string NoRancherText = "No rancher";
+        private const string NoSuppliesText = "No supplies";
 
         // 받는 상자의 것을 가방에 넣었을 때의 안내 가운데 가장 넓은 것 (상자의 상한).
         private const string WidestGotText = "Got 80";
@@ -154,17 +163,22 @@ namespace CatGames.CatVillage.Tests
         {
             yield return LoadGameFrozen();
             Transform window = FindChild(WorkWindow.transform, ContentName + "/" + WindowName);
-            string[] jobLabels = { "Water", "Animals", "Gather" };
-            string[] statusTexts = { NoCoinsText, BoxFullText, DayOffText, WorkedText, NoBarnText };
+            string[] jobLabels = { "Water", "Animals", "Workshop", "Gather" };
+            string[] statusTexts = 
+            {
+                NoCoinsText, BoxFullText, DayOffText, WorkedText, NoBarnText, NotBuiltText, NoRancherText, NoSuppliesText,
+            };
 
             var texts = new List<TMP_Text>();
             var widest = new List<string>();
             var paths = new List<string>();
 
-            // 씬에 저장된 글자가 화면에 나오는 글자다 (제목, 버튼 둘, 줄의 이름 셋).
+            // 씬에 저장된 글자가 화면에 나오는 글자다 (제목, 버튼 셋, 줄의 이름 넷, 발치의 글자).
             AddSceneText(window, TitleName, TitleText, texts, widest, paths);
             AddSceneText(window, CrateName + "/" + TakeButtonName + "/" + LabelName, TakeText, texts, widest, paths);
             AddSceneText(window, CloseButtonName + "/" + LabelName, CloseText, texts, widest, paths);
+            AddSceneText(window, FillButtonName + "/" + LabelName, FillText, texts, widest, paths);
+            AddSceneText(window, MaxPayName, MaxPayText, texts, widest, paths);
             Assert.AreEqual(RowCount, jobLabels.Length, "준비: 줄의 이름의 수");
             for (int i = 0; i < RowCount; i++)
             {
@@ -174,6 +188,7 @@ namespace CatGames.CatVillage.Tests
             // 주인이 넣는 자리에는 보일 수 있는 가장 넓은 글자를 넣어 본다.
             AddText(window, HintName, WidestHintText, texts, widest, paths);
             AddText(window, CrateName + "/" + LabelName, WidestCrateText, texts, widest, paths);
+            AddText(window, MaxPayAmountName, WidestWageText, texts, widest, paths);
             for (int i = 0; i < RowCount; i++)
             {
                 AddText(window, RowName(i) + "/" + WageName, WidestWageText, texts, widest, paths);
@@ -222,7 +237,7 @@ namespace CatGames.CatVillage.Tests
             yield return LoadGameFrozen();
             var window = (RectTransform)FindChild(WorkWindow.transform, ContentName + "/" + WindowName);
 
-            // 머리줄의 다섯과 줄 셋.
+            // 줄 넷, 머리줄의 다섯, 발치 줄의 넷.
             var names = new List<string>();
             for (int i = 0; i < RowCount; i++)
             {
@@ -234,6 +249,10 @@ namespace CatGames.CatVillage.Tests
             names.Add(CrateName + "/" + LabelName);
             names.Add(CrateName + "/" + TakeButtonName);
             names.Add(CloseButtonName);
+            names.Add(MaxPayName);
+            names.Add(MaxPayCoinName);
+            names.Add(MaxPayAmountName);
+            names.Add(FillButtonName);
 
             // 줄 안의 일곱: 이름, 동전, 일당, 버튼 셋, 상태.
             var partNames = new List<string> { JobName, CoinName, WageName };
@@ -262,7 +281,7 @@ namespace CatGames.CatVillage.Tests
             bool[] wasActive = ShowAll(toggled);
             try
             {
-                // 줄 셋과 머리줄의 제목, 호감도, 상자의 수, Take, Close 가 창 안에 있고 서로 겹치지 않는다.
+                // 줄 넷과 머리줄의 제목, 호감도, 상자의 수, Take, Close 와 발치 줄의 넷이 창 안에 있고 서로 겹치지 않는다.
                 var windowCorners = new Vector3[CornerCount];
                 window.GetWorldCorners(windowCorners);
                 Vector3[][] corners = CollectCorners(window, names, windowCorners, WindowName);
@@ -294,11 +313,12 @@ namespace CatGames.CatVillage.Tests
             Assert.IsTrue(WorkWindow.gameObject.activeSelf, WorkName + " 은 켜져 있어야 한다");
             Assert.IsFalse(content.gameObject.activeSelf, ContentName + " 는 꺼진 채로 시작한다");
 
-            // 가림막은 핫바와 월드 탭을 막고, Close 와 Take 와 줄마다의 주민 셋은 버튼이다.
+            // 가림막은 핫바와 월드 탭을 막고, Close 와 Take 와 빈 자리 채우기와 줄마다의 주민 셋은 버튼이다.
             var tapTargets = new List<Graphic>();
             tapTargets.Add(RequireTapTarget(blocker));
             tapTargets.Add(RequireTapTarget(FindChild(window, CloseButtonName)));
             tapTargets.Add(RequireTapTarget(FindChild(window, CrateName + "/" + TakeButtonName)));
+            tapTargets.Add(RequireTapTarget(FindChild(window, FillButtonName)));
             for (int i = 0; i < RowCount; i++)
             {
                 for (int c = 0; c < ColumnCount; c++)
@@ -323,7 +343,7 @@ namespace CatGames.CatVillage.Tests
                     "가림막과 버튼이 아닌 것이 탭을 받는다: " + graphics[i].transform.parent.name + "/" + graphics[i].name);
             }
 
-            Assert.AreEqual(WorkTapTargetCount, receivingCount, "탭을 받는 것은 가림막 하나, Close 하나, Take 하나, 주민의 버튼 아홉뿐이다");
+            Assert.AreEqual(WorkTapTargetCount, receivingCount, "탭을 받는 것은 가림막 하나, Close 하나, Take 하나, 빈 자리 채우기 하나, 주민의 버튼 열둘뿐이다");
 
             // 꺼져 있는 창을 잠깐 켜서 보고 다시 끈다. 사이에 프레임을 넘기지 않는다.
             content.gameObject.SetActive(true);
@@ -431,7 +451,7 @@ namespace CatGames.CatVillage.Tests
             return CellNamePrefix + column.ToString(CultureInfo.InvariantCulture);
         }
 
-        // 켰다 꺼지는 것들: 창의 내용(첫 자리), 줄 셋, 상자의 묶음. 일이 하나뿐일 때는 주인이 줄 둘과 상자를 꺼 둔다.
+        // 켰다 꺼지는 것들: 창의 내용(첫 자리), 줄 넷, 상자의 묶음. 일이 하나뿐일 때는 주인이 나머지 줄과 상자를 꺼 둔다.
         private GameObject[] FindToggled()
         {
             Transform content = FindChild(WorkWindow.transform, ContentName);
