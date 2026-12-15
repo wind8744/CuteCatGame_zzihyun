@@ -1,7 +1,7 @@
 # M11 넓히기와 공방
 
 - 브랜치: `feat/village-m11-expand`
-- 상태: M11a (S1–S8, 병합 전 리뷰 고침 R1–R4) 끝, 사용자 플레이 뒤 main 에 병합 (2026-12-15). 다음은 M11b (S9–S14).
+- 상태: M11a (S1–S8, 병합 전 리뷰 고침 R1–R4) 끝, 사용자 플레이 뒤 main 에 병합 (2026-12-15). 다음은 M11b: 설계와 진행은 [M11b-atelier.md](M11b-atelier.md) (S9–S14 는 거기서 다시 짰다).
 - 모델: 장르 조사 Opus(high), 설계 Fable(max), 구현은 §4 의 담당 표 (깊 = implementer-deep Fable, 일 = implementer Opus).
 - 장르 조사 요약은 설계 §2 와 부록에 녹였다.
 
