@@ -24,6 +24,7 @@ namespace CatGames.CatVillage.Editor.Tests
             {
                 "AtelierStation.cs",
                 "AtelierLedger.cs",
+                "AtelierShift.cs",
                 "AtelierSaveCodec.cs",
             };
             string[] forbiddenWords =

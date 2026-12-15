@@ -15,6 +15,7 @@ namespace CatGames.CatVillage.Data
         private const string WaterJobId = "Water";
         private const string RanchJobId = "Ranch";
         private const string GatherJobId = "Gather";
+        private const string AtelierJobId = "Atelier";
 
         private const int NotFound = -1;
 
@@ -78,7 +79,7 @@ namespace CatGames.CatVillage.Data
             return Mathf.Max(0, _wages[index]);
         }
 
-        /// <summary>index 번째 일의 id. 저장 파일에 들어간다 ("Water", "Ranch", "Gather"). 모르는 종류면 빈 글자. 범위 밖이면 ArgumentOutOfRangeException.</summary>
+        /// <summary>index 번째 일의 id. 저장 파일에 들어간다 ("Water", "Ranch", "Gather", "Atelier"). 모르는 종류면 빈 글자. 범위 밖이면 ArgumentOutOfRangeException.</summary>
         public string GetJobId(int index)
         {
             switch (GetJob(index))
@@ -89,6 +90,8 @@ namespace CatGames.CatVillage.Data
                     return RanchJobId;
                 case WorkJob.Gather:
                     return GatherJobId;
+                case WorkJob.Atelier:
+                    return AtelierJobId;
                 default:
                     return string.Empty;
             }

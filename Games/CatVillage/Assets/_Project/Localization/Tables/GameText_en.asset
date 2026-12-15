@@ -1186,6 +1186,14 @@ MonoBehaviour:
     m_Localized: Egg Salad
     m_Metadata:
       m_Items: []
+  - m_Id: 2313509982429184
+    m_Localized: Not built
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2313509990817792
+    m_Localized: Workshop
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

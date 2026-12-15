@@ -546,6 +546,7 @@ namespace CatGames.CatVillage.Editor
             ("work.status.Unpaid", "No coins"),
             ("work.status.NoBarn", "No barn"),
             ("work.status.BoxFull", "Box full"),
+            ("work.status.NoAtelier", "Not built"),
             ("furniture.shopTitle", "Furniture"),
             ("furniture.craftTitle", "Craft"),
             ("furniture.make", "Make"),

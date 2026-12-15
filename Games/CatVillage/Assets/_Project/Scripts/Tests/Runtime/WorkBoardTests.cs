@@ -135,7 +135,8 @@ namespace CatGames.CatVillage.Tests
 
             yield return OpenWorkBoard();
 
-            Assert.AreEqual(WorkData.JobCount, WorkWindow.RowCount, "켜진 줄의 수가 일의 수와 다르다");
+            // 공방의 줄은 M11b S13 이 창에 놓는다. 그때까지 창에 있는 줄이 전부 켜진다.
+            Assert.AreEqual(Mathf.Min(WorkData.JobCount, WorkWindow.RowCapacity), WorkWindow.RowCount, "켜진 줄의 수가 일의 수와 다르다");
             Assert.AreEqual(
                 PlayModeTestHelpers.WaterWage.ToString(CultureInfo.InvariantCulture), WorkWindow.GetWageText(WaterJob), "물 주기의 일당");
             Assert.AreEqual(string.Empty, WorkWindow.GetStatusText(WaterJob), "맡은 주민이 없는 줄의 상태");

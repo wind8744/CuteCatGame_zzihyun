@@ -44,6 +44,7 @@ namespace CatGames.CatVillage.Gameplay
         [SerializeField] private EconomyController _economy;
         [SerializeField] private RanchController _ranch;
         [SerializeField] private InventoryController _inventory;
+        [SerializeField] private AtelierController _atelier;
 
         private EventBus _bus;
         private SaveSystem _saves;
@@ -156,7 +157,7 @@ namespace CatGames.CatVillage.Gameplay
 
             if (!IsJobOpen(job))
             {
-                return WorkStatus.NoBarn;
+                return _settings.GetJob(job) == WorkJob.Atelier ? WorkStatus.NoAtelier : WorkStatus.NoBarn;
             }
 
             WorkStatus status = _roster.GetStatus(job, _day);
@@ -307,28 +308,33 @@ namespace CatGames.CatVillage.Gameplay
             return _residents.GetLevel(_workerIds[worker]) >= _settings.MinFriendshipLevel;
         }
 
-        // 그 일을 지금 맡길 수 있는가. 동물 돌보기는 축사가 되살아난 뒤에만 열린다.
+        // 그 일을 지금 맡길 수 있는가. 동물 돌보기는 축사가 되살아난 뒤에만, 공방의 일은 공방을 지은 뒤에만 열린다.
         private bool IsJobOpen(int job)
         {
-            if (_settings.GetJob(job) == WorkJob.Ranch)
+            switch (_settings.GetJob(job))
             {
-                return _ranch != null && _ranch.IsOpen;
+                case WorkJob.Ranch:
+                    return _ranch != null && _ranch.IsOpen;
+                case WorkJob.Atelier:
+                    return _atelier != null && _atelier.IsBuilt;
+                default:
+                    return true;
             }
-
-            return true;
         }
 
         // 그 일이 가져온 것을 받는 상자에 넣는 일인가.
         private bool UsesCrate(int job)
         {
             WorkJob kind = _settings.GetJob(job);
-            return kind == WorkJob.Ranch || kind == WorkJob.Gather;
+            return kind == WorkJob.Ranch || kind == WorkJob.Gather || kind == WorkJob.Atelier;
         }
 
         // 목록에 받는 상자를 쓰는 일이 있는가. 없으면 창이 상자를 숨긴다.
         private bool HasCrateJob()
         {
-            return _settings.IndexOfJob(WorkJob.Ranch) >= 0 || _settings.IndexOfJob(WorkJob.Gather) >= 0;
+            return _settings.IndexOfJob(WorkJob.Ranch) >= 0
+                || _settings.IndexOfJob(WorkJob.Gather) >= 0
+                || _settings.IndexOfJob(WorkJob.Atelier) >= 0;
         }
 
         // 그 일에 그날 할 일이 있는가. 바꾸기 전에 묻고 아무것도 바꾸지 않는다. 참이면 DoWork 는 반드시 무엇인가를 바꾼다.
@@ -348,6 +354,9 @@ namespace CatGames.CatVillage.Gameplay
                     return _ranch.IsOpen && _ranch.AnimalCount > 0 && _roster.CrateRoom > 0;
                 case WorkJob.Gather:
                     return _roster.CrateRoom > 0 && CountGather(day) > 0;
+                case WorkJob.Atelier:
+                    // 앞의 일들이 이 아침에 상자에 넣은 것까지 본다 (일의 순서에서 맨 뒤다). 목장 일꾼이 없으면 재료가 없어 거의 쉰다.
+                    return _atelier != null && _atelier.HasShift(_roster, day);
                 default:
                     return false;
             }
@@ -382,6 +391,8 @@ namespace CatGames.CatVillage.Gameplay
                     return DoRanchWork(day);
                 case WorkJob.Gather:
                     return DoGatherWork(day);
+                case WorkJob.Atelier:
+                    return _atelier.RunShift(_roster, day);
                 default:
                     return 0;
             }
@@ -503,9 +514,11 @@ namespace CatGames.CatVillage.Gameplay
         private void Refresh()
         {
             _panel.SetRequiredLevel(_settings.MinFriendshipLevel);
-            _panel.SetRowCount(_roster.JobCount);
 
+            // 공방의 줄은 아직 창에 없다 (M11b S13 이 넷째 줄을 놓고 여기를 일의 수로 되돌린다). 그때까지 창에 있는 줄만 켠다:
+            // 일의 수를 그대로 주면 창을 열 때마다 줄이 모자라다는 오류가 남는다.
             int rows = Mathf.Min(_roster.JobCount, _panel.RowCapacity);
+            _panel.SetRowCount(rows);
             int columns = Mathf.Min(_roster.WorkerCount, _panel.ColumnCount);
             StringTable table = GameText.CurrentTable();
             for (int c = 0; c < columns; c++)

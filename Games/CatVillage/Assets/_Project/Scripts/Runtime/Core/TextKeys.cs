@@ -66,6 +66,7 @@ namespace CatGames.CatVillage.Core
         public const string WorkStatusUnpaid = "work.status.Unpaid";
         public const string WorkStatusNoBarn = "work.status.NoBarn";
         public const string WorkStatusBoxFull = "work.status.BoxFull";
+        public const string WorkStatusNoAtelier = "work.status.NoAtelier";
         public const string FurnitureShopTitle = "furniture.shopTitle";
         public const string FurnitureCraftTitle = "furniture.craftTitle";
         public const string FurnitureMake = "furniture.make";
@@ -236,6 +237,8 @@ namespace CatGames.CatVillage.Core
                     return WorkStatusNoBarn;
                 case WorkStatus.BoxFull:
                     return WorkStatusBoxFull;
+                case WorkStatus.NoAtelier:
+                    return WorkStatusNoAtelier;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(status), status, "알 수 없는 일꾼의 상태다");
             }

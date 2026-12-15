@@ -33,26 +33,32 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string NabiId = "Nabi";
         private const string KkamiId = "Kkami";
 
-        // 에셋에 든 일: 물 주기, 동물 돌보기, 낚시와 채집. 이 순서가 창의 줄이고 하루치의 순서다.
-        private const int JobCount = 3;
+        // 에셋에 든 일: 물 주기, 동물 돌보기, 낚시와 채집, 공방. 이 순서가 창의 줄이고 하루치의 순서다 (공방은 그 아침에 목장이 가져온 것을 쓴다).
+        private const int JobCount = 4;
         private const string WaterJobId = "Water";
         private const string RanchJobId = "Ranch";
         private const string GatherJobId = "Gather";
+        private const string AtelierJobId = "Atelier";
         private const int WaterWage = 30;
         private const int RanchWage = 60;
         private const int GatherWage = 40;
+        private const int AtelierWage = 50;
         private const int MaxWage = 999;
 
         // 받는 상자: 자고 끈 뒤 상한(사흘)까지 비우면 아침이 넷이고, 아침마다 채집 자리 열과 축사의 동물이다 (셋 → 다섯 → 여덟).
-        // 끝 단계의 축사에서도 넘치지 않는다 (M11 R2: 60 → 80). 공방 일꾼이 붙는 M11b S14 의 수치 단계에서 다시 맞춘다.
+        // 끝 단계의 축사에서도 넘치지 않는다 (M11 R2: 60 → 80). 공방 일꾼이 칸마다 꺼내고 바로 넣는 순간의 하나까지 73 이다 (M11b S12).
         private const int CrateCapacity = 80;
         private const int MaxAwayDays = 3;
         private const int FourMorningsOfHaul = 52;
         private const int FourMorningsOfHaulAtFirstLevel = 60;
         private const int FourMorningsOfHaulAtLastLevel = 72;
+        private const int FourMorningsPeakAtLastLevel = 73;
         private const int BaseBarnLevel = 0;
         private const int FirstBarnLevel = 1;
         private const int LastBarnLevel = 2;
+        private const int LastAtelierLevel = 2;
+        private const string AtelierSettingsAssetPath = DataFolder + "/SO_AtelierSettings_Main.asset";
+        private const string GatheredStandInId = "Gathered";
 
         // 채집 일꾼의 하루치: 앞의 여섯 자리가 물고기, 뒤의 넷이 마을의 채집 자리다.
         private const int GatherSlotCount = 10;
@@ -129,9 +135,16 @@ namespace CatGames.CatVillage.Editor.Tests
             Assert.AreEqual(WorkJob.Gather, settings.GetJob(2), "일 2 의 종류");
             Assert.AreEqual(GatherWage, settings.GetWage(2), "일 2 의 일당");
             Assert.AreEqual(GatherJobId, settings.GetJobId(2), "일 2 의 id");
+            Assert.AreEqual(WorkJob.Atelier, settings.GetJob(3), "일 3 의 종류");
+            Assert.AreEqual(AtelierWage, settings.GetWage(3), "일 3 의 일당");
+            Assert.AreEqual(AtelierJobId, settings.GetJobId(3), "일 3 의 id");
             Assert.AreEqual(0, settings.IndexOfJob(WorkJob.Water), "물 주기의 번호");
             Assert.AreEqual(1, settings.IndexOfJob(WorkJob.Ranch), "동물 돌보기의 번호");
             Assert.AreEqual(2, settings.IndexOfJob(WorkJob.Gather), "낚시와 채집의 번호");
+            Assert.AreEqual(3, settings.IndexOfJob(WorkJob.Atelier), "공방의 번호");
+
+            // 값은 에셋에 적힌다. 번호를 바꾸지 않는다.
+            Assert.AreEqual(3, (int)WorkJob.Atelier);
 
             Assert.Throws<ArgumentOutOfRangeException>(() => settings.GetJob(-1));
             Assert.Throws<ArgumentOutOfRangeException>(() => settings.GetJob(JobCount));
@@ -173,6 +186,38 @@ namespace CatGames.CatVillage.Editor.Tests
             Assert.AreEqual(FourMorningsOfHaulAtLastLevel, lastLevelHaul, "축사 2 의 네 아침의 하루치");
             Assert.AreEqual(ranch.AnimalCount, ranch.GetAnimalCount(LastBarnLevel), "전제: 2 단계가 축사의 끝 단계다 (모든 동물이 있다)");
             Assert.GreaterOrEqual(settings.CrateCapacity, lastLevelHaul, "끝 단계의 축사에서 사흘을 비우면 빈 상자가 넘친다");
+        }
+
+        [Test]
+        public void Settings_CrateCapacity_HoldsFourMorningsWithTheAtelierWorkerAtEveryLevel()
+        {
+            // 에셋의 동물·설비·상자로 네 아침을 실제 규칙 (AtelierShift) 으로 돈다. 떠날 때 일꾼이 맡는 칸은 전부 다 되어 있다 (가장 많이 드는 때).
+            // 빌더의 검증이 쓰는 순간 최고치를 상한으로 줘도 한 번도 막히지 않아야 그 수가 정말 "넘지 않는 수" 다.
+            WorkSettings settings = LoadSettings();
+            var ranch = AssetDatabase.LoadAssetAtPath<RanchSettings>(RanchSettingsAssetPath);
+            var atelier = AssetDatabase.LoadAssetAtPath<AtelierSettings>(AtelierSettingsAssetPath);
+            Assert.IsTrue(ranch != null && atelier != null, "에셋이 없다");
+
+            int highest = 0;
+            for (int barn = BaseBarnLevel; barn <= LastBarnLevel; barn++)
+            {
+                for (int level = 0; level <= LastAtelierLevel; level++)
+                {
+                    string where = "축사 " + Text(barn) + ", 공방 " + Text(level);
+                    int peak = PlaceholderWork.FindCratePeak(MaxAwayDays + 1, barn, level);
+                    highest = Math.Max(highest, peak);
+                    Assert.LessOrEqual(peak, settings.CrateCapacity, "순간 최고치가 상자를 넘는다: " + where);
+
+                    int settled = RunFourMornings(settings, ranch, atelier, barn, level, peak, where);
+                    Assert.LessOrEqual(settled, peak, where);
+                    if (barn == LastBarnLevel && level == LastAtelierLevel)
+                    {
+                        Assert.AreEqual(FourMorningsOfHaulAtLastLevel, settled, "끝 단계의 네 아침 뒤의 상자");
+                    }
+                }
+            }
+
+            Assert.AreEqual(FourMorningsPeakAtLastLevel, highest, "모든 단계의 순간 최고치");
         }
 
         [Test]
@@ -445,6 +490,50 @@ namespace CatGames.CatVillage.Editor.Tests
                 string actual = item != null ? item.Id : Nothing;
                 Assert.AreEqual(expected[slot], actual, "날 " + Text(day) + " 의 자리 " + Text(slot));
             }
+        }
+
+        // 상한이 capacity 인 빈 상자로 네 아침을 돈다: 채집 자리 전부와 동물마다 하나가 든 뒤 공방 일꾼이 일한다. 어느 것도 막히면 실패한다. 끝난 뒤의 상자의 수를 돌려준다.
+        private static int RunFourMornings(
+            WorkSettings settings, RanchSettings ranch, AtelierSettings atelier, int barnLevel, int atelierLevel, int capacity, string where)
+        {
+            var stations = new AtelierStation[atelier.StationCount];
+            var ingredientIds = new string[atelier.StationCount];
+            for (int i = 0; i < stations.Length; i++)
+            {
+                StationDefinition definition = atelier.GetStation(i);
+                int[] slotCounts = { definition.GetSlotCount(1), definition.GetSlotCount(LastAtelierLevel) };
+                stations[i] = new AtelierStation(definition.Id, definition.Product.Id, definition.Nights, slotCounts);
+                ingredientIds[i] = definition.WorkerLoads ? definition.Ingredient.Id : null;
+            }
+
+            var ledger = new AtelierLedger(stations, LastAtelierLevel);
+            ledger.SetLevel(atelierLevel);
+            for (int i = 0; i < stations.Length; i++)
+            {
+                for (int slot = 0; ingredientIds[i] != null && slot < ledger.GetCapacity(i); slot++)
+                {
+                    ledger.AddRestored(i, stations[i].ProductId, ThirdDay);
+                }
+            }
+
+            var crate = new WorkRoster(settings.JobCount, settings.WorkerCount, capacity);
+            for (int morning = 0; morning <= MaxAwayDays; morning++)
+            {
+                int day = ThirdDay + morning;
+                Assert.AreEqual(GatherSlotCount, crate.AddToCrate(GatheredStandInId, GatherSlotCount), "채집물이 막혔다: " + where);
+                for (int animal = 0; animal < ranch.GetAnimalCount(barnLevel); animal++)
+                {
+                    Assert.AreEqual(1, crate.AddToCrate(ranch.GetAnimal(animal).Product.Id, 1), "산출물이 막혔다: " + where);
+                }
+
+                AtelierShift.Run(ledger, ingredientIds, crate, day);
+                for (int i = 0; i < stations.Length; i++)
+                {
+                    Assert.AreEqual(0, ledger.CountReady(i, day), "다 된 것을 꺼낼 자리가 없었다: " + where + ", 아침 " + Text(morning));
+                }
+            }
+
+            return crate.CrateCount;
         }
 
         private static WorkSettings LoadSettings()

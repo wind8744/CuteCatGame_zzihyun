@@ -112,12 +112,21 @@ namespace CatGames.CatVillage.Tests
 
             Assert.IsTrue(Saver.SaveNow(), "저장하지 못했다");
 
-            // 다시 쓴 파일: 가방만 버전 3 으로 바뀌어 두 칸이 비고, 나머지 섹션은 글자까지 그대로다.
+            // 다시 쓴 파일: 가방만 버전 3 으로 바뀌어 두 칸이 비고, 일의 목록에 빈 공방의 일이 붙고 (M11b S12), 나머지 섹션은 글자까지 그대로다.
             StringAssert.Contains(InventoryVersionThreeText, File.ReadAllText(PlayModeTestHelpers.SaveFilePath(SaveDirectory)));
             Dictionary<string, string> rewritten = ReadEverySection(GoldenS6FileText);
             foreach (KeyValuePair<string, string> section in golden)
             {
-                string expected = section.Key == InventorySectionId ? GoldenBagAsVersionThreeText : section.Value;
+                string expected = section.Value;
+                if (section.Key == InventorySectionId)
+                {
+                    expected = GoldenBagAsVersionThreeText;
+                }
+                else if (section.Key == PlayModeTestHelpers.WorkSectionId)
+                {
+                    expected = PlayModeTestHelpers.WorkJsonWithAtelierJob(section.Value);
+                }
+
                 Assert.AreEqual(expected, rewritten[section.Key], "다시 쓴 섹션: " + section.Key);
             }
 

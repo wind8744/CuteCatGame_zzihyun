@@ -1183,6 +1183,14 @@ MonoBehaviour:
     m_Key: name.item.EggSalad
     m_Metadata:
       m_Items: []
+  - m_Id: 2313509982429184
+    m_Key: work.status.NoAtelier
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2313509990817792
+    m_Key: work.job.Atelier
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

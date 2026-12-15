@@ -20,5 +20,8 @@ namespace CatGames.CatVillage.Core
 
         /// <summary>받는 상자가 가득 차 오늘 쉬었다.</summary>
         BoxFull = 5,
+
+        /// <summary>공방을 짓기 전이라 맡길 수 없다.</summary>
+        NoAtelier = 6,
     }
 }

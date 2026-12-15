@@ -191,6 +191,9 @@ namespace CatGames.CatVillage.Tests
                     return GoldenRanchAsVersionTwoText;
                 case InventorySectionId:
                     return GoldenBagAsVersionThreeText;
+                case PlayModeTestHelpers.WorkSectionId:
+                    // 일의 목록에 공방이 붙었다 (M11b S12). 버전은 그대로다.
+                    return PlayModeTestHelpers.WorkJsonWithAtelierJob(goldenJson);
                 default:
                     return goldenJson;
             }

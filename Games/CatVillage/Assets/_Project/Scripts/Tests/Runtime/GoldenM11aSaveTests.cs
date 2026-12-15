@@ -15,7 +15,7 @@ namespace CatGames.CatVillage.Tests
     /// 넓히기까지 한 저장 (M11a, main) 을 통째로 M11b 로 올린다 (M11b S10). 전부 [정지] 다.
     /// 골든은 M11a 의 빌드 (4d0307b. 게임 코드는 병합 c69213e 와 같다) 가 실제로 쓴 save.json 의 글자다: 밭과 축사가 2 단계이고, 받는 상자에 넷이 들었고,
     /// 애완동물 셋의 기록이 있고, 일 셋에 주민이 다 맡겨져 있다. 밭 2 단계는 그 빌드에서 값을 치르고 샀고 (덤 씨앗 10), 새로 열린 줄의 (9, 9) 를 갈고 심었다.
-    /// 지키는 것: M11b 는 옛 섹션의 버전을 하나도 올리지 않는다. 열일곱 섹션은 버전도 글자도 그대로 다시 쓰이고,
+    /// 지키는 것: M11b 는 옛 섹션의 버전을 하나도 올리지 않는다. 열일곱 섹션은 버전도 글자도 그대로 다시 쓰이고 ("work" 만 맡은 주민이 없는 공방의 일이 하나 는다, S12),
     /// 오류도 "고쳐 읽었다"는 경고도 없다. 다시 쓴 파일을 다시 읽어 써도 같다.
     /// 새 섹션 "atelier" 는 그 파일에 없다: 공방은 0 단계 (아직 없음) 로 시작하고, 첫 저장부터 빈 공방의 섹션이 열여덟째로 붙는다.
     /// </summary>
@@ -169,11 +169,11 @@ namespace CatGames.CatVillage.Tests
             }
         }
 
-        // 골든의 섹션을 지금 빌드가 다시 쓴 글자. M11b S10 에서는 전부 그대로다.
+        // 골든의 섹션을 지금 빌드가 다시 쓴 글자. 일의 목록에 공방이 붙어 (M11b S12) "work" 에 빈 일 하나가 늘고 나머지는 그대로다.
         // 뒤의 단계가 에셋의 목록을 늘려 어느 섹션의 글자가 달라지면 (M8b 의 일 목록처럼) 그 섹션의 줄만 여기에 더한다. 골든의 글자는 고치지 않는다.
         private static string ExpectedRewrite(string sectionId, string goldenJson)
         {
-            return goldenJson;
+            return sectionId == PlayModeTestHelpers.WorkSectionId ? PlayModeTestHelpers.WorkJsonWithAtelierJob(goldenJson) : goldenJson;
         }
 
         // 골든의 진행: 날짜, 2 단계의 밭과 축사, 가방, 재화, 일 셋과 받는 상자, 애완동물, 집.

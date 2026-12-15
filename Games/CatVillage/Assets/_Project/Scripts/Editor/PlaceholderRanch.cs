@@ -184,6 +184,23 @@ namespace CatGames.CatVillage.Editor
             return count;
         }
 
+        /// <summary>축사가 그 단계일 때 그 산출물을 내는 동물의 수.</summary>
+        internal static int CountSpotsAt(int level, string productId)
+        {
+            AnimalSpec[] animals = CreateAnimals();
+            SpotSpec[] spots = CreateSpots();
+            int count = 0;
+            for (int i = 0; i < spots.Length; i++)
+            {
+                if (spots[i].Level <= level && animals[IndexOfAnimal(animals, spots[i].AnimalId)].ProductId == productId)
+                {
+                    count++;
+                }
+            }
+
+            return count;
+        }
+
         internal static string GetAnimalAssetPath(string animalId)
         {
             return PlaceholderWorldBuilder.DataFolder + "/SO_Animal_" + animalId + AssetExtension;

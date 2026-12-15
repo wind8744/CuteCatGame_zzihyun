@@ -224,15 +224,17 @@ namespace CatGames.CatVillage.Tests
         /// <summary>요리를 먹은 날의 걷기 속도 배율. SO_CookingSettings_Main 의 값과 같다.</summary>
         public const float FedSpeedMultiplier = 1.5f;
 
-        /// <summary>세이브 섹션 "work" 의 id 와, 저장 파일에 들어가는 일의 id 셋.</summary>
+        /// <summary>세이브 섹션 "work" 의 id 와, 저장 파일에 들어가는 일의 id 넷.</summary>
         public const string WorkSectionId = "work";
         public const string WaterJobId = "Water";
         public const string RanchJobId = "Ranch";
         public const string GatherJobId = "Gather";
+        public const string AtelierJobId = "Atelier";
 
         /// <summary>일의 하루 일당 (SO_WorkSettings_Main 과 같다).</summary>
         public const int WaterWage = 30;
         public const int RanchWage = 60;
+        public const int AtelierWage = 50;
         public const int GatherWage = 40;
 
         /// <summary>일을 맡길 수 있는 호감도의 점수 (2단계).</summary>
@@ -1088,6 +1090,16 @@ namespace CatGames.CatVillage.Tests
             return "{\"_jobId\":\"" + jobId + "\",\"_residentId\":\"" + residentId
                 + "\",\"_workedDay\":" + workedDay.ToString(CultureInfo.InvariantCulture)
                 + ",\"_unpaidDay\":" + unpaidDay.ToString(CultureInfo.InvariantCulture) + "}";
+        }
+
+        /// <summary>
+        /// 일이 셋이던 빌드 (M8b 부터 M11a) 가 쓴 "work" 의 글자를 지금 빌드가 다시 쓴 글자: 일의 목록의 끝에 맡은 주민도 날짜도 없는 공방의 일이 붙는다 (M11b S12).
+        /// </summary>
+        public static string WorkJsonWithAtelierJob(string threeJobsJson)
+        {
+            const string jobsEnd = "}],\"_crate\":";
+            StringAssert.Contains(jobsEnd, threeJobsJson, "준비: work 섹션의 일의 목록의 끝을 찾지 못했다");
+            return threeJobsJson.Replace(jobsEnd, "}," + WorkJobJson(AtelierJobId, string.Empty, 0, 0) + "],\"_crate\":");
         }
 
         /// <summary>

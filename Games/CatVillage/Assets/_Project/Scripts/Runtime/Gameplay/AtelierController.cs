@@ -18,7 +18,8 @@ namespace CatGames.CatVillage.Gameplay
     /// 공방은 넓히기의 공통 길로 산다 (S11): 목장의 표지판 (ExpansionSign) → DayCycle 의 넓히기 흐름 → ShowExpandAsync → BuyExpansion.
     /// 0 단계는 "없음"이라 첫 값이 짓는 값이고 확인 창의 글이 "짓기"다. 지으면 오두막과 그 단계의 설비가 그 자리에 서고, 끝 단계에서 표지판이 물러난다.
     /// 월드의 설비 (StationProp), 오두막의 그림, 표지판은 Game 씬에 있고 이 주인이 놓는다 (목장의 동물과 같은 방식): 공방의 지역에 들어온 때,
-    /// 단계가 오른 때, 칸이 바뀐 때, 날짜가 바뀐 때에만 다시 그린다. 손으로 넣고 꺼내는 것은 동작 버튼 하나다 (GetAction, Use). 일꾼은 뒤의 단계가 붙인다.
+    /// 단계가 오른 때, 칸이 바뀐 때, 날짜가 바뀐 때에만 다시 그린다. 손으로 넣고 꺼내는 것은 동작 버튼 하나다 (GetAction, Use).
+    /// 공방 일꾼의 하루치 (HasShift, RunShift) 는 일꾼의 주인이 새 날 아침에 부른다. 규칙은 AtelierShift 가 갖는다.
     /// 프레임마다 도는 메시지가 없다.
     /// </summary>
     public sealed class AtelierController : MonoBehaviour, ISaveable, IExpansionOwner
@@ -63,6 +64,9 @@ namespace CatGames.CatVillage.Gameplay
         private SaveSystem _saves;
         private AtelierLedger _ledger;
 
+        // 일꾼이 맡는 설비의 재료 id (설비의 번호 순서). 손으로만 쓰는 설비의 자리는 null 이다. 에셋에서 한 번 채운다.
+        private string[] _shiftIngredientIds;
+
         // 마지막 ClockChanged 의 날짜. 칸이 다 됐는가가 쓴다.
         private int _day = GameClock.FirstDay;
 
@@ -103,6 +107,7 @@ namespace CatGames.CatVillage.Gameplay
             _bus = Services.Get<EventBus>();
             _saves = Services.Get<SaveSystem>();
             _ledger = CreateLedger();
+            _shiftIngredientIds = CreateShiftIngredientIds();
 
             // 등록하는 이 호출 안에서 RestoreState 가 불려 장부를 바꿔 끼운다. 그래서 맨 끝이다.
             _saves.Register(this);
@@ -279,6 +284,33 @@ namespace CatGames.CatVillage.Gameplay
         }
 
         /// <summary>
+        /// 일꾼의 몫: 그날 공방 일꾼이 할 일이 있으면 true (꺼내 올 것이 있고 상자에 자리가 있거나, 빈 칸에 넣을 재료가 상자에 있다).
+        /// 아무것도 바꾸지 않는다. 지역도 주인이 아는 날짜도 보지 않는다. 공방이 없으면 false.
+        /// </summary>
+        public bool HasShift(WorkRoster crate, int day)
+        {
+            return IsBuilt && AtelierShift.HasWork(_ledger, _shiftIngredientIds, crate, day);
+        }
+
+        /// <summary>
+        /// 일꾼의 몫: 그날의 하루치를 한다 (칸마다 다 된 것을 상자로 꺼내고 바로 상자의 재료를 넣는다). 상자로 꺼내 온 수를 돌려준다.
+        /// 손으로만 쓰는 설비 (숙성 선반) 는 건드리지 않는다. 공방이 없으면 0 이고 그대로다. 사건도 연출도 내지 않는다 (자는 사이의 일이다).
+        /// </summary>
+        public int RunShift(WorkRoster crate, int day)
+        {
+            if (!IsBuilt)
+            {
+                return 0;
+            }
+
+            // 꺼내기 전에 그 아침에 다 된 수를 세어 둔다. 같은 이벤트를 듣는 일꾼의 주인이 먼저 불려도 정산의 "다 됨 N" 이 줄지 않는다.
+            CountBecameReady(day);
+
+            // 칸의 점은 뒤따르는 ClockChanged 가 새 날짜로 다시 그린다 (OnClockChanged).
+            return AtelierShift.Run(_ledger, _shiftIngredientIds, crate, day);
+        }
+
+        /// <summary>
         /// 공방을 한 단계 올린다 (0 단계에서는 짓는다). 그 단계의 칸이 그 자리에서 열리고, 공방의 지역에 있으면 오두막과 새 설비가 서고 (땅에서 솟는다),
         /// ExpansionLevelRaised 를 낸다 (알림이 뜬다). 끝 단계가 되면 표지판이 물러난다. 이미 끝 단계면 아무것도 바꾸지 않고 false.
         /// 값을 치르지 않고, 집들이 선물이 없고, 저장하지 않는다 (단계는 다음 저장에 실린다). 값을 치르는 길은 BuyExpansion 이다.
@@ -421,6 +453,19 @@ namespace CatGames.CatVillage.Gameplay
             }
 
             return new AtelierLedger(stations, maxLevel);
+        }
+
+        // 일꾼이 맡는 설비의 재료 id. 손으로만 쓰는 설비의 자리는 null 이다.
+        private string[] CreateShiftIngredientIds()
+        {
+            var ids = new string[_settings.StationCount];
+            for (int i = 0; i < ids.Length; i++)
+            {
+                StationDefinition definition = _settings.GetStation(i);
+                ids[i] = definition.WorkerLoads ? definition.Ingredient.Id : null;
+            }
+
+            return ids;
         }
 
         private bool IsStation(int station)

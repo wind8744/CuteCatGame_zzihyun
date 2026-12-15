@@ -11,5 +11,8 @@ namespace CatGames.CatVillage.Data
 
         /// <summary>낚시와 채집.</summary>
         Gather = 2,
+
+        /// <summary>공방의 다 된 것을 꺼내고 재료를 넣기 (M11b).</summary>
+        Atelier = 3,
     }
 }

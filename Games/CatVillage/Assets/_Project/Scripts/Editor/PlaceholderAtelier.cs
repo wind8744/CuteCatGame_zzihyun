@@ -149,8 +149,8 @@ namespace CatGames.CatVillage.Editor
         }
 
         /// <summary>
-        /// 설비의 표: id, 넣는 재료, 나오는 가공품, 밤의 수, 공방의 단계마다의 칸의 수, 일꾼이 넣어 주는가. 줄의 순서가 설비의 번호다.
-        /// id 는 저장 파일에 들어가므로 바꾸지 않는다. 숙성 선반은 손으로만 넣는다 (치즈를 바로 팔지 묵힐지는 플레이어가 고른다).
+        /// 설비의 표: id, 넣는 재료, 나오는 가공품, 밤의 수, 공방의 단계마다의 칸의 수, 일꾼이 맡는가. 줄의 순서가 설비의 번호다.
+        /// id 는 저장 파일에 들어가므로 바꾸지 않는다. 숙성 선반은 손으로만 쓴다 (일꾼은 넣지도 꺼내지도 않는다. 치즈를 바로 팔지 묵힐지는 플레이어가 고른다).
         /// </summary>
         internal static StationSpec[] CreateStations()
         {
@@ -177,6 +177,12 @@ namespace CatGames.CatVillage.Editor
             }
 
             return max;
+        }
+
+        /// <summary>공방이 그 단계일 때 그 설비의 칸의 수. 0 단계와 아직 없는 단계는 0 이다.</summary>
+        internal static int CountSlotsAt(StationSpec station, int level)
+        {
+            return level < 1 || level > station.SlotCounts.Length ? 0 : station.SlotCounts[level - 1];
         }
 
         /// <summary>그 아이템이 공방의 가공품이면 true. id 가 없거나 모르는 id 면 false.</summary>
