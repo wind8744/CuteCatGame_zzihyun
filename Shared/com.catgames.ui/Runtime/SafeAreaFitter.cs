@@ -76,12 +76,36 @@ namespace CatGames.UI
 
         /// <summary>
         /// 따를 요소를 바꾼다 (코드로 만드는 UI). 지금 자리를 여백 0 의 자리로 삼고, 이미 맞춘 적이 있으면 마지막 Safe Area 로 곧바로 다시 맞춘다.
-        /// 앞 목록의 요소는 맞춘 자리에 그대로 남는다. targets 가 null 이면 ArgumentNullException.
+        /// 앞 목록에도 있던 요소는 앞서 기록한 여백 0 의 자리를 이어 쓴다 (겹치는 목록으로 다시 불러도 여백이 쌓이지 않는다. 자리를 고치려면 Rebase).
+        /// 새 목록에서 빠진 요소는 맞춘 자리에 그대로 남는다. 배열은 복사해 둔다. targets 가 null 이면 ArgumentNullException.
         /// </summary>
         public void SetTargets(RectTransform[] targets)
         {
-            _targets = targets ?? throw new ArgumentNullException(nameof(targets));
+            if (targets == null)
+            {
+                throw new ArgumentNullException(nameof(targets));
+            }
+
+            RectTransform[] previous = _targets;
+            Vector2[] previousMin = _baseOffsetMin;
+            Vector2[] previousMax = _baseOffsetMax;
+            _targets = (RectTransform[])targets.Clone();
             CaptureBaseOffsets();
+
+            // Awake 전이면 기록한 자리가 없다 (아직 맞춘 적이 없으니 지금 자리가 여백 0 의 자리다).
+            if (previousMin != null)
+            {
+                for (int i = 0; i < _targets.Length; i++)
+                {
+                    int known = Array.IndexOf(previous, _targets[i]);
+                    if (known >= 0)
+                    {
+                        _baseOffsetMin[i] = previousMin[known];
+                        _baseOffsetMax[i] = previousMax[known];
+                    }
+                }
+            }
+
             if (AppliedSafeArea.width > 0f && AppliedSafeArea.height > 0f)
             {
                 Apply(AppliedSafeArea);
