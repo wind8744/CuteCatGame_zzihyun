@@ -47,6 +47,7 @@ namespace CatGames.CatMakja.Editor
             SetLook(BalanceReport.Mochi, BalanceReport.Mochi);
             SetLook(BalanceReport.Nabi, BalanceReport.Nabi);
             SetLook(BalanceReport.Kkami, BalanceReport.Kkami);
+            BuildHeroFurs();
 
             MakjaDataBuilder.LoadOrCreate<CatMoveAsset>(MakjaPaths.CatMove);
             MakjaDataBuilder.LoadOrCreate<ImpactFxAsset>(MakjaPaths.ImpactFx);
@@ -61,6 +62,18 @@ namespace CatGames.CatMakja.Editor
             BuildCatPrefab();
             BuildStickerPrefab();
             AssetDatabase.SaveAssets();
+        }
+
+        // 주인공의 털. 첫째가 기본이고, 저장 파일에는 cats 패키지의 털 이름이 적힌다.
+        private static void BuildHeroFurs()
+        {
+            string[] ids = CatPoseSetBuilder.HeroFurIds();
+            var furs = new SerializedObject(MakjaDataBuilder.LoadOrCreate<HeroFursAsset>(MakjaPaths.HeroFurs));
+            SceneKit.SetStrings(furs, "_ids", ids);
+            SceneKit.SetObjects(
+                furs, "_looks",
+                Array.ConvertAll(ids, id => (Object)MakjaDataBuilder.LoadRequired<CatLookAsset>(MakjaPaths.CatLook(CatPoseSetBuilder.HeroName + id))));
+            furs.ApplyModifiedPropertiesWithoutUndo();
         }
 
         internal static string[] LookNames()

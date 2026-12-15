@@ -92,6 +92,89 @@ namespace CatGames.CatMakja.Editor
         public const string CardPickItem = "card.pickItem";
         public const string CardStart = "card.start";
 
+        // 타이틀
+        public const string TitleContinue = "title.continue";
+        public const string TitleMaps = "title.maps";
+        public const string SaveUsedBackup = "save.usedBackup";
+        public const string SaveDamaged = "save.damaged";
+        public const string SaveNewer = "save.newer";
+
+        // 털 고르기
+        public const string FurTitle = "fur.title";
+        public const string FurNote = "fur.note";
+        public const string FurPick = "fur.pick";
+
+        /// <summary>털의 이름. 뒤에 cats 패키지의 털 id 가 붙는다.</summary>
+        public const string FurPrefix = "fur.";
+
+        // 연습 (허브 §11.1: 낱말 넷 이하)
+        public const string PracticeMove = "practice.move";
+        public const string PracticeBreak = "practice.break";
+        public const string PracticePass = "practice.pass";
+        public const string PracticeCharge = "practice.charge";
+        public const string PracticeBlock = "practice.block";
+        public const string PracticeArmored = "practice.armored";
+        public const string PracticePraise = "practice.praise";
+        public const string PracticeSkip = "practice.skip";
+        public const string PracticeSkipKey = "practice.skipKey";
+        public const string KeysMove = "keys.move";
+        public const string KeysShove = "keys.shove";
+        public const string KeysCharge = "keys.charge";
+
+        // 대회. 판의 이름과 이야기 두 줄은 뒤에 판의 id 가 붙는다 (이야기는 그 뒤에 줄 번호).
+        public const string CupTitle = "cup.title";
+        public const string CupChampion = "cup.champion";
+        public const string CupStart = "cup.start";
+        public const string CupGentle = "cup.gentle";
+        public const string CupBack = "cup.back";
+        public const string RoundPrefix = "round.";
+        public const string StoryPrefix = "story.";
+        public const string CardSeries = "card.series";
+        public const string CardWeBlock = "card.weBlock";
+        public const string CardDeadline = "card.deadline";
+        public const string ItemLocked = "item.locked";
+        public const string ResultGentle = "result.gentle";
+        public const string ResultToBracket = "result.toBracket";
+        public const string ResultNextGame = "result.nextGame";
+        public const string ResultNext = "result.next";
+        public const string ResultEnding = "result.ending";
+        public const string RewardTitle = "reward.title";
+        public const string RewardTake = "reward.take";
+        public const string PauseLeave = "pause.leave";
+
+        // 설정
+        public const string SettingsTitle = "settings.title";
+        public const string SettingsMusic = "settings.music";
+        public const string SettingsSfx = "settings.sfx";
+        public const string SettingsLeftHanded = "settings.leftHanded";
+        public const string SettingsVibration = "settings.vibration";
+        public const string SettingsReduceShake = "settings.reduceShake";
+        public const string SettingsAimAssist = "settings.aimAssist";
+        public const string SettingsPractice = "settings.practice";
+        public const string SettingsFur = "settings.fur";
+        public const string SettingsCredits = "settings.credits";
+        public const string SettingsClose = "settings.close";
+
+        /// <summary>엔딩의 컷마다 두 줄. 뒤에 컷 번호와 줄 번호가 붙는다 (`ending.1.1`).</summary>
+        public const string EndingPrefix = "ending.";
+
+        // 크레딧 (허브 §16 의 표와 같은 항목)
+        public const string CreditsCast = "credits.cast";
+        public const string CreditsCatArt = "credits.catArt";
+        public const string CreditsCatArtModel = "credits.catArtModel";
+        public const string CreditsCatArtTools = "credits.catArtTools";
+        public const string CreditsCatArtLicense = "credits.catArtLicense";
+        public const string CreditsCatArtToolsLicense = "credits.catArtToolsLicense";
+        public const string CreditsDrawn = "credits.drawn";
+        public const string CreditsDrawnBy = "credits.drawnBy";
+        public const string CreditsSound = "credits.sound";
+        public const string CreditsSoundBy = "credits.soundBy";
+        public const string CreditsFonts = "credits.fonts";
+        public const string CreditsFontJua = "credits.fontJua";
+        public const string CreditsFontLiberation = "credits.fontLiberation";
+        public const string CreditsThanks = "credits.thanks";
+        public const string CreditsThanksNote = "credits.thanksNote";
+
         // 언어 단추의 글. 어느 언어에서나 그 언어 자신의 이름이고 글꼴도 그 언어의 것이다.
         public const string LanguagePrefix = "language.";
 
@@ -183,6 +266,94 @@ namespace CatGames.CatMakja.Editor
                 new MakjaLine(ItemNotePrefix + nameof(ItemKind.Spring), "밟으면 누구든 화살표 쪽으로 날아간다", "Launches anyone along the arrow"),
                 new MakjaLine(ItemNotePrefix + nameof(ItemKind.Cucumber), "가까이 가면 누구든 놀라 뛴다. 나도 그렇다", "Scares any cat nearby. You too"),
                 new MakjaLine(ItemNotePrefix + nameof(ItemKind.Vacuum), "턴마다 한 번. 타고 밀고, 단추로 내린다", "Once a turn. Ride, bump, tap to hop off"),
+                new MakjaLine(TitleContinue, "이어 하기", "Continue"),
+                new MakjaLine(TitleMaps, "맵 골라 보기", "Pick a Map"),
+                new MakjaLine(SaveUsedBackup, "저장이 깨져 바로 앞의 저장에서 이어집니다", "Save damaged. Restored the previous one"),
+                new MakjaLine(SaveDamaged, "저장을 읽지 못해 처음부터입니다. 원본은 남겨 두었습니다", "Save unreadable. Starting fresh, original kept"),
+                new MakjaLine(SaveNewer, "더 새 버전의 저장입니다. 게임을 업데이트해 주세요", "This save is from a newer version. Please update"),
+                new MakjaLine(FurTitle, "어떤 털로 나갈까요?", "Pick your coat"),
+                new MakjaLine(FurNote, "나중에 설정에서 바꿀 수 있어요", "You can change it later in Settings"),
+                new MakjaLine(FurPick, "이 고양이로!", "This one!"),
+                new MakjaLine(FurPrefix + "CheeseTabby", "치즈 태비", "Cheese Tabby"),
+                new MakjaLine(FurPrefix + "Tuxedo", "턱시도", "Tuxedo"),
+                new MakjaLine(FurPrefix + "GreyTabby", "회색 태비", "Grey Tabby"),
+                new MakjaLine(PracticeMove, "스틱을 밀어 걷기", "Push to walk"),
+                new MakjaLine(PracticeBreak, "모아 쳐서 상자 무너뜨리기", "Charge down the boxes"),
+                new MakjaLine(PracticePass, "모찌를 밀치고 지나가기", "Shove past Mochi"),
+                new MakjaLine(PracticeCharge, "꾹 눌렀다 떼기", "Hold, then let go"),
+                new MakjaLine(PracticeBlock, "나비를 밀쳐 막기", "Shove Nabi back"),
+                new MakjaLine(PracticeArmored, "세 번째는 못 막는다!", "Third one breaks through!"),
+                new MakjaLine(PracticePraise, "좋아요!", "Nice!"),
+                new MakjaLine(PracticeSkip, "건너뛰기", "Skip"),
+                new MakjaLine(PracticeSkipKey, "Enter", "Enter"),
+                new MakjaLine(KeysMove, "WASD 또는 방향키", "WASD or arrow keys"),
+                new MakjaLine(KeysShove, "J 또는 스페이스", "J or Space"),
+                new MakjaLine(KeysCharge, "J 를 누르고 있다가 떼기", "Hold J, then let go"),
+                new MakjaLine(CupTitle, "제1회 골목대장배", "The 1st Alley Cup"),
+                new MakjaLine(CupChampion, "우승!", "Champions!"),
+                new MakjaLine(CupStart, "출전!", "Enter!"),
+                new MakjaLine(CupGentle, "순한 맛으로", "Go Gentle"),
+                new MakjaLine(CupBack, "뒤로", "Back"),
+                new MakjaLine(RoundPrefix + "Qualifier", "예선", "Heats"),
+                new MakjaLine(RoundPrefix + "Main", "본선", "Main Round"),
+                new MakjaLine(RoundPrefix + "Semifinal", "준결승", "Semifinal"),
+                new MakjaLine(RoundPrefix + "Final", "결승", "Final"),
+                new MakjaLine(StoryPrefix + "Qualifier.1", "참가자는 넷, 넷 모두 예선에 올랐습니다.", "Four entrants. All four made the heats."),
+                new MakjaLine(StoryPrefix + "Qualifier.2", "모찌 선수는 벌써 졸고 있습니다.", "Mochi is already dozing off."),
+                new MakjaLine(StoryPrefix + "Main.1", "예선의 나비 선수가 또 나왔습니다.", "Nabi from the heats is back. Again."),
+                new MakjaLine(StoryPrefix + "Main.2", "바람 부는 옥상입니다. 발밑 조심하십시오.", "It is windy up here. Mind your paws."),
+                new MakjaLine(StoryPrefix + "Semifinal.1", "작년 우승자 모찌, 드디어 달립니다.", "Last year's champ Mochi finally runs."),
+                new MakjaLine(StoryPrefix + "Semifinal.2", "생선 좌판 앞에서도 느긋합니다.", "Still in no hurry, even past the fish."),
+                new MakjaLine(StoryPrefix + "Final.1", "예선의 그 팀이 패자부활전으로 왔습니다.", "The team from the heats fought back in."),
+                new MakjaLine(StoryPrefix + "Final.2", "모찌 선수, 이제 졸지 않습니다.", "This time Mochi is wide awake."),
+                new MakjaLine(CardSeries, "우리 {0} : {1} 상대 (먼저 2승)", "Us {0} : {1} Them, first to 2"),
+                new MakjaLine(CardWeBlock, "우리가 먼저 막아요", "We block first"),
+                new MakjaLine(CardDeadline, "{0}초 안에 뚫어라!", "Break through in {0} s!"),
+                new MakjaLine(ItemLocked, "대회에서 이기면 얻어요", "Win cup rounds to unlock"),
+                new MakjaLine(ResultGentle, "순한 맛으로", "Go Gentle"),
+                new MakjaLine(ResultToBracket, "대진표로", "Bracket"),
+                new MakjaLine(ResultNextGame, "다음 경기", "Next Game"),
+                new MakjaLine(ResultNext, "다음으로", "Continue"),
+                new MakjaLine(ResultEnding, "시상식으로", "To the Podium"),
+                new MakjaLine(RewardTitle, "새 소품!", "New item!"),
+                new MakjaLine(RewardTake, "챙기기", "Take it"),
+                new MakjaLine(PauseLeave, "나가기", "Leave"),
+                new MakjaLine(SettingsTitle, "설정", "Settings"),
+                new MakjaLine(SettingsMusic, "음악", "Music"),
+                new MakjaLine(SettingsSfx, "효과음", "Sounds"),
+                new MakjaLine(SettingsLeftHanded, "왼손 조작", "Left-handed"),
+                new MakjaLine(SettingsVibration, "진동", "Vibration"),
+                new MakjaLine(SettingsReduceShake, "흔들림 줄이기", "Reduce shake"),
+                new MakjaLine(SettingsAimAssist, "조준 보정", "Aim assist"),
+                new MakjaLine(SettingsPractice, "연습 다시", "Practice"),
+                new MakjaLine(SettingsFur, "털 바꾸기", "Coats"),
+                new MakjaLine(SettingsCredits, "크레딧", "Credits"),
+                new MakjaLine(SettingsClose, "닫기", "Done"),
+                new MakjaLine(EndingPrefix + "1.1", "제1회 골목대장배, 우승입니다!", "Champions of the 1st Alley Cup!"),
+                new MakjaLine(EndingPrefix + "1.2", "시상대는 상자 더미입니다.", "The podium is a pile of boxes."),
+                new MakjaLine(EndingPrefix + "2.1", "우승 상품은 로봇 청소기입니다.", "The grand prize: a robot vacuum."),
+                new MakjaLine(EndingPrefix + "2.2", "리본까지 맸습니다.", "It even has a ribbon."),
+                new MakjaLine(EndingPrefix + "3.1", "작년 우승자 모찌, 뒷걸음칩니다.", "Last year's champ Mochi backs away."),
+                new MakjaLine(EndingPrefix + "3.2", "내내 느긋했던 까닭이 밝혀졌습니다.", "So that is why there was no hurry."),
+                new MakjaLine(EndingPrefix + "4.1", "나비 선수는 상품 상자를 골랐습니다.", "Nabi went for the prize's box."),
+                new MakjaLine(EndingPrefix + "4.2", "상품은 그대로 두었습니다.", "The prize was left where it was."),
+                new MakjaLine(EndingPrefix + "5.1", "까미 선수가 한 번 울었습니다.", "Kkami meowed. Once."),
+                new MakjaLine(EndingPrefix + "5.2", "중계석이 잠시 말을 잃었습니다.", "The booth was lost for words."),
+                new MakjaLine(CreditsCast, "나온 고양이들", "The Cats"),
+                new MakjaLine(CreditsCatArt, "고양이 그림", "Cat art"),
+                new MakjaLine(CreditsCatArtModel, "Animagine XL 4.0", "Animagine XL 4.0"),
+                new MakjaLine(CreditsCatArtLicense, "CreativeML Open RAIL++-M", "CreativeML Open RAIL++-M"),
+                new MakjaLine(CreditsCatArtTools, "ControlNet, IP-Adapter", "ControlNet, IP-Adapter"),
+                new MakjaLine(CreditsCatArtToolsLicense, "Apache License 2.0", "Apache License 2.0"),
+                new MakjaLine(CreditsDrawn, "골목과 소품 그림", "Alley and item art"),
+                new MakjaLine(CreditsDrawnBy, "이 게임의 코드가 그렸습니다", "Drawn by this game's own code"),
+                new MakjaLine(CreditsSound, "소리와 음악", "Sound and music"),
+                new MakjaLine(CreditsSoundBy, "이 게임의 코드가 만들었습니다", "Synthesized by this game's own code"),
+                new MakjaLine(CreditsFonts, "글꼴", "Fonts"),
+                new MakjaLine(CreditsFontJua, "Jua (SIL OFL 1.1)", "Jua (SIL OFL 1.1)"),
+                new MakjaLine(CreditsFontLiberation, "Liberation Sans (SIL OFL 1.1)", "Liberation Sans (SIL OFL 1.1)"),
+                new MakjaLine(CreditsThanks, "끝까지 함께해 주어 고맙습니다", "Thank you for playing"),
+                new MakjaLine(CreditsThanksNote, "골목은 내일도 열려 있습니다", "The alley is open tomorrow, too"),
             };
         }
 

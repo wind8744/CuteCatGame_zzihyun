@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.6.0] - 2026-12-16
+- `SaveSystem.LoadProblem` (`SaveLoadProblem`): 세이브를 읽을 때 생긴 일(백업에서 이어짐, 깨짐, 더 새 버전)을 게임이 플레이어에게 알릴 수 있다. 파일을 다루는 방식은 그대로다
+
 ## [0.5.1] - 2026-12-15
 - `LocalizedFontAsset`: 언어가 고정된 라벨이 편집 중(씬 열기, 빌더)에 Locale 을 찾다가 `[Font] LocaleMissing` 오류를 내던 것을 고침. 플레이 중에만 나선다
 

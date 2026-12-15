@@ -24,6 +24,11 @@ namespace CatGames.CatMakja.View
         // 색종이가 내리기 시작하는 높이 (화면이 비추는 고양이에서, u)
         private const float CelebrateAbove = 5f;
 
+        // 연습에서 걸어갈 자리의 표식이 숨 쉬듯 커졌다 작아진다
+        private const float GoalScale = 1.6f;
+        private const float GoalPulse = 0.2f;
+        private const float GoalPulseSpeed = 5f;
+
         // 맵마다 하나씩. 코스의 맵과 같은 것으로 그린다.
         [SerializeField] private MapAsset[] _maps = Array.Empty<MapAsset>();
         [SerializeField] private Camera _camera;
@@ -36,7 +41,6 @@ namespace CatGames.CatMakja.View
         [SerializeField] private WordSticker _stickerPrefab;
 
         private readonly CatView[] _cats = new CatView[World.MaxCats];
-        private MatchCast _cast;
         private CourseView _course;
         private ImpactFx _fx;
         private ItemsView _items;
@@ -44,6 +48,7 @@ namespace CatGames.CatMakja.View
         private CatView _cheer;
         private SpriteRenderer _recordLine;
         private SpriteRenderer _partnerMark;
+        private SpriteRenderer _goalMark;
         private bool _wasOver;
 
         /// <summary>세계의 그 고양이를 그리는 것 (테스트가 본다).</summary>
@@ -82,7 +87,7 @@ namespace CatGames.CatMakja.View
         public override void Build(MatchDirector director, MatchCast cast)
         {
             Clear();
-            _cast = cast;
+            Cast = cast;
             World world = director.World;
             MapAsset map = Array.Find(_maps, m => m.Kind == world.Course.Map);
             _camera.backgroundColor = map.OutsideColor;
@@ -103,6 +108,8 @@ namespace CatGames.CatMakja.View
             var lineSize = new Vector2(width, SpriteKit.Height(_art.RecordLine));
             _recordLine = SpriteKit.PlaceTiled(marks, "RecordLine", _art.RecordLine, _art.SpriteMaterial, Vector2.zero, lineSize, DrawOrder.Line);
             _partnerMark = SpriteKit.Place(marks, "PartnerMark", _art.PartnerMark, _art.SpriteMaterial, Vector2.zero, DrawOrder.Badge);
+            _goalMark = SpriteKit.Place(marks, "GoalMark", _art.PartnerMark, _art.SpriteMaterial, Vector2.zero, DrawOrder.Line);
+            _goalMark.enabled = false;
             _fx = new ImpactFx(NewGroup("Fx"), _art, _impactFx, _move, _stickerPrefab);
         }
 
@@ -119,11 +126,17 @@ namespace CatGames.CatMakja.View
                 _cats[i].Show(LookOf(i, playerRuns), world.GetCat(i).Spec.Weight, ally, i == director.PlayerCat, world.GetCat(i).IsRunner);
             }
 
-            _cheer.Show(playerRuns ? _cast.Partner : _cast.EnemyMate, 1f, playerRuns, false, false);
+            _cheer.Show(playerRuns ? Cast.Partner : Cast.EnemyMate, 1f, playerRuns, false, false);
             _fx.BeginTurn(director);
             _items.BeginTurn();
             _hazards.BeginTurn();
             _wasOver = false;
+        }
+
+        public override void MarkGoal(bool isShown, Vector2 point)
+        {
+            _goalMark.enabled = isShown;
+            _goalMark.transform.localPosition = point;
         }
 
         public override void OnSimEvent(SimEvent e)
@@ -203,6 +216,7 @@ namespace CatGames.CatMakja.View
             if (recordLine) _recordLine.transform.localPosition = new Vector3(0f, director.FirstRecord.Progress * world.Course.Length, 0f);
 
             RenderPartnerMark(director, over);
+            if (_goalMark.enabled) _goalMark.transform.localScale = Vector3.one * (GoalScale + GoalPulse * Mathf.Sin(director.StageTime * GoalPulseSpeed));
             _items.Render(director, worldDelta);
             _hazards.Render(director, _cats, worldDelta);
             _fx.Render(deltaTime, worldDelta);
@@ -248,11 +262,11 @@ namespace CatGames.CatMakja.View
             switch (cat)
             {
                 case World.RunnerIndex:
-                    return playerRuns ? _cast.Player : _cast.EnemyRunner;
+                    return playerRuns ? Cast.Player : Cast.EnemyRunner;
                 case 1:
-                    return playerRuns ? _cast.EnemyRunner : _cast.Player;
+                    return playerRuns ? Cast.EnemyRunner : Cast.Player;
                 default:
-                    return playerRuns ? _cast.EnemyMate : _cast.Partner;
+                    return playerRuns ? Cast.EnemyMate : Cast.Partner;
             }
         }
 

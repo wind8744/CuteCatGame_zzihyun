@@ -326,6 +326,358 @@ MonoBehaviour:
     m_Localized: Living Room
     m_Metadata:
       m_Items: []
+  - m_Id: 123362008358912
+    m_Localized: Continue
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747520
+    m_Localized: Pick a Map
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747521
+    m_Localized: Save damaged. Restored the previous one
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747522
+    m_Localized: Save unreadable. Starting fresh, original kept
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747523
+    m_Localized: This save is from a newer version. Please update
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747524
+    m_Localized: Pick your coat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747525
+    m_Localized: You can change it later in Settings
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747526
+    m_Localized: This one!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747527
+    m_Localized: Cheese Tabby
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747528
+    m_Localized: Tuxedo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747529
+    m_Localized: Grey Tabby
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747530
+    m_Localized: Push to walk
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747531
+    m_Localized: Charge down the boxes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747532
+    m_Localized: Shove past Mochi
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747533
+    m_Localized: Hold, then let go
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747534
+    m_Localized: Shove Nabi back
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747535
+    m_Localized: Third one breaks through!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747536
+    m_Localized: Nice!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747537
+    m_Localized: Skip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747538
+    m_Localized: Enter
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747539
+    m_Localized: WASD or arrow keys
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747540
+    m_Localized: J or Space
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747541
+    m_Localized: Hold J, then let go
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747542
+    m_Localized: The 1st Alley Cup
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747543
+    m_Localized: Champions!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747544
+    m_Localized: Enter!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747545
+    m_Localized: Go Gentle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747546
+    m_Localized: Back
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747547
+    m_Localized: Heats
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747548
+    m_Localized: Main Round
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747549
+    m_Localized: Semifinal
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747550
+    m_Localized: Final
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747551
+    m_Localized: Four entrants. All four made the heats.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747552
+    m_Localized: Mochi is already dozing off.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747553
+    m_Localized: Nabi from the heats is back. Again.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941824
+    m_Localized: It is windy up here. Mind your paws.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941825
+    m_Localized: Last year's champ Mochi finally runs.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941826
+    m_Localized: Still in no hurry, even past the fish.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941827
+    m_Localized: The team from the heats fought back in.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941828
+    m_Localized: This time Mochi is wide awake.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941829
+    m_Localized: 'Us {0} : {1} Them, first to 2'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941830
+    m_Localized: We block first
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941831
+    m_Localized: Break through in {0} s!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941832
+    m_Localized: Win cup rounds to unlock
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941833
+    m_Localized: Go Gentle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941834
+    m_Localized: Bracket
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941835
+    m_Localized: Next Game
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941836
+    m_Localized: Continue
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941837
+    m_Localized: To the Podium
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941838
+    m_Localized: New item!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941839
+    m_Localized: Take it
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941840
+    m_Localized: Leave
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941841
+    m_Localized: Settings
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941842
+    m_Localized: Music
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941843
+    m_Localized: Sounds
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941844
+    m_Localized: Left-handed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941845
+    m_Localized: Vibration
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941846
+    m_Localized: Reduce shake
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941847
+    m_Localized: Aim assist
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941848
+    m_Localized: Practice
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941849
+    m_Localized: Coats
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941850
+    m_Localized: Credits
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941851
+    m_Localized: Done
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941852
+    m_Localized: Champions of the 1st Alley Cup!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941853
+    m_Localized: The podium is a pile of boxes.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941854
+    m_Localized: 'The grand prize: a robot vacuum.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941855
+    m_Localized: It even has a ribbon.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941856
+    m_Localized: Last year's champ Mochi backs away.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941857
+    m_Localized: So that is why there was no hurry.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941858
+    m_Localized: Nabi went for the prize's box.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941859
+    m_Localized: The prize was left where it was.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941860
+    m_Localized: Kkami meowed. Once.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941861
+    m_Localized: The booth was lost for words.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941862
+    m_Localized: The Cats
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941863
+    m_Localized: Cat art
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941864
+    m_Localized: Animagine XL 4.0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941865
+    m_Localized: CreativeML Open RAIL++-M
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941866
+    m_Localized: ControlNet, IP-Adapter
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941867
+    m_Localized: Apache License 2.0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941868
+    m_Localized: Alley and item art
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941869
+    m_Localized: Drawn by this game's own code
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941870
+    m_Localized: Sound and music
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941871
+    m_Localized: Synthesized by this game's own code
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941872
+    m_Localized: Fonts
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941873
+    m_Localized: Jua (SIL OFL 1.1)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941874
+    m_Localized: Liberation Sans (SIL OFL 1.1)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941875
+    m_Localized: Thank you for playing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941876
+    m_Localized: The alley is open tomorrow, too
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

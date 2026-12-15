@@ -15,6 +15,9 @@ namespace CatGames.CatMakja.UI
     {
         private const int Unset = -1;
 
+        // 연습에는 없는 것들: 시계, 기록, 전후반, 진행 막대
+        [SerializeField] private CanvasGroup[] _matchOnly;
+
         [Header("Top")]
         [SerializeField] private CanvasGroup _runBadge;
         [SerializeField] private CanvasGroup _blockBadge;
@@ -91,8 +94,9 @@ namespace CatGames.CatMakja.UI
 
         private void OnMatchFrame(MatchFrame frame)
         {
-            Show(_runBadge, frame.PlayerRuns);
-            Show(_blockBadge, !frame.PlayerRuns);
+            for (int i = 0; i < _matchOnly.Length; i++) Show(_matchOnly[i], !frame.IsPractice);
+            Show(_runBadge, frame.PlayerRuns && !frame.IsPractice);
+            Show(_blockBadge, !frame.PlayerRuns && !frame.IsPractice);
             Show(_firstHalf, frame.Half == 0);
             Show(_secondHalf, frame.Half == 1);
             bool isFinal = frame.Verdict != RecordVerdict.None;
@@ -153,7 +157,7 @@ namespace CatGames.CatMakja.UI
             bool isResuming = frame.ResumeSecondsLeft > 0f;
             bool isSweeping = frame.Stage == MatchStage.Sweep;
             bool isPrep = frame.Stage == MatchStage.Prep && !isResuming;
-            bool isGo = frame.Stage == MatchStage.Run && frame.StageTime < _goSeconds && !isResuming;
+            bool isGo = frame.Stage == MatchStage.Run && frame.StageTime < _goSeconds && !isResuming && !frame.IsPractice;
             Pop(_runBanner, isSweeping && frame.PlayerRuns, frame.StageTime);
             Pop(_blockBanner, isSweeping && !frame.PlayerRuns, frame.StageTime);
             Pop(_ready, isPrep, frame.StageTime);

@@ -7,11 +7,19 @@ namespace CatGames.CatMakja.View
     /// <summary>경기를 그리는 것. 세계를 읽기만 하고 고치지 않는다. 씬마다 하나를 꽂는다: 진짜 그림(PaintedMatchView)이나 도형(ProtoWorldView).</summary>
     public abstract class MatchView : MonoBehaviour
     {
-        /// <summary>코스와 고양이를 만든다. 씬에 한 번만 부른다.</summary>
+        /// <summary>경기에 나오는 넷의 그림. 연습은 장면마다 바꾸고, 다음 BeginTurn 부터 보인다.</summary>
+        public MatchCast Cast { get; set; }
+
+        /// <summary>코스와 고양이를 만든다. 코스가 바뀔 때마다 부른다.</summary>
         public abstract void Build(MatchDirector director, MatchCast cast);
 
         /// <summary>새 턴이 차려졌다: 누가 달리고 누가 막는지 다시 맞춘다.</summary>
         public abstract void BeginTurn(MatchDirector director);
+
+        /// <summary>걸어갈 자리를 바닥에 표시한다 (연습). isShown 이 거짓이면 지운다.</summary>
+        public virtual void MarkGoal(bool isShown, Vector2 point)
+        {
+        }
 
         /// <summary>그 틱의 사건 하나.</summary>
         public abstract void OnSimEvent(SimEvent e);

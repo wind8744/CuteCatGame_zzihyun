@@ -11,6 +11,7 @@ using UnityEngine.TestTools;
 using CatGames.CatMakja.Core;
 using CatGames.CatMakja.Match;
 using CatGames.CatMakja.Proto;
+using CatGames.CatMakja.UI;
 using CatGames.Core;
 using CatGames.Core.Audio;
 using CatGames.Core.Save;
@@ -31,8 +32,20 @@ namespace CatGames.CatMakja.Tests.PlayMode
         protected const string English = "en";
         protected const string TitleCanvas = "UI_Title";
         protected const string ResultCanvas = "UI_Result";
-        protected const string StartButton = TitleCanvas + "/StartButton";
-        protected const string LanguageButtonPrefix = TitleCanvas + "/LanguageButton_";
+        protected const string TitleMenu = TitleCanvas + "/Menu";
+        protected const string StartButton = TitleMenu + "/StartButton";
+        protected const string SettingsButton = TitleMenu + "/SettingsButton";
+        protected const string MapPickerButton = TitleMenu + "/MapPickerButton";
+        protected const string FurCanvas = "UI_Fur";
+        protected const string BracketCanvas = "UI_Bracket";
+        protected const string SettingsCanvas = "UI_Settings";
+        protected const string EndingCanvas = "UI_Ending";
+        protected const string CreditsCanvas = "UI_Credits";
+        protected const string PracticeCanvas = "UI_Practice";
+        protected const string RewardCanvas = "UI_Reward";
+        protected const string SettingsCard = SettingsCanvas + "/Content/Card";
+        protected const string SettingsCloseButton = SettingsCard + "/CloseButton";
+        protected const string LanguageButtonPrefix = SettingsCard + "/LanguageButton_";
         protected const string ResultButtons = ResultCanvas + "/Content/Card/Buttons";
         protected const string RematchButton = ResultButtons + "/RematchButton";
         protected const string ToTitleButton = ResultButtons + "/TitleButton";
@@ -117,6 +130,14 @@ namespace CatGames.CatMakja.Tests.PlayMode
             ColdStart(deviceLanguage);
         }
 
+        /// <summary>저장도 설정도 없는 새 기기로 만든다.</summary>
+        protected IEnumerator FreshInstall(SystemLanguage deviceLanguage)
+        {
+            yield return DestroySceneObjects();
+            if (Directory.Exists(_dataRoot)) Directory.Delete(_dataRoot, true);
+            ColdStart(deviceLanguage);
+        }
+
         /// <summary>Boot 를 열고 타이틀에 닿을 때까지 기다린다.</summary>
         protected static IEnumerator BootToTitle()
         {
@@ -134,10 +155,18 @@ namespace CatGames.CatMakja.Tests.PlayMode
             yield return null;
         }
 
-        /// <summary>타이틀의 시작을 손가락으로 눌러 경기가 차려질 때까지 기다린다.</summary>
+        /// <summary>타이틀에서 설정을 열어 언어를 바꾸고 닫는다.</summary>
+        protected IEnumerator ChangeLanguage(string locale)
+        {
+            yield return Tap(SettingsButton);
+            yield return Tap(LanguageButtonPrefix + locale);
+            yield return Tap(SettingsCloseButton);
+        }
+
+        /// <summary>타이틀의 맵 골라 보기를 손가락으로 눌러 대회 밖의 경기가 차려질 때까지 기다린다 (소품이 다 열려 있고 진행을 적지 않는다).</summary>
         protected IEnumerator TouchStart()
         {
-            yield return Tap(StartButton);
+            yield return Tap(MapPickerButton);
             yield return WaitForScene(SceneNames.Game);
             Assert.IsNotNull(Director, "경기가 차려지지 않았다");
         }
@@ -172,9 +201,11 @@ namespace CatGames.CatMakja.Tests.PlayMode
             }, stage + " 구간");
         }
 
-        /// <summary>그 UI 의 가운데를 손가락 하나로 짧게 누른다.</summary>
+        /// <summary>그 UI 의 가운데를 손가락 하나로 짧게 누른다. 카드가 튀어 오르는 중이면 제자리에 설 때까지 기다린다 (0.2초 남짓).</summary>
         protected IEnumerator Tap(string path)
         {
+            PopIn pop = Find(path).GetComponentInParent<PopIn>();
+            if (pop != null) yield return WaitUntil(() => pop == null || pop.transform.localScale == Vector3.one, path + " 이 제자리에 서기");
             Vector2 point = CenterOf(path);
             Touch(1, TouchPhase.Began, point);
             yield return null;
@@ -197,9 +228,15 @@ namespace CatGames.CatMakja.Tests.PlayMode
 
         protected static GameObject Find(string path)
         {
+            Assert.IsTrue(IsShown(path), "켜져 있는 오브젝트가 없다: " + path);
+            return GameObject.Find(path);
+        }
+
+        /// <summary>그 오브젝트가 켜져 있는가. GameObject.Find 는 길의 끝이 꺼져 있어도 찾아 준다 (실측 6000.6).</summary>
+        protected static bool IsShown(string path)
+        {
             GameObject found = GameObject.Find(path);
-            Assert.IsNotNull(found, "켜져 있는 오브젝트가 없다: " + path);
-            return found;
+            return found != null && found.activeInHierarchy;
         }
 
         /// <summary>조건이 될 때까지 기다린다 (실제 시간으로 잰다: 배치 모드의 프레임 수는 믿지 않는다).</summary>

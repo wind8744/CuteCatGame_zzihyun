@@ -323,6 +323,358 @@ MonoBehaviour:
     m_Key: map.Living
     m_Metadata:
       m_Items: []
+  - m_Id: 123362008358912
+    m_Key: title.continue
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747520
+    m_Key: title.maps
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747521
+    m_Key: save.usedBackup
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747522
+    m_Key: save.damaged
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747523
+    m_Key: save.newer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747524
+    m_Key: fur.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747525
+    m_Key: fur.note
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747526
+    m_Key: fur.pick
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747527
+    m_Key: fur.CheeseTabby
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747528
+    m_Key: fur.Tuxedo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747529
+    m_Key: fur.GreyTabby
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747530
+    m_Key: practice.move
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747531
+    m_Key: practice.break
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747532
+    m_Key: practice.pass
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747533
+    m_Key: practice.charge
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747534
+    m_Key: practice.block
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747535
+    m_Key: practice.armored
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747536
+    m_Key: practice.praise
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747537
+    m_Key: practice.skip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747538
+    m_Key: practice.skipKey
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747539
+    m_Key: keys.move
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747540
+    m_Key: keys.shove
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747541
+    m_Key: keys.charge
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747542
+    m_Key: cup.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747543
+    m_Key: cup.champion
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747544
+    m_Key: cup.start
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747545
+    m_Key: cup.gentle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747546
+    m_Key: cup.back
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747547
+    m_Key: round.Qualifier
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747548
+    m_Key: round.Main
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747549
+    m_Key: round.Semifinal
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747550
+    m_Key: round.Final
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747551
+    m_Key: story.Qualifier.1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747552
+    m_Key: story.Qualifier.2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747553
+    m_Key: story.Main.1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941824
+    m_Key: story.Main.2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941825
+    m_Key: story.Semifinal.1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941826
+    m_Key: story.Semifinal.2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941827
+    m_Key: story.Final.1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941828
+    m_Key: story.Final.2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941829
+    m_Key: card.series
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941830
+    m_Key: card.weBlock
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941831
+    m_Key: card.deadline
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941832
+    m_Key: item.locked
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941833
+    m_Key: result.gentle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941834
+    m_Key: result.toBracket
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941835
+    m_Key: result.nextGame
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941836
+    m_Key: result.next
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941837
+    m_Key: result.ending
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941838
+    m_Key: reward.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941839
+    m_Key: reward.take
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941840
+    m_Key: pause.leave
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941841
+    m_Key: settings.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941842
+    m_Key: settings.music
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941843
+    m_Key: settings.sfx
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941844
+    m_Key: settings.leftHanded
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941845
+    m_Key: settings.vibration
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941846
+    m_Key: settings.reduceShake
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941847
+    m_Key: settings.aimAssist
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941848
+    m_Key: settings.practice
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941849
+    m_Key: settings.fur
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941850
+    m_Key: settings.credits
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941851
+    m_Key: settings.close
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941852
+    m_Key: ending.1.1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941853
+    m_Key: ending.1.2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941854
+    m_Key: ending.2.1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941855
+    m_Key: ending.2.2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941856
+    m_Key: ending.3.1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941857
+    m_Key: ending.3.2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941858
+    m_Key: ending.4.1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941859
+    m_Key: ending.4.2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941860
+    m_Key: ending.5.1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941861
+    m_Key: ending.5.2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941862
+    m_Key: credits.cast
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941863
+    m_Key: credits.catArt
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941864
+    m_Key: credits.catArtModel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941865
+    m_Key: credits.catArtLicense
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941866
+    m_Key: credits.catArtTools
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941867
+    m_Key: credits.catArtToolsLicense
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941868
+    m_Key: credits.drawn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941869
+    m_Key: credits.drawnBy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941870
+    m_Key: credits.sound
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941871
+    m_Key: credits.soundBy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941872
+    m_Key: credits.fonts
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941873
+    m_Key: credits.fontJua
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941874
+    m_Key: credits.fontLiberation
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941875
+    m_Key: credits.thanks
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941876
+    m_Key: credits.thanksNote
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

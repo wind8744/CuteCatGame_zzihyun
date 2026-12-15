@@ -64,6 +64,9 @@ namespace CatGames.CatMakja.Editor
                 WriteCourse(course, LoadOrCreate<CourseAsset>(MakjaPaths.Course(course.Name)));
             }
 
+            BuildCup(config.Rounds);
+            PracticeDataBuilder.Build();
+
             AssetDatabase.SaveAssets();
         }
 
@@ -97,7 +100,8 @@ namespace CatGames.CatMakja.Editor
                 Array.ConvertAll(names.Courses, c => LoadRequired<CourseAsset>(MakjaPaths.Course(c.Name))),
                 Array.ConvertAll(names.Mutators, m => LoadRequired<MutatorAsset>(MakjaPaths.Mutator(m.Name))),
                 personas,
-                levels);
+                levels,
+                Array.ConvertAll(names.Rounds, r => LoadRequired<CupRoundAsset>(MakjaPaths.CupRound(r.Name))));
         }
 
         internal static T LoadRequired<T>(string path) where T : UnityEngine.Object
@@ -174,7 +178,37 @@ namespace CatGames.CatMakja.Editor
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        private static void WriteCourse(CourseData course, CourseAsset asset)
+        // 판은 고양이와 코스와 난이도를 이름이 아니라 에셋으로 가리킨다
+        private static void BuildCup(CupRoundData[] rounds)
+        {
+            var assets = new UnityEngine.Object[rounds.Length];
+            for (int i = 0; i < rounds.Length; i++)
+            {
+                CupRoundData round = rounds[i];
+                var asset = LoadOrCreate<CupRoundAsset>(MakjaPaths.CupRound(round.Name));
+                var serialized = new SerializedObject(asset);
+                Find(serialized, "_roundName").stringValue = round.Name;
+                SceneKit.SetObject(serialized, "_course", LoadRequired<CourseAsset>(MakjaPaths.Course(round.Course)));
+                SceneKit.SetObject(serialized, "_partner", LoadRequired<PersonaAsset>(MakjaPaths.Persona(round.Partner)));
+                SceneKit.SetObject(serialized, "_enemyRunner", LoadRequired<PersonaAsset>(MakjaPaths.Persona(round.EnemyRunner)));
+                SceneKit.SetObject(serialized, "_enemyMate", LoadRequired<PersonaAsset>(MakjaPaths.Persona(round.EnemyMate)));
+                SceneKit.SetObject(serialized, "_level", LoadRequired<AiLevelAsset>(MakjaPaths.AiLevel(round.Level)));
+                SceneKit.SetObject(serialized, "_gentleLevel", LoadRequired<AiLevelAsset>(MakjaPaths.AiLevel(round.GentleLevel)));
+                Find(serialized, "_playerRunsFirst").boolValue = round.PlayerRunsFirst;
+                Find(serialized, "_enemiesBringItems").boolValue = round.EnemiesBringItems;
+                Find(serialized, "_enemyItemUses").intValue = round.EnemyItemUses;
+                Find(serialized, "_games").intValue = round.Games;
+                Find(serialized, "_reward").intValue = (int)round.Reward;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+                assets[i] = asset;
+            }
+
+            var cup = new SerializedObject(LoadOrCreate<CupAsset>(MakjaPaths.Cup));
+            SceneKit.SetObjects(cup, "_rounds", assets);
+            cup.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        internal static void WriteCourse(CourseData course, CourseAsset asset)
         {
             var serialized = new SerializedObject(asset);
             Find(serialized, "_courseName").stringValue = course.Name;

@@ -53,6 +53,14 @@ namespace CatGames.CatMakja.Match
         private SimConfig _config;
         private MatchDirector[] _directors;
         private MatchDirector _director;
+
+        // 정해진 조건의 경기(대회, 연습)면 있다. 없으면 _courses 와 _rivals 에서 고른 것으로 한다.
+        private MatchPlan _plan;
+        private CourseAsset _playedCourse;
+        private PersonaAsset _partner;
+        private PersonaAsset _enemyRunner;
+        private PersonaAsset _enemyMate;
+        private bool _isPractice;
         private int _course;
         private int _rival;
         private bool _playerRunsFirst = true;
@@ -85,14 +93,37 @@ namespace CatGames.CatMakja.Match
         /// <summary>일시정지 키가 눌렸다.</summary>
         public event Action PausePressed;
 
+        /// <summary>다시 하기 키가 눌렸다 (카드가 있는 경기만. 대회에서 무엇을 다시 할지는 GameSession 이 정한다).</summary>
+        public event Action RestartPressed;
+
+        /// <summary>대진 카드에서 소품을 골랐다.</summary>
+        public event Action<ItemKind> ItemChosen;
+
         /// <summary>지금 도는 경기 (테스트와 캡처가 본다).</summary>
         public MatchDirector Director => _director;
 
         public FeelSettingsAsset Feel => _feel;
 
         /// <summary>이 경기의 코스와 고른 상대의 번호.</summary>
-        public CourseAsset Course => _courses[_course];
+        public CourseAsset Course => _playedCourse;
         public int Rivals => _rival;
+
+        /// <summary>이 경기의 짝꿍과 상대 둘.</summary>
+        public PersonaAsset Partner => _partner;
+        public PersonaAsset EnemyRunner => _enemyRunner;
+        public PersonaAsset EnemyMate => _enemyMate;
+
+        /// <summary>내 고양이의 그림. 정하지 않으면 주인공의 기본 털이다. 판을 차리기 전에 정한다.</summary>
+        public CatLookAsset PlayerLook { get; set; }
+
+        /// <summary>아직 못 얻은 소품들 (ItemKind 의 번호가 비트의 자리). 골라도 듣지 않는다.</summary>
+        public int LockedItems { get; set; }
+
+        /// <summary>경기에 가져가는 소품. 판을 차리기 전에 정하고, 카드에서 고르면 따라 바뀐다.</summary>
+        public ItemKind Item { get; set; } = ItemKind.Yarn;
+
+        /// <summary>연습인가.</summary>
+        public bool IsPractice => _isPractice;
 
         /// <summary>그 맵의 몇째 코스인가 (1 부터).</summary>
         public int CourseNumber
@@ -100,7 +131,8 @@ namespace CatGames.CatMakja.Match
             get
             {
                 int number = 1;
-                for (int i = 0; i < _course; i++)
+                int course = Array.IndexOf(_courses, Course);
+                for (int i = 0; i < course; i++)
                 {
                     if (_courses[i].Map == Course.Map) number++;
                 }
@@ -127,11 +159,10 @@ namespace CatGames.CatMakja.Match
 
         private void Start()
         {
-            _nextSeed = _seed;
-            Prepare();
-            if (_protoHud != null) _protoHud.Build(_director.World, _shapes);
-            _built = true;
-            Begin(true);
+            EnsureBuilt();
+
+            // 연습은 PracticeSession 이 첫 장면을 연다
+            if (!_isPractice) Begin(true);
         }
 
         private void OnEnable()
@@ -233,19 +264,55 @@ namespace CatGames.CatMakja.Match
         /// <summary>이 경기에 가져갈 소품을 고른다 (대진 카드에서만 듣는다).</summary>
         public void ChooseItem(ItemKind kind)
         {
-            if (!IsFrozen) _director.ChooseItem(kind);
+            if (IsFrozen || !_director.CanChooseItem || kind == ItemKind.None || IsLocked(kind)) return;
+            Item = kind;
+            _director.ChooseItem(kind);
+            ItemChosen?.Invoke(kind);
+        }
+
+        /// <summary>정해진 조건의 경기를 차린다. 씬이 열리는 동안(Start 전)에 부르면 그 경기로 시작하고, 그 뒤에 부르면 곧바로 대진 카드부터 새로 시작한다.</summary>
+        public void Play(MatchPlan plan, bool isPractice = false)
+        {
+            _plan = plan ?? throw new ArgumentNullException(nameof(plan));
+            _isPractice = isPractice;
+            if (!_built) return;
+            Prepare();
+            if (!isPractice) Begin(true);
+        }
+
+        /// <summary>연습 장면 하나를 차리고 시작한다 (PracticeSession).</summary>
+        public void PlayScene(in PracticeScene scene, uint seed)
+        {
+            // 씬이 열리며 켜진 오브젝트의 Start 는 이쪽보다 먼저 올 수 있다
+            EnsureBuilt();
+            PersonaAsset other = scene.Other != null ? scene.Other : _enemyRunner;
+            _isPaused = false;
+            _resumeLeft = 0f;
+            _enemyRunner = other;
+            _view.Cast = new MatchCast(Look, _partner.Look, other.Look, _enemyMate.Look);
+            _director.BeginPractice(new PracticeSetup
+            {
+                PlayerRuns = scene.PlayerRuns,
+                PlayerX = scene.Player.x,
+                PlayerY = scene.Player.y,
+                Other = scene.Other != null ? scene.Other.ToSim().Spec : null,
+                OtherX = scene.OtherAt.x,
+                OtherY = scene.OtherAt.y,
+                IsOtherAsleep = scene.IsOtherAsleep,
+                Seed = seed,
+            });
+            _view.MarkGoal(scene.Goal == PracticeGoal.Move, new Vector2(0f, scene.GoalY));
+            MatchBegan?.Invoke();
         }
 
         /// <summary>대진 카드에서 맵이나 상대를 다음 것으로 바꾼다. 고른 소품은 그대로 들고 간다. 판을 다시 차리므로 카드가 떠 있는 동안에만 듣는다.</summary>
         public void ChooseNext(MatchChoice choice)
         {
-            if (IsFrozen || _director.Stage != MatchStage.Lineup) return;
-            ItemKind item = _director.PlayerItem;
+            if (_plan != null || IsFrozen || _director.Stage != MatchStage.Lineup) return;
             if (choice == MatchChoice.Course) _course = (_course + 1) % _courses.Length;
             else _rival = (_rival + 1) % _rivals.Length;
             Prepare();
             Begin(true);
-            _director.ChooseItem(item);
         }
 
         /// <summary>카드나 카메라 훑기를 넘긴다.</summary>
@@ -288,35 +355,80 @@ namespace CatGames.CatMakja.Match
         public PersonaAsset GetPersona(int cat)
         {
             bool playerRuns = _director.PlayerRuns;
-            MatchRivals rivals = _rivals[_rival];
             switch (cat)
             {
                 case World.RunnerIndex:
-                    return playerRuns ? _player : rivals.EnemyRunner;
+                    return playerRuns ? _player : _enemyRunner;
                 case 1:
-                    return playerRuns ? rivals.EnemyRunner : _player;
+                    return playerRuns ? _enemyRunner : _player;
                 default:
-                    return playerRuns ? rivals.EnemyMate : rivals.Partner;
+                    return playerRuns ? _enemyMate : _partner;
             }
         }
 
-        // 고른 코스와 상대로 판을 차린다. 난이도마다 경기 하나를 미리 만들어 둔다: 다시 하기가 할당 없이 Begin 만 부른다.
+        private CatLookAsset Look => PlayerLook != null ? PlayerLook : _player.Look;
+
+        private bool IsLocked(ItemKind kind)
+        {
+            return (LockedItems & (1 << (int)kind)) != 0;
+        }
+
+        // 정해진 조건이나 고른 코스와 상대로 판을 차린다. 다시 하기는 할당 없이 Begin 만 부른다.
+        private void EnsureBuilt()
+        {
+            if (_built) return;
+            _nextSeed = _seed;
+            Prepare();
+            if (_protoHud != null) _protoHud.Build(_director.World, _shapes);
+            _built = true;
+        }
+
         private void Prepare()
         {
-            MatchRivals rivals = _rivals[_rival];
-            PersonaAsset[] personas = { _player, rivals.Partner, rivals.EnemyRunner, rivals.EnemyMate };
-            _config = SimConfigFactory.Build(_tuning, _items, _hazards, _ai, new[] { Course }, Array.Empty<MutatorAsset>(), personas, _levels);
-            _directors = new MatchDirector[_config.Levels.Length];
+            if (_plan == null) TakeChoice();
+            else TakePlan();
+            PersonaAsset[] personas = { _player, _partner, _enemyRunner, _enemyMate };
+
+            // 고르는 판은 난이도마다 경기 하나를 미리 만들어 두고 (임시 판의 1·2·3), 정해진 판은 하나뿐이다
+            AiLevelAsset[] levels = _plan == null ? _levels : new[] { _plan.EnemyLevel, _plan.PartnerLevel };
+            _config = SimConfigFactory.Build(_tuning, _items, _hazards, _ai, new[] { Course }, Array.Empty<MutatorAsset>(), personas, levels);
+            _directors = new MatchDirector[_plan == null ? levels.Length : 1];
             for (int i = 0; i < _directors.Length; i++)
             {
                 var lineup = new MatchLineup(
-                    _config.Personas[0], _config.Personas[1], _config.Personas[2], _config.Personas[3], _config.Levels[i], _isStaged);
+                    _config.Personas[0], _config.Personas[1], _config.Personas[2], _config.Personas[3], _config.Levels[i], _plan == null ? _isStaged : _plan.HasItems);
+                lineup.PlayerItem = Item;
+                if (_plan != null)
+                {
+                    lineup.PartnerLevel = _config.Levels[1];
+                    lineup.EnemiesBringItems = _plan.EnemiesBringItems;
+                    lineup.EnemyItemUses = _plan.EnemyItemUses;
+                }
+
                 _directors[i] = new MatchDirector(_config, lineup, _feel, _isStaged);
             }
 
-            Use(Mathf.Clamp(_startLevel, 0, _directors.Length - 1));
-            _view.Build(_director, new MatchCast(_player.Look, rivals.Partner.Look, rivals.EnemyRunner.Look, rivals.EnemyMate.Look));
+            Use(_plan == null ? Mathf.Clamp(_startLevel, 0, _directors.Length - 1) : 0);
+            _view.Build(_director, new MatchCast(Look, _partner.Look, _enemyRunner.Look, _enemyMate.Look));
             _camera.Init(_feel, _config.Course.Length);
+        }
+
+        private void TakeChoice()
+        {
+            MatchRivals rivals = _rivals[_rival];
+            _playedCourse = _courses[_course];
+            _partner = rivals.Partner;
+            _enemyRunner = rivals.EnemyRunner;
+            _enemyMate = rivals.EnemyMate;
+        }
+
+        private void TakePlan()
+        {
+            _playedCourse = _plan.Course;
+            _partner = _plan.Partner;
+            _enemyRunner = _plan.EnemyRunner;
+            _enemyMate = _plan.EnemyMate;
+            _playerRunsFirst = _plan.PlayerRunsFirst;
         }
 
         private bool ReadShove()
@@ -346,7 +458,8 @@ namespace CatGames.CatMakja.Match
             if (_controls.PausePressedThisFrame) PausePressed?.Invoke();
             if (_controls.RestartPressedThisFrame)
             {
-                Restart();
+                if (_isStaged) RestartPressed?.Invoke();
+                else Restart();
                 return;
             }
 

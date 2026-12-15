@@ -72,6 +72,9 @@ namespace CatGames.Core.Save
         /// <summary>마지막으로 읽었거나 쓴 저장의 UTC 유닉스 초. 없으면 0.</summary>
         public long SavedAtUnix => _savedAtUnix;
 
+        /// <summary>읽을 때 생긴 일 가운데 가장 무거운 것. 섹션의 문제는 그 주인을 Register 한 뒤에 드러난다.</summary>
+        public SaveLoadProblem LoadProblem { get; private set; }
+
         /// <summary>섹션의 주인을 등록하고, 저장된 섹션이 있으면 이 호출 안에서 바로 복원한다. 복원했으면 true.</summary>
         public bool Register(ISaveable saveable)
         {
@@ -121,6 +124,7 @@ namespace CatGames.Core.Save
             {
                 CatLog.Error(LogPrefix + "NewerSection: 더 새 버전이 쓴 섹션이라 복원하지 않는다: " + id);
                 MarkSourceForPreservation(NewerTag);
+                Note(SaveLoadProblem.NewerVersion);
                 return false;
             }
 
@@ -135,6 +139,7 @@ namespace CatGames.Core.Save
                 // 섹션 하나를 읽지 못해도 게임은 시작해야 한다. 그 주인은 기본 상태로 남고 원본 파일은 덮어쓰기 전에 보존한다.
                 CatLog.Exception(exception);
                 MarkSourceForPreservation(CorruptTag);
+                Note(SaveLoadProblem.Damaged);
                 return false;
             }
             finally
@@ -306,6 +311,17 @@ namespace CatGames.Core.Save
                 // 더 새 형식일 때만 물러나지 않는다 (사용자가 모르게 옛 진행으로 이어지고 다음 저장이 그것을 굳힌다).
                 source = backup;
                 _isSourceBackup = true;
+
+                // 주 파일이 없는 것은 이름을 바꾸다 꺼진 자국이다. 잃은 것이 마지막 저장 하나뿐이라 알리지 않는다.
+                if (mainState != FileState.Missing) Note(SaveLoadProblem.UsedBackup);
+            }
+            else if (mainState == FileState.Newer || backupState == FileState.Newer)
+            {
+                Note(SaveLoadProblem.NewerVersion);
+            }
+            else if (mainState != FileState.Missing || backupState != FileState.Missing)
+            {
+                Note(SaveLoadProblem.Damaged);
             }
 
             if (source == null)
@@ -315,6 +331,11 @@ namespace CatGames.Core.Save
 
             _sections.AddRange(source.Sections);
             _savedAtUnix = Math.Max(0L, source.SavedAtUnix);
+        }
+
+        private void Note(SaveLoadProblem problem)
+        {
+            if (problem > LoadProblem) LoadProblem = problem;
         }
 
         // 읽지 못한 파일을 어떻게 남길지 정한다. 돌려주는 값은 다음 쓰기 직전에 치워 둘 때의 태그이고, 할 일이 없으면 null 이다.

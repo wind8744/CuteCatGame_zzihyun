@@ -19,6 +19,7 @@ namespace CatGames.CatMakja.Editor
         public static readonly Color32 EnemyFill = new Color32(255, 219, 198, 255);
         public static readonly Color32 Rush = new Color32(214, 64, 58, 255);
         public static readonly Color32 Gold = new Color32(255, 210, 92, 255);
+        public static readonly Color32 DotOff = new Color32(120, 110, 118, 255);
         public static readonly Color32 Charging = new Color32(255, 246, 220, 255);
     }
 }

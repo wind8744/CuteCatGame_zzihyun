@@ -19,7 +19,7 @@ from PIL import Image
 
 from art_kit import ART, HERE, SPRITES, rgb
 
-MODULES = ("art_alley", "art_props", "art_ui", "art_rooftop", "art_market", "art_living", "art_title")
+MODULES = ("art_alley", "art_props", "art_ui", "art_rooftop", "art_market", "art_living", "art_title", "art_flow")
 BACK = {"Alley": "#aaa7b1", "Common": "#aaa7b1", "Rooftop": "#a3b8a8", "Market": "#a9b5ba", "Living": "#b7a798", "Props": "#aaa7b1", "Fx": "#8f95a3", "UI": "#8f95a3", "Logo": "#fff0da"}
 
 

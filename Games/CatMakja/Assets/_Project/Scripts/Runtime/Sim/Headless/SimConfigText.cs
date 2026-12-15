@@ -22,6 +22,8 @@ namespace CatGames.CatMakja.Sim.Headless
         private const string ClassPrefix = "Class.";
         private const string PersonaPrefix = "Persona.";
         private const string LevelPrefix = "Level.";
+        private const string RoundPrefix = "Round.";
+        private const string NameProperty = "Name";
         private const string ChokeKey = "Choke";
         private const string ClassKey = "Class";
         private const string EdgeKey = "Edge";
@@ -68,6 +70,11 @@ namespace CatGames.CatMakja.Sim.Headless
                 WriteSection(sb, LevelPrefix + l.Name, l);
             }
 
+            foreach (CupRoundData r in config.Rounds)
+            {
+                WriteSection(sb, RoundPrefix + r.Name, r);
+            }
+
             foreach (MutatorData m in config.Mutators)
             {
                 WriteSection(sb, MutatorPrefix + m.Name, m);
@@ -90,6 +97,7 @@ namespace CatGames.CatMakja.Sim.Headless
             var levels = new List<AiLevel>();
             var courses = new List<CourseData>();
             var mutators = new List<MutatorData>();
+            var rounds = new List<CupRoundData>();
             object target = null;
             string section = string.Empty;
             foreach (string raw in text.Split('\n'))
@@ -134,6 +142,12 @@ namespace CatGames.CatMakja.Sim.Headless
                         levels.Add(level);
                         target = level;
                     }
+                    else if (section.StartsWith(RoundPrefix, StringComparison.Ordinal))
+                    {
+                        var round = new CupRoundData { Name = section.Substring(RoundPrefix.Length) };
+                        rounds.Add(round);
+                        target = round;
+                    }
                     else throw new FormatException("unknown section: " + section);
                     continue;
                 }
@@ -166,6 +180,7 @@ namespace CatGames.CatMakja.Sim.Headless
             config.Levels = levels.ToArray();
             config.Courses = courses.ToArray();
             config.Mutators = mutators.ToArray();
+            config.Rounds = rounds.ToArray();
             config.Course = courses[0];
             return config;
         }
@@ -227,6 +242,7 @@ namespace CatGames.CatMakja.Sim.Headless
                 else if (t == typeof(int)) text = ((int)v).ToString(CultureInfo.InvariantCulture);
                 else if (t == typeof(bool)) text = (bool)v ? "true" : "false";
                 else if (t.IsEnum) text = v.ToString();
+                else if (t == typeof(string) && p.Name != NameProperty) text = (string)v;
                 else continue;
                 sb.Append(p.Name).Append(" = ").Append(text).Append('\n');
             }
@@ -241,6 +257,7 @@ namespace CatGames.CatMakja.Sim.Headless
             else if (t == typeof(int)) p.SetValue(target, int.Parse(value, CultureInfo.InvariantCulture));
             else if (t == typeof(bool)) p.SetValue(target, value == "true" || value == "1");
             else if (t.IsEnum) p.SetValue(target, Enum.Parse(t, value));
+            else if (t == typeof(string)) p.SetValue(target, value);
             else throw new FormatException("unsupported type: " + key);
         }
 

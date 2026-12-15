@@ -8,6 +8,7 @@ using UnityEngine.UI;
 using CatGames.CatMakja.Core;
 using CatGames.CatMakja.Match;
 using CatGames.CatMakja.Sim;
+using CatGames.CatMakja.UI;
 using CatGames.CatMakja.View;
 using CatGames.Core;
 using CatGames.Core.Events;
@@ -22,7 +23,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
     /// 타이틀, 카드, HUD(왼손도), 일시정지, 결과의 배치를 작은 폰, 긴 폰 둘, iPad 의 크기에서 두 언어로 본다: 세이프에어리어 안, 44 pt 이상의 누르는 자리, 넘치지 않는 글자.
     /// CATMAKJA_CAPTURE_DIR 을 주면 같은 화면을 그림으로 남긴다.
     /// </summary>
-    public sealed class LayoutTests : GameSceneTestBase
+    public sealed partial class LayoutTests : GameSceneTestBase
     {
         private const string DirVariable = "CATMAKJA_CAPTURE_DIR";
         private const float MinTouchPoints = 44f;
@@ -54,7 +55,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
             yield return BootToTitle();
             foreach (string locale in new[] { Korean, English })
             {
-                yield return Tap(LanguageButtonPrefix + locale);
+                yield return ChangeLanguage(locale);
                 Assert.AreEqual(locale, LocaleCode);
                 yield return CheckAll("title", TitleCanvas);
             }
@@ -170,6 +171,12 @@ namespace CatGames.CatMakja.Tests.PlayMode
 
         private static IEnumerator CheckAll(string screen, params string[] canvasNames)
         {
+            // 튀어 오르는 도중의 크기를 재지 않는다
+            foreach (PopIn pop in Find(canvasNames[0]).GetComponentsInChildren<PopIn>())
+            {
+                yield return WaitUntil(() => pop.transform.localScale == Vector3.one, pop.name + " 이 제자리에 서기");
+            }
+
             foreach (Device device in Devices)
             {
                 yield return Check(device, screen, LocaleCode, canvasNames);

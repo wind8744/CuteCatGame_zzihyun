@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.Localization.Components;
 using UnityEngine.UI;
@@ -8,8 +9,9 @@ using CatGames.Core.Events;
 namespace CatGames.CatMakja.UI
 {
     /// <summary>
-    /// 결과 카드 (허브 §4.2): 이겼는지, 두 팀의 기록과 그 차이, 중계 한 줄, 그리고 단추 둘(다시 하기, 타이틀로).
-    /// 단추는 조금 뒤에 살아난다: 막판에 밀치기를 두드리던 손이 결과를 넘겨 버리지 않게. Enter 는 다시 하기다.
+    /// 결과 카드 (허브 §4.2): 이겼는지, 두 팀의 기록과 그 차이, 중계 한 줄, 그리고 단추들. 큰 단추가 이어지는 길이다
+    /// (지면 다시 하기, 이기면 다음으로). 대회에서 같은 판을 두 번 지면 "순한 맛으로" 가 함께 선다.
+    /// 단추는 조금 뒤에 살아난다: 막판에 밀치기를 두드리던 손이 결과를 넘겨 버리지 않게. Enter 는 큰 단추다 (KeyMenu).
     /// </summary>
     public sealed class ResultPanel : MonoBehaviour
     {
@@ -26,6 +28,25 @@ namespace CatGames.CatMakja.UI
         [SerializeField] private CanvasGroup _buttons;
         [SerializeField] private Button _rematchButton;
         [SerializeField] private Button _titleButton;
+        [SerializeField] private Button _gentleButton;
+        [SerializeField] private LineupFace[] _faces = Array.Empty<LineupFace>();
+
+        // 3판 2선승이면 중계 한 줄의 자리에 승수가 선다
+        [SerializeField] private GameObject[] _notes = Array.Empty<GameObject>();
+        [SerializeField] private LocalizeStringEvent _series;
+
+        [Header("Button labels")]
+        [SerializeField] private LocalizeStringEvent _rematchLabel;
+
+        // ResultNext 의 번호 순서
+        [SerializeField] private string[] _nextKeys = Array.Empty<string>();
+        [SerializeField] private GameObject _toTitleLabel;
+        [SerializeField] private GameObject _toBracketLabel;
+
+        // 순한 맛 단추가 옆에 서면 나가는 단추가 비켜선다
+        [SerializeField] private float _asideX = 210f;
+
+        [Header("Timing")]
         [SerializeField] private float _buttonDelay = 1f;
 
         [Header("How close a loss is (seconds, or the share of the course)")]
@@ -42,7 +63,6 @@ namespace CatGames.CatMakja.UI
         [SerializeField] private string _tieKey;
 
         private EventBus _bus;
-        private ConfirmKey _confirm;
         private float _age;
 
         private bool IsReady => _content.activeSelf && _age >= _buttonDelay;
@@ -50,7 +70,6 @@ namespace CatGames.CatMakja.UI
         private void Awake()
         {
             _bus = Services.Get<EventBus>();
-            _confirm = new ConfirmKey();
         }
 
         private void OnEnable()
@@ -59,8 +78,10 @@ namespace CatGames.CatMakja.UI
             _bus.Subscribe<MatchEnded>(OnMatchEnded);
             _rematchButton.onClick.AddListener(OnRematchButtonClicked);
             _titleButton.onClick.AddListener(OnTitleButtonClicked);
-            _confirm.Pressed += OnConfirmPressed;
-            _confirm.Enable();
+            _gentleButton.onClick.AddListener(OnGentleButtonClicked);
+            _bus.Subscribe<LineupReady>(OnLineupReady);
+            _bus.Subscribe<ResultReady>(OnResultReady);
+            _bus.Subscribe<RewardShown>(OnRewardShown);
         }
 
         private void OnDisable()
@@ -69,13 +90,10 @@ namespace CatGames.CatMakja.UI
             _bus.Unsubscribe<MatchEnded>(OnMatchEnded);
             _rematchButton.onClick.RemoveListener(OnRematchButtonClicked);
             _titleButton.onClick.RemoveListener(OnTitleButtonClicked);
-            _confirm.Pressed -= OnConfirmPressed;
-            _confirm.Disable();
-        }
-
-        private void OnDestroy()
-        {
-            _confirm?.Dispose();
+            _gentleButton.onClick.RemoveListener(OnGentleButtonClicked);
+            _bus.Unsubscribe<LineupReady>(OnLineupReady);
+            _bus.Unsubscribe<ResultReady>(OnResultReady);
+            _bus.Unsubscribe<RewardShown>(OnRewardShown);
         }
 
         private void Update()
@@ -130,6 +148,37 @@ namespace CatGames.CatMakja.UI
             _content.SetActive(false);
         }
 
+        // 소품을 얻는 카드가 이 자리에 선다
+        private void OnRewardShown(RewardShown message)
+        {
+            _content.SetActive(false);
+        }
+
+        private void OnLineupReady(LineupReady lineup)
+        {
+            if (lineup.Mode == MatchMode.Practice) return;
+            foreach (LineupFace face in _faces) face.Show(lineup);
+        }
+
+        // 단추와 글을 먼저 차려 두고, 카드는 바로 뒤에 오는 MatchEnded 가 켠다
+        private void OnResultReady(ResultReady ready)
+        {
+            _rematchLabel.SetEntry(_nextKeys[(int)ready.Next]);
+            _gentleButton.gameObject.SetActive(ready.OffersGentle);
+
+            // 판을 이겼으면 길이 하나뿐이다 (큰 단추가 대진표로 간다)
+            bool isWon = ready.Next == ResultNext.Advance || ready.Next == ResultNext.Ending;
+            _titleButton.gameObject.SetActive(!isWon);
+            var leave = (RectTransform)_titleButton.transform;
+            leave.anchoredPosition = new Vector2(ready.OffersGentle ? _asideX : 0f, leave.anchoredPosition.y);
+            _toTitleLabel.SetActive(ready.Mode != MatchMode.Cup);
+            _toBracketLabel.SetActive(ready.Mode == MatchMode.Cup);
+
+            foreach (GameObject note in _notes) note.SetActive(!ready.IsSeries);
+            _series.gameObject.SetActive(ready.IsSeries);
+            if (ready.IsSeries) SeriesText.Write(_series, ready.OurWins, ready.TheirWins);
+        }
+
         private void OnMatchEnded(MatchEnded message)
         {
             _age = 0f;
@@ -145,14 +194,14 @@ namespace CatGames.CatMakja.UI
             ShowDifference(message);
         }
 
-        private void OnConfirmPressed()
-        {
-            if (IsReady) OnRematchButtonClicked();
-        }
-
         private void OnRematchButtonClicked()
         {
             _bus.Publish(new RematchRequested());
+        }
+
+        private void OnGentleButtonClicked()
+        {
+            _bus.Publish(new GentleRematchRequested());
         }
 
         private void OnTitleButtonClicked()

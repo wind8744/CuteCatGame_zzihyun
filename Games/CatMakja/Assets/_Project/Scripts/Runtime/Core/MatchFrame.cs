@@ -11,6 +11,9 @@ namespace CatGames.CatMakja.Core
     {
         public MatchStage Stage { get; set; }
 
+        /// <summary>연습인가. 시계와 기록과 진행 막대를 감춘다.</summary>
+        public bool IsPractice { get; set; }
+
         /// <summary>지금 구간에 들어선 뒤의 시간 (초).</summary>
         public float StageTime { get; set; }
 

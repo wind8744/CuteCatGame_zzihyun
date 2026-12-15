@@ -1,0 +1,52 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fbd0f4f13295048e984017dbd736744f, type: 3}
+  m_Name: SO_Practice_Main
+  m_EditorClassIdentifier: CatGames.CatMakja::CatGames.CatMakja.Data.PracticeAsset
+  _course: {fileID: 11400000, guid: 1abd1b1a6ba604f39b697d3351144ebf, type: 2}
+  _level: {fileID: 11400000, guid: e54c2414fb1cf404bac57cfa6fc0d5fb, type: 2}
+  _partner: {fileID: 11400000, guid: 1fdd452e7ed5443ed8eb10c57d9b5a09, type: 2}
+  _runner: {fileID: 11400000, guid: e203bad1457c44c70ad28741e870a1aa, type: 2}
+  _mate: {fileID: 11400000, guid: e1acbf67862b14efbb5712aa343af0ac, type: 2}
+  _scenes:
+  - _goal: 0
+    _player: {x: 0, y: 2}
+    _other: {fileID: 0}
+    _otherAt: {x: 0, y: 0}
+    _isOtherAsleep: 0
+    _goalY: 8
+  - _goal: 1
+    _player: {x: 0, y: 7.5}
+    _other: {fileID: 11400000, guid: e1acbf67862b14efbb5712aa343af0ac, type: 2}
+    _otherAt: {x: 0, y: 11.6}
+    _isOtherAsleep: 1
+    _goalY: 14.5
+  - _goal: 2
+    _player: {x: 0, y: 15}
+    _other: {fileID: 11400000, guid: 1fdd452e7ed5443ed8eb10c57d9b5a09, type: 2}
+    _otherAt: {x: 0, y: 19.5}
+    _isOtherAsleep: 0
+    _goalY: 22.3
+  - _goal: 3
+    _player: {x: 0, y: 20.5}
+    _other: {fileID: 0}
+    _otherAt: {x: 0, y: 0}
+    _isOtherAsleep: 0
+    _goalY: 26.5
+  - _goal: 4
+    _player: {x: 0, y: 35.6}
+    _other: {fileID: 11400000, guid: e203bad1457c44c70ad28741e870a1aa, type: 2}
+    _otherAt: {x: 0, y: 28.5}
+    _isOtherAsleep: 0
+    _goalY: 39
+  _praiseSeconds: 1
+  _triesBeforePass: 3

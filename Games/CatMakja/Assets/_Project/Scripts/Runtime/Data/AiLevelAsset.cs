@@ -18,6 +18,9 @@ namespace CatGames.CatMakja.Data
         [SerializeField] private float _habitScale;
         [SerializeField] private bool _dozes;
 
+        /// <summary>난이도의 코드 이름.</summary>
+        public string LevelName => _levelName;
+
         /// <summary>시뮬레이션에 넘길 복사본.</summary>
         public AiLevel ToSim()
         {

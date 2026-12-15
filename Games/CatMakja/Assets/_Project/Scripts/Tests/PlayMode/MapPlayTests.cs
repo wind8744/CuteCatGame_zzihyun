@@ -4,6 +4,8 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
 using UnityEngine.TestTools.Constraints;
+using UnityEngine.UI;
+using CatGames.Cats;
 using CatGames.CatMakja.Core;
 using CatGames.CatMakja.Match;
 using CatGames.CatMakja.Proto;
@@ -51,7 +53,8 @@ namespace CatGames.CatMakja.Tests.PlayMode
             for (int i = 0; i < 3; i++)
             {
                 pairs.Add(Match.GetPersona(1).name + "+" + Match.GetPersona(2).name);
-                Assert.IsTrue(Find(CardsCanvas + "/Lineup/Card/Teams" + i).activeInHierarchy, "카드의 그림도 바뀐다");
+                Assert.AreSame(
+                    Match.EnemyRunner.Look.Poses.GetSprite(CatPose.Stand), Find(CardsCanvas + "/Lineup/Card/Them/Cat_Nabi").GetComponent<Image>().sprite, "카드의 그림도 바뀐다");
                 yield return Tap(RivalsChip);
                 Assert.AreEqual(MatchStage.Lineup, Director.Stage);
             }

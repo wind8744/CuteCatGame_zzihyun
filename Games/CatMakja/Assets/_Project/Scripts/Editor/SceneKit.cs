@@ -13,6 +13,7 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using CatGames.CatMakja.Audio;
 using CatGames.CatMakja.Core;
+using CatGames.CatMakja.UI;
 using CatGames.Core.Localization;
 using CatGames.UI;
 using TMPro;
@@ -216,8 +217,20 @@ namespace CatGames.CatMakja.Editor
             button.transition = Selectable.Transition.SpriteSwap;
             button.spriteState = new SpriteState { pressedSprite = MakjaViewBuilder.LoadSprite(UiGroup, pressedSprite) };
 
-            // 키보드와 게임패드로 옮겨 다니지 않는다 (확인 키는 ConfirmKey 가 받는다)
+            // 키보드와 게임패드로 옮겨 다니지 않는다 (키보드는 KeyMenu 가 받는다)
             button.navigation = new Navigation { mode = Navigation.Mode.None };
+            return button;
+        }
+
+        /// <summary>그림 하나를 눌림 모습이 없는 단추로 만든다 (고르는 판, 줄, 작은 딱지).</summary>
+        public static Button AddPlainButton(Image plate, SoundId sound)
+        {
+            plate.raycastTarget = true;
+            var button = plate.gameObject.AddComponent<Button>();
+            button.targetGraphic = plate;
+            button.transition = Selectable.Transition.None;
+            button.navigation = new Navigation { mode = Navigation.Mode.None };
+            AddSound(button, sound);
             return button;
         }
 
@@ -234,6 +247,32 @@ namespace CatGames.CatMakja.Editor
             AddLabel(label, key, fontSize, fontSize * 0.5f, textColor, fixedLocale);
             AddSound(button, sound);
             return button;
+        }
+
+        /// <summary>같은 단추에 겹쳐 두고 하나만 켜는 둘째 글. 꺼진 채로 만든다.</summary>
+        public static GameObject CopyLabel(Button button, string name, string key, float fontSize)
+        {
+            var first = (RectTransform)button.transform.Find(LabelName);
+            RectTransform label = CreateRect(button.transform, name, first.anchorMin, Vector2.zero, Vector2.zero);
+            label.anchorMax = first.anchorMax;
+            label.offsetMin = first.offsetMin;
+            label.offsetMax = first.offsetMax;
+            AddLabel(label, key, fontSize, fontSize * 0.5f, button.GetComponentInChildren<TextMeshProUGUI>().color);
+            label.gameObject.SetActive(false);
+            return label.gameObject;
+        }
+
+        /// <summary>그 화면에 키보드를 붙인다: Enter 는 main, Esc 는 cancel (없으면 null), 방향키로 buttons 사이를 옮긴다.</summary>
+        public static void AddKeyMenu(Component screen, Button main, Button cancel, params Button[] buttons)
+        {
+            Image cursor = CreateImage(screen.transform, "Cursor", "SPR_Focus_Ring", Vector2.zero, Vector2.zero, Vector2.zero);
+            cursor.gameObject.SetActive(false);
+            var menu = new SerializedObject(screen.gameObject.AddComponent<KeyMenu>());
+            SetObjects(menu, "_buttons", buttons);
+            if (main != null) SetObject(menu, "_default", main);
+            if (cancel != null) SetObject(menu, "_cancel", cancel);
+            SetObject(menu, "_cursor", cursor.rectTransform);
+            menu.ApplyModifiedPropertiesWithoutUndo();
         }
 
         public static void AddSound(Button button, SoundId sound)
@@ -267,6 +306,18 @@ namespace CatGames.CatMakja.Editor
             for (int i = 0; i < values.Length; i++)
             {
                 array.GetArrayElementAtIndex(i).objectReferenceValue = values[i];
+            }
+        }
+
+        public static void SetStrings(SerializedObject serialized, string name, string[] values)
+        {
+            SerializedProperty array = Find(serialized, name);
+            array.ClearArray();
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            array.arraySize = values.Length;
+            for (int i = 0; i < values.Length; i++)
+            {
+                array.GetArrayElementAtIndex(i).stringValue = values[i];
             }
         }
 

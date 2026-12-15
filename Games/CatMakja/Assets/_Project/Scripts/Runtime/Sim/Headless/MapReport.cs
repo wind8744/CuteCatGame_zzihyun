@@ -22,8 +22,8 @@ namespace CatGames.CatMakja.Sim.Headless
         private const uint MapSeed = 7000001u;
         private const uint TournamentSeed = 9000001u;
 
-        // 결승의 상대는 버릇 실수가 절반이다 (허브 §11.1)
-        private const float FinalHabitScale = 0.5f;
+        // 판마다 사람 흉내 두뇌가 가장 나은 소품으로 이기는 비율의 목표 (%, 허브 §11.1 과 M1 S5)
+        private readonly float[,] _targets = { { 85f, 95f }, { 70f, 85f }, { 60f, 75f }, { 45f, 60f } };
 
         private readonly string[][] _ties =
         {
@@ -72,6 +72,18 @@ namespace CatGames.CatMakja.Sim.Headless
             report.Courses();
             report.Mutators();
             report.Lifts();
+            report.Tournament();
+            report.Finish();
+            return report;
+        }
+
+        /// <summary>대회의 승률만 잰다. 난이도를 맞출 때 쓴다.</summary>
+        public static MapReport RunTournament(SimConfig config, int matches, uint seed)
+        {
+            var report = new MapReport(config, matches, seed);
+            report.Line("# CatMakja tournament report");
+            report.Line("matches per row: " + matches.ToString(CultureInfo.InvariantCulture) + ", seed: " + seed.ToString(CultureInfo.InvariantCulture));
+            report.Line(string.Empty);
             report.Tournament();
             report.Finish();
             return report;
@@ -189,77 +201,59 @@ namespace CatGames.CatMakja.Sim.Headless
         }
 
         // 4. 대회의 실제 대진 (허브 §11.1). 플레이어 자리는 사람 흉내 두뇌이고, 그때까지 얻은 소품을 하나씩 들려 본다.
+        // 조건은 게임이 쓰는 것과 같은 데이터(config.Rounds)에서 온다. 목표 범위는 여기에만 있다.
         private void Tournament()
         {
-            AiLevel easy = _config.Level(BalanceReport.Easy);
-            AiLevel normal = _config.Level(BalanceReport.Normal);
-            AiLevel final = HalfHabits(normal);
             Line("## Tournament (human-like player, real rounds)");
             Line("| round | item | win % | player runs: finish % | median s | opponents run: finish % | median s |");
             Line("|---|---|---|---|---|---|---|");
-            Round("1 AlleyA easy", "AlleyA", easy, 0, _items.AsSpan(0, 1), false, 0, 85f, 95f, true);
-            Round("2 RooftopA normal", "RooftopA", normal, 1, _items.AsSpan(0, 2), true, 1, 70f, 85f, false);
-            Round("3 MarketA normal", "MarketA", normal, 2, _items.AsSpan(0, 3), true, 0, 60f, 75f, true);
-            Final("4 LivingA best of 3", "LivingA", final, _items.AsSpan(0, 4), 45f, 60f);
+            for (int i = 0; i < _config.Rounds.Length; i++)
+            {
+                CupRoundData round = _config.Rounds[i];
+                Round(i, round.Level, (i + 1) + " " + round.Name, _targets[i, 0], _targets[i, 1]);
 
-            // 본선의 다른 안: 상대의 달리는 쪽을 까미에서 나비로 바꾸면 (판정하지 않고 견주기만 한다)
-            Round("2b RooftopA normal, Nabi runs", "RooftopA", normal, 1, _items.AsSpan(0, 2), true, 1, 0f, 0f, false, true);
-            Round("2c RooftopA easy, Nabi runs", "RooftopA", easy, 1, _items.AsSpan(0, 2), true, 1, 0f, 0f, false, true);
+                // "순한 맛으로 다시" 는 정규보다 쉬워야 뜻이 있다
+                Round(i, round.GentleLevel, (i + 1) + " " + round.Name + " gentle", _targets[i, 0], Percent);
+            }
+
             Line(string.Empty);
         }
 
-        private void Round(string id, string course, AiLevel level, int tie, ReadOnlySpan<ItemKind> items, bool foesBring, int foeUses, float min, float max, bool humanFirst, bool swapFoes = false)
+        private void Round(int index, string enemyLevel, string id, float min, float max)
         {
-            ItemKind[] kinds = items.ToArray();
-            var wins = new float[kinds.Length];
-            var runs = new BatchResult[kinds.Length];
-            var blocks = new BatchResult[kinds.Length];
-            string[] names = _ties[tie];
-            Parallel.For(0, kinds.Length, i =>
-            {
-                wins[i] = PlayerWins(_config.With(course), level, names[0], names[swapFoes ? 2 : 1], names[swapFoes ? 1 : 2], kinds[i], foesBring, foeUses, humanFirst, TournamentSeed + SeedStride * (uint)tie, out runs[i], out blocks[i]);
-            });
-
-            float best = 0f;
-            for (int i = 0; i < kinds.Length; i++)
-            {
-                if (wins[i] > best) best = wins[i];
-                RoundRow(id, kinds[i], wins[i], runs[i], blocks[i]);
-            }
-
-            if (max > 0f) Check("tournament " + id + ": best item win %", best * Percent, min, max);
-        }
-
-        // 3판 2선승: 판마다 상대의 달리는 쪽이 바뀌고, 첫 판은 달리고 둘째·셋째 판은 막는다
-        private void Final(string id, string course, AiLevel level, ReadOnlySpan<ItemKind> items, float min, float max)
-        {
-            ItemKind[] kinds = items.ToArray();
-            var games = new float[kinds.Length * 3];
+            CupRoundData round = _config.Rounds[index];
+            ItemKind[] kinds = _items.AsSpan(0, index + 1).ToArray();
+            int count = round.Games;
+            var games = new float[kinds.Length * count];
             var runs = new BatchResult[games.Length];
             var blocks = new BatchResult[games.Length];
             Parallel.For(0, games.Length, j =>
             {
-                int game = j % 3;
-                string runner = game == 1 ? BalanceReport.Mochi : BalanceReport.Nabi;
-                string mate = game == 1 ? BalanceReport.Nabi : BalanceReport.Mochi;
-                games[j] = PlayerWins(_config.With(course), level, BalanceReport.Kkami, runner, mate, kinds[j / 3], true, 0, game == 0, TournamentSeed + SeedStride * (uint)(10 + game), out runs[j], out blocks[j]);
+                games[j] = PlayerWins(round, j % count, enemyLevel, kinds[j / count], TournamentSeed + SeedStride * (uint)(index * 10 + j % count), out runs[j], out blocks[j]);
             });
 
             float best = 0f;
             for (int i = 0; i < kinds.Length; i++)
             {
-                float a = games[i * 3];
-                float b = games[i * 3 + 1];
-                float c = games[i * 3 + 2];
-                float win = a * b + a * (1f - b) * c + (1f - a) * b * c;
+                int first = i * count;
+                float win = games[first];
+                string each = string.Empty;
+                if (count > 1)
+                {
+                    float a = games[first];
+                    float b = games[first + 1];
+                    float c = games[first + 2];
+                    win = a * b + a * (1f - b) * c + (1f - a) * b * c;
+                    each = " (" + F1(a * Percent) + " / " + F1(b * Percent) + " / " + F1(c * Percent) + ")";
+                    for (int k = 1; k < count; k++)
+                    {
+                        runs[first].Merge(runs[first + k]);
+                        blocks[first].Merge(blocks[first + k]);
+                    }
+                }
+
                 if (win > best) best = win;
-                BatchResult run = runs[i * 3];
-                run.Merge(runs[i * 3 + 1]);
-                run.Merge(runs[i * 3 + 2]);
-                BatchResult block = blocks[i * 3];
-                block.Merge(blocks[i * 3 + 1]);
-                block.Merge(blocks[i * 3 + 2]);
-                RoundRow(id + " (" + F1(a * Percent) + " / " + F1(b * Percent) + " / " + F1(c * Percent) + ")", kinds[i], win, run, block);
+                RoundRow(id + each, kinds[i], win, runs[first], blocks[first]);
             }
 
             Check("tournament " + id + ": best item win %", best * Percent, min, max);
@@ -271,41 +265,28 @@ namespace CatGames.CatMakja.Sim.Headless
                 + " | " + F1(block.FinishRate * Percent) + " | " + F1(block.MedianFinish) + " |");
         }
 
-        private float PlayerWins(SimConfig config, AiLevel level, string mate, string foeRunner, string foeMate, ItemKind item, bool foesBring, int foeUses, bool humanFirst, uint seed, out BatchResult runs, out BatchResult blocks)
+        // 그 판의 승률. 상대의 달리는 쪽과 순서는 게임(MatchRunner)과 같은 규칙으로 정한다.
+        private float PlayerWins(CupRoundData round, int game, string enemyLevel, ItemKind item, uint seed, out BatchResult runs, out BatchResult blocks)
         {
+            SimConfig config = _config.With(round.Course);
             var batch = new BatchRunner(config);
             var human = new Seat(config.Persona(BalanceReport.Human), null, false, item);
-            AiPersona partner = config.Persona(mate);
-            var friend = new Seat(partner, level, false, partner.Item);
-            Seat a = Foe(config, level, foeRunner, foesBring, foeUses);
-            Seat b = Foe(config, level, foeMate, foesBring, foeUses);
+            AiPersona partner = config.Persona(round.Partner);
+            var friend = new Seat(partner, config.Level(round.Level), false, partner.Item);
+            bool swaps = CupRoundData.SwapsEnemiesIn(game);
+            Seat a = Foe(config, round, enemyLevel, swaps ? round.EnemyMate : round.EnemyRunner);
+            Seat b = Foe(config, round, enemyLevel, swaps ? round.EnemyRunner : round.EnemyMate);
             runs = batch.Turns(human, a, b, _turns, _seed + seed);
             blocks = batch.Turns(a, human, friend, _turns, _seed + seed + SeedStride / 2u);
-            float win = humanFirst
+            return round.RunsFirstIn(game)
                 ? batch.Matches(human, friend, a, b, true, _turns, _seed + seed)
                 : 1f - batch.Matches(a, b, human, friend, false, _turns, _seed + seed);
-            return win;
         }
 
-        private static Seat Foe(SimConfig config, AiLevel level, string name, bool bring, int uses)
+        private static Seat Foe(SimConfig config, CupRoundData round, string level, string name)
         {
             AiPersona persona = config.Persona(name);
-            return new Seat(persona, level, false, bring ? persona.Item : ItemKind.None, uses);
-        }
-
-        private static AiLevel HalfHabits(AiLevel level)
-        {
-            return new AiLevel
-            {
-                Name = level.Name,
-                ReactAdd = level.ReactAdd,
-                AimScale = level.AimScale,
-                MistakeScale = level.MistakeScale,
-                EagerScale = level.EagerScale,
-                ItemScale = level.ItemScale,
-                HabitScale = level.HabitScale * FinalHabitScale,
-                Dozes = false,
-            };
+            return new Seat(persona, config.Level(level), false, round.EnemiesBringItems ? persona.Item : ItemKind.None, round.EnemyItemUses);
         }
 
         private BatchResult Pairings(SimConfig config, bool items)

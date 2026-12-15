@@ -1,0 +1,79 @@
+using System;
+using CatGames.CatMakja.Core;
+using CatGames.CatMakja.Sim;
+
+namespace CatGames.CatMakja.Match
+{
+    /// <summary>
+    /// 연습 장면 하나를 지켜보고 해냈는지 정한다. 세계를 읽기만 한다.
+    /// 장면마다 맞는 일을 했을 때만 해낸 것이고, 안 하고 지나가 버리면 처음부터 다시 한다.
+    /// </summary>
+    public sealed class PracticeCoach
+    {
+        private PracticeGoal _goal;
+        private float _goalY;
+        private bool _hasDeed;
+
+        /// <summary>해냈는가.</summary>
+        public bool IsDone { get; private set; }
+
+        /// <summary>안 하고 지나갔는가. 장면을 다시 차려야 한다.</summary>
+        public bool IsMissed { get; private set; }
+
+        /// <summary>막는 장면에서 깃발 고양이의 털이 선 적이 있는가.</summary>
+        public bool IsArmored { get; private set; }
+
+        public void Begin(PracticeGoal goal, float goalY)
+        {
+            _goal = goal;
+            _goalY = goalY;
+            _hasDeed = false;
+            IsDone = false;
+            IsMissed = false;
+            IsArmored = false;
+        }
+
+        public void OnSimEvent(SimEvent e)
+        {
+            switch (e.Type)
+            {
+                case SimEventType.BoxCollapse:
+                    _hasDeed |= _goal == PracticeGoal.Break;
+                    break;
+                case SimEventType.Hit:
+                    bool isMine = e.Actor == World.RunnerIndex;
+                    _hasDeed |= isMine && _goal == PracticeGoal.Pass;
+                    _hasDeed |= isMine && _goal == PracticeGoal.Charge && (e.Flags & SimEvent.FlagCharged) != 0;
+                    break;
+                case SimEventType.ArmorOn:
+                    _hasDeed |= _goal == PracticeGoal.Block;
+                    IsArmored |= _goal == PracticeGoal.Block;
+                    break;
+            }
+        }
+
+        /// <summary>한 프레임. 할당이 없다.</summary>
+        public void Observe(World world)
+        {
+            if (world == null) throw new ArgumentNullException(nameof(world));
+            if (IsDone || IsMissed) return;
+            bool isThere = world.Runner.Y >= _goalY;
+            switch (_goal)
+            {
+                case PracticeGoal.Move:
+                    IsDone = isThere;
+                    break;
+                case PracticeGoal.Break:
+                case PracticeGoal.Charge:
+                    IsDone = _hasDeed;
+                    IsMissed = !_hasDeed && isThere;
+                    break;
+                default:
+                    // 밀친 뒤에 지나가야(막은 뒤에 뚫려야) 끝난다
+                    IsDone = _hasDeed && isThere;
+                    IsMissed = !_hasDeed && isThere;
+                    break;
+            }
+        }
+    }
+}

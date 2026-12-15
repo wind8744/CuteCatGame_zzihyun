@@ -1,9 +1,12 @@
 using System;
 using UnityEngine;
 using CatGames.CatMakja.Core;
+using CatGames.CatMakja.Data;
+using CatGames.CatMakja.Progress;
 using CatGames.CatMakja.Sim;
 using CatGames.Core;
 using CatGames.Core.Events;
+using CatGames.Core.Save;
 using CatGames.Core.Scenes;
 using CatGames.Core.Settings;
 
@@ -12,6 +15,7 @@ namespace CatGames.CatMakja.Match
     /// <summary>
     /// Game 씬의 진입점. 서비스를 준비하고, 경기의 모습과 시작·끝을 EventBus 로 옮기고, 화면의 청(멈춤, 다시 하기, 타이틀로)을 받는다.
     /// 화면은 경기를 직접 참조하지 않는다. 기기 설정(조준 보정, 흔들림 줄이기)도 여기서 경기에 건넨다.
+    /// 대회의 판과 연습이면 그 조건으로 경기를 차리고, 승패가 정해진 순간 진행을 적는다 (CupRun).
     /// </summary>
     [DefaultExecutionOrder(ExecutionOrder)]
     public sealed class GameSession : MonoBehaviour
@@ -23,11 +27,25 @@ namespace CatGames.CatMakja.Match
         private const float HazardSeenMargin = 0.05f;
 
         [SerializeField] private MatchRunner _match;
+        [SerializeField] private CupAsset _cup;
+        [SerializeField] private HeroFursAsset _furs;
+        [SerializeField] private PracticeAsset _practiceData;
+
+        // 연습일 때만 켠다
+        [SerializeField] private PracticeSession _practice;
 
         private EventBus _bus;
         private ISceneFlow _sceneFlow;
         private DeviceSettings _settings;
+        private GameFlow _flow;
+        private PlayerProfile _profile;
+        private ItemLoadout _loadout;
+
+        // 대회의 판일 때만 있다
+        private CupRun _run;
         private bool _isLeaving;
+
+        private bool IsPractice => _flow.Mode == MatchMode.Practice;
 
         private void Awake()
         {
@@ -36,6 +54,10 @@ namespace CatGames.CatMakja.Match
             _bus = Services.Get<EventBus>();
             _sceneFlow = Services.Get<ISceneFlow>();
             _settings = Services.Get<DeviceSettings>();
+            _flow = Services.Get<GameFlow>();
+            _profile = Services.Get<PlayerProfile>();
+            _loadout = Services.Get<ItemLoadout>();
+            SetUpMatch();
         }
 
         private void OnEnable()
@@ -44,6 +66,13 @@ namespace CatGames.CatMakja.Match
             _match.MatchEnded += OnMatchEnded;
             _match.Advanced += OnAdvanced;
             _match.PausePressed += OnPausePressed;
+            _match.RestartPressed += OnRestartPressed;
+            _match.StageChanged += OnStageChanged;
+            _match.ItemChosen += OnItemChosen;
+            _practice.Finished += OnPracticeFinished;
+            _bus.Subscribe<GentleRematchRequested>(OnGentleRematchRequested);
+            _bus.Subscribe<RewardTaken>(OnRewardTaken);
+            _bus.Subscribe<PracticeSkipRequested>(OnPracticeSkipRequested);
             _bus.Subscribe<RematchRequested>(OnRematchRequested);
             _bus.Subscribe<LeaveMatchRequested>(OnLeaveMatchRequested);
             _bus.Subscribe<PauseRequested>(OnPauseRequested);
@@ -61,6 +90,13 @@ namespace CatGames.CatMakja.Match
             _match.MatchEnded -= OnMatchEnded;
             _match.Advanced -= OnAdvanced;
             _match.PausePressed -= OnPausePressed;
+            _match.RestartPressed -= OnRestartPressed;
+            _match.StageChanged -= OnStageChanged;
+            _match.ItemChosen -= OnItemChosen;
+            _practice.Finished -= OnPracticeFinished;
+            _bus.Unsubscribe<GentleRematchRequested>(OnGentleRematchRequested);
+            _bus.Unsubscribe<RewardTaken>(OnRewardTaken);
+            _bus.Unsubscribe<PracticeSkipRequested>(OnPracticeSkipRequested);
             _bus.Unsubscribe<RematchRequested>(OnRematchRequested);
             _bus.Unsubscribe<LeaveMatchRequested>(OnLeaveMatchRequested);
             _bus.Unsubscribe<PauseRequested>(OnPauseRequested);
@@ -82,10 +118,32 @@ namespace CatGames.CatMakja.Match
             if (isPaused) PauseForLeaving();
         }
 
-        /// <summary>앱을 떠났다: 경기를 멈춘다. 돌아와도 계속을 누를 때까지 멈춰 있다. 시험도 이것을 부른다 (배치 모드에는 포커스의 콜백이 없다).</summary>
+        /// <summary>앱을 떠났다: 경기를 멈추고 진행을 저장한다. 돌아와도 계속을 누를 때까지 멈춰 있다. 시험도 이것을 부른다 (배치 모드에는 포커스의 콜백이 없다).</summary>
         public void PauseForLeaving()
         {
             Pause();
+
+            // 하던 경기는 적지 않는다: 이대로 꺼지면 없던 일이 된다 (허브 §14.2)
+            Services.Get<SaveSystem>().Save();
+        }
+
+        // 경기(순서 0)가 깨어나기 전에 무엇을 할지 건넨다
+        private void SetUpMatch()
+        {
+            _match.PlayerLook = _furs.GetLook(_profile.Fur);
+            switch (_flow.Mode)
+            {
+                case MatchMode.Cup:
+                    _run = new CupRun(new CupBoard(_cup, Services.Get<CampaignProgress>()), Services.Get<CampaignProgress>(), _flow.Round, _flow.IsGentle);
+                    _match.LockedItems = _run.LockedItems;
+                    _match.Item = _run.Allowed(_loadout.Item);
+                    _match.Play(_run.Plan());
+                    break;
+                case MatchMode.Practice:
+                    _match.Play(MatchPlan.ForPractice(_practiceData), true);
+                    _practice.gameObject.SetActive(true);
+                    break;
+            }
         }
 
         private void Pause()
@@ -119,6 +177,7 @@ namespace CatGames.CatMakja.Match
             return new MatchFrame
             {
                 Stage = director.Stage,
+                IsPractice = IsPractice,
                 StageTime = director.StageTime,
                 CanSkip = director.CanSkip,
                 Half = director.Half,
@@ -207,11 +266,33 @@ namespace CatGames.CatMakja.Match
         private void OnMatchBegan()
         {
             ApplySettings();
+            var lineup = new LineupReady
+            {
+                Mode = _flow.Mode,
+                HeroLook = _match.PlayerLook,
+                Partner = _match.Partner,
+                EnemyRunner = _match.EnemyRunner,
+                EnemyMate = _match.EnemyMate,
+                PlayerRunsFirst = _match.Director.PlayerRunsFirst,
+                EnemiesHaveItems = _run == null || _run.Round.EnemiesBringItems,
+                LockedItems = _match.LockedItems,
+            };
+            _run?.Describe(ref lineup);
+            _bus.Publish(lineup);
             _bus.Publish(new MatchBegan());
+        }
+
+        // 승패가 정해진 순간에 적는다: 결과 카드를 기다리지 않으므로 그 사이에 꺼져도 이긴 것은 이긴 것이다
+        private void OnStageChanged()
+        {
+            if (_run != null && _match.Director.Stage == MatchStage.MatchEnd) _run.Record(_match.Director.PlayerWon);
         }
 
         private void OnMatchEnded()
         {
+            var ready = new ResultReady { Mode = _flow.Mode, Next = ResultNext.Again };
+            _run?.Describe(ref ready);
+            _bus.Publish(ready);
             MatchDirector director = _match.Director;
             _bus.Publish(new MatchEnded(
                 director.PlayerWon, MatchRules.IsTie(director.FirstRecord, director.SecondRecord),
@@ -265,13 +346,96 @@ namespace CatGames.CatMakja.Match
             if (!_isLeaving) _match.ChooseNext(request.Choice);
         }
 
-        private void OnRematchRequested(RematchRequested request)
+        private void OnItemChosen(ItemKind item)
         {
-            if (_isLeaving) return;
-            _match.Restart();
+            // 고르는 판(시험용)에서 든 소품은 진행이 아니다
+            if (_run != null) _loadout.Choose(item);
         }
 
-        private async void OnLeaveMatchRequested(LeaveMatchRequested request)
+        private void OnRestartPressed()
+        {
+            Restart();
+        }
+
+        private void OnRematchRequested(RematchRequested request)
+        {
+            Restart();
+        }
+
+        // 하던 경기면 처음부터 (패배로 세지 않는다), 승패가 났으면 결과 카드의 큰 단추와 같다
+        private void Restart()
+        {
+            if (_isLeaving || _match.Director == null) return;
+            if (IsPractice) _practice.Retry();
+            else if (_run != null && _run.IsRecorded) GoOn();
+            else _match.Restart();
+        }
+
+        private void GoOn()
+        {
+            switch (_run.Next)
+            {
+                case ResultNext.Again:
+                    bool isSameLineup = !_run.IsSeries;
+                    _run.StartOver(_run.IsGentle);
+
+                    // 방금 본 상대면 카드 없이 바로 다시 (허브 §11.1). 결승은 첫 경기로 돌아가 상대가 바뀐다.
+                    if (isSameLineup) _match.Restart();
+                    else _match.Play(_run.Plan());
+                    break;
+                case ResultNext.NextGame:
+                    _run.NextGame();
+                    _match.Play(_run.Plan());
+                    break;
+                case ResultNext.Advance when _run.TakeReward(out ItemKind reward):
+                    _bus.Publish(new RewardShown(reward));
+                    break;
+                case ResultNext.Advance:
+                    Leave();
+                    break;
+                case ResultNext.Ending:
+                    _flow.Page = TitlePage.Ending;
+                    Leave();
+                    break;
+            }
+        }
+
+        private void OnGentleRematchRequested(GentleRematchRequested request)
+        {
+            if (_isLeaving || _run == null || !_run.OffersGentle) return;
+            _run.StartOver(true);
+            _match.Play(_run.Plan());
+        }
+
+        private void OnRewardTaken(RewardTaken taken)
+        {
+            Leave();
+        }
+
+        private void OnPracticeSkipRequested(PracticeSkipRequested request)
+        {
+            FinishPractice();
+        }
+
+        private void OnPracticeFinished()
+        {
+            FinishPractice();
+        }
+
+        private void FinishPractice()
+        {
+            if (_isLeaving || !IsPractice) return;
+            _profile.FinishPractice();
+            _flow.FinishPractice();
+            Leave();
+        }
+
+        private void OnLeaveMatchRequested(LeaveMatchRequested request)
+        {
+            Leave();
+        }
+
+        private async void Leave()
         {
             if (_isLeaving) return;
             _isLeaving = true;

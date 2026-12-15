@@ -1,4 +1,6 @@
+using System;
 using UnityEngine;
+using UnityEngine.Localization.Components;
 using UnityEngine.UI;
 using CatGames.CatMakja.Core;
 using CatGames.Core;
@@ -19,6 +21,11 @@ namespace CatGames.CatMakja.UI
         [SerializeField] private GameObject _swapRun;
         [SerializeField] private GameObject _swapBlock;
         [SerializeField] private ScoreLabel _record;
+        [SerializeField] private LineupFace[] _faces = Array.Empty<LineupFace>();
+
+        // 달릴 차례의 글 둘: 보통의 것, 그리고 판이 갈리는 마지막 경기의 "N초 안에 뚫어라" (허브 §11.1)
+        [SerializeField] private GameObject _runRole;
+        [SerializeField] private LocalizeStringEvent _deadline;
 
         // 화면을 덮는 투명한 판. HUD 의 맨 뒤에 있다: 스틱과 밀치기가 손가락을 먼저 받아야 카드부터 쥔 엄지가 시작하는 순간 먹는다.
         [SerializeField] private Button _skipArea;
@@ -27,6 +34,7 @@ namespace CatGames.CatMakja.UI
         private EventBus _bus;
         private bool _hasStage;
         private MatchStage _stage;
+        private bool _isDecider;
 
         private void Awake()
         {
@@ -37,6 +45,7 @@ namespace CatGames.CatMakja.UI
         {
             _bus.Subscribe<MatchFrame>(OnMatchFrame);
             _bus.Subscribe<MatchBegan>(OnMatchBegan);
+            _bus.Subscribe<LineupReady>(OnLineupReady);
             _skipArea.onClick.AddListener(OnSkipAreaClicked);
         }
 
@@ -44,12 +53,20 @@ namespace CatGames.CatMakja.UI
         {
             _bus.Unsubscribe<MatchFrame>(OnMatchFrame);
             _bus.Unsubscribe<MatchBegan>(OnMatchBegan);
+            _bus.Unsubscribe<LineupReady>(OnLineupReady);
             _skipArea.onClick.RemoveListener(OnSkipAreaClicked);
         }
 
         private void OnMatchBegan(MatchBegan message)
         {
             _hasStage = false;
+        }
+
+        private void OnLineupReady(LineupReady lineup)
+        {
+            if (lineup.Mode == MatchMode.Practice) return;
+            _isDecider = lineup.IsDecider;
+            foreach (LineupFace face in _faces) face.Show(lineup);
         }
 
         private void OnMatchFrame(MatchFrame frame)
@@ -67,11 +84,22 @@ namespace CatGames.CatMakja.UI
                 Set(_swapBlock, !willRun);
                 Set(_swap, isSwap);
                 Set(_skipArea.gameObject, isSwap || frame.Stage == MatchStage.Lineup || frame.Stage == MatchStage.Sweep);
-                if (isSwap) _record.Show(willRun ? frame.Theirs : frame.Ours);
+                if (isSwap) ShowRecord(frame, willRun);
             }
 
             // 대진 카드의 안내는 ItemPicker 가 카드 안에 그린다
             _skipHint.alpha = _stage == MatchStage.Swap && frame.CanSkip ? 1f : 0f;
+        }
+
+        private void ShowRecord(in MatchFrame frame, bool willRun)
+        {
+            _record.Show(willRun ? frame.Theirs : frame.Ours);
+            bool hasDeadline = willRun && _isDecider && frame.Theirs.IsFinished;
+            Set(_runRole, !hasDeadline);
+            Set(_deadline.gameObject, hasDeadline);
+            if (!hasDeadline) return;
+            _deadline.StringReference.Arguments = new object[] { NumberText.Seconds(NumberText.ToHundredths(frame.Theirs.Seconds)) };
+            _deadline.RefreshString();
         }
 
         private static void Set(GameObject target, bool isActive)

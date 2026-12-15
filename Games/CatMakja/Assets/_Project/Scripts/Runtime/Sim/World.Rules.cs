@@ -84,6 +84,7 @@ namespace CatGames.CatMakja.Sim
             _watchdogCount = 0;
             _hasChallenge = false;
             _challenge = default;
+            _isPractice = false;
         }
 
         private void StepRules()
@@ -97,6 +98,12 @@ namespace CatGames.CatMakja.Sim
                     _events.Add(SimEventType.TurnStart, RunnerIndex, -1, 0f, 0f, 0f, 0);
                 }
 
+                return;
+            }
+
+            if (_isPractice)
+            {
+                StepPractice();
                 return;
             }
 
@@ -187,6 +194,7 @@ namespace CatGames.CatMakja.Sim
         // 근성 한 칸. 세 칸이 차면 털이 선다.
         private void GainGrit(int flags)
         {
+            if (_isPractice && !_hasPracticeGrit) return;
             CatBody r = _cats[RunnerIndex];
             _stuckTicks = 0;
             _stopsThisChoke++;

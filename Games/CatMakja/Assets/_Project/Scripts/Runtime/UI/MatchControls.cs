@@ -115,7 +115,8 @@ namespace CatGames.CatMakja.UI
             Mirror((RectTransform)_item.transform);
         }
 
-        private static void Mirror(RectTransform rect)
+        /// <summary>화면의 세로 가운데를 축으로 자리를 뒤집는다.</summary>
+        internal static void Mirror(RectTransform rect)
         {
             Vector2 min = rect.anchorMin;
             Vector2 max = rect.anchorMax;

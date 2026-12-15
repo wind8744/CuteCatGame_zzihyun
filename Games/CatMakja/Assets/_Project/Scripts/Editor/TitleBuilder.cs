@@ -1,0 +1,290 @@
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+using CatGames.Cats;
+using CatGames.CatMakja.Audio;
+using CatGames.CatMakja.Data;
+using CatGames.CatMakja.Sim;
+using CatGames.CatMakja.Sim.Headless;
+using CatGames.CatMakja.UI;
+using TMPro;
+using Object = UnityEngine.Object;
+
+namespace CatGames.CatMakja.Editor
+{
+    /// <summary>
+    /// Title 씬을 만든다: 메뉴(`UI_Title`), 털 고르기(`UI_Fur`), 대진표(`UI_Bracket`), 설정(`UI_Settings`), 엔딩과 크레딧(CutBuilder).
+    /// 골목의 바탕은 메뉴의 캔버스에 있어 털 고르기와 대진표의 뒤에도 보인다. 한 번에 하나만 켜는 것은 TitleScreen 이다.
+    /// </summary>
+    internal static class TitleBuilder
+    {
+        internal const string CanvasName = "UI_Title";
+        internal const string FurCanvasName = "UI_Fur";
+        internal const string BracketCanvasName = "UI_Bracket";
+
+        private const string LogoSprite = "SPR_Logo_Ko";
+        private const string BackdropName = "Backdrop";
+        private const int PageOrder = 5;
+        private const float NameFontSize = 200f;
+        private const float NameMinFontSize = 100f;
+        private const float LogoWidth = 900f;
+        private const float HorizonY = 0.49f;
+        private const float WallHeight = 220f;
+        private const float WallOverhang = 40f;
+        private const float PropDrop = 26f;
+        private const float AsideX = 225f;
+
+        private static readonly Vector2 Middle = CardBuilder.Middle;
+        private static readonly Vector2 NameAnchor = new Vector2(0.5f, 0.735f);
+        private static readonly Vector2 CatsAnchor = new Vector2(0.5f, 0.42f);
+        private static readonly Vector2 Bottom = new Vector2(0.5f, 0f);
+
+        public static void Build()
+        {
+            Scene scene = SceneKit.OpenEmptied(MakjaPaths.TitleScene, UiPalette.Cream, out _);
+            RectTransform canvas = SceneKit.CreateCanvas(CanvasName, 0, true);
+            BuildBackdrop(canvas);
+            var screen = new SerializedObject(canvas.gameObject.AddComponent<TitleScreen>());
+            BuildMenu(canvas, screen);
+            SceneKit.SetObject(screen, "_fur", BuildFur());
+            SceneKit.SetObject(screen, "_bracket", BuildBracket());
+            SceneKit.SetObject(screen, "_settings", SettingsBuilder.Build(true));
+            SceneKit.SetObject(screen, "_ending", CutBuilder.BuildEnding());
+            SceneKit.SetObject(screen, "_credits", CutBuilder.BuildCredits());
+            SceneKit.SetObject(screen, "_cup", MakjaDataBuilder.LoadRequired<CupAsset>(MakjaPaths.Cup));
+            SceneKit.SetObject(screen, "_audio", MakjaDataBuilder.LoadRequired<AudioSetAsset>(MakjaPaths.AudioSet));
+            SceneKit.Find(screen, "_logoLocaleCode").stringValue = MakjaStrings.KoreanCode;
+            screen.ApplyModifiedPropertiesWithoutUndo();
+            SceneKit.CreateEventSystem();
+            SceneKit.Save(scene);
+        }
+
+        private static void BuildMenu(RectTransform canvas, SerializedObject screen)
+        {
+            RectTransform menu = SceneKit.CreateRect(canvas, "Menu", Vector2.zero, Vector2.zero, Vector2.zero);
+            menu.anchorMax = Vector2.one;
+
+            Sprite logoSprite = MakjaViewBuilder.LoadSprite("Logo", LogoSprite);
+            float logoHeight = LogoWidth * logoSprite.rect.height / logoSprite.rect.width;
+            Image logo = SceneKit.CreateImage(menu, "Logo", logoSprite, NameAnchor, Vector2.zero, new Vector2(LogoWidth, logoHeight));
+            logo.gameObject.AddComponent<PopIn>();
+            RectTransform nameLabel = SceneKit.CreateRect(menu, "NameLabel", NameAnchor, Vector2.zero, new Vector2(840f, 280f));
+            SceneKit.AddLabel(nameLabel, MakjaStrings.TitleName, NameFontSize, NameMinFontSize, UiPalette.Ink);
+
+            RectTransform cats = SceneKit.CreateRect(menu, "Cats", CatsAnchor, Vector2.zero, Vector2.zero);
+
+            // 막는 둘의 사이로 깃발을 든 주인공이 나서고 짝꿍이 곁에 선다
+            TitleCat(cats, BalanceReport.Mochi, -335f, 110f, 400f, 0.2f);
+            TitleCat(cats, BalanceReport.Nabi, 335f, 110f, 380f, 0.55f);
+            TitleCat(cats, BalanceReport.Kkami, 175f, 5f, 330f, 0.8f);
+            Image hero = TitleCat(cats, BalanceReport.Hero, -95f, 0f, 440f, 0f);
+            AddHeroFace(hero, CatPose.Stand);
+            AddFlag(hero, new Vector2(200f, 248f));
+
+            Button start = SceneKit.CreateButton(
+                menu, "StartButton", MakjaStrings.TitleStart, CardBuilder.Primary, SoundId.UiStart, Bottom, new Vector2(0f, 412f), new Vector2(640f, 200f), 96f, UiPalette.Ink);
+            GameObject continueLabel = SceneKit.CopyLabel(start, "ContinueLabel", MakjaStrings.TitleContinue, 96f);
+            var small = new Vector2(430f, 144f);
+            Button settings = SceneKit.CreateButton(
+                menu, "SettingsButton", MakjaStrings.SettingsTitle, CardBuilder.Secondary, SoundId.UiTap, Bottom, new Vector2(0f, 216f), small, CardBuilder.BodyFont, UiPalette.Ink);
+            Button maps = SceneKit.CreateButton(
+                menu, "MapPickerButton", MakjaStrings.TitleMaps, CardBuilder.Secondary, SoundId.UiStart, Bottom, new Vector2(0f, 72f), new Vector2(380f, 130f), CardBuilder.SmallFont, UiPalette.SoftInk);
+
+            // 저장을 읽을 때 생긴 일 (SaveLoadProblem 의 번호 − 1)
+            Image notice = SceneKit.CreateImage(menu, "SaveNotice", "SPR_Caption_Strip", HudBuilder.Top, new Vector2(0f, -70f), new Vector2(1000f, 84f));
+            string[] keys = { MakjaStrings.SaveUsedBackup, MakjaStrings.SaveDamaged, MakjaStrings.SaveNewer };
+            Object[] lines = System.Array.ConvertAll(
+                keys, key => (Object)CardBuilder.Label(notice.transform, key, key, Vector2.zero, new Vector2(930f, 60f), 40f, Color.white, 28f).gameObject);
+
+            SceneKit.SetObject(screen, "_menu", menu.gameObject);
+            SceneKit.SetObject(screen, "_startButton", start);
+            SceneKit.SetObject(screen, "_startLabel", start.transform.Find("Label").gameObject);
+            SceneKit.SetObject(screen, "_continueLabel", continueLabel);
+            SceneKit.SetObject(screen, "_settingsButton", settings);
+            SceneKit.SetObject(screen, "_mapPickerButton", maps);
+            SceneKit.SetObject(screen, "_logo", logo.gameObject);
+            SceneKit.SetObject(screen, "_nameLabel", nameLabel.gameObject);
+            SceneKit.SetObject(screen, "_notice", notice.gameObject);
+            SceneKit.SetObjects(screen, "_noticeLines", lines);
+            SceneKit.AddKeyMenu(menu, start, null, start, settings, maps);
+            SceneKit.Fit(canvas, logo, nameLabel, cats, start, settings, maps, notice);
+        }
+
+        private static FurPage BuildFur()
+        {
+            RectTransform canvas = SceneKit.CreateCanvas(FurCanvasName, PageOrder, true);
+            Image card = CardBuilder.Card(canvas, Vector2.zero, new Vector2(1000f, 1080f));
+            Transform root = card.transform;
+            CardBuilder.Label(root, "Title", MakjaStrings.FurTitle, new Vector2(0f, 420f), new Vector2(860f, 120f), CardBuilder.TitleFont * 0.85f, UiPalette.Ink);
+
+            var furs = MakjaDataBuilder.LoadRequired<HeroFursAsset>(MakjaPaths.HeroFurs);
+            var buttons = new Button[furs.Count];
+            var plates = new Object[furs.Count];
+            for (int i = 0; i < furs.Count; i++)
+            {
+                string id = furs.GetId(i);
+                Image plate = SceneKit.CreateImage(
+                    root, "Fur_" + id, CardBuilder.InnerPanel, Middle, new Vector2((i - (furs.Count - 1) * 0.5f) * 308f, 80f), new Vector2(284f, 450f));
+                buttons[i] = SceneKit.AddPlainButton(plate, SoundId.UiTap);
+                plates[i] = plate;
+                Image cat = CardBuilder.Portrait(plate.transform, BalanceReport.Hero, CatPose.Stand, new Vector2(0f, 42f), 350f, i * 0.3f);
+                cat.sprite = furs.GetLook(id).Poses.GetSprite(CatPose.Stand);
+                CardBuilder.Label(plate.transform, "Name", MakjaStrings.FurPrefix + id, new Vector2(0f, -166f), new Vector2(256f, 70f), 48f, UiPalette.Ink);
+            }
+
+            CardBuilder.Label(root, "Note", MakjaStrings.FurNote, new Vector2(0f, -212f), new Vector2(860f, 64f), CardBuilder.SmallFont, UiPalette.SoftInk);
+            Button confirm = SceneKit.CreateButton(
+                root, "ConfirmButton", MakjaStrings.FurPick, CardBuilder.Primary, SoundId.UiStart, Middle, new Vector2(0f, -370f), new Vector2(640f, 176f), CardBuilder.ButtonFont, UiPalette.Ink);
+
+            var component = canvas.gameObject.AddComponent<FurPage>();
+            var page = new SerializedObject(component);
+            SceneKit.SetObject(page, "_furs", furs);
+            SceneKit.SetObjects(page, "_buttons", buttons);
+            SceneKit.SetObjects(page, "_plates", plates);
+            SceneKit.SetObject(page, "_confirmButton", confirm);
+            SceneKit.Find(page, "_pickedColor").colorValue = UiPalette.Gold;
+            page.ApplyModifiedPropertiesWithoutUndo();
+            SceneKit.AddKeyMenu(canvas, confirm, null, buttons[0], buttons[1], buttons[2], confirm);
+            SceneKit.Fit(canvas, card);
+            canvas.gameObject.SetActive(false);
+            return component;
+        }
+
+        private static BracketPage BuildBracket()
+        {
+            RectTransform canvas = SceneKit.CreateCanvas(BracketCanvasName, PageOrder, true);
+            Image card = CardBuilder.Card(canvas, Vector2.zero, new Vector2(1000f, 1700f));
+            Transform root = card.transform;
+            CardBuilder.Label(root, "Title", MakjaStrings.CupTitle, new Vector2(0f, 745f), new Vector2(820f, 120f), CardBuilder.TitleFont * 0.9f, UiPalette.Ink);
+
+            var cup = MakjaDataBuilder.LoadRequired<CupAsset>(MakjaPaths.Cup);
+            var rows = new BracketRow[cup.RoundCount];
+            var stories = new Object[cup.RoundCount];
+            Image storyPlate = SceneKit.CreateImage(root, "Story", "SPR_Caption_Strip", Middle, new Vector2(0f, -262f), new Vector2(900f, 190f));
+            for (int i = 0; i < rows.Length; i++)
+            {
+                CupRoundAsset round = cup.GetRound(i);
+                rows[i] = Row(root, round, 570f - i * 206f);
+                RectTransform story = SceneKit.CreateRect(storyPlate.transform, "Story_" + round.RoundName, Middle, Vector2.zero, Vector2.zero);
+                string key = MakjaStrings.StoryPrefix + round.RoundName;
+                CardBuilder.Label(story, "Line1", key + ".1", new Vector2(0f, 36f), new Vector2(840f, 62f), 46f, Color.white);
+                CardBuilder.Label(story, "Line2", key + ".2", new Vector2(0f, -34f), new Vector2(840f, 62f), 46f, Color.white);
+                stories[i] = story.gameObject;
+            }
+
+            var big = new Vector2(430f, 176f);
+            Button gentle = SceneKit.CreateButton(
+                root, "GentleButton", MakjaStrings.CupGentle, CardBuilder.Secondary, SoundId.UiStart, Middle, new Vector2(-AsideX, -470f), big, 60f, UiPalette.Ink);
+            Button start = SceneKit.CreateButton(
+                root, "StartButton", MakjaStrings.CupStart, CardBuilder.Primary, SoundId.UiStart, Middle, new Vector2(0f, -470f), big, 76f, UiPalette.Ink);
+            Button back = SceneKit.CreateButton(
+                root, "BackButton", MakjaStrings.CupBack, CardBuilder.Secondary, SoundId.UiBack, Middle, new Vector2(0f, -662f), new Vector2(360f, 140f), CardBuilder.BodyFont, UiPalette.Ink);
+
+            // 우승한 뒤: 카드의 위 가장자리에 걸린 딱지
+            Image champion = SceneKit.CreateImage(root, "Champion", CardBuilder.InnerPanel, Middle, new Vector2(0f, 846f), new Vector2(330f, 96f));
+            champion.color = UiPalette.Gold;
+            CardBuilder.Label(champion.transform, "Label", MakjaStrings.CupChampion, Vector2.zero, new Vector2(290f, 76f), 58f, UiPalette.Ink);
+
+            var component = canvas.gameObject.AddComponent<BracketPage>();
+            var page = new SerializedObject(component);
+            SceneKit.SetObject(page, "_cup", cup);
+            SceneKit.SetObjects(page, "_rows", rows);
+            SceneKit.SetObjects(page, "_stories", stories);
+            SceneKit.SetObject(page, "_startButton", start);
+            SceneKit.SetObject(page, "_gentleButton", gentle);
+            SceneKit.SetObject(page, "_backButton", back);
+            SceneKit.SetObject(page, "_champion", champion.gameObject);
+            SceneKit.Find(page, "_asideX").floatValue = AsideX;
+            page.ApplyModifiedPropertiesWithoutUndo();
+            SceneKit.AddKeyMenu(canvas, start, back, rows[0].Button, rows[1].Button, rows[2].Button, rows[3].Button, gentle, start, back);
+            SceneKit.Fit(canvas, card);
+            canvas.gameObject.SetActive(false);
+            return component;
+        }
+
+        // 판 하나: 이름과 맵, 상대의 얼굴 둘(왼쪽이 달리는 쪽), 이기면 얻는 소품, 이긴 도장
+        private static BracketRow Row(Transform root, CupRoundAsset round, float y)
+        {
+            Image plate = SceneKit.CreateImage(root, "Round_" + round.RoundName, CardBuilder.InnerPanel, Middle, new Vector2(0f, y), new Vector2(900f, 190f));
+            Button button = SceneKit.AddPlainButton(plate, SoundId.UiTap);
+            RectTransform body = SceneKit.CreateRect(plate.transform, "Body", Middle, Vector2.zero, Vector2.zero);
+            CardBuilder.Label(body, "Name", MakjaStrings.RoundPrefix + round.RoundName, new Vector2(-285f, 32f), new Vector2(270f, 80f), 60f, UiPalette.Ink);
+            CardBuilder.Label(body, "Map", MakjaStrings.MapPrefix + round.Course.Map, new Vector2(-285f, -42f), new Vector2(270f, 56f), 42f, UiPalette.SoftInk);
+            CardBuilder.Portrait(body, round.EnemyRunner.PersonaName, CatPose.Stand, new Vector2(-55f, 2f), 168f, 0f);
+            CardBuilder.Portrait(body, round.EnemyMate.PersonaName, CatPose.Stand, new Vector2(85f, -4f), 150f, 0.4f);
+            SceneKit.CreateImage(body, "Reward", HudBuilder.ItemIconName(round.Reward), Middle, new Vector2(224f, 0f), new Vector2(104f, 104f));
+
+            Image won = SceneKit.CreateImage(plate.transform, "Won", "SPR_Stamp_Won", Middle, new Vector2(360f, 0f), new Vector2(136f, 136f));
+            Image gentle = SceneKit.CreateImage(plate.transform, "Gentle", "SPR_Icon_Gentle", Middle, new Vector2(410f, -48f), new Vector2(60f, 80f));
+            Image padlock = SceneKit.CreateImage(plate.transform, "Lock", "SPR_Icon_Lock", Middle, new Vector2(360f, 0f), new Vector2(96f, 96f));
+
+            var component = plate.gameObject.AddComponent<BracketRow>();
+            var row = new SerializedObject(component);
+            SceneKit.SetObject(row, "_button", button);
+            SceneKit.SetObject(row, "_plate", plate);
+            SceneKit.SetObject(row, "_body", HudBuilder.Group(body));
+            SceneKit.SetObject(row, "_won", won.gameObject);
+            SceneKit.SetObject(row, "_gentle", gentle.gameObject);
+            SceneKit.SetObject(row, "_lock", padlock.gameObject);
+            SceneKit.Find(row, "_pickedColor").colorValue = UiPalette.Gold;
+            row.ApplyModifiedPropertiesWithoutUndo();
+            return component;
+        }
+
+        internal static void AddHeroFace(Image portrait, CatPose pose)
+        {
+            var face = new SerializedObject(portrait.gameObject.AddComponent<HeroFace>());
+            SceneKit.SetObject(face, "_furs", MakjaDataBuilder.LoadRequired<HeroFursAsset>(MakjaPaths.HeroFurs));
+            SceneKit.Find(face, "_pose").intValue = (int)pose;
+            face.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        /// <summary>주인공의 어깨 뒤에 생선 깃발을 세운다.</summary>
+        internal static void AddFlag(Image hero, Vector2 size)
+        {
+            Image flag = SceneKit.CreateImage(hero.transform, "Flag", MakjaViewBuilder.LoadSprite("Props", "SPR_FishFlag_A"), new Vector2(0.47f, 0.57f), Vector2.zero, size);
+            flag.rectTransform.pivot = new Vector2(0.12f, 0f);
+            flag.rectTransform.anchoredPosition = Vector2.zero;
+            flag.transform.SetAsFirstSibling();
+        }
+
+        // 골목의 담과 바닥. 세이프에어리어와 상관없이 화면 끝까지 깐다.
+        private static void BuildBackdrop(Transform canvas)
+        {
+            RectTransform backdrop = SceneKit.CreateRect(canvas, BackdropName, Vector2.zero, Vector2.zero, Vector2.zero);
+            backdrop.anchorMax = Vector2.one;
+            Image ground = SceneKit.CreateImage(backdrop, BackdropName, MakjaViewBuilder.LoadSprite("Alley", "SPR_AlleyGround_A"), Vector2.zero, Vector2.zero, Vector2.zero);
+            ground.rectTransform.anchorMax = new Vector2(1f, HorizonY);
+            ground.type = Image.Type.Tiled;
+            Image wall = SceneKit.CreateImage(
+                backdrop, BackdropName, MakjaViewBuilder.LoadSprite("Alley", "SPR_AlleyChoke_Wall"), new Vector2(0f, HorizonY), Vector2.zero, new Vector2(WallOverhang, WallHeight));
+            wall.rectTransform.anchorMax = new Vector2(1f, HorizonY);
+            wall.rectTransform.pivot = new Vector2(0.5f, 0.1f);
+            wall.rectTransform.anchoredPosition = Vector2.zero;
+            wall.type = Image.Type.Tiled;
+
+            // 담의 높이에 그림의 높이를 맞춰 벽돌이 세로로 되풀이되지 않게 한다
+            wall.pixelsPerUnitMultiplier = wall.sprite.rect.height / WallHeight;
+            Prop(backdrop, "SPR_Alley_FlowerPot_B", 0.14f, 1.5f);
+            Prop(backdrop, "SPR_Alley_TrashCan", 0.9f, 1.5f);
+        }
+
+        private static void Prop(Transform backdrop, string sprite, float x, float scale)
+        {
+            Sprite picture = MakjaViewBuilder.LoadSprite("Alley", sprite);
+            Image prop = SceneKit.CreateImage(backdrop, BackdropName, picture, new Vector2(x, HorizonY), Vector2.zero, picture.rect.size * scale);
+            prop.rectTransform.pivot = new Vector2(0.5f, 0.1f);
+            prop.rectTransform.anchoredPosition = new Vector2(0f, -PropDrop);
+        }
+
+        /// <summary>그림자가 깔린 고양이 하나.</summary>
+        internal static Image TitleCat(Transform parent, string cat, float x, float y, float size, float phase, CatPose pose = CatPose.Stand)
+        {
+            Image shadow = SceneKit.CreateImage(
+                parent, "Shadow_" + cat, MakjaViewBuilder.LoadSprite("Fx", "SPR_Shadow_Cat"), Middle, new Vector2(x, y - size * 0.42f), new Vector2(size * 0.62f, size * 0.2f));
+            shadow.transform.SetAsFirstSibling();
+            return CardBuilder.Portrait(parent, cat, pose, new Vector2(x, y), size, phase);
+        }
+    }
+}

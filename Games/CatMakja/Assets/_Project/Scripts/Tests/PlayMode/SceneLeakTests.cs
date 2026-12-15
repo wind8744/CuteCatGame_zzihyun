@@ -8,6 +8,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.Localization.Settings;
 using UnityEngine.TestTools;
 using CatGames.CatMakja.Core;
+using CatGames.CatMakja.Progress;
 using CatGames.Core;
 using CatGames.Core.Audio;
 using CatGames.Core.Events;
@@ -44,11 +45,32 @@ namespace CatGames.CatMakja.Tests.PlayMode
             CollectionAssert.AreEqual(services, CurrentServices(), "서비스가 바뀌었다");
         }
 
+        // 고르는 판, 대회의 판, 연습, 타이틀의 화면들을 한 바퀴 돈다
         private IEnumerator RoundTrip()
         {
             yield return TouchStart();
             yield return PlayToResult();
             yield return Tap(ToTitleButton);
+            yield return WaitForScene(SceneNames.Title);
+
+            Services.Get<PlayerProfile>().ChooseFur("Tuxedo");
+            Services.Get<PlayerProfile>().FinishPractice();
+            yield return Tap(StartButton);
+            yield return Tap(BracketCanvas + "/Card/StartButton");
+            yield return WaitForScene(SceneNames.Game);
+            yield return Tap(PauseButton);
+            yield return Tap(PauseCanvas + "/Content/Card/SettingsButton");
+            yield return Tap(SettingsCloseButton);
+            yield return Tap(PauseToTitleButton);
+            yield return WaitForScene(SceneNames.Title);
+
+            yield return Tap(BracketCanvas + "/Card/BackButton");
+            yield return Tap(SettingsButton);
+            yield return Tap(SettingsCard + "/CreditsButton");
+            yield return Tap(CreditsCanvas + "/SkipButton");
+            yield return Tap(SettingsCard + "/PracticeButton");
+            yield return WaitForScene(SceneNames.Game);
+            yield return Tap(PracticeCanvas + "/Content/SkipButton");
             yield return WaitForScene(SceneNames.Title);
         }
 
@@ -59,6 +81,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
                 Services.Get<ISceneFlow>(), Services.Get<EventBus>(), Services.Get<SaveSystem>(),
                 Services.Get<DeviceSettings>(), Services.Get<ISystemLanguageSource>(),
                 Services.Get<IHaptics>(), Services.Get<SoundPlayer>(),
+                Services.Get<GameFlow>(), Services.Get<PlayerProfile>(), Services.Get<CampaignProgress>(), Services.Get<ItemLoadout>(),
             };
         }
 

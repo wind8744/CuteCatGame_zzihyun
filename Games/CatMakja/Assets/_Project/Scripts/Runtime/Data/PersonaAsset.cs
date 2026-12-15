@@ -65,6 +65,9 @@ namespace CatGames.CatMakja.Data
         /// <summary>이 고양이의 목소리.</summary>
         public CatVoiceAsset Voice => _voice;
 
+        /// <summary>즐겨 가져오는 소품.</summary>
+        public ItemKind Item => _item;
+
         /// <summary>시뮬레이션에 넘길 복사본.</summary>
         public AiPersona ToSim()
         {

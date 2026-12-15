@@ -95,14 +95,14 @@ namespace CatGames.CatMakja.Tests.PlayMode
             Assert.IsFalse(Match.IsPaused);
             Assert.Greater(Match.ResumeSecondsLeft, 0f, "바로 이어지지 않고 센다");
             Assert.AreEqual(1f, Find(HudCanvas + "/Middle/Count").GetComponent<CanvasGroup>().alpha, "숫자가 보인다");
-            Assert.IsNull(GameObject.Find(ResumeButton), "창이 사라진다");
+            Assert.IsFalse(IsShown(ResumeButton), "창이 사라진다");
             yield return WaitUntil(() => Director.World.ClockTicks > ticks, "이어 하기");
 
             yield return Tap(PauseButton);
             yield return Tap(RestartButton);
             Assert.IsFalse(Match.IsPaused);
             Assert.AreEqual(MatchStage.Sweep, Director.Stage);
-            Assert.IsNull(GameObject.Find(RestartButton), "창이 사라진다");
+            Assert.IsFalse(IsShown(RestartButton), "창이 사라진다");
 
             yield return SkipTo(MatchStage.Run);
             yield return Tap(PauseButton);
@@ -148,7 +148,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
             Object.FindAnyObjectByType<GameSession>().PauseForLeaving();
             yield return null;
             Assert.IsFalse(Match.IsPaused);
-            Assert.IsNull(GameObject.Find(ResumeButton));
+            Assert.IsFalse(IsShown(ResumeButton));
         }
 
         [UnityTest]

@@ -6,6 +6,9 @@ using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.TestTools;
 using CatGames.CatMakja.Core;
 using CatGames.CatMakja.Match;
+using CatGames.CatMakja.Progress;
+using CatGames.Core;
+using CatGames.Core.Scenes;
 using TouchPhase = UnityEngine.InputSystem.TouchPhase;
 
 namespace CatGames.CatMakja.Tests.PlayMode
@@ -77,10 +80,18 @@ namespace CatGames.CatMakja.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Title_EnterPressed_StartsGame()
+        public IEnumerator Title_EnterPressedOnMenuAndBracket_StartsTheRound()
         {
             // UI 의 액션 에셋에 키보드가 없어도 타이틀의 확인 키는 듣는다 (허브 §6.1)
+            Services.Get<PlayerProfile>().ChooseFur("Tuxedo");
+            Services.Get<PlayerProfile>().FinishPractice();
             yield return BootToTitle();
+            InputSystem.QueueStateEvent(_keyboard, new KeyboardState(Key.Enter));
+            yield return WaitUntil(() => IsShown(BracketCanvas), "대진표");
+            InputSystem.QueueStateEvent(_keyboard, new KeyboardState());
+            yield return null;
+            yield return null;
+            Assert.AreEqual(SceneNames.Title, Services.Get<ISceneFlow>().CurrentScene, "누르고 있는 Enter 가 다음 화면까지 누르지 않는다");
             InputSystem.QueueStateEvent(_keyboard, new KeyboardState(Key.Enter));
             yield return WaitForScene(SceneNames.Game);
             InputSystem.QueueStateEvent(_keyboard, new KeyboardState());

@@ -26,6 +26,9 @@ namespace CatGames.CatMakja.Editor
         public const string ItemTuning = DataFolder + "/SO_ItemTuning_Main.asset";
         public const string AiTuning = DataFolder + "/SO_AiTuning_Main.asset";
         public const string FeelSettings = DataFolder + "/SO_FeelSettings_Main.asset";
+        public const string Cup = DataFolder + "/SO_Cup_Main.asset";
+        public const string HeroFurs = DataFolder + "/SO_HeroFurs_Main.asset";
+        public const string Practice = DataFolder + "/SO_Practice_Main.asset";
         public const string HazardTuning = DataFolder + "/SO_HazardTuning_Main.asset";
 
         public const string ArtFolder = ProjectRoot + "/Art";
@@ -57,6 +60,7 @@ namespace CatGames.CatMakja.Editor
         public const string LocalePrefix = LocalesFolder + "/Locale_";
 
         public const string CoursePrefix = DataFolder + "/SO_Course_";
+        public const string CupRoundPrefix = DataFolder + "/SO_CupRound_";
         public const string MutatorPrefix = DataFolder + "/SO_Mutator_";
         public const string MapPrefix = DataFolder + "/SO_Map_";
         public const string CatClassPrefix = DataFolder + "/SO_CatClass_";
@@ -69,6 +73,9 @@ namespace CatGames.CatMakja.Editor
         /// <summary>코스 여덟. 맵의 순서대로 A, B 다.</summary>
         public static readonly string[] Courses = { "AlleyA", "AlleyB", "RooftopA", "RooftopB", "MarketA", "MarketB", "LivingA", "LivingB" };
 
+        /// <summary>연습의 골목. 경기의 코스가 아니라 위의 목록과 시작값 글에는 없다.</summary>
+        public const string PracticeCourse = "Practice";
+
         public static string Locale(string code)
         {
             return LocalePrefix + code + AssetExtension;
@@ -77,6 +84,11 @@ namespace CatGames.CatMakja.Editor
         public static string Course(string name)
         {
             return CoursePrefix + name + AssetExtension;
+        }
+
+        public static string CupRound(string name)
+        {
+            return CupRoundPrefix + name + AssetExtension;
         }
 
         public static string Mutator(string name)

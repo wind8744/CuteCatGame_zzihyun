@@ -34,6 +34,7 @@ namespace CatGames.CatMakja.Match
         private readonly BlockerBrain _enemyBlockerA;
         private readonly BlockerBrain _enemyBlockerB;
         private readonly BlockerBrain _partner;
+        private readonly IdleBrain _idle = new IdleBrain();
         private readonly IBrain[] _brains = new IBrain[World.MaxCats];
         private readonly SimInput[] _inputs = new SimInput[World.MaxCats];
         private readonly CatSpec[] _blockerSpecs = new CatSpec[World.MaxBlockers];
@@ -51,11 +52,13 @@ namespace CatGames.CatMakja.Match
         private float _sinceHitStop;
         private bool _pressQueued;
         private float _itemQueuedLeft;
-        private ItemKind _playerItem = ItemKind.Yarn;
+        private ItemKind _playerItem;
         private int _ghostCount;
         private TurnRecord _first;
         private TurnRecord _second;
         private bool _playerWon;
+        private bool _isPractice;
+        private PracticeSetup _practice;
 
         public MatchDirector(SimConfig config, MatchLineup lineup, FeelSettingsAsset feel, bool isStaged = false)
         {
@@ -63,12 +66,13 @@ namespace CatGames.CatMakja.Match
             _lineup = lineup ?? throw new ArgumentNullException(nameof(lineup));
             _feel = feel != null ? feel : throw new ArgumentNullException(nameof(feel));
             _isStaged = isStaged;
+            _playerItem = lineup.PlayerItem;
             _world = new World(config.Tuning, config.Course, config.Items, config.Hazards);
             _board = new TeamBoard(config.Ai);
             _enemyRunner = new RunnerBrain(config.Ai, new AiProfile(lineup.EnemyRunner, lineup.Level));
             _enemyBlockerA = new BlockerBrain(config.Ai, new AiProfile(lineup.EnemyRunner, lineup.Level), _board);
             _enemyBlockerB = new BlockerBrain(config.Ai, new AiProfile(lineup.EnemyMate, lineup.Level), _board);
-            _partner = new BlockerBrain(config.Ai, new AiProfile(lineup.Partner, lineup.Level), _board);
+            _partner = new BlockerBrain(config.Ai, new AiProfile(lineup.Partner, lineup.PartnerLevel), _board);
             _ghost = new float[_world.LimitTicks / GhostStride + 2];
         }
 
@@ -126,8 +130,8 @@ namespace CatGames.CatMakja.Match
         /// <summary>세계 안에서 내 고양이의 번호.</summary>
         public int PlayerCat => PlayerRuns ? World.RunnerIndex : 1;
 
-        /// <summary>함께 막는 짝꿍의 번호. 우리가 달릴 때는 −1 (짝꿍은 결승선에서 응원한다).</summary>
-        public int PartnerCat => PlayerRuns ? NoCat : 2;
+        /// <summary>함께 막는 짝꿍의 번호. 우리가 달릴 때와 혼자 막는 연습에서는 −1 이다 (짝꿍은 결승선에서 응원한다).</summary>
+        public int PartnerCat => PlayerRuns || _isPractice ? NoCat : 2;
 
         /// <summary>짝꿍이 지키러 가는 자리 (표식).</summary>
         public float PartnerPostX => _partner.PostX;
@@ -136,6 +140,7 @@ namespace CatGames.CatMakja.Match
         /// <summary>그 고양이가 지키던 자리에서 졸고 있는가 (순한 맛의 두뇌만).</summary>
         public bool IsDozing(int cat)
         {
+            if (_isPractice) return _practice.IsOtherAsleep && cat != PlayerCat;
             return _brains[cat] is BlockerBrain brain && brain.Dozing;
         }
 
@@ -201,6 +206,7 @@ namespace CatGames.CatMakja.Match
         public void Begin(uint seed, bool playerRunsFirst, bool showLineup = true)
         {
             _seed = seed;
+            _isPractice = false;
             _playerRunsFirst = playerRunsFirst;
             _half = 0;
             _ghostCount = 0;
@@ -208,6 +214,21 @@ namespace CatGames.CatMakja.Match
             _second = default;
             _playerWon = false;
             BeginTurn(_isStaged ? (showLineup ? MatchStage.Lineup : MatchStage.Sweep) : MatchStage.Prep);
+        }
+
+        /// <summary>연습 장면 하나를 차리고 바로 시작한다 (허브 §11.1). 끝나는 조건은 부르는 쪽(PracticeSession)이 본다.</summary>
+        public void BeginPractice(in PracticeSetup setup)
+        {
+            _seed = setup.Seed;
+            _isPractice = true;
+            _practice = setup;
+            _playerRunsFirst = setup.PlayerRuns;
+            _half = 0;
+            _ghostCount = 0;
+            _first = default;
+            _second = default;
+            _playerWon = false;
+            BeginTurn(MatchStage.Run);
         }
 
         /// <summary>이번 프레임에 밀치기 단추가 눌렸다. 이 프레임의 Tick 이 밀린 시간이 모자라도 한 틱을 돌아 바로 시동을 건다 (히트스톱 중이면 풀리는 대로).</summary>
@@ -462,14 +483,21 @@ namespace CatGames.CatMakja.Match
             Give(PlayerCat, _playerItem);
             if (playerRuns)
             {
-                Give(1, _lineup.EnemyRunner.Item);
-                Give(2, _lineup.EnemyMate.Item);
+                GiveEnemy(1, _lineup.EnemyRunner.Item);
+                GiveEnemy(2, _lineup.EnemyMate.Item);
             }
             else
             {
-                Give(World.RunnerIndex, _lineup.EnemyRunner.Item);
+                GiveEnemy(World.RunnerIndex, _lineup.EnemyRunner.Item);
                 Give(2, _lineup.Partner.Item);
             }
+        }
+
+        private void GiveEnemy(int cat, ItemKind kind)
+        {
+            if (!_lineup.EnemiesBringItems) return;
+            if (_lineup.EnemyItemUses > 0) _world.GiveItem(cat, kind, _lineup.EnemyItemUses);
+            else Give(cat, kind);
         }
 
         private void Give(int cat, ItemKind kind)
@@ -480,6 +508,49 @@ namespace CatGames.CatMakja.Match
         private void BeginTurn(MatchStage stage)
         {
             bool playerRuns = PlayerRuns;
+            if (_isPractice)
+            {
+                ArrangePractice();
+            }
+            else
+            {
+                ArrangeMatch(playerRuns);
+            }
+
+            KeepDrawOrigin();
+            _board.Reset();
+            uint seed = SimRandom.Mix(_seed, (uint)_half + 1u);
+            for (int i = 0; i < _world.CatCount; i++)
+            {
+                _board.SetHuman(i, !playerRuns && i == 1);
+                _brains[i]?.Reset(_world, i, seed);
+                _inputs[i] = default;
+            }
+
+            _accumulator = 0f;
+            _hitStop = 0f;
+            _sinceHitStop = _feel.HitStopRepeatWindow;
+            _pressQueued = false;
+            _itemQueuedLeft = 0f;
+            TurnStarted?.Invoke();
+            Enter(stage);
+        }
+
+        private void ArrangePractice()
+        {
+            CatSpec player = _lineup.Player.Spec;
+            bool runs = _practice.PlayerRuns;
+            _blockerSpecs[0] = runs ? _practice.Other : player;
+            _world.Begin(runs ? player : _practice.Other, _blockerSpecs, _practice.Other != null ? 1 : 0, runs ? PlayerTeam : 1 - PlayerTeam);
+            _world.StartPractice(!runs);
+            _world.Place(PlayerCat, _practice.PlayerX, _practice.PlayerY);
+            if (_practice.Other != null) _world.Place(1 - PlayerCat, _practice.OtherX, _practice.OtherY);
+            _brains[World.RunnerIndex] = runs ? null : _enemyRunner;
+            _brains[1] = runs ? _idle : null;
+        }
+
+        private void ArrangeMatch(bool playerRuns)
+        {
             CatSpec runner;
             if (playerRuns)
             {
@@ -503,27 +574,12 @@ namespace CatGames.CatMakja.Match
             _world.Begin(runner, _blockerSpecs, 2, playerRuns ? PlayerTeam : 1 - PlayerTeam);
             if (_half == 1) _world.SetChallenge(_first);
             GiveItems(playerRuns);
-            KeepDrawOrigin();
-            _board.Reset();
-            uint seed = SimRandom.Mix(_seed, (uint)_half + 1u);
-            for (int i = 0; i < _world.CatCount; i++)
-            {
-                _board.SetHuman(i, !playerRuns && i == 1);
-                _brains[i]?.Reset(_world, i, seed);
-                _inputs[i] = default;
-            }
-
-            _accumulator = 0f;
-            _hitStop = 0f;
-            _sinceHitStop = _feel.HitStopRepeatWindow;
-            _pressQueued = false;
-            _itemQueuedLeft = 0f;
-            TurnStarted?.Invoke();
-            Enter(stage);
         }
 
         private void EndTurn()
         {
+            // 연습 장면은 지켜보는 쪽이 다음 것을 차린다
+            if (_isPractice) return;
             if (_half == 0)
             {
                 _first = _world.Record;

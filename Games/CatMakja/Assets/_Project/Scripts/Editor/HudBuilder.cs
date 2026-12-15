@@ -52,11 +52,11 @@ namespace CatGames.CatMakja.Editor
         private const float PointerBelowShow = 0.02f;
         private const float PointerBelowHide = 0.06f;
 
-        private static readonly Vector2 TopLeft = new Vector2(0f, 1f);
-        private static readonly Vector2 Top = new Vector2(0.5f, 1f);
-        private static readonly Vector2 TopRight = new Vector2(1f, 1f);
+        internal static readonly Vector2 TopLeft = new Vector2(0f, 1f);
+        internal static readonly Vector2 Top = new Vector2(0.5f, 1f);
+        internal static readonly Vector2 TopRight = new Vector2(1f, 1f);
         private static readonly Vector2 Middle = new Vector2(0.5f, 0.5f);
-        private static readonly Vector2 Upper = new Vector2(0.5f, 0.66f);
+        internal static readonly Vector2 Upper = new Vector2(0.5f, 0.66f);
         private static readonly Vector2 Lower = new Vector2(0.5f, 0.25f);
 
         // 허브 §6.1 의 두 구역 (오른손 배치). 왼손 배치는 MatchControls 가 뒤집는다.
@@ -64,10 +64,10 @@ namespace CatGames.CatMakja.Editor
         private static readonly Vector2 ShoveZoneMin = new Vector2(0.55f, 0f);
         private static readonly Vector2 ShoveZoneMax = new Vector2(1f, 0.4f);
 
-        private static readonly Vector2 StickHintPosition = new Vector2(250f, 280f);
+        internal static readonly Vector2 StickHintPosition = new Vector2(250f, 280f);
         private static readonly Vector2 StickSize = new Vector2(320f, 320f);
         private static readonly Vector2 KnobSize = new Vector2(150f, 150f);
-        private static readonly Vector2 ShovePosition = new Vector2(-200f, 240f);
+        internal static readonly Vector2 ShovePosition = new Vector2(-200f, 240f);
         private static readonly Vector2 ShoveSize = new Vector2(256f, 269f);
         private static readonly Vector2 RingSize = new Vector2(320f, 320f);
 
@@ -109,6 +109,7 @@ namespace CatGames.CatMakja.Editor
             RectTransform verdicts = BuildVerdicts(canvas, hud);
             SceneKit.Find(hud, "_clockColor").colorValue = UiPalette.Ink;
             SceneKit.Find(hud, "_rushColor").colorValue = UiPalette.Rush;
+            SceneKit.SetObjects(hud, "_matchOnly", new Object[] { Group(halfStrip), Group(clock), Group(scores), Group(bar) });
             hud.ApplyModifiedPropertiesWithoutUndo();
 
             SceneKit.Fit(canvas, hint, shoveArt, item, runBadge, blockBadge, halfStrip, clock, scores, pause, bar, above, below, middle, verdicts);
@@ -119,7 +120,7 @@ namespace CatGames.CatMakja.Editor
         }
 
         /// <summary>화면을 덮는 투명한 누름 판.</summary>
-        private static Button CreateSkipArea(Transform parent)
+        internal static Button CreateSkipArea(Transform parent)
         {
             Image image = TouchPlate(parent, SkipAreaName, Vector2.zero, Vector2.one);
             var button = image.gameObject.AddComponent<Button>();
@@ -467,7 +468,7 @@ namespace CatGames.CatMakja.Editor
             image.fillOrigin = origin;
         }
 
-        private static CanvasGroup Group(Component target, float alpha = 1f)
+        internal static CanvasGroup Group(Component target, float alpha = 1f)
         {
             CanvasGroup group = target.gameObject.AddComponent<CanvasGroup>();
             group.alpha = alpha;
