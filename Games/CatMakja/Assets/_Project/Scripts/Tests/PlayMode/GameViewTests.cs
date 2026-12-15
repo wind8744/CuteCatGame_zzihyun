@@ -159,14 +159,17 @@ namespace CatGames.CatMakja.Tests.PlayMode
             for (int frame = 0; frame < MatchFrames && Director.Stage != MatchStage.Result; frame++)
             {
                 Step();
-                World world = Director.World;
+
+                // 다시 보기에서는 다시 돌린 장면을 그린다
+                IMatchScene scene = Director.Stage == MatchStage.Replay ? Director.Replay : (IMatchScene)Director;
+                World world = scene.World;
                 for (int i = 0; i < world.CatCount; i++)
                 {
                     CatBody cat = world.GetCat(i);
                     CatView view = _view.GetCat(i);
                     Assert.IsTrue(view.gameObject.activeInHierarchy);
                     Assert.AreEqual(i == World.RunnerIndex, view.Flag.enabled, "깃발은 깃발 고양이만 든다");
-                    Assert.AreEqual(Director.DrawY(i), view.transform.localPosition.y, 0.2f, "몸이 시뮬레이션의 자리에 있다");
+                    Assert.AreEqual(scene.DrawY(i), view.transform.localPosition.y, 0.2f, "몸이 시뮬레이션의 자리에 있다");
                     for (int j = 0; j < i; j++)
                     {
                         SpriteRenderer mine = view.Animator.Renderer;

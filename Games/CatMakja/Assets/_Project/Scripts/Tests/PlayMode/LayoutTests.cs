@@ -39,7 +39,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
         private const float BlockSeconds = 2.5f;
 
         // 화면을 일부러 다 덮거나 세이프에어리어 밖까지 쓰는 것: 어두운 바탕과 누르는 구역
-        private static readonly string[] FullScreen = { "Dim", "Backdrop", "SkipArea", "StickZone", "ShoveZone" };
+        private static readonly string[] FullScreen = { "Dim", "Backdrop", "SkipArea", "StickZone", "ShoveZone", "Bar" };
 
         private static readonly Device[] Devices =
         {
@@ -197,7 +197,11 @@ namespace CatGames.CatMakja.Tests.PlayMode
             if (Object.FindAnyObjectByType<MatchRunner>() != null)
             {
                 Match.Advance(Blink, default);
-                if (Director.Half == 1 && Director.World.Phase == TurnPhase.Done)
+                if (Director.Stage == MatchStage.Replay)
+                {
+                    // 다시 보기의 카메라는 제 장면을 비추고 있다
+                }
+                else if (Director.Half == 1 && Director.World.Phase == TurnPhase.Done)
                 {
                     float runnerY = Director.DrawY(World.RunnerIndex);
                     camera.GetComponent<MatchCamera>().Snap(runnerY, runnerY, true);

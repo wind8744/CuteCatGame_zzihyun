@@ -31,7 +31,7 @@ namespace CatGames.CatMakja.Core
         }
 
         /// <summary>
-        /// 아직 등록되지 않은 서비스만 등록한다: ISceneFlow, EventBus, SaveSystem 과 섹션의 주인들(PlayerProfile, CampaignProgress, ItemLoadout, CourseRecords, StickerBook, DailyDiary), GameFlow, ITodaySource, ISystemLanguageSource, DeviceSettings, IHaptics.
+        /// 아직 등록되지 않은 서비스만 등록한다: ISceneFlow, EventBus, SaveSystem 과 섹션의 주인들(PlayerProfile, CampaignProgress, ItemLoadout, CourseRecords, StickerBook, DailyDiary), GameFlow, CommentaryBags, ITodaySource, ISystemLanguageSource, DeviceSettings, IHaptics.
         /// 저장은 dataRoot 아래의 두 폴더를 쓴다. SaveSystem 이 이미 있으면 dataRoot 는 비어도 되고, 그때 DeviceSettings 가 없으면 파일 없는 설정이다.
         /// </summary>
         public static void EnsureRegistered(string dataRoot)
@@ -67,6 +67,7 @@ namespace CatGames.CatMakja.Core
             if (!Services.IsRegistered<DailyDiary>()) Services.Register(new DailyDiary(saves));
             if (!Services.IsRegistered<ITodaySource>()) Services.Register<ITodaySource>(new DeviceCalendar());
             if (!Services.IsRegistered<GameFlow>()) Services.Register(new GameFlow());
+            if (!Services.IsRegistered<CommentaryBags>()) Services.Register(new CommentaryBags(Environment.TickCount));
 
             if (!Services.IsRegistered<ISystemLanguageSource>())
             {

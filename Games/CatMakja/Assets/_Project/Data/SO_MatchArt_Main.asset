@@ -46,6 +46,8 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 208e64d86f257485f885d551c792d622, type: 3}
   - {fileID: 21300000, guid: 33d502074ba4b4cd791b1c3f030f8f88, type: 3}
   - {fileID: 21300000, guid: 60b54f01ea0894b1097e1611c54750c7, type: 3}
+  _sparrowSit: {fileID: 21300000, guid: 33ddf7320e654402d8732beeb6e58879, type: 3}
+  _sparrowHop: {fileID: 21300000, guid: cb34275d5b08d45588a6e08906329a85, type: 3}
   _yarnBall: {fileID: 21300000, guid: afe62d29ae82247e1addb69c21b8a1af, type: 3}
   _yarnUnravelled: {fileID: 21300000, guid: b6d0c10612cdb41eb89826be84c0ca7d, type: 3}
   _boxWorn: {fileID: 21300000, guid: b9bed55313db94b2b9b7d3a16e86923f, type: 3}

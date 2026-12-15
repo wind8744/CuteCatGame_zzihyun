@@ -48,6 +48,14 @@ namespace CatGames.CatMakja.Editor
         // 화면 밖의 깃발 고양이를 가리키는 화살. 위의 것은 기록의 띠 아래, 아래의 것은 두 엄지의 위다.
         private const float PointerTop = -300f;
         private const float PointerBottom = 560f;
+
+        // 중계 자막: 기록의 띠 바로 아래이고, 왼쪽의 막대와 표식을 비켜 선다
+        private const float CaptionFont = 46f;
+        private const float CaptionMinFont = 36f;
+        private static readonly Vector2 CaptionPosition = new Vector2(62f, -290f);
+        private static readonly Vector2 CaptionSize = new Vector2(900f, 136f);
+        private static readonly Color CaptionFill = new Color32(UiPalette.Ink.r, UiPalette.Ink.g, UiPalette.Ink.b, 214);
+        private static readonly Vector2 CaptionPadding = new Vector2(88f, 20f);
         private const float PointerBaseline = -18f;
         private const float PointerBelowShow = 0.02f;
         private const float PointerBelowHide = 0.06f;
@@ -105,6 +113,7 @@ namespace CatGames.CatMakja.Editor
             RectTransform above = BuildPointer(canvas, "PointerAbove", true);
             RectTransform below = BuildPointer(canvas, "PointerBelow", false);
             BuildHazardPointer(canvas);
+            RectTransform caption = BuildCaption(canvas);
             RectTransform middle = BuildMiddle(canvas, hud);
             RectTransform verdicts = BuildVerdicts(canvas, hud);
             SceneKit.Find(hud, "_clockColor").colorValue = UiPalette.Ink;
@@ -112,7 +121,7 @@ namespace CatGames.CatMakja.Editor
             SceneKit.SetObjects(hud, "_matchOnly", new Object[] { Group(halfStrip), Group(clock), Group(scores), Group(bar) });
             hud.ApplyModifiedPropertiesWithoutUndo();
 
-            SceneKit.Fit(canvas, hint, shoveArt, item, runBadge, blockBadge, halfStrip, clock, scores, pause, bar, above, below, middle, verdicts);
+            SceneKit.Fit(canvas, hint, shoveArt, item, runBadge, blockBadge, halfStrip, clock, scores, pause, bar, above, below, caption, middle, verdicts);
             var fitted = new SerializedObject(controls);
             SceneKit.SetObject(fitted, "_fitter", canvas.GetComponent<SafeAreaFitter>());
             fitted.ApplyModifiedPropertiesWithoutUndo();
@@ -446,6 +455,25 @@ namespace CatGames.CatMakja.Editor
             }
 
             pointer.ApplyModifiedPropertiesWithoutUndo();
+            return root;
+        }
+
+        // 중계 자막의 띠. 세이프에어리어에 맞추는 자리와 들고 나며 움직이는 몸이 따로다. 글은 코드가 쓰므로 글꼴만 언어를 따른다.
+        private static RectTransform BuildCaption(RectTransform canvas)
+        {
+            RectTransform root = SceneKit.CreateRect(canvas, "Commentary", Top, CaptionPosition, CaptionSize);
+            Image body = SceneKit.CreateImage(root, "Body", CardBuilder.InnerPanel, Middle, Vector2.zero, CaptionSize);
+
+            // 흰 고양이가 뒤로 지나가도 읽힌다: 숫자의 띠보다 짙다
+            body.color = CaptionFill;
+            RectTransform label = SceneKit.CreateRect(body.transform, "Text", Middle, Vector2.zero, CaptionSize - CaptionPadding);
+            TextMeshProUGUI text = SceneKit.AddWrittenText(label, CaptionFont, CaptionMinFont, UiPalette.Cream);
+            text.textWrappingMode = TextWrappingModes.Normal;
+            var strip = new SerializedObject(canvas.gameObject.AddComponent<CommentaryStrip>());
+            SceneKit.SetObject(strip, "_group", Group(body, 0f));
+            SceneKit.SetObject(strip, "_body", body.rectTransform);
+            SceneKit.SetObject(strip, "_text", text);
+            strip.ApplyModifiedPropertiesWithoutUndo();
             return root;
         }
 

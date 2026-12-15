@@ -5,6 +5,7 @@ using UnityEngine.TestTools;
 using CatGames.CatMakja.Core;
 using CatGames.CatMakja.Match;
 using CatGames.CatMakja.Sim;
+using CatGames.CatMakja.UI;
 using CatGames.Core;
 using CatGames.Core.Events;
 using TMPro;
@@ -132,17 +133,17 @@ namespace CatGames.CatMakja.Tests.PlayMode
         {
             yield return OpenMatch();
             yield return ShowResult(0.5318f, 0.5312f);
-            Assert.AreEqual("53.2%", Text(Card + "Ours/Value"));
-            Assert.AreEqual("53.1%", Text(Card + "Theirs/Value"), "0.1% 까지 같으면 앞선 쪽을 올려 적는다");
+            Assert.AreEqual("53.2%", Text(Card + "Ours/Score/Value"));
+            Assert.AreEqual("53.1%", Text(Card + "Theirs/Score/Value"), "0.1% 까지 같으면 앞선 쪽을 올려 적는다");
             yield return ShowResult(0.5331f, 0.5398f);
-            Assert.AreEqual("53.3%", Text(Card + "Ours/Value"));
-            Assert.AreEqual("53.9%", Text(Card + "Theirs/Value"));
+            Assert.AreEqual("53.3%", Text(Card + "Ours/Score/Value"));
+            Assert.AreEqual("53.9%", Text(Card + "Theirs/Score/Value"));
             yield return ShowResult(0.9996f, 0.9993f);
-            Assert.AreEqual("99.9%", Text(Card + "Ours/Value"), "다 가지 못했으면 100% 가 아니다");
-            Assert.AreEqual("99.8%", Text(Card + "Theirs/Value"));
+            Assert.AreEqual("99.9%", Text(Card + "Ours/Score/Value"), "다 가지 못했으면 100% 가 아니다");
+            Assert.AreEqual("99.8%", Text(Card + "Theirs/Score/Value"));
             yield return ShowResult(0.42f, 0.5398f);
-            Assert.AreEqual("42%", Text(Card + "Ours/Value"), "떨어져 있으면 정수로 충분하다");
-            Assert.AreEqual("53%", Text(Card + "Theirs/Value"));
+            Assert.AreEqual("42%", Text(Card + "Ours/Score/Value"), "떨어져 있으면 정수로 충분하다");
+            Assert.AreEqual("53%", Text(Card + "Theirs/Score/Value"));
         }
 
         [UnityTest]
@@ -176,12 +177,21 @@ namespace CatGames.CatMakja.Tests.PlayMode
         private static IEnumerator ShowResult(float ours, float theirs)
         {
             Publish(ours > theirs, new TeamScore(false, 0f, ours), new TeamScore(false, 0f, theirs));
-            yield return null;
+            yield return RaceToTheEnd();
         }
 
         private static IEnumerator ShowTimes(float ours, float theirs)
         {
             Publish(ours < theirs, new TeamScore(true, ours, 1f), new TeamScore(true, theirs, 1f));
+            yield return RaceToTheEnd();
+        }
+
+        // 두 기록이 다 달린 뒤에야 결과가 나온다
+        private static IEnumerator RaceToTheEnd()
+        {
+            RecordRace race = Object.FindAnyObjectByType<RecordRace>();
+            Assert.IsTrue(race.IsRunning);
+            yield return WaitUntil(() => !race.IsRunning, "두 기록의 달리기");
             yield return null;
         }
 

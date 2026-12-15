@@ -76,6 +76,21 @@ namespace CatGames.CatMakja.Data
         [SerializeField] private float _lineBehind = 0.85f;
         [SerializeField] private int _linePool = 8;
 
+        // 뒤쫓는 발(추격 본능)의 작은 선. 더 빨라진 까닭이 보인다. 흔들림을 줄이면 없다.
+        [SerializeField] private float _chaseLineEvery = 0.14f;
+        [SerializeField] private float _chaseLineSize = 0.55f;
+
+        // 담장 위의 관중
+        [Header("Sparrows")]
+        [SerializeField] private float _sparrowSpacing = 2.6f;
+        [SerializeField] private float _sparrowJitter = 0.6f;
+        [SerializeField] private float _sparrowAside = 0.12f;
+        [SerializeField] private float _sparrowHopHeight = 0.42f;
+        [SerializeField] private float _sparrowHopSeconds = 0.3f;
+        [SerializeField] private float _sparrowStagger = 0.05f;
+        [SerializeField] private int _sparrowHops = 2;
+        [SerializeField] private int _sparrowFinishHops = 6;
+
         [Header("Word stickers")]
         [SerializeField] private float _wordSeconds = 0.5f;
         [SerializeField] private float _wordPopSeconds = 0.09f;
@@ -145,6 +160,20 @@ namespace CatGames.CatMakja.Data
         public float LineSizeCharge => _lineSizeCharge;
         public float LineBehind => _lineBehind;
         public int LinePool => _linePool;
+        public float ChaseLineEvery => _chaseLineEvery;
+        public float ChaseLineSize => _chaseLineSize;
+        public float SparrowSpacing => _sparrowSpacing;
+        public float SparrowJitter => _sparrowJitter;
+
+        /// <summary>골목의 가장자리에서 담장 위 자리까지 (u).</summary>
+        public float SparrowAside => _sparrowAside;
+        public float SparrowHopHeight => _sparrowHopHeight;
+        public float SparrowHopSeconds => _sparrowHopSeconds;
+        public float SparrowStagger => _sparrowStagger;
+
+        /// <summary>큰 사건에 뛰는 번수와 턴이 끝났을 때 뛰는 번수.</summary>
+        public int SparrowHops => _sparrowHops;
+        public int SparrowFinishHops => _sparrowFinishHops;
         public float WordSeconds => _wordSeconds;
         public float WordPopSeconds => _wordPopSeconds;
         public float WordPopScale => _wordPopScale;

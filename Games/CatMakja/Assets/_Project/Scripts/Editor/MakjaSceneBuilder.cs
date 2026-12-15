@@ -89,7 +89,14 @@ namespace CatGames.CatMakja.Editor
             SceneKit.SetObject(haptics, "_match", match);
             haptics.ApplyModifiedPropertiesWithoutUndo();
 
+            var commentary = new SerializedObject(match.gameObject.AddComponent<MatchCommentary>());
+            SceneKit.SetObject(commentary, "_match", match);
+            SceneKit.SetObject(commentary, "_set", MakjaDataBuilder.LoadRequired<CommentarySetAsset>(MakjaPaths.CommentarySet));
+            SceneKit.Find(commentary, "_nameKeyPrefix").stringValue = MakjaStrings.CatPrefix;
+            commentary.ApplyModifiedPropertiesWithoutUndo();
+
             HudBuilder.Build(out Button skipArea);
+            ReplayBuilder.Build();
             CardBuilder.BuildCards(skipArea);
             PracticeBuilder.Build();
             CardBuilder.BuildResult();

@@ -44,6 +44,7 @@ namespace CatGames.CatMakja.Editor
         public const string ImpactFx = DataFolder + "/SO_ImpactFx_Main.asset";
         public const string MatchMotion = DataFolder + "/SO_CatMotion_Match.asset";
         public const string AudioSet = DataFolder + "/SO_AudioSet_Main.asset";
+        public const string CommentarySet = DataFolder + "/SO_CommentarySet_Main.asset";
         public const string MatchArt = DataFolder + "/SO_MatchArt_Main.asset";
 
         // URP 가 주는, 빛을 계산하지 않는 스프라이트 머티리얼 (판에 조명이 없다)

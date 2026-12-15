@@ -32,7 +32,8 @@ namespace CatGames.CatMakja.View
         private readonly Sprite[] _cucumber;
         private readonly Sprite[][] _confettiKinds;
         private readonly float[] _rollDust = new float[World.MaxCats];
-        private MatchDirector _director;
+        private readonly float[] _chaseLine = new float[World.MaxCats];
+        private IMatchScene _scene;
         private int _nextSticker;
 
         // 시뮬레이션의 난수를 건드리지 않는 그림만의 난수
@@ -65,6 +66,12 @@ namespace CatGames.CatMakja.View
             }
         }
 
+        /// <summary>흔들림 줄이기를 쓰는가: 쫓는 동안 되풀이되는 선을 그리지 않는다. 돌진의 한 줄은 신호라 남긴다.</summary>
+        public bool IsCalm { get; set; }
+
+        /// <summary>지금 보이는 속도선의 수 (테스트가 본다).</summary>
+        public int LinesShown => _lines.Visible;
+
         /// <summary>마지막에 뜬 딱지가 아직 보이면 그 낱말 (테스트가 본다).</summary>
         public bool TryGetWord(out WordKind word)
         {
@@ -73,9 +80,9 @@ namespace CatGames.CatMakja.View
             return last.IsShown;
         }
 
-        public void BeginTurn(MatchDirector director)
+        public void BeginTurn(IMatchScene scene)
         {
-            _director = director;
+            _scene = scene;
             _bursts.Clear();
             _sparks.Clear();
             _dust.Clear();
@@ -86,11 +93,11 @@ namespace CatGames.CatMakja.View
 
         public void OnSimEvent(SimEvent e)
         {
-            World world = _director.World;
+            World world = _scene.World;
 
             // 맵의 장치와 임자 없는 오이의 사건에는 Actor 가 없다 (−1)
             CatBody actor = world.GetCat(Mathf.Max(0, e.Actor));
-            bool isMine = e.Actor == _director.PlayerCat;
+            bool isMine = e.Actor == _scene.PlayerCat;
             switch (e.Type)
             {
                 case SimEventType.LungeStart:
@@ -102,7 +109,7 @@ namespace CatGames.CatMakja.View
                     Burst(Middle(actor, target), Mathf.Max(actor.Y, target.Y), isCharged);
                     Puff(target, _fx.LandDust);
                     if (isCharged) Say(WordKind.Charge, actor, target, _fx.WordSizeCharge);
-                    else if (isMine || e.Target == _director.PlayerCat) Say(WordKind.Hit, actor, target, _fx.WordSizeShove);
+                    else if (isMine || e.Target == _scene.PlayerCat) Say(WordKind.Hit, actor, target, _fx.WordSizeShove);
                     break;
                 case SimEventType.Clash:
                     Burst(new Vector2(e.X, e.Y), Mathf.Max(actor.Y, world.GetCat(e.Target).Y), false);
@@ -275,6 +282,7 @@ namespace CatGames.CatMakja.View
         public void Render(float deltaTime, float worldDelta)
         {
             TrailRolls(worldDelta);
+            if (!IsCalm) TrailChases(worldDelta);
             _bursts.Render(deltaTime);
             _sparks.Render(deltaTime);
             _dust.Render(worldDelta);
@@ -285,7 +293,7 @@ namespace CatGames.CatMakja.View
 
         private void TrailRolls(float worldDelta)
         {
-            World world = _director.World;
+            World world = _scene.World;
             for (int i = 0; i < world.CatCount; i++)
             {
                 CatBody cat = world.GetCat(i);
@@ -295,6 +303,24 @@ namespace CatGames.CatMakja.View
                 if (_rollDust[i] < _fx.RollDustEvery) continue;
                 _rollDust[i] -= _fx.RollDustEvery;
                 Step(cat, velocity);
+            }
+        }
+
+        // 깃발을 쫓아 빨라진 고양이의 뒤에 작은 선이 끊어지지 않고 이어진다
+        private void TrailChases(float worldDelta)
+        {
+            World world = _scene.World;
+            if (world.Phase == TurnPhase.Done) return;
+            for (int i = 0; i < world.CatCount; i++)
+            {
+                CatBody cat = world.GetCat(i);
+
+                // 걷는 고양이의 속도(Vx, Vy)는 0 이다: 날아갈 때만 쓰는 값이라 보는 쪽으로 긋는다
+                bool isChasing = cat.Chasing && cat.State == CatState.Free;
+                _chaseLine[i] = isChasing ? _chaseLine[i] + worldDelta : 0f;
+                if (_chaseLine[i] < _fx.ChaseLineEvery) continue;
+                _chaseLine[i] -= _fx.ChaseLineEvery;
+                EmitLine(cat, new Vector2(cat.FaceX, cat.FaceY), _fx.ChaseLineSize, Vector2.zero);
             }
         }
 
@@ -374,12 +400,16 @@ namespace CatGames.CatMakja.View
         private void Line(CatBody cat, bool isCharged)
         {
             var direction = new Vector2(cat.LungeX, cat.LungeY);
-            float size = isCharged ? _fx.LineSizeCharge : _fx.LineSize;
+            EmitLine(cat, direction, isCharged ? _fx.LineSizeCharge : _fx.LineSize, direction * _fx.SparkSpeed);
+        }
+
+        private void EmitLine(CatBody cat, Vector2 direction, float size, Vector2 velocity)
+        {
             var bit = new SpritePool.Bit
             {
                 Frames = _line,
                 Position = new Vector2(cat.X, cat.Y) - direction * _fx.LineBehind,
-                Velocity = direction * _fx.SparkSpeed,
+                Velocity = velocity,
                 Drag = _fx.SparkDrag,
                 Angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg - 90f,
                 StartSize = size,

@@ -67,6 +67,7 @@ namespace CatGames.CatMakja.Match
         private bool _isPaused;
         private float _resumeLeft;
         private bool _wasSwept;
+        private bool _isReplaying;
         private int _touchedFrame = -TouchEchoFrames;
         private int _itemTouchedFrame = -TouchEchoFrames;
 
@@ -108,7 +109,8 @@ namespace CatGames.CatMakja.Match
         /// <summary>이 경기의 코스.</summary>
         public CourseAsset Course => _playedCourse;
 
-        /// <summary>이 경기의 짝꿍과 상대 둘.</summary>
+        /// <summary>이 경기의 넷: 나, 짝꿍, 상대 둘.</summary>
+        public PersonaAsset Player => _player;
         public PersonaAsset Partner => _partner;
         public PersonaAsset EnemyRunner => _enemyRunner;
         public PersonaAsset EnemyMate => _enemyMate;
@@ -129,6 +131,9 @@ namespace CatGames.CatMakja.Match
         public bool IsAimAssistOn { get; set; } = true;
 
         public bool IsPaused => _isPaused;
+
+        /// <summary>지금까지 흐른 화면의 시간 (초). 멈춰 있거나 이어 하기를 세는 동안에는 가지 않는다.</summary>
+        public float Elapsed { get; private set; }
 
         /// <summary>계속을 누른 뒤 이어지기까지 남은 시간.</summary>
         public float ResumeSecondsLeft => _resumeLeft;
@@ -190,9 +195,10 @@ namespace CatGames.CatMakja.Match
                 return;
             }
 
+            Elapsed += deltaTime;
             _director.Tick(deltaTime, input);
             MoveCamera(deltaTime);
-            _view.Render(_director, deltaTime);
+            _view.Render(_isReplaying ? _director.Replay : _director, deltaTime);
             if (_protoHud != null) _protoHud.Render(_director);
             Advanced?.Invoke();
         }
@@ -323,6 +329,7 @@ namespace CatGames.CatMakja.Match
         public void SetShakeReduced(bool isReduced)
         {
             _camera.IsShakeReduced = isReduced;
+            _view.IsCalm = isReduced;
         }
 
         /// <summary>이번 턴에 세계의 그 번호를 맡은 고양이.</summary>
@@ -471,6 +478,14 @@ namespace CatGames.CatMakja.Match
 
         private void MoveCamera(float deltaTime)
         {
+            if (_isReplaying)
+            {
+                ReplayScene replay = _director.Replay;
+                _camera.Frame(new Vector2(replay.DrawX(replay.Star), replay.DrawY(replay.Star)), false, deltaTime);
+                return;
+            }
+
+            _camera.Approach(_director.IsSlow ? _feel.SlowZoom : 1f, deltaTime);
             float ownerY = _director.DrawY(_director.PlayerCat);
             float runnerY = _director.DrawY(World.RunnerIndex);
             bool isSweeping = _director.Stage == MatchStage.Lineup || _director.Stage == MatchStage.Sweep;
@@ -500,6 +515,7 @@ namespace CatGames.CatMakja.Match
             if (_director != null) Unsubscribe(_director);
             _director = _directors[level];
             _director.SimEventRaised += OnSimEventRaised;
+            if (_director.Replay != null) _director.Replay.EventRaised += OnReplayEventRaised;
             _director.TurnStarted += OnTurnStarted;
             _director.StageChanged += OnStageChanged;
             _director.MatchEnded += OnMatchEnded;
@@ -508,6 +524,7 @@ namespace CatGames.CatMakja.Match
         private void Unsubscribe(MatchDirector director)
         {
             director.SimEventRaised -= OnSimEventRaised;
+            if (director.Replay != null) director.Replay.EventRaised -= OnReplayEventRaised;
             director.TurnStarted -= OnTurnStarted;
             director.StageChanged -= OnStageChanged;
             director.MatchEnded -= OnMatchEnded;
@@ -515,6 +532,7 @@ namespace CatGames.CatMakja.Match
 
         private void OnTurnStarted()
         {
+            _isReplaying = false;
             if (!_built) return;
             World world = _director.World;
             _camera.Snap(world.GetCat(_director.PlayerCat).Y, world.Runner.Y, _director.PlayerRuns);
@@ -523,7 +541,33 @@ namespace CatGames.CatMakja.Match
 
         private void OnStageChanged()
         {
+            bool isReplay = _director.Stage == MatchStage.Replay;
+            if (isReplay != _isReplaying) SwitchScene(isReplay);
             StageChanged?.Invoke();
+        }
+
+        private void SwitchScene(bool isReplay)
+        {
+            _isReplaying = isReplay;
+            if (isReplay)
+            {
+                ReplayScene replay = _director.Replay;
+                _view.SwitchScene(replay);
+                _camera.Frame(new Vector2(replay.DrawX(replay.Star), replay.DrawY(replay.Star)), true, 0f);
+                return;
+            }
+
+            // 끝난 순간의 자리로 돌아온다: 전반은 내 고양이, 후반은 승패가 갈린 깃발 고양이다
+            _view.SwitchScene(_director);
+            float runnerY = _director.DrawY(World.RunnerIndex);
+            bool isDecided = _director.Half == 1;
+            _camera.Snap(isDecided ? runnerY : _director.DrawY(_director.PlayerCat), runnerY, isDecided || _director.PlayerRuns);
+        }
+
+        // 다시 보는 장면의 사건은 그림에만 간다: 소리와 진동과 중계는 한 번만 울린다
+        private void OnReplayEventRaised(SimEvent e)
+        {
+            _view.OnSimEvent(e);
         }
 
         private void OnMatchEnded()

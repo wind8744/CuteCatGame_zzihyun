@@ -22,5 +22,8 @@ namespace CatGames.CatMakja.Core
         /// <summary>후반이 끝난 순간을 본다. 승패는 정해져 있다.</summary>
         MatchEnd,
         Result,
+
+        /// <summary>그 턴의 가장 큰 장면을 다시 본다 (HalfEnd 나 MatchEnd 뒤. 볼 만한 것이 없으면 오지 않는다).</summary>
+        Replay,
     }
 }

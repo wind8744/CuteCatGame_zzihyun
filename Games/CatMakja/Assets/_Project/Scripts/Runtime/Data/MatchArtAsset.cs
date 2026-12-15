@@ -35,6 +35,10 @@ namespace CatGames.CatMakja.Data
         [SerializeField] private Sprite[] _dust = Array.Empty<Sprite>();
         [SerializeField] private Sprite[] _confetti = Array.Empty<Sprite>();
 
+        // 담장 위의 관중
+        [SerializeField] private Sprite _sparrowSit;
+        [SerializeField] private Sprite _sparrowHop;
+
         // 소품
         [SerializeField] private Sprite _yarnBall;
         [SerializeField] private Sprite _yarnUnravelled;
@@ -74,6 +78,8 @@ namespace CatGames.CatMakja.Data
         public Sprite StarBig => _starBig;
         public Sprite StarSmall => _starSmall;
         public Sprite SpeedLine => _speedLine;
+        public Sprite SparrowSit => _sparrowSit;
+        public Sprite SparrowHop => _sparrowHop;
         public Sprite YarnBall => _yarnBall;
         public Sprite YarnUnravelled => _yarnUnravelled;
         public Sprite BoxWorn => _boxWorn;

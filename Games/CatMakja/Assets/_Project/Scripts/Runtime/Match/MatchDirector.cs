@@ -10,21 +10,20 @@ namespace CatGames.CatMakja.Match
 {
     /// <summary>
     /// 경기 하나의 진행 (허브 §4.2, §14.1): 전반 → 교대 → 후반 → 결과, 시뮬레이션 시계, 히트스톱.
-    /// isStaged 이면 사이에 대진 카드, 카메라 훑기, 끝난 순간을 넣는다 (Game 씬). 넣어도 시뮬레이션은 같다.
+    /// isStaged 이면 사이에 대진 카드, 카메라 훑기, 끝난 순간, 다시 보기를 넣고 결정 장면을 늦춘다 (Game 씬). 넣어도 시뮬레이션은 같다.
     /// 세계는 고정 1/60 s 로만 나아가고, 히트스톱은 그 시계를 멈출 뿐이라 기록을 바꾸지 않는다.
     /// 매 프레임 Tick 을 부른다. 틱 안에서는 할당하지 않는다.
     /// </summary>
-    public sealed class MatchDirector
+    public sealed class MatchDirector : IMatchScene
     {
         /// <summary>우리 편의 팀 번호. 뷰가 색과 모양을 가른다.</summary>
         public const int PlayerTeam = 0;
 
         private const int MaxStepsPerFrame = 4;
-        private const int GhostStride = 6;
         private const int NoCat = -1;
 
-        // 한 틱에 이보다 멀리 간 것은 걸은 것이 아니라 옮겨진 것이다 (집사의 손). 사이를 잇지 않고 바로 그 자리에 그린다.
-        private const float JumpDistance = 1f;
+        // 다시 볼 장면까지는 끝난 순간의 이만큼이 지나기 전에 다 돌려 둔다
+        private const float PrepareShare = 0.8f;
 
         private readonly World _world;
         private readonly MutatorData _mutator;
@@ -41,9 +40,16 @@ namespace CatGames.CatMakja.Match
         private readonly IBrain[] _brains = new IBrain[World.MaxCats];
         private readonly SimInput[] _inputs = new SimInput[World.MaxCats];
         private readonly CatSpec[] _blockerSpecs = new CatSpec[World.MaxBlockers];
-        private readonly float[] _ghost;
-        private readonly float[] _fromX = new float[World.MaxCats];
-        private readonly float[] _fromY = new float[World.MaxCats];
+        private readonly DrawTrail _trail;
+        private readonly RunTrack _firstTrack;
+        private readonly RunTrack _secondTrack;
+        private readonly SlowMotion _slow;
+
+        // 다시 보기. 카드가 있는 경기에만 있다.
+        private readonly TurnTape _tape;
+        private readonly HighlightWatch _highlights;
+        private readonly ReplayScene _replay;
+        private readonly int _prepTicks;
 
         private MatchStage _stage;
         private int _half;
@@ -56,11 +62,11 @@ namespace CatGames.CatMakja.Match
         private bool _pressQueued;
         private float _itemQueuedLeft;
         private ItemKind _playerItem;
-        private int _ghostCount;
         private TurnRecord _first;
         private TurnRecord _second;
         private bool _playerWon;
         private bool _isPractice;
+        private bool _hasReplay;
         private PracticeSetup _practice;
 
         public MatchDirector(SimConfig config, MatchLineup lineup, FeelSettingsAsset feel, bool isStaged = false)
@@ -77,7 +83,15 @@ namespace CatGames.CatMakja.Match
             _enemyBlockerA = new BlockerBrain(config.Ai, new AiProfile(lineup.EnemyRunner, lineup.Level), _board);
             _enemyBlockerB = new BlockerBrain(config.Ai, new AiProfile(lineup.EnemyMate, lineup.Level), _board);
             _partner = new BlockerBrain(config.Ai, new AiProfile(lineup.Partner, lineup.PartnerLevel), _board);
-            _ghost = new float[_world.LimitTicks / GhostStride + 2];
+            _trail = new DrawTrail(_world);
+            _firstTrack = new RunTrack(_world.LimitTicks);
+            _secondTrack = new RunTrack(_world.LimitTicks);
+            _slow = new SlowMotion(feel);
+            if (!isStaged) return;
+            _prepTicks = SimTuning.Ticks(config.Tuning.PrepSeconds);
+            _tape = new TurnTape(_prepTicks + _world.LimitTicks + 1);
+            _highlights = new HighlightWatch(feel.ReplayPlayerScale);
+            _replay = new ReplayScene(this, new World(config.Tuning, config.Course, config.Items, config.Hazards), _tape, feel);
         }
 
         /// <summary>뷰와 HUD 가 듣는다. 시뮬레이션 틱마다 그 틱의 사건이 차례로 온다.</summary>
@@ -107,6 +121,8 @@ namespace CatGames.CatMakja.Match
                         return _stageTime >= _feel.CardSkipAfter;
                     case MatchStage.Sweep:
                         return true;
+                    case MatchStage.Replay:
+                        return _stageTime >= _feel.ReplaySkipAfter;
                     default:
                         return false;
                 }
@@ -161,13 +177,32 @@ namespace CatGames.CatMakja.Match
         public float CardLeft => _stage == MatchStage.Lineup || _stage == MatchStage.Swap ? Math.Max(0f, 1f - _stageTime / StageSeconds()) : 0f;
 
         public bool HitStopActive => _hitStop > 0f;
-        public bool HasFirstRecord => _half > 0 || _stage == MatchStage.HalfEnd || _stage == MatchStage.Swap || _stage == MatchStage.Result;
+
+        /// <summary>결정 장면을 늦추고 있는가.</summary>
+        public bool IsSlow => _slow.IsActive;
+
+        /// <summary>판의 시간이 흐르는 배율. 기록은 틱으로 세므로 이 값과 상관없다.</summary>
+        public float TimeScale => _stage == MatchStage.Run ? _slow.Scale : 1f;
+
+        /// <summary>이번 턴의 가장 큰 장면 (테스트가 본다).</summary>
+        internal Highlight BestMoment => _highlights.Best;
+
+        /// <summary>다시 보기의 장면. 카드가 없는 경기면 null 이다.</summary>
+        public ReplayScene Replay => _replay;
+        public bool HasFirstRecord => _half > 0 || _world.Phase == TurnPhase.Done;
+
+        /// <summary>후반까지 끝났는가 (승패가 정해졌다).</summary>
+        public bool HasSecondRecord => _half == 1 && _world.Phase == TurnPhase.Done;
         public TurnRecord FirstRecord => _first;
         public TurnRecord SecondRecord => _second;
 
         /// <summary>우리가 달린 기록과 상대가 달린 기록. 후반이 끝난 뒤에만 뜻이 있다.</summary>
         public TurnRecord PlayerRecord => _playerRunsFirst ? _first : _second;
         public TurnRecord EnemyRecord => _playerRunsFirst ? _second : _first;
+
+        /// <summary>두 팀이 달린 길. 결과 카드가 나란히 다시 달린다.</summary>
+        public RunTrack PlayerTrack => _playerRunsFirst ? _firstTrack : _secondTrack;
+        public RunTrack EnemyTrack => _playerRunsFirst ? _secondTrack : _firstTrack;
 
         /// <summary>이 경기에서 얻은 솜씨와 사고 스티커.</summary>
         public StickerSet Stickers => _stickers.Earned;
@@ -176,15 +211,7 @@ namespace CatGames.CatMakja.Match
         public bool PlayerWon => _playerWon;
 
         /// <summary>후반에, 전반 기록이 같은 시각에 있던 자리 (0..1). 진행 막대의 유령 표식이다 (허브 §4.3).</summary>
-        public float GhostProgress
-        {
-            get
-            {
-                if (_half == 0 || _ghostCount == 0) return 0f;
-                int i = _world.ClockTicks / GhostStride;
-                return _ghost[i < _ghostCount ? i : _ghostCount - 1];
-            }
-        }
+        public float GhostProgress => _half == 0 ? 0f : _firstTrack.At(_world.ClockTicks);
 
         /// <summary>
         /// 그릴 자리가 마지막 틱보다 얼마나 뒤인가 (초, 0..1/60). 화면 프레임은 고정 틱과 어긋나므로 뷰는 앞 틱과 마지막 틱 사이를 그린다.
@@ -204,13 +231,13 @@ namespace CatGames.CatMakja.Match
         /// <summary>그 고양이를 그릴 x (앞 틱과 마지막 틱 사이). 규칙은 이 값을 보지 않는다.</summary>
         public float DrawX(int cat)
         {
-            return _fromX[cat] + (_world.GetCat(cat).X - _fromX[cat]) * Blend;
+            return _trail.X(cat, Blend);
         }
 
         /// <summary>그 고양이를 그릴 y (앞 틱과 마지막 틱 사이).</summary>
         public float DrawY(int cat)
         {
-            return _fromY[cat] + (_world.GetCat(cat).Y - _fromY[cat]) * Blend;
+            return _trail.Y(cat, Blend);
         }
 
         /// <summary>새 경기를 시작한다. showLineup 은 대진 카드부터 볼지다 (같은 상대와 다시 할 때는 건너뛴다).</summary>
@@ -221,7 +248,8 @@ namespace CatGames.CatMakja.Match
             _stickers.BeginMatch();
             _playerRunsFirst = playerRunsFirst;
             _half = 0;
-            _ghostCount = 0;
+            _firstTrack.Clear();
+            _secondTrack.Clear();
             _first = default;
             _second = default;
             _playerWon = false;
@@ -236,7 +264,8 @@ namespace CatGames.CatMakja.Match
             _practice = setup;
             _playerRunsFirst = setup.PlayerRuns;
             _half = 0;
-            _ghostCount = 0;
+            _firstTrack.Clear();
+            _secondTrack.Clear();
             _first = default;
             _second = default;
             _playerWon = false;
@@ -260,7 +289,7 @@ namespace CatGames.CatMakja.Match
         {
             if (!CanChooseItem || kind == ItemKind.None) return;
             _playerItem = kind;
-            Give(PlayerCat, kind);
+            Give(_world, PlayerCat, kind);
             _stageTime = Math.Min(_stageTime, _feel.CardSkipAfter);
         }
 
@@ -283,7 +312,12 @@ namespace CatGames.CatMakja.Match
                     break;
                 case MatchStage.Result:
                     break;
+                case MatchStage.Replay:
+                    _replay.Advance(deltaTime);
+                    if (_replay.IsDone) LeaveStage();
+                    break;
                 default:
+                    if (_hasReplay && !_replay.IsReady) _replay.Prepare(_stageTime / (StageSeconds() * PrepareShare));
                     if (_stageTime >= StageSeconds()) LeaveStage();
                     break;
             }
@@ -299,12 +333,18 @@ namespace CatGames.CatMakja.Match
                 case MatchStage.Sweep:
                     return _feel.SweepSeconds;
                 case MatchStage.HalfEnd:
-                    return _feel.HalfEndSeconds;
+                    return _feel.HalfEndSeconds + ReadSeconds();
                 case MatchStage.Swap:
                     return _feel.SwapSeconds;
                 default:
-                    return _feel.MatchEndSeconds;
+                    return _feel.MatchEndSeconds + ReadSeconds();
             }
+        }
+
+        // 다시 보기가 이어지면 중계도 그 위에서 이어진다. 없으면 한 줄을 읽을 만큼 더 머문다. 카드 없는 판에는 중계도 없다.
+        private float ReadSeconds()
+        {
+            return _isStaged && !_hasReplay ? _feel.EndLineSeconds : 0f;
         }
 
         private void LeaveStage()
@@ -317,7 +357,15 @@ namespace CatGames.CatMakja.Match
                 case MatchStage.Sweep:
                     Enter(MatchStage.Prep);
                     break;
+                case MatchStage.HalfEnd when _hasReplay:
+                case MatchStage.MatchEnd when _hasReplay:
+                    // 프레임이 크게 끊겼으면 아직 다 못 돌렸을 수 있다
+                    _hasReplay = false;
+                    _replay.Prepare(1f);
+                    Enter(MatchStage.Replay);
+                    break;
                 case MatchStage.HalfEnd:
+                case MatchStage.Replay when _half == 0:
                     Enter(MatchStage.Swap);
                     break;
                 case MatchStage.Swap:
@@ -325,6 +373,7 @@ namespace CatGames.CatMakja.Match
                     BeginTurn(_isStaged ? MatchStage.Sweep : MatchStage.Prep);
                     break;
                 case MatchStage.MatchEnd:
+                case MatchStage.Replay:
                     Enter(MatchStage.Result);
                     MatchEnded?.Invoke();
                     break;
@@ -339,8 +388,11 @@ namespace CatGames.CatMakja.Match
                 return;
             }
 
-            _accumulator += deltaTime;
-            _itemQueuedLeft -= deltaTime;
+            // 늦추는 동안에는 같은 화면 시간에 도는 틱이 준다. 틱의 순서와 입력이 먹는 틱은 그대로라 기록이 바뀌지 않는다.
+            float worldDelta = deltaTime * _slow.Scale;
+            _slow.Pass(deltaTime);
+            _accumulator += worldDelta;
+            _itemQueuedLeft -= worldDelta;
             int steps = 0;
 
             // 누른 프레임에는 다음 틱을 당겨 돈다. 당겨 쓴 시간은 빚(음수)으로 남아 다음 프레임들이 갚으므로 시계는 빨라지지 않는다.
@@ -389,19 +441,12 @@ namespace CatGames.CatMakja.Match
                 _inputs[me] = input;
             }
 
-            KeepDrawOrigin();
+            _trail.Keep();
             _world.Step(_inputs);
             if (!_isPractice) _stickers.Observe(_world);
-            SkipJumps();
-            if (_half == 0 && _world.Phase != TurnPhase.Prep)
-            {
-                int slot = _world.ClockTicks / GhostStride;
-                if (slot < _ghost.Length)
-                {
-                    _ghost[slot] = _world.Progress;
-                    if (slot >= _ghostCount) _ghostCount = slot + 1;
-                }
-            }
+            _trail.SkipJumps();
+            if (_world.Phase != TurnPhase.Prep) (_half == 0 ? _firstTrack : _secondTrack).Add(_world.ClockTicks, _world.Progress);
+            if (_isStaged && !_isPractice) Watch();
 
             SimEventBuffer events = _world.Events;
             for (int i = 0; i < events.Count; i++)
@@ -413,27 +458,20 @@ namespace CatGames.CatMakja.Match
             }
         }
 
-        private void KeepDrawOrigin()
+        // 보이는 것만을 위한 눈: 다시 볼 것을 적고, 큰 장면을 고르고, 결정 장면을 늦춘다
+        private void Watch()
         {
+            int dozing = 0;
+            int gazing = 0;
             for (int i = 0; i < _world.CatCount; i++)
             {
-                CatBody cat = _world.GetCat(i);
-                _fromX[i] = cat.X;
-                _fromY[i] = cat.Y;
+                if (IsDozing(i)) dozing |= 1 << i;
+                if (IsGazing(i)) gazing |= 1 << i;
             }
-        }
 
-        private void SkipJumps()
-        {
-            for (int i = 0; i < _world.CatCount; i++)
-            {
-                CatBody cat = _world.GetCat(i);
-                float dx = cat.X - _fromX[i];
-                float dy = cat.Y - _fromY[i];
-                if (dx * dx + dy * dy <= JumpDistance * JumpDistance) continue;
-                _fromX[i] = cat.X;
-                _fromY[i] = cat.Y;
-            }
+            _tape.Add(_inputs, dozing, gazing);
+            _highlights.Observe(_world, _tape.Count);
+            _slow.Observe(_world, MatchClock.SecondsLeft(_world));
         }
 
         private void AddHitStop(SimEvent e)
@@ -490,32 +528,32 @@ namespace CatGames.CatMakja.Match
             }
         }
 
-        private void GiveItems(bool playerRuns)
+        private void GiveItems(World world, bool playerRuns)
         {
             if (!_lineup.BringsItems) return;
-            Give(PlayerCat, _playerItem);
+            Give(world, PlayerCat, _playerItem);
             if (playerRuns)
             {
-                GiveEnemy(1, _lineup.EnemyRunner.Item);
-                GiveEnemy(2, _lineup.EnemyMate.Item);
+                GiveEnemy(world, 1, _lineup.EnemyRunner.Item);
+                GiveEnemy(world, 2, _lineup.EnemyMate.Item);
             }
             else
             {
-                GiveEnemy(World.RunnerIndex, _lineup.EnemyRunner.Item);
-                Give(2, _lineup.Partner.Item);
+                GiveEnemy(world, World.RunnerIndex, _lineup.EnemyRunner.Item);
+                Give(world, 2, _lineup.Partner.Item);
             }
         }
 
-        private void GiveEnemy(int cat, ItemKind kind)
+        private void GiveEnemy(World world, int cat, ItemKind kind)
         {
             if (!_lineup.EnemiesBringItems) return;
-            if (_lineup.EnemyItemUses > 0) _world.GiveItem(cat, kind, _lineup.EnemyItemUses);
-            else Give(cat, kind);
+            if (_lineup.EnemyItemUses > 0) world.GiveItem(cat, kind, _lineup.EnemyItemUses);
+            else Give(world, cat, kind);
         }
 
-        private void Give(int cat, ItemKind kind)
+        private static void Give(World world, int cat, ItemKind kind)
         {
-            _world.GiveItem(cat, kind, _world.Items.UsesOf(kind));
+            world.GiveItem(cat, kind, world.Items.UsesOf(kind));
         }
 
         private void BeginTurn(MatchStage stage)
@@ -530,7 +568,7 @@ namespace CatGames.CatMakja.Match
                 ArrangeMatch(playerRuns);
             }
 
-            KeepDrawOrigin();
+            _trail.Keep();
             _board.Reset();
             uint seed = SimRandom.Mix(_seed, (uint)_half + 1u);
             for (int i = 0; i < _world.CatCount; i++)
@@ -545,6 +583,10 @@ namespace CatGames.CatMakja.Match
             _sinceHitStop = _feel.HitStopRepeatWindow;
             _pressQueued = false;
             _itemQueuedLeft = 0f;
+            _hasReplay = false;
+            _slow.BeginTurn();
+            _tape?.Clear();
+            _highlights?.BeginTurn(PlayerCat);
             TurnStarted?.Invoke();
             Enter(stage);
         }
@@ -564,37 +606,39 @@ namespace CatGames.CatMakja.Match
 
         private void ArrangeMatch(bool playerRuns)
         {
-            CatSpec runner;
-            if (playerRuns)
-            {
-                runner = _lineup.Player.Spec;
-                _blockerSpecs[0] = _lineup.EnemyRunner.Spec;
-                _blockerSpecs[1] = _lineup.EnemyMate.Spec;
-                _brains[World.RunnerIndex] = null;
-                _brains[1] = _enemyBlockerA;
-                _brains[2] = _enemyBlockerB;
-            }
-            else
-            {
-                runner = _lineup.EnemyRunner.Spec;
-                _blockerSpecs[0] = _lineup.Player.Spec;
-                _blockerSpecs[1] = _lineup.Partner.Spec;
-                _brains[World.RunnerIndex] = _enemyRunner;
-                _brains[1] = null;
-                _brains[2] = _partner;
-            }
-
-            _world.Begin(runner, _blockerSpecs, 2, playerRuns ? PlayerTeam : 1 - PlayerTeam);
-            if (_mutator != null) _world.SetMutator(_mutator);
-            if (_half == 1) _world.SetChallenge(_first);
-            GiveItems(playerRuns);
+            _brains[World.RunnerIndex] = playerRuns ? null : _enemyRunner;
+            _brains[1] = playerRuns ? _enemyBlockerA : null;
+            _brains[2] = playerRuns ? _enemyBlockerB : _partner;
+            ArrangeWorld(_world, playerRuns);
             _stickers.BeginTurn(_world, playerRuns);
+        }
+
+        // 이번 턴의 처음 모습. 다시 보기의 세계도 이것으로 차린다.
+        private void ArrangeWorld(World world, bool playerRuns)
+        {
+            _blockerSpecs[0] = (playerRuns ? _lineup.EnemyRunner : _lineup.Player).Spec;
+            _blockerSpecs[1] = (playerRuns ? _lineup.EnemyMate : _lineup.Partner).Spec;
+            CatSpec runner = (playerRuns ? _lineup.Player : _lineup.EnemyRunner).Spec;
+            world.Begin(runner, _blockerSpecs, 2, playerRuns ? PlayerTeam : 1 - PlayerTeam);
+            if (_mutator != null) world.SetMutator(_mutator);
+            if (_half == 1) world.SetChallenge(_first);
+            GiveItems(world, playerRuns);
+        }
+
+        // 보여 줄 만한 장면이 있었으면 다시 볼 세계를 그 턴의 처음으로 차린다
+        private void ArmReplay()
+        {
+            _hasReplay = _isStaged && _highlights.Best.Score >= _feel.ReplayMinScore;
+            if (!_hasReplay) return;
+            ArrangeWorld(_replay.World, PlayerRuns);
+            _replay.Arm(_highlights.Best, _prepTicks);
         }
 
         private void EndTurn()
         {
             // 연습 장면은 지켜보는 쪽이 다음 것을 차린다
             if (_isPractice) return;
+            ArmReplay();
             if (_half == 0)
             {
                 _first = _world.Record;

@@ -1,4 +1,4 @@
-"""첫 실행, 대진표, 엔딩, 엔딩 뒤의 그림: 연습의 손가락, 잠긴 소품의 자물쇠, 이긴 판의 도장, 해 본 날의 발자국, 순한 맛의 우유병, 우승 상품의 리본, 걸어갈 자리, 왕관, 초시계."""
+"""첫 실행, 대진표, 엔딩, 엔딩 뒤의 그림: 연습의 손가락, 잠긴 소품의 자물쇠, 이긴 판의 도장, 해 본 날의 발자국, 순한 맛의 우유병, 우승 상품의 리본, 걸어갈 자리, 왕관, 초시계, 되감기."""
 from art_alley import CREAM, paw
 from art_kit import Art, INK, curve, ell, rect, sprite
 from art_props import CORAL, CORAL_D, CORAL_L, GOLD
@@ -126,4 +126,13 @@ def clock():
     a.put(a.shape(ell(50, 62, 29)), CREAM, 3)
     a.lines([(50, 62), (50, 42)], 5, INK)
     a.lines([(50, 62), (64, 68)], 5, INK)
+    return a
+
+
+@sprite("SPR_Icon_Replay", "UI")
+def replay():
+    """다시 보기: 되감기의 세모 둘. 어두운 띠 위에 선다."""
+    a = Art(110, 80, seed=310, wob=0.4)
+    for x in (8, 52):
+        a.put(a.shape([(x, 40), (x + 46, 10), (x + 46, 70)], r=5), GOLD, 3)
     return a

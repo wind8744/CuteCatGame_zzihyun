@@ -24,8 +24,11 @@ namespace CatGames.CatMakja.View
         private Camera _camera;
         private FeelSettingsAsset _feel;
         private float _courseLength;
+        private float _centerX;
         private float _centerY;
         private float _velocity;
+        private float _velocityX;
+        private float _zoom = 1f;
         private float _trauma;
         private float _noiseTime;
         private Vector2 _push;
@@ -45,6 +48,39 @@ namespace CatGames.CatMakja.View
             _courseLength = courseLength;
             _trauma = 0f;
             _velocity = 0f;
+            _zoom = 1f;
+        }
+
+        /// <summary>그만큼 다가간다 (1 이면 제 크기, 작을수록 가까이). 서서히 옮겨 가고, 흔들림을 줄이면 다가가지 않는다.</summary>
+        public void Approach(float zoom, float deltaTime)
+        {
+            float target = IsShakeReduced ? 1f : zoom;
+            _zoom = Mathf.Lerp(target, _zoom, Mathf.Exp(-_feel.ZoomRate * deltaTime));
+        }
+
+        /// <summary>다시 보기: 그 자리를 가까이 비춘다. isCut 이면 바로 옮기고 아니면 따라간다. 코스의 옆은 넘기지 않는다.</summary>
+        public void Frame(Vector2 point, bool isCut, float deltaTime)
+        {
+            _zoom = _feel.ReplayZoom;
+            _trauma = 0f;
+            _push = Vector2.zero;
+            float spare = (FullHeight() - ViewHeight()) * _camera.aspect * HalfOf;
+            float x = Mathf.Clamp(point.x, -spare, spare);
+            float y = Mathf.Min(point.y, _courseLength + _feel.CameraEndMargin - ViewHeight() * HalfOf);
+            if (isCut)
+            {
+                _velocity = 0f;
+                _velocityX = 0f;
+                _centerX = x;
+                _centerY = y;
+            }
+            else
+            {
+                _centerX = Mathf.SmoothDamp(_centerX, x, ref _velocityX, _feel.CameraDamping, Mathf.Infinity, deltaTime);
+                _centerY = Mathf.SmoothDamp(_centerY, y, ref _velocity, _feel.CameraDamping, Mathf.Infinity, deltaTime);
+            }
+
+            Apply(deltaTime);
         }
 
         /// <summary>흔들림을 더한다 (누적식, 1 이 최대).</summary>
@@ -72,6 +108,8 @@ namespace CatGames.CatMakja.View
         /// <summary>바로 그 자리로 옮긴다 (턴의 시작).</summary>
         public void Snap(float ownerY, float otherY, bool ownerRuns)
         {
+            _zoom = 1f;
+            _centerX = 0f;
             _centerY = Target(ownerY, otherY, ownerRuns);
             _velocity = 0f;
             _trauma = 0f;
@@ -91,7 +129,7 @@ namespace CatGames.CatMakja.View
         public Vector2 ToView(Vector2 point)
         {
             float height = ViewHeight();
-            return new Vector2(point.x / (height * _camera.aspect) + HalfOf, (point.y - _centerY) / height + HalfOf);
+            return new Vector2((point.x - _centerX) / (height * _camera.aspect) + HalfOf, (point.y - _centerY) / height + HalfOf);
         }
 
         /// <summary>승패가 갈린 고양이에게 간다. 막던 내가 코스 저 아래에 있어도 카드가 뜨기 전에 닿게 빠르기를 막지 않는다.</summary>
@@ -126,8 +164,12 @@ namespace CatGames.CatMakja.View
 
         private float ViewHeight()
         {
-            float aspect = _camera.aspect;
-            return Mathf.Max(_feel.CameraWidthUnits / aspect, _feel.CameraMinHeight);
+            return FullHeight() * _zoom;
+        }
+
+        private float FullHeight()
+        {
+            return Mathf.Max(_feel.CameraWidthUnits / _camera.aspect, _feel.CameraMinHeight);
         }
 
         private void Apply(float deltaTime)
@@ -141,7 +183,7 @@ namespace CatGames.CatMakja.View
             float dx = (Mathf.PerlinNoise(_noiseTime, NoiseRowOffset) - HalfOf) * 2f * power * _feel.ShakeMaxOffset;
             float dy = (Mathf.PerlinNoise(_noiseTime, NoiseRowSide) - HalfOf) * 2f * power * _feel.ShakeMaxOffset;
             float angle = (Mathf.PerlinNoise(_noiseTime, NoiseRowAngle) - HalfOf) * 2f * _trauma * (IsShakeReduced ? 0f : _feel.ShakeMaxDegrees);
-            transform.SetPositionAndRotation(new Vector3(dx + _push.x * scale, _centerY + dy + _push.y * scale, Depth), Quaternion.Euler(0f, 0f, angle));
+            transform.SetPositionAndRotation(new Vector3(_centerX + dx + _push.x * scale, _centerY + dy + _push.y * scale, Depth), Quaternion.Euler(0f, 0f, angle));
         }
     }
 }

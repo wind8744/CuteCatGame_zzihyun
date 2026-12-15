@@ -47,6 +47,10 @@ namespace CatGames.CatMakja.UI
         // 화면 끝에서 들락거려도 말은 이만큼 쉰 뒤에만 다시 나온다
         [SerializeField] private float _chaseRestSeconds = 3f;
 
+        // 중계 자막이 떠 있으면 그 아래로 비켜선다 (위의 화살만)
+        [SerializeField] private float _captionDrop = 150f;
+        [SerializeField] private float _captionSpeed = 900f;
+
         private EventBus _bus;
         private bool _isShown;
         private float _age;
@@ -54,21 +58,31 @@ namespace CatGames.CatMakja.UI
         private bool _isChasing;
         private float _lastStageTime;
         private int _shownDistance = Unset;
+        private float _restY;
+        private float _drop;
+        private bool _hasCaption;
 
         private void Awake()
         {
             _bus = Services.Get<EventBus>();
+            _restY = _body.anchoredPosition.y;
         }
 
         private void OnEnable()
         {
             _sinceChase = _chaseRestSeconds;
             _bus.Subscribe<MatchFrame>(OnMatchFrame);
+            if (!_isAbove) return;
+            _bus.Subscribe<CommentaryShown>(OnCommentaryShown);
+            _bus.Subscribe<CommentaryCleared>(OnCommentaryCleared);
         }
 
         private void OnDisable()
         {
             _bus.Unsubscribe<MatchFrame>(OnMatchFrame);
+            if (!_isAbove) return;
+            _bus.Unsubscribe<CommentaryShown>(OnCommentaryShown);
+            _bus.Unsubscribe<CommentaryCleared>(OnCommentaryCleared);
         }
 
         private void OnMatchFrame(MatchFrame frame)
@@ -82,6 +96,7 @@ namespace CatGames.CatMakja.UI
             _lastStageTime = frame.StageTime;
             _age += delta;
             _sinceChase += delta;
+            _drop = Mathf.MoveTowards(_drop, _hasCaption ? _captionDrop : 0f, _captionSpeed * delta);
             if (_isShown && !wasShown)
             {
                 _age = 0f;
@@ -93,7 +108,7 @@ namespace CatGames.CatMakja.UI
             if (!_isShown) return;
 
             float half = _canvas.rect.width * HalfOf - _sideMargin;
-            _body.anchoredPosition = new Vector2(Mathf.Clamp((frame.RunnerView.x - HalfOf) * _canvas.rect.width, -half, half), _body.anchoredPosition.y);
+            _body.anchoredPosition = new Vector2(Mathf.Clamp((frame.RunnerView.x - HalfOf) * _canvas.rect.width, -half, half), _restY - _drop);
             _body.localScale = Vector3.one * Mathf.SmoothStep(_popFrom, 1f, _age / _popSeconds);
             _arrow.anchoredPosition = new Vector2(0f, Mathf.Abs(Mathf.Sin(_age * _bobsPerSecond * Mathf.PI)) * (_isAbove ? _bob : -_bob));
 
@@ -112,6 +127,16 @@ namespace CatGames.CatMakja.UI
             float x = _body.anchoredPosition.x;
             var chase = (RectTransform)_chase.transform;
             chase.anchoredPosition = new Vector2(Mathf.Clamp(x, -chaseHalf, chaseHalf) - x, chase.anchoredPosition.y);
+        }
+
+        private void OnCommentaryShown(CommentaryShown line)
+        {
+            _hasCaption = true;
+        }
+
+        private void OnCommentaryCleared(CommentaryCleared message)
+        {
+            _hasCaption = false;
         }
 
         private bool IsOutside(float y)

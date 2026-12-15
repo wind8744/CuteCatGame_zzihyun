@@ -94,7 +94,9 @@ namespace CatGames.CatMakja.UI
 
         private void OnMatchFrame(MatchFrame frame)
         {
-            for (int i = 0; i < _matchOnly.Length; i++) Show(_matchOnly[i], !frame.IsPractice);
+            // 결과 카드에서는 두 기록이 다시 달린다: 그 뒤에 끝난 숫자가 먼저 보이면 안 된다
+            bool isPlaying = frame.Stage != MatchStage.Replay && frame.Stage != MatchStage.Result;
+            for (int i = 0; i < _matchOnly.Length; i++) Show(_matchOnly[i], !frame.IsPractice && isPlaying);
             Show(_runBadge, frame.PlayerRuns && !frame.IsPractice);
             Show(_blockBadge, !frame.PlayerRuns && !frame.IsPractice);
             Show(_firstHalf, frame.Half == 0);

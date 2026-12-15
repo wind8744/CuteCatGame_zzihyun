@@ -271,7 +271,7 @@ namespace CatGames.CatMakja.Match
         // 먼저 달린 팀의 기록은 전반의 것, 나중 팀은 후반의 것이다. 달리는 동안에는 지금까지 간 거리다.
         private static TeamScore Score(MatchDirector director, bool ranFirst)
         {
-            if (ranFirst ? director.HasFirstRecord : director.Stage >= MatchStage.MatchEnd)
+            if (ranFirst ? director.HasFirstRecord : director.HasSecondRecord)
             {
                 TurnRecord record = ranFirst ? director.FirstRecord : director.SecondRecord;
                 return new TeamScore(record.Finished, record.Seconds, record.Progress);
@@ -338,7 +338,8 @@ namespace CatGames.CatMakja.Match
             MatchDirector director = _match.Director;
             _bus.Publish(new MatchEnded(
                 director.PlayerWon, MatchRules.IsTie(director.FirstRecord, director.SecondRecord),
-                Score(director, director.PlayerRunsFirst), Score(director, !director.PlayerRunsFirst)));
+                Score(director, director.PlayerRunsFirst), Score(director, !director.PlayerRunsFirst),
+                director.PlayerTrack, director.EnemyTrack));
         }
 
         private void OnAdvanced()

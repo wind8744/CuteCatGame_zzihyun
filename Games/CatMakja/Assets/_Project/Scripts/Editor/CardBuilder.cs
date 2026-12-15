@@ -45,6 +45,14 @@ namespace CatGames.CatMakja.Editor
         private const float ResultHeight = 1230f;
         private const float NewsAsideX = 235f;
 
+        // 카드가 뜬 뒤 차례로 들어오는 것들 (초). 도장은 크게 왔다가 쿵 내려앉는다.
+        private const float SlideFrom = 620f;
+        private const float SlideDelay = 0.1f;
+        private const float VersusDelay = 0.34f;
+        private const float BadgeDelay = 0.2f;
+        private const float RecordDelay = 0.34f;
+        private const float StampFrom = 2.4f;
+
         // 결과 카드의 작은 단추 둘이 나란히 설 때의 자리
         private const float AsideX = 215f;
 
@@ -60,8 +68,8 @@ namespace CatGames.CatMakja.Editor
             RectTransform swap = Screen(canvas, "Swap");
             Image swapCard = BuildSwap(swap, out GameObject run, out GameObject block, out ScoreLabel record, out LocalizeStringEvent deadline);
 
-            RectTransform hint = SceneKit.CreateRect(canvas, "SkipHint", Middle, new Vector2(0f, -760f), new Vector2(800f, 70f));
-            SceneKit.AddLabel(hint, MakjaStrings.CardSkip, SmallFont, SmallFont * 0.9f, Color.white);
+            RectTransform hint = SceneKit.CreateRect(canvas, "SkipHint", Middle, new Vector2(0f, -526f), new Vector2(780f, 56f));
+            SceneKit.AddLabel(hint, MakjaStrings.CardSkip, SmallFont, SmallFont * 0.9f, UiPalette.SoftInk);
             CanvasGroup hintGroup = hint.gameObject.AddComponent<CanvasGroup>();
             hintGroup.alpha = 0f;
             hintGroup.blocksRaycasts = false;
@@ -99,8 +107,9 @@ namespace CatGames.CatMakja.Editor
             GameObject loseClose = Outcome(card.transform, "LoseClose", MakjaStrings.ResultLose, MakjaStrings.ResultLoseNote, CatPose.Sad);
             GameObject lose = Outcome(card.transform, "Lose", MakjaStrings.ResultLoseMid, MakjaStrings.ResultLoseMidNote, CatPose.Sad);
             GameObject loseFar = Outcome(card.transform, "LoseFar", MakjaStrings.ResultLoseFar, MakjaStrings.ResultLoseFarNote, CatPose.Stand);
-            ScoreLabel ours = ScoreRow(card.transform, "Ours", MakjaStrings.HudUs, 92f, UiPalette.AllyFill);
-            ScoreLabel theirs = ScoreRow(card.transform, "Theirs", MakjaStrings.HudThem, -42f, UiPalette.EnemyFill);
+            RecordLane ours = BuildLane(card.transform, "Ours", MakjaStrings.HudUs, 92f, UiPalette.AllyFill, BalanceReport.Hero, LineupRole.Hero);
+            RecordLane theirs = BuildLane(card.transform, "Theirs", MakjaStrings.HudThem, -46f, UiPalette.EnemyFill, BalanceReport.Nabi, LineupRole.EnemyRunner);
+            GameObject faceOff = BuildFaceOff(card.transform);
             TextMeshProUGUI difference = Label(card.transform, "Difference", MakjaStrings.ResultClose, new Vector2(0f, -146f), new Vector2(820f, 76f), BodyFont, UiPalette.Ink);
 
             RectTransform buttons = SceneKit.CreateRect(card.transform, "Buttons", Middle, Vector2.zero, Vector2.zero);
@@ -121,8 +130,8 @@ namespace CatGames.CatMakja.Editor
             SceneKit.SetObject(panel, "_loseClose", loseClose);
             SceneKit.SetObject(panel, "_lose", lose);
             SceneKit.SetObject(panel, "_loseFar", loseFar);
-            SceneKit.SetObject(panel, "_ours", ours);
-            SceneKit.SetObject(panel, "_theirs", theirs);
+            SceneKit.SetObject(panel, "_race", BuildRace(canvas, content, ours, theirs, faceOff));
+            SceneKit.SetObject(panel, "_faceOff", faceOff);
             SceneKit.SetObject(panel, "_difference", difference.GetComponent<LocalizeStringEvent>());
             SceneKit.SetObject(panel, "_buttons", buttons.gameObject.AddComponent<CanvasGroup>());
             SceneKit.SetObject(panel, "_rematchButton", rematch);
@@ -293,10 +302,14 @@ namespace CatGames.CatMakja.Editor
             // 얼굴과 이름과 소품은 경기가 차려질 때 LineupCard 가 채운다. 씬에 있는 것은 예선의 대진이다.
             Image mine = Team(
                 root, "Us", MakjaStrings.HudUs, -229f, UiPalette.AllyFill, (BalanceReport.Hero, LineupRole.Hero), (BalanceReport.Kkami, LineupRole.Partner));
-            Team(root, "Them", MakjaStrings.HudThem, 229f, UiPalette.EnemyFill, (BalanceReport.Nabi, LineupRole.EnemyRunner), (BalanceReport.Mochi, LineupRole.EnemyMate));
+            Image them = Team(root, "Them", MakjaStrings.HudThem, 229f, UiPalette.EnemyFill, (BalanceReport.Nabi, LineupRole.EnemyRunner), (BalanceReport.Mochi, LineupRole.EnemyMate));
 
+            // 두 편이 양옆에서 들어와 마주 서고, 그 사이에 "대" 가 찍힌다
+            AddSlide(mine.transform.parent, -SlideFrom, SlideDelay);
+            AddSlide(them.transform.parent, SlideFrom, SlideDelay);
             Image versus = SceneKit.CreateImage(
                 root, "Versus", MakjaViewBuilder.LoadSprite(FxGroup, "SPR_WordSticker_Burst"), Middle, new Vector2(0f, 330f), new Vector2(190f, 130f));
+            AddPop(versus, VersusDelay, StampFrom);
             Label(versus.transform, "Label", MakjaStrings.CardVersus, Vector2.zero, new Vector2(110f, 66f), 58f, UiPalette.Ink);
 
             Label(root, "Pick", MakjaStrings.CardPickItem, new Vector2(0f, 0f), new Vector2(860f, 64f), BodyFont * 0.9f, UiPalette.SoftInk);
@@ -353,13 +366,15 @@ namespace CatGames.CatMakja.Editor
         }
 
         // 경기가 차려질 때 바뀌는 얼굴. 이름과 소품은 있는 자리에만 준다.
-        private static void AddFace(Image portrait, LineupRole role, CatPose pose, TextMeshProUGUI name = null, Image item = null)
+        private static void AddFace(Image portrait, LineupRole role, CatPose pose, TextMeshProUGUI name = null, Image item = null, CatFacing? facing = null)
         {
             var face = new SerializedObject(portrait.gameObject.AddComponent<LineupFace>());
             SceneKit.Find(face, "_role").intValue = (int)role;
             SceneKit.Find(face, "_pose").intValue = (int)pose;
             SceneKit.SetObject(face, "_image", portrait);
             SceneKit.Find(face, "_namePrefix").stringValue = MakjaStrings.CatPrefix;
+            SceneKit.Find(face, "_isFacingSet").boolValue = facing.HasValue;
+            if (facing.HasValue) SceneKit.Find(face, "_facing").intValue = (int)facing.Value;
             if (name != null) SceneKit.SetObject(face, "_name", name.GetComponent<LocalizeStringEvent>());
             if (item != null)
             {
@@ -474,14 +489,16 @@ namespace CatGames.CatMakja.Editor
 
         private static Image BuildSwap(RectTransform screen, out GameObject run, out GameObject block, out ScoreLabel record, out LocalizeStringEvent deadline)
         {
-            Image card = Card(screen, new Vector2(0f, 60f), new Vector2(920f, 1160f));
-            Label(card.transform, "Title", MakjaStrings.CardSwap, new Vector2(0f, 450f), new Vector2(780f, 140f), TitleFont * 1.15f, UiPalette.Ink);
+            // 아래쪽에 넘기기 안내(SkipHint)의 자리가 있다: 카드 밖에 두면 소품 단추와 겹친다
+            Image card = Card(screen, new Vector2(0f, 30f), new Vector2(920f, 1220f));
+            Label(card.transform, "Title", MakjaStrings.CardSwap, new Vector2(0f, 470f), new Vector2(780f, 140f), TitleFont * 1.15f, UiPalette.Ink);
             run = SwapSide(card.transform, "Run", "SPR_RoleBadge_Run", MakjaStrings.HudRun, MakjaStrings.CardNextRun, MakjaStrings.CardBeat, CatPose.Walk);
             block = SwapSide(card.transform, "Block", "SPR_RoleBadge_Block", MakjaStrings.HudBlock, MakjaStrings.CardNextBlock, MakjaStrings.CardDefend, CatPose.Stand);
             TextMeshProUGUI hurry = Label(run.transform, "Deadline", MakjaStrings.CardDeadline, new Vector2(0f, -105f), new Vector2(820f, 110f), 78f, UiPalette.Rush);
             deadline = hurry.GetComponent<LocalizeStringEvent>();
             hurry.gameObject.SetActive(false);
             Image plate = SceneKit.CreateImage(card.transform, "Record", "SPR_Clock_Plate", Middle, new Vector2(0f, -425f), new Vector2(560f, 200f));
+            AddPop(plate, RecordDelay, 0f);
             RectTransform number = SceneKit.CreateRect(plate.transform, "Number", Middle, new Vector2(0f, 8f), new Vector2(480f, 160f));
             record = HudBuilder.AddScore(plate.rectTransform, SceneKit.AddNumber(number, 136f, UiPalette.Ink));
             return card;
@@ -493,6 +510,7 @@ namespace CatGames.CatMakja.Editor
             AddFace(Portrait(root, BalanceReport.Hero, pose, new Vector2(0f, 180f), 470f, 0f), LineupRole.Hero, pose);
             Image icon = HudBuilder.CreateBadge(root, "Badge", badge, badgeKey, Middle, new Vector2(-250f, 310f));
             icon.transform.localRotation = Quaternion.Euler(0f, 0f, BadgeTilt);
+            AddPop(icon, BadgeDelay, StampFrom);
             Label(root, "Role", roleKey, new Vector2(0f, -105f), new Vector2(800f, 100f), 72f, UiPalette.Ink);
             Label(root, "Caption", recordKey, new Vector2(0f, -275f), new Vector2(800f, 80f), BodyFont, UiPalette.SoftInk);
             return root.gameObject;
@@ -511,13 +529,85 @@ namespace CatGames.CatMakja.Editor
             return root.gameObject;
         }
 
-        private static ScoreLabel ScoreRow(Transform parent, string name, string key, float y, Color fill)
+        // 결과 카드의 한 줄: 왼쪽은 달리는 길, 오른쪽은 기록. 달리는 동안에는 기록의 자리에서 시간이 올라간다.
+        private static RecordLane BuildLane(Transform parent, string name, string key, float y, Color fill, string cat, LineupRole role)
         {
-            Image row = SceneKit.CreateImage(parent, name, InnerPanel, Middle, new Vector2(0f, y), new Vector2(760f, 118f));
+            const float LaneWidth = 420f;
+            const float LaneY = -38f;
+            const float RunnerSize = 124f;
+            const float ValueFont = 80f;
+            var valueAt = new Vector2(282f, 0f);
+            var valueSize = new Vector2(250f, 100f);
+            var low = new Vector2(0f, 0.5f);
+
+            Image row = SceneKit.CreateImage(parent, name, InnerPanel, Middle, new Vector2(0f, y), new Vector2(832f, 128f));
             row.color = fill;
-            Label(row.transform, "Label", key, new Vector2(-230f, 0f), new Vector2(230f, 80f), BodyFont, UiPalette.SoftInk);
-            RectTransform value = SceneKit.CreateRect(row.transform, "Value", Middle, new Vector2(140f, 0f), new Vector2(380f, 100f));
-            return HudBuilder.AddScore(row.rectTransform, SceneKit.AddNumber(value, 92f, UiPalette.Ink));
+            Label(row.transform, "Label", key, new Vector2(-342f, 24f), new Vector2(110f, 56f), SmallFont, UiPalette.SoftInk);
+            Image track = SceneKit.CreateImage(row.transform, "Track", "SPR_Caption_Strip", Middle, new Vector2(-118f, LaneY), new Vector2(LaneWidth + 12f, 18f));
+            RectTransform lane = SceneKit.CreateRect(track.transform, "Lane", Middle, Vector2.zero, new Vector2(LaneWidth, 12f));
+            Image filled = SceneKit.CreateImage(lane, "Fill", "SPR_ProgressBar_Fill", low, Vector2.zero, new Vector2(LaneWidth, 12f));
+            filled.rectTransform.pivot = low;
+            SceneKit.CreateImage(lane, "Finish", "SPR_ProgressBar_Finish", new Vector2(1f, 0.5f), new Vector2(8f, 20f), new Vector2(60f, 50f));
+            RectTransform runner = SceneKit.CreateRect(lane, "Runner", low, Vector2.zero, Vector2.zero);
+            Sprite pose = MakjaDataBuilder.LoadRequired<PersonaAsset>(MakjaPaths.Persona(cat)).Look.Poses.GetSprite(CatPose.Walk);
+            Image portrait = SceneKit.CreateImage(runner, "Cat_" + cat, pose, Middle, new Vector2(0f, RunnerSize * 0.5f - 8f), new Vector2(RunnerSize, RunnerSize));
+            portrait.preserveAspect = true;
+            AddFace(portrait, role, CatPose.Walk, null, null, CatFacing.Right);
+
+            RectTransform score = SceneKit.CreateRect(row.transform, "Score", Middle, valueAt, valueSize);
+            RectTransform value = SceneKit.CreateRect(score, "Value", Middle, Vector2.zero, valueSize);
+            RectTransform clock = SceneKit.CreateRect(row.transform, "Clock", Middle, valueAt, valueSize);
+            var component = row.gameObject.AddComponent<RecordLane>();
+            var serialized = new SerializedObject(component);
+            SceneKit.SetObject(serialized, "_lane", lane);
+            SceneKit.SetObject(serialized, "_fill", filled.rectTransform);
+            SceneKit.SetObject(serialized, "_runner", runner);
+            SceneKit.SetObject(serialized, "_score", HudBuilder.AddScore(score, SceneKit.AddNumber(value, ValueFont, UiPalette.Ink)));
+            SceneKit.SetObject(serialized, "_clock", SceneKit.AddNumber(clock, ValueFont, UiPalette.SoftInk));
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            return component;
+        }
+
+        // 두 기록이 달리는 동안의 카드 윗자리: 두 편의 주자가 마주 보고 기다린다. 이겼는지는 아직 어디에도 없다.
+        private static GameObject BuildFaceOff(Transform parent)
+        {
+            const float Size = 350f;
+            RectTransform root = SceneKit.CreateRect(parent, "FaceOff", Middle, Vector2.zero, Vector2.zero);
+            AddFace(Portrait(root, BalanceReport.Hero, CatPose.Stand, new Vector2(-215f, 330f), Size, 0f), LineupRole.Hero, CatPose.Stand, null, null, CatFacing.Right);
+            AddFace(Portrait(root, BalanceReport.Nabi, CatPose.Stand, new Vector2(215f, 330f), Size, 0.35f), LineupRole.EnemyRunner, CatPose.Stand, null, null, CatFacing.Left);
+            Image versus = SceneKit.CreateImage(root, "Versus", MakjaViewBuilder.LoadSprite(FxGroup, "SPR_WordSticker_Burst"), Middle, new Vector2(0f, 350f), new Vector2(190f, 130f));
+            Label(versus.transform, "Label", MakjaStrings.CardVersus, Vector2.zero, new Vector2(110f, 66f), 58f, UiPalette.Ink);
+            return root.gameObject;
+        }
+
+        private static RecordRace BuildRace(RectTransform canvas, RectTransform content, RecordLane ours, RecordLane theirs, GameObject faceOff)
+        {
+            Button skip = HudBuilder.CreateSkipArea(content);
+            var component = canvas.gameObject.AddComponent<RecordRace>();
+            var race = new SerializedObject(component);
+            SceneKit.SetObject(race, "_ours", ours);
+            SceneKit.SetObject(race, "_theirs", theirs);
+            SceneKit.SetObject(race, "_skipArea", skip);
+            SceneKit.SetObjects(race, "_lowered", new Object[] { ours.transform, theirs.transform, faceOff.transform });
+            race.ApplyModifiedPropertiesWithoutUndo();
+            skip.gameObject.SetActive(false);
+            return component;
+        }
+
+        private static void AddSlide(Component target, float fromX, float delay)
+        {
+            var slide = new SerializedObject(target.gameObject.AddComponent<SlideIn>());
+            SceneKit.Find(slide, "_from").vector2Value = new Vector2(fromX, 0f);
+            SceneKit.Find(slide, "_delay").floatValue = delay;
+            slide.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void AddPop(Component target, float delay, float from)
+        {
+            var pop = new SerializedObject(target.gameObject.AddComponent<PopIn>());
+            SceneKit.Find(pop, "_delay").floatValue = delay;
+            SceneKit.Find(pop, "_from").floatValue = from;
+            pop.ApplyModifiedPropertiesWithoutUndo();
         }
 
         // 어두운 바탕이 깔린 한 화면

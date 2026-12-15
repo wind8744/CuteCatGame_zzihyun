@@ -16,6 +16,10 @@ namespace CatGames.CatMakja.UI
         [SerializeField] private CatPose _pose;
         [SerializeField] private Image _image;
 
+        // 켜면 자세 그림이 원래 보는 쪽과 상관없이 정한 쪽을 보게 뒤집는다 (마주 선 둘, 나란히 달리는 둘)
+        [SerializeField] private bool _isFacingSet;
+        [SerializeField] private CatFacing _facing;
+
         // 이름이 바뀌는 자리에만 있다 (주인공의 이름은 늘 같다)
         [SerializeField] private LocalizeStringEvent _name;
         [SerializeField] private string _namePrefix;
@@ -28,18 +32,24 @@ namespace CatGames.CatMakja.UI
         {
             if (_role == LineupRole.Hero)
             {
-                _image.sprite = lineup.HeroLook.Poses.GetSprite(_pose);
+                Draw(lineup.HeroLook.Poses);
                 return;
             }
 
             PersonaAsset persona = PersonaOf(lineup);
-            _image.sprite = persona.Look.Poses.GetSprite(_pose);
+            Draw(persona.Look.Poses);
             if (_name != null) _name.SetEntry(_namePrefix + persona.PersonaName);
             if (_item == null) return;
             ItemKind kind = persona.Item;
             bool hasItem = kind != ItemKind.None && (lineup.EnemiesHaveItems || _role == LineupRole.Partner);
             _item.enabled = hasItem;
             if (hasItem) _item.sprite = _icons[(int)kind - 1];
+        }
+
+        private void Draw(CatPoseSet poses)
+        {
+            _image.sprite = poses.GetSprite(_pose);
+            if (_isFacingSet) _image.transform.localScale = new Vector3(poses.GetFacing(_pose) == _facing ? 1f : -1f, 1f, 1f);
         }
 
         private PersonaAsset PersonaOf(in LineupReady lineup)

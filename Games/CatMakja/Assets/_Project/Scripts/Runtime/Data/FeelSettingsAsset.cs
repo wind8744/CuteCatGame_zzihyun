@@ -51,6 +51,9 @@ namespace CatGames.CatMakja.Data
         [SerializeField] private float _sweepSeconds = 1.5f;
         [SerializeField] private float _matchEndSeconds = 1.8f;
 
+        // 다시 보기가 없으면 끝난 순간에 이만큼 더 머문다: 마지막 중계를 읽는다
+        [SerializeField] private float _endLineSeconds = 0.5f;
+
         // 카드는 이만큼 본 뒤에 눌러 넘길 수 있다 (치던 손이 넘겨 버리지 않게)
         [SerializeField] private float _cardSkipAfter = 1f;
 
@@ -65,6 +68,33 @@ namespace CatGames.CatMakja.Data
 
         // 화면 밖의 장치가 이만큼 가까이 오면 가장자리에서 알린다 (u)
         [SerializeField] private float _hazardPointerRange = 18f;
+
+        // 슬로모션 (허브 §7.3): 판의 시간이 흐르는 배율, 길이(실시간 초), 한 턴에 몇 번까지, 다시 걸리기까지 쉬는 시간
+        [SerializeField] private float _slowScale = 0.35f;
+        [SerializeField] private float _slowSeconds = 0.6f;
+        [SerializeField] private int _slowPerTurn = 2;
+        [SerializeField] private float _slowRestSeconds = 1.5f;
+
+        // 선이 이만큼 앞이고(u) 남은 시간이 이만큼이거나 막는 고양이가 이 안에 있으면 간발의 완주다
+        [SerializeField] private float _slowFinishRange = 1.1f;
+        [SerializeField] private float _slowClockSeconds = 1.5f;
+        [SerializeField] private float _slowRivalRange = 1.6f;
+
+        // 선을 이만큼 남기고 막혔으면 마지막 순간의 막기다 (u)
+        [SerializeField] private float _slowBlockRange = 2f;
+
+        // 슬로모션 동안 카메라가 다가가는 정도와, 다가가고 물러나는 빠르기 (초당)
+        [SerializeField] private float _slowZoom = 0.92f;
+        [SerializeField] private float _zoomRate = 7f;
+
+        // 다시 보기 (허브 §12.3): 배속, 길이(화면의 초), 장면 앞의 여유(판의 초), 눌러 넘기기까지, 보여 줄 만한 점수, 카메라
+        [SerializeField] private float _replaySpeed = 0.5f;
+        [SerializeField] private float _replaySeconds = 3f;
+        [SerializeField] private float _replayLeadSeconds = 0.4f;
+        [SerializeField] private float _replaySkipAfter = 0.3f;
+        [SerializeField] private float _replayMinScore = 7f;
+        [SerializeField] private float _replayPlayerScale = 1.2f;
+        [SerializeField] private float _replayZoom = 0.78f;
 
         public float HazardPointerRange => _hazardPointerRange;
         public float HitStopShove => _hitStopShove;
@@ -107,11 +137,37 @@ namespace CatGames.CatMakja.Data
         public float ItemLineupSeconds => _itemLineupSeconds;
         public float SweepSeconds => _sweepSeconds;
         public float MatchEndSeconds => _matchEndSeconds;
+        public float EndLineSeconds => _endLineSeconds;
         public float CardSkipAfter => _cardSkipAfter;
 
         /// <summary>소품 단추를 미리 누른 것을 기억하는 시간.</summary>
         public float ItemPressBuffer => _itemPressBuffer;
         public float ResumeSeconds => _resumeSeconds;
         public float RushSeconds => _rushSeconds;
+
+        /// <summary>슬로모션 동안 판의 시간이 흐르는 배율.</summary>
+        public float SlowScale => _slowScale;
+        public float SlowSeconds => _slowSeconds;
+        public int SlowPerTurn => _slowPerTurn;
+        public float SlowRestSeconds => _slowRestSeconds;
+        public float SlowFinishRange => _slowFinishRange;
+        public float SlowClockSeconds => _slowClockSeconds;
+        public float SlowRivalRange => _slowRivalRange;
+        public float SlowBlockRange => _slowBlockRange;
+
+        /// <summary>슬로모션 동안 비추는 높이의 몫 (1 보다 작으면 다가간다).</summary>
+        public float SlowZoom => _slowZoom;
+        public float ZoomRate => _zoomRate;
+        public float ReplaySpeed => _replaySpeed;
+
+        /// <summary>다시 보기의 길이 (화면의 초).</summary>
+        public float ReplaySeconds => _replaySeconds;
+        public float ReplayLeadSeconds => _replayLeadSeconds;
+        public float ReplaySkipAfter => _replaySkipAfter;
+
+        /// <summary>이 점수에 못 미치는 턴에는 다시 보기가 없다 (HighlightWatch).</summary>
+        public float ReplayMinScore => _replayMinScore;
+        public float ReplayPlayerScale => _replayPlayerScale;
+        public float ReplayZoom => _replayZoom;
     }
 }

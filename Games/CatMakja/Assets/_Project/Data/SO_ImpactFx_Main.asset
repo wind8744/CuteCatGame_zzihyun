@@ -57,6 +57,16 @@ MonoBehaviour:
   _lineSizeCharge: 1.15
   _lineBehind: 0.85
   _linePool: 8
+  _chaseLineEvery: 0.14
+  _chaseLineSize: 0.55
+  _sparrowSpacing: 2.6
+  _sparrowJitter: 0.6
+  _sparrowAside: 0.12
+  _sparrowHopHeight: 0.42
+  _sparrowHopSeconds: 0.3
+  _sparrowStagger: 0.05
+  _sparrowHops: 2
+  _sparrowFinishHops: 6
   _wordSeconds: 0.5
   _wordPopSeconds: 0.09
   _wordPopScale: 1.25

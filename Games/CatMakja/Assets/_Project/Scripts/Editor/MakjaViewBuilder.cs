@@ -197,6 +197,8 @@ namespace CatGames.CatMakja.Editor
             SceneKit.SetObject(art, "_speedLine", LoadSprite(FxGroup, "SPR_SpeedLine_Idle"));
             SceneKit.SetObjects(art, "_dust", LoadSprites(FxGroup, "SPR_Dust_1", "SPR_Dust_2", "SPR_Dust_3"));
             SceneKit.SetObjects(art, "_confetti", LoadSprites(FxGroup, "SPR_Confetti_FishBone", "SPR_Confetti_Pink", "SPR_Confetti_Mint"));
+            SceneKit.SetObject(art, "_sparrowSit", LoadSprite(FxGroup, "SPR_Sparrow_Sit"));
+            SceneKit.SetObject(art, "_sparrowHop", LoadSprite(FxGroup, "SPR_Sparrow_Hop"));
             SceneKit.SetObject(art, "_yarnBall", LoadSprite(PropsGroup, "SPR_Yarn_Ball"));
             SceneKit.SetObject(art, "_yarnUnravelled", LoadSprite(PropsGroup, "SPR_Yarn_Unravelled"));
             SceneKit.SetObject(art, "_boxWorn", LoadSprite(PropsGroup, "SPR_Box_Worn"));

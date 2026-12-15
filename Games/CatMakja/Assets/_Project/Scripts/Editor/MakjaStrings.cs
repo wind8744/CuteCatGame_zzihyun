@@ -230,6 +230,8 @@ namespace CatGames.CatMakja.Editor
         public const string NewsMore = "news.more";
         public const string NewsMoreCount = "news.moreCount";
         public const string ResultToSetup = "result.toSetup";
+        public const string ReplayTitle = "replay.title";
+        public const string ReplaySkip = "replay.skip";
         public const string ResultToCalendar = "result.toCalendar";
 
         // 언어 단추의 글. 어느 언어에서나 그 언어 자신의 이름이고 글꼴도 그 언어의 것이다.
@@ -241,7 +243,18 @@ namespace CatGames.CatMakja.Editor
             return new[] { KoreanCode, EnglishCode };
         }
 
+        /// <summary>표에 넣을 모든 글: 화면의 문구와 중계의 문구.</summary>
         public static MakjaLine[] Lines()
+        {
+            MakjaLine[] screen = ScreenLines();
+            MakjaLine[] talk = CommentaryLines.Lines();
+            var all = new MakjaLine[screen.Length + talk.Length];
+            screen.CopyTo(all, 0);
+            talk.CopyTo(all, screen.Length);
+            return all;
+        }
+
+        private static MakjaLine[] ScreenLines()
         {
             return new[]
             {
@@ -476,6 +489,8 @@ namespace CatGames.CatMakja.Editor
                 new MakjaLine(NewsHold, "새 막기 기록", "Best hold yet"),
                 new MakjaLine(NewsMore, "스티커와 기록", "And more"),
                 new MakjaLine(NewsMoreCount, "{0}개 더", "+{0}"),
+                new MakjaLine(ReplayTitle, "다시 보기", "Replay"),
+                new MakjaLine(ReplaySkip, "화면을 누르면 넘어가요", "Tap to skip"),
                 new MakjaLine(ResultToSetup, "다시 고르기", "Change Setup"),
                 new MakjaLine(ResultToCalendar, "달력으로", "Calendar"),
                 new MakjaLine(StickerPrefix + "Untouched", "털끝 하나", "Not a Hair"),

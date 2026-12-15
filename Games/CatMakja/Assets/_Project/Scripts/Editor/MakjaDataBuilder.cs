@@ -37,6 +37,7 @@ namespace CatGames.CatMakja.Editor
             CopyProperties(config.Hazards, LoadOrCreate<HazardTuningAsset>(MakjaPaths.HazardTuning), null);
             CopyProperties(config.Ai, LoadOrCreate<AiTuningAsset>(MakjaPaths.AiTuning), null);
             LoadOrCreate<FeelSettingsAsset>(MakjaPaths.FeelSettings);
+            CommentarySetBuilder.Build();
 
             foreach (AiPersona persona in config.Personas)
             {

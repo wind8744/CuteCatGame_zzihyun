@@ -97,9 +97,9 @@ namespace CatGames.CatMakja.View
         }
 
         /// <summary>한 프레임. deltaTime 은 판의 시간이고, 얼굴을 가리는지는 cats 의 자리로 본다.</summary>
-        public void Render(MatchDirector director, CatView[] cats, float deltaTime)
+        public void Render(IMatchScene scene, CatView[] cats, float deltaTime)
         {
-            World world = director.World;
+            World world = scene.World;
             _time += deltaTime;
             for (int i = 0; i < _winds.Length; i++) RenderWind(world, i, cats, deltaTime);
             for (int i = 0; i < _movers.Length; i++)
@@ -113,8 +113,8 @@ namespace CatGames.CatMakja.View
                 }
 
                 slot.IsLive = true;
-                float x = mover.X - mover.DirX * mover.Speed * director.DrawLag;
-                float y = mover.Y - mover.DirY * mover.Speed * director.DrawLag;
+                float x = mover.X - mover.DirX * mover.Speed * scene.DrawLag;
+                float y = mover.Y - mover.DirY * mover.Speed * scene.DrawLag;
                 switch (mover.Kind)
                 {
                     case MoverKind.Boot:

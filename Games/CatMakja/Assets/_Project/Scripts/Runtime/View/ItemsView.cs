@@ -63,9 +63,9 @@ namespace CatGames.CatMakja.View
         }
 
         /// <summary>한 프레임. lag 는 그리는 자리가 마지막 틱보다 뒤인 시간, deltaTime 은 판의 시간이다.</summary>
-        public void Render(MatchDirector director, float deltaTime)
+        public void Render(IMatchScene scene, float deltaTime)
         {
-            World world = director.World;
+            World world = scene.World;
             for (int i = 0; i < _slots.Length; i++)
             {
                 FieldItem item = world.GetFieldItem(i);
@@ -88,7 +88,7 @@ namespace CatGames.CatMakja.View
                 switch (item.Kind)
                 {
                     case ItemKind.Yarn:
-                        RenderYarn(world, item, slot, director.DrawLag, deltaTime);
+                        RenderYarn(world, item, slot, scene.DrawLag, deltaTime);
                         break;
                     case ItemKind.Spring:
                         RenderSpring(world, item, slot);

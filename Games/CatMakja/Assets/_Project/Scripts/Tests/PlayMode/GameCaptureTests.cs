@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.Localization.Settings;
 using UnityEngine.TestTools;
 using CatGames.CatMakja.Core;
 using CatGames.CatMakja.Data;
@@ -209,6 +210,111 @@ namespace CatGames.CatMakja.Tests.PlayMode
             _camera.targetTexture = null;
             _texture.Release();
             Object.Destroy(_texture);
+        }
+
+        /// <summary>한국어 경기에서 중계가 종류마다 처음 뜬 순간, 슬로모션, 다시 보기의 앞·가운데·끝, 달리는 결과 카드를 남긴다.</summary>
+        [UnityTest]
+        [Timeout(600000)]
+        public IEnumerator Capture_Game_Show()
+        {
+            _dir = Environment.GetEnvironmentVariable(DirVariable);
+            if (string.IsNullOrEmpty(_dir)) Assert.Ignore(DirVariable + " 이 없다");
+            Directory.CreateDirectory(_dir);
+            yield return Relaunch(SystemLanguage.Korean);
+            yield return BootToTitle();
+            yield return TouchStart();
+            _match = Object.FindAnyObjectByType<MatchRunner>();
+            _match.enabled = false;
+            _camera = Camera.main;
+            UseCameraCanvases();
+            SetScreen(PhoneWidth, PhoneHeight);
+            const int AfterLine = 18;
+            const int ShowMatches = 24;
+            const int ReplayShots = 8;
+            CommentarySetAsset set = Resources.FindObjectsOfTypeAll<CommentarySetAsset>()[0];
+            var told = new HashSet<string>();
+            string line = null;
+            int sinceLine = 0;
+            int slowShots = 0;
+            int replays = 0;
+            Services.Get<EventBus>().Subscribe<CommentaryShown>(shown =>
+            {
+                line = KindOf(set, shown.Text.Replace('\n', ' '));
+                sinceLine = 0;
+            });
+            for (int match = 0; match < ShowMatches; match++)
+            {
+                if (match % 2 == 0) ChooseCourse(new[] { "AlleyA", "RooftopA", "MarketA", "LivingA" }[match / 2 % 4]);
+                else _match.Restart();
+                bool wasSlow = false;
+                float replayShot = 0f;
+                for (int frame = 0; frame < MaxFrames && Director.Stage != MatchStage.Result; frame++)
+                {
+                    _match.Advance(Frame, ScriptedPlayer.Think(Director));
+                    sinceLine++;
+
+                    // 자막은 화면의 시간으로 들어온다
+                    if (sinceLine == AfterLine && line != null && !told.Contains(line))
+                    {
+                        yield return new WaitForSecondsRealtime(0.4f);
+                        told.Add(line);
+                        Save("say_" + line);
+                    }
+
+                    if (Director.IsSlow && !wasSlow && slowShots < 6) Save("slow_" + slowShots++);
+                    wasSlow = Director.IsSlow;
+                    if (Director.Stage != MatchStage.Replay)
+                    {
+                        if (replayShot > 0f) replays++;
+                        replayShot = 0f;
+                    }
+                    else if (replays < ReplayShots && Director.StageTime >= replayShot)
+                    {
+                        if (replayShot == 0f)
+                        {
+                            Highlight best = Director.BestMoment;
+                            TestContext.WriteLine("다시 보기 " + replays + ": " + best.Kind + " " + best.Score.ToString("0.0") + " 비춘 고양이 " + Director.Replay.Star + " 틱 " + best.FirstTick + "–" + best.LastTick + " 장면 " + Director.Replay.StartTick + "–" + Director.Replay.EndTick);
+                        }
+
+                        Save("replay_" + replays + "_" + Mathf.RoundToInt(replayShot * 10f).ToString("00"));
+                        replayShot += 0.7f;
+                    }
+                }
+
+                yield return null;
+            }
+
+            for (int i = 0; i < 6; i++)
+            {
+                yield return new WaitForSecondsRealtime(0.45f);
+                Save("race_" + i);
+            }
+
+            TestContext.WriteLine("본 중계: " + string.Join(", ", told));
+            _camera.targetTexture = null;
+            _texture.Release();
+            Object.Destroy(_texture);
+        }
+
+        // 글에서 사건을 되찾는다: 이름과 숫자가 들어가는 자리 앞까지 같은 줄이다
+        private static string KindOf(CommentarySetAsset set, string text)
+        {
+            foreach (CommentaryKind kind in Enum.GetValues(typeof(CommentaryKind)))
+            {
+                for (int i = 0; i < set.GetRule(kind).LineCount; i++)
+                {
+                    string line = LocalizationSettings.StringDatabase.GetLocalizedString(GameText.TableName, CommentarySetAsset.KeyOf(kind, i));
+                    string longest = "";
+                    foreach (string piece in line.Split(new[] { "{0}", "{1}" }, StringSplitOptions.None))
+                    {
+                        if (piece.Length > longest.Length) longest = piece;
+                    }
+
+                    if (text.Contains(longest)) return kind.ToString();
+                }
+            }
+
+            return null;
         }
 
         /// <summary>소품 다섯의 쓰는 순간, 깔린 모습, 당하는 순간. 고양이를 그 자리에 세워 만든다.</summary>

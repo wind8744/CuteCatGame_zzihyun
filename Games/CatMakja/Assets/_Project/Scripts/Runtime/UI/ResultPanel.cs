@@ -11,7 +11,8 @@ namespace CatGames.CatMakja.UI
     /// <summary>
     /// 결과 카드 (허브 §4.2): 이겼는지, 두 팀의 기록과 그 차이, 중계 한 줄, 그리고 단추들. 큰 단추가 이어지는 길이다
     /// (지면 다시 하기, 이기면 다음으로). 대회에서 같은 판을 두 번 지면 "순한 맛으로" 가 함께 선다.
-    /// 단추는 조금 뒤에 살아난다: 막판에 밀치기를 두드리던 손이 결과를 넘겨 버리지 않게. Enter 는 큰 단추다 (KeyMenu).
+    /// 먼저 두 기록이 나란히 다시 달리고(RecordRace), 다 달린 뒤에 이겼는지와 나머지가 나온다. 누르면 달리기를 건너뛴다.
+    /// 단추는 그보다 조금 뒤에 살아난다: 막판에 밀치기를 두드리던 손이 결과를 넘겨 버리지 않게. Enter 는 큰 단추다 (KeyMenu).
     /// </summary>
     public sealed class ResultPanel : MonoBehaviour
     {
@@ -22,8 +23,10 @@ namespace CatGames.CatMakja.UI
         [SerializeField] private GameObject _loseClose;
         [SerializeField] private GameObject _lose;
         [SerializeField] private GameObject _loseFar;
-        [SerializeField] private ScoreLabel _ours;
-        [SerializeField] private ScoreLabel _theirs;
+
+        // 두 팀이 나란히 다시 달리는 동안의 모습: 마주 선 두 주자
+        [SerializeField] private RecordRace _race;
+        [SerializeField] private GameObject _faceOff;
         [SerializeField] private LocalizeStringEvent _difference;
         [SerializeField] private CanvasGroup _buttons;
         [SerializeField] private Button _rematchButton;
@@ -57,6 +60,9 @@ namespace CatGames.CatMakja.UI
         [Header("Timing")]
         [SerializeField] private float _buttonDelay = 1f;
 
+        // 달리기가 끝난 뒤에는 이만큼만 더 쉬고 단추가 살아난다
+        [SerializeField] private float _revealDelay = 0.4f;
+
         [Header("How close a loss is (seconds, or the share of the course)")]
         [SerializeField] private float _closeSeconds = 2f;
         [SerializeField] private float _farSeconds = 8f;
@@ -71,9 +77,12 @@ namespace CatGames.CatMakja.UI
         [SerializeField] private string _tieKey;
 
         private EventBus _bus;
+        private MatchEnded _result;
+        private bool _isSeries;
         private float _age;
+        private float _sinceReveal;
 
-        private bool IsReady => _content.activeSelf && _age >= _buttonDelay;
+        private bool IsReady => !_race.IsRunning && _age >= _buttonDelay && _sinceReveal >= _revealDelay;
 
         private void Awake()
         {
@@ -84,6 +93,7 @@ namespace CatGames.CatMakja.UI
         {
             _bus.Subscribe<MatchBegan>(OnMatchBegan);
             _bus.Subscribe<MatchEnded>(OnMatchEnded);
+            _race.Finished += OnRaceFinished;
             _rematchButton.onClick.AddListener(OnRematchButtonClicked);
             _titleButton.onClick.AddListener(OnTitleButtonClicked);
             _gentleButton.onClick.AddListener(OnGentleButtonClicked);
@@ -96,6 +106,7 @@ namespace CatGames.CatMakja.UI
         {
             _bus.Unsubscribe<MatchBegan>(OnMatchBegan);
             _bus.Unsubscribe<MatchEnded>(OnMatchEnded);
+            _race.Finished -= OnRaceFinished;
             _rematchButton.onClick.RemoveListener(OnRematchButtonClicked);
             _titleButton.onClick.RemoveListener(OnTitleButtonClicked);
             _gentleButton.onClick.RemoveListener(OnGentleButtonClicked);
@@ -108,6 +119,7 @@ namespace CatGames.CatMakja.UI
         {
             if (!_content.activeSelf || _buttons.interactable) return;
             _age += Time.unscaledDeltaTime;
+            if (!_race.IsRunning) _sinceReveal += Time.unscaledDeltaTime;
             if (IsReady) SetButtons(true);
         }
 
@@ -186,23 +198,39 @@ namespace CatGames.CatMakja.UI
             _news.Show(ready.News);
 
             foreach (GameObject note in _notes) note.SetActive(!ready.IsSeries);
-            _series.gameObject.SetActive(ready.IsSeries);
+            _isSeries = ready.IsSeries;
             if (ready.IsSeries) SeriesText.Write(_series, ready.OurWins, ready.TheirWins);
         }
 
         private void OnMatchEnded(MatchEnded message)
         {
+            _result = message;
             _age = 0f;
+            _sinceReveal = 0f;
             SetButtons(false);
-            _win.SetActive(message.PlayerWon);
-            GameObject lose = message.PlayerWon ? null : LoseFor(message);
-            _loseClose.SetActive(lose == _loseClose);
-            _lose.SetActive(lose == _lose);
-            _loseFar.SetActive(lose == _loseFar);
+            SetRevealed(false);
             _content.SetActive(true);
-            _ours.Show(message.Ours, message.Theirs, true);
-            _theirs.Show(message.Theirs, message.Ours, true);
-            ShowDifference(message);
+            _race.Begin(message);
+        }
+
+        private void OnRaceFinished()
+        {
+            SetRevealed(true);
+            ShowDifference(_result);
+        }
+
+        // 달리는 동안에는 이겼는지를 알리는 것이 하나도 보이지 않는다
+        private void SetRevealed(bool isRevealed)
+        {
+            GameObject lose = _result.PlayerWon ? null : LoseFor(_result);
+            _win.SetActive(isRevealed && _result.PlayerWon);
+            _loseClose.SetActive(isRevealed && lose == _loseClose);
+            _lose.SetActive(isRevealed && lose == _lose);
+            _loseFar.SetActive(isRevealed && lose == _loseFar);
+            _faceOff.SetActive(!isRevealed);
+            _difference.gameObject.SetActive(isRevealed);
+            _series.gameObject.SetActive(isRevealed && _isSeries);
+            _newsPlace.gameObject.SetActive(isRevealed);
         }
 
         private void OnRematchButtonClicked()

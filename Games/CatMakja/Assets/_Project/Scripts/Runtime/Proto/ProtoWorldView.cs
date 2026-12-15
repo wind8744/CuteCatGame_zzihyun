@@ -98,9 +98,9 @@ namespace CatGames.CatMakja.Proto
         }
 
         /// <summary>코스와 고양이 넷의 도형을 만든다. 씬에 한 번만 부른다. 누가 나오는지는 쓰지 않는다 (색으로만 가른다).</summary>
-        public override void Build(MatchDirector director, MatchCast cast)
+        public override void Build(IMatchScene scene, MatchCast cast)
         {
-            World world = director.World;
+            World world = scene.World;
             var shapes = new ProtoShapes();
             _shapes = shapes;
             CourseData course = world.Course;
@@ -164,7 +164,7 @@ namespace CatGames.CatMakja.Proto
             }
         }
 
-        public override void BeginTurn(MatchDirector director)
+        public override void BeginTurn(IMatchScene scene)
         {
         }
 
@@ -196,12 +196,12 @@ namespace CatGames.CatMakja.Proto
         }
 
         /// <summary>한 프레임. deltaTime 은 실시간이다 (히트스톱 중에도 별은 자란다).</summary>
-        public override void Render(MatchDirector director, float deltaTime)
+        public override void Render(IMatchScene scene, float deltaTime)
         {
             _time += deltaTime;
-            World world = director.World;
+            World world = scene.World;
             SimTuning tuning = world.Tuning;
-            bool frozen = director.HitStopActive;
+            bool frozen = scene.HitStopActive;
 
             for (int i = 0; i < _segments.Length; i++)
             {
@@ -213,25 +213,25 @@ namespace CatGames.CatMakja.Proto
                 }
             }
 
-            bool recordLine = director.Half == 1 && !director.FirstRecord.Finished && director.Stage != MatchStage.Result;
+            bool recordLine = scene.Half == 1 && !scene.FirstRecord.Finished && world.Phase != TurnPhase.Done;
             _record.enabled = recordLine;
             if (recordLine)
             {
-                _record.transform.localPosition = new Vector3(0f, director.FirstRecord.Progress * world.Course.Length, 0f);
+                _record.transform.localPosition = new Vector3(0f, scene.FirstRecord.Progress * world.Course.Length, 0f);
             }
 
-            int playerCat = director.PlayerCat;
+            int playerCat = scene.PlayerCat;
             for (int i = 0; i < _cats.Length; i++)
             {
                 CatRig rig = _cats[i];
                 bool present = i < world.CatCount;
                 if (rig.Root.gameObject.activeSelf != present) rig.Root.gameObject.SetActive(present);
                 if (!present) continue;
-                DrawCat(rig, world.GetCat(i), director.DrawX(i), director.DrawY(i), i == playerCat, world, tuning, deltaTime, frozen);
+                DrawCat(rig, world.GetCat(i), scene.DrawX(i), scene.DrawY(i), i == playerCat, world, tuning, deltaTime, frozen);
             }
 
-            float runnerX = director.DrawX(World.RunnerIndex);
-            float runnerY = director.DrawY(World.RunnerIndex);
+            float runnerX = scene.DrawX(World.RunnerIndex);
+            float runnerY = scene.DrawY(World.RunnerIndex);
             _pipRoot.localPosition = new Vector3(runnerX, runnerY + PipHeight, 0f);
             for (int i = 0; i < GritPips; i++)
             {
@@ -246,11 +246,11 @@ namespace CatGames.CatMakja.Proto
                 _armorAura.transform.localRotation = Quaternion.Euler(0f, 0f, _time * SpinDegreesPerUnit);
             }
 
-            bool post = director.PartnerCat >= 0;
+            bool post = scene.PartnerCat >= 0;
             _post.enabled = post;
             if (post)
             {
-                _post.transform.localPosition = new Vector3(director.PartnerPostX, director.PartnerPostY, 0f);
+                _post.transform.localPosition = new Vector3(scene.PartnerPostX, scene.PartnerPostY, 0f);
                 Color c = _mine;
                 c.a = FadedAlpha;
                 _post.color = c;

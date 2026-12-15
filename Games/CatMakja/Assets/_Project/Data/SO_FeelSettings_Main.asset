@@ -42,8 +42,26 @@ MonoBehaviour:
   _itemLineupSeconds: 12
   _sweepSeconds: 1.5
   _matchEndSeconds: 1.8
+  _endLineSeconds: 0.5
   _cardSkipAfter: 1
   _itemPressBuffer: 0.2
   _resumeSeconds: 1.5
   _rushSeconds: 10
   _hazardPointerRange: 18
+  _slowScale: 0.35
+  _slowSeconds: 0.6
+  _slowPerTurn: 2
+  _slowRestSeconds: 1.5
+  _slowFinishRange: 1.1
+  _slowClockSeconds: 1.5
+  _slowRivalRange: 1.6
+  _slowBlockRange: 2
+  _slowZoom: 0.92
+  _zoomRate: 7
+  _replaySpeed: 0.5
+  _replaySeconds: 3
+  _replayLeadSeconds: 0.4
+  _replaySkipAfter: 0.3
+  _replayMinScore: 7
+  _replayPlayerScale: 1.2
+  _replayZoom: 0.78

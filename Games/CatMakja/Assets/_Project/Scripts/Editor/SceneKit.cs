@@ -165,6 +165,21 @@ namespace CatGames.CatMakja.Editor
             return text;
         }
 
+        /// <summary>코드가 글을 쓰는 라벨 (중계 자막). 글꼴은 언어를 따르고, 길면 상자에 맞게 줄어든다.</summary>
+        public static TextMeshProUGUI AddWrittenText(RectTransform rect, float fontSize, float minFontSize, Color color)
+        {
+            var text = rect.gameObject.AddComponent<TextMeshProUGUI>();
+            text.fontSize = fontSize;
+            text.enableAutoSizing = true;
+            text.fontSizeMax = fontSize;
+            text.fontSizeMin = minFontSize;
+            text.color = color;
+            text.alignment = TextAlignmentOptions.Midline;
+            text.raycastTarget = false;
+            AddFont(text, null);
+            return text;
+        }
+
         /// <summary>글을 표의 키에, 글꼴을 글꼴 표에 묶는다. 화면의 글과 판 위의 글이 함께 쓴다.</summary>
         public static void Localize(TMP_Text text, string key, string fixedLocale = null)
         {
