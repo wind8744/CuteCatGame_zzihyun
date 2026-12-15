@@ -70,7 +70,6 @@ namespace CatGames.CatVillage.Tests
 
         // 가을의 둘째 날, 둘째 해 겨울의 넷째 날, 첫 비(날 12)의 전날.
         private const int SecondAutumnDay = 58;
-        private const string SecondAutumnClockJson = "{\"_day\":58,\"_minuteOfDay\":600}";
         private const int SecondYearWinterDay = 200;
         private const string SecondYearWinterClockText = "Winter 4  10:00";
         private const string SecondYearWinterTitle = "Winter 4, Year 2";
@@ -81,9 +80,8 @@ namespace CatGames.CatVillage.Tests
         private const int FirstRow = 0;
         private const int SecondRow = 1;
 
-        // 새 게임의 가방에 든 씨앗의 수와, 고른 칸이 없는 저장의 값.
+        // 새 게임의 가방에 든 씨앗의 수.
         private const int StarterSeedCount = 6;
-        private const int NoSelectedIndex = -1;
 
         // 타일 에셋의 이름. 빌더가 만든 에셋의 파일 이름과 같다.
         private const string WinterGrassTileName = "TILE_GrassWinter";
@@ -125,14 +123,17 @@ namespace CatGames.CatVillage.Tests
             // 계절과 날씨는 날짜에서 계산한다. 저장에는 그 낱말이 없다.
             StringAssert.DoesNotContain(SeasonWordTail, text);
             StringAssert.DoesNotContain(WeatherWordTail, text);
-            Assert.AreEqual(SecondAutumnClockJson, PlayModeTestHelpers.ReadSection(SaveDirectory, ClockSectionId));
+            Assert.AreEqual(
+                PlayModeTestHelpers.ClockJson(SecondAutumnDay, MidMorningMinute, Now),
+                PlayModeTestHelpers.ReadSection(SaveDirectory, ClockSectionId));
         }
 
         [UnityTest]
         public IEnumerator Relaunch_GoldenM3Sections_LoadsAsSpringAndKeepsPumpkin()
         {
+            // 골든은 넓히기와 도구 없애기 앞의 저장이다. 그때의 버전으로 심는다: 가방은 2 (괭이와 물뿌리개가 있다), 시계와 밭은 1 (M11 S7, R2).
             FreezeTime();
-            PlayModeTestHelpers.WriteSave(
+            PlayModeTestHelpers.WriteSaveBeforeExpansion(
                 SaveDirectory,
                 Now,
                 ClockSectionId,
@@ -188,11 +189,11 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(StarterSeedCount, Bag.CountOf(CatnipSeedsItemId));
             Assert.AreEqual(StarterSeedCount, Bag.CountOf(CarrotSeedsItemId));
 
+            string bagBefore = Bag.CaptureState();
             Saver.SaveNow();
 
-            Assert.AreEqual(
-                PlayModeTestHelpers.StarterInventoryJson(NoSelectedIndex),
-                PlayModeTestHelpers.ReadSection(SaveDirectory, InventorySectionId));
+            // M11 S6: 쓰인 가방을 시험 도우미의 시작 가방 문자열(도구 둘이 든)과 견주지 않고, 저장 전의 가방과 견준다.
+            Assert.AreEqual(bagBefore, PlayModeTestHelpers.ReadSection(SaveDirectory, InventorySectionId));
         }
 
         [UnityTest]

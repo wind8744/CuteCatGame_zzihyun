@@ -352,7 +352,7 @@ namespace CatGames.CatVillage.Editor
             }
 
             WalkGrid grid = PlaceholderRegions.CreateWalkGrid(region);
-            List<Vector2Int> soil = PlaceholderRegions.FindSoilCells(region);
+            List<Vector2Int> soil = PlaceholderRegions.FindAllSoilCells(region);
             List<Vector2Int> spawns = PlaceholderRegions.FindMarkerCells(region, PlaceholderRegions.MarkerKind.Spawn);
             List<Vector2Int> portals = PlaceholderRegions.FindMarkerCells(region, PlaceholderRegions.MarkerKind.Portal);
             for (int i = 0; i < slotCount; i++)
@@ -381,7 +381,7 @@ namespace CatGames.CatVillage.Editor
         private static void ValidatePaths(ResidentSpec spec, PlaceholderRegions.RegionSpec region)
         {
             WalkGrid grid = PlaceholderRegions.CreateWalkGrid(region);
-            List<Vector2Int> soil = PlaceholderRegions.FindSoilCells(region);
+            List<Vector2Int> soil = PlaceholderRegions.FindAllSoilCells(region);
             List<Vector2Int> portals = PlaceholderRegions.FindMarkerCells(region, PlaceholderRegions.MarkerKind.Portal);
             var pathfinder = new GridPathfinder();
             var path = new List<Vector2Int>();

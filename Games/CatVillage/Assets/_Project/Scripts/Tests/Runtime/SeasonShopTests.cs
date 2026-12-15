@@ -47,10 +47,10 @@ namespace CatGames.CatVillage.Tests
         private const int WakeMinute = 360;
         private const int MidMorningMinute = 600;
 
-        // 새 게임의 가방: 씨앗(Catnip, Carrot)은 여섯 개씩이고 칸 4 가 첫 빈 칸이다.
+        // 새 게임의 가방: 씨앗(Catnip, Carrot)은 여섯 개씩이고 칸 2 가 첫 빈 칸이다 (M11 S7: 괭이와 물뿌리개가 없다).
         private const int StarterSeedCount = 6;
         private const int SeedsAfterOneBought = 7;
-        private const int FirstExtraSlot = 4;
+        private const int FirstExtraSlot = 2;
 
         // 2·3번: 무엇이든 살 수 있는 재화. Carrot 씨앗(20)을 사면 480 이 남는다.
         private const int PlentyCoins = 500;

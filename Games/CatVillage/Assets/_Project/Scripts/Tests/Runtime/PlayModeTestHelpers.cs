@@ -47,8 +47,40 @@ namespace CatGames.CatVillage.Tests
         /// <summary>새 게임에서 낚싯대가 놓이는 칸 (맨 끝 칸).</summary>
         public const int RodSlot = BagSlotCount - 1;
 
-        /// <summary>세이브 섹션 "inventory" 의 지금 버전. 버전 1 은 가방이 여덟 칸이고 낚싯대가 없던 때다.</summary>
-        public const int InventorySectionVersion = 2;
+        /// <summary>
+        /// 세이브 섹션 "inventory" 의 지금 버전 (M11). 버전 1 은 가방이 여덟 칸이고 낚싯대가 없던 때다.
+        /// 버전 3 은 모양이 버전 2 와 같고 괭이와 물뿌리개가 없다.
+        /// </summary>
+        public const int InventorySectionVersion = 3;
+
+        /// <summary>
+        /// 괭이와 물뿌리개가 아이템이던 마지막 "inventory" 버전 (열두 칸, M6b 부터 M11 S6 까지). 이 버전까지의 가방은 그 두 아이템의 칸만 비워 읽힌다.
+        /// </summary>
+        public const int ToolBagSectionVersion = 2;
+
+        /// <summary>
+        /// 세이브 섹션 "clock" 의 지금 버전 (M11). 버전 1 에는 틈의 기준 시각이 없다. 버전 2 도 그 칸이 없거나 0 이면 뜻이 같다 (파일의 저장 시각이 기준).
+        /// </summary>
+        public const int ClockSectionVersion = 2;
+
+        /// <summary>
+        /// 세이브 섹션 "farm" 의 지금 버전 (M11). 버전 2 는 끝에 밭의 단계가 붙는다. 버전 1 은 넓히기가 없던 때라 처음의 흙만 흙으로 읽는다.
+        /// </summary>
+        public const int FarmSectionVersion = 2;
+
+        /// <summary>
+        /// 세이브 섹션 "ranch" 의 지금 버전 (M11). 버전 2 는 끝에 축사의 단계가 붙고 모든 단계의 동물(여덟)을 적는다. 버전 1 은 넓히기가 없던 때라 동물이 셋이다.
+        /// </summary>
+        public const int RanchSectionVersion = 2;
+
+        /// <summary>
+        /// 밭과 축사를 1 단계, 2 단계로 넓히는 값. SO_ExpansionSettings_Main 의 값과 같다 (§9 174, 175).
+        /// 넓히기 시험들은 값을 따로 적지 않고 이 넷을 쓴다. 에셋과 같은지는 FarmExpansionBuyTests 와 RanchExpansionTests 가 NextExpansionPrice 로 본다.
+        /// </summary>
+        public const int FarmFirstPrice = 2000;
+        public const int FarmSecondPrice = 5000;
+        public const int RanchFirstPrice = 3000;
+        public const int RanchSecondPrice = 7000;
 
         /// <summary>자리를 비운 하루로 세는 실제 시간(초). SO_DaySettings_Main 의 값과 같다.</summary>
         public const int AwayDaySeconds = 1800;
@@ -194,7 +226,7 @@ namespace CatGames.CatVillage.Tests
         public const int WorkMinLevelPoints = 200;
 
         /// <summary>받는 상자의 상한.</summary>
-        public const int CrateCapacity = 60;
+        public const int CrateCapacity = 80;
 
         /// <summary>집 꾸미기의 세이브 섹션 id.</summary>
         public const string DecorSectionId = "decor";
@@ -316,19 +348,18 @@ namespace CatGames.CatVillage.Tests
         public const int FairOpenMinute = 600;
         public const int FairCloseMinute = 1200;
 
-        // 목장의 동물 수. 빌더의 표(PlaceholderRanch.CreateSpots)와 같다. RanchJson 이 모자란 동물을 이 수까지 채운다.
-        private const int RanchAnimalCount = 3;
+        // 목장의 동물 수: 모든 단계를 합친 수와, 넓히기가 없던 때(버전 1)의 수. 빌더의 표(PlaceholderRanch.CreateSpots)와 같다.
+        // RanchJson 과 LegacyRanchJson 이 모자란 동물을 이 수까지 채운다.
+        private const int RanchAnimalCount = 8;
+        private const int LegacyRanchAnimalCount = 3;
 
         private const float CaptureCanvasDistance = 1f;
 
         // FriendJson 이 적는 친해진 날.
         private const int PetFriendDay = 1;
 
-        // 새 게임의 가방(시작 물품): 도구 둘은 하나씩, 봄의 씨앗 둘(Catnip, Carrot)은 여섯 개씩, 맨 끝 칸에 낚싯대 하나, 나머지는 빈 칸.
-        // 카탈로그 에셋의 값과 같다.
-        // 나머지 씨앗의 id 는 AllSeedsBagJson 이 쓴다.
-        private const string HoeItemId = "Hoe";
-        private const string WateringCanItemId = "WateringCan";
+        // 심는 가방의 씨앗: 봄의 씨앗 둘(Catnip, Carrot)은 여섯 개씩, 맨 끝 칸에 낚싯대 하나. 카탈로그 에셋의 값과 같다.
+        // 나머지 씨앗의 id 는 AllSeedsBagJson 이 쓴다. 호미·물뿌리개는 심지 않는다 (M11 S6: 시험이 곧 없어질 도구에 기대지 않는다).
         private const string CatnipSeedsItemId = "CatnipSeeds";
         private const string CarrotSeedsItemId = "CarrotSeeds";
         private const string PumpkinSeedsItemId = "PumpkinSeeds";
@@ -338,10 +369,13 @@ namespace CatGames.CatVillage.Tests
         private const int StarterToolCount = 1;
         private const int StarterSeedCount = 6;
 
-        // "inventory" 섹션의 id. WriteSave 가 이 섹션만 InventorySectionVersion 으로 쓴다.
+        // "inventory", "clock", "farm" 섹션의 id. WriteSave 가 이 셋만 지금 버전(InventorySectionVersion, ClockSectionVersion, FarmSectionVersion)으로 쓴다.
         private const string InventorySectionId = "inventory";
+        private const string ClockSectionId = "clock";
+        private const string FarmSectionId = "farm";
+        private const string RanchSectionId = "ranch";
 
-        // 가방 말고 모든 섹션의 버전, 그리고 WriteLegacySave 가 쓰는 버전.
+        // 가방·시계·밭 말고 모든 섹션의 버전, 그리고 WriteLegacySave 가 쓰는 버전.
         private const int FirstSectionVersion = 1;
 
         // 시작 물품 네 칸과 낚싯대의 칸 사이에 있는 빈 칸의 수. StarterBagJson 이 받을 수 있는 칸의 상한이다.
@@ -506,19 +540,75 @@ namespace CatGames.CatVillage.Tests
 
         /// <summary>
         /// 섹션들을 담은 정상 세이브 파일을 폴더에 만든다. sections 는 id 와 JSON 을 번갈아 준다.
-        /// "inventory" 는 InventorySectionVersion 으로, 나머지는 버전 1 로 쓴다.
+        /// "inventory" 는 InventorySectionVersion 으로, "clock" 은 ClockSectionVersion 으로, "farm" 은 FarmSectionVersion 으로, "ranch" 는 RanchSectionVersion 으로,
+        /// 나머지는 버전 1 로 쓴다.
+        /// 게임이 이미 저장한 폴더에 다시 심을 수 있어야 한다 (더 낮은 버전으로 등록하면 SaveSystem 이 더 새 섹션이라며 오류를 낸다).
+        /// 버전 1 의 시계를 심으려면 WriteLegacySave 나 WriteRawSave 를, 버전 1 의 밭을 심으려면 WriteSaveWithLegacyFarm 을,
+        /// 괭이와 물뿌리개가 든 옛 가방(버전 2)을 심으려면 WriteSaveWithToolBag 을, 그 넷을 전부 M10d 의 버전으로 심으려면 WriteSaveBeforeExpansion 을 쓴다.
         /// </summary>
         public static void WriteSave(string directory, long unixSeconds, params string[] sections)
+        {
+            WriteSections(directory, unixSeconds, CurrentVersionOf, sections);
+        }
+
+        /// <summary>
+        /// WriteSave 와 같되 "inventory" 만 버전 2 (ToolBagSectionVersion) 로 쓴다: 괭이와 물뿌리개가 아이템이던 때(M11 S6 까지)의 빌드가 쓴 가방이다.
+        /// 옛 골든의 가방 글자(괭이·물뿌리개가 든)는 이것으로 심는다. 게임이 아직 저장하지 않은 폴더에만 쓴다
+        /// (버전 3 의 inventory 가 있는 폴더에서는 SaveSystem 이 더 새 섹션이라며 오류를 낸다).
+        /// </summary>
+        public static void WriteSaveWithToolBag(string directory, long unixSeconds, params string[] sections)
+        {
+            WriteSections(
+                directory, unixSeconds, id => id == InventorySectionId ? ToolBagSectionVersion : CurrentVersionOf(id), sections);
+        }
+
+        /// <summary>
+        /// WriteSave 와 같되 "farm" 만 버전 1 로 쓴다: 밭 넓히기가 없던 때(M10d 까지)의 빌드가 쓴 farm 섹션이다.
+        /// 게임이 아직 저장하지 않은 폴더에만 쓴다 (버전 2 의 farm 이 있는 폴더에서는 SaveSystem 이 더 새 섹션이라며 오류를 낸다).
+        /// </summary>
+        public static void WriteSaveWithLegacyFarm(string directory, long unixSeconds, params string[] sections)
+        {
+            WriteSections(directory, unixSeconds, id => id == FarmSectionId ? FirstSectionVersion : CurrentVersionOf(id), sections);
+        }
+
+        /// <summary>
+        /// 모든 섹션을 M11 앞의 빌드 (M6b 부터 M10d 까지) 가 쓰던 버전으로 쓴다: "inventory" 는 2 (ToolBagSectionVersion), "clock"·"farm"·"ranch" 를 포함한 나머지는 1.
+        /// 넓히기가 없던 때의 저장을 통째로 흉내 낼 때 쓴다 (옛 골든의 밭과 가방). 게임이 아직 저장하지 않은 폴더에만 쓴다.
+        /// </summary>
+        public static void WriteSaveBeforeExpansion(string directory, long unixSeconds, params string[] sections)
+        {
+            WriteSections(
+                directory, unixSeconds, id => id == InventorySectionId ? ToolBagSectionVersion : FirstSectionVersion, sections);
+        }
+
+        private static void WriteSections(string directory, long unixSeconds, Func<string, int> versionOf, string[] sections)
         {
             Assert.AreEqual(0, sections.Length % 2, "sections 는 id 와 JSON 의 쌍이어야 한다");
             var saves = new SaveSystem(directory, () => unixSeconds);
             for (int i = 0; i < sections.Length; i += 2)
             {
-                int version = sections[i] == InventorySectionId ? InventorySectionVersion : FirstSectionVersion;
-                saves.Register(new TestSaveable(sections[i], version, sections[i + 1]));
+                saves.Register(new TestSaveable(sections[i], versionOf(sections[i]), sections[i + 1]));
             }
 
             Assert.IsTrue(saves.Save(), "세이브 파일을 심지 못했다");
+        }
+
+        // WriteSave 가 그 섹션을 쓰는 버전. 버전이 오른 섹션만 지금 버전이고 나머지는 1 이다.
+        private static int CurrentVersionOf(string sectionId)
+        {
+            switch (sectionId)
+            {
+                case InventorySectionId:
+                    return InventorySectionVersion;
+                case ClockSectionId:
+                    return ClockSectionVersion;
+                case FarmSectionId:
+                    return FarmSectionVersion;
+                case RanchSectionId:
+                    return RanchSectionVersion;
+                default:
+                    return FirstSectionVersion;
+            }
         }
 
         /// <summary>
@@ -574,11 +664,26 @@ namespace CatGames.CatVillage.Tests
             File.WriteAllText(directory, "blocked");
         }
 
-        /// <summary>세이브 섹션 "clock" 버전 1 의 JSON.</summary>
+        /// <summary>
+        /// 세이브 섹션 "clock" 버전 1 의 JSON. 저장을 심을 때 쓴다: 틈의 기준 시각이 없어 파일의 저장 시각이 기준이다 (M10d 까지의 저장).
+        /// WriteSave 는 이것을 버전 2 의 섹션으로 쓴다. 기준 시각의 칸이 없는 버전 2 는 버전 1 과 뜻이 같다 (주인은 버전을 보지 않는다).
+        /// 지금의 빌드가 쓴 섹션과 견줄 때는 기준 시각을 받는 쪽을 쓴다.
+        /// </summary>
         public static string ClockJson(int day, int minuteOfDay)
         {
             return "{\"_day\":" + day.ToString(CultureInfo.InvariantCulture)
                 + ",\"_minuteOfDay\":" + minuteOfDay.ToString(CultureInfo.InvariantCulture) + "}";
+        }
+
+        /// <summary>
+        /// 세이브 섹션 "clock" 버전 2 의 JSON (M11). awayAnchorUnix 는 틈의 기준 시각 (UTC 유닉스 초) 이다:
+        /// 마지막으로 본 시각 − 아직 넘기지 않은 날 × AwayDaySeconds. 기다리는 날이 없으면 저장할 때의 Now 다.
+        /// </summary>
+        public static string ClockJson(int day, int minuteOfDay, long awayAnchorUnix)
+        {
+            return "{\"_day\":" + day.ToString(CultureInfo.InvariantCulture)
+                + ",\"_minuteOfDay\":" + minuteOfDay.ToString(CultureInfo.InvariantCulture)
+                + ",\"_awayAnchorUnix\":" + awayAnchorUnix.ToString(CultureInfo.InvariantCulture) + "}";
         }
 
         /// <summary>세이브 섹션 "world" 버전 1 의 JSON.</summary>
@@ -588,17 +693,17 @@ namespace CatGames.CatVillage.Tests
                 + ",\"_cellY\":" + cellY.ToString(CultureInfo.InvariantCulture) + "}";
         }
 
-        /// <summary>세이브 섹션 "inventory" 버전 2 의 칸 하나 (버전 1 과 모양이 같다). 빈 칸은 SlotJson("", 0) 이다.</summary>
+        /// <summary>세이브 섹션 "inventory" 의 칸 하나 (버전 1 부터 3 까지 모양이 같다). 빈 칸은 SlotJson("", 0) 이다.</summary>
         public static string SlotJson(string itemId, int count)
         {
             return "{\"_itemId\":\"" + itemId + "\",\"_count\":" + count.ToString(CultureInfo.InvariantCulture) + "}";
         }
 
         /// <summary>
-        /// 세이브 섹션 "inventory" 버전 2 의 JSON. 칸은 SlotJson 으로 만들어 번호 순서로 준다.
+        /// 세이브 섹션 "inventory" 의 JSON (버전 2 와 3 이 같은 모양이다). 칸은 SlotJson 으로 만들어 번호 순서로 준다.
         /// BagSlotCount 보다 적으면 뒤를 빈 칸으로 채우고, 많으면 그대로 다 쓴다. 고른 칸이 없으면 selectedIndex 는 -1 이다.
-        /// 낚싯대는 넣지 않는다. 옛 골든의 여덟 칸 글자를 WriteSave 로 심으면 "칸이 여덟뿐인 버전 2"로 읽힌다
-        /// (낚싯대를 넣어 주지 않고 뒤 네 칸이 빈다). 진짜 버전 1 의 길은 BagTwelveTests 가 WriteLegacySave 로 본다.
+        /// 낚싯대는 넣지 않는다. 옛 골든의 여덟 칸 글자(괭이·물뿌리개가 든)는 WriteSaveWithToolBag 으로 심는다: "칸이 여덟뿐인 버전 2"로 읽혀
+        /// 낚싯대를 넣어 주지 않고, 뒤 네 칸과 도구의 두 칸이 빈다. 진짜 버전 1 의 길은 BagTwelveTests 가 WriteLegacySave 로 본다.
         /// </summary>
         public static string InventoryJson(int selectedIndex, params string[] slotJsons)
         {
@@ -622,7 +727,8 @@ namespace CatGames.CatVillage.Tests
         }
 
         /// <summary>
-        /// 새 게임의 가방(시작 물품 네 칸, 빈 칸 일곱, 끝 칸에 낚싯대)을 담은 "inventory" 섹션의 JSON. 고른 칸만 정한다.
+        /// 옛 저장(버전 2)의 시작 가방을 읽은 모양 (빈 칸 둘, 씨앗 두 칸, 빈 칸 일곱, 끝 칸에 낚싯대) 을 담은 "inventory" 섹션의 JSON. 고른 칸만 정한다.
+        /// 씨앗이 칸 2·3 이고 괭이와 물뿌리개가 있던 앞 두 칸이 빈다 (M11 §1-8). 진짜 새 게임의 가방은 씨앗이 칸 0·1 이다 (도구가 없어 앞으로 당겨졌다).
         /// </summary>
         public static string StarterInventoryJson(int selectedIndex)
         {
@@ -630,8 +736,8 @@ namespace CatGames.CatVillage.Tests
         }
 
         /// <summary>
-        /// 시작 물품 네 칸 뒤에 받은 칸을 이은 "inventory" 섹션의 JSON. 칸은 SlotJson 으로 만든다. 고른 칸은 없다.
-        /// 끝 칸에는 새 게임처럼 낚싯대가 있다. 그래서 받는 칸은 일곱까지다.
+        /// StarterInventoryJson 의 네 칸 (빈 칸 둘, 씨앗 둘) 뒤에 받은 칸을 이은 "inventory" 섹션의 JSON. 칸은 SlotJson 으로 만든다. 고른 칸은 없다.
+        /// 끝 칸에는 새 게임처럼 낚싯대가 있다. 그래서 받는 칸은 일곱까지고, 앞의 빈 칸 둘 때문에 받은 칸을 다 채워도 가방은 차지 않는다.
         /// </summary>
         public static string StarterBagJson(params string[] extraSlotJsons)
         {
@@ -660,15 +766,15 @@ namespace CatGames.CatVillage.Tests
         }
 
         /// <summary>
-        /// 호미, 물뿌리개, 씨앗 여섯 가지(Catnip, Carrot, Pumpkin, Tomato, Radish, Cabbage 순) 6개씩을 담은 "inventory" 섹션의 JSON.
-        /// 그 여덟 칸 뒤의 네 칸은 낚싯대라 열두 칸이 다 차고 고른 칸은 없다.
+        /// 낚싯대 둘, 씨앗 여섯 가지(Catnip, Carrot, Pumpkin, Tomato, Radish, Cabbage 순) 6개씩을 담은 "inventory" 섹션의 JSON.
+        /// 그 여덟 칸 뒤의 네 칸도 낚싯대라 열두 칸이 다 차고 고른 칸은 없다. 씨앗은 칸 2 부터다.
         /// </summary>
         public static string AllSeedsBagJson()
         {
             return FullBagJson(
                 NoSelectedIndex,
-                SlotJson(HoeItemId, StarterToolCount),
-                SlotJson(WateringCanItemId, StarterToolCount),
+                SlotJson(RodItemId, StarterToolCount),
+                SlotJson(RodItemId, StarterToolCount),
                 SlotJson(CatnipSeedsItemId, StarterSeedCount),
                 SlotJson(CarrotSeedsItemId, StarterSeedCount),
                 SlotJson(PumpkinSeedsItemId, StarterSeedCount),
@@ -677,7 +783,37 @@ namespace CatGames.CatVillage.Tests
                 SlotJson(CabbageSeedsItemId, StarterSeedCount));
         }
 
-        // 시작 물품 네 칸, 받은 칸, 빈 칸, 끝 칸의 낚싯대.
+        /// <summary>
+        /// 앞 네 칸이 다 찬 가방: 낚싯대 둘, 씨앗 두 칸 (StarterBagJson 과 같은 칸), 받은 칸, 빈 칸, 끝 칸의 낚싯대. 고른 칸은 없다.
+        /// 받은 칸 앞에 빈 칸이 없어야 하는 시험 (새로 든 것이 비운 그 칸에 드는가) 이 쓴다.
+        /// M11 S6: 그 시험들은 시작 가방의 도구 두 칸이 앞을 채운다는 것에 기댔다. 도구 대신 낚싯대로 채운다.
+        /// </summary>
+        public static string PackedBagJson(params string[] extraSlotJsons)
+        {
+            int extraCount = extraSlotJsons == null ? 0 : extraSlotJsons.Length;
+            Assert.LessOrEqual(extraCount, StarterFreeSlotCount, "앞 네 칸과 낚싯대 사이에는 일곱 칸만 있다");
+            var slots = new List<string>
+            {
+                SlotJson(RodItemId, StarterToolCount),
+                SlotJson(RodItemId, StarterToolCount),
+                SlotJson(CatnipSeedsItemId, StarterSeedCount),
+                SlotJson(CarrotSeedsItemId, StarterSeedCount),
+            };
+            for (int i = 0; i < extraCount; i++)
+            {
+                slots.Add(extraSlotJsons[i]);
+            }
+
+            while (slots.Count < RodSlot)
+            {
+                slots.Add(SlotJson(string.Empty, 0));
+            }
+
+            slots.Add(SlotJson(RodItemId, StarterToolCount));
+            return InventoryJson(NoSelectedIndex, slots.ToArray());
+        }
+
+        // 빈 칸 둘 (도구가 있던 자리), 씨앗 두 칸, 받은 칸, 빈 칸, 끝 칸의 낚싯대.
         private static string StarterJson(int selectedIndex, string[] extraSlotJsons)
         {
             int extraCount = extraSlotJsons == null ? 0 : extraSlotJsons.Length;
@@ -685,8 +821,8 @@ namespace CatGames.CatVillage.Tests
                 extraCount, StarterFreeSlotCount, "시작 물품과 낚싯대 사이에는 일곱 칸만 있다. 가득 찬 가방은 FullBagJson 으로 만든다");
             var slots = new List<string>
             {
-                SlotJson(HoeItemId, StarterToolCount),
-                SlotJson(WateringCanItemId, StarterToolCount),
+                SlotJson(string.Empty, 0),
+                SlotJson(string.Empty, 0),
                 SlotJson(CatnipSeedsItemId, StarterSeedCount),
                 SlotJson(CarrotSeedsItemId, StarterSeedCount),
             };
@@ -756,7 +892,7 @@ namespace CatGames.CatVillage.Tests
         }
 
         /// <summary>
-        /// 세이브 섹션 "ranch" 버전 1 의 동물 하나: 마지막으로 돌본 날, 놓여 있는 산출물이 생긴 날, 마지막으로 주운 날 (1 부터. 없으면 0).
+        /// 세이브 섹션 "ranch" 의 동물 하나 (버전 1 과 2 가 같다): 마지막으로 돌본 날, 놓여 있는 산출물이 생긴 날, 마지막으로 주운 날 (1 부터. 없으면 0).
         /// </summary>
         public static string RanchAnimalJson(int tendedDay, int readyDay, int collectedDay)
         {
@@ -766,12 +902,32 @@ namespace CatGames.CatVillage.Tests
         }
 
         /// <summary>
-        /// 세이브 섹션 "ranch" 버전 1 의 JSON. 동물은 RanchAnimalJson 으로 만들어 번호 순서로 준다. 셋보다 적으면 뒤를 RanchAnimalJson(0, 0, 0) 으로 채운다.
+        /// 세이브 섹션 "ranch" 의 JSON: 넓히지 않은 축사 (단계 0). 게임이 버전 2 로 쓰는 글자와 같다. 동물은 RanchAnimalJson 으로 만들어 번호 순서로 준다.
+        /// 여덟보다 적으면 뒤를 RanchAnimalJson(0, 0, 0) 으로 채운다.
         /// </summary>
         public static string RanchJson(params string[] animalJsons)
         {
+            return RanchLevelJson(0, animalJsons);
+        }
+
+        /// <summary>세이브 섹션 "ranch" 버전 2 의 JSON: 축사의 단계가 level 이다 (0 은 넓히지 않은 축사). 동물은 여덟까지 빈 기록으로 채운다.</summary>
+        public static string RanchLevelJson(int level, params string[] animalJsons)
+        {
+            string animals = RanchAnimalsJson(RanchAnimalCount, animalJsons);
+            return animals.Substring(0, animals.Length - 1) + ",\"_level\":" + level.ToString(CultureInfo.InvariantCulture) + "}";
+        }
+
+        /// <summary>세이브 섹션 "ranch" 버전 1 의 JSON: 단계의 칸이 없고 동물이 셋이다 (M10d 까지의 빌드가 쓴 글자). 셋보다 적으면 뒤를 빈 기록으로 채운다.</summary>
+        public static string LegacyRanchJson(params string[] animalJsons)
+        {
+            return RanchAnimalsJson(LegacyRanchAnimalCount, animalJsons);
+        }
+
+        // {"_animals":[...]} 까지. 준 것이 minimumCount 보다 적으면 뒤를 빈 기록으로 채운다.
+        private static string RanchAnimalsJson(int minimumCount, string[] animalJsons)
+        {
             int given = animalJsons == null ? 0 : animalJsons.Length;
-            int animalCount = Mathf.Max(given, RanchAnimalCount);
+            int animalCount = Mathf.Max(given, minimumCount);
             var builder = new StringBuilder("{\"_animals\":[");
             for (int i = 0; i < animalCount; i++)
             {
@@ -849,7 +1005,7 @@ namespace CatGames.CatVillage.Tests
         }
 
         /// <summary>
-        /// 세이브 섹션 "farm" 버전 1 의 밭 기록 하나. cropId 가 "" 면 갈린 빈 흙이고, watered 는 0 또는 1 이다.
+        /// 세이브 섹션 "farm" 의 밭 기록 하나 (버전 1 과 2 가 같다). cropId 가 "" 면 갈린 빈 흙이고, watered 는 0 또는 1 이다.
         /// </summary>
         public static string PlotJson(string regionId, int cellX, int cellY, string cropId, int growthDays, int watered)
         {
@@ -859,8 +1015,23 @@ namespace CatGames.CatVillage.Tests
                 + ",\"_watered\":" + watered.ToString(CultureInfo.InvariantCulture) + "}";
         }
 
-        /// <summary>세이브 섹션 "farm" 버전 1 의 JSON. 기록은 PlotJson 으로 만든다. 빈 밭은 FarmJson(0) 이다.</summary>
+        /// <summary>
+        /// 세이브 섹션 "farm" 의 JSON: 넓히지 않은 밭 (단계 0). 게임이 버전 2 로 쓰는 글자와 같다. 기록은 PlotJson 으로 만든다. 빈 밭은 FarmJson(0) 이다.
+        /// </summary>
         public static string FarmJson(int harvestedToday, params string[] plotJsons)
+        {
+            return FarmLevelJson(0, harvestedToday, plotJsons);
+        }
+
+        /// <summary>세이브 섹션 "farm" 버전 2 의 JSON: 밭의 단계가 level 이다 (0 은 넓히지 않은 밭).</summary>
+        public static string FarmLevelJson(int level, int harvestedToday, params string[] plotJsons)
+        {
+            string legacy = LegacyFarmJson(harvestedToday, plotJsons);
+            return legacy.Substring(0, legacy.Length - 1) + ",\"_level\":" + level.ToString(CultureInfo.InvariantCulture) + "}";
+        }
+
+        /// <summary>세이브 섹션 "farm" 버전 1 의 JSON: 단계의 칸이 없다 (M10d 까지의 빌드가 쓴 글자).</summary>
+        public static string LegacyFarmJson(int harvestedToday, params string[] plotJsons)
         {
             int plotCount = plotJsons == null ? 0 : plotJsons.Length;
             var builder = new StringBuilder("{\"_plots\":[");

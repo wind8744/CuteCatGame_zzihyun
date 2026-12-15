@@ -20,6 +20,8 @@ namespace CatGames.CatVillage.Tests
         private const string FarmRegionId = "Farm";
         private const string HomeRegionId = "Home";
         private const string EconomySectionId = "economy";
+        private const string ClockSectionId = "clock";
+        private const string WorldSectionId = "world";
         private const string FarmSectionId = "farm";
         private const string InventorySectionId = "inventory";
         private const string CorruptSuffix = ".corrupt-";
@@ -37,12 +39,13 @@ namespace CatGames.CatVillage.Tests
         // 섹션 "farm" 과 "inventory" 버전 1 의 골든 문자열 (FarmSaveLoadTests 의 상수와 글자까지 같다). 앞으로 고치지 않는다.
         private const string GoldenFarmText = "{\"_plots\":[{\"_regionId\":\"Farm\",\"_cellX\":3,\"_cellY\":7,\"_cropId\":\"Catnip\",\"_growthDays\":1,\"_watered\":1},{\"_regionId\":\"Farm\",\"_cellX\":4,\"_cellY\":7,\"_cropId\":\"Pumpkin\",\"_growthDays\":4,\"_watered\":0},{\"_regionId\":\"Village\",\"_cellX\":9,\"_cellY\":3,\"_cropId\":\"\",\"_growthDays\":0,\"_watered\":0}],\"_harvestedToday\":2}";
         // 위 골든을 지금 지도로 다시 쓴 글자. 지도를 넓히며 (M10b S4g) 흙이 옮겨 가 옛 흙 칸의 기록은 새 흙 칸으로 옮겨진다:
-        // Farm (3, 7)·(4, 7) → (5, 10)·(6, 10), Village (9, 3) → (16, 4). 나머지 글자는 그대로다.
-        private const string GoldenFarmTextOnCurrentMap = "{\"_plots\":[{\"_regionId\":\"Farm\",\"_cellX\":5,\"_cellY\":10,\"_cropId\":\"Catnip\",\"_growthDays\":1,\"_watered\":1},{\"_regionId\":\"Farm\",\"_cellX\":6,\"_cellY\":10,\"_cropId\":\"Pumpkin\",\"_growthDays\":4,\"_watered\":0},{\"_regionId\":\"Village\",\"_cellX\":16,\"_cellY\":4,\"_cropId\":\"\",\"_growthDays\":0,\"_watered\":0}],\"_harvestedToday\":2}";
+        // Farm (3, 7)·(4, 7) → (5, 10)·(6, 10), Village (9, 3) → (16, 4). 끝에는 밭의 단계 0 이 붙는다 (farm 버전 2, M11). 나머지 글자는 그대로다.
+        private const string GoldenFarmTextOnCurrentMap = "{\"_plots\":[{\"_regionId\":\"Farm\",\"_cellX\":5,\"_cellY\":10,\"_cropId\":\"Catnip\",\"_growthDays\":1,\"_watered\":1},{\"_regionId\":\"Farm\",\"_cellX\":6,\"_cellY\":10,\"_cropId\":\"Pumpkin\",\"_growthDays\":4,\"_watered\":0},{\"_regionId\":\"Village\",\"_cellX\":16,\"_cellY\":4,\"_cropId\":\"\",\"_growthDays\":0,\"_watered\":0}],\"_harvestedToday\":2,\"_level\":0}";
         private const string GoldenInventoryText = "{\"_slots\":[{\"_itemId\":\"Hoe\",\"_count\":1},{\"_itemId\":\"WateringCan\",\"_count\":1},{\"_itemId\":\"CatnipSeeds\",\"_count\":5},{\"_itemId\":\"CarrotSeeds\",\"_count\":6},{\"_itemId\":\"PumpkinSeeds\",\"_count\":6},{\"_itemId\":\"Catnip\",\"_count\":2},{\"_itemId\":\"\",\"_count\":0},{\"_itemId\":\"\",\"_count\":0}],\"_selectedIndex\":1}";
 
         // 골든의 여덟 칸을 열두 칸 가방으로 읽어 다시 쓴 모양: 골든의 칸 뒤에 빈 칸 넷이 붙는다.
-        private const string GoldenInventoryAsTwelveSlotsText = "{\"_slots\":[{\"_itemId\":\"Hoe\",\"_count\":1},{\"_itemId\":\"WateringCan\",\"_count\":1},{\"_itemId\":\"CatnipSeeds\",\"_count\":5},{\"_itemId\":\"CarrotSeeds\",\"_count\":6},{\"_itemId\":\"PumpkinSeeds\",\"_count\":6},{\"_itemId\":\"Catnip\",\"_count\":2},{\"_itemId\":\"\",\"_count\":0},{\"_itemId\":\"\",\"_count\":0},{\"_itemId\":\"\",\"_count\":0},{\"_itemId\":\"\",\"_count\":0},{\"_itemId\":\"\",\"_count\":0},{\"_itemId\":\"\",\"_count\":0}],\"_selectedIndex\":1}";
+        // M11 S7: 괭이와 물뿌리개의 두 칸은 비워 읽는다 (그 두 칸만. 나머지 칸의 자리와 수는 그대로다. 골든이 고른 칸 1 은 물뿌리개였으므로 고른 것은 풀린다, M11 R2).
+        private const string GoldenInventoryAsTwelveSlotsText = "{\"_slots\":[{\"_itemId\":\"\",\"_count\":0},{\"_itemId\":\"\",\"_count\":0},{\"_itemId\":\"CatnipSeeds\",\"_count\":5},{\"_itemId\":\"CarrotSeeds\",\"_count\":6},{\"_itemId\":\"PumpkinSeeds\",\"_count\":6},{\"_itemId\":\"Catnip\",\"_count\":2},{\"_itemId\":\"\",\"_count\":0},{\"_itemId\":\"\",\"_count\":0},{\"_itemId\":\"\",\"_count\":0},{\"_itemId\":\"\",\"_count\":0},{\"_itemId\":\"\",\"_count\":0},{\"_itemId\":\"\",\"_count\":0}],\"_selectedIndex\":-1}";
 
         // 골든 farm 섹션에 든 기록의 수.
         private const int GoldenPlotCount = 3;
@@ -156,9 +159,19 @@ namespace CatGames.CatVillage.Tests
         [UnityTest]
         public IEnumerator Relaunch_GoldenM3Sections_HasZeroCoinsAndEmptyBin()
         {
+            // 골든은 넓히기와 도구 없애기 앞의 저장이다. 그때의 버전으로 심는다: 가방은 2 (괭이와 물뿌리개가 있다), 시계와 밭은 1 (M11 S7, R2).
             FreezeTime();
-            WriteSeededSave(
-                FarmRegionId, new Vector2Int(BesideSoilCellX, BesideSoilCellY), GoldenFarmText, GoldenInventoryText, null);
+            PlayModeTestHelpers.WriteSaveBeforeExpansion(
+                SaveDirectory,
+                Now,
+                ClockSectionId,
+                PlayModeTestHelpers.ClockJson(SeededDay, SeededMinute),
+                WorldSectionId,
+                PlayModeTestHelpers.WorldJson(FarmRegionId, BesideSoilCellX, BesideSoilCellY),
+                FarmSectionId,
+                GoldenFarmText,
+                InventorySectionId,
+                GoldenInventoryText);
 
             // economy 섹션이 없는 파일이다 (경제가 생기기 전의 빌드가 쓴 것). 오류 로그 없이 재화 0 과 빈 상자로 시작해야 한다.
             // 기대해 둔 로그가 없으므로 Error 나 Exception 이 나면 테스트 러너가 실패로 만든다.
@@ -170,7 +183,8 @@ namespace CatGames.CatVillage.Tests
 
             Assert.IsTrue(Saver.SaveNow(), "저장하지 못했다");
 
-            // 새 섹션이 붙고, 밭은 칸만 지금 지도로 옮겨져 다시 쓰인다. 가방은 열두 칸으로 다시 쓰여 골든의 칸 뒤에 빈 칸 넷이 붙는다.
+            // 새 섹션이 붙고, 밭은 칸만 지금 지도로 옮겨져 다시 쓰인다. 가방은 열두 칸으로 다시 쓰여 골든의 칸 뒤에 빈 칸 넷이 붙고, 괭이와 물뿌리개의 두 칸이 빈다.
+            // 골든이 고른 칸 (1) 은 물뿌리개였다. 그 칸이 비워졌으므로 고른 것이 풀린다 (-1, M11 R2).
             Assert.AreEqual(GoldenNewGameEconomyText, ReadSection(EconomySectionId));
             Assert.AreEqual(GoldenFarmTextOnCurrentMap, ReadSection(FarmSectionId));
             Assert.AreEqual(GoldenInventoryAsTwelveSlotsText, ReadSection(InventorySectionId));

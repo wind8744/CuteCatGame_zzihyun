@@ -17,6 +17,8 @@ MonoBehaviour:
   _prefab: {fileID: 5641858329940810094, guid: 7e83d5d2e29bb44a3b7fe0f23a3cde7e, type: 3}
   _isIndoor: 0
   _soilCells: []
+  _expansionSoilCells: []
+  _expansionSoilLevels: 
   _waterCells: []
   _movedSoilFrom: []
   _movedSoilTo: []

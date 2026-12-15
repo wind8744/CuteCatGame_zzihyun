@@ -16,8 +16,6 @@ namespace CatGames.CatVillage.Tests
     /// </summary>
     public sealed class KitchenTests : SceneTestBase
     {
-        private const string HoeItemId = "Hoe";
-        private const string WateringCanItemId = "WateringCan";
         private const string CatnipSeedsItemId = "CatnipSeeds";
         private const string CarrotSeedsItemId = "CarrotSeeds";
         private const string CatnipItemId = "Catnip";
@@ -215,7 +213,8 @@ namespace CatGames.CatVillage.Tests
         [UnityTest]
         public IEnumerator Cook_WithIngredients_RemovesThemAndAddsDish()
         {
-            yield return LoadKitchen(true, PlayModeTestHelpers.StarterBagJson(
+            // M11 S6: 앞 네 칸이 찬 가방이다 (도구 두 칸 대신 낚싯대). 요리가 "번호가 가장 낮은 빈 칸"인 받은 칸에 드는 것을 본다.
+            yield return LoadKitchen(true, PlayModeTestHelpers.PackedBagJson(
                 PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.EggItemId, 1),
                 PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.MilkItemId, 1)));
             yield return OpenKitchen();
@@ -375,7 +374,8 @@ namespace CatGames.CatVillage.Tests
         [UnityTest]
         public IEnumerator Cook_IngredientInTwoSlots_TakesLowestSlotFirst()
         {
-            yield return LoadKitchen(true, PlayModeTestHelpers.StarterBagJson(
+            // M11 S6: 앞 네 칸이 찬 가방이다 (도구 두 칸 대신 낚싯대). 요리가 "번호가 가장 낮은 빈 칸"인 받은 칸에 드는 것을 본다.
+            yield return LoadKitchen(true, PlayModeTestHelpers.PackedBagJson(
                 PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.EggItemId, 1),
                 PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.MilkItemId, 1),
                 PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.EggItemId, 1)));
@@ -391,7 +391,8 @@ namespace CatGames.CatVillage.Tests
         [UnityTest]
         public IEnumerator Cook_Success_ClearsSelection()
         {
-            yield return LoadKitchen(true, PlayModeTestHelpers.StarterBagJson(
+            // M11 S6: 앞 네 칸이 찬 가방이다 (도구 두 칸 대신 낚싯대). 요리가 "번호가 가장 낮은 빈 칸"인 받은 칸에 드는 것을 본다.
+            yield return LoadKitchen(true, PlayModeTestHelpers.PackedBagJson(
                 PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.MinnowItemId, 3)));
             SelectItem(PlayModeTestHelpers.MinnowItemId);
             Assert.AreEqual(FirstExtraSlot, Bag.SelectedIndex, "전제: 재료의 칸을 골랐다");
@@ -413,7 +414,8 @@ namespace CatGames.CatVillage.Tests
         {
             yield return LoadKitchen(true, PlayModeTestHelpers.StarterBagJson(
                 PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.MinnowItemId, 3)));
-            SelectItem(HoeItemId);
+            // M11 S6: 호미 대신 낚싯대를 고른다. 재료가 아닌 칸이면 되므로 같은 것을 본다.
+            SelectRod();
             yield return OpenKitchen();
 
             // 창의 Cook 을 누른 것과 같은 길이다. 재료가 아닌 칸을 골랐어도 풀린다.
@@ -469,8 +471,7 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(1, Bag.CountOf(PlayModeTestHelpers.FishSkewerItemId), "만든 요리");
 
             // 도구, 씨앗, 다른 수확물과 물고기, 다른 요리는 그대로다.
-            Assert.AreEqual(StarterToolCount, Bag.CountOf(HoeItemId));
-            Assert.AreEqual(StarterToolCount, Bag.CountOf(WateringCanItemId));
+            // M11 S6: 도구는 낚싯대로 본다 (호미·물뿌리개의 수를 세지 않는다).
             Assert.AreEqual(StarterSeedCount, Bag.CountOf(CatnipSeedsItemId));
             Assert.AreEqual(StarterSeedCount, Bag.CountOf(CarrotSeedsItemId));
             Assert.AreEqual(2, Bag.CountOf(PumpkinItemId));
@@ -518,7 +519,8 @@ namespace CatGames.CatVillage.Tests
         [UnityTest]
         public IEnumerator Kitchen_CloseAndReopen_ShowsCurrentBagAndCooksAgain()
         {
-            yield return LoadKitchen(true, PlayModeTestHelpers.StarterBagJson(
+            // M11 S6: 앞 네 칸이 찬 가방이다 (도구 두 칸 대신 낚싯대). 요리가 "번호가 가장 낮은 빈 칸"인 받은 칸에 드는 것을 본다.
+            yield return LoadKitchen(true, PlayModeTestHelpers.PackedBagJson(
                 PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.MinnowItemId, 7),
                 PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.EggItemId, 1),
                 PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.MilkItemId, 1)));

@@ -19,8 +19,6 @@ namespace CatGames.CatVillage.Tests
         private const string FarmRegionId = "Farm";
         private const string EconomySectionId = "economy";
 
-        private const string HoeItemId = "Hoe";
-        private const string WateringCanItemId = "WateringCan";
         private const string CatnipSeedsItemId = "CatnipSeeds";
         private const string CarrotSeedsItemId = "CarrotSeeds";
         private const string PumpkinSeedsItemId = "PumpkinSeeds";
@@ -41,7 +39,6 @@ namespace CatGames.CatVillage.Tests
         private const string EarnedSixtyLine = "Earned: 60";
 
         // 새 게임의 가방: 칸 0 호미, 1 물뿌리개, 2 Catnip 씨앗, 3 Carrot 씨앗, 4~10 빈 칸, 11 낚싯대. 도구는 하나씩, 씨앗은 여섯 개씩이다.
-        private const int HoeSlot = 0;
         private const int CarrotSeedsSlot = 3;
         private const int ToolCount = 1;
         private const int SeedCount = 6;
@@ -93,11 +90,10 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(CarrotSeedsSlot, Bag.SelectedIndex, "출하했더니 선택이 바뀌었다");
             Assert.IsFalse(Hotbar.HasIcon(CarrotSeedsSlot), "비워진 칸에 아이콘이 남았다");
 
-            // 고르지 않은 씨앗과 도구는 가방에 남는다.
+            // 고르지 않은 씨앗과 도구는 가방에 남는다. M11 S6: 도구는 호미·물뿌리개 대신 끝 칸의 낚싯대로 본다.
             Assert.AreEqual(SeedCount, Bag.CountOf(CatnipSeedsItemId), "고르지 않은 씨앗이 함께 출하됐다");
             Assert.AreEqual(0, Economy.CountShipped(CatnipSeedsItemId), "고르지 않은 씨앗이 상자에 들었다");
-            AssertSlot(HoeSlot, HoeItemId, ToolCount);
-            Assert.AreEqual(ToolCount, Bag.CountOf(WateringCanItemId), "도구가 함께 출하됐다");
+            AssertSlot(PlayModeTestHelpers.RodSlot, PlayModeTestHelpers.RodItemId, ToolCount);
 
             // 상자에 넣었을 뿐 아직 팔리지 않았다. 안내의 수는 씨앗을 포함한다.
             Assert.AreEqual(0, Economy.Coins, "출하만 했는데 재화가 늘었다");
@@ -131,15 +127,16 @@ namespace CatGames.CatVillage.Tests
         {
             yield return LoadBesideBin(
                 PlayModeTestHelpers.StarterBagJson(PlayModeTestHelpers.SlotJson(CatnipItemId, BagCatnipCount)));
-            SelectItem(HoeItemId);
+            // M11 S6: 호미 대신 낚싯대를 고른다. 출하하지 않는 도구라는 것은 같다.
+            SelectRod();
 
             RequestShip();
 
             // 도구를 골랐으면 수확물만 간다. 도구도 씨앗도 가방에 남는다.
             Assert.AreEqual(BagCatnipCount, Economy.ShippedCount, "수확물만 상자에 들어야 한다");
             Assert.AreEqual(BagCatnipCount, Economy.CountShipped(CatnipItemId), "상자의 수확물");
-            Assert.AreEqual(0, Economy.CountShipped(HoeItemId), "도구가 상자에 들었다");
-            AssertSlot(HoeSlot, HoeItemId, ToolCount);
+            Assert.AreEqual(0, Economy.CountShipped(PlayModeTestHelpers.RodItemId), "도구가 상자에 들었다");
+            AssertSlot(PlayModeTestHelpers.RodSlot, PlayModeTestHelpers.RodItemId, ToolCount);
             Assert.AreEqual(SeedCount, Bag.CountOf(CatnipSeedsItemId), "고르지 않은 씨앗이 함께 출하됐다");
             Assert.AreEqual(SeedCount, Bag.CountOf(CarrotSeedsItemId), "고르지 않은 씨앗이 함께 출하됐다");
             Assert.AreEqual(ShippedThreeText, Notice.Text);
@@ -148,8 +145,9 @@ namespace CatGames.CatVillage.Tests
         [UnityTest]
         public IEnumerator ShipRequested_ToolSelectedWithoutProduce_ShowsNothingToShip()
         {
+            // M11 S6: 물뿌리개 대신 낚싯대를 고른다. 출하하지 않는 도구라는 것은 같다.
             yield return LoadBesideBin(null);
-            SelectItem(WateringCanItemId);
+            SelectRod();
             string bagBefore = Bag.CaptureState();
 
             RequestShip();

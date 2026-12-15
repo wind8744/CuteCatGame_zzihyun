@@ -300,7 +300,8 @@ namespace CatGames.CatVillage.Editor.Tests
         // 화면 글자가 아닌 상수의 이름: 세이브 섹션의 id 와 확인의 열쇠 (보이지 않는 식별자). 호출마다 새 배열.
         private static string[] GameplayLiteralExemptNames()
         {
-            return new[] { "SaveSectionId", "ExpandConfirmKey" };
+            // RetiredHoeId·RetiredWateringCanId: 없앤 아이템의 저장 속 id 다 (M11 S7). 옛 저장을 읽을 때만 견주고 화면에 닿지 않는다.
+            return new[] { "SaveSectionId", "ExpandConfirmKey", "RetiredHoeId", "RetiredWateringCanId" };
         }
 
         private static string[] GameplayFiles()

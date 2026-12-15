@@ -22,8 +22,21 @@ namespace CatGames.CatVillage.Core
         public const string TitleConfirmNew = "title.confirmNew";
         public const string FurTitle = "fur.title";
         public const string SleepConfirm = "sleep.confirm";
+        public const string ExpandConfirm = "expand.confirm";
+        public const string ExpandLater = "expand.later";
+        public const string ExpandShort = "expand.short";
+        public const string ExpandFarmTitle = "expand.farm.title";
+        public const string ExpandFarmOpens = "expand.farm.opens";
+        public const string ExpandFarmBonus = "expand.farm.bonus";
+        public const string ExpandBagFull = "expand.bagFull";
+        public const string ExpandRanchTitle = "expand.ranch.title";
+        public const string ExpandRanchOpens = "expand.ranch.opens";
+        public const string ExpandRanchKind = "expand.ranch.kind";
+        public const string ExpandRanchPair = "expand.ranch.pair";
         public const string SummaryHint = "summary.hint";
         public const string ShopTitle = "shop.title";
+        public const string ShopBuyMany = "shop.buyMany";
+        public const string ShopBuyOne = "shop.buyOne";
         public const string QuestTitle = "quest.title";
         public const string QuestDeliver = "quest.deliver";
         public const string QuestRestored = "quest.restored";
@@ -73,6 +86,8 @@ namespace CatGames.CatVillage.Core
         public const string NoticeCrafted = "notice.crafted";
         public const string NoticeExpandConfirm = "notice.expandConfirm";
         public const string NoticeHomeExpanded = "notice.homeExpanded";
+        public const string NoticeFarmExpanded = "notice.farmExpanded";
+        public const string NoticeRanchExpanded = "notice.ranchExpanded";
         public const string NoticePetHungry = "notice.pet.hungry";
         public const string NoticePetBefriended = "notice.pet.befriended";
         public const string NoticePetBefriendedHome = "notice.pet.befriendedHome";
@@ -150,6 +165,7 @@ namespace CatGames.CatVillage.Core
 
         private const string ItemNamePrefix = "name.item.";
         private const string PetNamePrefix = "name.pet.";
+        private const string AnimalNamePrefix = "name.animal.";
         private const string CatNamePrefix = "name.cat.";
         private const string FurNamePrefix = "name.fur.";
         private const string AlmanacTabPrefix = "almanac.tab.";
@@ -219,6 +235,12 @@ namespace CatGames.CatVillage.Core
         public static string ItemName(string itemId)
         {
             return ItemNamePrefix + RequireId(itemId);
+        }
+
+        /// <summary>목장의 동물의 종의 이름의 키 (name.animal.&lt;id&gt;).</summary>
+        public static string AnimalName(string animalId)
+        {
+            return AnimalNamePrefix + RequireId(animalId);
         }
 
         /// <summary>애완동물 이름의 키 (name.pet.&lt;id&gt;).</summary>

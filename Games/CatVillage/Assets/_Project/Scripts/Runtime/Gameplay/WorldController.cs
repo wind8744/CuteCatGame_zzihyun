@@ -329,10 +329,12 @@ namespace CatGames.CatVillage.Gameplay
             _cameraFollow.SnapToTarget();
         }
 
-        // 지금 지역의 흙(밭) 칸 전부를 둘러싼 사각형을 카메라에 알린다. 흙이 없으면 치우치지 않는다. 지역이 바뀔 때만 불린다.
+        // 지금 지역의 흙(밭) 칸 전부를 둘러싼 사각형을 카메라에 알린다: 끝 단계까지, 아직 잠긴 칸도 넣는다 (M11 S8).
+        // 그래서 넓히기 표지판 앞에서는 사기 전부터 살 땅이 화면에 들어와 있고, 산 순간에 카메라가 움직이지 않는다 (걷히는 덮개를 멈춘 화면에서 본다).
+        // 흙이 없으면 치우치지 않는다. 지역이 바뀔 때만 불린다.
         private void SetCameraFocus()
         {
-            int count = _currentDefinition.SoilCellCount;
+            int count = _currentDefinition.GetSoilCellCount(_currentDefinition.MaxSoilLevel);
             if (count == 0)
             {
                 _cameraFollow.ClearFocus();

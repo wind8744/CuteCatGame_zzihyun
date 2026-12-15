@@ -267,7 +267,8 @@ namespace CatGames.CatVillage.Tests
             yield return WaitForAwaySummary();
 
             // 화면보다 저장이 먼저다. 그동안 화면이 떠 있는 지금 디스크에는 넘긴 뒤의 상태가 있다.
-            Assert.AreEqual(PlayModeTestHelpers.ClockJson(SeededDay + 1, WakeMinute), ReadSection(ClockSectionId));
+            // 넘긴 직후의 틈의 기준 시각은 지금이다 (M11, clock 버전 2).
+            Assert.AreEqual(PlayModeTestHelpers.ClockJson(SeededDay + 1, WakeMinute, Now), ReadSection(ClockSectionId));
             Assert.AreEqual(
                 PlayModeTestHelpers.WorldJson(HomeRegionId, _bedSide.x, _bedSide.y), ReadSection(WorldSectionId));
             Assert.AreEqual(PlayModeTestHelpers.EconomyJson(CoinsAfterSale), ReadSection(EconomySectionId));
@@ -413,7 +414,7 @@ namespace CatGames.CatVillage.Tests
             AssertClock(FirstDay + 1, WakeMinute);
             AssertAtBedSide();
             Assert.IsTrue(Cycle.IsBusy);
-            Assert.AreEqual(PlayModeTestHelpers.ClockJson(FirstDay + 1, WakeMinute), ReadSection(ClockSectionId));
+            Assert.AreEqual(PlayModeTestHelpers.ClockJson(FirstDay + 1, WakeMinute, Now), ReadSection(ClockSectionId));
 
             yield return WaitForAwaySummary();
             yield return DismissSummary();
@@ -699,7 +700,7 @@ namespace CatGames.CatVillage.Tests
 
                 // 화면이 실패해도 넘긴 날은 저장돼 있고 잠금이 풀린다.
                 AssertClock(FirstDay + 1, WakeMinute);
-                Assert.AreEqual(PlayModeTestHelpers.ClockJson(FirstDay + 1, WakeMinute), ReadSection(ClockSectionId));
+                Assert.AreEqual(PlayModeTestHelpers.ClockJson(FirstDay + 1, WakeMinute, Now), ReadSection(ClockSectionId));
                 Assert.IsTrue(Player.enabled, "입력이 잠긴 채다");
                 Assert.AreEqual(0f, FaderAlpha, "검은 화면에 갇혔다");
 

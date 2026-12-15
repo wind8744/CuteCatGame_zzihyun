@@ -60,12 +60,12 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string MostExpensiveFoodId = "Carrot";
         private const int MostExpensiveFoodPrice = 60;
         private const string DishId = "CarrotCake";
-        private const string ToolId = "Hoe";
+        private const string ToolId = "FishingRod";
         private const string EggId = "Egg";
         private const string MilkId = "Milk";
 
         // 애완동물은 아이템이 아니다. 카탈로그의 수는 그대로다.
-        private const int ItemCount = 58;
+        private const int ItemCount = 56;
 
         // 야생의 칸은 핫바의 판에 가리지 않는 줄이다 (채집 자리와 같은 규칙).
         private const int MinWildCellY = 2;
@@ -261,7 +261,7 @@ namespace CatGames.CatVillage.Editor.Tests
                 }
 
                 Assert.IsTrue(world.TryGetRegion(pet.RegionId, out RegionDefinition definition), "지역이 없다: " + pet.RegionId);
-                Assert.IsFalse(definition.IsSoil(cell), pet.Id + " 의 야생의 칸이 흙이다: " + cell);
+                Assert.IsFalse(definition.IsSoil(cell, definition.MaxSoilLevel), pet.Id + " 의 야생의 칸이 흙이다: " + cell);
                 Assert.IsFalse(definition.IsWater(cell), pet.Id + " 의 야생의 칸이 물이다: " + cell);
 
                 Region region = InstantiateRegion(definition);

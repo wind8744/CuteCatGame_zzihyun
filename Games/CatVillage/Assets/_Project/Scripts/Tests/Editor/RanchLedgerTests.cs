@@ -41,6 +41,105 @@ namespace CatGames.CatVillage.Editor.Tests
             Assert.AreEqual(0, empty.CountCollectedOn(FirstDay));
         }
 
+        // ---- 축사의 단계 (M11) ----
+
+        [Test]
+        public void Constructor_WithLevels_RejectsBadInput()
+        {
+            Assert.Throws<ArgumentNullException>(() => new RanchLedger(null, 0));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new RanchLedger(new[] { 0, 0 }, -1));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new RanchLedger(new[] { 0, -1 }, 1));
+        }
+
+        [Test]
+        public void NewLedger_WithoutLevels_HasEveryAnimalAndCannotExpand()
+        {
+            var ledger = new RanchLedger(AnimalCount);
+
+            Assert.AreEqual(0, ledger.Level);
+            Assert.AreEqual(0, ledger.MaxLevel);
+            Assert.AreEqual(AnimalCount, ledger.ActiveCount);
+            Assert.IsFalse(ledger.Expand(), "넓힐 수 없는 장부가 넓어졌다");
+            Assert.AreEqual(0, ledger.Level);
+        }
+
+        [Test]
+        public void Expand_BringsTheAnimalsOfEachLevelAndStopsAtTheLast()
+        {
+            // 에셋의 표와 같은 모양: 처음 셋, 1 단계에 둘, 2 단계에 셋.
+            int[] levels = { 0, 0, 0, 1, 1, 2, 2, 2 };
+            var ledger = new RanchLedger(levels, 2);
+
+            // 받은 배열을 베껴 둔다. 밖에서 고쳐도 장부는 그대로다.
+            levels[0] = 2;
+
+            Assert.AreEqual(8, ledger.AnimalCount, "기록의 자리는 처음부터 모든 동물만큼 있다");
+            Assert.AreEqual(3, ledger.ActiveCount, "0 단계");
+            Assert.AreEqual(0, ledger.GetAnimalLevel(0));
+            Assert.AreEqual(1, ledger.GetAnimalLevel(4));
+            Assert.AreEqual(2, ledger.GetAnimalLevel(7));
+            Assert.Throws<ArgumentOutOfRangeException>(() => ledger.GetAnimalLevel(8));
+
+            Assert.IsTrue(ledger.Expand());
+            Assert.AreEqual(1, ledger.Level);
+            Assert.AreEqual(5, ledger.ActiveCount, "1 단계");
+
+            Assert.IsTrue(ledger.Expand());
+            Assert.AreEqual(2, ledger.Level);
+            Assert.AreEqual(8, ledger.ActiveCount, "2 단계");
+
+            Assert.IsFalse(ledger.Expand(), "끝 단계에서 더 넓어졌다");
+            Assert.AreEqual(2, ledger.Level);
+
+            // 어느 단계의 수든 물을 수 있다. 아무것도 바꾸지 않는다.
+            Assert.AreEqual(0, ledger.CountAt(-1));
+            Assert.AreEqual(3, ledger.CountAt(0));
+            Assert.AreEqual(5, ledger.CountAt(1));
+            Assert.AreEqual(8, ledger.CountAt(2));
+            Assert.AreEqual(8, ledger.CountAt(9));
+        }
+
+        [Test]
+        public void Expand_KeepsTheRecordsOfTheAnimalsAlreadyThere()
+        {
+            var ledger = new RanchLedger(new[] { 0, 0, 1 }, 1);
+            ledger.Tend(0, FirstDay);
+            ledger.Tend(1, FirstDay);
+            ledger.Collect(1, SecondDay);
+
+            Assert.IsTrue(ledger.Expand());
+
+            AssertDays(ledger, 0, FirstDay, RanchLedger.NoDay, RanchLedger.NoDay);
+            AssertDays(ledger, 1, RanchLedger.NoDay, RanchLedger.NoDay, SecondDay);
+            AssertDays(ledger, 2, RanchLedger.NoDay, RanchLedger.NoDay, RanchLedger.NoDay);
+        }
+
+        [Test]
+        public void CountAt_StopsAtTheFirstAnimalOfALaterLevel()
+        {
+            // 단계가 번호를 따라 줄면 (잘못 만든 표) 뒤의 낮은 단계의 동물은 세지 않는다: 있는 동물은 언제나 앞에서부터 이어진 번호다.
+            var ledger = new RanchLedger(new[] { 0, 1, 0 }, 1);
+
+            Assert.AreEqual(1, ledger.ActiveCount);
+            Assert.IsTrue(ledger.Expand());
+            Assert.AreEqual(3, ledger.ActiveCount);
+        }
+
+        [Test]
+        public void SetLevel_OnlyRaisesWithinTheLastLevel()
+        {
+            var ledger = new RanchLedger(new[] { 0, 1, 2 }, 2);
+
+            ledger.SetLevel(1);
+            Assert.AreEqual(1, ledger.Level);
+            ledger.SetLevel(1);
+            Assert.AreEqual(1, ledger.Level, "같은 단계로 두는 것은 된다");
+
+            Assert.Throws<ArgumentOutOfRangeException>(() => ledger.SetLevel(0), "단계는 내려가지 않는다");
+            Assert.Throws<ArgumentOutOfRangeException>(() => ledger.SetLevel(3), "끝 단계를 넘지 않는다");
+            Assert.AreEqual(1, ledger.Level);
+        }
+
         [Test]
         public void NewLedger_NothingTendedNoProduct()
         {

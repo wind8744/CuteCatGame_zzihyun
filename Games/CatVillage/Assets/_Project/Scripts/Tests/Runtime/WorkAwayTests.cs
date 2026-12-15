@@ -50,16 +50,17 @@ namespace CatGames.CatVillage.Tests
         private const int CoinsAfterThreeWages = 10;
         private const int CoinsForOneDay = 40;
         private const int CoinsAfterOneWage = 10;
+        private const int SeededCoinsAfterOneWage = 70;
         private const int NoCoins = 0;
 
         // 출하 상자의 Carrot 둘이 첫 밤에 팔린 값(60 × 2)에서 사흘치 일당을 뺀 나머지.
         private const int BinCarrotCount = 2;
         private const int CoinsAfterSaleAndThreeWages = 30;
 
-        // "같은 저장"의 재화 75 에 Catnip 하나의 값 25 를 더하고 사흘치 일당 90 을 뺀 나머지.
+        // "같은 저장"의 재화 75 에 Catnip 하나의 값 25 를 더하고 이틀치 일당 60 을 뺀 나머지. 셋째 아침에는 마른 칸이 빈 흙뿐이라 물 일꾼이 쉰다 (M11 S5).
         private const int SameSaveCoins = 75;
         private const int SameSaveBinCatnipCount = 1;
-        private const int SameSaveCoinsAfter = 10;
+        private const int SameSaveCoinsAfter = 40;
         private const int SameSaveCarrotGrowth = 3;
 
         // 사흘 동안의 성장: 물 일꾼이 있을 때, 없을 때 (첫 밤만), 재화가 하루치뿐일 때 (첫 밤과 날 4 의 물).
@@ -75,9 +76,9 @@ namespace CatGames.CatVillage.Tests
         private const string TwoSkippedLine = "Skipped (no coins): 2";
         private const string CarrotsEarnedLine = "Earned: 120";
 
-        // 일꾼 셋을 다 둔 저장. 재화 400 에서 사흘치 일당 (30 + 60 + 40) × 3 을 뺀 나머지.
+        // 일꾼 셋을 다 둔 저장. 재화 400 에서 목장·채집의 사흘치 (60 + 40) × 3 과 물의 이틀치 30 × 2 를 뺀 나머지 (날 6 에는 마른 칸이 빈 흙뿐이라 물이 쉰다).
         private const int AllWorkersCoins = 400;
-        private const int AllWorkersCoinsAfter = 10;
+        private const int AllWorkersCoinsAfter = 40;
 
         // 사흘 동안 받는 상자에 쌓이는 것: 동물 셋의 사흘치 (Egg 6, Milk 3) 와 날 4, 5, 6 의 낚시·채집 (8 + 8 + 9).
         private const int CrateEggs = 6;
@@ -88,14 +89,15 @@ namespace CatGames.CatVillage.Tests
         private const int CrateDandelions = 3;
         private const int CrateTotal = 34;
         private const string AllBroughtLine = "Workers brought: 34";
-        private const string AllWagesLine = "Wages: 390";
+        private const string AllWagesLine = "Wages: 360";
 
-        // 재화 200 으로 떠났을 때: 날 4 에 셋 다 (130), 날 5 에 물과 채집 (70) 이 일하고 날 5 의 목장과 날 6 의 셋이 쉰다.
+        // 재화 200 으로 떠났을 때: 날 4 에 셋 다 (130), 날 5 에 물과 채집 (70) 이 일하고 날 5 의 목장과 날 6 의 목장·채집이 돈이 모자라 쉰다.
+        // 날 6 의 물은 마른 칸이 빈 흙뿐이라 할 일이 없어 쉰다 (돈이 모자랐던 날로 적히지 않는다).
         // 받는 상자는 날 4 의 11 (동물 3 + 채집 8) 과 날 5 의 채집 8 이다.
         private const int SomeJobsCoins = 200;
         private const int SomeJobsCrateTotal = 19;
         private const string SomeWagesLine = "Wages: 200";
-        private const string FourSkippedLine = "Skipped (no coins): 4";
+        private const string ThreeSkippedLine = "Skipped (no coins): 3";
 
         // 호감도가 없는 주민.
         private const int NoPoints = 0;
@@ -126,6 +128,37 @@ namespace CatGames.CatVillage.Tests
             string body = SummaryPanel.BodyText;
             StringAssert.Contains(ThreeGrewLine, body);
             StringAssert.Contains(ThreeWagesLine, body);
+            yield return DismissSummary();
+        }
+
+        [UnityTest]
+        public IEnumerator Away_IntoFirstDayOfSeason_OutOfSeasonCropIsKeptAndWorkerWatersIt()
+        {
+            // 비운 사이에 넘어간 계절의 작물은 정리되지 않고 남아 자란다 (깨어서 맞으면 정리되고 일꾼이 쉰다: WorkDayTests).
+            // 그래서 비운 날의 물 일꾼은 그 작물을 자랄 작물로 센다 (M11 S5, 깨어서 맞은 날과 같은 규칙을 밭이 날의 시작으로 가른다).
+            int lastSpringDay = PlayModeTestHelpers.FirstSummerDay - 1;
+            yield return LoadWork(
+                true,
+                PlayModeTestHelpers.HomeRegionId,
+                _boardFront,
+                lastSpringDay,
+                null,
+                PlayModeTestHelpers.EconomyJson(SeededCoins),
+                null,
+                NabiWater(),
+                FarmSectionId,
+                PlayModeTestHelpers.FarmJson(0, PlayModeTestHelpers.PlotJson(FarmRegionId, _soil.x, _soil.y, CarrotCropId, 0, 0)));
+
+            Now += PlayModeTestHelpers.AwayDaySeconds;
+            Cycle.Advance(0f);
+
+            Assert.AreEqual(PlayModeTestHelpers.FirstSummerDay, Cycle.Day, "여름의 첫날로 넘어가지 않았다");
+            FarmPlot plot = PlotAt(FarmRegionId, _soil);
+            Assert.IsTrue(plot.HasCrop, "비운 사이에 넘어간 계절의 작물이 정리됐다");
+            Assert.IsTrue(plot.IsWatered, "비운 날의 물 일꾼이 남은 작물에 물을 주지 않았다");
+            Assert.AreEqual(SeededCoinsAfterOneWage, Economy.Coins, "일당이 한 번 나가야 한다");
+
+            yield return WaitForAwaySummary();
             yield return DismissSummary();
         }
 
@@ -224,7 +257,7 @@ namespace CatGames.CatVillage.Tests
             Saver.SaveNow();
             string[] asleep = ReadSections(sectionIds);
 
-            // 둘 다 틀려서 같은 것을 막는다: 수로도 본다. 셋째 아침에는 다 자란 두 칸이 빠지고 갈린 빈 흙 하나가 할 일이다.
+            // 둘 다 틀려서 같은 것을 막는다: 수로도 본다. 셋째 아침에는 다 자란 두 칸이 빠지고 갈린 빈 흙만 남아 물 일꾼이 쉰다 (두 길 모두).
             Assert.AreEqual(SixthDay, Cycle.Day, "전제: 사흘이 넘어갔다");
             Assert.AreEqual(SameSaveCoinsAfter, Economy.Coins, "잔 길의 재화");
             Assert.AreEqual(SameSaveCarrotGrowth, PlotAt(FarmRegionId, _secondSoil).GrowthDays, "잔 길의 Carrot 의 성장");
@@ -294,7 +327,7 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(CrateClover, Work.CountInCrate(PlayModeTestHelpers.CloverItemId), "Clover");
             Assert.AreEqual(CrateDandelions, Work.CountInCrate(PlayModeTestHelpers.DandelionItemId), "Dandelion");
             Assert.AreEqual(CrateTotal, Work.CrateCount, "받는 상자의 합");
-            Assert.AreEqual(AllWorkersCoinsAfter, Economy.Coins, "사흘치 일당이 셋 다 나가야 한다");
+            Assert.AreEqual(AllWorkersCoinsAfter, Economy.Coins, "목장·채집의 사흘치와 물의 이틀치 일당이 나가야 한다");
 
             yield return WaitForAwaySummary();
             string body = SummaryPanel.BodyText;
@@ -317,7 +350,7 @@ namespace CatGames.CatVillage.Tests
             Now += ThreeDaysAway;
             Cycle.Advance(0f);
 
-            // 일마다 따로 본다: 날 5 에 목장(60)은 재화 40 으로 못 받고, 그 뒤의 채집(40)은 받는다. 날 6 에는 셋 다 쉰다.
+            // 일마다 따로 본다: 날 5 에 목장(60)은 재화 40 으로 못 받고, 그 뒤의 채집(40)은 받는다. 날 6 에는 셋 다 쉰다 (물은 할 일이 없어서).
             Assert.AreEqual(SixthDay, Cycle.Day, "사흘이 넘어가지 않았다");
             Assert.AreEqual(NoCoins, Economy.Coins);
             Assert.AreEqual(SomeJobsCrateTotal, Work.CrateCount, "받는 상자의 합");
@@ -329,14 +362,14 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(FifthDay, water.WorkedDay, "물 주기의 일한 날");
             Assert.AreEqual(FourthDay, ranch.WorkedDay, "동물 돌보기의 일한 날");
             Assert.AreEqual(FifthDay, gather.WorkedDay, "낚시와 채집의 일한 날");
-            Assert.AreEqual(SixthDay, water.UnpaidDay, "물 주기의 돈이 모자랐던 날");
+            Assert.AreEqual(0, water.UnpaidDay, "할 일이 없던 물 주기가 돈이 모자랐던 날로 적혔다");
             Assert.AreEqual(SixthDay, ranch.UnpaidDay, "동물 돌보기의 돈이 모자랐던 날");
             Assert.AreEqual(SixthDay, gather.UnpaidDay, "낚시와 채집의 돈이 모자랐던 날");
 
             yield return WaitForAwaySummary();
             string body = SummaryPanel.BodyText;
             StringAssert.Contains(SomeWagesLine, body);
-            StringAssert.Contains(FourSkippedLine, body);
+            StringAssert.Contains(ThreeSkippedLine, body);
             yield return DismissSummary();
         }
 

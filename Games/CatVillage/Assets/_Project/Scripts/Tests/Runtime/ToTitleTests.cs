@@ -22,7 +22,8 @@ namespace CatGames.CatVillage.Tests
     /// <summary>
     /// 설정 창의 타이틀로 (M10d R4): 확인 예면 저장한 뒤 Title 로 가고, 이어하기로 같은 날·시각·자리·재화에서 다시 시작한다. 아니오면 설정 창에 남는다.
     /// Title 을 지나 Game 을 다시 열어도 버스의 구독과 저장의 주인이 두 번 남지 않고, 조작 잠금이 풀려 있다 (도메인 리로드 없음).
-    /// 설정 창을 연 채 쌓인 "그동안"의 날과 Title 에 머문 시간은 이어하기 뒤에 넘어가고, 떠날 때 쓰기가 실패해도 플레이한 시간을 틈으로 세지 않는다 (M10d R5, AwayHandoff).
+    /// 설정 창을 연 채 쌓인 "그동안"의 날과 Title 에 머문 시간은 이어하기 뒤에 넘어가고, 떠날 때 쓰기가 실패해도 플레이한 시간을 틈으로 세지 않는다 (M10d R5).
+    /// M11 부터 그 날은 앱 수명의 AwayHandoff 가 아니라 떠날 때의 저장(clock 버전 2 의 틈의 기준 시각)에 실린다. 행동은 그대로다.
     /// 새 게임에는 앞 판의 것이 넘어가지 않는다. 설정 창은 확인 키를 받지 않고(타이틀로는 버튼을 누른다) 확인 창만 엔터·Esc 를 받는다.
     /// 저장은 이 테스트의 임시 폴더다 (SceneTestBase).
     /// </summary>
@@ -103,7 +104,7 @@ namespace CatGames.CatVillage.Tests
 
             // 저장 파일이 새로 쓰였고 바뀐 시각이 실렸다. 자리와 재화도 그대로 실렸다.
             Assert.AreNotEqual(before, File.ReadAllText(PlayModeTestHelpers.SaveFilePath(SaveDirectory)), "타이틀로 가는데 저장 파일이 그대로다");
-            Assert.AreEqual(PlayModeTestHelpers.ClockJson(SeededDay, expectedMinute), PlayModeTestHelpers.ReadSection(SaveDirectory, ClockSectionId));
+            Assert.AreEqual(PlayModeTestHelpers.ClockJson(SeededDay, expectedMinute, Now), PlayModeTestHelpers.ReadSection(SaveDirectory, ClockSectionId));
             Assert.AreEqual(
                 PlayModeTestHelpers.WorldJson(PlayModeTestHelpers.VillageRegionId, _villageStand.x, _villageStand.y),
                 PlayModeTestHelpers.ReadSection(SaveDirectory, WorldSectionId));
@@ -212,17 +213,40 @@ namespace CatGames.CatVillage.Tests
 
             yield return LeaveToTitle();
 
-            // 떠날 때의 저장은 날을 넘기지 않은 채다. 기다리던 날은 앱 수명의 AwayHandoff 가 든다.
-            Assert.AreEqual(PlayModeTestHelpers.ClockJson(SeededDay, SeededMinute), PlayModeTestHelpers.ReadSection(SaveDirectory, ClockSectionId));
-            Assert.IsTrue(Services.IsRegistered<AwayHandoff>(), "Title 로 가며 기다리던 날을 남기지 않았다");
+            // 떠날 때의 저장은 날을 넘기지 않은 채다. 기다리던 날은 그 저장의 틈의 기준 시각이 든다: 마지막으로 본 시각 − 하루 (M11).
+            Assert.AreEqual(
+                PlayModeTestHelpers.ClockJson(SeededDay, SeededMinute, Now - DaySeconds),
+                PlayModeTestHelpers.ReadSection(SaveDirectory, ClockSectionId));
+            Assert.AreEqual(Now - DaySeconds, SavedAwayAnchor(), "Title 로 가며 기다리던 날을 저장에 싣지 않았다");
 
             yield return ContinueFromTitle();
             yield return WaitForAwaySummary();
 
             Assert.AreEqual(SeededDay + 1, Cycle.Day, "타이틀을 다녀왔더니 기다리던 날이 넘어가지 않았다");
-            Assert.IsFalse(Services.IsRegistered<AwayHandoff>(), "다시 연 Game 이 남긴 것을 읽고도 내리지 않았다");
+            Assert.AreEqual(Now, SavedAwayAnchor(), "날을 넘긴 저장에 기다리던 날이 그대로 실려 있다");
             StringAssert.Contains("\"_day\":" + (SeededDay + 1), PlayModeTestHelpers.ReadSection(SaveDirectory, ClockSectionId), "넘긴 날이 저장되지 않았다");
             yield return DismissSummary();
+        }
+
+        [UnityTest]
+        public IEnumerator Title_AppKilledThereWithAwayDayWaiting_PassesAfterRelaunchAndContinue()
+        {
+            // M11: 기다리던 날은 떠날 때의 저장에 실려 있다. Title 에서 앱이 꺼져도 (앱 수명의 것은 다 사라진다) 다시 켜서 이어하면 넘어간다.
+            yield return LoadSeeded();
+            yield return OpenSettings();
+            Now += DaySeconds;
+            Cycle.Advance(0f);
+            yield return LeaveToTitle();
+
+            yield return Relaunch(SceneNames.Title);
+            yield return ContinueFromTitle();
+            yield return WaitForAwaySummary();
+
+            Assert.AreEqual(SeededDay + 1, Cycle.Day, "Title 에서 앱이 꺼졌더니 기다리던 날이 사라졌다");
+            yield return DismissSummary();
+            yield return PlayModeTestHelpers.WaitForRealSeconds(NothingHappensSeconds);
+            Assert.IsFalse(SummaryPanel.IsOpen, "넘긴 날을 다시 셌다");
+            Assert.AreEqual(SeededDay + 1, Cycle.Day, "넘긴 날을 다시 셌다");
         }
 
         [UnityTest]
@@ -250,7 +274,7 @@ namespace CatGames.CatVillage.Tests
         public IEnumerator TitleButton_SaveWriteFails_ContinueDoesNotCountPlayTimeAsAway()
         {
             // M10d R5: 떠날 때 파일을 쓰지 못하면 저장 시각이 낡은 채다. 다시 연 Game 이 그 시각부터 틈을 세면 플레이한 시간이 "그동안"의 날이 된다.
-            // 떠날 때 남긴 마지막으로 본 시각부터 이어 세므로 그렇게 되지 않는다.
+            // 떠날 때 담은 섹션은 쓰기가 실패해도 SaveSystem 의 메모리에 남고, 거기 실린 틈의 기준 시각(마지막으로 본 시각)부터 세므로 그렇게 되지 않는다 (M11).
             yield return LoadSeeded();
             for (int i = 0; i < SmallStepCount; i++)
             {
@@ -289,7 +313,7 @@ namespace CatGames.CatVillage.Tests
             Now += DaySeconds;
             Cycle.Advance(0f);
             yield return LeaveToTitle();
-            Assert.IsTrue(Services.IsRegistered<AwayHandoff>(), "전제: 앞 판이 기다리던 날을 남겼다");
+            Assert.AreEqual(Now - DaySeconds, SavedAwayAnchor(), "전제: 앞 판이 기다리던 날을 저장에 실었다");
 
             Transform title = GameObject.Find(TitleCanvasName).transform;
             ModalPanel confirm = PlayModeTestHelpers.FindPanel(TitleCanvasName, NewGameConfirmName);
@@ -304,7 +328,8 @@ namespace CatGames.CatVillage.Tests
             AssertClock(FirstDay, WakeMinute);
             Assert.IsFalse(SummaryPanel.IsOpen, "새 게임에 앞 판의 그동안 화면이 떴다");
             Assert.IsFalse(Cycle.IsBusy, "새 게임이 흐름 중이다");
-            Assert.IsFalse(Services.IsRegistered<AwayHandoff>(), "새 게임에 앞 판이 남긴 날이 그대로 있다");
+            Assert.IsTrue(Saver.SaveNow(), "새 판을 저장하지 못했다");
+            Assert.AreEqual(Now, SavedAwayAnchor(), "새 게임의 저장에 앞 판이 기다리던 날이 실려 있다");
             Assert.AreEqual(PlayModeTestHelpers.VillageRegionId, World.CurrentRegion.Id);
             Assert.IsTrue(World.CurrentRegion.TryGetSpawnPosition(StartSpawnId, out Vector3 start));
             Assert.AreEqual(World.CurrentRegion.WorldToCell(start), PlayerCell, "새 게임이 앞 판의 자리에서 시작했다");
@@ -422,6 +447,14 @@ namespace CatGames.CatVillage.Tests
                     _duplicateLogs.Add(condition);
                 }
             }
+        }
+
+        // 디스크의 저장에 실린 틈의 기준 시각 (clock 버전 2). 기다리는 날이 없으면 저장할 때의 Now, p 일이 기다리면 Now − p × 하루다.
+        private long SavedAwayAnchor()
+        {
+            string clock = PlayModeTestHelpers.ReadSection(SaveDirectory, ClockSectionId);
+            Assert.IsNotNull(clock, "디스크에 clock 섹션이 없다");
+            return JsonUtility.FromJson<ClockSaveData>(clock).AwayAnchorUnix;
         }
 
         // 등록된 저장 주인의 수. 공개 API 가 없어 private 필드를 읽는다 (시험 전용).

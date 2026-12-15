@@ -23,8 +23,6 @@ namespace CatGames.CatVillage.Tests
         private const string StartSpawnId = "Start";
         private const string FromVillageSpawnId = "FromVillage";
 
-        private const string HoeItemId = "Hoe";
-        private const string WateringCanItemId = "WateringCan";
         private const string CatnipSeedsItemId = "CatnipSeeds";
         private const string CarrotSeedsItemId = "CarrotSeeds";
         private const string PumpkinSeedsItemId = "PumpkinSeeds";
@@ -47,9 +45,6 @@ namespace CatGames.CatVillage.Tests
         private const float CropScale = 0.75f;
         private const float ScaleTolerance = 0.001f;
         private const string GridPathPrefix = "Grid/";
-
-        // 새 게임의 가방: 칸 0 이 호미이고, 도구는 하나씩, 씨앗은 여섯 개씩이다.
-        private const int HoeSlotIndex = 0;
 
         // Farm 의 흙 전체 (6칸 × 3줄, 왼쪽 아래와 오른쪽 위)와 화면 좌표 비교의 오차.
         private static readonly Vector2Int SoilMin = new Vector2Int(5, 10);
@@ -132,10 +127,12 @@ namespace CatGames.CatVillage.Tests
         private int _inventoryFullCount;
 
         [UnityTest]
-        public IEnumerator UseCell_HoeOnBareSoilInReach_TillsWithoutWalking()
+        public IEnumerator UseCell_SeedOnBareSoilInReach_TillsWithoutWalking()
         {
+            // M11 S6: 호미 대신 씨앗을 든다. 맨흙은 무엇을 들었든 갈기이고, "갈기는 든 것을 쓰지 않는다"를 씨앗으로 본다.
             yield return LoadFarmFrozen();
-            SelectItem(HoeItemId);
+            SelectItem(CatnipSeedsItemId);
+            int seedSlot = Bag.SelectedIndex;
 
             // M10d S4b (G): 밭일은 앞 칸과 발밑만이다. 시작 칸 (대각선) 에서는 어느 쪽을 봐도 그 흙이 골라지지 않는다 (옆 줄 흙에 손이 가지 않는다).
             for (int i = 0; i < _fourDirections.Length; i++)
@@ -154,17 +151,18 @@ namespace CatGames.CatVillage.Tests
             Assert.IsFalse(Mover.IsMoving, "닿는 칸인데 걷기 시작했다");
             AssertFarmTiles(_soil, TilledTileName, null);
 
-            // 도구는 닳지 않는다. 갈고 난 뒤에도 호미가 그 칸에 그대로 있다.
-            Assert.AreEqual(HoeItemId, Bag.GetItemId(HoeSlotIndex), "갈았더니 호미가 칸에서 사라졌다");
-            Assert.AreEqual(StarterToolCount, Bag.CountOf(HoeItemId), "호미의 수가 바뀌었다");
+            // 갈기는 든 것을 쓰지 않는다. 갈고 난 뒤에도 씨앗이 그 칸에 그대로 있다 (심기는 갈린 흙에서만).
+            Assert.AreEqual(CatnipSeedsItemId, Bag.GetItemId(seedSlot), "갈았더니 씨앗이 칸에서 사라졌다");
+            Assert.AreEqual(StarterSeedCount, Bag.CountOf(CatnipSeedsItemId), "갈았더니 씨앗의 수가 바뀌었다");
         }
 
         [UnityTest]
-        public IEnumerator UseCell_HoeOnVillageSoil_TillsInVillage()
+        public IEnumerator UseCell_EmptyHandOnVillageSoil_TillsInVillage()
         {
+            // M11 S6: 호미 대신 빈손이다. 빈손도 맨흙을 간다 (M10c). 지키는 것은 Village 의 흙도 밭이라는 것이다.
             yield return LoadGameWithFarm(
                 true, VillageRegionId, _besideVillageSoil, PlayModeTestHelpers.FarmJson(0), null);
-            SelectItem(HoeItemId);
+            Assert.AreEqual(Inventory.NoSelection, Bag.SelectedIndex, "전제: 빈손이다");
 
             Assert.IsTrue(UseCell(_villageSoil), "Village 의 닿는 맨흙의 동작이 거절됐다");
 
@@ -186,10 +184,11 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator UseCell_WateringCanOnPlantedSoil_WatersOnce()
+        public IEnumerator UseCell_EmptyHandOnPlantedSoil_WatersOnce()
         {
+            // M11 S6: 물뿌리개 대신 빈손이다. 심고 마른 칸의 동작은 든 것과 무관하게 물이고, 지키는 것은 한 번만 준다는 것이다.
             yield return LoadFarmFrozen(Plot(FarmRegionId, _soil, CatnipCropId, 0, Dry));
-            SelectItem(WateringCanItemId);
+            Assert.AreEqual(Inventory.NoSelection, Bag.SelectedIndex, "전제: 빈손이다");
 
             Assert.IsTrue(UseCell(_soil), "심긴 흙에 물을 주는 동작이 거절됐다");
 
@@ -205,13 +204,14 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator UseCell_WateringCanOnTilledEmptySoil_HasNothingToDo()
+        public IEnumerator UseCell_EmptyHandOnTilledEmptySoil_HasNothingToDo()
         {
             // M10c: 갈린 빈 흙에는 씨앗을 들었을 때만 할 일(심기)이 있다. 물은 심은 칸에만 준다 (물 표시는 심어도 남아 결과가 같다).
+            // M11 S6: 물뿌리개 대신 빈손이다. 빈 흙에 물만 주는 일이 없다는 것은 든 것과 무관하다.
             yield return LoadFarmFrozen(Plot(FarmRegionId, _soil, NoCrop, 0, Dry));
-            SelectItem(WateringCanItemId);
+            Assert.AreEqual(Inventory.NoSelection, Bag.SelectedIndex, "전제: 빈손이다");
 
-            Assert.IsFalse(Farm.CanUseAt(_soil), "갈린 빈 흙에 물뿌리개로 할 일이 있다고 답했다");
+            Assert.IsFalse(Farm.CanUseAt(_soil), "갈린 빈 흙에 빈손으로 할 일이 있다고 답했다");
             Assert.IsFalse(UseCell(_soil), "할 일이 없는 흙에 할 일이 있다");
 
             AssertPlot(PlotAt(FarmRegionId, _soil), NoCrop, 0, false);
@@ -236,16 +236,18 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator UseCell_MatureCropWateringCanSelected_HarvestsInsteadOfWatering()
+        public IEnumerator UseCell_MatureCropSeedSelected_HarvestsInsteadOfPlanting()
         {
+            // M11 S6: 물뿌리개 대신 씨앗을 든다. 다른 일(심기)을 할 수 있는 손이어도 다 자란 칸은 수확이 먼저라는 것을 지킨다.
             yield return LoadFarmFrozen(MatureCatnipPlot());
-            SelectItem(WateringCanItemId);
+            SelectItem(CatnipSeedsItemId);
 
             Assert.IsTrue(UseCell(_soil), "다 자란 칸의 동작이 거절됐다");
 
-            // 다 자란 칸은 무엇을 골랐든 수확이다. 물은 주지 않는다.
+            // 다 자란 칸은 무엇을 골랐든 수확이다. 물을 주거나 심지 않는다.
             AssertPlot(PlotAt(FarmRegionId, _soil), NoCrop, 0, false);
             Assert.AreEqual(1, Bag.CountOf(CatnipItemId), "수확물이 가방에 들어와야 한다");
+            Assert.AreEqual(StarterSeedCount, Bag.CountOf(CatnipSeedsItemId), "수확한 칸에 씨앗을 심었다");
         }
 
         [UnityTest]
@@ -288,10 +290,11 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator UseCell_HoeOnGrass_WalksInsteadOfTilling()
+        public IEnumerator UseCell_EmptyHandOnGrass_WalksInsteadOfTilling()
         {
+            // M11 S6: 호미 대신 빈손이다. 빈손도 맨흙을 가는 손이라 "풀밭은 갈리지 않는다"를 같게 지킨다.
             yield return LoadFarmFrozen();
-            SelectItem(HoeItemId);
+            Assert.AreEqual(Inventory.NoSelection, Bag.SelectedIndex, "전제: 빈손이다");
 
             Assert.IsFalse(UseCell(_grassAboveCat), "풀밭에 할 일이 있다");
 
@@ -299,10 +302,11 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator UseCell_HoeOnHomeFloor_DoesNotTill()
+        public IEnumerator UseCell_EmptyHandOnHomeFloor_DoesNotTill()
         {
+            // M11 S6: 호미 대신 빈손이다. 빈손도 맨흙을 가는 손이라 "실내 바닥은 갈리지 않는다"를 같게 지킨다.
             yield return LoadGameWithFarm(true, HomeRegionId, _homeEntry, PlayModeTestHelpers.FarmJson(0), null);
-            SelectItem(HoeItemId);
+            Assert.AreEqual(Inventory.NoSelection, Bag.SelectedIndex, "전제: 빈손이다");
 
             Assert.IsFalse(UseCell(_homeFloor), "실내 바닥에 할 일이 있다");
 
@@ -310,16 +314,38 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator UseCell_NothingToDoOnSoil_WalksOntoCell()
+        public IEnumerator UseCell_RodOnBareSoil_TillsThenHasNothingToDo()
         {
-            // M10c: 빈손은 맨흙을 간다. 밭일과 무관한 것(낚싯대)을 들면 다 자라지 않은 흙에 할 일이 없다.
-            yield return LoadFarmWalking();
+            // M11 S7 (§9 171): 밭일은 손에 든 것과 무관하게 흙 상태로 정해진다. 밭일과 무관한 것(낚싯대)을 들어도 맨흙은 갈린다.
+            // (M10c 부터 S6 까지는 낚싯대를 들면 흙에 할 일이 없었다. 그 규칙을 지키던 UseCell_NothingToDoOnSoil_WalksOntoCell 을 바꿨다.)
+            yield return LoadFarmFrozen();
+            SelectRod();
+            StandFacing(_grassAboveCat, Vector2Int.right);
+
+            Assert.IsTrue(UseCell(_soil), "낚싯대를 든 채 본 맨흙이 갈리지 않았다");
+
+            AssertPlot(PlotAt(FarmRegionId, _soil), NoCrop, 0, false);
+            AssertFarmTiles(_soil, TilledTileName, null);
+            Assert.AreEqual(PlayModeTestHelpers.RodItemId, Bag.GetItemId(Bag.SelectedIndex), "갈았더니 든 것이 바뀌었다");
+
+            // 갈린 빈 흙의 할 일은 심기뿐이고 심기는 씨앗을 든 때만이다. 낚싯대로는 할 일이 없다.
+            Assert.IsFalse(Farm.CanUseAt(_soil), "갈린 빈 흙에 낚싯대로 할 일이 있다고 답했다");
+            Assert.IsFalse(UseCell(_soil), "할 일이 없는 흙에 할 일이 있다");
+            AssertPlot(PlotAt(FarmRegionId, _soil), NoCrop, 0, false);
+            Assert.AreEqual(1, Farm.PlotCount);
+        }
+
+        [UnityTest]
+        public IEnumerator UseCell_RodOnPlantedDrySoil_Waters()
+        {
+            // M11 S7 (§9 171): 심고 마른 칸의 물도 든 것과 무관하다.
+            yield return LoadFarmFrozen(Plot(FarmRegionId, _soil, CatnipCropId, 0, Dry));
             SelectRod();
 
-            // 할 일이 없으면 동작은 아무 일도 하지 않는다.
-            Assert.IsFalse(UseCell(_soil), "할 일이 없는 흙에 할 일이 있다");
+            Assert.IsTrue(UseCell(_soil), "낚싯대를 든 채 심긴 마른 흙에 물을 주지 못했다");
 
-            Assert.AreEqual(0, Farm.PlotCount, "낚싯대를 들었는데 밭이 바뀌었다");
+            AssertPlot(PlotAt(FarmRegionId, _soil), CatnipCropId, 0, true);
+            Assert.AreEqual(WateredTileName, FarmTileNameAt(FarmSoilLayerName, _soil), "물 준 흙의 그림");
         }
 
         [UnityTest]
@@ -342,8 +368,9 @@ namespace CatGames.CatVillage.Tests
         [UnityTest]
         public IEnumerator UseCell_WhileSleepConfirmOpen_ReturnsFalse()
         {
+            // M11 S6: 호미를 고르지 않는다. 빈손도 맨흙을 가니 잠긴 입력이 갈기를 막는지 그대로 본다.
             yield return LoadFarmFrozen();
-            SelectItem(HoeItemId);
+            Assert.IsTrue(Farm.CanUseAt(_soil), "전제: 잠기지 않았으면 그 흙을 갈 수 있다");
             RequestSleep(false);
             yield return PlayModeTestHelpers.WaitUntil(() => SleepConfirm.IsOpen, "잠자기 확인 패널이 뜸");
 
@@ -361,8 +388,9 @@ namespace CatGames.CatVillage.Tests
         {
             yield return LoadGame();
             Time.timeScale = FastTimeScale;
-            TapSlot(HoeSlotIndex);
-            Assert.AreEqual(HoeSlotIndex, Bag.SelectedIndex, "전제: 호미를 골랐다");
+
+            // M11 S6: 호미를 고르지 않는다. 빈손도 맨흙을 가니 전환 중의 탭이 갈기를 막는지 그대로 본다.
+            Assert.AreEqual(Inventory.NoSelection, Bag.SelectedIndex, "전제: 빈손이다");
             Region village = World.CurrentRegion;
             Assert.AreEqual(VillageRegionId, village.Id, "전제: 새 게임은 Village 에서 시작한다");
 
@@ -435,13 +463,14 @@ namespace CatGames.CatVillage.Tests
             return Plot(FarmRegionId, _soil, CatnipCropId, CatnipDays, Dry);
         }
 
-        // 도구 둘과 씨앗 세 가지 뒤의 세 칸을 수확물로 채운 가방. 그 뒤의 네 칸은 낚싯대라 빈 칸이 없다. Catnip 의 수만 정하고 나머지 둘은 가득 채운다.
+        // 낚싯대 둘과 씨앗 세 가지 뒤의 세 칸을 수확물로 채운 가방. 그 뒤의 네 칸도 낚싯대라 빈 칸이 없다. Catnip 의 수만 정하고 나머지 둘은 가득 채운다.
+        // M11 S6: 앞 두 칸은 호미·물뿌리개 대신 낚싯대다. 가방이 가득 찼다는 것만 쓰는 채움이다.
         private static string BagWithProduceJson(int catnipCount)
         {
             return PlayModeTestHelpers.FullBagJson(
                 Inventory.NoSelection,
-                PlayModeTestHelpers.SlotJson(HoeItemId, StarterToolCount),
-                PlayModeTestHelpers.SlotJson(WateringCanItemId, StarterToolCount),
+                PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.RodItemId, StarterToolCount),
+                PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.RodItemId, StarterToolCount),
                 PlayModeTestHelpers.SlotJson(CatnipSeedsItemId, StarterSeedCount),
                 PlayModeTestHelpers.SlotJson(CarrotSeedsItemId, StarterSeedCount),
                 PlayModeTestHelpers.SlotJson(PumpkinSeedsItemId, StarterSeedCount),

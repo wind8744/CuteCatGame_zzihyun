@@ -320,7 +320,7 @@ namespace CatGames.CatVillage.Editor.Tests
                         Assert.IsTrue(GetTile(region, ObstaclesPath, cell) == null, label + " 에 장애물이 있다");
 
                         // 밭, 물, 포털, 상호작용 대상의 칸과 겹치면 탭의 뜻이 둘이 된다.
-                        Assert.IsFalse(definition.IsSoil(cell), label + " 가 흙이다");
+                        Assert.IsFalse(definition.IsSoil(cell, definition.MaxSoilLevel), label + " 가 흙이다");
                         Assert.IsFalse(definition.IsWater(cell), label + " 가 물이다");
                         Assert.IsFalse(region.TryGetPortalAt(cell, out _), label + " 가 포털이다");
                         Assert.IsFalse(region.TryGetInteractableAt(cell, out _), label + " 에 상호작용 대상이 있다");

@@ -50,7 +50,7 @@ namespace CatGames.CatVillage.Tests
         private const string TakeText = "Take";
         private const string CloseText = "Close";
         private const string WidestHintText = "Friendship 5+";
-        private const string WidestCrateText = "Box 60/60";
+        private const string WidestCrateText = "Box 80/80";
         private const string WidestWageText = "999";
         private const string WidestCellText = "Kkami";
         private const string DayOffText = "Day off";
@@ -60,7 +60,7 @@ namespace CatGames.CatVillage.Tests
         private const string BoxFullText = "Box full";
 
         // 받는 상자의 것을 가방에 넣었을 때의 안내 가운데 가장 넓은 것 (상자의 상한).
-        private const string WidestGotText = "Got 60";
+        private const string WidestGotText = "Got 80";
 
         // 하루 정산의 본문이 가장 길 때의 열세 줄: 강제 취침의 첫 줄, 수 줄 열하나 (일꾼의 줄 셋이 Earned 아래다), 계절이 바뀐 줄.
         private const string LongestSummaryBody =

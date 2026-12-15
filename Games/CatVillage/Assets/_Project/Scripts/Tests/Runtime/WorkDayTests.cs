@@ -11,7 +11,7 @@ namespace CatGames.CatVillage.Tests
 {
     /// <summary>
     /// 물을 맡은 일꾼의 하루치를 Game 씬에서 확인한다: 새 날의 아침에 마른 칸을 비와 같은 규칙으로 적시고 일당이 한 번 나간다.
-    /// 할 일이 없던 아침(빈 밭, 다 자란 밭, 비 오는 날)에는 일당도 기록도 없고, 재화가 일당보다 적은 아침에는 그 일만 쉬고 배정은 남는다.
+    /// 할 일이 없던 아침(빈 밭, 다 자란 밭, 갈아만 둔 빈 흙뿐인 밭, 비 오는 날)에는 일당도 기록도 없고, 재화가 일당보다 적은 아침에는 그 일만 쉬고 배정은 남는다.
     /// 일당은 그 전날 밤의 출하가 팔린 뒤에 나간다. 하루치는 새 날의 시작에만 치른다 (날짜만 바꾸거나 다시 켠 것으로는 치르지 않는다).
     /// 같은 이벤트를 듣는 밭과 일꾼의 순서가 결과를 바꾸지 않는다. 전부 [정지] 다. 저장을 심어 집의 게시판 앞에서 시작하고, 날은 강제 취침으로 넘긴다.
     /// </summary>
@@ -231,6 +231,37 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
+        public IEnumerator Sleep_OnlyEmptyTilledSoil_RestsNoWageAndStaysDry()
+        {
+            // M11 S5: 물을 줘도 자랄 것이 없는 날이다. 예전에는 빈 흙을 적시고 일당을 받았다.
+            yield return LoadWater(ThirdDay, Coins(SeededCoins), Dry(_soil, NoCrop, 0), Dry(_secondSoil, NoCrop, 0));
+            Assert.AreEqual(2, Farm.DryPlotCount, "전제: 마른 빈 흙 두 칸");
+
+            yield return SleepToSummary();
+            string body = SummaryPanel.BodyText;
+            yield return DismissSummary();
+
+            Assert.AreEqual(SeededCoins, Economy.Coins, "빈 흙뿐인데 일당이 나갔다");
+            StringAssert.DoesNotContain(WagesLabel, body);
+            Assert.IsFalse(PlotAt(FarmRegionId, _soil).IsWatered, "쉬는 날인데 빈 흙이 젖었다");
+            Assert.IsFalse(PlotAt(FarmRegionId, _secondSoil).IsWatered, "쉬는 날인데 빈 흙이 젖었다");
+            Assert.AreEqual(WorkStatus.DayOff, Work.GetStatus(WaterJob));
+            Assert.AreEqual(0, SavedWorkJob(PlayModeTestHelpers.WaterJobId).WorkedDay, "쉬었는데 일한 날이 적혔다");
+        }
+
+        [UnityTest]
+        public IEnumerator Sleep_EmptySoilAndMatureCrop_RestsNoWage()
+        {
+            // 다 자란 작물도 물로 자라지 않는다. 남은 마른 칸이 빈 흙뿐이면 쉰다.
+            yield return LoadWater(ThirdDay, Coins(SeededCoins), Dry(_soil, CatnipCropId, CatnipMatureGrowth), Dry(_secondSoil, NoCrop, 0));
+
+            yield return Sleep();
+
+            Assert.AreEqual(SeededCoins, Economy.Coins, "자랄 작물이 없는데 일당이 나갔다");
+            Assert.IsFalse(PlotAt(FarmRegionId, _secondSoil).IsWatered, "쉬는 날인데 빈 흙이 젖었다");
+        }
+
+        [UnityTest]
         public IEnumerator Sleep_IntoRainyDay_RainWatersAndNoWage()
         {
             yield return LoadWater(DayBeforeRain, Coins(SeededCoins), Dry(_soil, CatnipCropId, 0));
@@ -412,36 +443,66 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator Sleep_IntoFirstDayOfSeason_EitherHandlerOrder_ClearsWetsAndPaysOnce()
+        public IEnumerator Sleep_IntoFirstDayOfSeason_OnlyClearedCrop_EitherHandlerOrder_ClearsAndRests()
         {
-            // 밭의 핸들러가 먼저 (씬의 순서).
+            // 정리될 작물만 마른 날: 정리 뒤에는 빈 흙뿐이라 일꾼이 쉰다. 밭의 핸들러가 먼저 (씬의 순서).
             yield return LoadWater(LastSpringDay, Coins(SeededCoins), Dry(_soil, CarrotCropId, 1));
             yield return SleepToSummary();
             string body = SummaryPanel.BodyText;
             yield return DismissSummary();
-            AssertSeasonTurned(body, "밭이 먼저");
+            AssertSeasonTurned(body, "밭이 먼저", false);
 
-            // 같은 저장에서 일꾼의 핸들러가 먼저.
+            // 같은 저장에서 일꾼의 핸들러가 먼저. 일꾼이 아직 지워지지 않은 Carrot 을 보고 일하면 안 된다.
             yield return LoadWater(LastSpringDay, Coins(SeededCoins), Dry(_soil, CarrotCropId, 1));
             WorkerFirst();
             yield return SleepToSummary();
             body = SummaryPanel.BodyText;
             yield return DismissSummary();
-            AssertSeasonTurned(body, "일꾼이 먼저");
+            AssertSeasonTurned(body, "일꾼이 먼저", false);
         }
 
-        // 여름의 첫날 아침: 여름에 못 자라는 Carrot 이 정리돼 갈린 빈 흙으로 남고, 그 칸이 젖고, 일당이 한 번 나갔다.
-        private void AssertSeasonTurned(string body, string order)
+        [UnityTest]
+        public IEnumerator Sleep_IntoFirstDayOfSeason_WithSummerCrop_EitherHandlerOrder_ClearsWetsAllAndPaysOnce()
+        {
+            // 여름에도 자라는 작물 (Catnip) 이 함께 있으면 일한다: 정리된 칸도 비처럼 함께 젖는다.
+            yield return LoadWater(LastSpringDay, Coins(SeededCoins), Dry(_soil, CarrotCropId, 1), Dry(_secondSoil, CatnipCropId, 0));
+            yield return SleepToSummary();
+            string body = SummaryPanel.BodyText;
+            yield return DismissSummary();
+            AssertSeasonTurned(body, "밭이 먼저", true);
+
+            yield return LoadWater(LastSpringDay, Coins(SeededCoins), Dry(_soil, CarrotCropId, 1), Dry(_secondSoil, CatnipCropId, 0));
+            WorkerFirst();
+            yield return SleepToSummary();
+            body = SummaryPanel.BodyText;
+            yield return DismissSummary();
+            AssertSeasonTurned(body, "일꾼이 먼저", true);
+        }
+
+        // 여름의 첫날 아침: 여름에 못 자라는 Carrot 이 정리돼 갈린 빈 흙으로 남았다. 일꾼이 일했으면 그 칸이 젖고 일당이 한 번 나갔고, 쉬었으면 마르고 일당이 없다.
+        private void AssertSeasonTurned(string body, string order, bool worked)
         {
             string suffix = " (" + order + ")";
             Assert.AreEqual(PlayModeTestHelpers.FirstSummerDay, Cycle.Day, "전제: 여름의 첫날이 됐다" + suffix);
             AssertWeather(PlayModeTestHelpers.FirstSummerDay, Weather.Clear);
             FarmPlot plot = PlotAt(FarmRegionId, _soil);
             Assert.IsFalse(plot.HasCrop, "새 계절에 못 자라는 작물이 남았다" + suffix);
-            Assert.IsTrue(plot.IsWatered, "정리된 칸이 말라 있다" + suffix);
-            Assert.AreEqual(CoinsAfterOneWage, Economy.Coins, "일당이 한 번 나가야 한다" + suffix);
             StringAssert.Contains(OneOutOfSeasonLine, body, "정리의 줄" + suffix);
-            StringAssert.Contains(OneWageLine, body, "일당의 줄" + suffix);
+            if (worked)
+            {
+                Assert.IsTrue(plot.IsWatered, "정리된 칸이 말라 있다" + suffix);
+                Assert.IsTrue(PlotAt(FarmRegionId, _secondSoil).IsWatered, "여름 작물의 칸이 말라 있다" + suffix);
+                Assert.AreEqual(CoinsAfterOneWage, Economy.Coins, "일당이 한 번 나가야 한다" + suffix);
+                StringAssert.Contains(OneWageLine, body, "일당의 줄" + suffix);
+                Assert.AreEqual(WorkStatus.Worked, Work.GetStatus(WaterJob), suffix);
+            }
+            else
+            {
+                Assert.IsFalse(plot.IsWatered, "쉬는 날인데 정리된 칸이 젖었다" + suffix);
+                Assert.AreEqual(SeededCoins, Economy.Coins, "정리될 작물뿐인데 일당이 나갔다" + suffix);
+                StringAssert.DoesNotContain(WagesLabel, body, "일당의 줄" + suffix);
+                Assert.AreEqual(WorkStatus.DayOff, Work.GetStatus(WaterJob), suffix);
+            }
         }
 
         // 밭의 구독을 뗐다 붙여 목록의 끝으로 보낸다. 그 뒤로는 새 날의 시작에 일꾼의 핸들러가 밭보다 먼저 불린다.

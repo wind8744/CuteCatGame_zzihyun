@@ -7,12 +7,22 @@ namespace CatGames.CatVillage.Data
     [CreateAssetMenu(fileName = "SO_Region_New", menuName = "CatGames/CatVillage/Region Definition")]
     public sealed class RegionDefinition : ScriptableObject
     {
+        /// <summary>GetSoilLevel 이 흙이 아닌 칸에 답하는 값.</summary>
+        public const int NotSoil = -1;
+
+        /// <summary>처음부터 열려 있는 흙의 단계. 넓히면 열리는 칸은 이 다음 단계부터다.</summary>
+        public const int BaseSoilLevel = 0;
+
         [SerializeField] private string _id;
         [SerializeField] private string _displayName;
         [SerializeField] private Region _prefab;
         [SerializeField] private bool _isIndoor;
-        [Tooltip("Cells that can be farmed. Written by the placeholder world builder from the soil tiles of the map.")]
+        [Tooltip("Cells that can be farmed from the start (field level 0). Written by the placeholder world builder from the soil tiles of the map.")]
         [SerializeField] private Vector2Int[] _soilCells = new Vector2Int[0];
+        [Tooltip("Cells that become soil when the field is expanded. Sorted by the level that opens them. Written by the placeholder world builder.")]
+        [SerializeField] private Vector2Int[] _expansionSoilCells = new Vector2Int[0];
+        [Tooltip("Field level (1 or more) that opens each cell of Expansion Soil Cells. Same length, ascending.")]
+        [SerializeField] private int[] _expansionSoilLevels = new int[0];
         [Tooltip("Water cells that can be fished. Written by the placeholder world builder from the water tiles of the map.")]
         [SerializeField] private Vector2Int[] _waterCells = new Vector2Int[0];
         [Tooltip("Soil cells of an earlier map. Each moved to the cell at the same index of Moved Soil To. Used only to load saves made before the map changed.")]
@@ -55,31 +65,79 @@ namespace CatGames.CatVillage.Data
         /// <summary>실내 지역이면 true. 실내는 시간과 무관한 고정 조명을 쓴다.</summary>
         public bool IsIndoor => _isIndoor;
 
-        /// <summary>이 지역에서 농사를 지을 수 있는 칸의 수.</summary>
-        public int SoilCellCount => _soilCells.Length;
-
         /// <summary>이 지역에서 낚시할 수 있는 물 칸의 수.</summary>
         public int WaterCellCount => _waterCells.Length;
 
-        /// <summary>index 번째 흙 칸. 순서는 빌더가 지도를 훑은 순서다.</summary>
-        public Vector2Int GetSoilCell(int index)
+        /// <summary>밭을 끝까지 넓혔을 때의 단계. 넓어지는 흙이 없는 지역이면 0.</summary>
+        public int MaxSoilLevel
         {
-            return _soilCells[index];
+            get
+            {
+                // 넓어지는 칸은 단계의 오름차순이라 마지막 것이 가장 높다.
+                int count = ExpansionSoilCount;
+                return count == 0 ? BaseSoilLevel : _expansionSoilLevels[count - 1];
+            }
         }
 
-        /// <summary>이 지역에서 농사를 지을 수 있는 칸(빌더 지도의 흙)이면 true.</summary>
-        public bool IsSoil(Vector2Int cell)
+        // 나란한 두 배열 가운데 짧은 쪽까지만 읽는다 (손으로 고친 에셋이 어긋나도 범위를 넘지 않는다).
+        private int ExpansionSoilCount => Mathf.Min(_expansionSoilCells.Length, _expansionSoilLevels.Length);
+
+        /// <summary>
+        /// 밭이 그 단계일 때 이 지역에서 농사를 지을 수 있는 칸의 수. GetSoilCell 의 앞에서부터 이 수만큼이 그 단계에 열린 칸이다.
+        /// 끝 단계(MaxSoilLevel) 이상을 주면 모든 단계의 칸이다. 할당이 없다.
+        /// </summary>
+        public int GetSoilCellCount(int level)
         {
-            // 흙은 지역마다 18칸 이하라 선형 탐색으로 충분하다. 할당이 없다.
+            int count = _soilCells.Length;
+            int expansionCount = ExpansionSoilCount;
+            for (int i = 0; i < expansionCount && _expansionSoilLevels[i] <= level; i++)
+            {
+                count++;
+            }
+
+            return count;
+        }
+
+        /// <summary>
+        /// index 번째 흙 칸 (모든 단계). 처음부터 열린 칸이 빌더가 지도를 훑은 순서로 먼저 오고, 넓어지는 칸이 열리는 단계의 오름차순으로 뒤따른다.
+        /// </summary>
+        public Vector2Int GetSoilCell(int index)
+        {
+            int baseCount = _soilCells.Length;
+            return index < baseCount ? _soilCells[index] : _expansionSoilCells[index - baseCount];
+        }
+
+        /// <summary>
+        /// 그 칸이 흙으로 열리는 밭의 단계: 처음부터 흙이면 0, 넓히면 열리는 칸이면 1 이상, 어느 단계에도 흙이 아니면 NotSoil.
+        /// 흙은 지역마다 40칸 이하라 선형 탐색으로 충분하다. 할당이 없다.
+        /// </summary>
+        public int GetSoilLevel(Vector2Int cell)
+        {
             for (int i = 0; i < _soilCells.Length; i++)
             {
                 if (_soilCells[i] == cell)
                 {
-                    return true;
+                    return BaseSoilLevel;
                 }
             }
 
-            return false;
+            int expansionCount = ExpansionSoilCount;
+            for (int i = 0; i < expansionCount; i++)
+            {
+                if (_expansionSoilCells[i] == cell)
+                {
+                    return _expansionSoilLevels[i];
+                }
+            }
+
+            return NotSoil;
+        }
+
+        /// <summary>밭이 그 단계일 때 이 지역에서 농사를 지을 수 있는 칸이면 true. 아직 열리지 않은 칸은 흙이 아니다.</summary>
+        public bool IsSoil(Vector2Int cell, int level)
+        {
+            int required = GetSoilLevel(cell);
+            return required != NotSoil && required <= level;
         }
 
         /// <summary>

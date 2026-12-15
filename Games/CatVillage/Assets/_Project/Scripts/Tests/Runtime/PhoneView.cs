@@ -148,6 +148,12 @@ namespace CatGames.CatVillage.Tests
         public void Save(string path)
         {
             _follow.SnapToTarget();
+            SaveAsIs(path);
+        }
+
+        /// <summary>카메라를 옮기지 않고 지금 그대로의 화면을 PNG 로 남긴다 (카메라가 미끄러지는 중간을 찍을 때).</summary>
+        public void SaveAsIs(string path)
+        {
             Canvas.ForceUpdateCanvases();
             _camera.Render();
             RenderTexture previous = RenderTexture.active;

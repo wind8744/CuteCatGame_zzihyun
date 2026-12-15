@@ -17,8 +17,6 @@ namespace CatGames.CatVillage.Tests
     {
         private const string VillageRegionId = "Village";
 
-        private const string HoeItemId = "Hoe";
-        private const string WateringCanItemId = "WateringCan";
         private const string CatnipSeedsItemId = "CatnipSeeds";
         private const string CarrotSeedsItemId = "CarrotSeeds";
         private const string CatnipItemId = "Catnip";
@@ -334,9 +332,7 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(FewCatnip, Quests.GetDelivered(CatnipEntry));
             Assert.AreEqual(0, Bag.CountOf(CatnipItemId), "낸 것이 가방에 남아 있다");
 
-            // 도구, 씨앗, 의뢰에 없는 수확물과 물고기는 그대로다.
-            Assert.AreEqual(StarterToolCount, Bag.CountOf(HoeItemId));
-            Assert.AreEqual(StarterToolCount, Bag.CountOf(WateringCanItemId));
+            // 도구, 씨앗, 의뢰에 없는 수확물과 물고기는 그대로다. 도구는 낚싯대로 본다 (M11 S6: 호미·물뿌리개의 수를 세지 않는다).
             Assert.AreEqual(StarterSeedCount, Bag.CountOf(CatnipSeedsItemId));
             Assert.AreEqual(StarterSeedCount, Bag.CountOf(CarrotSeedsItemId));
             Assert.AreEqual(PumpkinCount, Bag.CountOf(PumpkinItemId));

@@ -12,6 +12,8 @@ namespace CatGames.CatVillage.Editor
     /// <summary>
     /// 지역의 지도(문자열 격자)와 그 검증, 지역 프리팹 조립. 글자는 그 지역의 마커 표에서 먼저 찾고 없으면 공통 지형 표에서 찾는다.
     /// 맨 윗줄이 북쪽이고 칸 좌표는 왼쪽 아래가 (0, 0) 이다. 지도에 흙 글자로 적힌 칸이 그 지역의 밭이다.
+    /// 밭을 넓히면 열리는 칸도 지도에서는 흙 글자다 (M11 S3: 프리팹에 처음부터 흙으로 그려 둔다). 어느 칸이 어느 단계에 열리는지는
+    /// 지역의 사각형 목록(ExpansionSoil)이 갖고, 잠긴 동안은 Game 씬의 FarmExpansionScenery 가 그 칸에 잡초 덮개를 입힌다 (걸을 수 있다).
     /// 침대, 출하 상자, 가게 좌판, 화덕, 가구 진열대, 작업대는 칸을 막는 마커다. 고양이는 그 옆 칸에 서서 쓴다.
     /// 막힌 길(Gate)은 장애물 타일로 덮인 포털이다. 프리팹에서는 닫혀 있고, 플레이 중에 주인이 그 인스턴스의 것을 연다.
     /// 집의 지도는 둘이다: 처음 집과, 같은 좌표에 동쪽 벽만 민 넓힌 집. 집의 칸을 고칠 때는 두 지도를 함께 고친다.
@@ -52,6 +54,9 @@ namespace CatGames.CatVillage.Editor
 
         // 낚시할 수 있는 물. 지도에 직접 적힌 이 글자의 칸이 지역 정의의 물 칸 목록이 된다.
         private const char WaterSymbol = 'w';
+
+        // 처음부터 열려 있는 흙의 단계. 넓히면 열리는 칸은 이 다음 단계부터다.
+        private const int BaseSoilLevel = 0;
 
         // 밭 그림 두 층의 정렬 순서. 장애물(1) 위, 고양이(9) 아래다. 작물은 흙 위에 그린다.
         private const int FarmSoilSortingOrder = 2;
@@ -123,6 +128,7 @@ namespace CatGames.CatVillage.Editor
                 ValidatePortals(specs[i], specs);
                 ValidateBlockingMarkers(specs[i]);
                 ValidateSoil(specs[i]);
+                ValidateExpansionSoil(specs[i]);
                 ValidateMovedSoil(specs[i]);
             }
 
@@ -281,8 +287,9 @@ namespace CatGames.CatVillage.Editor
         }
 
         /// <summary>
-        /// 지도에 흙 글자로 직접 적힌 칸. y 오름차순, 같은 y 안에서는 x 오름차순이다.
-        /// 마커의 바닥은 흙일 수 없으므로 (Validate) 프리팹의 Ground 에 칠해지는 흙 타일의 칸과 같다.
+        /// 처음부터 열려 있는 밭: 지도에 흙 글자로 적힌 칸에서 넓히면 열리는 칸(ExpansionSoil)을 뺀 것. y 오름차순, 같은 y 안에서는 x 오름차순이다.
+        /// 넓히면 열리는 칸은 들어 있지 않다 (FindExpansionSoil, FindAllSoilCells).
+        /// 마커의 바닥은 흙일 수 없으므로 (Validate) 프리팹의 Ground 에 칠해지는 흙 타일의 칸은 FindAllSoilCells 와 같다.
         /// </summary>
         internal static List<Vector2Int> FindSoilCells(RegionSpec spec)
         {
@@ -293,7 +300,7 @@ namespace CatGames.CatVillage.Editor
                 string line = spec.Rows[height - 1 - y];
                 for (int x = 0; x < line.Length; x++)
                 {
-                    if (line[x] == SoilSymbol)
+                    if (line[x] == SoilSymbol && !IsExpansionSoil(spec, x, y))
                     {
                         cells.Add(new Vector2Int(x, y));
                     }
@@ -301,6 +308,76 @@ namespace CatGames.CatVillage.Editor
             }
 
             return cells;
+        }
+
+        // 넓히면 열리는 흙의 사각형 가운데 하나에 든 칸인가.
+        private static bool IsExpansionSoil(RegionSpec spec, int x, int y)
+        {
+            RectInt[] stages = spec.ExpansionSoil;
+            if (stages == null)
+            {
+                // 목록이 없는 표는 검증(ValidateExpansionSoil)이 막는다. 여기서는 넓어지는 칸이 없는 것으로 본다.
+                return false;
+            }
+
+            var cell = new Vector2Int(x, y);
+            for (int i = 0; i < stages.Length; i++)
+            {
+                if (stages[i].Contains(cell))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// 밭을 넓히면 흙이 되는 칸(cells)과 그 칸이 열리는 밭의 단계(levels, 1 이상). 같은 번째끼리 짝이다.
+        /// 단계의 오름차순이고, 같은 단계 안에서는 y 오름차순, 같은 y 안에서는 x 오름차순이다. 넓어지는 흙이 없으면 둘 다 빈 목록이다.
+        /// </summary>
+        internal static void FindExpansionSoil(RegionSpec spec, List<Vector2Int> cells, List<int> levels)
+        {
+            cells.Clear();
+            levels.Clear();
+            RectInt[] stages = spec.ExpansionSoil;
+            for (int i = 0; i < stages.Length; i++)
+            {
+                RectInt stage = stages[i];
+                for (int y = stage.yMin; y < stage.yMax; y++)
+                {
+                    for (int x = stage.xMin; x < stage.xMax; x++)
+                    {
+                        cells.Add(new Vector2Int(x, y));
+                        levels.Add(BaseSoilLevel + 1 + i);
+                    }
+                }
+            }
+        }
+
+        /// <summary>
+        /// 어느 단계에든 흙인 칸: 지도의 흙(FindSoilCells) 뒤에 넓히면 열리는 칸(FindExpansionSoil)이 온다.
+        /// 흙을 피해야 하는 것(주민의 일과와 길, 소품)은 아직 열리지 않은 칸도 피한다.
+        /// </summary>
+        internal static List<Vector2Int> FindAllSoilCells(RegionSpec spec)
+        {
+            List<Vector2Int> cells = FindSoilCells(spec);
+            var expansion = new List<Vector2Int>();
+            FindExpansionSoil(spec, expansion, new List<int>());
+            cells.AddRange(expansion);
+            return cells;
+        }
+
+        /// <summary>밭의 끝 단계: 넓히면 열리는 흙의 사각형이 가장 많은 지역의 그 수. 넓어지는 흙이 없으면 0.</summary>
+        internal static int FindMaxSoilLevel(RegionSpec[] specs)
+        {
+            int max = BaseSoilLevel;
+            for (int i = 0; i < specs.Length; i++)
+            {
+                max = Math.Max(max, BaseSoilLevel + specs[i].ExpansionSoil.Length);
+            }
+
+            return max;
         }
 
         /// <summary>
@@ -695,6 +772,8 @@ namespace CatGames.CatVillage.Editor
         // 오른쪽 아래의 집(H, 3 × 2)은 아랫줄 가운데가 문(2)이고, 큰길에서 내려오는 길이 문 앞(b)까지 이어진다.
         // 출하 상자(x)는 집의 오른쪽 옆 (24, 4) 이다. 집에서 나와 그 아래 칸 (24, 3) 에 선다.
         // 빈 풀밭 채우기 (M10b S4h): 위 가운데·오른쪽 위·왼쪽 아래·오른쪽 아래 구석의 두 줄 숲, 집 앞 길가의 가로등(L) 하나, 흩어 둔 꽃 덤불·돌·들꽃.
+        // 밭 넓히기 (M11): 1 단계는 흙의 오른쪽 4 × 3 (x 11–14, y 10–12), 2 단계는 그 아래 한 줄 10 × 1 (x 5–14, y 9) 이다. 다 넓히면 10 × 4 한 덩어리다.
+        // 처음의 흙 6 × 3 은 그대로다. 1 단계의 자리에 있던 들꽃 (12, 10) 하나만 밭 밖으로 옮겼다: 표지판 (15, 9) 의 곁을 비우려고 (17, 10) 에 둔다 (R1. 전에는 (16, 10)).
         private static RegionSpec CreateFarmSpec()
         {
             return new RegionSpec
@@ -709,10 +788,10 @@ namespace CatGames.CatVillage.Editor
                     "Tgggg*gggggggTTTTgggggTTTggggT",
                     "TgTTRggggggFgTTTgggggggTTTTggT",
                     "TgTgggggggggTgggggwwwwgRggTggT",
-                    "Tggggssssssggggg*gwwwwggggg*gT",
-                    "Tg*ggssssssgggggggwwwwggTggTgT",
-                    "TggFgssssssg*ggggggggg*ggggggT",
-                    "Tggggggggggggggggggggggggg*ggT",
+                    "Tggggssssssssssg*gwwwwggggg*gT",
+                    "Tg*ggssssssssssgggwwwwggTggTgT",
+                    "TggFgssssssssssgg*gggg*ggggggT",
+                    "Tggggssssssssssggggggggggg*ggT",
                     "1apppppppppppppppppppppgggggc3",
                     "Tgggggg*ggggg*ggggggpggggggggT",
                     "Tgg*ggggFgggggggRgggpggggFgggT",
@@ -739,6 +818,10 @@ namespace CatGames.CatVillage.Editor
                 // 넓히기 전(M10b S4g)의 흙. 같은 모양 그대로 옮겼다.
                 PreviousSoil = new RectInt(3, 7, 6, 3),
                 PreviousSoilOffset = new Vector2Int(2, 3),
+
+                // 밭 1 단계에 +12 칸, 2 단계에 +10 칸 (설계 §2.3). 지도에서는 처음의 흙(x 5–10, y 10–12)과 같은 흙 글자다.
+                // 값과 표지판의 자리는 PlaceholderExpansion 의 표가 갖는다.
+                ExpansionSoil = new[] { new RectInt(11, 10, 4, 3), new RectInt(5, 9, 10, 1) },
             };
         }
 
@@ -817,6 +900,7 @@ namespace CatGames.CatVillage.Editor
         // 목장 24 × 15 (M10b S4g). 화면보다 커서 카메라가 따라간다. 포털은 Farm 으로 가는 하나뿐이고 흙, 물, 상호작용 대상이 없다.
         // 위쪽의 집(H)은 축사 건물이고 보기만 한다. 동물과 산출물의 칸은 PlaceholderRanch 의 표가 갖는다.
         // 빈 풀밭 채우기 (M10b S4h): 위 양쪽 구석과 울타리 아래 띠의 두 줄 숲 (띠는 양 끝 x 1·22 로 열려 있다), 길 끝의 가로등과 길가의 벤치, 흩어 둔 꽃 덤불·돌·들꽃.
+        // 축사 넓히기의 표지판이 (11, 10) 에 선다 (M11 R1). 그 칸에 있던 들꽃은 건물 앞마당의 (14, 9) 로 옮겼다.
         private static RegionSpec CreateRanchSpec()
         {
             return new RegionSpec
@@ -831,8 +915,8 @@ namespace CatGames.CatVillage.Editor
                     "TTTTTggFgggggggggggTTTTT",
                     "TTTTTg*ggTggHHHHgFgTTTTT",
                     "TgTgggggggggHHHHggggTgTT",
-                    "Tgggggggggg*gggggggggggT",
-                    "Tggggggggggggggggggg*TgT",
+                    "TggggggggggggggggggggggT",
+                    "Tggggggggggggg*ggggg*TgT",
                     "TggRggggggNgggggLggggTgT",
                     "1apppppppppppppggggggg*T",
                     "Tggg*ggggggggggggggRgggT",
@@ -1063,7 +1147,63 @@ namespace CatGames.CatVillage.Editor
             }
         }
 
+        // 넓히면 열리는 칸은 지도에서 흙 글자여야 한다 (프리팹에 처음부터 흙으로 그려 둔다. 길, 들꽃, 소품, 마커가 아니다).
+        // 열린 뒤에는 흙과 같으므로 흙의 규칙(실내가 아니다, 옆 칸이 포털이 아니다)도 같이 지킨다. 한 칸이 두 단계에 들지 않는다.
+        private static void ValidateExpansionSoil(RegionSpec spec)
+        {
+            RectInt[] stages = spec.ExpansionSoil;
+            if (stages == null)
+            {
+                throw Invalid(spec, "넓히면 열리는 흙의 목록이 없다 (없으면 빈 배열이다)");
+            }
+
+            for (int i = 0; i < stages.Length; i++)
+            {
+                if (stages[i].width <= 0 || stages[i].height <= 0)
+                {
+                    throw Invalid(spec, "넓히면 열리는 흙의 " + i + "번째 사각형이 비어 있다");
+                }
+            }
+
+            var cells = new List<Vector2Int>();
+            FindExpansionSoil(spec, cells, new List<int>());
+            if (spec.IsIndoor && cells.Count > 0)
+            {
+                throw Invalid(spec, "실내 지역에 넓히면 열리는 흙이 있다: (" + cells[0].x + ", " + cells[0].y + ")");
+            }
+
+            for (int i = 0; i < cells.Count; i++)
+            {
+                Vector2Int cell = cells[i];
+                if (!TryGetSymbol(spec, cell.x, cell.y, out char symbol) || symbol != SoilSymbol)
+                {
+                    throw Invalid(spec, "넓히면 열리는 칸 (" + cell.x + ", " + cell.y + ") 이 지도의 흙 글자가 아니다");
+                }
+
+                if (cells.IndexOf(cell) != i)
+                {
+                    throw Invalid(spec, "넓히면 흙이 되는 칸 (" + cell.x + ", " + cell.y + ") 이 두 번 들어 있다");
+                }
+
+                for (int dy = -1; dy <= 1; dy++)
+                {
+                    for (int dx = -1; dx <= 1; dx++)
+                    {
+                        if (IsPortalCell(spec, cell.x + dx, cell.y + dy))
+                        {
+                            throw Invalid(
+                                spec,
+                                "넓히면 흙이 되는 칸 (" + cell.x + ", " + cell.y + ") 의 옆 칸이 포털이다: ("
+                                + (cell.x + dx) + ", " + (cell.y + dy) + ")");
+                        }
+                    }
+                }
+            }
+        }
+
         // 옮긴 흙은 예전 칸이 지금 흙이 아니고(그래야 저장의 칸이 예전 것인지 안다) 옮겨 간 칸이 모두 지금 흙이어야 한다.
+        // 여기의 "지금 흙"은 처음부터 열린 흙이다. 예전 칸이 넓히면 열리는 칸과 겹치는 것은 괜찮다: 예전 지도의 저장은 farm 버전 1 이고,
+        // 버전 1 은 넓히면 열리는 칸을 흙으로 읽지 않아 옮겨 읽는다 (FarmSaveCodec). 버전 2 의 저장에는 예전 지도의 칸이 남아 있지 않다.
         private static void ValidateMovedSoil(RegionSpec spec)
         {
             var from = new List<Vector2Int>();
@@ -1633,6 +1773,12 @@ namespace CatGames.CatVillage.Editor
 
             /// <summary>예전 흙의 칸에 더하면 지금 흙의 칸이 되는 거리.</summary>
             public Vector2Int PreviousSoilOffset { get; set; }
+
+            /// <summary>
+            /// 밭을 넓히면 흙이 되는 칸의 사각형. i 번째 사각형이 밭 i + 1 단계에 열린다 (없으면 빈 배열).
+            /// 지도에서는 빈 풀이고 걸을 수 있다. 처음부터 열린 흙(지도의 흙 글자)의 칸은 바꾸지 않는다.
+            /// </summary>
+            public RectInt[] ExpansionSoil { get; set; } = Array.Empty<RectInt>();
         }
     }
 }

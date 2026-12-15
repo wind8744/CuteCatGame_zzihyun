@@ -1,16 +1,12 @@
 namespace CatGames.CatVillage.Data
 {
-    /// <summary>아이템이 밭에서 하는 일. 번호가 에셋에 저장되므로 순서와 값을 바꾸지 않는다.</summary>
+    /// <summary>아이템의 종류. 번호가 에셋에 저장되므로 순서와 값을 바꾸지 않는다. 밭일(갈기·물·거두기)은 손에 든 것과 무관하고, 씨앗만 심기를 더한다.</summary>
     public enum ItemKind
     {
         /// <summary>아무것도 고르지 않았다.</summary>
         None = 0,
 
-        /// <summary>맨흙을 간다.</summary>
-        Hoe = 1,
-
-        /// <summary>갈린 흙에 물을 준다.</summary>
-        WateringCan = 2,
+        // 1 과 2 는 괭이와 물뿌리개의 번호였다 (M11 에서 아이템을 없앴다. §9 171). 다른 종류에 다시 쓰지 않는다.
 
         /// <summary>갈린 빈 흙에 심는다.</summary>
         Seed = 3,

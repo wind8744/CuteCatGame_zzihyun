@@ -331,6 +331,63 @@ namespace CatGames.CatVillage.Editor.Tests
             }
         }
 
+        [Test]
+        public void CountDryCrops_MixedField_CountsDryGrowingCropsButNotEmptySoil()
+        {
+            FarmField field = CreateMixedField();
+
+            // 마른 칸은 빈 흙 + 덜 자란 셋이다. 물 일꾼이 일할 까닭은 덜 자란 셋뿐이다 (다 자란 당근과 빈 흙은 물로 바뀌는 것이 없다).
+            Assert.AreEqual(4, field.CountDry(), "준비: 마른 칸");
+            Assert.AreEqual(3, field.CountDryCrops());
+        }
+
+        [Test]
+        public void CountDryCrops_OnlyEmptySoilOrWatered_IsZero()
+        {
+            FarmField field = CreateField();
+            AddPlot(field, FarmRegion, Cell(0), NoCrop, 0, false);
+            AddPlot(field, FarmRegion, Cell(1), NoCrop, 0, false);
+            AddPlot(field, FarmRegion, Cell(2), Pumpkin, 1, true);
+
+            Assert.AreEqual(2, field.CountDry(), "준비: 빈 흙 둘이 마르다");
+            Assert.AreEqual(0, field.CountDryCrops());
+            Assert.AreEqual(0, field.CountDryCrops(Season.Autumn));
+        }
+
+        [Test]
+        public void CountDryCrops_WithSeason_SameBeforeAndAfterClearOutOfSeason()
+        {
+            FarmField field = CreateMixedField();
+
+            // 여름에 자라는 것은 덜 자란 캣닢 하나다. 정리가 지울 당근과 호박은 정리 전에도 세지 않는다.
+            int before = field.CountDryCrops(Season.Summer);
+            field.ClearOutOfSeason(Season.Summer);
+
+            Assert.AreEqual(1, before);
+            Assert.AreEqual(before, field.CountDryCrops(Season.Summer), "정리 뒤의 값이 다르다");
+            Assert.AreEqual(before, field.CountDryCrops(), "정리 뒤에는 계절을 묻지 않아도 같아야 한다");
+        }
+
+        [Test]
+        public void CountDryCrops_FullField_DoesNotAllocate()
+        {
+            FarmField field = CreateField();
+            for (int x = 0; x < RowPlotCount; x++)
+            {
+                AddPlot(field, FarmRegion, Cell(x), x % 2 == 0 ? Pumpkin : NoCrop, 0, false);
+            }
+
+            int count = 0;
+            TestDelegate measured = () => { count = field.CountDryCrops() + field.CountDryCrops(Season.Autumn); };
+            measured();
+            Assert.AreEqual(HalfRowPlotCount * 2, count, "준비: 마른 호박 열셋을 두 번 센다");
+            count = 0;
+
+            Assert.That(measured, Is.Not.AllocatingGCMemory());
+
+            Assert.AreEqual(HalfRowPlotCount * 2, count, "재는 호출이 돌지 않았다");
+        }
+
         private static FarmField CreateField()
         {
             return new FarmField(IsFakeSoil, GetFakeDaysToGrow, CanFakeGrowIn);

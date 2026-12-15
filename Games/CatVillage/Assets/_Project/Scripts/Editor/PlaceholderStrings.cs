@@ -39,6 +39,7 @@ namespace CatGames.CatVillage.Editor
         private const string ItemNamePrefix = "name.item.";
         private const string SeasonNamePrefix = "season.";
         private const string SeasonComeKey = "summary.seasonCome";
+        private const string RetiredExpandPriceKey = "expand.price";
         private const string ParticlePattern = @"\}(은|는|이|가|을|를|와|과|으로|로)";
         private const string LatinPattern = "[A-Za-z]";
         private const string PlaceholderPattern = @"\{\d\}";
@@ -74,7 +75,7 @@ namespace CatGames.CatVillage.Editor
             };
         }
 
-        /// <summary>줄을 모으고 검증한 뒤 GameText 의 언어별 표를 채운다. 값이 같으면 쓰지 않는다. 표에만 있는 키가 있으면 던진다.</summary>
+        /// <summary>줄을 모으고 검증한 뒤 GameText 의 언어별 표를 채운다. 값이 같으면 쓰지 않는다. 표에만 있는 키가 있으면 던진다 (없애기로 정한 키 CreateRetiredKeys 만 지운다).</summary>
         internal static void Build()
         {
             LanguageSpec[] languages = CreateLanguages();
@@ -87,7 +88,9 @@ namespace CatGames.CatVillage.Editor
             Validate(languages, linesByLanguage);
 
             StringTableCollection collection = PlaceholderLocalization.GetStringCollection();
-            bool changed = false;
+
+            // 없애기로 정한 키를 먼저 지운다. 그래야 아래의 "표에만 있는 키" 검사가 그 밖의 것만 잡는다.
+            bool changed = RemoveRetiredKeys(collection, linesByLanguage[languages[0].Code]);
             for (int i = 0; i < languages.Length; i++)
             {
                 changed |= FillTable(collection, languages[i].Code, linesByLanguage[languages[i].Code]);
@@ -101,6 +104,25 @@ namespace CatGames.CatVillage.Editor
             }
 
             AssetDatabase.SaveAssets();
+        }
+
+        /// <summary>
+        /// 없애기로 정한 키. 사람이 정한 것만 근거와 함께 적는다. 빌더는 표와 공유 데이터에서 이 키만 지우고, 그 밖의 "표에만 있는 키"에는 여전히 던진다.
+        /// 표를 지우고 다시 만들지 않으므로 다른 키의 id 는 그대로다.
+        /// </summary>
+        internal static string[] CreateRetiredKeys()
+        {
+            // M11 (§9 171, 사용자 결정): 괭이와 물뿌리개 아이템을 없앴다. 그 이름은 화면 어디에도 닿지 않는다.
+            string[] itemIds = PlaceholderFarming.CreateRetiredItemIds();
+            var keys = new string[itemIds.Length + 1];
+            for (int i = 0; i < itemIds.Length; i++)
+            {
+                keys[i] = TextKeys.ItemName(itemIds[i]);
+            }
+
+            // M11 R1: 넓히기 확인 창의 값은 동전 그림과 숫자로 그린다 ("값: {0}" 줄이 없어졌다).
+            keys[itemIds.Length] = RetiredExpandPriceKey;
+            return keys;
         }
 
         /// <summary>씬 빌더가 굽는 영어 글자. 없는 키면 던진다.</summary>
@@ -451,6 +473,13 @@ namespace CatGames.CatVillage.Editor
                 lines.Add(new KeyValuePair<string, string>(TextKeys.ItemName(items[i].Id), AlmanacPanel.FormatName(items[i].Id)));
             }
 
+            // 목장의 동물의 종의 이름 (축사 넓히기 확인 창이 오는 동물을 종류와 수로 말한다).
+            PlaceholderRanch.AnimalSpec[] animals = PlaceholderRanch.CreateAnimals();
+            for (int i = 0; i < animals.Length; i++)
+            {
+                lines.Add(new KeyValuePair<string, string>(TextKeys.AnimalName(animals[i].Id), AlmanacPanel.FormatName(animals[i].Id)));
+            }
+
             PlaceholderPets.PetSpec[] pets = PlaceholderPets.CreateSpecs();
             for (int i = 0; i < pets.Length; i++)
             {
@@ -480,8 +509,14 @@ namespace CatGames.CatVillage.Editor
             ("name.fur.Tuxedo", "Tuxedo"),
             ("name.fur.GreyTabby", "Grey Tabby"),
             ("sleep.confirm", "Sleep until morning?"),
+            ("expand.confirm", "Expand"),
+            ("expand.later", "Later"),
+            ("expand.bagFull", "No bag room for the seeds"),
+            ("expand.farm.title", "Bigger Field"),
+            ("expand.ranch.title", "Bigger Barn"),
             ("summary.hint", "Tap to continue"),
             ("shop.title", "Seed Shop"),
+            ("shop.buyOne", "x1"),
             ("quest.title", "Barn"),
             ("quest.deliver", "Deliver"),
             ("quest.restored", "Restored!"),
@@ -531,6 +566,8 @@ namespace CatGames.CatVillage.Editor
             ("notice.crafted", "Crafted!"),
             ("notice.expandConfirm", "Tap again to expand"),
             ("notice.homeExpanded", "Home expanded!"),
+            ("notice.farmExpanded", "Field expanded!"),
+            ("notice.ranchExpanded", "New friends moved in!"),
             ("notice.pet.hungry", "It looks hungry"),
             ("notice.pet.befriended", "New friend!"),
             ("notice.pet.befriendedHome", "New friend! At home"),
@@ -583,6 +620,13 @@ namespace CatGames.CatVillage.Editor
             ("work.hint", "Friendship {0}+"),
             ("work.crate", "Box {0}/{1}"),
             ("festival.count", "x{0}"),
+            ("shop.buyMany", "x{0}"),
+            ("expand.short", "{0} short"),
+            ("expand.farm.opens", "Opens {0} more plots"),
+            ("expand.farm.bonus", "Bonus: {0} x{1}"),
+            ("expand.ranch.opens", "New friends: {0}"),
+            ("expand.ranch.kind", "{0} x{1}"),
+            ("expand.ranch.pair", "{0}, {1}"),
             ("settings.title", "Settings"),
             ("settings.language", "Language"),
             ("settings.hand", "Controls"),
@@ -605,6 +649,44 @@ namespace CatGames.CatVillage.Editor
         }
 
         // ------------------------------------------------------------------ 표 채우기
+
+        // 없애기로 정한 키를 모든 언어의 표와 공유 데이터에서 지운다. 이미 없으면 아무 일도 없다 (두 번 돌려도 같다).
+        // 없앤 키가 원천의 줄에 있으면 던진다 (지웠다가 다시 넣어 키 id 가 바뀌는 일을 막는다).
+        private static bool RemoveRetiredKeys(StringTableCollection collection, List<KeyValuePair<string, string>> lines)
+        {
+            string[] retired = CreateRetiredKeys();
+            bool changed = false;
+            for (int i = 0; i < retired.Length; i++)
+            {
+                for (int line = 0; line < lines.Count; line++)
+                {
+                    if (lines[line].Key == retired[i])
+                    {
+                        throw Invalid("없애기로 정한 키가 원천에 있다: " + retired[i]);
+                    }
+                }
+
+                if (!collection.SharedData.Contains(retired[i]))
+                {
+                    continue;
+                }
+
+                collection.RemoveEntry(retired[i]);
+                changed = true;
+            }
+
+            if (changed)
+            {
+                foreach (StringTable table in collection.StringTables)
+                {
+                    EditorUtility.SetDirty(table);
+                }
+
+                EditorUtility.SetDirty(collection.SharedData);
+            }
+
+            return changed;
+        }
 
         private static bool FillTable(StringTableCollection collection, string code, List<KeyValuePair<string, string>> lines)
         {

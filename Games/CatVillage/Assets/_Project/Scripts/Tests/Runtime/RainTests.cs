@@ -28,8 +28,6 @@ namespace CatGames.CatVillage.Tests
         private const string RadishCropId = "Radish";
         private const string CabbageCropId = "Cabbage";
         private const string NoCrop = "";
-        private const string HoeItemId = "Hoe";
-        private const string WateringCanItemId = "WateringCan";
         private const string CatnipSeedsItemId = "CatnipSeeds";
         private const string CatnipItemId = "Catnip";
 
@@ -146,14 +144,14 @@ namespace CatGames.CatVillage.Tests
             Assert.IsTrue(PlotAt(FarmRegionId, _firstSoil).IsWatered, "전제: 비가 왔다");
 
             // 비가 내리는 날이다. 새로 간 밭도 젖고, 젖은 흙으로 그려진다.
-            SelectItem(HoeItemId);
+            // M11 S6: 호미·물뿌리개를 고르지 않는다. 빈손도 맨흙을 갈고, 젖은 빈 흙에 할 일이 없음은 든 것과 무관하다.
+            Assert.AreEqual(Inventory.NoSelection, Bag.SelectedIndex, "전제: 빈손이다");
             Assert.IsTrue(UseCell(_secondSoil), "갈기");
             AssertPlot(_secondSoil, NoCrop, 0, true, "비 오는 날에 새로 간 밭");
             Assert.AreEqual(WateredTileName, FarmTileNameAt(FarmSoilLayerName, _secondSoil), "새로 간 밭이 젖은 흙으로 그려지지 않았다");
 
-            // 비가 준 물과 손으로 준 물은 같은 표시다. 물뿌리개로 더 할 일이 없다.
-            SelectItem(WateringCanItemId);
-            Assert.IsFalse(Farm.CanUseAt(_secondSoil), "비에 젖은 새 밭에 물뿌리개로 할 일이 있다고 답했다");
+            // 비가 준 물과 손으로 준 물은 같은 표시다. 더 할 일이 없다.
+            Assert.IsFalse(Farm.CanUseAt(_secondSoil), "비에 젖은 새 밭에 빈손으로 할 일이 있다고 답했다");
         }
 
         [UnityTest]
@@ -162,7 +160,8 @@ namespace CatGames.CatVillage.Tests
             yield return LoadFarmOnDay(DayBeforeFirstRain, Plot(_firstSoil, NoCrop, 0, Dry));
             AssertWeather(DayBeforeFirstRain, Weather.Clear);
 
-            SelectItem(HoeItemId);
+            // M11 S6: 호미 대신 빈손으로 간다. 지키는 것은 맑은 날에 간 밭이 마른다는 것이다.
+            Assert.AreEqual(Inventory.NoSelection, Bag.SelectedIndex, "전제: 빈손이다");
             Assert.IsTrue(UseCell(_secondSoil), "갈기");
 
             AssertPlot(_secondSoil, NoCrop, 0, false, "맑은 날에 새로 간 밭");
@@ -175,7 +174,8 @@ namespace CatGames.CatVillage.Tests
             yield return LoadFarmOnDay(PlayModeTestHelpers.FirstSnowyDay, Plot(_firstSoil, NoCrop, 0, Dry));
             AssertWeather(PlayModeTestHelpers.FirstSnowyDay, Weather.Snow);
 
-            SelectItem(HoeItemId);
+            // M11 S6: 호미 대신 빈손으로 간다. 지키는 것은 눈 오는 날에 간 밭이 마른다는 것이다.
+            Assert.AreEqual(Inventory.NoSelection, Bag.SelectedIndex, "전제: 빈손이다");
             Assert.IsTrue(UseCell(_secondSoil), "갈기");
 
             // 눈은 흙을 적시지 않는다.
@@ -203,7 +203,7 @@ namespace CatGames.CatVillage.Tests
             AssertPlot(_secondSoil, NoCrop, 0, false, "비 오는 날에 수확한 칸");
 
             // 같은 날에 가는 밭은 젖는다. 오늘의 날씨로 판정한다 (새 날의 이벤트가 없었어도).
-            SelectItem(HoeItemId);
+            // M11 S6: 호미로 바꿔 들지 않고 씨앗을 든 채 간다. 맨흙은 무엇을 들었든 갈기다.
             Assert.IsTrue(UseCell(_thirdSoil), "갈기");
             AssertPlot(_thirdSoil, NoCrop, 0, true, "이어 한 비 오는 날에 새로 간 밭");
         }
@@ -240,7 +240,7 @@ namespace CatGames.CatVillage.Tests
             Assert.IsNotNull(farm, "정산이 떴는데 디스크에 farm 섹션이 없다");
             StringAssert.Contains(RainWateredCatnipJson, farm);
             Assert.AreEqual(
-                PlayModeTestHelpers.ClockJson(PlayModeTestHelpers.FirstRainyDay, WakeMinute),
+                PlayModeTestHelpers.ClockJson(PlayModeTestHelpers.FirstRainyDay, WakeMinute, Now),
                 PlayModeTestHelpers.ReadSection(SaveDirectory, ClockSectionId),
                 "새 날짜가 저장되지 않았다");
             yield return DismissSummary();
@@ -360,15 +360,16 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator RainWateredPlot_WateringCan_HasNothingMoreToDo()
+        public IEnumerator RainWateredPlot_EmptyHand_HasNothingMoreToDo()
         {
+            // M11 S6: 물뿌리개 대신 빈손이다. 빈손은 마른 심은 칸에 물을 주는 손이라 "비가 준 물도 물이다"를 같게 지킨다.
             yield return SleepIntoFirstRain();
             yield return DismissSummary();
             yield return ReturnToSoils();
-            SelectItem(WateringCanItemId);
+            Assert.AreEqual(Inventory.NoSelection, Bag.SelectedIndex, "전제: 빈손이다");
 
             // 비가 준 물과 손으로 준 물은 같은 표시다.
-            Assert.IsFalse(Farm.CanUseAt(_firstSoil), "비에 젖은 칸에 물뿌리개로 할 일이 있다고 답했다");
+            Assert.IsFalse(Farm.CanUseAt(_firstSoil), "비에 젖은 칸에 빈손으로 할 일이 있다고 답했다");
 
             // 다 자란 칸은 무엇을 들었든 수확이다.
             Assert.IsTrue(Farm.CanUseAt(_thirdSoil), "다 자란 칸에 할 일이 없다고 답했다");

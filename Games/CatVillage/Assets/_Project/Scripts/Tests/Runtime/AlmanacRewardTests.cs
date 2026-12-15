@@ -20,7 +20,6 @@ namespace CatGames.CatVillage.Tests
     {
         private const string ClaimLabel = "Claim";
         private const string ClaimedLabel = "Claimed";
-        private const string HoeItemId = "Hoe";
         private const string ResidentsSectionId = "residents";
         private const string TrophyWord = "Trophy";
         private const string CatnipItemId = "Catnip";
@@ -32,8 +31,8 @@ namespace CatGames.CatVillage.Tests
         private const int AllButOneCrop = 5;
         private const int TabCount = 8;
 
-        // 시작 가방의 첫 빈 칸 (도구 둘과 씨앗 둘의 뒤).
-        private const int FirstEmptySlot = 4;
+        // 시작 가방의 첫 빈 칸 (씨앗 둘의 뒤. M11 S7: 괭이와 물뿌리개가 없다).
+        private const int FirstEmptySlot = 2;
 
         // 가득 찬 가방에서 비우는 칸.
         private const int FreedSlot = 0;
@@ -251,8 +250,8 @@ namespace CatGames.CatVillage.Tests
             AssertClaim(AlmanacClaimState.Owned, false, ClaimedLabel);
             yield return CloseAlmanac();
 
-            // 무엇을 골랐든 놓인 가구를 탭하면 거둔다.
-            SelectItem(HoeItemId);
+            // 무엇을 골랐든 놓인 가구를 탭하면 거둔다. M11 S6: 호미 대신 낚싯대를 고른다 (가구가 아닌 도구).
+            SelectRod();
             Assert.IsTrue(UseCell(_placeCell), "놓인 기념 가구의 동작이 거절됐다");
             yield return PlayModeTestHelpers.WaitUntil(() => Decor.PieceCount == 0, "기념 가구를 거둠");
 

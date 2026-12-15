@@ -431,36 +431,37 @@ namespace CatGames.CatVillage.Editor.Tests
             AssertPlot(GetPlotAt(field, FarmRegion, Vector2Int.zero), Catnip, 1, false);
         }
 
-        // M10c: 빈손과 밭 도구(괭이, 물뿌리개, 씨앗)는 흙 상태로 일을 정한다. 다른 것을 들면 수확만 한다.
-        [TestCase("NotSoil", ItemKind.Hoe, "", FarmAction.None)]
+        // M11 S7 (§9 171): 밭일은 손에 든 것과 무관하게 흙 상태로 정한다. 씨앗을 들었을 때만 갈린 빈 흙에 심기가 더해진다.
+        // 괭이와 물뿌리개는 없어졌다. 예전에는 수확물·낚싯대·가구를 들면 수확만 됐다 (M10c).
         [TestCase("NotSoil", ItemKind.None, "", FarmAction.None)]
+        [TestCase("NotSoil", ItemKind.Seed, "Catnip", FarmAction.None)]
+        [TestCase("NotSoil", ItemKind.Produce, "", FarmAction.None)]
         [TestCase("Bare", ItemKind.None, "", FarmAction.Till)]
-        [TestCase("Bare", ItemKind.Hoe, "", FarmAction.Till)]
         [TestCase("Bare", ItemKind.Seed, "Catnip", FarmAction.Till)]
-        [TestCase("Bare", ItemKind.WateringCan, "", FarmAction.Till)]
-        [TestCase("Bare", ItemKind.Produce, "", FarmAction.None)]
-        [TestCase("Bare", ItemKind.FishingRod, "", FarmAction.None)]
-        [TestCase("Bare", ItemKind.Furniture, "", FarmAction.None)]
+        [TestCase("Bare", ItemKind.Produce, "", FarmAction.Till)]
+        [TestCase("Bare", ItemKind.FishingRod, "", FarmAction.Till)]
+        [TestCase("Bare", ItemKind.Furniture, "", FarmAction.Till)]
         [TestCase("Tilled", ItemKind.None, "", FarmAction.None)]
-        [TestCase("Tilled", ItemKind.Hoe, "", FarmAction.None)]
         [TestCase("Tilled", ItemKind.Seed, "Catnip", FarmAction.Plant)]
         [TestCase("Tilled", ItemKind.Seed, "Ghost", FarmAction.None)]
-        [TestCase("Tilled", ItemKind.WateringCan, "", FarmAction.None)]
-        [TestCase("TilledWatered", ItemKind.WateringCan, "", FarmAction.None)]
+        [TestCase("Tilled", ItemKind.Produce, "", FarmAction.None)]
+        [TestCase("Tilled", ItemKind.Produce, "Catnip", FarmAction.None)]
+        [TestCase("Tilled", ItemKind.FishingRod, "", FarmAction.None)]
+        [TestCase("Tilled", ItemKind.Furniture, "", FarmAction.None)]
+        [TestCase("TilledWatered", ItemKind.None, "", FarmAction.None)]
         [TestCase("TilledWatered", ItemKind.Seed, "Catnip", FarmAction.Plant)]
         [TestCase("Planted", ItemKind.None, "", FarmAction.Water)]
-        [TestCase("Planted", ItemKind.Hoe, "", FarmAction.Water)]
         [TestCase("Planted", ItemKind.Seed, "Carrot", FarmAction.Water)]
-        [TestCase("Planted", ItemKind.WateringCan, "", FarmAction.Water)]
-        [TestCase("Planted", ItemKind.Produce, "", FarmAction.None)]
+        [TestCase("Planted", ItemKind.Produce, "", FarmAction.Water)]
+        [TestCase("Planted", ItemKind.FishingRod, "", FarmAction.Water)]
+        [TestCase("Planted", ItemKind.Furniture, "", FarmAction.Water)]
         [TestCase("PlantedWatered", ItemKind.None, "", FarmAction.None)]
-        [TestCase("PlantedWatered", ItemKind.WateringCan, "", FarmAction.None)]
         [TestCase("PlantedWatered", ItemKind.Seed, "Catnip", FarmAction.None)]
+        [TestCase("PlantedWatered", ItemKind.Produce, "", FarmAction.None)]
         [TestCase("Mature", ItemKind.None, "", FarmAction.Harvest)]
-        [TestCase("Mature", ItemKind.Hoe, "", FarmAction.Harvest)]
         [TestCase("Mature", ItemKind.Seed, "Catnip", FarmAction.Harvest)]
-        [TestCase("Mature", ItemKind.WateringCan, "", FarmAction.Harvest)]
         [TestCase("Mature", ItemKind.Produce, "", FarmAction.Harvest)]
+        [TestCase("Mature", ItemKind.FishingRod, "", FarmAction.Harvest)]
         [TestCase("Mature", ItemKind.Furniture, "", FarmAction.Harvest)]
         public void GetAction_PlotStateAndHeldItem_FollowsDecisionTable(
             string state, ItemKind heldKind, string heldCropId, FarmAction expected)
@@ -539,9 +540,10 @@ namespace CatGames.CatVillage.Editor.Tests
             // 탭마다 도는 경로다. 마지막 기록까지 훑게 맨 끝 칸을 묻는다.
             // 재는 람다 자체를 미리 한 번 부른다. 람다가 처음 불릴 때 한 번만 생기는 할당(컴파일)을 재는 구간 밖으로 뺀다.
             FarmAction action = FarmAction.Harvest;
-            TestDelegate measured = () => { action = field.GetAction(FarmRegion, lastCell, ItemKind.WateringCan, NoCrop); };
+            // M11 S6: 빈손으로 묻는다 (물뿌리개 대신). 재는 것은 칸을 훑는 길의 할당이라 든 것과 무관하다.
+            TestDelegate measured = () => { action = field.GetAction(FarmRegion, lastCell, ItemKind.None, NoCrop); };
             measured();
-            Assert.AreEqual(FarmAction.None, action, "준비: 이미 물을 준 칸에는 물뿌리개로 할 일이 없다");
+            Assert.AreEqual(FarmAction.None, action, "준비: 이미 물을 준 칸에는 빈손으로 할 일이 없다");
             action = FarmAction.Harvest;
 
             Assert.That(measured, Is.Not.AllocatingGCMemory());

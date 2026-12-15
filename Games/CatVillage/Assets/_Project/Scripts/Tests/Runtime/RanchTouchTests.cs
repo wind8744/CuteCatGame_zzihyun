@@ -29,8 +29,8 @@ namespace CatGames.CatVillage.Tests
         private const int FirstDay = 1;
         private const int StartDay = 2;
 
-        // 목장에서 동작해야 하는 칸의 수 (동물 셋, 산출물 셋).
-        private const int TappableRanchCellCount = 6;
+        // 목장에서 동작해야 하는 칸의 수 (모든 단계의 동물 여덟, 산출물 여덟).
+        private const int TappableRanchCellCount = 16;
 
         // 목장의 스폰 FromFarm, 소가 서는 칸, 0번 닭의 산출물이 놓이는 칸 (명세 6.3절).
         // Farm 의 문과 그 앞 칸, 그리고 핫바의 판에 가리는 아래쪽 칸.

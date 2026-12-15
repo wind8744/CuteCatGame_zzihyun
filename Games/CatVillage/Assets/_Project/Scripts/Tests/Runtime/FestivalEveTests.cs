@@ -19,7 +19,6 @@ namespace CatGames.CatVillage.Tests
     /// </summary>
     public sealed class FestivalEveTests : SceneTestBase
     {
-        private const string HoeItemId = "Hoe";
         private const int NoSelectedIndex = -1;
 
         private const string SpringEveText = "Sprout Fair tomorrow";
@@ -546,7 +545,7 @@ namespace CatGames.CatVillage.Tests
         // 도구뿐인 가방. 고른 칸이 없다.
         private static string ToolBag()
         {
-            return PlayModeTestHelpers.InventoryJson(NoSelectedIndex, PlayModeTestHelpers.SlotJson(HoeItemId, 1));
+            return PlayModeTestHelpers.InventoryJson(NoSelectedIndex, PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.RodItemId, 1));
         }
 
         private static float NoticeSeconds()

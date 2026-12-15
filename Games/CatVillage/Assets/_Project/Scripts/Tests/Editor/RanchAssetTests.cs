@@ -27,9 +27,9 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string MilkId = "Milk";
 
         // 카탈로그의 아이템 수와 축사의 산출물이 놓인 자리 (요리 여섯의 바로 앞).
-        private const int ItemCount = 58;
-        private const int EggIndex = 26;
-        private const int MilkIndex = 27;
+        private const int ItemCount = 56;
+        private const int EggIndex = 24;
+        private const int MilkIndex = 25;
 
         private const int EggSellPrice = 30;
         private const int MilkSellPrice = 80;
@@ -89,7 +89,13 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string ChickenId = "Chicken";
         private const string CowId = "Cow";
         private const string AnimalSpriteNamePrefix = "SPR_Animal_";
-        private const int AnimalCount = 3;
+        // 모든 단계의 동물을 합친 수와, 축사의 단계마다 있는 동물의 수 (M11: 3 → 5 → 8).
+        private const int AnimalCount = 8;
+        private const int BaseLevel = 0;
+        private const int FirstLevel = 1;
+        private const int SecondLevel = 2;
+        private const int BaseAnimalCount = 3;
+        private const int FirstLevelAnimalCount = 5;
         // 고양이와 같은 비율(0.4375)로 줄인 크기 (M10b S4i): 닭 1 → 0.4375, 소 1.5 → 0.65625.
         private const float ChickenScale = 0.4375f;
         private const float CowScale = 0.65625f;
@@ -258,7 +264,7 @@ namespace CatGames.CatVillage.Editor.Tests
 
             // 바깥이라 계절의 색과 날씨가 그대로 적용된다. 밭일, 낚시, 채집의 탭이 걸릴 것이 없다.
             Assert.IsFalse(ranch.IsIndoor, "Ranch 는 바깥 지역이다");
-            Assert.AreEqual(0, ranch.SoilCellCount, "Ranch 의 흙 칸");
+            Assert.AreEqual(0, ranch.GetSoilCellCount(ranch.MaxSoilLevel), "Ranch 의 흙 칸");
             Assert.AreEqual(0, ranch.WaterCellCount, "Ranch 의 물 칸");
 
             var wilds = AssetDatabase.LoadAssetAtPath<WildSettings>(WildSettingsAssetPath);
@@ -464,9 +470,20 @@ namespace CatGames.CatVillage.Editor.Tests
         public void Settings_Animals_MatchDesignTable()
         {
             RanchSettings settings = LoadSettings();
-            string[] animalIds = { ChickenId, ChickenId, CowId };
-            Vector2Int[] animalCells = { new Vector2Int(5, 10), new Vector2Int(8, 10), new Vector2Int(17, 9) };
-            Vector2Int[] productCells = { new Vector2Int(5, 9), new Vector2Int(8, 9), new Vector2Int(17, 8) };
+
+            // 앞의 셋은 M7a 의 자리 그대로다 (번호가 저장 순서라 바꾸지 않는다). 뒤의 다섯은 M11 이 끝에 붙였다: 축사 1 에 닭 +1, 소 +1, 축사 2 에 닭 +1, 소 +2.
+            string[] animalIds = { ChickenId, ChickenId, CowId, ChickenId, CowId, ChickenId, CowId, CowId };
+            Vector2Int[] animalCells =
+            {
+                new Vector2Int(5, 10), new Vector2Int(8, 10), new Vector2Int(17, 9), new Vector2Int(5, 12), new Vector2Int(20, 7),
+                new Vector2Int(8, 12), new Vector2Int(17, 5), new Vector2Int(20, 5),
+            };
+            Vector2Int[] productCells =
+            {
+                new Vector2Int(5, 9), new Vector2Int(8, 9), new Vector2Int(17, 8), new Vector2Int(5, 11), new Vector2Int(20, 6),
+                new Vector2Int(8, 11), new Vector2Int(17, 4), new Vector2Int(20, 4),
+            };
+            int[] levels = { BaseLevel, BaseLevel, BaseLevel, FirstLevel, FirstLevel, SecondLevel, SecondLevel, SecondLevel };
 
             Assert.AreEqual(RanchId, settings.RegionId);
             Assert.AreEqual(AnimalCount, settings.AnimalCount, "동물의 수");
@@ -477,7 +494,31 @@ namespace CatGames.CatVillage.Editor.Tests
                 Assert.AreEqual(animalIds[i], animal.Id, "동물의 순서나 종이 다르다: " + i);
                 Assert.AreEqual(animalCells[i], settings.GetAnimalCell(i), "동물의 칸: " + i);
                 Assert.AreEqual(productCells[i], settings.GetProductCell(i), "산출물의 칸: " + i);
+                Assert.AreEqual(levels[i], settings.GetAnimalLevel(i), "동물이 오는 단계: " + i);
             }
+        }
+
+        [Test]
+        public void Settings_AnimalCount_GrowsThreeFiveEightWithTheBarnLevel()
+        {
+            RanchSettings settings = LoadSettings();
+
+            Assert.AreEqual(BaseAnimalCount, settings.GetAnimalCount(BaseLevel), "넓히지 않은 축사");
+            Assert.AreEqual(FirstLevelAnimalCount, settings.GetAnimalCount(FirstLevel), "축사 1");
+            Assert.AreEqual(AnimalCount, settings.GetAnimalCount(SecondLevel), "축사 2");
+            Assert.AreEqual(AnimalCount, settings.GetAnimalCount(SecondLevel + 1), "끝 단계를 넘는 수는 전부다");
+            Assert.AreEqual(0, settings.GetAnimalCount(BaseLevel - 1), "음수 단계에는 아무도 없다");
+
+            // 단계는 번호를 따라 줄지 않는다. 그래서 어느 단계에서든 있는 동물은 앞에서부터 이어진 번호다 (일꾼과 저장이 그 앞쪽만 센다).
+            for (int i = 1; i < settings.AnimalCount; i++)
+            {
+                Assert.GreaterOrEqual(settings.GetAnimalLevel(i), settings.GetAnimalLevel(i - 1), "단계가 번호를 따라 줄었다: " + i);
+                Assert.LessOrEqual(settings.GetAnimalLevel(i), settings.GetAnimalLevel(i - 1) + 1, "단계를 건너뛰었다: " + i);
+            }
+
+            Assert.AreEqual(BaseLevel, settings.GetAnimalLevel(0), "첫 동물은 처음부터 있다");
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => settings.GetAnimalLevel(AnimalCount));
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => settings.GetAnimalLevel(-1));
         }
 
         [Test]

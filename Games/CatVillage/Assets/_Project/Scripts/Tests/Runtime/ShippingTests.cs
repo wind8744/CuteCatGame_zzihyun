@@ -24,8 +24,6 @@ namespace CatGames.CatVillage.Tests
         private const string HomeRegionId = "Home";
         private const string EconomySectionId = "economy";
 
-        private const string HoeItemId = "Hoe";
-        private const string WateringCanItemId = "WateringCan";
         private const string CatnipSeedsItemId = "CatnipSeeds";
         private const string CarrotSeedsItemId = "CarrotSeeds";
         private const string CatnipItemId = "Catnip";
@@ -58,10 +56,6 @@ namespace CatGames.CatVillage.Tests
         private const string CoinSpriteName = "SPR_Icon_Coin";
 
         // 새 게임의 가방: 칸 0 호미, 1 물뿌리개, 2~3 씨앗, 4~7 빈 칸. 도구는 하나씩, 씨앗은 여섯 개씩이다.
-        private const int HoeSlot = 0;
-        private const int WateringCanSlot = 1;
-        private const int CatnipSeedsSlot = 2;
-        private const int CarrotSeedsSlot = 3;
         private const int FirstExtraSlot = 4;
         private const int SecondExtraSlot = 5;
         private const int StarterToolCount = 1;
@@ -182,9 +176,9 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(BagPumpkinCount, Economy.CountShipped(PumpkinItemId), "상자의 Pumpkin");
             Assert.AreEqual(BagProduceTotal, Economy.ShippedCount, "상자에 든 수의 합");
 
-            // 고르지 않은 씨앗과 도구는 옮기지 않는다 (고른 칸이 없다).
+            // 고르지 않은 씨앗과 도구는 옮기지 않는다 (고른 칸이 없다). M11 S6: 도구는 호미 대신 끝 칸의 낚싯대로 본다.
             Assert.AreEqual(StarterSeedCount, Bag.CountOf(CatnipSeedsItemId), "씨앗이 함께 출하됐다");
-            Assert.AreEqual(HoeItemId, Bag.GetItemId(HoeSlot), "호미가 칸에서 사라졌다");
+            Assert.AreEqual(PlayModeTestHelpers.RodItemId, Bag.GetItemId(PlayModeTestHelpers.RodSlot), "낚싯대가 칸에서 사라졌다");
 
             // 상자에 넣었을 뿐 아직 팔리지 않았다.
             Assert.AreEqual(0, Economy.Coins, "출하만 했는데 재화가 늘었다");
@@ -198,11 +192,13 @@ namespace CatGames.CatVillage.Tests
         {
             yield return LoadGameFrozen();
             Assert.IsFalse(Notice.IsVisible, "전제: 안내가 떠 있지 않다");
+            string bagBefore = Bag.CaptureState();
 
             RequestShip();
 
+            // M11 S6: 새 게임 가방의 칸을 하나하나 보지 않고 요청 전과 견준다 (도구의 칸에 기대지 않는다).
             Assert.AreEqual(0, Economy.ShippedCount, "옮길 것이 없는데 상자에 무언가 들었다");
-            AssertStarterBag();
+            Assert.AreEqual(bagBefore, Bag.CaptureState(), "옮길 것이 없는데 가방이 바뀌었다");
             Assert.IsTrue(Notice.IsVisible, "옮길 것이 없다는 안내가 뜨지 않았다");
             Assert.AreEqual(NothingToShipText, Notice.Text);
         }
@@ -244,8 +240,8 @@ namespace CatGames.CatVillage.Tests
             yield return LoadBesideBin(
                 PlayModeTestHelpers.InventoryJson(
                     FirstExtraSlot,
-                    PlayModeTestHelpers.SlotJson(HoeItemId, StarterToolCount),
-                    PlayModeTestHelpers.SlotJson(WateringCanItemId, StarterToolCount),
+                    PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.RodItemId, StarterToolCount),
+                    PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.RodItemId, StarterToolCount),
                     PlayModeTestHelpers.SlotJson(CatnipSeedsItemId, StarterSeedCount),
                     PlayModeTestHelpers.SlotJson(CarrotSeedsItemId, StarterSeedCount),
                     PlayModeTestHelpers.SlotJson(CatnipItemId, BagCatnipCount)),
@@ -600,21 +596,6 @@ namespace CatGames.CatVillage.Tests
             string slot = "가방의 칸 " + index.ToString(CultureInfo.InvariantCulture);
             Assert.AreEqual(itemId, Bag.GetItemId(index), slot + " 의 아이템");
             Assert.AreEqual(count, Bag.GetCount(index), slot + " 의 수량");
-        }
-
-        // 가방이 새 게임의 시작 물품 그대로다: 도구 둘, 씨앗 둘, 빈 칸 일곱, 끝 칸에 낚싯대.
-        private void AssertStarterBag()
-        {
-            AssertSlot(HoeSlot, HoeItemId, StarterToolCount);
-            AssertSlot(WateringCanSlot, WateringCanItemId, StarterToolCount);
-            AssertSlot(CatnipSeedsSlot, CatnipSeedsItemId, StarterSeedCount);
-            AssertSlot(CarrotSeedsSlot, CarrotSeedsItemId, StarterSeedCount);
-            for (int i = FirstExtraSlot; i < PlayModeTestHelpers.RodSlot; i++)
-            {
-                AssertSlot(i, NoItemId, EmptyCount);
-            }
-
-            AssertSlot(PlayModeTestHelpers.RodSlot, PlayModeTestHelpers.RodItemId, StarterToolCount);
         }
 
         private static void AssertLine(DaySummary summary, int index, string label, string value)

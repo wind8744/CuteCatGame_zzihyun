@@ -727,14 +727,6 @@ MonoBehaviour:
     m_Key: work.job.Gather
     m_Metadata:
       m_Items: []
-  - m_Id: 632283313
-    m_Key: name.item.Hoe
-    m_Metadata:
-      m_Items: []
-  - m_Id: 632283314
-    m_Key: name.item.WateringCan
-    m_Metadata:
-      m_Items: []
   - m_Id: 632283315
     m_Key: name.item.CatnipSeeds
     m_Metadata:
@@ -1053,6 +1045,74 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 1993248544382976
     m_Key: settings.toTitleConfirm
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058393761079296
+    m_Key: expand.confirm
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058393765273600
+    m_Key: expand.later
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058393765273601
+    m_Key: expand.farm.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058393765273602
+    m_Key: notice.farmExpanded
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058393765273604
+    m_Key: expand.short
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058393765273605
+    m_Key: expand.farm.opens
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2076709477146624
+    m_Key: expand.ranch.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2076709481340928
+    m_Key: notice.ranchExpanded
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2076709481340929
+    m_Key: expand.ranch.opens
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2084652163522560
+    m_Key: shop.buyMany
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2174485233917952
+    m_Key: expand.ranch.kind
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2174485238112256
+    m_Key: expand.ranch.pair
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2174485238112257
+    m_Key: name.animal.Chicken
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2174485238112258
+    m_Key: name.animal.Cow
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2189152870195200
+    m_Key: expand.bagFull
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2189152874389504
+    m_Key: expand.farm.bonus
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2217040638107648
+    m_Key: shop.buyOne
     m_Metadata:
       m_Items: []
   m_Metadata:

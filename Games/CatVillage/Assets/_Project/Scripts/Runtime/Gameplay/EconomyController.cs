@@ -20,9 +20,6 @@ namespace CatGames.CatVillage.Gameplay
         private const string SaveSectionId = "economy";
         private const int SaveSectionVersion = 1;
 
-        // Buy 한 번에 사는 수.
-        private const int BoughtPerTap = 1;
-
         [SerializeField] private ItemCatalog _catalog;
         [SerializeField] private GameSettings _settings;
         [SerializeField] private InventoryController _inventory;
@@ -221,9 +218,15 @@ namespace CatGames.CatVillage.Gameplay
             _day = message.Day;
         }
 
-        // 전부 아니면 전무다. 값이 모자라거나 가방에 자리가 없으면 재화도 가방도 그대로다.
+        // 전부 아니면 전무다. 값이 모자라거나 가방에 자리가 없으면 재화도 가방도 그대로다. 여러 개를 사도 같다 (몇 개만 사지 않는다).
         private void OnShopBuyRequested(ShopBuyRequested message)
         {
+            int count = message.Count;
+            if (count < 1)
+            {
+                return;
+            }
+
             // 가게가 지금 팔지 않는 것이다.
             if (!_catalog.TryGetItem(message.ItemId, out ItemDefinition item) || !item.IsSoldIn(_seasons.GetSeason(_day)))
             {
@@ -231,21 +234,22 @@ namespace CatGames.CatVillage.Gameplay
             }
 
             // 값을 먼저 본다. 그 줄의 버튼이 꺼져 있어야 할 때라 조용히 무시한다.
-            // 자리를 먼저 보면 꺼져 있는 줄에 가방이 가득 찼다는 안내가 뜬다.
-            if (!_wallet.CanAfford(item.BuyPrice))
+            // 자리를 먼저 보면 꺼져 있는 줄에 가방이 가득 찼다는 안내가 뜬다. 값 × 수가 int 를 넘으면 낼 수 없는 값이다.
+            long total = (long)item.BuyPrice * count;
+            if (total > int.MaxValue || !_wallet.CanAfford((int)total))
             {
                 return;
             }
 
-            if (!_inventory.CanAdd(item, BoughtPerTap))
+            if (!_inventory.CanAdd(item, count))
             {
                 _bus.Publish(new InventoryFull());
                 return;
             }
 
             // 위에서 둘 다 확인했으므로 둘 다 성공한다. 가방이 바뀌면 가방의 주인이 스스로 핫바 이벤트를 낸다.
-            _wallet.TrySpend(item.BuyPrice);
-            _inventory.TryAdd(item, BoughtPerTap);
+            _wallet.TrySpend((int)total);
+            _inventory.TryAdd(item, count);
             PublishCoins();
         }
     }

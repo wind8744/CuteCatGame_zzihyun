@@ -15,10 +15,7 @@ namespace CatGames.CatVillage.Tests
     /// </summary>
     public sealed class HudTouchTests : SceneTestBase
     {
-        private const string HoeItemId = "Hoe";
-
-        // 새 게임의 가방에서 호미가 든 칸.
-        private const int HoeSlotIndex = 0;
+        private const string CatnipSeedsItemId = "CatnipSeeds";
 
         // "일어나지 않는다"를 볼 때 기다리는 실제 시간 (초). 배속 1 에서도 고양이가 한 칸 넘게 걷는 시간이다.
         private const float NothingHappensSeconds = 0.3f;
@@ -31,18 +28,20 @@ namespace CatGames.CatVillage.Tests
             yield return LoadGame();
             Vector3 startPosition = Player.transform.position;
             Assert.AreEqual(Inventory.NoSelection, Bag.SelectedIndex, "전제: 새 게임은 고른 칸이 없다");
-            Assert.AreEqual(HoeItemId, Bag.GetItemId(HoeSlotIndex), "전제: 호미는 칸 0 에 있다");
+
+            // M11 S6: 누르는 칸은 호미의 칸 0 대신 씨앗이 든 칸이다 (가방에서 찾는다). 든 것이 있는 칸이라는 것은 같다.
+            int touchedSlot = SlotOf(CatnipSeedsItemId);
 
             ExpandHotbar();
-            yield return PlayModeTestHelpers.TouchAt(ControlTouch, PlayModeTestHelpers.ScreenPointOfUi(HotbarSlot(HoeSlotIndex)));
-            yield return PlayModeTestHelpers.WaitUntil(() => Bag.SelectedIndex == HoeSlotIndex, "터치한 칸이 골라짐");
+            yield return PlayModeTestHelpers.TouchAt(ControlTouch, PlayModeTestHelpers.ScreenPointOfUi(HotbarSlot(touchedSlot)));
+            yield return PlayModeTestHelpers.WaitUntil(() => Bag.SelectedIndex == touchedSlot, "터치한 칸이 골라짐");
 
             // 같은 손가락이 조이스틱이 되면 고양이가 걷기 시작한다.
             yield return PlayModeTestHelpers.WaitForRealSeconds(NothingHappensSeconds);
 
             Assert.IsTrue(Player.enabled, "입력이 잠겨 있으면 핫바가 누름을 막았는지 알 수 없다");
-            Assert.AreEqual(HoeSlotIndex, Bag.SelectedIndex, "터치 한 번에 칸이 한 번만 눌려야 한다");
-            Assert.IsTrue(Hotbar.IsSelected(HoeSlotIndex), "핫바에 선택 표시가 없다");
+            Assert.AreEqual(touchedSlot, Bag.SelectedIndex, "터치 한 번에 칸이 한 번만 눌려야 한다");
+            Assert.IsTrue(Hotbar.IsSelected(touchedSlot), "핫바에 선택 표시가 없다");
             Assert.IsFalse(Mover.IsMoving, "핫바 칸을 터치했는데 고양이가 걷는다");
             Assert.AreEqual(startPosition.x, Player.transform.position.x, PositionTolerance, "x 좌표");
             Assert.AreEqual(startPosition.y, Player.transform.position.y, PositionTolerance, "y 좌표");

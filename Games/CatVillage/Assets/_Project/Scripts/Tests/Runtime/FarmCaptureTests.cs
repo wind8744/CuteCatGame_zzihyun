@@ -25,8 +25,6 @@ namespace CatGames.CatVillage.Tests
         private const string FromVillageSpawnId = "FromVillage";
         private const string FromFarmSpawnId = "FromFarm";
 
-        private const string HoeItemId = "Hoe";
-        private const string WateringCanItemId = "WateringCan";
         private const string CatnipSeedsItemId = "CatnipSeeds";
         private const string CarrotSeedsItemId = "CarrotSeeds";
         private const string PumpkinSeedsItemId = "PumpkinSeeds";
@@ -42,12 +40,11 @@ namespace CatGames.CatVillage.Tests
         private const int CarrotDays = 3;
         private const int PumpkinDays = 4;
 
-        // 새 게임의 가방: 도구는 하나씩, 씨앗은 여섯 개씩. 캡처는 거기에 Catnip 셋을 더한다.
-        private const int StarterToolCount = 1;
+        // 씨앗은 여섯 개씩. 캡처는 거기에 Catnip 셋을 더한다.
         private const int StarterSeedCount = 6;
         private const int CapturedCatnipCount = 3;
 
-        // 핫바 캡처에서 고르는 칸 (물뿌리개).
+        // 핫바 캡처에서 고르는 칸 (Carrot 씨앗).
         private const int SelectedSlotIndex = 1;
 
         // 저장의 물 표시.
@@ -195,13 +192,12 @@ namespace CatGames.CatVillage.Tests
             return PlayModeTestHelpers.FarmJson(0, plots.ToArray());
         }
 
-        // 시작 물품 다섯 칸 뒤에 Catnip 셋. 고른 칸은 없다.
+        // 씨앗 세 칸 뒤에 Catnip 셋. 고른 칸은 없다.
+        // M11 S6: 앞의 호미·물뿌리개 두 칸을 뺐다. 캡처는 핫바의 칸과 선택 표시를 보이는 것이라 든 것의 종류와 무관하다.
         private static string CreateBagJson()
         {
             return PlayModeTestHelpers.InventoryJson(
                 Inventory.NoSelection,
-                PlayModeTestHelpers.SlotJson(HoeItemId, StarterToolCount),
-                PlayModeTestHelpers.SlotJson(WateringCanItemId, StarterToolCount),
                 PlayModeTestHelpers.SlotJson(CatnipSeedsItemId, StarterSeedCount),
                 PlayModeTestHelpers.SlotJson(CarrotSeedsItemId, StarterSeedCount),
                 PlayModeTestHelpers.SlotJson(PumpkinSeedsItemId, StarterSeedCount),

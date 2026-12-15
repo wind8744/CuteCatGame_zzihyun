@@ -46,7 +46,7 @@ namespace CatGames.CatVillage.Editor.Tests
 
         // 카탈로그의 수확물(작물 6, 물고기 5, 채집물 6, 축사의 산출물 2, 요리 6), 도구, 씨앗의 수.
         private const int ProduceCount = 25;
-        private const int ToolCount = 3;
+        private const int ToolCount = 1;
         private const int SeedCount = 6;
 
         // 책장: 집의 두 프리팹의 같은 칸에 하나씩 있다. 앞 칸은 가구를 놓을 수 있는 칸이다.
@@ -79,7 +79,7 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string ItemIconFilesFolder = "_Project/Art/Sprites/Items";
         private const string IconSpriteNamePrefix = "SPR_Icon_";
         private const string TileNamePrefix = "TILE_";
-        private const int ItemCount = 58;
+        private const int ItemCount = 56;
         private const int TrophyCount = 8;
         private const int FestivalCount = 8;
         private const int FurnitureCount = 24;
@@ -196,8 +196,7 @@ namespace CatGames.CatVillage.Editor.Tests
             for (int i = 0; i < catalog.ItemCount; i++)
             {
                 ItemDefinition item = catalog.GetItem(i);
-                bool isTool = item.Kind == ItemKind.Hoe || item.Kind == ItemKind.WateringCan
-                    || item.Kind == ItemKind.FishingRod;
+                bool isTool = item.Kind == ItemKind.FishingRod;
                 bool isSeed = item.Kind == ItemKind.Seed;
                 if (!isTool && !isSeed)
                 {

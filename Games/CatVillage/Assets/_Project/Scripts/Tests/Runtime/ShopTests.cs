@@ -25,8 +25,6 @@ namespace CatGames.CatVillage.Tests
         private const string FarmRegionId = "Farm";
         private const string FromVillageSpawnId = "FromVillage";
 
-        private const string HoeItemId = "Hoe";
-        private const string WateringCanItemId = "WateringCan";
         private const string CatnipSeedsItemId = "CatnipSeeds";
         private const string CarrotSeedsItemId = "CarrotSeeds";
         private const string PumpkinSeedsItemId = "PumpkinSeeds";
@@ -59,15 +57,10 @@ namespace CatGames.CatVillage.Tests
         private const string CatnipSeedsPriceText = "10";
         private const string CarrotSeedsPriceText = "20";
 
-        // 새 게임의 가방: 칸 0 호미, 1 물뿌리개, 2~3 씨앗, 4~7 빈 칸. 도구는 하나씩, 씨앗은 여섯 개씩이다.
-        private const int HoeSlot = 0;
-        private const int WateringCanSlot = 1;
-        private const int CatnipSeedsSlot = 2;
-        private const int CarrotSeedsSlot = 3;
-        private const int FirstExtraSlot = 4;
+        // 새 게임의 가방 (M11 S7: 괭이와 물뿌리개가 없다): 칸 0~1 씨앗 (Catnip, Carrot), 2~10 빈 칸, 11 낚싯대. 도구는 하나씩, 씨앗은 여섯 개씩이다.
+        private const int CarrotSeedsSlot = 1;
         private const int StarterToolCount = 1;
         private const int StarterSeedCount = 6;
-        private const int EmptyCount = 0;
         private const string StarterSeedCountText = "6";
 
         // 새 게임의 재화가 가게 창에 보이는 글자.
@@ -362,15 +355,17 @@ namespace CatGames.CatVillage.Tests
         public IEnumerator ShopBuyRequested_ItemNotSold_IsIgnored()
         {
             yield return LoadVillage(null, PlayModeTestHelpers.EconomyJson(CoinsForUnsoldItems));
+            string bagBefore = Bag.CaptureState();
 
             // 살 값이 없는 도구와 수확물, 카탈로그에 없는 아이템, 빈 id. 오류 로그가 나면 테스트가 실패한다.
-            RequestBuy(HoeItemId);
+            // M11 S6: 도구는 호미 대신 낚싯대로 묻고, 가방은 새 게임의 칸을 하나하나 보지 않고 요청 전과 견준다.
+            RequestBuy(PlayModeTestHelpers.RodItemId);
             RequestBuy(CatnipItemId);
             RequestBuy(UnknownItemId);
             RequestBuy(NoItemId);
 
             Assert.AreEqual(CoinsForUnsoldItems, Economy.Coins, "팔지 않는 것을 요청했는데 재화가 바뀌었다");
-            AssertStarterBag();
+            Assert.AreEqual(bagBefore, Bag.CaptureState(), "팔지 않는 것을 요청했는데 가방이 바뀌었다");
         }
 
         [UnityTest]
@@ -578,17 +573,14 @@ namespace CatGames.CatVillage.Tests
         [UnityTest]
         public IEnumerator Loop_HarvestShipSleepBuyPlant_TurnsProduceIntoSeeds()
         {
-            // 씨앗이 없는 가방에서 시작한다. 밭에는 다 자란 Catnip 하나뿐이고 재화는 0 이다.
+            // 씨앗이 없는 가방에서 시작한다 (M11 S6: 호미·물뿌리개 두 칸도 빼 빈 가방이다). 밭에는 다 자란 Catnip 하나뿐이고 재화는 0 이다.
             yield return LoadGameWithEconomy(
                 true,
                 FarmRegionId,
                 _besideSoil,
                 PlayModeTestHelpers.FarmJson(
                     0, PlayModeTestHelpers.PlotJson(FarmRegionId, _soil.x, _soil.y, CatnipCropId, CatnipDays, Dry)),
-                PlayModeTestHelpers.InventoryJson(
-                    NoSelectedIndex,
-                    PlayModeTestHelpers.SlotJson(HoeItemId, StarterToolCount),
-                    PlayModeTestHelpers.SlotJson(WateringCanItemId, StarterToolCount)),
+                PlayModeTestHelpers.InventoryJson(NoSelectedIndex),
                 PlayModeTestHelpers.EconomyJson(0));
             Assert.AreEqual(0, Bag.CountOf(CatnipSeedsItemId), "전제: 가방에 씨앗이 없다");
 
@@ -656,13 +648,13 @@ namespace CatGames.CatVillage.Tests
                 true, VillageRegionId, _start, PlayModeTestHelpers.FarmJson(0), inventoryJson, economyJson);
         }
 
-        // 빈 칸이 없는 가방 (아래 여덟 칸 뒤의 네 칸은 낚싯대다). 고른 칸은 없다. Catnip 씨앗의 수만 정한다 (99 면 그 묶음에도 자리가 없다).
+        // 빈 칸이 없는 가방 (앞 두 칸과 아래 여덟 칸 뒤의 네 칸은 낚싯대다. M11 S6: 앞 두 칸은 호미·물뿌리개 대신 낚싯대). 고른 칸은 없다. Catnip 씨앗의 수만 정한다 (99 면 그 묶음에도 자리가 없다).
         private static string FullBagJson(int catnipSeedsCount)
         {
             return PlayModeTestHelpers.FullBagJson(
                 NoSelectedIndex,
-                PlayModeTestHelpers.SlotJson(HoeItemId, StarterToolCount),
-                PlayModeTestHelpers.SlotJson(WateringCanItemId, StarterToolCount),
+                PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.RodItemId, StarterToolCount),
+                PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.RodItemId, StarterToolCount),
                 PlayModeTestHelpers.SlotJson(CatnipSeedsItemId, catnipSeedsCount),
                 PlayModeTestHelpers.SlotJson(CarrotSeedsItemId, StarterSeedCount),
                 PlayModeTestHelpers.SlotJson(PumpkinSeedsItemId, StarterSeedCount),
@@ -714,28 +706,6 @@ namespace CatGames.CatVillage.Tests
             Assert.IsTrue(part != null, "가게 창의 줄 아래에 없다: " + path);
             Assert.IsTrue(part.TryGetComponent(out T component), path + " 에 " + typeof(T).Name + " 이 없다");
             return component;
-        }
-
-        private void AssertSlot(int index, string itemId, int count)
-        {
-            string slot = "가방의 칸 " + index.ToString(CultureInfo.InvariantCulture);
-            Assert.AreEqual(itemId, Bag.GetItemId(index), slot + " 의 아이템");
-            Assert.AreEqual(count, Bag.GetCount(index), slot + " 의 수량");
-        }
-
-        // 가방이 새 게임의 시작 물품 그대로다: 도구 둘, 씨앗 둘, 빈 칸 일곱, 끝 칸에 낚싯대.
-        private void AssertStarterBag()
-        {
-            AssertSlot(HoeSlot, HoeItemId, StarterToolCount);
-            AssertSlot(WateringCanSlot, WateringCanItemId, StarterToolCount);
-            AssertSlot(CatnipSeedsSlot, CatnipSeedsItemId, StarterSeedCount);
-            AssertSlot(CarrotSeedsSlot, CarrotSeedsItemId, StarterSeedCount);
-            for (int i = FirstExtraSlot; i < PlayModeTestHelpers.RodSlot; i++)
-            {
-                AssertSlot(i, NoItemId, EmptyCount);
-            }
-
-            AssertSlot(PlayModeTestHelpers.RodSlot, PlayModeTestHelpers.RodItemId, StarterToolCount);
         }
     }
 }

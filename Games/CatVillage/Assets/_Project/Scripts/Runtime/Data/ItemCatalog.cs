@@ -65,6 +65,31 @@ namespace CatGames.CatVillage.Data
             return false;
         }
 
+        /// <summary>
+        /// 그 계절에 가게가 파는 씨앗 (심을 작물이 있는 것) 가운데 사는 값이 가장 싼 것. 값이 같으면 목록에서 앞선 것. 없으면 null.
+        /// 밭을 넓힐 때의 덤이 쓴다. 아무것도 바꾸지 않고 할당이 없다.
+        /// </summary>
+        public ItemDefinition FindCheapestSeedSoldIn(Season season)
+        {
+            ItemDefinition cheapest = null;
+            int count = ItemCount;
+            for (int i = 0; i < count; i++)
+            {
+                ItemDefinition candidate = _items[i];
+                if (candidate == null || candidate.Kind != ItemKind.Seed || candidate.Crop == null || !candidate.IsSoldIn(season))
+                {
+                    continue;
+                }
+
+                if (cheapest == null || candidate.BuyPrice < cheapest.BuyPrice)
+                {
+                    cheapest = candidate;
+                }
+            }
+
+            return cheapest;
+        }
+
         /// <summary>그 아이템의 최대 묶음. 목록에 없으면 0.</summary>
         public int GetMaxStack(string itemId)
         {

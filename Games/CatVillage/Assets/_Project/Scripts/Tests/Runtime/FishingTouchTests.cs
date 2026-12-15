@@ -17,8 +17,8 @@ namespace CatGames.CatVillage.Tests
         private const string FarmRegionId = "Farm";
         private const string TouchscreenDeviceName = "TestTouchscreen";
 
-        // 새 게임의 가방에서 호미가 든 칸. 손가락으로 눌러 보는 칸이다.
-        private const int HoeSlot = 0;
+        // 손가락으로 눌러 보는 칸. 빈 칸도 골라지므로 칸에 든 것과 무관하다 (M11 S6: 호미의 칸이라는 이름을 뺐다).
+        private const int TouchedSlot = 0;
 
         // "일어나지 않는다"를 볼 때 기다리는 실제 시간 (초).
         private const float NothingHappensSeconds = 0.3f;
@@ -112,8 +112,8 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(FishingPhase.Waiting, Fishing.Phase, "전제: 기다리는 중이다");
 
             yield return PlayModeTestHelpers.TouchAt(
-                _touchscreen, PlayModeTestHelpers.ScreenPointOfUi(ExpandedSlot(HoeSlot)));
-            yield return PlayModeTestHelpers.WaitUntil(() => Bag.SelectedIndex == HoeSlot, "터치한 칸이 골라짐");
+                _touchscreen, PlayModeTestHelpers.ScreenPointOfUi(ExpandedSlot(TouchedSlot)));
+            yield return PlayModeTestHelpers.WaitUntil(() => Bag.SelectedIndex == TouchedSlot, "터치한 칸이 골라짐");
 
             // 같은 터치가 동작 버튼으로도 새면 낚시 중의 당기기라 줄이 거둬진다.
             yield return PlayModeTestHelpers.WaitForRealSeconds(NothingHappensSeconds);
@@ -121,7 +121,7 @@ namespace CatGames.CatVillage.Tests
             Assert.IsTrue(Player.enabled, "입력이 잠겨 있으면 핫바가 탭을 막았는지 알 수 없다");
             Assert.AreEqual(FishingPhase.Waiting, Fishing.Phase, "핫바를 누른 손가락이 줄을 당겼다");
             Assert.IsTrue(Bobber.activeInHierarchy, "핫바를 눌렀는데 찌가 꺼졌다");
-            Assert.AreEqual(HoeSlot, Bag.SelectedIndex, "터치 한 번에 칸이 한 번만 눌려야 한다");
+            Assert.AreEqual(TouchedSlot, Bag.SelectedIndex, "터치 한 번에 칸이 한 번만 눌려야 한다");
         }
 
         // [정지] Farm 의 물가에 서서 낚싯대를 골랐다 (날 1, 분 600). 화면 좌표를 구할 수 있게 카메라를 맞춘다.

@@ -25,16 +25,11 @@ namespace CatGames.CatVillage.Tests
         private const string VillageRegionId = "Village";
         private const string StartSpawnId = "Start";
 
-        private const string HoeItemId = "Hoe";
-        private const string WateringCanItemId = "WateringCan";
         private const string CatnipSeedsItemId = "CatnipSeeds";
         private const string CarrotSeedsItemId = "CarrotSeeds";
         private const int ToolCount = 1;
         private const int StarterSeedCount = 6;
 
-        // 새 게임의 가방에서 호미가 든 칸과 첫 빈 칸 (첫 물고기가 들어오는 칸).
-        private const int HoeSlot = 0;
-        private const int FirstEmptySlot = 4;
 
         // 가득 찬 가방에서 고르는 낚싯대의 칸 (시작 물품 네 칸 바로 뒤).
         private const int FullBagRodSlot = 4;
@@ -111,7 +106,7 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator UseWater_NoRodOrHoeSelected_DoesNotCast()
+        public IEnumerator UseWater_NoRodOrSeedSelected_DoesNotCast()
         {
             // 탭 길의 같은 시험은 "물 칸의 탭은 평소의 이동과 같다" 도 보았다. 동작 버튼에는 이동이 없어 그 부분은 없다 (M10d S4a).
             yield return LoadWild(
@@ -125,11 +120,12 @@ namespace CatGames.CatVillage.Tests
             Assert.IsFalse(Bobber.activeInHierarchy, "물가에서 낚싯대를 고르지 않았는데 찌가 떴다");
             Assert.IsFalse(Fishing.CanCastAt(_waterEdge), "고른 것이 없는데 물 칸에 드리울 수 있다고 한다");
 
-            SelectItem(HoeItemId);
-            Assert.IsFalse(UseCell(_waterEdge), "호미를 들었는데 물 칸에 할 일이 있다");
-            Assert.AreEqual(FishingPhase.Idle, Fishing.Phase, "물가에서 호미를 들고 드리웠다");
-            Assert.IsFalse(Bobber.activeInHierarchy, "물가에서 호미를 들었는데 찌가 떴다");
-            Assert.IsFalse(Fishing.CanCastAt(_waterEdge), "호미를 들었는데 물 칸에 드리울 수 있다고 한다");
+            // M11 S6: 호미 대신 씨앗을 든다. 낚싯대가 아닌 것을 들었다는 것은 같다.
+            SelectItem(CatnipSeedsItemId);
+            Assert.IsFalse(UseCell(_waterEdge), "씨앗을 들었는데 물 칸에 할 일이 있다");
+            Assert.AreEqual(FishingPhase.Idle, Fishing.Phase, "물가에서 씨앗을 들고 드리웠다");
+            Assert.IsFalse(Bobber.activeInHierarchy, "물가에서 씨앗을 들었는데 찌가 떴다");
+            Assert.IsFalse(Fishing.CanCastAt(_waterEdge), "씨앗을 들었는데 물 칸에 드리울 수 있다고 한다");
             Assert.AreEqual(_shore, PlayerCell, "물가에서 물을 보면 걷지 않는다");
         }
 
@@ -182,6 +178,9 @@ namespace CatGames.CatVillage.Tests
         public IEnumerator Act_DuringBite_CatchesHookedFish()
         {
             yield return LoadAtShore();
+
+            // M11 S6: 첫 물고기가 드는 칸을 상수(도구 둘과 씨앗 둘의 뒤)로 두지 않고 가방에서 찾는다.
+            int lowestEmpty = LowestEmptySlot();
             Assert.IsTrue(UseCell(_waterEdge));
             StartBite();
 
@@ -189,7 +188,7 @@ namespace CatGames.CatVillage.Tests
             Assert.IsTrue(UseCell(_farPath), "입질 중의 동작이 받아들여지지 않았다");
 
             Assert.AreEqual(1, Bag.CountOf(PlayModeTestHelpers.CarpItemId), "걸린 물고기가 가방에 들어오지 않았다");
-            Assert.AreEqual(PlayModeTestHelpers.CarpItemId, Bag.GetItemId(FirstEmptySlot), "물고기는 가장 낮은 빈 칸에 들어온다");
+            Assert.AreEqual(PlayModeTestHelpers.CarpItemId, Bag.GetItemId(lowestEmpty), "물고기는 가장 낮은 빈 칸에 들어온다");
             Assert.AreEqual(FishingPhase.Idle, Fishing.Phase);
             Assert.IsNull(Fishing.HookedFish, "잡은 뒤에는 걸린 물고기가 없다");
             Assert.AreEqual(1, Fishing.CaughtToday);
@@ -253,9 +252,10 @@ namespace CatGames.CatVillage.Tests
             yield return LoadAtShore();
             Assert.IsTrue(UseCell(_waterEdge));
 
-            // 핫바에서 호미를 고른다. 줄은 그대로다.
-            TapSlot(HoeSlot);
-            Assert.AreEqual(HoeSlot, Bag.SelectedIndex, "전제: 호미를 골랐다");
+            // 핫바에서 씨앗을 고른다. 줄은 그대로다. M11 S6: 호미 대신 씨앗이다. 씨앗을 든 손도 맨흙을 간다.
+            int seedSlot = SlotOf(CatnipSeedsItemId);
+            TapSlot(seedSlot);
+            Assert.AreEqual(seedSlot, Bag.SelectedIndex, "전제: 씨앗을 골랐다");
             Assert.AreEqual(FishingPhase.Waiting, Fishing.Phase, "전제: 다른 칸을 골라도 낚시가 이어진다");
 
             Assert.IsTrue(UseCell(_bareSoil), "낚시 중의 동작이 받아들여지지 않았다");
@@ -263,17 +263,18 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(0, Farm.PlotCount, "낚시 중의 탭이 밭을 갈았다");
             Assert.AreEqual(FishingPhase.Idle, Fishing.Phase, "낚시 중의 탭은 당기기다");
             Assert.IsFalse(Mover.IsMoving, "낚시 중의 탭으로 고양이가 걷는다");
-            Assert.IsTrue(Farm.CanUseAt(_bareSoil), "전제: 낚시 중이 아니었다면 그 탭은 호미질이다");
+            Assert.IsTrue(Farm.CanUseAt(_bareSoil), "전제: 낚시 중이 아니었다면 그 탭은 갈기다");
         }
 
         [UnityTest]
         public IEnumerator Cast_BagFull_ShowsBagFullAndStaysIdle()
         {
             // 시작 물품 네 칸 뒤가 전부 낚싯대라 빈 칸이 없다. 칸 4 의 낚싯대를 골랐다.
+            // M11 S6: 앞 두 칸은 호미·물뿌리개 대신 낚싯대다 (가득 찬 가방의 채움).
             string bag = PlayModeTestHelpers.FullBagJson(
                 FullBagRodSlot,
-                PlayModeTestHelpers.SlotJson(HoeItemId, ToolCount),
-                PlayModeTestHelpers.SlotJson(WateringCanItemId, ToolCount),
+                PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.RodItemId, ToolCount),
+                PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.RodItemId, ToolCount),
                 PlayModeTestHelpers.SlotJson(CatnipSeedsItemId, StarterSeedCount),
                 PlayModeTestHelpers.SlotJson(CarrotSeedsItemId, StarterSeedCount));
             yield return LoadWild(true, FarmRegionId, _shore, SeededDay, SeededMinute, bag);
@@ -453,9 +454,11 @@ namespace CatGames.CatVillage.Tests
             yield return LoadAtShore();
             Assert.IsTrue(UseCell(_waterEdge));
 
-            TapSlot(HoeSlot);
+            // M11 S6: 호미 대신 씨앗의 칸을 고른다. 낚싯대가 아닌 칸이라는 것은 같다.
+            int seedSlot = SlotOf(CatnipSeedsItemId);
+            TapSlot(seedSlot);
 
-            Assert.AreEqual(HoeSlot, Bag.SelectedIndex, "전제: 호미를 골랐다");
+            Assert.AreEqual(seedSlot, Bag.SelectedIndex, "전제: 씨앗을 골랐다");
             Assert.AreEqual(FishingPhase.Waiting, Fishing.Phase, "다른 칸을 골랐다고 줄이 거둬졌다");
             Assert.IsTrue(Bobber.activeInHierarchy, "다른 칸을 골랐다고 찌가 꺼졌다");
 
@@ -615,14 +618,21 @@ namespace CatGames.CatVillage.Tests
             Assert.LessOrEqual(distance, CastRange, "고양이가 물 칸에서 2칸 밖에 섰다: " + cell);
         }
 
-        // 가방에 물고기가 없다: 시작 물품 네 칸과 끝 칸의 낚싯대뿐이다.
+        // 가방에 물고기가 없다: 씨앗 둘과 끝 칸의 낚싯대뿐이다.
+        // M11 S6: 빈 칸의 범위(도구 둘과 씨앗 둘의 뒤)를 상수로 두지 않고, 씨앗과 낚싯대가 아닌 칸이 전부 비었는지 본다.
         private void AssertNoFishInBag()
         {
             Assert.AreEqual(0, Bag.CountOf(PlayModeTestHelpers.CarpItemId), "가방에 Carp 가 있다");
             Assert.AreEqual(0, Bag.CountOf(PlayModeTestHelpers.MinnowItemId), "가방에 Minnow 가 있다");
-            for (int i = FirstEmptySlot; i < PlayModeTestHelpers.RodSlot; i++)
+            for (int i = 0; i < PlayModeTestHelpers.RodSlot; i++)
             {
-                Assert.AreEqual(string.Empty, Bag.GetItemId(i), "빈 칸이어야 하는 칸에 무엇이 들어왔다");
+                string itemId = Bag.GetItemId(i);
+                if (itemId == CatnipSeedsItemId || itemId == CarrotSeedsItemId)
+                {
+                    continue;
+                }
+
+                Assert.AreEqual(string.Empty, itemId, "빈 칸이어야 하는 칸에 무엇이 들어왔다");
             }
 
             Assert.AreEqual(PlayModeTestHelpers.RodItemId, Bag.GetItemId(PlayModeTestHelpers.RodSlot), "끝 칸의 낚싯대");

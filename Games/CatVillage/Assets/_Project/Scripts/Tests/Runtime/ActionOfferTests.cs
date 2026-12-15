@@ -56,7 +56,7 @@ namespace CatGames.CatVillage.Tests
         private const int MaxLockedFrames = 600;
 
         // 무작위 걷기의 울타리 (Farm): 흙(5–10, 10–12)과 그 둘레 한 칸. 큰길·포털·문·출하 상자는 뺀다 (낚시는 SpaceKey 시험이 본다).
-        // 고르는 칸은 시작 물품 넷(괭이, 물뿌리개, 씨앗 둘)이라 갈기·심기·물이 섞인다.
+        // 고르는 칸은 앞 네 칸(StarterInventoryJson 의 빈 칸 둘과 씨앗 둘)이라 갈기·심기·물이 섞인다 (M11 S6: 빈손이 괭이·물뿌리개를 대신한다).
         private const int StarterSlotCount = 4;
         private const int WalkMinX = 4;
         private const int WalkMaxX = 11;
@@ -90,13 +90,13 @@ namespace CatGames.CatVillage.Tests
         private readonly Vector2Int _sparrowCell = new Vector2Int(29, 15);
         private readonly Vector2Int _besideSparrow = new Vector2Int(28, 15);
 
-        // Farm: 큰길, 흙 한가운데, 물가와 그 위 물, 출하 상자, 길 위의 빈 칸.
+        // Farm: 큰길, 흙 한가운데, 물가와 그 위 물, 출하 상자, 길 위의 빈 칸 (밭과 넓히기 표지판 (15, 9) 의 둘레 밖).
         private readonly Vector2Int _farmRoad = new Vector2Int(8, 8);
         private readonly Vector2Int _soilMiddle = new Vector2Int(7, 11);
         private readonly Vector2Int _shore = new Vector2Int(19, 10);
         private readonly Vector2Int _waterEdge = new Vector2Int(19, 11);
         private readonly Vector2Int _shippingBin = new Vector2Int(24, 4);
-        private readonly Vector2Int _emptyRoad = new Vector2Int(14, 8);
+        private readonly Vector2Int _emptyRoad = new Vector2Int(18, 8);
 
         // Home: 침대, 그 옆(깨는 자리), 북쪽 벽의 작업대·책장·게시판·벽·화덕, 가운데.
         private readonly Vector2Int _bed = new Vector2Int(1, 5);

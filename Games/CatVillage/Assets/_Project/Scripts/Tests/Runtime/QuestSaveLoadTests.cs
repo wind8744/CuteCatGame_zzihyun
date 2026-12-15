@@ -16,7 +16,6 @@ namespace CatGames.CatVillage.Tests
         private const string VillageRegionId = "Village";
         private const string QuestSectionId = "quest";
         private const string CatnipItemId = "Catnip";
-        private const string HoeItemId = "Hoe";
 
         // 섹션 "quest" 버전 1 의 골든 문자열: 새 게임. 바꾸려면 섹션 버전을 올린다.
         private const string GoldenNewQuestText =
@@ -127,7 +126,7 @@ namespace CatGames.CatVillage.Tests
 
             // 의뢰 섹션만 처음 상태가 된다. 가방과 시계는 저장된 대로다.
             AssertEmptyProgress();
-            Assert.AreEqual(StarterToolCount, Bag.CountOf(HoeItemId), "가방이 저장된 대로가 아니다");
+            // M11 S6: 호미의 수를 세지 않는다. 저장된 가방의 도구는 낚싯대로 본다.
             Assert.AreEqual(StarterToolCount, Bag.CountOf(PlayModeTestHelpers.RodItemId), "가방이 저장된 대로가 아니다");
             AssertClock(SeededDay, SeededMinute);
         }

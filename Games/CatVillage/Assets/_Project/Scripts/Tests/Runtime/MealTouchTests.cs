@@ -14,7 +14,7 @@ namespace CatGames.CatVillage.Tests
     {
         private const string VillageRegionId = "Village";
 
-        // 가방에 넣어 두는 요리의 수와 그것이 놓이는 칸 (시작 물품 다음의 첫 칸).
+        // 가방에 넣어 두는 요리의 수와 그것이 놓이는 칸 (StarterBagJson 의 빈 칸 둘과 씨앗 둘의 뒤).
         private const int TwoDishes = 2;
         private const int DishSlot = 4;
 

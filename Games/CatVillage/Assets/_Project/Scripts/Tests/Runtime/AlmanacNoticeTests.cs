@@ -26,7 +26,6 @@ namespace CatGames.CatVillage.Tests
     /// </summary>
     public sealed class AlmanacNoticeTests : SceneTestBase
     {
-        private const string HoeItemId = "Hoe";
         private const string CatnipItemId = "Catnip";
         private const string CarrotItemId = "Carrot";
         private const string PumpkinItemId = "Pumpkin";
@@ -54,7 +53,7 @@ namespace CatGames.CatVillage.Tests
         private const int ItemCellTotal = 33;
 
         private const int FirstExtraSlot = 4;
-        private const int HoeSlot = 0;
+        private const int FirstSlot = 0;
         private const int SomeCoins = 500;
         private const int BaseLevel = 0;
 
@@ -331,7 +330,8 @@ namespace CatGames.CatVillage.Tests
             Notice.Advance(Tick);
             Assert.IsFalse(Notice.IsVisible, "씨앗을 샀는데 알림이 떴다");
 
-            Services.Get<EventBus>().Publish(new HotbarSlotChanged(HoeSlot, HoeItemId, 1));
+            // M11 S6: 도감에 칸이 없는 도구는 호미 대신 낚싯대로 본다.
+            Services.Get<EventBus>().Publish(new HotbarSlotChanged(PlayModeTestHelpers.RodSlot, PlayModeTestHelpers.RodItemId, 1));
             Notice.Advance(Tick);
             Assert.IsFalse(Notice.IsVisible, "도구에 알림이 떴다");
 
@@ -729,8 +729,8 @@ namespace CatGames.CatVillage.Tests
             AssertShown(PlayModeTestHelpers.NewEntryNotice(PlayModeTestHelpers.MinnowItemId));
 
             // Minnow 를 가방에서 뺀다. 다시 켰을 때 훑기가 다시 잡지 못한다.
-            Assert.AreEqual(PlayModeTestHelpers.MinnowItemId, Bag.GetItemId(FirstExtraSlot), "전제: Minnow 는 4번 칸에 있다");
-            Assert.IsTrue(Bag.TryRemoveAt(FirstExtraSlot, 1), "Minnow 를 빼지 못했다");
+            // 새 게임의 가방이라 Minnow 는 첫 빈 칸에 들었다. 칸 번호를 상수로 두지 않는다 (M11 S7 에서 새 게임의 가방이 바뀌었다).
+            Assert.IsTrue(Bag.TryRemoveAt(SlotOf(PlayModeTestHelpers.MinnowItemId), 1), "Minnow 를 빼지 못했다");
             Assert.AreEqual(0, Bag.CountOf(PlayModeTestHelpers.MinnowItemId), "전제: Minnow 가 가방에 없다");
 
             // 다른 안내 뒤에서 기다리는 알림을 둔 채 저장하고 다시 켠다.
@@ -788,7 +788,7 @@ namespace CatGames.CatVillage.Tests
             AlmanacController almanac = Object.FindAnyObjectByType<AlmanacController>();
             _hookFoundAlmanac = almanac != null;
             _knownBeforeHook = _hookFoundAlmanac && almanac.IsItemKnown(PumpkinItemId);
-            Services.Get<EventBus>().Publish(new HotbarSlotChanged(HoeSlot, PumpkinItemId, 1));
+            Services.Get<EventBus>().Publish(new HotbarSlotChanged(FirstSlot, PumpkinItemId, 1));
         }
 
         private void AdvanceOnce()

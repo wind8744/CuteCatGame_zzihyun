@@ -16,7 +16,6 @@ namespace CatGames.CatVillage.Tests
     /// </summary>
     public sealed class FestivalPhaseTests : SceneTestBase
     {
-        private const string HoeItemId = "Hoe";
         private const string ClosedTileName = "TILE_FestivalBoothClosed";
         private const string OpenTileName = "TILE_FestivalBoothOpen";
         private const string FromFarmSpawnId = "FromFarm";
@@ -243,7 +242,7 @@ namespace CatGames.CatVillage.Tests
         // 도구뿐인 가방. 고른 칸이 없다.
         private static string ToolBag()
         {
-            return PlayModeTestHelpers.InventoryJson(NoSelectedIndex, PlayModeTestHelpers.SlotJson(HoeItemId, 1));
+            return PlayModeTestHelpers.InventoryJson(NoSelectedIndex, PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.RodItemId, 1));
         }
 
         private void OnPhaseRecorded(FestivalPhaseChanged message)

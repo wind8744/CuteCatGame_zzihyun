@@ -14,7 +14,6 @@ namespace CatGames.CatVillage.Tests
     {
         private const string VillageRegionId = "Village";
 
-        private const string HoeItemId = "Hoe";
         private const string CatnipSeedsItemId = "CatnipSeeds";
         private const string PumpkinItemId = "Pumpkin";
         private const string CatnipItemId = "Catnip";
@@ -283,13 +282,14 @@ namespace CatGames.CatVillage.Tests
         [UnityTest]
         public IEnumerator Talk_ToolSelected_IsPlainTalk()
         {
+            // M11 S6: 호미 대신 낚싯대를 든다. 줄 수 없는 도구라는 것은 같다.
             yield return LoadWithGiftBag(true, WakeMinute, null);
-            SelectItem(HoeItemId);
+            SelectRod();
 
             RequestTalk(MochiId);
 
             Assert.IsFalse(DialoguePanel.IsSecondaryShown, "도구를 들었는데 주기 버튼이 보인다");
-            Assert.AreEqual(StarterToolCount, Bag.CountOf(HoeItemId), "도구가 선물로 빠졌다");
+            Assert.AreEqual(StarterToolCount, Bag.CountOf(PlayModeTestHelpers.RodItemId), "도구가 선물로 빠졌다");
             AssertFriendship(MochiId, PlayModeTestHelpers.TalkPoints, FirstDay, NeverReceivedDay);
 
             yield return CloseDialogue();

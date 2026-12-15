@@ -4,7 +4,7 @@ using UnityEngine;
 namespace CatGames.CatVillage.Gameplay
 {
     /// <summary>
-    /// 세이브 섹션 "farm" 버전 1 의 기록 하나. 상태는 따로 적지 않는다 (작물 id 와 성장일에서 유도한다).
+    /// 세이브 섹션 "farm" 의 기록 하나 (버전 1 과 2 가 같다). 상태는 따로 적지 않는다 (작물 id 와 성장일에서 유도한다).
     /// 필드 이름과 선언 순서가 곧 파일 형식이다. 바꾸려면 섹션 버전을 올린다.
     /// </summary>
     [Serializable]

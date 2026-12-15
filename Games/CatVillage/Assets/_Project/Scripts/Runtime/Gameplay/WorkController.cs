@@ -332,13 +332,17 @@ namespace CatGames.CatVillage.Gameplay
         }
 
         // 그 일에 그날 할 일이 있는가. 바꾸기 전에 묻고 아무것도 바꾸지 않는다. 참이면 DoWork 는 반드시 무엇인가를 바꾼다.
-        private bool HasWork(int job, int day)
+        // 날의 시작은 밭에 그대로 넘길 뿐이다. 깨어서 맞은 날과 비운 날을 여기서 가르지 않는다 (가르는 것은 밭의 정리 규칙이다).
+        private bool HasWork(int job, DayStarted started)
         {
+            int day = started.Day;
             switch (_settings.GetJob(job))
             {
                 case WorkJob.Water:
                     // 비 오는 날인가는 날짜로 묻는다. 밭이 비로 이미 젖었는지에 기대면 같은 이벤트를 듣는 밭과의 순서가 결과를 바꾼다.
-                    return _seasons.GetWeather(day) != Weather.Rain && _farm.DryPlotCount > 0;
+                    // 물을 주면 자랄 작물이 있을 때만 일한다 (M11). 빈 갈린 흙만 마른 날은 쉬고 일당도 없다. 일하는 날에는 DoWork 가 비처럼 빈 흙도 함께 적신다.
+                    // 그날의 계절 정리에 지워질 작물은 밭의 주인이 빼고 센다 (같은 이벤트를 듣는 밭과의 순서가 결과를 바꾸지 않는다).
+                    return _seasons.GetWeather(day) != Weather.Rain && _farm.CountCropsToWater(started) > 0;
                 case WorkJob.Ranch:
                     // 상자가 가득 차면 거둘 수 없으니 통째로 쉰다 (돌보지도 않는다).
                     return _ranch.IsOpen && _ranch.AnimalCount > 0 && _roster.CrateRoom > 0;
@@ -430,8 +434,10 @@ namespace CatGames.CatVillage.Gameplay
 
         // 새 날의 하루치. 일의 순서대로, 일마다 (맡은 주민이 있다, 할 일이 있다, 재화가 일당 이상이다) 일 때만 일하고 일당이 나간다.
         // 처음부터 끝까지 await 가 없다. DayCycle 이 같은 동기 구간의 끝에서 저장하므로 일한 것과 나간 일당이 같은 저장에 실린다.
-        private void SettleDay(int day, DaySummary summary)
+        private void SettleDay(DayStarted started)
         {
+            int day = started.Day;
+            DaySummary summary = started.Summary;
             int wages = 0;
             int brought = 0;
             int skipped = 0;
@@ -444,7 +450,7 @@ namespace CatGames.CatVillage.Gameplay
                 }
 
                 // 할 일이 없던 날은 일당도 기록도 없다. 재화보다 먼저 본다 (재화가 없어도 돈이 모자랐던 날로 적지 않는다).
-                if (!HasWork(job, day))
+                if (!HasWork(job, started))
                 {
                     continue;
                 }
@@ -535,7 +541,7 @@ namespace CatGames.CatVillage.Gameplay
         // DayCycle 이 날짜를 넘긴 직후, 저장 전에 부른다. 날짜는 이 메시지의 것을 쓴다 (비운 날들의 고리 안에서는 _day 가 옛 날짜다).
         private void OnDayStarted(DayStarted message)
         {
-            SettleDay(message.Day, message.Summary);
+            SettleDay(message);
         }
 
         // 분마다 온다. 대입 하나고 할당이 없다.

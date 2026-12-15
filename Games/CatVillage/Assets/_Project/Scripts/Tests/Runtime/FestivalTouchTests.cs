@@ -19,7 +19,6 @@ namespace CatGames.CatVillage.Tests
     public sealed class FestivalTouchTests : SceneTestBase
     {
         private const string TouchscreenDeviceName = "TestTouchscreen";
-        private const string HoeItemId = "Hoe";
         private const string CarrotItemId = "Carrot";
         private const string CatnipItemId = "Catnip";
         private const string RadishItemId = "Radish";
@@ -262,7 +261,7 @@ namespace CatGames.CatVillage.Tests
             yield return CloseFestival();
         }
 
-        // 봄 가방: Carrot 3, Catnip 2, Radish 1, Hoe 1. 고른 칸이 없다.
+        // 봄 가방: Carrot 3, Catnip 2, Radish 1, FishingRod 1 (M11 S6: 출품할 수 없는 도구 칸. 호미 대신 낚싯대). 고른 칸이 없다.
         private static string SpringBag()
         {
             return PlayModeTestHelpers.InventoryJson(
@@ -270,7 +269,7 @@ namespace CatGames.CatVillage.Tests
                 PlayModeTestHelpers.SlotJson(CarrotItemId, CarrotCount),
                 PlayModeTestHelpers.SlotJson(CatnipItemId, 2),
                 PlayModeTestHelpers.SlotJson(RadishItemId, 1),
-                PlayModeTestHelpers.SlotJson(HoeItemId, 1));
+                PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.RodItemId, 1));
         }
 
         // 봄 축제 날의 여는 분에 부스에서 두 칸 아래의 길에서 시작한다. 시간이 흐른다 (8배속).

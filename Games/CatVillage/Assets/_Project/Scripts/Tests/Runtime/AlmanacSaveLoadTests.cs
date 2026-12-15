@@ -39,8 +39,6 @@ namespace CatGames.CatVillage.Tests
         private const int NewerVersion = 2;
         private const int FirstVersion = 1;
 
-        private const int FirstExtraSlot = 4;
-
         private readonly Vector2Int _homeFloor = new Vector2Int(4, 3);
 
         [UnityTest]
@@ -71,8 +69,8 @@ namespace CatGames.CatVillage.Tests
         {
             yield return LoadHome(true, _homeFloor, null);
             AddToBag(PlayModeTestHelpers.MinnowItemId, 1);
-            Assert.AreEqual(PlayModeTestHelpers.MinnowItemId, Bag.GetItemId(FirstExtraSlot), "전제: Minnow 는 4번 칸에 있다");
-            Assert.IsTrue(Bag.TryRemoveAt(FirstExtraSlot, 1), "Minnow 를 빼지 못했다");
+            // 새 게임의 가방이라 Minnow 는 첫 빈 칸에 들었다. 칸 번호를 상수로 두지 않는다 (M11 S7 에서 새 게임의 가방이 바뀌었다).
+            Assert.IsTrue(Bag.TryRemoveAt(SlotOf(PlayModeTestHelpers.MinnowItemId), 1), "Minnow 를 빼지 못했다");
             Saver.SaveNow();
 
             yield return Relaunch(SceneNames.Game);

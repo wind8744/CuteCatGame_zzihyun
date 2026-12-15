@@ -264,7 +264,8 @@ namespace CatGames.CatVillage.Gameplay
                 }
             }
 
-            // 프리팹의 대상은 막힌 칸에, 방문자는 걸을 수 있는 칸에 있어 겹치지 않는다. 두 방문자가 한 칸이면 먼저 알린 쪽이다.
+            // 프리팹의 대상은 막힌 칸에, 방문자는 프리팹의 대상이 없는 칸에 있어 겹치지 않는다 (주민과 동물은 걷는 칸, 넓히기 표지판은 빈 풀 칸).
+            // 두 방문자가 한 칸이면 먼저 알린 쪽이다.
             for (int i = 0; i < _visitors.Count; i++)
             {
                 Interactable visitor = _visitors[i];
@@ -282,7 +283,7 @@ namespace CatGames.CatVillage.Gameplay
         }
 
         /// <summary>
-        /// 이 지역에 와 있는, 프리팹의 것이 아닌 상호작용 대상(주민)을 알린다. 그 대상의 오브젝트가 켜져 있는 동안
+        /// 이 지역에 와 있는, 프리팹의 것이 아닌 상호작용 대상(주민, 동물, 넓히기 표지판)을 알린다. 그 대상의 오브젝트가 켜져 있는 동안
         /// TryGetInteractableAt 이 그것이 지금 선 칸에서 찾아 준다. 걸을 수 있는 칸 판정은 바뀌지 않는다.
         /// 이 지역 인스턴스가 파괴되면 함께 잊힌다. 같은 대상을 다시 알려도 한 번만 든다. null 이면 ArgumentNullException.
         /// </summary>

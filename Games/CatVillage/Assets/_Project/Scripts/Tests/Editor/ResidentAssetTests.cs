@@ -150,7 +150,7 @@ namespace CatGames.CatVillage.Editor.Tests
                         string label = id + " 의 일과의 칸 " + cell;
 
                         Assert.IsTrue(region.WalkGrid.IsWalkable(cell), label + " 을 걸을 수 없다");
-                        Assert.IsFalse(definition.IsSoil(cell), label + " 이 흙이다");
+                        Assert.IsFalse(definition.IsSoil(cell, definition.MaxSoilLevel), label + " 이 흙이다");
                         Assert.IsFalse(region.TryGetPortalAt(cell, out _), label + " 에 포털이 있다");
                         Assert.GreaterOrEqual(Distance(cell, PortalCell()), MinDistance, label + " 이 포털에 너무 가깝다");
                         Assert.AreNotEqual(startCell, cell, label + " 이 스폰 칸이다");
@@ -447,7 +447,7 @@ namespace CatGames.CatVillage.Editor.Tests
         {
             string cellLabel = label + " 의 칸 " + cell;
             Assert.IsFalse(cell.x <= TappedMaxX && cell.y <= TappedMaxY, cellLabel + " 이 다른 테스트가 탭하는 영역 안이다");
-            Assert.IsFalse(definition.IsSoil(cell), cellLabel + " 이 흙이다");
+            Assert.IsFalse(definition.IsSoil(cell, definition.MaxSoilLevel), cellLabel + " 이 흙이다");
             Assert.GreaterOrEqual(Distance(cell, PortalCell()), MinDistance, cellLabel + " 이 포털에 너무 가깝다");
             Assert.GreaterOrEqual(Distance(cell, fromFarmCell), MinDistance, cellLabel + " 이 포털 앞 스폰에 너무 가깝다");
         }

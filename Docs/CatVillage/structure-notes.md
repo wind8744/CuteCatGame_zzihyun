@@ -14,7 +14,7 @@
 - 아이템 id 와 작물 id 는 저장 파일에 들어간다. 한번 정하면 바꾸지 않는다.
 - 월드 탭은 손가락마다 받는다: 입력 액션 `Tap` 은 값을 그대로 넘기는(PassThrough) 액션이고 `<Touchscreen>/touch*/press` 에 묶여 있다 (`<Pointer>/press` 는 먼저 닿은 손가락 하나만 본다). 좌표는 탭한 그 손가락이나 기기에서 읽고 (포인터 좌표 액션을 따로 두지 않는다), 탭이 UI 위인지는 그 좌표로 레이캐스트해서 묻는다. 규칙은 CLAUDE.md §5.1.
 - 실제 시각은 `WallClock` 서비스 하나에서만 읽는다 (런타임 소스에서 `DateTime` 이라는 글자는 `WallClock.cs` 에만 있다). 테스트는 `Now` 를 읽는 시계를 씬보다 먼저 올린다.
-- 오프라인 진행은 `DayCycle.Advance` 가 매번 실제 시각을 `AwayTracker` 에 알리는 것 하나다. 프레임이 돌던 시간은 세지 않으므로 수명주기 콜백(`OnApplicationPause`)에 기대지 않는다. 넘길 날은 한가해질 때까지 대기한다.
+- 오프라인 진행은 `DayCycle.Advance` 가 매번 실제 시각을 `AwayTracker` 에 알리는 것 하나다. 프레임이 돌던 시간은 세지 않으므로 수명주기 콜백(`OnApplicationPause`)에 기대지 않는다. 넘길 날은 한가해질 때까지 대기한다. 대기 중인 날은 저장에도 실린다 (M11): `clock` 버전 2 의 `_awayAnchorUnix` = 마지막으로 본 시각 − 대기 중인 날 × 하루 (`AwayTracker.AnchorUnix`, ADR 0002). 다시 켠 `DayCycle` 은 그 값(없으면 엔벨로프의 저장 시각)에서 한 번에 다시 세므로, 창을 연 채 저장되고 앱이 꺼지는 길과 Title 을 다녀오는 길과 쓰기가 실패한 길이 하나다. 틈의 상태를 앱 수명 서비스로 따로 넘기지 않는다 (M10d R5 의 `AwayHandoff` 는 없앴다).
 - 시계를 멈추고 입력을 잠그는 것은 `DayCycle` 하나다. 흐름(잠, 그동안, 가게, 대화, M7a 의 게시판, M7b 의 부엌, M8a 의 일꾼 게시판, M9a 의 가구 진열대와 작업대)은 `TryBeginFlow` 로만 시작하고 같은 `finally` 에서 풀린다. 새 팝업은 여기에 흐름으로 더한다.
 - 정산 줄의 순서는 `DaySummary.AddCount` 의 `order` 가 정한다 (구독 순서가 아니다). 같은 라벨의 수는 합쳐지므로 여러 날을 한 정산에 실을 수 있다.
 - 지역 프리팹의 상호작용 대상(침대, 출하 상자, 가게 좌판)은 상태 없이 버스에 요청만 낸다. 값과 재화는 Game 씬의 `EconomyController` 가 갖는다.
@@ -42,7 +42,7 @@
 - 주사위는 `DailyRoll.Roll(날짜, 자리, 씨앗, 범위)` 하나다 (순수 함수. 저장되는 난수 상태가 없고 `Random` 을 쓰지 않는다). 곱수와 연산의 순서가 계약이다. 자리의 쓰임은 `WildSettings` 의 상수가 정한다 (채집 자리 i 는 `i × 2`, `i × 2 + 1`. 낚시는 1000 + 분 × 2 부터). 새 쓰임은 자리의 구간을 새로 잡는다. 채집 일꾼(M8b)은 플레이어와 같은 자리를 다시 읽는다 (같은 표라는 뜻이다. 새 쓰임이 아니다).
 - 날마다 다시 나는 것은 "마지막으로 한 날짜"를 저장하고 지우지 않는다 (`ForageLedger`, `FishingTally`). 오늘 했는가는 그 날짜가 오늘과 같은가다. 그래서 `DayStarted` 를 듣지 않고, 잠·오프라인·`SetTime`·이어 하기가 전부 같은 길이다. 채집물의 그림은 `ClockChanged` 의 날짜가 바뀔 때 다시 그린다.
 - `ItemKind.Produce` 는 "팔고 선물하는 것"이다 (수확물, 물고기, 채집물). 어디서 났는지는 `CropDefinition`·`WildItemDefinition` 이 안다. 그래서 출하·선물·판매의 코드는 M6b 에서 바뀌지 않았다.
-- 물·흙처럼 지도에서 나온 칸 목록은 지역 정의가 갖는다 (`RegionDefinition._waterCells`, `_soilCells`). 지도에 없는 자리 목록(채집 자리)은 설정 SO (`WildSettings`)가 갖는다. 지역 프리팹은 둘 다 모른다. 채집물의 그림은 Game 씬의 `ForageController` 가 스프라이트 넷을 지금 지역에 맞춰 놓는다 (주민과 같은 모양).
+- 물·흙처럼 지도에서 나온 칸 목록은 지역 정의가 갖는다 (`RegionDefinition._waterCells`, `_soilCells`). 밭을 넓히면 열리는 흙은 지도의 글자가 아니라 지역 지도의 사각형 목록에서 나오고 (`RegionSpec.ExpansionSoil`, i 번째가 i + 1 단계), 지역 정의의 나란한 두 배열 (`_expansionSoilCells`, `_expansionSoilLevels`) 에 단계 오름차순으로 실린다 (M11). 처음의 흙 `_soilCells` 는 건드리지 않는다. 지금 단계는 `FarmController` 가 갖고 (`farm._level`), 흙을 묻는 쪽은 `FarmField.IsSoil` (지금 단계까지 열린 흙) 을 지난다. 지도에 없는 자리 목록(채집 자리)은 설정 SO (`WildSettings`)가 갖는다. 지역 프리팹은 둘 다 모른다. 채집물의 그림은 Game 씬의 `ForageController` 가 스프라이트 넷을 지금 지역에 맞춰 놓는다 (주민과 같은 모양).
 - 가방에 새 시작 도구를 더할 때는 끝 칸에 놓고 `inventory` 섹션의 버전을 올려 옛 저장에 넣어 준다 (`InventoryController.GrantFishingRod`). 칸 수는 에셋 값 하나(`_bagSlotCount`)이고 `HotbarHud` 는 칸 수를 배열의 길이에서 읽는다.
 - 테스트의 "가득 찬 가방"은 `PlayModeTestHelpers.FullBagJson` 으로 만든다 (남는 칸을 낚싯대로 채운다. 도구는 출하·선물·구매·수확 어느 것과도 섞이지 않는다).
 - 그 프레임의 탭보다 늦게 흘러야 하는 시간은 `LateUpdate` 에서 흘린다 (`FishingController`. 탭은 `PlayerController.Update` 가 처리한다). 실행 순서 속성 없이 "입질이 끝나는 프레임의 탭은 잡은 것"이 된다.

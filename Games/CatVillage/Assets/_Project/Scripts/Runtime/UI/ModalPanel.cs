@@ -10,6 +10,8 @@ namespace CatGames.CatVillage.UI
     /// 글자와 버튼 한두 개를 띄우고 버튼이 눌릴 때까지 기다리는 패널. 씬에는 꺼진 채로 두고 ShowAsync 가 켰다 끈다.
     /// 잠자기 확인, 하루 정산, 새 게임 확인, 대사 창이 모두 이 컴포넌트의 인스턴스다.
     /// 대사 창의 둘째 버튼(선물 "주기")은 띄울 때마다 보일지와 그 안의 그림을 SetSecondary 로 정한다.
+    /// 넓히기 확인의 첫 버튼("넓히기")은 띄울 때마다 눌리는지를 SetPrimaryInteractable 로 정한다 (재화가 모자라면 끈다).
+    /// 넓히기 확인에는 본문 아래에 값의 줄(동전 그림 옆의 숫자)과 그 아래의 한 줄(모자란 수)이 있고 SetCost 로 채운다.
     /// </summary>
     public sealed class ModalPanel : MonoBehaviour
     {
@@ -19,6 +21,10 @@ namespace CatGames.CatVillage.UI
         [SerializeField] private Button _secondaryButton;
         [Tooltip("Optional picture inside the secondary button (the item to give). Set with SetSecondary.")]
         [SerializeField] private Image _secondaryIcon;
+        [Tooltip("Optional number next to a coin picture, under the body (the price). Set with SetCost.")]
+        [SerializeField] private TMP_Text _cost;
+        [Tooltip("Optional line under the price (how many coins are missing). Set with SetCost.")]
+        [SerializeField] private TMP_Text _costNote;
 
         private bool _isOpen;
         private bool _hasAnswer;
@@ -33,11 +39,20 @@ namespace CatGames.CatVillage.UI
         /// <summary>본문 글자.</summary>
         public string BodyText => _body.text;
 
+        /// <summary>첫 버튼이 눌리는 상태면 true.</summary>
+        public bool IsPrimaryInteractable => _primaryButton.interactable;
+
         /// <summary>둘째 버튼이 있고 켜져 있으면 true.</summary>
         public bool IsSecondaryShown => _secondaryButton != null && _secondaryButton.gameObject.activeSelf;
 
         /// <summary>둘째 버튼 안의 그림. 그림 칸이 없으면 null.</summary>
         public Sprite SecondaryIcon => _secondaryIcon != null ? _secondaryIcon.sprite : null;
+
+        /// <summary>값의 줄의 글자 (동전 그림 옆의 숫자). 값의 줄이 없는 패널이면 빈 문자열.</summary>
+        public string CostText => _cost != null ? _cost.text : string.Empty;
+
+        /// <summary>값 아래의 줄의 글자 (모자란 수). 그 줄이 없는 패널이면 빈 문자열.</summary>
+        public string CostNoteText => _costNote != null ? _costNote.text : string.Empty;
 
         private void OnEnable()
         {
@@ -104,6 +119,15 @@ namespace CatGames.CatVillage.UI
         }
 
         /// <summary>
+        /// 첫 버튼이 눌리는지를 정한다. 꺼진 버튼은 흐리게 보이고 탭과 단축 키를 받지 않는다 (둘째 버튼으로만 닫힌다).
+        /// 다시 정할 때까지 그대로다. 떠 있는 동안 불러도 된다.
+        /// </summary>
+        public void SetPrimaryInteractable(bool isInteractable)
+        {
+            _primaryButton.interactable = isInteractable;
+        }
+
+        /// <summary>
         /// 둘째 버튼을 보이거나 숨기고, 그림 칸이 있으면 icon 을 넣는다 (null 이면 그림을 숨긴다). 둘째 버튼이 없는 패널에서는 아무것도 하지 않는다.
         /// 떠 있는 동안 불러도 된다.
         /// </summary>
@@ -119,6 +143,23 @@ namespace CatGames.CatVillage.UI
             {
                 _secondaryIcon.sprite = icon;
                 _secondaryIcon.enabled = icon != null;
+            }
+        }
+
+        /// <summary>
+        /// 값의 줄의 숫자와 그 아래의 한 줄을 정한다 (note 가 비었으면 그 줄은 빈다). 그 줄들이 없는 패널에서는 아무것도 하지 않는다.
+        /// 다시 정할 때까지 그대로다. 떠 있는 동안 불러도 된다.
+        /// </summary>
+        public void SetCost(string cost, string note)
+        {
+            if (_cost != null)
+            {
+                _cost.text = cost;
+            }
+
+            if (_costNote != null)
+            {
+                _costNote.text = note;
             }
         }
 

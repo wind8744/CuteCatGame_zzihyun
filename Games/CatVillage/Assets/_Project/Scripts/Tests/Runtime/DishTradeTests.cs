@@ -16,15 +16,11 @@ namespace CatGames.CatVillage.Tests
         private const string FarmRegionId = "Farm";
         private const string VillageRegionId = "Village";
 
-        private const string HoeItemId = "Hoe";
-        private const string WateringCanItemId = "WateringCan";
         private const string CatnipSeedsItemId = "CatnipSeeds";
         private const string CarrotSeedsItemId = "CarrotSeeds";
         private const string CarrotItemId = "Carrot";
 
         // 새 게임의 가방: 칸 0 호미, 1 물뿌리개, 2~3 씨앗 여섯 개씩. 심은 것은 칸 4 부터 놓인다.
-        private const int HoeSlot = 0;
-        private const int WateringCanSlot = 1;
         private const int CatnipSeedsSlot = 2;
         private const int CarrotSeedsSlot = 3;
         private const int FirstExtraSlot = 4;
@@ -199,11 +195,9 @@ namespace CatGames.CatVillage.Tests
             return LoadWild(true, VillageRegionId, _villageStart, SeededDay, SeededMinute, inventoryJson);
         }
 
-        // 시작 물품 네 칸과 끝 칸의 낚싯대가 그대로다.
+        // 씨앗 두 칸과 끝 칸의 낚싯대가 그대로다. M11 S6: 호미·물뿌리개의 칸은 보지 않는다 (도구는 낚싯대로 본다).
         private void AssertStarterSlots()
         {
-            AssertSlot(HoeSlot, HoeItemId, StarterToolCount);
-            AssertSlot(WateringCanSlot, WateringCanItemId, StarterToolCount);
             AssertSlot(CatnipSeedsSlot, CatnipSeedsItemId, StarterSeedCount);
             AssertSlot(CarrotSeedsSlot, CarrotSeedsItemId, StarterSeedCount);
             AssertSlot(PlayModeTestHelpers.RodSlot, PlayModeTestHelpers.RodItemId, StarterToolCount);

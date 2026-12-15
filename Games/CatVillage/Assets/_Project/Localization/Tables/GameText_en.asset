@@ -730,14 +730,6 @@ MonoBehaviour:
     m_Localized: Gather
     m_Metadata:
       m_Items: []
-  - m_Id: 632283313
-    m_Localized: Hoe
-    m_Metadata:
-      m_Items: []
-  - m_Id: 632283314
-    m_Localized: Watering Can
-    m_Metadata:
-      m_Items: []
   - m_Id: 632283315
     m_Localized: Catnip Seeds
     m_Metadata:
@@ -1056,6 +1048,74 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 1993248544382976
     m_Localized: Save and go to the title?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058393761079296
+    m_Localized: Expand
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058393765273600
+    m_Localized: Later
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058393765273601
+    m_Localized: Bigger Field
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058393765273602
+    m_Localized: Field expanded!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2174485233917952
+    m_Localized: '{0} x{1}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058393765273604
+    m_Localized: '{0} short'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058393765273605
+    m_Localized: Opens {0} more plots
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2076709477146624
+    m_Localized: Bigger Barn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2076709481340928
+    m_Localized: New friends moved in!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2076709481340929
+    m_Localized: 'New friends: {0}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2084652163522560
+    m_Localized: x{0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2174485238112256
+    m_Localized: '{0}, {1}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2174485238112257
+    m_Localized: Chicken
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2174485238112258
+    m_Localized: Cow
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2189152870195200
+    m_Localized: No bag room for the seeds
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2189152874389504
+    m_Localized: 'Bonus: {0} x{1}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2217040638107648
+    m_Localized: x1
     m_Metadata:
       m_Items: []
   references:

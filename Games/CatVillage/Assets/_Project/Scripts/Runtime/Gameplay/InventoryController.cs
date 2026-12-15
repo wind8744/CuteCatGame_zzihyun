@@ -10,13 +10,14 @@ using CatGames.Core.Save;
 namespace CatGames.CatVillage.Gameplay
 {
     /// <summary>
-    /// 세이브 섹션 "inventory" 의 주인. 가방(= 핫바)을 갖고, 새 게임에 시작 물품을 넣고, 넣기·쓰기·선택이 일어날 때마다
+    /// 세이브 섹션 "inventory" 의 주인. 가방(= 핫바)을 갖고, 새 게임에 시작 물품(씨앗 두 가지와 낚싯대)을 넣고, 넣기·쓰기·선택이 일어날 때마다
     /// 모든 칸의 값을 버스로 알린다. 쌓기 규칙은 Inventory 가, 복원 검증은 InventorySaveCodec 이 갖는다.
     /// </summary>
     public sealed class InventoryController : MonoBehaviour, ISaveable
     {
         private const string SaveSectionId = "inventory";
-        private const int SaveSectionVersion = 2;
+        // 버전 3 (M11): 모양은 버전 2 와 같고 괭이와 물뿌리개가 없다. 옛 빌드가 그 두 아이템을 다시 적지 못하게 올렸다 (ADR 0002).
+        private const int SaveSectionVersion = 3;
 
         // 가방이 8칸이고 낚싯대가 없던 때의 저장. 이 버전까지는 읽은 뒤에 낚싯대를 넣어 준다.
         private const int LastVersionWithoutRod = 1;
@@ -240,7 +241,8 @@ namespace CatGames.CatVillage.Gameplay
 
             // 새 가방에 읽은 뒤 끝에서 바꿔 끼운다. 도중에 던져도 지금 가방은 건드려지지 않는다.
             var restored = new Inventory(_settings.BagSlotCount);
-            int adjusted = InventorySaveCodec.Restore(data, restored, _catalog.GetMaxStack);
+            // 버전 2 까지의 저장은 코덱이 괭이와 물뿌리개의 칸만 비운다. 낚싯대는 그 뒤에 넣어, 빈 칸을 고르는 규칙이 버전 1 그대로다.
+            int adjusted = InventorySaveCodec.Restore(data, restored, _catalog.GetMaxStack, version);
             if (version <= LastVersionWithoutRod)
             {
                 GrantFishingRod(restored);

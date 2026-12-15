@@ -11,6 +11,9 @@
   정한 게임 크기(px)로 줄여 캔버스 아래 가운데(발 피벗)에 둔다.
 - 들꽃 타일 (계절 넷, 100² 한 칸, 겨울은 빈 그림): 걸을 수 있는 땅 장식이라 키 큰 층이 아니라 표시 층에 깐다.
 - 울타리 16장: 이웃 넷(N E S W) 연결로 고른다. 칸 경계에서 정확히 이어져야 해서 스크립트로 그린다.
+- 잡초 타일 (계절 넷 × 변형 다섯, 100² 한 칸): 잠긴 밭을 덮는다. 그 계절 풀의 색 위에 덤불·방석 잎·땅 얼룩·잔가지·돌을
+  변형마다 손으로 정한 자리에 놓는다 (풀 옆에서 이음매가 없고, 줄 맞춘 작물로 보이지 않는다).
+- 넓히기 표지판 (빈 판, 밭의 새싹, 축사의 병아리): 스크립트로 그린다. 기둥에 기운 나무판과 더하기 딱지, 글자는 없다.
 """
 import argparse
 import json
@@ -87,6 +90,107 @@ def _poisson_torus(rng, n, min_dist, size, tries=60, margin=0.0):
     return pts
 
 
+def _blade(d, x0, y0, ang, length, w0, idx, ss, droop=0.55, tip=0.3):
+    """잎 한 장: 밑동에서 곧게 올라와 ang 쪽으로 휘는 끝이 가는 면 (2차 곡선의 양옆으로 폭을 준 다각형). 끝점을 돌려준다."""
+    p1 = (x0 + math.sin(ang * (1 - droop)) * length * 0.5, y0 - math.cos(ang * (1 - droop)) * length * 0.5)
+    p2 = (x0 + math.sin(ang) * length, y0 - math.cos(ang) * length)
+    left, right, n = [], [], 10
+    for i in range(n + 1):
+        t = i / n
+        cx = (1 - t) ** 2 * x0 + 2 * t * (1 - t) * p1[0] + t * t * p2[0]
+        cy = (1 - t) ** 2 * y0 + 2 * t * (1 - t) * p1[1] + t * t * p2[1]
+        tx = 2 * (1 - t) * (p1[0] - x0) + 2 * t * (p2[0] - p1[0])
+        ty = 2 * (1 - t) * (p1[1] - y0) + 2 * t * (p2[1] - p1[1])
+        ln = math.hypot(tx, ty) or 1.0
+        w = w0 * (1 - (1 - tip) * t) / 2
+        left.append((cx - ty / ln * w, cy + tx / ln * w))
+        right.append((cx + ty / ln * w, cy - tx / ln * w))
+    d.polygon(left + right[::-1], fill=idx)
+    r = w0 * tip / 2
+    d.ellipse([p2[0] - r, p2[1] - r, p2[0] + r, p2[1] + r], fill=idx)
+    d.ellipse([x0 - w0 / 2, y0 - w0 / 2, x0 + w0 / 2, y0 + w0 / 2], fill=idx)
+    return p2
+
+
+def _stamp_weed(d, m, x, y, s, rot, ss, jit):
+    """잡초 덮개의 무늬 (M11 S8). 풀 포기(tuft)와 달리 크기·모양이 제각각이라 줄 맞춘 작물로 읽히지 않는다. 선 없이 색 면.
+    jit 는 그 무늬 하나의 모양을 정하는 시드다 (같은 시드면 같은 그림)."""
+    rng = np.random.default_rng(jit)
+    idx, idx2, tip = m["color"], m.get("color2", m["color"]), m.get("tip")
+    shape = m["shape"]
+    if shape == "clump":  # 웃자란 풀 덤불: 밑동 하나에서 부채꼴로 퍼지는 길고 휜 잎. 가운데가 길고 바깥이 짧다. 앞쪽 잎 몇은 밝은 색
+        n = m.get("blades", 6)
+        h, w0 = s * ss, max(2.4, s * m.get("width", 0.15)) * ss
+        spread = m.get("spread", 1.0)
+        tips = []
+        order = list(range(n))
+        back = [i for i in order if i % 2 == 0]
+        front = [i for i in order if i % 2 == 1]
+        jitter = rng.uniform(-0.12, 0.12, n)
+        lens = rng.uniform(0.82, 1.08, n)
+        for group, col in ((back, idx), (front, idx2)):
+            for i in group:
+                u = i / (n - 1) - 0.5
+                a = u * 2 * spread + jitter[i] + rot
+                k = (1.0 - 0.55 * abs(u * 2) ** 1.5) * lens[i]
+                tips.append(_blade(d, x + u * h * 0.34, y, a, h * k, w0, col, ss))
+        d.ellipse([x - h * 0.2, y - h * 0.05, x + h * 0.2, y + h * 0.05], fill=idx)
+        if tip is not None:  # 이삭·꽃·눈: 잎 끝 몇 곳의 둥근 점 (색은 계절이 정한다)
+            r = m.get("tip_size", 2.4) * ss
+            pick = rng.permutation(len(tips))[:m.get("tips", 2)]
+            for i in pick:
+                d.ellipse([tips[i][0] - r, tips[i][1] - r, tips[i][0] + r, tips[i][1] + r], fill=tip)
+    elif shape == "rosette":  # 땅에 붙은 넓은 잎 (위에서 본 방석 모양). 세로로 눌러 비스듬히 본 것처럼
+        k = m.get("leaves", 6)
+        r, sq = s * ss / 2, m.get("squash", 0.62)
+        for i in range(k):
+            a = rot + 2 * math.pi * i / k + rng.uniform(-0.25, 0.25)
+            ln = r * rng.uniform(0.6, 1.05)  # 길이가 제각각이라 별이나 꽃으로 읽히지 않는다
+            hw = r * m.get("width", 0.26)
+            pts = []
+            for t in np.linspace(0, 1, 9):  # 물방울 꼴: 가운데 뾰족, 바깥이 둥글다
+                w = hw * math.sin(math.pi * t ** 0.6)
+                pts.append((t * ln, w))
+            pts += [(px, -py) for px, py in pts[::-1]]
+            poly = [(x + math.cos(a) * px - math.sin(a) * py, y + (math.sin(a) * px + math.cos(a) * py) * sq)
+                    for px, py in pts]
+            d.polygon(poly, fill=idx if i % 2 == 0 else idx2)
+        if tip is not None:
+            rr = m.get("tip_size", 2.6) * ss
+            d.ellipse([x - rr, y - rr * sq, x + rr, y + rr * sq], fill=tip)
+    elif shape == "patch":  # 고르지 않은 땅 얼룩: 겹친 타원 몇
+        r = s * ss / 2
+        for _ in range(m.get("lobes", 4)):
+            ox, oy = rng.uniform(-0.45, 0.45) * r, rng.uniform(-0.3, 0.3) * r
+            rx, ry = rng.uniform(0.45, 0.7) * r, rng.uniform(0.3, 0.45) * r
+            d.ellipse([x + ox - rx, y + oy - ry, x + ox + rx, y + oy + ry], fill=idx)
+    elif shape == "twig":  # 마른 잔가지: 한 번 갈라진 짧은 선
+        w = max(2.0, m.get("width", 2.6)) * ss
+        ln = s * ss
+
+        def seg(x0, y0, a, l):
+            x1, y1 = x0 + math.cos(a) * l, y0 - math.sin(a) * l
+            d.line([(x0, y0), (x1, y1)], fill=idx, width=int(round(w)))
+            for cx, cy in ((x0, y0), (x1, y1)):
+                d.ellipse([cx - w / 2, cy - w / 2, cx + w / 2, cy + w / 2], fill=idx)
+            return x1, y1
+        x0, y0 = x - math.cos(rot) * ln / 2, y + math.sin(rot) * ln / 2
+        seg(x0, y0, rot, ln)
+        fx, fy = x0 + math.cos(rot) * ln * 0.55, y0 - math.sin(rot) * ln * 0.55
+        seg(fx, fy, rot + rng.choice([-1.0, 1.0]) * rng.uniform(0.6, 0.9), ln * 0.38)
+    elif shape == "stone":  # 작은 돌: 납작한 타원과 아래쪽의 어두운 면
+        rx, ry = s * ss / 2, s * ss / 2 * 0.7
+        d.ellipse([x - rx, y - ry, x + rx, y + ry], fill=idx2)
+        d.ellipse([x - rx, y - ry, x + rx, y + ry * 0.45], fill=idx)
+        d.ellipse([x - rx * 0.86, y - ry * 0.3, x + rx * 0.86, y + ry * 0.62], fill=idx)
+        d.chord([x - rx, y - ry, x + rx, y + ry], 20, 160, fill=idx2)
+    else:
+        raise SystemExit(f"모르는 무늬: {shape}")
+
+
+WEED_SHAPES = ("clump", "rosette", "patch", "twig", "stone")
+
+
 def _stamp(d, shape, x, y, s, rot, idx, ss):
     """색 번호 idx 로 무늬 하나 (작업 해상도 ss 배). 선 없이 색 면."""
     def line(x0, y0, x1, y1, w):
@@ -121,14 +225,29 @@ def scatter_labels(t):
     rng = np.random.default_rng(t["seed"])
     im = Image.new("L", (n, n), 0)
     d = ImageDraw.Draw(im)
+    placed = []  # 앞 무늬들이 놓인 자리 (clear 를 준 무늬가 이것들과 겹치지 않게 피한다)
     for m in t["motifs"]:
-        pts = _poisson_torus(rng, m["count"], m["min_dist"], TILE, margin=t.get("margin", 0.0))
+        # 무늬마다 margin 을 따로 줄 수 있다 (큰 덤불은 칸 경계를 넘지 않게 넓게, 작은 돌은 좁게)
+        margin = m.get("margin", t.get("margin", 0.0))
+        if "at" in m:  # 자리를 손으로 정한 무늬 (칸 안의 px)
+            pts = [np.array(p, float) for p in m["at"]]
+        else:
+            pts = _poisson_torus(rng, m["count"], m["min_dist"], TILE, margin=margin)
+        clear = m.get("clear")
+        if clear:
+            pts = [p for p in pts if all(math.hypot(p[0] - q[0], p[1] - q[1]) >= clear for q in placed)]
         for p in pts:
             s = rng.uniform(*m["size"])
             rot = rng.uniform(-m.get("rot", 0.0), m.get("rot", 0.0))
+            weed = m["shape"] in WEED_SHAPES
+            jit = int(rng.integers(1 << 30)) if weed else 0
+            placed.append(p)
             for ox in (-TILE, 0, TILE):
                 for oy in (-TILE, 0, TILE):
-                    _stamp(d, m["shape"], (p[0] + ox) * ss, (p[1] + oy) * ss, s, rot, m["color"], ss)
+                    if weed:
+                        _stamp_weed(d, m, (p[0] + ox) * ss, (p[1] + oy) * ss, s, rot, ss, jit)
+                    else:
+                        _stamp(d, m["shape"], (p[0] + ox) * ss, (p[1] + oy) * ss, s, rot, m["color"], ss)
     return np.asarray(im).astype(np.int64)
 
 
@@ -136,7 +255,9 @@ def variant_labels(t):
     """[(접미사, 색 번호 지도)]. scatter.variants 의 시드마다 하나 더 (A 가 기본, B, C ...)."""
     out = [("", texture_labels(t))]
     for i, seed in enumerate(t.get("scatter", {}).get("variants", [])):
-        out.append(("_" + chr(ord("B") + i), scatter_labels(dict(t["scatter"], seed=seed))))
+        # 변형은 시드 하나(무늬는 같고 자리만 다르다)거나, scatter 의 값을 덮어쓰는 표다 (무늬 목록까지 바꾼 변형)
+        over = seed if isinstance(seed, dict) else {"seed": seed}
+        out.append(("_" + chr(ord("B") + i), scatter_labels(dict(t["scatter"], **over))))
     return out
 
 
@@ -199,6 +320,23 @@ def render_labels(lab, palette, size=TILE):
 
 def opaque(rgb):
     return np.dstack([rgb, np.full(rgb.shape[:2], 255, np.uint8)])
+
+
+def render_cutout(lab, palette, ground, size=TILE):
+    """색 번호 지도 → size² RGBA. ground 의 색 번호(바탕, 바탕의 잔풀, 땅 얼룩)는 투명하고 나머지 무늬만 남는다 (M11 R1).
+    색을 알파로 미리 곱해 줄이므로 무늬의 가장자리에 바탕색이 묻지 않는다. 감싸는 경계는 render_labels 와 같다."""
+    pal = np.array(palette, np.float32)
+    keep = (~np.isin(lab, list(ground))).astype(np.float32)
+    big_a = np.tile(keep, (3, 3))
+    big = np.tile(pal[lab] * keep[..., None], (3, 3, 1))
+    cut = slice(size, 2 * size)
+    a = pp._resize_f(big_a, (size * 3, size * 3))[cut, cut]
+    pre = np.stack([pp._resize_f(big[..., i], (size * 3, size * 3)) for i in range(3)], -1)[cut, cut]
+    a = np.clip(a, 0.0, 1.0)
+    rgb = np.where(a[..., None] > 1e-4, pre / np.maximum(a[..., None], 1e-6), 0.0)
+    out = np.dstack([np.clip(np.rint(rgb), 0, 255), np.rint(a * 255)]).astype(np.uint8)
+    out[out[..., 3] == 0] = 0  # 보이지 않는 픽셀의 색은 0 (같은 입력이면 같은 바이트)
+    return out
 
 
 # ---------- 가장자리 (blob 47) ----------
@@ -557,6 +695,171 @@ def fence_piece(conn, f):
 N_BIT, E_BIT, S_BIT, W_BIT = 1, 2, 4, 8
 
 
+def _sign_icon(d, icon, cx, cy, u, c, line, lw):
+    """판 위의 그림 하나 (글자 없이 무엇을 넓히는지). d 는 그리는 판, (cx, cy) 는 그림의 가운데, u 는 한 단위(작업 px),
+    c 는 색 표, lw 는 안쪽 선 굵기 (작업 px). 겉선을 먼저 굵게 그리고 그 위에 색 면을 얹는다."""
+    c = {k: tuple(v) for k, v in c.items()}
+    def blob(boxes, fill):
+        for x0, y0, x1, y1 in boxes:
+            d.ellipse([x0 - lw, y0 - lw, x1 + lw, y1 + lw], fill=line)
+        for x0, y0, x1, y1 in boxes:
+            d.ellipse([x0, y0, x1, y1], fill=fill)
+
+    def poly(pts, fill):
+        d.polygon(pts, fill=fill)
+        d.line(pts + [pts[0]], fill=line, width=int(round(lw)), joint="curve")
+
+    def leaf(x0, y0, ang, ln, wd, fill):  # 물방울 꼴 잎: (x0, y0) 에서 ang 쪽으로
+        pts = []
+        for t in np.linspace(0, 1, 13):
+            w = wd * math.sin(math.pi * t ** 0.9)
+            pts.append((t * ln, w))
+        pts += [(px, -py) for px, py in pts[::-1]]
+        rot = [(x0 + math.cos(ang) * px - math.sin(ang) * py, y0 - math.sin(ang) * px - math.cos(ang) * py)
+               for px, py in pts]
+        d.polygon(rot, fill=fill)
+        d.line(rot + [rot[0]], fill=line, width=int(round(lw)), joint="curve")
+
+    if icon == "sprout":  # 밭: 흙 두둑에서 올라온 떡잎 둘
+        by = cy + 10 * u
+        d.line([(cx, by - 2 * u), (cx, cy - 1 * u)], fill=line, width=int(round(2.8 * u + 2 * lw)))
+        d.line([(cx, by - 2 * u), (cx, cy - 1 * u)], fill=c["leaf"], width=int(round(2.8 * u)))
+        leaf(cx, cy - 0.5 * u, math.radians(128), 14.5 * u, 4.4 * u, c["leaf"])
+        leaf(cx, cy - 0.5 * u, math.radians(52), 14.5 * u, 4.4 * u, c["leaf_light"])
+        d.chord([cx - 12 * u - lw, by - 5 * u - lw, cx + 12 * u + lw, by + 5 * u + lw], 180, 360, fill=line)
+        d.rectangle([cx - 12 * u - lw, by - 1, cx + 12 * u + lw, by + lw], fill=line)
+        d.chord([cx - 12 * u, by - 5 * u, cx + 12 * u, by + 5 * u], 180, 360, fill=c["soil"])
+    elif icon == "chick":  # 축사: 병아리 한 마리 (몸, 머리, 부리, 눈, 날개)
+        bx, by = cx + 2 * u, cy + 3.5 * u
+        hx, hy = cx - 5.5 * u, cy - 4.5 * u
+        poly([(hx - 6.5 * u, hy - 0.5 * u), (hx - 11.5 * u, hy + 1.5 * u), (hx - 6.5 * u, hy + 3.5 * u)], c["beak"])
+        blob([(bx - 10.5 * u, by - 8 * u, bx + 10.5 * u, by + 8 * u), (hx - 7 * u, hy - 7 * u, hx + 7 * u, hy + 7 * u)],
+             c["chick"])
+        d.arc([bx - 3 * u, by - 4 * u, bx + 7 * u, by + 4 * u], 20, 170, fill=line, width=int(round(lw)))
+        d.ellipse([hx - 3.6 * u, hy - 2.6 * u, hx - 0.8 * u, hy + 0.2 * u], fill=line)
+        for fx in (bx - 3.5 * u, bx + 3.5 * u):
+            d.line([(fx, by + 7.5 * u), (fx, by + 11 * u)], fill=line, width=int(round(lw)))
+    elif icon != "none":
+        raise SystemExit(f"모르는 표지판 그림: {icon}")
+
+
+def _sign_canvas(g, CW, H, ss=4):
+    """표지판과 딱지가 같이 쓰는 그리기 판: (canvas, paste, finish). paste 는 겉선으로 부풀려 깔고 속을 얹고, finish 는 줄여 RGBA 로 낸다."""
+    ow = g["outline"]
+    line = tuple(g["outline_color"])
+    yy, xx = np.ogrid[-ow * ss:ow * ss + 1, -ow * ss:ow * ss + 1]
+    disc = (xx * xx + yy * yy) <= (ow * ss) ** 2
+    canvas = np.zeros((H * ss, CW * ss, 4), np.float32)
+
+    def paste(mask, rgb_im):
+        """mask(L) 를 겉선으로 부풀려 깔고 그 위에 rgb_im(RGB, 같은 크기) 을 mask 만큼 얹는다."""
+        a = np.asarray(mask, np.float32) / 255
+        grown = ndimage.grey_dilation(a, footprint=disc)
+        for alpha, col in ((grown, np.array(line, np.float32)), (a, np.asarray(rgb_im, np.float32))):
+            al = alpha[..., None]
+            canvas[..., :3] = canvas[..., :3] * (1 - al) + col * al
+            canvas[..., 3:] = np.maximum(canvas[..., 3:], al)
+
+    def finish():
+        a = canvas[..., 3:]
+        pre = (canvas[..., :3] * a).reshape(H, ss, CW, ss, 3).mean((1, 3))
+        al = a.reshape(H, ss, CW, ss, 1).mean((1, 3))
+        rgb = np.where(al > 1e-4, pre / np.maximum(al, 1e-6), np.array(line, np.float32))
+        return np.clip(np.rint(np.dstack([rgb, al * 255])), 0, 255).astype(np.uint8)
+
+    return paste, finish
+
+
+def _badge_disc(bd, size, px, py, ss, color=None, mark_color=None):
+    """더하기 딱지 하나의 (mask, 속 그림): (px, py) 가 가운데 (그리는 판의 px)."""
+    r = bd["radius"]
+    badge = Image.new("L", size, 0)
+    ImageDraw.Draw(badge).ellipse([(px - r) * ss, (py - r) * ss, (px + r) * ss, (py + r) * ss], fill=255)
+    brgb = Image.new("RGB", size, tuple(color or bd["color"]))
+    db = ImageDraw.Draw(brgb)
+    ms, mt = bd["mark_size"], bd["mark_width"]
+    for x0, y0, x1, y1 in ((px - ms / 2, py - mt / 2, px + ms / 2, py + mt / 2),
+                           (px - mt / 2, py - ms / 2, px + mt / 2, py + ms / 2)):
+        db.rounded_rectangle([x0 * ss, y0 * ss, x1 * ss, y1 * ss], radius=mt / 2 * ss,
+                             fill=tuple(mark_color or bd["mark_color"]))
+    return badge, brgb
+
+
+def badge_piece(g, piece):
+    """딱지만 한 장 → RGBA (M11 R1). 표지판의 딱지와 같은 동그라미·겉선이고 색만 다르다 (살 수 있음: 초록, 모자람: 회색).
+    게임이 판 위에 따로 얹어 살 수 있을 때만 튀게 한다. 발바닥 줄(캔버스 아래 margin)이 겉선의 맨 아래다."""
+    bd, ss = g["badge"], 4
+    CW, H = bd["canvas"]
+    paste, finish = _sign_canvas(g, CW, H, ss)
+    # 반 px 올린다: 동그라미의 아래 끝 줄이 발바닥 줄을 넘지 않고, 가운데가 판에 그릴 때처럼 반 px 자리에 와서 판 위에 px 가 맞게 얹힌다
+    py = H - g["margin"] - g["outline"] - bd["radius"] - 0.5
+    mask, rgb = _badge_disc(bd, (CW * ss, H * ss), CW / 2, py, ss, piece.get("color"), piece.get("mark_color"))
+    paste(mask, rgb)
+    return finish()
+
+
+def sign_piece(g, icon="none", icon_unit=None, with_badge=True):
+    """넓히기 표지판 → RGBA (M11 S8). 기둥 하나에 조금 기운 나무 판, 판에는 글자 대신 그림 하나(icon)와 모서리의 더하기 딱지.
+    with_badge 가 False 면 딱지를 그리지 않는다 (게임이 badge_piece 의 딱지를 따로 얹는다, M11 R1).
+    생성 그림(Art/Village 의 시안)의 문법을 코드로 따른다: 납작한 나무색, 굵은 겉선, 짧은 나뭇결 몇 줄, 모서리의 못.
+    외곽선의 맨 아래가 발바닥 줄(캔버스 아래 margin)이다."""
+    CW, H = g["canvas"]
+    m, ow, ss = g["margin"], g["outline"], 4
+    line = tuple(g["outline_color"])
+    base = H - m - ow                  # 기둥의 맨 아래. 그 아래 ow 줄은 외곽선이다
+    cx = CW / 2
+    bw, bh = g["board"]
+    by1 = base - g["board_lift"]       # 판의 아랫변
+    by0 = by1 - bh
+    bcy = (by0 + by1) / 2
+    paste, finish = _sign_canvas(g, CW, H, ss)
+
+    # 기둥
+    pw = g["post_width"]
+    post = Image.new("L", (CW * ss, H * ss), 0)
+    ImageDraw.Draw(post).rounded_rectangle(
+        [(cx - pw / 2) * ss, bcy * ss, (cx + pw / 2) * ss - 1, base * ss - 1], radius=2 * ss, fill=255)
+    post_rgb = Image.new("RGB", post.size, tuple(g["post_color"]))
+    dp = ImageDraw.Draw(post_rgb)
+    for gx, gy0, gy1 in g.get("post_grain", []):  # 기둥의 세로 나뭇결
+        dp.line([((cx + gx) * ss, (base - gy0) * ss), ((cx + gx) * ss, (base - gy1) * ss)], fill=tuple(g["grain_color"]),
+                width=int(round(g["grain_width"] * ss)))
+    paste(post, post_rgb)
+
+    # 판: 따로 그려 조금 기울인다 (손으로 박은 팻말). 나뭇결과 못, 그림은 판과 함께 기운다
+    board = Image.new("L", (CW * ss, H * ss), 0)
+    box = [(cx - bw / 2) * ss, by0 * ss, (cx + bw / 2) * ss - 1, by1 * ss - 1]
+    ImageDraw.Draw(board).rounded_rectangle(box, radius=g["board_radius"] * ss, fill=255)
+    face = Image.new("RGB", board.size, tuple(g["board_color"]))
+    df = ImageDraw.Draw(face)
+    gw = int(round(g["grain_width"] * ss))
+    seam = by0 + bh * g.get("seam", 0.5)
+    df.line([(box[0], seam * ss), (box[2], seam * ss)], fill=tuple(g["seam_color"]), width=gw)  # 널 두 장의 이음
+    for gx0, gx1, gy in g.get("grain", []):  # 짧은 나뭇결 (판 왼쪽 위에서 잰 px)
+        df.line([((cx - bw / 2 + gx0) * ss, (by0 + gy) * ss), ((cx - bw / 2 + gx1) * ss, (by0 + gy) * ss)],
+                fill=tuple(g["grain_color"]), width=gw)
+    nr, ni = g["nail_radius"] * ss, g["nail_inset"] * ss
+    for nx in (box[0] + ni, box[2] - ni):
+        for ny in (box[1] + ni, box[3] - ni):
+            df.ellipse([nx - nr, ny - nr, nx + nr, ny + nr], fill=tuple(g["nail_color"]), outline=line,
+                       width=max(1, int(round(g["inner_line"] * ss * 0.8))))
+    u = (icon_unit or g["icon_unit"]) * ss
+    _sign_icon(df, icon, (cx + g["icon_dx"]) * ss, (bcy + g["icon_dy"]) * ss, u, g["icon_colors"], line,
+               g["inner_line"] * ss)
+    tilt, center = g.get("tilt", 0.0), (cx * ss, bcy * ss)
+    board = board.rotate(tilt, resample=Image.BICUBIC, center=center)
+    face = face.rotate(tilt, resample=Image.BICUBIC, center=center, fillcolor=tuple(g["board_color"]))
+    paste(board, face)
+
+    # 더하기 딱지: 판의 오른쪽 위 모서리에 걸친 동그라미 ("더 넓게"). 기울지 않는다
+    bd = g.get("badge")
+    if bd and with_badge:
+        mask, rgb = _badge_disc(bd, board.size, cx + bw / 2 + bd["dx"], by0 + bd["dy"], ss)
+        paste(mask, rgb)
+
+    return finish()
+
+
 def fence_name(conn):
     s = "".join(c for b, c in ((N_BIT, "N"), (E_BIT, "E"), (S_BIT, "S"), (W_BIT, "W")) if conn & b)
     return "SPR_Fence_" + (s or "Post")
@@ -630,6 +933,14 @@ def build(out_dir, only_tiles=False):
                     rgb = render_labels(lab, pal)
                     save("SPR_Tile_Grass" + sea + suf, opaque(rgb))
                     base_rgb.setdefault("Grass" + sea, rgb)
+        elif "season_base" in t:  # 계절의 풀 위에 덧그리는 땅 (잡초): 그 계절 풀의 색 뒤에 제 색을 붙여 칠한다
+            for sea, pal in tiles[t["season_base"]]["seasons"].items():
+                for suf, lab in labels[name]:
+                    save("SPR_Tile_" + t["name"] + "_" + sea + suf, opaque(render_labels(lab, pal + t["season_colors"][sea])))
+                    if "lift" in t:  # 같은 무늬에서 바탕을 뺀 "풀만": 덮개가 걷힐 때 이것만 떠오른다 (바탕은 제자리에서 흙으로 바뀐다)
+                        lf = t["lift"]
+                        save("SPR_Tile_" + lf["name"] + "_" + sea + suf,
+                             render_cutout(lab, pal + t["season_colors"][sea], lf["ground"]))
         else:
             for suf, lab in labels[name]:
                 rgb = render_labels(lab, t["palette"])
@@ -677,6 +988,10 @@ def build(out_dir, only_tiles=False):
     f = v["fence"]
     for conn in range(16):
         save(fence_name(conn), fence_piece(conn, f))
+    for sname, sg in v["sign"]["signs"].items():  # 판과 기둥은 같고 판 위의 그림만 다르다
+        save(v["sign"]["name"] + sname, sign_piece(v["sign"], sg["icon"], sg.get("icon_unit"), sg.get("badge", True)))
+    for bname, piece in v["sign"]["badge"].get("pieces", {}).items():  # 판 위에 따로 얹는 딱지 (살 수 있음·모자람)
+        save(v["sign"]["badge"]["name"] + bname, badge_piece(v["sign"], piece))
     return made
 
 

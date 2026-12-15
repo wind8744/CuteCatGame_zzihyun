@@ -19,7 +19,6 @@ namespace CatGames.CatVillage.Tests
         private const string VillageRegionId = "Village";
         private const string FromFarmSpawnId = "FromFarm";
 
-        private const string HoeItemId = "Hoe";
         private const string CatnipItemId = "Catnip";
 
         // 가게의 줄. 가구의 번호 순서다.
@@ -47,7 +46,6 @@ namespace CatGames.CatVillage.Tests
         private const string BuyText = "Buy";
 
         // 새 게임의 가방: 칸 0 호미, 1 물뿌리개, 2~3 씨앗, 4 부터 받은 칸, 끝 칸에 낚싯대.
-        private const int HoeSlot = 0;
         private const int FirstExtraSlot = 4;
 
         // 가득 찬 가방의 첫 칸에 든 깔개의 수.
@@ -199,7 +197,8 @@ namespace CatGames.CatVillage.Tests
         [UnityTest]
         public IEnumerator Buy_SameRowTwice_StacksAndSpendsTwice()
         {
-            yield return LoadShop(true, PlayModeTestHelpers.StarterBagJson(), CoinsForTwoChairs);
+            // M11 S6: 앞 네 칸이 찬 가방이다 (도구 두 칸 대신 낚싯대). 산 가구가 받은 칸 자리(첫 빈 칸)에 드는 것을 본다.
+            yield return LoadShop(true, PlayModeTestHelpers.PackedBagJson(), CoinsForTwoChairs);
             yield return OpenFurnitureShop();
 
             ClickOrder(ChairRow);
@@ -382,8 +381,9 @@ namespace CatGames.CatVillage.Tests
         public IEnumerator Open_DoesNotChangeBagSelectionOrCoins()
         {
             yield return LoadShop(true, PlayModeTestHelpers.StarterBagJson(), PlentyOfCoins);
-            SelectItem(HoeItemId);
-            Assert.AreEqual(HoeSlot, Bag.SelectedIndex, "전제: 호미를 골랐다");
+            // M11 S6: 호미 대신 낚싯대를 고른다. 무엇이 든 칸을 고른 채라는 것은 같다.
+            SelectRod();
+            Assert.AreEqual(PlayModeTestHelpers.RodSlot, Bag.SelectedIndex, "전제: 낚싯대를 골랐다");
             string[] snapshot = SnapshotBag();
 
             yield return OpenFurnitureShop();
@@ -451,9 +451,10 @@ namespace CatGames.CatVillage.Tests
         {
             yield return LoadShop(
                 true,
-                PlayModeTestHelpers.StarterBagJson(PlayModeTestHelpers.SlotJson(CatnipItemId, 1)),
+                PlayModeTestHelpers.PackedBagJson(PlayModeTestHelpers.SlotJson(CatnipItemId, 1)),
                 SomeCoins);
 
+            // M11 S6: 앞 네 칸이 찬 가방이다 (도구 두 칸 대신 낚싯대). 고른 칸 앞의 칸이 전부 찬 전제를 도구 없이 세운다.
             // 묶음의 마지막 하나를 쓴 뒤의 모습을 만든다: 고른 칸이 비었고 선택은 그 칸에 남아 있다.
             SelectItem(CatnipItemId);
             Assert.IsTrue(Bag.TryConsumeSelected(), "전제: 고른 칸에서 하나를 뺐다");
@@ -471,12 +472,13 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(1, Bag.GetCount(FirstExtraSlot));
             Assert.AreEqual(Inventory.NoSelection, Bag.SelectedIndex, "빈 칸의 선택이 풀리지 않았다");
 
-            // 무엇이 든 칸을 골랐으면 그 선택은 그대로다.
-            SelectItem(HoeItemId);
+            // 무엇이 든 칸을 골랐으면 그 선택은 그대로다. M11 S6: 호미 대신 낚싯대다.
+            SelectRod();
+            int filledSlot = Bag.SelectedIndex;
             Assert.IsTrue(Decor.Buy(ChairRow), "의자를 한 번 더 사지 못했다");
 
             Assert.AreEqual(2, Bag.GetCount(FirstExtraSlot), "같은 가구가 쌓이지 않았다");
-            Assert.AreEqual(HoeSlot, Bag.SelectedIndex, "찬 칸의 선택이 풀렸다");
+            Assert.AreEqual(filledSlot, Bag.SelectedIndex, "찬 칸의 선택이 풀렸다");
             Assert.AreEqual(SomeCoins - PlayModeTestHelpers.ChairPrice * 2, Economy.Coins, "두 번의 값만큼 줄지 않았다");
         }
 
