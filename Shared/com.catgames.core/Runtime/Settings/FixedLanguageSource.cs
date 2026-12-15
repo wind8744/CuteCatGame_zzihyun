@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace CatGames.CatVillage.Core
+namespace CatGames.Core.Settings
 {
     /// <summary>정해 둔 언어를 돌려준다. 테스트가 기기 언어를 바꿔 끼울 때 쓴다.</summary>
     public sealed class FixedLanguageSource : ISystemLanguageSource

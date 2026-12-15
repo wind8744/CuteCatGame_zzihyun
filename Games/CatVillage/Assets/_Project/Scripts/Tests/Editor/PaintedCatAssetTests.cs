@@ -10,7 +10,7 @@ using NUnit.Framework;
 namespace CatGames.CatVillage.Editor.Tests
 {
     /// <summary>
-    /// 새 고양이 그림(M10b S3)의 에셋: 목록에 30장이 캐릭터로 들어갔고, 자세 모음·털 색 후보·플레이어 프리팹이 규격대로 조립됐는지 본다.
+    /// 새 고양이 그림(M10b S3, 지금은 공통 패키지)의 에셋: 30장이 캐릭터 아틀라스에 묶였고, 자세 모음·털 색 후보·플레이어 프리팹이 규격대로 조립됐는지 본다.
     /// 그림의 픽셀 내용은 보지 않는다 (같은 이름으로 다시 그려 바꿔 끼운다).
     /// </summary>
     public sealed class PaintedCatAssetTests
@@ -27,22 +27,23 @@ namespace CatGames.CatVillage.Editor.Tests
         private const float BodyScale = 0.4375f;
 
         [Test]
-        public void Manifest_EveryCatPose_IsCharacterInCharactersAtlas()
+        public void CharactersAtlas_HoldsEveryPackageCatPoseAndManifestHasNoCats()
         {
-            var byPath = new Dictionary<string, PaintedArtBuilder.ResolvedEntry>();
+            // 고양이 자세 그림은 공통 패키지에 있고 목록(PaintedArt.json) 밖이다. ATL_Characters 는 패키지의 그림만 묶는다.
             foreach (PaintedArtBuilder.ResolvedEntry entry in Entries())
             {
-                byPath.Add(entry.Path, entry);
                 Assert.AreNotEqual(TrialHeroName, entry.Name, "시안 TrialHero 는 목록에서 뺐다");
+                Assert.AreNotEqual(CharactersAtlas, entry.Atlas, entry.Path + " 는 패키지의 고양이 그림이 아니다");
             }
 
-            List<string> cats = PaintedCats.AllSpritePaths();
+            List<PaintedArtBuilder.ResolvedEntry> cats = PaintedArtBuilder.PackageEntries();
             Assert.AreEqual(30, cats.Count, "털 셋 × 다섯 + 주민 셋 × 다섯");
-            foreach (string path in cats)
+            var atlasDependencies = new HashSet<string>(AssetDatabase.GetDependencies(PaintedArtBuilder.AtlasPath(CharactersAtlas), false));
+            foreach (PaintedArtBuilder.ResolvedEntry entry in cats)
             {
-                Assert.IsTrue(byPath.TryGetValue(path, out PaintedArtBuilder.ResolvedEntry entry), "목록에 없다: " + path);
-                Assert.AreEqual(PaintedArtKind.Character, entry.Kind, path);
-                Assert.AreEqual(CharactersAtlas, entry.Atlas, path);
+                Assert.AreEqual(PaintedArtKind.Character, entry.Kind, entry.Path);
+                Assert.AreEqual(CharactersAtlas, entry.Atlas, entry.Path);
+                Assert.IsTrue(atlasDependencies.Contains(entry.Path), CharactersAtlas + " 에 없다: " + entry.Path + ". Build Painted Art 를 돌린다");
             }
         }
 

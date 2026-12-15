@@ -14,6 +14,7 @@ using CatGames.CatVillage.Core;
 using CatGames.CatVillage.Data;
 using CatGames.CatVillage.Gameplay;
 using CatGames.CatVillage.UI;
+using CatGames.Core.Settings;
 using CatGames.Core;
 using CatGames.Core.Events;
 using CatGames.Core.Save;

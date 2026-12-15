@@ -1,7 +1,9 @@
 using UnityEngine;
 using CatGames.CatVillage.Core;
+using CatGames.Core.Settings;
 using CatGames.Core;
 using CatGames.Core.Events;
+using CatGames.UI;
 
 namespace CatGames.CatVillage.UI
 {

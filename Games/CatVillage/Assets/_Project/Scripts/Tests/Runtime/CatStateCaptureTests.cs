@@ -17,7 +17,7 @@ namespace CatGames.CatVillage.Tests
     /// </summary>
     public sealed class CatStateCaptureTests : SceneTestBase
     {
-        private const string PoseSetsFolder = "Assets/_Project/Data/Cats/";
+        private const string PoseSetsFolder = "Packages/com.catgames.cats/Runtime/PoseSets/";
         private const string MotionPath = "Packages/com.catgames.cats/Runtime/Animation/SO_CatMotion_Standard.asset";
         private const string FileName = "cat_states_{0}.png";
         private const float CellWidth = 1.7f;

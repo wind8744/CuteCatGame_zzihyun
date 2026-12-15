@@ -22,3 +22,15 @@
 - `RestoreState` 는 자기가 스스로는 쓰지 않는 값을 만나면 조용히 고치지 말고 던집니다. 그러면 원본 파일이 보존되고 릴리스 빌드에도 로그가 남습니다.
 - DTO 의 필드 이름이 곧 파일 형식입니다. 필드를 바꾸면 `SaveVersion` 을 올립니다.
 - 테스트는 임시 폴더를 줍니다. 이 패키지는 `Application.persistentDataPath` 를 읽지 않습니다.
+
+## 기기 설정 (`CatGames.Core.Settings`)
+
+`DeviceSettings` 는 게임 저장과 다른 폴더의 `SaveSystem` 에 섹션 `settings` 로 저장합니다 (ADR 0003). 언어(고르기 전에는 `null`), 왼손, 음악·효과음 음량(0..1), 진동, 화면 흔들림 줄이기, 조준 보정을 들고, 값을 바꾸면 곧바로 저장합니다. 음량 막대는 손을 뗐을 때 한 번 부릅니다. 옛 버전의 섹션은 없던 값을 기본값으로 읽습니다. 기기 언어는 `ISystemLanguageSource` 를 `Services` 에 올려 정하고, 테스트는 `FixedLanguageSource` 를 끼웁니다.
+
+## 현지화 (`CatGames.Core.Localization`, 따로 둔 어셈블리)
+
+`com.unity.localization` 과 `com.unity.ugui` 가 있을 때만 컴파일됩니다. 게임의 Localization Settings 의 시작 언어 선택기를 `SavedLanguageSelector` → `DeviceLanguageSelector` → 기본 언어 순으로 둡니다. 라벨마다 `LocalizedFontAsset` 을 붙이고 글꼴 표(Asset Table)의 항목을 가리키게 합니다. 언어가 고정된 라벨(언어 고르기 단추)은 `_fixedLocaleCode` 를 정하고 같은 항목을 가리킵니다.
+
+## iOS 빌드 (`CatGames.Core.Editor.IosPlayerBuild`)
+
+게임의 메뉴가 씬 목록과 출력 폴더를 넘겨 `IosPlayerBuild.Build(sdk, output, scenes)` 를 부릅니다. 활성 플랫폼을 iOS 로 바꿔 빌드한 뒤 (Addressables 가 활성 플랫폼으로 묶입니다) SDK 와 플랫폼을 되돌립니다.

@@ -29,9 +29,10 @@ Cat/
 - **게임 문서**: 허브 `Docs/<Game>.md` (방향, 기둥, 루프, 로드맵) 와 `Docs/<Game>/` (`milestones/<M>.md` 진행 기록·확인할 것·가정, `decisions.md` §9 결정 목록, `structure-notes.md` 구조 메모). 지금 마일스톤 파일만 읽고, 나머지는 grep 한다.
 
 **공통 패키지 현황.** 아래에 없는 API 는 아직 없다. 필요하면 패키지에 구현하고 테스트를 붙인 뒤 이 줄을 고친다.
-- `core`: `Services` 로케이터, `SceneFlow`, `EventBus`, `ISaveable`/`SaveSystem`, `CatLog`. 예정: 풀링, 오디오.
-- `cats`: `CatDefinition` (코드 이름, 표기, 털·무늬 색, 성격 태그. 에셋 `Runtime/Roster/SO_Cat_<Name>`). `CatAnimator` (표준 상태 10개 = `CatPoseSet` 의 자세 그림 다섯 + `CatMotion` 의 코드 트윈, 표 `Runtime/Animation/SO_CatMotion_Standard`). `CatPoseSet.Face` (선 자세 그림 속 머리의 정사각형, 동그란 얼굴을 자를 때). `CatPoseSet.GetFacing` (자세 그림이 원래 보는 옆쪽, 꼬리의 반대)와 `CatAnimator.SetFacingLeft` (볼 쪽을 받아 그림마다 뒤집는다. 게임이 `flipX` 를 직접 쓰지 않는다). `CatAnimator.Nudge` (자세는 그대로 두고 짧은 통 튐·갸웃을 더한다). 예정: 표정·음성·스킨·눈 색, `CatFace`.
-- `ui`, `services`: 전부 예정.
+- `core`: `Services` 로케이터, `SceneFlow`, `EventBus`, `ISaveable`/`SaveSystem`, `CatLog`. `DeviceSettings` (기기 설정 섹션 `settings` v3: 언어, 왼손, 음량 둘, 진동, 흔들림 줄이기, 조준 보정)·`ISystemLanguageSource`. 따로 둔 어셈블리 `CatGames.Core.Localization` (Localization·TMP 가 있을 때만): 시작 언어 선택기 `SavedLanguageSelector`·`DeviceLanguageSelector`, 글꼴 바꾸기 `LocalizedFontAsset`. 에디터 `IosPlayerBuild` (iOS 빌드 절차). 예정: 풀링, 오디오.
+- `cats`: `CatDefinition` (코드 이름, 표기, 털·무늬 색, 성격 태그. 에셋 `Runtime/Roster/SO_Cat_<Name>`). `CatAnimator` (표준 상태 10개 = `CatPoseSet` 의 자세 그림 다섯 + `CatMotion` 의 코드 트윈, 표 `Runtime/Animation/SO_CatMotion_Standard`). `CatPoseSet.Face` (선 자세 그림 속 머리의 정사각형, 동그란 얼굴을 자를 때). `CatPoseSet.GetFacing` (자세 그림이 원래 보는 옆쪽, 꼬리의 반대)와 `CatAnimator.SetFacingLeft` (볼 쪽을 받아 그림마다 뒤집는다. 게임이 `flipX` 를 직접 쓰지 않는다). `CatAnimator.Nudge` (자세는 그대로 두고 짧은 통 튐·갸웃을 더한다). 자세 그림 30장과 자세 모음 (`Runtime/Art/<Cat>/`, `Runtime/PoseSets/SO_CatPoseSet_*`, 빌더 `CatPoseSetBuilder` 가 들여오기·머리 자리·보는 쪽 표를 맡고 아틀라스는 게임이 묶는다). 예정: 표정·음성·스킨·눈 색, `CatFace`.
+- `ui`: `SafeAreaFitter`, 한글 글꼴 Jua (`Runtime/Fonts`, TTF·TMP 동적 에셋·OFL, `JuaFontBuilder` 가 만들고 글자를 검사한다). 예정: 떠 있는 스틱, 누름 단추.
+- `services`: 전부 예정.
 
 ## 3. 기술 스택
 

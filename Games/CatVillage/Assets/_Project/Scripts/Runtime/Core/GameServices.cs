@@ -3,6 +3,7 @@ using System.IO;
 using UnityEngine;
 using UnityEngine.Localization.Settings;
 using UnityEngine.ResourceManagement.AsyncOperations;
+using CatGames.Core.Settings;
 using CatGames.Core;
 using CatGames.Core.Events;
 using CatGames.Core.Save;

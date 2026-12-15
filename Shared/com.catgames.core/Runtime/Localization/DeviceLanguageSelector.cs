@@ -2,9 +2,9 @@ using System;
 using System.Globalization;
 using UnityEngine;
 using UnityEngine.Localization.Settings;
-using CatGames.Core;
+using CatGames.Core.Settings;
 
-namespace CatGames.CatVillage.Core
+namespace CatGames.Core.Localization
 {
     /// <summary>
     /// 기기 언어를 따르는 시작 언어 선택기. 패키지의 SystemLocaleSelector 그대로이되 두 가지만 바꾼다.
