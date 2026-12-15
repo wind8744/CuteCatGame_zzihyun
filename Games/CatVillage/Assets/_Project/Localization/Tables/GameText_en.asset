@@ -1114,6 +1114,10 @@ MonoBehaviour:
     m_Localized: 'Bonus: {0} x{1}'
     m_Metadata:
       m_Items: []
+  - m_Id: 2217040638107648
+    m_Localized: x1
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

@@ -68,7 +68,7 @@ namespace CatGames.CatVillage.Tests
             {
                 { "shop.title", "씨앗 가게" },
                 { "common.close", "닫기" },
-                { "common.buy", "사기" },
+                { "shop.buyOne", "1개" },
             };
             int checkedCount = 0;
             foreach (LocalizeStringEvent binding in Object.FindObjectsByType<LocalizeStringEvent>())

@@ -516,6 +516,7 @@ namespace CatGames.CatVillage.Editor
             ("expand.ranch.title", "Bigger Barn"),
             ("summary.hint", "Tap to continue"),
             ("shop.title", "Seed Shop"),
+            ("shop.buyOne", "x1"),
             ("quest.title", "Barn"),
             ("quest.deliver", "Deliver"),
             ("quest.restored", "Restored!"),

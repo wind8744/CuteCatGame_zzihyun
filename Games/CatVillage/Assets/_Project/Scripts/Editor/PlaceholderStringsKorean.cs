@@ -48,6 +48,7 @@ namespace CatGames.CatVillage.Editor
             ("expand.ranch.title", "축사 넓히기"),
             ("summary.hint", "화면을 누르면 넘어가요."),
             ("shop.title", "씨앗 가게"),
+            ("shop.buyOne", "1개"),
             ("quest.title", "축사"),
             ("quest.deliver", "납품"),
             ("quest.restored", "복구 완료!"),

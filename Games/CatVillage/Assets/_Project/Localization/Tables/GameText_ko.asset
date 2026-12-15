@@ -1114,6 +1114,10 @@ MonoBehaviour:
     m_Localized: "\uB364: {0} {1}\uAC1C"
     m_Metadata:
       m_Items: []
+  - m_Id: 2217040638107648
+    m_Localized: "1\uAC1C"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

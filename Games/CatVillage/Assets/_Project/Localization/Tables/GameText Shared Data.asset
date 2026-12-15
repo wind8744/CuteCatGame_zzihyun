@@ -1111,6 +1111,10 @@ MonoBehaviour:
     m_Key: expand.farm.bonus
     m_Metadata:
       m_Items: []
+  - m_Id: 2217040638107648
+    m_Key: shop.buyOne
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

@@ -1955,7 +1955,7 @@ namespace CatGames.CatVillage.Editor
                 EnsureHitSize(buyManyButton.targetGraphic, buyManySize);
 
                 var buySize = new Vector2(ShopBuyWidth, ShopRowButtonHeight);
-                Button buyButton = CreateLocalizedButton(row.transform, "BuyButton", TextKeys.CommonBuy, new Vector2(ShopBuyX, 0f), buySize);
+                Button buyButton = CreateLocalizedButton(row.transform, "BuyButton", TextKeys.ShopBuyOne, new Vector2(ShopBuyX, 0f), buySize);
                 MakePrimary(buyButton);
                 EnsureHitSize(buyButton.targetGraphic, buySize);
 
