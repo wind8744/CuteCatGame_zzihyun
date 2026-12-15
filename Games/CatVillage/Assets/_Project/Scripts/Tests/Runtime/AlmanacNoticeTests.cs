@@ -50,7 +50,7 @@ namespace CatGames.CatVillage.Tests
 
         // 한 번에 기다릴 수 있는 나머지의 가장 큰 수: 물건 칸 서른셋에서 먼저 온 하나를 뺀다.
         private const int MaxMore = 32;
-        private const int ItemCellTotal = 36;
+        private const int ItemCellTotal = 38;
 
         private const int FirstExtraSlot = 4;
         private const int FirstSlot = 0;

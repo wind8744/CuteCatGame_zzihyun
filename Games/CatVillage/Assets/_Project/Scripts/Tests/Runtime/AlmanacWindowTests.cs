@@ -78,7 +78,7 @@ namespace CatGames.CatVillage.Tests
         public IEnumerator Tab_Click_ShowsThatCategory()
         {
             yield return LoadHome(true, _homeFloor, null);
-            int[] cellCounts = { 6, 5, 6, 5, 6, 8 };
+            int[] cellCounts = { 6, 5, 6, 5, 8, 8 };
             yield return OpenAlmanac();
 
             for (int tab = 0; tab < PlayModeTestHelpers.AlmanacItemTabCount; tab++)

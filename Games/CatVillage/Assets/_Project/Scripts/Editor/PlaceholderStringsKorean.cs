@@ -308,6 +308,8 @@ namespace CatGames.CatVillage.Editor
             ("name.item.Cheese", "치즈"),
             ("name.item.PickledEgg", "절임 달걀"),
             ("name.item.AgedCheese", "숙성 치즈"),
+            ("name.item.CheeseOmelet", "치즈 오믈렛"),
+            ("name.item.EggSalad", "달걀 샐러드"),
             ("name.animal.Chicken", "닭"),
             ("name.animal.Cow", "소"),
             ("name.pet.Sparrow", "참새"),

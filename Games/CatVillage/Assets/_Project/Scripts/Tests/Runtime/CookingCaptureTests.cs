@@ -17,13 +17,13 @@ namespace CatGames.CatVillage.Tests
         private const string VillageRegionId = "Village";
         private const string CatnipItemId = "Catnip";
 
-        // 요리 창의 줄은 여섯이다: 0 FishSkewer, 1 Salad, 2 HotPot, 3 Pudding, 4 CatnipCookie, 5 CarrotCake.
-        private const int RecipeCount = 6;
+        // 요리 창의 줄은 여덟이다: 0 FishSkewer, 1 Salad, 2 HotPot, 3 Pudding, 4 CatnipCookie, 5 CarrotCake, 6 CheeseOmelet, 7 EggSalad.
+        private const int RecipeCount = 8;
         private const int FishSkewerRow = 0;
         private const int PuddingRow = 3;
         private const int CatnipCookieRow = 4;
 
-        // 요리 창의 가방: 줄 0·3·4 의 재료는 다 있고 줄 1·2·5 의 재료는 모자란다. 요리는 줄 0 의 것 하나만 들어 그 줄의 Eat 만 켜진다.
+        // 요리 창의 가방: 줄 0·3·4 의 재료는 다 있고 나머지 줄의 재료는 모자란다. 요리는 줄 0 의 것 하나만 들어 그 줄의 Eat 만 켜진다.
         private const int CarriedMinnow = 5;
         private const int CarriedCatnip = 2;
         private const int CarriedClover = 1;
@@ -58,7 +58,7 @@ namespace CatGames.CatVillage.Tests
             yield return OpenKitchen();
 
             // 만들 수 있는 줄과 없는 줄이 한 장에 함께 보여야 눈으로 구분되는지 볼 수 있다.
-            Assert.AreEqual(RecipeCount, Kitchen.RowCount, "찍을 창의 줄이 여섯이 아니다");
+            Assert.AreEqual(RecipeCount, Kitchen.RowCount, "찍을 창의 줄이 여덟이 아니다");
             for (int row = 0; row < RecipeCount; row++)
             {
                 bool isCookable = row == FishSkewerRow || row == PuddingRow || row == CatnipCookieRow;

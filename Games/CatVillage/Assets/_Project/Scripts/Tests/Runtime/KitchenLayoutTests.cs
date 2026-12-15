@@ -33,11 +33,11 @@ namespace CatGames.CatVillage.Tests
         private const string PlateName = "Plate";
 
         // 요리 창의 줄 수와 한 줄의 재료 칸 수. 빌더가 만드는 수와 같다.
-        private const int RowCount = 6;
+        private const int RowCount = 8;
         private const int IngredientSlotCount = 3;
 
-        // 요리 창 아래에서 탭을 받는 것의 수: 가림막 하나, Close 버튼 하나, Cook 버튼 여섯, Eat 버튼 여섯.
-        private const int KitchenTapTargetCount = 14;
+        // 요리 창 아래에서 탭을 받는 것의 수: 가림막 하나, Close 버튼 하나, 줄마다의 Cook 버튼과 Eat 버튼.
+        private const int KitchenTapTargetCount = 2 + 2 * RowCount;
 
         // 재료 칸과 버튼, 제목에 보일 수 있는 가장 넓은 글자. 먹기의 안내 둘은 바탕 클래스의 EatenText, AlreadyFedText 다.
         private const string WidestCountText = "99/3";
@@ -52,6 +52,7 @@ namespace CatGames.CatVillage.Tests
         private const float NarrowestScreenCanvasWidth = 1662.77f;
         private const float ClockTopMargin = 24f;
         private const float ClockHeight = 84f;
+        private const float CanvasCenter = 0.5f;
 
         // 버튼이 이보다 작으면 손가락으로 누르기 어렵다 (캔버스 단위. 빌더의 값은 Cook 152 x 110, Eat 124 x 110, Close 240 x 96 이다).
         // Cook 과 Eat 이 한 칸에 나란히 놓이고 창의 폭이 가장 좁은 화면에 묶여 있어 폭의 아래쪽은 이만큼이다.
@@ -122,9 +123,11 @@ namespace CatGames.CatVillage.Tests
             }
 
             // 이 실행의 화면비가 아닌 화면도 로컬 값으로 고정한다: 가장 길쭉한 화면에서 창의 윗변이 시계의 아랫변 아래고,
-            // 가장 좁은 화면에서 창의 폭이 캔버스 안이다. 창은 아랫변에 앵커와 피벗이 있다.
+            // 가장 좁은 화면에서 창의 폭이 캔버스 안이다. 창은 가운데에 앵커와 피벗이 있다 (홈 막대가 있는 화면은 CenterWindowLayoutTests 가 본다).
+            Assert.AreEqual(CanvasCenter, window.anchorMin.y, "전제: 창의 앵커는 가운데다");
+            Assert.AreEqual(CanvasCenter, window.pivot.y, "전제: 창의 피벗은 가운데다");
             Assert.LessOrEqual(
-                window.anchoredPosition.y + window.rect.height,
+                TallestScreenCanvasHeight * CanvasCenter + window.anchoredPosition.y + window.rect.height * CanvasCenter,
                 TallestScreenCanvasHeight - ClockTopMargin - ClockHeight,
                 WindowName + " 의 윗변이 길쭉한 화면의 시계와 겹친다");
             Assert.LessOrEqual(window.rect.width, NarrowestScreenCanvasWidth, WindowName + " 의 폭이 좁은 화면을 넘는다");
@@ -160,7 +163,7 @@ namespace CatGames.CatVillage.Tests
             {
                 Canvas.ForceUpdateCanvases();
 
-                // 여섯 칸과 머리줄의 제목, Close 가 창 안에 있고 서로 겹치지 않는다.
+                // 여덟 칸과 머리줄의 제목, Close 가 창 안에 있고 서로 겹치지 않는다.
                 var windowCorners = new Vector3[CornerCount];
                 window.GetWorldCorners(windowCorners);
                 Vector3[][] corners = CollectCorners(window, names, windowCorners, WindowName);
@@ -306,7 +309,7 @@ namespace CatGames.CatVillage.Tests
                     "가림막과 버튼이 아닌 것이 탭을 받는다: " + graphics[i].transform.parent.name + "/" + graphics[i].name);
             }
 
-            Assert.AreEqual(KitchenTapTargetCount, receivingCount, "탭을 받는 것은 가림막 하나, Close 하나, Cook 여섯, Eat 여섯뿐이다");
+            Assert.AreEqual(KitchenTapTargetCount, receivingCount, "탭을 받는 것은 가림막 하나, Close 하나, 줄마다의 Cook 과 Eat 뿐이다");
 
             // 꺼져 있는 창을 잠깐 켜서 보고 다시 끈다. 사이에 프레임을 넘기지 않는다.
             content.gameObject.SetActive(true);

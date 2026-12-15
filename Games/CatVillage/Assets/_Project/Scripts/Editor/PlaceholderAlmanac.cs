@@ -64,7 +64,11 @@ namespace CatGames.CatVillage.Editor
                     new[] { "Egg", "Milk", "Cheese", "PickledEgg", "AgedCheese" }, "TrophyRanch"),
                 new CategorySpec(
                     "Dishes", AlmanacCategoryKind.Items,
-                    new[] { "FishSkewer", "Salad", "HotPot", "Pudding", "CatnipCookie", "CarrotCake" }, "TrophyDishes"),
+                    new[]
+                    {
+                        "FishSkewer", "Salad", "HotPot", "Pudding", "CatnipCookie", "CarrotCake", "CheeseOmelet", "EggSalad",
+                    },
+                    "TrophyDishes"),
                 new CategorySpec(
                     "Furniture", AlmanacCategoryKind.Items,
                     new[]

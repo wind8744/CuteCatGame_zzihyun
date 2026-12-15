@@ -218,7 +218,10 @@ namespace CatGames.CatVillage.Editor
         private const float QuestFontSize = 52f;
         private const string QuestEmptyProgress = "0 / 0";
 
-        // 요리 창. 가게 창과 같은 아랫변과 높이(ShopWindowHeight)고 폭만 넓다. 줄은 두 칸씩 세 줄이다 (줄의 y 는 ShopFirstRowY 에서 ShopRowPitch 씩).
+        // 요리 창. 가게 창과 같은 가운데(WindowCenterY)에 서고 더 넓고 높다. 레시피 여덟이 두 칸씩 네 줄이라 (M11b S14) 높이가 가게 창보다 한 줄(ShopRowPitch)만큼 크다:
+        // 가장 낮은 캔버스(19.5:9, 높이 979)에서도 위 시계 판·아래 안내와 50 안팎 떨어져 넘기기(스크롤) 없이 다 보인다.
+        // 창은 위·아래로 반씩 자란다. 그래서 머리줄과 줄의 y 는 가게 창의 값(ShopHeaderY, ShopFirstRowY 에서 ShopRowPitch 씩)보다 KitchenLift 위다.
+        // Cook 과 Eat 은 그림 110 그대로 누르는 영역만 MinHitSize 로 넓힌다: 위아래 줄과 4, 첫 줄과 Close 사이 8 이 남는다.
         // 칸 안의 좌표는 칸의 가운데가 원점이다: 왼쪽부터 요리 아이콘, 재료 칸 셋(아이콘과 "가진 수/필요 수"), Cook 버튼, Eat 버튼.
         // 창의 폭은 가장 좁은 화면(4:3)의 캔버스 폭 1662.77 안이다. 창의 양옆 여백 12, 두 칸 사이 8 이라 칸의 폭은 (1660 - 24 - 8) / 2 = 814 다.
         // 칸(-407..407) 안: 여백 5, 요리 96(-402..-306), 틈 4, 재료 칸 셋 420(-302..118), 틈 4, Cook 152(122..274), 틈 4, Eat 124(278..402), 여백 5.
@@ -228,6 +231,8 @@ namespace CatGames.CatVillage.Editor
         private const string KitchenIngredientNamePrefix = "Ingredient";
         private const int KitchenColumnCount = 2;
         private const float KitchenWindowWidth = 1660f;
+        private const float KitchenWindowHeight = ShopWindowHeight + ShopRowPitch;
+        private const float KitchenLift = ShopRowPitch * 0.5f;
         private const float KitchenTitleX = -650f;
         private const float KitchenCloseX = 690f;
         private const float KitchenLeftColumnX = -411f;
@@ -255,7 +260,7 @@ namespace CatGames.CatVillage.Editor
         private const float KitchenEatX = 340f;
         private const float KitchenEatWidth = 124f;
 
-        // 가구 창. 요리 창과 같은 창(폭, 아랫변, 높이)과 같은 칸(두 칸씩 세 줄)이다. 머리줄에 왼쪽부터 제목(-810..-490), 가진 재화(-130..130), Close(570..810).
+        // 가구 창. 요리 창과 폭이 같고 높이는 가게 창(ShopWindowHeight)과 같다. 칸은 두 칸씩 세 줄이다. 머리줄에 왼쪽부터 제목(-810..-490), 가진 재화(-130..130), Close(570..810).
         // 줄(반폭 407) 안의 좌표는 줄의 가운데가 원점이다: 아이콘(-402..-306), 값 칸 셋(-302..-142, -142..18, 18..178), 버튼(200..400).
         // 값 칸 안에는 그림(-80..-20)과 글자(-16..80)가 틈 4 를 두고 놓인다.
         // 글자의 폭은 실측이다: 56pt "Furniture" 225.31, 52pt "Make" 127.59, 36pt "9999" 80.38 · "99/10" 90.42.
@@ -2081,7 +2086,7 @@ namespace CatGames.CatVillage.Editor
             return panel;
         }
 
-        // 요리 창. 게시판 창과 같은 뼈대, 같은 아랫변, 같은 높이고 폭만 넓다. UI_Kitchen 은 늘 켜져 있고 창의 내용인 Content 만 꺼진 채로 저장한다.
+        // 요리 창. 게시판 창과 같은 뼈대, 같은 가운데고 더 넓고 한 줄만큼 높다. UI_Kitchen 은 늘 켜져 있고 창의 내용인 Content 만 꺼진 채로 저장한다.
         // 떠 있는 동안 Blocker 가 핫바와 월드 탭을 막는다. 탭을 받는 것은 Blocker, Close 버튼, 줄마다의 Cook 버튼과 Eat 버튼뿐이다.
         // 줄의 아이콘과 수는 CookingController 가 창을 띄울 때 넣는다. 씬에 저장되는 글자는 "0/0" 이다.
         private static KitchenPanel CreateKitchen(Transform parent)
@@ -2103,14 +2108,17 @@ namespace CatGames.CatVillage.Editor
 
             Image window = CreateImage(contentObject.transform, "Window", Color.white);
             window.raycastTarget = false;
-            PlaceCenterWindow(window.rectTransform, KitchenWindowWidth);
+            PlaceCenterWindow(window.rectTransform, KitchenWindowWidth, KitchenWindowHeight);
             StyleWindow(window);
 
             CreateLocalizedText(window.transform, "Title", TextKeys.KitchenTitle, 56f, textColor,
-                new Vector2(KitchenTitleX, ShopHeaderY), new Vector2(320f, 96f));
+                new Vector2(KitchenTitleX, ShopHeaderY + KitchenLift), new Vector2(320f, 96f));
 
             Button closeButton = CreateLocalizedButton(window.transform, "CloseButton", TextKeys.CommonClose,
-                new Vector2(KitchenCloseX, ShopHeaderY), new Vector2(240f, 96f));
+                new Vector2(KitchenCloseX, ShopHeaderY + KitchenLift), new Vector2(240f, 96f));
+
+            // 바로 아래가 첫 줄의 Cook 과 Eat 이다. 가게의 Close 처럼 누르는 영역을 아래로는 넓히지 않는다.
+            EnsureHitHeightUpward(closeButton.targetGraphic, new Vector2(240f, 96f));
 
             // 재료 칸은 줄마다 셋씩 한 목록에 잇는다 (줄 * 한 줄의 칸 수 + 칸). KitchenPanel 이 이 번호로 찾는다.
             var rows = new List<Object>();
@@ -2128,7 +2136,7 @@ namespace CatGames.CatVillage.Editor
                     row.rectTransform,
                     new Vector2(
                         KitchenLeftColumnX + KitchenColumnPitch * (i % KitchenColumnCount),
-                        ShopFirstRowY - ShopRowPitch * (i / KitchenColumnCount)),
+                        ShopFirstRowY + KitchenLift - ShopRowPitch * (i / KitchenColumnCount)),
                     new Vector2(KitchenCellWidth, KitchenCellHeight));
 
                 // 16 픽셀 그림을 6배로 그린다. 그림은 KitchenPanel 이 넣는다.
@@ -2166,14 +2174,16 @@ namespace CatGames.CatVillage.Editor
                 }
 
                 // 버튼의 바탕은 가게의 Buy 와 같은 강조색이다. 재료가 모자라 꺼진 버튼은 같은 색이 옅어진다.
-                Button cookButton = CreateLocalizedButton(row.transform, "CookButton", TextKeys.KitchenCook,
-                    new Vector2(KitchenCookX, 0f), new Vector2(KitchenCookWidth, KitchenCookHeight));
+                var cookSize = new Vector2(KitchenCookWidth, KitchenCookHeight);
+                Button cookButton = CreateLocalizedButton(row.transform, "CookButton", TextKeys.KitchenCook, new Vector2(KitchenCookX, 0f), cookSize);
                 MakePrimary(cookButton);
+                EnsureHitSize(cookButton.targetGraphic, cookSize);
 
                 // Eat 도 같은 강조색이고 같은 방식으로 옅어진다 (가방에 그 요리가 없거나 오늘 이미 먹었을 때).
-                Button eatButton = CreateLocalizedButton(row.transform, "EatButton", TextKeys.KitchenEat,
-                    new Vector2(KitchenEatX, 0f), new Vector2(KitchenEatWidth, KitchenCookHeight));
+                var eatSize = new Vector2(KitchenEatWidth, KitchenCookHeight);
+                Button eatButton = CreateLocalizedButton(row.transform, "EatButton", TextKeys.KitchenEat, new Vector2(KitchenEatX, 0f), eatSize);
                 MakePrimary(eatButton);
+                EnsureHitSize(eatButton.targetGraphic, eatSize);
 
                 rows.Add(row.gameObject);
                 rowIcons.Add(dish);

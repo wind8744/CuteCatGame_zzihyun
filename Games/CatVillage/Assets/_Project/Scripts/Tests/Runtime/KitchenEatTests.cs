@@ -20,7 +20,7 @@ namespace CatGames.CatVillage.Tests
         private const int HotPotRow = 2;
         private const int PuddingRow = 3;
         private const int CatnipCookieRow = 4;
-        private const int RecipeCount = 6;
+        private const int RecipeCount = 8;
 
         private const int TwoDishes = 2;
         private const int OneDish = 1;

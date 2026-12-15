@@ -31,6 +31,9 @@ namespace CatGames.CatVillage.Editor.Tests
 
         private const int StationCount = 3;
         private const int GoodsCount = 3;
+
+        // 카탈로그에서 가공품 뒤에 붙는 것: 가공품을 쓰는 요리 둘 (S14).
+        private const int ChainDishCount = 2;
         private const int BaseLevel = 0;
         private const int FirstLevel = 1;
         private const int SecondLevel = 2;
@@ -129,17 +132,17 @@ namespace CatGames.CatVillage.Editor.Tests
             Assert.AreEqual(AtelierKindValue, (int)ExpansionKind.Atelier);
         }
 
-        // 가공품 셋은 카탈로그의 끝에 이 순서로 붙는다 (앞의 번호가 밀리지 않는다). 수확물과 같은 종류라 출하와 선물의 코드가 그대로다.
+        // 가공품 셋은 카탈로그의 가구 뒤에 이 순서로 붙는다 (앞의 번호가 밀리지 않는다). 수확물과 같은 종류라 출하와 선물의 코드가 그대로다.
         [TestCase(0, CheeseId, 150)]
         [TestCase(1, PickledEggId, 70)]
         [TestCase(2, AgedCheeseId, 300)]
-        public void Catalog_Goods_AreTheLastThreeProduceItems(int order, string id, int sellPrice)
+        public void Catalog_Goods_AreTheThreeProduceItemsBeforeChainDishes(int order, string id, int sellPrice)
         {
             ItemCatalog catalog = LoadCatalog();
 
-            ItemDefinition item = catalog.GetItem(catalog.ItemCount - GoodsCount + order);
+            ItemDefinition item = catalog.GetItem(catalog.ItemCount - ChainDishCount - GoodsCount + order);
             Assert.IsTrue(item != null, "카탈로그의 자리가 비어 있다: " + id);
-            Assert.AreEqual(id, item.Id, "카탈로그의 끝의 순서");
+            Assert.AreEqual(id, item.Id, "카탈로그의 순서");
             Assert.AreEqual(ItemKind.Produce, item.Kind, id + " 의 종류");
             Assert.AreEqual(GoodMaxStack, item.MaxStack, id + " 의 최대 묶음");
             Assert.AreEqual(0, item.StartingCount, id + " 의 시작 수량");

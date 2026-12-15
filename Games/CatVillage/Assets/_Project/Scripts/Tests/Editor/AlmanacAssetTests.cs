@@ -41,11 +41,11 @@ namespace CatGames.CatVillage.Editor.Tests
         private const int MinCells = 1;
         private const int MaxCells = 10;
 
-        // 물건의 칸: 6 + 5 + 6 + 2 + 6 + 8.
-        private const int ItemCellTotal = 36;
+        // 물건의 칸: 6 + 5 + 6 + 5 + 8 + 8.
+        private const int ItemCellTotal = 38;
 
-        // 카탈로그의 수확물(작물 6, 물고기 5, 채집물 6, 축사의 산출물 2, 요리 6), 도구, 씨앗의 수.
-        private const int ProduceCount = 28;
+        // 카탈로그의 수확물(작물 6, 물고기 5, 채집물 6, 축사의 산출물 2, 가공품 3, 요리 8), 도구, 씨앗의 수.
+        private const int ProduceCount = 30;
         private const int ToolCount = 1;
         private const int SeedCount = 6;
 
@@ -79,10 +79,10 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string ItemIconFilesFolder = "_Project/Art/Sprites/Items";
         private const string IconSpriteNamePrefix = "SPR_Icon_";
         private const string TileNamePrefix = "TILE_";
-        private const int ItemCount = 59;
+        private const int ItemCount = 61;
 
-        // 카탈로그의 끝 셋은 공방의 가공품이다 (M11b). 가구는 그 앞에서 끝난다.
-        private const int GoodsCount = 3;
+        // 카탈로그의 끝 다섯은 공방의 가공품 셋과 그것을 쓰는 요리 둘이다 (M11b). 가구는 그 앞에서 끝난다.
+        private const int TailCount = 5;
         private const int TrophyCount = 8;
         private const int FestivalCount = 8;
         private const int FurnitureCount = 24;
@@ -273,7 +273,7 @@ namespace CatGames.CatVillage.Editor.Tests
         }
 
         [Test]
-        public void Settings_ItemCellTotal_IsThirtyThree()
+        public void Settings_ItemCellTotal_MatchesCategories()
         {
             AlmanacSettings settings = LoadSettings();
 
@@ -742,13 +742,13 @@ namespace CatGames.CatVillage.Editor.Tests
         }
 
         [Test]
-        public void Catalog_ItemCount_IsFiftyEight()
+        public void Catalog_Trophies_SitBeforeFestivalFurniture()
         {
             ItemCatalog catalog = LoadCatalog();
             string[] trophyIds = TrophyIds();
 
             Assert.AreEqual(ItemCount, catalog.ItemCount);
-            int firstTrophy = ItemCount - GoodsCount - FestivalCount - TrophyCount;
+            int firstTrophy = ItemCount - TailCount - FestivalCount - TrophyCount;
             for (int i = 0; i < TrophyCount; i++)
             {
                 Assert.AreEqual(trophyIds[i], catalog.GetItem(firstTrophy + i).Id, "카탈로그의 끝의 순서: " + Text(i));
@@ -761,7 +761,7 @@ namespace CatGames.CatVillage.Editor.Tests
                 Assert.IsFalse(trophies.Contains(catalog.GetItem(i).Id), "기념 가구가 끝 여덟의 앞에 있다: " + catalog.GetItem(i).Id);
             }
 
-            // 그 뒤의 여덟(축제 가구)과 끝의 가공품 셋에도 기념 가구가 없다.
+            // 그 뒤의 여덟(축제 가구)과 끝의 가공품·요리 다섯에도 기념 가구가 없다.
             for (int i = firstTrophy + TrophyCount; i < ItemCount; i++)
             {
                 Assert.IsFalse(trophies.Contains(catalog.GetItem(i).Id), "기념 가구가 축제 가구의 자리에 있다: " + catalog.GetItem(i).Id);
@@ -857,7 +857,10 @@ namespace CatGames.CatVillage.Editor.Tests
                 new[] { "Minnow", "Carp", "Catfish", "Trout", "Smelt" },
                 new[] { "Dandelion", "Clover", "Berry", "Acorn", "Mushroom", "Pinecone" },
                 new[] { "Egg", "Milk", "Cheese", "PickledEgg", "AgedCheese" },
-                new[] { "FishSkewer", "Salad", "HotPot", "Pudding", "CatnipCookie", "CarrotCake" },
+                new[]
+                {
+                    "FishSkewer", "Salad", "HotPot", "Pudding", "CatnipCookie", "CarrotCake", "CheeseOmelet", "EggSalad",
+                },
                 BaseFurnitureIds(),
             };
         }

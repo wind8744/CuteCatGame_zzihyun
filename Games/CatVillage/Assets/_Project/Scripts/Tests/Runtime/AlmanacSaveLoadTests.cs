@@ -39,6 +39,10 @@ namespace CatGames.CatVillage.Tests
         private const int NewerVersion = 2;
         private const int FirstVersion = 1;
 
+        // 요리 탭의 끝의 두 칸 (M11b S14).
+        private const int CheeseOmeletCell = 6;
+        private const int EggSaladCell = 7;
+
         private readonly Vector2Int _homeFloor = new Vector2Int(4, 3);
 
         [UnityTest]
@@ -142,6 +146,48 @@ namespace CatGames.CatVillage.Tests
             Assert.IsTrue(Almanac.IsItemKnown(CarrotItemId), "던진 뒤에 가방의 것이 기록되지 않았다");
             Assert.AreEqual(1, Almanac.GetProgress(PlayModeTestHelpers.CropsTab), "작물의 진행");
             Assert.AreEqual(0, Almanac.GetProgress(PlayModeTestHelpers.FishTab), "물고기의 진행");
+        }
+
+        [UnityTest]
+        public IEnumerator Restore_DishesCompleteBeforeChainDishes_KeepsRecordsAndTrophy()
+        {
+            // S14 앞의 빌드에서 요리 여섯을 다 알고 기념 가구를 받아 둔 저장. 요리가 여덟이 되어도 버전 1 그대로 읽히고, 받은 것은 받은 것이다.
+            string oldJson = PlayModeTestHelpers.AlmanacJson(
+                new[]
+                {
+                    PlayModeTestHelpers.FishSkewerItemId, PlayModeTestHelpers.SaladItemId, PlayModeTestHelpers.HotPotItemId,
+                    PlayModeTestHelpers.PuddingItemId, PlayModeTestHelpers.CatnipCookieItemId, PlayModeTestHelpers.CarrotCakeItemId,
+                });
+            yield return LoadHome(
+                true,
+                _homeFloor,
+                PlayModeTestHelpers.StarterBagJson(PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.TrophyDishesItemId, 1)),
+                PlayModeTestHelpers.AlmanacSectionId,
+                oldJson);
+            Saver.SaveNow();
+            Assert.AreEqual(oldJson, ReadAlmanac(), "옛 도감의 글자가 바뀌었다");
+
+            yield return OpenAlmanac();
+            yield return ClickAlmanacTab(PlayModeTestHelpers.DishesTab);
+            AssertProgress("6/8");
+            AssertCell(CheeseOmeletCell, PlayModeTestHelpers.UnknownName, false);
+            AssertCell(EggSaladCell, PlayModeTestHelpers.UnknownName, false);
+            Assert.AreEqual(AlmanacClaimState.Owned, AlmanacWindow.ClaimState, "받아 둔 기념 가구가 받은 것으로 보이지 않는다");
+            yield return CloseAlmanac();
+
+            // 새 요리 둘은 같은 섹션의 끝에 붙고, 다시 켜도 안다.
+            AddToBag(PlayModeTestHelpers.CheeseOmeletItemId, 1);
+            AddToBag(PlayModeTestHelpers.EggSaladItemId, 1);
+            Saver.SaveNow();
+            yield return Relaunch(SceneNames.Game);
+            LogAssert.NoUnexpectedReceived();
+            yield return OpenAlmanac();
+            yield return ClickAlmanacTab(PlayModeTestHelpers.DishesTab);
+            AssertProgress("8/8");
+            AssertCell(CheeseOmeletCell, "Cheese Omelet", true);
+            AssertCell(EggSaladCell, "Egg Salad", true);
+            Assert.AreEqual(AlmanacClaimState.Owned, AlmanacWindow.ClaimState, "다 채운 뒤에 기념 가구를 또 준다");
+            yield return CloseAlmanac();
         }
 
         [UnityTest]

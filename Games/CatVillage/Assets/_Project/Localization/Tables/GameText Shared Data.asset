@@ -1175,6 +1175,14 @@ MonoBehaviour:
     m_Key: summary.line.atelierReady
     m_Metadata:
       m_Items: []
+  - m_Id: 2295870916648960
+    m_Key: name.item.CheeseOmelet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2295870925037568
+    m_Key: name.item.EggSalad
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

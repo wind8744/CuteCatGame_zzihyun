@@ -205,13 +205,15 @@ namespace CatGames.CatVillage.Tests
         /// <summary>집 지역의 id. 화덕이 여기에 있다.</summary>
         public const string HomeRegionId = "Home";
 
-        // 요리 여섯의 아이템 id 와 파는 값. 카탈로그 에셋의 값과 같다 (빌더의 표 PlaceholderCooking.CreateDishes).
+        // 요리 여덟의 아이템 id 와 파는 값. 카탈로그 에셋의 값과 같다 (빌더의 표 PlaceholderCooking.CreateDishes).
         public const string FishSkewerItemId = "FishSkewer";
         public const string SaladItemId = "Salad";
         public const string HotPotItemId = "HotPot";
         public const string PuddingItemId = "Pudding";
         public const string CatnipCookieItemId = "CatnipCookie";
         public const string CarrotCakeItemId = "CarrotCake";
+        public const string CheeseOmeletItemId = "CheeseOmelet";
+        public const string EggSaladItemId = "EggSalad";
         public const int FishSkewerSellPrice = 13;
         public const int SaladSellPrice = 65;
         public const int HotPotSellPrice = 80;
@@ -1283,6 +1285,7 @@ namespace CatGames.CatVillage.Tests
                     return new[]
                     {
                         FishSkewerItemId, SaladItemId, HotPotItemId, PuddingItemId, CatnipCookieItemId, CarrotCakeItemId,
+                        CheeseOmeletItemId, EggSaladItemId,
                     };
                 case FurnitureTab:
                     return new[]
@@ -1321,7 +1324,7 @@ namespace CatGames.CatVillage.Tests
             }
         }
 
-        /// <summary>물건 서른세 칸을 전부 아는 "almanac" 섹션 (탭의 순서, 선물 없음).</summary>
+        /// <summary>물건 서른여덟 칸을 전부 아는 "almanac" 섹션 (탭의 순서, 선물 없음).</summary>
         public static string AllAlmanacItemsJson()
         {
             var itemIds = new List<string>();
@@ -1360,7 +1363,7 @@ namespace CatGames.CatVillage.Tests
             };
         }
 
-        /// <summary>물건 서른세 칸과 좋아하는 선물 스물여섯 쌍을 전부 아는 "almanac" 섹션.</summary>
+        /// <summary>물건 서른여덟 칸과 좋아하는 선물 스물여섯 쌍을 전부 아는 "almanac" 섹션.</summary>
         public static string FullAlmanacJson()
         {
             var itemIds = new List<string>();

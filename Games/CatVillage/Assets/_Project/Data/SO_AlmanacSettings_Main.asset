@@ -60,6 +60,8 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 1cf8615a734e64b15bdbd54a97bd5bf9, type: 2}
     - {fileID: 11400000, guid: be23e4834e1a24dac8f736c02cdf31c5, type: 2}
     - {fileID: 11400000, guid: a139433b5f1324126b5bf70125ba13ae, type: 2}
+    - {fileID: 11400000, guid: 4149d90cd61d045abb7a2220bf2e5a3e, type: 2}
+    - {fileID: 11400000, guid: b42cb841054b44fbbb0ea99289c12a58, type: 2}
     _trophy: {fileID: 11400000, guid: 5ee87bbb45e3743939dc79c964f69fe7, type: 2}
   - _title: Furniture
     _kind: 0

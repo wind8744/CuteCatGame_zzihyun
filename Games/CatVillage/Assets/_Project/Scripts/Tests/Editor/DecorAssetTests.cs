@@ -66,10 +66,10 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string UnknownItemId = "Ghost";
         private const string RugId = "Rug";
 
-        private const int ItemCount = 59;
+        private const int ItemCount = 61;
 
-        // 카탈로그의 끝 셋은 공방의 가공품이다 (M11b). 가구는 그 앞에서 끝난다.
-        private const int GoodsCount = 3;
+        // 카탈로그의 끝 다섯은 공방의 가공품 셋과 그것을 쓰는 요리 둘이다 (M11b). 가구는 그 앞에서 끝난다.
+        private const int TailCount = 5;
         private const int FirstFurnitureIndex = 32;
 
         // 가구 스물넷: 앞의 여덟은 사거나 만드는 기본 가구, 다음 여덟은 도감의 기념 가구, 끝의 여덟은 축제 가구다 (뒤의 열여섯은 값도 레시피도 없다).
@@ -80,7 +80,7 @@ namespace CatGames.CatVillage.Editor.Tests
         private const int FurnitureMaxStack = 99;
         private const int ShopCount = 4;
         private const int RecipeCount = 4;
-        private const int DishRecipeCount = 6;
+        private const int DishRecipeCount = 8;
         private const int ExpansionPrice = 5000;
         private const float ExpandConfirmSeconds = 3f;
         private const int SellDivisor = 2;
@@ -118,7 +118,7 @@ namespace CatGames.CatVillage.Editor.Tests
             ItemCatalog catalog = LoadCatalog();
 
             Assert.AreEqual(ItemCount, catalog.ItemCount);
-            Assert.AreEqual(ItemCount, FirstFurnitureIndex + FurnitureCount + GoodsCount, "전제: 가구 뒤에는 공방의 가공품뿐이다");
+            Assert.AreEqual(ItemCount, FirstFurnitureIndex + FurnitureCount + TailCount, "전제: 가구 뒤에는 공방의 가공품과 그 요리뿐이다");
             Assert.AreEqual(
                 FurnitureCount, BaseFurnitureCount + TrophyCount + FestivalCount, "전제: 가구는 기본 가구와 기념 가구와 축제 가구다");
             Assert.AreEqual(FurnitureCount, ids.Length, "전제: 가구의 id 의 수");
@@ -802,7 +802,7 @@ namespace CatGames.CatVillage.Editor.Tests
                 }
             }
 
-            // 요리의 레시피 여섯의 재료와 결과.
+            // 요리의 레시피 여덟의 재료와 결과.
             CookingSettings cooking = LoadCookingSettings();
             Assert.AreEqual(DishRecipeCount, cooking.RecipeCount, "전제: 요리의 레시피의 수");
             for (int i = 0; i < cooking.RecipeCount; i++)

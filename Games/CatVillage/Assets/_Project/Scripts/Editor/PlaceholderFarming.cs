@@ -131,9 +131,10 @@ namespace CatGames.CatVillage.Editor
         /// 새 아이템은 끝에 붙인다 (앞의 순서가 바뀌면 시작 물품의 칸과 가게의 줄이 바뀐다).
         /// 낚싯대 뒤의 열하나는 물고기와 채집물이다. 그 표(PlaceholderWilds.CreateSpecs)의 순서대로 붙는다.
         /// 그 뒤의 둘은 축사의 산출물이다. 그 표(PlaceholderRanch.CreateProducts)의 순서대로 붙는다.
-        /// 그 뒤의 여섯은 요리다. 그 표(PlaceholderCooking.CreateDishes)의 순서대로 붙는다.
+        /// 그 뒤의 여섯은 요리다. 그 표(PlaceholderCooking.CreateDishes)의 앞의 FirstDishCount 개가 순서대로 붙는다.
         /// 그 뒤의 열여섯은 가구다 (가구 여덟과 도감의 기념 가구 여덟). 그 표(PlaceholderDecor.CreateFurniture)의 순서대로 붙는다.
-        /// 끝의 셋은 공방의 가공품이다 (M11b). 그 표(PlaceholderAtelier.CreateGoods)의 순서대로 붙는다. 새 아이템은 늘 끝에 붙인다 (앞의 번호가 밀리지 않게).
+        /// 그 뒤의 셋은 공방의 가공품이다 (M11b). 그 표(PlaceholderAtelier.CreateGoods)의 순서대로 붙는다.
+        /// 끝의 둘은 가공품을 쓰는 요리다 (M11b S14, 요리의 표의 나머지). 새 아이템은 늘 끝에 붙인다 (앞의 번호가 밀리지 않게).
         /// </summary>
         internal static ItemSpec[] CreateItemSpecs()
         {
@@ -173,7 +174,7 @@ namespace CatGames.CatVillage.Editor
 
             // 요리도 수확물과 같은 종류다 (출하하고 선물한다). 먹을 수 있는가는 레시피의 결과인가로 답한다.
             PlaceholderCooking.DishSpec[] dishes = PlaceholderCooking.CreateDishes();
-            for (int i = 0; i < dishes.Length; i++)
+            for (int i = 0; i < PlaceholderCooking.FirstDishCount; i++)
             {
                 items.Add(new ItemSpec(
                     dishes[i].Id, ItemKind.Produce, WildMaxStack, WildStartingCount, NoCrop, NoPrice, dishes[i].SellPrice));
@@ -194,6 +195,13 @@ namespace CatGames.CatVillage.Editor
             {
                 items.Add(new ItemSpec(
                     goods[i].Id, ItemKind.Produce, WildMaxStack, WildStartingCount, NoCrop, NoPrice, goods[i].SellPrice));
+            }
+
+            // 나머지 요리 (M11b S14). 앞의 여섯과 같은 종류다.
+            for (int i = PlaceholderCooking.FirstDishCount; i < dishes.Length; i++)
+            {
+                items.Add(new ItemSpec(
+                    dishes[i].Id, ItemKind.Produce, WildMaxStack, WildStartingCount, NoCrop, NoPrice, dishes[i].SellPrice));
             }
 
             return items.ToArray();

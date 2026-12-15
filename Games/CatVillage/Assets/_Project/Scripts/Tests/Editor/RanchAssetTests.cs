@@ -27,7 +27,7 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string MilkId = "Milk";
 
         // 카탈로그의 아이템 수와 축사의 산출물이 놓인 자리 (요리 여섯의 바로 앞).
-        private const int ItemCount = 59;
+        private const int ItemCount = 61;
         private const int EggIndex = 24;
         private const int MilkIndex = 25;
 

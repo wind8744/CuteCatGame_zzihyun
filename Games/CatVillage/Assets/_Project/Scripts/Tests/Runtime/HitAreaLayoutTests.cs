@@ -11,7 +11,7 @@ namespace CatGames.CatVillage.Tests
     /// 지원하는 가장 작은 화면(16:9 폰, 667 × 375 pt)에서 HUD 의 누르는 것과 창의 닫기·주기 버튼의 누르는 영역이 44 pt 이상인지 본다 (M10c R1).
     /// 그림의 크기는 그대로이고 raycastPadding 으로 누르는 영역만 넓힌다. 넓힌 영역이 같은 줄의 다른 버튼과 겹치지 않는지도 본다. 전부 [정지] 다.
     /// 재화를 쓰는 버튼 넷 (넓히기 확인 창의 넓히기·나중에, 가게 줄의 사기·여러 개) 도 같고 (M11 R2), 가게의 닫기와 그 아래 첫 줄 버튼의 누르는 영역이
-    /// 떨어져 있는지, 닫기의 아래가 여러 개가 아니라 낱개 사기인지 본다.
+    /// 떨어져 있는지, 닫기의 아래가 여러 개가 아니라 낱개 사기인지 본다. 네 줄이 된 요리 창의 Cook·Eat 도 같다 (M11b S14).
     /// </summary>
     public sealed class HitAreaLayoutTests : SceneTestBase
     {
@@ -28,6 +28,10 @@ namespace CatGames.CatVillage.Tests
         private const string ExpandConfirmName = "UI_ExpandConfirm";
         private const string WindowName = "Window";
         private const int ShopRowCount = 3;
+
+        // 요리 창의 줄은 두 칸씩이다: i 번째의 바로 위는 i - 2 번째다.
+        private const int KitchenRowCount = 8;
+        private const int KitchenColumnCount = 2;
 
         // 가게의 닫기의 누르는 영역과 그 아래 첫 줄 버튼의 누르는 영역 사이 (캔버스 단위). 닫기는 위로만 넓혀 아랫변이 그림 그대로다 (154),
         // 첫 줄 버튼은 위아래로 9 씩 넓힌다 (윗변 146). 닫기를 아래로도 넓히면 0 아래로 겹친다.
@@ -136,6 +140,42 @@ namespace CatGames.CatVillage.Tests
                 closeHit.yMin - buyHits[0].yMax, MinCloseToRowGap - LayoutTolerance, "닫기와 첫 줄 사기의 누르는 영역이 너무 붙었다");
             Assert.GreaterOrEqual(
                 closeHit.yMin - buyManyHits[0].yMax, MinCloseToRowGap - LayoutTolerance, "닫기와 첫 줄 여러 개의 누르는 영역이 너무 붙었다");
+        }
+
+        [UnityTest]
+        public IEnumerator KitchenButtons_OnSmallestScreen_HitAreaIsAtLeastFingerSizeAndClear()
+        {
+            yield return LoadGameFrozen();
+            Canvas.ForceUpdateCanvases();
+            Transform hud = GameObject.Find(HudCanvasName).transform;
+            float minTapSize = PlayModeTestHelpers.MinTapCanvasSize(hud.GetComponent<CanvasScaler>());
+            Transform window = hud.Find(KitchenName + "/" + ShopContentName + "/" + WindowName);
+            Assert.IsNotNull(window, "요리 창이 없다");
+
+            Rect closeHit = HitRectIn(window, RequireButton(window, CloseButtonName).targetGraphic);
+            foreach (string name in new[] { CookButtonName, EatButtonName })
+            {
+                var hits = new Rect[KitchenRowCount];
+                for (int i = 0; i < KitchenRowCount; i++)
+                {
+                    Button button = RequireButton(KitchenRow(i).transform, name);
+                    AssertHitSize(button.targetGraphic, minTapSize);
+                    AssertClearOfSiblings(button);
+                    hits[i] = HitRectIn(window, button.targetGraphic);
+
+                    // 위아래로 이웃한 줄의 같은 버튼과도, 머리줄의 닫기와도 겹치지 않는다 (부모가 달라 창의 좌표로 본다).
+                    if (i >= KitchenColumnCount)
+                    {
+                        Assert.LessOrEqual(
+                            hits[i].yMax, hits[i - KitchenColumnCount].yMin + LayoutTolerance, name + " 의 누르는 영역이 윗줄과 겹친다: 줄 " + i);
+                    }
+                    else
+                    {
+                        Assert.GreaterOrEqual(
+                            closeHit.yMin - hits[i].yMax, MinCloseToRowGap - LayoutTolerance, "닫기와 첫 줄 " + name + " 의 누르는 영역이 너무 붙었다: 줄 " + i);
+                    }
+                }
+            }
         }
 
         private static Button RequireButton(Transform parent, string name)

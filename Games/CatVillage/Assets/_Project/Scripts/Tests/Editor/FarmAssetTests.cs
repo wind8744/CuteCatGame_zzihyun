@@ -48,7 +48,7 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string UnknownRegionId = "Moon";
         private const string UnknownId = "Ghost";
 
-        private const int ItemCount = 59;
+        private const int ItemCount = 61;
 
         // 낚싯대가 카탈로그에 놓인 자리와 그 id.
         private const int FishingRodIndex = 12;
@@ -95,7 +95,7 @@ namespace CatGames.CatVillage.Editor.Tests
                 "TrophyCrops", "TrophyFish", "TrophyForage", "TrophyRanch",
                 "TrophyDishes", "TrophyFurniture", "TrophyPets", "TrophyResidents",
                 "TulipVase", "FlowerArch", "ShellChime", "FishFlag", "AcornBasket", "LeafLamp", "IceLantern", "SnowCat",
-                "Cheese", "PickledEgg", "AgedCheese",
+                "Cheese", "PickledEgg", "AgedCheese", "CheeseOmelet", "EggSalad",
             };
             ItemKind[] kinds =
             {
@@ -114,7 +114,7 @@ namespace CatGames.CatVillage.Editor.Tests
                 ItemKind.Furniture, ItemKind.Furniture, ItemKind.Furniture, ItemKind.Furniture,
                 ItemKind.Furniture, ItemKind.Furniture, ItemKind.Furniture, ItemKind.Furniture,
                 ItemKind.Furniture, ItemKind.Furniture, ItemKind.Furniture, ItemKind.Furniture,
-                ItemKind.Produce, ItemKind.Produce, ItemKind.Produce,
+                ItemKind.Produce, ItemKind.Produce, ItemKind.Produce, ItemKind.Produce, ItemKind.Produce,
             };
             int[] maxStacks =
             {
@@ -125,7 +125,7 @@ namespace CatGames.CatVillage.Editor.Tests
                 99, 99, 99, 99, 99, 99, 99, 99,
                 99, 99, 99, 99, 99, 99, 99, 99,
                 99, 99, 99, 99, 99, 99, 99, 99,
-                99, 99, 99,
+                99, 99, 99, 99, 99,
             };
             int[] startingCounts =
             {
@@ -136,7 +136,7 @@ namespace CatGames.CatVillage.Editor.Tests
                 0, 0, 0, 0, 0, 0, 0, 0,
                 0, 0, 0, 0, 0, 0, 0, 0,
                 0, 0, 0, 0, 0, 0, 0, 0,
-                0, 0, 0,
+                0, 0, 0, 0, 0,
             };
 
             ItemCatalog catalog = LoadCatalog();
