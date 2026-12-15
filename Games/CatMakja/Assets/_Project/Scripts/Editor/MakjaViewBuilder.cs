@@ -21,6 +21,7 @@ namespace CatGames.CatMakja.Editor
         private const string FxGroup = "Fx";
         private const string PropsGroup = "Props";
         private const string PoseSetPrefix = CatPoseSetBuilder.PoseSetsFolder + "/SO_CatPoseSet_";
+        private const string RunBackPrefix = CatPoseSetBuilder.PoseSetsFolder + "/SO_CatRunBackSet_";
         private const string DefaultLook = "HeroCheeseTabby";
         private const int ChokeNumbers = 5;
         private const int GritPips = 3;
@@ -87,13 +88,36 @@ namespace CatGames.CatMakja.Editor
             anchors.arraySize = values.Length;
             foreach (CatPose pose in values)
             {
-                PoseAnchor measured = PoseMeasure.Measure(poses.GetSprite(pose));
-                SerializedProperty anchor = anchors.GetArrayElementAtIndex((int)pose);
-                anchor.FindPropertyRelative("_crown").vector2Value = measured.Crown;
-                anchor.FindPropertyRelative("_center").vector2Value = measured.Center;
+                WriteAnchor(anchors.GetArrayElementAtIndex((int)pose), PoseMeasure.Measure(poses.GetSprite(pose)));
             }
 
+            BuildRunBack(serialized, MakjaDataBuilder.LoadRequired<CatRunBackSet>(RunBackPrefix + name + MakjaPaths.AssetExtension));
             serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        // 뒷모습은 꼬리가 머리 높이까지 올라와 머리의 가운데를 픽셀로 잴 수 없다. 정수리의 x 는 그림과 함께 온 값을 쓴다.
+        private static void BuildRunBack(SerializedObject look, CatRunBackSet runBack)
+        {
+            SceneKit.SetObject(look, "_runBack", runBack);
+            SerializedProperty anchors = SceneKit.Find(look, "_runBackAnchors");
+            CatRunBackStep[] steps = { CatRunBackStep.Left, CatRunBackStep.Right };
+            anchors.arraySize = steps.Length;
+            float farthest = 0f;
+            for (int i = 0; i < steps.Length; i++)
+            {
+                PoseAnchor measured = PoseMeasure.Measure(runBack.GetSprite(steps[i]), out float reach);
+                farthest = Mathf.Max(farthest, reach);
+                var crown = new Vector2(runBack.GetCrown(steps[i]).x, measured.Crown.y);
+                WriteAnchor(anchors.GetArrayElementAtIndex(i), new PoseAnchor(crown, measured.Center));
+            }
+
+            SceneKit.Find(look, "_runBackReach").floatValue = farthest;
+        }
+
+        private static void WriteAnchor(SerializedProperty anchor, PoseAnchor value)
+        {
+            anchor.FindPropertyRelative("_crown").vector2Value = value.Crown;
+            anchor.FindPropertyRelative("_center").vector2Value = value.Center;
         }
 
         private static void SetLook(string persona, string look)
@@ -235,7 +259,7 @@ namespace CatGames.CatMakja.Editor
                     text.fontSizeMax = StickerFontSize;
                     text.fontSizeMin = StickerFontSize * 0.4f;
                     text.color = Ink;
-                    text.alignment = TextAlignmentOptions.Center;
+                    text.alignment = TextAlignmentOptions.Midline;
                     text.textWrappingMode = TextWrappingModes.NoWrap;
                     SceneKit.Localize(text, keys[i]);
                     words[i] = text.GetComponent<MeshRenderer>();

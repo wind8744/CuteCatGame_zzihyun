@@ -17,6 +17,7 @@ MonoBehaviour:
   _burstSizeCharge: 1.75
   _burstGrow: 1.25
   _burstLift: 0.35
+  _burstPool: 6
   _sparksShove: 4
   _sparksCharge: 9
   _sparkSeconds: 0.34
@@ -24,6 +25,12 @@ MonoBehaviour:
   _sparkStart: 0.45
   _sparkSize: 0.5
   _sparkSpin: 420
+  _sparkDrag: 7
+  _sparkSpeedJitter: 0.2
+  _sparkShrink: 0.5
+  _sparkPowerCharge: 1.5
+  _sparkPowerBox: 1.4
+  _sparkPool: 36
   _dustSeconds: 0.36
   _dustSize:
     _light: 0.26
@@ -34,10 +41,15 @@ MonoBehaviour:
   _rollDustMinSpeed: 2.5
   _landDust: 4
   _landDustSpeed: 2.2
+  _landDustFlat: 0.5
+  _dustDrag: 5
+  _dustGrow: 1.5
+  _dustPool: 48
   _lineSeconds: 0.16
   _lineSize: 0.75
   _lineSizeCharge: 1.15
   _lineBehind: 0.85
+  _linePool: 8
   _wordSeconds: 0.5
   _wordPopSeconds: 0.09
   _wordPopScale: 1.25
@@ -46,8 +58,14 @@ MonoBehaviour:
   _wordSizeCharge: 0.78
   _wordLift: 2.1
   _wordTilt: 9
+  _wordLimitX: 2.5
+  _wordPool: 4
   _confettiCount: 44
   _confettiSeconds: 1.9
   _confettiFall: 3.4
   _confettiSpread: 4.2
   _confettiSpin: 260
+  _confettiSize: 0.9
+  _confettiAbove: 1.5
+  _confettiFallJitter: 0.3
+  _confettiSecondsJitter: 0.2

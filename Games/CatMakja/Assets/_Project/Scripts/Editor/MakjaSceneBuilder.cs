@@ -202,8 +202,8 @@ namespace CatGames.CatMakja.Editor
             SceneKit.SetObject(haptics, "_match", match);
             haptics.ApplyModifiedPropertiesWithoutUndo();
 
-            HudBuilder.Build(out Button sweepSkipArea);
-            CardBuilder.BuildCards(sweepSkipArea);
+            HudBuilder.Build(out Button skipArea);
+            CardBuilder.BuildCards(skipArea);
             CardBuilder.BuildResult();
             CardBuilder.BuildPause();
             SceneKit.Save(scene);

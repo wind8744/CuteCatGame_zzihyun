@@ -207,6 +207,42 @@ MonoBehaviour:
     m_Key: word.bounce
     m_Metadata:
       m_Items: []
+  - m_Id: 42934673072128
+    m_Key: hud.chase
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42934681460736
+    m_Key: hud.meters
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42934681460737
+    m_Key: record.broken
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42934681460738
+    m_Key: record.held
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42934681460739
+    m_Key: record.tied
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42934681460740
+    m_Key: result.loseMid
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42934681460741
+    m_Key: result.loseMidNote
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42934681460742
+    m_Key: result.loseFar
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42934681460743
+    m_Key: result.loseFarNote
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

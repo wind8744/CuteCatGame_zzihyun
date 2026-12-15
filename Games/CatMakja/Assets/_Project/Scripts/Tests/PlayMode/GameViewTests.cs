@@ -156,7 +156,8 @@ namespace CatGames.CatMakja.Tests.PlayMode
                         tumbled++;
                     }
 
-                    if (view.Flag.enabled)
+                    // 뒷모습의 깃대는 귀 끝이 아니라 귀 사이의 정수리에서 잰다 (RunBackTests)
+                    if (view.Flag.enabled && !view.Animator.IsShowingRunBack)
                     {
                         float above = view.CrownY - view.Flag.transform.localPosition.y;
                         Assert.That(above, NUnit.Framework.Is.InRange(0.2f, 0.4f), "깃대는 지금 자세의 정수리에 꽂힌다");

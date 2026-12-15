@@ -42,10 +42,9 @@ namespace CatGames.CatMakja.Editor
         private static readonly Vector2 ResultOffset = new Vector2(0f, 90f);
         private static readonly Vector2 Middle = new Vector2(0.5f, 0.5f);
 
-        public static void BuildCards(Button sweepSkipArea)
+        public static void BuildCards(Button skipArea)
         {
             RectTransform canvas = SceneKit.CreateCanvas(CardsCanvasName, CardsOrder, true);
-            Button skipArea = HudBuilder.CreateSkipArea(canvas);
             RectTransform lineup = Screen(canvas, "Lineup");
             Image lineupCard = BuildLineup(lineup);
             RectTransform swap = Screen(canvas, "Swap");
@@ -64,14 +63,12 @@ namespace CatGames.CatMakja.Editor
             SceneKit.SetObject(cards, "_swapBlock", block);
             SceneKit.SetObject(cards, "_record", record);
             SceneKit.SetObject(cards, "_skipArea", skipArea);
-            SceneKit.SetObject(cards, "_sweepSkipArea", sweepSkipArea);
             SceneKit.SetObject(cards, "_skipHint", hintGroup);
             cards.ApplyModifiedPropertiesWithoutUndo();
             SceneKit.Fit(canvas, lineupCard, swapCard, hint);
             lineup.gameObject.SetActive(false);
             swap.gameObject.SetActive(false);
             skipArea.gameObject.SetActive(false);
-            sweepSkipArea.gameObject.SetActive(false);
         }
 
         public static void BuildResult()
@@ -81,7 +78,9 @@ namespace CatGames.CatMakja.Editor
             content.GetComponentInChildren<Image>().raycastTarget = true;
             Image card = Card(content, ResultOffset, new Vector2(920f, 1230f));
             GameObject win = Outcome(card.transform, "Win", MakjaStrings.ResultWin, MakjaStrings.ResultWinNote, CatPose.Happy);
-            GameObject lose = Outcome(card.transform, "Lose", MakjaStrings.ResultLose, MakjaStrings.ResultLoseNote, CatPose.Sad);
+            GameObject loseClose = Outcome(card.transform, "LoseClose", MakjaStrings.ResultLose, MakjaStrings.ResultLoseNote, CatPose.Sad);
+            GameObject lose = Outcome(card.transform, "Lose", MakjaStrings.ResultLoseMid, MakjaStrings.ResultLoseMidNote, CatPose.Sad);
+            GameObject loseFar = Outcome(card.transform, "LoseFar", MakjaStrings.ResultLoseFar, MakjaStrings.ResultLoseFarNote, CatPose.Stand);
             ScoreLabel ours = ScoreRow(card.transform, "Ours", MakjaStrings.HudUs, 92f, UiPalette.AllyFill);
             ScoreLabel theirs = ScoreRow(card.transform, "Theirs", MakjaStrings.HudThem, -42f, UiPalette.EnemyFill);
             TextMeshProUGUI difference = Label(card.transform, "Difference", MakjaStrings.ResultClose, new Vector2(0f, -146f), new Vector2(820f, 76f), BodyFont, UiPalette.Ink);
@@ -95,7 +94,9 @@ namespace CatGames.CatMakja.Editor
             var panel = new SerializedObject(canvas.gameObject.AddComponent<ResultPanel>());
             SceneKit.SetObject(panel, "_content", content.gameObject);
             SceneKit.SetObject(panel, "_win", win);
+            SceneKit.SetObject(panel, "_loseClose", loseClose);
             SceneKit.SetObject(panel, "_lose", lose);
+            SceneKit.SetObject(panel, "_loseFar", loseFar);
             SceneKit.SetObject(panel, "_ours", ours);
             SceneKit.SetObject(panel, "_theirs", theirs);
             SceneKit.SetObject(panel, "_difference", difference.GetComponent<LocalizeStringEvent>());

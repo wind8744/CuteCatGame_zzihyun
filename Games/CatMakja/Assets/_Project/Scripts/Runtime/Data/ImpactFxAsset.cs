@@ -17,6 +17,9 @@ namespace CatGames.CatMakja.Data
         [SerializeField] private float _burstGrow = 1.25f;
         [SerializeField] private float _burstLift = 0.35f;
 
+        // 미리 만들어 두는 수. 모자라면 가장 오래된 것을 다시 쓴다.
+        [SerializeField] private int _burstPool = 6;
+
         // 밖으로 튀는 작은 별
         [Header("Sparks")]
         [SerializeField] private int _sparksShove = 4;
@@ -26,6 +29,18 @@ namespace CatGames.CatMakja.Data
         [SerializeField] private float _sparkStart = 0.45f;
         [SerializeField] private float _sparkSize = 0.5f;
         [SerializeField] private float _sparkSpin = 420f;
+        [SerializeField] private float _sparkDrag = 7f;
+
+        // 빠르기가 위아래로 흩어지는 몫
+        [SerializeField] private float _sparkSpeedJitter = 0.2f;
+
+        // 사라질 때의 크기 (처음의 몫)
+        [SerializeField] private float _sparkShrink = 0.5f;
+
+        // 모아 치기와 무너지는 상자는 별이 더 멀리, 더 크게 튄다
+        [SerializeField] private float _sparkPowerCharge = 1.5f;
+        [SerializeField] private float _sparkPowerBox = 1.4f;
+        [SerializeField] private int _sparkPool = 36;
 
         [Header("Dust")]
         [SerializeField] private float _dustSeconds = 0.36f;
@@ -37,12 +52,19 @@ namespace CatGames.CatMakja.Data
         [SerializeField] private int _landDust = 4;
         [SerializeField] private float _landDustSpeed = 2.2f;
 
+        // 비스듬히 본 바닥이라 먼지의 고리를 세로로 누른다
+        [SerializeField] private float _landDustFlat = 0.5f;
+        [SerializeField] private float _dustDrag = 5f;
+        [SerializeField] private float _dustGrow = 1.5f;
+        [SerializeField] private int _dustPool = 48;
+
         // 돌진하는 몸의 뒤에 남는 선
         [Header("Speed lines")]
         [SerializeField] private float _lineSeconds = 0.16f;
         [SerializeField] private float _lineSize = 0.75f;
         [SerializeField] private float _lineSizeCharge = 1.15f;
         [SerializeField] private float _lineBehind = 0.85f;
+        [SerializeField] private int _linePool = 8;
 
         [Header("Word stickers")]
         [SerializeField] private float _wordSeconds = 0.5f;
@@ -54,6 +76,10 @@ namespace CatGames.CatMakja.Data
         [SerializeField] private float _wordLift = 2.1f;
         [SerializeField] private float _wordTilt = 9f;
 
+        // 골목의 벽 밖으로 나가지 않게 (가운데에서, u)
+        [SerializeField] private float _wordLimitX = 2.5f;
+        [SerializeField] private int _wordPool = 4;
+
         // 우리가 이긴 순간
         [Header("Confetti")]
         [SerializeField] private int _confettiCount = 44;
@@ -61,12 +87,17 @@ namespace CatGames.CatMakja.Data
         [SerializeField] private float _confettiFall = 3.4f;
         [SerializeField] private float _confettiSpread = 4.2f;
         [SerializeField] private float _confettiSpin = 260f;
+        [SerializeField] private float _confettiSize = 0.9f;
+        [SerializeField] private float _confettiAbove = 1.5f;
+        [SerializeField] private float _confettiFallJitter = 0.3f;
+        [SerializeField] private float _confettiSecondsJitter = 0.2f;
 
         public float BurstSeconds => _burstSeconds;
         public float BurstSizeShove => _burstSizeShove;
         public float BurstSizeCharge => _burstSizeCharge;
         public float BurstGrow => _burstGrow;
         public float BurstLift => _burstLift;
+        public int BurstPool => _burstPool;
         public int SparksShove => _sparksShove;
         public int SparksCharge => _sparksCharge;
         public float SparkSeconds => _sparkSeconds;
@@ -74,6 +105,12 @@ namespace CatGames.CatMakja.Data
         public float SparkStart => _sparkStart;
         public float SparkSize => _sparkSize;
         public float SparkSpin => _sparkSpin;
+        public float SparkDrag => _sparkDrag;
+        public float SparkSpeedJitter => _sparkSpeedJitter;
+        public float SparkShrink => _sparkShrink;
+        public float SparkPowerCharge => _sparkPowerCharge;
+        public float SparkPowerBox => _sparkPowerBox;
+        public int SparkPool => _sparkPool;
         public float DustSeconds => _dustSeconds;
         public WeightRange DustSize => _dustSize;
         public float DustDrift => _dustDrift;
@@ -82,10 +119,15 @@ namespace CatGames.CatMakja.Data
         public float RollDustMinSpeed => _rollDustMinSpeed;
         public int LandDust => _landDust;
         public float LandDustSpeed => _landDustSpeed;
+        public float LandDustFlat => _landDustFlat;
+        public float DustDrag => _dustDrag;
+        public float DustGrow => _dustGrow;
+        public int DustPool => _dustPool;
         public float LineSeconds => _lineSeconds;
         public float LineSize => _lineSize;
         public float LineSizeCharge => _lineSizeCharge;
         public float LineBehind => _lineBehind;
+        public int LinePool => _linePool;
         public float WordSeconds => _wordSeconds;
         public float WordPopSeconds => _wordPopSeconds;
         public float WordPopScale => _wordPopScale;
@@ -94,10 +136,16 @@ namespace CatGames.CatMakja.Data
         public float WordSizeCharge => _wordSizeCharge;
         public float WordLift => _wordLift;
         public float WordTilt => _wordTilt;
+        public float WordLimitX => _wordLimitX;
+        public int WordPool => _wordPool;
         public int ConfettiCount => _confettiCount;
         public float ConfettiSeconds => _confettiSeconds;
         public float ConfettiFall => _confettiFall;
         public float ConfettiSpread => _confettiSpread;
         public float ConfettiSpin => _confettiSpin;
+        public float ConfettiSize => _confettiSize;
+        public float ConfettiAbove => _confettiAbove;
+        public float ConfettiFallJitter => _confettiFallJitter;
+        public float ConfettiSecondsJitter => _confettiSecondsJitter;
     }
 }

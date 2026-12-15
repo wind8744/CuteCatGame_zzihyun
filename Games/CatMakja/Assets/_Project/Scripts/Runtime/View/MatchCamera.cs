@@ -87,6 +87,13 @@ namespace CatGames.CatMakja.View
             Apply(deltaTime);
         }
 
+        /// <summary>판의 그 점이 화면의 어디인가 (왼쪽 아래가 0, 오른쪽 위가 1). 흔들림은 빼고 본다: 화면의 표시가 함께 떨지 않게.</summary>
+        public Vector2 ToView(Vector2 point)
+        {
+            float height = ViewHeight();
+            return new Vector2(point.x / (height * _camera.aspect) + HalfOf, (point.y - _centerY) / height + HalfOf);
+        }
+
         private float Target(float ownerY, float otherY, bool ownerRuns)
         {
             float half = ViewHeight() * HalfOf;

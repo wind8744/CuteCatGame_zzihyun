@@ -123,6 +123,11 @@ namespace CatGames.CatMakja.Match
                 BlockerPlaceB = Place(world, 2),
                 HasGhost = director.Half == 1,
                 GhostPlace = director.GhostProgress,
+                HasRecordPlace = director.Half == 1 && !director.FirstRecord.Finished,
+                RecordPlace = director.FirstRecord.Progress,
+                Verdict = Verdict(director),
+                RunnerView = _match.ViewOf(World.RunnerIndex),
+                RunnerAway = new Vector2(world.Runner.X - me.X, world.Runner.Y - me.Y),
                 Ours = Score(director, director.PlayerRunsFirst),
                 Theirs = Score(director, !director.PlayerRunsFirst),
                 Charge = me.State == CatState.Charge || me.State == CatState.Windup ? Mathf.Clamp01(me.HoldTime / world.Tuning.ChargeMaxHold) : 0f,
@@ -149,6 +154,13 @@ namespace CatGames.CatMakja.Match
 
             bool isRunning = director.Half == (ranFirst ? 0 : 1);
             return isRunning ? new TeamScore(false, 0f, director.World.Progress) : default;
+        }
+
+        private static RecordVerdict Verdict(MatchDirector director)
+        {
+            if (director.Half == 0 || director.World.Phase != TurnPhase.Done) return RecordVerdict.None;
+            if (MatchRules.IsTie(director.FirstRecord, director.SecondRecord)) return RecordVerdict.Tied;
+            return director.PlayerWon == director.PlayerRuns ? RecordVerdict.Broken : RecordVerdict.Held;
         }
 
         private void OnMatchBegan()

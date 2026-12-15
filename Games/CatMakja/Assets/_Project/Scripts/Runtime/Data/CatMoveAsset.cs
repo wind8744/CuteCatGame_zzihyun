@@ -36,6 +36,22 @@ namespace CatGames.CatMakja.Data
         [SerializeField] private float _stepBlend = 14f;
         [SerializeField] private float _fullStepSpeed = 3f;
 
+        // 위로 달릴 때의 뒷모습. 켜지고 꺼지는 방향(위로 간 몫, 1 이 똑바로 위)의 사이를 벌리고 최소 시간을 두어 대각선에서 깜빡이지 않는다.
+        // 똑바로 위에서 30 도 안이면 켜지고 50 도를 넘으면 꺼진다.
+        [Header("Run back (seen from behind)")]
+        [SerializeField] private float _runBackOn = 0.866f;
+        [SerializeField] private float _runBackOff = 0.643f;
+        [SerializeField] private float _runBackMinSeconds = 0.2f;
+
+        // 걸음마다 꼬리가 좌우로 바뀌므로 걸음을 늦춰 부산하지 않게 한다 (옆모습 걸음에 곱한다)
+        [SerializeField] private float _runBackStrideScale = 0.8f;
+
+        // 발과 몸의 쏠림이 이미 그림에 있어 조금만 흔든다. 음수인 까닭: 왼발을 든 그림은 몸이 오른쪽으로 기울어 있다.
+        [SerializeField] private WeightRange _runBackWaddleDegrees = new WeightRange(-1.5f, -3f);
+
+        // 두 걸음의 정수리는 좌우로 다르다. 깃대는 이 빠르기로 옮겨 간다.
+        [SerializeField] private float _runBackCrownFollow = 9f;
+
         // 쏠림: 가는 쪽으로 기울고, 방향을 바꾸면 지나쳤다가 돌아온다 (스프링)
         [Header("Lean")]
         [SerializeField] private float _leanPerSpeed = 1.7f;
@@ -114,6 +130,12 @@ namespace CatGames.CatMakja.Data
         public WeightRange WaddleShift => _waddleShift;
         public float StepBlend => _stepBlend;
         public float FullStepSpeed => _fullStepSpeed;
+        public float RunBackOn => _runBackOn;
+        public float RunBackOff => _runBackOff;
+        public float RunBackMinSeconds => _runBackMinSeconds;
+        public float RunBackStrideScale => _runBackStrideScale;
+        public WeightRange RunBackWaddleDegrees => _runBackWaddleDegrees;
+        public float RunBackCrownFollow => _runBackCrownFollow;
         public float LeanPerSpeed => _leanPerSpeed;
         public float LeanMax => _leanMax;
         public WeightRange LeanSpring => _leanSpring;

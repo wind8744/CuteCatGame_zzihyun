@@ -46,6 +46,12 @@ namespace CatGames.CatMakja.Editor
                 Add(order, members, CharactersAtlas, path);
             }
 
+            // 위로 달리는 뒷모습은 이 게임만 쓴다
+            foreach (string path in CatPoseSetBuilder.RunBackSpritePaths())
+            {
+                Add(order, members, CharactersAtlas, path);
+            }
+
             MakjaDataBuilder.EnsureFolder(MakjaPaths.AtlasFolder);
             foreach (string atlas in order)
             {

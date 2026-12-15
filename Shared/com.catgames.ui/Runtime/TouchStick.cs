@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
@@ -32,6 +33,10 @@ namespace CatGames.UI
         private SafeAreaFitter _safeArea;
         private int _pointerId = NoPointer;
         private Vector2 _center;
+        private bool _hasTilted;
+
+        /// <summary>쥔 손가락을 한 번도 기울이지 않고 떼었다. 스틱의 구역이 화면의 다른 누름(카드 넘기기 등)을 가릴 때 쓴다.</summary>
+        public event Action Tapped;
 
         /// <summary>손가락 하나가 쥐고 있으면 true.</summary>
         public bool IsHeld => _pointerId != NoPointer;
@@ -82,6 +87,7 @@ namespace CatGames.UI
             if (IsLocked || IsHeld || !TryToLocal(eventData, out Vector2 local)) return;
             _pointerId = eventData.pointerId;
             _center = local;
+            _hasTilted = false;
             Draw(local);
             SetVisible(true);
             Send(Vector2.zero);
@@ -105,7 +111,10 @@ namespace CatGames.UI
         /// <summary>쥔 손가락을 떼면 0 을 쓰고 숨긴다.</summary>
         public void OnPointerUp(PointerEventData eventData)
         {
-            if (eventData.pointerId == _pointerId) ReleaseHeld();
+            if (eventData.pointerId != _pointerId) return;
+            bool isTap = !_hasTilted;
+            ReleaseHeld();
+            if (isTap) Tapped?.Invoke();
         }
 
         /// <summary>쥔 손가락을 놓은 것으로 친다. 그 손가락은 떼었다 다시 대야 잡힌다. 앱이 멈출 때와 배치를 바꿀 때 부른다.</summary>
@@ -151,6 +160,7 @@ namespace CatGames.UI
         private void Send(Vector2 value)
         {
             Value = value;
+            _hasTilted |= value != Vector2.zero;
             InputSettings input = InputSystem.settings;
             SendValueToControl(TouchStickShape.ToStickControl(value, input.defaultDeadzoneMin, input.defaultDeadzoneMax));
         }

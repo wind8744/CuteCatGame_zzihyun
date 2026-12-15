@@ -210,6 +210,42 @@ MonoBehaviour:
     m_Localized: BOING!
     m_Metadata:
       m_Items: []
+  - m_Id: 42934673072128
+    m_Localized: Chase!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42934681460736
+    m_Localized: m
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42934681460737
+    m_Localized: Record broken!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42934681460738
+    m_Localized: Record stands!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42934681460739
+    m_Localized: Dead even!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42934681460740
+    m_Localized: We lost!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42934681460741
+    m_Localized: Our tails stayed up to the end
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42934681460742
+    m_Localized: Well schooled!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42934681460743
+    m_Localized: Lost the race, kept the strut
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

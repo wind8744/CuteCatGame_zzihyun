@@ -24,3 +24,10 @@ MonoBehaviour:
     _center: {x: 0.065, y: 0.79999995}
   - _crown: {x: 0.155, y: 1.76}
     _center: {x: 0.089999996, y: 0.88}
+  _runBack: {fileID: 11400000, guid: 2aee7e28503654f2aaee0065562dbeae, type: 2}
+  _runBackAnchors:
+  - _crown: {x: 0.06, y: 1.87}
+    _center: {x: -0.01, y: 0.935}
+  - _crown: {x: -0.06, y: 1.87}
+    _center: {x: 0.015, y: 0.935}
+  _runBackReach: 0.83

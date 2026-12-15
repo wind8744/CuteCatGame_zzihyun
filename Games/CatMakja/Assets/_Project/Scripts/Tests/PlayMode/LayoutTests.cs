@@ -106,16 +106,35 @@ namespace CatGames.CatMakja.Tests.PlayMode
                 while (Director.Stage == MatchStage.Run && Director.World.ClockSeconds < BlockSeconds) Match.Advance(Frame, ScriptedPlayer.Think(Director));
                 yield return CheckAll("block", HudCanvas);
 
-                while (Director.Stage != MatchStage.Result) Match.Advance(Frame, ScriptedPlayer.Think(Director));
+                // 깃발 고양이를 놓치고 아래에 남는다: 화살과 "쫓아가라"
+                while (Director.Stage == MatchStage.Run && Match.ViewOf(World.RunnerIndex).y < 1f) Match.Advance(Frame, new SimInput { MoveY = -1f });
+                Assert.AreEqual(MatchStage.Run, Director.Stage, "전제: 깃발 고양이가 화면 밖으로 나갔다");
+                for (int i = 0; i < SettleFrames; i++) Match.Advance(Frame, new SimInput { MoveY = -1f });
+                yield return CheckAll("chase", HudCanvas);
+                while (Director.Stage == MatchStage.Run) Match.Advance(Frame, new SimInput { MoveY = -1f });
+                for (int i = 0; i < SettleFrames; i++) Match.Advance(Frame, default);
+                Assert.AreEqual(MatchStage.MatchEnd, Director.Stage);
+                yield return CheckAll("verdict", HudCanvas);
+
+                while (Director.Stage != MatchStage.Result) Match.Advance(Frame, default);
                 yield return WaitUntil(() => Find(ResultButtons).GetComponent<CanvasGroup>().interactable, "결과 단추");
                 yield return Settle();
                 yield return CheckAll("result", ResultCanvas, HudCanvas);
 
-                // 결과 카드의 다른 얼굴 (이김과 짐)
-                Services.Get<EventBus>().Publish(new MatchEnded(!Director.PlayerWon, false, new TeamScore(true, 21.37f, 1f), new TeamScore(true, 24.02f, 1f)));
-                yield return WaitUntil(() => Find(ResultButtons).GetComponent<CanvasGroup>().interactable, "결과 단추");
-                yield return CheckAll("result2", ResultCanvas, HudCanvas);
+                // 결과 카드의 다른 얼굴: 이김, 간발의 짐, 짐, 크게 짐
+                yield return CheckResult("result_win", true, new TeamScore(true, 21.37f, 1f), new TeamScore(true, 24.02f, 1f));
+                yield return CheckResult("result_close", false, new TeamScore(false, 0f, 0.5312f), new TeamScore(false, 0f, 0.5318f));
+                yield return CheckResult("result_lose", false, new TeamScore(true, 28.4f, 1f), new TeamScore(true, 24.02f, 1f));
+                yield return CheckResult("result_far", false, new TeamScore(true, 41.2f, 1f), new TeamScore(true, 24.02f, 1f));
             }
+        }
+
+        private static IEnumerator CheckResult(string screen, bool won, TeamScore ours, TeamScore theirs)
+        {
+            Services.Get<EventBus>().Publish(new MatchEnded(won, false, ours, theirs));
+            yield return WaitUntil(() => Find(ResultButtons).GetComponent<CanvasGroup>().interactable, "결과 단추");
+            yield return Settle();
+            yield return CheckAll(screen, ResultCanvas, HudCanvas);
         }
 
         private static void AdvanceWhile(MatchStage stage)
@@ -150,7 +169,12 @@ namespace CatGames.CatMakja.Tests.PlayMode
             if (Object.FindAnyObjectByType<MatchRunner>() != null)
             {
                 Match.Advance(Blink, default);
-                if (Director.Stage != MatchStage.Sweep && Director.Stage != MatchStage.Lineup)
+                if (Director.Half == 1 && Director.World.Phase == TurnPhase.Done)
+                {
+                    float runnerY = Director.DrawY(World.RunnerIndex);
+                    camera.GetComponent<MatchCamera>().Snap(runnerY, runnerY, true);
+                }
+                else if (Director.Stage != MatchStage.Sweep && Director.Stage != MatchStage.Lineup)
                 {
                     camera.GetComponent<MatchCamera>().Snap(Director.DrawY(Director.PlayerCat), Director.DrawY(World.RunnerIndex), Director.PlayerRuns);
                 }
@@ -178,6 +202,9 @@ namespace CatGames.CatMakja.Tests.PlayMode
             }
 
             Canvas.ForceUpdateCanvases();
+
+            // 캔버스의 폭을 읽는 것(가장자리의 화살)이 이 화면의 크기로 다시 선다
+            if (Object.FindAnyObjectByType<MatchRunner>() != null) Match.Advance(Blink, default);
 
             string where = device.Name + " " + locale + " ";
             var safe = new Rect(0f, bottom, device.Width, device.Height - top - bottom);

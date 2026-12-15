@@ -34,6 +34,9 @@ namespace CatGames.Cats.Editor
 
         private const string SpritePrefix = "SPR_Cat";
         private const string PoseSetPrefix = "SO_CatPoseSet_";
+        private const string RunBackPrefix = "SO_CatRunBackSet_";
+        private const string RunBackLeftSuffix = "_RunBack_L";
+        private const string RunBackRightSuffix = "_RunBack_R";
         private const string PngExtension = ".png";
         private const string AssetExtension = ".asset";
         private const string Mochi = "Mochi";
@@ -58,12 +61,22 @@ namespace CatGames.Cats.Editor
         private const float KkamiFaceY = 138f;
         private const float KkamiFaceSize = 130f;
 
+        // 뒷모습 그림(256 px)의 정수리: 귀 사이의 두개골 맨 위 (위에서 잰 픽셀). 그림과 함께 나온 Art/Pipeline/makja/backview/RunBackCrown.json 의 값이다.
+        // 왼발과 오른발은 머리의 자리가 조금 다르다 (몸이 좌우로 흔들린다). 높이는 고양이마다 다르다.
+        private const float RunBackLeftCrownX = 134f;
+        private const float RunBackRightCrownX = 122f;
+        private const float HeroRunBackCrownY = 92f;
+        private const float MochiRunBackCrownY = 78f;
+        private const float NabiRunBackCrownY = 75f;
+        private const float KkamiRunBackCrownY = 93f;
+
         /// <summary>그림을 들여오고 자세 모음을 만든다. 그림을 새로 그렸거나 표를 고쳤을 때 돌린다.</summary>
         [MenuItem("CatGames/Cats/Rebuild Pose Sets (overwrites)")]
         public static void Build()
         {
             ImportSprites();
             BuildPoseSets();
+            BuildRunBackSets();
         }
 
         /// <summary>주인공의 털 id. 첫 줄이 기본 털이다. 게임이 저장 파일에 쓰므로 바꾸지 않는다 (더하기만 한다).</summary>
@@ -131,6 +144,71 @@ namespace CatGames.Cats.Editor
             return paths;
         }
 
+        /// <summary>주인공의 그 털의 뒷모습 그림의 경로.</summary>
+        public static string HeroRunBackPath(string furId, CatRunBackStep step)
+        {
+            return ArtFolder + "/" + HeroName + "/" + SpritePrefix + HeroName + "_" + furId + RunBackSuffix(step) + PngExtension;
+        }
+
+        /// <summary>로스터 고양이의 뒷모습 그림의 경로.</summary>
+        public static string ResidentRunBackPath(string residentId, CatRunBackStep step)
+        {
+            return ArtFolder + "/" + residentId + "/" + SpritePrefix + residentId + RunBackSuffix(step) + PngExtension;
+        }
+
+        /// <summary>주인공의 그 털의 뒷모습 모음 경로.</summary>
+        public static string HeroRunBackSetPath(string furId)
+        {
+            return PoseSetsFolder + "/" + RunBackPrefix + HeroName + furId + AssetExtension;
+        }
+
+        /// <summary>로스터 고양이의 뒷모습 모음 경로.</summary>
+        public static string ResidentRunBackSetPath(string residentId)
+        {
+            return PoseSetsFolder + "/" + RunBackPrefix + residentId + AssetExtension;
+        }
+
+        /// <summary>위로 달리는 뒷모습 그림의 경로 전부 (주인공의 털마다, 로스터 고양이마다 왼발·오른발). 뒷모습을 쓰는 게임만 AllSpritePaths 뒤에 이어 아틀라스에 넣는다.</summary>
+        public static List<string> RunBackSpritePaths()
+        {
+            var paths = new List<string>();
+            foreach (string furId in HeroFurIds())
+            {
+                paths.Add(HeroRunBackPath(furId, CatRunBackStep.Left));
+                paths.Add(HeroRunBackPath(furId, CatRunBackStep.Right));
+            }
+
+            foreach (string id in ResidentIds())
+            {
+                paths.Add(ResidentRunBackPath(id, CatRunBackStep.Left));
+                paths.Add(ResidentRunBackPath(id, CatRunBackStep.Right));
+            }
+
+            return paths;
+        }
+
+        /// <summary>주인공 뒷모습의 정수리 (발바닥 피벗에서 잰 유닛). 털 셋이 같은 그림이다.</summary>
+        public static Vector2 HeroRunBackCrown(CatRunBackStep step)
+        {
+            return RunBackCrown(step, HeroRunBackCrownY);
+        }
+
+        /// <summary>그 로스터 고양이 뒷모습의 정수리 (발바닥 피벗에서 잰 유닛). 모르는 고양이면 던진다.</summary>
+        public static Vector2 ResidentRunBackCrown(string residentId, CatRunBackStep step)
+        {
+            switch (residentId)
+            {
+                case Mochi:
+                    return RunBackCrown(step, MochiRunBackCrownY);
+                case Nabi:
+                    return RunBackCrown(step, NabiRunBackCrownY);
+                case Kkami:
+                    return RunBackCrown(step, KkamiRunBackCrownY);
+                default:
+                    throw new InvalidOperationException("[CatPoseSetBuilder] 뒷모습의 정수리를 모르는 고양이다: " + residentId);
+            }
+        }
+
         /// <summary>
         /// 주인공 그림(털 셋이 같은 그림)의 자세마다 그림 속 고양이가 보는 옆쪽 (머리 쪽, 꼬리의 반대). 그림을 보고 정했다 (첫 게임 M10d S3b):
         /// 걷기만 오른쪽을 보고(꼬리 왼쪽), 선·기쁨·시무룩은 꼬리가 그림 오른쪽에 나와 왼쪽을 보고, 잠은 머리가 왼쪽이다.
@@ -181,12 +259,13 @@ namespace CatGames.Cats.Editor
         }
 
         /// <summary>
-        /// 자세 그림 전부의 규격(캔버스, 발바닥 줄)을 보고 들여오기 설정을 정한다. 하나라도 규격에 맞지 않으면 아무것도 들여오지 않고 멈춘다.
+        /// 자세 그림과 뒷모습 그림 전부의 규격(캔버스, 발바닥 줄)을 보고 들여오기 설정을 정한다. 하나라도 규격에 맞지 않으면 아무것도 들여오지 않고 멈춘다.
         /// 원본은 압축하지 않는다: 게임의 아틀라스에 들어가 빌드에 따로 실리지 않고, 압축은 아틀라스가 한 번만 한다 (두 번 압축하면 선이 더 뭉개진다).
         /// </summary>
         public static void ImportSprites()
         {
             List<string> paths = AllSpritePaths();
+            paths.AddRange(RunBackSpritePaths());
             foreach (string path in paths)
             {
                 CheckPixels(path);
@@ -221,6 +300,22 @@ namespace CatGames.Cats.Editor
             AssetDatabase.SaveAssets();
         }
 
+        /// <summary>뒷모습 모음을 만든다 (주인공의 털마다 하나, 로스터 고양이마다 하나). 그림은 들여와 있어야 한다 (ImportSprites).</summary>
+        public static void BuildRunBackSets()
+        {
+            foreach (string furId in HeroFurIds())
+            {
+                BuildRunBackSet(HeroRunBackSetPath(furId), step => HeroRunBackPath(furId, step), HeroRunBackCrown);
+            }
+
+            foreach (string id in ResidentIds())
+            {
+                BuildRunBackSet(ResidentRunBackSetPath(id), step => ResidentRunBackPath(id, step), step => ResidentRunBackCrown(id, step));
+            }
+
+            AssetDatabase.SaveAssets();
+        }
+
         /// <summary>보이는 픽셀이 있는 가장 아래 줄 (아래에서 센 번호). 없으면 -1.</summary>
         public static int LowestVisibleRow(Color32[] pixels, int width)
         {
@@ -245,6 +340,42 @@ namespace CatGames.Cats.Editor
                 1f - (centerYFromTop + half) / canvas,
                 size / canvas,
                 size / canvas);
+        }
+
+        private static string RunBackSuffix(CatRunBackStep step)
+        {
+            switch (step)
+            {
+                case CatRunBackStep.Left:
+                    return RunBackLeftSuffix;
+                case CatRunBackStep.Right:
+                    return RunBackRightSuffix;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(step), step, "그림이 없는 걸음이다");
+            }
+        }
+
+        private static Vector2 RunBackCrown(CatRunBackStep step, float yFromTop)
+        {
+            float x = step == CatRunBackStep.Left ? RunBackLeftCrownX : RunBackRightCrownX;
+            return new Vector2(x - CanvasPixels * 0.5f, CanvasPixels - FeetMarginPixels - yFromTop) / PixelsPerUnit;
+        }
+
+        private static void BuildRunBackSet(string path, Func<CatRunBackStep, string> spritePath, Func<CatRunBackStep, Vector2> crown)
+        {
+            var runBack = AssetDatabase.LoadAssetAtPath<CatRunBackSet>(path);
+            if (runBack == null)
+            {
+                runBack = ScriptableObject.CreateInstance<CatRunBackSet>();
+                AssetDatabase.CreateAsset(runBack, path);
+            }
+
+            runBack.Set(
+                LoadSprite(spritePath(CatRunBackStep.Left)),
+                LoadSprite(spritePath(CatRunBackStep.Right)),
+                crown(CatRunBackStep.Left),
+                crown(CatRunBackStep.Right));
+            EditorUtility.SetDirty(runBack);
         }
 
         private static void BuildPoseSet(string path, Func<CatPose, string> spritePath, Func<CatPose, CatFacing> facing, Rect face)

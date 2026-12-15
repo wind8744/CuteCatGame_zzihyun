@@ -29,24 +29,34 @@ namespace CatGames.CatMakja.Editor
         private const float BannerFont = 150f;
         private const float HintFont = 54f;
         private const float CalloutFont = 150f;
+        private const float VerdictFont = 92f;
+        private const float ChaseFont = 76f;
 
         // 시계 숫자의 밑줄. 두 크기의 숫자가 같은 줄에 선다.
         private const float ClockBaseline = -24f;
         private const float ClockSplit = 14f;
         private const float NumberBox = 110f;
 
-        private const float ScoreWidth = 264f;
+        private const float ScoreWidth = 284f;
         private const float ScoreGap = 10f;
         private const float BarWidth = 44f;
         private const float BarHeight = 830f;
         private const float BarPadding = 10f;
         private const float MarkerAside = 60f;
 
+        // 화면 밖의 깃발 고양이를 가리키는 화살. 위의 것은 기록의 띠 아래, 아래의 것은 두 엄지의 위다.
+        private const float PointerTop = -300f;
+        private const float PointerBottom = 560f;
+        private const float PointerBaseline = -18f;
+        private const float PointerBelowShow = 0.02f;
+        private const float PointerBelowHide = 0.06f;
+
         private static readonly Vector2 TopLeft = new Vector2(0f, 1f);
         private static readonly Vector2 Top = new Vector2(0.5f, 1f);
         private static readonly Vector2 TopRight = new Vector2(1f, 1f);
         private static readonly Vector2 Middle = new Vector2(0.5f, 0.5f);
         private static readonly Vector2 Upper = new Vector2(0.5f, 0.66f);
+        private static readonly Vector2 Lower = new Vector2(0.5f, 0.25f);
 
         // 허브 §6.1 의 두 구역 (오른손 배치). 왼손 배치는 MatchControls 가 뒤집는다.
         private static readonly Vector2 StickZoneMax = new Vector2(0.55f, 0.45f);
@@ -60,7 +70,7 @@ namespace CatGames.CatMakja.Editor
         private static readonly Vector2 ShoveSize = new Vector2(256f, 269f);
         private static readonly Vector2 RingSize = new Vector2(320f, 320f);
 
-        /// <summary>열린 씬에 HUD 를 놓는다. skipArea 는 카메라 훑기를 눌러 넘기는 판이다 (조작 구역의 뒤라 미리 얹은 엄지는 막지 않는다).</summary>
+        /// <summary>열린 씬에 HUD 를 놓는다. skipArea 는 카드와 카메라 훑기를 눌러 넘기는 판이다 (조작 구역의 뒤라 미리 얹은 엄지는 막지 않는다).</summary>
         public static RectTransform Build(out Button skipArea)
         {
             RectTransform canvas = SceneKit.CreateCanvas(CanvasName, 0, true);
@@ -85,12 +95,15 @@ namespace CatGames.CatMakja.Editor
             SceneKit.SetObject(hud, "_pauseButton", pause);
 
             RectTransform bar = BuildBar(canvas, hud);
+            RectTransform above = BuildPointer(canvas, "PointerAbove", true);
+            RectTransform below = BuildPointer(canvas, "PointerBelow", false);
             RectTransform middle = BuildMiddle(canvas, hud);
+            RectTransform verdicts = BuildVerdicts(canvas, hud);
             SceneKit.Find(hud, "_clockColor").colorValue = UiPalette.Ink;
             SceneKit.Find(hud, "_rushColor").colorValue = UiPalette.Rush;
             hud.ApplyModifiedPropertiesWithoutUndo();
 
-            SceneKit.Fit(canvas, hint, shoveArt, runBadge, blockBadge, halfStrip, clock, scores, pause, bar, middle);
+            SceneKit.Fit(canvas, hint, shoveArt, runBadge, blockBadge, halfStrip, clock, scores, pause, bar, above, below, middle, verdicts);
             var fitted = new SerializedObject(controls);
             SceneKit.SetObject(fitted, "_fitter", canvas.GetComponent<SafeAreaFitter>());
             fitted.ApplyModifiedPropertiesWithoutUndo();
@@ -98,7 +111,7 @@ namespace CatGames.CatMakja.Editor
         }
 
         /// <summary>화면을 덮는 투명한 누름 판.</summary>
-        internal static Button CreateSkipArea(Transform parent)
+        private static Button CreateSkipArea(Transform parent)
         {
             Image image = TouchPlate(parent, SkipAreaName, Vector2.zero, Vector2.one);
             var button = image.gameObject.AddComponent<Button>();
@@ -209,9 +222,9 @@ namespace CatGames.CatMakja.Editor
         private static ScoreLabel Score(Transform parent, string name, string key, float x, Color color)
         {
             RectTransform root = SceneKit.CreateImage(parent, name, "SPR_Caption_Strip", Middle, new Vector2(x, 0f), new Vector2(ScoreWidth, 68f)).rectTransform;
-            RectTransform label = SceneKit.CreateRect(root, "Label", Middle, new Vector2(-62f, 0f), new Vector2(110f, 56f));
+            RectTransform label = SceneKit.CreateRect(root, "Label", Middle, new Vector2(-72f, 0f), new Vector2(110f, 56f));
             SceneKit.AddLabel(label, key, SmallFont, SmallFont * 0.9f, color);
-            RectTransform value = SceneKit.CreateRect(root, "Value", Middle, new Vector2(54f, 0f), new Vector2(124f, 56f));
+            RectTransform value = SceneKit.CreateRect(root, "Value", Middle, new Vector2(62f, 0f), new Vector2(136f, 56f));
             return AddScore(root, SceneKit.AddNumber(value, SmallFont, Color.white));
         }
 
@@ -241,6 +254,11 @@ namespace CatGames.CatMakja.Editor
             }
 
             SceneKit.CreateImage(bar, "Finish", "SPR_ProgressBar_Finish", new Vector2(0.5f, 1f), new Vector2(0f, 12f), new Vector2(72f, 60f));
+            Image record = SceneKit.CreateImage(
+                bar, "Record", MakjaViewBuilder.LoadSprite("Fx", "SPR_RecordLine_Idle"), new Vector2(0.5f, 0f), Vector2.zero, new Vector2(80f, 22f));
+            record.type = Image.Type.Tiled;
+            SceneKit.SetObject(hud, "_recordLine", record.rectTransform);
+            SceneKit.SetObject(hud, "_recordGroup", Group(record, 0f));
             RectTransform ghost = Mark(bar, "Ghost", "SPR_ProgressMarker_Ghost");
             SceneKit.SetObject(hud, "_ghostMark", ghost);
             SceneKit.SetObject(hud, "_ghostGroup", Group(ghost, 0f));
@@ -300,10 +318,72 @@ namespace CatGames.CatMakja.Editor
             return Group(plate, 0f);
         }
 
+        // 승패가 갈린 까닭. 카메라가 비추는 깃발 고양이의 아래에 선다: 선을 넘은 발을 가리지 않는다.
+        private static RectTransform BuildVerdicts(RectTransform canvas, SerializedObject hud)
+        {
+            RectTransform root = SceneKit.CreateRect(canvas, "Verdict", Lower, Vector2.zero, Vector2.zero);
+            SceneKit.SetObject(hud, "_recordBroken", Verdict(root, "Broken", MakjaStrings.RecordBroken));
+            SceneKit.SetObject(hud, "_recordHeld", Verdict(root, "Held", MakjaStrings.RecordHeld));
+            SceneKit.SetObject(hud, "_recordTied", Verdict(root, "Tied", MakjaStrings.RecordTied));
+            return root;
+        }
+
+        private static CanvasGroup Verdict(Transform parent, string name, string key)
+        {
+            Image plate = CalloutPlate(parent, name);
+            plate.rectTransform.sizeDelta = new Vector2(900f, 340f);
+            RectTransform label = SceneKit.CreateRect(plate.transform, "Label", Middle, Vector2.zero, new Vector2(540f, 150f));
+            SceneKit.AddLabel(label, key, VerdictFont, VerdictFont * 0.5f, UiPalette.Ink);
+            return Group(plate, 0f);
+        }
+
         private static Image CalloutPlate(Transform parent, string name)
         {
             return SceneKit.CreateImage(
                 parent, name, MakjaViewBuilder.LoadSprite("Fx", "SPR_WordSticker_Burst"), Middle, Vector2.zero, new Vector2(600f, 400f));
+        }
+
+        // 화살, 그 안쪽에 깃발과 거리, 위의 것에는 "쫓아가라" 가 잠깐 붙는다
+        private static RectTransform BuildPointer(RectTransform canvas, string name, bool isAbove)
+        {
+            float inward = isAbove ? -1f : 1f;
+            RectTransform root = SceneKit.CreateRect(canvas, name, isAbove ? Top : new Vector2(0.5f, 0f), new Vector2(0f, isAbove ? PointerTop : PointerBottom), Vector2.zero);
+            RectTransform body = SceneKit.CreateRect(root, "Body", Middle, Vector2.zero, Vector2.zero);
+            Image arrow = SceneKit.CreateImage(body, "Arrow", MakjaViewBuilder.LoadSprite("Fx", "SPR_EdgeArrow_Idle"), Middle, Vector2.zero, new Vector2(120f, 120f));
+            arrow.color = UiPalette.EnemyArrow;
+            arrow.transform.localRotation = Quaternion.Euler(0f, 0f, isAbove ? 0f : 180f);
+            Image plate = SceneKit.CreateImage(body, "Plate", "SPR_Caption_Strip", Middle, new Vector2(0f, inward * 98f), new Vector2(220f, 76f));
+            SceneKit.CreateImage(plate.transform, "Flag", MakjaViewBuilder.LoadSprite("Props", "SPR_FishFlag_A"), Middle, new Vector2(-62f, 4f), new Vector2(62f, 68f)).preserveAspect = true;
+            RectTransform number = SceneKit.CreateRect(plate.transform, "Distance", Middle, new Vector2(8f, PointerBaseline), new Vector2(72f, 64f));
+            TextMeshProUGUI distance = SceneKit.AddNumber(number, BadgeFont, Color.white, TextAlignmentOptions.BaselineRight);
+            RectTransform unit = SceneKit.CreateRect(plate.transform, "Unit", Middle, new Vector2(74f, PointerBaseline), new Vector2(52f, 56f));
+
+            // 숫자와 같은 밑줄에 선다
+            SceneKit.AddLabel(unit, MakjaStrings.HudMeters, SmallFont, SmallFont * 0.9f, Color.white).alignment = TextAlignmentOptions.BaselineLeft;
+
+            var pointer = new SerializedObject(canvas.gameObject.AddComponent<EdgePointer>());
+            SceneKit.Find(pointer, "_isAbove").boolValue = isAbove;
+            SceneKit.SetObject(pointer, "_group", Group(root, 0f));
+            SceneKit.SetObject(pointer, "_canvas", canvas);
+            SceneKit.SetObject(pointer, "_body", body);
+            SceneKit.SetObject(pointer, "_arrow", arrow.rectTransform);
+            SceneKit.SetObject(pointer, "_distance", distance);
+            if (isAbove)
+            {
+                Image chase = SceneKit.CreateImage(
+                    body, "Chase", MakjaViewBuilder.LoadSprite("Fx", "SPR_WordSticker_Burst"), Middle, new Vector2(0f, inward * 250f), new Vector2(480f, 230f));
+                RectTransform label = SceneKit.CreateRect(chase.transform, "Label", Middle, Vector2.zero, new Vector2(320f, 110f));
+                SceneKit.AddLabel(label, MakjaStrings.HudChase, ChaseFont, ChaseFont * 0.5f, UiPalette.Ink);
+                SceneKit.SetObject(pointer, "_chase", Group(chase, 0f));
+            }
+            else
+            {
+                SceneKit.Find(pointer, "_showAt").floatValue = PointerBelowShow;
+                SceneKit.Find(pointer, "_hideAt").floatValue = PointerBelowHide;
+            }
+
+            pointer.ApplyModifiedPropertiesWithoutUndo();
+            return root;
         }
 
         private static void Fill(Image image, Image.FillMethod method, int origin)

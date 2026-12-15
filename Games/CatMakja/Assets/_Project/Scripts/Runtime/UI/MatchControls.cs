@@ -11,6 +11,7 @@ namespace CatGames.CatMakja.UI
     /// <summary>
     /// 두 엄지의 조작 (허브 §6.1): 떠 있는 스틱, 밀치기 단추(짧게·길게), 모으기 고리와 쿨다운, 왼손 배치.
     /// 값은 공통 패키지의 TouchStick·TouchButton 이 가상 게임패드로 넣는다. 여기서는 그림과 배치, 잠금만 맡는다.
+    /// 구역은 카드와 훑기의 누름 판보다 앞이라, 그때부터 쥔 손가락도 시작하는 순간 먹는다.
     /// 누르는 구역은 화면 끝까지이고(세이프에어리어를 따르지 않는다), 그림만 세이프에어리어 안에 선다.
     /// </summary>
     public sealed class MatchControls : MonoBehaviour
@@ -54,6 +55,7 @@ namespace CatGames.CatMakja.UI
             _bus.Subscribe<MatchBegan>(OnMatchBegan);
             _bus.Subscribe<PauseChanged>(OnPauseChanged);
             _shove.Pressed += OnShovePressed;
+            _stick.Tapped += OnStickTapped;
         }
 
         private void OnDisable()
@@ -62,6 +64,7 @@ namespace CatGames.CatMakja.UI
             _bus.Unsubscribe<MatchBegan>(OnMatchBegan);
             _bus.Unsubscribe<PauseChanged>(OnPauseChanged);
             _shove.Pressed -= OnShovePressed;
+            _stick.Tapped -= OnStickTapped;
         }
 
         private void SetLocked(bool isLocked)
@@ -132,6 +135,12 @@ namespace CatGames.CatMakja.UI
         private void OnShovePressed()
         {
             _bus.Publish(new ShoveTouched());
+        }
+
+        // 카드가 떠 있을 때도 스틱이 손가락을 먼저 받는다 (그대로 쥐고 있으면 시작하는 순간 먹는다). 톡 누른 것이면 화면을 누른 것으로 넘긴다.
+        private void OnStickTapped()
+        {
+            _bus.Publish(new SkipRequested());
         }
     }
 }

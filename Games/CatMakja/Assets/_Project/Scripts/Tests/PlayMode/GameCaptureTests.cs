@@ -6,10 +6,13 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
 using CatGames.CatMakja.Core;
+using CatGames.CatMakja.Data;
 using CatGames.CatMakja.Match;
 using CatGames.CatMakja.Proto;
 using CatGames.CatMakja.Sim;
 using CatGames.CatMakja.View;
+using CatGames.Core;
+using CatGames.Core.Events;
 using Object = UnityEngine.Object;
 
 namespace CatGames.CatMakja.Tests.PlayMode
@@ -166,6 +169,118 @@ namespace CatGames.CatMakja.Tests.PlayMode
             _texture.Release();
             Object.Destroy(_texture);
         }
+
+        /// <summary>상대가 우리 기록의 선을 넘는 순간을 초당 15장씩 2초 남긴다. 한 번 돌려 시각을 안 뒤 같은 씨앗으로 다시 돌려 찍는다.</summary>
+        [UnityTest]
+        public IEnumerator Capture_Game_RecordCrossing()
+        {
+            _dir = Environment.GetEnvironmentVariable(DirVariable);
+            if (string.IsNullOrEmpty(_dir)) Assert.Ignore(DirVariable + " 이 없다");
+            Directory.CreateDirectory(_dir);
+            yield return BootToTitle();
+            yield return TouchStart();
+            _match = Object.FindAnyObjectByType<MatchRunner>();
+            _match.enabled = false;
+            _camera = Camera.main;
+            UseCameraCanvases();
+            SetScreen(PhoneWidth, PhoneHeight);
+            const float RunSeconds = 14f;
+            const int Before = 30;
+            int crossed = -1;
+            foreach (bool isShooting in new[] { false, true })
+            {
+                Director.Begin(SequenceSeed, true, false);
+
+                // director 를 직접 다시 시작하면 첫 번의 결과 카드가 남는다
+                Services.Get<EventBus>().Publish(new MatchBegan());
+                for (int i = 0; i < MaxFrames && Director.Stage != MatchStage.Result; i++)
+                {
+                    bool isResting = Director.Half == 0 && Director.World.ClockSeconds > RunSeconds;
+                    _match.Advance(Frame, isResting ? default : ScriptedPlayer.Think(Director));
+                    if (!isShooting && crossed < 0 && Director.Stage == MatchStage.MatchEnd) crossed = i;
+                    int shot = i - (crossed - Before);
+                    if (isShooting && shot >= 0 && shot % SequenceStride == 0) Save("cross_" + (shot / SequenceStride).ToString("00"));
+                }
+
+                yield return null;
+            }
+
+            _camera.targetTexture = null;
+            _texture.Release();
+            Object.Destroy(_texture);
+        }
+
+#if UNITY_EDITOR
+        /// <summary>위로 달리는 뒷모습을 여섯 마리 다: 위로, 대각선, 방향 전환을 초당 15장씩. 고양이 둘레만 잘라 남긴다.</summary>
+        [UnityTest]
+        public IEnumerator Capture_Game_RunBackOfEveryCat()
+        {
+            _dir = Environment.GetEnvironmentVariable(DirVariable);
+            if (string.IsNullOrEmpty(_dir)) Assert.Ignore(DirVariable + " 이 없다");
+            Directory.CreateDirectory(_dir);
+            yield return BootToTitle();
+            yield return TouchStart();
+            _match = Object.FindAnyObjectByType<MatchRunner>();
+            _match.enabled = false;
+            _camera = Camera.main;
+            UseCameraCanvases();
+            SetScreen(PhoneWidth, PhoneHeight);
+            var view = Object.FindAnyObjectByType<PaintedMatchView>();
+
+            // 위에서 잰 각도(도)를 시간(초)으로 준다
+            var ways = new Dictionary<string, Func<float, float>>
+            {
+                { "up", _ => 0f },
+                { "diagonal", _ => 40f },
+                { "turns", seconds => seconds < 0.25f ? 0f : seconds < 0.5f ? 90f : seconds < 0.8f ? 0f : 180f },
+            };
+            (string Look, float Weight)[] cats = { ("HeroCheeseTabby", 1f), ("HeroGreyTabby", 1f), ("HeroTuxedo", 1f), ("Mochi", 1.35f), ("Nabi", 0.8f), ("Kkami", 1f) };
+            foreach ((string name, float weight) in cats)
+            {
+                var look = UnityEditor.AssetDatabase.LoadAssetAtPath<CatLookAsset>("Assets/_Project/Data/SO_CatLook_" + name + ".asset");
+                foreach (KeyValuePair<string, Func<float, float>> way in ways)
+                {
+                    Director.Begin(SequenceSeed, true, false);
+                    while (Director.Stage != MatchStage.Run) _match.Advance(Frame, default);
+                    CatView cat = view.GetCat(World.RunnerIndex);
+                    cat.Show(look, weight, true, true, true);
+                    int lead = SequenceFrames;
+                    for (int i = -lead; i < SequenceFrames * SequenceStride; i++)
+                    {
+                        float angle = i < 0 ? way.Value(0f) : way.Value(i * Frame);
+                        _match.Advance(Frame, new SimInput { MoveX = Mathf.Sin(angle * Mathf.Deg2Rad), MoveY = Mathf.Cos(angle * Mathf.Deg2Rad) });
+                        if (i >= 0 && i % SequenceStride == 0) SaveAround(cat.transform.position, "back_" + way.Key + "_" + name + "_" + (i / SequenceStride).ToString("00"));
+                    }
+                }
+
+                yield return null;
+            }
+
+            _camera.targetTexture = null;
+            _texture.Release();
+            Object.Destroy(_texture);
+        }
+
+        private void SaveAround(Vector3 feet, string name)
+        {
+            const int Width = 440;
+            const int Height = 560;
+            const int Below = 90;
+            Canvas.ForceUpdateCanvases();
+            _camera.Render();
+            Vector3 at = _camera.WorldToScreenPoint(feet);
+            RenderTexture previous = RenderTexture.active;
+            RenderTexture.active = _texture;
+            var picture = new Texture2D(Width, Height, TextureFormat.RGB24, false);
+            float x = Mathf.Clamp(at.x - Width / 2f, 0f, _texture.width - Width);
+            float y = Mathf.Clamp(at.y - Below, 0f, _texture.height - Height);
+            picture.ReadPixels(new Rect(x, y, Width, Height), 0, 0);
+            picture.Apply();
+            File.WriteAllBytes(Path.Combine(_dir, name + ".png"), picture.EncodeToPNG());
+            RenderTexture.active = previous;
+            Object.Destroy(picture);
+        }
+#endif
 
         private SimInput Think(bool isBox)
         {

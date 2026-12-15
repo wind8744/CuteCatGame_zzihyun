@@ -59,6 +59,9 @@ namespace CatGames.CatMakja.Match
         private bool _wasSwept;
         private int _touchedFrame = -TouchEchoFrames;
 
+        // 카드나 훑기에서부터 쥐고 있는 밀치기 (그것을 넘긴 누름도 든다). 땅! 할 때까지 쥐고 있으면 그때부터 먹고, 그 전에 떼면 없던 일이다.
+        private bool _isShoveHeldOver;
+
         /// <summary>새 경기가 시작했다 (첫 경기, 다시 하기, 난이도와 순서 바꾸기).</summary>
         public event Action MatchBegan;
 
@@ -143,7 +146,7 @@ namespace CatGames.CatMakja.Match
             if (!_built) return;
             ReadKeys();
             Vector2 move = _controls.Move;
-            var input = new SimInput { MoveX = move.x, MoveY = move.y, Shove = _controls.ShoveHeld, AimAssist = IsAimAssistOn };
+            var input = new SimInput { MoveX = move.x, MoveY = move.y, Shove = ReadShove(), AimAssist = IsAimAssistOn };
             if (_controls.ShovePressedThisFrame && Time.frameCount - _touchedFrame >= TouchEchoFrames) PressShove();
 
             // 배속(timeScale)을 따른다: 테스트가 빨리 돌리고, 히트스톱은 MatchDirector 가 시뮬레이션 시계만 멈춘다
@@ -168,6 +171,12 @@ namespace CatGames.CatMakja.Match
             Advanced?.Invoke();
         }
 
+        /// <summary>그 고양이가 선 자리가 화면의 어디인가 (왼쪽 아래가 0, 오른쪽 위가 1).</summary>
+        public Vector2 ViewOf(int cat)
+        {
+            return _camera.ToView(new Vector2(_director.DrawX(cat), _director.DrawY(cat)));
+        }
+
         /// <summary>손가락이 밀치기 단추에 닿았다. 가상 게임패드의 값을 기다리지 않고 이 프레임에 시동을 건다.</summary>
         public void TouchShove()
         {
@@ -179,8 +188,14 @@ namespace CatGames.CatMakja.Match
         public void PressShove()
         {
             if (IsFrozen) return;
-            if (_director.CanSkip) _director.Skip();
-            else _director.QueuePress();
+            if (_director.CanSkip)
+            {
+                _isShoveHeldOver = true;
+                _director.Skip();
+                return;
+            }
+
+            _director.QueuePress();
         }
 
         /// <summary>카드나 카메라 훑기를 넘긴다.</summary>
@@ -234,6 +249,28 @@ namespace CatGames.CatMakja.Match
             }
         }
 
+        private bool ReadShove()
+        {
+            bool isHeld = _controls.ShoveHeld;
+
+            // 손가락이 닿은 프레임의 값은 가상 게임패드를 거쳐 조금 뒤에 온다. 그 사이를 뗀 것으로 보지 않는다.
+            bool isArriving = Time.frameCount - _touchedFrame < TouchEchoFrames;
+            switch (_director.Stage)
+            {
+                case MatchStage.Run:
+                    _isShoveHeldOver = false;
+                    break;
+                case MatchStage.Prep:
+                    _isShoveHeldOver &= isHeld || isArriving;
+                    break;
+                default:
+                    _isShoveHeldOver = isHeld;
+                    break;
+            }
+
+            return isHeld && !_isShoveHeldOver;
+        }
+
         private void ReadKeys()
         {
             if (_controls.PausePressedThisFrame) PausePressed?.Invoke();
@@ -277,6 +314,11 @@ namespace CatGames.CatMakja.Match
                 // 결승선에서 출발선으로 훑어 어디까지 가야 하는지 먼저 보인다 (허브 §4.2)
                 float k = _director.Stage == MatchStage.Sweep ? _director.StageTime / _feel.SweepSeconds : 0f;
                 _camera.Sweep(k, ownerY, runnerY, _director.PlayerRuns);
+            }
+            else if (_director.Half == 1 && _director.World.Phase == TurnPhase.Done)
+            {
+                // 승패가 갈린 자리는 깃발 고양이다: 멀리서 막고 있었어도 기록 앞(또는 위)에 선 모습을 보여 준다
+                _camera.Follow(runnerY, runnerY, true, deltaTime);
             }
             else
             {

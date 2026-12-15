@@ -20,6 +20,12 @@ namespace CatGames.Core.Localization
 
         private void Awake()
         {
+            // 기반 클래스가 [ExecuteAlways] 라 편집 중에 씬을 열어도 온다. 그때는 글꼴을 바꾸지 않고, Locale 목록도 아직 없을 수 있다.
+            if (!Application.isPlaying)
+            {
+                return;
+            }
+
             // 언어 버튼처럼 지금 언어와 상관없이 한 언어의 글꼴만 쓰는 라벨. 글꼴은 그래도 글꼴 표에서 가져온다 (씬이 직접 가리키면 빌드에 두 번 실린다).
             if (string.IsNullOrEmpty(_fixedLocaleCode))
             {

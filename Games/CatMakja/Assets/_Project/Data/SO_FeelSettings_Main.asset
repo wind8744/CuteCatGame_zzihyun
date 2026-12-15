@@ -40,7 +40,7 @@ MonoBehaviour:
   _swapSeconds: 2.5
   _lineupSeconds: 3
   _sweepSeconds: 1.5
-  _matchEndSeconds: 1.5
+  _matchEndSeconds: 1.8
   _cardSkipAfter: 1
   _resumeSeconds: 1.5
   _rushSeconds: 10

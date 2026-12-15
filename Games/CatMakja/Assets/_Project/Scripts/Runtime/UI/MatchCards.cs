@@ -20,9 +20,8 @@ namespace CatGames.CatMakja.UI
         [SerializeField] private GameObject _swapBlock;
         [SerializeField] private ScoreLabel _record;
 
-        // 화면을 덮는 투명한 판 둘. 카드의 것은 전부를 덮고, 훑는 동안의 것은 HUD 의 맨 뒤라 엄지를 미리 얹어 둘 수 있다.
+        // 화면을 덮는 투명한 판. HUD 의 맨 뒤에 있다: 스틱과 밀치기가 손가락을 먼저 받아야 카드부터 쥔 엄지가 시작하는 순간 먹는다.
         [SerializeField] private Button _skipArea;
-        [SerializeField] private Button _sweepSkipArea;
         [SerializeField] private CanvasGroup _skipHint;
 
         private EventBus _bus;
@@ -39,7 +38,6 @@ namespace CatGames.CatMakja.UI
             _bus.Subscribe<MatchFrame>(OnMatchFrame);
             _bus.Subscribe<MatchBegan>(OnMatchBegan);
             _skipArea.onClick.AddListener(OnSkipAreaClicked);
-            _sweepSkipArea.onClick.AddListener(OnSkipAreaClicked);
         }
 
         private void OnDisable()
@@ -47,7 +45,6 @@ namespace CatGames.CatMakja.UI
             _bus.Unsubscribe<MatchFrame>(OnMatchFrame);
             _bus.Unsubscribe<MatchBegan>(OnMatchBegan);
             _skipArea.onClick.RemoveListener(OnSkipAreaClicked);
-            _sweepSkipArea.onClick.RemoveListener(OnSkipAreaClicked);
         }
 
         private void OnMatchBegan(MatchBegan message)
@@ -69,8 +66,7 @@ namespace CatGames.CatMakja.UI
                 Set(_swapRun, willRun);
                 Set(_swapBlock, !willRun);
                 Set(_swap, isSwap);
-                Set(_skipArea.gameObject, isSwap || frame.Stage == MatchStage.Lineup);
-                Set(_sweepSkipArea.gameObject, frame.Stage == MatchStage.Sweep);
+                Set(_skipArea.gameObject, isSwap || frame.Stage == MatchStage.Lineup || frame.Stage == MatchStage.Sweep);
                 if (isSwap) _record.Show(willRun ? frame.Theirs : frame.Ours);
             }
 

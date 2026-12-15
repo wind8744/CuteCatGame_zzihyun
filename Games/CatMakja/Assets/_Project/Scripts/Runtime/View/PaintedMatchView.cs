@@ -20,7 +20,7 @@ namespace CatGames.CatMakja.View
         // 짝꿍이 제자리에 서면 표식이 몸에 가려 지저분하다
         private const float MarkHideDistance = 1f;
 
-        // 색종이가 내리기 시작하는 높이 (내 고양이에서, u)
+        // 색종이가 내리기 시작하는 높이 (화면이 비추는 고양이에서, u)
         private const float CelebrateAbove = 5f;
 
         [SerializeField] private MapAsset _map;
@@ -140,7 +140,9 @@ namespace CatGames.CatMakja.View
             ClearFacesOfFlag(world);
             if (over && !_wasOver && happyTeam == MatchDirector.PlayerTeam)
             {
-                _fx.Celebrate(new Vector2(0f, director.DrawY(director.PlayerCat) + CelebrateAbove));
+                // 후반의 끝에는 카메라가 깃발 고양이를 비춘다
+                int center = director.Half == 1 ? World.RunnerIndex : director.PlayerCat;
+                _fx.Celebrate(new Vector2(0f, director.DrawY(center) + CelebrateAbove));
             }
 
             _wasOver = over;
@@ -148,7 +150,8 @@ namespace CatGames.CatMakja.View
             CatAnimState cheer = over && happyTeam != world.Runner.Team ? CatAnimState.Sad : CatAnimState.Happy;
             _cheer.RenderPosed(cheer, CheerX, world.Course.Length + CheerBeyond, deltaTime);
 
-            bool recordLine = director.Half == 1 && !director.FirstRecord.Finished && world.Phase != TurnPhase.Done;
+            // 턴이 끝난 뒤에도 남긴다: 넘었는지 못 넘었는지가 선과 발로 보인다
+            bool recordLine = director.Half == 1 && !director.FirstRecord.Finished;
             _recordLine.enabled = recordLine;
             if (recordLine) _recordLine.transform.localPosition = new Vector3(0f, director.FirstRecord.Progress * world.Course.Length, 0f);
 

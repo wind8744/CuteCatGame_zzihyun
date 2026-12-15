@@ -46,7 +46,7 @@ namespace CatGames.CatMakja.Data
         [SerializeField] private float _swapSeconds = 2.5f;
         [SerializeField] private float _lineupSeconds = 3f;
         [SerializeField] private float _sweepSeconds = 1.5f;
-        [SerializeField] private float _matchEndSeconds = 1.5f;
+        [SerializeField] private float _matchEndSeconds = 1.8f;
 
         // 카드는 이만큼 본 뒤에 눌러 넘길 수 있다 (치던 손이 넘겨 버리지 않게)
         [SerializeField] private float _cardSkipAfter = 1f;

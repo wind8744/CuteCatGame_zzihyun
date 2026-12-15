@@ -17,3 +17,9 @@
 - 그림은 `Runtime/Art/<Cat>/SPR_Cat<Cat>[_<털>]_<자세>.png` (256², 100 PPU, 발바닥 피벗) 이고 `Art/Pipeline/make_sprites.py` 가 씁니다. 자세 모음은 `Runtime/PoseSets/SO_CatPoseSet_Hero<털>`·`SO_CatPoseSet_<Cat>` 입니다.
 - 고치는 순서: 그림을 다시 쓰거나 `Editor/CatPoseSetBuilder.cs` 의 표(머리의 자리, 그림이 보는 쪽)를 고친 뒤 메뉴 `CatGames/Cats/Rebuild Pose Sets (overwrites)` 실행.
 - 아틀라스(압축)는 게임이 정합니다. 게임의 빌더가 `CatPoseSetBuilder.AllSpritePaths()` 를 그 순서로 자기 아틀라스에 넣습니다.
+
+## 위로 달리는 뒷모습 (선택)
+
+- 그림은 `Runtime/Art/<Cat>/SPR_Cat<Cat>[_<털>]_RunBack_L|R.png` (왼발, 오른발)이고 원본은 `Art/Pipeline/makja/backview/` 입니다. 모음은 `Runtime/PoseSets/SO_CatRunBackSet_*` 이고 정수리의 자리(깃발, 모자)를 함께 갖습니다.
+- 쓰는 게임만 `CatAnimator.SetRunBack` 으로 꽂고, 걸음마다 `SetRunBackStep(Left|Right)`, 끝나면 `None` 을 부릅니다. 걷는 자세(Walk, Run)일 때만 보이고 좌우로 뒤집지 않습니다 (나비의 무늬).
+- 아틀라스에는 `CatPoseSetBuilder.RunBackSpritePaths()` 를 `AllSpritePaths()` 뒤에 이어 넣습니다. 자세 모음이 뒷모습을 가리키지 않으므로 쓰지 않는 게임의 빌드에는 실리지 않습니다.

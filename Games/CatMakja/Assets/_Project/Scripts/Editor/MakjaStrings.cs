@@ -36,6 +36,11 @@ namespace CatGames.CatMakja.Editor
         public const string BannerBlockHint = "banner.blockHint";
         public const string BannerReady = "banner.ready";
         public const string BannerGo = "banner.go";
+        public const string HudChase = "hud.chase";
+        public const string HudMeters = "hud.meters";
+        public const string RecordBroken = "record.broken";
+        public const string RecordHeld = "record.held";
+        public const string RecordTied = "record.tied";
 
         public const string CardLineup = "card.lineup";
         public const string CardVersus = "card.versus";
@@ -54,6 +59,10 @@ namespace CatGames.CatMakja.Editor
         public const string ResultLose = "result.lose";
         public const string ResultWinNote = "result.winNote";
         public const string ResultLoseNote = "result.loseNote";
+        public const string ResultLoseMid = "result.loseMid";
+        public const string ResultLoseMidNote = "result.loseMidNote";
+        public const string ResultLoseFar = "result.loseFar";
+        public const string ResultLoseFarNote = "result.loseFarNote";
         public const string ResultSeconds = "result.seconds";
         public const string ResultPercent = "result.percent";
         public const string ResultClose = "result.close";
@@ -103,6 +112,11 @@ namespace CatGames.CatMakja.Editor
                 new MakjaLine(BannerBlockHint, "깃발 고양이를 밀어내기", "Shove the flag cat back"),
                 new MakjaLine(BannerReady, "준비", "Ready"),
                 new MakjaLine(BannerGo, "땅!", "GO!"),
+                new MakjaLine(HudChase, "쫓아가라!", "Chase!"),
+                new MakjaLine(HudMeters, "m", "m"),
+                new MakjaLine(RecordBroken, "기록을 넘었다!", "Record broken!"),
+                new MakjaLine(RecordHeld, "기록을 지켰다!", "Record stands!"),
+                new MakjaLine(RecordTied, "기록이 똑같다!", "Dead even!"),
                 new MakjaLine(CardLineup, "오늘의 대진", "Today's Match"),
                 new MakjaLine(CardVersus, "대", "VS"),
                 new MakjaLine(CardWeFirst, "우리가 먼저 달려요", "We run first"),
@@ -120,6 +134,10 @@ namespace CatGames.CatMakja.Editor
                 new MakjaLine(ResultLose, "아깝다!", "So close!"),
                 new MakjaLine(ResultWinNote, "오늘 이 골목의 주인은 우리", "This alley is ours today"),
                 new MakjaLine(ResultLoseNote, "골목은 내일도 여기 있다", "The alley will be here tomorrow"),
+                new MakjaLine(ResultLoseMid, "졌다!", "We lost!"),
+                new MakjaLine(ResultLoseMidNote, "꼬리만은 끝까지 서 있었다", "Our tails stayed up to the end"),
+                new MakjaLine(ResultLoseFar, "한 수 배웠다!", "Well schooled!"),
+                new MakjaLine(ResultLoseFarNote, "지고도 걸음걸이는 챔피언", "Lost the race, kept the strut"),
                 new MakjaLine(ResultSeconds, "{0}초 차이", "{0} s apart"),
                 new MakjaLine(ResultPercent, "{0}% 차이", "{0}% apart"),
                 new MakjaLine(ResultClose, "겨우 한 발짝 차이", "Just one paw apart"),

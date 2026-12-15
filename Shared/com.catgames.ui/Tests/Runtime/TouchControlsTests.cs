@@ -86,6 +86,31 @@ namespace CatGames.UI.Tests
         }
 
         [UnityTest]
+        public IEnumerator Stick_Tapped_OnlyWhenLiftedWithoutTilting()
+        {
+            yield return null;
+            int taps = 0;
+            _stick.Tapped += () => taps++;
+
+            _stick.OnPointerDown(At(Thumb, 400f, 300f));
+            _stick.OnPointerUp(At(Other, 400f, 300f));
+            Assert.AreEqual(0, taps, "다른 손가락을 뗀 것은 아니다");
+            _stick.OnPointerUp(At(Thumb, 400f, 300f));
+            Assert.AreEqual(1, taps);
+
+            _stick.OnPointerDown(At(Thumb, 400f, 300f));
+            _stick.OnDrag(At(Thumb, 400f, 450f));
+            _stick.OnDrag(At(Thumb, 400f, 300f));
+            _stick.OnPointerUp(At(Thumb, 400f, 300f));
+            Assert.AreEqual(1, taps, "기울였다 돌아온 것은 톡 누른 것이 아니다");
+
+            _stick.OnPointerDown(At(Thumb, 400f, 300f));
+            _stick.SetLocked(true);
+            _stick.OnPointerUp(At(Thumb, 400f, 300f));
+            Assert.AreEqual(1, taps, "잠겨서 놓은 것도 아니다");
+        }
+
+        [UnityTest]
         public IEnumerator Stick_DraggedFarThenBack_TurnsAtOnce()
         {
             yield return null;

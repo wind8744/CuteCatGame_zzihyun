@@ -13,6 +13,7 @@ namespace CatGames.CatMakja.Editor
         // 우리와 상대. 어두운 띠 위의 글과 밝은 판의 바탕이 따로다.
         public static readonly Color32 AllyText = new Color32(150, 214, 255, 255);
         public static readonly Color32 EnemyText = new Color32(255, 190, 150, 255);
+        public static readonly Color32 EnemyArrow = new Color32(255, 138, 76, 255);
         public static readonly Color32 AllyFill = new Color32(205, 232, 250, 255);
         public static readonly Color32 EnemyFill = new Color32(255, 219, 198, 255);
         public static readonly Color32 Rush = new Color32(214, 64, 58, 255);

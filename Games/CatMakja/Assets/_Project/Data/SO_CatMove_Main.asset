@@ -42,6 +42,14 @@ MonoBehaviour:
     _heavy: 0.05
   _stepBlend: 14
   _fullStepSpeed: 3
+  _runBackOn: 0.866
+  _runBackOff: 0.643
+  _runBackMinSeconds: 0.2
+  _runBackStrideScale: 0.8
+  _runBackWaddleDegrees:
+    _light: -1.5
+    _heavy: -3
+  _runBackCrownFollow: 9
   _leanPerSpeed: 1.7
   _leanMax: 11
   _leanSpring:

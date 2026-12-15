@@ -15,7 +15,11 @@ namespace CatGames.CatMakja.UI
     {
         [SerializeField] private GameObject _content;
         [SerializeField] private GameObject _win;
+
+        // 진 모습은 차이에 따라 셋이다: 간발, 그다음, 크게
+        [SerializeField] private GameObject _loseClose;
         [SerializeField] private GameObject _lose;
+        [SerializeField] private GameObject _loseFar;
         [SerializeField] private ScoreLabel _ours;
         [SerializeField] private ScoreLabel _theirs;
         [SerializeField] private LocalizeStringEvent _difference;
@@ -23,6 +27,12 @@ namespace CatGames.CatMakja.UI
         [SerializeField] private Button _rematchButton;
         [SerializeField] private Button _titleButton;
         [SerializeField] private float _buttonDelay = 1f;
+
+        [Header("How close a loss is (seconds, or the share of the course)")]
+        [SerializeField] private float _closeSeconds = 2f;
+        [SerializeField] private float _farSeconds = 8f;
+        [SerializeField] private float _closeShare = 0.05f;
+        [SerializeField] private float _farShare = 0.25f;
 
         [Header("Keys of the difference line")]
         [SerializeField] private string _secondsKey;
@@ -99,6 +109,15 @@ namespace CatGames.CatMakja.UI
             }
         }
 
+        // 둘 다 완주했으면 시간으로, 아니면 간 거리로 잰다 (한 팀만 완주했으면 남은 거리다)
+        private GameObject LoseFor(in MatchEnded result)
+        {
+            bool isTimed = result.Ours.IsFinished && result.Theirs.IsFinished;
+            float gap = isTimed ? Mathf.Abs(result.Ours.Seconds - result.Theirs.Seconds) : Mathf.Abs(result.Ours.Progress - result.Theirs.Progress);
+            if (gap <= (isTimed ? _closeSeconds : _closeShare)) return _loseClose;
+            return gap >= (isTimed ? _farSeconds : _farShare) ? _loseFar : _lose;
+        }
+
         private void Write(string key, string value)
         {
             _difference.StringReference.Arguments = new object[] { value };
@@ -116,10 +135,13 @@ namespace CatGames.CatMakja.UI
             _age = 0f;
             SetButtons(false);
             _win.SetActive(message.PlayerWon);
-            _lose.SetActive(!message.PlayerWon);
+            GameObject lose = message.PlayerWon ? null : LoseFor(message);
+            _loseClose.SetActive(lose == _loseClose);
+            _lose.SetActive(lose == _lose);
+            _loseFar.SetActive(lose == _loseFar);
             _content.SetActive(true);
-            _ours.Show(message.Ours);
-            _theirs.Show(message.Theirs);
+            _ours.Show(message.Ours, message.Theirs, true);
+            _theirs.Show(message.Theirs, message.Ours, true);
             ShowDifference(message);
         }
 

@@ -141,7 +141,9 @@ namespace CatGames.CatMakja.Editor
             text.fontSizeMax = fontSize;
             text.fontSizeMin = minFontSize;
             text.color = color;
-            text.alignment = TextAlignmentOptions.Center;
+
+            // 글자의 모양을 상자의 가운데에 맞춘다. 글꼴의 줄 높이로 맞추면(Center) Jua 의 한글은 글자 크기의 0.07 배만큼 위로 뜬다.
+            text.alignment = TextAlignmentOptions.Midline;
             text.textWrappingMode = TextWrappingModes.NoWrap;
             text.raycastTarget = false;
             Localize(text, key, fixedLocale);
@@ -149,7 +151,7 @@ namespace CatGames.CatMakja.Editor
         }
 
         /// <summary>코드가 채우는 숫자 라벨. 어느 언어에서나 같은 둥근 글꼴이다.</summary>
-        public static TextMeshProUGUI AddNumber(RectTransform rect, float fontSize, Color color, TextAlignmentOptions alignment = TextAlignmentOptions.Center)
+        public static TextMeshProUGUI AddNumber(RectTransform rect, float fontSize, Color color, TextAlignmentOptions alignment = TextAlignmentOptions.Midline)
         {
             var text = rect.gameObject.AddComponent<TextMeshProUGUI>();
             text.text = "0";

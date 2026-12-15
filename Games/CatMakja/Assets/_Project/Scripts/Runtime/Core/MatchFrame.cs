@@ -1,3 +1,5 @@
+using UnityEngine;
+
 namespace CatGames.CatMakja.Core
 {
     /// <summary>
@@ -39,6 +41,17 @@ namespace CatGames.CatMakja.Core
         /// <summary>후반에, 전반 기록이 같은 시각에 있던 자리. 전반에는 없다.</summary>
         public bool HasGhost { get; set; }
         public float GhostPlace { get; set; }
+
+        /// <summary>후반에 넘어야 할(지켜야 할) 거리 (0..1). 전반이 완주했으면 거리가 아니라 시계가 기록이라 없다.</summary>
+        public bool HasRecordPlace { get; set; }
+        public float RecordPlace { get; set; }
+
+        /// <summary>후반이 끝난 까닭. 끝나기 전에는 None 이다.</summary>
+        public RecordVerdict Verdict { get; set; }
+
+        /// <summary>깃발 고양이가 선 자리: 화면 안의 곳 (왼쪽 아래가 0, 오른쪽 위가 1)과 내 고양이에서 본 쪽 (u).</summary>
+        public Vector2 RunnerView { get; set; }
+        public Vector2 RunnerAway { get; set; }
         public TeamScore Ours { get; set; }
         public TeamScore Theirs { get; set; }
 

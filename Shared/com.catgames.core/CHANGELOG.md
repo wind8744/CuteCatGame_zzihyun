@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.5.1] - 2026-12-15
+- `LocalizedFontAsset`: 언어가 고정된 라벨이 편집 중(씬 열기, 빌더)에 Locale 을 찾다가 `[Font] LocaleMissing` 오류를 내던 것을 고침. 플레이 중에만 나선다
+
 ## [0.5.0] - 2026-12-15
 - 소리 재생기 `SoundPlayer`·`SoundCue`·`SoundHandle` (`CatGames.Core.Audio`): 효과음 자리 돌려 쓰기, 같은 소리의 수와 틈 제한, 변형 고르기와 높이 흔들기, 멈출 수 있는 고리 소리, 곡 겹쳐 바꾸기와 낮추기, 일시정지. 음량은 `DeviceSettings` 를 따른다
 - 의존성 `com.unity.modules.audio`

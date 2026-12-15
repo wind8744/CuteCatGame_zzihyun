@@ -6,7 +6,9 @@
     "UnityEditor.TestRunner",
     "CatGames.Core",
     "CatGames.Core.Localization",
-    "Unity.Localization"
+    "Unity.Localization",
+    "Unity.ResourceManager",
+    "Unity.TextMeshPro"
   ],
   "includePlatforms": [
     "Editor"

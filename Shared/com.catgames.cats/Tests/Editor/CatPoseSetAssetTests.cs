@@ -14,6 +14,7 @@ namespace CatGames.Cats.Editor.Tests
         private const int HeroFurCount = 3;
         private const int ResidentCount = 3;
         private const int PoseCount = 5;
+        private const int StepCount = 2;
         private const float PivotTolerance = 0.0001f;
         private const string DefaultFurId = "CheeseTabby";
 
@@ -30,7 +31,9 @@ namespace CatGames.Cats.Editor.Tests
         [Test]
         public void Sprites_EveryPose_IsImportedToTheSharedSpec()
         {
-            foreach (string path in CatPoseSetBuilder.AllSpritePaths())
+            List<string> paths = CatPoseSetBuilder.AllSpritePaths();
+            paths.AddRange(CatPoseSetBuilder.RunBackSpritePaths());
+            foreach (string path in paths)
             {
                 var importer = AssetImporter.GetAtPath(path) as TextureImporter;
                 Assert.IsNotNull(importer, "그림이 없다: " + path);
@@ -79,6 +82,59 @@ namespace CatGames.Cats.Editor.Tests
         }
 
         [Test]
+        public void RunBackSpritePaths_EveryFurAndResident_HasTwoStepsAndStaysOutOfAllSpritePaths()
+        {
+            List<string> paths = CatPoseSetBuilder.RunBackSpritePaths();
+            Assert.AreEqual((HeroFurCount + ResidentCount) * StepCount, new HashSet<string>(paths).Count);
+
+            // 뒷모습을 쓰지 않는 게임의 아틀라스와 빌드는 그대로다
+            foreach (string path in paths)
+            {
+                CollectionAssert.DoesNotContain(CatPoseSetBuilder.AllSpritePaths(), path);
+            }
+        }
+
+        [Test]
+        public void PoseSets_DoNotPullRunBackSprites()
+        {
+            List<string> backs = CatPoseSetBuilder.RunBackSpritePaths();
+            foreach (string furId in CatPoseSetBuilder.HeroFurIds())
+            {
+                foreach (string dependency in AssetDatabase.GetDependencies(CatPoseSetBuilder.HeroPoseSetPath(furId)))
+                {
+                    CollectionAssert.DoesNotContain(backs, dependency, furId + " 의 자세 모음이 뒷모습을 끌고 들어간다");
+                }
+            }
+        }
+
+        [Test]
+        public void RunBackSets_EveryCat_UsesItsOwnSpritesAndCrownTable()
+        {
+            foreach (string furId in CatPoseSetBuilder.HeroFurIds())
+            {
+                CheckRunBack(CatPoseSetBuilder.HeroRunBackSetPath(furId), step => CatPoseSetBuilder.HeroRunBackPath(furId, step), CatPoseSetBuilder.HeroRunBackCrown);
+            }
+
+            foreach (string id in CatPoseSetBuilder.ResidentIds())
+            {
+                CheckRunBack(CatPoseSetBuilder.ResidentRunBackSetPath(id), step => CatPoseSetBuilder.ResidentRunBackPath(id, step), step => CatPoseSetBuilder.ResidentRunBackCrown(id, step));
+            }
+        }
+
+        [Test]
+        public void RunBackCrown_IsOnTheHeadAndLeansWithTheStep()
+        {
+            Vector2 left = CatPoseSetBuilder.HeroRunBackCrown(CatRunBackStep.Left);
+            Vector2 right = CatPoseSetBuilder.HeroRunBackCrown(CatRunBackStep.Right);
+            Assert.AreEqual(0.06f, left.x, 1e-4f);
+            Assert.AreEqual(-0.06f, right.x, 1e-4f);
+            Assert.AreEqual(1.6f, left.y, 1e-4f);
+            Assert.AreEqual(left.y, right.y, 1e-6f);
+            Assert.Throws<System.InvalidOperationException>(() => CatPoseSetBuilder.ResidentRunBackCrown("Nobody", CatRunBackStep.Left));
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => CatPoseSetBuilder.HeroRunBackPath(DefaultFurId, CatRunBackStep.None));
+        }
+
+        [Test]
         public void Facing_WalkFacesRightForEveryCat()
         {
             // 걷기 그림은 모두 오른쪽을 본다 (그림의 규격, art.md).
@@ -124,6 +180,18 @@ namespace CatGames.Cats.Editor.Tests
 
             Assert.AreEqual(2, CatPoseSetBuilder.LowestVisibleRow(pixels, width));
             Assert.AreEqual(-1, CatPoseSetBuilder.LowestVisibleRow(new Color32[width], width));
+        }
+
+        private static void CheckRunBack(string setPath, System.Func<CatRunBackStep, string> spritePath, System.Func<CatRunBackStep, Vector2> crown)
+        {
+            var back = AssetDatabase.LoadAssetAtPath<CatRunBackSet>(setPath);
+            Assert.IsNotNull(back, "뒷모습 모음이 없다: " + setPath + ". CatGames/Cats/Rebuild Pose Sets 를 돌린다");
+            Assert.IsTrue(back.IsComplete, setPath);
+            foreach (CatRunBackStep step in new[] { CatRunBackStep.Left, CatRunBackStep.Right })
+            {
+                Assert.AreEqual(spritePath(step), AssetDatabase.GetAssetPath(back.GetSprite(step)), setPath + " " + step);
+                Assert.AreEqual(crown(step), back.GetCrown(step), setPath + " " + step);
+            }
         }
 
         private static CatPoseSet LoadPoseSet(string path)

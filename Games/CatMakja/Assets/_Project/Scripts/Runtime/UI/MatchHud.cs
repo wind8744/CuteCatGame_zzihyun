@@ -34,6 +34,10 @@ namespace CatGames.CatMakja.UI
         [SerializeField] private RectTransform _ghostMark;
         [SerializeField] private CanvasGroup _ghostGroup;
 
+        // 후반에 넘어야 할(지켜야 할) 거리의 선
+        [SerializeField] private RectTransform _recordLine;
+        [SerializeField] private CanvasGroup _recordGroup;
+
         // 막는 둘의 표식: 우리 색과 상대 색이 한 쌍씩
         [SerializeField] private RectTransform[] _allyMarks;
         [SerializeField] private RectTransform[] _enemyMarks;
@@ -45,6 +49,9 @@ namespace CatGames.CatMakja.UI
         [SerializeField] private CanvasGroup _blockBanner;
         [SerializeField] private CanvasGroup _ready;
         [SerializeField] private CanvasGroup _go;
+        [SerializeField] private CanvasGroup _recordBroken;
+        [SerializeField] private CanvasGroup _recordHeld;
+        [SerializeField] private CanvasGroup _recordTied;
         [SerializeField] private CanvasGroup _count;
         [SerializeField] private TMP_Text _countText;
 
@@ -56,6 +63,8 @@ namespace CatGames.CatMakja.UI
         [SerializeField] private float _popSeconds = 0.18f;
         [SerializeField] private float _popFrom = 0.6f;
         [SerializeField] private int _countFrom = 3;
+        [SerializeField] private float _lineFlashSeconds = 0.5f;
+        [SerializeField] private float _lineFlashScale = 0.7f;
 
         private EventBus _bus;
         private int _shownHundredths = Unset;
@@ -86,8 +95,9 @@ namespace CatGames.CatMakja.UI
             Show(_blockBadge, !frame.PlayerRuns);
             Show(_firstHalf, frame.Half == 0);
             Show(_secondHalf, frame.Half == 1);
-            _ours.Show(frame.Ours);
-            _theirs.Show(frame.Theirs);
+            bool isFinal = frame.Verdict != RecordVerdict.None;
+            _ours.Show(frame.Ours, frame.Theirs, isFinal);
+            _theirs.Show(frame.Theirs, frame.Ours, isFinal);
             ShowClock(frame);
             ShowProgress(frame);
             ShowMiddle(frame);
@@ -124,6 +134,12 @@ namespace CatGames.CatMakja.UI
             Show(_ghostGroup, frame.HasGhost);
             Place(_ghostMark, frame.GhostPlace, height);
 
+            // 승패가 난 순간 선이 커졌다 돌아온다: 무엇이 경기를 끝냈는지 막대에서도 보인다
+            Show(_recordGroup, frame.HasRecordPlace);
+            Place(_recordLine, frame.RecordPlace, height);
+            float flash = frame.Verdict != RecordVerdict.None && frame.Stage == MatchStage.MatchEnd ? Mathf.Clamp01(1f - frame.StageTime / _lineFlashSeconds) : 0f;
+            _recordLine.localScale = Vector3.one * (1f + _lineFlashScale * flash);
+
             // 내가 달리면 막는 둘은 상대고, 내가 막으면 우리다
             Show(_enemyMarkGroup, frame.PlayerRuns);
             Show(_allyMarkGroup, !frame.PlayerRuns);
@@ -142,6 +158,11 @@ namespace CatGames.CatMakja.UI
             Pop(_blockBanner, isSweeping && !frame.PlayerRuns, frame.StageTime);
             Pop(_ready, isPrep, frame.StageTime);
             Pop(_go, isGo, frame.StageTime);
+
+            bool isOver = frame.Stage == MatchStage.MatchEnd;
+            Pop(_recordBroken, isOver && frame.Verdict == RecordVerdict.Broken, frame.StageTime);
+            Pop(_recordHeld, isOver && frame.Verdict == RecordVerdict.Held, frame.StageTime);
+            Pop(_recordTied, isOver && frame.Verdict == RecordVerdict.Tied, frame.StageTime);
 
             int count = isResuming ? Mathf.CeilToInt(frame.ResumeSecondsLeft / frame.ResumeSeconds * _countFrom) : 0;
             if (count != _shownCount)

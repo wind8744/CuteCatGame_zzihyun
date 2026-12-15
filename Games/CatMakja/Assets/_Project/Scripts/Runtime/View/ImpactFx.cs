@@ -11,19 +11,8 @@ namespace CatGames.CatMakja.View
     /// </summary>
     internal sealed class ImpactFx
     {
-        private const int Bursts = 6;
-        private const int Sparks = 36;
-        private const int Dusts = 48;
-        private const int Lines = 8;
-        private const int Stickers = 4;
         private const float FullTurn = Mathf.PI * 2f;
-        private const float SparkDrag = 7f;
-        private const float DustDrag = 5f;
-        private const float DustGrow = 1.5f;
         private const float FeetDrop = CatView.FeetDrop;
-        private const float WordLimitX = 2.5f;
-        private const float ConfettiAbove = 1.5f;
-        private const float ConfettiSize = 0.9f;
 
         private readonly ImpactFxAsset _fx;
         private readonly CatMoveAsset _move;
@@ -32,7 +21,7 @@ namespace CatGames.CatMakja.View
         private readonly SpritePool _dust;
         private readonly SpritePool _lines;
         private readonly SpritePool _confetti;
-        private readonly WordSticker[] _stickers = new WordSticker[Stickers];
+        private readonly WordSticker[] _stickers;
         private readonly Sprite[] _starBig;
         private readonly Sprite[] _starSmall;
         private readonly Sprite[] _dustFrames;
@@ -54,12 +43,13 @@ namespace CatGames.CatMakja.View
             _line = new[] { art.SpeedLine };
             _dustFrames = art.CopyDust();
             _confettiKinds = art.CopyConfetti();
-            _bursts = new SpritePool(parent, "Burst", Bursts, art.StarBig, art.SpriteMaterial);
-            _sparks = new SpritePool(parent, "Spark", Sparks, art.StarSmall, art.SpriteMaterial);
-            _dust = new SpritePool(parent, "Dust", Dusts, _dustFrames[0], art.SpriteMaterial);
-            _lines = new SpritePool(parent, "SpeedLine", Lines, art.SpeedLine, art.SpriteMaterial);
+            _bursts = new SpritePool(parent, "Burst", fx.BurstPool, art.StarBig, art.SpriteMaterial);
+            _sparks = new SpritePool(parent, "Spark", fx.SparkPool, art.StarSmall, art.SpriteMaterial);
+            _dust = new SpritePool(parent, "Dust", fx.DustPool, _dustFrames[0], art.SpriteMaterial);
+            _lines = new SpritePool(parent, "SpeedLine", fx.LinePool, art.SpeedLine, art.SpriteMaterial);
             _confetti = new SpritePool(parent, "Confetti", fx.ConfettiCount, _confettiKinds[0][0], art.SpriteMaterial);
-            for (int i = 0; i < Stickers; i++)
+            _stickers = new WordSticker[fx.WordPool];
+            for (int i = 0; i < _stickers.Length; i++)
             {
                 _stickers[i] = Object.Instantiate(stickerPrefab, parent);
                 _stickers[i].name = "WordSticker" + i;
@@ -70,7 +60,7 @@ namespace CatGames.CatMakja.View
         /// <summary>마지막에 뜬 딱지가 아직 보이면 그 낱말 (테스트가 본다).</summary>
         public bool TryGetWord(out WordKind word)
         {
-            WordSticker last = _stickers[(_nextSticker + Stickers - 1) % Stickers];
+            WordSticker last = _stickers[(_nextSticker + _stickers.Length - 1) % _stickers.Length];
             word = last.Word;
             return last.IsShown;
         }
@@ -130,7 +120,7 @@ namespace CatGames.CatMakja.View
                     Scatter(new Vector2(e.X, e.Y + _fx.BurstLift), _fx.SparksShove, 1f);
                     break;
                 case SimEventType.BoxCollapse:
-                    Scatter(new Vector2(e.X, e.Y + _fx.BurstLift), _fx.SparksCharge, 1.4f);
+                    Scatter(new Vector2(e.X, e.Y + _fx.BurstLift), _fx.SparksCharge, _fx.SparkPowerBox);
                     break;
             }
         }
@@ -157,13 +147,13 @@ namespace CatGames.CatMakja.View
                 var bit = new SpritePool.Bit
                 {
                     Frames = _confettiKinds[(int)(Random() * _confettiKinds.Length) % _confettiKinds.Length],
-                    Position = top + new Vector2((Random() * 2f - 1f) * _fx.ConfettiSpread, Random() * _fx.ConfettiFall + ConfettiAbove),
-                    Velocity = new Vector2((Random() * 2f - 1f), -_fx.ConfettiFall * (0.7f + 0.6f * Random())),
+                    Position = top + new Vector2((Random() * 2f - 1f) * _fx.ConfettiSpread, Random() * _fx.ConfettiFall + _fx.ConfettiAbove),
+                    Velocity = new Vector2((Random() * 2f - 1f), -_fx.ConfettiFall * Around(_fx.ConfettiFallJitter)),
                     Angle = Random() * 360f,
                     Spin = (Random() * 2f - 1f) * _fx.ConfettiSpin,
-                    StartSize = ConfettiSize,
-                    EndSize = ConfettiSize,
-                    Seconds = _fx.ConfettiSeconds * (0.8f + 0.4f * Random()),
+                    StartSize = _fx.ConfettiSize,
+                    EndSize = _fx.ConfettiSize,
+                    Seconds = _fx.ConfettiSeconds * Around(_fx.ConfettiSecondsJitter),
                 };
                 _confetti.Emit(bit, DrawOrder.Star);
             }
@@ -178,7 +168,7 @@ namespace CatGames.CatMakja.View
             _dust.Render(worldDelta);
             _lines.Render(worldDelta);
             _confetti.Render(deltaTime);
-            for (int i = 0; i < Stickers; i++) _stickers[i].Render(deltaTime);
+            for (int i = 0; i < _stickers.Length; i++) _stickers[i].Render(deltaTime);
         }
 
         private void TrailRolls(float worldDelta)
@@ -211,7 +201,7 @@ namespace CatGames.CatMakja.View
 
             // 뒤에 선 고양이보다도 뒤에 그린다: 얼굴은 그대로 보이고 별의 뿔이 둘레로 나온다
             _bursts.Emit(bit, DrawOrder.Depth(upperY) + DrawOrder.Behind);
-            Scatter(at + Vector2.up * _fx.BurstLift, isCharged ? _fx.SparksCharge : _fx.SparksShove, isCharged ? 1.5f : 1f);
+            Scatter(at + Vector2.up * _fx.BurstLift, isCharged ? _fx.SparksCharge : _fx.SparksShove, isCharged ? _fx.SparkPowerCharge : 1f);
         }
 
         private void Scatter(Vector2 at, int count, float power)
@@ -225,12 +215,12 @@ namespace CatGames.CatMakja.View
                 {
                     Frames = _starSmall,
                     Position = at + direction * _fx.SparkStart,
-                    Velocity = direction * (_fx.SparkSpeed * power * (0.8f + 0.4f * Random())),
-                    Drag = SparkDrag,
+                    Velocity = direction * (_fx.SparkSpeed * power * Around(_fx.SparkSpeedJitter)),
+                    Drag = _fx.SparkDrag,
                     Angle = Random() * 360f,
                     Spin = i % 2 == 0 ? _fx.SparkSpin : -_fx.SparkSpin,
                     StartSize = _fx.SparkSize * power,
-                    EndSize = _fx.SparkSize * power * 0.5f,
+                    EndSize = _fx.SparkSize * power * _fx.SparkShrink,
                     Seconds = _fx.SparkSeconds,
                 };
                 _sparks.Emit(bit, DrawOrder.Star);
@@ -243,7 +233,7 @@ namespace CatGames.CatMakja.View
             for (int i = 0; i < count; i++)
             {
                 float angle = FullTurn * (i + 0.5f) / count;
-                var velocity = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle) * 0.5f) * _fx.LandDustSpeed;
+                var velocity = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle) * _fx.LandDustFlat) * _fx.LandDustSpeed;
                 EmitDust(new Vector2(cat.X, cat.Y - FeetDrop), velocity, size, cat.Y);
             }
         }
@@ -255,9 +245,9 @@ namespace CatGames.CatMakja.View
                 Frames = _dustFrames,
                 Position = at,
                 Velocity = velocity,
-                Drag = DustDrag,
+                Drag = _fx.DustDrag,
                 StartSize = size,
-                EndSize = size * DustGrow,
+                EndSize = size * _fx.DustGrow,
                 Seconds = _fx.DustSeconds,
             };
             _dust.Emit(bit, DrawOrder.Depth(catY - FeetDrop) + DrawOrder.Behind);
@@ -272,7 +262,7 @@ namespace CatGames.CatMakja.View
                 Frames = _line,
                 Position = new Vector2(cat.X, cat.Y) - direction * _fx.LineBehind,
                 Velocity = direction * _fx.SparkSpeed,
-                Drag = SparkDrag,
+                Drag = _fx.SparkDrag,
                 Angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg - 90f,
                 StartSize = size,
                 EndSize = size,
@@ -284,15 +274,21 @@ namespace CatGames.CatMakja.View
         // 딱지는 둘 가운데 위에 선 고양이의 머리 위에 붙고, 둘이 움직이면 그 위로 따라 올라간다 (얼굴을 덮지 않는다)
         private void Say(WordKind word, CatBody a, CatBody b, float size)
         {
-            float x = Mathf.Clamp((a.X + b.X) * 0.5f, -WordLimitX, WordLimitX);
+            float x = Mathf.Clamp((a.X + b.X) * 0.5f, -_fx.WordLimitX, _fx.WordLimitX);
             WordSticker sticker = _stickers[_nextSticker];
-            _nextSticker = (_nextSticker + 1) % Stickers;
+            _nextSticker = (_nextSticker + 1) % _stickers.Length;
             sticker.Show(word, a, b, x, size, (Random() * 2f - 1f) * _fx.WordTilt);
         }
 
         private static Vector2 Middle(CatBody a, CatBody b)
         {
             return new Vector2((a.X + b.X) * 0.5f, (a.Y + b.Y) * 0.5f);
+        }
+
+        // 1 을 가운데로 위아래 jitter 만큼 흩는다
+        private float Around(float jitter)
+        {
+            return 1f + (Random() * 2f - 1f) * jitter;
         }
 
         private float Random()

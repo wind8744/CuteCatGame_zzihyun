@@ -62,6 +62,11 @@ namespace CatGames.CatMakja.Tests.Editor
             {
                 Assert.AreEqual(MakjaArtBuilder.AtlasPath(MakjaArtBuilder.CharactersAtlas), packed[path], path);
             }
+
+            foreach (string path in CatPoseSetBuilder.RunBackSpritePaths())
+            {
+                Assert.AreEqual(MakjaArtBuilder.AtlasPath(MakjaArtBuilder.CharactersAtlas), packed[path], path);
+            }
         }
 
         [Test]
@@ -113,6 +118,30 @@ namespace CatGames.CatMakja.Tests.Editor
                     Assert.That(stored.Crown.y, Is.InRange(1.2f, 2.5f), name + " " + pose);
                     Assert.That(stored.Center.y, Is.InRange(0.5f, 1.3f), name + " " + pose);
                 }
+            }
+        }
+
+        [Test]
+        public void CatLooks_RunBack_KnowsCrownAndTail()
+        {
+            foreach (string name in MakjaViewBuilder.LookNames())
+            {
+                var look = AssetDatabase.LoadAssetAtPath<CatLookAsset>(MakjaPaths.CatLook(name));
+                Assert.IsNotNull(look.RunBack, name);
+                Assert.IsTrue(look.RunBack.IsComplete, name);
+                foreach (CatRunBackStep step in new[] { CatRunBackStep.Left, CatRunBackStep.Right })
+                {
+                    PoseAnchor measured = PoseMeasure.Measure(look.RunBack.GetSprite(step), out float reach);
+                    PoseAnchor stored = look.GetRunBackAnchor(step);
+                    Vector2 crown = look.RunBack.GetCrown(step);
+                    string where = name + " " + step;
+                    Assert.AreEqual(measured.Crown.y, stored.Crown.y, 0.001f, where + ": 그림이 바뀌었다. 빌더를 돌린다");
+                    Assert.AreEqual(crown.x, stored.Crown.x, 0.001f, where);
+                    Assert.That(stored.Crown.y - crown.y, Is.InRange(0.1f, 0.5f), where + ": 정수리는 귀 끝보다 조금 아래다");
+                    Assert.LessOrEqual(reach, look.RunBackReach + 0.001f, where + ": 꼬리가 표시의 자리를 넘는다");
+                }
+
+                Assert.That(look.RunBackReach, Is.InRange(0.5f, 1.28f), name);
             }
         }
 
