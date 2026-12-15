@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityEngine.Localization.Settings;
 using UnityEngine.TestTools;
 using CatGames.CatVillage.Core;
+using CatGames.Core.Settings;
 using CatGames.Core;
 using CatGames.Core.Events;
 using CatGames.Core.Save;

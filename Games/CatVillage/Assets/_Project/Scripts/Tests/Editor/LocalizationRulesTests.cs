@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using UnityEngine;
+using CatGames.Core.Settings;
 using NUnit.Framework;
 
 namespace CatGames.CatVillage.Editor.Tests
@@ -13,7 +14,7 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string RuntimeFolder = "_Project/Scripts/Runtime";
         private const string PlayerPrefsWord = "PlayerPrefs";
         private const string SystemLanguageCall = "Application.systemLanguage";
-        private const string SystemLanguageFileName = "DeviceLanguageSource.cs";
+        private const string SystemLanguageSourcePath = "Packages/com.catgames.core/Runtime/Settings/DeviceLanguageSource.cs";
         private const string SettingsPanelFileName = "SettingsPanel.cs";
         private const string TextKeysFileName = "TextKeys.cs";
         private const string GameServicesFileName = "GameServices.cs";
@@ -40,29 +41,20 @@ namespace CatGames.CatVillage.Editor.Tests
         }
 
         [Test]
-        public void Runtime_InSource_ReadsSystemLanguageInOneFile()
+        public void Runtime_InSource_ReadsSystemLanguageOnlyThroughThePackage()
         {
+            // 기기 언어는 공통 패키지의 DeviceLanguageSource 한 곳에서만 읽는다 (ISystemLanguageSource 로 갈아 끼운다). 게임의 소스는 읽지 않는다.
             var offenders = new List<string>();
-            bool isFound = false;
             foreach (string file in RuntimeFiles())
             {
-                if (!File.ReadAllText(file).Contains(SystemLanguageCall))
-                {
-                    continue;
-                }
-
-                if (Path.GetFileName(file) == SystemLanguageFileName)
-                {
-                    isFound = true;
-                }
-                else
+                if (File.ReadAllText(file).Contains(SystemLanguageCall))
                 {
                     offenders.Add(file);
                 }
             }
 
-            Assert.IsTrue(isFound, SystemLanguageFileName + " 가 기기 언어를 읽지 않는다");
-            Assert.IsEmpty(offenders, "기기 언어는 " + SystemLanguageFileName + " 한 곳에서만 읽는다: " + string.Join(", ", offenders));
+            Assert.IsTrue(File.ReadAllText(Path.GetFullPath(SystemLanguageSourcePath)).Contains(SystemLanguageCall), SystemLanguageSourcePath + " 가 기기 언어를 읽지 않는다");
+            Assert.IsEmpty(offenders, "기기 언어는 " + SystemLanguageSourcePath + " 한 곳에서만 읽는다: " + string.Join(", ", offenders));
         }
 
         [Test]

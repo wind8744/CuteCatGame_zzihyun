@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.2.0] - 2026-12-15
+- `SafeAreaFitter` (첫 게임에서 옮김): 루트 캔버스의 정해진 요소를 앵커마다 Safe Area 여백만큼 옮긴다. `SetTargets` 를 더해 코드로 만드는 UI 도 쓴다
+- 한글 글꼴 Jua (`Runtime/Fonts`: TTF, TMP 동적 다중 아틀라스 에셋, OFL 글. 첫 게임에서 GUID 그대로 옮김)와 `JuaFontBuilder` (에셋 만들기, TTF cmap 으로 없는 글자 찾기)
+- 의존성 `com.unity.ugui` 명시 (TMP 글꼴 에셋)
+
 ## [0.1.1] - 2026-11-24
 - 테스트 asmdef를 현재 형식으로 교체 (폐기된 optionalUnityReferences 제거)
 

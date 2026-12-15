@@ -12,7 +12,8 @@
     "Unity.RenderPipelines.Universal.2D.Runtime",
     "Unity.Localization",
     "Unity.ResourceManager",
-    "Unity.Addressables"
+    "Unity.Addressables",
+    "CatGames.Core.Localization"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],

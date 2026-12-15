@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace CatGames.CatVillage.Core
+namespace CatGames.Core.Settings
 {
     /// <summary>기기의 언어. Services 에 인터페이스로 오르고 테스트가 바꿔 끼운다.</summary>
     public interface ISystemLanguageSource

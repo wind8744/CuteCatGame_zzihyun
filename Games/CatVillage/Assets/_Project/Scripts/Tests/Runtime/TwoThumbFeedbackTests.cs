@@ -14,6 +14,7 @@ using CatGames.CatVillage.Data;
 using CatGames.CatVillage.Gameplay;
 using CatGames.CatVillage.UI;
 using CatGames.Cats;
+using CatGames.Core.Settings;
 using CatGames.Core;
 using NUnit.Framework;
 using Is = UnityEngine.TestTools.Constraints.Is;

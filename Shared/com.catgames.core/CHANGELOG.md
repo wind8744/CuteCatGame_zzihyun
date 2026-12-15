@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.4.0] - 2026-12-15
+- 기기 설정 `DeviceSettings` (`CatGames.Core.Settings`, 첫 게임에서 옮김): 섹션 `settings` 를 v3 으로 올려 음악·효과음 음량, 진동, 화면 흔들림 줄이기, 조준 보정을 더했다. v1·v2 의 섹션은 없던 값을 기본값으로 읽는다. 기기 언어 `ISystemLanguageSource`·`DeviceLanguageSource`·`FixedLanguageSource`
+- 따로 둔 어셈블리 `CatGames.Core.Localization` (com.unity.localization 과 com.unity.ugui 가 있을 때만 컴파일): 시작 언어 선택기 `SavedLanguageSelector`·`DeviceLanguageSelector`, 라벨 글꼴을 언어마다 바꾸는 `LocalizedFontAsset` (언어가 고정된 라벨도 글꼴 표의 항목을 직렬화해 가리킨다)
+- 에디터 `IosPlayerBuild`: iOS Xcode 프로젝트를 뽑는 절차 (활성 플랫폼을 iOS 로 바꿔 빌드하고 SDK·플랫폼을 되돌린다)
+
 ## [0.3.0] - 2026-11-25
 - 타입 안전 이벤트 버스 `EventBus` 추가 (`CatGames.Core.Events`)
 - 세이브 시스템 `ISaveable` / `SaveSystem` 추가 (`CatGames.Core.Save`): 섹션별 버전, 원자적 쓰기와 백업, 읽지 못한 파일 보존

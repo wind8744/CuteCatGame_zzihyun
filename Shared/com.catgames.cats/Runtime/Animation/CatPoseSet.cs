@@ -39,7 +39,7 @@ namespace CatGames.Cats
         /// </summary>
         public Rect Face => _face;
 
-        // 테스트만 쓴다 (AssemblyInfo). 게임의 빌더는 직렬화 필드로 넣는다. 런타임에 SO 를 고치지 않는다.
+        // 패키지 빌더(CatPoseSetBuilder)와 테스트만 쓴다 (AssemblyInfo). 런타임에 SO 를 고치지 않는다.
         internal void SetSprites(Sprite stand, Sprite walk, Sprite happy, Sprite sad, Sprite sleep)
         {
             _stand = stand;
@@ -49,13 +49,13 @@ namespace CatGames.Cats
             _sleep = sleep;
         }
 
-        // 테스트만 쓴다 (AssemblyInfo). 게임의 빌더는 직렬화 필드로 넣는다.
+        // 패키지 빌더(CatPoseSetBuilder)와 테스트만 쓴다 (AssemblyInfo).
         internal void SetFace(Rect face)
         {
             _face = face;
         }
 
-        // 테스트만 쓴다 (AssemblyInfo). 게임의 빌더는 직렬화 필드로 넣는다.
+        // 패키지 빌더(CatPoseSetBuilder)와 테스트만 쓴다 (AssemblyInfo).
         internal void SetFacing(CatPose pose, CatFacing facing)
         {
             switch (pose)

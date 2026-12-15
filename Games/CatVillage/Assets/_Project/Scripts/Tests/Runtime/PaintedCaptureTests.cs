@@ -17,7 +17,7 @@ namespace CatGames.CatVillage.Tests
     public sealed class PaintedCaptureTests : SceneTestBase
     {
         private const string VillageFolder = "Assets/_Project/Art/Painted/Village/";
-        private const string HeroPath = "Assets/_Project/Art/Painted/Cats/Hero/SPR_CatHero_CheeseTabby_Stand.png";
+        private const string HeroPath = "Packages/com.catgames.cats/Runtime/Art/Hero/SPR_CatHero_CheeseTabby_Stand.png";
         private const string FileName = "painted_scene_{0}.png";
         private const string FormatsFileName = "painted_formats.txt";
         private const int Width = 1334;

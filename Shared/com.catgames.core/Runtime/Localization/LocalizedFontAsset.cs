@@ -2,16 +2,14 @@ using UnityEngine;
 using UnityEngine.Localization;
 using UnityEngine.Localization.Components;
 using UnityEngine.Localization.Settings;
-using CatGames.CatVillage.Core;
-using CatGames.Core;
 using TMPro;
 
-namespace CatGames.CatVillage.UI
+namespace CatGames.Core.Localization
 {
     /// <summary>
-    /// 라벨의 글꼴을 지금 언어의 것으로 바꾼다 (글꼴 표 GameAssets 의 font.ui). 빌더가 라벨마다 붙이고 표의 이름으로 가리킨다.
+    /// 라벨의 글꼴을 지금 언어의 것으로 바꾼다. 글꼴은 Asset Table 의 한 항목(AssetReference)이 언어마다 가리키는 TMP 글꼴이다. 게임의 빌더가 라벨마다 붙이고 표와 항목을 이름으로 가리킨다.
     /// 글꼴은 플레이 중에만 바꾼다: 기반 클래스가 편집 중에도 도는데, 에디터의 미리 보기 언어가 한국어인 채 씬을 저장하면
-    /// 바뀐 글꼴이 씬에 그대로 저장되기 때문이다 (글자는 패키지가 저장하지 않게 처리하지만 글꼴은 아니다. P3 실측).
+    /// 바뀐 글꼴이 씬에 그대로 저장되기 때문이다 (글자는 패키지가 저장하지 않게 처리하지만 글꼴은 아니다. 첫 게임 P3 실측).
     /// </summary>
     [RequireComponent(typeof(TMP_Text))]
     public sealed class LocalizedFontAsset : LocalizedAssetBehaviour<TMP_FontAsset, LocalizedTmpFont>
@@ -28,6 +26,12 @@ namespace CatGames.CatVillage.UI
                 return;
             }
 
+            if (AssetReference.IsEmpty)
+            {
+                CatLog.Error("[Font] FontEntryMissing: 언어가 고정된 라벨에 글꼴 표의 항목이 없다", this);
+                return;
+            }
+
             Locale locale = LocalizationSettings.AvailableLocales.GetLocale(_fixedLocaleCode);
             if (locale == null)
             {
@@ -35,7 +39,6 @@ namespace CatGames.CatVillage.UI
                 return;
             }
 
-            AssetReference.SetReference(GameText.AssetTableName, GameText.FontKey);
             AssetReference.LocaleOverride = locale;
 
             // 기반 클래스의 갱신은 비동기라 켜진 프레임에는 기본 글꼴이 남을 수 있다. 고정 언어의 글꼴은 기다려서 바로 건다.

@@ -194,10 +194,10 @@ MonoBehaviour:
         - d
         - 
     - rid: 8722683232733102185
-      type: {class: SavedLanguageSelector, ns: CatGames.CatVillage.Core, asm: CatGames.CatVillage}
+      type: {class: SavedLanguageSelector, ns: CatGames.Core.Localization, asm: CatGames.Core.Localization}
       data: 
     - rid: 8722683232733102186
-      type: {class: DeviceLanguageSelector, ns: CatGames.CatVillage.Core, asm: CatGames.CatVillage}
+      type: {class: DeviceLanguageSelector, ns: CatGames.Core.Localization, asm: CatGames.Core.Localization}
       data: 
     - rid: 8722683232733102187
       type: {class: SpecificLocaleSelector, ns: UnityEngine.Localization.Settings, asm: Unity.Localization}

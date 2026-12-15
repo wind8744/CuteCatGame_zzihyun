@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.7.0] - 2026-12-15
+- 고양이 자세 그림 30장 (`Runtime/Art/<Cat>/`, 주인공 털 셋과 모찌·나비·까미의 다섯 자세)과 자세 모음 6개 (`Runtime/PoseSets/SO_CatPoseSet_*`), 첫 게임에서 GUID 그대로 옮김
+- `CatPoseSetBuilder` (메뉴 CatGames/Cats/Rebuild Pose Sets): 그림의 규격 검사와 들여오기(256², 100 PPU, 발바닥 피벗, 압축 없음), 머리의 자리와 그림이 보는 쪽의 표, 자세 모음 만들기. 아틀라스는 게임이 `AllSpritePaths` 로 묶는다
+
 ## [0.6.0] - 2026-12-14
 - `CatAnimator.Nudge(lift, degrees, seconds)`·`IsNudging`: 지금 상태와 자세 그림 위에 짧은 트윈(통 튐, 갸웃)을 더한다. 걷는 중에도 걷기가 끊기지 않고 할당이 없다
 

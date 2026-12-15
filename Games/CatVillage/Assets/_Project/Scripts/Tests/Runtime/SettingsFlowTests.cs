@@ -10,6 +10,7 @@ using UnityEngine.UI;
 using CatGames.CatVillage.Core;
 using CatGames.CatVillage.Gameplay;
 using CatGames.CatVillage.UI;
+using CatGames.Core.Settings;
 using CatGames.Core;
 using CatGames.Core.Save;
 using CatGames.Core.Scenes;
@@ -70,8 +71,8 @@ namespace CatGames.CatVillage.Tests
         private const string JuaFontName = "FNT_Jua_SDF";
 
         // 저장된 설정 섹션과 게임 저장의 모양.
-        private const string KoreanSettingsJson = "{\"_language\":\"ko\",\"_leftHanded\":false}";
-        private const string EnglishSettingsJson = "{\"_language\":\"en\",\"_leftHanded\":false}";
+        private const string KoreanSettingsJson = "{\"_language\":\"ko\",\"_leftHanded\":false,\"_musicVolume\":1.0,\"_sfxVolume\":1.0,\"_vibration\":true,\"_reduceShake\":false,\"_aimAssist\":true}";
+        private const string EnglishSettingsJson = "{\"_language\":\"en\",\"_leftHanded\":false,\"_musicVolume\":1.0,\"_sfxVolume\":1.0,\"_vibration\":true,\"_reduceShake\":false,\"_aimAssist\":true}";
         private const string SectionIdPrefix = "\"_id\":\"";
         private const string SettingsSectionIdText = "\"_id\":\"settings\"";
         private const int GameSectionCount = 17;

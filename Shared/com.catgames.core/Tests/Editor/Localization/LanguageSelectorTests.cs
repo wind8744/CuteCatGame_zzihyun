@@ -2,12 +2,12 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Localization;
 using UnityEngine.Localization.Settings;
-using CatGames.CatVillage.Core;
+using CatGames.Core.Settings;
 using CatGames.Core;
 using NUnit.Framework;
 using Object = UnityEngine.Object;
 
-namespace CatGames.CatVillage.Editor.Tests
+namespace CatGames.Core.Localization.Editor.Tests
 {
     /// <summary>시작 언어 선택기. 메모리의 Locale 목록과 Services 로만 돌고, 실제 저장 폴더와 기기 언어에 닿지 않는다.</summary>
     public sealed class LanguageSelectorTests

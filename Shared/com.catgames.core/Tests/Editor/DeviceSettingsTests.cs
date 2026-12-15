@@ -3,19 +3,23 @@ using System.IO;
 using System.Text.RegularExpressions;
 using UnityEngine;
 using UnityEngine.TestTools;
-using CatGames.CatVillage.Core;
 using CatGames.Core.Save;
+using CatGames.Core.Settings;
 using NUnit.Framework;
 
-namespace CatGames.CatVillage.Editor.Tests
+namespace CatGames.Core.Editor.Tests
 {
-    /// <summary>기기 설정(고른 언어, 좌우 반전)의 저장. 전부 임시 폴더만 읽고 쓴다.</summary>
+    /// <summary>기기 설정(언어, 좌우 반전, 음량, 진동, 흔들림 줄이기, 조준 보정)의 저장과 옛 버전 읽기. 전부 임시 폴더만 읽고 쓴다.</summary>
     public sealed class DeviceSettingsTests
     {
         private const long FixedNowUnix = 1800000000L;
         private const string LanguageKorean = "ko";
         private const string LanguageEnglish = "en";
         private const string GameSaveFolderName = "Save";
+        private const string SettingsFolderName = "Settings";
+        private const float HalfVolume = 0.5f;
+        private const float QuarterVolume = 0.25f;
+        private const string VersionTwoJson = "{\"_language\":\"ko\",\"_leftHanded\":true}";
         private const string NewerAsideSuffix = ".newer-" + "1800000000";
 
         private string _root;
@@ -109,9 +113,9 @@ namespace CatGames.CatVillage.Editor.Tests
         public void Create_WithNewerVersionFile_LeavesUnsetAndKeepsFileAside()
         {
             // SaveSystem 이 더 새 버전의 섹션을 복원하지 않고 파일을 보존한다. DeviceSettings 는 그 값을 보지 못한다.
-            string folder = Path.Combine(_root, GameServices.SettingsFolderName);
+            string folder = Path.Combine(_root, SettingsFolderName);
             var writer = new SaveSystem(folder, () => FixedNowUnix);
-            writer.Register(new NewerSettingsSaveable());
+            writer.Register(new VersionedSettingsSaveable(DeviceSettings.Version + 1, "{\"_language\":\"ko\"}"));
             writer.Save();
             string newerText = File.ReadAllText(Path.Combine(folder, SaveSystem.FileName));
 
@@ -180,7 +184,7 @@ namespace CatGames.CatVillage.Editor.Tests
             DeviceSettings settings = CreateOnDisk();
 
             Assert.AreEqual(
-                Path.Combine(_root, GameServices.SettingsFolderName, SaveSystem.FileName),
+                Path.Combine(_root, SettingsFolderName, SaveSystem.FileName),
                 settings.FilePath);
         }
 
@@ -196,31 +200,160 @@ namespace CatGames.CatVillage.Editor.Tests
         }
 
         [Test]
-        public void CaptureState_OfDto_HasOnlyLanguageAndHandFields()
+        public void CaptureState_OfDto_HasEveryFieldInOrder()
         {
             DeviceSettings settings = DeviceSettings.CreateVolatile();
             settings.SetLanguageCode(LanguageKorean);
             settings.SetLeftHanded(true);
 
-            Assert.AreEqual("{\"_language\":\"ko\",\"_leftHanded\":true}", settings.CaptureState());
+            // 필드 이름이 파일의 키다. 이 글자가 바뀌면 옛 파일을 못 읽는다.
+            Assert.AreEqual(
+                "{\"_language\":\"ko\",\"_leftHanded\":true,\"_musicVolume\":1.0,\"_sfxVolume\":1.0,\"_vibration\":true,\"_reduceShake\":false,\"_aimAssist\":true}",
+                settings.CaptureState());
+        }
+
+        [Test]
+        public void NewSettings_WithoutSave_HaveDefaults()
+        {
+            DeviceSettings settings = CreateOnDisk();
+
+            Assert.AreEqual(DeviceSettings.DefaultVolume, settings.MusicVolume);
+            Assert.AreEqual(DeviceSettings.DefaultVolume, settings.SfxVolume);
+            Assert.AreEqual(DeviceSettings.DefaultVibration, settings.IsVibrationOn);
+            Assert.AreEqual(DeviceSettings.DefaultReduceShake, settings.IsReduceShakeOn);
+            Assert.AreEqual(DeviceSettings.DefaultAimAssist, settings.IsAimAssistOn);
+        }
+
+        [Test]
+        public void VersionTwoFile_OpenedByVersionThree_KeepsValuesAndDefaultsTheRest()
+        {
+            // 버전 2 를 쓰던 앱(첫 게임 M10d R2 – M11)이 남긴 파일을 그대로 만든다.
+            string folder = Path.Combine(_root, SettingsFolderName);
+            var writer = new SaveSystem(folder, () => FixedNowUnix);
+            writer.Register(new VersionedSettingsSaveable(2, VersionTwoJson));
+            writer.Save();
+            string versionTwoText = File.ReadAllText(Path.Combine(folder, SaveSystem.FileName));
+
+            DeviceSettings settings = CreateOnDisk();
+
+            Assert.AreEqual(LanguageKorean, settings.LanguageCode);
+            Assert.IsTrue(settings.IsLeftHanded);
+            Assert.AreEqual(DeviceSettings.DefaultVolume, settings.MusicVolume);
+            Assert.AreEqual(DeviceSettings.DefaultVolume, settings.SfxVolume);
+            Assert.AreEqual(DeviceSettings.DefaultVibration, settings.IsVibrationOn);
+            Assert.AreEqual(DeviceSettings.DefaultReduceShake, settings.IsReduceShakeOn);
+            Assert.AreEqual(DeviceSettings.DefaultAimAssist, settings.IsAimAssistOn);
+            Assert.AreEqual(versionTwoText, File.ReadAllText(settings.FilePath), "읽는 단계에서 파일을 건드렸다");
+
+            settings.SetSfxVolume(HalfVolume);
+            DeviceSettings reopened = CreateOnDisk();
+
+            Assert.AreEqual(LanguageKorean, reopened.LanguageCode, "버전 3 으로 다시 쓴 뒤에도 언어가 남아야 한다");
+            Assert.IsTrue(reopened.IsLeftHanded, "버전 3 으로 다시 쓴 뒤에도 왼손 조작이 남아야 한다");
+            Assert.AreEqual(HalfVolume, reopened.SfxVolume);
+            Assert.AreEqual(DeviceSettings.DefaultVolume, reopened.MusicVolume);
+        }
+
+        [Test]
+        public void RestoreState_VersionTwoWithLaterFields_IgnoresThem()
+        {
+            // 버전 2 의 섹션에 버전 3 의 키가 있어도 (손으로 고친 파일) 그 버전에 없던 값은 읽지 않는다.
+            DeviceSettings settings = DeviceSettings.CreateVolatile();
+
+            settings.RestoreState(2, "{\"_language\":\"en\",\"_leftHanded\":false,\"_musicVolume\":0.0,\"_vibration\":false,\"_aimAssist\":false}");
+
+            Assert.AreEqual(LanguageEnglish, settings.LanguageCode);
+            Assert.AreEqual(DeviceSettings.DefaultVolume, settings.MusicVolume);
+            Assert.AreEqual(DeviceSettings.DefaultVibration, settings.IsVibrationOn);
+            Assert.AreEqual(DeviceSettings.DefaultAimAssist, settings.IsAimAssistOn);
+        }
+
+        [Test]
+        public void FeelSettings_SetThenNewInstance_AreRestored()
+        {
+            DeviceSettings settings = CreateOnDisk();
+            settings.SetMusicVolume(QuarterVolume);
+            settings.SetSfxVolume(HalfVolume);
+            settings.SetVibration(false);
+            settings.SetReduceShake(true);
+            settings.SetAimAssist(false);
+
+            DeviceSettings reopened = CreateOnDisk();
+
+            Assert.AreEqual(QuarterVolume, reopened.MusicVolume);
+            Assert.AreEqual(HalfVolume, reopened.SfxVolume);
+            Assert.IsFalse(reopened.IsVibrationOn);
+            Assert.IsTrue(reopened.IsReduceShakeOn);
+            Assert.IsFalse(reopened.IsAimAssistOn);
+            Assert.IsNull(reopened.LanguageCode, "음량만 바꿨는데 언어가 생겼다");
+        }
+
+        [Test]
+        public void SetVolume_OutOfRange_IsClampedAndNaNThrows()
+        {
+            DeviceSettings settings = DeviceSettings.CreateVolatile();
+
+            settings.SetMusicVolume(2f);
+            settings.SetSfxVolume(-1f);
+
+            Assert.AreEqual(1f, settings.MusicVolume);
+            Assert.AreEqual(0f, settings.SfxVolume);
+            Assert.Throws<ArgumentException>(() => settings.SetMusicVolume(float.NaN));
+            Assert.Throws<ArgumentException>(() => settings.SetSfxVolume(float.NaN));
+            Assert.AreEqual(1f, settings.MusicVolume, "던진 뒤에도 값은 그대로다");
+        }
+
+        [Test]
+        public void RestoreState_WithOutOfRangeVolume_IsClamped()
+        {
+            DeviceSettings settings = DeviceSettings.CreateVolatile();
+
+            settings.RestoreState(DeviceSettings.Version, "{\"_musicVolume\":3.0,\"_sfxVolume\":-2.0}");
+
+            Assert.AreEqual(1f, settings.MusicVolume);
+            Assert.AreEqual(0f, settings.SfxVolume);
+        }
+
+        [Test]
+        public void RestoreState_WithBrokenJson_ResetsEveryValueToDefault()
+        {
+            DeviceSettings settings = DeviceSettings.CreateVolatile();
+            settings.SetLeftHanded(true);
+            settings.SetMusicVolume(QuarterVolume);
+            settings.SetAimAssist(false);
+            LogAssert.Expect(LogType.Warning, new Regex(@"\[DeviceSettings\] BrokenJson"));
+
+            settings.RestoreState(DeviceSettings.Version, "{broken");
+
+            Assert.IsFalse(settings.IsLeftHanded);
+            Assert.AreEqual(DeviceSettings.DefaultVolume, settings.MusicVolume);
+            Assert.AreEqual(DeviceSettings.DefaultAimAssist, settings.IsAimAssistOn);
         }
 
         private DeviceSettings CreateOnDisk()
         {
-            string folder = Path.Combine(_root, GameServices.SettingsFolderName);
+            string folder = Path.Combine(_root, SettingsFolderName);
             return new DeviceSettings(new SaveSystem(folder, () => FixedNowUnix));
         }
 
-        // 미래 버전의 앱이 쓴 설정 섹션 (버전이 지금 것보다 하나 크다).
-        private sealed class NewerSettingsSaveable : ISaveable
+        // 다른 버전의 앱이 쓴 설정 섹션.
+        private sealed class VersionedSettingsSaveable : ISaveable
         {
+            private readonly string _json;
+
+            public VersionedSettingsSaveable(int version, string json)
+            {
+                SaveVersion = version;
+                _json = json;
+            }
+
             public string SaveId => DeviceSettings.SectionId;
 
-            public int SaveVersion => DeviceSettings.Version + 1;
+            public int SaveVersion { get; }
 
             public string CaptureState()
             {
-                return "{\"_language\":\"ko\"}";
+                return _json;
             }
 
             public void RestoreState(int version, string json)

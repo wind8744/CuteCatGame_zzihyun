@@ -1,0 +1,33 @@
+{
+  "name": "CatGames.Core.Localization",
+  "rootNamespace": "CatGames.Core.Localization",
+  "references": [
+    "CatGames.Core",
+    "Unity.Localization",
+    "Unity.ResourceManager",
+    "Unity.TextMeshPro"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [
+    "CATGAMES_HAS_LOCALIZATION",
+    "CATGAMES_HAS_UGUI"
+  ],
+  "versionDefines": [
+    {
+      "name": "com.unity.localization",
+      "expression": "1.5.0",
+      "define": "CATGAMES_HAS_LOCALIZATION"
+    },
+    {
+      "name": "com.unity.ugui",
+      "expression": "2.0.0",
+      "define": "CATGAMES_HAS_UGUI"
+    }
+  ],
+  "noEngineReferences": false
+}

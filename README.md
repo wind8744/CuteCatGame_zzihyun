@@ -13,9 +13,9 @@
 
 | 패키지 | 역할 |
 |---|---|
-| `com.catgames.core` | 씬 흐름, 세이브, 오디오, 풀링, 이벤트 버스, 로깅 |
-| `com.catgames.cats` | 고양이 캐릭터 정의·스킨·애니 규격·표정 |
-| `com.catgames.ui` | 공통 UI 키트 |
+| `com.catgames.core` | 씬 흐름, 세이브, 기기 설정, 시작 언어·글꼴 바꾸기(현지화), iOS 빌드 절차, 이벤트 버스, 로깅 (예정: 오디오, 풀링) |
+| `com.catgames.cats` | 고양이 캐릭터 정의, 자세 그림과 자세 모음, 표준 애니메이터 (예정: 스킨, 표정) |
+| `com.catgames.ui` | Safe Area 맞춤, 한글 글꼴 Jua (예정: 공통 UI 키트) |
 | `com.catgames.services` | 광고 / IAP / 분석 래퍼 |
 
 ## 시작하기
