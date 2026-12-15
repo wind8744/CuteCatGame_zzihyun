@@ -21,7 +21,6 @@ namespace CatGames.CatMakja.Tests.PlayMode
     public sealed class MatchSoundTests : GameSceneTestBase
     {
         private const string LogVariable = "CATMAKJA_SOUND_LOG";
-        private const float Frame = 1f / 60f;
         private const int MaxFrames = 60 * 150;
         private const int RealMatches = 4;
         private const float Quiet = 0.55f;

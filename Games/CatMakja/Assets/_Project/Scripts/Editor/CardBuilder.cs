@@ -42,6 +42,8 @@ namespace CatGames.CatMakja.Editor
         internal const string Secondary = "SPR_WideButton_Secondary";
         private const float MinFont = 40f;
         private const string FxGroup = "Fx";
+        private const float ResultHeight = 1230f;
+        private const float NewsAsideX = 235f;
 
         // 결과 카드의 작은 단추 둘이 나란히 설 때의 자리
         private const float AsideX = 215f;
@@ -87,7 +89,12 @@ namespace CatGames.CatMakja.Editor
             RectTransform canvas = SceneKit.CreateCanvas(ResultCanvasName, ResultOrder, true);
             RectTransform content = Screen(canvas, ContentName);
             content.GetComponentInChildren<Image>().raycastTarget = true;
-            Image card = Card(content, ResultOffset, new Vector2(920f, 1230f));
+
+            // 판은 따로 깐다: 단추가 한 줄뿐이면 아래를 접는다 (ResultPanel)
+            RectTransform card = SceneKit.CreateRect(content, "Card", Middle, ResultOffset, new Vector2(920f, ResultHeight));
+            card.gameObject.AddComponent<PopIn>();
+            Image skin = SceneKit.CreateImage(card, "Skin", Panel, Vector2.zero, Vector2.zero, Vector2.zero);
+            skin.rectTransform.anchorMax = Vector2.one;
             GameObject win = Outcome(card.transform, "Win", MakjaStrings.ResultWin, MakjaStrings.ResultWinNote, CatPose.Happy);
             GameObject loseClose = Outcome(card.transform, "LoseClose", MakjaStrings.ResultLose, MakjaStrings.ResultLoseNote, CatPose.Sad);
             GameObject lose = Outcome(card.transform, "Lose", MakjaStrings.ResultLoseMid, MakjaStrings.ResultLoseMidNote, CatPose.Sad);
@@ -106,8 +113,6 @@ namespace CatGames.CatMakja.Editor
                 buttons, "GentleButton", MakjaStrings.ResultGentle, Secondary, SoundId.UiStart, Middle, new Vector2(-AsideX, -506f), small, BodyFont, UiPalette.Ink);
             Button title = SceneKit.CreateButton(
                 buttons, "TitleButton", MakjaStrings.ResultToTitle, Secondary, SoundId.UiBack, Middle, new Vector2(0f, -506f), small, BodyFont, UiPalette.Ink);
-            Transform toTitle = title.transform.Find("Label");
-            GameObject toBracket = SceneKit.CopyLabel(title, "BracketLabel", MakjaStrings.ResultToBracket, BodyFont);
             TextMeshProUGUI series = Label(card.transform, "Series", MakjaStrings.CardSeries, new Vector2(0f, -212f), new Vector2(820f, 66f), BodyFont * 0.9f, UiPalette.Ink);
 
             var panel = new SerializedObject(canvas.gameObject.AddComponent<ResultPanel>());
@@ -128,8 +133,17 @@ namespace CatGames.CatMakja.Editor
             SceneKit.SetObject(panel, "_series", series.GetComponent<LocalizeStringEvent>());
             SceneKit.SetObject(panel, "_rematchLabel", rematch.GetComponentInChildren<LocalizeStringEvent>());
             SceneKit.SetStrings(panel, "_nextKeys", new[] { MakjaStrings.ResultRematch, MakjaStrings.ResultNextGame, MakjaStrings.ResultNext, MakjaStrings.ResultEnding });
-            SceneKit.SetObject(panel, "_toTitleLabel", toTitle.gameObject);
-            SceneKit.SetObject(panel, "_toBracketLabel", toBracket);
+            SceneKit.SetObject(panel, "_leaveLabel", title.GetComponentInChildren<LocalizeStringEvent>());
+
+            // MatchMode 의 순서: 자유 대전, 대회, 연습(결과 카드가 없다), 리그, 오늘의 골목
+            SceneKit.SetStrings(panel, "_leaveKeys", new[]
+            {
+                MakjaStrings.ResultToSetup, MakjaStrings.ResultToBracket, MakjaStrings.ResultToTitle, MakjaStrings.ResultToBracket, MakjaStrings.ResultToCalendar,
+            });
+            RectTransform place = SceneKit.CreateRect(card, "NewsPlace", Middle, Vector2.zero, Vector2.zero);
+            SceneKit.SetObject(panel, "_skin", skin.rectTransform);
+            SceneKit.SetObject(panel, "_newsPlace", place);
+            SceneKit.SetObject(panel, "_news", BuildNews(place));
             SceneKit.Find(panel, "_asideX").floatValue = AsideX;
             SceneKit.AddKeyMenu(content, rematch, title, rematch, gentle, title);
             SceneKit.Find(panel, "_secondsKey").stringValue = MakjaStrings.ResultSeconds;
@@ -140,6 +154,68 @@ namespace CatGames.CatMakja.Editor
             panel.ApplyModifiedPropertiesWithoutUndo();
             SceneKit.Fit(canvas, card);
             content.gameObject.SetActive(false);
+        }
+
+        // 카드의 아래 가장자리에 매달린 칩 넷. 두 줄 두 칸이다.
+        private static NewsBoard BuildNews(Transform place)
+        {
+            const int ChipCount = 4;
+            const float RowGap = 138f;
+            var size = new Vector2(456f, 128f);
+            RectTransform root = SceneKit.CreateRect(place, "News", Middle, new Vector2(0f, -ResultHeight * 0.5f - 84f), Vector2.zero);
+            var chips = new Object[ChipCount];
+            for (int i = 0; i < ChipCount; i++)
+            {
+                Image plate = SceneKit.CreateImage(root, "Chip" + i, InnerPanel, Middle, new Vector2((i % 2 - 0.5f) * 2f * NewsAsideX, -(i / 2) * RowGap), size);
+                plate.gameObject.AddComponent<PopIn>();
+                StickerPicture picture = AddPicture(plate.transform, "Picture", new Vector2(-166f, 0f), 96f);
+                TextMeshProUGUI kind = Label(plate.transform, "Kind", MakjaStrings.NewsSticker, new Vector2(62f, 30f), new Vector2(300f, 48f), MinFont, UiPalette.SoftInk, 32f);
+                TextMeshProUGUI name = Label(plate.transform, "Name", MakjaStrings.NewsCrown, new Vector2(62f, -20f), new Vector2(300f, 60f), BodyFont * 0.9f, UiPalette.Ink, 34f);
+                var chip = new SerializedObject(plate.gameObject.AddComponent<NewsChip>());
+                SceneKit.SetObject(chip, "_plate", plate);
+                SceneKit.SetObject(chip, "_picture", picture);
+                SceneKit.SetObject(chip, "_kind", kind.GetComponent<LocalizeStringEvent>());
+                SceneKit.SetObject(chip, "_name", name.GetComponent<LocalizeStringEvent>());
+                chip.ApplyModifiedPropertiesWithoutUndo();
+                chips[i] = plate.GetComponent<NewsChip>();
+            }
+
+            var component = root.gameObject.AddComponent<NewsBoard>();
+            var news = new SerializedObject(component);
+            SceneKit.SetObject(news, "_album", MakjaDataBuilder.LoadRequired<StickerAlbumAsset>(MakjaPaths.StickerAlbum));
+            SceneKit.SetObjects(news, "_chips", chips);
+            SceneKit.SetObject(news, "_crown", MakjaViewBuilder.LoadSprite("UI", "SPR_Icon_Crown"));
+            SceneKit.SetObject(news, "_stamp", MakjaViewBuilder.LoadSprite("UI", "SPR_Stamp_Won"));
+            SceneKit.SetObject(news, "_clock", MakjaViewBuilder.LoadSprite("UI", "SPR_Icon_Clock"));
+            SceneKit.Find(news, "_crownColor").colorValue = UiPalette.Gold;
+            SceneKit.Find(news, "_stickerColor").colorValue = Color.white;
+            SceneKit.Find(news, "_recordColor").colorValue = UiPalette.Mint;
+            SceneKit.Find(news, "_asideX").floatValue = NewsAsideX;
+            SceneKit.SetKeys(
+                news, ("_crownKind", MakjaStrings.LeagueTitle), ("_crownName", MakjaStrings.NewsCrown), ("_stickerKind", MakjaStrings.NewsSticker),
+                ("_stickerNamePrefix", MakjaStrings.StickerPrefix), ("_stampKind", MakjaStrings.DailyTitle), ("_stampName", MakjaStrings.NewsStamp),
+                ("_runKind", MakjaStrings.NewsRun), ("_runName", MakjaStrings.RecordSeconds), ("_holdKind", MakjaStrings.NewsHold), ("_holdName", MakjaStrings.RecordSeconds),
+                ("_moreKind", MakjaStrings.NewsMore), ("_moreName", MakjaStrings.NewsMoreCount));
+            news.ApplyModifiedPropertiesWithoutUndo();
+            return component;
+        }
+
+        /// <summary>스티커 한 장의 그림: 큰 그림과 오른쪽 아래의 작은 그림.</summary>
+        internal static StickerPicture AddPicture(Transform parent, string name, Vector2 position, float size)
+        {
+            RectTransform root = SceneKit.CreateRect(parent, name, Middle, position, new Vector2(size, size));
+            Sprite sample = MakjaViewBuilder.LoadSprite("UI", "SPR_Stamp_Won");
+            Image picture = SceneKit.CreateImage(root, "Main", sample, Middle, Vector2.zero, new Vector2(size, size));
+            Image badge = SceneKit.CreateImage(root, "Badge", sample, Middle, new Vector2(size * 0.42f, -size * 0.26f), new Vector2(size * 0.52f, size * 0.52f));
+            picture.preserveAspect = true;
+            badge.preserveAspect = true;
+            var component = root.gameObject.AddComponent<StickerPicture>();
+            var serialized = new SerializedObject(component);
+            SceneKit.SetObject(serialized, "_picture", picture);
+            SceneKit.SetObject(serialized, "_badge", badge);
+            SceneKit.Find(serialized, "_shadowColor").colorValue = UiPalette.StickerShadow;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            return component;
         }
 
         public static void BuildReward()
@@ -225,12 +301,17 @@ namespace CatGames.CatMakja.Editor
 
             Label(root, "Pick", MakjaStrings.CardPickItem, new Vector2(0f, 0f), new Vector2(860f, 64f), BodyFont * 0.9f, UiPalette.SoftInk);
             ItemPicker picker = BuildPicker(screen, root, mine);
-            Object[] chips = BuildMatchPicker(screen, root);
 
-            // 결승의 승수는 카드의 위 가장자리, 시험용 딱지들의 자리에 선다
+            // 카드의 위 가장자리에는 결승의 승수나 변형 규칙 하나가 걸린다 (둘이 함께인 판은 없다)
             Image plate = SceneKit.CreateImage(root, "Series", InnerPanel, Middle, new Vector2(0f, 630f), new Vector2(760f, 110f));
             plate.color = UiPalette.Gold;
             TextMeshProUGUI series = Label(plate.transform, "Label", MakjaStrings.CardSeries, Vector2.zero, new Vector2(700f, 76f), BodyFont, UiPalette.Ink);
+
+            // 작은 폰에서도 오른쪽 위의 멈춤 단추를 가리지 않는 폭이다
+            Image rule = SceneKit.CreateImage(root, "Mutator", InnerPanel, Middle, new Vector2(0f, 648f), new Vector2(720f, 150f));
+            rule.color = UiPalette.Mint;
+            TextMeshProUGUI ruleName = Label(rule.transform, "Name", MakjaStrings.MutatorPrefix + "Balloon", new Vector2(0f, 32f), new Vector2(680f, 66f), BodyFont, UiPalette.Ink);
+            TextMeshProUGUI ruleNote = Label(rule.transform, "Note", MakjaStrings.MutatorNotePrefix + "Balloon", new Vector2(0f, -32f), new Vector2(680f, 54f), SmallFont, UiPalette.SoftInk, 34f);
             var firstSize = new Vector2(800f, 60f);
             TextMeshProUGUI runFirst = Label(root, "First", MakjaStrings.CardWeFirst, new Vector2(0f, -426f), firstSize, BodyFont * 0.85f, UiPalette.Ink);
             TextMeshProUGUI blockFirst = Label(root, "Second", MakjaStrings.CardWeBlock, new Vector2(0f, -426f), firstSize, BodyFont * 0.85f, UiPalette.Ink);
@@ -238,7 +319,13 @@ namespace CatGames.CatMakja.Editor
             var lineup = new SerializedObject(canvas.gameObject.AddComponent<LineupCard>());
             SceneKit.SetObjects(lineup, "_faces", Faces(root));
             SceneKit.SetObject(lineup, "_items", picker);
-            SceneKit.SetObject(lineup, "_plainTitle", title.gameObject);
+            SceneKit.SetObject(lineup, "_plainTitle", title.GetComponent<LocalizeStringEvent>());
+            SceneKit.SetObject(lineup, "_mutatorPlate", rule.gameObject);
+            SceneKit.SetObject(lineup, "_mutatorName", ruleName.GetComponent<LocalizeStringEvent>());
+            SceneKit.SetObject(lineup, "_mutatorNote", ruleNote.GetComponent<LocalizeStringEvent>());
+            SceneKit.SetKeys(
+                lineup, ("_freeTitleKey", MakjaStrings.CardLineup), ("_dailyTitleKey", MakjaStrings.DailyTitle), ("_mutatorKeyPrefix", MakjaStrings.MutatorPrefix),
+                ("_mutatorNoteKeyPrefix", MakjaStrings.MutatorNotePrefix));
             SceneKit.SetObject(lineup, "_roundTitle", round.GetComponent<LocalizeStringEvent>());
             SceneKit.Find(lineup, "_roundKeyPrefix").stringValue = MakjaStrings.RoundPrefix;
             SceneKit.SetObject(lineup, "_gentleMark", gentle.gameObject);
@@ -246,11 +333,11 @@ namespace CatGames.CatMakja.Editor
             SceneKit.SetObject(lineup, "_series", series.GetComponent<LocalizeStringEvent>());
             SceneKit.SetObject(lineup, "_runFirst", runFirst.gameObject);
             SceneKit.SetObject(lineup, "_blockFirst", blockFirst.gameObject);
-            SceneKit.SetObjects(lineup, "_chips", chips);
             lineup.ApplyModifiedPropertiesWithoutUndo();
             round.gameObject.SetActive(false);
             gentle.gameObject.SetActive(false);
             plate.gameObject.SetActive(false);
+            rule.gameObject.SetActive(false);
             blockFirst.gameObject.SetActive(false);
             return card;
         }
@@ -281,46 +368,6 @@ namespace CatGames.CatMakja.Editor
             }
 
             face.ApplyModifiedPropertiesWithoutUndo();
-        }
-
-        // 카드의 위 가장자리에 걸린 딱지 둘: 맵과 상대를 다음 것으로 바꾼다 (맵을 골라 보는 시험용 판에만 보인다)
-        private static Object[] BuildMatchPicker(RectTransform screen, Transform card)
-        {
-            Button course = Chip(card, "NextCourse", -229f);
-            string[] maps = System.Enum.GetNames(typeof(MapKind));
-            var names = new Object[maps.Length];
-            for (int i = 0; i < maps.Length; i++)
-            {
-                TextMeshProUGUI name = Label(
-                    course.transform, "Map_" + maps[i], MakjaStrings.MapPrefix + maps[i], new Vector2(-56f, 0f), new Vector2(270f, 64f), SmallFont, UiPalette.Ink);
-                name.alignment = TextAlignmentOptions.MidlineRight;
-                CanvasGroup group = name.gameObject.AddComponent<CanvasGroup>();
-                group.alpha = i == 0 ? 1f : 0f;
-                names[i] = group;
-            }
-
-            RectTransform number = SceneKit.CreateRect(course.transform, "Number", Middle, new Vector2(108f, 0f), new Vector2(44f, 64f));
-            TextMeshProUGUI courseNumber = SceneKit.AddNumber(number, SmallFont, UiPalette.Ink);
-            Button rivals = Chip(card, "NextRivals", 229f);
-            Label(rivals.transform, "Label", MakjaStrings.CardNextRivals, new Vector2(-30f, 0f), new Vector2(320f, 64f), SmallFont, UiPalette.Ink);
-
-            var picker = new SerializedObject(screen.gameObject.AddComponent<MatchPicker>());
-            SceneKit.SetObject(picker, "_courseButton", course);
-            SceneKit.SetObject(picker, "_rivalsButton", rivals);
-            SceneKit.SetObjects(picker, "_mapNames", names);
-            SceneKit.SetObject(picker, "_courseNumber", courseNumber);
-            picker.ApplyModifiedPropertiesWithoutUndo();
-            return new Object[] { course.gameObject, rivals.gameObject };
-        }
-
-        private static Button Chip(Transform card, string name, float x)
-        {
-            Image plate = SceneKit.CreateImage(card, name, InnerPanel, Middle, new Vector2(x, 630f), new Vector2(430f, 130f));
-            Button button = SceneKit.AddPlainButton(plate, SoundId.UiTap);
-            Image arrow = SceneKit.CreateImage(
-                plate.transform, "Arrow", MakjaViewBuilder.LoadSprite(FxGroup, "SPR_PlayerArrow_Idle"), Middle, new Vector2(172f, 0f), new Vector2(50f, 43f));
-            arrow.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
-            return button;
         }
 
         private static ItemPicker BuildPicker(RectTransform screen, Transform card, Image mine)

@@ -4,7 +4,6 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
 using UnityEngine.TestTools.Constraints;
-using UnityEngine.UI;
 using CatGames.Cats;
 using CatGames.CatMakja.Core;
 using CatGames.CatMakja.Match;
@@ -18,50 +17,13 @@ using Object = UnityEngine.Object;
 
 namespace CatGames.CatMakja.Tests.PlayMode
 {
-    /// <summary>실제 Game 씬의 맵 넷: 대진 카드에서 고르기, 한 경기가 끝까지 가기, 장치의 예고가 먼저 보이기, 할당 0 (허브 §9, M1 S4).</summary>
+    /// <summary>실제 Game 씬의 맵 넷: 한 경기가 끝까지 가기, 장치의 예고가 먼저 보이기, 할당 0 (허브 §9, M1 S4).</summary>
     public sealed class MapPlayTests : GameSceneTestBase
     {
-        private const float Frame = 1f / 60f;
         private const int MatchFrames = 60 * 150;
         private const int MeasuredFrames = 600;
         private const int Patience = 60 * 30;
-        private const string CourseChip = CardsCanvas + "/Lineup/Card/NextCourse";
-        private const string RivalsChip = CardsCanvas + "/Lineup/Card/NextRivals";
         private static readonly string[] Courses = { "AlleyA", "AlleyB", "RooftopA", "RooftopB", "MarketA", "MarketB", "LivingA", "LivingB" };
-
-        [UnityTest]
-        public IEnumerator Lineup_CourseChipTapped_GoesRoundEveryCourseAndKeepsTheCardAndItem()
-        {
-            yield return OpenLineup();
-            Match.ChooseItem(ItemKind.Cucumber);
-            for (int i = 1; i <= Courses.Length; i++)
-            {
-                yield return Tap(CourseChip);
-                Assert.AreEqual(Courses[i % Courses.Length], Director.World.Course.Name);
-                Assert.AreEqual(MatchStage.Lineup, Director.Stage, "고르는 누름은 카드를 넘기지 않는다");
-                Assert.AreEqual(ItemKind.Cucumber, Director.PlayerItem, "고른 소품은 그대로다");
-                string shown = CourseChip + "/Map_" + Director.World.Course.Map;
-                Assert.AreEqual(1f, Find(shown).GetComponent<CanvasGroup>().alpha, "맵의 이름이 보인다");
-            }
-        }
-
-        [UnityTest]
-        public IEnumerator Lineup_RivalsChipTapped_ChangesTheFourCats()
-        {
-            yield return OpenLineup();
-            var pairs = new HashSet<string>();
-            for (int i = 0; i < 3; i++)
-            {
-                pairs.Add(Match.GetPersona(1).name + "+" + Match.GetPersona(2).name);
-                Assert.AreSame(
-                    Match.EnemyRunner.Look.Poses.GetSprite(CatPose.Stand), Find(CardsCanvas + "/Lineup/Card/Them/Cat_Nabi").GetComponent<Image>().sprite, "카드의 그림도 바뀐다");
-                yield return Tap(RivalsChip);
-                Assert.AreEqual(MatchStage.Lineup, Director.Stage);
-            }
-
-            Assert.AreEqual(3, pairs.Count);
-            Assert.AreEqual(0, Match.Rivals, "한 바퀴 돌아온다");
-        }
 
         [UnityTest]
         public IEnumerator Match_OnEveryCourse_PlaysToTheResult()

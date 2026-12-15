@@ -24,7 +24,6 @@ namespace CatGames.CatMakja.Tests.PlayMode
     /// <summary>Game 씬의 진짜 그림: 프레임 할당, 앞뒤 순서, 보는 쪽, 깃발과 편의 표시, 폰에서의 크기 (M1 S3).</summary>
     public sealed class GameViewTests : GameSceneTestBase
     {
-        private const float Frame = 1f / 60f;
         private const int MeasuredFrames = 600;
         private const int MatchFrames = 60 * 120;
         private const int WalkFrames = 30;
@@ -285,11 +284,6 @@ namespace CatGames.CatMakja.Tests.PlayMode
             _match.enabled = false;
             _match.Restart();
             _match.Skip();
-        }
-
-        private void Step()
-        {
-            _match.Advance(Frame, ScriptedPlayer.Think(Director));
         }
 
         private void FullFrame(int index)

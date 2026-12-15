@@ -12,6 +12,7 @@ namespace CatGames.CatMakja.Editor
         public static void Build()
         {
             ProjectSetup.Apply();
+            TmpEssentialsImporter.BreakHangulAtSpaces();
             MakjaLocalization.Build();
             MakjaArtBuilder.Build();
             MakjaAudioBuilder.Build();

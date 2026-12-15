@@ -19,6 +19,7 @@ MonoBehaviour:
   _enemyMate: {fileID: 11400000, guid: 1fdd452e7ed5443ed8eb10c57d9b5a09, type: 2}
   _level: {fileID: 11400000, guid: d92ae5dba0f574f85b2fa9b3fa58f983, type: 2}
   _gentleLevel: {fileID: 11400000, guid: e54c2414fb1cf404bac57cfa6fc0d5fb, type: 2}
+  _mutator: {fileID: 0}
   _playerRunsFirst: 1
   _enemiesBringItems: 1
   _enemyItemUses: 0

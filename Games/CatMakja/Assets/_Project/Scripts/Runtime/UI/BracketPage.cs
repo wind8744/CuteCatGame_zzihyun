@@ -10,7 +10,7 @@ namespace CatGames.CatMakja.UI
 {
     /// <summary>
     /// 대진표 (허브 §11.1): 네 판의 줄, 고른 판의 이야기 한 토막, 출전. 열면 다음에 할 판이 골라져 있다.
-    /// 이긴 판도 다시 할 수 있다 (순한 맛 표시를 지우러 온다).
+    /// 이긴 판도 다시 할 수 있다 (순한 맛 표시를 지우러 온다). 골목대장배와 매운맛 리그가 같은 화면이고, 엔딩을 본 뒤에는 서로 오간다.
     /// </summary>
     public sealed class BracketPage : MonoBehaviour
     {
@@ -22,6 +22,9 @@ namespace CatGames.CatMakja.UI
         [SerializeField] private Button _startButton;
         [SerializeField] private Button _gentleButton;
         [SerializeField] private Button _backButton;
+
+        // 다른 대회의 표로. 엔딩을 본 뒤에만 보인다.
+        [SerializeField] private Button _otherButton;
 
         // 우승한 뒤에만 보인다
         [SerializeField] private GameObject _champion;
@@ -36,6 +39,7 @@ namespace CatGames.CatMakja.UI
         /// <summary>그 판에 나간다. 둘째 값은 순한 맛인가다.</summary>
         public event Action<int, bool> StartRequested;
         public event Action Closed;
+        public event Action OtherRequested;
 
         private void Awake()
         {
@@ -54,6 +58,11 @@ namespace CatGames.CatMakja.UI
             _startButton.onClick.AddListener(OnStartButtonClicked);
             _gentleButton.onClick.AddListener(OnGentleButtonClicked);
             _backButton.onClick.AddListener(OnBackButtonClicked);
+            _otherButton.onClick.AddListener(OnOtherButtonClicked);
+            bool hasOther = Services.Get<CampaignProgress>().IsEndingSeen;
+            _otherButton.gameObject.SetActive(hasOther);
+            var back = (RectTransform)_backButton.transform;
+            back.anchoredPosition = new Vector2(hasOther ? -_asideX : 0f, back.anchoredPosition.y);
             _champion.SetActive(_board.IsChampion);
             Pick(Mathf.Min(_board.Next, _rows.Length - 1));
         }
@@ -64,6 +73,7 @@ namespace CatGames.CatMakja.UI
             _startButton.onClick.RemoveListener(OnStartButtonClicked);
             _gentleButton.onClick.RemoveListener(OnGentleButtonClicked);
             _backButton.onClick.RemoveListener(OnBackButtonClicked);
+            _otherButton.onClick.RemoveListener(OnOtherButtonClicked);
         }
 
         private void Pick(int index)
@@ -89,6 +99,11 @@ namespace CatGames.CatMakja.UI
         private void OnGentleButtonClicked()
         {
             StartRequested?.Invoke(_picked, true);
+        }
+
+        private void OnOtherButtonClicked()
+        {
+            OtherRequested?.Invoke();
         }
 
         private void OnBackButtonClicked()

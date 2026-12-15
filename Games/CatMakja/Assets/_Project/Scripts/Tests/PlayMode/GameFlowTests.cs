@@ -7,6 +7,7 @@ using UnityEngine.TestTools;
 using UnityEngine.UI;
 using CatGames.CatMakja.Core;
 using CatGames.CatMakja.Match;
+using CatGames.CatMakja.UI;
 using CatGames.Core;
 using CatGames.Core.Scenes;
 using CatGames.Core.Settings;
@@ -30,7 +31,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
             yield return BootToTitle();
             AssertTitle(Korean, "뚫냥막냥", "시작", KoreanFont);
 
-            yield return PlayOneMatchByTouch("다시 하기", "타이틀로");
+            yield return PlayOneMatchByTouch("다시 하기", "다시 고르기");
 
             AssertTitle(Korean, "뚫냥막냥", "시작", KoreanFont);
         }
@@ -42,7 +43,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
             yield return BootToTitle();
             AssertTitle(English, "Makja Cats", "Start", EnglishFont);
 
-            yield return PlayOneMatchByTouch("Play Again", "Back to Title");
+            yield return PlayOneMatchByTouch("Play Again", "Change Setup");
 
             AssertTitle(English, "Makja Cats", "Start", EnglishFont);
         }
@@ -153,8 +154,12 @@ namespace CatGames.CatMakja.Tests.PlayMode
             Assert.AreEqual(rematchText, LabelOf(RematchButton).text);
             Assert.AreEqual(toTitleText, LabelOf(ToTitleButton).text);
 
+            // 고른 경기의 "다시 고르기"는 고르던 화면으로 간다. 거기서 뒤로 나오면 메뉴다.
             yield return Tap(ToTitleButton);
             yield return WaitForScene(SceneNames.Title);
+            Assert.AreEqual(TitlePage.Free, Object.FindAnyObjectByType<TitleScreen>().Page);
+            yield return Tap(FreeCard + "/BackButton");
+            Assert.AreEqual(TitlePage.Menu, Object.FindAnyObjectByType<TitleScreen>().Page);
         }
 
         private static void AssertTitle(string locale, string name, string start, string font)

@@ -306,10 +306,6 @@ MonoBehaviour:
     m_Localized: Once a turn. Ride, bump, tap to hop off
     m_Metadata:
       m_Items: []
-  - m_Id: 96017855799296
-    m_Localized: Next Rivals
-    m_Metadata:
-      m_Items: []
   - m_Id: 96017864187904
     m_Localized: Back Alley
     m_Metadata:
@@ -676,6 +672,470 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 123362020941876
     m_Localized: The alley is open tomorrow, too
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471482109952
+    m_Localized: Spicy League
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498560
+    m_Localized: Crowned!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498561
+    m_Localized: Alley Cup
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498562
+    m_Localized: Spicy Alley
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498563
+    m_Localized: Spicy Roof
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498564
+    m_Localized: Spicy Market
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498565
+    m_Localized: Spicy Lounge
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498566
+    m_Localized: Same alley, but the back way in.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498567
+    m_Localized: Yarn is rolling in. Bigger than a cat.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498568
+    m_Localized: Everyone is a balloon up here today.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498569
+    m_Localized: One small shove goes a long way.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498570
+    m_Localized: More cucumbers than fish today.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498571
+    m_Localized: Kkami is watching every step.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498572
+    m_Localized: The items keep refilling.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498573
+    m_Localized: No cat is tidying up.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498574
+    m_Localized: Daily Alley
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498575
+    m_Localized: One alley a day, as many tries as you like
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498576
+    m_Localized: 'Today''s best: {0} s, won'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498577
+    m_Localized: 'Today''s best: {0}%, won'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498578
+    m_Localized: 'Today''s best: {0} s, no win yet'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498579
+    m_Localized: 'Today''s best: {0}%, no win yet'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498580
+    m_Localized: Free Match
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498581
+    m_Localized: Map
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498582
+    m_Localized: Course
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498583
+    m_Localized: Partner
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498584
+    m_Localized: Rivals
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498585
+    m_Localized: Level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498586
+    m_Localized: Order
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498587
+    m_Localized: Run first
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498588
+    m_Localized: Block first
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498589
+    m_Localized: Fastest run
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498590
+    m_Localized: Longest hold
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498591
+    m_Localized: None yet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498592
+    m_Localized: This setup does not count for records
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498593
+    m_Localized: '{0} s'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498594
+    m_Localized: '{0} s (at {1}%)'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498595
+    m_Localized: Gentle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498596
+    m_Localized: Normal
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498597
+    m_Localized: Spicy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498598
+    m_Localized: Balloon Day
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498599
+    m_Localized: Cucumber Harvest
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498600
+    m_Localized: Giant Yarn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498601
+    m_Localized: Item Feast
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498602
+    m_Localized: Every shove sends cats much farther
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498603
+    m_Localized: Cucumbers lie all along the course
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498604
+    m_Localized: Giant yarn rolls down from the finish
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498605
+    m_Localized: Used items keep refilling
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498606
+    m_Localized: No Special Rule
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498607
+    m_Localized: Just the usual alley
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498608
+    m_Localized: Stickers
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498609
+    m_Localized: Skills
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498610
+    m_Localized: Mishaps
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498611
+    m_Localized: Feats
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498612
+    m_Localized: The alley just got bigger
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498613
+    m_Localized: Four back ways, one crown
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498614
+    m_Localized: A new match every day, stamped
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498615
+    m_Localized: Your map, your partner, your rules
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498616
+    m_Localized: 24 stickers for skills and mishaps
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498617
+    m_Localized: Look Around
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498618
+    m_Localized: New sticker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498619
+    m_Localized: Crown earned
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498620
+    m_Localized: Day stamped
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498621
+    m_Localized: Best run yet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498622
+    m_Localized: Best hold yet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498623
+    m_Localized: And more
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498624
+    m_Localized: +{0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498625
+    m_Localized: Change Setup
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498626
+    m_Localized: Calendar
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498627
+    m_Localized: Not a Hair
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498628
+    m_Localized: Finish a run without being knocked or spooked
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498629
+    m_Localized: Photo Finish
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498630
+    m_Localized: Run second and win by 0.1 s or less
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498631
+    m_Localized: So Near
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498632
+    m_Localized: Stop the rivals within 3 m of the line and win
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498633
+    m_Localized: Big Counter
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498634
+    m_Localized: Answer a whiff with a charged shove
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498635
+    m_Localized: Cat Bowling
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498636
+    m_Localized: In one run, bowl a rival into the other 3 times
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498637
+    m_Localized: Return to Sender
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498638
+    m_Localized: Shove a yarn ball back into a rival
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498639
+    m_Localized: Box Fortress
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498640
+    m_Localized: Block two shoves with a single box
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498641
+    m_Localized: Pardon My Paws
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498642
+    m_Localized: Fly over both rivals in one spring jump
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498643
+    m_Localized: Cucumber Combo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498644
+    m_Localized: Shove a rival frozen by your cucumber
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498645
+    m_Localized: Clean Sweep
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498646
+    m_Localized: Bump both rivals in one vacuum ride
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498647
+    m_Localized: Make a Way
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498648
+    m_Localized: Break a box pile and pass right through it
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498649
+    m_Localized: Kind Send-off
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498650
+    m_Localized: Shove the flag cat forward through a gap
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498651
+    m_Localized: My Own Medicine
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498652
+    m_Localized: Get spooked by your own cucumber
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498653
+    m_Localized: Sorry, Partner
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498654
+    m_Localized: While blocking, bowl a rival into your partner
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498655
+    m_Localized: No License
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498656
+    m_Localized: Ride the vacuum into a wall
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498657
+    m_Localized: Spring Lender
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498658
+    m_Localized: Let a rival fly off your spring pad
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498659
+    m_Localized: Twice Fallen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498660
+    m_Localized: Fall off the roof twice in a run and still finish
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498661
+    m_Localized: Passing Help
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498662
+    m_Localized: Have a passing boot or vacuum bump a rival you shoved
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498663
+    m_Localized: Alley Champ
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498664
+    m_Localized: Win the 1st Alley Cup
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498665
+    m_Localized: No Milk, Thanks
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498666
+    m_Localized: Win all four cup rounds without going Gentle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498667
+    m_Localized: Spicy Crown
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498668
+    m_Localized: Win all four Spicy League rounds
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498669
+    m_Localized: Today's Champ
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498670
+    m_Localized: Win a Daily Alley match
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498671
+    m_Localized: One of Everything
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498672
+    m_Localized: Win at least once with each of the five items
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498673
+    m_Localized: Alley Map
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498674
+    m_Localized: Set a run record on all eight courses
     m_Metadata:
       m_Items: []
   references:

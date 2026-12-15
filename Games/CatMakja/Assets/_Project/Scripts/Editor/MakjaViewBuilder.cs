@@ -48,6 +48,7 @@ namespace CatGames.CatMakja.Editor
             SetLook(BalanceReport.Nabi, BalanceReport.Nabi);
             SetLook(BalanceReport.Kkami, BalanceReport.Kkami);
             BuildHeroFurs();
+            StickerPageBuilder.BuildAlbum();
 
             MakjaDataBuilder.LoadOrCreate<CatMoveAsset>(MakjaPaths.CatMove);
             MakjaDataBuilder.LoadOrCreate<ImpactFxAsset>(MakjaPaths.ImpactFx);

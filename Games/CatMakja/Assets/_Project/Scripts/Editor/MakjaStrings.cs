@@ -85,7 +85,6 @@ namespace CatGames.CatMakja.Editor
         public const string WordDizzy = "word.dizzy";
 
         /// <summary>소품의 이름과 한 줄 풀이. 뒤에 ItemKind 의 이름이 붙는다.</summary>
-        public const string CardNextRivals = "card.nextRivals";
         public const string MapPrefix = "map.";
         public const string ItemPrefix = "item.";
         public const string ItemNotePrefix = "itemNote.";
@@ -175,6 +174,64 @@ namespace CatGames.CatMakja.Editor
         public const string CreditsThanks = "credits.thanks";
         public const string CreditsThanksNote = "credits.thanksNote";
 
+        // 엔딩 뒤: 매운맛 리그, 오늘의 골목, 자유 대전, 스티커북
+        public const string LeagueTitle = "league.title";
+        public const string LeagueCrowned = "league.crowned";
+        public const string CupShort = "cup.short";
+        public const string DailyTitle = "daily.title";
+        public const string DailyNoResult = "daily.noResult";
+        public const string DailyWonSeconds = "daily.wonSeconds";
+        public const string DailyWonPercent = "daily.wonPercent";
+        public const string DailyLostSeconds = "daily.lostSeconds";
+        public const string DailyLostPercent = "daily.lostPercent";
+        public const string FreeTitle = "free.title";
+        public const string FreeMap = "free.map";
+        public const string FreeCourse = "free.course";
+        public const string FreePartner = "free.partner";
+        public const string FreeEnemy = "free.enemy";
+        public const string FreeLevel = "free.level";
+        public const string FreeOrder = "free.order";
+        public const string FreeRunFirst = "free.runFirst";
+        public const string FreeBlockFirst = "free.blockFirst";
+        public const string FreeBestRun = "free.bestRun";
+        public const string FreeBestHold = "free.bestHold";
+        public const string FreeNoRecord = "free.noRecord";
+        public const string FreeNotCounted = "free.notCounted";
+        public const string RecordSeconds = "record.seconds";
+        public const string RecordStopped = "record.stopped";
+
+        /// <summary>난이도의 이름. 뒤에 AiLevelAsset 의 이름이 붙는다.</summary>
+        public const string LevelPrefix = "level.";
+
+        /// <summary>변형 규칙의 이름과 한 줄 풀이. 뒤에 MutatorAsset 의 이름이 붙는다.</summary>
+        public const string MutatorPrefix = "mutator.";
+        public const string MutatorNotePrefix = "mutatorNote.";
+        public const string NoMutator = "mutator.none";
+        public const string NoMutatorNote = "mutatorNote.none";
+
+        /// <summary>스티커의 이름과 얻는 법. 뒤에 StickerId 가 붙는다.</summary>
+        public const string StickerPrefix = "sticker.";
+        public const string StickerHowPrefix = "stickerHow.";
+        public const string StickerKindPrefix = "stickerKind.";
+        public const string StickersTitle = "stickers.title";
+        public const string OpeningTitle = "opening.title";
+        public const string OpeningLeague = "opening.league";
+        public const string OpeningDaily = "opening.daily";
+        public const string OpeningFree = "opening.free";
+        public const string OpeningStickers = "opening.stickers";
+        public const string OpeningClose = "opening.close";
+
+        // 결과 카드의 소식
+        public const string NewsSticker = "news.sticker";
+        public const string NewsCrown = "news.crown";
+        public const string NewsStamp = "news.stamp";
+        public const string NewsRun = "news.run";
+        public const string NewsHold = "news.hold";
+        public const string NewsMore = "news.more";
+        public const string NewsMoreCount = "news.moreCount";
+        public const string ResultToSetup = "result.toSetup";
+        public const string ResultToCalendar = "result.toCalendar";
+
         // 언어 단추의 글. 어느 언어에서나 그 언어 자신의 이름이고 글꼴도 그 언어의 것이다.
         public const string LanguagePrefix = "language.";
 
@@ -250,7 +307,6 @@ namespace CatGames.CatMakja.Editor
                 new MakjaLine(WordSpring, "뾰옹!", "WHEE!"),
                 new MakjaLine(WordDizzy, "어질", "dizzy"),
                 new MakjaLine(CardPickItem, "가져갈 소품 하나 고르기", "Pick one item to bring"),
-                new MakjaLine(CardNextRivals, "상대 바꾸기", "Next Rivals"),
                 new MakjaLine(MapPrefix + nameof(MapKind.Alley), "뒷골목", "Back Alley"),
                 new MakjaLine(MapPrefix + nameof(MapKind.Rooftop), "옥상", "Rooftop"),
                 new MakjaLine(MapPrefix + nameof(MapKind.Market), "생선 시장", "Fish Market"),
@@ -354,6 +410,122 @@ namespace CatGames.CatMakja.Editor
                 new MakjaLine(CreditsFontLiberation, "Liberation Sans (SIL OFL 1.1)", "Liberation Sans (SIL OFL 1.1)"),
                 new MakjaLine(CreditsThanks, "끝까지 함께해 주어 고맙습니다", "Thank you for playing"),
                 new MakjaLine(CreditsThanksNote, "골목은 내일도 열려 있습니다", "The alley is open tomorrow, too"),
+                new MakjaLine(LeagueTitle, "매운맛 리그", "Spicy League"),
+                new MakjaLine(LeagueCrowned, "왕관!", "Crowned!"),
+                new MakjaLine(CupShort, "골목대장배", "Alley Cup"),
+                new MakjaLine(RoundPrefix + "SpicyAlley", "매운 골목", "Spicy Alley"),
+                new MakjaLine(RoundPrefix + "SpicyRooftop", "매운 옥상", "Spicy Roof"),
+                new MakjaLine(RoundPrefix + "SpicyMarket", "매운 시장", "Spicy Market"),
+                new MakjaLine(RoundPrefix + "SpicyLiving", "매운 거실", "Spicy Lounge"),
+                new MakjaLine(StoryPrefix + "SpicyAlley.1", "같은 골목, 이번에는 뒷길입니다.", "Same alley, but the back way in."),
+                new MakjaLine(StoryPrefix + "SpicyAlley.2", "털실이 굴러옵니다. 고양이보다 큽니다.", "Yarn is rolling in. Bigger than a cat."),
+                new MakjaLine(StoryPrefix + "SpicyRooftop.1", "오늘 옥상에서는 모두가 풍선입니다.", "Everyone is a balloon up here today."),
+                new MakjaLine(StoryPrefix + "SpicyRooftop.2", "살짝 밀어도 멀리 갑니다.", "One small shove goes a long way."),
+                new MakjaLine(StoryPrefix + "SpicyMarket.1", "생선보다 오이가 많은 날입니다.", "More cucumbers than fish today."),
+                new MakjaLine(StoryPrefix + "SpicyMarket.2", "까미 선수, 발밑만 보고 걷습니다.", "Kkami is watching every step."),
+                new MakjaLine(StoryPrefix + "SpicyLiving.1", "소품이 자꾸 다시 채워집니다.", "The items keep refilling."),
+                new MakjaLine(StoryPrefix + "SpicyLiving.2", "치우는 고양이는 없습니다.", "No cat is tidying up."),
+                new MakjaLine(DailyTitle, "오늘의 골목", "Daily Alley"),
+                new MakjaLine(DailyNoResult, "하루 한 골목, 몇 번이든 다시 합니다", "One alley a day, as many tries as you like"),
+                new MakjaLine(DailyWonSeconds, "오늘의 최고: {0}초, 승리", "Today's best: {0} s, won"),
+                new MakjaLine(DailyWonPercent, "오늘의 최고: {0}%, 승리", "Today's best: {0}%, won"),
+                new MakjaLine(DailyLostSeconds, "오늘의 최고: {0}초, 아직 못 이김", "Today's best: {0} s, no win yet"),
+                new MakjaLine(DailyLostPercent, "오늘의 최고: {0}%, 아직 못 이김", "Today's best: {0}%, no win yet"),
+                new MakjaLine(FreeTitle, "자유 대전", "Free Match"),
+                new MakjaLine(FreeMap, "맵", "Map"),
+                new MakjaLine(FreeCourse, "코스", "Course"),
+                new MakjaLine(FreePartner, "짝꿍", "Partner"),
+                new MakjaLine(FreeEnemy, "상대", "Rivals"),
+                new MakjaLine(FreeLevel, "난이도", "Level"),
+                new MakjaLine(FreeOrder, "순서", "Order"),
+                new MakjaLine(FreeRunFirst, "먼저 뚫기", "Run first"),
+                new MakjaLine(FreeBlockFirst, "먼저 막기", "Block first"),
+                new MakjaLine(FreeBestRun, "가장 빨리 뚫기", "Fastest run"),
+                new MakjaLine(FreeBestHold, "가장 오래 막기", "Longest hold"),
+                new MakjaLine(FreeNoRecord, "아직 없음", "None yet"),
+                new MakjaLine(FreeNotCounted, "이 조건의 경기는 기록에 남지 않습니다", "This setup does not count for records"),
+                new MakjaLine(RecordSeconds, "{0}초", "{0} s"),
+                new MakjaLine(RecordStopped, "{0}초 ({1}% 지점)", "{0} s (at {1}%)"),
+                new MakjaLine(LevelPrefix + "Gentle", "순한 맛", "Gentle"),
+                new MakjaLine(LevelPrefix + "Normal", "보통", "Normal"),
+                new MakjaLine(LevelPrefix + "Hard", "매운맛", "Spicy"),
+                new MakjaLine(MutatorPrefix + "Balloon", "풍선 날", "Balloon Day"),
+                new MakjaLine(MutatorPrefix + "Cucumbers", "오이 풍년", "Cucumber Harvest"),
+                new MakjaLine(MutatorPrefix + "GiantYarn", "거대 털실", "Giant Yarn"),
+                new MakjaLine(MutatorPrefix + "ItemFeast", "소품 잔치", "Item Feast"),
+                new MakjaLine(MutatorNotePrefix + "Balloon", "누구든 밀치면 훨씬 멀리 날아갑니다", "Every shove sends cats much farther"),
+                new MakjaLine(MutatorNotePrefix + "Cucumbers", "코스 곳곳에 오이가 놓여 있습니다", "Cucumbers lie all along the course"),
+                new MakjaLine(MutatorNotePrefix + "GiantYarn", "결승선에서 큰 털실이 굴러 내려옵니다", "Giant yarn rolls down from the finish"),
+                new MakjaLine(MutatorNotePrefix + "ItemFeast", "쓴 소품이 자꾸 다시 채워집니다", "Used items keep refilling"),
+                new MakjaLine(NoMutator, "변형 규칙 없음", "No Special Rule"),
+                new MakjaLine(NoMutatorNote, "늘 하던 그대로", "Just the usual alley"),
+                new MakjaLine(StickersTitle, "스티커북", "Stickers"),
+                new MakjaLine(StickerKindPrefix + "Skill", "솜씨", "Skills"),
+                new MakjaLine(StickerKindPrefix + "Mishap", "사고", "Mishaps"),
+                new MakjaLine(StickerKindPrefix + "Progress", "진행", "Feats"),
+                new MakjaLine(OpeningTitle, "골목이 더 열렸습니다", "The alley just got bigger"),
+                new MakjaLine(OpeningLeague, "네 골목의 뒷길, 왕관 하나", "Four back ways, one crown"),
+                new MakjaLine(OpeningDaily, "날마다 새 판 하나, 달력에 발도장", "A new match every day, stamped"),
+                new MakjaLine(OpeningFree, "맵도 짝꿍도 규칙도 마음대로", "Your map, your partner, your rules"),
+                new MakjaLine(OpeningStickers, "솜씨와 사고를 모으는 스물네 장", "24 stickers for skills and mishaps"),
+                new MakjaLine(OpeningClose, "둘러보기", "Look Around"),
+                new MakjaLine(NewsSticker, "새 스티커", "New sticker"),
+                new MakjaLine(NewsCrown, "왕관을 쓰다", "Crown earned"),
+                new MakjaLine(NewsStamp, "발도장 꾹", "Day stamped"),
+                new MakjaLine(NewsRun, "새 뚫기 기록", "Best run yet"),
+                new MakjaLine(NewsHold, "새 막기 기록", "Best hold yet"),
+                new MakjaLine(NewsMore, "스티커와 기록", "And more"),
+                new MakjaLine(NewsMoreCount, "{0}개 더", "+{0}"),
+                new MakjaLine(ResultToSetup, "다시 고르기", "Change Setup"),
+                new MakjaLine(ResultToCalendar, "달력으로", "Calendar"),
+                new MakjaLine(StickerPrefix + "Untouched", "털끝 하나", "Not a Hair"),
+                new MakjaLine(StickerHowPrefix + "Untouched", "한 번도 날아가거나 놀라지 않고 완주하기", "Finish a run without being knocked or spooked"),
+                new MakjaLine(StickerPrefix + "PhotoFinish", "사진 판독", "Photo Finish"),
+                new MakjaLine(StickerHowPrefix + "PhotoFinish", "나중에 달려 0.1초 안쪽의 차이로 이기기", "Run second and win by 0.1 s or less"),
+                new MakjaLine(StickerPrefix + "LastInch", "코앞에서", "So Near"),
+                new MakjaLine(StickerHowPrefix + "LastInch", "결승선 3m 안까지 온 상대를 막아 내고 이기기", "Stop the rivals within 3 m of the line and win"),
+                new MakjaLine(StickerPrefix + "HeavyCounter", "받아치기 한 방", "Big Counter"),
+                new MakjaLine(StickerHowPrefix + "HeavyCounter", "헛친 상대를 모아 친 한 방으로 날리기", "Answer a whiff with a charged shove"),
+                new MakjaLine(StickerPrefix + "TripleStrike", "고양이 볼링", "Cat Bowling"),
+                new MakjaLine(StickerHowPrefix + "TripleStrike", "한 번 달리는 동안, 날린 상대로 남은 상대를 세 번 쓰러뜨리기", "In one run, bowl a rival into the other 3 times"),
+                new MakjaLine(StickerPrefix + "YarnReturn", "반송 처리", "Return to Sender"),
+                new MakjaLine(StickerHowPrefix + "YarnReturn", "날아온 털실을 쳐 돌려보내 상대를 맞히기", "Shove a yarn ball back into a rival"),
+                new MakjaLine(StickerPrefix + "BoxWall", "상자 요새", "Box Fortress"),
+                new MakjaLine(StickerHowPrefix + "BoxWall", "상자 하나로 정면의 밀치기를 두 번 막기", "Block two shoves with a single box"),
+                new MakjaLine(StickerPrefix + "SpringOver", "머리 위로 실례", "Pardon My Paws"),
+                new MakjaLine(StickerHowPrefix + "SpringOver", "용수철로 한 번에 상대 둘의 머리 위를 넘기", "Fly over both rivals in one spring jump"),
+                new MakjaLine(StickerPrefix + "CucumberCombo", "오이 한 접시", "Cucumber Combo"),
+                new MakjaLine(StickerHowPrefix + "CucumberCombo", "내 오이에 놀라 굳은 상대를 밀치기", "Shove a rival frozen by your cucumber"),
+                new MakjaLine(StickerPrefix + "VacuumSweep", "골목 대청소", "Clean Sweep"),
+                new MakjaLine(StickerHowPrefix + "VacuumSweep", "청소기를 한 번 타고 상대 둘을 다 밀어내기", "Bump both rivals in one vacuum ride"),
+                new MakjaLine(StickerPrefix + "NewGap", "길은 만드는 것", "Make a Way"),
+                new MakjaLine(StickerHowPrefix + "NewGap", "상자 더미를 무너뜨리고 바로 그 자리로 지나가기", "Break a box pile and pass right through it"),
+                new MakjaLine(StickerPrefix + "OwnGoal", "친절한 배웅", "Kind Send-off"),
+                new MakjaLine(StickerHowPrefix + "OwnGoal", "막다가 깃발 고양이를 앞으로 날려 길목을 통과시켜 주기", "Shove the flag cat forward through a gap"),
+                new MakjaLine(StickerPrefix + "OwnCucumber", "내 오이에 내가", "My Own Medicine"),
+                new MakjaLine(StickerHowPrefix + "OwnCucumber", "내가 놓은 오이에 내가 놀라기", "Get spooked by your own cucumber"),
+                new MakjaLine(StickerPrefix + "BowledPartner", "미안, 짝꿍", "Sorry, Partner"),
+                new MakjaLine(StickerHowPrefix + "BowledPartner", "막다가 날린 상대로 짝꿍까지 쓰러뜨리기", "While blocking, bowl a rival into your partner"),
+                new MakjaLine(StickerPrefix + "VacuumCrash", "면허 없음", "No License"),
+                new MakjaLine(StickerHowPrefix + "VacuumCrash", "청소기를 타고 벽에 박기", "Ride the vacuum into a wall"),
+                new MakjaLine(StickerPrefix + "LentSpring", "발판 빌려주기", "Spring Lender"),
+                new MakjaLine(StickerHowPrefix + "LentSpring", "내 용수철을 상대가 밟고 날아가게 하기", "Let a rival fly off your spring pad"),
+                new MakjaLine(StickerPrefix + "FellAndFinished", "두 번 떨어진 영웅", "Twice Fallen"),
+                new MakjaLine(StickerHowPrefix + "FellAndFinished", "한 번 달리는 동안 지붕에서 두 번 떨어지고도 완주하기", "Fall off the roof twice in a run and still finish"),
+                new MakjaLine(StickerPrefix + "PassingHelp", "지나가던 도움", "Passing Help"),
+                new MakjaLine(StickerHowPrefix + "PassingHelp", "내가 날린 상대를 지나가던 장화나 청소기가 또 밀게 하기", "Have a passing boot or vacuum bump a rival you shoved"),
+                new MakjaLine(StickerPrefix + "Champion", "골목대장", "Alley Champ"),
+                new MakjaLine(StickerHowPrefix + "Champion", "제1회 골목대장배 우승하기", "Win the 1st Alley Cup"),
+                new MakjaLine(StickerPrefix + "NoGentle", "우유는 사양", "No Milk, Thanks"),
+                new MakjaLine(StickerHowPrefix + "NoGentle", "골목대장배의 네 판을 모두 순한 맛 없이 이기기", "Win all four cup rounds without going Gentle"),
+                new MakjaLine(StickerPrefix + "SpicyCrown", "매운맛 왕관", "Spicy Crown"),
+                new MakjaLine(StickerHowPrefix + "SpicyCrown", "매운맛 리그의 네 판을 모두 이기기", "Win all four Spicy League rounds"),
+                new MakjaLine(StickerPrefix + "DailyWin", "오늘의 주인", "Today's Champ"),
+                new MakjaLine(StickerHowPrefix + "DailyWin", "오늘의 골목에서 한 번 이기기", "Win a Daily Alley match"),
+                new MakjaLine(StickerPrefix + "EveryItem", "만물상", "One of Everything"),
+                new MakjaLine(StickerHowPrefix + "EveryItem", "다섯 소품을 하나씩 들고 모두 이겨 보기", "Win at least once with each of the five items"),
+                new MakjaLine(StickerPrefix + "EveryCourse", "골목 지도", "Alley Map"),
+                new MakjaLine(StickerHowPrefix + "EveryCourse", "여덟 코스 모두에 뚫은 기록 남기기", "Set a run record on all eight courses"),
             };
         }
 

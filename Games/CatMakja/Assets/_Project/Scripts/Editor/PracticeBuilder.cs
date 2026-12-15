@@ -53,9 +53,10 @@ namespace CatGames.CatMakja.Editor
 
             CanvasGroup armored = Caption(caption, "Armored", MakjaStrings.PracticeArmored, Middle, Vector2.zero, new Vector2(920f, 140f), 80f);
 
+            // 칭찬은 안내 글의 자리에 선다: 판의 가운데에 뜨면 막는 장면의 주인공을 가린다
             Image burst = SceneKit.CreateImage(
-                content, "Praise", MakjaViewBuilder.LoadSprite("Fx", "SPR_WordSticker_Burst"), HudBuilder.Upper, Vector2.zero, new Vector2(600f, 400f));
-            CardBuilder.Label(burst.transform, "Label", MakjaStrings.PracticePraise, Vector2.zero, new Vector2(390f, 190f), 130f, UiPalette.Ink);
+                content, "Praise", MakjaViewBuilder.LoadSprite("Fx", "SPR_WordSticker_Burst"), HudBuilder.Top, new Vector2(0f, -305f), new Vector2(500f, 280f));
+            CardBuilder.Label(burst.transform, "Label", MakjaStrings.PracticePraise, Vector2.zero, new Vector2(320f, 130f), 100f, UiPalette.Ink);
 
             RectTransform stickHand = Hand(content, "StickHand", Vector2.zero, HudBuilder.StickHintPosition, out CanvasGroup stickGroup);
             RectTransform shoveHand = Hand(content, "ShoveHand", new Vector2(1f, 0f), HudBuilder.ShovePosition, out CanvasGroup shoveGroup);

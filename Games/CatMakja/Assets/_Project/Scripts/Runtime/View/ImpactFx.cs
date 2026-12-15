@@ -143,6 +143,9 @@ namespace CatGames.CatMakja.View
         {
             // 앞의 사건들은 Target 이 고양이가 아닐 수 있다 (길목, 상자 더미)
             if (e.Type < SimEventType.ItemUsed) return;
+
+            // 장치가 움직이기 시작한 사건의 Target 은 장치 번호다. 장화나 순찰이 있는 맵의 거대 털실은 고양이의 수를 넘는다.
+            if (e.Type >= SimEventType.WindWarn && e.Type <= SimEventType.GiantYarnStart) return;
             CatBody actor = world.GetCat(e.Actor >= 0 ? e.Actor : 0);
             CatBody target = world.GetCat(e.Target >= 0 ? e.Target : actor.Index);
             var at = new Vector2(e.X, e.Y);

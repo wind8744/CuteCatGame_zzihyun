@@ -1,4 +1,4 @@
-"""첫 실행, 대진표, 엔딩의 그림: 연습의 손가락, 잠긴 소품의 자물쇠, 이긴 판의 도장, 순한 맛의 우유병, 우승 상품의 리본, 걸어갈 자리."""
+"""첫 실행, 대진표, 엔딩, 엔딩 뒤의 그림: 연습의 손가락, 잠긴 소품의 자물쇠, 이긴 판의 도장, 해 본 날의 발자국, 순한 맛의 우유병, 우승 상품의 리본, 걸어갈 자리, 왕관, 초시계."""
 from art_alley import CREAM, paw
 from art_kit import Art, INK, curve, ell, rect, sprite
 from art_props import CORAL, CORAL_D, CORAL_L, GOLD
@@ -90,4 +90,40 @@ def focus():
     edge = rect(10, 10, 98, 98, 30)
     a.lines(edge, 14, INK, closed=True)
     a.lines(edge, 7, GOLD, closed=True)
+    return a
+
+
+@sprite("SPR_Icon_Crown", "UI")
+def crown():
+    """매운맛 리그를 다 이긴 고양이의 왕관. 가운데 구슬은 고추다."""
+    a = Art(150, 110, seed=307, wob=0.5)
+    band = a.put(a.shape([(22, 92), (10, 30), (44, 54), (75, 12), (106, 54), (140, 30), (128, 92)], r=4), GOLD)
+    a.flat(a.shape(rect(0, 76, 150, 110)), "#e2aa4c", clip=a.grow(band, -1.6))
+    for x, y, r in ((10, 28, 8), (75, 12, 9), (140, 28, 8)):
+        a.put(a.shape(ell(x if 10 < x < 140 else (14 if x == 10 else 136), y, r)), CREAM, 3)
+    a.put(a.shape(curve([(66, 50), (84, 50), (82, 66), (70, 76), (72, 62)], closed=True)), CORAL_D, 3)
+    a.lines([(76, 50), (80, 43)], 3.4, "#5f9a56")
+    return a
+
+
+@sprite("SPR_Stamp_Tried", "UI")
+def tried():
+    """해 봤지만 아직 못 이긴 날: 테 없는 발자국."""
+    a = Art(120, 120, seed=308, wob=0.9)
+    a.push(60, 60, 14)
+    paw(a, 0, 4, 34, "#c9b5aa")
+    a.pop()
+    return a
+
+
+@sprite("SPR_Icon_Clock", "UI")
+def clock():
+    """코스 기록: 초시계."""
+    a = Art(100, 110, seed=309, wob=0.4)
+    a.put(a.shape(rect(42, 6, 58, 24, 4)), GREY, 3)
+    a.put(a.shape(rect(34, 4, 66, 14, 5)), CORAL, 3)
+    a.put(a.shape(ell(50, 62, 40)), CORAL_L)
+    a.put(a.shape(ell(50, 62, 29)), CREAM, 3)
+    a.lines([(50, 62), (50, 42)], 5, INK)
+    a.lines([(50, 62), (64, 68)], 5, INK)
     return a

@@ -23,6 +23,7 @@ namespace CatGames.CatMakja.Sim.Headless
         private const string PersonaPrefix = "Persona.";
         private const string LevelPrefix = "Level.";
         private const string RoundPrefix = "Round.";
+        private const string LeaguePrefix = "League.";
         private const string NameProperty = "Name";
         private const string ChokeKey = "Choke";
         private const string ClassKey = "Class";
@@ -75,6 +76,11 @@ namespace CatGames.CatMakja.Sim.Headless
                 WriteSection(sb, RoundPrefix + r.Name, r);
             }
 
+            foreach (CupRoundData r in config.League)
+            {
+                WriteSection(sb, LeaguePrefix + r.Name, r);
+            }
+
             foreach (MutatorData m in config.Mutators)
             {
                 WriteSection(sb, MutatorPrefix + m.Name, m);
@@ -98,6 +104,7 @@ namespace CatGames.CatMakja.Sim.Headless
             var courses = new List<CourseData>();
             var mutators = new List<MutatorData>();
             var rounds = new List<CupRoundData>();
+            var league = new List<CupRoundData>();
             object target = null;
             string section = string.Empty;
             foreach (string raw in text.Split('\n'))
@@ -148,6 +155,12 @@ namespace CatGames.CatMakja.Sim.Headless
                         rounds.Add(round);
                         target = round;
                     }
+                    else if (section.StartsWith(LeaguePrefix, StringComparison.Ordinal))
+                    {
+                        var round = new CupRoundData { Name = section.Substring(LeaguePrefix.Length) };
+                        league.Add(round);
+                        target = round;
+                    }
                     else throw new FormatException("unknown section: " + section);
                     continue;
                 }
@@ -181,6 +194,7 @@ namespace CatGames.CatMakja.Sim.Headless
             config.Courses = courses.ToArray();
             config.Mutators = mutators.ToArray();
             config.Rounds = rounds.ToArray();
+            config.League = league.ToArray();
             config.Course = courses[0];
             return config;
         }

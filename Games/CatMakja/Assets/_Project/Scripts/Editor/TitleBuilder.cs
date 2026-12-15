@@ -8,20 +8,22 @@ using CatGames.CatMakja.Data;
 using CatGames.CatMakja.Sim;
 using CatGames.CatMakja.Sim.Headless;
 using CatGames.CatMakja.UI;
+using CatGames.UI;
 using TMPro;
 using Object = UnityEngine.Object;
 
 namespace CatGames.CatMakja.Editor
 {
     /// <summary>
-    /// Title 씬을 만든다: 메뉴(`UI_Title`), 털 고르기(`UI_Fur`), 대진표(`UI_Bracket`), 설정(`UI_Settings`), 엔딩과 크레딧(CutBuilder).
-    /// 골목의 바탕은 메뉴의 캔버스에 있어 털 고르기와 대진표의 뒤에도 보인다. 한 번에 하나만 켜는 것은 TitleScreen 이다.
+    /// Title 씬을 만든다: 메뉴(`UI_Title`), 털 고르기(`UI_Fur`), 대진표 둘(`UI_Bracket`, `UI_League`), 설정(`UI_Settings`), 엔딩과 크레딧(CutBuilder),
+    /// 엔딩 뒤의 화면들(DailyPageBuilder, FreePageBuilder, StickerPageBuilder). 골목의 바탕은 메뉴의 캔버스에 있어 다른 화면의 뒤에도 보인다. 한 번에 하나만 켜는 것은 TitleScreen 이다.
     /// </summary>
     internal static class TitleBuilder
     {
         internal const string CanvasName = "UI_Title";
         internal const string FurCanvasName = "UI_Fur";
         internal const string BracketCanvasName = "UI_Bracket";
+        internal const string LeagueCanvasName = "UI_League";
 
         private const string LogoSprite = "SPR_Logo_Ko";
         private const string BackdropName = "Backdrop";
@@ -33,7 +35,12 @@ namespace CatGames.CatMakja.Editor
         private const float WallHeight = 220f;
         private const float WallOverhang = 40f;
         private const float PropDrop = 26f;
+        private const float CrownTilt = 8f;
         private const float AsideX = 225f;
+
+        // 엔딩 뒤의 작은 단추 두 줄
+        private const float RowY = 228f;
+        private const float LastRowY = 78f;
 
         private static readonly Vector2 Middle = CardBuilder.Middle;
         private static readonly Vector2 NameAnchor = new Vector2(0.5f, 0.735f);
@@ -48,11 +55,18 @@ namespace CatGames.CatMakja.Editor
             var screen = new SerializedObject(canvas.gameObject.AddComponent<TitleScreen>());
             BuildMenu(canvas, screen);
             SceneKit.SetObject(screen, "_fur", BuildFur());
-            SceneKit.SetObject(screen, "_bracket", BuildBracket());
+            SceneKit.SetObject(screen, "_bracket", BuildBracket(BracketCanvasName, MakjaPaths.Cup, MakjaStrings.CupTitle, MakjaStrings.CupChampion, MakjaStrings.LeagueTitle));
+            SceneKit.SetObject(screen, "_leaguePage", BuildBracket(LeagueCanvasName, MakjaPaths.League, MakjaStrings.LeagueTitle, MakjaStrings.LeagueCrowned, MakjaStrings.CupShort));
+            SceneKit.SetObject(screen, "_daily", DailyPageBuilder.Build(PageOrder));
+            SceneKit.SetObject(screen, "_free", FreePageBuilder.Build(PageOrder));
+            SceneKit.SetObject(screen, "_stickers", StickerPageBuilder.Build(PageOrder));
+            SceneKit.SetObject(screen, "_opening", StickerPageBuilder.BuildOpening(PageOrder));
             SceneKit.SetObject(screen, "_settings", SettingsBuilder.Build(true));
             SceneKit.SetObject(screen, "_ending", CutBuilder.BuildEnding());
             SceneKit.SetObject(screen, "_credits", CutBuilder.BuildCredits());
             SceneKit.SetObject(screen, "_cup", MakjaDataBuilder.LoadRequired<CupAsset>(MakjaPaths.Cup));
+            SceneKit.SetObject(screen, "_league", MakjaDataBuilder.LoadRequired<CupAsset>(MakjaPaths.League));
+            SceneKit.SetObject(screen, "_matches", MakjaDataBuilder.LoadRequired<MatchMenuAsset>(MakjaPaths.MatchMenu));
             SceneKit.SetObject(screen, "_audio", MakjaDataBuilder.LoadRequired<AudioSetAsset>(MakjaPaths.AudioSet));
             SceneKit.Find(screen, "_logoLocaleCode").stringValue = MakjaStrings.KoreanCode;
             screen.ApplyModifiedPropertiesWithoutUndo();
@@ -81,6 +95,7 @@ namespace CatGames.CatMakja.Editor
             Image hero = TitleCat(cats, BalanceReport.Hero, -95f, 0f, 440f, 0f);
             AddHeroFace(hero, CatPose.Stand);
             AddFlag(hero, new Vector2(200f, 248f));
+            Image crown = AddCrown(hero);
 
             Button start = SceneKit.CreateButton(
                 menu, "StartButton", MakjaStrings.TitleStart, CardBuilder.Primary, SoundId.UiStart, Bottom, new Vector2(0f, 412f), new Vector2(640f, 200f), 96f, UiPalette.Ink);
@@ -88,8 +103,15 @@ namespace CatGames.CatMakja.Editor
             var small = new Vector2(430f, 144f);
             Button settings = SceneKit.CreateButton(
                 menu, "SettingsButton", MakjaStrings.SettingsTitle, CardBuilder.Secondary, SoundId.UiTap, Bottom, new Vector2(0f, 216f), small, CardBuilder.BodyFont, UiPalette.Ink);
+            Button daily = SceneKit.CreateButton(
+                menu, "DailyButton", MakjaStrings.DailyTitle, CardBuilder.Secondary, SoundId.UiTap, Bottom, new Vector2(-AsideX, RowY), small, CardBuilder.BodyFont, UiPalette.Ink);
+            Button free = SceneKit.CreateButton(
+                menu, "FreeButton", MakjaStrings.FreeTitle, CardBuilder.Secondary, SoundId.UiTap, Bottom, new Vector2(AsideX, RowY), small, CardBuilder.BodyFont, UiPalette.Ink);
+            Button stickers = SceneKit.CreateButton(
+                menu, "StickersButton", MakjaStrings.StickersTitle, CardBuilder.Secondary, SoundId.UiTap, Bottom, new Vector2(-AsideX, LastRowY), small, CardBuilder.BodyFont, UiPalette.Ink);
+            Image today = SceneKit.CreateImage(daily.transform, "TodayStamp", "SPR_Stamp_Won", Middle, new Vector2(176f, 44f), new Vector2(92f, 92f));
             Button maps = SceneKit.CreateButton(
-                menu, "MapPickerButton", MakjaStrings.TitleMaps, CardBuilder.Secondary, SoundId.UiStart, Bottom, new Vector2(0f, 72f), new Vector2(380f, 130f), CardBuilder.SmallFont, UiPalette.SoftInk);
+                menu, "MapPickerButton", MakjaStrings.TitleMaps, CardBuilder.Secondary, SoundId.UiTap, Bottom, new Vector2(0f, 72f), new Vector2(380f, 130f), CardBuilder.SmallFont, UiPalette.SoftInk);
 
             // 저장을 읽을 때 생긴 일 (SaveLoadProblem 의 번호 − 1)
             Image notice = SceneKit.CreateImage(menu, "SaveNotice", "SPR_Caption_Strip", HudBuilder.Top, new Vector2(0f, -70f), new Vector2(1000f, 84f));
@@ -97,18 +119,36 @@ namespace CatGames.CatMakja.Editor
             Object[] lines = System.Array.ConvertAll(
                 keys, key => (Object)CardBuilder.Label(notice.transform, key, key, Vector2.zero, new Vector2(930f, 60f), 40f, Color.white, 28f).gameObject);
 
-            SceneKit.SetObject(screen, "_menu", menu.gameObject);
-            SceneKit.SetObject(screen, "_startButton", start);
-            SceneKit.SetObject(screen, "_startLabel", start.transform.Find("Label").gameObject);
-            SceneKit.SetObject(screen, "_continueLabel", continueLabel);
-            SceneKit.SetObject(screen, "_settingsButton", settings);
-            SceneKit.SetObject(screen, "_mapPickerButton", maps);
+            KeyMenu keyMenu = SceneKit.AddKeyMenu(menu, start, null, start, daily, free, stickers, settings, maps);
+            SceneKit.Fit(canvas, logo, nameLabel, cats, start, daily, free, stickers, settings, maps, notice);
+            var component = menu.gameObject.AddComponent<TitleMenu>();
+            var buttons = new SerializedObject(component);
+            SceneKit.SetObject(buttons, "_fitter", canvas.GetComponent<SafeAreaFitter>());
+            SceneKit.SetObject(buttons, "_keys", keyMenu);
+            SceneKit.SetObject(buttons, "_league", MakjaDataBuilder.LoadRequired<CupAsset>(MakjaPaths.League));
+            SceneKit.SetObject(buttons, "_startButton", start);
+            SceneKit.SetObject(buttons, "_settingsButton", settings);
+            SceneKit.SetObject(buttons, "_stickersButton", stickers);
+            SceneKit.SetObject(buttons, "_dailyButton", daily);
+            SceneKit.SetObject(buttons, "_freeButton", free);
+            SceneKit.SetObject(buttons, "_mapPickerButton", maps);
+            SceneKit.SetObject(buttons, "_startLabel", start.transform.Find("Label").gameObject);
+            SceneKit.SetObject(buttons, "_continueLabel", continueLabel);
+            SceneKit.SetObject(buttons, "_todayStamp", today.gameObject);
+            SceneKit.SetObject(buttons, "_crown", crown.gameObject);
+            SceneKit.Find(buttons, "_asideX").floatValue = AsideX;
+            SceneKit.Find(buttons, "_upperY").floatValue = 216f;
+            SceneKit.Find(buttons, "_lowerY").floatValue = LastRowY;
+            buttons.ApplyModifiedPropertiesWithoutUndo();
+
+            // 무엇을 보일지 정해진 뒤에 TitleScreen 이 켠다
+            menu.gameObject.SetActive(false);
+
+            SceneKit.SetObject(screen, "_menu", component);
             SceneKit.SetObject(screen, "_logo", logo.gameObject);
             SceneKit.SetObject(screen, "_nameLabel", nameLabel.gameObject);
             SceneKit.SetObject(screen, "_notice", notice.gameObject);
             SceneKit.SetObjects(screen, "_noticeLines", lines);
-            SceneKit.AddKeyMenu(menu, start, null, start, settings, maps);
-            SceneKit.Fit(canvas, logo, nameLabel, cats, start, settings, maps, notice);
         }
 
         private static FurPage BuildFur()
@@ -151,14 +191,15 @@ namespace CatGames.CatMakja.Editor
             return component;
         }
 
-        private static BracketPage BuildBracket()
+        // 골목대장배와 매운맛 리그의 표. 줄의 넷째 칸은 대회면 얻을 소품이고, 리그면 비우고 맵 대신 변형 규칙을 적는다.
+        private static BracketPage BuildBracket(string canvasName, string cupPath, string titleKey, string championKey, string otherKey)
         {
-            RectTransform canvas = SceneKit.CreateCanvas(BracketCanvasName, PageOrder, true);
+            RectTransform canvas = SceneKit.CreateCanvas(canvasName, PageOrder, true);
             Image card = CardBuilder.Card(canvas, Vector2.zero, new Vector2(1000f, 1700f));
             Transform root = card.transform;
-            CardBuilder.Label(root, "Title", MakjaStrings.CupTitle, new Vector2(0f, 745f), new Vector2(820f, 120f), CardBuilder.TitleFont * 0.9f, UiPalette.Ink);
+            CardBuilder.Label(root, "Title", titleKey, new Vector2(0f, 745f), new Vector2(820f, 120f), CardBuilder.TitleFont * 0.9f, UiPalette.Ink);
 
-            var cup = MakjaDataBuilder.LoadRequired<CupAsset>(MakjaPaths.Cup);
+            var cup = MakjaDataBuilder.LoadRequired<CupAsset>(cupPath);
             var rows = new BracketRow[cup.RoundCount];
             var stories = new Object[cup.RoundCount];
             Image storyPlate = SceneKit.CreateImage(root, "Story", "SPR_Caption_Strip", Middle, new Vector2(0f, -262f), new Vector2(900f, 190f));
@@ -180,11 +221,13 @@ namespace CatGames.CatMakja.Editor
                 root, "StartButton", MakjaStrings.CupStart, CardBuilder.Primary, SoundId.UiStart, Middle, new Vector2(0f, -470f), big, 76f, UiPalette.Ink);
             Button back = SceneKit.CreateButton(
                 root, "BackButton", MakjaStrings.CupBack, CardBuilder.Secondary, SoundId.UiBack, Middle, new Vector2(0f, -662f), new Vector2(360f, 140f), CardBuilder.BodyFont, UiPalette.Ink);
+            Button other = SceneKit.CreateButton(
+                root, "OtherButton", otherKey, CardBuilder.Secondary, SoundId.UiTap, Middle, new Vector2(AsideX, -662f), new Vector2(430f, 140f), CardBuilder.BodyFont, UiPalette.Ink);
 
             // 우승한 뒤: 카드의 위 가장자리에 걸린 딱지
             Image champion = SceneKit.CreateImage(root, "Champion", CardBuilder.InnerPanel, Middle, new Vector2(0f, 846f), new Vector2(330f, 96f));
             champion.color = UiPalette.Gold;
-            CardBuilder.Label(champion.transform, "Label", MakjaStrings.CupChampion, Vector2.zero, new Vector2(290f, 76f), 58f, UiPalette.Ink);
+            CardBuilder.Label(champion.transform, "Label", championKey, Vector2.zero, new Vector2(290f, 76f), 58f, UiPalette.Ink);
 
             var component = canvas.gameObject.AddComponent<BracketPage>();
             var page = new SerializedObject(component);
@@ -194,10 +237,11 @@ namespace CatGames.CatMakja.Editor
             SceneKit.SetObject(page, "_startButton", start);
             SceneKit.SetObject(page, "_gentleButton", gentle);
             SceneKit.SetObject(page, "_backButton", back);
+            SceneKit.SetObject(page, "_otherButton", other);
             SceneKit.SetObject(page, "_champion", champion.gameObject);
             SceneKit.Find(page, "_asideX").floatValue = AsideX;
             page.ApplyModifiedPropertiesWithoutUndo();
-            SceneKit.AddKeyMenu(canvas, start, back, rows[0].Button, rows[1].Button, rows[2].Button, rows[3].Button, gentle, start, back);
+            SceneKit.AddKeyMenu(canvas, start, back, rows[0].Button, rows[1].Button, rows[2].Button, rows[3].Button, gentle, start, back, other);
             SceneKit.Fit(canvas, card);
             canvas.gameObject.SetActive(false);
             return component;
@@ -210,10 +254,13 @@ namespace CatGames.CatMakja.Editor
             Button button = SceneKit.AddPlainButton(plate, SoundId.UiTap);
             RectTransform body = SceneKit.CreateRect(plate.transform, "Body", Middle, Vector2.zero, Vector2.zero);
             CardBuilder.Label(body, "Name", MakjaStrings.RoundPrefix + round.RoundName, new Vector2(-285f, 32f), new Vector2(270f, 80f), 60f, UiPalette.Ink);
-            CardBuilder.Label(body, "Map", MakjaStrings.MapPrefix + round.Course.Map, new Vector2(-285f, -42f), new Vector2(270f, 56f), 42f, UiPalette.SoftInk);
-            CardBuilder.Portrait(body, round.EnemyRunner.PersonaName, CatPose.Stand, new Vector2(-55f, 2f), 168f, 0f);
-            CardBuilder.Portrait(body, round.EnemyMate.PersonaName, CatPose.Stand, new Vector2(85f, -4f), 150f, 0.4f);
-            SceneKit.CreateImage(body, "Reward", HudBuilder.ItemIconName(round.Reward), Middle, new Vector2(224f, 0f), new Vector2(104f, 104f));
+            bool hasMutator = round.Mutator != null;
+            string mapKey = hasMutator ? MakjaStrings.MutatorPrefix + round.Mutator.MutatorName : MakjaStrings.MapPrefix + round.Course.Map;
+            float facesX = hasMutator ? 60f : 0f;
+            CardBuilder.Label(body, "Map", mapKey, new Vector2(-285f, -42f), new Vector2(270f, 56f), 42f, UiPalette.SoftInk, 32f);
+            CardBuilder.Portrait(body, round.EnemyRunner.PersonaName, CatPose.Stand, new Vector2(facesX - 55f, 2f), 168f, 0f);
+            CardBuilder.Portrait(body, round.EnemyMate.PersonaName, CatPose.Stand, new Vector2(facesX + 85f, -4f), 150f, 0.4f);
+            if (round.Reward != ItemKind.None) SceneKit.CreateImage(body, "Reward", HudBuilder.ItemIconName(round.Reward), Middle, new Vector2(224f, 0f), new Vector2(104f, 104f));
 
             Image won = SceneKit.CreateImage(plate.transform, "Won", "SPR_Stamp_Won", Middle, new Vector2(360f, 0f), new Vector2(136f, 136f));
             Image gentle = SceneKit.CreateImage(plate.transform, "Gentle", "SPR_Icon_Gentle", Middle, new Vector2(410f, -48f), new Vector2(60f, 80f));
@@ -238,6 +285,17 @@ namespace CatGames.CatMakja.Editor
             SceneKit.SetObject(face, "_furs", MakjaDataBuilder.LoadRequired<HeroFursAsset>(MakjaPaths.HeroFurs));
             SceneKit.Find(face, "_pose").intValue = (int)pose;
             face.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        // 머리 위의 왕관. 얼굴의 자리는 cats 패키지의 자세 모음이 안다.
+        private static Image AddCrown(Image hero)
+        {
+            Rect face = MakjaDataBuilder.LoadRequired<PersonaAsset>(MakjaPaths.Persona(BalanceReport.Hero)).Look.Poses.Face;
+            float size = hero.rectTransform.sizeDelta.x;
+            Image crown = SceneKit.CreateImage(
+                hero.transform, "Crown", "SPR_Icon_Crown", new Vector2(face.center.x, face.yMax), new Vector2(0f, -size * 0.02f), new Vector2(150f, 110f));
+            crown.transform.localRotation = Quaternion.Euler(0f, 0f, CrownTilt);
+            return crown;
         }
 
         /// <summary>주인공의 어깨 뒤에 생선 깃발을 세운다.</summary>

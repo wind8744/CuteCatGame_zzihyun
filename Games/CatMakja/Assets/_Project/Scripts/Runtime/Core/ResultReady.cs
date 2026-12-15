@@ -13,5 +13,8 @@ namespace CatGames.CatMakja.Core
         public bool IsSeries { get; set; }
         public int OurWins { get; set; }
         public int TheirWins { get; set; }
+
+        /// <summary>새로 얻은 것들.</summary>
+        public MatchNews News { get; set; }
     }
 }

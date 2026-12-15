@@ -1,7 +1,7 @@
 namespace CatGames.CatMakja.Sim.Headless
 {
     /// <summary>
-    /// 대회의 판 하나 (허브 §11.1). SO_CupRound_* 에서 복사해 온다. 게임과 승률 보고(MapReport)가 같은 것을 읽어, 잰 조건과 실제 조건이 갈라지지 않는다.
+    /// 대회나 매운맛 리그의 판 하나 (허브 §11.1, §11.2). SO_CupRound_* 에서 복사해 온다. 게임과 승률 보고(MapReport)가 같은 것을 읽어, 잰 조건과 실제 조건이 갈라지지 않는다.
     /// 고양이와 난이도와 코스는 이름으로 가리킨다.
     /// </summary>
     public sealed class CupRoundData
@@ -18,6 +18,9 @@ namespace CatGames.CatMakja.Sim.Headless
 
         /// <summary>"순한 맛으로 다시" 의 상대 난이도. 짝꿍은 Level 그대로다: 도와주는 쪽까지 서툴러지지 않게.</summary>
         public string GentleLevel { get; set; }
+
+        /// <summary>그 판에 거는 변형 규칙의 이름. 비어 있으면 없다 (대회의 판들).</summary>
+        public string Mutator { get; set; }
         public bool PlayerRunsFirst { get; set; }
         public bool EnemiesBringItems { get; set; }
 

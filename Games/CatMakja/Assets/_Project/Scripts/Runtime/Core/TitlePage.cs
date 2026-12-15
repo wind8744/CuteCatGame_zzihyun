@@ -9,5 +9,9 @@ namespace CatGames.CatMakja.Core
         Settings,
         Ending,
         Credits,
+        League,
+        Daily,
+        Free,
+        Stickers,
     }
 }

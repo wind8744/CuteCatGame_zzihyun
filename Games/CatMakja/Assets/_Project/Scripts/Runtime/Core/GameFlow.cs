@@ -1,3 +1,5 @@
+using CatGames.CatMakja.Data;
+
 namespace CatGames.CatMakja.Core
 {
     /// <summary>씬 사이에 건네는 것: 다음 경기가 무엇인지와 타이틀이 어느 화면부터 여는지. 저장하지 않는다 (꺼지면 그 경기는 없던 일이다).</summary>
@@ -7,9 +9,15 @@ namespace CatGames.CatMakja.Core
 
         public MatchMode Mode { get; private set; }
 
-        /// <summary>대회의 몇째 판인가 (0 부터)와 순한 맛인가. Cup 일 때만 뜻이 있다.</summary>
+        /// <summary>대회나 리그의 몇째 판인가 (0 부터)와 순한 맛인가. Cup 과 League 일 때만 뜻이 있다.</summary>
         public int Round { get; private set; }
         public bool IsGentle { get; private set; }
+
+        /// <summary>오늘의 골목의 날. 화면에 보이던 그날이고, 하는 사이 자정이 지나도 바뀌지 않는다.</summary>
+        public CalendarDay Day { get; private set; }
+
+        /// <summary>자유 대전에서 고른 것. 켜 둔 동안은 남는다. 아직 고르지 않았으면 null 이고 화면이 처음 것을 정한다.</summary>
+        public FreeChoice? Free { get; set; }
 
         /// <summary>타이틀이 열릴 때의 화면.</summary>
         public TitlePage Page { get; set; }
@@ -17,10 +25,29 @@ namespace CatGames.CatMakja.Core
         /// <summary>저장을 읽을 때 생긴 일을 이미 알렸는가. 켤 때마다 한 번만 알린다.</summary>
         public bool IsSaveNoticeShown { get; set; }
 
-        public void ChooseFree()
+        /// <summary>자유 대전을 한다. 나오면 고르는 화면이다.</summary>
+        public void ChooseFree(FreeChoice choice)
         {
             Mode = MatchMode.Free;
-            Page = TitlePage.Menu;
+            Free = choice;
+            Page = TitlePage.Free;
+        }
+
+        /// <summary>그날의 골목을 한다. 나오면 오늘의 골목이다.</summary>
+        public void ChooseDay(CalendarDay day)
+        {
+            Mode = MatchMode.Daily;
+            Day = day;
+            Page = TitlePage.Daily;
+        }
+
+        /// <summary>매운맛 리그의 그 판을 한다. 나오면 리그의 표다.</summary>
+        public void ChooseLeague(int round)
+        {
+            Mode = MatchMode.League;
+            Round = round;
+            IsGentle = false;
+            Page = TitlePage.League;
         }
 
         /// <summary>대회의 그 판을 한다. 나오면 대진표다.</summary>

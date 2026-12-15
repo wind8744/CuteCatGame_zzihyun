@@ -47,6 +47,9 @@ namespace CatGames.CatMakja.Tests.Sim
         public List<SimEvent> Log { get; } = new List<SimEvent>();
         public CatBody Runner => World.Runner;
 
+        /// <summary>틱마다 부른다 (스티커의 판정).</summary>
+        public Action<World> Ticked { get; set; }
+
         public static SimConfig LoadConfig()
         {
             return SimConfigText.Parse(File.ReadAllText(StartValuesPath));
@@ -179,6 +182,8 @@ namespace CatGames.CatMakja.Tests.Sim
                 {
                     Log.Add(events[i]);
                 }
+
+                Ticked?.Invoke(World);
             }
         }
 

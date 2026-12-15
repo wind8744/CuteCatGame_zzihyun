@@ -303,10 +303,6 @@ MonoBehaviour:
     m_Key: itemNote.Vacuum
     m_Metadata:
       m_Items: []
-  - m_Id: 96017855799296
-    m_Key: card.nextRivals
-    m_Metadata:
-      m_Items: []
   - m_Id: 96017864187904
     m_Key: map.Alley
     m_Metadata:
@@ -673,6 +669,470 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 123362020941876
     m_Key: credits.thanksNote
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471482109952
+    m_Key: league.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498560
+    m_Key: league.crowned
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498561
+    m_Key: cup.short
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498562
+    m_Key: round.SpicyAlley
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498563
+    m_Key: round.SpicyRooftop
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498564
+    m_Key: round.SpicyMarket
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498565
+    m_Key: round.SpicyLiving
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498566
+    m_Key: story.SpicyAlley.1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498567
+    m_Key: story.SpicyAlley.2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498568
+    m_Key: story.SpicyRooftop.1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498569
+    m_Key: story.SpicyRooftop.2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498570
+    m_Key: story.SpicyMarket.1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498571
+    m_Key: story.SpicyMarket.2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498572
+    m_Key: story.SpicyLiving.1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498573
+    m_Key: story.SpicyLiving.2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498574
+    m_Key: daily.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498575
+    m_Key: daily.noResult
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498576
+    m_Key: daily.wonSeconds
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498577
+    m_Key: daily.wonPercent
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498578
+    m_Key: daily.lostSeconds
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498579
+    m_Key: daily.lostPercent
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498580
+    m_Key: free.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498581
+    m_Key: free.map
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498582
+    m_Key: free.course
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498583
+    m_Key: free.partner
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498584
+    m_Key: free.enemy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498585
+    m_Key: free.level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498586
+    m_Key: free.order
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498587
+    m_Key: free.runFirst
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498588
+    m_Key: free.blockFirst
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498589
+    m_Key: free.bestRun
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498590
+    m_Key: free.bestHold
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498591
+    m_Key: free.noRecord
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498592
+    m_Key: free.notCounted
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498593
+    m_Key: record.seconds
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498594
+    m_Key: record.stopped
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498595
+    m_Key: level.Gentle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498596
+    m_Key: level.Normal
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498597
+    m_Key: level.Hard
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498598
+    m_Key: mutator.Balloon
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498599
+    m_Key: mutator.Cucumbers
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498600
+    m_Key: mutator.GiantYarn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498601
+    m_Key: mutator.ItemFeast
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498602
+    m_Key: mutatorNote.Balloon
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498603
+    m_Key: mutatorNote.Cucumbers
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498604
+    m_Key: mutatorNote.GiantYarn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498605
+    m_Key: mutatorNote.ItemFeast
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498606
+    m_Key: mutator.none
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498607
+    m_Key: mutatorNote.none
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498608
+    m_Key: stickers.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498609
+    m_Key: stickerKind.Skill
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498610
+    m_Key: stickerKind.Mishap
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498611
+    m_Key: stickerKind.Progress
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498612
+    m_Key: opening.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498613
+    m_Key: opening.league
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498614
+    m_Key: opening.daily
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498615
+    m_Key: opening.free
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498616
+    m_Key: opening.stickers
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498617
+    m_Key: opening.close
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498618
+    m_Key: news.sticker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498619
+    m_Key: news.crown
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498620
+    m_Key: news.stamp
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498621
+    m_Key: news.run
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498622
+    m_Key: news.hold
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498623
+    m_Key: news.more
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498624
+    m_Key: news.moreCount
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498625
+    m_Key: result.toSetup
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498626
+    m_Key: result.toCalendar
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498627
+    m_Key: sticker.Untouched
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498628
+    m_Key: stickerHow.Untouched
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498629
+    m_Key: sticker.PhotoFinish
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498630
+    m_Key: stickerHow.PhotoFinish
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498631
+    m_Key: sticker.LastInch
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498632
+    m_Key: stickerHow.LastInch
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498633
+    m_Key: sticker.HeavyCounter
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498634
+    m_Key: stickerHow.HeavyCounter
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498635
+    m_Key: sticker.TripleStrike
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498636
+    m_Key: stickerHow.TripleStrike
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498637
+    m_Key: sticker.YarnReturn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498638
+    m_Key: stickerHow.YarnReturn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498639
+    m_Key: sticker.BoxWall
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498640
+    m_Key: stickerHow.BoxWall
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498641
+    m_Key: sticker.SpringOver
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498642
+    m_Key: stickerHow.SpringOver
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498643
+    m_Key: sticker.CucumberCombo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498644
+    m_Key: stickerHow.CucumberCombo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498645
+    m_Key: sticker.VacuumSweep
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498646
+    m_Key: stickerHow.VacuumSweep
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498647
+    m_Key: sticker.NewGap
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498648
+    m_Key: stickerHow.NewGap
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498649
+    m_Key: sticker.OwnGoal
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498650
+    m_Key: stickerHow.OwnGoal
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498651
+    m_Key: sticker.OwnCucumber
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498652
+    m_Key: stickerHow.OwnCucumber
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498653
+    m_Key: sticker.BowledPartner
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498654
+    m_Key: stickerHow.BowledPartner
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498655
+    m_Key: sticker.VacuumCrash
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498656
+    m_Key: stickerHow.VacuumCrash
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498657
+    m_Key: sticker.LentSpring
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498658
+    m_Key: stickerHow.LentSpring
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498659
+    m_Key: sticker.FellAndFinished
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498660
+    m_Key: stickerHow.FellAndFinished
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498661
+    m_Key: sticker.PassingHelp
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498662
+    m_Key: stickerHow.PassingHelp
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498663
+    m_Key: sticker.Champion
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498664
+    m_Key: stickerHow.Champion
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498665
+    m_Key: sticker.NoGentle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498666
+    m_Key: stickerHow.NoGentle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498667
+    m_Key: sticker.SpicyCrown
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498668
+    m_Key: stickerHow.SpicyCrown
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498669
+    m_Key: sticker.DailyWin
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498670
+    m_Key: stickerHow.DailyWin
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498671
+    m_Key: sticker.EveryItem
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498672
+    m_Key: stickerHow.EveryItem
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498673
+    m_Key: sticker.EveryCourse
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498674
+    m_Key: stickerHow.EveryCourse
     m_Metadata:
       m_Items: []
   m_Metadata:

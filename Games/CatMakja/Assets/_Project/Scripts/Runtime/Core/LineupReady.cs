@@ -13,12 +13,15 @@ namespace CatGames.CatMakja.Core
         public PersonaAsset EnemyRunner { get; set; }
         public PersonaAsset EnemyMate { get; set; }
         public bool PlayerRunsFirst { get; set; }
+
+        /// <summary>이 경기의 변형 규칙. 없으면 null.</summary>
+        public MutatorAsset Mutator { get; set; }
         public bool EnemiesHaveItems { get; set; }
 
         /// <summary>아직 못 얻은 소품들 (ItemKind 의 번호가 비트의 자리).</summary>
         public int LockedItems { get; set; }
 
-        /// <summary>대회의 판 (대회가 아니면 null), 그 가운데 몇째 경기인지 (0 부터), 몇 경기짜리인지.</summary>
+        /// <summary>대회나 매운맛 리그의 판 (그 밖에는 null), 그 가운데 몇째 경기인지 (0 부터), 몇 경기짜리인지.</summary>
         public CupRoundAsset Round { get; set; }
         public int Game { get; set; }
         public int OurWins { get; set; }

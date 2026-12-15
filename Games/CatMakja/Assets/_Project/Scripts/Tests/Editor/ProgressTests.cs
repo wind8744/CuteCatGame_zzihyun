@@ -22,7 +22,7 @@ namespace CatGames.CatMakja.Tests.Editor
         private const long Start = 1_700_000_000L;
         private const string Qualifier = "Qualifier";
         private const string Main = "Main";
-        private const string Unknown = "records";
+        private const string Unknown = "weather";
 
         private string _folder;
         private long _now;
@@ -248,6 +248,7 @@ namespace CatGames.CatMakja.Tests.Editor
         [TestCase("{\"_rounds\":[{\"_id\":\"\",\"_won\":1,\"_gentle\":0,\"_losses\":0}],\"_ending\":0}")]
         [TestCase("{\"_rounds\":[{\"_id\":\"A\",\"_won\":1,\"_gentle\":0,\"_losses\":0},{\"_id\":\"A\",\"_won\":0,\"_gentle\":0,\"_losses\":0}],\"_ending\":0}")]
         [TestCase("{\"_rounds\":[]}")]
+        [TestCase("{\"_ending\":0}")]
         public void Campaign_UnusableValues_ThrowAndLeaveTheStateAlone(string json)
         {
             Session session = Open();
@@ -292,7 +293,7 @@ namespace CatGames.CatMakja.Tests.Editor
         [Test]
         public void UnownedSection_FromTheNextStep_SurvivesSaving()
         {
-            // records, stickers, daily 가 들어온 뒤의 저장을 이 빌드가 열고 저장해도 그 섹션이 남는다
+            // 다음 버전이 새 섹션을 더한 저장을 이 빌드가 열고 저장해도 그 섹션이 남는다
             var later = new SaveSystem(_folder, () => _now);
             later.Register(new Note(Unknown, "{\"_best\":2137}"));
             later.Save();

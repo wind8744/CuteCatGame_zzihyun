@@ -61,6 +61,9 @@ namespace CatGames.CatMakja.Editor
 
         public const string CoursePrefix = DataFolder + "/SO_Course_";
         public const string CupRoundPrefix = DataFolder + "/SO_CupRound_";
+        public const string League = DataFolder + "/SO_Cup_League.asset";
+        public const string MatchMenu = DataFolder + "/SO_MatchMenu_Main.asset";
+        public const string StickerAlbum = DataFolder + "/SO_StickerAlbum_Main.asset";
         public const string MutatorPrefix = DataFolder + "/SO_Mutator_";
         public const string MapPrefix = DataFolder + "/SO_Map_";
         public const string CatClassPrefix = DataFolder + "/SO_CatClass_";

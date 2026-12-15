@@ -137,9 +137,18 @@ namespace CatGames.CatMakja.Tests.PlayMode
                         Services.Get<CampaignProgress>().Lose(RoundNames[1]);
                     }
 
-                    if (won == RoundNames.Length) Services.Get<CampaignProgress>().FinishEnding();
+                    bool isEnded = won == RoundNames.Length;
+                    if (isEnded)
+                    {
+                        Services.Get<CampaignProgress>().FinishEnding();
+                        Services.Get<StickerBook>().FinishOpening();
+                    }
+
                     yield return BootToTitle();
                     yield return Tap(StartButton);
+
+                    // 엔딩 뒤의 큰 단추는 매운맛 리그다. 대회는 거기서 건너간다.
+                    if (isEnded) yield return Tap(LeagueCanvas + "/Card/OtherButton");
                     yield return CheckAll("bracket" + won, BracketCanvas);
                 }
 

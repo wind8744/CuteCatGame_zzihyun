@@ -6,6 +6,7 @@ using UnityEngine;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
 using CatGames.CatMakja.Core;
+using CatGames.CatMakja.Data;
 using CatGames.CatMakja.Match;
 using CatGames.CatMakja.Sim;
 using CatGames.CatMakja.UI;
@@ -31,7 +32,6 @@ namespace CatGames.CatMakja.Tests.PlayMode
         private const float EdgeTolerance = 0.5f;
         private const int DepthBits = 24;
         private const int FrontOrder = 20000;
-        private const float Frame = 1f / 60f;
         private const float Blink = 0.0001f;
         private const int SettleFrames = 30;
         private const float SettleSeconds = 0.5f;
@@ -84,15 +84,16 @@ namespace CatGames.CatMakja.Tests.PlayMode
                     yield return CheckAll("lineup_" + kind, CardsCanvas, HudCanvas);
                 }
 
-                // 맵의 이름과 상대도 길이가 다르다
-                for (int i = 0; i < 4; i++)
+                // 변형 규칙의 이름과 풀이도 길이가 다르다
+                for (int i = 1; i <= Menu.MutatorCount; i++)
                 {
-                    Match.ChooseNext(MatchChoice.Course);
-                    Match.ChooseNext(MatchChoice.Course);
-                    Match.ChooseNext(MatchChoice.Rivals);
+                    Match.Play(MatchPlan.ForFree(Menu, new FreeChoice { Course = i * 2 - 1, Partner = i % Menu.CatCount, Level = Menu.NormalLevel, Mutator = i }));
                     while (!Director.CanSkip) Match.Advance(Frame, default);
-                    yield return CheckAll("lineup_map" + i, CardsCanvas, HudCanvas);
+                    yield return Settle();
+                    yield return CheckAll("lineup_rule" + i, CardsCanvas, HudCanvas);
                 }
+
+                Match.Play(MatchPlan.ForFree(Menu, new FreeChoice { Level = Menu.NormalLevel }));
 
                 AdvanceWhile(MatchStage.Lineup);
                 for (int i = 0; i < SettleFrames; i++) Match.Advance(Frame, default);
@@ -255,6 +256,12 @@ namespace CatGames.CatMakja.Tests.PlayMode
                 {
                     Assert.IsFalse(rect.Overlaps(PixelRect((RectTransform)Find(other).transform, camera)), where + button.name + " 이 겹쳤다: " + other);
                 }
+            }
+
+            if (canvasNames[0] == CardsCanvas && IsShown(CardsCanvas + "/Lineup/Card/Mutator"))
+            {
+                Rect rule = PixelRect((RectTransform)Find(CardsCanvas + "/Lineup/Card/Mutator").transform, camera);
+                Assert.IsFalse(rule.Overlaps(PixelRect((RectTransform)Find(PauseButton).transform, camera)), where + "변형 규칙이 멈춤 단추를 가렸다");
             }
 
             if (canvasNames[0] == HudCanvas)

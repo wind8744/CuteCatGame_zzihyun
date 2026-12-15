@@ -21,9 +21,14 @@ namespace CatGames.CatMakja.Sim.Headless
         private const uint SeedStride = 100003u;
         private const uint MapSeed = 7000001u;
         private const uint TournamentSeed = 9000001u;
+        private const uint LeagueSeed = 11000001u;
 
         // 판마다 사람 흉내 두뇌가 가장 나은 소품으로 이기는 비율의 목표 (%, 허브 §11.1 과 M1 S5)
         private readonly float[,] _targets = { { 85f, 95f }, { 70f, 85f }, { 60f, 75f }, { 45f, 60f } };
+
+        // 매운맛 리그는 엔딩을 본 사람이 덤으로 도전하는 판이다 (M1 S5): 결승(45–60)에서 이어져 뒤로 갈수록 내려가고,
+        // 가장 매운 판도 나은 소품이면 세 번에 한 번은 이긴다. 순한 맛으로 다시가 없으므로 그 아래로는 내리지 않는다.
+        private readonly float[,] _leagueTargets = { { 45f, 58f }, { 42f, 55f }, { 33f, 45f }, { 33f, 45f } };
 
         private readonly string[][] _ties =
         {
@@ -73,11 +78,12 @@ namespace CatGames.CatMakja.Sim.Headless
             report.Mutators();
             report.Lifts();
             report.Tournament();
+            report.League();
             report.Finish();
             return report;
         }
 
-        /// <summary>대회의 승률만 잰다. 난이도를 맞출 때 쓴다.</summary>
+        /// <summary>대회와 매운맛 리그의 승률만 잰다. 난이도를 맞출 때 쓴다.</summary>
         public static MapReport RunTournament(SimConfig config, int matches, uint seed)
         {
             var report = new MapReport(config, matches, seed);
@@ -85,6 +91,7 @@ namespace CatGames.CatMakja.Sim.Headless
             report.Line("matches per row: " + matches.ToString(CultureInfo.InvariantCulture) + ", seed: " + seed.ToString(CultureInfo.InvariantCulture));
             report.Line(string.Empty);
             report.Tournament();
+            report.League();
             report.Finish();
             return report;
         }
@@ -210,26 +217,42 @@ namespace CatGames.CatMakja.Sim.Headless
             for (int i = 0; i < _config.Rounds.Length; i++)
             {
                 CupRoundData round = _config.Rounds[i];
-                Round(i, round.Level, (i + 1) + " " + round.Name, _targets[i, 0], _targets[i, 1]);
+                ItemKind[] kinds = _items.AsSpan(0, i + 1).ToArray();
+                uint seed = TournamentSeed + SeedStride * (uint)(i * 10);
+                Round(round, kinds, seed, round.Level, "tournament " + (i + 1) + " " + round.Name, _targets[i, 0], _targets[i, 1]);
 
                 // "순한 맛으로 다시" 는 정규보다 쉬워야 뜻이 있다
-                Round(i, round.GentleLevel, (i + 1) + " " + round.Name + " gentle", _targets[i, 0], Percent);
+                Round(round, kinds, seed, round.GentleLevel, "tournament " + (i + 1) + " " + round.Name + " gentle", _targets[i, 0], Percent);
             }
 
             Line(string.Empty);
         }
 
-        private void Round(int index, string enemyLevel, string id, float min, float max)
+        // 5. 매운맛 리그의 실제 대진 (허브 §11.2): 소품은 다 열렸고 판마다 변형 규칙이 걸린다
+        private void League()
         {
-            CupRoundData round = _config.Rounds[index];
-            ItemKind[] kinds = _items.AsSpan(0, index + 1).ToArray();
+            Line("## Spicy league (human-like player, real rounds with their mutators)");
+            Line("| round | item | win % | player runs: finish % | median s | opponents run: finish % | median s |");
+            Line("|---|---|---|---|---|---|---|");
+            for (int i = 0; i < _config.League.Length; i++)
+            {
+                CupRoundData round = _config.League[i];
+                string id = "league " + (i + 1) + " " + round.Name + " (" + round.Mutator + ")";
+                Round(round, _items, LeagueSeed + SeedStride * (uint)(i * 10), round.Level, id, _leagueTargets[i, 0], _leagueTargets[i, 1]);
+            }
+
+            Line(string.Empty);
+        }
+
+        private void Round(CupRoundData round, ItemKind[] kinds, uint seed, string enemyLevel, string id, float min, float max)
+        {
             int count = round.Games;
             var games = new float[kinds.Length * count];
             var runs = new BatchResult[games.Length];
             var blocks = new BatchResult[games.Length];
             Parallel.For(0, games.Length, j =>
             {
-                games[j] = PlayerWins(round, j % count, enemyLevel, kinds[j / count], TournamentSeed + SeedStride * (uint)(index * 10 + j % count), out runs[j], out blocks[j]);
+                games[j] = PlayerWins(round, j % count, enemyLevel, kinds[j / count], seed + SeedStride * (uint)(j % count), out runs[j], out blocks[j]);
             });
 
             float best = 0f;
@@ -256,7 +279,7 @@ namespace CatGames.CatMakja.Sim.Headless
                 RoundRow(id + each, kinds[i], win, runs[first], blocks[first]);
             }
 
-            Check("tournament " + id + ": best item win %", best * Percent, min, max);
+            Check(id + ": best item win %", best * Percent, min, max);
         }
 
         private void RoundRow(string id, ItemKind item, float win, BatchResult run, BatchResult block)
@@ -268,7 +291,7 @@ namespace CatGames.CatMakja.Sim.Headless
         // 그 판의 승률. 상대의 달리는 쪽과 순서는 게임(MatchRunner)과 같은 규칙으로 정한다.
         private float PlayerWins(CupRoundData round, int game, string enemyLevel, ItemKind item, uint seed, out BatchResult runs, out BatchResult blocks)
         {
-            SimConfig config = _config.With(round.Course);
+            SimConfig config = _config.With(round.Course, round.Mutator);
             var batch = new BatchRunner(config);
             var human = new Seat(config.Persona(BalanceReport.Human), null, false, item);
             AiPersona partner = config.Persona(round.Partner);

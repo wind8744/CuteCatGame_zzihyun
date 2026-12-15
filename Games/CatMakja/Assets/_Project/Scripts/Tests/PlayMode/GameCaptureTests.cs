@@ -26,7 +26,6 @@ namespace CatGames.CatMakja.Tests.PlayMode
         private const string DirVariable = "CATMAKJA_CAPTURE_DIR";
         private const int DepthBits = 24;
         private const float CanvasDistance = 1f;
-        private const float Frame = 1f / 60f;
         private const string BoxMoment = "x_collapse";
         private const int MaxMatches = 12;
         private const int MaxFrames = 20000;

@@ -1,8 +1,6 @@
 using System;
 using System.Collections;
-using System.Collections.Generic;
 using System.IO;
-using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -19,8 +17,6 @@ using CatGames.Core.Save;
 using CatGames.Core.Scenes;
 using CatGames.Core.Settings;
 using TMPro;
-using UnityEngine.TestTools.Constraints;
-using Is = UnityEngine.TestTools.Constraints.Is;
 using Object = UnityEngine.Object;
 using TouchPhase = UnityEngine.InputSystem.TouchPhase;
 
@@ -32,9 +28,6 @@ namespace CatGames.CatMakja.Tests.PlayMode
     /// </summary>
     public sealed class CupFlowTests : GameSceneTestBase
     {
-        private const float Frame = 1f / 60f;
-        private const int FramesPerStep = 240;
-        private const int MeasuredFrames = 600;
         private const int MaxMatches = 40;
         private const float PracticeTimeScale = 3f;
         private const string KeyboardName = "MakjaTestKeyboard";
@@ -331,35 +324,6 @@ namespace CatGames.CatMakja.Tests.PlayMode
             Match.enabled = false;
         }
 
-        // 경기와 우리 컴포넌트의 Update·LateUpdate 전부를 600 프레임 돌린다. 처음 한 번만 생기는 것은 먼저 한 바퀴 돌려 둔다.
-        private static void MeasureFrames(string what, SimInput input, int leastUpdates)
-        {
-            MatchRunner match = Match;
-            var updates = new List<Action>();
-            foreach (MonoBehaviour component in Object.FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Include))
-            {
-                string space = component.GetType().Namespace ?? string.Empty;
-                if (component == match || !space.StartsWith("CatGames.", StringComparison.Ordinal) || space.Contains(".Tests")) continue;
-                foreach (string name in new[] { "Update", "LateUpdate" })
-                {
-                    MethodInfo method = component.GetType().GetMethod(name, BindingFlags.Instance | BindingFlags.NonPublic);
-                    if (method != null) updates.Add((Action)method.CreateDelegate(typeof(Action), component));
-                }
-            }
-
-            TestDelegate frames = () =>
-            {
-                for (int i = 0; i < MeasuredFrames; i++)
-                {
-                    match.Advance(Frame, input);
-                    for (int j = 0; j < updates.Count; j++) updates[j]();
-                }
-            };
-            frames();
-            Assert.GreaterOrEqual(updates.Count, leastUpdates, "전제: 컴포넌트들을 모았다 (" + what + ")");
-            Assert.That(frames, Is.Not.AllocatingGCMemory(), what);
-        }
-
         private static void SeedProfile()
         {
             Services.Get<PlayerProfile>().ChooseFur("Tuxedo");
@@ -369,12 +333,6 @@ namespace CatGames.CatMakja.Tests.PlayMode
         private static string Sections(string save)
         {
             return save.Substring(save.IndexOf("_sections", StringComparison.Ordinal));
-        }
-
-        private static void Step()
-        {
-            if (Director.CanSkip) Match.Skip();
-            Match.Advance(Frame, ScriptedPlayer.Think(Director));
         }
 
         // 대진표에서 시작해 우승할 때까지. press 는 그 단추를 누르는 손이다.
@@ -418,21 +376,6 @@ namespace CatGames.CatMakja.Tests.PlayMode
         }
 
         // 고정 프레임으로 결과까지 돌린다
-        private static IEnumerator FinishMatch()
-        {
-            MatchRunner match = Match;
-            match.enabled = false;
-            for (int i = 0; Director.Stage != MatchStage.Result; i++)
-            {
-                Step();
-                if (i % FramesPerStep == 0) yield return null;
-            }
-
-            match.enabled = true;
-            yield return WaitUntil(() => Find(ResultButtons).GetComponent<CanvasGroup>().interactable, "결과 단추");
-            yield return null;
-        }
-
         private static IEnumerator WalkCuts(string canvas, Func<IEnumerator> next, int count)
         {
             var show = Find(canvas).GetComponent<CutShow>();

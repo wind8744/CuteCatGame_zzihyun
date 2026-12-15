@@ -1,0 +1,131 @@
+using System;
+using UnityEngine;
+using UnityEngine.UI;
+using CatGames.CatMakja.Core;
+using CatGames.CatMakja.Data;
+using CatGames.CatMakja.Progress;
+using CatGames.Core;
+using CatGames.UI;
+
+namespace CatGames.CatMakja.UI
+{
+    /// <summary>
+    /// 타이틀의 메뉴. 엔딩 전에는 큰 단추와 설정뿐이고, 스티커북은 첫 장을 얻은 뒤, 오늘의 골목과 자유 대전은 엔딩을 본 뒤 나타난다.
+    /// 잠긴 단추를 보여 주지 않는다. 매운맛 리그를 다 이기면 주인공이 왕관을 쓴다.
+    /// </summary>
+    public sealed class TitleMenu : MonoBehaviour
+    {
+        [SerializeField] private SafeAreaFitter _fitter;
+        [SerializeField] private KeyMenu _keys;
+        [SerializeField] private CupAsset _league;
+
+        [Header("Buttons")]
+        [SerializeField] private Button _startButton;
+        [SerializeField] private Button _settingsButton;
+        [SerializeField] private Button _stickersButton;
+        [SerializeField] private Button _dailyButton;
+        [SerializeField] private Button _freeButton;
+
+        // 엔딩 전에 맵을 골라 보는 시험용 길 (BuildFeatures.HasMapPicker)
+        [SerializeField] private Button _mapPickerButton;
+
+        // 큰 단추의 글 둘: 처음이면 시작, 하던 대회가 있으면 이어 하기
+        [SerializeField] private GameObject _startLabel;
+        [SerializeField] private GameObject _continueLabel;
+
+        // 오늘의 골목에서 오늘 이겼으면 단추에 발도장이 있다
+        [SerializeField] private GameObject _todayStamp;
+
+        // 주인공의 왕관
+        [SerializeField] private GameObject _crown;
+
+        [Header("Places")]
+        [SerializeField] private float _asideX = 225f;
+        [SerializeField] private float _upperY = 216f;
+        [SerializeField] private float _lowerY = 72f;
+
+        public event Action StartRequested;
+        public event Action<TitlePage> PageRequested;
+
+        private void OnEnable()
+        {
+            _startButton.onClick.AddListener(OnStartButtonClicked);
+            _settingsButton.onClick.AddListener(OnSettingsButtonClicked);
+            _stickersButton.onClick.AddListener(OnStickersButtonClicked);
+            _dailyButton.onClick.AddListener(OnDailyButtonClicked);
+            _freeButton.onClick.AddListener(OnFreeButtonClicked);
+            _mapPickerButton.onClick.AddListener(OnFreeButtonClicked);
+            Refresh();
+        }
+
+        private void OnDisable()
+        {
+            _startButton.onClick.RemoveListener(OnStartButtonClicked);
+            _settingsButton.onClick.RemoveListener(OnSettingsButtonClicked);
+            _stickersButton.onClick.RemoveListener(OnStickersButtonClicked);
+            _dailyButton.onClick.RemoveListener(OnDailyButtonClicked);
+            _freeButton.onClick.RemoveListener(OnFreeButtonClicked);
+            _mapPickerButton.onClick.RemoveListener(OnFreeButtonClicked);
+        }
+
+        /// <summary>키보드를 듣는가. 메뉴 위에 카드가 떠 있으면 카드가 듣는다.</summary>
+        public void SetKeysOn(bool isOn)
+        {
+            _keys.enabled = isOn;
+        }
+
+        private void Refresh()
+        {
+            var campaign = Services.Get<CampaignProgress>();
+            bool isStarted = Services.Get<PlayerProfile>().IsPracticeDone;
+            _startLabel.SetActive(!isStarted);
+            _continueLabel.SetActive(isStarted);
+
+            bool isOpen = campaign.IsEndingSeen;
+            bool hasStickers = isOpen || !Services.Get<StickerBook>().Owned.IsEmpty;
+            _dailyButton.gameObject.SetActive(isOpen);
+            _freeButton.gameObject.SetActive(isOpen);
+            _stickersButton.gameObject.SetActive(hasStickers);
+            _mapPickerButton.gameObject.SetActive(!isOpen && BuildFeatures.HasMapPicker);
+            _crown.SetActive(new CupBoard(_league, campaign).IsChampion);
+            _todayStamp.SetActive(Services.Get<DailyDiary>().TryGet(Services.Get<ITodaySource>().Today, out DailyResult today) && today.IsWon);
+
+            float y = isOpen ? _lowerY : _upperY;
+            _fitter.Rebase(() =>
+            {
+                Place(_stickersButton, -_asideX, y);
+                Place(_settingsButton, hasStickers ? _asideX : 0f, y);
+            });
+        }
+
+        private static void Place(Button button, float x, float y)
+        {
+            ((RectTransform)button.transform).anchoredPosition = new Vector2(x, y);
+        }
+
+        private void OnStartButtonClicked()
+        {
+            StartRequested?.Invoke();
+        }
+
+        private void OnSettingsButtonClicked()
+        {
+            PageRequested?.Invoke(TitlePage.Settings);
+        }
+
+        private void OnStickersButtonClicked()
+        {
+            PageRequested?.Invoke(TitlePage.Stickers);
+        }
+
+        private void OnDailyButtonClicked()
+        {
+            PageRequested?.Invoke(TitlePage.Daily);
+        }
+
+        private void OnFreeButtonClicked()
+        {
+            PageRequested?.Invoke(TitlePage.Free);
+        }
+    }
+}

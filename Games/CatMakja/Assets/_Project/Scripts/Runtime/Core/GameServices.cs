@@ -31,7 +31,7 @@ namespace CatGames.CatMakja.Core
         }
 
         /// <summary>
-        /// 아직 등록되지 않은 서비스만 등록한다: ISceneFlow, EventBus, SaveSystem 과 섹션의 주인 셋(PlayerProfile, CampaignProgress, ItemLoadout), GameFlow, ISystemLanguageSource, DeviceSettings, IHaptics.
+        /// 아직 등록되지 않은 서비스만 등록한다: ISceneFlow, EventBus, SaveSystem 과 섹션의 주인들(PlayerProfile, CampaignProgress, ItemLoadout, CourseRecords, StickerBook, DailyDiary), GameFlow, ITodaySource, ISystemLanguageSource, DeviceSettings, IHaptics.
         /// 저장은 dataRoot 아래의 두 폴더를 쓴다. SaveSystem 이 이미 있으면 dataRoot 는 비어도 되고, 그때 DeviceSettings 가 없으면 파일 없는 설정이다.
         /// </summary>
         public static void EnsureRegistered(string dataRoot)
@@ -56,12 +56,16 @@ namespace CatGames.CatMakja.Core
                 Services.Register(new SaveSystem(Path.Combine(dataRoot, SaveFolderName)));
             }
 
-            // 섹션의 주인은 만들어지면서 저장된 값을 되찾고, 값이 바뀔 때마다 스스로 저장한다.
-            // 새 섹션(records, stickers, daily)은 여기에 한 줄씩 더한다. 주인이 없는 섹션도 SaveSystem 이 읽은 그대로 다시 쓴다.
+            // 섹션의 주인은 만들어지면서 저장된 값을 되찾는다. 앞의 셋은 값이 바뀔 때마다 스스로 저장하고, 뒤의 셋은 MatchLedger 가 경기마다 한 번에 저장한다.
+            // 새 섹션은 여기에 한 줄씩 더한다. 주인이 없는 섹션도 SaveSystem 이 읽은 그대로 다시 쓴다.
             var saves = Services.Get<SaveSystem>();
             if (!Services.IsRegistered<PlayerProfile>()) Services.Register(new PlayerProfile(saves));
             if (!Services.IsRegistered<CampaignProgress>()) Services.Register(new CampaignProgress(saves));
             if (!Services.IsRegistered<ItemLoadout>()) Services.Register(new ItemLoadout(saves));
+            if (!Services.IsRegistered<CourseRecords>()) Services.Register(new CourseRecords(saves));
+            if (!Services.IsRegistered<StickerBook>()) Services.Register(new StickerBook(saves));
+            if (!Services.IsRegistered<DailyDiary>()) Services.Register(new DailyDiary(saves));
+            if (!Services.IsRegistered<ITodaySource>()) Services.Register<ITodaySource>(new DeviceCalendar());
             if (!Services.IsRegistered<GameFlow>()) Services.Register(new GameFlow());
 
             if (!Services.IsRegistered<ISystemLanguageSource>())

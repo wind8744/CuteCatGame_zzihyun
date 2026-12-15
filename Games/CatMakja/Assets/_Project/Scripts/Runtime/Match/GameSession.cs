@@ -15,7 +15,7 @@ namespace CatGames.CatMakja.Match
     /// <summary>
     /// Game 씬의 진입점. 서비스를 준비하고, 경기의 모습과 시작·끝을 EventBus 로 옮기고, 화면의 청(멈춤, 다시 하기, 타이틀로)을 받는다.
     /// 화면은 경기를 직접 참조하지 않는다. 기기 설정(조준 보정, 흔들림 줄이기)도 여기서 경기에 건넨다.
-    /// 대회의 판과 연습이면 그 조건으로 경기를 차리고, 승패가 정해진 순간 진행을 적는다 (CupRun).
+    /// 타이틀에서 고른 것(GameFlow)으로 경기의 조건을 만들고, 승패가 정해진 순간 그 결과를 적는다 (MatchLedger).
     /// </summary>
     [DefaultExecutionOrder(ExecutionOrder)]
     public sealed class GameSession : MonoBehaviour
@@ -28,6 +28,8 @@ namespace CatGames.CatMakja.Match
 
         [SerializeField] private MatchRunner _match;
         [SerializeField] private CupAsset _cup;
+        [SerializeField] private CupAsset _league;
+        [SerializeField] private MatchMenuAsset _menu;
         [SerializeField] private HeroFursAsset _furs;
         [SerializeField] private PracticeAsset _practiceData;
 
@@ -41,11 +43,19 @@ namespace CatGames.CatMakja.Match
         private PlayerProfile _profile;
         private ItemLoadout _loadout;
 
-        // 대회의 판일 때만 있다
+        private MatchLedger _ledger;
+
+        // 대회나 매운맛 리그의 판일 때만 있다
         private CupRun _run;
+
+        // 방금 끝난 경기로 새로 생긴 것. 결과 카드가 뜰 때 건넨다.
+        private MatchNews _news;
         private bool _isLeaving;
 
         private bool IsPractice => _flow.Mode == MatchMode.Practice;
+
+        // 엔딩 전의 자유 대전은 맵을 미리 보는 시험용 길이다 (BuildFeatures.HasMapPicker): 소품이 다 열려 있고 아무것도 적지 않는다
+        private bool IsTrial => _flow.Mode == MatchMode.Free && !Services.Get<CampaignProgress>().IsEndingSeen;
 
         private void Awake()
         {
@@ -81,7 +91,6 @@ namespace CatGames.CatMakja.Match
             _bus.Subscribe<ShoveTouched>(OnShoveTouched);
             _bus.Subscribe<ItemTouched>(OnItemTouched);
             _bus.Subscribe<ItemPicked>(OnItemPicked);
-            _bus.Subscribe<MatchChoiceRequested>(OnMatchChoiceRequested);
         }
 
         private void OnDisable()
@@ -105,7 +114,6 @@ namespace CatGames.CatMakja.Match
             _bus.Unsubscribe<ShoveTouched>(OnShoveTouched);
             _bus.Unsubscribe<ItemTouched>(OnItemTouched);
             _bus.Unsubscribe<ItemPicked>(OnItemPicked);
-            _bus.Unsubscribe<MatchChoiceRequested>(OnMatchChoiceRequested);
         }
 
         private void OnApplicationFocus(bool hasFocus)
@@ -131,17 +139,36 @@ namespace CatGames.CatMakja.Match
         private void SetUpMatch()
         {
             _match.PlayerLook = _furs.GetLook(_profile.Fur);
+            var campaign = Services.Get<CampaignProgress>();
+            var cup = new CupBoard(_cup, campaign);
+            var league = new CupBoard(_league, campaign);
+            _ledger = new MatchLedger(
+                Services.Get<SaveSystem>(), Services.Get<CourseRecords>(), Services.Get<StickerBook>(), Services.Get<DailyDiary>(), cup, league, _menu);
+            if (!IsPractice && !IsTrial)
+            {
+                _match.LockedItems = cup.LockedItems;
+                _match.Item = cup.Allowed(_loadout.Item);
+            }
+
             switch (_flow.Mode)
             {
-                case MatchMode.Cup:
-                    _run = new CupRun(new CupBoard(_cup, Services.Get<CampaignProgress>()), Services.Get<CampaignProgress>(), _flow.Round, _flow.IsGentle);
-                    _match.LockedItems = _run.LockedItems;
-                    _match.Item = _run.Allowed(_loadout.Item);
-                    _match.Play(_run.Plan());
-                    break;
                 case MatchMode.Practice:
                     _match.Play(MatchPlan.ForPractice(_practiceData), true);
                     _practice.gameObject.SetActive(true);
+                    break;
+                case MatchMode.Cup:
+                    _run = new CupRun(cup, campaign, _flow.Round, _flow.IsGentle);
+                    _match.Play(_run.Plan());
+                    break;
+                case MatchMode.League:
+                    _run = new CupRun(league, campaign, _flow.Round, false);
+                    _match.Play(_run.Plan());
+                    break;
+                case MatchMode.Daily:
+                    _match.Play(MatchPlan.ForDay(_menu, _flow.Day));
+                    break;
+                default:
+                    _match.Play(MatchPlan.ForFree(_menu, _flow.Free ?? new FreeChoice { Level = _menu.NormalLevel }));
                     break;
             }
         }
@@ -206,8 +233,6 @@ namespace CatGames.CatMakja.Match
                 ItemUses = me.ItemUses,
                 ItemUsesFull = me.ItemUsesFull,
                 Map = world.Course.Map,
-                CourseNumber = _match.CourseNumber,
-                Rivals = _match.Rivals,
                 HasHazard = hasHazard,
                 HazardView = hazardView,
                 IsItemReady = director.Stage == MatchStage.Run && me.ItemReady && !me.Boxed && me.State == CatState.Free,
@@ -276,6 +301,7 @@ namespace CatGames.CatMakja.Match
                 PlayerRunsFirst = _match.Director.PlayerRunsFirst,
                 EnemiesHaveItems = _run == null || _run.Round.EnemiesBringItems,
                 LockedItems = _match.LockedItems,
+                Mutator = _match.Plan.Mutator,
             };
             _run?.Describe(ref lineup);
             _bus.Publish(lineup);
@@ -285,12 +311,28 @@ namespace CatGames.CatMakja.Match
         // 승패가 정해진 순간에 적는다: 결과 카드를 기다리지 않으므로 그 사이에 꺼져도 이긴 것은 이긴 것이다
         private void OnStageChanged()
         {
-            if (_run != null && _match.Director.Stage == MatchStage.MatchEnd) _run.Record(_match.Director.PlayerWon);
+            if (_match.Director.Stage != MatchStage.MatchEnd) return;
+            _news = default;
+            if (IsPractice || IsTrial) return;
+            MatchDirector director = _match.Director;
+            _news = _ledger.Record(new MatchReport
+            {
+                Plan = _match.Plan,
+                Ours = director.PlayerRecord,
+                Theirs = director.EnemyRecord,
+                PlayerWon = director.PlayerWon,
+                Item = director.PlayerItem,
+                Stickers = director.Stickers,
+                Day = _flow.Mode == MatchMode.Daily ? _flow.Day : default,
+            }, _run);
+
+            // 왕관을 쓴 모습부터 보인다
+            if (_news.IsCrowned) _flow.Page = TitlePage.Menu;
         }
 
         private void OnMatchEnded()
         {
-            var ready = new ResultReady { Mode = _flow.Mode, Next = ResultNext.Again };
+            var ready = new ResultReady { Mode = _flow.Mode, Next = ResultNext.Again, News = _news };
             _run?.Describe(ref ready);
             _bus.Publish(ready);
             MatchDirector director = _match.Director;
@@ -341,15 +383,9 @@ namespace CatGames.CatMakja.Match
             _match.ChooseItem(pick.Kind);
         }
 
-        private void OnMatchChoiceRequested(MatchChoiceRequested request)
-        {
-            if (!_isLeaving) _match.ChooseNext(request.Choice);
-        }
-
         private void OnItemChosen(ItemKind item)
         {
-            // 고르는 판(시험용)에서 든 소품은 진행이 아니다
-            if (_run != null) _loadout.Choose(item);
+            if (!IsTrial) _loadout.Choose(item);
         }
 
         private void OnRestartPressed()

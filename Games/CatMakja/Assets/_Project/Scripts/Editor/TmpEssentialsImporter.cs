@@ -23,6 +23,14 @@ namespace CatGames.CatMakja.Editor
             TMP_PackageResourceImporter.ImportResources(true, false, false);
         }
 
+        /// <summary>한국어의 줄을 띄어쓰기에서만 바꾼다. 처음 값은 낱말 가운데서도 끊는다.</summary>
+        public static void BreakHangulAtSpaces()
+        {
+            var settings = new SerializedObject(AssetDatabase.LoadMainAssetAtPath(SettingsAssetPath));
+            SceneKit.Find(settings, "m_UseModernHangulLineBreakingRules").boolValue = true;
+            settings.ApplyModifiedPropertiesWithoutUndo();
+        }
+
         /// <summary>-executeMethod 진입점.</summary>
         public static void ImportFromCommandLine()
         {

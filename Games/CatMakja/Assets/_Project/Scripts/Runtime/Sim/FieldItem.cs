@@ -36,6 +36,9 @@ namespace CatGames.CatMakja.Sim
         /// <summary>털실이 주인도 맞히는가 (한 번 튕긴 뒤부터).</summary>
         public bool Loose { get; internal set; }
 
+        /// <summary>털실을 누군가 쳐서 되돌려 보냈는가. 규칙은 보지 않고 사건에 적힌다.</summary>
+        public bool IsReturned { get; internal set; }
+
         /// <summary>놓거나 던진 뒤의 시간. 되돌려 보낸 털실은 다시 0 부터다.</summary>
         public float Age => AgeTicks * SimTuning.Dt;
         public float LifeLeft => LifeTicks * SimTuning.Dt;

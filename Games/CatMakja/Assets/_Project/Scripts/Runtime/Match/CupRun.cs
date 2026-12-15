@@ -7,7 +7,7 @@ using CatGames.CatMakja.Sim;
 namespace CatGames.CatMakja.Match
 {
     /// <summary>
-    /// 대회의 판 하나를 치르는 동안의 기억: 몇째 경기인지, 승수, 순한 맛인지. 판이 갈린 순간에만 진행을 적는다.
+    /// 대회나 매운맛 리그의 판 하나를 치르는 동안의 기억: 몇째 경기인지, 승수, 순한 맛인지. 판이 갈린 순간에만 진행을 적는다.
     /// 결승의 승수는 저장하지 않는다 (허브 §14.2).
     /// </summary>
     public sealed class CupRun
@@ -45,13 +45,6 @@ namespace CatGames.CatMakja.Match
         /// <summary>방금 진 판에 "순한 맛으로 다시" 를 함께 보일 때인가.</summary>
         public bool OffersGentle => IsRecorded && Next == ResultNext.Again && !IsGentle && _board.OffersGentle(_index);
 
-        public int LockedItems => _board.LockedItems;
-
-        public ItemKind Allowed(ItemKind item)
-        {
-            return _board.Allowed(item);
-        }
-
         public MatchPlan Plan()
         {
             return MatchPlan.ForRound(Round, Game, IsGentle);
@@ -71,7 +64,7 @@ namespace CatGames.CatMakja.Match
                 _campaign.Win(Round.RoundName, IsGentle);
 
                 // 우승 상품은 시상식에서 준다
-                bool isCeremony = _index == _board.Cup.RoundCount - 1 && !_campaign.IsEndingSeen;
+                bool isCeremony = _board.Cup.HasCeremony && _index == _board.Cup.RoundCount - 1 && !_campaign.IsEndingSeen;
                 _reward = isFirst && !isCeremony ? Round.Reward : ItemKind.None;
                 Next = isCeremony ? ResultNext.Ending : ResultNext.Advance;
             }

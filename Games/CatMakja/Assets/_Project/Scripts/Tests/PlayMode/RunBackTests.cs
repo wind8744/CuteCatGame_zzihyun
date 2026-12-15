@@ -16,7 +16,6 @@ namespace CatGames.CatMakja.Tests.PlayMode
     /// <summary>Game 씬에서 위로 달리는 뒷모습: 위로 갈 때만 나오고, 대각선에서 깜빡이지 않고, 걸음마다 발이 바뀌고, 깃발과 근성 칸이 꼬리와 다투지 않는다.</summary>
     public sealed class RunBackTests : GameSceneTestBase
     {
-        private const float Frame = 1f / 60f;
         private const int SettleFrames = 30;
         private const int WatchFrames = 60;
         private const int MatchFrames = 60 * 120;

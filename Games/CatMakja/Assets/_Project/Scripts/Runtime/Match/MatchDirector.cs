@@ -4,6 +4,7 @@ using CatGames.CatMakja.Data;
 using CatGames.CatMakja.Sim;
 using CatGames.CatMakja.Sim.Ai;
 using CatGames.CatMakja.Sim.Headless;
+using CatGames.CatMakja.Sim.Stickers;
 
 namespace CatGames.CatMakja.Match
 {
@@ -26,6 +27,8 @@ namespace CatGames.CatMakja.Match
         private const float JumpDistance = 1f;
 
         private readonly World _world;
+        private readonly MutatorData _mutator;
+        private readonly StickerWatch _stickers = new StickerWatch();
         private readonly TeamBoard _board;
         private readonly FeelSettingsAsset _feel;
         private readonly MatchLineup _lineup;
@@ -67,6 +70,7 @@ namespace CatGames.CatMakja.Match
             _feel = feel != null ? feel : throw new ArgumentNullException(nameof(feel));
             _isStaged = isStaged;
             _playerItem = lineup.PlayerItem;
+            _mutator = config.Mutator;
             _world = new World(config.Tuning, config.Course, config.Items, config.Hazards);
             _board = new TeamBoard(config.Ai);
             _enemyRunner = new RunnerBrain(config.Ai, new AiProfile(lineup.EnemyRunner, lineup.Level));
@@ -161,6 +165,13 @@ namespace CatGames.CatMakja.Match
         public TurnRecord FirstRecord => _first;
         public TurnRecord SecondRecord => _second;
 
+        /// <summary>우리가 달린 기록과 상대가 달린 기록. 후반이 끝난 뒤에만 뜻이 있다.</summary>
+        public TurnRecord PlayerRecord => _playerRunsFirst ? _first : _second;
+        public TurnRecord EnemyRecord => _playerRunsFirst ? _second : _first;
+
+        /// <summary>이 경기에서 얻은 솜씨와 사고 스티커.</summary>
+        public StickerSet Stickers => _stickers.Earned;
+
         /// <summary>후반이 끝난 뒤(MatchEnd, Result)에만 뜻이 있다.</summary>
         public bool PlayerWon => _playerWon;
 
@@ -207,6 +218,7 @@ namespace CatGames.CatMakja.Match
         {
             _seed = seed;
             _isPractice = false;
+            _stickers.BeginMatch();
             _playerRunsFirst = playerRunsFirst;
             _half = 0;
             _ghostCount = 0;
@@ -379,6 +391,7 @@ namespace CatGames.CatMakja.Match
 
             KeepDrawOrigin();
             _world.Step(_inputs);
+            if (!_isPractice) _stickers.Observe(_world);
             SkipJumps();
             if (_half == 0 && _world.Phase != TurnPhase.Prep)
             {
@@ -572,8 +585,10 @@ namespace CatGames.CatMakja.Match
             }
 
             _world.Begin(runner, _blockerSpecs, 2, playerRuns ? PlayerTeam : 1 - PlayerTeam);
+            if (_mutator != null) _world.SetMutator(_mutator);
             if (_half == 1) _world.SetChallenge(_first);
             GiveItems(playerRuns);
+            _stickers.BeginTurn(_world, playerRuns);
         }
 
         private void EndTurn()
@@ -590,6 +605,7 @@ namespace CatGames.CatMakja.Match
             _second = _world.Record;
             bool firstWins = MatchRules.FirstTeamWins(_first, _second, _playerRunsFirst);
             _playerWon = firstWins == _playerRunsFirst;
+            _stickers.EndMatch(PlayerRecord, EnemyRecord, _playerRunsFirst, _playerWon, _world.Course.Length);
             if (_isStaged)
             {
                 Enter(MatchStage.MatchEnd);

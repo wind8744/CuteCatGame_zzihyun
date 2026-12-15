@@ -16,8 +16,10 @@ namespace CatGames.CatMakja.UI
         [SerializeField] private LineupFace[] _faces = Array.Empty<LineupFace>();
         [SerializeField] private ItemPicker _items;
 
-        // 머리글: 대회면 판의 이름, 아니면 "오늘의 대진"
-        [SerializeField] private GameObject _plainTitle;
+        // 머리글: 대회면 판의 이름, 아니면 "오늘의 대진", 오늘의 골목이면 그 이름
+        [SerializeField] private LocalizeStringEvent _plainTitle;
+        [SerializeField] private string _freeTitleKey;
+        [SerializeField] private string _dailyTitleKey;
         [SerializeField] private LocalizeStringEvent _roundTitle;
         [SerializeField] private string _roundKeyPrefix;
         [SerializeField] private GameObject _gentleMark;
@@ -28,8 +30,12 @@ namespace CatGames.CatMakja.UI
         [SerializeField] private GameObject _runFirst;
         [SerializeField] private GameObject _blockFirst;
 
-        // 맵과 상대를 바꾸는 딱지 (시험용 판에만)
-        [SerializeField] private GameObject[] _chips = Array.Empty<GameObject>();
+        // 변형 규칙의 이름과 한 줄 풀이. 카드의 위 가장자리에 걸린다 (변형 규칙이 있는 판에는 승수가 없다).
+        [SerializeField] private GameObject _mutatorPlate;
+        [SerializeField] private LocalizeStringEvent _mutatorName;
+        [SerializeField] private LocalizeStringEvent _mutatorNote;
+        [SerializeField] private string _mutatorKeyPrefix;
+        [SerializeField] private string _mutatorNoteKeyPrefix;
 
         private EventBus _bus;
 
@@ -55,7 +61,8 @@ namespace CatGames.CatMakja.UI
             _items.SetLocked(lineup.LockedItems);
 
             bool isCup = lineup.Round != null;
-            _plainTitle.SetActive(!isCup);
+            _plainTitle.gameObject.SetActive(!isCup);
+            if (!isCup) _plainTitle.SetEntry(lineup.Mode == MatchMode.Daily ? _dailyTitleKey : _freeTitleKey);
             _roundTitle.gameObject.SetActive(isCup);
             _gentleMark.SetActive(isCup && lineup.IsGentle);
             if (isCup) _roundTitle.SetEntry(_roundKeyPrefix + lineup.Round.RoundName);
@@ -65,7 +72,12 @@ namespace CatGames.CatMakja.UI
             if (isSeries) SeriesText.Write(_series, lineup.OurWins, lineup.TheirWins);
             _runFirst.SetActive(lineup.PlayerRunsFirst);
             _blockFirst.SetActive(!lineup.PlayerRunsFirst);
-            foreach (GameObject chip in _chips) chip.SetActive(lineup.Mode == MatchMode.Free);
+
+            bool hasMutator = lineup.Mutator != null;
+            _mutatorPlate.SetActive(hasMutator);
+            if (!hasMutator) return;
+            _mutatorName.SetEntry(_mutatorKeyPrefix + lineup.Mutator.MutatorName);
+            _mutatorNote.SetEntry(_mutatorNoteKeyPrefix + lineup.Mutator.MutatorName);
         }
     }
 }

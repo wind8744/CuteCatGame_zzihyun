@@ -263,16 +263,18 @@ namespace CatGames.CatMakja.Editor
         }
 
         /// <summary>그 화면에 키보드를 붙인다: Enter 는 main, Esc 는 cancel (없으면 null), 방향키로 buttons 사이를 옮긴다.</summary>
-        public static void AddKeyMenu(Component screen, Button main, Button cancel, params Button[] buttons)
+        public static KeyMenu AddKeyMenu(Component screen, Button main, Button cancel, params Button[] buttons)
         {
             Image cursor = CreateImage(screen.transform, "Cursor", "SPR_Focus_Ring", Vector2.zero, Vector2.zero, Vector2.zero);
             cursor.gameObject.SetActive(false);
-            var menu = new SerializedObject(screen.gameObject.AddComponent<KeyMenu>());
+            var component = screen.gameObject.AddComponent<KeyMenu>();
+            var menu = new SerializedObject(component);
             SetObjects(menu, "_buttons", buttons);
             if (main != null) SetObject(menu, "_default", main);
             if (cancel != null) SetObject(menu, "_cancel", cancel);
             SetObject(menu, "_cursor", cursor.rectTransform);
             menu.ApplyModifiedPropertiesWithoutUndo();
+            return component;
         }
 
         public static void AddSound(Button button, SoundId sound)
@@ -307,6 +309,12 @@ namespace CatGames.CatMakja.Editor
             {
                 array.GetArrayElementAtIndex(i).objectReferenceValue = values[i];
             }
+        }
+
+        /// <summary>글의 칸 여럿: (필드, 값).</summary>
+        public static void SetKeys(SerializedObject serialized, params (string Field, string Key)[] keys)
+        {
+            foreach ((string field, string key) in keys) Find(serialized, field).stringValue = key;
         }
 
         public static void SetStrings(SerializedObject serialized, string name, string[] values)

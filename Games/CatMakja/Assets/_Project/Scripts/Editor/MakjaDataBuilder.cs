@@ -18,6 +18,11 @@ namespace CatGames.CatMakja.Editor
     public static class MakjaDataBuilder
     {
         private const string NameProperty = "Name";
+        private const int GentleAfterLosses = 2;
+
+        // 자유 대전이 내놓는 고양이와 난이도. 차례가 오늘의 골목의 뽑기를 정한다 (MatchMenuAsset).
+        private static readonly string[] s_menuCats = { BalanceReport.Mochi, BalanceReport.Nabi, BalanceReport.Kkami };
+        private static readonly string[] s_menuLevels = { "Gentle", BalanceReport.Normal, BalanceReport.Hard };
 
         private static readonly string[] s_hazardArrays = { "_edges", "_winds", "_wet", "_boots", "_patrol", "_stalls" };
 
@@ -64,7 +69,11 @@ namespace CatGames.CatMakja.Editor
                 WriteCourse(course, LoadOrCreate<CourseAsset>(MakjaPaths.Course(course.Name)));
             }
 
-            BuildCup(config.Rounds);
+            BuildCup(config.Rounds, MakjaPaths.Cup, GentleAfterLosses, false, true);
+
+            // 매운맛 리그: 순한 맛이 없고, 어느 판부터든 하고, 시상식 대신 왕관이다
+            BuildCup(config.League, MakjaPaths.League, 0, true, false);
+            BuildMatchMenu(config);
             PracticeDataBuilder.Build();
 
             AssetDatabase.SaveAssets();
@@ -101,7 +110,8 @@ namespace CatGames.CatMakja.Editor
                 Array.ConvertAll(names.Mutators, m => LoadRequired<MutatorAsset>(MakjaPaths.Mutator(m.Name))),
                 personas,
                 levels,
-                Array.ConvertAll(names.Rounds, r => LoadRequired<CupRoundAsset>(MakjaPaths.CupRound(r.Name))));
+                Array.ConvertAll(names.Rounds, r => LoadRequired<CupRoundAsset>(MakjaPaths.CupRound(r.Name))),
+                Array.ConvertAll(names.League, r => LoadRequired<CupRoundAsset>(MakjaPaths.CupRound(r.Name))));
         }
 
         internal static T LoadRequired<T>(string path) where T : UnityEngine.Object
@@ -179,7 +189,7 @@ namespace CatGames.CatMakja.Editor
         }
 
         // 판은 고양이와 코스와 난이도를 이름이 아니라 에셋으로 가리킨다
-        private static void BuildCup(CupRoundData[] rounds)
+        private static void BuildCup(CupRoundData[] rounds, string path, int lossesBeforeGentle, bool isFreeOrder, bool hasCeremony)
         {
             var assets = new UnityEngine.Object[rounds.Length];
             for (int i = 0; i < rounds.Length; i++)
@@ -194,6 +204,8 @@ namespace CatGames.CatMakja.Editor
                 SceneKit.SetObject(serialized, "_enemyMate", LoadRequired<PersonaAsset>(MakjaPaths.Persona(round.EnemyMate)));
                 SceneKit.SetObject(serialized, "_level", LoadRequired<AiLevelAsset>(MakjaPaths.AiLevel(round.Level)));
                 SceneKit.SetObject(serialized, "_gentleLevel", LoadRequired<AiLevelAsset>(MakjaPaths.AiLevel(round.GentleLevel)));
+                Find(serialized, "_mutator").objectReferenceValue =
+                    string.IsNullOrEmpty(round.Mutator) ? null : LoadRequired<MutatorAsset>(MakjaPaths.Mutator(round.Mutator));
                 Find(serialized, "_playerRunsFirst").boolValue = round.PlayerRunsFirst;
                 Find(serialized, "_enemiesBringItems").boolValue = round.EnemiesBringItems;
                 Find(serialized, "_enemyItemUses").intValue = round.EnemyItemUses;
@@ -203,9 +215,24 @@ namespace CatGames.CatMakja.Editor
                 assets[i] = asset;
             }
 
-            var cup = new SerializedObject(LoadOrCreate<CupAsset>(MakjaPaths.Cup));
+            var cup = new SerializedObject(LoadOrCreate<CupAsset>(path));
             SceneKit.SetObjects(cup, "_rounds", assets);
+            Find(cup, "_lossesBeforeGentle").intValue = lossesBeforeGentle;
+            Find(cup, "_isFreeOrder").boolValue = isFreeOrder;
+            Find(cup, "_hasCeremony").boolValue = hasCeremony;
             cup.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void BuildMatchMenu(SimConfig config)
+        {
+            var menu = new SerializedObject(LoadOrCreate<MatchMenuAsset>(MakjaPaths.MatchMenu));
+            SceneKit.SetObjects(menu, "_courses", Array.ConvertAll(config.Courses, c => (UnityEngine.Object)LoadRequired<CourseAsset>(MakjaPaths.Course(c.Name))));
+            SceneKit.SetObjects(menu, "_cats", Array.ConvertAll(s_menuCats, c => (UnityEngine.Object)LoadRequired<PersonaAsset>(MakjaPaths.Persona(c))));
+            SceneKit.SetObjects(menu, "_levels", Array.ConvertAll(s_menuLevels, l => (UnityEngine.Object)LoadRequired<AiLevelAsset>(MakjaPaths.AiLevel(l))));
+            SceneKit.SetObjects(menu, "_mutators", Array.ConvertAll(config.Mutators, m => (UnityEngine.Object)LoadRequired<MutatorAsset>(MakjaPaths.Mutator(m.Name))));
+            Find(menu, "_normalLevel").intValue = Array.IndexOf(s_menuLevels, BalanceReport.Normal);
+            Find(menu, "_gentleLevel").intValue = 0;
+            menu.ApplyModifiedPropertiesWithoutUndo();
         }
 
         internal static void WriteCourse(CourseData course, CourseAsset asset)

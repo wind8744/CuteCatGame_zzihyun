@@ -1,6 +1,8 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.IO;
+using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -8,15 +10,19 @@ using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.Localization.Settings;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
+using UnityEngine.TestTools.Constraints;
 using CatGames.CatMakja.Core;
+using CatGames.CatMakja.Data;
 using CatGames.CatMakja.Match;
 using CatGames.CatMakja.Proto;
+using CatGames.CatMakja.Sim;
 using CatGames.CatMakja.UI;
 using CatGames.Core;
 using CatGames.Core.Audio;
 using CatGames.Core.Save;
 using CatGames.Core.Scenes;
 using CatGames.Core.Settings;
+using Is = UnityEngine.TestTools.Constraints.Is;
 using Object = UnityEngine.Object;
 using TouchPhase = UnityEngine.InputSystem.TouchPhase;
 
@@ -36,8 +42,17 @@ namespace CatGames.CatMakja.Tests.PlayMode
         protected const string StartButton = TitleMenu + "/StartButton";
         protected const string SettingsButton = TitleMenu + "/SettingsButton";
         protected const string MapPickerButton = TitleMenu + "/MapPickerButton";
+        protected const string DailyButton = TitleMenu + "/DailyButton";
+        protected const string FreeButton = TitleMenu + "/FreeButton";
+        protected const string StickersButton = TitleMenu + "/StickersButton";
         protected const string FurCanvas = "UI_Fur";
         protected const string BracketCanvas = "UI_Bracket";
+        protected const string LeagueCanvas = "UI_League";
+        protected const string DailyCanvas = "UI_Daily";
+        protected const string FreeCanvas = "UI_Free";
+        protected const string StickersCanvas = "UI_Stickers";
+        protected const string OpeningCanvas = "UI_Opening";
+        protected const string FreeCard = FreeCanvas + "/Card";
         protected const string SettingsCanvas = "UI_Settings";
         protected const string EndingCanvas = "UI_Ending";
         protected const string CreditsCanvas = "UI_Credits";
@@ -61,9 +76,12 @@ namespace CatGames.CatMakja.Tests.PlayMode
         protected const string PickButtonPrefix = CardsCanvas + "/Lineup/Card/ItemTray/Pick_";
         protected const string StickZone = HudCanvas + "/StickZone";
         protected const float FastTimeScale = 12f;
+        protected const float Frame = 1f / 60f;
 
         private const string TouchscreenName = "MakjaTestTouchscreen";
         private const float TimeoutSeconds = 60f;
+        private const int FramesPerStep = 240;
+        private const int MeasuredFrames = 600;
 
         private string _dataRoot;
         private Touchscreen _touchscreen;
@@ -163,10 +181,14 @@ namespace CatGames.CatMakja.Tests.PlayMode
             yield return Tap(SettingsCloseButton);
         }
 
-        /// <summary>타이틀의 맵 골라 보기를 손가락으로 눌러 대회 밖의 경기가 차려질 때까지 기다린다 (소품이 다 열려 있고 진행을 적지 않는다).</summary>
+        /// <summary>
+        /// 타이틀의 맵 골라 보기로 자유 대전을 열어 경기가 차려질 때까지 기다린다 (엔딩 전이라 소품이 다 열려 있고 진행을 적지 않는다).
+        /// 자유 대전에서 막 나왔으면 이미 고르는 화면이다.
+        /// </summary>
         protected IEnumerator TouchStart()
         {
-            yield return Tap(MapPickerButton);
+            if (!IsShown(FreeCard)) yield return Tap(MapPickerButton);
+            yield return Tap(FreeCard + "/StartButton");
             yield return WaitForScene(SceneNames.Game);
             Assert.IsNotNull(Director, "경기가 차려지지 않았다");
         }
@@ -183,11 +205,15 @@ namespace CatGames.CatMakja.Tests.PlayMode
             yield return null;
         }
 
-        /// <summary>대진 카드에서 그 코스가 나올 때까지 맵을 바꾼다.</summary>
+        /// <summary>경기가 쓰는 목록 (Game 씬이 열려 있어야 있다).</summary>
+        protected static MatchMenuAsset Menu => Resources.FindObjectsOfTypeAll<MatchMenuAsset>()[0];
+
+        /// <summary>그 코스의 자유 대전을 대진 카드부터 차린다. 화면으로 고르는 길은 FreeMatchTests 가 본다.</summary>
         protected static void ChooseCourse(string course)
         {
-            const int Patience = 16;
-            for (int i = 0; i < Patience && Director.World.Course.Name != course; i++) Match.ChooseNext(MatchChoice.Course);
+            var choice = new FreeChoice { Level = Menu.NormalLevel };
+            while (Menu.GetCourse(choice.Course).CourseName != course) choice.Course++;
+            Match.Play(MatchPlan.ForFree(Menu, choice));
             Assert.AreEqual(course, Director.World.Course.Name);
         }
 
@@ -248,6 +274,58 @@ namespace CatGames.CatMakja.Tests.PlayMode
                 Assert.Less(Time.realtimeSinceStartup, deadline, "기다리다 시간이 넘었다: " + what);
                 yield return null;
             }
+        }
+
+        /// <summary>카드는 넘기고 경기는 ScriptedPlayer 의 손으로 한 프레임 돌린다.</summary>
+        protected static void Step()
+        {
+            if (Director.CanSkip) Match.Skip();
+            Match.Advance(Frame, ScriptedPlayer.Think(Director));
+        }
+
+        /// <summary>경기를 끝까지 돌리고 결과 카드의 단추가 살아날 때까지 기다린다.</summary>
+        protected static IEnumerator FinishMatch()
+        {
+            MatchRunner match = Match;
+            match.enabled = false;
+            for (int i = 0; Director.Stage != MatchStage.Result; i++)
+            {
+                Step();
+                if (i % FramesPerStep == 0) yield return null;
+            }
+
+            match.enabled = true;
+            yield return WaitUntil(() => Find(ResultButtons).GetComponent<CanvasGroup>().interactable, "결과 단추");
+            yield return null;
+        }
+
+        /// <summary>경기와 우리 컴포넌트의 Update·LateUpdate 전부를 600 프레임 돌려 할당이 없는지 본다. 처음 한 번만 생기는 것은 먼저 한 바퀴 돌려 둔다.</summary>
+        protected static void MeasureFrames(string what, SimInput input, int leastUpdates)
+        {
+            MatchRunner match = Match;
+            var updates = new List<Action>();
+            foreach (MonoBehaviour component in Object.FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Include))
+            {
+                string space = component.GetType().Namespace ?? string.Empty;
+                if (component == match || !space.StartsWith("CatGames.", StringComparison.Ordinal) || space.Contains(".Tests")) continue;
+                foreach (string name in new[] { "Update", "LateUpdate" })
+                {
+                    MethodInfo method = component.GetType().GetMethod(name, BindingFlags.Instance | BindingFlags.NonPublic);
+                    if (method != null) updates.Add((Action)method.CreateDelegate(typeof(Action), component));
+                }
+            }
+
+            TestDelegate frames = () =>
+            {
+                for (int i = 0; i < MeasuredFrames; i++)
+                {
+                    match.Advance(Frame, input);
+                    for (int j = 0; j < updates.Count; j++) updates[j]();
+                }
+            };
+            frames();
+            Assert.GreaterOrEqual(updates.Count, leastUpdates, "전제: 컴포넌트들을 모았다 (" + what + ")");
+            Assert.That(frames, Is.Not.AllocatingGCMemory(), what);
         }
 
         // 재생기는 씬을 넘어 살아 있으므로 서비스와 함께 손으로 치운다

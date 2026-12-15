@@ -17,7 +17,6 @@ namespace CatGames.CatMakja.Tests.PlayMode
     /// </summary>
     public sealed class RecordTests : GameSceneTestBase
     {
-        private const float Frame = 1f / 60f;
         private const int MatchFrames = 60 * 120;
         private const float ShortRunSeconds = 8f;
         private const int MaxMatches = 10;

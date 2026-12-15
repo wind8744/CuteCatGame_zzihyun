@@ -302,6 +302,7 @@ namespace CatGames.CatMakja.Sim
             pick.UsesLeft = 1;
             pick.Armed = true;
             pick.Loose = false;
+            pick.IsReturned = false;
             pick.AgeTicks = 0;
             pick.LifeTicks = lifeTicks;
             pick.ArmTicks = 0;
@@ -621,6 +622,7 @@ namespace CatGames.CatMakja.Sim
                 c.HitDone = true;
                 yarn.Owner = i;
                 yarn.Loose = false;
+                yarn.IsReturned = true;
                 yarn.DirX = c.LungeX;
                 yarn.DirY = c.LungeY;
                 yarn.Bounces = 0;
@@ -662,7 +664,8 @@ namespace CatGames.CatMakja.Sim
 
                 if (Launch(c, yarn.DirX, yarn.DirY, _it.YarnPower, true))
                 {
-                    _events.Add(SimEventType.YarnHit, yarn.Owner, i, c.X, c.Y, _it.YarnPower, yarn.Owner == i ? SimEvent.FlagOwnItem : 0);
+                    int flags = (yarn.Owner == i ? SimEvent.FlagOwnItem : 0) | (yarn.IsReturned ? SimEvent.FlagReturned : 0);
+                    _events.Add(SimEventType.YarnHit, yarn.Owner, i, c.X, c.Y, _it.YarnPower, flags);
                 }
 
                 EndItem(yarn, 0);

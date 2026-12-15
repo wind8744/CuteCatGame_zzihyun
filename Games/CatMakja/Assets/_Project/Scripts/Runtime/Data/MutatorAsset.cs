@@ -18,6 +18,9 @@ namespace CatGames.CatMakja.Data
         [SerializeField] private float _yarnPower;
         [SerializeField] private float _yarnLane;
 
+        /// <summary>변형 규칙의 코드 이름. 글의 키에 쓴다.</summary>
+        public string MutatorName => _mutatorName;
+
         /// <summary>시뮬레이션에 넘길 복사본.</summary>
         public MutatorData ToSim()
         {

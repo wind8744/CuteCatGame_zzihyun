@@ -21,7 +21,6 @@ namespace CatGames.CatMakja.Tests.PlayMode
     {
         private const string KeyboardName = "MakjaItemKeyboard";
         private const string Face = ItemButton + "/Face";
-        private const float Frame = 1f / 60f;
 
         private Keyboard _keyboard;
 

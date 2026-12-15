@@ -124,7 +124,8 @@ namespace CatGames.CatMakja.Progress
         [Serializable]
         private sealed class Data
         {
-            [SerializeField] private List<Round> _rounds;
+            // JsonUtility 는 빠진 목록을 빈 목록으로 채운다. 쓸 수 없는 항목 하나를 두면 키가 빠졌을 때 그것이 남아 걸린다.
+            [SerializeField] private List<Round> _rounds = new List<Round> { new Round() };
             [SerializeField] private int _ending = SaveFlag.Missing;
 
             public Data()

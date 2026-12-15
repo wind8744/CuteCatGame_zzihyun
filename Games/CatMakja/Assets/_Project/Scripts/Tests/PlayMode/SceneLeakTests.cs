@@ -52,6 +52,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
             yield return PlayToResult();
             yield return Tap(ToTitleButton);
             yield return WaitForScene(SceneNames.Title);
+            yield return Tap(FreeCard + "/BackButton");
 
             Services.Get<PlayerProfile>().ChooseFur("Tuxedo");
             Services.Get<PlayerProfile>().FinishPractice();
@@ -82,6 +83,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
                 Services.Get<DeviceSettings>(), Services.Get<ISystemLanguageSource>(),
                 Services.Get<IHaptics>(), Services.Get<SoundPlayer>(),
                 Services.Get<GameFlow>(), Services.Get<PlayerProfile>(), Services.Get<CampaignProgress>(), Services.Get<ItemLoadout>(),
+                Services.Get<CourseRecords>(), Services.Get<StickerBook>(), Services.Get<DailyDiary>(), Services.Get<ITodaySource>(),
             };
         }
 

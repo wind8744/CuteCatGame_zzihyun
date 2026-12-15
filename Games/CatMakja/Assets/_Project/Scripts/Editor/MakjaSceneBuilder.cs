@@ -48,8 +48,6 @@ namespace CatGames.CatMakja.Editor
             MatchRunner match = ProtoSceneBuilder.AddMatch(camera, out PaintedMatchView view);
             var runner = new SerializedObject(match);
             SceneKit.Find(runner, "_isStaged").boolValue = true;
-            ProtoSceneBuilder.SetCourses(runner, MakjaPaths.Courses);
-            ProtoSceneBuilder.SetRivals(runner, ProtoSceneBuilder.Rivals);
             runner.ApplyModifiedPropertiesWithoutUndo();
 
             // 연습은 GameSession 이 청받았을 때만 켠다
@@ -64,6 +62,8 @@ namespace CatGames.CatMakja.Editor
             var session = new SerializedObject(new GameObject(SessionName).AddComponent<GameSession>());
             SceneKit.SetObject(session, "_match", match);
             SceneKit.SetObject(session, "_cup", MakjaDataBuilder.LoadRequired<CupAsset>(MakjaPaths.Cup));
+            SceneKit.SetObject(session, "_league", MakjaDataBuilder.LoadRequired<CupAsset>(MakjaPaths.League));
+            SceneKit.SetObject(session, "_menu", MakjaDataBuilder.LoadRequired<MatchMenuAsset>(MakjaPaths.MatchMenu));
             SceneKit.SetObject(session, "_furs", MakjaDataBuilder.LoadRequired<HeroFursAsset>(MakjaPaths.HeroFurs));
             SceneKit.SetObject(session, "_practiceData", practiceAsset);
             SceneKit.SetObject(session, "_practice", practiceObject.GetComponent<PracticeSession>());

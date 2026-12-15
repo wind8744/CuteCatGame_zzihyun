@@ -40,11 +40,19 @@ namespace CatGames.CatMakja.UI
 
         // ResultNext 의 번호 순서
         [SerializeField] private string[] _nextKeys = Array.Empty<string>();
-        [SerializeField] private GameObject _toTitleLabel;
-        [SerializeField] private GameObject _toBracketLabel;
+        [SerializeField] private LocalizeStringEvent _leaveLabel;
+
+        // MatchMode 의 번호 순서: 나가면 그것을 고른 화면이다
+        [SerializeField] private string[] _leaveKeys = Array.Empty<string>();
 
         // 순한 맛 단추가 옆에 서면 나가는 단추가 비켜선다
         [SerializeField] private float _asideX = 210f;
+
+        // 단추가 하나뿐이면 카드의 아래를 접는다. 소식은 카드의 아래 가장자리를 따라간다.
+        [SerializeField] private RectTransform _skin;
+        [SerializeField] private RectTransform _newsPlace;
+        [SerializeField] private NewsBoard _news;
+        [SerializeField] private float _fold = 150f;
 
         [Header("Timing")]
         [SerializeField] private float _buttonDelay = 1f;
@@ -171,8 +179,11 @@ namespace CatGames.CatMakja.UI
             _titleButton.gameObject.SetActive(!isWon);
             var leave = (RectTransform)_titleButton.transform;
             leave.anchoredPosition = new Vector2(ready.OffersGentle ? _asideX : 0f, leave.anchoredPosition.y);
-            _toTitleLabel.SetActive(ready.Mode != MatchMode.Cup);
-            _toBracketLabel.SetActive(ready.Mode == MatchMode.Cup);
+            _leaveLabel.SetEntry(_leaveKeys[(int)ready.Mode]);
+            float fold = isWon ? _fold : 0f;
+            _skin.offsetMin = new Vector2(0f, fold);
+            _newsPlace.anchoredPosition = new Vector2(0f, fold);
+            _news.Show(ready.News);
 
             foreach (GameObject note in _notes) note.SetActive(!ready.IsSeries);
             _series.gameObject.SetActive(ready.IsSeries);

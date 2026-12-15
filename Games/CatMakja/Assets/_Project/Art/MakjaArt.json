@@ -177,6 +177,9 @@
     {"name": "SPR_Icon_Gentle", "group": "UI", "size": [72, 96], "pivot": [0.5, 0.5], "ppu": 100},
     {"name": "SPR_Ribbon_Bow", "group": "UI", "size": [200, 150], "pivot": [0.5, 0.5], "ppu": 100},
     {"name": "SPR_GoalMark_Idle", "group": "Fx", "size": [180, 150], "pivot": [0.5, 0.5], "ppu": 100},
-    {"name": "SPR_Focus_Ring", "group": "UI", "size": [108, 108], "pivot": [0.5, 0.5], "ppu": 100, "border": [44, 44, 44, 44]}
+    {"name": "SPR_Focus_Ring", "group": "UI", "size": [108, 108], "pivot": [0.5, 0.5], "ppu": 100, "border": [44, 44, 44, 44]},
+    {"name": "SPR_Icon_Crown", "group": "UI", "size": [150, 110], "pivot": [0.5, 0.5], "ppu": 100},
+    {"name": "SPR_Stamp_Tried", "group": "UI", "size": [120, 120], "pivot": [0.5, 0.5], "ppu": 100},
+    {"name": "SPR_Icon_Clock", "group": "UI", "size": [100, 110], "pivot": [0.5, 0.5], "ppu": 100}
   ]
 }

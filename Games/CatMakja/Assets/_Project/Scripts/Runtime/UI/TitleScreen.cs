@@ -6,6 +6,7 @@ using UnityEngine.UI;
 using CatGames.CatMakja.Audio;
 using CatGames.CatMakja.Core;
 using CatGames.CatMakja.Data;
+using CatGames.CatMakja.Match;
 using CatGames.CatMakja.Progress;
 using CatGames.Core;
 using CatGames.Core.Audio;
@@ -15,8 +16,8 @@ using CatGames.Core.Scenes;
 namespace CatGames.CatMakja.UI
 {
     /// <summary>
-    /// Title 씬의 진입점: 메뉴, 털 고르기, 대진표, 설정, 엔딩, 크레딧 가운데 하나를 보이고 경기로 보낸다.
-    /// 큰 단추 하나가 이어지는 길이다: 털 → 연습 → 대진표, 우승했는데 시상식을 못 봤으면 시상식. 글자는 씬의 LocalizeStringEvent 가 표에서 채운다.
+    /// Title 씬의 진입점: 메뉴와 다른 화면들 가운데 하나를 보이고 경기로 보낸다. 메뉴에 무엇이 보이는지는 TitleMenu 가 정한다.
+    /// 큰 단추 하나가 이어지는 길이다: 털 → 연습 → 대진표 → 시상식, 그 뒤에는 매운맛 리그. 글자는 씬의 LocalizeStringEvent 가 표에서 채운다.
     /// </summary>
     [DefaultExecutionOrder(ExecutionOrder)]
     public sealed class TitleScreen : MonoBehaviour
@@ -25,19 +26,12 @@ namespace CatGames.CatMakja.UI
         private const int ExecutionOrder = -100;
 
         [SerializeField] private CupAsset _cup;
+        [SerializeField] private CupAsset _league;
+        [SerializeField] private MatchMenuAsset _matches;
         [SerializeField] private AudioSetAsset _audio;
 
         [Header("Menu")]
-        [SerializeField] private GameObject _menu;
-        [SerializeField] private Button _startButton;
-        [SerializeField] private Button _settingsButton;
-
-        // 맵과 상대를 골라 보는 시험용 길 (BuildFeatures.HasMapPicker)
-        [SerializeField] private Button _mapPickerButton;
-
-        // 큰 단추의 글 둘: 처음이면 시작, 하던 대회가 있으면 이어 하기
-        [SerializeField] private GameObject _startLabel;
-        [SerializeField] private GameObject _continueLabel;
+        [SerializeField] private TitleMenu _menu;
 
         // 로고 그림은 한국어 이름이다. 다른 언어는 이름을 글자로 적는다.
         [SerializeField] private GameObject _logo;
@@ -51,6 +45,11 @@ namespace CatGames.CatMakja.UI
         [Header("Pages")]
         [SerializeField] private FurPage _fur;
         [SerializeField] private BracketPage _bracket;
+        [SerializeField] private BracketPage _leaguePage;
+        [SerializeField] private DailyPage _daily;
+        [SerializeField] private FreePage _free;
+        [SerializeField] private StickerPage _stickers;
+        [SerializeField] private OpeningCard _opening;
         [SerializeField] private SettingsPanel _settings;
         [SerializeField] private CutShow _ending;
         [SerializeField] private CutShow _credits;
@@ -60,6 +59,7 @@ namespace CatGames.CatMakja.UI
         private PlayerProfile _profile;
         private CampaignProgress _campaign;
         private CupBoard _board;
+        private StickerBook _book;
         private TitlePage _page;
 
         // 털 고르기와 크레딧은 여러 곳에서 온다. 온 곳으로 돌아간다.
@@ -78,16 +78,29 @@ namespace CatGames.CatMakja.UI
             _profile = Services.Get<PlayerProfile>();
             _campaign = Services.Get<CampaignProgress>();
             _board = new CupBoard(_cup, _campaign);
+            _book = Services.Get<StickerBook>();
+            var ledger = new MatchLedger(
+                Services.Get<SaveSystem>(), Services.Get<CourseRecords>(), _book, Services.Get<DailyDiary>(), _board, new CupBoard(_league, _campaign), _matches);
+            ledger.CatchUp();
         }
 
         private void OnEnable()
         {
-            _startButton.onClick.AddListener(GoOn);
-            _settingsButton.onClick.AddListener(OnSettingsButtonClicked);
-            _mapPickerButton.onClick.AddListener(OnMapPickerButtonClicked);
+            _menu.StartRequested += GoOn;
+            _menu.PageRequested += Show;
             _fur.Chosen += OnFurChosen;
             _bracket.StartRequested += OnRoundRequested;
-            _bracket.Closed += OnBracketClosed;
+            _bracket.Closed += ShowMenu;
+            _bracket.OtherRequested += OnLeagueRequested;
+            _leaguePage.StartRequested += OnLeagueRoundRequested;
+            _leaguePage.Closed += ShowMenu;
+            _leaguePage.OtherRequested += OnCupRequested;
+            _daily.StartRequested += OnDayRequested;
+            _daily.Closed += ShowMenu;
+            _free.StartRequested += OnFreeRequested;
+            _free.Closed += ShowMenu;
+            _stickers.Closed += ShowMenu;
+            _opening.Closed += OnOpeningClosed;
             _settings.Closed += OnSettingsClosed;
             _settings.PracticeRequested += OnPracticeRequested;
             _settings.FurRequested += OnFurRequested;
@@ -110,12 +123,21 @@ namespace CatGames.CatMakja.UI
 
         private void OnDisable()
         {
-            _startButton.onClick.RemoveListener(GoOn);
-            _settingsButton.onClick.RemoveListener(OnSettingsButtonClicked);
-            _mapPickerButton.onClick.RemoveListener(OnMapPickerButtonClicked);
+            _menu.StartRequested -= GoOn;
+            _menu.PageRequested -= Show;
             _fur.Chosen -= OnFurChosen;
             _bracket.StartRequested -= OnRoundRequested;
-            _bracket.Closed -= OnBracketClosed;
+            _bracket.Closed -= ShowMenu;
+            _bracket.OtherRequested -= OnLeagueRequested;
+            _leaguePage.StartRequested -= OnLeagueRoundRequested;
+            _leaguePage.Closed -= ShowMenu;
+            _leaguePage.OtherRequested -= OnCupRequested;
+            _daily.StartRequested -= OnDayRequested;
+            _daily.Closed -= ShowMenu;
+            _free.StartRequested -= OnFreeRequested;
+            _free.Closed -= ShowMenu;
+            _stickers.Closed -= ShowMenu;
+            _opening.Closed -= OnOpeningClosed;
             _settings.Closed -= OnSettingsClosed;
             _settings.PracticeRequested -= OnPracticeRequested;
             _settings.FurRequested -= OnFurRequested;
@@ -133,18 +155,21 @@ namespace CatGames.CatMakja.UI
         private void Show(TitlePage page)
         {
             _page = page;
-            _menu.SetActive(page == TitlePage.Menu);
+            bool isMenu = page == TitlePage.Menu;
+            bool isOpening = isMenu && _campaign.IsEndingSeen && !_book.IsOpeningShown;
+            _menu.gameObject.SetActive(isMenu);
+            _menu.SetKeysOn(!isOpening);
+            _opening.gameObject.SetActive(isOpening);
             _fur.gameObject.SetActive(page == TitlePage.Fur);
             _bracket.gameObject.SetActive(page == TitlePage.Bracket);
+            _leaguePage.gameObject.SetActive(page == TitlePage.League);
+            _daily.gameObject.SetActive(page == TitlePage.Daily);
+            _free.gameObject.SetActive(page == TitlePage.Free);
+            _stickers.gameObject.SetActive(page == TitlePage.Stickers);
             _ending.gameObject.SetActive(page == TitlePage.Ending);
             _credits.gameObject.SetActive(page == TitlePage.Credits);
             if (page == TitlePage.Settings) _settings.Open();
             else _settings.Close();
-
-            bool isStarted = _board.Next > 0 || _profile.IsPracticeDone;
-            _startLabel.SetActive(!isStarted);
-            _continueLabel.SetActive(isStarted);
-            _mapPickerButton.gameObject.SetActive(BuildFeatures.HasMapPicker);
 
             bool isCeremony = page == TitlePage.Ending;
             Services.Get<SoundPlayer>().PlayMusic(isCeremony ? _audio.WinMusic : _audio.TitleMusic, _audio.MusicVolume, !isCeremony, _audio.MusicFadeSeconds);
@@ -166,7 +191,7 @@ namespace CatGames.CatMakja.UI
             if (!_profile.HasFur) OpenFur(false);
             else if (!_profile.IsPracticeDone) StartPractice(TitlePage.Bracket);
             else if (_board.IsChampion && !_campaign.IsEndingSeen) Show(TitlePage.Ending);
-            else Show(TitlePage.Bracket);
+            else Show(_campaign.IsEndingSeen ? TitlePage.League : TitlePage.Bracket);
         }
 
         private void OpenFur(bool isFromSettings)
@@ -203,16 +228,41 @@ namespace CatGames.CatMakja.UI
             _nameLabel.SetActive(!hasLogo);
         }
 
-        private void OnSettingsButtonClicked()
+        private void OnLeagueRequested()
         {
-            Show(TitlePage.Settings);
+            Show(TitlePage.League);
         }
 
-        private void OnMapPickerButtonClicked()
+        private void OnCupRequested()
+        {
+            Show(TitlePage.Bracket);
+        }
+
+        private void OnLeagueRoundRequested(int round, bool isGentle)
         {
             if (_isStarting) return;
-            _flow.ChooseFree();
+            _flow.ChooseLeague(round);
             StartMatch();
+        }
+
+        private void OnDayRequested(CalendarDay day)
+        {
+            if (_isStarting) return;
+            _flow.ChooseDay(day);
+            StartMatch();
+        }
+
+        private void OnFreeRequested(FreeChoice choice)
+        {
+            if (_isStarting) return;
+            _flow.ChooseFree(choice);
+            StartMatch();
+        }
+
+        private void OnOpeningClosed()
+        {
+            _book.FinishOpening();
+            Show(TitlePage.Menu);
         }
 
         private void OnFurChosen()
@@ -256,7 +306,7 @@ namespace CatGames.CatMakja.UI
             Show(_isCreditsFromSettings ? TitlePage.Settings : TitlePage.Menu);
         }
 
-        private void OnBracketClosed()
+        private void ShowMenu()
         {
             Show(TitlePage.Menu);
         }

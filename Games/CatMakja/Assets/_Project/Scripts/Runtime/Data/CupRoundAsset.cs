@@ -4,7 +4,7 @@ using CatGames.CatMakja.Sim.Headless;
 
 namespace CatGames.CatMakja.Data
 {
-    /// <summary>대회의 판 하나 (허브 §11.1). 에셋 `SO_CupRound_<이름>` 은 시작값 글(`[Round.*]`)에서 빌더가 만든다. 뜻은 CupRoundData 에 적혀 있다.</summary>
+    /// <summary>대회나 매운맛 리그의 판 하나 (허브 §11.1, §11.2). 에셋 `SO_CupRound_<이름>` 은 시작값 글(`[Round.*]`, `[League.*]`)에서 빌더가 만든다. 뜻은 CupRoundData 에 적혀 있다.</summary>
     public sealed class CupRoundAsset : ScriptableObject
     {
         [SerializeField] private string _roundName;
@@ -14,6 +14,9 @@ namespace CatGames.CatMakja.Data
         [SerializeField] private PersonaAsset _enemyMate;
         [SerializeField] private AiLevelAsset _level;
         [SerializeField] private AiLevelAsset _gentleLevel;
+
+        // 매운맛 리그의 판에만 있다
+        [SerializeField] private MutatorAsset _mutator;
         [SerializeField] private bool _playerRunsFirst;
         [SerializeField] private bool _enemiesBringItems;
         [SerializeField] private int _enemyItemUses;
@@ -30,6 +33,9 @@ namespace CatGames.CatMakja.Data
         public PersonaAsset EnemyMate => _enemyMate;
         public AiLevelAsset Level => _level;
         public AiLevelAsset GentleLevel => _gentleLevel;
+
+        /// <summary>이 판에 거는 변형 규칙. 없으면 null.</summary>
+        public MutatorAsset Mutator => _mutator;
         public bool EnemiesBringItems => _enemiesBringItems;
         public int EnemyItemUses => _enemyItemUses;
         public int Games => _games;
@@ -66,6 +72,7 @@ namespace CatGames.CatMakja.Data
                 EnemyMate = _enemyMate.PersonaName,
                 Level = _level.LevelName,
                 GentleLevel = _gentleLevel.LevelName,
+                Mutator = _mutator != null ? _mutator.MutatorName : string.Empty,
                 PlayerRunsFirst = _playerRunsFirst,
                 EnemiesBringItems = _enemiesBringItems,
                 EnemyItemUses = _enemyItemUses,

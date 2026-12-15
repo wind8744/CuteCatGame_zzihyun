@@ -14,6 +14,9 @@ namespace CatGames.CatMakja.Sim
         public const int FlagPopped = 64;
         public const int FlagCleared = 128;
 
+        /// <summary>누군가 되돌려 보낸 털실이 맞혔다 (YarnHit).</summary>
+        public const int FlagReturned = 256;
+
         public SimEventType Type { get; set; }
         public int Actor { get; set; }
         public int Target { get; set; }

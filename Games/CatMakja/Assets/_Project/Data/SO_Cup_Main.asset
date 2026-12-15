@@ -18,3 +18,5 @@ MonoBehaviour:
   - {fileID: 11400000, guid: e8f4a8389dc2c41b8ba113f372a85e66, type: 2}
   - {fileID: 11400000, guid: 473c46895d5b6442098918b08ac8d9fb, type: 2}
   _lossesBeforeGentle: 2
+  _isFreeOrder: 0
+  _hasCeremony: 1

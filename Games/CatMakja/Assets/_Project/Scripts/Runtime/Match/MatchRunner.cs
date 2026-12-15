@@ -31,9 +31,9 @@ namespace CatGames.CatMakja.Match
         [SerializeField] private HazardTuningAsset _hazards;
         [SerializeField] private AiTuningAsset _ai;
 
-        // 대진 카드에서 차례로 바꾸는 코스와 상대. 하나뿐이면 바꿀 것이 없다.
-        [SerializeField] private CourseAsset[] _courses = Array.Empty<CourseAsset>();
-        [SerializeField] private MatchRivals[] _rivals = Array.Empty<MatchRivals>();
+        // 임시 판의 코스와 상대. Game 씬의 경기는 언제나 Play 로 조건을 받는다.
+        [SerializeField] private CourseAsset _protoCourse;
+        [SerializeField] private MatchRivals _protoRivals;
         [SerializeField] private FeelSettingsAsset _feel;
         [SerializeField] private PersonaAsset _player;
         [SerializeField] private AiLevelAsset[] _levels;
@@ -54,15 +54,13 @@ namespace CatGames.CatMakja.Match
         private MatchDirector[] _directors;
         private MatchDirector _director;
 
-        // 정해진 조건의 경기(대회, 연습)면 있다. 없으면 _courses 와 _rivals 에서 고른 것으로 한다.
+        // Play 로 받은 조건. 없으면 임시 판이다.
         private MatchPlan _plan;
         private CourseAsset _playedCourse;
         private PersonaAsset _partner;
         private PersonaAsset _enemyRunner;
         private PersonaAsset _enemyMate;
         private bool _isPractice;
-        private int _course;
-        private int _rival;
         private bool _playerRunsFirst = true;
         private uint _nextSeed;
         private bool _built;
@@ -104,9 +102,11 @@ namespace CatGames.CatMakja.Match
 
         public FeelSettingsAsset Feel => _feel;
 
-        /// <summary>이 경기의 코스와 고른 상대의 번호.</summary>
+        /// <summary>이 경기의 조건. 임시 판이면 null.</summary>
+        public MatchPlan Plan => _plan;
+
+        /// <summary>이 경기의 코스.</summary>
         public CourseAsset Course => _playedCourse;
-        public int Rivals => _rival;
 
         /// <summary>이 경기의 짝꿍과 상대 둘.</summary>
         public PersonaAsset Partner => _partner;
@@ -124,22 +124,6 @@ namespace CatGames.CatMakja.Match
 
         /// <summary>연습인가.</summary>
         public bool IsPractice => _isPractice;
-
-        /// <summary>그 맵의 몇째 코스인가 (1 부터).</summary>
-        public int CourseNumber
-        {
-            get
-            {
-                int number = 1;
-                int course = Array.IndexOf(_courses, Course);
-                for (int i = 0; i < course; i++)
-                {
-                    if (_courses[i].Map == Course.Map) number++;
-                }
-
-                return number;
-            }
-        }
 
         /// <summary>조준 보정을 쓰는가 (기기 설정).</summary>
         public bool IsAimAssistOn { get; set; } = true;
@@ -305,16 +289,6 @@ namespace CatGames.CatMakja.Match
             MatchBegan?.Invoke();
         }
 
-        /// <summary>대진 카드에서 맵이나 상대를 다음 것으로 바꾼다. 고른 소품은 그대로 들고 간다. 판을 다시 차리므로 카드가 떠 있는 동안에만 듣는다.</summary>
-        public void ChooseNext(MatchChoice choice)
-        {
-            if (_plan != null || IsFrozen || _director.Stage != MatchStage.Lineup) return;
-            if (choice == MatchChoice.Course) _course = (_course + 1) % _courses.Length;
-            else _rival = (_rival + 1) % _rivals.Length;
-            Prepare();
-            Begin(true);
-        }
-
         /// <summary>카드나 카메라 훑기를 넘긴다.</summary>
         public void Skip()
         {
@@ -373,7 +347,7 @@ namespace CatGames.CatMakja.Match
             return (LockedItems & (1 << (int)kind)) != 0;
         }
 
-        // 정해진 조건이나 고른 코스와 상대로 판을 차린다. 다시 하기는 할당 없이 Begin 만 부른다.
+        // 정해진 조건으로 판을 차린다. 다시 하기는 할당 없이 Begin 만 부른다.
         private void EnsureBuilt()
         {
             if (_built) return;
@@ -385,13 +359,16 @@ namespace CatGames.CatMakja.Match
 
         private void Prepare()
         {
-            if (_plan == null) TakeChoice();
+            if (_plan == null) TakeProto();
             else TakePlan();
             PersonaAsset[] personas = { _player, _partner, _enemyRunner, _enemyMate };
 
-            // 고르는 판은 난이도마다 경기 하나를 미리 만들어 두고 (임시 판의 1·2·3), 정해진 판은 하나뿐이다
+            MutatorAsset[] mutators = _plan == null || _plan.Mutator == null ? Array.Empty<MutatorAsset>() : new[] { _plan.Mutator };
+
+            // 임시 판은 난이도마다 경기 하나를 미리 만들어 두고 (1·2·3 키), 정해진 판은 하나뿐이다
             AiLevelAsset[] levels = _plan == null ? _levels : new[] { _plan.EnemyLevel, _plan.PartnerLevel };
-            _config = SimConfigFactory.Build(_tuning, _items, _hazards, _ai, new[] { Course }, Array.Empty<MutatorAsset>(), personas, levels);
+            _config = SimConfigFactory.Build(_tuning, _items, _hazards, _ai, new[] { Course }, mutators, personas, levels);
+            if (mutators.Length > 0) _config.Mutator = _config.Mutators[0];
             _directors = new MatchDirector[_plan == null ? levels.Length : 1];
             for (int i = 0; i < _directors.Length; i++)
             {
@@ -413,13 +390,12 @@ namespace CatGames.CatMakja.Match
             _camera.Init(_feel, _config.Course.Length);
         }
 
-        private void TakeChoice()
+        private void TakeProto()
         {
-            MatchRivals rivals = _rivals[_rival];
-            _playedCourse = _courses[_course];
-            _partner = rivals.Partner;
-            _enemyRunner = rivals.EnemyRunner;
-            _enemyMate = rivals.EnemyMate;
+            _playedCourse = _protoCourse;
+            _partner = _protoRivals.Partner;
+            _enemyRunner = _protoRivals.EnemyRunner;
+            _enemyMate = _protoRivals.EnemyMate;
         }
 
         private void TakePlan()
@@ -488,7 +464,7 @@ namespace CatGames.CatMakja.Match
         {
             _isPaused = false;
             _resumeLeft = 0f;
-            _director.Begin(_nextSeed, _playerRunsFirst, showLineup);
+            _director.Begin(_plan != null && _plan.Seed != 0u ? _plan.Seed : _nextSeed, _playerRunsFirst, showLineup);
             _nextSeed += SeedStep;
             MatchBegan?.Invoke();
         }

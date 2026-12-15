@@ -24,12 +24,15 @@ namespace CatGames.CatMakja.Sim.Headless
         /// <summary>대회의 판들. 차례가 곧 대진표의 순서다.</summary>
         public CupRoundData[] Rounds { get; set; } = Array.Empty<CupRoundData>();
 
+        /// <summary>매운맛 리그의 판들.</summary>
+        public CupRoundData[] League { get; set; } = Array.Empty<CupRoundData>();
+
         /// <summary>코스와 변형 규칙만 바꾼 한 벌. 나머지 데이터는 함께 쓴다.</summary>
         public SimConfig With(string course, string mutator = null)
         {
             var copy = (SimConfig)MemberwiseClone();
             copy.Course = FindCourse(course);
-            copy.Mutator = mutator == null ? null : FindMutator(mutator);
+            copy.Mutator = string.IsNullOrEmpty(mutator) ? null : FindMutator(mutator);
             return copy;
         }
 
