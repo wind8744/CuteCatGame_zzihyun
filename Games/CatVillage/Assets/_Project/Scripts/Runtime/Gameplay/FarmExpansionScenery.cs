@@ -224,7 +224,7 @@ namespace CatGames.CatVillage.Gameplay
 
             // 방문자는 지역 인스턴스가 파괴되면 잊힌다. 새 인스턴스마다 다시 알린다 (같은 인스턴스에 다시 알려도 한 번만 든다).
             region.AddVisitor(_sign);
-            _sign.Show(region.CellToWorld(cell), _farm.NextExpansionPrice);
+            _sign.Show(region.CellToWorld(cell), _farm);
         }
     }
 }

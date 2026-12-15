@@ -19,7 +19,7 @@ namespace CatGames.CatVillage.Gameplay
     /// 축사의 단계도 이 섹션에 있다 (M11): 동물마다 오는 단계가 있고, 아직 오지 않은 동물은 꺼 두고 어디에서도 세지 않는다
     /// (AnimalCount 가 지금 있는 동물의 수이고, 돌봄·줍기·일꾼의 몫이 전부 그 번호 아래만 받는다). 넓히기를 사는 표지판도 여기서 목장에 세운다.
     /// </summary>
-    public sealed class RanchController : MonoBehaviour, ISaveable
+    public sealed class RanchController : MonoBehaviour, ISaveable, IExpansionOwner
     {
         private const string SaveSectionId = "ranch";
         private const int SaveSectionVersion = RanchSaveCodec.CurrentVersion;
@@ -218,6 +218,16 @@ namespace CatGames.CatVillage.Gameplay
             PlaceSign();
             _bus.Publish(new ExpansionLevelRaised(ExpansionKind.Ranch, _ledger.Level));
             return true;
+        }
+
+        /// <summary>
+        /// 지금 BuyExpansion 을 부르면 살 수 있을 때 true: 축사가 열렸고, 끝 단계가 아니고, 재화가 값에 닿는다 (덤이 없다). 표지판의 딱지가 이것을 본다.
+        /// 아무것도 바꾸지 않고 할당하지 않는다.
+        /// </summary>
+        public bool CanBuyExpansion()
+        {
+            return IsOpen && _ledger.Level < _ledger.MaxLevel
+                && ExpansionOffer.CanAfford(_expansion.GetRanchPrice(_ledger.Level + 1), _economy.Coins);
         }
 
         /// <summary>
@@ -530,7 +540,7 @@ namespace CatGames.CatVillage.Gameplay
 
             // 방문자는 지역 인스턴스가 파괴되면 잊힌다. 새 인스턴스마다 다시 알린다 (같은 인스턴스에 다시 알려도 한 번만 든다).
             region.AddVisitor(_sign);
-            _sign.Show(region.CellToWorld(cell), NextExpansionPrice);
+            _sign.Show(region.CellToWorld(cell), this);
         }
 
         // 새 지역 인스턴스는 언제나 닫힌 프리팹에서 뜬다. 어느 지역이든 불러 본다: 목장으로 가는 포털이 없는 지역에서는 아무 일도 없다.

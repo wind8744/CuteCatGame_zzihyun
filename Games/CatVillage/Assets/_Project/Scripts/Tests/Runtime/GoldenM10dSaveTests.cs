@@ -100,6 +100,44 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(GoldenSectionCount, golden.Count, "준비: 골든의 섹션 수");
 
             var warnings = new List<string>();
+            yield return RelaunchCollectingWarnings(warnings);
+            AssertGoldenProgress();
+
+            // 오류가 없고 (나면 테스트 러너가 실패로 만든다), 어느 주인도 "고쳐 읽었다"고 하지 않는다.
+            LogAssert.NoUnexpectedReceived();
+            AssertNothingAdjusted(warnings, "골든을 읽을 때");
+
+            Assert.IsTrue(Saver.SaveNow(), "저장하지 못했다");
+
+            // 다시 쓴 파일: 네 섹션의 버전이 오르고, 그 넷은 정해진 글자고, 나머지 열셋은 글자까지 그대로다.
+            string rewrittenFile = File.ReadAllText(PlayModeTestHelpers.SaveFilePath(SaveDirectory));
+            StringAssert.Contains(RewrittenClockVersionText, rewrittenFile);
+            StringAssert.Contains(RewrittenFarmVersionText, rewrittenFile);
+            StringAssert.Contains(RewrittenRanchVersionText, rewrittenFile);
+            StringAssert.Contains(RewrittenInventoryVersionText, rewrittenFile);
+            Dictionary<string, string> rewritten = ReadEverySection();
+            foreach (KeyValuePair<string, string> section in golden)
+            {
+                Assert.AreEqual(ExpectedRewrite(section.Key, section.Value), rewritten[section.Key], "다시 쓴 섹션: " + section.Key);
+            }
+
+            // 그 파일을 다시 읽고 다시 써도 같다 (왕복). 다시 쓴 파일을 읽을 때에도 고쳐 읽은 것이 없다.
+            warnings.Clear();
+            yield return RelaunchCollectingWarnings(warnings);
+            AssertGoldenProgress();
+            LogAssert.NoUnexpectedReceived();
+            AssertNothingAdjusted(warnings, "다시 쓴 파일을 읽을 때");
+            Assert.IsTrue(Saver.SaveNow(), "두 번째 저장을 하지 못했다");
+            Dictionary<string, string> reread = ReadEverySection();
+            foreach (KeyValuePair<string, string> section in rewritten)
+            {
+                Assert.AreEqual(section.Value, reread[section.Key], "다시 읽어 쓴 섹션: " + section.Key);
+            }
+        }
+
+        // Game 을 다시 켜는 동안의 경고를 warnings 에 모은다.
+        private IEnumerator RelaunchCollectingWarnings(List<string> warnings)
+        {
             Application.LogCallback collect = (condition, stackTrace, type) =>
             {
                 if (type == LogType.Warning)
@@ -116,41 +154,16 @@ namespace CatGames.CatVillage.Tests
             {
                 Application.logMessageReceived -= collect;
             }
+        }
 
-            AssertGoldenProgress();
-
-            // 오류가 없고 (나면 테스트 러너가 실패로 만든다), 어느 주인도 "고쳐 읽었다"고 하지 않는다.
-            LogAssert.NoUnexpectedReceived();
+        // 어느 주인도 "고쳐 읽었다" (섹션을 고쳐 읽음, 단계를 고쳐 읽음, 자리를 비운 기준 시각을 버림) 고 하지 않았다.
+        private static void AssertNothingAdjusted(List<string> warnings, string when)
+        {
             foreach (string warning in warnings)
             {
-                StringAssert.DoesNotContain(RestoreAdjustedLogText, warning);
-                StringAssert.DoesNotContain(LevelAdjustedLogText, warning);
-                StringAssert.DoesNotContain(AnchorIgnoredLogText, warning);
-            }
-
-            Assert.IsTrue(Saver.SaveNow(), "저장하지 못했다");
-
-            // 다시 쓴 파일: 네 섹션의 버전이 오르고, 그 넷은 정해진 글자고, 나머지 열셋은 글자까지 그대로다.
-            string rewrittenFile = File.ReadAllText(PlayModeTestHelpers.SaveFilePath(SaveDirectory));
-            StringAssert.Contains(RewrittenClockVersionText, rewrittenFile);
-            StringAssert.Contains(RewrittenFarmVersionText, rewrittenFile);
-            StringAssert.Contains(RewrittenRanchVersionText, rewrittenFile);
-            StringAssert.Contains(RewrittenInventoryVersionText, rewrittenFile);
-            Dictionary<string, string> rewritten = ReadEverySection();
-            foreach (KeyValuePair<string, string> section in golden)
-            {
-                Assert.AreEqual(ExpectedRewrite(section.Key, section.Value), rewritten[section.Key], "다시 쓴 섹션: " + section.Key);
-            }
-
-            // 그 파일을 다시 읽고 다시 써도 같다 (왕복).
-            yield return Relaunch(SceneNames.Game);
-            AssertGoldenProgress();
-            LogAssert.NoUnexpectedReceived();
-            Assert.IsTrue(Saver.SaveNow(), "두 번째 저장을 하지 못했다");
-            Dictionary<string, string> reread = ReadEverySection();
-            foreach (KeyValuePair<string, string> section in rewritten)
-            {
-                Assert.AreEqual(section.Value, reread[section.Key], "다시 읽어 쓴 섹션: " + section.Key);
+                StringAssert.DoesNotContain(RestoreAdjustedLogText, warning, when);
+                StringAssert.DoesNotContain(LevelAdjustedLogText, warning, when);
+                StringAssert.DoesNotContain(AnchorIgnoredLogText, warning, when);
             }
         }
 

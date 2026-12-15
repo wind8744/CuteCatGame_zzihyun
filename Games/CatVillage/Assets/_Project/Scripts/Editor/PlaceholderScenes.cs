@@ -1071,8 +1071,6 @@ namespace CatGames.CatVillage.Editor
             SetObject(farmScenery, "_sign", farmSign);
             SetObjectArray(farmScenery, "_weedTiles", weedTiles);
             SetObjectArray(farmScenery, "_weedTufts", PlaceholderExpansion.LoadWeedTufts());
-            SetObject(farmSign, "_economy", economy);
-            SetObject(ranchSign, "_economy", economy);
             SetObject(farmScenery, "_cues", expansionCues);
 
             SetObject(economy, "_catalog", catalog);

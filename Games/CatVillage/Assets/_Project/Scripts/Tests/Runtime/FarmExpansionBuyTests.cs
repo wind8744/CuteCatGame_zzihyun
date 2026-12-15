@@ -32,6 +32,8 @@ namespace CatGames.CatVillage.Tests
 
         private const string ExpandConfirmName = "UI_ExpandConfirm";
         private const string SignSpriteName = "SPR_ExpansionSign_Farm";
+        private const string BadgeOnSpriteName = "SPR_ExpansionBadge_On";
+        private const string BadgeOffSpriteName = "SPR_ExpansionBadge_Off";
         private const string WeedTilePrefix = "TILE_Weeds_";
         private const string SoilTileName = "TILE_Soil";
         private const string PaintedGroundLayerName = "PaintedGround";
@@ -86,6 +88,10 @@ namespace CatGames.CatVillage.Tests
         // 박자로 누르는 사이의 쉼 (실제 시간, 초). 누름 하나가 세 프레임이라 박자는 0.15초쯤이다 (밭일의 박자보다 빠르다).
         private const float BeatRestSeconds = 0.1f;
         private const string TapGuardName = "TapGuard";
+
+        // 막 뜬 창의 손가락 막을 보려고 창을 여는 가장 많은 횟수 (창을 연 다음 프레임이 막는 시간 밖이면 다시 연다).
+        private const int FingerCheckAttempts = 3;
+        private const int NoFrame = -1;
         private const string WindowName = "Window";
 
         // 카메라가 그대로라고 보는 거리 (월드 단위) 와, 치우침이 있다고 보는 가장 작은 높이 차.
@@ -116,6 +122,11 @@ namespace CatGames.CatVillage.Tests
 
         private ModalPanel _confirm;
         private ExpansionSign _sign;
+
+        // 마지막 PressKey 의 누름이 처리된 프레임의 실제 시각과 번호, 그 누름으로 넓히기 확인 창이 뜬 프레임의 번호 (뜨지 않았으면 NoFrame).
+        private float _keyPressedAt;
+        private int _keyPressedFrame;
+        private int _keyOpenedFrame;
 
         [TearDown]
         public void TearDownFrameTime()
@@ -456,29 +467,47 @@ namespace CatGames.CatVillage.Tests
             yield return null;
             Assert.AreSame(_sign, Player.PickOffer().Target, "전제: 표지판을 보고 있다");
 
-            // 첫 박자: 표지판의 동작이 창을 띄운다.
-            yield return PressKey(Key.Space);
-            yield return PlayModeTestHelpers.WaitUntil(() => _confirm.IsOpen, "스페이스로 넓히기 확인 창이 열림");
-            float openedAt = Time.unscaledTime;
-
-            // 막 뜬 창의 "넓히기" 자리는 손가락에도 막이다 (그림이 한 번 그려진 뒤에 누름에 맞는다).
-            yield return null;
-            Canvas.ForceUpdateCanvases();
+            // 시각은 모두 누름이 처리된 프레임의 것이다 (PressKey 가 _keyPressedAt 에 남긴다). 입력은 Update 전에 처리되어 창은 그 프레임에 켜지고
+            // (WindowTapGuard 의 시작), HudKeys 는 그 프레임의 LateUpdate 에서 창을 알아보고 키를 판정한다. 누름이 끝난 뒤에 재면 창을 연 프레임이
+            // 길 때 정당하게 산 누름을 막는 시간 안의 것으로 본다.
             var expand = (RectTransform)_confirm.transform.Find(WindowName + "/" + PrimaryButtonName);
             Assert.IsNotNull(expand, "넓히기 버튼이 없다");
-            if (Time.unscaledTime - openedAt < settings.SpendGuardSeconds)
+            float openedAt = 0f;
+            bool isFingerChecked = false;
+            for (int attempt = 0; attempt < FingerCheckAttempts && !isFingerChecked; attempt++)
             {
+                // 첫 박자: 표지판의 동작이 창을 띄운다.
+                yield return PressKey(Key.Space);
+                Assert.IsTrue(_confirm.IsOpen, "스페이스로 넓히기 확인 창이 열리지 않았다");
+                Assert.AreEqual(_keyOpenedFrame, _keyPressedFrame, "창이 스페이스가 처리된 프레임에 켜지지 않았다 (막의 시작과 시험의 기준이 어긋난다)");
+                openedAt = _keyPressedAt;
+
+                // 막 뜬 창의 "넓히기" 자리는 손가락에도 막이다 (그림이 한 번 그려진 뒤에 누름에 맞는다). 그 프레임이 막는 시간 밖이면
+                // 건너뛰지 않고 창을 닫았다 다시 열어 그 구간을 만든다.
+                yield return null;
+                Canvas.ForceUpdateCanvases();
+                if (Time.unscaledTime - openedAt >= settings.SpendGuardSeconds)
+                {
+                    PlayModeTestHelpers.Click(_confirm, SecondaryButtonName);
+                    yield return PlayModeTestHelpers.WaitUntil(() => !Cycle.IsBusy, "나중에로 창이 닫힘");
+                    AssertNothingBought(FirstPrice, BaseLevel);
+                    continue;
+                }
+
                 Assert.IsTrue(guard.IsGuarding, "막 뜬 넓히기 확인 창이 누름을 막지 않는다");
                 Assert.AreEqual(TapGuardName, TopHitName(expand), "막 뜬 창의 넓히기가 곧바로 눌린다");
+                isFingerChecked = true;
             }
 
-            // 다음 박자들: 막는 시간 안에 끝난 누름은 아무것도 누르지 않는다. 다른 창의 막 (WindowTapGuardSeconds) 이 걷혔을 때에도 그렇다.
+            Assert.IsTrue(isFingerChecked, "막는 시간 안에 손가락의 막을 보지 못했다 (창을 " + FingerCheckAttempts + " 번 열었다)");
+
+            // 다음 박자들: 막는 시간 안에 처리된 누름은 아무것도 누르지 않는다. 다른 창의 막 (WindowTapGuardSeconds) 이 걷혔을 때에도 그렇다.
             int guardedBeats = 0;
             bool isPastShortGuard = false;
             while (true)
             {
                 yield return PressKey(Key.Space);
-                float elapsed = Time.unscaledTime - openedAt;
+                float elapsed = _keyPressedAt - openedAt;
                 if (elapsed >= settings.SpendGuardSeconds)
                 {
                     break;
@@ -636,6 +665,25 @@ namespace CatGames.CatVillage.Tests
             Assert.IsFalse(_confirm.IsPrimaryInteractable);
             PlayModeTestHelpers.Click(_confirm, SecondaryButtonName);
             yield return PlayModeTestHelpers.WaitUntil(() => !Cycle.IsBusy, "나중에로 창이 닫힘");
+        }
+
+        [UnityTest]
+        public IEnumerator SignBadge_CoinsEnoughButGiftDoesNotFit_IsGreyUntilTheBagHasRoom()
+        {
+            // 재화는 값에 닿지만 빈 칸이 없고 캣닙 씨앗 묶음의 자리가 11 이다: 사지 못하니 딱지는 회색이다 (R3).
+            int held = SeedMaxStack - FirstOpenedCount + 1;
+            yield return LoadFarmWithBag(
+                FirstPrice, PlayModeTestHelpers.FullBagJson(Inventory.NoSelection, PlayModeTestHelpers.SlotJson(CatnipSeedsId, held)));
+            Assert.IsTrue(_sign.isActiveAndEnabled, "전제: 표지판이 서 있다");
+            Assert.GreaterOrEqual(Economy.Coins, Farm.NextExpansionPrice, "전제: 재화는 값에 닿는다");
+            Assert.IsFalse(_sign.IsAffordable, "덤이 가방에 들어가지 않는데 딱지가 살 수 있다고 한다");
+            Assert.AreEqual(BadgeOffSpriteName, _sign.Badge.sprite.name);
+
+            // 씨앗 하나를 덜면 덤 12 개가 꼭 들어간다: 가방이 바뀐 그 호출 안에서 초록이 된다.
+            Assert.AreEqual(CatnipSeedsId, Bag.GetItemId(0), "전제: 첫 칸이 캣닙 씨앗이다");
+            Assert.IsTrue(Bag.TryRemoveAt(0, 1));
+            Assert.IsTrue(_sign.IsAffordable, "덤이 들어가게 됐는데 딱지가 회색이다");
+            Assert.AreEqual(BadgeOnSpriteName, _sign.Badge.sprite.name);
         }
 
         [UnityTest]
@@ -832,13 +880,26 @@ namespace CatGames.CatVillage.Tests
             return hits.Count > 0 ? hits[0].gameObject.name : string.Empty;
         }
 
-        // 가상 키보드에서 그 키를 눌렀다 뗀다.
+        // 가상 키보드에서 그 키를 눌렀다 뗀다. 누름이 처리된 프레임 (넣은 뒤 첫 프레임. 입력은 그 프레임의 Update 전에 처리된다) 의 실제 시각과 번호를
+        // _keyPressedAt·_keyPressedFrame 에, 넓히기 확인 창이 처음 떠 있는 것을 본 프레임의 번호를 _keyOpenedFrame 에 남긴다.
         private IEnumerator PressKey(Key key)
         {
+            bool wasOpen = _confirm != null && _confirm.IsOpen;
+            _keyOpenedFrame = NoFrame;
             HoldKeys(key);
             for (int i = 0; i < PressFrames; i++)
             {
                 yield return null;
+                if (i == 0)
+                {
+                    _keyPressedAt = Time.unscaledTime;
+                    _keyPressedFrame = Time.frameCount;
+                }
+
+                if (!wasOpen && _keyOpenedFrame == NoFrame && _confirm != null && _confirm.IsOpen)
+                {
+                    _keyOpenedFrame = Time.frameCount;
+                }
             }
 
             HoldKeys();

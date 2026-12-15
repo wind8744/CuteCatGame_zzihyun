@@ -25,7 +25,7 @@ namespace CatGames.CatVillage.Gameplay
     /// 덤이 가방에 전부 들어가지 않으면 사지 않는다 (수확·가게와 같은 "전부 아니면 하나도". 확인 창이 미리 알리고 첫 버튼을 끈다).
     /// 잠긴 칸의 잡초 덮개와 표지판의 모습은 FarmExpansionScenery 가 이 주인의 단계를 읽어 입힌다 (단계가 오르면 ExpansionLevelRaised 로 알린다).
     /// </summary>
-    public sealed class FarmController : MonoBehaviour, ISaveable
+    public sealed class FarmController : MonoBehaviour, ISaveable, IExpansionOwner
     {
         private const string SaveSectionId = "farm";
         private const int SaveSectionVersion = FarmSaveCodec.CurrentVersion;
@@ -259,6 +259,20 @@ namespace CatGames.CatVillage.Gameplay
             count = _worldDefinition.GetSoilCellCount(_field.Level + 1) - _worldDefinition.GetSoilCellCount(_field.Level);
             seed = _catalog.FindCheapestSeedSoldIn(_seasons.GetSeason(_day));
             return seed != null && count > 0;
+        }
+
+        /// <summary>
+        /// 지금 BuyExpansion 을 부르면 살 수 있을 때 true: 끝 단계가 아니고, 재화가 값에 닿고, 덤이 있으면 가방에 전부 들어간다. 표지판의 딱지가 이것을 본다.
+        /// 아무것도 바꾸지 않고 할당하지 않는다.
+        /// </summary>
+        public bool CanBuyExpansion()
+        {
+            if (_field.Level >= _field.MaxLevel || !ExpansionOffer.CanAfford(_expansion.GetFarmPrice(_field.Level + 1), _economy.Coins))
+            {
+                return false;
+            }
+
+            return !TryGetExpansionGift(out ItemDefinition seed, out int seedCount) || _inventory.CanAdd(seed, seedCount);
         }
 
         /// <summary>
