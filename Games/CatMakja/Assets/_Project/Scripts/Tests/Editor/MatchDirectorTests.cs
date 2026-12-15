@@ -16,6 +16,8 @@ namespace CatGames.CatMakja.Tests.Editor
         private const float Frame = SimTuning.Dt;
         private const int MaxFrames = 60 * 150;
         private const uint Seed = 5u;
+        private const uint HashStart = 2166136261u;
+        private const uint HashPrime = 16777619u;
 
         private FeelSettingsAsset _feel;
         private SimConfig _config;
@@ -94,6 +96,64 @@ namespace CatGames.CatMakja.Tests.Editor
             Assert.AreEqual(first.Progress, director.FirstRecord.Progress);
             Assert.AreEqual(second.Ticks, director.SecondRecord.Ticks);
             Assert.AreEqual(second.Progress, director.SecondRecord.Progress);
+        }
+
+        // S3 에서 그림을 바꾸기 전의 코드로 잰 값이다. 보이는 것을 고치는 일은 판의 결과를 바꾸지 않는다.
+        // 규칙이나 시작값(MakjaStartValues.ini)을 일부러 바꿨을 때만, 실패 메시지의 값으로 고친다.
+        [TestCase(5u, true, 3580709410u)]
+        [TestCase(77u, false, 3497196893u)]
+        [TestCase(4242u, true, 1558604021u)]
+        public void Match_KnownSeed_PlaysOutExactlyAsBefore(uint seed, bool playerRunsFirst, uint expected)
+        {
+            MatchDirector director = NewDirector(_feel);
+            director.Begin(seed, playerRunsFirst);
+            var input = new SimInput { MoveY = 1f, Shove = true, AimAssist = true };
+            uint hash = HashStart;
+            for (int frame = 0; frame < MaxFrames && director.Stage != MatchStage.Result; frame++)
+            {
+                director.Tick(Frame, input);
+                hash = (hash ^ director.World.StateHash()) * HashPrime;
+            }
+
+            Assert.AreEqual(MatchStage.Result, director.Stage, "경기가 끝나지 않는다");
+            Assert.AreEqual(expected, hash, "같은 씨앗의 경기가 달라졌다");
+        }
+
+        [Test]
+        public void Draw_FrameShorterThanTick_MovesBetweenTicksWithoutStopping()
+        {
+            MatchDirector director = NewDirector(_feel);
+            director.Begin(Seed, true);
+            var input = new SimInput { MoveY = 1f };
+            while (director.Stage == MatchStage.Prep) director.Tick(Frame, input);
+            for (int i = 0; i < 30; i++) director.Tick(Frame, input);
+
+            // 120 Hz 화면: 틱은 두 프레임에 한 번 돌지만 그리는 자리는 프레임마다 고르게 나아간다
+            float expected = director.World.Tuning.WalkSpeed * _config.Personas[0].Spec.SpeedScale * Frame * 0.5f;
+            for (int i = 0; i < 20; i++)
+            {
+                float before = director.DrawY(0);
+                director.Tick(Frame * 0.5f, input);
+                Assert.That(director.DrawY(0) - before, Is.EqualTo(expected).Within(expected * 0.05f), "프레임 " + i);
+                Assert.LessOrEqual(director.DrawY(0), director.World.Runner.Y + 0.0001f, "아직 일어나지 않은 자리를 그리지 않는다");
+                Assert.That(director.DrawLag, Is.InRange(0f, Frame + 0.0001f));
+            }
+        }
+
+        [Test]
+        public void Draw_TurnBegins_StartsAtTheCatsRealPlaces()
+        {
+            MatchDirector director = NewDirector(_feel);
+            director.Begin(Seed, true);
+            Play(director, new List<MatchStage> { director.Stage });
+
+            director.Begin(Seed, false);
+
+            for (int i = 0; i < director.World.CatCount; i++)
+            {
+                Assert.AreEqual(director.World.GetCat(i).X, director.DrawX(i), 0.0001f);
+                Assert.AreEqual(director.World.GetCat(i).Y, director.DrawY(i), 0.0001f);
+            }
         }
 
         [Test]

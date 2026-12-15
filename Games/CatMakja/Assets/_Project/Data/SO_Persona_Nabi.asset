@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: CatGames.CatMakja::CatGames.CatMakja.Data.PersonaAsset
   _personaName: Nabi
   _catClass: {fileID: 11400000, guid: 01736fc496b644873961155b68502f8b, type: 2}
+  _look: {fileID: 11400000, guid: f93157c487b9d459ebaa65f3ddafa73e, type: 2}
   _react: 0.16
   _predict: 0.3
   _aimSigma: 0.28

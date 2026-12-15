@@ -5,6 +5,8 @@
     "CatGames.CatMakja",
     "CatGames.CatMakja.Sim",
     "CatGames.Core",
+    "CatGames.Cats",
+    "CatGames.Cats.Editor",
     "UnityEngine.UI",
     "Unity.InputSystem",
     "Unity.RenderPipelines.Universal.Runtime",

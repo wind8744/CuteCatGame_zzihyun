@@ -32,7 +32,7 @@ namespace CatGames.CatMakja.Data
         [SerializeField] private float _cameraMinHeight = 15f;
         [SerializeField] private float _cameraWidthUnits = 8f;
         [SerializeField] private float _cameraOwnerHeight = 0.36f;
-        [SerializeField] private float _cameraEndMargin = 3f;
+        [SerializeField] private float _cameraEndMargin = 6f;
         [SerializeField] private float _cameraBlockLeadMax = 4.5f;
         [SerializeField] private float _cameraOwnerMargin = 0.15f;
 
@@ -61,7 +61,7 @@ namespace CatGames.CatMakja.Data
         /// <summary>달리는 턴에 따라가는 고양이를 두는 높이 (화면 아래에서의 몫). 엄지가 덮는 아래쪽에는 지나온 길만 보이게 한다 (허브 §6.2).</summary>
         public float CameraOwnerHeight => _cameraOwnerHeight;
 
-        /// <summary>결승선 위로 더 보이는 거리 (u).</summary>
+        /// <summary>결승선 위로 더 보이는 거리 (u). 결승 아치(꼭대기 3.7 u)가 화면 위의 HUD 줄 아래로 다 들어오는 길이다.</summary>
         public float CameraEndMargin => _cameraEndMargin;
         public float CameraBlockLeadMax => _cameraBlockLeadMax;
         public float CameraOwnerMargin => _cameraOwnerMargin;

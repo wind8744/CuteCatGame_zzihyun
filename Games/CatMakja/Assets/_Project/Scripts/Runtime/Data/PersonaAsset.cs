@@ -13,6 +13,9 @@ namespace CatGames.CatMakja.Data
         [SerializeField] private string _personaName;
         [SerializeField] private CatClassAsset _catClass;
 
+        // 그림. 시뮬레이션은 모른다 (ToSim 에 넣지 않는다). 사람 흉내 두뇌는 화면에 나오지 않아 비어 있다.
+        [SerializeField] private CatLookAsset _look;
+
         // 판단
         [SerializeField] private float _react;
         [SerializeField] private float _predict;
@@ -35,6 +38,9 @@ namespace CatGames.CatMakja.Data
 
         /// <summary>코드 이름 (`Docs/cat-roster.md`).</summary>
         public string PersonaName => _personaName;
+
+        /// <summary>이 고양이의 그림.</summary>
+        public CatLookAsset Look => _look;
 
         /// <summary>시뮬레이션에 넘길 복사본.</summary>
         public AiPersona ToSim()

@@ -1,0 +1,171 @@
+using UnityEngine;
+using CatGames.Cats;
+using CatGames.CatMakja.Data;
+using CatGames.CatMakja.Match;
+using CatGames.CatMakja.Sim;
+
+namespace CatGames.CatMakja.View
+{
+    /// <summary>
+    /// 진짜 그림으로 그리는 판 (M1 S3): 맵, 고양이 넷, 짝꿍의 자리 표식, 기록선, 맞은 자리의 별.
+    /// 세계를 읽기만 하고, 고양이의 자리는 앞 틱과 마지막 틱 사이로 이어 그린다 (MatchDirector.DrawX).
+    /// </summary>
+    public sealed class PaintedMatchView : MatchView
+    {
+        // 달리는 편의 남은 고양이는 결승선 너머에서 응원한다 (허브 §4.1). 세계에는 없는 고양이다.
+        private const float CheerX = -2.3f;
+        private const float CheerBeyond = 1.45f;
+
+        // 짝꿍이 제자리에 서면 표식이 몸에 가려 지저분하다
+        private const float MarkHideDistance = 1f;
+
+        [SerializeField] private MapAsset _map;
+        [SerializeField] private MatchArtAsset _art;
+        [SerializeField] private CatView _catPrefab;
+
+        private readonly CatView[] _cats = new CatView[World.MaxCats];
+        private MatchCast _cast;
+        private CourseView _course;
+        private HitStars _stars;
+        private CatView _cheer;
+        private SpriteRenderer _recordLine;
+        private SpriteRenderer _partnerMark;
+
+        /// <summary>세계의 그 고양이를 그리는 것 (테스트가 본다).</summary>
+        public CatView GetCat(int index)
+        {
+            return _cats[index];
+        }
+
+        public override void Build(MatchDirector director, MatchCast cast)
+        {
+            _cast = cast;
+            World world = director.World;
+            _course = new CourseView(NewGroup("Course"), world, _map, _art);
+
+            Transform group = NewGroup("Cats");
+            for (int i = 0; i < _cats.Length; i++)
+            {
+                _cats[i] = NewCat("Cat" + i, group);
+            }
+
+            _cheer = NewCat("Cheer", group);
+
+            Transform marks = NewGroup("Marks");
+            float width = world.Course.Width;
+            var lineSize = new Vector2(width, SpriteKit.Height(_art.RecordLine));
+            _recordLine = SpriteKit.PlaceTiled(marks, "RecordLine", _art.RecordLine, _art.SpriteMaterial, Vector2.zero, lineSize, DrawOrder.Line);
+            _partnerMark = SpriteKit.Place(marks, "PartnerMark", _art.PartnerMark, _art.SpriteMaterial, Vector2.zero, DrawOrder.Badge);
+            _stars = new HitStars(marks, _art);
+        }
+
+        public override void BeginTurn(MatchDirector director)
+        {
+            World world = director.World;
+            bool playerRuns = director.PlayerRuns;
+            for (int i = 0; i < _cats.Length; i++)
+            {
+                bool present = i < world.CatCount;
+                if (_cats[i].gameObject.activeSelf != present) _cats[i].gameObject.SetActive(present);
+                if (!present) continue;
+                bool ally = world.GetCat(i).Team == MatchDirector.PlayerTeam;
+                _cats[i].Show(LookOf(i, playerRuns), ally, i == director.PlayerCat, world.GetCat(i).IsRunner);
+            }
+
+            _cheer.Show(playerRuns ? _cast.Partner : _cast.EnemyMate, playerRuns, false, false);
+            _stars.Clear();
+        }
+
+        public override void OnSimEvent(SimEvent e)
+        {
+            _stars.OnSimEvent(e);
+        }
+
+        public override void Render(MatchDirector director, float deltaTime)
+        {
+            World world = director.World;
+            _course.Render(world);
+            float worldDelta = director.HitStopActive ? 0f : deltaTime;
+
+            bool over = world.Phase == TurnPhase.Done;
+            int happyTeam = over ? HappyTeam(director) : -1;
+            for (int i = 0; i < world.CatCount; i++)
+            {
+                float x = director.DrawX(i);
+                float y = director.DrawY(i);
+                if (over)
+                {
+                    _cats[i].RenderPosed(world.GetCat(i).Team == happyTeam ? CatAnimState.Happy : CatAnimState.Sad, x, y, deltaTime);
+                }
+                else
+                {
+                    _cats[i].Render(world, i, x, y, director.DrawLag, worldDelta);
+                }
+            }
+
+            CatAnimState cheer = over && happyTeam != world.Runner.Team ? CatAnimState.Sad : CatAnimState.Happy;
+            _cheer.RenderPosed(cheer, CheerX, world.Course.Length + CheerBeyond, deltaTime);
+
+            bool recordLine = director.Half == 1 && !director.FirstRecord.Finished && director.Stage != MatchStage.Result;
+            _recordLine.enabled = recordLine;
+            if (recordLine) _recordLine.transform.localPosition = new Vector3(0f, director.FirstRecord.Progress * world.Course.Length, 0f);
+
+            RenderPartnerMark(director, over);
+            _stars.Render(deltaTime);
+        }
+
+        private static int HappyTeam(MatchDirector director)
+        {
+            if (director.Stage == MatchStage.Result) return director.PlayerWon ? MatchDirector.PlayerTeam : 1 - MatchDirector.PlayerTeam;
+
+            // 전반의 끝: 들어왔으면 달린 쪽이, 막아 냈으면 막은 쪽이 기쁘다
+            int runner = director.World.Runner.Team;
+            return director.FirstRecord.Finished ? runner : 1 - runner;
+        }
+
+        private void RenderPartnerMark(MatchDirector director, bool over)
+        {
+            int partner = director.PartnerCat;
+            bool visible = false;
+            if (partner >= 0 && !over)
+            {
+                float dx = director.PartnerPostX - director.DrawX(partner);
+                float dy = director.PartnerPostY - director.DrawY(partner);
+                visible = dx * dx + dy * dy > MarkHideDistance * MarkHideDistance;
+            }
+
+            _partnerMark.enabled = visible;
+            if (!visible) return;
+            _partnerMark.transform.localPosition = new Vector3(director.PartnerPostX, director.PartnerPostY, 0f);
+            _partnerMark.sortingOrder = DrawOrder.Depth(director.PartnerPostY);
+        }
+
+        private CatLookAsset LookOf(int cat, bool playerRuns)
+        {
+            switch (cat)
+            {
+                case World.RunnerIndex:
+                    return playerRuns ? _cast.Player : _cast.EnemyRunner;
+                case 1:
+                    return playerRuns ? _cast.EnemyRunner : _cast.Player;
+                default:
+                    return playerRuns ? _cast.EnemyMate : _cast.Partner;
+            }
+        }
+
+        private CatView NewCat(string name, Transform parent)
+        {
+            CatView cat = Instantiate(_catPrefab, parent);
+            cat.name = name;
+            cat.Build(_art);
+            return cat;
+        }
+
+        private Transform NewGroup(string name)
+        {
+            Transform group = new GameObject(name).transform;
+            group.SetParent(transform, false);
+            return group;
+        }
+    }
+}

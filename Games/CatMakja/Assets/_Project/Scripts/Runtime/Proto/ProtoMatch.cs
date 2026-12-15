@@ -5,11 +5,13 @@ using CatGames.CatMakja.Match;
 using CatGames.CatMakja.Sim;
 using CatGames.CatMakja.Sim.Ai;
 using CatGames.CatMakja.Sim.Headless;
+using CatGames.CatMakja.View;
 
 namespace CatGames.CatMakja.Proto
 {
     /// <summary>
-    /// 임시 판 (M1 S1): 도형만으로 한 경기를 돈다. ProtoMatch 씬(재미 관문)과 Game 씬이 함께 쓰고, S3 에서 진짜 그림으로 바뀐다.
+    /// 경기 하나를 돌린다: 입력 → 시뮬레이션 → 카메라와 그림과 HUD. ProtoMatch 씬(도형 그림, 재미 관문)과 Game 씬(진짜 그림)이 함께 쓴다.
+    /// 무엇으로 그릴지는 씬이 꽂은 MatchView 가 정한다. 이름과 HUD 는 S3b 까지 임시다.
     /// 서비스를 모른다: Game 씬에서는 GameSession 이 아래의 이벤트를 듣고 EventBus 로 옮긴다.
     /// 키: WASD·화살표 이동, Space·J 밀치기(누르고 있으면 모아 치기), R 다시 하기, Tab 달리는 순서 바꾸기, 1·2·3 난이도.
     /// </summary>
@@ -28,8 +30,8 @@ namespace CatGames.CatMakja.Proto
         [SerializeField] private AiLevelAsset[] _levels;
         [SerializeField] private int _startLevel = 1;
         [SerializeField] private uint _seed = 1u;
-        [SerializeField] private ProtoCamera _camera;
-        [SerializeField] private ProtoWorldView _view;
+        [SerializeField] private MatchCamera _camera;
+        [SerializeField] private MatchView _view;
         [SerializeField] private ProtoHud _hud;
 
         private PlayerControls _controls;
@@ -72,7 +74,7 @@ namespace CatGames.CatMakja.Proto
 
             _nextSeed = _seed;
             Use(Mathf.Clamp(_startLevel, 0, _directors.Length - 1));
-            _view.Build(_director.World, _shapes);
+            _view.Build(_director, new MatchCast(_player.Look, _partner.Look, _enemyRunner.Look, _enemyMate.Look));
             _hud.Build(_director.World, _shapes);
             _camera.Init(_feel, _config.Course.Length);
             _built = true;
@@ -121,10 +123,14 @@ namespace CatGames.CatMakja.Proto
             Vector2 move = _controls.Move;
             var input = new SimInput { MoveX = move.x, MoveY = move.y, Shove = _controls.ShoveHeld, AimAssist = true };
             if (_controls.ShovePressedThisFrame) _director.QueuePress();
-            _director.Tick(deltaTime, input);
+            Advance(deltaTime, input);
+        }
 
-            World world = _director.World;
-            _camera.Follow(world.GetCat(_director.PlayerCat).Y, world.Runner.Y, _director.PlayerRuns, deltaTime);
+        /// <summary>한 프레임을 나아가고 그린다. Update 가 부르는 것과 같은 길이고, 테스트와 캡처는 이 컴포넌트를 끄고 정해진 입력으로 직접 부른다. 할당이 없다.</summary>
+        public void Advance(float deltaTime, SimInput input)
+        {
+            _director.Tick(deltaTime, input);
+            _camera.Follow(_director.DrawY(_director.PlayerCat), _director.DrawY(World.RunnerIndex), _director.PlayerRuns, deltaTime);
             _view.Render(_director, deltaTime);
             _hud.Render(_director);
         }
@@ -158,6 +164,7 @@ namespace CatGames.CatMakja.Proto
             if (!_built) return;
             World world = _director.World;
             _camera.Snap(world.GetCat(_director.PlayerCat).Y, world.Runner.Y, _director.PlayerRuns);
+            _view.BeginTurn(_director);
         }
 
         private void OnMatchEnded()

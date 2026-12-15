@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 53a13f562b12b43349d36c2af433581d, type: 3}
+  m_Name: SO_MatchArt_Main
+  m_EditorClassIdentifier: CatGames.CatMakja::CatGames.CatMakja.Data.MatchArtAsset
+  _spriteMaterial: {fileID: 2100000, guid: 9dfc825aed78fcd4ba02077103263b40, type: 2}
+  _shadow: {fileID: 21300000, guid: 61f614d490457456cb40eef6518ba911, type: 3}
+  _allyRing: {fileID: 21300000, guid: 92f3a2cb1c6354f59b37e00823df6027, type: 3}
+  _enemyRing: {fileID: 21300000, guid: 5c5b54138c49a41518e6f2b47f1a3b50, type: 3}
+  _playerArrow: {fileID: 21300000, guid: c553ec13f758147959b490624db9fbff, type: 3}
+  _partnerMark: {fileID: 21300000, guid: ad1b2a5895c4f4fbda9b363f4e4fb111, type: 3}
+  _flags:
+  - {fileID: 21300000, guid: ca66f354db93549eea6c5293796dd1ed, type: 3}
+  - {fileID: 21300000, guid: cbef2896c29e842a3b01825c17a54cd3, type: 3}
+  _gritEmpty: {fileID: 21300000, guid: f42261eaf13b240dab687e6f2a7e2994, type: 3}
+  _gritFull: {fileID: 21300000, guid: e5f3f51a022f54090a2e21a7fd757e1e, type: 3}
+  _gritAura: {fileID: 21300000, guid: c352c6e40858c4b9cabc2875e9f6baa7, type: 3}
+  _gapPost: {fileID: 21300000, guid: a8920993d5ced4b17846aac4f99d465f, type: 3}
+  _gapMark: {fileID: 21300000, guid: 7d870b14eb1e24eaabb82e5e4b4fecc5, type: 3}
+  _chokeNumbers:
+  - {fileID: 21300000, guid: 4fdf5dccb20384e0baf30bb37191a724, type: 3}
+  - {fileID: 21300000, guid: 14196a40401c84b42ad5c52c5d0f2eb1, type: 3}
+  - {fileID: 21300000, guid: fd9a8302c41be4a32b7086470c47068a, type: 3}
+  - {fileID: 21300000, guid: 67269e09d952d497391fed9fe0e1be82, type: 3}
+  - {fileID: 21300000, guid: c262c35e86dd1445eb5a02c32903ec21, type: 3}
+  _recordLine: {fileID: 21300000, guid: b7d2beb7f078145e998da9c92e4caf43, type: 3}
+  _archPost: {fileID: 21300000, guid: 6fc16dda8e08740c7a20d2a65ff1ddd8, type: 3}
+  _archBanner: {fileID: 21300000, guid: fede1dad036ff49a88dfc62d15a134ff, type: 3}
+  _starBig: {fileID: 21300000, guid: 56a47791ac0864085b716e879c3907ef, type: 3}
+  _starSmall: {fileID: 21300000, guid: 63943ffb5fb7f46a9afc175ff15d0b11, type: 3}

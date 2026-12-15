@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: df1fd1833619a4846be0caba6a10450c, type: 3}
+  m_Name: SO_CatLook_Mochi
+  m_EditorClassIdentifier: CatGames.CatMakja::CatGames.CatMakja.Data.CatLookAsset
+  _poses: {fileID: 11400000, guid: e6956f8ef3fe04830b40e29420f75ea4, type: 2}
+  _anchors:
+  - _crown: {x: 0.12, y: 1.5899999}
+    _center: {x: 0.085, y: 0.79999995}
+  - _crown: {x: 0.125, y: 1.8499999}
+    _center: {x: 0.02, y: 0.93}
+  - _crown: {x: 0.12, y: 1.5899999}
+    _center: {x: 0.085, y: 0.79999995}
+  - _crown: {x: 0.08, y: 1.39}
+    _center: {x: -0.03, y: 0.695}
+  - _crown: {x: -0.24499999, y: 1.42}
+    _center: {x: -0.19999999, y: 0.71}

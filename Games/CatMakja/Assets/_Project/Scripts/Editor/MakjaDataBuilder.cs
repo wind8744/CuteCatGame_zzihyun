@@ -99,7 +99,7 @@ namespace CatGames.CatMakja.Editor
             AssetDatabase.CreateFolder(parent, Path.GetFileName(path));
         }
 
-        private static T LoadOrCreate<T>(string path) where T : ScriptableObject
+        internal static T LoadOrCreate<T>(string path) where T : ScriptableObject
         {
             var asset = AssetDatabase.LoadAssetAtPath<T>(path);
             if (asset == null)

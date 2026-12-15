@@ -9,6 +9,7 @@
     "UnityEngine.UI",
     "Unity.InputSystem",
     "CatGames.Core",
+    "CatGames.Cats",
     "CatGames.Core.Localization",
     "CatGames.UI",
     "Unity.TextMeshPro",

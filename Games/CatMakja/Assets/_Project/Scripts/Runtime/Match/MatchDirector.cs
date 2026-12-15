@@ -20,6 +20,9 @@ namespace CatGames.CatMakja.Match
         private const int GhostStride = 6;
         private const int NoCat = -1;
 
+        // 한 틱에 이보다 멀리 간 것은 걸은 것이 아니라 옮겨진 것이다 (집사의 손). 사이를 잇지 않고 바로 그 자리에 그린다.
+        private const float JumpDistance = 1f;
+
         private readonly World _world;
         private readonly TeamBoard _board;
         private readonly FeelSettingsAsset _feel;
@@ -32,6 +35,8 @@ namespace CatGames.CatMakja.Match
         private readonly SimInput[] _inputs = new SimInput[World.MaxCats];
         private readonly CatSpec[] _blockerSpecs = new CatSpec[World.MaxBlockers];
         private readonly float[] _ghost;
+        private readonly float[] _fromX = new float[World.MaxCats];
+        private readonly float[] _fromY = new float[World.MaxCats];
 
         private MatchStage _stage;
         private int _half;
@@ -112,6 +117,33 @@ namespace CatGames.CatMakja.Match
                 int i = _world.ClockTicks / GhostStride;
                 return _ghost[i < _ghostCount ? i : _ghostCount - 1];
             }
+        }
+
+        /// <summary>
+        /// 그릴 자리가 마지막 틱보다 얼마나 뒤인가 (초, 0..1/60). 화면 프레임은 고정 틱과 어긋나므로 뷰는 앞 틱과 마지막 틱 사이를 그린다.
+        /// </summary>
+        public float DrawLag => (1f - Blend) * SimTuning.Dt;
+
+        private float Blend
+        {
+            get
+            {
+                if (_stage != MatchStage.Prep && _stage != MatchStage.Run) return 1f;
+                float k = _accumulator / SimTuning.Dt;
+                return k > 1f ? 1f : k;
+            }
+        }
+
+        /// <summary>그 고양이를 그릴 x (앞 틱과 마지막 틱 사이). 규칙은 이 값을 보지 않는다.</summary>
+        public float DrawX(int cat)
+        {
+            return _fromX[cat] + (_world.GetCat(cat).X - _fromX[cat]) * Blend;
+        }
+
+        /// <summary>그 고양이를 그릴 y (앞 틱과 마지막 틱 사이).</summary>
+        public float DrawY(int cat)
+        {
+            return _fromY[cat] + (_world.GetCat(cat).Y - _fromY[cat]) * Blend;
         }
 
         /// <summary>새 경기를 전반의 준비부터 시작한다.</summary>
@@ -205,7 +237,9 @@ namespace CatGames.CatMakja.Match
                 _pressQueued = false;
             }
 
+            KeepDrawOrigin();
             _world.Step(_inputs);
+            SkipJumps();
             if (_half == 0 && _world.Phase != TurnPhase.Prep)
             {
                 int slot = _world.ClockTicks / GhostStride;
@@ -222,6 +256,29 @@ namespace CatGames.CatMakja.Match
                 SimEvent e = events[i];
                 AddHitStop(e);
                 SimEventRaised?.Invoke(e);
+            }
+        }
+
+        private void KeepDrawOrigin()
+        {
+            for (int i = 0; i < _world.CatCount; i++)
+            {
+                CatBody cat = _world.GetCat(i);
+                _fromX[i] = cat.X;
+                _fromY[i] = cat.Y;
+            }
+        }
+
+        private void SkipJumps()
+        {
+            for (int i = 0; i < _world.CatCount; i++)
+            {
+                CatBody cat = _world.GetCat(i);
+                float dx = cat.X - _fromX[i];
+                float dy = cat.Y - _fromY[i];
+                if (dx * dx + dy * dy <= JumpDistance * JumpDistance) continue;
+                _fromX[i] = cat.X;
+                _fromY[i] = cat.Y;
             }
         }
 
@@ -283,6 +340,7 @@ namespace CatGames.CatMakja.Match
 
             _world.Begin(runner, _blockerSpecs, 2, playerRuns ? PlayerTeam : 1 - PlayerTeam);
             if (_half == 1) _world.SetChallenge(_first);
+            KeepDrawOrigin();
             _board.Reset();
             uint seed = SimRandom.Mix(_seed, (uint)_half + 1u);
             for (int i = 0; i < _world.CatCount; i++)

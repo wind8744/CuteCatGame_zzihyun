@@ -26,6 +26,19 @@ namespace CatGames.CatMakja.Editor
         public const string FeelSettings = DataFolder + "/SO_FeelSettings_Main.asset";
         public const string CourseAlleyA = DataFolder + "/SO_Course_AlleyA.asset";
 
+        public const string ArtFolder = ProjectRoot + "/Art";
+        public const string ArtManifest = ArtFolder + "/MakjaArt.json";
+        public const string AtlasFolder = ArtFolder + "/Atlases";
+        public const string AudioFolder = ProjectRoot + "/Audio";
+        public const string PrefabsFolder = ProjectRoot + "/Prefabs";
+        public const string MatchCatPrefab = PrefabsFolder + "/P_MatchCat.prefab";
+        public const string MatchArt = DataFolder + "/SO_MatchArt_Main.asset";
+        public const string MapAlley = DataFolder + "/SO_Map_Alley.asset";
+
+        // URP 가 주는, 빛을 계산하지 않는 스프라이트 머티리얼 (판에 조명이 없다)
+        public const string SpriteMaterial = "Packages/com.unity.render-pipelines.universal/Runtime/Materials/Sprite-Unlit-Default.mat";
+        public const string CatMotion = "Packages/com.catgames.cats/Runtime/Animation/SO_CatMotion_Standard.asset";
+
         public const string FontsFolder = ProjectRoot + "/Art/Fonts";
         public const string EnglishFont = FontsFolder + "/FNT_LiberationSans_SDF.asset";
 
@@ -38,6 +51,7 @@ namespace CatGames.CatMakja.Editor
         public const string CatClassPrefix = DataFolder + "/SO_CatClass_";
         public const string PersonaPrefix = DataFolder + "/SO_Persona_";
         public const string AiLevelPrefix = DataFolder + "/SO_AiLevel_";
+        public const string CatLookPrefix = DataFolder + "/SO_CatLook_";
         public const string AssetExtension = ".asset";
 
         public static string Locale(string code)
@@ -53,6 +67,11 @@ namespace CatGames.CatMakja.Editor
         public static string Persona(string name)
         {
             return PersonaPrefix + name + AssetExtension;
+        }
+
+        public static string CatLook(string name)
+        {
+            return CatLookPrefix + name + AssetExtension;
         }
 
         public static string AiLevel(string name)

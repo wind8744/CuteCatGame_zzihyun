@@ -1,0 +1,179 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
+using CatGames.CatMakja.Match;
+using CatGames.CatMakja.Proto;
+using CatGames.CatMakja.Sim;
+using CatGames.CatMakja.View;
+using Object = UnityEngine.Object;
+
+namespace CatGames.CatMakja.Tests.PlayMode
+{
+    /// <summary>
+    /// 진짜 그림의 판을 남긴다: 네 화면비와 에디터의 가로 창, 폰 세로의 여섯 순간. 사람이 눈으로 볼 때만 쓴다.
+    /// 환경 변수 CATMAKJA_CAPTURE_DIR 이 없으면 건너뛴다. 화면을 그리므로 -nographics 없이 돌린다.
+    /// </summary>
+    public sealed class GameCaptureTests : GameSceneTestBase
+    {
+        private const string DirVariable = "CATMAKJA_CAPTURE_DIR";
+        private const int DepthBits = 24;
+        private const float CanvasDistance = 1f;
+        private const float Frame = 1f / 60f;
+        private const string BoxMoment = "x_collapse";
+        private const int MaxMatches = 12;
+        private const int MaxFrames = 20000;
+        private const int PhoneWidth = 1170;
+        private const int PhoneHeight = 2532;
+
+        private readonly List<string> _left = new List<string>();
+        private string _dir;
+        private ProtoMatch _match;
+        private Camera _camera;
+        private RenderTexture _texture;
+        private bool _hit;
+
+        [UnityTest]
+        public IEnumerator Capture_Game_ScreensAndMoments()
+        {
+            _dir = Environment.GetEnvironmentVariable(DirVariable);
+            if (string.IsNullOrEmpty(_dir)) Assert.Ignore(DirVariable + " 이 없다");
+            Directory.CreateDirectory(_dir);
+            yield return BootToTitle();
+            yield return TouchStart();
+            _match = Object.FindAnyObjectByType<ProtoMatch>();
+            _match.enabled = false;
+            _camera = Camera.main;
+            UseCameraCanvases();
+
+            var sizes = new[] { new Vector2Int(750, 1334), new Vector2Int(PhoneWidth, PhoneHeight), new Vector2Int(1290, 2796), new Vector2Int(2048, 2732), new Vector2Int(1920, 1080) };
+            SetScreen(PhoneWidth, PhoneHeight);
+            _match.Restart();
+            while (Director.World.Runner.Y < 8f && Director.Stage != MatchStage.Swap) _match.Advance(Frame, ScriptedPlayer.Think(Director));
+            foreach (Vector2Int size in sizes)
+            {
+                SetScreen(size.x, size.y);
+                SnapCamera();
+                Save("screen_" + size.x + "x" + size.y);
+            }
+
+            // 막는 턴의 처음: 카메라가 코스의 가장 아래를 본다
+            SetScreen(PhoneWidth, PhoneHeight);
+            _left.AddRange(new[] { "m1_start", "m2_choke", "m3_shove", "m4_air", "m5_stun", "m6_goal", "x_blockturn", BoxMoment, "x_side", "x_after" });
+            Director.SimEventRaised += OnEvent;
+            for (int match = 0; match < MaxMatches && _left.Count > 0; match++)
+            {
+                _match.Restart();
+                for (int frame = 0; frame < MaxFrames && Director.Stage != MatchStage.Result; frame++)
+                {
+                    _hit = false;
+                    bool boxOnly = _left.Count == 1 && _left[0] == BoxMoment;
+                    _match.Advance(Frame, boxOnly ? ScriptedPlayer.BreakBox(Director) : ScriptedPlayer.Think(Director));
+                    Look();
+                }
+
+                yield return null;
+            }
+
+            Director.SimEventRaised -= OnEvent;
+            Assert.IsEmpty(_left, "나오지 않은 순간: " + string.Join(", ", _left));
+            _camera.targetTexture = null;
+            _texture.Release();
+            Object.Destroy(_texture);
+        }
+
+        private void OnEvent(SimEvent e)
+        {
+            _hit |= e.Type == SimEventType.Hit;
+        }
+
+        private void Look()
+        {
+            World world = Director.World;
+            CatBody runner = world.Runner;
+            CatBody me = world.GetCat(Director.PlayerCat);
+            bool runs = Director.PlayerRuns;
+            if (Director.Stage == MatchStage.Run && runs && world.ClockSeconds > 0.25f) Take("m1_start");
+            if (runs && runner.State == CatState.Free && runner.Y > 20.5f && runner.Y < 23.2f && Distance(world, runner) < 2.4f) Take("m2_choke");
+            if (runs && _hit && me.State == CatState.Lunge) Take("m3_shove");
+            for (int i = 0; i < world.CatCount; i++)
+            {
+                CatBody cat = world.GetCat(i);
+                if (runs && cat.State == CatState.Air && cat.StateTime < 0.2f) Take("m4_air");
+                if (runs && cat.State == CatState.Roll && Mathf.Abs(cat.Vx) + Mathf.Abs(cat.Vy) < 1.4f) Take("m5_stun");
+            }
+
+            if (runs && runner.State == CatState.Free && runner.Y > 69.5f) Take("m6_goal");
+            if (!runs && Director.Stage == MatchStage.Run && world.ClockSeconds > 3f) Take("x_blockturn");
+            for (int b = 0; b < world.BoxCount; b++)
+            {
+                if (world.BoxCollapsed(b) && Mathf.Abs(runner.Y - world.ChokeY(world.BoxChoke(b))) < 3f) Take(BoxMoment);
+            }
+
+            if (runs && runner.State == CatState.Free && Mathf.Abs(world.Observe(World.RunnerIndex, 0).Vx) > 1.5f && runner.Y > 13f) Take("x_side");
+            if (Director.Stage == MatchStage.Swap) Take("x_after");
+        }
+
+        private static float Distance(World world, CatBody cat)
+        {
+            float best = float.MaxValue;
+            for (int i = 0; i < world.CatCount; i++)
+            {
+                CatBody other = world.GetCat(i);
+                if (other.Team != cat.Team) best = Mathf.Min(best, Vector2.Distance(new Vector2(cat.X, cat.Y), new Vector2(other.X, other.Y)));
+            }
+
+            return best;
+        }
+
+        private void Take(string moment)
+        {
+            if (_left.Remove(moment)) Save(moment);
+        }
+
+        private void SetScreen(int width, int height)
+        {
+            RenderTexture old = _texture;
+            _texture = new RenderTexture(width, height, DepthBits);
+            _camera.targetTexture = _texture;
+            if (old == null) return;
+            old.Release();
+            Object.Destroy(old);
+        }
+
+        private void SnapCamera()
+        {
+            _camera.GetComponent<MatchCamera>().Snap(Director.DrawY(Director.PlayerCat), Director.DrawY(World.RunnerIndex), Director.PlayerRuns);
+        }
+
+        private void UseCameraCanvases()
+        {
+            foreach (Canvas canvas in Object.FindObjectsByType<Canvas>())
+            {
+                if (!canvas.isRootCanvas || canvas.renderMode != RenderMode.ScreenSpaceOverlay) continue;
+
+                // 오버레이 캔버스는 RenderTexture 에 그려지지 않는다. 카메라 공간으로 바꿔 같은 그림에 담는다.
+                canvas.renderMode = RenderMode.ScreenSpaceCamera;
+                canvas.worldCamera = _camera;
+                canvas.planeDistance = CanvasDistance;
+            }
+        }
+
+        private void Save(string name)
+        {
+            Canvas.ForceUpdateCanvases();
+            _camera.Render();
+            RenderTexture previous = RenderTexture.active;
+            RenderTexture.active = _texture;
+            var picture = new Texture2D(_texture.width, _texture.height, TextureFormat.RGB24, false);
+            picture.ReadPixels(new Rect(0, 0, _texture.width, _texture.height), 0, 0);
+            picture.Apply();
+            File.WriteAllBytes(Path.Combine(_dir, name + ".png"), picture.EncodeToPNG());
+            RenderTexture.active = previous;
+            Object.Destroy(picture);
+        }
+    }
+}

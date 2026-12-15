@@ -3,15 +3,17 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using CatGames.CatMakja.Core;
+using CatGames.CatMakja.Data;
 using CatGames.CatMakja.Match;
 using CatGames.CatMakja.UI;
+using CatGames.CatMakja.View;
 using CatGames.UI;
 using Object = UnityEngine.Object;
 
 namespace CatGames.CatMakja.Editor
 {
     /// <summary>
-    /// Boot, Title, Game 씬의 내용을 만든다. Title 은 임시 배치고 (로고와 그림은 S3 뒤), Game 은 S1 의 판에 결과 단추를 더한 것이다.
+    /// Boot, Title, Game 씬의 내용을 만든다. Title 은 임시 배치고 (로고와 그림은 S3 뒤), Game 은 진짜 그림의 판에 결과 단추를 더한 것이다.
     /// 캔버스의 길이는 기준 1080×1920 의 단위다. 가장 작은 폰(750×1334)에서 1 단위가 0.35 pt 라 누르는 것의 높이는 128 이상이다 (44 pt).
     /// </summary>
     public static class MakjaSceneBuilder
@@ -119,9 +121,18 @@ namespace CatGames.CatMakja.Editor
         private static void BuildGame()
         {
             Scene scene = SceneKit.OpenEmptied(MakjaPaths.GameScene, Color.black, out Camera camera);
+            MapAsset map = MakjaDataBuilder.LoadRequired<MapAsset>(MakjaPaths.MapAlley);
+            camera.backgroundColor = map.OutsideColor;
+
             var session = new SerializedObject(new GameObject(SessionName).AddComponent<GameSession>());
-            SceneKit.SetObject(session, "_match", ProtoSceneBuilder.AddMatch(camera));
+            SceneKit.SetObject(session, "_match", ProtoSceneBuilder.AddMatch(camera, out PaintedMatchView view));
             session.ApplyModifiedPropertiesWithoutUndo();
+
+            var painted = new SerializedObject(view);
+            SceneKit.SetObject(painted, "_map", map);
+            SceneKit.SetObject(painted, "_art", MakjaDataBuilder.LoadRequired<MatchArtAsset>(MakjaPaths.MatchArt));
+            SceneKit.SetObject(painted, "_catPrefab", MakjaDataBuilder.LoadRequired<CatView>(MakjaPaths.MatchCatPrefab));
+            painted.ApplyModifiedPropertiesWithoutUndo();
 
             // 임시 HUD 와 같은 배율이라 결과 카드 바로 아래에 놓인다
             RectTransform canvas = SceneKit.CreateCanvas(ResultCanvasName, ResultSortingOrder, false);

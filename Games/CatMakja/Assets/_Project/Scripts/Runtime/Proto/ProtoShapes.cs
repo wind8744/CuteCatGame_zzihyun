@@ -6,7 +6,7 @@ namespace CatGames.CatMakja.Proto
 {
     /// <summary>
     /// 임시 판의 도형 (S1): 그림 에셋 없이 코드로 그린 흰 스프라이트 몇 장. 색은 쓰는 쪽이 입힌다.
-    /// 정식 그림이 들어오는 S2 에서 사라진다.
+    /// 정식 그림이 들어온 뒤에는 ProtoMatch 씬과 임시 HUD 만 쓴다.
     /// </summary>
     public sealed class ProtoShapes : IDisposable
     {

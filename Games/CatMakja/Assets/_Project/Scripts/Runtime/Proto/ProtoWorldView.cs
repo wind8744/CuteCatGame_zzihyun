@@ -1,14 +1,15 @@
 using UnityEngine;
 using CatGames.CatMakja.Match;
 using CatGames.CatMakja.Sim;
+using CatGames.CatMakja.View;
 
 namespace CatGames.CatMakja.Proto
 {
     /// <summary>
-    /// 임시 판의 그림 (S1): 세계 상태를 도형으로만 그린다. 세계를 읽기만 하고 고치지 않는다.
+    /// 임시 판의 그림 (S1): 세계 상태를 도형으로만 그린다. 세계를 읽기만 하고 고치지 않는다. 충돌 모양 그대로라 ProtoMatch 씬에 남겨 둔다.
     /// 우리 편은 푸른 이어진 고리, 상대는 주황 끊긴 고리, 깃발 고양이는 노란 세모 깃발, 내 고양이는 흰 화살이다.
     /// </summary>
-    public sealed class ProtoWorldView : MonoBehaviour
+    public sealed class ProtoWorldView : MatchView
     {
         private const int StarCount = 8;
         private const int GritPips = 3;
@@ -90,9 +91,16 @@ namespace CatGames.CatMakja.Proto
         private int _nextStar;
         private float _time;
 
-        /// <summary>코스와 고양이 넷의 도형을 만든다. 씬에 한 번만 부른다.</summary>
-        public void Build(World world, ProtoShapes shapes)
+        private void OnDestroy()
         {
+            _shapes?.Dispose();
+        }
+
+        /// <summary>코스와 고양이 넷의 도형을 만든다. 씬에 한 번만 부른다. 누가 나오는지는 쓰지 않는다 (색으로만 가른다).</summary>
+        public override void Build(MatchDirector director, MatchCast cast)
+        {
+            World world = director.World;
+            var shapes = new ProtoShapes();
             _shapes = shapes;
             CourseData course = world.Course;
             float width = course.Width;
@@ -155,8 +163,12 @@ namespace CatGames.CatMakja.Proto
             }
         }
 
+        public override void BeginTurn(MatchDirector director)
+        {
+        }
+
         /// <summary>맞은 자리에 별을 띄운다.</summary>
-        public void OnSimEvent(SimEvent e)
+        public override void OnSimEvent(SimEvent e)
         {
             switch (e.Type)
             {
@@ -183,7 +195,7 @@ namespace CatGames.CatMakja.Proto
         }
 
         /// <summary>한 프레임. deltaTime 은 실시간이다 (히트스톱 중에도 별은 자란다).</summary>
-        public void Render(MatchDirector director, float deltaTime)
+        public override void Render(MatchDirector director, float deltaTime)
         {
             _time += deltaTime;
             World world = director.World;
@@ -214,11 +226,12 @@ namespace CatGames.CatMakja.Proto
                 bool present = i < world.CatCount;
                 if (rig.Root.gameObject.activeSelf != present) rig.Root.gameObject.SetActive(present);
                 if (!present) continue;
-                DrawCat(rig, world.GetCat(i), i == playerCat, world, tuning, deltaTime, frozen);
+                DrawCat(rig, world.GetCat(i), director.DrawX(i), director.DrawY(i), i == playerCat, world, tuning, deltaTime, frozen);
             }
 
-            CatBody runner = world.Runner;
-            _pipRoot.localPosition = new Vector3(runner.X, runner.Y + PipHeight, 0f);
+            float runnerX = director.DrawX(World.RunnerIndex);
+            float runnerY = director.DrawY(World.RunnerIndex);
+            _pipRoot.localPosition = new Vector3(runnerX, runnerY + PipHeight, 0f);
             for (int i = 0; i < GritPips; i++)
             {
                 _pips[i].color = i < world.Grit ? _pipOn : _pipOff;
@@ -227,7 +240,7 @@ namespace CatGames.CatMakja.Proto
             _armorAura.enabled = world.ArmorActive;
             if (world.ArmorActive)
             {
-                _armorAura.transform.localPosition = new Vector3(runner.X, runner.Y, 0f);
+                _armorAura.transform.localPosition = new Vector3(runnerX, runnerY, 0f);
                 _armorAura.transform.localScale = Vector3.one * (tuning.CatRadius * 2f * ArmorScale);
                 _armorAura.transform.localRotation = Quaternion.Euler(0f, 0f, _time * SpinDegreesPerUnit);
             }
@@ -260,7 +273,7 @@ namespace CatGames.CatMakja.Proto
             }
         }
 
-        private void DrawCat(CatRig rig, CatBody cat, bool isPlayer, World world, SimTuning tuning, float deltaTime, bool frozen)
+        private void DrawCat(CatRig rig, CatBody cat, float x, float y, bool isPlayer, World world, SimTuning tuning, float deltaTime, bool frozen)
         {
             bool mine = cat.Team == MatchDirector.PlayerTeam;
             Color color = isPlayer ? _player : (mine ? _mine : _enemy);
@@ -313,7 +326,7 @@ namespace CatGames.CatMakja.Proto
                 rig.Angle = 0f;
             }
 
-            rig.Root.localPosition = new Vector3(cat.X + ox, cat.Y + oy, 0f);
+            rig.Root.localPosition = new Vector3(x + ox, y + oy, 0f);
             rig.Spin.localScale = Vector3.one * scale;
             rig.Spin.localRotation = Quaternion.Euler(0f, 0f, rig.Angle);
 

@@ -4,11 +4,12 @@ using UnityEngine.SceneManagement;
 using CatGames.CatMakja.Data;
 using CatGames.CatMakja.Proto;
 using CatGames.CatMakja.Sim.Headless;
+using CatGames.CatMakja.View;
 
 namespace CatGames.CatMakja.Editor
 {
     /// <summary>
-    /// 임시 판의 씬(`ProtoMatch`)을 만든다 (M1 S1). 같은 판을 `Game` 씬에도 놓는다 (AddMatch).
+    /// 임시 판의 씬(`ProtoMatch`)을 만든다 (M1 S1). 같은 판을 `Game` 씬에도 진짜 그림으로 놓는다 (AddMatch).
     /// 도형과 HUD 는 실행할 때 코드가 그리므로 씬에는 뼈대와 SO 참조만 있다.
     /// </summary>
     public static class ProtoSceneBuilder
@@ -28,23 +29,23 @@ namespace CatGames.CatMakja.Editor
         public static void Build()
         {
             Scene scene = SceneKit.OpenEmptied(MakjaPaths.ProtoScene, Color.black, out Camera camera);
-            AddMatch(camera);
+            AddMatch<ProtoWorldView>(camera, out _);
             SceneKit.Save(scene);
 
             // PlayMode 테스트가 이름으로 불러오므로 빌드 목록에 남긴다
             ProjectSetup.RegisterBuildScenes();
         }
 
-        /// <summary>열린 씬에 판 하나(경기, 세계, HUD, EventSystem)를 놓고 카메라에 잇는다.</summary>
-        internal static ProtoMatch AddMatch(Camera camera)
+        /// <summary>열린 씬에 판 하나(경기, 세계의 그림, HUD, EventSystem)를 놓고 카메라에 잇는다. 그림의 참조는 부른 쪽이 채운다.</summary>
+        internal static ProtoMatch AddMatch<TView>(Camera camera, out TView view) where TView : MatchView
         {
-            ProtoCamera protoCamera = camera.GetComponent<ProtoCamera>();
-            if (protoCamera == null) protoCamera = camera.gameObject.AddComponent<ProtoCamera>();
+            MatchCamera matchCamera = camera.GetComponent<MatchCamera>();
+            if (matchCamera == null) matchCamera = camera.gameObject.AddComponent<MatchCamera>();
 
             var matchObject = new GameObject(MatchName);
             var viewObject = new GameObject(ViewName);
             viewObject.transform.SetParent(matchObject.transform, false);
-            ProtoWorldView view = viewObject.AddComponent<ProtoWorldView>();
+            view = viewObject.AddComponent<TView>();
             ProtoHud hud = SceneKit.CreateCanvas(HudName, 0, false).gameObject.AddComponent<ProtoHud>();
             SceneKit.CreateEventSystem();
 
@@ -58,7 +59,7 @@ namespace CatGames.CatMakja.Editor
             SceneKit.SetObject(serialized, "_partner", Persona(PartnerPersona));
             SceneKit.SetObject(serialized, "_enemyRunner", Persona(EnemyRunnerPersona));
             SceneKit.SetObject(serialized, "_enemyMate", Persona(EnemyMatePersona));
-            SceneKit.SetObject(serialized, "_camera", protoCamera);
+            SceneKit.SetObject(serialized, "_camera", matchCamera);
             SceneKit.SetObject(serialized, "_view", view);
             SceneKit.SetObject(serialized, "_hud", hud);
 

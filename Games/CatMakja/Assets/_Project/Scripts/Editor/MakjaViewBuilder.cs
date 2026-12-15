@@ -1,0 +1,182 @@
+using System;
+using UnityEditor;
+using UnityEngine;
+using CatGames.Cats;
+using CatGames.Cats.Editor;
+using CatGames.CatMakja.Data;
+using CatGames.CatMakja.Sim.Headless;
+using CatGames.CatMakja.View;
+using Object = UnityEngine.Object;
+
+namespace CatGames.CatMakja.Editor
+{
+    /// <summary>
+    /// 경기를 그리는 에셋: 고양이의 그림(`SO_CatLook_*`), 함께 쓰는 그림(`SO_MatchArt_Main`), 맵(`SO_Map_Alley`), 고양이 프리팹(`P_MatchCat`).
+    /// 그림과 수치를 들여온 뒤에 부른다 (MakjaWorldBuilder).
+    /// </summary>
+    public static class MakjaViewBuilder
+    {
+        private const string CommonGroup = "Common";
+        private const string FxGroup = "Fx";
+        private const string PropsGroup = "Props";
+        private const string PoseSetPrefix = CatPoseSetBuilder.PoseSetsFolder + "/SO_CatPoseSet_";
+        private const string DefaultLook = "HeroCheeseTabby";
+        private const int ChokeNumbers = 5;
+        private const int GritPips = 3;
+
+        // 그림자와 고리는 발바닥 줄보다 조금 위 (발이 원의 앞쪽에 선다)
+        private const float GroundMarkY = -0.32f;
+
+        [MenuItem("CatGames/Makja/Build View Assets (overwrites)")]
+        public static void Build()
+        {
+            foreach (string name in LookNames())
+            {
+                BuildLook(name);
+            }
+
+            // 상대로 나온 주인공 고양이의 털은 맵마다 다르다 (허브 §9). M1 은 우리 편의 기본 털 하나다.
+            SetLook(BalanceReport.Hero, DefaultLook);
+            SetLook(BalanceReport.Mochi, BalanceReport.Mochi);
+            SetLook(BalanceReport.Nabi, BalanceReport.Nabi);
+            SetLook(BalanceReport.Kkami, BalanceReport.Kkami);
+
+            BuildMatchArt();
+            AlleyMapBuilder.Build();
+            BuildCatPrefab();
+            AssetDatabase.SaveAssets();
+        }
+
+        internal static string[] LookNames()
+        {
+            string[] furs = Array.ConvertAll(CatPoseSetBuilder.HeroFurIds(), fur => CatPoseSetBuilder.HeroName + fur);
+            string[] residents = CatPoseSetBuilder.ResidentIds();
+            var names = new string[furs.Length + residents.Length];
+            furs.CopyTo(names, 0);
+            residents.CopyTo(names, furs.Length);
+            return names;
+        }
+
+        internal static Sprite LoadSprite(string group, string name)
+        {
+            return MakjaDataBuilder.LoadRequired<Sprite>(MakjaPaths.ArtFolder + "/" + group + "/" + name + ".png");
+        }
+
+        private static void BuildLook(string name)
+        {
+            CatPoseSet poses = MakjaDataBuilder.LoadRequired<CatPoseSet>(PoseSetPrefix + name + MakjaPaths.AssetExtension);
+            var serialized = new SerializedObject(MakjaDataBuilder.LoadOrCreate<CatLookAsset>(MakjaPaths.CatLook(name)));
+            SceneKit.SetObject(serialized, "_poses", poses);
+            Array values = Enum.GetValues(typeof(CatPose));
+            SerializedProperty anchors = SceneKit.Find(serialized, "_anchors");
+            anchors.arraySize = values.Length;
+            foreach (CatPose pose in values)
+            {
+                PoseAnchor measured = PoseMeasure.Measure(poses.GetSprite(pose));
+                SerializedProperty anchor = anchors.GetArrayElementAtIndex((int)pose);
+                anchor.FindPropertyRelative("_crown").vector2Value = measured.Crown;
+                anchor.FindPropertyRelative("_center").vector2Value = measured.Center;
+            }
+
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void SetLook(string persona, string look)
+        {
+            var serialized = new SerializedObject(MakjaDataBuilder.LoadRequired<PersonaAsset>(MakjaPaths.Persona(persona)));
+            SceneKit.SetObject(serialized, "_look", MakjaDataBuilder.LoadRequired<CatLookAsset>(MakjaPaths.CatLook(look)));
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void BuildMatchArt()
+        {
+            var art = new SerializedObject(MakjaDataBuilder.LoadOrCreate<MatchArtAsset>(MakjaPaths.MatchArt));
+            SceneKit.SetObject(art, "_spriteMaterial", MakjaDataBuilder.LoadRequired<Material>(MakjaPaths.SpriteMaterial));
+            SceneKit.SetObject(art, "_shadow", LoadSprite(FxGroup, "SPR_Shadow_Cat"));
+            SceneKit.SetObject(art, "_allyRing", LoadSprite(FxGroup, "SPR_TeamRing_Ally"));
+            SceneKit.SetObject(art, "_enemyRing", LoadSprite(FxGroup, "SPR_TeamRing_Enemy"));
+            SceneKit.SetObject(art, "_playerArrow", LoadSprite(FxGroup, "SPR_PlayerArrow_Idle"));
+            SceneKit.SetObject(art, "_partnerMark", LoadSprite(FxGroup, "SPR_PartnerMark_Idle"));
+            SceneKit.SetObjects(art, "_flags", new Object[] { LoadSprite(PropsGroup, "SPR_FishFlag_A"), LoadSprite(PropsGroup, "SPR_FishFlag_B") });
+            SceneKit.SetObject(art, "_gritEmpty", LoadSprite(FxGroup, "SPR_Grit_Empty"));
+            SceneKit.SetObject(art, "_gritFull", LoadSprite(FxGroup, "SPR_Grit_Full"));
+            SceneKit.SetObject(art, "_gritAura", LoadSprite(FxGroup, "SPR_Grit_Aura"));
+            SceneKit.SetObject(art, "_gapPost", LoadSprite(CommonGroup, "SPR_Gap_Post"));
+            SceneKit.SetObject(art, "_gapMark", LoadSprite(CommonGroup, "SPR_Gap_Mark"));
+            var numbers = new Object[ChokeNumbers];
+            for (int i = 0; i < numbers.Length; i++)
+            {
+                numbers[i] = LoadSprite(CommonGroup, "SPR_ChokeNumber_" + (i + 1));
+            }
+
+            SceneKit.SetObjects(art, "_chokeNumbers", numbers);
+            SceneKit.SetObject(art, "_recordLine", LoadSprite(FxGroup, "SPR_RecordLine_Idle"));
+            SceneKit.SetObject(art, "_archPost", LoadSprite(CommonGroup, "SPR_FinishArch_Post"));
+            SceneKit.SetObject(art, "_archBanner", LoadSprite(CommonGroup, "SPR_FinishArch_Banner"));
+            SceneKit.SetObject(art, "_starBig", LoadSprite(FxGroup, "SPR_HitStar_Big"));
+            SceneKit.SetObject(art, "_starSmall", LoadSprite(FxGroup, "SPR_HitStar_Small"));
+            art.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void BuildCatPrefab()
+        {
+            MakjaDataBuilder.EnsureFolder(MakjaPaths.PrefabsFolder);
+            MatchArtAsset art = MakjaDataBuilder.LoadRequired<MatchArtAsset>(MakjaPaths.MatchArt);
+            CatMotion motion = MakjaDataBuilder.LoadRequired<CatMotion>(MakjaPaths.CatMotion);
+            CatPoseSet poses = MakjaDataBuilder.LoadRequired<CatLookAsset>(MakjaPaths.CatLook(DefaultLook)).Poses;
+            var root = new GameObject("P_MatchCat");
+            try
+            {
+                var view = new SerializedObject(root.AddComponent<CatView>());
+                SceneKit.SetObject(view, "_shadow", AddSprite(root.transform, "Shadow", art.Shadow, art, GroundMarkY, DrawOrder.Shadow));
+                SceneKit.SetObject(view, "_ring", AddSprite(root.transform, "Ring", art.AllyRing, art, GroundMarkY, DrawOrder.Ring));
+                SceneKit.SetObject(view, "_aura", AddSprite(root.transform, "Aura", art.GritAura, art, 0f, 0));
+
+                // 기울기는 Lean, 표준 상태의 트윈은 Sprite 에 걸린다. 둘이 같은 Transform 을 다투지 않는다.
+                Transform lean = AddChild(root.transform, "Lean");
+                Transform body = AddChild(lean, "Body");
+                SpriteRenderer picture = AddSprite(body, "Sprite", poses.GetSprite(CatPose.Stand), art, 0f, 0);
+                CatAnimator animator = body.gameObject.AddComponent<CatAnimator>();
+                var animated = new SerializedObject(animator);
+                SceneKit.SetObject(animated, "_renderer", picture);
+                SceneKit.SetObject(animated, "_poses", poses);
+                SceneKit.SetObject(animated, "_motion", motion);
+                animated.ApplyModifiedPropertiesWithoutUndo();
+                SceneKit.SetObject(view, "_lean", lean);
+                SceneKit.SetObject(view, "_animator", animator);
+                SceneKit.SetObject(view, "_motion", motion);
+
+                SceneKit.SetObject(view, "_flag", AddSprite(root.transform, "Flag", art.GetFlag(0), art, 0f, 0));
+                SceneKit.SetObject(view, "_arrow", AddSprite(root.transform, "Arrow", art.PlayerArrow, art, 0f, DrawOrder.Badge));
+                Transform pipRoot = AddChild(root.transform, "Grit");
+                var pips = new Object[GritPips];
+                for (int i = 0; i < pips.Length; i++)
+                {
+                    pips[i] = AddSprite(pipRoot, "Pip" + i, art.GritEmpty, art, 0f, DrawOrder.Badge);
+                }
+
+                SceneKit.SetObject(view, "_pipRoot", pipRoot);
+                SceneKit.SetObjects(view, "_pips", pips);
+                view.ApplyModifiedPropertiesWithoutUndo();
+                PrefabUtility.SaveAsPrefabAsset(root, MakjaPaths.MatchCatPrefab, out bool saved);
+                if (!saved) throw new InvalidOperationException("프리팹 저장 실패: " + MakjaPaths.MatchCatPrefab);
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+            }
+        }
+
+        private static Transform AddChild(Transform parent, string name)
+        {
+            Transform child = new GameObject(name).transform;
+            child.SetParent(parent, false);
+            return child;
+        }
+
+        private static SpriteRenderer AddSprite(Transform parent, string name, Sprite sprite, MatchArtAsset art, float y, int order)
+        {
+            return SpriteKit.Place(parent, name, sprite, art.SpriteMaterial, new Vector2(0f, y), order);
+        }
+    }
+}

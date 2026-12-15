@@ -30,7 +30,7 @@ MonoBehaviour:
   _cameraMinHeight: 15
   _cameraWidthUnits: 8
   _cameraOwnerHeight: 0.36
-  _cameraEndMargin: 3
+  _cameraEndMargin: 6
   _cameraBlockLeadMax: 4.5
   _cameraOwnerMargin: 0.15
   _halfEndSeconds: 1.5
