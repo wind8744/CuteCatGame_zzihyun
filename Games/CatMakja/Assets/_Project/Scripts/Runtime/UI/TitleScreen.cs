@@ -8,6 +8,7 @@ using CatGames.CatMakja.Core;
 using CatGames.CatMakja.Data;
 using CatGames.CatMakja.Match;
 using CatGames.CatMakja.Progress;
+using CatGames.CatMakja.Sim;
 using CatGames.Core;
 using CatGames.Core.Audio;
 using CatGames.Core.Save;
@@ -28,7 +29,12 @@ namespace CatGames.CatMakja.UI
         [SerializeField] private CupAsset _cup;
         [SerializeField] private CupAsset _league;
         [SerializeField] private MatchMenuAsset _matches;
+        [SerializeField] private PracticeAsset _practice;
         [SerializeField] private AudioSetAsset _audio;
+        [SerializeField] private RestPacer _pacer;
+
+        // 앞 화면의 단추를 두 번 두드린 둘째 손이, 같은 자리에 뜬 시작 단추를 누르지 않게 한다 (결과의 다음, 메뉴의 시작)
+        [SerializeField] private float _settleSeconds = 0.3f;
 
         [Header("Menu")]
         [SerializeField] private TitleMenu _menu;
@@ -41,6 +47,8 @@ namespace CatGames.CatMakja.UI
         // 저장을 읽을 때 생긴 일의 한 줄. SaveLoadProblem 의 번호 − 1 이 자리다.
         [SerializeField] private GameObject _notice;
         [SerializeField] private GameObject[] _noticeLines = Array.Empty<GameObject>();
+        [SerializeField] private GameObject _saveFailedLine;
+        [SerializeField] private GameObject _mapMissingLine;
 
         [Header("Pages")]
         [SerializeField] private FurPage _fur;
@@ -67,8 +75,12 @@ namespace CatGames.CatMakja.UI
         private bool _isFurFromSettings;
         private bool _isCreditsFromSettings;
         private bool _isStarting;
+        private float _turnedAt;
 
         public TitlePage Page => _page;
+
+        /// <summary>화면이 바뀌고 조금 지났다. 그 전의 시작은 듣지 않는다.</summary>
+        public bool IsSettled => Time.unscaledTime - _turnedAt >= _settleSeconds;
 
         private void Awake()
         {
@@ -156,6 +168,7 @@ namespace CatGames.CatMakja.UI
         private void Show(TitlePage page)
         {
             bool hasTurned = _isOpened && _page != page;
+            if (!_isOpened || hasTurned) _turnedAt = Time.unscaledTime;
             _isOpened = true;
             _page = page;
             bool isMenu = page == TitlePage.Menu;
@@ -174,6 +187,8 @@ namespace CatGames.CatMakja.UI
             if (page == TitlePage.Settings) _settings.Open();
             else _settings.Close();
 
+            // 시상식과 크레딧은 만지지 않고 보는 화면이다
+            _pacer.enabled = page != TitlePage.Ending && page != TitlePage.Credits;
             PlaySounds(page, hasTurned, isOpening);
         }
 
@@ -193,15 +208,36 @@ namespace CatGames.CatMakja.UI
             else if (hasTurned) player.Play(_audio.Get(SoundId.UiPage));
         }
 
-        // 저장이 깨졌거나 더 새 버전의 것이면 한 줄로 알린다 (M1 §4). 원본은 SaveSystem 이 남겨 두었다.
+        // 플레이어가 알아야 할 일의 한 줄 (M1 §4). 저장이 깨졌거나 더 새 버전의 것이면 켤 때 한 번, 지금도 쓸 수 없으면 (디스크가 찼다) 타이틀에 올 때마다 알린다.
         private void ShowNotice()
         {
-            int problem = (int)Services.Get<SaveSystem>().LoadProblem;
-            bool isShown = problem > 0 && !_flow.IsSaveNoticeShown;
-            _notice.SetActive(isShown);
-            if (!isShown) return;
-            _flow.IsSaveNoticeShown = true;
-            for (int i = 0; i < _noticeLines.Length; i++) _noticeLines[i].SetActive(i == problem - 1);
+            GameObject line = FindNotice();
+            _notice.SetActive(line != null);
+            if (line == null) return;
+            foreach (GameObject other in _noticeLines) other.SetActive(other == line);
+            _saveFailedLine.SetActive(_saveFailedLine == line);
+            _mapMissingLine.SetActive(_mapMissingLine == line);
+        }
+
+        private GameObject FindNotice()
+        {
+            var saves = Services.Get<SaveSystem>();
+            int problem = (int)saves.LoadProblem;
+            if (problem > 0 && !_flow.IsSaveNoticeShown)
+            {
+                _flow.IsSaveNoticeShown = true;
+                return _noticeLines[problem - 1];
+            }
+
+            if (_flow.IsMapMissing)
+            {
+                _flow.IsMapMissing = false;
+                return _mapMissingLine;
+            }
+
+            // 그 사이 자리가 났을 수 있다. 다시 써 보고 그래도 안 될 때만 알린다.
+            if (saves.IsFailing) saves.Save();
+            return saves.IsFailing ? _saveFailedLine : null;
         }
 
         private void GoOn()
@@ -220,7 +256,7 @@ namespace CatGames.CatMakja.UI
 
         private void StartPractice(TitlePage after)
         {
-            if (_isStarting) return;
+            if (_isStarting || !IsSettled) return;
             _flow.ChoosePractice(after);
             StartMatch();
         }
@@ -230,12 +266,37 @@ namespace CatGames.CatMakja.UI
             _isStarting = true;
             try
             {
+                // 맵의 그림을 이 화면이 떠 있는 동안 읽는다. 읽지 못한 것은 경기가 알아채고 돌아온다 (GameSession).
+                var maps = Services.Get<MapShelf>();
+                maps.Request(FindMap());
+                while (!maps.IsSettled) await Awaitable.NextFrameAsync(destroyCancellationToken);
                 await _sceneFlow.LoadAsync(SceneNames.Game);
+            }
+            catch (OperationCanceledException)
+            {
+                // 그 사이 이 씬이 내려갔다
             }
             catch (Exception exception)
             {
                 _isStarting = false;
                 CatLog.Exception(exception);
+            }
+        }
+
+        private MapKind FindMap()
+        {
+            switch (_flow.Mode)
+            {
+                case MatchMode.Practice:
+                    return _practice.Course.Map;
+                case MatchMode.Cup:
+                    return _cup.GetRound(_flow.Round).Course.Map;
+                case MatchMode.League:
+                    return _league.GetRound(_flow.Round).Course.Map;
+                case MatchMode.Daily:
+                    return MatchPlan.ForDay(_matches, _flow.Day).Course.Map;
+                default:
+                    return _matches.GetCourse(_flow.Free.Value.Course).Map;
             }
         }
 
@@ -258,21 +319,21 @@ namespace CatGames.CatMakja.UI
 
         private void OnLeagueRoundRequested(int round, bool isGentle)
         {
-            if (_isStarting) return;
+            if (_isStarting || !IsSettled) return;
             _flow.ChooseLeague(round);
             StartMatch();
         }
 
         private void OnDayRequested(CalendarDay day)
         {
-            if (_isStarting) return;
+            if (_isStarting || !IsSettled) return;
             _flow.ChooseDay(day);
             StartMatch();
         }
 
         private void OnFreeRequested(FreeChoice choice)
         {
-            if (_isStarting) return;
+            if (_isStarting || !IsSettled) return;
             _flow.ChooseFree(choice);
             StartMatch();
         }
@@ -291,7 +352,7 @@ namespace CatGames.CatMakja.UI
 
         private void OnRoundRequested(int round, bool isGentle)
         {
-            if (_isStarting) return;
+            if (_isStarting || !IsSettled) return;
             _flow.ChooseRound(round, isGentle);
             StartMatch();
         }

@@ -193,10 +193,12 @@ namespace CatGames.CatMakja.Tests.PlayMode
             Assert.Greater(Player.MusicPitch, 1f, "반음 올라가고 빨라진다");
             CollectionAssert.Contains(Heard, "SFX_Match_Tick", "마지막 5초의 째깍");
             for (int i = 0; i < MaxFrames && Director.Stage != MatchStage.Result; i++) Match.Advance(Frame, default);
-            Assert.IsNull(Player.CurrentMusic, "두 기록이 달리는 동안에는 이겼는지를 알리는 곡이 없다");
+            string result = Director.PlayerWon ? "BGM_Win" : "BGM_Lose";
+            StringAssert.StartsWith(result, Player.CurrentMusic.name, "승패의 곡은 카드가 승패를 보이는 그 순간에 나온다");
             CollectionAssert.Contains(Heard, "SFX_Race_Roll");
-            yield return WaitUntil(() => Player.CurrentMusic != null, "승패의 곡");
-            StringAssert.StartsWith(Director.PlayerWon ? "BGM_Win" : "BGM_Lose", Player.CurrentMusic.name);
+            CollectionAssert.DoesNotContain(Heard, "SFX_News_Stamp", "전제: 두 기록이 아직 달린다");
+            yield return WaitUntil(() => Heard.Contains("SFX_News_Stamp"), "기록이 찍히는 소리");
+            StringAssert.StartsWith(result, Player.CurrentMusic.name, "다 달려도 곡은 끊기지 않는다");
             CollectionAssert.Contains(Heard, Director.PlayerWon ? "SFX_Hero_Happy" : "SFX_Hero_Sad");
         }
 

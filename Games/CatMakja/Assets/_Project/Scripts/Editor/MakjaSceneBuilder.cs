@@ -70,7 +70,6 @@ namespace CatGames.CatMakja.Editor
             session.ApplyModifiedPropertiesWithoutUndo();
 
             var painted = new SerializedObject(view);
-            SceneKit.SetObjects(painted, "_maps", System.Array.ConvertAll(System.Enum.GetNames(typeof(MapKind)), kind => (Object)MakjaDataBuilder.LoadRequired<MapAsset>(MakjaPaths.Map(kind))));
             SceneKit.SetObject(painted, "_camera", camera);
             SceneKit.SetObject(painted, "_art", MakjaDataBuilder.LoadRequired<MatchArtAsset>(MakjaPaths.MatchArt));
             SceneKit.SetObject(painted, "_catPrefab", MakjaDataBuilder.LoadRequired<CatView>(MakjaPaths.MatchCatPrefab));

@@ -21,7 +21,6 @@ SpriteAtlasAsset:
     - {fileID: 21300000, guid: 75c96c3e813834c5ab89c668962a988c, type: 3}
     - {fileID: 21300000, guid: 9a69549f188474ac59d3b8d6c57f5df3, type: 3}
     - {fileID: 21300000, guid: 0253030d2e5374cf48eba19bde896bf2, type: 3}
-    - {fileID: 21300000, guid: 1bc6f653f61dd47458f7f207804b2442, type: 3}
     - {fileID: 21300000, guid: e73f5b67bacff44459608e2f24897d51, type: 3}
   m_IsVariant: 0
   m_ScriptablePacker: {fileID: 0}

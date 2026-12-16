@@ -18,6 +18,8 @@ namespace CatGames.CatMakja.Editor
             map.Sprites("_walls", "SPR_LivingChoke_Sofa", "SPR_LivingChoke_Shelf", "SPR_LivingChoke_Table", "SPR_LivingChoke_Shelf", "SPR_LivingChoke_Sofa");
             map.Sprite("_endWall", "SPR_LivingChoke_Shelf");
             map.Sprite("_trail", "SPR_Living_DustTrail");
+            map.Sprite("_patrol", "SPR_Vacuum_Patrol");
+            map.Sprite("_dock", "SPR_Vacuum_Dock");
 
             map.Floor("SPR_Living_WindowLight", -0.8f, 5f);
             map.Floor("SPR_Living_Rug", 0f, 18f);

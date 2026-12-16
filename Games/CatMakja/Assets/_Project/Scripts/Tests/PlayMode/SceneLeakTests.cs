@@ -8,6 +8,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.Localization.Settings;
 using UnityEngine.TestTools;
 using CatGames.CatMakja.Core;
+using CatGames.CatMakja.Data;
 using CatGames.CatMakja.Progress;
 using CatGames.Core;
 using CatGames.Core.Audio;
@@ -24,9 +25,13 @@ namespace CatGames.CatMakja.Tests.PlayMode
     {
         private const int WarmUpTrips = 2;
         private const int Trips = 6;
+
+        // 에디터는 씬을 열 때마다 C# 메모리를 0.22 MB 쯤 쥐고 놓지 않는다 (우리 컴포넌트와 경기는 남지 않는다). 맥 플레이어에서는 쉰 번에 6.73 → 6.83 MB 였다 (2026-12-16 실측).
+        private const float EditorMegabytesPerTrip = 0.25f;
         private const BindingFlags Hidden = BindingFlags.Instance | BindingFlags.NonPublic;
 
         [UnityTest]
+        [Timeout(600000)]
         public IEnumerator TitleAndGame_VisitedRepeatedly_LeaveNothingBehind()
         {
             yield return BootToTitle();
@@ -43,6 +48,40 @@ namespace CatGames.CatMakja.Tests.PlayMode
 
             Assert.AreEqual(before, after, "씬을 오가며 무언가 쌓였다");
             CollectionAssert.AreEqual(services, CurrentServices(), "서비스가 바뀌었다");
+        }
+
+        /// <summary>맵 넷을 돌아가며 타이틀과 경기를 오간다. 평소에는 여덟 번, CATMAKJA_SOAK=1 이면 쉰 번이다 (M1 §4).</summary>
+        [UnityTest]
+        [Timeout(1800000)]
+        public IEnumerator TitleAndEveryMap_VisitedManyTimes_KeepOnlyTheMapInUse()
+        {
+            int trips = SoakSettings.IsOn ? 48 : 8;
+            yield return BootToTitle();
+            for (int i = 0; i < 8; i++) yield return MapTrip();
+            string before = null;
+            yield return Measure(text => before = text);
+            SoakMemory start = SoakMemory.Read();
+
+            for (int i = 0; i < trips; i++) yield return MapTrip();
+            string after = null;
+            yield return Measure(text => after = text);
+            SoakMemory end = SoakMemory.Read();
+
+            TestContext.WriteLine($"{trips}번 더 오간 뒤: {after}\n{end.Since(start)}");
+            Assert.AreEqual(before, after, "씬을 오가며 무언가 쌓였다");
+            end.AssertGrewLessThan(5f, start, EditorMegabytesPerTrip * trips);
+        }
+
+        private IEnumerator MapTrip()
+        {
+            if (!IsShown(FreeCard)) yield return Tap(MapPickerButton);
+            yield return Tap(FreeCard + "/Map");
+            yield return TouchStart();
+            yield return SkipTo(MatchStage.Run);
+            yield return Tap(PauseButton);
+            yield return Tap(PauseToTitleButton);
+            yield return Tap(ConfirmLeaveButton);
+            yield return WaitForScene(SceneNames.Title);
         }
 
         // 고르는 판, 대회의 판, 연습, 타이틀의 화면들을 한 바퀴 돈다
@@ -101,6 +140,8 @@ namespace CatGames.CatMakja.Tests.PlayMode
             text.Append(", 스프라이트 ").Append(Count<Sprite>());
             text.Append(", 메시 ").Append(Count<Mesh>());
             text.Append(", 머티리얼 ").Append(Count<Material>());
+            text.Append(", 소리 ").Append(Count<AudioClip>());
+            text.Append(", 맵 ").Append(Count<MapAsset>());
             done(text.ToString());
         }
 

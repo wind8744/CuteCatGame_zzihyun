@@ -122,16 +122,33 @@ namespace CatGames.CatMakja.Tests.PlayMode
             });
             bus.Publish(new MatchEnded(true, false, new TeamScore(true, 21.37f, 1f), new TeamScore(true, 21.61f, 1f)));
             yield return null;
-            CollectionAssert.AreEqual(new[] { "SFX_Race_Roll" }, Heard, "달리는 동안 이겼는지를 알리지 않는다");
-            Assert.IsNull(Player.CurrentMusic);
+            StringAssert.StartsWith("BGM_Win", Player.CurrentMusic.name, "승패의 곡은 카드가 승패를 보이는 순간에 나온다");
+            CollectionAssert.AreEqual(new[] { "SFX_Race_Roll" }, Heard, "달리는 동안에는 북뿐이다");
             Assert.AreEqual(1, Player.ActiveVoices);
 
-            yield return WaitUntil(() => Player.CurrentMusic != null, "승패가 드러나기");
-            StringAssert.StartsWith("BGM_Win", Player.CurrentMusic.name);
+            yield return WaitUntil(() => Heard.Count > 1, "다 달리기");
+            Assert.AreEqual("SFX_News_Stamp", Heard[1], "두 기록이 찍힌다");
+            Heard.Clear();
             yield return new WaitForSecondsRealtime(RevealWait);
             string[] news = Heard.Where(name => name.StartsWith("SFX_News", StringComparison.Ordinal) || name == "SFX_UI_Sticker").ToArray();
             CollectionAssert.AreEqual(new[] { "SFX_UI_Sticker", "SFX_News_Stamp", "SFX_News_Record", "SFX_News_Crown" }, news);
             yield return WaitUntil(() => Player.CurrentMusic != null && Player.CurrentMusic.name == "BGM_Title", "결과의 곡 뒤에 이어지는 곡");
+        }
+
+        [UnityTest]
+        public IEnumerator Result_RaceSkipped_StampsAtOnceOverTheSameSong()
+        {
+            yield return OpenSoundMatch();
+            while (Director.Stage != MatchStage.Result) Step();
+            yield return null;
+            AudioClip song = Player.CurrentMusic;
+            Assert.IsTrue(song.name.StartsWith("BGM_Win", StringComparison.Ordinal) || song.name.StartsWith("BGM_Lose", StringComparison.Ordinal), song.name);
+            Heard.Clear();
+            RecordRace race = UnityEngine.Object.FindAnyObjectByType<RecordRace>();
+            yield return Tap(ResultCanvas + "/Content/SkipArea");
+            Assert.IsFalse(race.IsRunning);
+            Assert.AreEqual(1, CountHeard("SFX_News_Stamp"), "넘긴 순간에 한 번 찍힌다");
+            Assert.AreSame(song, Player.CurrentMusic, "승패의 곡은 다시 시작하지 않는다");
         }
 
         [UnityTest]
@@ -214,9 +231,9 @@ namespace CatGames.CatMakja.Tests.PlayMode
 
             var bus = Services.Get<EventBus>();
             yield return new WaitForSecondsRealtime(0.3f);
-            bus.Publish(new ResultRevealed(false));
+            bus.Publish(new MatchEnded(false, false, default, default));
             Assert.AreEqual(3, played.Kinds.Count, "지면 울리지 않는다");
-            bus.Publish(new ResultRevealed(true));
+            bus.Publish(new MatchEnded(true, false, default, default));
             Assert.AreEqual(HapticKind.Success, played.Kinds[3]);
 
             Services.Get<DeviceSettings>().SetVibration(false);

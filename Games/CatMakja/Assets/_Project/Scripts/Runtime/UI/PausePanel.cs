@@ -19,6 +19,9 @@ namespace CatGames.CatMakja.UI
         [SerializeField] private Button _titleButton;
         [SerializeField] private SettingsPanel _settings;
 
+        // 멈춰 있는 동안만 켠다
+        [SerializeField] private RestPacer _pacer;
+
         // 확인 창. 두 물음이 카드 하나를 나눠 쓴다.
         [Header("Confirm")]
         [SerializeField] private GameObject _confirm;
@@ -28,9 +31,16 @@ namespace CatGames.CatMakja.UI
         [SerializeField] private Button _confirmLeaveButton;
         [SerializeField] private Button _backButton;
 
+        // 물음을 띄운 단추를 두 번 두드린 둘째 손이, 같은 자리의 확인을 누르지 않게 한다
+        [SerializeField] private float _settleSeconds = 0.3f;
+
         private EventBus _bus;
         private bool _isPaused;
         private bool _isDecided;
+        private float _askedAt;
+
+        /// <summary>확인 창이 뜨고 조금 지났다. 그 전의 확인은 듣지 않는다.</summary>
+        public bool IsSettled => Time.unscaledTime - _askedAt >= _settleSeconds;
 
         private void Awake()
         {
@@ -47,8 +57,8 @@ namespace CatGames.CatMakja.UI
             _restartButton.onClick.AddListener(OnRestartButtonClicked);
             _settingsButton.onClick.AddListener(OnSettingsButtonClicked);
             _titleButton.onClick.AddListener(OnTitleButtonClicked);
-            _confirmRestartButton.onClick.AddListener(Restart);
-            _confirmLeaveButton.onClick.AddListener(Leave);
+            _confirmRestartButton.onClick.AddListener(OnConfirmRestartButtonClicked);
+            _confirmLeaveButton.onClick.AddListener(OnConfirmLeaveButtonClicked);
             _backButton.onClick.AddListener(OnBackButtonClicked);
             _settings.Closed += OnSettingsClosed;
         }
@@ -63,8 +73,8 @@ namespace CatGames.CatMakja.UI
             _restartButton.onClick.RemoveListener(OnRestartButtonClicked);
             _settingsButton.onClick.RemoveListener(OnSettingsButtonClicked);
             _titleButton.onClick.RemoveListener(OnTitleButtonClicked);
-            _confirmRestartButton.onClick.RemoveListener(Restart);
-            _confirmLeaveButton.onClick.RemoveListener(Leave);
+            _confirmRestartButton.onClick.RemoveListener(OnConfirmRestartButtonClicked);
+            _confirmLeaveButton.onClick.RemoveListener(OnConfirmLeaveButtonClicked);
             _backButton.onClick.RemoveListener(OnBackButtonClicked);
             _settings.Closed -= OnSettingsClosed;
         }
@@ -73,6 +83,7 @@ namespace CatGames.CatMakja.UI
         private void Show(bool isPaused)
         {
             _isPaused = isPaused;
+            _pacer.enabled = isPaused;
             _settings.Close();
             _confirm.SetActive(false);
             _content.SetActive(isPaused);
@@ -87,6 +98,7 @@ namespace CatGames.CatMakja.UI
             _settings.Close();
             _content.SetActive(false);
             _confirm.SetActive(true);
+            _askedAt = Time.unscaledTime;
         }
 
         private void Restart()
@@ -145,6 +157,16 @@ namespace CatGames.CatMakja.UI
         {
             if (_isDecided) Leave();
             else Ask(true);
+        }
+
+        private void OnConfirmRestartButtonClicked()
+        {
+            if (IsSettled) Restart();
+        }
+
+        private void OnConfirmLeaveButtonClicked()
+        {
+            if (IsSettled) Leave();
         }
 
         private void OnBackButtonClicked()

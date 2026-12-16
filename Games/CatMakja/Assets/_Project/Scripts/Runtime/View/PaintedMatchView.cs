@@ -5,6 +5,7 @@ using CatGames.CatMakja.Core;
 using CatGames.CatMakja.Data;
 using CatGames.CatMakja.Match;
 using CatGames.CatMakja.Sim;
+using CatGames.Core;
 
 namespace CatGames.CatMakja.View
 {
@@ -29,8 +30,6 @@ namespace CatGames.CatMakja.View
         private const float GoalPulse = 0.2f;
         private const float GoalPulseSpeed = 5f;
 
-        // 맵마다 하나씩. 코스의 맵과 같은 것으로 그린다.
-        [SerializeField] private MapAsset[] _maps = Array.Empty<MapAsset>();
         [SerializeField] private Camera _camera;
         [SerializeField] private MatchArtAsset _art;
         [SerializeField] private CatView _catPrefab;
@@ -41,6 +40,8 @@ namespace CatGames.CatMakja.View
         [SerializeField] private WordSticker _stickerPrefab;
 
         private readonly CatView[] _cats = new CatView[World.MaxCats];
+        private MapShelf _shelf;
+        private MapAsset _map;
         private CourseView _course;
         private ImpactFx _fx;
         private ItemsView _items;
@@ -104,15 +105,29 @@ namespace CatGames.CatMakja.View
             return _hazards.WindStrength(wind);
         }
 
+        private void OnDestroy()
+        {
+            // 타이틀에는 맵의 그림이 없어도 된다
+            _shelf?.Release();
+        }
+
+        public override bool Prepare(MapKind map)
+        {
+            // 앞 맵의 그림은 꺼내는 순간 사라진다. 그것을 그리던 것부터 치운다.
+            Clear();
+            _shelf = Services.Get<MapShelf>();
+            _map = _shelf.Take(map);
+            return _map != null;
+        }
+
         public override void Build(IMatchScene scene, MatchCast cast)
         {
             Clear();
             Cast = cast;
             World world = scene.World;
-            MapAsset map = Array.Find(_maps, m => m.Kind == world.Course.Map);
-            _camera.backgroundColor = map.OutsideColor;
-            _course = new CourseView(NewGroup("Course"), world, map, _art);
-            _hazards = new HazardsView(NewGroup("Hazards"), world, _art, _hazardFx);
+            _camera.backgroundColor = _map.OutsideColor;
+            _course = new CourseView(NewGroup("Course"), world, _map, _art);
+            _hazards = new HazardsView(NewGroup("Hazards"), world, _map, _art, _hazardFx);
 
             Transform group = NewGroup("Cats");
             for (int i = 0; i < _cats.Length; i++)

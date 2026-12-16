@@ -97,6 +97,8 @@ namespace CatGames.CatMakja.Editor
         public const string SaveUsedBackup = "save.usedBackup";
         public const string SaveDamaged = "save.damaged";
         public const string SaveNewer = "save.newer";
+        public const string SaveFailed = "save.failed";
+        public const string MapMissing = "map.missing";
 
         // 털 고르기
         public const string FurTitle = "fur.title";
@@ -351,6 +353,8 @@ namespace CatGames.CatMakja.Editor
                 new MakjaLine(SaveUsedBackup, "저장이 깨져 바로 앞의 저장에서 이어집니다", "Save damaged. Restored the previous one"),
                 new MakjaLine(SaveDamaged, "저장을 읽지 못해 처음부터입니다. 원본은 남겨 두었습니다", "Save unreadable. Starting fresh, original kept"),
                 new MakjaLine(SaveNewer, "더 새 버전의 저장입니다. 게임을 업데이트해 주세요", "This save is from a newer version. Please update"),
+                new MakjaLine(SaveFailed, "저장할 수 없습니다. 기기의 빈 공간을 확인해 주세요", "Can't save. Please check your free space"),
+                new MakjaLine(MapMissing, "골목을 열지 못했습니다. 앱을 껐다 켜 주세요", "Couldn't open the alley. Please restart the app"),
                 new MakjaLine(FurTitle, "어떤 털로 나갈까요?", "Pick your coat"),
                 new MakjaLine(FurNote, "나중에 설정에서 바꿀 수 있어요", "You can change it later in Settings"),
                 new MakjaLine(FurPick, "이 고양이로!", "This one!"),

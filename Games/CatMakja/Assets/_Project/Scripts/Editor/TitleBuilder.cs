@@ -53,6 +53,7 @@ namespace CatGames.CatMakja.Editor
             RectTransform canvas = SceneKit.CreateCanvas(CanvasName, 0, true);
             BuildBackdrop(canvas);
             var screen = new SerializedObject(canvas.gameObject.AddComponent<TitleScreen>());
+            SceneKit.SetObject(screen, "_pacer", canvas.gameObject.AddComponent<RestPacer>());
             BuildMenu(canvas, screen);
             SceneKit.SetObject(screen, "_fur", BuildFur());
             SceneKit.SetObject(screen, "_bracket", BuildBracket(BracketCanvasName, MakjaPaths.Cup, MakjaStrings.CupTitle, MakjaStrings.CupChampion, MakjaStrings.LeagueTitle));
@@ -67,6 +68,7 @@ namespace CatGames.CatMakja.Editor
             SceneKit.SetObject(screen, "_cup", MakjaDataBuilder.LoadRequired<CupAsset>(MakjaPaths.Cup));
             SceneKit.SetObject(screen, "_league", MakjaDataBuilder.LoadRequired<CupAsset>(MakjaPaths.League));
             SceneKit.SetObject(screen, "_matches", MakjaDataBuilder.LoadRequired<MatchMenuAsset>(MakjaPaths.MatchMenu));
+            SceneKit.SetObject(screen, "_practice", MakjaDataBuilder.LoadRequired<PracticeAsset>(MakjaPaths.Practice));
             SceneKit.SetObject(screen, "_audio", MakjaDataBuilder.LoadRequired<AudioSetAsset>(MakjaPaths.AudioSet));
             SceneKit.Find(screen, "_logoLocaleCode").stringValue = MakjaStrings.KoreanCode;
             screen.ApplyModifiedPropertiesWithoutUndo();
@@ -117,7 +119,10 @@ namespace CatGames.CatMakja.Editor
             Image notice = SceneKit.CreateImage(menu, "SaveNotice", "SPR_Caption_Strip", HudBuilder.Top, new Vector2(0f, -70f), new Vector2(1020f, 84f));
             string[] keys = { MakjaStrings.SaveUsedBackup, MakjaStrings.SaveDamaged, MakjaStrings.SaveNewer };
             Object[] lines = System.Array.ConvertAll(
-                keys, key => (Object)CardBuilder.Label(notice.transform, key, key, Vector2.zero, new Vector2(960f, 60f), 40f, Color.white).gameObject);
+                keys, key => (Object)NoticeLine(notice, key));
+
+            GameObject saveFailed = NoticeLine(notice, MakjaStrings.SaveFailed);
+            GameObject mapMissing = NoticeLine(notice, MakjaStrings.MapMissing);
 
             KeyMenu keyMenu = SceneKit.AddKeyMenu(menu, start, null, start, daily, free, stickers, settings, maps);
             SceneKit.Fit(canvas, logo, nameLabel, cats, start, daily, free, stickers, settings, maps, notice);
@@ -149,6 +154,13 @@ namespace CatGames.CatMakja.Editor
             SceneKit.SetObject(screen, "_nameLabel", nameLabel.gameObject);
             SceneKit.SetObject(screen, "_notice", notice.gameObject);
             SceneKit.SetObjects(screen, "_noticeLines", lines);
+            SceneKit.SetObject(screen, "_saveFailedLine", saveFailed);
+            SceneKit.SetObject(screen, "_mapMissingLine", mapMissing);
+        }
+
+        private static GameObject NoticeLine(Image notice, string key)
+        {
+            return CardBuilder.Label(notice.transform, key, key, Vector2.zero, new Vector2(960f, 60f), 40f, Color.white).gameObject;
         }
 
         private static FurPage BuildFur()
@@ -254,11 +266,13 @@ namespace CatGames.CatMakja.Editor
             Image plate = SceneKit.CreateImage(root, "Round_" + round.RoundName, CardBuilder.InnerPanel, Middle, new Vector2(0f, y), new Vector2(900f, 190f));
             Button button = SceneKit.AddPlainButton(plate, SoundId.UiTap);
             RectTransform body = SceneKit.CreateRect(plate.transform, "Body", Middle, Vector2.zero, Vector2.zero);
-            CardBuilder.Label(body, "Name", MakjaStrings.RoundPrefix + round.RoundName, new Vector2(-284f, 32f), new Vector2(280f, 80f), 60f, UiPalette.Ink);
+            // 규칙의 이름은 맵보다 길다. 소품이 없는 리그의 줄은 얼굴을 오른쪽으로 보내고 그 자리를 글자에 준다.
             bool hasMutator = round.Mutator != null;
+            float nameX = hasMutator ? -240f : -284f;
+            CardBuilder.Label(body, "Name", MakjaStrings.RoundPrefix + round.RoundName, new Vector2(nameX, 32f), new Vector2(280f, 80f), 60f, UiPalette.Ink);
             string mapKey = hasMutator ? MakjaStrings.MutatorPrefix + round.Mutator.MutatorName : MakjaStrings.MapPrefix + round.Course.Map;
-            float facesX = hasMutator ? 60f : 0f;
-            CardBuilder.Label(body, "Map", mapKey, new Vector2(hasMutator ? -270f : -284f, -42f), new Vector2(310f, 56f), 42f, UiPalette.SoftInk, 34f);
+            float facesX = hasMutator ? 100f : 0f;
+            CardBuilder.Label(body, "Map", mapKey, new Vector2(nameX, -42f), new Vector2(hasMutator ? 380f : 310f, 56f), 42f, UiPalette.SoftInk, 34f);
             CardBuilder.Portrait(body, round.EnemyRunner.PersonaName, CatPose.Stand, new Vector2(facesX - 55f, 2f), 168f, 0f);
             CardBuilder.Portrait(body, round.EnemyMate.PersonaName, CatPose.Stand, new Vector2(facesX + 85f, -4f), 150f, 0.4f);
             if (round.Reward != ItemKind.None) SceneKit.CreateImage(body, "Reward", HudBuilder.ItemIconName(round.Reward), Middle, new Vector2(224f, 0f), new Vector2(104f, 104f));

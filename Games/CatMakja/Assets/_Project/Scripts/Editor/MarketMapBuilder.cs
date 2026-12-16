@@ -22,6 +22,9 @@ namespace CatGames.CatMakja.Editor
             map.Sprite("_wetFloor", "SPR_MarketWet_Floor");
             map.Sprite("_wetShine", "SPR_MarketWet_Shine");
             map.Sprite("_stall", "SPR_Market_FishBox");
+            map.Sprite("_boot", "SPR_Boot_Stand");
+            map.Sprite("_bootShadow", "SPR_Boot_Shadow");
+            map.Sprite("_bell", "SPR_Market_Bell");
 
             foreach (float y in new[] { 4.2f, 21.6f, 33f, 57f }) map.Floor("SPR_AlleyDecal_ChalkArrow", 0f, y);
             map.Floor("SPR_AlleyDecal_Drain", -2.3f, 7.4f);

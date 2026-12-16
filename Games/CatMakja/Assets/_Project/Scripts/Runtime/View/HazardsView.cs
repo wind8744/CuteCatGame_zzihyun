@@ -43,26 +43,28 @@ namespace CatGames.CatMakja.View
         // 그림자가 예고 동안 자라기 시작하는 크기
         private const float ShadowStart = 0.35f;
 
+        private readonly MapAsset _map;
         private readonly HazardFxAsset _fx;
         private readonly MatchArtAsset _art;
         private readonly WindArt[] _winds;
         private readonly MoverArt[] _movers;
         private float _time;
 
-        public HazardsView(Transform parent, World world, MatchArtAsset art, HazardFxAsset fx)
+        public HazardsView(Transform parent, World world, MapAsset map, MatchArtAsset art, HazardFxAsset fx)
         {
+            _map = map;
             _art = art;
             _fx = fx;
             float half = world.Course.Width * 0.5f;
             _winds = new WindArt[world.WindCount];
             for (int i = 0; i < _winds.Length; i++) _winds[i] = NewWind(parent, world.Course.Winds[i], half, i);
             _movers = new MoverArt[world.MoverSlots];
-            for (int i = 0; i < _movers.Length; i++) _movers[i] = new MoverArt(parent, i, art, fx);
+            for (int i = 0; i < _movers.Length; i++) _movers[i] = new MoverArt(parent, i, map, art);
             if (world.Course.Patrol.Length > 0)
             {
                 PointData start = world.Course.Patrol[0];
                 float x = start.X < 0f ? -half - WallInset * 0.5f : half + WallInset * 0.5f;
-                SpriteKit.Place(parent, "Dock", fx.Dock, art.SpriteMaterial, new Vector2(x, start.Y), DrawOrder.Depth(start.Y));
+                SpriteKit.Place(parent, "Dock", map.Dock, art.SpriteMaterial, new Vector2(x, start.Y), DrawOrder.Depth(start.Y));
             }
         }
 
@@ -142,27 +144,27 @@ namespace CatGames.CatMakja.View
             float acX = fromRight ? half + WallInset : -half - WallInset;
             float acY = wind.Y0 + (wind.Y1 - wind.Y0) * 0.35f;
             int order = DrawOrder.Depth(acY);
-            SpriteKit.Place(root, "Ac", _fx.AcUnit, material, new Vector2(acX, acY), order).flipX = !fromRight;
+            SpriteKit.Place(root, "Ac", _map.AcUnit, material, new Vector2(acX, acY), order).flipX = !fromRight;
             var fanAt = new Vector2(acX + (fromRight ? FanX : -FanX), acY + FanY);
-            art.Fan = SpriteKit.Place(root, "Fan", _fx.AcFan, material, fanAt, order + DrawOrder.Body).transform;
+            art.Fan = SpriteKit.Place(root, "Fan", _map.AcFan, material, fanAt, order + DrawOrder.Body).transform;
             art.Warning = SpriteKit.Place(
                 root, "Warning", _art.Warning, material, new Vector2(Mathf.Clamp(acX, -half + WallInset, half - WallInset), acY + WarningLift + FanY), DrawOrder.Star);
 
             float lineY = Mathf.Lerp(wind.Y0, wind.Y1, _fx.LaundryPlace);
             int lineOrder = DrawOrder.Depth(lineY);
             float poleX = half + WallInset * 0.5f;
-            SpriteKit.Place(root, "PoleLeft", _fx.LaundryPole, material, new Vector2(-poleX, lineY), lineOrder);
-            SpriteKit.Place(root, "PoleRight", _fx.LaundryPole, material, new Vector2(poleX, lineY), lineOrder);
+            SpriteKit.Place(root, "PoleLeft", _map.LaundryPole, material, new Vector2(-poleX, lineY), lineOrder);
+            SpriteKit.Place(root, "PoleRight", _map.LaundryPole, material, new Vector2(poleX, lineY), lineOrder);
             float rope = lineY + RopeHeight;
             art.RopeLeft = Rope(root, new Vector2(-poleX, rope), new Vector2(-RopeHalf, rope), lineOrder);
             art.RopeRight = Rope(root, new Vector2(poleX, rope), new Vector2(RopeHalf, rope), lineOrder);
-            art.Cloth = SpriteKit.Place(root, "Laundry", _fx.GetLaundry(0), material, new Vector2(0f, rope), lineOrder + DrawOrder.Front);
+            art.Cloth = SpriteKit.Place(root, "Laundry", _map.GetLaundry(0), material, new Vector2(0f, rope), lineOrder + DrawOrder.Front);
 
             // 그림의 빨래는 오른쪽으로 날린다
             art.Cloth.flipX = fromRight;
             for (int i = 0; i < Streaks; i++)
             {
-                art.Streaks[i] = SpriteKit.Place(root, "Streak" + i, _fx.Wind, material, Vector2.zero, DrawOrder.Badge);
+                art.Streaks[i] = SpriteKit.Place(root, "Streak" + i, _map.Wind, material, Vector2.zero, DrawOrder.Badge);
                 art.Streaks[i].flipX = fromRight;
                 art.Streaks[i].enabled = false;
             }
@@ -199,7 +201,7 @@ namespace CatGames.CatMakja.View
             art.Warning.enabled = art.Strength == 1;
             if (art.Warning.enabled) Pulse(art.Warning);
 
-            art.Cloth.sprite = _fx.GetLaundry(art.Strength);
+            art.Cloth.sprite = _map.GetLaundry(art.Strength);
             float sway = art.Strength == 0 ? 0f : Mathf.Sin(_time * _fx.LaundrySwaySpeed) * _fx.LaundrySway * art.Strength * 0.5f;
             art.Cloth.transform.localRotation = Quaternion.Euler(0f, 0f, sway);
 
@@ -254,7 +256,7 @@ namespace CatGames.CatMakja.View
             float grown = isWarning ? Mathf.Lerp(1f, ShadowStart, Mathf.Clamp01(boot.WarnLeft)) : 1f;
             float shadowX = isWarning ? -dir * (half - boot.Radius * 0.5f) : x;
             slot.Shadow.enabled = true;
-            slot.Shadow.sprite = _fx.BootShadow;
+            slot.Shadow.sprite = _map.BootShadow;
             slot.Shadow.transform.localPosition = new Vector3(shadowX, feet, 0f);
             slot.Shadow.transform.localScale = Vector3.one * (grown * _fx.BootSize);
 
@@ -281,7 +283,7 @@ namespace CatGames.CatMakja.View
         // 발끝은 그림의 오른쪽이다
         private void Foot(SpriteRenderer foot, float x, float y, float lift, float dir)
         {
-            foot.sprite = _fx.Boot;
+            foot.sprite = _map.Boot;
             foot.flipX = dir < 0f;
             foot.transform.localPosition = new Vector3(x, y + lift * _fx.BootLift, 0f);
             foot.transform.localScale = Vector3.one * _fx.BootSize;
@@ -293,7 +295,7 @@ namespace CatGames.CatMakja.View
             bool isTurning = patrol.Speed <= 0f;
             float feet = y - FeetDrop;
             slot.Body.enabled = true;
-            slot.Body.sprite = _fx.Patrol;
+            slot.Body.sprite = _map.Patrol;
             if (Mathf.Abs(patrol.DirX) > 0.1f) slot.Body.flipX = patrol.DirX < 0f;
             float shake = isTurning ? 0f : Mathf.Sin(_time * _fx.PatrolShakeSpeed) * _fx.PatrolShake;
             slot.Body.transform.localPosition = new Vector3(x + shake, feet, 0f);
@@ -386,14 +388,14 @@ namespace CatGames.CatMakja.View
         /// <summary>지나다니는 장치 하나의 그림들.</summary>
         private sealed class MoverArt
         {
-            public MoverArt(Transform parent, int index, MatchArtAsset art, HazardFxAsset fx)
+            public MoverArt(Transform parent, int index, MapAsset map, MatchArtAsset art)
             {
                 Transform root = new GameObject("Hazard" + index).transform;
                 root.SetParent(parent, false);
                 Shadow = SpriteKit.Place(root, "Shadow", art.Shadow, art.SpriteMaterial, Vector2.zero, DrawOrder.Shadow);
                 Body = SpriteKit.Place(root, "Body", art.YarnBall, art.SpriteMaterial, Vector2.zero, 0);
-                Twin = SpriteKit.Place(root, "Twin", fx.Boot, art.SpriteMaterial, Vector2.zero, 0);
-                Bell = SpriteKit.Place(root, "Bell", fx.Bell, art.SpriteMaterial, Vector2.zero, 0);
+                Twin = SpriteKit.Place(root, "Twin", map.Boot, art.SpriteMaterial, Vector2.zero, 0);
+                Bell = SpriteKit.Place(root, "Bell", map.Bell, art.SpriteMaterial, Vector2.zero, 0);
                 Warning = SpriteKit.Place(root, "Warning", art.Warning, art.SpriteMaterial, Vector2.zero, DrawOrder.Star);
                 for (int i = 0; i < Path.Length; i++)
                 {

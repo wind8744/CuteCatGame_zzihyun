@@ -24,6 +24,11 @@ namespace CatGames.CatMakja.Editor
             map.Sprite("_endWall", "SPR_RooftopRail_Front");
             map.Sprite("_gapVoid", "SPR_RooftopGap_Void");
             map.Sprite("_bridge", "SPR_RooftopBridge_Plank");
+            map.Sprite("_acUnit", "SPR_Rooftop_AcUnit");
+            map.Sprite("_acFan", "SPR_Rooftop_AcFan");
+            map.Sprite("_wind", "SPR_Rooftop_Wind");
+            map.Sprite("_laundryPole", "SPR_Rooftop_LaundryPole");
+            map.Sprites("_laundry", "SPR_Rooftop_Laundry_Still", "SPR_Rooftop_Laundry_Flutter", "SPR_Rooftop_Laundry_Flap");
 
             foreach (float y in new[] { 4.2f, 21f, 45f, 57f }) map.Floor("SPR_AlleyDecal_ChalkArrow", 0f, y);
             map.Floor("SPR_AlleyDecal_PawPrints", -2.3f, 8f);

@@ -13,6 +13,12 @@ namespace CatGames.CatMakja.View
         /// <summary>흔들림 줄이기를 쓰는가 (기기 설정). 되풀이해 번쩍이는 것과 크게 움직이는 것을 줄인다.</summary>
         public virtual bool IsCalm { get; set; }
 
+        /// <summary>그 맵을 그릴 준비를 한다. Build 보다 먼저 부르고, 할 수 없으면 false 다.</summary>
+        public virtual bool Prepare(MapKind map)
+        {
+            return true;
+        }
+
         /// <summary>코스와 고양이를 만든다. 코스가 바뀔 때마다 부른다.</summary>
         public abstract void Build(IMatchScene scene, MatchCast cast);
 

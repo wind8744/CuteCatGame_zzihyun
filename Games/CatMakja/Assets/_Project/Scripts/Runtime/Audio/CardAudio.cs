@@ -26,6 +26,7 @@ namespace CatGames.CatMakja.Audio
         private int _newsCount;
         private int _newsPlayed;
         private bool _isCrownDue;
+        private bool _isShown;
         private bool _isRevealed;
         private float _sinceReveal;
         private int _results;
@@ -60,6 +61,10 @@ namespace CatGames.CatMakja.Audio
 
         private void Update()
         {
+            if (!_isShown) return;
+
+            // 결과의 짧은 곡이 끝나면 잔잔한 곡으로 이어, 화면을 오래 봐도 조용해지지 않는다
+            if (!_player.IsMusicPlaying) _player.PlayMusic(_set.TitleMusic, _set.MusicVolume, true, _set.MusicFadeSeconds);
             if (!_isRevealed) return;
             _sinceReveal += Time.unscaledDeltaTime;
             if (_newsPlayed < _newsCount && _sinceReveal >= _set.NewsDelay + _set.NewsGap * _newsPlayed) Play(_news[_newsPlayed++]);
@@ -68,9 +73,6 @@ namespace CatGames.CatMakja.Audio
                 _isCrownDue = false;
                 Announce(SoundId.NewsCrown);
             }
-
-            // 결과의 짧은 곡이 끝나면 잔잔한 곡으로 이어, 화면을 오래 봐도 조용해지지 않는다
-            if (!_player.IsMusicPlaying) _player.PlayMusic(_set.TitleMusic, _set.MusicVolume, true, _set.MusicFadeSeconds);
         }
 
         private void Play(SoundId id)
@@ -88,6 +90,7 @@ namespace CatGames.CatMakja.Audio
         private void OnMatchBegan(MatchBegan message)
         {
             _player.Stop(_race);
+            _isShown = false;
             _isRevealed = false;
             _isNewScene = true;
         }
@@ -97,17 +100,20 @@ namespace CatGames.CatMakja.Audio
             _latest = ready.News;
         }
 
-        // 달리는 동안에는 이겼는지를 알리는 소리가 없다
+        // 카드가 뜨는 순간 승패가 보인다. 곡도 그때 나오고, 달리는 동안의 북은 그 밑에 낮게 깔린다.
         private void OnMatchEnded(MatchEnded message)
         {
+            _isShown = true;
             _isRevealed = false;
+            _player.PlayMusic(_set.GetResultMusic(message.PlayerWon, _results++), _set.MusicVolume, false, 0f);
             _race = _player.Play(_set.Get(SoundId.RaceRoll));
         }
 
         private void OnResultRevealed(ResultRevealed message)
         {
+            // 두 기록이 찍힌다. 높이가 없는 소리라 흐르는 곡과 부딪치지 않는다.
             _player.Stop(_race, RaceStopSeconds);
-            _player.PlayMusic(_set.GetResultMusic(message.PlayerWon, _results++), _set.MusicVolume, false, 0f);
+            Play(SoundId.RaceEnd);
 
             // 같은 갈래는 몇 개여도 한 번만 울린다
             _newsCount = 0;

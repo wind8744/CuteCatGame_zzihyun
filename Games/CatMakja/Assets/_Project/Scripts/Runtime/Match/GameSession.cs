@@ -72,6 +72,7 @@ namespace CatGames.CatMakja.Match
 
         private void OnEnable()
         {
+            _match.MapMissing += OnMapMissing;
             _match.MatchBegan += OnMatchBegan;
             _match.MatchEnded += OnMatchEnded;
             _match.Advanced += OnAdvanced;
@@ -95,6 +96,7 @@ namespace CatGames.CatMakja.Match
 
         private void OnDisable()
         {
+            _match.MapMissing -= OnMapMissing;
             _match.MatchBegan -= OnMatchBegan;
             _match.MatchEnded -= OnMatchEnded;
             _match.Advanced -= OnAdvanced;
@@ -488,12 +490,21 @@ namespace CatGames.CatMakja.Match
             Leave();
         }
 
+        private void OnMapMissing()
+        {
+            _flow.IsMapMissing = true;
+            _flow.Page = TitlePage.Menu;
+            Leave();
+        }
+
         private async void Leave()
         {
             if (_isLeaving) return;
             _isLeaving = true;
             try
             {
+                // 이 씬이 열린 바로 그 프레임에 나가면 (맵을 못 읽었을 때) 앞의 전환이 아직 끝나지 않았다
+                while (_sceneFlow.IsLoading) await Awaitable.NextFrameAsync();
                 await _sceneFlow.LoadAsync(SceneNames.Title);
             }
             catch (Exception exception)

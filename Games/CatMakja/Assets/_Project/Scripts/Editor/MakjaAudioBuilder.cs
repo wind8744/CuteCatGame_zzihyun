@@ -229,7 +229,10 @@ namespace CatGames.CatMakja.Editor
                 case SoundId.PracticeRetry: return new CueStart("SFX_Practice_Retry", 1f, 0f, 1, 0f, 3);
                 case SoundId.PracticeGood: return new CueStart("SFX_Practice_Good", 1f, 0f, 1, 0f, 3);
                 case SoundId.PracticeDone: return new CueStart("SFX_Practice_Done", 1f, 0f, 1, 0f, 3);
-                case SoundId.RaceRoll: return new CueStart("SFX_Race_Roll", 1f, 0f, 1, 0f, 3, true);
+
+                // 승패의 곡이 흐르는 밑에 깔린다: 북은 곡보다 10 dB 아래, 찍히는 소리는 하루의 도장보다 조금 작게
+                case SoundId.RaceRoll: return new CueStart("SFX_Race_Roll", 0.17f, 0f, 1, 0f, 3, true);
+                case SoundId.RaceEnd: return new CueStart("SFX_News_Stamp", 0.4f, 0f, 1, 0f, 3);
                 case SoundId.ItemGet: return new CueStart("SFX_Item_Get", 1f, 0f, 1, 0f, 3);
                 case SoundId.NewsCrown: return new CueStart("SFX_News_Crown", 1f, 0f, 1, 0f, 3);
                 case SoundId.NewsSticker: return new CueStart("SFX_UI_Sticker", 1f, 0.04f, 1, 0.03f, 3);

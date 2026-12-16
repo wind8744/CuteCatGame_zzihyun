@@ -92,6 +92,7 @@ namespace CatGames.CatMakja.Editor
             SceneKit.SetObject(page, "_text", text);
             SceneKit.SetObjects(page, "_licenses", System.Array.ConvertAll(MakjaPaths.FontLicenses, path => (Object)MakjaDataBuilder.LoadRequired<TextAsset>(path)));
             SceneKit.SetObject(page, "_keysBehind", canvas.GetComponent<KeyMenu>());
+            SceneKit.SetObject(page, "_skipBehind", canvas.Find("SkipButton").gameObject);
             page.ApplyModifiedPropertiesWithoutUndo();
             SceneKit.AddKeyMenu(screen, close, close, close);
             var fitter = new SerializedObject(canvas.GetComponent<SafeAreaFitter>());

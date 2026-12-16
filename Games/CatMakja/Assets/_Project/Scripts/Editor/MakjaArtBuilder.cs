@@ -11,12 +11,13 @@ namespace CatGames.CatMakja.Editor
 {
     /// <summary>
     /// 그림을 목록(`MakjaArt.json`)대로 들여오고 아틀라스로 묶는다. 설정이 이미 같은 그림은 다시 들여오지 않는다.
-    /// 아틀라스는 맵마다 하나(판에 쓰는 맵 하나만 메모리에 오른다), 맵이 함께 쓰는 것 하나, UI 하나, 공통 패키지의 고양이 하나다.
+    /// 아틀라스는 맵마다 하나(판에 쓰는 맵 하나만 메모리에 오른다), 맵의 그림 가운데 여러 곳이 쓰는 것 하나, 판 어디서나 쓰는 것 하나, UI 하나, 공통 패키지의 고양이 하나다.
     /// </summary>
     public static class MakjaArtBuilder
     {
         internal const string CharactersAtlas = "ATL_Characters";
         internal const string MatchAtlas = "ATL_Match";
+        internal const string MapSharedAtlas = "ATL_MapShared";
         internal const string IosPlatform = "iPhone";
 
         // ASTC 6×6 블록이 이웃 그림의 픽셀을 함께 담지 않게 블록보다 넓게 벌린다 (CatVillage 에서 확인한 값)
@@ -27,6 +28,14 @@ namespace CatGames.CatMakja.Editor
         private const string AtlasExtension = ".spriteatlasv2";
         private const string DefaultPlatform = "DefaultTexturePlatform";
         private const string UiGroup = "UI";
+
+        // 맵의 그림이면서 다른 맵이나 타이틀, 스티커북도 쓰는 것. 제 맵의 아틀라스에 두면 그 맵이 통째로 따라온다 (MapGroupTests 가 지킨다).
+        private static readonly HashSet<string> s_sharedMapSprites = new HashSet<string>
+        {
+            "SPR_Alley_StartLine", "SPR_Alley_FinishLine", "SPR_AlleyDecal_ChalkArrow", "SPR_AlleyDecal_ChalkFish", "SPR_AlleyDecal_Drain",
+            "SPR_AlleyDecal_PawPrints", "SPR_AlleyDecal_Puddle", "SPR_AlleyChoke_Wall", "SPR_AlleyBoxPile_3", "SPR_Alley_FlowerPot_B",
+            "SPR_Alley_TrashCan", "SPR_Boot_Stand", "SPR_Living_Rug",
+        };
 
         [MenuItem("CatGames/Makja/Build Art Imports")]
         public static void Build()
@@ -67,6 +76,7 @@ namespace CatGames.CatMakja.Editor
         /// <summary>그 그림이 들어가는 아틀라스. 판 어디서나 쓰는 작은 묶음 셋은 한 장에 모은다.</summary>
         internal static string AtlasOf(MakjaArtEntry entry)
         {
+            if (s_sharedMapSprites.Contains(entry.Name)) return MapSharedAtlas;
             switch (entry.Group)
             {
                 case "Common":

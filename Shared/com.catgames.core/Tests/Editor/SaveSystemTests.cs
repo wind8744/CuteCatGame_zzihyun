@@ -263,6 +263,23 @@ namespace CatGames.Core.Editor.Tests
         }
 
         [Test]
+        public void IsFailing_BlockedThenFreed_FollowsTheLastWrite()
+        {
+            var saves = new SaveSystem(_directory, () => _now);
+            saves.Register(new FakeSaveable("clock", 1, GoldenClockJson));
+            Assert.IsFalse(saves.IsFailing, "아직 쓴 적이 없다");
+
+            File.WriteAllText(_directory, "blocked");
+            LogAssert.Expect(LogType.Error, new Regex(@"\[SaveSystem\] WriteFailed:"));
+            saves.Save();
+            Assert.IsTrue(saves.IsFailing);
+
+            File.Delete(_directory);
+            Assert.IsTrue(saves.Save(), "자리가 나면 같은 내용도 다시 쓴다");
+            Assert.IsFalse(saves.IsFailing);
+        }
+
+        [Test]
         public void Register_WithStoredSection_RestoresWithStoredVersionAndJson()
         {
             WriteGoodFile(Path.Combine(_directory, MainFileName), new FakeSaveable("clock", 2, OlderClockJson));

@@ -25,6 +25,9 @@ namespace CatGames.CatMakja.Core
         /// <summary>저장을 읽을 때 생긴 일을 이미 알렸는가. 켤 때마다 한 번만 알린다.</summary>
         public bool IsSaveNoticeShown { get; set; }
 
+        /// <summary>맵의 그림을 읽지 못해 경기에서 돌아왔다. 타이틀이 한 번 알리고 지운다.</summary>
+        public bool IsMapMissing { get; set; }
+
         /// <summary>자유 대전을 한다. 나오면 고르는 화면이다.</summary>
         public void ChooseFree(FreeChoice choice)
         {

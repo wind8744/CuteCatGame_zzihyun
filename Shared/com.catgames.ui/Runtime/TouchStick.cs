@@ -2,13 +2,16 @@ using System;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
 using UnityEngine.InputSystem.Layouts;
 using UnityEngine.InputSystem.OnScreen;
+using UnityEngine.InputSystem.UI;
 
 namespace CatGames.UI
 {
     /// <summary>
     /// 떠 있는 스틱: 이 구역 어디든 손가락을 대면 그 자리가 중심이 되고, 끄는 만큼을 가상 게임패드의 스틱에 쓴다. 게임을 모른다.
+    /// 씬이 열리기 전부터 쥐고 있던 손가락은 이미 끌린 자리에서 닿았다고 오므로, 처음 댄 자리를 중심으로 잡고 곧바로 기운다.
     /// 손가락 하나만 따라간다. 원 밖으로 끌면 중심이 따라오고, 떼면 0 을 쓰고 그림을 숨긴다.
     /// 구역은 화면 끝까지여도 된다 (가장자리에서도 잡힌다). 원판 그림만 SafeAreaFitter 의 여백 안으로 죈다.
     /// 앱이 포커스를 잃거나 멈추면 쥔 손가락을 놓는다: 그동안 뗀 손가락의 떼는 이벤트는 오지 않는다.
@@ -81,16 +84,16 @@ namespace CatGames.UI
             if (isPaused) ReleaseHeld();
         }
 
-        /// <summary>손가락이 닿은 자리를 중심으로 잡는다. 이미 다른 손가락이 쥐고 있으면 무시한다.</summary>
+        /// <summary>손가락이 처음 닿은 자리를 중심으로 잡는다. 이미 다른 손가락이 쥐고 있으면 무시한다.</summary>
         public void OnPointerDown(PointerEventData eventData)
         {
             if (IsLocked || IsHeld || !TryToLocal(eventData, out Vector2 local)) return;
             _pointerId = eventData.pointerId;
-            _center = local;
+            _center = TouchStickShape.FollowCenter(FindStart(eventData, local), local, _radius);
             _hasTilted = false;
             Draw(local);
             SetVisible(true);
-            Send(Vector2.zero);
+            Send(TouchStickShape.Shape(local - _center, _radius, _deadZone));
         }
 
         /// <summary>끌기 문턱을 없앤다. 엄지가 조금 움직여도 바로 듣는다.</summary>
@@ -163,6 +166,22 @@ namespace CatGames.UI
             _hasTilted |= value != Vector2.zero;
             InputSettings input = InputSystem.settings;
             SendValueToControl(TouchStickShape.ToStickControl(value, input.defaultDeadzoneMin, input.defaultDeadzoneMax));
+        }
+
+        // 그 손가락이 화면에 처음 닿은 자리. 터치가 아니거나 구역 밖에서 시작했으면 지금 자리다.
+        private Vector2 FindStart(PointerEventData eventData, Vector2 now)
+        {
+            if (!(eventData is ExtendedPointerEventData touched) || !(touched.device is Touchscreen screen)) return now;
+            foreach (TouchControl touch in screen.touches)
+            {
+                if (touch.touchId.ReadValue() != touched.touchId) continue;
+                Vector2 start = touch.startPosition.ReadValue();
+                bool isInside = RectTransformUtility.ScreenPointToLocalPointInRectangle(_zone, start, eventData.pressEventCamera, out Vector2 point)
+                    && _zone.rect.Contains(point);
+                return isInside ? point - _zone.rect.min : now;
+            }
+
+            return now;
         }
 
         // 원판과 손잡이의 앵커가 구역의 왼쪽 아래라 로컬에서 그 점을 뺀다

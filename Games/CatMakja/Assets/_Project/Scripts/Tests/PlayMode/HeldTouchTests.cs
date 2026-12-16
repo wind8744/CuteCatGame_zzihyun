@@ -92,6 +92,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
             yield return null;
             yield return null;
             Assert.AreEqual(SceneNames.Title, Services.Get<ISceneFlow>().CurrentScene, "누르고 있는 Enter 가 다음 화면까지 누르지 않는다");
+            yield return WaitUntil(IsSettled, "화면이 자리 잡기");
             InputSystem.QueueStateEvent(_keyboard, new KeyboardState(Key.Enter));
             yield return WaitForScene(SceneNames.Game);
             InputSystem.QueueStateEvent(_keyboard, new KeyboardState());

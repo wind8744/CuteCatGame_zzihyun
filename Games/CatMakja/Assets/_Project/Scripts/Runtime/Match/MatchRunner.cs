@@ -74,6 +74,9 @@ namespace CatGames.CatMakja.Match
         // 카드나 훑기에서부터 쥐고 있는 밀치기 (그것을 넘긴 누름도 든다). 땅! 할 때까지 쥐고 있으면 그때부터 먹고, 그 전에 떼면 없던 일이다.
         private bool _isShoveHeldOver;
 
+        /// <summary>맵의 그림을 읽지 못해 판을 차리지 못했다. 아무것도 돌지 않는다.</summary>
+        public event Action MapMissing;
+
         /// <summary>새 경기가 시작했다 (첫 경기, 다시 하기, 난이도와 순서 바꾸기).</summary>
         public event Action MatchBegan;
 
@@ -141,7 +144,7 @@ namespace CatGames.CatMakja.Match
         /// <summary>계속을 누른 뒤 이어지기까지 남은 시간.</summary>
         public float ResumeSecondsLeft => _resumeLeft;
 
-        private bool IsFrozen => _isPaused || _resumeLeft > 0f;
+        private bool IsFrozen => !_built || _isPaused || _resumeLeft > 0f;
 
         private void Awake()
         {
@@ -151,10 +154,8 @@ namespace CatGames.CatMakja.Match
 
         private void Start()
         {
-            EnsureBuilt();
-
             // 연습은 PracticeSession 이 첫 장면을 연다
-            if (!_isPractice) Begin(true);
+            if (EnsureBuilt() && !_isPractice) Begin(true);
         }
 
         private void OnEnable()
@@ -275,15 +276,14 @@ namespace CatGames.CatMakja.Match
             _plan = plan ?? throw new ArgumentNullException(nameof(plan));
             _isPractice = isPractice;
             if (!_built) return;
-            Prepare();
-            if (!isPractice) Begin(true);
+            if (Prepare() && !isPractice) Begin(true);
         }
 
         /// <summary>연습 장면 하나를 차리고 시작한다 (PracticeSession).</summary>
         public void PlayScene(in PracticeScene scene, uint seed)
         {
             // 씬이 열리며 켜진 오브젝트의 Start 는 이쪽보다 먼저 올 수 있다
-            EnsureBuilt();
+            if (!EnsureBuilt()) return;
             PersonaAsset other = scene.Other != null ? scene.Other : _enemyRunner;
             _isPaused = false;
             _resumeLeft = 0f;
@@ -364,19 +364,29 @@ namespace CatGames.CatMakja.Match
         }
 
         // 정해진 조건으로 판을 차린다. 다시 하기는 할당 없이 Begin 만 부른다.
-        private void EnsureBuilt()
+        private bool EnsureBuilt()
         {
-            if (_built) return;
+            if (_built) return true;
             _nextSeed = _seed;
-            Prepare();
+            if (!Prepare()) return false;
             if (_protoHud != null) _protoHud.Build(_director.World, _shapes);
             _built = true;
+            return true;
         }
 
-        private void Prepare()
+        private bool Prepare()
         {
             if (_plan == null) TakeProto();
             else TakePlan();
+
+            // 앞 판의 그림은 이미 치워졌다. 그릴 수 없으면 앞 판도 이어 가지 않는다.
+            if (!_view.Prepare(Course.Map))
+            {
+                _built = false;
+                MapMissing?.Invoke();
+                return false;
+            }
+
             PersonaAsset[] personas = { _player, _partner, _enemyRunner, _enemyMate };
 
             MutatorAsset[] mutators = _plan == null || _plan.Mutator == null ? Array.Empty<MutatorAsset>() : new[] { _plan.Mutator };
@@ -404,6 +414,7 @@ namespace CatGames.CatMakja.Match
             Use(_plan == null ? Mathf.Clamp(_startLevel, 0, _directors.Length - 1) : 0);
             _view.Build(_director, new MatchCast(Look, _partner.Look, _enemyRunner.Look, _enemyMate.Look));
             _camera.Init(_feel, _config.Course.Length);
+            return true;
         }
 
         private void TakeProto()

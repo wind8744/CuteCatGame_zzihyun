@@ -172,7 +172,7 @@ namespace CatGames.CatMakja.Audio
             }
         }
 
-        // 이겼는지를 알리는 곡은 결과 카드가 두 기록을 다 달린 뒤에 나온다 (CardAudio)
+        // 승패의 곡은 결과 카드가 뜨는 순간에 나온다 (CardAudio)
         private void EndTurn(bool isGood)
         {
             _loops.Stop();

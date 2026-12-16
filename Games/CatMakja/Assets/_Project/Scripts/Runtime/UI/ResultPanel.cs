@@ -230,7 +230,7 @@ namespace CatGames.CatMakja.UI
         {
             SetRevealed(true);
             ShowDifference(_result);
-            _bus.Publish(new ResultRevealed(_result.PlayerWon));
+            _bus.Publish(new ResultRevealed());
         }
 
         private void ShowOutcome()

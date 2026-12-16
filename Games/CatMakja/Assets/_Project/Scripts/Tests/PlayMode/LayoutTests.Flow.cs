@@ -69,6 +69,30 @@ namespace CatGames.CatMakja.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator FailedSaveAndMissingMap_OnEveryDevice_NoticesFit()
+        {
+            foreach (SystemLanguage language in Languages)
+            {
+                yield return Relaunch(language);
+                Services.Get<GameFlow>().IsMapMissing = true;
+                yield return BootToTitle();
+                yield return CheckAll("notice_map", TitleCanvas);
+
+                // 저장 폴더의 자리에 파일이 있으면 쓸 수 없다
+                string folder = Path.GetDirectoryName(Services.Get<SaveSystem>().FilePath);
+                if (Directory.Exists(folder)) Directory.Delete(folder, true);
+                Directory.CreateDirectory(Path.GetDirectoryName(folder));
+                File.WriteAllText(folder, "blocked");
+                LogAssert.ignoreFailingMessages = true;
+                Services.Get<PlayerProfile>().ChooseFur("Tuxedo");
+                yield return BootToTitle();
+                yield return CheckAll("notice_save", TitleCanvas);
+                LogAssert.ignoreFailingMessages = false;
+                File.Delete(folder);
+            }
+        }
+
+        [UnityTest]
         public IEnumerator Practice_OnEveryDevice_EverySceneFits()
         {
             foreach (SystemLanguage language in Languages)

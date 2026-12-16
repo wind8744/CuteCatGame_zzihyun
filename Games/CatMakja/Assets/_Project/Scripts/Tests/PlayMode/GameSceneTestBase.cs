@@ -14,6 +14,7 @@ using UnityEngine.TestTools.Constraints;
 using CatGames.CatMakja.Core;
 using CatGames.CatMakja.Data;
 using CatGames.CatMakja.Match;
+using CatGames.CatMakja.Progress;
 using CatGames.CatMakja.Proto;
 using CatGames.CatMakja.Sim;
 using CatGames.CatMakja.UI;
@@ -168,6 +169,12 @@ namespace CatGames.CatMakja.Tests.PlayMode
             yield return WaitForScene(SceneNames.Title);
         }
 
+        /// <summary>켜져 있는 그대로 타이틀을 다시 연다 (GameFlow.Page 의 화면에서).</summary>
+        protected static IEnumerator ReopenTitle()
+        {
+            yield return SceneManager.LoadSceneAsync(SceneNames.Title, LoadSceneMode.Single);
+        }
+
         protected static IEnumerator WaitForScene(string sceneName)
         {
             var flow = Services.Get<ISceneFlow>();
@@ -232,11 +239,47 @@ namespace CatGames.CatMakja.Tests.PlayMode
             }, stage + " 구간");
         }
 
+        /// <summary>앱이 뒤로 갔다. 배치 모드에는 이 콜백이 오지 않으므로 유니티가 iOS 에서 부르는 차례대로 우리 컴포넌트에 보낸다.</summary>
+        protected static void LeaveApp()
+        {
+            Send("OnApplicationFocus", false);
+            Send("OnApplicationPause", true);
+        }
+
+        /// <summary>앱으로 돌아왔다.</summary>
+        protected static void ReturnToApp()
+        {
+            Send("OnApplicationPause", false);
+            Send("OnApplicationFocus", true);
+        }
+
+        private static void Send(string callback, bool value)
+        {
+            foreach (MonoBehaviour component in Object.FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Exclude))
+            {
+                string space = component.GetType().Namespace ?? string.Empty;
+                if (!space.StartsWith("CatGames.", StringComparison.Ordinal)) continue;
+                MethodInfo method = component.GetType().GetMethod(callback, BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+                method?.Invoke(component, new object[] { value });
+            }
+        }
+
+        /// <summary>엔딩까지 본 사람의 저장: 모든 화면과 소품이 열려 있다.</summary>
+        protected static void SeedEverythingOpen()
+        {
+            Services.Get<PlayerProfile>().ChooseFur("Tuxedo");
+            Services.Get<PlayerProfile>().FinishPractice();
+            foreach (string round in new[] { "Qualifier", "Main", "Semifinal", "Final" }) Services.Get<CampaignProgress>().Win(round, false);
+            Services.Get<CampaignProgress>().FinishEnding();
+            Services.Get<StickerBook>().FinishOpening();
+        }
+
         /// <summary>그 UI 의 가운데를 손가락 하나로 짧게 누른다. 카드가 튀어 오르는 중이면 제자리에 설 때까지 기다린다 (0.2초 남짓).</summary>
         protected IEnumerator Tap(string path)
         {
             PopIn pop = Find(path).GetComponentInParent<PopIn>();
             if (pop != null) yield return WaitUntil(() => pop == null || pop.transform.localScale == Vector3.one, path + " 이 제자리에 서기");
+            yield return WaitUntil(IsSettled, "화면이 자리 잡기");
             Vector2 point = CenterOf(path);
             Touch(1, TouchPhase.Began, point);
             yield return null;
@@ -244,6 +287,14 @@ namespace CatGames.CatMakja.Tests.PlayMode
             Touch(1, TouchPhase.Ended, point);
             yield return null;
             yield return null;
+        }
+
+        // 화면이 막 바뀐 동안(0.3초)의 시작과 확인은 듣지 않는다: 두 번 두드린 손을 막는 것이고 사람의 다음 누름은 늘 그 뒤다
+        protected static bool IsSettled()
+        {
+            var title = Object.FindAnyObjectByType<TitleScreen>();
+            var pause = Object.FindAnyObjectByType<PausePanel>();
+            return (title == null || title.IsSettled) && (pause == null || pause.IsSettled);
         }
 
         protected void Touch(int id, TouchPhase phase, Vector2 point)

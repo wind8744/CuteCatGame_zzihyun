@@ -4,8 +4,11 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+using UnityEngine.InputSystem.UI;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
+using TouchPhase = UnityEngine.InputSystem.TouchPhase;
 
 namespace CatGames.UI.Tests
 {
@@ -122,6 +125,29 @@ namespace CatGames.UI.Tests
         }
 
         [UnityTest]
+        public IEnumerator Stick_FingerHeldFromBefore_TiltsFromWhereItFirstTouched()
+        {
+            var screen = InputSystem.AddDevice<Touchscreen>();
+            yield return null;
+            InputSystem.QueueStateEvent(screen, new TouchState { touchId = Thumb, phase = TouchPhase.Began, position = new Vector2(400f, 300f) });
+            yield return null;
+            InputSystem.QueueStateEvent(screen, new TouchState { touchId = Thumb, phase = TouchPhase.Moved, position = new Vector2(400f, 420f) });
+            InputSystem.QueueStateEvent(screen, new TouchState { touchId = Other, phase = TouchPhase.Began, position = new Vector2(1600f, 300f) });
+            yield return null;
+            InputSystem.QueueStateEvent(screen, new TouchState { touchId = Other, phase = TouchPhase.Moved, position = new Vector2(500f, 300f) });
+            yield return null;
+
+            // 새 씬의 UI 는 끌린 자리에서 닿았다고 알린다
+            _stick.OnPointerDown(Held(screen, Thumb, 400f, 420f));
+            Assert.Greater(_stick.Value.y, 0.5f, "끌고 있던 만큼 기운 채로 시작한다");
+            Assert.AreEqual(0f, _stick.Value.x, Tolerance);
+            _stick.OnPointerUp(Held(screen, Thumb, 400f, 420f));
+
+            _stick.OnPointerDown(Held(screen, Other, 500f, 300f));
+            Assert.AreEqual(Vector2.zero, _stick.Value, "구역 밖에서 온 손가락은 지금 자리가 중심이다");
+        }
+
+        [UnityTest]
         public IEnumerator Stick_SecondFinger_IsIgnoredAndLockReleases()
         {
             yield return null;
@@ -182,6 +208,11 @@ namespace CatGames.UI.Tests
         private static PointerEventData At(int id, float x, float y)
         {
             return new PointerEventData(null) { pointerId = id, position = new Vector2(x, y) };
+        }
+
+        private static PointerEventData Held(Touchscreen screen, int id, float x, float y)
+        {
+            return new ExtendedPointerEventData(null) { pointerId = id, touchId = id, device = screen, position = new Vector2(x, y) };
         }
 
         private static RectTransform Rect(string name, Transform parent, Vector2 size)

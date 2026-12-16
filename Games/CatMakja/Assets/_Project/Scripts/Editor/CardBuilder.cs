@@ -269,6 +269,9 @@ namespace CatGames.CatMakja.Editor
             Button title = PauseButton(card.transform, "TitleButton", MakjaStrings.PauseLeave, Secondary, SoundId.UiBack, -350f);
 
             var panel = new SerializedObject(canvas.gameObject.AddComponent<PausePanel>());
+            var pacer = canvas.gameObject.AddComponent<RestPacer>();
+            pacer.enabled = false;
+            SceneKit.SetObject(panel, "_pacer", pacer);
             SceneKit.SetObject(panel, "_content", content.gameObject);
             SceneKit.SetObject(panel, "_resumeButton", resume);
             SceneKit.SetObject(panel, "_restartButton", restart);
@@ -567,7 +570,9 @@ namespace CatGames.CatMakja.Editor
 
             Image row = SceneKit.CreateImage(parent, name, InnerPanel, Middle, new Vector2(0f, y), new Vector2(832f, 128f));
             row.color = fill;
-            Label(row.transform, "Label", key, new Vector2(-342f, 24f), new Vector2(110f, 56f), SmallFont, UiPalette.SoftInk);
+
+            // 두 줄의 이름표가 같은 왼쪽 선에서 시작한다
+            Label(row.transform, "Label", key, new Vector2(-327f, 24f), new Vector2(130f, 56f), SmallFont, UiPalette.SoftInk).alignment = TextAlignmentOptions.Left;
             Image track = SceneKit.CreateImage(row.transform, "Track", "SPR_Caption_Strip", Middle, new Vector2(-118f, LaneY), new Vector2(LaneWidth + 12f, 18f));
             RectTransform lane = SceneKit.CreateRect(track.transform, "Lane", Middle, Vector2.zero, new Vector2(LaneWidth, 12f));
             Image filled = SceneKit.CreateImage(lane, "Fill", "SPR_ProgressBar_Fill", low, Vector2.zero, new Vector2(LaneWidth, 12f));

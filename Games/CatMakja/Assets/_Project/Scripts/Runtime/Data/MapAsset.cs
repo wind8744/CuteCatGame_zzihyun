@@ -6,7 +6,7 @@ namespace CatGames.CatMakja.Data
 {
     /// <summary>
     /// 맵 하나의 그림과 장식 (허브 §9). 벽과 틈의 자리는 코스 데이터가 정하고, 여기에는 무엇으로 그릴지만 있다.
-    /// 에셋 `SO_Map_<맵>` 은 빌더가 만든다.
+    /// 에셋 `SO_Map_<맵>` 은 빌더가 만들고, 씬이 물지 않고 MapShelf 가 쓰는 맵만 읽는다.
     /// </summary>
     public sealed class MapAsset : ScriptableObject
     {
@@ -44,6 +44,26 @@ namespace CatGames.CatMakja.Data
         [SerializeField] private Sprite _startLine;
         [SerializeField] private Sprite _finishLine;
 
+        // 그 맵의 장치. 없는 장치의 그림은 비어 있다.
+        [Header("Wind")]
+        [SerializeField] private Sprite _acUnit;
+        [SerializeField] private Sprite _acFan;
+        [SerializeField] private Sprite _wind;
+        [SerializeField] private Sprite _laundryPole;
+
+        // 축 처짐, 펄럭임 (예고), 날림 (부는 동안)
+        [SerializeField] private Sprite[] _laundry = Array.Empty<Sprite>();
+
+        [Header("Boots")]
+        [SerializeField] private Sprite _boot;
+        [SerializeField] private Sprite _bootShadow;
+        [SerializeField] private Sprite _bell;
+
+        [Header("Patrol")]
+        [SerializeField] private Sprite _patrol;
+        [SerializeField] private Sprite _dock;
+
+        [Header("Decor")]
         [SerializeField] private MapPlacement[] _placements = Array.Empty<MapPlacement>();
 
         public MapKind Kind => _kind;
@@ -64,6 +84,15 @@ namespace CatGames.CatMakja.Data
         public int BoxStageCount => _boxStages.Length;
         public Sprite StartLine => _startLine;
         public Sprite FinishLine => _finishLine;
+        public Sprite AcUnit => _acUnit;
+        public Sprite AcFan => _acFan;
+        public Sprite Wind => _wind;
+        public Sprite LaundryPole => _laundryPole;
+        public Sprite Boot => _boot;
+        public Sprite BootShadow => _bootShadow;
+        public Sprite Bell => _bell;
+        public Sprite Patrol => _patrol;
+        public Sprite Dock => _dock;
         public int PlacementCount => _placements.Length;
 
         public GroundBand GetGround(int index)
@@ -87,6 +116,12 @@ namespace CatGames.CatMakja.Data
         public Sprite GetBoxStage(int stage)
         {
             return _boxStages[stage];
+        }
+
+        /// <summary>빨래의 모습: 0 처짐, 1 펄럭임, 2 날림.</summary>
+        public Sprite GetLaundry(int strength)
+        {
+            return _laundry[strength];
         }
 
         public MapPlacement GetPlacement(int index)

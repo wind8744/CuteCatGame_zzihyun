@@ -75,6 +75,9 @@ namespace CatGames.Core.Save
         /// <summary>읽을 때 생긴 일 가운데 가장 무거운 것. 섹션의 문제는 그 주인을 Register 한 뒤에 드러난다.</summary>
         public SaveLoadProblem LoadProblem { get; private set; }
 
+        /// <summary>마지막 쓰기가 실패한 채다 (디스크가 찼거나 쓸 수 없다). 다음 Save 가 쓰면 풀린다. 게임은 이것을 보고 플레이어에게 알린다.</summary>
+        public bool IsFailing { get; private set; }
+
         /// <summary>섹션의 주인을 등록하고, 저장된 섹션이 있으면 이 호출 안에서 바로 복원한다. 복원했으면 true.</summary>
         public bool Register(ISaveable saveable)
         {
@@ -188,7 +191,8 @@ namespace CatGames.Core.Save
             }
 
             string json = JsonUtility.ToJson(new FileData(FormatVersion, now, _sections));
-            if (!TryWrite(json))
+            IsFailing = !TryWrite(json);
+            if (IsFailing)
             {
                 return false;
             }

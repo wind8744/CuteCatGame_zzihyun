@@ -704,7 +704,7 @@ MonoBehaviour:
     _loop: 0
   - _clips:
     - {fileID: 8300000, guid: a406ea48e07d04b2ebace72e785a835a, type: 3}
-    _volume: 0.58
+    _volume: 0.17
     _pitchJitter: 0
     _maxVoices: 1
     _minInterval: 0
@@ -747,6 +747,14 @@ MonoBehaviour:
   - _clips:
     - {fileID: 8300000, guid: 4ba70e4064677410aa40f701932fd73b, type: 3}
     _volume: 0.58
+    _pitchJitter: 0
+    _maxVoices: 1
+    _minInterval: 0
+    _priority: 3
+    _loop: 0
+  - _clips:
+    - {fileID: 8300000, guid: 3dca9937a696c40a0b48776e7774dd3d, type: 3}
+    _volume: 0.232
     _pitchJitter: 0
     _maxVoices: 1
     _minInterval: 0

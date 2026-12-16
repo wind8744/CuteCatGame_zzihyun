@@ -15,7 +15,8 @@
     "CatGames.Services",
     "Unity.TextMeshPro",
     "Unity.Localization",
-    "Unity.ResourceManager"
+    "Unity.ResourceManager",
+    "Unity.Addressables"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],

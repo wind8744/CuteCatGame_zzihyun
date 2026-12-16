@@ -244,6 +244,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
 
         private IEnumerator Press(Key key)
         {
+            yield return WaitUntil(IsSettled, "화면이 자리 잡기");
             InputSystem.QueueStateEvent(_keyboard, new KeyboardState(key));
             yield return null;
             InputSystem.QueueStateEvent(_keyboard, new KeyboardState());

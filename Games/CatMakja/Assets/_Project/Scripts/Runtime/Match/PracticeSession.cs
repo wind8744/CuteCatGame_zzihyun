@@ -75,7 +75,7 @@ namespace CatGames.CatMakja.Match
             PracticeScene scene = _practice.GetScene(index);
             _coach.Begin(scene.Goal, scene.GoalY);
             _match.PlayScene(scene, Seed + (uint)(index + _tries));
-            Publish();
+            if (_match.Director != null) Publish();
         }
 
         private void Publish()

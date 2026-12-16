@@ -26,6 +26,9 @@ namespace CatGames.CatMakja.UI
         // 떠 있는 동안 뒤의 크레딧이 키보드를 듣지 않게 한다
         [SerializeField] private KeyMenu _keysBehind;
 
+        // 카드보다 위에 있어 걸쳐 보이는 뒤의 단추
+        [SerializeField] private GameObject _skipBehind;
+
         private bool _isFilled;
 
         private void OnEnable()
@@ -52,6 +55,7 @@ namespace CatGames.CatMakja.UI
             }
 
             _keysBehind.enabled = false;
+            _skipBehind.SetActive(false);
             _content.SetActive(true);
             _scroll.verticalNormalizedPosition = 1f;
         }
@@ -60,6 +64,7 @@ namespace CatGames.CatMakja.UI
         {
             _content.SetActive(false);
             _keysBehind.enabled = true;
+            _skipBehind.SetActive(true);
         }
 
         private static void AppendJoined(StringBuilder all, string license)

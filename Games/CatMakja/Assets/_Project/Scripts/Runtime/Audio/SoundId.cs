@@ -123,5 +123,8 @@ namespace CatGames.CatMakja.Audio
         NewsSticker,
         NewsStamp,
         NewsRecord,
+
+        /// <summary>두 기록이 다 달려 찍히는 순간.</summary>
+        RaceEnd,
     }
 }

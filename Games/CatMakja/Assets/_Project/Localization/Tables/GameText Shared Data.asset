@@ -2171,6 +2171,14 @@ MonoBehaviour:
     m_Key: talk.excited.Tie.3
     m_Metadata:
       m_Items: []
+  - m_Id: 269856447389696
+    m_Key: save.failed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 269856455778304
+    m_Key: map.missing
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

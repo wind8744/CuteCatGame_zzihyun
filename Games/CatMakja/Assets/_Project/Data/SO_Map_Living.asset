@@ -43,6 +43,16 @@ MonoBehaviour:
   _boxStages: []
   _startLine: {fileID: 21300000, guid: 620ea2fa197974bca9e873cb95951bfd, type: 3}
   _finishLine: {fileID: 21300000, guid: 6a549d766de18418c96438bb4ecbef8e, type: 3}
+  _acUnit: {fileID: 0}
+  _acFan: {fileID: 0}
+  _wind: {fileID: 0}
+  _laundryPole: {fileID: 0}
+  _laundry: []
+  _boot: {fileID: 0}
+  _bootShadow: {fileID: 0}
+  _bell: {fileID: 0}
+  _patrol: {fileID: 21300000, guid: a05b02f504ba645f3a89681911460fc3, type: 3}
+  _dock: {fileID: 21300000, guid: 5323ad24067c44f5fb11f7e2dd93ddab, type: 3}
   _placements:
   - _sprite: {fileID: 21300000, guid: 50b7fe34fdca54bd28e1f4af246bd333, type: 3}
     _position: {x: -0.8, y: 5}

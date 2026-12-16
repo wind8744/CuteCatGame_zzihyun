@@ -34,7 +34,7 @@ namespace CatGames.CatMakja.Match
             _bus = Services.Get<EventBus>();
             _match.SimEventRaised += OnSimEventRaised;
             _match.Advanced += OnAdvanced;
-            _bus.Subscribe<ResultRevealed>(OnResultRevealed);
+            _bus.Subscribe<MatchEnded>(OnMatchEnded);
             _bus.Subscribe<RewardShown>(OnRewardShown);
         }
 
@@ -42,7 +42,7 @@ namespace CatGames.CatMakja.Match
         {
             _match.SimEventRaised -= OnSimEventRaised;
             _match.Advanced -= OnAdvanced;
-            _bus.Unsubscribe<ResultRevealed>(OnResultRevealed);
+            _bus.Unsubscribe<MatchEnded>(OnMatchEnded);
             _bus.Unsubscribe<RewardShown>(OnRewardShown);
         }
 
@@ -95,7 +95,8 @@ namespace CatGames.CatMakja.Match
             _wasReady = isReady;
         }
 
-        private void OnResultRevealed(ResultRevealed message)
+        // 결과 카드가 승패를 보이는 순간이다
+        private void OnMatchEnded(MatchEnded message)
         {
             if (message.PlayerWon) Play(HapticKind.Success);
         }
