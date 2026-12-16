@@ -85,6 +85,9 @@ namespace CatGames.CatMakja.Editor
             SceneKit.SetObject(audio, "_match", match);
             SceneKit.SetObject(audio, "_set", MakjaDataBuilder.LoadRequired<AudioSetAsset>(MakjaPaths.AudioSet));
             audio.ApplyModifiedPropertiesWithoutUndo();
+            var cards = new SerializedObject(match.gameObject.AddComponent<CardAudio>());
+            SceneKit.SetObject(cards, "_set", MakjaDataBuilder.LoadRequired<AudioSetAsset>(MakjaPaths.AudioSet));
+            cards.ApplyModifiedPropertiesWithoutUndo();
             var haptics = new SerializedObject(match.gameObject.AddComponent<MatchHaptics>());
             SceneKit.SetObject(haptics, "_match", match);
             haptics.ApplyModifiedPropertiesWithoutUndo();

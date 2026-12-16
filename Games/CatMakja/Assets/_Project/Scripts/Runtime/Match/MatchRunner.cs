@@ -98,6 +98,9 @@ namespace CatGames.CatMakja.Match
         /// <summary>대진 카드에서 소품을 골랐다.</summary>
         public event Action<ItemKind> ItemChosen;
 
+        /// <summary>달리는 중에 소품 단추를 눌렀는데 쓸 것이 없다.</summary>
+        public event Action ItemRefused;
+
         /// <summary>지금 도는 경기 (테스트와 캡처가 본다).</summary>
         public MatchDirector Director => _director;
 
@@ -247,8 +250,14 @@ namespace CatGames.CatMakja.Match
         public void PressItem()
         {
             if (IsFrozen) return;
-            if (_director.CanSkip) _director.Skip();
-            else _director.QueueItem();
+            if (_director.CanSkip)
+            {
+                _director.Skip();
+                return;
+            }
+
+            _director.QueueItem();
+            if (_director.Stage == MatchStage.Run && _director.World.GetCat(_director.PlayerCat).ItemUses <= 0) ItemRefused?.Invoke();
         }
 
         /// <summary>이 경기에 가져갈 소품을 고른다 (대진 카드에서만 듣는다).</summary>

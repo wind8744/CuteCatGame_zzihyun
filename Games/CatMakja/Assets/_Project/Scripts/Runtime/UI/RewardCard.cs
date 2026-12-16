@@ -2,10 +2,8 @@ using System;
 using UnityEngine;
 using UnityEngine.Localization.Components;
 using UnityEngine.UI;
-using CatGames.CatMakja.Audio;
 using CatGames.CatMakja.Core;
 using CatGames.Core;
-using CatGames.Core.Audio;
 using CatGames.Core.Events;
 
 namespace CatGames.CatMakja.UI
@@ -23,7 +21,6 @@ namespace CatGames.CatMakja.UI
         [SerializeField] private string _nameKeyPrefix;
         [SerializeField] private string _noteKeyPrefix;
         [SerializeField] private Button _takeButton;
-        [SerializeField] private AudioSetAsset _audio;
 
         private EventBus _bus;
 
@@ -51,7 +48,6 @@ namespace CatGames.CatMakja.UI
             _name.SetEntry(_nameKeyPrefix + item);
             _note.SetEntry(_noteKeyPrefix + item);
             _content.SetActive(true);
-            if (Services.TryGet(out SoundPlayer player)) player.Play(_audio.Get(SoundId.Confetti));
         }
 
         private void OnTakeButtonClicked()

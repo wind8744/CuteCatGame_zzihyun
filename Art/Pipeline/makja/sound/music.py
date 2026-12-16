@@ -47,21 +47,48 @@ def chords(text, bar=4.0):
     return out
 
 
+def moved(prog, semitones):
+    """코드 진행을 통째로 옮긴다."""
+    return [(b, l, [(pc + semitones) % 12 for pc in pcs]) for b, l, pcs in prog]
+
+
+def joined(*progs):
+    """여덟 마디짜리 진행들을 한 줄로 잇는다 (막판 층이 곡 전체의 코드를 따라가는 데 쓴다)."""
+    out, at = [], 0.0
+    for prog in progs:
+        out += [(at + b, l, pcs) for b, l, pcs in prog]
+        at += max(b + l for b, l, _ in prog)
+    return out
+
+
 def voicing(pcs, low, high):
     """코드의 음을 [low, high) 안에 놓는다."""
     return sorted(m for m in range(low, high) if m % 12 in pcs)
 
 
 class Song:
-    def __init__(self, name, beat_samples, beats, loop=True, tail=0.0, sloppy=0.0):
+    def __init__(self, name, beat_samples, beats, loop=True, tail=0.0, sloppy=0.0, swing=False):
         self.name, self.beat, self.loop = name, beat_samples, loop
         self.n = int(beat_samples * beats) + (0 if loop else secs(tail))
         self.buf = np.zeros((2, self.n))
         self.rng = rng_for(name)
+        self.swing = swing  # 8분 둘을 2:1 로 절뚝인다
         self.sloppy = sloppy  # 학예회판: 박자가 조금씩 어긋난다 (초)
 
+    def warp(self, beat):
+        """절뚝이는 박자: 박의 앞 절반이 3분의 2를 차지한다."""
+        if not self.swing:
+            return beat
+        whole = np.floor(beat + 1e-9)
+        f = max(0.0, beat - whole)
+        return whole + (f * 4 / 3 if f <= 0.5 else 2 / 3 + (f - 0.5) * 2 / 3)
+
+    def held(self, beat, length):
+        """그 자리의 음이 실제로 차지하는 초."""
+        return (self.warp(beat + length) - self.warp(beat)) * self.beat / SR
+
     def put(self, beat, x, gain=1.0, pan=0.0):
-        i = int(round(beat * self.beat))
+        i = int(round(self.warp(beat) * self.beat))
         if self.sloppy:
             i = max(0, i + int(self.rng.normal(0, self.sloppy) * SR)) if not self.loop else i + int(self.rng.normal(0, self.sloppy) * SR)
         a = (pan + 1) * np.pi / 4
@@ -77,7 +104,7 @@ class Song:
     def line(self, notes, inst, gain=1.0, pan=0.0, at=0.0, legato=0.86, shift=0, **kw):
         for b, d, m in notes:
             if m is not None:
-                self.put(at + b, inst(m + shift, d * legato * self.beat / SR, self.rng, **kw), gain, pan)
+                self.put(at + b, inst(m + shift, self.held(at + b, d) * legato, self.rng, **kw), gain, pan)
 
     def harmony(self, notes, prog, inst, gain, pan=0.0, at=0.0, legato=0.86, **kw):
         """선율 아래 가장 가까운 코드 음을 함께 분다 (3도쯤 아래)."""
@@ -86,7 +113,7 @@ class Song:
                 continue
             pcs = next(p for (s, l, p) in prog if s <= b < s + l)
             under = max(x for x in range(m - 12, m - 2) if x % 12 in pcs)
-            self.put(at + b, inst(under, d * legato * self.beat / SR, self.rng, **kw), gain, pan)
+            self.put(at + b, inst(under, self.held(at + b, d) * legato, self.rng, **kw), gain, pan)
 
     def oompah(self, prog, bass, pah, at=0.0, gain_bass=0.9, gain_pah=0.5, low=38, pan=0.25, pah_kw=None):
         """쿵짝. 1·3박에 뿌리와 5음, 2·4박에 코드."""
@@ -106,6 +133,32 @@ class Song:
             for k in range(int(round(l / step))):
                 m = v[[0, 2, 1, 3][k % 4] % len(v)]
                 self.put(at + s + k * step, ins.pulse(m, step * 0.7 * self.beat / SR, self.rng, duty, 0.07), gain, pan)
+
+    def walk(self, prog, inst, gain, at=0.0, low=38, pan=-0.05):
+        """걷는 저음: 뿌리, 3음, 5음, 그리고 다음 뿌리로 반음 미끄러지는 음."""
+        for i, (s, l, pcs) in enumerate(prog):
+            root = voicing([pcs[0]], low, low + 12)[0]
+            after = voicing([prog[(i + 1) % len(prog)][2][0]], low, low + 12)[0]
+            steps = [root, root + (pcs[1] - pcs[0]) % 12, root + (pcs[2] - pcs[0]) % 12, after + (1 if after < root else -1)]
+            if l <= 2:
+                steps = [steps[0], steps[3]]
+            for k, m in enumerate(steps):
+                self.put(at + s + k, inst(m, 0.78 * self.beat / SR, self.rng), gain, pan)
+
+    def shuffle(self, bars, at=0.0, gain=1.0):
+        """장터의 북: 절뚝이는 셰이커와 탬버린, 나무토막 흥정."""
+        r = self.rng
+        for b in range(bars):
+            o = at + 4 * b
+            for k in (0, 2):
+                self.put(o + k, ins.kick(r), 0.7 * gain)
+            for k in (1, 3):
+                self.put(o + k, ins.snare(r, 0.8, 0.045), 0.6 * gain, 0.1)
+                self.put(o + k, ins.tambourine(r, 0.9), 0.45 * gain, -0.3)
+            for k in (0, 1, 1.5, 2, 3, 3.5):
+                self.put(o + k, ins.shaker(r, 1.0 if k % 1 else 0.7), 0.6 * gain, -0.35)
+            for k, f in (((1.5, 880), (3.5, 660)) if b % 2 == 0 else ((0.5, 660), (1.5, 880), (2.5, 990))):
+                self.put(o + k, ins.woodblock(r, f), 0.4 * gain, 0.4)
 
     def march(self, bars, at=0.0, gain=1.0, roll_last=True, ghosts=True, crash=True):
         r = self.rng
@@ -159,8 +212,17 @@ Eb5e G5e Bb5q G5e Bb5e Eb6q | D6q. Bb5e F5h | E5e G5e Bb5e G5e C6q Bb5q | A5e re
 B_CHORDS = "Gm | D7 | Gm | C7 | Eb | Bb | C7 | F7"
 
 
-def match_a():
-    s = Song("BGM_Match_A", 18375, 96)
+# 넷째 구절: 구경꾼이 숨을 죽인다. 튜바가 어슬렁거리고 오르골이 속삭이다가 북이 다시 부른다
+A_HUSH = """G5h. F5e Eb5e | F5h D5h | E5q. G5e Bb5h | A5h rh | G5h. F5e Eb5e | F5q D5q Bb5h | C6q. A5e F5q Eb5q | F5q rq F4s F4s F4s F4s F4q"""
+A_HUSH_CH = "Eb | Bb | C7 | F7 | Eb | Bb | F7 | F7"
+
+
+def form_alley():
+    return joined(chords(A_CHORDS), chords(A_CHORDS_LAST), chords(B_CHORDS), chords(A_HUSH_CH))
+
+
+def match_alley():
+    s = Song("BGM_Match_Alley", 18375, 128)
     a, last, b = parse(A_TUNE), parse("|".join(A_TUNE.split("|")[:4]) + "|" + A_LAST), parse(B_TUNE)
     ca, cl, cb = chords(A_CHORDS), chords(A_CHORDS_LAST), chords(B_CHORDS)
     # 첫 여덟 마디: 나팔 하나가 엄숙하게
@@ -186,6 +248,19 @@ def match_a():
     for b_ in range(7):
         for k, f in ((0.5, 880), (1.5, 880), (2.5, 660), (3.5, 880)):
             s.put(64 + 4 * b_ + k, ins.woodblock(s.rng, f), 0.4, 0.4)
+    h, ch = parse(A_HUSH), chords(A_HUSH_CH)
+    s.line(h, ins.glock, 0.75, 0.3, 96, shift=12)
+    s.line(h, ins.triangle, 0.6, -0.15, 96)
+    s.line([x for x in h if x[0] >= 16], ins.horn, 0.6, -0.15, 96, bright=0.6)
+    s.walk(ch, ins.tuba, 0.85, 96)
+    s.arp([x for x in ch if x[0] >= 16], 0.2, 96, 0.5)
+    for k in range(32):
+        s.put(96 + k, ins.woodblock(s.rng, 880 if k % 2 == 0 else 660), 0.45, 0.35 if k % 2 else -0.35)
+        s.put(96 + k + 0.5, ins.shaker(s.rng, 1.0), 0.55, -0.3)
+        if k % 2 == 0:
+            s.put(96 + k, ins.kick(s.rng), 0.6)
+    for k in range(16):
+        s.put(112 + k * 0.5 + 8, ins.snare(s.rng, 0.2 + 0.05 * k, 0.04), 0.55, 0.1)
     return s.finish(-18)
 
 
@@ -201,8 +276,16 @@ M_RIFF = {"Dm": "D2q. D2e F2e re G2e G#2e", "Gm": "G2q. G2e Bb2e re A2e G2e", "A
           "Bb": "Bb2q. Bb2e D3e re C3e Bb2e", "Gm A7": "G2q Bb2e G2e A2q C#3e A2e"}
 
 
-def match_b():
-    s = Song("BGM_Match_B", 18375, 96)
+U_CH = "Bb | C | A7 | A7"
+
+
+def form_rooftop():
+    # 넷째 구절의 앞 네 마디는 코드 없이 묻고 답한다: 으뜸화음으로 본다
+    return joined(chords(M_A_CH), chords(M_B_CH), chords(M_A_CH), chords("Dm | Dm | Gm | Gm"), chords(U_CH))
+
+
+def match_rooftop():
+    s = Song("BGM_Match_Rooftop", 18375, 128)
     r = s.rng
     a, ca, b, cb = parse(M_A), chords(M_A_CH), parse(M_B), chords(M_B_CH)
 
@@ -240,77 +323,217 @@ def match_b():
     s.oompah(cb, ins.tuba, ins.pulse, 32, 0.85, 0.28, pah_kw={"duty": 0.5, "tau": 0.12})
     s.arp(cb, 0.24, 32, 0.5)
     s.march(8, 32)
+    # 셋째: 담 밑을 기어간다. 같은 선율을 낮은 게임기와 오르골이 나눠 속삭인다
+    riff(64, names, 0.7)
+    s.line([x for x in a if x[0] % 8 < 4], ins.triangle, 0.75, -0.2, 64, 0.6)
+    s.line([x for x in a if x[0] % 8 >= 4], ins.glock, 0.7, 0.3, 64, shift=12)
+    s.line([x for x in a if x[0] >= 16], ins.horn, 0.5, 0.1, 64, 0.6, shift=-12, bright=0.5)
+    for k in range(32):
+        s.put(64 + k, ins.woodblock(r, 740 if k % 4 else 988), 0.4, 0.4)
+        s.put(64 + k + 0.5, ins.shaker(r, 0.8), 0.6, -0.3)
+        if k % 4 == 0:
+            s.put(64 + k, ins.kick(r), 0.7)
+        if k % 4 == 3:
+            s.put(64 + k, ins.snare(r, 0.5, 0.04), 0.55, 0.1)
     # 끝: 튜바가 묻고 게임기가 답하다가 함께 올라간다
     ask = parse("D3q F3e D3e A2q rq | rw | G2q Bb2e G2e D3q rq | rw")
     tell = parse("rw | rq A5e re F5e E5e D5q | rw | rq Bb5e re G5e F5e E5q")
-    s.line(ask, ins.tuba, 1.1, -0.1, 64)
-    s.line(ask, ins.horn, 0.45, -0.1, 64, shift=12)
-    s.line(tell, ins.pulse, 0.85, 0.2, 64, 0.7, duty=0.125)
-    s.line(tell, ins.glock, 0.3, 0.35, 64, shift=12)
+    s.line(ask, ins.tuba, 1.1, -0.1, 96)
+    s.line(ask, ins.horn, 0.45, -0.1, 96, shift=12)
+    s.line(tell, ins.pulse, 0.85, 0.2, 96, 0.7, duty=0.125)
+    s.line(tell, ins.glock, 0.3, 0.35, 96, shift=12)
     for k in range(16):
-        s.put(64 + k, ins.woodblock(r, 660 if k % 2 else 880), 0.5, 0.35 if k % 2 else -0.35)
+        s.put(96 + k, ins.woodblock(r, 660 if k % 2 else 880), 0.5, 0.35 if k % 2 else -0.35)
         if k % 4 == 0:
-            s.put(64 + k, ins.kick(r), 0.75)
+            s.put(96 + k, ins.kick(r), 0.75)
         for p in (0, 0.5):
-            s.put(64 + k + p, ins.shaker(r, 0.5 + p), 0.6, -0.3)
-        s.put(64 + k + 0.5, ins.snare(r, 0.25 + 0.02 * k, 0.035), 0.6, 0.1)
+            s.put(96 + k + p, ins.shaker(r, 0.5 + p), 0.6, -0.3)
+        s.put(96 + k + 0.5, ins.snare(r, 0.25 + 0.02 * k, 0.035), 0.6, 0.1)
     up = parse("D5q D5e F5e Bb5h | E5q E5e G5e C6h | C#6q A5q G5q E5q | A5s A5s A5e A5q rh")
-    cu = chords("Bb | C | A7 | A7")
-    s.line(up, ins.horn, 0.95, -0.15, 80)
-    s.harmony(up, cu, ins.horn, 0.5, 0.25, 80)
-    s.line(up, ins.pulse, 0.3, 0.0, 80, duty=0.25)
-    s.oompah(cu, ins.tuba, ins.pulse, 80, 0.85, 0.28, pah_kw={"duty": 0.5, "tau": 0.12})
-    s.arp(cu, 0.24, 80)
-    s.march(4, 80)
+    cu = chords(U_CH)
+    s.line(up, ins.horn, 0.95, -0.15, 112)
+    s.harmony(up, cu, ins.horn, 0.5, 0.25, 112)
+    s.line(up, ins.pulse, 0.3, 0.0, 112, duty=0.25)
+    s.oompah(cu, ins.tuba, ins.pulse, 112, 0.85, 0.28, pah_kw={"duty": 0.5, "tau": 0.12})
+    s.arp(cu, 0.24, 112)
+    s.march(4, 112)
     return s.finish(-18)
 
 
-# ================================================================ 막판
+# ================================================================ 경기 (다) 생선 시장. 골목의 주제를 F 로 내려 절뚝이는 장터 걸음으로, 131
 
-R_TUNE = """C5e C5e E5q G5q. F#5e | G5e E5e G5e C6q B5e A5q | A5e A5e C6q A5q. G5e | F5e D5e F5e G5q. B5q |
-G5e G5e C6q E6q. D6e | C6e A5e C6e E6q D6e C6q | C6e A5e F#5e A5e D6q C6q | B5s B5s B5s B5s D6q B5e A5e G5q"""
-R_CHORDS = "C | Am | F | G7 | C | Am | D7 | G7"
+K_CALL = """C5e C5e A4q F4q A4q | rw | Bb4e Bb4e D5q G4q Bb4q | rw | F5e F5e C5q A4q C5q | rw | Bb4q D5q C5q E5q | F5q C5q F4q rq"""
+K_REPLY = """rw | rq F#5e A5e C6e A5e F#5q | rw | rq G5e Bb5e C6e Bb5e G5q | rw | rq A5e C6e D6e C6e A5q | rw | rh A5e C6e F5q"""
+K_CH = "F | D7 | Gm | C7 | F | D7 | Gm C7 | F"
+K_SHOUT = """D5q rq D5e re F5q | rh Bb5e A5e G5q | C5q rq C5e re F5q | rh A5e G5e F5q |
+B4q rq B4e re D5q | rh G5e F5e D5q | E5q E5q G5q G5q | Bb5e Bb5e Bb5e Bb5e C6q rq"""
+K_SHOUT_CH = "Bb | Bb | F | F | G7 | G7 | C7 | C7"
 
 
-def rush():
-    """골목 행진의 첫 구절을 C 로 올리고 168 로 몰아친다."""
-    s = Song("BGM_Match_Rush", 15750, 32)
+def form_market():
+    return joined(moved(chords(A_CHORDS), 7), chords(K_CH), chords(K_SHOUT_CH), moved(chords(A_CHORDS_LAST), 7))
+
+
+def match_market():
+    s = Song("BGM_Match_Market", 20160, 128, swing=True)
     r = s.rng
-    n, c = parse(R_TUNE), chords(R_CHORDS)
-    s.line(n, ins.horn, 0.85, -0.15)
-    s.harmony(n, c, ins.horn, 0.45, 0.25)
-    s.line(n, ins.pulse, 0.4, 0.05, duty=0.25)
-    s.arp(c, 0.3, 0, 0.25, 72, 91)
-    for st, l, pcs in c:  # 뛰는 저음: 8분마다 뿌리와 옥타브
-        for k in range(8):
-            m = voicing([pcs[0] if k < 6 else pcs[2]], 38, 50)[0] + (12 if k % 2 else 0)
-            s.put(st + k / 2, ins.tuba(m, 0.11, r), 0.7, -0.05)
-            s.put(st + k / 2, ins.triangle(m, 0.11, r), 0.35, 0.05)
-    s.march(8, 0, 0.95)
-    for b in range(8):
-        for p in (0.5, 1.5, 2.5, 3.5):
-            s.put(4 * b + p, ins.kick(r), 0.45)
-        s.put(4 * b, ins.timpani(48 if b % 2 == 0 else 43, r), 0.55, 0.15)
-    s.put(16, ins.cymbal(r), 0.5, 0.3)
-    return s.finish(-17)
+    a, last = parse(A_TUNE), parse("|".join(A_TUNE.split("|")[:4]) + "|" + A_LAST)
+    ca, cl = moved(chords(A_CHORDS), 7), moved(chords(A_CHORDS_LAST), 7)
+    # 첫째: 장터 아저씨가 콧노래로 부르는 골목 행진
+    s.line(a, ins.horn, 0.85, -0.15, shift=-5, bright=0.6)
+    s.walk(ca, ins.tuba, 0.85)
+    for b, l, pcs in ca:  # 뒷박의 짧은 화음
+        for k in range(int(l)):
+            for m in voicing(pcs, 60, 72)[:3]:
+                s.put(b + k + 0.5, ins.pulse(m, 0.09, r, 0.5, 0.08), 0.22, 0.3)
+    s.shuffle(8)
+    s.put(0, ins.cymbal(r), 0.45, 0.3)
+    # 둘째: 나팔이 값을 부르고 게임기가 깎는다
+    call, reply, ck = parse(K_CALL), parse(K_REPLY), chords(K_CH)
+    s.line(call, ins.horn, 0.9, -0.3, 32)
+    s.line(reply, ins.pulse, 0.75, 0.35, 32, duty=0.125, vib=10)
+    s.line(reply, ins.glock, 0.35, 0.35, 32, shift=12)
+    s.walk(ck, ins.tuba, 0.85, 32)
+    s.shuffle(8, 32)
+    # 셋째: 다 같이 멈췄다 외친다
+    shout, cs = parse(K_SHOUT), chords(K_SHOUT_CH)
+    s.line(shout, ins.horn, 0.8, -0.2, 64, 0.7)
+    s.harmony(shout, cs, ins.horn, 0.5, 0.2, 64, 0.7)
+    s.line(shout, ins.pulse, 0.3, 0.05, 64, 0.7, duty=0.25)
+    for bar in range(8):
+        o = 64 + 4 * bar
+        root = voicing([cs[bar][2][0]], 38, 50)[0]
+        for k in (0, 2):
+            s.put(o + k, ins.tuba(root, 0.16, r), 0.95, -0.05)
+            s.put(o + k, ins.kick(r), 0.75)
+        for k in (2.5, 3, 3.5):
+            s.put(o + k, ins.clap(r, 0.8), 0.45, 0.25)
+        for k in (0, 1, 1.5, 2, 3, 3.5):
+            s.put(o + k, ins.tambourine(r, 0.9 if k % 1 else 0.6), 0.45, -0.3)
+    for k in range(8):
+        s.put(92 + k / 2, ins.snare(r, 0.35 + 0.08 * k, 0.04), 0.6, 0.1)
+    # 넷째: 시장 사람이 모두 따라 부른다
+    s.line(last, ins.horn, 0.8, -0.2, 96, shift=-5)
+    s.harmony([(b, d, None if m is None else m - 5) for b, d, m in last], cl, ins.horn, 0.45, 0.25, 96)
+    s.line([x for x in last if x[1] >= 1], ins.glock, 0.5, 0.35, 96, shift=7)
+    s.arp(cl, 0.2, 96, 0.5)
+    s.walk(cl, ins.tuba, 0.85, 96)
+    s.shuffle(8, 96, 1.05)
+    s.put(96, ins.cymbal(r), 0.5, 0.3)
+    return s.finish(-18)
 
 
-def last_layer():
-    """경기 음악 위에 겹치는 북. 음높이가 없는 것만 써서 (가)(나) 어느 쪽, 어느 마디에 얹어도 맞는다."""
-    s = Song("BGM_Match_LastLayer", 18375, 16)
+# ================================================================ 경기 (라) 거실. 대회의 결승. Eb 장조, 126
+
+L_MINOR = """G4q C5q Eb5q. D5e | C5q. B4e C5h | Ab4q C5q F5q. Eb5e | D5h. rq | G5q. F5e Eb5q C5q | Ab5q. G5e F5h | Eb5q D5q C5q Ab4q | Bb4e Bb4e Bb4q Bb4s Bb4s Bb4s Bb4s Bb4q"""
+L_MINOR_CH = "Cm | Cm | Fm | G7 | Cm | Fm | Fm | Bb7"
+
+
+def stretched(notes, times_):
+    return [(b * times_, d * times_, m) for b, d, m in notes]
+
+
+def form_living():
+    half = [(b * 2, l * 2, p) for b, l, p in chords(A_CHORDS)[:3]] + [(24.0, 8.0, chords("F7")[0][2])]
+    return joined(moved(chords(A_CHORDS), 5), moved(half, 5), chords(L_MINOR_CH), moved(chords(A_CHORDS_LAST), 5))
+
+
+def match_living():
+    s = Song("BGM_Match_Living", 21000, 128)
     r = s.rng
+    a, last = parse(A_TUNE), parse("|".join(A_TUNE.split("|")[:4]) + "|" + A_LAST)
+    form = form_living()
+
+    def clock(bars, at, gain=1.0):
+        for k in range(bars * 4):
+            s.put(at + k, ins.woodblock(r, 988 if k % 2 == 0 else 740), 0.55 * gain, -0.3 if k % 2 else 0.3)
+
+    # 첫째: 아무도 없는 거실. 벽시계와 오르골이 골목의 노래를 기억한다
+    ca = moved(chords(A_CHORDS), 5)
+    s.line(a, ins.glock, 0.8, 0.2, shift=5)
+    s.line(a, ins.triangle, 0.45, -0.2, 0, 0.7, shift=-7)
+    for b, l, pcs in ca:
+        s.put(b, ins.tuba(voicing([pcs[0]], 38, 50)[0], 0.85 * l / 2 * s.beat / SR, r), 0.7, -0.05)
+        if l > 2:
+            s.put(b + 2, ins.tuba(voicing([pcs[2]], 38, 50)[0], 0.7 * s.beat / SR, r), 0.55, -0.05)
+    clock(8, 0)
     for k in range(64):
-        b = k / 4
-        accent = 1.0 if k % 4 == 0 else (0.55 if k % 2 == 0 else 0.3)
-        swell = 0.6 + 0.4 * (k % 16) / 15
-        s.put(b, ins.snare(r, accent * swell, 0.035), 0.5, 0.15)
+        s.put(k / 2, ins.shaker(r, 0.8 if k % 2 else 0.4), 0.45, -0.35)
+    for b in range(4, 8):
+        s.put(4 * b, ins.kick(r), 0.6)
+        s.put(4 * b + 2, ins.kick(r), 0.5)
+    # 둘째: 같은 노래를 두 배로 늘려 나팔 셋이 엄숙하게 입장한다
+    slow = [(b, d, None if m is None else m - 7) for b, d, m in stretched(parse("|".join(A_TUNE.split("|")[:4])), 2)]
+    cs = [(b - 32, l, p) for b, l, p in form if 32 <= b < 64]
+    s.line(slow, ins.horn, 0.9, -0.15, 32, 0.92)
+    s.harmony(slow, cs, ins.horn, 0.5, 0.25, 32, 0.92)
+    s.line(slow, ins.horn, 0.3, 0.0, 32, 0.92, shift=-12, bright=0.6)
+    s.arp(cs, 0.24, 32, 0.25, 70, 89)
     for k in range(32):
-        s.put(k / 2, ins.woodblock(r, 1175 if k % 2 == 0 else 880), 0.75, -0.4 if k % 2 else 0.4)
+        pcs = next(p for b, l, p in cs if b <= k < b + l)
+        s.put(32 + k, ins.tuba(voicing([pcs[0] if k % 2 == 0 else pcs[2]], 38, 50)[0], 0.5 * s.beat / SR, r), 0.75, -0.05)
+    for b in range(8):
+        s.put(32 + 4 * b, ins.timpani(voicing([cs[min(b // 2, 3)][2][0]], 39, 51)[0], r), 0.6, 0.1)
+        s.put(32 + 4 * b + 3.5, ins.timpani(voicing([cs[min(b // 2, 3)][2][2]], 39, 51)[0], r, 0.7), 0.45, 0.1)
+    s.march(8, 32, 0.8)
+    # 셋째: 그늘. 현관문 쪽을 자꾸 돌아본다
+    mn, cm = parse(L_MINOR), chords(L_MINOR_CH)
+    s.line(mn, ins.pulse, 0.75, -0.15, 64, 0.8, duty=0.25, vib=12)
+    s.line(mn, ins.horn, 0.45, 0.2, 64, 0.8, shift=-12, bright=0.6)
+    for b, l, pcs in cm:
+        root = voicing([pcs[0]], 38, 50)[0]
+        for k in (0, 1.5, 2, 3):
+            s.put(64 + b + k, ins.tuba(root + (7 if k == 3 else 0), 0.16, r), 0.8, -0.05)
+            s.put(64 + b + k, ins.triangle(root, 0.16, r), 0.3, 0.05)
+        s.put(64 + b, ins.timpani(root, r), 0.55, 0.15)
+    clock(8, 64, 0.9)
+    for b in range(8):
+        for k in (0, 1.5):
+            s.put(64 + 4 * b + k, ins.kick(r), 0.65)
+        s.put(64 + 4 * b + 2, ins.snare(r, 0.8), 0.6, 0.1)
     for k in range(16):
-        s.put(k, ins.kick(r), 0.8)
-        s.put(k + 0.5, ins.tambourine(r), 0.6, -0.25)
-    s.put(0, ins.cymbal(r), 0.4, 0.3)
-    return s.finish(-20, wet=0.08)
+        s.put(92 + k / 4, ins.snare(r, 0.25 + 0.75 * (k / 15) ** 1.5, 0.04), 0.6, 0.1)
+    # 넷째: 모두 함께. 이 대회에서 가장 큰 소리
+    cl = moved(chords(A_CHORDS_LAST), 5)
+    low = [(b, d, None if m is None else m - 7) for b, d, m in last]
+    s.line(low, ins.horn, 0.8, -0.2, 96)
+    s.harmony(low, cl, ins.horn, 0.5, 0.25, 96)
+    s.line(last, ins.pulse, 0.4, 0.05, 96, shift=5, duty=0.25)
+    s.line([x for x in last if x[1] >= 1], ins.glock, 0.5, 0.35, 96, shift=5)
+    s.oompah(cl, ins.tuba, ins.pulse, 96, 0.9, 0.28, pah_kw={"duty": 0.5, "tau": 0.12})
+    s.arp(cl, 0.22, 96, 0.25, 70, 89)
+    s.march(8, 96)
+    for b in range(8):
+        s.put(96 + 4 * b, ins.timpani(voicing([cl[min(b, len(cl) - 1)][2][0]], 39, 51)[0], r), 0.6, 0.1)
+    s.put(112, ins.cymbal(r), 0.45, 0.3)
+    return s.finish(-18)
+
+
+# ================================================================ 막판에 겹치는 층. 맵 음악과 길이와 코드가 같고 모노다
+
+def rush_layer(name, beat, form, beats=128, swing=False):
+    """막판 10 초에 게임이 맵 음악 위로 올린다 (전체의 높이와 빠르기도 반음 올린다). 어느 마디에서 올라와도 맞게 곡 전체를 따라 그린다.
+    뛰는 저음과 좁은 작은북, 높은 게임기 분산화음. 선율은 없다: 경기의 소리와 다투지 않게."""
+    s = Song(name, beat, beats, swing=swing)
+    r = s.rng
+    grid = 0.5 if swing else 0.25
+    for b, l, pcs in form:
+        top = voicing(pcs, 79, 96)
+        for k in range(int(round(l / grid))):
+            s.put(b + k * grid, ins.pulse(top[(0, 2, 1, 2)[k % 4] % len(top)], 0.07, r, 0.125, 0.06), 0.5 if k % 4 == 0 else 0.36)
+        root = voicing([pcs[0]], 38, 50)[0]
+        for k in range(int(round(l * 2))):
+            s.put(b + k / 2, ins.tuba(root + (12 if k % 2 else 0), 0.1, r), 0.55)
+    for k in range(int(beats / grid)):
+        b = k * grid
+        accent = 1.0 if b % 1 == 0 else (0.55 if b % 0.5 == 0 else 0.3)
+        s.put(b, ins.snare(r, accent * (0.6 + 0.4 * (b % 4) / 4), 0.035), 0.55)
+    for k in range(beats * 2):
+        s.put(k / 2, ins.woodblock(r, 1175 if k % 2 == 0 else 880), 0.6)
+    for k in range(beats):
+        s.put(k, ins.kick(r), 0.75)
+        s.put(k + 0.5, ins.tambourine(r), 0.5)
+    return s.finish(-21, wet=0.06)[0]
 
 
 # ================================================================ 타이틀과 엔딩. F 장조
@@ -376,11 +599,12 @@ def ending():
 # ================================================================ 짧은 마무리
 
 W_TUNE = "Bb4t Bb4t Bb4t D5e re F5e re Bb5q | G5e Eb5e A5e F5e Bb5h"
+W_TUNE_2 = "F5e re D5t Eb5t F5t Bb5q F5q | G5e Bb5e A5e C6e Bb5h"
 
 
-def _win(s, lead_, second, low):
+def _win(s, lead_, second, low, tune=W_TUNE):
     r = s.rng
-    n, c = parse(W_TUNE), chords("Bb | Eb F")
+    n, c = parse(tune), chords("Bb | Eb F")
     s.line(n, lead_, 0.95, -0.15)
     s.harmony([x for x in n if x[1] >= 0.5], [(0, 4, c[0][2]), (4, 1, c[1][2]), (5, 1, c[2][2]), (6, 2, c[0][2])], second, 0.55, 0.25)
     for b, m in ((0, 46), (1, 46), (2, 41), (3, 46), (4, 39), (5, 41), (6, 46)):
@@ -389,11 +613,11 @@ def _win(s, lead_, second, low):
         s.put(6, second(m, 0.8, r), 0.4, 0.2)
 
 
-def win():
+def win(i=1):
     from sfx import squeak
-    s = Song("BGM_Win", 18375, 8, loop=False, tail=0.9)
+    s = Song(f"BGM_Win_{i:02d}", 18375, 8, loop=False, tail=0.9)
     r = s.rng
-    _win(s, ins.horn, ins.horn, ins.tuba)
+    _win(s, ins.horn, ins.horn, ins.tuba, (W_TUNE, W_TUNE_2)[i - 1])
     for k in range(12):
         s.put(k / 12, ins.snare(r, 0.3 + 0.6 * k / 11, 0.035), 0.5, 0.1)
     for b in (1, 2, 3, 4, 5):
@@ -408,11 +632,11 @@ def win():
     return s.finish(-16, wet=0.16)
 
 
-def lose():
+def lose(i=1):
     """진 쪽의 마무리. 놀리지 않는다: 한 번 고개를 떨구고 다시 든다."""
-    s = Song("BGM_Lose", 25200, 8, loop=False, tail=0.6)
+    s = Song(f"BGM_Lose_{i:02d}", 25200, 8, loop=False, tail=0.6)
     r = s.rng
-    n = parse("C5q. A4e Bb4q Db5q | C5q re A4e rh")
+    n = parse(("C5q. A4e Bb4q Db5q | C5q re A4e rh", "A4q C5q Db5q. Bb4e | A4q re C5e rh")[i - 1])
     c = [(0, 2, [5, 9, 0]), (2, 2, [10, 1, 5]), (4, 4, [5, 9, 0])]
     s.line(n, ins.horn, 0.8, -0.1, legato=0.95, bright=0.5)
     s.harmony(n, c, ins.horn, 0.4, 0.25, legato=0.95, bright=0.4)
@@ -476,7 +700,13 @@ def alt_win():
     return s.finish(-16, wet=0.22)
 
 
-MUSIC = {"BGM_Title": (title, True), "BGM_Match_A": (match_a, True), "BGM_Match_B": (match_b, True),
-         "BGM_Match_Rush": (rush, True), "BGM_Match_LastLayer": (last_layer, True), "BGM_Ending": (ending, True),
-         "BGM_Win": (win, False), "BGM_Lose": (lose, False)}
+MUSIC = {"BGM_Title": (title, True), "BGM_Ending": (ending, True),
+         "BGM_Match_Alley": (match_alley, True), "BGM_Match_Rooftop": (match_rooftop, True),
+         "BGM_Match_Market": (match_market, True), "BGM_Match_Living": (match_living, True),
+         "BGM_Rush_Alley": (lambda: rush_layer("BGM_Rush_Alley", 18375, form_alley()), True),
+         "BGM_Rush_Rooftop": (lambda: rush_layer("BGM_Rush_Rooftop", 18375, form_rooftop()), True),
+         "BGM_Rush_Market": (lambda: rush_layer("BGM_Rush_Market", 20160, form_market(), swing=True), True),
+         "BGM_Rush_Living": (lambda: rush_layer("BGM_Rush_Living", 21000, form_living()), True),
+         "BGM_Win_01": (lambda: win(1), False), "BGM_Win_02": (lambda: win(2), False),
+         "BGM_Lose_01": (lambda: lose(1), False), "BGM_Lose_02": (lambda: lose(2), False)}
 ALT = {"ALT_Match_A": (alt_match, True), "ALT_Win": (alt_win, False)}

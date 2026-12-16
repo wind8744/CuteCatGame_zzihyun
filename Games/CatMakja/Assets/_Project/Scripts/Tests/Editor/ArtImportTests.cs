@@ -6,8 +6,10 @@ using UnityEditor.U2D;
 using UnityEngine;
 using CatGames.Cats;
 using CatGames.Cats.Editor;
+using CatGames.CatMakja.Audio;
 using CatGames.CatMakja.Data;
 using CatGames.CatMakja.Editor;
+using CatGames.CatMakja.Sim;
 
 namespace CatGames.CatMakja.Tests.Editor
 {
@@ -79,27 +81,49 @@ namespace CatGames.CatMakja.Tests.Editor
                 string path = AssetDatabase.GUIDToAssetPath(guid);
                 string name = Path.GetFileNameWithoutExtension(path);
                 var importer = (AudioImporter)AssetImporter.GetAtPath(path);
-                AudioImporterSampleSettings expected = MakjaAudioBuilder.SettingsFor(name);
+                AudioImporterSampleSettings expected = MakjaAudioBuilder.SettingsFor(name, MakjaAudioBuilder.SecondsOf(path));
                 AudioImporterSampleSettings actual = importer.defaultSampleSettings;
                 Assert.AreEqual(expected.loadType, actual.loadType, path);
                 Assert.AreEqual(expected.compressionFormat, actual.compressionFormat, path);
                 Assert.AreEqual(expected.quality, actual.quality, 0.001f, path);
                 Assert.AreEqual(expected.preloadAudioData, actual.preloadAudioData, path);
-                Assert.AreEqual(!MakjaAudioBuilder.IsMusic(name), importer.forceToMono, path);
+                Assert.AreEqual(!MakjaAudioBuilder.IsMusic(name) || name.StartsWith("BGM_Rush_"), importer.forceToMono, path);
                 Assert.IsFalse(new SerializedObject(importer).FindProperty("m_Normalize").boolValue, path);
             }
         }
 
-        [TestCase("SFX_Hit_Heavy_01", AudioClipLoadType.DecompressOnLoad, AudioCompressionFormat.ADPCM)]
-        [TestCase("SFX_Hero_Meow_01", AudioClipLoadType.DecompressOnLoad, AudioCompressionFormat.Vorbis)]
-        [TestCase("BGM_Match_A", AudioClipLoadType.Streaming, AudioCompressionFormat.Vorbis)]
-        [TestCase("BGM_Win", AudioClipLoadType.CompressedInMemory, AudioCompressionFormat.Vorbis)]
-        public void SoundRule_KnownNames_MatchTheTable(string name, AudioClipLoadType loadType, AudioCompressionFormat format)
+        [TestCase("SFX_Shove_Dash_01", 0.3f, AudioClipLoadType.DecompressOnLoad, AudioCompressionFormat.ADPCM, true)]
+        [TestCase("SFX_Hit_Heavy_01", 0.7f, AudioClipLoadType.CompressedInMemory, AudioCompressionFormat.ADPCM, true)]
+        [TestCase("SFX_Hero_Effort_01", 0.2f, AudioClipLoadType.DecompressOnLoad, AudioCompressionFormat.Vorbis, true)]
+        [TestCase("SFX_Hero_Meow_01", 0.6f, AudioClipLoadType.CompressedInMemory, AudioCompressionFormat.Vorbis, true)]
+        [TestCase("BGM_Title", 34f, AudioClipLoadType.Streaming, AudioCompressionFormat.Vorbis, false)]
+        [TestCase("BGM_Match_Alley", 53f, AudioClipLoadType.CompressedInMemory, AudioCompressionFormat.Vorbis, false)]
+        [TestCase("BGM_Rush_Alley", 53f, AudioClipLoadType.CompressedInMemory, AudioCompressionFormat.Vorbis, false)]
+        [TestCase("BGM_Win_01", 4f, AudioClipLoadType.CompressedInMemory, AudioCompressionFormat.Vorbis, true)]
+        public void SoundRule_KnownNames_MatchTheTable(string name, float seconds, AudioClipLoadType loadType, AudioCompressionFormat format, bool isPreloaded)
         {
-            AudioImporterSampleSettings settings = MakjaAudioBuilder.SettingsFor(name);
+            AudioImporterSampleSettings settings = MakjaAudioBuilder.SettingsFor(name, seconds);
 
             Assert.AreEqual(loadType, settings.loadType);
             Assert.AreEqual(format, settings.compressionFormat);
+            Assert.AreEqual(isPreloaded, settings.preloadAudioData);
+        }
+
+        [Test]
+        public void Music_EveryMap_HasItsOwnSongAndALayerInStep()
+        {
+            var set = AssetDatabase.LoadAssetAtPath<AudioSetAsset>(MakjaPaths.AudioSet);
+            var songs = new HashSet<AudioClip>();
+            foreach (MapKind map in System.Enum.GetValues(typeof(MapKind)))
+            {
+                AudioClip song = set.GetMatchMusic(map);
+                Assert.IsTrue(songs.Add(song), map + " 의 곡이 다른 맵과 같다");
+                Assert.AreEqual(song.samples, set.GetRushLayer(map).samples, map + " 의 층이 곡과 길이가 다르다");
+                Assert.AreEqual(0, song.samples % set.MusicSections, map + " 의 곡이 구절로 나누어떨어지지 않는다");
+            }
+
+            Assert.AreNotSame(set.GetResultMusic(true, 0), set.GetResultMusic(true, 1));
+            Assert.AreNotSame(set.GetResultMusic(false, 0), set.GetResultMusic(false, 1));
         }
 
         [Test]

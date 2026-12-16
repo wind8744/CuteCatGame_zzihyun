@@ -10,5 +10,8 @@ namespace CatGames.CatMakja.Audio
         Meow,
         Happy,
         Sad,
+
+        /// <summary>조는 동안의 고롱고롱 (고리).</summary>
+        Purr,
     }
 }

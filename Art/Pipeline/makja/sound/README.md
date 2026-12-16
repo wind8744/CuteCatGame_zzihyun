@@ -4,11 +4,11 @@
 
 ```bash
 cd Art/Pipeline/makja/sound
-python3 make_sounds.py                                  # Games/CatMakja/Assets/_Project/Audio/{SFX,BGM} 에 전부 (30초쯤)
+python3 make_sounds.py                                  # Games/CatMakja/Assets/_Project/Audio/{SFX,BGM} 에 전부 (10분쯤. 음악이 9분)
 python3 make_sounds.py --only Hit_                      # 일부만
 python3 check_sounds.py --repeat --sheet <그림 폴더>      # 검사, 다시 합성해 바이트 비교, 스펙트로그램
-python3 make_sounds.py --alt --out <폴더>                # 둘째 안 (리코더·멜로디언 학예회). 게임 폴더에는 넣지 않는다
-python3 make_demo.py --alt <폴더> --out <폴더>            # 들어 보는 파일 셋
+python3 make_sounds.py --alt --out <폴더>                # 고르지 않은 안 (리코더·멜로디언 학예회). 게임 폴더에는 넣지 않는다
+python3 make_demo.py --out <폴더>                        # 2분 안에 들어 보는 파일 하나와 목록
 ```
 
 | 파일 | 하는 일 |
@@ -23,29 +23,39 @@ python3 make_demo.py --alt <폴더> --out <폴더>            # 들어 보는 �
 
 ## 게임에서 쓰는 법
 
-- **크기는 파일에 이미 맞춰 두었다.** 전부 음량 1 로 틀고, 음악 줄만 −4 dB 로 시작한다 (시연 파일이 그 비율이다).
-- **변형**(`_01`, `_02` …)은 바로 앞의 것을 빼고 뽑고, 높이를 ±4 % 흔든다.
-- **맞음**(`Hit_*`, `Wall_Slam`)은 맞은 틱에 바로 튼다. 꼬리가 히트스톱 길이만큼 늦게 나오도록 파일 안에 들어 있다 (밀치기 0.055초, 모아 치기 0.1초).
-- `Charge_Build` 는 0.9초다. 누른 순간부터 틀고, 떼면 20 ms 로 줄여 끊는다. 0.4초에 `Charge_Ready`, 0.9초가 넘으면 `Charge_Hold` 를 고리로 잇는다.
-- **고리**: `Charge_Hold`, `Cat_Roll`, `Vacuum_Loop`, `*_Purr`, 그리고 `BGM_Win`·`BGM_Lose` 를 뺀 음악 전부. `Vacuum_Start` 의 끝은 `Vacuum_Loop` 와 같은 높이다.
-- `Cat_Roll` 은 구르는 속도로 음량과 높이(0.8–1.2)를 준다.
-- **막판 10초**는 둘 중 하나를 쓴다. 추천은 `BGM_Match_Rush` 로 갈아타기다 (168 BPM, 11.4초라 한 바퀴면 끝난다). 겹치는 층을 쓰려면 `BGM_Match_LastLayer` 를 얹는다: 144 BPM 네 마디, 음높이가 없어 경기 음악 둘 다에 맞고, 마디(73,500 표본)의 첫머리에 맞춰 `PlayScheduled` 로 시작한다.
-- `Match_Win`·`Match_Lose` 는 턴의 결과, `BGM_Win`·`BGM_Lose` 는 경기의 결과다.
-- 까미는 드물게 운다. `Kkami_Meow` 의 쿨다운을 다른 고양이의 두 배로 둔다.
+어떤 사건에 무엇이 나는지는 코드가 표다: 경기 `MatchAudio`(이어지는 소리 `MatchLoops`, 목소리 `CatTalk`), 카드와 결과 `CardAudio`, 타이틀 `TitleScreen`. 수치는 `SO_AudioSet_Main`·`SO_CatVoice_*` 에 있다.
 
-## Unity 들여오기 (추천)
+- **크기는 파일에 이미 맞춰 두었다.** 효과음은 전부 0.58 (겹칠 때의 여유), 음악은 그보다 4 dB 아래 0.37 이다.
+- **변형**(`_01`, `_02` …)은 바로 앞의 것을 빼고 뽑고, 높이를 ±2–6 % 흔든다.
+- **맞음**(`Hit_*`, `Wall_Slam`)은 맞은 틱에 바로 튼다. 꼬리가 히트스톱 길이만큼 늦게 나오도록 파일 안에 들어 있다 (밀치기 0.055초, 모아 치기 0.1초).
+- `Charge_Build` 는 0.9초다. 누른 순간부터 틀고, 떼면 20 ms 로 줄여 끊는다. 0.4초에 `Charge_Ready`. 0.9초에는 저절로 나가므로 이을 고리가 없다.
+- `Replay_Hit` 은 0.2초를 차오른 뒤 때린다: 다시 보는 순간보다 0.2초 먼저 튼다.
+- **고리**: `Cat_Roll`, `Vacuum_Loop`, `GiantYarn_Roll`, `Replay_Loop`, `Race_Roll`, `*_Purr`, 그리고 승패의 짧은 곡을 뺀 음악 전부. `Vacuum_Start` 의 끝은 `Vacuum_Loop` 와 같은 높이다.
+- `Cat_Roll` 은 구르는 속도로 음량과 높이(0.8–1.2)를 준다.
+- **예고와 작동은 귀로 갈린다**: `check_sounds.py` 의 `PAIRS` 마다 대역의 겹침과 시간 모양의 닮음을 재서 둘 가운데 하나는 달라야 통과한다.
+
+## 음악
+
+맵마다 제 곡이 있다. 주제는 하나고 박자와 조, 맡는 악기가 다르다. 곡은 길이가 같은 네 구절이고, 전반·후반·다시 하기가 매번 다른 구절에서 시작한다 (같은 첫머리를 되풀이해 듣지 않게).
+
+- `BGM_Match_{Alley,Rooftop,Market,Living}` 과 `BGM_Rush_{같은 이름}` 은 표본 수가 같다. 층은 처음부터 소리 없이 함께 돌다가 막판 10초에 올라오고, 그때 둘 다 반음 올라가며 그만큼 빨라진다. 그래서 곡이 끊기지 않는다. 층은 모노다.
+- `BGM_Win_01·02`, `BGM_Lose_01·02` 는 결과 카드에서 두 기록이 다 달린 뒤에 나온다 (그 전에 나오면 승패를 미리 알려 준다). `Match_Win`·`Match_Lose` 는 턴이 끝날 때의 짧은 소리다.
+- `BGM_Ending` 은 엔딩과 크레딧이 함께 쓴다.
+
+## Unity 들여오기
+
+`MakjaAudioBuilder` 가 이름과 길이로 건다.
 
 | 묶음 | Load Type | 압축 | 그 밖 |
 |---|---|---|---|
-| `SFX_*` (아래 둘을 뺀 전부) | Decompress On Load | ADPCM | Force To Mono, Preload |
-| `SFX_<고양이>_*`, `SFX_Cat_Fall`, `SFX_Wind_Blow` | Decompress On Load | Vorbis 70 | Force To Mono, Preload. 맑은 음이라 ADPCM 의 지글거림이 들린다 |
-| `BGM_*` | Streaming | Vorbis 55 | 스테레오 유지, Preload 끔, Load In Background |
-| `BGM_Match_LastLayer`, `BGM_Win`, `BGM_Lose` | Compressed In Memory | Vorbis 55 | 정해진 때에 바로 나와야 한다 |
-
-크기 (ffmpeg 로 어림): WAV 는 저장소에 36 MB (LFS), 앱에는 음악이 Vorbis 로 3.3 MB 안팎, 효과음이 ADPCM 으로 2 MB 안팎. 효과음까지 전부 Vorbis 로 하면 1.3 MB 다.
+| 효과음 0.4초까지 | Decompress On Load | ADPCM | Force To Mono, Preload |
+| 효과음 그보다 긴 것 | Compressed In Memory | ADPCM | 위와 같다 |
+| 목소리와 맑은 음 (`MakjaAudioBuilder.IsTone`) | 길이는 위와 같다 | Vorbis 70 | ADPCM 으로 누르면 빈 대역에 지글거림이 남는다 (실측) |
+| `BGM_Match_*`, `BGM_Rush_*` | Compressed In Memory | Vorbis 55 | 미리 읽지 않는다: 그 맵을 할 때 뒤에서 읽고 끝나면 내린다. 두 곡이 같은 표본에서 시작해야 해서 스트리밍하지 않는다 |
+| `BGM_Win_*`, `BGM_Lose_*` | Compressed In Memory | Vorbis 55 | Preload: 정해진 때에 바로 나와야 한다 |
+| `BGM_Title`, `BGM_Ending` | Streaming | Vorbis 55 | |
 
 - Sample Rate 는 Preserve (44.1 kHz). Normalize (Force To Mono 아래) 는 **끈다**. 켜면 맞춰 둔 크기가 풀린다.
-- `AudioImporter` 설정은 에디터 스크립트의 `AssetPostprocessor` 나 빌더가 이름 접두어로 건다.
 
 ## 검사가 보는 것
 

@@ -23,6 +23,7 @@ namespace CatGames.CatMakja.Match
         private readonly SimInput[] _inputs = new SimInput[World.MaxCats];
         private int _tick;
         private int _endTick;
+        private int _momentTick;
         private float _accumulator;
 
         internal ReplayScene(MatchDirector director, World world, TurnTape tape, FeelSettingsAsset feel)
@@ -62,6 +63,9 @@ namespace CatGames.CatMakja.Match
         /// <summary>다 보였는가.</summary>
         public bool IsDone => _tick >= _endTick;
 
+        /// <summary>보려는 그 순간까지 남은 화면의 시간 (초). 지났으면 0 아래다. 소리가 사건을 듣는 대신 이것으로 제 한 방을 맞춘다.</summary>
+        public float SecondsToMoment => (_momentTick - _tick) * SimTuning.Dt / _feel.ReplaySpeed;
+
         internal int StartTick { get; private set; }
         internal int EndTick => _endTick;
 
@@ -99,6 +103,7 @@ namespace CatGames.CatMakja.Match
             start = Math.Max(prepTicks, Math.Min(start, _tape.Count - length));
             StartTick = start;
             _endTick = Math.Min(start + length, _tape.Count);
+            _momentTick = highlight.LastTick;
             Star = highlight.Star;
             _tick = 0;
             _accumulator = 0f;

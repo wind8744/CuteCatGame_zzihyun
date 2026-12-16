@@ -61,7 +61,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
                 tracks.Add(player.CurrentMusic.name);
             }
 
-            Assert.AreEqual(2, tracks.Count, "맵을 옮기면 곡도 바뀐다");
+            Assert.AreEqual(4, tracks.Count, "맵마다 제 곡이 있다");
         }
 
         [UnityTest]

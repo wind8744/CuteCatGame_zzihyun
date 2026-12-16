@@ -2,9 +2,11 @@ using System;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.UI;
+using CatGames.CatMakja.Audio;
 using CatGames.CatMakja.Data;
 using CatGames.CatMakja.Progress;
 using CatGames.Core;
+using CatGames.Core.Audio;
 
 namespace CatGames.CatMakja.UI
 {
@@ -21,6 +23,9 @@ namespace CatGames.CatMakja.UI
         [SerializeField] private Color _pickedColor = Color.yellow;
         [SerializeField] private float _pickedScale = 1.08f;
 
+        // 고른 고양이가 대답한다 (주인공의 목소리)
+        [SerializeField] private CatVoiceAsset _voice;
+
         private PlayerProfile _profile;
         private UnityAction[] _picks;
         private int _picked;
@@ -35,7 +40,7 @@ namespace CatGames.CatMakja.UI
             for (int i = 0; i < _picks.Length; i++)
             {
                 int index = i;
-                _picks[i] = () => Pick(index);
+                _picks[i] = () => OnFurPicked(index);
             }
         }
 
@@ -60,6 +65,12 @@ namespace CatGames.CatMakja.UI
                 _plates[i].color = i == index ? _pickedColor : _plainColor;
                 _buttons[i].transform.localScale = Vector3.one * (i == index ? _pickedScale : 1f);
             }
+        }
+
+        private void OnFurPicked(int index)
+        {
+            Pick(index);
+            if (Services.TryGet(out SoundPlayer player)) player.Play(_voice.Get(CatVoiceId.Meow));
         }
 
         private void OnConfirmButtonClicked()

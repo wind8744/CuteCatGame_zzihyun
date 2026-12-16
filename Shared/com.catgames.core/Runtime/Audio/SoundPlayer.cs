@@ -9,7 +9,8 @@ namespace CatGames.Core.Audio
     /// <summary>
     /// 효과음과 음악을 튼다. 게임을 모른다: 무엇이 언제 나는지는 게임이 정하고 SoundCue 로 넘긴다.
     /// 효과음: 정해진 수의 자리를 돌려 쓴다. 같은 소리는 SoundCue 의 수와 틈으로 줄이고, 변형은 바로 앞의 것을 빼고 고르고, 높이를 조금 흔든다.
-    /// 음악: 한 곡씩이고 다른 곡으로 바꾸면 겹쳐 넘어간다. 음량은 기기 설정(DeviceSettings)의 둘을 매 프레임 따른다.
+    /// 음악: 한 곡씩이고 다른 곡으로 바꾸면 겹쳐 넘어간다. 곡에 길이가 같은 층을 하나 얹어 나중에 올릴 수 있고, 높이를 올리거나 큰 소리 앞에서 잠깐 물러나게 할 수 있다.
+    /// 음량은 기기 설정(DeviceSettings)의 둘을 매 프레임 따른다.
     /// 씬을 넘어 살아 있는 오브젝트 하나다 (씬을 여는 단추의 소리가 잘리지 않게). Create 로 만들고 Services 에 올린다.
     /// Prepare 를 지난 소리를 트는 것은 할당하지 않는다. 시간은 배속(timeScale)을 따르지 않는다.
     /// </summary>
@@ -24,6 +25,12 @@ namespace CatGames.Core.Audio
         private const int NoVoice = -1;
         private const float MinPitch = 0.1f;
 
+        // 물러날 때는 큰 소리의 첫머리를 비켜 주게 빠르다 (초)
+        private const float DipAttackSeconds = 0.04f;
+
+        // 곡과 층을 같은 표본에서 시작시키려고 소리 장치의 시계로 조금 뒤를 예약한다 (초). 한 프레임이 늦어도 남는 길이다.
+        private const double ScheduleLead = 0.1;
+
         private readonly Dictionary<SoundCue, CueMemory> _memory = new Dictionary<SoundCue, CueMemory>();
         private Voice[] _voices;
         private MusicVoice[] _music;
@@ -32,6 +39,11 @@ namespace CatGames.Core.Audio
         private int _currentMusic;
         private int _nextGeneration;
         private bool _isPaused;
+        private bool _isSuspended;
+        private float _dip = 1f;
+        private float _dipTarget = 1f;
+        private float _dipHold;
+        private float _dipReturnSpeed;
         private float _duck = 1f;
         private float _duckTarget = 1f;
         private float _duckSpeed;
@@ -43,7 +55,19 @@ namespace CatGames.Core.Audio
         public AudioClip CurrentMusic => _music[_currentMusic].Target > 0f ? _music[_currentMusic].Source.clip : null;
 
         /// <summary>지금 곡이 실제로 나고 있으면 true.</summary>
-        public bool IsMusicPlaying => CurrentMusic != null && _music[_currentMusic].Source.isPlaying;
+        public bool IsMusicPlaying => CurrentMusic != null && (_music[_currentMusic].IsPending || _music[_currentMusic].Source.isPlaying);
+
+        /// <summary>지금 곡의 층이 올라온 정도 (0..1). 층이 없으면 0.</summary>
+        public float MusicLayerLevel => CurrentMusic != null ? _music[_currentMusic].LayerLevel : 0f;
+
+        /// <summary>지금 곡의 높이(와 빠르기). 1 이 원래다.</summary>
+        public float MusicPitch => CurrentMusic != null ? _music[_currentMusic].Pitch : 1f;
+
+        /// <summary>음악이 잠깐 물러난 정도 (DipMusic). 1 이면 물러나지 않았다.</summary>
+        public float MusicDip => _dip;
+
+        /// <summary>앱이 뒤로 가 소리가 전부 멈춰 있으면 true.</summary>
+        public bool IsSuspended => _isSuspended;
 
         /// <summary>효과음이 멈춰 있으면 true (PauseSounds).</summary>
         public bool IsPaused => _isPaused;
@@ -88,6 +112,7 @@ namespace CatGames.Core.Audio
             for (int i = 0; i < MusicSources; i++)
             {
                 _music[i].Source = AddSource();
+                _music[i].Layer = AddSource();
             }
         }
 
@@ -101,8 +126,16 @@ namespace CatGames.Core.Audio
             AudioSettings.OnAudioConfigurationChanged -= OnAudioConfigurationChanged;
         }
 
+        // 앱이 뒤로 가면 그 자리에 멈췄다가, 돌아오면 그 자리에서 잇는다
+        private void OnApplicationPause(bool isPaused)
+        {
+            if (isPaused) Suspend();
+            else Unsuspend();
+        }
+
         private void Update()
         {
+            if (_isSuspended) return;
             float deltaTime = Time.unscaledDeltaTime;
             UpdateVoices(deltaTime);
             UpdateMusic(deltaTime);
@@ -222,23 +255,99 @@ namespace CatGames.Core.Audio
             }
         }
 
+        /// <summary>앱이 뒤로 갔다: 나고 있는 소리를 전부 그 자리에 멈춘다. 유니티가 부르는 OnApplicationPause 가 쓴다.</summary>
+        public void Suspend()
+        {
+            if (_isSuspended) return;
+            _isSuspended = true;
+            for (int i = 0; i < _voices.Length; i++)
+            {
+                if (_voices[i].Cue != null) _voices[i].Source.Pause();
+            }
+
+            for (int i = 0; i < _music.Length; i++)
+            {
+                _music[i].Source.Pause();
+                _music[i].Layer.Pause();
+            }
+        }
+
+        /// <summary>앱이 돌아왔다: 멈춘 자리에서 잇는다. 그 전에 일시정지로 멈춰 둔 효과음은 그대로 멈춰 있다.</summary>
+        public void Unsuspend()
+        {
+            if (!_isSuspended) return;
+            _isSuspended = false;
+            for (int i = 0; i < _voices.Length; i++)
+            {
+                if (_voices[i].Cue != null && !_voices[i].IsHeld) _voices[i].Source.UnPause();
+            }
+
+            for (int i = 0; i < _music.Length; i++)
+            {
+                _music[i].Source.UnPause();
+                _music[i].Layer.UnPause();
+            }
+        }
+
         /// <summary>곡을 바꾼다. 같은 곡이 이미 나고 있으면 아무것도 하지 않는다. 앞 곡은 fadeSeconds 동안 줄고 새 곡은 그동안 커진다.</summary>
         public void PlayMusic(AudioClip clip, float volume, bool loop, float fadeSeconds)
         {
             if (clip == null) throw new ArgumentNullException(nameof(clip));
-            if (CurrentMusic == clip && _music[_currentMusic].Source.isPlaying) return;
-            StopMusic(fadeSeconds);
-            _currentMusic = (_currentMusic + 1) % MusicSources;
-            ref MusicVoice next = ref _music[_currentMusic];
-            next.Volume = volume;
-            next.Target = 1f;
-            next.Level = fadeSeconds > 0f ? 0f : 1f;
-            next.Speed = fadeSeconds > 0f ? 1f / fadeSeconds : 0f;
-            next.Source.Stop();
-            next.Source.clip = clip;
-            next.Source.loop = loop;
-            next.Source.volume = MusicGain(next);
+            if (CurrentMusic == clip && IsMusicPlaying) return;
+            ref MusicVoice next = ref NextMusic(clip, volume, loop, fadeSeconds);
             next.Source.Play();
+        }
+
+        /// <summary>
+        /// 층이 있는 곡을 고리로 튼다. layer 는 clip 과 길이가 같아야 하고, 들리지 않는 채로 같은 표본에서 함께 흐르다가 SetMusicLayer 로 올라온다.
+        /// startSeconds 는 곡의 어디서 시작할지다 (같은 곡을 다시 틀 때 늘 같은 첫머리가 나오지 않게).
+        /// 어긋나지 않게 두 파일이 다 읽힌 뒤 시작하므로, 미리 읽지 않은 파일이면 잠깐 늦는다. 미리 읽지 않는 파일은 끝나면 메모리에서 내린다.
+        /// </summary>
+        public void PlayLayeredMusic(AudioClip clip, AudioClip layer, float volume, float fadeSeconds, float startSeconds = 0f)
+        {
+            if (clip == null) throw new ArgumentNullException(nameof(clip));
+            if (layer == null) throw new ArgumentNullException(nameof(layer));
+            if (layer.samples != clip.samples) throw new ArgumentException($"층의 길이가 곡과 다르다: {layer.name} {layer.samples}, {clip.name} {clip.samples}", nameof(layer));
+            if (CurrentMusic == clip && IsMusicPlaying) return;
+            ref MusicVoice next = ref NextMusic(clip, volume, true, fadeSeconds);
+            next.Layer.clip = layer;
+            next.Layer.loop = true;
+            next.Layer.volume = 0f;
+            next.Start = (int)(Mathf.Max(0f, startSeconds) * clip.frequency) % clip.samples;
+            next.IsPending = true;
+            clip.LoadAudioData();
+            layer.LoadAudioData();
+            TryStart(ref next);
+        }
+
+        /// <summary>지금 곡의 층을 seconds 동안 level (0..1) 로 올리거나 내린다. 층이 없는 곡이면 들리는 것이 없다.</summary>
+        public void SetMusicLayer(float level, float seconds)
+        {
+            ref MusicVoice current = ref _music[_currentMusic];
+            current.LayerTarget = Mathf.Clamp01(level);
+            current.LayerSpeed = seconds > 0f ? Mathf.Abs(current.LayerTarget - current.LayerLevel) / seconds : 0f;
+            if (seconds <= 0f) current.LayerLevel = current.LayerTarget;
+        }
+
+        /// <summary>지금 곡의 높이와 빠르기를 seconds 동안 바꾼다. 새 곡은 늘 1 에서 시작한다.</summary>
+        public void SetMusicPitch(float pitch, float seconds)
+        {
+            ref MusicVoice current = ref _music[_currentMusic];
+            current.PitchTarget = Mathf.Max(MinPitch, pitch);
+            current.PitchSpeed = seconds > 0f ? Mathf.Abs(current.PitchTarget - current.Pitch) / seconds : 0f;
+            if (seconds <= 0f) current.Pitch = current.PitchTarget;
+        }
+
+        /// <summary>
+        /// 큰 소리에 자리를 내준다: 음악을 곧바로 scale 배로 낮춰 holdSeconds 동안 두었다가 returnSeconds 에 걸쳐 저절로 돌아온다.
+        /// 겹쳐 부르면 더 낮은 쪽과 더 긴 쪽을 따른다. SetMusicDuck (일시정지) 과는 따로 곱한다.
+        /// </summary>
+        public void DipMusic(float scale, float holdSeconds, float returnSeconds)
+        {
+            scale = Mathf.Clamp01(scale);
+            _dipTarget = _dipHold > 0f ? Mathf.Min(_dipTarget, scale) : Mathf.Min(_dip, scale);
+            _dipHold = Mathf.Max(_dipHold, holdSeconds);
+            _dipReturnSpeed = returnSeconds > 0f ? (1f - _dipTarget) / returnSeconds : 0f;
         }
 
         /// <summary>음악을 fadeSeconds 동안 줄여 끝낸다.</summary>
@@ -247,9 +356,7 @@ namespace CatGames.Core.Audio
             ref MusicVoice current = ref _music[_currentMusic];
             current.Target = 0f;
             current.Speed = fadeSeconds > 0f ? 1f / fadeSeconds : 0f;
-            if (fadeSeconds > 0f) return;
-            current.Level = 0f;
-            current.Source.Stop();
+            if (fadeSeconds <= 0f) ReleaseMusic(ref current);
         }
 
         /// <summary>음악을 잠시 낮춘다 (일시정지, 결과). 1 이 원래 크기다.</summary>
@@ -305,23 +412,119 @@ namespace CatGames.Core.Audio
         private void UpdateMusic(float deltaTime)
         {
             _duck = Mathf.MoveTowards(_duck, _duckTarget, _duckSpeed * deltaTime);
+            UpdateDip(deltaTime);
             for (int i = 0; i < _music.Length; i++)
             {
                 ref MusicVoice music = ref _music[i];
                 if (music.Source.clip == null) continue;
-                music.Level = music.Speed > 0f ? Mathf.MoveTowards(music.Level, music.Target, music.Speed * deltaTime) : music.Target;
-                music.Source.volume = MusicGain(music);
-                if (music.Level > 0f || music.Target > 0f) continue;
+                if (music.IsPending && !TryStart(ref music)) continue;
+                music.Level = Approach(music.Level, music.Target, music.Speed, deltaTime);
+                music.LayerLevel = Approach(music.LayerLevel, music.LayerTarget, music.LayerSpeed, deltaTime);
+                music.Pitch = Approach(music.Pitch, music.PitchTarget, music.PitchSpeed, deltaTime);
+                Apply(music);
 
                 // 다 줄어든 곡은 놓아 준다 (스트리밍하던 파일을 닫는다)
-                music.Source.Stop();
-                music.Source.clip = null;
+                if (music.Level <= 0f && music.Target <= 0f) ReleaseMusic(ref music);
             }
         }
 
-        private float MusicGain(in MusicVoice music)
+        private void UpdateDip(float deltaTime)
         {
-            return music.Volume * music.Level * _duck * _settings.MusicVolume;
+            if (_dipHold > 0f)
+            {
+                _dipHold -= deltaTime;
+                _dip = Mathf.MoveTowards(_dip, _dipTarget, deltaTime / DipAttackSeconds);
+                return;
+            }
+
+            _dip = _dipReturnSpeed > 0f ? Mathf.MoveTowards(_dip, 1f, _dipReturnSpeed * deltaTime) : 1f;
+        }
+
+        // 앞 곡을 줄이고 다음 자리를 비워 새 곡을 앉힌다. 트는 것은 부른 쪽이 한다.
+        private ref MusicVoice NextMusic(AudioClip clip, float volume, bool loop, float fadeSeconds)
+        {
+            StopMusic(fadeSeconds);
+            _currentMusic = (_currentMusic + 1) % MusicSources;
+            ref MusicVoice next = ref _music[_currentMusic];
+            ReleaseMusic(ref next);
+            next.Volume = volume;
+            next.Target = 1f;
+            next.Level = fadeSeconds > 0f ? 0f : 1f;
+            next.Speed = fadeSeconds > 0f ? 1f / fadeSeconds : 0f;
+            next.LayerLevel = 0f;
+            next.LayerTarget = 0f;
+            next.LayerSpeed = 0f;
+            next.Pitch = 1f;
+            next.PitchTarget = 1f;
+            next.PitchSpeed = 0f;
+            next.Start = 0;
+            next.Source.clip = clip;
+            next.Source.loop = loop;
+            Apply(next);
+            return ref next;
+        }
+
+        // 곡과 층이 다 읽혔으면 같은 때에 시작하도록 예약한다
+        private static bool TryStart(ref MusicVoice music)
+        {
+            AudioClip clip = music.Source.clip;
+            AudioClip layer = music.Layer.clip;
+            if (clip.loadState == AudioDataLoadState.Loading || layer.loadState == AudioDataLoadState.Loading) return false;
+            music.IsPending = false;
+            StartTogether(music, music.Start);
+            return true;
+        }
+
+        private static void StartTogether(in MusicVoice music, int sample)
+        {
+            double at = AudioSettings.dspTime + ScheduleLead;
+            music.Source.timeSamples = sample;
+            music.Source.PlayScheduled(at);
+            if (music.Layer.clip == null) return;
+            music.Layer.timeSamples = sample;
+            music.Layer.PlayScheduled(at);
+        }
+
+        private void Apply(in MusicVoice music)
+        {
+            float gain = music.Volume * music.Level * _duck * _dip * _settings.MusicVolume;
+            music.Source.volume = gain;
+            music.Source.pitch = music.Pitch;
+            if (music.Layer.clip == null) return;
+            music.Layer.volume = gain * music.LayerLevel;
+            music.Layer.pitch = music.Pitch;
+        }
+
+        private void ReleaseMusic(ref MusicVoice music)
+        {
+            AudioClip clip = music.Source.clip;
+            AudioClip layer = music.Layer.clip;
+            music.Level = 0f;
+            music.IsPending = false;
+            music.Source.Stop();
+            music.Source.clip = null;
+            music.Layer.Stop();
+            music.Layer.clip = null;
+            if (layer == null) return;
+            Unload(clip);
+            Unload(layer);
+        }
+
+        // 층이 있는 곡은 통째로 메모리에 올린다. 미리 읽지 않는 파일이면 쓰고 나서 내린다 (같은 곡이 옆자리에서 다시 시작했으면 둔다).
+        private void Unload(AudioClip clip)
+        {
+            if (clip.preloadAudioData) return;
+            foreach (MusicVoice music in _music)
+            {
+                if (music.Source.clip == clip || music.Layer.clip == clip) return;
+            }
+
+            clip.UnloadAudioData();
+        }
+
+        private static float Approach(float value, float target, float speed, float deltaTime)
+        {
+            return speed > 0f ? Mathf.MoveTowards(value, target, speed * deltaTime) : target;
         }
 
         // 같은 소리가 제 수를 채웠으면 그중 가장 오래된 것을, 아니면 빈 자리를, 그것도 없으면 우선순위가 낮거나 같은 것 중 가장 오래된 것을 쓴다.
@@ -363,11 +566,14 @@ namespace CatGames.Core.Audio
             return pick >= last ? pick + 1 : pick;
         }
 
-        // 이어폰을 꽂거나 빼면 모든 소리가 멈춘 채 남는다. 음악은 멈춘 자리에서 이어 튼다 (고리 소리는 UpdateVoices 가 잇는다).
+        // 이어폰을 꽂거나 빼면 모든 소리가 멈춘 채 남는다. 음악은 멈춘 자리에서 층과 함께 이어 튼다 (고리 소리는 UpdateVoices 가 잇는다).
         private void OnAudioConfigurationChanged(bool deviceWasChanged)
         {
-            AudioSource source = _music[_currentMusic].Source;
-            if (CurrentMusic != null && !source.isPlaying && source.loop) source.Play();
+            ref MusicVoice current = ref _music[_currentMusic];
+            AudioSource source = current.Source;
+            if (CurrentMusic == null || current.IsPending || source.isPlaying || !source.loop) return;
+            if (current.Layer.clip != null) StartTogether(current, source.timeSamples);
+            else source.Play();
         }
 
         private static void Free(ref Voice voice)
@@ -392,10 +598,19 @@ namespace CatGames.Core.Audio
         private struct MusicVoice
         {
             public AudioSource Source;
+            public AudioSource Layer;
             public float Volume;
             public float Level;
             public float Target;
             public float Speed;
+            public float LayerLevel;
+            public float LayerTarget;
+            public float LayerSpeed;
+            public float Pitch;
+            public float PitchTarget;
+            public float PitchSpeed;
+            public int Start;
+            public bool IsPending;
         }
 
         private sealed class CueMemory

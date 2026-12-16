@@ -16,6 +16,7 @@ MonoBehaviour:
   - _clips:
     - {fileID: 8300000, guid: 00ab10c1a3bdb4680ad78c0bc0bce275, type: 3}
     - {fileID: 8300000, guid: a0253019790da4598a2606143f8706b2, type: 3}
+    - {fileID: 8300000, guid: 8512be18ede5f4bc4af8c8553d7a334c, type: 3}
     _volume: 0.58
     _pitchJitter: 0.04
     _maxVoices: 1
@@ -23,7 +24,8 @@ MonoBehaviour:
     _priority: 1
     _loop: 0
   - _clips:
-    - {fileID: 8300000, guid: a6225453663514cb2a5c0550ae743d93, type: 3}
+    - {fileID: 8300000, guid: 2432d57cfa9664a1aad43b93faa60352, type: 3}
+    - {fileID: 8300000, guid: 2a94fc8838e604fd8a40311ec6050738, type: 3}
     _volume: 0.58
     _pitchJitter: 0.04
     _maxVoices: 1
@@ -31,7 +33,9 @@ MonoBehaviour:
     _priority: 1
     _loop: 0
   - _clips:
-    - {fileID: 8300000, guid: 812423a61c0f9480aa217834d03c8a87, type: 3}
+    - {fileID: 8300000, guid: 9138d4fb4ed874402b405c55fa82c4a6, type: 3}
+    - {fileID: 8300000, guid: 3db28eddf3aa04c7e916ef614a37066b, type: 3}
+    - {fileID: 8300000, guid: 638a3fa9e6aea461b9e0f52b1f91477f, type: 3}
     _volume: 0.58
     _pitchJitter: 0.04
     _maxVoices: 1
@@ -57,7 +61,8 @@ MonoBehaviour:
     _priority: 1
     _loop: 0
   - _clips:
-    - {fileID: 8300000, guid: 28918bf2afdee43878be2ad6f15606c0, type: 3}
+    - {fileID: 8300000, guid: f742425f3c60c4bfa8a0cd3758d12586, type: 3}
+    - {fileID: 8300000, guid: bd78110a6729643a58b88e81bfe37614, type: 3}
     _volume: 0.58
     _pitchJitter: 0.04
     _maxVoices: 1
@@ -65,10 +70,20 @@ MonoBehaviour:
     _priority: 1
     _loop: 0
   - _clips:
-    - {fileID: 8300000, guid: 835898c08a621455c96a54ed122003e8, type: 3}
+    - {fileID: 8300000, guid: 9ba7c38ea52ce4965bf9eb19ad8d0fab, type: 3}
+    - {fileID: 8300000, guid: 3e39f51632376491d94693a54814ed2a, type: 3}
     _volume: 0.58
     _pitchJitter: 0.04
     _maxVoices: 1
     _minInterval: 0.5
     _priority: 1
     _loop: 0
+  - _clips:
+    - {fileID: 8300000, guid: 90efe7394b7d247cf95e0012f924bbe9, type: 3}
+    _volume: 0.58
+    _pitchJitter: 0
+    _maxVoices: 1
+    _minInterval: 0
+    _priority: 0
+    _loop: 1
+  _restSeconds: 0.9

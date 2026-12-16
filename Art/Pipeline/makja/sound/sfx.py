@@ -232,21 +232,6 @@ def _(r, i):
     return (0.55 * unit(rubber) + 0.5 * unit(ratchet)) * e
 
 
-@sound("Charge_Hold", "Charge_Hold", -21, loop=True)
-def _(r, i):
-    """다 모으고 버티는 동안의 고리 0.5 초. 부들부들."""
-    n = 22016 + 512 * 0  # 128 의 배수
-    t = np.arange(n) / n
-    f = 640 * (1 + 0.045 * np.sin(TAU * 12 * t))
-    f = f * (np.round(f.mean() * n / SR) * SR / n / f.mean())  # 고리 안에 온 바퀴 수로 맞춘다
-    rubber = harmonics(f, lambda k, fk: np.sin(np.pi * k * 0.3) / k * (0.4 + np.exp(-0.5 * (np.log2(fk / 1300) / 0.6) ** 2) * 1.5), 8000)
-    tick = np.zeros(n)
-    for k in range(19):
-        x = modal(secs(0.03), [(3000 * (1.12 if k % 2 else 1), 0.006, 1), (5100, 0.004, 0.6)])
-        np.add.at(tick, (int(k * n / 19) + np.arange(len(x))) % n, x)
-    return 0.55 * unit(rubber) * (0.85 + 0.15 * np.sin(TAU * 12 * t)) + 0.4 * unit(tick)
-
-
 @sound("Charge_Ready", "Charge_Ready", -20)
 def _(r, i):
     """모아 치기가 되는 순간(0.4 초)의 팅."""
@@ -369,7 +354,8 @@ def _(r, i):
 
 @sound("Spring_Place", "Prop_Use", -19)
 def _(r, i):
-    return mix(0.42, (0, 0.8, wood(r, 420, 0.12, 0.03)), (0.0, 0.5, thump(0.08, 260, 160, 0.01, 0.03)), (0.07, 0.6, boing(r, 700, 0.33, 0.25, 22)))
+    """발판을 놓고 용수철을 꾹 눌러 건다. 올라가는 발사(Spring_Launch)와 헷갈리지 않게 짧고 높은 딸깍 둘에 내려앉는 끼익."""
+    return mix(0.4, (0, 0.7, wood(r, 1500, 0.06, 0.012)), (0.03, 0.5, squeak(r, 1650, 1150, 0.16, 0.55)), (0.22, 0.9, wood(r, 2100, 0.06, 0.012)), (0.22, 0.4, tin(r, 1900, 0.1)))
 
 
 @sound("Spring_Launch", "Prop_Hit", -15)
@@ -578,7 +564,7 @@ def _(r, i):
 @sound("UI_Deny", "UI", -22)
 def _(r, i):
     """지금은 안 됨 (쿨다운, 다 쓴 소품)."""
-    return mix(0.2, (0, 0.7, honk(r, 56, 0.04)), (0.085, 0.7, honk(r, 55, 0.07)))
+    return mix(0.28, (0, 0.7, honk(r, 56, 0.04)), (0.085, 0.7, honk(r, 55, 0.07)))
 
 
 @sound("UI_Sticker", "UI_Sticker", -19, 3)
@@ -604,3 +590,272 @@ def _(r, i):
 def _(r, i):
     """생선 뼈 색종이."""
     return mix(0.9, (0, 0.8, thump(0.1, 500, 200, 0.01, 0.03)), (0, 0.5, slap(r, 2, 0.01, 1200, 8000, 0.02)), (0.04, 0.4, tin(r, 14, 0.8, 3500, 9000, 0.02, 0.05)), (0.02, 0.25, flutter(r, 0.8, 26, 14, 2500, 9000)))
+
+
+# ---------------------------------------------------------------- 경기 안의 나머지 (볼링, 근성의 끝, 소품의 끝)
+
+def _pins(r, n, lo, hi, span, p=1.0):
+    """나무 핀 여럿이 흩어진다."""
+    at, out = 0.0, []
+    for k in range(n):
+        out.append((at, r.uniform(0.5, 1.0) * 0.9 ** k, wood(r, r.uniform(lo, hi) * p, 0.16, 0.028)))
+        at += r.uniform(0.4, 1.6) * span / n
+    return out
+
+
+@sound("Bowl", "Bowl", -14, 3)
+def _(r, i):
+    """볼링: 날아간 몸이 다른 고양이를 쓰러뜨린다. 데굴, 와그르르, 그리고 띵."""
+    p = (1.0, 1.1, 0.92)[i]
+    return mix(0.85, (0, 1.0, thump(0.2, 420 * p, 105 * p, 0.018, 0.055, 2.8)), *[(0.015 + at, 0.6 * g, x) for at, g, x in _pins(r, 9, 620, 1500, 0.3, p)],
+               (0.05, 0.4, slap(r, 3, 0.02, 1200, 6500, 0.012)), (0.4, 0.4, bell(r, 1865 * p, 0.14)))
+
+
+@sound("Grit_Off", "Grit_Off", -22)
+def _(r, i):
+    """선 털이 가라앉는다. 푸슈우."""
+    return mix(0.55, (0, 0.7, whoosh(r, 0.42, ((0, 3600), (0.42, 900)), 0.5, 1.2)), (0, 0.6, flutter(r, 0.4, 26, 9, 900, 5000)), (0.03, 0.3, slide(r, 900, 420, 0.36, 0.04, 14)))
+
+
+@sound("Yarn_Return", "Prop_Hit", -15, 2)
+def _(r, i):
+    """털실을 되받아친다. 탁구처럼 통! 하고 올라간다."""
+    p = (1.0, 1.12)[i]
+    return mix(0.45, (0, 0.9, thump(0.12, 520 * p, 190 * p, 0.012, 0.035, 2.4)), (0, 0.9, wood(r, 980 * p, 0.12, 0.022)), (0, 0.4, slap(r, 1, 0.005, 800, 4500, 0.012)),
+               (0.02, 0.55, slide(r, 640 * p, 1450 * p, 0.16)), (0.02, 0.4, whoosh(r, 0.32, ((0, 900), (0.1, 2400), (0.32, 900)))))
+
+
+@sound("Prop_Gone", "Prop_Gone", -23, 2)
+def _(r, i):
+    """다 쓴 소품이 폭 사라진다."""
+    p = (1.0, 1.15)[i]
+    return mix(0.3, (0, 0.8, whoosh(r, 0.2, ((0, 1500 * p), (0.2, 500 * p)), 0.8, 0.8)), (0.02, 0.5, pip(r, 520 * p, 300 * p, 0.1, 0.5)))
+
+
+@sound("Prop_Sucked", "Prop_Use", -19, 2)
+def _(r, i):
+    """청소기가 소품을 삼킨다. 후루룩 뽁."""
+    p = (1.0, 1.1)[i]
+    return mix(0.45, (0, 0.8, whoosh(r, 0.28, ((0, 500 * p), (0.26, 3400 * p), (0.28, 3600 * p)), 0.4, 0.6)), (0, 0.5, slide(r, 260 * p, 1500 * p, 0.26, 0.05, 28)),
+               (0.28, 0.8, pip(r, 340 * p, 700 * p, 0.05, 0.5)), (0.28, 0.6, thump(0.08, 420 * p, 180 * p, 0.01, 0.025)))
+
+
+@sound("Item_Refill", "Item_Refill", -20)
+def _(r, i):
+    """소품 잔치: 소품이 다시 찼다. 또로롱."""
+    return mix(0.5, *[(0.055 * k, 0.6, pip(r, ins.hz(m), ins.hz(m), 0.07)) for k, m in enumerate((74, 77, 82))], (0.165, 0.5, bell(r, ins.hz(94), 0.14)))
+
+
+@sound("Balloon_Fly", "Balloon_Fly", -19, 3)
+def _(r, i):
+    """풍선 날: 맞은 고양이가 바람 빠진 풍선처럼 날아간다. 삐이이익."""
+    p = (1.0, 1.14, 0.88)[i]
+    d = 0.62
+    n = secs(d)
+    t = times(n)
+    f = smooth_curve(n, (0, 520 * p), (0.08, 1150 * p), (0.3, 900 * p), (d, 430 * p)) * (1 + 0.05 * np.sin(TAU * 31 * t) + 0.02 * np.sin(TAU * 53 * t))
+    lips = harmonics(f, lambda k, fk: k ** -0.6 * np.exp(-0.5 * (np.log2(fk / 2100) / 0.8) ** 2), 9000) * (0.7 + 0.3 * np.sign(np.sin(TAU * 44 * t)))
+    return mix(0.7, (0, 0.8, lowpass(unit(lips), 7000) * smooth_curve(n, (0, 0), (0.02, 1), (0.4, 0.75), (d, 0))), (0, 0.35, whoosh(r, d, ((0, 1500), (0.2, 3200), (d, 900)))))
+
+
+# ---------------------------------------------------------------- 거대 털실과 장화에 치임
+
+@sound("GiantYarn_Warn", "Device_Warn", -20)
+def _(r, i):
+    """결승선에서 거대 털실이 온다. 땅이 두두두 울리고 튜바 둘이 빠-밤."""
+    roll = [(0.06 * k, 0.3 + 0.05 * k, thump(0.14, 330, 170, 0.02, 0.04, 4.0)) for k in range(12)]
+    return mix(1.05, *[(a, 0.6 * g, x) for a, g, x in roll], (0.12, 0.4, unit(ins.tuba(50, 0.2, r))), (0.12, 0.9, honk(r, 65, 0.2)), (0.46, 0.4, unit(ins.tuba(44, 0.42, r))), (0.46, 1.0, honk(r, 59, 0.42)))
+
+
+@sound("GiantYarn_Roll", "GiantYarn_Roll", -21, loop=True)
+def _(r, i):
+    """거대 털실이 굴러오는 고리 1 초. 보통 구르기보다 크고 느리고 먹먹하다."""
+    n = 128 * 344
+    out = np.zeros(n)
+    for k in range(5):
+        x = mix(0.24, (0, 1, thump(0.22, 300 + 30 * (k % 2), 130, 0.02, 0.05, 3.4)), (0, 0.6, carton(r, 0.2, 420)))
+        np.add.at(out, (int(k * n / 5 + r.uniform(-400, 400)) + np.arange(len(x))) % n, x * (1.0 if k % 2 == 0 else 0.75))
+    t = np.arange(n) / n
+    rub = shaped_noise(n, r, band(820, 0.6), loop=True) * (0.65 + 0.35 * np.sin(TAU * 5 * t))
+    return unit(out) + 0.55 * unit(rub)
+
+
+@sound("GiantYarn_Bump", "Device_Act", -15, 2)
+def _(r, i):
+    """거대 털실에 깔린다. 푸욱 — 폭신한 것이 크게."""
+    p = (1.0, 0.9)[i]
+    return mix(0.75, (0, 1.1, thump(0.34, 300 * p, 85 * p, 0.03, 0.095, 2.8)), (0, 0.6, slap(r, 2, 0.012, 450, 2800, 0.035)), (0.05, 0.75, boing(r, 420 * p, 0.55, 0.45, 9)),
+               (0.2, 0.4, flutter(r, 0.45, 22, 11, 600, 2800)))
+
+
+@sound("Boot_Bump", "Device_Act", -15, 2)
+def _(r, i):
+    """장화에 치임. 고무가 뽀드득 눌렸다가 튕긴다."""
+    p = (1.0, 1.12)[i]
+    return mix(0.5, (0, 1.0, thump(0.2, 460 * p, 115 * p, 0.016, 0.055, 3.4)), (0, 0.6, slap(r, 2, 0.007, 700, 4500, 0.016)), (0.04, 0.6, squeak(r, 360 * p, 760 * p, 0.17, 0.55)),
+               (0.16, 0.4, boing(r, 460 * p, 0.3, 0.3, 17)))
+
+
+# ---------------------------------------------------------------- 막판, 느린 순간, 다시 보기, 결과 달리기
+
+@sound("Rush_Start", "Match_Call", -15)
+def _(r, i):
+    """막판 10 초. 자전거 종 같은 땡땡땡땡 위로 나팔 한 번."""
+    ring = [(0.075 * k, 0.75 if k % 2 == 0 else 0.6, bell(r, 1760 if k % 2 == 0 else 2093, 0.12)) for k in range(8)]
+    return mix(0.95, *ring, (0, 0.5, honk(r, 69, 0.1)), (0.15, 0.55, honk(r, 74, 0.34)), (0.15, 0.4, honk(r, 69, 0.34)))
+
+
+@sound("Match_Broken", "Match_End", -14)
+def _(r, i):
+    """기록을 넘었다. 유리 종이 깨지듯 쨍 하고 나팔이 위로 터진다."""
+    return mix(1.2, (0, 0.8, ins.cymbal(r, 0.35)), (0, 0.6, bell(r, 2349, 0.22)), (0, 0.6, bell(r, 2637, 0.2)), (0, 0.8, thump(0.2, 460, 110, 0.015, 0.05)),
+               *[(0.05 + 0.07 * k, 0.5, honk(r, m, 0.07 if k < 2 else 0.5)) for k, m in enumerate((70, 74, 77))], (0.19, 0.4, honk(r, 82, 0.5)), (0.19, 0.4, honk(r, 74, 0.5)))
+
+
+@sound("Slow_In", "Slow_In", -17)
+def _(r, i):
+    """판이 느려진다. 바람이 가라앉고 심장이 두근."""
+    beat = lambda g: g * thump(0.22, 190, 78, 0.03, 0.06, 3.4)  # noqa: E731
+    return mix(0.85, (0, 0.55, whoosh(r, 0.4, ((0, 2600), (0.4, 320)), 0.7, 0.9)), (0, 0.3, slide(r, 900, 260, 0.34, 0.02, 6)),
+               (0.1, 1.0, beat(1.0)), (0.25, 0.8, beat(0.8)), (0.56, 0.8, beat(0.8)))
+
+
+@sound("Replay_In", "Replay", -19)
+def _(r, i):
+    """테이프를 되감는다. 찌리릭 — 딸깍."""
+    d = 0.42
+    n = secs(d)
+    t = times(n)
+    f = 900 + 1500 * t / d + 380 * np.sign(np.sin(TAU * 19 * t)) * np.sin(TAU * 7 * t)
+    chatter = harmonics(np.clip(f, 300, 4000), lambda k, fk: k ** -0.9, 8000) * (0.55 + 0.45 * np.sin(TAU * 27 * t))
+    return mix(0.6, (0, 0.5, wood(r, 1250, 0.05, 0.01)), (0.02, 0.6, unit(chatter) * smooth_curve(n, (0, 0), (0.03, 0.8), (d * 0.8, 1), (d, 0))),
+               (0.02, 0.35, whoosh(r, d, ((0, 1200), (d, 4200)))), (0.46, 0.8, wood(r, 900, 0.08, 0.016)))
+
+
+@sound("Replay_Loop", "Replay_Loop", -29, loop=True)
+def _(r, i):
+    """옛 영사기가 도는 고리 1 초. 다시 보기 동안 아주 작게 깔린다."""
+    n = 128 * 344
+    out = np.zeros(n)
+    for k in range(16):
+        x = wood(r, 1500 if k % 2 == 0 else 1150, 0.05, 0.008) * (1.0 if k % 4 == 0 else 0.6)
+        np.add.at(out, (int(k * n / 16) + np.arange(len(x))) % n, x)
+    return unit(out) + 0.5 * unit(shaped_noise(n, r, band(1100, 0.9), loop=True))
+
+
+@sound("Replay_Hit", "Replay", -17)
+def _(r, i):
+    """다시 보는 그 순간. 경기의 맞는 소리가 아니라 느린 화면의 두우웅."""
+    return mix(1.3, (0, 0.5, whoosh(r, 0.22, ((0, 400), (0.22, 1500)), 0.6, 0.8)), (0.2, 0.8, thump(0.75, 320, 105, 0.07, 0.2, 5.0)), (0.2, 0.4, lowpass(ins.cymbal(r, 0.4), 4200)),
+               (0.24, 0.8, boing(r, 390, 0.95, 0.4, 5.5, 0.6)))
+
+
+@sound("Replay_Out", "Replay", -19)
+def _(r, i):
+    """테이프가 선다."""
+    return mix(0.3, (0, 0.8, wood(r, 1100, 0.06, 0.012)), (0.02, 0.5, slide(r, 620, 250, 0.16)), (0.17, 0.6, wood(r, 780, 0.08, 0.016)))
+
+
+@sound("Race_Roll", "Race_Roll", -22, loop=True)
+def _(r, i):
+    """결과 카드에서 두 기록이 다시 달리는 동안의 작은북 고리 0.75 초. 발소리가 섞인다."""
+    n = 128 * 258
+    out = np.zeros(n)
+    for k in range(18):
+        x = ins.snare(r, 0.55 if k % 3 else 0.9, 0.03)
+        np.add.at(out, (int(k * n / 18) + np.arange(len(x))) % n, x)
+    steps = np.zeros(n)
+    for k in range(6):
+        x = thump(0.06, 360 if k % 2 else 300, 190, 0.01, 0.018, 1.6)
+        np.add.at(steps, (int((k + 0.5) * n / 6) + np.arange(len(x))) % n, x)
+    return unit(out) + 0.6 * unit(steps)
+
+
+# ---------------------------------------------------------------- 연습
+
+@sound("Practice_Next", "Practice", -19)
+def _(r, i):
+    """다음 장면. 짧은 호루라기 두 음."""
+    return mix(0.42, (0, 0.6, pip(r, 1175, 1175, 0.07, 0.5)), (0.11, 0.7, pip(r, 1568, 1568, 0.14, 0.5)), (0.11, 0.4, bell(r, 3136, 0.08)))
+
+
+@sound("Practice_Good", "Practice_Good", -17, 3)
+def _(r, i):
+    """"좋아요!" 실로폰이 톡톡 올라가고 나팔이 끄덕인다. 장면마다 끝 음이 다르다."""
+    up = ((70, 74, 77), (72, 75, 79), (74, 77, 82))[i]
+    return mix(0.8, *[(0.075 * k, 0.6, unit(ins.glock(m + 12, 0.1, r, 0.22))) for k, m in enumerate(up)], (0.15, 0.55, honk(r, up[-1], 0.2)), (0.15, 0.4, honk(r, up[0], 0.2)),
+               (0.15, 0.4, thump(0.1, 300, 150, 0.01, 0.03)))
+
+
+@sound("Practice_Retry", "Practice", -19)
+def _(r, i):
+    """"다시." 나무라지 않는 두 음."""
+    return mix(0.42, (0, 0.6, pip(r, 784, 784, 0.09, 0.5)), (0.12, 0.6, pip(r, 698, 784, 0.16, 0.5)))
+
+
+@sound("Practice_Done", "Fanfare", -15)
+def _(r, i):
+    """연습 끝. 수료증을 받는 짧은 나팔."""
+    return mix(1.2, (0, 0.5, honk(r, 70, 0.09)), (0.12, 0.5, honk(r, 70, 0.09)), (0.24, 0.5, honk(r, 74, 0.14)), *[(0.42, 0.45, honk(r, m, 0.46)) for m in (65, 70, 77)],
+               (0.42, 0.7, thump(0.2, 360, 110, 0.015, 0.05)), (0.42, 0.45, ins.cymbal(r, 0.25)))
+
+
+# ---------------------------------------------------------------- 얻은 것들 (결과 카드의 소식). 음은 Bb 과 F 에서만 골라 BGM_Win(Bb)·BGM_Lose(F) 어느 쪽과 겹쳐도 맞는다
+
+@sound("Item_Get", "Fanfare", -15)
+def _(r, i):
+    """새 소품을 얻었다. 뽁 하고 꺼내 들면 나팔 넷이 쌓인다."""
+    return mix(1.7, (0, 0.6, carton(r, 0.16, 300)), (0.05, 0.6, slide(r, 420, 1250, 0.16)), *[(0.22 + 0.11 * k, 0.5, honk(r, m, 0.09)) for k, m in enumerate((65, 70, 74))],
+               *[(0.55, 0.42, honk(r, m, 0.62)) for m in (70, 74, 77, 82)], (0.55, 0.7, thump(0.24, 400, 100, 0.018, 0.06)), (0.55, 0.5, ins.cymbal(r, 0.35)),
+               *[(0.7 + 0.07 * k, 0.28, bell(r, ins.hz(m), 0.2)) for k, m in enumerate((94, 98, 101, 106))])
+
+
+@sound("News_Crown", "Fanfare", -15)
+def _(r, i):
+    """왕관. 큰북이 구르고 나팔이 무릎을 꿇는다. 끝에 왕관이 조금 큰 듯 딸랑."""
+    roll = [(0.045 * k, 0.2 + 0.05 * k, ins.timpani(46, r)) for k in range(8)]
+    return mix(2.0, *roll, (0.36, 0.5, honk(r, 77, 0.16)), (0.36, 0.4, honk(r, 70, 0.16)), (0.56, 0.5, honk(r, 74, 0.1)), *[(0.7, 0.42, honk(r, m, 0.8)) for m in (65, 70, 77, 82)],
+               (0.7, 0.8, ins.timpani(46, r)), (0.7, 0.5, ins.cymbal(r, 0.45)), *[(1.42 + 0.09 * k, 0.4, bell(r, f, 0.1)) for k, f in enumerate((2793, 2349, 2793))])
+
+
+@sound("News_Record", "News", -18)
+def _(r, i):
+    """새 기록. 초시계가 딸깍 서고 종이 둘."""
+    return mix(0.75, (0, 0.8, wood(r, 1900, 0.05, 0.009)), (0.06, 0.5, wood(r, 1350, 0.05, 0.009)), (0.14, 0.7, bell(r, ins.hz(89), 0.16)), (0.28, 0.8, bell(r, ins.hz(94), 0.2)),
+               (0.28, 0.35, honk(r, 70, 0.2)))
+
+
+@sound("News_Stamp", "News", -18)
+def _(r, i):
+    """발도장. 말랑한 발바닥이 꾹, 종이가 떨어지며 쩍."""
+    return mix(0.45, (0, 1.0, thump(0.16, 300, 120, 0.016, 0.045, 2.2)), (0, 0.5, carton(r, 0.12, 260)), (0.16, 0.45, squeak(r, 980, 720, 0.09, 0.7)), (0.17, 0.35, slap(r, 1, 0.004, 900, 5000, 0.009)))
+
+
+# ---------------------------------------------------------------- 화면의 나머지
+
+@sound("UI_Card", "UI_Card", -18, 2)
+def _(r, i):
+    """대진·교대 카드가 척 선다. 두꺼운 종이와 튜바 한 점."""
+    p = (1.0, 0.94)[i]
+    return mix(0.45, (0, 0.5, whoosh(r, 0.1, ((0, 700), (0.1, 2600)), 0.7, 0.8)), (0.08, 1.0, carton(r, 0.2, 290 * p, 0.05)), (0.08, 0.6, slap(r, 1, 0.005, 700, 5500, 0.014)),
+               (0.09, 0.55, unit(ins.tuba(46 if i == 0 else 41, 0.16, r))))
+
+
+@sound("UI_Page", "UI", -23, 2)
+def _(r, i):
+    """대진표와 다른 화면의 종이가 넘어간다. 사락."""
+    p = (1.0, 1.15)[i]
+    return mix(0.3, (0, 0.8, whoosh(r, 0.24, ((0, 1400 * p), (0.12, 4200 * p), (0.24, 2400 * p)), 0.6, 1.3)), (0.2, 0.5, slap(r, 1, 0.004, 900, 5000, 0.008)))
+
+
+@sound("UI_Caption", "UI_Caption", -30, 3)
+def _(r, i):
+    """중계 자막이 뜬다. 멀리서 마이크가 톡. 큰 사건의 소리를 가리지 않게 가장 작다."""
+    p = (1.0, 1.08, 0.93)[i]
+    return mix(0.14, (0, 0.8, wood(r, 720 * p, 0.09, 0.016)), (0.045, 0.5, pip(r, 980 * p, 980 * p, 0.04, 0.5)))
+
+
+@sound("UI_Count", "UI_Count", -20)
+def _(r, i):
+    """이어 하기의 3·2·1. 게임이 셋째를 조금 높여 튼다."""
+    return mix(0.18, (0, 0.8, pip(r, 880, 880, 0.08, 0.5)), (0, 0.6, wood(r, 880, 0.1, 0.02)))

@@ -238,14 +238,14 @@ namespace CatGames.CatMakja.Editor
         }
 
         /// <summary>그림 하나를 눌림 모습이 없는 단추로 만든다 (고르는 판, 줄, 작은 딱지).</summary>
-        public static Button AddPlainButton(Image plate, SoundId sound)
+        public static Button AddPlainButton(Image plate, SoundId? sound)
         {
             plate.raycastTarget = true;
             var button = plate.gameObject.AddComponent<Button>();
             button.targetGraphic = plate;
             button.transition = Selectable.Transition.None;
             button.navigation = new Navigation { mode = Navigation.Mode.None };
-            AddSound(button, sound);
+            if (sound.HasValue) AddSound(button, sound.Value);
             return button;
         }
 

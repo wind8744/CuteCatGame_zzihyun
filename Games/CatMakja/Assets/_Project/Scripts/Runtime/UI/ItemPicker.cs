@@ -2,9 +2,11 @@ using System;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.UI;
+using CatGames.CatMakja.Audio;
 using CatGames.CatMakja.Core;
 using CatGames.CatMakja.Sim;
 using CatGames.Core;
+using CatGames.Core.Audio;
 using CatGames.Core.Events;
 
 namespace CatGames.CatMakja.UI
@@ -30,6 +32,7 @@ namespace CatGames.CatMakja.UI
         // 저절로 시작하기까지 남은 시간
         [SerializeField] private Image _timer;
         [SerializeField] private CanvasGroup _startHint;
+        [SerializeField] private AudioSetAsset _audio;
 
         [Header("Feel")]
         [SerializeField] private Color _plainColor = Color.white;
@@ -85,7 +88,10 @@ namespace CatGames.CatMakja.UI
 
         private void Pick(ItemKind kind)
         {
-            if (!IsLocked(kind))
+            // 단추에 소리를 달지 않고 여기서 낸다: 잠긴 것은 다른 소리다
+            bool isLocked = IsLocked(kind);
+            if (Services.TryGet(out SoundPlayer player)) player.Play(_audio.Get(isLocked ? SoundId.UiDeny : SoundId.UiTap));
+            if (!isLocked)
             {
                 // 잠긴 것을 눌러 본 뒤 같은 것을 다시 골라도 풀이가 돌아온다
                 if (kind == _shown) Show(kind);

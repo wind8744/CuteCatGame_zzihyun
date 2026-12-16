@@ -12,6 +12,10 @@ namespace CatGames.CatMakja.UI
     /// </summary>
     public sealed class CommentaryStrip : MonoBehaviour
     {
+        // 가장 긴 자막(두 줄, 80자 안팎)보다 글자도 낱말도 많은 글
+        private const string Widest =
+            "aaaa aaaa aaaa aaaa aaaa aaaa aaaa aaaa aaaa aaaa aaaa aaaa aaaa aaaa aaaa aaaa aaaa aaaa aaaa aaaa aaaa aaaa aaaa aaaa aaaa aaaa";
+
         [SerializeField] private CanvasGroup _group;
         [SerializeField] private RectTransform _body;
         [SerializeField] private TMP_Text _text;
@@ -68,7 +72,17 @@ namespace CatGames.CatMakja.UI
         private void OnCommentaryPrepared(CommentaryPrepared message)
         {
             _letters = message.Letters;
+            Widen();
             DrawLetters();
+        }
+
+        // 여태 가장 긴 줄이 뜰 때마다 TMP 가 글자의 그물을 새로 잡는다 (실측: 1–9번의 할당). 역시 카드가 떠 있을 때 넓혀 둔다.
+        private void Widen()
+        {
+            string current = _text.text;
+            _text.text = Widest;
+            _text.ForceMeshUpdate();
+            _text.text = current;
         }
 
         // 언어의 글꼴은 씬이 열린 뒤에 온다. 그때까지는 글자를 그릴 수 없는 기본 글꼴이 걸려 있다.

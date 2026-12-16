@@ -21,6 +21,9 @@ namespace CatGames.CatMakja.Data
         /// <summary>변형 규칙의 코드 이름. 글의 키에 쓴다.</summary>
         public string MutatorName => _mutatorName;
 
+        /// <summary>맞으면 더 멀리 나는 날인가 (풍선 날).</summary>
+        public bool IsBouncy => _launchScale > 1f;
+
         /// <summary>시뮬레이션에 넘길 복사본.</summary>
         public MutatorData ToSim()
         {

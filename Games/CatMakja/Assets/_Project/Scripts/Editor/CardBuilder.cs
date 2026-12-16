@@ -252,7 +252,6 @@ namespace CatGames.CatMakja.Editor
             SceneKit.Find(reward, "_nameKeyPrefix").stringValue = MakjaStrings.ItemPrefix;
             SceneKit.Find(reward, "_noteKeyPrefix").stringValue = MakjaStrings.ItemNotePrefix;
             SceneKit.SetObject(reward, "_takeButton", take);
-            SceneKit.SetObject(reward, "_audio", MakjaDataBuilder.LoadRequired<AudioSetAsset>(MakjaPaths.AudioSet));
             reward.ApplyModifiedPropertiesWithoutUndo();
             SceneKit.AddKeyMenu(content, take, null, take);
             SceneKit.Fit(canvas, card);
@@ -405,7 +404,8 @@ namespace CatGames.CatMakja.Editor
             {
                 string kind = ((ItemKind)(i + 1)).ToString();
                 Image plate = SceneKit.CreateImage(tray.transform, "Pick_" + kind, InnerPanel, Middle, new Vector2((i - 2) * Gap, 0f), size);
-                Button button = SceneKit.AddPlainButton(plate, SoundId.UiTap);
+                // 소리는 ItemPicker 가 낸다 (잠긴 것은 다르다)
+                Button button = SceneKit.AddPlainButton(plate, null);
                 pictures[i] = SceneKit.CreateImage(plate.transform, "Icon", (Sprite)icons[i], Middle, Vector2.zero, new Vector2(128f, 128f));
                 Image padlock = SceneKit.CreateImage(plate.transform, "Lock", "SPR_Icon_Lock", Middle, new Vector2(0f, -4f), new Vector2(84f, 84f));
                 padlock.gameObject.SetActive(false);
@@ -448,6 +448,7 @@ namespace CatGames.CatMakja.Editor
             SceneKit.SetObjects(picker, "_icons", icons);
             SceneKit.SetObject(picker, "_pointer", pointer.rectTransform);
             SceneKit.SetObject(picker, "_mine", mine);
+            SceneKit.SetObject(picker, "_audio", MakjaDataBuilder.LoadRequired<AudioSetAsset>(MakjaPaths.AudioSet));
             SceneKit.SetObjects(picker, "_pictures", pictures);
             SceneKit.SetObjects(picker, "_locks", locks);
             SceneKit.SetObject(picker, "_lockedNote", lockedNote);

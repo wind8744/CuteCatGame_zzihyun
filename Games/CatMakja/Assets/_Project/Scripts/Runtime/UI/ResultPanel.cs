@@ -217,6 +217,7 @@ namespace CatGames.CatMakja.UI
         {
             SetRevealed(true);
             ShowDifference(_result);
+            _bus.Publish(new ResultRevealed(_result.PlayerWon));
         }
 
         // 달리는 동안에는 이겼는지를 알리는 것이 하나도 보이지 않는다

@@ -10,6 +10,11 @@ namespace CatGames.CatMakja.Audio
         // CatVoiceId 의 번호 순서
         [SerializeField] private SoundCue[] _cues = Array.Empty<SoundCue>();
 
+        // 힘주는 소리와 놀란 소리는 이만큼 쉬고 나서야 또 낸다 (초). 무심한 고양이일수록 길다.
+        [SerializeField] private float _restSeconds = 0.5f;
+
+        public float RestSeconds => _restSeconds;
+
         public SoundCue Get(CatVoiceId id)
         {
             return _cues[(int)id];

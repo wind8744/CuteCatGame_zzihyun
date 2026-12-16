@@ -3,11 +3,9 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
-using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
-using CatGames.CatMakja.Audio;
 using CatGames.CatMakja.Core;
 using CatGames.CatMakja.Match;
 using CatGames.CatMakja.Sim;
@@ -18,20 +16,18 @@ using CatGames.Core.Settings;
 namespace CatGames.CatMakja.Tests.PlayMode
 {
     /// <summary>어떤 사건에 어떤 소리가 실제로 재생되는가. 표는 아래의 Expected 이고, 재생은 SoundPlayer.Played 로 센다.</summary>
-    public sealed class MatchSoundTests : GameSceneTestBase
+    public sealed class MatchSoundTests : SoundTestBase
     {
         private const string LogVariable = "CATMAKJA_SOUND_LOG";
-        private const int MaxFrames = 60 * 150;
+        private const string RecordVariable = "CATMAKJA_SOUND_WAV";
+        private const float AfterResult = 14f;
         private const int RealMatches = 4;
         private const float Quiet = 0.55f;
-
-        private readonly List<string> _played = new List<string>();
-        private SoundPlayer _player;
 
         [UnityTest]
         public IEnumerator Events_InRealMatches_PlayTheirSounds()
         {
-            yield return OpenMatch();
+            yield return OpenSoundMatch();
             var heard = new HashSet<string>();
             var seen = new HashSet<SimEventType>();
             var all = new HashSet<string>();
@@ -40,7 +36,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
             Match.SimEventRaised += e =>
             {
                 string expected = Expected(e);
-                if (expected != null && _played.Contains(expected)) heard.Add(expected);
+                if (expected != null && Heard.Contains(expected)) heard.Add(expected);
                 seen.Add(e.Type);
             };
             for (int match = 0; match < RealMatches; match++)
@@ -48,10 +44,10 @@ namespace CatGames.CatMakja.Tests.PlayMode
                 Match.Restart();
                 for (int frame = 0; frame < MaxFrames && Director.Stage != MatchStage.Result; frame++)
                 {
-                    _played.Clear();
-                    _player.StopAllSounds();
+                    Heard.Clear();
+                    Player.StopAllSounds();
                     Match.Advance(Frame, match % 2 == 0 ? ScriptedPlayer.Think(Director) : ScriptedPlayer.BreakBox(Director));
-                    all.UnionWith(_played);
+                    all.UnionWith(Heard);
                 }
 
                 yield return null;
@@ -66,7 +62,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
                 Assert.Contains(name, new List<string>(heard), "사건이 났는데 소리가 안 났다. 본 사건: " + string.Join(", ", seen));
             }
 
-            foreach (string name in new[] { "SFX_Match_Ready", "SFX_Match_Go", "SFX_Charge_Ready", "SFX_Cat_Roll", "SFX_UI_Sticker" })
+            foreach (string name in new[] { "SFX_Match_Ready", "SFX_Match_Go", "SFX_Charge_Ready", "SFX_Cat_Roll", "SFX_UI_Card", "SFX_Sparrow" })
             {
                 Assert.Contains(name, new List<string>(all), "구간과 상태의 소리");
             }
@@ -78,9 +74,11 @@ namespace CatGames.CatMakja.Tests.PlayMode
         [UnityTest]
         public IEnumerator Events_RaisedOneByOne_PlayExactlyTheTable()
         {
-            yield return OpenMatch();
+            yield return OpenSoundMatch();
             while (Director.Stage != MatchStage.Run) Match.Advance(Frame, default);
-            FieldInfo field = typeof(MatchRunner).GetField(nameof(MatchRunner.SimEventRaised), BindingFlags.Instance | BindingFlags.NonPublic);
+
+            // 중계의 자막은 같은 사건을 듣고 제 박자로 뜬다: 자막의 소리는 ScreenSoundTests 가 본다
+            UnityEngine.Object.FindAnyObjectByType<MatchCommentary>().enabled = false;
             int me = Director.PlayerCat;
             (SimEvent Event, string[] Sounds)[] table =
             {
@@ -92,23 +90,26 @@ namespace CatGames.CatMakja.Tests.PlayMode
                 (Make(SimEventType.Hit, me, 1f), new[] { "SFX_Hit_Light", "SFX_Nabi_Startle" }),
                 (Make(SimEventType.Hit, me, 1.3f), new[] { "SFX_Hit_Heavy", "SFX_Nabi_Startle" }),
                 (Make(SimEventType.Hit, me, 1f, SimEvent.FlagCounter), new[] { "SFX_Hit_Heavy", "SFX_Nabi_Startle" }),
-                (Make(SimEventType.Hit, me, 2f, SimEvent.FlagCharged), new[] { "SFX_Hit_Charge", "SFX_Nabi_Fling" }),
-                (Make(SimEventType.Bowl, me, 1f), new[] { "SFX_Hit_Light" }),
+                (Make(SimEventType.Hit, me, 2f, SimEvent.FlagCharged), new[] { "SFX_Hit_Charge", "SFX_Nabi_Fling", "SFX_Sparrow" }),
+                (Make(SimEventType.Hit, me, 1f, SimEvent.FlagOwnGoal), new[] { "SFX_Hit_Light", "SFX_Nabi_Startle", "SFX_Sparrow" }),
+                (Make(SimEventType.Bowl, me, 1f), new[] { "SFX_Bowl", "SFX_Sparrow" }),
                 (Make(SimEventType.Clash, me, 1f), new[] { "SFX_Clash" }),
                 (Make(SimEventType.WallBounce, me, 3f), new[] { "SFX_Wall_Bounce" }),
                 (Make(SimEventType.WallBounce, me, 9f), new[] { "SFX_Wall_Slam" }),
-                (Make(SimEventType.ArmorBounce, me, 1f), new[] { "SFX_Grit_Deflect" }),
+                (Make(SimEventType.ArmorBounce, me, 1f), new[] { "SFX_Grit_Deflect", "SFX_Sparrow" }),
                 (Make(SimEventType.GritGain, me, 1f), new[] { "SFX_Grit_Step1" }),
                 (Make(SimEventType.GritGain, me, 2f), new[] { "SFX_Grit_Step2" }),
                 (Make(SimEventType.GritGain, me, 3f), new[] { "SFX_Grit_Step3" }),
-                (Make(SimEventType.ArmorOn, me), new[] { "SFX_Grit_Burst", "SFX_Hero_Hiss" }),
+                (Make(SimEventType.ArmorOn, me), new[] { "SFX_Grit_Burst", "SFX_Hero_Hiss", "SFX_Sparrow" }),
+                (Make(SimEventType.ArmorOff, me), new[] { "SFX_Grit_Off" }),
                 (Make(SimEventType.GetUp, me), new[] { "SFX_Cat_GetUp" }),
                 (Make(SimEventType.BoxTilt, me), new[] { "SFX_BoxPile_Tilt" }),
-                (Make(SimEventType.BoxCollapse, me), new[] { "SFX_BoxPile_Collapse" }),
+                (Make(SimEventType.BoxCollapse, me), new[] { "SFX_BoxPile_Collapse", "SFX_Sparrow" }),
                 (Make(SimEventType.Watchdog, me), new[] { "SFX_Cat_Return" }),
                 (Make(SimEventType.Finish, me), new[] { "SFX_Match_Finish" }),
                 (Make(SimEventType.TimeUp, me), new[] { "SFX_Match_TimeUp" }),
-                (Make(SimEventType.Decided, me), new[] { "SFX_Match_TimeUp" }),
+                // 전반에는 견줄 기록이 없다: 완주한 기록이 있을 때의 부저는 Decided_... 시험이 본다
+                (Make(SimEventType.Decided, me), new[] { "SFX_Match_Broken" }),
                 (Make(SimEventType.ItemUsed, me, (float)ItemKind.Yarn), Array.Empty<string>()),
                 (Make(SimEventType.ItemUsed, me, (float)ItemKind.Box), new[] { "SFX_Box_PutOn" }),
                 (Make(SimEventType.ItemUsed, me, (float)ItemKind.Spring), new[] { "SFX_Spring_Place" }),
@@ -116,14 +117,19 @@ namespace CatGames.CatMakja.Tests.PlayMode
                 (Make(SimEventType.ItemUsed, me, (float)ItemKind.Vacuum), new[] { "SFX_Vacuum_Start" }),
                 (Make(SimEventType.YarnThrown, me), new[] { "SFX_Yarn_Throw" }),
                 (Make(SimEventType.YarnBounce, me, 1f), new[] { "SFX_Yarn_Bounce" }),
-                (Make(SimEventType.YarnReturned, me), new[] { "SFX_Hit_Light" }),
+                (Make(SimEventType.YarnReturned, me), new[] { "SFX_Yarn_Return" }),
+                (Make(SimEventType.ItemGone, me), new[] { "SFX_Prop_Gone" }),
+                (Make(SimEventType.ItemGone, me, 0f, SimEvent.FlagCleared), new[] { "SFX_Prop_Sucked" }),
+                (Make(SimEventType.ItemRefill, me), new[] { "SFX_Item_Refill" }),
+                (Make(SimEventType.ItemRefill, 1), Array.Empty<string>()),
                 (Make(SimEventType.YarnHit, me, 1f), new[] { "SFX_Yarn_Hit", "SFX_Nabi_Startle" }),
                 (Make(SimEventType.ItemBlocked, me, (float)ItemKind.Box), new[] { "SFX_Box_Block" }),
                 (Make(SimEventType.ItemBlocked, me, (float)ItemKind.Vacuum), new[] { "SFX_Vacuum_Bump" }),
                 (Make(SimEventType.BoxOff, me), new[] { "SFX_Box_Burst" }),
-                (Make(SimEventType.SpringLaunch, me), new[] { "SFX_Spring_Launch", "SFX_Nabi_Fling" }),
+                (Make(SimEventType.SpringLaunch, me), new[] { "SFX_Spring_Launch", "SFX_Nabi_Fling", "SFX_Sparrow" }),
                 (Make(SimEventType.SpringLand, me), new[] { "SFX_Spring_Land" }),
-                (Make(SimEventType.CucumberScare, me), new[] { "SFX_Cucumber_Scare", "SFX_Nabi_Startle" }),
+                (Make(SimEventType.SpringBump, me, 1f), new[] { "SFX_Hit_Light", "SFX_Nabi_Startle" }),
+                (Make(SimEventType.CucumberScare, me), new[] { "SFX_Cucumber_Scare", "SFX_Nabi_Startle", "SFX_Sparrow" }),
                 (Make(SimEventType.VacuumBump, me, 1f), new[] { "SFX_Vacuum_Bump", "SFX_Nabi_Startle" }),
                 (Make(SimEventType.VacuumCrash, me), new[] { "SFX_Vacuum_Bump", "SFX_Vacuum_Stop" }),
                 (Make(SimEventType.VacuumOff, me), new[] { "SFX_Vacuum_Stop" }),
@@ -131,21 +137,22 @@ namespace CatGames.CatMakja.Tests.PlayMode
                 (Make(SimEventType.WindBlow, -1), new[] { "SFX_Wind_Blow" }),
                 (Make(SimEventType.BootWarn, -1), new[] { "SFX_Boot_Warn" }),
                 (Make(SimEventType.PatrolTurn, -1), new[] { "SFX_RobotVac_Warn" }),
-                (Make(SimEventType.GiantYarnStart, -1), new[] { "SFX_RobotVac_Warn" }),
-                (Make(SimEventType.HazardBump, -1, 1f, (int)MoverKind.Boot), new[] { "SFX_Hit_Heavy", "SFX_Nabi_Startle" }),
-                (Make(SimEventType.HazardBump, -1, 1f, (int)MoverKind.Patrol), new[] { "SFX_Vacuum_Bump", "SFX_Nabi_Startle" }),
-                (Make(SimEventType.Fall, me), new[] { "SFX_Cat_Fall" }),
+                (Make(SimEventType.GiantYarnStart, -1), new[] { "SFX_GiantYarn_Warn" }),
+                (Make(SimEventType.HazardBump, -1, 1f, (int)MoverKind.Boot), new[] { "SFX_Boot_Bump", "SFX_Nabi_Startle", "SFX_Sparrow" }),
+                (Make(SimEventType.HazardBump, -1, 1f, (int)MoverKind.GiantYarn), new[] { "SFX_GiantYarn_Bump", "SFX_Nabi_Startle", "SFX_Sparrow" }),
+                (Make(SimEventType.HazardBump, -1, 1f, (int)MoverKind.Patrol), new[] { "SFX_Vacuum_Bump", "SFX_Nabi_Startle", "SFX_Sparrow" }),
+                (Make(SimEventType.Fall, me), new[] { "SFX_Cat_Fall", "SFX_Sparrow" }),
                 (Make(SimEventType.FallReturn, me), new[] { "SFX_Cat_Return" }),
             };
             foreach ((SimEvent e, string[] sounds) in table)
             {
                 // 같은 소리의 틈(MinInterval)을 지나 보낸다
                 yield return new WaitForSecondsRealtime(Quiet);
-                _player.StopAllSounds();
-                _played.Clear();
-                ((Action<SimEvent>)field.GetValue(Match)).Invoke(e);
-                CollectionAssert.AreEquivalent(sounds, _played, e.Type + " 값 " + e.Value + " 깃발 " + e.Flags);
-                Assert.AreEqual(sounds.Length, _player.ActiveVoices, e.Type + ": 재생기의 자리");
+                Player.StopAllSounds();
+                Heard.Clear();
+                Raise(e);
+                CollectionAssert.AreEquivalent(sounds, Heard, e.Type + " 값 " + e.Value + " 깃발 " + e.Flags);
+                Assert.AreEqual(sounds.Length, Player.ActiveVoices, e.Type + ": 재생기의 자리");
             }
         }
 
@@ -153,12 +160,11 @@ namespace CatGames.CatMakja.Tests.PlayMode
         public IEnumerator Music_FollowsTheMatch_AndPauseHoldsSounds()
         {
             yield return BootToTitle();
-            _player = Services.Get<SoundPlayer>();
-            Assert.AreEqual("BGM_Title", _player.CurrentMusic.name);
-            _player.Played += OnPlayed;
+            Listen();
+            Assert.AreEqual("BGM_Title", Player.CurrentMusic.name);
             yield return TouchStart();
-            CollectionAssert.Contains(_played, "SFX_UI_Start", "시작 단추의 소리가 씬을 넘어 난다");
-            Assert.AreEqual("BGM_Match_A", _player.CurrentMusic.name);
+            CollectionAssert.Contains(Heard, "SFX_UI_Start", "시작 단추의 소리가 씬을 넘어 난다");
+            Assert.AreEqual("BGM_Match_Alley", Player.CurrentMusic.name);
             Match.enabled = false;
             Match.Skip();
             Match.Restart();
@@ -168,40 +174,46 @@ namespace CatGames.CatMakja.Tests.PlayMode
             Match.PressShove();
             Match.Advance(Frame, new SimInput { Shove = true });
             Match.enabled = true;
-            int playing = _player.ActiveVoices;
+            int playing = Player.ActiveVoices;
             Assert.Greater(playing, 0, "전제: 모으는 소리가 나고 있다");
             yield return Tap(PauseButton);
-            Assert.IsTrue(_player.IsPaused);
-            CollectionAssert.Contains(_played, "SFX_UI_Tap", "멈춘 뒤에도 단추의 소리는 난다");
-            Assert.AreEqual("BGM_Match_A", _player.CurrentMusic.name, "음악은 낮게 이어진다");
+            Assert.IsTrue(Player.IsPaused);
+            CollectionAssert.Contains(Heard, "SFX_UI_Tap", "멈춘 뒤에도 단추의 소리는 난다");
+            Assert.AreEqual("BGM_Match_Alley", Player.CurrentMusic.name, "음악은 낮게 이어진다");
             yield return Tap(ResumeButton);
-            yield return WaitUntil(() => !_player.IsPaused, "소리 이어 틀기");
+            yield return WaitUntil(() => !Player.IsPaused, "소리 이어 틀기");
 
             Match.enabled = false;
             while (Director.Stage == MatchStage.Run && MatchClock.SecondsLeft(Director.World) > Match.Feel.RushSeconds + 1f) Match.Advance(Frame, default);
-            Assert.AreEqual("BGM_Match_A", _player.CurrentMusic.name);
+            Assert.AreEqual("BGM_Match_Alley", Player.CurrentMusic.name);
             while (Director.Stage == MatchStage.Run && MatchClock.SecondsLeft(Director.World) > 4f) Match.Advance(Frame, default);
-            Assert.AreEqual("BGM_Match_Rush", _player.CurrentMusic.name, "남은 10초");
-            CollectionAssert.Contains(_played, "SFX_Match_Tick", "마지막 5초의 째깍");
+            CollectionAssert.Contains(Heard, "SFX_Rush_Start", "남은 10초");
+            yield return WaitUntil(() => Player.MusicLayerLevel >= 1f, "막판의 층");
+            Assert.AreEqual("BGM_Match_Alley", Player.CurrentMusic.name, "곡은 끊기지 않고 층이 올라온다");
+            Assert.Greater(Player.MusicPitch, 1f, "반음 올라가고 빨라진다");
+            CollectionAssert.Contains(Heard, "SFX_Match_Tick", "마지막 5초의 째깍");
             for (int i = 0; i < MaxFrames && Director.Stage != MatchStage.Result; i++) Match.Advance(Frame, default);
-            Assert.AreEqual(Director.PlayerWon ? "BGM_Win" : "BGM_Lose", _player.CurrentMusic.name);
-            CollectionAssert.Contains(_played, Director.PlayerWon ? "SFX_Hero_Happy" : "SFX_Hero_Sad");
+            Assert.IsNull(Player.CurrentMusic, "두 기록이 달리는 동안에는 이겼는지를 알리는 곡이 없다");
+            CollectionAssert.Contains(Heard, "SFX_Race_Roll");
+            yield return WaitUntil(() => Player.CurrentMusic != null, "승패의 곡");
+            StringAssert.StartsWith(Director.PlayerWon ? "BGM_Win" : "BGM_Lose", Player.CurrentMusic.name);
+            CollectionAssert.Contains(Heard, Director.PlayerWon ? "SFX_Hero_Happy" : "SFX_Hero_Sad");
         }
 
         [UnityTest]
         public IEnumerator Volume_SettingsAtZero_PlaySilently()
         {
-            yield return OpenMatch();
+            yield return OpenSoundMatch();
             Services.Get<DeviceSettings>().SetSfxVolume(0f);
             Services.Get<DeviceSettings>().SetMusicVolume(0f);
             yield return null;
             yield return null;
             float loudest = 0f;
-            _player.Played += (cue, clip, volume, pitch) => loudest = Mathf.Max(loudest, volume);
+            Player.Played += (cue, clip, volume, pitch) => loudest = Mathf.Max(loudest, volume);
             while (Director.Stage != MatchStage.Run) Match.Advance(Frame, default);
             for (int i = 0; i < 300; i++) Match.Advance(Frame, ScriptedPlayer.Think(Director));
             Assert.AreEqual(0f, loudest);
-            foreach (AudioSource source in _player.GetComponents<AudioSource>())
+            foreach (AudioSource source in Player.GetComponents<AudioSource>())
             {
                 if (source.clip != null) Assert.AreEqual(0f, source.volume, source.clip.name);
             }
@@ -214,18 +226,18 @@ namespace CatGames.CatMakja.Tests.PlayMode
         {
             string path = Environment.GetEnvironmentVariable(LogVariable);
             if (string.IsNullOrEmpty(path)) Assert.Ignore(LogVariable + " 이 없다");
-            yield return OpenMatch();
+            yield return OpenSoundMatch();
             var lines = new List<string>();
             int most = 0;
             double start = Time.realtimeSinceStartupAsDouble;
-            _player.Played += (cue, clip, volume, pitch) =>
+            Player.Played += (cue, clip, volume, pitch) =>
             {
                 lines.Add(string.Join("\t", new[]
                 {
                     (Time.realtimeSinceStartupAsDouble - start).ToString("F4", CultureInfo.InvariantCulture), clip.name,
                     volume.ToString("F3", CultureInfo.InvariantCulture), pitch.ToString("F3", CultureInfo.InvariantCulture), cue.MaxVoices.ToString(), cue.Loop ? "loop" : "once",
                 }));
-                most = Mathf.Max(most, _player.ActiveVoices);
+                most = Mathf.Max(most, Player.ActiveVoices);
             };
             float last = Time.realtimeSinceStartup;
             while (Director.Stage != MatchStage.Result)
@@ -239,6 +251,39 @@ namespace CatGames.CatMakja.Tests.PlayMode
 
             lines.Add("# voices " + most);
             File.WriteAllLines(path, lines);
+        }
+
+        /// <summary>
+        /// 실제 경기 한 판을 게임이 섞은 그대로 녹음한다 (AudioRenderer: 장치로는 나가지 않는다). 효과음마다 나온 때를 옆의 .tsv 에 적는다.
+        /// 환경 변수가 있을 때만 돈다 (2–3 분).
+        /// </summary>
+        [UnityTest]
+        [Timeout(600000)]
+        public IEnumerator Record_RealTimeMatch_WritesWhatTheEngineMixed()
+        {
+            string path = Environment.GetEnvironmentVariable(RecordVariable);
+            if (string.IsNullOrEmpty(path)) Assert.Ignore(RecordVariable + " 이 없다");
+            yield return OpenSoundMatch();
+            var lines = new List<string>();
+            using var recorder = new EngineRecorder(path);
+            Player.Played += (cue, clip, volume, pitch) =>
+            {
+                lines.Add(string.Join("\t", recorder.Seconds.ToString("F2", CultureInfo.InvariantCulture), clip.name, volume.ToString("F2", CultureInfo.InvariantCulture),
+                    pitch.ToString("F2", CultureInfo.InvariantCulture), Director.Stage.ToString(), Player.ActiveVoices.ToString()));
+            };
+            string music = null;
+            float sinceResult = 0f;
+            while (sinceResult < AfterResult)
+            {
+                yield return recorder.NextFrame();
+                Match.Advance(Frame, ScriptedPlayer.Think(Director));
+                if (Director.Stage == MatchStage.Result) sinceResult += Frame;
+                string now = Player.CurrentMusic != null ? Player.CurrentMusic.name : "-";
+                if (now != music) lines.Add(recorder.Seconds.ToString("F2", CultureInfo.InvariantCulture) + "\t" + now + "\t-\t-\t" + Director.Stage + "\t-");
+                music = now;
+            }
+
+            File.WriteAllLines(path + ".tsv", lines);
         }
 
         private static string Expected(SimEvent e)
@@ -256,29 +301,6 @@ namespace CatGames.CatMakja.Tests.PlayMode
                 case SimEventType.BoxCollapse: return "SFX_BoxPile_Collapse";
                 default: return null;
             }
-        }
-
-        private static SimEvent Make(SimEventType type, int actor, float value = 0f, int flags = 0)
-        {
-            return new SimEvent { Type = type, Actor = actor, Target = 1, Value = value, Flags = flags };
-        }
-
-        private IEnumerator OpenMatch()
-        {
-            yield return BootToTitle();
-            yield return TouchStart();
-            Match.enabled = false;
-            _player = Services.Get<SoundPlayer>();
-            Match.Restart();
-            _player.Played += OnPlayed;
-        }
-
-        // 변형의 번호를 뗀 이름으로 센다
-        private void OnPlayed(SoundCue cue, AudioClip clip, float volume, float pitch)
-        {
-            string name = clip.name;
-            int cut = name.LastIndexOf('_');
-            _played.Add(int.TryParse(name.Substring(cut + 1), out _) ? name.Substring(0, cut) : name);
         }
     }
 }

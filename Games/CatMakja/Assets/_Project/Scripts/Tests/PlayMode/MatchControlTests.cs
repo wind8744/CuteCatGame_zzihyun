@@ -213,16 +213,5 @@ namespace CatGames.CatMakja.Tests.PlayMode
             InputSystem.QueueStateEvent(_keyboard, new KeyboardState());
             yield return null;
         }
-
-        private sealed class RecordingHaptics : IHaptics
-        {
-            public List<HapticKind> Kinds { get; } = new List<HapticKind>();
-            public bool IsSupported => true;
-
-            public void Play(HapticKind kind)
-            {
-                Kinds.Add(kind);
-            }
-        }
     }
 }

@@ -8,12 +8,15 @@ using CatGames.Core.Settings;
 
 namespace CatGames.Core.Tests
 {
-    /// <summary>소리 재생기: 같은 소리의 수와 틈, 변형 고르기, 자리 뺏기, 멈춤과 이어 틀기, 곡 바꾸기, 설정 음량.</summary>
+    /// <summary>소리 재생기: 같은 소리의 수와 틈, 변형 고르기, 자리 뺏기, 멈춤과 이어 틀기, 앱이 뒤로 갔다 오기, 곡 바꾸기, 곡의 층·높이·물러나기, 설정 음량.</summary>
     public sealed class SoundPlayerTests
     {
         private const int Rate = 44100;
         private const float Long = 5f;
         private const float Tolerance = 0.001f;
+
+        // 두 자리를 읽는 사이에 소리 장치가 한 토막(1024 표본)을 더 갈 수 있다
+        private const int StepTolerance = 1200;
 
         private readonly List<Object> _made = new List<Object>();
         private SoundPlayer _player;
@@ -155,6 +158,107 @@ namespace CatGames.Core.Tests
             yield return Wait(0.2f);
             Assert.IsNull(_player.CurrentMusic);
             Assert.AreEqual(0, PlayingSources());
+        }
+
+        [UnityTest]
+        public IEnumerator LayeredMusic_PlaysBothInStepFromTheStartPoint()
+        {
+            AudioClip song = Clip(Long);
+            AudioClip layer = Clip(Long);
+            _player.PlayLayeredMusic(song, layer, 0.6f, 0f, 2f);
+            Assert.AreSame(song, _player.CurrentMusic);
+            Assert.IsTrue(_player.IsMusicPlaying, "읽는 동안에도 나고 있는 것으로 친다");
+            yield return Wait(0.5f);
+
+            AudioSource main = SourceOf(song);
+            AudioSource above = SourceOf(layer);
+            Assert.Greater(main.time, 2f);
+            Assert.Less(main.time, 3.5f);
+            Assert.Less(Mathf.Abs(main.timeSamples - above.timeSamples), StepTolerance, "곡과 층이 같은 자리를 지난다");
+            Assert.AreEqual(0f, above.volume, "올리기 전에는 들리지 않는다");
+
+            _player.SetMusicPitch(1.06f, 0.1f);
+            _player.SetMusicLayer(1f, 0.1f);
+            yield return Wait(0.5f);
+            Assert.AreEqual(1f, _player.MusicLayerLevel);
+            Assert.AreEqual(main.volume, above.volume, Tolerance);
+            Assert.AreEqual(1.06f, main.pitch, Tolerance);
+            Assert.AreEqual(1.06f, above.pitch, Tolerance);
+            Assert.Less(Mathf.Abs(main.timeSamples - above.timeSamples), StepTolerance, "빨라져도 함께 간다");
+        }
+
+        [UnityTest]
+        public IEnumerator LayeredMusic_Replaced_StartsTheNextSongPlain()
+        {
+            _player.PlayLayeredMusic(Clip(Long), Clip(Long), 0.6f, 0f);
+            _player.SetMusicLayer(1f, 0f);
+            _player.SetMusicPitch(1.06f, 0f);
+            AudioClip next = Clip(Long);
+            _player.PlayMusic(next, 0.6f, true, 0.05f);
+            Assert.AreEqual(1f, _player.MusicPitch);
+            Assert.AreEqual(0f, _player.MusicLayerLevel);
+            yield return Wait(0.3f);
+            Assert.AreEqual(1, PlayingSources(), "앞 곡은 층까지 끝났다");
+            Assert.IsNotNull(SourceOf(next));
+        }
+
+        [Test]
+        public void LayeredMusic_LengthsDiffer_Throws()
+        {
+            Assert.Throws<System.ArgumentException>(() => _player.PlayLayeredMusic(Clip(1f), Clip(2f), 0.6f, 0f));
+        }
+
+        [UnityTest]
+        public IEnumerator DipMusic_LowersAtOnceAndComesBackByItself()
+        {
+            AudioClip song = Clip(Long);
+            _player.PlayMusic(song, 0.6f, true, 0f);
+            _player.SetMusicDuck(0.5f, 0f);
+            _player.DipMusic(0.25f, 0.2f, 0.2f);
+            yield return Wait(0.12f);
+            Assert.AreEqual(0.6f * 0.5f * 0.25f, SourceOf(song).volume, Tolerance, "일시정지의 낮춤과 곱한다");
+
+            _player.DipMusic(0.8f, 0.1f, 0.2f);
+            yield return null;
+            Assert.AreEqual(0.25f, _player.MusicDip, Tolerance, "겹치면 더 낮은 쪽을 따른다");
+            yield return Wait(0.7f);
+            Assert.AreEqual(1f, _player.MusicDip);
+            Assert.AreEqual(0.3f, SourceOf(song).volume, Tolerance);
+        }
+
+        [UnityTest]
+        public IEnumerator Suspend_StopsEverythingAndUnsuspendContinues()
+        {
+            AudioClip song = Clip(Long);
+            _player.PlayMusic(song, 0.6f, true, 0f);
+            SoundHandle held = _player.Play(new SoundCue(new[] { Clip(0.3f) }));
+            _player.PauseSounds();
+            SoundHandle tap = _player.Play(new SoundCue(new[] { Clip(0.3f) }));
+            yield return Wait(0.1f);
+
+            _player.Suspend();
+            Assert.AreEqual(0, PlayingSources(), "아무것도 나지 않는다");
+            int at = SourceOf(song).timeSamples;
+            yield return Wait(0.5f);
+            Assert.AreEqual(at, SourceOf(song).timeSamples, "음악도 그 자리다");
+            Assert.IsTrue(_player.IsPlaying(tap), "끝난 것으로 치지 않는다");
+
+            _player.Unsuspend();
+            yield return Wait(0.6f);
+            Assert.IsTrue(_player.IsMusicPlaying);
+            Assert.Greater(SourceOf(song).timeSamples, at);
+            Assert.IsFalse(_player.IsPlaying(tap), "이어져 끝났다");
+            Assert.IsTrue(_player.IsPlaying(held), "일시정지로 멈춘 것은 아직 멈춰 있다");
+        }
+
+        private AudioSource SourceOf(AudioClip clip)
+        {
+            foreach (AudioSource source in _player.GetComponents<AudioSource>())
+            {
+                if (source.clip == clip) return source;
+            }
+
+            return null;
         }
 
         private int PlayingSources()

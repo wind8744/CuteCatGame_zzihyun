@@ -10,6 +10,9 @@
   끝 처리     고리가 아닌 것은 첫 표본이 0, 처음 2 ms 와 마지막 5 ms 가 조용히 이어진다
   이음매      고리를 이어 붙였을 때 끝→처음 한 걸음이 파일 안의 걸음 크기 상위 1 % 를 넘지 않고,
              이음매에서 새로 생긴 딱 소리(8 kHz 위 1 ms 의 힘)가 파일 안의 가장 큰 것을 넘지 않는다
+  잘림        고리가 아닌 것은 마지막 10 ms 가 가장 큰 10 ms 보다 24 dB 넘게 작다 (울림이 뚝 끊기지 않는다. 다음 소리로 넘겨주는 HANDOFF 는 뺀다)
+  예고        예고와 작동은 귀로 갈린다: 1/3 옥타브 힘의 겹침이 55 % 아래거나, 크기가 오르내리는 모양의 닮음이 0.5 아래다
+  막판 층      맵 음악과 표본 수가 같고 모노다 (겹쳐 틀어도 어긋나지 않는다)
   작은 스피커  350 Hz 아래를 잘라도 크기가 6 dB 넘게 빠지지 않는다 (휴대폰에서 사라지는 소리 찾기)
 """
 import argparse
@@ -29,6 +32,38 @@ from dsp import SR, highpass, k_power, loudness, loudness_integrated, read_wav, 
 from make_sounds import AUDIO  # noqa: E402
 from music import ALT, MUSIC  # noqa: E402
 from sfx import SFX  # noqa: E402
+
+
+# 끝에서 다음 소리로 넘겨주는 소리 (모으기의 끝은 저절로 나가는 돌진, 시동의 끝은 Vacuum_Loop). 끝까지 커야 이어진다
+HANDOFF = ("SFX_Charge_Build", "SFX_Vacuum_Start")
+
+# (예고, 작동). 장치의 예고를 듣고 몸을 빼려면 둘이 다른 소리여야 한다
+PAIRS = (("Wind_Warn", "Wind_Blow"), ("Boot_Warn", "Boot_Step_01"), ("Boot_Warn", "Boot_Bump_01"), ("RobotVac_Warn", "Vacuum_Loop"), ("RobotVac_Warn", "Vacuum_Bump_01"),
+         ("GiantYarn_Warn", "GiantYarn_Roll"), ("GiantYarn_Warn", "GiantYarn_Bump_01"), ("BoxPile_Tilt", "BoxPile_Collapse"), ("Charge_Build_01", "Charge_Ready"),
+         ("Spring_Place", "Spring_Launch"), ("Cucumber_Place", "Cucumber_Scare"), ("Vacuum_Start", "Vacuum_Loop"))
+WARNINGS = ("Wind_Warn", "Boot_Warn", "RobotVac_Warn", "GiantYarn_Warn")
+
+
+def overlap(a, b):
+    """1/3 옥타브마다의 힘이 겹치는 몫 (1 이면 같은 음색)."""
+    out = []
+    for x in (a, b):
+        p = np.abs(np.fft.rfft(x)) ** 2
+        f = np.fft.rfftfreq(len(x), 1 / SR)
+        v = np.array([p[(f >= 100 * 2 ** (k / 3)) & (f < 100 * 2 ** ((k + 1) / 3))].sum() for k in range(21)])
+        out.append(v / v.sum())
+    return float(np.minimum(*out).sum())
+
+
+def likeness(a, b):
+    """처음 0.6 초 동안 크기가 오르내리는 모양의 닮음 (상관)."""
+    out = []
+    for x in (a, b):
+        y = np.zeros(secs(0.6))
+        y[:min(len(x), len(y))] = x[:len(y)]
+        v = np.sqrt(np.add.reduceat(y ** 2, np.arange(0, len(y), secs(0.02))))
+        out.append((v - v.mean()) / (v.std() + 1e-12))
+    return float((out[0] * out[1]).mean())
 
 
 def db(v):
@@ -67,6 +102,11 @@ def check(path, info, music):
         tail = np.max(np.abs(x[..., -3:]))
         if np.max(np.abs(x[..., 0])) > 1e-4 or tail > 2e-3:
             bad.append("끝 처리")
+        w = secs(0.01)
+        power = np.convolve(mono ** 2, np.ones(w) / w, "valid")
+        r["cut"] = 10 * np.log10(power[-1] / power.max() + 1e-12)
+        if r["cut"] > -24 and not path.stem.startswith(HANDOFF):
+            bad.append("잘림")
     if not music:
         r["phone"] = loudness(highpass(mono, 350)) - r["lufs"]
         if r["phone"] < -6:
@@ -135,7 +175,7 @@ def main():
         if not music:
             groups[known[f.stem][0]].append(r)
         print(f"{r['name']:30s} {r['sec']:6.2f} {r['tp']:6.2f} {r['lufs']:6.1f} {r['rms']:6.1f} {r.get('phone', 0):5.1f} {r['attack']:6.1f} {r['bright']:6.0f} "
-              + (f"{r['seam']:.2f}/{r['edge']:+.1f}dB " if r["loop"] else "") + " ".join(r["bad"]))
+              + (f"{r['seam']:.2f}/{r['edge']:+.1f}dB " if r["loop"] else f"끝 {r['cut']:.0f}dB ") + " ".join(r["bad"]))
         fail += bool(r["bad"])
     print("\n묶음 안의 크기 차이 (dB, 귀 무게 / 무게 없는 RMS)")
     for g, rs in groups.items():
@@ -144,6 +184,20 @@ def main():
             ok = s[0] < 3
             fail += not ok
             print(f"  {g:16s} {len(rs):2d}개  {s[0]:.1f} / {s[1]:.1f} {'' if ok else '넘음'}")
+    sounds = {r["name"]: x for r, x in items}
+    print("\n예고와 작동 (음색의 겹침 / 크기 모양의 닮음)")
+    pairs = [p for p in PAIRS if all(f"SFX_{n}" in sounds for n in p)] + [(a, b) for i, a in enumerate(WARNINGS) for b in WARNINGS[i + 1:] if all(f"SFX_{n}" in sounds for n in (a, b))]
+    for warn, act in pairs:
+        o, k = overlap(sounds[f"SFX_{warn}"], sounds[f"SFX_{act}"]), likeness(sounds[f"SFX_{warn}"], sounds[f"SFX_{act}"])
+        ok = o < 0.55 or k < 0.5
+        fail += not ok
+        print(f"  {warn:18s} {act:18s} {o:.2f} / {k:+.2f} {'' if ok else '닮음'}")
+    for name, x in sounds.items():
+        if name.startswith("BGM_Rush_"):
+            main_ = sounds.get(name.replace("Rush", "Match"))
+            if x.ndim != 1 or main_ is None or main_.shape[-1] != x.shape[-1]:
+                print(f"{name}: 맵 음악과 길이가 다르거나 모노가 아니다")
+                fail += 1
     missing = [k for k in list(SFX) + list(MUSIC) if k not in {f.stem for f in files}]
     if not (root / "BGM/ALT_Win.wav").exists() and missing:
         print("없는 파일:", missing)

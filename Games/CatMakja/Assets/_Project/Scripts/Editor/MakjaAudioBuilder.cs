@@ -4,6 +4,7 @@ using UnityEditor;
 using UnityEngine;
 using CatGames.CatMakja.Audio;
 using CatGames.CatMakja.Data;
+using CatGames.CatMakja.Sim;
 using CatGames.CatMakja.Sim.Headless;
 
 namespace CatGames.CatMakja.Editor
@@ -17,7 +18,14 @@ namespace CatGames.CatMakja.Editor
         // 맑은 음이라 ADPCM 의 지글거림이 들린다
         private const float ToneQuality = 0.7f;
         private const float MusicQuality = 0.55f;
+        private const float InstantSeconds = 0.4f;
+
+        // 우리 WAV 는 44.1 kHz 16 비트고 머리말이 44 바이트다 (dsp.write_wav). 효과음은 모노다.
+        private const int WavHeader = 44;
+        private const int SoundBytesPerSecond = 88200;
         private const string MusicPrefix = "BGM_";
+        private const string MatchPrefix = "BGM_Match_";
+        private const string LayerPrefix = "BGM_Rush_";
         private const string MusicFolder = "BGM";
         private const string SoundFolder = "SFX";
         private const string NormalizeProperty = "m_Normalize";
@@ -34,23 +42,26 @@ namespace CatGames.CatMakja.Editor
             }
         }
 
-        /// <summary>그 소리의 설정 (이름만 본다).</summary>
-        internal static AudioImporterSampleSettings SettingsFor(string clipName)
+        /// <summary>그 소리의 설정: 이름과 길이만 본다.</summary>
+        internal static AudioImporterSampleSettings SettingsFor(string clipName, float seconds)
         {
             var settings = new AudioImporterSampleSettings { sampleRateSetting = AudioSampleRateSetting.PreserveSampleRate };
             if (IsMusic(clipName))
             {
-                // 정해진 때에 바로 나와야 하는 셋만 메모리에 둔다
-                bool instant = clipName == "BGM_Match_LastLayer" || clipName == "BGM_Win" || clipName == "BGM_Lose";
-                settings.loadType = instant ? AudioClipLoadType.CompressedInMemory : AudioClipLoadType.Streaming;
+                // 승패의 짧은 곡은 정해진 때에 바로 나와야 한다: 미리 읽어 둔다.
+                // 맵의 곡과 막판의 층은 같은 표본에서 시작해야 한다: 통째로 메모리에 올리되, 미리 읽지 않고 그 맵을 할 때만 읽는다 (SoundPlayer 가 끝나면 내린다).
+                bool isResult = clipName.StartsWith("BGM_Win", StringComparison.Ordinal) || clipName.StartsWith("BGM_Lose", StringComparison.Ordinal);
+                bool isLayered = clipName.StartsWith(MatchPrefix, StringComparison.Ordinal) || clipName.StartsWith(LayerPrefix, StringComparison.Ordinal);
+                settings.loadType = isResult || isLayered ? AudioClipLoadType.CompressedInMemory : AudioClipLoadType.Streaming;
                 settings.compressionFormat = AudioCompressionFormat.Vorbis;
                 settings.quality = MusicQuality;
-                settings.preloadAudioData = instant;
+                settings.preloadAudioData = isResult;
                 return settings;
             }
 
             bool tone = IsTone(clipName);
-            settings.loadType = AudioClipLoadType.DecompressOnLoad;
+            // 짧고 잦은 소리는 풀어 두고 바로 튼다. 긴 것은 누른 채로 두고 틀 때 푼다 (다 풀면 10 MB 다).
+            settings.loadType = seconds <= InstantSeconds ? AudioClipLoadType.DecompressOnLoad : AudioClipLoadType.CompressedInMemory;
             settings.compressionFormat = tone ? AudioCompressionFormat.Vorbis : AudioCompressionFormat.ADPCM;
             settings.quality = tone ? ToneQuality : 1f;
             settings.preloadAudioData = true;
@@ -68,23 +79,28 @@ namespace CatGames.CatMakja.Editor
             var set = new SerializedObject(MakjaDataBuilder.LoadOrCreate<AudioSetAsset>(MakjaPaths.AudioSet));
             Fill(SceneKit.Find(set, "_cues"), Enum.GetNames(typeof(SoundId)), name => CueOf((SoundId)Enum.Parse(typeof(SoundId), name)));
             SceneKit.SetObject(set, "_titleMusic", LoadClip(MusicFolder, "BGM_Title"));
+            SceneKit.SetObject(set, "_endingMusic", LoadClip(MusicFolder, "BGM_Ending"));
 
-            // MapKind 의 순서. 곡은 둘이라 골목과 시장이 한 곡, 높은 곳과 실내가 한 곡이다.
-            string[] matchMusic = { "BGM_Match_A", "BGM_Match_B", "BGM_Match_A", "BGM_Match_B" };
-            SceneKit.SetObjects(set, "_matchMusic", Array.ConvertAll(matchMusic, name => (UnityEngine.Object)LoadClip(MusicFolder, name)));
-            SceneKit.SetObject(set, "_rushMusic", LoadClip(MusicFolder, "BGM_Match_Rush"));
-            SceneKit.SetObject(set, "_winMusic", LoadClip(MusicFolder, "BGM_Win"));
-            SceneKit.SetObject(set, "_loseMusic", LoadClip(MusicFolder, "BGM_Lose"));
+            // MapKind 의 순서
+            string[] maps = Enum.GetNames(typeof(MapKind));
+            SceneKit.SetObjects(set, "_matchMusic", Array.ConvertAll(maps, map => (UnityEngine.Object)LoadClip(MusicFolder, MatchPrefix + map)));
+            SceneKit.SetObjects(set, "_rushLayers", Array.ConvertAll(maps, map => (UnityEngine.Object)LoadClip(MusicFolder, LayerPrefix + map)));
+            SceneKit.SetObjects(set, "_winMusic", FindVariants(MusicFolder, "BGM_Win").ToArray());
+            SceneKit.SetObjects(set, "_loseMusic", FindVariants(MusicFolder, "BGM_Lose").ToArray());
             set.ApplyModifiedPropertiesWithoutUndo();
 
             foreach (string cat in new[] { BalanceReport.Hero, BalanceReport.Mochi, BalanceReport.Nabi, BalanceReport.Kkami })
             {
                 CatVoiceAsset voice = MakjaDataBuilder.LoadOrCreate<CatVoiceAsset>(MakjaPaths.CatVoice(cat));
                 var serialized = new SerializedObject(voice);
+                SerializedProperty rest = SceneKit.Find(serialized, "_restSeconds");
+                if (SceneKit.Find(serialized, "_cues").arraySize <= (int)CatVoiceId.Purr) rest.floatValue = RestOf(cat);
 
                 // 목소리는 한 마리에 하나씩만, 잇달아 맞아도 말을 잇대지 않는다
                 Fill(SceneKit.Find(serialized, "_cues"), Enum.GetNames(typeof(CatVoiceId)),
-                    name => new CueStart("SFX_" + cat + "_" + name, 1f, 0.04f, 1, 0.5f, 1));
+                    name => name == nameof(CatVoiceId.Purr)
+                        ? new CueStart("SFX_" + cat + "_" + name, 1f, 0f, 1, 0f, 0, true)
+                        : new CueStart("SFX_" + cat + "_" + name, 1f, 0.04f, 1, 0.5f, 1));
                 serialized.ApplyModifiedPropertiesWithoutUndo();
 
                 var persona = new SerializedObject(MakjaDataBuilder.LoadRequired<PersonaAsset>(MakjaPaths.Persona(cat)));
@@ -95,6 +111,17 @@ namespace CatGames.CatMakja.Editor
             AssetDatabase.SaveAssets();
         }
 
+        // 모찌는 느긋하고 까미는 드물게만 소리를 낸다 (Docs/cat-roster.md)
+        private static float RestOf(string cat)
+        {
+            switch (cat)
+            {
+                case BalanceReport.Mochi: return 0.9f;
+                case BalanceReport.Kkami: return 1.8f;
+                default: return 0.5f;
+            }
+        }
+
         private static void Fill(SerializedProperty cues, string[] ids, Func<string, CueStart> startOf)
         {
             int kept = cues.arraySize;
@@ -103,7 +130,7 @@ namespace CatGames.CatMakja.Editor
             {
                 CueStart start = startOf(ids[i]);
                 SerializedProperty cue = cues.GetArrayElementAtIndex(i);
-                List<AudioClip> variants = FindVariants(start.Clip);
+                List<AudioClip> variants = FindVariants(SoundFolder, start.Clip);
                 SerializedProperty clips = cue.FindPropertyRelative("_clips");
                 clips.arraySize = variants.Count;
                 for (int v = 0; v < variants.Count; v++) clips.GetArrayElementAtIndex(v).objectReferenceValue = variants[v];
@@ -153,7 +180,7 @@ namespace CatGames.CatMakja.Editor
                 case SoundId.UiTap: return new CueStart("SFX_UI_Tap", 1f, 0.02f, 2, 0.03f, 3);
                 case SoundId.UiBack: return new CueStart("SFX_UI_Back", 1f, 0.02f, 2, 0.03f, 3);
                 case SoundId.UiStart: return new CueStart("SFX_UI_Start", 1f, 0f, 1, 0.03f, 3);
-                case SoundId.UiCard: return new CueStart("SFX_UI_Sticker", 1f, 0.04f, 1, 0.03f, 3);
+                case SoundId.UiCard: return new CueStart("SFX_UI_Card", 1f, 0.02f, 1, 0.03f, 3);
                 case SoundId.YarnThrow: return new CueStart("SFX_Yarn_Throw", 1f, 0.04f, 2, 0.04f, 2);
                 case SoundId.YarnBounce: return new CueStart("SFX_Yarn_Bounce", 1f, 0.04f, 2, 0.05f, 1);
                 case SoundId.YarnHit: return new CueStart("SFX_Yarn_Hit", 1f, 0.04f, 2, 0.04f, 3);
@@ -175,22 +202,55 @@ namespace CatGames.CatMakja.Editor
                 case SoundId.BootStep: return new CueStart("SFX_Boot_Step", 1f, 0.04f, 2, 0.05f, 2);
                 case SoundId.PatrolWarn: return new CueStart("SFX_RobotVac_Warn", 1f, 0f, 1, 0.1f, 2);
                 case SoundId.CatFall: return new CueStart("SFX_Cat_Fall", 1f, 0.03f, 2, 0.05f, 3);
+                case SoundId.Bowl: return new CueStart("SFX_Bowl", 1f, 0.04f, 1, 0.1f, 3);
+                case SoundId.GritOff: return new CueStart("SFX_Grit_Off", 1f, 0.03f, 1, 0.1f, 2);
+                case SoundId.YarnReturn: return new CueStart("SFX_Yarn_Return", 1f, 0.04f, 2, 0.05f, 3);
+                case SoundId.PropGone: return new CueStart("SFX_Prop_Gone", 1f, 0.04f, 2, 0.06f, 1);
+                case SoundId.PropSucked: return new CueStart("SFX_Prop_Sucked", 1f, 0.04f, 2, 0.06f, 2);
+                case SoundId.ItemRefill: return new CueStart("SFX_Item_Refill", 1f, 0f, 1, 0.1f, 3);
+                case SoundId.BalloonFly: return new CueStart("SFX_Balloon_Fly", 1f, 0.05f, 2, 0.1f, 1);
+                case SoundId.GiantYarnWarn: return new CueStart("SFX_GiantYarn_Warn", 1f, 0f, 1, 0.1f, 2);
+                case SoundId.GiantYarnRoll: return new CueStart("SFX_GiantYarn_Roll", 1f, 0f, 1, 0f, 2, true);
+                case SoundId.GiantYarnBump: return new CueStart("SFX_GiantYarn_Bump", 1f, 0.04f, 2, 0.05f, 3);
+                case SoundId.BootBump: return new CueStart("SFX_Boot_Bump", 1f, 0.04f, 2, 0.05f, 3);
+                case SoundId.Sparrow: return new CueStart("SFX_Sparrow", 1f, 0.06f, 1, 0.5f, 0);
+                case SoundId.RushStart: return new CueStart("SFX_Rush_Start", 1f, 0f, 1, 0.1f, 3);
+                case SoundId.RecordBroken: return new CueStart("SFX_Match_Broken", 1f, 0f, 1, 0f, 3);
+                case SoundId.SlowIn: return new CueStart("SFX_Slow_In", 1f, 0f, 1, 0.1f, 3);
+                case SoundId.ReplayIn: return new CueStart("SFX_Replay_In", 1f, 0f, 1, 0f, 3);
+                case SoundId.ReplayLoop: return new CueStart("SFX_Replay_Loop", 1f, 0f, 1, 0f, 2, true);
+                case SoundId.ReplayHit: return new CueStart("SFX_Replay_Hit", 1f, 0f, 1, 0f, 3);
+                case SoundId.ReplayOut: return new CueStart("SFX_Replay_Out", 1f, 0f, 1, 0f, 3);
+                case SoundId.UiDeny: return new CueStart("SFX_UI_Deny", 1f, 0f, 1, 0.25f, 3);
+                case SoundId.UiPage: return new CueStart("SFX_UI_Page", 1f, 0.03f, 1, 0.05f, 2);
+                case SoundId.UiCaption: return new CueStart("SFX_UI_Caption", 1f, 0.02f, 1, 0.3f, 0);
+                case SoundId.UiCount: return new CueStart("SFX_UI_Count", 1f, 0f, 1, 0f, 3);
+                case SoundId.PracticeNext: return new CueStart("SFX_Practice_Next", 1f, 0f, 1, 0f, 3);
+                case SoundId.PracticeRetry: return new CueStart("SFX_Practice_Retry", 1f, 0f, 1, 0f, 3);
+                case SoundId.PracticeGood: return new CueStart("SFX_Practice_Good", 1f, 0f, 1, 0f, 3);
+                case SoundId.PracticeDone: return new CueStart("SFX_Practice_Done", 1f, 0f, 1, 0f, 3);
+                case SoundId.RaceRoll: return new CueStart("SFX_Race_Roll", 1f, 0f, 1, 0f, 3, true);
+                case SoundId.ItemGet: return new CueStart("SFX_Item_Get", 1f, 0f, 1, 0f, 3);
+                case SoundId.NewsCrown: return new CueStart("SFX_News_Crown", 1f, 0f, 1, 0f, 3);
+                case SoundId.NewsSticker: return new CueStart("SFX_UI_Sticker", 1f, 0.04f, 1, 0.03f, 3);
+                case SoundId.NewsStamp: return new CueStart("SFX_News_Stamp", 1f, 0f, 1, 0f, 3);
+                case SoundId.NewsRecord: return new CueStart("SFX_News_Record", 1f, 0f, 1, 0f, 3);
                 default: throw new ArgumentOutOfRangeException(nameof(id), id, "시작값이 없는 소리다");
             }
         }
 
         // 이름 하나짜리거나, 이름 뒤에 _01 부터 이어지는 변형들
-        private static List<AudioClip> FindVariants(string clip)
+        private static List<AudioClip> FindVariants(string folder, string clip)
         {
             var found = new List<AudioClip>();
             for (int i = 1; ; i++)
             {
-                var variant = AssetDatabase.LoadAssetAtPath<AudioClip>(ClipPath(SoundFolder, clip + "_" + i.ToString("00")));
+                var variant = AssetDatabase.LoadAssetAtPath<AudioClip>(ClipPath(folder, clip + "_" + i.ToString("00")));
                 if (variant == null) break;
                 found.Add(variant);
             }
 
-            if (found.Count == 0) found.Add(LoadClip(SoundFolder, clip));
+            if (found.Count == 0) found.Add(LoadClip(folder, clip));
             return found;
         }
 
@@ -204,11 +264,21 @@ namespace CatGames.CatMakja.Editor
             return MakjaPaths.AudioFolder + "/" + folder + "/" + name + ".wav";
         }
 
+        /// <summary>효과음 파일의 길이 (초).</summary>
+        internal static float SecondsOf(string path)
+        {
+            return (new System.IO.FileInfo(path).Length - WavHeader) / (float)SoundBytesPerSecond;
+        }
+
+        // 목소리와, ADPCM 으로 누르면 빈 대역에 남는 잡음이 −35 dB 보다 큰 맑은 소리들 (실측)
         private static bool IsTone(string clipName)
         {
-            if (clipName == "SFX_Cat_Fall" || clipName == "SFX_Wind_Blow") return true;
-            string[] voices = { "SFX_Hero_", "SFX_Mochi_", "SFX_Nabi_", "SFX_Kkami_" };
-            return Array.Exists(voices, voice => clipName.StartsWith(voice, StringComparison.Ordinal));
+            string[] tones =
+            {
+                "SFX_Hero_", "SFX_Mochi_", "SFX_Nabi_", "SFX_Kkami_", "SFX_Cat_Fall", "SFX_Wind_Blow", "SFX_Sparrow", "SFX_Charge_Ready", "SFX_News_Record",
+                "SFX_Boot_Warn", "SFX_Balloon_Fly", "SFX_Match_Tick", "SFX_Practice_",
+            };
+            return Array.Exists(tones, tone => clipName.StartsWith(tone, StringComparison.Ordinal));
         }
 
         private static void Import(string path)
@@ -218,9 +288,10 @@ namespace CatGames.CatMakja.Editor
             string clipName = System.IO.Path.GetFileNameWithoutExtension(path);
             string before = EditorJsonUtility.ToJson(importer);
             bool music = IsMusic(clipName);
-            AudioImporterSampleSettings settings = SettingsFor(clipName);
-            importer.forceToMono = !music;
-            importer.loadInBackground = settings.loadType == AudioClipLoadType.Streaming;
+            bool layer = clipName.StartsWith(LayerPrefix, StringComparison.Ordinal);
+            AudioImporterSampleSettings settings = SettingsFor(clipName, SecondsOf(path));
+            importer.forceToMono = !music || layer;
+            importer.loadInBackground = music && !settings.preloadAudioData;
             importer.ambisonic = false;
             importer.defaultSampleSettings = settings;
 

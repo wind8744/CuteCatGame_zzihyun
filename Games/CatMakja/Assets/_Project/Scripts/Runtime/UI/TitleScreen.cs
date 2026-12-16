@@ -61,6 +61,7 @@ namespace CatGames.CatMakja.UI
         private CupBoard _board;
         private StickerBook _book;
         private TitlePage _page;
+        private bool _isOpened;
 
         // 털 고르기와 크레딧은 여러 곳에서 온다. 온 곳으로 돌아간다.
         private bool _isFurFromSettings;
@@ -154,6 +155,8 @@ namespace CatGames.CatMakja.UI
 
         private void Show(TitlePage page)
         {
+            bool hasTurned = _isOpened && _page != page;
+            _isOpened = true;
             _page = page;
             bool isMenu = page == TitlePage.Menu;
             bool isOpening = isMenu && _campaign.IsEndingSeen && !_book.IsOpeningShown;
@@ -171,8 +174,23 @@ namespace CatGames.CatMakja.UI
             if (page == TitlePage.Settings) _settings.Open();
             else _settings.Close();
 
-            bool isCeremony = page == TitlePage.Ending;
-            Services.Get<SoundPlayer>().PlayMusic(isCeremony ? _audio.WinMusic : _audio.TitleMusic, _audio.MusicVolume, !isCeremony, _audio.MusicFadeSeconds);
+            PlaySounds(page, hasTurned, isOpening);
+        }
+
+        // 엔딩과 이어지는 크레딧은 한 곡이다. 시상식은 왕관의 나팔로 연다.
+        private void PlaySounds(TitlePage page, bool hasTurned, bool isOpening)
+        {
+            var player = Services.Get<SoundPlayer>();
+            bool isEpilogue = page == TitlePage.Ending || page == TitlePage.Credits;
+            player.PlayMusic(isEpilogue ? _audio.EndingMusic : _audio.TitleMusic, _audio.MusicVolume, true, _audio.MusicFadeSeconds);
+            if (page == TitlePage.Ending)
+            {
+                _audio.CallDip.Apply(player);
+                player.Play(_audio.Get(SoundId.NewsCrown));
+                player.Play(_audio.Get(SoundId.Confetti));
+            }
+            else if (isOpening) player.Play(_audio.Get(SoundId.UiCard));
+            else if (hasTurned) player.Play(_audio.Get(SoundId.UiPage));
         }
 
         // 저장이 깨졌거나 더 새 버전의 것이면 한 줄로 알린다 (M1 §4). 원본은 SaveSystem 이 남겨 두었다.

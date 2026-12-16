@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.7.0] - 2026-12-16
+- `SoundPlayer`: 층이 있는 곡 `PlayLayeredMusic` (길이가 같은 층을 같은 표본에서 함께 틀고 `SetMusicLayer` 로 올린다, 시작 자리를 고른다), 곡의 높이와 빠르기 `SetMusicPitch`, 큰 소리 앞에서 잠깐 물러나기 `DipMusic`
+- `SoundPlayer`: 앱이 뒤로 가면 소리를 전부 그 자리에 멈추고 돌아오면 잇는다 (`Suspend`·`Unsuspend`)
+
 ## [0.6.0] - 2026-12-16
 - `SaveSystem.LoadProblem` (`SaveLoadProblem`): 세이브를 읽을 때 생긴 일(백업에서 이어짐, 깨짐, 더 새 버전)을 게임이 플레이어에게 알릴 수 있다. 파일을 다루는 방식은 그대로다
 

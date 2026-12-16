@@ -174,7 +174,7 @@ namespace CatGames.CatMakja.View
         public override void OnSimEvent(SimEvent e)
         {
             _fx.OnSimEvent(e);
-            if (IsBig(e)) _crowd.Cheer(_impactFx.SparrowHops);
+            if (CrowdMoment.IsBig(e)) _crowd.Cheer(_impactFx.SparrowHops);
             switch (e.Type)
             {
                 case SimEventType.Hit:
@@ -261,27 +261,6 @@ namespace CatGames.CatMakja.View
             _items.Render(scene, worldDelta);
             _hazards.Render(scene, _cats, worldDelta);
             _fx.Render(deltaTime, worldDelta);
-        }
-
-        // 관중이 들썩일 만한 일
-        private static bool IsBig(in SimEvent e)
-        {
-            switch (e.Type)
-            {
-                case SimEventType.Hit:
-                    return (e.Flags & (SimEvent.FlagCharged | SimEvent.FlagOwnGoal)) != 0;
-                case SimEventType.Bowl:
-                case SimEventType.ArmorOn:
-                case SimEventType.ArmorBounce:
-                case SimEventType.BoxCollapse:
-                case SimEventType.CucumberScare:
-                case SimEventType.SpringLaunch:
-                case SimEventType.HazardBump:
-                case SimEventType.Fall:
-                    return true;
-                default:
-                    return false;
-            }
         }
 
         // 깃발이 뒤에 선 고양이의 얼굴 앞에 오면 비쳐 보이게 한다
