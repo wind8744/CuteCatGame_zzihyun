@@ -14,16 +14,24 @@ namespace CatGames.CatMakja.Editor
     {
         internal const string CompanyName = "CatGames";
 
-        // 홈 화면의 이름이기도 하다 (PlayerSettings.iOS.applicationDisplayName 은 productName 의 별명이라 따로 둘 수 없다. 실측).
-        // 폴더와 식별자는 CatMakja 그대로다 (허브 머리말). 영어 기기의 이름은 영어 이름이 정해지면 따로 넣는다 (M1 S8).
-        internal const string ProductName = "뚫냥막냥";
+        // PlayerSettings.iOS.applicationDisplayName 은 productName 의 별명이라 따로 둘 수 없다 (실측). 홈 화면의 이름은 언어마다 IosSubmission 이 넣는다.
+        // 폴더와 식별자는 CatMakja 그대로다 (허브 머리말).
+        internal const string ProductName = GameName.Korean;
+
+        // 스토어에 보이는 버전. 같은 버전을 다시 올릴 때는 빌드 번호만 하나 올린다.
+        internal const string Version = "1.0.0";
+        internal const string BuildNumber = "1";
 
         // 가정값 (허브 §15, M1 "가정과 정한 것"). 저장소 주인이 정하면 함께 고친다.
         internal const string BundleIdentifier = "com.catgames.catmakja";
         internal const string MinimumIosVersion = "15.0";
 
+        // 실행 화면의 그림이 차지하는 폭 (화면의 %)
+        private const float LaunchMarkPercent = 46f;
+
         private const string TemplateSettingsFolder = "Assets/Settings";
         private const string TemplateScenesFolder = "Assets/Scenes";
+        internal const string StatisticsSetting = "submitAnalytics";
         private const string KeepFileName = ".gitkeep";
 
         /// <summary>플레이어에 들어가는 씬. Boot 가 0번이다. IosBuild 가 이 목록만 넘긴다.</summary>
@@ -160,6 +168,81 @@ namespace CatGames.CatMakja.Editor
             PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
             PlayerSettings.allowedAutorotateToLandscapeLeft = false;
             PlayerSettings.allowedAutorotateToLandscapeRight = false;
+
+            PlayerSettings.bundleVersion = Version;
+            PlayerSettings.iOS.buildNumber = BuildNumber;
+            ApplyIcons();
+            ApplyLaunchScreen();
+            TurnOffStatistics();
+        }
+
+        // iOS 의 모든 칸에 같은 1024 그림을 건다. 크기마다 줄이는 것은 Unity 가 한다.
+        private static void ApplyIcons()
+        {
+            Texture2D icon = LoadAppPicture(MakjaPaths.AppIcon);
+            foreach (PlatformIconKind kind in PlayerSettings.GetSupportedIconKinds(NamedBuildTarget.iOS))
+            {
+                PlatformIcon[] icons = PlayerSettings.GetPlatformIcons(NamedBuildTarget.iOS, kind);
+                foreach (PlatformIcon slot in icons) slot.SetTexture(icon, 0);
+                PlayerSettings.SetPlatformIcons(NamedBuildTarget.iOS, kind, icons);
+            }
+        }
+
+        // 타이틀과 같은 크림색 바탕에 아이콘의 두 얼굴. 실행 화면은 언어를 따라 바뀌지 않아 이름 로고를 넣지 않는다.
+        private static void ApplyLaunchScreen()
+        {
+            PlayerSettings.SplashScreen.show = false;
+            PlayerSettings.SplashScreen.showUnityLogo = false;
+            PlayerSettings.SplashScreen.backgroundColor = UiPalette.Cream;
+
+            Texture2D mark = LoadAppPicture(MakjaPaths.LaunchMark);
+            PlayerSettings.iOS.SetiPhoneLaunchScreenType(iOSLaunchScreenType.ImageAndBackgroundRelative);
+            PlayerSettings.iOS.SetiPadLaunchScreenType(iOSLaunchScreenType.ImageAndBackgroundRelative);
+            PlayerSettings.iOS.SetLaunchScreenImage(mark, iOSLaunchScreenImageType.iPhonePortraitImage);
+            PlayerSettings.iOS.SetLaunchScreenImage(mark, iOSLaunchScreenImageType.iPhoneLandscapeImage);
+            PlayerSettings.iOS.SetLaunchScreenImage(mark, iOSLaunchScreenImageType.iPadImage);
+
+            SerializedObject settings = OpenPlayerSettings();
+            FindSetting(settings, "iOSLaunchScreenBackgroundColor").colorValue = UiPalette.Cream;
+            FindSetting(settings, "iOSLaunchScreeniPadBackgroundColor").colorValue = UiPalette.Cream;
+            FindSetting(settings, "iOSLaunchScreenFillPct").floatValue = LaunchMarkPercent;
+            FindSetting(settings, "iOSLaunchScreeniPadFillPct").floatValue = LaunchMarkPercent;
+            settings.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        // 기기 통계를 Unity 에 보내는 설정. 앱은 아무것도 보내지 않는다 (OfflineTests).
+        private static void TurnOffStatistics()
+        {
+            SerializedObject settings = OpenPlayerSettings();
+            FindSetting(settings, StatisticsSetting).boolValue = false;
+            settings.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        internal static SerializedObject OpenPlayerSettings()
+        {
+            return new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/ProjectSettings.asset")[0]);
+        }
+
+        private static SerializedProperty FindSetting(SerializedObject settings, string name)
+        {
+            return settings.FindProperty(name) ?? throw new InvalidOperationException("플레이어 설정에 칸이 없다. Unity 가 바뀌었는지 본다: " + name);
+        }
+
+        // 화면에 그리지 않는 그림이다. 줄이거나 누르지 않고 그대로 Xcode 에 넘긴다.
+        private static Texture2D LoadAppPicture(string path)
+        {
+            var importer = AssetImporter.GetAtPath(path) as TextureImporter;
+            if (importer == null) throw new FileNotFoundException("그림이 없다. Art/Pipeline/makja 의 art_build.py App 을 돌린다: " + path);
+            if (importer.textureType != TextureImporterType.GUI || importer.textureCompression != TextureImporterCompression.Uncompressed)
+            {
+                importer.textureType = TextureImporterType.GUI;
+                importer.npotScale = TextureImporterNPOTScale.None;
+                importer.mipmapEnabled = false;
+                importer.textureCompression = TextureImporterCompression.Uncompressed;
+                importer.SaveAndReimport();
+            }
+
+            return MakjaDataBuilder.LoadRequired<Texture2D>(path);
         }
     }
 }

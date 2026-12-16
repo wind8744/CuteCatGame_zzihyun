@@ -9,12 +9,14 @@ using UnityEngine.InputSystem;
 using UnityEngine.Profiling;
 using UnityEngine.TestTools;
 using UnityEngine.TestTools.Constraints;
+using UnityEngine.TextCore.LowLevel;
 using CatGames.Cats;
 using CatGames.CatMakja.Core;
 using CatGames.CatMakja.Match;
 using CatGames.CatMakja.Proto;
 using CatGames.CatMakja.Sim;
 using CatGames.CatMakja.View;
+using TMPro;
 using Is = UnityEngine.TestTools.Constraints.Is;
 using Object = UnityEngine.Object;
 using TouchPhase = UnityEngine.InputSystem.TouchPhase;
@@ -74,6 +76,42 @@ namespace CatGames.CatMakja.Tests.PlayMode
 
             Assert.That(frames, Is.Not.AllocatingGCMemory(), MeasuredFrames + " 프레임에 할당이 있다");
             Assert.GreaterOrEqual(used, 4, "전제: 재는 동안 소품을 썼다");
+        }
+
+        /// <summary>
+        /// 글꼴의 둘째 아틀라스에 있는 글자는 TMP 가 딸린 메시로 그린다. 한국어는 자막이 몇 줄 지나면 첫 장이 차서, 그 뒤의 낱말이 딱지 뒤로 숨었다.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator WordSticker_WithGlyphsInSecondAtlas_ShowsAndHidesWholeWord()
+        {
+            const int SmallAtlas = 256;
+
+            // 영어 글꼴 에셋에는 원본 글꼴이 없다
+            yield return Relaunch(SystemLanguage.Korean);
+            yield return OpenMatch();
+            WordSticker sticker = Object.FindAnyObjectByType<WordSticker>();
+            TextMeshPro word = Array.Find(sticker.GetComponentsInChildren<TextMeshPro>(), label => label.name == "Word_" + WordKind.Hit);
+            TMP_FontAsset small = TMP_FontAsset.CreateFontAsset(
+                word.font.sourceFontFile, 90, 9, GlyphRenderMode.SDFAA, SmallAtlas, SmallAtlas, AtlasPopulationMode.Dynamic, true);
+            word.font = small;
+            word.text = "ABCDEFGHIJKLMNOP";
+            word.ForceMeshUpdate();
+            MeshRenderer[] meshes = word.GetComponentsInChildren<MeshRenderer>();
+            Assert.Greater(meshes.Length, 1, "전제: 글자가 아틀라스 둘에 걸쳐 딸린 메시가 생겼다");
+            int plate = sticker.GetComponentInChildren<SpriteRenderer>().sortingOrder;
+
+            sticker.Show(WordKind.Hit, Director.World.Runner, Director.World.Runner, 0f, 1f, 0f);
+            foreach (MeshRenderer mesh in meshes)
+            {
+                Assert.IsTrue(mesh.enabled);
+                Assert.AreEqual(plate + 1, mesh.sortingOrder, mesh.name + " 이 딱지 뒤에 있다");
+                Assert.Greater(mesh.transform.localScale.x * word.transform.localScale.x, 0f);
+            }
+
+            sticker.Show(WordKind.Clash, Director.World.Runner, Director.World.Runner, 0f, 1f, 0f);
+            foreach (MeshRenderer mesh in meshes) Assert.IsFalse(mesh.enabled, "앞 낱말이 남아 있다");
+            sticker.Hide();
+            Object.Destroy(small);
         }
 
         private void StepWithItems(int frame)

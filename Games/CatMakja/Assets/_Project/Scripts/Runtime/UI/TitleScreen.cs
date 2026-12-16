@@ -39,10 +39,10 @@ namespace CatGames.CatMakja.UI
         [Header("Menu")]
         [SerializeField] private TitleMenu _menu;
 
-        // 로고 그림은 한국어 이름이다. 다른 언어는 이름을 글자로 적는다.
-        [SerializeField] private GameObject _logo;
-        [SerializeField] private GameObject _nameLabel;
-        [SerializeField] private string _logoLocaleCode = "ko";
+        // 이름은 로고 그림이다. 한국어가 아니면 모두 영어 로고다.
+        [SerializeField] private GameObject _koreanLogo;
+        [SerializeField] private GameObject _englishLogo;
+        [SerializeField] private string _koreanLocaleCode = "ko";
 
         // 저장을 읽을 때 생긴 일의 한 줄. SaveLoadProblem 의 번호 − 1 이 자리다.
         [SerializeField] private GameObject _notice;
@@ -302,9 +302,9 @@ namespace CatGames.CatMakja.UI
 
         private void OnLocaleChanged(Locale locale)
         {
-            bool hasLogo = locale != null && locale.Identifier.Code == _logoLocaleCode;
-            _logo.SetActive(hasLogo);
-            _nameLabel.SetActive(!hasLogo);
+            bool isKorean = locale != null && locale.Identifier.Code == _koreanLocaleCode;
+            _koreanLogo.SetActive(isKorean);
+            _englishLogo.SetActive(!isKorean);
         }
 
         private void OnLeagueRequested()

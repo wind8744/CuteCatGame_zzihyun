@@ -19,8 +19,8 @@ namespace CatGames.CatMakja.Tests.PlayMode
     /// <summary>실제 씬의 흐름: Boot → Title → (터치로 시작) → Game → 판의 끝 → 다시 하기나 타이틀. 시작 언어와 언어 바꾸기 (M1 S2).</summary>
     public sealed class GameFlowTests : GameSceneTestBase
     {
-        private const string NameLabel = TitleMenu + "/NameLabel";
-        private const string Logo = TitleMenu + "/Logo";
+        private const string KoreanLogo = TitleMenu + "/Logo_Ko";
+        private const string EnglishLogo = TitleMenu + "/Logo_En";
         private const string KoreanFont = "FNT_Jua_SDF";
         private const string EnglishFont = "FNT_FredokaOne_SDF";
 
@@ -29,11 +29,11 @@ namespace CatGames.CatMakja.Tests.PlayMode
         {
             ColdStart(SystemLanguage.Korean);
             yield return BootToTitle();
-            AssertTitle(Korean, "뚫냥막냥", "시작", KoreanFont);
+            AssertTitle(Korean, "시작", KoreanFont);
 
             yield return PlayOneMatchByTouch("다시 하기", "다시 고르기");
 
-            AssertTitle(Korean, "뚫냥막냥", "시작", KoreanFont);
+            AssertTitle(Korean, "시작", KoreanFont);
         }
 
         [UnityTest]
@@ -41,11 +41,11 @@ namespace CatGames.CatMakja.Tests.PlayMode
         {
             ColdStart(SystemLanguage.English);
             yield return BootToTitle();
-            AssertTitle(English, "Makja Cats", "Start", EnglishFont);
+            AssertTitle(English, "Start", EnglishFont);
 
             yield return PlayOneMatchByTouch("Play Again", "Change Setup");
 
-            AssertTitle(English, "Makja Cats", "Start", EnglishFont);
+            AssertTitle(English, "Start", EnglishFont);
         }
 
         [UnityTest]
@@ -53,7 +53,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
         {
             ColdStart(SystemLanguage.Japanese);
             yield return BootToTitle();
-            AssertTitle(English, "Makja Cats", "Start", EnglishFont);
+            AssertTitle(English, "Start", EnglishFont);
         }
 
         [UnityTest]
@@ -65,17 +65,17 @@ namespace CatGames.CatMakja.Tests.PlayMode
             Assert.IsFalse(File.Exists(settingsFile), "고르지 않은 언어는 저장하지 않는다");
 
             yield return ChangeLanguage(Korean);
-            AssertTitle(Korean, "뚫냥막냥", "시작", KoreanFont);
+            AssertTitle(Korean, "시작", KoreanFont);
             Assert.IsTrue(File.Exists(settingsFile), "고른 언어가 저장되지 않았다");
 
             yield return Relaunch(SystemLanguage.English);
             yield return BootToTitle();
-            AssertTitle(Korean, "뚫냥막냥", "시작", KoreanFont);
+            AssertTitle(Korean, "시작", KoreanFont);
 
             yield return ChangeLanguage(English);
             yield return Relaunch(SystemLanguage.Korean);
             yield return BootToTitle();
-            AssertTitle(English, "Makja Cats", "Start", EnglishFont);
+            AssertTitle(English, "Start", EnglishFont);
         }
 
         [UnityTest]
@@ -162,21 +162,15 @@ namespace CatGames.CatMakja.Tests.PlayMode
             Assert.AreEqual(TitlePage.Menu, Object.FindAnyObjectByType<TitleScreen>().Page);
         }
 
-        private static void AssertTitle(string locale, string name, string start, string font)
+        private static void AssertTitle(string locale, string start, string font)
         {
             Assert.AreEqual(locale, LocaleCode);
-            if (locale == Korean)
-            {
-                // 한국어의 이름은 로고 그림이다
-                Assert.IsNotNull(Find(Logo).GetComponent<Image>().sprite, name);
-                Assert.IsFalse(IsShown(NameLabel), "로고와 이름이 함께 보인다");
-            }
-            else
-            {
-                Assert.IsFalse(IsShown(Logo), "한국어 로고가 다른 언어에서 보인다");
-                Assert.AreEqual(name, Find(NameLabel).GetComponent<TMP_Text>().text);
-                Assert.AreEqual(font, Find(NameLabel).GetComponent<TMP_Text>().font.name);
-            }
+
+            // 이름은 언어마다 로고 그림이다
+            bool isKorean = locale == Korean;
+            Assert.AreEqual(isKorean, IsShown(KoreanLogo), "한국어 로고");
+            Assert.AreEqual(!isKorean, IsShown(EnglishLogo), "영어 로고");
+            Assert.IsNotNull(Find(isKorean ? KoreanLogo : EnglishLogo).GetComponent<Image>().sprite, "로고의 그림이 없다");
 
             Assert.AreEqual(start, LabelOf(StartButton).text);
             Assert.AreEqual(font, LabelOf(StartButton).font.name);

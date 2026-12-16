@@ -1,6 +1,8 @@
+using System.Collections.Generic;
 using UnityEngine;
 using CatGames.CatMakja.Data;
 using CatGames.CatMakja.Sim;
+using TMPro;
 
 namespace CatGames.CatMakja.View
 {
@@ -15,7 +17,10 @@ namespace CatGames.CatMakja.View
         [SerializeField] private Sprite _puff;
 
         // WordKind 의 번호 순서
-        [SerializeField] private MeshRenderer[] _words;
+        [SerializeField] private TextMeshPro[] _words;
+
+        // 낱말 하나를 그리는 메시들 (돌려 쓴다)
+        private readonly List<MeshRenderer> _parts = new List<MeshRenderer>();
 
         private ImpactFxAsset _fx;
         private float _age;
@@ -37,7 +42,7 @@ namespace CatGames.CatMakja.View
         {
             _fx = fx;
             _plate.sortingOrder = order;
-            foreach (MeshRenderer word in _words) word.sortingOrder = order + 1;
+            foreach (TextMeshPro word in _words) word.sortingOrder = order + 1;
             Hide();
         }
 
@@ -48,14 +53,14 @@ namespace CatGames.CatMakja.View
             _second = second;
             _x = x;
             _y = float.MinValue;
-            _words[_word].enabled = false;
+            SetVisible(_words[_word], false);
             _word = (int)word;
             _age = 0f;
             _size = size;
             IsShown = true;
             _plate.sprite = word == WordKind.Whiff ? _puff : _burst;
             _plate.enabled = true;
-            _words[_word].enabled = true;
+            SetVisible(_words[_word], true);
             transform.localRotation = Quaternion.Euler(0f, 0f, tilt);
             Draw();
         }
@@ -64,7 +69,7 @@ namespace CatGames.CatMakja.View
         {
             IsShown = false;
             _plate.enabled = false;
-            foreach (MeshRenderer word in _words) word.enabled = false;
+            foreach (TextMeshPro word in _words) SetVisible(word, false);
         }
 
         public void Render(float deltaTime)
@@ -73,6 +78,15 @@ namespace CatGames.CatMakja.View
             _age += deltaTime;
             if (_age >= _fx.WordSeconds) Hide();
             else Draw();
+        }
+
+        // 글꼴의 둘째 아틀라스에 있는 글자는 TMP 가 만드는 딸린 메시가 그린다. 본 메시만 다루면 한글 낱말이 딱지 뒤로 숨거나 숨긴 낱말이 남는다 (실측).
+        // 숨긴 뒤에 생긴 딸린 메시는 켜진 채라 크기도 0 으로 둔다. 크기만 0 이면 그리기 횟수에 들어간다 (실측).
+        private void SetVisible(TextMeshPro word, bool isVisible)
+        {
+            word.transform.localScale = isVisible ? Vector3.one : Vector3.zero;
+            word.GetComponentsInChildren(true, _parts);
+            foreach (MeshRenderer part in _parts) part.enabled = isVisible;
         }
 
         // 커졌다 제 크기로 붙고, 끝에서 작아진다

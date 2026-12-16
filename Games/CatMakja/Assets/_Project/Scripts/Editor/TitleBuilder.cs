@@ -25,12 +25,12 @@ namespace CatGames.CatMakja.Editor
         internal const string BracketCanvasName = "UI_Bracket";
         internal const string LeagueCanvasName = "UI_League";
 
-        private const string LogoSprite = "SPR_Logo_Ko";
+        private const string KoreanLogoSprite = "SPR_Logo_Ko";
+        private const string EnglishLogoSprite = "SPR_Logo_En";
         private const string BackdropName = "Backdrop";
         private const int PageOrder = 5;
-        private const float NameFontSize = 200f;
-        private const float NameMinFontSize = 100f;
-        private const float LogoWidth = 900f;
+        private const float KoreanLogoWidth = 900f;
+        private const float EnglishLogoWidth = 1000f;
         private const float HorizonY = 0.49f;
         private const float WallHeight = 220f;
         private const float WallOverhang = 40f;
@@ -70,7 +70,7 @@ namespace CatGames.CatMakja.Editor
             SceneKit.SetObject(screen, "_matches", MakjaDataBuilder.LoadRequired<MatchMenuAsset>(MakjaPaths.MatchMenu));
             SceneKit.SetObject(screen, "_practice", MakjaDataBuilder.LoadRequired<PracticeAsset>(MakjaPaths.Practice));
             SceneKit.SetObject(screen, "_audio", MakjaDataBuilder.LoadRequired<AudioSetAsset>(MakjaPaths.AudioSet));
-            SceneKit.Find(screen, "_logoLocaleCode").stringValue = MakjaStrings.KoreanCode;
+            SceneKit.Find(screen, "_koreanLocaleCode").stringValue = MakjaStrings.KoreanCode;
             screen.ApplyModifiedPropertiesWithoutUndo();
             SceneKit.CreateEventSystem();
             SceneKit.Save(scene);
@@ -81,12 +81,8 @@ namespace CatGames.CatMakja.Editor
             RectTransform menu = SceneKit.CreateRect(canvas, "Menu", Vector2.zero, Vector2.zero, Vector2.zero);
             menu.anchorMax = Vector2.one;
 
-            Sprite logoSprite = MakjaViewBuilder.LoadSprite("Logo", LogoSprite);
-            float logoHeight = LogoWidth * logoSprite.rect.height / logoSprite.rect.width;
-            Image logo = SceneKit.CreateImage(menu, "Logo", logoSprite, NameAnchor, Vector2.zero, new Vector2(LogoWidth, logoHeight));
-            logo.gameObject.AddComponent<PopIn>();
-            RectTransform nameLabel = SceneKit.CreateRect(menu, "NameLabel", NameAnchor, Vector2.zero, new Vector2(840f, 280f));
-            SceneKit.AddLabel(nameLabel, MakjaStrings.TitleName, NameFontSize, NameMinFontSize, UiPalette.Ink);
+            Image koreanLogo = AddLogo(menu, "Logo_Ko", KoreanLogoSprite, KoreanLogoWidth);
+            Image englishLogo = AddLogo(menu, "Logo_En", EnglishLogoSprite, EnglishLogoWidth);
 
             RectTransform cats = SceneKit.CreateRect(menu, "Cats", CatsAnchor, Vector2.zero, Vector2.zero);
 
@@ -125,7 +121,7 @@ namespace CatGames.CatMakja.Editor
             GameObject mapMissing = NoticeLine(notice, MakjaStrings.MapMissing);
 
             KeyMenu keyMenu = SceneKit.AddKeyMenu(menu, start, null, start, daily, free, stickers, settings, maps);
-            SceneKit.Fit(canvas, logo, nameLabel, cats, start, daily, free, stickers, settings, maps, notice);
+            SceneKit.Fit(canvas, koreanLogo, englishLogo, cats, start, daily, free, stickers, settings, maps, notice);
             var component = menu.gameObject.AddComponent<TitleMenu>();
             var buttons = new SerializedObject(component);
             SceneKit.SetObject(buttons, "_fitter", canvas.GetComponent<SafeAreaFitter>());
@@ -150,12 +146,20 @@ namespace CatGames.CatMakja.Editor
             menu.gameObject.SetActive(false);
 
             SceneKit.SetObject(screen, "_menu", component);
-            SceneKit.SetObject(screen, "_logo", logo.gameObject);
-            SceneKit.SetObject(screen, "_nameLabel", nameLabel.gameObject);
+            SceneKit.SetObject(screen, "_koreanLogo", koreanLogo.gameObject);
+            SceneKit.SetObject(screen, "_englishLogo", englishLogo.gameObject);
             SceneKit.SetObject(screen, "_notice", notice.gameObject);
             SceneKit.SetObjects(screen, "_noticeLines", lines);
             SceneKit.SetObject(screen, "_saveFailedLine", saveFailed);
             SceneKit.SetObject(screen, "_mapMissingLine", mapMissing);
+        }
+
+        private static Image AddLogo(Transform menu, string name, string spriteName, float width)
+        {
+            Sprite sprite = MakjaViewBuilder.LoadSprite("Logo", spriteName);
+            Image logo = SceneKit.CreateImage(menu, name, sprite, NameAnchor, Vector2.zero, new Vector2(width, width * sprite.rect.height / sprite.rect.width));
+            logo.gameObject.AddComponent<PopIn>();
+            return logo;
         }
 
         private static GameObject NoticeLine(Image notice, string key)

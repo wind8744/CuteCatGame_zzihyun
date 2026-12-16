@@ -15,10 +15,6 @@ MonoBehaviour:
   m_TableCollectionName: GameText
   m_TableCollectionNameGuidString: 78f143bfbe3aa455cb64d67c02c7ff24
   m_Entries:
-  - m_Id: 560979968
-    m_Key: title.name
-    m_Metadata:
-      m_Items: []
   - m_Id: 569368576
     m_Key: title.start
     m_Metadata:

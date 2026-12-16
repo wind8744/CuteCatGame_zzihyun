@@ -18,10 +18,6 @@ MonoBehaviour:
   m_Metadata:
     m_Items: []
   m_TableData:
-  - m_Id: 560979968
-    m_Localized: Makja Cats
-    m_Metadata:
-      m_Items: []
   - m_Id: 569368576
     m_Localized: Start
     m_Metadata:
@@ -415,7 +411,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 123362016747542
-    m_Localized: The 1st Alley Cup
+    m_Localized: The 1st Annual Alley Cup
     m_Metadata:
       m_Items: []
   - m_Id: 123362016747543
@@ -423,11 +419,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 123362016747544
-    m_Localized: Enter!
+    m_Localized: Compete!
     m_Metadata:
       m_Items: []
   - m_Id: 123362016747545
-    m_Localized: Go Gentle
+    m_Localized: Make It Mild
     m_Metadata:
       m_Items: []
   - m_Id: 123362016747546
@@ -499,7 +495,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 123362020941833
-    m_Localized: Go Gentle
+    m_Localized: Make It Mild
     m_Metadata:
       m_Items: []
   - m_Id: 123362020941834
@@ -575,7 +571,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 123362020941852
-    m_Localized: Champions of the 1st Alley Cup!
+    m_Localized: Champions of the 1st Annual Alley Cup!
     m_Metadata:
       m_Items: []
   - m_Id: 123362020941853
@@ -819,7 +815,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 141471490498595
-    m_Localized: Gentle
+    m_Localized: Mild
     m_Metadata:
       m_Items: []
   - m_Id: 141471490498596
@@ -1095,7 +1091,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 141471490498664
-    m_Localized: Win the 1st Alley Cup
+    m_Localized: Win the 1st Annual Alley Cup
     m_Metadata:
       m_Items: []
   - m_Id: 141471490498665
@@ -1103,7 +1099,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 141471490498666
-    m_Localized: Win all four cup rounds without going Gentle
+    m_Localized: Win all four cup rounds without going Mild
     m_Metadata:
       m_Items: []
   - m_Id: 141471490498667

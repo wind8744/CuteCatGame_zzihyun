@@ -20,7 +20,6 @@ namespace CatGames.CatMakja.Editor
         public const string KoreanCode = "ko";
         public const string EnglishCode = "en";
 
-        public const string TitleName = "title.name";
         public const string TitleStart = "title.start";
         public const string ResultRematch = "result.rematch";
         public const string ResultToTitle = "result.toTitle";
@@ -271,8 +270,6 @@ namespace CatGames.CatMakja.Editor
         {
             return new[]
             {
-                // 영어 이름은 아직 가제다 (허브 §15)
-                new MakjaLine(TitleName, "뚫냥막냥", "Makja Cats"),
                 new MakjaLine(TitleStart, "시작", "Start"),
                 new MakjaLine(LanguagePrefix + KoreanCode, "한국어", "한국어"),
                 new MakjaLine(LanguagePrefix + EnglishCode, "English", "English"),
@@ -373,10 +370,10 @@ namespace CatGames.CatMakja.Editor
                 new MakjaLine(KeysMove, "WASD 또는 방향키", "WASD or arrow keys"),
                 new MakjaLine(KeysShove, "J 또는 스페이스", "J or Space"),
                 new MakjaLine(KeysCharge, "J 를 누르고 있다가 떼기", "Hold J, then let go"),
-                new MakjaLine(CupTitle, "제1회 골목대장배", "The 1st Alley Cup"),
+                new MakjaLine(CupTitle, "제1회 골목대장배", "The 1st Annual Alley Cup"),
                 new MakjaLine(CupChampion, "우승!", "Champions!"),
-                new MakjaLine(CupStart, "출전!", "Enter!"),
-                new MakjaLine(CupGentle, "순한 맛으로", "Go Gentle"),
+                new MakjaLine(CupStart, "출전!", "Compete!"),
+                new MakjaLine(CupGentle, "순한 맛으로", "Make It Mild"),
                 new MakjaLine(CupBack, "뒤로", "Back"),
                 new MakjaLine(RoundPrefix + "Qualifier", "예선", "Heats"),
                 new MakjaLine(RoundPrefix + "Main", "본선", "Main Round"),
@@ -394,7 +391,7 @@ namespace CatGames.CatMakja.Editor
                 new MakjaLine(CardWeBlock, "우리가 먼저 막아요", "We block first"),
                 new MakjaLine(CardDeadline, "{0}초 안에 뚫어라!", "Break through in {0} s!"),
                 new MakjaLine(ItemLocked, "대회에서 이기면 얻어요", "Win cup rounds to unlock"),
-                new MakjaLine(ResultGentle, "순한 맛으로", "Go Gentle"),
+                new MakjaLine(ResultGentle, "순한 맛으로", "Make It Mild"),
                 new MakjaLine(ResultToBracket, "대진표로", "Bracket"),
                 new MakjaLine(ResultNextGame, "다음 경기", "Next Game"),
                 new MakjaLine(ResultNext, "다음으로", "Continue"),
@@ -420,7 +417,7 @@ namespace CatGames.CatMakja.Editor
                 new MakjaLine(SettingsFur, "털 바꾸기", "Coats"),
                 new MakjaLine(SettingsCredits, "크레딧", "Credits"),
                 new MakjaLine(SettingsClose, "닫기", "Done"),
-                new MakjaLine(EndingPrefix + "1.1", "제1회 골목대장배, 우승입니다!", "Champions of the 1st Alley Cup!"),
+                new MakjaLine(EndingPrefix + "1.1", "제1회 골목대장배, 우승입니다!", "Champions of the 1st Annual Alley Cup!"),
                 new MakjaLine(EndingPrefix + "1.2", "시상대는 상자 더미입니다.", "The podium is a pile of boxes."),
                 new MakjaLine(EndingPrefix + "2.1", "우승 상품은 로봇 청소기입니다.", "The grand prize: a robot vacuum."),
                 new MakjaLine(EndingPrefix + "2.2", "리본까지 맸습니다.", "It even has a ribbon."),
@@ -483,7 +480,7 @@ namespace CatGames.CatMakja.Editor
                 new MakjaLine(FreeNotCounted, "이 조건의 경기는 기록에 남지 않습니다", "This setup does not count for records"),
                 new MakjaLine(RecordSeconds, "{0}초", "{0} s"),
                 new MakjaLine(RecordStopped, "{0}초 ({1}% 지점)", "{0} s (at {1}%)"),
-                new MakjaLine(LevelPrefix + "Gentle", "순한 맛", "Gentle"),
+                new MakjaLine(LevelPrefix + "Gentle", "순한 맛", "Mild"),
                 new MakjaLine(LevelPrefix + "Normal", "보통", "Normal"),
                 new MakjaLine(LevelPrefix + "Hard", "매운맛", "Spicy"),
                 new MakjaLine(MutatorPrefix + "Balloon", "풍선 날", "Balloon Day"),
@@ -554,9 +551,9 @@ namespace CatGames.CatMakja.Editor
                 new MakjaLine(StickerPrefix + "PassingHelp", "지나가던 도움", "Passing Help"),
                 new MakjaLine(StickerHowPrefix + "PassingHelp", "내가 날린 상대를 지나가던 장화나 청소기가 또 밀게 하기", "Have a passing boot or vacuum bump a rival you shoved"),
                 new MakjaLine(StickerPrefix + "Champion", "골목대장", "Alley Champ"),
-                new MakjaLine(StickerHowPrefix + "Champion", "제1회 골목대장배 우승하기", "Win the 1st Alley Cup"),
+                new MakjaLine(StickerHowPrefix + "Champion", "제1회 골목대장배 우승하기", "Win the 1st Annual Alley Cup"),
                 new MakjaLine(StickerPrefix + "NoGentle", "우유는 사양", "No Milk, Thanks"),
-                new MakjaLine(StickerHowPrefix + "NoGentle", "골목대장배의 네 판을 모두 순한 맛 없이 이기기", "Win all four cup rounds without going Gentle"),
+                new MakjaLine(StickerHowPrefix + "NoGentle", "골목대장배의 네 판을 모두 순한 맛 없이 이기기", "Win all four cup rounds without going Mild"),
                 new MakjaLine(StickerPrefix + "SpicyCrown", "매운맛 왕관", "Spicy Crown"),
                 new MakjaLine(StickerHowPrefix + "SpicyCrown", "매운맛 리그의 네 판을 모두 이기기", "Win all four Spicy League rounds"),
                 new MakjaLine(StickerPrefix + "DailyWin", "오늘의 주인", "Today's Champ"),

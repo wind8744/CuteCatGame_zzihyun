@@ -39,7 +39,47 @@ namespace CatGames.CatMakja.Tests.Editor
             Assert.AreEqual("15.0", PlayerSettings.iOS.targetOSVersionString);
             Assert.AreEqual(iOSTargetDevice.iPhoneAndiPad, PlayerSettings.iOS.targetDevice);
             Assert.AreEqual("com.catgames.catmakja", PlayerSettings.GetApplicationIdentifier(NamedBuildTarget.iOS));
-            Assert.AreEqual("뚫냥막냥", PlayerSettings.productName);
+            Assert.AreEqual(GameName.Korean, PlayerSettings.productName);
+            Assert.AreEqual("1.0.0", PlayerSettings.bundleVersion);
+            StringAssert.IsMatch("^[1-9][0-9]*$", PlayerSettings.iOS.buildNumber);
+        }
+
+        [Test]
+        public void Icon_EveryIosSlot_IsTheOpaqueStoreIcon()
+        {
+            var icon = AssetDatabase.LoadAssetAtPath<Texture2D>(MakjaPaths.AppIcon);
+            var importer = (TextureImporter)AssetImporter.GetAtPath(MakjaPaths.AppIcon);
+            importer.GetSourceTextureWidthAndHeight(out int width, out int height);
+            Assert.AreEqual(new Vector2Int(1024, 1024), new Vector2Int(width, height));
+            Assert.IsFalse(importer.DoesSourceTextureHaveAlpha(), "App Store 는 투명한 자리가 있는 아이콘을 받지 않는다");
+
+            PlatformIconKind[] kinds = PlayerSettings.GetSupportedIconKinds(NamedBuildTarget.iOS);
+            Assert.IsNotEmpty(kinds);
+            foreach (PlatformIconKind kind in kinds)
+            {
+                foreach (PlatformIcon slot in PlayerSettings.GetPlatformIcons(NamedBuildTarget.iOS, kind))
+                {
+                    Assert.AreSame(icon, slot.GetTexture(0), kind + " " + slot.width);
+                }
+            }
+        }
+
+        [Test]
+        public void LaunchScreen_IsTheMarkOnTitleCreamWithoutUnitySplash()
+        {
+            Assert.IsFalse(PlayerSettings.SplashScreen.show);
+
+            SerializedObject settings = ProjectSetup.OpenPlayerSettings();
+            var mark = AssetDatabase.LoadAssetAtPath<Texture2D>(MakjaPaths.LaunchMark);
+            foreach (string picture in new[] { "iOSLaunchScreenPortrait", "iOSLaunchScreeniPadImage" })
+            {
+                Assert.AreSame(mark, settings.FindProperty(picture).objectReferenceValue, picture);
+            }
+
+            foreach (string color in new[] { "iOSLaunchScreenBackgroundColor", "iOSLaunchScreeniPadBackgroundColor" })
+            {
+                Assert.AreEqual(UiPalette.Cream, (Color32)settings.FindProperty(color).colorValue, color);
+            }
         }
 
         [Test]

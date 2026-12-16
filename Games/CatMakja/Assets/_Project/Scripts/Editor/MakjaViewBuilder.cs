@@ -301,7 +301,7 @@ namespace CatGames.CatMakja.Editor
                     text.alignment = TextAlignmentOptions.Midline;
                     text.textWrappingMode = TextWrappingModes.NoWrap;
                     SceneKit.Localize(text, keys[i]);
-                    words[i] = text.GetComponent<MeshRenderer>();
+                    words[i] = text;
                 }
 
                 SceneKit.SetObjects(sticker, "_words", words);

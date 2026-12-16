@@ -42,6 +42,11 @@ def font_path():
     raise SystemExit("Jua 글꼴을 찾지 못했다")
 
 
+def english_font_path():
+    """영어 화면의 글꼴 (게임이 쓰는 것과 같은 파일)."""
+    return os.path.join(ART, "Fonts", "FNT_FredokaOne.ttf")
+
+
 # ---------- 점 목록 만들기 ----------
 
 def ell(cx, cy, rx, ry=None, n=72, a0=0.0, a1=360.0):
@@ -164,9 +169,9 @@ class Art:
                 d.ellipse([x - rr, y - rr, x + rr, y + rr], fill=255)
         return np.asarray(im) > 0
 
-    def text(self, s, cx, cy, size):
-        """글자 면 (가운데 맞춤). 숫자와 로고에만 쓴다."""
-        f = ImageFont.truetype(font_path(), int(size * SS))
+    def text(self, s, cx, cy, size, font=None):
+        """글자 면 (가운데 맞춤). 숫자와 로고에만 쓴다. font 를 안 주면 Jua 다."""
+        f = ImageFont.truetype(font or font_path(), int(size * SS))
         im = Image.new("L", (self.W, self.H), 0)
         x0, y0, x1, y1 = f.getbbox(s)
         tmp = Image.new("L", (x1 - x0 + 8, y1 - y0 + 8), 0)

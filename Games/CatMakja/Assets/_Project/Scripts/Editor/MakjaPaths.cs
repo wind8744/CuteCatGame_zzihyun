@@ -35,6 +35,8 @@ namespace CatGames.CatMakja.Editor
 
         public const string ArtFolder = ProjectRoot + "/Art";
         public const string ArtManifest = ArtFolder + "/MakjaArt.json";
+        public const string AppIcon = ArtFolder + "/App/SPR_App_Icon.png";
+        public const string LaunchMark = ArtFolder + "/App/SPR_App_Launch.png";
         public const string AtlasFolder = ArtFolder + "/Atlases";
         public const string AudioFolder = ProjectRoot + "/Audio";
         public const string PrefabsFolder = ProjectRoot + "/Prefabs";
