@@ -28,6 +28,10 @@ namespace CatGames.CatMakja.Tests.PlayMode
     {
         private const string DirVariable = "CATMAKJA_CAPTURE_DIR";
         private const float MinTouchPoints = 44f;
+
+        // 본문은 14 pt 상당이다. 750×1334 에서 캔버스의 40 이 13.9 pt 라 그만큼은 봐준다.
+        private const float MinTextPoints = 13.8f;
+        private const float MinTagPoints = 11f;
         private const float CanvasDistance = 1f;
         private const float EdgeTolerance = 0.5f;
         private const int DepthBits = 24;
@@ -41,12 +45,18 @@ namespace CatGames.CatMakja.Tests.PlayMode
         // 화면을 일부러 다 덮거나 세이프에어리어 밖까지 쓰는 것: 어두운 바탕과 누르는 구역
         private static readonly string[] FullScreen = { "Dim", "Backdrop", "SkipArea", "StickZone", "ShoveZone", "Bar" };
 
+        // 읽는 글이 아니라 알아보는 짧은 이름표. 달력의 날짜, 키 안내, 칩과 줄의 이름이다.
+        private static readonly string[] Tags = { "Number", "Map", "Name", "Kind", "SkipKey" };
+
         private static readonly Device[] Devices =
         {
             new Device("750x1334", 750, 1334, 2f, 20f, 0f),
             new Device("1170x2532", 1170, 2532, 3f, 47f, 34f),
             new Device("1290x2796", 1290, 2796, 3f, 59f, 34f),
             new Device("2048x2732", 2048, 2732, 2f, 24f, 20f),
+
+            // iPad 에서 창을 거의 네모로 줄인 것 (3:4 보다 넓다)
+            new Device("1640x1760", 1640, 1760, 2f, 24f, 20f),
         };
 
         [UnityTest]
@@ -243,6 +253,10 @@ namespace CatGames.CatMakja.Tests.PlayMode
             foreach (Graphic graphic in canvas.GetComponentsInChildren<Graphic>())
             {
                 if (Array.IndexOf(FullScreen, graphic.name) >= 0 || !graphic.gameObject.activeInHierarchy || IsHidden(graphic)) continue;
+
+                // 밀어 보는 글은 창 밖으로 이어진다. 창이 자른다.
+                RectMask2D mask = graphic.GetComponentInParent<RectMask2D>();
+                if (mask != null && mask.gameObject != graphic.gameObject) continue;
                 Rect rect = PixelRect(graphic.rectTransform, camera);
                 Assert.GreaterOrEqual(rect.xMin, safe.xMin - EdgeTolerance, where + graphic.name + " 이 왼쪽으로 넘쳤다");
                 Assert.LessOrEqual(rect.xMax, safe.xMax + EdgeTolerance, where + graphic.name + " 이 오른쪽으로 넘쳤다");
@@ -284,8 +298,16 @@ namespace CatGames.CatMakja.Tests.PlayMode
             {
                 if (IsHidden(text)) continue;
                 text.ForceMeshUpdate();
+                float points = text.fontSize * text.transform.lossyScale.y * device.Height / (camera.orthographicSize * 2f) / device.Scale;
+                bool isTag = Array.IndexOf(Tags, text.name) >= 0 || Array.IndexOf(Tags, text.transform.parent.name) >= 0;
+                float least = isTag ? MinTagPoints : MinTextPoints;
+                if (text.text.Length > 0) Assert.GreaterOrEqual(points, least, where + screen + " 의 글자가 작다: " + text.name + " " + text.text);
+
                 Vector2 size = text.GetRenderedValues(true);
                 Assert.LessOrEqual(size.x, text.rectTransform.rect.width + EdgeTolerance, where + text.text + " 이 상자보다 넓다");
+
+                // 밀어 보는 글은 창보다 길다
+                if (text.GetComponentInParent<RectMask2D>() != null) continue;
                 Assert.LessOrEqual(size.y, text.rectTransform.rect.height + EdgeTolerance, where + text.text + " 이 상자보다 높다");
             }
 

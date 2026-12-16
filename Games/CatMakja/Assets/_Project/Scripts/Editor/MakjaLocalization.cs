@@ -181,20 +181,7 @@ namespace CatGames.CatMakja.Editor
         private static void EnsureFonts()
         {
             JuaFontBuilder.Ensure();
-            if (AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(MakjaPaths.EnglishFont) != null) return;
-
-            // 글꼴 표는 Resources 안의 에셋을 가리킬 수 없다 (Addressables 가 하위 에셋을 못 읽는다). TMP 기본 글꼴의 사본을 밖에 둔다.
-            TMP_FontAsset original = TMP_Settings.defaultFontAsset;
-            if (original == null)
-            {
-                throw new InvalidOperationException("TMP 기본 글꼴이 없다. CatGames > Setup > Import TMP Essentials 를 먼저 돌린다");
-            }
-
-            MakjaDataBuilder.EnsureFolder(MakjaPaths.FontsFolder);
-            if (!AssetDatabase.CopyAsset(AssetDatabase.GetAssetPath(original), MakjaPaths.EnglishFont))
-            {
-                throw new InvalidOperationException("글꼴 사본을 만들지 못했다: " + MakjaPaths.EnglishFont);
-            }
+            EnglishFontBuilder.Ensure();
         }
 
         private static void EnsureFontTable()
@@ -206,7 +193,11 @@ namespace CatGames.CatMakja.Editor
                 var table = (AssetTable)fonts.GetTable(new LocaleIdentifier(code));
                 string path = FontPath(code);
                 AssetTableEntry entry = table.GetEntry(GameText.FontKey);
-                if (entry != null && entry.Guid == AssetDatabase.AssetPathToGUID(path)) continue;
+
+                // 글꼴 에셋을 지우고 다시 만들면 표는 맞아도 Addressables 의 등록이 빠져 있을 수 있다. 그러면 게임에서 글꼴을 찾지 못한다.
+                string guid = AssetDatabase.AssetPathToGUID(path);
+                bool isAddressable = AddressableAssetSettingsDefaultObject.Settings.FindAssetEntry(guid) != null;
+                if (entry != null && entry.Guid == guid && isAddressable) continue;
                 fonts.AddAssetToTable(table, GameText.FontKey, MakjaDataBuilder.LoadRequired<TMP_FontAsset>(path));
                 changed = true;
             }

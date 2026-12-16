@@ -5,6 +5,8 @@ using CatGames.Cats;
 using CatGames.CatMakja.Audio;
 using CatGames.CatMakja.Sim.Headless;
 using CatGames.CatMakja.UI;
+using CatGames.UI;
+using TMPro;
 using Object = UnityEngine.Object;
 
 namespace CatGames.CatMakja.Editor
@@ -44,8 +46,60 @@ namespace CatGames.CatMakja.Editor
         public static CutShow BuildCredits()
         {
             RectTransform canvas = CreateShow(CreditsCanvasName, UiPalette.Cream);
-            RectTransform[] cuts = { Cast(Page(canvas, 1)), Sources(Page(canvas, 2)), Thanks(Page(canvas, 3)) };
-            return Finish(canvas, cuts, new string[cuts.Length], new CatVoiceId[cuts.Length]);
+            RectTransform sources = Sources(Page(canvas, 2), out Button licenses);
+            RectTransform[] cuts = { Cast(Page(canvas, 1)), sources, Thanks(Page(canvas, 3)) };
+            CutShow show = Finish(canvas, cuts, new string[cuts.Length], new CatVoiceId[cuts.Length], licenses);
+            BuildLicenses(canvas, licenses);
+            return show;
+        }
+
+        // 글꼴 라이선스의 전문. 손가락으로 밀어 읽는다.
+        private static void BuildLicenses(RectTransform canvas, Button open)
+        {
+            const float Width = 880f;
+            const float Height = 1290f;
+            RectTransform screen = CardBuilder.Screen(canvas, "Licenses");
+            screen.GetComponentInChildren<Image>().raycastTarget = true;
+            Image card = SceneKit.CreateImage(screen, "Card", CardBuilder.Panel, Middle, Vector2.zero, new Vector2(1000f, 1640f));
+            RectTransform view = SceneKit.CreateRect(card.transform, "View", Middle, new Vector2(0f, 110f), new Vector2(Width, Height));
+            view.gameObject.AddComponent<RectMask2D>();
+
+            // 보이지 않는 판이 손가락을 받는다
+            var plate = view.gameObject.AddComponent<Image>();
+            plate.color = Color.clear;
+            plate.canvasRenderer.cullTransparentMesh = true;
+            RectTransform body = SceneKit.CreateRect(view, "Text", new Vector2(0.5f, 1f), Vector2.zero, new Vector2(Width, Height));
+            body.pivot = new Vector2(0.5f, 1f);
+            TextMeshProUGUI text = SceneKit.AddWrittenText(body, 40f, 40f, UiPalette.Ink);
+            text.alignment = TextAlignmentOptions.TopLeft;
+            text.textWrappingMode = TextWrappingModes.Normal;
+            body.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+            var scroll = view.gameObject.AddComponent<ScrollRect>();
+            scroll.content = body;
+            scroll.viewport = view;
+            scroll.horizontal = false;
+            scroll.scrollSensitivity = 40f;
+            Button close = SceneKit.CreateButton(
+                card.transform, "CloseButton", MakjaStrings.SettingsClose, CardBuilder.Primary, SoundId.UiBack, Middle, new Vector2(0f, -676f), new Vector2(560f, 164f),
+                CardBuilder.ButtonFont, UiPalette.Ink);
+
+            var page = new SerializedObject(canvas.gameObject.AddComponent<LicensePage>());
+            SceneKit.SetObject(page, "_content", screen.gameObject);
+            SceneKit.SetObject(page, "_openButton", open);
+            SceneKit.SetObject(page, "_closeButton", close);
+            SceneKit.SetObject(page, "_scroll", scroll);
+            SceneKit.SetObject(page, "_text", text);
+            SceneKit.SetObjects(page, "_licenses", System.Array.ConvertAll(MakjaPaths.FontLicenses, path => (Object)MakjaDataBuilder.LoadRequired<TextAsset>(path)));
+            SceneKit.SetObject(page, "_keysBehind", canvas.GetComponent<KeyMenu>());
+            page.ApplyModifiedPropertiesWithoutUndo();
+            SceneKit.AddKeyMenu(screen, close, close, close);
+            var fitter = new SerializedObject(canvas.GetComponent<SafeAreaFitter>());
+            SerializedProperty targets = SceneKit.Find(fitter, "_targets");
+            targets.arraySize++;
+            targets.GetArrayElementAtIndex(targets.arraySize - 1).objectReferenceValue = card.transform;
+            fitter.ApplyModifiedPropertiesWithoutUndo();
+            screen.gameObject.SetActive(false);
         }
 
         private static RectTransform CreateShow(string name, Color wall)
@@ -57,9 +111,11 @@ namespace CatGames.CatMakja.Editor
             return canvas;
         }
 
-        private static CutShow Finish(RectTransform canvas, RectTransform[] cuts, string[] voices, CatVoiceId[] voiceIds)
+        private static CutShow Finish(RectTransform canvas, RectTransform[] cuts, string[] voices, CatVoiceId[] voiceIds, params Button[] inside)
         {
+            // 컷의 뒤에 깐다: 그림은 누름을 받지 않고 지나 보내고, 컷 안의 단추가 있으면 그것이 먼저다
             Button next = HudBuilder.CreateSkipArea(canvas);
+            next.transform.SetSiblingIndex(canvas.Find(BackdropName).GetSiblingIndex() + 1);
             RectTransform hint = SceneKit.CreateRect(canvas, "Hint", new Vector2(0.5f, 0f), new Vector2(0f, 70f), new Vector2(800f, 70f));
             SceneKit.AddLabel(hint, MakjaStrings.CardSkip, CardBuilder.SmallFont, 38f, UiPalette.Ink);
             Button skip = SceneKit.CreateButton(
@@ -77,7 +133,7 @@ namespace CatGames.CatMakja.Editor
             SceneKit.SetObject(show, "_skipButton", skip);
             SceneKit.SetObject(show, "_hint", HudBuilder.Group(hint, 0f));
             show.ApplyModifiedPropertiesWithoutUndo();
-            SceneKit.AddKeyMenu(canvas, next, skip);
+            SceneKit.AddKeyMenu(canvas, next, skip, inside);
 
             var fitted = new System.Collections.Generic.List<Component>(cuts) { hint, skip };
             SceneKit.Fit(canvas, fitted.ToArray());
@@ -215,7 +271,7 @@ namespace CatGames.CatMakja.Editor
         }
 
         // 허브 §16 의 표와 같은 항목
-        private static RectTransform Sources(RectTransform page)
+        private static RectTransform Sources(RectTransform page, out Button licenses)
         {
             float y = 570f;
             Heading(page, MakjaStrings.CreditsCatArt, ref y);
@@ -229,7 +285,11 @@ namespace CatGames.CatMakja.Editor
             Line(page, MakjaStrings.CreditsSoundBy, UiPalette.SoftInk, ref y);
             Heading(page, MakjaStrings.CreditsFonts, ref y);
             Line(page, MakjaStrings.CreditsFontJua, UiPalette.SoftInk, ref y);
+            Line(page, MakjaStrings.CreditsFontEnglish, UiPalette.SoftInk, ref y);
             Line(page, MakjaStrings.CreditsFontLiberation, UiPalette.SoftInk, ref y);
+            licenses = SceneKit.CreateButton(
+                page, "LicensesButton", MakjaStrings.CreditsLicenses, CardBuilder.Secondary, SoundId.UiTap, Middle, new Vector2(0f, -556f), new Vector2(640f, 136f),
+                CardBuilder.BodyFont, UiPalette.Ink);
             return page;
         }
 

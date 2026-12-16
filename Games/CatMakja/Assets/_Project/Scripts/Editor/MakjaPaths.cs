@@ -1,3 +1,5 @@
+using CatGames.UI.Editor;
+
 namespace CatGames.CatMakja.Editor
 {
     /// <summary>빌더와 에디터 테스트가 함께 쓰는 경로와 에셋 이름.</summary>
@@ -52,7 +54,8 @@ namespace CatGames.CatMakja.Editor
         public const string CatMotion = "Packages/com.catgames.cats/Runtime/Animation/SO_CatMotion_Standard.asset";
 
         public const string FontsFolder = ProjectRoot + "/Art/Fonts";
-        public const string EnglishFont = FontsFolder + "/FNT_LiberationSans_SDF.asset";
+        public const string EnglishFont = FontsFolder + "/FNT_FredokaOne_SDF.asset";
+        public const string EnglishFontSource = FontsFolder + "/FNT_FredokaOne.ttf";
 
         public const string LocalizationFolder = ProjectRoot + "/Localization";
         public const string LocalesFolder = LocalizationFolder + "/Locales";
@@ -73,6 +76,12 @@ namespace CatGames.CatMakja.Editor
         public const string CatLookPrefix = DataFolder + "/SO_CatLook_";
         public const string CatVoicePrefix = DataFolder + "/SO_CatVoice_";
         public const string AssetExtension = ".asset";
+
+        /// <summary>앱에 실리는 글꼴의 라이선스 전문. Liberation Sans 는 TextMesh Pro 의 기본 글꼴이라 쓰지 않아도 실린다.</summary>
+        public static readonly string[] FontLicenses =
+        {
+            JuaFontBuilder.FontsFolder + "/FNT_Jua_OFL.txt", FontsFolder + "/FNT_FredokaOne_OFL.txt", "Assets/TextMesh Pro/Fonts/LiberationSans - OFL.txt",
+        };
 
         /// <summary>코스 여덟. 맵의 순서대로 A, B 다.</summary>
         public static readonly string[] Courses = { "AlleyA", "AlleyB", "RooftopA", "RooftopB", "MarketA", "MarketB", "LivingA", "LivingB" };

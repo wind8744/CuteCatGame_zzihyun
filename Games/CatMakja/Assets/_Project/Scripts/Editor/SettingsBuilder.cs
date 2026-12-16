@@ -2,6 +2,7 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
 using CatGames.CatMakja.Audio;
+using CatGames.CatMakja.Core;
 using CatGames.CatMakja.UI;
 using TMPro;
 using Object = UnityEngine.Object;
@@ -17,6 +18,7 @@ namespace CatGames.CatMakja.Editor
         private const int VolumeSteps = 5;
         private const float CardWidth = 980f;
         private const float RowWidth = 868f;
+        private const int RowCount = 8;
         private const float RowHeight = 130f;
         private const float RowGap = 12f;
         private const float TitleHeight = 130f;
@@ -41,7 +43,7 @@ namespace CatGames.CatMakja.Editor
             // 타이틀에서는 뒤가 빈 바탕이라 어둡게 하면 얼룩으로 보인다
             if (hasLinks) dim.color = Color.clear;
 
-            float height = Edge * 2f + TitleHeight + 7f * (RowHeight + RowGap) + SectionGap + CloseHeight + (hasLinks ? LinkHeight + SectionGap : 0f);
+            float height = Edge * 2f + TitleHeight + RowCount * (RowHeight + RowGap) + SectionGap + CloseHeight + (hasLinks ? LinkHeight + SectionGap : 0f);
             Image card = CardBuilder.Card(content, Vector2.zero, new Vector2(CardWidth, height));
             Transform root = card.transform;
             float y = height * 0.5f - Edge;
@@ -54,6 +56,7 @@ namespace CatGames.CatMakja.Editor
             SettingToggle vibration = Toggle(root, "Vibration", MakjaStrings.SettingsVibration, Next(ref y, RowHeight, RowGap));
             SettingToggle reduceShake = Toggle(root, "ReduceShake", MakjaStrings.SettingsReduceShake, Next(ref y, RowHeight, RowGap));
             SettingToggle aimAssist = Toggle(root, "AimAssist", MakjaStrings.SettingsAimAssist, Next(ref y, RowHeight, RowGap));
+            Button[] tones = Tones(root, Next(ref y, RowHeight, RowGap));
             y -= SectionGap;
 
             var component = canvas.gameObject.AddComponent<SettingsPanel>();
@@ -63,6 +66,7 @@ namespace CatGames.CatMakja.Editor
                 musicLess, musicMore, sfxLess, sfxMore,
                 leftHanded.GetComponent<Button>(), vibration.GetComponent<Button>(), reduceShake.GetComponent<Button>(), aimAssist.GetComponent<Button>(),
             };
+            buttons.AddRange(tones);
             if (hasLinks)
             {
                 float linkY = Next(ref y, LinkHeight, SectionGap);
@@ -129,6 +133,30 @@ namespace CatGames.CatMakja.Editor
             var picker = new SerializedObject(root.gameObject.AddComponent<LanguagePicker>());
             SceneKit.SetObjects(picker, "_buttons", buttons);
             SceneKit.SetStrings(picker, "_localeCodes", codes);
+            SceneKit.Find(picker, "_idleColor").colorValue = Color.white;
+            SceneKit.Find(picker, "_pickedColor").colorValue = UiPalette.Mint;
+            picker.ApplyModifiedPropertiesWithoutUndo();
+            return buttons;
+        }
+
+        // 중계의 말투: 읽자마자 차이가 보이게 두 말을 나란히 둔다. 켜고 끄는 것이 아니라 고르는 것이라 언어 단추와 같은 꼴이다.
+        private static Button[] Tones(Transform root, float y)
+        {
+            const float Width = 236f;
+            const float Gap = 8f;
+            Image row = Row(root, "Commentary", MakjaStrings.SettingsCommentary, y);
+            string[] keys = { MakjaStrings.SettingsToneSolemn, MakjaStrings.SettingsToneExcited };
+            var buttons = new Button[keys.Length];
+            for (int i = 0; i < keys.Length; i++)
+            {
+                float x = RowWidth * 0.5f - Width * (keys.Length - i - 0.5f) - Gap * (keys.Length - 1 - i);
+                buttons[i] = SceneKit.CreateButton(
+                    row.transform, "ToneButton_" + (CommentaryTone)i, keys[i], CardBuilder.Secondary, SoundId.UiTap, Middle,
+                    new Vector2(x, 0f), new Vector2(Width, RowHeight), LabelFont * 0.9f, UiPalette.Ink);
+            }
+
+            var picker = new SerializedObject(row.gameObject.AddComponent<TonePicker>());
+            SceneKit.SetObjects(picker, "_buttons", buttons);
             SceneKit.Find(picker, "_idleColor").colorValue = Color.white;
             SceneKit.Find(picker, "_pickedColor").colorValue = UiPalette.Mint;
             picker.ApplyModifiedPropertiesWithoutUndo();

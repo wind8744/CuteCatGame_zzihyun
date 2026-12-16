@@ -114,10 +114,10 @@ namespace CatGames.CatMakja.Editor
                 menu, "MapPickerButton", MakjaStrings.TitleMaps, CardBuilder.Secondary, SoundId.UiTap, Bottom, new Vector2(0f, 72f), new Vector2(380f, 130f), CardBuilder.SmallFont, UiPalette.SoftInk);
 
             // 저장을 읽을 때 생긴 일 (SaveLoadProblem 의 번호 − 1)
-            Image notice = SceneKit.CreateImage(menu, "SaveNotice", "SPR_Caption_Strip", HudBuilder.Top, new Vector2(0f, -70f), new Vector2(1000f, 84f));
+            Image notice = SceneKit.CreateImage(menu, "SaveNotice", "SPR_Caption_Strip", HudBuilder.Top, new Vector2(0f, -70f), new Vector2(1020f, 84f));
             string[] keys = { MakjaStrings.SaveUsedBackup, MakjaStrings.SaveDamaged, MakjaStrings.SaveNewer };
             Object[] lines = System.Array.ConvertAll(
-                keys, key => (Object)CardBuilder.Label(notice.transform, key, key, Vector2.zero, new Vector2(930f, 60f), 40f, Color.white, 28f).gameObject);
+                keys, key => (Object)CardBuilder.Label(notice.transform, key, key, Vector2.zero, new Vector2(960f, 60f), 40f, Color.white).gameObject);
 
             KeyMenu keyMenu = SceneKit.AddKeyMenu(menu, start, null, start, daily, free, stickers, settings, maps);
             SceneKit.Fit(canvas, logo, nameLabel, cats, start, daily, free, stickers, settings, maps, notice);
@@ -170,7 +170,7 @@ namespace CatGames.CatMakja.Editor
                 plates[i] = plate;
                 Image cat = CardBuilder.Portrait(plate.transform, BalanceReport.Hero, CatPose.Stand, new Vector2(0f, 42f), 350f, i * 0.3f);
                 cat.sprite = furs.GetLook(id).Poses.GetSprite(CatPose.Stand);
-                CardBuilder.Label(plate.transform, "Name", MakjaStrings.FurPrefix + id, new Vector2(0f, -166f), new Vector2(256f, 70f), 48f, UiPalette.Ink);
+                CardBuilder.Label(plate.transform, "Name", MakjaStrings.FurPrefix + id, new Vector2(0f, -166f), new Vector2(272f, 70f), 48f, UiPalette.Ink, 38f);
             }
 
             CardBuilder.Label(root, "Note", MakjaStrings.FurNote, new Vector2(0f, -212f), new Vector2(860f, 64f), CardBuilder.SmallFont, UiPalette.SoftInk);
@@ -254,11 +254,11 @@ namespace CatGames.CatMakja.Editor
             Image plate = SceneKit.CreateImage(root, "Round_" + round.RoundName, CardBuilder.InnerPanel, Middle, new Vector2(0f, y), new Vector2(900f, 190f));
             Button button = SceneKit.AddPlainButton(plate, SoundId.UiTap);
             RectTransform body = SceneKit.CreateRect(plate.transform, "Body", Middle, Vector2.zero, Vector2.zero);
-            CardBuilder.Label(body, "Name", MakjaStrings.RoundPrefix + round.RoundName, new Vector2(-285f, 32f), new Vector2(270f, 80f), 60f, UiPalette.Ink);
+            CardBuilder.Label(body, "Name", MakjaStrings.RoundPrefix + round.RoundName, new Vector2(-284f, 32f), new Vector2(280f, 80f), 60f, UiPalette.Ink);
             bool hasMutator = round.Mutator != null;
             string mapKey = hasMutator ? MakjaStrings.MutatorPrefix + round.Mutator.MutatorName : MakjaStrings.MapPrefix + round.Course.Map;
             float facesX = hasMutator ? 60f : 0f;
-            CardBuilder.Label(body, "Map", mapKey, new Vector2(-285f, -42f), new Vector2(270f, 56f), 42f, UiPalette.SoftInk, 32f);
+            CardBuilder.Label(body, "Map", mapKey, new Vector2(hasMutator ? -270f : -284f, -42f), new Vector2(310f, 56f), 42f, UiPalette.SoftInk, 34f);
             CardBuilder.Portrait(body, round.EnemyRunner.PersonaName, CatPose.Stand, new Vector2(facesX - 55f, 2f), 168f, 0f);
             CardBuilder.Portrait(body, round.EnemyMate.PersonaName, CatPose.Stand, new Vector2(facesX + 85f, -4f), 150f, 0.4f);
             if (round.Reward != ItemKind.None) SceneKit.CreateImage(body, "Reward", HudBuilder.ItemIconName(round.Reward), Middle, new Vector2(224f, 0f), new Vector2(104f, 104f));

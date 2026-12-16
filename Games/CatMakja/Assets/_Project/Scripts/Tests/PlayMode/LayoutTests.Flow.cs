@@ -213,6 +213,14 @@ namespace CatGames.CatMakja.Tests.PlayMode
                 yield return Tap(PauseButton);
                 yield return Settle();
                 yield return CheckAll("cup_pause", PauseCanvas, HudCanvas);
+                yield return Tap(RestartButton);
+                yield return Settle();
+                yield return CheckAll("confirm_restart", PauseCanvas, HudCanvas);
+                yield return Tap(ConfirmBackButton);
+                yield return Tap(PauseToTitleButton);
+                yield return Settle();
+                yield return CheckAll("confirm_leave", PauseCanvas, HudCanvas);
+                yield return Tap(ConfirmBackButton);
                 yield return Tap(PauseCanvas + "/Content/Card/SettingsButton");
                 yield return Settle();
                 yield return CheckAll("pause_settings", SettingsCanvas, HudCanvas);
@@ -272,6 +280,14 @@ namespace CatGames.CatMakja.Tests.PlayMode
             Assert.AreEqual(index, Find(canvas).GetComponent<UI.CutShow>().Index);
             yield return WaitUntil(() => Find(canvas + "/Hint").GetComponent<CanvasGroup>().alpha > 0f, "컷의 안내");
             yield return CheckAll(screen + index, canvas);
+            if (IsShown(canvas + "/Page2/LicensesButton"))
+            {
+                yield return Tap(canvas + "/Page2/LicensesButton");
+                yield return Settle();
+                yield return CheckAll("licenses", canvas);
+                yield return Tap(canvas + "/Licenses/Card/CloseButton");
+            }
+
             yield return Tap(canvas + "/SkipArea");
         }
 

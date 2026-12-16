@@ -22,7 +22,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
         private const string NameLabel = TitleMenu + "/NameLabel";
         private const string Logo = TitleMenu + "/Logo";
         private const string KoreanFont = "FNT_Jua_SDF";
-        private const string EnglishFont = "FNT_LiberationSans_SDF";
+        private const string EnglishFont = "FNT_FredokaOne_SDF";
 
         [UnityTest]
         public IEnumerator Flow_OnKoreanDevice_TouchStartPlaysMatchAndReturnsToTitle()

@@ -524,6 +524,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
             yield return SkipTo(MatchStage.Run);
             yield return Tap(PauseButton);
             yield return Tap(PauseToTitleButton);
+            yield return Tap(ConfirmLeaveButton);
             yield return WaitForScene(SceneNames.Title);
         }
 

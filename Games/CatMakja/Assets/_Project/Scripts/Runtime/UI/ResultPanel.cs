@@ -11,7 +11,8 @@ namespace CatGames.CatMakja.UI
     /// <summary>
     /// 결과 카드 (허브 §4.2): 이겼는지, 두 팀의 기록과 그 차이, 중계 한 줄, 그리고 단추들. 큰 단추가 이어지는 길이다
     /// (지면 다시 하기, 이기면 다음으로). 대회에서 같은 판을 두 번 지면 "순한 맛으로" 가 함께 선다.
-    /// 먼저 두 기록이 나란히 다시 달리고(RecordRace), 다 달린 뒤에 이겼는지와 나머지가 나온다. 누르면 달리기를 건너뛴다.
+    /// 이겼는지는 카드가 뜨는 순간 보인다: 끝 장면에서 이미 본 것을 감추면 떨리지 않고 기쁨만 늦는다. 그 아래에서 두 기록이 나란히 다시 달리고
+    /// (RecordRace), 다 달리면 아직 모르던 것, 곧 얼마나 차이 났는지와 나머지가 나온다. 누르면 달리기를 건너뛴다.
     /// 단추는 그보다 조금 뒤에 살아난다: 막판에 밀치기를 두드리던 손이 결과를 넘겨 버리지 않게. Enter 는 큰 단추다 (KeyMenu).
     /// </summary>
     public sealed class ResultPanel : MonoBehaviour
@@ -24,9 +25,7 @@ namespace CatGames.CatMakja.UI
         [SerializeField] private GameObject _lose;
         [SerializeField] private GameObject _loseFar;
 
-        // 두 팀이 나란히 다시 달리는 동안의 모습: 마주 선 두 주자
         [SerializeField] private RecordRace _race;
-        [SerializeField] private GameObject _faceOff;
         [SerializeField] private LocalizeStringEvent _difference;
         [SerializeField] private CanvasGroup _buttons;
         [SerializeField] private Button _rematchButton;
@@ -57,6 +56,10 @@ namespace CatGames.CatMakja.UI
         [SerializeField] private NewsBoard _news;
         [SerializeField] private float _fold = 150f;
 
+        // 두 기록이 달리는 동안에는 아직 빈 아래쪽을 접어 두고, 다 달리면 편다
+        [SerializeField] private float _raceFold = 440f;
+        [SerializeField] private float _unfoldSeconds = 0.18f;
+
         [Header("Timing")]
         [SerializeField] private float _buttonDelay = 1f;
 
@@ -81,6 +84,7 @@ namespace CatGames.CatMakja.UI
         private bool _isSeries;
         private float _age;
         private float _sinceReveal;
+        private float _restFold;
 
         private bool IsReady => !_race.IsRunning && _age >= _buttonDelay && _sinceReveal >= _revealDelay;
 
@@ -119,8 +123,18 @@ namespace CatGames.CatMakja.UI
         {
             if (!_content.activeSelf || _buttons.interactable) return;
             _age += Time.unscaledDeltaTime;
-            if (!_race.IsRunning) _sinceReveal += Time.unscaledDeltaTime;
+            if (!_race.IsRunning)
+            {
+                _sinceReveal += Time.unscaledDeltaTime;
+                FoldTo(Mathf.SmoothStep(_raceFold, _restFold, _sinceReveal / _unfoldSeconds));
+            }
+
             if (IsReady) SetButtons(true);
+        }
+
+        private void FoldTo(float fold)
+        {
+            _skin.offsetMin = new Vector2(0f, fold);
         }
 
         private void SetButtons(bool isReady)
@@ -192,12 +206,9 @@ namespace CatGames.CatMakja.UI
             var leave = (RectTransform)_titleButton.transform;
             leave.anchoredPosition = new Vector2(ready.OffersGentle ? _asideX : 0f, leave.anchoredPosition.y);
             _leaveLabel.SetEntry(_leaveKeys[(int)ready.Mode]);
-            float fold = isWon ? _fold : 0f;
-            _skin.offsetMin = new Vector2(0f, fold);
-            _newsPlace.anchoredPosition = new Vector2(0f, fold);
+            _restFold = isWon ? _fold : 0f;
+            _newsPlace.anchoredPosition = new Vector2(0f, _restFold);
             _news.Show(ready.News);
-
-            foreach (GameObject note in _notes) note.SetActive(!ready.IsSeries);
             _isSeries = ready.IsSeries;
             if (ready.IsSeries) SeriesText.Write(_series, ready.OurWins, ready.TheirWins);
         }
@@ -208,7 +219,9 @@ namespace CatGames.CatMakja.UI
             _age = 0f;
             _sinceReveal = 0f;
             SetButtons(false);
+            ShowOutcome();
             SetRevealed(false);
+            FoldTo(_raceFold);
             _content.SetActive(true);
             _race.Begin(message);
         }
@@ -220,15 +233,19 @@ namespace CatGames.CatMakja.UI
             _bus.Publish(new ResultRevealed(_result.PlayerWon));
         }
 
-        // 달리는 동안에는 이겼는지를 알리는 것이 하나도 보이지 않는다
-        private void SetRevealed(bool isRevealed)
+        private void ShowOutcome()
         {
             GameObject lose = _result.PlayerWon ? null : LoseFor(_result);
-            _win.SetActive(isRevealed && _result.PlayerWon);
-            _loseClose.SetActive(isRevealed && lose == _loseClose);
-            _lose.SetActive(isRevealed && lose == _lose);
-            _loseFar.SetActive(isRevealed && lose == _loseFar);
-            _faceOff.SetActive(!isRevealed);
+            _win.SetActive(_result.PlayerWon);
+            _loseClose.SetActive(lose == _loseClose);
+            _lose.SetActive(lose == _lose);
+            _loseFar.SetActive(lose == _loseFar);
+        }
+
+        // 두 기록이 다 달린 뒤에 나오는 것들
+        private void SetRevealed(bool isRevealed)
+        {
+            foreach (GameObject note in _notes) note.SetActive(isRevealed && !_isSeries);
             _difference.gameObject.SetActive(isRevealed);
             _series.gameObject.SetActive(isRevealed && _isSeries);
             _newsPlace.gameObject.SetActive(isRevealed);

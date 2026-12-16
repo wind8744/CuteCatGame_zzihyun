@@ -24,6 +24,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
     {
         private const string ReplayFrame = "UI_Replay/Frame";
         private const string RaceSkip = ResultCanvas + "/Content/SkipArea";
+        private const string DifferenceText = ResultCanvas + "/Content/Card/Difference";
         private const string WinText = ResultCanvas + "/Content/Card/Win";
         private const int MaxMatches = 10;
         private const int MeasuredFrames = 60 * 20;
@@ -95,7 +96,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator ResultRace_KeepsTheWinnerSecret_AndATapEndsIt()
+        public IEnumerator ResultRace_ShowsTheWinnerAtOnce_KeepsTheGapForTheEnd_AndATapEndsIt()
         {
             yield return OpenMatch();
             while (Director.Stage != MatchStage.Result) Step();
@@ -105,18 +106,20 @@ namespace CatGames.CatMakja.Tests.PlayMode
             Services.Get<EventBus>().Publish(new MatchEnded(true, false, new TeamScore(true, 21.37f, 1f), new TeamScore(true, 21.61f, 1f)));
             yield return null;
             Assert.IsTrue(race.IsRunning);
-            Assert.IsFalse(IsShown(WinText), "달리는 동안 승패가 보이지 않는다");
+            Assert.IsTrue(IsShown(WinText), "끝 장면에서 본 승패를 감추지 않는다");
+            Assert.IsFalse(IsShown(DifferenceText), "차이는 다 달린 뒤에 나온다");
             Assert.IsFalse(Find(ResultButtons).GetComponent<CanvasGroup>().interactable);
             yield return Tap(RaceSkip);
             Assert.IsFalse(race.IsRunning, "누르면 끝으로 간다");
-            Assert.IsTrue(IsShown(WinText));
+            Assert.IsTrue(IsShown(DifferenceText));
             yield return WaitUntil(() => Find(ResultButtons).GetComponent<CanvasGroup>().interactable, "결과 단추");
         }
 
         /// <summary>경기 둘을 끝까지: 자막, 슬로모션, 다시 보기, 카드가 다 들어 있다. 첫 경기에서 한 번만 생기는 것을 먼저 만든다.</summary>
         [UnityTest]
-        public IEnumerator Frames_WithCommentaryAndReplay_AllocateNothingWhileRunning()
+        public IEnumerator Frames_WithCommentaryAndReplay_AllocateNothingWhileRunning([Values] CommentaryTone tone)
         {
+            Services.Get<CommentarySettings>().Choose(tone);
             yield return OpenMatch();
             yield return PlayToReplay();
             while (Director.Stage != MatchStage.Result) Step();

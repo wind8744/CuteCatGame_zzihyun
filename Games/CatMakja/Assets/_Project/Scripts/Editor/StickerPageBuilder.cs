@@ -97,8 +97,8 @@ namespace CatGames.CatMakja.Editor
             {
                 Image plate = SceneKit.CreateImage(root, "Kind_" + kinds[i], CardBuilder.InnerPanel, Middle, new Vector2((i - 1) * 303f, 686f), new Vector2(288f, 78f));
                 plate.color = fills[i];
-                CardBuilder.Label(plate.transform, "Label", MakjaStrings.StickerKindPrefix + kinds[i], new Vector2(-52f, 0f), new Vector2(150f, 56f), CardBuilder.SmallFont, UiPalette.Ink, 32f);
-                counts[i] = SceneKit.AddNumber(SceneKit.CreateRect(plate.transform, "Count", Middle, new Vector2(76f, 0f), new Vector2(110f, 56f)), 42f, UiPalette.SoftInk);
+                CardBuilder.Label(plate.transform, "Label", MakjaStrings.StickerKindPrefix + kinds[i], new Vector2(-50f, 0f), new Vector2(164f, 56f), CardBuilder.SmallFont, UiPalette.Ink);
+                counts[i] = SceneKit.AddNumber(SceneKit.CreateRect(plate.transform, "Count", Middle, new Vector2(86f, 0f), new Vector2(100f, 56f)), 42f, UiPalette.SoftInk);
             }
 
             var album = MakjaDataBuilder.LoadRequired<StickerAlbumAsset>(MakjaPaths.StickerAlbum);
@@ -180,10 +180,10 @@ namespace CatGames.CatMakja.Editor
         private static void Line(Transform root, int index, string group, string sprite, string nameKey, string noteKey)
         {
             Image plate = SceneKit.CreateImage(root, "Line" + index, CardBuilder.InnerPanel, Middle, new Vector2(0f, 352f - index * 200f), new Vector2(880f, 184f));
-            Image icon = SceneKit.CreateImage(plate.transform, "Icon", MakjaViewBuilder.LoadSprite(group, sprite), Middle, new Vector2(-344f, 0f), new Vector2(120f, 120f));
+            Image icon = SceneKit.CreateImage(plate.transform, "Icon", MakjaViewBuilder.LoadSprite(group, sprite), Middle, new Vector2(-366f, 0f), new Vector2(120f, 120f));
             icon.preserveAspect = true;
-            TextMeshProUGUI name = CardBuilder.Label(plate.transform, "Name", nameKey, new Vector2(70f, 34f), new Vector2(660f, 74f), 56f, UiPalette.Ink);
-            TextMeshProUGUI note = CardBuilder.Label(plate.transform, "Note", noteKey, new Vector2(70f, -36f), new Vector2(660f, 56f), CardBuilder.SmallFont, UiPalette.SoftInk, 36f);
+            TextMeshProUGUI name = CardBuilder.Label(plate.transform, "Name", nameKey, new Vector2(58f, 34f), new Vector2(692f, 74f), 56f, UiPalette.Ink);
+            TextMeshProUGUI note = CardBuilder.Label(plate.transform, "Note", noteKey, new Vector2(58f, -36f), new Vector2(692f, 56f), CardBuilder.SmallFont, UiPalette.SoftInk);
             name.alignment = TextAlignmentOptions.MidlineLeft;
             note.alignment = TextAlignmentOptions.MidlineLeft;
         }

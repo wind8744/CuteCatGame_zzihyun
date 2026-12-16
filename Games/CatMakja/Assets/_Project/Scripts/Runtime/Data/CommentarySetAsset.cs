@@ -9,6 +9,7 @@ namespace CatGames.CatMakja.Data
     public sealed class CommentarySetAsset : ScriptableObject
     {
         private const string KeyPrefix = "talk.";
+        private const string ExcitedKeyPrefix = "talk.excited.";
 
         // CommentaryKind 의 번호 순서
         [SerializeField] private CommentaryRule[] _rules = Array.Empty<CommentaryRule>();
@@ -65,10 +66,10 @@ namespace CatGames.CatMakja.Data
             return _rules[(int)kind];
         }
 
-        /// <summary>표의 키. variant 는 0 부터 세고 키는 1 부터 센다.</summary>
-        public static string KeyOf(CommentaryKind kind, int variant)
+        /// <summary>표의 키. variant 는 0 부터 세고 키는 1 부터 센다. 말투마다 글의 수가 같다.</summary>
+        public static string KeyOf(CommentaryKind kind, int variant, CommentaryTone tone)
         {
-            return KeyPrefix + kind + "." + (variant + 1);
+            return (tone == CommentaryTone.Excited ? ExcitedKeyPrefix : KeyPrefix) + kind + "." + (variant + 1);
         }
 
         /// <summary>그 글을 띄워 둘 시간 (초).</summary>

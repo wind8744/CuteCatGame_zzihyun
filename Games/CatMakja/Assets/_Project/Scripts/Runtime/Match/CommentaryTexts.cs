@@ -18,7 +18,7 @@ namespace CatGames.CatMakja.Match
         private const string SecondsMark = "{1}";
 
         // 가장 작은 글씨로 한 줄에 들어가는 너비 (한글 한 자가 1). 어긋나면 LayoutTests 가 세 줄이 된 것을 잡는다.
-        private const float RowWidth = 26f;
+        private const float RowWidth = 20f;
         private const float NarrowWidth = 0.54f;
         private const char FirstWide = '\u1100';
 
@@ -27,6 +27,7 @@ namespace CatGames.CatMakja.Match
         private readonly PersonaAsset[] _cast = new PersonaAsset[4];
         private readonly string[][] _lines = new string[Kinds][];
         private Locale _locale;
+        private CommentaryTone _tone;
 
         public CommentaryTexts(CommentarySetAsset set, string namePrefix)
         {
@@ -34,12 +35,13 @@ namespace CatGames.CatMakja.Match
             _namePrefix = namePrefix;
         }
 
-        /// <summary>넷의 이름으로 글을 만든다. 앞 경기와 같은 넷이고 언어도 같으면 아무 일도 하지 않고 false 다.</summary>
-        public bool Prepare(PersonaAsset a, PersonaAsset b, PersonaAsset c, PersonaAsset d)
+        /// <summary>넷의 이름으로 그 말투의 글을 만든다. 앞과 같은 넷이고 언어와 말투도 같으면 아무 일도 하지 않고 false 다.</summary>
+        public bool Prepare(PersonaAsset a, PersonaAsset b, PersonaAsset c, PersonaAsset d, CommentaryTone tone)
         {
             Locale locale = LocalizationSettings.SelectedLocale;
-            if (_locale == locale && _cast[0] == a && _cast[1] == b && _cast[2] == c && _cast[3] == d) return false;
+            if (_locale == locale && _tone == tone && _cast[0] == a && _cast[1] == b && _cast[2] == c && _cast[3] == d) return false;
             _locale = locale;
+            _tone = tone;
             (_cast[0], _cast[1], _cast[2], _cast[3]) = (a, b, c, d);
             string[] names = Array.ConvertAll(_cast, persona => Text(_namePrefix + persona.PersonaName));
             for (int kind = 0; kind < Kinds; kind++)
@@ -48,7 +50,7 @@ namespace CatGames.CatMakja.Match
                 var lines = new string[count * _cast.Length];
                 for (int i = 0; i < count; i++)
                 {
-                    string text = Text(CommentarySetAsset.KeyOf((CommentaryKind)kind, i));
+                    string text = Text(CommentarySetAsset.KeyOf((CommentaryKind)kind, i, tone));
                     for (int cat = 0; cat < names.Length; cat++) lines[i * names.Length + cat] = BreakRows(text.Replace("{0}", names[cat]));
                 }
 
@@ -61,8 +63,6 @@ namespace CatGames.CatMakja.Match
         /// <summary>그 줄의 글. who 는 이름이 들어갈 고양이다.</summary>
         public string Get(in CommentaryLine line, PersonaAsset who)
         {
-            // 경기 도중에 설정에서 언어를 바꿨다
-            if (_locale != LocalizationSettings.SelectedLocale) Prepare(_cast[0], _cast[1], _cast[2], _cast[3]);
             int cat = Math.Max(0, Array.IndexOf(_cast, who));
             string text = _lines[(int)line.Kind][line.Variant * _cast.Length + cat];
             return line.Hundredths > 0 ? text.Replace(SecondsMark, NumberText.Seconds(line.Hundredths)) : text;
@@ -82,7 +82,7 @@ namespace CatGames.CatMakja.Match
 
         /// <summary>
         /// 문장 사이에서 줄을 바꾼다: 앞줄이 깔고 뒷줄이 받는다. 낱말로 흘리면 받는 말의 첫마디가 윗줄 끝에 먼저 보인다.
-        /// 어느 쪽이든 한 줄에 다 들어가지 않으면 그대로 두어 낱말로 흐르게 한다.
+        /// 그래서는 한 줄에 다 들어가지 않으면 두 줄의 길이가 비슷한 낱말 사이에서 바꾼다.
         /// </summary>
         internal static string BreakRows(string text)
         {
@@ -98,7 +98,24 @@ namespace CatGames.CatMakja.Match
                 bestWidth = width;
             }
 
+            if (best < 0 && WidthOf(text, 0, text.Length) > RowWidth) best = MiddleSpace(text);
             return best < 0 ? text : text.Substring(0, best) + "\n" + text.Substring(best + 1);
+        }
+
+        private static int MiddleSpace(string text)
+        {
+            int best = -1;
+            float bestWidth = float.MaxValue;
+            for (int i = 1; i < text.Length - 1; i++)
+            {
+                if (text[i] != ' ') continue;
+                float width = Math.Max(WidthOf(text, 0, i), WidthOf(text, i + 1, text.Length));
+                if (width >= bestWidth) continue;
+                best = i;
+                bestWidth = width;
+            }
+
+            return best;
         }
 
         private static float WidthOf(string text, int from, int to)

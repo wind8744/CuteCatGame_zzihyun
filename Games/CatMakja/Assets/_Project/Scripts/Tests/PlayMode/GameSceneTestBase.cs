@@ -71,6 +71,11 @@ namespace CatGames.CatMakja.Tests.PlayMode
         protected const string ResumeButton = PauseCanvas + "/Content/Card/ResumeButton";
         protected const string RestartButton = PauseCanvas + "/Content/Card/RestartButton";
         protected const string PauseToTitleButton = PauseCanvas + "/Content/Card/TitleButton";
+        protected const string ConfirmCard = PauseCanvas + "/Confirm/Card";
+        protected const string ConfirmRestartButton = ConfirmCard + "/RestartButton";
+        protected const string ConfirmLeaveButton = ConfirmCard + "/LeaveButton";
+        protected const string ConfirmBackButton = ConfirmCard + "/BackButton";
+        protected const string ToneButtonPrefix = SettingsCard + "/Commentary/ToneButton_";
         protected const string ShoveButton = HudCanvas + "/ShoveZone";
         protected const string ItemButton = HudCanvas + "/ItemButton";
         protected const string PickButtonPrefix = CardsCanvas + "/Lineup/Card/ItemTray/Pick_";

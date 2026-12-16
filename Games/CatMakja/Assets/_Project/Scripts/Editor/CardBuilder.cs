@@ -109,7 +109,6 @@ namespace CatGames.CatMakja.Editor
             GameObject loseFar = Outcome(card.transform, "LoseFar", MakjaStrings.ResultLoseFar, MakjaStrings.ResultLoseFarNote, CatPose.Stand);
             RecordLane ours = BuildLane(card.transform, "Ours", MakjaStrings.HudUs, 92f, UiPalette.AllyFill, BalanceReport.Hero, LineupRole.Hero);
             RecordLane theirs = BuildLane(card.transform, "Theirs", MakjaStrings.HudThem, -46f, UiPalette.EnemyFill, BalanceReport.Nabi, LineupRole.EnemyRunner);
-            GameObject faceOff = BuildFaceOff(card.transform);
             TextMeshProUGUI difference = Label(card.transform, "Difference", MakjaStrings.ResultClose, new Vector2(0f, -146f), new Vector2(820f, 76f), BodyFont, UiPalette.Ink);
 
             RectTransform buttons = SceneKit.CreateRect(card.transform, "Buttons", Middle, Vector2.zero, Vector2.zero);
@@ -130,8 +129,7 @@ namespace CatGames.CatMakja.Editor
             SceneKit.SetObject(panel, "_loseClose", loseClose);
             SceneKit.SetObject(panel, "_lose", lose);
             SceneKit.SetObject(panel, "_loseFar", loseFar);
-            SceneKit.SetObject(panel, "_race", BuildRace(canvas, content, ours, theirs, faceOff));
-            SceneKit.SetObject(panel, "_faceOff", faceOff);
+            SceneKit.SetObject(panel, "_race", BuildRace(canvas, content, ours, theirs));
             SceneKit.SetObject(panel, "_difference", difference.GetComponent<LocalizeStringEvent>());
             SceneKit.SetObject(panel, "_buttons", buttons.gameObject.AddComponent<CanvasGroup>());
             SceneKit.SetObject(panel, "_rematchButton", rematch);
@@ -177,9 +175,9 @@ namespace CatGames.CatMakja.Editor
             {
                 Image plate = SceneKit.CreateImage(root, "Chip" + i, InnerPanel, Middle, new Vector2((i % 2 - 0.5f) * 2f * NewsAsideX, -(i / 2) * RowGap), size);
                 plate.gameObject.AddComponent<PopIn>();
-                StickerPicture picture = AddPicture(plate.transform, "Picture", new Vector2(-166f, 0f), 96f);
-                TextMeshProUGUI kind = Label(plate.transform, "Kind", MakjaStrings.NewsSticker, new Vector2(62f, 30f), new Vector2(300f, 48f), MinFont, UiPalette.SoftInk, 32f);
-                TextMeshProUGUI name = Label(plate.transform, "Name", MakjaStrings.NewsCrown, new Vector2(62f, -20f), new Vector2(300f, 60f), BodyFont * 0.9f, UiPalette.Ink, 34f);
+                StickerPicture picture = AddPicture(plate.transform, "Picture", new Vector2(-174f, 0f), 88f);
+                TextMeshProUGUI kind = Label(plate.transform, "Kind", MakjaStrings.NewsSticker, new Vector2(50f, 30f), new Vector2(312f, 48f), MinFont, UiPalette.SoftInk, 34f);
+                TextMeshProUGUI name = Label(plate.transform, "Name", MakjaStrings.NewsCrown, new Vector2(50f, -20f), new Vector2(312f, 60f), BodyFont * 0.9f, UiPalette.Ink, 34f);
                 var chip = new SerializedObject(plate.gameObject.AddComponent<NewsChip>());
                 SceneKit.SetObject(chip, "_plate", plate);
                 SceneKit.SetObject(chip, "_picture", picture);
@@ -278,9 +276,35 @@ namespace CatGames.CatMakja.Editor
             SceneKit.SetObject(panel, "_settingsButton", options);
             SceneKit.SetObject(panel, "_settings", settings);
             SceneKit.AddKeyMenu(content, resume, null, resume, restart, options, title);
+            Image confirm = BuildConfirm(canvas, panel);
             panel.ApplyModifiedPropertiesWithoutUndo();
-            SceneKit.Fit(canvas, card);
+            SceneKit.Fit(canvas, card, confirm);
             content.gameObject.SetActive(false);
+        }
+
+        // 하던 경기를 버리기 전에 한 번 묻는 창. Enter 는 돌아가기다: 두드리던 키가 경기를 버리지 않게.
+        private static Image BuildConfirm(RectTransform canvas, SerializedObject panel)
+        {
+            RectTransform screen = Screen(canvas, "Confirm");
+            screen.GetComponentInChildren<Image>().raycastTarget = true;
+            Image card = Card(screen, Vector2.zero, new Vector2(880f, 800f));
+            var titleAt = new Vector2(0f, 250f);
+            var titleSize = new Vector2(780f, 120f);
+            TextMeshProUGUI askRestart = Label(card.transform, "AskRestart", MakjaStrings.ConfirmRestart, titleAt, titleSize, 84f, UiPalette.Ink);
+            TextMeshProUGUI askLeave = Label(card.transform, "AskLeave", MakjaStrings.ConfirmLeave, titleAt, titleSize, 84f, UiPalette.Ink);
+            Label(card.transform, "Note", MakjaStrings.ConfirmNote, new Vector2(0f, 146f), new Vector2(780f, 68f), SmallFont, UiPalette.SoftInk);
+            Button restart = PauseButton(card.transform, "RestartButton", MakjaStrings.ResultRematch, Primary, SoundId.UiStart, -10f);
+            Button leave = PauseButton(card.transform, "LeaveButton", MakjaStrings.PauseLeave, Primary, SoundId.UiBack, -10f);
+            Button back = PauseButton(card.transform, "BackButton", MakjaStrings.ConfirmBack, Secondary, SoundId.UiTap, -210f);
+            SceneKit.SetObject(panel, "_confirm", screen.gameObject);
+            SceneKit.SetObject(panel, "_askRestart", askRestart.gameObject);
+            SceneKit.SetObject(panel, "_askLeave", askLeave.gameObject);
+            SceneKit.SetObject(panel, "_confirmRestartButton", restart);
+            SceneKit.SetObject(panel, "_confirmLeaveButton", leave);
+            SceneKit.SetObject(panel, "_backButton", back);
+            SceneKit.AddKeyMenu(screen, back, null, restart, leave, back);
+            screen.gameObject.SetActive(false);
+            return card;
         }
 
         private static Button PauseButton(Transform parent, string name, string key, string sprite, SoundId sound, float y)
@@ -320,10 +344,10 @@ namespace CatGames.CatMakja.Editor
             TextMeshProUGUI series = Label(plate.transform, "Label", MakjaStrings.CardSeries, Vector2.zero, new Vector2(700f, 76f), BodyFont, UiPalette.Ink);
 
             // 작은 폰에서도 오른쪽 위의 멈춤 단추를 가리지 않는 폭이다
-            Image rule = SceneKit.CreateImage(root, "Mutator", InnerPanel, Middle, new Vector2(0f, 648f), new Vector2(720f, 150f));
+            Image rule = SceneKit.CreateImage(root, "Mutator", InnerPanel, Middle, new Vector2(-14f, 648f), new Vector2(748f, 150f));
             rule.color = UiPalette.Mint;
             TextMeshProUGUI ruleName = Label(rule.transform, "Name", MakjaStrings.MutatorPrefix + "Balloon", new Vector2(0f, 32f), new Vector2(680f, 66f), BodyFont, UiPalette.Ink);
-            TextMeshProUGUI ruleNote = Label(rule.transform, "Note", MakjaStrings.MutatorNotePrefix + "Balloon", new Vector2(0f, -32f), new Vector2(680f, 54f), SmallFont, UiPalette.SoftInk, 34f);
+            TextMeshProUGUI ruleNote = Label(rule.transform, "Note", MakjaStrings.MutatorNotePrefix + "Balloon", new Vector2(0f, -32f), new Vector2(726f, 54f), SmallFont, UiPalette.SoftInk);
             var firstSize = new Vector2(800f, 60f);
             TextMeshProUGUI runFirst = Label(root, "First", MakjaStrings.CardWeFirst, new Vector2(0f, -426f), firstSize, BodyFont * 0.85f, UiPalette.Ink);
             TextMeshProUGUI blockFirst = Label(root, "Second", MakjaStrings.CardWeBlock, new Vector2(0f, -426f), firstSize, BodyFont * 0.85f, UiPalette.Ink);
@@ -569,19 +593,7 @@ namespace CatGames.CatMakja.Editor
             return component;
         }
 
-        // 두 기록이 달리는 동안의 카드 윗자리: 두 편의 주자가 마주 보고 기다린다. 이겼는지는 아직 어디에도 없다.
-        private static GameObject BuildFaceOff(Transform parent)
-        {
-            const float Size = 350f;
-            RectTransform root = SceneKit.CreateRect(parent, "FaceOff", Middle, Vector2.zero, Vector2.zero);
-            AddFace(Portrait(root, BalanceReport.Hero, CatPose.Stand, new Vector2(-215f, 330f), Size, 0f), LineupRole.Hero, CatPose.Stand, null, null, CatFacing.Right);
-            AddFace(Portrait(root, BalanceReport.Nabi, CatPose.Stand, new Vector2(215f, 330f), Size, 0.35f), LineupRole.EnemyRunner, CatPose.Stand, null, null, CatFacing.Left);
-            Image versus = SceneKit.CreateImage(root, "Versus", MakjaViewBuilder.LoadSprite(FxGroup, "SPR_WordSticker_Burst"), Middle, new Vector2(0f, 350f), new Vector2(190f, 130f));
-            Label(versus.transform, "Label", MakjaStrings.CardVersus, Vector2.zero, new Vector2(110f, 66f), 58f, UiPalette.Ink);
-            return root.gameObject;
-        }
-
-        private static RecordRace BuildRace(RectTransform canvas, RectTransform content, RecordLane ours, RecordLane theirs, GameObject faceOff)
+        private static RecordRace BuildRace(RectTransform canvas, RectTransform content, RecordLane ours, RecordLane theirs)
         {
             Button skip = HudBuilder.CreateSkipArea(content);
             var component = canvas.gameObject.AddComponent<RecordRace>();
@@ -589,7 +601,6 @@ namespace CatGames.CatMakja.Editor
             SceneKit.SetObject(race, "_ours", ours);
             SceneKit.SetObject(race, "_theirs", theirs);
             SceneKit.SetObject(race, "_skipArea", skip);
-            SceneKit.SetObjects(race, "_lowered", new Object[] { ours.transform, theirs.transform, faceOff.transform });
             race.ApplyModifiedPropertiesWithoutUndo();
             skip.gameObject.SetActive(false);
             return component;

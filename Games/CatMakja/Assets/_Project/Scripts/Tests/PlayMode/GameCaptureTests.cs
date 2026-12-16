@@ -303,7 +303,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
             {
                 for (int i = 0; i < set.GetRule(kind).LineCount; i++)
                 {
-                    string line = LocalizationSettings.StringDatabase.GetLocalizedString(GameText.TableName, CommentarySetAsset.KeyOf(kind, i));
+                    string line = LocalizationSettings.StringDatabase.GetLocalizedString(GameText.TableName, CommentarySetAsset.KeyOf(kind, i, CommentaryTone.Solemn));
                     string longest = "";
                     foreach (string piece in line.Split(new[] { "{0}", "{1}" }, StringSplitOptions.None))
                     {

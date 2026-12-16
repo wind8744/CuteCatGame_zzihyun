@@ -8,7 +8,7 @@ namespace CatGames.CatMakja.UI
 {
     /// <summary>
     /// 중계 자막의 띠 (허브 §6.3, §12.1). 위 띠 바로 아래에 서서 골목의 맨 위쪽만 덮는다. 무엇을 언제 말할지는 MatchCommentary 가 정하고 여기서는 보이기만 한다.
-    /// 글은 줄이 바뀔 때만 다시 짠다. 켜고 끄는 것은 투명도다.
+    /// 바탕은 글의 너비만큼만 펼치고, 고양이가 뒤로 들어오면 비친다 (CatPeek). 글은 줄이 바뀔 때만 다시 짠다. 켜고 끄는 것은 투명도다.
     /// </summary>
     public sealed class CommentaryStrip : MonoBehaviour
     {
@@ -18,7 +18,12 @@ namespace CatGames.CatMakja.UI
 
         [SerializeField] private CanvasGroup _group;
         [SerializeField] private RectTransform _body;
+        [SerializeField] private RectTransform _plate;
         [SerializeField] private TMP_Text _text;
+
+        // 글의 양옆에 남기는 바탕, 그리고 짧은 글에도 지키는 너비
+        [SerializeField] private float _margin = 34f;
+        [SerializeField] private float _minWidth = 300f;
 
         [Header("Feel")]
         [SerializeField] private float _inSeconds = 0.16f;
@@ -96,6 +101,9 @@ namespace CatGames.CatMakja.UI
         private void OnCommentaryShown(CommentaryShown line)
         {
             _text.text = line.Text;
+            _text.ForceMeshUpdate();
+            float width = Mathf.Min(_text.textBounds.size.x + _margin * 2f, _body.rect.width);
+            _plate.sizeDelta = new Vector2(Mathf.Max(width, _minWidth), _plate.sizeDelta.y);
             _isShown = true;
             _shown = 0f;
             Draw();

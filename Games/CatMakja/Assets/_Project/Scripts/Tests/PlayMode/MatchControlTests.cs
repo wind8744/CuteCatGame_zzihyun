@@ -100,6 +100,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
 
             yield return Tap(PauseButton);
             yield return Tap(RestartButton);
+            yield return Tap(ConfirmRestartButton);
             Assert.IsFalse(Match.IsPaused);
             Assert.AreEqual(MatchStage.Sweep, Director.Stage);
             Assert.IsFalse(IsShown(RestartButton), "창이 사라진다");
@@ -107,7 +108,42 @@ namespace CatGames.CatMakja.Tests.PlayMode
             yield return SkipTo(MatchStage.Run);
             yield return Tap(PauseButton);
             yield return Tap(PauseToTitleButton);
+            yield return Tap(ConfirmLeaveButton);
             yield return WaitForScene(SceneNames.Title);
+        }
+
+        /// <summary>하던 경기를 버리는 것은 모두 한 번 묻는다: 다시 하기, 나가기, R 키. 돌아가기와 Enter 는 아무것도 버리지 않는다.</summary>
+        [UnityTest]
+        public IEnumerator Pause_LeavingOrRestarting_AsksFirst_AndGoingBackKeepsTheMatch()
+        {
+            yield return OpenRun();
+            MatchDirector director = Director;
+            int ticks = director.World.ClockTicks;
+            foreach (string button in new[] { RestartButton, PauseToTitleButton })
+            {
+                yield return Tap(PauseButton);
+                yield return Tap(button);
+                Assert.IsTrue(IsShown(ConfirmCard), button + " 이 묻지 않는다");
+                Assert.IsFalse(IsShown(ResumeButton), "묻는 동안 뒤의 창이 남아 있다");
+                Assert.AreEqual(button == RestartButton, IsShown(ConfirmRestartButton));
+                Assert.AreEqual(button != RestartButton, IsShown(ConfirmLeaveButton));
+                yield return Tap(ConfirmBackButton);
+                Assert.IsTrue(Match.IsPaused, "돌아가면 멈춘 그대로다");
+                Assert.IsTrue(IsShown(ResumeButton));
+                yield return Tap(ResumeButton);
+                yield return WaitUntil(() => Match.ResumeSecondsLeft <= 0f, "세기의 끝");
+            }
+
+            yield return Press(Key.R);
+            Assert.IsTrue(IsShown(ConfirmRestartButton), "R 이 경기를 바로 버린다");
+            Assert.IsTrue(Match.IsPaused);
+            yield return Press(Key.Enter);
+            Assert.IsFalse(IsShown(ConfirmCard), "Enter 는 돌아가기다");
+            yield return Press(Key.Escape);
+            Assert.IsFalse(Match.IsPaused);
+            Assert.AreSame(director, Director);
+            Assert.AreEqual(MatchStage.Run, Director.Stage);
+            Assert.GreaterOrEqual(Director.World.ClockTicks, ticks, "하던 경기가 그대로다");
         }
 
         [UnityTest]

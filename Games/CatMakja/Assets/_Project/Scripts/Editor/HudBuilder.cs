@@ -41,7 +41,7 @@ namespace CatGames.CatMakja.Editor
         private const float ScoreWidth = 284f;
         private const float ScoreGap = 10f;
         private const float BarWidth = 44f;
-        private const float BarHeight = 830f;
+        private const float BarHeight = 790f;
         private const float BarPadding = 10f;
         private const float MarkerAside = 60f;
 
@@ -49,13 +49,15 @@ namespace CatGames.CatMakja.Editor
         private const float PointerTop = -300f;
         private const float PointerBottom = 560f;
 
-        // 중계 자막: 기록의 띠 바로 아래이고, 왼쪽의 막대와 표식을 비켜 선다
-        private const float CaptionFont = 46f;
-        private const float CaptionMinFont = 36f;
-        private static readonly Vector2 CaptionPosition = new Vector2(62f, -290f);
-        private static readonly Vector2 CaptionSize = new Vector2(900f, 136f);
+        // 중계 자막: 기록의 띠에 붙어 서고, 왼쪽의 막대와 표식을 비켜 선다. 두 줄이 딱 들어가는 높이다: 위에서 들어오는 고양이를 덜 가린다.
+        private const float CaptionFont = 42f;
+        private const float CaptionMinFont = 40f;
+        private static readonly Vector2 CaptionPosition = new Vector2(70f, -272f);
+        private static readonly Vector2 CaptionSize = new Vector2(900f, 112f);
         private static readonly Color CaptionFill = new Color32(UiPalette.Ink.r, UiPalette.Ink.g, UiPalette.Ink.b, 214);
-        private static readonly Vector2 CaptionPadding = new Vector2(88f, 20f);
+        private static readonly Vector2 CaptionPadding = new Vector2(46f, 8f);
+        private const float CaptionBehindAlpha = 0.5f;
+        private const float ButtonBehindAlpha = 0.4f;
         private const float PointerBaseline = -18f;
         private const float PointerBelowShow = 0.02f;
         private const float PointerBelowHide = 0.06f;
@@ -79,8 +81,9 @@ namespace CatGames.CatMakja.Editor
         private static readonly Vector2 ShoveSize = new Vector2(256f, 269f);
         private static readonly Vector2 RingSize = new Vector2(320f, 320f);
 
-        // 소품 단추는 밀치기 단추의 왼쪽이다 (64 pt). 더 올리면 작은 폰에서 결과 카드의 단추 밑에 깔려, 누르던 엄지가 타이틀로 나간다 (LayoutTests).
-        private static readonly Vector2 ItemPosition = new Vector2(-472f, 284f);
+        // 소품 단추는 밀치기 단추의 왼쪽 아래다 (64 pt): 엄지가 도는 호 위이고, 고양이가 막 들어오는 맨 아래의 띠만 덮는다.
+        // 올리면 작은 폰에서 결과 카드의 단추 밑에 깔려, 누르던 엄지가 타이틀로 나간다 (LayoutTests).
+        private static readonly Vector2 ItemPosition = new Vector2(-452f, 124f);
         private static readonly Vector2 ItemSize = new Vector2(204f, 216f);
         private static readonly Vector2 ItemIconSize = new Vector2(124f, 124f);
         private static readonly Vector2 DotSize = new Vector2(40f, 40f);
@@ -98,7 +101,7 @@ namespace CatGames.CatMakja.Editor
             SceneKit.SetObject(hud, "_runBadge", runBadge);
             SceneKit.SetObject(hud, "_blockBadge", blockBadge);
 
-            Image halfStrip = SceneKit.CreateImage(canvas, "Half", "SPR_Caption_Strip", TopLeft, new Vector2(134f, -158f), new Vector2(200f, 64f));
+            Image halfStrip = SceneKit.CreateImage(canvas, "Half", "SPR_Caption_Strip", TopLeft, new Vector2(134f, -178f), new Vector2(200f, 68f));
             SceneKit.SetObject(hud, "_firstHalf", HalfLabel(halfStrip, "First", MakjaStrings.HudFirstHalf));
             SceneKit.SetObject(hud, "_secondHalf", HalfLabel(halfStrip, "Second", MakjaStrings.HudSecondHalf));
 
@@ -180,6 +183,8 @@ namespace CatGames.CatMakja.Editor
             Fill(cooldown, Image.FillMethod.Vertical, (int)Image.OriginVertical.Top);
             cooldown.fillAmount = 0f;
 
+            AddPeek(canvas, face, face.gameObject.AddComponent<CanvasGroup>(), ButtonBehindAlpha);
+
             item = BuildItemButton(canvas, serialized);
             SceneKit.SetObject(serialized, "_stick", stick);
             SceneKit.SetObject(serialized, "_shove", shove);
@@ -231,6 +236,7 @@ namespace CatGames.CatMakja.Editor
             SceneKit.SetObject(controls, "_item", button);
             SceneKit.SetObject(controls, "_itemGroup", plate.gameObject.AddComponent<CanvasGroup>());
             SceneKit.SetObject(controls, "_itemFace", face);
+            AddPeek(canvas, face, face.gameObject.AddComponent<CanvasGroup>(), ButtonBehindAlpha);
             return button;
         }
 
@@ -311,7 +317,7 @@ namespace CatGames.CatMakja.Editor
         // 세로 막대: 아래가 출발, 위가 결승이다. 표식은 막대의 오른쪽에 서서 왼쪽을 가리킨다.
         private static RectTransform BuildBar(RectTransform canvas, SerializedObject hud)
         {
-            Image frame = SceneKit.CreateImage(canvas, "Progress", "SPR_ProgressBar_Frame", TopLeft, new Vector2(46f, -700f), new Vector2(BarWidth, BarHeight));
+            Image frame = SceneKit.CreateImage(canvas, "Progress", "SPR_ProgressBar_Frame", TopLeft, new Vector2(46f, -736f), new Vector2(BarWidth, BarHeight));
             RectTransform bar = SceneKit.CreateRect(frame.transform, "Bar", Middle, Vector2.zero, new Vector2(BarWidth - BarPadding * 2f, BarHeight - BarPadding * 2f));
             Image fill = SceneKit.CreateImage(bar, "Fill", "SPR_ProgressBar_Fill", new Vector2(0.5f, 0f), Vector2.zero, new Vector2(BarWidth - BarPadding * 2f, 100f));
             fill.rectTransform.pivot = new Vector2(0.5f, 0f);
@@ -462,16 +468,19 @@ namespace CatGames.CatMakja.Editor
         private static RectTransform BuildCaption(RectTransform canvas)
         {
             RectTransform root = SceneKit.CreateRect(canvas, "Commentary", Top, CaptionPosition, CaptionSize);
-            Image body = SceneKit.CreateImage(root, "Body", CardBuilder.InnerPanel, Middle, Vector2.zero, CaptionSize);
+            RectTransform body = SceneKit.CreateRect(root, "Body", Middle, Vector2.zero, CaptionSize);
+            Image plate = SceneKit.CreateImage(body, "Plate", CardBuilder.InnerPanel, Middle, Vector2.zero, CaptionSize);
 
             // 흰 고양이가 뒤로 지나가도 읽힌다: 숫자의 띠보다 짙다
-            body.color = CaptionFill;
+            plate.color = CaptionFill;
+            AddPeek(canvas, plate.rectTransform, plate.gameObject.AddComponent<CanvasGroup>(), CaptionBehindAlpha);
             RectTransform label = SceneKit.CreateRect(body.transform, "Text", Middle, Vector2.zero, CaptionSize - CaptionPadding);
             TextMeshProUGUI text = SceneKit.AddWrittenText(label, CaptionFont, CaptionMinFont, UiPalette.Cream);
             text.textWrappingMode = TextWrappingModes.Normal;
             var strip = new SerializedObject(canvas.gameObject.AddComponent<CommentaryStrip>());
             SceneKit.SetObject(strip, "_group", Group(body, 0f));
-            SceneKit.SetObject(strip, "_body", body.rectTransform);
+            SceneKit.SetObject(strip, "_body", body);
+            SceneKit.SetObject(strip, "_plate", plate.rectTransform);
             SceneKit.SetObject(strip, "_text", text);
             strip.ApplyModifiedPropertiesWithoutUndo();
             return root;
@@ -487,6 +496,19 @@ namespace CatGames.CatMakja.Editor
             SceneKit.SetObject(pointer, "_canvas", canvas);
             SceneKit.SetObject(pointer, "_body", body.rectTransform);
             pointer.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        // 뒤로 고양이가 들어오면 비친다
+        private static void AddPeek(RectTransform canvas, RectTransform area, CanvasGroup group, float behindAlpha)
+        {
+            group.blocksRaycasts = false;
+            group.interactable = false;
+            var peek = new SerializedObject(canvas.gameObject.AddComponent<CatPeek>());
+            SceneKit.SetObject(peek, "_canvas", canvas);
+            SceneKit.SetObject(peek, "_area", area);
+            SceneKit.SetObject(peek, "_group", group);
+            SceneKit.Find(peek, "_behindAlpha").floatValue = behindAlpha;
+            peek.ApplyModifiedPropertiesWithoutUndo();
         }
 
         private static void Fill(Image image, Image.FillMethod method, int origin)

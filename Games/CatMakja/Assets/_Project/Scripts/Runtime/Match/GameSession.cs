@@ -223,6 +223,8 @@ namespace CatGames.CatMakja.Match
                 RecordPlace = director.FirstRecord.Progress,
                 Verdict = Verdict(director),
                 RunnerView = _match.ViewOf(World.RunnerIndex),
+                BlockerViewA = View(world, 1),
+                BlockerViewB = View(world, 2),
                 RunnerAway = new Vector2(world.Runner.X - me.X, world.Runner.Y - me.Y),
                 Ours = Score(director, director.PlayerRunsFirst),
                 Theirs = Score(director, !director.PlayerRunsFirst),
@@ -266,6 +268,11 @@ namespace CatGames.CatMakja.Match
         private static float Place(World world, int cat)
         {
             return cat < world.CatCount ? Mathf.Clamp01(world.GetCat(cat).Y / world.Course.Length) : 0f;
+        }
+
+        private Vector2 View(World world, int cat)
+        {
+            return cat < world.CatCount ? _match.ViewOf(cat) : MatchFrame.Nowhere;
         }
 
         // 먼저 달린 팀의 기록은 전반의 것, 나중 팀은 후반의 것이다. 달리는 동안에는 지금까지 간 거리다.
@@ -389,9 +396,18 @@ namespace CatGames.CatMakja.Match
             if (!IsTrial) _loadout.Choose(item);
         }
 
+        // R 은 실수로 닿기 쉽다: 하던 경기면 멈추고 묻는다. 승패가 난 뒤면 버릴 것이 없다.
         private void OnRestartPressed()
         {
-            Restart();
+            if (_isLeaving || _match.Director == null) return;
+            if (Verdict(_match.Director) != RecordVerdict.None)
+            {
+                Restart();
+                return;
+            }
+
+            Pause();
+            if (_match.IsPaused) _bus.Publish(new RestartAsked());
         }
 
         private void OnRematchRequested(RematchRequested request)

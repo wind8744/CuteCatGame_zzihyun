@@ -31,8 +31,8 @@ namespace CatGames.CatMakja.Core
         }
 
         /// <summary>
-        /// 아직 등록되지 않은 서비스만 등록한다: ISceneFlow, EventBus, SaveSystem 과 섹션의 주인들(PlayerProfile, CampaignProgress, ItemLoadout, CourseRecords, StickerBook, DailyDiary), GameFlow, CommentaryBags, ITodaySource, ISystemLanguageSource, DeviceSettings, IHaptics.
-        /// 저장은 dataRoot 아래의 두 폴더를 쓴다. SaveSystem 이 이미 있으면 dataRoot 는 비어도 되고, 그때 DeviceSettings 가 없으면 파일 없는 설정이다.
+        /// 아직 등록되지 않은 서비스만 등록한다: ISceneFlow, EventBus, SaveSystem 과 섹션의 주인들(PlayerProfile, CampaignProgress, ItemLoadout, CourseRecords, StickerBook, DailyDiary), GameFlow, CommentaryBags, ITodaySource, ISystemLanguageSource, DeviceSettings, CommentarySettings, IHaptics.
+        /// 저장은 dataRoot 아래의 두 폴더를 쓴다. SaveSystem 이 이미 있으면 dataRoot 는 비어도 되고, 그때 DeviceSettings 가 없으면 두 설정 모두 파일이 없다.
         /// </summary>
         public static void EnsureRegistered(string dataRoot)
         {
@@ -74,12 +74,15 @@ namespace CatGames.CatMakja.Core
                 Services.Register<ISystemLanguageSource>(new DeviceLanguageSource());
             }
 
+            // 기기 설정의 파일 하나를 두 주인이 나눠 쓴다. SaveSystem 을 둘 만들면 나중에 쓴 쪽이 앞의 것을 지운다.
             if (!Services.IsRegistered<DeviceSettings>())
             {
-                Services.Register(string.IsNullOrEmpty(dataRoot)
-                    ? DeviceSettings.CreateVolatile()
-                    : new DeviceSettings(new SaveSystem(Path.Combine(dataRoot, SettingsFolderName))));
+                SaveSystem store = string.IsNullOrEmpty(dataRoot) ? null : new SaveSystem(Path.Combine(dataRoot, SettingsFolderName));
+                Services.Register(store == null ? DeviceSettings.CreateVolatile() : new DeviceSettings(store));
+                if (!Services.IsRegistered<CommentarySettings>()) Services.Register(new CommentarySettings(store));
             }
+
+            if (!Services.IsRegistered<CommentarySettings>()) Services.Register(new CommentarySettings(null));
 
             if (!Services.IsRegistered<IHaptics>())
             {

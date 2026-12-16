@@ -6,25 +6,25 @@ using CatGames.CatMakja.Data;
 namespace CatGames.CatMakja.Editor
 {
     /// <summary>
-    /// 중계의 문구 (허브 §12.1). 사건마다 몇 줄이고, 자리(`CommentarySetAsset.KeyOf`)가 그대로 표의 키다. 한 번 표에 들어간 뒤에는 표의 글이 주인이다 (MakjaStrings).
+    /// 중계의 문구 (허브 §12.1). 여기 있는 것은 엄숙한 말투이고, 흥분한 말투는 ExcitedCommentaryLines 다. 사건마다 몇 줄이고, 자리(`CommentarySetAsset.KeyOf`)가 그대로 표의 키다. 한 번 표에 들어간 뒤에는 표의 글이 주인이다 (MakjaStrings).
     /// {0} 은 고양이의 이름, {1} 은 초다. 이름 뒤에는 조사를 바로 붙이지 않는다 ("{0} 선수"): 받침에 따라 어긋난다.
     /// 플레이어의 실수는 놀리지 않고 태도를 높이 산다.
     /// </summary>
     internal static class CommentaryLines
     {
         /// <summary>표에 넣을 줄들. 번호는 사건마다 0 부터 이어진다.</summary>
-        public static MakjaLine[] Lines()
+        public static MakjaLine[] Lines(CommentaryTone tone)
         {
             var next = new Dictionary<CommentaryKind, int>();
-            return Array.ConvertAll(Texts(), text =>
+            return Array.ConvertAll(tone == CommentaryTone.Excited ? ExcitedCommentaryLines.Texts() : Texts(), text =>
             {
                 next.TryGetValue(text.Kind, out int variant);
                 next[text.Kind] = variant + 1;
-                return new MakjaLine(CommentarySetAsset.KeyOf(text.Kind, variant), text.Korean, text.English);
+                return new MakjaLine(CommentarySetAsset.KeyOf(text.Kind, variant, tone), text.Korean, text.English);
             });
         }
 
-        /// <summary>그 사건의 글의 수.</summary>
+        /// <summary>그 사건의 글의 수. 두 말투가 같다.</summary>
         public static int Count(CommentaryKind kind)
         {
             return Array.FindAll(Texts(), text => text.Kind == kind).Length;

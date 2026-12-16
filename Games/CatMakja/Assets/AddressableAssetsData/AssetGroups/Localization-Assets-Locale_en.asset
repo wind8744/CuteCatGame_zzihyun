@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: Localization-Assets-Locale_en
   m_EditorClassIdentifier: Unity.Addressables.Editor::UnityEditor.AddressableAssets.Settings.AddressableAssetGroup
   m_GroupName: Localization-Assets-Locale_en
-  m_GUID: e971b2e1586a24f7595f1f08abf41628
+  m_GUID: 3ea351933e7e74c65a1e62e2a195a6e9
   m_SerializeEntries:
-  - m_GUID: 7de656adfdac24ce1b35e5eb2f0b387a
-    m_Address: FNT_LiberationSans_SDF
+  - m_GUID: fdc0eccf67a6a482f91b30af581a5903
+    m_Address: FNT_FredokaOne_SDF
     m_ReadOnly: 1
     m_SerializedLabels:
     - Locale-en

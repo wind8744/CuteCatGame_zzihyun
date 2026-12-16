@@ -112,6 +112,25 @@ namespace CatGames.CatMakja.Tests.Editor
             }
         }
 
+        // 첫 실행의 연습은 장면마다 낱말 넷을 넘지 않는다 (M1 §4)
+        [Test]
+        public void PracticeTexts_InEveryLanguage_HaveFourWordsAtMost()
+        {
+            string[] keys =
+            {
+                MakjaStrings.PracticeMove, MakjaStrings.PracticeBreak, MakjaStrings.PracticePass, MakjaStrings.PracticeCharge,
+                MakjaStrings.PracticeBlock, MakjaStrings.PracticeArmored, MakjaStrings.PracticePraise, MakjaStrings.PracticeSkip,
+            };
+            foreach (string code in MakjaStrings.LocaleCodes())
+            {
+                foreach (string key in keys)
+                {
+                    string text = Table(code).GetEntry(key).Value;
+                    Assert.LessOrEqual(text.Split(' ').Length, 4, code + " " + text);
+                }
+            }
+        }
+
         [Test]
         public void FontCheck_OnGlyphsTheFontLacks_ReportsThem()
         {
@@ -131,6 +150,8 @@ namespace CatGames.CatMakja.Tests.Editor
                 Assert.AreEqual(MakjaLocalization.FontPath(code), path);
                 StringAssert.DoesNotContain("/Resources/", path);
                 Assert.IsNotNull(AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(path));
+                Assert.IsNotNull(
+                    AddressableAssetSettingsDefaultObject.Settings.FindAssetEntry(AssetDatabase.AssetPathToGUID(path)), path + " 이 Addressables 에 없어 게임이 찾지 못한다");
             }
         }
 

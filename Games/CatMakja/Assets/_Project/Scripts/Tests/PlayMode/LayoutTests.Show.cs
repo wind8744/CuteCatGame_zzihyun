@@ -20,6 +20,9 @@ namespace CatGames.CatMakja.Tests.PlayMode
     /// <summary>중계와 다시 보기의 화면 (M1 S6): 자막의 모든 줄, 다시 보기의 틀, 두 기록이 달리는 결과 카드.</summary>
     public sealed partial class LayoutTests
     {
+        // 접은 결과 카드의 아래 가장자리와 마지막 줄 사이
+        private const float LeastCardMargin = 40f;
+
         private const string CaptionBody = HudCanvas + "/Commentary/Body";
         private const string ReplayCanvas = "UI_Replay";
         private const int CaptionRows = 2;
@@ -94,23 +97,34 @@ namespace CatGames.CatMakja.Tests.PlayMode
             }
         }
 
-        // 달리는 도중의 모습. 승패를 알리는 것이 하나도 없어야 한다.
+        // 달리는 도중의 모습. 이긴 것은 바로 보이고, 차이는 다 달린 뒤에 나온다.
         private static IEnumerator CheckRace(string screen, TeamScore ours, TeamScore theirs)
         {
             Services.Get<EventBus>().Publish(new MatchEnded(true, false, ours, theirs));
             RecordRace race = Object.FindAnyObjectByType<RecordRace>();
+            ResultPanel panel = Object.FindAnyObjectByType<ResultPanel>();
             yield return new WaitForSecondsRealtime(0.9f);
             Assert.IsTrue(race.IsRunning);
-            Assert.IsFalse(IsShown(ResultCanvas + "/Content/Card/Win"), "달리기가 끝나기 전에 승패가 보인다");
-            Assert.IsFalse(IsShown(ResultCanvas + "/Content/Card/Difference"));
+            Assert.IsTrue(IsShown(ResultCanvas + "/Content/Card/Win"), "이긴 것을 감추지 않는다");
+            Assert.IsFalse(IsShown(ResultCanvas + "/Content/Card/Difference"), "차이는 다 달린 뒤에 나온다");
+            Assert.Greater(BottomInCard("Theirs"), BottomInCard("Skin") + LeastCardMargin, "접은 카드의 끝이 기록 줄에 닿는다");
             Time.timeScale = 0f;
+            // 판을 먼저 멈춘다. 달리기만 멈추면 다 달린 줄 알고 카드를 편다.
+            panel.enabled = false;
             race.enabled = false;
             yield return CheckAll(screen, ResultCanvas, HudCanvas);
             race.enabled = true;
+            panel.enabled = true;
             Time.timeScale = 1f;
             Services.Get<EventBus>().Publish(new MatchEnded(true, false, ours, theirs));
             yield return WaitUntil(() => !race.IsRunning, "달리기의 끝");
-            Assert.IsTrue(IsShown(ResultCanvas + "/Content/Card/Win"));
+            Assert.IsTrue(IsShown(ResultCanvas + "/Content/Card/Difference"));
+        }
+
+        private static float BottomInCard(string name)
+        {
+            var rect = (RectTransform)Find(ResultCanvas + "/Content/Card/" + name).transform;
+            return rect.localPosition.y + rect.rect.yMin;
         }
 
         private IEnumerator OpenShow(SystemLanguage language)
@@ -143,12 +157,15 @@ namespace CatGames.CatMakja.Tests.PlayMode
                 if (own.Length > name.Length) name = own;
             }
 
-            foreach (CommentaryKind kind in Enum.GetValues(typeof(CommentaryKind)))
+            foreach (CommentaryTone tone in Enum.GetValues(typeof(CommentaryTone)))
             {
-                for (int i = 0; i < set.GetRule(kind).LineCount; i++)
+                foreach (CommentaryKind kind in Enum.GetValues(typeof(CommentaryKind)))
                 {
-                    string line = LocalizationSettings.StringDatabase.GetLocalizedString(GameText.TableName, CommentarySetAsset.KeyOf(kind, i));
-                    yield return CommentaryTexts.BreakRows(string.Format(line, name, LongestSeconds.ToString("0.00")));
+                    for (int i = 0; i < set.GetRule(kind).LineCount; i++)
+                    {
+                        string line = LocalizationSettings.StringDatabase.GetLocalizedString(GameText.TableName, CommentarySetAsset.KeyOf(kind, i, tone));
+                        yield return CommentaryTexts.BreakRows(string.Format(line, name, LongestSeconds.ToString("0.00")));
+                    }
                 }
             }
         }

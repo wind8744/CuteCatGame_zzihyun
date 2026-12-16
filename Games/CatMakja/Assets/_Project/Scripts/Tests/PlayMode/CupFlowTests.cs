@@ -185,11 +185,13 @@ namespace CatGames.CatMakja.Tests.PlayMode
             Find(PracticeCanvas + "/Content");
             yield return Tap(PauseButton);
             yield return Tap(RestartButton);
+            yield return Tap(ConfirmRestartButton);
             Assert.IsFalse(Match.IsPaused);
             Find(PracticeCanvas + "/Content");
 
             yield return Tap(PauseButton);
             yield return Tap(PauseToTitleButton);
+            yield return Tap(ConfirmLeaveButton);
             yield return WaitForScene(SceneNames.Title);
             Assert.IsFalse(Services.Get<PlayerProfile>().IsPracticeDone);
             Find(StartButton);
@@ -305,6 +307,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
             yield return SkipTo(MatchStage.Run);
             yield return Tap(PauseButton);
             yield return Tap(PauseToTitleButton);
+            yield return Tap(ConfirmLeaveButton);
             yield return WaitForScene(SceneNames.Title);
             Assert.IsFalse(IsShown(TitleMenu + "/SaveNotice"), "켤 때마다 한 번만 알린다");
         }

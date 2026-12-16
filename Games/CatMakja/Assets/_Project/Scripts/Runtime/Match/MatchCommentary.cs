@@ -11,6 +11,7 @@ namespace CatGames.CatMakja.Match
     /// 경기의 중계 자막 (허브 §12.1). 경기의 사건과 시간을 중계석(Commentator)에 건네고, 고른 줄의 글을 표에서 읽어 EventBus 로 낸다.
     /// 다시 보기의 사건은 MatchRunner 가 내지 않으므로 두 번 말하지 않는다. 연습에는 중계가 없다.
     /// 글은 대진 카드가 떠 있는 동안 미리 만들어 둔다 (CommentaryTexts): 달리는 동안에는 할당이 없다.
+    /// 멈춘 동안 설정에서 말투나 언어를 바꾸면 이어 하는 순간 다시 만든다. 떠 있던 줄은 그대로 두고 다음 줄부터 바뀐다.
     /// </summary>
     public sealed class MatchCommentary : MonoBehaviour
     {
@@ -22,6 +23,7 @@ namespace CatGames.CatMakja.Match
 
         private CommentaryTexts _texts;
         private EventBus _bus;
+        private CommentarySettings _settings;
         private CommentaryDesk _desk;
         private Commentator _commentator;
         private MatchDirector _watched;
@@ -31,6 +33,7 @@ namespace CatGames.CatMakja.Match
         {
             GameServices.EnsureRegistered();
             _bus = Services.Get<EventBus>();
+            _settings = Services.Get<CommentarySettings>();
             _texts = new CommentaryTexts(_set, _nameKeyPrefix);
             _desk = new CommentaryDesk(_set, Services.Get<CommentaryBags>(), Show);
         }
@@ -42,6 +45,7 @@ namespace CatGames.CatMakja.Match
             _match.StageChanged += OnStageChanged;
             _match.SimEventRaised += OnSimEventRaised;
             _match.Advanced += OnAdvanced;
+            _bus.Subscribe<PauseChanged>(OnPauseChanged);
         }
 
         private void OnDisable()
@@ -51,6 +55,7 @@ namespace CatGames.CatMakja.Match
             _match.StageChanged -= OnStageChanged;
             _match.SimEventRaised -= OnSimEventRaised;
             _match.Advanced -= OnAdvanced;
+            _bus.Unsubscribe<PauseChanged>(OnPauseChanged);
         }
 
         private float Show(CommentaryLine line)
@@ -72,8 +77,19 @@ namespace CatGames.CatMakja.Match
         {
             _desk.Reset();
             _lastElapsed = _match.Elapsed;
+            PrepareTexts();
+        }
+
+        private void PrepareTexts()
+        {
             if (_match.IsPractice) return;
-            if (_texts.Prepare(_match.Player, _match.Partner, _match.EnemyRunner, _match.EnemyMate)) _bus.Publish(new CommentaryPrepared(_texts.AllLetters()));
+            if (!_texts.Prepare(_match.Player, _match.Partner, _match.EnemyRunner, _match.EnemyMate, _settings.Tone)) return;
+            _bus.Publish(new CommentaryPrepared(_texts.AllLetters()));
+        }
+
+        private void OnPauseChanged(PauseChanged change)
+        {
+            if (!change.IsPaused) PrepareTexts();
         }
 
         private void OnStageChanged()

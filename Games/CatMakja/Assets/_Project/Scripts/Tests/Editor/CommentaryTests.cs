@@ -39,8 +39,9 @@ namespace CatGames.CatMakja.Tests.Editor
             _config = MakjaDataBuilder.ReadStartValues();
         }
 
-        [Test]
-        public void Lines_EveryKind_FillTheirCountInBothLanguages_AndNoneRepeats()
+        [TestCase(CommentaryTone.Solemn)]
+        [TestCase(CommentaryTone.Excited)]
+        public void Lines_EveryKind_FillTheirCountInBothLanguages_AndNoneRepeats(CommentaryTone tone)
         {
             foreach (string code in MakjaStrings.LocaleCodes())
             {
@@ -53,25 +54,44 @@ namespace CatGames.CatMakja.Tests.Editor
                     Assert.GreaterOrEqual(rule.LineCount, FewestLines, kind + " 의 글이 모자란다");
                     for (int i = 0; i < rule.LineCount; i++)
                     {
-                        string text = table.GetEntry(CommentarySetAsset.KeyOf(kind, i))?.Value;
+                        string text = table.GetEntry(CommentarySetAsset.KeyOf(kind, i, tone))?.Value;
                         Assert.IsFalse(string.IsNullOrWhiteSpace(text), code + " 에 없다: " + kind + " " + i);
                         Assert.IsTrue(seen.Add(text), "같은 글이 두 번 있다: " + text);
                         Assert.DoesNotThrow(() => string.Format(text, "치즈", "1.23"), text);
                     }
 
-                    Assert.IsNull(table.GetEntry(CommentarySetAsset.KeyOf(kind, rule.LineCount)), kind + ": 규칙이 모르는 글이 표에 있다");
+                    Assert.IsNull(table.GetEntry(CommentarySetAsset.KeyOf(kind, rule.LineCount, tone)), kind + ": 규칙이 모르는 글이 표에 있다");
                 }
             }
         }
 
         [Test]
-        public void Lines_NamesAndNumbers_AreTheSameInBothLanguages_AndKoreanNeverPutsAParticleOnAName()
+        public void Lines_OfTheTwoTones_AreDifferentTexts()
+        {
+            foreach (string code in MakjaStrings.LocaleCodes())
+            {
+                foreach (CommentaryKind kind in Enum.GetValues(typeof(CommentaryKind)))
+                {
+                    for (int i = 0; i < _set.GetRule(kind).LineCount; i++)
+                    {
+                        StringTable table = Table(code);
+                        Assert.AreNotEqual(
+                            table.GetEntry(CommentarySetAsset.KeyOf(kind, i, CommentaryTone.Solemn)).Value,
+                            table.GetEntry(CommentarySetAsset.KeyOf(kind, i, CommentaryTone.Excited)).Value, code + " " + kind + " " + i);
+                    }
+                }
+            }
+        }
+
+        [TestCase(CommentaryTone.Solemn)]
+        [TestCase(CommentaryTone.Excited)]
+        public void Lines_NamesAndNumbers_AreTheSameInBothLanguages_AndKoreanNeverPutsAParticleOnAName(CommentaryTone tone)
         {
             foreach (CommentaryKind kind in Enum.GetValues(typeof(CommentaryKind)))
             {
                 for (int i = 0; i < _set.GetRule(kind).LineCount; i++)
                 {
-                    string key = CommentarySetAsset.KeyOf(kind, i);
+                    string key = CommentarySetAsset.KeyOf(kind, i, tone);
                     string korean = Table(MakjaStrings.KoreanCode).GetEntry(key).Value;
                     string english = Table(MakjaStrings.EnglishCode).GetEntry(key).Value;
                     Assert.AreEqual(korean.Contains("{0}"), english.Contains("{0}"), key + " 의 이름");
@@ -210,8 +230,9 @@ namespace CatGames.CatMakja.Tests.Editor
                 Is.Not.AllocatingGCMemory());
         }
 
-        [Test]
-        public void HundredMatches_LinesNeverOverlapOrRepeat_AndTheAlleyIsNeitherNoisyNorSilent()
+        [TestCase(CommentaryTone.Solemn)]
+        [TestCase(CommentaryTone.Excited)]
+        public void HundredMatches_LinesNeverOverlapOrRepeat_AndTheAlleyIsNeitherNoisyNorSilent(CommentaryTone tone)
         {
             var counts = new int[Enum.GetValues(typeof(CommentaryKind)).Length];
             var matchesWith = new int[counts.Length];
@@ -247,7 +268,7 @@ namespace CatGames.CatMakja.Tests.Editor
                     lines++;
                     isShown = true;
                     age = 0f;
-                    return _set.SecondsFor(TextOf(line));
+                    return _set.SecondsFor(TextOf(line, tone));
                 });
                 desk.Cleared += () =>
                 {
@@ -325,9 +346,9 @@ namespace CatGames.CatMakja.Tests.Editor
             for (float t = 0f; t < seconds; t += Frame) desk.Tick(Frame);
         }
 
-        private static string TextOf(CommentaryLine line)
+        private static string TextOf(CommentaryLine line, CommentaryTone tone)
         {
-            return string.Format(Table(MakjaStrings.KoreanCode).GetEntry(CommentarySetAsset.KeyOf(line.Kind, line.Variant)).Value, "치즈", NumberTextOf(line.Hundredths));
+            return string.Format(Table(MakjaStrings.KoreanCode).GetEntry(CommentarySetAsset.KeyOf(line.Kind, line.Variant, tone)).Value, "치즈", NumberTextOf(line.Hundredths));
         }
 
         private static string NumberTextOf(int hundredths)

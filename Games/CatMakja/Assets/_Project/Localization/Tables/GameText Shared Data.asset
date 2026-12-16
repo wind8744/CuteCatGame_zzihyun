@@ -1639,6 +1639,538 @@ MonoBehaviour:
     m_Key: talk.Finish.6
     m_Metadata:
       m_Items: []
+  - m_Id: 221859541934080
+    m_Key: settings.commentary
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322688
+    m_Key: settings.toneSolemn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322689
+    m_Key: settings.toneExcited
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322690
+    m_Key: confirm.restart
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322691
+    m_Key: confirm.leave
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322692
+    m_Key: confirm.note
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322693
+    m_Key: confirm.back
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322694
+    m_Key: credits.fontEnglish
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322695
+    m_Key: credits.licenses
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322696
+    m_Key: talk.excited.Opening.1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322697
+    m_Key: talk.excited.Opening.2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322698
+    m_Key: talk.excited.Opening.3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322699
+    m_Key: talk.excited.Opening.4
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322700
+    m_Key: talk.excited.Opening.5
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322701
+    m_Key: talk.excited.Opening.6
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322702
+    m_Key: talk.excited.SecondHalf.1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322703
+    m_Key: talk.excited.SecondHalf.2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322704
+    m_Key: talk.excited.SecondHalf.3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322705
+    m_Key: talk.excited.SecondHalf.4
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322706
+    m_Key: talk.excited.SecondHalf.5
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322707
+    m_Key: talk.excited.SecondHalf.6
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322708
+    m_Key: talk.excited.Block.1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322709
+    m_Key: talk.excited.Block.2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322710
+    m_Key: talk.excited.Block.3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322711
+    m_Key: talk.excited.Block.4
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322712
+    m_Key: talk.excited.Block.5
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322713
+    m_Key: talk.excited.Block.6
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322714
+    m_Key: talk.excited.Block.7
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322715
+    m_Key: talk.excited.Shove.1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322716
+    m_Key: talk.excited.Shove.2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322717
+    m_Key: talk.excited.Shove.3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322718
+    m_Key: talk.excited.Shove.4
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322719
+    m_Key: talk.excited.Shove.5
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322720
+    m_Key: talk.excited.Shove.6
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322721
+    m_Key: talk.excited.Charged.1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322722
+    m_Key: talk.excited.Charged.2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322723
+    m_Key: talk.excited.Charged.3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322724
+    m_Key: talk.excited.Charged.4
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322725
+    m_Key: talk.excited.Whiff.1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322726
+    m_Key: talk.excited.Whiff.2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322727
+    m_Key: talk.excited.Whiff.3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322728
+    m_Key: talk.excited.Whiff.4
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322729
+    m_Key: talk.excited.Whiff.5
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322730
+    m_Key: talk.excited.Whiff.6
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322731
+    m_Key: talk.excited.Whiff.7
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322732
+    m_Key: talk.excited.Clash.1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322733
+    m_Key: talk.excited.Clash.2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322734
+    m_Key: talk.excited.Clash.3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322735
+    m_Key: talk.excited.Clash.4
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322736
+    m_Key: talk.excited.Clash.5
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322737
+    m_Key: talk.excited.Clash.6
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322738
+    m_Key: talk.excited.OwnGoal.1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322739
+    m_Key: talk.excited.OwnGoal.2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322740
+    m_Key: talk.excited.OwnGoal.3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322741
+    m_Key: talk.excited.OwnGoal.4
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322742
+    m_Key: talk.excited.Bowl.1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322743
+    m_Key: talk.excited.Bowl.2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322744
+    m_Key: talk.excited.Bowl.3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322745
+    m_Key: talk.excited.Bowl.4
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322746
+    m_Key: talk.excited.Grit.1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322747
+    m_Key: talk.excited.Grit.2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322748
+    m_Key: talk.excited.Grit.3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322749
+    m_Key: talk.excited.Grit.4
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322750
+    m_Key: talk.excited.Cucumber.1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322751
+    m_Key: talk.excited.Cucumber.2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322752
+    m_Key: talk.excited.Cucumber.3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322753
+    m_Key: talk.excited.Cucumber.4
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322754
+    m_Key: talk.excited.OwnCucumber.1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322755
+    m_Key: talk.excited.OwnCucumber.2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322756
+    m_Key: talk.excited.OwnCucumber.3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322757
+    m_Key: talk.excited.BoxCollapse.1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322758
+    m_Key: talk.excited.BoxCollapse.2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322759
+    m_Key: talk.excited.BoxCollapse.3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322760
+    m_Key: talk.excited.BoxCollapse.4
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322761
+    m_Key: talk.excited.Fall.1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322762
+    m_Key: talk.excited.Fall.2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322763
+    m_Key: talk.excited.Fall.3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322764
+    m_Key: talk.excited.Fall.4
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322765
+    m_Key: talk.excited.Vacuum.1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322766
+    m_Key: talk.excited.Vacuum.2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322767
+    m_Key: talk.excited.Vacuum.3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322768
+    m_Key: talk.excited.Vacuum.4
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322769
+    m_Key: talk.excited.Spring.1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322770
+    m_Key: talk.excited.Spring.2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322771
+    m_Key: talk.excited.Spring.3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322772
+    m_Key: talk.excited.Spring.4
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322773
+    m_Key: talk.excited.Yarn.1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322774
+    m_Key: talk.excited.Yarn.2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322775
+    m_Key: talk.excited.Yarn.3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322776
+    m_Key: talk.excited.Yarn.4
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322777
+    m_Key: talk.excited.Hazard.1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322778
+    m_Key: talk.excited.Hazard.2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322779
+    m_Key: talk.excited.Hazard.3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322780
+    m_Key: talk.excited.Hazard.4
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322781
+    m_Key: talk.excited.Nap.1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322782
+    m_Key: talk.excited.Nap.2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322783
+    m_Key: talk.excited.Nap.3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322784
+    m_Key: talk.excited.Nap.4
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322785
+    m_Key: talk.excited.Rush.1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322786
+    m_Key: talk.excited.Rush.2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322787
+    m_Key: talk.excited.Rush.3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322788
+    m_Key: talk.excited.Rush.4
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322789
+    m_Key: talk.excited.Quiet.1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322790
+    m_Key: talk.excited.Quiet.2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322791
+    m_Key: talk.excited.Quiet.3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322792
+    m_Key: talk.excited.Quiet.4
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322793
+    m_Key: talk.excited.Quiet.5
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322794
+    m_Key: talk.excited.Quiet.6
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322795
+    m_Key: talk.excited.Quiet.7
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322796
+    m_Key: talk.excited.Quiet.8
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322797
+    m_Key: talk.excited.Finish.1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322798
+    m_Key: talk.excited.Finish.2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322799
+    m_Key: talk.excited.Finish.3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322800
+    m_Key: talk.excited.Finish.4
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322801
+    m_Key: talk.excited.Finish.5
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322802
+    m_Key: talk.excited.Finish.6
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322803
+    m_Key: talk.excited.Held.1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322804
+    m_Key: talk.excited.Held.2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322805
+    m_Key: talk.excited.Held.3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322806
+    m_Key: talk.excited.Held.4
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322807
+    m_Key: talk.excited.Overtake.1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322808
+    m_Key: talk.excited.Overtake.2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322809
+    m_Key: talk.excited.Overtake.3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322810
+    m_Key: talk.excited.CloseCall.1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322811
+    m_Key: talk.excited.CloseCall.2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322812
+    m_Key: talk.excited.CloseCall.3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322813
+    m_Key: talk.excited.Lost.1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322814
+    m_Key: talk.excited.Lost.2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322815
+    m_Key: talk.excited.Lost.3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322816
+    m_Key: talk.excited.Lost.4
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322817
+    m_Key: talk.excited.Tie.1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322818
+    m_Key: talk.excited.Tie.2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322819
+    m_Key: talk.excited.Tie.3
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

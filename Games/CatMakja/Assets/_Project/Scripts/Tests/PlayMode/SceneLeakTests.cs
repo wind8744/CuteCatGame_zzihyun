@@ -63,6 +63,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
             yield return Tap(PauseCanvas + "/Content/Card/SettingsButton");
             yield return Tap(SettingsCloseButton);
             yield return Tap(PauseToTitleButton);
+            yield return Tap(ConfirmLeaveButton);
             yield return WaitForScene(SceneNames.Title);
 
             yield return Tap(BracketCanvas + "/Card/BackButton");

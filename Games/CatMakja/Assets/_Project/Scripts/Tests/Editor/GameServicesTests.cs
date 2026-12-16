@@ -50,12 +50,14 @@ namespace CatGames.CatMakja.Tests.Editor
             var bus = Services.Get<EventBus>();
             var saves = Services.Get<SaveSystem>();
             var settings = Services.Get<DeviceSettings>();
+            var tone = Services.Get<CommentarySettings>();
 
             GameServices.EnsureRegistered(Path.Combine(_root, "Other"));
 
             Assert.AreSame(bus, Services.Get<EventBus>());
             Assert.AreSame(saves, Services.Get<SaveSystem>());
             Assert.AreSame(settings, Services.Get<DeviceSettings>());
+            Assert.AreSame(tone, Services.Get<CommentarySettings>());
         }
 
         [Test]
@@ -66,6 +68,23 @@ namespace CatGames.CatMakja.Tests.Editor
             GameServices.EnsureRegistered();
 
             Assert.IsNull(Services.Get<DeviceSettings>().FilePath, "저장 폴더를 모르면 파일 없는 설정이어야 한다");
+        }
+
+        // 파일 하나를 SaveSystem 둘이 쓰면 나중에 쓴 쪽이 앞의 것을 지운다
+        [Test]
+        public void ToneAndDeviceSettings_ShareOneFile_AndNeitherLosesTheOther()
+        {
+            GameServices.EnsureRegistered(_root);
+            Services.Get<CommentarySettings>().Choose(CommentaryTone.Excited);
+            Services.Get<DeviceSettings>().SetLeftHanded(true);
+            Services.Get<CommentarySettings>().Choose(CommentaryTone.Solemn);
+            Services.Get<CommentarySettings>().Choose(CommentaryTone.Excited);
+
+            Services.Clear();
+            GameServices.EnsureRegistered(_root);
+
+            Assert.AreEqual(CommentaryTone.Excited, Services.Get<CommentarySettings>().Tone);
+            Assert.IsTrue(Services.Get<DeviceSettings>().IsLeftHanded);
         }
 
         [Test]

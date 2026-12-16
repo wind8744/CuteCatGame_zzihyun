@@ -9,6 +9,9 @@ namespace CatGames.CatMakja.Core
     /// </summary>
     public struct MatchFrame
     {
+        /// <summary>화면의 어디에도 없는 자리 (그 번호의 고양이가 없다).</summary>
+        public static Vector2 Nowhere => new Vector2(-1f, -1f);
+
         public MatchStage Stage { get; set; }
 
         /// <summary>연습인가. 시계와 기록과 진행 막대를 감춘다.</summary>
@@ -56,6 +59,10 @@ namespace CatGames.CatMakja.Core
         /// <summary>깃발 고양이가 선 자리: 화면 안의 곳 (왼쪽 아래가 0, 오른쪽 위가 1)과 내 고양이에서 본 쪽 (u).</summary>
         public Vector2 RunnerView { get; set; }
         public Vector2 RunnerAway { get; set; }
+
+        /// <summary>막는 둘이 선 화면 안의 자리. 없으면 Nowhere 다.</summary>
+        public Vector2 BlockerViewA { get; set; }
+        public Vector2 BlockerViewB { get; set; }
         public TeamScore Ours { get; set; }
         public TeamScore Theirs { get; set; }
 

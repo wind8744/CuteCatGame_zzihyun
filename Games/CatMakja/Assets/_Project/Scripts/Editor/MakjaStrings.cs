@@ -149,6 +149,13 @@ namespace CatGames.CatMakja.Editor
         public const string SettingsVibration = "settings.vibration";
         public const string SettingsReduceShake = "settings.reduceShake";
         public const string SettingsAimAssist = "settings.aimAssist";
+        public const string SettingsCommentary = "settings.commentary";
+        public const string SettingsToneSolemn = "settings.toneSolemn";
+        public const string SettingsToneExcited = "settings.toneExcited";
+        public const string ConfirmRestart = "confirm.restart";
+        public const string ConfirmLeave = "confirm.leave";
+        public const string ConfirmNote = "confirm.note";
+        public const string ConfirmBack = "confirm.back";
         public const string SettingsPractice = "settings.practice";
         public const string SettingsFur = "settings.fur";
         public const string SettingsCredits = "settings.credits";
@@ -171,6 +178,8 @@ namespace CatGames.CatMakja.Editor
         public const string CreditsFonts = "credits.fonts";
         public const string CreditsFontJua = "credits.fontJua";
         public const string CreditsFontLiberation = "credits.fontLiberation";
+        public const string CreditsFontEnglish = "credits.fontEnglish";
+        public const string CreditsLicenses = "credits.licenses";
         public const string CreditsThanks = "credits.thanks";
         public const string CreditsThanksNote = "credits.thanksNote";
 
@@ -247,10 +256,12 @@ namespace CatGames.CatMakja.Editor
         public static MakjaLine[] Lines()
         {
             MakjaLine[] screen = ScreenLines();
-            MakjaLine[] talk = CommentaryLines.Lines();
-            var all = new MakjaLine[screen.Length + talk.Length];
+            MakjaLine[] solemn = CommentaryLines.Lines(CommentaryTone.Solemn);
+            MakjaLine[] excited = CommentaryLines.Lines(CommentaryTone.Excited);
+            var all = new MakjaLine[screen.Length + solemn.Length + excited.Length];
             screen.CopyTo(all, 0);
-            talk.CopyTo(all, screen.Length);
+            solemn.CopyTo(all, screen.Length);
+            excited.CopyTo(all, screen.Length + solemn.Length);
             return all;
         }
 
@@ -394,6 +405,13 @@ namespace CatGames.CatMakja.Editor
                 new MakjaLine(SettingsVibration, "진동", "Vibration"),
                 new MakjaLine(SettingsReduceShake, "흔들림 줄이기", "Reduce shake"),
                 new MakjaLine(SettingsAimAssist, "조준 보정", "Aim assist"),
+                new MakjaLine(SettingsCommentary, "중계", "Commentary"),
+                new MakjaLine(SettingsToneSolemn, "진지하게", "Serious"),
+                new MakjaLine(SettingsToneExcited, "신나게", "Excited"),
+                new MakjaLine(ConfirmRestart, "처음부터 다시 할까요?", "Start over?"),
+                new MakjaLine(ConfirmLeave, "여기서 나갈까요?", "Leave now?"),
+                new MakjaLine(ConfirmNote, "지금까지 한 것은 남지 않아요", "This one won't count"),
+                new MakjaLine(ConfirmBack, "돌아가기", "Go Back"),
                 new MakjaLine(SettingsPractice, "연습 다시", "Practice"),
                 new MakjaLine(SettingsFur, "털 바꾸기", "Coats"),
                 new MakjaLine(SettingsCredits, "크레딧", "Credits"),
@@ -421,6 +439,8 @@ namespace CatGames.CatMakja.Editor
                 new MakjaLine(CreditsFonts, "글꼴", "Fonts"),
                 new MakjaLine(CreditsFontJua, "Jua (SIL OFL 1.1)", "Jua (SIL OFL 1.1)"),
                 new MakjaLine(CreditsFontLiberation, "Liberation Sans (SIL OFL 1.1)", "Liberation Sans (SIL OFL 1.1)"),
+                new MakjaLine(CreditsFontEnglish, "Fredoka One (SIL OFL 1.1)", "Fredoka One (SIL OFL 1.1)"),
+                new MakjaLine(CreditsLicenses, "글꼴 라이선스 전문", "Full font licenses"),
                 new MakjaLine(CreditsThanks, "끝까지 함께해 주어 고맙습니다", "Thank you for playing"),
                 new MakjaLine(CreditsThanksNote, "골목은 내일도 열려 있습니다", "The alley is open tomorrow, too"),
                 new MakjaLine(LeagueTitle, "매운맛 리그", "Spicy League"),
