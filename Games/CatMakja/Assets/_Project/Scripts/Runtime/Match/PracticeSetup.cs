@@ -17,6 +17,9 @@ namespace CatGames.CatMakja.Match
 
         /// <summary>다른 고양이가 졸고 있는가 (맞을 때까지 서 있다).</summary>
         public bool IsOtherAsleep { get; set; }
+
+        /// <summary>다른 고양이가 움직이기까지 서 있는 시간 (초).</summary>
+        public float OtherWaits { get; set; }
         public uint Seed { get; set; }
     }
 }

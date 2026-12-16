@@ -42,10 +42,13 @@ namespace CatGames.CatMakja.Core
         Finish,
         Held,
 
-        /// <summary>완주하지 못한 기록을 거리로 넘었다.</summary>
+        /// <summary>우리가 상대의 완주하지 못한 기록을 넘었다.</summary>
         Overtake,
         CloseCall,
         Lost,
         Tie,
+
+        /// <summary>상대가 우리의 완주하지 못한 기록을 넘었다.</summary>
+        Overtaken,
     }
 }

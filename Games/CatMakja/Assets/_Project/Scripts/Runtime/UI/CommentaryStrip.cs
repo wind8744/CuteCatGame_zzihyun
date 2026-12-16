@@ -21,6 +21,9 @@ namespace CatGames.CatMakja.UI
         [SerializeField] private RectTransform _plate;
         [SerializeField] private TMP_Text _text;
 
+        // 글자 뒤에 조금씩 비켜 선 짙은 같은 글. 바탕이 옅어져도 글자마다 제 테두리가 있어 밝은 벽돌 위에서도 읽힌다.
+        [SerializeField] private TMP_Text[] _rims = System.Array.Empty<TMP_Text>();
+
         // 글의 양옆에 남기는 바탕, 그리고 짧은 글에도 지키는 너비
         [SerializeField] private float _margin = 34f;
         [SerializeField] private float _minWidth = 300f;
@@ -88,6 +91,12 @@ namespace CatGames.CatMakja.UI
             _text.text = Widest;
             _text.ForceMeshUpdate();
             _text.text = current;
+            foreach (TMP_Text rim in _rims)
+            {
+                rim.text = Widest;
+                rim.ForceMeshUpdate();
+                rim.text = current;
+            }
         }
 
         // 언어의 글꼴은 씬이 열린 뒤에 온다. 그때까지는 글자를 그릴 수 없는 기본 글꼴이 걸려 있다.
@@ -101,6 +110,7 @@ namespace CatGames.CatMakja.UI
         private void OnCommentaryShown(CommentaryShown line)
         {
             _text.text = line.Text;
+            foreach (TMP_Text rim in _rims) rim.text = line.Text;
             _text.ForceMeshUpdate();
             float width = Mathf.Min(_text.textBounds.size.x + _margin * 2f, _body.rect.width);
             _plate.sizeDelta = new Vector2(Mathf.Max(width, _minWidth), _plate.sizeDelta.y);

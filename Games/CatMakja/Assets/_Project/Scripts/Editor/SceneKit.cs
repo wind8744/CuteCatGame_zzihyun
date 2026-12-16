@@ -31,6 +31,7 @@ namespace CatGames.CatMakja.Editor
         private const string ClickActionName = "Click";
         private const string ScrollActionName = "ScrollWheel";
         private const string LabelName = "Label";
+        private const string PlateName = "Plate";
         private const string FixedLocaleField = "_fixedLocaleCode";
         private const string UiGroup = "UI";
         private const string PressedSuffix = "Pressed";
@@ -143,8 +144,10 @@ namespace CatGames.CatMakja.Editor
             text.fontSizeMin = minFontSize;
             text.color = color;
 
-            // 글자의 모양을 상자의 가운데에 맞춘다. 글꼴의 줄 높이로 맞추면(Center) Jua 의 한글은 글자 크기의 0.07 배만큼 위로 뜬다.
-            text.alignment = TextAlignmentOptions.Midline;
+            // 대문자의 가운데를 상자의 가운데에 맞춘다: 밑줄이 언제나 같은 높이에 온다. 글자 모양의 가운데로 맞추면(Midline) g, y 처럼
+            // 아래로 내려오는 글자가 있는 낱말만 위로 올라가고, 줄 높이로 맞추면(Center) Jua 의 한글이 글자 크기의 0.07 배만큼 위로 뜬다.
+            // 첫 줄만 보고 맞추므로 여러 줄이 되는 글에는 Midline 을 준다.
+            text.alignment = TextAlignmentOptions.Capline;
             text.textWrappingMode = TextWrappingModes.NoWrap;
             text.raycastTarget = false;
             Localize(text, key, fixedLocale);
@@ -152,7 +155,7 @@ namespace CatGames.CatMakja.Editor
         }
 
         /// <summary>코드가 채우는 숫자 라벨. 어느 언어에서나 같은 둥근 글꼴이다.</summary>
-        public static TextMeshProUGUI AddNumber(RectTransform rect, float fontSize, Color color, TextAlignmentOptions alignment = TextAlignmentOptions.Midline)
+        public static TextMeshProUGUI AddNumber(RectTransform rect, float fontSize, Color color, TextAlignmentOptions alignment = TextAlignmentOptions.Capline)
         {
             var text = rect.gameObject.AddComponent<TextMeshProUGUI>();
             text.text = "0";
@@ -249,19 +252,36 @@ namespace CatGames.CatMakja.Editor
             return button;
         }
 
+        /// <summary>누르는 자리(size)보다 그림을 안으로 들인 단추. 줄 안에 드는 단추가 줄의 테두리에 붙지 않으면서도 엄지에는 넓다.</summary>
+        public static Button CreateInsetButton(Transform parent, string name, Sprite sprite, SoundId sound, Vector2 position, Vector2 size, Vector2 inset)
+        {
+            var area = CreateRect(parent, name, new Vector2(0.5f, 0.5f), position, size).gameObject.AddComponent<Image>();
+            area.color = Color.clear;
+            area.canvasRenderer.cullTransparentMesh = true;
+            Button button = AddPlainButton(area, sound);
+            button.targetGraphic = CreateImage(area.transform, PlateName, sprite, new Vector2(0.5f, 0.5f), Vector2.zero, size - inset * 2f);
+            return button;
+        }
+
         /// <summary>글이 든 넓은 단추와 그 소리.</summary>
         public static Button CreateButton(
             Transform parent, string name, string key, string sprite, SoundId sound, Vector2 anchor, Vector2 position, Vector2 size,
             float fontSize, Color textColor, string fixedLocale = null)
         {
             Button button = CreateImageButton(parent, name, sprite, sprite + PressedSuffix, anchor, position, size);
-            RectTransform label = CreateRect(button.transform, LabelName, Vector2.zero, Vector2.zero, Vector2.zero);
-            label.anchorMax = Vector2.one;
-            label.offsetMin = new Vector2(size.y * 0.25f, ButtonThickness);
-            label.offsetMax = new Vector2(-size.y * 0.25f, 0f);
-            AddLabel(label, key, fontSize, fontSize * 0.5f, textColor, fixedLocale);
+            AddButtonLabel(button.transform, size.y, key, fontSize, textColor, fixedLocale);
             AddSound(button, sound);
             return button;
+        }
+
+        /// <summary>단추 그림의 윗면 가운데에 서는 글.</summary>
+        public static void AddButtonLabel(Transform plate, float height, string key, float fontSize, Color textColor, string fixedLocale = null)
+        {
+            RectTransform label = CreateRect(plate, LabelName, Vector2.zero, Vector2.zero, Vector2.zero);
+            label.anchorMax = Vector2.one;
+            label.offsetMin = new Vector2(height * 0.25f, ButtonThickness);
+            label.offsetMax = new Vector2(-height * 0.25f, 0f);
+            AddLabel(label, key, fontSize, fontSize * 0.5f, textColor, fixedLocale);
         }
 
         /// <summary>같은 단추에 겹쳐 두고 하나만 켜는 둘째 글. 꺼진 채로 만든다.</summary>

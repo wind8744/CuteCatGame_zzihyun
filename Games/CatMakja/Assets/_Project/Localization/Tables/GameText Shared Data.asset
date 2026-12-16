@@ -163,10 +163,6 @@ MonoBehaviour:
     m_Key: result.close
     m_Metadata:
       m_Items: []
-  - m_Id: 24131054592031
-    m_Key: result.onlyOne
-    m_Metadata:
-      m_Items: []
   - m_Id: 24131054592032
     m_Key: result.tie
     m_Metadata:
@@ -2173,6 +2169,54 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 269856455778304
     m_Key: map.missing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 357426996961280
+    m_Key: result.short
+    m_Metadata:
+      m_Items: []
+  - m_Id: 357427005349888
+    m_Key: result.passed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 357427005349889
+    m_Key: result.passedUs
+    m_Metadata:
+      m_Items: []
+  - m_Id: 357427005349890
+    m_Key: practice.wait
+    m_Metadata:
+      m_Items: []
+  - m_Id: 357427005349891
+    m_Key: practice.now
+    m_Metadata:
+      m_Items: []
+  - m_Id: 357427005349892
+    m_Key: practice.passed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 357427005349893
+    m_Key: talk.Overtaken.1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 357427005349894
+    m_Key: talk.Overtaken.2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 357427005349895
+    m_Key: talk.Overtaken.3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 357427005349896
+    m_Key: talk.excited.Overtaken.1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 357427005349897
+    m_Key: talk.excited.Overtaken.2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 357427005349898
+    m_Key: talk.excited.Overtaken.3
     m_Metadata:
       m_Items: []
   m_Metadata:

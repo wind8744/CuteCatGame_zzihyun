@@ -27,6 +27,11 @@ namespace CatGames.CatMakja.UI
         [SerializeField] private CanvasGroup[] _keys = Array.Empty<CanvasGroup>();
         [SerializeField] private CanvasGroup _armoredLine;
         [SerializeField] private CanvasGroup _praise;
+
+        // 놓친 뒤에 때를 짚어 주는 두 말과, 해내지 못하고 넘어갈 때의 말
+        [SerializeField] private CanvasGroup _waitLine;
+        [SerializeField] private CanvasGroup _nowLine;
+        [SerializeField] private CanvasGroup _passedLine;
         [SerializeField] private Image[] _dots = Array.Empty<Image>();
         [SerializeField] private Button _skipButton;
 
@@ -90,7 +95,9 @@ namespace CatGames.CatMakja.UI
                     Press(time, _holdSeconds, _holdShare);
                     break;
                 default:
-                    Press(time, _tapSeconds, _tapShare);
+                    // 때를 짚어 주는 동안에는 손가락도 그 순간에만 누른다
+                    if (_step.Help == PracticeHelp.None) Press(time, _tapSeconds, _tapShare);
+                    else _shoveHand.localScale = Vector3.one * (_step.Help == PracticeHelp.Now ? PressedScale : 1f);
                     break;
             }
         }
@@ -127,13 +134,17 @@ namespace CatGames.CatMakja.UI
             _content.SetActive(true);
             FollowHand();
             int goal = (int)step.Goal;
-            bool isTeaching = !step.IsDone;
+            bool isTeaching = !step.IsDone && !step.IsPassed;
+            bool isHelped = step.Help != PracticeHelp.None;
             bool hasTouch = Touchscreen.current != null;
-            for (int i = 0; i < _lines.Length; i++) Show(_lines[i], isTeaching && i == goal && !step.IsArmored);
+            for (int i = 0; i < _lines.Length; i++) Show(_lines[i], isTeaching && i == goal && !step.IsArmored && !isHelped);
             for (int i = 0; i < _keys.Length; i++) Show(_keys[i], isTeaching && i == goal && !hasTouch);
             Show(_skipKey, !hasTouch);
             Show(_armoredLine, isTeaching && step.IsArmored);
             Show(_praise, step.IsDone);
+            Show(_waitLine, isTeaching && !step.IsArmored && step.Help == PracticeHelp.Wait);
+            Show(_nowLine, isTeaching && !step.IsArmored && step.Help == PracticeHelp.Now);
+            Show(_passedLine, step.IsPassed);
             Show(_stickGroup, isTeaching && hasTouch && step.Goal == PracticeGoal.Move);
             Show(_shoveGroup, isTeaching && hasTouch && step.Goal != PracticeGoal.Move && !step.IsArmored);
             for (int i = 0; i < _dots.Length; i++) _dots[i].color = i < step.Index || (i == step.Index && step.IsDone) ? _dotOn : _dotOff;

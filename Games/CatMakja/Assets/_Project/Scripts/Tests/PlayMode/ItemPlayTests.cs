@@ -13,6 +13,7 @@ using CatGames.CatMakja.View;
 using CatGames.Core;
 using CatGames.Core.Settings;
 using Object = UnityEngine.Object;
+using TouchPhase = UnityEngine.InputSystem.TouchPhase;
 
 namespace CatGames.CatMakja.Tests.PlayMode
 {
@@ -86,6 +87,28 @@ namespace CatGames.CatMakja.Tests.PlayMode
             yield return WaitUntil(() => me.ItemUses == 0, "둘째 상자");
             yield return null;
             Assert.AreEqual(1f, Find(Face + "/Empty").GetComponent<CanvasGroup>().alpha, "다 쓰면 빈 단추다");
+        }
+
+        /// <summary>이어 하기를 세는 동안 쥔 소품은 스틱과 밀치기처럼 이어지는 순간 쓰인다. 그 전에 떼면 없던 일이다.</summary>
+        [UnityTest]
+        public IEnumerator ItemButton_PressedWhileResumeCounts_IsUsedWhenHeldToTheEnd([Values] bool isHeld)
+        {
+            yield return OpenRun(ItemKind.Box);
+            CatBody me = Director.World.GetCat(Director.PlayerCat);
+            int uses = me.ItemUses;
+            yield return Tap(PauseButton);
+            yield return Tap(ResumeButton);
+            Assert.Greater(Match.ResumeSecondsLeft, 0f, "전제: 세는 중이다");
+            Touch(2, TouchPhase.Began, CenterOf(ItemButton));
+            yield return null;
+            yield return null;
+            if (!isHeld) Touch(2, TouchPhase.Ended, CenterOf(ItemButton));
+            yield return WaitUntil(() => Match.ResumeSecondsLeft <= 0f, "세기의 끝");
+            float until = Time.time + 0.4f;
+            yield return WaitUntil(() => Time.time >= until, "이어진 뒤");
+            if (isHeld) Touch(2, TouchPhase.Ended, CenterOf(ItemButton));
+            yield return null;
+            Assert.AreEqual(isHeld ? uses - 1 : uses, me.ItemUses);
         }
 
         [UnityTest]

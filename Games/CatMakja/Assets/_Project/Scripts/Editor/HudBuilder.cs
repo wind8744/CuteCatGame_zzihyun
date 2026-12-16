@@ -32,6 +32,7 @@ namespace CatGames.CatMakja.Editor
         private const float CalloutFont = 150f;
         private const float VerdictFont = 92f;
         private const float ChaseFont = 76f;
+        private const float BurstTextShare = 0.54f;
 
         // 시계 숫자의 밑줄. 두 크기의 숫자가 같은 줄에 선다.
         private const float ClockBaseline = -24f;
@@ -57,6 +58,10 @@ namespace CatGames.CatMakja.Editor
         private static readonly Color CaptionFill = new Color32(UiPalette.Ink.r, UiPalette.Ink.g, UiPalette.Ink.b, 214);
         private static readonly Vector2 CaptionPadding = new Vector2(46f, 8f);
         private const float CaptionBehindAlpha = 0.5f;
+
+        // 글자의 짙은 테두리: 같은 글을 여러 쪽으로 이만큼 비켜 깐다
+        internal const int CaptionRimSides = 4;
+        private const float CaptionRim = 4f;
         private const float ButtonBehindAlpha = 0.4f;
         private const float PointerBaseline = -18f;
         private const float PointerBelowShow = 0.02f;
@@ -391,7 +396,7 @@ namespace CatGames.CatMakja.Editor
         private static CanvasGroup Callout(Transform parent, string name, string key)
         {
             Image plate = CalloutPlate(parent, name);
-            RectTransform label = SceneKit.CreateRect(plate.transform, "Label", Middle, Vector2.zero, new Vector2(390f, 190f));
+            RectTransform label = SceneKit.CreateRect(plate.transform, "Label", Middle, Vector2.zero, BurstText(plate, 190f));
             SceneKit.AddLabel(label, key, CalloutFont, CalloutFont * 0.5f, UiPalette.Ink);
             return Group(plate, 0f);
         }
@@ -410,7 +415,7 @@ namespace CatGames.CatMakja.Editor
         {
             Image plate = CalloutPlate(parent, name);
             plate.rectTransform.sizeDelta = new Vector2(900f, 340f);
-            RectTransform label = SceneKit.CreateRect(plate.transform, "Label", Middle, Vector2.zero, new Vector2(540f, 150f));
+            RectTransform label = SceneKit.CreateRect(plate.transform, "Label", Middle, Vector2.zero, BurstText(plate, 150f));
             SceneKit.AddLabel(label, key, VerdictFont, VerdictFont * 0.5f, UiPalette.Ink);
             return Group(plate, 0f);
         }
@@ -418,7 +423,13 @@ namespace CatGames.CatMakja.Editor
         private static Image CalloutPlate(Transform parent, string name)
         {
             return SceneKit.CreateImage(
-                parent, name, MakjaViewBuilder.LoadSprite("Fx", "SPR_WordSticker_Burst"), Middle, Vector2.zero, new Vector2(600f, 400f));
+                parent, name, MakjaViewBuilder.LoadSprite("Fx", "SPR_WordSticker_Burst"), Middle, Vector2.zero, new Vector2(680f, 430f));
+        }
+
+        /// <summary>터짐 딱지 안에서 글이 설 수 있는 자리. 그림의 크림색은 가시 사이가 안으로 들어와 있어 너비의 절반 남짓만 비어 있다.</summary>
+        internal static Vector2 BurstText(Image plate, float height)
+        {
+            return new Vector2(plate.rectTransform.sizeDelta.x * BurstTextShare, height);
         }
 
         // 화살, 그 안쪽에 깃발과 거리, 위의 것에는 "쫓아가라" 가 잠깐 붙는다
@@ -450,7 +461,7 @@ namespace CatGames.CatMakja.Editor
             {
                 Image chase = SceneKit.CreateImage(
                     body, "Chase", MakjaViewBuilder.LoadSprite("Fx", "SPR_WordSticker_Burst"), Middle, new Vector2(0f, inward * 250f), new Vector2(480f, 230f));
-                RectTransform label = SceneKit.CreateRect(chase.transform, "Label", Middle, Vector2.zero, new Vector2(320f, 110f));
+                RectTransform label = SceneKit.CreateRect(chase.transform, "Label", Middle, Vector2.zero, BurstText(chase, 110f));
                 SceneKit.AddLabel(label, MakjaStrings.HudChase, ChaseFont, ChaseFont * 0.5f, UiPalette.Ink);
                 SceneKit.SetObject(pointer, "_chase", Group(chase, 0f));
             }
@@ -474,16 +485,36 @@ namespace CatGames.CatMakja.Editor
             // 흰 고양이가 뒤로 지나가도 읽힌다: 숫자의 띠보다 짙다
             plate.color = CaptionFill;
             AddPeek(canvas, plate.rectTransform, plate.gameObject.AddComponent<CanvasGroup>(), CaptionBehindAlpha);
-            RectTransform label = SceneKit.CreateRect(body.transform, "Text", Middle, Vector2.zero, CaptionSize - CaptionPadding);
-            TextMeshProUGUI text = SceneKit.AddWrittenText(label, CaptionFont, CaptionMinFont, UiPalette.Cream);
-            text.textWrappingMode = TextWrappingModes.Normal;
+            var rims = new Object[CaptionRimSides];
+            for (int i = 0; i < rims.Length; i++)
+            {
+                rims[i] = CaptionText(body, "Rim" + i, RimOffset(i), UiPalette.Ink);
+            }
+
+            TextMeshProUGUI text = CaptionText(body, "Text", Vector2.zero, UiPalette.Cream);
             var strip = new SerializedObject(canvas.gameObject.AddComponent<CommentaryStrip>());
             SceneKit.SetObject(strip, "_group", Group(body, 0f));
             SceneKit.SetObject(strip, "_body", body);
             SceneKit.SetObject(strip, "_plate", plate.rectTransform);
             SceneKit.SetObject(strip, "_text", text);
+            SceneKit.SetObjects(strip, "_rims", rims);
             strip.ApplyModifiedPropertiesWithoutUndo();
             return root;
+        }
+
+        /// <summary>옅은 바탕 위의 글이 두르는 짙은 테두리: 같은 글을 이만큼씩 비켜 뒤에 깐다.</summary>
+        internal static Vector2 RimOffset(int side)
+        {
+            float angle = Mathf.PI * 2f * (side + 0.5f) / CaptionRimSides;
+            return new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * CaptionRim;
+        }
+
+        private static TextMeshProUGUI CaptionText(Transform body, string name, Vector2 position, Color color)
+        {
+            RectTransform label = SceneKit.CreateRect(body, name, Middle, position, CaptionSize - CaptionPadding);
+            TextMeshProUGUI text = SceneKit.AddWrittenText(label, CaptionFont, CaptionMinFont, color);
+            text.textWrappingMode = TextWrappingModes.Normal;
+            return text;
         }
 
         // 화면 밖에서 다가오는 장치의 느낌표. 자리는 HazardPointer 가 프레임마다 옮긴다.

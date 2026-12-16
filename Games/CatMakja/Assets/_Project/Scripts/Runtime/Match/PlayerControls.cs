@@ -75,19 +75,10 @@ namespace CatGames.CatMakja.Match
         }
 
         /// <summary>밀치기 단추를 누르고 있는가 (오래 누르면 모아 치기). 할당이 없다.</summary>
-        public bool ShoveHeld
-        {
-            get
-            {
-                ReadOnlyArray<InputControl> controls = _shove.controls;
-                for (int i = 0; i < controls.Count; i++)
-                {
-                    if (controls[i].IsPressed()) return true;
-                }
+        public bool ShoveHeld => IsHeld(_shove);
 
-                return false;
-            }
-        }
+        /// <summary>소품 단추를 누르고 있는가. 할당이 없다.</summary>
+        public bool ItemHeld => IsHeld(_item);
 
         public bool ShovePressedThisFrame => _shove.WasPressedThisFrame();
         public bool ItemPressedThisFrame => _item.WasPressedThisFrame();
@@ -143,6 +134,17 @@ namespace CatGames.CatMakja.Match
             _pause.Dispose();
             _swap.Dispose();
             for (int i = 0; i < NumberCount; i++) _numbers[i].Dispose();
+        }
+
+        private static bool IsHeld(InputAction action)
+        {
+            ReadOnlyArray<InputControl> controls = action.controls;
+            for (int i = 0; i < controls.Count; i++)
+            {
+                if (controls[i].IsPressed()) return true;
+            }
+
+            return false;
         }
     }
 }

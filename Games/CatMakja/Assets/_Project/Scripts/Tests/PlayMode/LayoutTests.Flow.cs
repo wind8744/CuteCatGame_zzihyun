@@ -5,6 +5,7 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.TestTools;
+using UnityEngine.UI;
 using CatGames.CatMakja.Core;
 using CatGames.CatMakja.Match;
 using CatGames.CatMakja.Progress;
@@ -37,6 +38,30 @@ namespace CatGames.CatMakja.Tests.PlayMode
                 yield return BootToTitle();
                 yield return Tap(SettingsButton);
                 yield return CheckAll("settings", SettingsCanvas);
+                CheckRowButtons();
+            }
+        }
+
+        // 줄 안에 든 단추의 그림은 줄의 테두리와 서로에게서 떨어져 있다
+        private static void CheckRowButtons()
+        {
+            const float LeastMargin = 10f;
+            foreach (string row in new[] { "Music", "Sfx", "Commentary" })
+            {
+                var plate = (RectTransform)Find(SettingsCard + "/" + row).transform;
+                float lastRight = float.MinValue;
+                foreach (Button button in plate.GetComponentsInChildren<Button>())
+                {
+                    var face = (RectTransform)button.targetGraphic.transform;
+                    Vector2 min = plate.InverseTransformPoint(face.TransformPoint(face.rect.min));
+                    Vector2 max = plate.InverseTransformPoint(face.TransformPoint(face.rect.max));
+                    string name = row + "/" + button.name;
+                    Assert.GreaterOrEqual(min.y - plate.rect.yMin, LeastMargin, name + " 의 아래");
+                    Assert.GreaterOrEqual(plate.rect.yMax - max.y, LeastMargin, name + " 의 위");
+                    Assert.GreaterOrEqual(plate.rect.xMax - max.x, LeastMargin, name + " 의 오른쪽");
+                    Assert.GreaterOrEqual(min.x - lastRight, LeastMargin, name + " 의 왼쪽");
+                    lastRight = max.x;
+                }
             }
         }
 
@@ -116,6 +141,14 @@ namespace CatGames.CatMakja.Tests.PlayMode
                 yield return CheckAll("practice_armored", PracticeCanvas, HudCanvas);
                 bus.Publish(new PracticeStep(4, 5, PracticeGoal.Block, true, false));
                 yield return CheckAll("practice_praise", PracticeCanvas, HudCanvas);
+                foreach (PracticeHelp help in new[] { PracticeHelp.Wait, PracticeHelp.Now })
+                {
+                    bus.Publish(new PracticeStep(4, 5, PracticeGoal.Block, false, false, false, help));
+                    yield return CheckAll("practice_help" + help, PracticeCanvas, HudCanvas);
+                }
+
+                bus.Publish(new PracticeStep(4, 5, PracticeGoal.Block, false, false, true));
+                yield return CheckAll("practice_passed", PracticeCanvas, HudCanvas);
             }
         }
 

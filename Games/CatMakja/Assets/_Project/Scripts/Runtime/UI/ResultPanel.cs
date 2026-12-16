@@ -76,7 +76,9 @@ namespace CatGames.CatMakja.UI
         [SerializeField] private string _secondsKey;
         [SerializeField] private string _percentKey;
         [SerializeField] private string _closeKey;
-        [SerializeField] private string _onlyOneKey;
+        [SerializeField] private string _shortKey;
+        [SerializeField] private string _passedKey;
+        [SerializeField] private string _passedUsKey;
         [SerializeField] private string _tieKey;
 
         private EventBus _bus;
@@ -146,28 +148,39 @@ namespace CatGames.CatMakja.UI
 
         private void ShowDifference(in MatchEnded result)
         {
-            if (result.IsTie) Write(_tieKey, null);
-            else if (result.Ours.IsFinished != result.Theirs.IsFinished) Write(_onlyOneKey, null);
-            else if (result.Ours.IsFinished)
+            MatchMargin margin = MarginOf(result);
+            switch (margin.Kind)
             {
-                int gap = NumberText.ToHundredths(result.Ours.Seconds) - NumberText.ToHundredths(result.Theirs.Seconds);
-                Write(_secondsKey, NumberText.Seconds(Mathf.Abs(gap)));
-            }
-            else
-            {
-                int gap = Mathf.Abs(NumberText.ToPercent(result.Ours.Progress) - NumberText.ToPercent(result.Theirs.Progress));
-                if (gap == 0) Write(_closeKey, null);
-                else Write(_percentKey, NumberText.Whole(gap));
+                case MarginKind.Tie:
+                    Write(_tieKey, null);
+                    break;
+                case MarginKind.FinishTime:
+                    Write(_secondsKey, NumberText.Seconds(margin.Hundredths));
+                    break;
+                case MarginKind.TimeLeft:
+                    Write(result.PlayerWon ? _passedKey : _passedUsKey, NumberText.Seconds(margin.Hundredths));
+                    break;
+                case MarginKind.ShortOfLine:
+                    Write(_shortKey, NumberText.Whole(margin.Percent));
+                    break;
+                default:
+                    if (margin.Percent == 0) Write(_closeKey, null);
+                    else Write(_percentKey, NumberText.Whole(margin.Percent));
+                    break;
             }
         }
 
-        // 둘 다 완주했으면 시간으로, 아니면 간 거리로 잰다 (한 팀만 완주했으면 남은 거리다)
         private GameObject LoseFor(in MatchEnded result)
         {
-            bool isTimed = result.Ours.IsFinished && result.Theirs.IsFinished;
-            float gap = isTimed ? Mathf.Abs(result.Ours.Seconds - result.Theirs.Seconds) : Mathf.Abs(result.Ours.Progress - result.Theirs.Progress);
-            if (gap <= (isTimed ? _closeSeconds : _closeShare)) return _loseClose;
-            return gap >= (isTimed ? _farSeconds : _farShare) ? _loseFar : _lose;
+            MatchMargin margin = MarginOf(result);
+            float gap = margin.IsTimed ? margin.Seconds : margin.Share;
+            if (gap <= (margin.IsTimed ? _closeSeconds : _closeShare)) return _loseClose;
+            return gap >= (margin.IsTimed ? _farSeconds : _farShare) ? _loseFar : _lose;
+        }
+
+        private static MatchMargin MarginOf(in MatchEnded result)
+        {
+            return MatchMargin.Between(result.Ours, result.Theirs, result.IsTie);
         }
 
         private void Write(string key, string value)

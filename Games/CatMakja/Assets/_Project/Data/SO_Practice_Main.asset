@@ -23,30 +23,37 @@ MonoBehaviour:
     _other: {fileID: 0}
     _otherAt: {x: 0, y: 0}
     _isOtherAsleep: 0
+    _otherWaits: 0
     _goalY: 8
   - _goal: 1
     _player: {x: 0, y: 7.5}
     _other: {fileID: 11400000, guid: e1acbf67862b14efbb5712aa343af0ac, type: 2}
     _otherAt: {x: 0, y: 11.6}
     _isOtherAsleep: 1
+    _otherWaits: 0
     _goalY: 14.5
   - _goal: 2
     _player: {x: 0, y: 15}
     _other: {fileID: 11400000, guid: 1fdd452e7ed5443ed8eb10c57d9b5a09, type: 2}
     _otherAt: {x: 0, y: 19.5}
     _isOtherAsleep: 0
+    _otherWaits: 0
     _goalY: 22.3
   - _goal: 3
     _player: {x: 0, y: 20.5}
     _other: {fileID: 0}
     _otherAt: {x: 0, y: 0}
     _isOtherAsleep: 0
+    _otherWaits: 0
     _goalY: 26.5
   - _goal: 4
     _player: {x: 0, y: 35.6}
     _other: {fileID: 11400000, guid: e203bad1457c44c70ad28741e870a1aa, type: 2}
     _otherAt: {x: 0, y: 28.5}
     _isOtherAsleep: 0
+    _otherWaits: 2.2
     _goalY: 39
   _praiseSeconds: 1
   _triesBeforePass: 3
+  _passSeconds: 1.8
+  _cueDistance: 3.6

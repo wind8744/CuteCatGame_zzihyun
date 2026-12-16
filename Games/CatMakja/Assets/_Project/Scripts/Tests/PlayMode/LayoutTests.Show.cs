@@ -39,14 +39,18 @@ namespace CatGames.CatMakja.Tests.PlayMode
             {
                 yield return OpenShow(language);
                 TMP_Text text = Find(CaptionBody + "/Text").GetComponent<TMP_Text>();
+                TMP_Text[] rims = Array.FindAll(Find(CaptionBody).GetComponentsInChildren<TMP_Text>(), each => each != text);
+                Assert.GreaterOrEqual(rims.Length, 4, "글자의 짙은 테두리");
                 Assert.AreEqual(0f, Find(CaptionBody).GetComponent<CanvasGroup>().alpha, "말이 없으면 보이지 않는다");
                 string longest = "";
                 foreach (string line in EveryLine())
                 {
                     Services.Get<EventBus>().Publish(new CommentaryShown(line));
                     Assert.AreEqual(line, text.text);
+                    foreach (TMP_Text rim in rims) Assert.AreEqual(line, rim.text, "테두리가 다른 말을 한다");
                     text.ForceMeshUpdate();
                     Assert.LessOrEqual(text.textInfo.lineCount, CaptionRows, line);
+                    Assert.AreEqual(line.Split('\n').Length, text.textInfo.lineCount, "정한 자리가 아닌 곳에서 줄이 바뀐다: " + line);
                     Assert.IsFalse(text.isTextOverflowing, "넘쳤다: " + line);
                     Vector2 size = text.GetRenderedValues(true);
                     Assert.LessOrEqual(size.x, text.rectTransform.rect.width + EdgeTolerance, line);
@@ -67,6 +71,36 @@ namespace CatGames.CatMakja.Tests.PlayMode
                     AssertCaptionClears(HudCanvas + "/Progress");
                     AssertCaptionClears(ItemButton);
                 }
+            }
+        }
+
+        /// <summary>고양이가 뒤로 들어오면 바탕만 비치고 글자와 그 테두리는 그대로다.</summary>
+        [UnityTest]
+        public IEnumerator Commentary_CatBehind_FadesOnlyThePlate()
+        {
+            const float Behind = 0.6f;
+            yield return OpenShow(SystemLanguage.Korean);
+            Services.Get<EventBus>().Publish(new CommentaryShown("가나다 라마바"));
+            yield return Settle();
+            var canvas = (RectTransform)Find(HudCanvas).transform;
+            Vector2 at = canvas.InverseTransformPoint(Find(CaptionBody).transform.position);
+            var view = new Vector2((at.x - canvas.rect.xMin) / canvas.rect.width, (at.y - canvas.rect.yMin) / canvas.rect.height);
+            var frame = new MatchFrame { Stage = MatchStage.Run, RunnerView = view, BlockerViewA = MatchFrame.Nowhere, BlockerViewB = MatchFrame.Nowhere };
+
+            // 멈춘 경기의 프레임이 시험의 프레임을 덮지 않게 한다
+            Object.FindAnyObjectByType<GameSession>().enabled = false;
+            var plate = Find(CaptionBody + "/Plate").GetComponent<CanvasGroup>();
+            for (int i = 0; i < 60 && plate.alpha > Behind; i++)
+            {
+                Services.Get<EventBus>().Publish(frame);
+                yield return null;
+            }
+
+            Assert.LessOrEqual(plate.alpha, Behind, "고양이가 비친다");
+            foreach (TMP_Text text in Find(CaptionBody).GetComponentsInChildren<TMP_Text>())
+            {
+                Assert.AreEqual(1f, text.alpha);
+                Assert.AreEqual(1f, text.GetComponentInParent<CanvasGroup>().alpha, "글자까지 옅어진다");
             }
         }
 

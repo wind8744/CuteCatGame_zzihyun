@@ -74,6 +74,9 @@ namespace CatGames.CatMakja.Match
         // 카드나 훑기에서부터 쥐고 있는 밀치기 (그것을 넘긴 누름도 든다). 땅! 할 때까지 쥐고 있으면 그때부터 먹고, 그 전에 떼면 없던 일이다.
         private bool _isShoveHeldOver;
 
+        // 이어 하기를 세는 동안 누른 소품. 스틱과 밀치기처럼 이어질 때까지 쥐고 있으면 그때 쓰고, 그 전에 떼면 없던 일이다.
+        private bool _isItemHeldOver;
+
         /// <summary>맵의 그림을 읽지 못해 판을 차리지 못했다. 아무것도 돌지 않는다.</summary>
         public event Action MapMissing;
 
@@ -183,6 +186,7 @@ namespace CatGames.CatMakja.Match
             var input = new SimInput { MoveX = move.x, MoveY = move.y, Shove = ReadShove(), AimAssist = IsAimAssistOn };
             if (_controls.ShovePressedThisFrame && Time.frameCount - _touchedFrame >= TouchEchoFrames) PressShove();
             if (_controls.ItemPressedThisFrame && Time.frameCount - _itemTouchedFrame >= TouchEchoFrames) PressItem();
+            ReadHeldItem();
 
             // 배속(timeScale)을 따른다: 테스트가 빨리 돌리고, 히트스톱은 MatchDirector 가 시뮬레이션 시계만 멈춘다
             Advance(Time.deltaTime, input);
@@ -250,7 +254,12 @@ namespace CatGames.CatMakja.Match
         /// <summary>소품 단추가 막 눌렸다. 달리는 중이면 소품을 쓰고, 카드나 훑기가 떠 있으면 화면의 다른 곳처럼 넘긴다.</summary>
         public void PressItem()
         {
-            if (IsFrozen) return;
+            if (IsFrozen)
+            {
+                _isItemHeldOver = _built && !_isPaused;
+                return;
+            }
+
             if (_director.CanSkip)
             {
                 _director.Skip();
@@ -287,6 +296,7 @@ namespace CatGames.CatMakja.Match
             PersonaAsset other = scene.Other != null ? scene.Other : _enemyRunner;
             _isPaused = false;
             _resumeLeft = 0f;
+            _isItemHeldOver = false;
             _enemyRunner = other;
             _view.Cast = new MatchCast(Look, _partner.Look, other.Look, _enemyMate.Look);
             _director.BeginPractice(new PracticeSetup
@@ -298,6 +308,7 @@ namespace CatGames.CatMakja.Match
                 OtherX = scene.OtherAt.x,
                 OtherY = scene.OtherAt.y,
                 IsOtherAsleep = scene.IsOtherAsleep,
+                OtherWaits = scene.OtherWaits,
                 Seed = seed,
             });
             _view.MarkGoal(scene.Goal == PracticeGoal.Move, new Vector2(0f, scene.GoalY));
@@ -456,6 +467,23 @@ namespace CatGames.CatMakja.Match
             return isHeld && !_isShoveHeldOver;
         }
 
+        private void ReadHeldItem()
+        {
+            if (!_isItemHeldOver) return;
+
+            // 손가락이 닿은 프레임의 값은 조금 뒤에 온다 (ReadShove 와 같다)
+            bool isHeld = _controls.ItemHeld || Time.frameCount - _itemTouchedFrame < TouchEchoFrames;
+            if (_isPaused || !isHeld)
+            {
+                _isItemHeldOver = false;
+            }
+            else if (_resumeLeft <= 0f && _director.Stage == MatchStage.Run)
+            {
+                _isItemHeldOver = false;
+                PressItem();
+            }
+        }
+
         private void ReadKeys()
         {
             if (_controls.PausePressedThisFrame) PausePressed?.Invoke();
@@ -491,6 +519,7 @@ namespace CatGames.CatMakja.Match
         {
             _isPaused = false;
             _resumeLeft = 0f;
+            _isItemHeldOver = false;
             _director.Begin(_plan != null && _plan.Seed != 0u ? _plan.Seed : _nextSeed, _playerRunsFirst, showLineup);
             _nextSeed += SeedStep;
             MatchBegan?.Invoke();

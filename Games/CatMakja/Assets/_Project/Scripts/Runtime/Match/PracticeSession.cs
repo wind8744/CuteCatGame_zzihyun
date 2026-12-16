@@ -27,8 +27,13 @@ namespace CatGames.CatMakja.Match
         private EventBus _bus;
         private int _index;
         private int _tries;
-        private float _praise;
-        private bool _isPraising;
+        private float _rest;
+        private PracticeHelp _help;
+
+        // 장면이 끝났다: 해냈거나 (칭찬한다) 여러 번 놓쳐 그냥 넘어간다 (칭찬하지 않는다)
+        private bool _isDone;
+        private bool _isPassed;
+        private bool _hasBlocked;
         private bool _wasArmored;
         private bool _isOver;
 
@@ -70,17 +75,19 @@ namespace CatGames.CatMakja.Match
         internal void Open(int index)
         {
             _index = index;
-            _isPraising = false;
+            _isDone = false;
+            _isPassed = false;
             _wasArmored = false;
             PracticeScene scene = _practice.GetScene(index);
             _coach.Begin(scene.Goal, scene.GoalY);
             _match.PlayScene(scene, Seed + (uint)(index + _tries));
+            _help = FindHelp();
             if (_match.Director != null) Publish();
         }
 
         private void Publish()
         {
-            _bus.Publish(new PracticeStep(_index, _practice.SceneCount, _practice.GetScene(_index).Goal, _isPraising, _coach.IsArmored));
+            _bus.Publish(new PracticeStep(_index, _practice.SceneCount, _practice.GetScene(_index).Goal, _isDone, _coach.IsArmored, _isPassed, _help));
         }
 
         private void OnSimEventRaised(SimEvent e)
@@ -91,35 +98,51 @@ namespace CatGames.CatMakja.Match
         private void OnAdvanced()
         {
             if (_isOver || _match.ResumeSecondsLeft > 0f) return;
-            if (_isPraising)
+            if (_isDone || _isPassed)
             {
-                _praise -= Time.deltaTime;
-                if (_praise <= 0f) Next();
+                _rest -= Time.deltaTime;
+                if (_rest <= 0f) Next();
                 return;
             }
 
             _coach.Observe(_match.Director.World);
-            if (_coach.IsArmored != _wasArmored)
+            PracticeHelp help = FindHelp();
+            if (_coach.IsArmored != _wasArmored || help != _help)
             {
                 _wasArmored = _coach.IsArmored;
+                _help = help;
                 Publish();
             }
 
+            _hasBlocked |= _coach.HasBlocked;
             if (_coach.IsMissed && ++_tries < _practice.TriesBeforePass)
             {
                 Open(_index);
             }
             else if (_coach.IsDone || _coach.IsMissed)
             {
-                _isPraising = true;
-                _praise = _practice.PraiseSeconds;
+                // 근성이 서는 것까지 보지 못했어도 한 번이라도 밀쳐 막았으면 해낸 것이다
+                _isDone = _coach.IsDone || _hasBlocked;
+                _isPassed = !_isDone;
+                _rest = _isDone ? _practice.PraiseSeconds : _practice.PassSeconds;
                 Publish();
             }
+        }
+
+        // 막기는 때를 맞추는 일이라 "밀쳐 막기" 만으로는 무엇이 틀렸는지 모른다. 한 번 놓치면 언제 누를지를 짚어 준다.
+        private PracticeHelp FindHelp()
+        {
+            if (_tries == 0 || _match.Director == null || _practice.GetScene(_index).Goal != PracticeGoal.Block) return PracticeHelp.None;
+            CatBody me = _match.Director.World.GetCat(_match.Director.PlayerCat);
+            CatBody runner = _match.Director.World.Runner;
+            var apart = new Vector2(runner.X - me.X, runner.Y - me.Y);
+            return apart.sqrMagnitude <= _practice.CueDistance * _practice.CueDistance ? PracticeHelp.Now : PracticeHelp.Wait;
         }
 
         private void Next()
         {
             _tries = 0;
+            _hasBlocked = false;
             if (_index + 1 < _practice.SceneCount)
             {
                 Open(_index + 1);

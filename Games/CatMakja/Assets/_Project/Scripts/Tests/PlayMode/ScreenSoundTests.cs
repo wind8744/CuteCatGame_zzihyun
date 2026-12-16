@@ -202,6 +202,9 @@ namespace CatGames.CatMakja.Tests.PlayMode
             bus.Publish(new PracticeStep(1, 5, default, true, false));
             Assert.AreEqual(1, CountHeard("SFX_Practice_Good"));
             session.Open(4);
+            bus.Publish(new PracticeStep(4, 5, default, false, false, true));
+            Assert.AreEqual(1, CountHeard("SFX_Practice_Good"), "못 하고 넘어가는 것은 칭찬하지 않는다");
+            Assert.AreEqual(0, CountHeard("SFX_Practice_Done"));
             bus.Publish(new PracticeStep(4, 5, default, true, false));
             Assert.AreEqual(1, CountHeard("SFX_Practice_Done"));
         }

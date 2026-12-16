@@ -14,12 +14,14 @@ namespace CatGames.CatMakja.Match
     /// </summary>
     internal sealed class CommentaryTexts
     {
-        private const int Kinds = (int)CommentaryKind.Tie + 1;
+        private const int Kinds = (int)CommentaryKind.Overtaken + 1;
         private const string SecondsMark = "{1}";
 
-        // 가장 작은 글씨로 한 줄에 들어가는 너비 (한글 한 자가 1). 어긋나면 LayoutTests 가 세 줄이 된 것을 잡는다.
-        private const float RowWidth = 20f;
-        private const float NarrowWidth = 0.54f;
+        // 가장 작은 글씨로 한 줄에 들어가는 너비와 글자의 너비 (글자 크기가 1). 두 글꼴에서 잰 값이다: 한글은 0.83, 나머지는 평균 0.46.
+        // 크게 잡으면 들어가는 문장도 안 들어가는 줄 알고 낱말 사이에서 끊는다. 작게 잡아 어긋나면 LayoutTests 가 세 줄이 된 것을 잡는다.
+        private const float RowWidth = 20.5f;
+        private const float WideWidth = 0.83f;
+        private const float NarrowWidth = 0.48f;
         private const char FirstWide = '\u1100';
 
         private readonly CommentarySetAsset _set;
@@ -65,7 +67,7 @@ namespace CatGames.CatMakja.Match
         {
             int cat = Math.Max(0, Array.IndexOf(_cast, who));
             string text = _lines[(int)line.Kind][line.Variant * _cast.Length + cat];
-            return line.Hundredths > 0 ? text.Replace(SecondsMark, NumberText.Seconds(line.Hundredths)) : text;
+            return text.Contains(SecondsMark) ? text.Replace(SecondsMark, NumberText.Seconds(line.Hundredths)) : text;
         }
 
         /// <summary>이 경기에 나올 수 있는 모든 글자 (글꼴이 미리 그려 둔다).</summary>
@@ -82,10 +84,11 @@ namespace CatGames.CatMakja.Match
 
         /// <summary>
         /// 문장 사이에서 줄을 바꾼다: 앞줄이 깔고 뒷줄이 받는다. 낱말로 흘리면 받는 말의 첫마디가 윗줄 끝에 먼저 보인다.
-        /// 그래서는 한 줄에 다 들어가지 않으면 두 줄의 길이가 비슷한 낱말 사이에서 바꾼다.
+        /// 문장이 길어 그렇게 되지 않는 글은 줄 바꿀 자리를 글에 직접 적는다: 말 덩어리가 어디서 끊기는지는 글쓴이가 안다 (CommentaryTests 가 빠진 글을 알린다).
         /// </summary>
         internal static string BreakRows(string text)
         {
+            if (text.IndexOf('\n') >= 0) return text;
             int best = -1;
             float bestWidth = RowWidth;
             for (int i = 1; i < text.Length - 1; i++)
@@ -98,10 +101,17 @@ namespace CatGames.CatMakja.Match
                 bestWidth = width;
             }
 
-            if (best < 0 && WidthOf(text, 0, text.Length) > RowWidth) best = MiddleSpace(text);
+            if (best < 0 && !FitsOneRow(text)) best = MiddleSpace(text);
             return best < 0 ? text : text.Substring(0, best) + "\n" + text.Substring(best + 1);
         }
 
+        /// <summary>한 줄에 다 들어가는가.</summary>
+        internal static bool FitsOneRow(string text)
+        {
+            return WidthOf(text, 0, text.Length) <= RowWidth;
+        }
+
+        // 적어 둔 자리가 없을 때의 대비책: 두 줄의 길이가 비슷한 낱말 사이
         private static int MiddleSpace(string text)
         {
             int best = -1;
@@ -121,7 +131,7 @@ namespace CatGames.CatMakja.Match
         private static float WidthOf(string text, int from, int to)
         {
             float width = 0f;
-            for (int i = from; i < to; i++) width += text[i] >= FirstWide ? 1f : NarrowWidth;
+            for (int i = from; i < to; i++) width += text[i] >= FirstWide ? WideWidth : NarrowWidth;
             return width;
         }
 

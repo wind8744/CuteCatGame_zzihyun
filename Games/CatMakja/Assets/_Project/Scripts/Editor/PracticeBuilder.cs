@@ -52,11 +52,14 @@ namespace CatGames.CatMakja.Editor
             }
 
             CanvasGroup armored = Caption(caption, "Armored", MakjaStrings.PracticeArmored, Middle, Vector2.zero, new Vector2(920f, 140f), 80f);
+            CanvasGroup wait = Caption(caption, "Wait", MakjaStrings.PracticeWait, Middle, Vector2.zero, new Vector2(920f, 140f), 80f);
+            CanvasGroup now = Caption(caption, "Now", MakjaStrings.PracticeNow, Middle, Vector2.zero, new Vector2(920f, 140f), 96f);
+            CanvasGroup passed = Caption(caption, "Passed", MakjaStrings.PracticePassed, Middle, Vector2.zero, new Vector2(920f, 140f), 80f);
 
             // 칭찬은 안내 글의 자리에 선다: 판의 가운데에 뜨면 막는 장면의 주인공을 가린다
             Image burst = SceneKit.CreateImage(
-                content, "Praise", MakjaViewBuilder.LoadSprite("Fx", "SPR_WordSticker_Burst"), HudBuilder.Top, new Vector2(0f, -305f), new Vector2(500f, 280f));
-            CardBuilder.Label(burst.transform, "Label", MakjaStrings.PracticePraise, Vector2.zero, new Vector2(320f, 130f), 100f, UiPalette.Ink);
+                content, "Praise", MakjaViewBuilder.LoadSprite("Fx", "SPR_WordSticker_Burst"), HudBuilder.Top, new Vector2(0f, -305f), new Vector2(540f, 290f));
+            CardBuilder.Label(burst.transform, "Label", MakjaStrings.PracticePraise, Vector2.zero, HudBuilder.BurstText(burst, 130f), 100f, UiPalette.Ink);
 
             RectTransform stickHand = Hand(content, "StickHand", Vector2.zero, HudBuilder.StickHintPosition, out CanvasGroup stickGroup);
             RectTransform shoveHand = Hand(content, "ShoveHand", new Vector2(1f, 0f), HudBuilder.ShovePosition, out CanvasGroup shoveGroup);
@@ -67,6 +70,9 @@ namespace CatGames.CatMakja.Editor
             SceneKit.SetObjects(panel, "_lines", lines);
             SceneKit.SetObjects(panel, "_keys", keyLines);
             SceneKit.SetObject(panel, "_armoredLine", armored);
+            SceneKit.SetObject(panel, "_waitLine", wait);
+            SceneKit.SetObject(panel, "_nowLine", now);
+            SceneKit.SetObject(panel, "_passedLine", passed);
             SceneKit.SetObject(panel, "_praise", HudBuilder.Group(burst, 0f));
             SceneKit.SetObjects(panel, "_dots", pips);
             SceneKit.SetObject(panel, "_skipButton", skip);
@@ -88,7 +94,11 @@ namespace CatGames.CatMakja.Editor
         private static CanvasGroup Caption(Transform parent, string name, string key, Vector2 anchor, Vector2 position, Vector2 size, float font)
         {
             Image strip = SceneKit.CreateImage(parent, name, "SPR_Caption_Strip", anchor, position, size);
-            CardBuilder.Label(strip.transform, "Label", key, Vector2.zero, size - new Vector2(60f, 10f), font, Color.white);
+            Vector2 area = size - new Vector2(60f, 10f);
+
+            // 막는 장면에서는 내 고양이가 바로 뒤에 선다: 판은 비치고 글자는 제 테두리로 읽힌다
+            for (int i = 0; i < HudBuilder.CaptionRimSides; i++) CardBuilder.Label(strip.transform, "Rim" + i, key, HudBuilder.RimOffset(i), area, font, UiPalette.Ink);
+            CardBuilder.Label(strip.transform, "Label", key, Vector2.zero, area, font, Color.white);
             return HudBuilder.Group(strip, 0f);
         }
 

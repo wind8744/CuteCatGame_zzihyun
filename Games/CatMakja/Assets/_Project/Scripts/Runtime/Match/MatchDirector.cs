@@ -421,9 +421,11 @@ namespace CatGames.CatMakja.Match
         {
             int cats = _world.CatCount;
             int me = PlayerCat;
+            bool isOtherWaiting = _isPractice && _world.ClockSeconds < _practice.OtherWaits;
             for (int i = 0; i < cats; i++)
             {
-                _inputs[i] = i == me ? player : _brains[i].Think(_world);
+                if (i == me) _inputs[i] = player;
+                else _inputs[i] = isOtherWaiting ? default : _brains[i].Think(_world);
             }
 
             if (_pressQueued)

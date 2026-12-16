@@ -66,9 +66,9 @@ namespace CatGames.CatMakja.Tests.PlayMode
             Assert.AreEqual(0f, Find(ReplayFrame).GetComponent<CanvasGroup>().alpha);
         }
 
-        /// <summary>AI 끼리 100판에는 나오지 않는 끝: 상대가 완주하지 못한 기록을 우리가 넘는다. 전반의 깃발 고양이를 첫 길목에 붙들어 만든다.</summary>
+        /// <summary>AI 끼리 100판에는 나오지 않는 끝: 완주하지 못한 기록을 후반이 넘는다. 전반의 깃발 고양이를 첫 길목에 붙들어 만든다. 누가 넘었는지에 따라 하는 말이 다르다.</summary>
         [UnityTest]
-        public IEnumerator Commentary_PassingAnUnfinishedRecord_IsToldAsOvertake()
+        public IEnumerator Commentary_PassingAnUnfinishedRecord_IsToldByWhoPassed([Values] bool isOurs)
         {
             yield return OpenMatch();
             CommentarySetAsset set = Resources.FindObjectsOfTypeAll<CommentarySetAsset>()[0];
@@ -80,7 +80,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
             });
             var commentator = new Commentator(Director, set, desk, Match.Feel.RushSeconds);
             Director.StageChanged += commentator.OnStageChanged;
-            Director.Begin(1u, false);
+            Director.Begin(1u, !isOurs);
             while (Director.Stage != MatchStage.Result)
             {
                 Step();
@@ -90,9 +90,9 @@ namespace CatGames.CatMakja.Tests.PlayMode
             }
 
             Assert.IsFalse(Director.FirstRecord.Finished, "전제: 전반은 완주가 아니다");
-            Assert.IsTrue(Director.PlayerWon);
+            Assert.AreEqual(isOurs, Director.PlayerWon);
             CollectionAssert.Contains(shown, CommentaryKind.Held);
-            Assert.AreEqual(CommentaryKind.Overtake, shown[shown.Count - 1]);
+            Assert.AreEqual(isOurs ? CommentaryKind.Overtake : CommentaryKind.Overtaken, shown[shown.Count - 1]);
         }
 
         [UnityTest]

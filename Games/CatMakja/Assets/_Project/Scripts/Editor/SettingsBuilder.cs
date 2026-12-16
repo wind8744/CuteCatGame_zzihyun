@@ -30,6 +30,10 @@ namespace CatGames.CatMakja.Editor
         private const float LabelFont = 52f;
         private const string ArrowSprite = "SPR_PlayerArrow_Idle";
 
+        // 줄 안의 단추는 줄의 테두리에서 이만큼 떨어진다. 누르는 자리는 줄의 높이 그대로다.
+        private static readonly Vector2 ArrowInset = new Vector2(12f, 12f);
+        private static readonly Vector2 ToneInset = new Vector2(8f, 12f);
+
         private static readonly Vector2 Middle = CardBuilder.Middle;
         private static readonly Vector2 LabelSize = new Vector2(380f, 72f);
 
@@ -113,7 +117,7 @@ namespace CatGames.CatMakja.Editor
         {
             Image row = SceneKit.CreateImage(parent, name, CardBuilder.InnerPanel, Middle, new Vector2(0f, y), new Vector2(RowWidth, RowHeight));
             TextMeshProUGUI label = CardBuilder.Label(row.transform, "Label", key, new Vector2(LabelX, 0f), LabelSize, LabelFont, UiPalette.Ink);
-            label.alignment = TextAlignmentOptions.MidlineLeft;
+            label.alignment = TextAlignmentOptions.CaplineLeft;
             return row;
         }
 
@@ -142,17 +146,18 @@ namespace CatGames.CatMakja.Editor
         // 중계의 말투: 읽자마자 차이가 보이게 두 말을 나란히 둔다. 켜고 끄는 것이 아니라 고르는 것이라 언어 단추와 같은 꼴이다.
         private static Button[] Tones(Transform root, float y)
         {
-            const float Width = 236f;
-            const float Gap = 8f;
+            const float Width = 232f;
+            const float Aside = 4f;
             Image row = Row(root, "Commentary", MakjaStrings.SettingsCommentary, y);
             string[] keys = { MakjaStrings.SettingsToneSolemn, MakjaStrings.SettingsToneExcited };
             var buttons = new Button[keys.Length];
             for (int i = 0; i < keys.Length; i++)
             {
-                float x = RowWidth * 0.5f - Width * (keys.Length - i - 0.5f) - Gap * (keys.Length - 1 - i);
-                buttons[i] = SceneKit.CreateButton(
-                    row.transform, "ToneButton_" + (CommentaryTone)i, keys[i], CardBuilder.Secondary, SoundId.UiTap, Middle,
-                    new Vector2(x, 0f), new Vector2(Width, RowHeight), LabelFont * 0.9f, UiPalette.Ink);
+                float x = RowWidth * 0.5f - Aside - Width * (keys.Length - i - 0.5f);
+                buttons[i] = SceneKit.CreateInsetButton(
+                    row.transform, "ToneButton_" + (CommentaryTone)i, MakjaViewBuilder.LoadSprite("UI", CardBuilder.Secondary), SoundId.UiTap,
+                    new Vector2(x, 0f), new Vector2(Width, RowHeight), ToneInset);
+                SceneKit.AddButtonLabel(buttons[i].targetGraphic.transform, RowHeight - ToneInset.y * 2f, keys[i], LabelFont * 0.82f, UiPalette.Ink);
             }
 
             var picker = new SerializedObject(row.gameObject.AddComponent<TonePicker>());
@@ -188,9 +193,9 @@ namespace CatGames.CatMakja.Editor
 
         private static Button Arrow(Transform row, string name, float x, float angle)
         {
-            Image plate = SceneKit.CreateImage(row, name, CardBuilder.InnerPanel, Middle, new Vector2(x, 0f), new Vector2(RowHeight, RowHeight));
-            Button button = SceneKit.AddPlainButton(plate, SoundId.UiTap);
-            Image arrow = SceneKit.CreateImage(plate.transform, "Arrow", MakjaViewBuilder.LoadSprite("Fx", ArrowSprite), Middle, Vector2.zero, new Vector2(58f, 50f));
+            Button button = SceneKit.CreateInsetButton(
+                row, name, MakjaViewBuilder.LoadSprite("UI", CardBuilder.InnerPanel), SoundId.UiTap, new Vector2(x, 0f), new Vector2(RowHeight, RowHeight), ArrowInset);
+            Image arrow = SceneKit.CreateImage(button.targetGraphic.transform, "Arrow", MakjaViewBuilder.LoadSprite("Fx", ArrowSprite), Middle, Vector2.zero, new Vector2(58f, 50f));
             arrow.transform.localRotation = Quaternion.Euler(0f, 0f, angle);
             return button;
         }

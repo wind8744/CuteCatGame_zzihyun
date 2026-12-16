@@ -155,7 +155,10 @@ namespace CatGames.CatMakja.Tests.PlayMode
 
                 // 결과 카드의 다른 얼굴: 이김, 간발의 짐, 짐, 크게 짐
                 yield return CheckResult("result_win", true, new TeamScore(true, 21.37f, 1f), new TeamScore(true, 24.02f, 1f));
-                yield return CheckResult("result_close", false, new TeamScore(false, 0f, 0.5312f), new TeamScore(false, 0f, 0.5318f));
+                yield return CheckResult("result_close", false, new TeamScore(false, 45f, 0.5312f), new TeamScore(false, 45f, 0.5318f));
+                yield return CheckResult("result_passed", false, new TeamScore(false, 45f, 0.395f), new TeamScore(false, 7.5f, 0.396f));
+                yield return CheckResult("result_pass", true, new TeamScore(false, 32.5f, 0.396f), new TeamScore(false, 45f, 0.395f));
+                yield return CheckResult("result_short", false, new TeamScore(false, 24.02f, 0.82f), new TeamScore(true, 24.02f, 1f));
                 yield return CheckResult("result_lose", false, new TeamScore(true, 28.4f, 1f), new TeamScore(true, 24.02f, 1f));
                 yield return CheckResult("result_far", false, new TeamScore(true, 41.2f, 1f), new TeamScore(true, 24.02f, 1f));
             }
@@ -167,6 +170,37 @@ namespace CatGames.CatMakja.Tests.PlayMode
             yield return WaitUntil(() => Find(ResultButtons).GetComponent<CanvasGroup>().interactable, "결과 단추");
             yield return Settle();
             yield return CheckAll(screen, ResultCanvas, HudCanvas);
+        }
+
+        // 단추의 글은 어느 낱말이든 대문자의 가운데가 상자의 가운데에 선다: g, y 가 든 낱말만 위로 떠 옆 단추와 어긋나지 않는다
+        private static void CheckButtonLabels(Canvas canvas, string where)
+        {
+            const float Tolerance = 1f;
+            foreach (Button button in canvas.GetComponentsInChildren<Button>())
+            {
+                foreach (TMP_Text text in button.GetComponentsInChildren<TMP_Text>())
+                {
+                    if (IsHidden(text) || text.text.Length == 0 || text.textInfo.lineCount != 1) continue;
+                    float capHeight = text.font.faceInfo.capLine / text.font.faceInfo.pointSize * text.font.faceInfo.scale * text.fontSize;
+                    float middle = text.textInfo.lineInfo[0].baseline + capHeight * 0.5f;
+                    Assert.AreEqual(text.rectTransform.rect.center.y, middle, Tolerance, where + ": " + text.text + " 의 높이가 다른 단추와 다르다");
+                }
+            }
+        }
+
+        // 터짐 딱지의 글은 크림색 안에 든다: 그림의 가시 사이가 안으로 들어와 있어 상자보다 빈 곳이 좁다
+        private static void CheckBursts(Canvas canvas, string where)
+        {
+            const string BurstName = "SPR_WordSticker_Burst";
+            const float CreamShare = 0.56f;
+            foreach (Image plate in canvas.GetComponentsInChildren<Image>())
+            {
+                if (plate.sprite == null || plate.sprite.name != BurstName || IsHidden(plate)) continue;
+                foreach (TMP_Text text in plate.GetComponentsInChildren<TMP_Text>())
+                {
+                    Assert.LessOrEqual(text.GetRenderedValues(true).x, plate.rectTransform.rect.width * CreamShare, where + ": " + text.text + " 이 딱지 끝에 닿는다");
+                }
+            }
         }
 
         private static void AdvanceWhile(MatchStage stage)
@@ -310,6 +344,9 @@ namespace CatGames.CatMakja.Tests.PlayMode
                 if (text.GetComponentInParent<RectMask2D>() != null) continue;
                 Assert.LessOrEqual(size.y, text.rectTransform.rect.height + EdgeTolerance, where + text.text + " 이 상자보다 높다");
             }
+
+            CheckBursts(canvas, where + screen);
+            CheckButtonLabels(canvas, where + screen);
 
             string dir = Environment.GetEnvironmentVariable(DirVariable);
             if (!string.IsNullOrEmpty(dir)) Save(camera, texture, dir, screen + "_" + device.Name + "_" + locale + ".png");

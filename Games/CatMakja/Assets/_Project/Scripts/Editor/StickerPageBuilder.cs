@@ -125,6 +125,7 @@ namespace CatGames.CatMakja.Editor
             TextMeshProUGUI how = CardBuilder.Label(
                 detail.transform, "How", MakjaStrings.StickerHowPrefix + StickerId.Untouched, new Vector2(82f, -34f), new Vector2(660f, 108f), CardBuilder.SmallFont, UiPalette.SoftInk, 36f);
             how.textWrappingMode = TextWrappingModes.Normal;
+            how.alignment = TextAlignmentOptions.Midline;
             Button back = SceneKit.CreateButton(
                 root, "BackButton", MakjaStrings.CupBack, CardBuilder.Secondary, SoundId.UiBack, Middle, new Vector2(0f, -704f), new Vector2(360f, 140f), CardBuilder.BodyFont, UiPalette.Ink);
 
@@ -184,8 +185,8 @@ namespace CatGames.CatMakja.Editor
             icon.preserveAspect = true;
             TextMeshProUGUI name = CardBuilder.Label(plate.transform, "Name", nameKey, new Vector2(58f, 34f), new Vector2(692f, 74f), 56f, UiPalette.Ink);
             TextMeshProUGUI note = CardBuilder.Label(plate.transform, "Note", noteKey, new Vector2(58f, -36f), new Vector2(692f, 56f), CardBuilder.SmallFont, UiPalette.SoftInk);
-            name.alignment = TextAlignmentOptions.MidlineLeft;
-            note.alignment = TextAlignmentOptions.MidlineLeft;
+            name.alignment = TextAlignmentOptions.CaplineLeft;
+            note.alignment = TextAlignmentOptions.CaplineLeft;
         }
     }
 }

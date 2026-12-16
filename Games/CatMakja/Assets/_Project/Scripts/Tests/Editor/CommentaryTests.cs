@@ -103,8 +103,36 @@ namespace CatGames.CatMakja.Tests.Editor
 
                     if (korean.Contains("{1}"))
                     {
-                        bool knowsTime = kind == CommentaryKind.Finish || kind == CommentaryKind.CloseCall;
+                        bool knowsTime = kind == CommentaryKind.Finish || kind == CommentaryKind.CloseCall
+                            || kind == CommentaryKind.Overtake || kind == CommentaryKind.Overtaken;
                         Assert.IsTrue(knowsTime, key + ": 이 사건은 초를 모른다");
+                    }
+                }
+            }
+        }
+
+        // "전원이 문 / 앞에 서서" 처럼 말 덩어리의 가운데에서 끊기지 않는다: 두 줄이면 문장 사이이거나 글쓴이가 적은 자리다
+        [TestCase(CommentaryTone.Solemn)]
+        [TestCase(CommentaryTone.Excited)]
+        public void Lines_InTwoRows_BreakBetweenSentencesOrWhereWritten(CommentaryTone tone)
+        {
+            foreach (string code in MakjaStrings.LocaleCodes())
+            {
+                foreach (string cat in new[] { BalanceReport.Hero, BalanceReport.Kkami, BalanceReport.Nabi, BalanceReport.Mochi })
+                {
+                    string name = Table(code).GetEntry(MakjaStrings.CatPrefix + cat).Value;
+                    foreach (CommentaryKind kind in Enum.GetValues(typeof(CommentaryKind)))
+                    {
+                        for (int i = 0; i < _set.GetRule(kind).LineCount; i++)
+                        {
+                            string written = string.Format(Table(code).GetEntry(CommentarySetAsset.KeyOf(kind, i, tone)).Value, name, "37.50");
+                            string[] rows = CommentaryTexts.BreakRows(written).Split('\n');
+                            string where = code + " " + kind + " " + (i + 1) + ": " + string.Join(" / ", rows);
+                            Assert.LessOrEqual(rows.Length, 2, where);
+                            if (rows.Length == 1 || written.Contains("\n")) continue;
+                            char last = rows[0][rows[0].Length - 1];
+                            Assert.IsTrue(last == '.' || last == '!' || last == '?', where + " — 줄 바꿀 자리를 글에 적는다");
+                        }
                     }
                 }
             }

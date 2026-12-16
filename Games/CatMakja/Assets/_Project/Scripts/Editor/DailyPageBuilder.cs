@@ -69,9 +69,9 @@ namespace CatGames.CatMakja.Editor
             panel.color = UiPalette.AllyFill;
             Transform at = panel.transform;
             TextMeshProUGUI map = CardBuilder.Label(at, "Map", MakjaStrings.MapPrefix + "Alley", new Vector2(-125f, 152f), new Vector2(430f, 78f), 62f, UiPalette.Ink);
-            map.alignment = TextAlignmentOptions.MidlineRight;
+            map.alignment = TextAlignmentOptions.CaplineRight;
             TextMeshProUGUI number = SceneKit.AddNumber(
-                SceneKit.CreateRect(at, "Number", Middle, new Vector2(136f, 152f), new Vector2(60f, 78f)), 62f, UiPalette.Ink, TextAlignmentOptions.MidlineLeft);
+                SceneKit.CreateRect(at, "Number", Middle, new Vector2(136f, 152f), new Vector2(60f, 78f)), 62f, UiPalette.Ink, TextAlignmentOptions.CaplineLeft);
             TextMeshProUGUI rule = CardBuilder.Label(at, "Mutator", MakjaStrings.NoMutator, new Vector2(0f, 84f), new Vector2(840f, 64f), 50f, UiPalette.Rush);
             TextMeshProUGUI note = CardBuilder.Label(
                 at, "MutatorNote", MakjaStrings.MutatorNotePrefix + "Balloon", new Vector2(0f, 32f), new Vector2(840f, 54f), CardBuilder.SmallFont, UiPalette.SoftInk);

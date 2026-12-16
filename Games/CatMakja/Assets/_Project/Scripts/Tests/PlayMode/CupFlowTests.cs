@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.IO;
 using NUnit.Framework;
 using UnityEngine;
@@ -29,6 +30,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
     public sealed class CupFlowTests : GameSceneTestBase
     {
         private const int MaxMatches = 40;
+        private const int BlockScene = 4;
         private const float PracticeTimeScale = 3f;
         private const string KeyboardName = "MakjaTestKeyboard";
         private const string FurCard = FurCanvas + "/Card";
@@ -209,6 +211,92 @@ namespace CatGames.CatMakja.Tests.PlayMode
                 Assert.AreEqual(scene, practice.Index, "읽고 있는 사람을 쫓지 않는다");
                 Assert.AreEqual(MatchStage.Run, Director.Stage);
             }
+        }
+
+        /// <summary>막지 못해도 갇히지 않고 넘어가지만, 해낸 것처럼 칭찬하지 않는다. 한 번 놓치면 언제 누를지를 짚어 준다.</summary>
+        [UnityTest]
+        public IEnumerator PracticeBlock_NeverBlocked_PassesWithoutPraise_AndTheHelpSaysWhen()
+        {
+            yield return OpenPractice();
+            var practice = Object.FindAnyObjectByType<PracticeSession>();
+            var steps = new List<PracticeStep>();
+            Action<PracticeStep> onStep = step => steps.Add(step);
+            Services.Get<EventBus>().Subscribe(onStep);
+            practice.Open(BlockScene);
+            for (int i = 0; i < 60 * 60 && !steps.Exists(step => step.IsPassed); i++)
+            {
+                // 틈에서 비켜서 있는 사람
+                Match.Advance(Frame, new SimInput { MoveX = 1f, MoveY = 0.2f });
+                Assert.AreEqual(BlockScene, practice.Index);
+            }
+
+            Services.Get<EventBus>().Unsubscribe(onStep);
+            PracticeStep last = steps[steps.Count - 1];
+            Assert.IsTrue(last.IsPassed, "갇히지 않는다");
+            Assert.IsFalse(steps.Exists(step => step.IsDone), "못 했는데 해냈다고 한다");
+            Assert.AreEqual(0f, Find(PracticeCanvas + "/Content/Praise").GetComponent<CanvasGroup>().alpha);
+            Assert.AreEqual(1f, Find(PracticeCanvas + "/Content/Caption/Passed").GetComponent<CanvasGroup>().alpha);
+            Assert.AreEqual(PracticeHelp.None, steps[0].Help, "처음에는 짧은 말 하나다");
+            Assert.IsTrue(steps.Exists(step => step.Help == PracticeHelp.Wait) && steps.Exists(step => step.Help == PracticeHelp.Now), "놓친 뒤에는 때를 짚어 준다");
+        }
+
+        /// <summary>막는 장면은 열리자마자 코앞이 아니고, "지금" 을 보고 손이 따라가도 막는다.</summary>
+        [UnityTest]
+        public IEnumerator PracticeBlock_LeavesTimeToRead_AndPressingOnTheCueBlocks([Values] bool isSteering)
+        {
+            const float ReadSeconds = 2.5f;
+            const float HandSeconds = 0.25f;
+            const float HitRange = 3.6f;
+            yield return OpenPractice();
+            var practice = Object.FindAnyObjectByType<PracticeSession>();
+            practice.Open(BlockScene);
+            float seconds = 0f;
+            CatBody me = Director.World.GetCat(Director.PlayerCat);
+            while (Vector2.Distance(new Vector2(me.X, me.Y), new Vector2(Director.World.Runner.X, Director.World.Runner.Y)) > HitRange)
+            {
+                Match.Advance(Frame, default);
+                seconds += Frame;
+                Assert.Less(seconds, 20f, "나비가 오지 않는다");
+            }
+
+            Assert.Greater(seconds, ReadSeconds, "글을 읽기도 전에 닿는다");
+
+            bool isDone = false;
+            int hits = 0;
+            PracticeHelp help = PracticeHelp.None;
+            float sinceCue = -1f;
+            Action<PracticeStep> onStep = step =>
+            {
+                isDone |= step.IsDone;
+                if (step.Help == PracticeHelp.Now && help != PracticeHelp.Now) sinceCue = 0f;
+                help = step.Help;
+            };
+            Services.Get<EventBus>().Subscribe(onStep);
+            Match.SimEventRaised += e => hits += e.Type == SimEventType.Hit && e.Actor == Director.PlayerCat ? 1 : 0;
+
+            // 첫 번은 놓치고, 그 뒤로는 "지금" 이 보이면 손이 따라온다
+            while (help == PracticeHelp.None) Match.Advance(Frame, new SimInput { MoveX = 1f });
+            for (int i = 0; i < 60 * 40 && !isDone; i++)
+            {
+                float before = sinceCue;
+                if (sinceCue >= 0f) sinceCue += Frame;
+                bool isPressing = before >= 0f && before < HandSeconds && sinceCue >= HandSeconds;
+                if (isPressing) Match.PressShove();
+                var input = new SimInput { AimAssist = true };
+                if (isSteering && help == PracticeHelp.Now)
+                {
+                    // 스틱을 나비 쪽으로 미는 사람
+                    Vector2 to = new Vector2(Director.World.Runner.X - me.X, Director.World.Runner.Y - me.Y).normalized;
+                    input.MoveX = to.x;
+                    input.MoveY = to.y;
+                }
+
+                Match.Advance(Frame, input);
+            }
+
+            Services.Get<EventBus>().Unsubscribe(onStep);
+            Assert.Greater(hits, 0, "짚어 준 때에 눌렀는데 닿지 않는다");
+            Assert.IsTrue(isDone, "짚어 준 대로 했는데 막지 못했다. 맞힌 수 " + hits);
         }
 
         [UnityTest]
@@ -415,7 +503,9 @@ namespace CatGames.CatMakja.Tests.PlayMode
             yield return null;
             int seen = 0;
             bool isShoving = false;
+            bool isSteering = true;
             float held = 0f;
+            float sinceCue = 0f;
             float deadline = Time.realtimeSinceStartup + 120f;
             while (Object.FindAnyObjectByType<PracticeSession>() != null && Services.Get<ISceneFlow>().CurrentScene == SceneNames.Game)
             {
@@ -424,15 +514,19 @@ namespace CatGames.CatMakja.Tests.PlayMode
                 bool isBlocking = !Director.PlayerRuns;
                 World world = Director.World;
                 CatBody me = world.GetCat(Director.PlayerCat);
-                Vector2 move = isBlocking ? new Vector2(Mathf.Clamp((world.Runner.X - me.X) * 2f, -1f, 1f), 0f) : new Vector2(Mathf.Clamp(-me.X, -1f, 1f), 1f);
+                var move = new Vector2(Mathf.Clamp(-me.X, -1f, 1f), 1f);
 
                 // 밀치는 장면에서는 짧게 두드리고, 모아 치는 두 장면(까미, 상자)에서는 쥐었다가 놓는다
                 held += Time.deltaTime;
+
+                // 막는 장면은 화면이 "지금" 이라고 짚어 줄 때 누른다 (첫 번은 놓친다)
+                sinceCue = practice.Index == BlockScene && step.Help == PracticeHelp.Now ? sinceCue + Time.deltaTime : 0f;
                 bool wantsShove = practice.Index switch
                 {
                     0 => false,
                     2 => me.Y < world.GetCat(1).Y - 1.9f,
                     3 => Mathf.Repeat(held, 2.4f) < 0.8f,
+                    BlockScene => sinceCue > 0f && Mathf.Repeat(sinceCue, 0.5f) < 0.2f,
                     _ => Mathf.Repeat(held, 0.5f) < 0.2f,
                 };
                 if (wantsShove != isShoving)
@@ -441,12 +535,15 @@ namespace CatGames.CatMakja.Tests.PlayMode
                     Touch(2, isShoving ? TouchPhase.Began : TouchPhase.Ended, shove);
                 }
 
-                Touch(1, TouchPhase.Moved, stick + move.normalized * reach);
+                // 막는 장면은 나비의 길에 서서 시작한다: 스틱을 놓고 기다린다
+                if (!isBlocking) Touch(1, TouchPhase.Moved, stick + move.normalized * reach);
+                else if (isSteering) Touch(1, TouchPhase.Ended, stick);
+                isSteering &= !isBlocking;
                 yield return null;
             }
 
             if (isShoving) Touch(2, TouchPhase.Ended, shove);
-            Touch(1, TouchPhase.Ended, stick);
+            if (isSteering) Touch(1, TouchPhase.Ended, stick);
             Time.timeScale = 1f;
             if (Services.TryGet(out EventBus bus)) bus.Unsubscribe(onStep);
             Assert.AreEqual(0b11111, seen, "다섯 장면을 다 지난다");

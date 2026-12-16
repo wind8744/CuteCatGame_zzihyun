@@ -106,7 +106,9 @@ namespace CatGames.CatMakja.Tests.Editor
                     string shownIn = shared.Key.StartsWith(MakjaStrings.LanguagePrefix)
                         ? shared.Key.Substring(MakjaStrings.LanguagePrefix.Length)
                         : code;
-                    string text = Table(code).GetEntry(shared.Id).Value;
+
+                    // 중계의 줄 바꿀 자리는 그리는 글자가 아니다
+                    string text = Table(code).GetEntry(shared.Id).Value.Replace("\n", string.Empty);
                     Assert.IsEmpty(Missing(shownIn, text), code + "/" + shared.Key + " 의 글자가 " + shownIn + " 글꼴에 없다: " + text);
                 }
             }
@@ -120,6 +122,7 @@ namespace CatGames.CatMakja.Tests.Editor
             {
                 MakjaStrings.PracticeMove, MakjaStrings.PracticeBreak, MakjaStrings.PracticePass, MakjaStrings.PracticeCharge,
                 MakjaStrings.PracticeBlock, MakjaStrings.PracticeArmored, MakjaStrings.PracticePraise, MakjaStrings.PracticeSkip,
+                MakjaStrings.PracticeWait, MakjaStrings.PracticeNow, MakjaStrings.PracticePassed,
             };
             foreach (string code in MakjaStrings.LocaleCodes())
             {

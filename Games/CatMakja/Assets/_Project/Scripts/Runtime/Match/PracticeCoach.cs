@@ -23,6 +23,9 @@ namespace CatGames.CatMakja.Match
         /// <summary>막는 장면에서 깃발 고양이의 털이 선 적이 있는가.</summary>
         public bool IsArmored { get; private set; }
 
+        /// <summary>막는 장면에서 깃발 고양이를 한 번이라도 밀쳤는가. 세 번을 채우지 못해도 막는 법은 해 본 것이다.</summary>
+        public bool HasBlocked { get; private set; }
+
         public void Begin(PracticeGoal goal, float goalY)
         {
             _goal = goal;
@@ -31,6 +34,7 @@ namespace CatGames.CatMakja.Match
             IsDone = false;
             IsMissed = false;
             IsArmored = false;
+            HasBlocked = false;
         }
 
         public void OnSimEvent(SimEvent e)
@@ -44,6 +48,7 @@ namespace CatGames.CatMakja.Match
                     bool isMine = e.Actor == World.RunnerIndex;
                     _hasDeed |= isMine && _goal == PracticeGoal.Pass;
                     _hasDeed |= isMine && _goal == PracticeGoal.Charge && (e.Flags & SimEvent.FlagCharged) != 0;
+                    HasBlocked |= _goal == PracticeGoal.Block && !isMine && e.Target == World.RunnerIndex;
                     break;
                 case SimEventType.ArmorOn:
                     _hasDeed |= _goal == PracticeGoal.Block;

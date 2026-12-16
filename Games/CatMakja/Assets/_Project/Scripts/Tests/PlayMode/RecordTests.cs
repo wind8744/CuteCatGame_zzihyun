@@ -166,6 +166,67 @@ namespace CatGames.CatMakja.Tests.PlayMode
             AssertOnly("Win");
         }
 
+        /// <summary>전반이 미완주면 후반은 그 기록을 넘는 순간 끝난다: 두 거리는 언제나 거의 같다. 아까운지는 남긴 시간이 정한다.</summary>
+        [UnityTest]
+        public IEnumerator Result_UnfinishedRecordPassed_TellsTheTimeLeft()
+        {
+            const float Limit = 45f;
+            yield return OpenMatch();
+            yield return ShowScores(false, new TeamScore(false, Limit, 0.395f), new TeamScore(false, 7.5f, 0.396f));
+            AssertOnly("LoseFar");
+            Assert.AreEqual("45.00", Text(Card + "Ours/Score/Value"));
+            Assert.AreEqual("7.50", Text(Card + "Theirs/Score/Value"));
+            Assert.AreEqual("39%", Text(Card + "Ours/Aside"), "어디까지 갔는지도 남는다");
+            Assert.AreEqual("39%", Text(Card + "Theirs/Aside"));
+            StringAssert.Contains("37.50", Text(Card + "Difference"));
+            string theyPassed = Text(Card + "Difference");
+
+            yield return ShowScores(false, new TeamScore(false, Limit, 0.395f), new TeamScore(false, 40f, 0.396f));
+            AssertOnly("Lose");
+            yield return ShowScores(false, new TeamScore(false, Limit, 0.395f), new TeamScore(false, 44.2f, 0.396f));
+            AssertOnly("LoseClose");
+            StringAssert.Contains("0.80", Text(Card + "Difference"));
+
+            yield return ShowScores(true, new TeamScore(false, 7.5f, 0.396f), new TeamScore(false, Limit, 0.395f));
+            AssertOnly("Win");
+            StringAssert.Contains("37.50", Text(Card + "Difference"));
+            Assert.AreNotEqual(theyPassed, Text(Card + "Difference"), "누가 넘었는지를 말한다");
+        }
+
+        [UnityTest]
+        public IEnumerator Result_FinishedRecordNotPassed_TellsHowFarWasLeft()
+        {
+            yield return OpenMatch();
+            yield return ShowScores(false, new TeamScore(false, 24f, 0.82f), new TeamScore(true, 24f, 1f));
+            AssertOnly("Lose");
+            Assert.AreEqual("82%", Text(Card + "Ours/Score/Value"));
+            Assert.AreEqual("24.00", Text(Card + "Ours/Aside"), "그 거리를 간 시간");
+            Assert.AreEqual("24.00", Text(Card + "Theirs/Score/Value"));
+            Assert.IsFalse(Find(Card + "Theirs/Aside").GetComponent<TMP_Text>().enabled, "완주는 숫자 하나로 충분하다");
+            StringAssert.Contains("18%", Text(Card + "Difference"));
+        }
+
+        /// <summary>실제 경기로: 전반에 조금만 달리면 상대가 금방 넘는다. 그 판을 아깝다고 하지 않는다.</summary>
+        [UnityTest]
+        public IEnumerator Result_RealMatchPassedEarly_IsNotCalledClose()
+        {
+            yield return OpenBlockTurn(ShortRunSeconds);
+            while (Director.Stage != MatchStage.Result) Match.Advance(Frame, default);
+            Assert.IsFalse(Director.PlayerWon, "전제: 상대가 넘었다");
+            TurnRecord first = Director.FirstRecord;
+            TurnRecord second = Director.SecondRecord;
+            Assert.IsFalse(first.Finished || second.Finished, "전제: 완주는 없다");
+            Assert.Greater(first.Seconds - second.Seconds, 10f, "전제: 시간이 많이 남았다");
+            yield return RaceToTheEnd();
+            AssertOnly("LoseFar");
+        }
+
+        private static IEnumerator ShowScores(bool won, TeamScore ours, TeamScore theirs)
+        {
+            Publish(won, ours, theirs);
+            yield return RaceToTheEnd();
+        }
+
         private static void AssertOnly(string shown)
         {
             foreach (string name in new[] { "Win", "LoseClose", "Lose", "LoseFar" })

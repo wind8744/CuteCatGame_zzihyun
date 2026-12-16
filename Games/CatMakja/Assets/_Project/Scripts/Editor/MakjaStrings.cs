@@ -66,7 +66,9 @@ namespace CatGames.CatMakja.Editor
         public const string ResultSeconds = "result.seconds";
         public const string ResultPercent = "result.percent";
         public const string ResultClose = "result.close";
-        public const string ResultOnlyOne = "result.onlyOne";
+        public const string ResultShort = "result.short";
+        public const string ResultPassed = "result.passed";
+        public const string ResultPassedUs = "result.passedUs";
         public const string ResultTie = "result.tie";
 
         public const string PauseTitle = "pause.title";
@@ -115,6 +117,9 @@ namespace CatGames.CatMakja.Editor
         public const string PracticeBlock = "practice.block";
         public const string PracticeArmored = "practice.armored";
         public const string PracticePraise = "practice.praise";
+        public const string PracticeWait = "practice.wait";
+        public const string PracticeNow = "practice.now";
+        public const string PracticePassed = "practice.passed";
         public const string PracticeSkip = "practice.skip";
         public const string PracticeSkipKey = "practice.skipKey";
         public const string KeysMove = "keys.move";
@@ -316,7 +321,9 @@ namespace CatGames.CatMakja.Editor
                 new MakjaLine(ResultSeconds, "{0}초 차이", "{0} s apart"),
                 new MakjaLine(ResultPercent, "{0}% 차이", "{0}% apart"),
                 new MakjaLine(ResultClose, "겨우 한 발짝 차이", "Just one paw apart"),
-                new MakjaLine(ResultOnlyOne, "한 팀만 결승선을 넘었다", "Only one team made it"),
+                new MakjaLine(ResultShort, "{0}% 남기고 시간이 다 됐다", "Time ran out {0}% short"),
+                new MakjaLine(ResultPassed, "우리가 {0}초 남기고 기록을 넘었다", "We passed them with {0} s left"),
+                new MakjaLine(ResultPassedUs, "상대가 {0}초 남기고 기록을 넘었다", "They passed us with {0} s left"),
                 new MakjaLine(ResultTie, "판정: 도전자가 조금 더 귀여웠음", "Judges: the challenger was cuter"),
                 new MakjaLine(PauseTitle, "잠깐 쉬는 중", "Paused"),
                 new MakjaLine(PauseResume, "계속하기", "Resume"),
@@ -365,6 +372,9 @@ namespace CatGames.CatMakja.Editor
                 new MakjaLine(PracticeBlock, "나비를 밀쳐 막기", "Shove Nabi back"),
                 new MakjaLine(PracticeArmored, "세 번째는 못 막는다!", "Third one breaks through!"),
                 new MakjaLine(PracticePraise, "좋아요!", "Nice!"),
+                new MakjaLine(PracticeWait, "가까이 올 때까지 기다리기", "Wait until Nabi's close"),
+                new MakjaLine(PracticeNow, "지금 밀치기!", "Shove now!"),
+                new MakjaLine(PracticePassed, "경기에서 다시 해 봐요", "Try again in matches"),
                 new MakjaLine(PracticeSkip, "건너뛰기", "Skip"),
                 new MakjaLine(PracticeSkipKey, "Enter", "Enter"),
                 new MakjaLine(KeysMove, "WASD 또는 방향키", "WASD or arrow keys"),

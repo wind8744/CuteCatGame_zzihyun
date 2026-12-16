@@ -8,6 +8,7 @@ namespace CatGames.CatMakja.Editor
     /// <summary>
     /// 중계의 문구 (허브 §12.1). 여기 있는 것은 엄숙한 말투이고, 흥분한 말투는 ExcitedCommentaryLines 다. 사건마다 몇 줄이고, 자리(`CommentarySetAsset.KeyOf`)가 그대로 표의 키다. 한 번 표에 들어간 뒤에는 표의 글이 주인이다 (MakjaStrings).
     /// {0} 은 고양이의 이름, {1} 은 초다. 이름 뒤에는 조사를 바로 붙이지 않는다 ("{0} 선수"): 받침에 따라 어긋난다.
+    /// 문장이 길어 문장 사이에서 줄이 나뉘지 않는 글은 줄 바꿀 자리를 \n 으로 적는다 (CommentaryTexts.BreakRows). 말 덩어리를 끊지 않는다.
     /// 플레이어의 실수는 놀리지 않고 태도를 높이 산다.
     /// </summary>
     internal static class CommentaryLines
@@ -38,12 +39,12 @@ namespace CatGames.CatMakja.Editor
                 (CommentaryKind.Opening, "깃발에 그린 생선은 먹는 것이 아닙니다. 선수 전원에게 두 번 공지했습니다.", "The fish on the flag is not edible. All cats were notified. Twice."),
                 (CommentaryKind.Opening, "중계석은 오늘도 담장 위입니다. 내려가는 방법은 경기 뒤에 찾겠습니다.", "We join you from the top of the wall. How we get down is a matter for later."),
                 (CommentaryKind.Opening, "규칙은 하나, 끝까지 가면 됩니다. 나머지는 선수들이 방금 지어냈습니다.", "One rule: get to the end. The players made up the rest just now."),
-                (CommentaryKind.Opening, "선수 입장이 조금 늦었습니다. 전원이 문 앞에 서서 나갈지 말지를 고민했습니다.", "The players were slow to enter. Each one stopped in the doorway to think."),
+                (CommentaryKind.Opening, "선수 입장이 조금 늦었습니다.\n전원이 문 앞에 서서 나갈지 말지를 고민했습니다.", "The players were slow to enter.\nEach one stopped in the doorway to think."),
                 (CommentaryKind.Opening, "관중 여러분, 까치발은 삼가 주십시오. 뒤에 앉은 참새가 안 보입니다.", "Spectators, please do not stand on tiptoe. The sparrows behind you cannot see."),
 
-                (CommentaryKind.SecondHalf, "공수가 바뀌었습니다. 방금까지 막던 분이 이제는 뚫겠다고 합니다.", "Sides have switched. The cat who blocked everyone now wants through."),
+                (CommentaryKind.SecondHalf, "공수가 바뀌었습니다. 방금까지 막던 분이 이제는 뚫겠다고 합니다.", "Sides have switched. The cat\nwho blocked everyone now wants through."),
                 (CommentaryKind.SecondHalf, "같은 골목, 반대 입장입니다. 억울한 쪽도 바뀌었습니다.", "Same alley, opposite opinions. The grievances have also changed sides."),
-                (CommentaryKind.SecondHalf, "후반입니다. 쉬는 시간에 전원이 앞발을 핥았습니다. 컨디션은 완벽합니다.", "Second half. All paws were licked at the break. Conditions are perfect."),
+                (CommentaryKind.SecondHalf, "후반입니다. 쉬는 시간에 전원이 앞발을 핥았습니다.\n컨디션은 완벽합니다.", "Second half. All paws were licked\nat the break. Conditions are perfect."),
                 (CommentaryKind.SecondHalf, "넘어야 할 기록이 생겼습니다. 조금 전까지는 다 같이 평화로웠습니다.", "There is now a record to beat. It was peaceful while it lasted."),
                 (CommentaryKind.SecondHalf, "작전 회의가 끝났습니다. 양 팀 모두 자기 꼬리에 대해 이야기했습니다.", "The team talks are over. Both teams discussed their own tails."),
                 (CommentaryKind.SecondHalf, "후반을 시작합니다. 전반을 기억하는 선수는 아직 없습니다.", "The second half begins. No player appears to remember the first."),
@@ -57,7 +58,7 @@ namespace CatGames.CatMakja.Editor
                 (CommentaryKind.Block, "지나가겠다는 의견은 잘 들었습니다. 기각입니다.", "The request to pass has been reviewed. It was not approved."),
 
                 (CommentaryKind.Shove, "{0} 선수, 양해를 구했습니다. 앞발로 구했습니다.", "{0} asked politely. With both paws."),
-                (CommentaryKind.Shove, "비켜 달라는 말을 건너뛰었습니다. 시간이 아까웠나 봅니다.", "Skipped the \"excuse me.\" There is a clock, after all."),
+                (CommentaryKind.Shove, "비켜 달라는 말을 건너뛰었습니다. 시간이 아까웠나 봅니다.", "Skipped the \"excuse me.\"\nThere is a clock, after all."),
                 (CommentaryKind.Shove, "길이 열렸습니다. 길 위에 있던 고양이는 저쪽에 있습니다.", "The way is clear. The cat who was in it is over there."),
                 (CommentaryKind.Shove, "깃발을 든 채로 밀었습니다. 품위는 떨어뜨리지 않았습니다.", "A shove, with the flag still upright. Dignity intact."),
                 (CommentaryKind.Shove, "수비가 한 마리 줄었습니다. 잠시 뒤에 다시 늘어납니다.", "One fewer defender. The number is expected to recover."),
@@ -65,7 +66,7 @@ namespace CatGames.CatMakja.Editor
 
                 (CommentaryKind.Charged, "모았습니다, 모았습니다, 보냈습니다!", "Winding up, winding up... and sent!"),
                 (CommentaryKind.Charged, "저 정도면 옆 골목까지 갑니다.", "That one lands in the next alley over."),
-                (CommentaryKind.Charged, "{0} 선수, 참았다가 한꺼번에 말했습니다.", "{0} saved it all up and said it at once."),
+                (CommentaryKind.Charged, "{0} 선수, 참았다가 한꺼번에 말했습니다.", "{0} saved it all up\nand said it at once."),
                 (CommentaryKind.Charged, "발바닥에 기합이 들어갔습니다. 받는 쪽에는 예고가 없었습니다.", "Everything went into that paw. The recipient was not consulted."),
 
                 (CommentaryKind.Whiff, "허공을 갈랐습니다. 허공은 무사합니다.", "A mighty swing at the air. The air is unharmed."),
@@ -114,18 +115,18 @@ namespace CatGames.CatMakja.Editor
 
                 (CommentaryKind.Fall, "잠시 아래층에 다녀오겠습니다.", "A brief visit downstairs."),
                 (CommentaryKind.Fall, "떨어졌습니다. 고양이라 괜찮습니다.", "Over the edge. It's a cat. It's fine."),
-                (CommentaryKind.Fall, "{0} 선수, 높이를 직접 재러 갔습니다. 열정입니다.", "{0} has gone to measure the height in person. Such dedication."),
+                (CommentaryKind.Fall, "{0} 선수, 높이를 직접 재러 갔습니다. 열정입니다.", "{0} has gone to measure the height\nin person. Such dedication."),
                 (CommentaryKind.Fall, "발밑이 먼저 끝났습니다. 발은 끝까지 최선을 다했습니다.", "The ground ended first. The paws gave it everything."),
 
                 (CommentaryKind.Vacuum, "청소기가 지나갑니다. 청소기는 누구의 편도 아닙니다.", "The vacuum passes through. The vacuum takes no sides."),
                 (CommentaryKind.Vacuum, "{0} 선수, 탔습니다. 면허는 묻지 않겠습니다.", "{0} is aboard. We will not ask about the license."),
                 (CommentaryKind.Vacuum, "경기 중에 골목이 깨끗해지고 있습니다. 규정 위반은 아닙니다.", "The alley is getting cleaner mid-match. The rules allow it."),
-                (CommentaryKind.Vacuum, "달리는 고양이보다 앉아 있는 고양이가 빠릅니다. 문명입니다.", "The sitting cat is now faster than the running cats. Civilization."),
+                (CommentaryKind.Vacuum, "달리는 고양이보다 앉아 있는 고양이가 빠릅니다. 문명입니다.", "The sitting cat is now faster\nthan the running cats. Civilization."),
 
-                (CommentaryKind.Spring, "{0} 선수, 경기장을 위에서 보고 있습니다.", "{0} is now viewing the match from above."),
+                (CommentaryKind.Spring, "{0} 선수, 경기장을 위에서 보고 있습니다.", "{0} is now viewing\nthe match from above."),
                 (CommentaryKind.Spring, "발판이 할 일을 했습니다. 이제 땅이 할 차례입니다.", "The springboard did its part. The ground is up next."),
-                (CommentaryKind.Spring, "날았습니다. 고양이는 원래 조금 날 줄 압니다.", "Airborne. Cats have always known how to fly a little."),
-                (CommentaryKind.Spring, "이 높이에서는 아래의 다툼이 사소해 보입니다.", "From up there, our quarrels must look very small."),
+                (CommentaryKind.Spring, "날았습니다. 고양이는 원래 조금 날 줄 압니다.", "Airborne.\nCats have always known how to fly a little."),
+                (CommentaryKind.Spring, "이 높이에서는 아래의 다툼이 사소해 보입니다.", "From up there,\nour quarrels must look very small."),
 
                 (CommentaryKind.Yarn, "털실에 맞았습니다. 부드러운 것치고는 단호했습니다.", "Struck by yarn. Soft, but firm."),
                 (CommentaryKind.Yarn, "털실과 놀 시간이 아니었습니다. 털실의 생각은 달랐습니다.", "This was no time to play with yarn. The yarn disagreed."),
@@ -140,7 +141,7 @@ namespace CatGames.CatMakja.Editor
                 (CommentaryKind.Nap, "{0} 선수, 자고 있습니다. 경기 중입니다.", "{0} is asleep. During the match."),
                 (CommentaryKind.Nap, "수비수가 누웠습니다. 전술인지 낮잠인지 확인하겠습니다.", "A defender is lying down. Tactic or nap, we will confirm."),
                 (CommentaryKind.Nap, "코 고는 소리가 들립니다. 중계석도 목소리를 낮추겠습니다.", "There is snoring. We will keep our voices down."),
-                (CommentaryKind.Nap, "{0} 선수, 꿈에서는 이미 막았습니다.", "In the dream, {0} has already made the block."),
+                (CommentaryKind.Nap, "{0} 선수, 꿈에서는 이미 막았습니다.", "In the dream,\n{0} has already made the block."),
 
                 (CommentaryKind.Rush, "십 초 남았습니다. 낮잠으로는 짧고, 골목으로는 깁니다.", "Ten seconds left. Short for a nap. Long for an alley."),
                 (CommentaryKind.Rush, "마지막입니다. 지금부터는 꼬리까지 씁니다.", "This is it. From here on, even the tail is running."),
@@ -149,27 +150,27 @@ namespace CatGames.CatMakja.Editor
 
                 (CommentaryKind.Quiet, "지금 골목의 온도는 적당합니다. 낮잠에 적당합니다.", "Conditions in the alley are ideal. Ideal for napping."),
                 (CommentaryKind.Quiet, "오늘 관중은 참새 여섯 마리입니다. 전석 매진입니다.", "Today's crowd: six sparrows. A full house."),
-                (CommentaryKind.Quiet, "기록을 위해 말씀드립니다. 여기까지는 모두 계획대로라고 합니다.", "For the record, both teams insist this is going to plan."),
-                (CommentaryKind.Quiet, "이 골목의 최고 기록은 어제 지나간 생선 트럭이 갖고 있습니다.", "The course record is held by yesterday's fish truck."),
+                (CommentaryKind.Quiet, "기록을 위해 말씀드립니다. 여기까지는 모두 계획대로라고 합니다.", "For the record,\nboth teams insist this is going to plan."),
+                (CommentaryKind.Quiet, "이 골목의 최고 기록은\n어제 지나간 생선 트럭이 갖고 있습니다.", "The course record is held\nby yesterday's fish truck."),
                 (CommentaryKind.Quiet, "중계석에 간식이 도착했습니다. 중계에는 지장이 없습니다.", "Snacks have reached the commentary box. Coverage will not be affected."),
                 (CommentaryKind.Quiet, "심판은 어디에 있느냐는 문의가 많습니다. 저희도 찾고 있습니다.", "Many viewers ask where the referee is. We are looking too."),
                 (CommentaryKind.Quiet, "이 대회의 역사는 깊습니다. 제1회입니다.", "This is a contest with a long history. It is the first one."),
                 (CommentaryKind.Quiet, "수염은 경기 내내 앞을 향하고 있습니다. 진심이라는 뜻입니다.", "Whiskers forward the whole way. That means they are serious."),
 
-                (CommentaryKind.Finish, "들어옵니다! 생선 깃발이 골목 끝에 닿았습니다!", "Across the line! The fish flag reaches the end of the alley!"),
+                (CommentaryKind.Finish, "들어옵니다! 생선 깃발이 골목 끝에 닿았습니다!", "Across the line!\nThe fish flag reaches the end of the alley!"),
                 (CommentaryKind.Finish, "뚫었습니다! 기록은 {1}초!", "Broken through! {1} seconds!"),
-                (CommentaryKind.Finish, "{0} 선수, 도착했습니다. 왜 달렸는지는 잊은 표정입니다.", "{0} has arrived, and has clearly forgotten why."),
-                (CommentaryKind.Finish, "{1}초입니다. 간식 봉지 소리를 들었을 때보다 조금 느립니다.", "{1} seconds. Only slightly slower than for a rustling snack bag."),
+                (CommentaryKind.Finish, "{0} 선수, 도착했습니다. 왜 달렸는지는 잊은 표정입니다.", "{0} has arrived,\nand has clearly forgotten why."),
+                (CommentaryKind.Finish, "{1}초입니다. 간식 봉지 소리를 들었을 때보다 조금 느립니다.", "{1} seconds. Only slightly slower\nthan for a rustling snack bag."),
                 (CommentaryKind.Finish, "{0} 선수, 결승선을 지났습니다. 멈추는 법은 생각해 두지 않았습니다.", "{0} is over the line. Stopping was never part of the plan."),
                 (CommentaryKind.Finish, "골목을 끝까지 갔습니다. 돌아오는 길은 아직 아무도 말하지 않았습니다.", "All the way to the end of the alley. Nobody has mentioned the way back."),
 
                 (CommentaryKind.Held, "버텼습니다! 이 골목은 오늘도 통행금지입니다.", "They held! The alley stays closed today."),
-                (CommentaryKind.Held, "시간이 다 됐습니다. 깃발은 결승선을 멀리서 봤습니다.", "Time. The flag got a fine view of the finish line."),
+                (CommentaryKind.Held, "시간이 다 됐습니다. 깃발은 결승선을 멀리서 봤습니다.", "Time. The flag got\na fine view of the finish line."),
                 (CommentaryKind.Held, "수비 둘이 골목 하나를 지켰습니다. 골목은 고맙다는 말이 없습니다.", "Two cats guarded one alley. The alley has not said thank you."),
                 (CommentaryKind.Held, "끝까지 안 비켰습니다. 고양이가 제일 잘하는 일입니다.", "They would not move. It is what cats do best."),
 
-                (CommentaryKind.Overtake, "조금 더 갔습니다. 이 종목은 조금이면 됩니다.", "Slightly farther. In this sport, slightly is plenty."),
-                (CommentaryKind.Overtake, "기록선을 넘었습니다! 결승선은 다음 기회에 인사하겠습니다.", "Past the record! The finish line will have to wait to be introduced."),
+                (CommentaryKind.Overtake, "{1}초를 남기고 넘었습니다. 남은 시간은 낮잠에 쓰겠습니다.", "Past the record with {1} seconds left. They will be spent napping."),
+                (CommentaryKind.Overtake, "기록선을 넘었습니다! 결승선은 다음 기회에 인사하겠습니다.", "Past the record! The finish line\nwill have to wait to be introduced."),
                 (CommentaryKind.Overtake, "{0} 선수, 필요한 만큼만 달렸습니다. 고양이답습니다.", "{0} ran exactly as far as necessary. Very much a cat."),
 
                 (CommentaryKind.CloseCall, "{1}초 차이! 수염 한 가닥 차이입니다!", "By {1} seconds! Won by a whisker!"),
@@ -177,13 +178,17 @@ namespace CatGames.CatMakja.Editor
                 (CommentaryKind.CloseCall, "사진을 판독했습니다. 사진에는 엉덩이가 찍혔습니다.", "We checked the photo. It is a picture of a cat's behind."),
 
                 (CommentaryKind.Lost, "기록은 졌고 구경은 이겼습니다. 다시 갑니다.", "Lost on the clock, won the crowd. Once more."),
-                (CommentaryKind.Lost, "졌습니다. 다만 오늘 골목이 가장 시끄러웠던 순간은 이 선수의 것이었습니다.", "A loss. But the loudest moment in the alley today belonged to this cat."),
+                (CommentaryKind.Lost, "졌습니다. 다만 오늘 골목이 가장 시끄러웠던 순간은\n이 선수의 것이었습니다.", "A loss. But the loudest moment\nin the alley today belonged to this cat."),
                 (CommentaryKind.Lost, "오늘은 여기까지입니다. 발바닥은 하나도 부끄럽지 않습니다.", "That's all for today. Those paws have nothing to be ashamed of."),
-                (CommentaryKind.Lost, "상대가 조금 먼저였습니다. 착지는 이쪽이 더 예뻤습니다.", "The other side was a little faster. The landings were better on this side."),
+                (CommentaryKind.Lost, "상대의 발이 먼저였습니다. 착지는 이쪽이 더 예뻤습니다.", "The other side got there first. The landings were better on this side."),
 
-                (CommentaryKind.Tie, "똑같습니다. 다시 재도 똑같습니다. 이제 재는 쪽을 의심하고 있습니다.", "A dead heat. We measured again. A dead heat. We now suspect the measuring."),
+                (CommentaryKind.Tie, "똑같습니다. 다시 재도 똑같습니다. 이제 재는 쪽을 의심하고 있습니다.", "A dead heat. We measured it twice. We now suspect the measuring."),
                 (CommentaryKind.Tie, "두 팀이 사이좋게 같은 기록입니다. 사이는 좋지 않습니다.", "Both teams share the same record. They share nothing else."),
                 (CommentaryKind.Tie, "비겼습니다. 판정단이 귀를 맞대고 회의 중입니다.", "A tie. The judges have put their ears together."),
+
+                (CommentaryKind.Overtaken, "상대가 {1}초를 남기고 기록을 넘었습니다. 골목은 다음 도전을 받습니다.", "Our record fell with {1} seconds left. The alley is taking new challenges."),
+                (CommentaryKind.Overtaken, "{0} 선수, 우리 기록을 지났습니다. 그 앞의 골목은 아직 비어 있습니다.", "{0} has gone past our record. The rest of the alley is still open."),
+                (CommentaryKind.Overtaken, "기록이 넘어갔습니다. 다음에는 더 먼 곳에 놓겠습니다.", "The record has been passed. Next time we will leave it farther away."),
             };
         }
     }

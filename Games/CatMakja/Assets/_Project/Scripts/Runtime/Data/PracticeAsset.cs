@@ -20,6 +20,12 @@ namespace CatGames.CatMakja.Data
         // 이만큼 되풀이해도 안 되면 그냥 넘어간다: 연습에서 막히지 않는다
         [SerializeField] private int _triesBeforePass = 3;
 
+        // 못 하고 넘어갈 때 그 말을 읽는 시간
+        [SerializeField] private float _passSeconds = 1.8f;
+
+        // 깃발 고양이가 이만큼 가까이 오면 "지금" 이라고 짚어 준다 (m). 앞발이 닿는 거리에 손이 따라오는 동안 다가오는 거리를 더한 것이다.
+        [SerializeField] private float _cueDistance = 3.6f;
+
         public CourseAsset Course => _course;
         public AiLevelAsset Level => _level;
 
@@ -30,6 +36,8 @@ namespace CatGames.CatMakja.Data
         public int SceneCount => _scenes.Length;
         public float PraiseSeconds => _praiseSeconds;
         public int TriesBeforePass => _triesBeforePass;
+        public float PassSeconds => _passSeconds;
+        public float CueDistance => _cueDistance;
 
         public PracticeScene GetScene(int index)
         {

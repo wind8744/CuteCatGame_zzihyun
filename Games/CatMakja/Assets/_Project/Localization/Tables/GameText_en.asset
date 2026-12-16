@@ -166,8 +166,8 @@ MonoBehaviour:
     m_Localized: Just one paw apart
     m_Metadata:
       m_Items: []
-  - m_Id: 24131054592031
-    m_Localized: Only one team made it
+  - m_Id: 357426996961280
+    m_Localized: Time ran out {0}% short
     m_Metadata:
       m_Items: []
   - m_Id: 24131054592032
@@ -1159,7 +1159,9 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 171371731607557
-    m_Localized: Sides have switched. The cat who blocked everyone now wants through.
+    m_Localized: 'Sides have switched. The cat
+
+      who blocked everyone now wants through.'
     m_Metadata:
       m_Items: []
   - m_Id: 171371731607558
@@ -1167,7 +1169,9 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 171371731607559
-    m_Localized: Second half. All paws were licked at the break. Conditions are perfect.
+    m_Localized: 'Second half. All paws were licked
+
+      at the break. Conditions are perfect.'
     m_Metadata:
       m_Items: []
   - m_Id: 171371731607560
@@ -1207,7 +1211,9 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 171371731607569
-    m_Localized: Skipped the "excuse me." There is a clock, after all.
+    m_Localized: 'Skipped the "excuse me."
+
+      There is a clock, after all.'
     m_Metadata:
       m_Items: []
   - m_Id: 171371731607570
@@ -1235,7 +1241,9 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 171371731607576
-    m_Localized: '{0} saved it all up and said it at once.'
+    m_Localized: '{0} saved it all up
+
+      and said it at once.'
     m_Metadata:
       m_Items: []
   - m_Id: 171371731607577
@@ -1395,7 +1403,9 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 171371731607616
-    m_Localized: '{0} has gone to measure the height in person. Such dedication.'
+    m_Localized: '{0} has gone to measure the height
+
+      in person. Such dedication.'
     m_Metadata:
       m_Items: []
   - m_Id: 171371731607617
@@ -1415,11 +1425,15 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 171371731607621
-    m_Localized: The sitting cat is now faster than the running cats. Civilization.
+    m_Localized: 'The sitting cat is now faster
+
+      than the running cats. Civilization.'
     m_Metadata:
       m_Items: []
   - m_Id: 171371731607622
-    m_Localized: '{0} is now viewing the match from above.'
+    m_Localized: '{0} is now viewing
+
+      the match from above.'
     m_Metadata:
       m_Items: []
   - m_Id: 171371731607623
@@ -1427,11 +1441,15 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 171371731607624
-    m_Localized: Airborne. Cats have always known how to fly a little.
+    m_Localized: 'Airborne.
+
+      Cats have always known how to fly a little.'
     m_Metadata:
       m_Items: []
   - m_Id: 171371731607625
-    m_Localized: From up there, our quarrels must look very small.
+    m_Localized: 'From up there,
+
+      our quarrels must look very small.'
     m_Metadata:
       m_Items: []
   - m_Id: 171371731607626
@@ -1479,7 +1497,9 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 171371731607637
-    m_Localized: In the dream, {0} has already made the block.
+    m_Localized: 'In the dream,
+
+      {0} has already made the block.'
     m_Metadata:
       m_Items: []
   - m_Id: 171371731607638
@@ -1507,11 +1527,15 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 171371731607644
-    m_Localized: For the record, both teams insist this is going to plan.
+    m_Localized: 'For the record,
+
+      both teams insist this is going to plan.'
     m_Metadata:
       m_Items: []
   - m_Id: 171371731607645
-    m_Localized: The course record is held by yesterday's fish truck.
+    m_Localized: 'The course record is held
+
+      by yesterday''s fish truck.'
     m_Metadata:
       m_Items: []
   - m_Id: 171371731607646
@@ -1531,7 +1555,9 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 171371731607650
-    m_Localized: Across the line! The fish flag reaches the end of the alley!
+    m_Localized: 'Across the line!
+
+      The fish flag reaches the end of the alley!'
     m_Metadata:
       m_Items: []
   - m_Id: 171371731607651
@@ -1539,11 +1565,15 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 171371731607652
-    m_Localized: '{0} has arrived, and has clearly forgotten why.'
+    m_Localized: '{0} has arrived,
+
+      and has clearly forgotten why.'
     m_Metadata:
       m_Items: []
   - m_Id: 171371731607653
-    m_Localized: '{1} seconds. Only slightly slower than for a rustling snack bag.'
+    m_Localized: '{1} seconds. Only slightly slower
+
+      than for a rustling snack bag.'
     m_Metadata:
       m_Items: []
   - m_Id: 171371731607654
@@ -1551,7 +1581,9 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 171371731607655
-    m_Localized: Time. The flag got a fine view of the finish line.
+    m_Localized: 'Time. The flag got
+
+      a fine view of the finish line.'
     m_Metadata:
       m_Items: []
   - m_Id: 171371731607656
@@ -1563,11 +1595,13 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 171371731607658
-    m_Localized: Slightly farther. In this sport, slightly is plenty.
+    m_Localized: Past the record with {1} seconds left. They will be spent napping.
     m_Metadata:
       m_Items: []
   - m_Id: 171371731607659
-    m_Localized: Past the record! The finish line will have to wait to be introduced.
+    m_Localized: 'Past the record! The finish line
+
+      will have to wait to be introduced.'
     m_Metadata:
       m_Items: []
   - m_Id: 171371731607660
@@ -1591,7 +1625,9 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 171371731607665
-    m_Localized: A loss. But the loudest moment in the alley today belonged to this cat.
+    m_Localized: 'A loss. But the loudest moment
+
+      in the alley today belonged to this cat.'
     m_Metadata:
       m_Items: []
   - m_Id: 171371731607666
@@ -1599,11 +1635,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 171371731607667
-    m_Localized: The other side was a little faster. The landings were better on this side.
+    m_Localized: The other side got there first. The landings were better on this side.
     m_Metadata:
       m_Items: []
   - m_Id: 171371731607668
-    m_Localized: A dead heat. We measured again. A dead heat. We now suspect the measuring.
+    m_Localized: A dead heat. We measured it twice. We now suspect the measuring.
     m_Metadata:
       m_Items: []
   - m_Id: 171371731607669
@@ -1615,7 +1651,9 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 172608376004608
-    m_Localized: The players were slow to enter. Each one stopped in the doorway to think.
+    m_Localized: 'The players were slow to enter.
+
+      Each one stopped in the doorway to think.'
     m_Metadata:
       m_Items: []
   - m_Id: 172608384393216
@@ -1679,7 +1717,9 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 221859550322697
-    m_Localized: Hello, everyone! Nothing has happened yet and I've lost my voice!
+    m_Localized: 'Hello, everyone! Nothing has happened yet
+
+      and I''ve lost my voice!'
     m_Metadata:
       m_Items: []
   - m_Id: 221859550322698
@@ -1699,7 +1739,9 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 221859550322702
-    m_Localized: They switched! Blockers run, runners block! I'm so confused!
+    m_Localized: 'They switched!
+
+      Blockers run, runners block! I''m so confused!'
     m_Metadata:
       m_Items: []
   - m_Id: 221859550322703
@@ -1863,7 +1905,9 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 221859550322743
-    m_Localized: They hit, they hit again, everybody's rolling! The alley is rolling!
+    m_Localized: 'They hit, they hit again,
+
+      everybody''s rolling! The alley is rolling!'
     m_Metadata:
       m_Items: []
   - m_Id: 221859550322744
@@ -1927,7 +1971,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 221859550322759
-    m_Localized: Through THAT? They're going through that? They went THROUGH!
+    m_Localized: Through THAT? They're going through it? They went THROUGH!
     m_Metadata:
       m_Items: []
   - m_Id: 221859550322760
@@ -2079,7 +2123,9 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 221859550322797
-    m_Localized: They're coming, they're coming, they're IN! Fish! Flag! FIIISH!
+    m_Localized: 'They''re coming, they''re coming,
+
+      they''re IN! Fish! Flag! FIIISH!'
     m_Metadata:
       m_Items: []
   - m_Id: 221859550322798
@@ -2119,7 +2165,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 221859550322807
-    m_Localized: They passed it! By a little! A tiny bit! That's enough!
+    m_Localized: Past it! With {1} seconds left! I was watching the clock!
     m_Metadata:
       m_Items: []
   - m_Id: 221859550322808
@@ -2139,7 +2185,9 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 221859550322812
-    m_Localized: By {1} seconds! Do you know how short that is? It's already gone!
+    m_Localized: 'By {1} seconds! Do you know
+
+      how short that is? It''s already gone!'
     m_Metadata:
       m_Items: []
   - m_Id: 221859550322813
@@ -2151,7 +2199,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 221859550322815
-    m_Localized: So cloooose! But that one play! I'm telling everyone at home!
+    m_Localized: Ohhhh! But that one play! I'm telling everyone at home!
     m_Metadata:
       m_Items: []
   - m_Id: 221859550322816
@@ -2176,6 +2224,50 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 269856455778304
     m_Localized: Couldn't open the alley. Please restart the app
+    m_Metadata:
+      m_Items: []
+  - m_Id: 357427005349888
+    m_Localized: We passed them with {0} s left
+    m_Metadata:
+      m_Items: []
+  - m_Id: 357427005349889
+    m_Localized: They passed us with {0} s left
+    m_Metadata:
+      m_Items: []
+  - m_Id: 357427005349890
+    m_Localized: Wait until Nabi's close
+    m_Metadata:
+      m_Items: []
+  - m_Id: 357427005349891
+    m_Localized: Shove now!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 357427005349892
+    m_Localized: Try again in matches
+    m_Metadata:
+      m_Items: []
+  - m_Id: 357427005349893
+    m_Localized: Our record fell with {1} seconds left. The alley is taking new challenges.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 357427005349894
+    m_Localized: '{0} has gone past our record. The rest of the alley is still open.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 357427005349895
+    m_Localized: The record has been passed. Next time we will leave it farther away.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 357427005349896
+    m_Localized: They passed us! With {1} seconds left! Next time we go farther!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 357427005349897
+    m_Localized: '{0} is past our record! It''s okay! We''ll set another one!'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 357427005349898
+    m_Localized: Aaah! There goes our record! I'm already thinking about the next match!
     m_Metadata:
       m_Items: []
   references:

@@ -33,6 +33,12 @@ namespace CatGames.CatMakja.UI
             Write(isClose ? TenthsOffset + TenthsBeside(score.Progress, rival.Progress, isFinal) : KeyOf(score));
         }
 
+        /// <summary>완주하지 못했어도 걸린 시간을 적는다 (결과 카드: 시간으로 갈린 판).</summary>
+        public void ShowSeconds(float seconds)
+        {
+            Write(NumberText.ToHundredths(seconds) + SecondsOffset);
+        }
+
         // 0.1% 까지 같으면 앞선 쪽을 올려 적는다 (99.9 에서는 100 이 되지 않게 뒤진 쪽을 내린다)
         private static int TenthsBeside(float mine, float theirs, bool isFinal)
         {

@@ -156,7 +156,9 @@ namespace CatGames.CatMakja.Editor
             SceneKit.Find(panel, "_secondsKey").stringValue = MakjaStrings.ResultSeconds;
             SceneKit.Find(panel, "_percentKey").stringValue = MakjaStrings.ResultPercent;
             SceneKit.Find(panel, "_closeKey").stringValue = MakjaStrings.ResultClose;
-            SceneKit.Find(panel, "_onlyOneKey").stringValue = MakjaStrings.ResultOnlyOne;
+            SceneKit.Find(panel, "_shortKey").stringValue = MakjaStrings.ResultShort;
+            SceneKit.Find(panel, "_passedKey").stringValue = MakjaStrings.ResultPassed;
+            SceneKit.Find(panel, "_passedUsKey").stringValue = MakjaStrings.ResultPassedUs;
             SceneKit.Find(panel, "_tieKey").stringValue = MakjaStrings.ResultTie;
             panel.ApplyModifiedPropertiesWithoutUndo();
             SceneKit.Fit(canvas, card);
@@ -336,7 +338,7 @@ namespace CatGames.CatMakja.Editor
             Image versus = SceneKit.CreateImage(
                 root, "Versus", MakjaViewBuilder.LoadSprite(FxGroup, "SPR_WordSticker_Burst"), Middle, new Vector2(0f, 330f), new Vector2(190f, 130f));
             AddPop(versus, VersusDelay, StampFrom);
-            Label(versus.transform, "Label", MakjaStrings.CardVersus, Vector2.zero, new Vector2(110f, 66f), 58f, UiPalette.Ink);
+            Label(versus.transform, "Label", MakjaStrings.CardVersus, Vector2.zero, HudBuilder.BurstText(versus, 66f), 58f, UiPalette.Ink);
 
             Label(root, "Pick", MakjaStrings.CardPickItem, new Vector2(0f, 0f), new Vector2(860f, 64f), BodyFont * 0.9f, UiPalette.SoftInk);
             ItemPicker picker = BuildPicker(screen, root, mine);
@@ -550,9 +552,9 @@ namespace CatGames.CatMakja.Editor
             AddFace(Portrait(root, BalanceReport.Kkami, pose, new Vector2(190f, 300f), 320f, 0.35f), LineupRole.Partner, pose);
             AddFace(Portrait(root, BalanceReport.Hero, pose, new Vector2(-170f, 290f), 370f, 0f), LineupRole.Hero, pose);
             Image plate = SceneKit.CreateImage(
-                root, "Plate", MakjaViewBuilder.LoadSprite(FxGroup, "SPR_WordSticker_Burst"), Middle, new Vector2(0f, 590f), new Vector2(640f, 340f));
+                root, "Plate", MakjaViewBuilder.LoadSprite(FxGroup, "SPR_WordSticker_Burst"), Middle, new Vector2(0f, 590f), new Vector2(720f, 360f));
             plate.gameObject.AddComponent<PopIn>();
-            Label(plate.transform, "Title", titleKey, Vector2.zero, new Vector2(400f, 160f), 128f, UiPalette.Ink);
+            Label(plate.transform, "Title", titleKey, Vector2.zero, HudBuilder.BurstText(plate, 160f), 128f, UiPalette.Ink);
             Label(root, "Note", noteKey, new Vector2(0f, -212f), new Vector2(820f, 62f), SmallFont, UiPalette.SoftInk);
             return root.gameObject;
         }
@@ -564,6 +566,8 @@ namespace CatGames.CatMakja.Editor
             const float LaneY = -38f;
             const float RunnerSize = 124f;
             const float ValueFont = 80f;
+            const float AsideFont = 40f;
+            const float AsideY = -38f;
             var valueAt = new Vector2(282f, 0f);
             var valueSize = new Vector2(250f, 100f);
             var low = new Vector2(0f, 0.5f);
@@ -594,6 +598,8 @@ namespace CatGames.CatMakja.Editor
             SceneKit.SetObject(serialized, "_runner", runner);
             SceneKit.SetObject(serialized, "_score", HudBuilder.AddScore(score, SceneKit.AddNumber(value, ValueFont, UiPalette.Ink)));
             SceneKit.SetObject(serialized, "_clock", SceneKit.AddNumber(clock, ValueFont, UiPalette.SoftInk));
+            RectTransform aside = SceneKit.CreateRect(row.transform, "Aside", Middle, new Vector2(valueAt.x, AsideY), new Vector2(valueSize.x, 46f));
+            SceneKit.SetObject(serialized, "_aside", SceneKit.AddNumber(aside, AsideFont, UiPalette.SoftInk));
             serialized.ApplyModifiedPropertiesWithoutUndo();
             return component;
         }

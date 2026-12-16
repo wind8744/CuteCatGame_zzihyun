@@ -14,6 +14,10 @@ namespace CatGames.CatMakja.UI
         [SerializeField] private ScoreLabel _score;
         [SerializeField] private TMP_Text _clock;
 
+        // 완주하지 못한 기록의 작은 줄: 큰 숫자가 거리면 그때까지의 시간, 시간이면 거리다. 둘이 다 보여야 왜 갈렸는지 안다.
+        [SerializeField] private TMP_Text _aside;
+        [SerializeField] private float _liftWithAside = 18f;
+
         [Header("Feel")]
         [SerializeField] private float _stepsPerSecond = 7f;
         [SerializeField] private float _stepHeight = 12f;
@@ -40,6 +44,7 @@ namespace CatGames.CatMakja.UI
             _sinceStamp = 0f;
             _clock.enabled = true;
             _score.gameObject.SetActive(false);
+            _aside.enabled = false;
             Place(0f, 0f);
         }
 
@@ -64,8 +69,28 @@ namespace CatGames.CatMakja.UI
             _isDone = true;
             _clock.enabled = false;
             _score.gameObject.SetActive(true);
-            _score.Show(_result, _rival, true);
+            ShowScore();
             Place(_result.IsFinished ? 1f : _result.Progress, 0f);
+        }
+
+        // 큰 숫자는 승패를 가른 쪽이다. 앞의 기록을 넘어 끝난 판은 거리가 언제나 거의 같으니 걸린 시간을 크게 적는다.
+        private void ShowScore()
+        {
+            bool isTimed = MatchMargin.Between(_result, _rival, false).Kind == MarginKind.TimeLeft;
+            if (isTimed) _score.ShowSeconds(_result.Seconds);
+            else _score.Show(_result, _rival, true);
+
+            bool hasAside = !_result.IsFinished && _result.Seconds > 0f;
+            _aside.enabled = hasAside;
+            if (hasAside)
+            {
+                _aside.text = isTimed
+                    ? NumberText.PercentOf(NumberText.ToPercent(_result.Progress))
+                    : NumberText.Seconds(NumberText.ToHundredths(_result.Seconds));
+            }
+
+            var score = (RectTransform)_score.transform;
+            score.anchoredPosition = new Vector2(score.anchoredPosition.x, hasAside ? _liftWithAside : 0f);
         }
 
         private void Update()

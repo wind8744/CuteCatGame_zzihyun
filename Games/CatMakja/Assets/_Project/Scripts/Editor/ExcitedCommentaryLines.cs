@@ -13,13 +13,13 @@ namespace CatGames.CatMakja.Editor
             return new[]
             {
                 (CommentaryKind.Opening, "왔습니다, 왔습니다! 고양이가! 네 마리나! 전부 다 왔습니다!", "They're here! Cats! Four of them! That's all the cats we have!"),
-                (CommentaryKind.Opening, "안녕하십니까아! 아직 시작 안 했는데 벌써 목이 쉬었습니다!", "Hello, everyone! Nothing has happened yet and I've lost my voice!"),
+                (CommentaryKind.Opening, "안녕하십니까아! 아직 시작 안 했는데 벌써 목이 쉬었습니다!", "Hello, everyone! Nothing has happened yet\nand I've lost my voice!"),
                 (CommentaryKind.Opening, "저 깃발 보이세요? 생선이에요! 생선이 그려져 있어요!", "Do you see that flag? It's a fish! They put a FISH on it!"),
                 (CommentaryKind.Opening, "저 어젯밤에 한숨도 못 잤어요! 선수들은 열여섯 시간 잤답니다!", "I didn't sleep at all last night! The players slept sixteen hours!"),
                 (CommentaryKind.Opening, "골목입니다! 그냥 골목이에요! 그런데 왜 이렇게 떨리죠?", "It's an alley! Just an alley! So why am I shaking?"),
                 (CommentaryKind.Opening, "제1회입니다! 처음이에요! 그러니까 지금부터 전부 신기록입니다!", "It's the very first one! That means everything today is a record!"),
 
-                (CommentaryKind.SecondHalf, "바뀌었어요! 막던 쪽이 뚫고 뚫던 쪽이 막아요! 저 헷갈려요!", "They switched! Blockers run, runners block! I'm so confused!"),
+                (CommentaryKind.SecondHalf, "바뀌었어요! 막던 쪽이 뚫고 뚫던 쪽이 막아요! 저 헷갈려요!", "They switched!\nBlockers run, runners block! I'm so confused!"),
                 (CommentaryKind.SecondHalf, "후반! 후반입니다! 저는 쉬는 시간에도 소리 질렀어요!", "Second half! Second half! I yelled straight through the break!"),
                 (CommentaryKind.SecondHalf, "기록이 나왔어요! 저걸 넘으면 돼요! 말은 참 쉽죠?", "There's a record to beat! Just beat it! Easy for me to say!"),
                 (CommentaryKind.SecondHalf, "다시 갑니다! 물 한 모금 마셨어요! 준비됐습니다!", "Here we go again! I had one sip of water! I'm ready!"),
@@ -67,7 +67,7 @@ namespace CatGames.CatMakja.Editor
                 (CommentaryKind.OwnGoal, "어, 어, 어! 앞으로 갔어요! 상대가 앞으로 갔어요오!", "Uh, uh, UH! They went forward! You sent them FORWARD!"),
 
                 (CommentaryKind.Bowl, "둘이요! 한 번에 둘이에요! 한 번 밀었는데 둘이라고요!", "TWO! Two at once! One shove and it got TWO!"),
-                (CommentaryKind.Bowl, "부딪히고, 또 부딪히고, 다 굴러요! 골목이 굴러요!", "They hit, they hit again, everybody's rolling! The alley is rolling!"),
+                (CommentaryKind.Bowl, "부딪히고, 또 부딪히고, 다 굴러요! 골목이 굴러요!", "They hit, they hit again,\neverybody's rolling! The alley is rolling!"),
                 (CommentaryKind.Bowl, "죄송합니다, 지나가는 고양이예요! 옆 고양이도 같이 갑니다!", "Coming through! Taking this other cat along too!"),
                 (CommentaryKind.Bowl, "데굴데굴이에요! 이 말 중계에서 꼭 해 보고 싶었어요!", "Rolly-polly! I've always wanted to say that on air!"),
 
@@ -87,7 +87,7 @@ namespace CatGames.CatMakja.Editor
 
                 (CommentaryKind.BoxCollapse, "우르르르! 무너져요! 길이에요! 길이 생겼어요!", "Crash, rumble, crash! It's down! It's a road! We have a road!"),
                 (CommentaryKind.BoxCollapse, "상자가 날아가요! 하나만 저 주세요! 들어가고 싶어요!", "Boxes everywhere! Save me one! I want to sit in it!"),
-                (CommentaryKind.BoxCollapse, "저걸 부숴요? 저걸요? 부쉈어요오!", "Through THAT? They're going through that? They went THROUGH!"),
+                (CommentaryKind.BoxCollapse, "저걸 부숴요? 저걸요? 부쉈어요오!", "Through THAT? They're going through it? They went THROUGH!"),
                 (CommentaryKind.BoxCollapse, "저기 막힌 데 아니었어요? 이제 아니에요!", "Wasn't that blocked? Not anymore!"),
 
                 (CommentaryKind.Fall, "떨어졌... 괜찮아요? 괜찮대요! 휴우! 심장이야!", "They fell! Are they okay? They're okay! Phew! My heart!"),
@@ -134,7 +134,7 @@ namespace CatGames.CatMakja.Editor
                 (CommentaryKind.Quiet, "다들 눈치 봐요! 누가 먼저예요? 누구예요?", "They're sizing each other up! Who's first? Who is it?"),
                 (CommentaryKind.Quiet, "발소리 들려요? 안 들리죠? 고양이니까요!", "Can you hear the footsteps? No? Because they're cats!"),
 
-                (CommentaryKind.Finish, "들어온다, 들어온다, 들어왔다! 생선! 깃발! 생서어언!", "They're coming, they're coming, they're IN! Fish! Flag! FIIISH!"),
+                (CommentaryKind.Finish, "들어온다, 들어온다, 들어왔다! 생선! 깃발! 생서어언!", "They're coming, they're coming,\nthey're IN! Fish! Flag! FIIISH!"),
                 (CommentaryKind.Finish, "{1}초! {1}초예요! 제가 쟀어요! 시계가 쟀어요!", "{1} seconds! {1} SECONDS! I timed it! The clock did!"),
                 (CommentaryKind.Finish, "{0} 선수! 해냈어요! 저 우는 거 아니에요! 털 들어간 거예요!", "{0} did it! I'm not crying! There's fur in my eye!"),
                 (CommentaryKind.Finish, "끝까지 갔어요! 정말 끝까지요! 끝이 저기였어요!", "All the way! The whole alley! They found the end of it!"),
@@ -146,22 +146,26 @@ namespace CatGames.CatMakja.Editor
                 (CommentaryKind.Held, "땡! 시간 끝! 골목 만세! 수비 만세!", "DING! Time's up! Hooray for the alley! Hooray for the blockers!"),
                 (CommentaryKind.Held, "저 둘 좀 보세요! 둘이서 골목을 다 막았어요!", "Look at those two! Two cats plugged a whole alley!"),
 
-                (CommentaryKind.Overtake, "넘었어요! 조금! 아주 조금! 조금이면 돼요!", "They passed it! By a little! A tiny bit! That's enough!"),
+                (CommentaryKind.Overtake, "넘었어요! {1}초 남기고 넘었어요! 저 시계 봤어요!", "Past it! With {1} seconds left! I was watching the clock!"),
                 (CommentaryKind.Overtake, "기록선 밟았다! 넘었다! 이거예요, 이거!", "On the line! Over the line! That's it! THAT'S IT!"),
                 (CommentaryKind.Overtake, "{0} 선수, 딱 거기까지! 딱 거기면 됐어요!", "{0}, right there! Right there is all it takes!"),
 
                 (CommentaryKind.CloseCall, "{1}초! {1}초 차이요! 저 방금 눈 깜빡였어요! 못 봤어요!", "{1} seconds! Only {1}! I blinked! I missed it!"),
                 (CommentaryKind.CloseCall, "수염이에요! 수염만큼이에요! 수염 만세!", "By a whisker! An actual whisker! Hooray for whiskers!"),
-                (CommentaryKind.CloseCall, "누가 빨랐어요? {1}초래요! 그게 얼마나 짧은지 아세요? 벌써 지났어요!", "By {1} seconds! Do you know how short that is? It's already gone!"),
+                (CommentaryKind.CloseCall, "누가 빨랐어요? {1}초래요! 그게 얼마나 짧은지 아세요? 벌써 지났어요!", "By {1} seconds! Do you know\nhow short that is? It's already gone!"),
 
                 (CommentaryKind.Lost, "졌어요! 그런데 저 왜 박수 치고 있죠? 멋있었으니까요!", "We lost! So why am I clapping? Because that was great!"),
                 (CommentaryKind.Lost, "한 번 더! 한 번 더 해요! 저 시간 많아요!", "Again! Let's go again! I've got all day!"),
-                (CommentaryKind.Lost, "아깝다아! 그래도 아까 그 장면! 저 집에 가서 또 얘기할 거예요!", "So cloooose! But that one play! I'm telling everyone at home!"),
+                (CommentaryKind.Lost, "크으! 그래도 아까 그 장면! 저 집에 가서 또 얘기할 거예요!", "Ohhhh! But that one play! I'm telling everyone at home!"),
                 (CommentaryKind.Lost, "괜찮아요! 저 목소리 남았어요! 다음 판 것도 있어요!", "It's okay! I saved some voice! There's enough for the next one!"),
 
                 (CommentaryKind.Tie, "똑같아요! 똑같다고요! 이런 게 돼요?", "It's the same! The exact SAME! Can that even happen?"),
                 (CommentaryKind.Tie, "둘 다요! 둘 다예요! 아니, 잠깐, 둘 다 아니에요?", "It's both! Both of them! Wait, or is it neither?"),
                 (CommentaryKind.Tie, "다시 재요! 똑같아요! 한 번 더! 또 똑같아요오!", "Measure again! Same! Once more! STILL the same!"),
+
+                (CommentaryKind.Overtaken, "넘어갔어요! {1}초 남기고요! 다음엔 우리가 더 멀리 가요!", "They passed us! With {1} seconds left! Next time we go farther!"),
+                (CommentaryKind.Overtaken, "{0} 선수가 넘었어요! 괜찮아요! 기록은 또 세우면 돼요!", "{0} is past our record! It's okay! We'll set another one!"),
+                (CommentaryKind.Overtaken, "으아! 기록이 넘어갔어요! 저 벌써 다음 판 생각해요!", "Aaah! There goes our record! I'm already thinking about the next match!"),
             };
         }
     }

@@ -136,19 +136,26 @@ namespace CatGames.CatMakja.Match
             return e.Target == World.RunnerIndex ? CommentaryKind.Block : CommentaryKind.Shove;
         }
 
-        // 하나만 고른다: 비긴 것, 간발, 우리가 진 것, 그다음이 어떻게 끝났는지
+        // 하나만 고른다: 비긴 것, 간발, 기록을 넘어 끝난 것, 우리가 진 것, 그다음이 어떻게 끝났는지
         private void TellResult()
         {
             TurnRecord first = _director.FirstRecord;
             TurnRecord second = _director.SecondRecord;
 
             // 결과 카드에 적히는 차이와 같은 수를 말한다
-            int gap = Math.Abs(NumberText.ToHundredths(first.Seconds) - NumberText.ToHundredths(second.Seconds));
-            if (MatchRules.IsTie(first, second)) _desk.Offer(CommentaryKind.Tie, World.RunnerIndex);
-            else if (first.Finished && second.Finished && gap <= _set.CloseSeconds * NumberText.PerSecond) _desk.Offer(CommentaryKind.CloseCall, World.RunnerIndex, gap);
+            MatchMargin margin = MatchMargin.Between(ScoreOf(first), ScoreOf(second), MatchRules.IsTie(first, second));
+            bool isPassed = margin.Kind == MarginKind.TimeLeft;
+            if (margin.Kind == MarginKind.Tie) _desk.Offer(CommentaryKind.Tie, World.RunnerIndex);
+            else if (margin.IsTimed && margin.Seconds <= _set.CloseSeconds) _desk.Offer(CommentaryKind.CloseCall, World.RunnerIndex, margin.Hundredths);
+            else if (isPassed) _desk.Offer(_director.PlayerWon ? CommentaryKind.Overtake : CommentaryKind.Overtaken, World.RunnerIndex, margin.Hundredths);
             else if (!_director.PlayerWon) _desk.Offer(CommentaryKind.Lost, _director.PlayerCat);
             else if (second.Finished) _desk.Offer(CommentaryKind.Finish, World.RunnerIndex, NumberText.ToHundredths(second.Seconds));
             else _desk.Offer(_director.PlayerRuns ? CommentaryKind.Overtake : CommentaryKind.Held, World.RunnerIndex);
+        }
+
+        private static TeamScore ScoreOf(TurnRecord record)
+        {
+            return new TeamScore(record.Finished, record.Seconds, record.Progress);
         }
     }
 }

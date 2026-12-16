@@ -64,9 +64,8 @@ namespace CatGames.CatMakja.UI
         {
             _age = 0f;
             _longest = Mathf.Max(result.Ours.Seconds, result.Theirs.Seconds);
-            float apart = result.Ours.IsFinished && result.Theirs.IsFinished
-                ? Mathf.Abs(result.Ours.Seconds - result.Theirs.Seconds) / _longest
-                : Mathf.Abs(result.Ours.Progress - result.Theirs.Progress);
+            MatchMargin margin = MatchMargin.Between(result.Ours, result.Theirs, result.IsTie);
+            float apart = margin.IsTimed ? margin.Seconds / _longest : margin.Share;
             _seconds = Mathf.Lerp(_closeSeconds, _farSeconds, apart / _farShare);
             _ours.Begin(result.Ours, result.Theirs, result.OurTrack);
             _theirs.Begin(result.Theirs, result.Ours, result.TheirTrack);

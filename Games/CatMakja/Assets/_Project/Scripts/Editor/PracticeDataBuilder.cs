@@ -17,6 +17,7 @@ namespace CatGames.CatMakja.Editor
         private const float Width = 7f;
         private const float Length = 72f;
         private const float Thickness = 0.8f;
+        private const float BlockWait = 2.2f;
 
         private static readonly GapData[] s_none = Array.Empty<GapData>();
 
@@ -41,7 +42,9 @@ namespace CatGames.CatMakja.Editor
             Scene(scenes, 1, PracticeGoal.Pass, new Vector2(0f, 7.5f), BalanceReport.Mochi, new Vector2(0f, 11.6f), true, 14.5f);
             Scene(scenes, 2, PracticeGoal.Charge, new Vector2(0f, 15f), BalanceReport.Kkami, new Vector2(0f, 19.5f), false, 22.3f);
             Scene(scenes, 3, PracticeGoal.Break, new Vector2(0f, 20.5f), null, default, false, 26.5f);
-            Scene(scenes, 4, PracticeGoal.Block, new Vector2(0f, 35.6f), BalanceReport.Nabi, new Vector2(0f, 28.5f), false, 39f);
+
+            // 막기는 때를 맞추는 일이다. 글을 읽고 나비를 본 다음에 달려온다. 더 멀리서 오게 하면 카메라가 내려가 내 고양이가 안내 글 뒤로 숨는다.
+            Scene(scenes, 4, PracticeGoal.Block, new Vector2(0f, 35.6f), BalanceReport.Nabi, new Vector2(0f, 28.5f), false, 39f, BlockWait);
             practice.ApplyModifiedPropertiesWithoutUndo();
         }
 
@@ -66,7 +69,7 @@ namespace CatGames.CatMakja.Editor
             };
         }
 
-        private static void Scene(SerializedProperty scenes, int index, PracticeGoal goal, Vector2 player, string other, Vector2 otherAt, bool isAsleep, float goalY)
+        private static void Scene(SerializedProperty scenes, int index, PracticeGoal goal, Vector2 player, string other, Vector2 otherAt, bool isAsleep, float goalY, float otherWaits = 0f)
         {
             SerializedProperty scene = scenes.GetArrayElementAtIndex(index);
             scene.FindPropertyRelative("_goal").intValue = (int)goal;
@@ -75,6 +78,7 @@ namespace CatGames.CatMakja.Editor
             scene.FindPropertyRelative("_otherAt").vector2Value = otherAt;
             scene.FindPropertyRelative("_isOtherAsleep").boolValue = isAsleep;
             scene.FindPropertyRelative("_goalY").floatValue = goalY;
+            scene.FindPropertyRelative("_otherWaits").floatValue = otherWaits;
         }
 
         private static PersonaAsset Persona(string name)
