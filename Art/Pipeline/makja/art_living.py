@@ -8,6 +8,7 @@ from art_kit import Art, INK, OL, THIN, blob, curve, ell, mix, rect, sprite, sta
 from art_props import vacuum, yarn
 
 FLOOR, FLOOR_D, FLOOR_L = "#b7a89b", "#a5968a", "#c2b4a7"
+MAT, MAT_L, MAT_D = "#d3ae9c", "#dcb9a6", "#a8806e"  # 퍼즐 매트: 조각 둘과 이음매
 WOOD, WOOD_D, WOOD_L = "#c9976b", "#a87850", "#ddb086"
 SAGE, SAGE_D, SAGE_L = "#9dbfb0", "#7da394", "#b9d5c8"
 LILAC, LILAC_D, LILAC_L = "#bba9d0", "#9a87b3", "#d7caE6"
@@ -34,19 +35,23 @@ def ground_a():
 
 @sprite("SPR_LivingGround_B", "Living", tiled=True)
 def ground_b():
-    """폭신한 매트: 네모 조각을 맞춘 바닥."""
+    """폭신한 퍼즐 매트: 살구빛 네모 조각을 맞춘 바닥. 골목의 회보라와 갈리는 따뜻한 색이고, 이음매는 조각보다 뚜렷이 짙다."""
     a = Art(350, 350, wrap="xy", wob=0)
-    c0, c1 = "#b3abb5", "#bdb5bd"
-    a.flat(a.shape(rect(-20, -20, 370, 370)), "#a29aa6")
+    c0, c1, seam = MAT, MAT_L, MAT_D
+    a.flat(a.shape(rect(-20, -20, 370, 370)), seam)
     for r in range(2):
         for c in range(2):
             x, y = c * 175, r * 175
-            a.flat(a.shape(rect(x + 2, y + 2, x + 173, y + 173, 8)), c0 if (r + c) % 2 else c1)
+            a.flat(a.shape(rect(x + 2.5, y + 2.5, x + 172.5, y + 172.5, 9)), c0 if (r + c) % 2 else c1)
+    # 조각마다 오른쪽과 아래로 내민 꼭지 (이웃 조각에 물린다)
     for r in range(2):
         for c in range(2):
             col = c0 if (r + c) % 2 else c1
-            a.flat(a.shape(ell(c * 175 + 175, r * 175 + 88, 17)), "#a29aa6")
-            a.flat(a.shape(ell(c * 175 + 175, r * 175 + 88, 14.5), rect(c * 175 + 160, r * 175 + 78, c * 175 + 174, r * 175 + 98)), col)
+            x, y = c * 175, r * 175
+            a.flat(a.shape(ell(x + 177, y + 88, 18.5)), seam)
+            a.flat(a.shape(ell(x + 177, y + 88, 14), rect(x + 160, y + 79, x + 176, y + 97)), col)
+            a.flat(a.shape(ell(x + 88, y + 177, 18.5)), seam)
+            a.flat(a.shape(ell(x + 88, y + 177, 14), rect(x + 79, y + 160, x + 97, y + 176)), col)
     return a
 
 

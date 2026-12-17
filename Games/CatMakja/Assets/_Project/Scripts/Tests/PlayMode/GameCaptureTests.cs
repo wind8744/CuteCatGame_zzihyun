@@ -679,6 +679,129 @@ namespace CatGames.CatMakja.Tests.PlayMode
             Object.Destroy(_texture);
         }
 
+        /// <summary>
+        /// 옆 달리기·밀치기·모으기·눈물 고인 얼굴을 여섯 마리 다, 네 맵을 돌려 가며. 달리기는 초당 15장, 밀치는 순간은 프레임마다 남긴다 (고양이 둘레만 자른다).
+        /// 주인공의 털 셋은 네 맵에 한 번씩 더 세워 흰 받침이 바닥에서 얼마나 서는지 본다.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator Capture_Game_ActionsOfEveryCat()
+        {
+            const int Lead = 8;
+            const int RunShots = 10;
+            const int ShoveShots = 16;
+            const int HoldFrames = 36;
+            const int ReleaseShots = 14;
+            _dir = Environment.GetEnvironmentVariable(DirVariable);
+            if (string.IsNullOrEmpty(_dir)) Assert.Ignore(DirVariable + " 이 없다");
+            Directory.CreateDirectory(_dir);
+            yield return BootToTitle();
+            yield return TouchStart();
+            _match = Object.FindAnyObjectByType<MatchRunner>();
+            _match.enabled = false;
+            _camera = Camera.main;
+            UseCameraCanvases();
+            SetScreen(PhoneWidth, PhoneHeight);
+            var view = Object.FindAnyObjectByType<PaintedMatchView>();
+
+            // 위에서 잰 각도(도)
+            (string Name, float Angle)[] ways = { ("side", 90f), ("diagonal", 40f), ("up", 0f), ("down", 180f), ("left", -90f) };
+            (string Look, float Weight, string Course)[] cats =
+            {
+                ("HeroCheeseTabby", 1f, "AlleyA"), ("HeroGreyTabby", 1f, "LivingB"), ("HeroTuxedo", 1f, "RooftopA"),
+                ("Mochi", 1.35f, "MarketA"), ("Nabi", 0.8f, "LivingA"), ("Kkami", 1f, "AlleyB"),
+            };
+            foreach ((string name, float weight, string course) in cats)
+            {
+                var look = UnityEditor.AssetDatabase.LoadAssetAtPath<CatLookAsset>("Assets/_Project/Data/SO_CatLook_" + name + ".asset");
+                ChooseCourse(course);
+                foreach ((string way, float angle) in ways)
+                {
+                    var move = new SimInput { MoveX = Mathf.Sin(angle * Mathf.Deg2Rad), MoveY = Mathf.Cos(angle * Mathf.Deg2Rad) };
+                    var hold = new SimInput { MoveX = move.MoveX, MoveY = move.MoveY, Shove = true };
+                    CatView cat = Stage(view, look, weight, move);
+                    for (int i = 0; i < Lead + RunShots * SequenceStride; i++)
+                    {
+                        _match.Advance(Frame, move);
+                        int shot = i - Lead;
+                        if (shot >= 0 && shot % SequenceStride == 0) SaveAround(cat.transform.position, "act_run_" + way + "_" + name + "_" + (shot / SequenceStride).ToString("00"));
+                    }
+
+                    // 가볍게 한 번: 시동, 돌진, 헛친 뒤의 빈틈까지 프레임마다
+                    cat = Stage(view, look, weight, move);
+                    for (int i = 0; i < Lead; i++) _match.Advance(Frame, move);
+                    _match.Advance(Frame, hold);
+                    for (int i = 0; i < ShoveShots; i++)
+                    {
+                        SaveAround(cat.transform.position, "act_shove_" + way + "_" + name + "_" + i.ToString("00"));
+                        _match.Advance(Frame, move);
+                    }
+
+                    // 모아서: 모으는 동안은 드문드문, 놓은 뒤는 두 프레임마다
+                    cat = Stage(view, look, weight, move);
+                    for (int i = 0; i < Lead; i++) _match.Advance(Frame, move);
+                    for (int i = 0; i < HoldFrames; i++)
+                    {
+                        _match.Advance(Frame, i < HoldFrames / 2 ? hold : new SimInput { Shove = true });
+                        if (i % (SequenceStride * 3) == SequenceStride) SaveAround(cat.transform.position, "act_charge_" + way + "_" + name + "_" + (i / (SequenceStride * 3)).ToString("00"));
+                    }
+
+                    for (int i = 0; i < ReleaseShots * 2; i++)
+                    {
+                        _match.Advance(Frame, default);
+                        if (i % 2 == 0) SaveAround(cat.transform.position, "act_charge_" + way + "_" + name + "_" + (HoldFrames / (SequenceStride * 3) + i / 2).ToString("00"));
+                    }
+                }
+
+                yield return null;
+            }
+
+            // 내 고양이의 받침: 털 셋 × 맵의 바닥 여덟 장
+            foreach (string course in new[] { "AlleyA", "AlleyB", "RooftopA", "RooftopB", "MarketA", "MarketB", "LivingA", "LivingB" })
+            {
+                ChooseCourse(course);
+                foreach (string fur in new[] { "HeroCheeseTabby", "HeroGreyTabby", "HeroTuxedo" })
+                {
+                    var look = UnityEditor.AssetDatabase.LoadAssetAtPath<CatLookAsset>("Assets/_Project/Data/SO_CatLook_" + fur + ".asset");
+                    CatView cat = Stage(view, look, 1f, default);
+                    // 옮겨 세운 것이 걸음으로 보이지 않게 넉넉히 기다린다
+                    for (int i = 0; i < Lead * 6; i++) _match.Advance(Frame, default);
+                    SaveAround(cat.transform.position, "backing_" + course + "_" + fur + "_0stand");
+                    for (int i = 0; i < Lead * 2; i++) _match.Advance(Frame, new SimInput { MoveX = 0.34f, MoveY = 0.94f });
+                    SaveAround(cat.transform.position, "backing_" + course + "_" + fur + "_1up");
+                    for (int i = 0; i < Lead * 2; i++) _match.Advance(Frame, new SimInput { MoveX = 1f });
+                    SaveAround(cat.transform.position, "backing_" + course + "_" + fur + "_2side");
+                }
+
+                yield return null;
+            }
+
+            _camera.targetTexture = null;
+            _texture.Release();
+            Object.Destroy(_texture);
+        }
+
+        // 같은 판을 처음부터 다시 차리고 깃발 고양이를 그 고양이로 바꿔 세운다. 상대는 재워 두고, 갈 쪽의 반대편에서 출발시켜 담에 닿지 않게 한다.
+        private CatView Stage(PaintedMatchView view, CatLookAsset look, float weight, SimInput move)
+        {
+            const float Aside = 2.4f;
+            const float Ahead = 3f;
+            Director.Begin(SequenceSeed, true, false);
+            while (Director.Stage != MatchStage.Run) _match.Advance(Frame, default);
+            World world = Director.World;
+            for (int i = 0; i < world.CatCount; i++)
+            {
+                if (i == World.RunnerIndex) continue;
+                world.GetCat(i).State = CatState.Dizzy;
+                world.GetCat(i).StateTicks = int.MaxValue / 2;
+            }
+
+            world.Runner.X = -move.MoveX * Aside;
+            world.Runner.Y += Ahead;
+            CatView cat = view.GetCat(World.RunnerIndex);
+            cat.Show(look, weight, true, true, true);
+            return cat;
+        }
+
         private void SaveAround(Vector3 feet, string name)
         {
             const int Width = 440;

@@ -394,6 +394,135 @@ namespace CatGames.Cats.Tests
         }
 
         [UnityTest]
+        public IEnumerator Action_EveryPose_ShowsItsSpriteInAnyStateAndReturnsToPoses()
+        {
+            CatPoseSet poses = CreatePoses("A");
+            CatActionSet actions = CreateActions(CatFacing.Right);
+            CatAnimator animator = CreateCat(poses);
+            yield return null;
+
+            animator.SetActions(actions);
+            Assert.IsFalse(animator.IsShowingAction, "켜기 전에는 표준 그림이다");
+            Assert.AreSame(poses.GetSprite(CatPose.Stand), animator.Renderer.sprite);
+
+            for (CatActionPose pose = CatActionPose.RunSideA; pose <= CatActionPose.Tearful; pose++)
+            {
+                animator.SetActionPose(pose);
+                animator.Tick(Frame);
+                Assert.IsTrue(animator.IsShowingAction, pose.ToString());
+                Assert.AreEqual(pose, animator.ActionPose);
+                Assert.AreSame(actions.GetSprite(pose), animator.Renderer.sprite, pose.ToString());
+            }
+
+            // 상태가 바뀌어도 켠 동안은 그 그림이다
+            animator.SetState(CatAnimState.Run);
+            Assert.AreSame(actions.GetSprite(CatActionPose.Tearful), animator.Renderer.sprite);
+
+            animator.SetActionPose(CatActionPose.None);
+            Assert.IsFalse(animator.IsShowingAction);
+            Assert.AreEqual(CatActionPose.None, animator.ActionPose);
+            Assert.AreSame(poses.GetSprite(CatPose.Walk), animator.Renderer.sprite);
+        }
+
+        [UnityTest]
+        public IEnumerator Action_FacingLeft_FlipsSideViewsButNeverTheBackView()
+        {
+            CatActionSet actions = CreateActions(CatFacing.Left);
+            CatAnimator animator = CreateCat(CreatePoses("A"));
+            yield return null;
+
+            animator.SetActions(actions);
+            animator.SetActionPose(CatActionPose.ShoveSide);
+            Assert.IsFalse(animator.Renderer.flipX, "옆모습은 오른쪽을 본다");
+            animator.SetFacingLeft(true);
+            Assert.IsTrue(animator.Renderer.flipX);
+
+            animator.SetActionPose(CatActionPose.RunSideB);
+            Assert.IsTrue(animator.Renderer.flipX, "자세가 바뀌어도 보는 쪽은 그대로다");
+
+            animator.SetActionPose(CatActionPose.ShoveBack);
+            Assert.IsFalse(animator.Renderer.flipX, "뒷모습은 뒤집으면 무늬의 자리가 바뀐다");
+
+            // 눈물 고인 시무룩은 모음이 정한 쪽(여기서는 왼쪽)을 본다
+            animator.SetActionPose(CatActionPose.Tearful);
+            Assert.IsFalse(animator.Renderer.flipX);
+            animator.SetFacingLeft(false);
+            Assert.IsTrue(animator.Renderer.flipX);
+        }
+
+        [UnityTest]
+        public IEnumerator Action_OverRunBack_WinsThenGivesBack()
+        {
+            CatRunBackSet back = CreateRunBack();
+            CatActionSet actions = CreateActions(CatFacing.Right);
+            CatAnimator animator = CreateCat(CreatePoses("A"));
+            yield return null;
+
+            animator.SetRunBack(back);
+            animator.SetActions(actions);
+            animator.SetState(CatAnimState.Run);
+            animator.SetRunBackStep(CatRunBackStep.Left);
+            animator.SetActionPose(CatActionPose.ShoveBack);
+            Assert.IsFalse(animator.IsShowingRunBack);
+            Assert.AreSame(actions.GetSprite(CatActionPose.ShoveBack), animator.Renderer.sprite);
+
+            animator.SetActionPose(CatActionPose.None);
+            Assert.IsTrue(animator.IsShowingRunBack);
+            Assert.AreSame(back.GetSprite(CatRunBackStep.Left), animator.Renderer.sprite);
+        }
+
+        [UnityTest]
+        public IEnumerator Action_NoneAssigned_ChangesNothing()
+        {
+            CatPoseSet poses = CreatePoses("A");
+            CatAnimator animator = CreateCat(poses);
+            yield return null;
+
+            animator.SetState(CatAnimState.Walk);
+            animator.SetFacingLeft(true);
+            animator.SetActionPose(CatActionPose.ShoveSide);
+            Assert.IsFalse(animator.IsShowingAction);
+            Assert.AreEqual(CatActionPose.None, animator.ActionPose);
+            Assert.AreSame(poses.GetSprite(CatPose.Walk), animator.Renderer.sprite);
+            Assert.IsTrue(animator.Renderer.flipX);
+        }
+
+        [UnityTest]
+        public IEnumerator Action_IncompleteSetOrUnknownPose_Throws()
+        {
+            CatAnimator animator = CreateCat(CreatePoses("A"));
+            yield return null;
+
+            var empty = Own(ScriptableObject.CreateInstance<CatActionSet>());
+            Assert.IsFalse(empty.IsComplete);
+            Assert.Throws<System.ArgumentException>(() => animator.SetActions(empty));
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => animator.SetActionPose((CatActionPose)9));
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => empty.GetSprite(CatActionPose.None));
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => empty.GetCrown(CatActionPose.None));
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => empty.GetFacing(CatActionPose.None));
+        }
+
+        [UnityTest]
+        public IEnumerator Action_ChangingPoses_DoesNotAllocate()
+        {
+            CatAnimator animator = CreateCat(CreatePoses("A"));
+            yield return null;
+
+            animator.SetActions(CreateActions(CatFacing.Right));
+            animator.SetState(CatAnimState.Run);
+            animator.SetActionPose(CatActionPose.RunSideA);
+            animator.Tick(Frame);
+            Assert.That(() =>
+            {
+                animator.SetActionPose(CatActionPose.RunSideB);
+                animator.Tick(Frame);
+                animator.SetActionPose(CatActionPose.None);
+                animator.Tick(Frame);
+                animator.SetActionPose(CatActionPose.RunSideA);
+            }, Is.Not.AllocatingGCMemory());
+        }
+
+        [UnityTest]
         public IEnumerator Disable_MidHop_LeavesChildAtRest()
         {
             CatAnimator animator = CreateCat(CreatePoses("A"));
@@ -509,6 +638,14 @@ namespace CatGames.Cats.Tests
             var back = Own(ScriptableObject.CreateInstance<CatRunBackSet>());
             back.Set(CreateSprite(), CreateSprite(), Vector2.up, Vector2.up);
             return back;
+        }
+
+        private CatActionSet CreateActions(CatFacing tearfulFacing)
+        {
+            var actions = Own(ScriptableObject.CreateInstance<CatActionSet>());
+            actions.SetSprites(CreateSprite(), CreateSprite(), CreateSprite(), CreateSprite(), CreateSprite());
+            actions.SetTearfulFacing(tearfulFacing);
+            return actions;
         }
 
         private Sprite CreateSprite()

@@ -3,7 +3,7 @@ using UnityEngine;
 namespace CatGames.CatMakja.Data
 {
     /// <summary>
-    /// 고양이 몸의 움직임의 느낌: 발 구르기, 쏠림, 밀치기의 늘임, 날아감, 깃발의 늦음. 에셋 `SO_CatMove_Main`.
+    /// 고양이 몸의 움직임의 느낌: 발 구르기, 쏠림, 밀치기의 내밂, 날아감, 깃발의 늦음. 에셋 `SO_CatMove_Main`.
     /// 그리는 쪽의 수치다. 판의 규칙과 빠르기는 바뀌지 않는다. WeightRange 는 (가벼운 고양이, 무거운 고양이) 순서다.
     /// </summary>
     [CreateAssetMenu(menuName = "CatMakja/CatMove", fileName = "SO_CatMove_Main")]
@@ -52,6 +52,10 @@ namespace CatGames.CatMakja.Data
         // 두 걸음의 정수리는 좌우로 다르다. 깃대는 이 빠르기로 옮겨 간다.
         [SerializeField] private float _runBackCrownFollow = 9f;
 
+        // 옆으로 달리는 두 장은 발 번갈이가 아니라 뻗음(떠 있다)과 모음(딛는다)이다. 걸음의 앞 절반에 한 번 뛰고 뒤 절반은 딛는다 (옆모습 걸음에 곱한다).
+        [Header("Run side (two pictures: stretched in the air, gathered on the ground)")]
+        [SerializeField] private float _runSideStrideScale = 1.1f;
+
         // 쏠림: 가는 쪽으로 기울고, 방향을 바꾸면 지나쳤다가 돌아온다 (스프링)
         [Header("Lean")]
         [SerializeField] private float _leanPerSpeed = 1.7f;
@@ -77,9 +81,20 @@ namespace CatGames.CatMakja.Data
         [SerializeField] private float _pitchSmoothing = 26f;
         [SerializeField] private float _windupSquash = 0.2f;
         [SerializeField] private float _windupPullBack = 0.12f;
-        [SerializeField] private float _lungeStretch = 0.22f;
-        [SerializeField] private float _lungeStretchCharged = 0.34f;
         [SerializeField] private float _stretchToWidth = 0.6f;
+
+        // 돌진: 그림을 늘이지 않는다 (눈이 얼굴의 절반인 2등신은 늘이면 얼굴이 무너진다). 밀치는 그림이 치는 쪽으로 이만큼 더 나갔다가 돌아온다 (u).
+        [SerializeField] private float _lungeReach = 0.2f;
+        [SerializeField] private float _lungeReachCharged = 0.32f;
+        [SerializeField] private float _lungeReachOut = 45f;
+        [SerializeField] private float _lungeReachBack = 9f;
+
+        // 아래로 칠 때는 옆모습이 머리부터 내리꽂힌다 (도). 위로 칠 때는 뒷모습이 치는 쪽으로 기운다 (옆으로 다 갔을 때의 도).
+        [SerializeField] private float _lungeDivePitch = 38f;
+        [SerializeField] private float _shoveBackTurn = 20f;
+
+        // 서서 모을 때 이보다 아래를 보면(보는 쪽의 y) 앞을 보고 선 그림이다: 화면 아래가 나아갈 쪽이다
+        [SerializeField] private float _chargeFrontBelow = -0.7f;
 
         // 모아 치기: 차오를수록 부풀고 떨고, 문턱을 넘는 순간 한 번 튄다
         [SerializeField] private float _chargeSwell = 0.26f;
@@ -136,6 +151,7 @@ namespace CatGames.CatMakja.Data
         public float RunBackStrideScale => _runBackStrideScale;
         public WeightRange RunBackWaddleDegrees => _runBackWaddleDegrees;
         public float RunBackCrownFollow => _runBackCrownFollow;
+        public float RunSideStrideScale => _runSideStrideScale;
         public float LeanPerSpeed => _leanPerSpeed;
         public float LeanMax => _leanMax;
         public WeightRange LeanSpring => _leanSpring;
@@ -152,9 +168,14 @@ namespace CatGames.CatMakja.Data
         public float PitchSmoothing => _pitchSmoothing;
         public float WindupSquash => _windupSquash;
         public float WindupPullBack => _windupPullBack;
-        public float LungeStretch => _lungeStretch;
-        public float LungeStretchCharged => _lungeStretchCharged;
         public float StretchToWidth => _stretchToWidth;
+        public float LungeReach => _lungeReach;
+        public float LungeReachCharged => _lungeReachCharged;
+        public float LungeReachOut => _lungeReachOut;
+        public float LungeReachBack => _lungeReachBack;
+        public float LungeDivePitch => _lungeDivePitch;
+        public float ShoveBackTurn => _shoveBackTurn;
+        public float ChargeFrontBelow => _chargeFrontBelow;
         public float ChargeSwell => _chargeSwell;
         public float ChargeShake => _chargeShake;
         public float ChargeShakeSpeed => _chargeShakeSpeed;

@@ -32,12 +32,12 @@ namespace CatGames.CatMakja.UI
         {
             if (_role == LineupRole.Hero)
             {
-                Draw(lineup.HeroLook.Poses);
+                Draw(lineup.HeroLook);
                 return;
             }
 
             PersonaAsset persona = PersonaOf(lineup);
-            Draw(persona.Look.Poses);
+            Draw(persona.Look);
             if (_name != null) _name.SetEntry(_namePrefix + persona.PersonaName);
             if (_item == null) return;
             ItemKind kind = persona.Item;
@@ -46,10 +46,10 @@ namespace CatGames.CatMakja.UI
             if (hasItem) _item.sprite = _icons[(int)kind - 1];
         }
 
-        private void Draw(CatPoseSet poses)
+        private void Draw(CatLookAsset look)
         {
-            _image.sprite = poses.GetSprite(_pose);
-            if (_isFacingSet) _image.transform.localScale = new Vector3(poses.GetFacing(_pose) == _facing ? 1f : -1f, 1f, 1f);
+            _image.sprite = look.GetPicture(_pose);
+            if (_isFacingSet) _image.transform.localScale = new Vector3(look.GetPictureFacing(_pose) == _facing ? 1f : -1f, 1f, 1f);
         }
 
         private PersonaAsset PersonaOf(in LineupReady lineup)

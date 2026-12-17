@@ -67,10 +67,9 @@ def none_shall_paws():
         a.flat(m, SKY)
     for m in shall:
         a.flat(m, SKY_L)
-    wall(a, paws[:2], (90, 200, 1100, 600))
-    for m in paws[2:]:
-        a.flat(m, ORANGE)
-    head(a, x - 4, 262, 58, HERO, brow=0.8, deg=10, ol=9)
+    # 낱말 하나에 색 하나다: 반씩 나누면 "PA WS" 로 읽힌다. 얼굴은 S 의 밖에 걸친다 (글자를 덮지 않는다).
+    wall(a, paws, (90, 200, 1100, 600))
+    head(a, x + 44, 300, 56, HERO, brow=0.8, deg=10, ol=9)
     return a
 
 

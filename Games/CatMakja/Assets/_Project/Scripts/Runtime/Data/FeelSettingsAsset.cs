@@ -41,6 +41,16 @@ namespace CatGames.CatMakja.Data
         [SerializeField] private float _cameraBlockLeadMax = 4.5f;
         [SerializeField] private float _cameraOwnerMargin = 0.3f;
 
+        // 달리는 턴의 준비: 길목으로 물러서는 상대 (출발선에서 13 u 쯤) 의 머리 끝 (발에서 Head u) 이 화면의 이 높이(0..1)를 넘지 않게 물러서서 올려다본다.
+        // 위쪽 점수판의 줄 (기기에 따라 84.7–86 %) 의 바로 밑이다. 내 고양이의 발은 Min (조작 단추의 바로 위) 보다 내려가지 않는다.
+        // 모자라는 만큼은 ZoomMax 배까지 물러서고 (옆으로는 MaxWidth u 까지만: 그려 둔 옆 풍경의 폭), 달리기가 시작되면 Return 초에 걸쳐 돌아온다.
+        [SerializeField] private float _cameraPrepRivalHeight = 0.84f;
+        [SerializeField] private float _cameraPrepRivalHead = 1.5f;
+        [SerializeField] private float _cameraPrepOwnerMin = 0.24f;
+        [SerializeField] private float _cameraPrepReturnSeconds = 0.6f;
+        [SerializeField] private float _cameraPrepZoomMax = 1.7f;
+        [SerializeField] private float _cameraPrepMaxWidth = 26f;
+
         // 구간의 길이 (초)
         [SerializeField] private float _halfEndSeconds = 1.5f;
         [SerializeField] private float _swapSeconds = 2.5f;
@@ -129,6 +139,12 @@ namespace CatGames.CatMakja.Data
         public float CameraEndMargin => _cameraEndMargin;
         public float CameraBlockLeadMax => _cameraBlockLeadMax;
         public float CameraOwnerMargin => _cameraOwnerMargin;
+        public float CameraPrepRivalHeight => _cameraPrepRivalHeight;
+        public float CameraPrepRivalHead => _cameraPrepRivalHead;
+        public float CameraPrepOwnerMin => _cameraPrepOwnerMin;
+        public float CameraPrepReturnSeconds => _cameraPrepReturnSeconds;
+        public float CameraPrepZoomMax => _cameraPrepZoomMax;
+        public float CameraPrepMaxWidth => _cameraPrepMaxWidth;
         public float HalfEndSeconds => _halfEndSeconds;
         public float SwapSeconds => _swapSeconds;
         public float LineupSeconds => _lineupSeconds;

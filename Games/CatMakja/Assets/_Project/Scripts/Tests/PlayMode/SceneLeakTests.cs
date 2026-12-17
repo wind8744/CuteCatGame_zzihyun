@@ -28,6 +28,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
 
         // 에디터는 씬을 열 때마다 C# 메모리를 0.22 MB 쯤 쥐고 놓지 않는다 (우리 컴포넌트와 경기는 남지 않는다). 맥 플레이어에서는 쉰 번에 6.73 → 6.83 MB 였다 (2026-12-16 실측).
         private const float EditorMegabytesPerTrip = 0.25f;
+        private const float EngineLimit = 5f;
         private const BindingFlags Hidden = BindingFlags.Instance | BindingFlags.NonPublic;
 
         [UnityTest]
@@ -69,7 +70,22 @@ namespace CatGames.CatMakja.Tests.PlayMode
 
             TestContext.WriteLine($"{trips}번 더 오간 뒤: {after}\n{end.Since(start)}");
             Assert.AreEqual(before, after, "씬을 오가며 무언가 쌓였다");
-            end.AssertGrewLessThan(5f, start, EditorMegabytesPerTrip * trips);
+            float editorShare = EditorMegabytesPerTrip * trips;
+            if (!end.EngineGrewOver(EngineLimit, start))
+            {
+                end.AssertGrewLessThan(EngineLimit, start, editorShare);
+                yield break;
+            }
+
+            // 에디터에서 엔진의 값은 앞서 돈 테스트에 따라 한 번에 뛴다 (실측: 전체 실행에서만 두 번 다 꼭 +8.0 MB, 이 테스트만 돌리면 +0.1 MB.
+            // 우리 객체의 수와 텍스처는 그대로였다). 새는 것은 오갈 때마다 는다: 같은 만큼 더 오가서 또 느는지로 가른다.
+            end.AssertGrew(start, float.MaxValue, EngineLimit + editorShare);
+            for (int i = 0; i < trips; i++) yield return MapTrip();
+            yield return Measure(text => after = text);
+            SoakMemory again = SoakMemory.Read();
+            TestContext.WriteLine($"엔진이 한 번 뛰어 {trips}번 더 오갔다: {again.Since(end)}");
+            Assert.AreEqual(before, after, "씬을 오가며 무언가 쌓였다");
+            again.AssertGrewLessThan(EngineLimit, end, editorShare);
         }
 
         private IEnumerator MapTrip()

@@ -33,6 +33,11 @@ namespace CatGames.CatMakja.Editor
         private const int PauseOrder = 20;
         private const float DimAlpha = 0.72f;
         private const float BadgeTilt = 8f;
+
+        // 스티커의 작은 그림: 큰 그림의 크기에 견준 자리와 크기
+        private const float StickerBadgeAside = 0.42f;
+        private const float StickerBadgeDrop = 0.26f;
+        private const float StickerBadgeSize = 0.46f;
         internal const float TitleFont = 104f;
         internal const float BodyFont = 54f;
         internal const float SmallFont = 44f;
@@ -234,19 +239,29 @@ namespace CatGames.CatMakja.Editor
             return component;
         }
 
-        /// <summary>스티커 한 장의 그림: 큰 그림과 오른쪽 아래의 작은 그림.</summary>
+        /// <summary>스티커 한 장의 그림: 큰 그림과 오른쪽 아래의 작은 그림, 그 밑의 흰 종이 테두리. size 는 큰 그림의 보이는 곳이 차는 크기다.</summary>
         internal static StickerPicture AddPicture(Transform parent, string name, Vector2 position, float size)
         {
             RectTransform root = SceneKit.CreateRect(parent, name, Middle, position, new Vector2(size, size));
             Sprite sample = MakjaViewBuilder.LoadSprite("UI", "SPR_Stamp_Won");
+            Sprite sampleEdge = StickerPageBuilder.EdgeOf(sample);
+            var badgeAt = new Vector2(size * StickerBadgeAside, -size * StickerBadgeDrop);
+            float badgeSize = size * StickerBadgeSize;
+
+            // 종이 두 장이 먼저, 그림 두 장이 그 위다: 작은 그림의 종이가 큰 그림을 덮지 않는다
+            Image pictureEdge = SceneKit.CreateImage(root, "MainEdge", sampleEdge, Middle, Vector2.zero, new Vector2(size, size));
+            Image badgeEdge = SceneKit.CreateImage(root, "BadgeEdge", sampleEdge, Middle, badgeAt, new Vector2(badgeSize, badgeSize));
             Image picture = SceneKit.CreateImage(root, "Main", sample, Middle, Vector2.zero, new Vector2(size, size));
-            Image badge = SceneKit.CreateImage(root, "Badge", sample, Middle, new Vector2(size * 0.42f, -size * 0.26f), new Vector2(size * 0.52f, size * 0.52f));
-            picture.preserveAspect = true;
-            badge.preserveAspect = true;
+            Image badge = SceneKit.CreateImage(root, "Badge", sample, Middle, badgeAt, new Vector2(badgeSize, badgeSize));
             var component = root.gameObject.AddComponent<StickerPicture>();
             var serialized = new SerializedObject(component);
             SceneKit.SetObject(serialized, "_picture", picture);
             SceneKit.SetObject(serialized, "_badge", badge);
+            SceneKit.SetObject(serialized, "_pictureEdge", pictureEdge);
+            SceneKit.SetObject(serialized, "_badgeEdge", badgeEdge);
+            SceneKit.Find(serialized, "_size").floatValue = size;
+            SceneKit.Find(serialized, "_badgeSize").floatValue = badgeSize;
+            SceneKit.Find(serialized, "_badgeAt").vector2Value = badgeAt;
             SceneKit.Find(serialized, "_shadowColor").colorValue = UiPalette.StickerShadow;
             serialized.ApplyModifiedPropertiesWithoutUndo();
             return component;
@@ -645,7 +660,7 @@ namespace CatGames.CatMakja.Editor
             filled.rectTransform.pivot = low;
             SceneKit.CreateImage(lane, "Finish", "SPR_ProgressBar_Finish", new Vector2(1f, 0.5f), new Vector2(8f, 20f), new Vector2(60f, 50f));
             RectTransform runner = SceneKit.CreateRect(lane, "Runner", low, Vector2.zero, Vector2.zero);
-            Sprite pose = MakjaDataBuilder.LoadRequired<PersonaAsset>(MakjaPaths.Persona(cat)).Look.Poses.GetSprite(CatPose.Walk);
+            Sprite pose = MakjaDataBuilder.LoadRequired<PersonaAsset>(MakjaPaths.Persona(cat)).Look.GetPicture(CatPose.Walk);
             Image portrait = SceneKit.CreateImage(runner, "Cat_" + cat, pose, Middle, new Vector2(0f, RunnerSize * 0.5f - 8f), new Vector2(RunnerSize, RunnerSize));
             portrait.preserveAspect = true;
             AddFace(portrait, role, CatPose.Walk, null, null, CatFacing.Right);
@@ -761,8 +776,8 @@ namespace CatGames.CatMakja.Editor
         /// <summary>고양이 하나의 자세 그림. 발밑을 축으로 숨을 쉰다.</summary>
         internal static Image Portrait(Transform parent, string cat, CatPose pose, Vector2 position, float size, float breathPhase)
         {
-            CatPoseSet poses = MakjaDataBuilder.LoadRequired<PersonaAsset>(MakjaPaths.Persona(cat)).Look.Poses;
-            Image image = SceneKit.CreateImage(parent, "Cat_" + cat, poses.GetSprite(pose), Middle, position, new Vector2(size, size));
+            CatLookAsset look = MakjaDataBuilder.LoadRequired<PersonaAsset>(MakjaPaths.Persona(cat)).Look;
+            Image image = SceneKit.CreateImage(parent, "Cat_" + cat, look.GetPicture(pose), Middle, position, new Vector2(size, size));
             image.preserveAspect = true;
             image.rectTransform.pivot = new Vector2(0.5f, 0f);
             image.rectTransform.anchoredPosition = position - new Vector2(0f, size * 0.5f);

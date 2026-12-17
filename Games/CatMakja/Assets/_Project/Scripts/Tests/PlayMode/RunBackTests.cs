@@ -53,7 +53,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator SideDownStopAndShove_ShowTheFace()
+        public IEnumerator SideDownAndStop_ShowTheFace_AndShovingUpKeepsTheBack()
         {
             yield return OpenRun();
 
@@ -81,9 +81,12 @@ namespace CatGames.CatMakja.Tests.PlayMode
             {
                 Walk(0f, 1f, 1);
                 CatState state = Director.World.GetCat(Director.PlayerCat).State;
-                if (state == CatState.Free) continue;
+                if (state != CatState.Lunge) continue;
                 hasShoved = true;
-                Assert.IsFalse(Me.Animator.IsShowingRunBack, "밀치는 동안은 얼굴이 보인다: " + state);
+
+                // 위로 밀칠 때는 돌아서지 않는다: 등을 보인 채 앞발을 내민 그림이다 (돌아서면 뒤의 상대를 보고 치는 것처럼 보인다)
+                Assert.AreEqual(CatActionPose.ShoveBack, Me.Animator.ActionPose, "위로 밀치는 그림이 아니다");
+                Assert.IsFalse(Me.Animator.Renderer.flipX, "뒷모습은 뒤집지 않는다");
             }
 
             Assert.IsTrue(hasShoved, "전제: 밀쳤다");
@@ -117,7 +120,10 @@ namespace CatGames.CatMakja.Tests.PlayMode
                 World world = Director.World;
                 CatBody cat = world.Runner;
                 bool isBack = view.Animator.IsShowingRunBack;
-                if (Director.World.Phase == TurnPhase.Run && cat.State != CatState.Free) Assert.IsFalse(isBack, "얼굴이 보여야 한다: " + cat.State);
+
+                // 걷는 동안과 위를 겨눠 모으는 동안에만 등을 보인다. 맞거나 놀라거나 날아가면 얼굴이 보인다.
+                bool mayShowBack = cat.State == CatState.Free || cat.State == CatState.Charge || cat.State == CatState.Windup;
+                if (Director.World.Phase == TurnPhase.Run && !mayShowBack) Assert.IsFalse(isBack, "얼굴이 보여야 한다: " + cat.State);
                 if (isBack)
                 {
                     backs[Director.Half]++;

@@ -109,7 +109,11 @@ CATMAKJA_STORE_DIR=$DIR/raw CATGAME=CatMakja .claude/skills/run-tests/run.sh Pla
 python3 Art/Pipeline/makja/store_shots.py $DIR/raw $DIR/out
 ```
 
-`$DIR/out/ko`, `$DIR/out/en` 에 크기마다 다섯 장, `$DIR/out/review.png` 에 나란히 붙인 한 장이 생긴다 (파이썬에 Pillow, numpy, scipy 가 있어야 한다). 화면은 실제 경기를 찍은 것이고 코드는 위쪽 띠와 액자만 더한다. 크기를 더할 때는 `StoreCaptureTests.Sizes` 와 `store_shots.py` 의 `SIZES` 를 함께 고친다.
+`$DIR/out/ko`, `$DIR/out/en` 에 크기마다 다섯 장, `$DIR/out/review.png` 에 나란히 붙인 한 장이 생긴다 (파이썬에 Pillow, numpy, scipy 가 있어야 한다). 크기를 더할 때는 `StoreCaptureTests.Sizes` 와 `store_shots.py` 의 `SIZES` 를 함께 고친다.
+
+- 화면은 손이 실제로 둔 경기의 그 순간을 찍은 것이다 (고양이를 옮겨 놓지 않는다). 코드는 그 화면에서 행동이 있는 곳을 잘라 키우고 (1.75 배까지) 위쪽 띠와 액자를 더한다. 자르는 자리는 캡처 테스트가 그림 곁에 남기는 `.json` (그 장면에서 꼭 보여야 하는 고양이, 오이, 글자 딱지의 상자) 을 따른다. 카드와 스티커북은 화면을 통째로 보인다.
+- 다섯 장: ① 길목 앞의 깃발 고양이 하나와 막아선 둘 (게임의 전제), ② 오이에 놀란 깃발 고양이와 그 오이, ③ 근성이 터지는 순간, ④ 소품 고르기, ⑤ 스티커북.
+- 경기의 값을 바꾸면 그 씨앗의 그 순간이 다른 장면이 될 수 있다. 그러면 테스트가 "새 순간을 고른다" 로 실패한다 (첫 장은 깃발 고양이 앞 4.5 u 안에 막는 둘과 길목이 있는지, 나머지는 그 사건이 났는지를 본다). `StoreCaptureTests` 의 씨앗과 시각을 고친다.
 
 ## 영어 이름 바꾸기
 

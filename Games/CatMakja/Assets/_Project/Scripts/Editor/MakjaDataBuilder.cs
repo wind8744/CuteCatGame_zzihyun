@@ -36,7 +36,9 @@ namespace CatGames.CatMakja.Editor
             CopyProperties(config.Items, LoadOrCreate<ItemTuningAsset>(MakjaPaths.ItemTuning), null);
             CopyProperties(config.Hazards, LoadOrCreate<HazardTuningAsset>(MakjaPaths.HazardTuning), null);
             CopyProperties(config.Ai, LoadOrCreate<AiTuningAsset>(MakjaPaths.AiTuning), null);
-            LoadOrCreate<FeelSettingsAsset>(MakjaPaths.FeelSettings);
+
+            // 수치만 있다. 사람이 고친 값을 지키고 파일의 모양만 지금의 필드에 맞춘다.
+            EditorUtility.SetDirty(LoadOrCreate<FeelSettingsAsset>(MakjaPaths.FeelSettings));
             CommentarySetBuilder.Build();
 
             foreach (AiPersona persona in config.Personas)

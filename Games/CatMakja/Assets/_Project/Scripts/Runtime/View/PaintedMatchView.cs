@@ -278,13 +278,24 @@ namespace CatGames.CatMakja.View
             _fx.Render(deltaTime, worldDelta);
         }
 
-        // 깃발이 뒤에 선 고양이의 얼굴 앞에 오면 비쳐 보이게 한다
+        // 깃발이 뒤에 선 고양이의 얼굴 앞에 오면 비쳐 보이게 하고, 내 화살이 남의 얼굴에 얹히면 거둔다
         private void ClearFacesOfFlag(World world)
         {
             CatView runner = _cats[World.RunnerIndex];
             bool covers = false;
             for (int i = 1; i < world.CatCount; i++) covers |= runner.FlagCovers(_cats[i].FacePoint());
             runner.SetFlagCovering(covers);
+
+            for (int i = 0; i < world.CatCount; i++)
+            {
+                bool points = false;
+                for (int other = 0; other < world.CatCount; other++)
+                {
+                    if (other != i) points |= _cats[i].ArrowCovers(_cats[other].FacePoint());
+                }
+
+                _cats[i].SetArrowCovering(points);
+            }
         }
 
         private static int HappyTeam(IMatchScene scene)

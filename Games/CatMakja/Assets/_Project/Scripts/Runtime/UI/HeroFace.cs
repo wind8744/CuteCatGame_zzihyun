@@ -16,7 +16,7 @@ namespace CatGames.CatMakja.UI
 
         private void OnEnable()
         {
-            GetComponent<Image>().sprite = _furs.GetLook(Services.Get<PlayerProfile>().Fur).Poses.GetSprite(_pose);
+            GetComponent<Image>().sprite = _furs.GetLook(Services.Get<PlayerProfile>().Fur).GetPicture(_pose);
         }
     }
 }

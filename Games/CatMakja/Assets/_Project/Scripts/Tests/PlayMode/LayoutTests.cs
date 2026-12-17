@@ -48,6 +48,8 @@ namespace CatGames.CatMakja.Tests.PlayMode
         private const float BlockSeconds = 2.5f;
         private const string ReadyScreen = "ready";
         private const string BlockReadyScreen = "block_ready";
+        private const string ReadyEndScreen = "ready_end";
+        private const float ReadyEndSeconds = 1.4f;
 
         // 화면을 일부러 다 덮거나 세이프에어리어 밖까지 쓰는 것: 어두운 바탕과 누르는 구역
         private static readonly string[] FullScreen = { "Dim", "Backdrop", "SkipArea", "StickZone", "ShoveZone", "Bar" };
@@ -120,6 +122,11 @@ namespace CatGames.CatMakja.Tests.PlayMode
                 AdvanceWhile(MatchStage.Sweep);
                 for (int i = 0; i < SettleFrames; i++) Match.Advance(Frame, default);
                 yield return CheckAll(ReadyScreen, HudCanvas);
+
+                // 준비의 끝: 상대는 길목까지 물러섰다. 그때도 둘의 머리가 점수판 밑으로 보인다.
+                while (Director.Stage == MatchStage.Prep && Director.StageTime < ReadyEndSeconds) Match.Advance(Frame, default);
+                Assert.AreEqual(MatchStage.Prep, Director.Stage);
+                yield return CheckAll(ReadyEndScreen, HudCanvas);
 
                 while (Director.World.Runner.Y < PictureY && Director.Half == 0) Match.Advance(Frame, ScriptedPlayer.Think(Director));
                 yield return CheckAll("hud", HudCanvas);
@@ -203,6 +210,21 @@ namespace CatGames.CatMakja.Tests.PlayMode
                 Vector2 feet = Match.ViewOf(i) * screen;
                 var body = Rect.MinMaxRect(feet.x - CatHalfWidth * unit, feet.y, feet.x + CatHalfWidth * unit, feet.y + CatHeight * unit);
                 Assert.IsFalse(plate.Overlaps(body), where + ": 시작의 딱지가 고양이 " + i + " 를 덮었다 (딱지 " + plate + ", 몸 " + body + ")");
+            }
+        }
+
+        // 달리는 턴의 준비: 앞을 막아선 상대의 머리가 위쪽 점수판의 줄 밑으로 다 보인다
+        private static void CheckRivalsShowBelowHud(Camera camera, string where)
+        {
+            const float HeadTop = 1.4f;
+            Rect scores = PixelRect((RectTransform)Find(HudCanvas + "/Scores").transform, camera);
+            float unit = camera.pixelHeight / (camera.orthographicSize * 2f);
+            var screen = new Vector2(camera.pixelWidth, camera.pixelHeight);
+            for (int i = 0; i < Director.World.CatCount; i++)
+            {
+                if (i == World.RunnerIndex) continue;
+                Vector2 feet = Match.ViewOf(i) * screen;
+                Assert.Less(feet.y + HeadTop * unit, scores.yMin, where + ": 준비 동안 상대 " + i + " 의 머리가 점수판 뒤에 숨었다 (발 " + feet.y + ", 내 발 " + (Match.ViewOf(World.RunnerIndex) * screen).y + ")");
             }
         }
 
@@ -386,7 +408,8 @@ namespace CatGames.CatMakja.Tests.PlayMode
                 Assert.LessOrEqual(size.y, text.rectTransform.rect.height + EdgeTolerance, where + text.text + " 이 상자보다 높다");
             }
 
-            if (screen == ReadyScreen || screen == BlockReadyScreen) CheckCalloutClearsCats(camera, where + screen);
+            if (screen == ReadyScreen || screen == ReadyEndScreen || screen == BlockReadyScreen) CheckCalloutClearsCats(camera, where + screen);
+            if (screen == ReadyScreen || screen == ReadyEndScreen) CheckRivalsShowBelowHud(camera, where + screen);
             CheckBursts(canvas, where + screen);
             CheckButtonLabels(canvas, where + screen);
 

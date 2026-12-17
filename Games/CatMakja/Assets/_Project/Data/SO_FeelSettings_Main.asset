@@ -36,6 +36,12 @@ MonoBehaviour:
   _cameraEndMargin: 6
   _cameraBlockLeadMax: 4.5
   _cameraOwnerMargin: 0.3
+  _cameraPrepRivalHeight: 0.84
+  _cameraPrepRivalHead: 1.5
+  _cameraPrepOwnerMin: 0.24
+  _cameraPrepReturnSeconds: 0.6
+  _cameraPrepZoomMax: 1.7
+  _cameraPrepMaxWidth: 26
   _halfEndSeconds: 1.5
   _swapSeconds: 2.5
   _lineupSeconds: 3

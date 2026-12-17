@@ -25,6 +25,7 @@ namespace CatGames.CatMakja.Editor
         internal const int MaxTextureSize = 2048;
 
         private const string AtlasPrefix = "ATL_";
+        private const string HeroBackingPrefix = "SPR_HeroBacking_";
         private const string AtlasExtension = ".spriteatlasv2";
         private const string DefaultPlatform = "DefaultTexturePlatform";
         private const string UiGroup = "UI";
@@ -65,6 +66,12 @@ namespace CatGames.CatMakja.Editor
                 Add(order, members, CharactersAtlas, path);
             }
 
+            // 옆 달리기·밀치기·눈물 고인 시무룩도 이 게임만 쓴다
+            foreach (string path in CatPoseSetBuilder.ActionSpritePaths())
+            {
+                Add(order, members, CharactersAtlas, path);
+            }
+
             MakjaDataBuilder.EnsureFolder(MakjaPaths.AtlasFolder);
             foreach (string atlas in order)
             {
@@ -81,6 +88,9 @@ namespace CatGames.CatMakja.Editor
         internal static string AtlasOf(MakjaArtEntry entry)
         {
             if (s_sharedMapSprites.Contains(entry.Name)) return MapSharedAtlas;
+
+            // 내 고양이의 받침은 몸 바로 밑에 그려진다. 몸과 같은 장에 들어야 한 번에 그려지고, 경기 아틀라스가 한 단계 커지지 않는다.
+            if (entry.Name.StartsWith(HeroBackingPrefix, StringComparison.Ordinal)) return CharactersAtlas;
             switch (entry.Group)
             {
                 case "Common":

@@ -18,8 +18,8 @@ MonoBehaviour:
   _burstGrow: 1.25
   _burstLift: 0.35
   _burstPool: 6
-  _sparksShove: 4
-  _sparksCharge: 9
+  _sparksShove: 3
+  _sparksCharge: 6
   _sparkSeconds: 0.34
   _sparkSpeed: 6.5
   _sparkStart: 0.45
@@ -37,6 +37,7 @@ MonoBehaviour:
   _sparksBounce: 2
   _sparkPowerBounce: 0.8
   _yarnEndSeconds: 0.6
+  _cucumberStaySeconds: 0.8
   _poppedSeconds: 0.35
   _dustSeconds: 0.36
   _dustSize:

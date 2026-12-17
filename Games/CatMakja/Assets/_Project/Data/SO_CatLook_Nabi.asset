@@ -30,4 +30,18 @@ MonoBehaviour:
     _center: {x: -0.13, y: 1.03}
   - _crown: {x: -0.06, y: 2.06}
     _center: {x: 0.14, y: 1.03}
-  _runBackReach: 1.16
+  _runBackReach: 1.22
+  _actions: {fileID: 11400000, guid: dfe39bf4f03394823ad61ac603588371, type: 2}
+  _actionAnchors:
+  - _crown: {x: 0.21, y: 2.02}
+    _center: {x: -0.105, y: 1.02}
+  - _crown: {x: 0.21, y: 2.02}
+    _center: {x: -0.015, y: 1.01}
+  - _crown: {x: 0.33, y: 1.99}
+    _center: {x: -0.074999996, y: 1}
+  - _crown: {x: 0.1, y: 2.23}
+    _center: {x: 0.205, y: 1.115}
+  - _crown: {x: 0, y: 1.5}
+    _center: {x: 0.13499999, y: 0.755}
+  _sideReach: 1.22
+  _backings: []

@@ -8,7 +8,8 @@ using Object = UnityEngine.Object;
 namespace CatGames.Cats.Editor
 {
     /// <summary>
-    /// 고양이 자세 그림(Runtime/Art)을 들여오고 자세 모음(Runtime/PoseSets/SO_CatPoseSet_*)을 만든다. 아래 표(머리의 자리, 그림이 보는 쪽)가 값의 원본이다.
+    /// 고양이 자세 그림(Runtime/Art)을 들여오고 자세 모음(Runtime/PoseSets/SO_CatPoseSet_*), 뒷모습 모음(SO_CatRunBackSet_*), 몸싸움 자세 모음(SO_CatActionSet_*)을 만든다.
+    /// 아래 표(머리의 자리, 그림이 보는 쪽, 정수리)가 값의 원본이다.
     /// 그림은 Art/Pipeline 의 make_sprites.py 가 Runtime/Art/&lt;이름&gt;/ 에 쓴다. 들여오기 설정은 모든 게임이 같다 (256² 캔버스, 100 PPU, 발바닥 줄 피벗).
     /// 아틀라스(압축)는 게임마다 다르므로 게임의 빌더가 AllSpritePaths 로 묶는다. 같은 경로를 덮어쓰므로 두 번 돌려도 같은 에셋이다.
     /// </summary>
@@ -37,6 +38,15 @@ namespace CatGames.Cats.Editor
         private const string RunBackPrefix = "SO_CatRunBackSet_";
         private const string RunBackLeftSuffix = "_RunBack_L";
         private const string RunBackRightSuffix = "_RunBack_R";
+        private const string ActionPrefix = "SO_CatActionSet_";
+        private const string RunSideASuffix = "_RunSide_A";
+        private const string RunSideBSuffix = "_RunSide_B";
+        private const string ShoveSideSuffix = "_ShoveSide";
+        private const string ShoveBackSuffix = "_ShoveBack";
+        private const string TearfulSuffix = "_Tearful";
+
+        // 몸싸움 자세는 발이 떠 있는 장면이 있다 (옆 달리기 A). 발바닥 줄보다 이만큼까지 위에 있어도 된다 (픽셀). 줄 아래로는 내려가지 않는다.
+        private const int ActionAirPixels = 2;
         private const string PngExtension = ".png";
         private const string AssetExtension = ".asset";
         private const string Mochi = "Mochi";
@@ -77,6 +87,7 @@ namespace CatGames.Cats.Editor
             ImportSprites();
             BuildPoseSets();
             BuildRunBackSets();
+            BuildActionSets();
         }
 
         /// <summary>주인공의 털 id. 첫 줄이 기본 털이다. 게임이 저장 파일에 쓰므로 바꾸지 않는다 (더하기만 한다).</summary>
@@ -187,6 +198,81 @@ namespace CatGames.Cats.Editor
             return paths;
         }
 
+        /// <summary>몸싸움 자세의 순서 (CatActionPose 의 번호 순서, None 은 뺀다).</summary>
+        public static CatActionPose[] ActionPoses()
+        {
+            return new[] { CatActionPose.RunSideA, CatActionPose.RunSideB, CatActionPose.ShoveSide, CatActionPose.ShoveBack, CatActionPose.Tearful };
+        }
+
+        /// <summary>주인공의 그 털의 몸싸움 자세 그림의 경로.</summary>
+        public static string HeroActionPath(string furId, CatActionPose pose)
+        {
+            return ArtFolder + "/" + HeroName + "/" + SpritePrefix + HeroName + "_" + furId + ActionSuffix(pose) + PngExtension;
+        }
+
+        /// <summary>로스터 고양이의 몸싸움 자세 그림의 경로.</summary>
+        public static string ResidentActionPath(string residentId, CatActionPose pose)
+        {
+            return ArtFolder + "/" + residentId + "/" + SpritePrefix + residentId + ActionSuffix(pose) + PngExtension;
+        }
+
+        /// <summary>주인공의 그 털의 몸싸움 자세 모음 경로.</summary>
+        public static string HeroActionSetPath(string furId)
+        {
+            return PoseSetsFolder + "/" + ActionPrefix + HeroName + furId + AssetExtension;
+        }
+
+        /// <summary>로스터 고양이의 몸싸움 자세 모음 경로.</summary>
+        public static string ResidentActionSetPath(string residentId)
+        {
+            return PoseSetsFolder + "/" + ActionPrefix + residentId + AssetExtension;
+        }
+
+        /// <summary>몸싸움 자세 그림의 경로 전부 (주인공의 털마다, 로스터 고양이마다 다섯). 이 그림을 쓰는 게임만 AllSpritePaths 뒤에 이어 아틀라스에 넣는다.</summary>
+        public static List<string> ActionSpritePaths()
+        {
+            var paths = new List<string>();
+            foreach (string furId in HeroFurIds())
+            {
+                foreach (CatActionPose pose in ActionPoses())
+                {
+                    paths.Add(HeroActionPath(furId, pose));
+                }
+            }
+
+            foreach (string id in ResidentIds())
+            {
+                foreach (CatActionPose pose in ActionPoses())
+                {
+                    paths.Add(ResidentActionPath(id, pose));
+                }
+            }
+
+            return paths;
+        }
+
+        /// <summary>주인공의 그 몸싸움 자세 그림의 정수리 (발바닥 피벗에서 잰 유닛, 뒤집히지 않았을 때). 털 셋이 같은 그림이다.</summary>
+        public static Vector2 HeroActionCrown(CatActionPose pose)
+        {
+            return ActionCrown(HeroActionCrownPixels(), pose);
+        }
+
+        /// <summary>그 로스터 고양이의 그 몸싸움 자세 그림의 정수리 (발바닥 피벗에서 잰 유닛, 뒤집히지 않았을 때). 모르는 고양이면 던진다.</summary>
+        public static Vector2 ResidentActionCrown(string residentId, CatActionPose pose)
+        {
+            switch (residentId)
+            {
+                case Mochi:
+                    return ActionCrown(MochiActionCrownPixels(), pose);
+                case Nabi:
+                    return ActionCrown(NabiActionCrownPixels(), pose);
+                case Kkami:
+                    return ActionCrown(KkamiActionCrownPixels(), pose);
+                default:
+                    throw new InvalidOperationException("[CatPoseSetBuilder] 몸싸움 자세의 정수리를 모르는 고양이다: " + residentId);
+            }
+        }
+
         /// <summary>주인공 뒷모습의 정수리 (발바닥 피벗에서 잰 유닛). 털 셋이 같은 그림이다.</summary>
         public static Vector2 HeroRunBackCrown(CatRunBackStep step)
         {
@@ -259,18 +345,25 @@ namespace CatGames.Cats.Editor
         }
 
         /// <summary>
-        /// 자세 그림과 뒷모습 그림 전부의 규격(캔버스, 발바닥 줄)을 보고 들여오기 설정을 정한다. 하나라도 규격에 맞지 않으면 아무것도 들여오지 않고 멈춘다.
+        /// 자세 그림, 뒷모습 그림, 몸싸움 자세 그림 전부의 규격(캔버스, 발바닥 줄)을 보고 들여오기 설정을 정한다. 하나라도 규격에 맞지 않으면 아무것도 들여오지 않고 멈춘다.
         /// 원본은 압축하지 않는다: 게임의 아틀라스에 들어가 빌드에 따로 실리지 않고, 압축은 아틀라스가 한 번만 한다 (두 번 압축하면 선이 더 뭉개진다).
         /// </summary>
         public static void ImportSprites()
         {
             List<string> paths = AllSpritePaths();
             paths.AddRange(RunBackSpritePaths());
+            List<string> actions = ActionSpritePaths();
             foreach (string path in paths)
             {
-                CheckPixels(path);
+                CheckPixels(path, 0);
             }
 
+            foreach (string path in actions)
+            {
+                CheckPixels(path, ActionAirPixels);
+            }
+
+            paths.AddRange(actions);
             foreach (string path in paths)
             {
                 ImportSprite(path);
@@ -316,6 +409,24 @@ namespace CatGames.Cats.Editor
             AssetDatabase.SaveAssets();
         }
 
+        /// <summary>몸싸움 자세 모음을 만든다 (주인공의 털마다 하나, 로스터 고양이마다 하나). 그림은 들여와 있어야 한다 (ImportSprites).</summary>
+        public static void BuildActionSets()
+        {
+            // 눈물 고인 시무룩은 선 자세 그림과 같은 쪽을 본다: 서다가 울 때 그림이 뒤집혀 무늬가 뒤바뀌지 않는다
+            foreach (string furId in HeroFurIds())
+            {
+                BuildActionSet(HeroActionSetPath(furId), pose => HeroActionPath(furId, pose), HeroActionCrown, HeroFacing(CatPose.Stand));
+            }
+
+            foreach (string id in ResidentIds())
+            {
+                BuildActionSet(
+                    ResidentActionSetPath(id), pose => ResidentActionPath(id, pose), pose => ResidentActionCrown(id, pose), ResidentFacing(id, CatPose.Stand));
+            }
+
+            AssetDatabase.SaveAssets();
+        }
+
         /// <summary>보이는 픽셀이 있는 가장 아래 줄 (아래에서 센 번호). 없으면 -1.</summary>
         public static int LowestVisibleRow(Color32[] pixels, int width)
         {
@@ -353,6 +464,83 @@ namespace CatGames.Cats.Editor
                 default:
                     throw new ArgumentOutOfRangeException(nameof(step), step, "그림이 없는 걸음이다");
             }
+        }
+
+        // 몸싸움 자세 그림(256 px)의 정수리 (왼쪽 위에서 잰 픽셀). 그림과 함께 나온 Art/Pipeline/makja/sideview/PoseCrown.json 의 값이다.
+        // 차례는 ActionPoses 와 같다: 옆 달리기 A, 옆 달리기 B, 옆으로 밀치기, 위로 밀치기, 눈물 고인 시무룩. 주인공의 털 셋은 같은 그림이라 같은 값이다.
+        private static Vector2[] HeroActionCrownPixels()
+        {
+            return new[] { new Vector2(148f, 88f), new Vector2(148f, 88f), new Vector2(160f, 91f), new Vector2(143f, 80f), new Vector2(128f, 118f) };
+        }
+
+        private static Vector2[] MochiActionCrownPixels()
+        {
+            return new[] { new Vector2(155f, 79f), new Vector2(155f, 79f), new Vector2(168f, 81f), new Vector2(128f, 65f), new Vector2(128f, 101f) };
+        }
+
+        private static Vector2[] NabiActionCrownPixels()
+        {
+            return new[] { new Vector2(149f, 73f), new Vector2(149f, 73f), new Vector2(161f, 73f), new Vector2(138f, 63f), new Vector2(128f, 110f) };
+        }
+
+        private static Vector2[] KkamiActionCrownPixels()
+        {
+            return new[] { new Vector2(148f, 94f), new Vector2(148f, 94f), new Vector2(159f, 99f), new Vector2(145f, 80f), new Vector2(128f, 113f) };
+        }
+
+        private static string ActionSuffix(CatActionPose pose)
+        {
+            switch (pose)
+            {
+                case CatActionPose.RunSideA:
+                    return RunSideASuffix;
+                case CatActionPose.RunSideB:
+                    return RunSideBSuffix;
+                case CatActionPose.ShoveSide:
+                    return ShoveSideSuffix;
+                case CatActionPose.ShoveBack:
+                    return ShoveBackSuffix;
+                case CatActionPose.Tearful:
+                    return TearfulSuffix;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(pose), pose, "그림이 없는 자세다");
+            }
+        }
+
+        // 왼쪽 위에서 잰 픽셀을 발바닥 피벗에서 잰 유닛으로 바꾼다
+        private static Vector2 ActionCrown(Vector2[] pixels, CatActionPose pose)
+        {
+            if (pose < CatActionPose.RunSideA || pose > CatActionPose.Tearful)
+            {
+                throw new ArgumentOutOfRangeException(nameof(pose), pose, "그림이 없는 자세다");
+            }
+
+            Vector2 pixel = pixels[(int)pose - 1];
+            return new Vector2(pixel.x - CanvasPixels * 0.5f, CanvasPixels - FeetMarginPixels - pixel.y) / PixelsPerUnit;
+        }
+
+        private static void BuildActionSet(string path, Func<CatActionPose, string> spritePath, Func<CatActionPose, Vector2> crown, CatFacing tearfulFacing)
+        {
+            var actions = AssetDatabase.LoadAssetAtPath<CatActionSet>(path);
+            if (actions == null)
+            {
+                actions = ScriptableObject.CreateInstance<CatActionSet>();
+                AssetDatabase.CreateAsset(actions, path);
+            }
+
+            actions.SetSprites(
+                LoadSprite(spritePath(CatActionPose.RunSideA)),
+                LoadSprite(spritePath(CatActionPose.RunSideB)),
+                LoadSprite(spritePath(CatActionPose.ShoveSide)),
+                LoadSprite(spritePath(CatActionPose.ShoveBack)),
+                LoadSprite(spritePath(CatActionPose.Tearful)));
+            foreach (CatActionPose pose in ActionPoses())
+            {
+                actions.SetCrown(pose, crown(pose));
+            }
+
+            actions.SetTearfulFacing(tearfulFacing);
+            EditorUtility.SetDirty(actions);
         }
 
         private static Vector2 RunBackCrown(CatRunBackStep step, float yFromTop)
@@ -414,8 +602,8 @@ namespace CatGames.Cats.Editor
             return sprite;
         }
 
-        // 캔버스 크기와 발바닥 줄을 본다. Art/Pipeline 의 규격이 바뀌면 여기서 잡힌다.
-        private static void CheckPixels(string path)
+        // 캔버스 크기와 발바닥 줄을 본다. Art/Pipeline 의 규격이 바뀌면 여기서 잡힌다. air 는 발이 줄보다 떠 있어도 되는 픽셀이다.
+        private static void CheckPixels(string path, int air)
         {
             if (!File.Exists(path))
             {
@@ -436,7 +624,7 @@ namespace CatGames.Cats.Editor
                 }
 
                 int lowest = LowestVisibleRow(texture.GetPixels32(), texture.width);
-                if (lowest != FeetMarginPixels)
+                if (lowest < FeetMarginPixels || lowest > FeetMarginPixels + air)
                 {
                     throw Invalid(path, "발바닥이 아래에서 " + FeetMarginPixels + " px 줄에 있어야 한다 (지금 " + lowest + "). postprocess.py 로 다듬었는지 본다");
                 }

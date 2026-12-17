@@ -30,6 +30,7 @@ namespace CatGames.CatMakja.View
         private readonly Sprite[] _yarnEnd;
         private readonly Sprite[] _springPopped;
         private readonly Sprite[] _cucumber;
+        private bool _leavesCucumber;
         private readonly Sprite[][] _confettiKinds;
         private readonly float[] _rollDust = new float[World.MaxCats];
         private readonly float[] _chaseLine = new float[World.MaxCats];
@@ -83,6 +84,7 @@ namespace CatGames.CatMakja.View
         public void BeginTurn(IMatchScene scene)
         {
             _scene = scene;
+            _leavesCucumber = false;
             _bursts.Clear();
             _sparks.Clear();
             _dust.Clear();
@@ -120,7 +122,7 @@ namespace CatGames.CatMakja.View
                     Say(WordKind.Bounce, actor, world.GetCat(e.Target), _fx.WordSizeShove);
                     break;
                 case SimEventType.ArmorOn:
-                    Scatter(new Vector2(e.X, e.Y + _fx.BurstLift), _fx.SparksCharge, 1f);
+                    Scatter(new Vector2(e.X, e.Y + _fx.BurstLift), _fx.SparksCharge, 1f, _starSmall, DrawOrder.Depth(actor.Y) + DrawOrder.Under);
 
                     // 맞은 순간에 켜지므로 그 낱말과 겹친다: 근성만 남긴다
                     foreach (WordSticker sticker in _stickers) sticker.Hide();
@@ -193,8 +195,9 @@ namespace CatGames.CatMakja.View
                     Puff(target, _fx.LandDust);
                     break;
                 case SimEventType.CucumberScare:
-                    Scatter(at + Vector2.up * _fx.BurstLift, _fx.SparksShove, 1f, _starSmall);
+                    Scatter(at + Vector2.up * _fx.BurstLift, _fx.SparksShove, 1f, _starSmall, DrawOrder.Depth(target.Y) + DrawOrder.Under);
                     Say(WordKind.Scare, target, target, _fx.WordSizeCharge);
+                    _leavesCucumber = true;
                     break;
                 case SimEventType.VacuumCrash:
                     Burst(at, actor.Y, false);
@@ -228,6 +231,13 @@ namespace CatGames.CatMakja.View
                 // 털실이나 청소기가 치운 오이는 튕겨 나간다
                 Scatter(at, 1, _fx.ScrapPower, _cucumber);
             }
+            else if (kind == ItemKind.Cucumber && _leavesCucumber)
+            {
+                // 놀래킨 오이는 그 자리에 잠깐 남는다. 고양이가 무엇에 놀랐는지가 보인다 (같은 틱에 놀람 → 사라짐의 순서로 온다).
+                Leave(_cucumber, at, _fx.CucumberStaySeconds);
+            }
+
+            if (kind == ItemKind.Cucumber) _leavesCucumber = false;
         }
 
         // 소품이 있던 자리에 잠깐 남는 그림
@@ -339,7 +349,10 @@ namespace CatGames.CatMakja.View
 
             // 뒤에 선 고양이보다도 뒤에 그린다: 얼굴은 그대로 보이고 별의 뿔이 둘레로 나온다
             _bursts.Emit(bit, DrawOrder.Depth(upperY) + DrawOrder.Behind);
-            Scatter(at + Vector2.up * _fx.BurstLift, isCharged ? _fx.SparksCharge : _fx.SparksShove, isCharged ? _fx.SparkPowerCharge : 1f);
+
+            // 작은 별도 몸 밑에서 튀어나온다: 부딪친 얼굴 위에 얹히지 않는다
+            int count = isCharged ? _fx.SparksCharge : _fx.SparksShove;
+            Scatter(at + Vector2.up * _fx.BurstLift, count, isCharged ? _fx.SparkPowerCharge : 1f, _starSmall, DrawOrder.Depth(upperY) + DrawOrder.Under);
         }
 
         private void Scatter(Vector2 at, int count, float power)
@@ -348,6 +361,11 @@ namespace CatGames.CatMakja.View
         }
 
         private void Scatter(Vector2 at, int count, float power, Sprite[] frames)
+        {
+            Scatter(at, count, power, frames, DrawOrder.Star);
+        }
+
+        private void Scatter(Vector2 at, int count, float power, Sprite[] frames, int order)
         {
             if (count <= 0) return;
             float first = Random() * FullTurn;
@@ -367,7 +385,7 @@ namespace CatGames.CatMakja.View
                     EndSize = _fx.SparkSize * power * _fx.SparkShrink,
                     Seconds = _fx.SparkSeconds,
                 };
-                _sparks.Emit(bit, DrawOrder.Star);
+                _sparks.Emit(bit, order);
             }
         }
 

@@ -8,7 +8,9 @@ namespace CatGames.CatMakja.View
     /// <summary>
     /// 고양이 하나를 그린다: 시뮬레이션의 몸 상태를 CatAnimator 의 표준 상태로 옮기고, 그 위에 발 구르기·쏠림·늘임·구르기를 더한다.
     /// 걷기와 달리기의 튐은 표준 상태의 트윈이 아니라 여기서 만든다 (간 거리로 세어 발이 미끄러지지 않고, 몸무게마다 다르다).
-    /// 위로 달릴 때는 뒷모습 두 장을 걸음마다 바꾼다. 밀칠 때, 맞을 때, 멈출 때, 좌우와 아래로 갈 때는 얼굴이 보이는 그림이다 (사용자 결정 2026-12-15).
+    /// 위로 달릴 때는 뒷모습 두 장을 걸음마다 바꾸고, 옆과 아래로 달릴 때는 옆모습 두 장(뻗음, 모음)을 한 번 뛸 때마다 바꾼다.
+    /// 밀치는 순간은 늘이지 않고 밀치는 그림(옆, 위)을 치는 쪽으로 내민다. 모으는 동안에는 나아갈 쪽을 본다. 맞을 때와 멈출 때는 얼굴이 보인다.
+    /// 내 고양이만 몸 밑에 흰 받침을 깐다 (바닥과 털의 밝기가 비슷해도 묻히지 않는다).
     /// 편(이어진 고리, 끊긴 고리), 깃발, 근성 칸, 내 고양이의 화살을 자세마다의 머리 높이에 맞춰 붙인다.
     /// 프리팹 `P_MatchCat`. 시간은 PaintedMatchView 가 넘긴다 (히트스톱 동안 몸은 0 초가 흐른다). 느낌의 수치는 CatMoveAsset 이다.
     /// </summary>
@@ -63,6 +65,10 @@ namespace CatGames.CatMakja.View
         private const float ArrowBob = 0.08f;
         private const float ArrowBobSpeed = 6f;
 
+        // 화살이 덮는 곳 (화살의 가운데에서, u). 남의 얼굴이 여기 들면 화살을 거둔다: 붙어 있을 때는 흰 받침이 내 고양이를 알린다.
+        private const float ArrowCoverX = 0.6f;
+        private const float ArrowCoverY = 0.7f;
+
         private const float PipAside = 0.95f;
         private const float PipGap = 0.38f;
         private const float PipBelowCrown = 0.12f;
@@ -102,6 +108,7 @@ namespace CatGames.CatMakja.View
         private readonly SpriteRenderer[] _chargeStars = new SpriteRenderer[ChargeStars];
         private SpriteRenderer _prop;
         private SpriteRenderer _guard;
+        private SpriteRenderer _backing;
         private MatchArtAsset _art;
         private ItemFxAsset _itemFx;
         private CatLookAsset _look;
@@ -119,6 +126,13 @@ namespace CatGames.CatMakja.View
         private bool _isUpward;
         private float _upwardAge;
         private float _runBackCrownX;
+        private bool _showsBack;
+        private CatActionPose _action;
+        private CatActionPose _shove;
+        private Vector2 _reachAim;
+        private float _reach;
+        private bool _arrowCovers;
+        private float _arrowAlpha;
         private float _turnLeft;
         private float _pitch;
         private float _spin;
@@ -130,6 +144,7 @@ namespace CatGames.CatMakja.View
         private float _flagFootY;
         private bool _flagCovers;
         private float _pipSide;
+        private float _pipReach;
         private float _time;
         private float _screenTime;
         private float _jolt;
@@ -190,8 +205,10 @@ namespace CatGames.CatMakja.View
             _itemFx = itemFx;
             _prop = SpriteKit.Place(_lean, "Prop", art.BoxWorn, art.SpriteMaterial, Vector2.zero, 0);
             _guard = SpriteKit.Place(transform, "Guard", art.FrontGuard, art.SpriteMaterial, new Vector2(0f, -FeetDrop), DrawOrder.Ring);
+            _backing = SpriteKit.Place(_animator.Renderer.transform, "Backing", null, art.SpriteMaterial, Vector2.zero, 0);
             _prop.enabled = false;
             _guard.enabled = false;
+            _backing.enabled = false;
             _arrow.sprite = art.PlayerArrow;
             _arrow.transform.localScale = Vector3.one * ArrowScale;
             _shadow.sprite = art.Shadow;
@@ -216,6 +233,17 @@ namespace CatGames.CatMakja.View
             _animator.SetPoses(look.Poses);
             _animator.SetRunBack(look.RunBack);
             _animator.SetRunBackStep(CatRunBackStep.None);
+            _animator.SetActions(look.Actions);
+            _animator.SetActionPose(CatActionPose.None);
+            _action = CatActionPose.None;
+            _shove = CatActionPose.ShoveSide;
+            _showsBack = false;
+            _reach = 0f;
+            _reachAim = Vector2.zero;
+            _arrowCovers = false;
+            _arrowAlpha = 1f;
+            _arrow.color = Color.white;
+            _backing.enabled = false;
             _ring.sprite = isAlly ? _art.AllyRing : _art.EnemyRing;
             _flag.enabled = isRunner;
             _pipRoot.gameObject.SetActive(isRunner);
@@ -241,6 +269,7 @@ namespace CatGames.CatMakja.View
             _flagFootY = look.GetAnchor(CatPose.Stand).Crown.y - FeetDrop - FlagSink;
             _flagCovers = false;
             _pipSide = 0f;
+            _pipReach = PipAside;
             _jolt = 0f;
             _wasReady = false;
             _pipPop = 0f;
@@ -290,6 +319,20 @@ namespace CatGames.CatMakja.View
             _flagCovers = isCovering;
         }
 
+        /// <summary>내 화살이 그 점(세계 좌표)을 덮는가.</summary>
+        public bool ArrowCovers(Vector2 point)
+        {
+            if (!_arrow.enabled) return false;
+            Vector3 at = _arrow.transform.position;
+            return Mathf.Abs(point.x - at.x) < ArrowCoverX && Mathf.Abs(point.y - at.y) < ArrowCoverY;
+        }
+
+        /// <summary>화살이 누군가의 얼굴 앞에 있는가. 그러면 거둔다.</summary>
+        public void SetArrowCovering(bool isCovering)
+        {
+            _arrowCovers = isCovering;
+        }
+
         /// <summary>얼굴의 자리 (세계 좌표).</summary>
         public Vector2 FacePoint()
         {
@@ -324,6 +367,8 @@ namespace CatGames.CatMakja.View
             bool isStepping = _walking && (cat.State == CatState.Free || cat.State == CatState.Charge);
             Step(isStepping, isBack, vx, speed, deltaTime, out Vector2 offset, out float stretch, out float tilt);
             stretch += Sway(tumbling, vx, speed, deltaTime);
+            CatActionPose action = ActionFor(cat, state, isBack);
+            offset += Thrust(cat, deltaTime);
 
             float pitch = 0f;
             float swell = 1f;
@@ -352,10 +397,8 @@ namespace CatGames.CatMakja.View
                     offset.y += Mathf.Cos(_time * _move.ChargeShakeSpeed * ChargeShakeRatio) * _move.ChargeShake * charge;
                     break;
                 case CatState.Lunge:
-                    // 옆으로 돌진하면 길게, 위아래로 돌진하면 높게 늘어난다
-                    float reach = cat.LungeCharged ? _move.LungeStretchCharged : _move.LungeStretch;
-                    stretch += reach * (Mathf.Abs(cat.LungeY) * 2f - 1f);
-                    pitch = cat.LungeY * _move.LungePitch;
+                    // 그림을 늘이지 않는다. 옆모습은 치는 쪽으로 머리를 숙이거나 들고 (아래로는 내리꽂는다), 뒷모습은 치는 쪽으로 기운다.
+                    if (action == CatActionPose.ShoveSide) pitch = cat.LungeY * (cat.LungeY < 0f ? _move.LungeDivePitch : _move.LungePitch);
                     break;
                 case CatState.Air:
                     float left = cat.StateTime + lag;
@@ -424,13 +467,15 @@ namespace CatGames.CatMakja.View
             else if (_jolt > 0f) offset.x += Mathf.Sin(_screenTime * _move.JoltSpeed) * _move.JoltSize * Mathf.Min(_jolt, 2f);
 
             _animator.SetState(state);
-            ShowRunBack(isBack, deltaTime);
+            ShowPicture(isBack, action, deltaTime);
             _animator.Tick(deltaTime);
             float turn = _turnLeft > 0f ? Mathf.Lerp(1f, _move.TurnWidth, _turnLeft / _move.TurnSeconds.At(_heaviness)) : 1f;
             var scale = new Vector2(swell * (1f - stretch * _move.StretchToWidth) * turn, swell * (1f + stretch));
             float lean = (_facingLeft ? -_pitch : _pitch) + _leaning.Value + tilt + sway;
+            if (action == CatActionPose.ShoveBack) lean -= _reachAim.x * _move.ShoveBackTurn;
             PlaceBody(x, y, offset, scale, lean, tumbling, alpha);
             RenderProp(world, cat, done, alpha, deltaTime);
+            ShowBacking();
             ShowChargeStars(isDizzy ? 1f : charge, isDizzy ? Crown(false).y + _itemFx.DizzyStarLift : MiddleY());
             RenderAura(world.ArmorActive && _isRunner, screenDelta);
             RenderBadges(x, world.Grit, vx, vy, tumbling, deltaTime, screenDelta);
@@ -454,13 +499,15 @@ namespace CatGames.CatMakja.View
             _spin = 0f;
             _pitch = 0f;
             float stretch = Sway(false, 0f, 0f, deltaTime);
+            _reach = 0f;
             _animator.SetState(state);
-            ShowRunBack(false, deltaTime);
+            ShowPicture(false, ActionFor(_motion.Get(state).Pose, false), deltaTime);
             _animator.Tick(deltaTime);
             PlaceBody(x, y, Vector2.zero, new Vector2(1f - stretch * _move.StretchToWidth, 1f + stretch), _leaning.Value, false, 1f);
             _prop.enabled = false;
             _guard.enabled = false;
             _animator.Renderer.enabled = true;
+            ShowBacking();
             ShowChargeStars(0f, 0f);
             RenderAura(false, deltaTime);
             RenderBadges(x, 0, 0f, 0f, false, deltaTime, deltaTime);
@@ -479,14 +526,15 @@ namespace CatGames.CatMakja.View
             if (isStepping)
             {
                 float before = _phase;
-                _phase += speed * _move.StridesPerUnit.At(_heaviness) * (isBack ? _move.RunBackStrideScale : 1f) * deltaTime;
+                _phase += speed * _move.StridesPerUnit.At(_heaviness) * (isBack ? _move.RunBackStrideScale : _move.RunSideStrideScale) * deltaTime;
                 _stepped = (int)(_phase * 2f) != (int)(before * 2f);
                 _phase -= Mathf.Floor(_phase);
             }
 
+            // 뒷모습은 발마다 한 번씩 튀고, 옆모습은 앞 절반(뻗은 그림)에 한 번 뛰고 뒤 절반(모은 그림)은 딛는다
             float side = Mathf.Sin(_phase * FullTurn);
-            float lift = Mathf.Abs(side);
-            float landing = Mathf.Pow(1f - lift, _move.LandSharpness);
+            float lift = isBack ? Mathf.Abs(side) : Mathf.Max(0f, side);
+            float landing = Mathf.Pow(1f - Mathf.Abs(side), _move.LandSharpness);
             offset = new Vector2(side * _move.WaddleShift.At(_heaviness), lift * _move.HopHeight.At(_heaviness)) * _step;
             stretch = (lift * _move.HopStretch.At(_heaviness) - landing * _move.LandSquash.At(_heaviness)) * _step;
 
@@ -498,14 +546,23 @@ namespace CatGames.CatMakja.View
 
             float across = speed > 0f ? Mathf.Abs(vx) / speed : 0f;
             float waddle = side * _move.WaddleDegrees.At(_heaviness);
-            float gallop = Mathf.Sin(_phase * FullTurn * 2f) * _move.GallopDegrees.At(_heaviness) * (_facingLeft ? -1f : 1f);
+
+            // 뛰어오를 때 머리가 들리고 내려앉을 때 숙는다
+            float gallop = Mathf.Cos(_phase * FullTurn) * _move.GallopDegrees.At(_heaviness) * (_facingLeft ? -1f : 1f);
             tilt = Mathf.Lerp(waddle, gallop, across) * _step;
         }
 
-        // 위로 걷는 중이면 true. 방향의 여유 폭과 최소 시간은 걷는 방향에만 건다: 밀치거나 맞거나 멈추면 그 프레임에 앞을 본다.
+        // 위로 걷는 중이거나 위를 겨눠 모으는 중이면 true. 방향의 여유 폭과 최소 시간은 걷는 방향에만 건다: 맞거나 멈추면 그 프레임에 앞을 본다.
         private bool TurnBack(CatBody cat, float vy, float speed, float deltaTime)
         {
             _upwardAge += deltaTime;
+            if (cat.State == CatState.Charge || cat.State == CatState.Windup)
+            {
+                // 모으는 동안에는 겨눈 쪽이 나아갈 쪽이다
+                _isUpward = cat.FaceY > (_isUpward ? _move.RunBackOff : _move.RunBackOn);
+                return _isUpward;
+            }
+
             bool isWalking = _walking && cat.State == CatState.Free;
             if (!isWalking || speed <= 0f) return isWalking && _isUpward;
             float up = vy / speed;
@@ -521,14 +578,74 @@ namespace CatGames.CatMakja.View
             return _isUpward;
         }
 
-        // 두 장은 발이 땅에 닿는 순간(위상 0 과 0.5)에 바뀐다
-        private void ShowRunBack(bool isBack, float deltaTime)
+        // 이번 프레임의 몸싸움 자세. None 이면 표준 자세나 뒷모습이다.
+        private CatActionPose ActionFor(CatBody cat, CatAnimState state, bool isBack)
         {
-            bool wasBack = _animator.IsShowingRunBack;
+            switch (cat.State)
+            {
+                case CatState.Lunge:
+                    // 등을 보이며 모았으면 비스듬히 위로 쳐도 등을 보인 채 친다
+                    _shove = cat.LungeY > (_isUpward ? _move.RunBackOff : _move.RunBackOn) ? CatActionPose.ShoveBack : CatActionPose.ShoveSide;
+                    return _shove;
+                case CatState.Recover:
+                    // 맞힌 뒤에는 내민 채로 잠깐 남는다. 헛친 뒤의 빈틈은 눈물 고인 얼굴이다 (아래의 표준 자세).
+                    if (cat.HitDone) return _shove;
+                    break;
+                case CatState.Windup:
+                    return isBack ? CatActionPose.None : CatActionPose.RunSideB;
+                case CatState.Charge:
+                    if (!_walking && !isBack) return cat.FaceY < _move.ChargeFrontBelow ? CatActionPose.None : CatActionPose.RunSideB;
+                    break;
+                case CatState.Fly:
+                    return CatActionPose.RunSideA;
+            }
+
+            return ActionFor(_motion.Get(state).Pose, isBack);
+        }
+
+        // 이 게임은 표준 자세의 걷기와 시무룩 그림을 쓰지 않는다 (CatLookAsset.GetPicture 와 같은 약속)
+        private CatActionPose ActionFor(CatPose pose, bool isBack)
+        {
+            if (pose == CatPose.Sad) return CatActionPose.Tearful;
+            if (pose != CatPose.Walk || isBack) return CatActionPose.None;
+            return _phase < 0.5f ? CatActionPose.RunSideA : CatActionPose.RunSideB;
+        }
+
+        // 밀치는 그림이 치는 쪽으로 빠르게 나갔다가 천천히 돌아온다. 히트스톱 동안에는 내민 채로 멈춘다.
+        private Vector2 Thrust(CatBody cat, float deltaTime)
+        {
+            bool isOut = cat.State == CatState.Lunge;
+            if (isOut) _reachAim = new Vector2(cat.LungeX, cat.LungeY);
+            float target = !isOut ? 0f : cat.LungeCharged ? _move.LungeReachCharged : _move.LungeReach;
+            _reach = Mathf.Lerp(_reach, target, Smooth(isOut ? _move.LungeReachOut : _move.LungeReachBack, deltaTime));
+            return _reachAim * _reach;
+        }
+
+        // 뒷모습의 두 장은 발이 땅에 닿는 순간(위상 0 과 0.5)에 바뀐다. 옆모습의 두 장도 같은 순간에 바뀐다.
+        private void ShowPicture(bool isBack, CatActionPose action, float deltaTime)
+        {
             CatRunBackStep step = isBack ? RunBackStep() : CatRunBackStep.None;
             _animator.SetRunBackStep(step);
-            if (isBack != wasBack) _turnLeft = _move.TurnSeconds.At(_heaviness);
-            if (isBack) _runBackCrownX = Mathf.Lerp(_runBackCrownX, _look.RunBack.GetCrown(step).x, Smooth(_move.RunBackCrownFollow, deltaTime));
+            _animator.SetActionPose(action);
+            _action = action;
+
+            // 등과 얼굴이 바뀌면 몸이 한 번 좁아졌다 돌아온다
+            bool showsBack = _animator.IsShowingRunBack || action == CatActionPose.ShoveBack;
+            if (showsBack != _showsBack) _turnLeft = _move.TurnSeconds.At(_heaviness);
+            _showsBack = showsBack;
+            if (_animator.IsShowingRunBack) _runBackCrownX = Mathf.Lerp(_runBackCrownX, _look.RunBack.GetCrown(step).x, Smooth(_move.RunBackCrownFollow, deltaTime));
+        }
+
+        // 내 고양이의 흰 받침: 몸과 같은 그림의 둘레가 몸 바로 밑에 깔린다
+        private void ShowBacking()
+        {
+            SpriteRenderer body = _animator.Renderer;
+            _backing.enabled = _isPlayer && _look.HasBackings && body.enabled;
+            if (!_backing.enabled) return;
+            _backing.sprite = _look.GetBacking(_pose, _animator.IsShowingRunBack ? RunBackStep() : CatRunBackStep.None, _action);
+            _backing.flipX = body.flipX;
+            _backing.color = body.color;
+            _backing.sortingOrder = body.sortingOrder - DrawOrder.Body + DrawOrder.Under;
         }
 
         // 쏠림과 출렁임. 돌려주는 값은 세로로 늘어난 몫이다.
@@ -625,7 +742,7 @@ namespace CatGames.CatMakja.View
                 case CatState.Lunge:
                     return CatAnimState.Run;
                 case CatState.Recover:
-                    // 헛친 뒤의 빈틈은 시무룩한 얼굴로 보인다 (받아치기를 노릴 때다)
+                    // 헛친 뒤의 빈틈은 눈물 고인 얼굴로 보인다 (받아치기를 노릴 때다)
                     return cat.HitDone ? CatAnimState.Idle : CatAnimState.Sad;
                 case CatState.Air:
                 case CatState.Roll:
@@ -646,6 +763,8 @@ namespace CatGames.CatMakja.View
                 case CatState.Dizzy:
                     return CatAnimState.Hurt;
                 default:
+                    // 서서 위쪽을 겨눠 모을 때도 등을 보인다 (뒷모습은 걷는 자세의 그림이다)
+                    if (cat.State == CatState.Charge && _isUpward) return CatAnimState.Walk;
                     if (!_walking && IsGazing) return CatAnimState.Happy;
                     if (!_walking) return IsDozing ? CatAnimState.Sleep : CatAnimState.Idle;
                     return cat.Chasing || _speed > _move.RunOn ? CatAnimState.Run : CatAnimState.Walk;
@@ -658,6 +777,14 @@ namespace CatGames.CatMakja.View
             if (cat.State == CatState.Lunge)
             {
                 if (Mathf.Abs(cat.LungeX) > FaceDeadZone) Face(cat.LungeX < 0f);
+                return;
+            }
+
+            // 모으는 동안에는 겨눈 쪽을 보고, 친 뒤에는 친 쪽을 본 채로 남는다
+            if (cat.State == CatState.Recover) return;
+            if (cat.State == CatState.Charge || cat.State == CatState.Windup)
+            {
+                if (Mathf.Abs(cat.FaceX) > FaceDeadZone) Face(cat.FaceX < 0f);
                 return;
             }
 
@@ -776,7 +903,7 @@ namespace CatGames.CatMakja.View
             if (_isRunner)
             {
                 RenderFlag(FlagFoot(crown), vx, vy, tumbling, deltaTime, screenDelta);
-                _pipRoot.localPosition = new Vector3(PipX(x, behind), crown.y - PipBelowCrown, 0f);
+                _pipRoot.localPosition = new Vector3(PipX(x, behind, screenDelta), crown.y - PipBelowCrown, 0f);
                 _pipPop = Mathf.Max(0f, _pipPop - screenDelta / PipPopSeconds);
                 for (int i = 0; i < _pips.Length; i++)
                 {
@@ -792,15 +919,21 @@ namespace CatGames.CatMakja.View
             float aside = _isRunner ? -behind * ArrowAside : 0f;
             float bob = Mathf.Abs(Mathf.Sin(_time * ArrowBobSpeed)) * ArrowBob;
             _arrow.transform.localPosition = new Vector3(crown.x + aside, crown.y + ArrowGap + bob, 0f);
+            _arrowAlpha = Mathf.MoveTowards(_arrowAlpha, _arrowCovers ? 0f : 1f, _move.FlagFadePerSecond * screenDelta);
+            _arrow.color = new Color(1f, 1f, 1f, _arrowAlpha);
         }
 
         // 근성 칸의 x. 뒷모습은 꼬리가 걸음마다 양쪽으로 나오므로 그 밖에 세우고, 담에 막힐 때만 반대쪽으로 간다 (등을 보이는 동안 볼 쪽이 바뀌어도 오가지 않는다).
-        private float PipX(float x, float behind)
+        private float PipX(float x, float behind, float deltaTime)
         {
-            if (!_animator.IsShowingRunBack)
+            if (!_showsBack)
             {
+                // 옆모습은 꼬리가 뒤로 길게 나온다. 그 밖에 서되, 서 있는 그림과 오갈 때 칸이 튀지 않게 미끄러져 간다.
                 _pipSide = behind;
-                return Mathf.Clamp(x + behind * PipAside, -PipLimitX, PipLimitX) - x;
+                bool isSide = _action == CatActionPose.RunSideA || _action == CatActionPose.RunSideB || _action == CatActionPose.ShoveSide;
+                float reach = isSide ? Mathf.Max(PipAside, _look.SideReach + PipBesideTail) : PipAside;
+                _pipReach = Mathf.Lerp(_pipReach, reach, Smooth(_move.RunBackCrownFollow, deltaTime));
+                return Mathf.Clamp(x + behind * _pipReach, -PipLimitX, PipLimitX) - x;
             }
 
             float aside = _look.RunBackReach + PipBesideTail;
@@ -848,6 +981,8 @@ namespace CatGames.CatMakja.View
         // 깃대의 밑 (이 오브젝트 기준)
         private Vector2 FlagFoot(Vector2 crown)
         {
+            // 몸싸움 자세와 뒷모습은 귀 사이의 정수리를 안다 (꼬리와 주먹이 머리보다 높아 그림의 맨 위에서 잴 수 없다)
+            if (_animator.IsShowingAction) return OnBody(_runBackCrownX, _look.Actions.GetCrown(_action).y - RunBackFlagSink);
             if (!_animator.IsShowingRunBack) return new Vector2(crown.x, crown.y - FlagSink);
             return OnBody(_runBackCrownX, _look.RunBack.GetCrown(RunBackStep()).y - RunBackFlagSink);
         }
@@ -866,6 +1001,7 @@ namespace CatGames.CatMakja.View
         // 지금 그림의 자리
         private PoseAnchor Anchor()
         {
+            if (_animator.IsShowingAction) return _look.GetActionAnchor(_animator.ActionPose);
             return _animator.IsShowingRunBack ? _look.GetRunBackAnchor(RunBackStep()) : _look.GetAnchor(_pose);
         }
     }

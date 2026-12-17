@@ -69,6 +69,11 @@ namespace CatGames.CatMakja.Tests.Editor
             {
                 Assert.AreEqual(MakjaArtBuilder.AtlasPath(MakjaArtBuilder.CharactersAtlas), packed[path], path);
             }
+
+            foreach (string path in CatPoseSetBuilder.ActionSpritePaths())
+            {
+                Assert.AreEqual(MakjaArtBuilder.AtlasPath(MakjaArtBuilder.CharactersAtlas), packed[path], path);
+            }
         }
 
         [Test]
@@ -143,6 +148,112 @@ namespace CatGames.CatMakja.Tests.Editor
                     Assert.That(stored.Center.y, Is.InRange(0.5f, 1.3f), name + " " + pose);
                 }
             }
+        }
+
+        [Test]
+        public void CatLooks_Actions_KnowCrownCenterAndTail()
+        {
+            foreach (string name in MakjaViewBuilder.LookNames())
+            {
+                var look = AssetDatabase.LoadAssetAtPath<CatLookAsset>(MakjaPaths.CatLook(name));
+                Assert.IsNotNull(look.Actions, name);
+                Assert.IsTrue(look.Actions.IsComplete, name);
+                foreach (CatActionPose pose in CatPoseSetBuilder.ActionPoses())
+                {
+                    PoseAnchor measured = PoseMeasure.Measure(look.Actions.GetSprite(pose), out float reach, out float behind);
+                    PoseAnchor stored = look.GetActionAnchor(pose);
+                    Vector2 crown = look.Actions.GetCrown(pose);
+                    string where = name + " " + pose;
+                    Assert.AreEqual(measured.Crown.y, stored.Crown.y, 0.001f, where + ": 그림이 바뀌었다. 빌더를 돌린다");
+                    Assert.That(Vector2.Distance(measured.Center, stored.Center), Is.LessThan(0.001f), where);
+                    Assert.AreEqual(crown.x, stored.Crown.x, 0.001f, where + ": 정수리의 x 는 귀 사이다");
+                    Assert.That(stored.Crown.y - crown.y, Is.InRange(0f, 0.75f), where + ": 그림의 맨 위(귀 끝, 꼬리, 주먹)는 정수리보다 위다");
+                    Assert.That(stored.Center.y, Is.InRange(0.4f, 1.3f), where);
+                    if (pose == CatActionPose.ShoveBack) Assert.LessOrEqual(reach, look.RunBackReach + 0.001f, where + ": 주먹이나 꼬리가 표시의 자리를 넘는다");
+                    bool isSide = pose == CatActionPose.RunSideA || pose == CatActionPose.RunSideB || pose == CatActionPose.ShoveSide;
+                    if (isSide) Assert.LessOrEqual(behind, look.SideReach + 0.001f, where + ": 꼬리가 표시의 자리를 넘는다");
+                }
+
+                Assert.That(look.SideReach, Is.InRange(0.5f, 1.28f), name);
+
+                // 이 게임은 표준 자세의 걷기와 시무룩 그림을 보이지 않는다
+                Assert.AreSame(look.Actions.GetSprite(CatActionPose.RunSideA), look.GetPicture(CatPose.Walk), name);
+                Assert.AreSame(look.Actions.GetSprite(CatActionPose.Tearful), look.GetPicture(CatPose.Sad), name);
+                Assert.AreEqual(CatFacing.Right, look.GetPictureFacing(CatPose.Walk), name);
+                Assert.AreEqual(look.Poses.GetFacing(CatPose.Stand), look.GetPictureFacing(CatPose.Sad), name);
+                Assert.AreSame(look.Poses.GetSprite(CatPose.Stand), look.GetPicture(CatPose.Stand), name);
+            }
+        }
+
+        [Test]
+        public void HeroBackings_EveryPicture_IsTheSameShapeGrownAndOnlyTheHeroHasThem()
+        {
+            foreach (string name in MakjaViewBuilder.LookNames())
+            {
+                var look = AssetDatabase.LoadAssetAtPath<CatLookAsset>(MakjaPaths.CatLook(name));
+                bool isHero = name.StartsWith(CatPoseSetBuilder.HeroName);
+                Assert.AreEqual(isHero, look.HasBackings, name);
+                if (!isHero) continue;
+
+                foreach (CatPose pose in System.Enum.GetValues(typeof(CatPose)))
+                {
+                    CheckBacking(look.GetPicture(pose), look.GetBacking(pose, CatRunBackStep.None, CatActionPose.None), name + " " + pose);
+                }
+
+                foreach (CatRunBackStep step in new[] { CatRunBackStep.Left, CatRunBackStep.Right })
+                {
+                    CheckBacking(look.RunBack.GetSprite(step), look.GetBacking(CatPose.Walk, step, CatActionPose.None), name + " " + step);
+                }
+
+                foreach (CatActionPose pose in CatPoseSetBuilder.ActionPoses())
+                {
+                    CheckBacking(look.Actions.GetSprite(pose), look.GetBacking(CatPose.Stand, CatRunBackStep.None, pose), name + " " + pose);
+                }
+            }
+        }
+
+        // 받침은 그림과 같은 피벗(발)에 놓여 사방으로 같은 폭만큼 넓다
+        private static void CheckBacking(Sprite picture, Sprite backing, string where)
+        {
+            // 메시의 둘레는 그림의 둘레를 몇 픽셀 넉넉하게 두른다. 어긋난 자리(한쪽으로 밀림)를 잡을 만큼만 본다.
+            const float Edge = 0.07f;
+            const float Tolerance = 0.06f;
+            Assert.IsNotNull(backing, where);
+            Bounds body = picture.bounds;
+            Bounds grown = backing.bounds;
+            Assert.AreEqual(body.min.x - Edge, grown.min.x, Tolerance, where + ": 왼쪽 (" + backing.name + ")");
+            Assert.AreEqual(body.max.x + Edge, grown.max.x, Tolerance, where + ": 오른쪽 (" + backing.name + ")");
+            Assert.AreEqual(body.max.y + Edge, grown.max.y, Tolerance, where + ": 위 (" + backing.name + ")");
+            Assert.AreEqual(body.min.y - Edge, grown.min.y, Tolerance, where + ": 아래 (" + backing.name + ")");
+        }
+
+        [Test]
+        public void StickerAlbum_EveryPicture_HasItsWhiteEdgeAroundTheSameMiddle()
+        {
+            var album = AssetDatabase.LoadAssetAtPath<StickerAlbumAsset>(MakjaPaths.StickerAlbum);
+            for (int i = 0; i < album.Count; i++)
+            {
+                var id = (Sim.Stickers.StickerId)i;
+                CheckEdge(album.GetPicture(id), album.GetPictureEdge(id), id + " 큰 그림");
+                Assert.AreEqual(album.GetBadge(id) == null, album.GetBadgeEdge(id) == null, id + " 작은 그림");
+                if (album.GetBadge(id) != null) CheckEdge(album.GetBadge(id), album.GetBadgeEdge(id), id + " 작은 그림");
+            }
+        }
+
+        // 테두리의 피벗은 그림 칸의 가운데이고, 보이는 곳은 그림보다 사방으로 조금씩 넓다 (긴 변의 5.5 %)
+        private static void CheckEdge(Sprite picture, Sprite edge, string where)
+        {
+            const float Ratio = 0.055f;
+            Assert.IsNotNull(edge, where);
+            Vector2 middle = (picture.rect.size * 0.5f - picture.pivot) / picture.pixelsPerUnit;
+            Bounds body = picture.bounds;
+            Bounds grown = edge.bounds;
+            float width = Ratio * Mathf.Max(body.size.x, body.size.y);
+            float tolerance = width + 0.02f;
+            Assert.AreEqual(body.min.x - middle.x - width, grown.min.x, tolerance, where + ": 왼쪽 (" + edge.name + ")");
+            Assert.AreEqual(body.max.x - middle.x + width, grown.max.x, tolerance, where + ": 오른쪽 (" + edge.name + ")");
+            Assert.AreEqual(body.min.y - middle.y - width, grown.min.y, tolerance, where + ": 아래 (" + edge.name + ")");
+            Assert.AreEqual(body.max.y - middle.y + width, grown.max.y, tolerance, where + ": 위 (" + edge.name + ")");
         }
 
         [Test]

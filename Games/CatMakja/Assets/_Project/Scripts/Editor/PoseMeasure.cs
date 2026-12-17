@@ -24,6 +24,12 @@ namespace CatGames.CatMakja.Editor
         /// <summary>reach 는 발바닥 가운데에서 옆으로 가장 멀리 나간 거리다 (u).</summary>
         public static PoseAnchor Measure(Sprite sprite, out float reach)
         {
+            return Measure(sprite, out reach, out _);
+        }
+
+        /// <summary>reach 는 발바닥 가운데에서 옆으로 가장 멀리 나간 거리, left 는 그림의 왼쪽(오른쪽을 보는 옆모습의 꼬리 쪽)으로 나간 거리다 (u).</summary>
+        public static PoseAnchor Measure(Sprite sprite, out float reach, out float left)
+        {
             var texture = new Texture2D(2, 2, TextureFormat.RGBA32, false);
             try
             {
@@ -35,6 +41,7 @@ namespace CatGames.CatMakja.Editor
                 Vector2 pivot = sprite.pivot;
                 float scale = 1f / sprite.pixelsPerUnit;
                 reach = Mathf.Max(pivot.x - body.xMin, body.xMax - pivot.x) * scale;
+                left = (pivot.x - body.xMin) * scale;
                 return new PoseAnchor(
                     new Vector2(head.center.x - pivot.x, body.yMax - pivot.y) * scale,
                     (body.center - pivot) * scale);

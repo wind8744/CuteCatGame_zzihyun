@@ -37,6 +37,12 @@ namespace CatGames.CatMakja.Tests.PlayMode
             return $"엔진 {start._engine:F1} → {_engine:F1} MB, C# {start._managed:F1} → {_managed:F1} MB, 텍스처 {start._textures:F1} → {_textures:F1} MB, 소리 {start._sounds:F1} → {_sounds:F1} MB";
         }
 
+        /// <summary>엔진의 메모리가 start 보다 megabytes 넘게 늘었는가.</summary>
+        public bool EngineGrewOver(float megabytes, SoakMemory start)
+        {
+            return _engine - start._engine >= megabytes;
+        }
+
         /// <summary>editorShare 는 에디터만 쥐고 있는 C# 메모리의 몫이다.</summary>
         public void AssertGrewLessThan(float megabytes, SoakMemory start, float editorShare = 0f)
         {

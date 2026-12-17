@@ -30,4 +30,30 @@ MonoBehaviour:
     _center: {x: -0.01, y: 0.935}
   - _crown: {x: -0.06, y: 1.87}
     _center: {x: 0.015, y: 0.935}
-  _runBackReach: 0.83
+  _runBackReach: 1.22
+  _actions: {fileID: 11400000, guid: e1527d9dbbeb34dd5a81efe030a2c40e, type: 2}
+  _actionAnchors:
+  - _crown: {x: 0.2, y: 1.8499999}
+    _center: {x: -0.145, y: 0.935}
+  - _crown: {x: 0.2, y: 1.8499999}
+    _center: {x: -0.06, y: 0.92499995}
+  - _crown: {x: 0.32, y: 1.81}
+    _center: {x: -0.074999996, y: 0.90999997}
+  - _crown: {x: 0.15, y: 2.03}
+    _center: {x: 0.24499999, y: 1.015}
+  - _crown: {x: 0, y: 1.39}
+    _center: {x: 0.085, y: 0.7}
+  _sideReach: 1.13
+  _backings:
+  - {fileID: 21300000, guid: 1b2348105f44449f6a7d628756491b59, type: 3}
+  - {fileID: 21300000, guid: 4854dc02bf8b247e7af0f92509274aed, type: 3}
+  - {fileID: 21300000, guid: 931293ea6a9454249bc3788a6951c9d5, type: 3}
+  - {fileID: 21300000, guid: 57509254d578341989bc53666cb5ab5e, type: 3}
+  - {fileID: 21300000, guid: 206b032daa39c4a2c8179fd5c76c0f27, type: 3}
+  - {fileID: 21300000, guid: bd32e5c70afc2429282522a9960c899e, type: 3}
+  - {fileID: 21300000, guid: 21b5553a3f9374a0aab687582d017a19, type: 3}
+  - {fileID: 21300000, guid: 4854dc02bf8b247e7af0f92509274aed, type: 3}
+  - {fileID: 21300000, guid: 508c20aac38fd4b91bca7f8d065487ca, type: 3}
+  - {fileID: 21300000, guid: bc3d44dcf29d3467590c92b60dcea7ed, type: 3}
+  - {fileID: 21300000, guid: af2ed2c10f2974b889cd3610a4f7784f, type: 3}
+  - {fileID: 21300000, guid: 57509254d578341989bc53666cb5ab5e, type: 3}

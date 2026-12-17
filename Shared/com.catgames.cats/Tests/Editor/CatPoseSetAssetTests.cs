@@ -15,6 +15,7 @@ namespace CatGames.Cats.Editor.Tests
         private const int ResidentCount = 3;
         private const int PoseCount = 5;
         private const int StepCount = 2;
+        private const int ActionCount = 5;
         private const float PivotTolerance = 0.0001f;
         private const string DefaultFurId = "CheeseTabby";
 
@@ -33,6 +34,7 @@ namespace CatGames.Cats.Editor.Tests
         {
             List<string> paths = CatPoseSetBuilder.AllSpritePaths();
             paths.AddRange(CatPoseSetBuilder.RunBackSpritePaths());
+            paths.AddRange(CatPoseSetBuilder.ActionSpritePaths());
             foreach (string path in paths)
             {
                 var importer = AssetImporter.GetAtPath(path) as TextureImporter;
@@ -135,6 +137,96 @@ namespace CatGames.Cats.Editor.Tests
         }
 
         [Test]
+        public void ActionSpritePaths_EveryFurAndResident_HasFivePosesAndStaysOutOfOtherLists()
+        {
+            List<string> paths = CatPoseSetBuilder.ActionSpritePaths();
+            Assert.AreEqual((HeroFurCount + ResidentCount) * ActionCount, new HashSet<string>(paths).Count);
+            Assert.AreEqual(ActionCount, CatPoseSetBuilder.ActionPoses().Length);
+
+            // 몸싸움 자세를 쓰지 않는 게임의 아틀라스와 빌드는 그대로다
+            foreach (string path in paths)
+            {
+                CollectionAssert.DoesNotContain(CatPoseSetBuilder.AllSpritePaths(), path);
+                CollectionAssert.DoesNotContain(CatPoseSetBuilder.RunBackSpritePaths(), path);
+            }
+        }
+
+        [Test]
+        public void PoseSetsAndRunBackSets_DoNotPullActionSprites()
+        {
+            List<string> actions = CatPoseSetBuilder.ActionSpritePaths();
+            var sets = new List<string>();
+            foreach (string furId in CatPoseSetBuilder.HeroFurIds())
+            {
+                sets.Add(CatPoseSetBuilder.HeroPoseSetPath(furId));
+                sets.Add(CatPoseSetBuilder.HeroRunBackSetPath(furId));
+            }
+
+            foreach (string id in CatPoseSetBuilder.ResidentIds())
+            {
+                sets.Add(CatPoseSetBuilder.ResidentPoseSetPath(id));
+                sets.Add(CatPoseSetBuilder.ResidentRunBackSetPath(id));
+            }
+
+            foreach (string set in sets)
+            {
+                foreach (string dependency in AssetDatabase.GetDependencies(set))
+                {
+                    CollectionAssert.DoesNotContain(actions, dependency, set + " 이 몸싸움 자세 그림을 끌고 들어간다");
+                }
+            }
+        }
+
+        [Test]
+        public void ActionSets_EveryCat_UsesItsOwnSpritesCrownTableAndStandFacing()
+        {
+            foreach (string furId in CatPoseSetBuilder.HeroFurIds())
+            {
+                CheckActions(
+                    CatPoseSetBuilder.HeroActionSetPath(furId), pose => CatPoseSetBuilder.HeroActionPath(furId, pose), CatPoseSetBuilder.HeroActionCrown,
+                    CatPoseSetBuilder.HeroFacing(CatPose.Stand));
+            }
+
+            foreach (string id in CatPoseSetBuilder.ResidentIds())
+            {
+                CheckActions(
+                    CatPoseSetBuilder.ResidentActionSetPath(id), pose => CatPoseSetBuilder.ResidentActionPath(id, pose),
+                    pose => CatPoseSetBuilder.ResidentActionCrown(id, pose), CatPoseSetBuilder.ResidentFacing(id, CatPose.Stand));
+            }
+        }
+
+        [Test]
+        public void ActionCrown_IsInsideTheDrawingAboveTheFeet()
+        {
+            // 주인공의 옆 달리기: 그림의 (148, 88) px 은 피벗 (128, 252) 에서 오른쪽 0.2 u, 위 1.64 u 다
+            Vector2 run = CatPoseSetBuilder.HeroActionCrown(CatActionPose.RunSideA);
+            Assert.AreEqual(0.2f, run.x, 1e-4f);
+            Assert.AreEqual(1.64f, run.y, 1e-4f);
+
+            float half = CatPoseSetBuilder.CanvasPixels * 0.5f / CatPoseSetBuilder.PixelsPerUnit;
+            var crowns = new List<Vector2>();
+            foreach (CatActionPose pose in CatPoseSetBuilder.ActionPoses())
+            {
+                crowns.Add(CatPoseSetBuilder.HeroActionCrown(pose));
+                foreach (string id in CatPoseSetBuilder.ResidentIds())
+                {
+                    crowns.Add(CatPoseSetBuilder.ResidentActionCrown(id, pose));
+                }
+            }
+
+            foreach (Vector2 crown in crowns)
+            {
+                Assert.Less(Mathf.Abs(crown.x), half);
+                Assert.Greater(crown.y, half * 0.5f, "정수리는 발보다 한참 위다");
+                Assert.Less(crown.y, half * 2f);
+            }
+
+            Assert.Throws<System.InvalidOperationException>(() => CatPoseSetBuilder.ResidentActionCrown("Nobody", CatActionPose.Tearful));
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => CatPoseSetBuilder.HeroActionCrown(CatActionPose.None));
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => CatPoseSetBuilder.HeroActionPath(DefaultFurId, CatActionPose.None));
+        }
+
+        [Test]
         public void Facing_WalkFacesRightForEveryCat()
         {
             // 걷기 그림은 모두 오른쪽을 본다 (그림의 규격, art.md).
@@ -192,6 +284,22 @@ namespace CatGames.Cats.Editor.Tests
                 Assert.AreEqual(spritePath(step), AssetDatabase.GetAssetPath(back.GetSprite(step)), setPath + " " + step);
                 Assert.AreEqual(crown(step), back.GetCrown(step), setPath + " " + step);
             }
+        }
+
+        private static void CheckActions(
+            string setPath, System.Func<CatActionPose, string> spritePath, System.Func<CatActionPose, Vector2> crown, CatFacing standFacing)
+        {
+            var actions = AssetDatabase.LoadAssetAtPath<CatActionSet>(setPath);
+            Assert.IsNotNull(actions, "몸싸움 자세 모음이 없다: " + setPath + ". CatGames/Cats/Rebuild Pose Sets 를 돌린다");
+            Assert.IsTrue(actions.IsComplete, setPath);
+            foreach (CatActionPose pose in CatPoseSetBuilder.ActionPoses())
+            {
+                Assert.AreEqual(spritePath(pose), AssetDatabase.GetAssetPath(actions.GetSprite(pose)), setPath + " " + pose);
+                Assert.AreEqual(crown(pose), actions.GetCrown(pose), setPath + " " + pose);
+            }
+
+            Assert.AreEqual(CatFacing.Right, actions.GetFacing(CatActionPose.ShoveSide), setPath);
+            Assert.AreEqual(standFacing, actions.GetFacing(CatActionPose.Tearful), setPath + " 의 시무룩은 선 자세와 같은 쪽을 본다");
         }
 
         private static CatPoseSet LoadPoseSet(string path)

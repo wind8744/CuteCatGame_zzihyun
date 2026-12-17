@@ -22,8 +22,8 @@ namespace CatGames.CatMakja.Data
 
         // 밖으로 튀는 작은 별
         [Header("Sparks")]
-        [SerializeField] private int _sparksShove = 4;
-        [SerializeField] private int _sparksCharge = 9;
+        [SerializeField] private int _sparksShove = 3;
+        [SerializeField] private int _sparksCharge = 6;
         [SerializeField] private float _sparkSeconds = 0.34f;
         [SerializeField] private float _sparkSpeed = 6.5f;
         [SerializeField] private float _sparkStart = 0.45f;
@@ -50,6 +50,7 @@ namespace CatGames.CatMakja.Data
         [SerializeField] private int _sparksBounce = 2;
         [SerializeField] private float _sparkPowerBounce = 0.8f;
         [SerializeField] private float _yarnEndSeconds = 0.6f;
+        [SerializeField] private float _cucumberStaySeconds = 0.8f;
         [SerializeField] private float _poppedSeconds = 0.35f;
 
         [Header("Dust")]
@@ -142,6 +143,7 @@ namespace CatGames.CatMakja.Data
         public int SparksBounce => _sparksBounce;
         public float SparkPowerBounce => _sparkPowerBounce;
         public float YarnEndSeconds => _yarnEndSeconds;
+        public float CucumberStaySeconds => _cucumberStaySeconds;
         public float PoppedSeconds => _poppedSeconds;
         public float DustSeconds => _dustSeconds;
         public WeightRange DustSize => _dustSize;

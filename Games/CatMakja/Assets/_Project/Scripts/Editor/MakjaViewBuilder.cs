@@ -22,6 +22,8 @@ namespace CatGames.CatMakja.Editor
         private const string PropsGroup = "Props";
         private const string PoseSetPrefix = CatPoseSetBuilder.PoseSetsFolder + "/SO_CatPoseSet_";
         private const string RunBackPrefix = CatPoseSetBuilder.PoseSetsFolder + "/SO_CatRunBackSet_";
+        private const string ActionPrefix = CatPoseSetBuilder.PoseSetsFolder + "/SO_CatActionSet_";
+        private const string BackingPrefix = "SPR_HeroBacking_";
         private const string DefaultLook = "HeroCheeseTabby";
         private const int ChokeNumbers = 5;
         private const int GritPips = 3;
@@ -50,8 +52,9 @@ namespace CatGames.CatMakja.Editor
             BuildHeroFurs();
             StickerPageBuilder.BuildAlbum();
 
-            MakjaDataBuilder.LoadOrCreate<CatMoveAsset>(MakjaPaths.CatMove);
-            MakjaDataBuilder.LoadOrCreate<ImpactFxAsset>(MakjaPaths.ImpactFx);
+            // 수치만 있다. 사람이 고친 값을 지키고 파일의 모양만 지금의 필드에 맞춘다.
+            EditorUtility.SetDirty(MakjaDataBuilder.LoadOrCreate<CatMoveAsset>(MakjaPaths.CatMove));
+            EditorUtility.SetDirty(MakjaDataBuilder.LoadOrCreate<ImpactFxAsset>(MakjaPaths.ImpactFx));
             MakjaDataBuilder.LoadOrCreate<ItemFxAsset>(MakjaPaths.ItemFx);
             BuildMatchMotion();
             BuildMatchArt();
@@ -113,12 +116,55 @@ namespace CatGames.CatMakja.Editor
                 WriteAnchor(anchors.GetArrayElementAtIndex((int)pose), PoseMeasure.Measure(poses.GetSprite(pose)));
             }
 
-            BuildRunBack(serialized, MakjaDataBuilder.LoadRequired<CatRunBackSet>(RunBackPrefix + name + MakjaPaths.AssetExtension));
+            CatRunBackSet runBack = MakjaDataBuilder.LoadRequired<CatRunBackSet>(RunBackPrefix + name + MakjaPaths.AssetExtension);
+            CatActionSet actions = MakjaDataBuilder.LoadRequired<CatActionSet>(ActionPrefix + name + MakjaPaths.AssetExtension);
+            BuildRunBack(serialized, runBack, actions);
+            BuildActions(serialized, actions);
+            BuildBackings(serialized, name.StartsWith(CatPoseSetBuilder.HeroName, StringComparison.Ordinal));
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
+        // 몸싸움 자세는 꼬리와 치켜든 주먹이 머리보다 높다. 정수리의 x 는 그림과 함께 온 값을 쓴다.
+        private static void BuildActions(SerializedObject look, CatActionSet actions)
+        {
+            SceneKit.SetObject(look, "_actions", actions);
+            SerializedProperty anchors = SceneKit.Find(look, "_actionAnchors");
+            CatActionPose[] poses = CatPoseSetBuilder.ActionPoses();
+            anchors.arraySize = poses.Length;
+            float behind = 0f;
+            foreach (CatActionPose pose in poses)
+            {
+                Sprite sprite = actions.GetSprite(pose);
+                PoseAnchor measured = PoseMeasure.Measure(sprite, out _, out float tail);
+                var crown = new Vector2(actions.GetCrown(pose).x, measured.Crown.y);
+                WriteAnchor(anchors.GetArrayElementAtIndex((int)pose - 1), new PoseAnchor(crown, measured.Center));
+                bool isSide = pose == CatActionPose.RunSideA || pose == CatActionPose.RunSideB || pose == CatActionPose.ShoveSide;
+                if (isSide) behind = Mathf.Max(behind, tail);
+            }
+
+            SceneKit.Find(look, "_sideReach").floatValue = behind;
+        }
+
+        // 내 고양이의 받침은 주인공만 있다. 털 셋이 같은 그림이라 받침도 하나다.
+        private static void BuildBackings(SerializedObject look, bool isHero)
+        {
+            if (!isHero)
+            {
+                SceneKit.SetObjects(look, "_backings", Array.Empty<Object>());
+                return;
+            }
+
+            // CatLookAsset.GetBacking 의 순서: 표준 자세 다섯 (걷기와 시무룩은 이 게임이 보이는 그림의 것), 뒷모습 둘, 몸싸움 자세 다섯
+            string[] names =
+            {
+                "Stand", "RunSide_A", "Happy", "Tearful", "Sleep", "RunBack_L", "RunBack_R", "RunSide_A", "RunSide_B", "ShoveSide", "ShoveBack", "Tearful",
+            };
+            if (names.Length != CatLookAsset.BackingCount) throw new InvalidOperationException("받침 그림의 수가 CatLookAsset 과 다르다");
+            SceneKit.SetObjects(look, "_backings", Array.ConvertAll(names, pose => (Object)LoadSprite(FxGroup, BackingPrefix + pose)));
+        }
+
         // 뒷모습은 꼬리가 머리 높이까지 올라와 머리의 가운데를 픽셀로 잴 수 없다. 정수리의 x 는 그림과 함께 온 값을 쓴다.
-        private static void BuildRunBack(SerializedObject look, CatRunBackSet runBack)
+        private static void BuildRunBack(SerializedObject look, CatRunBackSet runBack, CatActionSet actions)
         {
             SceneKit.SetObject(look, "_runBack", runBack);
             SerializedProperty anchors = SceneKit.Find(look, "_runBackAnchors");
@@ -133,7 +179,9 @@ namespace CatGames.CatMakja.Editor
                 WriteAnchor(anchors.GetArrayElementAtIndex(i), new PoseAnchor(crown, measured.Center));
             }
 
-            SceneKit.Find(look, "_runBackReach").floatValue = farthest;
+            // 위로 밀치는 그림도 뒷모습이다: 치켜든 주먹과 꼬리의 밖에 표시가 선다
+            PoseMeasure.Measure(actions.GetSprite(CatActionPose.ShoveBack), out float shove);
+            SceneKit.Find(look, "_runBackReach").floatValue = Mathf.Max(farthest, shove);
         }
 
         private static void WriteAnchor(SerializedProperty anchor, PoseAnchor value)

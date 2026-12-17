@@ -22,9 +22,16 @@ namespace CatGames.CatMakja.Editor
 
         private const int Columns = 4;
         private const int CatPictureMark = '@';
+        private const string UiGroup = "UI";
+        private const string SpritePrefix = "SPR_";
+        private const string EdgePrefix = "SPR_StickerEdge_";
         private const float ColumnGap = 226f;
         private const float RowGap = 166f;
         private const float FirstRowY = 560f;
+
+        // 스티커의 큰 그림은 칸의 높이의 이만큼을 채운다
+        private const float PictureFill = 0.8f;
+        private static readonly Vector2 CellSize = new Vector2(212f, 152f);
 
         private static readonly Vector2 Middle = CardBuilder.Middle;
 
@@ -61,10 +68,14 @@ namespace CatGames.CatMakja.Editor
         {
             var pictures = new Object[StickerSet.StickerCount];
             var badges = new Object[StickerSet.StickerCount];
+            var pictureEdges = new Object[StickerSet.StickerCount];
+            var badgeEdges = new Object[StickerSet.StickerCount];
             foreach ((StickerId id, string picture, string badge) in Art)
             {
                 pictures[(int)id] = Load(picture);
                 badges[(int)id] = badge == null ? null : Load(badge);
+                pictureEdges[(int)id] = EdgeOf((Sprite)pictures[(int)id]);
+                badgeEdges[(int)id] = badge == null ? null : EdgeOf((Sprite)badges[(int)id]);
             }
 
             int missing = Array.IndexOf(pictures, null);
@@ -72,15 +83,24 @@ namespace CatGames.CatMakja.Editor
             var album = new SerializedObject(MakjaDataBuilder.LoadOrCreate<StickerAlbumAsset>(MakjaPaths.StickerAlbum));
             SceneKit.SetObjects(album, "_pictures", pictures);
             SceneKit.SetObjects(album, "_badges", badges);
+            SceneKit.SetObjects(album, "_pictureEdges", pictureEdges);
+            SceneKit.SetObjects(album, "_badgeEdges", badgeEdges);
             album.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        /// <summary>그 그림의 흰 종이 테두리. 그림 파이프라인의 art_backing.py 가 이 표의 그림마다 같은 이름 규칙으로 만든다.</summary>
+        internal static Sprite EdgeOf(Sprite picture)
+        {
+            string name = EdgePrefix + picture.name.Substring(SpritePrefix.Length).Replace("_", string.Empty);
+            return MakjaViewBuilder.LoadSprite(UiGroup, name);
         }
 
         private static Sprite Load(string path)
         {
             string[] parts = path.TrimStart((char)CatPictureMark).Split('/');
             if (path[0] != CatPictureMark) return MakjaViewBuilder.LoadSprite(parts[0], parts[1]);
-            CatPoseSet poses = MakjaDataBuilder.LoadRequired<PersonaAsset>(MakjaPaths.Persona(parts[0])).Look.Poses;
-            return poses.GetSprite((CatPose)Enum.Parse(typeof(CatPose), parts[1]));
+            CatLookAsset look = MakjaDataBuilder.LoadRequired<PersonaAsset>(MakjaPaths.Persona(parts[0])).Look;
+            return look.GetPicture((CatPose)Enum.Parse(typeof(CatPose), parts[1]));
         }
 
         public static StickerPage Build(int order)
@@ -108,10 +128,10 @@ namespace CatGames.CatMakja.Editor
             {
                 var id = (StickerId)i;
                 var position = new Vector2((i % Columns - (Columns - 1) * 0.5f) * ColumnGap, FirstRowY - i / Columns * RowGap);
-                Image plate = SceneKit.CreateImage(root, "Sticker_" + id, CardBuilder.InnerPanel, Middle, position, new Vector2(212f, 152f));
+                Image plate = SceneKit.CreateImage(root, "Sticker_" + id, CardBuilder.InnerPanel, Middle, position, CellSize);
                 plate.color = fills[(int)StickerAlbumAsset.KindOf(id)];
                 buttons[i] = SceneKit.AddPlainButton(plate, SoundId.UiTap);
-                pictures[i] = CardBuilder.AddPicture(plate.transform, "Picture", new Vector2(-8f, 0f), 118f);
+                pictures[i] = CardBuilder.AddPicture(plate.transform, "Picture", new Vector2(-8f, 0f), CellSize.y * PictureFill);
             }
 
             Image pointer = SceneKit.CreateImage(buttons[0].transform, "Pointer", "SPR_Focus_Ring", Vector2.zero, Vector2.zero, Vector2.zero);

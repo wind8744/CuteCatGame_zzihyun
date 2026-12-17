@@ -557,6 +557,7 @@ namespace CatGames.CatMakja.Match
             float ownerY = _director.DrawY(_director.PlayerCat);
             float runnerY = _director.DrawY(World.RunnerIndex);
             bool isSweeping = _director.Stage == MatchStage.Lineup || _director.Stage == MatchStage.Sweep;
+            LookAhead(isSweeping || _director.Stage == MatchStage.Prep);
             if (isSweeping)
             {
                 // 결승선에서 출발선으로 훑어 어디까지 가야 하는지 먼저 보인다 (허브 §4.2)
@@ -576,6 +577,25 @@ namespace CatGames.CatMakja.Match
             }
 
             _wasSwept = isSweeping;
+        }
+
+        // 달리는 턴이 시작되기 전에는 첫 길목을 막아선 상대가 점수판 뒤에 숨지 않게 카메라가 조금 올려다본다
+        private void LookAhead(bool isBeforeRun)
+        {
+            // 둘 다 보여야 하니 더 멀리 물러선 쪽을 잰다
+            float rivalY = float.NegativeInfinity;
+            if (isBeforeRun && _director.PlayerRuns)
+            {
+                World world = _director.World;
+                float ownerY = _director.DrawY(_director.PlayerCat);
+                for (int i = 0; i < world.CatCount; i++)
+                {
+                    float y = _director.DrawY(i);
+                    if (world.GetCat(i).Team != world.Runner.Team && y > ownerY && y > rivalY) rivalY = y;
+                }
+            }
+
+            _camera.LookAhead(!float.IsNegativeInfinity(rivalY), rivalY);
         }
 
         private void Use(int level)
@@ -603,6 +623,7 @@ namespace CatGames.CatMakja.Match
             _isReplaying = false;
             if (!_built) return;
             World world = _director.World;
+            LookAhead(_director.Stage != MatchStage.Run);
             _camera.Snap(world.GetCat(_director.PlayerCat).Y, world.Runner.Y, _director.PlayerRuns);
             _view.BeginTurn(_director);
         }

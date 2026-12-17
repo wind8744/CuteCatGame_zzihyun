@@ -8,6 +8,7 @@ numpy, scipy, pillow 가 있는 파이썬으로 돌린다 (Art/Pipeline/README.m
 MakjaArt.json 이 들여오기 표다: pivot 은 Unity 식 (0..1, 아래에서 위), border 는 왼·아래·오른·위 px, tiled 는 되풀이해 늘이는 조각
 (SpriteRenderer 의 Draw Mode = Tiled, 메시는 Full Rect). 길목 벽의 피벗은 벽 두께의 앞면 (길목 y - 0.4 u) 이다.
 담 밖 풍경(*Side_*)은 왼쪽 기준이고 오른쪽 변이 x = -3.5 u 다. 오른쪽은 좌우로 뒤집는다.
+내 고양이의 받침(SPR_HeroBacking_*)은 art_backing.py 가 공통 패키지의 주인공 자세 그림에서 만든다.
 검수 합성은 art_review.py, 로고와 앱 아이콘 시안은 art_logo.py, 영어 로고는 art_logo_en.py, 앱 아이콘과 실행 화면은 art_app.py (묶음 App).
 """
 import argparse
@@ -20,7 +21,7 @@ from PIL import Image
 import art_app
 from art_kit import ART, HERE, SPRITES, rgb
 
-MODULES = ("art_alley", "art_props", "art_ui", "art_rooftop", "art_market", "art_living", "art_title", "art_flow")
+MODULES = ("art_alley", "art_props", "art_ui", "art_rooftop", "art_market", "art_living", "art_title", "art_flow", "art_backing")
 BACK = {"Alley": "#aaa7b1", "Common": "#aaa7b1", "Rooftop": "#a3b8a8", "Market": "#a9b5ba", "Living": "#b7a798", "Props": "#aaa7b1", "Fx": "#8f95a3", "UI": "#8f95a3", "Logo": "#fff0da"}
 
 

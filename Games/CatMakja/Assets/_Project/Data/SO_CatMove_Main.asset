@@ -50,6 +50,7 @@ MonoBehaviour:
     _light: -1.5
     _heavy: -3
   _runBackCrownFollow: 9
+  _runSideStrideScale: 1.1
   _leanPerSpeed: 1.7
   _leanMax: 11
   _leanSpring:
@@ -76,9 +77,14 @@ MonoBehaviour:
   _pitchSmoothing: 26
   _windupSquash: 0.2
   _windupPullBack: 0.12
-  _lungeStretch: 0.22
-  _lungeStretchCharged: 0.34
   _stretchToWidth: 0.6
+  _lungeReach: 0.2
+  _lungeReachCharged: 0.32
+  _lungeReachOut: 45
+  _lungeReachBack: 9
+  _lungeDivePitch: 38
+  _shoveBackTurn: 20
+  _chargeFrontBelow: -0.7
   _chargeSwell: 0.26
   _chargeShake: 0.05
   _chargeShakeSpeed: 45
