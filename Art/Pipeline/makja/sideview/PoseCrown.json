@@ -1,0 +1,125 @@
+{
+  "_note": "깃발을 꽂을 정수리. 256x256 그림의 왼쪽 위가 (0, 0), px. 피벗은 (128, 252)",
+  "crowns": {
+    "SPR_HeroCheeseTabby_RunSide_A": {
+      "x": 148,
+      "y": 88
+    },
+    "SPR_HeroCheeseTabby_RunSide_B": {
+      "x": 148,
+      "y": 88
+    },
+    "SPR_HeroCheeseTabby_Sad": {
+      "x": 128,
+      "y": 118
+    },
+    "SPR_HeroCheeseTabby_ShoveBack": {
+      "x": 143,
+      "y": 80
+    },
+    "SPR_HeroCheeseTabby_ShoveSide": {
+      "x": 160,
+      "y": 91
+    },
+    "SPR_HeroGreyTabby_RunSide_A": {
+      "x": 148,
+      "y": 88
+    },
+    "SPR_HeroGreyTabby_RunSide_B": {
+      "x": 148,
+      "y": 88
+    },
+    "SPR_HeroGreyTabby_Sad": {
+      "x": 128,
+      "y": 118
+    },
+    "SPR_HeroGreyTabby_ShoveBack": {
+      "x": 143,
+      "y": 80
+    },
+    "SPR_HeroGreyTabby_ShoveSide": {
+      "x": 160,
+      "y": 91
+    },
+    "SPR_HeroTuxedo_RunSide_A": {
+      "x": 148,
+      "y": 88
+    },
+    "SPR_HeroTuxedo_RunSide_B": {
+      "x": 148,
+      "y": 88
+    },
+    "SPR_HeroTuxedo_Sad": {
+      "x": 128,
+      "y": 118
+    },
+    "SPR_HeroTuxedo_ShoveBack": {
+      "x": 143,
+      "y": 80
+    },
+    "SPR_HeroTuxedo_ShoveSide": {
+      "x": 160,
+      "y": 91
+    },
+    "SPR_Kkami_RunSide_A": {
+      "x": 148,
+      "y": 94
+    },
+    "SPR_Kkami_RunSide_B": {
+      "x": 148,
+      "y": 94
+    },
+    "SPR_Kkami_Sad": {
+      "x": 128,
+      "y": 113
+    },
+    "SPR_Kkami_ShoveBack": {
+      "x": 145,
+      "y": 80
+    },
+    "SPR_Kkami_ShoveSide": {
+      "x": 159,
+      "y": 99
+    },
+    "SPR_Mochi_RunSide_A": {
+      "x": 155,
+      "y": 79
+    },
+    "SPR_Mochi_RunSide_B": {
+      "x": 155,
+      "y": 79
+    },
+    "SPR_Mochi_Sad": {
+      "x": 128,
+      "y": 101
+    },
+    "SPR_Mochi_ShoveBack": {
+      "x": 128,
+      "y": 65
+    },
+    "SPR_Mochi_ShoveSide": {
+      "x": 168,
+      "y": 81
+    },
+    "SPR_Nabi_RunSide_A": {
+      "x": 149,
+      "y": 73
+    },
+    "SPR_Nabi_RunSide_B": {
+      "x": 149,
+      "y": 73
+    },
+    "SPR_Nabi_Sad": {
+      "x": 128,
+      "y": 110
+    },
+    "SPR_Nabi_ShoveBack": {
+      "x": 138,
+      "y": 63
+    },
+    "SPR_Nabi_ShoveSide": {
+      "x": 161,
+      "y": 73
+    }
+  }
+}
