@@ -31,6 +31,9 @@ namespace CatGames.CatMakja.Tests.PlayMode
     {
         private const int MaxMatches = 40;
         private const int BlockScene = 4;
+
+        // 막는 장면의 끝 (39 m) 바로 앞. 넘어가면 놓친 횟수가 늘어 다음 장면이 달라진다.
+        private const float LastY = 38.8f;
         private const float PracticeTimeScale = 3f;
         private const string KeyboardName = "MakjaTestKeyboard";
         private const string FurCard = FurCanvas + "/Card";
@@ -39,6 +42,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
         private const string GentleButton = ResultButtons + "/GentleButton";
 
         private Keyboard _keyboard;
+        private PracticeHelp _help;
 
         [TearDown]
         public void RemoveKeyboard()
@@ -297,6 +301,122 @@ namespace CatGames.CatMakja.Tests.PlayMode
             Services.Get<EventBus>().Unsubscribe(onStep);
             Assert.Greater(hits, 0, "짚어 준 때에 눌렀는데 닿지 않는다");
             Assert.IsTrue(isDone, "짚어 준 대로 했는데 막지 못했다. 맞힌 수 " + hits);
+        }
+
+        /// <summary>
+        /// "지금" 은 눌러서 막을 수 있는 동안에만 보인다. 같은 장면을 되풀이하며 한 프레임씩 늦춰 눌러 보고, 말이 사라지는 때와 밀치기가 소용없어지는 때를 견준다.
+        /// 가만히 선 사람은 나비에게 밀려 나가떨어지며 놓친다.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator PracticeBlock_PlayerWaitsTooLong_TheCueGoesAsShovingStopsHelping([Values] bool isSteering)
+        {
+            const int Before = 30;
+            const int After = 20;
+
+            // 앞발이 나가는 데 드는 틱만큼은 눈으로 가를 수 없다 (0.13 초)
+            const int Tolerance = 8;
+            yield return OpenBlockWithHelp();
+            var practice = Object.FindAnyObjectByType<PracticeSession>();
+            int from = -1;
+            int until = -1;
+            for (int i = 1; Director.World.Runner.Y < LastY; i++)
+            {
+                Assert.Less(i, 60 * 20, "나비가 지나가지 않는다");
+                Match.Advance(Frame, Hands(isSteering));
+                if (_help != PracticeHelp.Now) continue;
+                if (from < 0) from = i;
+                until = i + 1;
+            }
+
+            int lastUseful = -1;
+            string presses = "";
+            for (int press = until - Before; press <= until + After; press++)
+            {
+                practice.Open(BlockScene);
+                bool isBlocked = Blocks(press, isSteering);
+                if (isBlocked) lastUseful = press;
+                presses += isBlocked ? "o" : ".";
+            }
+
+            string seen = "보인 프레임 " + from + "–" + until + ", 막을 수 있는 마지막 " + lastUseful + " (" + (until - Before) + " 부터 " + presses + ")";
+            TestContext.WriteLine(seen);
+            Assert.Greater(until - from, 20, "읽고 누를 틈이 없다: " + seen);
+            Assert.That(lastUseful, Is.InRange(until - Tolerance, until + Tolerance), "말과 밀치기가 어긋난다: " + seen);
+        }
+
+        /// <summary>어떻게 놓치든, 나가떨어졌거나 나비가 지나간 뒤에는 "지금" 이 보이지 않는다.</summary>
+        [UnityTest]
+        public IEnumerator PracticeBlock_AnyMiss_NoCueWhileDownOrPassed()
+        {
+            yield return OpenBlockWithHelp();
+            var practice = Object.FindAnyObjectByType<PracticeSession>();
+            int down = 0;
+            int passed = 0;
+            for (int way = 0; way < 4; way++)
+            {
+                practice.Open(BlockScene);
+                for (int i = 0; i < 60 * 20 && Director.World.Runner.Y < LastY; i++)
+                {
+                    // 가만히, 나비 쪽으로, 비켜서서, 마구 두드리며
+                    SimInput input = way == 2 ? new SimInput { MoveX = i < 25 ? 1f : 0f } : Hands(way != 0);
+                    if (way == 3 && _help == PracticeHelp.Now && i % 20 == 0) Match.PressShove();
+                    Match.Advance(Frame, input);
+                    CatBody me = Director.World.GetCat(Director.PlayerCat);
+                    CatBody runner = Director.World.Runner;
+                    bool isDown = me.State == CatState.Air || me.State == CatState.Roll || me.State == CatState.GetUp;
+                    bool isPassed = runner.Y > me.Y;
+                    down += isDown ? 1 : 0;
+                    passed += isPassed && !isDown ? 1 : 0;
+                    if (isDown || isPassed) Assert.AreNotEqual(PracticeHelp.Now, _help, "놓치는 법 " + way + ", 프레임 " + i + ": 나 " + me.State + " " + me.Y + ", 나비 " + runner.Y);
+                }
+            }
+
+            Assert.Greater(down, 30, "전제: 나가떨어진 적이 있다");
+            Assert.Greater(passed, 5, "전제: 선 채로 지나쳐 보낸 적이 있다");
+        }
+
+        // 막는 장면을 한 번 놓친 뒤의 처음. 여기서 다시 열면 언제나 같은 장면이다.
+        private IEnumerator OpenBlockWithHelp()
+        {
+            yield return OpenPractice();
+            _help = PracticeHelp.None;
+            Services.Get<EventBus>().Subscribe<PracticeStep>(step => _help = step.Help);
+            Object.FindAnyObjectByType<PracticeSession>().Open(BlockScene);
+            while (_help == PracticeHelp.None) Match.Advance(Frame, new SimInput { MoveX = 1f });
+        }
+
+        // 그 프레임에 눌렀을 때 나비를 물러나게 하는가 (맞부딪쳐 둘 다 튕긴 것도 든다). 뒤에서 밀친 것은 막은 것이 아니다: 골 쪽으로 보내 준다.
+        private bool Blocks(int press, bool isSteering)
+        {
+            const int HitFrames = 20;
+            bool isBlocked = false;
+            Action<SimEvent> onEvent = e =>
+            {
+                bool isHit = e.Type == SimEventType.Hit && e.Actor == Director.PlayerCat && (e.Flags & SimEvent.FlagOwnGoal) == 0;
+                isBlocked |= isHit || e.Type == SimEventType.Clash;
+            };
+            MatchRunner match = Match;
+            match.SimEventRaised += onEvent;
+            for (int i = 0; i < press + HitFrames && !isBlocked && Director.World.Runner.Y < LastY; i++)
+            {
+                if (i == press) match.PressShove();
+                match.Advance(Frame, Hands(isSteering));
+            }
+
+            match.SimEventRaised -= onEvent;
+            return isBlocked;
+        }
+
+        // "지금" 이 보이면 스틱을 나비 쪽으로 미는 사람, 아니면 스틱을 놓고 선 사람
+        private SimInput Hands(bool isSteering)
+        {
+            var input = new SimInput { AimAssist = true };
+            if (!isSteering || _help != PracticeHelp.Now) return input;
+            CatBody me = Director.World.GetCat(Director.PlayerCat);
+            Vector2 to = new Vector2(Director.World.Runner.X - me.X, Director.World.Runner.Y - me.Y).normalized;
+            input.MoveX = to.x;
+            input.MoveY = to.y;
+            return input;
         }
 
         [UnityTest]

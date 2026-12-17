@@ -559,10 +559,12 @@ namespace CatGames.CatMakja.Editor
             return root.gameObject;
         }
 
-        // 결과 카드의 한 줄: 왼쪽은 달리는 길, 오른쪽은 기록. 달리는 동안에는 기록의 자리에서 시간이 올라간다.
+        // 결과 카드의 한 줄: 이름표, 달리는 길, 기록이 저마다 제 칸에 선다. 달리는 동안에는 기록의 자리에서 시간이 올라간다.
+        // 출발선과 결승선에 선 고양이의 그림까지 길의 칸에 들게 한다: 거의 못 간 고양이가 이름표를 가리지 않게.
         private static RecordLane BuildLane(Transform parent, string name, string key, float y, Color fill, string cat, LineupRole role)
         {
-            const float LaneWidth = 420f;
+            const float LaneWidth = 304f;
+            const float LaneX = -52f;
             const float LaneY = -38f;
             const float RunnerSize = 124f;
             const float ValueFont = 80f;
@@ -576,8 +578,8 @@ namespace CatGames.CatMakja.Editor
             row.color = fill;
 
             // 두 줄의 이름표가 같은 왼쪽 선에서 시작한다
-            Label(row.transform, "Label", key, new Vector2(-327f, 24f), new Vector2(130f, 56f), SmallFont, UiPalette.SoftInk).alignment = TextAlignmentOptions.Left;
-            Image track = SceneKit.CreateImage(row.transform, "Track", "SPR_Caption_Strip", Middle, new Vector2(-118f, LaneY), new Vector2(LaneWidth + 12f, 18f));
+            Label(row.transform, "Label", key, new Vector2(-327f, 0f), new Vector2(130f, 56f), SmallFont, UiPalette.SoftInk).alignment = TextAlignmentOptions.Left;
+            Image track = SceneKit.CreateImage(row.transform, "Track", "SPR_Caption_Strip", Middle, new Vector2(LaneX, LaneY), new Vector2(LaneWidth + 12f, 18f));
             RectTransform lane = SceneKit.CreateRect(track.transform, "Lane", Middle, Vector2.zero, new Vector2(LaneWidth, 12f));
             Image filled = SceneKit.CreateImage(lane, "Fill", "SPR_ProgressBar_Fill", low, Vector2.zero, new Vector2(LaneWidth, 12f));
             filled.rectTransform.pivot = low;

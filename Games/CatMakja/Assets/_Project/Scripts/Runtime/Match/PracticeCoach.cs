@@ -57,6 +57,19 @@ namespace CatGames.CatMakja.Match
             }
         }
 
+        /// <summary>
+        /// 지금 밀치면 깃발 고양이를 막을 수 있는가 (거리는 보지 않는다). 나가떨어졌거나 숨을 고르는 중이면 앞발이 나가지 않고,
+        /// 이미 지나간 고양이는 밀쳐도 골 쪽으로 보내 줄 뿐이다.
+        /// </summary>
+        public static bool CanBlock(CatBody me, CatBody runner)
+        {
+            if (me == null) throw new ArgumentNullException(nameof(me));
+            if (runner == null) throw new ArgumentNullException(nameof(runner));
+            bool isShoving = me.State == CatState.Windup || me.State == CatState.Charge || me.State == CatState.Lunge;
+            bool isReady = me.State == CatState.Free && me.Cooldown <= 0f;
+            return (isReady || isShoving) && runner.Y < me.Y;
+        }
+
         /// <summary>한 프레임. 할당이 없다.</summary>
         public void Observe(World world)
         {

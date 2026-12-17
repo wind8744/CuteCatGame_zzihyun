@@ -129,12 +129,13 @@ namespace CatGames.CatMakja.Match
             }
         }
 
-        // 막기는 때를 맞추는 일이라 "밀쳐 막기" 만으로는 무엇이 틀렸는지 모른다. 한 번 놓치면 언제 누를지를 짚어 준다.
+        // 막기는 때를 맞추는 일이라 "밀쳐 막기" 만으로는 무엇이 틀렸는지 모른다. 한 번 놓치면 언제 누를지를 짚어 주고, 눌러도 소용없어지는 순간 거둔다.
         private PracticeHelp FindHelp()
         {
             if (_tries == 0 || _match.Director == null || _practice.GetScene(_index).Goal != PracticeGoal.Block) return PracticeHelp.None;
             CatBody me = _match.Director.World.GetCat(_match.Director.PlayerCat);
             CatBody runner = _match.Director.World.Runner;
+            if (!PracticeCoach.CanBlock(me, runner)) return PracticeHelp.Wait;
             var apart = new Vector2(runner.X - me.X, runner.Y - me.Y);
             return apart.sqrMagnitude <= _practice.CueDistance * _practice.CueDistance ? PracticeHelp.Now : PracticeHelp.Wait;
         }

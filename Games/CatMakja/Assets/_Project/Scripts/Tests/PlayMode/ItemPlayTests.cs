@@ -111,6 +111,32 @@ namespace CatGames.CatMakja.Tests.PlayMode
             Assert.AreEqual(isHeld ? uses - 1 : uses, me.ItemUses);
         }
 
+        /// <summary>시작을 기다리며 쥔 소품도 같다: 쥐고 있으면 땅! 과 함께 하나를 쓰고, 톡 누르고 떼면 없던 일이다.</summary>
+        [UnityTest]
+        public IEnumerator ItemButton_PressedBeforeTheStart_IsUsedWhenHeldToTheStart(
+            [Values(MatchStage.Sweep, MatchStage.Prep)] MatchStage stage, [Values] bool isHeld)
+        {
+            yield return OpenLineup();
+            Match.ChooseItem(ItemKind.Box);
+            yield return SkipTo(stage);
+            CatBody me = Director.World.GetCat(Director.PlayerCat);
+            int uses = me.ItemUses;
+            Assert.Greater(uses, 0, "전제: 시작하기 전부터 들고 있다");
+            Touch(2, TouchPhase.Began, CenterOf(ItemButton));
+            yield return null;
+            yield return null;
+            if (!isHeld) Touch(2, TouchPhase.Ended, CenterOf(ItemButton));
+            yield return WaitUntil(() => Director.Stage == MatchStage.Prep, "준비");
+            Assert.AreEqual(uses, me.ItemUses, "시작하기 전에 쓰였다");
+            yield return WaitUntil(() => Director.Stage == MatchStage.Run, "땅!");
+            float until = Time.time + 0.4f;
+            yield return WaitUntil(() => Time.time >= until, "시작한 뒤");
+            Assert.AreEqual(isHeld ? uses - 1 : uses, me.ItemUses);
+            Assert.AreEqual(isHeld, me.Boxed);
+            if (isHeld) Touch(2, TouchPhase.Ended, CenterOf(ItemButton));
+            yield return null;
+        }
+
         [UnityTest]
         public IEnumerator ItemKey_Pressed_UsesOne()
         {

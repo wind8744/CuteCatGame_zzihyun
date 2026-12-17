@@ -5,10 +5,10 @@ namespace CatGames.CatMakja.Core
     {
         None,
 
-        /// <summary>아직 멀다. 기다린다.</summary>
+        /// <summary>아직 멀거나, 이미 지나갔거나, 나가떨어져 밀칠 수 없다. 다음을 기다린다.</summary>
         Wait,
 
-        /// <summary>앞발이 닿는 거리까지 왔다. 지금 누른다.</summary>
+        /// <summary>앞발이 닿는 거리까지 왔고 밀칠 수 있다. 지금 누른다.</summary>
         Now,
     }
 }

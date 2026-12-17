@@ -155,6 +155,59 @@ namespace CatGames.CatMakja.Tests.PlayMode
             Assert.IsTrue(IsShown(ResultCanvas + "/Content/Card/Difference"));
         }
 
+        /// <summary>얼마를 갔든 달리는 고양이가 이름표와 숫자를 가리지 않는다: 달리는 내내, 그리고 0 %·가운데·끝에 선 모습.</summary>
+        [UnityTest]
+        [Timeout(600000)]
+        public IEnumerator Race_AnyDistance_CatsStayClearOfNamesAndNumbers()
+        {
+            var ends = new (string Name, float Ours, float Theirs)[] { ("near", 0.004f, 0.02f), ("half", 0.52f, 0.46f), ("full", 1f, 0.998f) };
+            foreach (SystemLanguage language in Languages)
+            {
+                yield return OpenShow(language);
+                while (Director.Stage != MatchStage.Result) Step();
+                yield return Settle();
+                foreach ((string name, float ours, float theirs) in ends)
+                {
+                    var us = new TeamScore(ours >= 1f, LongestSeconds, ours);
+                    yield return CheckResult("race_" + name, ours > theirs, us, new TeamScore(false, LongestSeconds, theirs));
+                    CheckLanesClear(name);
+
+                    Services.Get<EventBus>().Publish(new MatchEnded(ours > theirs, false, us, new TeamScore(false, LongestSeconds, theirs)));
+                    RecordRace race = Object.FindAnyObjectByType<RecordRace>();
+                    while (race.IsRunning)
+                    {
+                        CheckLanesClear(name + " 달리는 중");
+                        yield return null;
+                    }
+                }
+            }
+        }
+
+        private static void CheckLanesClear(string when)
+        {
+            foreach (string lane in new[] { "Ours", "Theirs" })
+            {
+                Transform row = Find(ResultCanvas + "/Content/Card/" + lane).transform;
+                var runner = (RectTransform)row.Find("Track/Lane/Runner").GetChild(0);
+                Rect cat = InRow(row, runner, runner.rect);
+                foreach (TMP_Text text in row.GetComponentsInChildren<TMP_Text>())
+                {
+                    if (!text.enabled || text.text.Length == 0) continue;
+                    text.ForceMeshUpdate();
+                    Bounds bounds = text.textBounds;
+                    Rect letters = InRow(row, text.rectTransform, new Rect(bounds.min, bounds.size));
+                    Assert.IsFalse(cat.Overlaps(letters), LocaleCode + " " + when + ": " + lane + " 의 고양이 " + cat + " 가 \"" + text.text + "\" " + letters + " 를 가린다");
+                }
+            }
+        }
+
+        private static Rect InRow(Transform row, RectTransform rect, Rect local)
+        {
+            Vector2 min = row.InverseTransformPoint(rect.TransformPoint(local.min));
+            Vector2 max = row.InverseTransformPoint(rect.TransformPoint(local.max));
+            return Rect.MinMaxRect(Mathf.Min(min.x, max.x), Mathf.Min(min.y, max.y), Mathf.Max(min.x, max.x), Mathf.Max(min.y, max.y));
+        }
+
         private static float BottomInCard(string name)
         {
             var rect = (RectTransform)Find(ResultCanvas + "/Content/Card/" + name).transform;

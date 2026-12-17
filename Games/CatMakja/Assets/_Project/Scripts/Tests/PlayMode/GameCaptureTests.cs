@@ -9,11 +9,13 @@ using UnityEngine.TestTools;
 using CatGames.CatMakja.Core;
 using CatGames.CatMakja.Data;
 using CatGames.CatMakja.Match;
+using CatGames.CatMakja.Progress;
 using CatGames.CatMakja.Proto;
 using CatGames.CatMakja.Sim;
 using CatGames.CatMakja.View;
 using CatGames.Core;
 using CatGames.Core.Events;
+using CatGames.Core.Scenes;
 using Object = UnityEngine.Object;
 
 namespace CatGames.CatMakja.Tests.PlayMode
@@ -291,6 +293,47 @@ namespace CatGames.CatMakja.Tests.PlayMode
             }
 
             TestContext.WriteLine("본 중계: " + string.Join(", ", told));
+            _camera.targetTexture = null;
+            _texture.Release();
+            Object.Destroy(_texture);
+        }
+
+        /// <summary>막는 연습에서 나비가 나를 밀치고 지나가는 동안을 남긴다. 짚어 주는 말이 언제 사라지는지 본다.</summary>
+        [UnityTest]
+        public IEnumerator Capture_Game_PracticeSlipPast()
+        {
+            _dir = Environment.GetEnvironmentVariable(DirVariable);
+            if (string.IsNullOrEmpty(_dir)) Assert.Ignore(DirVariable + " 이 없다");
+            Directory.CreateDirectory(_dir);
+            const int BlockScene = 4;
+            const int StrideFrames = 8;
+            const float ComingFrom = 2.6f;
+            yield return Relaunch(SystemLanguage.Korean);
+            Services.Get<PlayerProfile>().ChooseFur("Tuxedo");
+            yield return BootToTitle();
+            yield return Tap(StartButton);
+            yield return WaitForScene(SceneNames.Game);
+            _match = Object.FindAnyObjectByType<MatchRunner>();
+            _match.enabled = false;
+            _camera = Camera.main;
+            UseCameraCanvases();
+            SetScreen(PhoneWidth, PhoneHeight);
+            PracticeHelp help = PracticeHelp.None;
+            Services.Get<EventBus>().Subscribe<PracticeStep>(step => help = step.Help);
+            Object.FindAnyObjectByType<PracticeSession>().Open(BlockScene);
+            while (help == PracticeHelp.None) _match.Advance(Frame, new SimInput { MoveX = 1f });
+
+            // 가만히 선 사람은 나비에게 밀려 나가떨어지고, 나비는 그 옆을 지나간다
+            CatBody me = Director.World.GetCat(Director.PlayerCat);
+            while (Director.World.Runner.Y < me.Y - ComingFrom) _match.Advance(Frame, default);
+            Save("slip_coming");
+            while (me.State != CatState.Air) _match.Advance(Frame, default);
+            for (int shot = 0; shot < 4; shot++)
+            {
+                for (int i = 0; i < StrideFrames; i++) _match.Advance(Frame, default);
+                Save("slip_" + shot);
+            }
+
             _camera.targetTexture = null;
             _texture.Release();
             Object.Destroy(_texture);

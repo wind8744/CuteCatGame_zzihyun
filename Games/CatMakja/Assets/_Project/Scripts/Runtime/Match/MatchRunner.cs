@@ -74,7 +74,7 @@ namespace CatGames.CatMakja.Match
         // 카드나 훑기에서부터 쥐고 있는 밀치기 (그것을 넘긴 누름도 든다). 땅! 할 때까지 쥐고 있으면 그때부터 먹고, 그 전에 떼면 없던 일이다.
         private bool _isShoveHeldOver;
 
-        // 이어 하기를 세는 동안 누른 소품. 스틱과 밀치기처럼 이어질 때까지 쥐고 있으면 그때 쓰고, 그 전에 떼면 없던 일이다.
+        // 달리기 전이나 이어 하기를 세는 동안 누른 소품. 스틱과 밀치기처럼 시작하거나 이어질 때까지 쥐고 있으면 그때 쓰고, 그 전에 떼면 없던 일이다.
         private bool _isItemHeldOver;
 
         /// <summary>맵의 그림을 읽지 못해 판을 차리지 못했다. 아무것도 돌지 않는다.</summary>
@@ -251,7 +251,7 @@ namespace CatGames.CatMakja.Match
             PressItem();
         }
 
-        /// <summary>소품 단추가 막 눌렸다. 달리는 중이면 소품을 쓰고, 카드나 훑기가 떠 있으면 화면의 다른 곳처럼 넘긴다.</summary>
+        /// <summary>소품 단추가 막 눌렸다. 달리는 중이면 소품을 쓰고, 카드나 훑기가 떠 있으면 화면의 다른 곳처럼 넘긴다. 쥐고 있으면 달리기 시작할 때 쓴다.</summary>
         public void PressItem()
         {
             if (IsFrozen)
@@ -260,14 +260,15 @@ namespace CatGames.CatMakja.Match
                 return;
             }
 
-            if (_director.CanSkip)
+            if (_director.Stage != MatchStage.Run)
             {
+                _isItemHeldOver = true;
                 _director.Skip();
                 return;
             }
 
             _director.QueueItem();
-            if (_director.Stage == MatchStage.Run && _director.World.GetCat(_director.PlayerCat).ItemUses <= 0) ItemRefused?.Invoke();
+            if (_director.World.GetCat(_director.PlayerCat).ItemUses <= 0) ItemRefused?.Invoke();
         }
 
         /// <summary>이 경기에 가져갈 소품을 고른다 (대진 카드에서만 듣는다).</summary>
