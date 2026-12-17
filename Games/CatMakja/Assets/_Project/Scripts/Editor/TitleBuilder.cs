@@ -28,6 +28,7 @@ namespace CatGames.CatMakja.Editor
         private const string KoreanLogoSprite = "SPR_Logo_Ko";
         private const string EnglishLogoSprite = "SPR_Logo_En";
         private const string BackdropName = "Backdrop";
+        private const string TrophyPrefix = "Trophy_";
         private const int PageOrder = 5;
         private const float KoreanLogoWidth = 900f;
         private const float EnglishLogoWidth = 1000f;
@@ -39,8 +40,30 @@ namespace CatGames.CatMakja.Editor
         private const float AsideX = 225f;
 
         // 엔딩 뒤의 작은 단추 두 줄
-        private const float RowY = 228f;
-        private const float LastRowY = 78f;
+        private const float RowY = 240f;
+        private const float LastRowY = 81f;
+        private const float MapPickerY = 81f;
+        private const float StartY = 420f;
+        private const float BracketBackY = -662f;
+
+        // 카드 밖 장식 (CardBuilder.Topper): 깃발 줄, 고추 화분, 참새
+        private const float BannerScale = 0.66f;
+        private const float BannerLift = 44f;
+        private const float PepperScale = 1.25f;
+        private const float PepperX = 350f;
+        private const float SitDrop = -6f;
+        private const float FootGap = -26f;
+        private const float FootX = 250f;
+        private const float PawScale = 0.7f;
+
+        // 매운맛 리그의 판마다 담 밑에 놓이는 소품 (그림 묶음, 이름, 가로 자리, 배율). 판의 차례와 같다.
+        private static readonly (string Group, string Sprite, float X, float Scale)[] Trophies =
+        {
+            ("Alley", "SPR_AlleyBoxPile_2", 0.635f, 0.72f),
+            ("Rooftop", "SPR_Rooftop_PepperPot", 0.2f, 1.15f),
+            ("Market", "SPR_Market_FishBox", 0.775f, 0.95f),
+            ("Living", "SPR_Living_YarnBasket", 0.325f, 1f),
+        };
 
         private static readonly Vector2 Middle = CardBuilder.Middle;
         private static readonly Vector2 NameAnchor = new Vector2(0.5f, 0.735f);
@@ -49,19 +72,19 @@ namespace CatGames.CatMakja.Editor
 
         // 시험용 전환 단추: 화면 위 왼쪽, 저장 알림 줄의 아래
         private static readonly Vector2 WhiffPlace = new Vector2(-330f, -200f);
-        private static readonly Vector2 WhiffSize = new Vector2(380f, 130f);
+        private static readonly Vector2 WhiffSize = new Vector2(380f, CardBuilder.MinTouch);
 
         public static void Build()
         {
             Scene scene = SceneKit.OpenEmptied(MakjaPaths.TitleScene, UiPalette.Cream, out _);
             RectTransform canvas = SceneKit.CreateCanvas(CanvasName, 0, true);
-            BuildBackdrop(canvas);
+            Object[] trophies = BuildBackdrop(canvas);
             var screen = new SerializedObject(canvas.gameObject.AddComponent<TitleScreen>());
             SceneKit.SetObject(screen, "_pacer", canvas.gameObject.AddComponent<RestPacer>());
-            BuildMenu(canvas, screen);
+            BuildMenu(canvas, screen, trophies);
             SceneKit.SetObject(screen, "_fur", BuildFur());
-            SceneKit.SetObject(screen, "_bracket", BuildBracket(BracketCanvasName, MakjaPaths.Cup, MakjaStrings.CupTitle, MakjaStrings.CupChampion, MakjaStrings.LeagueTitle));
-            SceneKit.SetObject(screen, "_leaguePage", BuildBracket(LeagueCanvasName, MakjaPaths.League, MakjaStrings.LeagueTitle, MakjaStrings.LeagueCrowned, MakjaStrings.CupShort));
+            SceneKit.SetObject(screen, "_bracket", BuildBracket(BracketCanvasName, MakjaPaths.Cup, MakjaStrings.CupTitle, MakjaStrings.CupChampion, MakjaStrings.LeagueTitle, false));
+            SceneKit.SetObject(screen, "_leaguePage", BuildBracket(LeagueCanvasName, MakjaPaths.League, MakjaStrings.LeagueTitle, MakjaStrings.LeagueCrowned, MakjaStrings.CupShort, true));
             SceneKit.SetObject(screen, "_daily", DailyPageBuilder.Build(PageOrder));
             SceneKit.SetObject(screen, "_free", FreePageBuilder.Build(PageOrder));
             SceneKit.SetObject(screen, "_stickers", StickerPageBuilder.Build(PageOrder));
@@ -80,7 +103,7 @@ namespace CatGames.CatMakja.Editor
             SceneKit.Save(scene);
         }
 
-        private static void BuildMenu(RectTransform canvas, SerializedObject screen)
+        private static void BuildMenu(RectTransform canvas, SerializedObject screen, Object[] trophies)
         {
             RectTransform menu = SceneKit.CreateRect(canvas, "Menu", Vector2.zero, Vector2.zero, Vector2.zero);
             menu.anchorMax = Vector2.one;
@@ -100,11 +123,11 @@ namespace CatGames.CatMakja.Editor
             Image crown = AddCrown(hero);
 
             Button start = SceneKit.CreateButton(
-                menu, "StartButton", MakjaStrings.TitleStart, CardBuilder.Primary, SoundId.UiStart, Bottom, new Vector2(0f, 412f), new Vector2(640f, 200f), 96f, UiPalette.Ink);
+                menu, "StartButton", MakjaStrings.TitleStart, CardBuilder.Primary, SoundId.UiStart, Bottom, new Vector2(0f, StartY), new Vector2(640f, 200f), 96f, UiPalette.Ink);
             GameObject continueLabel = SceneKit.CopyLabel(start, "ContinueLabel", MakjaStrings.TitleContinue, 96f);
-            var small = new Vector2(430f, 144f);
+            var small = new Vector2(430f, CardBuilder.MinTouch);
             Button settings = SceneKit.CreateButton(
-                menu, "SettingsButton", MakjaStrings.SettingsTitle, CardBuilder.Secondary, SoundId.UiTap, Bottom, new Vector2(0f, 216f), small, CardBuilder.BodyFont, UiPalette.Ink);
+                menu, "SettingsButton", MakjaStrings.SettingsTitle, CardBuilder.Secondary, SoundId.UiTap, Bottom, new Vector2(0f, RowY), small, CardBuilder.BodyFont, UiPalette.Ink);
             Button daily = SceneKit.CreateButton(
                 menu, "DailyButton", MakjaStrings.DailyTitle, CardBuilder.Secondary, SoundId.UiTap, Bottom, new Vector2(-AsideX, RowY), small, CardBuilder.BodyFont, UiPalette.Ink);
             Button free = SceneKit.CreateButton(
@@ -113,7 +136,7 @@ namespace CatGames.CatMakja.Editor
                 menu, "StickersButton", MakjaStrings.StickersTitle, CardBuilder.Secondary, SoundId.UiTap, Bottom, new Vector2(-AsideX, LastRowY), small, CardBuilder.BodyFont, UiPalette.Ink);
             Image today = SceneKit.CreateImage(daily.transform, "TodayStamp", "SPR_Stamp_Won", Middle, new Vector2(176f, 44f), new Vector2(92f, 92f));
             Button maps = SceneKit.CreateButton(
-                menu, "MapPickerButton", MakjaStrings.TitleMaps, CardBuilder.Secondary, SoundId.UiTap, Bottom, new Vector2(0f, 72f), new Vector2(380f, 130f), CardBuilder.SmallFont, UiPalette.SoftInk);
+                menu, "MapPickerButton", MakjaStrings.TitleMaps, CardBuilder.Secondary, SoundId.UiTap, Bottom, new Vector2(0f, MapPickerY), new Vector2(380f, CardBuilder.MinTouch), CardBuilder.SmallFont, UiPalette.SoftInk);
 
             // 헛친 뒤의 굳음을 견주는 시험용 전환. 메뉴의 단추들과 겹치지 않게 위쪽 구석에 작게 둔다.
             Button whiff = SceneKit.CreateButton(
@@ -121,7 +144,7 @@ namespace CatGames.CatMakja.Editor
             GameObject whiffShort = SceneKit.CopyLabel(whiff, "ShortLabel", MakjaStrings.TitleWhiffShort, CardBuilder.SmallFont);
 
             // 저장을 읽을 때 생긴 일 (SaveLoadProblem 의 번호 − 1)
-            Image notice = SceneKit.CreateImage(menu, "SaveNotice", "SPR_Caption_Strip", HudBuilder.Top, new Vector2(0f, -70f), new Vector2(1020f, 84f));
+            Image notice = HudBuilder.Strip(menu, "SaveNotice", HudBuilder.Top, new Vector2(0f, -70f), new Vector2(1020f, 84f));
             string[] keys = { MakjaStrings.SaveUsedBackup, MakjaStrings.SaveDamaged, MakjaStrings.SaveNewer };
             Object[] lines = System.Array.ConvertAll(
                 keys, key => (Object)NoticeLine(notice, key));
@@ -149,8 +172,9 @@ namespace CatGames.CatMakja.Editor
             SceneKit.SetObject(buttons, "_continueLabel", continueLabel);
             SceneKit.SetObject(buttons, "_todayStamp", today.gameObject);
             SceneKit.SetObject(buttons, "_crown", crown.gameObject);
+            SceneKit.SetObjects(buttons, "_trophies", trophies);
             SceneKit.Find(buttons, "_asideX").floatValue = AsideX;
-            SceneKit.Find(buttons, "_upperY").floatValue = 216f;
+            SceneKit.Find(buttons, "_upperY").floatValue = RowY;
             SceneKit.Find(buttons, "_lowerY").floatValue = LastRowY;
             buttons.ApplyModifiedPropertiesWithoutUndo();
 
@@ -215,31 +239,43 @@ namespace CatGames.CatMakja.Editor
             SceneKit.Find(page, "_pickedColor").colorValue = UiPalette.Gold;
             page.ApplyModifiedPropertiesWithoutUndo();
             SceneKit.AddKeyMenu(canvas, confirm, null, buttons[0], buttons[1], buttons[2], confirm);
+
+            // 털을 고르는 자리의 장난감: 카드 위에 털실 바구니와 장난감 쥐
+            RectTransform topper = CardBuilder.Topper(canvas, card, 150f);
+            CardBuilder.Decor(topper, "Living", "SPR_Living_YarnBasket", -300f, SitDrop, 1.4f);
+            CardBuilder.Decor(topper, "Living", "SPR_Living_ToyMouse", 290f, SitDrop, 1.3f);
             SceneKit.Fit(canvas, card);
             canvas.gameObject.SetActive(false);
             return component;
         }
 
         // 골목대장배와 매운맛 리그의 표. 줄의 넷째 칸은 대회면 얻을 소품이고, 리그면 비우고 맵 대신 변형 규칙을 적는다.
-        private static BracketPage BuildBracket(string canvasName, string cupPath, string titleKey, string championKey, string otherKey)
+        private static BracketPage BuildBracket(string canvasName, string cupPath, string titleKey, string championKey, string otherKey, bool isSpicy)
         {
             RectTransform canvas = SceneKit.CreateCanvas(canvasName, PageOrder, true);
             Image card = CardBuilder.Card(canvas, Vector2.zero, new Vector2(1000f, 1700f));
             Transform root = card.transform;
-            CardBuilder.Label(root, "Title", titleKey, new Vector2(0f, 745f), new Vector2(820f, 120f), CardBuilder.TitleFont * 0.9f, UiPalette.Ink);
+
+            // 매운맛의 표는 붉은 기운으로 대회의 표와 갈린다: 제목의 판과 이야기 상자, 카드 위의 고추 화분
+            Color32 tone = isSpicy ? UiPalette.EnemyFill : UiPalette.Charging;
+            if (isSpicy) SceneKit.CreateImage(root, "TitlePlate", CardBuilder.InnerPanel, Middle, new Vector2(0f, 742f), new Vector2(600f, 104f)).color = tone;
+            CardBuilder.Label(root, "Title", titleKey, new Vector2(0f, 745f), new Vector2(isSpicy ? 540f : 820f, isSpicy ? 96f : 120f), CardBuilder.TitleFont * 0.9f, UiPalette.Ink);
 
             var cup = MakjaDataBuilder.LoadRequired<CupAsset>(cupPath);
             var rows = new BracketRow[cup.RoundCount];
             var stories = new Object[cup.RoundCount];
-            Image storyPlate = SceneKit.CreateImage(root, "Story", "SPR_Caption_Strip", Middle, new Vector2(0f, -262f), new Vector2(900f, 190f));
+
+            // 이야기는 밝은 말풍선에 진한 글자로 (탁한 띠에 흰 글자는 이 카드에서 혼자 죽은 색이었다)
+            Image storyPlate = SceneKit.CreateImage(root, "Story", CardBuilder.InnerPanel, Middle, new Vector2(0f, -262f), new Vector2(900f, 190f));
+            storyPlate.color = tone;
             for (int i = 0; i < rows.Length; i++)
             {
                 CupRoundAsset round = cup.GetRound(i);
                 rows[i] = Row(root, round, 570f - i * 206f);
                 RectTransform story = SceneKit.CreateRect(storyPlate.transform, "Story_" + round.RoundName, Middle, Vector2.zero, Vector2.zero);
                 string key = MakjaStrings.StoryPrefix + round.RoundName;
-                CardBuilder.Label(story, "Line1", key + ".1", new Vector2(0f, 36f), new Vector2(840f, 62f), 46f, Color.white);
-                CardBuilder.Label(story, "Line2", key + ".2", new Vector2(0f, -34f), new Vector2(840f, 62f), 46f, Color.white);
+                CardBuilder.Label(story, "Line1", key + ".1", new Vector2(0f, 36f), new Vector2(840f, 62f), 46f, UiPalette.Ink);
+                CardBuilder.Label(story, "Line2", key + ".2", new Vector2(0f, -34f), new Vector2(840f, 62f), 46f, UiPalette.Ink);
                 stories[i] = story.gameObject;
             }
 
@@ -249,9 +285,9 @@ namespace CatGames.CatMakja.Editor
             Button start = SceneKit.CreateButton(
                 root, "StartButton", MakjaStrings.CupStart, CardBuilder.Primary, SoundId.UiStart, Middle, new Vector2(0f, -470f), big, 76f, UiPalette.Ink);
             Button back = SceneKit.CreateButton(
-                root, "BackButton", MakjaStrings.CupBack, CardBuilder.Secondary, SoundId.UiBack, Middle, new Vector2(0f, -662f), new Vector2(360f, 140f), CardBuilder.BodyFont, UiPalette.Ink);
+                root, "BackButton", MakjaStrings.CupBack, CardBuilder.Secondary, SoundId.UiBack, Middle, new Vector2(0f, BracketBackY), new Vector2(360f, CardBuilder.MinTouch), CardBuilder.BodyFont, UiPalette.Ink);
             Button other = SceneKit.CreateButton(
-                root, "OtherButton", otherKey, CardBuilder.Secondary, SoundId.UiTap, Middle, new Vector2(AsideX, -662f), new Vector2(430f, 140f), CardBuilder.BodyFont, UiPalette.Ink);
+                root, "OtherButton", otherKey, CardBuilder.Secondary, SoundId.UiTap, Middle, new Vector2(AsideX, BracketBackY), new Vector2(430f, CardBuilder.MinTouch), CardBuilder.BodyFont, UiPalette.Ink);
 
             // 우승한 뒤: 카드의 위 가장자리에 걸린 딱지
             Image champion = SceneKit.CreateImage(root, "Champion", CardBuilder.InnerPanel, Middle, new Vector2(0f, 846f), new Vector2(330f, 96f));
@@ -271,6 +307,22 @@ namespace CatGames.CatMakja.Editor
             SceneKit.Find(page, "_asideX").floatValue = AsideX;
             page.ApplyModifiedPropertiesWithoutUndo();
             SceneKit.AddKeyMenu(canvas, start, back, rows[0].Button, rows[1].Button, rows[2].Button, rows[3].Button, gentle, start, back, other);
+
+            // 키가 큰 화면의 빈 위아래: 대회는 결승선의 깃발 줄, 리그는 고추 화분, 발치에는 참새와 발자국
+            RectTransform topper = CardBuilder.Topper(canvas, card, 198f);
+            if (isSpicy)
+            {
+                CardBuilder.Decor(topper, "Rooftop", "SPR_Rooftop_PepperPot", -PepperX, SitDrop, PepperScale);
+                CardBuilder.Decor(topper, "Rooftop", "SPR_Rooftop_PepperPot", PepperX, SitDrop, PepperScale);
+            }
+            else
+            {
+                CardBuilder.Decor(topper, "Common", "SPR_FinishArch_Banner", 0f, BannerLift, BannerScale);
+            }
+
+            RectTransform footer = CardBuilder.Footer(canvas, card, 170f);
+            CardBuilder.Sparrows(footer, -FootX - 100f, FootGap);
+            CardBuilder.Decor(footer, "Alley", "SPR_AlleyDecal_PawPrints", FootX, FootGap, PawScale);
             SceneKit.Fit(canvas, card);
             canvas.gameObject.SetActive(false);
             return component;
@@ -339,7 +391,7 @@ namespace CatGames.CatMakja.Editor
         }
 
         // 골목의 담과 바닥. 세이프에어리어와 상관없이 화면 끝까지 깐다.
-        private static void BuildBackdrop(Transform canvas)
+        private static Object[] BuildBackdrop(Transform canvas)
         {
             RectTransform backdrop = SceneKit.CreateRect(canvas, BackdropName, Vector2.zero, Vector2.zero, Vector2.zero);
             backdrop.anchorMax = Vector2.one;
@@ -355,16 +407,31 @@ namespace CatGames.CatMakja.Editor
 
             // 담의 높이에 그림의 높이를 맞춰 벽돌이 세로로 되풀이되지 않게 한다
             wall.pixelsPerUnitMultiplier = wall.sprite.rect.height / WallHeight;
-            Prop(backdrop, "SPR_Alley_FlowerPot_B", 0.14f, 1.5f);
-            Prop(backdrop, "SPR_Alley_TrashCan", 0.9f, 1.5f);
+            Prop(backdrop, BackdropName, "Alley", "SPR_Alley_FlowerPot_B", 0.075f, 1.5f);
+            Prop(backdrop, BackdropName, "Alley", "SPR_Alley_TrashCan", 0.92f, 1.5f);
+
+            // 매운맛 리그에서 이긴 판의 소품. TitleMenu 가 이긴 기록을 보고 켠다. 켜질 때 통 튀어 새로 놓인 것이 눈에 든다.
+            var league = MakjaDataBuilder.LoadRequired<CupAsset>(MakjaPaths.League);
+            if (league.RoundCount != Trophies.Length) throw new System.InvalidOperationException("리그의 판과 담 밑의 소품의 수가 다르다");
+            var trophies = new Object[Trophies.Length];
+            for (int i = 0; i < trophies.Length; i++)
+            {
+                Image trophy = Prop(backdrop, TrophyPrefix + league.GetRound(i).RoundName, Trophies[i].Group, Trophies[i].Sprite, Trophies[i].X, Trophies[i].Scale);
+                trophy.gameObject.AddComponent<PopIn>();
+                trophy.gameObject.SetActive(false);
+                trophies[i] = trophy.gameObject;
+            }
+
+            return trophies;
         }
 
-        private static void Prop(Transform backdrop, string sprite, float x, float scale)
+        private static Image Prop(Transform backdrop, string name, string group, string sprite, float x, float scale)
         {
-            Sprite picture = MakjaViewBuilder.LoadSprite("Alley", sprite);
-            Image prop = SceneKit.CreateImage(backdrop, BackdropName, picture, new Vector2(x, HorizonY), Vector2.zero, picture.rect.size * scale);
+            Sprite picture = MakjaViewBuilder.LoadSprite(group, sprite);
+            Image prop = SceneKit.CreateImage(backdrop, name, picture, new Vector2(x, HorizonY), Vector2.zero, picture.rect.size * scale);
             prop.rectTransform.pivot = new Vector2(0.5f, 0.1f);
             prop.rectTransform.anchoredPosition = new Vector2(0f, -PropDrop);
+            return prop;
         }
 
         /// <summary>그림자가 깔린 고양이 하나.</summary>

@@ -11,7 +11,7 @@ namespace CatGames.CatMakja.UI
 {
     /// <summary>
     /// 타이틀의 메뉴. 엔딩 전에는 큰 단추와 설정뿐이고, 스티커북은 첫 장을 얻은 뒤, 오늘의 골목과 자유 대전은 엔딩을 본 뒤 나타난다.
-    /// 잠긴 단추를 보여 주지 않는다. 매운맛 리그를 다 이기면 주인공이 왕관을 쓴다.
+    /// 잠긴 단추를 보여 주지 않는다. 매운맛 리그는 한 판을 이길 때마다 골목에 그 맵의 소품이 하나 놓이고, 다 이기면 주인공이 왕관을 쓴다.
     /// </summary>
     public sealed class TitleMenu : MonoBehaviour
     {
@@ -43,6 +43,9 @@ namespace CatGames.CatMakja.UI
 
         // 주인공의 왕관
         [SerializeField] private GameObject _crown;
+
+        // 매운맛 리그의 판마다 하나: 이긴 판의 소품이 골목의 담 밑에 놓인다. 새 저장 없이 이긴 기록에서 센다.
+        [SerializeField] private GameObject[] _trophies;
 
         [Header("Places")]
         [SerializeField] private float _asideX = 225f;
@@ -96,7 +99,9 @@ namespace CatGames.CatMakja.UI
             _mapPickerButton.gameObject.SetActive(!isOpen && BuildFeatures.HasMapPicker);
             _whiffButton.gameObject.SetActive(BuildFeatures.HasDevOptions);
             ShowWhiff();
-            _crown.SetActive(new CupBoard(_league, campaign).IsChampion);
+            var league = new CupBoard(_league, campaign);
+            _crown.SetActive(league.IsChampion);
+            for (int i = 0; i < _trophies.Length; i++) _trophies[i].SetActive(league.IsWon(i));
             _todayStamp.SetActive(Services.Get<DailyDiary>().TryGet(Services.Get<ITodaySource>().Today, out DailyResult today) && today.IsWon);
 
             float y = isOpen ? _lowerY : _upperY;

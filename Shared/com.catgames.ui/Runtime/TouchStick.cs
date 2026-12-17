@@ -50,6 +50,9 @@ namespace CatGames.UI
         /// <summary>잠겨 있으면 손가락을 받지 않는다.</summary>
         public bool IsLocked { get; private set; }
 
+        /// <summary>끝까지 기울이는 데 드는 손가락의 거리 (캔버스 단위).</summary>
+        public float Radius => _radius;
+
         protected override string controlPathInternal
         {
             get => _controlPath;
@@ -127,6 +130,18 @@ namespace CatGames.UI
             _pointerId = NoPointer;
             SetVisible(false);
             Send(Vector2.zero);
+        }
+
+        /// <summary>
+        /// 끝까지 기울이는 거리를 바꾼다 (캔버스 단위, 0 보다 커야 한다). 큰 화면에서 엄지의 길이에 맞출 때 쓴다.
+        /// 쥐고 있던 손가락은 놓는다: 같은 자리가 갑자기 다른 기울기가 되지 않게.
+        /// </summary>
+        public void SetRadius(float radius)
+        {
+            if (!(radius > 0f)) throw new ArgumentOutOfRangeException(nameof(radius), radius, "반지름은 0 보다 커야 한다");
+            if (Mathf.Approximately(radius, _radius)) return;
+            ReleaseHeld();
+            _radius = radius;
         }
 
         /// <summary>창이 떠 있는 동안처럼 조작을 받지 않게 한다. 잠글 때 쥔 손가락을 놓는다.</summary>

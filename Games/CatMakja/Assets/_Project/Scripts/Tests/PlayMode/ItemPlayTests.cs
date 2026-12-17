@@ -11,7 +11,9 @@ using CatGames.CatMakja.Match;
 using CatGames.CatMakja.Sim;
 using CatGames.CatMakja.View;
 using CatGames.Core;
+using CatGames.Core.Events;
 using CatGames.Core.Settings;
+using TMPro;
 using Object = UnityEngine.Object;
 using TouchPhase = UnityEngine.InputSystem.TouchPhase;
 
@@ -54,6 +56,57 @@ namespace CatGames.CatMakja.Tests.PlayMode
             yield return null;
             Assert.AreEqual(2, Director.World.GetCat(Director.PlayerCat).ItemUses);
             Assert.AreEqual("SPR_Icon_Cucumber", Find(Face + "/Icon").GetComponent<Image>().sprite.name, "단추에도 고른 것이 뜬다");
+        }
+
+        /// <summary>진 뒤에 대진 카드까지 돌아가지 않고 결과 카드에서 소품을 바꾼다. 카드가 뜬 동안에는 조작의 그림이 카드와 겹치지 않게 사라진다.</summary>
+        [UnityTest]
+        public IEnumerator Result_SwapChip_ChangesTheItemForTheRematch_AndControlsAreHidden()
+        {
+            const string chip = ResultButtons + "/ItemSwapButton";
+            yield return OpenRun(ItemKind.Box);
+            Assert.AreEqual(1f, Find(HudCanvas + "/ShoveArt").GetComponent<CanvasGroup>().alpha, "전제: 경기 중에는 보인다");
+            yield return FinishMatch();
+            Assert.AreEqual(0f, Find(HudCanvas + "/ShoveArt").GetComponent<CanvasGroup>().alpha, "결과 카드 밑에 밀치기의 그림이 남았다");
+            Assert.AreEqual(0f, Find(ItemButton).GetComponent<CanvasGroup>().alpha);
+            Assert.AreEqual("SPR_Icon_Box", Find(chip + "/Icon").GetComponent<Image>().sprite.name, "지금 쥔 것이 보인다");
+
+            yield return Tap(chip);
+            yield return null;
+            Assert.AreEqual(MatchStage.Result, Director.Stage, "바꾸는 누름은 카드를 넘기지 않는다");
+            ItemKind picked = Director.PlayerItem;
+            Assert.AreNotEqual(ItemKind.Box, picked);
+            Assert.AreEqual("SPR_Icon_" + picked, Find(chip + "/Icon").GetComponent<Image>().sprite.name);
+
+            yield return Tap(RematchButton);
+            yield return WaitUntil(() => Director.Stage != MatchStage.Result, "다시 하는 판");
+            Assert.AreEqual(picked, Director.PlayerItem, "다시 하는 판이 바꾼 소품으로 시작한다");
+            yield return SkipTo(MatchStage.Run);
+            yield return null;
+            Assert.AreEqual(picked, Director.World.GetCat(Director.PlayerCat).Item);
+            Assert.AreEqual(1f, Find(HudCanvas + "/ShoveArt").GetComponent<CanvasGroup>().alpha, "경기가 돌면 다시 보인다");
+        }
+
+        /// <summary>그 경기에서 가장 컸던 장면의 중계 한 줄이 결과 카드에 다시 실린다. 그 줄이 있으면 늘 같은 한마디는 비킨다.</summary>
+        [UnityTest]
+        public IEnumerator Result_BiggestLineOfTheMatch_IsQuotedOnTheCard()
+        {
+            const string card = ResultCanvas + "/Content/Card";
+            string recalled = null;
+            Action<CommentaryRecalled> onRecalled = message => recalled = message.Text;
+            yield return OpenRun(ItemKind.Box);
+            Services.Get<EventBus>().Subscribe(onRecalled);
+            yield return FinishMatch();
+            Services.Get<EventBus>().Unsubscribe(onRecalled);
+
+            Assert.IsFalse(string.IsNullOrEmpty(recalled), "밀치고 넘어지는 경기에는 다시 말할 장면이 있다");
+            var quote = Find(card + "/Quote").GetComponent<TMP_Text>();
+            Assert.AreEqual(recalled, quote.text);
+            quote.ForceMeshUpdate();
+            Assert.LessOrEqual(quote.textInfo.lineCount, 2, quote.text);
+            foreach (TMP_Text note in Find(card).GetComponentsInChildren<TMP_Text>())
+            {
+                if (note.name == "Note") Assert.Fail("중계의 한 줄과 늘 같은 한마디가 함께 떴다: " + note.text);
+            }
         }
 
         [UnityTest]
@@ -119,6 +172,9 @@ namespace CatGames.CatMakja.Tests.PlayMode
             yield return OpenLineup();
             Match.ChooseItem(ItemKind.Box);
             yield return SkipTo(stage);
+
+            // 대진 카드가 떠 있는 동안 소품 단추는 누름을 받지 않는다 (카드를 넘기는 누름이 단추에 먹히지 않는다). 카드가 걷힌 프레임부터 받는다.
+            yield return null;
             CatBody me = Director.World.GetCat(Director.PlayerCat);
             int uses = me.ItemUses;
             Assert.Greater(uses, 0, "전제: 시작하기 전부터 들고 있다");

@@ -15,6 +15,7 @@ namespace CatGames.CatMakja.UI
     /// 값은 공통 패키지의 TouchStick·TouchButton 이 가상 게임패드로 넣는다. 여기서는 그림과 배치, 잠금만 맡는다.
     /// 구역은 카드와 훑기의 누름 판보다 앞이라, 그때부터 쥔 손가락도 시작하는 순간 먹는다.
     /// 누르는 구역은 화면 끝까지이고(세이프에어리어를 따르지 않는다), 그림만 세이프에어리어 안에 선다.
+    /// 카드(대진, 교대, 결과, 다시 보기, 일시정지)가 떠 있는 동안에는 그림을 감춘다: 쓸 수 없는 단추가 카드의 단추 곁에 서 있지 않는다. 구역은 그대로 받는다.
     /// </summary>
     public sealed class MatchControls : MonoBehaviour
     {
@@ -25,6 +26,7 @@ namespace CatGames.CatMakja.UI
         // 스틱을 한 번 써 볼 때까지 그 자리를 알리는 옅은 고리 (허브 §6.3)
         [SerializeField] private CanvasGroup _hint;
         [SerializeField] private RectTransform _shoveArt;
+        [SerializeField] private CanvasGroup _shoveGroup;
         [SerializeField] private RectTransform _shoveFace;
         [SerializeField] private CanvasGroup _pressed;
         [SerializeField] private Image _cooldown;
@@ -46,6 +48,7 @@ namespace CatGames.CatMakja.UI
         [SerializeField] private CanvasGroup[] _itemDotPlates = Array.Empty<CanvasGroup>();
 
         [Header("Feel")]
+        [SerializeField] private float _showPerSecond = 7f;
         [SerializeField] private float _itemBusyAlpha = 0.55f;
         [SerializeField] private float _itemEmptyAlpha = 0.35f;
         [SerializeField] private float _hintPulse = 3.5f;
@@ -61,11 +64,16 @@ namespace CatGames.CatMakja.UI
         private bool _isMirrored;
         private bool _hasUsedStick;
         private ItemKind _shownItem;
+        private bool _isPaused;
+
+        // 그림이 보이는 만큼 (0..1). 카드가 뜨면 0 으로 간다.
+        private float _shown;
 
         private void Awake()
         {
             _bus = Services.Get<EventBus>();
             _settings = Services.Get<DeviceSettings>();
+            ShowArt(0f, false);
         }
 
         private void OnEnable()
@@ -126,11 +134,33 @@ namespace CatGames.CatMakja.UI
             rect.anchoredPosition = new Vector2(-position.x, position.y);
         }
 
+        /// <summary>그 단계에 조작의 그림이 보이는가: 카드가 판을 덮는 동안에는 감춘다.</summary>
+        public static bool ShowsControls(MatchStage stage)
+        {
+            return stage == MatchStage.Sweep || stage == MatchStage.Prep || stage == MatchStage.Run || stage == MatchStage.HalfEnd || stage == MatchStage.MatchEnd;
+        }
+
+        private void ShowArt(float shown, bool hasItem)
+        {
+            _shown = shown;
+            _shoveGroup.alpha = shown;
+            _itemGroup.alpha = hasItem ? shown : 0f;
+            if (shown <= 0f) _hint.alpha = 0f;
+        }
+
         private void OnMatchFrame(MatchFrame frame)
         {
             float time = Time.unscaledTime;
+            bool isShown = !_isPaused && ShowsControls(frame.Stage);
+
+            // 카드가 덮을 때는 곧바로 감춘다 (카드 위에 남은 단추가 눌릴 것처럼 보인다). 돌아올 때만 스르르 나타난다.
+            float shown = isShown ? Mathf.MoveTowards(_shown, 1f, _showPerSecond * Time.unscaledDeltaTime) : 0f;
+            bool hasItem = frame.Item != ItemKind.None;
+            if (shown != _shown || _itemGroup.alpha != (hasItem ? shown : 0f)) ShowArt(shown, hasItem);
+            _itemGroup.blocksRaycasts = hasItem && isShown;
+
             _hasUsedStick |= _stick.IsHeld;
-            _hint.alpha = _hasUsedStick ? 0f : Mathf.Lerp(_hintMinAlpha, 1f, (Mathf.Sin(time * _hintPulse) + 1f) * 0.5f);
+            _hint.alpha = _hasUsedStick ? 0f : _shown * Mathf.Lerp(_hintMinAlpha, 1f, (Mathf.Sin(time * _hintPulse) + 1f) * 0.5f);
 
             bool isPressed = _shove.IsPressed;
             _pressed.alpha = isPressed ? 1f : 0f;
@@ -148,10 +178,7 @@ namespace CatGames.CatMakja.UI
 
         private void ShowItem(MatchFrame frame)
         {
-            bool hasItem = frame.Item != ItemKind.None;
-            _itemGroup.alpha = hasItem ? 1f : 0f;
-            _itemGroup.blocksRaycasts = hasItem;
-            if (!hasItem) return;
+            if (frame.Item == ItemKind.None) return;
             if (frame.Item != _shownItem)
             {
                 _shownItem = frame.Item;
@@ -175,10 +202,17 @@ namespace CatGames.CatMakja.UI
             SetLocked(false);
         }
 
+        // 멈춘 동안에는 프레임이 오지 않는다: 그 자리에서 감춘다. 이어 하면 숫자를 세는 동안 돌아온다.
         private void OnPauseChanged(PauseChanged change)
         {
             FollowHand();
             SetLocked(change.IsPaused);
+            _isPaused = change.IsPaused;
+            if (_isPaused)
+            {
+                ShowArt(0f, false);
+                _itemGroup.blocksRaycasts = false;
+            }
         }
 
         private void OnShovePressed()

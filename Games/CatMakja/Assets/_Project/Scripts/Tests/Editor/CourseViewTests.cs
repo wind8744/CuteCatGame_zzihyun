@@ -155,7 +155,7 @@ namespace CatGames.CatMakja.Tests.Editor
                 high = Mathf.Max(high, picture.bounds.max.y);
             }
 
-            // 막는 턴의 카메라가 가장 낮다: 깃발 고양이 쪽으로 치우쳐도 내 고양이는 아래에서 85 % 안에 있다
+            // 막는 턴의 카메라가 가장 낮다: 깃발 고양이 쪽으로 치우쳐도 내 고양이는 화면의 위아래 여백(CameraOwnerMargin) 안쪽에 있다
             float lowest = -TallestView * (1f - _feel.CameraOwnerMargin) - _feel.ShakeMaxOffset;
             Assert.LessOrEqual(low, lowest, "화면 아래에 빈 곳이 보인다");
             Assert.GreaterOrEqual(high, _world.Course.Length + _feel.CameraEndMargin + _feel.ShakeMaxOffset, "화면 위에 빈 곳이 보인다");

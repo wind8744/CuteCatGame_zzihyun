@@ -165,3 +165,5 @@ MonoBehaviour:
   _urgentShowSeconds: 0.5
   _quietSeconds: 7
   _closeSeconds: 1
+  _stripFrom: 0.73
+  _stripTo: 0.9

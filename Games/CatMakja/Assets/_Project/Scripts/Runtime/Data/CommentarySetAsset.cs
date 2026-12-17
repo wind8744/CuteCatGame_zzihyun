@@ -38,6 +38,11 @@ namespace CatGames.CatMakja.Data
         // 이 차이 안쪽이면 간발이다 (초)
         [SerializeField] private float _closeSeconds = 1f;
 
+        // 자막의 띠가 덮는 곳: 발이 화면 높이의 이 사이에 있는 고양이는 띠 뒤에 선다 (아래가 0, 위가 1. 띠의 아랫변에서 고양이의 키만큼 아래부터 띠의 윗변까지).
+        // 그동안에는 새 줄을 미루고, 떠 있던 줄은 읽을 만큼 보인 뒤 내린다: 앞길을 읽는 것이 먼저다.
+        [SerializeField] private float _stripFrom = 0.73f;
+        [SerializeField] private float _stripTo = 0.9f;
+
         public float GapSeconds => _gapSeconds;
 
         public float MinShowSeconds => _minShowSeconds;
@@ -60,6 +65,12 @@ namespace CatGames.CatMakja.Data
 
         /// <summary>두 기록의 차이가 이 안쪽이면 간발이다 (초).</summary>
         public float CloseSeconds => _closeSeconds;
+
+        /// <summary>발이 화면의 그 높이(아래 0, 위 1)에 있는 고양이가 자막의 띠 뒤에 서는가.</summary>
+        public bool IsBehindStrip(float viewY)
+        {
+            return viewY >= _stripFrom && viewY <= _stripTo;
+        }
 
         public CommentaryRule GetRule(CommentaryKind kind)
         {

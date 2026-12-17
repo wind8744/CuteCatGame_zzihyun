@@ -23,6 +23,11 @@ namespace CatGames.CatMakja.Editor
         private const float RowGap = 124f;
         private const float FirstRowY = 118f;
 
+        // 카드 위의 전구 줄: 그림(240×84) 셋을 이어 건다
+        private const float BulbScale = 1.3f;
+        private const float BulbStep = 312f;
+        private const float BulbLift = 30f;
+
         private static readonly Vector2 Middle = CardBuilder.Middle;
 
         public static DailyPage Build(int order)
@@ -44,7 +49,7 @@ namespace CatGames.CatMakja.Editor
             Button start = SceneKit.CreateButton(
                 root, "StartButton", MakjaStrings.CupStart, CardBuilder.Primary, SoundId.UiStart, Middle, new Vector2(0f, -470f), new Vector2(640f, 176f), 76f, UiPalette.Ink);
             Button back = SceneKit.CreateButton(
-                root, "BackButton", MakjaStrings.CupBack, CardBuilder.Secondary, SoundId.UiBack, Middle, new Vector2(0f, -668f), new Vector2(360f, 140f), CardBuilder.BodyFont, UiPalette.Ink);
+                root, "BackButton", MakjaStrings.CupBack, CardBuilder.Secondary, SoundId.UiBack, Middle, new Vector2(0f, -668f), new Vector2(360f, CardBuilder.MinTouch), CardBuilder.BodyFont, UiPalette.Ink);
 
             SceneKit.SetObject(page, "_menu", MakjaDataBuilder.LoadRequired<MatchMenuAsset>(MakjaPaths.MatchMenu));
             SceneKit.SetObject(page, "_noResult", none.gameObject);
@@ -58,6 +63,11 @@ namespace CatGames.CatMakja.Editor
                 ("_lostSeconds", MakjaStrings.DailyLostSeconds), ("_lostPercent", MakjaStrings.DailyLostPercent));
             page.ApplyModifiedPropertiesWithoutUndo();
             SceneKit.AddKeyMenu(canvas, start, back, start, back);
+
+            // 오늘의 골목은 시장의 전구 줄 아래다. 발치에는 참새.
+            RectTransform topper = CardBuilder.Topper(canvas, card, 150f);
+            for (int i = -1; i <= 1; i++) CardBuilder.Decor(topper, "Market", "SPR_Market_Bulbs", i * BulbStep, BulbLift, BulbScale);
+            CardBuilder.Sparrows(CardBuilder.Footer(canvas, card, 130f), 240f, -26f);
             SceneKit.Fit(canvas, card);
             canvas.gameObject.SetActive(false);
             return component;

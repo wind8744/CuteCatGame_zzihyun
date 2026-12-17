@@ -22,6 +22,13 @@ namespace CatGames.CatMakja.Editor
         internal const string ShoveZoneName = "ShoveZone";
         internal const string SkipAreaName = "SkipArea";
         internal const string ItemButtonName = "ItemButton";
+        internal const string StickHintName = "StickHint";
+        private const string StickBaseName = "Base";
+        private const string StickKnobName = "Knob";
+
+        // 스틱을 끝까지 미는 거리. 폰에서 8–9 mm 다. 큰 화면에서는 ControlSizer 가 줄인다.
+        private const float StickRadius = 150f;
+        internal const string ShoveArtName = "ShoveArt";
 
         private const float BadgeFont = 52f;
         private const float SmallFont = 42f;
@@ -29,7 +36,9 @@ namespace CatGames.CatMakja.Editor
         private const float HundredthFont = 56f;
         private const float BannerFont = 150f;
         private const float HintFont = 54f;
-        private const float CalloutFont = 150f;
+        private const float CalloutFont = 110f;
+        private const float CalloutTextHeight = 124f;
+        private const float CalloutBehindAlpha = 0.4f;
         private const float VerdictFont = 92f;
         private const float ChaseFont = 76f;
         private const float BurstTextShare = 0.54f;
@@ -40,6 +49,9 @@ namespace CatGames.CatMakja.Editor
         private const float NumberBox = 110f;
 
         private const float ScoreWidth = 284f;
+
+        // 띠의 모서리: 낮은 띠라 패널의 둥근 모서리를 이만큼 줄여 쓴다
+        private const float StripCorner = 2f;
         private const float ScoreGap = 10f;
         private const float BarWidth = 44f;
         private const float BarHeight = 790f;
@@ -71,7 +83,12 @@ namespace CatGames.CatMakja.Editor
         internal static readonly Vector2 Top = new Vector2(0.5f, 1f);
         internal static readonly Vector2 TopRight = new Vector2(1f, 1f);
         private static readonly Vector2 Middle = new Vector2(0.5f, 0.5f);
-        internal static readonly Vector2 Upper = new Vector2(0.5f, 0.66f);
+
+        // 가운데 알림의 자리: 깃발 고양이의 깃발 끝(화면 높이의 53 %)과 막는 턴의 내 고양이의 발(66 %) 사이의 띠다. 딱지는 그 띠에 드는 크기다.
+        // 전에는 66 % 에 600×380 이라 막는 턴의 내 고양이를 덮었다.
+        private static readonly Vector2 Between = new Vector2(0.5f, 0.595f);
+        private static readonly Vector2 CalloutSize = new Vector2(500f, 270f);
+        private static readonly Vector2 CountSize = new Vector2(240f, 150f);
         private static readonly Vector2 Lower = new Vector2(0.5f, 0.25f);
 
         // 허브 §6.1 의 두 구역 (오른손 배치). 왼손 배치는 MatchControls 가 뒤집는다.
@@ -106,7 +123,7 @@ namespace CatGames.CatMakja.Editor
             SceneKit.SetObject(hud, "_runBadge", runBadge);
             SceneKit.SetObject(hud, "_blockBadge", blockBadge);
 
-            Image halfStrip = SceneKit.CreateImage(canvas, "Half", "SPR_Caption_Strip", TopLeft, new Vector2(134f, -178f), new Vector2(200f, 68f));
+            Image halfStrip = Strip(canvas, "Half", TopLeft, new Vector2(134f, -178f), new Vector2(200f, 68f));
             SceneKit.SetObject(hud, "_firstHalf", HalfLabel(halfStrip, "First", MakjaStrings.HudFirstHalf));
             SceneKit.SetObject(hud, "_secondHalf", HalfLabel(halfStrip, "Second", MakjaStrings.HudSecondHalf));
 
@@ -133,7 +150,26 @@ namespace CatGames.CatMakja.Editor
             var fitted = new SerializedObject(controls);
             SceneKit.SetObject(fitted, "_fitter", canvas.GetComponent<SafeAreaFitter>());
             fitted.ApplyModifiedPropertiesWithoutUndo();
+
+            TouchStick stick = canvas.GetComponentInChildren<TouchStick>();
+            Transform zone = stick.transform;
+            AddSizer(canvas, stick, new Object[] { hint.rectTransform, shoveArt, item.transform }, new Object[] { zone.Find(StickBaseName), zone.Find(StickKnobName) });
             return canvas;
+        }
+
+        /// <summary>
+        /// 큰 화면에서 조작의 그림을 엄지에 맞게 줄이는 컴포넌트를 붙인다. cornerArt 는 SafeAreaFitter 의 목록에 든, 아래 구석에 붙은 그림들이다.
+        /// 스틱이 없는 캔버스(연습의 손가락)는 stick 에 null 을 넣는다: 같은 배율로 줄어 손가락이 단추를 그대로 짚는다.
+        /// </summary>
+        internal static void AddSizer(RectTransform canvas, TouchStick stick, Object[] cornerArt, Object[] sized)
+        {
+            var sizer = new SerializedObject(canvas.gameObject.AddComponent<ControlSizer>());
+            SceneKit.SetObject(sizer, "_fitter", canvas.GetComponent<SafeAreaFitter>());
+            SceneKit.SetObjects(sizer, "_cornerArt", cornerArt);
+            SceneKit.SetObjects(sizer, "_sized", sized);
+            if (stick != null) SceneKit.SetObject(sizer, "_stick", stick);
+            SceneKit.Find(sizer, "_radius").floatValue = StickRadius;
+            sizer.ApplyModifiedPropertiesWithoutUndo();
         }
 
         /// <summary>화면을 덮는 투명한 누름 판.</summary>
@@ -163,20 +199,21 @@ namespace CatGames.CatMakja.Editor
             var serialized = new SerializedObject(controls);
 
             Image stickZone = TouchPlate(canvas, StickZoneName, Vector2.zero, StickZoneMax);
-            Image stickBase = SceneKit.CreateImage(stickZone.transform, "Base", "SPR_Stick_Base", Vector2.zero, StickHintPosition, StickSize);
-            Image knob = SceneKit.CreateImage(stickZone.transform, "Knob", "SPR_Stick_Knob", Vector2.zero, StickHintPosition, KnobSize);
+            Image stickBase = SceneKit.CreateImage(stickZone.transform, StickBaseName, "SPR_Stick_Base", Vector2.zero, StickHintPosition, StickSize);
+            Image knob = SceneKit.CreateImage(stickZone.transform, StickKnobName, "SPR_Stick_Knob", Vector2.zero, StickHintPosition, KnobSize);
             TouchStick stick = stickZone.gameObject.AddComponent<TouchStick>();
             var stickSerialized = new SerializedObject(stick);
             SceneKit.SetObject(stickSerialized, "_base", stickBase.rectTransform);
             SceneKit.SetObject(stickSerialized, "_knob", knob.rectTransform);
+            SceneKit.Find(stickSerialized, "_radius").floatValue = StickRadius;
             stickSerialized.ApplyModifiedPropertiesWithoutUndo();
 
             Image shoveZone = TouchPlate(canvas, ShoveZoneName, ShoveZoneMin, ShoveZoneMax);
             TouchButton shove = shoveZone.gameObject.AddComponent<TouchButton>();
 
-            hint = SceneKit.CreateImage(canvas, "StickHint", "SPR_Stick_Hint", Vector2.zero, StickHintPosition, StickSize);
+            hint = SceneKit.CreateImage(canvas, StickHintName, "SPR_Stick_Hint", Vector2.zero, StickHintPosition, StickSize);
 
-            shoveArt = SceneKit.CreateRect(canvas, "ShoveArt", new Vector2(1f, 0f), ShovePosition, RingSize);
+            shoveArt = SceneKit.CreateRect(canvas, ShoveArtName, new Vector2(1f, 0f), ShovePosition, RingSize);
             RectTransform charge = SceneKit.CreateRect(shoveArt, "Charge", Middle, Vector2.zero, RingSize);
             SceneKit.CreateImage(charge, "Track", "SPR_ShoveButton_ChargeTrack", Middle, Vector2.zero, RingSize);
             Image ring = SceneKit.CreateImage(charge, "Ring", "SPR_ShoveButton_ChargeRing", Middle, Vector2.zero, RingSize);
@@ -195,6 +232,7 @@ namespace CatGames.CatMakja.Editor
             SceneKit.SetObject(serialized, "_shove", shove);
             SceneKit.SetObject(serialized, "_hint", Group(hint));
             SceneKit.SetObject(serialized, "_shoveArt", shoveArt);
+            SceneKit.SetObject(serialized, "_shoveGroup", Group(shoveArt));
             SceneKit.SetObject(serialized, "_shoveFace", face);
             SceneKit.SetObject(serialized, "_pressed", Group(pressed, 0f));
             SceneKit.SetObject(serialized, "_cooldown", cooldown);
@@ -302,7 +340,7 @@ namespace CatGames.CatMakja.Editor
 
         private static ScoreLabel Score(Transform parent, string name, string key, float x, Color color)
         {
-            RectTransform root = SceneKit.CreateImage(parent, name, "SPR_Caption_Strip", Middle, new Vector2(x, 0f), new Vector2(ScoreWidth, 68f)).rectTransform;
+            RectTransform root = Strip(parent, name, Middle, new Vector2(x, 0f), new Vector2(ScoreWidth, 68f)).rectTransform;
             RectTransform label = SceneKit.CreateRect(root, "Label", Middle, new Vector2(-72f, 0f), new Vector2(110f, 56f));
             SceneKit.AddLabel(label, key, SmallFont, SmallFont * 0.9f, color);
             RectTransform value = SceneKit.CreateRect(root, "Value", Middle, new Vector2(62f, 0f), new Vector2(136f, 56f));
@@ -369,16 +407,19 @@ namespace CatGames.CatMakja.Editor
         // 가운데 알림: 카메라가 훑는 동안의 역할, 그리고 출발 신호와 이어 하기의 숫자
         private static RectTransform BuildMiddle(RectTransform canvas, SerializedObject hud)
         {
-            RectTransform middle = SceneKit.CreateRect(canvas, "Middle", Upper, Vector2.zero, Vector2.zero);
+            RectTransform middle = SceneKit.CreateRect(canvas, "Middle", Between, Vector2.zero, Vector2.zero);
             SceneKit.SetObject(hud, "_runBanner", Banner(middle, "RunBanner", "SPR_RoleBadge_Run", MakjaStrings.HudRun, MakjaStrings.BannerRun, MakjaStrings.BannerRunHint));
             SceneKit.SetObject(hud, "_blockBanner", Banner(middle, "BlockBanner", "SPR_RoleBadge_Block", MakjaStrings.HudBlock, MakjaStrings.BannerBlock, MakjaStrings.BannerBlockHint));
             SceneKit.SetObject(hud, "_ready", Callout(middle, "Ready", MakjaStrings.BannerReady));
             SceneKit.SetObject(hud, "_go", Callout(middle, "Go", MakjaStrings.BannerGo));
 
             Image count = CalloutPlate(middle, "Count");
-            RectTransform number = SceneKit.CreateRect(count.transform, "Number", Middle, Vector2.zero, new Vector2(300f, 200f));
+            RectTransform number = SceneKit.CreateRect(count.transform, "Number", Middle, Vector2.zero, CountSize);
             SceneKit.SetObject(hud, "_countText", SceneKit.AddNumber(number, CalloutFont * 1.2f, UiPalette.Ink));
             SceneKit.SetObject(hud, "_count", Group(count, 0f));
+
+            // 딱지가 떠 있는 동안 고양이가 그 뒤로 걸어 들어오면 비친다 (준비 중에도 막는 고양이는 움직인다)
+            AddPeek(canvas, count.rectTransform, middle.gameObject.AddComponent<CanvasGroup>(), CalloutBehindAlpha);
             return middle;
         }
 
@@ -396,7 +437,7 @@ namespace CatGames.CatMakja.Editor
         private static CanvasGroup Callout(Transform parent, string name, string key)
         {
             Image plate = CalloutPlate(parent, name);
-            RectTransform label = SceneKit.CreateRect(plate.transform, "Label", Middle, Vector2.zero, BurstText(plate, 190f));
+            RectTransform label = SceneKit.CreateRect(plate.transform, "Label", Middle, Vector2.zero, BurstText(plate, CalloutTextHeight));
             SceneKit.AddLabel(label, key, CalloutFont, CalloutFont * 0.5f, UiPalette.Ink);
             return Group(plate, 0f);
         }
@@ -423,7 +464,16 @@ namespace CatGames.CatMakja.Editor
         private static Image CalloutPlate(Transform parent, string name)
         {
             return SceneKit.CreateImage(
-                parent, name, MakjaViewBuilder.LoadSprite("Fx", "SPR_WordSticker_Burst"), Middle, Vector2.zero, new Vector2(680f, 430f));
+                parent, name, MakjaViewBuilder.LoadSprite("Fx", "SPR_WordSticker_Burst"), Middle, Vector2.zero, CalloutSize);
+        }
+
+        // 숫자와 전·후반의 띠: 작은 글이 바쁜 그림(참새, 번호판, 빨랫줄) 위에서 섞이지 않게 바탕이 비치지 않는다
+        internal static Image Strip(Transform parent, string name, Vector2 anchor, Vector2 position, Vector2 size)
+        {
+            Image strip = SceneKit.CreateImage(parent, name, CardBuilder.InnerPanel, anchor, position, size);
+            strip.color = UiPalette.Ink;
+            strip.pixelsPerUnitMultiplier = StripCorner;
+            return strip;
         }
 
         /// <summary>터짐 딱지 안에서 글이 설 수 있는 자리. 그림의 크림색은 가시 사이가 안으로 들어와 있어 너비의 절반 남짓만 비어 있다.</summary>
@@ -530,7 +580,7 @@ namespace CatGames.CatMakja.Editor
         }
 
         // 뒤로 고양이가 들어오면 비친다
-        private static void AddPeek(RectTransform canvas, RectTransform area, CanvasGroup group, float behindAlpha)
+        internal static void AddPeek(RectTransform canvas, RectTransform area, CanvasGroup group, float behindAlpha)
         {
             group.blocksRaycasts = false;
             group.interactable = false;

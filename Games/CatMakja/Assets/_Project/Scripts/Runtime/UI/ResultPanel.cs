@@ -5,11 +5,14 @@ using UnityEngine.UI;
 using CatGames.CatMakja.Core;
 using CatGames.Core;
 using CatGames.Core.Events;
+using TMPro;
 
 namespace CatGames.CatMakja.UI
 {
     /// <summary>
     /// 결과 카드 (허브 §4.2): 이겼는지, 두 팀의 기록과 그 차이, 중계 한 줄, 그리고 단추들. 큰 단추가 이어지는 길이다
+    /// 중계 한 줄은 이 경기의 가장 큰 장면을 말한 그 줄이다 (CommentaryRecalled): 달리는 동안에는 읽을 틈이 없던 것을 여기서 읽는다.
+    /// 말할 장면이 없던 경기에는 결과마다 정해 둔 한마디가 선다.
     /// (지면 다시 하기, 이기면 다음으로). 대회에서 같은 판을 두 번 지면 "순한 맛으로" 가 함께 선다.
     /// 이겼는지는 카드가 뜨는 순간 보인다: 끝 장면에서 이미 본 것을 감추면 떨리지 않고 기쁨만 늦는다. 그 아래에서 두 기록이 나란히 다시 달리고
     /// (RecordRace), 다 달리면 아직 모르던 것, 곧 얼마나 차이 났는지와 나머지가 나온다. 누르면 달리기를 건너뛴다.
@@ -35,6 +38,9 @@ namespace CatGames.CatMakja.UI
 
         // 3판 2선승이면 중계 한 줄의 자리에 승수가 선다
         [SerializeField] private GameObject[] _notes = Array.Empty<GameObject>();
+
+        // 이 경기의 큰 장면을 말한 줄. 글은 MatchCommentary 가 보낸다.
+        [SerializeField] private TMP_Text _quote;
         [SerializeField] private LocalizeStringEvent _series;
 
         [Header("Button labels")]
@@ -54,7 +60,10 @@ namespace CatGames.CatMakja.UI
         [SerializeField] private RectTransform _skin;
         [SerializeField] private RectTransform _newsPlace;
         [SerializeField] private NewsBoard _news;
-        [SerializeField] private float _fold = 150f;
+        [SerializeField] private float _fold = 128f;
+
+        // 다 편 판의 아랫변 (카드의 틀보다 이만큼 아래다: 중계 한 줄이 두 줄이 되며 단추가 내려왔다)
+        [SerializeField] private float _open = -30f;
 
         // 두 기록이 달리는 동안에는 아직 빈 아래쪽을 접어 두고, 다 달리면 편다
         [SerializeField] private float _raceFold = 440f;
@@ -84,6 +93,8 @@ namespace CatGames.CatMakja.UI
         private EventBus _bus;
         private MatchEnded _result;
         private bool _isSeries;
+        private bool _hasQuote;
+        private bool _isRevealed;
         private float _age;
         private float _sinceReveal;
         private float _restFold;
@@ -106,6 +117,7 @@ namespace CatGames.CatMakja.UI
             _bus.Subscribe<LineupReady>(OnLineupReady);
             _bus.Subscribe<ResultReady>(OnResultReady);
             _bus.Subscribe<RewardShown>(OnRewardShown);
+            _bus.Subscribe<CommentaryRecalled>(OnCommentaryRecalled);
         }
 
         private void OnDisable()
@@ -119,6 +131,7 @@ namespace CatGames.CatMakja.UI
             _bus.Unsubscribe<LineupReady>(OnLineupReady);
             _bus.Unsubscribe<ResultReady>(OnResultReady);
             _bus.Unsubscribe<RewardShown>(OnRewardShown);
+            _bus.Unsubscribe<CommentaryRecalled>(OnCommentaryRecalled);
         }
 
         private void Update()
@@ -193,6 +206,15 @@ namespace CatGames.CatMakja.UI
         private void OnMatchBegan(MatchBegan message)
         {
             _content.SetActive(false);
+            _hasQuote = false;
+        }
+
+        // 카드보다 먼저 올 수도 나중에 올 수도 있다 (둘 다 경기의 끝에 난다)
+        private void OnCommentaryRecalled(CommentaryRecalled line)
+        {
+            _quote.text = line.Text;
+            _hasQuote = true;
+            if (_content.activeSelf) SetRevealed(_isRevealed);
         }
 
         // 소품을 얻는 카드가 이 자리에 선다
@@ -219,7 +241,7 @@ namespace CatGames.CatMakja.UI
             var leave = (RectTransform)_titleButton.transform;
             leave.anchoredPosition = new Vector2(ready.OffersGentle ? _asideX : 0f, leave.anchoredPosition.y);
             _leaveLabel.SetEntry(_leaveKeys[(int)ready.Mode]);
-            _restFold = isWon ? _fold : 0f;
+            _restFold = isWon ? _fold : _open;
             _newsPlace.anchoredPosition = new Vector2(0f, _restFold);
             _news.Show(ready.News);
             _isSeries = ready.IsSeries;
@@ -258,7 +280,10 @@ namespace CatGames.CatMakja.UI
         // 두 기록이 다 달린 뒤에 나오는 것들
         private void SetRevealed(bool isRevealed)
         {
-            foreach (GameObject note in _notes) note.SetActive(isRevealed && !_isSeries);
+            _isRevealed = isRevealed;
+            bool hasLine = isRevealed && !_isSeries;
+            foreach (GameObject note in _notes) note.SetActive(hasLine && !_hasQuote);
+            _quote.gameObject.SetActive(hasLine && _hasQuote);
             _difference.gameObject.SetActive(isRevealed);
             _series.gameObject.SetActive(isRevealed && _isSeries);
             _newsPlace.gameObject.SetActive(isRevealed);

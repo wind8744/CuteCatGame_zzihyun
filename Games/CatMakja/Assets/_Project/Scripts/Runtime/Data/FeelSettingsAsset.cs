@@ -39,7 +39,7 @@ namespace CatGames.CatMakja.Data
         [SerializeField] private float _cameraOwnerHeight = 0.36f;
         [SerializeField] private float _cameraEndMargin = 6f;
         [SerializeField] private float _cameraBlockLeadMax = 4.5f;
-        [SerializeField] private float _cameraOwnerMargin = 0.15f;
+        [SerializeField] private float _cameraOwnerMargin = 0.3f;
 
         // 구간의 길이 (초)
         [SerializeField] private float _halfEndSeconds = 1.5f;

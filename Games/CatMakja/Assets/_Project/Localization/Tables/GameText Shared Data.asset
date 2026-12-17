@@ -2227,6 +2227,14 @@ MonoBehaviour:
     m_Key: title.whiffShort
     m_Metadata:
       m_Items: []
+  - m_Id: 794310743154688
+    m_Key: practice.skipNote
+    m_Metadata:
+      m_Items: []
+  - m_Id: 794310755737600
+    m_Key: result.swapItem
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

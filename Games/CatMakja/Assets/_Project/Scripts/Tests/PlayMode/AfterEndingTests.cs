@@ -29,6 +29,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
         private const string LeagueCard = LeagueCanvas + "/Card";
         private const string DailyCard = DailyCanvas + "/Card";
         private const string Crown = TitleMenu + "/Cats/Cat_Hero/Crown";
+        private const string Trophy = TitleCanvas + "/Backdrop/Trophy_";
         private const string NewsChips = ResultCanvas + "/Content/Card/NewsPlace/News/Chip";
         private const string KeyboardName = "MakjaTestKeyboard";
 
@@ -53,6 +54,23 @@ namespace CatGames.CatMakja.Tests.PlayMode
         {
             if (_keyboard != null) InputSystem.RemoveDevice(_keyboard);
             _keyboard = null;
+        }
+
+        /// <summary>매운맛은 넷을 다 이겨야 왕관이지만, 한 판을 이길 때마다 그 맵의 소품이 타이틀 골목의 담 밑에 놓인다. 이긴 기록에서 센다.</summary>
+        [UnityTest]
+        public IEnumerator League_EachRoundWon_PutsItsPropInTheTitleAlley()
+        {
+            Services.Get<CampaignProgress>().Win("SpicyMarket", false);
+            yield return BootToTitle();
+            foreach (string round in LeagueRounds) Assert.AreEqual(round == "SpicyMarket", IsShown(Trophy + round), round);
+            Assert.IsFalse(IsShown(Crown), "왕관은 넷을 다 이긴 뒤다");
+
+            Services.Get<CampaignProgress>().Win("SpicyAlley", false);
+            yield return Relaunch(SystemLanguage.Korean);
+            yield return BootToTitle();
+            Find(Trophy + "SpicyAlley");
+            Find(Trophy + "SpicyMarket");
+            Assert.IsFalse(IsShown(Trophy + "SpicyLiving"));
         }
 
         [UnityTest]

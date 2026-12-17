@@ -35,6 +35,10 @@ namespace CatGames.CatMakja.Editor
             "SPR_Alley_StartLine", "SPR_Alley_FinishLine", "SPR_AlleyDecal_ChalkArrow", "SPR_AlleyDecal_ChalkFish", "SPR_AlleyDecal_Drain",
             "SPR_AlleyDecal_PawPrints", "SPR_AlleyDecal_Puddle", "SPR_AlleyChoke_Wall", "SPR_AlleyBoxPile_3", "SPR_Alley_FlowerPot_B",
             "SPR_Alley_TrashCan", "SPR_Boot_Stand", "SPR_Living_Rug",
+
+            // 타이틀의 리그 보상(§11.2)과 메타 화면의 머리 장식
+            "SPR_AlleyBoxPile_2", "SPR_Rooftop_PepperPot", "SPR_Market_FishBox", "SPR_Living_YarnBasket", "SPR_Living_ToyMouse",
+            "SPR_Rooftop_Laundry_Still", "SPR_Market_Bulbs",
         };
 
         [MenuItem("CatGames/Makja/Build Art Imports")]

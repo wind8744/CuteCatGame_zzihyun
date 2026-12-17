@@ -302,6 +302,27 @@ namespace CatGames.CatMakja.Tests.Editor
         }
 
         [Test]
+        public void Result_ItemPickedOnTheCard_IsCarriedIntoTheRematch_WithoutTouchingThisMatch()
+        {
+            MatchDirector director = NewDirector(_feel, true, true);
+            director.Begin(Seed, true);
+            director.ChooseItem(ItemKind.Spring);
+            Play(director, null);
+            Assert.AreEqual(MatchStage.Result, director.Stage);
+            Assert.IsTrue(director.CanChooseItem, "진 뒤에 대진 카드까지 돌아가지 않고 결과 카드에서 바꾼다");
+            float stageTime = director.StageTime;
+            ItemKind carried = director.World.GetCat(director.PlayerCat).Item;
+
+            director.ChooseItem(ItemKind.Box);
+            Assert.AreEqual(ItemKind.Box, director.PlayerItem);
+            Assert.AreEqual(stageTime, director.StageTime, "결과 카드의 시간은 다시 세지 않는다");
+            Assert.AreEqual(carried, director.World.GetCat(director.PlayerCat).Item, "끝난 판의 고양이에게 쥐여 주지 않는다");
+
+            director.Begin(Seed, true);
+            Assert.AreEqual(ItemKind.Box, director.PlayerItem, "다시 하는 판이 그 소품으로 시작한다");
+        }
+
+        [Test]
         public void Items_BothHalves_PlayerGetsThePickAndOthersTheirOwn_TwiceEach()
         {
             MatchDirector director = NewDirector(_feel, true, true);

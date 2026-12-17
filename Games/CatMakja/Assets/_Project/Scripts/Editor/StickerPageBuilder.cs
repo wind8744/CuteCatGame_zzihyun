@@ -127,7 +127,7 @@ namespace CatGames.CatMakja.Editor
             how.textWrappingMode = TextWrappingModes.Normal;
             how.alignment = TextAlignmentOptions.Midline;
             Button back = SceneKit.CreateButton(
-                root, "BackButton", MakjaStrings.CupBack, CardBuilder.Secondary, SoundId.UiBack, Middle, new Vector2(0f, -704f), new Vector2(360f, 140f), CardBuilder.BodyFont, UiPalette.Ink);
+                root, "BackButton", MakjaStrings.CupBack, CardBuilder.Secondary, SoundId.UiBack, Middle, new Vector2(0f, -704f), new Vector2(360f, CardBuilder.MinTouch), CardBuilder.BodyFont, UiPalette.Ink);
 
             var component = canvas.gameObject.AddComponent<StickerPage>();
             var page = new SerializedObject(component);
@@ -146,6 +146,11 @@ namespace CatGames.CatMakja.Editor
             buttons.CopyTo(keys, 0);
             keys[buttons.Length] = back;
             SceneKit.AddKeyMenu(canvas, back, back, keys);
+
+            // 리본으로 묶은 앨범
+            RectTransform topper = CardBuilder.Topper(canvas, card, 116f);
+            CardBuilder.Decor(topper, "UI", "SPR_Ribbon_Bow", 0f, -24f, 0.9f);
+            CardBuilder.Sparrows(CardBuilder.Footer(canvas, card, 130f), 240f, -26f);
             SceneKit.Fit(canvas, card);
             canvas.gameObject.SetActive(false);
             return component;

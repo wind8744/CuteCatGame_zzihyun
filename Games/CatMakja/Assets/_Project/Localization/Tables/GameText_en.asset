@@ -2278,6 +2278,14 @@ MonoBehaviour:
     m_Localized: 'Whiff: Short'
     m_Metadata:
       m_Items: []
+  - m_Id: 794310743154688
+    m_Localized: You can redo it in Settings
+    m_Metadata:
+      m_Items: []
+  - m_Id: 794310755737600
+    m_Localized: Swap
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

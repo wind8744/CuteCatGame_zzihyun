@@ -240,6 +240,59 @@ namespace CatGames.CatMakja.Tests.Editor
         }
 
         [Test]
+        public void Desk_CatBehindTheStrip_HoldsNewLines_AndLetsTheShownOneGoOnceRead()
+        {
+            var shown = new List<CommentaryKind>();
+            CommentaryDesk desk = NewDesk(shown, 2.5f);
+            desk.IsCrowded = true;
+            desk.Offer(CommentaryKind.Hazard, 0);
+            Assert.AreEqual(0, shown.Count, "고양이가 자막의 자리에 있으면 새 줄을 띄우지 않는다");
+
+            desk.IsCrowded = false;
+            desk.Offer(CommentaryKind.Block, 0);
+            CollectionAssert.AreEqual(new[] { CommentaryKind.Block }, shown, "비키면 다시 말한다");
+
+            Pass(desk, _set.MinShowSeconds - Frame * 2f);
+            desk.IsCrowded = true;
+            desk.Tick(Frame);
+            Assert.IsTrue(desk.IsShown, "읽을 만큼은 보인다");
+            Pass(desk, Frame * 4f);
+            Assert.IsFalse(desk.IsShown, "그 뒤에는 고양이를 가리지 않게 내린다");
+        }
+
+        [Test]
+        public void Desk_CatBehindTheStrip_TheEndOfTheTurnIsStillTold()
+        {
+            var shown = new List<CommentaryKind>();
+            CommentaryDesk desk = NewDesk(shown, 2.5f);
+            desk.IsCrowded = true;
+            desk.Offer(CommentaryKind.Finish, 0);
+            CollectionAssert.AreEqual(new[] { CommentaryKind.Finish }, shown, "턴의 끝은 미루지 않는다");
+            Pass(desk, _set.MinShowSeconds + Frame * 4f);
+            Assert.IsTrue(desk.IsShown, "일찍 내리지도 않는다");
+        }
+
+        [Test]
+        public void Desk_Recall_ComesRightAfterTheShownLine_AndIsDroppedWhenACardCovers()
+        {
+            var shown = new List<CommentaryKind>();
+            CommentaryDesk desk = NewDesk(shown, 2f);
+            desk.Offer(CommentaryKind.Finish, 0);
+            desk.Recall(new CommentaryLine(CommentaryKind.Fall, 0, 1, 0));
+            Assert.AreEqual(1, shown.Count, "떠 있는 줄을 밀어내지 않는다");
+            Pass(desk, 2f + Frame);
+            CollectionAssert.AreEqual(new[] { CommentaryKind.Finish, CommentaryKind.Fall }, shown, "내려가는 대로 틈 없이 다시 말한다");
+
+            desk.Recall(new CommentaryLine(CommentaryKind.Block, 0, 1, 0));
+            desk.Clear();
+            Pass(desk, 3f);
+            Assert.AreEqual(2, shown.Count, "카드가 덮으면 버린다");
+
+            desk.Recall(new CommentaryLine(CommentaryKind.Block, 0, 1, 0));
+            Assert.AreEqual(3, shown.Count, "떠 있는 줄이 없으면 쉬는 시간과 상관없이 바로다");
+        }
+
+        [Test]
         public void Desk_OfferingAndTicking_DoesNotAllocate()
         {
             var bags = new CommentaryBags(1);

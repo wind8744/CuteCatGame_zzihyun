@@ -150,7 +150,7 @@ namespace CatGames.CatMakja.View
             }
             else
             {
-                // 막는 턴: 깃발 고양이 쪽으로 치우치되 내 고양이는 화면 안쪽에 남긴다
+                // 막는 턴: 깃발 고양이 쪽으로 치우치되 내 고양이는 화면 안쪽에 남긴다. 아래쪽 여백은 두 엄지가 덮는 띠보다 높아야 한다 (허브 §6.1)
                 float lean = Mathf.Clamp((otherY - ownerY) * HalfOf, -_feel.CameraBlockLeadMax, _feel.CameraBlockLeadMax);
                 center = ownerY + lean;
                 float reach = half * (1f - 2f * _feel.CameraOwnerMargin);

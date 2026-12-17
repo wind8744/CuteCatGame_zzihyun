@@ -53,7 +53,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
             Assert.AreEqual(MatchStage.Replay, Director.Stage, "전제: 다시 보는 중이다");
             Assert.Greater(replayed, 0, "전제: 다시 본 장면에 사건이 있다");
             Assert.AreEqual(0, simEvents, "소리·중계·스티커가 듣는 사건은 다시 오지 않는다");
-            CollectionAssert.IsEmpty(_told, "중계가 새로 말하지 않는다");
+            Assert.LessOrEqual(_told.Count, 1, "다시 본 장면의 사건마다 새로 말하지 않는다. 그 장면의 한 줄만 한 번 더 띄운다");
             Assert.AreEqual(stickers, Director.Stickers.Count);
             Assert.AreEqual(ticks, Director.World.ClockTicks, "경기의 시계는 그대로다");
             Assert.AreEqual(record.Seconds, (Director.Half == 0 ? Director.FirstRecord : Director.SecondRecord).Seconds);
@@ -64,6 +64,18 @@ namespace CatGames.CatMakja.Tests.PlayMode
             Match.Advance(Frame, default);
             Assert.AreNotEqual(MatchStage.Replay, Director.Stage, "누르면 곧바로 넘어간다");
             Assert.AreEqual(0f, Find(ReplayFrame).GetComponent<CanvasGroup>().alpha);
+        }
+
+        /// <summary>싸우는 동안에는 자막을 읽을 눈이 없다: 다시 보기가 도는 동안 그 장면의 줄을 한 번 더 띄운다. 턴의 끝을 알린 줄이 내려간 뒤다.</summary>
+        [UnityTest]
+        public IEnumerator Replay_SaysTheLineOfThatSceneOnceMore()
+        {
+            yield return OpenMatch();
+            yield return PlayToReplay();
+            _told.Clear();
+            while (Director.Stage == MatchStage.Replay) Match.Advance(Frame, default);
+            Assert.AreEqual(1, _told.Count, "다시 보기 위에 그 장면의 한 줄이 한 번 뜬다");
+            Assert.IsFalse(string.IsNullOrWhiteSpace(_told[0]));
         }
 
         /// <summary>AI 끼리 100판에는 나오지 않는 끝: 완주하지 못한 기록을 후반이 넘는다. 전반의 깃발 고양이를 첫 길목에 붙들어 만든다. 누가 넘었는지에 따라 하는 말이 다르다.</summary>

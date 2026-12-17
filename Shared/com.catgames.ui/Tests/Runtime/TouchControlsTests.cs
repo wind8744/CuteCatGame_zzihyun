@@ -148,6 +148,39 @@ namespace CatGames.UI.Tests
         }
 
         [UnityTest]
+        public IEnumerator Stick_RadiusUntouched_IsTheSceneValue()
+        {
+            yield return null;
+            Assert.AreEqual(150f, _stick.Radius, "부르지 않으면 씬에 적힌 값 그대로다");
+            _stick.OnPointerDown(At(Thumb, 400f, 300f));
+            _stick.OnDrag(At(Thumb, 400f, 375f));
+            Assert.Less(_stick.Value.y, 0.6f, "반지름의 절반은 끝이 아니다");
+        }
+
+        [UnityTest]
+        public IEnumerator Stick_RadiusHalved_ReachesFullTiltAtHalfTheTravel()
+        {
+            yield return null;
+            _stick.OnPointerDown(At(Thumb, 400f, 300f));
+            _stick.OnDrag(At(Thumb, 400f, 375f));
+            Assert.IsTrue(_stick.IsHeld);
+
+            _stick.SetRadius(75f);
+            Assert.AreEqual(75f, _stick.Radius);
+            Assert.IsFalse(_stick.IsHeld, "쥐고 있던 손가락은 놓는다");
+            Assert.AreEqual(Vector2.zero, _stick.Value);
+
+            _stick.OnPointerDown(At(Thumb, 400f, 300f));
+            _stick.OnDrag(At(Thumb, 400f, 375f));
+            Assert.AreEqual(1f, _stick.Value.y, Tolerance, "줄인 반지름만큼 끌면 끝까지다");
+
+            _stick.SetRadius(75f);
+            Assert.IsTrue(_stick.IsHeld, "같은 값이면 아무 일도 없다");
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => _stick.SetRadius(0f));
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => _stick.SetRadius(float.NaN));
+        }
+
+        [UnityTest]
         public IEnumerator Stick_SecondFinger_IsIgnoredAndLockReleases()
         {
             yield return null;

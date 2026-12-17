@@ -8,6 +8,7 @@ using CatGames.CatMakja.Data;
 using CatGames.CatMakja.Sim;
 using CatGames.CatMakja.Sim.Headless;
 using CatGames.CatMakja.UI;
+using CatGames.UI;
 using TMPro;
 using Object = UnityEngine.Object;
 
@@ -41,6 +42,13 @@ namespace CatGames.CatMakja.Editor
         internal const string Primary = "SPR_WideButton_Primary";
         internal const string Secondary = "SPR_WideButton_Secondary";
         private const float MinFont = 40f;
+
+        /// <summary>누르는 것의 가장 작은 변: 가장 좁은 기기(640×1136, 캔버스 1 단위 = 0.296 pt)에서 44 pt 다.</summary>
+        internal const float MinTouch = 150f;
+
+        // 카드 밖 장식의 참새: 그림(64)의 배율과 둘 사이
+        private const float SparrowScale = 1.5f;
+        private const float SparrowGap = 112f;
         private const string FxGroup = "Fx";
         private const float ResultHeight = 1230f;
         private const float NewsAsideX = 235f;
@@ -57,7 +65,16 @@ namespace CatGames.CatMakja.Editor
         private const float AsideX = 215f;
 
         // 결과 카드는 가운데보다 조금 위다: 아래 단추가 밀치던 엄지의 자리와 겹치지 않는다 (LayoutTests)
-        private static readonly Vector2 ResultOffset = new Vector2(0f, 110f);
+        private static readonly Vector2 ResultOffset = new Vector2(0f, 130f);
+
+        // 결과 카드의 아래쪽: 차이, 중계 한 줄(두 줄까지), 큰 단추와 소품 칩, 작은 단추 둘
+        private const float ResultLineY = -236f;
+        private const float ResultRematchY = -372f;
+        private const float ResultSmallY = -533f;
+        private static readonly Vector2 ResultRematchSize = new Vector2(700f, 156f);
+        private static readonly Vector2 ResultChipSize = new Vector2(162f, 156f);
+        private static readonly Vector2 ResultQuoteSize = new Vector2(860f, 104f);
+        private const float ResultQuoteFont = 42f;
         internal static readonly Vector2 Middle = new Vector2(0.5f, 0.5f);
 
         public static void BuildCards(Button skipArea)
@@ -113,15 +130,22 @@ namespace CatGames.CatMakja.Editor
 
             RectTransform buttons = SceneKit.CreateRect(card.transform, "Buttons", Middle, Vector2.zero, Vector2.zero);
             Button rematch = SceneKit.CreateButton(
-                buttons, "RematchButton", MakjaStrings.ResultRematch, Primary, SoundId.UiStart, Middle, new Vector2(0f, -340f), new Vector2(700f, 170f), ButtonFont, UiPalette.Ink);
+                buttons, "RematchButton", MakjaStrings.ResultRematch, Primary, SoundId.UiStart, Middle, new Vector2(0f, ResultRematchY), ResultRematchSize, ButtonFont, UiPalette.Ink);
+            Button swap = BuildItemChip(buttons, (RectTransform)rematch.transform);
 
             // 순한 맛과 나가기는 나란히 설 수 있는 크기다 (비켜서는 것은 ResultPanel)
-            var small = new Vector2(400f, 140f);
+            var small = new Vector2(400f, MinTouch);
             Button gentle = SceneKit.CreateButton(
-                buttons, "GentleButton", MakjaStrings.ResultGentle, Secondary, SoundId.UiStart, Middle, new Vector2(-AsideX, -506f), small, BodyFont, UiPalette.Ink);
+                buttons, "GentleButton", MakjaStrings.ResultGentle, Secondary, SoundId.UiStart, Middle, new Vector2(-AsideX, ResultSmallY), small, BodyFont, UiPalette.Ink);
             Button title = SceneKit.CreateButton(
-                buttons, "TitleButton", MakjaStrings.ResultToTitle, Secondary, SoundId.UiBack, Middle, new Vector2(0f, -506f), small, BodyFont, UiPalette.Ink);
-            TextMeshProUGUI series = Label(card.transform, "Series", MakjaStrings.CardSeries, new Vector2(0f, -212f), new Vector2(820f, 66f), BodyFont * 0.9f, UiPalette.Ink);
+                buttons, "TitleButton", MakjaStrings.ResultToTitle, Secondary, SoundId.UiBack, Middle, new Vector2(0f, ResultSmallY), small, BodyFont, UiPalette.Ink);
+            TextMeshProUGUI series = Label(
+                card.transform, "Series", MakjaStrings.CardSeries, new Vector2(0f, ResultLineY), new Vector2(820f, 66f), BodyFont * 0.9f, UiPalette.Ink);
+
+            // 이 경기의 큰 장면을 말한 중계 한 줄. 글은 MatchCommentary 가 써서 글꼴만 언어를 따른다. 줄은 그쪽에서 이미 나눠 온다.
+            RectTransform quoteRect = SceneKit.CreateRect(card.transform, "Quote", Middle, new Vector2(0f, ResultLineY), ResultQuoteSize);
+            TextMeshProUGUI quote = SceneKit.AddWrittenText(quoteRect, ResultQuoteFont, MinFont, UiPalette.SoftInk);
+            quote.textWrappingMode = TextWrappingModes.Normal;
 
             var panel = new SerializedObject(canvas.gameObject.AddComponent<ResultPanel>());
             SceneKit.SetObject(panel, "_content", content.gameObject);
@@ -137,6 +161,7 @@ namespace CatGames.CatMakja.Editor
             SceneKit.SetObject(panel, "_gentleButton", gentle);
             SceneKit.SetObjects(panel, "_faces", Faces(content));
             SceneKit.SetObjects(panel, "_notes", System.Array.ConvertAll(new[] { win, loseClose, lose, loseFar }, side => (Object)side.transform.Find("Note").gameObject));
+            SceneKit.SetObject(panel, "_quote", quote);
             SceneKit.SetObject(panel, "_series", series.GetComponent<LocalizeStringEvent>());
             SceneKit.SetObject(panel, "_rematchLabel", rematch.GetComponentInChildren<LocalizeStringEvent>());
             SceneKit.SetStrings(panel, "_nextKeys", new[] { MakjaStrings.ResultRematch, MakjaStrings.ResultNextGame, MakjaStrings.ResultNext, MakjaStrings.ResultEnding });
@@ -152,7 +177,7 @@ namespace CatGames.CatMakja.Editor
             SceneKit.SetObject(panel, "_newsPlace", place);
             SceneKit.SetObject(panel, "_news", BuildNews(place));
             SceneKit.Find(panel, "_asideX").floatValue = AsideX;
-            SceneKit.AddKeyMenu(content, rematch, title, rematch, gentle, title);
+            SceneKit.AddKeyMenu(content, rematch, title, rematch, swap, gentle, title);
             SceneKit.Find(panel, "_secondsKey").stringValue = MakjaStrings.ResultSeconds;
             SceneKit.Find(panel, "_percentKey").stringValue = MakjaStrings.ResultPercent;
             SceneKit.Find(panel, "_closeKey").stringValue = MakjaStrings.ResultClose;
@@ -555,8 +580,43 @@ namespace CatGames.CatMakja.Editor
                 root, "Plate", MakjaViewBuilder.LoadSprite(FxGroup, "SPR_WordSticker_Burst"), Middle, new Vector2(0f, 590f), new Vector2(720f, 360f));
             plate.gameObject.AddComponent<PopIn>();
             Label(plate.transform, "Title", titleKey, Vector2.zero, HudBuilder.BurstText(plate, 160f), 128f, UiPalette.Ink);
-            Label(root, "Note", noteKey, new Vector2(0f, -212f), new Vector2(820f, 62f), SmallFont, UiPalette.SoftInk);
+            Label(root, "Note", noteKey, new Vector2(0f, ResultLineY), new Vector2(820f, 62f), SmallFont, UiPalette.SoftInk);
             return root.gameObject;
+        }
+
+        // 진 뒤에 대진표로 나갔다 오지 않고 소품을 바꾸는 칩: 지금 든 것의 그림과 "바꾸기". 큰 단추의 오른쪽에 서고, 설 때만 큰 단추가 좁아진다 (ResultItem).
+        private static Button BuildItemChip(RectTransform buttons, RectTransform rematch)
+        {
+            const float LabelHeight = 50f;
+            const float LabelBottom = 20f;
+            const float Margin = 4f;
+            const float Gap = 14f;
+            float x = (ResultRematchSize.x - ResultChipSize.x) * 0.5f;
+            Button chip = SceneKit.CreateButton(
+                buttons, "ItemSwapButton", MakjaStrings.ResultSwapItem, Secondary, SoundId.UiTap, Middle, new Vector2(x, ResultRematchY), ResultChipSize, MinFont,
+                UiPalette.Ink);
+
+            // 글은 단추의 아래쪽에, 그림은 그 위에 선다
+            TextMeshProUGUI label = chip.GetComponentInChildren<TextMeshProUGUI>();
+            label.fontSizeMin = MinFont;
+            RectTransform rect = label.rectTransform;
+            rect.anchorMax = new Vector2(1f, 0f);
+            rect.offsetMin = new Vector2(Margin, LabelBottom);
+            rect.offsetMax = new Vector2(-Margin, LabelBottom + LabelHeight);
+            Object[] icons = HudBuilder.ItemIcons();
+            Image icon = SceneKit.CreateImage(chip.transform, "Icon", (Sprite)icons[0], Middle, new Vector2(0f, 30f), new Vector2(78f, 78f));
+
+            // 카드는 꺼져 있는 동안 소식을 못 듣는다: 늘 켜져 있는 캔버스에 붙인다 (대진과 결과의 소식은 카드가 켜지기 전에 온다)
+            var item = new SerializedObject(buttons.GetComponentInParent<Canvas>().rootCanvas.gameObject.AddComponent<ResultItem>());
+            SceneKit.SetObject(item, "_button", chip);
+            SceneKit.SetObject(item, "_icon", icon);
+            SceneKit.SetObjects(item, "_icons", icons);
+            SceneKit.SetObject(item, "_rematch", rematch);
+            float width = ResultRematchSize.x - ResultChipSize.x - Gap;
+            SceneKit.Find(item, "_sharedWidth").floatValue = width;
+            SceneKit.Find(item, "_sharedX").floatValue = (width - ResultRematchSize.x) * 0.5f;
+            item.ApplyModifiedPropertiesWithoutUndo();
+            return chip;
         }
 
         // 결과 카드의 한 줄: 이름표, 달리는 길, 기록이 저마다 제 칸에 선다. 달리는 동안에는 기록의 자리에서 시간이 올라간다.
@@ -652,6 +712,50 @@ namespace CatGames.CatMakja.Editor
             Image card = SceneKit.CreateImage(screen, "Card", Panel, Middle, position, size);
             card.gameObject.AddComponent<PopIn>();
             return card;
+        }
+
+        /// <summary>카드의 위 가장자리에 올려 두는 장식의 자리. 키가 큰 화면에서 남는 자리에만 보인다 (SpareRoom). reach 는 장식의 키다.</summary>
+        internal static RectTransform Topper(RectTransform canvas, Image card, float reach)
+        {
+            return Spare(canvas, card, "Topper", new Vector2(0.5f, 1f), reach, false);
+        }
+
+        /// <summary>카드의 아래 가장자리 밑에 놓는 장식의 자리.</summary>
+        internal static RectTransform Footer(RectTransform canvas, Image card, float reach)
+        {
+            return Spare(canvas, card, "Footer", new Vector2(0.5f, 0f), reach, true);
+        }
+
+        /// <summary>장식 하나. 밑변의 가운데가 자리다 (아래 장식은 윗변). 그림의 크기에 배율을 곱한다.</summary>
+        internal static Image Decor(RectTransform spot, string group, string sprite, float x, float y, float scale, float tilt = 0f)
+        {
+            Sprite picture = MakjaViewBuilder.LoadSprite(group, sprite);
+            Image decor = SceneKit.CreateImage(spot, sprite, picture, Middle, Vector2.zero, picture.rect.size * scale);
+            decor.rectTransform.pivot = new Vector2(0.5f, spot.anchorMin.y > 0.5f ? 0f : 1f);
+            decor.rectTransform.anchoredPosition = new Vector2(x, y);
+            decor.transform.localRotation = Quaternion.Euler(0f, 0f, tilt);
+            return decor;
+        }
+
+        /// <summary>참새 둘. 화면마다 되풀이되는 작은 손님이다.</summary>
+        internal static void Sparrows(RectTransform spot, float x, float y)
+        {
+            Decor(spot, FxGroup, "SPR_Sparrow_Sit", x, y, SparrowScale);
+            Decor(spot, FxGroup, "SPR_Sparrow_Hop", x + SparrowGap, y, SparrowScale);
+        }
+
+        private static RectTransform Spare(RectTransform canvas, Image card, string name, Vector2 anchor, float reach, bool isBelow)
+        {
+            RectTransform spot = SceneKit.CreateRect(card.transform, name, anchor, Vector2.zero, Vector2.zero);
+            HudBuilder.Group(spot);
+            var room = new SerializedObject(spot.gameObject.AddComponent<SpareRoom>());
+            SceneKit.SetObject(room, "_fitter", canvas.GetComponent<SafeAreaFitter>());
+            SceneKit.SetObject(room, "_canvas", canvas);
+            SceneKit.SetObject(room, "_card", card.rectTransform);
+            SceneKit.Find(room, "_reach").floatValue = reach;
+            SceneKit.Find(room, "_isBelow").boolValue = isBelow;
+            room.ApplyModifiedPropertiesWithoutUndo();
+            return spot;
         }
 
         /// <summary>고양이 하나의 자세 그림. 발밑을 축으로 숨을 쉰다.</summary>

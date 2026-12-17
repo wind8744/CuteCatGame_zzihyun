@@ -274,7 +274,7 @@ namespace CatGames.CatMakja.Match
             if (_director.World.GetCat(_director.PlayerCat).ItemUses <= 0) ItemRefused?.Invoke();
         }
 
-        /// <summary>이 경기에 가져갈 소품을 고른다 (대진 카드에서만 듣는다).</summary>
+        /// <summary>가져갈 소품을 고른다. 대진 카드와, 끝난 뒤의 결과 카드에서만 듣는다 (MatchDirector.CanChooseItem).</summary>
         public void ChooseItem(ItemKind kind)
         {
             if (IsFrozen || !_director.CanChooseItem || kind == ItemKind.None || IsLocked(kind)) return;

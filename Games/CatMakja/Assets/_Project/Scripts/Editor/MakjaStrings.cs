@@ -124,6 +124,8 @@ namespace CatGames.CatMakja.Editor
         public const string PracticePassed = "practice.passed";
         public const string PracticeSkip = "practice.skip";
         public const string PracticeSkipKey = "practice.skipKey";
+        public const string PracticeSkipNote = "practice.skipNote";
+        public const string ResultSwapItem = "result.swapItem";
         public const string KeysMove = "keys.move";
         public const string KeysShove = "keys.shove";
         public const string KeysCharge = "keys.charge";
@@ -383,6 +385,8 @@ namespace CatGames.CatMakja.Editor
                 new MakjaLine(PracticePassed, "경기에서 다시 해 봐요", "Try again in matches"),
                 new MakjaLine(PracticeSkip, "건너뛰기", "Skip"),
                 new MakjaLine(PracticeSkipKey, "Enter", "Enter"),
+                new MakjaLine(PracticeSkipNote, "설정에서 다시 할 수 있어요", "You can redo it in Settings"),
+                new MakjaLine(ResultSwapItem, "바꾸기", "Swap"),
                 new MakjaLine(KeysMove, "WASD 또는 방향키", "WASD or arrow keys"),
                 new MakjaLine(KeysShove, "J 또는 스페이스", "J or Space"),
                 new MakjaLine(KeysCharge, "J 를 누르고 있다가 떼기", "Hold J, then let go"),

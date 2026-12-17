@@ -27,6 +27,8 @@ namespace CatGames.CatMakja.Match
         private int _pendingCat;
         private int _pendingHundredths;
         private float _pendingLeft;
+        private bool _hasRecall;
+        private CommentaryLine _recall;
 
         /// <summary>show 는 그 줄을 띄우고, 글의 길이로 정한 떠 있을 시간(초)을 돌려준다.</summary>
         public CommentaryDesk(CommentarySetAsset set, CommentaryBags bags, Func<CommentaryLine, float> show)
@@ -43,6 +45,11 @@ namespace CatGames.CatMakja.Match
 
         public bool IsShown => _isShown;
 
+        /// <summary>
+        /// 자막이 설 자리에 고양이가 있다. 그동안에는 턴과 경기의 끝이 아닌 새 줄을 미루고(기다릴 수 있는 것만 들고 있는다), 떠 있던 줄은 읽을 만큼 보인 뒤 내린다.
+        /// </summary>
+        public bool IsCrowded { get; set; }
+
         /// <summary>마지막 줄이 내려간 뒤 지난 시간 (초). 떠 있는 동안에는 0 이다.</summary>
         public float QuietSeconds => _quiet;
 
@@ -50,6 +57,7 @@ namespace CatGames.CatMakja.Match
         public void Reset()
         {
             Clear();
+            IsCrowded = false;
             for (int i = 0; i < _since.Length; i++) _since[i] = LongAgo;
         }
 
@@ -57,6 +65,7 @@ namespace CatGames.CatMakja.Match
         public void Clear()
         {
             _hasPending = false;
+            _hasRecall = false;
             if (_isShown)
             {
                 _isShown = false;
@@ -87,6 +96,28 @@ namespace CatGames.CatMakja.Match
             _pendingLeft = rule.Patience;
         }
 
+        /// <summary>
+        /// 지나간 장면의 그 줄을 한 번 더 말한다 (다시 보기 위에서). 떠 있는 줄이 내려가는 대로 틈 없이 띄우고, 쉬는 시간을 따지지도 새로 재지도 않는다.
+        /// 자막을 비우면 (카드가 덮으면) 함께 버린다.
+        /// </summary>
+        public void Recall(in CommentaryLine line)
+        {
+            _hasRecall = true;
+            _recall = line;
+            if (!_isShown) SayRecall();
+        }
+
+        private void SayRecall()
+        {
+            _hasRecall = false;
+            _hasPending = false;
+            _isShown = true;
+            _kind = _recall.Kind;
+            _age = 0f;
+            _quiet = 0f;
+            _left = _show(_recall);
+        }
+
         public void Tick(float deltaTime)
         {
             for (int i = 0; i < _since.Length; i++) _since[i] += deltaTime;
@@ -94,7 +125,7 @@ namespace CatGames.CatMakja.Match
             {
                 _age += deltaTime;
                 _left -= deltaTime;
-                if (_left <= 0f)
+                if (_left <= 0f || (IsCrowded && _age >= _set.MinShowSeconds && !_set.IsUrgent(_set.GetRule(_kind))))
                 {
                     _isShown = false;
                     _quiet = 0f;
@@ -106,6 +137,7 @@ namespace CatGames.CatMakja.Match
                 _quiet += deltaTime;
             }
 
+            if (_hasRecall && !_isShown) SayRecall();
             if (!_hasPending) return;
             _pendingLeft -= deltaTime;
             if (CanSay(_set.GetRule(_pending))) Say(_pending, _pendingCat, _pendingHundredths);
@@ -114,6 +146,7 @@ namespace CatGames.CatMakja.Match
 
         private bool CanSay(CommentaryRule rule)
         {
+            if (IsCrowded && !_set.IsUrgent(rule)) return false;
             if (!_isShown) return _quiet >= _set.GapSeconds || _set.IsUrgent(rule);
             return IsBigger(rule) && _age >= _set.ShowSecondsBefore(rule);
         }

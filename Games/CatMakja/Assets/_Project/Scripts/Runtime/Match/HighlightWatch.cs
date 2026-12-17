@@ -16,7 +16,7 @@ namespace CatGames.CatMakja.Match
         private readonly int[] _ticks = new int[Capacity];
         private readonly float[] _points = new float[Capacity];
         private readonly int[] _stars = new int[Capacity];
-        private readonly SimEventType[] _kinds = new SimEventType[Capacity];
+        private readonly SimEvent[] _events = new SimEvent[Capacity];
         private readonly float _playerScale;
         private int _count;
         private int _me;
@@ -47,11 +47,11 @@ namespace CatGames.CatMakja.Match
                 float points = PointsOf(world, e, out int star);
                 if (points <= 0f) continue;
                 if (e.Actor == _me || (star == _me)) points *= _playerScale;
-                Add(tick, points, star, e.Type);
+                Add(tick, points, star, e);
             }
         }
 
-        private void Add(int tick, float points, int star, SimEventType kind)
+        private void Add(int tick, float points, int star, in SimEvent e)
         {
             // 오래된 것과 넘치는 것을 앞에서부터 버린다
             int drop = 0;
@@ -61,14 +61,14 @@ namespace CatGames.CatMakja.Match
                 _ticks[i - drop] = _ticks[i];
                 _points[i - drop] = _points[i];
                 _stars[i - drop] = _stars[i];
-                _kinds[i - drop] = _kinds[i];
+                _events[i - drop] = _events[i];
             }
 
             _count -= drop;
             _ticks[_count] = tick;
             _points[_count] = points;
             _stars[_count] = star;
-            _kinds[_count] = kind;
+            _events[_count] = e;
             _count++;
 
             float sum = 0f;
@@ -79,7 +79,7 @@ namespace CatGames.CatMakja.Match
                 if (_points[i] > _points[top]) top = i;
             }
 
-            if (sum > Best.Score) Best = new Highlight(_ticks[0], tick, _stars[top], _kinds[top], sum);
+            if (sum > Best.Score) Best = new Highlight(_ticks[0], tick, _stars[top], _events[top], sum);
         }
 
         // 웃긴 순서다: 떨어지기, 오이, 같은 편을 맞히기, 상대를 앞으로 날려 주기가 크고, 그냥 친 것은 작다

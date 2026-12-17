@@ -4,6 +4,7 @@ using UnityEngine.UI;
 using CatGames.CatMakja.Audio;
 using CatGames.CatMakja.Core;
 using CatGames.CatMakja.UI;
+using CatGames.UI;
 using TMPro;
 using Object = UnityEngine.Object;
 
@@ -19,16 +20,22 @@ namespace CatGames.CatMakja.Editor
         private const float CardWidth = 980f;
         private const float RowWidth = 868f;
         private const int RowCount = 8;
-        private const float RowHeight = 130f;
-        private const float RowGap = 12f;
-        private const float TitleHeight = 130f;
-        private const float LinkHeight = 140f;
-        private const float CloseHeight = 164f;
-        private const float SectionGap = 24f;
-        private const float Edge = 56f;
+
+        // 줄과 단추의 높이는 가장 좁은 기기에서도 44 pt 다 (CardBuilder.MinTouch). 그만큼 사이를 줄여 카드가 4인치 화면에 들어간다.
+        private const float RowHeight = CardBuilder.MinTouch;
+        private const float RowGap = 8f;
+        private const float TitleHeight = 110f;
+        private const float LinkHeight = CardBuilder.MinTouch;
+        private const float CloseHeight = CardBuilder.MinTouch;
+        private const float SectionGap = 16f;
+        private const float Edge = 44f;
         private const float LabelX = -210f;
         private const float LabelFont = 52f;
         private const string ArrowSprite = "SPR_PlayerArrow_Idle";
+
+        // 화살 그림은 아래를 본다
+        private const float PointDown = 0f;
+        private const float PointRight = 90f;
 
         // 줄 안의 단추는 줄의 테두리에서 이만큼 떨어진다. 누르는 자리는 줄의 높이 그대로다.
         private static readonly Vector2 ArrowInset = new Vector2(12f, 12f);
@@ -36,6 +43,9 @@ namespace CatGames.CatMakja.Editor
 
         private static readonly Vector2 Middle = CardBuilder.Middle;
         private static readonly Vector2 LabelSize = new Vector2(380f, 72f);
+        private static readonly Vector2 MarkSize = new Vector2(46f, 40f);
+        private static readonly Vector2 ToneMarkPlace = new Vector2(0f, 58f);
+
 
         public static SettingsPanel Build(bool hasLinks)
         {
@@ -51,7 +61,9 @@ namespace CatGames.CatMakja.Editor
             Image card = CardBuilder.Card(content, Vector2.zero, new Vector2(CardWidth, height));
             Transform root = card.transform;
             float y = height * 0.5f - Edge;
-            CardBuilder.Label(root, "Title", MakjaStrings.SettingsTitle, new Vector2(0f, Next(ref y, TitleHeight, 0f)), new Vector2(700f, 110f), CardBuilder.TitleFont * 0.9f, UiPalette.Ink);
+            TextMeshProUGUI title = CardBuilder.Label(
+                root, "Title", MakjaStrings.SettingsTitle, new Vector2(0f, Next(ref y, TitleHeight, 0f)), new Vector2(700f, TitleHeight - 10f), CardBuilder.TitleFont * 0.9f,
+                UiPalette.Ink);
 
             Button[] languages = Languages(root, Next(ref y, RowHeight, RowGap));
             SettingVolume music = Volume(root, "Music", MakjaStrings.SettingsMusic, Next(ref y, RowHeight, RowGap), out Button musicLess, out Button musicMore);
@@ -62,6 +74,11 @@ namespace CatGames.CatMakja.Editor
             SettingToggle aimAssist = Toggle(root, "AimAssist", MakjaStrings.SettingsAimAssist, Next(ref y, RowHeight, RowGap));
             Button[] tones = Tones(root, Next(ref y, RowHeight, RowGap));
             y -= SectionGap;
+
+            // 진동의 줄을 뺄 때 함께 움직일 것들 (SettingsPanel)
+            var above = new System.Collections.Generic.List<Object> { title.transform, music.transform, sfx.transform, leftHanded.transform };
+            foreach (Button language in languages) above.Add(language.transform);
+            var below = new System.Collections.Generic.List<Object> { reduceShake.transform, aimAssist.transform, tones[0].transform.parent };
 
             var component = canvas.gameObject.AddComponent<SettingsPanel>();
             var panel = new SerializedObject(component);
@@ -81,12 +98,14 @@ namespace CatGames.CatMakja.Editor
                 SceneKit.SetObject(panel, "_furButton", fur);
                 SceneKit.SetObject(panel, "_creditsButton", credits);
                 buttons.AddRange(new[] { practice, fur, credits });
+                below.AddRange(new Object[] { practice.transform, fur.transform, credits.transform });
             }
 
             Button close = SceneKit.CreateButton(
                 root, "CloseButton", MakjaStrings.SettingsClose, CardBuilder.Primary, SoundId.UiBack, Middle,
                 new Vector2(0f, Next(ref y, CloseHeight, 0f)), new Vector2(560f, CloseHeight), CardBuilder.ButtonFont, UiPalette.Ink);
             buttons.Add(close);
+            below.Add(close.transform);
 
             SceneKit.SetObject(panel, "_content", content.gameObject);
             SceneKit.SetObject(panel, "_music", music);
@@ -96,10 +115,18 @@ namespace CatGames.CatMakja.Editor
             SceneKit.SetObject(panel, "_reduceShake", reduceShake);
             SceneKit.SetObject(panel, "_aimAssist", aimAssist);
             SceneKit.SetObject(panel, "_closeButton", close);
+            SceneKit.SetObject(panel, "_fitter", canvas.GetComponent<SafeAreaFitter>());
+            SceneKit.SetObject(panel, "_card", card.rectTransform);
+            SceneKit.SetObjects(panel, "_aboveVibration", above.ToArray());
+            SceneKit.SetObjects(panel, "_belowVibration", below.ToArray());
+            SceneKit.Find(panel, "_rowStep").floatValue = RowHeight + RowGap;
             panel.ApplyModifiedPropertiesWithoutUndo();
 
             // 일시정지의 Esc 는 경기를 잇는다 (GameSession). 타이틀에서는 설정을 닫는다.
             SceneKit.AddKeyMenu(content, close, hasLinks ? close : null, buttons.ToArray());
+
+            // 타이틀의 설정은 빈 바탕 위에 뜬다. 카드 위에 참새 둘이 앉는다 (경기 중의 설정은 판이 뒤에 있다).
+            if (hasLinks) CardBuilder.Sparrows(CardBuilder.Topper(canvas, card, 100f), 250f, -4f);
             SceneKit.Fit(canvas, card);
             content.gameObject.SetActive(false);
             return component;
@@ -137,6 +164,7 @@ namespace CatGames.CatMakja.Editor
             var picker = new SerializedObject(root.gameObject.AddComponent<LanguagePicker>());
             SceneKit.SetObjects(picker, "_buttons", buttons);
             SceneKit.SetStrings(picker, "_localeCodes", codes);
+            SceneKit.SetObject(picker, "_mark", Mark(buttons[0].targetGraphic.transform, new Vector2(-150f, 7f), 1f, PointRight));
             SceneKit.Find(picker, "_idleColor").colorValue = Color.white;
             SceneKit.Find(picker, "_pickedColor").colorValue = UiPalette.Mint;
             picker.ApplyModifiedPropertiesWithoutUndo();
@@ -162,21 +190,31 @@ namespace CatGames.CatMakja.Editor
 
             var picker = new SerializedObject(row.gameObject.AddComponent<TonePicker>());
             SceneKit.SetObjects(picker, "_buttons", buttons);
+            SceneKit.SetObject(picker, "_mark", Mark(buttons[0].targetGraphic.transform, ToneMarkPlace, 0.65f, PointDown));
             SceneKit.Find(picker, "_idleColor").colorValue = Color.white;
             SceneKit.Find(picker, "_pickedColor").colorValue = UiPalette.Mint;
             picker.ApplyModifiedPropertiesWithoutUndo();
             return buttons;
         }
 
+        // 고른 단추를 가리키는 화살 (대진 카드의 소품 줄과 같은 말이다). 색을 못 봐도 고른 것이 보인다.
+        // 언어 단추는 글의 왼쪽에 자리가 있고, 말투 단추는 글이 꽉 차 위 가장자리에 걸친다.
+        private static RectTransform Mark(Transform button, Vector2 position, float scale, float rotation)
+        {
+            Image mark = SceneKit.CreateImage(button, "Mark", MakjaViewBuilder.LoadSprite("Fx", ArrowSprite), Middle, position, MarkSize * scale);
+            mark.transform.localRotation = Quaternion.Euler(0f, 0f, rotation);
+            return mark.rectTransform;
+        }
+
         private static SettingVolume Volume(Transform root, string name, string key, float y, out Button less, out Button more)
         {
             Image row = Row(root, name, key, y);
-            less = Arrow(row.transform, "LessButton", 40f, -90f);
-            more = Arrow(row.transform, "MoreButton", 364f, 90f);
+            less = Arrow(row.transform, "LessButton", 36f, -90f);
+            more = Arrow(row.transform, "MoreButton", 360f, 90f);
             var pips = new Object[VolumeSteps];
             for (int i = 0; i < VolumeSteps; i++)
             {
-                pips[i] = SceneKit.CreateImage(row.transform, "Pip" + i, CardBuilder.InnerPanel, Middle, new Vector2(202f + (i - (VolumeSteps - 1) * 0.5f) * 36f, 0f), new Vector2(30f, 72f));
+                pips[i] = SceneKit.CreateImage(row.transform, "Pip" + i, CardBuilder.InnerPanel, Middle, new Vector2(198f + (i - (VolumeSteps - 1) * 0.5f) * 36f, 0f), new Vector2(30f, 72f));
                 ((Image)pips[i]).pixelsPerUnitMultiplier = 3f;
             }
 

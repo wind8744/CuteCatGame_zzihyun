@@ -32,6 +32,11 @@ namespace CatGames.CatMakja.Tests.PlayMode
         // 본문은 14 pt 상당이다. 750×1334 에서 캔버스의 40 이 13.9 pt 라 그만큼은 봐준다.
         private const float MinTextPoints = 13.8f;
         private const float MinTagPoints = 11f;
+
+        // 기기가 알려 주는 DPI: 조작의 크기를 엄지에 맞추는 데 쓴다 (ControlSizer)
+        private const float PhoneDpi = 326f;
+        private const float RetinaDpi = 460f;
+        private const float PadDpi = 264f;
         private const float CanvasDistance = 1f;
         private const float EdgeTolerance = 0.5f;
         private const int DepthBits = 24;
@@ -41,6 +46,8 @@ namespace CatGames.CatMakja.Tests.PlayMode
         private const float SettleSeconds = 0.5f;
         private const float PictureY = 9f;
         private const float BlockSeconds = 2.5f;
+        private const string ReadyScreen = "ready";
+        private const string BlockReadyScreen = "block_ready";
 
         // 화면을 일부러 다 덮거나 세이프에어리어 밖까지 쓰는 것: 어두운 바탕과 누르는 구역
         private static readonly string[] FullScreen = { "Dim", "Backdrop", "SkipArea", "StickZone", "ShoveZone", "Bar" };
@@ -50,13 +57,15 @@ namespace CatGames.CatMakja.Tests.PlayMode
 
         private static readonly Device[] Devices =
         {
-            new Device("750x1334", 750, 1334, 2f, 20f, 0f),
-            new Device("1170x2532", 1170, 2532, 3f, 47f, 34f),
-            new Device("1290x2796", 1290, 2796, 3f, 59f, 34f),
-            new Device("2048x2732", 2048, 2732, 2f, 24f, 20f),
+            // 4인치 (iPhone SE 1세대, iOS 15 의 가장 작은 화면). 같은 DPI 에 화면만 좁아 글자가 750 의 85 % 로 찍힌다: 글자의 하한을 그 비율로 본다.
+            new Device("640x1136", 640, 1136, 2f, 20f, 0f, PhoneDpi, 640f / 750f),
+            new Device("750x1334", 750, 1334, 2f, 20f, 0f, PhoneDpi),
+            new Device("1170x2532", 1170, 2532, 3f, 47f, 34f, RetinaDpi),
+            new Device("1290x2796", 1290, 2796, 3f, 59f, 34f, RetinaDpi),
+            new Device("2048x2732", 2048, 2732, 2f, 24f, 20f, PadDpi),
 
             // iPad 에서 창을 거의 네모로 줄인 것 (3:4 보다 넓다)
-            new Device("1640x1760", 1640, 1760, 2f, 24f, 20f),
+            new Device("1640x1760", 1640, 1760, 2f, 24f, 20f, PadDpi),
         };
 
         [UnityTest]
@@ -110,7 +119,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
                 yield return CheckAll("banner", HudCanvas);
                 AdvanceWhile(MatchStage.Sweep);
                 for (int i = 0; i < SettleFrames; i++) Match.Advance(Frame, default);
-                yield return CheckAll("ready", HudCanvas);
+                yield return CheckAll(ReadyScreen, HudCanvas);
 
                 while (Director.World.Runner.Y < PictureY && Director.Half == 0) Match.Advance(Frame, ScriptedPlayer.Think(Director));
                 yield return CheckAll("hud", HudCanvas);
@@ -134,6 +143,11 @@ namespace CatGames.CatMakja.Tests.PlayMode
                 yield return CheckAll("swap", CardsCanvas, HudCanvas);
                 AdvanceWhile(MatchStage.Swap);
                 AdvanceWhile(MatchStage.Sweep);
+
+                // 막는 턴의 시작: 딱지가 길목 앞의 내 고양이를 덮지 않는다
+                for (int i = 0; i < SettleFrames; i++) Match.Advance(Frame, default);
+                Assert.AreEqual(MatchStage.Prep, Director.Stage);
+                yield return CheckAll(BlockReadyScreen, HudCanvas);
                 AdvanceWhile(MatchStage.Prep);
                 while (Director.Stage == MatchStage.Run && Director.World.ClockSeconds < BlockSeconds) Match.Advance(Frame, ScriptedPlayer.Think(Director));
                 yield return CheckAll("block", HudCanvas);
@@ -149,8 +163,12 @@ namespace CatGames.CatMakja.Tests.PlayMode
                 yield return CheckAll("verdict", HudCanvas);
 
                 while (Director.Stage != MatchStage.Result) Match.Advance(Frame, default);
+
+                // 소품을 바꾸는 칩은 결과의 프레임을 보고 선다
+                Match.Advance(Frame, default);
                 yield return WaitUntil(() => Find(ResultButtons).GetComponent<CanvasGroup>().interactable, "결과 단추");
                 yield return Settle();
+                Find(ResultButtons + "/ItemSwapButton");
                 yield return CheckAll("result", ResultCanvas, HudCanvas);
 
                 // 결과 카드의 다른 얼굴: 이김, 간발의 짐, 짐, 크게 짐
@@ -170,6 +188,22 @@ namespace CatGames.CatMakja.Tests.PlayMode
             yield return WaitUntil(() => Find(ResultButtons).GetComponent<CanvasGroup>().interactable, "결과 단추");
             yield return Settle();
             yield return CheckAll(screen, ResultCanvas, HudCanvas);
+        }
+
+        // 시작의 딱지 ('준비', '땅!') 는 서 있는 고양이를 덮지 않는다. 발밑에서 키만큼을 몸으로 본다 (CatPeek 과 같은 잣대).
+        private static void CheckCalloutClearsCats(Camera camera, string where)
+        {
+            const float CatHalfWidth = 80f;
+            const float CatHeight = 190f;
+            Rect plate = PixelRect((RectTransform)Find(HudCanvas + "/Middle/Ready").transform, camera);
+            float unit = Find(HudCanvas).GetComponent<Canvas>().scaleFactor;
+            var screen = new Vector2(camera.pixelWidth, camera.pixelHeight);
+            for (int i = 0; i < Director.World.CatCount; i++)
+            {
+                Vector2 feet = Match.ViewOf(i) * screen;
+                var body = Rect.MinMaxRect(feet.x - CatHalfWidth * unit, feet.y, feet.x + CatHalfWidth * unit, feet.y + CatHeight * unit);
+                Assert.IsFalse(plate.Overlaps(body), where + ": 시작의 딱지가 고양이 " + i + " 를 덮었다 (딱지 " + plate + ", 몸 " + body + ")");
+            }
         }
 
         // 단추의 글은 어느 낱말이든 대문자의 가운데가 상자의 가운데에 선다: g, y 가 든 낱말만 위로 떠 옆 단추와 어긋나지 않는다
@@ -277,6 +311,13 @@ namespace CatGames.CatMakja.Tests.PlayMode
                 each.GetComponent<SafeAreaFitter>().Apply(new Rect(0f, bottom, Screen.width, Screen.height - top - bottom));
             }
 
+            // 조작의 크기는 기기의 DPI 를, 카드 밖의 장식은 남는 자리를 본다. 기기에서는 스스로 맞추는 것을 여기서는 불러 준다.
+            foreach (Canvas each in canvases)
+            {
+                if (each.TryGetComponent(out ControlSizer sizer)) sizer.Apply(device.Dpi);
+                foreach (SpareRoom room in each.GetComponentsInChildren<SpareRoom>()) room.Refresh();
+            }
+
             Canvas.ForceUpdateCanvases();
 
             // 캔버스의 폭을 읽는 것(가장자리의 화살)이 이 화면의 크기로 다시 선다
@@ -334,7 +375,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
                 text.ForceMeshUpdate();
                 float points = text.fontSize * text.transform.lossyScale.y * device.Height / (camera.orthographicSize * 2f) / device.Scale;
                 bool isTag = Array.IndexOf(Tags, text.name) >= 0 || Array.IndexOf(Tags, text.transform.parent.name) >= 0;
-                float least = isTag ? MinTagPoints : MinTextPoints;
+                float least = (isTag ? MinTagPoints : MinTextPoints) * device.TextRatio;
                 if (text.text.Length > 0) Assert.GreaterOrEqual(points, least, where + screen + " 의 글자가 작다: " + text.name + " " + text.text);
 
                 Vector2 size = text.GetRenderedValues(true);
@@ -345,6 +386,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
                 Assert.LessOrEqual(size.y, text.rectTransform.rect.height + EdgeTolerance, where + text.text + " 이 상자보다 높다");
             }
 
+            if (screen == ReadyScreen || screen == BlockReadyScreen) CheckCalloutClearsCats(camera, where + screen);
             CheckBursts(canvas, where + screen);
             CheckButtonLabels(canvas, where + screen);
 
@@ -396,11 +438,13 @@ namespace CatGames.CatMakja.Tests.PlayMode
             Object.Destroy(picture);
         }
 
-        /// <summary>흉내 내는 기기: 픽셀 크기, pt 당 픽셀, 위아래의 세이프에어리어 여백 (pt).</summary>
+        /// <summary>흉내 내는 기기: 픽셀 크기, pt 당 픽셀, 위아래의 세이프에어리어 여백 (pt), DPI.</summary>
         private readonly struct Device
         {
-            public Device(string name, int width, int height, float scale, float topPoints, float bottomPoints)
+            public Device(string name, int width, int height, float scale, float topPoints, float bottomPoints, float dpi, float textRatio = 1f)
             {
+                Dpi = dpi;
+                TextRatio = textRatio;
                 Name = name;
                 Width = width;
                 Height = height;
@@ -415,6 +459,10 @@ namespace CatGames.CatMakja.Tests.PlayMode
             public float Scale { get; }
             public float TopPoints { get; }
             public float BottomPoints { get; }
+            public float Dpi { get; }
+
+            /// <summary>글자 크기의 하한에 곱하는 값. 4인치만 1 보다 작다.</summary>
+            public float TextRatio { get; }
         }
     }
 }

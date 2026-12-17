@@ -4,7 +4,7 @@ using UnityEngine.UI;
 
 namespace CatGames.CatMakja.UI
 {
-    /// <summary>음량 한 줄: 작게, 크게 단추와 칸. 칸의 수가 단계의 수다.</summary>
+    /// <summary>음량 한 줄: 작게, 크게 단추와 칸. 칸의 수가 단계의 수다. 켠 칸은 색과 키 둘로 보인다: 금색과 베이지는 밝기가 같아 색만으로는 갈리지 않는다.</summary>
     public sealed class SettingVolume : MonoBehaviour
     {
         [SerializeField] private Button _lessButton;
@@ -12,6 +12,9 @@ namespace CatGames.CatMakja.UI
         [SerializeField] private Image[] _pips = Array.Empty<Image>();
         [SerializeField] private Color _onColor = Color.green;
         [SerializeField] private Color _offColor = Color.gray;
+
+        // 끈 칸의 키 (켠 칸이 1)
+        [SerializeField] private float _offHeight = 0.36f;
 
         private int _level;
 
@@ -34,7 +37,12 @@ namespace CatGames.CatMakja.UI
         public void Show(float volume)
         {
             _level = Mathf.RoundToInt(volume * _pips.Length);
-            for (int i = 0; i < _pips.Length; i++) _pips[i].color = i < _level ? _onColor : _offColor;
+            for (int i = 0; i < _pips.Length; i++)
+            {
+                bool isOn = i < _level;
+                _pips[i].color = isOn ? _onColor : _offColor;
+                _pips[i].rectTransform.localScale = new Vector3(1f, isOn ? 1f : _offHeight, 1f);
+            }
         }
 
         private void Step(int by)

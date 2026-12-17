@@ -16,6 +16,19 @@ namespace CatGames.CatMakja.Editor
         private const int Order = 5;
         private const int SceneCount = 5;
         private const float DotGap = 62f;
+        private const float DotsPad = 26f;
+        private const float DotsHeight = 72f;
+        private const float LineFont = 80f;
+        private const float NoteFont = 40f;
+        private const float BehindAlpha = 0.35f;
+
+        // 안내 글과 칭찬은 건너뛰기의 줄 바로 밑에 붙는다. 막는 장면의 내 고양이는 화면 높이의 70 % 에 서고 머리 위의 화살까지가 84 % 다:
+        // 글의 아랫변이 그 위에 있어야 한다. 고양이 아래에는 둘 자리가 없다 (두 고양이가 화면의 가운데에서 만난다).
+        private static readonly Vector2 DotsPosition = new Vector2(30f, -88f);
+        private static readonly Vector2 CaptionPosition = new Vector2(0f, -238f);
+        private static readonly Vector2 LineSize = new Vector2(920f, 130f);
+        private static readonly Vector2 PraisePosition = new Vector2(0f, -250f);
+        private static readonly Vector2 PraiseSize = new Vector2(460f, 220f);
 
         private static readonly Vector2 Middle = CardBuilder.Middle;
         private static readonly Vector2 HandSize = new Vector2(190f, 230f);
@@ -27,11 +40,17 @@ namespace CatGames.CatMakja.Editor
             content.anchorMax = Vector2.one;
 
             Button skip = SceneKit.CreateButton(
-                content, "SkipButton", MakjaStrings.PracticeSkip, CardBuilder.Secondary, SoundId.UiBack, HudBuilder.TopLeft, new Vector2(170f, -88f), new Vector2(290f, 134f),
-                CardBuilder.SmallFont, UiPalette.Ink);
-            CanvasGroup skipKey = Caption(content, "SkipKey", MakjaStrings.PracticeSkipKey, HudBuilder.TopLeft, new Vector2(170f, -186f), new Vector2(190f, 56f), 36f);
+                content, "SkipButton", MakjaStrings.PracticeSkip, CardBuilder.Secondary, SoundId.UiBack, HudBuilder.TopLeft, new Vector2(170f, -88f),
+                new Vector2(290f, CardBuilder.MinTouch), CardBuilder.SmallFont, UiPalette.Ink);
+            CanvasGroup skipKey = Caption(content, "SkipKey", MakjaStrings.PracticeSkipKey, HudBuilder.Top, new Vector2(272f, -88f), new Vector2(170f, 56f), 36f);
 
-            RectTransform dots = SceneKit.CreateRect(content, "Dots", HudBuilder.Top, new Vector2(30f, -88f), Vector2.zero);
+            // 건너뛰어도 잃는 것이 없다는 것을 누르기 전에 안다 (다시 하는 길은 타이틀의 설정에만 있다)
+            CanvasGroup skipNote = Caption(content, "SkipNote", MakjaStrings.PracticeSkipNote, HudBuilder.TopLeft, new Vector2(615f, -142f), new Vector2(580f, 60f), NoteFont);
+            skipNote.alpha = 1f;
+
+            // 진행 점은 길목의 담 그림 위에 선다: 건너뛰기 단추와 같은 크림색 알약을 깔아 묻히지 않게 한다
+            RectTransform dots = SceneKit.CreateRect(content, "Dots", HudBuilder.Top, DotsPosition, Vector2.zero);
+            HudBuilder.Strip(dots, "Plate", Middle, Vector2.zero, new Vector2(SceneCount * DotGap + DotsPad, DotsHeight)).color = UiPalette.Cream;
             var pips = new Object[SceneCount];
             for (int i = 0; i < SceneCount; i++)
             {
@@ -42,24 +61,28 @@ namespace CatGames.CatMakja.Editor
             // PracticeGoal 의 순서
             string[] keys = { MakjaStrings.PracticeMove, MakjaStrings.PracticePass, MakjaStrings.PracticeCharge, MakjaStrings.PracticeBreak, MakjaStrings.PracticeBlock };
             string[] keyboard = { MakjaStrings.KeysMove, MakjaStrings.KeysShove, MakjaStrings.KeysCharge, MakjaStrings.KeysCharge, MakjaStrings.KeysShove };
-            RectTransform caption = SceneKit.CreateRect(content, "Caption", HudBuilder.Top, new Vector2(0f, -290f), Vector2.zero);
+            RectTransform caption = SceneKit.CreateRect(content, "Caption", HudBuilder.Top, CaptionPosition, Vector2.zero);
             var lines = new Object[keys.Length];
             var keyLines = new Object[keys.Length];
             for (int i = 0; i < keys.Length; i++)
             {
-                lines[i] = Caption(caption, "Line" + i, keys[i], Middle, Vector2.zero, new Vector2(920f, 140f), 80f);
-                keyLines[i] = Caption(caption, "Keys" + i, keyboard[i], Middle, new Vector2(0f, -112f), new Vector2(640f, 72f), CardBuilder.SmallFont);
+                lines[i] = Caption(caption, "Line" + i, keys[i], Middle, Vector2.zero, LineSize, LineFont);
+                keyLines[i] = Caption(caption, "Keys" + i, keyboard[i], Middle, new Vector2(0f, -106f), new Vector2(640f, 72f), CardBuilder.SmallFont);
             }
 
-            CanvasGroup armored = Caption(caption, "Armored", MakjaStrings.PracticeArmored, Middle, Vector2.zero, new Vector2(920f, 140f), 80f);
-            CanvasGroup wait = Caption(caption, "Wait", MakjaStrings.PracticeWait, Middle, Vector2.zero, new Vector2(920f, 140f), 80f);
-            CanvasGroup now = Caption(caption, "Now", MakjaStrings.PracticeNow, Middle, Vector2.zero, new Vector2(920f, 140f), 96f);
-            CanvasGroup passed = Caption(caption, "Passed", MakjaStrings.PracticePassed, Middle, Vector2.zero, new Vector2(920f, 140f), 80f);
+            CanvasGroup armored = Caption(caption, "Armored", MakjaStrings.PracticeArmored, Middle, Vector2.zero, LineSize, LineFont);
+            CanvasGroup wait = Caption(caption, "Wait", MakjaStrings.PracticeWait, Middle, Vector2.zero, LineSize, LineFont);
+            CanvasGroup now = Caption(caption, "Now", MakjaStrings.PracticeNow, Middle, Vector2.zero, LineSize, LineFont * 1.15f);
+            CanvasGroup passed = Caption(caption, "Passed", MakjaStrings.PracticePassed, Middle, Vector2.zero, LineSize, LineFont);
+
+            // 밀려난 고양이가 글 밑으로 들어오면 글까지 비친다: 연습에서는 글보다 고양이가 먼저다
+            HudBuilder.AddPeek(canvas, ((CanvasGroup)lines[0]).GetComponent<RectTransform>(), caption.gameObject.AddComponent<CanvasGroup>(), BehindAlpha);
 
             // 칭찬은 안내 글의 자리에 선다: 판의 가운데에 뜨면 막는 장면의 주인공을 가린다
-            Image burst = SceneKit.CreateImage(
-                content, "Praise", MakjaViewBuilder.LoadSprite("Fx", "SPR_WordSticker_Burst"), HudBuilder.Top, new Vector2(0f, -305f), new Vector2(540f, 290f));
-            CardBuilder.Label(burst.transform, "Label", MakjaStrings.PracticePraise, Vector2.zero, HudBuilder.BurstText(burst, 130f), 100f, UiPalette.Ink);
+            RectTransform praiseSpot = SceneKit.CreateRect(content, "PraiseSpot", HudBuilder.Top, PraisePosition, Vector2.zero);
+            Image burst = SceneKit.CreateImage(praiseSpot, "Praise", MakjaViewBuilder.LoadSprite("Fx", "SPR_WordSticker_Burst"), Middle, Vector2.zero, PraiseSize);
+            CardBuilder.Label(burst.transform, "Label", MakjaStrings.PracticePraise, Vector2.zero, HudBuilder.BurstText(burst, 110f), 88f, UiPalette.Ink);
+            HudBuilder.AddPeek(canvas, burst.rectTransform, praiseSpot.gameObject.AddComponent<CanvasGroup>(), BehindAlpha);
 
             RectTransform stickHand = Hand(content, "StickHand", Vector2.zero, HudBuilder.StickHintPosition, out CanvasGroup stickGroup);
             RectTransform shoveHand = Hand(content, "ShoveHand", new Vector2(1f, 0f), HudBuilder.ShovePosition, out CanvasGroup shoveGroup);
@@ -87,7 +110,10 @@ namespace CatGames.CatMakja.Editor
 
             // 방향키는 고양이를 움직이는 키다: 단추를 옮겨 다니지 않고 Enter 만 듣는다
             SceneKit.AddKeyMenu(content, skip, null);
-            SceneKit.Fit(canvas, skip, skipKey, dots, caption, burst, stickHand.parent, shoveHand.parent);
+            SceneKit.Fit(canvas, skip, skipKey, skipNote, dots, caption, praiseSpot, stickHand.parent, shoveHand.parent);
+
+            // 손가락은 줄어든 단추를 그대로 짚는다
+            HudBuilder.AddSizer(canvas, null, new Object[] { stickHand.parent, shoveHand.parent }, new Object[0]);
             content.gameObject.SetActive(false);
         }
 

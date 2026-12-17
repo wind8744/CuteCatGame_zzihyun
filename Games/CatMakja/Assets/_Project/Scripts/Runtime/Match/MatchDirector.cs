@@ -135,8 +135,8 @@ namespace CatGames.CatMakja.Match
         /// <summary>내가 고른 소품. 다시 하기에도 남는다.</summary>
         public ItemKind PlayerItem => _lineup.BringsItems ? _playerItem : ItemKind.None;
 
-        /// <summary>지금 소품을 바꿔 고를 수 있는가 (대진 카드가 떠 있는 동안).</summary>
-        public bool CanChooseItem => _lineup.BringsItems && _stage == MatchStage.Lineup;
+        /// <summary>지금 소품을 바꿔 고를 수 있는가: 대진 카드가 떠 있는 동안, 그리고 끝난 뒤의 결과 카드에서 (다시 하는 판에 든다).</summary>
+        public bool CanChooseItem => _lineup.BringsItems && (_stage == MatchStage.Lineup || _stage == MatchStage.Result);
 
         /// <summary>0 = 전반, 1 = 후반.</summary>
         public int Half => _half;
@@ -287,11 +287,15 @@ namespace CatGames.CatMakja.Match
             if (_stage == MatchStage.Run) _itemQueuedLeft = _feel.ItemPressBuffer;
         }
 
-        /// <summary>이 경기에 가져갈 소품을 고른다. 대진 카드에서만 듣고, 고를 때마다 카드의 시간을 다시 잰다.</summary>
+        /// <summary>
+        /// 가져갈 소품을 고른다. 대진 카드에서는 이 경기의 것을 바꾸고, 고를 때마다 카드의 시간을 다시 잰다.
+        /// 결과 카드에서는 다시 하는 판의 것만 바꾼다: 끝난 판의 세계는 그대로다 (기록은 이미 적혔다).
+        /// </summary>
         public void ChooseItem(ItemKind kind)
         {
             if (!CanChooseItem || kind == ItemKind.None) return;
             _playerItem = kind;
+            if (_stage != MatchStage.Lineup) return;
             Give(_world, PlayerCat, kind);
             _stageTime = Math.Min(_stageTime, _feel.CardSkipAfter);
         }

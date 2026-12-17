@@ -17,6 +17,7 @@ using CatGames.Core.Events;
 using CatGames.Core.Save;
 using CatGames.Core.Scenes;
 using CatGames.Core.Settings;
+using CatGames.Haptics;
 using TMPro;
 using Object = UnityEngine.Object;
 using TouchPhase = UnityEngine.InputSystem.TouchPhase;
@@ -255,7 +256,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
             PracticeStep last = steps[steps.Count - 1];
             Assert.IsTrue(last.IsPassed, "갇히지 않는다");
             Assert.IsFalse(steps.Exists(step => step.IsDone), "못 했는데 해냈다고 한다");
-            Assert.AreEqual(0f, Find(PracticeCanvas + "/Content/Praise").GetComponent<CanvasGroup>().alpha);
+            Assert.AreEqual(0f, Find(PracticeCanvas + "/Content/PraiseSpot/Praise").GetComponent<CanvasGroup>().alpha);
             Assert.AreEqual(1f, Find(PracticeCanvas + "/Content/Caption/Passed").GetComponent<CanvasGroup>().alpha);
             Assert.AreEqual(PracticeHelp.None, steps[0].Help, "처음에는 짧은 말 하나다");
             Assert.IsTrue(steps.Exists(step => step.Help == PracticeHelp.Wait) && steps.Exists(step => step.Help == PracticeHelp.Now), "놓친 뒤에는 때를 짚어 준다");
@@ -456,11 +457,38 @@ namespace CatGames.CatMakja.Tests.PlayMode
             Assert.AreEqual(MatchStage.Run, Director.Stage, "전제: 잰 동안 경기가 돌았다");
         }
 
+        /// <summary>진동이 없는 기기 (iPad) 에서는 켜도 아무 일이 없는 그 줄을 보이지 않고, 카드가 그만큼 줄어 빈 줄이 남지 않는다.</summary>
+        [UnityTest]
+        public IEnumerator Settings_DeviceWithoutVibration_HidesThatRow_AndTheCardCloses()
+        {
+            SeedProfile();
+            yield return BootToTitle();
+            Assert.IsFalse(Services.Get<IHaptics>().IsSupported, "전제: 에디터의 진동은 울리지 못한다");
+            yield return Tap(SettingsButton);
+            Assert.IsFalse(IsShown(SettingsCard + "/Vibration"));
+            float without = ((RectTransform)Find(SettingsCard).transform).rect.height;
+            float gap = CenterOf(SettingsCard + "/LeftHanded").y - CenterOf(SettingsCard + "/ReduceShake").y;
+            yield return Tap(SettingsCard + "/CloseButton");
+
+            Services.Unregister<IHaptics>();
+            Services.Register<IHaptics>(new RecordingHaptics());
+            yield return Tap(SettingsButton);
+            Find(SettingsCard + "/Vibration");
+            float with = ((RectTransform)Find(SettingsCard).transform).rect.height;
+            Assert.Greater(with, without, "줄이 하나 는 만큼 카드가 길다");
+            float wide = CenterOf(SettingsCard + "/LeftHanded").y - CenterOf(SettingsCard + "/ReduceShake").y;
+            Assert.AreEqual(gap * 2f, wide, gap * 0.05f, "진동의 줄이 둘 사이에 들어간다");
+        }
+
         [UnityTest]
         public IEnumerator Settings_FromTitle_ChangeSaveAndReachEveryPage()
         {
             SeedProfile();
             yield return BootToTitle();
+
+            // 에디터의 진동은 울리지 못하는 것이라 그 줄이 숨는다. 진동이 있는 기기로 본다.
+            Services.Unregister<IHaptics>();
+            Services.Register<IHaptics>(new RecordingHaptics());
             var settings = Services.Get<DeviceSettings>();
             yield return Tap(SettingsButton);
             yield return Tap(SettingsCard + "/Music/LessButton");

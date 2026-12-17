@@ -59,45 +59,58 @@ namespace CatGames.CatMakja.Match
         public void OnSimEvent(SimEvent e)
         {
             if (_director.Stage != MatchStage.Run) return;
-            bool isOwn = (e.Flags & SimEvent.FlagOwnItem) != 0;
+            if (TryDescribe(_director.World, e, out CommentaryKind kind, out int cat)) _desk.Offer(kind, cat);
+        }
+
+        /// <summary>그 사건이 어떤 말거리이고 누구의 일인가. 말할 것이 없는 사건이면 false 다. 달리는 동안의 한 줄과, 그 장면을 다시 말하는 한 줄이 같은 표를 쓴다.</summary>
+        public static bool TryDescribe(World world, in SimEvent e, out CommentaryKind kind, out int cat)
+        {
+            kind = default;
+            cat = e.Actor;
             switch (e.Type)
             {
                 case SimEventType.Hit:
-                    _desk.Offer(KindOfHit(e), e.Actor);
-                    break;
+                    kind = KindOfHit(e);
+                    return true;
                 case SimEventType.Whiff:
-                    _desk.Offer(CommentaryKind.Whiff, e.Actor);
-                    break;
+                    kind = CommentaryKind.Whiff;
+                    return true;
                 case SimEventType.Clash:
-                    _desk.Offer(CommentaryKind.Clash, e.Actor);
-                    break;
-                case SimEventType.Bowl when _director.World.GetCat(e.Actor).Team == _director.World.GetCat(e.Target).Team:
-                    _desk.Offer(CommentaryKind.Bowl, e.Actor);
-                    break;
+                    kind = CommentaryKind.Clash;
+                    return true;
+                case SimEventType.Bowl when world.GetCat(e.Actor).Team == world.GetCat(e.Target).Team:
+                    kind = CommentaryKind.Bowl;
+                    return true;
                 case SimEventType.ArmorOn:
-                    _desk.Offer(CommentaryKind.Grit, e.Actor);
-                    break;
+                    kind = CommentaryKind.Grit;
+                    return true;
                 case SimEventType.CucumberScare:
-                    _desk.Offer(isOwn ? CommentaryKind.OwnCucumber : CommentaryKind.Cucumber, e.Target);
-                    break;
+                    kind = (e.Flags & SimEvent.FlagOwnItem) != 0 ? CommentaryKind.OwnCucumber : CommentaryKind.Cucumber;
+                    cat = e.Target;
+                    return true;
                 case SimEventType.BoxCollapse:
-                    _desk.Offer(CommentaryKind.BoxCollapse, e.Actor);
-                    break;
+                    kind = CommentaryKind.BoxCollapse;
+                    return true;
                 case SimEventType.Fall:
-                    _desk.Offer(CommentaryKind.Fall, e.Actor);
-                    break;
+                    kind = CommentaryKind.Fall;
+                    return true;
                 case SimEventType.ItemUsed when (ItemKind)(int)e.Value == ItemKind.Vacuum:
-                    _desk.Offer(CommentaryKind.Vacuum, e.Actor);
-                    break;
+                    kind = CommentaryKind.Vacuum;
+                    return true;
                 case SimEventType.SpringLaunch:
-                    _desk.Offer(CommentaryKind.Spring, e.Target);
-                    break;
+                    kind = CommentaryKind.Spring;
+                    cat = e.Target;
+                    return true;
                 case SimEventType.YarnHit:
-                    _desk.Offer(CommentaryKind.Yarn, e.Target);
-                    break;
+                    kind = CommentaryKind.Yarn;
+                    cat = e.Target;
+                    return true;
                 case SimEventType.HazardBump:
-                    _desk.Offer(CommentaryKind.Hazard, e.Target);
-                    break;
+                    kind = CommentaryKind.Hazard;
+                    cat = e.Target;
+                    return true;
+                default:
+                    return false;
             }
         }
 

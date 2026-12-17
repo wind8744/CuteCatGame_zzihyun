@@ -10,7 +10,7 @@ namespace CatGames.CatMakja.UI
 {
     /// <summary>
     /// 언어 단추들. 누르면 기기 설정에 저장하고 SelectedLocale 에 대입한다 (이 게임에서 그 대입은 이 파일 하나다).
-    /// 고른 단추의 색은 SelectedLocale 에서 읽는다. 언어를 따로 기억하지 않는다.
+    /// 고른 단추의 색과 그 곁의 화살은 SelectedLocale 에서 읽는다. 언어를 따로 기억하지 않는다. 색을 못 봐도 화살로 고른 것이 보인다.
     /// </summary>
     public sealed class LanguagePicker : MonoBehaviour
     {
@@ -18,6 +18,9 @@ namespace CatGames.CatMakja.UI
         [SerializeField] private string[] _localeCodes;
         [SerializeField] private Color _idleColor = Color.white;
         [SerializeField] private Color _pickedColor = Color.white;
+
+        // 고른 단추의 글 왼쪽에 서는 화살
+        [SerializeField] private RectTransform _mark;
 
         private UnityAction[] _actions;
 
@@ -76,10 +79,17 @@ namespace CatGames.CatMakja.UI
         private void Refresh(Locale selected)
         {
             string code = selected != null ? selected.Identifier.Code : string.Empty;
+            bool isMarked = false;
             for (int i = 0; i < _buttons.Length; i++)
             {
-                _buttons[i].targetGraphic.color = _localeCodes[i] == code ? _pickedColor : _idleColor;
+                bool isPicked = _localeCodes[i] == code;
+                _buttons[i].targetGraphic.color = isPicked ? _pickedColor : _idleColor;
+                if (!isPicked) continue;
+                _mark.SetParent(_buttons[i].targetGraphic.transform, false);
+                isMarked = true;
             }
+
+            _mark.gameObject.SetActive(isMarked);
         }
     }
 }

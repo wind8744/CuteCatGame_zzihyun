@@ -66,7 +66,7 @@ namespace CatGames.CatMakja.Editor
             Button start = SceneKit.CreateButton(
                 root, "StartButton", MakjaStrings.CupStart, CardBuilder.Primary, SoundId.UiStart, Middle, new Vector2(0f, -414f), new Vector2(640f, 176f), 76f, UiPalette.Ink);
             Button back = SceneKit.CreateButton(
-                root, "BackButton", MakjaStrings.CupBack, CardBuilder.Secondary, SoundId.UiBack, Middle, new Vector2(0f, -600f), new Vector2(360f, 140f), CardBuilder.BodyFont, UiPalette.Ink);
+                root, "BackButton", MakjaStrings.CupBack, CardBuilder.Secondary, SoundId.UiBack, Middle, new Vector2(0f, -600f), new Vector2(360f, CardBuilder.MinTouch), CardBuilder.BodyFont, UiPalette.Ink);
 
             var component = canvas.gameObject.AddComponent<FreePage>();
             var page = new SerializedObject(component);
@@ -100,6 +100,11 @@ namespace CatGames.CatMakja.Editor
                 ("_noRecord", MakjaStrings.FreeNoRecord), ("_seconds", MakjaStrings.RecordSeconds), ("_stopped", MakjaStrings.RecordStopped));
             page.ApplyModifiedPropertiesWithoutUndo();
             SceneKit.AddKeyMenu(canvas, start, back, map, course, partner, enemy, level, turn, mutator, start, back);
+
+            // 마음대로 고르는 판은 옥상의 빨랫줄 아래다
+            RectTransform topper = CardBuilder.Topper(canvas, card, 176f);
+            CardBuilder.Decor(topper, "Rooftop", "SPR_Rooftop_Laundry_Still", 0f, 4f, 1.1f);
+            CardBuilder.Sparrows(CardBuilder.Footer(canvas, card, 130f), -340f, -26f);
             SceneKit.Fit(canvas, card);
             canvas.gameObject.SetActive(false);
             return component;

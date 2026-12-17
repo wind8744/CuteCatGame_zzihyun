@@ -120,7 +120,7 @@ namespace CatGames.CatMakja.Editor
             RectTransform hint = SceneKit.CreateRect(canvas, "Hint", new Vector2(0.5f, 0f), new Vector2(0f, 70f), new Vector2(800f, 70f));
             SceneKit.AddLabel(hint, MakjaStrings.CardSkip, CardBuilder.SmallFont, 38f, UiPalette.Ink);
             Button skip = SceneKit.CreateButton(
-                canvas, "SkipButton", MakjaStrings.PracticeSkip, CardBuilder.Secondary, SoundId.UiBack, HudBuilder.TopRight, new Vector2(-170f, -88f), new Vector2(290f, 134f),
+                canvas, "SkipButton", MakjaStrings.PracticeSkip, CardBuilder.Secondary, SoundId.UiBack, HudBuilder.TopRight, new Vector2(-170f, -88f), new Vector2(290f, CardBuilder.MinTouch),
                 CardBuilder.SmallFont, UiPalette.Ink);
 
             var component = canvas.gameObject.AddComponent<CutShow>();
@@ -289,7 +289,7 @@ namespace CatGames.CatMakja.Editor
             Line(page, MakjaStrings.CreditsFontEnglish, UiPalette.SoftInk, ref y);
             Line(page, MakjaStrings.CreditsFontLiberation, UiPalette.SoftInk, ref y);
             licenses = SceneKit.CreateButton(
-                page, "LicensesButton", MakjaStrings.CreditsLicenses, CardBuilder.Secondary, SoundId.UiTap, Middle, new Vector2(0f, -556f), new Vector2(640f, 136f),
+                page, "LicensesButton", MakjaStrings.CreditsLicenses, CardBuilder.Secondary, SoundId.UiTap, Middle, new Vector2(0f, -556f), new Vector2(640f, CardBuilder.MinTouch),
                 CardBuilder.BodyFont, UiPalette.Ink);
             return page;
         }
