@@ -30,6 +30,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
         private const int MeasuredFrames = 60 * 20;
         private const int CalmMatches = 3;
         private const float MeasuredReplay = 2.8f;
+        private const float FirstLineSeconds = 1.2f;
 
         private readonly List<string> _told = new List<string>(1024);
         private MatchRunner _match;
@@ -76,6 +77,21 @@ namespace CatGames.CatMakja.Tests.PlayMode
             while (Director.Stage == MatchStage.Replay) Match.Advance(Frame, default);
             Assert.AreEqual(1, _told.Count, "다시 보기 위에 그 장면의 한 줄이 한 번 뜬다");
             Assert.IsFalse(string.IsNullOrWhiteSpace(_told[0]));
+        }
+
+        /// <summary>내가 달리는 턴의 준비에는 물러선 상대 둘이 자막의 자리에 선다: 첫 줄은 달리기가 시작되어야 뜨고, 그때는 뜬다. 막는 턴은 준비에 뜬다.</summary>
+        [UnityTest]
+        public IEnumerator FirstLine_WhenIRun_WaitsForTheStart([Values] bool playerRuns)
+        {
+            yield return OpenMatch();
+            Director.Begin(1u, playerRuns);
+            _told.Clear();
+            while (Director.Stage != MatchStage.Prep) Step();
+            while (Director.Stage == MatchStage.Prep) Match.Advance(Frame, default);
+            Assert.AreEqual(playerRuns, _told.Count == 0, "준비 동안 뜬 줄: " + _told.Count);
+
+            while (Director.World.ClockSeconds < FirstLineSeconds) Match.Advance(Frame, default);
+            Assert.GreaterOrEqual(_told.Count, 1, "첫 줄이 끝내 뜨지 않았다");
         }
 
         /// <summary>AI 끼리 100판에는 나오지 않는 끝: 완주하지 못한 기록을 후반이 넘는다. 전반의 깃발 고양이를 첫 길목에 붙들어 만든다. 누가 넘었는지에 따라 하는 말이 다르다.</summary>

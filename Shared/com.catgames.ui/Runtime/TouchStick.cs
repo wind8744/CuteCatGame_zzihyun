@@ -163,7 +163,7 @@ namespace CatGames.UI
             if (_safeArea == null) return local;
             Rect root = _root.rect;
             Vector4 insets = _safeArea.AppliedInsets;
-            Vector2 half = _base.rect.size * 0.5f;
+            Vector2 half = _base.rect.size * _base.localScale * 0.5f;
             Vector2 min = ToZoneLocal(new Vector2(root.xMin + insets.x, root.yMin + insets.y)) + half;
             Vector2 max = ToZoneLocal(new Vector2(root.xMax - insets.z, root.yMax - insets.w)) - half;
             return new Vector2(Mathf.Clamp(local.x, min.x, Mathf.Max(min.x, max.x)), Mathf.Clamp(local.y, min.y, Mathf.Max(min.y, max.y)));

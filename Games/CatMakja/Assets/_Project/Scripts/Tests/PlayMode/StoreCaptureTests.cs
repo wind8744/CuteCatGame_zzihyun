@@ -88,7 +88,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
                 Match.enabled = false;
                 yield return PlayToChoke("1_choke", ChokeCourse, ChokeSeed, ChokeSeconds);
                 yield return Play("2_cucumber", "LivingA", ItemKind.Cucumber, false, 23u, 4.00f, SimEventType.CucumberScare);
-                yield return Play("3_grit", "MarketA", ItemKind.None, true, 3u, 28.25f, SimEventType.ArmorOn);
+                yield return Play("3_grit", "MarketA", ItemKind.None, true, 1u, 31.82f, SimEventType.ArmorOn);
                 yield return ShootLineup();
             }
         }

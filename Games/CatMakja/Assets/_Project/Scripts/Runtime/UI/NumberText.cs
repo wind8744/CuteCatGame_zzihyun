@@ -78,7 +78,7 @@ namespace CatGames.CatMakja.UI
 
         /// <summary>
         /// "17.42" 를 buffer 에 적고 글자 수를 돌려준다. Seconds 와 같은 글이지만 새 문자열을 만들지 않는다: 프레임마다 바뀌는 시계에 쓴다.
-        /// buffer 는 SecondsLength 보다 길어야 한다.
+        /// buffer 는 SecondsLength 자보다 짧으면 안 된다.
         /// </summary>
         public static int WriteSeconds(int hundredths, char[] buffer)
         {

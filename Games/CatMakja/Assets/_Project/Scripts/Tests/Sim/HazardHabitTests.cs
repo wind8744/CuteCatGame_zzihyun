@@ -64,14 +64,16 @@ namespace CatGames.CatMakja.Tests.Sim
         public void Brains_SeeingWhatComes_AreHitFarLessThanWithoutLooking()
         {
             // 장치는 피할 수 있다: 두뇌도 보고 피한다
-            foreach (string course in new[] { "MarketA", "MarketB", "LivingA", "LivingB" })
+            // 맵마다 피할 수 있는 만큼이 다르다 (2026-12-18 실측: MarketA 75 %, 나머지는 23–31 %)
+            foreach ((string course, float share) in new[] { ("MarketA", 0.8f), ("MarketB", 0.5f), ("LivingA", 0.4f), ("LivingB", 0.4f) })
             {
                 SimConfig config = SimBed.LoadConfig().With(course);
                 int seeing = Count(NewRunner(config, BalanceReport.Hero, ItemKind.None), SimEventType.HazardBump);
                 config.Ai.MoverLook = 0f;
                 config.Ai.MoverMargin = -10f;
                 int blind = Count(NewRunner(config, BalanceReport.Hero, ItemKind.None), SimEventType.HazardBump);
-                Assert.Less(seeing, blind * 0.8f, course);
+                TestContext.WriteLine($"{course}: 보고 {seeing}, 안 보고 {blind} ({(float)seeing / blind:P0})");
+                Assert.Less(seeing, blind * share, course);
             }
         }
 

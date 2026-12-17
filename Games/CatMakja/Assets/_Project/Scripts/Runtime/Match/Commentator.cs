@@ -35,7 +35,7 @@ namespace CatGames.CatMakja.Match
                 case MatchStage.Prep:
                     _isRushTold = false;
                     _dozing = 0;
-                    _desk.Offer(_director.Half == 0 ? CommentaryKind.Opening : CommentaryKind.SecondHalf, World.RunnerIndex);
+                    if (!_director.PlayerRuns) TellStart();
                     break;
                 case MatchStage.HalfEnd:
                     TurnRecord first = _director.FirstRecord;
@@ -45,14 +45,23 @@ namespace CatGames.CatMakja.Match
                     TellResult();
                     break;
 
-                // 끝난 순간의 한 줄은 다시 보기 위에서도 이어진다. 다시 보는 사건은 여기로 오지 않는다.
+                // 내가 달리는 턴의 준비에는 물러선 상대 둘이 자막의 자리에 선다. 카메라가 제자리로 돌아오는 달리기의 시작에 말한다.
                 case MatchStage.Run:
+                    if (_director.PlayerRuns) TellStart();
+                    break;
+
+                // 끝난 순간의 한 줄은 다시 보기 위에서도 이어진다. 다시 보는 사건은 여기로 오지 않는다.
                 case MatchStage.Replay:
                     break;
                 default:
                     _desk.Clear();
                     break;
             }
+        }
+
+        private void TellStart()
+        {
+            _desk.Offer(_director.Half == 0 ? CommentaryKind.Opening : CommentaryKind.SecondHalf, World.RunnerIndex);
         }
 
         /// <summary>시뮬레이션의 사건 하나.</summary>

@@ -163,15 +163,21 @@ namespace CatGames.CatMakja.Sim.Ai
             // 헛친 빈틈을 받아친다 (허브 §4.4): 깃발 고양이가 돌진했거나 그 뒤에 굳어 있으면 내 돌진이 닿는 거리에서 바로 친다.
             // 본 것은 반응 시간만큼 옛것이라, 느린 두뇌와 짧은 굳음에서는 빈틈이 닫힌 뒤에 닿는다.
             bool opening = seen.State == CatState.Lunge || seen.State == CatState.Recover;
-            if (canShove && hittable && !giveUp && inFront && opening && d < PunishReach(world) && !HoldForMate(world, me, runner, mate, d))
+            bool mayHit = canShove && hittable && !giveUp && inFront;
+            bool canPunish = mayHit && opening && d < PunishReach(world);
+            bool canEngage = mayHit && d < trigger && !(tumbling && !_follow);
+
+            // 양보한 시간을 세는 일이 안에 있어 생각마다 한 번만 부른다
+            bool isHeld = (canPunish || canEngage) && HoldForMate(world, me, runner, mate, d);
+            if (canPunish && !isHeld)
             {
                 PressAim(dx + seen.Vx * Ai.AimLead, dy + seen.Vy * Ai.AimLead, Profile.AimSigma);
                 return;
             }
 
-            if (canShove && hittable && !giveUp && inFront && d < trigger && !(tumbling && !_follow))
+            if (canEngage)
             {
-                if (!HoldForMate(world, me, runner, mate, d) && WantShove(world, seen, me, d))
+                if (!isHeld && WantShove(world, seen, me, d))
                 {
                     if (Random() > Profile.Mistake * 0.5f)
                     {
