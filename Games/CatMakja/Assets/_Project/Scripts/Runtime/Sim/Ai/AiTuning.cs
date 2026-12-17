@@ -50,6 +50,9 @@ namespace CatGames.CatMakja.Sim.Ai
         // 막는 고양이
         public float EngageRange { get; set; }
         public float CloseRange { get; set; }
+
+        /// <summary>깃발 고양이가 헛친 빈틈(돌진과 그 뒤의 굳음)을 받아치러 나가는 거리 (u). 성급함을 곱하고, 돌진이 닿는 거리를 넘지 않는다.</summary>
+        public float PunishRange { get; set; }
         public float ClosingSpeed { get; set; }
         public float PrematureRate { get; set; }
         public float OwnGoalMargin { get; set; }

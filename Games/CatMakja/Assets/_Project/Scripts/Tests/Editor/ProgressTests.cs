@@ -24,6 +24,10 @@ namespace CatGames.CatMakja.Tests.Editor
         private const string Main = "Main";
         private const string Unknown = "weather";
 
+        // 저장 파일의 글. 앞의 것은 campaign 섹션이 버전 1 이던 때의 글이라 고치지 않는다: 이미 깔린 게임이 가진 형식이다.
+        private const string OldGolden = "Assets/_Project/Scripts/Tests/Editor/Data/GoldenSave.json";
+        private const string Golden = "Assets/_Project/Scripts/Tests/Editor/Data/GoldenSave2.json";
+
         private string _folder;
         private long _now;
         private CupAsset _cup;
@@ -57,15 +61,17 @@ namespace CatGames.CatMakja.Tests.Editor
             session.Campaign.Lose(Main);
             session.Loadout.Choose(ItemKind.Box);
 
-            string expected = File.ReadAllText("Assets/_Project/Scripts/Tests/Editor/Data/GoldenSave.json").TrimEnd();
+            string expected = File.ReadAllText(Golden).TrimEnd();
             Assert.AreEqual(expected, File.ReadAllText(MainFile));
         }
 
-        [Test]
-        public void Load_GoldenFile_RestoresEverything()
+        // 옛 글(campaign 버전 1: 넘어진 횟수가 없다)도 지금 글도 같은 진행으로 읽힌다
+        [TestCase(OldGolden)]
+        [TestCase(Golden)]
+        public void Load_GoldenFile_RestoresEverything(string golden)
         {
             Directory.CreateDirectory(_folder);
-            File.Copy("Assets/_Project/Scripts/Tests/Editor/Data/GoldenSave.json", MainFile);
+            File.Copy(golden, MainFile);
 
             Session session = Open();
 
@@ -76,9 +82,37 @@ namespace CatGames.CatMakja.Tests.Editor
             Assert.IsTrue(session.Campaign.IsGentleWin(Qualifier));
             Assert.IsFalse(session.Campaign.IsWon(Main));
             Assert.AreEqual(2, session.Campaign.LossesIn(Main));
+            Assert.AreEqual(2, session.Campaign.StumblesIn(Main), "옛 저장은 진 횟수를 넘어진 횟수로 옮겨 읽는다");
+            Assert.IsTrue(session.Board.OffersGentle(1), "두 번 진 판의 순한 맛 제안이 남아 있다");
             Assert.IsFalse(session.Campaign.IsEndingSeen);
             Assert.AreEqual(ItemKind.Box, session.Loadout.Item);
             Assert.AreEqual(1, session.Board.Next);
+        }
+
+        [Test]
+        public void Load_OldCampaign_ThenSaving_WritesTheNewFormatWithNothingLost()
+        {
+            Directory.CreateDirectory(_folder);
+            File.Copy(OldGolden, MainFile);
+
+            Open().Saves.Save();
+
+            Assert.AreEqual(File.ReadAllText(Golden).TrimEnd(), File.ReadAllText(MainFile), "옛 저장을 읽고 다시 쓰면 지금 형식의 같은 진행이다");
+        }
+
+        [Test]
+        public void Stumble_CountsTowardHelpOnly_AndAWinClearsIt()
+        {
+            Session session = Open();
+            session.Campaign.Stumble(Main);
+            session.Campaign.Lose(Main);
+
+            Session reopened = Open();
+            Assert.AreEqual(1, reopened.Campaign.LossesIn(Main), "넘어진 것은 패배 기록이 아니다");
+            Assert.AreEqual(2, reopened.Campaign.StumblesIn(Main));
+
+            reopened.Campaign.Win(Main, false);
+            Assert.AreEqual(0, Open().Campaign.StumblesIn(Main));
         }
 
         [Test]
@@ -224,7 +258,7 @@ namespace CatGames.CatMakja.Tests.Editor
         {
             SaveTwice();
             string text = File.ReadAllText(MainFile);
-            string newer = Regex.Replace(text, "(\"_id\":\\s*\"" + section + "\",\\s*\"_version\":\\s*)1", "${1}7");
+            string newer = Regex.Replace(text, "(\"_id\":\\s*\"" + section + "\",\\s*\"_version\":\\s*)\\d+", "${1}7");
             Assert.AreNotEqual(text, newer, "전제: 섹션의 버전을 바꿨다");
             File.WriteAllText(MainFile, newer);
             LogAssert.ignoreFailingMessages = true;
@@ -247,6 +281,7 @@ namespace CatGames.CatMakja.Tests.Editor
         [TestCase("{\"_rounds\":[{\"_id\":\"Qualifier\",\"_won\":1,\"_gentle\":0,\"_losses\":-3}],\"_ending\":0}")]
         [TestCase("{\"_rounds\":[{\"_id\":\"\",\"_won\":1,\"_gentle\":0,\"_losses\":0}],\"_ending\":0}")]
         [TestCase("{\"_rounds\":[{\"_id\":\"A\",\"_won\":1,\"_gentle\":0,\"_losses\":0},{\"_id\":\"A\",\"_won\":0,\"_gentle\":0,\"_losses\":0}],\"_ending\":0}")]
+        [TestCase("{\"_rounds\":[{\"_id\":\"Qualifier\",\"_won\":1,\"_gentle\":0,\"_losses\":0,\"_stumbles\":-2}],\"_ending\":0}")]
         [TestCase("{\"_rounds\":[]}")]
         [TestCase("{\"_ending\":0}")]
         public void Campaign_UnusableValues_ThrowAndLeaveTheStateAlone(string json)

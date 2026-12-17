@@ -240,6 +240,9 @@ namespace CatGames.CatMakja.Match
             return _trail.Y(cat, Blend);
         }
 
+        /// <summary>지금 경기의 씨앗.</summary>
+        public uint Seed => _seed;
+
         /// <summary>새 경기를 시작한다. showLineup 은 대진 카드부터 볼지다 (같은 상대와 다시 할 때는 건너뛴다).</summary>
         public void Begin(uint seed, bool playerRunsFirst, bool showLineup = true)
         {

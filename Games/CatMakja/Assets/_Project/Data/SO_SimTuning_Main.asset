@@ -17,10 +17,11 @@ MonoBehaviour:
   _shoveWindup: 0.08
   _shoveLungeTime: 0.16
   _shoveLungeSpeed: 13
-  _shoveRecover: 0.3
+  _shoveRecover: 0.45
+  _shoveRecoverOnHit: 0.15
+  _shoveRecoverShort: 0.3
   _shoveCooldown: 1
   _hitRange: 1.15
-  _recoverOnHitScale: 0.5
   _chargeMinHold: 0.4
   _chargeMaxHold: 0.9
   _chargeMoveScale: 0.55
@@ -29,6 +30,7 @@ MonoBehaviour:
   _chargePowerMin: 1
   _chargePowerMax: 1.6
   _chargeRecover: 0.45
+  _chargeRecoverOnHit: 0.23
   _chargeCooldown: 1.2
   _launchSpeed: 9.5
   _airTimeBase: 0.3

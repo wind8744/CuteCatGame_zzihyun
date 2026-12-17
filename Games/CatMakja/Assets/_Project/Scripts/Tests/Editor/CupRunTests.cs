@@ -123,8 +123,42 @@ namespace CatGames.CatMakja.Tests.Editor
             run.Record(false);
             Assert.AreEqual(ResultNext.Again, run.Next);
             Assert.AreEqual(1, _campaign.LossesIn("Final"));
+            Assert.IsTrue(run.OffersGentle, "두 경기를 졌으면 시리즈를 한 번만 잃어도 순한 맛을 권한다");
             run.StartOver(false);
             Assert.AreEqual(0, run.OurWins + run.TheirWins + run.Game);
+        }
+
+        [Test]
+        public void Final_WonAfterLosingAGame_ClearsTheHelpCount()
+        {
+            WinUntil(FinalRound);
+            CupRun run = Run(FinalRound);
+            run.Record(false);
+            Assert.AreEqual(1, _campaign.StumblesIn("Final"), "진 경기는 판이 갈리기 전에도 센다");
+            Assert.AreEqual(0, _campaign.LossesIn("Final"), "패배 기록은 판이 갈려야 는다");
+            run.NextGame();
+            run.Record(true);
+            run.NextGame();
+            run.Record(true);
+
+            Assert.AreEqual(0, _campaign.StumblesIn("Final"));
+            Assert.IsFalse(_board.OffersGentle(FinalRound));
+        }
+
+        [Test]
+        public void RestartGame_CountsTowardHelp_NotAsALoss()
+        {
+            CupRun run = Run(0);
+            run.RestartGame();
+            Assert.AreEqual(0, _campaign.LossesIn("Qualifier"), "하던 경기를 다시 한 것은 패배가 아니다");
+            Assert.AreEqual(1, _campaign.StumblesIn("Qualifier"));
+
+            run.Record(false);
+            Assert.AreEqual(1, _campaign.LossesIn("Qualifier"));
+            Assert.IsTrue(run.OffersGentle, "다시 한 번과 진 한 번이면 권한다");
+
+            run.RestartGame();
+            Assert.AreEqual(2, _campaign.StumblesIn("Qualifier"), "승패가 난 뒤의 다시 하기는 세지 않는다");
         }
 
         [Test]

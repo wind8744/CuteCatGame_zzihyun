@@ -283,23 +283,23 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 78213282783241
-    m_Localized: Roll it far. A shove sends it back
+    m_Localized: Opens gaps, stops runs. Rebounds hit you too
     m_Metadata:
       m_Items: []
   - m_Id: 78213282783242
-    m_Localized: Blocks the front. Not the sides
+    m_Localized: Blocks front shoves, running or guarding
     m_Metadata:
       m_Items: []
   - m_Id: 78213282783243
-    m_Localized: Launches anyone along the arrow
+    m_Localized: 'Flings anyone: you over, them back'
     m_Metadata:
       m_Items: []
   - m_Id: 78213282783244
-    m_Localized: Scares any cat nearby. You too
+    m_Localized: Rolls ahead. Scares blockers, runners, you
     m_Metadata:
       m_Items: []
   - m_Id: 78213282783245
-    m_Localized: Once a turn. Ride, bump, tap to hop off
+    m_Localized: Once a turn. Ride past or ram. Tap to exit
     m_Metadata:
       m_Items: []
   - m_Id: 96017864187904
@@ -2268,6 +2268,14 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 357427005349898
     m_Localized: Aaah! There goes our record! I'm already thinking about the next match!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 749089892327424
+    m_Localized: 'Whiff: Long'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 749089900716032
+    m_Localized: 'Whiff: Short'
     m_Metadata:
       m_Items: []
   references:

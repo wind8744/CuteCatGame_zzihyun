@@ -14,10 +14,20 @@ namespace CatGames.CatMakja.Sim
         public float ShoveWindup { get; set; }
         public float ShoveLungeTime { get; set; }
         public float ShoveLungeSpeed { get; set; }
+
+        /// <summary>헛친 뒤 굳는 시간. 맞혔을 때는 ShoveRecoverOnHit 이다: 헛손질에만 값을 매긴다.</summary>
         public float ShoveRecover { get; set; }
+
+        /// <summary>맞힌 뒤 굳는 시간.</summary>
+        public float ShoveRecoverOnHit { get; set; }
+
+        /// <summary>
+        /// 견줄 값: 개발 빌드의 "헛치기 짧게" 가 ShoveRecover 자리에 넣는다 (MatchRunner). 시뮬레이션은 읽지 않는다.
+        /// 두 값 가운데 하나로 정해지면 이 줄과 전환 단추를 지운다.
+        /// </summary>
+        public float ShoveRecoverShort { get; set; }
         public float ShoveCooldown { get; set; }
         public float HitRange { get; set; }
-        public float RecoverOnHitScale { get; set; }
 
         // 모아 치기
         public float ChargeMinHold { get; set; }
@@ -28,6 +38,7 @@ namespace CatGames.CatMakja.Sim
         public float ChargePowerMin { get; set; }
         public float ChargePowerMax { get; set; }
         public float ChargeRecover { get; set; }
+        public float ChargeRecoverOnHit { get; set; }
         public float ChargeCooldown { get; set; }
 
         // 날아감

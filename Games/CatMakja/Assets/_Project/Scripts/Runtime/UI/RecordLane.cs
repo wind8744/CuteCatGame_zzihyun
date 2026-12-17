@@ -25,6 +25,8 @@ namespace CatGames.CatMakja.UI
         [SerializeField] private float _stampSeconds = 0.22f;
         [SerializeField] private float _stampScale = 0.35f;
 
+        private readonly char[] _clockText = new char[NumberText.SecondsLength];
+        private int _shownHundredths = -1;
         private TeamScore _result;
         private TeamScore _rival;
         private RunTrack _track;
@@ -42,6 +44,7 @@ namespace CatGames.CatMakja.UI
             _track = track;
             _isDone = false;
             _sinceStamp = 0f;
+            _shownHundredths = -1;
             _clock.enabled = true;
             _score.gameObject.SetActive(false);
             _aside.enabled = false;
@@ -58,7 +61,15 @@ namespace CatGames.CatMakja.UI
                 return;
             }
 
-            _clock.text = NumberText.Seconds(NumberText.ToHundredths(seconds));
+
+            // 프레임마다 오르는 시계다: 새 문자열을 만들지 않고, 보이는 값이 바뀔 때만 적는다
+            int hundredths = NumberText.ToHundredths(seconds);
+            if (hundredths != _shownHundredths)
+            {
+                _shownHundredths = hundredths;
+                _clock.SetCharArray(_clockText, 0, NumberText.WriteSeconds(hundredths, _clockText));
+            }
+
             float progress = _track != null ? Mathf.Min(_track.At(seconds), _result.Progress) : _result.Progress * seconds / _result.Seconds;
             Place(progress, age);
         }

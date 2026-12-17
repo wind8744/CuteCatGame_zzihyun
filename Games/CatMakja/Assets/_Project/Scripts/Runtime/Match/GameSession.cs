@@ -417,13 +417,23 @@ namespace CatGames.CatMakja.Match
             Restart();
         }
 
-        // 하던 경기면 처음부터 (패배로 세지 않는다), 승패가 났으면 결과 카드의 큰 단추와 같다
+        // 하던 경기면 처음부터 (패배로 세지 않고, 대회라면 도움을 권할 셈에만 넣는다), 승패가 났으면 결과 카드의 큰 단추와 같다
         private void Restart()
         {
             if (_isLeaving || _match.Director == null) return;
-            if (IsPractice) _practice.Retry();
-            else if (_run != null && _run.IsRecorded) GoOn();
-            else _match.Restart();
+            if (IsPractice)
+            {
+                _practice.Retry();
+            }
+            else if (_run != null && _run.IsRecorded)
+            {
+                GoOn();
+            }
+            else
+            {
+                _run?.RestartGame();
+                _match.Restart();
+            }
         }
 
         private void GoOn()

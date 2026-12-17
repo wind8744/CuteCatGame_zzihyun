@@ -70,13 +70,13 @@ namespace CatGames.CatMakja.Sim
             _windupTicks = SimTuning.Ticks(tuning.ShoveWindup);
             _lungeTicks = SimTuning.Ticks(tuning.ShoveLungeTime);
             _recoverTicks = SimTuning.Ticks(tuning.ShoveRecover);
-            _recoverHitTicks = SimTuning.Ticks(tuning.ShoveRecover * tuning.RecoverOnHitScale);
+            _recoverHitTicks = SimTuning.Ticks(tuning.ShoveRecoverOnHit);
             _cooldownTicks = SimTuning.Ticks(tuning.ShoveCooldown);
             _chargeMinTicks = SimTuning.Ticks(tuning.ChargeMinHold);
             _chargeMaxTicks = SimTuning.Ticks(tuning.ChargeMaxHold);
             _chargeLungeTicks = SimTuning.Ticks(tuning.ChargeLungeTime);
             _chargeRecoverTicks = SimTuning.Ticks(tuning.ChargeRecover);
-            _chargeRecoverHitTicks = SimTuning.Ticks(tuning.ChargeRecover * tuning.RecoverOnHitScale);
+            _chargeRecoverHitTicks = SimTuning.Ticks(tuning.ChargeRecoverOnHit);
             _chargeCooldownTicks = SimTuning.Ticks(tuning.ChargeCooldown);
             _getUpTicks = SimTuning.Ticks(tuning.GetUpTime);
             _immuneTicks = SimTuning.Ticks(tuning.GetUpImmunity);

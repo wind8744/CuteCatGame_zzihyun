@@ -22,7 +22,10 @@ namespace CatGames.CatMakja.Tests.Editor
     {
         private const long Start = 1_700_000_000L;
         private const string OldGolden = "Assets/_Project/Scripts/Tests/Editor/Data/GoldenSave.json";
-        private const string FullGolden = "Assets/_Project/Scripts/Tests/Editor/Data/GoldenSaveFull.json";
+
+        // campaign 섹션이 버전 1 이던 때의 여섯 섹션. 고치지 않는다: 이미 깔린 게임이 가진 형식이다.
+        private const string OldFullGolden = "Assets/_Project/Scripts/Tests/Editor/Data/GoldenSaveFull.json";
+        private const string FullGolden = "Assets/_Project/Scripts/Tests/Editor/Data/GoldenSaveFull2.json";
         private const string GoodCourse = "{\"_id\":\"AlleyA\",\"_run\":2000,\"_hold\":3000,\"_reach\":500}";
         private const string GoodDay = "{\"_day\":20261215,\"_course\":\"AlleyA\",\"_won\":1,\"_run\":2000,\"_reach\":1000}";
 
@@ -61,11 +64,12 @@ namespace CatGames.CatMakja.Tests.Editor
             Assert.AreEqual(File.ReadAllText(FullGolden).TrimEnd(), File.ReadAllText(MainFile));
         }
 
-        [Test]
-        public void Load_GoldenFile_RestoresEverything()
+        [TestCase(OldFullGolden)]
+        [TestCase(FullGolden)]
+        public void Load_GoldenFile_RestoresEverything(string golden)
         {
             Directory.CreateDirectory(_folder);
-            File.Copy(FullGolden, MainFile);
+            File.Copy(golden, MainFile);
             Session session = Open();
 
             Assert.AreEqual(SaveLoadProblem.None, session.Saves.LoadProblem);

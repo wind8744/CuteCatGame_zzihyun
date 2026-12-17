@@ -74,6 +74,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
             Object.Destroy(texture);
             TestContext.WriteLine($"{course}: 그리기 평균 {sum / (float)(looks - 3):F0}, 가장 많을 때 {most} ({where}), 묶음(SetPass) 가장 많을 때 {mostPasses}");
             Assert.Greater(most, 0, "전제: 그린 것을 셌다");
+            Assert.Greater(mostPasses, 0, "전제: 묶음을 셌다");
             Assert.Less(mostPasses, MostPasses);
             Assert.Less(most, MostDraws);
         }

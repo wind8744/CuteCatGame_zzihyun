@@ -7,6 +7,7 @@ using CatGames.CatMakja.Sim;
 using CatGames.CatMakja.Sim.Ai;
 using CatGames.CatMakja.Sim.Headless;
 using CatGames.CatMakja.View;
+using CatGames.Core;
 
 namespace CatGames.CatMakja.Match
 {
@@ -38,6 +39,8 @@ namespace CatGames.CatMakja.Match
         [SerializeField] private PersonaAsset _player;
         [SerializeField] private AiLevelAsset[] _levels;
         [SerializeField] private int _startLevel = 1;
+
+        // 임시 판의 씨앗. 정해진 판은 MatchPlan 이나 MatchSeeds 에서 받는다.
         [SerializeField] private uint _seed = 1u;
         [SerializeField] private MatchCamera _camera;
         [SerializeField] private MatchView _view;
@@ -406,6 +409,12 @@ namespace CatGames.CatMakja.Match
             // 임시 판은 난이도마다 경기 하나를 미리 만들어 두고 (1·2·3 키), 정해진 판은 하나뿐이다
             AiLevelAsset[] levels = _plan == null ? _levels : new[] { _plan.EnemyLevel, _plan.PartnerLevel };
             _config = SimConfigFactory.Build(_tuning, _items, _hazards, _ai, new[] { Course }, mutators, personas, levels);
+
+            // 개발 빌드의 견줄 값 (타이틀의 "헛치기 짧게"). 이 경기의 복사본만 고친다: 에셋은 그대로고, 본 경기와 다시 보기가 같은 값을 쓴다.
+            if (BuildFeatures.HasDevOptions && Services.TryGet(out DevOptions dev) && dev.IsWhiffShort)
+            {
+                _config.Tuning.ShoveRecover = _config.Tuning.ShoveRecoverShort;
+            }
             if (mutators.Length > 0) _config.Mutator = _config.Mutators[0];
             _directors = new MatchDirector[_plan == null ? levels.Length : 1];
             for (int i = 0; i < _directors.Length; i++)
@@ -521,9 +530,18 @@ namespace CatGames.CatMakja.Match
             _isPaused = false;
             _resumeLeft = 0f;
             _isItemHeldOver = false;
-            _director.Begin(_plan != null && _plan.Seed != 0u ? _plan.Seed : _nextSeed, _playerRunsFirst, showLineup);
-            _nextSeed += SeedStep;
+            _director.Begin(NextSeed(), _playerRunsFirst, showLineup);
             MatchBegan?.Invoke();
+        }
+
+        // 조건이 정한 씨앗(오늘의 골목)이 먼저다. 그 밖의 정해진 판은 앱이 켜진 동안 이어지는 흐름에서 꺼내고,
+        // 조건이 없는 임시 판만 씬에 적힌 값에서 시작한다 (늘 같은 판).
+        private uint NextSeed()
+        {
+            if (_plan != null) return _plan.Seed != 0u ? _plan.Seed : Services.Get<MatchSeeds>().Next();
+            uint seed = _nextSeed;
+            _nextSeed += SeedStep;
+            return seed;
         }
 
         private void MoveCamera(float deltaTime)

@@ -35,6 +35,8 @@ namespace CatGames.CatMakja.Tests.PlayMode
     /// </summary>
     public abstract class GameSceneTestBase
     {
+        /// <summary>테스트의 첫 경기가 받는 씨앗.</summary>
+        protected const uint FirstSeed = 1u;
         protected const string Korean = "ko";
         protected const string English = "en";
         protected const string TitleCanvas = "UI_Title";
@@ -43,6 +45,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
         protected const string StartButton = TitleMenu + "/StartButton";
         protected const string SettingsButton = TitleMenu + "/SettingsButton";
         protected const string MapPickerButton = TitleMenu + "/MapPickerButton";
+        protected const string WhiffButton = TitleMenu + "/WhiffButton";
         protected const string DailyButton = TitleMenu + "/DailyButton";
         protected const string FreeButton = TitleMenu + "/FreeButton";
         protected const string StickersButton = TitleMenu + "/StickersButton";
@@ -143,6 +146,9 @@ namespace CatGames.CatMakja.Tests.PlayMode
             ReleaseSoundPlayer();
             Services.Clear();
             Services.Register<ISystemLanguageSource>(new FixedLanguageSource(deviceLanguage));
+
+            // 경기의 씨앗은 켤 때마다 다르다. 테스트는 늘 같은 판을 보게 정한 값에서 시작한다.
+            Services.Register(new MatchSeeds(FirstSeed));
             GameServices.EnsureRegistered(_dataRoot);
             LocalizationSettings.Instance.ResetState();
         }
@@ -339,14 +345,23 @@ namespace CatGames.CatMakja.Tests.PlayMode
             Match.Advance(Frame, ScriptedPlayer.Think(Director));
         }
 
-        /// <summary>경기를 끝까지 돌리고 결과 카드의 단추가 살아날 때까지 기다린다.</summary>
-        protected static IEnumerator FinishMatch()
+        /// <summary>경기를 끝까지 돌리고 결과 카드의 단추가 살아날 때까지 기다린다. hand 를 주면 ScriptedPlayer 대신 그 손이 한다.</summary>
+        private protected static IEnumerator FinishMatch(GuardHand hand = null)
         {
             MatchRunner match = Match;
             match.enabled = false;
             for (int i = 0; Director.Stage != MatchStage.Result; i++)
             {
-                Step();
+                if (hand == null)
+                {
+                    Step();
+                }
+                else
+                {
+                    if (Director.CanSkip) match.Skip();
+                    match.Advance(Frame, hand.Think(Director));
+                }
+
                 if (i % FramesPerStep == 0) yield return null;
             }
 

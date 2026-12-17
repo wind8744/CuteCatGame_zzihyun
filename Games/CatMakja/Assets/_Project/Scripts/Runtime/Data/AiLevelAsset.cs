@@ -12,6 +12,7 @@ namespace CatGames.CatMakja.Data
         [SerializeField] private float _aimScale = 1f;
         [SerializeField] private float _mistakeScale = 1f;
         [SerializeField] private float _eagerScale = 1f;
+        [SerializeField] private float _chargeAdd;
 
         // 소품과 버릇
         [SerializeField] private float _itemScale;
@@ -31,6 +32,7 @@ namespace CatGames.CatMakja.Data
                 AimScale = _aimScale,
                 MistakeScale = _mistakeScale,
                 EagerScale = _eagerScale,
+                ChargeAdd = _chargeAdd,
                 ItemScale = _itemScale,
                 HabitScale = _habitScale,
                 Dozes = _dozes,

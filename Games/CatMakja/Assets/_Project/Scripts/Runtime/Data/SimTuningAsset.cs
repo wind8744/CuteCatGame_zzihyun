@@ -16,9 +16,10 @@ namespace CatGames.CatMakja.Data
         [SerializeField] private float _shoveLungeTime;
         [SerializeField] private float _shoveLungeSpeed;
         [SerializeField] private float _shoveRecover;
+        [SerializeField] private float _shoveRecoverOnHit;
+        [SerializeField] private float _shoveRecoverShort;
         [SerializeField] private float _shoveCooldown;
         [SerializeField] private float _hitRange;
-        [SerializeField] private float _recoverOnHitScale;
 
         // 모아 치기
         [SerializeField] private float _chargeMinHold;
@@ -29,6 +30,7 @@ namespace CatGames.CatMakja.Data
         [SerializeField] private float _chargePowerMin;
         [SerializeField] private float _chargePowerMax;
         [SerializeField] private float _chargeRecover;
+        [SerializeField] private float _chargeRecoverOnHit;
         [SerializeField] private float _chargeCooldown;
 
         // 날아감
@@ -94,9 +96,10 @@ namespace CatGames.CatMakja.Data
                 ShoveLungeTime = _shoveLungeTime,
                 ShoveLungeSpeed = _shoveLungeSpeed,
                 ShoveRecover = _shoveRecover,
+                ShoveRecoverOnHit = _shoveRecoverOnHit,
+                ShoveRecoverShort = _shoveRecoverShort,
                 ShoveCooldown = _shoveCooldown,
                 HitRange = _hitRange,
-                RecoverOnHitScale = _recoverOnHitScale,
                 ChargeMinHold = _chargeMinHold,
                 ChargeMaxHold = _chargeMaxHold,
                 ChargeMoveScale = _chargeMoveScale,
@@ -105,6 +108,7 @@ namespace CatGames.CatMakja.Data
                 ChargePowerMin = _chargePowerMin,
                 ChargePowerMax = _chargePowerMax,
                 ChargeRecover = _chargeRecover,
+                ChargeRecoverOnHit = _chargeRecoverOnHit,
                 ChargeCooldown = _chargeCooldown,
                 LaunchSpeed = _launchSpeed,
                 AirTimeBase = _airTimeBase,

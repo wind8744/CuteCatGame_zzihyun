@@ -6,14 +6,18 @@ using CatGames.Core.Save;
 namespace CatGames.CatMakja.Progress
 {
     /// <summary>
-    /// 저장 섹션 `campaign`: 대회의 판마다 이겼는지와 순한 맛으로 이겼는지, 엔딩을 봤는지 (허브 §14.2).
+    /// 저장 섹션 `campaign`: 대회의 판마다 이겼는지와 순한 맛으로 이겼는지, 내리 진 횟수와 도움을 권할 셈, 엔딩을 봤는지 (허브 §14.2).
+    /// 버전 2 부터 판마다 `_stumbles` 가 있다. 버전 1 의 저장은 진 횟수를 그대로 옮겨 읽는다.
     /// 해금은 여기서 계산하고 (CupBoard) 따로 적지 않는다. 값이 바뀌면 곧바로 저장한다.
     /// 이 빌드가 모르는 판도 읽은 그대로 다시 적는다.
     /// </summary>
     public sealed class CampaignProgress : ISaveable
     {
         public const string SectionId = "campaign";
-        public const int Version = 1;
+        public const int Version = 2;
+
+        // 판마다 넘어진 횟수(_stumbles)를 적기 시작한 버전
+        private const int StumblesVersion = 2;
 
         private readonly SaveSystem _saves;
         private readonly List<Round> _rounds = new List<Round>();
@@ -51,19 +55,37 @@ namespace CatGames.CatMakja.Progress
             return found != null ? found.Losses : 0;
         }
 
+        /// <summary>
+        /// 마지막으로 이긴 뒤에 이 판에서 넘어진 횟수: 진 경기(여러 경기짜리 판이면 경기마다)와 하던 경기를 처음부터 다시 한 횟수.
+        /// "순한 맛으로 다시" 를 권할 때만 본다. 패배 기록(LossesIn)과 다르다.
+        /// </summary>
+        public int StumblesIn(string round)
+        {
+            Round found = Find(round);
+            return found != null ? found.Stumbles : 0;
+        }
+
         /// <summary>그 판을 이겼다. 보통으로 이긴 판을 순한 맛으로 다시 이겨도 표시가 돌아오지 않는다.</summary>
         public void Win(string round, bool isGentle)
         {
             Round entry = FindOrAdd(round);
-            entry.Set(true, isGentle && (!entry.IsWon || entry.IsGentle), 0);
+            entry.Set(true, isGentle && (!entry.IsWon || entry.IsGentle), 0, 0);
             _saves.Save();
         }
 
-        /// <summary>그 판을 졌다. 이미 이긴 판이면 이긴 것은 그대로다.</summary>
+        /// <summary>그 판을 졌다 (여러 경기짜리면 판이 갈린 마지막 경기). 이미 이긴 판이면 이긴 것은 그대로다.</summary>
         public void Lose(string round)
         {
             Round entry = FindOrAdd(round);
-            entry.Set(entry.IsWon, entry.IsGentle, entry.Losses < int.MaxValue ? entry.Losses + 1 : entry.Losses);
+            entry.Set(entry.IsWon, entry.IsGentle, Next(entry.Losses), Next(entry.Stumbles));
+            _saves.Save();
+        }
+
+        /// <summary>판은 아직 갈리지 않았지만 넘어졌다: 여러 경기짜리 판의 한 경기를 졌거나, 하던 경기를 처음부터 다시 했다. 패배 기록은 그대로다.</summary>
+        public void Stumble(string round)
+        {
+            Round entry = FindOrAdd(round);
+            entry.Set(entry.IsWon, entry.IsGentle, entry.Losses, Next(entry.Stumbles));
             _saves.Save();
         }
 
@@ -88,6 +110,7 @@ namespace CatGames.CatMakja.Progress
             for (int i = 0; i < data.Rounds.Count; i++)
             {
                 Round round = data.Rounds[i];
+                if (version < StumblesVersion) round.FillStumbles();
                 round.Check();
                 for (int j = 0; j < i; j++)
                 {
@@ -98,6 +121,11 @@ namespace CatGames.CatMakja.Progress
             _rounds.Clear();
             _rounds.AddRange(data.Rounds);
             IsEndingSeen = isEndingSeen;
+        }
+
+        private static int Next(int count)
+        {
+            return count < int.MaxValue ? count + 1 : count;
         }
 
         private Round Find(string id)
@@ -149,6 +177,7 @@ namespace CatGames.CatMakja.Progress
             [SerializeField] private int _won = SaveFlag.Missing;
             [SerializeField] private int _gentle = SaveFlag.Missing;
             [SerializeField] private int _losses = SaveFlag.Missing;
+            [SerializeField] private int _stumbles = SaveFlag.Missing;
 
             public Round()
             {
@@ -157,25 +186,34 @@ namespace CatGames.CatMakja.Progress
             public Round(string id)
             {
                 _id = id;
-                Set(false, false, 0);
+                Set(false, false, 0, 0);
             }
 
             public string Id => _id;
             public bool IsWon => SaveFlag.Read(_won, nameof(_won));
             public bool IsGentle => SaveFlag.Read(_gentle, nameof(_gentle));
             public int Losses => _losses;
+            public int Stumbles => _stumbles;
 
-            public void Set(bool isWon, bool isGentle, int losses)
+            public void Set(bool isWon, bool isGentle, int losses, int stumbles)
             {
                 _won = SaveFlag.Write(isWon);
                 _gentle = SaveFlag.Write(isGentle);
                 _losses = losses;
+                _stumbles = stumbles;
+            }
+
+            /// <summary>버전 1 의 저장에는 넘어진 횟수가 없다: 진 판마다 적어도 한 번은 넘어졌으므로 진 횟수를 옮긴다.</summary>
+            public void FillStumbles()
+            {
+                _stumbles = _losses;
             }
 
             public void Check()
             {
                 if (string.IsNullOrEmpty(_id)) throw new FormatException("판의 이름이 비어 있다");
                 if (_losses < 0) throw new FormatException("진 횟수가 이상하다: " + _id + " = " + _losses);
+                if (_stumbles < 0) throw new FormatException("넘어진 횟수가 이상하다: " + _id + " = " + _stumbles);
 
                 // 둘 다 먼저 읽는다: 한쪽만 읽고 넘어가면 쓸 수 없는 값이 나중에 화면에서 던진다
                 bool isWon = IsWon;

@@ -46,7 +46,11 @@ namespace CatGames.CatMakja.Sim
         public float SpringRearmSeconds { get; set; }
 
         // 오이
+        /// <summary>오이가 굴러가서 서기까지의 시간 (초). 서면 그때부터 듣는다.</summary>
         public float CucumberArmSeconds { get; set; }
+
+        /// <summary>오이가 보는 쪽 앞으로 굴러가는 거리 (u). 벽에 닿으면 벽을 따라 선다.</summary>
+        public float CucumberRollAhead { get; set; }
         public float CucumberRadius { get; set; }
         public float CucumberJump { get; set; }
         public float CucumberJumpSeconds { get; set; }

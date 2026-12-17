@@ -134,6 +134,23 @@ namespace CatGames.CatMakja.Tests.Sim
         }
 
         [Test]
+        public void Batch_BusiestTick_FillsLessThanHalfTheEventBuffer()
+        {
+            // 버퍼가 넘치면 그 틱의 뒤쪽 사건(결승선, 승패)이 조용히 버려진다. 소품이 가장 많이 도는 판에서 잰다 (3만 턴의 실측 최대는 9).
+            SimConfig config = SimBed.LoadConfig().With("RooftopB", "ItemFeast");
+            var batch = new BatchRunner(config);
+            int worst = 0;
+            foreach (ItemKind kind in new[] { ItemKind.Yarn, ItemKind.Box, ItemKind.Spring, ItemKind.Cucumber, ItemKind.Vacuum })
+            {
+                BatchResult pair = batch.Turns(AiSeat(config, Hero, kind), AiSeat(config, Mochi, ItemKind.Cucumber), AiSeat(config, Kkami, ItemKind.Yarn), FenceTurns, Seed);
+                worst = Math.Max(worst, pair.MaxEventsInTick);
+            }
+
+            Assert.Greater(worst, 1, "전제: 사건을 셌다");
+            Assert.LessOrEqual(worst, SimEventBuffer.Capacity / 2);
+        }
+
+        [Test]
         public void Batch_NormalPair_FinishesMostTurnsInAReasonableTime()
         {
             SimConfig config = SimBed.LoadConfig();

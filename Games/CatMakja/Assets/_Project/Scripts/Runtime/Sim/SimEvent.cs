@@ -26,5 +26,31 @@ namespace CatGames.CatMakja.Sim
         /// <summary>Hit·Clash·Bowl·ArmorBounce: 힘. WallBounce: 속도. GritGain·ChokePassed: 칸 수 또는 멈춘 횟수. BoxTilt·BoxCollapse·ChokePassed 의 Target: 길목 번호.</summary>
         public float Value { get; set; }
         public int Flags { get; set; }
+
+        /// <summary>
+        /// Target 이 고양이인 사건인가. 길목 번호(BoxTilt·BoxCollapse·ChokePassed)나 장치 번호(바람, 장화, 순찰 청소기, 거대 털실)를 적는 사건은 아니다:
+        /// 그 번호가 어느 고양이의 번호와 같아도 그 고양이의 일이 아니다.
+        /// </summary>
+        public bool HasCatTarget
+        {
+            get
+            {
+                switch (Type)
+                {
+                    case SimEventType.BoxTilt:
+                    case SimEventType.BoxCollapse:
+                    case SimEventType.ChokePassed:
+                    case SimEventType.WindWarn:
+                    case SimEventType.WindBlow:
+                    case SimEventType.BootWarn:
+                    case SimEventType.BootStart:
+                    case SimEventType.PatrolTurn:
+                    case SimEventType.GiantYarnStart:
+                        return false;
+                    default:
+                        return Target >= 0;
+                }
+            }
+        }
     }
 }

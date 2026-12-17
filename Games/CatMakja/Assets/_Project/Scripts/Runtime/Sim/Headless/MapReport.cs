@@ -23,12 +23,30 @@ namespace CatGames.CatMakja.Sim.Headless
         private const uint TournamentSeed = 9000001u;
         private const uint LeagueSeed = 11000001u;
 
-        // 판마다 사람 흉내 두뇌가 가장 나은 소품으로 이기는 비율의 목표 (%, 허브 §11.1 과 M1 S5)
-        private readonly float[,] _targets = { { 85f, 95f }, { 70f, 85f }, { 60f, 75f }, { 45f, 60f } };
+        // 순한 맛으로 다시 하면 걷기만 하는 손도, 막지도 않는 손도 대개 이긴다 (%, 허브 §14.4)
+        private const float GentleWalkMin = 60f;
+        private const float GentleStillMin = 50f;
 
-        // 매운맛 리그는 엔딩을 본 사람이 덤으로 도전하는 판이다 (M1 S5): 결승(45–60)에서 이어져 뒤로 갈수록 내려가고,
+        // 결승에서 오이가 맨손보다 나아야 하는 폭과 용수철을 넘어도 되는 폭 (%p)
+        private const float CucumberOverBare = 2f;
+        private const float CucumberOverSpring = 5f;
+
+        // 결승에서 매운맛 첫 판으로 넘어갈 때 승률이 한 번에 떨어져도 되는 폭 (%p)
+        private const float StepMax = 20f;
+
+        // 판마다 때를 재는 손이 가장 나은 소품으로 이기는 비율의 목표 (%, 허브 §11.1 과 §14.4)
+        private readonly float[,] _targets = { { 85f, 97f }, { 70f, 90f }, { 60f, 80f }, { 50f, 75f } };
+
+        // 연타의 상한 (%), 때를 재는 손이 연타보다 나아야 하는 폭 (%p), 달리는 시간 가운데 조작할 수 없는 몫의 상한 (%)
+        private readonly float[] _mashMax = { 97f, 90f, 75f, 60f };
+        private readonly float[] _timedOverMash = { -8f, 0f, 0f, 10f };
+        private readonly float[] _downMax = { 25f, 25f, 25f, 25f };
+        private readonly Yardstick[] _hands = { Yardstick.Timed, Yardstick.Mash, Yardstick.Walk };
+        private readonly Yardstick[] _gentleHands = { Yardstick.Timed, Yardstick.Walk, Yardstick.Still };
+
+        // 매운맛 리그는 엔딩을 본 사람이 덤으로 도전하는 판이다 (M1 S5): 결승에서 이어져 뒤로 갈수록 내려가고,
         // 가장 매운 판도 나은 소품이면 세 번에 한 번은 이긴다. 순한 맛으로 다시가 없으므로 그 아래로는 내리지 않는다.
-        private readonly float[,] _leagueTargets = { { 45f, 58f }, { 42f, 55f }, { 33f, 45f }, { 33f, 45f } };
+        private readonly float[,] _leagueTargets = { { 45f, 65f }, { 42f, 60f }, { 33f, 45f }, { 33f, 45f } };
 
         private readonly string[][] _ties =
         {
@@ -43,6 +61,8 @@ namespace CatGames.CatMakja.Sim.Headless
         private readonly SimConfig _config;
         private readonly int _turns;
         private readonly uint _seed;
+        private float _finalTimed;
+        private float _finalMash;
 
         private MapReport(SimConfig config, int turns, uint seed)
         {
@@ -83,15 +103,15 @@ namespace CatGames.CatMakja.Sim.Headless
             return report;
         }
 
-        /// <summary>대회와 매운맛 리그의 승률만 잰다. 난이도를 맞출 때 쓴다.</summary>
-        public static MapReport RunTournament(SimConfig config, int matches, uint seed)
+        /// <summary>대회와 매운맛 리그의 승률만 잰다. 난이도를 맞출 때 쓴다. league 가 거짓이면 대회만 잰다 (테스트의 울타리).</summary>
+        public static MapReport RunTournament(SimConfig config, int matches, uint seed, bool league = true)
         {
             var report = new MapReport(config, matches, seed);
             report.Line("# CatMakja tournament report");
             report.Line("matches per row: " + matches.ToString(CultureInfo.InvariantCulture) + ", seed: " + seed.ToString(CultureInfo.InvariantCulture));
             report.Line(string.Empty);
             report.Tournament();
-            report.League();
+            if (league) report.League();
             report.Finish();
             return report;
         }
@@ -207,56 +227,110 @@ namespace CatGames.CatMakja.Sim.Headless
             Line(string.Empty);
         }
 
-        // 4. 대회의 실제 대진 (허브 §11.1). 플레이어 자리는 사람 흉내 두뇌이고, 그때까지 얻은 소품을 하나씩 들려 본다.
-        // 조건은 게임이 쓰는 것과 같은 데이터(config.Rounds)에서 온다. 목표 범위는 여기에만 있다.
+        // 4. 대회의 실제 대진 (허브 §11.1). 플레이어 자리에는 잣대 셋을 앉힌다 (허브 §14.4): 때를 재는 손은 그때까지 얻은 소품을 하나씩 들고,
+        // 연타와 걷기만은 빈손이다. 조건은 게임이 쓰는 것과 같은 데이터(config.Rounds)에서 온다. 목표 띠는 여기에만 있다.
         private void Tournament()
         {
-            Line("## Tournament (human-like player, real rounds)");
-            Line("| round | item | win % | player runs: finish % | median s | opponents run: finish % | median s |");
-            Line("|---|---|---|---|---|---|---|");
+            Line("## Tournament (three yardsticks in the player seat, real rounds)");
+            RoundHeader();
+            float lastTimed = 0f;
+            float lastMash = 0f;
             for (int i = 0; i < _config.Rounds.Length; i++)
             {
                 CupRoundData round = _config.Rounds[i];
-                ItemKind[] kinds = _items.AsSpan(0, i + 1).ToArray();
-                uint seed = TournamentSeed + SeedStride * (uint)(i * 10);
-                Round(round, kinds, seed, round.Level, "tournament " + (i + 1) + " " + round.Name, _targets[i, 0], _targets[i, 1]);
 
-                // "순한 맛으로 다시" 는 정규보다 쉬워야 뜻이 있다
-                Round(round, kinds, seed, round.GentleLevel, "tournament " + (i + 1) + " " + round.Name + " gentle", _targets[i, 0], Percent);
+                // 맨손 줄은 소품의 몫을 보려고 둔다. 가장 나은 소품을 고를 때는 빼고 센다.
+                var kinds = new ItemKind[i + 2];
+                kinds[0] = ItemKind.None;
+                Array.Copy(_items, 0, kinds, 1, i + 1);
+                uint seed = TournamentSeed + SeedStride * (uint)(i * 10);
+                string id = "tournament " + (i + 1) + " " + round.Name;
+                RoundResult regular = Round(round, _hands, kinds, seed, round.Level, id);
+                Check(id + ": timed hand, best item win %", regular.Timed, _targets[i, 0], _targets[i, 1]);
+                Check(id + ": mash win %", regular.Mash, 0f, _mashMax[i]);
+                Check(id + ": timed minus mash %p", regular.Timed - regular.Mash, _timedOverMash[i], Percent);
+                Check(id + ": runner down by unannounced shoves % (timed hand)", regular.TimedDown, 0f, _downMax[i]);
+
+                // "순한 맛으로 다시" 는 정규보다 쉬워야 뜻이 있고, 가장 소극적인 손도 그것으로는 끝을 본다
+                RoundResult gentle = Round(round, _gentleHands, kinds, seed, round.GentleLevel, id + " gentle");
+                Check(id + " gentle: timed hand, best item win %", gentle.Timed, _targets[i, 0], Percent);
+                Check(id + " gentle: walk-only win %", gentle.Walk, GentleWalkMin, Percent);
+                Check(id + " gentle: walk-only, no blocking win %", gentle.Still, GentleStillMin, Percent);
+                lastTimed = regular.Timed;
+                lastMash = regular.Mash;
+                if (i < _config.Rounds.Length - 1) continue;
+
+                // 준결승에서 받는 오이는 결승에서 처음 든다: 맨손보다 분명히 낫고, 그 전에 받은 용수철을 크게 넘지 않는다 (허브 §8.1)
+                Check(id + ": cucumber minus bare hands %p (timed hand)", regular.Cucumber - regular.Bare, CucumberOverBare, Percent);
+                Check(id + ": cucumber minus spring %p (timed hand)", regular.Cucumber - regular.Spring, -Percent, CucumberOverSpring);
             }
 
+            _finalTimed = lastTimed;
+            _finalMash = lastMash;
             Line(string.Empty);
         }
 
         // 5. 매운맛 리그의 실제 대진 (허브 §11.2): 소품은 다 열렸고 판마다 변형 규칙이 걸린다
         private void League()
         {
-            Line("## Spicy league (human-like player, real rounds with their mutators)");
-            Line("| round | item | win % | player runs: finish % | median s | opponents run: finish % | median s |");
-            Line("|---|---|---|---|---|---|---|");
+            Line("## Spicy league (three yardsticks in the player seat, real rounds with their mutators)");
+            RoundHeader();
             for (int i = 0; i < _config.League.Length; i++)
             {
                 CupRoundData round = _config.League[i];
                 string id = "league " + (i + 1) + " " + round.Name + " (" + round.Mutator + ")";
-                Round(round, _items, LeagueSeed + SeedStride * (uint)(i * 10), round.Level, id, _leagueTargets[i, 0], _leagueTargets[i, 1]);
+                RoundResult result = Round(round, _hands, _items, LeagueSeed + SeedStride * (uint)(i * 10), round.Level, id);
+                Check(id + ": timed hand, best item win %", result.Timed, _leagueTargets[i, 0], _leagueTargets[i, 1]);
+                Check(id + ": mash win %", result.Mash, 0f, result.Timed);
+                if (i > 0) continue;
+
+                // 대회에서 매운맛으로 넘어가는 계단: 결승을 이긴 손이 첫 판에서 갑자기 못 이기지 않는다
+                Check("step from final to league 1: timed hand drop %p", _finalTimed - result.Timed, -Percent, StepMax);
+                Check("step from final to league 1: mash drop %p", _finalMash - result.Mash, -Percent, StepMax);
             }
 
             Line(string.Empty);
         }
 
-        private void Round(CupRoundData round, ItemKind[] kinds, uint seed, string enemyLevel, string id, float min, float max)
+        private void RoundHeader()
         {
+            Line("| round | hand | item | win % | player runs: finish % | median s | out of control % (by unannounced shoves) | hits taken/turn (charged) | opponents run: finish % | median s |");
+            Line("|---|---|---|---|---|---|---|---|---|---|");
+        }
+
+        // 그 판을 잣대마다 치른다. 때를 재는 손은 소품마다 한 줄이고 가장 나은 것을 그 손의 값으로 친다.
+        private RoundResult Round(CupRoundData round, Yardstick[] hands, ItemKind[] kinds, uint seed, string enemyLevel, string id)
+        {
+            var rowHands = new List<Yardstick>();
+            var rowItems = new List<ItemKind>();
+            foreach (Yardstick hand in hands)
+            {
+                if (hand != Yardstick.Timed)
+                {
+                    rowHands.Add(hand);
+                    rowItems.Add(ItemKind.None);
+                    continue;
+                }
+
+                foreach (ItemKind kind in kinds)
+                {
+                    rowHands.Add(hand);
+                    rowItems.Add(kind);
+                }
+            }
+
             int count = round.Games;
-            var games = new float[kinds.Length * count];
+            var games = new float[rowHands.Count * count];
             var runs = new BatchResult[games.Length];
             var blocks = new BatchResult[games.Length];
             Parallel.For(0, games.Length, j =>
             {
-                games[j] = PlayerWins(round, j % count, enemyLevel, kinds[j / count], seed + SeedStride * (uint)(j % count), out runs[j], out blocks[j]);
+                int row = j / count;
+                games[j] = PlayerWins(round, j % count, enemyLevel, rowHands[row], rowItems[row], seed + SeedStride * (uint)(j % count), out runs[j], out blocks[j]);
             });
 
-            float best = 0f;
-            for (int i = 0; i < kinds.Length; i++)
+            var result = new RoundResult();
+            for (int i = 0; i < rowHands.Count; i++)
             {
                 int first = i * count;
                 float win = games[first];
@@ -275,25 +349,51 @@ namespace CatGames.CatMakja.Sim.Headless
                     }
                 }
 
-                if (win > best) best = win;
-                RoundRow(id + each, kinds[i], win, runs[first], blocks[first]);
+                win *= Percent;
+                float down = runs[first].RunnerTapDownShare * Percent;
+                switch (rowHands[i])
+                {
+                    case Yardstick.Timed:
+                        if (rowItems[i] == ItemKind.None) result.Bare = win;
+                        else if (rowItems[i] == ItemKind.Cucumber) result.Cucumber = win;
+                        else if (rowItems[i] == ItemKind.Spring) result.Spring = win;
+                        if (rowItems[i] != ItemKind.None && win > result.Timed)
+                        {
+                            result.Timed = win;
+                            result.TimedDown = down;
+                        }
+
+                        break;
+                    case Yardstick.Mash:
+                        result.Mash = win;
+                        break;
+                    case Yardstick.Walk:
+                        result.Walk = win;
+                        break;
+                    case Yardstick.Still:
+                        result.Still = win;
+                        break;
+                }
+
+                RoundRow(id + each, rowHands[i], rowItems[i], win, runs[first], blocks[first]);
             }
 
-            Check(id + ": best item win %", best * Percent, min, max);
+            return result;
         }
 
-        private void RoundRow(string id, ItemKind item, float win, BatchResult run, BatchResult block)
+        private void RoundRow(string id, Yardstick hand, ItemKind item, float win, BatchResult run, BatchResult block)
         {
-            Line("| " + id + " | " + item + " | " + F1(win * Percent) + " | " + F1(run.FinishRate * Percent) + " | " + F1(run.MedianFinish)
+            Line("| " + id + " | " + hand + " | " + item + " | " + F1(win) + " | " + F1(run.FinishRate * Percent) + " | " + F1(run.MedianFinish)
+                + " | " + F1(run.RunnerDownShare * Percent) + " (" + F1(run.RunnerTapDownShare * Percent) + ") | " + F2(run.HitsOnRunnerPerTurn) + " (" + F2(run.ChargedHitsOnRunnerPerTurn) + ")"
                 + " | " + F1(block.FinishRate * Percent) + " | " + F1(block.MedianFinish) + " |");
         }
 
         // 그 판의 승률. 상대의 달리는 쪽과 순서는 게임(MatchRunner)과 같은 규칙으로 정한다.
-        private float PlayerWins(CupRoundData round, int game, string enemyLevel, ItemKind item, uint seed, out BatchResult runs, out BatchResult blocks)
+        private float PlayerWins(CupRoundData round, int game, string enemyLevel, Yardstick hand, ItemKind item, uint seed, out BatchResult runs, out BatchResult blocks)
         {
             SimConfig config = _config.With(round.Course, round.Mutator);
             var batch = new BatchRunner(config);
-            var human = new Seat(config.Persona(BalanceReport.Human), null, false, item);
+            Seat human = Seat.Player(config.Persona(BalanceReport.Human), hand, item);
             AiPersona partner = config.Persona(round.Partner);
             var friend = new Seat(partner, config.Level(round.Level), false, partner.Item);
             bool swaps = CupRoundData.SwapsEnemiesIn(game);
@@ -367,6 +467,19 @@ namespace CatGames.CatMakja.Sim.Headless
             }
 
             return first.ToArray();
+        }
+
+        // 한 판을 잣대마다 치른 승률 (%)
+        private struct RoundResult
+        {
+            public float Timed;
+            public float TimedDown;
+            public float Bare;
+            public float Cucumber;
+            public float Spring;
+            public float Mash;
+            public float Walk;
+            public float Still;
         }
 
         private void Finish()

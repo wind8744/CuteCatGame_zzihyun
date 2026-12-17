@@ -160,6 +160,15 @@ namespace CatGames.CatMakja.Sim.Ai
                 return;
             }
 
+            // 헛친 빈틈을 받아친다 (허브 §4.4): 깃발 고양이가 돌진했거나 그 뒤에 굳어 있으면 내 돌진이 닿는 거리에서 바로 친다.
+            // 본 것은 반응 시간만큼 옛것이라, 느린 두뇌와 짧은 굳음에서는 빈틈이 닫힌 뒤에 닿는다.
+            bool opening = seen.State == CatState.Lunge || seen.State == CatState.Recover;
+            if (canShove && hittable && !giveUp && inFront && opening && d < PunishReach(world) && !HoldForMate(world, me, runner, mate, d))
+            {
+                PressAim(dx + seen.Vx * Ai.AimLead, dy + seen.Vy * Ai.AimLead, Profile.AimSigma);
+                return;
+            }
+
             if (canShove && hittable && !giveUp && inFront && d < trigger && !(tumbling && !_follow))
             {
                 if (!HoldForMate(world, me, runner, mate, d) && WantShove(world, seen, me, d))
@@ -310,6 +319,15 @@ namespace CatGames.CatMakja.Sim.Ai
             return false;
         }
 
+        // 받아치러 나가는 거리: 성급한 만큼 멀리서, 그래도 돌진이 닿는 데까지만
+        private float PunishReach(World world)
+        {
+            SimTuning t = world.Tuning;
+            float tap = t.ShoveLungeSpeed * t.ShoveLungeTime + t.HitRange;
+            float reach = Ai.PunishRange * Profile.Eager;
+            return reach < tap ? reach : tap;
+        }
+
         private void PressAim(float ax, float ay, float sigma)
         {
             float angle = MathF.Atan2(ay, ax) + (sigma > 0f ? RandomGauss(sigma) : 0f);
@@ -326,7 +344,7 @@ namespace CatGames.CatMakja.Sim.Ai
             float py = _postY - me.Y;
             if (px * px + py * py > ChargePostSlack * ChargePostSlack) return false;
             _chargeChoke = choke;
-            float like = Profile.Persona.ChargeLike * (world.GapCount(choke) == 1 ? 1f : Ai.ChargeTwoGapScale);
+            float like = Profile.ChargeLike * (world.GapCount(choke) == 1 ? 1f : Ai.ChargeTwoGapScale);
             if (Random() >= like) return false;
             _charging = true;
             Press(seen.X - me.X, seen.Y - me.Y);

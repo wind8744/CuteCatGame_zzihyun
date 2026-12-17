@@ -84,7 +84,9 @@ namespace CatGames.CatMakja.Tests.PlayMode
                 for (int i = 0; i < set.GetRule(kind).LineCount; i++)
                 {
                     string line = LocalizationSettings.StringDatabase.GetLocalizedString(GameText.TableName, CommentarySetAsset.KeyOf(kind, i, tone));
-                    string pattern = Regex.Escape(line).Replace("\\{0}", ".+").Replace("\\{1}", "[0-9.]+");
+
+                    // 글쓴이가 줄 바꿀 자리를 적은 줄도 있다: 들은 글과 같이 한 줄로 펴서 견준다
+                    string pattern = Regex.Escape(line.Replace('\n', ' ')).Replace("\\{0}", ".+").Replace("\\{1}", "[0-9.]+");
                     if (Regex.IsMatch(text, "^" + pattern + "$")) return true;
                 }
             }

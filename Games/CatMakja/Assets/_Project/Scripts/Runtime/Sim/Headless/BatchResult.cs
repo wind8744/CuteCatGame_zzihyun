@@ -28,6 +28,7 @@ namespace CatGames.CatMakja.Sim.Headless
         private int _armorBounces;
         private int _itemUses;
         private int _itemStops;
+        private int _runnerItemHits;
         private int _ownItemHits;
         private int _yarnReturns;
         private int _itemBlocks;
@@ -36,6 +37,11 @@ namespace CatGames.CatMakja.Sim.Headless
         private int _runnerHazardBumps;
         private int _falls;
         private int _runnerFalls;
+        private int _runTicks;
+        private int _runnerDownTicks;
+        private int _runnerTapDownTicks;
+        private int _hitsOnRunner;
+        private int _chargedHitsOnRunner;
 
         public BatchResult()
         {
@@ -70,6 +76,7 @@ namespace CatGames.CatMakja.Sim.Headless
         public float ArmorBouncesPerTurn => Rate(_armorBounces);
         public float ItemUsesPerTurn => Rate(_itemUses);
         public float ItemStopsPerTurn => Rate(_itemStops);
+        public float RunnerItemHitsPerTurn => Rate(_runnerItemHits);
         public float OwnItemHitsPerTurn => Rate(_ownItemHits);
         public float YarnReturnsPerTurn => Rate(_yarnReturns);
         public float ItemBlocksPerTurn => Rate(_itemBlocks);
@@ -80,6 +87,17 @@ namespace CatGames.CatMakja.Sim.Headless
         public float RunnerHazardBumpsPerTurn => Rate(_runnerHazardBumps);
         public float FallsPerTurn => Rate(_falls);
         public float RunnerFallsPerTurn => Rate(_runnerFalls);
+
+        /// <summary>달리는 시간 가운데 깃발 고양이가 조작할 수 없던 몫 (0..1).</summary>
+        public float RunnerDownShare => _runTicks == 0 ? 0f : (float)_runnerDownTicks / _runTicks;
+
+        /// <summary>달리는 시간 가운데 예고 없는 밀치기에 맞아 조작할 수 없던 몫 (0..1).</summary>
+        public float RunnerTapDownShare => _runTicks == 0 ? 0f : (float)_runnerTapDownTicks / _runTicks;
+        public float HitsOnRunnerPerTurn => Rate(_hitsOnRunner);
+        public float ChargedHitsOnRunnerPerTurn => Rate(_chargedHitsOnRunner);
+
+        /// <summary>한 틱에 생긴 사건 수의 최대.</summary>
+        public int MaxEventsInTick { get; private set; }
 
         /// <summary>막는 쪽 밀치기 성공률 = 깨끗한 멈춤 ÷ (멈춤 + 헛손질 + 맞부딪침).</summary>
         public float SuccessRate
@@ -157,6 +175,7 @@ namespace CatGames.CatMakja.Sim.Headless
             _armorBounces += s.ArmorBounces;
             _itemUses += s.ItemUses;
             _itemStops += s.ItemStops;
+            _runnerItemHits += s.RunnerItemHits;
             _ownItemHits += s.OwnItemHits;
             _yarnReturns += s.YarnReturns;
             _itemBlocks += s.ItemBlocks;
@@ -165,6 +184,12 @@ namespace CatGames.CatMakja.Sim.Headless
             _runnerHazardBumps += s.RunnerHazardBumps;
             _falls += s.Falls;
             _runnerFalls += s.RunnerFalls;
+            _runTicks += s.RunTicks;
+            _runnerDownTicks += s.RunnerDownTicks;
+            _runnerTapDownTicks += s.RunnerTapDownTicks;
+            _hitsOnRunner += s.HitsOnRunner;
+            _chargedHitsOnRunner += s.ChargedHitsOnRunner;
+            if (s.MaxEventsInTick > MaxEventsInTick) MaxEventsInTick = s.MaxEventsInTick;
         }
 
         /// <summary>다른 묶음을 더한다 (고양이 번호별 통계는 더하지 않는다).</summary>
@@ -189,6 +214,7 @@ namespace CatGames.CatMakja.Sim.Headless
             _armorBounces += other._armorBounces;
             _itemUses += other._itemUses;
             _itemStops += other._itemStops;
+            _runnerItemHits += other._runnerItemHits;
             _ownItemHits += other._ownItemHits;
             _yarnReturns += other._yarnReturns;
             _itemBlocks += other._itemBlocks;
@@ -197,6 +223,12 @@ namespace CatGames.CatMakja.Sim.Headless
             _runnerHazardBumps += other._runnerHazardBumps;
             _falls += other._falls;
             _runnerFalls += other._runnerFalls;
+            _runTicks += other._runTicks;
+            _runnerDownTicks += other._runnerDownTicks;
+            _runnerTapDownTicks += other._runnerTapDownTicks;
+            _hitsOnRunner += other._hitsOnRunner;
+            _chargedHitsOnRunner += other._chargedHitsOnRunner;
+            if (other.MaxEventsInTick > MaxEventsInTick) MaxEventsInTick = other.MaxEventsInTick;
             if (other.MaxStall > MaxStall) MaxStall = other.MaxStall;
         }
 

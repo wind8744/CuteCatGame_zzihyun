@@ -45,6 +45,7 @@ namespace CatGames.CatMakja.Data
         // 막는 고양이
         [SerializeField] private float _engageRange;
         [SerializeField] private float _closeRange;
+        [SerializeField] private float _punishRange;
         [SerializeField] private float _closingSpeed;
         [SerializeField] private float _prematureRate;
         [SerializeField] private float _ownGoalMargin;
@@ -152,6 +153,7 @@ namespace CatGames.CatMakja.Data
                 BullGrit = _bullGrit,
                 EngageRange = _engageRange,
                 CloseRange = _closeRange,
+                PunishRange = _punishRange,
                 ClosingSpeed = _closingSpeed,
                 PrematureRate = _prematureRate,
                 OwnGoalMargin = _ownGoalMargin,

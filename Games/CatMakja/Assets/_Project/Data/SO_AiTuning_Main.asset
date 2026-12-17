@@ -45,6 +45,7 @@ MonoBehaviour:
   _bullGrit: 2
   _engageRange: 2.3
   _closeRange: 1.6
+  _punishRange: 2.8
   _closingSpeed: 0.5
   _prematureRate: 0.03
   _ownGoalMargin: 0.2

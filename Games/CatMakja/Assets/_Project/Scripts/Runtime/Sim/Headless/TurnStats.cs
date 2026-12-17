@@ -9,6 +9,7 @@ namespace CatGames.CatMakja.Sim.Headless
         private readonly List<float>[] _actionTimes = new List<float>[World.MaxCats];
         private readonly List<int> _stopsPerChoke = new List<int>(8);
         private readonly int[] _stopsBy = new int[World.MaxCats];
+        private bool _downByTap;
 
         public TurnStats()
         {
@@ -34,11 +35,28 @@ namespace CatGames.CatMakja.Sim.Headless
         public int ChargedHits { get; private set; }
         public int BoxCollapses { get; private set; }
 
+        /// <summary>달리는 동안의 틱 수와, 그 가운데 깃발 고양이가 조작할 수 없던 틱 수 (날아감, 구름, 일어남, 떨어짐, 들림, 놀람, 어질함).</summary>
+        public int RunTicks { get; private set; }
+        public int RunnerDownTicks { get; private set; }
+
+        /// <summary>그 가운데 예고 없는 밀치기(탭)에 맞아서 못 움직인 틱 수. 모아 치기는 예고가 보이므로 세지 않는다.</summary>
+        public int RunnerTapDownTicks { get; private set; }
+
+        /// <summary>깃발 고양이가 밀치기에 맞은 횟수와, 그 가운데 예고가 보이는 모아 치기의 것.</summary>
+        public int HitsOnRunner { get; private set; }
+        public int ChargedHitsOnRunner { get; private set; }
+
+        /// <summary>한 틱에 생긴 사건 수의 최대 (버퍼가 넘치는지 본다).</summary>
+        public int MaxEventsInTick { get; private set; }
+
         /// <summary>소품을 쓴 횟수.</summary>
         public int ItemUses { get; private set; }
 
         /// <summary>소품이 깃발 고양이를 멈춘 횟수 (제 것은 빼고).</summary>
         public int ItemStops { get; private set; }
+
+        /// <summary>깃발 고양이의 소품이 막는 고양이를 맞히거나 놀래킨 횟수.</summary>
+        public int RunnerItemHits { get; private set; }
 
         /// <summary>제 소품에 당한 횟수 (누구든).</summary>
         public int OwnItemHits { get; private set; }
@@ -97,8 +115,16 @@ namespace CatGames.CatMakja.Sim.Headless
             GritGains = 0;
             ChargedHits = 0;
             BoxCollapses = 0;
+            RunTicks = 0;
+            RunnerDownTicks = 0;
+            RunnerTapDownTicks = 0;
+            _downByTap = false;
+            HitsOnRunner = 0;
+            ChargedHitsOnRunner = 0;
+            MaxEventsInTick = 0;
             ItemUses = 0;
             ItemStops = 0;
+            RunnerItemHits = 0;
             OwnItemHits = 0;
             YarnReturns = 0;
             ItemBlocks = 0;
@@ -114,6 +140,31 @@ namespace CatGames.CatMakja.Sim.Headless
         {
             float t = world.ClockSeconds;
             SimEventBuffer events = world.Events;
+            if (events.Count > MaxEventsInTick) MaxEventsInTick = events.Count;
+            for (int i = 0; i < events.Count; i++)
+            {
+                // 깃발 고양이를 마지막으로 넘어뜨린 것이 탭인가
+                SimEvent e = events[i];
+                if (e.Target != World.RunnerIndex) continue;
+                if (e.Type == SimEventType.Hit) _downByTap = (e.Flags & SimEvent.FlagCharged) == 0;
+                else if (e.Type == SimEventType.Bowl || e.Type == SimEventType.YarnHit || e.Type == SimEventType.HazardBump
+                    || e.Type == SimEventType.CucumberScare || e.Type == SimEventType.VacuumBump || e.Type == SimEventType.SpringBump) _downByTap = false;
+            }
+
+            if (world.Phase == TurnPhase.Run)
+            {
+                RunTicks++;
+                if (IsDown(world.Runner.State))
+                {
+                    RunnerDownTicks++;
+                    if (_downByTap) RunnerTapDownTicks++;
+                }
+                else
+                {
+                    _downByTap = false;
+                }
+            }
+
             for (int i = 0; i < events.Count; i++)
             {
                 SimEvent e = events[i];
@@ -128,6 +179,8 @@ namespace CatGames.CatMakja.Sim.Headless
                         if ((e.Flags & SimEvent.FlagCharged) != 0) ChargedHits++;
                         if (e.Target == World.RunnerIndex)
                         {
+                            HitsOnRunner++;
+                            if ((e.Flags & SimEvent.FlagCharged) != 0) ChargedHitsOnRunner++;
                             if ((e.Flags & SimEvent.FlagOwnGoal) != 0)
                             {
                                 OwnGoals++;
@@ -213,6 +266,12 @@ namespace CatGames.CatMakja.Sim.Headless
             if (world.HasHazards && !FloorTouched) FloorTouched = TouchesFloor(world);
         }
 
+        private static bool IsDown(CatState state)
+        {
+            return state == CatState.Air || state == CatState.Roll || state == CatState.GetUp || state == CatState.Fall
+                || state == CatState.Carried || state == CatState.Startle || state == CatState.Dizzy;
+        }
+
         private static bool TouchesFloor(World world)
         {
             for (int i = 0; i < world.CatCount; i++)
@@ -238,6 +297,7 @@ namespace CatGames.CatMakja.Sim.Headless
                 return;
             }
 
+            if (!runnerHit && e.Actor == World.RunnerIndex) RunnerItemHits++;
             if (!runnerHit || e.Actor == World.RunnerIndex) return;
             ItemStops++;
             if (e.Actor >= 0) _stopsBy[e.Actor]++; // 변형 규칙이 놓은 오이는 임자가 없다

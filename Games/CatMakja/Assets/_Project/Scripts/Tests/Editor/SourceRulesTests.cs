@@ -1,9 +1,13 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using NUnit.Framework;
 using CatGames.CatMakja.Editor;
+using CatGames.CatMakja.Sim;
 
 namespace CatGames.CatMakja.Tests.Editor
 {
@@ -57,6 +61,45 @@ namespace CatGames.CatMakja.Tests.Editor
             CollectionAssert.IsSubsetOf(
                 FilesWith(PlayModeFolder, @"LoadScene(Async)?\("), new[] { "GameSceneTestBase.cs", "ProtoSceneTestBase.cs" });
             CollectionAssert.IsEmpty(FilesWith(PlayModeFolder, @"persistentDataPath|\bPlayerPrefs\b|OneTimeSetUp"));
+        }
+
+        [Test]
+        public void Sim_HasNoStaticFields()
+        {
+            // 시뮬레이션의 결정성: 세계 밖에 상태가 없다. 다시 보기와 헤드리스 묶음(여러 스레드)이 같은 틱에 같은 답을 낸다.
+            var offenders = new List<string>();
+            foreach (Type type in typeof(World).Assembly.GetTypes())
+            {
+                if (type.IsEnum || type.IsDefined(typeof(CompilerGeneratedAttribute), false)) continue;
+                const BindingFlags Statics = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
+                foreach (FieldInfo field in type.GetFields(Statics))
+                {
+                    if (!field.IsLiteral) offenders.Add(type.Name + "." + field.Name);
+                }
+            }
+
+            CollectionAssert.IsEmpty(offenders);
+        }
+
+        [Test]
+        public void Runtime_ReadsDevOptions_OnlyBehindTheBuildSwitch()
+        {
+            // 출시 빌드에서 견줄 값이 경기에 닿는 길이 없다: 읽는 줄마다 BuildFeatures.HasDevOptions 가 앞에 있다
+            var offenders = new List<string>();
+            foreach (string file in Directory.GetFiles(RuntimeFolder, "*.cs", SearchOption.AllDirectories))
+            {
+                if (Path.GetFileName(file) == "TitleMenu.cs" || Path.GetFileName(file) == "DevOptions.cs") continue;
+                foreach (string line in File.ReadAllLines(file))
+                {
+                    bool reads = line.Contains("IsWhiffShort") || line.Contains("ShoveRecoverShort");
+                    bool isData = Path.GetFileName(file) == "SimTuningAsset.cs" || Path.GetFileName(file) == "SimTuning.cs" || line.TrimStart().StartsWith("//");
+                    if (reads && !isData && !line.Contains("BuildFeatures.HasDevOptions &&")) offenders.Add(Path.GetFileName(file) + ": " + line.Trim());
+                }
+            }
+
+            CollectionAssert.AreEqual(new[] { "MatchRunner.cs: _config.Tuning.ShoveRecover = _config.Tuning.ShoveRecoverShort;" }, offenders, "MatchRunner 의 그 줄은 바로 위의 if 가 막는다");
+            StringAssert.Contains("if (BuildFeatures.HasDevOptions && Services.TryGet(out DevOptions dev) && dev.IsWhiffShort)", File.ReadAllText(RuntimeFolder + "/Match/MatchRunner.cs"));
+            StringAssert.Contains("_whiffButton.gameObject.SetActive(BuildFeatures.HasDevOptions);", File.ReadAllText(RuntimeFolder + "/UI/TitleMenu.cs"));
         }
 
         private static string[] FilesWith(string folder, string pattern)

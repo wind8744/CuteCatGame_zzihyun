@@ -140,6 +140,23 @@ namespace CatGames.CatMakja.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Restarted_InTheMiddleOfACupMatch_CountsTowardHelpNotAsALoss()
+        {
+            SeedProfile();
+            yield return BootToTitle();
+            yield return Tap(StartButton);
+            yield return Tap(BracketCard + "/StartButton");
+            yield return WaitForScene(SceneNames.Game);
+            yield return Tap(PauseButton);
+            yield return Tap(RestartButton);
+            yield return Tap(ConfirmRestartButton);
+
+            var campaign = Services.Get<CampaignProgress>();
+            Assert.AreEqual(0, campaign.LossesIn("Qualifier"), "하던 경기를 다시 한 것은 패배가 아니다");
+            Assert.AreEqual(1, campaign.StumblesIn("Qualifier"), "순한 맛을 권할 셈에는 든다");
+        }
+
+        [UnityTest]
         public IEnumerator Relaunched_InTheMiddleOfAMatch_IsAsIfItNeverHappened()
         {
             SeedProfile();

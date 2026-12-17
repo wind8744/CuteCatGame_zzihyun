@@ -66,6 +66,9 @@ namespace CatGames.CatMakja.Tests.PlayMode
             var campaign = Services.Get<CampaignProgress>();
             int matches = 0;
 
+            // 가까우면 누르는 손은 매운맛에서 거의 못 이긴다 (헛치면 받아친다). 길목을 지키는 손으로 한다.
+            var hand = new GuardHand();
+
             // 어느 판부터든 할 수 있다: 뒤의 판부터 이긴다
             for (int i = LeagueRounds.Length - 1; i >= 0; i--)
             {
@@ -78,7 +81,8 @@ namespace CatGames.CatMakja.Tests.PlayMode
                 while (true)
                 {
                     Assert.Less(++matches, MaxMatches, "리그가 끝나지 않는다");
-                    yield return FinishMatch();
+                    yield return FinishMatch(hand);
+                    TestContext.WriteLine(LeagueRounds[i] + " " + matches + (Director.PlayerWon ? " 승" : " 패"));
                     Assert.IsFalse(IsShown(ResultButtons + "/GentleButton"), "매운맛 리그에는 순한 맛이 없다");
                     bool isWon = campaign.IsWon(LeagueRounds[i]);
                     Assert.AreEqual(Director.PlayerWon, isWon);

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
@@ -9,7 +10,11 @@ using UnityEngine.Localization;
 using UnityEngine.Localization.Settings;
 using UnityEngine.Localization.Tables;
 using CatGames.CatMakja.Core;
+using CatGames.CatMakja.Data;
 using CatGames.CatMakja.Editor;
+using CatGames.CatMakja.Sim;
+using CatGames.CatMakja.Sim.Headless;
+using CatGames.CatMakja.Sim.Stickers;
 using CatGames.Core.Localization;
 using CatGames.UI.Editor;
 using TMPro;
@@ -73,6 +78,52 @@ namespace CatGames.CatMakja.Tests.Editor
                     Assert.IsFalse(string.IsNullOrWhiteSpace(table.GetEntry(entry.Id)?.Value), code + " 표가 비었다: " + entry.Key);
                 }
             }
+        }
+
+        [Test]
+        public void Tables_KeysMadeFromAPrefixAndAName_ExistForEveryName()
+        {
+            // 화면이 접두어에 이름을 붙여 키를 만든다. 이름(코스, 판, 소품, 스티커…)을 더하고 글을 빠뜨리면 그 화면을 열 때에야 드러난다.
+            SimConfig config = MakjaDataBuilder.ReadStartValues();
+            var menu = MakjaDataBuilder.LoadRequired<MatchMenuAsset>(MakjaPaths.MatchMenu);
+            var furs = MakjaDataBuilder.LoadRequired<HeroFursAsset>(MakjaPaths.HeroFurs);
+            var keys = new List<string> { MakjaStrings.CatPrefix + BalanceReport.Hero };
+            for (int i = 0; i < menu.CatCount; i++) keys.Add(MakjaStrings.CatPrefix + menu.GetCat(i).PersonaName);
+            for (int i = 0; i < menu.LevelCount; i++) keys.Add(MakjaStrings.LevelPrefix + menu.GetLevel(i).LevelName);
+            for (int i = 0; i < furs.Count; i++) keys.Add(MakjaStrings.FurPrefix + furs.GetId(i));
+            foreach (string code in MakjaStrings.LocaleCodes()) keys.Add(MakjaStrings.LanguagePrefix + code);
+            foreach (MapKind map in Enum.GetValues(typeof(MapKind))) keys.Add(MakjaStrings.MapPrefix + map);
+            foreach (ItemKind item in Enum.GetValues(typeof(ItemKind)))
+            {
+                if (item == ItemKind.None) continue;
+                keys.Add(MakjaStrings.ItemPrefix + item);
+                keys.Add(MakjaStrings.ItemNotePrefix + item);
+            }
+
+            foreach (CupRoundData round in config.Rounds.Concat(config.League))
+            {
+                keys.Add(MakjaStrings.RoundPrefix + round.Name);
+                keys.Add(MakjaStrings.StoryPrefix + round.Name + ".1");
+                keys.Add(MakjaStrings.StoryPrefix + round.Name + ".2");
+            }
+
+            foreach (MutatorData mutator in config.Mutators)
+            {
+                keys.Add(MakjaStrings.MutatorPrefix + mutator.Name);
+                keys.Add(MakjaStrings.MutatorNotePrefix + mutator.Name);
+            }
+
+            foreach (StickerId sticker in Enum.GetValues(typeof(StickerId)))
+            {
+                keys.Add(MakjaStrings.StickerPrefix + sticker);
+                keys.Add(MakjaStrings.StickerHowPrefix + sticker);
+            }
+
+            foreach (StickerKind kind in Enum.GetValues(typeof(StickerKind))) keys.Add(MakjaStrings.StickerKindPrefix + kind);
+
+            StringTableCollection collection = Strings();
+            CollectionAssert.IsEmpty(keys.Where(key => !collection.SharedData.Contains(key)).ToArray(), "이름은 있는데 글이 없다");
+            Assert.Greater(keys.Count, 60, "전제: 이름을 다 모았다");
         }
 
         [Test]

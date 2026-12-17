@@ -77,10 +77,10 @@ namespace CatGames.CatMakja.Progress
             return _campaign.IsGentleWin(_cup.GetRound(round).RoundName);
         }
 
-        /// <summary>그 판에 "순한 맛으로 다시" 를 함께 보일 때인가.</summary>
+        /// <summary>그 판에 "순한 맛으로 다시" 를 함께 보일 때인가. 진 경기와 하던 경기를 다시 한 횟수로 센다: 3판 2선승도 두 경기를 지면 권한다.</summary>
         public bool OffersGentle(int round)
         {
-            return _cup.LossesBeforeGentle > 0 && _campaign.LossesIn(_cup.GetRound(round).RoundName) >= _cup.LossesBeforeGentle;
+            return _cup.LossesBeforeGentle > 0 && _campaign.StumblesIn(_cup.GetRound(round).RoundName) >= _cup.LossesBeforeGentle;
         }
 
         /// <summary>그 소품을 쓸 수 있으면 그것, 아니면 털실.</summary>

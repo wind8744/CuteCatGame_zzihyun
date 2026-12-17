@@ -17,6 +17,7 @@ MonoBehaviour:
   _aimScale: 1.9
   _mistakeScale: 2
   _eagerScale: 0.86
+  _chargeAdd: 0.3
   _itemScale: 0.5
   _habitScale: 0.3
   _dozes: 0

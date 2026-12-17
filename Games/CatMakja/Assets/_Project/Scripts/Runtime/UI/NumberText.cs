@@ -17,6 +17,9 @@ namespace CatGames.CatMakja.UI
         /// <summary>1% 를 나눈 수.</summary>
         public const int PerPercent = 10;
 
+        /// <summary>WriteSeconds 가 적는 가장 긴 글의 글자 수 ("99.99").</summary>
+        public const int SecondsLength = 5;
+
         private const float Percent = 100f;
         private const string WholeFormat = "0";
         private const string HundredthFormat = "00";
@@ -71,6 +74,22 @@ namespace CatGames.CatMakja.UI
         public static string Seconds(int hundredths)
         {
             return Whole(hundredths / PerSecond) + Hundredths(hundredths);
+        }
+
+        /// <summary>
+        /// "17.42" 를 buffer 에 적고 글자 수를 돌려준다. Seconds 와 같은 글이지만 새 문자열을 만들지 않는다: 프레임마다 바뀌는 시계에 쓴다.
+        /// buffer 는 SecondsLength 보다 길어야 한다.
+        /// </summary>
+        public static int WriteSeconds(int hundredths, char[] buffer)
+        {
+            int length = Append(Whole(hundredths / PerSecond), buffer, 0);
+            return Append(Hundredths(hundredths), buffer, length);
+        }
+
+        private static int Append(string text, char[] buffer, int at)
+        {
+            for (int i = 0; i < text.Length; i++) buffer[at + i] = text[i];
+            return at + text.Length;
         }
 
         private static string[] Make(int count, Func<int, string> write)

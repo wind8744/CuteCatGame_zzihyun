@@ -75,8 +75,17 @@ namespace CatGames.CatMakja.Match
             }
             else
             {
+                // 판은 이어지지만 진 경기는 도움을 권할 셈에 든다
+                if (!playerWon) _campaign.Stumble(Round.RoundName);
                 Next = ResultNext.NextGame;
             }
+        }
+
+        /// <summary>하던 경기를 처음부터 다시 한다. 패배로 적지 않고 도움을 권할 셈에만 넣는다.</summary>
+        public void RestartGame()
+        {
+            if (IsRecorded) return;
+            _campaign.Stumble(Round.RoundName);
         }
 
         /// <summary>새로 얻은 소품이 있으면 한 번만 꺼낸다.</summary>

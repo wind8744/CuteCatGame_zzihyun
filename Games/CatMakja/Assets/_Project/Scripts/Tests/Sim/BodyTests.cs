@@ -101,6 +101,7 @@ namespace CatGames.CatMakja.Tests.Sim
             bed.Throw(Blocker, SimBed.BoxX, SimBed.ChokeY - 1.5f, 0f, ThrowSpeed);
             bed.StepSeconds(bed.Tuning.BoxHitGap + 0.2f);
             Assert.AreEqual(1, bed.Count(SimEventType.BoxTilt), "첫 번째는 기운다");
+            Assert.IsFalse(bed.First(SimEventType.BoxTilt).HasCatTarget, "상자 더미의 Target 은 길목 번호지 고양이가 아니다");
             Assert.IsFalse(bed.World.BoxCollapsed(0));
 
             bed.Throw(Blocker, SimBed.BoxX, SimBed.ChokeY - 1.5f, 0f, ThrowSpeed);

@@ -20,7 +20,7 @@ namespace CatGames.CatMakja.Sim
         public float X { get; internal set; }
         public float Y { get; internal set; }
 
-        /// <summary>털실이 구르는 쪽, 발판의 화살이 가리키는 쪽 (길이 1).</summary>
+        /// <summary>털실과 오이가 구르는 쪽, 발판의 화살이 가리키는 쪽 (길이 1).</summary>
         public float DirX { get; internal set; }
         public float DirY { get; internal set; }
 
@@ -30,7 +30,7 @@ namespace CatGames.CatMakja.Sim
         /// <summary>발판이 더 쓰일 수 있는 횟수.</summary>
         public int UsesLeft { get; internal set; }
 
-        /// <summary>닿으면 듣는 상태인가 (오이는 놓고 1초 뒤부터, 발판은 튀어 오른 뒤 다시 눌릴 때까지 쉰다).</summary>
+        /// <summary>닿으면 듣는 상태인가 (오이는 굴러가서 선 뒤부터, 발판은 튀어 오른 뒤 다시 눌릴 때까지 쉰다).</summary>
         public bool Armed { get; internal set; }
 
         /// <summary>털실이 주인도 맞히는가 (한 번 튕긴 뒤부터).</summary>

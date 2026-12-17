@@ -10,6 +10,10 @@ namespace CatGames.CatMakja.Sim.Ai
         private const float VacuumAlign = 2.2f;
         private const float StraightUp = 0.2f;
 
+        // 앞의 상대에게 오이를 굴릴 때: 오이가 상대를 반지름의 이 몫만큼 지나쳐 서야 굴린다. 상대는 오이의 반대쪽, 곧 내 뒤로 뛴다.
+        private const float CucumberPastMin = 0.15f;
+        private const float CucumberPastMax = 0.85f;
+
         protected override bool WantItem(World world, CatBody me)
         {
             // 털이 서 있으면 아무도 못 막는다: 아껴 둔다
@@ -99,16 +103,29 @@ namespace CatGames.CatMakja.Sim.Ai
             return true;
         }
 
-        // 틈을 막 지난 자리에 놓아 뒤쫓는 쪽을 끊는다
+        // 앞을 막고 선 상대의 바로 뒤로 굴려 놀라 내 뒤로 뛰게 하거나, 틈을 막 지나서 뒤로 굴려 뒤쫓는 쪽을 끊는다
         private bool WantCucumber(World world, CatBody me)
         {
+            ItemTuning t = world.Items;
+            float near = t.CucumberRollAhead - t.CucumberRadius * CucumberPastMax;
+            float far = t.CucumberRollAhead - t.CucumberRadius * CucumberPastMin;
+            int foe = NearestAhead(world, me, near, far, t.CucumberRollAhead, out CatSnapshot seen);
+            if (foe >= 0 && !seen.Boxed && world.IsLaneClear(me.X, me.Y, seen.X, seen.Y, t.CucumberBody, false))
+            {
+                AimAt(seen.X - me.X, seen.Y - me.Y);
+                return true;
+            }
+
             int passed = world.ChokesPassed - 1;
-            if (passed < 0 || me.Y - world.ChokeY(passed) > Ai.CucumberDropAfter || IsTaken(world, me.X, me.Y, world.Items.CucumberRadius)) return false;
+            if (passed < 0 || me.Y - world.ChokeY(passed) > Ai.CucumberDropAfter) return false;
+            if (IsTaken(world, me.X, me.Y - t.CucumberRollAhead, t.CucumberRadius)) return false;
             for (int i = 1; i < world.CatCount; i++)
             {
                 CatSnapshot b = world.Observe(i, Profile.DelayTicks);
                 float back = me.Y - b.Y;
-                if (back > Ai.CucumberChaseMin && back < Ai.CucumberChaseMax) return true;
+                if (back <= Ai.CucumberChaseMin || back >= Ai.CucumberChaseMax) continue;
+                AimAt(0f, -1f);
+                return true;
             }
 
             return false;

@@ -71,6 +71,10 @@ namespace CatGames.CatMakja.Core
             if (!Services.IsRegistered<MapShelf>()) Services.Register(new MapShelf());
             if (!Services.IsRegistered<CommentaryBags>()) Services.Register(new CommentaryBags(Environment.TickCount));
 
+            // 앱을 켜 둔 동안만 사는 것: 경기의 씨앗 흐름과 개발 빌드의 견줄 값. 저장하지 않는다.
+            if (!Services.IsRegistered<MatchSeeds>()) Services.Register(new MatchSeeds(unchecked((uint)Environment.TickCount)));
+            if (!Services.IsRegistered<DevOptions>()) Services.Register(new DevOptions());
+
             if (!Services.IsRegistered<ISystemLanguageSource>())
             {
                 Services.Register<ISystemLanguageSource>(new DeviceLanguageSource());

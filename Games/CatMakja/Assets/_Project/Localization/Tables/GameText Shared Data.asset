@@ -2219,6 +2219,14 @@ MonoBehaviour:
     m_Key: talk.excited.Overtaken.3
     m_Metadata:
       m_Items: []
+  - m_Id: 749089892327424
+    m_Key: title.whiffLong
+    m_Metadata:
+      m_Items: []
+  - m_Id: 749089900716032
+    m_Key: title.whiffShort
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

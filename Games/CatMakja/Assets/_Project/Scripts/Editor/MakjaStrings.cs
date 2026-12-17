@@ -95,6 +95,8 @@ namespace CatGames.CatMakja.Editor
         // 타이틀
         public const string TitleContinue = "title.continue";
         public const string TitleMaps = "title.maps";
+        public const string TitleWhiffLong = "title.whiffLong";
+        public const string TitleWhiffShort = "title.whiffShort";
         public const string SaveUsedBackup = "save.usedBackup";
         public const string SaveDamaged = "save.damaged";
         public const string SaveNewer = "save.newer";
@@ -347,13 +349,17 @@ namespace CatGames.CatMakja.Editor
                 new MakjaLine(ItemPrefix + nameof(ItemKind.Spring), "용수철 발판", "Spring Pad"),
                 new MakjaLine(ItemPrefix + nameof(ItemKind.Cucumber), "오이", "Cucumber"),
                 new MakjaLine(ItemPrefix + nameof(ItemKind.Vacuum), "로봇 청소기", "Robot Vacuum"),
-                new MakjaLine(ItemNotePrefix + nameof(ItemKind.Yarn), "멀리 굴려 맞힌다. 치면 되돌아온다", "Roll it far. A shove sends it back"),
-                new MakjaLine(ItemNotePrefix + nameof(ItemKind.Box), "앞에서 치면 튕겨 낸다. 옆과 뒤는 뚫린다", "Blocks the front. Not the sides"),
-                new MakjaLine(ItemNotePrefix + nameof(ItemKind.Spring), "밟으면 누구든 화살표 쪽으로 날아간다", "Launches anyone along the arrow"),
-                new MakjaLine(ItemNotePrefix + nameof(ItemKind.Cucumber), "가까이 가면 누구든 놀라 뛴다. 나도 그렇다", "Scares any cat nearby. You too"),
-                new MakjaLine(ItemNotePrefix + nameof(ItemKind.Vacuum), "턴마다 한 번. 타고 밀고, 단추로 내린다", "Once a turn. Ride, bump, tap to hop off"),
+
+                // 소품의 한 줄: 달릴 때와 막을 때의 쓸모가 둘 다 보인다. 줄이 하나라 짧게 쓴다 (칸은 CardBuilder 의 Note).
+                new MakjaLine(ItemNotePrefix + nameof(ItemKind.Yarn), "앞을 뚫거나 멀리서 막는다. 벽에 튕겨 나도 맞는다", "Opens gaps, stops runs. Rebounds hit you too"),
+                new MakjaLine(ItemNotePrefix + nameof(ItemKind.Box), "달릴 땐 방패, 막을 땐 문짝. 옆과 뒤는 뚫린다", "Blocks front shoves, running or guarding"),
+                new MakjaLine(ItemNotePrefix + nameof(ItemKind.Spring), "밟으면 누구든 난다. 넘어가거나, 되돌려 보내거나", "Flings anyone: you over, them back"),
+                new MakjaLine(ItemNotePrefix + nameof(ItemKind.Cucumber), "앞으로 굴려 길을 열거나 막는다. 나도 놀란다", "Rolls ahead. Scares blockers, runners, you"),
+                new MakjaLine(ItemNotePrefix + nameof(ItemKind.Vacuum), "턴마다 한 번. 타고 뚫거나 밀어낸다. 단추로 내린다", "Once a turn. Ride past or ram. Tap to exit"),
                 new MakjaLine(TitleContinue, "이어 하기", "Continue"),
                 new MakjaLine(TitleMaps, "맵 골라 보기", "Pick a Map"),
+                new MakjaLine(TitleWhiffLong, "헛치기 길게", "Whiff: Long"),
+                new MakjaLine(TitleWhiffShort, "헛치기 짧게", "Whiff: Short"),
                 new MakjaLine(SaveUsedBackup, "저장이 깨져 바로 앞의 저장에서 이어집니다", "Save damaged. Restored the previous one"),
                 new MakjaLine(SaveDamaged, "저장을 읽지 못해 처음부터입니다. 원본은 남겨 두었습니다", "Save unreadable. Starting fresh, original kept"),
                 new MakjaLine(SaveNewer, "더 새 버전의 저장입니다. 게임을 업데이트해 주세요", "This save is from a newer version. Please update"),

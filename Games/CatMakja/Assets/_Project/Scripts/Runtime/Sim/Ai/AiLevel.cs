@@ -9,6 +9,9 @@ namespace CatGames.CatMakja.Sim.Ai
         public float MistakeScale { get; set; }
         public float EagerScale { get; set; }
 
+        /// <summary>모아 치기를 더 고르는 정도. 성격의 ChargeLike 에 더한다 (0..1). 어려운 판일수록 예고가 보이는 큰 한 방이 는다.</summary>
+        public float ChargeAdd { get; set; }
+
         /// <summary>쓰기 좋은 때를 알아보고 소품을 쓰는 정도. 성격의 ItemLike 에 곱한다 (횟수는 같다).</summary>
         public float ItemScale { get; set; }
 

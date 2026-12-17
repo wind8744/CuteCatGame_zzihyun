@@ -47,6 +47,10 @@ namespace CatGames.CatMakja.Editor
         private static readonly Vector2 CatsAnchor = new Vector2(0.5f, 0.42f);
         private static readonly Vector2 Bottom = new Vector2(0.5f, 0f);
 
+        // 시험용 전환 단추: 화면 위 왼쪽, 저장 알림 줄의 아래
+        private static readonly Vector2 WhiffPlace = new Vector2(-330f, -200f);
+        private static readonly Vector2 WhiffSize = new Vector2(380f, 130f);
+
         public static void Build()
         {
             Scene scene = SceneKit.OpenEmptied(MakjaPaths.TitleScene, UiPalette.Cream, out _);
@@ -111,6 +115,11 @@ namespace CatGames.CatMakja.Editor
             Button maps = SceneKit.CreateButton(
                 menu, "MapPickerButton", MakjaStrings.TitleMaps, CardBuilder.Secondary, SoundId.UiTap, Bottom, new Vector2(0f, 72f), new Vector2(380f, 130f), CardBuilder.SmallFont, UiPalette.SoftInk);
 
+            // 헛친 뒤의 굳음을 견주는 시험용 전환. 메뉴의 단추들과 겹치지 않게 위쪽 구석에 작게 둔다.
+            Button whiff = SceneKit.CreateButton(
+                menu, "WhiffButton", MakjaStrings.TitleWhiffLong, CardBuilder.Secondary, SoundId.UiTap, HudBuilder.Top, WhiffPlace, WhiffSize, CardBuilder.SmallFont, UiPalette.SoftInk);
+            GameObject whiffShort = SceneKit.CopyLabel(whiff, "ShortLabel", MakjaStrings.TitleWhiffShort, CardBuilder.SmallFont);
+
             // 저장을 읽을 때 생긴 일 (SaveLoadProblem 의 번호 − 1)
             Image notice = SceneKit.CreateImage(menu, "SaveNotice", "SPR_Caption_Strip", HudBuilder.Top, new Vector2(0f, -70f), new Vector2(1020f, 84f));
             string[] keys = { MakjaStrings.SaveUsedBackup, MakjaStrings.SaveDamaged, MakjaStrings.SaveNewer };
@@ -121,7 +130,7 @@ namespace CatGames.CatMakja.Editor
             GameObject mapMissing = NoticeLine(notice, MakjaStrings.MapMissing);
 
             KeyMenu keyMenu = SceneKit.AddKeyMenu(menu, start, null, start, daily, free, stickers, settings, maps);
-            SceneKit.Fit(canvas, koreanLogo, englishLogo, cats, start, daily, free, stickers, settings, maps, notice);
+            SceneKit.Fit(canvas, koreanLogo, englishLogo, cats, start, daily, free, stickers, settings, maps, whiff, notice);
             var component = menu.gameObject.AddComponent<TitleMenu>();
             var buttons = new SerializedObject(component);
             SceneKit.SetObject(buttons, "_fitter", canvas.GetComponent<SafeAreaFitter>());
@@ -133,6 +142,9 @@ namespace CatGames.CatMakja.Editor
             SceneKit.SetObject(buttons, "_dailyButton", daily);
             SceneKit.SetObject(buttons, "_freeButton", free);
             SceneKit.SetObject(buttons, "_mapPickerButton", maps);
+            SceneKit.SetObject(buttons, "_whiffButton", whiff);
+            SceneKit.SetObject(buttons, "_whiffLongLabel", whiff.transform.Find("Label").gameObject);
+            SceneKit.SetObject(buttons, "_whiffShortLabel", whiffShort);
             SceneKit.SetObject(buttons, "_startLabel", start.transform.Find("Label").gameObject);
             SceneKit.SetObject(buttons, "_continueLabel", continueLabel);
             SceneKit.SetObject(buttons, "_todayStamp", today.gameObject);

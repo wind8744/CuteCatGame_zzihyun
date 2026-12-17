@@ -38,7 +38,8 @@ MonoBehaviour:
   _springLifeSeconds: 10
   _springUses: 2
   _springRearmSeconds: 0.4
-  _cucumberArmSeconds: 0.7
+  _cucumberArmSeconds: 0.3
+  _cucumberRollAhead: 4
   _cucumberRadius: 1.2
   _cucumberJump: 3
   _cucumberJumpSeconds: 0.35

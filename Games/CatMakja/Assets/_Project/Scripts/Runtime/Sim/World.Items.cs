@@ -35,6 +35,7 @@ namespace CatGames.CatMakja.Sim
         private int _springLifeTicks;
         private int _rearmTicks;
         private int _cucumberArmTicks;
+        private float _cucumberRollStep;
         private int _cucumberLifeTicks;
         private int _startleTicks;
         private int _startleJumpTicks;
@@ -118,6 +119,7 @@ namespace CatGames.CatMakja.Sim
             _springLifeTicks = SimTuning.Ticks(t.SpringLifeSeconds);
             _rearmTicks = SimTuning.Ticks(t.SpringRearmSeconds);
             _cucumberArmTicks = SimTuning.Ticks(t.CucumberArmSeconds);
+            _cucumberRollStep = t.CucumberRollAhead / _cucumberArmTicks;
             _cucumberLifeTicks = SimTuning.Ticks(t.CucumberLifeSeconds);
             _startleTicks = SimTuning.Ticks(t.CucumberStunSeconds);
             _startleJumpTicks = SimTuning.Ticks(t.CucumberJumpSeconds);
@@ -263,6 +265,7 @@ namespace CatGames.CatMakja.Sim
                     PlaceSpring(c);
                     break;
                 case ItemKind.Cucumber:
+                    // 발밑이 아니라 보는 쪽 앞으로 굴린다 (허브 §8.1). 굴러가서 설 때까지는 듣지 않는다.
                     FieldItem cucumber = NewItem(ItemKind.Cucumber, c, _cucumberLifeTicks);
                     cucumber.X = c.X;
                     cucumber.Y = c.Y;
@@ -751,6 +754,12 @@ namespace CatGames.CatMakja.Sim
         {
             if (cucumber.ArmTicks > 0)
             {
+                // 굴러간다. 벽과 상자 더미는 넘지 못하고 따라 미끄러진다.
+                float x = cucumber.X + cucumber.DirX * _cucumberRollStep;
+                float y = cucumber.Y + cucumber.DirY * _cucumberRollStep;
+                PushOut(ref x, ref y, _it.CucumberBody, false, false, out _, out _);
+                cucumber.X = x;
+                cucumber.Y = y;
                 cucumber.ArmTicks--;
                 cucumber.Armed = cucumber.ArmTicks == 0;
             }

@@ -40,8 +40,14 @@ namespace CatGames.CatMakja.Tests.PlayMode
         /// <summary>editorShare 는 에디터만 쥐고 있는 C# 메모리의 몫이다.</summary>
         public void AssertGrewLessThan(float megabytes, SoakMemory start, float editorShare = 0f)
         {
-            Assert.Less(_engine - start._engine, megabytes, "엔진의 메모리가 늘었다: " + Since(start));
-            Assert.Less(_managed - start._managed, megabytes + editorShare, "C# 의 메모리가 늘었다: " + Since(start));
+            AssertGrew(start, megabytes, megabytes + editorShare);
+        }
+
+        /// <summary>엔진과 C# 의 문턱을 따로 준다. 에디터에서 엔진의 값은 앞서 돈 테스트에 따라 ±10 MB 흔들리고 (실측), C# 의 값은 1 MB 안에서 흔들린다.</summary>
+        public void AssertGrew(SoakMemory start, float engineLimit, float managedLimit)
+        {
+            Assert.Less(_engine - start._engine, engineLimit, "엔진의 메모리가 늘었다: " + Since(start));
+            Assert.Less(_managed - start._managed, managedLimit, "C# 의 메모리가 늘었다: " + Since(start));
         }
 
         private static float Size<T>() where T : UnityEngine.Object

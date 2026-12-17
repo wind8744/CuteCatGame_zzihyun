@@ -360,20 +360,43 @@ namespace CatGames.CatMakja.Tests.Sim
         // ---- 오이 ----
 
         [Test]
-        public void Cucumber_ArmsLateThenScaresAnyoneNear_OwnerToo()
+        public void Cucumber_RollsAheadThenScaresAnyoneNear_OwnerToo()
         {
-            _bed.UseItem(Runner, ItemKind.Cucumber, 0f, 1f);
-            _bed.StepSeconds(_bed.Items.CucumberArmSeconds * 0.8f);
-            Assert.AreEqual(0, _bed.Count(SimEventType.CucumberScare), "놓자마자는 아무도 놀라지 않는다");
-
             float from = _bed.Runner.Y;
-            _bed.StepSeconds(_bed.Items.CucumberArmSeconds * 0.3f + _bed.Items.CucumberJumpSeconds);
+            float ahead = _bed.Items.CucumberRollAhead;
+            _bed.UseItem(Runner, ItemKind.Cucumber, 0f, 1f);
+            _bed.StepSeconds(_bed.Items.CucumberArmSeconds * 0.5f);
+            FieldItem cucumber = _bed.Field(ItemKind.Cucumber);
+            Assert.IsFalse(cucumber.Armed, "구르는 동안은 듣지 않는다");
+            Assert.Greater(cucumber.Y, from + ahead * 0.3f, "발밑에 놓이지 않고 굴러간다");
+            Assert.Less(cucumber.Y, from + ahead * 0.8f);
 
+            _bed.StepSeconds(_bed.Items.CucumberArmSeconds * 0.5f + 0.05f);
+            Assert.IsTrue(cucumber.Armed, "서면 듣는다");
+            Assert.AreEqual(from + ahead, cucumber.Y, 0.05f, "보는 쪽 앞에 선다");
+            Assert.AreEqual(0, _bed.Count(SimEventType.CucumberScare), "떨어져 선 놓은 쪽은 놀라지 않는다");
+
+            WalkRunnerUntil(CatState.Startle);
             SimEvent scare = _bed.First(SimEventType.CucumberScare);
-            Assert.AreEqual(Runner, scare.Target, "서 있던 놓은 쪽도 놀란다");
+            Assert.AreEqual(Runner, scare.Target, "다가가면 놓은 쪽도 놀란다");
             Assert.IsTrue(SimBed.Has(scare, SimEvent.FlagOwnItem));
-            Assert.AreEqual(_bed.Items.CucumberJump, System.Math.Abs(_bed.Runner.Y - from), 0.3f, "뒤로 뛴다");
             Assert.IsNull(_bed.Field(ItemKind.Cucumber), "한 번 놀라게 하면 끝이다");
+        }
+
+        [Test]
+        public void Cucumber_RolledAtAWall_StopsInFrontOfIt()
+        {
+            var bed = new SimBed(SimBed.OneChokeCourse());
+            bed.BeginRun(1);
+            bed.Place(Blocker, 0f, 60f);
+            bed.Place(Runner, 2.6f, SimBed.ChokeY - 3f);
+            bed.UseItem(Runner, ItemKind.Cucumber, 0f, 1f);
+            bed.StepSeconds(bed.Items.CucumberArmSeconds + 0.05f);
+
+            FieldItem cucumber = bed.Field(ItemKind.Cucumber);
+            Assert.IsTrue(cucumber.Armed);
+            Assert.Less(cucumber.Y, SimBed.ChokeY - bed.Items.CucumberBody * 0.5f, "벽을 넘어가지 않는다");
+            Assert.Greater(cucumber.Y, SimBed.ChokeY - 1.5f, "벽까지는 굴러간다");
         }
 
         [Test]
@@ -639,10 +662,10 @@ namespace CatGames.CatMakja.Tests.Sim
             Assert.IsNotNull(_bed.Field(ItemKind.Spring), "전제: 발판이 놓였다");
         }
 
-        // 셋째 고양이가 놓고 먼 곳으로 돌아간다. 들을 때까지 기다린다.
+        // 셋째 고양이가 그 자리에 가서 서도록 아래에서 굴리고 먼 곳으로 돌아간다. 들을 때까지 기다린다.
         private void ArmedCucumber(float x, float y)
         {
-            _bed.Place(Mate, x, y);
+            _bed.Place(Mate, x, y - _bed.Items.CucumberRollAhead);
             _bed.UseItem(Mate, ItemKind.Cucumber, 0f, 1f);
             _bed.Place(Mate, 2.5f, 60f);
             _bed.StepSeconds(_bed.Items.CucumberArmSeconds + 0.05f);

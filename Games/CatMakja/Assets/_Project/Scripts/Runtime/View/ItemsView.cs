@@ -181,13 +181,19 @@ namespace CatGames.CatMakja.View
         {
             float alpha = Expire(slot, cucumber.LifeLeft);
             float feet = cucumber.Y - FeetDrop;
-            float wiggle = cucumber.Armed ? Mathf.Sin(slot.Age * _fx.ZonePulseSpeed * 2f) * _fx.WiggleDegrees : 0f;
-            Body(slot, _art.Cucumber, cucumber.X, feet, feet, Pop(slot), wiggle, alpha);
+
+            // 굴러가는 동안은 남은 길만큼 구른다 (미끄러지지 않는 바퀴처럼). 멈추면 바로 서서 떤다.
+            float armed = Mathf.Clamp01(slot.Age / world.Items.CucumberArmSeconds);
+            float left = (1f - armed) * world.Items.CucumberRollAhead;
+            float side = cucumber.DirX < 0f ? 1f : -1f;
+            float turn = cucumber.Armed
+                ? Mathf.Sin(slot.Age * _fx.ZonePulseSpeed * 2f) * _fx.WiggleDegrees
+                : side * left / world.Items.CucumberBody * Mathf.Rad2Deg;
+            Body(slot, _art.Cucumber, cucumber.X, feet, feet, Pop(slot), turn, alpha);
             slot.Shadow.enabled = false;
             slot.Arrow.enabled = false;
             foreach (SpriteRenderer mark in slot.Path) mark.enabled = false;
 
-            float armed = Mathf.Clamp01(slot.Age / world.Items.CucumberArmSeconds);
             float grown = cucumber.Armed ? 1f + _fx.ZonePulse * Mathf.Sin(slot.Age * _fx.ZonePulseSpeed) : Mathf.Lerp(_fx.ZoneStart, 1f, armed);
             slot.Zone.enabled = true;
             slot.Zone.transform.localPosition = new Vector3(cucumber.X, feet, 0f);

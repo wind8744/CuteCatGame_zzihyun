@@ -12,5 +12,11 @@ namespace CatGames.CatMakja.Core
 #else
         public const bool HasMapPicker = false;
 #endif
+
+        /// <summary>
+        /// 견줄 값을 바꾸는 시험용 단추가 있는가 (DevOptions: 타이틀의 "헛치기 짧게/길게"). 맵 골라 보기와 같은 빌드에서만 보인다.
+        /// 거짓인 빌드에서는 단추가 꺼져 있고 경기도 그 값을 읽지 않는다.
+        /// </summary>
+        public const bool HasDevOptions = HasMapPicker;
     }
 }

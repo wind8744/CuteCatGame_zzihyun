@@ -25,7 +25,7 @@ namespace CatGames.CatMakja.Match
         /// <summary>이 경기에 거는 변형 규칙. 없으면 null.</summary>
         public MutatorAsset Mutator { get; set; }
 
-        /// <summary>이 경기의 씨앗. 0 이면 할 때마다 다르다. 오늘의 골목은 그날 하루 같은 판이다.</summary>
+        /// <summary>이 경기의 씨앗. 0 이면 정하지 않은 것이라 MatchSeeds 의 흐름에서 받는다 (앱을 켜 둔 동안 경기마다 다르다). 오늘의 골목은 그날 하루 같은 판이다.</summary>
         public uint Seed { get; set; }
 
         /// <summary>순한 맛인가.</summary>

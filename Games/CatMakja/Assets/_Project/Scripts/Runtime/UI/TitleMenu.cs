@@ -29,6 +29,11 @@ namespace CatGames.CatMakja.UI
         // 엔딩 전에 맵을 골라 보는 시험용 길 (BuildFeatures.HasMapPicker)
         [SerializeField] private Button _mapPickerButton;
 
+        // 헛친 뒤의 굳음을 긴 쪽과 짧은 쪽으로 바꿔 견주는 시험용 단추 (BuildFeatures.HasDevOptions). 글 둘 가운데 지금 값을 보인다.
+        [SerializeField] private Button _whiffButton;
+        [SerializeField] private GameObject _whiffLongLabel;
+        [SerializeField] private GameObject _whiffShortLabel;
+
         // 큰 단추의 글 둘: 처음이면 시작, 하던 대회가 있으면 이어 하기
         [SerializeField] private GameObject _startLabel;
         [SerializeField] private GameObject _continueLabel;
@@ -55,6 +60,7 @@ namespace CatGames.CatMakja.UI
             _dailyButton.onClick.AddListener(OnDailyButtonClicked);
             _freeButton.onClick.AddListener(OnFreeButtonClicked);
             _mapPickerButton.onClick.AddListener(OnFreeButtonClicked);
+            _whiffButton.onClick.AddListener(OnWhiffButtonClicked);
             Refresh();
         }
 
@@ -66,6 +72,7 @@ namespace CatGames.CatMakja.UI
             _dailyButton.onClick.RemoveListener(OnDailyButtonClicked);
             _freeButton.onClick.RemoveListener(OnFreeButtonClicked);
             _mapPickerButton.onClick.RemoveListener(OnFreeButtonClicked);
+            _whiffButton.onClick.RemoveListener(OnWhiffButtonClicked);
         }
 
         /// <summary>키보드를 듣는가. 메뉴 위에 카드가 떠 있으면 카드가 듣는다.</summary>
@@ -87,6 +94,8 @@ namespace CatGames.CatMakja.UI
             _freeButton.gameObject.SetActive(isOpen);
             _stickersButton.gameObject.SetActive(hasStickers);
             _mapPickerButton.gameObject.SetActive(!isOpen && BuildFeatures.HasMapPicker);
+            _whiffButton.gameObject.SetActive(BuildFeatures.HasDevOptions);
+            ShowWhiff();
             _crown.SetActive(new CupBoard(_league, campaign).IsChampion);
             _todayStamp.SetActive(Services.Get<DailyDiary>().TryGet(Services.Get<ITodaySource>().Today, out DailyResult today) && today.IsWon);
 
@@ -101,6 +110,20 @@ namespace CatGames.CatMakja.UI
         private static void Place(Button button, float x, float y)
         {
             ((RectTransform)button.transform).anchoredPosition = new Vector2(x, y);
+        }
+
+        private void ShowWhiff()
+        {
+            bool isShort = Services.Get<DevOptions>().IsWhiffShort;
+            _whiffLongLabel.SetActive(!isShort);
+            _whiffShortLabel.SetActive(isShort);
+        }
+
+        private void OnWhiffButtonClicked()
+        {
+            var options = Services.Get<DevOptions>();
+            options.IsWhiffShort = !options.IsWhiffShort;
+            ShowWhiff();
         }
 
         private void OnStartButtonClicked()

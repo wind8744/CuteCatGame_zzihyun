@@ -38,8 +38,9 @@ namespace CatGames.CatMakja.Audio
 
         public float OfEvent(in SimEvent e)
         {
+            // 상자 더미와 장치의 사건은 Target 이 고양이가 아니다: 번호가 같다고 내 일로 듣지 않는다
             int me = _match.Director.PlayerCat;
-            return e.Actor == me || e.Target == me ? 1f : Others(e.Y);
+            return e.Actor == me || (e.HasCatTarget && e.Target == me) ? 1f : Others(e.Y);
         }
 
         public float OfCat(int cat)

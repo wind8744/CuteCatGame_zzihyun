@@ -43,6 +43,7 @@ namespace CatGames.CatMakja.Data
 
         // 오이
         [SerializeField] private float _cucumberArmSeconds;
+        [SerializeField] private float _cucumberRollAhead;
         [SerializeField] private float _cucumberRadius;
         [SerializeField] private float _cucumberJump;
         [SerializeField] private float _cucumberJumpSeconds;
@@ -93,6 +94,7 @@ namespace CatGames.CatMakja.Data
                 SpringUses = _springUses,
                 SpringRearmSeconds = _springRearmSeconds,
                 CucumberArmSeconds = _cucumberArmSeconds,
+                CucumberRollAhead = _cucumberRollAhead,
                 CucumberRadius = _cucumberRadius,
                 CucumberJump = _cucumberJump,
                 CucumberJumpSeconds = _cucumberJumpSeconds,

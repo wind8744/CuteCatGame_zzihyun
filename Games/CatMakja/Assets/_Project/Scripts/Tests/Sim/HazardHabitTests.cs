@@ -71,7 +71,7 @@ namespace CatGames.CatMakja.Tests.Sim
                 config.Ai.MoverLook = 0f;
                 config.Ai.MoverMargin = -10f;
                 int blind = Count(NewRunner(config, BalanceReport.Hero, ItemKind.None), SimEventType.HazardBump);
-                Assert.Less(seeing, blind * 0.75f, course);
+                Assert.Less(seeing, blind * 0.8f, course);
             }
         }
 

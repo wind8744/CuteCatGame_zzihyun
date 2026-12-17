@@ -9,10 +9,14 @@ namespace CatGames.CatMakja.Sim.Ai
         private const float BoxStayTime = 0.6f;
         private const float MateLane = 1.1f;
 
+        // 다가오는 깃발 고양이에게 오이를 굴릴 때: 오이가 설 자리와 그때 깃발 고양이가 있을 자리가 반지름의 이 몫 안에 들어야 굴린다
+        private const float RollSlack = 0.5f;
+
         private bool _planning;
         private int _planUntil;
         private float _planX;
         private float _planY;
+        private float _dropX;
         private int _wakeAt;
 
         /// <summary>졸고 있는가 (모찌의 버릇. 뷰가 졸음을 그린다).</summary>
@@ -46,7 +50,9 @@ namespace CatGames.CatMakja.Sim.Ai
                 case ItemKind.Spring:
                     return coming && d > Ai.PadPlaceMin && d < Ai.PadPlaceMax && AtPost(me) && WantPad(world, me);
                 case ItemKind.Cucumber:
-                    return _planning && AtPlan(me);
+                    // 놓으러 간 자리에 닿았으면 빈 틈 앞으로 굴리고, 아니면 다가오는 깃발 고양이의 발치로 굴린다
+                    if (_planning) return AtPlan(me) && FaceDrop(me);
+                    return coming && WantRoll(world, me, seen);
                 case ItemKind.Vacuum:
                     // 올라타는 데 시간이 걸린다: 다가오기 전에, 깃발 고양이가 다른 틈으로 샐 수 없을 때 탄다
                     if (!coming || d < Ai.VacuumChargeMin || d > Ai.VacuumChargeMax || !AtNarrowPost(world, me)) return false;
@@ -77,7 +83,27 @@ namespace CatGames.CatMakja.Sim.Ai
             return true;
         }
 
-        // 모찌의 대표 소품: 자기가 서지 않는 틈 앞에 놓고 제 틈으로 돌아온다
+        // 오이가 굴러가 설 때 깃발 고양이가 그 자리를 지나도록 굴린다. 벽이 가리면 굴리지 않는다.
+        private bool WantRoll(World world, CatBody me, CatSnapshot seen)
+        {
+            ItemTuning t = world.Items;
+            float lead = t.CucumberArmSeconds * Profile.Persona.Predict;
+            float dx = seen.X + seen.Vx * lead - me.X;
+            float dy = seen.Y + seen.Vy * lead - me.Y;
+            float reach = MathF.Sqrt(dx * dx + dy * dy);
+            if (MathF.Abs(reach - t.CucumberRollAhead) > t.CucumberRadius * RollSlack) return false;
+            if (!world.IsLaneClear(me.X, me.Y, me.X + dx, me.Y + dy, t.CucumberBody, false)) return false;
+            Face(dx, dy);
+            return true;
+        }
+
+        private bool FaceDrop(CatBody me)
+        {
+            Face(_dropX - me.X, 0f);
+            return true;
+        }
+
+        // 모찌의 대표 소품: 자기가 서지 않는 틈 앞으로 굴려 놓고 제 틈으로 돌아온다
         private bool PlanCucumber(World world, CatBody me, int postChoke)
         {
             if (me.Item != ItemKind.Cucumber || !me.ItemReady || postChoke < 0)
@@ -91,7 +117,7 @@ namespace CatGames.CatMakja.Sim.Ai
             if (_planning)
             {
                 bool late = wallY - runnerY < Ai.CucumberPlanStop || world.Tick > _planUntil;
-                if (late || IsTaken(world, _planX, _planY, world.Items.CucumberRadius))
+                if (late || IsTaken(world, _dropX, _planY, world.Items.CucumberRadius))
                 {
                     _planning = false;
                     return false;
@@ -117,9 +143,15 @@ namespace CatGames.CatMakja.Sim.Ai
             float x = world.GetGap(postChoke, gap).Center;
             float y = wallY - Ai.CucumberPlanBelow;
             if (IsTaken(world, x, y, world.Items.CucumberRadius) || ItemRandom() > Profile.ItemLike * Ai.ThinkInterval) return false;
+
+            // 그 자리까지 가지 않고, 굴러가는 거리만큼 떨어진 옆에서 벽을 따라 굴린다. 한 틈 길목이면 넓은 쪽 옆에 선다.
+            float side = _postX > x + PlanReached ? 1f : _postX < x - PlanReached ? -1f : x < 0f ? 1f : -1f;
+            float room = world.Course.Width * 0.5f - world.Tuning.CatRadius;
+            if (MathF.Abs(x + side * world.Items.CucumberRollAhead) > room) side = -side;
             _planning = true;
             _planUntil = world.Tick + SimTuning.Ticks(Ai.CucumberPlanSeconds);
-            _planX = x;
+            _dropX = x;
+            _planX = x + side * world.Items.CucumberRollAhead;
             _planY = y;
             return true;
         }

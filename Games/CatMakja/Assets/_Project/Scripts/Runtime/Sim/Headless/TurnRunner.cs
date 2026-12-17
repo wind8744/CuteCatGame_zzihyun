@@ -31,9 +31,7 @@ namespace CatGames.CatMakja.Sim.Headless
         public void Setup(Seat runner, Seat[] blockers, int blockerCount)
         {
             _runnerSpec = runner.Persona.Spec;
-            _brains[World.RunnerIndex] = runner.Idle
-                ? (IBrain)new IdleBrain()
-                : new RunnerBrain(_config.Ai, new AiProfile(runner.Persona, runner.Level));
+            _brains[World.RunnerIndex] = runner.MakeBrain(_config.Ai, _board, true);
             _kinds[World.RunnerIndex] = runner.Item;
             _uses[World.RunnerIndex] = runner.ItemUses;
             _blockerCount = blockerCount;
@@ -44,9 +42,7 @@ namespace CatGames.CatMakja.Sim.Headless
                 _kinds[1 + i] = seat.Item;
                 _uses[1 + i] = seat.ItemUses;
                 _human[1 + i] = seat.Persona.IsHuman;
-                _brains[1 + i] = seat.Idle
-                    ? (IBrain)new IdleBrain()
-                    : new BlockerBrain(_config.Ai, new AiProfile(seat.Persona, seat.Level), _board);
+                _brains[1 + i] = seat.MakeBrain(_config.Ai, _board, false);
             }
         }
 

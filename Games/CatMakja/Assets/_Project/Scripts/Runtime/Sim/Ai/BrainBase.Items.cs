@@ -201,7 +201,9 @@ namespace CatGames.CatMakja.Sim.Ai
             if (me.IsRunner && world.ArmorActive) return false;
             if (item.Kind == ItemKind.Cucumber)
             {
+                // 내가 굴린 오이는 서서 누군가를 놀래킬 때까지 길을 바꿀 까닭이 아니다
                 radius = world.Items.CucumberRadius + SideMargin;
+                if (item.Owner == Me && !item.Armed) return false;
                 return !me.Boxed;
             }
 
