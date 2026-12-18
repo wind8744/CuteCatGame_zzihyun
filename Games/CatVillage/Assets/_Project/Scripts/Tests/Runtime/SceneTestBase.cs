@@ -359,6 +359,9 @@ namespace CatGames.CatVillage.Tests
         /// <summary>목장의 자리 표 (SO_RanchSettings_Main). 씬이 참조해 올라와 있는 것을 찾는다.</summary>
         protected RanchSettings RanchData { get; private set; }
 
+        /// <summary>공방의 주인 (M11b).</summary>
+        protected AtelierController Atelier { get; private set; }
+
         /// <summary>요리의 주인.</summary>
         protected CookingController Cooking { get; private set; }
 
@@ -596,7 +599,7 @@ namespace CatGames.CatVillage.Tests
 
         /// <summary>
         /// 이미 떠 있는 Game 씬에서 World, Cycle, Player, Mover, Farm, Bag, Hotbar, Notice, Saver, Economy, Shop, CoinsDisplay,
-        /// Residents, ClockDisplay, Seasons, WeatherDisplay, Fishing, Wilds, Bobber, Alert, Forage, Quests, Board, Ranch, RanchData, Cooking, Kitchen, CookingData, FedDisplay, Work, WorkWindow, WorkData, Decor, DecorData, Pets, PetData, Almanac, AlmanacWindow, AlmanacData, Festival, FestivalWindow, FestivalFlag, FestivalData, 화면을 가리는 막, 두 패널과 DialoguePanel 을 찾고 첫 지역이 뜰 때까지 기다린다. 하나라도 없으면 실패한다.
+        /// Residents, ClockDisplay, Seasons, WeatherDisplay, Fishing, Wilds, Bobber, Alert, Forage, Quests, Board, Ranch, RanchData, Atelier, Cooking, Kitchen, CookingData, FedDisplay, Work, WorkWindow, WorkData, Decor, DecorData, Pets, PetData, Almanac, AlmanacWindow, AlmanacData, Festival, FestivalWindow, FestivalFlag, FestivalData, 화면을 가리는 막, 두 패널과 DialoguePanel 을 찾고 첫 지역이 뜰 때까지 기다린다. 하나라도 없으면 실패한다.
         /// </summary>
         protected IEnumerator BindGame()
         {
@@ -665,6 +668,10 @@ namespace CatGames.CatVillage.Tests
             Ranch = Object.FindAnyObjectByType<RanchController>();
             Assert.IsNotNull(Ranch, "게임 씬에 RanchController 가 없다" + RebuildHint);
             RanchData = PlayModeTestHelpers.FindLoadedAsset<RanchSettings>();
+
+            // 공방의 주인도 빌더가 씬에 넣는다.
+            Atelier = Object.FindAnyObjectByType<AtelierController>();
+            Assert.IsNotNull(Atelier, "게임 씬에 AtelierController 가 없다" + RebuildHint);
 
             // 요리의 주인과 요리 창도 빌더가 씬에 넣는다. 창은 루트가 켜져 있고 내용만 꺼져 있다.
             Cooking = Object.FindAnyObjectByType<CookingController>();
@@ -1079,6 +1086,27 @@ namespace CatGames.CatVillage.Tests
                 extraSections);
         }
 
+        /// <summary>
+        /// LoadHome 과 같되 "almanac" 을 버전 1 로 심고 [정지] 로 켠다: 받을 자격의 목록이 없던 빌드 (M11a 까지) 가 쓴 도감이다.
+        /// inventoryJson 이 null 이면 진짜 시작 가방이다.
+        /// </summary>
+        protected IEnumerator LoadHomeWithLegacyAlmanac(Vector2Int catCell, string inventoryJson, string almanacJson)
+        {
+            FreezeTime();
+            var sections = new List<string>
+            {
+                "clock", PlayModeTestHelpers.ClockJson(SeededDay, SeededMinute),
+                "world", PlayModeTestHelpers.WorldJson(PlayModeTestHelpers.HomeRegionId, catCell.x, catCell.y),
+            };
+            AddSection(sections, "inventory", inventoryJson);
+            sections.Add(PlayModeTestHelpers.AlmanacSectionId);
+            sections.Add(almanacJson);
+
+            // 심은 파일은 다른 SaveSystem 이 썼다. 같은 폴더를 다시 읽어야 보인다 (Relaunch 가 한다).
+            PlayModeTestHelpers.WriteSaveWithLegacyAlmanac(SaveDirectory, Now, sections.ToArray());
+            yield return Relaunch(SceneNames.Game);
+        }
+
         /// <summary>지금 지역의 꾸미기 그림 층에서 그 칸의 타일 이름. 타일이 없으면 null.</summary>
         protected string DecorTileNameAt(Vector2Int cell)
         {
@@ -1428,11 +1456,25 @@ namespace CatGames.CatVillage.Tests
 
         /// <summary>
         /// 그 주민에게 그 일을 맡기거나 그만두게 해 달라고 요청한다 (창의 버튼을 누른 것과 같다): 버스에 WorkAssignRequested 를 낸다.
-        /// 창이 닫혀 있어도, 버튼이 꺼져 있어도 낸다.
+        /// 창이 닫혀 있어도, 버튼이 꺼져 있어도 낸다. job 은 일의 번호고 그 일의 줄 번호로 바꿔 낸다 (없는 일이면 번호 그대로).
         /// </summary>
-        protected static void RequestAssign(int job, int worker)
+        protected void RequestAssign(int job, int worker)
         {
-            Services.Get<EventBus>().Publish(new WorkAssignRequested(job, worker));
+            Services.Get<EventBus>().Publish(new WorkAssignRequested(FindWorkRow(job), worker));
+        }
+
+        /// <summary>그 번호의 일이 놓인 창의 줄 번호 (창의 줄은 채우는 순서다). 없는 일이면 번호 그대로.</summary>
+        protected int FindWorkRow(int job)
+        {
+            for (int row = 0; row < WorkData.JobCount; row++)
+            {
+                if (WorkData.GetFillJob(row) == job)
+                {
+                    return row;
+                }
+            }
+
+            return job;
         }
 
         /// <summary>받는 상자의 것을 가방에 넣어 달라고 요청한다 (창의 Take 를 누른 것과 같다): 버스에 WorkTakeRequested 를 낸다. 창이 닫혀 있어도 낸다.</summary>

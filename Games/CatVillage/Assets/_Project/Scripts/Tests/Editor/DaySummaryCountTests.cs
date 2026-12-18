@@ -21,6 +21,60 @@ namespace CatGames.CatVillage.Editor.Tests
         private const int BetweenOrder = 9;
 
         [Test]
+        public void SetCount_SameLabelAgain_ReplacesInsteadOfSumming()
+        {
+            // S18 (G3): 그 아침의 상태를 적는 줄은 날을 모아도 더하지 않는다. 마지막에 적은 수가 남고, 줄의 자리는 처음 그대로다.
+            DaySummary summary = CreateSummary();
+            summary.SetCount(Harvested, 3, BelowOrder);
+            summary.AddCount(Shipped, 2, EconomyOrder);
+            summary.AddCount(CropsGrew, 4, FarmOrder);
+
+            summary.SetCount(Harvested, 1, BelowOrder);
+
+            Assert.AreEqual(3, summary.Lines.Count);
+            Assert.AreEqual(CropsGrew, summary.Lines[0].Label);
+            Assert.AreEqual(Harvested, summary.Lines[1].Label);
+            Assert.AreEqual("1", summary.Lines[1].Value, "더해졌거나 바뀌지 않았다");
+            Assert.AreEqual(Shipped, summary.Lines[2].Label);
+        }
+
+        [Test]
+        public void SetCount_BelowOne_RemovesTheLineOrAddsNothing()
+        {
+            DaySummary summary = CreateSummary();
+            summary.SetCount(Harvested, 0, BelowOrder);
+            Assert.AreEqual(0, summary.Lines.Count, "0 인 수의 줄이 생겼다");
+
+            summary.SetCount(Harvested, 2, BelowOrder);
+            summary.AddCount(Shipped, 5, EconomyOrder);
+            summary.SetCount(Harvested, 0, BelowOrder);
+
+            Assert.AreEqual(1, summary.Lines.Count, "0 이 됐는데 줄이 남았다");
+            Assert.AreEqual(Shipped, summary.Lines[0].Label);
+
+            // 지운 뒤에 다시 놓으면 제 순서의 자리에 선다. 지운 줄의 뒤의 수 줄은 그대로 더해진다.
+            summary.SetCount(Harvested, 7, BelowOrder);
+            summary.AddCount(Shipped, 1, EconomyOrder);
+            Assert.AreEqual(Harvested, summary.Lines[0].Label);
+            Assert.AreEqual("7", summary.Lines[0].Value);
+            Assert.AreEqual("6", summary.Lines[1].Value, "지운 줄의 뒤의 수 줄이 어긋났다");
+        }
+
+        [Test]
+        public void SetCount_EmptyLabel_ThrowsAndTextLineOfSameLabelIsNotTouched()
+        {
+            DaySummary summary = CreateSummary();
+            Assert.Throws<ArgumentException>(() => summary.SetCount(null, 1, BelowOrder));
+            Assert.Throws<ArgumentException>(() => summary.SetCount(string.Empty, 1, BelowOrder));
+
+            // 글자 줄은 수 줄이 아니다: 같은 label 이어도 바꾸거나 지우지 않는다.
+            summary.AddLine(Harvested, "many");
+            summary.SetCount(Harvested, 0, BelowOrder);
+            Assert.AreEqual(1, summary.Lines.Count);
+            Assert.AreEqual("many", summary.Lines[0].Value);
+        }
+
+        [Test]
         public void AddCount_NewLabel_AddsLineWithInvariantValue()
         {
             DaySummary summary = CreateSummary();

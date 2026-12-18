@@ -82,7 +82,7 @@ namespace CatGames.CatVillage.Editor
                     new[] { "AcornBasket", "LeafLamp" }, new[] { 8, 16 }),
                 new FestivalSpec(
                     "Snow Feast",
-                    new[] { "FishSkewer", "Salad", "HotPot", "CatnipCookie", "Pudding", "CarrotCake" },
+                    new[] { "HotPot", "CatnipCookie", "Pudding", "CheeseOmelet", "CarrotCake", "EggSalad" },
                     new[] { 90, 40, 60 }, new[] { 200, 130, 160 },
                     new[] { "IceLantern", "SnowCat" }, new[] { 8, 16 }),
             };

@@ -35,6 +35,12 @@ namespace CatGames.CatVillage.Gameplay
         /// <summary>할 일이 있으면 true.</summary>
         public bool HasAction => Kind != ActionKind.None;
 
+        /// <summary>
+        /// 다른 할 일이 없어 뜬, 눌러도 아무것도 쓰지 않는 제안이면 true (멈춰 서 있어 올라온 곁의 동반, 곁의 설비로 돌아서기. S18).
+        /// 대상 표시와 버튼의 그림이 보통의 제안보다 한 단계 옅다.
+        /// </summary>
+        public bool IsSoft => Slot == ActionSlot.Companion || Kind == ActionKind.Turn;
+
         /// <summary>종류·칸·대상이 같으면 true (자리만 달라진 같은 일은 같다). 할 일이 없는 둘도 같다.</summary>
         public bool SameAs(in ActionOffer other)
         {

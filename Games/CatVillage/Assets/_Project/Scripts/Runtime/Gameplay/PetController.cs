@@ -249,8 +249,50 @@ namespace CatGames.CatVillage.Gameplay
         }
 
         /// <summary>
+        /// 지금 그 칸의 애완동물을 누르면 (UseAt) 하트가 실제로 무엇을 하는가 (S18, 버튼의 그림이 이것을 보인다): 고른 수확물을 먹이는가 (Feed, itemId 가 그 아이템),
+        /// 함께 다니는 것을 집에 두는가 (KeepHome), 집의 친구를 데려가는가 (TakeAlong). 그 밖 (쓰다듬기, 안 먹는 것, 오늘 이미 먹임, 시무룩함, 동작이 없음) 은 None 이다.
+        /// UseAt 의 갈래와 같은 순서로 판정한다. 아무것도 바꾸지 않고 할당이 없다.
+        /// </summary>
+        public ActionDetail GetDetailAt(Vector2Int cell, out string itemId)
+        {
+            itemId = null;
+            if (!CanUseAt(cell))
+            {
+                return ActionDetail.None;
+            }
+
+            Region region = _world.CurrentRegion;
+            int index = FindPetAt(region, cell, PetRoster.NoPet);
+            ItemDefinition held = _inventory.SelectedItem;
+            if (held != null && held.Kind == ItemKind.Produce)
+            {
+                if (!_settings.GetPet(index).Eats(held.Id) || _roster.IsFedOn(index, _day))
+                {
+                    return ActionDetail.None;
+                }
+
+                itemId = held.Id;
+                return ActionDetail.Feed;
+            }
+
+            if (!_roster.IsFriend(index) || _roster.IsSulkyOn(index, _day))
+            {
+                return ActionDetail.None;
+            }
+
+            if (index != _roster.CompanionIndex)
+            {
+                return ActionDetail.TakeAlong;
+            }
+
+            bool isHome = string.Equals(region.Id, _worldDefinition.HomeRegion.Id, StringComparison.Ordinal);
+            return isHome ? ActionDetail.KeepHome : ActionDetail.None;
+        }
+
+        /// <summary>
         /// 그 칸에서 동작을 받을 애완동물(CanUseAt 이 고르는 것)이 함께 다니는 것이면 true. 동반은 늘 고양이 곁에 있으므로
-        /// 동작 버튼은 그것을 이웃 물러서기로 고르지 않는다 (요리·수확물을 든 채 곁의 동반에 손이 가지 않게, M10d R1). 할당이 없다.
+        /// 동작 버튼은 그것을 이웃 물러서기로 고르지 않는다 (요리·수확물을 든 채 곁의 동반에 손이 가지 않게, M10d R1).
+        /// 멈춰 서서 다른 할 일이 없을 때만 맨 마지막으로 고른다 (M11b S15). 할당이 없다.
         /// </summary>
         public bool IsCompanionAt(Vector2Int cell)
         {
@@ -262,6 +304,23 @@ namespace CatGames.CatVillage.Gameplay
 
             int index = FindPetAt(region, cell, PetRoster.NoPet);
             return index >= 0 && _roles[index] == Role.Companion;
+        }
+
+        /// <summary>
+        /// 함께 다니는 것이 그 점(고양이)이 있는 옆을 보게 한다 (동작 버튼의 대상이 된 동안 플레이어가 부른다, M11b S15).
+        /// 아직 걷는 중이면 LateUpdate 의 걸음이 다시 가는 쪽을 본다. 놓인 것이 없으면 아무 일도 없다. 할당이 없다.
+        /// </summary>
+        public void TurnCompanionToward(Vector3 point)
+        {
+            int count = DrawnCount;
+            for (int i = 0; i < count; i++)
+            {
+                if (_roles[i] == Role.Companion)
+                {
+                    _pets[i].FaceToward(point);
+                    return;
+                }
+            }
         }
 
         /// <summary>지금 지역의 그 칸에 선 애완동물의 그림 (동작 버튼의 대상 표시). 없으면 false. 할당이 없다.</summary>

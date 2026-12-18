@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: CatGames.CatVillage::CatGames.CatVillage.Data.ItemDefinition
   _id: FishSkewer
   _kind: 4
-  _icon: {fileID: 21300000, guid: d181c5b6807734037be6076de481c979, type: 3}
+  _icon: {fileID: 21300000, guid: 3e78efb4dd56e40d596b0b5798dceabc, type: 3}
   _maxStack: 99
   _startingCount: 0
   _crop: {fileID: 0}

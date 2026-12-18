@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: CatGames.CatVillage::CatGames.CatVillage.Data.ItemDefinition
   _id: Egg
   _kind: 4
-  _icon: {fileID: 21300000, guid: 486db7588a28247318f421d4efedd837, type: 3}
+  _icon: {fileID: 21300000, guid: 007fbbf6efb8e452e82f7436c3bbccb0, type: 3}
   _maxStack: 99
   _startingCount: 0
   _crop: {fileID: 0}

@@ -41,11 +41,11 @@ namespace CatGames.CatVillage.Editor.Tests
         private const int MinCells = 1;
         private const int MaxCells = 10;
 
-        // 물건의 칸: 6 + 5 + 6 + 2 + 6 + 8.
-        private const int ItemCellTotal = 33;
+        // 물건의 칸: 6 + 5 + 6 + 5 + 8 + 8.
+        private const int ItemCellTotal = 38;
 
-        // 카탈로그의 수확물(작물 6, 물고기 5, 채집물 6, 축사의 산출물 2, 요리 6), 도구, 씨앗의 수.
-        private const int ProduceCount = 25;
+        // 카탈로그의 수확물(작물 6, 물고기 5, 채집물 6, 축사의 산출물 2, 가공품 3, 요리 8), 도구, 씨앗의 수.
+        private const int ProduceCount = 30;
         private const int ToolCount = 1;
         private const int SeedCount = 6;
 
@@ -79,7 +79,10 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string ItemIconFilesFolder = "_Project/Art/Sprites/Items";
         private const string IconSpriteNamePrefix = "SPR_Icon_";
         private const string TileNamePrefix = "TILE_";
-        private const int ItemCount = 56;
+        private const int ItemCount = 61;
+
+        // 카탈로그의 끝 다섯은 공방의 가공품 셋과 그것을 쓰는 요리 둘이다 (M11b). 가구는 그 앞에서 끝난다.
+        private const int TailCount = 5;
         private const int TrophyCount = 8;
         private const int FestivalCount = 8;
         private const int FurnitureCount = 24;
@@ -270,7 +273,7 @@ namespace CatGames.CatVillage.Editor.Tests
         }
 
         [Test]
-        public void Settings_ItemCellTotal_IsThirtyThree()
+        public void Settings_ItemCellTotal_MatchesCategories()
         {
             AlmanacSettings settings = LoadSettings();
 
@@ -290,6 +293,48 @@ namespace CatGames.CatVillage.Editor.Tests
 
             Assert.AreEqual(ItemCategoryCount, itemCategories, "물건의 분류의 수");
             Assert.AreEqual(ItemCellTotal, total, "물건의 칸의 합");
+        }
+
+        [Test]
+        public void Settings_FirstVersionCells_AreTheM11aCellsOfEachItemCategory()
+        {
+            // 버전 1 의 도감 (M11a) 의 칸은 6 + 5 + 6 + 2 + 6 + 8 이었다. 코덱의 포함 목록 (AlmanacSaveCodec.IsFirstVersionCell) 이
+            // 지금의 표에서 분류마다 꼭 그만큼을 가리켜야, 버전 1 의 저장에서 "그때 다 찼던 분류"가 그때와 같게 판정된다.
+            // 칸을 더하는 것은 이 시험에 걸리지 않는다 (새 칸은 목록에 없어 저절로 빠진다). 걸리는 것은 그때의 칸을 분류에서 빼거나
+            // 옮기거나 id 를 바꾼 때, 그리고 코덱의 목록을 고친 때다: 버전 1 의 저장의 이주 (AlmanacController) 를 함께 다시 본다.
+            AlmanacSettings settings = LoadSettings();
+            int[] firstVersionCells = { 6, 5, 6, 2, 6, 8 };
+            Assert.AreEqual(ItemCategoryCount, firstVersionCells.Length, "준비: 물건의 분류의 수");
+
+            for (int i = 0; i < settings.CategoryCount; i++)
+            {
+                AlmanacCategory category = settings.GetCategory(i);
+                Assert.IsTrue(category.Trophy != null, category.Title + " 에 기념 가구가 없다");
+                if (category.Kind != AlmanacCategoryKind.Items)
+                {
+                    continue;
+                }
+
+                int count = 0;
+                for (int cell = 0; cell < category.ItemCount; cell++)
+                {
+                    string id = category.GetItem(cell).Id;
+                    count += AlmanacSaveCodec.IsFirstVersionCell(category.Trophy.Id, id) ? 1 : 0;
+
+                    // 한 칸은 제 분류에서만 그때의 칸이다.
+                    for (int other = 0; other < settings.CategoryCount; other++)
+                    {
+                        if (other != i)
+                        {
+                            Assert.IsFalse(
+                                AlmanacSaveCodec.IsFirstVersionCell(settings.GetCategory(other).Trophy.Id, id),
+                                id + " 를 다른 분류 (" + settings.GetCategory(other).Title + ") 의 그때의 칸으로 봤다");
+                        }
+                    }
+                }
+
+                Assert.AreEqual(firstVersionCells[i], count, category.Title + " 의 버전 1 의 칸의 수");
+            }
         }
 
         [Test]
@@ -739,13 +784,13 @@ namespace CatGames.CatVillage.Editor.Tests
         }
 
         [Test]
-        public void Catalog_ItemCount_IsFiftyEight()
+        public void Catalog_Trophies_SitBeforeFestivalFurniture()
         {
             ItemCatalog catalog = LoadCatalog();
             string[] trophyIds = TrophyIds();
 
             Assert.AreEqual(ItemCount, catalog.ItemCount);
-            int firstTrophy = ItemCount - FestivalCount - TrophyCount;
+            int firstTrophy = ItemCount - TailCount - FestivalCount - TrophyCount;
             for (int i = 0; i < TrophyCount; i++)
             {
                 Assert.AreEqual(trophyIds[i], catalog.GetItem(firstTrophy + i).Id, "카탈로그의 끝의 순서: " + Text(i));
@@ -758,7 +803,7 @@ namespace CatGames.CatVillage.Editor.Tests
                 Assert.IsFalse(trophies.Contains(catalog.GetItem(i).Id), "기념 가구가 끝 여덟의 앞에 있다: " + catalog.GetItem(i).Id);
             }
 
-            // 그 뒤의 여덟(축제 가구)에도 기념 가구가 없다.
+            // 그 뒤의 여덟(축제 가구)과 끝의 가공품·요리 다섯에도 기념 가구가 없다.
             for (int i = firstTrophy + TrophyCount; i < ItemCount; i++)
             {
                 Assert.IsFalse(trophies.Contains(catalog.GetItem(i).Id), "기념 가구가 축제 가구의 자리에 있다: " + catalog.GetItem(i).Id);
@@ -853,8 +898,11 @@ namespace CatGames.CatVillage.Editor.Tests
                 new[] { "Catnip", "Carrot", "Pumpkin", "Tomato", "Radish", "Cabbage" },
                 new[] { "Minnow", "Carp", "Catfish", "Trout", "Smelt" },
                 new[] { "Dandelion", "Clover", "Berry", "Acorn", "Mushroom", "Pinecone" },
-                new[] { "Egg", "Milk" },
-                new[] { "FishSkewer", "Salad", "HotPot", "Pudding", "CatnipCookie", "CarrotCake" },
+                new[] { "Egg", "Milk", "Cheese", "PickledEgg", "AgedCheese" },
+                new[]
+                {
+                    "FishSkewer", "Salad", "HotPot", "Pudding", "CatnipCookie", "CarrotCake", "CheeseOmelet", "EggSalad",
+                },
                 BaseFurnitureIds(),
             };
         }

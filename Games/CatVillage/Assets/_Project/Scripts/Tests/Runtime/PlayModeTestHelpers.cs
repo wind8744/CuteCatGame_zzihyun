@@ -74,6 +74,12 @@ namespace CatGames.CatVillage.Tests
         public const int RanchSectionVersion = 2;
 
         /// <summary>
+        /// 세이브 섹션 "almanac" 의 지금 버전 (M11b S18). 버전 2 는 끝에 받을 자격을 얻은 기념 가구의 목록이 붙는다 (없으면 빈 목록으로 읽힌다).
+        /// 버전 1 (M11a 까지) 은 그 목록이 없어, 읽을 때 그때의 칸으로 다 찼던 분류의 자격을 한 번 채운다.
+        /// </summary>
+        public const int AlmanacSectionVersion = 2;
+
+        /// <summary>
         /// 밭과 축사를 1 단계, 2 단계로 넓히는 값. SO_ExpansionSettings_Main 의 값과 같다 (§9 174, 175).
         /// 넓히기 시험들은 값을 따로 적지 않고 이 넷을 쓴다. 에셋과 같은지는 FarmExpansionBuyTests 와 RanchExpansionTests 가 NextExpansionPrice 로 본다.
         /// </summary>
@@ -191,16 +197,29 @@ namespace CatGames.CatVillage.Tests
         public const string EggItemId = "Egg";
         public const string MilkItemId = "Milk";
 
+        // 공방의 가공품 셋의 아이템 id (M11b). 카탈로그 에셋의 값과 같다.
+        public const string CheeseItemId = "Cheese";
+        public const string PickledEggItemId = "PickledEgg";
+        public const string AgedCheeseItemId = "AgedCheese";
+
+        /// <summary>세이브 섹션 "atelier" 의 id 와, 저장 파일에 들어가는 설비의 id 셋 (M11b. SO_Station_* 의 값과 같다).</summary>
+        public const string AtelierSectionId = "atelier";
+        public const string CheeseVatStationId = "CheeseVat";
+        public const string PickleJarStationId = "PickleJar";
+        public const string AgingShelfStationId = "AgingShelf";
+
         /// <summary>집 지역의 id. 화덕이 여기에 있다.</summary>
         public const string HomeRegionId = "Home";
 
-        // 요리 여섯의 아이템 id 와 파는 값. 카탈로그 에셋의 값과 같다 (빌더의 표 PlaceholderCooking.CreateDishes).
+        // 요리 여덟의 아이템 id 와 파는 값. 카탈로그 에셋의 값과 같다 (빌더의 표 PlaceholderCooking.CreateDishes).
         public const string FishSkewerItemId = "FishSkewer";
         public const string SaladItemId = "Salad";
         public const string HotPotItemId = "HotPot";
         public const string PuddingItemId = "Pudding";
         public const string CatnipCookieItemId = "CatnipCookie";
         public const string CarrotCakeItemId = "CarrotCake";
+        public const string CheeseOmeletItemId = "CheeseOmelet";
+        public const string EggSaladItemId = "EggSalad";
         public const int FishSkewerSellPrice = 13;
         public const int SaladSellPrice = 65;
         public const int HotPotSellPrice = 80;
@@ -208,18 +227,20 @@ namespace CatGames.CatVillage.Tests
         public const int CatnipCookieSellPrice = 120;
         public const int CarrotCakeSellPrice = 345;
 
-        /// <summary>요리를 먹은 날의 걷기 속도 배율. SO_CookingSettings_Main 의 값과 같다.</summary>
-        public const float FedSpeedMultiplier = 1.5f;
+        /// <summary>요리를 먹은 날의 걷기 속도 배율. SO_CookingSettings_Main 의 값과 같다 (M11b S18 에 1.5 에서 낮췄다. 사용자 결정 2026-12-18).</summary>
+        public const float FedSpeedMultiplier = 1.3f;
 
-        /// <summary>세이브 섹션 "work" 의 id 와, 저장 파일에 들어가는 일의 id 셋.</summary>
+        /// <summary>세이브 섹션 "work" 의 id 와, 저장 파일에 들어가는 일의 id 넷.</summary>
         public const string WorkSectionId = "work";
         public const string WaterJobId = "Water";
         public const string RanchJobId = "Ranch";
         public const string GatherJobId = "Gather";
+        public const string AtelierJobId = "Atelier";
 
         /// <summary>일의 하루 일당 (SO_WorkSettings_Main 과 같다).</summary>
         public const int WaterWage = 30;
         public const int RanchWage = 60;
+        public const int AtelierWage = 50;
         public const int GatherWage = 40;
 
         /// <summary>일을 맡길 수 있는 호감도의 점수 (2단계).</summary>
@@ -290,7 +311,7 @@ namespace CatGames.CatVillage.Tests
 
         // 도감 (세이브 섹션 "almanac" 버전 1). 분류(탭)의 번호는 SO_AlmanacSettings_Main 의 순서다.
         public const string AlmanacSectionId = "almanac";
-        public const string EmptyAlmanacJson = "{\"_items\":[],\"_gifts\":[]}";
+        public const string EmptyAlmanacJson = "{\"_items\":[],\"_gifts\":[],\"_earned\":[]}";
         public const int CropsTab = 0;
         public const int FishTab = 1;
         public const int ForageTab = 2;
@@ -540,7 +561,7 @@ namespace CatGames.CatVillage.Tests
 
         /// <summary>
         /// 섹션들을 담은 정상 세이브 파일을 폴더에 만든다. sections 는 id 와 JSON 을 번갈아 준다.
-        /// "inventory" 는 InventorySectionVersion 으로, "clock" 은 ClockSectionVersion 으로, "farm" 은 FarmSectionVersion 으로, "ranch" 는 RanchSectionVersion 으로,
+        /// "inventory" 는 InventorySectionVersion 으로, "clock" 은 ClockSectionVersion 으로, "farm" 은 FarmSectionVersion 으로, "ranch" 는 RanchSectionVersion 으로, "almanac" 은 AlmanacSectionVersion 으로,
         /// 나머지는 버전 1 로 쓴다.
         /// 게임이 이미 저장한 폴더에 다시 심을 수 있어야 한다 (더 낮은 버전으로 등록하면 SaveSystem 이 더 새 섹션이라며 오류를 낸다).
         /// 버전 1 의 시계를 심으려면 WriteLegacySave 나 WriteRawSave 를, 버전 1 의 밭을 심으려면 WriteSaveWithLegacyFarm 을,
@@ -569,6 +590,16 @@ namespace CatGames.CatVillage.Tests
         public static void WriteSaveWithLegacyFarm(string directory, long unixSeconds, params string[] sections)
         {
             WriteSections(directory, unixSeconds, id => id == FarmSectionId ? FirstSectionVersion : CurrentVersionOf(id), sections);
+        }
+
+        /// <summary>
+        /// WriteSave 와 같되 "almanac" 만 버전 1 로 쓴다: 받을 자격의 목록이 없던 때 (M11a 까지, M11b S17 까지) 의 빌드가 쓴 도감이다.
+        /// 게임이 아직 저장하지 않은 폴더에만 쓴다 (버전 2 의 almanac 이 있는 폴더에서는 SaveSystem 이 더 새 섹션이라며 오류를 낸다).
+        /// </summary>
+        public static void WriteSaveWithLegacyAlmanac(string directory, long unixSeconds, params string[] sections)
+        {
+            WriteSections(
+                directory, unixSeconds, id => id == AlmanacSectionId ? FirstSectionVersion : CurrentVersionOf(id), sections);
         }
 
         /// <summary>
@@ -606,6 +637,8 @@ namespace CatGames.CatVillage.Tests
                     return FarmSectionVersion;
                 case RanchSectionId:
                     return RanchSectionVersion;
+                case AlmanacSectionId:
+                    return AlmanacSectionVersion;
                 default:
                     return FirstSectionVersion;
             }
@@ -636,6 +669,14 @@ namespace CatGames.CatVillage.Tests
             var reader = new TestSaveable(sectionId, int.MaxValue, null);
             new SaveSystem(directory, () => 0L).Register(reader);
             return reader.RestoredJson;
+        }
+
+        /// <summary>디스크의 세이브에서 그 섹션이 적힌 버전을 꺼낸다. 없으면 0. ReadSection 과 같은 길로 읽는다.</summary>
+        public static int ReadSectionVersion(string directory, string sectionId)
+        {
+            var reader = new TestSaveable(sectionId, int.MaxValue, null);
+            new SaveSystem(directory, () => 0L).Register(reader);
+            return reader.RestoredVersion;
         }
 
         public static string SaveFilePath(string directory)
@@ -917,6 +958,22 @@ namespace CatGames.CatVillage.Tests
             return animals.Substring(0, animals.Length - 1) + ",\"_level\":" + level.ToString(CultureInfo.InvariantCulture) + "}";
         }
 
+        /// <summary>세이브 섹션 "atelier" 의 차 있는 칸 하나: 설비의 id, 만드는 아이템의 id, 다 되는 날 (1 부터).</summary>
+        public static string AtelierSlotJson(string stationId, string itemId, int readyDay)
+        {
+            return "{\"_stationId\":\"" + stationId + "\",\"_itemId\":\"" + itemId + "\",\"_readyDay\":"
+                + readyDay.ToString(CultureInfo.InvariantCulture) + "}";
+        }
+
+        /// <summary>
+        /// 세이브 섹션 "atelier" 버전 1 의 JSON: 공방의 단계 (0 은 아직 짓지 않은 것) 와 차 있는 칸 (AtelierSlotJson 으로 만들어 넣은 순서로 준다).
+        /// 게임이 쓰는 글자와 같다.
+        /// </summary>
+        public static string AtelierJson(int level, params string[] slotJsons)
+        {
+            return "{\"_level\":" + level.ToString(CultureInfo.InvariantCulture) + ",\"_slots\":[" + string.Join(",", slotJsons) + "]}";
+        }
+
         /// <summary>세이브 섹션 "ranch" 버전 1 의 JSON: 단계의 칸이 없고 동물이 셋이다 (M10d 까지의 빌드가 쓴 글자). 셋보다 적으면 뒤를 빈 기록으로 채운다.</summary>
         public static string LegacyRanchJson(params string[] animalJsons)
         {
@@ -1059,6 +1116,16 @@ namespace CatGames.CatVillage.Tests
             return "{\"_jobId\":\"" + jobId + "\",\"_residentId\":\"" + residentId
                 + "\",\"_workedDay\":" + workedDay.ToString(CultureInfo.InvariantCulture)
                 + ",\"_unpaidDay\":" + unpaidDay.ToString(CultureInfo.InvariantCulture) + "}";
+        }
+
+        /// <summary>
+        /// 일이 셋이던 빌드 (M8b 부터 M11a) 가 쓴 "work" 의 글자를 지금 빌드가 다시 쓴 글자: 일의 목록의 끝에 맡은 주민도 날짜도 없는 공방의 일이 붙는다 (M11b S12).
+        /// </summary>
+        public static string WorkJsonWithAtelierJob(string threeJobsJson)
+        {
+            const string jobsEnd = "}],\"_crate\":";
+            StringAssert.Contains(jobsEnd, threeJobsJson, "준비: work 섹션의 일의 목록의 끝을 찾지 못했다");
+            return threeJobsJson.Replace(jobsEnd, "}," + WorkJobJson(AtelierJobId, string.Empty, 0, 0) + "],\"_crate\":");
         }
 
         /// <summary>
@@ -1234,6 +1301,32 @@ namespace CatGames.CatVillage.Tests
         }
 
         /// <summary>
+        /// 버전 1 모양의 "almanac" JSON (AlmanacJson 이 만든 것) 에 받을 자격의 목록을 붙인 버전 2 의 글자. 지금 빌드가 저장한 글자와 견줄 때 쓴다.
+        /// trophyIds 가 없으면 빈 목록이 붙는다.
+        /// </summary>
+        public static string AlmanacJsonWithEarned(string versionOneJson, params string[] trophyIds)
+        {
+            Assert.IsTrue(versionOneJson.EndsWith("]}", StringComparison.Ordinal), "버전 1 모양의 almanac JSON 이 아니다");
+            var builder = new StringBuilder(versionOneJson, 0, versionOneJson.Length - 1, versionOneJson.Length + 32);
+            builder.Append(",\"_earned\":[");
+            int count = trophyIds == null ? 0 : trophyIds.Length;
+            for (int i = 0; i < count; i++)
+            {
+                if (i > 0)
+                {
+                    builder.Append(',');
+                }
+
+                builder.Append('"');
+                builder.Append(trophyIds[i]);
+                builder.Append('"');
+            }
+
+            builder.Append("]}");
+            return builder.ToString();
+        }
+
+        /// <summary>
         /// 도감의 물건 분류 여섯(CropsTab ~ FurnitureTab)의 아이템 id 를 칸의 순서대로 글자로 적은 것 (부를 때마다 새 배열).
         /// 에셋과 같은지는 AlmanacWindowTests 가 견준다. 그 밖의 탭은 ArgumentOutOfRangeException.
         /// </summary>
@@ -1251,11 +1344,12 @@ namespace CatGames.CatVillage.Tests
                         DandelionItemId, CloverItemId, BerryItemId, AcornItemId, MushroomItemId, PineconeItemId,
                     };
                 case RanchTab:
-                    return new[] { EggItemId, MilkItemId };
+                    return new[] { EggItemId, MilkItemId, CheeseItemId, PickledEggItemId, AgedCheeseItemId };
                 case DishesTab:
                     return new[]
                     {
                         FishSkewerItemId, SaladItemId, HotPotItemId, PuddingItemId, CatnipCookieItemId, CarrotCakeItemId,
+                        CheeseOmeletItemId, EggSaladItemId,
                     };
                 case FurnitureTab:
                     return new[]
@@ -1294,7 +1388,7 @@ namespace CatGames.CatVillage.Tests
             }
         }
 
-        /// <summary>물건 서른세 칸을 전부 아는 "almanac" 섹션 (탭의 순서, 선물 없음).</summary>
+        /// <summary>물건 서른여덟 칸을 전부 아는 "almanac" 섹션 (탭의 순서, 선물 없음).</summary>
         public static string AllAlmanacItemsJson()
         {
             var itemIds = new List<string>();
@@ -1333,7 +1427,7 @@ namespace CatGames.CatVillage.Tests
             };
         }
 
-        /// <summary>물건 서른세 칸과 좋아하는 선물 스물여섯 쌍을 전부 아는 "almanac" 섹션.</summary>
+        /// <summary>물건 서른여덟 칸과 좋아하는 선물 스물여섯 쌍을 전부 아는 "almanac" 섹션.</summary>
         public static string FullAlmanacJson()
         {
             var itemIds = new List<string>();
@@ -1433,8 +1527,10 @@ namespace CatGames.CatVillage.Tests
         /// <summary>
         /// 메인 카메라를 RenderTexture 에 그려 PNG 로 남긴다. includeUi 면 찍는 동안만 켜진 루트 캔버스를
         /// 카메라 공간으로 바꾼다 (Screen Space Overlay 는 camera.Render() 에 찍히지 않는다). 크기를 주면 그 화면비로 찍는다.
+        /// beforeRender 는 캔버스가 그 크기가 된 뒤, 그리기 직전에 부른다 (그 화면비의 Safe Area 를 넣어 볼 때. 캔버스의 크기가 바뀌면 SafeAreaFitter 가 스스로 다시 맞추므로 먼저 넣으면 지워진다).
         /// </summary>
-        public static void Capture(string path, bool includeUi, int width = CaptureWidth, int height = CaptureHeight)
+        public static void Capture(
+            string path, bool includeUi, int width = CaptureWidth, int height = CaptureHeight, Action beforeRender = null)
         {
             Camera camera = Camera.main;
             CameraFollow follow = camera.GetComponent<CameraFollow>();
@@ -1459,6 +1555,12 @@ namespace CatGames.CatVillage.Tests
             camera.targetTexture = renderTexture;
             follow.SnapToTarget();
             Canvas.ForceUpdateCanvases();
+            if (beforeRender != null)
+            {
+                beforeRender();
+                Canvas.ForceUpdateCanvases();
+            }
+
             camera.Render();
 
             RenderTexture.active = renderTexture;

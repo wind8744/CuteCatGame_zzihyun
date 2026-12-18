@@ -16,4 +16,4 @@ MonoBehaviour:
   _sprite: {fileID: 21300000, guid: 344f4f30192df4bf981e08b7dcafc7cc, type: 3}
   _product: {fileID: 11400000, guid: 874e105c783f947b7986b0b4866a1624, type: 2}
   _scale: 0.65625
-  _productScale: 0.4
+  _productSprite: {fileID: 21300000, guid: 114f946f11d344d90bbd09b880f92305, type: 3}

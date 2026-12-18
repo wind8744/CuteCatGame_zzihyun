@@ -901,6 +901,7 @@ namespace CatGames.CatVillage.Editor
         // 위쪽의 집(H)은 축사 건물이고 보기만 한다. 동물과 산출물의 칸은 PlaceholderRanch 의 표가 갖는다.
         // 빈 풀밭 채우기 (M10b S4h): 위 양쪽 구석과 울타리 아래 띠의 두 줄 숲 (띠는 양 끝 x 1·22 로 열려 있다), 길 끝의 가로등과 길가의 벤치, 흩어 둔 꽃 덤불·돌·들꽃.
         // 축사 넓히기의 표지판이 (11, 10) 에 선다 (M11 R1). 그 칸에 있던 들꽃은 건물 앞마당의 (14, 9) 로 옮겼다.
+        // 공방의 절임 항아리가 (14, 5) 에 선다 (M11b S11). 그 칸에 있던 들꽃은 길 아래의 (15, 6) 으로 옮겼다.
         private static RegionSpec CreateRanchSpec()
         {
             return new RegionSpec
@@ -919,8 +920,8 @@ namespace CatGames.CatVillage.Editor
                     "Tggggggggggggg*ggggg*TgT",
                     "TggRggggggNgggggLggggTgT",
                     "1apppppppppppppggggggg*T",
-                    "Tggg*ggggggggggggggRgggT",
-                    "Tggggggggggggg*ggggggFgT",
+                    "Tggg*gggggggggg*gggRgggT",
+                    "TggggggggggggggggggggFgT",
                     "TgFgggggg*gggggggggggggT",
                     "TgffffffffffffffffffffgT",
                     "Tg*ggggRgggg*gTTTTggg*gT",

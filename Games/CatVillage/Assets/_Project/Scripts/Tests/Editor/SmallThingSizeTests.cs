@@ -24,6 +24,9 @@ namespace CatGames.CatVillage.Editor.Tests
         // 마을에서 고양이가 서는 키 (칸, M10b S4i).
         private const float CatHeightCells = 0.7f;
 
+        // 땅에 놓인 산출물의 보이는 키의 아래 한계 (칸). 주울 것이 눈에 띄어야 한다.
+        private const float MinProductCells = 0.2f;
+
         [Test]
         public void RanchProducts_OnTheGround_AreSmallerThanTheirAnimalAndTheCat()
         {
@@ -34,7 +37,12 @@ namespace CatGames.CatVillage.Editor.Tests
                 Assert.IsNotNull(animal, "에셋이 없다: " + path);
                 Assert.IsNotNull(animal.Product, "산출물이 없다: " + animalId);
 
-                float product = VisibleHeight(animal.Product.Icon) * animal.ProductScale;
+                // 땅의 그림은 줄이지 않고 그대로 놓는다 (M11b S18): 가방 아이콘이 아니라 땅에 놓이는 크기로 따로 그린 화풍 그림이다.
+                Assert.IsNotNull(animal.ProductSprite, "땅에 놓인 산출물의 그림이 없다: " + animalId);
+                Assert.AreNotSame(animal.Product.Icon, animal.ProductSprite, "땅의 그림이 가방 아이콘이다 (줄이면 선이 끊긴다): " + animalId);
+                Assert.AreEqual(PaintedArtRules.PixelsPerUnit, animal.ProductSprite.pixelsPerUnit, "땅의 그림이 화풍의 배율이 아니다: " + animalId);
+                float product = VisibleHeight(animal.ProductSprite);
+                Assert.Greater(product, MinProductCells, "땅에 놓인 산출물이 너무 작아 눈에 띄지 않는다: " + animalId);
                 float body = VisibleHeight(animal.Sprite) * animal.Scale;
                 Assert.Less(product, body, "땅에 놓인 산출물이 그 동물보다 크다: " + animalId);
                 Assert.Less(product, CatHeightCells, "땅에 놓인 산출물이 고양이보다 크다: " + animalId);

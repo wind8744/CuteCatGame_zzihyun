@@ -1,11 +1,17 @@
 using System.Collections;
+using System.Collections.Generic;
 using System.Globalization;
+using System.Text.RegularExpressions;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using CatGames.CatVillage.Core;
 using CatGames.CatVillage.Data;
 using CatGames.CatVillage.Gameplay;
+using CatGames.Core;
+using CatGames.Core.Save;
 using NUnit.Framework;
+using Object = UnityEngine.Object;
 
 namespace CatGames.CatVillage.Tests
 {
@@ -26,6 +32,16 @@ namespace CatGames.CatVillage.Tests
         private const string ShippedOneText = "Shipped 1";
         private const string ShippedOneLine = "Shipped: 1";
         private const string EarnedLabel = "Earned";
+
+        // 저장의 글자에서 받을 자격의 목록 (S18).
+        private const string NoEarnedText = "\"_earned\":[]";
+        private const string CropsEarnedText = "\"_earned\":[\"TrophyCrops\"]";
+
+        // 지금의 도감의 버전 (2) 보다 새 버전과, 자격의 목록이 없던 버전.
+        private const int NewerAlmanacVersion = 3;
+        private const int LegacyAlmanacVersion = 1;
+        private const int FirstSectionVersion = 1;
+        private const string NewerSectionPattern = "\\[SaveSystem\\] NewerSection";
 
         private const int CropCount = 6;
         private const int AllButOneCrop = 5;
@@ -52,6 +68,11 @@ namespace CatGames.CatVillage.Tests
         private readonly Vector2Int _homeFloor = new Vector2Int(4, 3);
         private readonly Vector2Int _placeCell = new Vector2Int(5, 3);
         private readonly Vector2Int _expandedOnlyFloor = new Vector2Int(10, 3);
+
+        // 씬이 뜬 직후 (Start 앞) 의 훅이 남기는 것.
+        private bool _hookRan;
+        private string _capturedBeforeStart;
+        private bool _savedBeforeStart;
 
         [UnityTest]
         public IEnumerator Incomplete_ClaimIsLocked()
@@ -224,9 +245,12 @@ namespace CatGames.CatVillage.Tests
             Saver.SaveNow();
 
             // 받았다는 것도, 기념 가구라는 항목도 도감의 저장에 없다. 심은 작물은 그대로 있다.
+            // 기념 가구의 이름은 자격의 줄에만 있다 (다 채웠다는 것이고, 받았는가는 가방과 집이 안다. S18).
             string saved = PlayModeTestHelpers.ReadSection(SaveDirectory, PlayModeTestHelpers.AlmanacSectionId);
             StringAssert.Contains(CatnipItemId, saved, "전제: 도감의 저장에 작물이 있다");
-            StringAssert.DoesNotContain(TrophyWord, saved, "도감의 저장에 기념 가구가 있다");
+            StringAssert.EndsWith(CropsEarnedText + "}", saved, "자격의 줄이 저장의 끝에 있지 않다");
+            StringAssert.DoesNotContain(
+                TrophyWord, saved.Substring(0, saved.Length - CropsEarnedText.Length), "도감의 항목이나 선물에 기념 가구가 있다");
         }
 
         [UnityTest]
@@ -519,6 +543,267 @@ namespace CatGames.CatVillage.Tests
 
             Assert.IsFalse(Notice.IsVisible, "기념 가구의 안내 뒤에 다른 안내가 이어졌다: " + Notice.Text);
             yield return CloseAlmanac();
+        }
+
+        [UnityTest]
+        public IEnumerator LegacySave_TabsCompleteByOldCells_UnclaimedTrophiesStayClaimable()
+        {
+            // S18 (code2): M11a 의 저장에서 목장 (달걀, 우유) 과 요리 (여섯) 를 다 채우고 받지 않은 기념 가구.
+            // M11b 가 그 분류에 칸을 더해도 (목장 2 → 5, 요리 6 → 8) 이미 받을 수 있던 것은 잠기지 않는다.
+            yield return LoadHomeWithLegacyAlmanac(_homeFloor, null, OldRanchAndDishesJson());
+            Assert.IsFalse(Almanac.IsComplete(PlayModeTestHelpers.RanchTab), "전제: 지금의 칸으로는 목장이 덜 찼다");
+            Assert.IsFalse(Almanac.IsComplete(PlayModeTestHelpers.DishesTab), "전제: 지금의 칸으로는 요리가 덜 찼다");
+
+            yield return OpenAlmanac();
+            yield return ClickAlmanacTab(PlayModeTestHelpers.RanchTab);
+            AssertProgress("2/5");
+            AssertClaim(AlmanacClaimState.Ready, true, ClaimLabel);
+            yield return ClickAlmanacClaim();
+            Assert.AreEqual(1, Bag.CountOf(PlayModeTestHelpers.TrophyRanchItemId), "그때 다 채운 목장의 기념 가구를 받지 못했다");
+            AssertClaim(AlmanacClaimState.Owned, false, ClaimedLabel);
+
+            yield return ClickAlmanacTab(PlayModeTestHelpers.DishesTab);
+            AssertProgress("6/8");
+            AssertClaim(AlmanacClaimState.Ready, true, ClaimLabel);
+            yield return ClickAlmanacClaim();
+            Assert.AreEqual(1, Bag.CountOf(PlayModeTestHelpers.TrophyDishesItemId), "그때 다 채운 요리의 기념 가구를 받지 못했다");
+
+            // 그때에도 덜 찼던 분류는 그대로 잠겨 있다.
+            yield return ClickAlmanacTab(PlayModeTestHelpers.CropsTab);
+            AssertClaim(AlmanacClaimState.Locked, false, ClaimLabel);
+            yield return CloseAlmanac();
+        }
+
+        [UnityTest]
+        public IEnumerator LegacySave_Entitlement_IsSavedAndSurvivesRelaunch()
+        {
+            // 받지 않은 채로 저장하고 다시 켠다: 다시 쓴 파일은 버전 2 라 "그때의 칸"으로 다시 보지 않는다. 자격이 파일에 적혀 있어야 남는다.
+            string oldJson = OldRanchAndDishesJson();
+            yield return LoadHomeWithLegacyAlmanac(_homeFloor, null, oldJson);
+            Assert.AreEqual(AlmanacClaimState.Ready, Almanac.GetClaimState(PlayModeTestHelpers.RanchTab), "전제: 읽은 직후의 목장");
+
+            Assert.IsTrue(Saver.SaveNow(), "저장하지 못했다");
+            Assert.AreEqual(
+                PlayModeTestHelpers.AlmanacJsonWithEarned(
+                    oldJson, PlayModeTestHelpers.TrophyRanchItemId, PlayModeTestHelpers.TrophyDishesItemId),
+                PlayModeTestHelpers.ReadSection(SaveDirectory, PlayModeTestHelpers.AlmanacSectionId),
+                "기록은 그대로고 자격 둘이 분류의 순서로 붙어야 한다");
+            Assert.AreEqual(
+                PlayModeTestHelpers.AlmanacSectionVersion,
+                PlayModeTestHelpers.ReadSectionVersion(SaveDirectory, PlayModeTestHelpers.AlmanacSectionId),
+                "다시 쓴 도감의 버전");
+
+            yield return Relaunch(SceneNames.Game);
+
+            LogAssert.NoUnexpectedReceived();
+            Assert.AreEqual(AlmanacClaimState.Ready, Almanac.GetClaimState(PlayModeTestHelpers.RanchTab), "다시 켜니 목장의 자격이 사라졌다");
+            Assert.AreEqual(AlmanacClaimState.Ready, Almanac.GetClaimState(PlayModeTestHelpers.DishesTab), "다시 켜니 요리의 자격이 사라졌다");
+            Assert.AreEqual(AlmanacClaimState.Locked, Almanac.GetClaimState(PlayModeTestHelpers.CropsTab), "덜 찬 작물의 자격이 생겼다");
+        }
+
+        [UnityTest]
+        public IEnumerator LegacySave_OldCellsNotAllFilled_StaysLocked()
+        {
+            // 그때의 칸으로도 덜 찼던 분류 (달걀만, 요리 다섯) 는 자격이 생기지 않는다.
+            string[] dishes = OldDishIds();
+            var known = new List<string> { PlayModeTestHelpers.EggItemId };
+            for (int i = 0; i < dishes.Length - 1; i++)
+            {
+                known.Add(dishes[i]);
+            }
+
+            yield return LoadHomeWithLegacyAlmanac(_homeFloor, null, PlayModeTestHelpers.AlmanacJson(known.ToArray()));
+
+            Assert.AreEqual(AlmanacClaimState.Locked, Almanac.GetClaimState(PlayModeTestHelpers.RanchTab), "달걀만 아는 목장");
+            Assert.AreEqual(AlmanacClaimState.Locked, Almanac.GetClaimState(PlayModeTestHelpers.DishesTab), "다섯만 아는 요리");
+        }
+
+        [UnityTest]
+        public IEnumerator LegacySave_SavedBeforeTheEntitlementIsFilled_KeepsTheOldSectionOnDisk()
+        {
+            // S18 재리뷰: 버전 1 의 도감을 읽은 뒤 Start 가 그때의 자격을 채우기 전에 저장이 돌면 (씬이 뜬 직후: Awake 와 OnEnable 은 끝났고
+            // Start 는 아직이다) 도감은 섹션을 쓰지 않는다. 파일에는 버전 1 의 글자가 그대로 남는다.
+            // 자격이 빈 버전 2 로 굳으면, 그대로 꺼졌다 켜졌을 때 "그때의 칸"으로 다시 보지 않아 받을 수 있던 기념 가구가 잠긴다.
+            string oldJson = OldRanchAndDishesJson();
+            _hookRan = false;
+            _capturedBeforeStart = null;
+            _savedBeforeStart = false;
+            SceneManager.sceneLoaded += OnSceneLoadedSaveBeforeStart;
+            try
+            {
+                yield return LoadHomeWithLegacyAlmanac(_homeFloor, null, oldJson);
+            }
+            finally
+            {
+                SceneManager.sceneLoaded -= OnSceneLoadedSaveBeforeStart;
+            }
+
+            Assert.IsTrue(_hookRan, "Game 씬이 뜰 때 훅이 불리지 않았다");
+            Assert.AreEqual(string.Empty, _capturedBeforeStart, "자격을 채우기 전의 캡처가 섹션을 썼다");
+            Assert.IsTrue(_savedBeforeStart, "전제: 그때의 저장이 파일을 썼다 (다른 섹션은 적힌다)");
+            Assert.AreEqual(
+                oldJson, PlayModeTestHelpers.ReadSection(SaveDirectory, PlayModeTestHelpers.AlmanacSectionId), "파일의 도감이 바뀌었다");
+            Assert.AreEqual(
+                LegacyAlmanacVersion,
+                PlayModeTestHelpers.ReadSectionVersion(SaveDirectory, PlayModeTestHelpers.AlmanacSectionId),
+                "파일의 도감의 버전이 올랐다");
+
+            // 그 파일인 채로 꺼졌다 켜진다 (채운 뒤의 저장이 없었다): 자격이 그대로 생긴다.
+            yield return Relaunch(SceneNames.Game);
+            LogAssert.NoUnexpectedReceived();
+            Assert.AreEqual(AlmanacClaimState.Ready, Almanac.GetClaimState(PlayModeTestHelpers.RanchTab), "다시 켜니 목장의 자격이 사라졌다");
+            Assert.AreEqual(AlmanacClaimState.Ready, Almanac.GetClaimState(PlayModeTestHelpers.DishesTab), "다시 켜니 요리의 자격이 사라졌다");
+
+            // 채운 뒤의 저장은 버전 2 고 자격 둘이 붙는다.
+            Assert.IsTrue(Saver.SaveNow(), "저장하지 못했다");
+            Assert.AreEqual(
+                PlayModeTestHelpers.AlmanacJsonWithEarned(
+                    oldJson, PlayModeTestHelpers.TrophyRanchItemId, PlayModeTestHelpers.TrophyDishesItemId),
+                PlayModeTestHelpers.ReadSection(SaveDirectory, PlayModeTestHelpers.AlmanacSectionId));
+            Assert.AreEqual(
+                PlayModeTestHelpers.AlmanacSectionVersion,
+                PlayModeTestHelpers.ReadSectionVersion(SaveDirectory, PlayModeTestHelpers.AlmanacSectionId));
+        }
+
+        [UnityTest]
+        public IEnumerator CurrentSectionThatThrows_OldCellsOwned_IsNotJudgedByOldCells()
+        {
+            // S18 재리뷰: 버전 2 의 섹션이 읽다가 던지면 (겹친 줄) 빈 장부에서 시작하고 켤 때의 훑기가 가방의 달걀과 우유를 기록한다.
+            // 그때의 칸 (달걀, 우유) 으로는 목장이 다 찼지만, 버전 2 의 저장은 지금의 칸으로만 본다: 자격이 생기지 않는다.
+            LogAssert.Expect(LogType.Exception, new Regex("InvalidDataException"));
+            yield return LoadHome(
+                true, _homeFloor, EggAndMilkBagJson(), PlayModeTestHelpers.AlmanacSectionId,
+                PlayModeTestHelpers.AlmanacJson(
+                    new[] { PlayModeTestHelpers.EggItemId, PlayModeTestHelpers.MilkItemId, PlayModeTestHelpers.EggItemId }));
+
+            AssertOldRanchCellsKnownButLocked("던진 버전 2 의 섹션");
+        }
+
+        [UnityTest]
+        public IEnumerator LegacySectionThatThrows_OldCellsOwned_IsStillJudgedByOldCells()
+        {
+            // 버전은 읽기 전에 정해진다: 버전 1 의 섹션은 읽다가 던져도 버전 1 의 저장이다. 빈 장부에서 시작해 훑기가 채운 것 (가방의 달걀과 우유) 을
+            // 그때의 칸으로 본다. M11a 의 빌드도 같은 파일에서 같은 훑기로 목장이 다 찼다고 보였다.
+            LogAssert.Expect(LogType.Exception, new Regex("InvalidDataException"));
+            yield return LoadHomeWithLegacyAlmanac(
+                _homeFloor, EggAndMilkBagJson(),
+                PlayModeTestHelpers.AlmanacJson(
+                    new[] { PlayModeTestHelpers.EggItemId, PlayModeTestHelpers.MilkItemId, PlayModeTestHelpers.EggItemId }));
+
+            Assert.AreEqual(2, Almanac.GetProgress(PlayModeTestHelpers.RanchTab), "전제: 훑기가 달걀과 우유를 기록했다");
+            Assert.AreEqual(AlmanacClaimState.Ready, Almanac.GetClaimState(PlayModeTestHelpers.RanchTab), "던진 버전 1 의 섹션의 목장");
+            Assert.AreEqual(AlmanacClaimState.Locked, Almanac.GetClaimState(PlayModeTestHelpers.DishesTab), "덜 찬 요리의 자격이 생겼다");
+        }
+
+        [UnityTest]
+        public IEnumerator NewerSection_OldCellsOwned_IsNotJudgedByOldCells()
+        {
+            // 더 새 버전이 쓴 섹션은 SaveSystem 이 복원을 부르지 않는다. 버전을 모르는 채로 그때의 칸의 규칙을 쓰지 않는다.
+            FreezeTime();
+            var saves = new SaveSystem(SaveDirectory, () => Now);
+            saves.Register(new TestSaveable("clock", FirstSectionVersion, PlayModeTestHelpers.ClockJson(SeededDay, SeededMinute)));
+            saves.Register(
+                new TestSaveable(
+                    "world", FirstSectionVersion, PlayModeTestHelpers.WorldJson(PlayModeTestHelpers.HomeRegionId, _homeFloor.x, _homeFloor.y)));
+            saves.Register(new TestSaveable("inventory", PlayModeTestHelpers.InventorySectionVersion, EggAndMilkBagJson()));
+            saves.Register(new TestSaveable(PlayModeTestHelpers.AlmanacSectionId, NewerAlmanacVersion, OldRanchAndDishesJson()));
+            Assert.IsTrue(saves.Save(), "세이브 파일을 심지 못했다");
+
+            LogAssert.Expect(LogType.Error, new Regex(NewerSectionPattern));
+            yield return Relaunch(SceneNames.Game);
+
+            AssertOldRanchCellsKnownButLocked("더 새 버전의 섹션");
+        }
+
+        [UnityTest]
+        public IEnumerator NoSection_OldCellsOwned_IsNotJudgedByOldCells()
+        {
+            // 도감의 섹션이 없는 저장 (도감이 생기기 전의 빌드) 은 그때의 칸으로 "다 찼다"를 보인 적이 없다. 지금의 칸으로 본다.
+            yield return LoadHome(true, _homeFloor, EggAndMilkBagJson());
+
+            AssertOldRanchCellsKnownButLocked("도감의 섹션이 없는 저장");
+        }
+
+        [UnityTest]
+        public IEnumerator CurrentSave_OnlyOldCellsFilled_IsLocked()
+        {
+            // 버전 2 의 저장 (M11b 에서 시작한 진행) 은 지금의 칸으로 본다: 달걀과 우유만으로는 목장의 기념 가구를 받지 못한다.
+            yield return LoadHome(true, _homeFloor, null, PlayModeTestHelpers.AlmanacSectionId, OldRanchAndDishesJson());
+
+            Assert.AreEqual(AlmanacClaimState.Locked, Almanac.GetClaimState(PlayModeTestHelpers.RanchTab), "지금의 저장의 덜 찬 목장");
+            Assert.AreEqual(AlmanacClaimState.Locked, Almanac.GetClaimState(PlayModeTestHelpers.DishesTab), "지금의 저장의 덜 찬 요리");
+        }
+
+        [UnityTest]
+        public IEnumerator Complete_DuringPlay_WritesTheEntitlement()
+        {
+            // 다 채운 순간의 자격도 적힌다 (뒤의 마일스톤이 칸을 더해도 남게).
+            yield return LoadWithCrops(true, AllButOneCrop, null);
+            string[] crops = PlayModeTestHelpers.AlmanacTabItemIds(PlayModeTestHelpers.CropsTab);
+            Saver.SaveNow();
+            StringAssert.Contains(
+                NoEarnedText, PlayModeTestHelpers.ReadSection(SaveDirectory, PlayModeTestHelpers.AlmanacSectionId), "전제: 아직 자격이 없다");
+
+            ItemCatalog catalog = PlayModeTestHelpers.FindLoadedAsset<ItemCatalog>();
+            Assert.IsTrue(catalog.TryGetItem(crops[CropCount - 1], out ItemDefinition last), "카탈로그에 마지막 작물이 없다");
+            Assert.IsTrue(Bag.TryAdd(last, 1), "마지막 작물이 가방에 들지 않았다");
+            Saver.SaveNow();
+
+            StringAssert.Contains(
+                CropsEarnedText, PlayModeTestHelpers.ReadSection(SaveDirectory, PlayModeTestHelpers.AlmanacSectionId), "다 채운 작물의 자격이 적히지 않았다");
+        }
+
+        // 씬이 뜬 직후 (모든 Awake 와 OnEnable 의 뒤, 어느 Start 보다 앞) 에 도감의 캡처를 받아 두고 저장을 한 번 돌린다.
+        private void OnSceneLoadedSaveBeforeStart(Scene scene, LoadSceneMode mode)
+        {
+            if (_hookRan || scene.name != SceneNames.Game)
+            {
+                return;
+            }
+
+            _hookRan = true;
+            AlmanacController almanac = Object.FindAnyObjectByType<AlmanacController>();
+            _capturedBeforeStart = almanac != null ? almanac.CaptureState() : null;
+            _savedBeforeStart = Services.Get<SaveSystem>().Save();
+        }
+
+        // 시작 가방에 달걀과 우유 (M11a 의 목장의 두 칸) 를 더한 가방.
+        private static string EggAndMilkBagJson()
+        {
+            return PlayModeTestHelpers.StarterBagJson(
+                PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.EggItemId, 1), PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.MilkItemId, 1));
+        }
+
+        // 가방의 달걀과 우유가 훑기로 기록됐지만 (그때의 칸으로는 목장이 다 찼다) 목장의 자격은 없고, 저장에도 적히지 않는다.
+        private void AssertOldRanchCellsKnownButLocked(string when)
+        {
+            Assert.IsTrue(Almanac.IsItemKnown(PlayModeTestHelpers.EggItemId), "전제: 훑기가 달걀을 기록했다 (" + when + ")");
+            Assert.IsTrue(Almanac.IsItemKnown(PlayModeTestHelpers.MilkItemId), "전제: 훑기가 우유를 기록했다 (" + when + ")");
+            Assert.AreEqual(2, Almanac.GetProgress(PlayModeTestHelpers.RanchTab), "전제: 목장의 진행 (" + when + ")");
+            Assert.AreEqual(
+                AlmanacClaimState.Locked, Almanac.GetClaimState(PlayModeTestHelpers.RanchTab), when + " 에 그때의 칸으로 자격을 줬다");
+
+            Saver.SaveNow();
+            StringAssert.Contains(
+                NoEarnedText, PlayModeTestHelpers.ReadSection(SaveDirectory, PlayModeTestHelpers.AlmanacSectionId), when + " 의 자격이 저장에 적혔다");
+        }
+
+        // M11a 의 목장의 두 칸과 요리의 여섯 칸을 다 아는 버전 1 모양의 "almanac" JSON.
+        private static string OldRanchAndDishesJson()
+        {
+            var known = new List<string> { PlayModeTestHelpers.EggItemId, PlayModeTestHelpers.MilkItemId };
+            known.AddRange(OldDishIds());
+            return PlayModeTestHelpers.AlmanacJson(known.ToArray());
+        }
+
+        // M11a 의 요리의 여섯 칸.
+        private static string[] OldDishIds()
+        {
+            return new[]
+            {
+                PlayModeTestHelpers.FishSkewerItemId, PlayModeTestHelpers.SaladItemId, PlayModeTestHelpers.HotPotItemId,
+                PlayModeTestHelpers.PuddingItemId, PlayModeTestHelpers.CatnipCookieItemId, PlayModeTestHelpers.CarrotCakeItemId,
+            };
         }
 
         // 집에서 시작한다: 작물 탭의 앞에서부터 그 수만큼을 아는 도감. 가방이 null 이면 진짜 시작 가방이다.

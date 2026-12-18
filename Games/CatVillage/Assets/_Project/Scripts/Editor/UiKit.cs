@@ -617,7 +617,7 @@ namespace CatGames.CatVillage.Editor
         }
 
         // 픽셀마다 Samples × Samples 점의 색을 평균한다 (알파를 곱한 채로). 점의 좌표는 그림의 px, 원점은 왼쪽 아래다.
-        private static Color32[] Paint(int width, int height, Func<Vector2, Color32> sample)
+        internal static Color32[] Paint(int width, int height, Func<Vector2, Color32> sample)
         {
             var pixels = new Color32[width * height];
             int count = Samples * Samples;
@@ -659,7 +659,7 @@ namespace CatGames.CatVillage.Editor
         }
 
         // 점 p 에서 선분 ab 까지의 거리.
-        private static float SegmentDistance(Vector2 p, Vector2 a, Vector2 b)
+        internal static float SegmentDistance(Vector2 p, Vector2 a, Vector2 b)
         {
             Vector2 ab = b - a;
             float t = Mathf.Clamp01(Vector2.Dot(p - a, ab) / ab.sqrMagnitude);

@@ -44,7 +44,7 @@ namespace CatGames.CatVillage.Tests
         private const int PumpkinLampCell = 6;
 
         // 물건 칸의 합: 6 + 5 + 6 + 2 + 6 + 8.
-        private const int ItemCellTotal = 33;
+        private const int ItemCellTotal = 38;
 
         // 가게의 첫 줄(Catnip 씨앗), 가구 가게의 첫 줄(Chair), 작업대의 PumpkinLamp 줄, 부엌의 FishSkewer 줄.
         private const int CatnipSeedsRow = 0;
@@ -249,7 +249,7 @@ namespace CatGames.CatVillage.Tests
             yield return OpenAlmanac();
             yield return ClickAlmanacTab(PlayModeTestHelpers.DishesTab);
             AssertCell(FishSkewerCell, "Fish Skewer", true);
-            AssertProgress("1/6");
+            AssertProgress("1/8");
             yield return CloseAlmanac();
         }
 

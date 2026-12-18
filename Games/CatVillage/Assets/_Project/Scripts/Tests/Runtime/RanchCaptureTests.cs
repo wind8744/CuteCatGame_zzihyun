@@ -47,12 +47,14 @@ namespace CatGames.CatVillage.Tests
         private const string GateClosedFileName = "m7a-gate-closed.png";
         private const string GateOpenFileName = "m7a-gate-open.png";
         private const string RanchFileName = "m7a-ranch.png";
+        private const string RanchMilkFileName = "m11b_s18_ranch_milk.png";
 
         // 테스트가 쓰는 칸. Vector2Int 는 const 가 될 수 없고 테스트는 static 필드를 두지 않으므로 인스턴스의 readonly 필드로 둔다.
         // Farm 의 큰길 동쪽 끝의 문과 그 앞. Ranch 의 길 위의 칸.
         private readonly Vector2Int _gate = new Vector2Int(29, 8);
         private readonly Vector2Int _besideGate = new Vector2Int(28, 8);
         private readonly Vector2Int _ranchRoad = new Vector2Int(5, 7);
+        private readonly Vector2Int _besideMilk = new Vector2Int(15, 8);
 
         [UnityTest]
         public IEnumerator Capture_QuestBoard_SavesShot()
@@ -147,6 +149,12 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(PlayModeTestHelpers.BagSlotCount, Bag.SlotCount, "찍을 핫바가 열두 칸이 아니다");
             yield return null;
             SaveShot(directory, RanchFileName);
+
+            // 우유는 소의 아래 칸에 놓인다. 그 곁에서 한 장 더 찍어 땅의 그림의 선을 본다 (M11b S18: 아이콘을 줄이지 않고 따로 그린 그림).
+            StandFacing(_besideMilk, Vector2Int.right);
+            yield return null;
+            yield return null;
+            SaveShot(directory, RanchMilkFileName);
         }
 
         // 캡처 폴더. 환경 변수가 없으면 이 테스트를 건너뛴다.

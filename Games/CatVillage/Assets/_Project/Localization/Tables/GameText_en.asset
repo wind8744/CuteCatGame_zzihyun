@@ -1118,6 +1118,122 @@ MonoBehaviour:
     m_Localized: x1
     m_Metadata:
       m_Items: []
+  - m_Id: 2246771412557824
+    m_Localized: Cheese
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2246771425140736
+    m_Localized: Pickled Egg
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2246771425140737
+    m_Localized: Aged Cheese
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2264026326228992
+    m_Localized: Build
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2264026334617600
+    m_Localized: Build a Workshop
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2264026334617601
+    m_Localized: Adds a cheese vat and a pickle jar
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2264026334617602
+    m_Localized: 'Housewarming gift: ripening cheese'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2264026334617603
+    m_Localized: Bigger Workshop
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2264026334617604
+    m_Localized: More room and an aging shelf
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2264026334617605
+    m_Localized: The workshop is ready!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2264026334617606
+    m_Localized: Workshop expanded!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2264026334617607
+    m_Localized: Add milk to make cheese
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2264026334617608
+    m_Localized: Add an egg to pickle it
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2264026334617609
+    m_Localized: Add cheese to age it
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2264026334617610
+    m_Localized: Waiting at the workshop
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2295870916648960
+    m_Localized: Cheese Omelet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2295870925037568
+    m_Localized: Egg Salad
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2313509982429184
+    m_Localized: Not built
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2313509990817792
+    m_Localized: Workshop
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2322656408887296
+    m_Localized: Fill open jobs
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2322656417275904
+    m_Localized: Max pay/day
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2322656417275905
+    m_Localized: Needs Animals
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2322656417275906
+    m_Localized: No supplies
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2322656417275907
+    m_Localized: Hire at the home board
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3385160815861760
+    m_Localized: You stock the aging shelf yourself
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3385160824250368
+    m_Localized: No one free
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3385160824250369
+    m_Localized: Workshop uses all milk, eggs
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3385160824250370
+    m_Localized: Ready tomorrow morning
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3385160824250371
+    m_Localized: Ready in {0} nights
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

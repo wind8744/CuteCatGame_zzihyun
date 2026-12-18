@@ -19,7 +19,7 @@ namespace CatGames.CatVillage.Tests
         private const string FarmSectionId = "farm";
         private const string CatnipCropId = "Catnip";
 
-        // 일의 번호 (창의 줄)와 주민의 열.
+        // 일의 번호 (물 주기는 창의 첫 줄이기도 하다)와 주민의 열.
         private const int WaterJob = 0;
         private const int MochiColumn = 0;
         private const int NabiColumn = 1;
@@ -135,6 +135,7 @@ namespace CatGames.CatVillage.Tests
 
             yield return OpenWorkBoard();
 
+            Assert.AreEqual(WorkData.JobCount, WorkWindow.RowCapacity, "창이 가진 줄의 수가 일의 수와 다르다");
             Assert.AreEqual(WorkData.JobCount, WorkWindow.RowCount, "켜진 줄의 수가 일의 수와 다르다");
             Assert.AreEqual(
                 PlayModeTestHelpers.WaterWage.ToString(CultureInfo.InvariantCulture), WorkWindow.GetWageText(WaterJob), "물 주기의 일당");

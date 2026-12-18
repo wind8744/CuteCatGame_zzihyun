@@ -20,7 +20,8 @@
 | `make_sprites.py` | 고양이 자세 원본 전부 → 스프라이트. 고양이마다 배율 하나 (아래) |
 | `contact_sheet.py` | 여러 PNG 를 이름표 붙여 한 장에 모으는 검토용 |
 | `make_village.py` | 마을 원본 → 땅 타일·가장자리·소품·울타리 PNG, 검수 시트 (아래 "마을") |
-| `make_icons.py` | 첫날 아이콘 원본 → 128² 아이콘 PNG (아래 "아이콘") |
+| `make_icons.py` | 아이템 아이콘 128² PNG: 첫날 것은 원본에서, 먹을 것 열셋은 코드로 (아래 "아이콘") |
+| `make_atelier.py` | 공방의 그림 (M11b S9, S16): 설비 셋과 오두막 1·2단계를 코드로 그린다 (표지판과 같은 문법). `--out` 을 꼭 준다. 게임 폴더는 `Painted/Village` (`PaintedArt.json`) |
 
 ## 단계와 명령
 모든 명령은 이 폴더에서 돌린다. 원본은 `--out` (기본 `Art/Cats`) 아래 `<고양이>/` 에 쌓인다.
@@ -78,20 +79,25 @@ python make_village.py --sheets <검수 폴더>           # 게임용 PNG → Pa
 - **울타리.** 칸 경계에서 픽셀이 정확히 맞아야 해 생성하지 않고 `village.fence` 값으로 그린다. 16장 `SPR_Fence_<연결>` (N E S W 순, 없으면 `Post`). 가로대는 양옆 칸 가운데까지 넓게 그린 뒤 잘라 끝막음 선이 없다. 북쪽 연결은 위 칸 기둥의 발까지 세로 판자를 이 조각이 그린다 (남쪽 조각이 앞이므로).
 - **잠긴 밭의 잡초 덮개와 넓히기 표지판 (M11 S8).** 둘 다 `make_village.py` 가 그린다 (생성 모델을 쓰지 않는다).
   - 덮개: `village.tiles.weeds` 는 `season_base: "grass"` 로 그 계절 풀의 팔레트를 바탕에 쓴다 (풀밭과 이음매가 없다). 그 위에 `season_colors.<계절>` 의 일곱 색으로 거친 땅의 무늬를 놓는다: 풀 덤불(`clump`), 납작한 방석 잎(`rosette`), 땅 얼룩(`patch`), 잔가지(`twig`), 돌(`stone`). 변형은 다섯 장(`SPR_Tile_Weeds_<계절>` 과 `_B`–`_E`, 20장)이고 **무늬의 자리를 변형마다 손으로 정한다** (`at`). 큰 덤불은 세 장에만 있고 자리도 다 다르다. 칸마다 같은 자리에 큰 덤불을 두면 줄 맞춰 심은 작물로 보인다 (S3 의 임시 그림과 S8 의 첫 시안이 그랬다). 게임은 칸마다 `(x + 2y) % 5` 로 변형을 골라 여덟 이웃이 모두 다른 그림이다.
-  - 표지판: `village.sign` 값으로 기둥 하나에 살짝 기운 나무판, 나뭇결과 못, 오른쪽 위의 초록 더하기 딱지를 그린다 (발 피벗, 글자 없음). `signs` 의 줄마다 판 위의 그림이 다르다: `SPR_ExpansionSign_Farm` 은 새싹, `SPR_ExpansionSign_Ranch` 는 병아리다 (빈 판 `Default` 는 쓰는 곳이 없어 M11 R2 에서 지웠다). 새 넓히기가 생기면 `_sign_icon` 에 그림을 하나 더하고 `signs` 에 줄을 더한다.
+  - 표지판: `village.sign` 값으로 기둥 하나에 살짝 기운 나무판, 나뭇결과 못, 오른쪽 위의 초록 더하기 딱지를 그린다 (발 피벗, 글자 없음). `signs` 의 줄마다 판 위의 그림이 다르다: `SPR_ExpansionSign_Farm` 은 새싹, `SPR_ExpansionSign_Ranch` 는 병아리, `SPR_ExpansionSign_Atelier` 는 치즈 조각이다 (M11b S9. 게임에 들이는 것은 S11) (빈 판 `Default` 는 쓰는 곳이 없어 M11 R2 에서 지웠다). 새 넓히기가 생기면 `_sign_icon` 에 그림을 하나 더하고 `signs` 에 줄을 더한다.
   - 풀만 그림 (M11 R1): 덮개마다 바탕(풀 타일)을 뺀 무늬만의 그림을 함께 낸다 (`weeds.lift`, `SPR_Tile_WeedTufts_<계절>` 과 `_B`–`_E`, 20장, 바탕 투명). 걷힐 때 떠오르는 것은 이 그림뿐이고 바탕 든 네모는 제자리에서 사라진다. 같은 무늬 목록을 같은 자리에 다시 그리므로 덮개와 한 픽셀도 어긋나지 않는다.
   - 딱지 (M11 R1): 더하기 딱지는 판과 따로 낸다 (`sign.badge.pieces`, `SPR_ExpansionBadge_On` 초록과 `_Off` 회색, 모양은 같다). 게임이 살 수 있을 때만 초록으로 바꿔 통통 뛰게 한다. `signs` 의 줄에 `"badge": false` 를 주면 판에 딱지를 그리지 않는다 (Farm, Ranch). 빈 판 `Default` 는 딱지를 그린 채로 남아 있다.
   - 버린 길: ComfyUI(animagine-xl-4.0-opt) 로 표지판을 세 장 뽑아 봤다 (시드 4101–4103). 게시판처럼 세로로 길거나 기둥이 없거나 선이 가늘어 마을 소품 옆에서 따로 놀았고, 판 위의 그림을 밭·축사로 바꿔 끼울 수도 없어 쓰지 않았다.
 - 검수 시트: `all.png` (전부), `seams_3x3.png` (타일마다 3×3) + `seams_3x3_mix_*.png` (풀 변형 섞기), `seasons4.png`, `village_composite.png` (지도를 실제 크기로 흉내 낸 합성, 고양이 몇 마리), `village_night_approx.png` (곱하기로 흉내 낸 밤. 실제 조명은 Unity).
 
-## 아이콘 (M10b S5b)
+## 아이콘 (M10b S5b, M11b S16)
 ```bash
 python generate.py village icon_coin,icon_carrot --out ../Icons   # 원본 → Art/Icons/ (spec 의 village.items.icon_*)
-python make_icons.py                                              # → Painted/Icons/SPR_Icon_<이름>.png (128²)
+python make_icons.py                                              # → Painted/Icons/SPR_Icon_<이름>.png (128²), Painted/Village/SPR_Produce_<이름>.png
 ```
 - 원본을 오리고 외곽선(게임 3 px)을 둘러 112² 상자에 맞춰 128² 가운데에 둔다 (`make_village.cut_prop` 을 쓴다). 피벗은 가운데.
 - **톱니·괭이·무·낚싯대는 코드로 그린다** (생성이 세 번씩 다른 물건으로 나왔다. 버린 시드는 spec 의 `tried`). 4배로 그려 줄인다.
-- 이름은 게임의 임시 아이콘과 같다. 게임은 `PaintedIcons` 의 이름 목록에 있는 것만 새 그림으로 바꾼다. 아이콘을 더하면 `PaintedArt.json` (Icon, `ATL_Icons`)과 그 목록에 함께 넣는다.
+- **먹을 것 열셋 (달걀·우유, 가공품 셋, 요리 여덟) 도 코드로 그린다** (S16, `FOODS`. 공방의 설비와 같은 `make_atelier.Painter`). 셋을 먼저 생성해 견줬다 (animagine-xl-4.0-opt, 한 장 2분 반):
+  절임 달걀 (시드 6601) 은 달걀이 없는 초록 물병, 치즈 오믈렛 (6611) 은 붉은 소스가 흘러내리는 돔, 숙성 치즈 (6621) 는 껍질 없는 노란 조각이었다.
+  선이 가늘고 그림마다 크기가 달라 44 px 에서 뭉개지고, 치즈 / 숙성 치즈처럼 짝을 지어 갈라야 하는 것을 맞출 수 없다.
+- **먹을 것 열셋은 112² 상자에 맞춘다** (M11b S18, `icon()`): 겉선까지의 범위를 먼저 재서 넘치는 것만 줄이고 가운데에 놓는다. 겉선은 놓은 뒤에 둘러 굵기가 그대로다 (`Painter` 의 `view`). 줄이지 않는 그림은 정수 px 만 옮긴다.
+- **땅에 놓이는 달걀과 우유** (M11b S18, `GROUND` → `Painted/Village/SPR_Produce_<이름>.png`): 같은 `FOODS` 의 그림을 작은 캔버스 (보이는 키 22 / 36 px) 에 2 px 겉선으로 다시 그린다. 128² 아이콘을 0.2 배로 줄이면 겉선이 0.7 px 가 되어 끊긴다. 키 큰 소품의 규격 (발 피벗, 맨 아래 4 px) 이고 게임이 1 배로 놓는다. `PaintedArt.json` 에는 TallProp, `ATL_Props` 로 넣는다.
+- 이름은 아이템의 id 다. 게임은 `PaintedIcons` 의 이름 목록에 있는 것만 새 그림으로 바꾼다. 아이콘을 더하면 `PaintedArt.json` (Icon, `ATL_Icons`)과 그 목록에 함께 넣는다.
 - 결정적: 같은 원본이면 같은 바이트.
 
 ## spec.json 의 뜻

@@ -78,7 +78,7 @@ namespace CatGames.CatVillage.Tests
         public IEnumerator Tab_Click_ShowsThatCategory()
         {
             yield return LoadHome(true, _homeFloor, null);
-            int[] cellCounts = { 6, 5, 6, 2, 6, 8 };
+            int[] cellCounts = { 6, 5, 6, 5, 8, 8 };
             yield return OpenAlmanac();
 
             for (int tab = 0; tab < PlayModeTestHelpers.AlmanacItemTabCount; tab++)
@@ -206,7 +206,7 @@ namespace CatGames.CatVillage.Tests
             yield return OpenAlmanac();
             yield return ClickAlmanacTab(PlayModeTestHelpers.RanchTab);
 
-            AssertProgress("2/2");
+            AssertProgress("5/5");
             Assert.IsTrue(Almanac.IsComplete(PlayModeTestHelpers.RanchTab), "다 채운 분류가 완성이 아니다");
             Assert.IsFalse(Almanac.IsComplete(PlayModeTestHelpers.CropsTab), "비어 있는 분류가 완성이다");
             yield return CloseAlmanac();

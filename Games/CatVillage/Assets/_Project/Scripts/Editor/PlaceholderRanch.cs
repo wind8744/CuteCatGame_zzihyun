@@ -10,8 +10,8 @@ namespace CatGames.CatVillage.Editor
 {
     /// <summary>
     /// 의뢰와 축사의 표와 그 검증, 임시 그림. 표가 SO 에셋 값의 원본이다 (빌더는 실행할 때마다 모든 필드를 다시 쓴다).
-    /// 축사의 산출물(달걀, 우유)의 표와 아이콘 둘, 의뢰 묶음의 표와 그 에셋(SO_Quest_Barn),
-    /// 동물의 종과 자리의 표, 그 그림(동물 둘, 하트)과 에셋(SO_Animal_*, SO_RanchSettings_Main)이다. 아이템 에셋과 아이콘 파일은 PlaceholderFarming 이 만든다.
+    /// 축사의 산출물(달걀, 우유)의 표, 의뢰 묶음의 표와 그 에셋(SO_Quest_Barn),
+    /// 동물의 종과 자리의 표, 그 그림(동물 둘, 하트)과 에셋(SO_Animal_*, SO_RanchSettings_Main)이다. 아이템 에셋은 PlaceholderFarming 이 만들고 산출물의 아이콘은 화풍 그림이다 (PaintedIcons).
     /// </summary>
     internal static class PlaceholderRanch
     {
@@ -60,11 +60,11 @@ namespace CatGames.CatVillage.Editor
         private const float MinAnimalScale = 0.25f;
         private const float MaxAnimalScale = 1f;
 
-        // 땅에 놓인 산출물의 배율 (M10b S4f). 그림은 가방 아이콘(16 px 한 칸)이라 그대로면 알이 닭보다 컸다.
-        // 보이는 키는 알 약 0.2 칸(닭 0.28 칸보다 작다), 우유 약 0.35 칸(소 0.56 칸보다 작다). 주울 것이 눈에 띄게 너무 줄이지는 않는다.
-        private const float EggScale = 0.25f;
-        private const float MilkScale = 0.4f;
-        private const float MinProductScale = 0.2f;
+        // 땅에 놓인 산출물의 그림 (M11b S18). 가방 아이콘(128 px)을 0.2 배로 줄이면 겉선이 끊겨, 같은 꼴을 땅에 놓이는 크기로 따로 그린다
+        // (Art/Pipeline 의 make_icons.py 의 GROUND. 겉선 2 px). 보이는 키는 알 약 0.22 칸(닭 0.33 칸보다 작다), 우유 약 0.36 칸(소 0.66 칸보다 작다).
+        // 주울 것이 눈에 띄게 너무 작지는 않다. 줄이지 않고 그대로 놓는다. 키는 SmallThingSizeTests 가 잰다.
+        private const string ProductSpritePrefix = "/SPR_Produce_";
+        private const string ProductSpriteExtension = ".png";
 
         // 다가가 동작해야 하는 칸의 줄. 카메라는 지도 끝에서 멈추므로 지도의 아래 끝 세 줄은 핫바의 판에, 위 끝 두 줄은 시계의 판에 가린다.
         // 지도가 화면보다 커서(M10b S4g) 가운데의 줄은 카메라가 따라와 가리지 않는다.
@@ -97,20 +97,6 @@ namespace CatGames.CatVillage.Editor
             return FindProduct(CreateProducts(), itemId) != null;
         }
 
-        /// <summary>그 산출물의 아이콘. 모르는 id 면 InvalidOperationException.</summary>
-        internal static Color32[] PaintIcon(string itemId)
-        {
-            switch (itemId)
-            {
-                case EggId:
-                    return PaintEggIcon();
-                case MilkId:
-                    return PaintMilkIcon();
-                default:
-                    throw Invalid("축사의 산출물이 아닌 아이템의 그림을 그릴 수 없다: " + itemId);
-            }
-        }
-
         /// <summary>
         /// 의뢰 묶음의 표: 달라는 아이템과 수량, 재화. 줄의 순서가 게시판 창의 줄 순서다.
         /// 아이템 id 는 저장 파일에 들어가므로 바꾸지 않는다.
@@ -124,14 +110,20 @@ namespace CatGames.CatVillage.Editor
                 QuestCoins);
         }
 
-        /// <summary>동물의 종의 표: id, 산출물, 그림의 배율, 산출물의 배율. id 는 에셋 이름에 들어간다.</summary>
+        /// <summary>동물의 종의 표: id, 산출물, 그림의 배율. id 는 에셋 이름에 들어간다.</summary>
         internal static AnimalSpec[] CreateAnimals()
         {
             return new[]
             {
-                new AnimalSpec(ChickenId, EggId, ChickenScale, EggScale),
-                new AnimalSpec(CowId, MilkId, CowScale, MilkScale),
+                new AnimalSpec(ChickenId, EggId, ChickenScale),
+                new AnimalSpec(CowId, MilkId, CowScale),
             };
+        }
+
+        /// <summary>그 산출물이 땅에 놓인 그림 (화풍 그림. PaintedArt.json 에 줄이 있다).</summary>
+        internal static string GetProductSpritePath(string productId)
+        {
+            return PaintedRegions.VillageFolder + ProductSpritePrefix + productId + ProductSpriteExtension;
         }
 
         /// <summary>
@@ -184,6 +176,23 @@ namespace CatGames.CatVillage.Editor
             return count;
         }
 
+        /// <summary>축사가 그 단계일 때 그 산출물을 내는 동물의 수.</summary>
+        internal static int CountSpotsAt(int level, string productId)
+        {
+            AnimalSpec[] animals = CreateAnimals();
+            SpotSpec[] spots = CreateSpots();
+            int count = 0;
+            for (int i = 0; i < spots.Length; i++)
+            {
+                if (spots[i].Level <= level && animals[IndexOfAnimal(animals, spots[i].AnimalId)].ProductId == productId)
+                {
+                    count++;
+                }
+            }
+
+            return count;
+        }
+
         internal static string GetAnimalAssetPath(string animalId)
         {
             return PlaceholderWorldBuilder.DataFolder + "/SO_Animal_" + animalId + AssetExtension;
@@ -205,7 +214,7 @@ namespace CatGames.CatVillage.Editor
             ValidateAnimals(animals, products);
             ValidateSpots(CreateSpots(), animals, regions);
             ValidateMaps(regions);
-            ValidateArt(products, animals);
+            ValidateArt(animals);
         }
 
         /// <summary>그 종의 그림. 모르는 id 면 InvalidOperationException.</summary>
@@ -304,7 +313,7 @@ namespace CatGames.CatVillage.Editor
                     LoadRequiredAsset<ItemDefinition>(
                         PlaceholderWorldBuilder.DataFolder + ItemAssetPrefix + spec.ProductId + AssetExtension));
                 SetFloat(animal, "_scale", spec.Scale);
-                SetFloat(animal, "_productScale", spec.ProductScale);
+                SetObject(animal, "_productSprite", LoadRequiredAsset<Sprite>(GetProductSpritePath(spec.ProductId)));
                 definitions[i] = animal;
             }
 
@@ -440,14 +449,6 @@ namespace CatGames.CatVillage.Editor
                     throw Invalid(
                         "동물의 크기가 " + MinAnimalScale + " 이상 " + MaxAnimalScale + " 이하가 아니다: " + animal.Id + " = "
                         + animal.Scale);
-                }
-
-                // 산출물은 그 동물보다 작아야 한다 (같은 16 px 한 칸 그림이라 배율로 견준다).
-                if (animal.ProductScale < MinProductScale || animal.ProductScale >= animal.Scale)
-                {
-                    throw Invalid(
-                        "산출물의 크기가 " + MinProductScale + " 이상, 동물의 크기 미만이 아니다: " + animal.Id + " = "
-                        + animal.ProductScale);
                 }
             }
         }
@@ -596,16 +597,10 @@ namespace CatGames.CatVillage.Editor
         // 그림을 메모리에만 그려 본다. 같은 그림이 둘이면 화면에서 구분할 수 없다.
         // 게시판은 그것이 놓이는 벽, 그리고 같은 모양의 다른 대상(좌판, 출하 상자)과 달라야 한다.
         // 닫힌 문은 그 둘레의 풀, 나무, 울타리와 달라야 막힌 길로 보인다.
-        private static void ValidateArt(ProductSpec[] products, AnimalSpec[] animals)
+        private static void ValidateArt(AnimalSpec[] animals)
         {
             var names = new List<string>();
             var paintings = new List<Color32[]>();
-            for (int i = 0; i < products.Length; i++)
-            {
-                names.Add("Icon_" + products[i].Id);
-                paintings.Add(PaintIcon(products[i].Id));
-            }
-
             names.Add("Tile_QuestBoard");
             paintings.Add(PlaceholderArt.PaintQuestBoard());
             names.Add("Tile_Wall");
@@ -779,70 +774,6 @@ namespace CatGames.CatVillage.Editor
 
         // ------------------------------------------------------------------ 그림
 
-        // 크림색 달걀 하나. 왼쪽 위에 밝은 점.
-        private static Color32[] PaintEggIcon()
-        {
-            string[] rows =
-            {
-                "................",
-                "................",
-                "......oooo......",
-                ".....oeeeeo.....",
-                "....oeeeeeeo....",
-                "....oehheeeo....",
-                "...oeehheeeeo...",
-                "...oeeeeeeeeo...",
-                "...oeeeeeeeeo...",
-                "...oeeeeeeeeo...",
-                "...oeeeeeeeeo...",
-                "....oeeeeeeo....",
-                "....oeeeeeeo....",
-                ".....oeeeeo.....",
-                "......oooo......",
-                "................",
-            };
-
-            return PlaceholderFarming.PaintRows(
-                "Icon_" + EggId, rows, "oeh",
-                new[]
-                {
-                    PlaceholderFarming.CreateOutlineColor(), new Color32(250, 238, 210, 255),
-                    new Color32(255, 252, 240, 255),
-                });
-        }
-
-        // 흰 병과 파란 뚜껑.
-        private static Color32[] PaintMilkIcon()
-        {
-            string[] rows =
-            {
-                "................",
-                "......oooo......",
-                "......obbo......",
-                "......obbo......",
-                ".....oooooo.....",
-                ".....owwwwo.....",
-                "....owwwwwwo....",
-                "....owwwwwwo....",
-                "....owhwwwwo....",
-                "....owhwwwwo....",
-                "....owwwwwwo....",
-                "....owwwwwwo....",
-                "....owwwwwwo....",
-                "....owwwwwwo....",
-                "....oooooooo....",
-                "................",
-            };
-
-            return PlaceholderFarming.PaintRows(
-                "Icon_" + MilkId, rows, "owbh",
-                new[]
-                {
-                    PlaceholderFarming.CreateOutlineColor(), new Color32(250, 250, 250, 255),
-                    new Color32(90, 150, 220, 255), new Color32(214, 230, 246, 255),
-                });
-        }
-
         // 작고 둥근 흰 닭. 그림의 아래쪽에 붙여 그려 발이 칸의 아랫변에 닿는다. 빨간 볏, 노란 부리, 큰 눈.
         private static Color32[] PaintChicken()
         {
@@ -941,18 +872,16 @@ namespace CatGames.CatVillage.Editor
         /// <summary>동물의 종의 표의 한 줄.</summary>
         internal sealed class AnimalSpec
         {
-            public AnimalSpec(string id, string productId, float scale, float productScale)
+            public AnimalSpec(string id, string productId, float scale)
             {
                 Id = id;
                 ProductId = productId;
                 Scale = scale;
-                ProductScale = productScale;
             }
 
             public string Id { get; }
             public string ProductId { get; }
             public float Scale { get; }
-            public float ProductScale { get; }
         }
 
         /// <summary>자리의 표의 한 줄. 칸은 목장 지역의 칸이다.</summary>

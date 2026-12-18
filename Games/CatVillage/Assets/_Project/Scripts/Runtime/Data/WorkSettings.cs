@@ -5,8 +5,8 @@ using CatGames.CatVillage.Core;
 namespace CatGames.CatVillage.Data
 {
     /// <summary>
-    /// 일꾼의 수치: 맡길 수 있는 호감도, 일꾼이 될 주민의 목록 (이 순서가 창의 버튼 열이다), 일의 목록과 일당 (이 순서가 창의 줄이고 하루치의 순서다),
-    /// 받는 상자의 상한, 채집 일꾼의 하루치. 하루치는 전부 날짜에서 나온다 (저장되는 난수 상태가 없다). 고르는 함수는 할당이 없고 아무것도 바꾸지 않는다.
+    /// 일꾼의 수치: 맡길 수 있는 호감도, 일꾼이 될 주민의 목록 (이 순서가 창의 버튼 열이다), 일의 목록과 일당 (이 순서가 하루치의 순서다),
+    /// 빈 자리를 채우는 순서 (이 순서가 창의 줄이다. 하루치의 순서와 다른 데이터다), 받는 상자의 상한, 채집 일꾼의 하루치. 하루치는 전부 날짜에서 나온다 (저장되는 난수 상태가 없다). 고르는 함수는 할당이 없고 아무것도 바꾸지 않는다.
     /// </summary>
     [CreateAssetMenu(fileName = "SO_WorkSettings_New", menuName = "CatGames/CatVillage/Work Settings")]
     public sealed class WorkSettings : ScriptableObject
@@ -15,6 +15,7 @@ namespace CatGames.CatVillage.Data
         private const string WaterJobId = "Water";
         private const string RanchJobId = "Ranch";
         private const string GatherJobId = "Gather";
+        private const string AtelierJobId = "Atelier";
 
         private const int NotFound = -1;
 
@@ -23,6 +24,8 @@ namespace CatGames.CatVillage.Data
         [Tooltip("Jobs and the wage of each, same index in both arrays.")]
         [SerializeField] private WorkJob[] _jobs = new WorkJob[0];
         [SerializeField] private int[] _wages = new int[0];
+        [Tooltip("Every job once, in the order empty jobs are filled. The board shows its rows in this order, so a fill goes top to bottom. Not the order of a day's work (that is Jobs).")]
+        [SerializeField] private WorkJob[] _fillOrder = new WorkJob[0];
         [SerializeField, Min(0)] private int _crateCapacity = 60;
         [SerializeField] private WildSettings _wild;
         [Tooltip("Ponds the gatherer fishes in, taken in turn.")]
@@ -78,7 +81,7 @@ namespace CatGames.CatVillage.Data
             return Mathf.Max(0, _wages[index]);
         }
 
-        /// <summary>index 번째 일의 id. 저장 파일에 들어간다 ("Water", "Ranch", "Gather"). 모르는 종류면 빈 글자. 범위 밖이면 ArgumentOutOfRangeException.</summary>
+        /// <summary>index 번째 일의 id. 저장 파일에 들어간다 ("Water", "Ranch", "Gather", "Atelier"). 모르는 종류면 빈 글자. 범위 밖이면 ArgumentOutOfRangeException.</summary>
         public string GetJobId(int index)
         {
             switch (GetJob(index))
@@ -89,6 +92,8 @@ namespace CatGames.CatVillage.Data
                     return RanchJobId;
                 case WorkJob.Gather:
                     return GatherJobId;
+                case WorkJob.Atelier:
+                    return AtelierJobId;
                 default:
                     return string.Empty;
             }
@@ -107,6 +112,23 @@ namespace CatGames.CatVillage.Data
             }
 
             return NotFound;
+        }
+
+        /// <summary>
+        /// 빈 자리를 채우는 순서의 order 번째 일의 번호 (GetJob 의 번호다). 창의 order 번째 줄도 이 일이다.
+        /// 순서는 일마다 한 번씩이다 (빌더가 지킨다). 목록에 없는 일이거나 범위 밖이면 -1.
+        /// </summary>
+        public int GetFillJob(int order)
+        {
+            return order < 0 || order >= _fillOrder.Length ? NotFound : IndexOfJob(_fillOrder[order]);
+        }
+
+        /// <summary>
+        /// 그 일에 재료를 대는 일의 번호. 공방의 일은 목장 일꾼이 상자에 가져온 것만 넣으므로 동물 돌보기다. 대는 일이 없으면 -1. 범위 밖이면 ArgumentOutOfRangeException.
+        /// </summary>
+        public int GetSupplierJob(int index)
+        {
+            return GetJob(index) == WorkJob.Atelier ? IndexOfJob(WorkJob.Ranch) : NotFound;
         }
 
         /// <summary>

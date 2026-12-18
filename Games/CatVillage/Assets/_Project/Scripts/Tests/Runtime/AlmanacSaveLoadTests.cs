@@ -25,19 +25,23 @@ namespace CatGames.CatVillage.Tests
         // 4절의 둘째 골든: 당근과 잉어를 얻고 모찌에게 호박을 주었다.
         private const string GoldenJson =
             "{\"_items\":[\"Carrot\",\"Carp\"],\"_gifts\":[{\"_residentId\":\"Mochi\",\"_itemId\":\"Pumpkin\"}]}";
-        private const string CarpThenCarrotJson = "{\"_items\":[\"Carp\",\"Carrot\"],\"_gifts\":[]}";
+        private const string CarpThenCarrotJson = "{\"_items\":[\"Carp\",\"Carrot\"],\"_gifts\":[],\"_earned\":[]}";
         private const string BrokenJson = "{\"_items\":";
 
         private const string RestoreAdjustedPattern = "\\[Almanac\\] RestoreAdjusted";
         private const string NewerSectionPattern = "\\[SaveSystem\\] NewerSection";
 
         // 저장에 적히는 섹션의 수와, 섹션의 id 가 적히는 모양.
-        private const int SectionCount = 17;
+        private const int SectionCount = 18;
         private const string SectionIdPrefix = "\"_id\":\"";
 
-        // 지금의 버전(1)보다 새 버전.
-        private const int NewerVersion = 2;
+        // 지금의 버전(2)보다 새 버전.
+        private const int NewerVersion = 3;
         private const int FirstVersion = 1;
+
+        // 요리 탭의 끝의 두 칸 (M11b S14).
+        private const int CheeseOmeletCell = 6;
+        private const int EggSaladCell = 7;
 
         private readonly Vector2Int _homeFloor = new Vector2Int(4, 3);
 
@@ -142,6 +146,54 @@ namespace CatGames.CatVillage.Tests
             Assert.IsTrue(Almanac.IsItemKnown(CarrotItemId), "던진 뒤에 가방의 것이 기록되지 않았다");
             Assert.AreEqual(1, Almanac.GetProgress(PlayModeTestHelpers.CropsTab), "작물의 진행");
             Assert.AreEqual(0, Almanac.GetProgress(PlayModeTestHelpers.FishTab), "물고기의 진행");
+        }
+
+        [UnityTest]
+        public IEnumerator Restore_DishesCompleteBeforeChainDishes_KeepsRecordsAndTrophy()
+        {
+            // S14 앞의 빌드에서 요리 여섯을 다 알고 기념 가구를 받아 둔 저장 (버전 1). 요리가 여덟이 되어도 그대로 읽히고, 받은 것은 받은 것이다.
+            // 다시 쓸 때에는 버전 2 가 되어, 그때의 여섯 칸으로 생긴 받을 자격 하나가 끝에 붙는다 (S18).
+            string oldJson = PlayModeTestHelpers.AlmanacJson(
+                new[]
+                {
+                    PlayModeTestHelpers.FishSkewerItemId, PlayModeTestHelpers.SaladItemId, PlayModeTestHelpers.HotPotItemId,
+                    PlayModeTestHelpers.PuddingItemId, PlayModeTestHelpers.CatnipCookieItemId, PlayModeTestHelpers.CarrotCakeItemId,
+                });
+            yield return LoadHomeWithLegacyAlmanac(
+                _homeFloor,
+                PlayModeTestHelpers.StarterBagJson(PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.TrophyDishesItemId, 1)),
+                oldJson);
+            Saver.SaveNow();
+            Assert.AreEqual(
+                PlayModeTestHelpers.AlmanacJsonWithEarned(oldJson, PlayModeTestHelpers.TrophyDishesItemId),
+                ReadAlmanac(),
+                "옛 도감의 기록이 바뀌었거나 그때의 자격이 붙지 않았다");
+            Assert.AreEqual(
+                PlayModeTestHelpers.AlmanacSectionVersion,
+                PlayModeTestHelpers.ReadSectionVersion(SaveDirectory, PlayModeTestHelpers.AlmanacSectionId),
+                "다시 쓴 도감의 버전");
+
+            yield return OpenAlmanac();
+            yield return ClickAlmanacTab(PlayModeTestHelpers.DishesTab);
+            AssertProgress("6/8");
+            AssertCell(CheeseOmeletCell, PlayModeTestHelpers.UnknownName, false);
+            AssertCell(EggSaladCell, PlayModeTestHelpers.UnknownName, false);
+            Assert.AreEqual(AlmanacClaimState.Owned, AlmanacWindow.ClaimState, "받아 둔 기념 가구가 받은 것으로 보이지 않는다");
+            yield return CloseAlmanac();
+
+            // 새 요리 둘은 같은 섹션의 끝에 붙고, 다시 켜도 안다.
+            AddToBag(PlayModeTestHelpers.CheeseOmeletItemId, 1);
+            AddToBag(PlayModeTestHelpers.EggSaladItemId, 1);
+            Saver.SaveNow();
+            yield return Relaunch(SceneNames.Game);
+            LogAssert.NoUnexpectedReceived();
+            yield return OpenAlmanac();
+            yield return ClickAlmanacTab(PlayModeTestHelpers.DishesTab);
+            AssertProgress("8/8");
+            AssertCell(CheeseOmeletCell, "Cheese Omelet", true);
+            AssertCell(EggSaladCell, "Egg Salad", true);
+            Assert.AreEqual(AlmanacClaimState.Owned, AlmanacWindow.ClaimState, "다 채운 뒤에 기념 가구를 또 준다");
+            yield return CloseAlmanac();
         }
 
         [UnityTest]

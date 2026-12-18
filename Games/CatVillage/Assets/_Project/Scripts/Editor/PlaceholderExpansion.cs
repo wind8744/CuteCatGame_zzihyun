@@ -31,6 +31,9 @@ namespace CatGames.CatVillage.Editor
         /// <summary>축사의 표지판의 그림: 판에 병아리.</summary>
         internal const string RanchSignSpritePath = PaintedRegions.VillageFolder + "/SPR_ExpansionSign_Ranch.png";
 
+        /// <summary>공방의 표지판의 그림: 판에 치즈 (M11b).</summary>
+        internal const string AtelierSignSpritePath = PaintedRegions.VillageFolder + "/SPR_ExpansionSign_Atelier.png";
+
         /// <summary>표지판의 구석에 얹는 + 딱지: 살 수 있을 때의 초록과 모자랄 때의 회색.</summary>
         internal const string BadgeOnSpritePath = PaintedRegions.VillageFolder + "/SPR_ExpansionBadge_On.png";
         internal const string BadgeOffSpritePath = PaintedRegions.VillageFolder + "/SPR_ExpansionBadge_Off.png";
@@ -46,6 +49,7 @@ namespace CatGames.CatVillage.Editor
         /// <summary>표지판 오브젝트의 이름. 테스트가 이 이름으로 찾는다.</summary>
         internal const string FarmSignName = "FarmExpansionSign";
         internal const string RanchSignName = "RanchExpansionSign";
+        internal const string AtelierSignName = "AtelierExpansionSign";
         internal const string SignSpriteName = "Sprite";
         internal const string SignBadgeName = "Badge";
 
@@ -78,6 +82,14 @@ namespace CatGames.CatVillage.Editor
         private const float ArriveHopLength = 1.5f;
         private const float ArriveHopSeconds = 0.18f;
         private const float ArriveStagger = 0.16f;
+
+        // 새로 선 공방 (M11b): 오두막이나 설비 하나가 땅에서 솟는 시간과, 여럿이 설 때의 사이. 오두막과 설비 둘이 0.54 초 안에 다 서고
+        // 반짝임까지 1 초 안에 끝난다. 아무것도 막지 않는다.
+        private const float RaiseSeconds = 0.3f;
+        private const float RaiseStagger = 0.12f;
+
+        // 한꺼번에 솟는 것의 자리: 오두막과 설비의 수.
+        private const int HutCount = 1;
 
         // 다 넓힌 표지판이 줄어들며 사라지는 시간.
         private const float SignExitSeconds = 0.2f;
@@ -139,6 +151,12 @@ namespace CatGames.CatVillage.Editor
         private const int RanchSignCellX = 11;
         private const int RanchSignCellY = 10;
 
+        // 공방의 표지판의 칸: 목장의 길 아래 풀밭, 오두막 (x 5–7) 의 오른쪽으로 한 칸 띄운 설비의 줄 (y 5) 의 맨 왼쪽이다. 길 (y 7) 에서 내려오면 보인다.
+        // 끝 단계에서 물러난 이 칸에 숙성 선반이 선다 (PlaceholderAtelier). 버린 자리: S9 의 (8, 4) 는 오두막과 치즈 통의 사이라, 그 곁에 서서 사면
+        // 고양이가 막 선 것의 칸 안에 서게 된다. 치즈 통 (12, 5) 과는 두 칸을 띄웠다 (PlaceholderAtelier 의 머리말).
+        private const int AtelierSignCellX = 9;
+        private const int AtelierSignCellY = 5;
+
         // 축사의 문의 칸: 건물 아랫줄의 가운데 왼쪽이다 (그림에 문이 따로 없어 이음매 곁을 문으로 삼는다). 새 동물이 이 칸의 발치에서 나와
         // 한 칸 아래 (13, 10) 에 내려선 뒤 제 자리로 뛰어간다. 표지판 곁에 선 고양이의 화면 안이다.
         private const int RanchDoorCellX = 13;
@@ -181,11 +199,24 @@ namespace CatGames.CatVillage.Editor
             return new[] { RanchFirstPrice, RanchSecondPrice };
         }
 
+        // 공방을 짓는 값 (1 단계) 과 2 단계로 넓히는 값 (설계 §2.4). 수치 단계에서 다시 맞춘다.
+        private const int AtelierFirstPrice = 4000;
+        private const int AtelierSecondPrice = 12000;
+
+        /// <summary>공방을 짓고 한 단계씩 넓히는 값. i 번째가 i + 1 단계로 가는 값이고 (0 번이 짓는 값), 길이가 공방의 끝 단계다.</summary>
+        internal static int[] CreateAtelierPrices()
+        {
+            return new[] { AtelierFirstPrice, AtelierSecondPrice };
+        }
+
         /// <summary>밭의 표지판이 서는 칸 (FarmSignRegionId 지역의 칸).</summary>
         internal static Vector2Int FarmSignCell => new Vector2Int(FarmSignCellX, FarmSignCellY);
 
         /// <summary>축사의 표지판이 서는 칸 (목장 지역의 칸).</summary>
         internal static Vector2Int RanchSignCell => new Vector2Int(RanchSignCellX, RanchSignCellY);
+
+        /// <summary>공방의 표지판이 서는 칸 (목장 지역의 칸).</summary>
+        internal static Vector2Int AtelierSignCell => new Vector2Int(AtelierSignCellX, AtelierSignCellY);
 
         /// <summary>축사의 문의 칸 (목장 지역의 칸). 새로 온 동물이 여기서 나온다.</summary>
         internal static Vector2Int RanchDoorCell => new Vector2Int(RanchDoorCellX, RanchDoorCellY);
@@ -260,6 +291,16 @@ namespace CatGames.CatVillage.Editor
             }
 
             ValidatePrices("축사", ranchPrices);
+
+            // 공방: 값의 수와 설비의 표의 단계의 수가 다르면 값을 치르고도 열리는 칸이 없거나, 어느 값으로도 열리지 않는 칸이 생긴다.
+            int[] atelierPrices = CreateAtelierPrices();
+            int atelierLevels = PlaceholderAtelier.FindMaxLevel();
+            if (atelierPrices.Length != atelierLevels)
+            {
+                throw Invalid("공방을 짓고 넓히는 값의 수가 설비의 표의 단계의 수와 다르다: " + atelierPrices.Length + " != " + atelierLevels);
+            }
+
+            ValidatePrices("공방", atelierPrices);
             ValidateRanchSign(specs, RanchSignCell);
             ValidateRanchDoor(specs, RanchDoorCell, RanchSignCell);
         }
@@ -271,8 +312,12 @@ namespace CatGames.CatVillage.Editor
             SetString(settings, "_farmSignRegionId", FarmSignRegionId);
             SetVector2Int(settings, "_farmSignCell", FarmSignCell);
             SetIntArray(settings, "_ranchPrices", CreateRanchPrices());
+            SetIntArray(settings, "_atelierPrices", CreateAtelierPrices());
             SetVector2Int(settings, "_ranchSignCell", RanchSignCell);
             SetVector2Int(settings, "_ranchDoorCell", RanchDoorCell);
+            SetVector2Int(settings, "_atelierSignCell", AtelierSignCell);
+            SetFloat(settings, "_raiseSeconds", RaiseSeconds);
+            SetFloat(settings, "_raiseStagger", RaiseStagger);
             SetFloat(settings, "_revealSeconds", RevealSeconds);
             SetFloat(settings, "_revealSwapSeconds", RevealSwapSeconds);
             SetFloat(settings, "_revealStagger", RevealStagger);
@@ -322,6 +367,7 @@ namespace CatGames.CatVillage.Editor
             SetObject(cues, "_cloud", LoadRequiredAsset<Sprite>(CloudSpritePath));
             SetObject(cues, "_spark", LoadRequiredAsset<Sprite>(SparkSpritePath));
             SetInt(cues, "_arrivalSlots", animalCount);
+            SetInt(cues, "_raiseSlots", HutCount + PlaceholderAtelier.CreateStations().Length);
             SetObject(cues, "_playerMover", player.GetComponent<CatMover>());
             SetObject(cues, "_playerCat", player.GetComponent<CatStateDriver>());
             return cues;

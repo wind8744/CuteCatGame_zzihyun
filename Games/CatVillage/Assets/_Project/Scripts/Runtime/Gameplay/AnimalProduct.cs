@@ -26,11 +26,13 @@ namespace CatGames.CatVillage.Gameplay
             _ranch.Collect(_index);
         }
 
-        /// <summary>그 자리(칸의 가운데)에 그 그림을 scale 배로 켠다. 동작은 칸으로 찾고, 꺾쇠는 그 그림(Picture)을 감싼다.</summary>
-        public void Show(Vector3 position, Sprite sprite, float scale)
+        /// <summary>
+        /// 그 자리(칸의 가운데)에 그 그림을 그대로 켠다: 그림의 가운데가 그 자리에 온다 (피벗이 발이어도 같다). 동작은 칸으로 찾고, 꺾쇠는 그 그림(Picture)을 감싼다.
+        /// </summary>
+        public void Show(Vector3 position, Sprite sprite)
         {
-            transform.position = position;
-            transform.localScale = new Vector3(scale, scale, 1f);
+            Vector3 middle = sprite != null ? sprite.bounds.center : Vector3.zero;
+            transform.position = new Vector3(position.x - middle.x, position.y - middle.y, position.z);
             _sprite.sprite = sprite;
             gameObject.SetActive(true);
         }

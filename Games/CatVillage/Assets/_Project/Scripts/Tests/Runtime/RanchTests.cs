@@ -26,8 +26,9 @@ namespace CatGames.CatVillage.Tests
         // 그림의 이름. 빌더가 만든 파일의 이름과 같다.
         private const string ChickenSpriteName = "SPR_Animal_Chicken";
         private const string CowSpriteName = "SPR_Animal_Cow";
-        private const string EggIconName = "SPR_Icon_Egg";
-        private const string MilkIconName = "SPR_Icon_Milk";
+        // 땅에 놓인 산출물의 그림 (M11b S18: 가방 아이콘을 줄인 것이 아니라 땅에 놓이는 크기로 따로 그린 것).
+        private const string EggGroundName = "SPR_Produce_Egg";
+        private const string MilkGroundName = "SPR_Produce_Milk";
 
         // 동물 오브젝트의 자식 (그림).
         private const string AnimalSpriteChildName = "Sprite";
@@ -164,8 +165,8 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(ThirdDay, Cycle.Day, "전제: 자고 일어나 다음 날이다");
             EnterRanch();
 
-            AssertProductShows(FirstChicken, EggIconName);
-            AssertProductShows(Cow, MilkIconName);
+            AssertProductShows(FirstChicken, EggGroundName);
+            AssertProductShows(Cow, MilkGroundName);
             Assert.IsFalse(ProductObject(SecondChicken).gameObject.activeInHierarchy, "돌보지 않은 동물의 산출물이 놓였다");
 
             // 어제의 돌봄은 오늘의 돌봄이 아니다.
@@ -350,7 +351,7 @@ namespace CatGames.CatVillage.Tests
             Cycle.SetTime(ThirdDay, SeededMinute);
 
             Assert.IsFalse(AnimalObject(SecondChicken).IsHeartShown, "날이 바뀌었는데 하트가 켜져 있다");
-            AssertProductShows(SecondChicken, EggIconName);
+            AssertProductShows(SecondChicken, EggGroundName);
         }
 
         [UnityTest]
@@ -451,9 +452,9 @@ namespace CatGames.CatVillage.Tests
             string tendedYesterday = PlayModeTestHelpers.RanchAnimalJson(FirstDay, 0, 0);
             yield return LoadRanchOnStartDay(
                 PlayModeTestHelpers.RanchJson(tendedYesterday, tendedYesterday, tendedYesterday));
-            AssertProductShows(FirstChicken, EggIconName);
-            AssertProductShows(SecondChicken, EggIconName);
-            AssertProductShows(Cow, MilkIconName);
+            AssertProductShows(FirstChicken, EggGroundName);
+            AssertProductShows(SecondChicken, EggGroundName);
+            AssertProductShows(Cow, MilkGroundName);
 
             for (int i = 0; i < AnimalCount; i++)
             {
@@ -570,17 +571,17 @@ namespace CatGames.CatVillage.Tests
             return PlayModeTestHelpers.RanchJson(animals);
         }
 
-        // 그 동물의 산출물이 켜져 있고, 제 칸의 가운데에 있고, 그림이 그 아이콘이다.
-        private void AssertProductShows(int index, string iconName)
+        // 그 동물의 산출물이 켜져 있고, 그림이 땅에 놓이는 제 그림이고, 그 그림의 가운데가 제 칸의 가운데에 있다 (그림의 피벗은 발이다).
+        private void AssertProductShows(int index, string spriteName)
         {
             AnimalProduct product = ProductObject(index);
             Assert.IsTrue(product.gameObject.activeInHierarchy, "산출물이 꺼져 있다: " + index);
-            AssertSamePosition(
-                World.CurrentRegion.CellToWorld(_productCells[index]), product.transform.position, "산출물이 제 칸의 가운데에 있지 않다: " + index);
 
-            Sprite sprite = product.GetComponent<SpriteRenderer>().sprite;
-            Assert.IsNotNull(sprite, "켜진 산출물에 그림이 없다: " + index);
-            Assert.AreEqual(iconName, sprite.name, "산출물의 그림: " + index);
+            SpriteRenderer picture = product.GetComponent<SpriteRenderer>();
+            Assert.IsNotNull(picture.sprite, "켜진 산출물에 그림이 없다: " + index);
+            Assert.AreEqual(spriteName, picture.sprite.name, "산출물의 그림: " + index);
+            AssertSamePosition(
+                World.CurrentRegion.CellToWorld(_productCells[index]), picture.bounds.center, "산출물이 제 칸의 가운데에 있지 않다: " + index);
         }
 
         private SpriteRenderer AnimalSprite(int index)

@@ -10,6 +10,8 @@ namespace CatGames.CatVillage.Editor
     /// 추상 기호(A/X)는 쓰지 않는다. 겉선은 HUD 의 갈색 테와 같고 속은 파스텔이다. 같은 스타일이면 같은 바이트다 (두 번 돌려도 같다).
     /// 그림 하나가 여러 종류를 맡는다 (KindIcon 의 표). 할 일이 없을 때(None)는 따뜻한 베이지 발바닥이고, 출하는 상자와 화살표다 (M10d R2).
     /// 열기(시설)는 돋보기, 내려놓기는 아래 화살표, 거두기는 위 화살표다 (M10d R3: 문은 "나가기"로, 두 화살표는 어느 쪽인지 안 읽혔다).
+    /// 애완동물의 하트가 집에 두기면 하트가 든 집, 데려가기면 발바닥과 앞으로 가는 화살표다 (M11b S18: 누르기 전에 무슨 일인지 갈린다).
+    /// 공방의 설비에 넣기는 둥근 단지와 그 안으로 들어가는 화살표다 (M11b: 출하의 네모 상자와 실루엣이 다르다. 무엇을 넣는지는 설비가 보인다).
     /// </summary>
     internal static partial class UiKit
     {
@@ -31,6 +33,9 @@ namespace CatGames.CatVillage.Editor
         internal const string ActionPawEmpty = "SPR_Action_PawEmpty";
         internal const string ActionShip = "SPR_Action_Ship";
         internal const string ActionLook = "SPR_Action_Look";
+        internal const string ActionPot = "SPR_Action_Pot";
+        internal const string ActionHome = "SPR_Action_Home";
+        internal const string ActionFollow = "SPR_Action_Follow";
 
         /// <summary>아이콘 그림의 한 변 (px). 버튼에서 줄여 쓴다 (가장 큰 폰 3배 화면에서도 늘리지 않는 크기).</summary>
         internal const int ActionIconSize = 120;
@@ -69,6 +74,7 @@ namespace CatGames.CatVillage.Editor
         private static readonly Color32 s_heart = new Color32(246, 150, 172, 255);
         private static readonly Color32 s_bun = new Color32(250, 216, 156, 255);
         private static readonly Color32 s_mint = new Color32(160, 222, 196, 255);
+        private static readonly Color32 s_clay = new Color32(232, 168, 140, 255);
 
         /// <summary>종류마다의 아이콘 이름 (ActionKind 의 값이 칸 번호). 할 일이 없을 때(None)는 발바닥이다.</summary>
         internal static string KindIcon(ActionKind kind)
@@ -109,6 +115,10 @@ namespace CatGames.CatVillage.Editor
                     return ActionArrowDown;
                 case ActionKind.Take:
                     return ActionArrowUp;
+                case ActionKind.Load:
+                case ActionKind.Turn:
+                    // 돌아서기는 넣기의 그림을 옅게 쓴다 (돌아서면 넣기다).
+                    return ActionPot;
                 default:
                     return ActionPaw;
             }
@@ -138,6 +148,9 @@ namespace CatGames.CatVillage.Editor
                 Icon(ActionPawEmpty, p => PawIcon(p, s_pawEmpty)),
                 Icon(ActionShip, p => ShipIcon(p, line)),
                 Icon(ActionLook, p => LookIcon(p, line)),
+                Icon(ActionPot, p => PotIcon(p, line)),
+                Icon(ActionHome, p => HomeIcon(p, line)),
+                Icon(ActionFollow, p => FollowIcon(p, line)),
             };
             BuildSheet(ActionSheetPath, pieces);
         }
@@ -344,6 +357,51 @@ namespace CatGames.CatVillage.Editor
             Color32 color = Layer(default, Capsule(p, new Vector2(76f, 44f), new Vector2(104f, 14f), 10f), s_wood, line);
             color = Layer(color, Vector2.Distance(p, lens) - 38f, s_wicker, line);
             return Layer(color, Vector2.Distance(p, lens) - 26f, s_glass, line);
+        }
+
+        private static Color32 PotIcon(Vector2 p, Color32 line)
+        {
+            // 넣기: 양옆에 귀가 달린 둥근 단지에 위에서 들어가는 화살표 (M11b). 몸통은 둥글어 출하의 네모 상자와 다르게 읽힌다.
+            // 아가리는 위에서 본 짙은 구멍이고 화살표의 끝이 그 안에 있다 (S16: 테 앞에 겹친 화살표는 단지 앞을 지나가는 것으로 읽혔다).
+            Color32 color = Layer(default, Vector2.Distance(p, new Vector2(17f, 38f)) - 12f, s_clay, line);
+            color = Layer(color, Vector2.Distance(p, new Vector2(103f, 38f)) - 12f, s_clay, line);
+            color = Layer(color, Ellipse(p, new Vector2(60f, 32f), 43f, 30f, 0f), s_clay, line);
+            var mouth = new Vector2(60f, 53f);
+            color = Layer(color, Ellipse(p, mouth, 44f, 17f, 0f), s_clay, line);
+            if (Ellipse(p, mouth, 31f, 8f, 0f) <= 0f)
+            {
+                color = line;
+            }
+
+            float arrow = SmoothMin(
+                Capsule(p, new Vector2(60f, 110f), new Vector2(60f, 84f), 10f),
+                RoundTriangle(p, new Vector2(60f, 48f), new Vector2(84f, 84f), new Vector2(36f, 84f), 5f), 3f);
+            return Layer(color, arrow, s_mint, line);
+        }
+
+        private static Color32 HomeIcon(Vector2 p, Color32 line)
+        {
+            // 집에 두기: 세모 지붕의 작은 집과 그 안의 하트 (애완동물이 집에 머문다).
+            Color32 color = Layer(default, RoundedBoxDistance(p - new Vector2(60f, 38f), new Vector2(38f, 32f), 8f), s_bubble, line);
+            color = Layer(color, RoundTriangle(p, new Vector2(60f, 116f), new Vector2(112f, 60f), new Vector2(8f, 60f), 7f), s_clay, line);
+            float lobes = SmoothMin(
+                Vector2.Distance(p, new Vector2(49f, 42f)) - 12f, Vector2.Distance(p, new Vector2(71f, 42f)) - 12f, 4f);
+            float point = RoundTriangle(p, new Vector2(60f, 14f), new Vector2(82f, 40f), new Vector2(38f, 40f), 3f);
+            return SmoothMin(lobes, point, 3f) <= 0f ? s_heart : color;
+        }
+
+        private static Color32 FollowIcon(Vector2 p, Color32 line)
+        {
+            // 데려가기: 발바닥과 오른쪽 위로 가는 화살표 (같이 나선다). 발바닥은 하트와 같은 분홍이다.
+            float paw = Ellipse(p, new Vector2(46f, 36f), 30f, 25f, 0f);
+            paw = Mathf.Min(paw, Ellipse(p, new Vector2(13f, 66f), 12f, 15f, 0f));
+            paw = Mathf.Min(paw, Ellipse(p, new Vector2(33f, 84f), 12f, 15f, 0f));
+            paw = Mathf.Min(paw, Ellipse(p, new Vector2(59f, 84f), 12f, 15f, 0f));
+            Color32 color = Layer(default, paw, s_heart, line);
+            float arrow = SmoothMin(
+                Capsule(p, new Vector2(72f, 62f), new Vector2(90f, 80f), 10f),
+                RoundTriangle(p, new Vector2(114f, 104f), new Vector2(74f, 96f), new Vector2(106f, 64f), 5f), 3f);
+            return Layer(color, arrow, s_mint, line);
         }
 
         // ---- 거리 함수 (안이 음수)

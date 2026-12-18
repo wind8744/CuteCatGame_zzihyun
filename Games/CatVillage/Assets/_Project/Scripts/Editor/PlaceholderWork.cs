@@ -13,20 +13,20 @@ namespace CatGames.CatVillage.Editor
         internal const string SettingsAssetPath = PlaceholderWorldBuilder.DataFolder + "/SO_WorkSettings_Main.asset";
 
         /// <summary>일꾼 창이 가진 줄과 한 줄의 버튼 수. 씬 빌더가 이만큼 만든다.</summary>
-        internal const int PanelRowCount = 3;
+        internal const int PanelRowCount = 4;
         internal const int PanelColumnCount = 3;
 
         // 표의 일의 수 (설계의 전부).
-        private const int AllJobCount = 3;
+        private const int AllJobCount = 4;
 
         // 에셋에 넣는 일의 수: 표의 앞에서부터.
-        private const int ActiveJobCount = 3;
+        private const int ActiveJobCount = 4;
 
         // 일을 맡길 수 있는 호감도의 가장 낮은 단계.
         private const int MinFriendshipLevel = 2;
 
-        // 받는 상자의 상한 (M11 R2: 60 → 80). 끝 단계의 축사 (여덟 마리) 에서 자고 끈 뒤 사흘을 비워도 넘치지 않는다 (4 × 18 = 72, ValidateCrate).
-        // 공방 일꾼이 붙는 M11b S14 의 수치 단계에서 공방의 하루치와 함께 다시 맞춘다.
+        // 받는 상자의 상한 (M11 R2: 60 → 80). 끝 단계의 축사 (여덟 마리) 에서 자고 끈 뒤 사흘을 비워도 넘치지 않는다: 네 아침에 4 × 18 = 72,
+        // 공방 일꾼이 꺼내고 바로 넣는 순간에 하나 더 (73). 축사와 공방의 모든 단계를 ValidateCrate 가 본다.
         private const int CrateCapacity = 80;
 
         // 채집 일꾼의 하루치: 물고기의 수, 첫 물고기의 분과 그 뒤의 간격 (주사위의 입력), 채집 자리의 수 (자리 0 부터).
@@ -37,18 +37,22 @@ namespace CatGames.CatVillage.Editor
 
         // 일당의 상한과 창에 적는 이름의 길이 (창의 글자 상자가 이만큼을 담는다).
         private const int MaxWage = 999;
-        private const int MaxLabelLength = 7;
+        private const int MaxLabelLength = 8;
         private const int MinutesPerDay = 1440;
 
         private const int WaterWage = 30;
         private const int RanchWage = 60;
         private const int GatherWage = 40;
+        private const int AtelierWage = 50;
+
+        // 공방 일꾼이 꺼낸 것과 그 칸에 넣을 재료가 함께 상자에 있는 순간의 하나 (AtelierShift 는 칸마다 꺼내고 바로 넣는다).
+        private const int SwapOverlap = 1;
 
         // 인쇄 가능한 ASCII 의 양 끝.
         private const char FirstPrintable = ' ';
         private const char LastPrintable = '~';
 
-        /// <summary>일의 표 셋 (설계의 전부): 종류, 일당, 창에 적는 이름. 이 순서가 창의 줄이고 하루치의 순서다.</summary>
+        /// <summary>일의 표 넷 (설계의 전부): 종류, 일당, 창에 적는 이름. 이 순서가 하루치의 순서다 (창의 줄은 CreateFillOrder 의 순서다).</summary>
         internal static JobSpec[] CreateAllJobs()
         {
             return new[]
@@ -56,6 +60,7 @@ namespace CatGames.CatVillage.Editor
                 new JobSpec { Job = WorkJob.Water, Wage = WaterWage, Label = "Water" },
                 new JobSpec { Job = WorkJob.Ranch, Wage = RanchWage, Label = "Animals" },
                 new JobSpec { Job = WorkJob.Gather, Wage = GatherWage, Label = "Gather" },
+                new JobSpec { Job = WorkJob.Atelier, Wage = AtelierWage, Label = "Workshop" },
             };
         }
 
@@ -66,6 +71,31 @@ namespace CatGames.CatVillage.Editor
             var jobs = new JobSpec[Math.Min(ActiveJobCount, all.Length)];
             Array.Copy(all, jobs, jobs.Length);
             return jobs;
+        }
+
+        /// <summary>
+        /// 빈 자리를 채우는 순서이자 창의 줄의 순서: 물 → 목장 → 공방 → 채집. 비운 날에 지켜 주는 수입이 큰 것부터다 (끝 단계에서 밭 893, 목장 440,
+        /// 공방의 부가가치 440. M11b B2.1). 하루치의 순서 (CreateAllJobs) 와 다른 데이터다: 거기서는 공방이 그 아침의 다른 일이 끝난 맨 뒤에 일한다.
+        /// </summary>
+        internal static WorkJob[] CreateFillOrder()
+        {
+            return new[] { WorkJob.Water, WorkJob.Ranch, WorkJob.Atelier, WorkJob.Gather };
+        }
+
+        /// <summary>창의 줄의 순서로 놓은 일의 표.</summary>
+        internal static JobSpec[] CreateRowJobs()
+        {
+            JobSpec[] jobs = CreateJobs();
+            WorkJob[] order = CreateFillOrder();
+            var rows = new JobSpec[order.Length];
+            for (int i = 0; i < rows.Length; i++)
+            {
+                WorkJob kind = order[i];
+                rows[i] = Array.Find(jobs, job => job.Job == kind)
+                    ?? throw Invalid("채우는 순서에 에셋에 없는 일이 있다: " + kind);
+            }
+
+            return rows;
         }
 
         /// <summary>일꾼이 될 주민의 id. 주민의 표의 순서 그대로다 (Mochi, Nabi, Kkami).</summary>
@@ -91,6 +121,7 @@ namespace CatGames.CatVillage.Editor
         internal static void Validate(PlaceholderRegions.RegionSpec[] specs)
         {
             ValidateJobs(CreateAllJobs());
+            ValidateFillOrder(CreateJobs(), CreateFillOrder());
             ValidateWorkers(CreateWorkerIds());
             ValidateFriendship();
             ValidateFishing(specs, CreateFishRegionIds());
@@ -122,6 +153,7 @@ namespace CatGames.CatVillage.Editor
             SetObjectArray(settings, "_workers", workers);
             SetIntArray(settings, "_jobs", kinds);
             SetIntArray(settings, "_wages", wages);
+            SetIntArray(settings, "_fillOrder", Array.ConvertAll(CreateFillOrder(), job => (int)job));
             SetInt(settings, "_crateCapacity", CrateCapacity);
             SetObject(settings, "_wild", LoadRequiredAsset<WildSettings>(PlaceholderWilds.SettingsAssetPath));
             SetStringArray(settings, "_fishRegionIds", CreateFishRegionIds());
@@ -133,7 +165,7 @@ namespace CatGames.CatVillage.Editor
 
         // ------------------------------------------------------------------ 검증
 
-        // 규칙 1: 표의 일은 셋이고 종류가 서로 다르다. 에셋에 넣는 수, 일당, 창에 적는 이름.
+        // 규칙 1: 표의 일은 넷이고 종류가 서로 다르다. 에셋에 넣는 수, 일당, 창에 적는 이름.
         private static void ValidateJobs(JobSpec[] jobs)
         {
             if (jobs.Length != AllJobCount)
@@ -174,6 +206,29 @@ namespace CatGames.CatVillage.Editor
                 {
                     throw Invalid("일의 이름에 인쇄 가능한 ASCII 가 아닌 글자가 있다: " + job.Job);
                 }
+            }
+        }
+
+        // 규칙 1-2: 채우는 순서에는 에셋의 일이 한 번씩 전부 있다 (빠진 일은 창에 줄이 없다). 재료를 대는 목장이 공방보다 앞이다
+        // (뒤면 한 번 눌러서 공방이 비고, 다시 눌러야 채워진다).
+        private static void ValidateFillOrder(JobSpec[] jobs, WorkJob[] order)
+        {
+            if (order.Length != jobs.Length || new HashSet<WorkJob>(order).Count != order.Length)
+            {
+                throw Invalid("채우는 순서에 일이 한 번씩 있지 않다: " + string.Join(", ", order));
+            }
+
+            for (int i = 0; i < jobs.Length; i++)
+            {
+                if (Array.IndexOf(order, jobs[i].Job) < 0)
+                {
+                    throw Invalid("채우는 순서에 없는 일이 있다: " + jobs[i].Job);
+                }
+            }
+
+            if (Array.IndexOf(order, WorkJob.Atelier) >= 0 && Array.IndexOf(order, WorkJob.Ranch) > Array.IndexOf(order, WorkJob.Atelier))
+            {
+                throw Invalid("채우는 순서에서 목장이 공방보다 뒤다");
             }
         }
 
@@ -262,19 +317,51 @@ namespace CatGames.CatVillage.Editor
             }
         }
 
-        // 규칙 6: 자고 끈 뒤 상한까지 비워도 빈 상자가 넘치지 않는다 (아침이 비운 날 + 1 번이다).
+        // 규칙 6: 자고 끈 뒤 상한까지 비워도 빈 상자가 넘치지 않는다 (아침이 비운 날 + 1 번이다). 축사와 공방의 모든 단계의 짝을 본다
+        // (동물이 칸보다 적은 짝에서는 처음에 차 있던 칸의 것이 더해지므로 끝 단계만 봐서는 모른다).
         private static void ValidateCrate()
         {
             int mornings = PlaceholderWorldBuilder.MaxAwayDays + 1;
-
-            // 동물은 끝 단계의 축사의 수 (여덟 마리) 로 센다 (M11 R2 에서 되돌렸다. S4 는 상자를 60 으로 둔 채 넓히지 않은 축사로 세었다): 4 × 18 = 72.
-            // 공방 일꾼이 붙으면 (M11b S14) 그 하루치를 여기에 더하고 상자를 다시 맞춘다.
-            int perMorning = FishPerDay + ForageSpotCount + PlaceholderRanch.CountSpotsAt(PlaceholderRanch.FindMaxLevel());
-            if (CrateCapacity < mornings * perMorning)
+            int maxBarnLevel = PlaceholderRanch.FindMaxLevel();
+            int maxAtelierLevel = PlaceholderAtelier.FindMaxLevel();
+            for (int barn = 0; barn <= maxBarnLevel; barn++)
             {
-                throw Invalid(
-                    "받는 상자가 비운 날들의 하루치보다 작다: " + CrateCapacity + " < " + mornings + " × " + perMorning);
+                for (int atelier = 0; atelier <= maxAtelierLevel; atelier++)
+                {
+                    int peak = FindCratePeak(mornings, barn, atelier);
+                    if (CrateCapacity < peak)
+                    {
+                        throw Invalid(
+                            "받는 상자가 " + mornings + " 아침의 순간 최고치보다 작다: " + CrateCapacity + " < " + peak
+                            + " (축사 " + barn + " 단계, 공방 " + atelier + " 단계)");
+                    }
+                }
             }
+        }
+
+        /// <summary>
+        /// 빈 상자에서 mornings 번의 아침 동안 상자에 한순간에 가장 많이 드는 수 (넘지 않는 수다. 주민이 셋이라 실제로는 물 일꾼을 빼야 이만큼이다).
+        /// 아침마다 채집 일꾼의 자리 전부와 동물마다 하나가 든다. 공방 일꾼은 꺼낸 만큼 넣어 상자를 늘리지 않지만 둘이 더해진다:
+        /// 떠날 때 이미 다 되어 있던 칸 가운데 다시 채울 재료가 모자란 몫 (칸의 수 - 그 재료를 내는 동물의 수), 그리고 꺼내고 넣는 사이의 하나.
+        /// </summary>
+        internal static int FindCratePeak(int mornings, int barnLevel, int atelierLevel)
+        {
+            int peak = mornings * (FishPerDay + ForageSpotCount + PlaceholderRanch.CountSpotsAt(barnLevel));
+            bool hasTendedSlot = false;
+            PlaceholderAtelier.StationSpec[] stations = PlaceholderAtelier.CreateStations();
+            for (int i = 0; i < stations.Length; i++)
+            {
+                int slots = PlaceholderAtelier.CountSlotsAt(stations[i], atelierLevel);
+                if (!stations[i].WorkerLoads || slots == 0)
+                {
+                    continue;
+                }
+
+                hasTendedSlot = true;
+                peak += Math.Max(0, slots - PlaceholderRanch.CountSpotsAt(barnLevel, stations[i].IngredientId));
+            }
+
+            return hasTendedSlot ? peak + SwapOverlap : peak;
         }
 
         // 규칙 7: 게시판은 그것이 놓이는 벽, 같은 방의 화덕과 침대와 바닥, 그리고 같은 모양의 다른 대상(의뢰 게시판, 좌판, 출하 상자)과 달라야 한다.

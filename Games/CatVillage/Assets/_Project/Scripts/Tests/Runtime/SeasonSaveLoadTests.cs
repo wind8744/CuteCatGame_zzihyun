@@ -63,7 +63,7 @@ namespace CatGames.CatVillage.Tests
         private const int PumpkinDays = 4;
 
         // 저장에 적히는 섹션의 수.
-        private const int SectionCount = 17;
+        private const int SectionCount = 18;
 
         private const int WakeMinute = 360;
         private const int MidMorningMinute = 600;
@@ -113,7 +113,7 @@ namespace CatGames.CatVillage.Tests
             {
                 ClockSectionId, WorldSectionId, FarmSectionId, InventorySectionId, EconomySectionId, ResidentsSectionId,
                 FishingSectionId, ForageSectionId, QuestSectionId, RanchSectionId, CookingSectionId, WorkSectionId,
-                DecorSectionId, PetsSectionId, AlmanacSectionId, FestivalSectionId, FurSectionId,
+                DecorSectionId, PetsSectionId, AlmanacSectionId, FestivalSectionId, FurSectionId, PlayModeTestHelpers.AtelierSectionId,
             };
             foreach (string sectionId in sectionIds)
             {

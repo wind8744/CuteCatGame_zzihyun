@@ -5,6 +5,7 @@ namespace CatGames.CatVillage.Gameplay
 {
     /// <summary>
     /// 도감의 장부. 칸이 있는 아이템 가운데 얻은 것과, 칸이 있는 (주민, 선물) 쌍 가운데 알아낸 것을 기록한 순서로 갖는다.
+    /// 분류를 다 채워 받을 자격을 얻은 기념 가구도 적는다 (S18): 뒤에 그 분류에 칸이 늘어도 이미 얻은 자격은 남는다.
     /// 기록은 늘기만 한다 (지우는 길이 없다). 칸이 없는 것은 기록되지 않는다. 엔진의 오브젝트나 에셋을 모른다.
     /// </summary>
     public sealed class AlmanacLedger
@@ -25,12 +26,28 @@ namespace CatGames.CatVillage.Gameplay
         private readonly List<string> _giftResidentOrder = new List<string>();
         private readonly List<string> _giftItemOrder = new List<string>();
 
+        // 분류의 기념 가구 (표에 있는 것) 와, 그 가운데 받을 자격을 얻은 것.
+        private readonly HashSet<string> _trackedTrophies = new HashSet<string>(StringComparer.Ordinal);
+        private readonly HashSet<string> _earned = new HashSet<string>(StringComparer.Ordinal);
+        private readonly List<string> _earnedOrder = new List<string>();
+
+        /// <summary>기념 가구가 없는 장부. 인자는 네 인자의 생성자와 같다.</summary>
+        public AlmanacLedger(string[] trackedItemIds, string[] giftResidentIds, string[] giftItemIds)
+            : this(trackedItemIds, giftResidentIds, giftItemIds, Array.Empty<string>())
+        {
+        }
+
         /// <summary>
-        /// trackedItemIds 는 도감의 칸이 있는 아이템, giftResidentIds[i]·giftItemIds[i] 는 칸이 있는 선물의 쌍이다.
+        /// trackedItemIds 는 도감의 칸이 있는 아이템, giftResidentIds[i]·giftItemIds[i] 는 칸이 있는 선물의 쌍, trophyIds 는 분류의 기념 가구다.
         /// null 인자는 ArgumentNullException, null·빈 id 와 길이가 다른 쌍 배열과 겹치는 id·쌍은 ArgumentException.
         /// </summary>
-        public AlmanacLedger(string[] trackedItemIds, string[] giftResidentIds, string[] giftItemIds)
+        public AlmanacLedger(string[] trackedItemIds, string[] giftResidentIds, string[] giftItemIds, string[] trophyIds)
         {
+            if (trophyIds == null)
+            {
+                throw new ArgumentNullException(nameof(trophyIds));
+            }
+
             if (trackedItemIds == null)
             {
                 throw new ArgumentNullException(nameof(trackedItemIds));
@@ -93,6 +110,19 @@ namespace CatGames.CatVillage.Gameplay
             }
 
             _trackedGiftCount = giftResidentIds.Length;
+            for (int i = 0; i < trophyIds.Length; i++)
+            {
+                string trophyId = trophyIds[i];
+                if (string.IsNullOrEmpty(trophyId))
+                {
+                    throw new ArgumentException("기념 가구의 id 가 비어 있다", nameof(trophyIds));
+                }
+
+                if (!_trackedTrophies.Add(trophyId))
+                {
+                    throw new ArgumentException("기념 가구의 id 가 겹친다: " + trophyId, nameof(trophyIds));
+                }
+            }
         }
 
         /// <summary>칸이 있는 아이템의 수.</summary>
@@ -106,6 +136,9 @@ namespace CatGames.CatVillage.Gameplay
 
         /// <summary>기록한 선물의 쌍의 수.</summary>
         public int GiftCount => _giftItemOrder.Count;
+
+        /// <summary>받을 자격을 얻은 기념 가구의 수.</summary>
+        public int EarnedCount => _earnedOrder.Count;
 
         /// <summary>그 아이템에 도감의 칸이 있으면 true. null·빈 글자는 false.</summary>
         public bool IsTrackedItem(string itemId)
@@ -208,6 +241,41 @@ namespace CatGames.CatVillage.Gameplay
             }
 
             return _gifts.TryGetValue(residentId, out HashSet<string> known) ? known.Count : 0;
+        }
+
+        /// <summary>그 아이템이 어느 분류의 기념 가구면 true. null·빈 글자는 false.</summary>
+        public bool IsTrackedTrophy(string trophyId)
+        {
+            return !string.IsNullOrEmpty(trophyId) && _trackedTrophies.Contains(trophyId);
+        }
+
+        /// <summary>그 기념 가구를 받을 자격을 처음 적었으면 true. 이미 있거나 표에 없는 id 거나 null·빈 글자면 false (던지지 않는다). 이미 있는 것에는 할당이 없다.</summary>
+        public bool MarkEarned(string trophyId)
+        {
+            if (!IsTrackedTrophy(trophyId) || !_earned.Add(trophyId))
+            {
+                return false;
+            }
+
+            _earnedOrder.Add(trophyId);
+            return true;
+        }
+
+        /// <summary>그 기념 가구를 받을 자격을 얻었으면 true. 할당이 없다.</summary>
+        public bool HasEarned(string trophyId)
+        {
+            return !string.IsNullOrEmpty(trophyId) && _earned.Contains(trophyId);
+        }
+
+        /// <summary>index 번째로 자격을 얻은 기념 가구의 id. 범위 밖이면 ArgumentOutOfRangeException.</summary>
+        public string GetEarnedId(int index)
+        {
+            if (index < 0 || index >= _earnedOrder.Count)
+            {
+                throw new ArgumentOutOfRangeException(nameof(index));
+            }
+
+            return _earnedOrder[index];
         }
     }
 }

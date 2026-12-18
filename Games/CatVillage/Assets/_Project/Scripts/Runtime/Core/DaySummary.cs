@@ -117,6 +117,46 @@ namespace CatGames.CatVillage.Core
             InsertLine(new DaySummaryLine(label, CountText(count)), order, count);
         }
 
+        /// <summary>
+        /// 지금의 수를 적는 줄을 놓는다. 같은 label 의 수 줄이 이미 있으면 더하지 않고 그 수로 바꾼다 (여러 날을 한 정산에 모을 때 마지막 날의 것이 남는다).
+        /// count 가 1 보다 작으면 그 줄을 지운다 (없으면 아무 일도 없다). 쌓이는 수가 아니라 그 아침의 상태를 적을 때 쓴다. label 이 비면 ArgumentException.
+        /// </summary>
+        public void SetCount(string label, int count, int order)
+        {
+            if (string.IsNullOrEmpty(label))
+            {
+                throw new ArgumentException("label 이 비어 있다", nameof(label));
+            }
+
+            for (int i = 0; i < _lines.Count; i++)
+            {
+                if (_lineCounts[i] == NotCounted || !string.Equals(_lines[i].Label, label, StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                if (count < 1)
+                {
+                    _lines.RemoveAt(i);
+                    _lineOrders.RemoveAt(i);
+                    _lineCounts.RemoveAt(i);
+                }
+                else
+                {
+                    // 줄의 자리와 순서는 처음 그대로다.
+                    _lineCounts[i] = count;
+                    _lines[i] = new DaySummaryLine(label, CountText(count));
+                }
+
+                return;
+            }
+
+            if (count >= 1)
+            {
+                InsertLine(new DaySummaryLine(label, CountText(count)), order, count);
+            }
+        }
+
         // "자기보다 순서가 큰 첫 줄"의 앞에 놓는다. 그래서 목록은 언제나 순서 오름차순이고 같은 순서 안에서는 더한 순서다.
         private void InsertLine(DaySummaryLine line, int order, int count)
         {

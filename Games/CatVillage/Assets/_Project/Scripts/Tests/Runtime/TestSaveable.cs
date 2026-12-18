@@ -22,6 +22,9 @@ namespace CatGames.CatVillage.Tests
         /// <summary>RestoreState 로 받은 JSON. 받은 적이 없으면 null.</summary>
         public string RestoredJson { get; private set; }
 
+        /// <summary>RestoreState 로 받은 섹션의 버전. 받은 적이 없으면 0.</summary>
+        public int RestoredVersion { get; private set; }
+
         public string CaptureState()
         {
             return Json;
@@ -30,6 +33,7 @@ namespace CatGames.CatVillage.Tests
         public void RestoreState(int version, string json)
         {
             RestoredJson = json;
+            RestoredVersion = version;
         }
     }
 }

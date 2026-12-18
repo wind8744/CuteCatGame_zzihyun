@@ -289,6 +289,19 @@ namespace CatGames.CatVillage.Gameplay
             _crateCount -= count;
         }
 
+        /// <summary>상자에서 그 아이템 하나를 뺀다 (마지막 하나였으면 항목이 사라진다). 든 것이 없거나 id 가 비었으면 false 이고 그대로다.</summary>
+        public bool TryTakeFromCrate(string itemId)
+        {
+            int index = string.IsNullOrEmpty(itemId) ? NotFound : IndexOfEntry(itemId);
+            if (index == NotFound)
+            {
+                return false;
+            }
+
+            RemoveFromCrate(index, 1);
+            return true;
+        }
+
         /// <summary>
         /// 복원용. worker 는 NoWorker 이거나 범위 안이어야 하고 날짜는 0 이상이어야 한다 (아니면 ArgumentOutOfRangeException).
         /// 그 주민이 이미 다른 일을 맡고 있으면 ArgumentException. 던지면 아무것도 바꾸지 않는다.

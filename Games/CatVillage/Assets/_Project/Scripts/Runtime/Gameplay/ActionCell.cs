@@ -11,7 +11,7 @@ namespace CatGames.CatVillage.Gameplay
     {
         public ActionCell(
             Vector2Int cell, ActionSlot slot, ActionFacts facts, FarmAction farm, Interactable target, ActionKind targetKind,
-            bool decorTakes, float distanceSqr, int facingDot, bool reachedOnlyDiagonally = false)
+            bool decorTakes, float distanceSqr, int facingDot, bool reachedOnlyDiagonally = false, bool isBeside = false)
         {
             Cell = cell;
             Slot = slot;
@@ -23,6 +23,7 @@ namespace CatGames.CatVillage.Gameplay
             DistanceSqr = distanceSqr;
             FacingDot = facingDot;
             ReachedOnlyDiagonally = reachedOnlyDiagonally;
+            IsBeside = isBeside;
         }
 
         /// <summary>지역의 칸.</summary>
@@ -57,5 +58,8 @@ namespace CatGames.CatVillage.Gameplay
         /// 바라보는 쪽에 있으면 앞 칸처럼 친다 (ActionPicker).
         /// </summary>
         public bool ReachedOnlyDiagonally { get; }
+
+        /// <summary>선 칸과 가로나 세로로 맞닿은 칸이면 true (대각선과 선 칸은 false). 곁의 설비로 돌아서기는 이런 칸에서만 고른다 (S18).</summary>
+        public bool IsBeside { get; }
     }
 }

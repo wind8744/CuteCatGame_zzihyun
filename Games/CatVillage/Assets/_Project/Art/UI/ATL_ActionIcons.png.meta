@@ -517,6 +517,72 @@ TextureImporter:
       indices: 
       edges: []
       weights: []
+    - serializedVersion: 2
+      name: SPR_Action_Pot
+      rect:
+        serializedVersion: 2
+        x: 4
+        y: 500
+        width: 120
+        height: 120
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b68ba7e138e6fff5885f53c39c246ff0
+      internalID: -1235080275
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Action_Home
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 500
+        width: 120
+        height: 120
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1a42ee83d792bf35bc00b99f6afb88d2
+      internalID: -927148871
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_Action_Follow
+      rect:
+        serializedVersion: 2
+        x: 252
+        y: 500
+        width: 120
+        height: 120
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 72daf681bbb26a5e43066c10c77c4622
+      internalID: 228444696
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
     outline: []
     customData: 
     physicsShape: []
@@ -535,12 +601,15 @@ TextureImporter:
       SPR_Action_ArrowUp: 1521544805
       SPR_Action_Basket: 523771027
       SPR_Action_Bite: 977009767
+      SPR_Action_Follow: 228444696
       SPR_Action_Heart: 561923394
       SPR_Action_Hoe: -66586340
+      SPR_Action_Home: -927148871
       SPR_Action_Look: -394894658
       SPR_Action_Moon: 124943614
       SPR_Action_Paw: -1520056314
       SPR_Action_PawEmpty: -998756824
+      SPR_Action_Pot: -1235080275
       SPR_Action_Rod: 1118674416
       SPR_Action_RodBite: -854719811
       SPR_Action_Ship: 1006789080

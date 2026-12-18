@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: CatGames.CatVillage::CatGames.CatVillage.Data.ItemDefinition
   _id: Milk
   _kind: 4
-  _icon: {fileID: 21300000, guid: 6c69edf9a06114b48999199c009c19ca, type: 3}
+  _icon: {fileID: 21300000, guid: fa431c68c4a344b78889bed7b8155c06, type: 3}
   _maxStack: 99
   _startingCount: 0
   _crop: {fileID: 0}

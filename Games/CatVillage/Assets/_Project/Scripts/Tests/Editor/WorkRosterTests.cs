@@ -315,6 +315,25 @@ namespace CatGames.CatVillage.Editor.Tests
         }
 
         [Test]
+        public void TryTakeFromCrate_OneAtATime_RemovesEntryAtZeroAndRefusesMissing()
+        {
+            WorkRoster roster = CreateRoster();
+            roster.AddToCrate("Egg", 2);
+            roster.AddToCrate("Milk", 1);
+
+            Assert.IsTrue(roster.TryTakeFromCrate("Egg"));
+            Assert.AreEqual(1, roster.CountInCrate("Egg"));
+            Assert.IsTrue(roster.TryTakeFromCrate("Egg"));
+            Assert.AreEqual(1, roster.CrateEntryCount, "0 이 된 항목이 남았다");
+            Assert.AreEqual("Milk", roster.GetCrateItemId(0));
+
+            Assert.IsFalse(roster.TryTakeFromCrate("Egg"), "없는 것을 뺐다");
+            Assert.IsFalse(roster.TryTakeFromCrate(null));
+            Assert.IsFalse(roster.TryTakeFromCrate(string.Empty));
+            Assert.AreEqual(1, roster.CrateCount, "거절한 빼기가 수를 바꿨다");
+        }
+
+        [Test]
         public void RemoveFromCrateAndSetJob_Invalid_ThrowAndChangeNothing()
         {
             WorkRoster roster = CreateRoster();

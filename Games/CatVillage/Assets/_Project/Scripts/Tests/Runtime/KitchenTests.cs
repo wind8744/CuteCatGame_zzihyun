@@ -21,6 +21,7 @@ namespace CatGames.CatVillage.Tests
         private const string CatnipItemId = "Catnip";
         private const string CarrotItemId = "Carrot";
         private const string PumpkinItemId = "Pumpkin";
+        private const string CabbageItemId = "Cabbage";
 
         // 레시피의 번호. 요리 창의 줄 순서와 같다.
         private const int FishSkewerRow = 0;
@@ -28,11 +29,17 @@ namespace CatGames.CatVillage.Tests
         private const int PuddingRow = 3;
         private const int CatnipCookieRow = 4;
         private const int CarrotCakeRow = 5;
-        private const int RecipeCount = 6;
+        private const int CheeseOmeletRow = 6;
+        private const int EggSaladRow = 7;
+        private const int RecipeCount = 8;
 
         // UI_Kitchen/Content/Window/Row<번호> 아래의 이름.
         private const string DishName = "Dish";
         private const string FirstIngredientIconPath = "Ingredient0/Icon";
+        private const string FirstIngredientCountPath = "Ingredient0/Count";
+
+        // 재료의 그림과 그 숫자의 칸 사이의 틈의 아래 한계 (캔버스 단위, M11b S18).
+        private const float MinIconCountGap = 6f;
         private const string IconNamePrefix = "SPR_Icon_";
 
         // 새 게임의 가방: 칸 0 호미, 1 물뿌리개, 2~3 씨앗, 4 부터 받은 칸, 끝 칸에 낚싯대.
@@ -127,7 +134,7 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator Kitchen_StarterBag_ShowsSixRowsAllUncookable()
+        public IEnumerator Kitchen_StarterBag_ShowsEveryRowUncookable()
         {
             string[] dishIds =
             {
@@ -137,6 +144,8 @@ namespace CatGames.CatVillage.Tests
                 PlayModeTestHelpers.PuddingItemId,
                 PlayModeTestHelpers.CatnipCookieItemId,
                 PlayModeTestHelpers.CarrotCakeItemId,
+                PlayModeTestHelpers.CheeseOmeletItemId,
+                PlayModeTestHelpers.EggSaladItemId,
             };
             string[][] texts =
             {
@@ -146,6 +155,8 @@ namespace CatGames.CatVillage.Tests
                 new[] { "0/1", "0/1" },
                 new[] { "0/2", "0/1" },
                 new[] { "0/2", "0/1", "0/1" },
+                new[] { "0/1", "0/2" },
+                new[] { "0/1", "0/1" },
             };
 
             yield return LoadKitchen(true, null);
@@ -175,6 +186,29 @@ namespace CatGames.CatVillage.Tests
                 IconNamePrefix + PlayModeTestHelpers.MinnowItemId,
                 RowSpriteName(FishSkewerRow, FirstIngredientIconPath),
                 "첫 줄의 재료 아이콘");
+
+            yield return CloseKitchen();
+        }
+
+        [UnityTest]
+        public IEnumerator IngredientIcon_KeepsAGapFromItsCount()
+        {
+            yield return LoadKitchen(true, null);
+            yield return OpenKitchen();
+
+            // 폭을 채우는 그림 (치즈, 생선) 이 숫자에 닿지 않게, 그림의 칸이 숫자의 칸보다 틈만큼 왼쪽에서 끝난다 (S18). 칸은 줄마다 같은 조립이다.
+            for (int row = 0; row < RecipeCount; row++)
+            {
+                Transform parent = KitchenRow(row).transform;
+                var icon = (RectTransform)parent.Find(FirstIngredientIconPath);
+                var count = (RectTransform)parent.Find(FirstIngredientCountPath);
+                float iconRight = icon.anchoredPosition.x + icon.rect.xMax;
+                float countLeft = count.anchoredPosition.x + count.rect.xMin;
+                Assert.GreaterOrEqual(
+                    countLeft - iconRight, MinIconCountGap, "재료의 그림과 숫자 사이에 틈이 없다: 줄 " + row.ToString(CultureInfo.InvariantCulture));
+                Assert.GreaterOrEqual(
+                    icon.anchoredPosition.x + icon.rect.xMin, ((RectTransform)icon.parent).rect.xMin, "재료의 그림이 제 칸의 왼쪽을 넘는다");
+            }
 
             yield return CloseKitchen();
         }
@@ -503,7 +537,7 @@ namespace CatGames.CatVillage.Tests
             Assert.IsFalse(Kitchen.IsOpen, "전제: 요리 창이 닫혀 있다");
             string[] snapshot = SnapshotBag();
 
-            // 꺼진 창의 버튼도 코드로는 눌린다. 이름이 같은 버튼이 여섯이라 그 줄에서 직접 찾는다.
+            // 꺼진 창의 버튼도 코드로는 눌린다. 이름이 같은 버튼이 줄마다 있어 그 줄에서 직접 찾는다.
             Button cookButton = KitchenRow(FishSkewerRow).GetComponentInChildren<Button>(true);
             Assert.IsTrue(cookButton != null, "줄에 버튼이 없다");
             Assert.AreEqual(CookButtonName, cookButton.name);
@@ -605,6 +639,36 @@ namespace CatGames.CatVillage.Tests
             Assert.IsFalse(Shop.IsOpen, "요리 창이 떠 있는데 가게 창이 떴다");
             Assert.IsFalse(Board.IsOpen, "요리 창이 떠 있는데 게시판 창이 떴다");
             Assert.IsTrue(Kitchen.IsOpen, "다른 창의 요청에 요리 창이 닫혔다");
+            yield return CloseKitchen();
+        }
+
+        [UnityTest]
+        public IEnumerator Cook_ChainDishes_UseTheAteliersGoods()
+        {
+            // 사슬의 끝 (M11b S14): 공방의 치즈와 절임 달걀이 화덕의 재료다. 창의 맨 아랫줄 둘을 진짜 버튼으로 누른다.
+            yield return LoadKitchen(true, PlayModeTestHelpers.StarterBagJson(
+                PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.CheeseItemId, 2),
+                PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.EggItemId, 2),
+                PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.PickledEggItemId, 1),
+                PlayModeTestHelpers.SlotJson(CabbageItemId, 1)));
+            yield return OpenKitchen();
+            Assert.IsTrue(Kitchen.IsRowCookable(CheeseOmeletRow), "재료가 있는데 오믈렛의 Cook 이 꺼져 있다");
+            Assert.IsTrue(Kitchen.IsRowCookable(EggSaladRow), "재료가 있는데 달걀 샐러드의 Cook 이 꺼져 있다");
+
+            PlayModeTestHelpers.Click(KitchenRow(CheeseOmeletRow).transform, CookButtonName);
+            Assert.AreEqual(1, Bag.CountOf(PlayModeTestHelpers.CheeseOmeletItemId), "오믈렛이 가방에 들지 않았다");
+            Assert.AreEqual(1, Bag.CountOf(PlayModeTestHelpers.CheeseItemId), "치즈가 하나 줄지 않았다");
+            Assert.AreEqual(0, Bag.CountOf(PlayModeTestHelpers.EggItemId), "달걀이 둘 줄지 않았다");
+            Assert.IsFalse(Kitchen.IsRowCookable(CheeseOmeletRow), "달걀이 없는데 오믈렛의 Cook 이 켜져 있다");
+
+            PlayModeTestHelpers.Click(KitchenRow(EggSaladRow).transform, CookButtonName);
+            Assert.AreEqual(1, Bag.CountOf(PlayModeTestHelpers.EggSaladItemId), "달걀 샐러드가 가방에 들지 않았다");
+            Assert.AreEqual(0, Bag.CountOf(PlayModeTestHelpers.PickledEggItemId), "절임 달걀이 줄지 않았다");
+            Assert.AreEqual(0, Bag.CountOf(CabbageItemId), "양배추가 줄지 않았다");
+            Assert.IsTrue(Kitchen.IsRowEatable(CheeseOmeletRow), "가진 오믈렛의 Eat 이 꺼져 있다");
+            Assert.IsTrue(Kitchen.IsRowEatable(EggSaladRow), "가진 달걀 샐러드의 Eat 이 꺼져 있다");
+            AssertNotice(CookedText);
+            LogAssert.NoUnexpectedReceived();
             yield return CloseKitchen();
         }
 

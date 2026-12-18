@@ -98,6 +98,67 @@ namespace CatGames.CatVillage.Editor.Tests
         }
 
         [Test]
+        public void Pick_CompanionOfferedAfterWait_IsLastOfAll()
+        {
+            // M11b S15 "멈추면 대상": 멈춰 서서 기다린 뒤에도(offersCompanion) 이웃의 동반은 맨 마지막이다. 어느 자리든 다른 할 일이 하나라도 있으면 그것이다.
+            Vector2Int back = Stand + Vector2Int.left;
+            ActionCell companion = Cell(ActionSlot.Neighbor, ActionFacts.Pet | ActionFacts.Companion, cell: back, distanceSqr: 0.5f);
+            Vector2Int side = Stand + Vector2Int.up;
+            var others = new (ActionKind Kind, ActionCell Cell)[]
+            {
+                (ActionKind.Till, Cell(ActionSlot.Front, ActionFacts.Farm, FarmAction.Till)),
+                (ActionKind.Water, Cell(ActionSlot.Own, ActionFacts.Farm, FarmAction.Water, cell: Stand)),
+                (ActionKind.Place, Cell(ActionSlot.Front, ActionFacts.Decor)),
+                (ActionKind.Take, Cell(ActionSlot.Front, ActionFacts.Decor, decorTakes: true)),
+                (ActionKind.Cast, Cell(ActionSlot.Ahead, ActionFacts.Cast, cell: Stand + Right * 2)),
+                (ActionKind.Load, Cell(ActionSlot.Front, ActionFacts.Interactable, targetKind: ActionKind.Load)),
+                (ActionKind.Talk, Cell(ActionSlot.Neighbor, ActionFacts.Interactable, targetKind: ActionKind.Talk, cell: side, distanceSqr: 2f)),
+                (ActionKind.Open, Cell(ActionSlot.Neighbor, ActionFacts.Interactable, targetKind: ActionKind.Open, cell: side, distanceSqr: 2f)),
+                (ActionKind.Collect, Cell(ActionSlot.Neighbor, ActionFacts.Interactable, targetKind: ActionKind.Collect, cell: side, distanceSqr: 2f)),
+                (ActionKind.Forage, Cell(ActionSlot.Neighbor, ActionFacts.Forage, cell: side, distanceSqr: 2f)),
+                (ActionKind.Pet, Cell(ActionSlot.Neighbor, ActionFacts.Pet, cell: side, distanceSqr: 2f)),
+            };
+            foreach ((ActionKind kind, ActionCell other) in others)
+            {
+                AssertOffer(kind, other.Cell, PickStanding(false, companion, other));
+                AssertOffer(kind, other.Cell, PickStanding(true, other, companion));
+            }
+
+            // 든 요리(먹기)와 낚시도 먼저다.
+            ActionOffer eat = PickStanding(true, companion);
+            Assert.AreEqual(ActionKind.Eat, eat.Kind, "요리를 들었으면 먹기다");
+            Assert.AreEqual(ActionSlot.Self, eat.Slot);
+            ActionCell[] only = { companion };
+            Assert.AreEqual(ActionKind.Reel, ActionPicker.Pick(only, 1, true, false, false, ActionOffer.None, Stick, true).Kind, "낚시 중이면 당기기다");
+
+            // 아무것도 없으면 동반이다. 기다리지 않았으면(끄면) 할 일이 없다.
+            ActionOffer last = PickStanding(false, Empty(ActionSlot.Front), Empty(ActionSlot.Own), companion);
+            AssertOffer(ActionKind.Pet, back, last);
+            Assert.AreEqual(ActionSlot.Companion, last.Slot);
+            Assert.IsFalse(Pick(companion).HasAction, "기다리지 않았는데 이웃의 동반을 골랐다");
+
+            // 올라온 다음 프레임에 걷거나 다른 일이 생기면 붙들지 않는다.
+            Assert.IsFalse(ActionPicker.Pick(only, 1, false, false, false, last, Stick).HasAction, "걷기 시작했는데 동반을 붙들었다");
+            ActionCell forage = Cell(ActionSlot.Neighbor, ActionFacts.Forage, cell: side, distanceSqr: 2f);
+            ActionCell[] both = { companion, forage };
+            AssertOffer(ActionKind.Forage, side, ActionPicker.Pick(both, both.Length, false, false, false, last, Stick, true));
+        }
+
+        [Test]
+        public void KindOf_CompanionSlot_OnlyTheCompanion()
+        {
+            // 누른 프레임의 다시 묻기가 보는 규칙: 그 칸에 동반이 그대로 있을 때만 같은 일이다.
+            Vector2Int back = Stand + Vector2Int.left;
+            ActionFacts companion = ActionFacts.Pet | ActionFacts.Companion;
+            var offer = new ActionOffer(ActionKind.Pet, back, ActionSlot.Companion, null);
+            Assert.IsTrue(ActionPicker.IsStillOffered(offer, Cell(ActionSlot.Companion, companion, cell: back)));
+            Assert.IsFalse(ActionPicker.IsStillOffered(offer, Cell(ActionSlot.Companion, ActionFacts.None, cell: back)), "동반이 떠났다");
+            Assert.IsFalse(ActionPicker.IsStillOffered(offer, Cell(ActionSlot.Companion, ActionFacts.Pet, cell: back)), "동반이 아닌 애완동물이다");
+            Assert.AreEqual(
+                ActionKind.None, ActionPicker.KindOf(Cell(ActionSlot.Companion, ActionFacts.Farm | ActionFacts.Forage | ActionFacts.Decor, FarmAction.Till)));
+        }
+
+        [Test]
         public void KindOf_ShippingBin_OnlyWhenFacingIt()
         {
             // M10d R1: 출하는 가방의 수확물을 확인 없이 내보낸다. 상자를 마주 볼 때(앞 칸)만이다.
@@ -110,6 +171,194 @@ namespace CatGames.CatVillage.Editor.Tests
             ActionCell cornered = Cell(
                 ActionSlot.Neighbor, bin, targetKind: ActionKind.Ship, cell: Stand + new Vector2Int(1, 1), facingDot: 1, onlyDiagonal: true);
             Assert.IsFalse(Pick(Empty(ActionSlot.Front), cornered).HasAction);
+        }
+
+        [Test]
+        public void KindOf_StationLoad_OnlyWhenFacingIt()
+        {
+            // M11b S11: 넣기는 가방의 재료를 확인 없이 쓴다. 출하와 같이 설비를 마주 볼 때(앞 칸)만이다.
+            ActionFacts station = ActionFacts.Interactable;
+            Assert.AreEqual(ActionKind.Load, ActionPicker.KindOf(Cell(ActionSlot.Front, station, targetKind: ActionKind.Load)));
+            Assert.AreEqual(ActionKind.None, ActionPicker.KindOf(Cell(ActionSlot.Neighbor, station, targetKind: ActionKind.Load)));
+            Assert.AreEqual(ActionKind.None, ActionPicker.KindOf(Cell(ActionSlot.Own, station, targetKind: ActionKind.Load)));
+            Assert.AreEqual(ActionKind.None, ActionPicker.KindOf(Cell(ActionSlot.Ahead, station, targetKind: ActionKind.Load)));
+
+            // 대각선으로 스치는 것만으로는 (이웃 칸의 설비) 아무것도 뜨지 않는다. 마주 보면 넣기가 뜬다.
+            ActionCell diagonal = Cell(
+                ActionSlot.Neighbor, station, targetKind: ActionKind.Load, cell: Stand + Vector2Int.up + Vector2Int.left, distanceSqr: 2f);
+            Assert.IsFalse(Pick(Empty(ActionSlot.Front), diagonal).HasAction);
+            ActionCell faced = Cell(ActionSlot.Front, station, targetKind: ActionKind.Load, cell: Stand + Right);
+            AssertOffer(ActionKind.Load, Stand + Right, Pick(faced));
+        }
+
+        [Test]
+        public void KindOf_StationLoadBeside_IsTurnNotLoad()
+        {
+            // S18 (ux1): 가로·세로로 맞닿은 이웃의 설비에 넣을 칸이 있으면 돌아서기다. 넣기가 아니라서 재료를 쓰지 않는다.
+            ActionFacts station = ActionFacts.Interactable | ActionFacts.Station;
+            ActionCell beside = Cell(
+                ActionSlot.Neighbor, station, targetKind: ActionKind.Load, cell: Stand + Vector2Int.up, distanceSqr: 1f, isBeside: true);
+            Assert.AreEqual(ActionKind.Turn, ActionPicker.KindOf(beside));
+
+            // 대각선의 이웃, 발밑, 앞의 앞은 돌아서도 앞 칸이 되지 않는다.
+            Assert.AreEqual(ActionKind.None, ActionPicker.KindOf(Cell(ActionSlot.Neighbor, station, targetKind: ActionKind.Load)));
+            Assert.AreEqual(ActionKind.None, ActionPicker.KindOf(Cell(ActionSlot.Own, station, targetKind: ActionKind.Load, isBeside: true)));
+            Assert.AreEqual(ActionKind.None, ActionPicker.KindOf(Cell(ActionSlot.Ahead, station, targetKind: ActionKind.Load, isBeside: true)));
+
+            // 다 된 것이 있는 설비의 꺼내기는 곁에서도 제 일 그대로다. 칸이 전부 익는 중인 설비 (들여다보기) 는 곁에서 아무것도 뜨지 않는다:
+            // 돌아서도 넣을 수 없으니 돌아서기도 아니다.
+            Assert.AreEqual(
+                ActionKind.Collect,
+                ActionPicker.KindOf(Cell(ActionSlot.Neighbor, station, targetKind: ActionKind.Collect, isBeside: true)));
+            Assert.AreEqual(
+                ActionKind.None, ActionPicker.KindOf(Cell(ActionSlot.Neighbor, station, targetKind: ActionKind.Open, isBeside: true)));
+
+            // 출하 상자는 곁에 있어도 돌아서기가 없다 (넣기만의 길이다).
+            Assert.AreEqual(
+                ActionKind.None,
+                ActionPicker.KindOf(Cell(ActionSlot.Neighbor, ActionFacts.Interactable, targetKind: ActionKind.Ship, isBeside: true)));
+        }
+
+        [Test]
+        public void Pick_Turn_OnlyWhenThereIsNothingElse()
+        {
+            ActionFacts station = ActionFacts.Interactable | ActionFacts.Station;
+            Vector2Int up = Stand + Vector2Int.up;
+            ActionCell beside = Cell(ActionSlot.Neighbor, station, targetKind: ActionKind.Load, cell: up, distanceSqr: 1f, isBeside: true);
+
+            // 다른 할 일이 없으면 돌아서기고, 옅은 제안이다.
+            ActionOffer turn = Pick(Empty(ActionSlot.Front), Empty(ActionSlot.Own, Stand), beside);
+            AssertOffer(ActionKind.Turn, up, turn);
+            Assert.AreEqual(ActionSlot.Neighbor, turn.Slot);
+            Assert.IsTrue(turn.IsSoft, "돌아서기가 보통 제안의 진하기다");
+
+            // 어느 자리든 다른 할 일이 하나라도 있으면 그것이다. 더 먼 이웃이어도, 든 요리의 먹기여도.
+            Vector2Int far = Stand + Vector2Int.down + Vector2Int.left;
+            ActionCell forage = Cell(ActionSlot.Neighbor, ActionFacts.Forage, cell: far, distanceSqr: 2f);
+            AssertOffer(ActionKind.Forage, far, Pick(beside, forage));
+            ActionCell soil = Cell(ActionSlot.Front, ActionFacts.Farm, FarmAction.Till);
+            AssertOffer(ActionKind.Till, Stand + Right, Pick(soil, beside));
+            ActionCell[] cells = { Empty(ActionSlot.Front), beside };
+            Assert.AreEqual(ActionKind.Eat, ActionPicker.Pick(cells, cells.Length, false, false, true, ActionOffer.None, Stick).Kind);
+
+            // 지난번에 보인 돌아서기를 붙들지 않는다 (다른 일이 생기면 바로 그 일이다).
+            ActionCell[] both = { beside, forage };
+            AssertOffer(ActionKind.Forage, far, ActionPicker.Pick(both, both.Length, false, false, false, turn, Stick));
+
+            // 설비 둘 사이에 서면 가까운 쪽이다.
+            ActionCell nearer = Cell(
+                ActionSlot.Neighbor, station, targetKind: ActionKind.Load, cell: Stand + Vector2Int.left, distanceSqr: 0.6f, isBeside: true);
+            AssertOffer(ActionKind.Turn, Stand + Vector2Int.left, Pick(beside, nearer));
+
+            // 보통 제안은 옅지 않다.
+            Assert.IsFalse(Pick(soil).IsSoft);
+            Assert.IsFalse(ActionOffer.None.IsSoft);
+        }
+
+        [Test]
+        public void Pick_TurnWhileWalking_IsNotOffered()
+        {
+            // S18 재리뷰: 돌아서기는 먹기처럼 멈춰 선 자리의 일이다. 걷는 동안 (offersTurn 이 꺼진다) 에는 곁의 설비가 있어도 뜨지 않는다.
+            ActionFacts station = ActionFacts.Interactable | ActionFacts.Station;
+            Vector2Int up = Stand + Vector2Int.up;
+            ActionCell[] cells =
+            {
+                Empty(ActionSlot.Front),
+                Cell(ActionSlot.Neighbor, station, targetKind: ActionKind.Load, cell: up, distanceSqr: 1f, isBeside: true),
+            };
+            AssertOffer(ActionKind.Turn, up, ActionPicker.Pick(cells, cells.Length, false, false, false, ActionOffer.None, Stick));
+            Assert.IsFalse(
+                ActionPicker.Pick(cells, cells.Length, false, false, false, ActionOffer.None, Stick, false, false).HasAction,
+                "걷는 동안 돌아서기가 떴다");
+
+            // 걷는 동안에도 다른 일은 그대로다 (마주 본 설비의 넣기, 곁의 설비의 꺼내기).
+            ActionCell[] facing = { Cell(ActionSlot.Front, station, targetKind: ActionKind.Load) };
+            Assert.AreEqual(
+                ActionKind.Load, ActionPicker.Pick(facing, facing.Length, false, false, false, ActionOffer.None, Stick, false, false).Kind);
+            ActionCell[] ready =
+            {
+                Empty(ActionSlot.Front),
+                Cell(ActionSlot.Neighbor, station, targetKind: ActionKind.Collect, cell: up, distanceSqr: 1f, isBeside: true),
+            };
+            Assert.AreEqual(
+                ActionKind.Collect, ActionPicker.Pick(ready, ready.Length, false, false, false, ActionOffer.None, Stick, false, false).Kind);
+        }
+
+        [Test]
+        public void KindOf_StationOpen_OnlyWhenFacingIt()
+        {
+            // S18 재리뷰: 칸이 전부 익는 중인 설비의 들여다보기 (Open) 는 넣기처럼 마주 볼 때(앞 칸)만이다.
+            ActionFacts station = ActionFacts.Interactable | ActionFacts.Station;
+            Assert.AreEqual(ActionKind.Open, ActionPicker.KindOf(Cell(ActionSlot.Front, station, targetKind: ActionKind.Open)));
+            Assert.AreEqual(ActionKind.None, ActionPicker.KindOf(Cell(ActionSlot.Neighbor, station, targetKind: ActionKind.Open)));
+            Assert.AreEqual(ActionKind.None, ActionPicker.KindOf(Cell(ActionSlot.Own, station, targetKind: ActionKind.Open)));
+            Assert.AreEqual(ActionKind.None, ActionPicker.KindOf(Cell(ActionSlot.Ahead, station, targetKind: ActionKind.Open)));
+
+            // 대각선에서만 닿는 자리여도 앞 칸이 아니면 뜨지 않는다.
+            ActionCell cornered = Cell(
+                ActionSlot.Neighbor, station, targetKind: ActionKind.Open, cell: Stand + new Vector2Int(1, 1), facingDot: 1, onlyDiagonal: true);
+            Assert.IsFalse(Pick(Empty(ActionSlot.Front), cornered).HasAction);
+
+            // 설비가 아닌 대상의 열기 (게시판, 책장, 가게) 는 그대로 곁에서도 고른다.
+            Assert.AreEqual(
+                ActionKind.Open, ActionPicker.KindOf(Cell(ActionSlot.Neighbor, ActionFacts.Interactable, targetKind: ActionKind.Open)));
+        }
+
+        [Test]
+        public void Pick_BetweenARipeningStationAndAReadyOne_CollectWins()
+        {
+            // 두 설비 사이 칸에 서서 어느 쪽도 마주 보지 않는다: 왼쪽은 칸이 전부 익는 중 (들여다보기), 오른쪽은 다 된 것이 있다 (꺼내기).
+            // 거리도 순위 (시설) 도 바라보는 쪽도 같아 먼저 본 칸이 이기던 자리다. 들여다보기가 먼저 보여도, 바라보는 쪽이어도 꺼내기다.
+            ActionFacts station = ActionFacts.Interactable | ActionFacts.Station;
+            Vector2Int left = Stand + Vector2Int.left;
+            Vector2Int right = Stand + Vector2Int.right;
+            ActionCell ripening = Cell(
+                ActionSlot.Neighbor, station, targetKind: ActionKind.Open, cell: left, distanceSqr: 1f, isBeside: true);
+            ActionCell ready = Cell(
+                ActionSlot.Neighbor, station, targetKind: ActionKind.Collect, cell: right, distanceSqr: 1f, isBeside: true);
+            ActionCell front = Empty(ActionSlot.Front, Stand + Vector2Int.up);
+            AssertOffer(ActionKind.Collect, right, Pick(front, ripening, ready));
+            AssertOffer(ActionKind.Collect, right, Pick(front, ready, ripening));
+
+            ActionCell ripeningFaced = Cell(
+                ActionSlot.Neighbor, station, targetKind: ActionKind.Open, cell: left, distanceSqr: 0.5f, facingDot: 1, isBeside: true);
+            AssertOffer(ActionKind.Collect, right, Pick(front, ripeningFaced, ready));
+
+            // 익는 설비를 마주 보면 그 들여다보기다 (앞 칸이 이웃보다 먼저다).
+            ActionCell ripeningFront = Cell(ActionSlot.Front, station, targetKind: ActionKind.Open, cell: left);
+            AssertOffer(ActionKind.Open, left, Pick(ripeningFront, ready));
+        }
+
+        [Test]
+        public void Pick_StationBeside_NeverOffersTheCompanion()
+        {
+            // S18 (ux1): 설비 곁에서 멈춘 손이 든 수확물을 동반에게 먹이지 않게, 설비가 앞이나 가로·세로 곁에 있는 동안 "멈추면 대상"을 올리지 않는다.
+            // 그 설비에 지금 할 일이 없어도 (방금 꺼내 넣기가 잠깐 막힌 사이처럼) 마찬가지다.
+            ActionCell companion = Cell(
+                ActionSlot.Neighbor, ActionFacts.Pet | ActionFacts.Companion, cell: Stand + Vector2Int.left, distanceSqr: 0.5f, isBeside: true);
+            ActionCell idleBeside = Cell(ActionSlot.Neighbor, ActionFacts.Station, cell: Stand + Vector2Int.up, distanceSqr: 1f, isBeside: true);
+            ActionCell idleFront = Cell(ActionSlot.Front, ActionFacts.Station);
+            Assert.IsFalse(PickStanding(false, Empty(ActionSlot.Front), companion, idleBeside).HasAction, "곁의 설비 옆에서 동반이 올라왔다");
+            Assert.IsFalse(PickStanding(false, idleFront, companion).HasAction, "마주 본 설비 앞에서 동반이 올라왔다");
+
+            // 대각선의 설비는 곁이 아니다: 동반이 올라온다.
+            ActionCell idleDiagonal = Cell(
+                ActionSlot.Neighbor, ActionFacts.Station, cell: Stand + Vector2Int.up + Vector2Int.right, distanceSqr: 2f);
+            ActionOffer offered = PickStanding(false, Empty(ActionSlot.Front), companion, idleDiagonal);
+            Assert.AreEqual(ActionSlot.Companion, offered.Slot, "대각선의 설비가 동반을 막았다");
+            Assert.IsTrue(offered.IsSoft, "멈춰서 뜬 동반이 보통 제안의 진하기다");
+        }
+
+        [Test]
+        public void KindOf_StationCollect_FromAnyTouchingSlot()
+        {
+            // 다 된 것을 꺼내는 것은 얻기만 한다 (산출물 줍기와 같은 종류). 마주 보지 않아도 곁에서 된다.
+            ActionFacts station = ActionFacts.Interactable;
+            Assert.AreEqual(ActionKind.Collect, ActionPicker.KindOf(Cell(ActionSlot.Front, station, targetKind: ActionKind.Collect)));
+            Assert.AreEqual(ActionKind.Collect, ActionPicker.KindOf(Cell(ActionSlot.Neighbor, station, targetKind: ActionKind.Collect)));
+
+            ActionCell beside = Cell(ActionSlot.Neighbor, station, targetKind: ActionKind.Collect, cell: Stand + Vector2Int.up, distanceSqr: 1f);
+            AssertOffer(ActionKind.Collect, Stand + Vector2Int.up, Pick(Empty(ActionSlot.Front), beside));
         }
 
         [Test]
@@ -336,6 +585,12 @@ namespace CatGames.CatVillage.Editor.Tests
             return ActionPicker.Pick(cells, cells.Length, false, false, false, ActionOffer.None, Stick);
         }
 
+        // 멈춰 서서 다 기다린 뒤의 고르기.
+        private static ActionOffer PickStanding(bool holdsDish, params ActionCell[] cells)
+        {
+            return ActionPicker.Pick(cells, cells.Length, false, false, holdsDish, ActionOffer.None, Stick, true);
+        }
+
         private static void AssertOffer(ActionKind kind, Vector2Int cell, ActionOffer offer)
         {
             Assert.AreEqual(kind, offer.Kind, "종류");
@@ -354,10 +609,11 @@ namespace CatGames.CatVillage.Editor.Tests
 
         private static ActionCell Cell(
             ActionSlot slot, ActionFacts facts, FarmAction farm = FarmAction.None, ActionKind targetKind = ActionKind.None,
-            bool decorTakes = false, Vector2Int? cell = null, float distanceSqr = 1f, int facingDot = 0, bool onlyDiagonal = false)
+            bool decorTakes = false, Vector2Int? cell = null, float distanceSqr = 1f, int facingDot = 0, bool onlyDiagonal = false,
+            bool isBeside = false)
         {
             return new ActionCell(
-                cell ?? Stand + Right, slot, facts, farm, null, targetKind, decorTakes, distanceSqr, facingDot, onlyDiagonal);
+                cell ?? Stand + Right, slot, facts, farm, null, targetKind, decorTakes, distanceSqr, facingDot, onlyDiagonal, isBeside);
         }
     }
 }

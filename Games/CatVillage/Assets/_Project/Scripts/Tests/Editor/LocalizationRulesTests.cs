@@ -203,7 +203,7 @@ namespace CatGames.CatVillage.Editor.Tests
             string[] exemptNames = GameplayLiteralExemptNames();
 
             // 상수가 아니어도 패널·정산에 넘기는 호출의 첫 인자 자리에 글자 리터럴을 두지 않는다.
-            var directLiteral = new Regex(@"\.(AddCount|AddLine|SetTitle|SetHint|SetTab|SetColumn|SetResult|SetPrize)\(\s*(\w+,\s*)?""");
+            var directLiteral = new Regex(@"\.(AddCount|SetCount|AddLine|SetTitle|SetHint|SetTab|SetColumn|SetResult|SetPrize)\(\s*(\w+,\s*)?""");
 
             var offenders = new List<string>();
             foreach (string file in GameplayFiles())
@@ -293,7 +293,14 @@ namespace CatGames.CatVillage.Editor.Tests
         private static string[] GameplayLiteralExemptNames()
         {
             // RetiredHoeId·RetiredWateringCanId: 없앤 아이템의 저장 속 id 다 (M11 S7). 옛 저장을 읽을 때만 견주고 화면에 닿지 않는다.
-            return new[] { "SaveSectionId", "ExpandConfirmKey", "RetiredHoeId", "RetiredWateringCanId" };
+            // FirstVersionTrophy…Id: 도감의 버전 1 의 저장이 적힌 때에 아이템의 칸이 있던 분류의 기념 가구의 id 다 (M11b S18).
+            // 옛 저장을 읽을 때만 견주고 화면에 닿지 않는다.
+            return new[]
+            {
+                "SaveSectionId", "ExpandConfirmKey", "RetiredHoeId", "RetiredWateringCanId", "FirstVersionTrophyCropsId",
+                "FirstVersionTrophyFishId", "FirstVersionTrophyForageId", "FirstVersionTrophyRanchId", "FirstVersionTrophyDishesId",
+                "FirstVersionTrophyFurnitureId",
+            };
         }
 
         private static string[] GameplayFiles()

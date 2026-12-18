@@ -20,7 +20,9 @@ namespace CatGames.CatVillage.Tests
         private const int HotPotRow = 2;
         private const int PuddingRow = 3;
         private const int CatnipCookieRow = 4;
-        private const int RecipeCount = 6;
+        private const int CheeseOmeletRow = 6;
+        private const int EggSaladRow = 7;
+        private const int RecipeCount = 8;
 
         private const int TwoDishes = 2;
         private const int OneDish = 1;
@@ -473,6 +475,41 @@ namespace CatGames.CatVillage.Tests
 
             Assert.AreEqual(OneDish, Bag.CountOf(PlayModeTestHelpers.PuddingItemId), "오늘 이미 먹었는데 비싼 요리를 먹었다");
             AssertNotice(AlreadyFedText);
+        }
+
+        // M11b S17: 가공품으로 만든 요리 둘도 걸음의 배수는 같고, 하루에 둘을 먹어 쌓이지 않는다.
+        [UnityTest]
+        public IEnumerator EatButton_ChainDishesOneAfterAnother_SpeedDoesNotStack()
+        {
+            yield return LoadKitchen(true, PlayModeTestHelpers.StarterBagJson(
+                PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.CheeseOmeletItemId, OneDish),
+                PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.EggSaladItemId, OneDish)));
+            yield return OpenKitchen();
+            ClickEat(CheeseOmeletRow);
+            AssertNotFed("비싼 요리의 첫 탭 뒤");
+            yield return WaitPastEatGap();
+            ClickEat(CheeseOmeletRow);
+            Assert.AreEqual(0, Bag.CountOf(PlayModeTestHelpers.CheeseOmeletItemId), "둘째 탭에 오믈렛을 먹지 않았다");
+            AssertFed("오믈렛을 먹은 뒤");
+
+            yield return WaitPastEatGap();
+            ClickEat(EggSaladRow);
+            yield return WaitPastEatGap();
+            ClickEat(EggSaladRow);
+            Assert.AreEqual(OneDish, Bag.CountOf(PlayModeTestHelpers.EggSaladItemId), "같은 날 둘째 요리를 먹었다");
+            AssertFed("같은 날 둘째 요리를 누른 뒤");
+            yield return CloseKitchen();
+
+            // 다음 날에는 풀리고, 달걀 샐러드도 같은 배수다.
+            yield return Sleep();
+            AssertNotFed("다음 날 아침");
+            yield return OpenKitchen();
+            ClickEat(EggSaladRow);
+            yield return WaitPastEatGap();
+            ClickEat(EggSaladRow);
+            Assert.AreEqual(0, Bag.CountOf(PlayModeTestHelpers.EggSaladItemId), "다음 날 달걀 샐러드를 먹지 않았다");
+            AssertFed("달걀 샐러드를 먹은 뒤");
+            yield return CloseKitchen();
         }
 
         [UnityTest]

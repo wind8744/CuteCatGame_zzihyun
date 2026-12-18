@@ -19,7 +19,7 @@ namespace CatGames.CatVillage.Tests
         private const string EconomySectionId = "economy";
 
         // 새 게임의 골든. 이 글자가 바뀌면 이미 저장된 파일을 읽지 못한다.
-        private const string NewGameWorkText = "{\"_jobs\":[{\"_jobId\":\"Water\",\"_residentId\":\"\",\"_workedDay\":0,\"_unpaidDay\":0},{\"_jobId\":\"Ranch\",\"_residentId\":\"\",\"_workedDay\":0,\"_unpaidDay\":0},{\"_jobId\":\"Gather\",\"_residentId\":\"\",\"_workedDay\":0,\"_unpaidDay\":0}],\"_crate\":[]}";
+        private const string NewGameWorkText = "{\"_jobs\":[{\"_jobId\":\"Water\",\"_residentId\":\"\",\"_workedDay\":0,\"_unpaidDay\":0},{\"_jobId\":\"Ranch\",\"_residentId\":\"\",\"_workedDay\":0,\"_unpaidDay\":0},{\"_jobId\":\"Gather\",\"_residentId\":\"\",\"_workedDay\":0,\"_unpaidDay\":0},{\"_jobId\":\"Atelier\",\"_residentId\":\"\",\"_workedDay\":0,\"_unpaidDay\":0}],\"_crate\":[]}";
 
         // 주민의 표에 없는 id.
         private const string UnknownResidentId = "Bob";

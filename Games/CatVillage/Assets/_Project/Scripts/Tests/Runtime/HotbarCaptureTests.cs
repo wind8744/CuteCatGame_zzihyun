@@ -26,6 +26,7 @@ namespace CatGames.CatVillage.Tests
         private const string GainFileName = "hotbar-gain.png";
         private const string NewGameBagFileName = "m11-s7-ko-hotbar-newgame.png";
         private const string OldSaveBagFileName = "m11-s7-ko-hotbar-v2read.png";
+        private const string FoodBagPrefix = "m11b-s16-bag";
         private const string InventorySectionId = "inventory";
         private const string CatnipItemId = "Catnip";
         private const string CarrotItemId = "Carrot";
@@ -100,6 +101,47 @@ namespace CatGames.CatVillage.Tests
             yield return null;
             SaveShot(directory, OldSaveBagFileName);
             Hotbar.Collapse();
+        }
+
+        [UnityTest]
+        public IEnumerator Capture_HotbarWithProductsGoodsAndDishes()
+        {
+            // 산출물·가공품·요리의 아이콘 열셋 (M11b S16) 을 가방의 실제 크기로. 열둘이 한 판에 들고 남은 하나는 고른 칸에 든다.
+            string directory = RequireDirectory();
+            UseDeviceLanguage(SystemLanguage.Korean);
+            string[][] bags =
+            {
+                new[]
+                {
+                    PlayModeTestHelpers.EggItemId, PlayModeTestHelpers.MilkItemId, PlayModeTestHelpers.CheeseItemId,
+                    PlayModeTestHelpers.PickledEggItemId, PlayModeTestHelpers.AgedCheeseItemId, PlayModeTestHelpers.FishSkewerItemId,
+                    PlayModeTestHelpers.SaladItemId, PlayModeTestHelpers.HotPotItemId, PlayModeTestHelpers.PuddingItemId,
+                    PlayModeTestHelpers.CatnipCookieItemId, PlayModeTestHelpers.CarrotCakeItemId, PlayModeTestHelpers.CheeseOmeletItemId,
+                },
+                new[]
+                {
+                    PlayModeTestHelpers.EggSaladItemId, PlayModeTestHelpers.SaladItemId, PlayModeTestHelpers.CheeseItemId,
+                    PlayModeTestHelpers.AgedCheeseItemId, PlayModeTestHelpers.PickledEggItemId, PlayModeTestHelpers.MilkItemId,
+                    CarrotItemId, CatnipItemId,
+                },
+            };
+            for (int bag = 0; bag < bags.Length; bag++)
+            {
+                var slots = new string[bags[bag].Length];
+                for (int i = 0; i < slots.Length; i++)
+                {
+                    slots[i] = PlayModeTestHelpers.SlotJson(bags[bag][i], i + 1);
+                }
+
+                yield return LoadQuest(true, PlayModeTestHelpers.InventoryJson(0, slots), 0, null);
+                yield return null;
+                string name = FoodBagPrefix + (bag + 1);
+                SaveShot(directory, name + "-collapsed.png");
+                ExpandHotbar();
+                yield return null;
+                SaveShot(directory, name + "-expanded.png");
+                Hotbar.Collapse();
+            }
         }
 
         private IEnumerator CaptureAll(string directory, string prefix)

@@ -33,6 +33,13 @@ namespace CatGames.CatVillage.Core
         public const string ExpandRanchOpens = "expand.ranch.opens";
         public const string ExpandRanchKind = "expand.ranch.kind";
         public const string ExpandRanchPair = "expand.ranch.pair";
+        public const string ExpandBuild = "expand.build";
+        public const string ExpandAtelierBuildTitle = "expand.atelier.buildTitle";
+        public const string ExpandAtelierBuildOpens = "expand.atelier.buildOpens";
+        public const string ExpandAtelierGift = "expand.atelier.gift";
+        public const string ExpandAtelierTitle = "expand.atelier.title";
+        public const string ExpandAtelierOpens = "expand.atelier.opens";
+        public const string ExpandAtelierByHand = "expand.atelier.byHand";
         public const string SummaryHint = "summary.hint";
         public const string ShopTitle = "shop.title";
         public const string ShopBuyMany = "shop.buyMany";
@@ -45,6 +52,8 @@ namespace CatGames.CatVillage.Core
         public const string KitchenEat = "kitchen.eat";
         public const string WorkTitle = "work.title";
         public const string WorkTake = "work.take";
+        public const string WorkFill = "work.fill";
+        public const string WorkMaxPay = "work.maxPay";
         public const string AlmanacTitle = "almanac.title";
         public const string FestivalEnter = "festival.enter";
         public const string FestivalFooter = "festival.footer";
@@ -60,6 +69,10 @@ namespace CatGames.CatVillage.Core
         public const string WorkStatusUnpaid = "work.status.Unpaid";
         public const string WorkStatusNoBarn = "work.status.NoBarn";
         public const string WorkStatusBoxFull = "work.status.BoxFull";
+        public const string WorkStatusNoAtelier = "work.status.NoAtelier";
+        public const string WorkStatusNoRancher = "work.status.NoRancher";
+        public const string WorkStatusNoIngredients = "work.status.NoIngredients";
+        public const string WorkStatusNoOneFree = "work.status.NoOneFree";
         public const string FurnitureShopTitle = "furniture.shopTitle";
         public const string FurnitureCraftTitle = "furniture.craftTitle";
         public const string FurnitureMake = "furniture.make";
@@ -88,6 +101,12 @@ namespace CatGames.CatVillage.Core
         public const string NoticeHomeExpanded = "notice.homeExpanded";
         public const string NoticeFarmExpanded = "notice.farmExpanded";
         public const string NoticeRanchExpanded = "notice.ranchExpanded";
+        public const string NoticeAtelierBuilt = "notice.atelierBuilt";
+        public const string NoticeAtelierHire = "notice.atelierHire";
+        public const string NoticeAtelierExpanded = "notice.atelierExpanded";
+        public const string NoticeAtelierUses = "notice.atelierUses";
+        public const string NoticeAtelierBusyTomorrow = "notice.atelierBusy.tomorrow";
+        public const string NoticeAtelierBusyNights = "notice.atelierBusy.nights";
         public const string NoticePetHungry = "notice.pet.hungry";
         public const string NoticePetBefriended = "notice.pet.befriended";
         public const string NoticePetBefriendedHome = "notice.pet.befriendedHome";
@@ -135,6 +154,9 @@ namespace CatGames.CatVillage.Core
         public const string SummaryLineShipped = "summary.line.shipped";
         public const string SummaryLineEarned = "summary.line.earned";
         public const string SummaryLineForaged = "summary.line.foraged";
+
+        // 글자는 "공방에서 기다리는 것" 이다 (S18). 키의 글자는 처음의 "다 됨" 그대로 둔다 (표의 키를 지우고 다시 만들지 않는다).
+        public const string SummaryLineAtelierWaiting = "summary.line.atelierReady";
         public const string DialogueFriendship = "dialogue.friendship";
         public const string DialogueGive = "dialogue.give";
         public const string WorkHint = "work.hint";
@@ -166,6 +188,7 @@ namespace CatGames.CatVillage.Core
         private const string ItemNamePrefix = "name.item.";
         private const string PetNamePrefix = "name.pet.";
         private const string AnimalNamePrefix = "name.animal.";
+        private const string AtelierNeedsPrefix = "notice.atelierNeeds.";
         private const string CatNamePrefix = "name.cat.";
         private const string FurNamePrefix = "name.fur.";
         private const string AlmanacTabPrefix = "almanac.tab.";
@@ -226,6 +249,14 @@ namespace CatGames.CatVillage.Core
                     return WorkStatusNoBarn;
                 case WorkStatus.BoxFull:
                     return WorkStatusBoxFull;
+                case WorkStatus.NoAtelier:
+                    return WorkStatusNoAtelier;
+                case WorkStatus.NoRancher:
+                    return WorkStatusNoRancher;
+                case WorkStatus.NoIngredients:
+                    return WorkStatusNoIngredients;
+                case WorkStatus.NoOneFree:
+                    return WorkStatusNoOneFree;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(status), status, "알 수 없는 일꾼의 상태다");
             }
@@ -241,6 +272,12 @@ namespace CatGames.CatVillage.Core
         public static string AnimalName(string animalId)
         {
             return AnimalNamePrefix + RequireId(animalId);
+        }
+
+        /// <summary>공방의 설비에 넣을 재료가 가방에 없을 때의 안내의 키 (notice.atelierNeeds.&lt;설비 id&gt;). 문자열을 만들므로 이벤트 때만 부른다.</summary>
+        public static string AtelierNeeds(string stationId)
+        {
+            return AtelierNeedsPrefix + RequireId(stationId);
         }
 
         /// <summary>애완동물 이름의 키 (name.pet.&lt;id&gt;).</summary>

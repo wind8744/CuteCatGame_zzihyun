@@ -42,6 +42,10 @@ namespace CatGames.CatVillage.Editor
         private const float AutoSaveSeconds = 30f;
         private const float NoticeSeconds = 1.5f;
 
+        // 한 번만 일러 주는 안내 (공방의 일꾼, M11b S18) 가 떠 있는 시간과, 이만큼을 못 채우고 덮이면 다시 띄우는 시간 (실제 시간, 초).
+        private const float HintSeconds = 3f;
+        private const float HintMinSeconds = 1f;
+
         // 가질 수 있는 재화의 상한 (SO_GameSettings_Main). 아이템의 값은 이보다 클 수 없다.
         internal const int MaxCoins = 999999;
 
@@ -131,8 +135,10 @@ namespace CatGames.CatVillage.Editor
         /// 새 아이템은 끝에 붙인다 (앞의 순서가 바뀌면 시작 물품의 칸과 가게의 줄이 바뀐다).
         /// 낚싯대 뒤의 열하나는 물고기와 채집물이다. 그 표(PlaceholderWilds.CreateSpecs)의 순서대로 붙는다.
         /// 그 뒤의 둘은 축사의 산출물이다. 그 표(PlaceholderRanch.CreateProducts)의 순서대로 붙는다.
-        /// 그 뒤의 여섯은 요리다. 그 표(PlaceholderCooking.CreateDishes)의 순서대로 붙는다.
-        /// 끝의 열여섯은 가구다 (가구 여덟과 도감의 기념 가구 여덟). 그 표(PlaceholderDecor.CreateFurniture)의 순서대로 붙는다.
+        /// 그 뒤의 여섯은 요리다. 그 표(PlaceholderCooking.CreateDishes)의 앞의 FirstDishCount 개가 순서대로 붙는다.
+        /// 그 뒤의 열여섯은 가구다 (가구 여덟과 도감의 기념 가구 여덟). 그 표(PlaceholderDecor.CreateFurniture)의 순서대로 붙는다.
+        /// 그 뒤의 셋은 공방의 가공품이다 (M11b). 그 표(PlaceholderAtelier.CreateGoods)의 순서대로 붙는다.
+        /// 끝의 둘은 가공품을 쓰는 요리다 (M11b S14, 요리의 표의 나머지). 새 아이템은 늘 끝에 붙인다 (앞의 번호가 밀리지 않게).
         /// </summary>
         internal static ItemSpec[] CreateItemSpecs()
         {
@@ -172,7 +178,7 @@ namespace CatGames.CatVillage.Editor
 
             // 요리도 수확물과 같은 종류다 (출하하고 선물한다). 먹을 수 있는가는 레시피의 결과인가로 답한다.
             PlaceholderCooking.DishSpec[] dishes = PlaceholderCooking.CreateDishes();
-            for (int i = 0; i < dishes.Length; i++)
+            for (int i = 0; i < PlaceholderCooking.FirstDishCount; i++)
             {
                 items.Add(new ItemSpec(
                     dishes[i].Id, ItemKind.Produce, WildMaxStack, WildStartingCount, NoCrop, NoPrice, dishes[i].SellPrice));
@@ -185,6 +191,21 @@ namespace CatGames.CatVillage.Editor
                 items.Add(new ItemSpec(
                     furniture[i].Id, ItemKind.Furniture, FurnitureMaxStack, FurnitureStartingCount, NoCrop, NoPrice,
                     furniture[i].SellPrice));
+            }
+
+            // 공방의 가공품도 수확물과 같은 종류다 (출하하고 선물한다). 묶음과 시작 수량은 축사의 산출물과 같다.
+            PlaceholderAtelier.GoodSpec[] goods = PlaceholderAtelier.CreateGoods();
+            for (int i = 0; i < goods.Length; i++)
+            {
+                items.Add(new ItemSpec(
+                    goods[i].Id, ItemKind.Produce, WildMaxStack, WildStartingCount, NoCrop, NoPrice, goods[i].SellPrice));
+            }
+
+            // 나머지 요리 (M11b S14). 앞의 여섯과 같은 종류다.
+            for (int i = PlaceholderCooking.FirstDishCount; i < dishes.Length; i++)
+            {
+                items.Add(new ItemSpec(
+                    dishes[i].Id, ItemKind.Produce, WildMaxStack, WildStartingCount, NoCrop, NoPrice, dishes[i].SellPrice));
             }
 
             return items.ToArray();
@@ -207,10 +228,18 @@ namespace CatGames.CatVillage.Editor
             return PlaceholderWorldBuilder.DataFolder + ItemAssetPrefix + id + AssetExtension;
         }
 
-        /// <summary>없앤 아이템의 임시 아이콘 경로. 아이템 표에서 빠진 뒤로는 아무도 그리지 않는 그림이다.</summary>
+        /// <summary>아무도 그리지 않게 된 임시 아이콘의 경로 (없앤 아이템, 화풍 그림만 쓰는 아이템).</summary>
         internal static string RetiredIconPath(string id)
         {
             return ItemIconsFolder + IconSpritePrefix + id + PngExtension;
+        }
+
+        /// <summary>
+        /// 화풍 그림만 있는 아이템이면 true: 축사의 산출물, 요리, 공방의 가공품 (M11b S16). 임시 그림을 그리지 않고, 남아 있던 임시 그림 파일은 빌더가 지운다.
+        /// </summary>
+        internal static bool IsPaintedOnly(string itemId)
+        {
+            return PlaceholderRanch.IsProduct(itemId) || PlaceholderCooking.IsDish(itemId) || PlaceholderAtelier.IsGood(itemId);
         }
 
         /// <summary>
@@ -300,6 +329,12 @@ namespace CatGames.CatVillage.Editor
 
             for (int i = 0; i < items.Length; i++)
             {
+                if (IsPaintedOnly(items[i].Id))
+                {
+                    art.Icons.Add(items[i].Id, PaintedIcons.Load(items[i].Id));
+                    continue;
+                }
+
                 string path = ItemIconsFolder + IconSpritePrefix + items[i].Id + PngExtension;
                 // 임시 그림은 늘 그린다 (그림끼리 겹치지 않는지 보는 검증이 전부를 견준다). 새 아이콘이 있는 아이템은 그것을 쓴다 (M10b S5b).
                 Sprite placeholder = PlaceholderArt.CreateSprite(path, PaintIcon(items[i], crops, palettes));
@@ -386,6 +421,8 @@ namespace CatGames.CatVillage.Editor
             SetFloat(settings, "_autoSaveSeconds", AutoSaveSeconds);
             SetInt(settings, "_bagSlotCount", BagSlotCount);
             SetFloat(settings, "_noticeSeconds", NoticeSeconds);
+            SetFloat(settings, "_hintSeconds", HintSeconds);
+            SetFloat(settings, "_hintMinSeconds", HintMinSeconds);
             SetInt(settings, "_maxCoins", MaxCoins);
             SetFloat(settings, "_farmTaskSeconds", FarmTaskSeconds);
             SetFloat(settings, "_cellWaitSeconds", CellWaitSeconds);
@@ -411,6 +448,16 @@ namespace CatGames.CatVillage.Editor
             {
                 DeleteRetiredAsset(RetiredItemAssetPath(retired[i]));
                 DeleteRetiredAsset(RetiredIconPath(retired[i]));
+            }
+
+            // 화풍 그림만 쓰게 된 아이템의 임시 그림 (S16).
+            ItemSpec[] items = CreateItemSpecs();
+            for (int i = 0; i < items.Length; i++)
+            {
+                if (IsPaintedOnly(items[i].Id))
+                {
+                    DeleteRetiredAsset(RetiredIconPath(items[i].Id));
+                }
             }
         }
 
@@ -482,9 +529,10 @@ namespace CatGames.CatVillage.Editor
                     throw Invalid("씨앗의 작물이 작물 표에 없다: " + item.Id + " → " + item.CropId);
                 }
 
-                // 수확물 아이콘의 색은 그 수확물을 내는 작물의 색 표에서 온다. 물고기와 채집물, 축사의 산출물, 요리는 자기 표의 그림으로 그린다.
+                // 수확물 아이콘의 색은 그 수확물을 내는 작물의 색 표에서 온다. 물고기와 채집물, 축사의 산출물, 요리, 공방의 가공품은 자기 표의 그림으로 그린다.
                 if (item.Kind == ItemKind.Produce && !PlaceholderWilds.IsWild(item.Id)
                     && !PlaceholderRanch.IsProduct(item.Id) && !PlaceholderCooking.IsDish(item.Id)
+                    && !PlaceholderAtelier.IsGood(item.Id)
                     && FindCropOfProduce(crops, item.Id) == null)
                 {
                     throw Invalid("수확물을 내는 작물이 작물 표에 없다: " + item.Id);
@@ -712,6 +760,11 @@ namespace CatGames.CatVillage.Editor
 
             for (int i = 0; i < items.Length; i++)
             {
+                if (IsPaintedOnly(items[i].Id))
+                {
+                    continue;
+                }
+
                 names.Add("Icon_" + items[i].Id);
                 paintings.Add(PaintIcon(items[i], crops, palettes));
             }
@@ -944,16 +997,6 @@ namespace CatGames.CatVillage.Editor
                     if (PlaceholderWilds.IsWild(item.Id))
                     {
                         return PlaceholderWilds.PaintIcon(item.Id);
-                    }
-
-                    if (PlaceholderRanch.IsProduct(item.Id))
-                    {
-                        return PlaceholderRanch.PaintIcon(item.Id);
-                    }
-
-                    if (PlaceholderCooking.IsDish(item.Id))
-                    {
-                        return PlaceholderCooking.PaintIcon(item.Id);
                     }
 
                     CropPalette palette = FindPalette(palettes, FindCropOfProduce(crops, item.Id).Id);

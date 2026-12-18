@@ -12,12 +12,15 @@ namespace CatGames.CatVillage.UI
     /// 대사 창의 둘째 버튼(선물 "주기")은 띄울 때마다 보일지와 그 안의 그림을 SetSecondary 로 정한다.
     /// 넓히기 확인의 첫 버튼("넓히기")은 띄울 때마다 눌리는지를 SetPrimaryInteractable 로 정한다 (재화가 모자라면 끈다).
     /// 넓히기 확인에는 본문 아래에 값의 줄(동전 그림 옆의 숫자)과 그 아래의 한 줄(모자란 수)이 있고 SetCost 로 채운다.
+    /// 넓히기 확인의 첫 버튼의 글자는 띄우는 쪽이 SetPrimaryLabel 로 쓴다 (M11b: 공방은 "짓기", 그 밖은 "넓히기").
     /// </summary>
     public sealed class ModalPanel : MonoBehaviour
     {
         [SerializeField] private TMP_Text _title;
         [SerializeField] private TMP_Text _body;
         [SerializeField] private Button _primaryButton;
+        [Tooltip("Optional label of the primary button, when the opener writes it (the expand confirmation). Set with SetPrimaryLabel.")]
+        [SerializeField] private TMP_Text _primaryLabel;
         [SerializeField] private Button _secondaryButton;
         [Tooltip("Optional picture inside the secondary button (the item to give). Set with SetSecondary.")]
         [SerializeField] private Image _secondaryIcon;
@@ -38,6 +41,9 @@ namespace CatGames.CatVillage.UI
 
         /// <summary>본문 글자.</summary>
         public string BodyText => _body.text;
+
+        /// <summary>첫 버튼의 글자. 띄우는 쪽이 쓰는 글자 칸이 없는 패널이면 빈 문자열.</summary>
+        public string PrimaryLabelText => _primaryLabel != null ? _primaryLabel.text : string.Empty;
 
         /// <summary>첫 버튼이 눌리는 상태면 true.</summary>
         public bool IsPrimaryInteractable => _primaryButton.interactable;
@@ -125,6 +131,18 @@ namespace CatGames.CatVillage.UI
         public void SetPrimaryInteractable(bool isInteractable)
         {
             _primaryButton.interactable = isInteractable;
+        }
+
+        /// <summary>
+        /// 첫 버튼의 글자를 정한다 (이미 그 언어의 글자). 띄우는 쪽이 쓰는 글자 칸이 없는 패널에서는 아무것도 하지 않는다.
+        /// 다시 정할 때까지 그대로다.
+        /// </summary>
+        public void SetPrimaryLabel(string label)
+        {
+            if (_primaryLabel != null)
+            {
+                _primaryLabel.text = label;
+            }
         }
 
         /// <summary>

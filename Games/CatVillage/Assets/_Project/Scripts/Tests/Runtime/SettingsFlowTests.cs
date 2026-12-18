@@ -75,7 +75,7 @@ namespace CatGames.CatVillage.Tests
         private const string EnglishSettingsJson = "{\"_language\":\"en\",\"_leftHanded\":false,\"_musicVolume\":1.0,\"_sfxVolume\":1.0,\"_vibration\":true,\"_reduceShake\":false,\"_aimAssist\":true}";
         private const string SectionIdPrefix = "\"_id\":\"";
         private const string SettingsSectionIdText = "\"_id\":\"settings\"";
-        private const int GameSectionCount = 17;
+        private const int GameSectionCount = 18;
 
         // 고른 칸에 곱하는 색 (UI 키트, M10b S5): 보조 버튼의 바탕(255, 252, 244)이 강조색(150, 214, 186)이 되는 비율 (UiStyle.SelectedTint).
         private const float PickedRed = 150f / 255f;

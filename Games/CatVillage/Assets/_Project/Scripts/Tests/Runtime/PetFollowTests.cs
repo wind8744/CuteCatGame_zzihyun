@@ -42,9 +42,9 @@ namespace CatGames.CatVillage.Tests
         private const float StepSeconds = 0.1f;
         private const float MeasuredFrameSeconds = 0.016f;
 
-        // StepSeconds 동안의 걸음 (칸): 평소 4.4 × 0.1, 먹은 날 4.4 × 1.5 × 0.1.
+        // StepSeconds 동안의 걸음 (칸): 평소 4.4 × 0.1, 먹은 날 4.4 × 1.3 × 0.1.
         private const float StepDistance = 0.44f;
-        private const float FedStepDistance = 0.66f;
+        private const float FedStepDistance = 0.572f;
         private const float StepTolerance = 0.001f;
 
         // 걷지 않고 놓였을 때와 걸어서 닿았을 때의 자리의 허용 오차 (칸).
@@ -204,7 +204,7 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator Follow_AfterEating_MovesOneAndAHalfTimesFaster()
+        public IEnumerator Follow_AfterEating_MovesFasterByTheFedMultiplier()
         {
             yield return LoadFollowing(
                 true,

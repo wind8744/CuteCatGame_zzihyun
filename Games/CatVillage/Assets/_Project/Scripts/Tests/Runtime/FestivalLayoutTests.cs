@@ -83,7 +83,7 @@ namespace CatGames.CatVillage.Tests
         private const string PickHintText = "Pick an entry";
         private const string EmptyHintText = "Nothing to enter";
         private const string WidestTickets = "99";
-        private const string WidestScore = "345";
+        private const string WidestScore = "360";
         private const string WidestCount = "x99";
         private const string WidestReward = "+12";
         private const string WidestName = "Kkami";

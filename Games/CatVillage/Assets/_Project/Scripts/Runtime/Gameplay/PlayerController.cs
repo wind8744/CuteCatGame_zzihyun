@@ -18,7 +18,13 @@ namespace CatGames.CatVillage.Gameplay
     /// 동작 버튼의 제안: 매 프레임 끝에 후보 칸(앞, 앞의 앞, 발밑, 이웃 일곱)마다 주인들에게 묻고(FactsAt, 한 곳) ActionPicker 가 할 일 하나(Offer)를 고른다.
     /// 대상 표시·버튼 그림·실행이 이 값 하나를 함께 쓴다. 종류가 바뀌면 버스에 ActionOfferChanged 를 낸다.
     /// Act 액션(화면 동작 버튼·스페이스)은 지난 프레임 끝에 보인 제안을 그 자리에서 한다 (걸어가지 않는다). 누른 프레임에 그 일이 이미 아니면 아무 일도 없다 (표시 = 실행).
-    /// 앞 칸에 막는 것을 놓아 몸이 걸치면 몸을 선 칸 안으로 민다.
+    /// 멈추면 대상 (CompanionWait, M11b S15): 멈춰 서서 ControlSettings.CompanionOfferSeconds 동안 아무 제안이 없으면 이웃에 선 함께 다니는 애완동물이 맨 마지막 대상이 되고 고양이 쪽을 본다.
+    /// 걷거나 다른 제안이 생기면 바로 내려간다. 버튼을 누르고 있는 동안은 올라오지 않는다.
+    /// 앞 칸에 막는 것을 놓아 몸이 걸치면 몸을 선 칸 안으로 민다. 지역이 넓어지거나 공방이 서서 (ExpansionLevelRaised) 선 자리가 막혔을 때도 한 번 민다 (S18).
+    /// 공방의 설비 (S18): 곁(가로·세로 이웃)의 설비는 다른 할 일이 없을 때 옅은 돌아서기 (Turn) 로 뜨고 그 누름은 돌아서기만 한다.
+    /// 넣기로 시작한 누름을 쥐고 있으면 같은 설비에 ControlSettings.LoadRepeatSeconds 마다 하나씩 더 넣고, 꺼낸 누름은 넣기로 이어지지 않는다 (LoadPace).
+    /// 돌아서기는 먹기처럼 걷는(조종) 동안에는 뜨지 않는다. 이어 넣기의 박자는 누른 프레임의 시간을 세지 않고, 긴 프레임은 잘라 흘린다.
+    /// 버튼의 그림이 종류만으로 갈리지 않는 것 (애완동물의 하트가 먹이 주기·집에 두기·데려가기인가, 옅은 제안인가) 도 제안과 함께 알린다 (ActionOfferChanged).
     /// 누른 채 반복 (RepeatLock): 누른 순간 한 일이 반복되는 종류(밭일 넷, 줍기, 산출물 거두기)면 그 종류로 잠그고, 누르는 동안 새로 지나간 앞 칸·발밑 칸 가운데
     /// 같은 종류의 일이 되는 칸마다 한 번 한다. 걷기를 멈추지 않고 칸 사이에 쉬지 않는다 (지나간 칸은 프레임 사이도 이어 본다). 갈고 심기는 그 칸을 FarmTaskSeconds 뒤에 심는다.
     /// 반복하는 동안 제안(Offer)은 잠긴 종류의 지금 할 칸이고, 없으면 방금 한 칸이다. 일이 안 되면(가방 가득, 철 지난 씨앗) 반복을 그친다.
@@ -30,11 +36,15 @@ namespace CatGames.CatVillage.Gameplay
         // 동작 버튼의 후보 칸의 수: 앞, 앞의 앞, 발밑, 나머지 이웃 일곱.
         private const int MaxActionCells = 10;
 
-        // 갈고 심기에서 심기를 기다리는 칸의 상한. 빠른 걸음(1.5 배, 6 칸/초) × FarmTaskSeconds(0.2 초) 보다 넉넉하다.
+        // 갈고 심기에서 심기를 기다리는 칸의 상한. 빠른 걸음(요리를 먹은 날 1.3 배, 5.2 칸/초) × FarmTaskSeconds(0.2 초) 보다 넉넉하다.
         private const int RepeatPlantCapacity = 8;
 
         // 칸 (x, y) 의 가운데는 격자 좌표로 (x + 0.5, y + 0.5) 다.
         private const float HalfCell = 0.5f;
+
+        // 넣기의 박자가 한 프레임에 흘릴 수 있는 것은 이어 넣는 간격의 이만큼까지다. 프레임이 아무리 길어도 (씬 로드, 끊김)
+        // 그 프레임 하나가 간격을 채워, 쥔 손이 보지 못한 사이에 하나가 더 들어가지 않는다.
+        private const float MaxLoadFrameFraction = 0.5f;
 
         // 장치 설정이 바뀌어 액션이 다시 묶인 뒤 Move 가 0 으로 읽히는 동안 지난 값을 쓰는 프레임 수 (다시 묶인 액션이 컨트롤 값을 다시 읽기까지).
         private const int RebindGraceFrames = 2;
@@ -59,6 +69,12 @@ namespace CatGames.CatVillage.Gameplay
         private Region _repeatRegion;
         private int _repeatCount;
 
+        // 멈춰 서서 할 일 없이 기다린 시간. 다 차면 곁의 동반이 맨 마지막 대상이 된다 (M11b S15).
+        private readonly CompanionWait _companionWait = new CompanionWait();
+
+        // 공방의 설비에 넣기의 박자: 누른 채 이어 넣기와, 꺼낸 뒤의 틈 (M11b S18).
+        private readonly LoadPace _loadPace = new LoadPace();
+
         private CatMover _mover;
         private EventBus _bus;
 
@@ -71,9 +87,12 @@ namespace CatGames.CatVillage.Gameplay
         // 동작 버튼이 눌렸다. 입력 콜백은 표시만 하고 Update 가 조종 걸음 앞에 한다 (지난 프레임에 보인 제안 그대로).
         private bool _actRequested;
 
-        // 지금 보이는 동작 버튼의 제안과, 버스에 마지막으로 알린 종류.
+        // 지금 보이는 동작 버튼의 제안과, 버스에 마지막으로 알린 것 (종류, 그 안의 갈래, 옅음, 쓸 아이템).
         private ActionOffer _offer;
         private ActionKind _shownKind;
+        private ActionDetail _shownDetail;
+        private bool _shownSoft;
+        private string _shownItemId;
 
         // 마지막으로 실행한 제안과 실행한 횟수 (대상 표시의 한 번 튐과 시험이 본다).
         private ActionOffer _lastActed;
@@ -126,9 +145,14 @@ namespace CatGames.CatVillage.Gameplay
             _moveAction.action.Enable();
             InputSystem.onDeviceChange += OnDeviceChange;
             _bus.Subscribe<ActionOfferRequested>(OnActionOfferRequested);
+            _bus.Subscribe<ExpansionLevelRaised>(OnExpansionLevelRaised);
             _waitsForMoveRelease = true;
             _reelSteerSeconds = 0f;
             _heading = Vector2.zero;
+            _companionWait.Restart();
+
+            // 잠긴 동안 (넓히기 확인 창) 공방이 서거나 지역이 넓어졌으면 그 알림을 듣지 못했다. 조작이 돌아오는 그 자리에서 몸이 걸쳤는지 한 번 본다.
+            SettleBody();
             _bus.Publish(new ControlsLockChanged(false));
         }
 
@@ -138,7 +162,7 @@ namespace CatGames.CatVillage.Gameplay
             if (_actRequested)
             {
                 _actRequested = false;
-                if (!ActOnOffer())
+                if (!PressOffer())
                 {
                     // 빈 누름이거나 보인 일이 이미 아니다. 엄지 밖에서 보이는 반응(갸웃)이 이 수를 본다.
                     _refusedCount++;
@@ -153,7 +177,9 @@ namespace CatGames.CatVillage.Gameplay
                 UpdateRepeat();
             }
 
+            UpdateLoadPace();
             RefreshOffer();
+            UpdateCompanionOffer();
         }
 
         private void OnDisable()
@@ -167,7 +193,9 @@ namespace CatGames.CatVillage.Gameplay
             _actRequested = false;
             _repeat.Cancel();
             _repeatRegion = null;
+            _loadPace.Cancel();
             _bus.Unsubscribe<ActionOfferRequested>(OnActionOfferRequested);
+            _bus.Unsubscribe<ExpansionLevelRaised>(OnExpansionLevelRaised);
 
             // 잠긴 동안은 할 일이 없다. 버튼은 흐린 발바닥이 되고 대상 표시는 사라진다.
             _offer = ActionOffer.None;
@@ -189,7 +217,7 @@ namespace CatGames.CatVillage.Gameplay
         public bool Act()
         {
             RefreshOffer();
-            return ActOnOffer();
+            return PressOffer();
         }
 
         /// <summary>
@@ -247,6 +275,15 @@ namespace CatGames.CatVillage.Gameplay
             }
         }
 
+        // 동작 버튼 한 번: 보인 제안을 하고, 동반의 기다림에 그 누름을 알린다 (일을 한 자리에서 연달아 누르는 손이 동반에게 가지 않게).
+        private bool PressOffer()
+        {
+            bool isCompanion = _offer.Slot == ActionSlot.Companion;
+            bool isDone = ActOnOffer();
+            _companionWait.NotePress(isDone && !isCompanion);
+            return isDone;
+        }
+
         // 보인 제안(_offer)을 그 자리에서 한다. 누른 프레임에 그 칸의 새 답으로도 같은 일일 때만 한다 (보인 것과 다른 일은 하지 않는다).
         private bool ActOnOffer()
         {
@@ -272,10 +309,21 @@ namespace CatGames.CatVillage.Gameplay
             _lastActed = offer;
             _actCount++;
 
-            // 갈고 심기인지와 씨앗 수는 하기 전에 본다 (갈면 그 칸의 일이 바뀐다).
+            // 갈고 심기인지와 씨앗 수는 하기 전에 본다 (갈면 그 칸의 일이 바뀐다). 넣기가 실제로 들어갈지도 하기 전에 본다.
             bool heldSeed = _farm.HoldsSeed;
             int heldCount = _farm.SelectedCount;
+            bool loads = offer.Kind == ActionKind.Load && offer.Target is StationProp station && station.CanLoad;
             bool executed = Execute(offer.Kind, cell, offer.Target);
+
+            // 설비에서 꺼낸 누름은 넣기로 이어지지 않고, 넣은 누름을 쥐고 있으면 같은 설비에 이어 넣는다.
+            if (offer.Kind == ActionKind.Collect)
+            {
+                _loadPace.NoteCollected(offer.Target);
+            }
+            else if (loads && IsActHeld())
+            {
+                _loadPace.BeginRepeat(offer.Target);
+            }
 
             // 반복되는 일을 누른 채면 그 종류로 잠근다. 일이 됐는지는 그 칸이 아직 같은 일인지로 본다 (가방 가득·철 지난 씨앗이면 그대로다).
             if (executed && RepeatLock.IsRepeatable(offer.Kind) && IsActHeld()
@@ -374,6 +422,30 @@ namespace CatGames.CatVillage.Gameplay
             return true;
         }
 
+        // 넣기의 박자 한 프레임 (실제 시간): 꺼낸 뒤의 틈을 흘리고, 넣기로 시작한 누름을 쥐고 있으면 때가 될 때마다 같은 설비에 하나를 더 넣는다.
+        // 지난 프레임에 보인 제안이 그 설비의 넣기 그대로일 때만 넣는다 (표시 = 실행). 재료가 떨어지면 안내 없이 그친다. 할당이 없다.
+        private void UpdateLoadPace()
+        {
+            // 긴 프레임은 잘라 흘린다 (AutoSave, NoticeHud 와 같다).
+            Interactable offered = _offer.Kind == ActionKind.Load ? _offer.Target : null;
+            float seconds = Mathf.Min(Time.unscaledDeltaTime, _controls.LoadRepeatSeconds * MaxLoadFrameFraction);
+            if (!_loadPace.Advance(IsActHeld(), offered, seconds, _controls.LoadRepeatSeconds, _controls.LoadAfterCollectSeconds))
+            {
+                return;
+            }
+
+            Region region = _world.CurrentRegion;
+            if (region == null || _world.IsTransitioning || !(offered is StationProp station) || !station.CanLoad
+                || !IsStillOffered(region, region.WorldToCell(transform.position), _offer))
+            {
+                _loadPace.StopRepeat();
+                return;
+            }
+
+            station.Interact();
+            _repeatCount++;
+        }
+
         // 반복되는 일 하나를 그 자리에서 한다. 걷기를 멈추지 않는다. 일이 됐으면 true.
         private bool DoRepeatAt(ActionKind kind, Vector2Int cell, Interactable target)
         {
@@ -387,14 +459,15 @@ namespace CatGames.CatVillage.Gameplay
                 case ActionKind.Forage:
                     return _forage.PickAt(cell);
                 case ActionKind.Collect:
-                    // 주우면 그 대상이 꺼진다. 켜진 채면 가방에 들어가지 않은 것이다.
+                    // 주우면 그 대상이 꺼지거나 (산출물) 더는 줍기가 아니다 (다 꺼낸 설비). 그대로면 가방에 들어가지 않은 것이다.
                     if (target == null)
                     {
                         return false;
                     }
 
                     target.Interact();
-                    return !target.isActiveAndEnabled;
+                    _loadPace.NoteCollected(target);
+                    return !target.isActiveAndEnabled || target.ActionKind != ActionKind.Collect;
                 default:
                     return false;
             }
@@ -475,11 +548,40 @@ namespace CatGames.CatVillage.Gameplay
             // 낚시와 든 요리는 칸과 무관하다. 발밑 칸의 답에 같이 들어 있다.
             // 걷는(조종) 동안은 먹기를 제안하지 않는다: 지나가며 누른 버튼이 요리를 먹지 않게 한다 (먹기는 멈춰 선 자리의 일이다, M10d R1).
             ActionFacts ownFacts = _actionCells[own].Facts;
-            bool offersEat = (ownFacts & ActionFacts.HoldsDish) != 0 && !_mover.IsSteering;
+            // 곁의 설비로 돌아서기도 같다: 설비 곁을 지나가며 누른 버튼이 걷던 몸을 돌려세우지 않는다.
+            bool isStanding = !_mover.IsSteering;
+            bool offersEat = (ownFacts & ActionFacts.HoldsDish) != 0 && isStanding;
             _offer = ActionPicker.Pick(
                 _actionCells, count, (ownFacts & ActionFacts.Fishing) != 0, _fishing.Phase == FishingPhase.Biting,
-                offersEat, _offer, _controls.TargetStickCells);
+                offersEat, _offer, _controls.TargetStickCells, OffersCompanion(), isStanding);
+
+            // 방금 꺼낸 설비의 넣기는 손을 떼고 틈이 지날 때까지 제안이 아니다 (보이지 않는 일은 하지 않는다).
+            if (_offer.Kind == ActionKind.Load && _loadPace.Blocks(_offer.Target))
+            {
+                _offer = ActionOffer.None;
+            }
+
             PublishOffer();
+        }
+
+        // 곁의 동반을 맨 마지막 대상으로 올려도 되는가: 다 기다렸고 걷지 않는다. 누르고 있는 동안에는 새로 올리지 않는다 (이미 올라온 것은 눌러도 그대로다).
+        private bool OffersCompanion()
+        {
+            return _companionWait.IsReady && !_mover.IsMoving && (_offer.Slot == ActionSlot.Companion || !IsActHeld());
+        }
+
+        // 프레임마다 한 번, 제안을 고른 뒤: 동반의 기다림을 흘리고(다 차면 다음 프레임의 고르기가 올린다), 올라와 있으면 동반이 고양이를 본다. 할당이 없다.
+        // RefreshOffer 에 두지 않는 까닭: 누르는 길(Act)과 시험(PickOffer)도 그것을 불러 시간이 두 번 흐른다.
+        private void UpdateCompanionOffer()
+        {
+            bool isCompanion = _offer.Slot == ActionSlot.Companion;
+            bool isStanding = !_mover.IsMoving && _world.CurrentRegion != null && !_world.IsTransitioning;
+            _companionWait.Advance(
+                isStanding, _offer.HasAction && !isCompanion, IsActHeld(), Time.deltaTime, _controls.CompanionOfferSeconds);
+            if (isCompanion)
+            {
+                _pets.TurnCompanionToward(transform.position);
+            }
         }
 
         // 후보 칸 하나의 답. 거리는 몸의 자리(격자 좌표)에서 칸 가운데까지다.
@@ -494,8 +596,9 @@ namespace CatGames.CatVillage.Gameplay
             int facingDot = offset.x * _facing.x + offset.y * _facing.y;
             bool onlyDiagonal = slot == ActionSlot.Neighbor && target != null && offset.x != 0 && offset.y != 0
                 && !HasOpenSide(region.WalkGrid, cell);
+            bool isBeside = Mathf.Abs(offset.x) + Mathf.Abs(offset.y) == 1;
             return new ActionCell(
-                cell, slot, facts, farm, target, targetKind, takes, (center - body).sqrMagnitude, facingDot, onlyDiagonal);
+                cell, slot, facts, farm, target, targetKind, takes, (center - body).sqrMagnitude, facingDot, onlyDiagonal, isBeside);
         }
 
         // 그 칸의 가로·세로 옆 가운데 걸을 수 있는 칸이 있는가 (대상에 마주 서는 자리가 있는가).
@@ -505,22 +608,40 @@ namespace CatGames.CatVillage.Gameplay
                 || grid.IsWalkable(new Vector2Int(cell.x + 1, cell.y)) || grid.IsWalkable(new Vector2Int(cell.x - 1, cell.y));
         }
 
-        // 버튼 그림이 바뀔 때만 버스에 알린다.
+        // 버튼 그림이 바뀔 때만 버스에 알린다: 종류, 애완동물의 하트가 하는 일과 먹일 아이템, 옅은 제안인가. 할당이 없다.
         private void PublishOffer()
         {
-            if (_offer.Kind == _shownKind)
+            string itemId = null;
+            ActionDetail detail = _offer.Kind == ActionKind.Pet ? _pets.GetDetailAt(_offer.Cell, out itemId) : ActionDetail.None;
+            bool isSoft = _offer.IsSoft;
+            if (_offer.Kind == _shownKind && detail == _shownDetail && isSoft == _shownSoft
+                && string.Equals(itemId, _shownItemId, System.StringComparison.Ordinal))
             {
                 return;
             }
 
             _shownKind = _offer.Kind;
-            _bus.Publish(new ActionOfferChanged(_shownKind));
+            _shownDetail = detail;
+            _shownSoft = isSoft;
+            _shownItemId = itemId;
+            PublishShown();
+        }
+
+        private void PublishShown()
+        {
+            _bus.Publish(new ActionOfferChanged(_shownKind, _shownDetail, _shownSoft, _shownItemId));
         }
 
         // 버튼이 켜지면서 물었다. 지금 값을 다시 알린다.
         private void OnActionOfferRequested(ActionOfferRequested request)
         {
-            _bus.Publish(new ActionOfferChanged(_shownKind));
+            PublishShown();
+        }
+
+        // 지역이 넓어졌거나 공방이 섰다 (넓히는 주인이 걷는 격자를 바꾼 뒤에 알린다). 선 자리가 막혔거나 몸이 새 벽에 걸쳤으면 한 번 민다.
+        private void OnExpansionLevelRaised(ExpansionLevelRaised raised)
+        {
+            SettleBody();
         }
 
         // 칸 하나에 대해 주인들에게 묻는 한 곳. 동작 버튼의 후보 칸(ReadActionCell)과 누른 프레임의 다시 묻기가 함께 쓴다. 어느 일인지는 ActionPicker 가 정한다.
@@ -535,6 +656,7 @@ namespace CatGames.CatVillage.Gameplay
             facts |= _cooking.CanEat() ? ActionFacts.HoldsDish : ActionFacts.None;
             bool hasTarget = region.TryGetInteractableAt(cell, out target);
             facts |= hasTarget ? ActionFacts.Interactable : ActionFacts.None;
+            facts |= hasTarget && target is StationProp ? ActionFacts.Station : ActionFacts.None;
             facts |= _decor.CanUseAt(cell) ? ActionFacts.Decor : ActionFacts.None;
             if (_pets.CanUseAt(cell))
             {
@@ -583,6 +705,11 @@ namespace CatGames.CatVillage.Gameplay
 
                 case ActionKind.Pet:
                     _pets.UseAt(cell);
+                    return true;
+
+                case ActionKind.Turn:
+                    // 곁의 설비 쪽으로 돌아서기만 한다 (아무것도 쓰지 않는다). 다음 프레임에 그 설비가 앞 칸이다.
+                    Face(cell - _world.CurrentRegion.WorldToCell(transform.position));
                     return true;
 
                 default:

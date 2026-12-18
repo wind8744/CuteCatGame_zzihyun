@@ -196,6 +196,7 @@ namespace CatGames.CatVillage.Editor
         private const string SpotNamePrefix = "Spot";
         private const string QuestsRootName = "Quests";
         private const string RanchRootName = "Ranch";
+        private const string AtelierRootName = "Atelier";
         private const string AnimalNamePrefix = "Animal";
         private const string AnimalSpriteName = "Sprite";
         private const string AnimalHeartName = "Heart";
@@ -219,7 +220,10 @@ namespace CatGames.CatVillage.Editor
         private const float QuestFontSize = 52f;
         private const string QuestEmptyProgress = "0 / 0";
 
-        // 요리 창. 가게 창과 같은 아랫변과 높이(ShopWindowHeight)고 폭만 넓다. 줄은 두 칸씩 세 줄이다 (줄의 y 는 ShopFirstRowY 에서 ShopRowPitch 씩).
+        // 요리 창. 가게 창과 같은 가운데(WindowCenterY)에 서고 더 넓고 높다. 레시피 여덟이 두 칸씩 네 줄이라 (M11b S14) 높이가 가게 창보다 한 줄(ShopRowPitch)만큼 크다:
+        // 가장 낮은 캔버스(19.5:9, 높이 979)에서도 위 시계 판·아래 안내와 50 안팎 떨어져 넘기기(스크롤) 없이 다 보인다.
+        // 창은 위·아래로 반씩 자란다. 그래서 머리줄과 줄의 y 는 가게 창의 값(ShopHeaderY, ShopFirstRowY 에서 ShopRowPitch 씩)보다 KitchenLift 위다.
+        // Cook 과 Eat 은 그림 110 그대로 누르는 영역만 MinHitSize 로 넓힌다: 위아래 줄과 4, 첫 줄과 Close 사이 8 이 남는다.
         // 칸 안의 좌표는 칸의 가운데가 원점이다: 왼쪽부터 요리 아이콘, 재료 칸 셋(아이콘과 "가진 수/필요 수"), Cook 버튼, Eat 버튼.
         // 창의 폭은 가장 좁은 화면(4:3)의 캔버스 폭 1662.77 안이다. 창의 양옆 여백 12, 두 칸 사이 8 이라 칸의 폭은 (1660 - 24 - 8) / 2 = 814 다.
         // 칸(-407..407) 안: 여백 5, 요리 96(-402..-306), 틈 4, 재료 칸 셋 420(-302..118), 틈 4, Cook 152(122..274), 틈 4, Eat 124(278..402), 여백 5.
@@ -229,6 +233,8 @@ namespace CatGames.CatVillage.Editor
         private const string KitchenIngredientNamePrefix = "Ingredient";
         private const int KitchenColumnCount = 2;
         private const float KitchenWindowWidth = 1660f;
+        private const float KitchenWindowHeight = ShopWindowHeight + ShopRowPitch;
+        private const float KitchenLift = ShopRowPitch * 0.5f;
         private const float KitchenTitleX = -650f;
         private const float KitchenCloseX = 690f;
         private const float KitchenLeftColumnX = -411f;
@@ -241,10 +247,12 @@ namespace CatGames.CatVillage.Editor
         private const float KitchenSlotPitch = 140f;
         private const float KitchenSlotWidth = 140f;
         private const float KitchenSlotHeight = 100f;
-        private const float KitchenIngredientIconX = -40f;
-        private const float KitchenIngredientIconSize = 60f;
-        // M10a S6: Jua 의 36pt "44/4" 는 85.1 이라 76 에 들지 않는다. 칸(140)은 이웃 칸과 맞닿고 요리 버튼도 붙어 있어 넓힐 수 있는 것은
-        // 그림(-70..-10)과의 틈 4 -> 2 뿐이다 (왼변 -6 -> -8, 폭 78). 그래서 두 언어 공통으로 32pt 로 내린다 (75.6).
+        // 재료의 그림은 칸의 왼쪽 끝 (-70) 에 붙이고 숫자 (-8 부터) 와의 사이에 틈 8 을 둔다 (M11b S18: 60 이던 그림이 -10 까지 와서
+        // 폭을 채우는 그림 (치즈, 생선) 이 숫자에 닿았다). 그림은 54 다 (-70..-16).
+        private const float KitchenIngredientIconSize = 54f;
+        private const float KitchenIngredientIconX = -KitchenSlotWidth * 0.5f + KitchenIngredientIconSize * 0.5f;
+        // M10a S6: Jua 의 36pt "44/4" 는 85.1 이라 76 에 들지 않는다. 칸(140)은 이웃 칸과 맞닿고 요리 버튼도 붙어 있어 숫자의 칸을 넓힐 수 있는 것은
+        // 왼쪽으로 2 뿐이었다 (왼변 -6 -> -8, 폭 78). 그래서 두 언어 공통으로 32pt 로 내린다 (75.6).
         private const float KitchenCountX = 31f;
         private const float KitchenCountWidth = 78f;
         private const float KitchenCountHeight = 60f;
@@ -256,7 +264,7 @@ namespace CatGames.CatVillage.Editor
         private const float KitchenEatX = 340f;
         private const float KitchenEatWidth = 124f;
 
-        // 가구 창. 요리 창과 같은 창(폭, 아랫변, 높이)과 같은 칸(두 칸씩 세 줄)이다. 머리줄에 왼쪽부터 제목(-810..-490), 가진 재화(-130..130), Close(570..810).
+        // 가구 창. 요리 창과 폭이 같고 높이는 가게 창(ShopWindowHeight)과 같다. 칸은 두 칸씩 세 줄이다. 머리줄에 왼쪽부터 제목(-810..-490), 가진 재화(-130..130), Close(570..810).
         // 줄(반폭 407) 안의 좌표는 줄의 가운데가 원점이다: 아이콘(-402..-306), 값 칸 셋(-302..-142, -142..18, 18..178), 버튼(200..400).
         // 값 칸 안에는 그림(-80..-20)과 글자(-16..80)가 틈 4 를 두고 놓인다.
         // 글자의 폭은 실측이다: 56pt "Furniture" 225.31, 52pt "Make" 127.59, 36pt "9999" 80.38 · "99/10" 90.42.
@@ -501,10 +509,13 @@ namespace CatGames.CatVillage.Editor
         private const float TitleConfirmCenterY =
             WindowCenterY + SettingsTitleButtonY + SettingsTitleRowExtra * 0.5f + MinHitSize * 0.5f + TitleConfirmClearance + ConfirmWindowHeight * 0.5f;
 
-        // 일꾼 창. 가게 창과 같은 아랫변과 높이(ShopWindowHeight)고 폭만 넓다. 머리줄의 y 는 ShopHeaderY, 줄의 y 는 ShopFirstRowY 에서 ShopRowPitch 씩이다.
+        // 일꾼 창. 머리줄, 일의 줄 넷, 발치 줄이다 (M11b S13). 자리는 다른 가운데 창과 같고 (WindowCenterY) 위·아래로 반씩 자란다.
+        // 높이 712 는 가장 낮은 캔버스(19.5:9, 높이 약 979)에서 Safe Area 의 아래 여백(홈 막대 약 53)을 빼도 안내와 시계 사이(약 722)에 드는 값이다 (지도 창과 같은 셈).
+        // 그래서 줄의 간격이 주민 버튼의 누르는 높이(MinHitSize)와 같고, 머리줄과 발치 줄의 요소는 84 다: 14 + 84 + 8 + (줄 판 116 + 틈 12) × 3 + 116 + 8 + 84 + 14.
         // 창 안의 좌표는 창의 가운데가 원점이다 (반폭 770): 머리줄에 왼쪽부터 제목(-750..-450), 맡길 수 있는 호감도(-430..-140), 상자의 수(-115..155), Take(175..355), Close(530..750).
-        // 줄(-750..750) 안의 좌표는 줄의 가운데가 원점이다: 일의 이름(-745..-535), 동전(-523..-467), 일당(-460..-360), 주민의 버튼 셋(-345..-115, -95..135, 155..385), 상태(465..695).
-        // 글자의 폭은 실측이다: 56pt "Workers" 211.28, 40pt "Friendship 2+" 244.19, 48pt "Box 60/60" 216.56 (상자가 80 이 된 뒤의 "Box 80/80" 은 WorkLayoutTests 가 들어가는지 본다), 52pt "Animals" 186.24 · "999" 87.07 · "Kkami" 146.33, 44pt "No coins" 171.40.
+        // 줄(-750..750) 안의 좌표는 줄의 가운데가 원점이다: 일의 이름(-745..-535), 동전(-523..-467), 일당(-460..-360), 주민의 버튼 셋(-345..-115, -95..135, 155..385), 상태(400..730).
+        // 발치 줄의 글자, 동전, 합계는 줄의 이름, 동전, 일당과 같은 열이라 일당의 합으로 읽힌다. 오른쪽 끝이 빈 자리 채우기(350..750)다.
+        // 글자가 칸에 드는지는 WorkLayoutTests 와 KoreanLayoutTests 가 ko·en 으로 본다.
         private const string WorkRootName = "Work";
         private const string DecorRootName = "Decor";
         private const string PetsRootName = "Pets";
@@ -530,12 +541,29 @@ namespace CatGames.CatVillage.Editor
         private const float WorkTakeWidth = 180f;
         private const float WorkCloseX = 640f;
         private const float WorkCloseWidth = 220f;
-        private const float WorkHeaderHeight = 96f;
+        private const float WorkHeaderHeight = 84f;
         private const float WorkRowWidth = 1500f;
-        private const float WorkRowHeight = 120f;
+        private const float WorkRowHeight = 116f;
+        private const float WorkRowPitch = MinHitSize;
+
+        // 창의 변과 머리줄·발치 줄 사이, 머리줄·발치 줄과 줄의 판 사이.
+        private const float WorkEdgeInset = 14f;
+        private const float WorkBandGap = 8f;
+        private const float WorkBandPitch = WorkHeaderHeight * 0.5f + WorkBandGap + WorkRowHeight * 0.5f;
+        private const float WorkWindowHeight =
+            (WorkEdgeInset + WorkHeaderHeight * 0.5f + WorkBandPitch) * 2f + WorkRowPitch * (PlaceholderWork.PanelRowCount - 1);
+        private const float WorkHeaderY = WorkWindowHeight * 0.5f - WorkEdgeInset - WorkHeaderHeight * 0.5f;
+        private const float WorkFirstRowY = WorkHeaderY - WorkBandPitch;
+        private const float WorkFooterY = -WorkHeaderY;
+        private const float WorkMaxPayFontSize = 36f;
+        private const float WorkFillWidth = 400f;
+        private const float WorkFillX = WorkRowWidth * 0.5f - WorkFillWidth * 0.5f;
         private const float WorkJobX = -640f;
         private const float WorkJobWidth = 210f;
         private const float WorkJobHeight = 90f;
+
+        // 가장 긴 이름 "Workshop" 이 줄의 판과 동전에 붙지 않게 일당(52)보다 조금 작다.
+        private const float WorkJobFontSize = 46f;
         private const float WorkRowFontSize = 52f;
         private const float WorkCoinX = -495f;
         private const float WorkCoinSize = 56f;
@@ -547,21 +575,23 @@ namespace CatGames.CatVillage.Editor
         private const float WorkCellWidth = 230f;
         private const float WorkCellHeight = 100f;
 
-        private const float WorkStatusX = 580f;
-        private const float WorkStatusWidth = 230f;
+        private const float WorkStatusX = 565f;
+        private const float WorkStatusWidth = 330f;
         private const float WorkStatusHeight = 80f;
         private const float WorkStatusFontSize = 44f;
 
         // 씬에 미리 넣어 두는 글자. 배치를 글자가 든 채로 확인한다. 플레이 중에는 WorkController 가 넣는다.
         private const string WorkSampleHint = "Friendship 2+";
         private const string WorkSampleCrate = "Box 0/80";
+        private const string WorkSampleMaxPay = "0";
 
         // 먹은 표시: 날씨 판의 왼변에서 이만큼 떨어진 정사각형 판 위에 그림 하나를 놓는다 (날씨 표시와 같은 크기).
         private const float FedGap = 16f;
         private const float FedIconSize = 56f;
 
-        // 하루 정산 본문의 글자 크기. 열세 줄이 제목과 힌트 사이의 상자(1400 × 610)에 들어가는 크기다.
-        private const float SummaryBodyFontSize = 40f;
+        // 하루 정산 본문의 글자 크기. 열네 줄이 제목과 힌트 사이의 상자(1400 × 610)에 들어가는 크기다
+        // (M11b S11: 공방의 줄이 더해져 열세 줄이 열네 줄이 됐다. 40 에서는 637.6 으로 상자를 넘어 38 로 줄였다: 605.7 / 610).
+        private const float SummaryBodyFontSize = 38f;
 
         // 하루 정산의 세로 자리 (패널의 가운데가 원점). 본문의 윗변 280 은 제목의 아랫변 285 아래고, 아랫변 -330 은 힌트의 윗변 -345 위다.
         private const float SummaryTitleY = 355f;
@@ -688,9 +718,11 @@ namespace CatGames.CatVillage.Editor
             Sprite alertSprite = LoadRequiredAsset<Sprite>(PlaceholderWilds.AlertSpritePath);
             QuestDefinition quest = LoadRequiredAsset<QuestDefinition>(PlaceholderRanch.QuestAssetPath);
             RanchSettings ranchSettings = LoadRequiredAsset<RanchSettings>(PlaceholderRanch.SettingsAssetPath);
+            AtelierSettings atelierSettings = LoadRequiredAsset<AtelierSettings>(PlaceholderAtelier.SettingsAssetPath);
             ExpansionSettings expansionSettings = LoadRequiredAsset<ExpansionSettings>(PlaceholderExpansion.SettingsAssetPath);
             Sprite farmSignSprite = LoadRequiredAsset<Sprite>(PlaceholderExpansion.FarmSignSpritePath);
             Sprite ranchSignSprite = LoadRequiredAsset<Sprite>(PlaceholderExpansion.RanchSignSpritePath);
+            Sprite atelierSignSprite = LoadRequiredAsset<Sprite>(PlaceholderExpansion.AtelierSignSpritePath);
             Sprite badgeOnSprite = LoadRequiredAsset<Sprite>(PlaceholderExpansion.BadgeOnSpritePath);
             Sprite badgeOffSprite = LoadRequiredAsset<Sprite>(PlaceholderExpansion.BadgeOffSpritePath);
             List<Object> weedTiles = PlaceholderExpansion.LoadWeedTiles();
@@ -745,6 +777,7 @@ namespace CatGames.CatVillage.Editor
             RemoveRoot(scene, ForagingRootName);
             RemoveRoot(scene, QuestsRootName);
             RemoveRoot(scene, RanchRootName);
+            RemoveRoot(scene, AtelierRootName);
             RemoveRoot(scene, CookingRootName);
             RemoveRoot(scene, WorkRootName);
             RemoveRoot(scene, DecorRootName);
@@ -777,7 +810,7 @@ namespace CatGames.CatVillage.Editor
             SetObject(dayNight, "_camera", camera);
             SetObject(dayNight, "_seasons", seasons);
 
-            // 루트는 GameSession, P_CatPlayer, World, DayCycle, Farming, Economy, Residents, Fishing, Foraging, Quests, Ranch, Cooking, Work, Decor, Pets, Almanac, Festival, Map, UI_Hud, EventSystem 순서로 만든다.
+            // 루트는 GameSession, P_CatPlayer, World, DayCycle, Farming, Economy, Residents, Fishing, Foraging, Quests, Ranch, Atelier, Cooking, Work, Decor, Pets, Almanac, Festival, Map, UI_Hud, EventSystem 순서로 만든다.
             var sessionObject = new GameObject("GameSession");
             sessionObject.AddComponent<GameSession>();
 
@@ -869,6 +902,13 @@ namespace CatGames.CatVillage.Editor
             ExpansionSign ranchSign = CreateExpansionSign(
                 ranchObject.transform, PlaceholderExpansion.RanchSignName, ExpansionKind.Ranch, ranchSignSprite, badgeOnSprite, badgeOffSprite,
                 expansionSettings);
+
+            // 공방의 주인 (M11b). 표지판, 오두막, 설비는 이 루트 아래에 꺼진 채로 있고 주인이 목장에서 자리를 정해 켠다 (S11).
+            var atelierObject = new GameObject(AtelierRootName);
+            var atelierController = atelierObject.AddComponent<AtelierController>();
+            CreateAtelierWorld(
+                atelierObject.transform, atelierController, atelierSettings, expansionSettings, atelierSignSprite, badgeOnSprite, badgeOffSprite,
+                player.transform);
 
             // 요리의 주인. 화덕은 지역 프리팹(Home)에 있고 레시피와 요리 창의 내용은 여기서 나온다.
             var cookingObject = new GameObject(CookingRootName);
@@ -1105,6 +1145,7 @@ namespace CatGames.CatVillage.Editor
             SetObject(dayCycle, "_map", mapController);
             SetObject(dayCycle, "_farm", farm);
             SetObject(dayCycle, "_ranch", ranchController);
+            SetObject(dayCycle, "_atelier", atelierController);
 
             var mapCards = new List<Object>();
             for (int i = 0; i < world.RegionCount; i++)
@@ -1173,6 +1214,7 @@ namespace CatGames.CatVillage.Editor
             SetObject(workController, "_economy", economy);
             SetObject(workController, "_ranch", ranchController);
             SetObject(workController, "_inventory", inventory);
+            SetObject(workController, "_atelier", atelierController);
 
             SetObject(ranchController, "_settings", ranchSettings);
             SetObject(ranchController, "_world", worldController);
@@ -1185,6 +1227,15 @@ namespace CatGames.CatVillage.Editor
             SetObject(ranchController, "_expandConfirm", expandConfirm);
             SetObject(ranchController, "_sign", ranchSign);
             SetObject(ranchController, "_cues", expansionCues);
+
+            SetObject(atelierController, "_settings", atelierSettings);
+            SetObject(atelierController, "_expansion", expansionSettings);
+            SetObject(atelierController, "_world", worldController);
+            SetObject(atelierController, "_quests", questController);
+            SetObject(atelierController, "_inventory", inventory);
+            SetObject(atelierController, "_economy", economy);
+            SetObject(atelierController, "_expandConfirm", expandConfirm);
+            SetObject(atelierController, "_cues", expansionCues);
 
             SetObject(residentController, "_settings", friendshipSettings);
             SetObject(residentController, "_world", worldController);
@@ -1219,7 +1270,7 @@ namespace CatGames.CatVillage.Editor
             SetObject(forage, "_inventory", inventory);
             SetObjectArray(forage, "_spotRenderers", spotRenderers);
 
-            DetachUiNavigation(CreateEventSystem());
+            UsePointerOnlyUi(CreateEventSystem());
             ApplyLocalizedFonts(scene);
             SaveScene(scene);
         }
@@ -2062,7 +2113,7 @@ namespace CatGames.CatVillage.Editor
             return panel;
         }
 
-        // 요리 창. 게시판 창과 같은 뼈대, 같은 아랫변, 같은 높이고 폭만 넓다. UI_Kitchen 은 늘 켜져 있고 창의 내용인 Content 만 꺼진 채로 저장한다.
+        // 요리 창. 게시판 창과 같은 뼈대, 같은 가운데고 더 넓고 한 줄만큼 높다. UI_Kitchen 은 늘 켜져 있고 창의 내용인 Content 만 꺼진 채로 저장한다.
         // 떠 있는 동안 Blocker 가 핫바와 월드 탭을 막는다. 탭을 받는 것은 Blocker, Close 버튼, 줄마다의 Cook 버튼과 Eat 버튼뿐이다.
         // 줄의 아이콘과 수는 CookingController 가 창을 띄울 때 넣는다. 씬에 저장되는 글자는 "0/0" 이다.
         private static KitchenPanel CreateKitchen(Transform parent)
@@ -2084,14 +2135,17 @@ namespace CatGames.CatVillage.Editor
 
             Image window = CreateImage(contentObject.transform, "Window", Color.white);
             window.raycastTarget = false;
-            PlaceCenterWindow(window.rectTransform, KitchenWindowWidth);
+            PlaceCenterWindow(window.rectTransform, KitchenWindowWidth, KitchenWindowHeight);
             StyleWindow(window);
 
             CreateLocalizedText(window.transform, "Title", TextKeys.KitchenTitle, 56f, textColor,
-                new Vector2(KitchenTitleX, ShopHeaderY), new Vector2(320f, 96f));
+                new Vector2(KitchenTitleX, ShopHeaderY + KitchenLift), new Vector2(320f, 96f));
 
             Button closeButton = CreateLocalizedButton(window.transform, "CloseButton", TextKeys.CommonClose,
-                new Vector2(KitchenCloseX, ShopHeaderY), new Vector2(240f, 96f));
+                new Vector2(KitchenCloseX, ShopHeaderY + KitchenLift), new Vector2(240f, 96f));
+
+            // 바로 아래가 첫 줄의 Cook 과 Eat 이다. 가게의 Close 처럼 누르는 영역을 아래로는 넓히지 않는다.
+            EnsureHitHeightUpward(closeButton.targetGraphic, new Vector2(240f, 96f));
 
             // 재료 칸은 줄마다 셋씩 한 목록에 잇는다 (줄 * 한 줄의 칸 수 + 칸). KitchenPanel 이 이 번호로 찾는다.
             var rows = new List<Object>();
@@ -2109,7 +2163,7 @@ namespace CatGames.CatVillage.Editor
                     row.rectTransform,
                     new Vector2(
                         KitchenLeftColumnX + KitchenColumnPitch * (i % KitchenColumnCount),
-                        ShopFirstRowY - ShopRowPitch * (i / KitchenColumnCount)),
+                        ShopFirstRowY + KitchenLift - ShopRowPitch * (i / KitchenColumnCount)),
                     new Vector2(KitchenCellWidth, KitchenCellHeight));
 
                 // 16 픽셀 그림을 6배로 그린다. 그림은 KitchenPanel 이 넣는다.
@@ -2147,14 +2201,16 @@ namespace CatGames.CatVillage.Editor
                 }
 
                 // 버튼의 바탕은 가게의 Buy 와 같은 강조색이다. 재료가 모자라 꺼진 버튼은 같은 색이 옅어진다.
-                Button cookButton = CreateLocalizedButton(row.transform, "CookButton", TextKeys.KitchenCook,
-                    new Vector2(KitchenCookX, 0f), new Vector2(KitchenCookWidth, KitchenCookHeight));
+                var cookSize = new Vector2(KitchenCookWidth, KitchenCookHeight);
+                Button cookButton = CreateLocalizedButton(row.transform, "CookButton", TextKeys.KitchenCook, new Vector2(KitchenCookX, 0f), cookSize);
                 MakePrimary(cookButton);
+                EnsureHitSize(cookButton.targetGraphic, cookSize);
 
                 // Eat 도 같은 강조색이고 같은 방식으로 옅어진다 (가방에 그 요리가 없거나 오늘 이미 먹었을 때).
-                Button eatButton = CreateLocalizedButton(row.transform, "EatButton", TextKeys.KitchenEat,
-                    new Vector2(KitchenEatX, 0f), new Vector2(KitchenEatWidth, KitchenCookHeight));
+                var eatSize = new Vector2(KitchenEatWidth, KitchenCookHeight);
+                Button eatButton = CreateLocalizedButton(row.transform, "EatButton", TextKeys.KitchenEat, new Vector2(KitchenEatX, 0f), eatSize);
                 MakePrimary(eatButton);
+                EnsureHitSize(eatButton.targetGraphic, eatSize);
 
                 rows.Add(row.gameObject);
                 rowIcons.Add(dish);
@@ -2178,14 +2234,14 @@ namespace CatGames.CatVillage.Editor
             return panel;
         }
 
-        // 일꾼 창. 요리 창과 같은 뼈대, 같은 아랫변, 같은 높이다. UI_Work 는 늘 켜져 있고 창의 내용인 Content 만 꺼진 채로 저장한다.
-        // 떠 있는 동안 Blocker 가 핫바와 월드 탭을 막는다. 탭을 받는 것은 Blocker, Close, Take, 줄마다의 주민 버튼뿐이다.
-        // 줄 셋과 상자의 묶음(Crate)은 켜진 채로 저장한다. 줄의 수, 상자의 보임, 버튼의 색과 상태는 WorkController 가 창을 채울 때 정한다.
-        // 줄의 이름은 일의 표에서 온다 (에셋의 일 순서와 같은 표다). 창은 그 글자를 건드리지 않는다.
+        // 일꾼 창. 요리 창과 같은 뼈대, 같은 가운데고 더 높다. UI_Work 는 늘 켜져 있고 창의 내용인 Content 만 꺼진 채로 저장한다.
+        // 떠 있는 동안 Blocker 가 핫바와 월드 탭을 막는다. 탭을 받는 것은 Blocker, Close, Take, 빈 자리 채우기, 줄마다의 주민 버튼뿐이다.
+        // 줄 넷과 상자의 묶음(Crate)은 켜진 채로 저장한다. 줄의 수, 상자의 보임, 버튼의 색과 상태는 WorkController 가 창을 채울 때 정한다.
+        // 줄의 이름은 일의 표에서 채우는 순서로 온다 (WorkController 가 줄에 일을 놓는 순서와 같은 표다). 창은 그 글자를 건드리지 않는다.
         private static WorkPanel CreateWork(Transform parent, Sprite coinSprite)
         {
             var textColor = UiStyle.Current.Text;
-            PlaceholderWork.JobSpec[] jobs = PlaceholderWork.CreateAllJobs();
+            PlaceholderWork.JobSpec[] jobs = PlaceholderWork.CreateRowJobs();
             string[] workerIds = PlaceholderWork.CreateWorkerIds();
 
             var workObject = new GameObject("UI_Work", typeof(RectTransform));
@@ -2203,14 +2259,14 @@ namespace CatGames.CatVillage.Editor
 
             Image window = CreateImage(contentObject.transform, "Window", Color.white);
             window.raycastTarget = false;
-            PlaceCenterWindow(window.rectTransform, WorkWindowWidth);
+            PlaceCenterWindow(window.rectTransform, WorkWindowWidth, WorkWindowHeight);
             StyleWindow(window);
 
             CreateLocalizedText(window.transform, "Title", TextKeys.WorkTitle, WorkTitleFontSize, textColor,
-                new Vector2(WorkTitleX, ShopHeaderY), new Vector2(WorkTitleWidth, WorkHeaderHeight));
+                new Vector2(WorkTitleX, WorkHeaderY), new Vector2(WorkTitleWidth, WorkHeaderHeight));
 
             TextMeshProUGUI hint = CreateText(window.transform, "Hint", WorkSampleHint, WorkHintFontSize, textColor,
-                new Vector2(WorkHintX, ShopHeaderY), new Vector2(WorkHintWidth, WorkHintHeight));
+                new Vector2(WorkHintX, WorkHeaderY), new Vector2(WorkHintWidth, WorkHintHeight));
 
             // 상자의 수와 Take 의 묶음. 그림이 없는 빈 틀이고 창의 가운데에 크기 0 으로 놓는다: 켜고 끄는 단위일 뿐이라 자식의 좌표가 창의 것과 같다.
             var crateObject = new GameObject("Crate", typeof(RectTransform));
@@ -2219,14 +2275,18 @@ namespace CatGames.CatVillage.Editor
 
             TextMeshProUGUI crateLabel = CreateText(
                 crateObject.transform, "Label", WorkSampleCrate, WorkCrateFontSize, textColor,
-                new Vector2(WorkCrateLabelX, ShopHeaderY), new Vector2(WorkCrateLabelWidth, WorkCrateLabelHeight));
+                new Vector2(WorkCrateLabelX, WorkHeaderY), new Vector2(WorkCrateLabelWidth, WorkCrateLabelHeight));
 
+            var takeSize = new Vector2(WorkTakeWidth, WorkHeaderHeight);
             Button takeButton = CreateLocalizedButton(crateObject.transform, "TakeButton", TextKeys.WorkTake,
-                new Vector2(WorkTakeX, ShopHeaderY), new Vector2(WorkTakeWidth, WorkHeaderHeight));
+                new Vector2(WorkTakeX, WorkHeaderY), takeSize);
             MakePrimary(takeButton);
 
+            // 바로 아래가 첫 줄의 주민 버튼이라 위로만 넓힌다. Close 의 아래는 상태 글자라 사방으로 고르게 넓힌 그대로 둔다.
+            EnsureHitHeightUpward(takeButton.targetGraphic, takeSize);
+
             Button closeButton = CreateLocalizedButton(window.transform, "CloseButton", TextKeys.CommonClose,
-                new Vector2(WorkCloseX, ShopHeaderY), new Vector2(WorkCloseWidth, WorkHeaderHeight));
+                new Vector2(WorkCloseX, WorkHeaderY), new Vector2(WorkCloseWidth, WorkHeaderHeight));
 
             // 버튼은 줄마다 셋씩 한 목록에 잇는다 (줄 * 한 줄의 버튼 수 + 열). WorkPanel 이 이 번호로 찾는다.
             var rows = new List<Object>();
@@ -2240,7 +2300,7 @@ namespace CatGames.CatVillage.Editor
                 Image row = CreatePlateImage(window.transform, WorkRowNamePrefix + i);
                 row.raycastTarget = false;
                 Place(
-                    row.rectTransform, new Vector2(0f, ShopFirstRowY - ShopRowPitch * i),
+                    row.rectTransform, new Vector2(0f, WorkFirstRowY - WorkRowPitch * i),
                     new Vector2(WorkRowWidth, WorkRowHeight));
 
                 // 표에 없는 줄은 이름과 일당이 빈 채다 (검증이 표의 일을 줄 수만큼으로 묶는다).
@@ -2251,12 +2311,12 @@ namespace CatGames.CatVillage.Editor
                 // 표에 없는 줄의 이름은 빈 채라 바인딩이 없다.
                 if (i < jobs.Length)
                 {
-                    CreateLocalizedText(row.transform, "Job", TextKeys.WorkJob(jobs[i].Job.ToString()), WorkRowFontSize, textColor,
+                    CreateLocalizedText(row.transform, "Job", TextKeys.WorkJob(jobs[i].Job.ToString()), WorkJobFontSize, textColor,
                         new Vector2(WorkJobX, 0f), new Vector2(WorkJobWidth, WorkJobHeight));
                 }
                 else
                 {
-                    CreateText(row.transform, "Job", string.Empty, WorkRowFontSize, textColor,
+                    CreateText(row.transform, "Job", string.Empty, WorkJobFontSize, textColor,
                         new Vector2(WorkJobX, 0f), new Vector2(WorkJobWidth, WorkJobHeight));
                 }
 
@@ -2274,8 +2334,10 @@ namespace CatGames.CatVillage.Editor
                 {
                     // 주민이 열보다 적으면 남는 버튼은 이름이 빈 채다.
                     string workerLabel = c < workerIds.Length ? workerIds[c] : string.Empty;
+                    var cellSize = new Vector2(WorkCellWidth, WorkCellHeight);
                     Button cell = CreateButton(row.transform, WorkCellNamePrefix + c, workerLabel,
-                        new Vector2(WorkFirstCellX + WorkCellPitch * c, 0f), new Vector2(WorkCellWidth, WorkCellHeight));
+                        new Vector2(WorkFirstCellX + WorkCellPitch * c, 0f), cellSize);
+                    EnsureHitSize(cell.targetGraphic, cellSize);
                     cellButtons.Add(cell);
                     cellImages.Add(cell.targetGraphic);
                     cellLabels.Add(cell.GetComponentInChildren<TextMeshProUGUI>(true));
@@ -2290,12 +2352,33 @@ namespace CatGames.CatVillage.Editor
                 rowStatuses.Add(status);
             }
 
+            // 발치 줄: 하루에 나갈 수 있는 가장 많은 일당 (줄의 일당과 같은 열)과 빈 자리 채우기.
+            CreateLocalizedText(window.transform, "MaxPay", TextKeys.WorkMaxPay, WorkMaxPayFontSize, textColor,
+                new Vector2(WorkJobX, WorkFooterY), new Vector2(WorkJobWidth, WorkHeaderHeight));
+            Image payCoin = CreateImage(window.transform, "MaxPayCoin", Color.white);
+            payCoin.sprite = coinSprite;
+            payCoin.preserveAspect = true;
+            payCoin.raycastTarget = false;
+            Place(payCoin.rectTransform, new Vector2(WorkCoinX, WorkFooterY), new Vector2(WorkCoinSize, WorkCoinSize));
+            TextMeshProUGUI maxPay = CreateText(window.transform, "MaxPayAmount", WorkSampleMaxPay, WorkRowFontSize, textColor,
+                new Vector2(WorkWageX, WorkFooterY), new Vector2(WorkWageWidth, WorkWageHeight));
+
+            var fillSize = new Vector2(WorkFillWidth, WorkHeaderHeight);
+            Button fillButton = CreateLocalizedButton(window.transform, "FillButton", TextKeys.WorkFill,
+                new Vector2(WorkFillX, WorkFooterY), fillSize);
+            MakePrimary(fillButton);
+
+            // 바로 위가 마지막 줄의 주민 버튼이라 아래로만 넓힌다.
+            EnsureHitHeightDownward(fillButton.targetGraphic, fillSize);
+
             SetObject(panel, "_content", contentObject);
             SetObject(panel, "_closeButton", closeButton);
             SetObject(panel, "_hintLabel", hint);
             SetObject(panel, "_crate", crateObject);
             SetObject(panel, "_crateLabel", crateLabel);
             SetObject(panel, "_takeButton", takeButton);
+            SetObject(panel, "_maxPayLabel", maxPay);
+            SetObject(panel, "_fillButton", fillButton);
             SetObjectArray(panel, "_rows", rows);
             SetObjectArray(panel, "_rowWages", rowWages);
             SetObjectArray(panel, "_rowStatuses", rowStatuses);
@@ -3106,6 +3189,7 @@ namespace CatGames.CatVillage.Editor
 
         // 넓히기 확인 창 (M11 S3, R1): 제목, 무엇이 열리는지 한 줄, 값 (동전 그림과 숫자. HUD·가게와 같은 모양), 모자란 수 한 줄, "넓히기"와 "나중에".
         // 글자는 띄우는 쪽이 채우므로 (ExpansionOffer) 현지화 묶음을 붙이지 않는다. 씬에 든 글자는 밭의 영어 문구와 값이다 (크기를 재는 본보기).
+        // 첫 버튼의 글자도 띄우는 쪽이 쓴다 (M11b: 공방을 처음 지을 때만 "짓기"). 그래서 그 라벨에도 묶음이 없다. "나중에"는 묶여 있다.
         // 재화가 모자라면 띄우는 쪽이 첫 버튼을 끈다. 떠 있는 동안 Blocker 가 뒤의 월드 탭을 막는다. 씬에는 꺼진 채로 저장한다.
         private static ModalPanel CreateExpandPanel(Transform parent, string name, Sprite coinSprite)
         {
@@ -3146,7 +3230,7 @@ namespace CatGames.CatVillage.Editor
 
             // 버튼의 그림은 110 높이고 누르는 영역은 위아래로 넓혀 MinHitSize 다 (R2). 두 버튼 사이 60 은 그대로다.
             var buttonSize = new Vector2(ExpandButtonWidth, ExpandButtonHeight);
-            Button primaryButton = CreateLocalizedButton(window.transform, "PrimaryButton", TextKeys.ExpandConfirm,
+            Button primaryButton = CreateButton(window.transform, "PrimaryButton", PlaceholderStrings.English(TextKeys.ExpandConfirm),
                 new Vector2(-190f, ExpandButtonY), buttonSize);
             MakePrimary(primaryButton);
             EnsureHitSize(primaryButton.targetGraphic, buttonSize);
@@ -3159,6 +3243,7 @@ namespace CatGames.CatVillage.Editor
             SetObject(panel, "_cost", cost);
             SetObject(panel, "_costNote", costNote);
             SetObject(panel, "_primaryButton", primaryButton);
+            SetObject(panel, "_primaryLabel", primaryButton.GetComponentInChildren<TextMeshProUGUI>(true));
             SetObject(panel, "_secondaryButton", secondaryButton);
 
             panelObject.SetActive(false);
@@ -3166,7 +3251,7 @@ namespace CatGames.CatVillage.Editor
         }
 
         // 하루 정산과 "그동안" 화면. 어두워진 화면 위에 글자만 띄우고 아무 데나 탭하면 닫힌다. 씬에는 꺼진 채로 저장한다.
-        // 본문에는 열세 줄이 들어간다 (첫 줄, Harvested, Crops grew, Out of season, Foraged, Fish caught, Collected 나 Barn restored!, Shipped, Earned, Workers brought, Wages, Skipped (no coins), 계절이 바뀐 줄). 제목의 아랫변과 힌트의 윗변 사이에 놓는다.
+        // 본문에는 열네 줄이 들어간다 (첫 줄, Harvested, Crops grew, Out of season, Foraged, Fish caught, Collected 나 Barn restored!, Shipped, Earned, Workers brought, Wages, Skipped (no coins), Workshop ready, 계절이 바뀐 줄). 제목의 아랫변과 힌트의 윗변 사이에 놓는다.
         private static ModalPanel CreateSummaryPanel(Transform parent, string name)
         {
             var panelObject = new GameObject(name, typeof(RectTransform));
@@ -3445,6 +3530,14 @@ namespace CatGames.CatVillage.Editor
             float padX = Mathf.Max(0f, (MinHitSize - size.x) * 0.5f);
             float padY = Mathf.Max(0f, MinHitSize - size.y);
             graphic.raycastPadding = new Vector4(-padX, 0f, -padX, -padY);
+        }
+
+        // EnsureHitHeightUpward 의 반대: 모자란 높이를 전부 아래로 넓힌다. 바로 위에 다른 버튼이 있는 발치 줄의 버튼이 쓴다.
+        private static void EnsureHitHeightDownward(Graphic graphic, Vector2 size)
+        {
+            float padX = Mathf.Max(0f, (MinHitSize - size.x) * 0.5f);
+            float padY = Mathf.Max(0f, MinHitSize - size.y);
+            graphic.raycastPadding = new Vector4(-padX, -padY, -padX, 0f);
         }
 
         // 라벨에 LocalizeStringEvent 를 붙이고 OnUpdateString 을 그 TMP_Text 의 text 에 잇는다. 편집 중에도 켜 둔다.

@@ -109,6 +109,54 @@ namespace CatGames.CatVillage.Editor.Tests
             AssertText(TextKeys.NoticeRanchExpanded, "New friends moved in!", "새 식구가 왔어요!");
         }
 
+        [Test]
+        public void AtelierTexts_BothLocales_MatchTheDraft()
+        {
+            // 공방의 화면 문구의 초안 (M11b S11. 말투와 "Workshop" 이라는 이름은 사용자가 본다). 바꾸면 여기와 빌더 두 곳을 함께 고친다.
+            AssertText(TextKeys.ExpandBuild, "Build", "짓기");
+            AssertText(TextKeys.ExpandAtelierBuildTitle, "Build a Workshop", "공방 짓기");
+            AssertText(TextKeys.ExpandAtelierBuildOpens, "Adds a cheese vat and a pickle jar", "치즈 통과 절임 항아리가 생겨요");
+            AssertText(TextKeys.ExpandAtelierGift, "Housewarming gift: ripening cheese", "집들이 선물: 익고 있는 치즈");
+            AssertText(TextKeys.ExpandAtelierTitle, "Bigger Workshop", "공방 넓히기");
+            AssertText(TextKeys.ExpandAtelierOpens, "More room and an aging shelf", "칸이 늘고 숙성 선반이 생겨요");
+            AssertText(TextKeys.NoticeAtelierBuilt, "The workshop is ready!", "공방이 생겼어요!");
+            AssertText(TextKeys.NoticeAtelierExpanded, "Workshop expanded!", "공방이 넓어졌어요!");
+            AssertText(TextKeys.AtelierNeeds("CheeseVat"), "Add milk to make cheese", "우유를 넣으면 치즈가 돼요");
+            AssertText(TextKeys.AtelierNeeds("PickleJar"), "Add an egg to pickle it", "달걀을 넣으면 절임 달걀이 돼요");
+            AssertText(TextKeys.AtelierNeeds("AgingShelf"), "Add cheese to age it", "치즈를 올리면 숙성 치즈가 돼요");
+            AssertText(TextKeys.SummaryLineAtelierWaiting, "Waiting at the workshop", "공방에서 기다리는 것");
+            AssertText(TextKeys.ExpandAtelierByHand, "You stock the aging shelf yourself", "숙성 선반은 직접 올려요");
+            AssertText(TextKeys.NoticeAtelierBusyTomorrow, "Ready tomorrow morning", "내일 아침에 다 돼요");
+            AssertText(TextKeys.NoticeAtelierBusyNights, "Ready in {0} nights", "{0}밤 뒤에 다 돼요");
+            AssertText(TextKeys.NoticeAtelierUses, "Workshop uses all milk, eggs", "공방은 우유와 달걀을 모두 써요");
+        }
+
+        [Test]
+        public void AtelierOpens_BuildingOrExpanding_SaysWhatAppears()
+        {
+            // 지을 때: 무엇이 서는지 한 줄, 집들이 선물이 있으면 그 아래 한 줄.
+            Assert.AreEqual(
+                "Adds a cheese vat and a pickle jar\nHousewarming gift: ripening cheese",
+                AtelierController.FormatOpens(TestStrings.English(), true, true, false));
+            Assert.AreEqual(
+                "치즈 통과 절임 항아리가 생겨요\n집들이 선물: 익고 있는 치즈",
+                AtelierController.FormatOpens(TestStrings.Korean(), true, true, false));
+            Assert.AreEqual("Adds a cheese vat and a pickle jar", AtelierController.FormatOpens(TestStrings.English(), true, false, false));
+
+            // 넓힐 때: 한 줄이고 선물은 없다 (선물은 지을 때 한 번이다).
+            Assert.AreEqual("More room and an aging shelf", AtelierController.FormatOpens(TestStrings.English(), false, true, false));
+            Assert.AreEqual("칸이 늘고 숙성 선반이 생겨요", AtelierController.FormatOpens(TestStrings.Korean(), false, false, false));
+
+            // 손으로만 쓰는 설비 (숙성 선반) 가 서는 단계면 그 아래에 한 줄이 붙는다 (S18). 지을 때는 붙지 않는다.
+            Assert.AreEqual(
+                "More room and an aging shelf\nYou stock the aging shelf yourself",
+                AtelierController.FormatOpens(TestStrings.English(), false, false, true));
+            Assert.AreEqual(
+                "칸이 늘고 숙성 선반이 생겨요\n숙성 선반은 직접 올려요", AtelierController.FormatOpens(TestStrings.Korean(), false, false, true));
+            Assert.AreEqual("Adds a cheese vat and a pickle jar", AtelierController.FormatOpens(TestStrings.English(), true, false, true));
+            Assert.Throws<ArgumentNullException>(() => AtelierController.FormatOpens(null, true, true, false));
+        }
+
         private static void AssertText(string key, string english, string korean)
         {
             Assert.AreEqual(english, GameText.Get(TestStrings.English(), key), key + " (en)");

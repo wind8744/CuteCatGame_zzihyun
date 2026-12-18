@@ -59,14 +59,14 @@ namespace CatGames.CatVillage.Tests
         // 4 는 Jua 의 숫자 중 가장 넓다 (0.628 em). 기존 테스트가 없는 칸은 값의 상한에서 같은 규칙으로 만든다 (Almanac 의 진행).
         // 근거 (기존 영어 최악 -> 여기): 재화 "999999" -> "444444" (EconomyLayoutTests), 핫바 "99" -> "44" (HotbarLayoutTests),
         // 가게 값 "999" -> "444" (EconomyLayoutTests), 재료 "99/3" -> "44/4" (KitchenLayoutTests), 일당 "999" -> "444" (WorkLayoutTests),
-        // 축제 표·점수 "99"·"345" -> "44"·"444", 보상 "+12" -> "+44", 상품 값 "99" -> "44" (FestivalLayoutTests),
+        // 축제 표·점수 "99"·"360" -> "44"·"444", 보상 "+12" -> "+44", 상품 값 "99" -> "44" (FestivalLayoutTests),
         // 가구 값 "99/10" -> "44/44" 와 "9999" -> "4444" (FurnitureLayoutTests), 게시판 "99 / 99"·"500 / 500" -> "44 / 44"·"444 / 444" (QuestLayoutTests),
         // 도감 진행은 기존 테스트가 없어 칸마다의 수(분류 하나의 칸 수)와 같은 두 자리 둘 "44/44".
         // 바뀐 칸 (S6): 재화 숫자 칸 172 -> 186 (왼쪽 6 당김), 재료 수 36pt/76 -> 32pt/78, 가구 값 36pt/96 -> 32pt/98.
         [UnityTest]
         public IEnumerator NumericLabel_FoursInKorean_FitsBox(
             [Values(
-                "HudCoins", "ShopCoins", "FurnitureCoins", "HotbarCount", "ShopPrice", "KitchenCount", "WorkWage", "FestivalTickets",
+                "HudCoins", "ShopCoins", "FurnitureCoins", "HotbarCount", "ShopPrice", "KitchenCount", "WorkWage", "WorkMaxPay", "FestivalTickets",
                 "FestivalEntryPoints", "FestivalResultScore", "FestivalReward", "FestivalPrizeCost", "FurnitureCost",
                 "QuestRowCount", "AlmanacProgress", "QuestCoins")]
             string id)
@@ -252,6 +252,8 @@ namespace CatGames.CatVillage.Tests
                     return One(Window("UI_Kitchen") + "Row\\d+/Ingredient\\d+/Count$", "44/4");
                 case "WorkWage":
                     return One(Window("UI_Work") + "Row\\d+/Wage$", "444");
+                case "WorkMaxPay":
+                    return One(Window("UI_Work") + "MaxPayAmount$", "444");
                 case "FestivalTickets":
                     return One(Window("UI_Festival") + "Tickets$", "44");
                 case "FestivalEntryPoints":
@@ -299,6 +301,9 @@ namespace CatGames.CatVillage.Tests
                         TextKeys.NoticePetBefriended, TextKeys.NoticePetBefriendedHome, TextKeys.NoticePetAlreadyFed,
                         TextKeys.NoticePetNotFood, TextKeys.NoticePetSulking, TextKeys.NoticePetFollows, TextKeys.NoticePetStays,
                         TextKeys.NoticeKeepsake, TextKeys.NoticeFestivalOver, TextKeys.NoticeFestivalNoTickets,
+                        TextKeys.NoticeAtelierBuilt, TextKeys.NoticeAtelierHire, TextKeys.NoticeAtelierExpanded, TextKeys.AtelierNeeds("CheeseVat"),
+                        TextKeys.AtelierNeeds("PickleJar"), TextKeys.AtelierNeeds("AgingShelf"), TextKeys.NoticeAtelierUses,
+                        TextKeys.NoticeAtelierBusyTomorrow,
                     };
                     return One(NoticePath, Texts(table, keys));
                 }
@@ -306,7 +311,11 @@ namespace CatGames.CatVillage.Tests
                 case "NoticeShipped":
                     return One(NoticePath, GameText.Format(table, TextKeys.NoticeShipped, "444"));
                 case "NoticeCrateTaken":
-                    return One(NoticePath, GameText.Format(table, TextKeys.NoticeCrateTaken, "44"));
+                    // 수 하나를 받는 안내들: 받는 상자에서 꺼낸 수, 익는 설비의 남은 밤의 수 (S18).
+                    return One(
+                        NoticePath,
+                        GameText.Format(table, TextKeys.NoticeCrateTaken, "44"),
+                        GameText.Format(table, TextKeys.NoticeAtelierBusyNights, "4"));
                 case "NoticePetCounts":
                     return One(
                         NoticePath,
@@ -385,7 +394,7 @@ namespace CatGames.CatVillage.Tests
 
                 case "SummaryBodyForced":
                 {
-                    // 열세 줄: 강제 취침의 첫 줄, 수 줄 열하나 (일꾼의 줄 셋이 Earned 아래), 계절이 바뀐 줄 (WorkLayoutTests 의 가장 긴 정산).
+                    // 열네 줄: 강제 취침의 첫 줄, 수 줄 열둘 (일꾼의 줄 셋이 Earned 아래, 공방의 줄이 그 아래), 계절이 바뀐 줄 (WorkLayoutTests 의 가장 긴 정산).
                     var summary = new DaySummary(LastDayOfSeason, SleptMinute, true);
                     AddCountLine(summary, table, TextKeys.SummaryLineHarvested, "444");
                     AddCountLine(summary, table, TextKeys.SummaryLineGrew, "44");
@@ -398,8 +407,9 @@ namespace CatGames.CatVillage.Tests
                     AddCountLine(summary, table, TextKeys.SummaryLineBrought, "44");
                     AddCountLine(summary, table, TextKeys.SummaryLineWages, "444");
                     AddCountLine(summary, table, TextKeys.SummaryLineSkipped, "4");
+                    AddCountLine(summary, table, TextKeys.SummaryLineAtelierWaiting, "44");
                     string body = DaySummaryFormatter.FormatBody(table, summary, ClockStepMinutes, Seasons.DaysPerSeason);
-                    Assert.AreEqual(13, body.Split('\n').Length, "전제: 정산 본문이 열세 줄이다");
+                    Assert.AreEqual(14, body.Split('\n').Length, "전제: 정산 본문이 열네 줄이다");
                     return One(summaryBase + "Body$", body);
                 }
 

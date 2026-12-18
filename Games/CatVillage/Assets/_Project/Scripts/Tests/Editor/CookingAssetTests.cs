@@ -26,13 +26,15 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string IconNamePrefix = "SPR_Icon_";
 
         // Application.dataPath 아래의 그림 파일.
-        private const string ItemIconFilesFolder = "_Project/Art/Sprites/Items";
+        private const string AssetsPrefix = "Assets/";
         private const string PngExtension = ".png";
 
-        // 카탈로그의 아이템 수와 요리가 놓인 자리 (가구 스물넷의 바로 앞 여섯. 가구는 기본 여덟, 도감의 기념 가구 여덟, 축제 가구 여덟이다).
-        private const int ItemCount = 56;
+        // 카탈로그의 아이템 수와 요리가 놓인 자리 (가구 스물넷의 바로 앞 여섯과, 가공품을 쓰는 맨 끝 둘. 가구는 기본 여덟, 도감의 기념 가구 여덟, 축제 가구 여덟이다).
+        private const int ItemCount = 61;
         private const int FirstDishIndex = 26;
-        private const int DishCount = 6;
+        private const int DishCount = 8;
+        private const int FirstDishCount = 6;
+        private const int GoodsCount = 3;
         private const int FurnitureCount = 24;
         private const int DishMaxStack = 99;
 
@@ -42,7 +44,11 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string PuddingId = "Pudding";
         private const string CatnipCookieId = "CatnipCookie";
         private const string CarrotCakeId = "CarrotCake";
+        private const string CheeseOmeletId = "CheeseOmelet";
+        private const string EggSaladId = "EggSalad";
         private const string EggId = "Egg";
+        private const string CheeseId = "Cheese";
+        private const string PickledEggId = "PickledEgg";
         private const string MilkId = "Milk";
         private const string UnknownItemId = "Ghost";
 
@@ -57,7 +63,8 @@ namespace CatGames.CatVillage.Editor.Tests
         // 축사의 산출물을 쓰지 않는 레시피와 쓰는 레시피의 수의 아래쪽.
         private const int MinRecipesPerGroup = 2;
 
-        private const float FedSpeedMultiplier = 1.5f;
+        // M11b S18 의 리뷰 뒤에 1.5 에서 낮췄다 (사용자 결정 2026-12-18).
+        private const float FedSpeedMultiplier = 1.3f;
 
         // 먹기 전에 한 번 더 묻는 값의 문턱과 그 확인이 살아 있는 실제 시간 (초).
         private const int EatConfirmSellPrice = 100;
@@ -86,20 +93,20 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string StoveTileName = "Stove";
 
         [Test]
-        public void Catalog_Dishes_AreSixProduceBeforeFurnitureWithPrices()
+        public void Catalog_Dishes_AreEightProduceWithPrices()
         {
             string[] ids = CreateDishIds();
-            int[] sellPrices = { 13, 65, 80, 165, 120, 345 };
+            int[] sellPrices = { 13, 65, 80, 165, 120, 345, 315, 360 };
 
             ItemCatalog catalog = LoadCatalog();
 
             // 요리는 수확물과 같은 종류다. 그래서 출하와 선물의 코드가 그대로다.
             Assert.AreEqual(ItemCount, catalog.ItemCount);
-            Assert.AreEqual(ItemCount, FirstDishIndex + DishCount + FurnitureCount, "전제: 요리 뒤에는 가구뿐이다");
+            Assert.AreEqual(ItemCount, FirstDishIndex + DishCount + FurnitureCount + GoodsCount, "전제: 첫 요리 뒤에는 가구와 공방의 가공품과 요리뿐이다");
             for (int i = 0; i < DishCount; i++)
             {
                 string id = ids[i];
-                ItemDefinition item = catalog.GetItem(FirstDishIndex + i);
+                ItemDefinition item = catalog.GetItem(DishIndex(i));
                 Assert.IsTrue(item != null, "카탈로그의 자리가 비어 있다: " + id);
                 Assert.AreEqual(id, item.Id, "카탈로그의 순서나 id 가 다르다");
                 Assert.AreEqual(ItemKind.Produce, item.Kind, id + " 의 종류");
@@ -125,6 +132,8 @@ namespace CatGames.CatVillage.Editor.Tests
                 new[] { EggId, MilkId },
                 new[] { "Catnip", EggId },
                 new[] { "Carrot", EggId, MilkId },
+                new[] { CheeseId, EggId },
+                new[] { PickledEggId, "Cabbage" },
             };
             int[][] counts =
             {
@@ -134,6 +143,8 @@ namespace CatGames.CatVillage.Editor.Tests
                 new[] { 1, 1 },
                 new[] { 2, 1 },
                 new[] { 2, 1, 1 },
+                new[] { 1, 2 },
+                new[] { 1, 1 },
             };
 
             CookingSettings settings = LoadSettings();
@@ -292,7 +303,7 @@ namespace CatGames.CatVillage.Editor.Tests
                 ItemDefinition item = catalog.GetItem(i);
                 Assert.IsTrue(item != null, "카탈로그의 자리가 비어 있다: " + i);
                 Assert.AreEqual(
-                    i >= FirstDishIndex && i < FirstDishIndex + DishCount, settings.IsDish(item.Id), item.Id + " 가 요리인가");
+                    Array.IndexOf(CreateDishIds(), item.Id) >= 0, settings.IsDish(item.Id), item.Id + " 가 요리인가");
             }
 
             Assert.IsFalse(settings.IsDish(null), "null");
@@ -301,7 +312,7 @@ namespace CatGames.CatVillage.Editor.Tests
         }
 
         [Test]
-        public void Settings_FedSpeedMultiplier_IsOnePointFive()
+        public void Settings_FedSpeedMultiplier_IsOnePointThree()
         {
             Assert.AreEqual(FedSpeedMultiplier, LoadSettings().FedSpeedMultiplier);
         }
@@ -321,7 +332,9 @@ namespace CatGames.CatVillage.Editor.Tests
         [TestCase(PuddingId, true)]
         [TestCase(CatnipCookieId, true)]
         [TestCase(CarrotCakeId, true)]
-        public void Dishes_AtOrAboveConfirmPrice_AreTheThreeExpensiveOnes(string dishId, bool needsConfirm)
+        [TestCase(CheeseOmeletId, true)]
+        [TestCase(EggSaladId, true)]
+        public void Dishes_AtOrAboveConfirmPrice_AreTheExpensiveOnes(string dishId, bool needsConfirm)
         {
             Assert.IsTrue(LoadCatalog().TryGetItem(dishId, out ItemDefinition dish), "카탈로그에 요리가 없다: " + dishId);
 
@@ -391,16 +404,16 @@ namespace CatGames.CatVillage.Editor.Tests
         {
             foreach (string dishId in CreateDishIds())
             {
-                string path = Path.Combine(Application.dataPath, ItemIconFilesFolder + "/" + IconNamePrefix + dishId + PngExtension);
-                Assert.IsTrue(File.Exists(path), "그림 파일이 없다: " + path);
+                // 요리의 아이콘은 화풍 그림이다 (M11b S16).
+                Assert.IsTrue(File.Exists(PaintedIcons.SpritePath(dishId)), "그림 파일이 없다: " + PaintedIcons.SpritePath(dishId));
             }
 
-            // 카탈로그 쉰의 아이콘이 서로 다르다. 같은 그림이 둘이면 핫바와 요리 창에서 아이템을 구분할 수 없다.
+            // 카탈로그의 모든 아이콘이 서로 다르다. 같은 그림이 둘이면 핫바와 요리 창에서 아이템을 구분할 수 없다.
             ItemCatalog catalog = LoadCatalog();
             var iconFiles = new List<string>();
             for (int i = 0; i < catalog.ItemCount; i++)
             {
-                iconFiles.Add(ItemIconFilesFolder + "/" + IconNamePrefix + catalog.GetItem(i).Id + PngExtension);
+                iconFiles.Add(AssetDatabase.GetAssetPath(catalog.GetItem(i).Icon).Substring(AssetsPrefix.Length));
             }
 
             Assert.AreEqual(ItemCount, iconFiles.Count);
@@ -546,10 +559,16 @@ namespace CatGames.CatVillage.Editor.Tests
             }
         }
 
-        // 요리의 id. 이 순서가 카탈로그의 끝 여섯 자리이고 요리 창의 줄 순서다.
+        // 요리의 id. 이 순서가 요리 창의 줄 순서다.
         private static string[] CreateDishIds()
         {
-            return new[] { FishSkewerId, SaladId, HotPotId, PuddingId, CatnipCookieId, CarrotCakeId };
+            return new[] { FishSkewerId, SaladId, HotPotId, PuddingId, CatnipCookieId, CarrotCakeId, CheeseOmeletId, EggSaladId };
+        }
+
+        // 그 요리의 카탈로그의 자리: 앞의 여섯은 가구의 앞, 뒤의 둘은 가공품 뒤의 맨 끝이다 (S14).
+        private static int DishIndex(int dish)
+        {
+            return dish < FirstDishCount ? FirstDishIndex + dish : ItemCount - DishCount + dish;
         }
 
         // 요리가 생기기 전부터 그 주민이 아주 좋아하던 수확물.
@@ -569,12 +588,13 @@ namespace CatGames.CatVillage.Editor.Tests
             }
         }
 
+        // 공방의 가공품도 축사의 산출물로 만든다.
         private static bool UsesAnimalGoods(RecipeDefinition recipe)
         {
             for (int line = 0; line < recipe.IngredientCount; line++)
             {
                 string id = recipe.GetIngredient(line).Id;
-                if (id == EggId || id == MilkId)
+                if (id == EggId || id == MilkId || id == CheeseId || id == PickledEggId)
                 {
                     return true;
                 }

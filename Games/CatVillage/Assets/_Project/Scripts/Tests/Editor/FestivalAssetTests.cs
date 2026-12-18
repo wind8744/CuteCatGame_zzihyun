@@ -82,7 +82,10 @@ namespace CatGames.CatVillage.Editor.Tests
         private const int CheapPrizeCost = 8;
         private const int DearPrizeCost = 16;
 
-        private const int ItemCount = 56;
+        private const int ItemCount = 61;
+
+        // 카탈로그의 끝 다섯은 공방의 가공품 셋과 그것을 쓰는 요리 둘이다 (M11b). 가구는 그 앞에서 끝난다.
+        private const int TailCount = 5;
         private const int FurnitureCount = 24;
         private const int FestivalCount = 8;
         private const int FirstFestivalFurnitureIndex = 16;
@@ -389,10 +392,10 @@ namespace CatGames.CatVillage.Editor.Tests
             FestivalSettings settings = LoadSettings();
             ItemCatalog catalog = LoadCatalog();
 
-            // 카탈로그의 끝 여덟이 축제 가구다.
+            // 카탈로그의 가구의 끝 여덟이 축제 가구다 (그 뒤는 공방의 가공품 셋과 그 요리 둘뿐이다).
             Assert.AreEqual(ItemCount, catalog.ItemCount, "전제: 카탈로그의 아이템 수");
             var remaining = new HashSet<string>(StringComparer.Ordinal);
-            for (int i = ItemCount - FestivalCount; i < ItemCount; i++)
+            for (int i = ItemCount - TailCount - FestivalCount; i < ItemCount - TailCount; i++)
             {
                 remaining.Add(catalog.GetItem(i).Id);
             }
@@ -495,7 +498,7 @@ namespace CatGames.CatVillage.Editor.Tests
             for (int i = 0; i < FestivalCount; i++)
             {
                 string id = ids[i];
-                ItemDefinition item = catalog.GetItem(ItemCount - FestivalCount + i);
+                ItemDefinition item = catalog.GetItem(ItemCount - TailCount - FestivalCount + i);
                 Assert.IsTrue(item != null, "카탈로그의 자리가 비어 있다: " + id);
                 Assert.AreEqual(id, item.Id, "카탈로그의 끝의 순서: " + Text(i));
                 Assert.AreEqual(ItemKind.Furniture, item.Kind, id + " 의 종류");
@@ -797,7 +800,7 @@ namespace CatGames.CatVillage.Editor.Tests
                 new[] { "Catnip", "Radish", "Carrot", "Tomato", "Pumpkin", "Cabbage" },
                 new[] { "Minnow", "Smelt", "Carp", "Trout", "Catfish" },
                 new[] { "Dandelion", "Clover", "Pinecone", "Acorn", "Berry", "Mushroom" },
-                new[] { "FishSkewer", "Salad", "HotPot", "CatnipCookie", "Pudding", "CarrotCake" },
+                new[] { "HotPot", "CatnipCookie", "Pudding", "CheeseOmelet", "CarrotCake", "EggSalad" },
             };
         }
 
@@ -809,7 +812,7 @@ namespace CatGames.CatVillage.Editor.Tests
                 new[] { 25, 35, 60, 100, 130, 170 },
                 new[] { 3, 4, 7, 8, 9 },
                 new[] { 8, 10, 10, 12, 15, 18 },
-                new[] { 13, 65, 80, 120, 165, 345 },
+                new[] { 80, 120, 165, 315, 345, 360 },
             };
         }
 

@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: CatGames.CatVillage::CatGames.CatVillage.Data.ItemDefinition
   _id: Pudding
   _kind: 4
-  _icon: {fileID: 21300000, guid: face53326f1c141d281455ca1382f529, type: 3}
+  _icon: {fileID: 21300000, guid: 572f5e7892fa642778c8a58ec3c1f136, type: 3}
   _maxStack: 99
   _startingCount: 0
   _crop: {fileID: 0}
