@@ -12,3 +12,10 @@
 ## 진행 기록
 
 (단계마다 한 줄)
+
+- **S19 한 번 재생 끊기** (2026-12-18, implementer-deep = Fable·high, 커밋 없음. 받은 것 없음, 저장·빌더 에셋은 그대로). 패키지 `cats` 0.9.0 → 0.10.0: `CatAnimator.StopOnce()` — 한 번만 그리던 것 (`PlayOnce`) 을 끝나기 전에 끊고 마지막에 정한 바탕 상태를 처음부터 그린다. 끊었으면 true, 한 번만 그리는 중이 아니거나 켜지기 전이면 아무것도 바꾸지 않고 false 다 (되풀이하는 트윈이 처음으로 돌아가지 않아 매 프레임 불러도 된다, 할당 0). 짧은 트윈 (`Nudge`), 볼 쪽, 뒷모습의 걸음, 몸싸움 자세는 건드리지 않는다. 더하기만 했다 (런타임 diff 는 새 메서드와 주석뿐, `SetState` 의 "한 번만 그리는 중이면 끝난 뒤에 바뀐다" 는 그대로). CatMakja 는 이 작업 폴더에 `Library` 가 없어 열지 않았다.
+  - 게임: `CatStateDriver.Update` 가 걷는 상태로 정한 프레임에만 `SetState` 뒤에 `StopOnce` 를 부른다 (플레이어와 주민이 함께 쓴다). 서 있는 동안 (창이 떠 주민이 멈춘 동안 포함) 은 기쁨을 끝까지 그리고, 걷기 시작하면 걷는 그림이 된다. 잠 (`SetAsleep`) 은 전과 같이 기쁨이 끝난 뒤에 바뀐다. S21 의 동물과 펫도 제 상태를 정하는 자리에서 같은 순서 (`SetState` → `StopOnce`) 로 부르면 된다.
+  - 고른 것과 버린 것: 따로 둔 메서드 하나 (버림: `SetState` 에 "바로" 인자 — 지금 약속을 쓰는 CatMakja 의 호출 모양이 바뀐다. `PlayOnce` 에 "걷으면 끊김" 표시 — 패키지가 게임의 걷기를 알게 된다). 끊은 뒤의 바탕은 처음부터 (버림: 끊긴 상태의 시각을 이어 받기 — 트윈의 박자가 상태마다 달라 튄다).
+  - 시험: 패키지 `CatAnimatorTests` 에 여섯 (끊기와 그 뒤의 세기, 안 하는 중, 켜지기 전, `Nudge` 와 겹침, 뒷모습·몸싸움 자세와 겹침, 할당). Game 씬에 셋: `ExpansionFeelTests.Farm_BoughtThenWalkedAtOnce_DropsTheCheerInsteadOfSlidingInIt` (사고 0.1 초 서 있다 걷기), `CatAnimationTests.Talk_ClosedWhileCheering_WalkingResidentWalksOnWithoutTheCheer` (걷던 주민의 창을 바로 닫기), `Talk_WalkingResident_StandsAndCheersToTheEnd` (갈 길이 남은 채 선 주민은 1.2 초를 끝까지). 고치기 전 코드로 앞의 둘이 실패하는 것을 확인했다 (기쁨 그림인 채로 움직인 프레임 15, 9. 고친 뒤 기준은 1 이하: 상태를 정하는 쪽이 걸음보다 먼저 도는 한 프레임은 가만히 → 걷기에도 전부터 있다).
+  - 검증: 컴파일 됨, EditMode 2191/2192 (건너뜀 1 은 전부터 있던 ASTC 비교 캡처), PlayMode 1973/1976 (캡처 켬, 건너뜀 3 은 `CATVILLAGE_MEASURE_DIR` 로 켜는 실측, 실패 0, 종료 0), 실제 저장 폴더 그대로. 빌더는 돌리지 않았다 (만드는 에셋이 바뀌지 않는다). 테스트가 건드린 `LiberationSans SDF.asset` 은 되돌렸다. CLAUDE.md §2 의 `cats` 줄에 `StopOnce` 를 더했다.
+  - 아는 한계: 걷기 시작하는 첫 프레임 하나는 상태가 늦을 수 있다 (스크립트 순서. 가만히 → 걷기와 같다). 기쁨 도중에 잠들면 기쁨이 끝난 뒤에 잠든 그림이 된다 (전과 같다, 넓히기 연출은 자는 중이면 건너뛴다).

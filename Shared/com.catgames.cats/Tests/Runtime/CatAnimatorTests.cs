@@ -11,7 +11,7 @@ using Object = UnityEngine.Object;
 namespace CatGames.Cats.Tests
 {
     /// <summary>
-    /// CatAnimator 를 실제 오브젝트로 돌려 본다: 상태의 자세 그림, 트윈이 자식에만 걸림, 한 번만 그리기, 털(자세 모음) 바꾸기, 할당 없음.
+    /// CatAnimator 를 실제 오브젝트로 돌려 본다: 상태의 자세 그림, 트윈이 자식에만 걸림, 한 번만 그리기와 끊기, 털(자세 모음) 바꾸기, 할당 없음.
     /// 그림은 색이 다른 1 픽셀 스프라이트이고 표는 빌더 없이 코드로 넣는다. 만든 것은 TearDown 이 모두 없앤다.
     /// </summary>
     public sealed class CatAnimatorTests
@@ -109,6 +109,170 @@ namespace CatGames.Cats.Tests
             Assert.IsFalse(animator.IsPlayingOnce);
             Assert.AreEqual(CatAnimState.Idle, animator.State, "끝나면 마지막에 정한 바탕 상태로 돌아간다");
             Assert.AreSame(poses.GetSprite(CatPose.Stand), animator.Renderer.sprite);
+        }
+
+        [UnityTest]
+        public IEnumerator StopOnce_WhilePlayingOnce_EntersTheLatestBaseStateFromItsStart()
+        {
+            CatPoseSet poses = CreatePoses("A");
+            CatMotion motion = CreateMotion();
+            CatAnimator animator = CreateCat(poses, motion);
+            yield return null;
+
+            // 아픔은 잦아드는 상태다 (끊은 뒤의 트윈이 제 세기인지도 본다).
+            animator.PlayOnce(CatAnimState.Hurt);
+            animator.Tick(0.3f);
+            animator.SetState(CatAnimState.Walk);
+            Assert.AreEqual(CatAnimState.Hurt, animator.State, "전제: 바탕만 바꿔서는 끊기지 않는다");
+
+            Assert.IsTrue(animator.StopOnce(), "끊었다");
+            Assert.IsFalse(animator.IsPlayingOnce);
+            Assert.AreEqual(CatAnimState.Walk, animator.State, "마지막에 정한 바탕 상태다");
+            Assert.AreEqual(CatAnimState.Walk, animator.BaseState);
+            Assert.AreSame(poses.GetSprite(CatPose.Walk), animator.Renderer.sprite, "그 호출 안에서 그림이 바뀐다");
+            AssertFrame(CatTween.Evaluate(motion.Get(CatAnimState.Walk), 0f, 1f), animator, "바탕 상태의 처음");
+
+            animator.Tick(Frame);
+            AssertFrame(CatTween.Evaluate(motion.Get(CatAnimState.Walk), Frame, 1f), animator, "처음부터, 제 세기로 이어진다");
+
+            // 끊긴 것은 되살아나지 않는다.
+            animator.Tick(HappySeconds * 2f);
+            Assert.AreEqual(CatAnimState.Walk, animator.State);
+            Assert.IsFalse(animator.StopOnce(), "두 번째는 끊을 것이 없다");
+        }
+
+        [UnityTest]
+        public IEnumerator StopOnce_NotPlayingOnce_ReturnsFalseAndDoesNotRestartTheLoop()
+        {
+            CatPoseSet poses = CreatePoses("A");
+            CatAnimator animator = CreateCat(poses);
+            yield return null;
+
+            animator.SetState(CatAnimState.Walk);
+            animator.Tick(0.1f);
+            Vector3 lifted = animator.Renderer.transform.localPosition;
+            Vector3 squashed = animator.Renderer.transform.localScale;
+            Assert.Greater(lifted.y, 0f, "준비: 걷는 중에 떠 있어야 한다");
+
+            Assert.IsFalse(animator.StopOnce());
+            Assert.AreEqual(CatAnimState.Walk, animator.State);
+            Assert.AreSame(poses.GetSprite(CatPose.Walk), animator.Renderer.sprite);
+            Assert.AreEqual(lifted, animator.Renderer.transform.localPosition, "되풀이하는 트윈이 처음으로 돌아갔다");
+            Assert.AreEqual(squashed, animator.Renderer.transform.localScale);
+
+            // 스스로 끝난 뒤에도 끊을 것이 없다.
+            animator.PlayOnce(CatAnimState.Happy);
+            animator.Tick(HappySeconds * 2f);
+            Assert.IsFalse(animator.IsPlayingOnce, "준비: 기쁨이 끝났다");
+            animator.Tick(0.1f);
+            lifted = animator.Renderer.transform.localPosition;
+            Assert.IsFalse(animator.StopOnce());
+            Assert.AreEqual(lifted, animator.Renderer.transform.localPosition);
+        }
+
+        [UnityTest]
+        public IEnumerator StopOnce_BeforeAwake_ReturnsFalseAndAwakeStartsAtTheBaseState()
+        {
+            CatPoseSet poses = CreatePoses("A");
+            CatAnimator animator = CreateCat(poses, active: false);
+
+            animator.SetState(CatAnimState.Sleep);
+            Assert.IsFalse(animator.StopOnce(), "켜지기 전에는 끊을 것이 없다 (던지지 않는다)");
+            Assert.IsTrue(animator.Renderer.sprite == null, "켜지기 전에는 그리지 않는다");
+
+            animator.gameObject.SetActive(true);
+            yield return null;
+            Assert.AreEqual(CatAnimState.Sleep, animator.State);
+            Assert.AreSame(poses.GetSprite(CatPose.Sleep), animator.Renderer.sprite);
+            Assert.IsFalse(animator.StopOnce());
+        }
+
+        [UnityTest]
+        public IEnumerator StopOnce_WhileNudging_KeepsTheNudgeOverTheBaseState()
+        {
+            CatPoseSet poses = CreatePoses("A");
+            CatMotion motion = CreateMotion();
+            CatAnimator animator = CreateCat(poses, motion);
+            yield return null;
+
+            const float Lift = 0.1f;
+            const float Degrees = 10f;
+            const float Seconds = 0.4f;
+            animator.PlayOnce(CatAnimState.Happy);
+            animator.Nudge(Lift, Degrees, Seconds);
+            animator.Tick(Seconds * 0.25f);
+
+            Assert.IsTrue(animator.StopOnce());
+            Assert.IsTrue(animator.IsNudging, "짧은 트윈은 끊기지 않는다");
+            Assert.AreEqual(CatAnimState.Idle, animator.State);
+            Assert.AreSame(poses.GetSprite(CatPose.Stand), animator.Renderer.sprite);
+
+            // 짧은 트윈의 한가운데: 바탕 상태(가만히, 끊은 뒤 0.1 초)의 트윈 위에 가장 높이 뜨고 가장 크게 기운다.
+            animator.Tick(Seconds * 0.25f);
+            CatTweenFrame idle = CatTween.Evaluate(motion.Get(CatAnimState.Idle), Seconds * 0.25f, 1f);
+            AssertFrame(new CatTweenFrame(idle.Offset + new Vector2(0f, Lift), idle.Scale, idle.Angle + Degrees), animator, "가만히 + 짧은 트윈");
+
+            animator.Tick(Seconds);
+            Assert.IsFalse(animator.IsNudging, "제 시간에 끝난다");
+            Assert.AreEqual(CatAnimState.Idle, animator.State);
+            Assert.AreEqual(0f, Mathf.DeltaAngle(0f, animator.Renderer.transform.localEulerAngles.z), Tolerance, "기울기는 돌아왔다");
+        }
+
+        [UnityTest]
+        public IEnumerator StopOnce_WithRunBackOrActionPose_ShowsThemAgainAndKeepsTheFacing()
+        {
+            CatPoseSet poses = CreatePoses("A");
+            CatRunBackSet back = CreateRunBack();
+            CatActionSet actions = CreateActions(CatFacing.Right);
+            CatAnimator animator = CreateCat(poses);
+            yield return null;
+
+            // 뒷모습으로 달리다 기뻐하면 얼굴이 보이고, 끊으면 그 걸음의 뒷모습으로 돌아온다.
+            animator.SetRunBack(back);
+            animator.SetFacingLeft(true);
+            animator.SetState(CatAnimState.Run);
+            animator.SetRunBackStep(CatRunBackStep.Right);
+            animator.PlayOnce(CatAnimState.Happy);
+            Assert.AreSame(poses.GetSprite(CatPose.Happy), animator.Renderer.sprite, "준비: 기뻐할 때는 표준 그림이다");
+            Assert.IsTrue(animator.StopOnce());
+            Assert.IsTrue(animator.IsShowingRunBack);
+            Assert.AreSame(back.GetSprite(CatRunBackStep.Right), animator.Renderer.sprite);
+            Assert.IsFalse(animator.Renderer.flipX, "뒷모습은 뒤집지 않는다");
+
+            // 몸싸움 자세는 켠 동안 어느 상태에서나 그 그림이다: 끊어도 그대로다.
+            animator.SetActions(actions);
+            animator.SetActionPose(CatActionPose.ShoveSide);
+            animator.PlayOnce(CatAnimState.Happy);
+            Assert.IsTrue(animator.StopOnce());
+            Assert.AreEqual(CatActionPose.ShoveSide, animator.ActionPose);
+            Assert.AreSame(actions.GetSprite(CatActionPose.ShoveSide), animator.Renderer.sprite);
+            Assert.IsTrue(animator.Renderer.flipX, "보던 쪽(왼쪽)을 그대로 본다");
+            Assert.IsTrue(animator.IsFacingLeft);
+        }
+
+        [UnityTest]
+        public IEnumerator StopOnce_PlayingOrNot_DoesNotAllocate()
+        {
+            CatAnimator animator = CreateCat(CreatePoses("A"));
+            yield return null;
+
+            animator.SetState(CatAnimState.Walk);
+            bool stopped = false;
+            bool stoppedAgain = true;
+            TestDelegate stopTwice = () =>
+            {
+                animator.PlayOnce(CatAnimState.Happy);
+                animator.Tick(Frame);
+                stopped = animator.StopOnce();
+                stoppedAgain = animator.StopOnce();
+                animator.Tick(Frame);
+            };
+
+            // 첫 호출에만 생기는 할당이 섞이지 않게 한 번 미리 부른다.
+            stopTwice();
+            Assert.That(stopTwice, Is.Not.AllocatingGCMemory());
+            Assert.IsTrue(stopped);
+            Assert.IsFalse(stoppedAgain);
         }
 
         [UnityTest]
@@ -577,6 +741,17 @@ namespace CatGames.Cats.Tests
             animator.PlayOnce(CatAnimState.Hurt);
             animator.Tick(Frame);
             Assert.That(() => animator.Tick(Frame), Is.Not.AllocatingGCMemory(), "한 번만 그리는 중");
+        }
+
+        // 그림(자식)에 걸린 자리, 크기, 기울기가 그 프레임과 같은가.
+        private static void AssertFrame(CatTweenFrame expected, CatAnimator animator, string message)
+        {
+            Transform body = animator.Renderer.transform;
+            Assert.AreEqual(expected.Offset.x, body.localPosition.x, Tolerance, message + ": 자리 x");
+            Assert.AreEqual(expected.Offset.y, body.localPosition.y, Tolerance, message + ": 자리 y");
+            Assert.AreEqual(expected.Scale.x, body.localScale.x, Tolerance, message + ": 크기 x");
+            Assert.AreEqual(expected.Scale.y, body.localScale.y, Tolerance, message + ": 크기 y");
+            Assert.AreEqual(expected.Angle, Mathf.DeltaAngle(0f, body.localEulerAngles.z), Tolerance, message + ": 기울기");
         }
 
         // 고양이 뿌리 + 자식 그림. active 가 false 면 꺼진 채로 돌려준다 (Awake 전).

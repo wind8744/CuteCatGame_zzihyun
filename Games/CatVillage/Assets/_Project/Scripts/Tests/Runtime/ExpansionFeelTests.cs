@@ -70,6 +70,10 @@ namespace CatGames.CatVillage.Tests
         private const float FrameSeconds = 1f / 60f;
         private const int MaxFrames = 360;
 
+        // 산 뒤에 서 있는 프레임, 그리고 그 뒤에 한 칸을 걷는 데 드는 시간의 상한. 표준 표의 기쁨은 1.2 초라 서 있던 0.1 초를 빼도 그동안은 남아 있다.
+        private const int StandFrames = 6;
+        private const float CheerLeftSeconds = 0.8f;
+
         // 할당을 재기 전에 풀의 렌더러를 한 바퀴 넘게 돌리는 횟수 (렌더러마다 처음 그림을 받을 때의 엔진 쪽 할당을 뺀다).
         private const int WarmUpCalls = 96;
 
@@ -217,6 +221,58 @@ namespace CatGames.CatVillage.Tests
             {
                 Assert.IsFalse(renderer.enabled, "끝난 뒤에 남은 조각: " + renderer.name);
             }
+        }
+
+        [UnityTest]
+        public IEnumerator Farm_BoughtThenWalkedAtOnce_DropsTheCheerInsteadOfSlidingInIt()
+        {
+            yield return LoadFarm(FarmFirstPrice, false);
+            CatAnimator cat = Player.GetComponent<CatStateDriver>().Animator;
+            Time.captureDeltaTime = FrameSeconds;
+            yield return null;
+
+            Assert.IsTrue(Farm.BuyExpansion());
+            Assert.AreEqual(CatAnimState.Happy, cat.State, "전제: 산 순간 기쁨을 그린다");
+
+            // 서 있는 동안은 기쁨을 그대로 그린다.
+            for (int i = 0; i < StandFrames; i++)
+            {
+                yield return null;
+                Assert.IsTrue(cat.IsPlayingOnce, "서 있는데 기쁨이 끊겼다");
+                Assert.AreEqual(CatAnimState.Happy, cat.State);
+            }
+
+            // 기쁨이 한참 남았을 때 걷는다: 자리가 움직이는 프레임에는 걷는 그림이다.
+            // 상태를 정하는 쪽이 걸음보다 먼저 도는 프레임 하나는 봐준다 (가만히 → 걷기도 같은 한 프레임이 늦다).
+            Vector3 from = Player.transform.position;
+            Vector3 last = from;
+            HoldStick(Vector2.right);
+            int frames = 0;
+            int slidFrames = 0;
+            while (Player.transform.position.x - from.x < 1f)
+            {
+                yield return null;
+                Assert.Less(frames++, MaxFrames, "걷지 못했다");
+                Vector3 now = Player.transform.position;
+                bool hasMoved = Vector3.Distance(last, now) > Tolerance;
+                last = now;
+                if (hasMoved && cat.State != CatAnimState.Walk)
+                {
+                    slidFrames++;
+                }
+            }
+
+            Assert.LessOrEqual(slidFrames, 1, "기쁨 자세인 채로 미끄러진 프레임의 수");
+            Assert.Less(frames * FrameSeconds, CheerLeftSeconds, "전제: 기쁨이 끝나기 전에 한 칸을 걸었다");
+            Assert.IsFalse(cat.IsPlayingOnce, "걷는데 기쁨이 남아 있다");
+            Assert.AreEqual(CatAnimState.Walk, cat.State);
+            Assert.AreSame(cat.Poses.GetSprite(CatPose.Walk), cat.Renderer.sprite, "걷는 그림이 아니다");
+
+            // 멈추면 가만히다. 끊긴 기쁨이 되살아나지 않는다.
+            ReleaseStick();
+            yield return PlayModeTestHelpers.WaitUntil(() => cat.State != CatAnimState.Walk, "멈춤");
+            Assert.AreEqual(CatAnimState.Idle, cat.State, "멈춘 뒤에 끊긴 기쁨이 되살아났다");
+            Assert.IsFalse(cat.IsPlayingOnce);
         }
 
         [UnityTest]

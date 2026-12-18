@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.10.0] - 2026-12-18
+- `CatAnimator.StopOnce()`: 한 번만 그리던 것(`PlayOnce`)을 끝나기 전에 끊고 마지막에 정한 바탕 상태를 처음부터 그린다. 끊었으면 true, 한 번만 그리는 중이 아니거나 켜지기 전이면 아무것도 바꾸지 않고 false (매 프레임 불러도 되풀이하는 트윈이 끊기지 않는다, 할당 없음). 짧은 트윈(`Nudge`), 볼 쪽, 뒷모습의 걸음, 몸싸움 자세는 그대로다. 걷기 시작한 고양이가 기쁨 그림인 채로 미끄러지지 않게 게임이 부른다
+- 더하기만 했다: `SetState` (한 번만 그리는 중이면 끝난 뒤에 바뀐다), `PlayOnce`, 뒷모습·몸싸움 자세의 동작은 그대로다
+
 ## [0.9.0] - 2026-12-18
 - 몸싸움 자세 그림 30장 (`SPR_Cat…_RunSide_A|B`, `_ShoveSide`, `_ShoveBack`, `_Tearful`: 주인공 털 셋과 모찌·나비·까미의 옆 달리기 둘, 옆·위 밀치기, 눈물 고인 시무룩. 뒷모습과 같은 붓으로 코드가 그렸다)과 `CatActionSet`·`CatActionPose` (그림 다섯, 정수리 자리, 보는 쪽. 에셋 `Runtime/PoseSets/SO_CatActionSet_*`)
 - `CatAnimator.SetActions`·`SetActionPose`·`IsShowingAction`·`ActionPose`: 꽂은 게임만 상태와 상관없이 그 그림을 그린다 (뒷모습보다 먼저, 옆모습은 볼 쪽으로 뒤집고 위로 밀치기는 뒤집지 않는다, 할당 없음). 꽂지 않으면 동작이 그대로다
