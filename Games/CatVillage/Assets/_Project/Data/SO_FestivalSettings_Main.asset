@@ -66,12 +66,12 @@ MonoBehaviour:
     _prizeCosts: 0800000010000000i
   - _title: Snow Feast
     _entries:
-    - {fileID: 11400000, guid: 2a1b3fa586d9746ea915a2eb4cfec136, type: 2}
-    - {fileID: 11400000, guid: b445d924841c64848ba01f3b18ed6dc0, type: 2}
     - {fileID: 11400000, guid: 953d4e24ad3c24d94b3024dcd6f392b7, type: 2}
     - {fileID: 11400000, guid: be23e4834e1a24dac8f736c02cdf31c5, type: 2}
     - {fileID: 11400000, guid: 1cf8615a734e64b15bdbd54a97bd5bf9, type: 2}
+    - {fileID: 11400000, guid: 4149d90cd61d045abb7a2220bf2e5a3e, type: 2}
     - {fileID: 11400000, guid: a139433b5f1324126b5bf70125ba13ae, type: 2}
+    - {fileID: 11400000, guid: b42cb841054b44fbbb0ea99289c12a58, type: 2}
     _rivalMin: 5a000000280000003c000000i
     _rivalMax: c800000082000000a0000000i
     _prizes:

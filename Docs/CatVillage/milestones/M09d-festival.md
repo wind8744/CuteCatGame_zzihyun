@@ -74,6 +74,8 @@ M9 "꾸미기와 수집"의 넷째이자 마지막 조각이다. 기획서의 �
 | 가을 (76) | `Acorn Fair` | Dandelion 8, Clover 10, Pinecone 10, Acorn 12, Berry 15, Mushroom 18 | 6–14 / 10–20 / 8–16 | `AcornBasket` 8, `LeafLamp` 16 |
 | 겨울 (104) | `Snow Feast` | FishSkewer 13, Salad 65, HotPot 80, CatnipCookie 120, Pudding 165, CarrotCake 345 | 90–200 / 40–130 / 60–160 | `IceLantern` 8, `SnowCat` 16 |
 
+겨울의 후보는 M11b S18 에서 바뀌었다 (§9 188): HotPot 80, CatnipCookie 120, Pudding 165, CheeseOmelet 315, CarrotCake 345, EggSalad 360. 위와 아래의 표는 M9d 때의 것이고, FishSkewer 와 Salad 는 이제 낼 수 없다. 새 둘은 언제나 1등이다.
+
 축제 가구 여덟은 `SO_Item_<id>` 로 생긴다 (종류 `Furniture`, 묶음 99, 파는 값 0). id 는 저장에 들어가므로 바꾸지 않는다 (§9 162번). 그림은 임시 그림이다. 빌더(`PlaceholderFestival.Validate`)가 지키는 것: 축제마다 가장 싼 후보로는 1등을 할 수 없다, 가장 비싼 후보는 열에 여섯 번 이상 1등이다, 씨앗이 채집물·애완동물·날씨의 씨앗과 다르다, 가게의 값은 표로 닿는다 (8 ≤ 12, 16 ≤ 12 + 5), 이름은 열한 글자 이하다, 부스는 마을에 정확히 하나다.
 
 등수의 확률 (주민의 범위에서 낸 계산값이다. 사람이 재 본 것이 아니다. 굵은 것은 그 계절에 나는 것이다).

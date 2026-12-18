@@ -59,7 +59,7 @@ namespace CatGames.CatVillage.Tests
         // 4 는 Jua 의 숫자 중 가장 넓다 (0.628 em). 기존 테스트가 없는 칸은 값의 상한에서 같은 규칙으로 만든다 (Almanac 의 진행).
         // 근거 (기존 영어 최악 -> 여기): 재화 "999999" -> "444444" (EconomyLayoutTests), 핫바 "99" -> "44" (HotbarLayoutTests),
         // 가게 값 "999" -> "444" (EconomyLayoutTests), 재료 "99/3" -> "44/4" (KitchenLayoutTests), 일당 "999" -> "444" (WorkLayoutTests),
-        // 축제 표·점수 "99"·"345" -> "44"·"444", 보상 "+12" -> "+44", 상품 값 "99" -> "44" (FestivalLayoutTests),
+        // 축제 표·점수 "99"·"360" -> "44"·"444", 보상 "+12" -> "+44", 상품 값 "99" -> "44" (FestivalLayoutTests),
         // 가구 값 "99/10" -> "44/44" 와 "9999" -> "4444" (FurnitureLayoutTests), 게시판 "99 / 99"·"500 / 500" -> "44 / 44"·"444 / 444" (QuestLayoutTests),
         // 도감 진행은 기존 테스트가 없어 칸마다의 수(분류 하나의 칸 수)와 같은 두 자리 둘 "44/44".
         // 바뀐 칸 (S6): 재화 숫자 칸 172 -> 186 (왼쪽 6 당김), 재료 수 36pt/76 -> 32pt/78, 가구 값 36pt/96 -> 32pt/98.

@@ -800,7 +800,7 @@ namespace CatGames.CatVillage.Editor.Tests
                 new[] { "Catnip", "Radish", "Carrot", "Tomato", "Pumpkin", "Cabbage" },
                 new[] { "Minnow", "Smelt", "Carp", "Trout", "Catfish" },
                 new[] { "Dandelion", "Clover", "Pinecone", "Acorn", "Berry", "Mushroom" },
-                new[] { "FishSkewer", "Salad", "HotPot", "CatnipCookie", "Pudding", "CarrotCake" },
+                new[] { "HotPot", "CatnipCookie", "Pudding", "CheeseOmelet", "CarrotCake", "EggSalad" },
             };
         }
 
@@ -812,7 +812,7 @@ namespace CatGames.CatVillage.Editor.Tests
                 new[] { 25, 35, 60, 100, 130, 170 },
                 new[] { 3, 4, 7, 8, 9 },
                 new[] { 8, 10, 10, 12, 15, 18 },
-                new[] { 13, 65, 80, 120, 165, 345 },
+                new[] { 80, 120, 165, 315, 345, 360 },
             };
         }
 
