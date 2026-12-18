@@ -441,18 +441,22 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(_besideSpotZero, PlayerCell, "전제: 고양이가 자리 0 옆에 있다");
         }
 
-        // 그 그림이 켜져 있고, 그 칸의 중심에 있고, 그 칸에 오늘 난 것이 기대한 아이템이고, 그림이 그 아이템의 아이콘이다.
+        // 그 그림이 켜져 있고, 그 칸의 중심에 있고, 그 칸에 오늘 난 것이 기대한 아이템이고, 그림이 그 아이템의 것이다.
         private void AssertSpotShows(int spotIndex, Vector2Int cell, string itemId)
         {
             SpriteRenderer spot = SpotRenderer(spotIndex);
             Assert.IsTrue(spot.gameObject.activeInHierarchy, "채집물의 그림이 꺼져 있다: " + cell);
-            Assert.AreEqual(World.CurrentRegion.CellToWorld(cell), spot.transform.position, "채집물의 그림이 칸의 중심에 있지 않다: " + cell);
 
             ItemDefinition item = Forage.GetItemAt(cell);
             Assert.IsNotNull(item, "그 칸에 오늘 난 것이 없다: " + cell);
             Assert.AreEqual(itemId, item.Id, "그 칸에 오늘 난 것: " + cell);
             Assert.IsNotNull(item.Icon, "아이템에 아이콘이 없다: " + itemId);
-            Assert.AreSame(item.Icon, spot.sprite, "그림이 그 아이템의 아이콘이 아니다: " + cell);
+
+            // 땅에 난 모습을 따로 그린 것은 그 그림을 줄이지 않고 (발이 피벗이라 보이는 가운데로 잰다), 나머지는 가방 아이콘을 줄여 놓는다.
+            bool isGround = itemId == PlayModeTestHelpers.CloverItemId || itemId == PlayModeTestHelpers.MushroomItemId;
+            Vector3 middle = isGround ? spot.bounds.center : spot.transform.position;
+            Assert.Less((World.CurrentRegion.CellToWorld(cell) - middle).magnitude, 0.0001f, "채집물의 그림이 칸의 중심에 있지 않다: " + cell);
+            Assert.AreEqual(isGround ? "SPR_Produce_" + itemId : item.Icon.name, spot.sprite.name, "그림이 그 아이템의 것이 아니다: " + cell);
         }
 
         private int CountShownSpots()

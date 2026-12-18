@@ -83,13 +83,13 @@ namespace CatGames.CatVillage.Editor
         }
 
         /// <summary>
-        /// 지운 그림 (M11 R2, §9 178): 아이템이 없어진 호미·물뿌리개의 아이콘과, 판에 그림이 없는 표지판. PaintedFolder 아래의 경로다.
+        /// 지운 그림 (M11 R2, §9 178): 아이템이 없어진 호미·물뿌리개의 아이콘과, 판에 그림이 없는 표지판, 작은 하트로 바뀐 먹은 표시 (M11c S22b). PaintedFolder 아래의 경로다.
         /// 목록(PaintedArt.json)에 다시 넣지 못하고 (Resolve 가 막는다), 파일이 남아 있으면 Build 가 그림과 그 그림에서 만든 TILE_ 를 지운다.
         /// 만드는 쪽(Art/Pipeline 의 make_icons.py, spec.json 의 sign.signs)에서도 뺐다.
         /// </summary>
         internal static string[] CreateRetiredFiles()
         {
-            return new[] { "Icons/SPR_Icon_Hoe.png", "Icons/SPR_Icon_WateringCan.png", "Village/SPR_ExpansionSign_Default.png" };
+            return new[] { "Icons/SPR_Icon_Hoe.png", "Icons/SPR_Icon_WateringCan.png", "Village/SPR_ExpansionSign_Default.png", "Village/SPR_Mark_Fed.png" };
         }
 
         /// <summary>목록의 줄을 검사하고 경로·종류를 푼다. 규격에 맞지 않는 그림이 하나라도 있으면 아무것도 만들지 않고 멈춘다.</summary>

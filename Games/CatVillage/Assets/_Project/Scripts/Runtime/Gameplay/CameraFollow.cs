@@ -12,7 +12,7 @@ namespace CatGames.CatVillage.Gameplay
     /// 그 바깥(FarmCameraBlend, FarmCameraSideBlend)에서는 붙드는 테두리에서의 치우침을 거리에 따라 줄인다 (M11 R1). 대상은 언제나 보이고, 치우침 때문에 화면 좌우 끝(CameraSideKeep)으로 밀리지 않는다.
     /// 대상이 오른쪽 아래 조작 뭉치(HudCornerChanged) 밑으로 들어가면 지역의 아래 가장자리를 넘어서라도 카메라를 내려 대상을 뭉치 위에 둔다 (M10d S6a).
     /// 뭉치의 자리는 HUD 가 버스로 알린다 (화면비·Safe Area 마다 다르다, 좌우 반전이면 왼쪽 아래다). 멈춘 카메라가 고양이를 버튼 밑에 숨기지 않게 한다.
-    /// 동작 버튼의 대상 꺾쇠(ActionTargetMark)가 화면 위 HUD 띠(ControlSettings.CameraTopBand)에 들어가면 지역 위 가장자리를 넘어서라도 카메라를 올린다 (M10d R2: 집 북쪽 시설 줄).
+    /// 동작 버튼의 대상 꺾쇠(ActionTargetMark)가 화면 위 HUD 띠(ControlSettings.CameraTopBand)에 들어가면 지역 위 가장자리를 넘어서라도 카메라를 올린다 (M10d R2: 집 북쪽 시설 줄). 꺾쇠보다 높이 뜨는 먹이 말풍선(PetFoodBubble)도 같다 (M11c S22b).
     /// </summary>
     [RequireComponent(typeof(Camera))]
     public sealed class CameraFollow : MonoBehaviour
@@ -26,6 +26,8 @@ namespace CatGames.CatVillage.Gameplay
         [SerializeField] private ControlSettings _controls;
         [Tooltip("The action target mark. The camera keeps its corners below the top HUD band.")]
         [SerializeField] private ActionTargetMark _mark;
+        [Tooltip("The food bubble above a pet. The camera keeps it below the top HUD band too.")]
+        [SerializeField] private PetFoodBubble _bubble;
 
         private Camera _camera;
         private Vector3 _velocity;
@@ -122,10 +124,16 @@ namespace CatGames.CatVillage.Gameplay
             return position;
         }
 
-        // 꺾쇠의 윗변이 위 HUD 띠 아래에 오는 가장 낮은 카메라 높이. 올리기만 한다 (꺾쇠는 고양이 곁이라 고양이는 화면 안에 남는다).
+        // 꺾쇠와 먹이 말풍선의 윗변이 위 HUD 띠 아래에 오는 가장 낮은 카메라 높이. 올리기만 한다 (꺾쇠는 고양이 곁이라 고양이는 화면 안에 남는다).
         private float KeepMarkBelowTopBand(float cameraY, float halfHeight)
         {
-            float lowest = _mark.Outline.yMax - halfHeight + _controls.CameraTopBand * halfHeight * 2f;
+            float top = _mark.Outline.yMax;
+            if (_bubble != null && _bubble.IsVisible)
+            {
+                top = Mathf.Max(top, _bubble.Top);
+            }
+
+            float lowest = top - halfHeight + _controls.CameraTopBand * halfHeight * 2f;
             return Mathf.Max(cameraY, lowest);
         }
 

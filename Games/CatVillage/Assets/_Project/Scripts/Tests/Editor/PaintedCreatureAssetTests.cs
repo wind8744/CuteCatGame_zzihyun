@@ -11,7 +11,7 @@ using Object = UnityEngine.Object;
 namespace CatGames.CatVillage.Editor.Tests
 {
     /// <summary>
-    /// 목장 동물 둘과 애완동물 셋, 머리 위 표시 셋의 화풍 그림 (M11c S20) 이 규격대로 들어와 게임의 것으로 조립됐는지 본다:
+    /// 목장 동물 둘과 애완동물 셋, 머리 위 표시와 말풍선 먹이의 화풍 그림 (M11c S20) 이 규격대로 들어와 게임의 것으로 조립됐는지 본다:
     /// 종마다 선 그림·기쁨·시무룩 세 장이 한 아틀라스에 있고 몸은 같고 눈만 다르며, 종의 키가 그림의 보이는 키와 같고, 자세 모음이 고양이와 같은 꼴이다.
     /// 그림이 어떻게 생겼는지는 보지 않는다 (같은 이름으로 다시 그려 바꿔 끼운다).
     /// </summary>
@@ -37,6 +37,17 @@ namespace CatGames.CatVillage.Editor.Tests
         // 머리 위 표시의 보이는 키 (칸): 눈에 띄되 가장 작은 동물 (펫, 0.42 칸) 보다 작다.
         private const float MinMarkCells = 0.18f;
         private const float MaxMarkCells = 0.36f;
+
+        // 보는 쪽을 바꾸면 그림을 캔버스의 가운데에서 뒤집는다. 보이는 몸의 가운데가 거기서 벗어나도 되는 px (M11c S22b: 닭이 돌아볼 때 옆으로 튀었다).
+        private const float FlipAxisSlack = 1f;
+
+        // 종에 적힌 머리의 자리가 그림의 눈 둘레의 가운데에서 어긋나도 되는 만큼 (칸).
+        private const float HeadTolerance = 0.03f;
+
+        // 말풍선에 담기는 먹이 그림의 긴 변 (px). 풍선의 속 (폭 약 40 px) 에 들면서 무엇인지 읽히는 크기다.
+        private const int MinFoodPixels = 24;
+        private const int MaxFoodPixels = 30;
+        private const int FoodCount = 12;
 
         // 아이콘이 들어갈 정사각형 (가운데 112²) 과 가운데에서 치우쳐도 되는 px.
         private const int IconBox = 112;
@@ -94,6 +105,38 @@ namespace CatGames.CatVillage.Editor.Tests
         }
 
         [Test]
+        public void Creatures_VisibleBody_IsCenteredOnTheFlipAxis()
+        {
+            foreach (string[] moods in MoodPaths())
+            {
+                Color32[] pixels = ReadPixels(moods[0], out int width);
+                Bounds(pixels, width, out int left, out _, out int right, out _);
+                Assert.AreEqual(width * 0.5f, (left + right + 1) * 0.5f, FlipAxisSlack, moods[0] + " 의 몸의 가운데가 뒤집는 축에서 벗어났다");
+            }
+        }
+
+        [Test]
+        public void Species_HeadOffset_IsWhereThePictureHasItsEyes()
+        {
+            foreach (PlaceholderRanch.AnimalSpec spec in PlaceholderRanch.CreateAnimals())
+            {
+                var animal = AssetDatabase.LoadAssetAtPath<AnimalDefinition>(PlaceholderRanch.GetAnimalAssetPath(spec.Id));
+                Assert.AreEqual(
+                    EyesOffsetCells(PaintedCreatures.AnimalSpritePath(spec.Id, CatPose.Stand), PaintedCreatures.AnimalSpritePath(spec.Id, CatPose.Happy)),
+                    animal.HeadOffset, HeadTolerance, spec.Id + " 의 머리의 자리");
+            }
+
+            PetSettings pets = LoadPetSettings();
+            for (int i = 0; i < pets.PetCount; i++)
+            {
+                PetDefinition pet = pets.GetPet(i);
+                Assert.AreEqual(
+                    EyesOffsetCells(PaintedCreatures.PetSpritePath(pet.Id, CatPose.Stand), PaintedCreatures.PetSpritePath(pet.Id, CatPose.Happy)),
+                    pet.HeadOffset, HeadTolerance, pet.Id + " 의 머리의 자리");
+            }
+        }
+
+        [Test]
         public void Species_Height_IsTheVisibleHeightOfThePicture()
         {
             // 그림은 고양이의 몸과 같은 배율로 놓인다. 종의 키 (하트와 표시가 뜨는 높이) 가 그 보이는 키와 같아야 머리 바로 위에 뜬다.
@@ -141,12 +184,12 @@ namespace CatGames.CatVillage.Editor.Tests
         }
 
         [Test]
-        public void Marks_AreThreePaintedGroundPicturesSmallerThanAnyCreature()
+        public void Marks_ArePaintedPicturesSmallerThanAnyCreature_AndOnlyTwoStayOverHeads()
         {
             Dictionary<string, PaintedArtBuilder.ResolvedEntry> entries = Entries();
             var atlas = AssetDatabase.LoadAssetAtPath<SpriteAtlas>(PaintedArtBuilder.AtlasPath(PropsAtlas));
             var seen = new HashSet<Sprite>();
-            foreach (string path in new[] { PaintedCreatures.HeartMarkPath, PaintedCreatures.SulkMarkPath, PaintedCreatures.FedMarkPath })
+            foreach (string path in new[] { PaintedCreatures.HeartMarkPath, PaintedCreatures.SulkMarkPath, PaintedCreatures.HeartPopPath })
             {
                 Assert.IsTrue(entries.TryGetValue(path, out PaintedArtBuilder.ResolvedEntry entry), "목록 (PaintedArt.json) 에 없다: " + path);
                 Assert.AreEqual(PaintedArtKind.TallProp, entry.Kind, path);
@@ -163,8 +206,50 @@ namespace CatGames.CatVillage.Editor.Tests
             }
 
             PetSettings pets = LoadPetSettings();
-            Assert.AreEqual(PaintedCreatures.FedMarkPath, AssetDatabase.GetAssetPath(pets.FedBadge), "먹은 표시");
+            Assert.AreEqual(PaintedCreatures.HeartMarkPath, AssetDatabase.GetAssetPath(pets.FedBadge), "먹은 표시는 돌본 동물과 같은 작은 하트다");
             Assert.AreEqual(PaintedCreatures.SulkMarkPath, AssetDatabase.GetAssetPath(pets.SulkBadge), "시무룩 표시");
+
+            // 떠오르는 하트 (반응) 가 머무는 하트 (표시) 보다 크다.
+            Assert.Greater(
+                VisiblePixels(AssetDatabase.LoadAssetAtPath<Sprite>(PaintedCreatures.HeartPopPath)),
+                VisiblePixels(AssetDatabase.LoadAssetAtPath<Sprite>(PaintedCreatures.HeartMarkPath)),
+                "떠오르는 하트가 머무는 하트보다 크지 않다");
+        }
+
+        [Test]
+        public void FoodPictures_EveryPetFood_IsDrawnAtBubbleSize()
+        {
+            Dictionary<string, PaintedArtBuilder.ResolvedEntry> entries = Entries();
+            var atlas = AssetDatabase.LoadAssetAtPath<SpriteAtlas>(PaintedArtBuilder.AtlasPath(PropsAtlas));
+            PetSettings pets = LoadPetSettings();
+            var seen = new Dictionary<string, Sprite>();
+            for (int i = 0; i < pets.PetCount; i++)
+            {
+                PetDefinition pet = pets.GetPet(i);
+                for (int food = 0; food < pet.FoodCount; food++)
+                {
+                    string id = pet.GetFood(food).Id;
+                    Sprite picture = pet.GetFoodPicture(id);
+                    Assert.IsTrue(picture != null, pet.Id + " 의 먹이에 말풍선 그림이 없다: " + id);
+                    Assert.IsFalse(seen.TryGetValue(id, out Sprite same) && same != picture, "같은 먹이의 그림이 종마다 다르다: " + id);
+                    seen[id] = picture;
+
+                    string path = PaintedCreatures.FoodPicturePath(id);
+                    Assert.AreEqual(path, AssetDatabase.GetAssetPath(picture), pet.Id + " 의 " + id);
+                    Assert.IsTrue(entries.TryGetValue(path, out PaintedArtBuilder.ResolvedEntry entry), "목록 (PaintedArt.json) 에 없다: " + path);
+                    Assert.AreEqual(PaintedArtKind.TallProp, entry.Kind, path);
+                    Assert.IsTrue(atlas.CanBindTo(picture), path + " 이 " + PropsAtlas + " 에 들어가야 한다");
+
+                    Bounds(ReadPixels(path, out int width), width, out int left, out int bottom, out int right, out int top);
+                    int longest = Mathf.Max(right - left, top - bottom) + 1;
+                    Assert.GreaterOrEqual(longest, MinFoodPixels, path + " 가 너무 작다");
+                    Assert.LessOrEqual(longest, MaxFoodPixels, path + " 가 풍선에 크다");
+                }
+
+                Assert.IsNull(pet.GetFoodPicture("Cookie"), pet.Id + " 가 먹지 않는 것에 그림이 있다");
+            }
+
+            Assert.AreEqual(FoodCount, seen.Count, "먹이의 가짓수");
         }
 
         [Test]
@@ -310,6 +395,26 @@ namespace CatGames.CatVillage.Editor.Tests
         private static float VisibleCells(Sprite sprite)
         {
             return VisiblePixels(sprite) / sprite.pixelsPerUnit * PaintedCreatures.BodyScale;
+        }
+
+        // 눈 둘레 (선 그림과 기쁨이 다른 곳) 의 가로 가운데가 뒤집는 축에서 보는 쪽으로 나간 거리 (칸). 머리의 자리를 그림에서 잰다.
+        private static float EyesOffsetCells(string standPath, string happyPath)
+        {
+            Color32[] stand = ReadPixels(standPath, out int width);
+            Color32[] happy = ReadPixels(happyPath, out _);
+            int left = int.MaxValue;
+            int right = -1;
+            for (int i = 0; i < stand.Length; i++)
+            {
+                if (stand[i].a >= VisibleAlpha && (stand[i].r != happy[i].r || stand[i].g != happy[i].g || stand[i].b != happy[i].b))
+                {
+                    left = Mathf.Min(left, i % width);
+                    right = Mathf.Max(right, i % width);
+                }
+            }
+
+            Assert.GreaterOrEqual(right, 0, happyPath + " 의 눈이 선 그림과 같다");
+            return ((left + right + 1) * 0.5f - width * 0.5f) / PaintedArtRules.PixelsPerUnit * PaintedCreatures.BodyScale;
         }
 
         // 그림의 보이는 줄의 수 (px). 임포트한 텍스처는 읽을 수 없어 PNG 를 다시 읽는다.

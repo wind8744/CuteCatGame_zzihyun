@@ -87,10 +87,11 @@ namespace CatGames.CatVillage.Gameplay
 
         /// <summary>
         /// 그 자리(칸의 가운데)에 그 종의 그림으로 켠다. 그림은 고양이의 몸과 같은 배율로 그리고 발을 칸의 아랫변에서 조금 위에 둔다.
-        /// height 는 그 동물의 보이는 키 (칸) 다. isTended 면 하트를 그 머리 위에 켠다 (칸의 윗변보다 높이 뜨지 않는다).
+        /// height 는 그 동물의 보이는 키 (칸), headOffset 은 머리의 가운데가 몸의 가운데에서 보는 쪽으로 나간 거리 (칸) 다.
+        /// isTended 면 하트를 그 머리 위에 켠다 (발이 칸의 윗변보다 높이 뜨지 않는다).
         /// 이미 켜져 있으면 하던 움직임(숨, 기쁨, 보는 쪽)은 그대로다.
         /// </summary>
-        public void Show(Vector3 position, CatPoseSet poses, float height, bool isTended)
+        public void Show(Vector3 position, CatPoseSet poses, float height, float headOffset, bool isTended)
         {
             transform.position = position;
             CatAnimator animator = _body.Animator;
@@ -101,10 +102,10 @@ namespace CatGames.CatVillage.Gameplay
 
             ApplyPicture(1f, Vector2.zero);
 
-            // 하트의 발은 자기 칸의 윗변을 넘지 않는다: 키 큰 동물(소)의 하트가 위 칸에 놓인 것(다른 소의 우유)을 덮지 않고 그 이마에 걸친다.
+            // 하트의 발은 자기 칸의 윗변을 넘지 않는다: 키 큰 동물(소)의 하트가 위 칸에 놓인 것(다른 소의 우유)을 덮지 않고 두 뿔 사이의 이마에 걸친다.
             // 하트는 그림의 자식이라 그림의 단위로 놓는다 (발이 원점이고 틀의 배율만큼 작다).
             float aboveFeet = Mathf.Min(height + _heartLift, HalfCell - FeetY);
-            _heart.transform.localPosition = new Vector3(0f, aboveFeet / _bodyScale, 0f);
+            _body.SetMark(_heart.transform, headOffset / _bodyScale, aboveFeet / _bodyScale);
             _heart.SetActive(isTended);
             gameObject.SetActive(true);
         }
@@ -123,14 +124,14 @@ namespace CatGames.CatVillage.Gameplay
         {
             if (Mathf.Abs(dx) > FacingThreshold)
             {
-                _body.Animator.SetFacingLeft(dx < 0f);
+                _body.SetFacingLeft(dx < 0f);
             }
         }
 
         /// <summary>제 자리에 닿았다. 처음 놓였을 때 보는 쪽을 본다.</summary>
         public void FaceHome()
         {
-            _body.Animator.SetFacingLeft(_body.StartsFacingLeft);
+            _body.SetFacingLeft(_body.StartsFacingLeft);
         }
 
         /// <summary>끈다 (목장을 떠났거나 축사가 닫혀 있다). 하던 기쁨은 끊는다: 다음에 켜질 때 남은 기쁨을 이어 그리지 않는다.</summary>

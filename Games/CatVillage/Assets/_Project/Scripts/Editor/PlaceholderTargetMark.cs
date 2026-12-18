@@ -36,9 +36,6 @@ namespace CatGames.CatVillage.Editor
         private const float ArmEnd = 33f;
         private const int Supersample = 4;
 
-        /// <summary>꺾쇠의 팔이 꺾인 점에서 바깥으로 나온 두께 (칸): 팔의 반과 겉선. 꺾쇠 위에 뜨는 것(먹이 말풍선)이 이만큼 더 띄운다.</summary>
-        internal const float ArmReach = (ArmWidth * 0.5f + OutlineWidth) / PaintedArtRules.PixelsPerUnit;
-
         // 바닥 층: 흙(2)·작물(3)·바닥 장식(4) 위, 서 있는 것(고양이·주민·좌판, 9) 아래 (M10d R2). 고양이가 선 칸이나 그 옆 칸을 골라도
         // 꺾쇠가 고양이의 얼굴을 덮지 않고, 주민·시설의 꺾쇠는 그림 뒤에 깔려 실루엣을 자르지 않는다.
         internal const int MarkSortingOrder = PaintedArtRules.CharacterSortingOrder - 1;

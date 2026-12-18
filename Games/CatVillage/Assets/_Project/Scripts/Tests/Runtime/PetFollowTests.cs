@@ -441,7 +441,7 @@ namespace CatGames.CatVillage.Tests
             // 오늘 먹였다.
             yield return LoadFollowing(false, PlayModeTestHelpers.HomeRegionId, _bedSide, ThirdDay, null);
             AssertCompanionAt(_bedSideEast);
-            Assert.AreSame(PetData.FedBadge, CompanionObject().BadgeSprite, "전제: 오늘 먹인 표시가 떠 있다");
+            Assert.IsNull(CompanionObject().BadgeSprite, "먹인 지 오래된 동반의 머리에 표시가 있다 (동반의 하트는 먹은 직후에만 잠깐 뜬다)");
 
             yield return SleepInBedToSummary();
             yield return DismissSummary();

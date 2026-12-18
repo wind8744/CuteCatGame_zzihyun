@@ -99,7 +99,8 @@ namespace CatGames.CatVillage.Tests
                 Assert.AreSame(AnimalObject(i).transform.Find(AnimalFrameChildName), frame, "그림의 틀: " + i);
                 Vector3 heartOffset = frame.TransformPoint(heart.transform.localPosition) - AnimalObject(i).transform.position;
                 float height = i == Cow ? CowHeight : ChickenHeight;
-                Assert.AreEqual(0f, heartOffset.x, PositionTolerance, "하트가 동물의 가운데 위에 있지 않다 (x): " + i);
+                float head = RanchData.GetAnimal(i).HeadOffset * (AnimalObject(i).Body.Animator.IsFacingLeft ? -1f : 1f);
+                Assert.AreEqual(head, heartOffset.x, PositionTolerance, "하트가 동물의 머리 위에 있지 않다 (x): " + i);
                 Assert.AreEqual(
                     Mathf.Min(FeetLift - HalfCell + height + HeartLift, HalfCell), heartOffset.y, PositionTolerance, "하트가 뜨는 높이: " + i);
                 Vector3 heartScale = Vector3.Scale(frame.lossyScale, heart.transform.localScale);

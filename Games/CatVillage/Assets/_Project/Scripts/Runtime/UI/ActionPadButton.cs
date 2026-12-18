@@ -15,6 +15,7 @@ namespace CatGames.CatVillage.UI
     /// 누른 손가락 하나만 따라간다: 다른 손가락(걷는 엄지)이 떼어져도 눌림이 풀리지 않는다.
     /// 그림은 지금 누르면 할 일(ActionOfferChanged)의 아이콘이다 (M10d S2). 할 일이 없으면 숨지 않고 흐린 발바닥이다 (엄지의 기준점).
     /// 애완동물의 하트가 하는 일은 그림으로 갈린다 (M11b S18): 먹이 주기면 하트 곁에 먹일 아이템의 그림이 붙고, 집에 두기와 데려가기는 하트 대신 제 그림이다.
+    /// 배고프거나 삐친 애완동물이면 같은 딱지 자리에 빈 밥그릇이 붙고, 든 것을 먹지 않으면 하트가 옅다 (M11c S22b).
     /// 옅은 제안 (멈춰 서 있어 뜬 곁의 동반, 곁의 설비로 돌아서기) 은 그림이 ControlSettings.SoftOfferAlpha 만큼 옅다.
     /// 게임플레이를 모른다: 버스의 값만 듣고, 켜질 때 지금 값을 묻는다 (ActionOfferRequested).
     /// 조작이 잠긴 동안(ControlsLockChanged, 창·대사·지도) 숨고 누름을 받지 않는다 (설계 2.7). 누르고 있던 손가락은 놓은 것으로 친다.
@@ -48,10 +49,12 @@ namespace CatGames.CatVillage.UI
         [SerializeField] private Sprite _keepHomeIcon;
         [Tooltip("Icon shown instead of the heart when the press takes a friend along.")]
         [SerializeField] private Sprite _takeAlongIcon;
-        [Tooltip("Small plate at the button's rim, shown only while the press would spend an item (feeding).")]
+        [Tooltip("Small plate at the button's rim: the item the press would spend (feeding), or the empty bowl of a pet that wants food.")]
         [SerializeField] private GameObject _itemBadge;
         [Tooltip("The picture of the item the press would spend, on the badge.")]
         [SerializeField] private Image _itemIcon;
+        [Tooltip("Empty bowl for the badge while the pet is hungry or sulking and no food is held.")]
+        [SerializeField] private Sprite _emptyBowlIcon;
         [SerializeField] private ItemCatalog _catalog;
         [Tooltip("Where the faintness of a soft offer comes from.")]
         [SerializeField] private ControlSettings _controls;
@@ -77,7 +80,7 @@ namespace CatGames.CatVillage.UI
         /// <summary>지금 그린 그 종류 안의 갈래 (애완동물의 하트가 하는 일).</summary>
         public ActionDetail ShownDetail => _detail;
 
-        /// <summary>그림이 옅게 그려져 있으면 true (옅은 제안).</summary>
+        /// <summary>그림이 옅게 그려져 있으면 true (옅은 제안, 또는 든 것을 먹지 않는 애완동물).</summary>
         public bool IsSoftShown => _isSoft;
 
         /// <summary>지금 그린 아이콘.</summary>
@@ -86,10 +89,10 @@ namespace CatGames.CatVillage.UI
         /// <summary>아이콘의 지금 색 (옅은 제안이면 비침이 낮다).</summary>
         public Color ShownIconColor => _icon.color;
 
-        /// <summary>쓸 아이템의 딱지가 보이면 true.</summary>
+        /// <summary>딱지가 보이면 true (쓸 아이템, 또는 빈 밥그릇).</summary>
         public bool IsItemBadgeShown => _itemBadge != null && _itemBadge.activeSelf;
 
-        /// <summary>딱지에 그린 아이템의 그림. 딱지가 없으면 null.</summary>
+        /// <summary>딱지에 그린 그림 (쓸 아이템, 또는 빈 밥그릇). 딱지가 없으면 null.</summary>
         public Sprite ItemBadgeIcon => _itemIcon != null ? _itemIcon.sprite : null;
 
         /// <summary>눌림 고리가 보이면 true.</summary>
@@ -216,8 +219,8 @@ namespace CatGames.CatVillage.UI
             ActionKind kind = changed.Kind;
             _kind = kind;
             _detail = changed.Detail;
-            _isSoft = changed.IsSoft && kind != ActionKind.None;
-            ShowItemBadge(changed.Detail == ActionDetail.Feed ? changed.ItemId : null);
+            _isSoft = (changed.IsSoft || changed.Detail == ActionDetail.NotFood) && kind != ActionKind.None;
+            ShowBadge(BadgePictureOf(changed));
             Sprite disc = kind == ActionKind.None ? _emptyDiscSprite : _discSprite;
             if (_disc != null && disc != null && _disc.sprite != disc)
             {
@@ -250,22 +253,34 @@ namespace CatGames.CatVillage.UI
             _icon.color = color;
         }
 
-        // 그 아이템의 그림을 딱지에 그리고 켠다. id 가 없거나 모르는 아이템이면 끈다.
-        private void ShowItemBadge(string itemId)
+        // 딱지에 그릴 그림: 먹이 주기면 그 아이템, 배고프거나 삐쳤으면 빈 밥그릇. 없거나 모르는 아이템이면 null.
+        private Sprite BadgePictureOf(ActionOfferChanged changed)
+        {
+            if (changed.Detail == ActionDetail.WantsFood)
+            {
+                return _emptyBowlIcon;
+            }
+
+            return changed.Detail == ActionDetail.Feed && !string.IsNullOrEmpty(changed.ItemId)
+                && _catalog != null && _catalog.TryGetItem(changed.ItemId, out ItemDefinition item)
+                    ? item.Icon
+                    : null;
+        }
+
+        // 그림을 딱지에 그리고 켠다. null 이면 끈다.
+        private void ShowBadge(Sprite picture)
         {
             if (_itemBadge == null || _itemIcon == null)
             {
                 return;
             }
 
-            ItemDefinition item = null;
-            bool isShown = !string.IsNullOrEmpty(itemId) && _catalog != null && _catalog.TryGetItem(itemId, out item) && item.Icon != null;
-            if (isShown)
+            if (picture != null)
             {
-                _itemIcon.sprite = item.Icon;
+                _itemIcon.sprite = picture;
             }
 
-            _itemBadge.SetActive(isShown);
+            _itemBadge.SetActive(picture != null);
         }
     }
 }

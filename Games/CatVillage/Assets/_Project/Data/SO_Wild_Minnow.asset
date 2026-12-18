@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: SO_Wild_Minnow
   m_EditorClassIdentifier: CatGames.CatVillage::CatGames.CatVillage.Data.WildItemDefinition
   _item: {fileID: 11400000, guid: bd8d5ddd483e247caa8b3972b7bfb21a, type: 2}
+  _groundSprite: {fileID: 0}
   _inSeason: 01010100y
   _regionId: 
   _weight: 60

@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: SO_Wild_Dandelion
   m_EditorClassIdentifier: CatGames.CatVillage::CatGames.CatVillage.Data.WildItemDefinition
   _item: {fileID: 11400000, guid: ddddba29fd4314179b6799bfbfdd61ae, type: 2}
+  _groundSprite: {fileID: 0}
   _inSeason: 01000000y
   _regionId: 
   _weight: 1

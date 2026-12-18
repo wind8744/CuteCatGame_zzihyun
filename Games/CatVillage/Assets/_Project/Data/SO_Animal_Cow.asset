@@ -16,5 +16,6 @@ MonoBehaviour:
   _sprite: {fileID: 21300000, guid: f6b2824a060944c73873d8f54ee3fc37, type: 3}
   _product: {fileID: 11400000, guid: 874e105c783f947b7986b0b4866a1624, type: 2}
   _height: 0.95
+  _headOffset: 0.14
   _poses: {fileID: 11400000, guid: e4d37ed0824644d87ad0e7f6677fee1f, type: 2}
   _productSprite: {fileID: 21300000, guid: 114f946f11d344d90bbd09b880f92305, type: 3}

@@ -57,6 +57,10 @@ namespace CatGames.CatVillage.Editor
         // 동물은 한 칸짜리 대상이라 한 칸을 넘지 않는다.
         private const float ChickenHeight = 0.5f;
         private const float CowHeight = 0.95f;
+
+        // 머리의 가운데 (닭의 볏, 소의 두 뿔 사이) 가 몸의 가운데에서 보는 쪽으로 나간 거리 (칸, M11c S22b). 그림에서 잰 값이고 하트가 그 위에 뜬다.
+        private const float ChickenHeadOffset = 0.11f;
+        private const float CowHeadOffset = 0.14f;
         private const float MinAnimalHeight = 0.25f;
         private const float MaxAnimalHeight = 1f;
 
@@ -115,8 +119,8 @@ namespace CatGames.CatVillage.Editor
         {
             return new[]
             {
-                new AnimalSpec(ChickenId, EggId, ChickenHeight),
-                new AnimalSpec(CowId, MilkId, CowHeight),
+                new AnimalSpec(ChickenId, EggId, ChickenHeight, ChickenHeadOffset),
+                new AnimalSpec(CowId, MilkId, CowHeight, CowHeadOffset),
             };
         }
 
@@ -314,6 +318,7 @@ namespace CatGames.CatVillage.Editor
                     LoadRequiredAsset<ItemDefinition>(
                         PlaceholderWorldBuilder.DataFolder + ItemAssetPrefix + spec.ProductId + AssetExtension));
                 SetFloat(animal, "_height", spec.Height);
+                SetFloat(animal, "_headOffset", spec.HeadOffset);
                 SetObject(animal, "_productSprite", LoadRequiredAsset<Sprite>(GetProductSpritePath(spec.ProductId)));
                 definitions[i] = animal;
             }
@@ -873,16 +878,20 @@ namespace CatGames.CatVillage.Editor
         /// <summary>동물의 종의 표의 한 줄.</summary>
         internal sealed class AnimalSpec
         {
-            public AnimalSpec(string id, string productId, float height)
+            public AnimalSpec(string id, string productId, float height, float headOffset)
             {
                 Id = id;
                 ProductId = productId;
                 Height = height;
+                HeadOffset = headOffset;
             }
 
             public string Id { get; }
             public string ProductId { get; }
             public float Height { get; }
+
+            /// <summary>머리의 가운데가 몸의 가운데에서 보는 쪽으로 나간 거리 (칸).</summary>
+            public float HeadOffset { get; }
         }
 
         /// <summary>자리의 표의 한 줄. 칸은 목장 지역의 칸이다.</summary>

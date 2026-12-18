@@ -27,6 +27,9 @@ namespace CatGames.CatVillage.Editor.Tests
         // 종의 키와 그림의 보이는 키가 어긋나도 되는 만큼 (칸). 그림의 px 반올림이다.
         private const float HeightTolerance = 0.01f;
 
+        // 땅에 난 채집물의 보이는 키의 위 한계 (칸). 가장 작은 동물 (펫, 0.42 칸) 보다 크지 않다 (M11c S22b).
+        private const float MaxForageCells = 0.42f;
+
         // 땅에 놓인 산출물의 보이는 키의 아래 한계 (칸). 주울 것이 눈에 띄어야 한다.
         private const float MinProductCells = 0.2f;
 
@@ -93,8 +96,11 @@ namespace CatGames.CatVillage.Editor.Tests
                 string path = PlaceholderWilds.GetWildAssetPath(spec.Id);
                 var wild = AssetDatabase.LoadAssetAtPath<WildItemDefinition>(path);
                 Assert.IsNotNull(wild, "에셋이 없다: " + path);
-                Assert.Less(
-                    VisibleHeight(wild.Item.Icon) * PlaceholderWilds.ForageScale, CatHeightCells, "채집물이 고양이보다 크다: " + spec.Id);
+                float height = wild.GroundSprite != null
+                    ? VisibleHeight(wild.GroundSprite)
+                    : VisibleHeight(wild.Item.Icon) * PlaceholderWilds.ForageScale;
+                Assert.Less(height, CatHeightCells, "채집물이 고양이보다 크다: " + spec.Id);
+                Assert.Less(height, MaxForageCells, "채집물이 가장 작은 동물보다 크다: " + spec.Id);
             }
 
             var bobber = AssetDatabase.LoadAssetAtPath<Sprite>(PlaceholderWilds.BobberSpritePath);

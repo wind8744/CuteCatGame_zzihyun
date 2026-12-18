@@ -81,7 +81,7 @@ namespace CatGames.CatVillage.Editor
         private const string SulkPaintName = "Pet_Sulk";
 
         /// <summary>
-        /// 종의 표: id, 야생으로 나타나는 지역과 칸, 먹는 것 다섯, 좋아하는 것, 그림의 색 둘 (몸, 곁들임).
+        /// 종의 표: id, 야생으로 나타나는 지역과 칸, 먹는 것 다섯, 좋아하는 것, 머리의 가운데가 몸의 가운데에서 보는 쪽으로 나간 거리 (칸), 임시 그림의 색 둘 (몸, 곁들임).
         /// 이 순서가 번호이고 오브젝트의 순서이고 나타남의 주사위의 입력이다. 새 종은 끝에 붙인다 (앞의 순서가 바뀌면 모든 날의 나타남이 바뀐다).
         /// id 는 저장 파일에 들어가므로 바꾸지 않는다.
         /// </summary>
@@ -91,30 +91,31 @@ namespace CatGames.CatVillage.Editor
             {
                 new PetSpec(
                     SparrowId, PlaceholderRegions.VillageId, new Vector2Int(29, 15),
-                    new[] { "Dandelion", "Clover", "Berry", "Acorn", "Pinecone" }, "Berry",
+                    new[] { "Dandelion", "Clover", "Berry", "Acorn", "Pinecone" }, "Berry", 0f,
                     new Color32(190, 150, 110, 255), new Color32(250, 240, 225, 255)),
                 new PetSpec(
                     SquirrelId, PlaceholderRegions.FarmId, new Vector2Int(15, 11),
-                    new[] { "Acorn", "Mushroom", "Pinecone", "Clover", "Carrot" }, "Acorn",
+                    new[] { "Acorn", "Mushroom", "Pinecone", "Clover", "Carrot" }, "Acorn", 0.1f,
                     new Color32(215, 140, 80, 255), new Color32(250, 225, 190, 255)),
                 new PetSpec(
                     OtterId, PlaceholderRegions.VillageId, new Vector2Int(16, 17),
-                    new[] { "Minnow", "Carp", "Catfish", "Trout", "Smelt" }, "Minnow",
+                    new[] { "Minnow", "Carp", "Catfish", "Trout", "Smelt" }, "Minnow", 0.04f,
                     new Color32(140, 110, 90, 255), new Color32(235, 220, 200, 255)),
             };
         }
 
         /// <summary>
         /// 집에 머무는 친구가 앉는 후보 칸 열둘. 이 순서로 빈 첫 칸에 앉는다 (빈 집에서 셋은 남동쪽 구석에 모인다).
+        /// 앞의 여섯은 어느 둘도 위아래로 붙지 않는다 (M11c S22b): 바로 아래 친구의 머리 위 표시와 말풍선이 윗칸 친구의 발에 닿았다.
         /// 전부 처음 집의 바닥이고 문·스폰·시설 앞이 아니다.
         /// </summary>
         internal static Vector2Int[] CreateHomeSpots()
         {
             return new[]
             {
-                new Vector2Int(7, 1), new Vector2Int(6, 1), new Vector2Int(7, 2), new Vector2Int(1, 1),
-                new Vector2Int(2, 1), new Vector2Int(1, 2), new Vector2Int(7, 3), new Vector2Int(6, 2),
-                new Vector2Int(2, 2), new Vector2Int(1, 3), new Vector2Int(7, 4), new Vector2Int(6, 3),
+                new Vector2Int(7, 1), new Vector2Int(6, 1), new Vector2Int(7, 3), new Vector2Int(1, 1),
+                new Vector2Int(2, 1), new Vector2Int(1, 3), new Vector2Int(7, 2), new Vector2Int(6, 2),
+                new Vector2Int(2, 2), new Vector2Int(1, 2), new Vector2Int(7, 4), new Vector2Int(6, 3),
             };
         }
 
@@ -227,20 +228,24 @@ namespace CatGames.CatVillage.Editor
             {
                 PetSpec spec = specs[i];
                 var foods = new List<Object>();
+                var foodPictures = new List<Object>();
                 for (int food = 0; food < spec.FoodIds.Length; food++)
                 {
                     foods.Add(LoadItem(spec.FoodIds[food]));
+                    foodPictures.Add(LoadRequiredAsset<Sprite>(PaintedCreatures.FoodPicturePath(spec.FoodIds[food])));
                 }
 
                 var pet = LoadOrCreateAsset<PetDefinition>(GetPetAssetPath(spec.Id));
                 SetString(pet, "_id", spec.Id);
                 SetObject(pet, "_sprite", LoadRequiredAsset<Sprite>(PaintedCreatures.PetSpritePath(spec.Id, CatPose.Stand)));
                 SetFloat(pet, "_height", PetHeight);
+                SetFloat(pet, "_headOffset", spec.HeadOffset);
                 SetObject(pet, "_poses", LoadRequiredAsset<CatPoseSet>(PaintedCreatures.PetPoseSetPath(spec.Id)));
                 SetObject(pet, "_portrait", LoadRequiredAsset<Sprite>(PaintedCreatures.PetPortraitPath(spec.Id)));
                 SetString(pet, "_regionId", spec.RegionId);
                 SetVector2Int(pet, "_wildCell", spec.WildCell);
                 SetObjectArray(pet, "_foods", foods);
+                SetObjectArray(pet, "_foodPictures", foodPictures);
                 SetObject(pet, "_favorite", LoadItem(spec.FavoriteId));
                 definitions.Add(pet);
             }
@@ -262,7 +267,7 @@ namespace CatGames.CatVillage.Editor
 
             // 가구를 놓지 않고 비워 두는 칸과 같다: 문, 스폰, 시설 앞.
             SetVector2IntArray(settings, "_homeAvoidCells", PlaceholderRegions.FindKeepClearCells(home));
-            SetObject(settings, "_fedBadge", LoadRequiredAsset<Sprite>(PaintedCreatures.FedMarkPath));
+            SetObject(settings, "_fedBadge", LoadRequiredAsset<Sprite>(PaintedCreatures.HeartMarkPath));
             SetObject(settings, "_sulkBadge", LoadRequiredAsset<Sprite>(PaintedCreatures.SulkMarkPath));
         }
 
@@ -847,14 +852,15 @@ namespace CatGames.CatVillage.Editor
         internal sealed class PetSpec
         {
             public PetSpec(
-                string id, string regionId, Vector2Int wildCell, string[] foodIds, string favoriteId, Color32 bodyColor,
-                Color32 accentColor)
+                string id, string regionId, Vector2Int wildCell, string[] foodIds, string favoriteId, float headOffset,
+                Color32 bodyColor, Color32 accentColor)
             {
                 Id = id;
                 RegionId = regionId;
                 WildCell = wildCell;
                 FoodIds = foodIds;
                 FavoriteId = favoriteId;
+                HeadOffset = headOffset;
                 BodyColor = bodyColor;
                 AccentColor = accentColor;
             }
@@ -868,6 +874,9 @@ namespace CatGames.CatVillage.Editor
 
             /// <summary>먹는 것 가운데 하나. 친밀도가 더 오른다.</summary>
             public string FavoriteId { get; }
+
+            /// <summary>머리의 가운데가 몸의 가운데에서 보는 쪽으로 나간 거리 (칸). 머리 위의 표시와 말풍선이 그 위에 뜬다.</summary>
+            public float HeadOffset { get; }
 
             /// <summary>그림의 몸 색.</summary>
             public Color32 BodyColor { get; }

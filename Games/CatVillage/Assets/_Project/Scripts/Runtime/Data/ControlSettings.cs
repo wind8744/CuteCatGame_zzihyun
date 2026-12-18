@@ -37,6 +37,8 @@ namespace CatGames.CatVillage.Data
         [SerializeField, Range(0f, 1f)] private float _cameraHudMargin = 0.35f;
         [SerializeField, Range(0f, 4f)] private float _cameraHudBlend = 1.5f;
         [SerializeField, Range(0f, 0.5f)] private float _markPicturePadding = 0.14f;
+        [Tooltip("Shortest side of the mark around small targets.")]
+        [SerializeField, Range(0f, 1f)] private float _markMinSide = 0.8f;
         [SerializeField, Range(0f, 0.4f)] private float _cameraTopBand = 0.14f;
 
         [Header("Feedback (M10d R2)")]
@@ -155,6 +157,9 @@ namespace CatGames.CatVillage.Data
 
         /// <summary>그림이 있는 고양이 대상(주민, 애완동물, 목장 동물)의 꺾쇠가 실루엣의 경계에서 바깥으로 떨어진 거리 (칸). 꺾쇠의 팔이 귀·꼬리에 닿지 않게 칸보다 넉넉하다.</summary>
         public float MarkPicturePadding => _markPicturePadding;
+
+        /// <summary>대상 표시의 한 변의 가장 짧은 길이 (칸, 여백 포함). 작은 동물을 감쌀 때 꺾쇠끼리 붙지 않는다.</summary>
+        public float MarkMinSide => _markMinSide;
 
         /// <summary>화면 위 HUD 띠(시계·재화 줄)의 높이 (화면 높이에 대한 비율). 대상 꺾쇠가 이 띠에 들어가면 카메라가 지역 위 가장자리를 넘어서라도 올라간다.</summary>
         public float CameraTopBand => _cameraTopBand;

@@ -493,6 +493,7 @@ namespace CatGames.CatVillage.Gameplay
                         region.CellToWorld(_settings.GetAnimalCell(i)),
                         definition.Poses,
                         definition.Height,
+                        definition.HeadOffset,
                         _ledger.IsTendedOn(i, _day));
                 }
 

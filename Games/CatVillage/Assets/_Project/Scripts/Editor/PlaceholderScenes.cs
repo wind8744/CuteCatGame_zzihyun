@@ -874,7 +874,6 @@ namespace CatGames.CatVillage.Editor
             {
                 SpriteRenderer spot = CreateWildSprite(
                     foragingObject.transform, SpotNamePrefix + i, null, PlaceholderWilds.WildSortingOrder);
-                spot.transform.localScale = new Vector3(PlaceholderWilds.ForageScale, PlaceholderWilds.ForageScale, 1f);
                 spotRenderers.Add(spot);
             }
 
@@ -1071,7 +1070,7 @@ namespace CatGames.CatVillage.Editor
             ActionTargetMark targetMark = PlaceholderTargetMark.CreateMark(worldObject.transform, controller, worldController, petController, controls);
 
             // 먹이 말풍선 (M11c S21): 누르면 먹이를 주게 되는 애완동물의 머리 위에 먹힐 것을 보인다.
-            PaintedCreatures.CreateBubble(worldObject.transform, controller, worldController, petController);
+            PetFoodBubble foodBubble = PaintedCreatures.CreateBubble(worldObject.transform, controller, worldController, petController);
 
             // 애완동물의 머리에서 떠오르는 하트 (M11c S22): 쓰다듬기, 좋아하는 먹이, 하트 오름, 친구가 됨.
             HeartPops hearts = PaintedCreatures.CreateHearts(worldObject.transform);
@@ -1132,6 +1131,7 @@ namespace CatGames.CatVillage.Editor
             SetObject(follow, "_settings", gameSettings);
             SetObject(follow, "_controls", controls);
             SetObject(follow, "_mark", targetMark);
+            SetObject(follow, "_bubble", foodBubble);
 
             SetObject(dayCycle, "_settings", settings);
             SetObject(dayCycle, "_world", worldController);
@@ -1279,6 +1279,7 @@ namespace CatGames.CatVillage.Editor
             SetObject(forage, "_world", worldController);
             SetObject(forage, "_inventory", inventory);
             SetObjectArray(forage, "_spotRenderers", spotRenderers);
+            SetFloat(forage, "_iconScale", PlaceholderWilds.ForageScale);
 
             UsePointerOnlyUi(CreateEventSystem());
             ApplyLocalizedFonts(scene);

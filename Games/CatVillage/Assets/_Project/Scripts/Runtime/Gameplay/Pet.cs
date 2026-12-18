@@ -36,8 +36,12 @@ namespace CatGames.CatVillage.Gameplay
         // 표시의 발(그림의 맨 아래)이 머리 끝에서 뜨는 높이 (칸).
         [SerializeField] private float _badgeLift;
 
-        // 보이는 키 (칸). 놓을 때 종에서 받는다.
+        // 보이는 키와, 머리의 가운데가 몸의 가운데에서 보는 쪽으로 나간 거리 (칸). 놓을 때 종에서 받는다.
         private float _height;
+        private float _headOffset;
+
+        // 먹이 말풍선이 머리 위에 떠 있는 동안 표시를 숨긴다.
+        private bool _isBadgeCovered;
         private bool _isSulky;
         private bool _isWalking;
 
@@ -65,21 +69,19 @@ namespace CatGames.CatVillage.Gameplay
         /// <summary>머리 위에 떠 있는 표시의 그림. 표시가 꺼져 있으면 null.</summary>
         public Sprite BadgeSprite => _badge.gameObject.activeSelf ? _badge.sprite : null;
 
-        /// <summary>쉬는 자세의 머리 끝 (월드). 몸이 튀어도 그대로다.</summary>
-        public Vector3 HeadTop => transform.position + new Vector3(0f, _feetLift - HalfCell + _height, 0f);
-
-        /// <summary>머리 위의 표시가 떠 있으면 그 맨 위가 머리 끝에서 올라간 높이 (칸, 쉬는 자세). 없으면 0 이다. 먹이 말풍선이 이 위에 뜬다.</summary>
-        public float BadgeRise =>
-            _badge.gameObject.activeSelf && _badge.sprite != null ? _badgeLift + _badge.sprite.bounds.max.y : 0f;
+        /// <summary>쉬는 자세의 머리 끝 (월드). 몸이 튀어도 그대로이고, 돌아보면 머리를 따라 옮겨 간다.</summary>
+        public Vector3 HeadTop => transform.position + new Vector3(
+            _body.Animator.IsFacingLeft ? -_headOffset : _headOffset, _feetLift - HalfCell + _height, 0f);
 
         /// <summary>
         /// 그 자리(칸의 가운데)에 그 종의 그림으로 켠다. 그림은 고양이의 몸과 같은 배율로 그리고 발을 칸의 아랫변에서 조금 위에 둔다.
-        /// height 는 보이는 키 (칸) 다. badge 가 null 이면 표시를 끈다. isSulky 면 서 있는 동안 시무룩한 그림이다. 걷던 것은 선 것으로 돌아간다.
+        /// height 는 보이는 키 (칸), headOffset 은 머리의 가운데가 몸의 가운데에서 보는 쪽으로 나간 거리 (칸) 다. badge 가 null 이면 표시를 끈다. isSulky 면 서 있는 동안 시무룩한 그림이다. 걷던 것은 선 것으로 돌아간다.
         /// </summary>
-        public void Show(Vector3 position, CatPoseSet poses, float height, Sprite badge, bool isSulky)
+        public void Show(Vector3 position, CatPoseSet poses, float height, float headOffset, Sprite badge, bool isSulky)
         {
             transform.position = position;
             _height = height;
+            _headOffset = headOffset;
             CatAnimator animator = _body.Animator;
             if (animator.Poses != poses)
             {
@@ -91,7 +93,7 @@ namespace CatGames.CatVillage.Gameplay
             frame.localPosition = new Vector3(0f, _feetLift - HalfCell, 0f);
 
             // 표시는 그림의 자식이라 그림의 단위로 놓는다 (발이 원점이고 틀의 배율만큼 작다).
-            _badge.transform.localPosition = new Vector3(0f, (height + _badgeLift) / _bodyScale, 0f);
+            _body.SetMark(_badge.transform, headOffset / _bodyScale, (height + _badgeLift) / _bodyScale);
             _isWalking = false;
             StopLeaving();
             SetMood(badge, isSulky);
@@ -102,9 +104,21 @@ namespace CatGames.CatVillage.Gameplay
         public void SetMood(Sprite badge, bool isSulky)
         {
             _badge.sprite = badge;
-            _badge.gameObject.SetActive(badge != null);
+            _badge.gameObject.SetActive(badge != null && !_isBadgeCovered);
             _isSulky = isSulky;
             ApplyState();
+        }
+
+        /// <summary>먹이 말풍선이 머리 위에 떠 있는 동안 true 로 둔다: 표시가 말풍선 뒤에 겹치지 않게 숨는다. false 면 제 표시가 돌아온다. 할당이 없다.</summary>
+        public void SetBadgeCovered(bool isCovered)
+        {
+            if (_isBadgeCovered == isCovered)
+            {
+                return;
+            }
+
+            _isBadgeCovered = isCovered;
+            _badge.gameObject.SetActive(_badge.sprite != null && !isCovered);
         }
 
         /// <summary>
@@ -144,7 +158,7 @@ namespace CatGames.CatVillage.Gameplay
             float dx = point.x - transform.position.x;
             if (Mathf.Abs(dx) > FacingThreshold)
             {
-                _body.Animator.SetFacingLeft(dx < 0f);
+                _body.SetFacingLeft(dx < 0f);
             }
         }
 

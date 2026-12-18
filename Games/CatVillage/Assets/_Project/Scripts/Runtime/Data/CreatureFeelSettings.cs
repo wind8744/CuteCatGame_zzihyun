@@ -4,7 +4,7 @@ namespace CatGames.CatVillage.Data
 {
     /// <summary>
     /// 목장 동물과 애완동물이 살아 있는 것처럼 보이게 하는 값 (M11c S21): 혼자 꼼지락거리는 틈과 크기, 동작 버튼의 대상이 됐을 때의 반응,
-    /// 고개 젓기, 집에서의 반김, 떠오르는 하트, 새 친구가 떠나는 길, 먹이 말풍선의 자리.
+    /// 고개 젓기, 집에서의 반김, 떠오르는 하트, 동반의 먹음 표시, 새 친구가 떠나는 길, 먹이 말풍선의 자리.
     /// 숨·걸음·시무룩과 쓰다듬기·먹이·큰 기쁨의 트윈은 여기가 아니라 동물용 움직임 표 (CatMotion, SO_CatMotion_Creature) 에 있다.
     /// 크기의 순서: 꼼지락 < 고개 들기 < 쓰다듬기 < 먹이 < 좋아하는 먹이·하트 오름 < 친구가 됨 (M11c S22).
     /// 높이는 그림의 단위다 (CatMotion 과 같다: 고양이의 몸과 같은 배율의 부모 아래라 1 이 0.4375 칸). 말풍선과 떠오르는 하트와 떠나는 길의 값만 칸이다.
@@ -68,6 +68,10 @@ namespace CatGames.CatVillage.Data
         [SerializeField, Min(1)] private int _favoriteHearts = 3;
         [SerializeField, Min(1)] private int _befriendHearts = 5;
 
+        [Header("Marks above the head")]
+        [Tooltip("Seconds the small heart stays above the companion that was just fed. Friends at home and wild pets keep theirs for the day.")]
+        [SerializeField, Min(0f)] private float _companionFedSeconds = 2.5f;
+
         [Header("A new friend leaves for home (cells)")]
         [Tooltip("Seconds it cheers before it runs. Keep it at the length of the befriend cheer in the motion table.")]
         [SerializeField, Min(0f)] private float _leaveCheerSeconds = 1.2f;
@@ -76,14 +80,10 @@ namespace CatGames.CatVillage.Data
         [SerializeField, Min(0.05f)] private float _leaveRunSeconds = 0.75f;
 
         [Header("Food bubble (cells)")]
-        [Tooltip("Gap between the bubble's tail and what it floats over: the target mark above the head, or the badge when one is shown.")]
-        [SerializeField, Min(0f)] private float _bubbleGap = 0.03f;
-        [Tooltip("How far above the head the target mark's top edge reaches (its padding, pulse and arm). The bubble stays above it.")]
-        [SerializeField, Min(0f)] private float _bubbleMarkClearance = 0.24f;
-        [Tooltip("Longest side of the food icon inside the bubble.")]
-        [SerializeField, Min(0.05f)] private float _bubbleIconSize = 0.22f;
-        [Tooltip("Where the icon's middle sits above the bubble's tail tip.")]
-        [SerializeField, Min(0f)] private float _bubbleIconLift = 0.25f;
+        [Tooltip("Gap between the top of the head and the bubble's tail.")]
+        [SerializeField, Min(0f)] private float _bubbleGap = 0.05f;
+        [Tooltip("Where the middle of the food picture sits above the bubble's tail tip. The picture is drawn for the bubble and is not scaled.")]
+        [SerializeField, Min(0f)] private float _bubbleIconLift = 0.28f;
         [Tooltip("Seconds the bubble takes to pop in.")]
         [SerializeField, Min(0.01f)] private float _bubblePopSeconds = 0.18f;
 
@@ -174,6 +174,9 @@ namespace CatGames.CatVillage.Data
         /// <summary>친구가 된 순간에 떠오르는 하트의 수.</summary>
         public int BefriendHearts => _befriendHearts;
 
+        /// <summary>방금 먹은 동반의 머리 위에 하트가 머무는 시간 (초). 떠오르는 하트가 있으면 그것이 사라진 뒤부터 센다. 집의 친구와 야생의 것은 그날 내내 남는다.</summary>
+        public float CompanionFedSeconds => _companionFedSeconds;
+
         /// <summary>집으로 가는 새 친구가 달리기 전에 기뻐하는 시간 (초). 움직임 표의 친구가 된 기쁨의 길이와 같게 둔다.</summary>
         public float LeaveCheerSeconds => _leaveCheerSeconds;
 
@@ -183,14 +186,8 @@ namespace CatGames.CatVillage.Data
         /// <summary>집으로 가는 새 친구가 달리며 옅어지는 시간 (초).</summary>
         public float LeaveRunSeconds => _leaveRunSeconds;
 
-        /// <summary>말풍선의 꼬리 끝이 그 아래의 것(대상 표시의 윗변, 떠 있는 표시)에서 뜨는 틈 (칸).</summary>
+        /// <summary>말풍선의 꼬리 끝이 머리 끝에서 뜨는 틈 (칸).</summary>
         public float BubbleGap => _bubbleGap;
-
-        /// <summary>대상 표시의 윗변이 머리 끝에서 올라오는 높이 (칸: 여백·숨쉬기·팔의 굵기). 말풍선이 이 위에 뜬다.</summary>
-        public float BubbleMarkClearance => _bubbleMarkClearance;
-
-        /// <summary>말풍선 속 먹이 그림의 긴 변 (칸).</summary>
-        public float BubbleIconSize => _bubbleIconSize;
 
         /// <summary>먹이 그림의 가운데가 말풍선의 꼬리 끝에서 올라간 높이 (칸).</summary>
         public float BubbleIconLift => _bubbleIconLift;

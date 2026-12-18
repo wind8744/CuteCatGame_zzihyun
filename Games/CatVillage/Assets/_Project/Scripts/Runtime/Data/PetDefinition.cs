@@ -11,10 +11,14 @@ namespace CatGames.CatVillage.Data
     [CreateAssetMenu(fileName = "SO_Pet_New", menuName = "CatGames/CatVillage/Pet Definition")]
     public sealed class PetDefinition : ScriptableObject
     {
+        private const int NoFood = -1;
+
         [SerializeField] private string _id;
         [SerializeField] private Sprite _sprite;
         [Tooltip("Visible height in cells, from the feet to the top of the head. The picture itself is drawn at the cats' body scale.")]
         [SerializeField, Min(0.1f)] private float _height = 0.42f;
+        [Tooltip("How far the middle of the head sits ahead of the middle of the body, toward the side it faces, in cells. The marks and the food bubble float there.")]
+        [SerializeField] private float _headOffset;
         [Tooltip("Standing, happy and sad pictures with the side each one faces. The standing one is Sprite.")]
         [SerializeField] private CatPoseSet _poses;
         [Tooltip("Picture for UI cells (icon canvas, pivot in the middle). The world pictures have a large empty canvas.")]
@@ -23,6 +27,8 @@ namespace CatGames.CatVillage.Data
         [SerializeField] private string _regionId;
         [SerializeField] private Vector2Int _wildCell;
         [SerializeField] private ItemDefinition[] _foods = new ItemDefinition[0];
+        [Tooltip("Small pictures of the foods for the bubble, in the same order. Drawn for that size and placed as they are.")]
+        [SerializeField] private Sprite[] _foodPictures = new Sprite[0];
         [Tooltip("One of the foods. Raises the bond more than the others.")]
         [SerializeField] private ItemDefinition _favorite;
 
@@ -33,6 +39,9 @@ namespace CatGames.CatVillage.Data
 
         /// <summary>보이는 키 (칸): 발에서 머리 끝까지. 그림의 배율이 아니다.</summary>
         public float Height => _height;
+
+        /// <summary>머리의 가운데가 몸의 가운데에서 보는 쪽으로 나간 거리 (칸). 머리 위의 표시와 먹이 말풍선이 그 위에 뜬다.</summary>
+        public float HeadOffset => _headOffset;
 
         /// <summary>선 자세·기쁨·시무룩의 그림과 그림마다 보는 옆쪽 (고양이의 자세 모음과 같은 꼴이다. 안 쓰는 자세는 선 그림이다).</summary>
         public CatPoseSet Poses => _poses;
@@ -63,21 +72,14 @@ namespace CatGames.CatVillage.Data
         /// <summary>그 아이템이 이 종이 먹는 것이면 true. id 가 없으면 false. 할당이 없다.</summary>
         public bool Eats(string itemId)
         {
-            if (string.IsNullOrEmpty(itemId))
-            {
-                return false;
-            }
+            return IndexOfFood(itemId) >= 0;
+        }
 
-            for (int i = 0; i < _foods.Length; i++)
-            {
-                ItemDefinition food = _foods[i];
-                if (food != null && string.Equals(food.Id, itemId, StringComparison.Ordinal))
-                {
-                    return true;
-                }
-            }
-
-            return false;
+        /// <summary>말풍선에 담을 그 먹이의 작은 그림 (아이콘을 줄인 것이 아니라 그 크기로 따로 그린 것이다). 먹지 않는 것이거나 그림이 없으면 null. 할당이 없다.</summary>
+        public Sprite GetFoodPicture(string itemId)
+        {
+            int index = IndexOfFood(itemId);
+            return index >= 0 && index < _foodPictures.Length ? _foodPictures[index] : null;
         }
 
         /// <summary>그 아이템이 이 종이 좋아하는 것이면 true. id 가 없으면 false. 할당이 없다.</summary>
@@ -89,6 +91,25 @@ namespace CatGames.CatVillage.Data
             }
 
             return string.Equals(_favorite.Id, itemId, StringComparison.Ordinal);
+        }
+
+        private int IndexOfFood(string itemId)
+        {
+            if (string.IsNullOrEmpty(itemId))
+            {
+                return NoFood;
+            }
+
+            for (int i = 0; i < _foods.Length; i++)
+            {
+                ItemDefinition food = _foods[i];
+                if (food != null && string.Equals(food.Id, itemId, StringComparison.Ordinal))
+                {
+                    return i;
+                }
+            }
+
+            return NoFood;
         }
     }
 }

@@ -86,8 +86,8 @@ namespace CatGames.CatVillage.Editor
         // 고양이 대상의 꺾쇠 여백 (칸, M10d R2): 꺾쇠 팔의 굵기(약 0.06)보다 넉넉해 귀·꼬리에 닿지 않는다.
         private const float MarkPicturePadding = 0.14f;
 
-        /// <summary>고양이 대상의 꺾쇠가 꺾인 점이 그림의 가장자리에서 가장 멀리 벌어지는 거리 (칸): 여백과 숨쉬기. 한 번 튀는 것은 뺀다 (잠깐이다).</summary>
-        internal const float TargetMarkReach = MarkPicturePadding + MarkPulseDistance;
+        // 꺾쇠의 가장 짧은 변 (칸, M11c S22b): 팔 하나가 0.26 칸이라 이보다 작으면 팔끼리 붙어 닫힌 상자로 보인다.
+        private const float MarkMinSide = 0.8f;
 
         // 위 HUD 띠(시계·재화 줄)의 높이 (화면 비율, 판 아래 여유 포함). 집 북쪽 시설의 꺾쇠가 이 밑으로 들어가지 않게 카메라가 오른다 (M10d R2).
         // 0.12 는 SE 에서 꺾쇠 팔이 시계 판에 닿았다 (캡처).
@@ -191,6 +191,7 @@ namespace CatGames.CatVillage.Editor
             SetFloat(settings, "_cameraHudMargin", CameraHudMargin);
             SetFloat(settings, "_cameraHudBlend", CameraHudBlend);
             SetFloat(settings, "_markPicturePadding", MarkPicturePadding);
+            SetFloat(settings, "_markMinSide", MarkMinSide);
             SetFloat(settings, "_cameraTopBand", CameraTopBand);
             SetFloat(settings, "_refuseTiltDegrees", RefuseTiltDegrees);
             SetFloat(settings, "_refuseTiltSeconds", RefuseTiltSeconds);
@@ -319,7 +320,7 @@ namespace CatGames.CatVillage.Editor
             icon.raycastTarget = false;
             Place(icon.rectTransform, Vector2.zero, Vector2.one * settings.ActionButtonSize * ActionIconRatio);
 
-            // 먹일 아이템의 딱지. 먹이 주기가 제안일 때만 켜진다 (그림은 ActionPadButton 이 넣는다).
+            // 먹일 아이템이나 빈 밥그릇의 딱지. 먹이 주기, 배고픔·삐침이 제안일 때만 켜진다 (그림은 ActionPadButton 이 넣는다).
             Image badge = CreateImage(picture.transform, "ItemBadge", Color.white);
             badge.sprite = UiKit.Load(UiKit.HudDisc);
             badge.raycastTarget = false;
@@ -359,6 +360,7 @@ namespace CatGames.CatVillage.Editor
             SetObject(button, "_takeAlongIcon", UiKit.LoadActionIcon(UiKit.ActionFollow));
             SetObject(button, "_itemBadge", badge.gameObject);
             SetObject(button, "_itemIcon", badgeIcon);
+            SetObject(button, "_emptyBowlIcon", UiKit.LoadActionIcon(UiKit.ActionBowl));
             SetObject(button, "_catalog", LoadRequiredAsset<ItemCatalog>(PlaceholderFarming.CatalogAssetPath));
             SetObject(button, "_controls", settings);
             return button;

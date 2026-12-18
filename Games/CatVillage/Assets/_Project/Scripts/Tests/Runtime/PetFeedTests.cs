@@ -9,7 +9,7 @@ namespace CatGames.CatVillage.Tests
 {
     /// <summary>
     /// 친구가 된 애완동물의 먹이와 친밀도를 Game 씬에서 확인한다: 하루 한 번 먹는 것을 주면 친밀도가 1 (좋아하는 것은 2) 오르고 하트가 뜬다.
-    /// 어제 먹이를 못 받았으면 시무룩하고 (물방울), 먹이면 그 호출 안에서 풀린다. 하루를 거른 것은 시무룩일 뿐이고,
+    /// 어제 먹이를 못 받았으면 시무룩하고 (빈 밥그릇), 먹이면 그 호출 안에서 풀린다. 하루를 거른 것은 시무룩일 뿐이고,
     /// 굶은 둘째 날부터 아침마다 1 씩, 이어진 굶음 하나에 많아야 2 내린다. 정산은 새 날의 시작에서만 일어난다.
     /// 집에서 시작하고 저장의 동반은 빈 글자다. 친구 Sparrow 는 빈 집의 첫 후보 칸에 앉고 고양이는 그 이웃에 선다.
     /// </summary>
@@ -148,7 +148,7 @@ namespace CatGames.CatVillage.Tests
             yield return LoadSparrow(true, FifthDay, SeededBond, ThirdDay, null);
 
             Assert.IsTrue(Pets.IsSulky(PlayModeTestHelpers.SparrowPetId), "어제 굶었는데 시무룩하지 않다");
-            Assert.AreSame(PetData.SulkBadge, SparrowObject().BadgeSprite, "시무룩한 친구의 표시는 물방울이다");
+            Assert.AreSame(PetData.SulkBadge, SparrowObject().BadgeSprite, "시무룩한 친구의 표시는 빈 밥그릇이다");
             AssertPetAt(PlayModeTestHelpers.SparrowPetId, _firstSpot);
             AssertSparrow(SeededBond, ThirdDay);
         }
@@ -200,7 +200,7 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(FourthDay, Cycle.Day, "날이 넘어가지 않았다");
             AssertSparrow(SeededBond, SecondDay);
             Assert.IsTrue(Pets.IsSulky(PlayModeTestHelpers.SparrowPetId), "하루를 걸렀는데 시무룩하지 않다");
-            Assert.AreSame(PetData.SulkBadge, SparrowObject().BadgeSprite, "시무룩한 친구의 표시는 물방울이다");
+            Assert.AreSame(PetData.SulkBadge, SparrowObject().BadgeSprite, "시무룩한 친구의 표시는 빈 밥그릇이다");
             AssertPetAt(PlayModeTestHelpers.SparrowPetId, _firstSpot);
         }
 
@@ -242,7 +242,7 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(FourthDay, Cycle.Day, "날이 넘어가지 않았다");
             AssertSparrow(NoBond, FirstDay);
             AssertPetAt(PlayModeTestHelpers.SparrowPetId, _firstSpot);
-            Assert.AreSame(PetData.SulkBadge, SparrowObject().BadgeSprite, "시무룩한 친구의 표시는 물방울이다");
+            Assert.AreSame(PetData.SulkBadge, SparrowObject().BadgeSprite, "시무룩한 친구의 표시는 빈 밥그릇이다");
         }
 
         [UnityTest]

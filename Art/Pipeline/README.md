@@ -20,8 +20,8 @@
 | `make_sprites.py` | 고양이 자세 원본 전부 → 스프라이트. 고양이마다 배율 하나 (아래) |
 | `contact_sheet.py` | 여러 PNG 를 이름표 붙여 한 장에 모으는 검토용 |
 | `make_village.py` | 마을 원본 → 땅 타일·가장자리·소품·울타리 PNG, 검수 시트 (아래 "마을") |
-| `make_icons.py` | 아이템 아이콘 128² PNG: 스물여덟 장 전부 코드로 그린다 (아래 "아이콘") |
-| `make_creatures.py` | 목장 동물 둘과 펫 셋의 스프라이트 (선 그림·기쁨·시무룩), 펫의 UI 그림, 머리 위 표시 셋 (아래 "동물과 펫") |
+| `make_icons.py` | 아이템 아이콘 128² PNG 스물여덟 장, 땅에 놓이는 작은 그림 넷, 말풍선에 담기는 먹이 열둘. 전부 코드로 그린다 (아래 "아이콘") |
+| `make_creatures.py` | 목장 동물 둘과 펫 셋의 스프라이트 (선 그림·기쁨·시무룩), 펫의 UI 그림, 머리 위 표시·떠오르는 하트·말풍선 (아래 "동물과 펫") |
 | `make_atelier.py` | 공방의 그림 (M11b S9, S16): 설비 셋과 오두막 1·2단계를 코드로 그린다 (표지판과 같은 문법). `--out` 을 꼭 준다. 게임 폴더는 `Painted/Village` (`PaintedArt.json`) |
 
 ## 단계와 명령
@@ -89,7 +89,7 @@ python make_village.py --sheets <검수 폴더>           # 게임용 PNG → Pa
 
 ## 아이콘 (M10b S5b, M11b S16, M11c S19b)
 ```bash
-python make_icons.py --out DIR --ground-out DIR2   # → SPR_Icon_<이름>.png (128²) 스물여덟 장, SPR_Produce_<이름>.png 두 장
+python make_icons.py --out DIR --ground-out DIR2   # → SPR_Icon_<이름>.png (128²) 스물여덟 장, SPR_Produce_<이름>.png 넷, SPR_Food_<이름>.png 열둘
 python make_icons.py                               # 게임 폴더에 바로: Painted/Icons, Painted/Village
 ```
 - **전부 코드로 그린다** (`make_atelier.Painter`: 납작한 색, 도형마다 3.6 px 겉선, 가는 안쪽 선. 피벗은 가운데). 한 판에 화풍이 섞이지 않게 하려는 것이다 (decisions §9 187).
@@ -103,14 +103,15 @@ python make_icons.py                               # 게임 폴더에 바로: Pa
 - **요리 속의 같은 재료와 색을 맞춘다**: 당근 `CARROT`·`LEAF` (당근 케이크), 양배추 `LEAF_LIGHT` 에 `LEAF` 잎맥 (달걀 샐러드), 피라미 `FISH` (생선 꼬치). 색 상수를 함께 쓴다.
 - **동전과 톱니는 HUD 에 늘 떠 있다**: 옛 그림과 같은 크기다 (동전 112², 톱니 106²). 광택은 없앴다 (화풍 가이드).
 - **낚싯줄만 겉선이 없다** (`Painter.shape(..., outline=False)`): 그 자체가 선이라 겉선 굵기의 줄 하나로 그린다.
-- **땅에 놓이는 달걀과 우유** (M11b S18, `GROUND` → `Painted/Village/SPR_Produce_<이름>.png`): 같은 `FOODS` 의 그림을 작은 캔버스 (보이는 키 22 / 36 px) 에 2 px 겉선으로 다시 그린다. 128² 아이콘을 0.2 배로 줄이면 겉선이 0.7 px 가 되어 끊긴다. 키 큰 소품의 규격 (발 피벗, 맨 아래 4 px) 이고 게임이 1 배로 놓는다. `PaintedArt.json` 에는 TallProp, `ATL_Props` 로 넣는다.
+- **땅에 놓이는 달걀·우유·클로버·버섯** (M11b S18, M11c S22b, `GROUND` → `Painted/Village/SPR_Produce_<이름>.png`): 같은 `FOODS` 의 그림을 작은 캔버스 (보이는 키 22 / 36 / 39 / 38 px) 에 2 px 겉선으로 다시 그린다. 128² 아이콘을 0.2 배로 줄이면 겉선이 0.7 px 가 되어 끊긴다. 키 큰 소품의 규격 (발 피벗, 맨 아래 4 px) 이고 게임이 1 배로 놓는다. `PaintedArt.json` 에는 TallProp, `ATL_Props` 로 넣는다.
+- **말풍선에 담기는 먹이** (M11c S22b, `BITES` → `Painted/Village/SPR_Food_<이름>.png`): 펫이 먹는 열두 가지를 그 크기 (긴 변 24–28 px) 로 따로 그린다. 겉선은 2 px 이고 안쪽 선은 거의 없다: 128² 아이콘을 0.22 칸으로 줄이면 선이 0.7 px 가 되어 무엇인지 읽히지 않았다. 윤곽 하나와 색 두셋으로 구분되게 과장한다 (메기는 넓은 머리와 수염, 빙어는 가는 몸, 송어는 점과 큰 꼬리). 발 피벗이지만 위아래 여백이 같아 (`bite()`) 게임이 그림의 가운데를 말풍선의 가운데에 놓는다.
 - 이름은 아이템의 id 다. 게임은 `PaintedIcons` 의 이름 목록에 있는 것만 새 그림으로 바꾼다. 아이콘을 더하면 `PaintedArt.json` (Icon, `ATL_Icons`)과 그 목록에 함께 넣는다.
 - 결정적: 같은 코드면 같은 바이트.
 - 버린 길 (생성): 첫날 아이콘 열은 `generate.py village icon_*` 로 만든 원본 (`Art/Icons/`, spec 의 `village.items.icon_*`) 을 오려 썼고 톱니·괭이·무·낚싯대는 세 번씩 다른 물건으로 나와 코드로 그렸다. 먹을 것도 셋을 생성해 견줬다 (animagine-xl-4.0-opt, 한 장 2분 반):
   절임 달걀 (시드 6601) 은 달걀이 없는 초록 물병, 치즈 오믈렛 (6611) 은 붉은 소스가 흘러내리는 돔, 숙성 치즈 (6621) 는 껍질 없는 노란 조각이었다.
   선이 가늘고 그림마다 크기가 달라 44 px 에서 뭉개지고, 짝을 지어 갈라야 하는 것을 맞출 수 없다. `make_icons.py` 는 이제 그 원본을 읽지 않는다.
 
-## 동물과 펫 (M11c S20, S21)
+## 동물과 펫 (M11c S20, S21, S22b)
 ```bash
 python generate.py creature all            # 몸 한 장씩 → Art/Creatures/<이름>.png (ComfyUI, 한 장 2분 반)
 python make_creatures.py                   # → 게임 폴더: Painted/Creatures (스프라이트·UI 그림), Painted/Village (표시)
@@ -123,11 +124,14 @@ python make_creatures.py Cow --out DIR --marks-out DIR2
   - 보는 쪽: 다듬은 그림은 모두 오른쪽을 본다 (`faces` 가 `left` 인 원본은 뒤집는다). 게임의 자세 모음도 전부 오른쪽이다.
 - **소는 몸도 코드로 그린다** (`"procedural": "cow"` → `draw_cow`): 흰 몸에 검은 무늬, 넓은 분홍 주둥이, 뿔 둘, 목의 방울. 1024² 로 그려 같은 겉선·눈의 길을 탄다. 생성은 네 번 다 얼굴이 쓸 만하지 않았다 (`tried`: 돼지코, 입마개, 검은 무늬에 묻힌 눈, 돌아간 얼굴).
 - **펫의 UI 그림** (`"portrait": true` → `SPR_Pet<이름>_Portrait.png`): 선 그림을 아이콘의 규격 (128², 가운데 112² 안, 가운데 피벗) 으로 맞춘 것이다. 월드의 그림은 256² 캔버스에 작게 놓여 있어 도감의 칸에 넣으면 점이 된다.
-- **머리 위 표시** (`MARKS` → `Painted/Village/SPR_Mark_{Heart,Sulk,Fed,Bubble}.png`): 아이콘과 같은 `Painter` 로 그리고 땅에 놓이는 달걀·우유와 같은 규격이다 (발 피벗, 2 px 겉선, 게임이 1 배로 놓는다). 하트 (오늘 돌본 동물), 물방울 (삐친 펫), 밥그릇 (오늘 먹은 펫), 말풍선 (S21: 누르면 먹일 것을 안에 띄운다. 크림색 둥근 네모에 아래로 꼬리, 46×48 px, 꼬리 끝이 축이고 안은 비어 있다 — 먹이의 아이콘은 게임이 0.22 칸으로 얹는다).
+- **놓는 자리**: 스프라이트는 보이는 몸의 가로 가운데가 캔버스의 가운데다 (`sprite()` 가 `pivot` 을 `center` 로 바꿔 부른다. S22b: 발의 중심에 맞췄던 닭은 돌아볼 때 0.1 칸 옆으로 튀었다). 게임은 캔버스의 가운데에서 뒤집는다. 머리는 가운데에서 벗어날 수 있다 (닭 0.11, 소 0.14, 다람쥐 0.1 칸). 그림이 바뀌어 머리가 옮겨지면 `PlaceholderRanch`·`PlaceholderPets` 의 `HeadOffset` 을 고친다 (눈 둘레의 가운데와 견주는 시험이 있다).
+- **머리 위 표시** (`MARKS` → `Painted/Village/SPR_Mark_{Heart,HeartPop,Sulk,Bubble}.png`): 아이콘과 같은 `Painter` 로 그리고 땅에 놓이는 달걀·우유와 같은 규격이다 (발 피벗, 2 px 겉선, 게임이 1 배로 놓는다). 작은 하트 (22×21 px. 오늘 돌본 동물, 오늘 먹은 펫), 떠오르는 하트 (30×27 px), 파란 빈 밥그릇 (24×19 px. 삐친 펫. 동작 버튼의 딱지 `SPR_Action_Bowl` 과 같은 그릇이다), 말풍선 (크림색 둥근 네모에 아래로 꼬리. 꼬리 끝이 축이고 속은 비어 있다. 몸통의 가운데가 꼬리 끝에서 28 px 위이고 게임이 거기에 `SPR_Food_*` 를 얹는다).
 - 눈의 자리는 `eyes` 에 적어 둔다 (`[cx, cy, rx, ry]`, 원본 1024²). 비우면 어둡고 둥근 덩어리를 찾는데 소의 콧구멍, 참새의 턱받이, 수달의 코가 함께 걸린다. `eye.grow` 는 눈을 키우는 배수다 (닭 1.5: 0.5 칸에서 점으로 보이지 않게).
 - `post` 는 종마다 덮어쓰는 오리기 값이다 (닭·다람쥐 `enclosed_min_area` 200: 다리 사이, 턱 밑에 갇힌 작은 배경 조각).
-- 오린 뒤의 손질 둘 (S21, 다람쥐가 쓴다. 좌표는 원본 1024²):
+- 오린 뒤의 손질 (S21 다람쥐, S22b 수달. 좌표는 원본 1024²):
   - `drop_shadows` `[[x0, y0, x1, y1, keep]]`: 네모 안에서 몸의 채움 (불투명하고 밝은 곳을 한 번 열어 가는 선을 뺀 것) 에서 keep px 보다 먼 픽셀을 지운다. 발밑에 함께 그려진 바닥 그림자가 겉선에 붙어 남는 것을 뗀다.
+  - `fur` `[[r, g, b], [r, g, b]]`: 몸의 납작한 털 색을 앞의 것에서 뒤의 것으로 옮긴다 (S22b 수달: 어두운 밤색이 겉선과 붙어 얼굴이 뭉개졌다). 둘레의 번진 픽셀도 같은 만큼 옮긴다.
+  - `ears`·`nose`: 없거나 작게 나온 귀를 겉선 있는 둥근 덩어리로 더하고 (`ear_line` 은 안쪽 선의 굵기), 코를 그 자리의 타원으로 다시 그린다 (수달).
   - `fill_gaps` `[[x0, y0, x1, y1, [r, g, b]]]`: 네모 안의 투명한 픽셀을 그 색으로 메운다. 갇힌 배경을 뺀 자리가 구멍으로 남을 때 둘레의 털 색으로 막는다.
 - `PaintedArt.json`: 스프라이트는 Character·`ATL_Creatures` (`ATL_Characters` 는 패키지의 고양이만 묶는다), UI 그림은 Icon·`ATL_Icons`, 표시는 TallProp·`ATL_Props`.
 - 결정적: 같은 원본과 spec 이면 같은 바이트다.

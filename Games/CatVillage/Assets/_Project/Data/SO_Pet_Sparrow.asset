@@ -15,6 +15,7 @@ MonoBehaviour:
   _id: Sparrow
   _sprite: {fileID: 21300000, guid: e738fb05f0a9947e2a2b2e6c452090f3, type: 3}
   _height: 0.42
+  _headOffset: 0
   _poses: {fileID: 11400000, guid: 88fd4a147186e46c4aec9242067ec7a2, type: 2}
   _portrait: {fileID: 21300000, guid: 54ee157d89df7431dae52f1c4dac8184, type: 3}
   _regionId: Village
@@ -25,4 +26,10 @@ MonoBehaviour:
   - {fileID: 11400000, guid: de6cb7a8f44ec461e99b7830a09f7743, type: 2}
   - {fileID: 11400000, guid: 59a9a86e36014413688fb394efc7696b, type: 2}
   - {fileID: 11400000, guid: d91b5fe36d0da4aaba1902a834b8190a, type: 2}
+  _foodPictures:
+  - {fileID: 21300000, guid: 85fa6b49e9fc344d5bba80ddccb027cd, type: 3}
+  - {fileID: 21300000, guid: fed425fb65f4b4780bddbb6683fb33bc, type: 3}
+  - {fileID: 21300000, guid: 8772ca19055c6454fa714b1450ed81a6, type: 3}
+  - {fileID: 21300000, guid: 1a06b556d8635487cbe8a55492d5a590, type: 3}
+  - {fileID: 21300000, guid: b77c12adc9fdf40e8be80f11eaccbd06, type: 3}
   _favorite: {fileID: 11400000, guid: de6cb7a8f44ec461e99b7830a09f7743, type: 2}

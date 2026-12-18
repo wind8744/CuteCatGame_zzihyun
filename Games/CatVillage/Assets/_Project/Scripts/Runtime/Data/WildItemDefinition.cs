@@ -9,6 +9,8 @@ namespace CatGames.CatVillage.Data
     public sealed class WildItemDefinition : ScriptableObject
     {
         [SerializeField] private ItemDefinition _item;
+        [Tooltip("Optional picture for a forage spot, drawn for the ground and placed as it is. Empty: the bag icon is shrunk instead.")]
+        [SerializeField] private Sprite _groundSprite;
         [Tooltip("Seasons in which this can be found, indexed by Season (Spring, Summer, Autumn, Winter).")]
         [SerializeField] private bool[] _inSeason = { true, true, true, true };
         [Tooltip("Region id where this is found. Empty means every region.")]
@@ -17,6 +19,9 @@ namespace CatGames.CatVillage.Data
 
         /// <summary>잡거나 주우면 가방에 들어오는 아이템.</summary>
         public ItemDefinition Item => _item;
+
+        /// <summary>땅에 난 모습. 땅에 놓이는 크기로 따로 그린 것이라 줄이지 않고 그대로 놓는다 (M11c S22b). 없으면 null 이고 가방 아이콘을 줄여 놓는다.</summary>
+        public Sprite GroundSprite => _groundSprite;
 
         /// <summary>이것이 나는 지역의 id. 빈 글자면 어디서나 난다.</summary>
         public string RegionId => _regionId;

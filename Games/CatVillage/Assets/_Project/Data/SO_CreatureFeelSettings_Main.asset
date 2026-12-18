@@ -41,11 +41,10 @@ MonoBehaviour:
   _heartUpScale: 1.4
   _favoriteHearts: 3
   _befriendHearts: 5
+  _companionFedSeconds: 2.5
   _leaveCheerSeconds: 1.2
   _leaveDistance: 2.5
   _leaveRunSeconds: 0.75
-  _bubbleGap: 0.03
-  _bubbleMarkClearance: 0.24000001
-  _bubbleIconSize: 0.22
-  _bubbleIconLift: 0.25
+  _bubbleGap: 0.05
+  _bubbleIconLift: 0.28
   _bubblePopSeconds: 0.18

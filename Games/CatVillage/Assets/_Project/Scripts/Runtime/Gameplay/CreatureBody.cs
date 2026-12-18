@@ -6,8 +6,9 @@ namespace CatGames.CatVillage.Gameplay
 {
     /// <summary>
     /// 목장 동물과 애완동물의 몸 (M11c S21). 그림(SpriteRenderer)과 같은 오브젝트에 붙고, 뿌리의 CatAnimator 가 이 그림을 숨·걸음·기쁨의 트윈으로 움직인다.
-    /// 여기서 하는 일은 셋이다: 여럿이 같은 박자로 숨 쉬지 않게 처음의 때를 어긋나게 하고, 가만히 있는 동안 가끔 혼자 꼼지락거리고 (끄덕임, 작은 통 튐, 돌아보기),
-    /// 볼 필요가 없을 때 트윈을 멈춘다 (화면 밖, 그리고 오는 연출이 그림의 틀을 움직이는 동안).
+    /// 여기서 하는 일은 넷이다: 여럿이 같은 박자로 숨 쉬지 않게 처음의 때를 어긋나게 하고, 가만히 있는 동안 가끔 혼자 꼼지락거리고 (끄덕임, 작은 통 튐, 돌아보기),
+    /// 볼 필요가 없을 때 트윈을 멈추고 (화면 밖, 그리고 오는 연출이 그림의 틀을 움직이는 동안),
+    /// 머리 위의 표시를 보는 쪽의 머리 위에 둔다 (SetFacingLeft. 머리가 몸의 가운데에 없는 소·닭·다람쥐는 돌아볼 때 표시도 함께 옮겨 간다, M11c S22b).
     /// 그림의 부모(틀)가 크기와 발의 자리를 갖고 트윈은 그 안의 그림만 움직인다. 그래서 크기·자리를 재는 것(대상 표시, 배치 시험)은 틀에서 잰다.
     /// 화면 밖인가는 카메라의 사각형으로 스스로 본다. Unity 의 OnBecameInvisible 을 쓰지 않는 까닭: 배치 모드의 시험에서는 카메라가 캡처 때만 그려,
     /// 찍은 다음 프레임에 "안 보임" 이 와서 찍을 때마다 움직임이 멈춘다 (실측).
@@ -60,6 +61,10 @@ namespace CatGames.CatVillage.Gameplay
         private bool _isOffscreen;
         private bool _hasStarted;
 
+        // 머리 위의 표시와 그 자리: 보는 쪽으로 나간 거리와 발에서의 높이 (그림의 단위).
+        private Transform _mark;
+        private Vector2 _markPlace;
+
         // 고개 젓기에서 아직 남은 기울기의 수. 짧은 트윈 하나가 끝날 때마다 반대쪽으로 하나를 더한다.
         private int _swingsLeft;
 
@@ -89,7 +94,7 @@ namespace CatGames.CatVillage.Gameplay
             _hasStarted = true;
             if (StartsFacingLeft)
             {
-                _animator.SetFacingLeft(true);
+                SetFacingLeft(true);
             }
 
             // 켜진 프레임에 이미 한 번만 그리는 것(기쁨)이 걸렸으면 그것을 흘려 버리지 않는다.
@@ -139,6 +144,21 @@ namespace CatGames.CatVillage.Gameplay
             _swingsLeft = 0;
         }
 
+        /// <summary>볼 쪽을 정한다 (그림마다의 뒤집기는 CatAnimator 가 한다). 머리 위의 표시도 같은 프레임에 그쪽 머리 위로 옮긴다. 할당이 없다.</summary>
+        public void SetFacingLeft(bool isLeft)
+        {
+            _animator.SetFacingLeft(isLeft);
+            PlaceMark();
+        }
+
+        /// <summary>그림의 자식인 표시를 머리 위에 놓는다: ahead 는 발에서 보는 쪽으로 나간 거리, aboveFeet 은 발에서의 높이 (그림의 단위). 돌아보면 따라 옮긴다.</summary>
+        public void SetMark(Transform mark, float ahead, float aboveFeet)
+        {
+            _mark = mark;
+            _markPlace = new Vector2(ahead, aboveFeet);
+            PlaceMark();
+        }
+
         /// <summary>제자리에서 작게 통 튄다. 자세는 그대로다. 할당이 없다.</summary>
         public void Hop()
         {
@@ -181,6 +201,14 @@ namespace CatGames.CatVillage.Gameplay
             Apply();
         }
 
+        private void PlaceMark()
+        {
+            if (_mark != null)
+            {
+                _mark.localPosition = new Vector3(_animator.IsFacingLeft ? -_markPlace.x : _markPlace.x, _markPlace.y, 0f);
+            }
+        }
+
         // 트윈(애니메이터)을 켜고 끈다. 애니메이터는 꺼질 때 그림을 쉬는 자세로 돌려 두고, 다시 켜지면 멈춘 데서 잇는다.
         private void Apply()
         {
@@ -210,7 +238,7 @@ namespace CatGames.CatVillage.Gameplay
             if (_turns && roll < _feel.TurnChance)
             {
                 // 돌아보며 살짝 튄다.
-                _animator.SetFacingLeft(!_animator.IsFacingLeft);
+                SetFacingLeft(!_animator.IsFacingLeft);
                 Hop();
                 return;
             }

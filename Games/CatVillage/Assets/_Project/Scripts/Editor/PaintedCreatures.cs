@@ -42,16 +42,16 @@ namespace CatGames.CatVillage.Editor
         /// <summary>머리 위 표시의 발 (그림의 맨 아래) 이 머리 끝에서 뜨는 높이 (칸).</summary>
         internal const float MarkLift = 0.04f;
 
-        /// <summary>오늘 돌본 동물의 머리 위 표시.</summary>
+        /// <summary>오늘 돌본 동물과 오늘 먹은 애완동물의 머리 위에 머무는 작은 하트 (M11c S22b: 먹은 표시였던 노란 그릇은 먹을 것을 달라는 말로 읽혔다).</summary>
         internal const string HeartMarkPath = MarkPrefix + "Heart" + PngExtension;
 
-        /// <summary>삐친 애완동물의 머리 위 표시.</summary>
+        /// <summary>떠오르는 하트. 머무는 하트와 같은 꼴이고 더 크다 (반응이 표시보다 눈에 띈다).</summary>
+        internal const string HeartPopPath = MarkPrefix + "HeartPop" + PngExtension;
+
+        /// <summary>삐친 애완동물의 머리 위 표시: 빈 밥그릇. 동작 버튼의 딱지 (UiKit.ActionBowl) 와 같은 그릇이다.</summary>
         internal const string SulkMarkPath = MarkPrefix + "Sulk" + PngExtension;
 
-        /// <summary>오늘 먹은 애완동물의 머리 위 표시.</summary>
-        internal const string FedMarkPath = MarkPrefix + "Fed" + PngExtension;
-
-        /// <summary>먹이 말풍선의 빈 풍선 (꼬리 끝이 발 피벗). 게임이 그 안에 먹이의 아이콘을 놓는다.</summary>
+        /// <summary>먹이 말풍선의 빈 풍선 (꼬리 끝이 발 피벗). 게임이 그 안에 먹이의 작은 그림 (FoodPicturePath) 을 놓는다.</summary>
         internal const string BubbleMarkPath = MarkPrefix + "Bubble" + PngExtension;
 
         /// <summary>동물용 움직임 표. 고양이의 표준 표와 같은 꼴이고 값만 작은 몸에 맞췄다.</summary>
@@ -124,14 +124,17 @@ namespace CatGames.CatVillage.Editor
         private const float LeaveDistance = 2.5f;
         private const float LeaveRunSeconds = 0.75f;
 
-        // 말풍선 (칸). 아이콘의 자리는 make_creatures.py 의 mark_bubble 과 맞춘다 (몸통의 가운데가 꼬리 끝에서 25 px).
-        private const float BubbleGap = 0.03f;
-        private const float BubbleIconSize = 0.22f;
-        private const float BubbleIconLift = 0.25f;
+        // 방금 먹은 동반의 머리 위에 하트가 머무는 시간 (M11c S22b).
+        private const float CompanionFedSeconds = 2.5f;
+
+        // 말풍선 (칸). 꼬리 끝이 머리 위 5 px 에 온다. 먹이 그림의 자리는 make_creatures.py 의 mark_bubble 과 맞춘다 (몸통의 가운데가 꼬리 끝에서 28 px).
+        private const float BubbleGap = 0.05f;
+        private const float BubbleIconLift = 0.28f;
         private const float BubblePopSeconds = 0.18f;
 
         // 표시는 땅에 놓이는 달걀·우유와 같은 규격 (발 피벗, 1 배) 이고 같은 폴더·아틀라스에 있다.
         private const string MarkPrefix = PaintedRegions.VillageFolder + "/SPR_Mark_";
+        private const string FoodPrefix = PaintedRegions.VillageFolder + "/SPR_Food_";
         private const string AnimalPrefix = "Animal";
         private const string PetPrefix = "Pet";
         private const string SpritePrefix = "/SPR_";
@@ -168,6 +171,12 @@ namespace CatGames.CatVillage.Editor
         internal static string PetPortraitPath(string petId)
         {
             return Folder + SpritePrefix + PetPrefix + petId + PortraitSuffix + PngExtension;
+        }
+
+        /// <summary>말풍선에 담기는 그 먹이의 작은 그림. 아이콘을 줄인 것이 아니라 그 크기로 따로 그린 것이다 (make_icons.py 의 BITES).</summary>
+        internal static string FoodPicturePath(string foodId)
+        {
+            return FoodPrefix + foodId + PngExtension;
         }
 
         /// <summary>목장 동물의 자세 모음.</summary>
@@ -270,7 +279,7 @@ namespace CatGames.CatVillage.Editor
         }
 
         /// <summary>
-        /// 머리 위의 표시 (하트, 밥그릇, 물방울) 를 그림의 자식으로 놓는다: 몸이 튀면 함께 튄다. 틀의 배율을 되돌려 화면에서는 1 배다. 자리는 주인이 놓을 때 정한다.
+        /// 머리 위의 표시 (하트, 빈 밥그릇) 를 그림의 자식으로 놓는다: 몸이 튀면 함께 튄다. 틀의 배율을 되돌려 화면에서는 1 배다. 자리는 주인이 놓을 때 정한다.
         /// </summary>
         internal static void AttachMark(CreatureBody body, Transform mark)
         {
@@ -307,13 +316,13 @@ namespace CatGames.CatVillage.Editor
             return bubble;
         }
 
-        /// <summary>떠오르는 하트의 풀을 만든다. 렌더러는 꺼진 채이고 HeartPops 가 켠다. 그림은 돌본 동물의 하트 표시와 같은 것이다.</summary>
+        /// <summary>떠오르는 하트의 풀을 만든다. 렌더러는 꺼진 채이고 HeartPops 가 켠다. 그림은 머무는 하트 표시와 같은 꼴의 더 큰 것이다.</summary>
         internal static HeartPops CreateHearts(Transform parent)
         {
             var heartsObject = new GameObject(HeartsObjectName);
             heartsObject.transform.SetParent(parent, false);
             var hearts = heartsObject.AddComponent<HeartPops>();
-            Sprite sprite = LoadRequiredAsset<Sprite>(HeartMarkPath);
+            Sprite sprite = LoadRequiredAsset<Sprite>(HeartPopPath);
             var renderers = new List<UnityEngine.Object>();
             for (int i = 0; i < HeartPoolSize; i++)
             {
@@ -418,11 +427,8 @@ namespace CatGames.CatVillage.Editor
             SetFloat(feel, "_leaveCheerSeconds", BigCheerSeconds);
             SetFloat(feel, "_leaveDistance", LeaveDistance);
             SetFloat(feel, "_leaveRunSeconds", LeaveRunSeconds);
+            SetFloat(feel, "_companionFedSeconds", CompanionFedSeconds);
             SetFloat(feel, "_bubbleGap", BubbleGap);
-
-            // 대상 표시의 윗변: 그림에서 띄운 여백, 숨쉬며 벌어지는 거리, 꺾쇠 팔의 바깥쪽 두께.
-            SetFloat(feel, "_bubbleMarkClearance", PlaceholderScenes.TargetMarkReach + PlaceholderTargetMark.ArmReach);
-            SetFloat(feel, "_bubbleIconSize", BubbleIconSize);
             SetFloat(feel, "_bubbleIconLift", BubbleIconLift);
             SetFloat(feel, "_bubblePopSeconds", BubblePopSeconds);
         }

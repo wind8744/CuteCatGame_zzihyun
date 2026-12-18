@@ -48,8 +48,9 @@ namespace CatGames.CatVillage.Tests
         private const float Moved = 0.005f;
         private const float Tolerance = 0.0005f;
 
-        // 꺾쇠의 팔이 꺾인 점에서 바깥으로 나온 두께 (칸): 팔의 반 3.5 px 와 겉선 3.5 px.
-        private const float MarkArmReach = 0.07f;
+        // 말풍선의 꼬리 끝과 머리 끝 사이 (칸): 4~6 px.
+        private const float MinTailGap = 0.04f;
+        private const float MaxTailGap = 0.06f;
 
         private const string CaptureFilePrefix = "s21-";
         private const string PngExtension = ".png";
@@ -454,7 +455,7 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator FoodBubble_ShowsWhatThePressFeeds_AboveMarkAndClearOfTheCat_ThenFedHidesIt()
+        public IEnumerator FoodBubble_ShowsWhatThePressFeeds_OverTheHeadAndClearOfTheCat_ThenFedHidesIt()
         {
             string bag = PlayModeTestHelpers.StarterBagJson(
                 PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.CloverItemId, FoodCount),
@@ -463,7 +464,6 @@ namespace CatGames.CatVillage.Tests
             Pet sparrow = Sparrow();
             PetFoodBubble bubble = Object.FindAnyObjectByType<PetFoodBubble>();
             Assert.IsNotNull(bubble, "먹이 말풍선이 없다");
-            ActionTargetMark mark = Object.FindAnyObjectByType<ActionTargetMark>();
             ActionPadButton button = Object.FindAnyObjectByType<ActionPadButton>();
             ItemCatalog catalog = PlayModeTestHelpers.FindLoadedAsset<ItemCatalog>();
             Assert.IsTrue(catalog.TryGetItem(PlayModeTestHelpers.CloverItemId, out ItemDefinition clover));
@@ -481,17 +481,21 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(ActionKind.Pet, Player.Offer.Kind, "전제: 먹이를 들어도 동반이 대상이다");
             Assert.IsTrue(bubble.IsVisible, "먹이를 들었는데 말풍선이 없다");
             Assert.AreSame(clover, bubble.Food, "말풍선의 먹이가 고른 것이 아니다");
-            Assert.AreSame(clover.Icon, bubble.Icon.sprite, "말풍선의 그림이 먹이의 아이콘이 아니다");
-            Assert.AreSame(button.ItemBadgeIcon, bubble.Icon.sprite, "말풍선과 버튼의 딱지가 다른 것을 보인다");
+            Assert.AreSame(
+                PetData.GetPet(Pets.IndexOf(PlayModeTestHelpers.SparrowPetId)).GetFoodPicture(clover.Id), bubble.Icon.sprite,
+                "말풍선의 그림이 그 크기로 그린 먹이 그림이 아니다");
+            Assert.AreEqual(Vector3.one, bubble.Icon.transform.localScale, "말풍선의 먹이 그림을 줄이거나 늘렸다");
+            Assert.AreSame(clover.Icon, button.ItemBadgeIcon, "말풍선과 버튼의 딱지가 다른 것을 보인다");
             Assert.AreEqual(ActionDetail.Feed, Pets.GetDetailAt(Player.Offer.Cell, out string itemId));
             Assert.AreEqual(clover.Id, itemId, "말풍선과 버튼의 판정이 다른 것을 먹인다");
 
-            // 다 튀어나온 뒤의 자리: 꼬리 끝이 꺾쇠의 윗변(여백·숨쉬기·팔의 두께)보다 위이고, 펫의 가운데 위다. 아이콘은 풍선 안에 든다.
+            // 다 튀어나온 뒤의 자리: 꼬리 끝이 머리 끝에서 4~6 px 위다. 먹이 그림은 풍선 안에 든다.
             yield return WaitSeconds(ShortSeconds);
             Assert.AreEqual(Vector3.one, bubble.transform.localScale, "다 튀어나온 말풍선의 크기");
-            float markTop = mark.Outline.yMax + Controls().MarkPulseDistance + MarkArmReach;
-            Assert.GreaterOrEqual(bubble.transform.position.y, markTop - Tolerance, "말풍선이 대상 표시의 윗변을 덮는다");
-            Assert.AreEqual(sparrow.transform.position.x, bubble.transform.position.x, Tolerance, "말풍선이 펫의 가운데 위에 있지 않다");
+            float gap = bubble.transform.position.y - sparrow.HeadTop.y;
+            Assert.GreaterOrEqual(gap, MinTailGap - Tolerance, "말풍선의 꼬리가 머리에 닿는다");
+            Assert.LessOrEqual(gap, MaxTailGap + Tolerance, "말풍선의 꼬리가 머리에서 멀다");
+            Assert.AreEqual(sparrow.HeadTop.x, bubble.transform.position.x, Tolerance, "말풍선이 머리의 위에 있지 않다");
             Bounds balloon = bubble.Bubble.bounds;
             Bounds icon = bubble.Icon.bounds;
             Assert.IsTrue(
@@ -533,7 +537,6 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(FoodCount - 1, Bag.CountOf(PlayModeTestHelpers.CloverItemId), "먹이가 하나 줄지 않았다");
             Assert.AreEqual(CatAnimState.Happy, sparrow.Body.Animator.State, "먹이를 받았는데 기뻐하지 않는다");
             Assert.IsTrue(sparrow.Body.Animator.IsPlayingOnce);
-            Assert.AreSame(PetData.FedBadge, sparrow.BadgeSprite, "오늘 먹은 표시가 없다");
             yield return null;
             Assert.IsFalse(bubble.IsVisible, "오늘 먹였는데 말풍선이 남았다");
             Capture("bubble-2-fed");
@@ -605,7 +608,7 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator Sulky_Friend_LooksSad_BubbleFloatsAboveItsBadge_FeedingCheersItUp()
+        public IEnumerator Sulky_Friend_LooksSad_BubbleTakesThePlaceOfItsBadge_FeedingCheersItUp()
         {
             // Sparrow 는 그저께(날 1) 먹였다: 날 3 에 시무룩해서 집의 자리에 있다.
             Time.captureDeltaTime = 0f;
@@ -627,19 +630,28 @@ namespace CatGames.CatVillage.Tests
             int fidgets = sparrow.Body.FidgetCount;
             Capture("sulk-1-sad");
 
-            // 먹이를 들고 마주 서면 말풍선이 시무룩한 표시의 위에 뜬다 (표시를 덮지 않는다).
+            // 먹이를 들고 마주 서면 말풍선이 시무룩한 표시의 자리에 뜨고, 그동안 표시는 숨는다 (둘이 쌓이지 않는다).
             SelectItem(PlayModeTestHelpers.CloverItemId);
             Assert.IsTrue(FaceCell(_firstSpot), "시무룩한 친구를 볼 자리가 없다");
             PetFoodBubble bubble = Object.FindAnyObjectByType<PetFoodBubble>();
             yield return PlayModeTestHelpers.WaitUntil(() => bubble.IsVisible, "말풍선이 뜸");
             yield return WaitSeconds(ShortSeconds);
             SpriteRenderer badge = sparrow.Picture.transform.Find("Badge").GetComponent<SpriteRenderer>();
-            float badgeTop = sparrow.PictureFrame.TransformPoint(badge.transform.localPosition).y + badge.sprite.bounds.max.y;
-            Assert.GreaterOrEqual(bubble.transform.position.y, badgeTop - Tolerance, "말풍선이 머리 위의 표시를 덮는다");
+            Assert.IsFalse(badge.enabled && badge.gameObject.activeInHierarchy, "말풍선이 떴는데 시무룩한 표시가 남아 있다");
+            Assert.IsNull(sparrow.BadgeSprite, "말풍선이 떴는데 시무룩한 표시가 남아 있다");
+            Assert.LessOrEqual(bubble.transform.position.y - sparrow.HeadTop.y, MaxTailGap + Tolerance, "숨은 표시의 자리만큼 떠 있다");
             Assert.AreEqual(fidgets, sparrow.Body.FidgetCount, "시무룩한 동안 꼼지락거렸다");
             Capture("sulk-2-bubble");
 
-            // 말풍선이 가장 높이 뜨는 경우다 (표시의 위). 고양이가 바로 위 칸에서 내려다봐도 말풍선은 고양이의 발치에만 닿고 얼굴에는 오지 않는다.
+            // 먹이를 내려놓으면 말풍선이 사라지고 표시가 돌아온다.
+            TapSlot(Bag.SelectedIndex);
+            yield return null;
+            yield return null;
+            Assert.IsFalse(bubble.IsVisible, "빈손인데 말풍선이 남았다");
+            Assert.AreSame(PetData.SulkBadge, sparrow.BadgeSprite, "말풍선이 사라졌는데 시무룩한 표시가 돌아오지 않았다");
+            SelectItem(PlayModeTestHelpers.CloverItemId);
+
+            // 고양이가 바로 위 칸에서 내려다봐도 말풍선은 고양이의 발치에만 닿고 얼굴에는 오지 않는다.
             StandFacing(_firstSpot + Vector2Int.up, Vector2Int.down);
             yield return null;
             yield return null;
@@ -856,11 +868,6 @@ namespace CatGames.CatVillage.Tests
         private static CreatureFeelSettings Feel()
         {
             return PlayModeTestHelpers.FindLoadedAsset<CreatureFeelSettings>();
-        }
-
-        private static ControlSettings Controls()
-        {
-            return PlayModeTestHelpers.FindLoadedAsset<ControlSettings>();
         }
 
         // 동물용 움직임 표 (고양이의 표준 표도 불러와 있으므로 동물의 애니메이터가 쓰는 것을 고른다).

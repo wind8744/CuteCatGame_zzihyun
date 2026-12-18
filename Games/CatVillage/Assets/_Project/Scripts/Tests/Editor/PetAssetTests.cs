@@ -74,6 +74,7 @@ namespace CatGames.CatVillage.Editor.Tests
 
         // 집의 후보 칸은 열둘이고 문 바로 안의 스폰 (4, 1) 의 좌우가 아니다.
         private const int HomeSpotCount = 12;
+        private const int StackFreeSpotCount = 6;
         private const int DoorSpawnX = 4;
         private const int DoorSpawnY = 1;
 
@@ -85,7 +86,7 @@ namespace CatGames.CatVillage.Editor.Tests
         private const int LastDayOfFirstWeek = 7;
         private const int VisitsPerWeek = 2;
 
-        private const string FedSpriteName = "SPR_Mark_Fed";
+        private const string FedSpriteName = "SPR_Mark_Heart";
         private const string SulkSpriteName = "SPR_Mark_Sulk";
 
         // 지역 프리팹의 컴포넌트 이름이 이 글자로 시작하면 애완동물의 것이다.
@@ -416,9 +417,9 @@ namespace CatGames.CatVillage.Editor.Tests
             PetSettings settings = LoadSettings();
             Vector2Int[] expected =
             {
-                new Vector2Int(7, 1), new Vector2Int(6, 1), new Vector2Int(7, 2), new Vector2Int(1, 1),
-                new Vector2Int(2, 1), new Vector2Int(1, 2), new Vector2Int(7, 3), new Vector2Int(6, 2),
-                new Vector2Int(2, 2), new Vector2Int(1, 3), new Vector2Int(7, 4), new Vector2Int(6, 3),
+                new Vector2Int(7, 1), new Vector2Int(6, 1), new Vector2Int(7, 3), new Vector2Int(1, 1),
+                new Vector2Int(2, 1), new Vector2Int(1, 3), new Vector2Int(7, 2), new Vector2Int(6, 2),
+                new Vector2Int(2, 2), new Vector2Int(1, 2), new Vector2Int(7, 4), new Vector2Int(6, 3),
             };
             var doorSpawn = new Vector2Int(DoorSpawnX, DoorSpawnY);
             var seen = new HashSet<Vector2Int>();
@@ -442,6 +443,16 @@ namespace CatGames.CatVillage.Editor.Tests
             finally
             {
                 Object.DestroyImmediate(home.gameObject);
+            }
+
+            // 앞의 여섯은 어느 둘도 위아래로 붙지 않는다: 아랫칸 친구의 머리 위 표시와 말풍선이 윗칸 친구의 발에 닿는다 (M11c S22b).
+            for (int i = 0; i < StackFreeSpotCount; i++)
+            {
+                for (int other = 0; other < StackFreeSpotCount; other++)
+                {
+                    Assert.AreNotEqual(
+                        settings.GetHomeSpot(i) + Vector2Int.up, settings.GetHomeSpot(other), "앞의 후보 둘이 위아래로 붙었다: " + i + ", " + other);
+                }
             }
 
             Assert.Throws<ArgumentOutOfRangeException>(() => settings.GetHomeSpot(HomeSpotCount));
@@ -521,7 +532,7 @@ namespace CatGames.CatVillage.Editor.Tests
         }
 
         [Test]
-        public void Settings_Badges_AreTheFedBowlAndTheSulkDrop()
+        public void Settings_Badges_AreTheSmallHeartAndTheEmptyBowl()
         {
             PetSettings settings = LoadSettings();
 

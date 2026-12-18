@@ -583,6 +583,28 @@ TextureImporter:
       indices: 
       edges: []
       weights: []
+    - serializedVersion: 2
+      name: SPR_Action_Bowl
+      rect:
+        serializedVersion: 2
+        x: 376
+        y: 500
+        width: 120
+        height: 120
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 60c76df1a1b217f72c998082c5931219
+      internalID: -1150863982
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
     outline: []
     customData: 
     physicsShape: []
@@ -601,6 +623,7 @@ TextureImporter:
       SPR_Action_ArrowUp: 1521544805
       SPR_Action_Basket: 523771027
       SPR_Action_Bite: 977009767
+      SPR_Action_Bowl: -1150863982
       SPR_Action_Follow: 228444696
       SPR_Action_Heart: 561923394
       SPR_Action_Hoe: -66586340

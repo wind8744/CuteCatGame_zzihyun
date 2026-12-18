@@ -1,4 +1,4 @@
-"""목장 동물과 펫의 생성 원본 (Art/Creatures/<이름>.png, 1024²) → 게임용 256² 스프라이트 (Stand, Happy, Sad) 와 머리 위 표시 셋.
+"""목장 동물과 펫의 생성 원본 (Art/Creatures/<이름>.png, 1024²) → 게임용 256² 스프라이트 (Stand, Happy, Sad) 와 머리 위 표시.
 
 몸은 종마다 한 장만 생성한다 (generate.py creature). 두 번 안에 쓸 그림이 안 나온 종 (소) 은 몸도 여기의 코드가 그린다
 (creatures.items.<이름>.procedural). 고양이와 한 세트로 보이게 하는 것은 전부 여기의 코드다:
@@ -8,8 +8,11 @@
 - 크기: 종마다 완성된 키 (creatures.items.<이름>.height, 256 캔버스의 px) 하나. 게임이 고양이와 같은 배율로 놓으므로
   겉선 굵기와 텍셀 밀도가 고양이와 같다 (닭 0.5 칸, 소 0.95 칸, 펫 0.42 칸. decisions §9 181).
 - 보는 쪽: 다듬은 그림은 모두 오른쪽을 본다 (원본이 왼쪽을 보면 flip).
+- 뒤집는 축: 보이는 범위의 가운데가 캔버스의 가운데다 (M11c S22b). 발을 가운데에 두면 (고양이의 규칙) 발이 머리 쪽으로 치우친 닭이
+  돌아볼 때마다 0.14 칸씩 옆으로 튀었다.
+- 털 색과 귀·코 (creatures.items.<이름>.fur·ears·nose): 원본의 납작한 털 색을 다른 색으로 옮기고, 작아서 안 읽히는 귀와 코를 더 그린다 (수달).
 펫은 UI 의 칸에 놓는 그림 (<sprite>_Portrait.png, 아이콘의 규격 128²) 도 낸다 (creatures.items.<이름>.portrait).
-머리 위 표시 (하트, 시무룩, 먹음) 는 아이콘과 같은 Painter 로 그린다 (땅에 놓는 달걀·우유와 같은 규격: 발 피벗, 2 px 겉선, 1 배).
+머리 위 표시 (하트, 떠오르는 하트, 빈 밥그릇, 말풍선) 는 아이콘과 같은 Painter 로 그린다 (땅에 놓는 달걀·우유와 같은 규격: 발 피벗, 2 px 겉선, 1 배).
 
   python make_creatures.py                      전부 → 게임 폴더 (Painted/Creatures, 표시는 Painted/Village)
   python make_creatures.py Cow --out DIR --marks-out DIR2
@@ -236,6 +239,43 @@ def draw_cow(p):
 PROCEDURAL = {"cow": draw_cow}
 
 
+# ---------- 원본 고치기 ----------
+
+def recolor_flat(rgb, alpha, src, dst):
+    """납작한 털 색 src 를 dst 로 옮긴다. 선 쪽으로 어두워지는 px 는 밝기의 비를, 흰 털 쪽으로 밝아지는 px 는 섞인 몫을 지킨다
+    (가장자리에 옛 색의 테가 남지 않는다). 색상이 다른 것 (분홍 볼, 흰 배, 검은 선) 은 그대로다."""
+    src, dst = np.array(src, float), np.array(dst, float)
+    hue, sat, val = ms._hsv(rgb)
+    sh, ss, sv = (float(v[0, 0]) for v in ms._hsv(src.reshape(1, 1, 3)))
+    turn = np.abs((hue - sh + 0.5) % 1.0 - 0.5)
+    core = (alpha > 0.5) & (turn <= 0.03) & (sat >= ss * 0.6) & (np.abs(val - sv) <= 0.12)
+    near = ndimage.binary_dilation(core, structure=ms._disc(5)) & (turn <= 0.05)
+    dark = np.minimum(val / sv, 1.0)[..., None] * dst
+    light = np.clip((val - sv) / (1.0 - sv), 0.0, 1.0)[..., None]
+    return np.where((near | core)[..., None], dark * (1.0 - light) + 255.0 * light, rgb)
+
+
+def add_ear(rgb, alpha, ear, line, color):
+    """둥근 귀 하나: [cx, cy, rx, ry, 안쪽 반지름의 비, 바깥 색, 안쪽 색, 앞인가]. 뒤의 귀는 몸이 없는 곳에만, 앞의 귀는 몸 위에 그린다."""
+    cx, cy, rx, ry, inner, fur, skin, front = ear
+    k = _Cut(rgb.shape[0], line, color)
+    k.shape(_ell(cx, cy, rx, ry), tuple(fur))
+    k.patch(_ell(cx, cy + ry * 0.12, rx * inner, ry * inner), _ell(cx, cy, rx, ry), tuple(skin))
+    ear_rgb, ear_alpha = k.arrays(1.0)
+    cover = ear_alpha if front else ear_alpha * (1.0 - alpha)
+    out = rgb * (1.0 - cover[..., None]) + ear_rgb * cover[..., None]
+    return out, np.maximum(alpha, ear_alpha)
+
+
+def add_nose(rgb, nose, color):
+    """원본의 코를 덮는 더 큰 코: [cx, cy, rx, ry]. 위가 넓은 둥근 세모다."""
+    cx, cy, rx, ry = nose
+    pts = [(cx + rx * math.cos(t) * (1.0 - 0.28 * math.sin(t)), cy + ry * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 72, endpoint=False)]
+    im = Image.fromarray(np.clip(np.rint(rgb), 0, 255).astype(np.uint8), "RGB")
+    ImageDraw.Draw(im).polygon(pts, fill=tuple(color))
+    return np.asarray(im).astype(float)
+
+
 # ---------- 몸 ----------
 
 def body(spec, name, raw_dir):
@@ -266,6 +306,12 @@ def body(spec, name, raw_dir):
         gap = (1.0 - alpha[y0:y1, x0:x1])[..., None]
         rgb[y0:y1, x0:x1] = rgb[y0:y1, x0:x1] * (1.0 - gap) + np.array(color, float) * gap
         alpha[y0:y1, x0:x1] = 1.0
+    if item.get("fur"):
+        rgb = recolor_flat(rgb, alpha, *item["fur"])
+    for ear in item.get("ears", []):
+        rgb, alpha = add_ear(rgb, alpha, ear, c["ear_line"], p["outline_color"])
+    if item.get("nose"):
+        rgb = add_nose(rgb, item["nose"], p["outline_color"])
     eye = dict(c.get("eye", {}), **item.get("eye", {}))
     eyes = [tuple(v) for v in item["eyes"]] if item.get("eyes") else find_eyes(rgb, alpha, eye)
     if not eyes:
@@ -288,7 +334,8 @@ def sprite(p, item, eye, rgb, alpha, eyes, scale, mood):
     room = p["canvas"] - 2 * p["margin"]
     if w * scale > room or h * scale > room:
         raise SystemExit(f"캔버스에 넘친다: {round(w * scale)}x{round(h * scale)} > {room}. height 를 줄인다")
-    return pp.to_canvas(out, a, p, scale)
+    # 세로는 고양이와 같은 발바닥 줄, 가로는 보이는 범위의 가운데다 (pivot center 는 to_canvas 에서 가로만 바꾼다)
+    return pp.to_canvas(out, a, dict(p, pivot="center"), scale)
 
 
 def portrait(p, item, eye, rgb, alpha, eyes):
@@ -336,13 +383,9 @@ def build(spec, names, raw_dir, out_dir):
 # ---------- 머리 위 표시 ----------
 
 HEART = (248, 122, 148)
-HEART_LIGHT = (255, 176, 190)
-DROP = (126, 186, 240)
-DROP_LIGHT = (196, 226, 250)
-DISH = (255, 214, 120)
-DISH_LINE = (236, 176, 76)
-KIBBLE = (190, 128, 84)
-KIBBLE_LIGHT = (214, 156, 108)
+DISH = (150, 198, 236)
+DISH_DARK = (112, 164, 212)
+DISH_INSIDE = (236, 246, 252)
 BUBBLE = (255, 250, 238)
 
 
@@ -357,49 +400,35 @@ def heart_points(cx, cy, size):
 
 
 def mark_heart():
-    """오늘 돌본 동물: 분홍 하트."""
+    """오늘 돌본 동물, 오늘 먹은 펫, 떠오르는 하트: 분홍 하트."""
     return mi.food(lambda p: p.shape(at.poly(*heart_points(64, 62, 100)), HEART))
 
 
 def mark_sulk():
-    """삐친 펫: 물방울 하나."""
-    def drop(d):
-        d.ellipse(at.S(64 - 34, 78 - 34, 64 + 34, 78 + 34), fill=255)
-        d.polygon([(x * at.SS, y * at.SS) for x, y in ((64, 10), (33.5, 63), (94.5, 63))], fill=255)
-
-    def shine(d):
-        at.dot(d, 51, 82, 9, DROP_LIGHT)
-    return mi.food(lambda p: p.shape(drop, DROP, shine))
-
-
-def mark_fed():
-    """오늘 먹은 펫: 먹이가 수북한 밥그릇."""
-    def kibble(d):
-        for x, y, r in ((50, 50, 7), (70, 46, 7), (84, 56, 6), (40, 60, 6), (62, 60, 6)):
-            at.dot(d, x, y, r, KIBBLE_LIGHT)
-
-    def rim(d):
-        at.line(d, [(26, 76), (102, 76)], DISH_LINE, 5)
+    """삐친 펫: 빈 밥그릇 (비스듬히 내려다본 밝은 속이 비어 있다). 배고픈 펫 앞의 동작 버튼의 배지 (UiKit 의 ActionBowl) 와 같은 그릇이다."""
+    body = at.both(lambda d: d.pieslice(at.S(10, -12, 118, 100), 0, 180, fill=255), at.rect(40, 90, 88, 106, 5))
     return mi.food(
-        lambda p: p.shape(at.oval(64, 62, 36, 26), KIBBLE, kibble),
-        lambda p: p.shape(at.poly((14, 64), (114, 64), (100, 106), (28, 106)), DISH, rim))
+        lambda p: p.shape(body, DISH, lambda d: at.band(d, 0, 78, 128, 128, DISH_DARK)),
+        lambda p: p.shape(at.oval(64, 44, 57, 16), DISH_INSIDE))
 
 
 def mark_bubble():
-    """먹이를 줄 수 있는 펫: 빈 말풍선 (게임이 그 안에 먹이의 아이콘을 놓는다). 꼬리 끝이 발(피벗)이다."""
+    """먹이를 줄 수 있는 펫: 빈 말풍선 (게임이 그 안에 먹이의 그림을 놓는다). 꼬리 끝이 발(피벗)이다."""
     def bubble(d):
-        d.rounded_rectangle(at.S(10, 8, 118, 96), radius=34 * at.SS, fill=255)
-        d.polygon([(x * at.SS, y * at.SS) for x, y in ((50, 90), (78, 90), (64, 120))], fill=255)
+        d.rounded_rectangle(at.S(10, 4, 118, 100), radius=32 * at.SS, fill=255)
+        d.polygon([(x * at.SS, y * at.SS) for x, y in ((50, 94), (78, 94), (64, 120))], fill=255)
     return mi.food(lambda p: p.shape(bubble, BUBBLE))
 
 
 # 게임 이름 → (그리는 함수, 겉선까지의 키 px). 100 px 가 한 칸이고 게임이 1 배로 놓는다.
-# 말풍선은 몸통이 30 px 쯤이라 22 px 의 아이콘이 들어간다 (몸통의 가운데가 꼬리 끝에서 25 px: CreatureFeelSettings 의 값과 맞춘다).
+# 머리 위에 머무는 둘 (Heart, Sulk) 은 폭 22 px 쯤으로 작고, 반응으로 잠깐 떠오르는 하트 (HeartPop) 는 그보다 크다 (M11c S22b).
+# 말풍선은 몸통의 속이 42x35 px 쯤이라 긴 변 28 px 의 먹이 (make_icons.BITES) 가 들어간다
+# (몸통의 가운데가 꼬리 끝에서 29 px: CreatureFeelSettings 의 값과 맞춘다).
 MARKS = {
-    "Heart": (mark_heart, 26),
-    "Sulk": (mark_sulk, 28),
-    "Fed": (mark_fed, 26),
-    "Bubble": (mark_bubble, 42),
+    "Heart": (mark_heart, 20),
+    "HeartPop": (mark_heart, 26),
+    "Sulk": (mark_sulk, 18),
+    "Bubble": (mark_bubble, 48),
 }
 MARK_OUTLINE = 2.0
 
