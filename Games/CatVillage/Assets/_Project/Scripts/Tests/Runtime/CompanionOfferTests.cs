@@ -8,6 +8,7 @@ using UnityEngine.TestTools.Constraints;
 using CatGames.CatVillage.Core;
 using CatGames.CatVillage.Data;
 using CatGames.CatVillage.Gameplay;
+using CatGames.CatVillage.UI;
 using NUnit.Framework;
 using Is = UnityEngine.TestTools.Constraints.Is;
 using Object = UnityEngine.Object;
@@ -42,6 +43,8 @@ namespace CatGames.CatVillage.Tests
 
         // 한 번 재는 프레임의 어긋남 (걷기가 끝난 다음 프레임부터 세고, 다 찬 다음 프레임에 올라온다).
         private const float FrameSlack = FrameSeconds * 4f;
+
+        private const string KeepHomeIconName = "SPR_Action_Home";
 
         private const string CaptureFilePrefix = "s15-";
         private const string PngExtension = ".png";
@@ -132,6 +135,15 @@ namespace CatGames.CatVillage.Tests
             Assert.IsTrue(mark.IsVisible, "표시가 없다");
             Assert.Less((area.center - mark.Area.center).magnitude, FrameSlack, "표시가 펫에 있지 않다");
             Assert.IsFalse(picture.flipX, "펫이 고양이(오른쪽)를 보지 않는다");
+
+            // 멈춰서 뜬 제안은 보통 제안보다 옅다 (S18, ux3): 꺾쇠도 버튼의 그림도. 빈손의 하트는 아이템을 쓰지 않아 딱지가 없다.
+            ActionPadButton button = Object.FindAnyObjectByType<ActionPadButton>();
+            Assert.IsTrue(Player.Offer.IsSoft);
+            Assert.IsTrue(mark.IsSoft, "멈춰서 뜬 동반의 꺾쇠가 옅지 않다");
+            Assert.IsTrue(button.IsSoftShown, "멈춰서 뜬 동반의 하트가 옅지 않다");
+            Assert.Less(button.ShownIconColor.a, 1f, "옅은 그림의 비침");
+            Assert.AreEqual(ActionDetail.None, button.ShownDetail);
+            Assert.IsFalse(button.IsItemBadgeShown, "빈손인데 아이템의 딱지가 있다");
             Capture("farm-3-offered");
 
             int acts = Player.ActCount;
@@ -141,6 +153,14 @@ namespace CatGames.CatVillage.Tests
 
             // 펼쳤다 접힌 핫바의 사각형이 카메라에 알려진 뒤에 찍는다.
             yield return null;
+
+            // 먹이를 들면 그 누름은 먹이 주기다: 하트 곁에 먹일 아이템의 그림이 붙는다 (누르기 전에 무엇이 나가는지 보인다).
+            ItemCatalog catalog = PlayModeTestHelpers.FindLoadedAsset<ItemCatalog>();
+            Assert.IsTrue(catalog.TryGetItem(PlayModeTestHelpers.CloverItemId, out ItemDefinition clover));
+            Assert.AreEqual(ActionDetail.Feed, button.ShownDetail, "먹이를 들었는데 버튼이 먹이 주기가 아니다");
+            Assert.IsTrue(button.IsItemBadgeShown, "먹일 아이템의 딱지가 없다");
+            Assert.AreEqual(clover.Icon, button.ItemBadgeIcon);
+            Assert.IsTrue(button.IsSoftShown, "먹이를 들었더니 옅은 제안이 진해졌다");
             Capture("farm-4-holding-food");
             yield return Tap();
             Assert.AreEqual(FoodCount - 1, Bag.CountOf(PlayModeTestHelpers.CloverItemId), "먹이가 하나 줄지 않았다");
@@ -148,6 +168,8 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(acts + 1, Player.ActCount, "동작은 한 번이다");
             AssertOffersCompanion("먹인 뒤에도 (표시가 깜빡이지 않는다)");
             yield return null;
+            Assert.AreEqual(ActionDetail.None, button.ShownDetail, "오늘 먹였는데 버튼이 아직 먹이 주기다");
+            Assert.IsFalse(button.IsItemBadgeShown, "오늘 먹였는데 딱지가 남았다");
             Capture("farm-5-fed");
         }
 
@@ -460,6 +482,12 @@ namespace CatGames.CatVillage.Tests
             yield return WaitSeconds(ShortSeconds);
             AssertOffersCompanion("집에서");
             yield return null;
+
+            // 집에서 멈춰서 뜬 동반의 누름은 집에 두기다: 하트가 아니라 제 그림이고, 옅다.
+            ActionPadButton button = Object.FindAnyObjectByType<ActionPadButton>();
+            Assert.AreEqual(ActionDetail.KeepHome, button.ShownDetail, "집의 동반의 누름이 집에 두기로 보이지 않는다");
+            Assert.AreEqual(KeepHomeIconName, button.ShownIcon.name);
+            Assert.IsTrue(button.IsSoftShown);
             Capture("home-2-offered");
             yield return Tap();
             Assert.AreEqual(string.Empty, Pets.CompanionId, "집에 두지 않았다");

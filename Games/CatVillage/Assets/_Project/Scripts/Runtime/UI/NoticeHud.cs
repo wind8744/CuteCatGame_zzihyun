@@ -13,9 +13,10 @@ using TMPro;
 namespace CatGames.CatVillage.UI
 {
     /// <summary>
-    /// 핫바 위에 잠깐 뜨는 안내. 가방이 가득 차 넣지 못했을 때(수확, 구매), 출하했을 때, 지금 계절에 심을 수 없는 씨앗을 썼을 때, 물고기를 잡았거나 놓쳤을 때, 요리를 만들었을 때, 먹었을 때, 비싼 요리를 먹기 전에 한 번 더 물을 때, 일을 맡겼을 때, 받는 상자의 것을 가방에 넣었을 때, 길이 막혀 가구를 놓지 못했을 때, 가구를 샀거나 만들었을 때, 애완동물에게 먹이를 주거나 골랐을 때, 도감의 새 항목을 처음 얻었을 때, 도감의 기념 가구를 받았을 때, 축제 부스가 닫혀 있거나 축제 가게에서 샀거나 표가 모자랄 때, 축제의 전날에, 공방을 지은 뒤에 일꾼을 어디서 맡기는지 글자를 보이고, 실제 시간으로 잰 뒤 숨긴다.
+    /// 핫바 위에 잠깐 뜨는 안내. 가방이 가득 차 넣지 못했을 때(수확, 구매), 출하했을 때, 지금 계절에 심을 수 없는 씨앗을 썼을 때, 물고기를 잡았거나 놓쳤을 때, 요리를 만들었을 때, 먹었을 때, 비싼 요리를 먹기 전에 한 번 더 물을 때, 일을 맡겼을 때, 받는 상자의 것을 가방에 넣었을 때, 길이 막혀 가구를 놓지 못했을 때, 가구를 샀거나 만들었을 때, 애완동물에게 먹이를 주거나 골랐을 때, 도감의 새 항목을 처음 얻었을 때, 도감의 기념 가구를 받았을 때, 축제 부스가 닫혀 있거나 축제 가게에서 샀거나 표가 모자랄 때, 축제의 전날에, 칸이 다 찬 설비를 들여다봤을 때, 일꾼에 대해 한 번 일러 줄 때 (WorkHint) 글자를 보이고, 실제 시간으로 잰 뒤 숨긴다.
     /// 이 컴포넌트는 늘 켜져 버스를 듣고, 글자가 든 판만 켰다 끈다.
-    /// 새 항목의 안내와 축제의 전날 안내와 공방의 일꾼 안내만은 온 자리에서 띄우지 않는다. 기다리게 두었다가 판이 비었을 때 띄운다 (떠 있는 안내를 덮지 않는다).
+    /// 새 항목의 안내와 축제의 전날 안내와 한 번 일러 주는 안내만은 온 자리에서 띄우지 않는다. 기다리게 두었다가 판이 비었을 때 띄운다 (떠 있는 안내를 덮지 않는다).
+    /// 한 번 일러 주는 안내 (S18) 는 다시 볼 길이 없어 더 오래 떠 있고 (GameSettings.HintSeconds), HintMinSeconds 를 못 채우고 다른 안내에 덮이면 그 뒤에 다시 뜬다.
     /// </summary>
     public sealed class NoticeHud : MonoBehaviour
     {
@@ -24,6 +25,12 @@ namespace CatGames.CatVillage.UI
 
         // 공방을 지은 단계 (그 줄만 0 단계가 "없음"이다).
         private const int FirstLevel = 1;
+
+        // 이 밤의 수까지는 "내일 아침"이다.
+        private const int TomorrowNights = 1;
+
+        // 한 번 일러 주는 안내들 (더 오래 뜨고, 일찍 덮이면 다시 뜬다).
+        private const Waiting Hints = Waiting.AtelierHire | Waiting.AtelierUses;
 
         [SerializeField] private GameObject _plate;
         [SerializeField] private TMP_Text _label;
@@ -46,16 +53,21 @@ namespace CatGames.CatVillage.UI
         // 떠 있는 안내의 표의 키. 글자 대신 이것으로 어느 안내인지 가른다 (언어가 달라도 같다).
         private string _shownKey;
 
+        // 떠 있는 것이 한 번 일러 주는 안내면 그 종류 (아니면 None) 와, 그것이 떠 있은 실제 시간. 너무 일찍 덮이면 다시 줄에 넣는다.
+        private Waiting _shownHint;
+        private float _shownSeconds;
+
         // 기다리는 안내의 종류. 작은 값이 먼저 뜬다. 종류를 더할 때는 여기와 ShowWaiting 에 하나씩 더한다.
         [Flags]
         private enum Waiting
         {
             None = 0,
 
-            // 방금 뜬 "공방이 생겼어요" 에 이어지는 말이라 맨 먼저다.
-            AtelierHire = 1,
-            NewEntry = 2,
-            FestivalEve = 4,
+            // 새로 얻은 것의 이름이 먼저고, 그것에 이어지는 말 (일꾼을 맡기는 곳) 이 뒤따른다.
+            NewEntry = 1,
+            AtelierHire = 2,
+            AtelierUses = 4,
+            FestivalEve = 8,
         }
 
         /// <summary>안내가 떠 있으면 true.</summary>
@@ -90,6 +102,8 @@ namespace CatGames.CatVillage.UI
             _bus.Subscribe<HomeExpanded>(OnHomeExpanded);
             _bus.Subscribe<ExpansionLevelRaised>(OnExpansionLevelRaised);
             _bus.Subscribe<StationIngredientMissing>(OnStationIngredientMissing);
+            _bus.Subscribe<StationBusy>(OnStationBusy);
+            _bus.Subscribe<WorkHint>(OnWorkHint);
             _bus.Subscribe<PetNotice>(OnPetNotice);
             _bus.Subscribe<AlmanacItemDiscovered>(OnAlmanacItemDiscovered);
             _bus.Subscribe<AlmanacRewardClaimed>(OnAlmanacRewardClaimed);
@@ -125,6 +139,8 @@ namespace CatGames.CatVillage.UI
             _bus.Unsubscribe<HomeExpanded>(OnHomeExpanded);
             _bus.Unsubscribe<ExpansionLevelRaised>(OnExpansionLevelRaised);
             _bus.Unsubscribe<StationIngredientMissing>(OnStationIngredientMissing);
+            _bus.Unsubscribe<StationBusy>(OnStationBusy);
+            _bus.Unsubscribe<WorkHint>(OnWorkHint);
             _bus.Unsubscribe<PetNotice>(OnPetNotice);
             _bus.Unsubscribe<AlmanacItemDiscovered>(OnAlmanacItemDiscovered);
             _bus.Unsubscribe<AlmanacRewardClaimed>(OnAlmanacRewardClaimed);
@@ -135,7 +151,7 @@ namespace CatGames.CatVillage.UI
 
         /// <summary>
         /// 실제 시간을 흘린다. 떠 있는 안내의 남은 시간이 0 이하가 되면 숨긴다. 0, 음수, NaN 은 무시한다.
-        /// 판이 비었고 기다리는 공방의 일꾼 안내나 새 항목이나 전날 안내가 있으면 그것을 띄우고, 남은 시간은 방금 뜬 안내에 그대로 흐른다.
+        /// 판이 비었고 기다리는 새 항목이나 한 번 일러 주는 안내나 전날 안내가 있으면 그것을 띄우고, 남은 시간은 방금 뜬 안내에 그대로 흐른다.
         /// Update 와 같은 경로이고 테스트가 시간을 넘길 때도 쓴다. 기다리는 것이 없으면 할당이 없다.
         /// </summary>
         public void Advance(float realSeconds)
@@ -151,6 +167,7 @@ namespace CatGames.CatVillage.UI
             {
                 if (_remainingSeconds > 0f)
                 {
+                    _shownSeconds += realSeconds;
                     _remainingSeconds -= realSeconds;
                     if (_remainingSeconds <= 0f)
                     {
@@ -177,15 +194,18 @@ namespace CatGames.CatVillage.UI
         // 기다리는 것 가운데 가장 앞의 하나를 줄에서 빼고 띄운다.
         private void ShowWaiting()
         {
-            if ((_waiting & Waiting.AtelierHire) != 0)
-            {
-                _waiting &= ~Waiting.AtelierHire;
-                ShowKey(TextKeys.NoticeAtelierHire);
-            }
-            else if ((_waiting & Waiting.NewEntry) != 0)
+            if ((_waiting & Waiting.NewEntry) != 0)
             {
                 _waiting &= ~Waiting.NewEntry;
                 ShowNewEntry();
+            }
+            else if ((_waiting & Waiting.AtelierHire) != 0)
+            {
+                ShowHint(Waiting.AtelierHire, TextKeys.NoticeAtelierHire);
+            }
+            else if ((_waiting & Waiting.AtelierUses) != 0)
+            {
+                ShowHint(Waiting.AtelierUses, TextKeys.NoticeAtelierUses);
             }
             else
             {
@@ -320,14 +340,9 @@ namespace CatGames.CatVillage.UI
                     ShowKey(TextKeys.NoticeRanchExpanded);
                     break;
                 case ExpansionKind.Atelier:
-                    // 공방만 처음 (0 단계) 이 "없음"이라 1 단계가 된 것은 지은 것이다. 그때 한 번, 일꾼을 맡기는 곳을 이어서 알린다.
-                    bool isBuilt = message.Level <= FirstLevel;
-                    ShowKey(isBuilt ? TextKeys.NoticeAtelierBuilt : TextKeys.NoticeAtelierExpanded);
-                    if (isBuilt)
-                    {
-                        _waiting |= Waiting.AtelierHire;
-                    }
-
+                    // 공방만 처음 (0 단계) 이 "없음"이라 1 단계가 된 것은 지은 것이다. 일꾼을 맡기는 곳은 여기서 잇지 않는다 (S18):
+                    // 처음 손으로 꺼낸 뒤에 일꾼의 주인이 일러 준다 (WorkHint).
+                    ShowKey(message.Level <= FirstLevel ? TextKeys.NoticeAtelierBuilt : TextKeys.NoticeAtelierExpanded);
                     break;
             }
         }
@@ -336,6 +351,33 @@ namespace CatGames.CatVillage.UI
         private void OnStationIngredientMissing(StationIngredientMissing message)
         {
             ShowKey(TextKeys.AtelierNeeds(message.StationId));
+        }
+
+        // 칸이 전부 익는 중인 설비를 눌렀다. 하룻밤이면 "내일 아침에", 더 남았으면 남은 밤의 수를 적는다 (누름 한 번마다 글자를 만든다).
+        private void OnStationBusy(StationBusy message)
+        {
+            if (message.NightsLeft <= TomorrowNights)
+            {
+                ShowKey(TextKeys.NoticeAtelierBusyTomorrow);
+            }
+            else
+            {
+                ShowFormat(TextKeys.NoticeAtelierBusyNights, message.NightsLeft.ToString(CultureInfo.InvariantCulture));
+            }
+        }
+
+        // 온 자리에서 띄우지 않는다 (방금 뜬 "내일부터 일해요"나 새 항목을 덮지 않는다). 모르는 종류는 아무것도 하지 않는다.
+        private void OnWorkHint(WorkHint message)
+        {
+            switch (message.Kind)
+            {
+                case WorkHintKind.HireAtBoard:
+                    _waiting |= Waiting.AtelierHire;
+                    break;
+                case WorkHintKind.AtelierUsesCrate:
+                    _waiting |= Waiting.AtelierUses;
+                    break;
+            }
         }
 
         // 동작 한 번마다 온다. 수가 든 글자는 여기서 만든다 (프레임마다가 아니다). 모르는 종류는 아무것도 띄우지 않는다.
@@ -432,6 +474,7 @@ namespace CatGames.CatVillage.UI
         // 언어가 바뀌면 떠 있던 안내는 내린다 (옛 언어의 글자를 새 언어로 다시 만들 길이 없다). 기다리는 안내는 글자로 기다리지 않으므로 손대지 않는다.
         private void OnLocaleChanged(Locale locale)
         {
+            RequeueCoveredHint();
             _plate.SetActive(false);
             _remainingSeconds = 0f;
             _shownKey = null;
@@ -499,10 +542,32 @@ namespace CatGames.CatVillage.UI
             Show(key, GameText.Format(GameText.CurrentTable(), key, arg0, arg1));
         }
 
+        // 한 번 일러 주는 안내를 줄에서 빼고 띄운다. 보통의 안내보다 오래 떠 있다.
+        private void ShowHint(Waiting hint, string key)
+        {
+            _waiting &= ~hint;
+            ShowKey(key);
+            _shownHint = hint;
+            _remainingSeconds = _settings.HintSeconds;
+        }
+
+        // 떠 있는 것이 한 번 일러 주는 안내인데 읽을 시간을 못 채웠으면 다시 줄에 넣는다 (덮는 안내가 내려간 뒤에 다시 뜬다).
+        private void RequeueCoveredHint()
+        {
+            if (_plate.activeSelf && (_shownHint & Hints) != 0 && _shownSeconds < _settings.HintMinSeconds)
+            {
+                _waiting |= _shownHint;
+            }
+
+            _shownHint = Waiting.None;
+        }
+
         // 키와 글자 -> 판 켜기 -> 남은 시간. 떠 있는 중에 다시 오면 글자를 바꾸고 시간을 처음부터 다시 잰다.
         private void Show(string key, string text)
         {
+            RequeueCoveredHint();
             _shownKey = key;
+            _shownSeconds = 0f;
             _label.text = text;
             _plate.SetActive(true);
             _remainingSeconds = _settings.NoticeSeconds;

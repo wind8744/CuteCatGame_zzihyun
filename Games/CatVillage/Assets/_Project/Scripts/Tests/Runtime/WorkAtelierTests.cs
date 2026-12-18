@@ -12,7 +12,8 @@ namespace CatGames.CatVillage.Tests
     /// <summary>
     /// 공방을 맡은 일꾼의 하루치를 Game 씬에서 확인한다 (M11b S12): 목장 일꾼이 그 아침에 가져온 재료를 바로 칸에 넣고, 어제 넣은 것을 상자로 꺼낸다 (설계 §2.7 의 표).
     /// 며칠을 자든 꺼 두든 건너뛰든 장부와 상자와 재화가 같고, 할 일이 없거나 상자가 가득 찼거나 공방이 없으면 일당이 나가지 않는다.
-    /// "공방에서 다 됨 N" 은 일꾼이 먼저 꺼내도 줄지 않는다. 하루치는 그 아침의 저장에 함께 실린다.
+    /// 정산 (S18): "일꾼이 가져온 것" 은 그 아침에 받는 상자에 실제로 늘어난 수고, "공방에서 기다리는 것" 은 일꾼의 몫이 끝난 뒤 설비에 남아 손을 기다리는 수다 (0 이면 줄이 없다).
+    /// 어느 쪽이 아침의 이벤트를 먼저 듣든 같다. 하루치는 그 아침의 저장에 함께 실린다.
     /// 배정은 저장으로 심는다 (창에서 맡기는 길은 WorkAutoFillTests 와 WorkBoardTests 가 본다). 전부 [정지] 다.
     /// </summary>
     public sealed class WorkAtelierTests : SceneTestBase
@@ -50,11 +51,14 @@ namespace CatGames.CatVillage.Tests
         private const int CoinsAfterRanchWage = 40;
 
         private const string BroughtPrefix = "Workers brought: ";
+
+        // 빈 공방에 목장·공방 일꾼을 둔 채 비운 사흘 동안 상자에 늘어나는 수 (아침마다 0, 3, 3).
+        private const int AwayCrateGain = 6;
         private const string WagesPrefix = "Wages: ";
         private const string WagesLabel = "Wages";
         private const string SkippedPrefix = "Skipped (no coins): ";
         private const string SkippedLabel = "Skipped";
-        private const string ReadyPrefix = "Workshop ready: ";
+        private const string ReadyPrefix = "Waiting at the workshop: ";
 
         private const string AwayFileNamePrefix = "m11b-s12-away-";
         private const string MorningFileNamePrefix = "m11b-s12-morning-";
@@ -78,10 +82,13 @@ namespace CatGames.CatVillage.Tests
             yield return LoadShift(SeededCoins, EmptyAtelier(), RanchAndAtelier());
             int[] cheeseAfter = { 0, 1, 2 };
             int[] pickledAfter = { 0, 2, 4 };
-            int[] readyThatMorning = { 0, 3, 3 };
 
-            // 정산의 "가져온 것": 목장의 셋과 공방의 꺼낸 수를 더한 것.
-            int[] broughtThatMorning = { 3, 6, 6 };
+            // 정산의 "기다리는 것": 일꾼이 다 된 것을 전부 상자로 꺼내 가므로 손을 기다리는 것이 없다.
+            int[] readyThatMorning = { 0, 0, 0 };
+
+            // 정산의 "가져온 것": 그 아침에 상자에 실제로 늘어난 수. 첫 아침은 목장의 셋이 그대로 칸에 들어가 늘어난 것이 없고,
+            // 그 뒤로는 목장의 셋이 칸에 들어가고 어제 넣은 셋이 가공품으로 나온다.
+            int[] broughtThatMorning = { 0, 3, 3 };
 
             for (int morning = 0; morning < cheeseAfter.Length; morning++)
             {
@@ -103,7 +110,15 @@ namespace CatGames.CatVillage.Tests
                 Assert.AreEqual(WorkStatus.Worked, Work.GetStatus(AtelierJob), where);
 
                 // 일꾼의 줄은 늘지 않는다: 가져온 것과 일당에 합친다.
-                StringAssert.Contains(BroughtPrefix + Text(broughtThatMorning[morning]), body, where);
+                if (broughtThatMorning[morning] == 0)
+                {
+                    StringAssert.DoesNotContain(BroughtPrefix, body, where);
+                }
+                else
+                {
+                    StringAssert.Contains(BroughtPrefix + Text(broughtThatMorning[morning]), body, where);
+                }
+
                 StringAssert.Contains(WagesPrefix + Text(WagesPerDay), body, where);
                 if (readyThatMorning[morning] == 0)
                 {
@@ -147,6 +162,29 @@ namespace CatGames.CatVillage.Tests
             yield return DismissSummary();
             Assert.AreEqual(StartDay + days, Cycle.Day, "전제: 건너뛴 길의 날짜");
             AssertSameSections(slept, SaveAndReadSettledSections(), "건너뛴 길");
+        }
+
+        // 비운 사흘의 아침이 한 정산에 모인다 (S18): "가져온 것" 은 마지막 아침의 수도 아침마다의 줄도 아니고 그동안 상자에 늘어난 수 하나다 (0 + 3 + 3).
+        [UnityTest]
+        public IEnumerator Away_ThreeMorningsInOneSummary_BroughtIsWhatTheCrateGainedOverAll()
+        {
+            yield return LoadShift(SeededCoins, EmptyAtelier(), RanchAndAtelier());
+            Assert.AreEqual(0, Work.CrateCount, "전제: 빈 상자");
+
+            Now += PlayModeTestHelpers.MaxAwayDays * (long)PlayModeTestHelpers.AwayDaySeconds;
+            Cycle.Advance(0f);
+            yield return WaitForAwaySummary();
+            string body = SummaryPanel.BodyText;
+            yield return DismissSummary();
+
+            Assert.AreEqual(StartDay + PlayModeTestHelpers.MaxAwayDays, Cycle.Day, "전제: 사흘이 지났다");
+            Assert.AreEqual(AwayCrateGain, Work.CrateCount, "전제: 사흘 동안 상자에 늘어난 수");
+            StringAssert.Contains(BroughtPrefix + Text(AwayCrateGain), body, "가져온 것이 그동안 상자에 늘어난 수가 아니다");
+            Assert.AreEqual(
+                body.IndexOf(BroughtPrefix, StringComparison.Ordinal), body.LastIndexOf(BroughtPrefix, StringComparison.Ordinal),
+                "가져온 것의 줄이 둘이다");
+            StringAssert.Contains(WagesPrefix + Text(WagesPerDay * PlayModeTestHelpers.MaxAwayDays), body, "일당은 사흘치가 합쳐진다");
+            StringAssert.DoesNotContain(ReadyPrefix, body, "일꾼이 다 꺼내 갔는데 기다리는 것이 있다");
         }
 
         // 기준 B5.3: 같은 날에 같은 재료를 손으로 넣든 일꾼이 넣든 칸의 기록 (다 되는 날) 이 글자까지 같다.
@@ -310,12 +348,15 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(WorkStatus.Worked, Work.GetStatus(AtelierJob));
         }
 
-        // 같은 아침의 이벤트를 누가 먼저 듣는지는 켜진 순서에 달렸다. 어느 쪽이 먼저여도 "공방에서 다 됨 N" 과 하루치가 같다.
+        // 같은 아침의 이벤트를 누가 먼저 듣는지는 켜진 순서에 달렸다. 어느 쪽이 먼저여도 "공방에서 기다리는 것 N" 과 하루치가 같다.
+        // 일꾼이 맡는 설비의 셋은 일꾼이 상자로 꺼내고, 손으로만 쓰는 숙성 선반의 하나만 손을 기다린다.
         [UnityTest]
-        public IEnumerator Sleep_EitherListenerFirst_ReportsTheSameReadyCount([Values(true, false)] bool isWorkFirst)
+        public IEnumerator Sleep_EitherListenerFirst_ReportsTheSameWaitingCount([Values(true, false)] bool isWorkFirst)
         {
             yield return LoadShift(
-                SeededCoins, PlayModeTestHelpers.AtelierJson(FirstLevel, Cheese(NextDay), Pickled(NextDay), Pickled(NextDay)), RanchAndAtelier());
+                SeededCoins,
+                PlayModeTestHelpers.AtelierJson(MaxLevel, Cheese(NextDay), Pickled(NextDay), Pickled(NextDay), Aged(NextDay)),
+                RanchAndAtelier());
 
             // 나중에 켠 쪽이 나중에 듣는다.
             MonoBehaviour later = isWorkFirst ? Atelier : (MonoBehaviour)Work;
@@ -326,9 +367,10 @@ namespace CatGames.CatVillage.Tests
             string body = SummaryPanel.BodyText;
             yield return DismissSummary();
 
-            StringAssert.Contains(ReadyPrefix + "3", body);
-            StringAssert.Contains(BroughtPrefix + "6", body);
+            StringAssert.Contains(ReadyPrefix + "1", body, "일꾼이 꺼내 간 것까지 기다린다고 적었다");
+            StringAssert.Contains(BroughtPrefix + "3", body, "칸에 들어간 재료까지 가져온 것으로 셌다");
             Assert.AreEqual(3, Work.CrateCount, "상자에는 꺼낸 셋만 있다");
+            Assert.AreEqual(1, Atelier.CountWaiting(NextDay), "숙성 선반의 하나가 손을 기다린다");
         }
 
         [UnityTest]
@@ -457,6 +499,11 @@ namespace CatGames.CatVillage.Tests
         private static string Cheese(int readyDay)
         {
             return PlayModeTestHelpers.AtelierSlotJson(PlayModeTestHelpers.CheeseVatStationId, PlayModeTestHelpers.CheeseItemId, readyDay);
+        }
+
+        private static string Aged(int readyDay)
+        {
+            return PlayModeTestHelpers.AtelierSlotJson(PlayModeTestHelpers.AgingShelfStationId, PlayModeTestHelpers.AgedCheeseItemId, readyDay);
         }
 
         private static string Pickled(int readyDay)

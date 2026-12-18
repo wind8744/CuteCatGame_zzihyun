@@ -1,15 +1,21 @@
+using System;
 using System.Collections;
 using System.Globalization;
+using System.Reflection;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.TestTools;
+using UnityEngine.TestTools.Constraints;
 using CatGames.CatVillage.Core;
+using CatGames.CatVillage.Data;
 using CatGames.CatVillage.Gameplay;
 using CatGames.CatVillage.UI;
 using CatGames.Core;
 using CatGames.Core.Events;
 using NUnit.Framework;
 using TMPro;
+using Object = UnityEngine.Object;
+using Is = UnityEngine.TestTools.Constraints.Is;
 
 namespace CatGames.CatVillage.Tests
 {
@@ -74,13 +80,30 @@ namespace CatGames.CatVillage.Tests
         private const string BuildOpens = "Adds a cheese vat and a pickle jar\nHousewarming gift: ripening cheese";
         private const string ExpandTitle = "Bigger Workshop";
         private const string ExpandLabel = "Expand";
-        private const string ExpandOpens = "More room and an aging shelf";
+        private const string ExpandOpens = "More room and an aging shelf\nYou stock the aging shelf yourself";
+        private const string BusyTomorrowText = "Ready tomorrow morning";
+        private const string BusyNightsText = "Ready in 2 nights";
         private const string BuiltText = "The workshop is ready!";
         private const string ExpandedText = "Workshop expanded!";
         private const string NeedsMilkText = "Add milk to make cheese";
         private const string NeedsEggText = "Add an egg to pickle it";
         private const string NeedsCheeseText = "Add cheese to age it";
-        private const string ReadyLinePrefix = "Workshop ready: ";
+        private const string ReadyLinePrefix = "Waiting at the workshop: ";
+        private const string HireText = "Hire at the home board";
+        private const string LoadIconName = "SPR_Action_Pot";
+        private const string PickledEggName = "Pickled Egg";
+
+        // 옅은 제안의 비침은 이보다 낮아야 눈으로 갈린다. 비침을 견줄 때의 오차.
+        private const float MaxSoftAlpha = 0.75f;
+        private const float AlphaTolerance = 0.01f;
+
+        // 실제 시간으로 잰 간격에서 봐주는 한 프레임의 어긋남 (초), 안내의 시간을 조금 흘리는 걸음과 전부 내리는 시간 (초).
+        private const float FrameSlackSeconds = 0.05f;
+        private const float NoticeTick = 0.05f;
+        private const float AllNoticesSeconds = 20f;
+
+        // 칸의 왼쪽 끝에서 이만큼 들어간 자리 (칸). 몸의 반지름보다 작아 왼쪽 칸에 걸친다.
+        private const float LeanOffset = 0.05f;
 
         // 공방을 짓는 값과 넓히는 값 (설계 §2.4) 과 시험의 재화.
         private const int BuildPrice = 4000;
@@ -325,7 +348,8 @@ namespace CatGames.CatVillage.Tests
         [UnityTest]
         public IEnumerator Confirm_BuildAndExpandTexts_FitTheirBoxesInBothLocales()
         {
-            // 짓기의 본문은 두 줄 (무엇이 서는지, 집들이 선물), 넓히기는 한 줄이다. 어느 언어에서도 접히거나 넘치지 않는다.
+            // 짓기의 본문은 두 줄 (무엇이 서는지, 집들이 선물), 넓히기도 두 줄이다 (무엇이 느는지, 숙성 선반은 직접 올린다는 것. S18).
+            // 어느 언어에서도 접히거나 넘치지 않는다.
             foreach (string code in new[] { EnglishCode, KoreanCode })
             {
                 SelectLocale(EnglishCode);
@@ -338,7 +362,7 @@ namespace CatGames.CatVillage.Tests
 
                 Assert.IsTrue(Atelier.Expand());
                 yield return OpenConfirm();
-                AssertConfirmFits(1, code + " 넓히기");
+                AssertConfirmFits(2, code + " 넓히기");
                 PlayModeTestHelpers.Click(_confirm, SecondaryButtonName);
                 yield return PlayModeTestHelpers.WaitUntil(() => !Cycle.IsBusy, "나중에로 창이 닫힘");
             }
@@ -477,15 +501,18 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(1, Bag.CountOf(PlayModeTestHelpers.MilkItemId));
             AssertDots(CheeseVat, FirstLevelSlots, 0, FirstLevelSlots);
 
-            // 칸이 다 찼다: 익는 동안은 할 일이 없고 남은 우유는 그대로다.
+            // 칸이 다 찼다: 익는 동안의 누름은 들여다보기다 (S18). 언제 다 되는지만 알리고 남은 우유는 그대로다.
             yield return null;
-            Assert.AreEqual(ActionKind.None, Atelier.GetAction(CheeseVat));
-            Assert.AreEqual(ActionKind.None, button.ShownKind, "다 채웠는데 화면의 버튼이 아직 넣기다");
+            Assert.AreEqual(ActionKind.Open, Atelier.GetAction(CheeseVat));
+            Assert.AreEqual(ActionKind.Open, button.ShownKind, "다 채웠는데 화면의 버튼이 아직 넣기다");
 
-            // 등 뒤의 표지판도 곁이 아니다 (다 채운 다음의 누름이 사는 창을 띄우지 않는다).
-            Assert.IsFalse(Player.Offer.HasAction, "꽉 찬 설비 앞에서 할 일이 떴다: " + Player.Offer.Kind + " " + Player.Offer.Cell);
-            Assert.IsFalse(Act(), "꽉 찬 설비에 넣었다");
+            // 등 뒤의 표지판은 곁이 아니다 (다 채운 다음의 누름이 사는 창을 띄우지 않는다): 제안은 마주 본 설비다.
+            Assert.AreSame(_stations[CheeseVat], Player.Offer.Target, "꽉 찬 설비 앞의 제안이 그 설비가 아니다");
+            Assert.IsTrue(Act(), "꽉 찬 설비를 들여다보지 못했다");
+            Assert.AreEqual(BusyTomorrowText, Notice.Text, "익는 설비가 언제 다 되는지 말하지 않았다");
+            Assert.IsFalse(Cycle.IsBusy, "들여다보기가 흐름을 잡았다 (창이 없다)");
             Assert.AreEqual(1, Bag.CountOf(PlayModeTestHelpers.MilkItemId));
+            AssertDots(CheeseVat, FirstLevelSlots, 0, FirstLevelSlots);
 
             // 기록: 오늘 넣은 둘이 내일 다 된다. 저장을 거쳐 다시 켜도 점이 같다.
             Assert.IsTrue(Saver.SaveNow(), "저장하지 못했다");
@@ -498,25 +525,79 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator Load_OnlyWhenFacing_WalkingPastDoesNotOfferIt()
+        public IEnumerator Beside_NotFacing_OffersASoftTurnThatSpendsNothingAndFacesTheStation()
         {
+            // S18 (ux1): 넣기는 재료를 확인 없이 쓰므로 마주 볼 때만이다. 곁에 서서 다른 쪽을 보는 손에게는 옅은 넣기 그림과 옅은 꺾쇠로
+            // "돌아서면 넣는다"를 보이고, 그 누름은 우유를 쓰지 않고 고양이를 설비 쪽으로 돌려세운다.
             yield return LoadAtelierWith(
                 PlayModeTestHelpers.AtelierJson(FirstLevel), 0,
                 PlayModeTestHelpers.StarterBagJson(PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.MilkItemId, 3)));
+            ActionPadButton button = Object.FindAnyObjectByType<ActionPadButton>();
+            ActionTargetMark mark = Object.FindAnyObjectByType<ActionTargetMark>();
+            ControlSettings controls = PlayModeTestHelpers.FindLoadedAsset<ControlSettings>();
+            PlayerCues cues = Object.FindAnyObjectByType<PlayerCues>();
+            int bumps = cues.BumpCount;
 
-            // 치즈 통의 아래 칸에서 오른쪽을 본다: 치즈 통은 곁에 있지만 마주 보지 않는다. 넣기는 재료를 확인 없이 쓰므로 뜨지 않는다.
+            // 치즈 통의 아래 칸에서 오른쪽을 본다: 치즈 통은 곁에 있지만 마주 보지 않는다.
             StandFacing(_belowVat, Vector2Int.right);
             yield return null;
             yield return null;
-            Assert.IsFalse(Player.Offer.HasAction, "마주 보지 않은 설비에 넣기가 떴다: " + Player.Offer.Kind);
-            Assert.IsFalse(Act());
-            Assert.AreEqual(3, Bag.CountOf(PlayModeTestHelpers.MilkItemId));
+            Assert.AreEqual(ActionKind.Turn, Player.Offer.Kind, "곁의 넣을 수 있는 설비로 돌아서기가 뜨지 않았다");
+            Assert.AreSame(_stations[CheeseVat], Player.Offer.Target);
+            Assert.IsTrue(Player.Offer.IsSoft);
+            Assert.AreEqual(ActionKind.Turn, button.ShownKind);
+            Assert.AreEqual(LoadIconName, button.ShownIcon.name, "돌아서기의 그림은 넣기의 그림이다 (옅게)");
+            Assert.IsTrue(button.IsSoftShown, "돌아서기가 보통 제안의 진하기로 그려졌다");
+            Assert.Less(controls.SoftOfferAlpha, MaxSoftAlpha, "전제: 옅은 제안은 눈에 띄게 옅다");
+            yield return null;
+            Assert.IsTrue(mark.IsVisible, "곁의 설비에 꺾쇠가 없다");
+            Assert.IsTrue(mark.IsSoft, "돌아서기의 꺾쇠가 옅지 않다");
+            float softAlpha = button.ShownIconColor.a;
+            SpriteRenderer corner = mark.GetComponentInChildren<SpriteRenderer>();
+            Assert.IsNotNull(corner, "꺾쇠의 그림이 없다");
+            float softCornerAlpha = corner.color.a;
 
-            // 위를 보면 (마주 보면) 넣기다.
-            StandFacing(_belowVat, Vector2Int.up);
+            // 옅은 제안이 떠 있는 프레임 (넣기의 박자, 제안 고르기, 꺾쇠) 은 할당하지 않는다.
+            Action pace = PrivateAction(Player, "UpdateLoadPace");
+            Action refresh = PrivateAction(Player, "RefreshOffer");
+            Action draw = PrivateAction(mark, "LateUpdate");
+            TestDelegate frame = () =>
+            {
+                pace();
+                refresh();
+                draw();
+            };
+            frame();
+            Assert.That(frame, Is.Not.AllocatingGCMemory());
+
+            Assert.IsTrue(Act(), "돌아서기가 거절됐다");
+            Assert.AreEqual(Vector2Int.up, Player.Facing, "설비 쪽으로 돌아서지 않았다");
+            Assert.AreEqual(_belowVat, PlayerCell, "돌아서기인데 걸었다");
+            Assert.AreEqual(3, Bag.CountOf(PlayModeTestHelpers.MilkItemId), "돌아서는 누름이 재료를 썼다");
+            Assert.AreEqual(0, Atelier.FilledCount, "돌아서는 누름이 칸을 채웠다");
+            Assert.AreEqual(bumps, cues.BumpCount, "돌아서기에 넣는 몸짓이 나왔다");
+
+            // 돌아선 다음의 누름이 넣기다: 보통의 진하기로 바뀐다.
+            yield return null;
             yield return null;
             Assert.AreEqual(ActionKind.Load, Player.Offer.Kind);
             Assert.AreSame(_stations[CheeseVat], Player.Offer.Target);
+            Assert.IsFalse(Player.Offer.IsSoft);
+            Assert.AreEqual(ActionKind.Load, button.ShownKind);
+            Assert.IsFalse(button.IsSoftShown, "넣기가 옅게 남았다");
+            Assert.IsFalse(mark.IsSoft, "넣기의 꺾쇠가 옅게 남았다");
+            Assert.AreEqual(softAlpha, button.ShownIconColor.a * controls.SoftOfferAlpha, AlphaTolerance, "옅은 그림의 비침");
+            Assert.AreEqual(softCornerAlpha, corner.color.a * controls.SoftOfferAlpha, AlphaTolerance, "옅은 꺾쇠의 비침");
+            Assert.IsTrue(Act(), "넣기가 거절됐다");
+            Assert.AreEqual(2, Bag.CountOf(PlayModeTestHelpers.MilkItemId));
+
+            // 대각선의 설비는 돌아서도 앞 칸이 아니다: 아무것도 뜨지 않는다.
+            StandFacing(new Vector2Int(_belowVat.x - 1, _belowVat.y), Vector2Int.down);
+            yield return null;
+            yield return null;
+            Assert.IsFalse(Player.Offer.HasAction, "대각선의 설비에 제안이 떴다: " + Player.Offer.Kind);
+            Assert.IsFalse(Act());
+            Assert.AreEqual(2, Bag.CountOf(PlayModeTestHelpers.MilkItemId));
         }
 
         [UnityTest]
@@ -539,28 +620,145 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator Load_HoldingTheButton_LoadsOnlyOnce()
+        public IEnumerator Load_HoldingTheButton_KeepsLoadingTheSameStationAtASteadyPace()
         {
-            // 넣기는 누름 한 번에 하나다 (누른 채로 이어 넣지 않는다: 실측한 누름 수가 기준 안이라 더하지 않았다).
+            // S18 (ux5): 넣기로 시작한 누름을 쥐고 있으면 같은 설비에 LoadRepeatSeconds 마다 하나씩 더 넣는다. 누름은 한 번이다.
+            // 2 단계의 치즈 통은 네 칸, 가방의 우유는 셋: 셋이 들어가고 재료가 떨어지면 그친다 ("우유가 필요해요" 를 되풀이하지 않는다).
             yield return LoadAtelierWith(
-                PlayModeTestHelpers.AtelierJson(FirstLevel), 0,
+                PlayModeTestHelpers.AtelierJson(MaxLevel), 0,
                 PlayModeTestHelpers.StarterBagJson(PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.MilkItemId, 3)), false);
+            ControlSettings controls = PlayModeTestHelpers.FindLoadedAsset<ControlSettings>();
             StandFacing(_leftOfVat, Vector2Int.right);
             yield return null;
             yield return null;
             Assert.AreEqual(ActionKind.Load, Player.Offer.Kind, "전제: 넣기");
+            int acts = Player.ActCount;
 
             HoldAct();
-            for (int i = 0; i < HeldFrames; i++)
-            {
-                yield return null;
-            }
+            yield return PlayModeTestHelpers.WaitUntil(() => Atelier.CountFilled(CheeseVat) == 1, "누른 순간 하나가 들어감");
+            float pressed = Time.unscaledTime;
+            yield return PlayModeTestHelpers.WaitUntil(() => Atelier.CountFilled(CheeseVat) == 2, "쥐고 있으니 둘째가 들어감");
+            float second = Time.unscaledTime;
+            Assert.GreaterOrEqual(second - pressed, controls.LoadRepeatSeconds - FrameSlackSeconds, "이어 넣기가 간격보다 빨랐다");
+            yield return PlayModeTestHelpers.WaitUntil(() => Atelier.CountFilled(CheeseVat) == 3, "셋째가 들어감");
+            Assert.GreaterOrEqual(Time.unscaledTime - second, controls.LoadRepeatSeconds - FrameSlackSeconds, "셋째가 간격보다 빨랐다");
+            Assert.AreEqual(0, Bag.CountOf(PlayModeTestHelpers.MilkItemId));
 
-            Assert.IsFalse(Player.IsRepeating, "넣기가 반복으로 잠겼다");
+            // 재료가 떨어졌다: 더 쥐고 있어도 아무 일도 없고 안내도 없다.
+            yield return PlayModeTestHelpers.WaitForRealSeconds(controls.LoadRepeatSeconds * 2f);
+            Assert.AreEqual(3, Atelier.CountFilled(CheeseVat));
+            Assert.AreNotEqual(NeedsMilkText, Notice.Text, "쥐고 있는 손이 재료가 없다는 안내를 띄웠다");
+            Assert.AreEqual(acts + 1, Player.ActCount, "누름은 한 번이다");
             ReleaseAct();
             yield return null;
-            Assert.AreEqual(2, Bag.CountOf(PlayModeTestHelpers.MilkItemId), "누르고 있는 동안 우유가 이어서 들어갔다");
-            Assert.AreEqual(1, Atelier.CountFilled(CheeseVat));
+        }
+
+        [UnityTest]
+        public IEnumerator Load_HoldingTheButton_StopsOnReleaseAndWhenTheStationIsFull()
+        {
+            // 떼면 그치고, 다시 눌러야 다시 넣는다. 칸이 다 차면 그치고, 쥔 손이 "내일 아침에 다 돼요" 를 띄우지 않는다.
+            yield return LoadAtelierWith(
+                PlayModeTestHelpers.AtelierJson(FirstLevel), 0,
+                PlayModeTestHelpers.StarterBagJson(PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.MilkItemId, 5)), false);
+            ControlSettings controls = PlayModeTestHelpers.FindLoadedAsset<ControlSettings>();
+            StandFacing(_leftOfVat, Vector2Int.right);
+            yield return null;
+            yield return null;
+
+            HoldAct();
+            yield return PlayModeTestHelpers.WaitUntil(() => Atelier.CountFilled(CheeseVat) == 1, "누른 순간 하나가 들어감");
+            ReleaseAct();
+            yield return PlayModeTestHelpers.WaitForRealSeconds(controls.LoadRepeatSeconds * 2f);
+            Assert.AreEqual(1, Atelier.CountFilled(CheeseVat), "뗐는데 이어서 들어갔다");
+            Assert.AreEqual(4, Bag.CountOf(PlayModeTestHelpers.MilkItemId));
+
+            // 다시 눌러 쥔다: 남은 한 칸이 차고, 그 뒤로는 쥐고 있어도 그대로다.
+            HoldAct();
+            yield return PlayModeTestHelpers.WaitUntil(() => Atelier.CountFilled(CheeseVat) == FirstLevelSlots, "다시 누르니 들어감");
+            yield return PlayModeTestHelpers.WaitForRealSeconds(controls.LoadRepeatSeconds * 2f);
+            Assert.AreEqual(3, Bag.CountOf(PlayModeTestHelpers.MilkItemId), "가득 찬 설비에 우유가 더 들어갔다");
+            Assert.AreNotEqual(BusyTomorrowText, Notice.Text, "쥐고 있는 손이 들여다보기를 눌렀다");
+            ReleaseAct();
+            yield return null;
+            yield return null;
+            Assert.AreEqual(ActionKind.Open, Player.Offer.Kind, "가득 찬 설비의 제안");
+        }
+
+        [UnityTest]
+        public IEnumerator Load_ShowsWhatLeftTheBag_OnTheHotbarBadge()
+        {
+            // S18 (ux5): 넣을 때 접힌 핫바 위에 "-1" 과 그 재료의 그림이 뜬다. 이어서 넣으면 같은 딱지에 합쳐진다.
+            yield return LoadAtelierWith(
+                PlayModeTestHelpers.AtelierJson(FirstLevel), 0,
+                PlayModeTestHelpers.StarterBagJson(
+                    PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.MilkItemId, 3), PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.EggItemId, 1)));
+            ItemCatalog catalog = PlayModeTestHelpers.FindLoadedAsset<ItemCatalog>();
+            Assert.IsTrue(catalog.TryGetItem(PlayModeTestHelpers.MilkItemId, out ItemDefinition milk));
+            Assert.IsTrue(catalog.TryGetItem(PlayModeTestHelpers.EggItemId, out ItemDefinition egg));
+            Assert.IsFalse(Hotbar.IsGainShown, "전제: 딱지가 없다");
+
+            StandFacing(_leftOfVat, Vector2Int.right);
+            yield return null;
+            Assert.IsTrue(Act());
+            Assert.IsTrue(Hotbar.IsGainShown, "넣었는데 딱지가 뜨지 않았다");
+            Assert.AreEqual(milk.Icon, Hotbar.GainIcon, "쓴 재료의 그림");
+            Assert.AreEqual("-1", Hotbar.GainCountText);
+
+            Assert.IsTrue(Act());
+            Assert.AreEqual("-2", Hotbar.GainCountText, "이어서 넣은 것이 합쳐지지 않았다");
+
+            // 다른 재료는 제 딱지로 다시 시작한다.
+            StandFacing(_leftOfJar, Vector2Int.right);
+            yield return null;
+            Assert.IsTrue(Act());
+            Assert.AreEqual(egg.Icon, Hotbar.GainIcon);
+            Assert.AreEqual("-1", Hotbar.GainCountText);
+
+            // 재료가 없어 못 넣은 누름은 딱지를 바꾸지 않는다.
+            Act();
+            Assert.AreEqual(NeedsEggText, Notice.Text, "전제: 달걀이 없어 넣지 못했다");
+            Assert.AreEqual("-1", Hotbar.GainCountText);
+        }
+
+        [UnityTest]
+        public IEnumerator FullStation_Pressed_SaysWhenItWillBeReady()
+        {
+            // S18 (ux7): 칸이 전부 익는 중인 설비를 누르면 언제 다 되는지 한 줄이 뜬다. 밤이 둘인 선반은 남은 밤의 수를 말한다.
+            string aging = Slot(AgingShelfId, PlayModeTestHelpers.AgedCheeseItemId, ThirdDay);
+            string cheese = Slot(CheeseVatId, PlayModeTestHelpers.CheeseItemId, NextDay);
+            yield return LoadAtelierWith(
+                PlayModeTestHelpers.AtelierJson(MaxLevel, cheese, cheese, cheese, cheese, aging, aging, aging, aging), 0,
+                PlayModeTestHelpers.StarterBagJson(
+                    PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.MilkItemId, 2), PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.CheeseItemId, 2)));
+            string before = Atelier.CaptureState();
+            Assert.AreEqual(ActionKind.Open, Atelier.GetAction(AgingShelf), "전제: 선반이 가득 찼다");
+            Assert.AreEqual(2, Atelier.GetNightsLeft(AgingShelf));
+            Assert.AreEqual(1, Atelier.GetNightsLeft(CheeseVat));
+            Assert.AreEqual(0, Atelier.GetNightsLeft(PickleJar), "빈 설비에 남은 밤이 있다");
+
+            StandFacing(_leftOfSign, Vector2Int.right);
+            yield return null;
+            yield return null;
+            Assert.AreEqual(ActionKind.Open, Player.Offer.Kind, "가득 찬 선반의 제안");
+            Assert.AreSame(_stations[AgingShelf], Player.Offer.Target);
+            Assert.IsTrue(Act(), "가득 찬 선반을 들여다보지 못했다");
+            Assert.AreEqual(BusyNightsText, Notice.Text);
+
+            StandFacing(_leftOfVat, Vector2Int.right);
+            yield return null;
+            Assert.IsTrue(Act(), "가득 찬 치즈 통을 들여다보지 못했다");
+            Assert.AreEqual(BusyTomorrowText, Notice.Text);
+
+            // 들여다보기는 아무것도 바꾸지 않는다.
+            Assert.AreEqual(before, Atelier.CaptureState());
+            Assert.AreEqual(2, Bag.CountOf(PlayModeTestHelpers.MilkItemId));
+            Assert.AreEqual(2, Bag.CountOf(PlayModeTestHelpers.CheeseItemId));
+            Assert.IsFalse(Cycle.IsBusy, "들여다보기가 흐름을 잡았다");
+
+            // 하룻밤이 지나면 선반도 "내일 아침"이다.
+            yield return SleepInBedToSummary();
+            yield return DismissSummary();
+            Assert.AreEqual(1, Atelier.GetNightsLeft(AgingShelf));
         }
 
         // ---- 꺼내기 ----
@@ -593,10 +791,21 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(2, Bag.CountOf(PlayModeTestHelpers.MilkItemId), "꺼내기가 재료를 넣었다 (한 번에 하나만 한다)");
             AssertDots(CheeseVat, FirstLevelSlots, 0, 1);
 
-            // 꺼낸 다음의 누름은 넣기다. 화면의 버튼도 다음 프레임에 그 그림이다.
+            // 꺼낸 누름은 넣기로 이어지지 않는다 (S18, ux5): 손을 떼고 LoadAfterCollectSeconds 가 지날 때까지 그 설비의 넣기는 제안이 아니다.
+            // 연달아 누르던 손이 방금 꺼낸 것의 재료를 도로 넣지 않는다.
+            float collected = Time.unscaledTime;
+            Assert.IsFalse(Act(), "꺼낸 직후의 누름이 넣기가 됐다");
+            Assert.AreEqual(2, Bag.CountOf(PlayModeTestHelpers.MilkItemId), "꺼낸 직후의 누름이 우유를 넣었다");
             yield return null;
-            Assert.AreEqual(ActionKind.Load, Player.Offer.Kind, "꺼낸 뒤에 넣기가 되지 않았다");
-            Assert.AreEqual(ActionKind.Load, Object.FindAnyObjectByType<ActionPadButton>().ShownKind, "꺼냈는데 화면의 버튼이 아직 꺼내기다");
+            Assert.IsFalse(Player.Offer.HasAction, "꺼낸 직후에 제안이 있다: " + Player.Offer.Kind);
+            ActionPadButton button = Object.FindAnyObjectByType<ActionPadButton>();
+            Assert.AreEqual(ActionKind.None, button.ShownKind, "꺼낸 직후의 화면의 버튼");
+
+            // 틈이 지나면 넣기다. 화면의 버튼도 그 그림이다.
+            yield return PlayModeTestHelpers.WaitUntil(() => Player.Offer.Kind == ActionKind.Load, "꺼낸 뒤의 틈이 지나 넣기가 됨");
+            ControlSettings controls = PlayModeTestHelpers.FindLoadedAsset<ControlSettings>();
+            Assert.GreaterOrEqual(Time.unscaledTime - collected, controls.LoadAfterCollectSeconds - FrameSlackSeconds, "틈이 다 차기 전에 넣기가 됐다");
+            Assert.AreEqual(ActionKind.Load, button.ShownKind, "틈이 지났는데 화면의 버튼이 넣기가 아니다");
             Assert.IsTrue(Act());
             Assert.AreEqual(1, Bag.CountOf(PlayModeTestHelpers.MilkItemId));
             AssertDots(CheeseVat, FirstLevelSlots, 0, FirstLevelSlots);
@@ -658,7 +867,11 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(2, Bag.CountOf(PlayModeTestHelpers.MilkItemId), "누른 채 걷는 동안 우유가 들어갔다");
             Assert.AreEqual(2, Bag.CountOf(PlayModeTestHelpers.EggItemId), "누른 채 걷는 동안 달걀이 들어갔다");
             Assert.AreEqual(0, Atelier.FilledCount);
-            Assert.AreEqual(ActionKind.Load, Player.Offer.Kind, "뗀 뒤에는 넣기다");
+
+            // 뗀 뒤 틈이 지나면 넣기다 (바로는 아니다: 꺼내던 손이 이어 누른 것이 달걀을 넣지 않는다).
+            Assert.IsFalse(Player.Offer.HasAction, "뗀 직후에 제안이 있다: " + Player.Offer.Kind);
+            yield return PlayModeTestHelpers.WaitUntil(() => Player.Offer.Kind == ActionKind.Load, "뗀 뒤의 틈이 지나 넣기가 됨");
+            Assert.AreEqual(2, Bag.CountOf(PlayModeTestHelpers.EggItemId));
         }
 
         [UnityTest]
@@ -718,6 +931,179 @@ namespace CatGames.CatVillage.Tests
         // ---- 하루 ----
 
         [UnityTest]
+        public IEnumerator Collect_BagFullButIngredientInHand_OffersLoadSoTheBagCanBeEmptied()
+        {
+            // S18 (code3·ux7): 치즈 통에 다 된 것 하나와 빈 칸 하나. 가방은 치즈가 한 개도 못 들어가게 꽉 찼고 그 안에 우유 묶음이 있다.
+            // 꺼내기만 제안하면 "가방이 가득 찼어요" 에서 막힌다. 넣기를 제안해 우유를 넣으면 칸이 비어 꺼낼 수 있다.
+            yield return LoadAtelierWith(
+                PlayModeTestHelpers.AtelierJson(FirstLevel, Slot(CheeseVatId, PlayModeTestHelpers.CheeseItemId, StartDay)), 0,
+                PlayModeTestHelpers.FullBagJson(Inventory.NoSelection, PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.MilkItemId, 1)));
+            Assert.AreEqual(1, Bag.CountOf(PlayModeTestHelpers.MilkItemId), "전제: 우유 하나");
+            Assert.AreEqual(0, Bag.CountOf(PlayModeTestHelpers.CheeseItemId), "전제: 치즈의 묶음이 없다");
+            Assert.AreEqual(ActionKind.Load, Atelier.GetAction(CheeseVat), "다 된 것을 못 꺼내는데 넣기를 제안하지 않는다");
+            Assert.IsTrue(_stations[CheeseVat].CanLoad);
+
+            StandFacing(_leftOfVat, Vector2Int.right);
+            yield return null;
+            yield return null;
+            Assert.AreEqual(ActionKind.Load, Player.Offer.Kind);
+            Assert.IsTrue(Act(), "넣기가 거절됐다");
+            Assert.AreEqual(0, Bag.CountOf(PlayModeTestHelpers.MilkItemId));
+            AssertDots(CheeseVat, FirstLevelSlots, 1, 1);
+
+            // 우유의 칸이 비었다: 이제 꺼내기고, 치즈가 그 칸에 든다.
+            yield return null;
+            Assert.AreEqual(ActionKind.Collect, Player.Offer.Kind, "칸이 비었는데 꺼내기가 아니다");
+            Assert.IsTrue(Act(), "꺼내지 못했다");
+            Assert.AreEqual(1, Bag.CountOf(PlayModeTestHelpers.CheeseItemId));
+            AssertDots(CheeseVat, FirstLevelSlots, 0, 1);
+        }
+
+        [UnityTest]
+        public IEnumerator Collect_BagFullWithoutTheIngredient_StaysCollectAndSaysTheBagIsFull()
+        {
+            // 넣을 재료가 없으면 꺼내기 그대로다: 누르면 가방이 가득 찼다고 알린다 (까닭을 말하지 않는 넣기로 바뀌지 않는다).
+            yield return LoadAtelierWith(
+                PlayModeTestHelpers.AtelierJson(FirstLevel, Slot(CheeseVatId, PlayModeTestHelpers.CheeseItemId, StartDay)), 0,
+                PlayModeTestHelpers.FullBagJson(Inventory.NoSelection, PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.EggItemId, 1)));
+            Assert.AreEqual(ActionKind.Collect, Atelier.GetAction(CheeseVat));
+            Assert.IsFalse(_stations[CheeseVat].CanLoad);
+
+            StandFacing(_leftOfVat, Vector2Int.right);
+            yield return null;
+            yield return null;
+            Assert.AreEqual(ActionKind.Collect, Player.Offer.Kind);
+            Act();
+            Assert.AreEqual(BagFullNoticeText, Notice.Text);
+            Assert.AreEqual(1, Atelier.CountReady(CheeseVat));
+        }
+
+        [UnityTest]
+        public IEnumerator Build_BodyLeaningOverTheHutCells_IsPushedOutOfThem()
+        {
+            // S18 (code1): 오두막이 설 칸 (x 5–7) 의 바로 오른쪽 칸 (8, 5) 의 왼쪽 끝에 선다. 발은 제 칸에 있지만 몸 (반지름 0.3) 이 x 7 의 칸에 걸친다.
+            // 지으면 그 칸이 막힌다. 가구를 놓을 때처럼 몸을 선 칸 안으로 밀어내야 벽에 걸친 채 남지 않는다.
+            yield return LoadAtelier(BaseLevel, BuildPrice);
+            Region region = World.CurrentRegion;
+            float radius = PlayModeTestHelpers.FindLoadedAsset<ControlSettings>().BodyRadius;
+            Assert.Greater(radius, LeanOffset, "전제: 몸이 옆 칸에 걸치는 자리다");
+            var leaning = new Vector2(_leftOfSign.x + LeanOffset, _leftOfSign.y + 0.5f);
+            Mover.Teleport(region.GridToWorld(leaning, Player.transform.position.z));
+            Assert.IsTrue(GridBody.Fits(region.WalkGrid, leaning, radius), "전제: 짓기 전에는 걸리는 것이 없다");
+
+            Assert.IsTrue(Atelier.BuyExpansion(), "짓지 못했다");
+
+            Vector2 body = region.WorldToGrid(Player.transform.position);
+            Assert.IsFalse(region.WalkGrid.IsWalkable(new Vector2Int(_leftOfSign.x - 1, _leftOfSign.y)), "전제: 오두막의 칸이 막혔다");
+            Assert.IsTrue(GridBody.Fits(region.WalkGrid, body, radius), "지은 뒤에 몸이 오두막의 칸에 걸쳐 있다: " + body);
+            Assert.AreEqual(_leftOfSign, region.WorldToCell(Player.transform.position), "밀려난 몸이 제 칸을 벗어났다");
+            Assert.AreEqual(leaning.y, body.y, PositionTolerance, "막히지 않은 쪽으로도 밀렸다");
+        }
+
+        [UnityTest]
+        public IEnumerator Build_ThroughTheConfirmWindow_BodyLeaningOverTheHutCells_IsPushedOutWhenControlsReturn()
+        {
+            // 실제 길: 표지판을 마주 보고 확인 창에서 짓는다. 창이 떠 있는 동안 플레이어는 꺼져 있어 알림을 듣지 못한다. 조작이 돌아올 때 민다.
+            yield return LoadAtelier(BaseLevel, BuildPrice);
+            Region region = World.CurrentRegion;
+            float radius = PlayModeTestHelpers.FindLoadedAsset<ControlSettings>().BodyRadius;
+            var leaning = new Vector2(_leftOfSign.x + LeanOffset, _leftOfSign.y + 0.5f);
+            Mover.Teleport(region.GridToWorld(leaning, Player.transform.position.z));
+            Player.Steer(Vector2.zero);
+            Player.Face(Vector2Int.right);
+            yield return null;
+            Assert.AreSame(_sign, Player.PickOffer().Target, "전제: 표지판을 보고 있다");
+            Assert.IsTrue(Act(), "표지판의 동작이 거절됐다");
+            yield return PlayModeTestHelpers.WaitUntil(() => _confirm.IsOpen, "공방의 확인 창이 열림");
+            Assert.IsFalse(Player.enabled, "전제: 창이 떠 있는 동안 플레이어는 꺼져 있다");
+
+            PlayModeTestHelpers.Click(_confirm, PrimaryButtonName);
+            yield return PlayModeTestHelpers.WaitUntil(() => !Cycle.IsBusy, "짓기로 창이 닫힘");
+
+            Assert.AreEqual(FirstLevel, Atelier.Level);
+            Vector2 body = region.WorldToGrid(Player.transform.position);
+            Assert.IsTrue(GridBody.Fits(region.WalkGrid, body, radius), "창에서 지은 뒤에 몸이 오두막의 칸에 걸쳐 있다: " + body);
+        }
+
+        [UnityTest]
+        public IEnumerator FirstHandCollect_ThenTheHireHintShowsOnceAndStaysLongEnoughToRead()
+        {
+            // S18 (design2·ux6): "집 게시판에서 일을 맡겨요" 는 지은 직후가 아니라 처음 손으로 꺼낸 뒤에 한 번 뜬다 (손으로 한 바퀴 돌아 본 뒤가 맡길 때다).
+            // 한 번 일러 주는 안내는 다시 볼 길이 없어 보통의 안내 (1.5 초) 보다 오래 (HintSeconds) 떠 있다.
+            string cheese = Slot(CheeseVatId, PlayModeTestHelpers.CheeseItemId, StartDay);
+            string pickled = Slot(PickleJarId, PlayModeTestHelpers.PickledEggItemId, StartDay);
+            yield return LoadAtelierWith(PlayModeTestHelpers.AtelierJson(FirstLevel, cheese, cheese, pickled), 0, null);
+            GameSettings settings = PlayModeTestHelpers.FindLoadedAsset<GameSettings>();
+            Assert.Greater(settings.HintSeconds, settings.NoticeSeconds, "전제: 한 번짜리 안내가 더 오래 뜬다");
+            Assert.IsFalse(Notice.IsVisible, "전제: 켠 직후에는 안내가 없다");
+
+            StandFacing(_leftOfVat, Vector2Int.right);
+            yield return null;
+            yield return null;
+            Assert.IsTrue(Act(), "꺼내지 못했다");
+            Assert.AreEqual(2, Bag.CountOf(PlayModeTestHelpers.CheeseItemId));
+
+            // 먼저 도감의 새 항목이고, 그것이 내려간 뒤에 맡기는 곳의 안내다.
+            Notice.Advance(NoticeTick);
+            Assert.AreEqual(PlayModeTestHelpers.NewEntryNotice(PlayModeTestHelpers.CheeseItemId), Notice.Text);
+            Notice.Advance(settings.NoticeSeconds);
+            Assert.IsTrue(Notice.IsVisible, "처음 꺼냈는데 일꾼을 맡기는 곳의 안내가 없다");
+            Assert.AreEqual(HireText, Notice.Text);
+            Notice.Advance(settings.HintSeconds - NoticeTick * 3f);
+            Assert.IsTrue(Notice.IsVisible, "한 번짜리 안내가 일찍 내려갔다");
+            Assert.AreEqual(HireText, Notice.Text);
+            Notice.Advance(NoticeTick * 3f);
+            Assert.IsFalse(Notice.IsVisible, "안내가 내려가지 않았거나 되풀이된다");
+
+            // 다른 가공품을 처음 꺼낼 때에는 새 항목만 뜨고 그 안내는 다시 뜨지 않는다 (첫 가공품에서 한 번).
+            StandFacing(_leftOfJar, Vector2Int.right);
+            yield return null;
+            Assert.IsTrue(Act(), "절임 달걀을 꺼내지 못했다");
+            Notice.Advance(NoticeTick);
+            Assert.AreEqual(PlayModeTestHelpers.NewEntryNotice(PickledEggName), Notice.Text);
+            Notice.Advance(settings.NoticeSeconds);
+            Assert.IsFalse(Notice.IsVisible, "둘째 가공품에서 안내가 다시 떴다: " + Notice.Text);
+
+            // 저장하고 다시 켜도 다시 뜨지 않는다.
+            Assert.IsTrue(Saver.SaveNow(), "저장하지 못했다");
+            yield return Relaunch(SceneNames.Game);
+            Bind();
+            Notice.Advance(AllNoticesSeconds);
+            Assert.IsFalse(Notice.IsVisible, "다시 켜니 안내가 다시 떴다: " + Notice.Text);
+        }
+
+        [UnityTest]
+        public IEnumerator HireHint_CoveredBeforeItCouldBeRead_ComesBackAfterTheCoveringNotice()
+        {
+            // 한 번짜리 안내가 HintMinSeconds 를 못 채우고 다른 안내에 덮이면 그 안내가 내려간 뒤에 다시 뜬다. 읽을 만큼 떠 있었으면 다시 뜨지 않는다.
+            string cheese = Slot(CheeseVatId, PlayModeTestHelpers.CheeseItemId, StartDay);
+            yield return LoadAtelierWith(PlayModeTestHelpers.AtelierJson(FirstLevel, cheese), 0, null);
+            GameSettings settings = PlayModeTestHelpers.FindLoadedAsset<GameSettings>();
+            EventBus bus = Services.Get<EventBus>();
+            StandFacing(_leftOfVat, Vector2Int.right);
+            yield return null;
+            yield return null;
+            Assert.IsTrue(Act(), "꺼내지 못했다");
+            Notice.Advance(NoticeTick);
+            Notice.Advance(settings.NoticeSeconds);
+            Assert.AreEqual(HireText, Notice.Text, "전제: 맡기는 곳의 안내가 떴다");
+
+            // 반 초 만에 다른 안내가 덮는다.
+            Notice.Advance(settings.HintMinSeconds * 0.5f);
+            bus.Publish(new InventoryFull());
+            Assert.AreEqual(BagFullNoticeText, Notice.Text, "전제: 다른 안내가 덮었다");
+            Notice.Advance(settings.NoticeSeconds + NoticeTick);
+            Assert.IsTrue(Notice.IsVisible, "덮인 안내가 돌아오지 않았다");
+            Assert.AreEqual(HireText, Notice.Text);
+
+            // 이번에는 읽을 만큼 (HintMinSeconds) 떠 있은 뒤에 덮인다: 돌아오지 않는다.
+            Notice.Advance(settings.HintMinSeconds + NoticeTick);
+            bus.Publish(new InventoryFull());
+            Notice.Advance(settings.NoticeSeconds + NoticeTick);
+            Assert.IsFalse(Notice.IsVisible, "읽은 안내가 다시 떴다: " + Notice.Text);
+        }
+
+        [UnityTest]
         public IEnumerator Day_BuyLoadSleepCollect_TheWholeLoopWorksInTheRealScene()
         {
             // 값이 있고 우유 2 와 달걀 1 을 든 채 표지판 앞에 선다.
@@ -774,7 +1160,7 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator Morning_NothingBecameReady_HasNoAtelierLine()
+        public IEnumerator Morning_NothingWaiting_HasNoAtelierLine()
         {
             // 숙성 선반의 것은 모레 다 된다. 내일 아침에는 공방의 줄이 없다 (0 을 적지 않는다).
             yield return LoadAtelierWith(
@@ -788,9 +1174,9 @@ namespace CatGames.CatVillage.Tests
             StringAssert.Contains(ReadyLinePrefix + "1", SummaryPanel.BodyText);
             yield return DismissSummary();
 
-            // 묵은 것은 다시 세지 않는다: 꺼내지 않고 하루 더 자도 줄이 없다.
+            // 할 일을 적는 줄이다 (S18): 꺼내지 않고 하루 더 자면 그 하나가 다음 아침에도 기다린다고 적힌다 (둘로 늘지 않는다).
             yield return SleepToSummary();
-            StringAssert.DoesNotContain(ReadyLinePrefix, SummaryPanel.BodyText);
+            StringAssert.Contains(ReadyLinePrefix + "1", SummaryPanel.BodyText);
             yield return DismissSummary();
             Assert.AreEqual(1, Atelier.CountReady(AgingShelf), "꺼내지 않은 것이 사라졌다");
         }
@@ -798,7 +1184,8 @@ namespace CatGames.CatVillage.Tests
         [UnityTest]
         public IEnumerator Morning_AfterAwayDays_CountsEverySlotOnce()
         {
-            // 내일 다 되는 치즈 둘과 모레 다 되는 숙성 치즈 하나. 사흘을 꺼 두었다 돌아오면 정산 하나에 셋이 한 번씩 세어진다.
+            // 내일 다 되는 치즈 둘과 모레 다 되는 숙성 치즈 하나. 사흘을 꺼 두었다 돌아오면 정산 하나에 셋이 한 번씩 세어진다
+            // (날마다의 수를 더하지 않는다: 돌아온 아침에 기다리는 수다).
             string cheese = Slot(CheeseVatId, PlayModeTestHelpers.CheeseItemId, NextDay);
             yield return LoadAtelierWith(
                 PlayModeTestHelpers.AtelierJson(MaxLevel, cheese, cheese, Slot(AgingShelfId, PlayModeTestHelpers.AgedCheeseItemId, ThirdDay)), 0,
@@ -847,19 +1234,18 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator CountBecameReady_AskedBeforeOrAfterCollecting_IsTheSameForThatDay()
+        public IEnumerator CountWaiting_BeforeAndAfterCollecting_CountsWhatIsLeftAtTheStations()
         {
-            // 아침의 수는 그 날짜를 처음 물은 때에 세어 둔다: 그 아침에 먼저 꺼내 가는 쪽 (일꾼) 이 있어도 정산의 수가 줄지 않는다.
+            // 기다리는 수는 그 날 설비에 남은 다 된 칸이다 (S18): 익는 중인 것과 이미 꺼낸 것은 세지 않는다.
             string cheese = Slot(CheeseVatId, PlayModeTestHelpers.CheeseItemId, NextDay);
             yield return LoadAtelierWith(PlayModeTestHelpers.AtelierJson(FirstLevel, cheese, cheese), 0, null);
-            Assert.AreEqual(0, Atelier.CountBecameReady(StartDay));
-            Assert.AreEqual(2, Atelier.CountBecameReady(NextDay), "날이 오기 전에 물어도 그날 아침의 수다");
+            Assert.AreEqual(0, Atelier.CountWaiting(StartDay), "익는 중인 것을 기다린다고 셌다");
+            Assert.AreEqual(2, Atelier.CountWaiting(NextDay));
 
             Cycle.SetTime(NextDay, SeededMinute);
             Assert.AreEqual(2, Atelier.Collect(CheeseVat), "전제: 둘을 꺼냈다");
-            Assert.AreEqual(2, Atelier.CountBecameReady(NextDay), "꺼낸 뒤에 물으니 아침의 수가 줄었다");
-            Assert.AreEqual(0, Atelier.CountBecameReady(ThirdDay));
-            Assert.AreEqual(0, Atelier.CountBecameReady(0), "없는 날");
+            Assert.AreEqual(0, Atelier.CountWaiting(NextDay), "꺼낸 것을 아직 기다린다고 센다");
+            Assert.AreEqual(0, Atelier.CountWaiting(0), "없는 날");
         }
 
         // ---- 도우미 ----
@@ -937,6 +1323,13 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(text, Notice.Text);
             Assert.AreEqual(tilts + 1, cues.TiltCount, "갸웃하지 않았다: " + station);
             Assert.AreEqual(0, Atelier.CountFilled(station), "재료 없이 칸이 찼다: " + station);
+        }
+
+        private static Action PrivateAction(object target, string name)
+        {
+            MethodInfo method = target.GetType().GetMethod(name, BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.IsNotNull(method, "메서드가 없다: " + name);
+            return (Action)Delegate.CreateDelegate(typeof(Action), target, method);
         }
 
         private string ReadSaved(string sectionId)

@@ -42,6 +42,10 @@ namespace CatGames.CatVillage.Editor
         private const float AutoSaveSeconds = 30f;
         private const float NoticeSeconds = 1.5f;
 
+        // 한 번만 일러 주는 안내 (공방의 일꾼, M11b S18) 가 떠 있는 시간과, 이만큼을 못 채우고 덮이면 다시 띄우는 시간 (실제 시간, 초).
+        private const float HintSeconds = 3f;
+        private const float HintMinSeconds = 1f;
+
         // 가질 수 있는 재화의 상한 (SO_GameSettings_Main). 아이템의 값은 이보다 클 수 없다.
         internal const int MaxCoins = 999999;
 
@@ -417,6 +421,8 @@ namespace CatGames.CatVillage.Editor
             SetFloat(settings, "_autoSaveSeconds", AutoSaveSeconds);
             SetInt(settings, "_bagSlotCount", BagSlotCount);
             SetFloat(settings, "_noticeSeconds", NoticeSeconds);
+            SetFloat(settings, "_hintSeconds", HintSeconds);
+            SetFloat(settings, "_hintMinSeconds", HintMinSeconds);
             SetInt(settings, "_maxCoins", MaxCoins);
             SetFloat(settings, "_farmTaskSeconds", FarmTaskSeconds);
             SetFloat(settings, "_cellWaitSeconds", CellWaitSeconds);

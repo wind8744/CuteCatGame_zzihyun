@@ -29,5 +29,8 @@ namespace CatGames.CatVillage.Core
 
         /// <summary>공방 일꾼이 쉰다: 목장 일꾼은 있지만 빈 칸에 넣을 재료가 받는 상자에 없다.</summary>
         NoIngredients = 8,
+
+        /// <summary>열려 있는 빈 자리인데 맡길 수 있는 쉬는 주민이 없다 (빈 자리 채우기가 꺼져 있는 까닭).</summary>
+        NoOneFree = 9,
     }
 }

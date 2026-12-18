@@ -13,6 +13,8 @@ namespace CatGames.CatVillage.Editor.Tests
     public sealed class AlmanacLedgerTests
     {
         // 칸이 있는 아이템 셋.
+        private const string TrophyA = "TrophyA";
+        private const string TrophyB = "TrophyB";
         private const string ItemA = "A";
         private const string ItemB = "B";
         private const string ItemC = "C";
@@ -274,6 +276,52 @@ namespace CatGames.CatVillage.Editor.Tests
             Assert.AreEqual(2, hits, "준비: 이미 있는 것은 있다고 답한다");
 
             Assert.That(measured, Is.Not.AllocatingGCMemory());
+        }
+
+        [Test]
+        public void MarkEarned_TrackedTrophy_IsKeptOnceInOrder()
+        {
+            // 받을 자격 (S18): 표에 있는 기념 가구만, 한 번만, 생긴 순서로 남는다. 칸이 늘어 분류가 다시 덜 찬 것이 돼도 지워지지 않는다 (지우는 길이 없다).
+            var ledger = new AlmanacLedger(TrackedItems(), GiftResidents(), GiftItems(), new[] { TrophyA, TrophyB });
+            Assert.AreEqual(0, ledger.EarnedCount);
+            Assert.IsFalse(ledger.HasEarned(TrophyA));
+
+            Assert.IsTrue(ledger.MarkEarned(TrophyB));
+            Assert.IsTrue(ledger.MarkEarned(TrophyA));
+            Assert.IsFalse(ledger.MarkEarned(TrophyB), "같은 자격이 두 번 기록됐다");
+
+            Assert.AreEqual(2, ledger.EarnedCount);
+            Assert.AreEqual(TrophyB, ledger.GetEarnedId(0));
+            Assert.AreEqual(TrophyA, ledger.GetEarnedId(1));
+            Assert.IsTrue(ledger.HasEarned(TrophyA));
+            Assert.IsTrue(ledger.IsTrackedTrophy(TrophyA));
+            Assert.Throws<ArgumentOutOfRangeException>(() => ledger.GetEarnedId(2));
+        }
+
+        [Test]
+        public void MarkEarned_UntrackedNullOrEmpty_ReturnsFalse()
+        {
+            var ledger = new AlmanacLedger(TrackedItems(), GiftResidents(), GiftItems(), new[] { TrophyA });
+
+            Assert.IsFalse(ledger.MarkEarned(TrophyB), "표에 없는 기념 가구의 자격이 기록됐다");
+            Assert.IsFalse(ledger.MarkEarned(null));
+            Assert.IsFalse(ledger.MarkEarned(string.Empty));
+            Assert.IsFalse(ledger.HasEarned(null));
+            Assert.IsFalse(ledger.IsTrackedTrophy(ItemA), "아이템의 칸을 기념 가구로 봤다");
+            Assert.AreEqual(0, ledger.EarnedCount);
+
+            // 기념 가구의 표가 없는 장부 (셋을 받는 옛 생성자) 는 자격을 받지 않는다.
+            Assert.IsFalse(CreateLedger().MarkEarned(TrophyA));
+        }
+
+        [Test]
+        public void Constructor_BadTrophyIds_Throw()
+        {
+            Assert.Throws<ArgumentNullException>(() => new AlmanacLedger(TrackedItems(), GiftResidents(), GiftItems(), null));
+            Assert.Throws<ArgumentException>(
+                () => new AlmanacLedger(TrackedItems(), GiftResidents(), GiftItems(), new[] { TrophyA, string.Empty }));
+            Assert.Throws<ArgumentException>(
+                () => new AlmanacLedger(TrackedItems(), GiftResidents(), GiftItems(), new[] { TrophyA, TrophyA }));
         }
 
         private static AlmanacLedger CreateLedger()

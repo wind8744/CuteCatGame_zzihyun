@@ -14,11 +14,21 @@ namespace CatGames.CatVillage.Editor.Tests
     public sealed class AlmanacSaveCodecTests
     {
         // 한 번 통과한 뒤에는 고치지 않는다. 바꾸려면 섹션 버전을 올린다. 글자가 다르면 골든이 아니라 DTO 의 필드 선언 순서를 맞춘다.
-        private const string EmptyGolden = "{\"_items\":[],\"_gifts\":[]}";
+        // 버전 2 (M11b S18): 받을 자격이 생긴 기념 가구의 목록이 끝에 붙었다.
+        private const string EmptyGolden = "{\"_items\":[],\"_gifts\":[],\"_earned\":[]}";
 
+        // 버전 1 의 글자 (M11a 까지의 파일). 그대로 읽혀야 한다.
         // 당근과 잉어를 얻고 모찌에게 호박을 주었다.
-        private const string Golden =
+        private const string GoldenV1 =
             "{\"_items\":[\"Carrot\",\"Carp\"],\"_gifts\":[{\"_residentId\":\"Mochi\",\"_itemId\":\"Pumpkin\"}]}";
+
+        // 버전 2 의 글자: 같은 기록에 받을 자격 하나.
+        private const string Golden =
+            "{\"_items\":[\"Carrot\",\"Carp\"],\"_gifts\":[{\"_residentId\":\"Mochi\",\"_itemId\":\"Pumpkin\"}],"
+            + "\"_earned\":[\"TrophyCrops\"]}";
+
+        private const string TrophyCropsId = "TrophyCrops";
+        private const string TrophyFishId = "TrophyFish";
 
         private const string CarrotId = "Carrot";
         private const string CarpId = "Carp";
@@ -56,6 +66,7 @@ namespace CatGames.CatVillage.Editor.Tests
 
             Assert.AreEqual(0, data.Items.Count);
             Assert.AreEqual(0, data.Gifts.Count);
+            Assert.AreEqual(0, data.Earned.Count);
             Assert.AreEqual(EmptyGolden, JsonUtility.ToJson(data));
         }
 
@@ -66,10 +77,90 @@ namespace CatGames.CatVillage.Editor.Tests
             Assert.IsTrue(ledger.MarkItem(CarrotId));
             Assert.IsTrue(ledger.MarkItem(CarpId));
             Assert.IsTrue(ledger.MarkGift(MochiId, PumpkinId));
+            Assert.IsTrue(ledger.MarkEarned(TrophyCropsId));
 
             AlmanacSaveData data = AlmanacSaveCodec.Capture(ledger);
 
             Assert.AreEqual(Golden, JsonUtility.ToJson(data));
+        }
+
+        [Test]
+        public void Version_IsTwoAndTheLastWithoutEarnedIsOne()
+        {
+            // 섹션의 버전은 파일에 적힌다. 자격의 목록을 더하며 2 가 됐다 (S18). 바꾸면 이주를 함께 둔다.
+            Assert.AreEqual(2, AlmanacSaveCodec.CurrentVersion);
+            Assert.AreEqual(1, AlmanacSaveCodec.LastVersionWithoutEarned);
+        }
+
+        [Test]
+        public void IsAddedAfterFirstVersion_OnlyTheAtelierEntries()
+        {
+            // 버전 1 의 파일이 적힌 뒤에 생긴 칸은 M11b 의 가공품 셋과 요리 둘뿐이다. 이 글자는 옛 파일과 맞물려 있어 바꾸지 않는다.
+            string[] added = { "Cheese", "PickledEgg", "AgedCheese", "CheeseOmelet", "EggSalad" };
+            for (int i = 0; i < added.Length; i++)
+            {
+                Assert.IsTrue(AlmanacSaveCodec.IsAddedAfterFirstVersion(added[i]), added[i]);
+            }
+
+            string[] old = { "Egg", "Milk", "Pudding", "CarrotCake", CarrotId, string.Empty, null };
+            for (int i = 0; i < old.Length; i++)
+            {
+                Assert.IsFalse(AlmanacSaveCodec.IsAddedAfterFirstVersion(old[i]), "옛 칸을 새 칸으로 봤다: " + old[i]);
+            }
+        }
+
+        [Test]
+        public void Restore_Earned_RoundTripKeepsOrder()
+        {
+            AlmanacLedger source = CreateGoldenLedger();
+            Assert.IsTrue(source.MarkEarned(TrophyFishId));
+            Assert.IsTrue(source.MarkEarned(TrophyCropsId));
+
+            string json = JsonUtility.ToJson(AlmanacSaveCodec.Capture(source));
+            AlmanacLedger restored = CreateGoldenLedger();
+            int skipped = AlmanacSaveCodec.Restore(JsonUtility.FromJson<AlmanacSaveData>(json), restored);
+
+            Assert.AreEqual(0, skipped);
+            Assert.AreEqual(2, restored.EarnedCount);
+            Assert.AreEqual(TrophyFishId, restored.GetEarnedId(0));
+            Assert.AreEqual(TrophyCropsId, restored.GetEarnedId(1));
+            Assert.AreEqual(json, JsonUtility.ToJson(AlmanacSaveCodec.Capture(restored)));
+        }
+
+        [Test]
+        public void Restore_UntrackedEarned_SkipsAndCounts()
+        {
+            // 표에서 사라진 기념 가구의 자격은 건너뛴다 (던지지 않는다).
+            const string json = "{\"_items\":[],\"_gifts\":[],\"_earned\":[\"TrophyGone\",\"TrophyFish\"]}";
+            AlmanacLedger ledger = CreateGoldenLedger();
+
+            int skipped = AlmanacSaveCodec.Restore(JsonUtility.FromJson<AlmanacSaveData>(json), ledger);
+
+            Assert.AreEqual(1, skipped);
+            Assert.AreEqual(1, ledger.EarnedCount);
+            Assert.IsTrue(ledger.HasEarned(TrophyFishId));
+        }
+
+        [Test]
+        public void Restore_DuplicateOrEmptyEarned_Throws()
+        {
+            const string duplicate = "{\"_items\":[],\"_gifts\":[],\"_earned\":[\"TrophyFish\",\"TrophyFish\"]}";
+            const string empty = "{\"_items\":[],\"_gifts\":[],\"_earned\":[\"\"]}";
+
+            Assert.Throws<InvalidDataException>(
+                () => AlmanacSaveCodec.Restore(JsonUtility.FromJson<AlmanacSaveData>(duplicate), CreateGoldenLedger()));
+            Assert.Throws<InvalidDataException>(
+                () => AlmanacSaveCodec.Restore(JsonUtility.FromJson<AlmanacSaveData>(empty), CreateGoldenLedger()));
+        }
+
+        [Test]
+        public void Restore_IntoLedgerWithEarned_Throws()
+        {
+            AlmanacLedger ledger = CreateGoldenLedger();
+            ledger.MarkEarned(TrophyFishId);
+
+            Assert.Throws<ArgumentException>(
+                () => AlmanacSaveCodec.Restore(JsonUtility.FromJson<AlmanacSaveData>(EmptyGolden), ledger));
         }
 
         [Test]
@@ -245,12 +336,14 @@ namespace CatGames.CatVillage.Editor.Tests
         }
 
         [Test]
-        public void Restore_Golden_ReadsItemsAndGifts()
+        public void Restore_VersionOneGolden_ReadsItemsAndGiftsAndNoEarned()
         {
+            // 버전 1 의 글자에는 자격의 목록이 없다. 빈 목록으로 읽는다 (그때 다 찼던 분류의 자격은 도감의 주인이 채운다).
             AlmanacLedger ledger = CreateGoldenLedger();
 
-            int skipped = AlmanacSaveCodec.Restore(JsonUtility.FromJson<AlmanacSaveData>(Golden), ledger);
+            int skipped = AlmanacSaveCodec.Restore(JsonUtility.FromJson<AlmanacSaveData>(GoldenV1), ledger);
 
+            Assert.AreEqual(0, ledger.EarnedCount, "버전 1 의 글자에서 자격을 읽었다");
             Assert.AreEqual(0, skipped);
             Assert.AreEqual(2, ledger.ItemCount);
             Assert.AreEqual(CarrotId, ledger.GetItemId(0));
@@ -320,7 +413,8 @@ namespace CatGames.CatVillage.Editor.Tests
         // 골든의 글자에 나오는 것에 칸이 있는 장부.
         private static AlmanacLedger CreateGoldenLedger()
         {
-            return new AlmanacLedger(new[] { CarrotId, CarpId }, new[] { MochiId }, new[] { PumpkinId });
+            return new AlmanacLedger(
+                new[] { CarrotId, CarpId }, new[] { MochiId }, new[] { PumpkinId }, new[] { TrophyCropsId, TrophyFishId });
         }
     }
 }

@@ -4,6 +4,7 @@ using System.IO;
 using UnityEngine;
 using UnityEngine.TestTools;
 using CatGames.CatVillage.Core;
+using CatGames.CatVillage.Data;
 using CatGames.CatVillage.UI;
 using CatGames.Core;
 using CatGames.Core.Events;
@@ -42,12 +43,14 @@ namespace CatGames.CatVillage.Tests
         private const string FillButtonName = "FillButton";
         private const string HiredText = "Starts tomorrow";
         private const string BuiltText = "The workshop is ready!";
-        private const string HireText = "Hire at the home board";
+        private const string UsesCrateText = "Workshop uses all milk, eggs";
+        private const string NoOneFreeText = "No one free";
         private const string ExpandedText = "Workshop expanded!";
 
         // 안내 하나가 뜨는 시간 (1.5초) 을 넘기되 이어 뜬 안내는 남는 시간과, 전부 내리는 시간 (초).
         private const float OneNoticeSeconds = 1.6f;
         private const float AllNoticesSeconds = 10f;
+        private const float NoticeTick = 0.05f;
 
         // 캡처: 16:9 와, 홈 막대가 있는 가장 낮은 캔버스 (19.5:9. 390 pt 중 21 pt).
         private const string FileNamePrefix = "m11b-s13-";
@@ -164,23 +167,126 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator AtelierBuilt_Notice_IsFollowedByWhereToHireOnce()
+        public IEnumerator EmptyRow_WhenEveryoneIsBusy_SaysNoOneIsFree()
         {
+            // S18 (ux7): 채우기가 꺼져 있는데 빈 줄이 남으면 (주민 셋에 일 넷) 그 줄의 상태가 까닭을 말한다.
+            yield return LoadBoard(FirstLevel, null, null);
+            yield return OpenWorkBoard();
+            for (int job = 0; job <= AtelierJob; job++)
+            {
+                Assert.AreEqual(WorkStatus.None, Work.GetStatus(job), "쉬는 주민이 있는데 빈 줄에 상태가 있다: " + job);
+                Assert.AreEqual(string.Empty, WorkWindow.GetStatusText(FindWorkRow(job)));
+            }
+
+            ClickFill();
+            AssertWorkers(MochiId, NabiId, KkamiId, string.Empty);
+            Assert.IsFalse(WorkWindow.IsFillEnabled, "전제: 채우기가 꺼졌다");
+            Assert.AreEqual(WorkStatus.NoOneFree, Work.GetStatus(GatherJob), "다들 일이 있는데 빈 줄이 까닭을 말하지 않는다");
+            Assert.AreEqual(NoOneFreeText, WorkWindow.GetStatusText(FindWorkRow(GatherJob)));
+            Assert.AreNotEqual(WorkStatus.NoOneFree, Work.GetStatus(WaterJob), "맡은 줄에 그 상태가 붙었다");
+
+            // 한 명을 쉬게 하면 빈 두 줄 모두 다시 조용하다 (채우기가 켜진다).
+            RequestAssign(WaterJob, MochiColumn);
+            Assert.IsTrue(WorkWindow.IsFillEnabled, "전제: 채우기가 켜졌다");
+            Assert.AreEqual(WorkStatus.None, Work.GetStatus(GatherJob));
+            Assert.AreEqual(WorkStatus.None, Work.GetStatus(WaterJob));
+            Assert.AreEqual(string.Empty, WorkWindow.GetStatusText(FindWorkRow(GatherJob)));
+            yield return CloseWorkBoard();
+
+            // 맡길 수 있는 주민이 아직 하나도 없으면 줄은 조용하다 (창의 호감도 줄이 까닭을 말한다).
+            yield return LoadBoard(FirstLevel, Friendship(NoPoints, NoPoints, NoPoints), null);
+            yield return OpenWorkBoard();
+            Assert.IsFalse(WorkWindow.IsFillEnabled);
+            Assert.AreEqual(WorkStatus.None, Work.GetStatus(WaterJob), "친한 주민이 없는데 다들 바쁘다고 한다");
+            Assert.AreEqual(string.Empty, WorkWindow.GetStatusText(FindWorkRow(WaterJob)));
+            yield return CloseWorkBoard();
+        }
+
+        [UnityTest]
+        public IEnumerator AtelierBuilt_Notice_IsNotFollowedByTheHireHint()
+        {
+            // S18 (design2·ux6): 맡기는 곳의 안내는 지은 직후가 아니라 처음 손으로 꺼낸 뒤에 뜬다 (AtelierWorldTests 가 본다). 지을 때도 넓힐 때도 이어지지 않는다.
             yield return LoadBoard(NoLevel, null, null);
 
             Assert.IsTrue(Atelier.Expand());
             Assert.AreEqual(BuiltText, Notice.Text);
             Notice.Advance(OneNoticeSeconds);
-            Assert.IsTrue(Notice.IsVisible, "일꾼을 맡기는 곳의 안내가 이어지지 않았다");
-            Assert.AreEqual(HireText, Notice.Text);
-            Notice.Advance(OneNoticeSeconds);
-            Assert.IsFalse(Notice.IsVisible, "안내가 되풀이된다");
+            Assert.IsFalse(Notice.IsVisible, "지은 직후에 일꾼 안내가 이어졌다: " + Notice.Text);
 
-            // 넓힐 때는 이어지지 않는다.
             Assert.IsTrue(Atelier.Expand());
             Assert.AreEqual(ExpandedText, Notice.Text);
             Notice.Advance(OneNoticeSeconds);
             Assert.IsFalse(Notice.IsVisible, "넓혔는데 일꾼 안내가 이어졌다");
+        }
+
+        [UnityTest]
+        public IEnumerator FirstAtelierWorker_ByHand_ExplainsThatTheCrateIsUsedOnce()
+        {
+            // S18 (design1 가): 공방 일을 처음 맡길 때 한 줄. 공방 일꾼은 받는 상자의 우유와 달걀을 전부 쓴다 (팔거나 요리하려던 것이 사라져 놀라지 않게).
+            yield return LoadBoard(FirstLevel, null, null);
+            GameSettings settings = PlayModeTestHelpers.FindLoadedAsset<GameSettings>();
+
+            // 다른 일을 맡길 때는 뜨지 않는다.
+            RequestAssign(WaterJob, MochiColumn);
+            Assert.AreEqual(HiredText, Notice.Text);
+            Notice.Advance(OneNoticeSeconds);
+            Assert.IsFalse(Notice.IsVisible, "물 주기를 맡겼는데 공방의 안내가 떴다: " + Notice.Text);
+
+            RequestAssign(AtelierJob, KkamiColumn);
+            Assert.AreEqual(HiredText, Notice.Text, "맡긴 안내가 먼저다");
+            Notice.Advance(OneNoticeSeconds);
+            Assert.IsTrue(Notice.IsVisible, "공방 일을 처음 맡겼는데 안내가 없다");
+            Assert.AreEqual(UsesCrateText, Notice.Text);
+
+            // 한 번 일러 주는 안내는 보통의 안내보다 오래 떠 있다.
+            Notice.Advance(settings.HintSeconds - OneNoticeSeconds);
+            Assert.IsTrue(Notice.IsVisible, "한 번짜리 안내가 일찍 내려갔다");
+            Notice.Advance(OneNoticeSeconds);
+            Assert.IsFalse(Notice.IsVisible, "안내가 내려가지 않았다");
+
+            // 풀었다 다시 맡겨도, 다른 주민에게 맡겨도 되풀이하지 않는다.
+            RequestAssign(AtelierJob, KkamiColumn);
+            Assert.AreEqual(string.Empty, Work.GetWorkerId(AtelierJob), "전제: 풀었다");
+            RequestAssign(AtelierJob, NabiColumn);
+            Assert.AreEqual(NabiId, Work.GetWorkerId(AtelierJob), "전제: 다시 맡겼다");
+            Assert.AreEqual(HiredText, Notice.Text);
+            Notice.Advance(OneNoticeSeconds);
+            Assert.IsFalse(Notice.IsVisible, "다시 맡겼더니 안내가 되풀이됐다: " + Notice.Text);
+        }
+
+        [UnityTest]
+        public IEnumerator FirstAtelierWorker_ByFill_ExplainsThatTheCrateIsUsed()
+        {
+            yield return LoadBoard(FirstLevel, null, null);
+            yield return OpenWorkBoard();
+
+            ClickFill();
+            Assert.AreEqual(KkamiId, Work.GetWorkerId(AtelierJob), "전제: 채우기가 공방 일을 맡겼다");
+            Assert.AreEqual(HiredText, Notice.Text);
+            Notice.Advance(OneNoticeSeconds);
+            Assert.AreEqual(UsesCrateText, Notice.Text, "채우기로 처음 맡겼는데 안내가 없다");
+            yield return CloseWorkBoard();
+        }
+
+        [UnityTest]
+        public IEnumerator AtelierWorker_OnAJobThatHasAlreadyWorked_SaysNothingMore()
+        {
+            // 공방 일이 하루라도 일한 적이 있는 저장 (어제 일했고 지금은 맡은 주민이 없다): 다시 맡겨도 안내가 없다.
+            string worked = PlayModeTestHelpers.WorkJobJson(PlayModeTestHelpers.AtelierJobId, string.Empty, StartDay - 1, 0);
+            yield return LoadBoard(FirstLevel, null, HandPlaced(worked));
+
+            RequestAssign(AtelierJob, KkamiColumn);
+            Assert.AreEqual(KkamiId, Work.GetWorkerId(AtelierJob), "전제: 맡겼다");
+            Assert.AreEqual(HiredText, Notice.Text);
+            Notice.Advance(OneNoticeSeconds);
+            Assert.IsFalse(Notice.IsVisible, "일한 적이 있는 공방 일에 안내가 떴다: " + Notice.Text);
+
+            // 돈이 모자라 쉰 날만 있는 일도 맡겨 본 일이다.
+            string unpaid = PlayModeTestHelpers.WorkJobJson(PlayModeTestHelpers.AtelierJobId, string.Empty, 0, StartDay - 1);
+            yield return LoadBoard(FirstLevel, null, HandPlaced(unpaid));
+            RequestAssign(AtelierJob, KkamiColumn);
+            Notice.Advance(OneNoticeSeconds);
+            Assert.IsFalse(Notice.IsVisible, "쉰 날이 있는 공방 일에 안내가 떴다: " + Notice.Text);
         }
 
         [UnityTest]
@@ -211,12 +317,21 @@ namespace CatGames.CatVillage.Tests
             yield return Sleep();
             yield return ShootBoard(directory, "5-no-supplies-" + locale, locale, null);
 
-            yield return LoadBoard(NoLevel, null, null);
+            // 한 번 일러 주는 안내 둘 (S18): 처음 손으로 꺼낸 뒤의 "맡기는 곳" 과 공방 일을 처음 맡긴 때의 "상자의 재료를 쓴다".
+            // 일꾼의 주인이 내는 것과 같은 이벤트로 띄운다 (뜨는 때는 AtelierWorldTests 와 위의 시험이 본다).
+            yield return LoadBoard(FirstLevel, null, null);
             SelectLocale(locale);
             yield return null;
-            Assert.IsTrue(Atelier.Expand());
-            Notice.Advance(OneNoticeSeconds);
+            EventBus bus = Services.Get<EventBus>();
+            bus.Publish(new WorkHint(WorkHintKind.HireAtBoard));
+            Notice.Advance(NoticeTick);
+            Assert.IsTrue(Notice.IsVisible, "맡기는 곳의 안내가 없다");
             SaveShots(directory, "6-hire-notice-" + locale);
+            Notice.Advance(AllNoticesSeconds);
+            bus.Publish(new WorkHint(WorkHintKind.AtelierUsesCrate));
+            Notice.Advance(NoticeTick);
+            Assert.IsTrue(Notice.IsVisible, "상자의 재료를 쓴다는 안내가 없다");
+            SaveShots(directory, "7-uses-crate-notice-" + locale);
             Notice.Advance(AllNoticesSeconds);
         }
 

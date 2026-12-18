@@ -15,8 +15,9 @@ namespace CatGames.CatVillage.Tests
     /// 넓히기까지 한 저장 (M11a, main) 을 통째로 M11b 로 올린다 (M11b S10). 전부 [정지] 다.
     /// 골든은 M11a 의 빌드 (4d0307b. 게임 코드는 병합 c69213e 와 같다) 가 실제로 쓴 save.json 의 글자다: 밭과 축사가 2 단계이고, 받는 상자에 넷이 들었고,
     /// 애완동물 셋의 기록이 있고, 일 셋에 주민이 다 맡겨져 있다. 밭 2 단계는 그 빌드에서 값을 치르고 샀고 (덤 씨앗 10), 새로 열린 줄의 (9, 9) 를 갈고 심었다.
-    /// 지키는 것: M11b 는 옛 섹션의 버전을 하나도 올리지 않는다. 열일곱 섹션은 버전도 글자도 그대로 다시 쓰이고 ("work" 만 맡은 주민이 없는 공방의 일이 하나 는다, S12),
-    /// 오류도 "고쳐 읽었다"는 경고도 없다. 다시 쓴 파일을 다시 읽어 써도 같다.
+    /// 지키는 것: 열일곱 섹션은 버전도 글자도 그대로 다시 쓰이고, 오류도 "고쳐 읽었다"는 경고도 없다. 다시 쓴 파일을 다시 읽어 써도 같다.
+    /// 다르게 쓰이는 것은 둘뿐이다: "work" 는 맡은 주민이 없는 공방의 일이 하나 늘고 (S12), "almanac" 은 버전이 2 가 되어 끝에 받을 자격의 목록이 붙는다 (S18.
+    /// M11b 가 목장과 요리의 분류에 칸을 더해, 그때 다 채우고 받지 않은 기념 가구가 잠기지 않게 자격을 저장한다. 얻은 것과 선물의 기록은 한 글자도 바뀌지 않는다).
     /// 새 섹션 "atelier" 는 그 파일에 없다: 공방은 0 단계 (아직 없음) 로 시작하고, 첫 저장부터 빈 공방의 섹션이 열여덟째로 붙는다.
     /// </summary>
     public sealed class GoldenM11aSaveTests : SceneTestBase
@@ -80,6 +81,11 @@ namespace CatGames.CatVillage.Tests
         // 다시 쓴 파일의 섹션 수: 골든의 열일곱에 "atelier" 가 붙는다 (M11b).
         private const int RewrittenSectionCount = 18;
 
+        // 버전이 오르는 하나뿐인 옛 섹션: 도감 (1 → 2, S18). 골든의 글자 끝에 그때의 칸으로 다 찼던 분류의 자격이 붙는다.
+        // 골든의 가방에 달걀과 우유가 있어 M11a 의 목장 분류 (두 칸) 는 다 차 있었다. 그 기념 가구는 받은 적이 없다 (가방에도 집에도 없다).
+        private const int GoldenAlmanacVersion = 1;
+        private const int RewrittenAlmanacVersion = 2;
+
         // 골든에 없던 섹션: 짓지 않은 공방 (0 단계, 빈 칸) 의 글자와 버전.
         private const string NewAtelierText = "{\"_level\":0,\"_slots\":[]}";
         private const int NewAtelierVersion = 1;
@@ -117,7 +123,7 @@ namespace CatGames.CatVillage.Tests
             foreach (KeyValuePair<string, string> section in golden)
             {
                 Assert.IsTrue(rewrittenVersions.ContainsKey(section.Key), "다시 쓴 파일에 섹션이 없다: " + section.Key);
-                Assert.AreEqual(goldenVersions[section.Key], rewrittenVersions[section.Key], "다시 쓴 섹션의 버전: " + section.Key);
+                Assert.AreEqual(ExpectedVersion(section.Key, goldenVersions[section.Key]), rewrittenVersions[section.Key], "다시 쓴 섹션의 버전: " + section.Key);
                 Assert.AreEqual(ExpectedRewrite(section.Key, section.Value), rewritten[section.Key], "다시 쓴 섹션: " + section.Key);
             }
 
@@ -171,9 +177,33 @@ namespace CatGames.CatVillage.Tests
 
         // 골든의 섹션을 지금 빌드가 다시 쓴 글자. 일의 목록에 공방이 붙어 (M11b S12) "work" 에 빈 일 하나가 늘고 나머지는 그대로다.
         // 뒤의 단계가 에셋의 목록을 늘려 어느 섹션의 글자가 달라지면 (M8b 의 일 목록처럼) 그 섹션의 줄만 여기에 더한다. 골든의 글자는 고치지 않는다.
+        // 도감은 받을 자격의 목록이 붙는다 (S18): 골든의 기록은 그대로고, 그때 다 찼던 분류의 기념 가구의 id 가 끝에 선다.
         private static string ExpectedRewrite(string sectionId, string goldenJson)
         {
+            if (sectionId == PlayModeTestHelpers.AlmanacSectionId)
+            {
+                return PlayModeTestHelpers.AlmanacJsonWithEarned(goldenJson, GoldenEarnedTrophies());
+            }
+
             return sectionId == PlayModeTestHelpers.WorkSectionId ? PlayModeTestHelpers.WorkJsonWithAtelierJob(goldenJson) : goldenJson;
+        }
+
+        // 골든의 섹션을 지금 빌드가 다시 쓴 버전. 도감만 오른다 (S18).
+        private static int ExpectedVersion(string sectionId, int goldenVersion)
+        {
+            if (sectionId != PlayModeTestHelpers.AlmanacSectionId)
+            {
+                return goldenVersion;
+            }
+
+            Assert.AreEqual(GoldenAlmanacVersion, goldenVersion, "준비: 골든의 도감의 버전");
+            return RewrittenAlmanacVersion;
+        }
+
+        // 골든이 적힌 때의 칸으로 다 차 있던 분류의 기념 가구 (분류의 순서).
+        private static string[] GoldenEarnedTrophies()
+        {
+            return new[] { PlayModeTestHelpers.TrophyRanchItemId };
         }
 
         // 골든의 진행: 날짜, 2 단계의 밭과 축사, 가방, 재화, 일 셋과 받는 상자, 애완동물, 집.
@@ -220,6 +250,12 @@ namespace CatGames.CatVillage.Tests
             Assert.IsFalse(Pets.IsFriend(OtterPetId), "길들이는 중인 수달");
             Assert.AreEqual(GoldenOtterTameCount, Pets.GetTameCount(OtterPetId), "수달이 받은 먹이의 수");
             Assert.AreEqual(SparrowPetId, Pets.CompanionId, "함께 다니는 애완동물");
+
+            // M11a 에서 목장의 분류 (달걀, 우유) 를 다 채우고 받지 않은 기념 가구. 칸이 다섯으로 늘어도 받을 수 있다 (S18).
+            Assert.IsFalse(Almanac.IsComplete(PlayModeTestHelpers.RanchTab), "준비: 지금의 칸으로는 목장의 분류가 덜 찼다");
+            Assert.AreEqual(
+                AlmanacClaimState.Ready, Almanac.GetClaimState(PlayModeTestHelpers.RanchTab), "그때 다 채운 목장의 기념 가구가 잠겼다");
+            Assert.AreEqual(AlmanacClaimState.Locked, Almanac.GetClaimState(PlayModeTestHelpers.DishesTab), "덜 찬 요리의 기념 가구");
 
             Assert.AreEqual(GoldenHomeLevel, Decor.HomeLevel, "집의 단계");
             Assert.AreEqual(GoldenPieceCount, Decor.PieceCount, "놓인 가구의 수");

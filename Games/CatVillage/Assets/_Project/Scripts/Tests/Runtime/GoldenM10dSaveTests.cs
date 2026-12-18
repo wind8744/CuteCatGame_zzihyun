@@ -53,6 +53,10 @@ namespace CatGames.CatVillage.Tests
         private const string RewrittenRanchVersionText = "\"_id\":\"ranch\",\"_version\":2";
         private const string RewrittenInventoryVersionText = "\"_id\":\"inventory\",\"_version\":3";
 
+        // 도감은 M11b S18 에 버전 2 가 됐다: 끝에 받을 자격의 목록이 붙는다. 이 골든은 그때 다 찬 분류가 없어 빈 목록이다.
+        private const string GoldenAlmanacVersionText = "\"_id\":\"almanac\",\"_version\":1";
+        private const string RewrittenAlmanacVersionText = "\"_id\":\"almanac\",\"_version\":2";
+
         // 옛 저장을 올려 읽는 것은 고쳐 읽는 것이 아니다. 이 글자가 든 경고가 하나라도 나면 안 된다.
         private const string RestoreAdjustedLogText = "RestoreAdjusted";
         private const string LevelAdjustedLogText = "LevelAdjusted";
@@ -96,6 +100,7 @@ namespace CatGames.CatVillage.Tests
             StringAssert.Contains(GoldenFarmVersionText, GoldenM10dFileText);
             StringAssert.Contains(GoldenRanchVersionText, GoldenM10dFileText);
             StringAssert.Contains(GoldenInventoryVersionText, GoldenM10dFileText);
+            StringAssert.Contains(GoldenAlmanacVersionText, GoldenM10dFileText);
 
             Now = GoldenSavedAtUnix;
             FreezeTime();
@@ -113,12 +118,13 @@ namespace CatGames.CatVillage.Tests
 
             Assert.IsTrue(Saver.SaveNow(), "저장하지 못했다");
 
-            // 다시 쓴 파일: 네 섹션의 버전이 오르고, 그 넷은 정해진 글자고, 나머지 열셋은 글자까지 그대로다.
+            // 다시 쓴 파일: 다섯 섹션의 버전이 오르고 (도감은 S18), 그 다섯은 정해진 글자고, 나머지는 글자까지 그대로다 ("work" 만 공방의 일이 붙는다).
             string rewrittenFile = File.ReadAllText(PlayModeTestHelpers.SaveFilePath(SaveDirectory));
             StringAssert.Contains(RewrittenClockVersionText, rewrittenFile);
             StringAssert.Contains(RewrittenFarmVersionText, rewrittenFile);
             StringAssert.Contains(RewrittenRanchVersionText, rewrittenFile);
             StringAssert.Contains(RewrittenInventoryVersionText, rewrittenFile);
+            StringAssert.Contains(RewrittenAlmanacVersionText, rewrittenFile);
             Dictionary<string, string> rewritten = ReadEverySection();
             foreach (KeyValuePair<string, string> section in golden)
             {
@@ -191,6 +197,9 @@ namespace CatGames.CatVillage.Tests
                     return GoldenRanchAsVersionTwoText;
                 case InventorySectionId:
                     return GoldenBagAsVersionThreeText;
+                case PlayModeTestHelpers.AlmanacSectionId:
+                    // 받을 자격의 목록이 붙는다 (M11b S18). 얻은 것과 선물의 기록은 그대로고, 그때 다 찬 분류가 없어 목록은 비어 있다.
+                    return PlayModeTestHelpers.AlmanacJsonWithEarned(goldenJson);
                 case PlayModeTestHelpers.WorkSectionId:
                     // 일의 목록에 공방이 붙었다 (M11b S12). 버전은 그대로다.
                     return PlayModeTestHelpers.WorkJsonWithAtelierJob(goldenJson);

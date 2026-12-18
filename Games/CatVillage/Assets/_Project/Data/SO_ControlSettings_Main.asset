@@ -25,6 +25,9 @@ MonoBehaviour:
   _playerClaimDelaySeconds: 0.3
   _reelSteerSeconds: 0.2
   _companionOfferSeconds: 0.5
+  _loadRepeatSeconds: 0.4
+  _loadAfterCollectSeconds: 0.35
+  _softOfferAlpha: 0.55
   _actionButtonSize: 208
   _actionButtonHitSize: 254
   _markPadding: 0.04

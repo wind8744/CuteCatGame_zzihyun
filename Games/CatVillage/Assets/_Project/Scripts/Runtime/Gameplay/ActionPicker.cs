@@ -5,9 +5,11 @@ namespace CatGames.CatVillage.Gameplay
 {
     /// <summary>
     /// 동작 버튼의 대상 고르기 (M10d S2). 후보 칸마다 주인들에게 물은 답(ActionCell)만 보고 할 일 하나(ActionOffer)를 정한다.
-    /// 순서: 낚시 중이면 당기기 → 앞 칸 (그 일이 가구거나 없으면 먼저 바라보는 쪽 대각선의, 대각선에서만 닿는 대상) → 앞의 앞(낚싯대를 드리울 물만) → 발밑 → 이웃 일곱(가까운 순, 같으면 종류 우선순위, 그다음 바라보는 쪽) → 요리를 들었으면 먹기 → 멈춰 서 있었으면 이웃의 함께 다니는 애완동물 (맨 마지막, M11b S15).
+    /// 순서: 낚시 중이면 당기기 → 앞 칸 (그 일이 가구거나 없으면 먼저 바라보는 쪽 대각선의, 대각선에서만 닿는 대상) → 앞의 앞(낚싯대를 드리울 물만) → 발밑 → 이웃 일곱(가까운 순, 같으면 종류 우선순위, 그다음 바라보는 쪽) → 요리를 들었으면 먹기 → 곁(가로·세로 이웃)의 넣을 칸이 있는 공방 설비로 돌아서기 (S18) → 멈춰 서 있었으면 이웃의 함께 다니는 애완동물 (맨 마지막, M11b S15).
     /// 칸 안의 우선순위: 대상(주민·시설) > 애완동물 > 채집물 > 밭일 > 드리우기 > 가구(놓기·거두기). 다만 앞 칸의 애완동물보다 고른 가구 놓기가 먼저다. 밭일은 앞 칸과 발밑만, 가구와 드리우기는 앞 칸만이다.
     /// 출하 상자와 함께 다니는 애완동물은 이웃 물러서기로 고르지 않는다 (출하는 앞 칸만, 동반은 앞 칸·발밑만. M10d R1). 먹기는 부르는 쪽이 걷는 동안 holdsDish 를 끈다.
+    /// 돌아서기 (Turn) 는 넣기가 앞 칸에서만 되기 때문에 있다: 설비를 등지거나 옆에 두고 선 손에게 "돌아서면 넣는다"를 옅게 보이고, 그 누름은 아무것도 쓰지 않는다.
+    /// 설비가 곁에 있는 동안에는 동반을 올리지 않는다 (설비 곁에서 멈춘 손이 든 수확물을 동반에게 먹이지 않게).
     /// 맨 마지막의 동반은 부르는 쪽이 offersCompanion 을 켰을 때만이다 (멈춰 서서 다른 제안 없이 기다린 뒤, CompanionWait). 자리는 Companion 이라 누른 프레임의 다시 묻기도 같은 규칙으로 본다.
     /// 고정: 지난번에 고른 칸이 이웃으로 아직 그대로 할 수 있고 가장 가까운 이웃보다 stickCells 넘게 멀어지지 않은 동안 바꾸지 않는다 (같은 거리의 둘 사이에서 걷는 동안 깜빡이지 않는다).
     /// 앞 칸·발밑이 생기면 그쪽이 이긴다.
@@ -77,8 +79,9 @@ namespace CatGames.CatVillage.Gameplay
                     continue;
                 }
 
+                // 돌아서기는 이웃 물러서기로 고르지 않는다 (다른 할 일이 하나도 없을 때만, 아래에서).
                 ActionKind kind = KindOf(cells[i]);
-                if (kind == ActionKind.None)
+                if (kind == ActionKind.None || kind == ActionKind.Turn)
                 {
                     continue;
                 }
@@ -112,7 +115,12 @@ namespace CatGames.CatVillage.Gameplay
                 return new ActionOffer(ActionKind.Eat, default, ActionSlot.Self, null);
             }
 
-            return offersCompanion ? PickCompanion(cells, count) : ActionOffer.None;
+            if (TryPickTurn(cells, count, out offer))
+            {
+                return offer;
+            }
+
+            return offersCompanion && !HasStationBeside(cells, count) ? PickCompanion(cells, count) : ActionOffer.None;
         }
 
         /// <summary>
@@ -147,9 +155,10 @@ namespace CatGames.CatVillage.Gameplay
                 }
 
                 // 설비에 넣기도 가방의 재료를 확인 없이 쓴다. 설비를 마주 볼 때(앞 칸)만이다 (꺼내기는 산출물 줍기처럼 곁에서도 된다. M11b).
+                // 가로·세로로 맞닿은 이웃이면 돌아서기다: 아무것도 쓰지 않고 그 설비를 앞 칸으로 만든다 (S18).
                 if (cell.TargetKind == ActionKind.Load && slot != ActionSlot.Front)
                 {
-                    return ActionKind.None;
+                    return slot == ActionSlot.Neighbor && cell.IsBeside ? ActionKind.Turn : ActionKind.None;
                 }
 
                 return cell.TargetKind;
@@ -291,6 +300,38 @@ namespace CatGames.CatVillage.Gameplay
 
             offer = best >= 0 ? new ActionOffer(bestKind, cells[best].Cell, ActionSlot.Neighbor, cells[best].Target) : ActionOffer.None;
             return best >= 0;
+        }
+
+        // 곁의 설비로 돌아서기. 둘이면 이웃의 순서 (가까운 순, 그다음 바라보는 쪽) 로.
+        private static bool TryPickTurn(ActionCell[] cells, int count, out ActionOffer offer)
+        {
+            int best = -1;
+            for (int i = 0; i < count; i++)
+            {
+                if (cells[i].Slot == ActionSlot.Neighbor && KindOf(cells[i]) == ActionKind.Turn
+                    && (best < 0 || IsBetterNeighbor(cells[i], ActionKind.Turn, cells[best], ActionKind.Turn)))
+                {
+                    best = i;
+                }
+            }
+
+            offer = best >= 0 ? new ActionOffer(ActionKind.Turn, cells[best].Cell, ActionSlot.Neighbor, cells[best].Target) : ActionOffer.None;
+            return best >= 0;
+        }
+
+        // 공방의 설비가 앞 칸이나 가로·세로 이웃에 있는가 (그 설비에 지금 할 일이 있든 없든).
+        private static bool HasStationBeside(ActionCell[] cells, int count)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                bool isBeside = cells[i].Slot == ActionSlot.Front || (cells[i].Slot == ActionSlot.Neighbor && cells[i].IsBeside);
+                if (isBeside && Has(cells[i].Facts, ActionFacts.Station))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         // 이웃에 선 함께 다니는 애완동물. 많아야 하나다. 자리를 Companion 으로 적어, 이웃에서는 고르지 않는 규칙(KindOf)과 섞이지 않게 한다.

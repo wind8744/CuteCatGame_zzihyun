@@ -1211,6 +1211,26 @@ MonoBehaviour:
     m_Key: notice.atelierHire
     m_Metadata:
       m_Items: []
+  - m_Id: 3385160815861760
+    m_Key: expand.atelier.byHand
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3385160824250368
+    m_Key: work.status.NoOneFree
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3385160824250369
+    m_Key: notice.atelierUses
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3385160824250370
+    m_Key: notice.atelierBusy.tomorrow
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3385160824250371
+    m_Key: notice.atelierBusy.nights
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

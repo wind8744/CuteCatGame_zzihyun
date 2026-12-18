@@ -63,7 +63,8 @@ namespace CatGames.CatVillage.Editor.Tests
         // 축사의 산출물을 쓰지 않는 레시피와 쓰는 레시피의 수의 아래쪽.
         private const int MinRecipesPerGroup = 2;
 
-        private const float FedSpeedMultiplier = 1.5f;
+        // M11b S18 의 리뷰 뒤에 1.5 에서 낮췄다 (사용자 결정 2026-12-18).
+        private const float FedSpeedMultiplier = 1.3f;
 
         // 먹기 전에 한 번 더 묻는 값의 문턱과 그 확인이 살아 있는 실제 시간 (초).
         private const int EatConfirmSellPrice = 100;
@@ -311,7 +312,7 @@ namespace CatGames.CatVillage.Editor.Tests
         }
 
         [Test]
-        public void Settings_FedSpeedMultiplier_IsOnePointFive()
+        public void Settings_FedSpeedMultiplier_IsOnePointThree()
         {
             Assert.AreEqual(FedSpeedMultiplier, LoadSettings().FedSpeedMultiplier);
         }

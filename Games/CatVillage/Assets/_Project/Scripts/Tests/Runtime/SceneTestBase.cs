@@ -1085,6 +1085,27 @@ namespace CatGames.CatVillage.Tests
                 extraSections);
         }
 
+        /// <summary>
+        /// LoadHome 과 같되 "almanac" 을 버전 1 로 심고 [정지] 로 켠다: 받을 자격의 목록이 없던 빌드 (M11a 까지) 가 쓴 도감이다.
+        /// inventoryJson 이 null 이면 진짜 시작 가방이다.
+        /// </summary>
+        protected IEnumerator LoadHomeWithLegacyAlmanac(Vector2Int catCell, string inventoryJson, string almanacJson)
+        {
+            FreezeTime();
+            var sections = new List<string>
+            {
+                "clock", PlayModeTestHelpers.ClockJson(SeededDay, SeededMinute),
+                "world", PlayModeTestHelpers.WorldJson(PlayModeTestHelpers.HomeRegionId, catCell.x, catCell.y),
+            };
+            AddSection(sections, "inventory", inventoryJson);
+            sections.Add(PlayModeTestHelpers.AlmanacSectionId);
+            sections.Add(almanacJson);
+
+            // 심은 파일은 다른 SaveSystem 이 썼다. 같은 폴더를 다시 읽어야 보인다 (Relaunch 가 한다).
+            PlayModeTestHelpers.WriteSaveWithLegacyAlmanac(SaveDirectory, Now, sections.ToArray());
+            yield return Relaunch(SceneNames.Game);
+        }
+
         /// <summary>지금 지역의 꾸미기 그림 층에서 그 칸의 타일 이름. 타일이 없으면 null.</summary>
         protected string DecorTileNameAt(Vector2Int cell)
         {

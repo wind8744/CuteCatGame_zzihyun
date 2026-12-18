@@ -65,7 +65,8 @@ namespace CatGames.CatVillage.Tests
         private const string NoBarnText = "No barn";
         private const string BoxFullText = "Box full";
         private const string NotBuiltText = "Not built";
-        private const string NoRancherText = "No rancher";
+        private const string NoRancherText = "Needs Animals";
+        private const string NoOneFreeText = "No one free";
         private const string NoSuppliesText = "No supplies";
 
         // 받는 상자의 것을 가방에 넣었을 때의 안내 가운데 가장 넓은 것 (상자의 상한).
@@ -166,7 +167,7 @@ namespace CatGames.CatVillage.Tests
             string[] jobLabels = { "Water", "Animals", "Workshop", "Gather" };
             string[] statusTexts = 
             {
-                NoCoinsText, BoxFullText, DayOffText, WorkedText, NoBarnText, NotBuiltText, NoRancherText, NoSuppliesText,
+                NoCoinsText, BoxFullText, DayOffText, WorkedText, NoBarnText, NotBuiltText, NoRancherText, NoSuppliesText, NoOneFreeText,
             };
 
             var texts = new List<TMP_Text>();

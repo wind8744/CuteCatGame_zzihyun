@@ -27,6 +27,7 @@ namespace CatGames.CatVillage.Tests
         private const string WorkedText = "Worked";
         private const string NoCoinsText = "No coins";
         private const string NotBuiltText = "Not built";
+        private const string NoOneFreeText = "No one free";
         private const string SixInBoxText = "Box 6/80";
 
         // 받는 상자에 심는 것.
@@ -99,12 +100,14 @@ namespace CatGames.CatVillage.Tests
                 PlayModeTestHelpers.CompletedQuestJson(FirstDay));
             yield return OpenWorkBoard();
 
-            // 줄 넷, 상태 글자 셋과 빈 글자 (공방은 짓기 전이다), 맡은 색·켜진 버튼·꺼진 버튼, 든 상자와 Take 가 한 장에 함께 보여야 눈으로 볼 수 있다.
+            // 줄 넷, 상태 글자 넷 (공방은 짓기 전이다), 맡은 색·켜진 버튼·꺼진 버튼, 든 상자와 Take 가 한 장에 함께 보여야 눈으로 볼 수 있다.
             Assert.AreEqual(RowCount, WorkWindow.RowCount, "찍을 창의 줄이 넷이 아니다");
             Assert.AreEqual(WorkedText, WorkWindow.GetStatusText(WaterRow), "찍을 줄의 상태가 일한 날의 것이 아니다");
             Assert.AreEqual(NoCoinsText, WorkWindow.GetStatusText(RanchRow), "찍을 줄의 상태가 재화가 모자란 날의 것이 아니다");
             Assert.AreEqual(NotBuiltText, WorkWindow.GetStatusText(AtelierRow), "짓지 않은 공방의 줄의 상태");
-            Assert.AreEqual(string.Empty, WorkWindow.GetStatusText(GatherRow), "맡은 주민이 없는 줄에 상태 글자가 있다");
+
+            // 맡길 수 있는 둘 (Mochi, Nabi) 이 다 일이 있어 채우기로 붙을 주민이 없다: 빈 줄이 그 까닭을 말한다 (S18).
+            Assert.AreEqual(NoOneFreeText, WorkWindow.GetStatusText(GatherRow), "맡은 주민이 없는 줄의 상태");
             for (int row = 0; row < RowCount; row++)
             {
                 Assert.IsFalse(WorkWindow.IsCellEnabled(row, KkamiColumn), "찍을 창에서 Kkami 의 버튼이 켜져 있다: 줄 " + row);

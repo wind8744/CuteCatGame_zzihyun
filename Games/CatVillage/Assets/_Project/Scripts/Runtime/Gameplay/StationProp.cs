@@ -86,6 +86,9 @@ namespace CatGames.CatVillage.Gameplay
         /// <summary>동작 버튼의 할 일. 주인이 지금의 칸으로 답한다 (할당 없음).</summary>
         public override ActionKind ActionKind => _atelier.GetAction(_index);
 
+        /// <summary>지금 누르면 가방의 재료 하나가 들어가는가 (넣기가 할 일이고 그 재료가 가방에 있다). 누른 채 이어 넣기가 묻는다. 할당 없음.</summary>
+        public bool CanLoad => _atelier.CanLoad(_index);
+
         /// <summary>그리는 것 전부의 뿌리 (원점이 발). 짓는 연출이 이것의 크기를 바꾼다.</summary>
         public Transform PictureRoot => _pictureRoot;
 

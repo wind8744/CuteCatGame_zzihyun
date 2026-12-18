@@ -4,6 +4,7 @@ using UnityEngine.InputSystem.Layouts;
 using UnityEngine.InputSystem.OnScreen;
 using UnityEngine.UI;
 using CatGames.CatVillage.Core;
+using CatGames.CatVillage.Data;
 using CatGames.Core;
 using CatGames.Core.Events;
 
@@ -13,6 +14,8 @@ namespace CatGames.CatVillage.UI
     /// 화면의 동작 버튼 (M10d). 누르는 동안 가상 게임패드의 버튼에 1 을 쓰고 그림을 조금 줄인다 (눌림 빛). 플레이어는 그 버튼이 묶인 Act 액션만 읽는다.
     /// 누른 손가락 하나만 따라간다: 다른 손가락(걷는 엄지)이 떼어져도 눌림이 풀리지 않는다.
     /// 그림은 지금 누르면 할 일(ActionOfferChanged)의 아이콘이다 (M10d S2). 할 일이 없으면 숨지 않고 흐린 발바닥이다 (엄지의 기준점).
+    /// 애완동물의 하트가 하는 일은 그림으로 갈린다 (M11b S18): 먹이 주기면 하트 곁에 먹일 아이템의 그림이 붙고, 집에 두기와 데려가기는 하트 대신 제 그림이다.
+    /// 옅은 제안 (멈춰 서 있어 뜬 곁의 동반, 곁의 설비로 돌아서기) 은 그림이 ControlSettings.SoftOfferAlpha 만큼 옅다.
     /// 게임플레이를 모른다: 버스의 값만 듣고, 켜질 때 지금 값을 묻는다 (ActionOfferRequested).
     /// 조작이 잠긴 동안(ControlsLockChanged, 창·대사·지도) 숨고 누름을 받지 않는다 (설계 2.7). 누르고 있던 손가락은 놓은 것으로 친다.
     /// 앱이 포커스를 잃거나 멈추면 누르던 손가락을 놓는다 (떼는 이벤트가 오지 않아 버튼이 눌린 채 굳지 않게, M10d R5. FloatingStick 과 같다).
@@ -41,10 +44,23 @@ namespace CatGames.CatVillage.UI
         [SerializeField] private Image _disc;
         [SerializeField] private Sprite _discSprite;
         [SerializeField] private Sprite _emptyDiscSprite;
+        [Tooltip("Icon shown instead of the heart when the press leaves the companion at home.")]
+        [SerializeField] private Sprite _keepHomeIcon;
+        [Tooltip("Icon shown instead of the heart when the press takes a friend along.")]
+        [SerializeField] private Sprite _takeAlongIcon;
+        [Tooltip("Small plate at the button's rim, shown only while the press would spend an item (feeding).")]
+        [SerializeField] private GameObject _itemBadge;
+        [Tooltip("The picture of the item the press would spend, on the badge.")]
+        [SerializeField] private Image _itemIcon;
+        [SerializeField] private ItemCatalog _catalog;
+        [Tooltip("Where the faintness of a soft offer comes from.")]
+        [SerializeField] private ControlSettings _controls;
 
         private int _pointerId = NoPointer;
         private EventBus _bus;
         private ActionKind _kind;
+        private ActionDetail _detail;
+        private bool _isSoft;
 
         /// <summary>손가락 하나가 누르고 있으면 true.</summary>
         public bool IsPressed => _pointerId != NoPointer;
@@ -57,6 +73,24 @@ namespace CatGames.CatVillage.UI
 
         /// <summary>지금 그린 할 일의 종류 (그림이 이것의 아이콘이다).</summary>
         public ActionKind ShownKind => _kind;
+
+        /// <summary>지금 그린 그 종류 안의 갈래 (애완동물의 하트가 하는 일).</summary>
+        public ActionDetail ShownDetail => _detail;
+
+        /// <summary>그림이 옅게 그려져 있으면 true (옅은 제안).</summary>
+        public bool IsSoftShown => _isSoft;
+
+        /// <summary>지금 그린 아이콘.</summary>
+        public Sprite ShownIcon => _icon.sprite;
+
+        /// <summary>아이콘의 지금 색 (옅은 제안이면 비침이 낮다).</summary>
+        public Color ShownIconColor => _icon.color;
+
+        /// <summary>쓸 아이템의 딱지가 보이면 true.</summary>
+        public bool IsItemBadgeShown => _itemBadge != null && _itemBadge.activeSelf;
+
+        /// <summary>딱지에 그린 아이템의 그림. 딱지가 없으면 null.</summary>
+        public Sprite ItemBadgeIcon => _itemIcon != null ? _itemIcon.sprite : null;
 
         /// <summary>눌림 고리가 보이면 true.</summary>
         public bool IsRingShown => _pressRing != null && _pressRing.enabled;
@@ -72,7 +106,7 @@ namespace CatGames.CatVillage.UI
         protected override void OnEnable()
         {
             base.OnEnable();
-            ShowKind(ActionKind.None);
+            Show(new ActionOfferChanged(ActionKind.None));
             _bus.Subscribe<ActionOfferChanged>(OnActionOfferChanged);
             _bus.Subscribe<ControlsLockChanged>(OnControlsLockChanged);
             _bus.Publish(new ActionOfferRequested());
@@ -150,7 +184,7 @@ namespace CatGames.CatVillage.UI
 
         private void OnActionOfferChanged(ActionOfferChanged changed)
         {
-            ShowKind(changed.Kind);
+            Show(changed);
         }
 
         private void OnControlsLockChanged(ControlsLockChanged changed)
@@ -176,10 +210,14 @@ namespace CatGames.CatVillage.UI
             }
         }
 
-        // 그 종류의 아이콘으로 바꾼다. 표에 없는 종류는 발바닥(0 번)이다.
-        private void ShowKind(ActionKind kind)
+        // 그 종류의 아이콘으로 바꾼다. 표에 없는 종류는 발바닥(0 번)이다. 제안이 바뀐 때에만 온다 (프레임마다가 아니다).
+        private void Show(ActionOfferChanged changed)
         {
+            ActionKind kind = changed.Kind;
             _kind = kind;
+            _detail = changed.Detail;
+            _isSoft = changed.IsSoft && kind != ActionKind.None;
+            ShowItemBadge(changed.Detail == ActionDetail.Feed ? changed.ItemId : null);
             Sprite disc = kind == ActionKind.None ? _emptyDiscSprite : _discSprite;
             if (_disc != null && disc != null && _disc.sprite != disc)
             {
@@ -192,8 +230,42 @@ namespace CatGames.CatVillage.UI
                 return;
             }
 
-            _icon.sprite = index >= 0 && index < _kindIcons.Length && _kindIcons[index] != null ? _kindIcons[index] : _kindIcons[0];
-            _icon.color = kind == ActionKind.None ? _emptyColor : _iconColor;
+            Sprite icon = index >= 0 && index < _kindIcons.Length && _kindIcons[index] != null ? _kindIcons[index] : _kindIcons[0];
+            if (changed.Detail == ActionDetail.KeepHome && _keepHomeIcon != null)
+            {
+                icon = _keepHomeIcon;
+            }
+            else if (changed.Detail == ActionDetail.TakeAlong && _takeAlongIcon != null)
+            {
+                icon = _takeAlongIcon;
+            }
+
+            Color color = kind == ActionKind.None ? _emptyColor : _iconColor;
+            if (_isSoft && _controls != null)
+            {
+                color.a *= _controls.SoftOfferAlpha;
+            }
+
+            _icon.sprite = icon;
+            _icon.color = color;
+        }
+
+        // 그 아이템의 그림을 딱지에 그리고 켠다. id 가 없거나 모르는 아이템이면 끈다.
+        private void ShowItemBadge(string itemId)
+        {
+            if (_itemBadge == null || _itemIcon == null)
+            {
+                return;
+            }
+
+            ItemDefinition item = null;
+            bool isShown = !string.IsNullOrEmpty(itemId) && _catalog != null && _catalog.TryGetItem(itemId, out item) && item.Icon != null;
+            if (isShown)
+            {
+                _itemIcon.sprite = item.Icon;
+            }
+
+            _itemBadge.SetActive(isShown);
         }
     }
 }

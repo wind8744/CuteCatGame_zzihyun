@@ -33,11 +33,14 @@ namespace CatGames.CatVillage.Gameplay
         // 한 번 눌러 설비에 들어가는 재료의 수 (날우유를 요리에 남길 수 있게 하나씩이다).
         private const int LoadedPerTap = 1;
 
-        // 아침의 "공방에서 다 됨" 줄의 순서 값. 어제의 줄들 (일꾼의 줄 13 까지) 의 아래다: 오늘 아침의 일이다.
-        private const int ReadyLineOrder = 14;
+        // 꺼내기를 제안하려면 가방에 들어가야 하는 가공품의 수.
+        private const int LeastCollected = 1;
 
-        // 아직 어느 날도 세지 않았다 (CountBecameReady).
-        private const int NoDay = 0;
+        // 익는 칸이 없는 설비의 "남은 밤".
+        private const int NoNights = 0;
+
+        // 아침의 "공방에서 기다리는 것" 줄의 순서 값. 어제의 줄들 (일꾼의 줄 13 까지) 의 아래다: 오늘 아침에 할 일이다.
+        private const int WaitingLineOrder = 14;
 
         // 남은 밤을 따로 그리는 익는 칸의 수의 상한 (설비 하나). 그보다 많은 칸은 막 넣은 것의 그림이 된다.
         private const int MaxPaintedBusy = 16;
@@ -79,10 +82,6 @@ namespace CatGames.CatVillage.Gameplay
         // 복원한 기록의 너무 먼 "다 되는 날"을 이미 당겼는가. 복원된 날짜를 처음 들은 때에 한 번 한다.
         private bool _hasPulledReadyDays;
 
-        // 아침에 막 다 된 칸의 수를 세어 둔 날짜와 그 수 (CountBecameReady). 그날 누가 먼저 꺼내도 같은 수가 남는다.
-        private int _countedDay = NoDay;
-        private int _countedReady;
-
         /// <summary>공방의 단계 (0 이 아직 짓지 않은 것).</summary>
         public int Level => _ledger.Level;
 
@@ -123,14 +122,12 @@ namespace CatGames.CatVillage.Gameplay
         {
             _bus.Subscribe<ClockChanged>(OnClockChanged);
             _bus.Subscribe<RegionEntered>(OnRegionEntered);
-            _bus.Subscribe<DayStarted>(OnDayStarted);
         }
 
         private void OnDisable()
         {
             _bus.Unsubscribe<ClockChanged>(OnClockChanged);
             _bus.Unsubscribe<RegionEntered>(OnRegionEntered);
-            _bus.Unsubscribe<DayStarted>(OnDayStarted);
         }
 
         private void OnDestroy()
@@ -163,8 +160,11 @@ namespace CatGames.CatVillage.Gameplay
         }
 
         /// <summary>
-        /// 동작 버튼이 그 설비에 할 일: 오늘 다 된 것이 있으면 꺼내기 (Collect), 없고 빈 칸이 있으면 넣기 (Load), 둘 다 아니면 None.
-        /// 꺼내기와 넣기를 한 번에 하지 않는다. 공방의 지역이 아니거나 그 단계에 아직 없는 설비거나 번호가 범위 밖이면 None. 할당이 없다 (프레임마다 물어도 된다).
+        /// 동작 버튼이 그 설비에 할 일: 오늘 다 된 것이 있으면 꺼내기 (Collect), 없고 빈 칸이 있으면 넣기 (Load),
+        /// 칸이 전부 익는 중이면 들여다보기 (Open: 언제 다 되는지 한 줄을 낸다, S18), 칸이 없으면 None.
+        /// 꺼내기와 넣기를 한 번에 하지 않는다. 다 된 것이 있어도 가방에 하나도 들어가지 않고, 빈 칸이 있고 그 재료가 가방에 있으면 넣기다 (S18):
+        /// 재료를 넣어 가방을 비우는 길이 막히지 않는다. 재료가 없으면 꺼내기 그대로고 누르면 가방이 가득 찼다고 알린다.
+        /// 공방의 지역이 아니거나 그 단계에 아직 없는 설비거나 번호가 범위 밖이면 None. 할당이 없다 (프레임마다 물어도 된다).
         /// </summary>
         public ActionKind GetAction(int station)
         {
@@ -173,15 +173,26 @@ namespace CatGames.CatVillage.Gameplay
                 return ActionKind.None;
             }
 
+            bool hasFree = _ledger.CountFree(station) > 0;
             if (_ledger.CountReady(station, _day) > 0)
             {
-                return ActionKind.Collect;
+                StationDefinition definition = _settings.GetStation(station);
+                bool isBagFull = !_inventory.CanAdd(definition.Product, LeastCollected);
+                return isBagFull && hasFree && FindInBag(definition.Ingredient.Id) >= 0 ? ActionKind.Load : ActionKind.Collect;
             }
 
-            return _ledger.CountFree(station) > 0 ? ActionKind.Load : ActionKind.None;
+            if (hasFree)
+            {
+                return ActionKind.Load;
+            }
+
+            return _ledger.CountFilled(station) > 0 ? ActionKind.Open : ActionKind.None;
         }
 
-        /// <summary>동작 버튼이 그 설비를 고른 채 눌렸다: 지금의 할 일 (GetAction) 을 한다. 일이 됐으면 true.</summary>
+        /// <summary>
+        /// 동작 버튼이 그 설비를 고른 채 눌렸다: 지금의 할 일 (GetAction) 을 한다. 넣었거나 꺼냈으면 true.
+        /// 들여다보기는 아무것도 바꾸지 않고 StationBusy 만 낸다 (false).
+        /// </summary>
         public bool Use(int station)
         {
             switch (GetAction(station))
@@ -190,9 +201,56 @@ namespace CatGames.CatVillage.Gameplay
                     return Collect(station) > 0;
                 case ActionKind.Load:
                     return Load(station);
+                case ActionKind.Open:
+                    _bus.Publish(new StationBusy(_settings.GetStation(station).Id, GetNightsLeft(station)));
+                    return false;
                 default:
                     return false;
             }
+        }
+
+        /// <summary>지금 그 설비를 누르면 가방의 재료 하나가 들어가는가: 할 일이 넣기고 그 재료가 가방에 있다. 할당이 없다.</summary>
+        public bool CanLoad(int station)
+        {
+            return GetAction(station) == ActionKind.Load && FindInBag(_settings.GetStation(station).Ingredient.Id) >= 0;
+        }
+
+        /// <summary>
+        /// 그 설비의 익는 칸 가운데 가장 먼저 다 되는 것까지 남은 밤의 수 (1 이면 내일 아침이다). 익는 칸이 없거나 번호가 범위 밖이면 0. 할당이 없다.
+        /// </summary>
+        public int GetNightsLeft(int station)
+        {
+            if (!IsStation(station))
+            {
+                return NoNights;
+            }
+
+            int soonest = NoNights;
+            for (int slot = 0; slot < _ledger.SlotCount; slot++)
+            {
+                int left = _ledger.GetSlotStation(slot) == station ? _ledger.GetSlotReadyDay(slot) - _day : NoNights;
+                if (left > NoNights && (soonest == NoNights || left < soonest))
+                {
+                    soonest = left;
+                }
+            }
+
+            return soonest;
+        }
+
+        /// <summary>
+        /// 공방에서 맨 먼저 손에 드는 가공품이면 true: 집들이 선물이 익는 설비의 것이고, 선물이 없는 표에서는 첫 설비의 것이다.
+        /// 그것을 처음 얻은 때가 "처음 손으로 꺼낸 때"다 (일꾼을 맡긴 적이 없으면). 일꾼의 주인이 묻는다. null·빈 글자는 false.
+        /// </summary>
+        public bool IsFirstProduct(string itemId)
+        {
+            if (string.IsNullOrEmpty(itemId) || _settings.StationCount == 0)
+            {
+                return false;
+            }
+
+            int station = IsStation(_settings.HousewarmingStation) ? _settings.HousewarmingStation : 0;
+            return string.Equals(_settings.GetStation(station).Product.Id, itemId, StringComparison.Ordinal);
         }
 
         /// <summary>
@@ -201,7 +259,7 @@ namespace CatGames.CatVillage.Gameplay
         /// </summary>
         public int Collect(int station)
         {
-            if (GetAction(station) != ActionKind.Collect)
+            if (!IsStation(station) || !InAtelier() || _ledger.GetCapacity(station) == 0 || _ledger.CountReady(station, _day) == 0)
             {
                 return 0;
             }
@@ -261,28 +319,50 @@ namespace CatGames.CatVillage.Gameplay
             _ledger.Load(station, _day);
             PaintStation(station);
             ShowUsed(station);
+
+            // 가방에서 무엇이 얼마나 나갔는지 (접힌 핫바 위의 "-1" 딱지가 듣는다).
+            _bus.Publish(new ItemSpent(definition.Ingredient.Id, LoadedPerTap));
             _bus.Publish(new StationUsed(ActionKind.Load, PositionOf(station)));
             return true;
         }
 
         /// <summary>
-        /// 그날 아침에 막 다 된 칸의 수 (모든 설비). 그 날짜를 처음 물은 때에 세어 두고 그날은 같은 수를 돌려준다:
-        /// 아침의 "다 됨 N" 을 세는 쪽과 그 아침에 꺼내 가는 쪽 (일꾼) 가운데 누가 먼저 불려도 같다. day 가 1 보다 작으면 0.
+        /// 그날 설비에서 손을 기다리는 것의 수: 지금 단계에 서 있는 모든 설비의 다 된 칸 (손으로만 쓰는 설비의 것, 상자가 가득 차 일꾼이 두고 간 것, 일꾼이 없는 날의 것).
+        /// 주인이 아는 날짜가 아니라 인자의 날짜로 센다 (새 날의 시작에는 주인의 날짜가 아직 어제다). 공방이 없거나 day 가 1 보다 작으면 0. 할당이 없다.
         /// </summary>
-        public int CountBecameReady(int day)
+        public int CountWaiting(int day)
         {
-            if (day < GameClock.FirstDay)
+            if (!IsBuilt || day < GameClock.FirstDay)
             {
                 return 0;
             }
 
-            if (day != _countedDay)
+            int waiting = 0;
+            for (int station = 0; station < _ledger.StationCount; station++)
             {
-                _countedDay = day;
-                _countedReady = _ledger.CountBecameReadyOn(day);
+                if (_ledger.GetCapacity(station) > 0)
+                {
+                    waiting += _ledger.CountReady(station, day);
+                }
             }
 
-            return _countedReady;
+            return waiting;
+        }
+
+        /// <summary>
+        /// 아침의 정산에 "공방에서 기다리는 것 N" 을 적는다 (CountWaiting). 0 이면 줄이 없다 (앞의 날이 적은 줄도 지운다: 비운 날들은 마지막 아침의 것만 남는다).
+        /// 일꾼의 하루치가 끝난 뒤에 일꾼의 주인이 부른다: 같은 새 날의 시작을 듣는 순서에 기대지 않고, 일꾼이 꺼내 간 것은 세지 않는다.
+        /// summary 가 null 이면 아무 일도 없다.
+        /// </summary>
+        public void ReportWaiting(DaySummary summary, int day)
+        {
+            if (summary == null)
+            {
+                return;
+            }
+
+            summary.SetCount(
+                GameText.Get(GameText.CurrentTable(), TextKeys.SummaryLineAtelierWaiting), CountWaiting(day), WaitingLineOrder);
         }
 
         /// <summary>
@@ -313,9 +393,6 @@ namespace CatGames.CatVillage.Gameplay
             {
                 return 0;
             }
-
-            // 꺼내기 전에 그 아침에 다 된 수를 세어 둔다. 같은 이벤트를 듣는 일꾼의 주인이 먼저 불려도 정산의 "다 됨 N" 이 줄지 않는다.
-            CountBecameReady(day);
 
             // 칸의 점은 뒤따르는 ClockChanged 가 새 날짜로 다시 그린다 (OnClockChanged).
             return AtelierShift.Run(_ledger, _shiftIngredientIds, crate, day);
@@ -381,7 +458,7 @@ namespace CatGames.CatVillage.Gameplay
             bool isBuilding = _ledger.Level == BaseLevel;
             StringTable table = GameText.CurrentTable();
             string title = GameText.Get(table, isBuilding ? TextKeys.ExpandAtelierBuildTitle : TextKeys.ExpandAtelierTitle);
-            string opens = FormatOpens(table, isBuilding, _settings.HousewarmingStation >= 0);
+            string opens = FormatOpens(table, isBuilding, _settings.HousewarmingStation >= 0, OpensHandStation(next));
             bool isBuying = await ExpansionOffer.ShowAsync(
                 _expandConfirm, title, opens, isBuilding ? TextKeys.ExpandBuild : TextKeys.ExpandConfirm,
                 _expansion.GetAtelierPrice(next), _economy.Coins, string.Empty, cancellationToken);
@@ -392,10 +469,11 @@ namespace CatGames.CatVillage.Gameplay
         }
 
         /// <summary>
-        /// 확인 창의 본문: 지을 때는 무엇이 서는지 한 줄이고 집들이 선물이 있으면 그 아래에 한 줄이 붙는다. 넓힐 때는 무엇이 느는지 한 줄이다.
+        /// 확인 창의 본문: 지을 때는 무엇이 서는지 한 줄이고 집들이 선물이 있으면 그 아래에 한 줄이 붙는다. 넓힐 때는 무엇이 느는지 한 줄이고,
+        /// 그 단계에 일꾼이 맡지 않는 설비 (숙성 선반) 가 새로 서면 손으로 올린다는 한 줄이 붙는다 (S18).
         /// 창을 띄울 때만 부른다 (문자열을 만든다). table 이 null 이면 ArgumentNullException.
         /// </summary>
-        public static string FormatOpens(StringTable table, bool isBuilding, bool hasGift)
+        public static string FormatOpens(StringTable table, bool isBuilding, bool hasGift, bool opensHandStation)
         {
             if (table == null)
             {
@@ -404,7 +482,8 @@ namespace CatGames.CatVillage.Gameplay
 
             if (!isBuilding)
             {
-                return GameText.Get(table, TextKeys.ExpandAtelierOpens);
+                string more = GameText.Get(table, TextKeys.ExpandAtelierOpens);
+                return opensHandStation ? more + "\n" + GameText.Get(table, TextKeys.ExpandAtelierByHand) : more;
             }
 
             string opens = GameText.Get(table, TextKeys.ExpandAtelierBuildOpens);
@@ -427,7 +506,6 @@ namespace CatGames.CatVillage.Gameplay
             int dropped = AtelierSaveCodec.Restore(data, restored);
             _ledger = restored;
             _hasPulledReadyDays = false;
-            _countedDay = NoDay;
 
             // 끝 단계를 넘는 값은 잘라 읽는다 (수치를 줄인 빌드에서는 정상 저장도 넘는다).
             if (restored.Level != data.Level)
@@ -482,6 +560,21 @@ namespace CatGames.CatVillage.Gameplay
         private bool IsStation(int station)
         {
             return station >= 0 && station < _ledger.StationCount;
+        }
+
+        // 그 단계에서 처음 서는 설비 가운데 일꾼이 맡지 않는 것 (손으로만 쓰는 것) 이 있는가.
+        private bool OpensHandStation(int level)
+        {
+            for (int i = 0; i < _settings.StationCount; i++)
+            {
+                StationDefinition definition = _settings.GetStation(i);
+                if (!definition.WorkerLoads && definition.GetSlotCount(level) > 0 && definition.GetSlotCount(level - 1) == 0)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         // 단계를 하나 올리고 그 자리에서 그림, 연출, 표지판, 알림까지 끝낸다. withGift 면 지을 때 (0 → 1) 집들이 선물을 넣는다.
@@ -788,22 +881,6 @@ namespace CatGames.CatVillage.Gameplay
             }
 
             Paint();
-        }
-
-        // DayCycle 이 날을 넘긴 뒤, 새 날의 ClockChanged 와 저장보다 앞에 온다. 꺼 둔 날에는 날마다 같은 정산으로 온다.
-        // 그 아침에 막 다 된 칸을 메시지의 날짜로 센다 (주인의 _day 는 이때 아직 어제다). 칸 하나는 제 날에 한 번만 세어지므로 여러 날이 모여도 맞다.
-        private void OnDayStarted(DayStarted message)
-        {
-            if (message.Summary == null)
-            {
-                return;
-            }
-
-            int ready = CountBecameReady(message.Day);
-            if (ready > 0)
-            {
-                message.Summary.AddCount(GameText.Get(GameText.CurrentTable(), TextKeys.SummaryLineAtelierReady), ready, ReadyLineOrder);
-            }
         }
 
         // 분마다 온다 (할당 없음). 처음 듣는 것은 DayCycle.Start 가 복원된 날짜로 낸 것이다: 씬의 모든 복원이 끝난 뒤고 첫 날 넘김보다 앞이다.

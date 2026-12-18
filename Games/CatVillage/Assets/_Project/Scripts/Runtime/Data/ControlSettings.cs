@@ -22,6 +22,9 @@ namespace CatGames.CatVillage.Data
         [SerializeField, Range(0f, 2f)] private float _playerClaimDelaySeconds = 0.3f;
         [SerializeField, Range(0f, 1f)] private float _reelSteerSeconds = 0.2f;
         [SerializeField, Range(0.1f, 2f)] private float _companionOfferSeconds = 0.5f;
+        [SerializeField, Range(0.1f, 2f)] private float _loadRepeatSeconds = 0.4f;
+        [SerializeField, Range(0f, 2f)] private float _loadAfterCollectSeconds = 0.35f;
+        [SerializeField, Range(0.1f, 1f)] private float _softOfferAlpha = 0.55f;
         [SerializeField, Min(88f)] private float _actionButtonSize = 200f;
         [SerializeField, Min(88f)] private float _actionButtonHitSize = 250f;
 
@@ -98,6 +101,24 @@ namespace CatGames.CatVillage.Data
         /// 짧게 끊어 걸을 때 표시가 깜빡이지 않고, 도착하자마자 누른 것이 애완동물에게 가지 않을 만큼이다 (0.3–0.8 사이에서 느낌으로 맞춘다).
         /// </summary>
         public float CompanionOfferSeconds => _companionOfferSeconds;
+
+        /// <summary>
+        /// 공방의 설비에 넣기를 누른 채 쥐고 있으면 이만큼(실제 시간, 초)마다 하나씩 더 넣는다 (M11b S18). 짧게 누른 손이 둘을 넣지 않을 만큼 길고,
+        /// 넣다가 원하는 수에서 뗄 수 있을 만큼 느리다 (날것을 남길 수 있다).
+        /// </summary>
+        public float LoadRepeatSeconds => _loadRepeatSeconds;
+
+        /// <summary>
+        /// 공방의 설비에서 꺼낸 누름 뒤, 손을 떼고 이만큼(실제 시간, 초) 지나야 그 설비의 넣기가 제안이 된다 (M11b S18).
+        /// 다 된 것을 연달아 눌러 꺼내던 손이 방금 꺼낸 것을 도로 넣지 않는다.
+        /// </summary>
+        public float LoadAfterCollectSeconds => _loadAfterCollectSeconds;
+
+        /// <summary>
+        /// 옅은 제안 (ActionOffer.IsSoft: 멈춰 서 있어 뜬 곁의 동반, 곁의 설비로 돌아서기) 의 대상 꺾쇠와 버튼 그림에 곱하는 비침 (M11b S18).
+        /// 보통의 제안보다 한 단계 옅고, 할 일이 없을 때의 흐린 발바닥보다는 또렷하다.
+        /// </summary>
+        public float SoftOfferAlpha => _softOfferAlpha;
 
         /// <summary>동작 버튼 그림의 지름 (캔버스 단위).</summary>
         public float ActionButtonSize => _actionButtonSize;

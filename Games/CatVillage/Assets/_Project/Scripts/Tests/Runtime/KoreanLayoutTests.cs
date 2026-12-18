@@ -302,7 +302,8 @@ namespace CatGames.CatVillage.Tests
                         TextKeys.NoticePetNotFood, TextKeys.NoticePetSulking, TextKeys.NoticePetFollows, TextKeys.NoticePetStays,
                         TextKeys.NoticeKeepsake, TextKeys.NoticeFestivalOver, TextKeys.NoticeFestivalNoTickets,
                         TextKeys.NoticeAtelierBuilt, TextKeys.NoticeAtelierHire, TextKeys.NoticeAtelierExpanded, TextKeys.AtelierNeeds("CheeseVat"),
-                        TextKeys.AtelierNeeds("PickleJar"), TextKeys.AtelierNeeds("AgingShelf"),
+                        TextKeys.AtelierNeeds("PickleJar"), TextKeys.AtelierNeeds("AgingShelf"), TextKeys.NoticeAtelierUses,
+                        TextKeys.NoticeAtelierBusyTomorrow,
                     };
                     return One(NoticePath, Texts(table, keys));
                 }
@@ -310,7 +311,11 @@ namespace CatGames.CatVillage.Tests
                 case "NoticeShipped":
                     return One(NoticePath, GameText.Format(table, TextKeys.NoticeShipped, "444"));
                 case "NoticeCrateTaken":
-                    return One(NoticePath, GameText.Format(table, TextKeys.NoticeCrateTaken, "44"));
+                    // 수 하나를 받는 안내들: 받는 상자에서 꺼낸 수, 익는 설비의 남은 밤의 수 (S18).
+                    return One(
+                        NoticePath,
+                        GameText.Format(table, TextKeys.NoticeCrateTaken, "44"),
+                        GameText.Format(table, TextKeys.NoticeAtelierBusyNights, "4"));
                 case "NoticePetCounts":
                     return One(
                         NoticePath,
@@ -402,7 +407,7 @@ namespace CatGames.CatVillage.Tests
                     AddCountLine(summary, table, TextKeys.SummaryLineBrought, "44");
                     AddCountLine(summary, table, TextKeys.SummaryLineWages, "444");
                     AddCountLine(summary, table, TextKeys.SummaryLineSkipped, "4");
-                    AddCountLine(summary, table, TextKeys.SummaryLineAtelierReady, "44");
+                    AddCountLine(summary, table, TextKeys.SummaryLineAtelierWaiting, "44");
                     string body = DaySummaryFormatter.FormatBody(table, summary, ClockStepMinutes, Seasons.DaysPerSeason);
                     Assert.AreEqual(14, body.Split('\n').Length, "전제: 정산 본문이 열네 줄이다");
                     return One(summaryBase + "Body$", body);

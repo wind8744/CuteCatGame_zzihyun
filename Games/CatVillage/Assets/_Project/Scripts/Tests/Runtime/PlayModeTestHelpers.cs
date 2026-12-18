@@ -74,6 +74,12 @@ namespace CatGames.CatVillage.Tests
         public const int RanchSectionVersion = 2;
 
         /// <summary>
+        /// 세이브 섹션 "almanac" 의 지금 버전 (M11b S18). 버전 2 는 끝에 받을 자격을 얻은 기념 가구의 목록이 붙는다 (없으면 빈 목록으로 읽힌다).
+        /// 버전 1 (M11a 까지) 은 그 목록이 없어, 읽을 때 그때의 칸으로 다 찼던 분류의 자격을 한 번 채운다.
+        /// </summary>
+        public const int AlmanacSectionVersion = 2;
+
+        /// <summary>
         /// 밭과 축사를 1 단계, 2 단계로 넓히는 값. SO_ExpansionSettings_Main 의 값과 같다 (§9 174, 175).
         /// 넓히기 시험들은 값을 따로 적지 않고 이 넷을 쓴다. 에셋과 같은지는 FarmExpansionBuyTests 와 RanchExpansionTests 가 NextExpansionPrice 로 본다.
         /// </summary>
@@ -221,8 +227,8 @@ namespace CatGames.CatVillage.Tests
         public const int CatnipCookieSellPrice = 120;
         public const int CarrotCakeSellPrice = 345;
 
-        /// <summary>요리를 먹은 날의 걷기 속도 배율. SO_CookingSettings_Main 의 값과 같다.</summary>
-        public const float FedSpeedMultiplier = 1.5f;
+        /// <summary>요리를 먹은 날의 걷기 속도 배율. SO_CookingSettings_Main 의 값과 같다 (M11b S18 에 1.5 에서 낮췄다. 사용자 결정 2026-12-18).</summary>
+        public const float FedSpeedMultiplier = 1.3f;
 
         /// <summary>세이브 섹션 "work" 의 id 와, 저장 파일에 들어가는 일의 id 넷.</summary>
         public const string WorkSectionId = "work";
@@ -305,7 +311,7 @@ namespace CatGames.CatVillage.Tests
 
         // 도감 (세이브 섹션 "almanac" 버전 1). 분류(탭)의 번호는 SO_AlmanacSettings_Main 의 순서다.
         public const string AlmanacSectionId = "almanac";
-        public const string EmptyAlmanacJson = "{\"_items\":[],\"_gifts\":[]}";
+        public const string EmptyAlmanacJson = "{\"_items\":[],\"_gifts\":[],\"_earned\":[]}";
         public const int CropsTab = 0;
         public const int FishTab = 1;
         public const int ForageTab = 2;
@@ -555,7 +561,7 @@ namespace CatGames.CatVillage.Tests
 
         /// <summary>
         /// 섹션들을 담은 정상 세이브 파일을 폴더에 만든다. sections 는 id 와 JSON 을 번갈아 준다.
-        /// "inventory" 는 InventorySectionVersion 으로, "clock" 은 ClockSectionVersion 으로, "farm" 은 FarmSectionVersion 으로, "ranch" 는 RanchSectionVersion 으로,
+        /// "inventory" 는 InventorySectionVersion 으로, "clock" 은 ClockSectionVersion 으로, "farm" 은 FarmSectionVersion 으로, "ranch" 는 RanchSectionVersion 으로, "almanac" 은 AlmanacSectionVersion 으로,
         /// 나머지는 버전 1 로 쓴다.
         /// 게임이 이미 저장한 폴더에 다시 심을 수 있어야 한다 (더 낮은 버전으로 등록하면 SaveSystem 이 더 새 섹션이라며 오류를 낸다).
         /// 버전 1 의 시계를 심으려면 WriteLegacySave 나 WriteRawSave 를, 버전 1 의 밭을 심으려면 WriteSaveWithLegacyFarm 을,
@@ -584,6 +590,16 @@ namespace CatGames.CatVillage.Tests
         public static void WriteSaveWithLegacyFarm(string directory, long unixSeconds, params string[] sections)
         {
             WriteSections(directory, unixSeconds, id => id == FarmSectionId ? FirstSectionVersion : CurrentVersionOf(id), sections);
+        }
+
+        /// <summary>
+        /// WriteSave 와 같되 "almanac" 만 버전 1 로 쓴다: 받을 자격의 목록이 없던 때 (M11a 까지, M11b S17 까지) 의 빌드가 쓴 도감이다.
+        /// 게임이 아직 저장하지 않은 폴더에만 쓴다 (버전 2 의 almanac 이 있는 폴더에서는 SaveSystem 이 더 새 섹션이라며 오류를 낸다).
+        /// </summary>
+        public static void WriteSaveWithLegacyAlmanac(string directory, long unixSeconds, params string[] sections)
+        {
+            WriteSections(
+                directory, unixSeconds, id => id == AlmanacSectionId ? FirstSectionVersion : CurrentVersionOf(id), sections);
         }
 
         /// <summary>
@@ -621,6 +637,8 @@ namespace CatGames.CatVillage.Tests
                     return FarmSectionVersion;
                 case RanchSectionId:
                     return RanchSectionVersion;
+                case AlmanacSectionId:
+                    return AlmanacSectionVersion;
                 default:
                     return FirstSectionVersion;
             }
@@ -651,6 +669,14 @@ namespace CatGames.CatVillage.Tests
             var reader = new TestSaveable(sectionId, int.MaxValue, null);
             new SaveSystem(directory, () => 0L).Register(reader);
             return reader.RestoredJson;
+        }
+
+        /// <summary>디스크의 세이브에서 그 섹션이 적힌 버전을 꺼낸다. 없으면 0. ReadSection 과 같은 길로 읽는다.</summary>
+        public static int ReadSectionVersion(string directory, string sectionId)
+        {
+            var reader = new TestSaveable(sectionId, int.MaxValue, null);
+            new SaveSystem(directory, () => 0L).Register(reader);
+            return reader.RestoredVersion;
         }
 
         public static string SaveFilePath(string directory)
@@ -1268,6 +1294,32 @@ namespace CatGames.CatVillage.Tests
                 }
 
                 builder.Append(giftJsons[i]);
+            }
+
+            builder.Append("]}");
+            return builder.ToString();
+        }
+
+        /// <summary>
+        /// 버전 1 모양의 "almanac" JSON (AlmanacJson 이 만든 것) 에 받을 자격의 목록을 붙인 버전 2 의 글자. 지금 빌드가 저장한 글자와 견줄 때 쓴다.
+        /// trophyIds 가 없으면 빈 목록이 붙는다.
+        /// </summary>
+        public static string AlmanacJsonWithEarned(string versionOneJson, params string[] trophyIds)
+        {
+            Assert.IsTrue(versionOneJson.EndsWith("]}", StringComparison.Ordinal), "버전 1 모양의 almanac JSON 이 아니다");
+            var builder = new StringBuilder(versionOneJson, 0, versionOneJson.Length - 1, versionOneJson.Length + 32);
+            builder.Append(",\"_earned\":[");
+            int count = trophyIds == null ? 0 : trophyIds.Length;
+            for (int i = 0; i < count; i++)
+            {
+                if (i > 0)
+                {
+                    builder.Append(',');
+                }
+
+                builder.Append('"');
+                builder.Append(trophyIds[i]);
+                builder.Append('"');
             }
 
             builder.Append("]}");

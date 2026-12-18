@@ -30,8 +30,8 @@ namespace CatGames.CatVillage.Editor
         /// </summary>
         internal const int FirstDishCount = 6;
 
-        // 요리를 먹은 날의 걷기 속도 배율 (SO_CookingSettings_Main).
-        private const float FedSpeedMultiplier = 1.5f;
+        // 요리를 먹은 날의 걷기 속도 배율 (SO_CookingSettings_Main). M11b S18 의 리뷰 뒤에 1.5 에서 낮췄다 (사용자 결정 2026-12-18).
+        private const float FedSpeedMultiplier = 1.3f;
 
         // 출하 값이 이 값 이상인 요리는 먹기 전에 한 번 더 묻는다 (Pudding 165, CatnipCookie 120, CarrotCake 345, CheeseOmelet 315, EggSalad 360). 그 확인이 살아 있는 실제 시간 (초).
         private const int EatConfirmSellPrice = 100;

@@ -59,6 +59,12 @@ namespace CatGames.CatVillage.Editor
         private const float PlayerClaimDelaySeconds = 0.3f;
         private const float ReelSteerSeconds = 0.2f;
         private const float CompanionOfferSeconds = 0.5f;
+
+        // 공방의 설비 (M11b S18): 넣기를 쥐고 있을 때 이어 넣는 간격, 꺼낸 뒤 손을 떼고 넣기가 뜰 때까지의 틈 (실제 시간, 초),
+        // 옅은 제안 (곁의 동반, 곁의 설비로 돌아서기) 의 꺾쇠와 버튼 그림에 곱하는 비침.
+        private const float LoadRepeatSeconds = 0.4f;
+        private const float LoadAfterCollectSeconds = 0.35f;
+        private const float SoftOfferAlpha = 0.55f;
         // 동작 버튼은 가장 작은 폰(SE 가로)에서 72 pt, 누르는 영역 88 pt (사용자 결정 §9 168). 1 단위 ≈ 0.3473 pt.
         private const float ActionButtonSize = 208f;
         private const float ActionButtonHitSize = 254f;
@@ -118,6 +124,12 @@ namespace CatGames.CatVillage.Editor
         private const float PawRatio = 0.55f;
         private const float ActionIconRatio = 0.62f;
 
+        // 먹이 주기의 딱지 (M11b S18): 버튼 그림의 오른쪽 위 테에 걸친 작은 원판과 그 안의 아이템 그림. 원판과 그림의 지름은 버튼 그림의 이 비율이고,
+        // 가운데는 버튼의 가운데에서 버튼 반지름의 이 비율만큼 오른쪽 위다 (왼쪽 위 바깥은 글쇠 이름의 자리다).
+        private const float ActionBadgeRatio = 0.42f;
+        private const float ActionBadgeIconRatio = 0.3f;
+        private const float ActionBadgeOffsetRatio = 0.68f;
+
         // 할 일이 없을 때: 아이콘은 따뜻한 베이지 발바닥(그림 자체의 색), 원판은 불투명한 베이지 원판과 옅은 테(UiKit.HudDiscIdle)다.
         // 숨기지 않는다 (엄지의 기준점, M10d R2). 비치게 두면 뒤의 덤불 선이 비쳐 얼룩졌다 (M10d R3).
 
@@ -163,6 +175,9 @@ namespace CatGames.CatVillage.Editor
             SetFloat(settings, "_playerClaimDelaySeconds", PlayerClaimDelaySeconds);
             SetFloat(settings, "_reelSteerSeconds", ReelSteerSeconds);
             SetFloat(settings, "_companionOfferSeconds", CompanionOfferSeconds);
+            SetFloat(settings, "_loadRepeatSeconds", LoadRepeatSeconds);
+            SetFloat(settings, "_loadAfterCollectSeconds", LoadAfterCollectSeconds);
+            SetFloat(settings, "_softOfferAlpha", SoftOfferAlpha);
             SetFloat(settings, "_actionButtonSize", ActionButtonSize);
             SetFloat(settings, "_actionButtonHitSize", ActionButtonHitSize);
             SetFloat(settings, "_markPadding", MarkPadding);
@@ -301,6 +316,18 @@ namespace CatGames.CatVillage.Editor
             icon.raycastTarget = false;
             Place(icon.rectTransform, Vector2.zero, Vector2.one * settings.ActionButtonSize * ActionIconRatio);
 
+            // 먹일 아이템의 딱지. 먹이 주기가 제안일 때만 켜진다 (그림은 ActionPadButton 이 넣는다).
+            Image badge = CreateImage(picture.transform, "ItemBadge", Color.white);
+            badge.sprite = UiKit.Load(UiKit.HudDisc);
+            badge.raycastTarget = false;
+            float badgeOffset = settings.ActionButtonSize * 0.5f * ActionBadgeOffsetRatio;
+            Place(badge.rectTransform, new Vector2(badgeOffset, badgeOffset), Vector2.one * settings.ActionButtonSize * ActionBadgeRatio);
+            Image badgeIcon = CreateImage(badge.transform, "Icon", Color.white);
+            badgeIcon.preserveAspect = true;
+            badgeIcon.raycastTarget = false;
+            Place(badgeIcon.rectTransform, Vector2.zero, Vector2.one * settings.ActionButtonSize * ActionBadgeIconRatio);
+            badge.gameObject.SetActive(false);
+
             var kinds = (ActionKind[])System.Enum.GetValues(typeof(ActionKind));
             var icons = new List<Object>();
             for (int i = 0; i < kinds.Length; i++)
@@ -325,6 +352,12 @@ namespace CatGames.CatVillage.Editor
             SetObject(button, "_disc", picture);
             SetObject(button, "_discSprite", picture.sprite);
             SetObject(button, "_emptyDiscSprite", UiKit.Load(UiKit.HudDiscIdle));
+            SetObject(button, "_keepHomeIcon", UiKit.LoadActionIcon(UiKit.ActionHome));
+            SetObject(button, "_takeAlongIcon", UiKit.LoadActionIcon(UiKit.ActionFollow));
+            SetObject(button, "_itemBadge", badge.gameObject);
+            SetObject(button, "_itemIcon", badgeIcon);
+            SetObject(button, "_catalog", LoadRequiredAsset<ItemCatalog>(PlaceholderFarming.CatalogAssetPath));
+            SetObject(button, "_controls", settings);
             return button;
         }
 

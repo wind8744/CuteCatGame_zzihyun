@@ -18,7 +18,8 @@ namespace CatGames.CatVillage.UI
     /// 칸을 고르거나 핫바 밖을 누르면 접힌다. 바깥 누름은 막지 않으므로 그 자리의 UI(조이스틱 구역, 동작 버튼)도 그대로 받는다. 조이스틱을 밀거나 동작을 눌러도 접힌다. 언제나 접힌 채 시작한다 (저장하지 않는다).
     /// 칸이 눌리면 HotbarSlotTapped 를 낸다. 가방의 값은 버스 이벤트로만 받는다 (가방을 직접 알지 못한다). 수량 글자는 값이 바뀔 때만 다시 만든다.
     /// 고른 것이 없으면 접힌 칸에 가방 그림과 "찬 칸/칸 수" 를 보인다. 가방에 무엇이 들면(ItemAdded) 접힌 칸 위에 그 그림과 "+N" 을 잠깐 띄우고 칸을 한 번 튀게 한다 (M10c R2).
-    /// 같은 것이 떠 있는 동안 또 들면 수를 더한다. 펼친 동안은 띄우지 않는다. 표시와 튐은 미리 만든 오브젝트를 다시 쓰고 Update 는 할당하지 않는다.
+    /// 같은 것이 떠 있는 동안 또 들면 수를 더한다. 펼친 동안은 띄우지 않는다.
+    /// 동작 버튼이 확인 없이 가방의 것을 썼을 때 (ItemSpent: 공방의 설비에 넣기, M11b S18) 는 같은 자리에 그 그림과 "-N" 을 띄운다. 같은 것을 이어 쓰면 수를 더한다. 표시와 튐은 미리 만든 오브젝트를 다시 쓰고 Update 는 할당하지 않는다.
     /// </summary>
     public sealed class HotbarHud : MonoBehaviour
     {
@@ -37,6 +38,7 @@ namespace CatGames.CatVillage.UI
         // 접힌 칸의 가방 글자와 든 것의 수 (숫자뿐이라 표를 지나지 않는다).
         private const string BagCountFormat = "{0}/{1}";
         private const string GainCountFormat = "+{0}";
+        private const string SpentCountFormat = "-{0}";
 
         // 꺾쇠는 접혀 있으면 위(펼침)를, 펼쳐 있으면 아래(접음)를 가리킨다.
         private const float ChevronCollapsedAngle = 0f;
@@ -79,7 +81,7 @@ namespace CatGames.CatVillage.UI
         private int _filledCount;
         private int _shownFilledCount = NothingDrawn;
 
-        // 떠 있는 "+N" 의 아이템과 합한 수, 남은 시간 (실제 시간). 튐의 남은 시간. 저장하지 않는다.
+        // 떠 있는 "+N" 의 아이템과 합한 수 (나간 것 "-N" 이면 음수), 남은 시간 (실제 시간). 튐의 남은 시간. 저장하지 않는다.
         private string _gainItemId;
         private int _gainTotal;
         private float _gainRemaining;
@@ -112,7 +114,7 @@ namespace CatGames.CatVillage.UI
         /// <summary>접힌 칸의 가방 글자 ("찬 칸/칸 수").</summary>
         public string BagCountText => _bagCount.text;
 
-        /// <summary>가방에 든 것의 "+N" 표시가 떠 있으면 true.</summary>
+        /// <summary>가방에 든 것의 "+N" (나간 것의 "-N") 표시가 떠 있으면 true.</summary>
         public bool IsGainShown => _gain.activeSelf;
 
         /// <summary>떠 있는 "+N" 의 그림.</summary>
@@ -165,6 +167,7 @@ namespace CatGames.CatVillage.UI
             _bus.Subscribe<HotbarSlotChanged>(OnHotbarSlotChanged);
             _bus.Subscribe<HotbarSelectionChanged>(OnHotbarSelectionChanged);
             _bus.Subscribe<ItemAdded>(OnItemAdded);
+            _bus.Subscribe<ItemSpent>(OnItemSpent);
         }
 
         private void OnDisable()
@@ -184,6 +187,7 @@ namespace CatGames.CatVillage.UI
             _bus.Unsubscribe<HotbarSlotChanged>(OnHotbarSlotChanged);
             _bus.Unsubscribe<HotbarSelectionChanged>(OnHotbarSelectionChanged);
             _bus.Unsubscribe<ItemAdded>(OnItemAdded);
+            _bus.Unsubscribe<ItemSpent>(OnItemSpent);
             HideGain();
         }
 
@@ -499,16 +503,28 @@ namespace CatGames.CatVillage.UI
         // 가방에 든 것: 접혀 있으면 그 그림과 "+N" 을 띄우고 칸을 튀게 한다. 같은 것이 떠 있으면 수를 더하고 시간을 다시 잰다.
         private void OnItemAdded(ItemAdded message)
         {
-            if (IsExpanded || message.Count <= 0 || !_catalog.TryGetItem(message.ItemId, out ItemDefinition item))
+            ShowChange(message.ItemId, message.Count, 1);
+        }
+
+        // 동작 버튼이 확인 없이 쓴 것: 접혀 있으면 그 그림과 "-N" 을 띄운다. 같은 것을 이어 쓰면 수를 더하고 시간을 다시 잰다.
+        private void OnItemSpent(ItemSpent message)
+        {
+            ShowChange(message.ItemId, message.Count, -1);
+        }
+
+        // sign 은 든 것이면 1, 나간 것이면 -1. 떠 있는 것과 아이템도 방향도 같을 때만 수를 더한다.
+        private void ShowChange(string itemId, int count, int sign)
+        {
+            if (IsExpanded || count <= 0 || !_catalog.TryGetItem(itemId, out ItemDefinition item))
             {
                 return;
             }
 
-            bool sameAsShown = _gain.activeSelf && _gainItemId == item.Id;
-            _gainTotal = sameAsShown ? _gainTotal + message.Count : message.Count;
+            bool sameAsShown = _gain.activeSelf && _gainItemId == item.Id && _gainTotal * sign > 0;
+            _gainTotal = (sameAsShown ? _gainTotal : 0) + count * sign;
             _gainItemId = item.Id;
             _gainIcon.sprite = item.Icon;
-            _gainCount.SetText(GainCountFormat, (float)_gainTotal);
+            _gainCount.SetText(sign > 0 ? GainCountFormat : SpentCountFormat, (float)Mathf.Abs(_gainTotal));
             _gain.SetActive(true);
             _gainRemaining = _settings.GainShowSeconds;
             _bounceRemaining = _settings.GainBounceSeconds;

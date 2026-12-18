@@ -1,10 +1,18 @@
+using System;
 using System.Collections;
 using System.Globalization;
+using System.IO;
+using System.Reflection;
 using UnityEngine;
 using UnityEngine.TestTools;
+using UnityEngine.TestTools.Constraints;
 using CatGames.CatVillage.Core;
+using CatGames.CatVillage.Data;
 using CatGames.CatVillage.Gameplay;
+using CatGames.CatVillage.UI;
 using NUnit.Framework;
+using Is = UnityEngine.TestTools.Constraints.Is;
+using Object = UnityEngine.Object;
 
 namespace CatGames.CatVillage.Tests
 {
@@ -18,6 +26,7 @@ namespace CatGames.CatVillage.Tests
     public sealed class PetChooseTests : SceneTestBase
     {
         private const string FromFarmSpawnId = "FromFarm";
+        private const string CaptureFilePrefix = "m11b_s18b_heart-";
         private const string CountSeparator = "/";
         private const string CompanionFieldPrefix = "\"_companionId\":\"";
         private const string FieldSuffix = "\"";
@@ -26,6 +35,11 @@ namespace CatGames.CatVillage.Tests
         private const int SecondDay = 2;
         private const int ThirdDay = 3;
         private const int FourthDay = 4;
+
+        // 동작 버튼의 그림 (ATL_ActionIcons).
+        private const string HeartIconName = "SPR_Action_Heart";
+        private const string TakeAlongIconName = "SPR_Action_Follow";
+        private const string KeepHomeIconName = "SPR_Action_Home";
 
         // 친구의 친밀도 (하트 하나)와, 좋아하는 것을 한 번 먹인 뒤 (하트 둘).
         private const int Bond = 6;
@@ -455,6 +469,122 @@ namespace CatGames.CatVillage.Tests
             Assert.IsTrue(Pets.IsFollowing, "집의 친구를 먹였는데 동반이 따라오지 않는다");
             Assert.AreNotEqual(_firstSpot, CellOf(PlayModeTestHelpers.SparrowPetId), "먹인 뒤 동반이 Otter 와 한 칸에 섰다");
             AssertPetAt(PlayModeTestHelpers.OtterPetId, _firstSpot);
+        }
+
+        [UnityTest]
+        public IEnumerator ActionButton_ShowsWhatTheHeartWillDo_FeedTakeAlongOrKeepHome()
+        {
+            // S18 (ux3): 하트 하나가 쓰다듬기·먹이 주기·데려가기·집에 두기를 다 했다. 누르기 전에 그림으로 갈린다:
+            // 먹이 주기면 하트 곁에 먹일 아이템의 그림이 붙고 (그 누름이 아이템을 쓴다), 데려가기와 집에 두기는 하트 대신 제 그림이다.
+            yield return LoadHomeFriends(
+                true, _cat, null, SecondDay, SecondDay,
+                PlayModeTestHelpers.StarterBagJson(PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.CloverItemId, 2)));
+            ActionPadButton button = Object.FindAnyObjectByType<ActionPadButton>();
+            ItemCatalog catalog = PlayModeTestHelpers.FindLoadedAsset<ItemCatalog>();
+            Assert.IsTrue(catalog.TryGetItem(PlayModeTestHelpers.CloverItemId, out ItemDefinition clover));
+
+            // 빈손으로 집의 친구를 본다: 데려가기.
+            yield return FaceFirstSpot();
+            yield return null;
+            Assert.AreEqual(ActionDetail.TakeAlong, Pets.GetDetailAt(_firstSpot, out string itemId));
+            Assert.IsNull(itemId);
+            Assert.AreEqual(ActionKind.Pet, button.ShownKind);
+            Assert.AreEqual(ActionDetail.TakeAlong, button.ShownDetail);
+            Assert.AreEqual(TakeAlongIconName, button.ShownIcon.name, "데려가기의 그림");
+            Assert.IsFalse(button.IsItemBadgeShown, "아이템을 쓰지 않는데 딱지가 있다");
+            Assert.IsFalse(button.IsSoftShown, "마주 본 대상의 제안이 옅다");
+
+            // 먹을 것을 고른다: 먹이 주기. 하트 그대로고 그 아이템의 딱지가 붙는다.
+            SelectItem(PlayModeTestHelpers.CloverItemId);
+            yield return null;
+            yield return null;
+            Assert.AreEqual(ActionDetail.Feed, Pets.GetDetailAt(_firstSpot, out itemId));
+            Assert.AreEqual(PlayModeTestHelpers.CloverItemId, itemId);
+            Assert.AreEqual(ActionDetail.Feed, button.ShownDetail);
+            Assert.AreEqual(HeartIconName, button.ShownIcon.name, "먹이 주기는 하트 그대로다");
+            Assert.IsTrue(button.IsItemBadgeShown, "먹일 아이템의 딱지가 없다");
+            Assert.AreEqual(clover.Icon, button.ItemBadgeIcon, "딱지의 그림이 먹일 아이템이 아니다");
+
+            // 하트가 무엇을 할지는 프레임마다 다시 묻는다: 할당하지 않는다.
+            MethodInfo method = typeof(PlayerController).GetMethod("RefreshOffer", BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.IsNotNull(method, "PlayerController 에 RefreshOffer 가 없다");
+            var refresh = (Action)Delegate.CreateDelegate(typeof(Action), Player, method);
+            refresh();
+            Assert.That(() => refresh(), Is.Not.AllocatingGCMemory());
+
+            // 누르면 그림이 말한 대로 먹인다. 오늘 이미 먹였으니 다음 누름은 아이템을 쓰지 않는다: 딱지가 사라진다.
+            Assert.IsTrue(Act(), "먹이 주기가 거절됐다");
+            Assert.AreEqual(1, Bag.CountOf(PlayModeTestHelpers.CloverItemId), "그림은 먹이 주기였는데 먹이가 줄지 않았다");
+            Assert.AreEqual(string.Empty, Pets.CompanionId, "먹이 주기의 그림인데 데려갔다");
+            yield return null;
+            yield return null;
+            Assert.AreEqual(ActionDetail.None, Pets.GetDetailAt(_firstSpot, out itemId));
+            Assert.AreEqual(ActionDetail.None, button.ShownDetail);
+            Assert.IsFalse(button.IsItemBadgeShown, "이미 먹였는데 딱지가 남았다");
+            Assert.AreEqual(HeartIconName, button.ShownIcon.name);
+            Assert.IsTrue(Act());
+            Assert.AreEqual(1, Bag.CountOf(PlayModeTestHelpers.CloverItemId), "딱지가 없는 누름이 먹이를 썼다");
+
+            // 고른 것을 내려놓으면 다시 데려가기고, 누르면 따라온다.
+            TapSlot(Bag.SelectedIndex);
+            Assert.IsNull(Bag.SelectedItem, "전제: 고른 것이 없다");
+            yield return null;
+            yield return null;
+            Assert.AreEqual(ActionDetail.TakeAlong, button.ShownDetail);
+            Assert.IsTrue(Act());
+            Assert.AreEqual(PlayModeTestHelpers.SparrowPetId, Pets.CompanionId, "그림은 데려가기였는데 따라오지 않는다");
+            yield return null;
+            Notice.Advance(NoticeClearSeconds);
+
+            // 집에서 함께 다니는 것을 본다: 집에 두기.
+            StandFacing(_aboveFirstSpot, Vector2Int.left);
+            yield return null;
+            yield return null;
+            Assert.AreEqual(ActionDetail.KeepHome, button.ShownDetail);
+            Assert.AreEqual(KeepHomeIconName, button.ShownIcon.name, "집에 두기의 그림");
+            Assert.IsFalse(button.IsItemBadgeShown);
+            Assert.IsTrue(Act());
+            Assert.AreEqual(string.Empty, Pets.CompanionId, "그림은 집에 두기였는데 남았다");
+        }
+
+        [UnityTest]
+        public IEnumerator Capture_HeartButton_TakeAlongFeedAndKeepHome()
+        {
+            // 사람과 리뷰어가 보는 화면 (S18): 하트의 버튼이 데려가기, 먹이 주기 (먹일 아이템의 딱지), 집에 두기일 때.
+            string directory = Environment.GetEnvironmentVariable(PlayModeTestHelpers.CaptureDirectoryVariable);
+            if (string.IsNullOrEmpty(directory))
+            {
+                Assert.Ignore(PlayModeTestHelpers.CaptureDirectoryVariable + " 환경 변수가 없어 화면 캡처를 건너뛴다");
+            }
+
+            Directory.CreateDirectory(directory);
+            yield return LoadHomeFriends(
+                true, _cat, null, SecondDay, SecondDay,
+                PlayModeTestHelpers.StarterBagJson(PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.CloverItemId, 2)));
+            ActionPadButton button = Object.FindAnyObjectByType<ActionPadButton>();
+
+            yield return FaceFirstSpot();
+            yield return null;
+            Assert.AreEqual(ActionDetail.TakeAlong, button.ShownDetail, "전제: 데려가기");
+            PlayModeTestHelpers.Capture(Path.Combine(directory, CaptureFilePrefix + "take-along.png"), true);
+
+            SelectItem(PlayModeTestHelpers.CloverItemId);
+            yield return null;
+            yield return null;
+            Assert.AreEqual(ActionDetail.Feed, button.ShownDetail, "전제: 먹이 주기");
+            PlayModeTestHelpers.Capture(Path.Combine(directory, CaptureFilePrefix + "feed.png"), true);
+
+            TapSlot(Bag.SelectedIndex);
+            yield return null;
+            yield return null;
+            Assert.IsTrue(Act(), "데려가기가 거절됐다");
+            yield return null;
+            Notice.Advance(NoticeClearSeconds);
+            StandFacing(_aboveFirstSpot, Vector2Int.left);
+            yield return null;
+            yield return null;
+            Assert.AreEqual(ActionDetail.KeepHome, button.ShownDetail, "전제: 집에 두기");
+            PlayModeTestHelpers.Capture(Path.Combine(directory, CaptureFilePrefix + "keep-home.png"), true);
         }
 
         // 그 종이 지금 선 칸. 놓여 있지 않으면 실패한다.

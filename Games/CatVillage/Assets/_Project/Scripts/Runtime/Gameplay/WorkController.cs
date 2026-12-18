@@ -17,6 +17,8 @@ namespace CatGames.CatVillage.Gameplay
     /// (할 일이 있고 일당을 낼 수 있을 때만 일하고 일당이 나간다). 일꾼이 가져온 것은 받는 상자에 쌓이고 창의 Take 가 가방으로 옮긴다. 깨어서 맞은 날과 자리를 비운 사이의 날을 가리지 않는다.
     /// 맡기는 것은 호감도가 문턱 이상인 주민에게만 된다. 맡긴 날에는 아무 일도 없다 (일은 다음 날 아침부터다).
     /// 창의 "빈 자리 채우기"는 비어 있는 일에 쉬는 주민을 한 번에 붙인다 (M11b). 그 뒤의 배정은 손으로 맡긴 것과 똑같고 저장에 "자동"이라는 상태가 없다.
+    /// 한 번 일러 주는 말 둘을 낸다 (WorkHint, S18): 공방의 첫 가공품을 손으로 얻었는데 공방 일을 맡긴 적이 없으면 게시판을, 공방 일을 처음 맡기면 상자의 재료를 쓴다는 것을.
+    /// "처음"은 저장된 기록에서 읽는다 (그 일이 한 번도 일한 적이 없다). 따로 저장하는 것이 없다.
     /// 규칙은 WorkRoster 와 WorkAutoFill 이, 복원 검증은 WorkSaveCodec 이 갖는다. 창은 일도 주민도 모른다. 창에서 오는 것은 줄과 열의 번호고,
     /// 줄이 어느 일인지는 여기가 안다: 창의 줄은 채우는 순서고, 하루치는 일의 번호의 순서다.
     /// </summary>
@@ -68,6 +70,13 @@ namespace CatGames.CatVillage.Gameplay
 
         // 마지막 ClockChanged 의 날짜. 창의 상태만 쓴다.
         private int _day = NoDay;
+
+        // 지금 채우는 정산과, 그 정산의 첫 아침 앞의 상자의 수 ("일꾼이 가져온 것" 의 바탕). 저장하지 않는다.
+        private DaySummary _settledSummary;
+        private int _crateBeforeSummary;
+
+        // 공방 일꾼이 상자의 재료를 쓴다는 안내를 켠 동안에 이미 냈는가. 저장하지 않는다.
+        private bool _toldAtelierUses;
 
         /// <summary>일의 수 (창의 줄 수와 같다. 줄의 순서는 다르다).</summary>
         public int JobCount => _roster.JobCount;
@@ -141,6 +150,7 @@ namespace CatGames.CatVillage.Gameplay
             _bus.Subscribe<ClockChanged>(OnClockChanged);
             _bus.Subscribe<DayStarted>(OnDayStarted);
             _bus.Subscribe<WorkTakeRequested>(OnWorkTakeRequested);
+            _bus.Subscribe<AlmanacItemDiscovered>(OnAlmanacItemDiscovered);
         }
 
         private void Start()
@@ -167,6 +177,8 @@ namespace CatGames.CatVillage.Gameplay
             _bus.Unsubscribe<ClockChanged>(OnClockChanged);
             _bus.Unsubscribe<DayStarted>(OnDayStarted);
             _bus.Unsubscribe<WorkTakeRequested>(OnWorkTakeRequested);
+            _bus.Unsubscribe<AlmanacItemDiscovered>(OnAlmanacItemDiscovered);
+            _settledSummary = null;
         }
 
         private void OnDestroy()
@@ -200,6 +212,13 @@ namespace CatGames.CatVillage.Gameplay
             }
 
             WorkStatus status = _roster.GetStatus(job, _day);
+            if (status == WorkStatus.None)
+            {
+                // 열려 있는 빈 자리다. 맡길 수 있는 주민이 있는데도 채우기로 붙을 주민이 하나도 없으면 (채우기 버튼이 꺼져 있다: 다들 일이 있다)
+                // 그 까닭을 이 줄에 적는다. 맡길 수 있는 주민이 아직 없을 때는 창의 호감도 줄이 까닭을 말한다.
+                return HasEligibleWorker() && PlanFill() == 0 ? WorkStatus.NoOneFree : WorkStatus.None;
+            }
+
             if (status == WorkStatus.DayOff && UsesCrate(job) && _roster.CrateRoom == 0)
             {
                 return WorkStatus.BoxFull;
@@ -240,9 +259,11 @@ namespace CatGames.CatVillage.Gameplay
                 return false;
             }
 
+            bool isFirstAtelier = IsUnworkedAtelier(job);
             _roster.Assign(job, worker);
             Refresh();
             _bus.Publish(new WorkerHired());
+            PublishAtelierHint(isFirstAtelier);
             return true;
         }
 
@@ -259,16 +280,19 @@ namespace CatGames.CatVillage.Gameplay
                 return 0;
             }
 
+            bool isFirstAtelier = false;
             for (int job = 0; job < _fillPlan.Length; job++)
             {
                 if (_fillPlan[job] != WorkRoster.NoWorker)
                 {
+                    isFirstAtelier |= IsUnworkedAtelier(job);
                     _roster.Assign(job, _fillPlan[job]);
                 }
             }
 
             Refresh();
             _bus.Publish(new WorkerHired());
+            PublishAtelierHint(isFirstAtelier);
             return added;
         }
 
@@ -373,6 +397,19 @@ namespace CatGames.CatVillage.Gameplay
             return _residents.GetLevel(_workerIds[worker]) >= _settings.MinFriendshipLevel;
         }
 
+        private bool HasEligibleWorker()
+        {
+            for (int worker = 0; worker < _roster.WorkerCount; worker++)
+            {
+                if (IsEligible(worker))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         // 그 일을 지금 맡길 수 있는가. 동물 돌보기는 축사가 되살아난 뒤에만, 공방의 일은 공방을 지은 뒤에만 열린다.
         private bool IsJobOpen(int job)
         {
@@ -384,6 +421,24 @@ namespace CatGames.CatVillage.Gameplay
                     return _atelier != null && _atelier.IsBuilt;
                 default:
                     return true;
+            }
+        }
+
+        // 그 일이 공방의 일이고 아직 하루도 일한 적이 없는가 (일한 날도 돈이 모자라 쉰 날도 없다). 맡긴 주민이 있는가는 보지 않는다.
+        private bool IsUnworkedAtelier(int job)
+        {
+            return _settings.GetJob(job) == WorkJob.Atelier
+                && _roster.GetWorkedDay(job) == WorkRoster.NoDay && _roster.GetUnpaidDay(job) == WorkRoster.NoDay;
+        }
+
+        // 공방 일을 처음 맡긴 때에 한 번: 공방 일꾼은 받는 상자의 재료를 전부 쓴다. 맡긴 안내 (WorkerHired) 뒤에 낸다.
+        // 하루도 일하기 전에 풀었다 다시 맡겨도 되풀이하지 않게, 켠 동안에는 한 번만 낸다 (하루라도 일한 뒤에는 저장된 날짜가 막는다).
+        private void PublishAtelierHint(bool isFirstAtelier)
+        {
+            if (isFirstAtelier && !_toldAtelierUses)
+            {
+                _toldAtelierUses = true;
+                _bus.Publish(new WorkHint(WorkHintKind.AtelierUsesCrate));
             }
         }
 
@@ -479,29 +534,29 @@ namespace CatGames.CatVillage.Gameplay
             return count;
         }
 
-        // 그 일을 한다. 받는 상자로 가져온 아이템의 수를 돌려준다.
-        private int DoWork(int job, int day)
+        // 그 일을 한다. 가져온 것은 받는 상자에 든다 (정산은 상자가 늘어난 수를 본다).
+        private void DoWork(int job, int day)
         {
             switch (_settings.GetJob(job))
             {
                 case WorkJob.Water:
                     _farm.WaterAll();
-                    return 0;
+                    break;
                 case WorkJob.Ranch:
-                    return DoRanchWork(day);
+                    DoRanchWork(day);
+                    break;
                 case WorkJob.Gather:
-                    return DoGatherWork(day);
+                    DoGatherWork(day);
+                    break;
                 case WorkJob.Atelier:
-                    return _atelier.RunShift(_roster, day);
-                default:
-                    return 0;
+                    _atelier.RunShift(_roster, day);
+                    break;
             }
         }
 
         // 동물마다 번호 순서로: 어제의 돌봄이 낸 것을 상자로 옮기고 오늘 돌본 것으로 적는다. 날짜는 인자의 것이다 (목장의 주인이 아는 날짜는 옛것일 수 있다).
-        private int DoRanchWork(int day)
+        private void DoRanchWork(int day)
         {
-            int brought = 0;
             int animalCount = _ranch.AnimalCount;
             for (int i = 0; i < animalCount; i++)
             {
@@ -509,19 +564,15 @@ namespace CatGames.CatVillage.Gameplay
                 if (_roster.CrateRoom > 0 && _ranch.TakeProductOn(i, day, out ItemDefinition product))
                 {
                     _roster.AddToCrate(product.Id, TakenPerAnimal);
-                    brought++;
                 }
 
                 _ranch.TendOn(i, day);
             }
-
-            return brought;
         }
 
         // 자리의 순서대로 그날 난 것을 상자에 넣는다. 가득 차면 그만둔다 (앞의 자리부터 들어가는 만큼만).
-        private int DoGatherWork(int day)
+        private void DoGatherWork(int day)
         {
-            int brought = 0;
             Season season = _seasons.GetSeason(day);
             int slotCount = _settings.GatherSlotCount;
             for (int slot = 0; slot < slotCount; slot++)
@@ -536,21 +587,20 @@ namespace CatGames.CatVillage.Gameplay
                 {
                     break;
                 }
-
-                brought++;
             }
-
-            return brought;
         }
 
         // 새 날의 하루치. 일의 순서대로, 일마다 (맡은 주민이 있다, 할 일이 있다, 재화가 일당 이상이다) 일 때만 일하고 일당이 나간다.
         // 처음부터 끝까지 await 가 없다. DayCycle 이 같은 동기 구간의 끝에서 저장하므로 일한 것과 나간 일당이 같은 저장에 실린다.
+        // 정산의 "일꾼이 가져온 것" 은 받는 상자에 실제로 늘어난 수다 (S18): 공방 일꾼이 상자의 재료를 설비에 넣은 만큼은 빠진다.
+        // 여러 날을 한 정산에 모을 때는 그 첫 아침의 앞에서 지금까지 늘어난 수다 (날마다의 수를 더하지 않는다: 줄어든 날이 있어도 상자와 맞는다).
+        // 공방의 "기다리는 것" 은 하루치가 다 끝난 뒤에 여기서 적게 한다: 공방의 주인이 같은 이벤트를 먼저 듣든 뒤에 듣든 같다.
         private void SettleDay(DayStarted started)
         {
             int day = started.Day;
             DaySummary summary = started.Summary;
             int wages = 0;
-            int brought = 0;
+            int crateBefore = _roster.CrateCount;
             int skipped = 0;
             int jobCount = _roster.JobCount;
             for (int job = 0; job < jobCount; job++)
@@ -575,7 +625,7 @@ namespace CatGames.CatVillage.Gameplay
                     continue;
                 }
 
-                brought += DoWork(job, day);
+                DoWork(job, day);
 
                 // 위에서 확인했으므로 낼 수 있다. TrySpend 는 1 미만에 던지므로 일당이 0 이면 부르지 않는다.
                 if (wage > 0)
@@ -592,12 +642,16 @@ namespace CatGames.CatVillage.Gameplay
                 return;
             }
 
-            // 0 이면 그 줄을 내지 않는다. 비운 날들의 것은 같은 정산에서 합쳐진다.
-            StringTable table = GameText.CurrentTable();
-            if (brought > 0)
+            // 이 정산의 첫 아침이면 그 앞의 상자를 기억한다 (정산은 잘 때마다, 비운 동안마다 새로 만들어진다).
+            if (!ReferenceEquals(_settledSummary, summary))
             {
-                summary.AddCount(GameText.Get(table, TextKeys.SummaryLineBrought), brought, BroughtLineOrder);
+                _settledSummary = summary;
+                _crateBeforeSummary = crateBefore;
             }
+
+            // 0 이하면 그 줄을 내지 않는다. 일당과 쉰 수는 비운 날들의 것이 같은 정산에서 합쳐진다.
+            StringTable table = GameText.CurrentTable();
+            summary.SetCount(GameText.Get(table, TextKeys.SummaryLineBrought), _roster.CrateCount - _crateBeforeSummary, BroughtLineOrder);
 
             if (wages > 0)
             {
@@ -607,6 +661,11 @@ namespace CatGames.CatVillage.Gameplay
             if (skipped > 0)
             {
                 summary.AddCount(GameText.Get(table, TextKeys.SummaryLineSkipped), skipped, SkippedLineOrder);
+            }
+
+            if (_atelier != null)
+            {
+                _atelier.ReportWaiting(summary, day);
             }
         }
 
@@ -658,6 +717,22 @@ namespace CatGames.CatVillage.Gameplay
         private void OnWorkTakeRequested(WorkTakeRequested message)
         {
             TakeAll();
+        }
+
+        // 도감에 처음 적힌 아이템마다 한 번 온다 (아이템마다 평생 많아야 한 번). 공방의 첫 가공품이고 공방 일을 맡긴 적도 일한 적도 없으면
+        // 그것은 손으로 꺼낸 것이다 (받는 상자에는 공방 일꾼만 가공품을 넣는다): 일꾼을 어디서 맡기는지 한 번 일러 준다.
+        private void OnAlmanacItemDiscovered(AlmanacItemDiscovered message)
+        {
+            int job = _settings.IndexOfJob(WorkJob.Atelier);
+            if (job < 0 || _atelier == null || !_atelier.IsBuilt || !_atelier.IsFirstProduct(message.ItemId))
+            {
+                return;
+            }
+
+            if (_roster.GetWorker(job) == WorkRoster.NoWorker && IsUnworkedAtelier(job))
+            {
+                _bus.Publish(new WorkHint(WorkHintKind.HireAtBoard));
+            }
         }
 
         // DayCycle 이 날짜를 넘긴 직후, 저장 전에 부른다. 날짜는 이 메시지의 것을 쓴다 (비운 날들의 고리 안에서는 _day 가 옛 날짜다).

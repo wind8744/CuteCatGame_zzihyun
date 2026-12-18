@@ -15,7 +15,8 @@ namespace CatGames.CatVillage.Tests
     /// 넓힌 밭과 축사의 한 바퀴를 실제 조작으로 돌며 누른 수와 걸린 게임 시간을 잰다 (M11 S8, 설계 §2.2 "덜어 주는 것").
     /// 밭: 심은 밭 전체를 동작 버튼을 쥔 채 지그재그로 걸어 물을 준다 (넓히기 전 18 칸, 다 넓힌 40 칸). 누름은 한 번이고, 설계는 40 칸에 약 12 초다.
     /// 축사: 있는 동물을 한 마리씩 돌보고 산출물을 줍는다 (넓히기 전 3 마리, 다 넓힌 8 마리). 가까운 것부터 걸어가는 길이고 돌봄과 줍기가 한 번씩의 누름이다.
-    /// 공방 (M11b S11): 끝 단계의 설비 셋에서 다 된 것을 꺼내고 빈 칸을 다 채운다. 설비마다 꺼내기 한 번과 넣기 네 번이고, 밭·축사와 합친 누름이 기준 안인지 본다.
+    /// 공방 (M11b S11, S18): 끝 단계의 설비 셋에서 다 된 것을 꺼내고 빈 칸을 다 채운다. 설비마다 꺼내기 한 번과 넣기 한 번 (쥐고 있으면 빈 칸이 찰 때까지 이어 넣는다) 이고,
+    /// 밭·축사와 합친 누름이 기준 안인지 본다.
     /// 시간은 60 fps 로 고정한 게임 시간이다 (배치 모드의 프레임 속도에 기대지 않는다). 잰 수는 결과 파일의 출력에 남는다.
     /// </summary>
     public sealed class ExpansionReliefTests : SteerTestBase
@@ -66,7 +67,7 @@ namespace CatGames.CatVillage.Tests
         private const int AtelierStations = 3;
         private const int AtelierSlots = 4;
         private const int DayPressBudget = 45;
-        private const int MaxAtelierPresses = 40;
+        private const int PressesPerStation = 2;
         private const float AtelierLapLimitSeconds = 20f;
 
         private static readonly Vector2Int[] s_sides = { Vector2Int.up, Vector2Int.right, Vector2Int.down, Vector2Int.left };
@@ -138,7 +139,7 @@ namespace CatGames.CatVillage.Tests
         public IEnumerator AtelierLap_FullWorkshop_FitsThePressBudgetOfAnExpandedDay()
         {
             // 끝 단계의 가득한 날: 설비 셋의 칸 넷이 전부 다 됐고, 가방에 우유 넷과 달걀 넷이 있다. 치즈 통에서 꺼낸 치즈 넷이 숙성 선반의 재료다.
-            // 설비마다 꺼내기 한 번 (전부 꺼낸다) 과 넣기 네 번이다.
+            // 설비마다 꺼내기 한 번 (전부 꺼낸다) 과, 쥐고 있는 넣기 한 번 (칸 넷에 이어 넣는다) 이다.
             var slots = new List<string>();
             string[] stationIds = { "CheeseVat", "PickleJar", "AgingShelf" };
             string[] productIds =
@@ -185,34 +186,39 @@ namespace CatGames.CatVillage.Tests
                 yield return null;
                 Assert.AreSame(prop, Player.PickOffer().Target, "그 옆에 섰는데 제안이 그 설비가 아니다: " + prop.name);
 
-                // 할 일이 없어질 때까지 누른다: 꺼내기 한 번, 그 뒤로 빈 칸마다 넣기 한 번.
-                while (Atelier.GetAction(station) != ActionKind.None)
+                // 꺼내기 한 번: 다 된 것을 전부 꺼내고 손을 뗀다.
+                Assert.AreEqual(ActionKind.Collect, Atelier.GetAction(station), "전제: 다 된 것이 있다: " + prop.name);
+                int acts = Player.ActCount;
+                HoldAct();
+                presses++;
+                int frames = 0;
+                while (Player.ActCount == acts)
                 {
-                    Assert.Less(presses, MaxAtelierPresses, "누름이 끝나지 않는다: " + prop.name);
-                    int acts = Player.ActCount;
-                    HoldAct();
-                    presses++;
-                    int frames = 0;
-                    while (Player.ActCount == acts)
-                    {
-                        yield return null;
-                        Assert.Less(frames++, MaxPressFrames, "누름이 받아들여지지 않았다: " + prop.name);
-                    }
-
-                    ReleaseAct();
                     yield return null;
-                    yield return null;
+                    Assert.Less(frames++, MaxPressFrames, "누름이 받아들여지지 않았다: " + prop.name);
                 }
+
+                ReleaseAct();
+
+                // 넣기 한 번: 꺼낸 누름에서 손을 떼고 틈이 지나면 넣기가 뜬다. 누르고 쥐고 있으면 빈 칸이 찰 때까지 이어 넣는다.
+                yield return PlayModeTestHelpers.WaitUntil(() => Player.Offer.Kind == ActionKind.Load, "꺼낸 뒤에 넣기가 뜸: " + prop.name);
+                HoldAct();
+                presses++;
+                yield return PlayModeTestHelpers.WaitUntil(
+                    () => Atelier.GetAction(station) != ActionKind.Load, "쥐고 있는 동안 빈 칸이 다 참: " + prop.name);
+                ReleaseAct();
+                yield return null;
+                yield return null;
             }
 
             float seconds = Time.time - started;
             Time.captureDeltaTime = 0f;
-            int expected = AtelierStations * (1 + AtelierSlots);
+            int expected = AtelierStations * PressesPerStation;
             int dayPresses = 1 + FullAnimals * PressesPerAnimal + presses;
             TestContext.Out.WriteLine(
                 "공방 한 바퀴 (끝 단계, 칸 열둘이 다 된 날): 누름 " + presses + ", " + seconds.ToString("F2") + " 초. 넓힌 하루의 누름: 물 1 + 동물 "
                 + (FullAnimals * PressesPerAnimal) + " + 공방 " + presses + " = " + dayPresses + " (기준 " + DayPressBudget + ")");
-            Assert.AreEqual(expected, presses, "설비마다 꺼내기 한 번과 넣기 네 번");
+            Assert.AreEqual(expected, presses, "설비마다 꺼내기 한 번과 쥐고 있는 넣기 한 번");
             for (int station = 0; station < AtelierStations; station++)
             {
                 Assert.AreEqual(0, Atelier.CountReady(station), "꺼내지 않은 설비: " + station);
@@ -223,8 +229,8 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(AtelierSlots, Bag.CountOf(PlayModeTestHelpers.AgedCheeseItemId));
             Assert.AreEqual(0, Bag.CountOf(PlayModeTestHelpers.MilkItemId));
 
-            // 기준 7 (M11 §1-7): 넓힌 하루의 기본 일과가 45 누름 안이다. 넘으면 "누르고 있으면 이어서 넣기" 를 더해야 한다.
-            Assert.LessOrEqual(dayPresses, DayPressBudget, "넓힌 하루의 누름이 기준을 넘는다 (누른 채 이어 넣기가 필요하다)");
+            // 기준 7 (M11 §1-7): 넓힌 하루의 기본 일과가 45 누름 안이다. 누른 채 이어 넣기 (S18) 로 공방의 몫이 15 에서 6 으로 줄었다.
+            Assert.LessOrEqual(dayPresses, DayPressBudget, "넓힌 하루의 누름이 기준을 넘는다");
             Assert.LessOrEqual(seconds, AtelierLapLimitSeconds, "공방 한 바퀴가 너무 길다 (설비가 흩어졌다)");
         }
 

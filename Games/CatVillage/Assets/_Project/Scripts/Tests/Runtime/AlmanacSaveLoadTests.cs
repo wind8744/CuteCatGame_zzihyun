@@ -25,7 +25,7 @@ namespace CatGames.CatVillage.Tests
         // 4절의 둘째 골든: 당근과 잉어를 얻고 모찌에게 호박을 주었다.
         private const string GoldenJson =
             "{\"_items\":[\"Carrot\",\"Carp\"],\"_gifts\":[{\"_residentId\":\"Mochi\",\"_itemId\":\"Pumpkin\"}]}";
-        private const string CarpThenCarrotJson = "{\"_items\":[\"Carp\",\"Carrot\"],\"_gifts\":[]}";
+        private const string CarpThenCarrotJson = "{\"_items\":[\"Carp\",\"Carrot\"],\"_gifts\":[],\"_earned\":[]}";
         private const string BrokenJson = "{\"_items\":";
 
         private const string RestoreAdjustedPattern = "\\[Almanac\\] RestoreAdjusted";
@@ -35,8 +35,8 @@ namespace CatGames.CatVillage.Tests
         private const int SectionCount = 18;
         private const string SectionIdPrefix = "\"_id\":\"";
 
-        // 지금의 버전(1)보다 새 버전.
-        private const int NewerVersion = 2;
+        // 지금의 버전(2)보다 새 버전.
+        private const int NewerVersion = 3;
         private const int FirstVersion = 1;
 
         // 요리 탭의 끝의 두 칸 (M11b S14).
@@ -151,21 +151,27 @@ namespace CatGames.CatVillage.Tests
         [UnityTest]
         public IEnumerator Restore_DishesCompleteBeforeChainDishes_KeepsRecordsAndTrophy()
         {
-            // S14 앞의 빌드에서 요리 여섯을 다 알고 기념 가구를 받아 둔 저장. 요리가 여덟이 되어도 버전 1 그대로 읽히고, 받은 것은 받은 것이다.
+            // S14 앞의 빌드에서 요리 여섯을 다 알고 기념 가구를 받아 둔 저장 (버전 1). 요리가 여덟이 되어도 그대로 읽히고, 받은 것은 받은 것이다.
+            // 다시 쓸 때에는 버전 2 가 되어, 그때의 여섯 칸으로 생긴 받을 자격 하나가 끝에 붙는다 (S18).
             string oldJson = PlayModeTestHelpers.AlmanacJson(
                 new[]
                 {
                     PlayModeTestHelpers.FishSkewerItemId, PlayModeTestHelpers.SaladItemId, PlayModeTestHelpers.HotPotItemId,
                     PlayModeTestHelpers.PuddingItemId, PlayModeTestHelpers.CatnipCookieItemId, PlayModeTestHelpers.CarrotCakeItemId,
                 });
-            yield return LoadHome(
-                true,
+            yield return LoadHomeWithLegacyAlmanac(
                 _homeFloor,
                 PlayModeTestHelpers.StarterBagJson(PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.TrophyDishesItemId, 1)),
-                PlayModeTestHelpers.AlmanacSectionId,
                 oldJson);
             Saver.SaveNow();
-            Assert.AreEqual(oldJson, ReadAlmanac(), "옛 도감의 글자가 바뀌었다");
+            Assert.AreEqual(
+                PlayModeTestHelpers.AlmanacJsonWithEarned(oldJson, PlayModeTestHelpers.TrophyDishesItemId),
+                ReadAlmanac(),
+                "옛 도감의 기록이 바뀌었거나 그때의 자격이 붙지 않았다");
+            Assert.AreEqual(
+                PlayModeTestHelpers.AlmanacSectionVersion,
+                PlayModeTestHelpers.ReadSectionVersion(SaveDirectory, PlayModeTestHelpers.AlmanacSectionId),
+                "다시 쓴 도감의 버전");
 
             yield return OpenAlmanac();
             yield return ClickAlmanacTab(PlayModeTestHelpers.DishesTab);

@@ -38,6 +38,14 @@ namespace CatGames.CatVillage.Tests
         private const string SummaryFilePrefix = "m11b_s11_summary_";
         private const string AboveFilePrefix = "m11b_s18_above_";
         private const string SeasonFilePrefix = "m11b_s18_level2_";
+        private const string ReviewFilePrefix = "m11b_s18b_";
+
+        // 캡처: 16:9 와, 홈 막대가 있는 가장 낮은 캔버스 (19.5:9. 390 pt 중 21 pt).
+        private const int NormalWidth = 1334;
+        private const int NormalHeight = 750;
+        private const int WideWidth = 1688;
+        private const int WideHeight = 780;
+        private const float HomeBarRatio = 21f / 390f;
 
         private const string CheeseVatId = "CheeseVat";
         private const string PickleJarId = "PickleJar";
@@ -181,18 +189,17 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(ActionKind.Collect, Player.Offer.Kind, "전제: 꺼내기");
             SaveShot(directory, StatesFilePrefix + "collect" + PngExtension);
 
-            // 꺼낸 뒤: 빈 칸이 있어 넣기다.
+            // 꺼낸 뒤: 빈 칸이 있어 넣기다 (꺼낸 누름에서 손을 떼고 잠깐 지난 뒤에, S18).
             Assert.IsTrue(Act(), "꺼내기가 거절됐다");
+            yield return PlayModeTestHelpers.WaitUntil(() => Player.Offer.Kind == ActionKind.Load, "꺼낸 뒤의 틈이 지나 넣기가 됨");
             yield return null;
-            yield return null;
-            Assert.AreEqual(ActionKind.Load, Player.Offer.Kind, "전제: 넣기");
             SaveShot(directory, StatesFilePrefix + "load" + PngExtension);
 
-            // 익는 중인 절임 항아리 앞: 할 일이 없다.
+            // 익는 중인 절임 항아리 앞: 들여다보기다 (누르면 언제 다 되는지 말한다, S18).
             StandFacing(_leftOfJar, Vector2Int.right);
             yield return null;
             yield return null;
-            Assert.IsFalse(Player.Offer.HasAction, "전제: 익는 동안은 할 일이 없다");
+            Assert.AreEqual(ActionKind.Open, Player.Offer.Kind, "전제: 익는 동안은 들여다보기다");
             SaveShot(directory, StatesFilePrefix + "busy" + PngExtension);
 
             // 재료가 없을 때의 안내 한 줄 (두 언어). 그 설비가 내는 것과 같은 이벤트로 띄운다 (누르는 길은 AtelierWorldTests 가 본다).
@@ -325,6 +332,93 @@ namespace CatGames.CatVillage.Tests
             }
 
             SelectLocale(EnglishCode);
+        }
+
+        [UnityTest]
+        public IEnumerator Capture_ReviewFixes_TurnSpentBadgeBusyNoticesConfirmAndSummary([Values(EnglishCode, KoreanCode)] string locale)
+        {
+            // S18 리뷰 고침 차례 2 의 화면: 곁의 설비로 돌아서기 (옅은 꺾쇠와 옅은 넣기 그림), 넣을 때의 "-1" 딱지, 익는 설비의 안내 둘,
+            // "직접 올려요" 가 붙은 넓히기 창, "공방에서 기다리는 것" 이 든 아침의 정산. 16:9 와 19.5:9 두 장씩.
+            string directory = RequireCaptureDirectory();
+            string busyCheese = Slot(CheeseVatId, PlayModeTestHelpers.CheeseItemId, NextDay);
+            string busyEgg = Slot(PickleJarId, PlayModeTestHelpers.PickledEggItemId, NextDay);
+            string aging = Slot(AgingShelfId, PlayModeTestHelpers.AgedCheeseItemId, NextDay + 1);
+            yield return LoadAtelier(
+                PlayModeTestHelpers.AtelierJson(MaxLevel, busyCheese, busyEgg, busyEgg, busyEgg, busyEgg, aging, aging, aging, aging),
+                0,
+                PlayModeTestHelpers.StarterBagJson(PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.MilkItemId, 3)));
+            SelectLocale(locale);
+
+            // 치즈 통의 아래 칸에서 오른쪽을 본다: 돌아서기.
+            StandFacing(_belowVat, Vector2Int.right);
+            yield return null;
+            yield return null;
+            yield return SettleDots();
+            Assert.AreEqual(ActionKind.Turn, Player.Offer.Kind, "전제: 돌아서기");
+            SaveBoth(directory, "turn_" + locale);
+
+            // 누르면 돌아서고, 그다음 누름이 넣는다: 핫바 위에 "-1" 과 우유.
+            Assert.IsTrue(Act(), "돌아서기가 거절됐다");
+            yield return null;
+            yield return null;
+            Assert.AreEqual(ActionKind.Load, Player.Offer.Kind, "전제: 넣기");
+            SaveBoth(directory, "load_" + locale);
+            Assert.IsTrue(Act(), "넣기가 거절됐다");
+            yield return null;
+            Assert.IsTrue(Hotbar.IsGainShown, "넣었는데 딱지가 없다");
+            SaveBoth(directory, "spent_" + locale);
+
+            // 칸이 전부 익는 중인 설비를 누른다: 내일 아침 (절임 항아리), 남은 밤의 수 (숙성 선반).
+            StandFacing(_leftOfJar, Vector2Int.right);
+            yield return null;
+            yield return null;
+            Assert.AreEqual(ActionKind.Open, Player.Offer.Kind, "전제: 들여다보기");
+            Assert.IsTrue(Act());
+            yield return null;
+            Assert.IsTrue(Notice.IsVisible, "익는 설비의 안내가 없다");
+            SaveBoth(directory, "busy_tomorrow_" + locale);
+            StandFacing(_leftOfSign, Vector2Int.right);
+            yield return null;
+            yield return null;
+            Assert.IsTrue(Act());
+            yield return null;
+            SaveBoth(directory, "busy_nights_" + locale);
+
+            // 넓히기 창: 숙성 선반은 일꾼이 채우지 않는다는 한 줄.
+            SelectLocale(EnglishCode);
+            yield return LoadAtelier(PlayModeTestHelpers.AtelierJson(FirstLevel), SecondPrice, null);
+            ModalPanel confirm = PlayModeTestHelpers.FindPanel(HudCanvasName, ExpandConfirmName);
+            SelectLocale(locale);
+            yield return OpenConfirm(confirm);
+            SaveBoth(directory, "confirm_expand_" + locale);
+            PlayModeTestHelpers.Click(confirm, SecondaryButtonName);
+            yield return PlayModeTestHelpers.WaitUntil(() => !Cycle.IsBusy, "창이 닫힘");
+
+            // 아침의 정산: 손을 기다리는 것의 줄.
+            SelectLocale(EnglishCode);
+            yield return LoadAtelier(PlayModeTestHelpers.AtelierJson(FirstLevel, busyCheese, busyCheese), 0, null);
+            SelectLocale(locale);
+            yield return SleepToSummary();
+            yield return null;
+            SaveBoth(directory, "summary_" + locale);
+            yield return DismissSummary();
+            SelectLocale(EnglishCode);
+        }
+
+        // 16:9 한 장과, 아래에 홈 막대가 있는 19.5:9 한 장 (WorkAutoFillTests 와 같은 크기).
+        private static void SaveBoth(string directory, string name)
+        {
+            string normal = Path.Combine(directory, ReviewFilePrefix + name + "-16x9.png");
+            PlayModeTestHelpers.Capture(normal, true, NormalWidth, NormalHeight, null);
+            Assert.IsTrue(File.Exists(normal), "캡처 파일이 없다: " + normal);
+
+            // 여백은 찍는 그림의 픽셀로 잰다. 찍은 뒤에는 캔버스가 제 크기로 돌아오며 스스로 다시 맞춘다.
+            SafeAreaFitter fitter = GameObject.Find(HudCanvasName).GetComponent<SafeAreaFitter>();
+            float bottom = WideHeight * HomeBarRatio;
+            string wide = Path.Combine(directory, ReviewFilePrefix + name + "-19x9.png");
+            PlayModeTestHelpers.Capture(
+                wide, true, WideWidth, WideHeight, () => fitter.Apply(new Rect(0f, bottom, Screen.width, Screen.height - bottom)));
+            Assert.IsTrue(File.Exists(wide), "캡처 파일이 없다: " + wide);
         }
 
         private static string RequireCaptureDirectory()

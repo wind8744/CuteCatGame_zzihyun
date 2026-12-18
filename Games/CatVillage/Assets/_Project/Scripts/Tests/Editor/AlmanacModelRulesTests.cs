@@ -27,6 +27,7 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string PanelFileName = "AlmanacPanel.cs";
         private const string DayCycleFileName = "DayCycle.cs";
         private const string NoticeFileName = "NoticeHud.cs";
+        private const string WorkControllerFileName = "WorkController.cs";
         private const string ResidentControllerFileName = "ResidentController.cs";
         private const string AlmanacWord = "Almanac";
         private const string GiftPublishWord = "new GiftGiven(";
@@ -265,7 +266,8 @@ namespace CatGames.CatVillage.Editor.Tests
         [Test]
         public void ItemDiscovered_HasOnePublisherAndOneSubscriber()
         {
-            // 발견은 도감의 주인이 처음 기록할 때 한 곳에서만 내고, 안내 하나만 듣는다.
+            // 발견은 도감의 주인이 처음 기록할 때 한 곳에서만 낸다. 듣는 곳은 둘이다: 새 항목의 안내와,
+            // 공방의 첫 가공품을 처음 손에 든 때를 아는 일꾼의 주인 (M11b S18: 그때 맡기는 곳을 한 번 일러 준다. "처음"이 저장에 남는 곳이 도감뿐이다).
             var publishers = new List<string>();
             var subscribers = new List<string>();
             int publishCount = 0;
@@ -287,7 +289,7 @@ namespace CatGames.CatVillage.Editor.Tests
 
             Assert.AreEqual(1, publishCount, "발견을 내는 곳의 수: " + string.Join(", ", publishers));
             CollectionAssert.AreEqual(new[] { ControllerFileName }, publishers, "발견을 내는 파일");
-            CollectionAssert.AreEqual(new[] { NoticeFileName }, subscribers, "발견을 듣는 파일");
+            CollectionAssert.AreEquivalent(new[] { NoticeFileName, WorkControllerFileName }, subscribers, "발견을 듣는 파일");
 
             // 훑기와 복원은 조용히 기록한다.
             string controller = ReadSource(GameplayFolderName, ControllerFileName);
