@@ -726,7 +726,7 @@ namespace CatGames.CatVillage.Editor
             Sprite badgeOnSprite = LoadRequiredAsset<Sprite>(PlaceholderExpansion.BadgeOnSpritePath);
             Sprite badgeOffSprite = LoadRequiredAsset<Sprite>(PlaceholderExpansion.BadgeOffSpritePath);
             List<Object> weedTiles = PlaceholderExpansion.LoadWeedTiles();
-            Sprite heartSprite = LoadRequiredAsset<Sprite>(PlaceholderRanch.HeartSpritePath);
+            Sprite heartSprite = LoadRequiredAsset<Sprite>(PaintedCreatures.HeartMarkPath);
             CookingSettings cookingSettings = LoadRequiredAsset<CookingSettings>(PlaceholderCooking.SettingsAssetPath);
             Sprite fedSprite = LoadRequiredAsset<Sprite>(PlaceholderCooking.FedIconPath);
             WorkSettings workSettings = LoadRequiredAsset<WorkSettings>(PlaceholderWork.SettingsAssetPath);
@@ -1302,10 +1302,10 @@ namespace CatGames.CatVillage.Editor
 
             SpriteRenderer heart = CreateWildSprite(
                 animalObject.transform, AnimalHeartName, heartSprite, PlaceholderRanch.HeartSortingOrder);
-            heart.transform.localScale = new Vector3(PlaceholderRanch.HeartScale, PlaceholderRanch.HeartScale, 1f);
-
             SetObject(animal, "_ranch", ranch);
             SetFloat(animal, "_heartLift", PlaceholderRanch.HeartLift);
+            SetFloat(animal, "_bodyScale", PaintedCreatures.BodyScale);
+            SetFloat(animal, "_feetLift", PaintedCreatures.FeetLift);
             SetInt(animal, "_index", index);
             SetObject(animal, "_sprite", spriteRenderer);
             SetObject(animal, "_heart", heart.gameObject);
@@ -1369,11 +1369,10 @@ namespace CatGames.CatVillage.Editor
                 petObject.transform, PetBadgeName, null, PlaceholderPets.BadgeSortingOrder);
             badge.transform.localPosition = new Vector3(0f, PlaceholderPets.BadgeOffsetY, 0f);
 
-            // 표시는 하트와 같은 크기다. 배율 1 이면 위 칸에 선 것의 발을 덮는다.
-            badge.transform.localScale = new Vector3(PlaceholderPets.BadgeScale, PlaceholderPets.BadgeScale, 1f);
-
             SetObject(pet, "_sprite", spriteRenderer);
             SetObject(pet, "_badge", badge);
+            SetFloat(pet, "_bodyScale", PaintedCreatures.BodyScale);
+            SetFloat(pet, "_feetLift", PaintedCreatures.FeetLift);
 
             pet.gameObject.SetActive(false);
             return pet;

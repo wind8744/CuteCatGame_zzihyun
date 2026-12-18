@@ -179,6 +179,9 @@ namespace CatGames.CatVillage.Editor
             // 물고기와 채집물의 정의는 아이템을 가리킨다. 주민의 선물 취향이 그 아이템을 읽으므로 주민보다 먼저 만든다.
             PlaceholderWilds.BuildDataAssets();
 
+            // 동물과 애완동물의 자세 모음. 종의 에셋이 가리키므로 그보다 먼저 만든다. 그림은 Build Painted Art 가 들여온 것이다.
+            PaintedCreatures.Build();
+
             // 의뢰와 동물의 종은 아이템을 가리킨다. 아이템이 만들어진 뒤, 씬보다 먼저 만든다.
             PlaceholderRanch.BuildDataAssets();
 

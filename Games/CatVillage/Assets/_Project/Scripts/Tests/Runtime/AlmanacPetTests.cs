@@ -108,9 +108,10 @@ namespace CatGames.CatVillage.Tests
             {
                 PetDefinition pet = AlmanacData.GetPet(cell);
                 Assert.AreEqual(petIds[cell], pet.Id, "칸의 순서: " + Text(cell));
-                Assert.IsTrue(pet.Sprite != null, "종에 그림이 없다: " + pet.Id);
-                Assert.AreSame(pet.Sprite, AlmanacWindow.GetCellSprite(cell), "칸의 그림: " + pet.Id);
-                Assert.AreSame(PetData.GetPet(cell).Sprite, AlmanacWindow.GetCellSprite(cell), "칸의 그림이 종의 표와 다르다: " + pet.Id);
+                // 칸의 그림은 UI 그림이다 (월드의 그림은 256² 캔버스에 작게 놓여 있어 칸에 넣으면 점이 된다. M11c S20).
+                Assert.IsTrue(pet.Portrait != null, "종에 UI 그림이 없다: " + pet.Id);
+                Assert.AreSame(pet.Portrait, AlmanacWindow.GetCellSprite(cell), "칸의 그림: " + pet.Id);
+                Assert.AreSame(PetData.GetPet(cell).Portrait, AlmanacWindow.GetCellSprite(cell), "칸의 그림이 종의 표와 다르다: " + pet.Id);
             }
 
             yield return CloseAlmanac();

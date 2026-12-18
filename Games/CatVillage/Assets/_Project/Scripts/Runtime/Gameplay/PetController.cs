@@ -697,7 +697,7 @@ namespace CatGames.CatVillage.Gameplay
                 {
                     _cells[i] = definition.WildCell;
                     _standCells[i] = _cells[i];
-                    _pets[i].Show(region.CellToWorld(_cells[i]), definition.Sprite, definition.Scale, BadgeOf(i));
+                    _pets[i].Show(region.CellToWorld(_cells[i]), definition.Sprite, BadgeOf(i));
                     _roles[i] = Role.Wild;
                 }
                 else if (role == Role.Home)
@@ -706,7 +706,7 @@ namespace CatGames.CatVillage.Gameplay
                     {
                         _cells[i] = cell;
                         _standCells[i] = cell;
-                        _pets[i].Show(region.CellToWorld(cell), definition.Sprite, definition.Scale, BadgeOf(i));
+                        _pets[i].Show(region.CellToWorld(cell), definition.Sprite, BadgeOf(i));
                         _roles[i] = Role.Home;
                     }
                     else
@@ -752,7 +752,7 @@ namespace CatGames.CatVillage.Gameplay
             }
 
             PetDefinition definition = _settings.GetPet(index);
-            _pets[index].Show(region.CellToWorld(rest), definition.Sprite, definition.Scale, BadgeOf(index));
+            _pets[index].Show(region.CellToWorld(rest), definition.Sprite, BadgeOf(index));
             _roles[index] = Role.Companion;
             _trail.Reset(leader, rest);
         }

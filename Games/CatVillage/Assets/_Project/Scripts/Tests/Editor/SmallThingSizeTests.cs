@@ -24,6 +24,9 @@ namespace CatGames.CatVillage.Editor.Tests
         // 마을에서 고양이가 서는 키 (칸, M10b S4i).
         private const float CatHeightCells = 0.7f;
 
+        // 종의 키와 그림의 보이는 키가 어긋나도 되는 만큼 (칸). 그림의 px 반올림이다.
+        private const float HeightTolerance = 0.01f;
+
         // 땅에 놓인 산출물의 보이는 키의 아래 한계 (칸). 주울 것이 눈에 띄어야 한다.
         private const float MinProductCells = 0.2f;
 
@@ -43,7 +46,9 @@ namespace CatGames.CatVillage.Editor.Tests
                 Assert.AreEqual(PaintedArtRules.PixelsPerUnit, animal.ProductSprite.pixelsPerUnit, "땅의 그림이 화풍의 배율이 아니다: " + animalId);
                 float product = VisibleHeight(animal.ProductSprite);
                 Assert.Greater(product, MinProductCells, "땅에 놓인 산출물이 너무 작아 눈에 띄지 않는다: " + animalId);
-                float body = VisibleHeight(animal.Sprite) * animal.Scale;
+                // 동물의 그림은 고양이의 몸과 같은 배율로 놓인다 (M11c S20). 종의 키는 그 보이는 키와 같다.
+                float body = VisibleHeight(animal.Sprite) * PaintedCreatures.BodyScale;
+                Assert.AreEqual(animal.Height, body, HeightTolerance, "종의 키가 그림의 보이는 키와 다르다: " + animalId);
                 Assert.Less(product, body, "땅에 놓인 산출물이 그 동물보다 크다: " + animalId);
                 Assert.Less(product, CatHeightCells, "땅에 놓인 산출물이 고양이보다 크다: " + animalId);
             }

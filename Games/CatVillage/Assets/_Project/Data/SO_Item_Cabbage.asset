@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: CatGames.CatVillage::CatGames.CatVillage.Data.ItemDefinition
   _id: Cabbage
   _kind: 4
-  _icon: {fileID: 21300000, guid: 0850e7c911fa643dba041ad1913a95a6, type: 3}
+  _icon: {fileID: 21300000, guid: 4eac175329d324b0994451c7b590115e, type: 3}
   _maxStack: 99
   _startingCount: 0
   _crop: {fileID: 0}

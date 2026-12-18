@@ -21,6 +21,7 @@
 | `contact_sheet.py` | 여러 PNG 를 이름표 붙여 한 장에 모으는 검토용 |
 | `make_village.py` | 마을 원본 → 땅 타일·가장자리·소품·울타리 PNG, 검수 시트 (아래 "마을") |
 | `make_icons.py` | 아이템 아이콘 128² PNG: 스물여덟 장 전부 코드로 그린다 (아래 "아이콘") |
+| `make_creatures.py` | 목장 동물 둘과 펫 셋의 스프라이트 (선 그림·기쁨·시무룩), 펫의 UI 그림, 머리 위 표시 셋 (아래 "동물과 펫") |
 | `make_atelier.py` | 공방의 그림 (M11b S9, S16): 설비 셋과 오두막 1·2단계를 코드로 그린다 (표지판과 같은 문법). `--out` 을 꼭 준다. 게임 폴더는 `Painted/Village` (`PaintedArt.json`) |
 
 ## 단계와 명령
@@ -32,6 +33,7 @@ python generate.py pose Hero --fur cheese_tabby --pose walk   # 자세 → Hero/
 python generate.py pose Hero --fur all --pose all             # 전부 (오래 걸린다)
 python generate.py face Hero --fur white --expr happy         # 표정 → Hero/white_face_happy.png
 python generate.py prop tree                                  # 소품 → props/tree.png
+python generate.py creature all                               # 동물·펫의 몸 → Art/Creatures/<이름>.png (코드로 그리는 종은 건너뛴다)
 
 python postprocess.py Hero/cheese_tabby_walk.png --out ../../Games/CatVillage/…   # 스프라이트
 python postprocess.py props/tree.png --prop tree --out DIR     # 소품 (spec 의 외곽선 설정 사용)
@@ -108,6 +110,26 @@ python make_icons.py                               # 게임 폴더에 바로: Pa
   절임 달걀 (시드 6601) 은 달걀이 없는 초록 물병, 치즈 오믈렛 (6611) 은 붉은 소스가 흘러내리는 돔, 숙성 치즈 (6621) 는 껍질 없는 노란 조각이었다.
   선이 가늘고 그림마다 크기가 달라 44 px 에서 뭉개지고, 짝을 지어 갈라야 하는 것을 맞출 수 없다. `make_icons.py` 는 이제 그 원본을 읽지 않는다.
 
+## 동물과 펫 (M11c S20)
+```bash
+python generate.py creature all            # 몸 한 장씩 → Art/Creatures/<이름>.png (ComfyUI, 한 장 2분 반)
+python make_creatures.py                   # → 게임 폴더: Painted/Creatures (스프라이트·UI 그림), Painted/Village (표시)
+python make_creatures.py Cow --out DIR --marks-out DIR2
+```
+- **몸은 한 장, 나머지는 코드다.** 종마다 몸을 한 장만 만들고 (`creatures.items.<이름>`), 고양이와 한 세트로 보이게 하는 것은 `make_creatures.py` 가 한다:
+  - 겉선: 오린 마스크에서 고양이와 같은 값 (`post.cat_outline`, 안 2 + 밖 1.5 px) 으로 새로 그린다. 생성된 가는 선을 덮는다.
+  - 눈: 원본의 눈을 둘레의 색으로 메우고 납작한 검은 타원으로 다시 그린다 (반짝임이 없다). 기쁨은 같은 자리에 위로 굽은 굵은 호, 시무룩은 눈꼬리가 처진 반달과 눈꺼풀 선이다. 세 장의 몸과 윤곽은 한 픽셀도 다르지 않다 (게임의 테스트가 본다).
+  - 크기: `height` 는 256 캔버스에서 겉선까지의 키다. 게임이 고양이와 같은 배율 (0.4375) 로 놓으므로 겉선 굵기와 텍셀 밀도가 고양이와 같다. 닭 114 (0.5 칸), 소 217 (0.95 칸), 펫 96 (0.42 칸. decisions §9 181).
+  - 보는 쪽: 다듬은 그림은 모두 오른쪽을 본다 (`faces` 가 `left` 인 원본은 뒤집는다). 게임의 자세 모음도 전부 오른쪽이다.
+- **소는 몸도 코드로 그린다** (`"procedural": "cow"` → `draw_cow`): 흰 몸에 검은 무늬, 넓은 분홍 주둥이, 뿔 둘, 목의 방울. 1024² 로 그려 같은 겉선·눈의 길을 탄다. 생성은 네 번 다 얼굴이 쓸 만하지 않았다 (`tried`: 돼지코, 입마개, 검은 무늬에 묻힌 눈, 돌아간 얼굴).
+- **펫의 UI 그림** (`"portrait": true` → `SPR_Pet<이름>_Portrait.png`): 선 그림을 아이콘의 규격 (128², 가운데 112² 안, 가운데 피벗) 으로 맞춘 것이다. 월드의 그림은 256² 캔버스에 작게 놓여 있어 도감의 칸에 넣으면 점이 된다.
+- **머리 위 표시** (`MARKS` → `Painted/Village/SPR_Mark_{Heart,Sulk,Fed}.png`): 아이콘과 같은 `Painter` 로 그리고 땅에 놓이는 달걀·우유와 같은 규격이다 (발 피벗, 2 px 겉선, 게임이 1 배로 놓는다). 하트 (오늘 돌본 동물), 물방울 (삐친 펫), 밥그릇 (오늘 먹은 펫).
+- 눈의 자리는 `eyes` 에 적어 둔다 (`[cx, cy, rx, ry]`, 원본 1024²). 비우면 어둡고 둥근 덩어리를 찾는데 소의 콧구멍, 참새의 턱받이, 수달의 코가 함께 걸린다. `eye.grow` 는 눈을 키우는 배수다 (닭 1.5: 0.5 칸에서 점으로 보이지 않게).
+- `post` 는 종마다 덮어쓰는 오리기 값이다 (닭 `enclosed_min_area` 200: 다리 사이에 갇힌 작은 배경 조각).
+- `PaintedArt.json`: 스프라이트는 Character·`ATL_Creatures` (`ATL_Characters` 는 패키지의 고양이만 묶는다), UI 그림은 Icon·`ATL_Icons`, 표시는 TallProp·`ATL_Props`.
+- 결정적: 같은 원본과 spec 이면 같은 바이트다.
+- 쓴 것: animagine-xl-4.0-opt, `common` 의 걸음·cfg (26, 5, euler_ancestral), 1024², IP-Adapter·ControlNet 없음. 시드는 닭 6102, 참새 6301 (M11b S9 의 시안과 같은 그림), 다람쥐 6401, 수달 6501 (둘 다 첫 장).
+
 ## spec.json 의 뜻
 - `common.style / quality / negative` 프롬프트 공통 조각. 최종 프롬프트는 `태그, style, quality`.
 - `common.steps / cfg / sampler / scheduler` 26걸음, cfg 5, euler_ancestral, normal. `size` 1024.
@@ -126,6 +148,7 @@ python make_icons.py                               # 게임 폴더에 바로: Pa
   - `inpaint` 자세 그림을 만든 뒤 일부만 다시 그린다: `ellipses`(1024 기준 타원 목록), `tags`(`face_template` 의 `{face}`), `seed`, 선택 `denoise`·`negative_extra`. 이때 자세 그림은 `<털>_<자세>_base.png` 이고 결과가 `<털>_<자세>.png` 다.
   - `scale_adjust` 스프라이트 배율 보정 (아래 "고양이 스프라이트").
 - `props.items.<이름>` 소품. `outline` 이 true 면 검은 외곽선을 `outline_width`(1024 기준 px) 로 두른다. `keep_enclosed` 는 아래 틈 지우기를 끈다.
+- `creatures` 목장 동물과 펫 (위 "동물과 펫"). `items.<이름>`: `seed`·`tags`·`negative_extra` (생성), `sprite` (파일 이름의 앞), `height`, `faces`, `eyes`, `eye`, `post`, `portrait`, `procedural`, `tried` (버린 시도의 기록).
 - `post` 후처리 값: 아래.
 
 ## 후처리

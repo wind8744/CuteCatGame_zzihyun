@@ -2992,5 +2992,145 @@
     },
     "_ground": "땅 무늬(풀·길·물·흙)는 생성하지 않고 tiles.*.scatter 로 그린다. 시험 (S4a): animagine 텍스처 7장(풀 1101·1102, 길 1201, 물 1301·1302, 흙 1401)이 거의 빈 단색 면이나 한 덩어리 그림이 되어 무늬로 쓸 수 없었다.",
     "outline_px": 3.5
+  },
+  "creatures": {
+    "_comment": "목장 동물과 펫 (CatVillage M11c S20). 몸은 종마다 한 장만 생성하고 (generate.py creature), 겉선·눈·표정은 make_creatures.py 가 그린다. 화풍은 고양이와 같은 common.style. 의미는 README.md 의 '동물과 펫'.",
+    "outline_color": [
+      24,
+      20,
+      20
+    ],
+    "items": {
+      "Chicken": {
+        "seed": 6102,
+        "tags": "no humans, solo, animal focus, chicken, white hen, chibi, round fluffy body, small round head, very simple face, one big round black eye, tiny orange beak, small red comb, pink blush, two tiny orange feet, standing, from side, facing right, full body, cute, simple background, light green background",
+        "negative_extra": "multiple animals, chick, egg, nest, cat ears, whiskers, open mouth, tongue, two heads, extra eyes, looking at viewer",
+        "tried": "M11b S9: 6101 실패 (눈이 세로로 둘, 바닥 그림자. 문구는 round body, round head, big round black eyes, 옆모습 지정 없음) → 6102 채택",
+        "sprite": "SPR_AnimalChicken",
+        "height": 114,
+        "faces": "right",
+        "eyes": [
+          [
+            616,
+            533,
+            16,
+            19
+          ]
+        ],
+        "eye": {
+          "grow": 1.5
+        },
+        "post": {
+          "enclosed_min_area": 200
+        }
+      },
+      "Cow": {
+        "seed": 6204,
+        "tags": "no humans, solo, animal focus, cow, holstein cow, white cow with black patches, white face, chibi, round body, big round head, very simple face, big round black eyes, pink nose, two small horns, cow ears, neck bell, pink blush, four short legs, standing, from side, facing left, full body, cute, simple background, light green background",
+        "negative_extra": "multiple animals, pig, pig snout, piglet, udder, grass, cat ears, whiskers, open mouth, tongue, muzzle, black face, eye patch, closed eyes, extra horns",
+        "tried": "M11b S9: 6201 채택 (선이 가늘고 코가 돼지 같다), 6202 실패 (pink muzzle 이 입마개가 됨). M11c S20: 6203 (holstein, black and white, neck bell: 소로 읽히지만 눈이 검은 무늬에 묻히고 뿔이 넷) → 6204 (white face, black face 를 뺌: 얼굴이 돌아가 안 보이고 바닥 선) → 두 번 실패라 몸을 코드로 그린다 (make_creatures.draw_cow). tags 와 seed 는 마지막 시도의 기록이고 쓰지 않는다",
+        "sprite": "SPR_AnimalCow",
+        "height": 217,
+        "faces": "right",
+        "procedural": "cow",
+        "eyes": [
+          [
+            520,
+            388,
+            25,
+            31
+          ],
+          [
+            690,
+            388,
+            25,
+            31
+          ]
+        ]
+      },
+      "Sparrow": {
+        "seed": 6301,
+        "tags": "no humans, solo, animal focus, bird, sparrow, tiny round bird, brown head, cream belly, brown wings, chibi, round body, very simple face, big round black eyes, tiny beak, pink blush, tiny feet, standing, full body, cute, simple background, light green background",
+        "negative_extra": "multiple animals, flying, spread wings, branch, nest, cat ears, whiskers",
+        "tried": "M11b S9: 6301 채택",
+        "sprite": "SPR_PetSparrow",
+        "height": 96,
+        "faces": "right",
+        "eyes": [
+          [
+            406,
+            508,
+            34,
+            40
+          ],
+          [
+            614,
+            510,
+            34,
+            40
+          ]
+        ],
+        "portrait": true
+      },
+      "Squirrel": {
+        "seed": 6401,
+        "tags": "no humans, solo, animal focus, squirrel, tiny round squirrel, orange brown fur, cream belly, big fluffy curled tail, small round ears, chibi, round body, very simple face, big round black eyes, tiny nose, pink blush, tiny paws, standing, full body, cute, simple background, light green background",
+        "negative_extra": "multiple animals, acorn, nut, tree, branch, leaf, cat ears, whiskers, open mouth",
+        "sprite": "SPR_PetSquirrel",
+        "height": 96,
+        "faces": "right",
+        "eyes": [
+          [
+            410,
+            410,
+            28,
+            36
+          ],
+          [
+            557,
+            410,
+            28,
+            36
+          ]
+        ],
+        "portrait": true
+      },
+      "Otter": {
+        "seed": 6501,
+        "tags": "no humans, solo, animal focus, otter, tiny round otter, brown fur, cream face, cream belly, small round ears, short thick tail, chibi, round body, very simple face, big round black eyes, tiny dark nose, pink blush, tiny paws, standing, full body, cute, simple background, light green background",
+        "negative_extra": "multiple animals, water, fish, shell, rock, cat ears, whiskers, open mouth",
+        "sprite": "SPR_PetOtter",
+        "height": 96,
+        "faces": "left",
+        "eyes": [
+          [
+            320,
+            341,
+            38,
+            63
+          ],
+          [
+            574,
+            351,
+            44,
+            65
+          ]
+        ],
+        "portrait": true
+      }
+    },
+    "eye": {
+      "_comment": "눈 찾기와 그리기 (make_creatures.py). 넓이는 원본 1024² 의 px, line 은 웃는 눈·처진 눈의 선 굵기 (256 캔버스의 px)",
+      "max_val": 0.3,
+      "min_area": 500,
+      "max_area": 14000,
+      "min_fill": 0.8,
+      "line": 3.2
+    },
+    "_height": "완성된 키 (256 캔버스의 px, 겉선 포함). 게임이 고양이와 같은 배율 0.4375 로 놓는다: 114 = 0.5 칸, 217 = 0.95 칸, 96 = 0.42 칸 (decisions §9 181)",
+    "_faces": "원본이 보는 옆쪽. left 면 뒤집어 다듬은 그림은 모두 오른쪽을 본다",
+    "_eyes": "원본 1024² 에서 눈의 자리와 반지름 [cx, cy, rx, ry] (왼쪽부터). 없으면 make_creatures.py 가 어둡고 둥근 덩어리를 찾는다 (코나 무늬가 걸리면 여기에 적는다). eye 는 종마다 덮어쓰는 눈 그리기 값",
+    "_post": "종마다 덮어쓰는 오리기 값 (post 와 같은 이름). 닭은 다리 사이에 갇힌 작은 배경 조각까지 지운다",
+    "_portrait": "true 면 UI 의 칸에 놓는 그림 (<sprite>_Portrait.png, 128² 아이콘 규격) 도 낸다. 도감에 나오는 펫만"
   }
 }

@@ -472,7 +472,7 @@ namespace CatGames.CatVillage.Gameplay
             PetDefinition pet = _settings.GetPet(cell);
             string detail = AlmanacPanel.FormatLevel(
                 GameText.CurrentTable(), TextKeys.AlmanacHearts, _pets.GetHearts(pet.Id), GetMaxHearts());
-            _panel.SetCell(cell, pet.Sprite, TextKeys.PetName(pet.Id), detail, _pets.IsFriend(pet.Id), NoMarks);
+            _panel.SetCell(cell, pet.Portrait, TextKeys.PetName(pet.Id), detail, _pets.IsFriend(pet.Id), NoMarks);
         }
 
         // 만난 주민만 드러난다. 좋아하는 선물은 표시로 놓이고 알아낸 것만 제 색이다.

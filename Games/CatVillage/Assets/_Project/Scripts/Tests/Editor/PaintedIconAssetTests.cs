@@ -42,9 +42,10 @@ namespace CatGames.CatVillage.Editor.Tests
         private const int CheckContrast = 60;
         private const int MinCheckPixels = 20;
 
-        // 새 아이콘을 쓰는 아이템: 첫날의 여덟 (씨앗 넷, 무, 당근, 캣닢, 낚싯대) 과 산출물 둘, 가공품 셋, 요리 여덟 (M11b S16). 동전과 톱니는 아이템이 아니다.
+        // 새 아이콘을 쓰는 아이템: 첫날의 여덟 (씨앗 넷, 무, 당근, 캣닢, 낚싯대) 과 산출물 둘, 가공품 셋, 요리 여덟 (M11b S16),
+        // 부엌의 재료 줄에 서는 다섯 (피라미, 송어, 버섯, 클로버, 양배추. M11c S20, §9 187). 동전과 톱니는 아이템이 아니다.
         // M11 S7: 괭이와 물뿌리개는 아이템이 없어져 열에서 여덟이 됐다. 그 두 그림도 지웠다 (R2, §9 178).
-        private const int PaintedItemCount = 21;
+        private const int PaintedItemCount = 26;
 
         [Test]
         public void PaintedIcons_EveryName_IsIconInIconAtlas()
@@ -125,18 +126,13 @@ namespace CatGames.CatVillage.Editor.Tests
         }
 
         [Test]
-        public void FoodIcons_FitTheBox_AndSitInTheMiddle()
+        public void PaintedIcons_FitTheBox_AndSitInTheMiddle()
         {
-            // 접시 요리처럼 넓은 그림이 상자를 넘으면 가방과 부엌의 칸에서 이웃 글자에 닿는다 (S18). 코드로 그린 열셋을 잰다.
+            // 접시 요리처럼 넓은 그림이 상자를 넘으면 가방과 부엌의 칸에서 이웃 글자에 닿는다 (S18). 새 아이콘 전부를 잰다 (M11c S20: 모두 코드 그림이다).
             int margin = (PaintedArtRules.IconCanvas - IconBox) / 2;
-            foreach (PlaceholderFarming.ItemSpec item in PlaceholderFarming.CreateItemSpecs())
+            foreach (string name in PaintedIcons.Names())
             {
-                if (!PlaceholderFarming.IsPaintedOnly(item.Id))
-                {
-                    continue;
-                }
-
-                Texture2D picture = ReadPicture(PaintedIcons.SpritePath(item.Id));
+                Texture2D picture = ReadPicture(PaintedIcons.SpritePath(name));
                 try
                 {
                     int left = picture.width;
@@ -159,13 +155,13 @@ namespace CatGames.CatVillage.Editor.Tests
                         top = Mathf.Max(top, y);
                     }
 
-                    Assert.GreaterOrEqual(left, margin, "아이콘이 상자의 왼쪽을 넘는다: " + item.Id);
-                    Assert.GreaterOrEqual(bottom, margin, "아이콘이 상자의 아래를 넘는다: " + item.Id);
-                    Assert.Less(right, PaintedArtRules.IconCanvas - margin, "아이콘이 상자의 오른쪽을 넘는다: " + item.Id);
-                    Assert.Less(top, PaintedArtRules.IconCanvas - margin, "아이콘이 상자의 위를 넘는다: " + item.Id);
+                    Assert.GreaterOrEqual(left, margin, "아이콘이 상자의 왼쪽을 넘는다: " + name);
+                    Assert.GreaterOrEqual(bottom, margin, "아이콘이 상자의 아래를 넘는다: " + name);
+                    Assert.Less(right, PaintedArtRules.IconCanvas - margin, "아이콘이 상자의 오른쪽을 넘는다: " + name);
+                    Assert.Less(top, PaintedArtRules.IconCanvas - margin, "아이콘이 상자의 위를 넘는다: " + name);
                     float middle = (PaintedArtRules.IconCanvas - 1) * 0.5f;
-                    Assert.AreEqual(middle, (left + right) * 0.5f, CentreTolerance, "아이콘이 가로의 가운데에 있지 않다: " + item.Id);
-                    Assert.AreEqual(middle, (bottom + top) * 0.5f, CentreTolerance, "아이콘이 세로의 가운데에 있지 않다: " + item.Id);
+                    Assert.AreEqual(middle, (left + right) * 0.5f, CentreTolerance, "아이콘이 가로의 가운데에 있지 않다: " + name);
+                    Assert.AreEqual(middle, (bottom + top) * 0.5f, CentreTolerance, "아이콘이 세로의 가운데에 있지 않다: " + name);
                 }
                 finally
                 {

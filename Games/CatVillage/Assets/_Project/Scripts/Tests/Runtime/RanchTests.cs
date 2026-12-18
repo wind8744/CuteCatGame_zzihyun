@@ -24,8 +24,8 @@ namespace CatGames.CatVillage.Tests
         private const string RanchSectionId = "ranch";
 
         // 그림의 이름. 빌더가 만든 파일의 이름과 같다.
-        private const string ChickenSpriteName = "SPR_Animal_Chicken";
-        private const string CowSpriteName = "SPR_Animal_Cow";
+        private const string ChickenSpriteName = "SPR_AnimalChicken_Stand";
+        private const string CowSpriteName = "SPR_AnimalCow_Stand";
         // 땅에 놓인 산출물의 그림 (M11b S18: 가방 아이콘을 줄인 것이 아니라 땅에 놓이는 크기로 따로 그린 것).
         private const string EggGroundName = "SPR_Produce_Egg";
         private const string MilkGroundName = "SPR_Produce_Milk";

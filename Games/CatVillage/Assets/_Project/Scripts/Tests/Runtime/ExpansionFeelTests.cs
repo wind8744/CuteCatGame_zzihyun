@@ -90,8 +90,8 @@ namespace CatGames.CatVillage.Tests
         // 1 단계의 첫 새 동물 (닭, 문 앞에서 (5, 12) 까지 8 칸 남짓) 이 뛰는 횟수의 하한. 통통 뛰어간다 (한 번에 날아가지 않는다).
         private const int MinHops = 4;
 
-        // 동물이 서는 자리(칸의 가운데)에서 발(칸의 아랫변)까지.
-        private const float FeetDrop = 0.5f;
+        // 동물이 서는 자리(칸의 가운데)에서 발까지. 발은 칸의 아랫변에서 0.25 칸 위다 (그림의 피벗이 발이다. M11c S20).
+        private const float FeetDrop = 0.25f;
 
         // 문에서 나온 동물이 내려서는 거리 (칸). 거기에서 제 자리까지 뛰어간다.
         private const float StepOut = 0.5f;
@@ -428,7 +428,7 @@ namespace CatGames.CatVillage.Tests
                 largest = Mathf.Max(largest, chick.Picture.transform.localScale.x);
                 Vector3 at = chick.Picture.transform.position;
                 float along = Mathf.InverseLerp(front.x, feet.x, at.x);
-                float lift = at.y - (Mathf.Lerp(front.y, feet.y, along) - FeetDrop + chick.Picture.transform.localScale.y * FeetDrop);
+                float lift = at.y - (Mathf.Lerp(front.y, feet.y, along) - FeetDrop);
                 bool isUpNow = at.x < front.x - Tolerance && lift > HopSeen;
                 hops += isUpNow && !isUp ? 1 : 0;
                 isUp = isUpNow;
@@ -490,7 +490,7 @@ namespace CatGames.CatVillage.Tests
             ExpansionCues cues = FindCues();
             Region region = World.CurrentRegion;
             Animal chick = AnimalObject(0);
-            float scale = RanchData.GetAnimal(0).Scale;
+            float scale = RanchData.GetAnimal(0).Height;
             float width = chick.Picture.sprite.bounds.size.x * chick.Picture.transform.lossyScale.x;
             Vector3 feet = chick.transform.position;
             Time.captureDeltaTime = FrameSeconds;

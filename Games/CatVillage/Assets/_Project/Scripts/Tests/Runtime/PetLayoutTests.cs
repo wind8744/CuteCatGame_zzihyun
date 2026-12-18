@@ -32,10 +32,15 @@ namespace CatGames.CatVillage.Tests
         private const int SpriteSortingOrder = 9;
         private const int BadgeSortingOrder = 11;
 
-        // 칸의 절반, 작아진 그림의 폭 (칸), 자리의 허용 오차 (칸).
+        // 칸의 절반, 발이 칸의 아랫변에서 올라온 높이, 보이는 키 (칸. §9 181), 그림의 배율 (고양이의 몸과 같다), 자리의 허용 오차 (칸).
         private const float HalfCell = 0.5f;
-        private const float ShownWidth = 0.45f;
-        private const float PlaceTolerance = 0.02f;
+        private const float FeetLift = 0.25f;
+        private const float ShownHeight = 0.42f;
+        private const float BodyScale = 0.4375f;
+        private const float PlaceTolerance = 0.03f;
+
+        // 그림이 좌우로 치우칠 수 있는 한계 (칸). 그림의 피벗 (캔버스의 가운데) 이 칸의 가운데에 오고 몸은 그 둘레에 있다.
+        private const float SideTolerance = 0.06f;
 
         // 가장 넓은 수: 길들이는 진행 2/3 과 하트 5/5.
         private const int WidestProgress = 2;
@@ -134,11 +139,34 @@ namespace CatGames.CatVillage.Tests
             SpriteRenderer badge = pet.transform.Find(BadgeName).GetComponent<SpriteRenderer>();
             Vector3 cellCenter = World.CurrentRegion.CellToWorld(_firstSpot);
 
-            Assert.AreEqual(cellCenter.y - HalfCell, sprite.bounds.min.y, PlaceTolerance, "그림의 발이 칸의 아랫변에 닿지 않는다");
-            Assert.AreEqual(ShownWidth, sprite.bounds.size.x, PlaceTolerance, "작아진 그림의 폭");
-            Assert.AreEqual(cellCenter.x, sprite.bounds.center.x, PlaceTolerance, "그림이 칸의 가운데에 있지 않다");
+            // 고양이와 같은 배율의 화풍 그림이다 (M11c S20). 발이 칸의 아랫변에서 조금 위에 있고 키가 0.42 칸이다.
+            Assert.AreEqual(100f, sprite.sprite.pixelsPerUnit, "화풍 그림의 배율이 아니다");
+            Assert.AreEqual(BodyScale, sprite.transform.localScale.y, 0.0001f, "그림의 배율");
+            VisibleSpan(sprite, out float bottom, out float top);
+            Assert.AreEqual(cellCenter.y - HalfCell + FeetLift, bottom, PlaceTolerance, "그림의 발이 제 높이에 있지 않다");
+            Assert.AreEqual(ShownHeight, top - bottom, PlaceTolerance, "보이는 키");
+            Assert.AreEqual(cellCenter.x, sprite.bounds.center.x, SideTolerance, "그림이 칸의 가운데에 있지 않다");
+
+            // 표시는 줄이지 않고 머리 위에 뜨고 자기 칸을 벗어나지 않는다 (위 칸의 것을 덮지 않는다).
             Assert.IsTrue(badge.gameObject.activeInHierarchy, "표시가 꺼져 있다");
-            Assert.Greater(badge.bounds.center.y, sprite.bounds.center.y, "표시가 그림보다 위에 있지 않다");
+            Assert.AreEqual(Vector3.one, badge.transform.lossyScale, "표시를 줄이거나 늘렸다");
+            VisibleSpan(badge, out float badgeBottom, out float badgeTop);
+            Assert.GreaterOrEqual(badgeBottom, top - PlaceTolerance, "표시가 머리를 덮는다");
+            Assert.LessOrEqual(badgeTop, cellCenter.y + HalfCell + PlaceTolerance, "표시가 위 칸으로 넘어간다");
+        }
+
+        // 그림의 보이는 범위의 아래와 위 (월드). 그림의 캔버스 (256²) 는 몸보다 훨씬 커서 bounds 로는 잴 수 없다. 몸을 감싼 메시 (Tight) 의 꼭짓점으로 잰다.
+        private static void VisibleSpan(SpriteRenderer picture, out float bottom, out float top)
+        {
+            Vector2[] vertices = picture.sprite.vertices;
+            bottom = float.MaxValue;
+            top = float.MinValue;
+            for (int i = 0; i < vertices.Length; i++)
+            {
+                float y = picture.transform.TransformPoint(vertices[i]).y;
+                bottom = Mathf.Min(bottom, y);
+                top = Mathf.Max(top, y);
+            }
         }
 
         // 버스에 그 안내를 내고, 글자가 기대한 것이고 판의 폭 안에 들어가는지 본다.

@@ -35,7 +35,8 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string OtterId = "Otter";
         private const string UnknownId = "Hamster";
         private const int PetCount = 3;
-        private const string PetSpriteNamePrefix = "SPR_Pet_";
+        private const string PetSpriteNamePrefix = "SPR_Pet";
+        private const string PetSpriteNameSuffix = "_Stand";
 
         private const string VillageId = "Village";
         private const string FarmId = "Farm";
@@ -52,7 +53,8 @@ namespace CatGames.CatVillage.Editor.Tests
         private const int MissCap = 2;
         private const int MaxHearts = 5;
         private const float FollowSpeed = 4.4f;
-        private const float PetScale = 0.45f;
+        // 보이는 키 (칸. §9 181: 0.7 칸의 고양이의 0.6 배).
+        private const float PetHeight = 0.42f;
 
         // 먹는 것은 종마다 다섯이고, 요리를 먹기 전에 되묻는 문턱(파는 값 100)보다 싸다. 가장 비싼 것은 Carrot 60 이다.
         private const int FoodCount = 5;
@@ -83,8 +85,8 @@ namespace CatGames.CatVillage.Editor.Tests
         private const int LastDayOfFirstWeek = 7;
         private const int VisitsPerWeek = 2;
 
-        private const string HeartSpriteName = "SPR_Ranch_Heart";
-        private const string SulkSpriteName = "SPR_Pet_Sulk";
+        private const string FedSpriteName = "SPR_Mark_Fed";
+        private const string SulkSpriteName = "SPR_Mark_Sulk";
 
         // 지역 프리팹의 컴포넌트 이름이 이 글자로 시작하면 애완동물의 것이다.
         private const string PetTypePrefix = "Pet";
@@ -189,9 +191,9 @@ namespace CatGames.CatVillage.Editor.Tests
             {
                 PetDefinition pet = settings.GetPet(i);
                 Assert.IsTrue(pet.Sprite != null, pet.Id + " 에 그림이 없다");
-                Assert.AreEqual(PetSpriteNamePrefix + pet.Id, pet.Sprite.name);
+                Assert.AreEqual(PetSpriteNamePrefix + pet.Id + PetSpriteNameSuffix, pet.Sprite.name);
                 Assert.IsTrue(seen.Add(pet.Sprite), pet.Id + " 의 그림이 다른 종과 같다");
-                Assert.AreEqual(PetScale, pet.Scale, pet.Id + " 의 크기");
+                Assert.AreEqual(PetHeight, pet.Height, pet.Id + " 의 키");
             }
         }
 
@@ -519,13 +521,13 @@ namespace CatGames.CatVillage.Editor.Tests
         }
 
         [Test]
-        public void Settings_Badges_AreTheRanchHeartAndTheSulkDrop()
+        public void Settings_Badges_AreTheFedBowlAndTheSulkDrop()
         {
             PetSettings settings = LoadSettings();
 
             Assert.IsTrue(settings.FedBadge != null, "먹은 표시가 없다");
             Assert.IsTrue(settings.SulkBadge != null, "시무룩 표시가 없다");
-            Assert.AreEqual(HeartSpriteName, settings.FedBadge.name);
+            Assert.AreEqual(FedSpriteName, settings.FedBadge.name);
             Assert.AreEqual(SulkSpriteName, settings.SulkBadge.name);
             Assert.IsTrue(settings.FedBadge != settings.SulkBadge, "두 표시가 같다");
         }

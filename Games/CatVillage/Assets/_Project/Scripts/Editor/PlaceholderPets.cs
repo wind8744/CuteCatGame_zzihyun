@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
+using CatGames.Cats;
 using CatGames.CatVillage.Core;
 using CatGames.CatVillage.Data;
 using static CatGames.CatVillage.Editor.EditorAssetUtil;
@@ -11,7 +12,8 @@ namespace CatGames.CatVillage.Editor
 {
     /// <summary>
     /// 애완동물의 표(종, 야생의 칸, 먹는 것), 수치, 그림을 만든다. 표가 SO 에셋 값의 원본이다 (빌더는 실행할 때마다 모든 필드를 다시 쓴다).
-    /// 종의 그림 셋과 물방울, 종의 에셋(SO_Pet_*)과 수치의 에셋(SO_PetSettings_Main)이다. 하트는 PlaceholderRanch 의 것을 쓴다.
+    /// 종의 임시 그림 셋과 물방울, 종의 에셋(SO_Pet_*)과 수치의 에셋(SO_PetSettings_Main)이다.
+    /// 게임이 쓰는 종의 그림과 머리 위 표시 둘은 화풍 그림이다 (PaintedCreatures, M11c S20). 여기서 그리는 16 px 그림은 남아 있을 뿐 아무도 가리키지 않는다.
     /// 씬의 오브젝트는 PlaceholderScenes 가 만든다.
     /// </summary>
     internal static class PlaceholderPets
@@ -25,13 +27,10 @@ namespace CatGames.CatVillage.Editor
         internal const int BadgeSortingOrder = 11;
 
         /// <summary>
-        /// 표시가 애완동물의 칸 가운데에서 위로 뜨는 높이 (칸): 작아진 그림의 윗변(칸의 아랫변에서 PetScale)에서 하트와 같은 만큼 위다.
-        /// 표시는 BadgeScale 로 줄여 그려서 자기 칸 안에 든다 (위 칸의 것을 덮지 않는다).
+        /// 표시의 발(그림의 맨 아래)이 애완동물의 칸 가운데에서 위로 뜨는 높이 (칸): 발 (칸의 아랫변에서 FeetLift) 에서 키만큼 올라간 머리 끝보다 하트와 같은 만큼 위다.
+        /// 표시는 줄이지 않고 그리고 자기 칸 안에 든다 (위 칸의 것을 덮지 않는다).
         /// </summary>
-        internal const float BadgeOffsetY = PetScale + PlaceholderRanch.HeartLift - HalfCell;
-
-        /// <summary>표시의 배율. 목장의 하트와 같은 크기다.</summary>
-        internal const float BadgeScale = PlaceholderRanch.HeartScale;
+        internal const float BadgeOffsetY = PaintedCreatures.FeetLift - HalfCell + PetHeight + PlaceholderRanch.HeartLift;
 
         // 나타남의 씨앗. 첫 주의 이틀이 종마다 날 2~7 에 든다 (Validate 가 본다). 바꾸면 모든 날의 나타남이 바뀐다.
         internal const int Seed = 9003;
@@ -49,12 +48,11 @@ namespace CatGames.CatVillage.Editor
         internal const float FollowSpeed = 4.4f;
 
         /// <summary>
-        /// 그림의 배율 (한 칸이 1). 고양이(0.6 칸, M10b S4e)보다 작게, 보이는 키가 고양이의 반쯤(0.3 칸)이다.
-        /// 고양이와 같은 비율로 줄인 0.225 와 0.3 은 캡처에서 점으로 보이고 머리 위의 하트보다 작아 버렸다.
+        /// 보이는 키 (칸, 사용자 결정 §9 181): 0.7 칸의 고양이의 0.6 배다. 그림의 캔버스 안의 몸 크기와 같아야 한다 (make_creatures.py 의 height).
         /// </summary>
-        internal const float PetScale = 0.45f;
+        internal const float PetHeight = 0.42f;
 
-        // 칸의 절반. 그림은 칸의 아랫변에 발을 대고 선다 (Pet.Show).
+        // 칸의 절반. 뿌리는 칸의 가운데에 있다 (Pet.Show).
         private const float HalfCell = 0.5f;
 
         private const string SparrowId = "Sparrow";
@@ -214,7 +212,7 @@ namespace CatGames.CatVillage.Editor
                 });
         }
 
-        /// <summary>종 셋의 그림과 물방울의 스프라이트를 만든다. 하트는 PlaceholderRanch.BuildArt 가 만든 것을 쓴다.</summary>
+        /// <summary>종 셋과 물방울의 16 px 임시 스프라이트를 만든다 (게임은 화풍 그림을 쓴다. 클래스의 설명).</summary>
         internal static void BuildArt()
         {
             PetSpec[] specs = CreateSpecs();
@@ -228,7 +226,7 @@ namespace CatGames.CatVillage.Editor
 
         /// <summary>
         /// 종의 에셋(SO_Pet_*)과 수치의 에셋(SO_PetSettings_Main)을 표의 값으로 다시 쓴다.
-        /// 아이템 에셋과 종의 그림, 목장의 하트가 먼저 있어야 한다.
+        /// 아이템 에셋과 종의 화풍 그림·자세 모음 (PaintedCreatures.Build), 머리 위 표시가 먼저 있어야 한다.
         /// </summary>
         internal static void BuildDataAssets()
         {
@@ -245,8 +243,10 @@ namespace CatGames.CatVillage.Editor
 
                 var pet = LoadOrCreateAsset<PetDefinition>(GetPetAssetPath(spec.Id));
                 SetString(pet, "_id", spec.Id);
-                SetObject(pet, "_sprite", LoadRequiredAsset<Sprite>(GetPetSpritePath(spec.Id)));
-                SetFloat(pet, "_scale", PetScale);
+                SetObject(pet, "_sprite", LoadRequiredAsset<Sprite>(PaintedCreatures.PetSpritePath(spec.Id, CatPose.Stand)));
+                SetFloat(pet, "_height", PetHeight);
+                SetObject(pet, "_poses", LoadRequiredAsset<CatPoseSet>(PaintedCreatures.PetPoseSetPath(spec.Id)));
+                SetObject(pet, "_portrait", LoadRequiredAsset<Sprite>(PaintedCreatures.PetPortraitPath(spec.Id)));
                 SetString(pet, "_regionId", spec.RegionId);
                 SetVector2Int(pet, "_wildCell", spec.WildCell);
                 SetObjectArray(pet, "_foods", foods);
@@ -271,8 +271,8 @@ namespace CatGames.CatVillage.Editor
 
             // 가구를 놓지 않고 비워 두는 칸과 같다: 문, 스폰, 시설 앞.
             SetVector2IntArray(settings, "_homeAvoidCells", PlaceholderRegions.FindKeepClearCells(home));
-            SetObject(settings, "_fedBadge", LoadRequiredAsset<Sprite>(PlaceholderRanch.HeartSpritePath));
-            SetObject(settings, "_sulkBadge", LoadRequiredAsset<Sprite>(SulkSpritePath));
+            SetObject(settings, "_fedBadge", LoadRequiredAsset<Sprite>(PaintedCreatures.FedMarkPath));
+            SetObject(settings, "_sulkBadge", LoadRequiredAsset<Sprite>(PaintedCreatures.SulkMarkPath));
         }
 
         // ------------------------------------------------------------------ 검증

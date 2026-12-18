@@ -13,7 +13,8 @@ MonoBehaviour:
   m_Name: SO_Animal_Cow
   m_EditorClassIdentifier: CatGames.CatVillage::CatGames.CatVillage.Data.AnimalDefinition
   _id: Cow
-  _sprite: {fileID: 21300000, guid: 344f4f30192df4bf981e08b7dcafc7cc, type: 3}
+  _sprite: {fileID: 21300000, guid: f6b2824a060944c73873d8f54ee3fc37, type: 3}
   _product: {fileID: 11400000, guid: 874e105c783f947b7986b0b4866a1624, type: 2}
-  _scale: 0.65625
+  _height: 0.95
+  _poses: {fileID: 11400000, guid: e4d37ed0824644d87ad0e7f6677fee1f, type: 2}
   _productSprite: {fileID: 21300000, guid: 114f946f11d344d90bbd09b880f92305, type: 3}

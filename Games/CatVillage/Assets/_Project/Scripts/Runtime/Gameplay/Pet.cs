@@ -8,7 +8,7 @@ namespace CatGames.CatVillage.Gameplay
     /// </summary>
     public sealed class Pet : MonoBehaviour
     {
-        // 칸의 절반. 작아진 그림의 발이 칸의 아랫변에 닿게 내리는 데 쓴다.
+        // 칸의 절반. 뿌리는 칸의 가운데에 있고 발의 자리는 칸의 아랫변에서 잰다.
         private const float HalfCell = 0.5f;
 
         // 가로로 이보다 적게 움직이면 보는 쪽을 바꾸지 않는다.
@@ -17,6 +17,12 @@ namespace CatGames.CatVillage.Gameplay
         // 꺼진 채로 저장되므로 Awake 가 첫 놓기보다 늦다. 참조는 전부 빌더가 넣어 둔다.
         [SerializeField] private SpriteRenderer _sprite;
         [SerializeField] private SpriteRenderer _badge;
+
+        // 그림의 배율. 고양이의 몸과 같은 배율이라 겉선의 굵기가 고양이와 같다 (그림은 고양이와 같은 256² 규격이고 발이 피벗이다).
+        [SerializeField] private float _bodyScale = 1f;
+
+        // 발이 칸의 아랫변에서 올라온 높이 (칸). 몸이 칸의 가운데쯤에 온다.
+        [SerializeField] private float _feetLift;
 
         /// <summary>켜져 있으면 true.</summary>
         public bool IsShown => gameObject.activeSelf;
@@ -27,13 +33,16 @@ namespace CatGames.CatVillage.Gameplay
         /// <summary>머리 위에 떠 있는 표시의 그림. 표시가 꺼져 있으면 null.</summary>
         public Sprite BadgeSprite => _badge.gameObject.activeSelf ? _badge.sprite : null;
 
-        /// <summary>그 자리에 그 그림으로 켠다. 그림은 scale 배로 그리고 발이 칸의 아랫변에 닿게 한다. badge 가 null 이면 표시를 끈다.</summary>
-        public void Show(Vector3 position, Sprite sprite, float scale, Sprite badge)
+        /// <summary>
+        /// 그 자리(칸의 가운데)에 그 그림으로 켠다. 그림은 고양이의 몸과 같은 배율로 그리고 발을 칸의 아랫변에서 조금 위에 둔다.
+        /// badge 가 null 이면 표시를 끈다.
+        /// </summary>
+        public void Show(Vector3 position, Sprite sprite, Sprite badge)
         {
             transform.position = position;
             _sprite.sprite = sprite;
-            _sprite.transform.localScale = new Vector3(scale, scale, 1f);
-            _sprite.transform.localPosition = new Vector3(0f, (scale - 1f) * HalfCell, 0f);
+            _sprite.transform.localScale = new Vector3(_bodyScale, _bodyScale, 1f);
+            _sprite.transform.localPosition = new Vector3(0f, _feetLift - HalfCell, 0f);
             SetBadge(badge);
             gameObject.SetActive(true);
         }

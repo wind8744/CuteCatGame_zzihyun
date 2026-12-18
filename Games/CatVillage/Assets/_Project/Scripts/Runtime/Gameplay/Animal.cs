@@ -11,7 +11,7 @@ namespace CatGames.CatVillage.Gameplay
     /// </summary>
     public sealed class Animal : Interactable
     {
-        // 칸의 절반. 배율이 바뀐 그림의 발이 칸의 아랫변에 닿게 옮기는 데 쓴다.
+        // 칸의 절반. 뿌리는 칸의 가운데에 있고 발의 자리는 칸의 아랫변에서 잰다.
         private const float HalfCell = 0.5f;
 
         // 꺼진 채로 저장되므로 Awake 가 첫 놓기보다 늦다. 참조는 전부 빌더가 넣어 둔다.
@@ -20,14 +20,20 @@ namespace CatGames.CatVillage.Gameplay
         [SerializeField] private SpriteRenderer _sprite;
         [SerializeField] private GameObject _heart;
 
-        // 하트의 가운데가 그림의 윗변에서 뜨는 높이 (칸). 동물마다 키가 달라 하트를 그 머리 위에 둔다.
+        // 하트의 발(그림의 맨 아래)이 동물의 머리 끝에서 뜨는 높이 (칸). 동물마다 키가 달라 하트를 그 머리 위에 둔다.
         [SerializeField] private float _heartLift;
 
-        // Show 가 정한 그림의 배율. 오는 모습(PoseArrival)이 이 값을 기준으로 그림을 키우고 옮긴다.
-        private float _scale = 1f;
+        // 그림의 배율. 고양이의 몸과 같은 배율이라 겉선의 굵기가 고양이와 같다 (그림은 고양이와 같은 256² 규격이고 발이 피벗이다).
+        [SerializeField] private float _bodyScale = 1f;
+
+        // 발이 칸의 아랫변에서 올라온 높이 (칸). 몸이 칸의 가운데쯤에 온다.
+        [SerializeField] private float _feetLift;
 
         /// <summary>오늘 돌봤다는 하트가 켜져 있으면 true.</summary>
         public bool IsHeartShown => _heart.activeSelf;
+
+        /// <summary>뿌리(칸의 가운데)에서 발까지의 높이 (칸. 발이 가운데보다 아래라 음수다). 오는 연출이 발밑의 먼지를 여기에 놓는다.</summary>
+        public float FeetY => _feetLift - HalfCell;
 
         /// <summary>대상의 그림 (칸보다 크면 머리 쪽 칸에서도 이 대상을 고른다).</summary>
         public override SpriteRenderer Picture => _sprite;
@@ -40,15 +46,18 @@ namespace CatGames.CatVillage.Gameplay
             _ranch.Tend(_index);
         }
 
-        /// <summary>그 자리에 그 그림으로 켠다. 그림은 scale 배로 그리고 발이 칸의 아랫변에 닿게 놓는다. isTended 면 하트를 그 머리 위에 켠다.</summary>
-        public void Show(Vector3 position, Sprite sprite, float scale, bool isTended)
+        /// <summary>
+        /// 그 자리(칸의 가운데)에 그 그림으로 켠다. 그림은 고양이의 몸과 같은 배율로 그리고 발을 칸의 아랫변에서 조금 위에 둔다.
+        /// height 는 그 동물의 보이는 키 (칸) 다. isTended 면 하트를 그 머리 위에 켠다 (칸의 윗변보다 높이 뜨지 않는다).
+        /// </summary>
+        public void Show(Vector3 position, Sprite sprite, float height, bool isTended)
         {
             transform.position = position;
             _sprite.sprite = sprite;
-            _scale = scale;
             ApplyPicture(1f, Vector2.zero);
 
-            _heart.transform.localPosition = new Vector3(0f, scale - HalfCell + _heartLift, 0f);
+            // 하트의 발은 자기 칸의 윗변을 넘지 않는다: 키 큰 동물(소)의 하트가 위 칸에 놓인 것(다른 소의 우유)을 덮지 않고 그 이마에 걸친다.
+            _heart.transform.localPosition = new Vector3(0f, Mathf.Min(FeetY + height + _heartLift, HalfCell), 0f);
             _heart.SetActive(isTended);
             gameObject.SetActive(true);
         }
@@ -68,12 +77,12 @@ namespace CatGames.CatVillage.Gameplay
             gameObject.SetActive(false);
         }
 
-        // 그림을 제 배율의 size 배로 그리고 offset 만큼 옮긴다. 발은 칸의 아랫변에서 그만큼 옮겨진 곳에 닿는다 (size 1, offset 0 이 Show 의 자리다).
+        // 그림을 제 배율의 size 배로 그리고 offset 만큼 옮긴다. 그림의 피벗이 발이라 커지고 작아져도 발은 제자리다 (size 1, offset 0 이 Show 의 자리다).
         private void ApplyPicture(float size, Vector2 offset)
         {
-            float scale = _scale * size;
+            float scale = _bodyScale * size;
             _sprite.transform.localScale = new Vector3(scale, scale, 1f);
-            _sprite.transform.localPosition = new Vector3(offset.x, (scale - 1f) * HalfCell + offset.y, 0f);
+            _sprite.transform.localPosition = new Vector3(offset.x, FeetY + offset.y, 0f);
         }
     }
 }

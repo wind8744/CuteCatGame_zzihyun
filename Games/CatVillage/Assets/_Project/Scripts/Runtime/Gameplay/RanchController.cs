@@ -464,7 +464,7 @@ namespace CatGames.CatVillage.Gameplay
                     _animals[i].Show(
                         region.CellToWorld(_settings.GetAnimalCell(i)),
                         definition.Sprite,
-                        definition.Scale,
+                        definition.Height,
                         _ledger.IsTendedOn(i, _day));
                 }
 
@@ -501,7 +501,7 @@ namespace CatGames.CatVillage.Gameplay
                 if (_animals[i] != null)
                 {
                     _cues.Arrive(
-                        _animals[i], door, region.CellToWorld(_settings.GetAnimalCell(i)), _settings.GetAnimal(i).Scale,
+                        _animals[i], door, region.CellToWorld(_settings.GetAnimalCell(i)), _settings.GetAnimal(i).Height,
                         (i - first) * _expansion.ArriveStagger);
                 }
             }
