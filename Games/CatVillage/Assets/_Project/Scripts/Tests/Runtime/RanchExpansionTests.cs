@@ -33,7 +33,7 @@ namespace CatGames.CatVillage.Tests
         private const string SignSpriteName = "SPR_ExpansionSign_Ranch";
         private const string ChickenSpriteName = "SPR_AnimalChicken_Stand";
         private const string CowSpriteName = "SPR_AnimalCow_Stand";
-        private const string AnimalSpriteChildName = "Sprite";
+        private const string AnimalSpriteChildName = "Body/Sprite";
 
         // 화면 문구 (영어).
         private const string ExpandTitle = "Bigger Barn";

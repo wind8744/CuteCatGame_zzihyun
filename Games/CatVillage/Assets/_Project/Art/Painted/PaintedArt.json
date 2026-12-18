@@ -255,6 +255,7 @@
     { "_file": "Creatures/SPR_PetOtter_Portrait.png", "_kind": "Icon", "_atlas": "ATL_Icons" },
     { "_file": "Village/SPR_Mark_Heart.png", "_kind": "TallProp", "_atlas": "ATL_Props" },
     { "_file": "Village/SPR_Mark_Sulk.png", "_kind": "TallProp", "_atlas": "ATL_Props" },
-    { "_file": "Village/SPR_Mark_Fed.png", "_kind": "TallProp", "_atlas": "ATL_Props" }
+    { "_file": "Village/SPR_Mark_Fed.png", "_kind": "TallProp", "_atlas": "ATL_Props" },
+    { "_file": "Village/SPR_Mark_Bubble.png", "_kind": "TallProp", "_atlas": "ATL_Props" }
   ]
 }

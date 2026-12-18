@@ -1,4 +1,5 @@
 using UnityEngine;
+using CatGames.Cats;
 using CatGames.CatVillage.Core;
 
 namespace CatGames.CatVillage.Gameplay
@@ -6,7 +7,9 @@ namespace CatGames.CatVillage.Gameplay
     /// <summary>
     /// 목장의 동물 오브젝트 하나. Game 씬에 있고 지역 프리팹의 것이 아니다. 상태가 없다: 자리와 그림은 RanchController 가 정한다.
     /// 고양이가 옆에 오면 돌봄을 알린다. 꺼져 있으면(목장 밖, 닫힌 축사) 동작의 대상으로 찾아지지 않는다.
-    /// 축사를 넓힌 순간 새로 온 동물은 축사 문에서 튀어나와 제 자리까지 뛰어온다 (M11 S8, R1). 그 트윈은 ExpansionCues 가 돌리고 여기는 그림을 그 모습으로 그리기만 한다 (PoseArrival).
+    /// 몸은 뿌리 → 틀(크기와 발의 자리) → 그림이다. 그림은 CatAnimator 가 숨과 기쁨의 트윈으로 움직이고 (M11c S21), 머리 위의 하트는 그림에 붙어 몸이 튀면 함께 튄다.
+    /// 동작 버튼으로 누르면 고양이 쪽을 보고, 그 누름이 오늘의 돌봄이면 기뻐한다 (오는 연출 중에는 돌봄만 받는다).
+    /// 축사를 넓힌 순간 새로 온 동물은 축사 문에서 튀어나와 제 자리까지 뛰어온다 (M11 S8, R1). 그 트윈은 ExpansionCues 가 틀에 돌리고 (PoseArrival), 그동안 그림의 트윈은 쉰다.
     /// 프레임마다 도는 메시지는 두지 않는다.
     /// </summary>
     public sealed class Animal : Interactable
@@ -14,10 +17,14 @@ namespace CatGames.CatVillage.Gameplay
         // 칸의 절반. 뿌리는 칸의 가운데에 있고 발의 자리는 칸의 아랫변에서 잰다.
         private const float HalfCell = 0.5f;
 
+        // 가로로 이보다 가까운 점은 옆이 아니다 (바로 위나 아래). 보는 쪽을 바꾸지 않는다.
+        private const float FacingThreshold = 0.001f;
+
         // 꺼진 채로 저장되므로 Awake 가 첫 놓기보다 늦다. 참조는 전부 빌더가 넣어 둔다.
         [SerializeField] private RanchController _ranch;
         [SerializeField] private int _index;
         [SerializeField] private SpriteRenderer _sprite;
+        [SerializeField] private CreatureBody _body;
         [SerializeField] private GameObject _heart;
 
         // 하트의 발(그림의 맨 아래)이 동물의 머리 끝에서 뜨는 높이 (칸). 동물마다 키가 달라 하트를 그 머리 위에 둔다.
@@ -38,33 +45,62 @@ namespace CatGames.CatVillage.Gameplay
         /// <summary>대상의 그림 (칸보다 크면 머리 쪽 칸에서도 이 대상을 고른다).</summary>
         public override SpriteRenderer Picture => _sprite;
 
+        /// <summary>그림의 틀. 숨·통 튐의 트윈이 걸리지 않아 대상 표시가 몸을 따라 흔들리지 않는다. 오는 연출은 이 틀을 움직인다.</summary>
+        public override Transform PictureFrame => _body.Frame;
+
+        /// <summary>몸 (트윈과 꼼지락).</summary>
+        public CreatureBody Body => _body;
+
         /// <summary>동작 버튼의 할 일.</summary>
         public override ActionKind ActionKind => ActionKind.Animal;
 
+        /// <summary>그 점(고양이)이 있는 옆을 본다. 바로 위나 아래면 그대로다. 이미 돌본 동물도 누르면 돌아본다.</summary>
+        public override void TurnToward(Vector3 worldPosition)
+        {
+            float dx = worldPosition.x - transform.position.x;
+            if (Mathf.Abs(dx) > FacingThreshold)
+            {
+                _body.Animator.SetFacingLeft(dx < 0f);
+            }
+        }
+
         public override void Interact()
         {
-            _ranch.Tend(_index);
+            // 오늘의 돌봄을 받았으면 기뻐한다. 이미 돌본 동물을 또 누른 것에는 기뻐하지 않는다 (하트가 이미 떠 있다).
+            // 오는 연출 중이면 뛰지 않는다: 그동안은 연출이 그림의 크기와 자리를 정한다 (뛰어오는 것이 이미 기쁨이다).
+            if (_ranch.Tend(_index) && _body.IsAnimating)
+            {
+                _body.Animator.PlayOnce(CatAnimState.Happy);
+            }
         }
 
         /// <summary>
-        /// 그 자리(칸의 가운데)에 그 그림으로 켠다. 그림은 고양이의 몸과 같은 배율로 그리고 발을 칸의 아랫변에서 조금 위에 둔다.
+        /// 그 자리(칸의 가운데)에 그 종의 그림으로 켠다. 그림은 고양이의 몸과 같은 배율로 그리고 발을 칸의 아랫변에서 조금 위에 둔다.
         /// height 는 그 동물의 보이는 키 (칸) 다. isTended 면 하트를 그 머리 위에 켠다 (칸의 윗변보다 높이 뜨지 않는다).
+        /// 이미 켜져 있으면 하던 움직임(숨, 기쁨, 보는 쪽)은 그대로다.
         /// </summary>
-        public void Show(Vector3 position, Sprite sprite, float height, bool isTended)
+        public void Show(Vector3 position, CatPoseSet poses, float height, bool isTended)
         {
             transform.position = position;
-            _sprite.sprite = sprite;
+            CatAnimator animator = _body.Animator;
+            if (animator.Poses != poses)
+            {
+                animator.SetPoses(poses);
+            }
+
             ApplyPicture(1f, Vector2.zero);
 
             // 하트의 발은 자기 칸의 윗변을 넘지 않는다: 키 큰 동물(소)의 하트가 위 칸에 놓인 것(다른 소의 우유)을 덮지 않고 그 이마에 걸친다.
-            _heart.transform.localPosition = new Vector3(0f, Mathf.Min(FeetY + height + _heartLift, HalfCell), 0f);
+            // 하트는 그림의 자식이라 그림의 단위로 놓는다 (발이 원점이고 틀의 배율만큼 작다).
+            float aboveFeet = Mathf.Min(height + _heartLift, HalfCell - FeetY);
+            _heart.transform.localPosition = new Vector3(0f, aboveFeet / _bodyScale, 0f);
             _heart.SetActive(isTended);
             gameObject.SetActive(true);
         }
 
         /// <summary>
         /// 오는 모습으로 그린다: 그림을 제 크기의 size 배로, 제 자리에서 offset (월드 단위) 만큼 옮겨서. (1, 0) 이 제 모습이다. ExpansionCues 가 오는 동안 프레임마다 부른다.
-        /// 그림만 움직인다 (자리, 하트, 돌봄은 그대로다). 할당이 없다.
+        /// 틀만 움직인다 (자리, 돌봄은 그대로다). 제 모습이 아닌 동안은 그림의 트윈이 쉰다: 크기와 자리를 연출만 정한다. 할당이 없다.
         /// </summary>
         public void PoseArrival(float size, Vector2 offset)
         {
@@ -77,12 +113,14 @@ namespace CatGames.CatVillage.Gameplay
             gameObject.SetActive(false);
         }
 
-        // 그림을 제 배율의 size 배로 그리고 offset 만큼 옮긴다. 그림의 피벗이 발이라 커지고 작아져도 발은 제자리다 (size 1, offset 0 이 Show 의 자리다).
+        // 틀을 제 배율의 size 배로 놓고 offset 만큼 옮긴다. 그림의 피벗이 발이라 커지고 작아져도 발은 제자리다 (size 1, offset 0 이 Show 의 자리다).
         private void ApplyPicture(float size, Vector2 offset)
         {
             float scale = _bodyScale * size;
-            _sprite.transform.localScale = new Vector3(scale, scale, 1f);
-            _sprite.transform.localPosition = new Vector3(offset.x, FeetY + offset.y, 0f);
+            Transform frame = _body.Frame;
+            frame.localScale = new Vector3(scale, scale, 1f);
+            frame.localPosition = new Vector3(offset.x, FeetY + offset.y, 0f);
+            _body.SetPosed(size != 1f || offset != Vector2.zero);
         }
     }
 }

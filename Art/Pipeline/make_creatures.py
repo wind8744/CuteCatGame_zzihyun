@@ -4,7 +4,7 @@
 (creatures.items.<이름>.procedural). 고양이와 한 세트로 보이게 하는 것은 전부 여기의 코드다:
 - 겉선: 고양이와 같은 값 (post.cat_outline) 으로 오린 마스크에서 새로 그린다 (make_sprites.outline). 생성된 가는 선을 덮는다.
 - 눈: 원본의 검은 눈 덩어리를 찾아 지우고 납작한 검은 타원으로 다시 그린다 (반짝이는 점이 사라진다).
-  기쁨은 같은 자리에 웃는 눈 (위로 굽은 굵은 호), 시무룩은 바깥쪽이 처진 반달 눈이다. 몸은 세 장이 한 픽셀도 다르지 않다.
+  기쁨은 같은 자리에 웃는 눈 (위로 굽은 굵은 호), 시무룩은 바깥쪽이 처진 반달 눈이다 (눈이 하나인 닭은 눈꺼풀 선 대신 걱정하는 눈썹). 몸은 세 장이 한 픽셀도 다르지 않다.
 - 크기: 종마다 완성된 키 (creatures.items.<이름>.height, 256 캔버스의 px) 하나. 게임이 고양이와 같은 배율로 놓으므로
   겉선 굵기와 텍셀 밀도가 고양이와 같다 (닭 0.5 칸, 소 0.95 칸, 펫 0.42 칸. decisions §9 181).
 - 보는 쪽: 다듬은 그림은 모두 오른쪽을 본다 (원본이 왼쪽을 보면 flip).
@@ -123,8 +123,15 @@ def draw_eyes(rgb, alpha, eyes, mood, e, color, scale, facing):
                 pts.append((cx + x, cy + max(y, lid)))
             d.polygon(pts, fill=color)
             reach = rx * e.get("sad_lid", 1.25)
-            y0, y1 = cut * ry - slope * reach * ry / rx, cut * ry + slope * reach * ry / rx
-            _stroke(d, [(cx - reach, cy + y0), (cx + reach, cy + y1)], line, color)
+            if reach > 0:
+                y0, y1 = cut * ry - slope * reach * ry / rx, cut * ry + slope * reach * ry / rx
+                _stroke(d, [(cx - reach, cy + y0), (cx + reach, cy + y1)], line, color)
+            brow = e.get("sad_brow")
+            if brow:
+                # 눈 위에 띄운 짧은 눈썹: 안쪽 끝이 올라가고 눈꼬리 쪽이 내려간다 (걱정하는 눈썹).
+                # 눈이 하나뿐인 옆모습은 굵은 눈꺼풀 선만으로는 째려보는 눈으로 읽힌다 (닭). [띄운 높이, 반 길이, 기울기] (눈 반지름의 배수)
+                gap, half, tilt = brow
+                _stroke(d, [(cx + outer * rx * half, cy - ry * (gap - tilt)), (cx - outer * rx * half, cy - ry * (gap + tilt))], line, color)
     return np.asarray(im).astype(float)
 
 
@@ -244,6 +251,21 @@ def body(spec, name, raw_dir):
         rgb, alpha = pp.cutout(os.path.join(raw_dir, f"{name}.png"), p)
     for x0, y0, x1, y1 in item.get("drop_rects", []):   # 몸에 붙어 오려지지 않은 것 (바닥 그림자) 을 지운다
         alpha[y0:y1, x0:x1] = 0.0
+    for x0, y0, x1, y1, keep in item.get("drop_shadows", []):
+        # 발에 걸친 검은 바닥 그림자: 사각형 안에서 몸의 칠 (선이 아닌 밝은 면) 에서 keep px 보다 먼 것을 지운다.
+        # 발의 겉선은 칠에 붙어 있어 남고, 그 밖으로 번진 그림자만 사라진다 (사각형째 지우면 발이 잘린다).
+        # 그림자와 배경 사이의 흐린 가장자리도 밝아서 칠로 세어지므로, 가는 것은 먼저 걷어 낸다 (열기)
+        _, _, val = ms._hsv(rgb)
+        fill = ndimage.binary_opening((alpha > 0.5) & (val > 0.3), structure=ms._disc(4))
+        near = ndimage.binary_dilation(fill, structure=ms._disc(keep))
+        box = np.zeros(alpha.shape, bool)
+        box[y0:y1, x0:x1] = True
+        alpha[box & ~near] = 0.0
+    for x0, y0, x1, y1, color in item.get("fill_gaps", []):
+        # 몸 안에 갇혀 있다가 지워진 배경 조각 (턱 밑의 틈) 을 그 옆의 색으로 메운다. 뚫린 채로 두면 겉선이 구멍 둘레에도 생긴다
+        gap = (1.0 - alpha[y0:y1, x0:x1])[..., None]
+        rgb[y0:y1, x0:x1] = rgb[y0:y1, x0:x1] * (1.0 - gap) + np.array(color, float) * gap
+        alpha[y0:y1, x0:x1] = 1.0
     eye = dict(c.get("eye", {}), **item.get("eye", {}))
     eyes = [tuple(v) for v in item["eyes"]] if item.get("eyes") else find_eyes(rgb, alpha, eye)
     if not eyes:
@@ -321,6 +343,7 @@ DISH = (255, 214, 120)
 DISH_LINE = (236, 176, 76)
 KIBBLE = (190, 128, 84)
 KIBBLE_LIGHT = (214, 156, 108)
+BUBBLE = (255, 250, 238)
 
 
 def heart_points(cx, cy, size):
@@ -362,11 +385,21 @@ def mark_fed():
         lambda p: p.shape(at.poly((14, 64), (114, 64), (100, 106), (28, 106)), DISH, rim))
 
 
+def mark_bubble():
+    """먹이를 줄 수 있는 펫: 빈 말풍선 (게임이 그 안에 먹이의 아이콘을 놓는다). 꼬리 끝이 발(피벗)이다."""
+    def bubble(d):
+        d.rounded_rectangle(at.S(10, 8, 118, 96), radius=34 * at.SS, fill=255)
+        d.polygon([(x * at.SS, y * at.SS) for x, y in ((50, 90), (78, 90), (64, 120))], fill=255)
+    return mi.food(lambda p: p.shape(bubble, BUBBLE))
+
+
 # 게임 이름 → (그리는 함수, 겉선까지의 키 px). 100 px 가 한 칸이고 게임이 1 배로 놓는다.
+# 말풍선은 몸통이 30 px 쯤이라 22 px 의 아이콘이 들어간다 (몸통의 가운데가 꼬리 끝에서 25 px: CreatureFeelSettings 의 값과 맞춘다).
 MARKS = {
     "Heart": (mark_heart, 26),
     "Sulk": (mark_sulk, 28),
     "Fed": (mark_fed, 26),
+    "Bubble": (mark_bubble, 42),
 }
 MARK_OUTLINE = 2.0
 

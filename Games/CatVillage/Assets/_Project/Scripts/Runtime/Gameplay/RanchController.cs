@@ -463,7 +463,7 @@ namespace CatGames.CatVillage.Gameplay
                 {
                     _animals[i].Show(
                         region.CellToWorld(_settings.GetAnimalCell(i)),
-                        definition.Sprite,
+                        definition.Poses,
                         definition.Height,
                         _ledger.IsTendedOn(i, _day));
                 }

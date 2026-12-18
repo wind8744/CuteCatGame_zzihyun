@@ -1,6 +1,9 @@
 using System;
+using UnityEditor;
 using UnityEngine;
 using CatGames.Cats;
+using CatGames.CatVillage.Data;
+using CatGames.CatVillage.Gameplay;
 using static CatGames.CatVillage.Editor.EditorAssetUtil;
 
 namespace CatGames.CatVillage.Editor
@@ -11,6 +14,8 @@ namespace CatGames.CatVillage.Editor
     /// 종마다 선 그림·기쁨·시무룩 세 장이고 몸은 같고 눈만 다르다. 모두 오른쪽을 본다.
     /// 고양이의 자세 모음 (CatPoseSet) 과 같은 꼴로 묶어 두어 CatAnimator 가 그대로 읽는다 (안 그린 걷기와 잠은 선 그림이다).
     /// 공통 패키지에 올리지 않는다: 이 동물들은 이 게임의 것이고 저장소의 공통 자산은 고양이다 (설계 B2.3).
+    /// 움직임 (M11c S21) 도 여기서 만든다: 동물용 움직임 표 (SO_CatMotion_Creature), 꼼지락·반응·말풍선의 값 (SO_CreatureFeelSettings_Main), 그리고 몸의 조립 (AddBody).
+    /// 아래의 표와 상수가 값의 원본이다: 고칠 때는 에셋이 아니라 여기를 고치고 다시 돌린다.
     /// 16 px 임시 그림 (PlaceholderRanch, PlaceholderPets 가 그린다) 은 남아 있고 아무도 가리키지 않는다.
     /// 같은 경로를 덮어쓰므로 두 번 돌려도 같은 에셋이다.
     /// </summary>
@@ -44,6 +49,48 @@ namespace CatGames.CatVillage.Editor
 
         /// <summary>오늘 먹은 애완동물의 머리 위 표시.</summary>
         internal const string FedMarkPath = MarkPrefix + "Fed" + PngExtension;
+
+        /// <summary>먹이 말풍선의 빈 풍선 (꼬리 끝이 발 피벗). 게임이 그 안에 먹이의 아이콘을 놓는다.</summary>
+        internal const string BubbleMarkPath = MarkPrefix + "Bubble" + PngExtension;
+
+        /// <summary>동물용 움직임 표. 고양이의 표준 표와 같은 꼴이고 값만 작은 몸에 맞췄다.</summary>
+        internal const string MotionPath = PlaceholderWorldBuilder.DataFolder + "/SO_CatMotion_Creature.asset";
+
+        /// <summary>꼼지락·반응·말풍선의 값.</summary>
+        internal const string FeelSettingsPath = PlaceholderWorldBuilder.DataFolder + "/SO_CreatureFeelSettings_Main.asset";
+
+        /// <summary>몸의 틀 (크기와 발의 자리) 의 이름. 그 아래에 그림이 있다.</summary>
+        internal const string BodyFrameName = "Body";
+
+        /// <summary>먹이 말풍선의 오브젝트와 그 자식의 이름.</summary>
+        internal const string BubbleObjectName = "PetFoodBubble";
+        internal const string BubblePictureName = "Bubble";
+        internal const string BubbleIconName = "Icon";
+
+        /// <summary>말풍선은 머리 위의 표시 (11) 보다 위에, 그 속의 아이콘은 그 위에 그린다.</summary>
+        internal const int BubbleSortingOrder = 12;
+
+        // 꼼지락 (높이는 그림의 단위: 1 이 BodyScale 칸). 화면을 보고 정한 값이다 (M11c S21 의 연속 캡처).
+        private const float PhaseSpanSeconds = 4f;
+        private const float FidgetMinSeconds = 2.5f;
+        private const float FidgetMaxSeconds = 6.5f;
+        private const float NodDegrees = 9f;
+        private const float NodSeconds = 0.45f;
+        private const float HopLift = 0.1f;
+        private const float HopSeconds = 0.3f;
+        private const float TurnChance = 0.3f;
+
+        // 동작 버튼의 대상이 된 순간의 반응. 같은 종은 PerkCooldownSeconds 안에 다시 튀지 않는다.
+        private const float PerkLift = 0.14f;
+        private const float PerkDegrees = 8f;
+        private const float PerkSeconds = 0.4f;
+        private const float PerkCooldownSeconds = 4f;
+
+        // 말풍선 (칸). 아이콘의 자리는 make_creatures.py 의 mark_bubble 과 맞춘다 (몸통의 가운데가 꼬리 끝에서 25 px).
+        private const float BubbleGap = 0.03f;
+        private const float BubbleIconSize = 0.22f;
+        private const float BubbleIconLift = 0.25f;
+        private const float BubblePopSeconds = 0.18f;
 
         // 표시는 땅에 놓이는 달걀·우유와 같은 규격 (발 피벗, 1 배) 이고 같은 폴더·아틀라스에 있다.
         private const string MarkPrefix = PaintedRegions.VillageFolder + "/SPR_Mark_";
@@ -109,6 +156,183 @@ namespace CatGames.CatVillage.Editor
             {
                 BuildPoseSet(PetPoseSetPath(pet.Id), PetPrefix + pet.Id);
             }
+
+            BuildMotion();
+            BuildFeelSettings();
+        }
+
+        /// <summary>
+        /// 동물용 움직임 표. 상태의 번호 순서다 (고양이의 표준 표와 같은 꼴). 몸이 고양이의 반쯤이라 숨과 걸음을 조금 크고 빠르게 했다.
+        /// 동물이 쓰는 것은 가만히·걷기·기쁨·슬픔 넷이고 나머지는 표가 온전하도록 표준 표의 값 그대로다.
+        /// </summary>
+        internal static CatStateMotion[] CreateMotionStates()
+        {
+            return new[]
+            {
+                // 가만히: 작은 몸이 눈에 띄게 숨 쉰다 (고양이보다 조금 크고 빠르다).
+                new CatStateMotion(CatAnimState.Idle, CatPose.Stand, breath: 0.04f, breathsPerSecond: 0.55f),
+
+                // 걷기 (따라오는 애완동물): 종종걸음으로 낮고 빠르게 튄다.
+                new CatStateMotion(CatAnimState.Walk, CatPose.Walk, hopHeight: 0.09f, hopsPerSecond: 5f, squash: 0.08f),
+                new CatStateMotion(CatAnimState.Run, CatPose.Walk, hopHeight: 0.11f, hopsPerSecond: 6f, squash: 0.08f),
+                new CatStateMotion(CatAnimState.Jump, CatPose.Happy, lift: 0.3f, stretch: 0.08f),
+                new CatStateMotion(CatAnimState.Fall, CatPose.Happy, lift: 0.15f, stretch: 0.04f),
+                new CatStateMotion(CatAnimState.Land, CatPose.Stand, stretch: -0.12f, onceSeconds: 0.25f, fadesOut: true),
+
+                // 기쁨 (돌봄, 먹이): 제자리에서 두 번 뛴다 (한 번만 그리면 두 번째 착지에서 끝난다).
+                new CatStateMotion(CatAnimState.Happy, CatPose.Happy, hopHeight: 0.2f, hopsPerSecond: 2.5f, squash: 0.1f, onceSeconds: 0.8f),
+
+                // 슬픔 (삐친 애완동물): 얕게 숨쉬고 천천히 흔들린다.
+                new CatStateMotion(CatAnimState.Sad, CatPose.Sad, breath: 0.015f, breathsPerSecond: 0.3f, swayDegrees: 2f, swaysPerSecond: 0.25f),
+                new CatStateMotion(CatAnimState.Sleep, CatPose.Sleep, breath: 0.035f, breathsPerSecond: 0.25f),
+                new CatStateMotion(CatAnimState.Hurt, CatPose.Sad, shake: 0.05f, shakesPerSecond: 12f, onceSeconds: 0.4f, fadesOut: true),
+            };
+        }
+
+        /// <summary>
+        /// 동물 하나의 몸을 뿌리 아래에 조립한다: 틀 (크기와 발의 자리) → 그림. 뿌리에 CatAnimator, 그림에 CreatureBody 가 붙는다.
+        /// 크기는 틀에 둔다 (CatAnimator 가 그림의 배율을 매 프레임 트윈으로 덮어쓴다). 그림은 주민과 같은 캐릭터의 정렬이다.
+        /// poses 는 켜지기 전의 것이고 주인이 놓을 때 종의 것으로 바꾼다. view 는 월드를 비추는 카메라다 (그 밖에서는 트윈이 쉰다).
+        /// seed 는 숨의 박자와 꼼지락의 때를 가른다. turns 면 혼자 돌아보기도 한다.
+        /// </summary>
+        internal static CreatureBody AddBody(GameObject root, string spriteName, CatPoseSet poses, Camera view, int seed, bool turns)
+        {
+            var frame = new GameObject(BodyFrameName);
+            frame.transform.SetParent(root.transform, false);
+            frame.transform.localScale = new Vector3(BodyScale, BodyScale, 1f);
+            frame.transform.localPosition = new Vector3(0f, FeetLift - 0.5f, 0f);
+
+            var spriteObject = new GameObject(spriteName);
+            spriteObject.transform.SetParent(frame.transform, false);
+            var renderer = spriteObject.AddComponent<SpriteRenderer>();
+            PaintedArtRules.ApplyCharacterSorting(renderer);
+
+            var animator = root.AddComponent<CatAnimator>();
+            SetObject(animator, "_renderer", renderer);
+            SetObject(animator, "_poses", poses);
+            SetObject(animator, "_motion", LoadRequiredAsset<CatMotion>(MotionPath));
+
+            var body = spriteObject.AddComponent<CreatureBody>();
+            SetObject(body, "_animator", animator);
+            SetObject(body, "_feel", LoadRequiredAsset<CreatureFeelSettings>(FeelSettingsPath));
+            SetObject(body, "_view", view);
+            SetInt(body, "_seed", seed);
+            SetBool(body, "_turns", turns);
+            return body;
+        }
+
+        /// <summary>
+        /// 머리 위의 표시 (하트, 밥그릇, 물방울) 를 그림의 자식으로 놓는다: 몸이 튀면 함께 튄다. 틀의 배율을 되돌려 화면에서는 1 배다. 자리는 주인이 놓을 때 정한다.
+        /// </summary>
+        internal static void AttachMark(CreatureBody body, Transform mark)
+        {
+            mark.SetParent(body.transform, false);
+            mark.localScale = new Vector3(1f / BodyScale, 1f / BodyScale, 1f);
+        }
+
+        /// <summary>먹이 말풍선을 만든다. 빈 풍선과 그 속의 아이콘은 꺼진 채이고 PetFoodBubble 이 LateUpdate 에 놓는다.</summary>
+        internal static PetFoodBubble CreateBubble(Transform parent, PlayerController player, WorldController world, PetController pets)
+        {
+            var bubbleObject = new GameObject(BubbleObjectName);
+            bubbleObject.transform.SetParent(parent, false);
+            var bubble = bubbleObject.AddComponent<PetFoodBubble>();
+
+            var pictureObject = new GameObject(BubblePictureName);
+            pictureObject.transform.SetParent(bubbleObject.transform, false);
+            var picture = pictureObject.AddComponent<SpriteRenderer>();
+            picture.sprite = LoadRequiredAsset<Sprite>(BubbleMarkPath);
+            picture.sortingOrder = BubbleSortingOrder;
+            picture.enabled = false;
+
+            var iconObject = new GameObject(BubbleIconName);
+            iconObject.transform.SetParent(bubbleObject.transform, false);
+            var icon = iconObject.AddComponent<SpriteRenderer>();
+            icon.sortingOrder = BubbleSortingOrder + 1;
+            icon.enabled = false;
+
+            SetObject(bubble, "_player", player);
+            SetObject(bubble, "_world", world);
+            SetObject(bubble, "_pets", pets);
+            SetObject(bubble, "_feel", LoadRequiredAsset<CreatureFeelSettings>(FeelSettingsPath));
+            SetObject(bubble, "_bubble", picture);
+            SetObject(bubble, "_icon", icon);
+            return bubble;
+        }
+
+        // CatMotion 의 직렬화 필드 이름 (공통 패키지의 선언과 글자 단위로 같아야 한다). 패키지의 넣는 메서드는 패키지 빌더만 쓸 수 있다.
+        private static void BuildMotion()
+        {
+            CatStateMotion[] states = CreateMotionStates();
+            var motion = LoadOrCreateAsset<CatMotion>(MotionPath);
+            var serialized = new SerializedObject(motion);
+            SerializedProperty list = serialized.FindProperty("_states");
+            if (list == null)
+            {
+                throw new InvalidOperationException("CatMotion 에 직렬화 필드가 없다: _states");
+            }
+
+            list.arraySize = states.Length;
+            for (int i = 0; i < states.Length; i++)
+            {
+                SerializedProperty row = list.GetArrayElementAtIndex(i);
+                CatStateMotion state = states[i];
+                Row(row, "_state").intValue = (int)state.State;
+                Row(row, "_pose").intValue = (int)state.Pose;
+                Row(row, "_hopHeight").floatValue = state.HopHeight;
+                Row(row, "_hopsPerSecond").floatValue = state.HopsPerSecond;
+                Row(row, "_squash").floatValue = state.Squash;
+                Row(row, "_lift").floatValue = state.Lift;
+                Row(row, "_stretch").floatValue = state.Stretch;
+                Row(row, "_breath").floatValue = state.Breath;
+                Row(row, "_breathsPerSecond").floatValue = state.BreathsPerSecond;
+                Row(row, "_swayDegrees").floatValue = state.SwayDegrees;
+                Row(row, "_swaysPerSecond").floatValue = state.SwaysPerSecond;
+                Row(row, "_shake").floatValue = state.Shake;
+                Row(row, "_shakesPerSecond").floatValue = state.ShakesPerSecond;
+                Row(row, "_onceSeconds").floatValue = state.OnceSeconds;
+                Row(row, "_fadesOut").boolValue = state.FadesOut;
+            }
+
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            if (!motion.IsValid(out string error))
+            {
+                throw new InvalidOperationException("동물용 움직임 표가 틀렸다: " + error);
+            }
+        }
+
+        private static SerializedProperty Row(SerializedProperty row, string name)
+        {
+            SerializedProperty property = row.FindPropertyRelative(name);
+            if (property == null)
+            {
+                throw new InvalidOperationException("CatStateMotion 에 직렬화 필드가 없다: " + name);
+            }
+
+            return property;
+        }
+
+        private static void BuildFeelSettings()
+        {
+            var feel = LoadOrCreateAsset<CreatureFeelSettings>(FeelSettingsPath);
+            SetFloat(feel, "_phaseSpanSeconds", PhaseSpanSeconds);
+            SetFloat(feel, "_fidgetMinSeconds", FidgetMinSeconds);
+            SetFloat(feel, "_fidgetMaxSeconds", FidgetMaxSeconds);
+            SetFloat(feel, "_nodDegrees", NodDegrees);
+            SetFloat(feel, "_nodSeconds", NodSeconds);
+            SetFloat(feel, "_hopLift", HopLift);
+            SetFloat(feel, "_hopSeconds", HopSeconds);
+            SetFloat(feel, "_turnChance", TurnChance);
+            SetFloat(feel, "_perkLift", PerkLift);
+            SetFloat(feel, "_perkDegrees", PerkDegrees);
+            SetFloat(feel, "_perkSeconds", PerkSeconds);
+            SetFloat(feel, "_perkCooldownSeconds", PerkCooldownSeconds);
+            SetFloat(feel, "_bubbleGap", BubbleGap);
+
+            // 대상 표시의 윗변: 그림에서 띄운 여백, 숨쉬며 벌어지는 거리, 꺾쇠 팔의 바깥쪽 두께.
+            SetFloat(feel, "_bubbleMarkClearance", PlaceholderScenes.TargetMarkReach + PlaceholderTargetMark.ArmReach);
+            SetFloat(feel, "_bubbleIconSize", BubbleIconSize);
+            SetFloat(feel, "_bubbleIconLift", BubbleIconLift);
+            SetFloat(feel, "_bubblePopSeconds", BubblePopSeconds);
         }
 
         private static string SpritePath(string subject, CatPose pose)

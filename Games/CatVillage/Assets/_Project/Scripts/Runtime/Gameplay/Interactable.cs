@@ -19,6 +19,12 @@ namespace CatGames.CatVillage.Gameplay
         /// </summary>
         public virtual SpriteRenderer Picture => null;
 
+        /// <summary>
+        /// 그림의 범위를 재는 틀. 그림이 제 Transform 으로 숨 쉬고 통통 튀는 대상(목장 동물)은 트윈이 걸리지 않는 부모를 알려 준다: 대상 표시가 몸을 따라 흔들리지 않는다.
+        /// null 이면 그림의 Transform 이다.
+        /// </summary>
+        public virtual Transform PictureFrame => null;
+
         /// <summary>동작 버튼으로 쓰는 순간 대상을 고양이 쪽으로 돌린다. 몸이 도는 대상(주민)만 한다.</summary>
         public virtual void TurnToward(Vector3 worldPosition)
         {

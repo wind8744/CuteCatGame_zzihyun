@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fbcd3d99dad614c2a8703070f497992b, type: 3}
+  m_Name: SO_CreatureFeelSettings_Main
+  m_EditorClassIdentifier: CatGames.CatVillage::CatGames.CatVillage.Data.CreatureFeelSettings
+  _phaseSpanSeconds: 4
+  _fidgetMinSeconds: 2.5
+  _fidgetMaxSeconds: 6.5
+  _nodDegrees: 9
+  _nodSeconds: 0.45
+  _hopLift: 0.1
+  _hopSeconds: 0.3
+  _turnChance: 0.3
+  _perkLift: 0.14
+  _perkDegrees: 8
+  _perkSeconds: 0.4
+  _perkCooldownSeconds: 4
+  _bubbleGap: 0.03
+  _bubbleMarkClearance: 0.24000001
+  _bubbleIconSize: 0.22
+  _bubbleIconLift: 0.25
+  _bubblePopSeconds: 0.18

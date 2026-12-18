@@ -17,7 +17,7 @@ namespace CatGames.CatVillage.Tests
         private const string FromFarmSpawnId = "FromFarm";
 
         private const string CarrotItemId = "Carrot";
-        private const string SpriteChildName = "Sprite";
+        private const string SpriteChildName = "Body/Sprite";
 
         // 날짜. 참새는 날 2·4·9 에, 수달은 날 3 에, 다람쥐는 날 5 에 온다. 날 1 에는 아무도 없다.
         private const int FirstDay = 1;

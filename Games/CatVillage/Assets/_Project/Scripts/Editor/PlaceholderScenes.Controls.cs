@@ -86,6 +86,9 @@ namespace CatGames.CatVillage.Editor
         // 고양이 대상의 꺾쇠 여백 (칸, M10d R2): 꺾쇠 팔의 굵기(약 0.06)보다 넉넉해 귀·꼬리에 닿지 않는다.
         private const float MarkPicturePadding = 0.14f;
 
+        /// <summary>고양이 대상의 꺾쇠가 꺾인 점이 그림의 가장자리에서 가장 멀리 벌어지는 거리 (칸): 여백과 숨쉬기. 한 번 튀는 것은 뺀다 (잠깐이다).</summary>
+        internal const float TargetMarkReach = MarkPicturePadding + MarkPulseDistance;
+
         // 위 HUD 띠(시계·재화 줄)의 높이 (화면 비율, 판 아래 여유 포함). 집 북쪽 시설의 꺾쇠가 이 밑으로 들어가지 않게 카메라가 오른다 (M10d R2).
         // 0.12 는 SE 에서 꺾쇠 팔이 시계 판에 닿았다 (캡처).
         private const float CameraTopBand = 0.14f;

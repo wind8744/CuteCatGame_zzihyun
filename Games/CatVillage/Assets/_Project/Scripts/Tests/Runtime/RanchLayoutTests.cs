@@ -19,8 +19,11 @@ namespace CatGames.CatVillage.Tests
         private const string GridPathPrefix = "Grid/";
 
         // 동물 오브젝트의 자식.
-        private const string AnimalSpriteChildName = "Sprite";
-        private const string AnimalHeartChildName = "Heart";
+        // 몸은 뿌리 → 틀(Body: 크기와 발의 자리) → 그림(Sprite: 숨·기쁨의 트윈이 걸린다) → 하트다 (M11c S21).
+        // 크기와 자리는 트윈이 걸리지 않는 틀에서 잰다: 숨 쉬는 중에도 값이 흔들리지 않는다.
+        private const string AnimalFrameChildName = "Body";
+        private const string AnimalSpriteChildName = "Body/Sprite";
+        private const string AnimalHeartChildName = "Body/Sprite/Heart";
 
         // 빌더가 넣는 수 (PlaceholderRanch): 동물·산출물·하트의 정렬 순서, 하트의 발이 동물의 머리 끝에서 뜨는 높이. 하트는 줄이지 않는다.
         private const int AnimalSortingOrder = 9;
@@ -91,12 +94,17 @@ namespace CatGames.CatVillage.Tests
                 // 키 큰 소의 하트는 칸의 윗변에서 멈춘다: 위 칸에 놓인 것(다른 소의 우유)을 덮지 않는다.
                 Assert.IsNotNull(heart.sprite, "하트에 그림이 없다: " + i);
                 Assert.AreEqual(HeartSpriteName, heart.sprite.name, "하트의 그림: " + i);
-                Vector3 heartOffset = heart.transform.localPosition;
+                // 하트는 그림의 자식이라 몸이 튀면 함께 튄다. 쉬는 자세의 자리 (그림이 틀과 겹칠 때) 로 잰다.
+                Transform frame = AnimalObject(i).PictureFrame;
+                Assert.AreSame(AnimalObject(i).transform.Find(AnimalFrameChildName), frame, "그림의 틀: " + i);
+                Vector3 heartOffset = frame.TransformPoint(heart.transform.localPosition) - AnimalObject(i).transform.position;
                 float height = i == Cow ? CowHeight : ChickenHeight;
                 Assert.AreEqual(0f, heartOffset.x, PositionTolerance, "하트가 동물의 가운데 위에 있지 않다 (x): " + i);
                 Assert.AreEqual(
                     Mathf.Min(FeetLift - HalfCell + height + HeartLift, HalfCell), heartOffset.y, PositionTolerance, "하트가 뜨는 높이: " + i);
-                Assert.AreEqual(Vector3.one, heart.transform.localScale, "하트를 줄이거나 늘렸다: " + i);
+                Vector3 heartScale = Vector3.Scale(frame.lossyScale, heart.transform.localScale);
+                Assert.AreEqual(1f, heartScale.x, PositionTolerance, "하트를 줄이거나 늘렸다 (가로): " + i);
+                Assert.AreEqual(1f, heartScale.y, PositionTolerance, "하트를 줄이거나 늘렸다 (세로): " + i);
             }
         }
 
@@ -133,7 +141,7 @@ namespace CatGames.CatVillage.Tests
                 Assert.AreEqual(Vector3.one, product.transform.lossyScale, "산출물의 그림을 줄이거나 늘렸다: " + i);
 
                 SpriteRenderer animalSprite = ChildRenderer(AnimalObject(i).transform, AnimalSpriteChildName);
-                VisibleSpan(animalSprite, out float animalBottom, out float animalTop);
+                VisibleSpan(animalSprite, AnimalObject(i).PictureFrame, out float animalBottom, out float animalTop);
                 Assert.Less(productSprite.bounds.size.y, animalTop - animalBottom, "산출물이 동물보다 크다: " + i);
             }
         }
@@ -148,30 +156,37 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(expected.y, animal.transform.position.y, PositionTolerance, "동물이 칸의 가운데에 있지 않다 (y): " + index);
 
             SpriteRenderer picture = ChildRenderer(animal.transform, AnimalSpriteChildName);
-            Transform sprite = picture.transform;
+            Assert.AreSame(picture, animal.Picture, "동물의 그림: " + index);
+
+            // 크기와 발의 자리는 틀이 갖는다 (그림에는 숨의 트윈이 걸려 있다).
+            Transform sprite = animal.PictureFrame;
+            Assert.AreSame(picture.transform.parent, sprite, "그림의 틀이 그림의 부모가 아니다: " + index);
             Assert.AreEqual(BodyScale, sprite.localScale.x, PositionTolerance, "그림의 가로 배율: " + index);
             Assert.AreEqual(BodyScale, sprite.localScale.y, PositionTolerance, "그림의 세로 배율: " + index);
             Assert.AreEqual(1f, sprite.localScale.z, PositionTolerance, "그림의 깊이 배율: " + index);
             Assert.AreEqual(0f, sprite.localPosition.x, PositionTolerance, "그림이 칸의 가운데에서 옆으로 밀렸다: " + index);
             Assert.AreEqual(FeetLift - HalfCell, sprite.localPosition.y, PositionTolerance, "발의 높이: " + index);
-            Assert.IsFalse(picture.flipX, "동물의 그림을 뒤집었다: " + index);
+
+            // 볼 쪽은 애니메이터가 정한다 (그림은 모두 오른쪽을 보게 그렸다). 다른 누가 그림을 뒤집지 않는다.
+            Assert.AreEqual(animal.Body.Animator.IsFacingLeft, picture.flipX, "그림의 뒤집기가 애니메이터의 보는 쪽과 다르다: " + index);
 
             // 그림의 발(피벗)에서 머리 끝까지가 종의 키다. 16 px 임시 그림이 아니다 (화풍의 배율).
             Assert.AreEqual(100f, picture.sprite.pixelsPerUnit, "화풍 그림의 배율이 아니다: " + index);
-            VisibleSpan(picture, out float bottom, out float top);
+            VisibleSpan(picture, sprite, out float bottom, out float top);
             Assert.AreEqual(expected.y + FeetLift - HalfCell, bottom, HeightTolerance, "발이 제 높이에 있지 않다: " + index);
             Assert.AreEqual(height, top - bottom, HeightTolerance, "보이는 키: " + index);
         }
 
         // 그림의 보이는 범위의 아래와 위 (월드). 그림의 캔버스 (256²) 는 몸보다 훨씬 커서 bounds 로는 잴 수 없다. 몸을 감싼 메시 (Tight) 의 꼭짓점으로 잰다.
-        private static void VisibleSpan(SpriteRenderer picture, out float bottom, out float top)
+        // 쉬는 자세로 잰다: 꼭짓점을 그림이 아니라 틀의 자리·크기로 옮긴다 (그림은 숨 쉬며 늘었다 줄었다 한다).
+        private static void VisibleSpan(SpriteRenderer picture, Transform frame, out float bottom, out float top)
         {
             Vector2[] vertices = picture.sprite.vertices;
             bottom = float.MaxValue;
             top = float.MinValue;
             for (int i = 0; i < vertices.Length; i++)
             {
-                float y = picture.transform.TransformPoint(vertices[i]).y;
+                float y = frame.TransformPoint(vertices[i]).y;
                 bottom = Mathf.Min(bottom, y);
                 top = Mathf.Max(top, y);
             }

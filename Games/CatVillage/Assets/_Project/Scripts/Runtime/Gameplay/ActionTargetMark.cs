@@ -9,6 +9,7 @@ namespace CatGames.CatVillage.Gameplay
     /// 그 그림의 범위(Region.TargetArea)를 네 모서리 꺾쇠로 감싼다. 제안이 없거나 고양이 자신의 일(당기기, 먹기)이면 숨는다.
     /// 꺾쇠는 바닥 층이다 (서 있는 것들의 정렬 순서보다 아래): 고양이·주민·좌판 뒤에 깔려 발밑 칸을 고르든 옆 칸을 고르든 얼굴을 덮지 않는다 (M10d R2).
     /// 고양이 대상(주민, 애완동물, 목장 동물)은 실루엣 경계에서 MarkPicturePadding 만큼 떨어져 귀·꼬리를 자르지 않는다.
+    /// 숨 쉬고 통통 튀는 동물은 쉬는 자세의 범위를 감싼다 (그림의 틀에서 잰다. M11c S21): 꺾쇠가 몸을 따라 흔들리지 않는다.
     /// 옅은 제안 (ActionOffer.IsSoft: 멈춰 서 있어 뜬 곁의 동반, 곁의 설비로 돌아서기) 은 꺾쇠가 ControlSettings.SoftOfferAlpha 만큼 옅다 (S18).
     /// 꺾쇠는 살짝 숨쉬듯 벌어졌다 오므라들고, 대상이 바뀌거나 동작 버튼이 일을 하면(누른 채 반복의 칸마다도) 한 번 튄다. 플레이어의 Update 뒤(LateUpdate)에 그 프레임의 제안을 그린다. 할당이 없다.
     /// </summary>
@@ -99,8 +100,8 @@ namespace CatGames.CatVillage.Gameplay
             }
 
             if (offer.Kind == ActionKind.Pet
-                && _pets.TryGetPictureAt(offer.Cell, out SpriteRenderer picture)
-                && region.TryGetPictureArea(picture, out Rect pictureArea))
+                && _pets.TryGetPictureAt(offer.Cell, out SpriteRenderer picture, out Transform frame)
+                && region.TryGetPictureArea(picture, frame, out Rect pictureArea))
             {
                 return pictureArea;
             }

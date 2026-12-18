@@ -31,7 +31,7 @@ namespace CatGames.CatVillage.Tests
         private const string MilkGroundName = "SPR_Produce_Milk";
 
         // 동물 오브젝트의 자식 (그림).
-        private const string AnimalSpriteChildName = "Sprite";
+        private const string AnimalSpriteChildName = "Body/Sprite";
 
         // 동물은 셋이다: 닭 둘(0, 1)과 소 하나(2).
         private const int AnimalCount = 3;
