@@ -205,12 +205,13 @@ namespace CatGames.CatVillage.Editor.Tests
             Assert.AreEqual(ActionKind.None, ActionPicker.KindOf(Cell(ActionSlot.Own, station, targetKind: ActionKind.Load, isBeside: true)));
             Assert.AreEqual(ActionKind.None, ActionPicker.KindOf(Cell(ActionSlot.Ahead, station, targetKind: ActionKind.Load, isBeside: true)));
 
-            // 넣을 칸이 없는 설비 (꺼내기, 들여다보기) 는 곁에서도 제 일 그대로다.
+            // 다 된 것이 있는 설비의 꺼내기는 곁에서도 제 일 그대로다. 칸이 전부 익는 중인 설비 (들여다보기) 는 곁에서 아무것도 뜨지 않는다:
+            // 돌아서도 넣을 수 없으니 돌아서기도 아니다.
             Assert.AreEqual(
                 ActionKind.Collect,
                 ActionPicker.KindOf(Cell(ActionSlot.Neighbor, station, targetKind: ActionKind.Collect, isBeside: true)));
             Assert.AreEqual(
-                ActionKind.Open, ActionPicker.KindOf(Cell(ActionSlot.Neighbor, station, targetKind: ActionKind.Open, isBeside: true)));
+                ActionKind.None, ActionPicker.KindOf(Cell(ActionSlot.Neighbor, station, targetKind: ActionKind.Open, isBeside: true)));
 
             // 출하 상자는 곁에 있어도 돌아서기가 없다 (넣기만의 길이다).
             Assert.AreEqual(
@@ -252,6 +253,80 @@ namespace CatGames.CatVillage.Editor.Tests
             // 보통 제안은 옅지 않다.
             Assert.IsFalse(Pick(soil).IsSoft);
             Assert.IsFalse(ActionOffer.None.IsSoft);
+        }
+
+        [Test]
+        public void Pick_TurnWhileWalking_IsNotOffered()
+        {
+            // S18 재리뷰: 돌아서기는 먹기처럼 멈춰 선 자리의 일이다. 걷는 동안 (offersTurn 이 꺼진다) 에는 곁의 설비가 있어도 뜨지 않는다.
+            ActionFacts station = ActionFacts.Interactable | ActionFacts.Station;
+            Vector2Int up = Stand + Vector2Int.up;
+            ActionCell[] cells =
+            {
+                Empty(ActionSlot.Front),
+                Cell(ActionSlot.Neighbor, station, targetKind: ActionKind.Load, cell: up, distanceSqr: 1f, isBeside: true),
+            };
+            AssertOffer(ActionKind.Turn, up, ActionPicker.Pick(cells, cells.Length, false, false, false, ActionOffer.None, Stick));
+            Assert.IsFalse(
+                ActionPicker.Pick(cells, cells.Length, false, false, false, ActionOffer.None, Stick, false, false).HasAction,
+                "걷는 동안 돌아서기가 떴다");
+
+            // 걷는 동안에도 다른 일은 그대로다 (마주 본 설비의 넣기, 곁의 설비의 꺼내기).
+            ActionCell[] facing = { Cell(ActionSlot.Front, station, targetKind: ActionKind.Load) };
+            Assert.AreEqual(
+                ActionKind.Load, ActionPicker.Pick(facing, facing.Length, false, false, false, ActionOffer.None, Stick, false, false).Kind);
+            ActionCell[] ready =
+            {
+                Empty(ActionSlot.Front),
+                Cell(ActionSlot.Neighbor, station, targetKind: ActionKind.Collect, cell: up, distanceSqr: 1f, isBeside: true),
+            };
+            Assert.AreEqual(
+                ActionKind.Collect, ActionPicker.Pick(ready, ready.Length, false, false, false, ActionOffer.None, Stick, false, false).Kind);
+        }
+
+        [Test]
+        public void KindOf_StationOpen_OnlyWhenFacingIt()
+        {
+            // S18 재리뷰: 칸이 전부 익는 중인 설비의 들여다보기 (Open) 는 넣기처럼 마주 볼 때(앞 칸)만이다.
+            ActionFacts station = ActionFacts.Interactable | ActionFacts.Station;
+            Assert.AreEqual(ActionKind.Open, ActionPicker.KindOf(Cell(ActionSlot.Front, station, targetKind: ActionKind.Open)));
+            Assert.AreEqual(ActionKind.None, ActionPicker.KindOf(Cell(ActionSlot.Neighbor, station, targetKind: ActionKind.Open)));
+            Assert.AreEqual(ActionKind.None, ActionPicker.KindOf(Cell(ActionSlot.Own, station, targetKind: ActionKind.Open)));
+            Assert.AreEqual(ActionKind.None, ActionPicker.KindOf(Cell(ActionSlot.Ahead, station, targetKind: ActionKind.Open)));
+
+            // 대각선에서만 닿는 자리여도 앞 칸이 아니면 뜨지 않는다.
+            ActionCell cornered = Cell(
+                ActionSlot.Neighbor, station, targetKind: ActionKind.Open, cell: Stand + new Vector2Int(1, 1), facingDot: 1, onlyDiagonal: true);
+            Assert.IsFalse(Pick(Empty(ActionSlot.Front), cornered).HasAction);
+
+            // 설비가 아닌 대상의 열기 (게시판, 책장, 가게) 는 그대로 곁에서도 고른다.
+            Assert.AreEqual(
+                ActionKind.Open, ActionPicker.KindOf(Cell(ActionSlot.Neighbor, ActionFacts.Interactable, targetKind: ActionKind.Open)));
+        }
+
+        [Test]
+        public void Pick_BetweenARipeningStationAndAReadyOne_CollectWins()
+        {
+            // 두 설비 사이 칸에 서서 어느 쪽도 마주 보지 않는다: 왼쪽은 칸이 전부 익는 중 (들여다보기), 오른쪽은 다 된 것이 있다 (꺼내기).
+            // 거리도 순위 (시설) 도 바라보는 쪽도 같아 먼저 본 칸이 이기던 자리다. 들여다보기가 먼저 보여도, 바라보는 쪽이어도 꺼내기다.
+            ActionFacts station = ActionFacts.Interactable | ActionFacts.Station;
+            Vector2Int left = Stand + Vector2Int.left;
+            Vector2Int right = Stand + Vector2Int.right;
+            ActionCell ripening = Cell(
+                ActionSlot.Neighbor, station, targetKind: ActionKind.Open, cell: left, distanceSqr: 1f, isBeside: true);
+            ActionCell ready = Cell(
+                ActionSlot.Neighbor, station, targetKind: ActionKind.Collect, cell: right, distanceSqr: 1f, isBeside: true);
+            ActionCell front = Empty(ActionSlot.Front, Stand + Vector2Int.up);
+            AssertOffer(ActionKind.Collect, right, Pick(front, ripening, ready));
+            AssertOffer(ActionKind.Collect, right, Pick(front, ready, ripening));
+
+            ActionCell ripeningFaced = Cell(
+                ActionSlot.Neighbor, station, targetKind: ActionKind.Open, cell: left, distanceSqr: 0.5f, facingDot: 1, isBeside: true);
+            AssertOffer(ActionKind.Collect, right, Pick(front, ripeningFaced, ready));
+
+            // 익는 설비를 마주 보면 그 들여다보기다 (앞 칸이 이웃보다 먼저다).
+            ActionCell ripeningFront = Cell(ActionSlot.Front, station, targetKind: ActionKind.Open, cell: left);
+            AssertOffer(ActionKind.Open, left, Pick(ripeningFront, ready));
         }
 
         [Test]

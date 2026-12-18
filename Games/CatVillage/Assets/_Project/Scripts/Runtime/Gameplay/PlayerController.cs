@@ -23,6 +23,7 @@ namespace CatGames.CatVillage.Gameplay
     /// 앞 칸에 막는 것을 놓아 몸이 걸치면 몸을 선 칸 안으로 민다. 지역이 넓어지거나 공방이 서서 (ExpansionLevelRaised) 선 자리가 막혔을 때도 한 번 민다 (S18).
     /// 공방의 설비 (S18): 곁(가로·세로 이웃)의 설비는 다른 할 일이 없을 때 옅은 돌아서기 (Turn) 로 뜨고 그 누름은 돌아서기만 한다.
     /// 넣기로 시작한 누름을 쥐고 있으면 같은 설비에 ControlSettings.LoadRepeatSeconds 마다 하나씩 더 넣고, 꺼낸 누름은 넣기로 이어지지 않는다 (LoadPace).
+    /// 돌아서기는 먹기처럼 걷는(조종) 동안에는 뜨지 않는다. 이어 넣기의 박자는 누른 프레임의 시간을 세지 않고, 긴 프레임은 잘라 흘린다.
     /// 버튼의 그림이 종류만으로 갈리지 않는 것 (애완동물의 하트가 먹이 주기·집에 두기·데려가기인가, 옅은 제안인가) 도 제안과 함께 알린다 (ActionOfferChanged).
     /// 누른 채 반복 (RepeatLock): 누른 순간 한 일이 반복되는 종류(밭일 넷, 줍기, 산출물 거두기)면 그 종류로 잠그고, 누르는 동안 새로 지나간 앞 칸·발밑 칸 가운데
     /// 같은 종류의 일이 되는 칸마다 한 번 한다. 걷기를 멈추지 않고 칸 사이에 쉬지 않는다 (지나간 칸은 프레임 사이도 이어 본다). 갈고 심기는 그 칸을 FarmTaskSeconds 뒤에 심는다.
@@ -40,6 +41,10 @@ namespace CatGames.CatVillage.Gameplay
 
         // 칸 (x, y) 의 가운데는 격자 좌표로 (x + 0.5, y + 0.5) 다.
         private const float HalfCell = 0.5f;
+
+        // 넣기의 박자가 한 프레임에 흘릴 수 있는 것은 이어 넣는 간격의 이만큼까지다. 프레임이 아무리 길어도 (씬 로드, 끊김)
+        // 그 프레임 하나가 간격을 채워, 쥔 손이 보지 못한 사이에 하나가 더 들어가지 않는다.
+        private const float MaxLoadFrameFraction = 0.5f;
 
         // 장치 설정이 바뀌어 액션이 다시 묶인 뒤 Move 가 0 으로 읽히는 동안 지난 값을 쓰는 프레임 수 (다시 묶인 액션이 컨트롤 값을 다시 읽기까지).
         private const int RebindGraceFrames = 2;
@@ -421,9 +426,10 @@ namespace CatGames.CatVillage.Gameplay
         // 지난 프레임에 보인 제안이 그 설비의 넣기 그대로일 때만 넣는다 (표시 = 실행). 재료가 떨어지면 안내 없이 그친다. 할당이 없다.
         private void UpdateLoadPace()
         {
+            // 긴 프레임은 잘라 흘린다 (AutoSave, NoticeHud 와 같다).
             Interactable offered = _offer.Kind == ActionKind.Load ? _offer.Target : null;
-            if (!_loadPace.Advance(
-                IsActHeld(), offered, Time.unscaledDeltaTime, _controls.LoadRepeatSeconds, _controls.LoadAfterCollectSeconds))
+            float seconds = Mathf.Min(Time.unscaledDeltaTime, _controls.LoadRepeatSeconds * MaxLoadFrameFraction);
+            if (!_loadPace.Advance(IsActHeld(), offered, seconds, _controls.LoadRepeatSeconds, _controls.LoadAfterCollectSeconds))
             {
                 return;
             }
@@ -542,10 +548,12 @@ namespace CatGames.CatVillage.Gameplay
             // 낚시와 든 요리는 칸과 무관하다. 발밑 칸의 답에 같이 들어 있다.
             // 걷는(조종) 동안은 먹기를 제안하지 않는다: 지나가며 누른 버튼이 요리를 먹지 않게 한다 (먹기는 멈춰 선 자리의 일이다, M10d R1).
             ActionFacts ownFacts = _actionCells[own].Facts;
-            bool offersEat = (ownFacts & ActionFacts.HoldsDish) != 0 && !_mover.IsSteering;
+            // 곁의 설비로 돌아서기도 같다: 설비 곁을 지나가며 누른 버튼이 걷던 몸을 돌려세우지 않는다.
+            bool isStanding = !_mover.IsSteering;
+            bool offersEat = (ownFacts & ActionFacts.HoldsDish) != 0 && isStanding;
             _offer = ActionPicker.Pick(
                 _actionCells, count, (ownFacts & ActionFacts.Fishing) != 0, _fishing.Phase == FishingPhase.Biting,
-                offersEat, _offer, _controls.TargetStickCells, OffersCompanion());
+                offersEat, _offer, _controls.TargetStickCells, OffersCompanion(), isStanding);
 
             // 방금 꺼낸 설비의 넣기는 손을 떼고 틈이 지날 때까지 제안이 아니다 (보이지 않는 일은 하지 않는다).
             if (_offer.Kind == ActionKind.Load && _loadPace.Blocks(_offer.Target))

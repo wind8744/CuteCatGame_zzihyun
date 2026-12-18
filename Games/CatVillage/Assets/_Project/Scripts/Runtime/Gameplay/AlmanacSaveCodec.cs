@@ -12,26 +12,114 @@ namespace CatGames.CatVillage.Gameplay
         public const int CurrentVersion = 2;
 
         /// <summary>
-        /// 받을 자격의 목록이 없던 마지막 섹션 버전 (M11a 까지). 이 버전까지의 저장은 그때의 칸으로 다 찼던 분류의 자격을 읽을 때 한 번 채운다:
-        /// M11b 가 목장과 요리의 분류에 칸을 더해, 다 채우고 아직 받지 않은 기념 가구가 잠긴 것으로 돌아가지 않게 한다.
+        /// 받을 자격의 목록이 없던 마지막 섹션 버전 (M11a 까지). 이 버전까지의 저장은 그때의 칸 (IsFirstVersionCell) 으로 다 찼던 분류의 자격을
+        /// 읽을 때 한 번 채운다: M11b 가 목장과 요리의 분류에 칸을 더해, 다 채우고 아직 받지 않은 기념 가구가 잠긴 것으로 돌아가지 않게 한다.
         /// </summary>
         public const int LastVersionWithoutEarned = 1;
 
-        // 버전 1 의 저장이 적힌 뒤에 분류에 더한 칸의 아이템 id (M11b 의 가공품 셋과 요리 둘). 저장 파일과 맞물린 글자라 바꾸지 않는다.
-        private const string AddedCheeseId = "Cheese";
-        private const string AddedPickledEggId = "PickledEgg";
-        private const string AddedAgedCheeseId = "AgedCheese";
-        private const string AddedCheeseOmeletId = "CheeseOmelet";
-        private const string AddedEggSaladId = "EggSalad";
+        // 버전 1 의 저장이 적힌 때 (M11a) 에 아이템의 칸이 있던 분류. 그 기념 가구의 id 로 가리킨다 (자격의 목록에 적히는 글자와 같다).
+        private const string FirstVersionTrophyCropsId = "TrophyCrops";
+        private const string FirstVersionTrophyFishId = "TrophyFish";
+        private const string FirstVersionTrophyForageId = "TrophyForage";
+        private const string FirstVersionTrophyRanchId = "TrophyRanch";
+        private const string FirstVersionTrophyDishesId = "TrophyDishes";
+        private const string FirstVersionTrophyFurnitureId = "TrophyFurniture";
 
         /// <summary>
-        /// 버전 1 의 저장이 적힌 때에는 도감에 없던 칸의 아이템이면 true. 그런 저장의 분류가 "그때 다 찼는가"는 이 칸들을 빼고 본다.
-        /// 이 id 들은 다른 아이템에 다시 쓰지 않는다.
+        /// 버전 1 의 저장이 적힌 때 (M11a) 에 그 분류의 칸이던 아이템이면 true. 분류는 그 기념 가구의 id 로 가리킨다.
+        /// 그런 저장의 분류가 "그때 다 찼는가"는 이 칸들만으로 본다.
+        /// 포함 목록이다: 뒤의 빌드가 분류에 더하는 칸은 여기에 없으므로 저절로 "그때는 없던 칸"이다. 칸을 더할 때 이 목록을 고치지 않는다
+        /// (M11b 의 가공품 셋과 요리 둘이 그렇게 빠져 있다).
+        /// 옛 저장 파일과 맞물린 글자라 바꾸지도 늘리지도 않는다. 모르는 분류, 다른 분류의 칸, null, 빈 글자는 false. 할당이 없다.
         /// </summary>
-        public static bool IsAddedAfterFirstVersion(string itemId)
+        public static bool IsFirstVersionCell(string trophyId, string itemId)
         {
-            return itemId == AddedCheeseId || itemId == AddedPickledEggId || itemId == AddedAgedCheeseId
-                || itemId == AddedCheeseOmeletId || itemId == AddedEggSaladId;
+            switch (trophyId)
+            {
+                case FirstVersionTrophyCropsId:
+                    switch (itemId)
+                    {
+                        case "Catnip":
+                        case "Carrot":
+                        case "Pumpkin":
+                        case "Tomato":
+                        case "Radish":
+                        case "Cabbage":
+                            return true;
+                        default:
+                            return false;
+                    }
+
+                case FirstVersionTrophyFishId:
+                    switch (itemId)
+                    {
+                        case "Minnow":
+                        case "Carp":
+                        case "Catfish":
+                        case "Trout":
+                        case "Smelt":
+                            return true;
+                        default:
+                            return false;
+                    }
+
+                case FirstVersionTrophyForageId:
+                    switch (itemId)
+                    {
+                        case "Dandelion":
+                        case "Clover":
+                        case "Berry":
+                        case "Acorn":
+                        case "Mushroom":
+                        case "Pinecone":
+                            return true;
+                        default:
+                            return false;
+                    }
+
+                case FirstVersionTrophyRanchId:
+                    switch (itemId)
+                    {
+                        case "Egg":
+                        case "Milk":
+                            return true;
+                        default:
+                            return false;
+                    }
+
+                case FirstVersionTrophyDishesId:
+                    switch (itemId)
+                    {
+                        case "FishSkewer":
+                        case "Salad":
+                        case "HotPot":
+                        case "Pudding":
+                        case "CatnipCookie":
+                        case "CarrotCake":
+                            return true;
+                        default:
+                            return false;
+                    }
+
+                case FirstVersionTrophyFurnitureId:
+                    switch (itemId)
+                    {
+                        case "Chair":
+                        case "Table":
+                        case "Rug":
+                        case "PlantPot":
+                        case "CatnipPillow":
+                        case "FishTank":
+                        case "PumpkinLamp":
+                        case "PineTree":
+                            return true;
+                        default:
+                            return false;
+                    }
+
+                default:
+                    return false;
+            }
         }
 
         /// <summary>장부를 기록한 순서대로 DTO 에 담는다. ledger 가 null 이면 ArgumentNullException.</summary>

@@ -264,7 +264,7 @@ namespace CatGames.CatVillage.Editor.Tests
         }
 
         [Test]
-        public void ItemDiscovered_HasOnePublisherAndOneSubscriber()
+        public void ItemDiscovered_HasOnePublisherAndTwoSubscribers()
         {
             // 발견은 도감의 주인이 처음 기록할 때 한 곳에서만 낸다. 듣는 곳은 둘이다: 새 항목의 안내와,
             // 공방의 첫 가공품을 처음 손에 든 때를 아는 일꾼의 주인 (M11b S18: 그때 맡기는 곳을 한 번 일러 준다. "처음"이 저장에 남는 곳이 도감뿐이다).

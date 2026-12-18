@@ -301,11 +301,13 @@ namespace CatGames.CatVillage.Editor.Tests
         private static string[] GameplayLiteralExemptNames()
         {
             // RetiredHoeId·RetiredWateringCanId: 없앤 아이템의 저장 속 id 다 (M11 S7). 옛 저장을 읽을 때만 견주고 화면에 닿지 않는다.
-            // Added…Id: 도감의 버전 1 의 저장이 적힌 뒤에 생긴 칸의 아이템 id 다 (M11b S18). 옛 저장을 읽을 때만 견주고 화면에 닿지 않는다.
+            // FirstVersionTrophy…Id: 도감의 버전 1 의 저장이 적힌 때에 아이템의 칸이 있던 분류의 기념 가구의 id 다 (M11b S18).
+            // 옛 저장을 읽을 때만 견주고 화면에 닿지 않는다.
             return new[]
             {
-                "SaveSectionId", "ExpandConfirmKey", "RetiredHoeId", "RetiredWateringCanId", "AddedCheeseId", "AddedPickledEggId",
-                "AddedAgedCheeseId", "AddedCheeseOmeletId", "AddedEggSaladId",
+                "SaveSectionId", "ExpandConfirmKey", "RetiredHoeId", "RetiredWateringCanId", "FirstVersionTrophyCropsId",
+                "FirstVersionTrophyFishId", "FirstVersionTrophyForageId", "FirstVersionTrophyRanchId", "FirstVersionTrophyDishesId",
+                "FirstVersionTrophyFurnitureId",
             };
         }
 

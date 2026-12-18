@@ -19,7 +19,8 @@ namespace CatGames.CatVillage.Gameplay
     /// 주민에게 건넨 선물 가운데 좋아하는 것만 기록한다. 주민의 만남·호감도와 애완동물의 친구·하트는 저장하지 않고 그 주인에게서 읽는다.
     /// 분류를 다 채우면 그 기념 가구를 가방에 넣어 준다 (받았다는 것은 저장하지 않고, 지금 갖고 있는가로 판정한다).
     /// 다 채워 얻은 자격은 장부에 적어 저장한다 (S18, 섹션 버전 2): 뒤의 빌드가 그 분류에 칸을 더해도 받을 수 있던 기념 가구가 잠기지 않는다.
-    /// 자격의 목록이 없던 저장 (버전 1, M11a 까지) 은 켤 때 한 번, 그때의 칸으로 다 찼던 분류의 자격을 채운다.
+    /// 자격의 목록이 없던 저장 (버전 1, M11a 까지) 은 켤 때 한 번, 그때의 칸으로 다 찼던 분류의 자격을 채운다. 그 버전의 섹션을 읽었을 때만이다
+    /// (섹션이 없거나, 더 새 버전이라 읽지 않았거나, 자격의 목록이 있는 버전을 읽다가 던졌으면 채우지 않는다). 채우기 전의 캡처는 섹션을 쓰지 않는다.
     /// 가방에 쓰는 곳은 그 한 곳뿐이다. 재화·집·호감도·애완동물의 장부는 바꾸지 않는다 (읽기만 한다).
     /// </summary>
     public sealed class AlmanacController : MonoBehaviour, ISaveable
@@ -50,9 +51,10 @@ namespace CatGames.CatVillage.Gameplay
         // Start 의 끝(훑기 뒤)에서 선다. 그 전의 기록(저장 복원, 켤 때의 가방 발행, 훑기)은 알리지 않는다.
         private bool _isLive;
 
-        // 읽은 저장에 자격의 목록이 없었다 (버전 1 이거나 섹션이 없다). Start 가 그때의 칸으로 다 찼던 분류의 자격을 한 번 채우고 끈다.
-        // 자격의 목록이 있는 저장을 읽으면 꺼진다. 새 게임은 얻은 것이 없어 켜져 있어도 채울 것이 없다.
-        private bool _lacksEarned = true;
+        // 읽은 섹션이 자격의 목록이 없던 버전 (1) 이고, 그때의 칸으로 다 찼던 분류의 자격을 아직 채우지 않았다. Start 가 한 번 채우고 끈다.
+        // 그 버전을 받은 RestoreState 만 켠다 (읽다가 던져도 버전은 안다). 버전을 모르는 때에는 꺼져 있다: 섹션이 없거나 (새 게임, 도감 앞의 저장:
+        // 그때의 칸으로 "다 찼다"를 본 적이 없다), 더 새 버전이라 SaveSystem 이 복원을 부르지 않았다. 옛 칸의 규칙으로 자격을 잘못 주는 것보다 안 주는 쪽이 안전하다.
+        private bool _migratesFirstVersion;
 
         public string SaveId => SaveSectionId;
 
@@ -87,8 +89,8 @@ namespace CatGames.CatVillage.Gameplay
             Sweep();
 
             // 훑은 뒤다: 옛 빌드도 켤 때 훑은 뒤의 기록으로 "다 찼다"를 보였다.
-            MarkEarned(_lacksEarned);
-            _lacksEarned = false;
+            MarkEarned(_migratesFirstVersion);
+            _migratesFirstVersion = false;
             _isLive = true;
         }
 
@@ -242,6 +244,13 @@ namespace CatGames.CatVillage.Gameplay
 
         public string CaptureState()
         {
+            // 버전 1 의 섹션을 읽고 그때의 자격을 아직 채우지 않았으면 (Start 앞) 쓰지 않는다: 빈 글자면 SaveSystem 이 직전 섹션 (버전 1) 을 그대로 둔다.
+            // 여기서 쓰면 자격이 빈 버전 2 가 되어, 그 파일을 다시 읽을 때 그때의 칸으로 보지 않는다 (받을 수 있던 기념 가구가 잠긴다).
+            if (_migratesFirstVersion)
+            {
+                return string.Empty;
+            }
+
             // 쓰기 직전에 지금 다 찬 분류의 자격을 적는다 (애완동물과 주민의 분류는 그 주인에게서 읽으므로 찬 순간의 이벤트가 없다).
             // Start 앞의 저장에서는 다른 주인이 아직 복원 중일 수 있어 읽지 않는다.
             if (_isLive)
@@ -255,6 +264,10 @@ namespace CatGames.CatVillage.Gameplay
         public void RestoreState(int version, string json)
         {
             // 여기서 던지면 SaveSystem.Register 가 기록하고, 빈 장부로 남고, 원본 파일은 덮어쓰기 전에 보존된다. 그래도 Start 의 훑기는 돈다.
+            // 버전부터 정한다 (던지기 전에): 자격의 목록이 없던 버전이면 Start 가 그때의 칸으로 채운다 (다른 주인을 읽어야 해서 여기서 하지 않는다).
+            // 자격의 목록이 있는 버전은 읽다가 던져도 그때의 칸으로 보지 않는다.
+            _migratesFirstVersion = version <= AlmanacSaveCodec.LastVersionWithoutEarned;
+
             // 잘못된 JSON 이면 FromJson 이 던지고, 읽을 수 없는 줄이면 코덱이 던진다. 버전 1 의 글자는 자격의 목록이 빈 채로 읽힌다.
             AlmanacSaveData data = JsonUtility.FromJson<AlmanacSaveData>(json);
 
@@ -262,9 +275,6 @@ namespace CatGames.CatVillage.Gameplay
             AlmanacLedger ledger = CreateLedger();
             int skipped = AlmanacSaveCodec.Restore(data, ledger);
             _ledger = ledger;
-
-            // 자격의 목록이 없던 버전이면 Start 가 그때의 칸으로 채운다. 다른 주인을 읽어야 해서 여기서 하지 않는다.
-            _lacksEarned = version <= AlmanacSaveCodec.LastVersionWithoutEarned;
 
             // 아이템이나 주민이 사라지면 정상 저장에도 칸이 없는 줄이 남는다. 던지지 않고 건너뛴다.
             if (skipped > 0)
@@ -317,7 +327,7 @@ namespace CatGames.CatVillage.Gameplay
         }
 
         // 지금 다 찬 분류의 기념 가구를 받을 자격을 장부에 적는다. 자격은 늘기만 한다 (이미 적힌 것에는 할당이 없다).
-        // asFirstVersion 이면 자격의 목록이 없던 저장을 읽은 것이다: 아이템의 분류는 그 저장이 적힌 때의 칸만으로 다 찼는가를 본다 (뒤에 더한 칸은 뺀다).
+        // asFirstVersion 이면 자격의 목록이 없던 저장을 읽은 것이다: 아이템의 분류는 그 저장이 적힌 때의 칸만으로 다 찼는가도 본다.
         private void MarkEarned(bool asFirstVersion)
         {
             for (int c = 0; c < _settings.CategoryCount; c++)
@@ -335,7 +345,8 @@ namespace CatGames.CatVillage.Gameplay
             }
         }
 
-        // 버전 1 의 저장이 적힌 때의 칸 (뒤에 더한 칸을 뺀 것) 이 하나 이상이고 전부 채워져 있는가. 아이템의 분류만 본다 (다른 분류는 칸이 그대로다).
+        // 버전 1 의 저장이 적힌 때의 칸 (코덱의 포함 목록에 있고 지금도 그 분류에 있는 칸) 이 하나 이상이고 전부 채워져 있는가.
+        // 아이템의 분류만 본다 (다른 분류는 칸이 그대로다). 부르는 쪽이 기념 가구가 있는 분류만 넘긴다.
         private bool WasCompleteAtFirstVersion(AlmanacCategory category)
         {
             if (category.Kind != AlmanacCategoryKind.Items)
@@ -347,7 +358,7 @@ namespace CatGames.CatVillage.Gameplay
             for (int k = 0; k < category.ItemCount; k++)
             {
                 string itemId = category.GetItem(k).Id;
-                if (AlmanacSaveCodec.IsAddedAfterFirstVersion(itemId))
+                if (!AlmanacSaveCodec.IsFirstVersionCell(category.Trophy.Id, itemId))
                 {
                     continue;
                 }

@@ -30,6 +30,9 @@ namespace CatGames.CatVillage.Editor.Tests
             pace.BeginRepeat(_vat);
             Assert.IsTrue(pace.IsRepeating);
 
+            // 누른 프레임 (시작한 뒤의 첫 호출) 은 간격에 들지 않는다. 그다음 프레임부터 잰다.
+            Assert.IsFalse(pace.Advance(true, _vat, Step, Repeat, Guard), "누른 프레임에 넣었다");
+
             int loads = 0;
             for (int i = 0; i < StepsToRepeat * 3; i++)
             {
@@ -40,6 +43,30 @@ namespace CatGames.CatVillage.Editor.Tests
 
             Assert.AreEqual(3, loads, "간격마다 하나씩이다");
             Assert.IsTrue(pace.IsRepeating);
+        }
+
+        [Test]
+        public void Held_PressFrameLongerThanTheInterval_DoesNotLoadInThatFrame()
+        {
+            // S18 재리뷰: 누른 프레임의 시간은 누르기 전에 흐른 것이다. 그 프레임이 간격보다 길어도 (씬 로드, 끊김) 누른 순간의 하나에 더해
+            // 같은 프레임에 하나가 더 들어가지 않는다. 간격은 그다음 프레임부터 온전히 다시 잰다 (긴 프레임의 시간이 남아 있지 않다).
+            var pace = new LoadPace();
+            pace.BeginRepeat(_vat);
+            Assert.IsFalse(pace.Advance(true, _vat, Repeat * 8f, Repeat, Guard), "긴 누른 프레임에 하나가 더 들어갔다");
+            Assert.IsTrue(pace.IsRepeating, "누른 프레임에 이어 넣기가 그쳤다");
+            Assert.AreEqual(0, Advance(pace, true, _vat, StepsToRepeat - 1), "누른 프레임의 시간이 간격에 남았다");
+            Assert.IsTrue(pace.Advance(true, _vat, Step, Repeat, Guard), "간격이 찼는데 넣지 않았다");
+
+            // 다시 시작해도 같다 (넣은 뒤의 프레임들은 그대로 센다).
+            pace.BeginRepeat(_vat);
+            Assert.IsFalse(pace.Advance(true, _vat, Repeat, Repeat, Guard));
+            Assert.IsTrue(pace.Advance(true, _vat, Repeat, Repeat, Guard));
+            Assert.IsTrue(pace.Advance(true, _vat, Repeat, Repeat, Guard));
+
+            // 누른 프레임에 뗐거나 제안이 바뀌었으면 그대로 그친다.
+            pace.BeginRepeat(_vat);
+            Assert.IsFalse(pace.Advance(false, _vat, Step, Repeat, Guard));
+            Assert.IsFalse(pace.IsRepeating);
         }
 
         [Test]

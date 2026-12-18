@@ -350,6 +350,9 @@ namespace CatGames.CatVillage.Tests
 
         // 같은 아침의 이벤트를 누가 먼저 듣는지는 켜진 순서에 달렸다. 어느 쪽이 먼저여도 "공방에서 기다리는 것 N" 과 하루치가 같다.
         // 일꾼이 맡는 설비의 셋은 일꾼이 상자로 꺼내고, 손으로만 쓰는 숙성 선반의 하나만 손을 기다린다.
+        // 두 순서는 가드다: 지금은 일꾼의 주인이 하루치를 마친 뒤 공방의 줄을 직접 적게 해 (AtelierController.ReportWaiting) 듣는 순서가
+        // 결과에 닿는 길이 없고, 그래서 두 경우는 같은 길을 밟는다. 그 줄을 다시 공방이 제 구독에서 적게 되면 (S18 앞의 모양) 한쪽 순서에서
+        // 일꾼이 꺼내 가기 전의 수가 적힌다. 그 되돌림을 잡으려고 매개변수를 둔다.
         [UnityTest]
         public IEnumerator Sleep_EitherListenerFirst_ReportsTheSameWaitingCount([Values(true, false)] bool isWorkFirst)
         {

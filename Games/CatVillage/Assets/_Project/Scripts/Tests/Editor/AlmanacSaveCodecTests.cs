@@ -29,6 +29,8 @@ namespace CatGames.CatVillage.Editor.Tests
 
         private const string TrophyCropsId = "TrophyCrops";
         private const string TrophyFishId = "TrophyFish";
+        private const string TrophyRanchId = "TrophyRanch";
+        private const string TrophyDishesId = "TrophyDishes";
 
         private const string CarrotId = "Carrot";
         private const string CarpId = "Carp";
@@ -93,20 +95,43 @@ namespace CatGames.CatVillage.Editor.Tests
         }
 
         [Test]
-        public void IsAddedAfterFirstVersion_OnlyTheAtelierEntries()
+        public void IsFirstVersionCell_OnlyTheCellsThatCategoryHadAtVersionOne()
         {
-            // 버전 1 의 파일이 적힌 뒤에 생긴 칸은 M11b 의 가공품 셋과 요리 둘뿐이다. 이 글자는 옛 파일과 맞물려 있어 바꾸지 않는다.
+            // 버전 1 의 파일이 적힌 때 (M11a) 의 칸. 분류는 기념 가구의 id 로 가리킨다. 이 글자는 옛 파일과 맞물려 있어 바꾸지 않는다.
+            // (분류마다의 수와 지금의 표와의 맞물림은 AlmanacAssetTests 가 본다.)
+            Assert.IsTrue(AlmanacSaveCodec.IsFirstVersionCell(TrophyRanchId, "Egg"));
+            Assert.IsTrue(AlmanacSaveCodec.IsFirstVersionCell(TrophyRanchId, "Milk"));
+            Assert.IsTrue(AlmanacSaveCodec.IsFirstVersionCell(TrophyDishesId, "Pudding"));
+            Assert.IsTrue(AlmanacSaveCodec.IsFirstVersionCell(TrophyDishesId, "CarrotCake"));
+            Assert.IsTrue(AlmanacSaveCodec.IsFirstVersionCell(TrophyCropsId, CarrotId));
+            Assert.IsTrue(AlmanacSaveCodec.IsFirstVersionCell(TrophyFishId, CarpId));
+
+            // 그 뒤에 분류에 더한 칸 (M11b 의 가공품 셋과 요리 둘) 은 어느 분류에서도 그때의 칸이 아니다.
+            string[] trophies = { TrophyCropsId, TrophyFishId, "TrophyForage", TrophyRanchId, TrophyDishesId, "TrophyFurniture" };
             string[] added = { "Cheese", "PickledEgg", "AgedCheese", "CheeseOmelet", "EggSalad" };
-            for (int i = 0; i < added.Length; i++)
+
+            // 포함 목록이다: 앞으로 더할 칸 (아직 없는 id) 도 목록을 고치지 않은 채로 그때의 칸이 아니다. 빼기 목록이면 여기서 true 가 된다.
+            string[] never = { "Yogurt", "SomethingNew", ToolId, string.Empty, null };
+            foreach (string trophy in trophies)
             {
-                Assert.IsTrue(AlmanacSaveCodec.IsAddedAfterFirstVersion(added[i]), added[i]);
+                foreach (string id in added)
+                {
+                    Assert.IsFalse(AlmanacSaveCodec.IsFirstVersionCell(trophy, id), "뒤에 더한 칸을 그때의 칸으로 봤다: " + trophy + ", " + id);
+                }
+
+                foreach (string id in never)
+                {
+                    Assert.IsFalse(AlmanacSaveCodec.IsFirstVersionCell(trophy, id), "목록에 없는 것을 그때의 칸으로 봤다: " + trophy + ", " + id);
+                }
             }
 
-            string[] old = { "Egg", "Milk", "Pudding", "CarrotCake", CarrotId, string.Empty, null };
-            for (int i = 0; i < old.Length; i++)
-            {
-                Assert.IsFalse(AlmanacSaveCodec.IsAddedAfterFirstVersion(old[i]), "옛 칸을 새 칸으로 봤다: " + old[i]);
-            }
+            // 다른 분류의 칸, 아이템의 칸이 없는 분류, 모르는 분류는 false 다.
+            Assert.IsFalse(AlmanacSaveCodec.IsFirstVersionCell(TrophyDishesId, "Egg"), "목장의 칸을 요리의 칸으로 봤다");
+            Assert.IsFalse(AlmanacSaveCodec.IsFirstVersionCell(TrophyRanchId, CarrotId), "작물의 칸을 목장의 칸으로 봤다");
+            Assert.IsFalse(AlmanacSaveCodec.IsFirstVersionCell("TrophyPets", "Egg"));
+            Assert.IsFalse(AlmanacSaveCodec.IsFirstVersionCell("TrophyResidents", "Egg"));
+            Assert.IsFalse(AlmanacSaveCodec.IsFirstVersionCell(string.Empty, "Egg"));
+            Assert.IsFalse(AlmanacSaveCodec.IsFirstVersionCell(null, "Egg"));
         }
 
         [Test]

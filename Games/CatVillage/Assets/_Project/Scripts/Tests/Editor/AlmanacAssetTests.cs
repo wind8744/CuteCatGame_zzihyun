@@ -296,6 +296,48 @@ namespace CatGames.CatVillage.Editor.Tests
         }
 
         [Test]
+        public void Settings_FirstVersionCells_AreTheM11aCellsOfEachItemCategory()
+        {
+            // 버전 1 의 도감 (M11a) 의 칸은 6 + 5 + 6 + 2 + 6 + 8 이었다. 코덱의 포함 목록 (AlmanacSaveCodec.IsFirstVersionCell) 이
+            // 지금의 표에서 분류마다 꼭 그만큼을 가리켜야, 버전 1 의 저장에서 "그때 다 찼던 분류"가 그때와 같게 판정된다.
+            // 칸을 더하는 것은 이 시험에 걸리지 않는다 (새 칸은 목록에 없어 저절로 빠진다). 걸리는 것은 그때의 칸을 분류에서 빼거나
+            // 옮기거나 id 를 바꾼 때, 그리고 코덱의 목록을 고친 때다: 버전 1 의 저장의 이주 (AlmanacController) 를 함께 다시 본다.
+            AlmanacSettings settings = LoadSettings();
+            int[] firstVersionCells = { 6, 5, 6, 2, 6, 8 };
+            Assert.AreEqual(ItemCategoryCount, firstVersionCells.Length, "준비: 물건의 분류의 수");
+
+            for (int i = 0; i < settings.CategoryCount; i++)
+            {
+                AlmanacCategory category = settings.GetCategory(i);
+                Assert.IsTrue(category.Trophy != null, category.Title + " 에 기념 가구가 없다");
+                if (category.Kind != AlmanacCategoryKind.Items)
+                {
+                    continue;
+                }
+
+                int count = 0;
+                for (int cell = 0; cell < category.ItemCount; cell++)
+                {
+                    string id = category.GetItem(cell).Id;
+                    count += AlmanacSaveCodec.IsFirstVersionCell(category.Trophy.Id, id) ? 1 : 0;
+
+                    // 한 칸은 제 분류에서만 그때의 칸이다.
+                    for (int other = 0; other < settings.CategoryCount; other++)
+                    {
+                        if (other != i)
+                        {
+                            Assert.IsFalse(
+                                AlmanacSaveCodec.IsFirstVersionCell(settings.GetCategory(other).Trophy.Id, id),
+                                id + " 를 다른 분류 (" + settings.GetCategory(other).Title + ") 의 그때의 칸으로 봤다");
+                        }
+                    }
+                }
+
+                Assert.AreEqual(firstVersionCells[i], count, category.Title + " 의 버전 1 의 칸의 수");
+            }
+        }
+
+        [Test]
         public void Settings_OutOfRange_Throws()
         {
             AlmanacSettings settings = LoadSettings();

@@ -8,7 +8,9 @@ namespace CatGames.CatVillage.Gameplay
     /// 순서: 낚시 중이면 당기기 → 앞 칸 (그 일이 가구거나 없으면 먼저 바라보는 쪽 대각선의, 대각선에서만 닿는 대상) → 앞의 앞(낚싯대를 드리울 물만) → 발밑 → 이웃 일곱(가까운 순, 같으면 종류 우선순위, 그다음 바라보는 쪽) → 요리를 들었으면 먹기 → 곁(가로·세로 이웃)의 넣을 칸이 있는 공방 설비로 돌아서기 (S18) → 멈춰 서 있었으면 이웃의 함께 다니는 애완동물 (맨 마지막, M11b S15).
     /// 칸 안의 우선순위: 대상(주민·시설) > 애완동물 > 채집물 > 밭일 > 드리우기 > 가구(놓기·거두기). 다만 앞 칸의 애완동물보다 고른 가구 놓기가 먼저다. 밭일은 앞 칸과 발밑만, 가구와 드리우기는 앞 칸만이다.
     /// 출하 상자와 함께 다니는 애완동물은 이웃 물러서기로 고르지 않는다 (출하는 앞 칸만, 동반은 앞 칸·발밑만. M10d R1). 먹기는 부르는 쪽이 걷는 동안 holdsDish 를 끈다.
+    /// 공방의 설비는 꺼내기만 곁에서도 고른다. 넣기와 들여다보기 (칸이 전부 익는 중인 설비의 Open) 는 앞 칸에서만이다: 이웃에서 꺼내기와 같은 순위로 비겨 옆 설비의 꺼내기를 가리지 않는다.
     /// 돌아서기 (Turn) 는 넣기가 앞 칸에서만 되기 때문에 있다: 설비를 등지거나 옆에 두고 선 손에게 "돌아서면 넣는다"를 옅게 보이고, 그 누름은 아무것도 쓰지 않는다.
+    /// 먹기처럼 멈춰 선 자리의 일이라, 부르는 쪽이 걷는 동안 offersTurn 을 끈다 (설비 곁을 지나가며 누른 버튼이 몸을 돌려세우지 않는다).
     /// 설비가 곁에 있는 동안에는 동반을 올리지 않는다 (설비 곁에서 멈춘 손이 든 수확물을 동반에게 먹이지 않게).
     /// 맨 마지막의 동반은 부르는 쪽이 offersCompanion 을 켰을 때만이다 (멈춰 서서 다른 제안 없이 기다린 뒤, CompanionWait). 자리는 Companion 이라 누른 프레임의 다시 묻기도 같은 규칙으로 본다.
     /// 고정: 지난번에 고른 칸이 이웃으로 아직 그대로 할 수 있고 가장 가까운 이웃보다 stickCells 넘게 멀어지지 않은 동안 바꾸지 않는다 (같은 거리의 둘 사이에서 걷는 동안 깜빡이지 않는다).
@@ -32,11 +34,12 @@ namespace CatGames.CatVillage.Gameplay
         /// <summary>
         /// 후보 칸들에서 할 일 하나를 고른다. cells 의 앞 count 개만 본다. previous 는 지난 프레임에 보인 제안이고 stickCells 는 그것을 붙드는 거리 여유(칸)다 (이웃의 고정).
         /// offersCompanion 이면 다른 할 일이 하나도 없을 때 이웃에 선 함께 다니는 애완동물을 고른다.
+        /// offersTurn 이 꺼져 있으면 곁의 설비로 돌아서기를 고르지 않는다 (걷는 동안).
         /// 아무 할 일이 없으면 ActionOffer.None.
         /// </summary>
         public static ActionOffer Pick(
             ActionCell[] cells, int count, bool isFishing, bool isBiting, bool holdsDish, in ActionOffer previous, float stickCells,
-            bool offersCompanion = false)
+            bool offersCompanion = false, bool offersTurn = true)
         {
             if (isFishing)
             {
@@ -115,7 +118,7 @@ namespace CatGames.CatVillage.Gameplay
                 return new ActionOffer(ActionKind.Eat, default, ActionSlot.Self, null);
             }
 
-            if (TryPickTurn(cells, count, out offer))
+            if (offersTurn && TryPickTurn(cells, count, out offer))
             {
                 return offer;
             }
@@ -159,6 +162,13 @@ namespace CatGames.CatVillage.Gameplay
                 if (cell.TargetKind == ActionKind.Load && slot != ActionSlot.Front)
                 {
                     return slot == ActionSlot.Neighbor && cell.IsBeside ? ActionKind.Turn : ActionKind.None;
+                }
+
+                // 칸이 전부 익는 중인 설비를 들여다보기도 마주 볼 때(앞 칸)만이다. 이웃에서 고르면 꺼내기와 같은 순위 (시설) 로 비겨,
+                // 두 설비 사이에 선 손에게 옆 설비의 꺼내기 대신 돋보기가 뜬다. 설비가 아닌 대상의 열기 (게시판, 책장, 가게) 는 그대로 곁에서도 고른다.
+                if (cell.TargetKind == ActionKind.Open && Has(facts, ActionFacts.Station) && slot != ActionSlot.Front)
+                {
+                    return ActionKind.None;
                 }
 
                 return cell.TargetKind;

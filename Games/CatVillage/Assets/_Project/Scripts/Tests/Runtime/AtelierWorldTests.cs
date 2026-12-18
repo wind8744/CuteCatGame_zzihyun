@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Globalization;
 using System.Reflection;
+using System.Threading;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.TestTools;
@@ -99,6 +100,10 @@ namespace CatGames.CatVillage.Tests
 
         // 실제 시간으로 잰 간격에서 봐주는 한 프레임의 어긋남 (초), 안내의 시간을 조금 흘리는 걸음과 전부 내리는 시간 (초).
         private const float FrameSlackSeconds = 0.05f;
+
+        // 긴 프레임의 길이 (이어 넣는 간격의 배수) 와 초를 밀리초로.
+        private const float LongFrameIntervals = 1.5f;
+        private const float MillisecondsPerSecond = 1000f;
         private const float NoticeTick = 0.05f;
         private const float AllNoticesSeconds = 20f;
 
@@ -601,6 +606,47 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
+        public IEnumerator Beside_WhileWalkingPast_DoesNotOfferTheTurn()
+        {
+            // S18 재리뷰: 돌아서기는 먹기처럼 멈춰 선 자리의 일이다. 설비 곁을 걸어 지나가는 동안에는 뜨지 않고,
+            // 그때 누른 버튼이 걷던 몸을 설비 쪽으로 돌려세우지 않는다.
+            yield return LoadAtelierWith(
+                PlayModeTestHelpers.AtelierJson(FirstLevel), 0,
+                PlayModeTestHelpers.StarterBagJson(PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.MilkItemId, 3)), false);
+            ActionPadButton button = Object.FindAnyObjectByType<ActionPadButton>();
+
+            StandFacing(_belowVat, Vector2Int.right);
+            yield return PlayModeTestHelpers.WaitUntil(() => Player.Offer.Kind == ActionKind.Turn, "서 있으니 돌아서기가 뜸");
+            Assert.AreEqual(ActionKind.Turn, button.ShownKind, "전제: 화면의 버튼도 돌아서기다");
+
+            // 치즈 통의 아래 칸을 오른쪽으로 걸어 지나간다. 그 칸에 있는 동안 치즈 통은 여전히 곁이다.
+            HoldStick(Vector2.right);
+            int walkingFrames = 0;
+            for (int i = 0; i < HeldFrames && PlayerCell == _belowVat; i++)
+            {
+                yield return null;
+                if (!Mover.IsSteering || PlayerCell != _belowVat)
+                {
+                    continue;
+                }
+
+                walkingFrames++;
+                Assert.AreNotEqual(ActionKind.Turn, Player.Offer.Kind, "걷는 동안 돌아서기가 떴다");
+                Assert.AreNotEqual(ActionKind.Turn, button.ShownKind, "걷는 동안 화면의 버튼이 돌아서기다");
+                Assert.IsFalse(Act(), "걷는 동안의 누름이 무엇인가를 했다: " + Player.Offer.Kind);
+                Assert.AreEqual(Vector2Int.right, Player.Facing, "걷는 동안의 누름이 몸을 돌려세웠다");
+            }
+
+            Assert.Greater(walkingFrames, 0, "준비: 치즈 통의 곁을 걷는 프레임을 하나도 보지 못했다");
+            Assert.AreEqual(3, Bag.CountOf(PlayModeTestHelpers.MilkItemId));
+
+            // 멈추면 다시 뜬다.
+            ReleaseStick();
+            StandFacing(_belowVat, Vector2Int.right);
+            yield return PlayModeTestHelpers.WaitUntil(() => Player.Offer.Kind == ActionKind.Turn, "멈추니 돌아서기가 다시 뜸");
+        }
+
+        [UnityTest]
         public IEnumerator Load_WithoutTheIngredient_SaysWhatItNeedsAndChangesNothing()
         {
             // 가방에 우유도 달걀도 치즈도 없다.
@@ -682,6 +728,83 @@ namespace CatGames.CatVillage.Tests
             yield return null;
             yield return null;
             Assert.AreEqual(ActionKind.Open, Player.Offer.Kind, "가득 찬 설비의 제안");
+        }
+
+        [UnityTest]
+        public IEnumerator Load_HoldingThroughFramesLongerThanTheInterval_LoadsOnlyThePressedOne()
+        {
+            // S18 재리뷰: 프레임 하나가 이어 넣는 간격보다 길어도 (씬 로드, 끊김) 쥔 손이 보지 못한 사이에 하나가 더 들어가지 않는다.
+            // 누른 프레임의 시간은 세지 않고, 그 뒤의 프레임 하나는 간격의 절반까지만 보탠다. 긴 프레임은 메인 스레드를 재워 만든다.
+            yield return LoadAtelierWith(
+                PlayModeTestHelpers.AtelierJson(MaxLevel), 0,
+                PlayModeTestHelpers.StarterBagJson(PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.MilkItemId, 3)), false);
+            ControlSettings controls = PlayModeTestHelpers.FindLoadedAsset<ControlSettings>();
+            int longFrameMilliseconds = Mathf.CeilToInt(controls.LoadRepeatSeconds * LongFrameIntervals * MillisecondsPerSecond);
+            StandFacing(_leftOfVat, Vector2Int.right);
+            yield return null;
+            yield return null;
+            Assert.AreEqual(ActionKind.Load, Player.Offer.Kind, "전제: 넣기");
+
+            // 누른 프레임이 간격보다 길다: 누른 순간의 하나만 들어간다.
+            HoldAct();
+            Thread.Sleep(longFrameMilliseconds);
+            yield return PlayModeTestHelpers.WaitUntil(() => Atelier.CountFilled(CheeseVat) > 0, "누른 순간 하나가 들어감");
+            Assert.AreEqual(1, Atelier.CountFilled(CheeseVat), "긴 누른 프레임에 둘이 들어갔다");
+
+            // 쥔 채로 그다음 프레임도 간격보다 길다: 그 프레임 하나로는 간격이 차지 않는다.
+            Thread.Sleep(longFrameMilliseconds);
+            yield return null;
+            Assert.GreaterOrEqual(Time.unscaledDeltaTime, controls.LoadRepeatSeconds, "준비: 지난 프레임이 간격보다 길지 않았다");
+            Assert.AreEqual(1, Atelier.CountFilled(CheeseVat), "긴 프레임 하나가 간격을 채워 하나가 더 들어갔다");
+            Assert.AreEqual(2, Bag.CountOf(PlayModeTestHelpers.MilkItemId));
+
+            // 박자는 이어진다: 쥐고 있으면 둘째가 들어간다.
+            yield return PlayModeTestHelpers.WaitUntil(() => Atelier.CountFilled(CheeseVat) == 2, "쥐고 있으니 둘째가 들어감");
+            ReleaseAct();
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator Station_BetweenARipeningOneAndAReadyOne_NotFacingEither_OffersTheCollect()
+        {
+            // S18 재리뷰: 치즈 통은 칸이 전부 익는 중이고 (들여다보기) 절임 항아리에는 다 된 것이 있다 (꺼내기). 두 설비 사이 칸에 서서
+            // 어느 쪽도 마주 보지 않으면 꺼내기다: 들여다보기는 마주 볼 때만 뜨므로 옆 설비의 꺼내기를 가리지 않는다.
+            string cheese = Slot(CheeseVatId, PlayModeTestHelpers.CheeseItemId, NextDay);
+            yield return LoadAtelierWith(
+                PlayModeTestHelpers.AtelierJson(
+                    FirstLevel, cheese, cheese, Slot(PickleJarId, PlayModeTestHelpers.PickledEggItemId, StartDay)),
+                0, null);
+            Assert.AreEqual(ActionKind.Open, Atelier.GetAction(CheeseVat), "전제: 치즈 통은 들여다보기다");
+            Assert.AreEqual(ActionKind.Collect, Atelier.GetAction(PickleJar), "전제: 절임 항아리는 꺼내기다");
+
+            Vector2Int between = _leftOfJar;
+            Assert.AreEqual(_vatCell + Vector2Int.right, between, "전제: 두 설비 사이의 칸");
+            Vector2Int[] away = { Vector2Int.down, Vector2Int.up };
+            foreach (Vector2Int facing in away)
+            {
+                StandFacing(between, facing);
+                yield return null;
+                yield return null;
+                Assert.AreEqual(ActionKind.Collect, Player.Offer.Kind, "두 설비 사이에서 꺼내기가 뜨지 않았다: " + facing);
+                Assert.AreSame(_stations[PickleJar], Player.Offer.Target, "두 설비 사이에서 익는 설비를 골랐다: " + facing);
+            }
+
+            // 익는 설비를 마주 보면 그 들여다보기다. 누르면 언제 다 되는지 말한다.
+            StandFacing(between, Vector2Int.left);
+            yield return null;
+            yield return null;
+            Assert.AreEqual(ActionKind.Open, Player.Offer.Kind, "마주 본 익는 설비의 제안");
+            Assert.AreSame(_stations[CheeseVat], Player.Offer.Target);
+            Assert.IsTrue(Act(), "익는 설비를 들여다보지 못했다");
+            Assert.AreEqual(BusyTomorrowText, Notice.Text);
+            Assert.AreEqual(0, Bag.CountOf(PlayModeTestHelpers.PickledEggItemId), "들여다보기가 옆 설비에서 꺼냈다");
+
+            // 돌아서 등지면 다시 옆 설비의 꺼내기고, 그 누름이 절임 달걀을 꺼낸다.
+            StandFacing(between, Vector2Int.down);
+            yield return null;
+            Assert.IsTrue(Act(), "두 설비 사이에서 꺼내기가 거절됐다");
+            Assert.AreEqual(1, Bag.CountOf(PlayModeTestHelpers.PickledEggItemId), "두 설비 사이에서 누른 버튼이 꺼내지 않았다");
+            Assert.AreEqual(FirstLevelSlots, Atelier.CountFilled(CheeseVat), "익는 치즈가 바뀌었다");
         }
 
         [UnityTest]
@@ -1160,9 +1283,9 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator Morning_NothingWaiting_HasNoAtelierLine()
+        public IEnumerator Morning_WaitingLine_IsAbsentAtZeroThenCountsWhatWaitsWithoutGrowing()
         {
-            // 숙성 선반의 것은 모레 다 된다. 내일 아침에는 공방의 줄이 없다 (0 을 적지 않는다).
+            // 숙성 선반의 것은 모레 다 된다. 내일 아침에는 공방의 줄이 없다 (0 을 적지 않는다). 모레 아침에는 "1" 이 적힌다.
             yield return LoadAtelierWith(
                 PlayModeTestHelpers.AtelierJson(MaxLevel, Slot(AgingShelfId, PlayModeTestHelpers.AgedCheeseItemId, ThirdDay)), 0, null);
 
