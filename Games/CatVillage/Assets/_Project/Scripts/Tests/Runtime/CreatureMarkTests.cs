@@ -211,6 +211,29 @@ namespace CatGames.CatVillage.Tests
         // ---- 동작 버튼 ----
 
         [UnityTest]
+        public IEnumerator Button_WildPetFedWithTheLastFood_DoesNotAskForMore()
+        {
+            string lastClover = PlayModeTestHelpers.StarterBagJson(PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.CloverItemId, 1));
+            yield return LoadPets(false, PlayModeTestHelpers.VillageRegionId, _besideWildSparrow, FourthDay, lastClover, null);
+            Time.captureDeltaTime = FrameSeconds;
+            AssertPetAt(PlayModeTestHelpers.SparrowPetId, _wildSparrow);
+            SelectItem(PlayModeTestHelpers.CloverItemId);
+            Assert.IsTrue(FaceCell(_wildSparrow), "참새를 볼 자리가 없다");
+            Assert.IsTrue(Act(), "먹이의 동작이 거절됐다");
+            Assert.IsNull(Bag.SelectedItem, "전제: 마지막 먹이를 줘 빈손이다");
+            ActionPadButton button = Object.FindAnyObjectByType<ActionPadButton>();
+            yield return null;
+            yield return null;
+
+            // 머리 위의 하트가 "오늘은 됐다" 고 하는데 버튼이 밥그릇을 내밀지 않는다.
+            Assert.AreEqual(ActionKind.Pet, Player.Offer.Kind, "전제: 참새가 대상이다");
+            Assert.AreEqual(ActionDetail.None, button.ShownDetail);
+            Assert.IsFalse(button.IsItemBadgeShown, "오늘 먹인 야생의 것인데 빈 밥그릇이 있다");
+            Act();
+            Assert.AreEqual(PetAlreadyFedText, Notice.Text, "오늘 먹였는데 배고프다고 한다");
+        }
+
+        [UnityTest]
         public IEnumerator Button_HungryOrSulkingWithoutFood_ShowsTheEmptyBowl_NotFoodFadesTheHeart()
         {
             // 야생의 참새 앞에 빈손으로: 누르면 "배고파 보여요" 다. 버튼이 먼저 빈 밥그릇으로 말한다.

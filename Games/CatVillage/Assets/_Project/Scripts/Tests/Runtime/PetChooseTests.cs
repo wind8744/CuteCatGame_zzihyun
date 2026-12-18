@@ -146,6 +146,20 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
+        public IEnumerator Choose_TheFriendOnTheFirstSpot_TheOldCompanionSitsElsewhere()
+        {
+            // 동반은 Sparrow, 첫 후보에 앉은 것은 Otter 다. Otter 는 앉은 자리에서 따라오기 시작하므로 그 칸은 비지 않는다.
+            yield return LoadHomeFriends(true, _cat, PlayModeTestHelpers.SparrowPetId, SecondDay, SecondDay, null);
+            AssertPetAt(PlayModeTestHelpers.OtterPetId, _firstSpot);
+            yield return FaceFirstSpot();
+            Assert.IsTrue(Act(), "첫 후보의 친구를 본 동작 버튼이 거절됐다");
+
+            Assert.AreEqual(PlayModeTestHelpers.OtterPetId, Pets.CompanionId, "누른 친구로 바뀌지 않았다");
+            AssertPetAt(PlayModeTestHelpers.OtterPetId, _firstSpot);
+            AssertPetAt(PlayModeTestHelpers.SparrowPetId, _secondSpot);
+        }
+
+        [UnityTest]
         public IEnumerator Choose_ActOnTheCompanionAtHome_ItStays()
         {
             yield return LoadHomeFriends(true, _cat, null, SecondDay, SecondDay, null);

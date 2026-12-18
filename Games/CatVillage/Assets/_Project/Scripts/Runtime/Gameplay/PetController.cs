@@ -128,6 +128,9 @@ namespace CatGames.CatVillage.Gameplay
             // 먹이 없이 야생의 것을 눌렀다.
             Hungry,
 
+            // 먹이 없이 야생의 것을 눌렀지만 오늘 이미 먹였다 (마지막 먹이를 준 뒤의 빈손이 흔하다).
+            WildFed,
+
             // 함께 다니는 것을 집 밖에서 쓰다듬는다.
             Pat,
 
@@ -489,6 +492,9 @@ namespace CatGames.CatVillage.Gameplay
                 case Use.Hungry:
                     Publish(PetNoticeKind.Hungry, 0, 0);
                     return false;
+                case Use.WildFed:
+                    Publish(PetNoticeKind.AlreadyFed, 0, 0);
+                    return false;
 
                 // 지금 따라다니는 것이다. 집 밖에서는 쓰다듬을 뿐이고 (짧은 기쁨과 하트 하나), 집에서는 집에 둔다 (제 자리에서 끄덕인다).
                 case Use.Pat:
@@ -698,7 +704,8 @@ namespace CatGames.CatVillage.Gameplay
             // 먹이를 고르지 않았다 (빈손, 도구, 씨앗, 가구).
             if (!_roster.IsFriend(index))
             {
-                return Use.Hungry;
+                // 오늘 먹였으면 머리 위의 하트가 "오늘은 됐다" 고 한다. 버튼과 안내도 배고프다고 하지 않는다.
+                return _roster.IsFedOn(index, _day) ? Use.WildFed : Use.Hungry;
             }
 
             bool isSulky = _roster.IsSulkyOn(index, _day);
