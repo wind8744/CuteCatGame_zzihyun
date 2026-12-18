@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0fa61bdf10fa843edb13b17af9084eac, type: 3}
+  m_Name: SO_CatActionSet_Kkami
+  m_EditorClassIdentifier: CatGames.Cats::CatGames.Cats.CatActionSet
+  _runSideA: {fileID: 21300000, guid: c739a7df2463545c989e6f0c5a236a85, type: 3}
+  _runSideB: {fileID: 21300000, guid: 03e9ea3ad4c4a4853bf090c621ebb0a2, type: 3}
+  _shoveSide: {fileID: 21300000, guid: 00ed13580bd354b86981bb2e45beddf1, type: 3}
+  _shoveBack: {fileID: 21300000, guid: ead573cae9db14c30a44b6a3f18ce63d, type: 3}
+  _tearful: {fileID: 21300000, guid: 999580f3d554d4e1b88af7393047a9bb, type: 3}
+  _runSideACrown: {x: 0.2, y: 1.58}
+  _runSideBCrown: {x: 0.2, y: 1.58}
+  _shoveSideCrown: {x: 0.31, y: 1.53}
+  _shoveBackCrown: {x: 0.17, y: 1.72}
+  _tearfulCrown: {x: 0, y: 1.39}
+  _tearfulFacing: 0

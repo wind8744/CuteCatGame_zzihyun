@@ -1201,7 +1201,7 @@ def main(argv=None):
     ap.add_argument("--out", default=GAME_OUT)
     ap.add_argument("--sheets", help="검수 시트를 둘 폴더")
     ap.add_argument("--only-tiles", action="store_true", help="땅·가장자리·울타리만 (소품 원본 없이 시험)")
-    ap.add_argument("--cats", help="합성에 올릴 고양이 스프라이트 폴더 (Painted/Cats)")
+    ap.add_argument("--cats", help="합성에 올릴 고양이 스프라이트 폴더 (Shared/com.catgames.cats/Runtime/Art)")
     a = ap.parse_args(argv)
     made = build(a.out, a.only_tiles)
     print(f"{len(made)} 장 → {a.out}")

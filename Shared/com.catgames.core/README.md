@@ -20,5 +20,33 @@
 - `Save()` 는 동기입니다. 임시 파일에 쓰고 이름을 바꿔 넣으며 직전 파일은 `.bak` 으로 남깁니다.
 - 읽을 수 없는 파일과 더 새 버전의 파일은 지우지 않고 다른 이름으로 남깁니다. 주 파일이 깨졌거나 읽히지 않으면 백업으로 물러납니다 (더 새 버전일 때는 물러나지 않습니다).
 - `RestoreState` 는 자기가 스스로는 쓰지 않는 값을 만나면 조용히 고치지 말고 던집니다. 그러면 원본 파일이 보존되고 릴리스 빌드에도 로그가 남습니다.
+- `LoadProblem` 은 읽을 때 생긴 일입니다 (백업에서 이어짐, 깨짐, 더 새 버전). 섹션의 문제는 주인을 등록한 뒤에 드러나므로, 다 등록하고 나서 읽어 플레이어에게 한 줄로 알립니다.
+- `IsFailing` 은 마지막 쓰기가 실패한 채라는 뜻입니다 (디스크가 찼을 때). `Save()` 를 다시 불러 보고 그래도 참이면 알립니다.
 - DTO 의 필드 이름이 곧 파일 형식입니다. 필드를 바꾸면 `SaveVersion` 을 올립니다.
 - 테스트는 임시 폴더를 줍니다. 이 패키지는 `Application.persistentDataPath` 를 읽지 않습니다.
+
+## 기기 설정 (`CatGames.Core.Settings`)
+
+`DeviceSettings` 는 게임 저장과 다른 폴더의 `SaveSystem` 에 섹션 `settings` 로 저장합니다 (ADR 0003). 언어(고르기 전에는 `null`), 왼손, 음악·효과음 음량(0..1), 진동, 화면 흔들림 줄이기, 조준 보정을 들고, 값을 바꾸면 곧바로 저장합니다. 음량 막대는 손을 뗐을 때 한 번 부릅니다. 옛 버전의 섹션은 없던 값을 기본값으로 읽습니다. 기기 언어는 `ISystemLanguageSource` 를 `Services` 에 올려 정하고, 테스트는 `FixedLanguageSource` 를 끼웁니다.
+
+## 소리 (`CatGames.Core.Audio`)
+
+`SoundPlayer.Create(deviceSettings)` 로 하나 만들어 `Services` 에 올립니다. 씬을 넘어 살아 있습니다. 무엇이 언제 나는지는 게임의 몫이고, 게임은 `SoundCue` (변형들, 음량, 높이 흔들기, 함께 날 수 있는 수, 틈, 우선순위, 고리) 를 자기 ScriptableObject 에 담아 넘깁니다.
+
+- 효과음은 정해진 수의 자리를 돌려 씁니다. 같은 소리가 제 수를 넘으면 가장 오래된 것을 끊고, 자리가 모자라면 우선순위가 낮은 것부터 내줍니다.
+- 경기 전에 `Prepare(cue)` 를 부르면 처음 트는 순간에도 할당이 없습니다.
+- `Play` 가 준 손잡이로 `Stop(handle, 줄이는 시간)`, `Adjust(handle, 음량, 높이)` 를 부릅니다. 낡은 손잡이는 아무 일도 하지 않습니다.
+- 일시정지는 `PauseSounds`/`ResumeSounds` (그동안 트는 단추 소리는 납니다), 음악은 `SetMusicDuck` 으로 낮춥니다.
+- 막판처럼 겹치는 층이 있는 곡은 `PlayLayeredMusic(곡, 층, 음량, 겹치는 시간, 시작 초)` 로 틉니다. 두 파일은 표본 수가 같아야 하고 처음부터 함께 흐릅니다. 층은 `SetMusicLayer`, 높이와 빠르기는 `SetMusicPitch` 로 올립니다. 둘 다 메모리에 올라가므로 Compressed In Memory 에 미리 읽기를 끄기를 권합니다 (곡이 끝나면 재생기가 내립니다).
+- 큰 소리 앞에서 음악을 잠깐 낮추려면 `DipMusic(배율, 머무는 시간, 돌아오는 시간)` 을 부릅니다. 저절로 돌아옵니다.
+- 앱이 뒤로 가면 소리를 전부 멈추고 돌아오면 그 자리에서 잇습니다 (`Suspend`/`Unsuspend`, `OnApplicationPause` 가 부릅니다).
+- 이어폰을 꽂거나 뺀 뒤에도 음악과 고리 소리를 이어 틉니다.
+- 무음 스위치는 Unity 의 iOS 기본(AVAudioSession Ambient)대로 따르고, 다른 앱의 음악과 섞입니다. Player Settings 의 Mute Other Audio Sources 를 켜면 달라집니다.
+
+## 현지화 (`CatGames.Core.Localization`, 따로 둔 어셈블리)
+
+`com.unity.localization` 과 `com.unity.ugui` 가 있을 때만 컴파일됩니다. 게임의 Localization Settings 의 시작 언어 선택기를 `SavedLanguageSelector` → `DeviceLanguageSelector` → 기본 언어 순으로 둡니다. 라벨마다 `LocalizedFontAsset` 을 붙이고 글꼴 표(Asset Table)의 항목을 가리키게 합니다. 언어가 고정된 라벨(언어 고르기 단추)은 `_fixedLocaleCode` 를 정하고 같은 항목을 가리킵니다.
+
+## iOS 빌드 (`CatGames.Core.Editor.IosPlayerBuild`)
+
+게임의 메뉴가 씬 목록과 출력 폴더를 넘겨 `IosPlayerBuild.Build(sdk, output, scenes)` 를 부릅니다. 활성 플랫폼을 iOS 로 바꿔 빌드한 뒤 (Addressables 가 활성 플랫폼으로 묶입니다) SDK 와 플랫폼을 되돌립니다.

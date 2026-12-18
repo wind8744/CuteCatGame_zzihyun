@@ -31,7 +31,7 @@ M10a 에서 CatVillage 의 화면 문구를 영어와 한국어로 읽는다. �
 
 ## 나중에 할 일
 - 소리 설정(음량, 끄기)은 같은 `settings` 섹션의 필드로 더한다. 새 파일을 만들지 않는다. 필드를 더하면 섹션 버전을 올린다 (ADR 0002).
-- 둘째 게임이 이 구조를 쓰게 되면 시작 언어 선택기, `DeviceSettings`, 글꼴을 바꾸는 `LocalizedFontAsset` 을 `com.catgames.core` 로 올린다 (CLAUDE.md §1-2).
+- 둘째 게임이 이 구조를 쓰게 되면 시작 언어 선택기, `DeviceSettings`, 글꼴을 바꾸는 `LocalizedFontAsset` 을 `com.catgames.core` 로 올린다 (CLAUDE.md §1-2). → 2026-12-15 (CatMakja M1 S2) 에 올렸다: `DeviceSettings` 는 `CatGames.Core.Settings` (섹션 `settings` 는 v3 이 되어 음악·효과음 음량, 진동, 흔들림 줄이기, 조준 보정이 더해졌다. v1·v2 는 없는 값을 기본값으로 읽는다), 선택기와 `LocalizedFontAsset` 은 Localization·TMP 가 있을 때만 컴파일되는 `CatGames.Core.Localization` 어셈블리, Jua 글꼴은 `com.catgames.ui`.
 
 ## 결과
 - 언어를 바꾸면 화면이 같은 프레임에 새 언어로 바뀌고, 창은 열린 채다. 고른 칸은 `SelectedLocale` 에서 읽어 칠하므로 따로 기억하는 언어 상태가 없다.

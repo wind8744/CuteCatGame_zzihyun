@@ -1,0 +1,48 @@
+using CatGames.CatMakja.Sim;
+
+namespace CatGames.CatMakja.Match
+{
+    /// <summary>뷰가 그리는 한 장면: 세계와 그것을 어떻게 보일지. 지금 도는 경기(MatchDirector)와 다시 보기(ReplayScene)가 같은 모습으로 낸다.</summary>
+    public interface IMatchScene
+    {
+        World World { get; }
+
+        /// <summary>0 = 전반, 1 = 후반.</summary>
+        int Half { get; }
+
+        /// <summary>이번 턴에 우리가 달리는가.</summary>
+        bool PlayerRuns { get; }
+
+        /// <summary>세계 안에서 내 고양이의 번호.</summary>
+        int PlayerCat { get; }
+
+        /// <summary>함께 막는 짝꿍의 번호와 그가 지키러 가는 자리. 없으면 −1 이다.</summary>
+        int PartnerCat { get; }
+        float PartnerPostX { get; }
+        float PartnerPostY { get; }
+
+        /// <summary>전반의 기록과 승패. 정해진 뒤에만 뜻이 있다.</summary>
+        TurnRecord FirstRecord { get; }
+        bool PlayerWon { get; }
+
+        /// <summary>이 장면에 들어선 뒤의 시간 (초).</summary>
+        float StageTime { get; }
+
+        /// <summary>판의 시간이 흐르는 배율 (슬로모션과 다시 보기는 1 보다 작다).</summary>
+        float TimeScale { get; }
+
+        /// <summary>맞은 순간이라 판이 멈춰 있는가.</summary>
+        bool HitStopActive { get; }
+
+        /// <summary>그릴 자리가 마지막 틱보다 얼마나 뒤인가 (초, 0..1/60).</summary>
+        float DrawLag { get; }
+
+        /// <summary>그 고양이를 그릴 자리 (앞 틱과 마지막 틱 사이).</summary>
+        float DrawX(int cat);
+        float DrawY(int cat);
+
+        /// <summary>그 고양이가 졸고 있는가, 한눈을 파는가.</summary>
+        bool IsDozing(int cat);
+        bool IsGazing(int cat);
+    }
+}

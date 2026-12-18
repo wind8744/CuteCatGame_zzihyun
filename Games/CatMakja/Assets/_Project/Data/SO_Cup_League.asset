@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5a4374033e4474dd7af1de7dd9c81b03, type: 3}
+  m_Name: SO_Cup_League
+  m_EditorClassIdentifier: CatGames.CatMakja::CatGames.CatMakja.Data.CupAsset
+  _rounds:
+  - {fileID: 11400000, guid: f871cb604690348b1941964813b36695, type: 2}
+  - {fileID: 11400000, guid: f4b60d4c92cfa4a00a001d482a7057d3, type: 2}
+  - {fileID: 11400000, guid: 1c0093bfa945c421ca3370f2e9acf535, type: 2}
+  - {fileID: 11400000, guid: 830a67de34ec748ebbb96bcb1da85a37, type: 2}
+  _lossesBeforeGentle: 0
+  _isFreeOrder: 1
+  _hasCeremony: 0

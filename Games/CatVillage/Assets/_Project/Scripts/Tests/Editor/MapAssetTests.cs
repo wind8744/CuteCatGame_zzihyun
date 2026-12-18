@@ -18,7 +18,7 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string DataFolder = "Assets/_Project/Data";
         private const string WorldAssetPath = DataFolder + "/SO_World_Main.asset";
         private const string PoseSetSearch = "t:CatPoseSet";
-        private const string PoseSetFolder = DataFolder + "/Cats";
+        private const string PoseSetFolder = "Packages/com.catgames.cats/Runtime/PoseSets";
 
         // 고양이 자세 모음: 플레이어의 털 셋과 주민 셋.
         private const int PoseSetCount = 6;

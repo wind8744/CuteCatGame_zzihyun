@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 082b32e99a12241a9b85d3a9b60d715e, type: 3}
+  m_Name: SO_CupRound_Final
+  m_EditorClassIdentifier: CatGames.CatMakja::CatGames.CatMakja.Data.CupRoundAsset
+  _roundName: Final
+  _course: {fileID: 11400000, guid: b35abac132bba4f98abde084fd0e56b5, type: 2}
+  _partner: {fileID: 11400000, guid: 1fdd452e7ed5443ed8eb10c57d9b5a09, type: 2}
+  _enemyRunner: {fileID: 11400000, guid: e203bad1457c44c70ad28741e870a1aa, type: 2}
+  _enemyMate: {fileID: 11400000, guid: e1acbf67862b14efbb5712aa343af0ac, type: 2}
+  _level: {fileID: 11400000, guid: 827c75bdd73264c19b280960d4e7c255, type: 2}
+  _gentleLevel: {fileID: 11400000, guid: e54c2414fb1cf404bac57cfa6fc0d5fb, type: 2}
+  _mutator: {fileID: 0}
+  _playerRunsFirst: 1
+  _enemiesBringItems: 1
+  _enemyItemUses: 0
+  _games: 3
+  _reward: 5

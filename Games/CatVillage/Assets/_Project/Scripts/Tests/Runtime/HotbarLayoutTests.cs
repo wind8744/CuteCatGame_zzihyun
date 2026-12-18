@@ -5,6 +5,7 @@ using UnityEngine;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
 using CatGames.CatVillage.UI;
+using CatGames.UI;
 using NUnit.Framework;
 using TMPro;
 

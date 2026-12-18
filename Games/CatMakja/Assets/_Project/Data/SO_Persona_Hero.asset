@@ -1,0 +1,48 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8c466a6c371fb4ed88e2e2488c11418c, type: 3}
+  m_Name: SO_Persona_Hero
+  m_EditorClassIdentifier: CatGames.CatMakja::CatGames.CatMakja.Data.PersonaAsset
+  _personaName: Hero
+  _catClass: {fileID: 11400000, guid: 01736fc496b644873961155b68502f8b, type: 2}
+  _look: {fileID: 11400000, guid: 7184a6c57bd1b47e7a07c967216bea9c, type: 2}
+  _voice: {fileID: 11400000, guid: 393cfd0af34d4485796567912e02b692, type: 2}
+  _react: 0.22
+  _predict: 0.6
+  _aimSigma: 0.2
+  _eager: 1
+  _juke: 0.5
+  _strike: 0.8
+  _mistake: 0.08
+  _patience: 0
+  _chargeLike: 0.3
+  _followLike: 0.3
+  _retreatLike: 0.5
+  _plug: 0
+  _formation: 0
+  _formationWithHuman: 0
+  _item: 0
+  _itemLike: 0.6
+  _yarnReturn: 0.5
+  _yarnChase: 0
+  _vacuumShy: 0
+  _bootShy: 0
+  _wetShy: 0
+  _stallGaze: 0
+  _dozeRange: 0
+  _lateWeight: 1
+  _whiffWeight: 1
+  _fooledWeight: 1
+  _ownItemWeight: 1
+  _ownGoalWeight: 0.5
+  _habitWeight: 0
+  _isHuman: 0

@@ -5,6 +5,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using CatGames.CatVillage.Gameplay;
 using CatGames.CatVillage.UI;
+using CatGames.UI;
 using NUnit.Framework;
 
 namespace CatGames.CatVillage.Tests

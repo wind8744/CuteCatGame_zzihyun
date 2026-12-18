@@ -1,0 +1,53 @@
+{
+  "_note": "깃발을 꽂을 정수리. 256x256 그림의 왼쪽 위가 (0, 0), px. 피벗은 (128, 252)",
+  "crowns": {
+    "SPR_HeroCheeseTabby_RunBack_L": {
+      "x": 134,
+      "y": 92
+    },
+    "SPR_HeroCheeseTabby_RunBack_R": {
+      "x": 122,
+      "y": 92
+    },
+    "SPR_HeroGreyTabby_RunBack_L": {
+      "x": 134,
+      "y": 92
+    },
+    "SPR_HeroGreyTabby_RunBack_R": {
+      "x": 122,
+      "y": 92
+    },
+    "SPR_HeroTuxedo_RunBack_L": {
+      "x": 134,
+      "y": 92
+    },
+    "SPR_HeroTuxedo_RunBack_R": {
+      "x": 122,
+      "y": 92
+    },
+    "SPR_Nabi_RunBack_L": {
+      "x": 134,
+      "y": 75
+    },
+    "SPR_Nabi_RunBack_R": {
+      "x": 122,
+      "y": 75
+    },
+    "SPR_Mochi_RunBack_L": {
+      "x": 134,
+      "y": 78
+    },
+    "SPR_Mochi_RunBack_R": {
+      "x": 122,
+      "y": 78
+    },
+    "SPR_Kkami_RunBack_L": {
+      "x": 134,
+      "y": 93
+    },
+    "SPR_Kkami_RunBack_R": {
+      "x": 122,
+      "y": 93
+    }
+  }
+}

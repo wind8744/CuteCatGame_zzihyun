@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c55c54d1f2cfe4fbe8cf21deb3a4160c, type: 3}
+  m_Name: SO_MatchMenu_Main
+  m_EditorClassIdentifier: CatGames.CatMakja::CatGames.CatMakja.Data.MatchMenuAsset
+  _courses:
+  - {fileID: 11400000, guid: db4482f22d1ab44f298eab29f02cceeb, type: 2}
+  - {fileID: 11400000, guid: 4418871296d87439f948f7161a771a6f, type: 2}
+  - {fileID: 11400000, guid: cae81ccf8299146cbb241c1f41b157a9, type: 2}
+  - {fileID: 11400000, guid: 35e7ae05ba7f54274a822cacfa7a061c, type: 2}
+  - {fileID: 11400000, guid: 97805d366894d4c38a1894ed78e063c3, type: 2}
+  - {fileID: 11400000, guid: 0b212157596624f33822dfe0782bff97, type: 2}
+  - {fileID: 11400000, guid: b35abac132bba4f98abde084fd0e56b5, type: 2}
+  - {fileID: 11400000, guid: 250b6d4b64570483281291100caedea9, type: 2}
+  _cats:
+  - {fileID: 11400000, guid: e1acbf67862b14efbb5712aa343af0ac, type: 2}
+  - {fileID: 11400000, guid: e203bad1457c44c70ad28741e870a1aa, type: 2}
+  - {fileID: 11400000, guid: 1fdd452e7ed5443ed8eb10c57d9b5a09, type: 2}
+  _levels:
+  - {fileID: 11400000, guid: 6b209450628034323ace1d8742634500, type: 2}
+  - {fileID: 11400000, guid: d92ae5dba0f574f85b2fa9b3fa58f983, type: 2}
+  - {fileID: 11400000, guid: 0fe92714f939f4cb3895830226a00ee6, type: 2}
+  _mutators:
+  - {fileID: 11400000, guid: cf16eff20de534630b17e8a687f36668, type: 2}
+  - {fileID: 11400000, guid: 3b7ae571e5dc44c8a9066c39b7f3f222, type: 2}
+  - {fileID: 11400000, guid: 05e089b9ddaaa4d78a4e9ba9cafd8a70, type: 2}
+  - {fileID: 11400000, guid: 6ea62c261350749c990f122c67c3a475, type: 2}
+  _normalLevel: 1
+  _gentleLevel: 0

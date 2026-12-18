@@ -1,0 +1,47 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: df1fd1833619a4846be0caba6a10450c, type: 3}
+  m_Name: SO_CatLook_Kkami
+  m_EditorClassIdentifier: CatGames.CatMakja::CatGames.CatMakja.Data.CatLookAsset
+  _poses: {fileID: 11400000, guid: ecfa03c6e25784d66b29cc007dbeef98, type: 2}
+  _anchors:
+  - _crown: {x: 0.085, y: 1.5899999}
+    _center: {x: -0.03, y: 0.79499996}
+  - _crown: {x: 0.099999994, y: 1.77}
+    _center: {x: -0.095, y: 0.885}
+  - _crown: {x: 0.085, y: 1.5899999}
+    _center: {x: -0.03, y: 0.79499996}
+  - _crown: {x: 0.13499999, y: 1.8199999}
+    _center: {x: -0.005, y: 0.90999997}
+  - _crown: {x: -0.22999999, y: 1.37}
+    _center: {x: -0.225, y: 0.685}
+  _runBack: {fileID: 11400000, guid: d24c234957de6477ab5ae971e823fe9a, type: 2}
+  _runBackAnchors:
+  - _crown: {x: 0.06, y: 1.9799999}
+    _center: {x: -0.099999994, y: 0.98999995}
+  - _crown: {x: -0.06, y: 1.99}
+    _center: {x: 0.105, y: 0.995}
+  _runBackReach: 1.1899999
+  _actions: {fileID: 11400000, guid: 8bcd211c3afd34ae1accf4912112458b, type: 2}
+  _actionAnchors:
+  - _crown: {x: 0.2, y: 1.86}
+    _center: {x: -0.095, y: 0.94}
+  - _crown: {x: 0.2, y: 1.86}
+    _center: {x: -0.01, y: 0.935}
+  - _crown: {x: 0.31, y: 1.81}
+    _center: {x: -0.044999998, y: 0.90999997}
+  - _crown: {x: 0.17, y: 2.1399999}
+    _center: {x: 0.26999998, y: 1.0699999}
+  - _crown: {x: 0, y: 1.42}
+    _center: {x: -0.089999996, y: 0.715}
+  _sideReach: 1.02
+  _backings: []

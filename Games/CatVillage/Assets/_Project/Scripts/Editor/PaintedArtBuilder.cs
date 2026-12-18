@@ -6,6 +6,7 @@ using UnityEditor.U2D;
 using UnityEngine;
 using UnityEngine.Tilemaps;
 using CatGames.Core;
+using CatGames.Cats.Editor;
 using static CatGames.CatVillage.Editor.EditorAssetUtil;
 using Object = UnityEngine.Object;
 
@@ -16,6 +17,7 @@ namespace CatGames.CatVillage.Editor
     /// 그림마다 들여오기 설정을 정하고(PaintedArtRules), 타일이면 TILE_ 에셋을 만들고, 목록의 아틀라스(ATL_)를 다시 만든다.
     /// 키 큰 그림의 앞뒤를 정하는 2D 렌더러의 정렬 축도 여기서 맞춘다. 다시 실행하면 같은 에셋이 나온다.
     /// 임시 그림(Placeholder*)은 건드리지 않는다. 둘은 새 그림이 없는 곳에서 함께 쓰인다.
+    /// 고양이 자세 그림은 목록 밖, 공통 패키지(com.catgames.cats)에 있다: 들여오기는 패키지 빌더(CatPoseSetBuilder)가 하고 여기서는 CharactersAtlas 에 묶기만 한다.
     /// </summary>
     public static class PaintedArtBuilder
     {
@@ -24,6 +26,9 @@ namespace CatGames.CatVillage.Editor
         internal const string AtlasFolder = PaintedFolder + "/Atlases";
         internal const string AtlasExtension = ".spriteatlasv2";
         internal const string Renderer2DPath = PlaceholderWorldBuilder.ProjectRoot + "/Settings/Renderer2D.asset";
+
+        /// <summary>공통 패키지의 고양이 자세 그림을 묶는 아틀라스. 압축은 캐릭터(ASTC 4×4)다. 목록의 그림은 이 아틀라스에 넣지 않는다.</summary>
+        internal const string CharactersAtlas = "ATL_Characters";
 
         /// <summary>키 큰 그림의 앞뒤: 화면 위(y 가 큰) 것이 멀다. 같은 정렬 순서 안에서는 y 가 작은 것이 앞에 그려진다.</summary>
         internal static readonly Vector3 SortAxis = new Vector3(0f, 1f, 0f);
@@ -50,15 +55,31 @@ namespace CatGames.CatVillage.Editor
             List<ResolvedEntry> entries = Resolve(manifest);
             DeleteRetiredFiles();
 
+            // 고양이 자세 그림은 패키지 빌더가 패키지의 규격대로 들여온다. 아틀라스에는 목록의 그림보다 먼저 넣는다 (옮기기 전 목록의 순서).
+            CatPoseSetBuilder.ImportSprites();
             foreach (ResolvedEntry entry in entries)
             {
                 ImportSprite(entry);
             }
 
-            BuildAtlases(entries);
+            var atlasEntries = new List<ResolvedEntry>(PackageEntries());
+            atlasEntries.AddRange(entries);
+            BuildAtlases(atlasEntries);
             ApplySorting();
             AssetDatabase.SaveAssets();
-            CatLog.Info("새 그림 " + entries.Count + "장을 들여왔다");
+            CatLog.Info("새 그림 " + entries.Count + "장을 들여오고 패키지의 고양이 그림 " + (atlasEntries.Count - entries.Count) + "장을 묶었다");
+        }
+
+        /// <summary>공통 패키지의 고양이 자세 그림을 CharactersAtlas 의 캐릭터로 푼 것. 패키지 빌더의 순서다.</summary>
+        internal static List<ResolvedEntry> PackageEntries()
+        {
+            var entries = new List<ResolvedEntry>();
+            foreach (string path in CatPoseSetBuilder.AllSpritePaths())
+            {
+                entries.Add(new ResolvedEntry(path, Path.GetFileNameWithoutExtension(path), PaintedArtKind.Character, CharactersAtlas));
+            }
+
+            return entries;
         }
 
         /// <summary>
@@ -104,6 +125,11 @@ namespace CatGames.CatVillage.Editor
                 if (string.IsNullOrEmpty(raw.Atlas) || !raw.Atlas.StartsWith(AtlasPrefix, StringComparison.Ordinal))
                 {
                     throw Invalid(raw.File, "아틀라스 이름은 ATL_ 로 시작해야 한다: " + raw.Atlas);
+                }
+
+                if (raw.Atlas == CharactersAtlas)
+                {
+                    throw Invalid(raw.File, CharactersAtlas + " 는 공통 패키지의 고양이 그림만 묶는다 (PackageEntries)");
                 }
 
                 if (!names.Add(name))

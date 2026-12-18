@@ -1,0 +1,73 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a6de0bf862e484cf7b2916de321e9f9c, type: 3}
+  m_Name: SO_FeelSettings_Main
+  m_EditorClassIdentifier: CatGames.CatMakja::CatGames.CatMakja.Data.FeelSettingsAsset
+  _hitStopShove: 0.05
+  _hitStopChargeMin: 0.08
+  _hitStopChargeMax: 0.12
+  _hitStopCap: 0.12
+  _hitStopRepeatWindow: 0.25
+  _hitStopRepeatScale: 0.5
+  _shakeShove: 0.25
+  _shakeWall: 0.35
+  _shakeCharge: 0.5
+  _shakeDecayPerSecond: 1.6
+  _shakeMaxOffset: 0.35
+  _shakeMaxDegrees: 1.5
+  _shakeFrequency: 28
+  _shakeGrit: 0.3
+  _shakePushPerPower: 0.1
+  _shakeReducedScale: 0.25
+  _cameraDamping: 0.15
+  _cameraMaxSpeed: 14
+  _cameraMinHeight: 15
+  _cameraWidthUnits: 8
+  _cameraOwnerHeight: 0.36
+  _cameraEndMargin: 6
+  _cameraBlockLeadMax: 4.5
+  _cameraOwnerMargin: 0.3
+  _cameraPrepRivalHeight: 0.84
+  _cameraPrepRivalHead: 1.5
+  _cameraPrepOwnerMin: 0.24
+  _cameraPrepReturnSeconds: 0.6
+  _cameraPrepZoomMax: 1.7
+  _cameraPrepMaxWidth: 26
+  _halfEndSeconds: 1.5
+  _swapSeconds: 2.5
+  _lineupSeconds: 3
+  _itemLineupSeconds: 12
+  _sweepSeconds: 1.5
+  _matchEndSeconds: 1.8
+  _endLineSeconds: 0.5
+  _cardSkipAfter: 1
+  _itemPressBuffer: 0.2
+  _resumeSeconds: 1.5
+  _rushSeconds: 10
+  _hazardPointerRange: 18
+  _slowScale: 0.35
+  _slowSeconds: 0.6
+  _slowPerTurn: 2
+  _slowRestSeconds: 1.5
+  _slowFinishRange: 1.1
+  _slowClockSeconds: 1.5
+  _slowRivalRange: 1.6
+  _slowBlockRange: 2
+  _slowZoom: 0.92
+  _zoomRate: 7
+  _replaySpeed: 0.5
+  _replaySeconds: 3
+  _replayLeadSeconds: 0.4
+  _replaySkipAfter: 0.3
+  _replayMinScore: 7
+  _replayPlayerScale: 1.2
+  _replayZoom: 0.78

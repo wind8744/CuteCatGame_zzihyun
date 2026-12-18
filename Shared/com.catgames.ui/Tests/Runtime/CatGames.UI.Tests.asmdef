@@ -6,7 +6,9 @@
     "UnityEditor.TestRunner",
     "CatGames.Core",
     "CatGames.Cats",
-    "CatGames.UI"
+    "CatGames.UI",
+    "Unity.InputSystem",
+    "UnityEngine.UI"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],

@@ -1,0 +1,652 @@
+fileFormatVersion: 2
+guid: f6f30e289db4b47b6bafd068e54957b1
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -1909938378624136937
+    second: SPR_AlleyDecal_PawPrints_0
+  - first:
+      213: -4789752536760594644
+    second: SPR_AlleyDecal_PawPrints_1
+  - first:
+      213: 2184551608310175058
+    second: SPR_AlleyDecal_PawPrints_2
+  - first:
+      213: 8332067330813772557
+    second: SPR_AlleyDecal_PawPrints_3
+  - first:
+      213: 5146550968575353384
+    second: SPR_AlleyDecal_PawPrints_4
+  - first:
+      213: -6356454972407606088
+    second: SPR_AlleyDecal_PawPrints_5
+  - first:
+      213: -4961813570126540267
+    second: SPR_AlleyDecal_PawPrints_6
+  - first:
+      213: -4507108303315396789
+    second: SPR_AlleyDecal_PawPrints_7
+  - first:
+      213: -8780076327110839327
+    second: SPR_AlleyDecal_PawPrints_8
+  - first:
+      213: -559095583923303915
+    second: SPR_AlleyDecal_PawPrints_9
+  - first:
+      213: 9195200792594642691
+    second: SPR_AlleyDecal_PawPrints_10
+  - first:
+      213: -7923202654854564962
+    second: SPR_AlleyDecal_PawPrints_11
+  - first:
+      213: 6213340940576944793
+    second: SPR_AlleyDecal_PawPrints_12
+  - first:
+      213: -7706200934661019921
+    second: SPR_AlleyDecal_PawPrints_13
+  - first:
+      213: 5145970746485061658
+    second: SPR_AlleyDecal_PawPrints_14
+  - first:
+      213: 5507850682907590217
+    second: SPR_AlleyDecal_PawPrints_15
+  - first:
+      213: 3202556147718769767
+    second: SPR_AlleyDecal_PawPrints_16
+  - first:
+      213: -8060070573117647345
+    second: SPR_AlleyDecal_PawPrints_17
+  - first:
+      213: -2007322641104690541
+    second: SPR_AlleyDecal_PawPrints_18
+  - first:
+      213: -7966294816112022955
+    second: SPR_AlleyDecal_PawPrints_19
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 1
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 9
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 0
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationMethod: 0
+  spriteTessellationDetail: -1
+  spriteGeometrySubdivision: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: iOS
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: SPR_AlleyDecal_PawPrints_0
+      rect:
+        serializedVersion: 2
+        x: 56
+        y: 141
+        width: 11
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7190937f9298e75e0800000000000000
+      internalID: -1909938378624136937
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_AlleyDecal_PawPrints_1
+      rect:
+        serializedVersion: 2
+        x: 66
+        y: 147
+        width: 12
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c2fcb5ce171678db0800000000000000
+      internalID: -4789752536760594644
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_AlleyDecal_PawPrints_2
+      rect:
+        serializedVersion: 2
+        x: 78
+        y: 145
+        width: 12
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 25516de0d16115e10800000000000000
+      internalID: 2184551608310175058
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_AlleyDecal_PawPrints_3
+      rect:
+        serializedVersion: 2
+        x: 87
+        y: 137
+        width: 11
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d03cac9971371a370800000000000000
+      internalID: 8332067330813772557
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_AlleyDecal_PawPrints_4
+      rect:
+        serializedVersion: 2
+        x: 61
+        y: 127
+        width: 28
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 822606c96d83c6740800000000000000
+      internalID: 5146550968575353384
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_AlleyDecal_PawPrints_5
+      rect:
+        serializedVersion: 2
+        x: 14
+        y: 98
+        width: 11
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8b411ea61e559c7a0800000000000000
+      internalID: -6356454972407606088
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_AlleyDecal_PawPrints_6
+      rect:
+        serializedVersion: 2
+        x: 22
+        y: 106
+        width: 12
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 51215e6c8d8142bb0800000000000000
+      internalID: -4961813570126540267
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_AlleyDecal_PawPrints_7
+      rect:
+        serializedVersion: 2
+        x: 23
+        y: 89
+        width: 28
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b471ca8b0e88371c0800000000000000
+      internalID: -4507108303315396789
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_AlleyDecal_PawPrints_8
+      rect:
+        serializedVersion: 2
+        x: 34
+        y: 108
+        width: 12
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1e3fdbd6917e62680800000000000000
+      internalID: -8780076327110839327
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_AlleyDecal_PawPrints_9
+      rect:
+        serializedVersion: 2
+        x: 45
+        y: 103
+        width: 11
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 51a03c45781bd38f0800000000000000
+      internalID: -559095583923303915
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_AlleyDecal_PawPrints_10
+      rect:
+        serializedVersion: 2
+        x: 54
+        y: 63
+        width: 11
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3077ef0176aeb9f70800000000000000
+      internalID: 9195200792594642691
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_AlleyDecal_PawPrints_11
+      rect:
+        serializedVersion: 2
+        x: 59
+        y: 49
+        width: 28
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e9336f11a212b0290800000000000000
+      internalID: -7923202654854564962
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_AlleyDecal_PawPrints_12
+      rect:
+        serializedVersion: 2
+        x: 63
+        y: 68
+        width: 13
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 992fa7f6aa83a3650800000000000000
+      internalID: 6213340940576944793
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_AlleyDecal_PawPrints_13
+      rect:
+        serializedVersion: 2
+        x: 75
+        y: 67
+        width: 13
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fe62fb144131e0590800000000000000
+      internalID: -7706200934661019921
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_AlleyDecal_PawPrints_14
+      rect:
+        serializedVersion: 2
+        x: 85
+        y: 59
+        width: 11
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a183bc021292a6740800000000000000
+      internalID: 5145970746485061658
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_AlleyDecal_PawPrints_15
+      rect:
+        serializedVersion: 2
+        x: 13
+        y: 22
+        width: 11
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 94e7996a301df6c40800000000000000
+      internalID: 5507850682907590217
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_AlleyDecal_PawPrints_16
+      rect:
+        serializedVersion: 2
+        x: 21
+        y: 31
+        width: 12
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 76c450639d3c17c20800000000000000
+      internalID: 3202556147718769767
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_AlleyDecal_PawPrints_17
+      rect:
+        serializedVersion: 2
+        x: 21
+        y: 13
+        width: 28
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f065eb09480e42090800000000000000
+      internalID: -8060070573117647345
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_AlleyDecal_PawPrints_18
+      rect:
+        serializedVersion: 2
+        x: 32
+        y: 32
+        width: 13
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3922b5371be8424e0800000000000000
+      internalID: -2007322641104690541
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_AlleyDecal_PawPrints_19
+      rect:
+        serializedVersion: 2
+        x: 44
+        y: 27
+        width: 11
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 55a6b9d6219027190800000000000000
+      internalID: -7966294816112022955
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 5e97eb03825dee720800000000000000
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      SPR_AlleyDecal_PawPrints_0: -1909938378624136937
+      SPR_AlleyDecal_PawPrints_1: -4789752536760594644
+      SPR_AlleyDecal_PawPrints_10: 9195200792594642691
+      SPR_AlleyDecal_PawPrints_11: -7923202654854564962
+      SPR_AlleyDecal_PawPrints_12: 6213340940576944793
+      SPR_AlleyDecal_PawPrints_13: -7706200934661019921
+      SPR_AlleyDecal_PawPrints_14: 5145970746485061658
+      SPR_AlleyDecal_PawPrints_15: 5507850682907590217
+      SPR_AlleyDecal_PawPrints_16: 3202556147718769767
+      SPR_AlleyDecal_PawPrints_17: -8060070573117647345
+      SPR_AlleyDecal_PawPrints_18: -2007322641104690541
+      SPR_AlleyDecal_PawPrints_19: -7966294816112022955
+      SPR_AlleyDecal_PawPrints_2: 2184551608310175058
+      SPR_AlleyDecal_PawPrints_3: 8332067330813772557
+      SPR_AlleyDecal_PawPrints_4: 5146550968575353384
+      SPR_AlleyDecal_PawPrints_5: -6356454972407606088
+      SPR_AlleyDecal_PawPrints_6: -4961813570126540267
+      SPR_AlleyDecal_PawPrints_7: -4507108303315396789
+      SPR_AlleyDecal_PawPrints_8: -8780076327110839327
+      SPR_AlleyDecal_PawPrints_9: -559095583923303915
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

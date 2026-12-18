@@ -1,0 +1,89 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 05e36187ac6a44c50b1ea195b9304068, type: 3}
+  m_Name: SO_ImpactFx_Main
+  m_EditorClassIdentifier: CatGames.CatMakja::CatGames.CatMakja.Data.ImpactFxAsset
+  _burstSeconds: 0.2
+  _burstSizeShove: 1.05
+  _burstSizeCharge: 1.75
+  _burstGrow: 1.25
+  _burstLift: 0.35
+  _burstPool: 6
+  _sparksShove: 3
+  _sparksCharge: 6
+  _sparkSeconds: 0.34
+  _sparkSpeed: 6.5
+  _sparkStart: 0.45
+  _sparkSize: 0.5
+  _sparkSpin: 420
+  _sparkDrag: 7
+  _sparkSpeedJitter: 0.2
+  _sparkShrink: 0.5
+  _sparkPowerCharge: 1.5
+  _sparkPowerBox: 1.4
+  _sparkPool: 36
+  _scrapsTorn: 6
+  _scrapsFold: 2
+  _scrapPower: 1.7
+  _sparksBounce: 2
+  _sparkPowerBounce: 0.8
+  _yarnEndSeconds: 0.6
+  _cucumberStaySeconds: 0.8
+  _poppedSeconds: 0.35
+  _dustSeconds: 0.36
+  _dustSize:
+    _light: 0.26
+    _heavy: 0.5
+  _dustDrift: 0.16
+  _dustRise: 0.35
+  _rollDustEvery: 0.07
+  _rollDustMinSpeed: 2.5
+  _landDust: 4
+  _landDustSpeed: 2.2
+  _landDustFlat: 0.5
+  _dustDrag: 5
+  _dustGrow: 1.5
+  _dustPool: 48
+  _lineSeconds: 0.16
+  _lineSize: 0.75
+  _lineSizeCharge: 1.15
+  _lineBehind: 0.85
+  _linePool: 8
+  _chaseLineEvery: 0.14
+  _chaseLineSize: 0.55
+  _sparrowSpacing: 2.6
+  _sparrowJitter: 0.6
+  _sparrowAside: 0.12
+  _sparrowHopHeight: 0.42
+  _sparrowHopSeconds: 0.3
+  _sparrowStagger: 0.05
+  _sparrowHops: 2
+  _sparrowFinishHops: 6
+  _wordSeconds: 0.5
+  _wordPopSeconds: 0.09
+  _wordPopScale: 1.25
+  _wordOutSeconds: 0.1
+  _wordSizeShove: 0.5
+  _wordSizeCharge: 0.78
+  _wordLift: 2.1
+  _wordTilt: 9
+  _wordLimitX: 2.5
+  _wordPool: 4
+  _confettiCount: 44
+  _confettiSeconds: 1.9
+  _confettiFall: 3.4
+  _confettiSpread: 4.2
+  _confettiSpin: 260
+  _confettiSize: 0.9
+  _confettiAbove: 1.5
+  _confettiFallJitter: 0.3
+  _confettiSecondsJitter: 0.2

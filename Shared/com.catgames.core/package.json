@@ -1,6 +1,6 @@
 {
   "name": "com.catgames.core",
-  "version": "0.3.0",
+  "version": "0.8.0",
   "displayName": "Cat Games Core",
   "description": "씬 흐름, 세이브, 오디오, 오브젝트 풀, 이벤트 버스, 로깅",
   "unity": "6000.6",
@@ -8,6 +8,7 @@
     "name": "Cat Games"
   },
   "dependencies": {
+    "com.unity.modules.audio": "1.0.0",
     "com.unity.modules.jsonserialize": "1.0.0"
   }
 }

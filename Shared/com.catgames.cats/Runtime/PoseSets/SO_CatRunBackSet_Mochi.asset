@@ -1,0 +1,18 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0aac133ac49164dbfa5a05d542cc70b1, type: 3}
+  m_Name: SO_CatRunBackSet_Mochi
+  m_EditorClassIdentifier: CatGames.Cats::CatGames.Cats.CatRunBackSet
+  _left: {fileID: 21300000, guid: 74ea50acad79544c2b4b9251c038a591, type: 3}
+  _right: {fileID: 21300000, guid: 48d39a8bb41ba4ec9aed7199303c7dec, type: 3}
+  _leftCrown: {x: 0.06, y: 1.74}
+  _rightCrown: {x: -0.06, y: 1.74}

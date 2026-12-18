@@ -1,0 +1,48 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8c466a6c371fb4ed88e2e2488c11418c, type: 3}
+  m_Name: SO_Persona_Mochi
+  m_EditorClassIdentifier: CatGames.CatMakja::CatGames.CatMakja.Data.PersonaAsset
+  _personaName: Mochi
+  _catClass: {fileID: 11400000, guid: ebafca45aa4ca4c6c9a387d86d8d60de, type: 2}
+  _look: {fileID: 11400000, guid: 93917a7a10d834aa990bbbc166e24455, type: 2}
+  _voice: {fileID: 11400000, guid: dde98d3bea8774cae8b63a370e395840, type: 2}
+  _react: 0.34
+  _predict: 1
+  _aimSigma: 0.22
+  _eager: 1
+  _juke: 0.15
+  _strike: 0.95
+  _mistake: 0.08
+  _patience: 0
+  _chargeLike: 0.5
+  _followLike: 0.1
+  _retreatLike: 0.3
+  _plug: 1
+  _formation: 0
+  _formationWithHuman: 0
+  _item: 4
+  _itemLike: 0.5
+  _yarnReturn: 0.3
+  _yarnChase: 0
+  _vacuumShy: 3
+  _bootShy: 0
+  _wetShy: 0
+  _stallGaze: 1
+  _dozeRange: 4
+  _lateWeight: 3
+  _whiffWeight: 0.5
+  _fooledWeight: 1
+  _ownItemWeight: 1
+  _ownGoalWeight: 1
+  _habitWeight: 1
+  _isHuman: 0

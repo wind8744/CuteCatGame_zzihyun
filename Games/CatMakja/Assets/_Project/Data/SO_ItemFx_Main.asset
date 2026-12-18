@@ -1,0 +1,49 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6e13f91f177a44e6cb0087fc28a48ffb, type: 3}
+  m_Name: SO_ItemFx_Main
+  m_EditorClassIdentifier: CatGames.CatMakja::CatGames.CatMakja.Data.ItemFxAsset
+  _popSeconds: 0.16
+  _popScale: 1.25
+  _expireSeconds: 1.8
+  _expireBlinkSpeed: 16
+  _zoneStart: 0.35
+  _zoneArmingAlpha: 0.45
+  _zonePulse: 0.04
+  _zonePulseSpeed: 5
+  _warningLift: 0.95
+  _warningSize: 0.62
+  _wiggleDegrees: 7
+  _pathStart: 0.8
+  _pathGap: 0.75
+  _pathFlow: 4
+  _pathSize: 1.6
+  _springArrowSize: 1.5
+  _heldLift: 0.35
+  _useSquash: 0.14
+  _useHop: 0.16
+  _heldChest: 0.35
+  _guardSize: 1.35
+  _guardLift: 0.35
+  _guardPulseSpeed: 7
+  _guardMinAlpha: 0.65
+  _rideLift: 0.42
+  _rideShake: 0.025
+  _rideShakeSpeed: 55
+  _flyHeight: 1.7
+  _flyStretch: 0.16
+  _startleHeight: 1.15
+  _startleStretch: 0.28
+  _startleShake: 0.05
+  _dizzySway: 12
+  _dizzySpeed: 9
+  _dizzyStarLift: 0.15

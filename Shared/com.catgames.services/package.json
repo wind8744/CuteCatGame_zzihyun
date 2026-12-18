@@ -1,8 +1,8 @@
 {
   "name": "com.catgames.services",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "displayName": "Cat Games Services",
-  "description": "광고 / IAP / 분석 / 알림 SDK 래퍼",
+  "description": "광고 / IAP / 분석 / 알림 SDK 래퍼, 진동",
   "unity": "6000.0",
   "author": {
     "name": "Cat Games"

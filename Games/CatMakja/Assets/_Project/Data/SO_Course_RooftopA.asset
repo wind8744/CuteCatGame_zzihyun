@@ -1,0 +1,78 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bc68f2cff700640caa019953a5c9e423, type: 3}
+  m_Name: SO_Course_RooftopA
+  m_EditorClassIdentifier: CatGames.CatMakja::CatGames.CatMakja.Data.CourseAsset
+  _courseName: RooftopA
+  _map: 1
+  _width: 7
+  _length: 72
+  _chokeThickness: 1.1
+  _openChokes: 1
+  _chokes:
+  - _y: 12
+    _gaps:
+    - _center: -1.9
+      _width: 2.2
+    - _center: 1.9
+      _width: 2.2
+    _boxes: []
+  - _y: 24
+    _gaps:
+    - _center: 0
+      _width: 2.8
+    _boxes: []
+  - _y: 36
+    _gaps:
+    - _center: -2
+      _width: 2.4
+    - _center: 2
+      _width: 1.7
+    _boxes: []
+  - _y: 48
+    _gaps:
+    - _center: -0.8
+      _width: 2.6
+    _boxes: []
+  - _y: 60
+    _gaps:
+    - _center: -1.9
+      _width: 2.2
+    - _center: 1.9
+      _width: 2.2
+    _boxes: []
+  _edges:
+  - _side: 1
+    _y0: 18
+    _y1: 24
+  - _side: -1
+    _y0: 30
+    _y1: 36
+  - _side: 1
+    _y0: 42
+    _y1: 48
+  - _side: -1
+    _y0: 54
+    _y1: 60
+  _winds:
+  - _y0: 26
+    _y1: 36
+    _dir: -1
+    _offset: 2
+  - _y0: 38
+    _y1: 48
+    _dir: 1
+    _offset: 5
+  _wet: []
+  _boots: []
+  _patrol: []
+  _stalls: []
