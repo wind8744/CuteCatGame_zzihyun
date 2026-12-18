@@ -40,7 +40,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
 
         private static readonly Key[] Keys =
         {
-            Key.Escape, Key.P, Key.R, Key.Enter, Key.Space, Key.J, Key.K, Key.E, Key.W, Key.A, Key.S, Key.D,
+            Key.Escape, Key.P, Key.R, Key.Enter, Key.Space, Key.Z, Key.X, Key.J, Key.K, Key.E, Key.W, Key.A, Key.S, Key.D,
             Key.UpArrow, Key.DownArrow, Key.LeftArrow, Key.RightArrow, Key.Digit1, Key.Digit3, Key.Digit5, Key.Tab,
         };
 

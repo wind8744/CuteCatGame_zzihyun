@@ -399,15 +399,15 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 123362016747539
-    m_Localized: "WASD \uB610\uB294 \uBC29\uD5A5\uD0A4"
+    m_Localized: "\uBC29\uD5A5\uD0A4 \uB610\uB294 WASD"
     m_Metadata:
       m_Items: []
   - m_Id: 123362016747540
-    m_Localized: "J \uB610\uB294 \uC2A4\uD398\uC774\uC2A4"
+    m_Localized: "\uC2A4\uD398\uC774\uC2A4 \uB610\uB294 Z"
     m_Metadata:
       m_Items: []
   - m_Id: 123362016747541
-    m_Localized: "J \uB97C \uB204\uB974\uACE0 \uC788\uB2E4\uAC00 \uB5BC\uAE30"
+    m_Localized: "\uC2A4\uD398\uC774\uC2A4\uB97C \uB204\uB974\uACE0 \uC788\uB2E4\uAC00 \uB5BC\uAE30"
     m_Metadata:
       m_Items: []
   - m_Id: 123362016747542

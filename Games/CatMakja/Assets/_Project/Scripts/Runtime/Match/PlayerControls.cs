@@ -45,11 +45,14 @@ namespace CatGames.CatMakja.Match
             _moveStick = new InputAction(MoveStickName, InputActionType.Value, "<Gamepad>/leftStick", expectedControlType: "Vector2");
 
             _shove = new InputAction(ShoveName, InputActionType.Button);
+            // 오른손은 방향키, 왼손은 스페이스·Z·X (사용자 결정 2026-12-18). WASD 로 움직이는 손에는 J·K 를 둔다.
             _shove.AddBinding("<Keyboard>/space");
+            _shove.AddBinding("<Keyboard>/z");
             _shove.AddBinding("<Keyboard>/j");
             _shove.AddBinding("<Gamepad>/buttonSouth");
 
-            _item = new InputAction(ItemName, InputActionType.Button, "<Keyboard>/k");
+            _item = new InputAction(ItemName, InputActionType.Button, "<Keyboard>/x");
+            _item.AddBinding("<Keyboard>/k");
             _item.AddBinding("<Keyboard>/e");
             _item.AddBinding("<Gamepad>/buttonEast");
 

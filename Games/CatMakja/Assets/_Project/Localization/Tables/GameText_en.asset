@@ -399,15 +399,15 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 123362016747539
-    m_Localized: WASD or arrow keys
+    m_Localized: Arrow keys or WASD
     m_Metadata:
       m_Items: []
   - m_Id: 123362016747540
-    m_Localized: J or Space
+    m_Localized: Space or Z
     m_Metadata:
       m_Items: []
   - m_Id: 123362016747541
-    m_Localized: Hold J, then let go
+    m_Localized: Hold Space, then let go
     m_Metadata:
       m_Items: []
   - m_Id: 123362016747542
