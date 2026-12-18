@@ -3,6 +3,9 @@
 원본은 `generate.py village icon_* --out ../Icons` 로 만든다 (spec 의 village.items 에 시드와 버린 시도가 있다).
 톱니·무·낚싯대는 생성이 세 번씩 모두 다른 물건(원판, 눈 달린 열매, 막대 묶음)으로 나와 코드로 그린다.
 달걀·우유, 공방의 가공품 셋, 요리 여덟도 코드로 그린다 (FOODS. 생성 셋을 견줘 보고 버렸다, README "아이콘").
+FOODS 의 그림은 112² 상자에 맞춰 가운데에 놓는다 (넘치는 것만 줄인다. 겉선의 굵기는 그대로다, M11b S18).
+땅에 놓이는 달걀과 우유는 같은 FOODS 의 그림을 작은 캔버스에 가는 겉선으로 다시 그린다 (GROUND → Painted/Village/SPR_Produce_<이름>.png).
+아이콘을 월드에서 0.2 배로 줄이면 3.6 px 겉선이 0.7 px 가 되어 끊긴다. 땅의 그림은 게임이 1 배로 놓는다.
 호미와 물뿌리개는 M11 에서 아이템이 없어져 그림도 뺐다 (CatVillage decisions §9 178).
 화풍이 납작한 색 + 굵은 검은 선이라 도형으로 그려도 어울린다.
 같은 원본이면 같은 바이트 (make_village 의 결정적 PNG 저장을 쓴다).
@@ -23,6 +26,7 @@ import postprocess as pp
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.normpath(os.path.join(HERE, "..", "Icons"))
 GAME_OUT = os.path.normpath(os.path.join(HERE, "..", "..", "Games", "CatVillage", "Assets", "_Project", "Art", "Painted", "Icons"))
+GROUND_OUT = os.path.normpath(os.path.join(HERE, "..", "..", "Games", "CatVillage", "Assets", "_Project", "Art", "Painted", "Village"))
 
 CANVAS = 128
 BOX = 112          # 아이콘이 들어갈 정사각형 (여백 8 px)
@@ -193,12 +197,55 @@ OMELET_LINE = (238, 178, 62)
 MELT = (255, 240, 178)
 
 
+FOOD_OUTLINE = OUTLINE_PX * 1.2
+
+
 def food(*steps):
-    """그림 한 장: steps 가 차례로 Painter 에 그린다 (뒤에 그린 것이 앞)."""
-    p = at.Painter(CANVAS, CANVAS, OUTLINE_PX * 1.2)
+    """그림 한 장의 그리는 순서: steps 가 차례로 Painter 에 그린다 (뒤에 그린 것이 앞). 좌표는 128² 의 게임 px 다. icon 과 ground 가 그린다."""
+    return steps
+
+
+def _paint(steps, width, height, outline, view=None):
+    p = at.Painter(width, height, outline, view=view, source=(CANVAS, CANVAS))
     for step in steps:
         step(p)
-    return p.finish()
+    return p
+
+
+def icon(steps):
+    """가방 아이콘 128²: 겉선까지 BOX (112²) 안에 들게 맞추고 가운데에 놓는다. 넘치는 그림만 줄이고 작은 그림은 키우지 않는다.
+    줄이지 않는 그림은 정수 px 만큼만 옮겨 px 가 그대로다."""
+    x0, y0, x1, y1 = _paint(steps, CANVAS, CANVAS, FOOD_OUTLINE).extent
+    zoom = min(1.0, (BOX - 2 * FOOD_OUTLINE) / max(x1 - x0, y1 - y0))
+    dx, dy = CANVAS / 2 - zoom * (x0 + x1) / 2, CANVAS / 2 - zoom * (y0 + y1) / 2
+    if zoom == 1:
+        dx, dy = round(dx), round(dy)
+    return _paint(steps, CANVAS, CANVAS, FOOD_OUTLINE, (zoom, dx, dy)).finish()
+
+
+def ground(steps, visible_height, outline):
+    """땅에 놓는 작은 그림: 겉선까지의 키가 visible_height 게임 px 가 되게 줄여 꼭 맞는 짝수 캔버스에 그린다 (키 큰 소품의 규격: 발 피벗,
+    맨 아래 겉선이 캔버스 아래 at.MARGIN 줄). 겉선은 outline px 로 다시 두른다 (게임이 1 배로 놓으므로 화면의 선이 그 굵기다)."""
+    x0, y0, x1, y1 = _paint(steps, CANVAS, CANVAS, FOOD_OUTLINE).extent
+    zoom = (visible_height - 2 * outline) / (y1 - y0)
+    width = int(math.ceil((x1 - x0) * zoom + 2 * outline)) + 2 * GROUND_PAD
+    width += width % 2
+    height = visible_height + at.MARGIN + GROUND_PAD
+    height += height % 2
+    # 도형의 맨 아래가 Painter.base (그 아래 outline 줄이 겉선, 그 아래가 발바닥 줄) 에 온다.
+    base = height - at.MARGIN - outline - 1 / at.SS
+    arr = _paint(steps, width, height, outline, (zoom, width / 2 - zoom * (x0 + x1) / 2, base - zoom * y1)).finish().copy()
+    arr[height - at.MARGIN:, :, 3] = 0   # 줄인 가장자리의 옅은 번짐이 발바닥 줄 아래에 남지 않게
+    return arr
+
+
+GROUND_PAD = 2
+# 땅에 놓이는 것: 게임 이름 → (겉선까지의 키 px, 겉선 px). 100 px 가 한 칸이다. 키는 전의 배율 (달걀 0.2, 우유 0.32) 로 보이던 크기와 같다:
+# 달걀은 닭 (0.33 칸) 보다, 우유는 소 (0.66 칸) 보다 작다.
+GROUND = {
+    "Egg": (22, 2.0),
+    "Milk": (36, 2.0),
+}
 
 
 def ring(cx, cy, pts):
@@ -496,9 +543,24 @@ def build(out_dir):
             made[name] = p
     finally:
         mv.SRC = old_src
-    for name, draw in [("Gear", gear), ("Radish", radish), ("FishingRod", fishing_rod)] + list(FOODS.items()):
+    for name, draw in (("Gear", gear), ("Radish", radish), ("FishingRod", fishing_rod)):
         p = os.path.join(out_dir, f"SPR_Icon_{name}.png")
         pp.save_png(draw(), p)
+        made[name] = p
+    for name, draw in FOODS.items():
+        p = os.path.join(out_dir, f"SPR_Icon_{name}.png")
+        pp.save_png(icon(draw()), p)
+        made[name] = p
+    return made
+
+
+def build_ground(out_dir):
+    """땅에 놓는 작은 그림들 → out_dir/SPR_Produce_<이름>.png."""
+    os.makedirs(out_dir, exist_ok=True)
+    made = {}
+    for name, (visible_height, outline) in GROUND.items():
+        p = os.path.join(out_dir, f"SPR_Produce_{name}.png")
+        pp.save_png(ground(FOODS[name](), visible_height, outline), p)
         made[name] = p
     return made
 
@@ -506,9 +568,12 @@ def build(out_dir):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--out", default=GAME_OUT)
+    ap.add_argument("--ground-out", default=GROUND_OUT, help="땅에 놓는 작은 그림 (SPR_Produce_*) 을 둘 폴더")
     a = ap.parse_args(argv)
     made = build(a.out)
     print(f"{len(made)} 장 → {a.out}")
+    made = build_ground(a.ground_out)
+    print(f"{len(made)} 장 → {a.ground_out}")
     return 0
 
 

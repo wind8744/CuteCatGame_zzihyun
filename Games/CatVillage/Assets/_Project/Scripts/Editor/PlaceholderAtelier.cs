@@ -19,7 +19,7 @@ namespace CatGames.CatVillage.Editor
     /// 표지판은 그 줄의 맨 왼쪽 (9, 5) 에 서고, 끝 단계에서 물러난 그 칸에 숙성 선반이 선다: 표지판 곁에 선 고양이의 둘레 (여덟 칸) 에는 어느 단계에도
     /// 새로 막히는 칸이 없다 (사는 순간 갇히지 않는다. ValidateLayout 이 본다). 표지판과 치즈 통 (12, 5) 의 사이는 두 칸이다: 설비를 마주 보고 서는 칸이
     /// 표지판의 곁이 아니다 (한 칸이면, 치즈 통을 다 채운 다음의 누름이 등 뒤의 표지판을 열어 사는 창이 뜬다. 실측). 오두막과 설비의 그림은 Art/Pipeline 의 make_atelier.py 가 그린다.
-    /// 설비 위의 칸의 점 (빔, 익는 중, 다 됨) 과 그 뒤의 판은 여기서 코드로 그린다.
+    /// 설비 위의 칸의 점 (빔, 익는 중의 세 걸음, 다 됨) 과 그 뒤의 판은 여기서 코드로 그린다: HUD·꺾쇠와 같은 말씨 (불투명한 크림 바탕, 갈색 테. S18).
     /// </summary>
     internal static class PlaceholderAtelier
     {
@@ -58,21 +58,39 @@ namespace CatGames.CatVillage.Editor
         internal const string StationObjectPrefix = "Station_";
         internal const string StationPictureName = "Picture";
         internal const string StationSpriteName = "Sprite";
+        internal const string StationRowName = "Row";
         internal const string StationPlateName = "Plate";
         internal const string StationDotPrefix = "Dot";
 
-        /// <summary>칸의 점 셋과 그 뒤의 판 둘 (여느 때, 다 된 것이 있을 때. 여기서 코드로 그린다).</summary>
+        /// <summary>
+        /// 칸의 점 (빔, 익는 중의 세 걸음, 다 됨) 과 그 뒤의 판 둘 (여느 때, 다 된 것이 있을 때. 여기서 코드로 그린다).
+        /// 익는 점은 덜 찬 것, 반, 더 찬 것이다: 밤이 하나인 설비는 늘 반이고, 여럿인 설비는 밤마다 차오른다 (숫자는 적지 않는다).
+        /// </summary>
         internal const string DotEmptySpritePath = PlaceholderStickPaw.SpritesFolder + "/SPR_AtelierDot_Empty.png";
+        internal const string DotBusyLowSpritePath = PlaceholderStickPaw.SpritesFolder + "/SPR_AtelierDot_BusyLow.png";
         internal const string DotBusySpritePath = PlaceholderStickPaw.SpritesFolder + "/SPR_AtelierDot_Busy.png";
+        internal const string DotBusyHighSpritePath = PlaceholderStickPaw.SpritesFolder + "/SPR_AtelierDot_BusyHigh.png";
         internal const string DotReadySpritePath = PlaceholderStickPaw.SpritesFolder + "/SPR_AtelierDot_Ready.png";
         internal const string DotPlateSpritePath = PlaceholderStickPaw.SpritesFolder + "/SPR_AtelierDot_Plate.png";
         internal const string DotPlateReadySpritePath = PlaceholderStickPaw.SpritesFolder + "/SPR_AtelierDot_PlateReady.png";
 
         /// <summary>점 사이의 거리, 그림의 꼭대기에서 점의 가운데까지, 판의 크기 (점들보다 넓은 몫과 높이). 월드 단위.</summary>
         internal const float DotSpacing = 0.27f;
-        internal const float DotLift = 0.12f;
-        internal const float PlateExtraWidth = 0.1f;
-        internal const float PlateHeight = 0.34f;
+        internal const float DotLift = 0.11f;
+        internal const float PlateExtraWidth = 0.12f;
+        internal const float PlateHeight = PlateCanvasHeight / (float)PaintedArtRules.PixelsPerUnit;
+
+        /// <summary>
+        /// 판과 점이 비켜 주는 내 고양이 (S18): 발에서 귀 끝까지의 키 (선 자세 그림의 160 px 가 PaintedCats.BodyScale 로 줄어든 것), 몸의 반 폭,
+        /// 귀와 판 사이에 두는 틈 (통통 뛰는 걸음의 몫을 넣었다), 비키고 돌아오는 빠르기 (월드 단위 / 초).
+        /// </summary>
+        internal const float AvoidHeight = CatStandPixels / PaintedArtRules.PixelsPerUnit * PaintedCats.BodyScale;
+        internal const float AvoidHalfWidth = 0.3f;
+        internal const float AvoidGap = 0.1f;
+        internal const float AvoidSpeed = 6f;
+
+        // 선 자세 그림에서 발바닥 줄부터 귀 끝까지 (px). PaintedCats.BodyScale 의 설명과 같은 수다.
+        private const float CatStandPixels = 160f;
 
         /// <summary>넣거나 꺼낼 때 설비의 그림이 눌렸다 펴지는 시간 (초) 과 눌리는 몫 (키에 대한 비율) (S16).</summary>
         internal const float BumpSeconds = 0.26f;
@@ -114,15 +132,21 @@ namespace CatGames.CatVillage.Editor
         private const string HutSpritePrefix = "/SPR_AtelierHut_Level";
         private const string SpriteExtension = ".png";
 
-        // 점의 그림: 한 변 (px, 100 px = 1 칸) 과 점마다의 모양 (px). 색을 못 가려도 모양으로 갈린다 (S16): 다 된 점은 가장 크고 흰 체크가 들었고,
-        // 익는 점은 고리의 아래 반이 찼고, 빈 칸은 속이 빈 고리다.
+        // 점의 그림: 한 변 (px, 100 px = 1 칸) 과 점마다의 모양 (px). 색을 못 가려도 모양으로 갈린다 (S16): 다 된 점은 가장 크고 짙은 테 안에 흰 체크가 들었고,
+        // 익는 점은 가는 갈색 테의 아래쪽이 호박색으로 찼고 (위는 비어 판이 비친다), 빈 칸은 속이 빈 옅은 고리다.
         private const int DotCanvasSize = 28;
         private const float ReadyRadius = 12.5f;
+        private const float ReadyRimWidth = 2.1f;
         private const float CheckRadius = 1.8f;
-        private const float BusyRadius = 9f;
-        private const float BusyHoleRadius = 6f;
+        private const float BusyRadius = 9.5f;
+        private const float BusyRimWidth = 1.9f;
         private const float EmptyRadius = 8f;
-        private const float EmptyHoleRadius = 5f;
+        private const float EmptyHoleRadius = 5.2f;
+
+        // 익는 점의 세 걸음: 테 안의 높이 가운데 호박색이 찬 몫.
+        private const float BusyLowFill = 0.25f;
+        private const float BusyHalfFill = 0.5f;
+        private const float BusyHighFill = 0.75f;
 
         // 체크의 세 점 (점의 가운데에서, px).
         private static readonly Vector2 s_checkStart = new Vector2(-6f, -0.5f);
@@ -130,19 +154,23 @@ namespace CatGames.CatVillage.Editor
         private static readonly Vector2 s_checkEnd = new Vector2(6.4f, 4.6f);
 
         // 판의 그림: 폭과 높이 (px). 양 끝이 반원인 알약이고 가로로만 늘린다 (양 끝의 테두리 폭이 높이의 반).
-        private const int PlateCanvasWidth = 40;
-        private const int PlateCanvasHeight = 34;
+        // 여느 때의 판은 캔버스보다 한 px 안쪽에 가는 갈색 테로, 다 된 것이 있을 때의 판은 캔버스를 채워 짙고 굵은 테로 그린다 (부르는 판이 조금 크고 뚜렷하다).
+        private const int PlateCanvasWidth = 42;
+        private const int PlateCanvasHeight = 36;
+        private const float PlateIdleInset = 1f;
+        private const float PlateIdleRimWidth = 2.5f;
+        private const float PlateReadyRimWidth = 4f;
 
-        // 다 된 것이 있을 때의 판의 밝은 테의 굵기 (px).
-        private const float PlateRimWidth = 3f;
-
-        private static readonly Color32 s_dotReady = new Color32(112, 196, 108, 255);
-        private static readonly Color32 s_dotBusy = new Color32(255, 212, 96, 255);
-        private static readonly Color32 s_dotEmpty = new Color32(246, 238, 216, 255);
+        // 판의 바탕과 테는 대상 표시의 꺾쇠 (크림, 갈색 선) 와 같은 색이다. 불투명하다: 풀 위에서 탁해지지 않는다 (S18).
+        private static readonly Color32 s_plate = new Color32(255, 247, 226, 255);
+        private static readonly Color32 s_plateRim = new Color32(110, 74, 50, 255);
+        private static readonly Color32 s_plateReadyRim = new Color32(74, 52, 40, 255);
+        private static readonly Color32 s_dotReady = new Color32(98, 186, 96, 255);
+        private static readonly Color32 s_dotReadyRim = new Color32(74, 52, 40, 255);
+        private static readonly Color32 s_dotBusy = new Color32(244, 170, 52, 255);
+        private static readonly Color32 s_dotBusyRim = new Color32(110, 74, 50, 255);
+        private static readonly Color32 s_dotEmpty = new Color32(190, 150, 112, 255);
         private static readonly Color32 s_dotCheck = new Color32(255, 255, 255, 255);
-        private static readonly Color32 s_plate = new Color32(74, 52, 40, 224);
-        private static readonly Color32 s_plateReady = new Color32(74, 52, 40, 255);
-        private static readonly Color32 s_plateRim = new Color32(255, 236, 170, 255);
 
         private const string ItemAssetPrefix = "/SO_Item_";
         private const string StationAssetPrefix = "/SO_Station_";
@@ -485,18 +513,31 @@ namespace CatGames.CatVillage.Editor
             }
         }
 
-        /// <summary>칸의 점 셋과 판 둘의 그림을 쓰고 임포트한다. 같은 입력이면 같은 바이트다.</summary>
+        /// <summary>익는 점의 그림들의 길: 덜 찬 것부터 더 찬 것까지 (StationProp 의 _dotBusySteps 의 순서).</summary>
+        internal static string[] CreateDotBusySpritePaths()
+        {
+            return new[] { DotBusyLowSpritePath, DotBusySpritePath, DotBusyHighSpritePath };
+        }
+
+        /// <summary>칸의 점 다섯과 판 둘의 그림을 쓰고 임포트한다. 같은 입력이면 같은 바이트다.</summary>
         internal static void BuildArt()
         {
             EnsureFolder(PlaceholderStickPaw.SpritesFolder);
             WriteSprite(DotEmptySpritePath, UiKit.Paint(DotCanvasSize, DotCanvasSize, SampleEmptyDot), DotCanvasSize, DotCanvasSize, 0);
-            WriteSprite(DotBusySpritePath, UiKit.Paint(DotCanvasSize, DotCanvasSize, SampleBusyDot), DotCanvasSize, DotCanvasSize, 0);
+            WriteSprite(
+                DotBusyLowSpritePath, UiKit.Paint(DotCanvasSize, DotCanvasSize, p => SampleBusyDot(p, BusyLowFill)), DotCanvasSize, DotCanvasSize, 0);
+            WriteSprite(
+                DotBusySpritePath, UiKit.Paint(DotCanvasSize, DotCanvasSize, p => SampleBusyDot(p, BusyHalfFill)), DotCanvasSize, DotCanvasSize, 0);
+            WriteSprite(
+                DotBusyHighSpritePath, UiKit.Paint(DotCanvasSize, DotCanvasSize, p => SampleBusyDot(p, BusyHighFill)), DotCanvasSize, DotCanvasSize, 0);
             WriteSprite(DotReadySpritePath, UiKit.Paint(DotCanvasSize, DotCanvasSize, SampleReadyDot), DotCanvasSize, DotCanvasSize, 0);
             WriteSprite(
-                DotPlateSpritePath, UiKit.Paint(PlateCanvasWidth, PlateCanvasHeight, p => SamplePlate(p, s_plate, 0f, s_plate)), PlateCanvasWidth,
-                PlateCanvasHeight, PlateCanvasHeight / 2);
+                DotPlateSpritePath,
+                UiKit.Paint(PlateCanvasWidth, PlateCanvasHeight, p => SamplePlate(p, PlateIdleInset, PlateIdleRimWidth, s_plateRim)),
+                PlateCanvasWidth, PlateCanvasHeight, PlateCanvasHeight / 2);
             WriteSprite(
-                DotPlateReadySpritePath, UiKit.Paint(PlateCanvasWidth, PlateCanvasHeight, p => SamplePlate(p, s_plateReady, PlateRimWidth, s_plateRim)),
+                DotPlateReadySpritePath,
+                UiKit.Paint(PlateCanvasWidth, PlateCanvasHeight, p => SamplePlate(p, 0f, PlateReadyRimWidth, s_plateReadyRim)),
                 PlateCanvasWidth, PlateCanvasHeight, PlateCanvasHeight / 2);
         }
 
@@ -762,28 +803,45 @@ namespace CatGames.CatVillage.Editor
             return min;
         }
 
-        // 그림의 한 점의 색 (px, 원점 왼쪽 아래). 빈 칸: 속이 빈 고리.
+        // 그림의 한 점의 색 (px, 원점 왼쪽 아래). 빈 칸: 속이 빈 옅은 갈색 고리.
         private static Color32 SampleEmptyDot(Vector2 p)
         {
             float distance = (p - DotCenter()).magnitude;
             return distance <= EmptyRadius && distance >= EmptyHoleRadius ? s_dotEmpty : default;
         }
 
-        // 익는 중: 아래 반이 찬 고리. 얼마나 남았는지는 말하지 않는다 (늘 반이다).
-        private static Color32 SampleBusyDot(Vector2 p)
+        // 익는 중: 가는 갈색 테 안의 아래쪽이 호박색으로 찼다. fill 은 테 안의 높이 가운데 찬 몫이고, 그 위는 비어 판이 비친다.
+        private static Color32 SampleBusyDot(Vector2 p, float fill)
         {
             Vector2 q = p - DotCenter();
             float distance = q.magnitude;
-            return distance <= BusyRadius && (distance >= BusyHoleRadius || q.y <= 0f) ? s_dotBusy : default;
+            if (distance > BusyRadius)
+            {
+                return default;
+            }
+
+            float inner = BusyRadius - BusyRimWidth;
+            if (distance >= inner)
+            {
+                return s_dotBusyRim;
+            }
+
+            return q.y <= inner * (fill * 2f - 1f) ? s_dotBusy : default;
         }
 
-        // 다 됨: 흰 체크가 든 꽉 찬 점.
+        // 다 됨: 짙은 테 안의 초록에 흰 체크.
         private static Color32 SampleReadyDot(Vector2 p)
         {
             Vector2 q = p - DotCenter();
-            if (q.magnitude > ReadyRadius)
+            float distance = q.magnitude;
+            if (distance > ReadyRadius)
             {
                 return default;
+            }
+
+            if (distance >= ReadyRadius - ReadyRimWidth)
+            {
+                return s_dotReadyRim;
             }
 
             float check = Mathf.Min(
@@ -796,18 +854,18 @@ namespace CatGames.CatVillage.Editor
             return new Vector2(DotCanvasSize * 0.5f, DotCanvasSize * 0.5f);
         }
 
-        // 점들의 뒤의 판: 양 끝이 반원인 짙은 알약. 풀밭 위에서도 점이 읽힌다. 가장자리에서 rimWidth 까지는 테의 색이다.
-        private static Color32 SamplePlate(Vector2 p, Color32 fill, float rimWidth, Color32 rim)
+        // 점들의 뒤의 판: 양 끝이 반원인 크림색 알약. 캔버스의 가장자리에서 inset 만큼 들어와 그리고, 그 가장자리에서 rimWidth 까지는 테의 색이다.
+        private static Color32 SamplePlate(Vector2 p, float inset, float rimWidth, Color32 rim)
         {
             float radius = PlateCanvasHeight * 0.5f;
             var nearest = new Vector2(Mathf.Clamp(p.x, radius, PlateCanvasWidth - radius), radius);
-            float depth = radius - Vector2.Distance(p, nearest);
+            float depth = radius - inset - Vector2.Distance(p, nearest);
             if (depth < 0f)
             {
                 return default;
             }
 
-            return depth < rimWidth ? rim : fill;
+            return depth < rimWidth ? rim : s_plate;
         }
 
         // 그림을 쓰고 스프라이트로 임포트한다 (피벗 가운데, 압축 없음). sideBorder 가 0 보다 크면 양옆에 그만큼의 테두리를 두어 가로로 늘려 쓴다.

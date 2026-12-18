@@ -52,13 +52,21 @@ STRIPE = (255, 250, 236)
 
 
 class Painter:
-    """게임 px 로 도형을 받아 4배 판에 그린다. shape 하나마다 겉선이 둘린다 (뒤에 그린 것이 앞)."""
+    """게임 px 로 도형을 받아 4배 판에 그린다. shape 하나마다 겉선이 둘린다 (뒤에 그린 것이 앞).
 
-    def __init__(self, width, height, outline=None):
+    view = (zoom, dx, dy) 를 주면 도형을 source (폭, 높이) 의 판에 그린 뒤 zoom 배로 줄이고 (dx, dy) 게임 px 만큼 옮겨 이 캔버스에 놓는다
+    (M11b S18: 아이콘을 상자 안에 맞추고, 같은 그림을 땅에 놓는 작은 크기로 다시 그린다). 겉선은 놓은 뒤에 두르므로 줄여도 굵기가 그대로다.
+    extent 는 지금까지 그린 도형들이 차지한 범위 (source 의 게임 px, 겉선은 넣지 않는다) 다.
+    """
+
+    def __init__(self, width, height, outline=None, view=None, source=None):
         v = mv.load_spec()["village"]
         self.w, self.h = width, height
         self.line = tuple(v["sign"]["outline_color"])
         self.ow = outline or v.get("outline_px", 3.5)
+        self.view = view
+        self.src = source or (width, height)
+        self.extent = None
         # 도형의 맨 아래. 그 아래 ow 줄은 겉선이다. PIL 은 끝 좌표의 px 까지 칠하므로 4배 판의 한 px (1 / SS) 를 덜어야
         # 겉선이 발바닥 줄 아래로 번지지 않는다 (덜지 않으면 그 아래 줄에 옅은 한 줄이 남아 PaintedArtBuilder 가 막는다).
         self.base = height - MARGIN - self.ow - 1 / SS
@@ -66,12 +74,32 @@ class Painter:
 
     def shape(self, mask_fn, fill, detail_fn=None):
         """mask_fn(d) 가 흰 도형을 그리고, detail_fn(d) 가 fill 로 칠한 면 위에 안쪽 무늬를 그린다."""
-        mask = Image.new("L", (self.w * SS, self.h * SS), 0)
+        mask = Image.new("L", (self.src[0] * SS, self.src[1] * SS), 0)
         mask_fn(ImageDraw.Draw(mask))
         face = Image.new("RGB", mask.size, fill)
         if detail_fn:
             detail_fn(ImageDraw.Draw(face))
+        box = mask.getbbox()
+        if box:
+            box = [v / SS for v in box]
+            e = self.extent
+            self.extent = box if e is None else [min(e[0], box[0]), min(e[1], box[1]), max(e[2], box[2]), max(e[3], box[3])]
+        if self.view:
+            mask, face = self._place(mask, face, fill)
         self._paste(mask, face)
+
+    def _place(self, mask, face, fill):
+        """source 판의 도형과 속 그림을 view 대로 줄이고 옮겨 이 캔버스의 판에 놓는다. zoom 이 1 이면 px 가 그대로 옮겨진다."""
+        zoom, dx, dy = self.view
+        if zoom != 1:
+            size = (max(1, round(mask.width * zoom)), max(1, round(mask.height * zoom)))
+            mask, face = mask.resize(size, Image.LANCZOS), face.resize(size, Image.LANCZOS)
+        at = (round(dx * SS), round(dy * SS))
+        placed_mask = Image.new("L", (self.w * SS, self.h * SS), 0)
+        placed_mask.paste(mask, at)
+        placed_face = Image.new("RGB", placed_mask.size, fill)
+        placed_face.paste(face, at)
+        return placed_mask, placed_face
 
     def finish(self):
         return self._finish()
@@ -127,6 +155,17 @@ def cheese_wheel(p, x0, y1, w, h, color=CHEESE, rind_color=CHEESE_HOLE):
     def rind(d):
         line(d, [(x0 + 5, y1 - h * 0.45), (x0 + w - 5, y1 - h * 0.45)], rind_color, 2)
     p.shape(rect(x0, y1 - h, x0 + w, y1, min(h, w) * 0.36), color, rind)
+
+
+def aged_wheel_cut(p, x0, y1, w, h):
+    """옆에서 본 숙성 치즈 한 덩이의 오른쪽 끝을 잘라 낸 것: 짙은 껍질 옆에 구멍 난 노란 속이 보인다 (빵이 아니라 치즈로 읽힌다, M11b S18)."""
+    cut = x0 + w * 0.56
+    cheese_wheel(p, x0, y1, w, h, RIND, RIND_LINE)
+
+    def holes(d):
+        for hx, hy, hr in ((0.36, 0.62, 0.15), (0.68, 0.30, 0.11)):
+            dot(d, cut + (x0 + w - cut) * hx, y1 - h * hy, h * hr, CHEESE_HOLE)
+    p.shape(rect(cut, y1 - h, x0 + w, y1, 2), CHEESE, holes)
 
 
 def cheese_wedge(p, x0, y1, w, h):
@@ -224,10 +263,10 @@ def aging_shelf():
             line(d, [(x + 6, top + 14), (x + 6, top + 40)], WOOD_LINE)
             line(d, [(x + 6, mid + 20), (x + 6, mid + 38)], WOOD_LINE)
         p.shape(rect(x, top - 4, x + 12, base, 3), WOOD_DARK, grain)
-    # 윗단은 갓 넣은 노란 치즈, 아랫단은 껍질이 짙어진 숙성 치즈 (아이콘의 숙성 치즈와 같은 색)
+    # 윗단은 갓 넣은 노란 치즈, 아랫단은 껍질이 짙어진 숙성 치즈 (아이콘의 숙성 치즈와 같은 색). 왼쪽 덩이는 끝을 잘라 노란 속이 보인다.
     cheese_block(p, 25, mid, 40, 30)
     cheese_wheel(p, 74, mid, 28, 22)
-    cheese_wheel(p, 25, low, 41, 22, RIND, RIND_LINE)
+    aged_wheel_cut(p, 25, low, 41, 22)
     cheese_wheel(p, 75, low, 27, 22, RIND, RIND_LINE)
     return p.finish()
 

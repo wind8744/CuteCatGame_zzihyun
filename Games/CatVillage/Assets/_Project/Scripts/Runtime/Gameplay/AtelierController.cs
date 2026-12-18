@@ -39,6 +39,9 @@ namespace CatGames.CatVillage.Gameplay
         // 아직 어느 날도 세지 않았다 (CountBecameReady).
         private const int NoDay = 0;
 
+        // 남은 밤을 따로 그리는 익는 칸의 수의 상한 (설비 하나). 그보다 많은 칸은 막 넣은 것의 그림이 된다.
+        private const int MaxPaintedBusy = 16;
+
         // 새로 선 것의 머리 위 반짝임이 그림의 꼭대기보다 이만큼 아래에서 뜬다 (월드 단위).
         private const float RaiseSparkDrop = 0.2f;
 
@@ -69,6 +72,9 @@ namespace CatGames.CatVillage.Gameplay
 
         // 마지막 ClockChanged 의 날짜. 칸이 다 됐는가가 쓴다.
         private int _day = GameClock.FirstDay;
+
+        // 설비 하나의 익는 칸마다 남은 밤의 수를 적는 자리 (칸의 점이 그 몫만큼 찬 그림이 된다). 점을 다시 그릴 때마다 덮어쓴다.
+        private readonly int[] _nightsLeft = new int[MaxPaintedBusy];
 
         // 복원한 기록의 너무 먼 "다 되는 날"을 이미 당겼는가. 복원된 날짜를 처음 들은 때에 한 번 한다.
         private bool _hasPulledReadyDays;
@@ -682,7 +688,37 @@ namespace CatGames.CatVillage.Gameplay
             }
 
             int ready = _ledger.CountReady(station, _day);
-            prop.Paint(_ledger.GetCapacity(station), ready, _ledger.CountFilled(station) - ready);
+            int busy = CollectNightsLeft(station);
+            prop.Paint(_ledger.GetCapacity(station), ready, busy, _ledger.GetStation(station).Nights, _nightsLeft);
+        }
+
+        // 그 설비의 익는 칸마다 남은 밤의 수를 _nightsLeft 의 앞에서부터 적고 (넣은 순서: 먼저 넣은 것이 왼쪽) 익는 칸의 수를 돌려준다.
+        // 적는 자리보다 많은 칸은 세기만 한다 (점도 그만큼만 있다). 할당이 없다.
+        private int CollectNightsLeft(int station)
+        {
+            int busy = 0;
+            for (int slot = 0; slot < _ledger.SlotCount; slot++)
+            {
+                if (_ledger.GetSlotStation(slot) != station)
+                {
+                    continue;
+                }
+
+                int left = _ledger.GetSlotReadyDay(slot) - _day;
+                if (left <= 0)
+                {
+                    continue;
+                }
+
+                if (busy < _nightsLeft.Length)
+                {
+                    _nightsLeft[busy] = left;
+                }
+
+                busy++;
+            }
+
+            return busy;
         }
 
         // 오두막은 지은 뒤로 늘 서 있고 선 칸들을 막는다. 단계마다 그림이 다르다. 발 (앞 벽의 가운데) 이 그 칸의 가운데에 온다.

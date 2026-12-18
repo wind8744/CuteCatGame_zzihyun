@@ -245,10 +245,12 @@ namespace CatGames.CatVillage.Editor
         private const float KitchenSlotPitch = 140f;
         private const float KitchenSlotWidth = 140f;
         private const float KitchenSlotHeight = 100f;
-        private const float KitchenIngredientIconX = -40f;
-        private const float KitchenIngredientIconSize = 60f;
-        // M10a S6: Jua 의 36pt "44/4" 는 85.1 이라 76 에 들지 않는다. 칸(140)은 이웃 칸과 맞닿고 요리 버튼도 붙어 있어 넓힐 수 있는 것은
-        // 그림(-70..-10)과의 틈 4 -> 2 뿐이다 (왼변 -6 -> -8, 폭 78). 그래서 두 언어 공통으로 32pt 로 내린다 (75.6).
+        // 재료의 그림은 칸의 왼쪽 끝 (-70) 에 붙이고 숫자 (-8 부터) 와의 사이에 틈 8 을 둔다 (M11b S18: 60 이던 그림이 -10 까지 와서
+        // 폭을 채우는 그림 (치즈, 생선) 이 숫자에 닿았다). 그림은 54 다 (-70..-16).
+        private const float KitchenIngredientIconSize = 54f;
+        private const float KitchenIngredientIconX = -KitchenSlotWidth * 0.5f + KitchenIngredientIconSize * 0.5f;
+        // M10a S6: Jua 의 36pt "44/4" 는 85.1 이라 76 에 들지 않는다. 칸(140)은 이웃 칸과 맞닿고 요리 버튼도 붙어 있어 숫자의 칸을 넓힐 수 있는 것은
+        // 왼쪽으로 2 뿐이었다 (왼변 -6 -> -8, 폭 78). 그래서 두 언어 공통으로 32pt 로 내린다 (75.6).
         private const float KitchenCountX = 31f;
         private const float KitchenCountWidth = 78f;
         private const float KitchenCountHeight = 60f;
@@ -903,7 +905,8 @@ namespace CatGames.CatVillage.Editor
             var atelierObject = new GameObject(AtelierRootName);
             var atelierController = atelierObject.AddComponent<AtelierController>();
             CreateAtelierWorld(
-                atelierObject.transform, atelierController, atelierSettings, expansionSettings, atelierSignSprite, badgeOnSprite, badgeOffSprite);
+                atelierObject.transform, atelierController, atelierSettings, expansionSettings, atelierSignSprite, badgeOnSprite, badgeOffSprite,
+                player.transform);
 
             // 요리의 주인. 화덕은 지역 프리팹(Home)에 있고 레시피와 요리 창의 내용은 여기서 나온다.
             var cookingObject = new GameObject(CookingRootName);

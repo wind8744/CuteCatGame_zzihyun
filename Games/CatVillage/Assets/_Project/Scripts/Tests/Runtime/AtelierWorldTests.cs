@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Globalization;
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnityEngine.TestTools;
 using CatGames.CatVillage.Core;
 using CatGames.CatVillage.Gameplay;
@@ -17,6 +18,7 @@ namespace CatGames.CatVillage.Tests
     /// 산 그 호출 안에서 재화·단계·집들이 선물·알림·저장이 함께 끝나는가 (바로 다시 켜도 남는가). 오두막과 설비가 제 칸에 서고 그 칸을 막는가,
     /// 끝 단계에서 표지판이 물러나고 그 칸에 숙성 선반이 서는가. 설비는 동작 버튼만으로 쓴다: 마주 보면 넣기 (가방에서 재료 하나를 스스로 꺼낸다),
     /// 다 된 것이 있으면 꺼내기. 설비 위의 점이 칸의 상태 (빔, 익는 중, 다 됨) 를 말하는가, 아침의 정산에 "다 됨 N" 이 뜨는가.
+    /// 점과 판이 설비 뒤에 선 내 고양이를 덮지 않고 귀 위로 비키는가, 밤이 둘인 숙성 선반의 점이 밤마다 차오르는가 (S18).
     /// 모든 파일은 이 테스트의 임시 폴더에만 쓴다.
     /// </summary>
     public sealed class AtelierWorldTests : SceneTestBase
@@ -42,8 +44,25 @@ namespace CatGames.CatVillage.Tests
         private const string StationSpritePrefix = "SPR_AtelierStation_";
         private const string DotReadySpriteName = "SPR_AtelierDot_Ready";
         private const string DotBusySpriteName = "SPR_AtelierDot_Busy";
+        private const string DotBusyLowSpriteName = "SPR_AtelierDot_BusyLow";
+        private const string DotBusyHighSpriteName = "SPR_AtelierDot_BusyHigh";
         private const string DotEmptySpriteName = "SPR_AtelierDot_Empty";
-        private const string DotNamePrefix = "Picture/Dot";
+        private const string DotNamePrefix = "Picture/Row/Dot";
+        private const string PlateName = "Plate";
+
+        // 내 고양이의 키 (발에서 귀 끝) 와 반 폭 (칸). 그림 160 px 가 0.4375 배로 줄어든 것이다 (PaintedCats.BodyScale).
+        private const float CatHeight = 0.7f;
+        private const float CatHalfWidth = 0.3f;
+
+        // 비킨 판이 귀에서 이보다 멀리 뜨지 않는다 (칸). 판이 설비의 것으로 읽혀야 한다.
+        private const float MaxFloatGap = 0.25f;
+
+        // 설비의 위 칸 (y 6) 의 아랫변과, 그 칸 안에서 고양이의 발이 서는 높이들: 설비에 붙어 선 자리 (몸의 반지름), 칸의 가운데, 길에 닿기 직전.
+        private const float RowAboveStations = 6f;
+        private static readonly float[] s_standHeights = { 0.3f, 0.5f, 0.9f };
+
+        // 판이 비키지 않아도 되는 자리들 (설비의 발에서): 아래 칸에서 붙어 선 자리, 왼쪽 칸에서 붙어 선 자리, 위의 길의 가운데.
+        private static readonly Vector2[] s_clearStands = { new Vector2(0f, -0.55f), new Vector2(-0.8f, 0.25f), new Vector2(0f, 2.25f) };
 
         private const string CheeseVatId = "CheeseVat";
         private const string PickleJarId = "PickleJar";
@@ -87,6 +106,9 @@ namespace CatGames.CatVillage.Tests
         // 설비의 발은 칸의 가운데보다 이만큼 아래다 (SO_AtelierSettings_Main).
         private const float StationDrop = 0.25f;
         private const float PositionTolerance = 0.001f;
+
+        // 다 된 것이 있는 설비의 판은 가끔 통통 뛴다 (표지판의 딱지와 같은 높이). 쉬는 자리를 견줄 때 그만큼은 봐준다.
+        private const float HopTolerance = 0.08f;
         private const int StackLimit = 99;
 
         // 표지판의 칸 (끝 단계에는 숙성 선반의 칸) 과 그것을 쓰는 자리 (왼쪽에서 오른쪽을 본다).
@@ -1030,7 +1052,100 @@ namespace CatGames.CatVillage.Tests
             Assert.IsTrue(region.WalkGrid.IsWalkable(_leftOfJar), "절임 항아리 왼쪽");
         }
 
-        // 그 설비 위의 점: 칸의 수와, 왼쪽부터 다 됨 (큰 초록), 익는 중 (노랑), 빔 (고리) 의 순서와 그림. 주인이 세는 수와도 같다.
+        // ---- 칸의 점과 고양이 (S18) ----
+
+        [UnityTest]
+        public IEnumerator CatBehindAStation_TheRowFloatsAboveItsEars_AndNeverCoversIt()
+        {
+            // 길에서 내려와 설비의 위 칸에 서는 것이 가장 흔한 자리다. 판과 점은 그 고양이를 덮지도, 그 머리 뒤로 숨지도 않는다.
+            yield return LoadAtelierWith(
+                PlayModeTestHelpers.AtelierJson(MaxLevel, Slot(CheeseVatId, PlayModeTestHelpers.CheeseItemId, StartDay)), 0, null);
+            var cat = Player.GetComponent<SortingGroup>();
+            Assert.IsNotNull(cat, "전제: 내 고양이는 발의 자리로 앞뒤가 가려진다");
+            for (int i = 0; i < StationCount; i++)
+            {
+                StationProp prop = _stations[i];
+                Vector3 feet = prop.transform.position;
+                SpriteRenderer plate = prop.Row.Find(PlateName).GetComponent<SpriteRenderer>();
+
+                // 판과 점은 설비의 그림과 따로, 고양이와 같은 줄에서 제 높이로 가려진다 (한 덩어리로 설비의 발에 묶이면 뒤에 선 고양이를 덮는다).
+                var row = prop.Row.GetComponent<SortingGroup>();
+                Assert.IsNotNull(row, "판과 점이 따로 묶이지 않았다: " + i);
+                Assert.AreEqual(cat.sortingLayerID, row.sortingLayerID, "판과 점의 층: " + i);
+                Assert.AreEqual(cat.sortingOrder, row.sortingOrder, "판과 점의 순서: " + i);
+                Assert.IsNull(prop.GetComponentInParent<SortingGroup>(), "설비의 뿌리가 판까지 한 덩어리로 묶는다: " + i);
+                Assert.AreEqual(0f, prop.Lift, PositionTolerance, "전제: 고양이가 멀리 있으면 판은 쉬는 자리다: " + i);
+                float rest = prop.Row.position.y;
+                Assert.Greater(plate.bounds.min.y, prop.Picture.bounds.max.y - PositionTolerance, "쉬는 판이 설비의 그림 위에 있지 않다: " + i);
+
+                foreach (float height in s_standHeights)
+                {
+                    var stand = new Vector3(feet.x, World.CurrentRegion.GridToWorld(new Vector2(0f, RowAboveStations + height), 0f).y, 0f);
+                    Mover.Teleport(stand);
+                    yield return PlayModeTestHelpers.WaitUntil(() => !prop.IsMakingWay, "판이 비킴");
+                    float ears = stand.y + CatHeight;
+                    Assert.Greater(plate.bounds.min.y, ears, "판이 뒤에 선 고양이를 덮는다: " + i + " / " + height);
+                    Assert.Less(plate.bounds.min.y - ears, MaxFloatGap, "판이 고양이에게서 너무 멀리 떴다: " + i + " / " + height);
+                    Assert.Greater(prop.Row.position.y, stand.y, "판이 고양이보다 앞에 그려진다: " + i + " / " + height);
+                }
+
+                // 판의 끝에 몸이 걸쳐도 비킨다.
+                Mover.Teleport(new Vector3(plate.bounds.max.x + CatHalfWidth * 0.5f, feet.y + 1.05f, 0f));
+                yield return PlayModeTestHelpers.WaitUntil(() => !prop.IsMakingWay, "판이 비킴");
+                Assert.Greater(prop.Lift, 0f, "판의 끝에 걸친 고양이를 비키지 않는다: " + i);
+
+                // 아래 칸, 옆 칸, 위의 길에 선 고양이는 판에 닿지 않는다: 판은 쉬는 자리로 돌아온다.
+                foreach (Vector2 offset in s_clearStands)
+                {
+                    var stand = new Vector3(feet.x + offset.x, feet.y + offset.y, 0f);
+                    Mover.Teleport(stand);
+                    yield return PlayModeTestHelpers.WaitUntil(() => !prop.IsMakingWay, "판이 돌아옴");
+                    Assert.AreEqual(0f, prop.Lift, PositionTolerance, "닿지 않는 고양이를 비켰다: " + i + " / " + offset);
+                    Assert.AreEqual(rest, prop.Row.position.y, HopTolerance, "판이 쉬는 자리로 돌아오지 않았다: " + i + " / " + offset);
+                    Bounds bounds = plate.bounds;
+                    bool overlaps = bounds.min.x < stand.x + CatHalfWidth && bounds.max.x > stand.x - CatHalfWidth
+                        && bounds.min.y < stand.y + CatHeight && bounds.max.y > stand.y;
+                    Assert.IsFalse(overlaps, "쉬는 판이 고양이와 겹친다: " + i + " / " + offset);
+                }
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator BusyDots_FillNightByNight_OnTheTwoNightShelf()
+        {
+            // 숙성 선반은 두 밤이다: 어제 넣은 것 (내일 다 됨) 은 거의 찬 점, 오늘 넣은 것 (모레 다 됨) 은 조금 찬 점. 밤이 하나인 치즈 통은 늘 반이다.
+            yield return LoadAtelierWith(
+                PlayModeTestHelpers.AtelierJson(
+                    MaxLevel, Slot(CheeseVatId, PlayModeTestHelpers.CheeseItemId, NextDay),
+                    Slot(AgingShelfId, PlayModeTestHelpers.AgedCheeseItemId, NextDay),
+                    Slot(AgingShelfId, PlayModeTestHelpers.AgedCheeseItemId, ThirdDay)),
+                0, PlayModeTestHelpers.StarterBagJson(PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.CheeseItemId, 1)));
+            Assert.AreEqual(DotBusySpriteName, DotSpriteName(CheeseVat, 0));
+            Assert.AreEqual(DotBusyHighSpriteName, DotSpriteName(AgingShelf, 0));
+            Assert.AreEqual(DotBusyLowSpriteName, DotSpriteName(AgingShelf, 1));
+            Assert.AreEqual(DotEmptySpriteName, DotSpriteName(AgingShelf, 2));
+
+            // 하룻밤이 지나면 한 걸음씩 나아간다 (목장에 선 채로 날이 바뀐다): 앞의 것은 다 됐고, 뒤의 것은 거의 찼다.
+            yield return SleepInBedToSummary();
+            yield return DismissSummary();
+            Assert.AreEqual(NextDay, Cycle.Day);
+            Assert.AreEqual(DotReadySpriteName, DotSpriteName(CheeseVat, 0));
+            Assert.AreEqual(DotReadySpriteName, DotSpriteName(AgingShelf, 0));
+            Assert.AreEqual(DotBusyHighSpriteName, DotSpriteName(AgingShelf, 1));
+
+            // 오늘 새로 올린 것은 다시 조금 찬 점에서 시작한다.
+            Assert.IsTrue(Atelier.Load(AgingShelf), "전제: 빈 칸에 넣는다");
+            Assert.AreEqual(DotBusyLowSpriteName, DotSpriteName(AgingShelf, 2));
+        }
+
+        private string DotSpriteName(int station, int dot)
+        {
+            Transform found = _stations[station].transform.Find(DotNamePrefix + dot.ToString(CultureInfo.InvariantCulture));
+            Assert.IsNotNull(found, "설비 아래에 점이 없다: " + dot);
+            return found.GetComponent<SpriteRenderer>().sprite.name;
+        }
+
+        // 그 설비 위의 점: 칸의 수와, 왼쪽부터 다 됨 (큰 초록), 익는 중 (호박색), 빔 (고리) 의 순서와 그림. 주인이 세는 수와도 같다.
         private void AssertDots(int station, int capacity, int ready, int busy)
         {
             StationProp prop = _stations[station];
@@ -1051,11 +1166,22 @@ namespace CatGames.CatVillage.Tests
                     continue;
                 }
 
+                // 익는 점은 밤마다 차오르는 그림 가운데 하나다 (밤이 하나인 설비는 늘 반이다. 걸음은 BusyDots_FillNightByNight 가 본다).
                 string expected = i < ready ? DotReadySpriteName : (i < ready + busy ? DotBusySpriteName : DotEmptySpriteName);
-                Assert.AreEqual(expected, renderer.sprite.name, "점의 그림: " + station + " / " + i);
-                // 그림의 뿌리 안의 자리로 견준다 (막 선 설비는 솟기 전이라 뿌리의 크기가 0 이다).
+                if (station == AgingShelf && expected == DotBusySpriteName)
+                {
+                    StringAssert.StartsWith(expected, renderer.sprite.name, "점의 그림: " + station + " / " + i);
+                }
+                else
+                {
+                    Assert.AreEqual(expected, renderer.sprite.name, "점의 그림: " + station + " / " + i);
+                }
+
+                // 그림의 뿌리 안의 자리로 견준다 (막 선 설비는 솟기 전이라 뿌리의 크기가 0 이다). 점은 판과 점의 뿌리 (Row) 의 높이에 놓인다.
                 Assert.Greater(dot.localPosition.x, lastX, "점이 왼쪽부터 놓이지 않았다: " + station + " / " + i);
-                Assert.Greater(dot.localPosition.y, prop.Picture.sprite.bounds.max.y, "점이 설비의 그림 위에 있지 않다: " + station + " / " + i);
+                Assert.Greater(
+                    prop.Row.localPosition.y + dot.localPosition.y, prop.Picture.sprite.bounds.max.y,
+                    "점이 설비의 그림 위에 있지 않다: " + station + " / " + i);
                 lastX = dot.localPosition.x;
             }
         }

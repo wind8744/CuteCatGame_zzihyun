@@ -31,6 +31,13 @@ namespace CatGames.CatVillage.Editor.Tests
 
         // 점의 모양을 재는 자리 (가운데에서 위아래로, px. 고리의 구멍 안이다) 와 체크가 바탕보다 밝은 정도, 체크의 픽셀의 하한.
         private const int DotProbe = 3;
+        private const int DotLowProbe = 5;
+        private const int DotHighProbe = 6;
+
+        // 아이콘의 상자 (S18): 128² 의 가운데 112². 보이는 그림 (알파가 이 값을 넘는 px) 이 그 안에 들고 가운데에 놓인다 (어긋남은 이 px 까지).
+        private const int IconBox = 112;
+        private const int VisibleAlpha = 8;
+        private const float CentreTolerance = 1f;
         private const int ReadyFillProbe = 8;
         private const int CheckContrast = 60;
         private const int MinCheckPixels = 20;
@@ -118,6 +125,56 @@ namespace CatGames.CatVillage.Editor.Tests
         }
 
         [Test]
+        public void FoodIcons_FitTheBox_AndSitInTheMiddle()
+        {
+            // 접시 요리처럼 넓은 그림이 상자를 넘으면 가방과 부엌의 칸에서 이웃 글자에 닿는다 (S18). 코드로 그린 열셋을 잰다.
+            int margin = (PaintedArtRules.IconCanvas - IconBox) / 2;
+            foreach (PlaceholderFarming.ItemSpec item in PlaceholderFarming.CreateItemSpecs())
+            {
+                if (!PlaceholderFarming.IsPaintedOnly(item.Id))
+                {
+                    continue;
+                }
+
+                Texture2D picture = ReadPicture(PaintedIcons.SpritePath(item.Id));
+                try
+                {
+                    int left = picture.width;
+                    int right = -1;
+                    int bottom = picture.height;
+                    int top = -1;
+                    Color32[] pixels = picture.GetPixels32();
+                    for (int i = 0; i < pixels.Length; i++)
+                    {
+                        if (pixels[i].a <= VisibleAlpha)
+                        {
+                            continue;
+                        }
+
+                        int x = i % picture.width;
+                        int y = i / picture.width;
+                        left = Mathf.Min(left, x);
+                        right = Mathf.Max(right, x);
+                        bottom = Mathf.Min(bottom, y);
+                        top = Mathf.Max(top, y);
+                    }
+
+                    Assert.GreaterOrEqual(left, margin, "아이콘이 상자의 왼쪽을 넘는다: " + item.Id);
+                    Assert.GreaterOrEqual(bottom, margin, "아이콘이 상자의 아래를 넘는다: " + item.Id);
+                    Assert.Less(right, PaintedArtRules.IconCanvas - margin, "아이콘이 상자의 오른쪽을 넘는다: " + item.Id);
+                    Assert.Less(top, PaintedArtRules.IconCanvas - margin, "아이콘이 상자의 위를 넘는다: " + item.Id);
+                    float middle = (PaintedArtRules.IconCanvas - 1) * 0.5f;
+                    Assert.AreEqual(middle, (left + right) * 0.5f, CentreTolerance, "아이콘이 가로의 가운데에 있지 않다: " + item.Id);
+                    Assert.AreEqual(middle, (bottom + top) * 0.5f, CentreTolerance, "아이콘이 세로의 가운데에 있지 않다: " + item.Id);
+                }
+                finally
+                {
+                    Object.DestroyImmediate(picture);
+                }
+            }
+        }
+
+        [Test]
         public void AtelierArt_HasNoSixteenPixelPicture()
         {
             var pictures = new List<Sprite>();
@@ -137,7 +194,8 @@ namespace CatGames.CatVillage.Editor.Tests
 
             foreach (string path in new[]
             {
-                PlaceholderAtelier.DotEmptySpritePath, PlaceholderAtelier.DotBusySpritePath, PlaceholderAtelier.DotReadySpritePath,
+                PlaceholderAtelier.DotEmptySpritePath, PlaceholderAtelier.DotBusyLowSpritePath, PlaceholderAtelier.DotBusySpritePath,
+                PlaceholderAtelier.DotBusyHighSpritePath, PlaceholderAtelier.DotReadySpritePath,
                 PlaceholderAtelier.DotPlateSpritePath, PlaceholderAtelier.DotPlateReadySpritePath,
             })
             {
@@ -159,8 +217,19 @@ namespace CatGames.CatVillage.Editor.Tests
             Texture2D empty = ReadPicture(PlaceholderAtelier.DotEmptySpritePath);
             Texture2D busy = ReadPicture(PlaceholderAtelier.DotBusySpritePath);
             Texture2D ready = ReadPicture(PlaceholderAtelier.DotReadySpritePath);
+            Texture2D low = ReadPicture(PlaceholderAtelier.DotBusyLowSpritePath);
+            Texture2D high = ReadPicture(PlaceholderAtelier.DotBusyHighSpritePath);
             try
             {
+                // 익는 점은 밤마다 차오른다 (S18): 셋 다 테 안의 위는 비었고 아래는 찼으며, 찬 넓이가 차례로 는다. 가장 찬 것도 다 된 점보다 작다.
+                Assert.IsTrue(IsSolidAt(low, -DotLowProbe), "갓 넣은 칸의 아래가 비었다");
+                Assert.IsFalse(IsSolidAt(low, 0), "갓 넣은 칸의 가운데가 찼다");
+                Assert.IsTrue(IsSolidAt(high, DotProbe), "거의 익은 칸의 가운데 위가 비었다");
+                Assert.IsFalse(IsSolidAt(high, DotHighProbe), "거의 익은 칸의 맨 위가 찼다");
+                Assert.Less(CountSolid(low), CountSolid(busy), "갓 넣은 칸이 반쯤 익은 칸보다 덜 차지 않았다");
+                Assert.Less(CountSolid(busy), CountSolid(high), "반쯤 익은 칸이 거의 익은 칸보다 덜 차지 않았다");
+                Assert.Less(CountSolid(high), CountSolid(ready), "거의 익은 칸이 다 된 칸보다 작지 않다");
+
                 Assert.IsFalse(IsSolidAt(empty, 0), "빈 칸의 가운데가 찼다");
                 Assert.IsFalse(IsSolidAt(empty, -DotProbe), "빈 칸의 아래가 찼다");
                 Assert.IsFalse(IsSolidAt(busy, DotProbe), "익는 칸의 위가 찼다");
@@ -184,6 +253,8 @@ namespace CatGames.CatVillage.Editor.Tests
                 Object.DestroyImmediate(empty);
                 Object.DestroyImmediate(busy);
                 Object.DestroyImmediate(ready);
+                Object.DestroyImmediate(low);
+                Object.DestroyImmediate(high);
             }
         }
 

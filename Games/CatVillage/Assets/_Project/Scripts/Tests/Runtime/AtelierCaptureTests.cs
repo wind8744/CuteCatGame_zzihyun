@@ -36,6 +36,8 @@ namespace CatGames.CatVillage.Tests
         private const string ConfirmFilePrefix = "m11b_s11_confirm_";
         private const string NoticeFilePrefix = "m11b_s11_notice_";
         private const string SummaryFilePrefix = "m11b_s11_summary_";
+        private const string AboveFilePrefix = "m11b_s18_above_";
+        private const string SeasonFilePrefix = "m11b_s18_level2_";
 
         private const string CheeseVatId = "CheeseVat";
         private const string PickleJarId = "PickleJar";
@@ -57,11 +59,19 @@ namespace CatGames.CatVillage.Tests
         private const int NextDay = 6;
         private const int NoonMinute = 720;
 
+        // 가을과 겨울의 첫날 (계절은 28 일이다), 밤 11 시.
+        private const int FirstAutumnDay = 57;
+        private const int FirstWinterDay = 85;
+        private const int NightMinute = 1380;
+
         // 지역을 통째로 찍는 크기 (칸마다 픽셀) 와, 위 가장자리의 나무가 솟는 만큼 더 찍는 높이 (칸).
         private const int WholePixelsPerUnit = 60;
         private const float TopMargin = 2f;
         private const int DepthBits = 24;
         private const float Half = 0.5f;
+
+        // 설비에 붙어 선 고양이의 발은 칸의 가운데보다 이만큼 아래다 (칸의 반에서 몸의 반지름 0.3 을 뺀 것).
+        private const float PressedDrop = 0.2f;
 
         // 산 프레임을 0 으로 세어 짓는 순간을 찍는 프레임들. 60 fps 라 6 프레임이 0.1 초다.
         private const float FrameSeconds = 1f / 60f;
@@ -76,6 +86,10 @@ namespace CatGames.CatVillage.Tests
         private readonly Vector2Int _leftOfVat = new Vector2Int(11, 5);
         private readonly Vector2Int _leftOfJar = new Vector2Int(13, 5);
         private readonly Vector2Int _belowJar = new Vector2Int(14, 4);
+        private readonly Vector2Int _aboveVat = new Vector2Int(12, 6);
+        private readonly Vector2Int _aboveJar = new Vector2Int(14, 6);
+        private readonly Vector2Int _aboveShelf = new Vector2Int(9, 6);
+        private readonly Vector2Int _belowVat = new Vector2Int(12, 4);
 
         [TearDown]
         public void TearDownFrameTime()
@@ -195,6 +209,46 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
+        public IEnumerator Capture_StandingAboveAStation_TheDotsAndTheCat()
+        {
+            // 설비 바로 위 칸에서 아래를 보고 선 고양이 (S18 V1): 길에서 내려와 서는 가장 흔한 자리다. 칸의 점이 고양이를 덮지도, 고양이 뒤로 숨지도 않아야 한다.
+            string directory = RequireCaptureDirectory();
+
+            // 1 단계: 치즈 통에 익는 것 하나, 빈 칸 하나.
+            string busyCheese = Slot(CheeseVatId, PlayModeTestHelpers.CheeseItemId, NextDay);
+            yield return LoadAtelier(PlayModeTestHelpers.AtelierJson(FirstLevel, busyCheese), 0, null);
+            yield return ShootAbove(directory, _aboveVat, "level1_vat");
+            yield return ShootAbove(directory, _aboveJar, "level1_jar");
+
+            // 2 단계: 치즈 통은 다 됨 둘 (판이 뛴다), 숙성 선반은 이틀 남은 것과 하루 남은 것, 절임 항아리는 비었다.
+            string ready = Slot(CheeseVatId, PlayModeTestHelpers.CheeseItemId, StartDay);
+            yield return LoadAtelier(
+                PlayModeTestHelpers.AtelierJson(
+                    MaxLevel, ready, ready, busyCheese, Slot(AgingShelfId, PlayModeTestHelpers.AgedCheeseItemId, NextDay),
+                    Slot(AgingShelfId, PlayModeTestHelpers.AgedCheeseItemId, NextDay + 1)),
+                0, null);
+            yield return ShootAbove(directory, _aboveVat, "level2_vat_ready");
+            yield return ShootAbove(directory, _aboveShelf, "level2_shelf");
+            yield return ShootAbove(directory, _aboveJar, "level2_jar");
+
+            // 아래에서 올려다보는 자리와 옆 자리 (점이 제자리에 있다).
+            StandFacing(_belowVat, Vector2Int.up);
+            yield return SettleDots();
+            SaveShot(directory, AboveFilePrefix + "level2_vat_from_below" + PngExtension);
+            RenderArea(LotBounds(), 0f, LotPixelsPerUnit, Path.Combine(directory, AboveFilePrefix + "level2_lot_from_below" + PngExtension));
+        }
+
+        [UnityTest]
+        public IEnumerator Capture_LevelTwo_InAutumnWinterAndAtNight()
+        {
+            // 2 단계의 오두막과 설비 셋이 가을의 풀, 겨울의 눈, 밤의 어둠에 묻히지 않는지 직접 본다 (S18 V7). 칸의 점도 세 상태가 다 있다.
+            string directory = RequireCaptureDirectory();
+            yield return ShootLevelTwo(directory, FirstAutumnDay, NoonMinute, "autumn");
+            yield return ShootLevelTwo(directory, FirstWinterDay, NoonMinute, "winter");
+            yield return ShootLevelTwo(directory, StartDay, NightMinute, "night");
+        }
+
+        [UnityTest]
         public IEnumerator Capture_ConfirmWindow_BuildAndExpandInBothLocales()
         {
             string directory = RequireCaptureDirectory();
@@ -300,6 +354,27 @@ namespace CatGames.CatVillage.Tests
                 EconomySectionId, PlayModeTestHelpers.EconomyJson(coins));
         }
 
+        // 그 날 그 시각의 2 단계 공방: 치즈 통은 다 됨 하나와 익는 것 하나, 절임 항아리는 익는 것 하나, 숙성 선반은 이틀 남은 것 하나.
+        private IEnumerator ShootLevelTwo(string directory, int day, int minute, string name)
+        {
+            yield return LoadWild(
+                true, PlayModeTestHelpers.RanchRegionId, _belowJar, day, minute, null,
+                QuestSectionId, PlayModeTestHelpers.CompletedQuestJson(FirstDay),
+                PlayModeTestHelpers.AtelierSectionId,
+                PlayModeTestHelpers.AtelierJson(
+                    MaxLevel,
+                    Slot(CheeseVatId, PlayModeTestHelpers.CheeseItemId, day),
+                    Slot(CheeseVatId, PlayModeTestHelpers.CheeseItemId, day + 1),
+                    Slot(PickleJarId, PlayModeTestHelpers.PickledEggItemId, day + 1),
+                    Slot(AgingShelfId, PlayModeTestHelpers.AgedCheeseItemId, day + 2)),
+                EconomySectionId, PlayModeTestHelpers.EconomyJson(0));
+            Assert.AreEqual(MaxLevel, Atelier.Level, "전제: 2 단계");
+            StandFacing(_belowJar, Vector2Int.left);
+            yield return SettleDots();
+            SaveShot(directory, SeasonFilePrefix + name + PngExtension);
+            RenderArea(LotBounds(), 0f, LotPixelsPerUnit, Path.Combine(directory, SeasonFilePrefix + name + "_lot" + PngExtension));
+        }
+
         private static string Slot(string stationId, string itemId, int readyDay)
         {
             return PlayModeTestHelpers.AtelierSlotJson(stationId, itemId, readyDay);
@@ -321,6 +396,28 @@ namespace CatGames.CatVillage.Tests
             yield return null;
             Assert.IsTrue(Act(), "표지판의 동작이 거절됐다");
             yield return PlayModeTestHelpers.WaitUntil(() => confirm.IsOpen, "공방의 확인 창이 열림");
+            yield return null;
+        }
+
+        // 그 칸에서 아래를 보고 서서 화면과 터를 찍는다. 칸의 가운데와, 설비에 붙어 선 자리 (걸어 내려와 막힌 자리: 몸의 반지름만큼 위) 둘 다.
+        private IEnumerator ShootAbove(string directory, Vector2Int stand, string name)
+        {
+            StandFacing(stand, Vector2Int.down);
+            yield return SettleDots();
+            SaveShot(directory, AboveFilePrefix + name + PngExtension);
+            RenderArea(LotBounds(), 0f, LotPixelsPerUnit, Path.Combine(directory, AboveFilePrefix + name + "_lot" + PngExtension));
+
+            Mover.Teleport(World.CurrentRegion.CellToWorld(stand) + Vector3.down * PressedDrop);
+            yield return SettleDots();
+            SaveShot(directory, AboveFilePrefix + name + "_pressed" + PngExtension);
+        }
+
+        // 칸의 점이 고양이를 비켜 제자리를 찾을 때까지 기다린다 ([정지] 에서도 움직인다).
+        private IEnumerator SettleDots()
+        {
+            yield return null;
+            StationProp[] stations = Atelier.GetComponentsInChildren<StationProp>();
+            yield return PlayModeTestHelpers.WaitUntil(() => !Array.Exists(stations, station => station.IsMakingWay), "칸의 점이 제자리를 찾음");
             yield return null;
         }
 

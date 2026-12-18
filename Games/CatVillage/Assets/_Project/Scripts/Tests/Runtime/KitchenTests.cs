@@ -36,6 +36,10 @@ namespace CatGames.CatVillage.Tests
         // UI_Kitchen/Content/Window/Row<번호> 아래의 이름.
         private const string DishName = "Dish";
         private const string FirstIngredientIconPath = "Ingredient0/Icon";
+        private const string FirstIngredientCountPath = "Ingredient0/Count";
+
+        // 재료의 그림과 그 숫자의 칸 사이의 틈의 아래 한계 (캔버스 단위, M11b S18).
+        private const float MinIconCountGap = 6f;
         private const string IconNamePrefix = "SPR_Icon_";
 
         // 새 게임의 가방: 칸 0 호미, 1 물뿌리개, 2~3 씨앗, 4 부터 받은 칸, 끝 칸에 낚싯대.
@@ -182,6 +186,29 @@ namespace CatGames.CatVillage.Tests
                 IconNamePrefix + PlayModeTestHelpers.MinnowItemId,
                 RowSpriteName(FishSkewerRow, FirstIngredientIconPath),
                 "첫 줄의 재료 아이콘");
+
+            yield return CloseKitchen();
+        }
+
+        [UnityTest]
+        public IEnumerator IngredientIcon_KeepsAGapFromItsCount()
+        {
+            yield return LoadKitchen(true, null);
+            yield return OpenKitchen();
+
+            // 폭을 채우는 그림 (치즈, 생선) 이 숫자에 닿지 않게, 그림의 칸이 숫자의 칸보다 틈만큼 왼쪽에서 끝난다 (S18). 칸은 줄마다 같은 조립이다.
+            for (int row = 0; row < RecipeCount; row++)
+            {
+                Transform parent = KitchenRow(row).transform;
+                var icon = (RectTransform)parent.Find(FirstIngredientIconPath);
+                var count = (RectTransform)parent.Find(FirstIngredientCountPath);
+                float iconRight = icon.anchoredPosition.x + icon.rect.xMax;
+                float countLeft = count.anchoredPosition.x + count.rect.xMin;
+                Assert.GreaterOrEqual(
+                    countLeft - iconRight, MinIconCountGap, "재료의 그림과 숫자 사이에 틈이 없다: 줄 " + row.ToString(CultureInfo.InvariantCulture));
+                Assert.GreaterOrEqual(
+                    icon.anchoredPosition.x + icon.rect.xMin, ((RectTransform)icon.parent).rect.xMin, "재료의 그림이 제 칸의 왼쪽을 넘는다");
+            }
 
             yield return CloseKitchen();
         }

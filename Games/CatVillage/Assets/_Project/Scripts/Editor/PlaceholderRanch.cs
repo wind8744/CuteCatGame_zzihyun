@@ -60,11 +60,11 @@ namespace CatGames.CatVillage.Editor
         private const float MinAnimalScale = 0.25f;
         private const float MaxAnimalScale = 1f;
 
-        // 땅에 놓인 산출물의 배율 (M10b S4f). 그림은 가방 아이콘(128 px = 1.28 칸, 보이는 키 1.1 칸 안팎, S16)이라 그대로면 알이 닭보다 크다.
-        // 보이는 키는 알 약 0.22 칸(닭 0.33 칸보다 작다), 우유 약 0.36 칸(소 0.66 칸보다 작다). 주울 것이 눈에 띄게 너무 줄이지는 않는다.
-        private const float EggScale = 0.2f;
-        private const float MilkScale = 0.32f;
-        private const float MinProductScale = 0.2f;
+        // 땅에 놓인 산출물의 그림 (M11b S18). 가방 아이콘(128 px)을 0.2 배로 줄이면 겉선이 끊겨, 같은 꼴을 땅에 놓이는 크기로 따로 그린다
+        // (Art/Pipeline 의 make_icons.py 의 GROUND. 겉선 2 px). 보이는 키는 알 약 0.22 칸(닭 0.33 칸보다 작다), 우유 약 0.36 칸(소 0.66 칸보다 작다).
+        // 주울 것이 눈에 띄게 너무 작지는 않다. 줄이지 않고 그대로 놓는다. 키는 SmallThingSizeTests 가 잰다.
+        private const string ProductSpritePrefix = "/SPR_Produce_";
+        private const string ProductSpriteExtension = ".png";
 
         // 다가가 동작해야 하는 칸의 줄. 카메라는 지도 끝에서 멈추므로 지도의 아래 끝 세 줄은 핫바의 판에, 위 끝 두 줄은 시계의 판에 가린다.
         // 지도가 화면보다 커서(M10b S4g) 가운데의 줄은 카메라가 따라와 가리지 않는다.
@@ -110,14 +110,20 @@ namespace CatGames.CatVillage.Editor
                 QuestCoins);
         }
 
-        /// <summary>동물의 종의 표: id, 산출물, 그림의 배율, 산출물의 배율. id 는 에셋 이름에 들어간다.</summary>
+        /// <summary>동물의 종의 표: id, 산출물, 그림의 배율. id 는 에셋 이름에 들어간다.</summary>
         internal static AnimalSpec[] CreateAnimals()
         {
             return new[]
             {
-                new AnimalSpec(ChickenId, EggId, ChickenScale, EggScale),
-                new AnimalSpec(CowId, MilkId, CowScale, MilkScale),
+                new AnimalSpec(ChickenId, EggId, ChickenScale),
+                new AnimalSpec(CowId, MilkId, CowScale),
             };
+        }
+
+        /// <summary>그 산출물이 땅에 놓인 그림 (화풍 그림. PaintedArt.json 에 줄이 있다).</summary>
+        internal static string GetProductSpritePath(string productId)
+        {
+            return PaintedRegions.VillageFolder + ProductSpritePrefix + productId + ProductSpriteExtension;
         }
 
         /// <summary>
@@ -307,7 +313,7 @@ namespace CatGames.CatVillage.Editor
                     LoadRequiredAsset<ItemDefinition>(
                         PlaceholderWorldBuilder.DataFolder + ItemAssetPrefix + spec.ProductId + AssetExtension));
                 SetFloat(animal, "_scale", spec.Scale);
-                SetFloat(animal, "_productScale", spec.ProductScale);
+                SetObject(animal, "_productSprite", LoadRequiredAsset<Sprite>(GetProductSpritePath(spec.ProductId)));
                 definitions[i] = animal;
             }
 
@@ -443,14 +449,6 @@ namespace CatGames.CatVillage.Editor
                     throw Invalid(
                         "동물의 크기가 " + MinAnimalScale + " 이상 " + MaxAnimalScale + " 이하가 아니다: " + animal.Id + " = "
                         + animal.Scale);
-                }
-
-                // 산출물은 그 동물보다 작아야 한다 (배율로만 견준다. 보이는 키는 SmallThingSizeTests 가 잰다).
-                if (animal.ProductScale < MinProductScale || animal.ProductScale >= animal.Scale)
-                {
-                    throw Invalid(
-                        "산출물의 크기가 " + MinProductScale + " 이상, 동물의 크기 미만이 아니다: " + animal.Id + " = "
-                        + animal.ProductScale);
                 }
             }
         }
@@ -874,18 +872,16 @@ namespace CatGames.CatVillage.Editor
         /// <summary>동물의 종의 표의 한 줄.</summary>
         internal sealed class AnimalSpec
         {
-            public AnimalSpec(string id, string productId, float scale, float productScale)
+            public AnimalSpec(string id, string productId, float scale)
             {
                 Id = id;
                 ProductId = productId;
                 Scale = scale;
-                ProductScale = productScale;
             }
 
             public string Id { get; }
             public string ProductId { get; }
             public float Scale { get; }
-            public float ProductScale { get; }
         }
 
         /// <summary>자리의 표의 한 줄. 칸은 목장 지역의 칸이다.</summary>

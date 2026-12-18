@@ -475,8 +475,7 @@ namespace CatGames.CatVillage.Gameplay
 
                 if (_ledger.HasProduct(i, _day))
                 {
-                    _products[i].Show(
-                        region.CellToWorld(_settings.GetProductCell(i)), definition.Product.Icon, definition.ProductScale);
+                    _products[i].Show(region.CellToWorld(_settings.GetProductCell(i)), definition.ProductSprite);
                 }
                 else
                 {

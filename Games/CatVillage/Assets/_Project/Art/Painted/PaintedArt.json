@@ -55,6 +55,8 @@
     { "_file": "Village/SPR_AtelierStation_AgingShelf.png", "_kind": "TallProp", "_atlas": "ATL_Props" },
     { "_file": "Village/SPR_ExpansionBadge_On.png", "_kind": "TallProp", "_atlas": "ATL_Props" },
     { "_file": "Village/SPR_ExpansionBadge_Off.png", "_kind": "TallProp", "_atlas": "ATL_Props" },
+    { "_file": "Village/SPR_Produce_Egg.png", "_kind": "TallProp", "_atlas": "ATL_Props" },
+    { "_file": "Village/SPR_Produce_Milk.png", "_kind": "TallProp", "_atlas": "ATL_Props" },
     { "_file": "Village/SPR_Fence_E.png", "_kind": "Fence", "_atlas": "ATL_Props" },
     { "_file": "Village/SPR_Fence_ES.png", "_kind": "Fence", "_atlas": "ATL_Props" },
     { "_file": "Village/SPR_Fence_ESW.png", "_kind": "Fence", "_atlas": "ATL_Props" },

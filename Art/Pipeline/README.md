@@ -87,13 +87,15 @@ python make_village.py --sheets <검수 폴더>           # 게임용 PNG → Pa
 ## 아이콘 (M10b S5b, M11b S16)
 ```bash
 python generate.py village icon_coin,icon_carrot --out ../Icons   # 원본 → Art/Icons/ (spec 의 village.items.icon_*)
-python make_icons.py                                              # → Painted/Icons/SPR_Icon_<이름>.png (128²)
+python make_icons.py                                              # → Painted/Icons/SPR_Icon_<이름>.png (128²), Painted/Village/SPR_Produce_<이름>.png
 ```
 - 원본을 오리고 외곽선(게임 3 px)을 둘러 112² 상자에 맞춰 128² 가운데에 둔다 (`make_village.cut_prop` 을 쓴다). 피벗은 가운데.
 - **톱니·괭이·무·낚싯대는 코드로 그린다** (생성이 세 번씩 다른 물건으로 나왔다. 버린 시드는 spec 의 `tried`). 4배로 그려 줄인다.
 - **먹을 것 열셋 (달걀·우유, 가공품 셋, 요리 여덟) 도 코드로 그린다** (S16, `FOODS`. 공방의 설비와 같은 `make_atelier.Painter`). 셋을 먼저 생성해 견줬다 (animagine-xl-4.0-opt, 한 장 2분 반):
   절임 달걀 (시드 6601) 은 달걀이 없는 초록 물병, 치즈 오믈렛 (6611) 은 붉은 소스가 흘러내리는 돔, 숙성 치즈 (6621) 는 껍질 없는 노란 조각이었다.
   선이 가늘고 그림마다 크기가 달라 44 px 에서 뭉개지고, 치즈 / 숙성 치즈처럼 짝을 지어 갈라야 하는 것을 맞출 수 없다.
+- **먹을 것 열셋은 112² 상자에 맞춘다** (M11b S18, `icon()`): 겉선까지의 범위를 먼저 재서 넘치는 것만 줄이고 가운데에 놓는다. 겉선은 놓은 뒤에 둘러 굵기가 그대로다 (`Painter` 의 `view`). 줄이지 않는 그림은 정수 px 만 옮긴다.
+- **땅에 놓이는 달걀과 우유** (M11b S18, `GROUND` → `Painted/Village/SPR_Produce_<이름>.png`): 같은 `FOODS` 의 그림을 작은 캔버스 (보이는 키 22 / 36 px) 에 2 px 겉선으로 다시 그린다. 128² 아이콘을 0.2 배로 줄이면 겉선이 0.7 px 가 되어 끊긴다. 키 큰 소품의 규격 (발 피벗, 맨 아래 4 px) 이고 게임이 1 배로 놓는다. `PaintedArt.json` 에는 TallProp, `ATL_Props` 로 넣는다.
 - 이름은 아이템의 id 다. 게임은 `PaintedIcons` 의 이름 목록에 있는 것만 새 그림으로 바꾼다. 아이콘을 더하면 `PaintedArt.json` (Icon, `ATL_Icons`)과 그 목록에 함께 넣는다.
 - 결정적: 같은 원본이면 같은 바이트.
 

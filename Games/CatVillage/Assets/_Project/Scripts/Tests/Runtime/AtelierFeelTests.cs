@@ -25,7 +25,7 @@ namespace CatGames.CatVillage.Tests
         private const string EconomySectionId = "economy";
         private const string HutObjectName = "AtelierHut";
         private const string CheeseVatId = "CheeseVat";
-        private const string FirstDotPath = "Picture/Dot0";
+        private const string FirstDotPath = "Picture/Row/Dot0";
 
         private const int BuildPrice = 4000;
         private const int SecondPrice = 12000;
@@ -273,7 +273,7 @@ namespace CatGames.CatVillage.Tests
             Time.captureDeltaTime = FrameSeconds;
             yield return null;
             StationProp vat = _stations[CheeseVat];
-            Assert.IsTrue(vat.IsCalling, "전제: 다 된 것이 있어 판에 밝은 테가 있다");
+            Assert.IsTrue(vat.IsCalling, "전제: 다 된 것이 있어 판에 짙은 테가 있다");
             Assert.IsFalse(_stations[PickleJar].IsCalling, "다 된 것이 없는 항아리의 판이 밝다");
             StandFacing(_leftOfVat, Vector2Int.right);
             yield return null;
@@ -316,18 +316,18 @@ namespace CatGames.CatVillage.Tests
             Transform still = _stations[PickleJar].transform.Find(FirstDotPath);
             Assert.IsNotNull(ready);
             Assert.IsNotNull(still);
-            float stillHeight = still.localPosition.y;
+            float stillHeight = still.position.y;
             float lowest = float.PositiveInfinity;
             float highest = float.NegativeInfinity;
             int resting = 0;
             for (int i = 0; i < HopWatchFrames; i++)
             {
                 yield return null;
-                float height = ready.localPosition.y;
+                float height = ready.position.y;
                 lowest = Mathf.Min(lowest, height);
                 highest = Mathf.Max(highest, height);
                 resting += Mathf.Abs(height - lowest) < Tolerance ? 1 : 0;
-                Assert.AreEqual(stillHeight, still.localPosition.y, Tolerance, "다 된 것이 없는 설비의 점이 움직인다");
+                Assert.AreEqual(stillHeight, still.position.y, Tolerance, "다 된 것이 없는 설비의 점이 움직인다");
             }
 
             Assert.Greater(highest - lowest, MinHop, "다 된 설비의 점이 뛰지 않는다");

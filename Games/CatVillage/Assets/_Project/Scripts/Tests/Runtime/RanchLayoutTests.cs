@@ -40,9 +40,9 @@ namespace CatGames.CatVillage.Tests
         private const float ChickenLift = -0.28125f;
         private const float CowLift = -0.171875f;
 
-        // 땅에 놓인 산출물의 배율 (PlaceholderRanch, M10b S4f). 같은 16 px 한 칸 그림이라 배율이 곧 크기다.
-        private const float EggScale = 0.2f;
-        private const float MilkScale = 0.32f;
+        // 땅에 놓인 산출물의 그림 (M11b S18). 가방 아이콘을 줄인 것이 아니라 땅에 놓이는 크기로 따로 그린 것이라 줄이지 않고 놓는다.
+        private const string EggGroundSpriteName = "SPR_Produce_Egg";
+        private const string MilkGroundSpriteName = "SPR_Produce_Milk";
 
         private const int StartDay = 2;
         private const float PositionTolerance = 0.001f;
@@ -118,14 +118,14 @@ namespace CatGames.CatVillage.Tests
                 AnimalProduct product = ProductObject(i);
                 Assert.IsTrue(product.gameObject.activeInHierarchy, "전제: 어제 돌본 동물의 산출물이 놓여 있다: " + i);
 
-                // 산출물은 제 칸의 가운데에 줄어 놓이고, 제 동물보다 작게 그려진다 (알 < 닭, 우유 < 소).
-                float expected = i == Cow ? MilkScale : EggScale;
-                Vector3 cellCenter = region.CellToWorld(RanchData.GetProductCell(i));
-                Assert.AreEqual(cellCenter.x, product.transform.position.x, PositionTolerance, "산출물이 칸의 가운데에 있지 않다 (x): " + i);
-                Assert.AreEqual(cellCenter.y, product.transform.position.y, PositionTolerance, "산출물이 칸의 가운데에 있지 않다 (y): " + i);
-                Assert.AreEqual(expected, product.transform.lossyScale.y, PositionTolerance, "산출물의 배율: " + i);
-
+                // 산출물은 땅에 놓이는 제 그림으로, 줄이지 않고, 그림의 가운데가 제 칸의 가운데에 오게 놓인다. 제 동물보다 작게 그려진다 (알 < 닭, 우유 < 소).
                 SpriteRenderer productSprite = product.GetComponent<SpriteRenderer>();
+                Vector3 cellCenter = region.CellToWorld(RanchData.GetProductCell(i));
+                Assert.AreEqual(i == Cow ? MilkGroundSpriteName : EggGroundSpriteName, productSprite.sprite.name, "산출물의 그림: " + i);
+                Assert.AreEqual(cellCenter.x, productSprite.bounds.center.x, PositionTolerance, "산출물이 칸의 가운데에 있지 않다 (x): " + i);
+                Assert.AreEqual(cellCenter.y, productSprite.bounds.center.y, PositionTolerance, "산출물이 칸의 가운데에 있지 않다 (y): " + i);
+                Assert.AreEqual(Vector3.one, product.transform.lossyScale, "산출물의 그림을 줄이거나 늘렸다: " + i);
+
                 SpriteRenderer animalSprite = ChildRenderer(AnimalObject(i).transform, AnimalSpriteChildName);
                 Assert.Less(productSprite.bounds.size.y, animalSprite.bounds.size.y, "산출물이 동물보다 크다: " + i);
                 Assert.Less(productSprite.bounds.size.x, animalSprite.bounds.size.x, "산출물이 동물보다 넓다: " + i);
