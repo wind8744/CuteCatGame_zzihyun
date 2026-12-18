@@ -20,7 +20,7 @@
 | `make_sprites.py` | 고양이 자세 원본 전부 → 스프라이트. 고양이마다 배율 하나 (아래) |
 | `contact_sheet.py` | 여러 PNG 를 이름표 붙여 한 장에 모으는 검토용 |
 | `make_village.py` | 마을 원본 → 땅 타일·가장자리·소품·울타리 PNG, 검수 시트 (아래 "마을") |
-| `make_icons.py` | 아이템 아이콘 128² PNG: 첫날 것은 원본에서, 먹을 것 열셋은 코드로 (아래 "아이콘") |
+| `make_icons.py` | 아이템 아이콘 128² PNG: 스물여덟 장 전부 코드로 그린다 (아래 "아이콘") |
 | `make_atelier.py` | 공방의 그림 (M11b S9, S16): 설비 셋과 오두막 1·2단계를 코드로 그린다 (표지판과 같은 문법). `--out` 을 꼭 준다. 게임 폴더는 `Painted/Village` (`PaintedArt.json`) |
 
 ## 단계와 명령
@@ -85,20 +85,28 @@ python make_village.py --sheets <검수 폴더>           # 게임용 PNG → Pa
   - 버린 길: ComfyUI(animagine-xl-4.0-opt) 로 표지판을 세 장 뽑아 봤다 (시드 4101–4103). 게시판처럼 세로로 길거나 기둥이 없거나 선이 가늘어 마을 소품 옆에서 따로 놀았고, 판 위의 그림을 밭·축사로 바꿔 끼울 수도 없어 쓰지 않았다.
 - 검수 시트: `all.png` (전부), `seams_3x3.png` (타일마다 3×3) + `seams_3x3_mix_*.png` (풀 변형 섞기), `seasons4.png`, `village_composite.png` (지도를 실제 크기로 흉내 낸 합성, 고양이 몇 마리), `village_night_approx.png` (곱하기로 흉내 낸 밤. 실제 조명은 Unity).
 
-## 아이콘 (M10b S5b, M11b S16)
+## 아이콘 (M10b S5b, M11b S16, M11c S19b)
 ```bash
-python generate.py village icon_coin,icon_carrot --out ../Icons   # 원본 → Art/Icons/ (spec 의 village.items.icon_*)
-python make_icons.py                                              # → Painted/Icons/SPR_Icon_<이름>.png (128²), Painted/Village/SPR_Produce_<이름>.png
+python make_icons.py --out DIR --ground-out DIR2   # → SPR_Icon_<이름>.png (128²) 스물여덟 장, SPR_Produce_<이름>.png 두 장
+python make_icons.py                               # 게임 폴더에 바로: Painted/Icons, Painted/Village
 ```
-- 원본을 오리고 외곽선(게임 3 px)을 둘러 112² 상자에 맞춰 128² 가운데에 둔다 (`make_village.cut_prop` 을 쓴다). 피벗은 가운데.
-- **톱니·괭이·무·낚싯대는 코드로 그린다** (생성이 세 번씩 다른 물건으로 나왔다. 버린 시드는 spec 의 `tried`). 4배로 그려 줄인다.
-- **먹을 것 열셋 (달걀·우유, 가공품 셋, 요리 여덟) 도 코드로 그린다** (S16, `FOODS`. 공방의 설비와 같은 `make_atelier.Painter`). 셋을 먼저 생성해 견줬다 (animagine-xl-4.0-opt, 한 장 2분 반):
-  절임 달걀 (시드 6601) 은 달걀이 없는 초록 물병, 치즈 오믈렛 (6611) 은 붉은 소스가 흘러내리는 돔, 숙성 치즈 (6621) 는 껍질 없는 노란 조각이었다.
-  선이 가늘고 그림마다 크기가 달라 44 px 에서 뭉개지고, 치즈 / 숙성 치즈처럼 짝을 지어 갈라야 하는 것을 맞출 수 없다.
-- **먹을 것 열셋은 112² 상자에 맞춘다** (M11b S18, `icon()`): 겉선까지의 범위를 먼저 재서 넘치는 것만 줄이고 가운데에 놓는다. 겉선은 놓은 뒤에 둘러 굵기가 그대로다 (`Painter` 의 `view`). 줄이지 않는 그림은 정수 px 만 옮긴다.
+- **전부 코드로 그린다** (`make_atelier.Painter`: 납작한 색, 도형마다 3.6 px 겉선, 가는 안쪽 선. 피벗은 가운데). 한 판에 화풍이 섞이지 않게 하려는 것이다 (decisions §9 187).
+  - `FOODS` 열셋 (M11b S16): 달걀·우유, 가공품 셋, 요리 여덟.
+  - `BASICS` 열다섯 (M11c S19b): 씨앗 봉투 넷, 무, 당근, 캣닢, 낚싯대, 동전, 톱니, 피라미, 송어, 버섯, 클로버, 양배추. 앞의 열은 생성 그림 (톱니·무·낚싯대는 옛 코드 그림), 뒤의 다섯은 16 px 임시 그림이었다.
+- **112² 상자에 맞춘다** (M11b S18, `icon()`): 겉선까지의 범위를 먼저 재서 넘치는 것만 줄이고 가운데에 놓는다. 겉선은 놓은 뒤에 둘러 굵기가 그대로다 (`Painter` 의 `view`). 줄이지 않는 그림은 정수 px 만 옮긴다. 작은 것 (피라미) 은 키우지 않는다.
+- **서로 갈리게** (48 px, 회색으로 바꿔도 모양으로):
+  - 피라미는 가늘고 비스듬한 은빛에 옆줄 하나 (생선 꼬치의 그 생선), 송어는 통통한 초록 등에 점·분홍 띠·지느러미 둘.
+  - 초록 셋: 클로버는 청록 하트 잎 셋, 캣닢은 줄기에 마주난 잎과 연보라 꽃이삭, 양배추는 옅은 둥근 통에 겉잎.
+  - 씨앗 봉투 (`seed_packet`): 윗단 띠의 색 (분홍·주황·초록·노랑) 과 가운데 작물 그림. 새 씨앗은 띠 색과 그림만 주면 된다.
+- **요리 속의 같은 재료와 색을 맞춘다**: 당근 `CARROT`·`LEAF` (당근 케이크), 양배추 `LEAF_LIGHT` 에 `LEAF` 잎맥 (달걀 샐러드), 피라미 `FISH` (생선 꼬치). 색 상수를 함께 쓴다.
+- **동전과 톱니는 HUD 에 늘 떠 있다**: 옛 그림과 같은 크기다 (동전 112², 톱니 106²). 광택은 없앴다 (화풍 가이드).
+- **낚싯줄만 겉선이 없다** (`Painter.shape(..., outline=False)`): 그 자체가 선이라 겉선 굵기의 줄 하나로 그린다.
 - **땅에 놓이는 달걀과 우유** (M11b S18, `GROUND` → `Painted/Village/SPR_Produce_<이름>.png`): 같은 `FOODS` 의 그림을 작은 캔버스 (보이는 키 22 / 36 px) 에 2 px 겉선으로 다시 그린다. 128² 아이콘을 0.2 배로 줄이면 겉선이 0.7 px 가 되어 끊긴다. 키 큰 소품의 규격 (발 피벗, 맨 아래 4 px) 이고 게임이 1 배로 놓는다. `PaintedArt.json` 에는 TallProp, `ATL_Props` 로 넣는다.
 - 이름은 아이템의 id 다. 게임은 `PaintedIcons` 의 이름 목록에 있는 것만 새 그림으로 바꾼다. 아이콘을 더하면 `PaintedArt.json` (Icon, `ATL_Icons`)과 그 목록에 함께 넣는다.
-- 결정적: 같은 원본이면 같은 바이트.
+- 결정적: 같은 코드면 같은 바이트.
+- 버린 길 (생성): 첫날 아이콘 열은 `generate.py village icon_*` 로 만든 원본 (`Art/Icons/`, spec 의 `village.items.icon_*`) 을 오려 썼고 톱니·괭이·무·낚싯대는 세 번씩 다른 물건으로 나와 코드로 그렸다. 먹을 것도 셋을 생성해 견줬다 (animagine-xl-4.0-opt, 한 장 2분 반):
+  절임 달걀 (시드 6601) 은 달걀이 없는 초록 물병, 치즈 오믈렛 (6611) 은 붉은 소스가 흘러내리는 돔, 숙성 치즈 (6621) 는 껍질 없는 노란 조각이었다.
+  선이 가늘고 그림마다 크기가 달라 44 px 에서 뭉개지고, 짝을 지어 갈라야 하는 것을 맞출 수 없다. `make_icons.py` 는 이제 그 원본을 읽지 않는다.
 
 ## spec.json 의 뜻
 - `common.style / quality / negative` 프롬프트 공통 조각. 최종 프롬프트는 `태그, style, quality`.
