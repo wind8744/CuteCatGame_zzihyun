@@ -379,6 +379,13 @@ namespace CatGames.CatMakja.Tests.PlayMode
                 Assert.IsFalse(rule.Overlaps(PixelRect((RectTransform)Find(PauseButton).transform, camera)), where + "변형 규칙이 멈춤 단추를 가렸다");
             }
 
+            if (canvasNames[0] == EndingCanvas)
+            {
+                // 벽의 깃발 줄은 건너뛰기 단추의 밑에 걸린다
+                Rect bunting = PixelRect((RectTransform)Find(EndingCanvas + "/Backdrop/Bunting").transform, camera);
+                Assert.IsFalse(bunting.Overlaps(PixelRect((RectTransform)Find(EndingCanvas + "/SkipButton").transform, camera)), where + "깃발 줄이 건너뛰기 단추에 걸렸다");
+            }
+
             if (canvasNames[0] == HudCanvas)
             {
                 Rect item = PixelRect((RectTransform)Find(ItemButton).transform, camera);
