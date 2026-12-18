@@ -46,8 +46,9 @@ python contact_sheet.py sheet.png Hero/*.png --cols 4          # 검토용 한 �
 
 ## 고양이 스프라이트 (`make_sprites.py`)
 ```bash
-python make_sprites.py Hero Mochi Nabi Kkami --out <Painted/Cats 폴더>   # <out>/<이름>/SPR_Cat<이름>[_<털>]_<자세>.png
+python make_sprites.py Hero Mochi Nabi Kkami   # → Shared/com.catgames.cats/Runtime/Art/<이름>/SPR_Cat<이름>[_<털>]_<자세>.png
 ```
+- 고양이 그림은 두 게임이 함께 쓰는 공통 패키지(`com.catgames.cats`)에 있다. 쓴 뒤에는 Unity 에서 `CatGames/Cats/Rebuild Pose Sets` (들여오기와 자세 모음)를 돌리고, 게임마다 아틀라스를 다시 묶는다 (CatVillage 는 `CatGames/Setup/Build Painted Art`). 머리의 자리와 그림이 보는 쪽의 표는 `CatPoseSetBuilder` 에 있다.
 - **고양이마다 배율 하나.** 배율 = `post.stand_height`(160 px) ÷ (`cats.<이름>.sprite.scale_fur` 털의 stand 를 오려 자른 키). 그 고양이의 모든 털·자세에 같은 배율을 쓴다 (주인공은 털 셋 공통, 기준은 cheese_tabby stand). 자세마다 맞춤 배율을 쓰면 걷기와 앉기의 크기가 달라진다. 캔버스에 넘치면 줄이고 `**` 경고를 찍는다.
 - **자세별 보정 `scale_adjust` (S3c).** 배율 하나만 쓰면 자세마다 그림 속 머리:몸 비율이 달라 머리 크기가 어긋난다 (모찌 기쁨은 머리가 서기의 1.3배, 나비 걷기는 0.75배). 게임에서 같은 고양이로 읽히는 데는 몸 키보다 머리 크기가 더 크게 작용하므로, 한 고양이 안에서 머리 너비(양 볼 끝, 수염 뺌)를 서기의 ±10% 안에 두도록 어긋난 장에만 보정 배율을 곱한다. 값은 256² 스프라이트에서 손으로 잰 머리 너비의 비율에서 왔다. 그림을 다시 뽑으면 다시 잰다.
 - `poses.<자세>.flip: true` 는 원본을 좌우로 뒤집는다 (walk 는 오른쪽 보기로 통일. 게임이 flipX 로 뒤집는다).

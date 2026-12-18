@@ -9,6 +9,8 @@ namespace CatGames.Cats
     /// 그림은 이 오브젝트의 자식이어야 한다. 트윈은 자식만 움직이므로 이 오브젝트의 자리(이동, 충돌, 정렬의 발바닥)는 그대로다.
     /// 상태는 쓰는 쪽(게임)이 정한다: SetState 는 되풀이하는 바탕 상태, PlayOnce 는 잠깐 그린 뒤 바탕으로 돌아가는 상태다.
     /// 바라보는 좌우(SetFacingLeft)는 쓰는 쪽이 정하고, 자세 그림마다 원래 보는 쪽(CatPoseSet.GetFacing)과 견주어 그림을 뒤집는다 (SpriteRenderer.flipX).
+    /// 위로 달리는 뒷모습(CatRunBackSet)은 선택이다: 꽂은 게임만 SetRunBackStep 으로 걸음마다 켠다. 걷는 자세의 상태에서만 보인다.
+    /// 몸싸움 자세(CatActionSet)도 선택이다: 꽂은 게임만 SetActionPose 로 켜고, 켠 동안은 상태와 상관없이 그 그림이다 (트윈은 상태의 것 그대로).
     /// 매 프레임의 갱신(Update, Tick)은 할당하지 않는다. 그림의 쉬는 자세는 자리 0, 크기 1, 회전 0 이다.
     /// </summary>
     [DisallowMultipleComponent]
@@ -25,6 +27,10 @@ namespace CatGames.Cats
         private float _onceLength;
         private bool _isReady;
         private bool _isFacingLeft;
+        private CatRunBackSet _runBack;
+        private CatRunBackStep _runBackStep;
+        private CatActionSet _actions;
+        private CatActionPose _actionPose;
 
         // 지금 상태 위에 더하는 짧은 트윈 (Nudge): 남은 시간, 전체 시간, 가장 높이 뜨는 거리, 가장 크게 기우는 각.
         private float _nudgeLeft;
@@ -46,6 +52,16 @@ namespace CatGames.Cats
 
         /// <summary>고양이가 왼쪽을 보면 true. 그림이 뒤집혔는지(flipX)가 아니라 고양이가 보는 쪽이다.</summary>
         public bool IsFacingLeft => _isFacingLeft;
+
+        /// <summary>지금 뒷모습 그림을 그리고 있으면 true.</summary>
+        public bool IsShowingRunBack =>
+            _isReady && !IsShowingAction && _runBackStep != CatRunBackStep.None && _runBack != null && _motion.Get(_state).Pose == CatPose.Walk;
+
+        /// <summary>지금 몸싸움 자세 그림을 그리고 있으면 true.</summary>
+        public bool IsShowingAction => _isReady && _actionPose != CatActionPose.None && _actions != null;
+
+        /// <summary>지금 그리는 몸싸움 자세. 그리고 있지 않으면 None 이다 (켰어도 꽂은 모음이 없으면 None).</summary>
+        public CatActionPose ActionPose => IsShowingAction ? _actionPose : CatActionPose.None;
 
         /// <summary>Nudge 로 더한 짧은 트윈이 아직 남아 있으면 true.</summary>
         public bool IsNudging => _nudgeLeft > 0f;
@@ -160,6 +176,88 @@ namespace CatGames.Cats
             }
         }
 
+        /// <summary>
+        /// 위로 달리는 뒷모습을 꽂는다. null 이면 뺀다. 털을 바꿀 때 SetPoses 와 함께 부른다. Awake 전에 불러도 된다.
+        /// 그림이 모자란 모음이면 ArgumentException.
+        /// </summary>
+        public void SetRunBack(CatRunBackSet runBack)
+        {
+            if (runBack != null && !runBack.IsComplete)
+            {
+                throw new ArgumentException("뒷모습 그림이 모자란다: " + runBack.name, nameof(runBack));
+            }
+
+            _runBack = runBack;
+            if (_isReady)
+            {
+                ShowPose();
+            }
+        }
+
+        /// <summary>
+        /// 뒷모습의 걸음을 정한다. None 이면 표준 자세로 돌아간다. 걷는 자세(Walk, Run 상태)일 때만 보이고, 꽂은 뒷모습이 없으면 아무것도 바뀌지 않는다.
+        /// 상태와 트윈은 그대로다. 뒷모습은 좌우로 뒤집지 않는다. 같은 걸음이면 아무것도 하지 않는다. 할당이 없다.
+        /// </summary>
+        public void SetRunBackStep(CatRunBackStep step)
+        {
+            if (step < CatRunBackStep.None || step > CatRunBackStep.Right)
+            {
+                throw new ArgumentOutOfRangeException(nameof(step), step, "모르는 걸음이다");
+            }
+
+            if (_runBackStep == step)
+            {
+                return;
+            }
+
+            _runBackStep = step;
+            if (_isReady)
+            {
+                ShowPose();
+            }
+        }
+
+        /// <summary>
+        /// 몸싸움 자세 그림을 꽂는다. null 이면 뺀다. 털을 바꿀 때 SetPoses 와 함께 부른다. Awake 전에 불러도 된다.
+        /// 그림이 모자란 모음이면 ArgumentException.
+        /// </summary>
+        public void SetActions(CatActionSet actions)
+        {
+            if (actions != null && !actions.IsComplete)
+            {
+                throw new ArgumentException("몸싸움 자세 그림이 모자란다: " + actions.name, nameof(actions));
+            }
+
+            _actions = actions;
+            if (_isReady)
+            {
+                ShowPose();
+            }
+        }
+
+        /// <summary>
+        /// 몸싸움 자세를 정한다. None 이면 표준 자세(와 뒷모습)로 돌아간다. 켠 동안은 어느 상태에서나 그 그림이고 뒷모습보다 먼저다. 꽂은 모음이 없으면 아무것도 바뀌지 않는다.
+        /// 상태와 트윈은 그대로다. 옆모습과 시무룩은 볼 쪽(SetFacingLeft)에 맞춰 뒤집고, 위로 밀치기는 뒷모습이라 뒤집지 않는다. 같은 자세면 아무것도 하지 않는다. 할당이 없다.
+        /// </summary>
+        public void SetActionPose(CatActionPose pose)
+        {
+            if (pose < CatActionPose.None || pose > CatActionPose.Tearful)
+            {
+                throw new ArgumentOutOfRangeException(nameof(pose), pose, "모르는 자세다");
+            }
+
+            if (_actionPose == pose)
+            {
+                return;
+            }
+
+            _actionPose = pose;
+            if (_isReady)
+            {
+                ShowPose();
+            }
+        }
+
         /// <summary>시간을 deltaTime 초 흘리고 그림과 트윈을 갱신한다. Update 가 매 프레임 부르는 것과 같은 길이고 테스트가 시간을 넘길 때도 쓴다. 할당이 없다.</summary>
         public void Tick(float deltaTime)
         {
@@ -241,13 +339,34 @@ namespace CatGames.Cats
 
         private void ShowPose()
         {
-            _renderer.sprite = _poses.GetSprite(_motion.Get(_state).Pose);
+            if (IsShowingAction)
+            {
+                _renderer.sprite = _actions.GetSprite(_actionPose);
+            }
+            else
+            {
+                _renderer.sprite = IsShowingRunBack ? _runBack.GetSprite(_runBackStep) : _poses.GetSprite(_motion.Get(_state).Pose);
+            }
+
             ApplyFlip();
         }
 
-        // 그림이 원래 보는 쪽과 볼 쪽이 다르면 뒤집는다.
+        // 그림이 원래 보는 쪽과 볼 쪽이 다르면 뒤집는다. 뒷모습은 뒤집으면 무늬의 자리가 바뀌므로 그대로 둔다.
         private void ApplyFlip()
         {
+            if (IsShowingAction)
+            {
+                bool actionFacesLeft = _actions.GetFacing(_actionPose) == CatFacing.Left;
+                _renderer.flipX = _actionPose != CatActionPose.ShoveBack && _isFacingLeft != actionFacesLeft;
+                return;
+            }
+
+            if (IsShowingRunBack)
+            {
+                _renderer.flipX = false;
+                return;
+            }
+
             bool spriteFacesLeft = _poses.GetFacing(_motion.Get(_state).Pose) == CatFacing.Left;
             _renderer.flipX = _isFacingLeft != spriteFacesLeft;
         }

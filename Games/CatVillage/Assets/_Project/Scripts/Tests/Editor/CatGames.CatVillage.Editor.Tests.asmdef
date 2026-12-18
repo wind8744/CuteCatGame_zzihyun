@@ -13,7 +13,9 @@
     "Unity.Addressables",
     "Unity.Addressables.Editor",
     "Unity.TextMeshPro",
-    "Unity.InputSystem"
+    "Unity.InputSystem",
+    "CatGames.Core.Localization",
+    "CatGames.UI"
   ],
   "includePlatforms": [
     "Editor"

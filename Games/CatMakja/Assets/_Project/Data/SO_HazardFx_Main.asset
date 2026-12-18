@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 54668f29e78af4351aa365bd9ddfd3c8, type: 3}
+  m_Name: SO_HazardFx_Main
+  m_EditorClassIdentifier: CatGames.CatMakja::CatGames.CatMakja.Data.HazardFxAsset
+  _fanIdleSpeed: 90
+  _fanWarnSpeed: 720
+  _fanBlowSpeed: 1440
+  _streakSpeed: 7
+  _streakAlpha: 0.85
+  _laundrySway: 3
+  _laundrySwaySpeed: 11
+  _laundryPlace: 0.7
+  _stride: 1.5
+  _bootLift: 0.45
+  _bootSize: 0.9
+  _bellDegrees: 22
+  _bellSpeed: 22
+  _patrolShake: 0.02
+  _patrolShakeSpeed: 40
+  _coverAlpha: 0.35
+  _fadePerSecond: 5
+  _warningSize: 1
+  _warningPulseSpeed: 9
+  _pathGap: 0.8
+  _pathFlow: 6

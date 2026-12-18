@@ -8,6 +8,7 @@ using CatGames.CatVillage.Data;
 using CatGames.CatVillage.UI;
 using CatGames.Core;
 using CatGames.Core.Events;
+using CatGames.UI;
 using NUnit.Framework;
 
 namespace CatGames.CatVillage.Tests

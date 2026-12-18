@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0fa61bdf10fa843edb13b17af9084eac, type: 3}
+  m_Name: SO_CatActionSet_HeroGreyTabby
+  m_EditorClassIdentifier: CatGames.Cats::CatGames.Cats.CatActionSet
+  _runSideA: {fileID: 21300000, guid: 4637428a515384894bb9e1d8b64efcdb, type: 3}
+  _runSideB: {fileID: 21300000, guid: abf1791be872c4cbd83f8468bcc3106f, type: 3}
+  _shoveSide: {fileID: 21300000, guid: 4c42b10b84d9d46d99d4236c8e3e0bcb, type: 3}
+  _shoveBack: {fileID: 21300000, guid: ea34803b5162245549b3c8a7e4ded1aa, type: 3}
+  _tearful: {fileID: 21300000, guid: ce77eb7522e5544eebd218a5575667cf, type: 3}
+  _runSideACrown: {x: 0.2, y: 1.64}
+  _runSideBCrown: {x: 0.2, y: 1.64}
+  _shoveSideCrown: {x: 0.32, y: 1.61}
+  _shoveBackCrown: {x: 0.15, y: 1.72}
+  _tearfulCrown: {x: 0, y: 1.34}
+  _tearfulFacing: 1

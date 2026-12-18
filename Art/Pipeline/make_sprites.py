@@ -6,7 +6,7 @@
 자세의 `scale_adjust` (털마다 fur_overrides 로도) 는 그 배율에 곱하는 보정이다. 자세마다 그림 속 머리와 몸의
 비율이 달라 배율 하나로는 머리 크기가 어긋나는 장만 보정한다 (목표: 한 고양이 안에서 머리 너비 ±10%).
 
-  python make_sprites.py Hero Mochi --raw ../Cats --out DIR
+  python make_sprites.py Hero Mochi --raw ../Cats [--out DIR]   (--out 기본: 공통 패키지 com.catgames.cats 의 Runtime/Art)
 출력 이름: <sprite.prefix>[_<털PascalCase>]_<자세PascalCase>.png"""
 import argparse
 import json
@@ -19,6 +19,8 @@ from scipy import ndimage
 import postprocess as pp
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+# 고양이 자세 그림은 두 게임이 함께 쓰는 공통 패키지에 있다 (CatMakja M1 S2 에서 CatVillage 에서 옮김).
+PACKAGE_OUT = os.path.normpath(os.path.join(HERE, "..", "..", "Shared", "com.catgames.cats", "Runtime", "Art"))
 DEFAULT_RAW = os.path.normpath(os.path.join(HERE, "..", "Cats"))
 
 
@@ -236,7 +238,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("cats", nargs="+")
     ap.add_argument("--raw", default=DEFAULT_RAW)
-    ap.add_argument("--out", required=True, help="출력 폴더 (고양이마다 <out>/<이름>/ 하위)")
+    ap.add_argument("--out", default=PACKAGE_OUT, help="출력 폴더 (고양이마다 <out>/<이름>/ 하위). 기본은 공통 패키지의 Runtime/Art")
     a = ap.parse_args(argv)
     with open(os.path.join(HERE, "spec.json"), encoding="utf-8") as f:
         spec = json.load(f)

@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2218fc41c635a4feda7c4c7851af5edf, type: 3}
+  m_Name: SO_Mutator_ItemFeast
+  m_EditorClassIdentifier: CatGames.CatMakja::CatGames.CatMakja.Data.MutatorAsset
+  _mutatorName: ItemFeast
+  _launchScale: 0
+  _cucumbersPerSection: 0
+  _cucumberAside: 0
+  _itemRefillSeconds: 8
+  _yarnEverySeconds: 0
+  _yarnRadius: 0
+  _yarnSpeed: 0
+  _yarnPower: 0
+  _yarnLane: 0

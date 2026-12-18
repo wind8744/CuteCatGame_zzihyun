@@ -1,0 +1,2291 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e9620f8c34305754d8cc9a7e49e852d9, type: 3}
+  m_Name: GameText_en
+  m_EditorClassIdentifier: Unity.Localization::UnityEngine.Localization.Tables.StringTable
+  m_LocaleId:
+    m_Code: en
+  m_SharedData: {fileID: 11400000, guid: 78f143bfbe3aa455cb64d67c02c7ff24, type: 2}
+  m_Metadata:
+    m_Items: []
+  m_TableData:
+  - m_Id: 569368576
+    m_Localized: Start
+    m_Metadata:
+      m_Items: []
+  - m_Id: 569368577
+    m_Localized: "\uD55C\uAD6D\uC5B4"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 569368578
+    m_Localized: English
+    m_Metadata:
+      m_Items: []
+  - m_Id: 569368579
+    m_Localized: Play Again
+    m_Metadata:
+      m_Items: []
+  - m_Id: 569368580
+    m_Localized: Back to Title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131046203392
+    m_Localized: RUN
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592000
+    m_Localized: BLOCK
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592001
+    m_Localized: 1st half
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592002
+    m_Localized: 2nd half
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592003
+    m_Localized: Us
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592004
+    m_Localized: Them
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592005
+    m_Localized: Break through!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592006
+    m_Localized: Carry the flag to the finish
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592007
+    m_Localized: Block them!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592008
+    m_Localized: Shove the flag cat back
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592009
+    m_Localized: Ready
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592010
+    m_Localized: GO!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592011
+    m_Localized: Today's Match
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592012
+    m_Localized: VS
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592013
+    m_Localized: We run first
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592014
+    m_Localized: Switch sides!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592015
+    m_Localized: Our turn to run
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592016
+    m_Localized: Our turn to block
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592017
+    m_Localized: Record to beat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592018
+    m_Localized: Record to defend
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592019
+    m_Localized: Tap to continue
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592020
+    m_Localized: Hero
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592021
+    m_Localized: Mochi
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592022
+    m_Localized: Nabi
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592023
+    m_Localized: Kkami
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592024
+    m_Localized: We won!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592025
+    m_Localized: So close!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592026
+    m_Localized: This alley is ours today
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592027
+    m_Localized: The alley will be here tomorrow
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592028
+    m_Localized: '{0} s apart'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592029
+    m_Localized: '{0}% apart'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592030
+    m_Localized: Just one paw apart
+    m_Metadata:
+      m_Items: []
+  - m_Id: 357426996961280
+    m_Localized: Time ran out {0}% short
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592032
+    m_Localized: 'Judges: the challenger was cuter'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592033
+    m_Localized: Paused
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592034
+    m_Localized: Resume
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592035
+    m_Localized: POW!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592036
+    m_Localized: BAM!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592037
+    m_Localized: whiff
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592038
+    m_Localized: BONK!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592039
+    m_Localized: GRIT!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24131054592040
+    m_Localized: BOING!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42934673072128
+    m_Localized: Chase!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42934681460736
+    m_Localized: m
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42934681460737
+    m_Localized: Record broken!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42934681460738
+    m_Localized: Record stands!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42934681460739
+    m_Localized: Dead even!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42934681460740
+    m_Localized: We lost!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42934681460741
+    m_Localized: Our tails stayed up to the end
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42934681460742
+    m_Localized: Well schooled!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42934681460743
+    m_Localized: Lost the race, kept the strut
+    m_Metadata:
+      m_Items: []
+  - m_Id: 78213274394624
+    m_Localized: EEK!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 78213282783232
+    m_Localized: WHEE!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 78213282783233
+    m_Localized: dizzy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 78213282783234
+    m_Localized: Pick one item to bring
+    m_Metadata:
+      m_Items: []
+  - m_Id: 78213282783235
+    m_Localized: Tap to start
+    m_Metadata:
+      m_Items: []
+  - m_Id: 78213282783236
+    m_Localized: Yarn Ball
+    m_Metadata:
+      m_Items: []
+  - m_Id: 78213282783237
+    m_Localized: Cardboard Box
+    m_Metadata:
+      m_Items: []
+  - m_Id: 78213282783238
+    m_Localized: Spring Pad
+    m_Metadata:
+      m_Items: []
+  - m_Id: 78213282783239
+    m_Localized: Cucumber
+    m_Metadata:
+      m_Items: []
+  - m_Id: 78213282783240
+    m_Localized: Robot Vacuum
+    m_Metadata:
+      m_Items: []
+  - m_Id: 78213282783241
+    m_Localized: Opens gaps, stops runs. Rebounds hit you too
+    m_Metadata:
+      m_Items: []
+  - m_Id: 78213282783242
+    m_Localized: Blocks front shoves, running or guarding
+    m_Metadata:
+      m_Items: []
+  - m_Id: 78213282783243
+    m_Localized: 'Flings anyone: you over, them back'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 78213282783244
+    m_Localized: Rolls ahead. Scares blockers, runners, you
+    m_Metadata:
+      m_Items: []
+  - m_Id: 78213282783245
+    m_Localized: Once a turn. Ride past or ram. Tap to exit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 96017864187904
+    m_Localized: Back Alley
+    m_Metadata:
+      m_Items: []
+  - m_Id: 96017864187905
+    m_Localized: Rooftop
+    m_Metadata:
+      m_Items: []
+  - m_Id: 96017864187906
+    m_Localized: Fish Market
+    m_Metadata:
+      m_Items: []
+  - m_Id: 96017864187907
+    m_Localized: Living Room
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362008358912
+    m_Localized: Continue
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747520
+    m_Localized: Pick a Map
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747521
+    m_Localized: Save damaged. Restored the previous one
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747522
+    m_Localized: Save unreadable. Starting fresh, original kept
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747523
+    m_Localized: This save is from a newer version. Please update
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747524
+    m_Localized: Pick your coat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747525
+    m_Localized: You can change it later in Settings
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747526
+    m_Localized: This one!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747527
+    m_Localized: Cheese Tabby
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747528
+    m_Localized: Tuxedo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747529
+    m_Localized: Grey Tabby
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747530
+    m_Localized: Push to walk
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747531
+    m_Localized: Charge down the boxes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747532
+    m_Localized: Shove past Mochi
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747533
+    m_Localized: Hold, then let go
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747534
+    m_Localized: Shove Nabi back
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747535
+    m_Localized: Third one breaks through!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747536
+    m_Localized: Nice!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747537
+    m_Localized: Skip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747538
+    m_Localized: Enter
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747539
+    m_Localized: Arrow keys or WASD
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747540
+    m_Localized: Space or Z
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747541
+    m_Localized: Hold Space, then let go
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747542
+    m_Localized: The 1st Annual Alley Cup
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747543
+    m_Localized: Champions!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747544
+    m_Localized: Compete!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747545
+    m_Localized: Make It Mild
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747546
+    m_Localized: Back
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747547
+    m_Localized: Heats
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747548
+    m_Localized: Main Round
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747549
+    m_Localized: Semifinal
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747550
+    m_Localized: Final
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747551
+    m_Localized: Four entrants. All four made the heats.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747552
+    m_Localized: Mochi is already dozing off.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362016747553
+    m_Localized: Nabi from the heats is back. Again.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941824
+    m_Localized: It is windy up here. Mind your paws.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941825
+    m_Localized: Last year's champ Mochi finally runs.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941826
+    m_Localized: Still in no hurry, even past the fish.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941827
+    m_Localized: The team from the heats fought back in.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941828
+    m_Localized: This time Mochi is wide awake.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941829
+    m_Localized: 'Us {0} : {1} Them, first to 2'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941830
+    m_Localized: We block first
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941831
+    m_Localized: Break through in {0} s!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941832
+    m_Localized: Win cup rounds to unlock
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941833
+    m_Localized: Make It Mild
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941834
+    m_Localized: Bracket
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941835
+    m_Localized: Next Game
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941836
+    m_Localized: Continue
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941837
+    m_Localized: To the Podium
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941838
+    m_Localized: New item!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941839
+    m_Localized: Take it
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941840
+    m_Localized: Leave
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941841
+    m_Localized: Settings
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941842
+    m_Localized: Music
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941843
+    m_Localized: Sounds
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941844
+    m_Localized: Left-handed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941845
+    m_Localized: Vibration
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941846
+    m_Localized: Reduce shake
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941847
+    m_Localized: Aim assist
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941848
+    m_Localized: Practice
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941849
+    m_Localized: Coats
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941850
+    m_Localized: Credits
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941851
+    m_Localized: Done
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941852
+    m_Localized: Champions of the 1st Annual Alley Cup!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941853
+    m_Localized: The podium is a pile of boxes.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941854
+    m_Localized: 'The grand prize: a robot vacuum.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941855
+    m_Localized: It even has a ribbon.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941856
+    m_Localized: Last year's champ Mochi backs away.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941857
+    m_Localized: So that is why there was no hurry.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941858
+    m_Localized: Nabi went for the prize's box.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941859
+    m_Localized: The prize was left where it was.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941860
+    m_Localized: Kkami meowed. Once.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941861
+    m_Localized: The booth was lost for words.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941862
+    m_Localized: The Cats
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941863
+    m_Localized: Cat art
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941864
+    m_Localized: Animagine XL 4.0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941865
+    m_Localized: CreativeML Open RAIL++-M
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941866
+    m_Localized: ControlNet, IP-Adapter
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941867
+    m_Localized: Apache License 2.0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941868
+    m_Localized: Alley and item art
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941869
+    m_Localized: Drawn by this game's own code
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941870
+    m_Localized: Sound and music
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941871
+    m_Localized: Synthesized by this game's own code
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941872
+    m_Localized: Fonts
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941873
+    m_Localized: Jua (SIL OFL 1.1)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941874
+    m_Localized: Liberation Sans (SIL OFL 1.1)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941875
+    m_Localized: Thank you for playing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 123362020941876
+    m_Localized: The alley is open tomorrow, too
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471482109952
+    m_Localized: Spicy League
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498560
+    m_Localized: Crowned!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498561
+    m_Localized: Alley Cup
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498562
+    m_Localized: Spicy Alley
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498563
+    m_Localized: Spicy Roof
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498564
+    m_Localized: Spicy Market
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498565
+    m_Localized: Spicy Lounge
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498566
+    m_Localized: Same alley, but the back way in.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498567
+    m_Localized: Yarn is rolling in. Bigger than a cat.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498568
+    m_Localized: Everyone is a balloon up here today.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498569
+    m_Localized: One small shove goes a long way.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498570
+    m_Localized: More cucumbers than fish today.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498571
+    m_Localized: Kkami is watching every step.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498572
+    m_Localized: The items keep refilling.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498573
+    m_Localized: No cat is tidying up.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498574
+    m_Localized: Daily Alley
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498575
+    m_Localized: One alley a day, as many tries as you like
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498576
+    m_Localized: 'Today''s best: {0} s, won'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498577
+    m_Localized: 'Today''s best: {0}%, won'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498578
+    m_Localized: 'Today''s best: {0} s, no win yet'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498579
+    m_Localized: 'Today''s best: {0}%, no win yet'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498580
+    m_Localized: Free Match
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498581
+    m_Localized: Map
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498582
+    m_Localized: Course
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498583
+    m_Localized: Partner
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498584
+    m_Localized: Rivals
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498585
+    m_Localized: Level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498586
+    m_Localized: Order
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498587
+    m_Localized: Run first
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498588
+    m_Localized: Block first
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498589
+    m_Localized: Fastest run
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498590
+    m_Localized: Longest hold
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498591
+    m_Localized: None yet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498592
+    m_Localized: This setup does not count for records
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498593
+    m_Localized: '{0} s'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498594
+    m_Localized: '{0} s (at {1}%)'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498595
+    m_Localized: Mild
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498596
+    m_Localized: Normal
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498597
+    m_Localized: Spicy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498598
+    m_Localized: Balloon Day
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498599
+    m_Localized: Cucumber Harvest
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498600
+    m_Localized: Giant Yarn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498601
+    m_Localized: Item Feast
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498602
+    m_Localized: Every shove sends cats much farther
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498603
+    m_Localized: Cucumbers lie all along the course
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498604
+    m_Localized: Giant yarn rolls down from the finish
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498605
+    m_Localized: Used items keep refilling
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498606
+    m_Localized: No Special Rule
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498607
+    m_Localized: Just the usual alley
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498608
+    m_Localized: Stickers
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498609
+    m_Localized: Skills
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498610
+    m_Localized: Mishaps
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498611
+    m_Localized: Feats
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498612
+    m_Localized: The alley just got bigger
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498613
+    m_Localized: Four back ways, one crown
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498614
+    m_Localized: A new match every day, stamped
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498615
+    m_Localized: Your map, your partner, your rules
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498616
+    m_Localized: 24 stickers for skills and mishaps
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498617
+    m_Localized: Look Around
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498618
+    m_Localized: New sticker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498619
+    m_Localized: Crown earned
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498620
+    m_Localized: Day stamped
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498621
+    m_Localized: Best run yet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498622
+    m_Localized: Best hold yet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498623
+    m_Localized: And more
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498624
+    m_Localized: +{0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498625
+    m_Localized: Change Setup
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498626
+    m_Localized: Calendar
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498627
+    m_Localized: Not a Hair
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498628
+    m_Localized: Finish a run without being knocked or spooked
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498629
+    m_Localized: Photo Finish
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498630
+    m_Localized: Run second and win by 0.1 s or less
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498631
+    m_Localized: So Near
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498632
+    m_Localized: Stop the rivals within 3 m of the line and win
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498633
+    m_Localized: Big Counter
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498634
+    m_Localized: Answer a whiff with a charged shove
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498635
+    m_Localized: Cat Bowling
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498636
+    m_Localized: In one run, bowl a rival into the other 3 times
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498637
+    m_Localized: Return to Sender
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498638
+    m_Localized: Shove a yarn ball back into a rival
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498639
+    m_Localized: Box Fortress
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498640
+    m_Localized: Block two shoves with a single box
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498641
+    m_Localized: Pardon My Paws
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498642
+    m_Localized: Fly over both rivals in one spring jump
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498643
+    m_Localized: Cucumber Combo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498644
+    m_Localized: Shove a rival frozen by your cucumber
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498645
+    m_Localized: Clean Sweep
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498646
+    m_Localized: Bump both rivals in one vacuum ride
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498647
+    m_Localized: Make a Way
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498648
+    m_Localized: Break a box pile and pass right through it
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498649
+    m_Localized: Kind Send-off
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498650
+    m_Localized: Shove the flag cat forward through a gap
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498651
+    m_Localized: My Own Medicine
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498652
+    m_Localized: Get spooked by your own cucumber
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498653
+    m_Localized: Sorry, Partner
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498654
+    m_Localized: While blocking, bowl a rival into your partner
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498655
+    m_Localized: No License
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498656
+    m_Localized: Ride the vacuum into a wall
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498657
+    m_Localized: Spring Lender
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498658
+    m_Localized: Let a rival fly off your spring pad
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498659
+    m_Localized: Twice Fallen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498660
+    m_Localized: Fall off the roof twice in a run and still finish
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498661
+    m_Localized: Passing Help
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498662
+    m_Localized: Have a passing boot or vacuum bump a rival you shoved
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498663
+    m_Localized: Alley Champ
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498664
+    m_Localized: Win the 1st Annual Alley Cup
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498665
+    m_Localized: No Milk, Thanks
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498666
+    m_Localized: Win all four cup rounds without going Mild
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498667
+    m_Localized: Spicy Crown
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498668
+    m_Localized: Win all four Spicy League rounds
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498669
+    m_Localized: Today's Champ
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498670
+    m_Localized: Win a Daily Alley match
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498671
+    m_Localized: One of Everything
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498672
+    m_Localized: Win at least once with each of the five items
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498673
+    m_Localized: Alley Map
+    m_Metadata:
+      m_Items: []
+  - m_Id: 141471490498674
+    m_Localized: Set a run record on all eight courses
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371723218944
+    m_Localized: Replay
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607552
+    m_Localized: Tap to skip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607553
+    m_Localized: Four cats entered this year. The bracket did its best.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607554
+    m_Localized: The fish on the flag is not edible. All cats were notified. Twice.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607555
+    m_Localized: We join you from the top of the wall. How we get down is a matter for later.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607556
+    m_Localized: 'One rule: get to the end. The players made up the rest just now.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607557
+    m_Localized: 'Sides have switched. The cat
+
+      who blocked everyone now wants through.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607558
+    m_Localized: Same alley, opposite opinions. The grievances have also changed sides.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607559
+    m_Localized: 'Second half. All paws were licked
+
+      at the break. Conditions are perfect.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607560
+    m_Localized: There is now a record to beat. It was peaceful while it lasted.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607561
+    m_Localized: Denied! This alley has an owner.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607562
+    m_Localized: And away it goes. Farther than expected.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607563
+    m_Localized: '{0} collects the toll.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607564
+    m_Localized: Shown the way back, personally. Such service.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607565
+    m_Localized: '{0} was a door all along. The door is now closed.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607566
+    m_Localized: The heart is at the finish line. The body has just left for the start.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607567
+    m_Localized: The request to pass has been reviewed. It was not approved.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607568
+    m_Localized: '{0} asked politely. With both paws.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607569
+    m_Localized: 'Skipped the "excuse me."
+
+      There is a clock, after all.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607570
+    m_Localized: The way is clear. The cat who was in it is over there.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607571
+    m_Localized: A shove, with the flag still upright. Dignity intact.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607572
+    m_Localized: One fewer defender. The number is expected to recover.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607573
+    m_Localized: That looked like a wall. It was a cat. Cats can be moved.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607574
+    m_Localized: Winding up, winding up... and sent!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607575
+    m_Localized: That one lands in the next alley over.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607576
+    m_Localized: '{0} saved it all up
+
+      and said it at once.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607577
+    m_Localized: Everything went into that paw. The recipient was not consulted.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607578
+    m_Localized: A mighty swing at the air. The air is unharmed.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607579
+    m_Localized: Shoved absolutely no one. The confidence was excellent.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607580
+    m_Localized: We are told that one was a warm-up.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607581
+    m_Localized: Textbook form from {0}. All it lacked was an opponent.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607582
+    m_Localized: A pleasant breeze. The alley is grateful.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607583
+    m_Localized: That was not a miss. That was early.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607584
+    m_Localized: No contact. The message got through.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607585
+    m_Localized: Head meets head. Neither side yields.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607586
+    m_Localized: Both cats had the same idea. Both are now going backward.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607587
+    m_Localized: Head-on. The referee had both eyes closed.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607588
+    m_Localized: There was a thud. We are looking into whose head it was.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607589
+    m_Localized: Call it a draw. Both foreheads lost.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607590
+    m_Localized: It is a wide alley. Neither cat used that information.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607591
+    m_Localized: A huge shove! Toward... the finish line!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607592
+    m_Localized: Helping the opponent along. True sportsmanship.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607593
+    m_Localized: '{0}''s strength is real. The strength picked the direction.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607594
+    m_Localized: Came to block, stayed to see them off. A warm-hearted athlete.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607595
+    m_Localized: One cat, two cats down. The math checks out.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607596
+    m_Localized: Hit a teammate. Apologies will follow the match.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607597
+    m_Localized: A chain reaction. In this alley we call it teamwork.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607598
+    m_Localized: A flying cat met a standing cat. They know each other.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607599
+    m_Localized: That's grit! Not a third time!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607600
+    m_Localized: The fur is up. Nobody is stopping this cat now.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607601
+    m_Localized: '{0} has doubled in size. It is all fur.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607602
+    m_Localized: Patience has run out. The tail said so.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607603
+    m_Localized: It's a cucumber. No further explanation needed.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607604
+    m_Localized: The cucumber was simply lying there.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607605
+    m_Localized: '{0} locked eyes with a cucumber. The cucumber won.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607606
+    m_Localized: One vegetable has turned the match. Not for the first time.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607607
+    m_Localized: That was their own cucumber. A surprise to everyone involved.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607608
+    m_Localized: A flawless trap. It fooled even its maker.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607609
+    m_Localized: '{0} and that cucumber had met before.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607610
+    m_Localized: No road? Make one. The boxes did nothing wrong.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607611
+    m_Localized: The boxes are down. Four cats just lost a summer home.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607612
+    m_Localized: A shortcut is born. We will have to redraw the map.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607613
+    m_Localized: Those boxes took days to stack. One paw to unstack.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607614
+    m_Localized: A brief visit downstairs.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607615
+    m_Localized: Over the edge. It's a cat. It's fine.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607616
+    m_Localized: '{0} has gone to measure the height
+
+      in person. Such dedication.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607617
+    m_Localized: The ground ended first. The paws gave it everything.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607618
+    m_Localized: The vacuum passes through. The vacuum takes no sides.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607619
+    m_Localized: '{0} is aboard. We will not ask about the license.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607620
+    m_Localized: The alley is getting cleaner mid-match. The rules allow it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607621
+    m_Localized: 'The sitting cat is now faster
+
+      than the running cats. Civilization.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607622
+    m_Localized: '{0} is now viewing
+
+      the match from above.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607623
+    m_Localized: The springboard did its part. The ground is up next.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607624
+    m_Localized: 'Airborne.
+
+      Cats have always known how to fly a little.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607625
+    m_Localized: 'From up there,
+
+      our quarrels must look very small.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607626
+    m_Localized: Struck by yarn. Soft, but firm.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607627
+    m_Localized: This was no time to play with yarn. The yarn disagreed.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607628
+    m_Localized: A rolling ball of yarn gathers no moss. It gathered a cat.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607629
+    m_Localized: '{0} was very nearly a sweater.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607630
+    m_Localized: Hit by something passing through. It is still passing through.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607631
+    m_Localized: The alley, it turns out, is shared.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607632
+    m_Localized: '{0} with a hands-on traffic report.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607633
+    m_Localized: We were having a match. It was running an errand.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607634
+    m_Localized: '{0} is asleep. During the match.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607635
+    m_Localized: A defender is lying down. Tactic or nap, we will confirm.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607636
+    m_Localized: There is snoring. We will keep our voices down.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607637
+    m_Localized: 'In the dream,
+
+      {0} has already made the block.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607638
+    m_Localized: Ten seconds left. Short for a nap. Long for an alley.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607639
+    m_Localized: This is it. From here on, even the tail is running.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607640
+    m_Localized: The clock has turned red. None of the players can read it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607641
+    m_Localized: A hush over the alley. Even the sparrows have stopped eating.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607642
+    m_Localized: Conditions in the alley are ideal. Ideal for napping.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607643
+    m_Localized: 'Today''s crowd: six sparrows. A full house.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607644
+    m_Localized: 'For the record,
+
+      both teams insist this is going to plan.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607645
+    m_Localized: 'The course record is held
+
+      by yesterday''s fish truck.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607646
+    m_Localized: Snacks have reached the commentary box. Coverage will not be affected.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607647
+    m_Localized: Many viewers ask where the referee is. We are looking too.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607648
+    m_Localized: This is a contest with a long history. It is the first one.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607649
+    m_Localized: Whiskers forward the whole way. That means they are serious.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607650
+    m_Localized: 'Across the line!
+
+      The fish flag reaches the end of the alley!'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607651
+    m_Localized: Broken through! {1} seconds!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607652
+    m_Localized: '{0} has arrived,
+
+      and has clearly forgotten why.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607653
+    m_Localized: '{1} seconds. Only slightly slower
+
+      than for a rustling snack bag.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607654
+    m_Localized: They held! The alley stays closed today.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607655
+    m_Localized: 'Time. The flag got
+
+      a fine view of the finish line.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607656
+    m_Localized: Two cats guarded one alley. The alley has not said thank you.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607657
+    m_Localized: They would not move. It is what cats do best.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607658
+    m_Localized: Past the record with {1} seconds left. They will be spent napping.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607659
+    m_Localized: 'Past the record! The finish line
+
+      will have to wait to be introduced.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607660
+    m_Localized: '{0} ran exactly as far as necessary. Very much a cat.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607661
+    m_Localized: By {1} seconds! Won by a whisker!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607662
+    m_Localized: Decided by {1} seconds. Blink, and that was it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607663
+    m_Localized: We checked the photo. It is a picture of a cat's behind.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607664
+    m_Localized: Lost on the clock, won the crowd. Once more.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607665
+    m_Localized: 'A loss. But the loudest moment
+
+      in the alley today belonged to this cat.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607666
+    m_Localized: That's all for today. Those paws have nothing to be ashamed of.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607667
+    m_Localized: The other side got there first. The landings were better on this side.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607668
+    m_Localized: A dead heat. We measured it twice. We now suspect the measuring.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607669
+    m_Localized: Both teams share the same record. They share nothing else.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 171371731607670
+    m_Localized: A tie. The judges have put their ears together.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 172608376004608
+    m_Localized: 'The players were slow to enter.
+
+      Each one stopped in the doorway to think.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 172608384393216
+    m_Localized: Spectators, please do not stand on tiptoe. The sparrows behind you cannot see.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 172608384393217
+    m_Localized: The team talks are over. Both teams discussed their own tails.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 172608384393218
+    m_Localized: The second half begins. No player appears to remember the first.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 172608384393219
+    m_Localized: '{0} is over the line. Stopping was never part of the plan.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 172608384393220
+    m_Localized: All the way to the end of the alley. Nobody has mentioned the way back.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859541934080
+    m_Localized: Commentary
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322688
+    m_Localized: Serious
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322689
+    m_Localized: Excited
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322690
+    m_Localized: Start over?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322691
+    m_Localized: Leave now?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322692
+    m_Localized: This one won't count
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322693
+    m_Localized: Go Back
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322694
+    m_Localized: Fredoka One (SIL OFL 1.1)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322695
+    m_Localized: Full font licenses
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322696
+    m_Localized: They're here! Cats! Four of them! That's all the cats we have!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322697
+    m_Localized: 'Hello, everyone! Nothing has happened yet
+
+      and I''ve lost my voice!'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322698
+    m_Localized: Do you see that flag? It's a fish! They put a FISH on it!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322699
+    m_Localized: I didn't sleep at all last night! The players slept sixteen hours!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322700
+    m_Localized: It's an alley! Just an alley! So why am I shaking?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322701
+    m_Localized: It's the very first one! That means everything today is a record!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322702
+    m_Localized: 'They switched!
+
+      Blockers run, runners block! I''m so confused!'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322703
+    m_Localized: Second half! Second half! I yelled straight through the break!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322704
+    m_Localized: There's a record to beat! Just beat it! Easy for me to say!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322705
+    m_Localized: Here we go again! I had one sip of water! I'm ready!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322706
+    m_Localized: Same alley as before! And yet everything feels different!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322707
+    m_Localized: This settles it! I can't watch! No, wait, I'm watching!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322708
+    m_Localized: Blocked! BLOCKED! It's a wall! A furry wall!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322709
+    m_Localized: Nope! No way! Nobody's getting throoough!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322710
+    m_Localized: '{0}! Did you see that paw? I did! I want to see it again!'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322711
+    m_Localized: Where are you going? Not that way! That's backward!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322712
+    m_Localized: SLAM! Closed! This alley is done for the day!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322713
+    m_Localized: Back, back, still going back! Where does it end?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322714
+    m_Localized: '{0} did it! I''m so proud! We''ve never even met!'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322715
+    m_Localized: They moved! Well, they WERE moved!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322716
+    m_Localized: It's opening up! I can see the way! I can see it from here!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322717
+    m_Localized: '{0} shoved them! While holding the flag! How many paws is that?'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322718
+    m_Localized: That says "go away"! And they went away!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322719
+    m_Localized: Whoa, whoa, WHOA! Sorry! I'm out of words!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322720
+    m_Localized: Somebody was standing right there! Now nobody is!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322721
+    m_Localized: Charging, charging, charging... BOOOOM!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322722
+    m_Localized: How far is that? Somebody count! I forgot my numbers!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322723
+    m_Localized: '{0}! All of THAT came out of that tiny paw!'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322724
+    m_Localized: I felt that one up here! There goes my script!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322725
+    m_Localized: What a shoooove! At what? No idea! Still looked amazing!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322726
+    m_Localized: The power! Imagine if that had landed! It didn't, but imagine!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322727
+    m_Localized: I already screamed! That's fine! I'll scream again!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322728
+    m_Localized: '{0}! The air is absolutely terrified!'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322729
+    m_Localized: So close! One claw longer and that was it!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322730
+    m_Localized: The next one! It'll be the next one! I believe!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322731
+    m_Localized: That was practice, right? Look how hard they practice!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322732
+    m_Localized: They bonked! Both of them! Ow! I felt that!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322733
+    m_Localized: THUNK! Did you hear it? I can do it too! THUNK!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322734
+    m_Localized: Neither one's moving! Then I'm not moving either!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322735
+    m_Localized: Stars! I see stars! It's the middle of the day!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322736
+    m_Localized: Who won that? They're both rolling! Who WON?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322737
+    m_Localized: Strength on strength! Stubborn on stubborn! Fur on fur!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322738
+    m_Localized: There it goes! Going, going... where? Not there! That's the finish!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322739
+    m_Localized: Too strong! So strong it turned into a favor!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322740
+    m_Localized: '{0}! That''s a delivery! Express delivery!'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322741
+    m_Localized: Uh, uh, UH! They went forward! You sent them FORWARD!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322742
+    m_Localized: TWO! Two at once! One shove and it got TWO!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322743
+    m_Localized: 'They hit, they hit again,
+
+      everybody''s rolling! The alley is rolling!'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322744
+    m_Localized: Coming through! Taking this other cat along too!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322745
+    m_Localized: Rolly-polly! I've always wanted to say that on air!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322746
+    m_Localized: Fur! FUR! It's all standing up! Look, mine too!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322747
+    m_Localized: Now they've done it! Everybody move! I'm moving too!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322748
+    m_Localized: '{0} got bigger! A balloon? No! That''s GRIT!'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322749
+    m_Localized: It's coming, it's coming, it's HERE! Nobody stops this!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322750
+    m_Localized: CUCUMBER! It got me too! I'm standing on my desk!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322751
+    m_Localized: It's green! It's long! What IS it? A cucumber! Aaagh!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322752
+    m_Localized: '{0} jumped! Highest I''ve ever seen! Over a vegetable!'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322753
+    m_Localized: Who put that there? That's awful! That's wonderful!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322754
+    m_Localized: Hold on! That's their own cucumber! They put it there! I saw it!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322755
+    m_Localized: '{0} forgot! So did I! We''re the same!'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322756
+    m_Localized: The trap was too good! That's the whole problem! Too good!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322757
+    m_Localized: Crash, rumble, crash! It's down! It's a road! We have a road!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322758
+    m_Localized: Boxes everywhere! Save me one! I want to sit in it!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322759
+    m_Localized: Through THAT? They're going through it? They went THROUGH!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322760
+    m_Localized: Wasn't that blocked? Not anymore!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322761
+    m_Localized: They fell! Are they okay? They're okay! Phew! My heart!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322762
+    m_Localized: Watch your step! Your step! Ohh, I said it too late!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322763
+    m_Localized: '{0} is gone! Where... there! Down there! Hi!'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322764
+    m_Localized: Cats always land! Watch! See? Perfect landing!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322765
+    m_Localized: The vacuum! VRRRRR! It's coming! Run! I'm running too!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322766
+    m_Localized: '{0} is riding it! You can RIDE those? I want a turn!'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322767
+    m_Localized: It's fast! It's clean! It's fast AND clean!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322768
+    m_Localized: Out of the way! That round thing has no brakes!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322769
+    m_Localized: BOING! Up they go! Not coming down! Still not coming down!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322770
+    m_Localized: I just made eye contact with {0}! And I'm up on a wall!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322771
+    m_Localized: The cat is flying! Everyone! The cat is FLYING!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322772
+    m_Localized: High, higher, HIGHER! And here comes the ground!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322773
+    m_Localized: Yarn on the loose! Rolling, rolling... direct hit!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322774
+    m_Localized: I thought yarn was for playing! Yarn is SCARY!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322775
+    m_Localized: '{0} is all wrapped up! Looks cozy! I''m jealous!'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322776
+    m_Localized: Dodge! It's yarn! Too late! What a cozy way to go!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322777
+    m_Localized: What was that? Something went by! Something BIG!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322778
+    m_Localized: I said watch out! In my head! I'm so sorry!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322779
+    m_Localized: '{0}! Look left! No, look... yes, that! That was it!'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322780
+    m_Localized: The alley is fighting back! The alley is playing too!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322781
+    m_Localized: They're asleep! Through all this yelling! Incredible!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322782
+    m_Localized: Wake up, {0}! No, wait, don't! It's too cute!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322783
+    m_Localized: Lying down! Mid-match! That's my dream!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322784
+    m_Localized: Shh! SHHHH! Oh, that's me! I'm the loud one! Sorry!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322785
+    m_Localized: Ten seconds! TEN! I can't breathe! Somebody breathe for me!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322786
+    m_Localized: It's red! The clock is red! I'm red too!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322787
+    m_Localized: Oh no, oh no! It's almost over! It's almost OVER!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322788
+    m_Localized: NOW! Use everything! Don't save any for later!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322789
+    m_Localized: It's quiet! Quiet makes it worse! I'll do the talking!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322790
+    m_Localized: Hello, sparrows! Good view over there? Mine's great!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322791
+    m_Localized: Nothing is happening! Why is it still so exciting?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322792
+    m_Localized: Look at that tail! It swished! Just now! Swish!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322793
+    m_Localized: My snack is here and I can't eat it! I can't look away!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322794
+    m_Localized: This is my first broadcast ever! Can you tell?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322795
+    m_Localized: They're sizing each other up! Who's first? Who is it?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322796
+    m_Localized: Can you hear the footsteps? No? Because they're cats!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322797
+    m_Localized: 'They''re coming, they''re coming,
+
+      they''re IN! Fish! Flag! FIIISH!'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322798
+    m_Localized: '{1} seconds! {1} SECONDS! I timed it! The clock did!'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322799
+    m_Localized: '{0} did it! I''m not crying! There''s fur in my eye!'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322800
+    m_Localized: All the way! The whole alley! They found the end of it!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322801
+    m_Localized: Hooray! HOORAAAY! I almost fell off the wall!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322802
+    m_Localized: '{0} isn''t stopping! You can stop now! Can you hear me?'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322803
+    m_Localized: They held! They HELD! All the way to the end!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322804
+    m_Localized: Nobody gets by! Not today! Maybe not tomorrow!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322805
+    m_Localized: DING! Time's up! Hooray for the alley! Hooray for the blockers!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322806
+    m_Localized: Look at those two! Two cats plugged a whole alley!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322807
+    m_Localized: Past it! With {1} seconds left! I was watching the clock!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322808
+    m_Localized: On the line! Over the line! That's it! THAT'S IT!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322809
+    m_Localized: '{0}, right there! Right there is all it takes!'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322810
+    m_Localized: '{1} seconds! Only {1}! I blinked! I missed it!'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322811
+    m_Localized: By a whisker! An actual whisker! Hooray for whiskers!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322812
+    m_Localized: 'By {1} seconds! Do you know
+
+      how short that is? It''s already gone!'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322813
+    m_Localized: We lost! So why am I clapping? Because that was great!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322814
+    m_Localized: Again! Let's go again! I've got all day!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322815
+    m_Localized: Ohhhh! But that one play! I'm telling everyone at home!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322816
+    m_Localized: It's okay! I saved some voice! There's enough for the next one!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322817
+    m_Localized: It's the same! The exact SAME! Can that even happen?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322818
+    m_Localized: It's both! Both of them! Wait, or is it neither?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 221859550322819
+    m_Localized: Measure again! Same! Once more! STILL the same!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 269856447389696
+    m_Localized: Can't save. Please check your free space
+    m_Metadata:
+      m_Items: []
+  - m_Id: 269856455778304
+    m_Localized: Couldn't open the alley. Please restart the app
+    m_Metadata:
+      m_Items: []
+  - m_Id: 357427005349888
+    m_Localized: We passed them with {0} s left
+    m_Metadata:
+      m_Items: []
+  - m_Id: 357427005349889
+    m_Localized: They passed us with {0} s left
+    m_Metadata:
+      m_Items: []
+  - m_Id: 357427005349890
+    m_Localized: Wait until Nabi's close
+    m_Metadata:
+      m_Items: []
+  - m_Id: 357427005349891
+    m_Localized: Shove now!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 357427005349892
+    m_Localized: Try again in matches
+    m_Metadata:
+      m_Items: []
+  - m_Id: 357427005349893
+    m_Localized: Our record fell with {1} seconds left. The alley is taking new challenges.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 357427005349894
+    m_Localized: '{0} has gone past our record. The rest of the alley is still open.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 357427005349895
+    m_Localized: The record has been passed. Next time we will leave it farther away.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 357427005349896
+    m_Localized: They passed us! With {1} seconds left! Next time we go farther!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 357427005349897
+    m_Localized: '{0} is past our record! It''s okay! We''ll set another one!'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 357427005349898
+    m_Localized: Aaah! There goes our record! I'm already thinking about the next match!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 749089892327424
+    m_Localized: 'Whiff: Long'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 749089900716032
+    m_Localized: 'Whiff: Short'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 794310743154688
+    m_Localized: You can redo it in Settings
+    m_Metadata:
+      m_Items: []
+  - m_Id: 794310755737600
+    m_Localized: Swap
+    m_Metadata:
+      m_Items: []
+  references:
+    version: 2
+    RefIds: []

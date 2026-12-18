@@ -1,0 +1,36 @@
+{
+  "name": "CatGames.CatMakja.Editor",
+  "rootNamespace": "CatGames.CatMakja.Editor",
+  "references": [
+    "CatGames.CatMakja",
+    "CatGames.CatMakja.Sim",
+    "CatGames.Core",
+    "CatGames.Cats",
+    "CatGames.Cats.Editor",
+    "UnityEngine.UI",
+    "Unity.InputSystem",
+    "Unity.RenderPipelines.Universal.Runtime",
+    "Unity.RenderPipelines.Universal.2D.Runtime",
+    "CatGames.Core.Editor",
+    "CatGames.Core.Localization",
+    "CatGames.UI",
+    "CatGames.UI.Editor",
+    "Unity.TextMeshPro",
+    "Unity.Localization",
+    "Unity.Localization.Editor",
+    "Unity.ResourceManager",
+    "Unity.Addressables",
+    "Unity.Addressables.Editor"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

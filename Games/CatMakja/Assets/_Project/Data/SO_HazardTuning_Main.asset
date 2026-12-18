@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cb11c8d96961f4d13ad217e1d886b773, type: 3}
+  m_Name: SO_HazardTuning_Main
+  m_EditorClassIdentifier: CatGames.CatMakja::CatGames.CatMakja.Data.HazardTuningAsset
+  _fallRunnerSeconds: 1
+  _fallBlockerSeconds: 1.6
+  _fallDropSeconds: 0.45
+  _fallInset: 0.35
+  _windPeriodSeconds: 6
+  _windWarnSeconds: 0.8
+  _windBlowSeconds: 2
+  _windSpeed: 2
+  _windTumbleScale: 2
+  _wetRollScale: 0.5
+  _bootPeriodSeconds: 7
+  _bootWarnSeconds: 1
+  _bootSpeed: 3.5
+  _bootRadius: 0.8
+  _bootPower: 0.5
+  _patrolSpeed: 2.5
+  _patrolRadius: 0.7
+  _patrolPower: 0.8
+  _patrolTurnSeconds: 0.8

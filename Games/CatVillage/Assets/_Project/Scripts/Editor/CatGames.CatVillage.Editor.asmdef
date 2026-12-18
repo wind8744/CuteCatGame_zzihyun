@@ -14,7 +14,12 @@
     "Unity.Localization.Editor",
     "Unity.ResourceManager",
     "Unity.Addressables",
-    "Unity.Addressables.Editor"
+    "Unity.Addressables.Editor",
+    "CatGames.Core.Localization",
+    "CatGames.Core.Editor",
+    "CatGames.Cats.Editor",
+    "CatGames.UI",
+    "CatGames.UI.Editor"
   ],
   "includePlatforms": [
     "Editor"

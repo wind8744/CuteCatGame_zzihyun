@@ -1,0 +1,48 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8c466a6c371fb4ed88e2e2488c11418c, type: 3}
+  m_Name: SO_Persona_Human
+  m_EditorClassIdentifier: CatGames.CatMakja::CatGames.CatMakja.Data.PersonaAsset
+  _personaName: Human
+  _catClass: {fileID: 11400000, guid: 01736fc496b644873961155b68502f8b, type: 2}
+  _look: {fileID: 0}
+  _voice: {fileID: 0}
+  _react: 0.3
+  _predict: 0.5
+  _aimSigma: 0.3
+  _eager: 1.25
+  _juke: 0.2
+  _strike: 0.1
+  _mistake: 0.25
+  _patience: 0
+  _chargeLike: 0.15
+  _followLike: 0.5
+  _retreatLike: 0.1
+  _plug: 0
+  _formation: 0
+  _formationWithHuman: 0
+  _item: 0
+  _itemLike: 0.35
+  _yarnReturn: 0.15
+  _yarnChase: 0
+  _vacuumShy: 0
+  _bootShy: 0
+  _wetShy: 0
+  _stallGaze: 0
+  _dozeRange: 0
+  _lateWeight: 1
+  _whiffWeight: 0
+  _fooledWeight: 0
+  _ownItemWeight: 0
+  _ownGoalWeight: 0
+  _habitWeight: 0
+  _isHuman: 1

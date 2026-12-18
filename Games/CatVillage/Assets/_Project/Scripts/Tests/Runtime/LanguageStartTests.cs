@@ -6,6 +6,7 @@ using UnityEngine.Localization.Settings;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using CatGames.CatVillage.Core;
+using CatGames.Core.Settings;
 using CatGames.Core;
 using CatGames.Core.Save;
 using CatGames.Core.Scenes;

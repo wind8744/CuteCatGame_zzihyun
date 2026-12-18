@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.8.0] - 2026-12-16
+- `SaveSystem.IsFailing`: 마지막 쓰기가 실패한 채인가 (디스크가 찼거나 쓸 수 없다). 게임이 플레이어에게 알릴 수 있다. 쓰는 방식과 파일 형식은 그대로다
+
+## [0.7.0] - 2026-12-16
+- `SoundPlayer`: 층이 있는 곡 `PlayLayeredMusic` (길이가 같은 층을 같은 표본에서 함께 틀고 `SetMusicLayer` 로 올린다, 시작 자리를 고른다), 곡의 높이와 빠르기 `SetMusicPitch`, 큰 소리 앞에서 잠깐 물러나기 `DipMusic`
+- `SoundPlayer`: 앱이 뒤로 가면 소리를 전부 그 자리에 멈추고 돌아오면 잇는다 (`Suspend`·`Unsuspend`)
+
+## [0.6.0] - 2026-12-16
+- `SaveSystem.LoadProblem` (`SaveLoadProblem`): 세이브를 읽을 때 생긴 일(백업에서 이어짐, 깨짐, 더 새 버전)을 게임이 플레이어에게 알릴 수 있다. 파일을 다루는 방식은 그대로다
+
+## [0.5.1] - 2026-12-15
+- `LocalizedFontAsset`: 언어가 고정된 라벨이 편집 중(씬 열기, 빌더)에 Locale 을 찾다가 `[Font] LocaleMissing` 오류를 내던 것을 고침. 플레이 중에만 나선다
+
+## [0.5.0] - 2026-12-15
+- 소리 재생기 `SoundPlayer`·`SoundCue`·`SoundHandle` (`CatGames.Core.Audio`): 효과음 자리 돌려 쓰기, 같은 소리의 수와 틈 제한, 변형 고르기와 높이 흔들기, 멈출 수 있는 고리 소리, 곡 겹쳐 바꾸기와 낮추기, 일시정지. 음량은 `DeviceSettings` 를 따른다
+- 의존성 `com.unity.modules.audio`
+
+## [0.4.1] - 2026-12-15
+- `DeviceSettings`: 키가 빠진 v3 섹션은 0·꺼짐이 아니라 기본값으로 읽는다
+- 패키지 소스 규칙 시험 (`PackageSourceRulesTests`): PlayerPrefs 금지, 기기 언어를 읽는 곳 하나, `SelectedLocale` 대입 금지
+
+## [0.4.0] - 2026-12-15
+- 기기 설정 `DeviceSettings` (`CatGames.Core.Settings`, 첫 게임에서 옮김): 섹션 `settings` 를 v3 으로 올려 음악·효과음 음량, 진동, 화면 흔들림 줄이기, 조준 보정을 더했다. v1·v2 의 섹션은 없던 값을 기본값으로 읽는다. 기기 언어 `ISystemLanguageSource`·`DeviceLanguageSource`·`FixedLanguageSource`
+- 따로 둔 어셈블리 `CatGames.Core.Localization` (com.unity.localization 과 com.unity.ugui 가 있을 때만 컴파일): 시작 언어 선택기 `SavedLanguageSelector`·`DeviceLanguageSelector`, 라벨 글꼴을 언어마다 바꾸는 `LocalizedFontAsset` (언어가 고정된 라벨도 글꼴 표의 항목을 직렬화해 가리킨다)
+- 에디터 `IosPlayerBuild`: iOS Xcode 프로젝트를 뽑는 절차 (활성 플랫폼을 iOS 로 바꿔 빌드하고 SDK·플랫폼을 되돌린다)
+
 ## [0.3.0] - 2026-11-25
 - 타입 안전 이벤트 버스 `EventBus` 추가 (`CatGames.Core.Events`)
 - 세이브 시스템 `ISaveable` / `SaveSystem` 추가 (`CatGames.Core.Save`): 섹션별 버전, 원자적 쓰기와 백업, 읽지 못한 파일 보존

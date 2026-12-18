@@ -5,32 +5,25 @@ using UnityEngine.Rendering;
 using CatGames.CatVillage.Data;
 using CatGames.CatVillage.Gameplay;
 using CatGames.Cats;
+using CatGames.Cats.Editor;
 using static CatGames.CatVillage.Editor.EditorAssetUtil;
 using Object = UnityEngine.Object;
 
 namespace CatGames.CatVillage.Editor
 {
     /// <summary>
-    /// 새 고양이 그림(Art/Painted/Cats, M10b S3)의 자세 모음과 플레이어의 털 색 후보를 만든다.
-    /// 그림은 먼저 Build Painted Art 로 들여와 있어야 한다. 플레이어 프리팹과 씬의 주민은 여기의 에셋을 가리킨다.
+    /// 고양이 자세 그림과 자세 모음은 공통 패키지(com.catgames.cats 의 CatPoseSetBuilder)에 있다 (CatMakja M1 S2 에서 옮김). 여기서는 패키지 빌더로 자세 모음을 만들고
+    /// 이 게임의 것만 만든다: 플레이어의 털 색 후보(저장 파일에 들어가는 털 id)와 고양이의 몸(배율, 정렬, 애니메이터 연결).
+    /// 그림은 먼저 Build Painted Art 가 들여와 있어야 한다. 플레이어 프리팹과 씬의 주민은 패키지의 자세 모음을 GUID 로 가리킨다.
     /// 같은 경로를 덮어쓰므로 두 번 돌려도 같은 에셋이다.
     /// </summary>
     internal static class PaintedCats
     {
-        /// <summary>고양이 그림의 폴더. 고양이마다 하위 폴더 하나 (Hero, Mochi, Nabi, Kkami).</summary>
-        internal const string CatsFolder = PaintedArtBuilder.PaintedFolder + "/Cats";
-
-        /// <summary>자세 모음 에셋의 폴더.</summary>
-        internal const string PoseSetsFolder = PlaceholderWorldBuilder.DataFolder + "/Cats";
-
         /// <summary>플레이어의 털 색 후보.</summary>
         internal const string FurSettingsPath = PlaceholderWorldBuilder.DataFolder + "/SO_PlayerFurSettings_Main.asset";
 
-        /// <summary>공통 패키지의 표준 표 (CatMotionBuilder.StandardMotionPath 와 같은 글자다).</summary>
-        internal const string StandardMotionPath = "Packages/com.catgames.cats/Runtime/Animation/SO_CatMotion_Standard.asset";
-
-        /// <summary>플레이어 고양이의 그림 이름 (SPR_CatHero_…). 로스터의 고양이가 아니라 SO_Cat 이 없다.</summary>
-        internal const string HeroName = "Hero";
+        /// <summary>공통 패키지의 표준 표 (CatMotionBuilder.StandardMotionPath).</summary>
+        internal const string StandardMotionPath = CatMotionBuilder.StandardMotionPath;
 
         /// <summary>기본 털. 새 게임과 털 색이 없는 옛 저장이 이 털이다.</summary>
         internal const string DefaultFurId = "CheeseTabby";
@@ -49,61 +42,26 @@ namespace CatGames.CatVillage.Editor
         /// </summary>
         internal const float BodyScale = 0.4375f;
 
-        private const string SpritePrefix = "SPR_Cat";
-        private const string PoseSetPrefix = "SO_CatPoseSet_";
-        private const string PngExtension = ".png";
-        private const string AssetExtension = ".asset";
-
-        // CatPoseSet 과 PlayerFurSettings 의 직렬화 필드 이름. 런타임의 선언과 글자 단위로 같아야 한다.
+        // PlayerFurSettings 의 직렬화 필드 이름. 런타임의 선언과 글자 단위로 같아야 한다.
         private const string FurIdsField = "_furIds";
         private const string PoseSetsField = "_poseSets";
-        private const string FaceField = "_face";
-        private const string FacingFieldSuffix = "Facing";
 
-        // 선 자세 그림(256 px)에서 머리를 감싸는 정사각형: 가운데(위에서 잰 픽셀)와 한 변. 동그란 얼굴(지도)이 이 칸을 자른다.
-        // 그림을 보고 잰 값이다 (M10c S6): 귀 끝과 뺨이 동그라미 안에 들고 몸통은 거의 들지 않는다. 털 셋은 같은 그림이라 같은 값이다.
-        private const float StandSpriteSize = 256f;
-        private const float HeroFaceX = 130f;
-        private const float HeroFaceY = 140f;
-        private const float HeroFaceSize = 140f;
-        private const float MochiFaceX = 138f;
-        private const float MochiFaceY = 138f;
-        private const float MochiFaceSize = 140f;
-        private const float NabiFaceX = 130f;
-        private const float NabiFaceY = 140f;
-        private const float NabiFaceSize = 144f;
-        private const float KkamiFaceX = 142f;
-        private const float KkamiFaceY = 138f;
-        private const float KkamiFaceSize = 130f;
-
-        /// <summary>
-        /// 플레이어 그림(털 셋이 같은 그림)의 자세마다 그림 속 고양이가 보는 옆쪽 (머리 쪽, 꼬리의 반대). 그림을 보고 정했다 (M10d S3b):
-        /// 걷기만 오른쪽을 보고(꼬리 왼쪽), 선·기쁨·시무룩은 꼬리가 그림 오른쪽에 나와 왼쪽을 보고, 잠은 머리가 왼쪽이다.
-        /// 이 값이 틀리면 오른쪽을 보고 선 고양이가 대상 쪽으로 꼬리를 내밀어 등을 돌린 것처럼 읽힌다.
-        /// </summary>
+        /// <summary>플레이어 그림의 자세마다 보는 옆쪽 (패키지의 표).</summary>
         internal static CatFacing HeroFacing(CatPose pose)
         {
-            return pose == CatPose.Walk ? CatFacing.Right : CatFacing.Left;
+            return CatPoseSetBuilder.HeroFacing(pose);
+        }
+
+        /// <summary>그 주민의 자세 그림이 보는 옆쪽 (패키지의 표). 모르는 주민이면 던진다.</summary>
+        internal static CatFacing ResidentFacing(string residentId, CatPose pose)
+        {
+            return CatPoseSetBuilder.ResidentFacing(residentId, pose);
         }
 
         /// <summary>
-        /// 그 주민의 자세 그림이 보는 옆쪽. 그림을 보고 정했다 (M10d S3b): 모찌·나비·까미는 앉은 그림의 꼬리가 왼쪽이라 오른쪽을 보고, 잠만 머리가 왼쪽이다.
-        /// 나비의 시무룩(꼬리가 몸을 한 바퀴 감음)은 어느 쪽으로도 읽혀 기본(오른쪽)으로 둔다.
+        /// 털 색 후보의 id. 첫 줄이 기본이다. 저장 파일에 들어가므로 바꾸지 않는다. 패키지에 그 털의 자세 모음이 있어야 한다 (CatPoseSetBuilder.HeroFurIds).
+        /// 패키지가 털을 더해도 이 게임의 후보는 여기서 고른 것뿐이다.
         /// </summary>
-        internal static CatFacing ResidentFacing(string residentId, CatPose pose)
-        {
-            switch (residentId)
-            {
-                case "Mochi":
-                case "Nabi":
-                case "Kkami":
-                    return pose == CatPose.Sleep ? CatFacing.Left : CatFacing.Right;
-                default:
-                    throw new InvalidOperationException("[PaintedCats] 그림이 보는 쪽을 모르는 주민이다: " + residentId);
-            }
-        }
-
-        /// <summary>털 색 후보의 id. 첫 줄이 기본이다. 저장 파일에 들어가므로 바꾸지 않는다.</summary>
         internal static string[] FurIds()
         {
             return new[] { DefaultFurId, "Tuxedo", "GreyTabby" };
@@ -112,75 +70,49 @@ namespace CatGames.CatVillage.Editor
         /// <summary>자세의 순서 (CatPose 의 번호 순서).</summary>
         internal static CatPose[] Poses()
         {
-            return new[] { CatPose.Stand, CatPose.Walk, CatPose.Happy, CatPose.Sad, CatPose.Sleep };
+            return CatPoseSetBuilder.Poses();
         }
 
-        /// <summary>플레이어의 그 털·자세 그림의 경로.</summary>
+        /// <summary>플레이어의 그 털·자세 그림의 경로 (패키지).</summary>
         internal static string HeroSpritePath(string furId, CatPose pose)
         {
-            return CatsFolder + "/" + HeroName + "/" + SpritePrefix + HeroName + "_" + furId + "_" + pose + PngExtension;
+            return CatPoseSetBuilder.HeroSpritePath(furId, pose);
         }
 
-        /// <summary>주민의 그 자세 그림의 경로.</summary>
+        /// <summary>주민의 그 자세 그림의 경로 (패키지).</summary>
         internal static string ResidentSpritePath(string residentId, CatPose pose)
         {
-            return CatsFolder + "/" + residentId + "/" + SpritePrefix + residentId + "_" + pose + PngExtension;
+            return CatPoseSetBuilder.ResidentSpritePath(residentId, pose);
         }
 
-        /// <summary>플레이어의 그 털의 자세 모음 경로.</summary>
+        /// <summary>플레이어의 그 털의 자세 모음 경로 (패키지).</summary>
         internal static string HeroPoseSetPath(string furId)
         {
-            return PoseSetsFolder + "/" + PoseSetPrefix + HeroName + furId + AssetExtension;
+            return CatPoseSetBuilder.HeroPoseSetPath(furId);
         }
 
-        /// <summary>주민의 자세 모음 경로.</summary>
+        /// <summary>주민의 자세 모음 경로 (패키지).</summary>
         internal static string ResidentPoseSetPath(string residentId)
         {
-            return PoseSetsFolder + "/" + PoseSetPrefix + residentId + AssetExtension;
+            return CatPoseSetBuilder.ResidentPoseSetPath(residentId);
         }
 
-        /// <summary>목록(PaintedArt.json)에 들어가야 하는 고양이 그림의 경로 전부. 플레이어의 털마다, 주민마다 자세 다섯.</summary>
-        internal static List<string> AllSpritePaths()
-        {
-            var paths = new List<string>();
-            foreach (string furId in FurIds())
-            {
-                foreach (CatPose pose in Poses())
-                {
-                    paths.Add(HeroSpritePath(furId, pose));
-                }
-            }
-
-            foreach (PlaceholderResidents.ResidentSpec spec in PlaceholderResidents.CreateSpecs())
-            {
-                foreach (CatPose pose in Poses())
-                {
-                    paths.Add(ResidentSpritePath(spec.Id, pose));
-                }
-            }
-
-            return paths;
-        }
-
-        /// <summary>자세 모음(털 셋, 주민 셋)과 털 색 후보를 만든다.</summary>
+        /// <summary>자세 모음(패키지 빌더)과 털 색 후보를 만든다.</summary>
         internal static void Build()
         {
-            EnsureFolder(PoseSetsFolder);
             LoadRequiredAsset<CatMotion>(StandardMotionPath);
+            CatPoseSetBuilder.BuildPoseSets();
 
             var furPoseSets = new List<Object>();
             foreach (string furId in FurIds())
             {
-                CatPoseSet poses = BuildPoseSet(HeroPoseSetPath(furId), pose => HeroSpritePath(furId, pose), HeroFacing);
-                SetRect(poses, FaceField, FaceRect(HeroFaceX, HeroFaceY, HeroFaceSize));
-                furPoseSets.Add(poses);
+                furPoseSets.Add(LoadRequiredAsset<CatPoseSet>(HeroPoseSetPath(furId)));
             }
 
             foreach (PlaceholderResidents.ResidentSpec spec in PlaceholderResidents.CreateSpecs())
             {
-                string id = spec.Id;
-                CatPoseSet poses = BuildPoseSet(ResidentPoseSetPath(id), pose => ResidentSpritePath(id, pose), pose => ResidentFacing(id, pose));
-                SetRect(poses, FaceField, ResidentFace(id));
+                // 씬의 주민이 가리키는 자세 모음이 패키지에 있는지 여기서 먼저 본다.
+                LoadRequiredAsset<CatPoseSet>(ResidentPoseSetPath(spec.Id));
             }
 
             var settings = LoadOrCreateAsset<PlayerFurSettings>(FurSettingsPath);
@@ -224,53 +156,6 @@ namespace CatGames.CatVillage.Editor
             SetObject(driver, "_animator", animator);
             SetObject(mover, "_animator", animator);
             return driver;
-        }
-
-        /// <summary>그 주민의 선 자세 그림에서 머리를 감싸는 사각형 (그림에 대한 비율, 원점 왼쪽 아래). 모르는 주민이면 던진다.</summary>
-        internal static Rect ResidentFace(string residentId)
-        {
-            switch (residentId)
-            {
-                case "Mochi":
-                    return FaceRect(MochiFaceX, MochiFaceY, MochiFaceSize);
-                case "Nabi":
-                    return FaceRect(NabiFaceX, NabiFaceY, NabiFaceSize);
-                case "Kkami":
-                    return FaceRect(KkamiFaceX, KkamiFaceY, KkamiFaceSize);
-                default:
-                    throw new InvalidOperationException("[PaintedCats] 머리의 자리를 모르는 주민이다: " + residentId);
-            }
-        }
-
-        // 위에서 잰 픽셀의 가운데와 한 변을 그림에 대한 비율(원점 왼쪽 아래)로 바꾼다.
-        private static Rect FaceRect(float centerX, float centerYFromTop, float size)
-        {
-            float half = size * 0.5f;
-            return new Rect(
-                (centerX - half) / StandSpriteSize,
-                1f - (centerYFromTop + half) / StandSpriteSize,
-                size / StandSpriteSize,
-                size / StandSpriteSize);
-        }
-
-        private static CatPoseSet BuildPoseSet(string path, Func<CatPose, string> spritePath, Func<CatPose, CatFacing> facing)
-        {
-            var poses = LoadOrCreateAsset<CatPoseSet>(path);
-            foreach (CatPose pose in Poses())
-            {
-                // 들여오지 않은 PNG 는 Sprite 가 아니어서 여기서 멈춘다. 먼저 CatGames/Setup/Build Painted Art 를 돌린다.
-                SetObject(poses, FieldName(pose), LoadRequiredAsset<Sprite>(spritePath(pose)));
-                SetEnumIndex(poses, FieldName(pose) + FacingFieldSuffix, (int)facing(pose));
-            }
-
-            return poses;
-        }
-
-        // CatPoseSet 의 필드 이름: _stand, _walk, _happy, _sad, _sleep (보는 쪽은 뒤에 Facing).
-        private static string FieldName(CatPose pose)
-        {
-            string name = pose.ToString();
-            return "_" + char.ToLowerInvariant(name[0]) + name.Substring(1);
         }
     }
 }

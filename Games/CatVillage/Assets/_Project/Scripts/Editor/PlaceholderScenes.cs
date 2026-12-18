@@ -20,6 +20,8 @@ using CatGames.CatVillage.Data;
 using CatGames.CatVillage.Gameplay;
 using CatGames.CatVillage.UI;
 using CatGames.Cats;
+using CatGames.Core.Localization;
+using CatGames.UI;
 using TMPro;
 using static CatGames.CatVillage.Editor.EditorAssetUtil;
 using Object = UnityEngine.Object;
@@ -2993,10 +2995,11 @@ namespace CatGames.CatVillage.Editor
                     new Vector2(x, SettingsLanguageRowY + lift), new Vector2(SettingsLanguageButtonWidth, SettingsLanguageButtonHeight));
 
                 // 글꼴은 그 언어의 것이다. 글꼴 에셋을 씬이 직접 가리키면 빌드에 두 번 실리므로 (플레이어와 Addressables 묶음)
-                // 글꼴 표에서 그 언어의 것을 가져오게 하고, 글꼴을 언어에 맞추는 단계(ApplyLocalizedFonts)는 이 버튼을 건드리지 않는다.
+                // 글꼴 표의 항목(언어마다의 글꼴)을 가리키되 그 언어로 고정하고, 글꼴을 언어에 맞추는 단계(ApplyLocalizedFonts)는 이 버튼을 건드리지 않는다.
                 TextMeshProUGUI label = button.GetComponentInChildren<TextMeshProUGUI>(true);
                 var fixedFont = label.gameObject.AddComponent<LocalizedFontAsset>();
                 SetString(fixedFont, "_fixedLocaleCode", languages[i].Code);
+                fixedFont.AssetReference.SetReference(GameText.AssetTableName, GameText.FontKey);
 
                 buttons.Add(button);
                 marks.Add(button.targetGraphic);

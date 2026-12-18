@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4351daac65c8c449381d820d2b5c8e53, type: 3}
+  m_Name: SO_HeroFurs_Main
+  m_EditorClassIdentifier: CatGames.CatMakja::CatGames.CatMakja.Data.HeroFursAsset
+  _ids:
+  - CheeseTabby
+  - Tuxedo
+  - GreyTabby
+  _looks:
+  - {fileID: 11400000, guid: 7184a6c57bd1b47e7a07c967216bea9c, type: 2}
+  - {fileID: 11400000, guid: 2592dc3da393d4835a70ea5e186f6a4d, type: 2}
+  - {fileID: 11400000, guid: 18532cd3a7f8e4127a5bf4db03e35d88, type: 2}

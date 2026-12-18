@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0fa61bdf10fa843edb13b17af9084eac, type: 3}
+  m_Name: SO_CatActionSet_HeroTuxedo
+  m_EditorClassIdentifier: CatGames.Cats::CatGames.Cats.CatActionSet
+  _runSideA: {fileID: 21300000, guid: 6f4dbc9d164174ad583c3d9fd4aff6f3, type: 3}
+  _runSideB: {fileID: 21300000, guid: 11f4f37ac435e491ebb2a5fc9d066491, type: 3}
+  _shoveSide: {fileID: 21300000, guid: d888618feb7724e958be6596253346a4, type: 3}
+  _shoveBack: {fileID: 21300000, guid: 44d881b917f304d9d911729300d11fed, type: 3}
+  _tearful: {fileID: 21300000, guid: f8f31fbda8756492ab3df6d1f9286037, type: 3}
+  _runSideACrown: {x: 0.2, y: 1.64}
+  _runSideBCrown: {x: 0.2, y: 1.64}
+  _shoveSideCrown: {x: 0.32, y: 1.61}
+  _shoveBackCrown: {x: 0.15, y: 1.72}
+  _tearfulCrown: {x: 0, y: 1.34}
+  _tearfulFacing: 1

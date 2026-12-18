@@ -6,6 +6,7 @@ using UnityEngine.Localization;
 using UnityEngine.Localization.Settings;
 using UnityEngine.UI;
 using CatGames.CatVillage.Core;
+using CatGames.Core.Settings;
 using CatGames.Core;
 using CatGames.Core.Events;
 

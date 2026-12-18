@@ -8,6 +8,7 @@ using CatGames.CatVillage.Gameplay;
 using CatGames.CatVillage.UI;
 using CatGames.Core;
 using CatGames.Core.Events;
+using CatGames.UI;
 using NUnit.Framework;
 using Object = UnityEngine.Object;
 

@@ -1,0 +1,27 @@
+{
+  "name": "CatGames.CatMakja",
+  "rootNamespace": "CatGames.CatMakja",
+  "references": [
+    "CatGames.CatMakja.Sim",
+    "Unity.InputSystem",
+    "UnityEngine.UI",
+    "CatGames.Core",
+    "CatGames.Cats",
+    "CatGames.Core.Localization",
+    "CatGames.UI",
+    "CatGames.Services",
+    "Unity.TextMeshPro",
+    "Unity.Localization",
+    "Unity.ResourceManager",
+    "Unity.Addressables"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.9.0] - 2026-12-18
+- 몸싸움 자세 그림 30장 (`SPR_Cat…_RunSide_A|B`, `_ShoveSide`, `_ShoveBack`, `_Tearful`: 주인공 털 셋과 모찌·나비·까미의 옆 달리기 둘, 옆·위 밀치기, 눈물 고인 시무룩. 뒷모습과 같은 붓으로 코드가 그렸다)과 `CatActionSet`·`CatActionPose` (그림 다섯, 정수리 자리, 보는 쪽. 에셋 `Runtime/PoseSets/SO_CatActionSet_*`)
+- `CatAnimator.SetActions`·`SetActionPose`·`IsShowingAction`·`ActionPose`: 꽂은 게임만 상태와 상관없이 그 그림을 그린다 (뒷모습보다 먼저, 옆모습은 볼 쪽으로 뒤집고 위로 밀치기는 뒤집지 않는다, 할당 없음). 꽂지 않으면 동작이 그대로다
+- `CatPoseSetBuilder` 가 몸싸움 자세의 규격 검사(발이 줄에서 2 px 까지 떠 있어도 된다)·들여오기·모음 만들기를 함께 한다. 아틀라스에는 `ActionSpritePaths` 로 따로 넣는다 (`AllSpritePaths`, `CatPoseSet`, 기존 그림은 그대로)
+
+## [0.8.0] - 2026-12-15
+- 위로 달리는 뒷모습 12장 (`SPR_Cat…_RunBack_L|R`, 주인공 털 셋과 모찌·나비·까미의 왼발·오른발)과 `CatRunBackSet` (그림 둘과 정수리 자리, 에셋 `Runtime/PoseSets/SO_CatRunBackSet_*`)
+- `CatAnimator.SetRunBack`·`SetRunBackStep`·`IsShowingRunBack`: 꽂은 게임만 걷는 자세의 상태에서 걸음마다 뒷모습을 그린다 (뒤집지 않는다, 할당 없음). 꽂지 않으면 동작이 그대로다
+- `CatPoseSetBuilder` 가 뒷모습의 규격 검사·들여오기·모음 만들기를 함께 한다. 아틀라스에는 `RunBackSpritePaths` 로 따로 넣는다 (`AllSpritePaths` 와 `CatPoseSet` 은 그대로라 안 쓰는 게임의 빌드에 실리지 않는다)
+
+## [0.7.0] - 2026-12-15
+- 고양이 자세 그림 30장 (`Runtime/Art/<Cat>/`, 주인공 털 셋과 모찌·나비·까미의 다섯 자세)과 자세 모음 6개 (`Runtime/PoseSets/SO_CatPoseSet_*`), 첫 게임에서 GUID 그대로 옮김
+- `CatPoseSetBuilder` (메뉴 CatGames/Cats/Rebuild Pose Sets): 그림의 규격 검사와 들여오기(256², 100 PPU, 발바닥 피벗, 압축 없음), 머리의 자리와 그림이 보는 쪽의 표, 자세 모음 만들기. 아틀라스는 게임이 `AllSpritePaths` 로 묶는다
+
 ## [0.6.0] - 2026-12-14
 - `CatAnimator.Nudge(lift, degrees, seconds)`·`IsNudging`: 지금 상태와 자세 그림 위에 짧은 트윈(통 튐, 갸웃)을 더한다. 걷는 중에도 걷기가 끊기지 않고 할당이 없다
 
