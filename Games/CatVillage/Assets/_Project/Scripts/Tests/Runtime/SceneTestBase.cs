@@ -2058,6 +2058,17 @@ namespace CatGames.CatVillage.Tests
             Assert.IsFalse(Pets.TryGetCell(petId, out Vector2Int _), "꺼진 종의 칸을 돌려줬다: " + petId);
         }
 
+        /// <summary>그 종이 집으로 떠나는 중임을 단언한다: 그림만 켜져 있고 놓인 것이 아니다 (방금 친구가 됐고 함께 다니는 것이 따로 있다. M11c S22).</summary>
+        protected void AssertPetLeaving(string petId)
+        {
+            int index = Pets.IndexOf(petId);
+            Assert.IsTrue(index >= 0, "모르는 종이다: " + petId);
+            Assert.IsTrue(Pets.IsLeaving(petId), "그 종이 떠나는 중이 아니다: " + petId);
+            Assert.IsTrue(PetObject(index).IsShown, "떠나는 그림이 꺼져 있다: " + petId);
+            Assert.IsFalse(Pets.IsShown(petId), "떠나는 종이 아직 놓여 있다: " + petId);
+            Assert.IsFalse(Pets.TryGetCell(petId, out Vector2Int _), "떠나는 종의 칸을 돌려줬다: " + petId);
+        }
+
         /// <summary>그 종의 장부의 수 넷을 단언한다: 길들인 진행, 친구인가, 친밀도, 마지막으로 먹인 날.</summary>
         protected void AssertPetLedger(string petId, int tameCount, bool isFriend, int bond, int lastFedDay)
         {

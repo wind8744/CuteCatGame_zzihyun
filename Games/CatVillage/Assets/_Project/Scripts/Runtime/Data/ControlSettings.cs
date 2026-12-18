@@ -115,7 +115,7 @@ namespace CatGames.CatVillage.Data
         public float LoadAfterCollectSeconds => _loadAfterCollectSeconds;
 
         /// <summary>
-        /// 옅은 제안 (ActionOffer.IsSoft: 멈춰 서 있어 뜬 곁의 동반, 곁의 설비로 돌아서기) 의 대상 꺾쇠와 버튼 그림에 곱하는 비침 (M11b S18).
+        /// 옅은 제안 (ActionOffer.IsSoft: 멈춰 서 있어 뜬 곁의 동반, 곁의 설비로 돌아서기, 오늘 손길을 받은 목장 동물) 의 대상 꺾쇠와 버튼 그림에 곱하는 비침 (M11b S18).
         /// 보통의 제안보다 한 단계 옅고, 할 일이 없을 때의 흐린 발바닥보다는 또렷하다.
         /// </summary>
         public float SoftOfferAlpha => _softOfferAlpha;

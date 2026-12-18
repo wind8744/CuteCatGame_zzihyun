@@ -662,6 +662,7 @@ namespace CatGames.CatVillage.Gameplay
             bool hasTarget = region.TryGetInteractableAt(cell, out target);
             facts |= hasTarget ? ActionFacts.Interactable : ActionFacts.None;
             facts |= hasTarget && target is StationProp ? ActionFacts.Station : ActionFacts.None;
+            facts |= hasTarget && target.IsSettled ? ActionFacts.Settled : ActionFacts.None;
             facts |= _decor.CanUseAt(cell) ? ActionFacts.Decor : ActionFacts.None;
             if (_pets.CanUseAt(cell))
             {

@@ -59,6 +59,7 @@ namespace CatGames.CatVillage.Tests
         private readonly Vector2Int _leftOfChicken = new Vector2Int(4, 10);
         private readonly Vector2Int _rightOfChicken = new Vector2Int(6, 10);
         private readonly Vector2Int _ranchDoor = new Vector2Int(13, 11);
+        private readonly Vector2Int _betweenChickenAndDoor = new Vector2Int(9, 9);
 
         // 소 (17, 9) 의 왼쪽 칸 (첫 닭에서 열두 칸 떨어져 있다) 과 오른쪽 칸 (왼쪽 칸은 아래의 가로등이 고양이를 가린다).
         private readonly Vector2Int _besideCow = new Vector2Int(16, 9);
@@ -208,13 +209,14 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(CatAnimState.Idle, animator.State, "기쁨이 끝났는데 가만히 있지 않는다");
             Assert.IsTrue(animator.IsFacingLeft, "기쁨이 끝나자 고개를 돌렸다");
 
-            // 이미 돌본 닭을 또 눌러도 다시 기뻐하지 않는다. 반대쪽에서 누르면 돌아보기는 한다.
+            // 이미 손길을 받은 닭을 또 누르면 작게 통 튈 뿐 다시 기뻐하지 않는다. 반대쪽에서 누르면 돌아보기는 한다.
             StandFacing(_rightOfChicken, Vector2Int.left);
             yield return null;
             yield return null;
             Assert.AreSame(chicken, Player.Offer.Target, "전제: 오른쪽에서도 첫 닭이 대상이다");
             Act();
             Assert.AreEqual(CatAnimState.Idle, animator.State, "이미 돌본 닭이 또 기뻐한다");
+            Assert.IsTrue(animator.IsNudging, "또 누른 손길에 아무 답이 없다");
             Assert.IsFalse(animator.IsFacingLeft, "오른쪽에서 눌렀는데 고양이(오른쪽)를 보지 않는다");
         }
 
@@ -230,10 +232,14 @@ namespace CatGames.CatVillage.Tests
             Transform frame = chicken.PictureFrame;
             Vector3 restScale = frame.localScale;
             Vector3 restPosition = frame.localPosition;
-            StandFacing(_leftOfChicken, Vector2Int.right);
+
+            // 닭과 문의 사이에 선다: 오는 내내 닭이 화면 안이다 (화면 밖이면 몸이 저절로 쉬어 아래의 단언이 아무것도 보지 않는다).
+            StandFacing(_betweenChickenAndDoor, Vector2Int.right);
             yield return null;
             yield return null;
             Assert.IsTrue(chicken.Body.IsAnimating, "전제: 숨 쉬고 있다");
+            AssertOnScreen(chicken.transform.position, "닭");
+            AssertOnScreen(region.CellToWorld(_ranchDoor), "축사 문");
 
             cues.Arrive(chicken, region.CellToWorld(_ranchDoor), chicken.transform.position, RanchData.GetAnimal(FirstChicken).Height, 0f);
             bool sawFrameMove = false;
@@ -256,8 +262,10 @@ namespace CatGames.CatVillage.Tests
                 if (frames == 20)
                 {
                     // 오는 중에 돌봐도 된다. 그 기쁨은 뛰지 않는다 (오는 연출이 그림을 정한다).
+                    AssertOnScreen(chicken.Picture.transform.position, "오는 닭");
                     chicken.TurnToward(chicken.transform.position + Vector3.left);
                     chicken.Interact();
+                    Assert.IsFalse(chicken.Body.Animator.IsPlayingOnce, "오는 중의 돌봄이 기쁨의 트윈을 걸었다");
                     Capture("arrive-1-midway");
                 }
             }
@@ -355,10 +363,13 @@ namespace CatGames.CatVillage.Tests
             {
                 yield return null;
                 Assert.Less(frames++, MaxFrames, "걷기가 끝나지 않는다");
-                if (animator.BaseState != CatAnimState.Walk)
+                if (!sawWalk && animator.BaseState != CatAnimState.Walk)
                 {
+                    // 고양이가 첫 칸을 벗어나기 전이다. 따라오기 시작한 뒤에는 고양이가 걷는 내내 한 프레임도 서지 않는다.
                     continue;
                 }
+
+                Assert.AreEqual(CatAnimState.Walk, animator.BaseState, "고양이가 걷는 동안 걷기가 끊겼다: 프레임 " + frames);
 
                 // 걷는 동안: 걷기의 트윈이 그림에 걸리고 (통통 튄다), 가는 쪽(오른쪽)을 본다. 볼 쪽은 애니메이터만 정한다.
                 sawWalk = true;
@@ -498,7 +509,7 @@ namespace CatGames.CatVillage.Tests
 
             // 몸이 숨 쉬고 튀어도 말풍선은 흔들리지 않는다.
             Vector3 at = bubble.transform.position;
-            sparrow.Hop(Feel().HopLift, Feel().HopSeconds);
+            sparrow.Body.Hop();
             yield return WaitSeconds(Feel().HopSeconds * 0.5f);
             Assert.AreEqual(at, bubble.transform.position, "몸이 튀는데 말풍선이 따라 움직였다");
 
@@ -584,13 +595,13 @@ namespace CatGames.CatVillage.Tests
             yield return WaitSeconds(LongSeconds);
             Assert.IsTrue(Pets.TryGetCell(PlayModeTestHelpers.SparrowPetId, out Vector2Int stepped));
             Assert.AreNotEqual(PlayerCell, stepped, "참새가 고양이의 칸에 겹쳐 서 있다");
-            if (bubble.IsVisible)
-            {
-                Assert.IsTrue(World.CurrentRegion.TryGetPictureArea(cat, cat.transform.parent, out Rect catArea));
-                Bounds balloon = bubble.Bubble.bounds;
-                var balloonArea = Rect.MinMaxRect(balloon.min.x, balloon.min.y, balloon.max.x, balloon.max.y);
-                Assert.IsFalse(balloonArea.Overlaps(catArea), "비켜선 뒤의 말풍선이 주인공을 덮는다: " + balloonArea + " / " + catArea);
-            }
+            Assert.AreEqual(ActionKind.Pet, Player.Offer.Kind, "전제: 비켜선 참새가 여전히 대상이다");
+            Assert.AreEqual(ActionDetail.Feed, Pets.GetDetailAt(Player.Offer.Cell, out _), "전제: 누르면 먹인다");
+            Assert.IsTrue(bubble.IsVisible, "비켜선 참새에게 먹일 수 있는데 말풍선이 없다");
+            Assert.IsTrue(World.CurrentRegion.TryGetPictureArea(cat, cat.transform.parent, out Rect steppedCatArea));
+            Bounds steppedBalloon = bubble.Bubble.bounds;
+            var steppedArea = Rect.MinMaxRect(steppedBalloon.min.x, steppedBalloon.min.y, steppedBalloon.max.x, steppedBalloon.max.y);
+            Assert.IsFalse(steppedArea.Overlaps(steppedCatArea), "비켜선 뒤의 말풍선이 주인공을 덮는다: " + steppedArea + " / " + steppedCatArea);
         }
 
         [UnityTest]
@@ -642,7 +653,7 @@ namespace CatGames.CatVillage.Tests
                 "말풍선이 위 칸에 선 주인공의 발치를 넘어 올라온다: " + bubble.Bubble.bounds + " / " + catArea);
             Capture("sulk-2b-cat-above");
 
-            // 먹이면 기뻐하고 (풀린 동반은 고양이 곁으로 다시 놓인 뒤에), 기쁨이 끝나면 더는 시무룩하지 않다. 말풍선은 다음 프레임에 사라진다.
+            // 먹이면 기뻐하고 (풀린 동반은 선 자리에서 따라오기 시작한다), 기쁨이 끝나면 더는 시무룩하지 않다. 말풍선은 다음 프레임에 사라진다.
             Assert.IsTrue(Act(), "먹이의 동작이 거절됐다");
             Assert.AreEqual(FoodCount - 1, Bag.CountOf(PlayModeTestHelpers.CloverItemId), "먹이가 하나 줄지 않았다");
             Assert.AreEqual(CatAnimState.Happy, animator.State, "먹이를 받았는데 기뻐하지 않는다");
@@ -689,7 +700,7 @@ namespace CatGames.CatVillage.Tests
                 Pets.TryGetFeedPreview(cell, out _, out _, out _);
                 Pets.GetDetailAt(cell, out _);
                 sparrow.Perk(catAt, feel.PerkLift, feel.PerkDegrees, feel.PerkSeconds);
-                sparrow.Hop(feel.HopLift, feel.HopSeconds);
+                sparrow.Body.Hop();
                 sparrow.StepToward(sparrow.transform.position + Vector3.right, 0.001f);
                 sparrow.StepToward(sparrow.transform.position, 0.001f);
                 sparrow.Body.SetPosed(true);
@@ -865,6 +876,13 @@ namespace CatGames.CatVillage.Tests
 
             Assert.Fail("동물용 움직임 표가 불러와 있지 않다");
             return null;
+        }
+
+        // 그 점이 카메라의 화면 안이다.
+        private static void AssertOnScreen(Vector3 point, string what)
+        {
+            Vector3 view = Camera.main.WorldToViewportPoint(point);
+            Assert.IsTrue(view.x > 0f && view.x < 1f && view.y > 0f && view.y < 1f, "전제: " + what + " 이 화면 안이다: " + view);
         }
 
         private static IEnumerator WaitSeconds(float seconds)

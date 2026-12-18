@@ -61,7 +61,7 @@ namespace CatGames.CatVillage.Editor
         private const float MaxAnimalHeight = 1f;
 
         // 땅에 놓인 산출물의 그림 (M11b S18). 가방 아이콘(128 px)을 0.2 배로 줄이면 겉선이 끊겨, 같은 꼴을 땅에 놓이는 크기로 따로 그린다
-        // (Art/Pipeline 의 make_icons.py 의 GROUND. 겉선 2 px). 보이는 키는 알 약 0.22 칸(닭 0.33 칸보다 작다), 우유 약 0.36 칸(소 0.66 칸보다 작다).
+        // (Art/Pipeline 의 make_icons.py 의 GROUND. 겉선 2 px). 보이는 키는 알 약 0.22 칸(닭 0.5 칸보다 작다), 우유 약 0.36 칸(소 0.95 칸보다 작다).
         // 주울 것이 눈에 띄게 너무 작지는 않다. 줄이지 않고 그대로 놓는다. 키는 SmallThingSizeTests 가 잰다.
         private const string ProductSpritePrefix = "/SPR_Produce_";
         private const string ProductSpriteExtension = ".png";

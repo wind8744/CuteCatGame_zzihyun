@@ -22,6 +22,9 @@ namespace CatGames.CatVillage.Tests
         // 날짜. 참새는 날 2·4·9 에, 수달은 날 3 에, 다람쥐는 날 5 에 온다. 날 1 에는 아무도 없다.
         private const int FirstDay = 1;
         private const int FourthDay = 4;
+
+        // 집으로 떠나는 그림이 다 사라지고도 남는 시간 (초).
+        private const float LeaveSeconds = 10f;
         private const int NinthDay = 9;
 
         // 장부의 빈 값과, 먹이 한 번·두 번의 진행.
@@ -257,6 +260,11 @@ namespace CatGames.CatVillage.Tests
                 PlayModeTestHelpers.PetStartBond,
                 FourthDay);
             AssertNotice(PetBefriendedHomeText);
+
+            // 같은 프레임에 놓인 것이 아니게 된다. 그림만 잠깐 남아 기뻐하고 떠난 뒤에 꺼진다 (M11c S22).
+            AssertPetLeaving(PlayModeTestHelpers.SparrowPetId);
+            Assert.IsFalse(Pets.CanUseAt(_sparrowCell), "친구가 되어 떠나는데 야생의 칸에 탭이 남았다");
+            Pets.Advance(LeaveSeconds);
             AssertPetHidden(PlayModeTestHelpers.SparrowPetId);
             Assert.IsFalse(Pets.CanUseAt(_sparrowCell), "친구가 되어 떠났는데 야생의 칸에 탭이 남았다");
             AssertPetLedger(

@@ -492,7 +492,7 @@ namespace CatGames.CatVillage.Tests
             Region region = World.CurrentRegion;
             Animal chick = AnimalObject(0);
             float scale = RanchData.GetAnimal(0).Height;
-            float width = chick.Picture.sprite.bounds.size.x * chick.PictureFrame.lossyScale.x;
+            Vector2 body = Vector2.Scale(VisibleSize(chick.Picture.sprite), chick.PictureFrame.lossyScale);
             Vector3 feet = chick.transform.position;
             Time.captureDeltaTime = FrameSeconds;
             yield return null;
@@ -515,8 +515,9 @@ namespace CatGames.CatVillage.Tests
                     }
 
                     Assert.IsTrue(renderer.name.StartsWith(BitPrefix, StringComparison.Ordinal));
-                    float size = renderer.sprite.bounds.size.x * renderer.transform.lossyScale.x;
-                    Assert.Less(size, width, "발밑 먼지가 동물보다 크다");
+                    Vector2 size = Vector2.Scale(VisibleSize(renderer.sprite), renderer.transform.lossyScale);
+                    Assert.Less(size.x, body.x, "발밑 먼지가 동물보다 넓다");
+                    Assert.Less(size.y, body.y, "발밑 먼지가 동물보다 높다");
                     if (!seen.Contains(renderer))
                     {
                         seen.Add(renderer);
@@ -529,13 +530,27 @@ namespace CatGames.CatVillage.Tests
                         float dx = renderer.transform.position.x - feet.x;
                         sawLeft |= dx < 0f;
                         sawRight |= dx > 0f;
-                        Assert.Less(renderer.transform.position.y, feet.y - FeetDrop + width, "먼지가 발밑이 아니다");
+                        Assert.Less(renderer.transform.position.y, feet.y - FeetDrop + body.y, "먼지가 발밑이 아니다");
                     }
                 }
             }
 
             Assert.AreEqual(4, puffs, "나올 때와 닿을 때 양옆에 하나씩");
             Assert.IsTrue(sawLeft && sawRight, "닿은 자리의 먼지가 발의 양옆이 아니다");
+        }
+
+        // 그림에서 보이는 것의 폭과 키 (그림의 단위). 동물의 캔버스는 몸보다 훨씬 커서 bounds 로는 잴 수 없다. 몸을 감싼 메시 (Tight) 의 꼭짓점으로 잰다.
+        private static Vector2 VisibleSize(Sprite sprite)
+        {
+            Vector2 min = sprite.vertices[0];
+            Vector2 max = min;
+            foreach (Vector2 vertex in sprite.vertices)
+            {
+                min = Vector2.Min(min, vertex);
+                max = Vector2.Max(max, vertex);
+            }
+
+            return max - min;
         }
 
         // ---- 표지판의 딱지 ----

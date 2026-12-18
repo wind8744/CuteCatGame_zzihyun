@@ -44,10 +44,10 @@ MonoBehaviour:
     _onceSeconds: 0
     _fadesOut: 0
   - _state: 2
-    _pose: 1
-    _hopHeight: 0.11
-    _hopsPerSecond: 6
-    _squash: 0.08
+    _pose: 2
+    _hopHeight: 0.16
+    _hopsPerSecond: 5
+    _squash: 0.1
     _lift: 0
     _stretch: 0
     _breath: 0
@@ -60,49 +60,49 @@ MonoBehaviour:
     _fadesOut: 0
   - _state: 3
     _pose: 2
-    _hopHeight: 0
-    _hopsPerSecond: 0
-    _squash: 0
-    _lift: 0.3
-    _stretch: 0.08
+    _hopHeight: 0.24
+    _hopsPerSecond: 2.5
+    _squash: 0.1
+    _lift: 0
+    _stretch: 0
     _breath: 0
     _breathsPerSecond: 0
     _swayDegrees: 0
     _swaysPerSecond: 0
     _shake: 0
     _shakesPerSecond: 0
-    _onceSeconds: 0
+    _onceSeconds: 1.2
     _fadesOut: 0
   - _state: 4
     _pose: 2
-    _hopHeight: 0
-    _hopsPerSecond: 0
-    _squash: 0
-    _lift: 0.15
-    _stretch: 0.04
+    _hopHeight: 0.32
+    _hopsPerSecond: 2.5
+    _squash: 0.12
+    _lift: 0
+    _stretch: 0
     _breath: 0
     _breathsPerSecond: 0
     _swayDegrees: 0
     _swaysPerSecond: 0
     _shake: 0
     _shakesPerSecond: 0
-    _onceSeconds: 0
+    _onceSeconds: 1.2
     _fadesOut: 0
   - _state: 5
-    _pose: 0
-    _hopHeight: 0
-    _hopsPerSecond: 0
-    _squash: 0
+    _pose: 2
+    _hopHeight: 0.18
+    _hopsPerSecond: 2
+    _squash: 0.08
     _lift: 0
-    _stretch: -0.12
+    _stretch: 0
     _breath: 0
     _breathsPerSecond: 0
     _swayDegrees: 0
     _swaysPerSecond: 0
     _shake: 0
     _shakesPerSecond: 0
-    _onceSeconds: 0.25
-    _fadesOut: 1
+    _onceSeconds: 0.5
+    _fadesOut: 0
   - _state: 6
     _pose: 2
     _hopHeight: 0.2

@@ -149,7 +149,7 @@ namespace CatGames.CatVillage.Tests
             VisibleSpan(sprite, frame, out float bottom, out float top);
             Assert.AreEqual(cellCenter.y - HalfCell + FeetLift, bottom, PlaceTolerance, "그림의 발이 제 높이에 있지 않다");
             Assert.AreEqual(ShownHeight, top - bottom, PlaceTolerance, "보이는 키");
-            Assert.AreEqual(cellCenter.x, sprite.bounds.center.x, SideTolerance, "그림이 칸의 가운데에 있지 않다");
+            Assert.AreEqual(cellCenter.x, VisibleCenterX(sprite, frame), SideTolerance, "보이는 몸이 칸의 가운데에 있지 않다");
 
             // 표시는 줄이지 않고 머리 위에 뜨고 자기 칸을 벗어나지 않는다 (위 칸의 것을 덮지 않는다).
             Assert.IsTrue(badge.gameObject.activeInHierarchy, "표시가 꺼져 있다");
@@ -179,6 +179,21 @@ namespace CatGames.CatVillage.Tests
                 bottom = Mathf.Min(bottom, y);
                 top = Mathf.Max(top, y);
             }
+        }
+
+        // 몸의 보이는 범위의 가로 가운데 (월드, 쉬는 자세). 보는 쪽으로 뒤집은 것까지 센다.
+        private static float VisibleCenterX(SpriteRenderer body, Transform frame)
+        {
+            float min = float.MaxValue;
+            float max = float.MinValue;
+            foreach (Vector2 vertex in body.sprite.vertices)
+            {
+                float x = body.flipX ? -vertex.x : vertex.x;
+                min = Mathf.Min(min, x);
+                max = Mathf.Max(max, x);
+            }
+
+            return frame.TransformPoint(new Vector3((min + max) * 0.5f, 0f, 0f)).x;
         }
 
         // 버스에 그 안내를 내고, 글자가 기대한 것이고 판의 폭 안에 들어가는지 본다.

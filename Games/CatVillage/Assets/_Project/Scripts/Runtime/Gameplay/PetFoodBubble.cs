@@ -77,7 +77,7 @@ namespace CatGames.CatVillage.Gameplay
             SetVisible(true);
         }
 
-        // 먹이의 그림을 말풍선의 몸통 가운데에, 긴 변이 정해진 크기가 되게 놓는다 (아이콘마다 캔버스와 여백이 달라도 같은 크기로 보인다).
+        // 먹이의 그림을 말풍선의 몸통 가운데에, 캔버스의 긴 변이 정해진 크기가 되게 놓는다. 캔버스의 크기가 달라도 맞지만 여백까지 재므로, 여백이 넓은 그림은 작게 보인다.
         private void ShowFood(ItemDefinition food)
         {
             Sprite sprite = food.Icon;

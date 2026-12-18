@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 using CatGames.Cats;
@@ -70,6 +71,14 @@ namespace CatGames.CatVillage.Editor
         /// <summary>말풍선은 머리 위의 표시 (11) 보다 위에, 그 속의 아이콘은 그 위에 그린다.</summary>
         internal const int BubbleSortingOrder = 12;
 
+        /// <summary>떠오르는 하트 (M11c S22) 의 오브젝트와 그 렌더러의 이름. 말풍선과 그 속의 아이콘 (13) 위에 그린다.</summary>
+        internal const string HeartsObjectName = "HeartPops";
+        internal const string HeartNamePrefix = "Heart";
+        internal const int HeartPopSortingOrder = BubbleSortingOrder + 2;
+
+        // 하트의 풀: 친구가 된 순간 (다섯) 에 쓰다듬기나 좋아하는 먹이 (셋) 가 겹쳐도 남는다.
+        private const int HeartPoolSize = 10;
+
         // 꼼지락 (높이는 그림의 단위: 1 이 BodyScale 칸). 화면을 보고 정한 값이다 (M11c S21 의 연속 캡처).
         private const float PhaseSpanSeconds = 4f;
         private const float FidgetMinSeconds = 2.5f;
@@ -85,6 +94,35 @@ namespace CatGames.CatVillage.Editor
         private const float PerkDegrees = 8f;
         private const float PerkSeconds = 0.4f;
         private const float PerkCooldownSeconds = 4f;
+
+        // 고개 젓기 (안 먹는 것), "집에 두기" 를 받지 않는 시간, 걷는 그림을 이어 가는 시간.
+        private const float ShakeDegrees = 12f;
+        private const float ShakeSeconds = 0.13f;
+        private const int ShakeSwings = 4;
+        private const float KeepHomeGuardSeconds = 1f;
+        private const float WalkGraceSeconds = 0.2f;
+
+        // 집에서의 반김. 고개 들기보다 높고 쓰다듬기의 기쁨보다 작다 (얼굴은 그대로다).
+        private const int GreetMinHearts = 3;
+        private const float GreetDelaySeconds = 0.2f;
+        private const float GreetStaggerSeconds = 0.15f;
+        private const float GreetLift = 0.18f;
+        private const float GreetSeconds = 0.36f;
+
+        // 떠오르는 하트 (칸).
+        private const float HeartRise = 0.5f;
+        private const float HeartSeconds = 0.9f;
+        private const float HeartStaggerSeconds = 0.16f;
+        private const float HeartSpread = 0.55f;
+        private const float HeartUpScale = 1.4f;
+        private const int FavoriteHearts = 3;
+        private const int BefriendHearts = 5;
+
+        // 큰 기쁨 (좋아하는 먹이, 하트 오름, 친구가 됨) 의 길이: 세 번 뛰는 시간이다. 집으로 가는 새 친구는 그 뒤에 달린다 (칸).
+        private const float CheerHopsPerSecond = 2.5f;
+        private const float BigCheerSeconds = 3f / CheerHopsPerSecond;
+        private const float LeaveDistance = 2.5f;
+        private const float LeaveRunSeconds = 0.75f;
 
         // 말풍선 (칸). 아이콘의 자리는 make_creatures.py 의 mark_bubble 과 맞춘다 (몸통의 가운데가 꼬리 끝에서 25 px).
         private const float BubbleGap = 0.03f;
@@ -163,7 +201,8 @@ namespace CatGames.CatVillage.Editor
 
         /// <summary>
         /// 동물용 움직임 표. 상태의 번호 순서다 (고양이의 표준 표와 같은 꼴). 몸이 고양이의 반쯤이라 숨과 걸음을 조금 크고 빠르게 했다.
-        /// 동물이 쓰는 것은 가만히·걷기·기쁨·슬픔 넷이고 나머지는 표가 온전하도록 표준 표의 값 그대로다.
+        /// 가만히·걷기·기쁨·슬픔은 제 뜻이고, 동물이 제 뜻으로 쓰지 않는 달리기·점프·떨어지기·착지의 자리에는 반응을 담았다 (CreatureBody 의 LeaveState, BigCheerState, BefriendState, PatState).
+        /// 크기의 순서 (M11c S22): 꼼지락 0.1 < 고개 들기 0.14 < 쓰다듬기 0.18 한 번 < 먹이 0.2 두 번 < 큰 기쁨 0.24 세 번 < 친구가 됨 0.32 세 번. 잠과 다침은 쓰지 않는다 (표준 표의 값 그대로다).
         /// </summary>
         internal static CatStateMotion[] CreateMotionStates()
         {
@@ -174,13 +213,21 @@ namespace CatGames.CatVillage.Editor
 
                 // 걷기 (따라오는 애완동물): 종종걸음으로 낮고 빠르게 튄다.
                 new CatStateMotion(CatAnimState.Walk, CatPose.Walk, hopHeight: 0.09f, hopsPerSecond: 5f, squash: 0.08f),
-                new CatStateMotion(CatAnimState.Run, CatPose.Walk, hopHeight: 0.11f, hopsPerSecond: 6f, squash: 0.08f),
-                new CatStateMotion(CatAnimState.Jump, CatPose.Happy, lift: 0.3f, stretch: 0.08f),
-                new CatStateMotion(CatAnimState.Fall, CatPose.Happy, lift: 0.15f, stretch: 0.04f),
-                new CatStateMotion(CatAnimState.Land, CatPose.Stand, stretch: -0.12f, onceSeconds: 0.25f, fadesOut: true),
+
+                // 집으로 달려가는 새 친구: 기쁜 얼굴로 걷기보다 높이 튄다.
+                new CatStateMotion(CreatureBody.LeaveState, CatPose.Happy, hopHeight: 0.16f, hopsPerSecond: 5f, squash: 0.1f),
+
+                // 큰 기쁨 (좋아하는 먹이, 하트가 올랐다) 과 친구가 된 기쁨: 세 번 뛴다. 세 번째 착지에서 끝난다.
+                new CatStateMotion(
+                    CreatureBody.BigCheerState, CatPose.Happy, hopHeight: 0.24f, hopsPerSecond: CheerHopsPerSecond, squash: 0.1f, onceSeconds: BigCheerSeconds),
+                new CatStateMotion(
+                    CreatureBody.BefriendState, CatPose.Happy, hopHeight: 0.32f, hopsPerSecond: CheerHopsPerSecond, squash: 0.12f, onceSeconds: BigCheerSeconds),
+
+                // 쓰다듬기: 기쁜 얼굴로 한 번 튄다.
+                new CatStateMotion(CreatureBody.PatState, CatPose.Happy, hopHeight: 0.18f, hopsPerSecond: 2f, squash: 0.08f, onceSeconds: 0.5f),
 
                 // 기쁨 (돌봄, 먹이): 제자리에서 두 번 뛴다 (한 번만 그리면 두 번째 착지에서 끝난다).
-                new CatStateMotion(CatAnimState.Happy, CatPose.Happy, hopHeight: 0.2f, hopsPerSecond: 2.5f, squash: 0.1f, onceSeconds: 0.8f),
+                new CatStateMotion(CatAnimState.Happy, CatPose.Happy, hopHeight: 0.2f, hopsPerSecond: CheerHopsPerSecond, squash: 0.1f, onceSeconds: 0.8f),
 
                 // 슬픔 (삐친 애완동물): 얕게 숨쉬고 천천히 흔들린다.
                 new CatStateMotion(CatAnimState.Sad, CatPose.Sad, breath: 0.015f, breathsPerSecond: 0.3f, swayDegrees: 2f, swaysPerSecond: 0.25f),
@@ -192,6 +239,7 @@ namespace CatGames.CatVillage.Editor
         /// <summary>
         /// 동물 하나의 몸을 뿌리 아래에 조립한다: 틀 (크기와 발의 자리) → 그림. 뿌리에 CatAnimator, 그림에 CreatureBody 가 붙는다.
         /// 크기는 틀에 둔다 (CatAnimator 가 그림의 배율을 매 프레임 트윈으로 덮어쓴다). 그림은 주민과 같은 캐릭터의 정렬이다.
+        /// 고양이와 달리 뿌리에 Sorting Group 을 두지 않는다: 묶으면 머리 위의 표시가 몸과 한 덩어리로 앞 칸의 고양이에 가린다. 통통 튀는 높이가 0.15 칸을 넘지 않아 그림의 발로 앞뒤를 가려도 이웃 칸과 바뀌지 않는다.
         /// poses 는 켜지기 전의 것이고 주인이 놓을 때 종의 것으로 바꾼다. view 는 월드를 비추는 카메라다 (그 밖에서는 트윈이 쉰다).
         /// seed 는 숨의 박자와 꼼지락의 때를 가른다. turns 면 혼자 돌아보기도 한다.
         /// </summary>
@@ -257,6 +305,30 @@ namespace CatGames.CatVillage.Editor
             SetObject(bubble, "_bubble", picture);
             SetObject(bubble, "_icon", icon);
             return bubble;
+        }
+
+        /// <summary>떠오르는 하트의 풀을 만든다. 렌더러는 꺼진 채이고 HeartPops 가 켠다. 그림은 돌본 동물의 하트 표시와 같은 것이다.</summary>
+        internal static HeartPops CreateHearts(Transform parent)
+        {
+            var heartsObject = new GameObject(HeartsObjectName);
+            heartsObject.transform.SetParent(parent, false);
+            var hearts = heartsObject.AddComponent<HeartPops>();
+            Sprite sprite = LoadRequiredAsset<Sprite>(HeartMarkPath);
+            var renderers = new List<UnityEngine.Object>();
+            for (int i = 0; i < HeartPoolSize; i++)
+            {
+                var heartObject = new GameObject(HeartNamePrefix + i);
+                heartObject.transform.SetParent(heartsObject.transform, false);
+                var renderer = heartObject.AddComponent<SpriteRenderer>();
+                renderer.sprite = sprite;
+                renderer.sortingOrder = HeartPopSortingOrder;
+                renderer.enabled = false;
+                renderers.Add(renderer);
+            }
+
+            SetObject(hearts, "_feel", LoadRequiredAsset<CreatureFeelSettings>(FeelSettingsPath));
+            SetObjectArray(hearts, "_hearts", renderers);
+            return hearts;
         }
 
         // CatMotion 의 직렬화 필드 이름 (공통 패키지의 선언과 글자 단위로 같아야 한다). 패키지의 넣는 메서드는 패키지 빌더만 쓸 수 있다.
@@ -326,6 +398,26 @@ namespace CatGames.CatVillage.Editor
             SetFloat(feel, "_perkDegrees", PerkDegrees);
             SetFloat(feel, "_perkSeconds", PerkSeconds);
             SetFloat(feel, "_perkCooldownSeconds", PerkCooldownSeconds);
+            SetFloat(feel, "_shakeDegrees", ShakeDegrees);
+            SetFloat(feel, "_shakeSeconds", ShakeSeconds);
+            SetInt(feel, "_shakeSwings", ShakeSwings);
+            SetFloat(feel, "_keepHomeGuardSeconds", KeepHomeGuardSeconds);
+            SetFloat(feel, "_walkGraceSeconds", WalkGraceSeconds);
+            SetInt(feel, "_greetMinHearts", GreetMinHearts);
+            SetFloat(feel, "_greetDelaySeconds", GreetDelaySeconds);
+            SetFloat(feel, "_greetStaggerSeconds", GreetStaggerSeconds);
+            SetFloat(feel, "_greetLift", GreetLift);
+            SetFloat(feel, "_greetSeconds", GreetSeconds);
+            SetFloat(feel, "_heartRise", HeartRise);
+            SetFloat(feel, "_heartSeconds", HeartSeconds);
+            SetFloat(feel, "_heartStaggerSeconds", HeartStaggerSeconds);
+            SetFloat(feel, "_heartSpread", HeartSpread);
+            SetFloat(feel, "_heartUpScale", HeartUpScale);
+            SetInt(feel, "_favoriteHearts", FavoriteHearts);
+            SetInt(feel, "_befriendHearts", BefriendHearts);
+            SetFloat(feel, "_leaveCheerSeconds", BigCheerSeconds);
+            SetFloat(feel, "_leaveDistance", LeaveDistance);
+            SetFloat(feel, "_leaveRunSeconds", LeaveRunSeconds);
             SetFloat(feel, "_bubbleGap", BubbleGap);
 
             // 대상 표시의 윗변: 그림에서 띄운 여백, 숨쉬며 벌어지는 거리, 꺾쇠 팔의 바깥쪽 두께.

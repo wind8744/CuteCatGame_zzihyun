@@ -52,6 +52,10 @@ namespace CatGames.CatVillage.Gameplay
         // 마지막 ClockChanged 의 날짜. 오늘 돌봤는가와 산출물이 놓여 있는가가 쓴다.
         private int _day = GameClock.FirstDay;
 
+        // 동물마다 고양이가 마지막으로 손을 댄 날 (0 이면 아직 없다). 일꾼이 먼저 돌본 날에도 첫 손길에 온전히 기뻐하려고 센다.
+        // 저장하지 않는다: 장부의 돌봄과 다른, 이번에 켠 동안의 반응일 뿐이다.
+        private int[] _touchedDays;
+
         /// <summary>축사가 되살아났으면 true (의뢰의 완수).</summary>
         public bool IsOpen => _quests != null && _quests.IsComplete;
 
@@ -79,6 +83,7 @@ namespace CatGames.CatVillage.Gameplay
             _bus = Services.Get<EventBus>();
             _saves = Services.Get<SaveSystem>();
             _ledger = CreateLedger();
+            _touchedDays = new int[_settings.AnimalCount];
             HideAll();
 
             // 등록하는 이 호출 안에서 RestoreState 가 불려 장부를 바꿔 끼운다. 그래서 맨 끝이다.
@@ -131,6 +136,28 @@ namespace CatGames.CatVillage.Gameplay
 
             Paint();
             return true;
+        }
+
+        /// <summary>오늘 고양이가 그 동물에 이미 손을 댔으면 true (Touch). 범위 밖이면 false. 할당이 없다.</summary>
+        public bool IsTouchedToday(int index)
+        {
+            return IsAnimal(index) && _touchedDays[index] == _day;
+        }
+
+        /// <summary>
+        /// 고양이의 손길: 오늘 안 돌봤으면 돌보고 (Tend), 고양이의 오늘 첫 손길이면 true 다 (일꾼이 먼저 돌봤어도). Tend 와 같은 때에만 된다. 장부에는 돌봄만 적는다.
+        /// </summary>
+        public bool Touch(int index)
+        {
+            if (!IsAnimal(index) || !InRanch())
+            {
+                return false;
+            }
+
+            Tend(index);
+            bool isFirst = _touchedDays[index] != _day;
+            _touchedDays[index] = _day;
+            return isFirst;
         }
 
         /// <summary>그 동물의 산출물을 주워 가방에 넣는다. Tend 와 같은 때에만 된다. 가방에 안 들어가면 InventoryFull 을 내고 그대로다. 주웠으면 true. 거리는 보지 않는다.</summary>
@@ -344,6 +371,7 @@ namespace CatGames.CatVillage.Gameplay
             RanchLedger restored = CreateLedger();
             int skipped = RanchSaveCodec.Restore(data, restored);
             _ledger = restored;
+            Array.Clear(_touchedDays, 0, _touchedDays.Length);
 
             // 끝 단계를 넘는 값은 잘라 읽고, 저장된 단계보다 뒤에 오는 동물에게 기록이 있으면 그 동물까지 넓힌 것으로 읽는다 (기록을 버리지 않는다).
             if (restored.Level != data.Level)

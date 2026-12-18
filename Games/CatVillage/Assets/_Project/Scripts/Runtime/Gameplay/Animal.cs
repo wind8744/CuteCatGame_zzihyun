@@ -8,7 +8,8 @@ namespace CatGames.CatVillage.Gameplay
     /// 목장의 동물 오브젝트 하나. Game 씬에 있고 지역 프리팹의 것이 아니다. 상태가 없다: 자리와 그림은 RanchController 가 정한다.
     /// 고양이가 옆에 오면 돌봄을 알린다. 꺼져 있으면(목장 밖, 닫힌 축사) 동작의 대상으로 찾아지지 않는다.
     /// 몸은 뿌리 → 틀(크기와 발의 자리) → 그림이다. 그림은 CatAnimator 가 숨과 기쁨의 트윈으로 움직이고 (M11c S21), 머리 위의 하트는 그림에 붙어 몸이 튀면 함께 튄다.
-    /// 동작 버튼으로 누르면 고양이 쪽을 보고, 그 누름이 오늘의 돌봄이면 기뻐한다 (오는 연출 중에는 돌봄만 받는다).
+    /// 동작 버튼으로 누르면 고양이 쪽을 보고, 고양이의 오늘 첫 손길이면 기뻐한다 (일꾼이 먼저 돌봤어도). 그 뒤의 누름에는 작게 통 튄다. 오는 연출 중에는 돌봄만 받는다.
+    /// 오늘 첫 손길까지 받은 동물은 할 일이 남지 않은 대상이다 (IsSettled): 제안이 옅고, 안 돌본 이웃과 산출물이 먼저 잡힌다.
     /// 축사를 넓힌 순간 새로 온 동물은 축사 문에서 튀어나와 제 자리까지 뛰어온다 (M11 S8, R1). 그 트윈은 ExpansionCues 가 틀에 돌리고 (PoseArrival), 그동안 그림의 트윈은 쉰다.
     /// 프레임마다 도는 메시지는 두지 않는다.
     /// </summary>
@@ -54,23 +55,33 @@ namespace CatGames.CatVillage.Gameplay
         /// <summary>동작 버튼의 할 일.</summary>
         public override ActionKind ActionKind => ActionKind.Animal;
 
+        /// <summary>오늘 고양이의 손길을 이미 받았으면 true (돌봄은 그보다 먼저거나 함께다). 또 눌러도 반길 뿐이다.</summary>
+        public override bool IsSettled => _ranch.IsTouchedToday(_index);
+
         /// <summary>그 점(고양이)이 있는 옆을 본다. 바로 위나 아래면 그대로다. 이미 돌본 동물도 누르면 돌아본다.</summary>
         public override void TurnToward(Vector3 worldPosition)
         {
-            float dx = worldPosition.x - transform.position.x;
-            if (Mathf.Abs(dx) > FacingThreshold)
-            {
-                _body.Animator.SetFacingLeft(dx < 0f);
-            }
+            FaceAlong(worldPosition.x - transform.position.x);
         }
 
         public override void Interact()
         {
-            // 오늘의 돌봄을 받았으면 기뻐한다. 이미 돌본 동물을 또 누른 것에는 기뻐하지 않는다 (하트가 이미 떠 있다).
-            // 오는 연출 중이면 뛰지 않는다: 그동안은 연출이 그림의 크기와 자리를 정한다 (뛰어오는 것이 이미 기쁨이다).
-            if (_ranch.Tend(_index) && _body.IsAnimating)
+            // 오는 연출 중이면 뛰지 않는다: 그동안은 연출이 그림의 크기와 자리를 정한다 (뛰어오는 것이 이미 기쁨이다). 첫 손길은 닿은 뒤로 남겨 둔다.
+            // 돌보기 전에 읽는다: 돌봄은 목장을 다시 그리고, 그때 틀이 잠깐 제 모습으로 돌아와 연출 중이 아닌 것으로 보인다.
+            if (!_body.IsAnimating)
             {
-                _body.Animator.PlayOnce(CatAnimState.Happy);
+                _ranch.Tend(_index);
+                return;
+            }
+
+            CatAnimator animator = _body.Animator;
+            if (_ranch.Touch(_index))
+            {
+                animator.PlayOnce(CatAnimState.Happy);
+            }
+            else if (!animator.IsPlayingOnce)
+            {
+                _body.Hop();
             }
         }
 
@@ -107,9 +118,25 @@ namespace CatGames.CatVillage.Gameplay
             ApplyPicture(size, offset);
         }
 
-        /// <summary>끈다 (목장을 떠났거나 축사가 닫혀 있다).</summary>
+        /// <summary>오는 동안 가는 쪽을 본다. dx 는 갈 길의 가로 거리다. 바로 위나 아래로 가면 그대로다. ExpansionCues 가 오는 동안 프레임마다 부른다. 할당이 없다.</summary>
+        public void FaceAlong(float dx)
+        {
+            if (Mathf.Abs(dx) > FacingThreshold)
+            {
+                _body.Animator.SetFacingLeft(dx < 0f);
+            }
+        }
+
+        /// <summary>제 자리에 닿았다. 처음 놓였을 때 보는 쪽을 본다.</summary>
+        public void FaceHome()
+        {
+            _body.Animator.SetFacingLeft(_body.StartsFacingLeft);
+        }
+
+        /// <summary>끈다 (목장을 떠났거나 축사가 닫혀 있다). 하던 기쁨은 끊는다: 다음에 켜질 때 남은 기쁨을 이어 그리지 않는다.</summary>
         public void Hide()
         {
+            _body.Animator.StopOnce();
             gameObject.SetActive(false);
         }
 

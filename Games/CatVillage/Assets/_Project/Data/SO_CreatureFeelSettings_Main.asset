@@ -24,6 +24,26 @@ MonoBehaviour:
   _perkDegrees: 8
   _perkSeconds: 0.4
   _perkCooldownSeconds: 4
+  _shakeDegrees: 12
+  _shakeSeconds: 0.13
+  _shakeSwings: 4
+  _keepHomeGuardSeconds: 1
+  _walkGraceSeconds: 0.2
+  _greetMinHearts: 3
+  _greetDelaySeconds: 0.2
+  _greetStaggerSeconds: 0.15
+  _greetLift: 0.18
+  _greetSeconds: 0.36
+  _heartRise: 0.5
+  _heartSeconds: 0.9
+  _heartStaggerSeconds: 0.16
+  _heartSpread: 0.55
+  _heartUpScale: 1.4
+  _favoriteHearts: 3
+  _befriendHearts: 5
+  _leaveCheerSeconds: 1.2
+  _leaveDistance: 2.5
+  _leaveRunSeconds: 0.75
   _bubbleGap: 0.03
   _bubbleMarkClearance: 0.24000001
   _bubbleIconSize: 0.22

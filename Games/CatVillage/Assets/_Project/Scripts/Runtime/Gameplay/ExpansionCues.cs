@@ -11,7 +11,7 @@ namespace CatGames.CatVillage.Gameplay
     /// - 걷히는 덮개 (Lift): 덮개 타일은 산 순간 이미 걷혔다. 그 자리에 같은 그림을 올려 두었다가 제 차례에, 풀밭 바탕은 움직이지 않고 먼지 한 뭉치에 가린 채
     ///   흙으로 바뀌고 (제자리에서 사라진다), 바탕이 투명한 "풀만" 그림이 떠오르며 사라진다. 바탕까지 통째로 띄우면 초록 네모 카드로 보였다 (R1).
     /// - 새 동물의 등장 (Arrive): 축사 문에서 튀어나와 문 앞에 내려선 뒤 제 자리까지 통통 뛰어간다. 문은 표지판 곁이라 고양이가 보는 곳에서 시작한다.
-    ///   동물은 이미 제 자리에 있고 바로 돌볼 수 있다 (그림만 옮긴다). 목장의 스크립트는 프레임마다 돌지 않으므로 그 트윈을 여기서 돌린다.
+    ///   오는 동안은 가는 쪽을 보고, 닿으면 제 방향을 본다. 동물은 이미 제 자리에 있고 바로 돌볼 수 있다 (그림만 옮긴다). 목장의 스크립트는 프레임마다 돌지 않으므로 그 트윈을 여기서 돌린다.
     /// - 새로 선 것 (Raise, M11b): 공방의 오두막과 설비가 발밑의 먼지와 함께 땅에서 솟아 제 크기를 조금 넘었다 돌아온다. 이미 제 자리에 서 있고 바로 쓸 수 있다
     ///   (그림의 크기만 바꾼다). 공방의 스크립트는 프레임마다 돌지 않으므로 그 트윈을 여기서 돌린다.
     /// - 표지판의 퇴장 (Retire): 다 넓힌 표지판의 그림이 제자리에서 줄어들고 먼지 한 뭉치가 핀다. 표지판은 이미 꺼졌다.
@@ -605,7 +605,9 @@ namespace CatGames.CatVillage.Gameplay
                     continue;
                 }
 
+                // 프레임마다 정한다: 막 켜진 몸은 첫 프레임에 제 방향을 잡고 (CreatureBody.Start), 오는 중에 누르면 고양이를 본다.
                 Vector3 front = door + Vector3.down * ArriveStepOut;
+                animal.FaceAlong(feet.x - front.x);
                 if (elapsed < popSeconds)
                 {
                     float progress = elapsed / popSeconds;
@@ -621,6 +623,7 @@ namespace CatGames.CatVillage.Gameplay
                 if (travelled >= 1f)
                 {
                     animal.PoseArrival(1f, Vector2.zero);
+                    animal.FaceHome();
                     _arrivals[i] = null;
                     _arrivingCount--;
                     continue;
@@ -766,6 +769,7 @@ namespace CatGames.CatVillage.Gameplay
                 if (_arrivals[i] != null)
                 {
                     _arrivals[i].PoseArrival(1f, Vector2.zero);
+                    _arrivals[i].FaceHome();
                     _arrivals[i] = null;
                 }
             }

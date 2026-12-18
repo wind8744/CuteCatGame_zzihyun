@@ -26,12 +26,6 @@ namespace CatGames.CatVillage.Editor
         internal const int PetSortingOrder = PaintedArtRules.CharacterSortingOrder;
         internal const int BadgeSortingOrder = 11;
 
-        /// <summary>
-        /// 표시의 발(그림의 맨 아래)이 애완동물의 칸 가운데에서 위로 뜨는 높이 (칸): 발 (칸의 아랫변에서 FeetLift) 에서 키만큼 올라간 머리 끝보다 하트와 같은 만큼 위다.
-        /// 표시는 줄이지 않고 그리고 자기 칸 안에 든다 (위 칸의 것을 덮지 않는다).
-        /// </summary>
-        internal const float BadgeOffsetY = PaintedCreatures.FeetLift - HalfCell + PetHeight + PlaceholderRanch.HeartLift;
-
         // 나타남의 씨앗. 첫 주의 이틀이 종마다 날 2~7 에 든다 (Validate 가 본다). 바꾸면 모든 날의 나타남이 바뀐다.
         internal const int Seed = 9003;
 
@@ -51,9 +45,6 @@ namespace CatGames.CatVillage.Editor
         /// 보이는 키 (칸, 사용자 결정 §9 181): 0.7 칸의 고양이의 0.6 배다. 그림의 캔버스 안의 몸 크기와 같아야 한다 (make_creatures.py 의 height).
         /// </summary>
         internal const float PetHeight = 0.42f;
-
-        // 칸의 절반. 뿌리는 칸의 가운데에 있다 (Pet.Show).
-        private const float HalfCell = 0.5f;
 
         private const string SparrowId = "Sparrow";
         private const string SquirrelId = "Squirrel";

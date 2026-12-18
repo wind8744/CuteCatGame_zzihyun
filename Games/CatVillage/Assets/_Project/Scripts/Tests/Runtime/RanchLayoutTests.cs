@@ -142,7 +142,8 @@ namespace CatGames.CatVillage.Tests
 
                 SpriteRenderer animalSprite = ChildRenderer(AnimalObject(i).transform, AnimalSpriteChildName);
                 VisibleSpan(animalSprite, AnimalObject(i).PictureFrame, out float animalBottom, out float animalTop);
-                Assert.Less(productSprite.bounds.size.y, animalTop - animalBottom, "산출물이 동물보다 크다: " + i);
+                VisibleSpan(productSprite, product.transform, out float productBottom, out float productTop);
+                Assert.Less(productTop - productBottom, animalTop - animalBottom, "산출물이 동물보다 크다: " + i);
             }
         }
 
@@ -178,7 +179,7 @@ namespace CatGames.CatVillage.Tests
         }
 
         // 그림의 보이는 범위의 아래와 위 (월드). 그림의 캔버스 (256²) 는 몸보다 훨씬 커서 bounds 로는 잴 수 없다. 몸을 감싼 메시 (Tight) 의 꼭짓점으로 잰다.
-        // 쉬는 자세로 잰다: 꼭짓점을 그림이 아니라 틀의 자리·크기로 옮긴다 (그림은 숨 쉬며 늘었다 줄었다 한다).
+        // 동물은 쉬는 자세로 잰다: 꼭짓점을 그림이 아니라 틀의 자리·크기로 옮긴다 (그림은 숨 쉬며 늘었다 줄었다 한다).
         private static void VisibleSpan(SpriteRenderer picture, Transform frame, out float bottom, out float top)
         {
             Vector2[] vertices = picture.sprite.vertices;

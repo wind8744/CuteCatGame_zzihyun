@@ -1073,6 +1073,9 @@ namespace CatGames.CatVillage.Editor
             // 먹이 말풍선 (M11c S21): 누르면 먹이를 주게 되는 애완동물의 머리 위에 먹힐 것을 보인다.
             PaintedCreatures.CreateBubble(worldObject.transform, controller, worldController, petController);
 
+            // 애완동물의 머리에서 떠오르는 하트 (M11c S22): 쓰다듬기, 좋아하는 먹이, 하트 오름, 친구가 됨.
+            HeartPops hearts = PaintedCreatures.CreateHearts(worldObject.transform);
+
             // 빈 누름·거절의 갸웃, 밭일 칸마다의 통 튐과 흙·물 조각 (M10d R2).
             PlaceholderPlayerCues.CreateCues(worldObject.transform, controller, controls);
 
@@ -1193,6 +1196,7 @@ namespace CatGames.CatVillage.Editor
             SetObject(petController, "_decor", decor);
             SetObject(petController, "_player", player.GetComponent<CatMover>());
             SetObjectArray(petController, "_pets", petObjects);
+            SetObject(petController, "_hearts", hearts);
 
             SetObject(almanac, "_settings", almanacSettings);
             SetObject(almanac, "_decorSettings", decorSettings);

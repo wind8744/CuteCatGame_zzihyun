@@ -11,11 +11,24 @@ namespace CatGames.CatVillage.Gameplay
     /// 그림의 부모(틀)가 크기와 발의 자리를 갖고 트윈은 그 안의 그림만 움직인다. 그래서 크기·자리를 재는 것(대상 표시, 배치 시험)은 틀에서 잰다.
     /// 화면 밖인가는 카메라의 사각형으로 스스로 본다. Unity 의 OnBecameInvisible 을 쓰지 않는 까닭: 배치 모드의 시험에서는 카메라가 캡처 때만 그려,
     /// 찍은 다음 프레임에 "안 보임" 이 와서 찍을 때마다 움직임이 멈춘다 (실측).
-    /// 상태는 주인(Animal, Pet)이 CatAnimator 에 정한다. 매 프레임의 갱신은 할당하지 않는다.
+    /// 상태는 주인(Animal, Pet)이 CatAnimator 에 정한다. 짧은 답(통 튐, 끄덕임, 고개 젓기)은 자세를 바꾸지 않고 여기서 더한다. 매 프레임의 갱신은 할당하지 않는다.
+    /// 움직임 표의 상태 가운데 동물이 제 뜻으로 쓰지 않는 자리에 반응을 담았다 (표는 상태마다 한 줄이다): 쓰다듬기 PatState, 큰 기쁨 BigCheerState, 친구가 됨 BefriendState, 떠나는 달리기 LeaveState.
     /// </summary>
     [RequireComponent(typeof(SpriteRenderer))]
     public sealed class CreatureBody : MonoBehaviour
     {
+        /// <summary>쓰다듬을 받은 짧은 기쁨의 줄 (움직임 표에서 착지의 자리).</summary>
+        public const CatAnimState PatState = CatAnimState.Land;
+
+        /// <summary>좋아하는 먹이와 하트가 오른 순간의 큰 기쁨의 줄 (점프의 자리).</summary>
+        public const CatAnimState BigCheerState = CatAnimState.Jump;
+
+        /// <summary>친구가 된 순간의 가장 큰 기쁨의 줄 (떨어지기의 자리).</summary>
+        public const CatAnimState BefriendState = CatAnimState.Fall;
+
+        /// <summary>새 친구가 집으로 달려가는 줄 (달리기의 자리). 되풀이한다.</summary>
+        public const CatAnimState LeaveState = CatAnimState.Run;
+
         // 씨앗을 0..1 로 흩는 걸음 (황금비의 소수부). 이웃한 번호가 고르게 떨어진다.
         private const float PhaseStep = 0.61803399f;
 
@@ -47,6 +60,9 @@ namespace CatGames.CatVillage.Gameplay
         private bool _isOffscreen;
         private bool _hasStarted;
 
+        // 고개 젓기에서 아직 남은 기울기의 수. 짧은 트윈 하나가 끝날 때마다 반대쪽으로 하나를 더한다.
+        private int _swingsLeft;
+
         /// <summary>이 몸을 그리는 애니메이터 (뿌리에 있다).</summary>
         public CatAnimator Animator => _animator;
 
@@ -55,6 +71,12 @@ namespace CatGames.CatVillage.Gameplay
 
         /// <summary>트윈이 돌고 있으면 true (화면 안이고, 연출이 틀을 움직이고 있지 않다).</summary>
         public bool IsAnimating => !_isPosed && !_isOffscreen;
+
+        /// <summary>처음 놓였을 때 왼쪽을 보면 true. 줄지어 선 목장 동물이 모두 한쪽만 보지 않게 번호로 가른다.</summary>
+        public bool StartsFacingLeft => _turns && (_seed & 1) != 0;
+
+        /// <summary>고개를 젓는 중이면 true.</summary>
+        public bool IsShakingHead => _swingsLeft > 0;
 
         /// <summary>혼자 꼼지락거린 횟수 (시험이 본다).</summary>
         public int FidgetCount { get; private set; }
@@ -65,9 +87,8 @@ namespace CatGames.CatVillage.Gameplay
             _random = (uint)_seed * RandomMultiplier + RandomIncrement;
             _untilFidget = NextPause();
             _hasStarted = true;
-            if (_turns && (_seed & 1) != 0)
+            if (StartsFacingLeft)
             {
-                // 줄지어 선 동물이 모두 한쪽만 보고 시작하지 않게 한다.
                 _animator.SetFacingLeft(true);
             }
 
@@ -92,6 +113,11 @@ namespace CatGames.CatVillage.Gameplay
                 Apply();
             }
 
+            if (_swingsLeft > 0 && IsAnimating && !_animator.IsNudging)
+            {
+                Swing();
+            }
+
             // 걷거나, 기뻐하거나, 시무룩하거나, 이미 짧은 트윈을 하는 동안은 꼼지락거리지 않는다 (틈도 흐르지 않는다).
             if (!IsAnimating || _animator.BaseState != CatAnimState.Idle || _animator.IsPlayingOnce || _animator.IsNudging)
             {
@@ -106,6 +132,38 @@ namespace CatGames.CatVillage.Gameplay
 
             _untilFidget = NextPause();
             Fidget();
+        }
+
+        private void OnDisable()
+        {
+            _swingsLeft = 0;
+        }
+
+        /// <summary>제자리에서 작게 통 튄다. 자세는 그대로다. 할당이 없다.</summary>
+        public void Hop()
+        {
+            Nudge(_feel.HopLift, 0f, _feel.HopSeconds);
+        }
+
+        /// <summary>보는 쪽으로 한 번 끄덕인다. 자세는 그대로다. 할당이 없다.</summary>
+        public void Nod()
+        {
+            // 보는 쪽으로 숙인다: 오른쪽을 보면 시계 방향(음수)이다.
+            Nudge(0f, _animator.IsFacingLeft ? _feel.NodDegrees : -_feel.NodDegrees, _feel.NodSeconds);
+        }
+
+        /// <summary>고개를 젓는다 (양쪽으로 번갈아 짧게 기운다). 자세는 그대로라 시무룩한 것은 시무룩한 채로 젓는다. 할당이 없다.</summary>
+        public void ShakeHead()
+        {
+            _swingsLeft = _feel.ShakeSwings;
+            Swing();
+        }
+
+        /// <summary>자세는 그대로 두고 짧은 트윈 하나를 더한다 (CatAnimator.Nudge). 젓던 고개는 그친다. 할당이 없다.</summary>
+        public void Nudge(float lift, float degrees, float seconds)
+        {
+            _swingsLeft = 0;
+            _animator.Nudge(lift, degrees, seconds);
         }
 
         /// <summary>
@@ -153,20 +211,25 @@ namespace CatGames.CatVillage.Gameplay
             {
                 // 돌아보며 살짝 튄다.
                 _animator.SetFacingLeft(!_animator.IsFacingLeft);
-                _animator.Nudge(_feel.HopLift, 0f, _feel.HopSeconds);
+                Hop();
                 return;
             }
 
             if (NextRandom() < NodShare)
             {
-                // 보는 쪽으로 숙인다: 오른쪽을 보면 시계 방향(음수)이다.
-                float degrees = _animator.IsFacingLeft ? _feel.NodDegrees : -_feel.NodDegrees;
-                _animator.Nudge(0f, degrees, _feel.NodSeconds);
+                Nod();
             }
             else
             {
-                _animator.Nudge(_feel.HopLift, 0f, _feel.HopSeconds);
+                Hop();
             }
+        }
+
+        // 고개 젓기의 한 번: 남은 수가 짝수와 홀수로 번갈아 반대쪽으로 기운다.
+        private void Swing()
+        {
+            _swingsLeft--;
+            _animator.Nudge(0f, (_swingsLeft & 1) == 0 ? _feel.ShakeDegrees : -_feel.ShakeDegrees, _feel.ShakeSeconds);
         }
 
         private float NextPause()
