@@ -36,8 +36,8 @@ namespace CatGames.CatVillage.Editor
         /// <summary>땅에 놓인 채집물의 배율. 고양이(0.6 칸)보다 작고 주울 것으로 눈에 띄는 크기다.</summary>
         internal const float ForageScale = 0.5f;
 
-        // 땅에 난 모습을 그 크기로 따로 그린 채집물 둘 (M11c S22b, make_icons.py 의 GROUND). 화풍 아이콘은 칸을 꽉 채워 ForageScale 로 줄여도 0.56 칸이라 닭보다 컸다.
-        // 나머지 넷은 아직 여백이 있는 16 px 아이콘을 줄여 놓는다.
+        // 채집물은 모두 땅에 난 모습을 그 크기로 따로 그렸다 (make_icons.py 의 GROUND. 클로버·버섯은 M11c S22b, 나머지 넷은 M11c 병합 뒤).
+        // 화풍 아이콘은 칸을 꽉 채워 ForageScale 로 줄여도 0.56 칸이라 닭보다 컸다. ForageScale 은 따로 그린 것이 없는 채집물이 생길 때의 물러섬이다.
         private const string CloverId = "Clover";
         private const string MushroomId = "Mushroom";
 
@@ -267,7 +267,7 @@ namespace CatGames.CatVillage.Editor
                     PlaceholderWorldBuilder.DataFolder + ItemAssetPrefix + spec.Id + AssetExtension);
                 var wild = LoadOrCreateAsset<WildItemDefinition>(GetWildAssetPath(spec.Id));
                 SetObject(wild, "_item", item);
-                SetGroundSprite(wild, spec.Id);
+                SetGroundSprite(wild, spec);
                 SetBoolArray(wild, "_inSeason", spec.InSeason);
                 SetString(wild, "_regionId", spec.RegionId);
                 SetInt(wild, "_weight", spec.Weight);
@@ -306,12 +306,12 @@ namespace CatGames.CatVillage.Editor
             SetInt(settings, "_rainWaitPercent", RainWaitPercent);
         }
 
-        // 그 채집물이 땅에 난 모습. 따로 그린 것이 없으면 비운다 (가방 아이콘을 줄여 놓는다).
-        private static void SetGroundSprite(WildItemDefinition wild, string itemId)
+        // 그 채집물이 땅에 난 모습 (Painted/Village/SPR_Produce_<id>). 물고기는 땅에 놓이지 않아 비운다.
+        private static void SetGroundSprite(WildItemDefinition wild, WildSpec spec)
         {
-            if (itemId == CloverId || itemId == MushroomId)
+            if (!spec.IsFish)
             {
-                SetObject(wild, "_groundSprite", LoadRequiredAsset<Sprite>(PlaceholderRanch.GetProductSpritePath(itemId)));
+                SetObject(wild, "_groundSprite", LoadRequiredAsset<Sprite>(PlaceholderRanch.GetProductSpritePath(spec.Id)));
             }
             else
             {

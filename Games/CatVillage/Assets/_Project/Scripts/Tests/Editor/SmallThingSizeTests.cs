@@ -96,9 +96,9 @@ namespace CatGames.CatVillage.Editor.Tests
                 string path = PlaceholderWilds.GetWildAssetPath(spec.Id);
                 var wild = AssetDatabase.LoadAssetAtPath<WildItemDefinition>(path);
                 Assert.IsNotNull(wild, "에셋이 없다: " + path);
-                float height = wild.GroundSprite != null
-                    ? VisibleHeight(wild.GroundSprite)
-                    : VisibleHeight(wild.Item.Icon) * PlaceholderWilds.ForageScale;
+                // 채집물은 모두 땅에 난 모습을 1 배로 따로 그렸다 (가방 아이콘을 줄이면 겉선이 끊기고 칸을 넘는다, M11c 병합 뒤).
+                Assert.IsNotNull(wild.GroundSprite, "채집물의 땅 그림이 없다: " + spec.Id);
+                float height = VisibleHeight(wild.GroundSprite);
                 Assert.Less(height, CatHeightCells, "채집물이 고양이보다 크다: " + spec.Id);
                 Assert.Less(height, MaxForageCells, "채집물이 가장 작은 동물보다 크다: " + spec.Id);
             }
