@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: CatGames.CatVillage::CatGames.CatVillage.Data.ItemDefinition
   _id: Tomato
   _kind: 4
-  _icon: {fileID: 21300000, guid: 153c00806442e488b822231d140c4187, type: 3}
+  _icon: {fileID: 21300000, guid: 44db8e7c60e094f8da16fafbf98a9a78, type: 3}
   _maxStack: 99
   _startingCount: 0
   _crop: {fileID: 0}

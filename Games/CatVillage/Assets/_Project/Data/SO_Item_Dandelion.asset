@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: CatGames.CatVillage::CatGames.CatVillage.Data.ItemDefinition
   _id: Dandelion
   _kind: 4
-  _icon: {fileID: 21300000, guid: e98a4f74db4484554917617371ebcc3c, type: 3}
+  _icon: {fileID: 21300000, guid: f2d7eac491acc4d76b4d754ab6b84110, type: 3}
   _maxStack: 99
   _startingCount: 0
   _crop: {fileID: 0}

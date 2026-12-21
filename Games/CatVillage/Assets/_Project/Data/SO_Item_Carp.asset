@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: CatGames.CatVillage::CatGames.CatVillage.Data.ItemDefinition
   _id: Carp
   _kind: 4
-  _icon: {fileID: 21300000, guid: 37557f628a7f641b39edc589bd529fb8, type: 3}
+  _icon: {fileID: 21300000, guid: 9ba10129e809e4c5baa67ed0d0b4dbe0, type: 3}
   _maxStack: 99
   _startingCount: 0
   _crop: {fileID: 0}

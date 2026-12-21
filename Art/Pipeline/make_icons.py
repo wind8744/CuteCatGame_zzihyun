@@ -1,11 +1,13 @@
-"""아이템 아이콘 (먹을 것 M11b S16, 첫날 것과 재료 M11c S19b): 전부 코드로 그린다 → 게임용 128² PNG (Painted/Icons/SPR_Icon_<이름>.png).
+"""아이템 아이콘 (먹을 것 M11b S16, 첫날 것과 재료 M11c S19b, 남은 열하나 M11c 병합 뒤): 전부 코드로 그린다 → 게임용 128² PNG (Painted/Icons/SPR_Icon_<이름>.png).
 
 문법은 공방의 설비 (make_atelier.Painter) 와 같다: 납작한 색, 도형마다 굵은 겉선, 가는 안쪽 선.
 그림은 112² 상자에 맞춰 가운데에 놓는다 (넘치는 것만 줄인다. 겉선의 굵기는 그대로다, M11b S18).
 FOODS 는 달걀·우유, 공방의 가공품 셋, 요리 여덟이고, BASICS 는 씨앗 봉투 넷, 무·당근·캣닢, 낚싯대, 동전, 톱니와
 피라미·송어·버섯·클로버·양배추다 (M11c S19b. 앞의 열은 생성한 그림이었고 뒤의 다섯은 16 px 임시 그림이었다. 한 판에 화풍이 섞여 다시 그렸다,
 CatVillage decisions §9 187). 생성 원본 (Art/Icons/icon_*.png, spec 의 village.items.icon_*) 은 이제 읽지 않는다.
-땅에 놓이는 달걀·우유·클로버·버섯은 같은 그림을 작은 캔버스에 가는 겉선으로 다시 그린다 (GROUND → Painted/Village/SPR_Produce_<이름>.png).
+GATHERED 는 마지막까지 16 px 임시 그림이던 열하나다: 양배추·토마토 씨앗 봉투, 호박, 토마토, 빙어·잉어·메기, 민들레·산딸기·도토리·솔방울
+(같은 대상의 말풍선 먹이 BITES 와 실루엣·색을 맞춘다). 이로써 기르고 낚고 줍고 요리하는 아이템은 모두 코드 그림이다 (가구 열여섯과 트로피 여덟은 아직 16 px).
+땅에 놓이는 달걀·우유와 채집물 여섯은 같은 그림을 작은 캔버스에 가는 겉선으로 다시 그린다 (GROUND → Painted/Village/SPR_Produce_<이름>.png).
 아이콘을 월드에서 0.2 배로 줄이면 3.6 px 겉선이 0.7 px 가 되어 끊긴다. 땅의 그림은 게임이 1 배로 놓는다.
 펫의 말풍선에 담기는 먹이 열두 종은 아이콘을 줄이지 않고 따로 그린다 (BITES → Painted/Village/SPR_Food_<이름>.png, M11c S22b):
 긴 변이 26 px 쯤이라 무늬는 한두 개만 남기고 실루엣과 색으로 가린다. 이것도 1 배로 놓는다.
@@ -137,6 +139,11 @@ GROUND = {
     # 들판의 두 가지 (M11c S22b): 0.5 배로 놓던 아이콘은 0.56 칸이라 닭 (0.5 칸) 보다 컸다. 그 0.7 배다.
     "Clover": (39, 2.0),
     "Mushroom": (38, 2.0),
+    # 나머지 채집물 넷 (M11c 병합 뒤): 아이콘이 화풍 그림이 되어 0.5 배로 놓으면 같은 까닭으로 크다. 모두 0.42 칸 (가장 작은 펫) 아래다.
+    "Dandelion": (40, 2.0),
+    "Berry": (34, 2.0),
+    "Acorn": (35, 2.0),
+    "Pinecone": (38, 2.0),
 }
 
 
@@ -916,6 +923,262 @@ BITES = {
 }
 
 
+# ---------- 남은 아이콘 열하나 (M11c 병합 뒤 손질) ----------
+# 마지막까지 16 px 임시 그림이던 것: 씨앗 봉투 둘, 작물 둘, 물고기 셋, 채집물 넷. 위의 첫날 것과 같은 문법이고,
+# 같은 대상의 말풍선 먹이 (BITES) 와 실루엣·색을 맞춘다 (같은 색 이름을 쓴다). 화풍 가이드대로 광택은 넣지 않고 무늬로 결을 낸다.
+# 물고기 다섯의 실루엣: 피라미는 곧고 가는 파란 몸, 송어는 점과 분홍 띠, 잉어는 높은 주황 몸에 비늘과 부채꼬리,
+# 메기는 넓적한 머리에 긴 수염과 둥근 꼬리, 빙어는 활처럼 휜 아주 옅은 몸에 파란 옆줄.
+# 붉은 둘: 토마토는 둥근 빨강에 별 꼭지, 산딸기는 알 셋에 잎 둘. 노랑·주황 셋: 민들레는 톱니 꽃, 호박은 골 진 넓은 덩이, 도토리는 모자.
+
+TOMATO_DARK = (214, 84, 78)
+PUMPKIN_LIGHT = (255, 206, 128)
+CARP_LINE = (230, 118, 44)
+CATFISH_DARK = (96, 92, 106)
+SMELT_BELLY = (244, 250, 255)
+DANDELION_LIGHT = (255, 236, 142)
+BERRY_DARK = (192, 48, 82)
+ACORN_LINE = (198, 132, 70)
+ACORN_CAP_LIGHT = (176, 124, 82)
+
+
+def toothed_leaf_points(x0, y0, x1, y1, width, teeth):
+    """민들레 잎: leaf_points 의 통통한 잎에 teeth 개의 뒤로 젖힌 톱니를 낸다."""
+    dx, dy = x1 - x0, y1 - y0
+    n = math.hypot(dx, dy)
+    ux, uy, vx, vy = dx / n, dy / n, -dy / n, dx / n
+    side = []
+    for i in range(97):
+        t = i / 96
+        w = width / 2 * math.sin(math.pi * t ** 0.8) ** 0.75 if 0 < t < 1 else 0
+        saw = (t * teeth) % 1.0                      # 0 에서 1 로 차오르다 뚝 떨어지는 톱날
+        w *= 0.62 + 0.38 * saw if 0.12 < t < 0.9 else 1.0
+        side.append((t * n, w))
+    return ([(x0 + ux * a + vx * w, y0 + uy * a + vy * w) for a, w in side]
+            + [(x0 + ux * a - vx * w, y0 + uy * a - vy * w) for a, w in side[::-1]])
+
+
+def calyx(cx, cy, length, width, deg=0):
+    """토마토의 별 꼭지: (cx, cy) 에서 다섯 갈래로 뻗은 뾰족한 잎."""
+    def mask(d):
+        for i in range(5):
+            a = math.radians(deg - 90 + 72 * i + 36)
+            fill_poly(d, leaf_points(cx, cy, cx + length * math.cos(a), cy + length * 0.62 * math.sin(a), width), 255)
+        d.ellipse(at.S(cx - width * 0.45, cy - width * 0.38, cx + width * 0.45, cy + width * 0.38), fill=255)
+    return mask
+
+
+def tomato_body(cx, cy, rx, ry):
+    """살짝 납작하고 꼭지 자리가 조금 파인 토마토 (좌우 대칭)."""
+    return [(x, y + 0.08 * ry * math.exp(-((x - cx) / (rx * 0.32)) ** 2) * (y < cy)) for x, y in oval_points(cx, cy, rx, ry, 96)]
+
+
+def tomato():
+    """토마토: 둥근 빨강, 위에 다섯 갈래 꼭지와 짧은 꼭지 줄기, 꼭지에서 내려오는 옅은 골."""
+    cx, cy = 64, 70
+
+    def grooves(d):
+        for side in (-1, 1):
+            at.line(d, curve((cx + side * 8, 34), (cx + side * 30, 52), (cx + side * 26, 88)), TOMATO_DARK, 2.6)
+    return food(
+        lambda p: p.shape(at.poly(*tomato_body(cx, cy, 48, 42)), TOMATO, grooves),
+        lambda p: p.shape(calyx(cx, 32, 26, 12, 4), LEAF, lambda d: at.dot(d, cx, 32, 4, LEAF_DARK)),
+        lambda p: p.shape(at.stick(cx, 28, cx + 5, 16, 6), LEAF_DARK))
+
+
+def pumpkin():
+    """호박: 골 진 넓은 주황 덩이 (가운데 골이 앞), 짧고 굵은 꼭지와 잎 하나 (호박 씨앗 봉투의 그 호박)."""
+    def side_ribs(cx, sign):
+        return lambda d: at.line(d, curve((cx + sign * 4, 50), (cx + sign * 16, 76), (cx + sign * 4, 104)), PUMPKIN_LINE, 2.6)
+
+    def middle(d):
+        at.line(d, curve((56, 48), (50, 76), (56, 106)), PUMPKIN_LINE, 2.4)
+        at.line(d, curve((72, 48), (78, 76), (72, 106)), PUMPKIN_LINE, 2.4)
+    return food(
+        lambda p: p.shape(at.poly(*leaf_points(70, 40, 108, 24, 24)), LEAF, lambda d: at.line(d, [(70, 40), (96, 29)], LEAF_DARK, 2.4)),
+        lambda p: p.shape(at.oval(34, 78, 28, 31), PUMPKIN, side_ribs(30, -1)),
+        lambda p: p.shape(at.oval(94, 78, 28, 31), PUMPKIN, side_ribs(98, 1)),
+        lambda p: p.shape(at.oval(64, 77, 27, 34), PUMPKIN, middle),
+        lambda p: p.shape(at.both(at.poly((57, 48), (59, 30), (71, 26), (71, 48)), at.oval(64, 48, 8, 4)), LEAF_DARK))
+
+
+def tomato_seeds():
+    return seed_packet(
+        TOMATO,
+        lambda p: p.shape(at.poly(*tomato_body(64, 83, 25, 22)), TOMATO,
+                          lambda d: [at.line(d, curve((64 + s * 5, 66), (64 + s * 16, 74), (64 + s * 14, 92)), TOMATO_DARK, 2.2) for s in (-1, 1)]),
+        lambda p: p.shape(calyx(64, 64, 15, 8), LEAF),
+        lambda p: p.shape(at.stick(64, 61, 67, 51, 4.5), LEAF_DARK))
+
+
+def cabbage_seeds():
+    collar = [(x, 88 + (y - 88) * 0.6) for x, y in ring(64, 88, [31, 26] * 7)]
+    return seed_packet(
+        LEAF_LIGHT,
+        lambda p: p.shape(at.poly(*collar), LEAF),
+        lambda p: p.shape(at.oval(64, 76, 23, 22), LEAF_LIGHT,
+                          lambda d: (at.line(d, curve((62, 56), (52, 72), (58, 94)), LEAF, 2.6),
+                                     at.line(d, curve((74, 62), (80, 74), (74, 88)), LEAF, 2.2))))
+
+
+def carp():
+    """잉어: 높은 주황 몸에 비늘 무늬와 밝은 배, 크게 벌어진 부채꼬리, 높은 등지느러미."""
+    def scales(d):
+        at.band(d, 0, 80, 128, 128, CARP_LIGHT)
+        for row, y in enumerate((46, 58, 70)):
+            for x in range(46 + 6 * (row % 2), 96, 12):
+                d.arc(at.S(x - 6, y - 6, x + 6, y + 6), 20, 160, fill=CARP_LINE, width=int(2.2 * at.SS))
+        at.line(d, curve((98, 44), (92, 62), (98, 82), 10), CARP_LINE, 2.6)
+        at.dot(d, 106, 58, 4.2, BLACK[:3])
+
+    def rays(d):
+        for y in (46, 58, 70, 82):
+            at.line(d, [(40, 64 + (y - 64) * 0.3), (14, y + (y - 64) * 0.4)], CARP_LINE, 2.2)
+    return food(
+        lambda p: p.shape(at.both(at.oval(16, 44, 12, 17), at.oval(16, 84, 12, 17), at.poly((12, 40), (44, 64), (12, 88))), CARP, rays),
+        lambda p: p.shape(at.poly((46, 40), (56, 20), (74, 16), (90, 38)), CARP,
+                          lambda d: [at.line(d, [(x, 38), (x + 6, 22)], CARP_LINE, 2.0) for x in (56, 68, 80)]),
+        lambda p: p.shape(at.poly((58, 90), (64, 106), (78, 104), (80, 90)), CARP),
+        lambda p: p.shape(at.oval(74, 64, 44, 33), CARP, scales))
+
+
+def catfish():
+    """메기: 넓적하고 둥근 머리에서 가늘어지는 회색 몸, 둥근 부채 꼬리, 턱 밑에서 앞으로 늘어진 긴 수염 둘, 배를 따라 긴 뒷지느러미."""
+    body = at.both(at.oval(84, 64, 30, 25), at.poly((84, 39), (26, 56), (26, 72), (84, 89)))
+
+    def marks(d):
+        at.band(d, 0, 74, 128, 128, CATFISH_LIGHT)
+        for x, y, r in ((50, 56, 3.2), (62, 50, 3.6), (40, 62, 2.6), (72, 58, 2.4)):
+            at.dot(d, x, y, r, CATFISH_DARK)
+        at.line(d, curve((104, 74), (110, 76), (114, 70), 8), CATFISH_DARK, 2.4)   # 넓은 입
+        at.dot(d, 100, 56, 4.0, BLACK[:3])
+
+    def whisker(*pts):
+        """겉선을 두른 가는 수염. 겉선이 없는 선은 icon() 이 겉선 몫까지 쳐서 가운데에 놓아 그림이 한쪽으로 밀린다."""
+        def mask(d):
+            ends = curve(*pts)
+            d.line([(x * at.SS, y * at.SS) for x, y in ends], fill=255, width=int(2.0 * at.SS), joint="curve")
+            at.dot(d, *ends[-1], 1.0, 255)
+        return lambda p: p.shape(mask, CATFISH_DARK)
+    return food(
+        lambda p: p.shape(at.both(at.oval(20, 64, 10, 18), at.poly((18, 52), (34, 60), (34, 68), (18, 76))), CATFISH_DARK,
+                          lambda d: [at.line(d, [(30, 64), (13, y)], CATFISH, 2.0) for y in (54, 64, 74)]),
+        lambda p: p.shape(at.poly((36, 76), (80, 84), (72, 96), (40, 90)), CATFISH_DARK),
+        lambda p: p.shape(at.poly((56, 42), (64, 30), (76, 40)), CATFISH_DARK),
+        whisker((104, 70), (130, 64), (124, 92)), whisker((100, 78), (124, 86), (114, 106)),
+        lambda p: p.shape(body, CATFISH, marks))
+
+
+def smelt():
+    """빙어: 가늘고 긴 몸이 살짝 휘었다. 아주 옅은 하늘색에 파란 옆줄, 아가미 선, 등지느러미 둘 (뒤의 것은 작은 기름지느러미), 깊게 갈라진 꼬리."""
+    spine = curve((24, 72), (66, 50), (112, 62), 32)
+    n = len(spine)
+
+    def radius(i):
+        return 3 + 12 * math.sin(math.pi * min(1.0, (i / (n - 1)) * 0.86 + 0.07)) ** 0.7
+
+    def body(d):
+        for i, (x, y) in enumerate(spine):
+            r = radius(i)
+            d.ellipse(at.S(x - r, y - r, x + r, y + r), fill=255)
+
+    def marks(d):
+        fill_poly(d, [(x, y + radius(i) * 0.3) for i, (x, y) in enumerate(spine)] + [(130, 130), (-2, 130)], SMELT_BELLY)
+        at.line(d, [(x, y + 1) for x, y in spine[3:26]], SMELT_LINE, 3.4)
+        at.line(d, curve((96, 50), (91, 60), (95, 70), 8), SMELT_LINE, 2.2)
+        at.dot(d, 104, 58, 3.8, BLACK[:3])
+    return food(
+        lambda p: p.shape(at.poly((30, 72), (8, 56), (16, 74), (10, 92)), SMELT_LINE),
+        lambda p: p.shape(at.poly((58, 50), (64, 36), (76, 47)), SMELT_LINE),
+        lambda p: p.shape(at.poly((36, 63), (38, 55), (45, 60)), SMELT_LINE),
+        lambda p: p.shape(at.poly((70, 66), (64, 80), (80, 70)), SMELT_LINE),
+        lambda p: p.shape(body, SMELT, marks))
+
+
+def dandelion():
+    """민들레: 톱니 둘레의 노란 꽃 (안쪽의 짧은 꽃잎과 짙은 가운데), 곧은 줄기, 톱니 잎 둘."""
+    cx, cy = 64, 44
+
+    def florets(d):
+        fill_poly(d, ring(cx, cy, [27, 21] * 10), DANDELION_LIGHT)
+        for i in range(20):
+            a = 2 * math.pi * i / 20 + 0.16
+            at.line(d, [(cx + 22 * math.cos(a), cy + 22 * math.sin(a)), (cx + 33 * math.cos(a), cy + 33 * math.sin(a))], DANDELION_DARK, 2.2)
+        at.dot(d, cx, cy, 11, DANDELION_DARK)
+        for x, y in ((cx - 4, cy - 3), (cx + 4, cy - 2), (cx, cy + 4)):
+            at.dot(d, x, y, 1.8, DANDELION)
+    return food(
+        lambda p: p.shape(at.stick(cx, 70, cx - 2, 118, 6), LEAF_DARK),
+        lambda p: p.shape(at.poly(*toothed_leaf_points(cx - 2, 118, 16, 80, 26, 4)), LEAF, lambda d: at.line(d, [(cx - 2, 118), (28, 88)], LEAF_DARK, 2.4)),
+        lambda p: p.shape(at.poly(*toothed_leaf_points(cx - 2, 118, 112, 84, 26, 4)), LEAF, lambda d: at.line(d, [(cx - 2, 118), (100, 92)], LEAF_DARK, 2.4)),
+        lambda p: p.shape(at.poly(*ring(cx, cy, [40, 32] * 10)), DANDELION, florets))
+
+
+def berry():
+    """산딸기: 잎 둘 위에 알 셋 (위의 알이 앞). 알마다 작은 알갱이 무늬."""
+    def ball(x, y, r):
+        def bumps(d):
+            for k, (ax, ay) in enumerate(((-0.42, -0.3), (0.12, -0.5), (0.5, -0.06), (-0.18, 0.12), (0.26, 0.42), (-0.5, 0.36))):
+                at.dot(d, x + ax * r, y + ay * r, r * 0.13, BERRY_DARK if k % 2 else BERRY_LIGHT)
+        return lambda p: p.shape(at.oval(x, y, r, r), BERRY, bumps)
+
+    def vein(x0, y0, x1, y1):
+        return lambda d: at.line(d, [(x0, y0), (x0 + (x1 - x0) * 0.72, y0 + (y1 - y0) * 0.72)], LEAF_DARK, 2.4)
+    return food(
+        lambda p: p.shape(at.poly(*leaf_points(64, 40, 20, 18, 30)), LEAF, vein(64, 40, 20, 18)),
+        lambda p: p.shape(at.poly(*leaf_points(64, 40, 108, 18, 30)), LEAF, vein(64, 40, 108, 18)),
+        ball(36, 84, 26), ball(92, 84, 26), ball(64, 62, 26))
+
+
+def acorn():
+    """도토리: 비늘 무늬의 짙은 모자와 꼭지, 아래로 뾰족한 밝은 열매에 결 두 줄."""
+    nut = at.both(lambda d: d.pieslice(at.S(28, 14, 100, 106), 0, 180, fill=255), at.poly((35, 76), (93, 76), (64, 118)))
+    cap = at.both(lambda d: d.pieslice(at.S(18, 20, 110, 96), 180, 360, fill=255), at.rect(18, 52, 110, 66, 7))
+
+    def grain(d):
+        at.line(d, curve((46, 72), (44, 92), (58, 108)), ACORN_LINE, 2.4)
+        at.line(d, curve((82, 72), (84, 92), (70, 108)), ACORN_LINE, 2.4)
+
+    def scales(d):
+        for row, y in enumerate((34, 46, 58)):
+            for x in range(30 + 7 * (row % 2), 104, 14):
+                d.arc(at.S(x - 7, y - 7, x + 7, y + 7), 20, 160, fill=ACORN_CAP_LIGHT, width=int(2.2 * at.SS))
+    return food(
+        lambda p: p.shape(at.stick(64, 24, 70, 10, 9), ACORN_CAP),
+        lambda p: p.shape(nut, ACORN, grain),
+        lambda p: p.shape(cap, ACORN_CAP, scales))
+
+
+def pinecone():
+    """솔방울: 위가 좁은 덩이에 엇갈린 비늘 다섯 줄 (말풍선의 솔방울보다 한 줄 많다), 짧은 꼭지."""
+    rows = ((30, 1, 12), (45, 2, 13), (61, 3, 13), (77, 3, 13), (92, 3, 12), (106, 2, 11))   # 높이, 비늘의 수, 비늘의 반지름
+
+    def scales():
+        for y, n, r in rows:
+            for i in range(n):
+                yield 64 + (i - (n - 1) / 2) * r * 1.9, y, r
+
+    def cone(d):
+        at.poly(*egg_points(64, 68, 34, 46))(d)
+        for x, y, r in scales():
+            at.oval(x, y, r, r)(d)
+
+    def tips(d):
+        for x, y, r in scales():
+            d.arc(at.S(x - r, y - r, x + r, y + r), 20, 160, fill=CONE_DARK, width=int(3.2 * at.SS))
+            at.dot(d, x, y - 2, 3.2, CONE_LIGHT)
+    return food(
+        lambda p: p.shape(at.stick(64, 22, 69, 8, 8), CONE_DARK),
+        lambda p: p.shape(cone, CONE, tips))
+
+
+# 게임 이름 → 그리는 함수. 남은 열하나 (M11c 병합 뒤). 채집물 넷은 땅의 그림 (GROUND) 도 이 그림에서 나온다.
+GATHERED = {
+    "CabbageSeeds": cabbage_seeds, "TomatoSeeds": tomato_seeds, "Pumpkin": pumpkin, "Tomato": tomato,
+    "Smelt": smelt, "Carp": carp, "Catfish": catfish,
+    "Dandelion": dandelion, "Berry": berry, "Acorn": acorn, "Pinecone": pinecone,
+}
+
+
 # 게임 이름 → 그리는 함수 (전부 코드로 그린다)
 FOODS = {
     "Egg": egg, "Milk": milk, "Cheese": cheese, "PickledEgg": pickled_egg, "AgedCheese": aged_cheese,
@@ -924,10 +1187,15 @@ FOODS = {
 }
 
 
+def drawing(name):
+    """그 이름의 아이콘을 그리는 함수 (BASICS, GATHERED, FOODS 가운데 하나)."""
+    return {**BASICS, **GATHERED, **FOODS}[name]
+
+
 def build(out_dir):
     os.makedirs(out_dir, exist_ok=True)
     made = {}
-    for name, draw in list(BASICS.items()) + list(FOODS.items()):
+    for name, draw in list(BASICS.items()) + list(GATHERED.items()) + list(FOODS.items()):
         p = os.path.join(out_dir, f"SPR_Icon_{name}.png")
         pp.save_png(icon(draw()), p)
         made[name] = p
@@ -940,7 +1208,7 @@ def build_ground(out_dir):
     made = {}
     for name, (visible_height, outline) in GROUND.items():
         p = os.path.join(out_dir, f"SPR_Produce_{name}.png")
-        pp.save_png(ground((FOODS.get(name) or BASICS[name])(), visible_height, outline), p)
+        pp.save_png(ground(drawing(name)(), visible_height, outline), p)
         made[name] = p
     return made
 

@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: CatGames.CatVillage::CatGames.CatVillage.Data.ItemDefinition
   _id: Smelt
   _kind: 4
-  _icon: {fileID: 21300000, guid: dc058f4c145a942abbc68008cdbcdc95, type: 3}
+  _icon: {fileID: 21300000, guid: 38b6871dd7ce8446883ef1283785a241, type: 3}
   _maxStack: 99
   _startingCount: 0
   _crop: {fileID: 0}
