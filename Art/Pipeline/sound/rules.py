@@ -3,6 +3,7 @@
 층 순서    파일에 구운 크기가 그 층의 목표에서 1 dB 안이고, 층의 가운데 값이 걸음 < UI < 작은 < 중간 < 큰 으로 오른다
 부드러움   거절·놓침·걸음·UI 처럼 부드러워야 할 소리는 4 kHz 위 힘의 몫과 시작 기울기에 상한이 있다 (부저처럼 들리지 않게)
 음계       악보로 만든 보상 음과 징글은 정한 음 (장조 5음) 안에 있고, 곡의 선율과 화음은 그 곡의 조 안에 있다
+           곡은 더해서: 긴 선율 음이 화음 음의 반음 위에 걸리지 않는다 (clashes), 보상 음이 얹힐 때 반음 위가 되는 시간 (reward_clash)
 라이선스   모든 파일이 목록의 한 줄에 걸리고, 그 줄은 우리 것이거나 CC0 이며, CC0 는 출처 URL·작가·받은 날이 있다
 """
 import csv
@@ -76,6 +77,32 @@ def off_scale(notes, pcs, tonic=0):
     """정한 음 밖의 음 이름들 (없으면 빈 목록). pcs 는 tonic 에서 센 반음."""
     allowed = {(tonic + p) % 12 for p in pcs}
     return sorted({f"{PC_NAMES[m % 12]}{m // 12 - 1}" for m in notes if m % 12 not in allowed})
+
+
+def clashes(melody, prog, min_beats=1.0):
+    """선율 [(박, 길이, 음)] 가운데 min_beats 이상 머무는 음이 그 자리의 화음 음보다 반음 위인 곳 (단9도·4음 같은 피할 음).
+    반음 아래 (장7도) 는 따뜻한 색이라 세지 않는다. 돌려주는 것: [(박, 음 이름, 화음 음 이름)]."""
+    out = []
+    for b, d, m in melody:
+        if m is None or d < min_beats:
+            continue
+        pcs = next((p for s, l, p in prog if s <= b < s + l), None)
+        if pcs is None:
+            continue
+        for pc in pcs:
+            if (m - pc) % 12 == 1:
+                out.append((b, f"{PC_NAMES[m % 12]}{m // 12 - 1}", PC_NAMES[pc]))
+    return out
+
+
+def reward_clash(prog, pcs, tonic=0):
+    """보상 음 (tonic 에서 센 pcs) 마다, 그 음이 화음 음의 반음 위가 되는 시간의 몫. {음 이름: 몫}."""
+    total = sum(l for _, l, _ in prog)
+    out = {}
+    for p in pcs:
+        pc = (tonic + p) % 12
+        out[PC_NAMES[pc]] = sum(l for _, l, ch in prog if (pc - 1) % 12 in ch) / total
+    return out
 
 
 # ---------------------------------------------------------------- 라이선스 목록

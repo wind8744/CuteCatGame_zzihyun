@@ -26,8 +26,16 @@ S_CHORDS = "C | Am | F | G | C | Am | Dm7 G | C | F | G | Em7 | Am | Dm7 | G | C
 M_TUNE = "G4e C5e E5e G5e A5q. G5e"  # 아침 징글: 주제의 첫 마디를 한 번에 올라간다
 
 
+UKE_HOLD = 2.2  # instruments.uke 는 소리를 2.4 초에서 자른다. 그보다 길게 쥐면 끝이 울리는 채로 잘려 딱 소리가 난다
+
+
 class Song(score.Song):
     """마을의 편성: 뜯는 화음, 걷지 않는 저음, 셰이커."""
+
+    def note(self, beat, inst, m, length, gain=1.0, pan=0.0, **kw):
+        if inst is ins.uke and self.held(beat, length) > UKE_HOLD:
+            raise ValueError(f"우쿨렐레를 {self.held(beat, length):.2f} 초 쥔다 (≤ {UKE_HOLD})")
+        super().note(beat, inst, m, length, gain, pan, **kw)
 
     def strum(self, prog, at=0.0, gain=1.0, pan=0.3, low=60, high=73, pattern=((0, 1.0, 1), (1, 0.7, 1), (1.5, 0.5, -1), (2.5, 0.55, -1), (3, 0.8, 1), (3.5, 0.5, -1))):
         """우쿨렐레. (박, 세기, 1 이면 내려 치기·-1 이면 올려 치기). 줄 사이 14 ms."""

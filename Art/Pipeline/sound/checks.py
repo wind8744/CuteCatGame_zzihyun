@@ -3,6 +3,7 @@
 check     꼭대기, 치우침, 끝 처리, 이음매(고리), 잘림, 작은 스피커, 첫머리, 밝기
 overlap   두 소리의 1/3 옥타브 힘의 겹침 (예고와 작동이 귀로 갈리는지)
 likeness  처음 0.6 초의 크기 모양의 닮음
+roughness 지글거림 (8 kHz 위 힘의 몫) 과 거친 곳 (2 ms 안에서 12 kHz 위가 차지하는 가장 큰 몫. 끊긴 파형의 딱은 0.3 넘게 나온다)
 sheet     파형과 스펙트로그램을 한 장에 (Pillow 가 필요하다)
 그 밖의 검사(층 순서, 부드러움, 음계, 라이선스 목록) 는 rules.py 에 있다.
 """
@@ -30,6 +31,25 @@ def likeness(a, b):
         v = np.sqrt(np.add.reduceat(y ** 2, np.arange(0, len(y), secs(0.02))))
         out.append((v - v.mean()) / (v.std() + 1e-12))
     return float((out[0] * out[1]).mean())
+
+
+HISS = 0.002   # 곡의 8 kHz 위 힘의 몫 상한 (S1 시안 B 가 0.0003)
+CLICK = 0.1    # 2 ms 안의 12 kHz 위 몫 상한 (S1 시안 B 가 0.08, 한 표본 계단은 0.3 넘게)
+
+
+def roughness(x, win=0.002):
+    """(8 kHz 위 힘의 몫, 2 ms 창마다 12 kHz 위가 차지하는 몫의 가장 큰 값). 거의 조용한 창 (−60 dB 아래) 은 뺀다."""
+    mono = x if x.ndim == 1 else x.mean(axis=0)
+    spec = np.abs(np.fft.rfft(mono)) ** 2
+    f = np.fft.rfftfreq(len(mono), 1 / SR)
+    hiss = float(spec[f > 8000].sum() / (spec.sum() + 1e-12))
+    h = highpass(mono, 12000, order=4)
+    w = secs(win)
+    n = len(mono) // w
+    e = (mono[:n * w].reshape(n, w) ** 2).sum(axis=1)
+    eh = (h[:n * w].reshape(n, w) ** 2).sum(axis=1)
+    loud = e > w * 1e-6
+    return hiss, float((eh[loud] / e[loud]).max()) if loud.any() else 0.0
 
 
 def db(v):

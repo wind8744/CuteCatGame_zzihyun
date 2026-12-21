@@ -1,11 +1,13 @@
 # 마을의 소리
 
-CatVillage 의 소리를 합성한다 (`Docs/CatVillage/milestones/M10e-sound.md`). 거르개·악기·악보·고양이 성대·검사는 공통 파이프라인 `Art/Pipeline/sound/` 에 있다. 지금 (S1) 은 시안만 만들고, 게임 폴더에는 아무것도 넣지 않는다.
+CatVillage 의 소리를 합성한다 (`Docs/CatVillage/milestones/M10e-sound.md`). 거르개·악기·악보·고양이 성대·검사는 공통 파이프라인 `Art/Pipeline/sound/` 에 있다. 시안 (S1) 과 완성 곡 (S7, 지금은 봄 곡) 을 만들고, 게임 폴더에는 아직 아무것도 넣지 않는다 (들여오기는 S9).
 
 ```bash
 cd Art/Pipeline/village/sound
 python3 make_sketches.py --out <폴더>                             # parts/ 조각 98개, reels/ 릴 셋 (wav, m4a, 시간표 txt). 30초쯤
 python3 check_sounds.py --dir <폴더> --repeat --sheet <그림 폴더>   # 검사, 다시 만들어 바이트 비교, 스펙트로그램
+python3 make_music.py --out <폴더>                                # parts/Music/ 완성 곡, listen/ 들어 볼 것 (m4a 160k, 시간표 txt). 1분쯤
+python3 check_sounds.py --set music --dir <폴더> --repeat --sheet <그림 폴더>
 ```
 
 파이썬은 numpy 2.6.0rc1 (공통 README 의 "같은 바이트").
@@ -13,9 +15,11 @@ python3 check_sounds.py --dir <폴더> --repeat --sheet <그림 폴더>   # 검�
 | 파일 | 하는 일 |
 |---|---|
 | `sfx.py` | 효과음과 큰 징글. `@moment(이름, 층, 변형 수, 색)` 하나가 한 순간. 크기 층 `TIERS`, 이어 하기 음 `CHAIN` |
-| `music.py` | 봄 주제와 아침 징글. 마을의 편성 (뜯는 화음, 둥근 저음, 펼친 화음, 일렉트릭 피아노, 셰이커) 은 `Song` 에 |
+| `music.py` | S1 시안의 봄 주제와 아침 징글. 마을의 편성 (뜯는 화음, 둥근 저음, 펼친 화음, 일렉트릭 피아노, 셰이커) 은 `Song` 에 |
+| `spring.py` | 완성 봄 곡 `BGM_Day_Spring_Full`·`_Light` (한 악보, 편곡 둘) 와 `SFX_Jingle_Morning_Spring`. 구조는 파일 머리에 |
+| `make_music.py` | 완성 곡과 들어 볼 것 (아침 차례, 보상을 얹은 판) |
 | `voices.py` | 고양이 목소리 시안 둘. A 는 냥막자와 같은 바이트, B 는 같은 성대의 마을 판 |
-| `catalog.py` | 조각 목록 하나. 만들기와 검사가 이것만 본다 |
+| `catalog.py` | 소리 목록. `parts()` 는 시안, `songs()` 는 완성 곡. 만들기와 검사가 이것만 본다 |
 | `make_sketches.py` | 조각과 릴 셋 |
 | `check_sounds.py` | 공통 검사 + 층 순서·부드러움·음계·라이선스 + Q3 A 가 냥막자 파일과 같은 바이트인지 |
 | `licenses.tsv` | 라이선스 목록 (아래) |
@@ -27,6 +31,10 @@ python3 check_sounds.py --dir <폴더> --repeat --sheet <그림 폴더>   # 검�
 - **음계**: 음이 있는 효과음과 징글은 C 장조 5음 (C D E G A) 만, 곡은 그 곡의 조 안의 음만 낸다. 소리를 만들 때 낸 음을 적어 두었다가 (`sfx.tone`, `Song.notes`) 검사가 본다.
 - **이어 하기는 칸마다 파일이다** (`SFX_Farm_Harvest_01`–`06` 이 0, 2, 4, 7, 9, 12 반음). 실행 중에 한 파일의 높이를 올리면 흙 소리까지 올라가 +12 반음에서 다람쥐 소리가 되고, `SoundCue` 의 높이 흔들기 (±2–6 %, 즉 ±35–100 cents) 가 음을 음계 밖으로 민다. 그래서 **음이 있는 소리의 cue 는 높이 흔들기를 0 으로** 한다.
 - 빈 꼬리는 −50 dB 에서 자른다 (`layers.trim_tail`).
+- **곡의 검사** (`--set music`): 전체 크기 −20 LUFS 에서 0.5 dB 안, 꼭대기 −1 dBTP 아래, 길이 2:00–2:30, 지글거림 (8 kHz 위 몫 ≤ 0.002) 과 거친 곳 (2 ms 안의 12 kHz 위 몫 ≤ 0.1, `checks.roughness`), C 장조 밖의 음 없음, 한 박 넘게 머무는 선율 음이 화음 음의 반음 위에 걸리지 않음 (`rules.clashes`), 쉼이 가장 작고 B' 가 가장 큰 구간 크기. 보상 음이 화음 음의 반음 위가 되는 몫 (`rules.reward_clash`) 은 알림만 한다.
+- **곡은 C 장조 안에만** 두고 보상 음은 C 장조 5음이라 조가 같다. 다만 G·Em 화음 위의 C 는 B 의 반음 위가 된다 (봄 곡에서 23 % 의 시간).
+- **우쿨렐레는 2.2 초 넘게 쥐지 않는다.** `instruments.uke` 가 소리를 2.4 초에서 자르므로 길게 쥐면 끝이 울리는 채로 잘린다. `music.Song.note` 가 막는다.
+- **끝나는 곡**은 마지막 여섯 박이 조금씩 느려지고 (`spring.slowed`), 낮은 화음을 일곱 박 쥐어 저절로 사라지게 둔다.
 
 ## 라이선스 목록
 
@@ -45,3 +53,15 @@ python3 check_sounds.py --dir <폴더> --repeat --sheet <그림 폴더>   # 검�
 | `Q3_voices` | 55초 | 고양이 넷 × (인사, 브릅, 기쁨, 투정) 을 A / B 로, 끝에 하품. 둘 다 작은 층 (−22) 크기로 튼다 |
 
 구간 앞의 낮은 "봉" 은 안의 번호다 (한 번 A, 두 번 B, 세 번 C). 무엇이 몇 초에 나오는지는 같은 이름의 txt 에 있다.
+
+## 완성 곡 (S7)
+
+| 파일 | 길이 | 내용 |
+|---|---|---|
+| `BGM_Day_Spring_Full` | 2:24 | 봄 아침 곡. Intro 4 · A 8 · B 8 · A' 8 · C 8 · 쉼 4 · B' 8 · A'' 8 마디 (96 BPM), 끝이 느려져 C 화음으로 |
+| `BGM_Day_Spring_Light` | 2:24 | 같은 악보의 가벼운 편성 (셰이커·두 번째 선율 없음, 우쿨렐레는 박에만) |
+| `SFX_Jingle_Morning_Spring` | 3.0초 | 봄 아침 징글. 선율은 계절 넷이 같다 |
+| `listen/Spring_Morning` | 2:29 | 게임의 아침 차례 (징글 → 1 초 → 곡이 1.5 초에 들어옴, 곡은 효과음보다 4 dB 작게) |
+| `listen/Spring_WithRewards` | 2:25 | 곡 위에 보상 소리 (Q1 C 색). 중간 층 −3 dB, 큰 층 −8 dB 로 곡이 비켜 준다 |
+
+비 오는 날에는 비 곡이, 밤에는 곡 없이 환경음이 나므로 (§2.9, §3.2) 봄 곡에 겹치는 층은 없다. 집 안은 같은 곡을 재생기가 −4 dB 로 줄인다.
