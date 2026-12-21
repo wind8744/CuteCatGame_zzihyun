@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: CatGames.CatVillage::CatGames.CatVillage.Data.ItemDefinition
   _id: Minnow
   _kind: 4
-  _icon: {fileID: 21300000, guid: 78bae19c514b047c1acedc4ae488a6ad, type: 3}
+  _icon: {fileID: 21300000, guid: 90127b42a413f4fd18061875dcaa1947, type: 3}
   _maxStack: 99
   _startingCount: 0
   _crop: {fileID: 0}

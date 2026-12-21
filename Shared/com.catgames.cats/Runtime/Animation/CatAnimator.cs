@@ -7,7 +7,7 @@ namespace CatGames.Cats
     /// <summary>
     /// 고양이 한 마리를 표준 상태 열로 그린다: 상태의 자세 그림(CatPoseSet)을 SpriteRenderer 에 넣고 트윈(CatMotion)을 그 Transform 에 건다.
     /// 그림은 이 오브젝트의 자식이어야 한다. 트윈은 자식만 움직이므로 이 오브젝트의 자리(이동, 충돌, 정렬의 발바닥)는 그대로다.
-    /// 상태는 쓰는 쪽(게임)이 정한다: SetState 는 되풀이하는 바탕 상태, PlayOnce 는 잠깐 그린 뒤 바탕으로 돌아가는 상태다.
+    /// 상태는 쓰는 쪽(게임)이 정한다: SetState 는 되풀이하는 바탕 상태, PlayOnce 는 잠깐 그린 뒤 바탕으로 돌아가는 상태다. 잠깐의 상태를 끝나기 전에 끊는 것은 StopOnce 다 (걷기 시작할 때).
     /// 바라보는 좌우(SetFacingLeft)는 쓰는 쪽이 정하고, 자세 그림마다 원래 보는 쪽(CatPoseSet.GetFacing)과 견주어 그림을 뒤집는다 (SpriteRenderer.flipX).
     /// 위로 달리는 뒷모습(CatRunBackSet)은 선택이다: 꽂은 게임만 SetRunBackStep 으로 걸음마다 켠다. 걷는 자세의 상태에서만 보인다.
     /// 몸싸움 자세(CatActionSet)도 선택이다: 꽂은 게임만 SetActionPose 로 켜고, 켠 동안은 상태와 상관없이 그 그림이다 (트윈은 상태의 것 그대로).
@@ -96,7 +96,10 @@ namespace CatGames.Cats
             }
         }
 
-        /// <summary>되풀이하는 바탕 상태를 정한다. 같은 상태면 아무것도 하지 않는다 (매 프레임 불러도 되고 할당이 없다). 한 번만 그리는 중이면 그것이 끝난 뒤에 바뀐다. Awake 전에 불러도 된다.</summary>
+        /// <summary>
+        /// 되풀이하는 바탕 상태를 정한다. 같은 상태면 아무것도 하지 않는다 (매 프레임 불러도 되고 할당이 없다). 한 번만 그리는 중이면 그것이 끝난 뒤에 바뀐다 (바로 바꾸려면 이어서 StopOnce).
+        /// Awake 전에 불러도 된다.
+        /// </summary>
         public void SetState(CatAnimState state)
         {
             ThrowIfUnknown(state);
@@ -128,6 +131,23 @@ namespace CatGames.Cats
             Enter(state);
             _onceLeft = seconds;
             _onceLength = seconds;
+        }
+
+        /// <summary>
+        /// 한 번만 그리던 것(PlayOnce)을 끝나기 전에 끊고 바탕 상태로 돌아간다: 그림과 트윈이 바탕 상태의 처음부터 시작한다. 끊었으면 true 다.
+        /// 한 번만 그리는 중이 아니면 아무것도 바꾸지 않고 false 다 (되풀이하는 트윈도 끊기지 않으니 매 프레임 불러도 된다). Awake 전에 불러도 된다.
+        /// 더해 둔 짧은 트윈(Nudge), 볼 쪽, 뒷모습의 걸음, 몸싸움 자세는 그대로다. 할당이 없다.
+        /// </summary>
+        public bool StopOnce()
+        {
+            // 한 번만 그리는 중이면 이미 켜진 뒤다 (PlayOnce 는 켜지기 전에 던진다).
+            if (_onceLeft <= 0f)
+            {
+                return false;
+            }
+
+            Enter(_baseState);
+            return true;
         }
 
         /// <summary>

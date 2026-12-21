@@ -53,7 +53,7 @@ namespace CatGames.CatVillage.Tests
         // 빈 집에서 친구 셋이 앉는 칸 (후보의 첫 셋, 번호 순서)과 그 옆의 고양이의 칸.
         private readonly Vector2Int _firstSpot = new Vector2Int(7, 1);
         private readonly Vector2Int _secondSpot = new Vector2Int(6, 1);
-        private readonly Vector2Int _thirdSpot = new Vector2Int(7, 2);
+        private readonly Vector2Int _thirdSpot = new Vector2Int(7, 3);
         private readonly Vector2Int _besideFriends = new Vector2Int(5, 2);
 
         // 집에 놓는 가구 넷의 칸. 친구가 앉는 칸과 고양이의 칸을 피한다.
@@ -144,7 +144,7 @@ namespace CatGames.CatVillage.Tests
             AssertPiece(_rugCell, PlayModeTestHelpers.RugItemId);
             AssertPiece(_plantPotCell, PlayModeTestHelpers.PlantPotItemId);
 
-            // 친구 셋이 번호 순서로 앉고, 표시가 하트·없음·물방울로 서로 달라야 눈으로 볼 수 있다.
+            // 친구 셋이 번호 순서로 앉고, 표시가 하트·없음·빈 밥그릇으로 서로 달라야 눈으로 볼 수 있다.
             Assert.AreEqual(string.Empty, Pets.CompanionId, "전제: 함께 다니는 것이 없다");
             Assert.IsFalse(Pets.IsFollowing, "찍을 집에서 따라다니는 것이 놓여 있다");
             AssertPetAt(PlayModeTestHelpers.SparrowPetId, _firstSpot);
@@ -157,7 +157,7 @@ namespace CatGames.CatVillage.Tests
                 PetData.FedBadge, PetOf(PlayModeTestHelpers.SparrowPetId).BadgeSprite, "오늘 먹인 친구의 표시가 하트가 아니다");
             Assert.IsNull(PetOf(PlayModeTestHelpers.SquirrelPetId).BadgeSprite, "어제 먹인 친구에 표시가 떠 있다");
             Assert.AreSame(
-                PetData.SulkBadge, PetOf(PlayModeTestHelpers.OtterPetId).BadgeSprite, "시무룩한 친구의 표시가 물방울이 아니다");
+                PetData.SulkBadge, PetOf(PlayModeTestHelpers.OtterPetId).BadgeSprite, "시무룩한 친구의 표시가 빈 밥그릇이 아니다");
             Assert.AreEqual(_besideFriends, PlayerCell, "찍을 집에서 고양이가 친구들 옆에 있지 않다");
             Assert.IsFalse(FurnitureWindow.IsOpen, "전제: 가구 창이 닫혀 있다");
             yield return null;
@@ -217,15 +217,15 @@ namespace CatGames.CatVillage.Tests
             Assert.IsTrue(UseCell(_homeCenterWest), "동반의 칸의 동작이 거절됐다");
             yield return null;
 
-            // 하트가 뜬 동반과 하트의 수가 든 안내가 한 장에 함께 보여야 눈으로 볼 수 있다.
+            // 하트가 떠오르는 동반과 하트의 수가 든 안내가 한 장에 함께 보여야 눈으로 볼 수 있다.
             Assert.AreEqual(0, Bag.CountOf(PlayModeTestHelpers.BerryItemId), "찍을 장면에서 좋아하는 것이 줄지 않았다");
             AssertPetLedger(
                 PlayModeTestHelpers.SparrowPetId, PlayModeTestHelpers.PetTameFeeds, true, BondAfterFavorite, ThirdDay);
             Assert.AreEqual(PlayModeTestHelpers.SparrowPetId, Pets.CompanionId, "먹였더니 동반이 바뀌었다");
             Assert.IsTrue(Pets.IsFollowing, "찍을 장면에서 따라다니는 것이 놓여 있지 않다");
             AssertPetAt(PlayModeTestHelpers.SparrowPetId, _homeCenterWest);
-            Assert.AreSame(
-                PetData.FedBadge, PetOf(PlayModeTestHelpers.SparrowPetId).BadgeSprite, "찍을 동반의 표시가 하트가 아니다");
+            Assert.IsNull(
+                PetOf(PlayModeTestHelpers.SparrowPetId).BadgeSprite, "하트가 떠오르는 동반의 머리에 머무는 하트가 겹쳐 있다");
             Assert.AreEqual(_homeCenter, PlayerCell, "찍을 장면에서 고양이가 집의 가운데에 있지 않다");
             AssertNotice(PetFedPrefix + TwoHeartsText);
 

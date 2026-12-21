@@ -68,6 +68,10 @@ namespace CatGames.CatVillage.Tests
         private const string ItemsFileName = "m9c-almanac-items.png";
         private const string NeighborsFileName = "m9c-almanac-neighbors.png";
         private const string ClaimFileName = "m9c-almanac-claim.png";
+        private const string PetsFileName = "m11c-s20-almanac-pets.png";
+
+        // 하트 둘의 친밀도 (하트 하나에 4).
+        private const int TwoHeartBond = 8;
         private const string HomeFileName = "m9c-home-bookshelf.png";
 
         // 고양이가 서는 칸, 그 옆의 기념 가구를 놓는 칸, 북쪽 벽의 책장. Vector2Int 는 const 가 될 수 없으므로 인스턴스의 readonly 필드로 둔다.
@@ -172,6 +176,35 @@ namespace CatGames.CatVillage.Tests
 
             yield return WaitForClaimColorSettled();
             SaveShot(directory, NeighborsFileName, true);
+            yield return CloseAlmanac();
+        }
+
+        [UnityTest]
+        public IEnumerator Capture_PetsTab()
+        {
+            string directory = RequireCaptureDirectory();
+
+            // 참새와 수달은 친구고 다람쥐는 아직 모른다: 칸의 UI 그림 (M11c S20) 이 제 색과 실루엣으로 함께 보인다.
+            yield return LoadHome(
+                true,
+                _homeFloor,
+                null,
+                PlayModeTestHelpers.PetsSectionId,
+                PlayModeTestHelpers.PetsJson(
+                    null,
+                    PlayModeTestHelpers.FriendJson(PlayModeTestHelpers.SparrowPetId, TwoHeartBond, NoDay),
+                    PlayModeTestHelpers.FriendJson(PlayModeTestHelpers.OtterPetId, TwoHeartBond, NoDay)));
+            Assert.AreEqual(PlayModeTestHelpers.HomeRegionId, World.CurrentRegion.Id, "전제: 집에 있다");
+
+            yield return OpenAlmanac();
+            yield return ClickAlmanacTab(PlayModeTestHelpers.PetsTab);
+            Assert.AreEqual(PlayModeTestHelpers.PetsTab, AlmanacWindow.SelectedTab, "찍을 탭이 애완동물 탭이 아니다");
+            Assert.IsTrue(AlmanacWindow.IsCellKnown(0), "찍을 참새를 모른다");
+            Assert.IsFalse(AlmanacWindow.IsCellKnown(1), "찍을 다람쥐를 안다");
+            Assert.IsTrue(AlmanacWindow.IsCellKnown(2), "찍을 수달을 모른다");
+
+            yield return WaitForClaimColorSettled();
+            SaveShot(directory, PetsFileName, true);
             yield return CloseAlmanac();
         }
 

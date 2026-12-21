@@ -30,6 +30,8 @@ namespace CatGames.CatVillage.Gameplay
         [SerializeField] private WorldController _world;
         [SerializeField] private InventoryController _inventory;
         [SerializeField] private SpriteRenderer[] _spotRenderers;
+        [Tooltip("Scale of a bag icon lying on the ground. Pictures drawn for the ground are placed as they are.")]
+        [SerializeField, Min(0.1f)] private float _iconScale = 0.5f;
 
         private EventBus _bus;
         private SaveSystem _saves;
@@ -159,6 +161,12 @@ namespace CatGames.CatVillage.Gameplay
         // 그 지역의 그 칸에 오늘 나 있고 아직 줍지 않은 것. 할당이 없다.
         private ItemDefinition GetItemAt(Region region, Vector2Int cell)
         {
+            WildItemDefinition wild = GetWildAt(region, cell);
+            return wild != null ? wild.Item : null;
+        }
+
+        private WildItemDefinition GetWildAt(Region region, Vector2Int cell)
+        {
             string regionId = region.Id;
             if (!_settings.TryFindForageSpot(regionId, cell, out int index))
             {
@@ -170,7 +178,18 @@ namespace CatGames.CatVillage.Gameplay
                 return null;
             }
 
-            return _settings.GetForageItem(index, _day, _seasons.GetSeason(_day));
+            return _settings.GetForage(index, _day, _seasons.GetSeason(_day));
+        }
+
+        // 땅에 난 모습이 따로 있으면 줄이지 않고 그 보이는 가운데를 칸의 가운데에 놓는다 (발이 피벗인 그림이다). 없으면 가방 아이콘을 줄여 놓는다.
+        private void PlaceSpot(SpriteRenderer spot, WildItemDefinition wild, Vector3 center)
+        {
+            Sprite ground = wild.GroundSprite;
+            bool hasGround = ground != null;
+            float scale = hasGround ? 1f : _iconScale;
+            spot.sprite = hasGround ? ground : wild.Item.Icon;
+            spot.transform.localScale = new Vector3(scale, scale, 1f);
+            spot.transform.position = hasGround ? center - new Vector3(ground.bounds.center.x, ground.bounds.center.y, 0f) : center;
         }
 
         // 지금 지역의 자리를 번호 순서로 스프라이트에 하나씩 맡긴다. 주웠거나 나지 않은 자리의 것은 끈다.
@@ -202,15 +221,14 @@ namespace CatGames.CatVillage.Gameplay
                 }
 
                 Vector2Int cell = _settings.GetForageCell(i);
-                ItemDefinition item = GetItemAt(region, cell);
-                if (item == null)
+                WildItemDefinition wild = GetWildAt(region, cell);
+                if (wild == null)
                 {
                     spot.gameObject.SetActive(false);
                     continue;
                 }
 
-                spot.transform.position = region.CellToWorld(cell);
-                spot.sprite = item.Icon;
+                PlaceSpot(spot, wild, region.CellToWorld(cell));
                 spot.gameObject.SetActive(true);
             }
 

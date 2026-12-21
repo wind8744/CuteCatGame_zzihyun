@@ -139,12 +139,20 @@ namespace CatGames.CatVillage.Tests
                 // 켜진 그림은 채집 자리인 칸의 가운데에 있고 그 칸에 오늘 난 것을 그린다.
                 shown++;
                 Vector3 position = spot.transform.position;
-                Vector2Int cell = region.WorldToCell(position);
+                Vector2Int cell = region.WorldToCell(spot.bounds.center);
+
+                // 땅에 난 모습을 따로 그린 것 (발이 피벗) 은 줄이지 않고 보이는 가운데를 칸의 가운데에 놓고, 나머지는 가방 아이콘을 줄여 놓는다.
+                bool isGround = spot.sprite.pivot != spot.sprite.rect.size * 0.5f;
+                if (isGround)
+                {
+                    position = spot.bounds.center;
+                }
+
                 AssertSamePosition(region.CellToWorld(cell), position, "채집물의 그림이 칸의 가운데에 있지 않다: " + cell);
                 Assert.IsTrue(Wilds.TryFindForageSpot(region.Id, cell, out int _), "채집물의 그림이 채집 자리가 아닌 칸에 있다: " + cell);
                 Assert.IsNotNull(Forage.GetItemAt(cell), "그림이 켜진 칸에 오늘 난 것이 없다: " + cell);
                 Assert.IsNotNull(spot.sprite, "켜진 채집물에 그림이 없다: " + cell);
-                AssertWorldScale(ForageScale, spot.transform, "채집물 " + cell);
+                AssertWorldScale(isGround ? 1f : ForageScale, spot.transform, "채집물 " + cell);
             }
 
             Assert.AreEqual(SpotRendererCount, shown, "전제: 날 1 의 Village 에는 네 자리에 전부 난다 (명세 6.4절)");

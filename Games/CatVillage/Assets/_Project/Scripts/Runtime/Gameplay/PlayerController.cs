@@ -570,7 +570,8 @@ namespace CatGames.CatVillage.Gameplay
             return _companionWait.IsReady && !_mover.IsMoving && (_offer.Slot == ActionSlot.Companion || !IsActHeld());
         }
 
-        // 프레임마다 한 번, 제안을 고른 뒤: 동반의 기다림을 흘리고(다 차면 다음 프레임의 고르기가 올린다), 올라와 있으면 동반이 고양이를 본다. 할당이 없다.
+        // 프레임마다 한 번, 제안을 고른 뒤: 동반의 기다림을 흘리고(다 차면 다음 프레임의 고르기가 올린다), 애완동물이 대상이면 그것이 고양이를 본다
+        // (대상이 된 순간에는 한 번 고개를 든다. M11c S21). 할당이 없다.
         // RefreshOffer 에 두지 않는 까닭: 누르는 길(Act)과 시험(PickOffer)도 그것을 불러 시간이 두 번 흐른다.
         private void UpdateCompanionOffer()
         {
@@ -578,9 +579,13 @@ namespace CatGames.CatVillage.Gameplay
             bool isStanding = !_mover.IsMoving && _world.CurrentRegion != null && !_world.IsTransitioning;
             _companionWait.Advance(
                 isStanding, _offer.HasAction && !isCompanion, IsActHeld(), Time.deltaTime, _controls.CompanionOfferSeconds);
-            if (isCompanion)
+            if (_offer.Kind == ActionKind.Pet)
             {
-                _pets.TurnCompanionToward(transform.position);
+                _pets.Attend(_offer.Cell, transform.position);
+            }
+            else
+            {
+                _pets.Unattend();
             }
         }
 
@@ -657,6 +662,7 @@ namespace CatGames.CatVillage.Gameplay
             bool hasTarget = region.TryGetInteractableAt(cell, out target);
             facts |= hasTarget ? ActionFacts.Interactable : ActionFacts.None;
             facts |= hasTarget && target is StationProp ? ActionFacts.Station : ActionFacts.None;
+            facts |= hasTarget && target.IsSettled ? ActionFacts.Settled : ActionFacts.None;
             facts |= _decor.CanUseAt(cell) ? ActionFacts.Decor : ActionFacts.None;
             if (_pets.CanUseAt(cell))
             {

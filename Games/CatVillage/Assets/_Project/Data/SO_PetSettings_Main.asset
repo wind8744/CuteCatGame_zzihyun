@@ -28,14 +28,14 @@ MonoBehaviour:
   _homeSpots:
   - {x: 7, y: 1}
   - {x: 6, y: 1}
-  - {x: 7, y: 2}
+  - {x: 7, y: 3}
   - {x: 1, y: 1}
   - {x: 2, y: 1}
-  - {x: 1, y: 2}
-  - {x: 7, y: 3}
+  - {x: 1, y: 3}
+  - {x: 7, y: 2}
   - {x: 6, y: 2}
   - {x: 2, y: 2}
-  - {x: 1, y: 3}
+  - {x: 1, y: 2}
   - {x: 7, y: 4}
   - {x: 6, y: 3}
   _homeAvoidCells:
@@ -45,5 +45,5 @@ MonoBehaviour:
   - {x: 2, y: 5}
   - {x: 4, y: 5}
   - {x: 6, y: 5}
-  _fedBadge: {fileID: 21300000, guid: 86a17048f8f21485082bce9738b94b42, type: 3}
-  _sulkBadge: {fileID: 21300000, guid: f4d9f3b8bc1e5459db0e30f0e556db8b, type: 3}
+  _fedBadge: {fileID: 21300000, guid: 3793174e33cc04fa58554035bf163738, type: 3}
+  _sulkBadge: {fileID: 21300000, guid: d900dae444e874df7baa1ba25c24198a, type: 3}

@@ -6,6 +6,8 @@
   python generate.py prop tree
   python generate.py village tree                     마을 그림 (spec 의 village.items) → Art/Village/tree.png
   python generate.py village all
+  python generate.py creature Chicken                 목장 동물·펫의 몸 (spec 의 creatures.items) → Art/Creatures/Chicken.png
+  python generate.py creature all
 오려 내기(배경 지우기)는 이 스크립트의 일이 아니다. postprocess.py 를 쓴다.
 
 환경변수: COMFY_URL (기본 http://127.0.0.1:8188), COMFY_DIR (ComfyUI 폴더. 모델 파일 확인용, 없어도 된다).
@@ -23,6 +25,7 @@ from PIL import Image, ImageDraw, ImageFilter
 HERE = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_OUT = os.path.normpath(os.path.join(HERE, "..", "Cats"))
 VILLAGE_OUT = os.path.normpath(os.path.join(HERE, "..", "Village"))
+CREATURES_OUT = os.path.normpath(os.path.join(HERE, "..", "Creatures"))
 
 
 def load_spec():
@@ -200,21 +203,39 @@ class Runner:
             g = cg.txt2img(common, item["tags"], item["seed"], item.get("width"), item.get("height"))
         return self._run(g, dst, f"마을 {name} (시드 {item['seed']})")
 
+    def creature(self, name):
+        """목장 동물·펫의 몸 한 장. 프롬프트만으로 그린다 (화풍은 고양이와 같은 common.style). 겉선·눈·표정은 make_creatures.py 가 그린다."""
+        item = self.spec["creatures"]["items"][name]
+        common = dict(self.common)
+        if item.get("negative_extra"):
+            common["negative"] = common["negative"] + ", " + item["negative_extra"]
+        g = cg.txt2img(common, item["tags"], item["seed"])
+        return self._run(g, os.path.join(self.out, f"{name}.png"), f"동물 {name} (시드 {item['seed']})")
+
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("kind", choices=["ref", "pose", "face", "prop", "village"])
+    ap.add_argument("kind", choices=["ref", "pose", "face", "prop", "village", "creature"])
     ap.add_argument("name", help="고양이 이름(Hero) 또는 소품 이름(tree)")
     ap.add_argument("--fur", help="털 이름. all 이면 전부")
     ap.add_argument("--pose", help="자세 이름. all 이면 전부")
     ap.add_argument("--expr", help="표정 이름. all 이면 전부")
     ap.add_argument("--base", help="표정을 그릴 바탕 PNG (기본: 기준 그림)")
-    ap.add_argument("--out", help="원본을 모을 폴더 (기본 Art/Cats, village 는 Art/Village)")
+    ap.add_argument("--out", help="원본을 모을 폴더 (기본 Art/Cats, village 는 Art/Village, creature 는 Art/Creatures)")
     ap.add_argument("--force", action="store_true")
     ap.add_argument("--comfy-dir", help="ComfyUI 폴더 (기본 환경변수 COMFY_DIR)")
     a = ap.parse_args(argv)
     spec = load_spec()
-    r = Runner(spec, a.out or (VILLAGE_OUT if a.kind == "village" else DEFAULT_OUT), a.force, a.comfy_dir)
+    default_out = {"village": VILLAGE_OUT, "creature": CREATURES_OUT}.get(a.kind, DEFAULT_OUT)
+    r = Runner(spec, a.out or default_out, a.force, a.comfy_dir)
+    if a.kind == "creature":
+        items = spec["creatures"]["items"]
+        for n in (list(items) if a.name == "all" else a.name.split(",")):
+            if a.name == "all" and items[n].get("procedural"):
+                print(f"코드로 그리는 종, 건너뜀: {n} (make_creatures.py)")   # 이름을 직접 주면 다시 시도해 볼 수 있다
+                continue
+            r.creature(n)
+        return 0
     if a.kind == "village":
         for n in (list(spec["village"]["items"]) if a.name == "all" else a.name.split(",")):
             r.village(n)

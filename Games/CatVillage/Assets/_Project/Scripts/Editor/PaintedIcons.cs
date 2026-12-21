@@ -28,7 +28,9 @@ namespace CatGames.CatVillage.Editor
 
         /// <summary>
         /// 새 그림이 있는 아이콘의 이름 (아이템 id, 동전, 톱니). 앞의 열은 첫날에 보이는 것들이고 (봄 가게의 캣닢·호박 씨앗과 캣닢은 S5c),
-        /// 뒤의 열셋은 축사의 산출물, 공방의 가공품, 요리다 (M11b S16. 이것들은 임시 그림이 없다. PlaceholderFarming.IsPaintedOnly).
+        /// 그 뒤의 열셋은 축사의 산출물, 공방의 가공품, 요리다 (M11b S16. 이것들은 임시 그림이 없다. PlaceholderFarming.IsPaintedOnly).
+        /// 끝의 다섯은 부엌의 재료 줄에 서는 물고기 둘과 채집물 둘과 양배추다 (M11c S20, §9 187. 임시 그림은 남아 있고 여기서 새 그림으로 바뀐다).
+        /// 스물여덟 장 모두 Art/Pipeline 의 make_icons.py 가 코드로 그린다 (앞의 열도 M11c S20 에 생성 그림에서 코드 그림으로 바꿨다).
         /// Hoe 와 WateringCan 은 M11 에서 아이템이 없어졌고 그림도 지웠다 (§9 178, PaintedArtBuilder.CreateRetiredFiles).
         /// </summary>
         internal static string[] Names()
@@ -38,6 +40,7 @@ namespace CatGames.CatVillage.Editor
                 "RadishSeeds", "CarrotSeeds", "Radish", "Carrot", "FishingRod", "CatnipSeeds", "PumpkinSeeds", "Catnip", CoinName, GearName,
                 "Egg", "Milk", "Cheese", "PickledEgg", "AgedCheese",
                 "FishSkewer", "Salad", "HotPot", "Pudding", "CatnipCookie", "CarrotCake", "CheeseOmelet", "EggSalad",
+                "Minnow", "Trout", "Mushroom", "Clover", "Cabbage",
             };
         }
 

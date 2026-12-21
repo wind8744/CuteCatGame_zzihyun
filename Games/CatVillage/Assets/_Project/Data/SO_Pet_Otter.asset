@@ -13,8 +13,11 @@ MonoBehaviour:
   m_Name: SO_Pet_Otter
   m_EditorClassIdentifier: CatGames.CatVillage::CatGames.CatVillage.Data.PetDefinition
   _id: Otter
-  _sprite: {fileID: 21300000, guid: cb6fca9fc224842af9aebb92e42b9435, type: 3}
-  _scale: 0.45
+  _sprite: {fileID: 21300000, guid: 7cc1751f00ab04350bd1ce4c679758cd, type: 3}
+  _height: 0.42
+  _headOffset: 0.04
+  _poses: {fileID: 11400000, guid: 1894a3f6a0d4846c5aaa695f5ff3a7f1, type: 2}
+  _portrait: {fileID: 21300000, guid: cab12bcddf97c417daef95121d3a98fd, type: 3}
   _regionId: Village
   _wildCell: {x: 16, y: 17}
   _foods:
@@ -23,4 +26,10 @@ MonoBehaviour:
   - {fileID: 11400000, guid: e0a8636e143da4627b91eb7afed991ed, type: 2}
   - {fileID: 11400000, guid: 386f9b14f4b824e97b7bbe18dfdc4f3e, type: 2}
   - {fileID: 11400000, guid: 4eb5fc2ad6a6c454c9c0c8b204b09335, type: 2}
+  _foodPictures:
+  - {fileID: 21300000, guid: 5543eddeaae0449419faab126b24f600, type: 3}
+  - {fileID: 21300000, guid: 54c8a64f831d44f80a12a63834ee1ed3, type: 3}
+  - {fileID: 21300000, guid: c064ef72a524049e8944c2e2a4bdc111, type: 3}
+  - {fileID: 21300000, guid: 3c199a3821b174fabbec0310a8993cad, type: 3}
+  - {fileID: 21300000, guid: 6d35a4fa454c942689db56aff06a5ec6, type: 3}
   _favorite: {fileID: 11400000, guid: bd8d5ddd483e247caa8b3972b7bfb21a, type: 2}

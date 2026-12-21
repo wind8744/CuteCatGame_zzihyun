@@ -11,7 +11,7 @@ namespace CatGames.CatVillage.Gameplay
     /// - 걷히는 덮개 (Lift): 덮개 타일은 산 순간 이미 걷혔다. 그 자리에 같은 그림을 올려 두었다가 제 차례에, 풀밭 바탕은 움직이지 않고 먼지 한 뭉치에 가린 채
     ///   흙으로 바뀌고 (제자리에서 사라진다), 바탕이 투명한 "풀만" 그림이 떠오르며 사라진다. 바탕까지 통째로 띄우면 초록 네모 카드로 보였다 (R1).
     /// - 새 동물의 등장 (Arrive): 축사 문에서 튀어나와 문 앞에 내려선 뒤 제 자리까지 통통 뛰어간다. 문은 표지판 곁이라 고양이가 보는 곳에서 시작한다.
-    ///   동물은 이미 제 자리에 있고 바로 돌볼 수 있다 (그림만 옮긴다). 목장의 스크립트는 프레임마다 돌지 않으므로 그 트윈을 여기서 돌린다.
+    ///   오는 동안은 가는 쪽을 보고, 닿으면 제 방향을 본다. 동물은 이미 제 자리에 있고 바로 돌볼 수 있다 (그림만 옮긴다). 목장의 스크립트는 프레임마다 돌지 않으므로 그 트윈을 여기서 돌린다.
     /// - 새로 선 것 (Raise, M11b): 공방의 오두막과 설비가 발밑의 먼지와 함께 땅에서 솟아 제 크기를 조금 넘었다 돌아온다. 이미 제 자리에 서 있고 바로 쓸 수 있다
     ///   (그림의 크기만 바꾼다). 공방의 스크립트는 프레임마다 돌지 않으므로 그 트윈을 여기서 돌린다.
     /// - 표지판의 퇴장 (Retire): 다 넓힌 표지판의 그림이 제자리에서 줄어들고 먼지 한 뭉치가 핀다. 표지판은 이미 꺼졌다.
@@ -57,14 +57,11 @@ namespace CatGames.CatVillage.Gameplay
         // 나타날 때 크기가 넘쳤다 돌아오는 세기 (ease-out-back 의 상수). 1.7 이면 가장 클 때 제 크기의 약 1.1 배다.
         private const float ArriveOvershoot = 1.70158f;
 
-        // 문에서 나온 동물이 내려서는 거리 (칸). 반 칸이면 문 앞의 길(문 칸의 아랫변)에 발이 닿는다.
+        // 문에서 나온 동물이 내려서는 거리 (칸). 반 칸이면 문 앞의 길(문 칸의 아랫변 언저리)에 발이 닿는다.
         // 한 칸이면 서쪽으로 가는 길이 문 옆 표지판의 기둥을 지난다 (M11 R1 의 캡처). 반 칸이면 표지판과 고양이의 뒤로 지나간다.
         private const float ArriveStepOut = 0.5f;
 
-        // 동물의 자리(칸의 가운데)에서 발(칸의 아랫변)까지의 거리. 동물의 그림은 발을 칸의 아랫변에 두고 배율만큼의 키로 선다 (Animal).
-        private const float FeetDrop = 0.5f;
-
-        // 새 동물의 발밑 먼지: 동물의 배율에 대한 크기와, 발에서 양옆으로 벌어지는 거리 (동물의 배율에 대한 비율). 동물보다 작다.
+        // 새 동물의 발밑 먼지: 동물의 키에 대한 크기와, 발에서 양옆으로 벌어지는 거리 (동물의 키에 대한 비율). 동물보다 작다.
         private const float FootDustSize = 0.8f;
         private const float FootDustSide = 0.38f;
 
@@ -258,10 +255,10 @@ namespace CatGames.CatVillage.Gameplay
 
         /// <summary>
         /// 그 동물이 delay 초 뒤에 문(door)에서 튀어나와 문 앞에 내려선 뒤 제 자리(feet)까지 통통 뛰어간다. 그때까지는 보이지 않는다 (크기 0).
-        /// door 와 feet 는 동물이 서는 자리(칸의 가운데)다. 나올 때와 닿을 때 발밑 양옆에 작은 먼지가 피고 (크기는 동물의 배율 scale 에 맞춘다),
+        /// door 와 feet 는 동물이 서는 자리(칸의 가운데)다. 나올 때와 닿을 때 발밑 양옆에 작은 먼지가 피고 (크기는 동물의 키 height 에 맞춘다. 칸),
         /// 닿으면 머리 위에서 반짝임 하나가 뜬다. 동물은 이미 켜져 제 자리에 있어야 한다. 자리가 모자라면 그냥 나타난다. 이 코드는 할당하지 않는다.
         /// </summary>
-        public void Arrive(Animal animal, Vector3 door, Vector3 feet, float scale, float delay)
+        public void Arrive(Animal animal, Vector3 door, Vector3 feet, float height, float delay)
         {
             ArriveCount++;
             int slot = -1;
@@ -298,10 +295,12 @@ namespace CatGames.CatVillage.Gameplay
             _arrivalHops[slot] = hops;
             animal.PoseArrival(0f, door - feet);
 
-            FootDust(front, scale, delay + _settings.ArriveSeconds);
+            // 동물의 발은 뿌리(칸의 가운데)보다 아래에 있고 (Animal.FeetY) 머리는 거기서 키만큼 위다.
+            float feetY = animal.FeetY;
+            FootDust(front, feetY, height, delay + _settings.ArriveSeconds);
             float landing = delay + _settings.ArriveSeconds + hops * _settings.ArriveHopSeconds;
-            FootDust(feet, scale, landing);
-            Sparkle(feet + Vector3.up * (scale - FeetDrop), landing);
+            FootDust(feet, feetY, height, landing);
+            Sparkle(feet + Vector3.up * (feetY + height), landing);
         }
 
         /// <summary>
@@ -606,7 +605,9 @@ namespace CatGames.CatVillage.Gameplay
                     continue;
                 }
 
+                // 프레임마다 정한다: 막 켜진 몸은 첫 프레임에 제 방향을 잡고 (CreatureBody.Start), 오는 중에 누르면 고양이를 본다.
                 Vector3 front = door + Vector3.down * ArriveStepOut;
+                animal.FaceAlong(feet.x - front.x);
                 if (elapsed < popSeconds)
                 {
                     float progress = elapsed / popSeconds;
@@ -622,6 +623,7 @@ namespace CatGames.CatVillage.Gameplay
                 if (travelled >= 1f)
                 {
                     animal.PoseArrival(1f, Vector2.zero);
+                    animal.FaceHome();
                     _arrivals[i] = null;
                     _arrivingCount--;
                     continue;
@@ -667,14 +669,14 @@ namespace CatGames.CatVillage.Gameplay
             }
         }
 
-        // 그 자리(칸의 가운데)에 선 동물의 발밑 양옆의 작은 먼지 둘. 동물보다 작다.
-        private void FootDust(Vector3 position, float scale, float delay)
+        // 그 자리(칸의 가운데)에 선 동물의 발밑 (거기서 feetY 위) 양옆의 작은 먼지 둘. 동물보다 작다.
+        private void FootDust(Vector3 position, float feetY, float height, float delay)
         {
             float start = Time.time + delay;
-            Vector3 ground = position + Vector3.down * FeetDrop;
-            Vector3 side = Vector3.right * (FootDustSide * scale);
-            StartBit(ground - side, _dust, start, DustBit, FootDustSize * scale);
-            StartBit(ground + side, _dust, start, DustBit, FootDustSize * scale);
+            Vector3 ground = position + Vector3.up * feetY;
+            Vector3 side = Vector3.right * (FootDustSide * height);
+            StartBit(ground - side, _dust, start, DustBit, FootDustSize * height);
+            StartBit(ground + side, _dust, start, DustBit, FootDustSize * height);
         }
 
         // 먼지나 반짝임 하나를 start 에 시작하게 건다. 그때까지는 보이지 않는다. size 는 그 조각의 배율이다.
@@ -767,6 +769,7 @@ namespace CatGames.CatVillage.Gameplay
                 if (_arrivals[i] != null)
                 {
                     _arrivals[i].PoseArrival(1f, Vector2.zero);
+                    _arrivals[i].FaceHome();
                     _arrivals[i] = null;
                 }
             }

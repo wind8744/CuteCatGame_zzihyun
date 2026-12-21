@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: SO_Wild_Berry
   m_EditorClassIdentifier: CatGames.CatVillage::CatGames.CatVillage.Data.WildItemDefinition
   _item: {fileID: 11400000, guid: de6cb7a8f44ec461e99b7830a09f7743, type: 2}
+  _groundSprite: {fileID: 0}
   _inSeason: 00010000y
   _regionId: 
   _weight: 1

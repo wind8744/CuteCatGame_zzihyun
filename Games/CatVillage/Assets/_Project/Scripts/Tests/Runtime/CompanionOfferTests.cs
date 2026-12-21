@@ -130,8 +130,11 @@ namespace CatGames.CatVillage.Tests
             // 표시가 펫의 그림을 감싸고 펫이 고양이(오른쪽)를 본다.
             yield return null;
             ActionTargetMark mark = Object.FindAnyObjectByType<ActionTargetMark>();
-            SpriteRenderer picture = PetObject(Pets.IndexOf(PlayModeTestHelpers.SparrowPetId)).Picture;
-            Assert.IsTrue(World.CurrentRegion.TryGetPictureArea(picture, out Rect area));
+            Pet sparrow = PetObject(Pets.IndexOf(PlayModeTestHelpers.SparrowPetId));
+            SpriteRenderer picture = sparrow.Picture;
+
+            // 표시는 쉬는 자세의 범위를 감싼다 (그림의 틀에서 잰다): 펫이 숨 쉬고 고개를 들어도 꺾쇠는 흔들리지 않는다.
+            Assert.IsTrue(World.CurrentRegion.TryGetPictureArea(picture, sparrow.PictureFrame, out Rect area));
             Assert.IsTrue(mark.IsVisible, "표시가 없다");
             Assert.Less((area.center - mark.Area.center).magnitude, FrameSlack, "표시가 펫에 있지 않다");
             Assert.IsFalse(picture.flipX, "펫이 고양이(오른쪽)를 보지 않는다");
@@ -176,13 +179,16 @@ namespace CatGames.CatVillage.Tests
         [UnityTest]
         public IEnumerator Offered_CompanionOnTheRight_TurnsToTheCat()
         {
-            // 왼쪽으로 걷다 멈추면 펫은 오른쪽에서 왼쪽을 본 채 선다. 그 자리에서 펫의 그림만 뒤집어 놓고, 올라온 뒤 다시 고양이를 보는지 본다.
+            // 왼쪽으로 걷다 멈추면 펫은 오른쪽에서 왼쪽을 본 채 선다. 그 자리에서 펫만 돌려세워 놓고, 올라온 뒤 다시 고양이를 보는지 본다.
             yield return LoadFlowing(FarmRegionId, _walkEnd, FoodBag());
             yield return WalkToCell(_catCell);
-            SpriteRenderer picture = PetObject(Pets.IndexOf(PlayModeTestHelpers.SparrowPetId)).Picture;
+            Pet sparrow = PetObject(Pets.IndexOf(PlayModeTestHelpers.SparrowPetId));
+            SpriteRenderer picture = sparrow.Picture;
             yield return WaitSeconds(ShortSeconds);
             Assert.IsFalse(Player.Offer.HasAction, "전제: 아직 올라오지 않았다");
-            picture.flipX = false;
+
+            // 볼 쪽은 애니메이터가 그림을 뒤집어 정한다 (M11c S21). 그림은 오른쪽을 보게 그렸다.
+            sparrow.Body.Animator.SetFacingLeft(false);
             yield return null;
             Assert.IsFalse(picture.flipX, "전제: 선 펫은 스스로 돌지 않는다");
             yield return WaitSeconds(ShortSeconds);

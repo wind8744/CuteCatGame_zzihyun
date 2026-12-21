@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: CatGames.CatVillage::CatGames.CatVillage.Data.ItemDefinition
   _id: Clover
   _kind: 4
-  _icon: {fileID: 21300000, guid: db2b0769f37514788883930457ededa8, type: 3}
+  _icon: {fileID: 21300000, guid: 3935f027333114c43a479d120638284b, type: 3}
   _maxStack: 99
   _startingCount: 0
   _crop: {fileID: 0}

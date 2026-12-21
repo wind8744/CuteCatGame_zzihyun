@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using CatGames.Cats;
 using CatGames.CatVillage.Data;
 using CatGames.CatVillage.Gameplay;
 using static CatGames.CatVillage.Editor.EditorAssetUtil;
@@ -11,7 +12,9 @@ namespace CatGames.CatVillage.Editor
     /// <summary>
     /// 의뢰와 축사의 표와 그 검증, 임시 그림. 표가 SO 에셋 값의 원본이다 (빌더는 실행할 때마다 모든 필드를 다시 쓴다).
     /// 축사의 산출물(달걀, 우유)의 표, 의뢰 묶음의 표와 그 에셋(SO_Quest_Barn),
-    /// 동물의 종과 자리의 표, 그 그림(동물 둘, 하트)과 에셋(SO_Animal_*, SO_RanchSettings_Main)이다. 아이템 에셋은 PlaceholderFarming 이 만들고 산출물의 아이콘은 화풍 그림이다 (PaintedIcons).
+    /// 동물의 종과 자리의 표, 그 임시 그림(동물 둘, 하트)과 에셋(SO_Animal_*, SO_RanchSettings_Main)이다.
+    /// 게임이 쓰는 동물과 하트의 그림은 화풍 그림이다 (PaintedCreatures, M11c S20). 여기서 그리는 16 px 그림은 남아 있을 뿐 아무도 가리키지 않는다.
+    /// 아이템 에셋은 PlaceholderFarming 이 만들고 산출물의 아이콘은 화풍 그림이다 (PaintedIcons).
     /// </summary>
     internal static class PlaceholderRanch
     {
@@ -34,11 +37,8 @@ namespace CatGames.CatVillage.Editor
         internal const int ProductSortingOrder = 4;
         internal const int HeartSortingOrder = 11;
 
-        /// <summary>하트의 가운데가 동물 그림의 윗변(칸의 아랫변에서 배율만큼)에서 위로 뜨는 높이 (칸). Animal.Show 가 동물마다 놓는다.</summary>
-        internal const float HeartLift = 0.2f;
-
-        /// <summary>하트의 배율 (그림 한 장이 한 칸). 0.7 칸의 고양이 머리 위에 얹혀 보이는 크기다.</summary>
-        internal const float HeartScale = 0.6f;
+        /// <summary>하트의 발(그림의 맨 아래)이 동물의 머리 끝에서 위로 뜨는 높이 (칸). Animal.Show 가 동물마다 놓는다. 하트는 줄이지 않고 그린다.</summary>
+        internal const float HeartLift = PaintedCreatures.MarkLift;
 
         private const string EggId = "Egg";
         private const string MilkId = "Milk";
@@ -53,15 +53,19 @@ namespace CatGames.CatVillage.Editor
         // 축사를 넓힌 단계 (M11). 값은 PlaceholderExpansion 의 표에 있다.
         private const int FirstLevel = 1;
         private const int SecondLevel = 2;
-        // 고양이를 줄이며(M10b S4e, S4i 에서 0.7 칸) 동물도 같은 비율(PaintedCats.BodyScale)로 줄였다. 전에는 닭 1, 소 1.5 칸이었다.
-        // 소의 키는 고양이와 비슷하고 닭은 그 반쯤이다. 동물은 한 칸짜리 대상이라 한 칸을 넘지 않는다.
-        private const float ChickenScale = 1f * PaintedCats.BodyScale;
-        private const float CowScale = 1.5f * PaintedCats.BodyScale;
-        private const float MinAnimalScale = 0.25f;
-        private const float MaxAnimalScale = 1f;
+        // 보이는 키 (칸, 사용자 결정 §9 181): 닭은 0.7 칸의 고양이보다 작고 소는 고양이보다 크다. 그림의 캔버스 안의 몸 크기와 같아야 한다 (make_creatures.py 의 height).
+        // 동물은 한 칸짜리 대상이라 한 칸을 넘지 않는다.
+        private const float ChickenHeight = 0.5f;
+        private const float CowHeight = 0.95f;
+
+        // 머리의 가운데 (닭의 볏, 소의 두 뿔 사이) 가 몸의 가운데에서 보는 쪽으로 나간 거리 (칸, M11c S22b). 그림에서 잰 값이고 하트가 그 위에 뜬다.
+        private const float ChickenHeadOffset = 0.11f;
+        private const float CowHeadOffset = 0.14f;
+        private const float MinAnimalHeight = 0.25f;
+        private const float MaxAnimalHeight = 1f;
 
         // 땅에 놓인 산출물의 그림 (M11b S18). 가방 아이콘(128 px)을 0.2 배로 줄이면 겉선이 끊겨, 같은 꼴을 땅에 놓이는 크기로 따로 그린다
-        // (Art/Pipeline 의 make_icons.py 의 GROUND. 겉선 2 px). 보이는 키는 알 약 0.22 칸(닭 0.33 칸보다 작다), 우유 약 0.36 칸(소 0.66 칸보다 작다).
+        // (Art/Pipeline 의 make_icons.py 의 GROUND. 겉선 2 px). 보이는 키는 알 약 0.22 칸(닭 0.5 칸보다 작다), 우유 약 0.36 칸(소 0.95 칸보다 작다).
         // 주울 것이 눈에 띄게 너무 작지는 않다. 줄이지 않고 그대로 놓는다. 키는 SmallThingSizeTests 가 잰다.
         private const string ProductSpritePrefix = "/SPR_Produce_";
         private const string ProductSpriteExtension = ".png";
@@ -110,13 +114,13 @@ namespace CatGames.CatVillage.Editor
                 QuestCoins);
         }
 
-        /// <summary>동물의 종의 표: id, 산출물, 그림의 배율. id 는 에셋 이름에 들어간다.</summary>
+        /// <summary>동물의 종의 표: id, 산출물, 보이는 키 (칸). id 는 에셋 이름에 들어간다.</summary>
         internal static AnimalSpec[] CreateAnimals()
         {
             return new[]
             {
-                new AnimalSpec(ChickenId, EggId, ChickenScale),
-                new AnimalSpec(CowId, MilkId, CowScale),
+                new AnimalSpec(ChickenId, EggId, ChickenHeight, ChickenHeadOffset),
+                new AnimalSpec(CowId, MilkId, CowHeight, CowHeadOffset),
             };
         }
 
@@ -259,7 +263,7 @@ namespace CatGames.CatVillage.Editor
                 new[] { PlaceholderFarming.CreateOutlineColor(), new Color32(255, 130, 160, 255) });
         }
 
-        /// <summary>동물 둘과 하트의 스프라이트를 만든다. 산출물의 아이콘 둘은 PlaceholderFarming.BuildArt 가 아이템의 아이콘으로 만든다.</summary>
+        /// <summary>동물 둘과 하트의 16 px 임시 스프라이트를 만든다 (게임은 화풍 그림을 쓴다. 클래스의 설명). 산출물의 아이콘 둘은 PlaceholderFarming.BuildArt 가 아이템의 아이콘으로 만든다.</summary>
         internal static void BuildArt()
         {
             AnimalSpec[] animals = CreateAnimals();
@@ -307,12 +311,14 @@ namespace CatGames.CatVillage.Editor
                 AnimalSpec spec = animals[i];
                 var animal = LoadOrCreateAsset<AnimalDefinition>(GetAnimalAssetPath(spec.Id));
                 SetString(animal, "_id", spec.Id);
-                SetObject(animal, "_sprite", LoadRequiredAsset<Sprite>(GetAnimalSpritePath(spec.Id)));
+                SetObject(animal, "_sprite", LoadRequiredAsset<Sprite>(PaintedCreatures.AnimalSpritePath(spec.Id, CatPose.Stand)));
+                SetObject(animal, "_poses", LoadRequiredAsset<CatPoseSet>(PaintedCreatures.AnimalPoseSetPath(spec.Id)));
                 SetObject(
                     animal, "_product",
                     LoadRequiredAsset<ItemDefinition>(
                         PlaceholderWorldBuilder.DataFolder + ItemAssetPrefix + spec.ProductId + AssetExtension));
-                SetFloat(animal, "_scale", spec.Scale);
+                SetFloat(animal, "_height", spec.Height);
+                SetFloat(animal, "_headOffset", spec.HeadOffset);
                 SetObject(animal, "_productSprite", LoadRequiredAsset<Sprite>(GetProductSpritePath(spec.ProductId)));
                 definitions[i] = animal;
             }
@@ -444,11 +450,11 @@ namespace CatGames.CatVillage.Editor
                     throw Invalid("동물의 산출물이 산출물 표에 없다: " + animal.Id + " → " + animal.ProductId);
                 }
 
-                if (animal.Scale < MinAnimalScale || animal.Scale > MaxAnimalScale)
+                if (animal.Height < MinAnimalHeight || animal.Height > MaxAnimalHeight)
                 {
                     throw Invalid(
-                        "동물의 크기가 " + MinAnimalScale + " 이상 " + MaxAnimalScale + " 이하가 아니다: " + animal.Id + " = "
-                        + animal.Scale);
+                        "동물의 키가 " + MinAnimalHeight + " 이상 " + MaxAnimalHeight + " 이하가 아니다: " + animal.Id + " = "
+                        + animal.Height);
                 }
             }
         }
@@ -872,16 +878,20 @@ namespace CatGames.CatVillage.Editor
         /// <summary>동물의 종의 표의 한 줄.</summary>
         internal sealed class AnimalSpec
         {
-            public AnimalSpec(string id, string productId, float scale)
+            public AnimalSpec(string id, string productId, float height, float headOffset)
             {
                 Id = id;
                 ProductId = productId;
-                Scale = scale;
+                Height = height;
+                HeadOffset = headOffset;
             }
 
             public string Id { get; }
             public string ProductId { get; }
-            public float Scale { get; }
+            public float Height { get; }
+
+            /// <summary>머리의 가운데가 몸의 가운데에서 보는 쪽으로 나간 거리 (칸).</summary>
+            public float HeadOffset { get; }
         }
 
         /// <summary>자리의 표의 한 줄. 칸은 목장 지역의 칸이다.</summary>

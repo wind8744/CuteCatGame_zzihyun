@@ -6,7 +6,8 @@ namespace CatGames.CatVillage.Gameplay
     /// <summary>
     /// 이 게임에서 고양이(플레이어, 주민)의 애니메이션 상태를 정한다. 패키지의 CatAnimator 는 게임을 모르고, 상태는 여기서 온다.
     /// 걷는 중(CatMover 가 켜져 있고 갈 길이 남고 칸을 기다리지 않음)이면 Walk, 아니면 Idle 이다. 잠든 동안(SetAsleep)은 Sleep 이다.
-    /// 잠깐의 상태(대화의 기쁨)는 Cheer 가 한 번만 그린다. 매 프레임의 갱신은 할당하지 않는다.
+    /// 잠깐의 상태(대화·선물·구매의 기쁨)는 Cheer 가 한 번만 그린다. 서 있는 동안은 끝까지 그리고, 걷기 시작하면 끊는다 (기쁨 그림인 채로 미끄러지지 않는다).
+    /// 매 프레임의 갱신은 할당하지 않는다.
     /// </summary>
     [RequireComponent(typeof(CatMover))]
     public sealed class CatStateDriver : MonoBehaviour
@@ -29,7 +30,13 @@ namespace CatGames.CatVillage.Gameplay
 
         private void Update()
         {
-            _animator.SetState(DecideState());
+            CatAnimState state = DecideState();
+            _animator.SetState(state);
+            if (state == CatAnimState.Walk)
+            {
+                // 잠깐의 상태가 남아 있으면 끊는다 (없으면 아무 일도 없다). 바탕을 먼저 정했으니 바로 걷는 그림이 된다.
+                _animator.StopOnce();
+            }
         }
 
         /// <summary>true 면 걷기와 상관없이 잠든 모습이다. false 면 다시 걷기·가만히로 돌아간다. 바로 그림에 반영한다.</summary>
@@ -42,7 +49,7 @@ namespace CatGames.CatVillage.Gameplay
             }
         }
 
-        /// <summary>기쁨을 잠깐 그린다 (대화). 끝나면 걷기·가만히로 돌아간다.</summary>
+        /// <summary>기쁨을 잠깐 그린다 (대화, 선물, 구매). 끝나거나 걷기 시작하면 걷기·가만히로 돌아간다.</summary>
         public void Cheer()
         {
             _animator.PlayOnce(CatAnimState.Happy);

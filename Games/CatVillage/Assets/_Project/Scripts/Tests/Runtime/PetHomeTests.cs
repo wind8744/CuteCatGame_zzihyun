@@ -38,10 +38,11 @@ namespace CatGames.CatVillage.Tests
         // 빈 집에서 친구 셋이 앉는 칸 (후보의 첫 셋)과 넷째 후보.
         private readonly Vector2Int _firstSpot = new Vector2Int(7, 1);
         private readonly Vector2Int _secondSpot = new Vector2Int(6, 1);
-        private readonly Vector2Int _thirdSpot = new Vector2Int(7, 2);
+        private readonly Vector2Int _aboveFirstSpot = new Vector2Int(7, 2);
+        private readonly Vector2Int _thirdSpot = new Vector2Int(7, 3);
         private readonly Vector2Int _fourthSpot = new Vector2Int(1, 1);
         private readonly Vector2Int _fifthSpot = new Vector2Int(2, 1);
-        private readonly Vector2Int _sixthSpot = new Vector2Int(1, 2);
+        private readonly Vector2Int _sixthSpot = new Vector2Int(1, 3);
 
         // 처음 집에서 조각을 놓을 수 있는 바닥 전부 (바닥 34 에서 비워 두는 칸 다섯을 뺀 스물아홉. 문은 바닥이지만 비워 두는 칸이다).
         private readonly Vector2Int[] _openFloorCells =
@@ -256,22 +257,22 @@ namespace CatGames.CatVillage.Tests
         [UnityTest]
         public IEnumerator Home_CellEnclosedByFurniture_IsNotASeat()
         {
-            // 첫 후보 (7, 1) 은 구석이다. 둘째·셋째 후보에 막는 가구가 놓이면 걸을 수 있지만 걸어서 닿지 않는 칸이 된다.
+            // 첫 후보 (7, 1) 은 구석이다. 그 옆 (둘째 후보) 과 위에 막는 가구가 놓이면 걸을 수 있지만 걸어서 닿지 않는 칸이 된다.
             // 저장에서는 이 모양이 그대로 복원된다 (놓기의 규칙으로는 가운데를 놓았다 거둬야 나온다).
             string decor = PlayModeTestHelpers.DecorJson(
                 BaseLevel,
                 PlayModeTestHelpers.PieceJson(PlayModeTestHelpers.ChairItemId, _secondSpot.x, _secondSpot.y),
-                PlayModeTestHelpers.PieceJson(PlayModeTestHelpers.ChairItemId, _thirdSpot.x, _thirdSpot.y));
+                PlayModeTestHelpers.PieceJson(PlayModeTestHelpers.ChairItemId, _aboveFirstSpot.x, _aboveFirstSpot.y));
             yield return LoadThreeFriends(true, _center, null, decor);
             AssertPiece(_secondSpot, PlayModeTestHelpers.ChairItemId);
-            AssertPiece(_thirdSpot, PlayModeTestHelpers.ChairItemId);
+            AssertPiece(_aboveFirstSpot, PlayModeTestHelpers.ChairItemId);
             Assert.IsTrue(World.CurrentRegion.WalkGrid.IsWalkable(_firstSpot), "전제: 갇힌 구석은 걸을 수 있는 칸이다");
             Assert.IsFalse(Decor.IsReachable(_firstSpot), "전제: 갇힌 구석은 문에서 닿지 않는다");
 
             Pets.Advance(0f);
 
             // 갇힌 칸에 앉으면 고양이가 다가가 먹이를 줄 수 없다. 그 칸을 건너뛰고 다음 빈 후보들에 앉는다.
-            AssertSeats(_fourthSpot, _fifthSpot, _sixthSpot);
+            AssertSeats(_thirdSpot, _fourthSpot, _fifthSpot);
             Assert.IsFalse(Pets.CanUseAt(_firstSpot), "갇힌 구석에 애완동물의 탭이 있다");
         }
 

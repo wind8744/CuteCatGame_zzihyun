@@ -38,6 +38,8 @@ SpriteAtlasAsset:
     - {fileID: 21300000, guid: 3b048bd1ff5964c2a8a65abf79f99c3a, type: 3}
     - {fileID: 21300000, guid: d451e5e29159b42629ffa306ba016f80, type: 3}
     - {fileID: 21300000, guid: 114f946f11d344d90bbd09b880f92305, type: 3}
+    - {fileID: 21300000, guid: 8b077d8bb61694a6e944943479b60f47, type: 3}
+    - {fileID: 21300000, guid: b7a60aca9779942848532fa7d86d6d29, type: 3}
     - {fileID: 21300000, guid: 1a6a1e513604d4c35aab5e713b9251a3, type: 3}
     - {fileID: 21300000, guid: 69ecf42cfb3404a13815193d52b4cbc7, type: 3}
     - {fileID: 21300000, guid: 13abac0044d07402ca4a344840f2a717, type: 3}
@@ -61,5 +63,21 @@ SpriteAtlasAsset:
     - {fileID: 21300000, guid: 9895fa73e59984dd287c05f09f6b5c9c, type: 3}
     - {fileID: 21300000, guid: cf917a89d0a44411caf6e3a678f2e220, type: 3}
     - {fileID: 21300000, guid: 88b94a1791f3c4857a17cac958231085, type: 3}
+    - {fileID: 21300000, guid: 3793174e33cc04fa58554035bf163738, type: 3}
+    - {fileID: 21300000, guid: cb38625bfcaec4296bbc7569a11b8fc3, type: 3}
+    - {fileID: 21300000, guid: d900dae444e874df7baa1ba25c24198a, type: 3}
+    - {fileID: 21300000, guid: b2a64f96f99044ea4b9d01704fa09961, type: 3}
+    - {fileID: 21300000, guid: 85fa6b49e9fc344d5bba80ddccb027cd, type: 3}
+    - {fileID: 21300000, guid: fed425fb65f4b4780bddbb6683fb33bc, type: 3}
+    - {fileID: 21300000, guid: 8772ca19055c6454fa714b1450ed81a6, type: 3}
+    - {fileID: 21300000, guid: 1a06b556d8635487cbe8a55492d5a590, type: 3}
+    - {fileID: 21300000, guid: b77c12adc9fdf40e8be80f11eaccbd06, type: 3}
+    - {fileID: 21300000, guid: cb08842d8957d46adaac0bda9b2e53be, type: 3}
+    - {fileID: 21300000, guid: a52a7b93672844c4da61792d4fbd41a4, type: 3}
+    - {fileID: 21300000, guid: 5543eddeaae0449419faab126b24f600, type: 3}
+    - {fileID: 21300000, guid: 54c8a64f831d44f80a12a63834ee1ed3, type: 3}
+    - {fileID: 21300000, guid: c064ef72a524049e8944c2e2a4bdc111, type: 3}
+    - {fileID: 21300000, guid: 3c199a3821b174fabbec0310a8993cad, type: 3}
+    - {fileID: 21300000, guid: 6d35a4fa454c942689db56aff06a5ec6, type: 3}
   m_IsVariant: 0
   m_ScriptablePacker: {fileID: 0}

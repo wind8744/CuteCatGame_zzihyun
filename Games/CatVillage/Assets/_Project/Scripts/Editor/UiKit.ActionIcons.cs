@@ -36,6 +36,7 @@ namespace CatGames.CatVillage.Editor
         internal const string ActionPot = "SPR_Action_Pot";
         internal const string ActionHome = "SPR_Action_Home";
         internal const string ActionFollow = "SPR_Action_Follow";
+        internal const string ActionBowl = "SPR_Action_Bowl";
 
         /// <summary>아이콘 그림의 한 변 (px). 버튼에서 줄여 쓴다 (가장 큰 폰 3배 화면에서도 늘리지 않는 크기).</summary>
         internal const int ActionIconSize = 120;
@@ -72,6 +73,9 @@ namespace CatGames.CatVillage.Editor
         private static readonly Color32 s_glass = new Color32(214, 238, 248, 255);
         private static readonly Color32 s_moon = new Color32(255, 222, 128, 255);
         private static readonly Color32 s_heart = new Color32(246, 150, 172, 255);
+        private static readonly Color32 s_bowl = new Color32(150, 198, 236, 255);
+        private static readonly Color32 s_bowlShade = new Color32(112, 164, 212, 255);
+        private static readonly Color32 s_bowlInside = new Color32(236, 246, 252, 255);
         private static readonly Color32 s_bun = new Color32(250, 216, 156, 255);
         private static readonly Color32 s_mint = new Color32(160, 222, 196, 255);
         private static readonly Color32 s_clay = new Color32(232, 168, 140, 255);
@@ -151,6 +155,7 @@ namespace CatGames.CatVillage.Editor
                 Icon(ActionPot, p => PotIcon(p, line)),
                 Icon(ActionHome, p => HomeIcon(p, line)),
                 Icon(ActionFollow, p => FollowIcon(p, line)),
+                Icon(ActionBowl, p => BowlIcon(p, line)),
             };
             BuildSheet(ActionSheetPath, pieces);
         }
@@ -307,6 +312,15 @@ namespace CatGames.CatVillage.Editor
                 Vector2.Distance(p, new Vector2(40f, 76f)) - 26f, Vector2.Distance(p, new Vector2(80f, 76f)) - 26f, 8f);
             float point = RoundTriangle(p, new Vector2(60f, 14f), new Vector2(102f, 72f), new Vector2(18f, 72f), 6f);
             return Layer(default, SmoothMin(lobes, point, 6f), s_heart, line);
+        }
+
+        private static Color32 BowlIcon(Vector2 p, Color32 line)
+        {
+            // 빈 밥그릇 (M11c S22b): 삐친 애완동물의 머리 위 표시 (make_creatures.py 의 mark_sulk) 와 같은 그릇. 비스듬히 내려다본 밝은 속이 비어 있다.
+            float cup = Mathf.Max(Ellipse(p, new Vector2(60f, 72f), 48f, 52f, 0f), p.y - 72f);
+            float foot = RoundedBoxDistance(p - new Vector2(60f, 22f), new Vector2(24f, 9f), 4f);
+            Color32 color = Layer(default, Mathf.Min(cup, foot), p.y < 44f ? s_bowlShade : s_bowl, line);
+            return Layer(color, Ellipse(p, new Vector2(60f, 74f), 52f, 18f, 0f), s_bowlInside, line);
         }
 
         private static Color32 BiteIcon(Vector2 p, Color32 line)

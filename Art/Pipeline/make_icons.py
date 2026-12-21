@@ -1,14 +1,16 @@
-"""아이템 아이콘 (첫날 M10b S5, 먹을 것 M11b S16): Art/Icons/<icon_*>.png 원본 → 게임용 128² PNG (Painted/Icons/SPR_Icon_<이름>.png).
+"""아이템 아이콘 (먹을 것 M11b S16, 첫날 것과 재료 M11c S19b): 전부 코드로 그린다 → 게임용 128² PNG (Painted/Icons/SPR_Icon_<이름>.png).
 
-원본은 `generate.py village icon_* --out ../Icons` 로 만든다 (spec 의 village.items 에 시드와 버린 시도가 있다).
-톱니·무·낚싯대는 생성이 세 번씩 모두 다른 물건(원판, 눈 달린 열매, 막대 묶음)으로 나와 코드로 그린다.
-달걀·우유, 공방의 가공품 셋, 요리 여덟도 코드로 그린다 (FOODS. 생성 셋을 견줘 보고 버렸다, README "아이콘").
-FOODS 의 그림은 112² 상자에 맞춰 가운데에 놓는다 (넘치는 것만 줄인다. 겉선의 굵기는 그대로다, M11b S18).
-땅에 놓이는 달걀과 우유는 같은 FOODS 의 그림을 작은 캔버스에 가는 겉선으로 다시 그린다 (GROUND → Painted/Village/SPR_Produce_<이름>.png).
+문법은 공방의 설비 (make_atelier.Painter) 와 같다: 납작한 색, 도형마다 굵은 겉선, 가는 안쪽 선.
+그림은 112² 상자에 맞춰 가운데에 놓는다 (넘치는 것만 줄인다. 겉선의 굵기는 그대로다, M11b S18).
+FOODS 는 달걀·우유, 공방의 가공품 셋, 요리 여덟이고, BASICS 는 씨앗 봉투 넷, 무·당근·캣닢, 낚싯대, 동전, 톱니와
+피라미·송어·버섯·클로버·양배추다 (M11c S19b. 앞의 열은 생성한 그림이었고 뒤의 다섯은 16 px 임시 그림이었다. 한 판에 화풍이 섞여 다시 그렸다,
+CatVillage decisions §9 187). 생성 원본 (Art/Icons/icon_*.png, spec 의 village.items.icon_*) 은 이제 읽지 않는다.
+땅에 놓이는 달걀·우유·클로버·버섯은 같은 그림을 작은 캔버스에 가는 겉선으로 다시 그린다 (GROUND → Painted/Village/SPR_Produce_<이름>.png).
 아이콘을 월드에서 0.2 배로 줄이면 3.6 px 겉선이 0.7 px 가 되어 끊긴다. 땅의 그림은 게임이 1 배로 놓는다.
+펫의 말풍선에 담기는 먹이 열두 종은 아이콘을 줄이지 않고 따로 그린다 (BITES → Painted/Village/SPR_Food_<이름>.png, M11c S22b):
+긴 변이 26 px 쯤이라 무늬는 한두 개만 남기고 실루엣과 색으로 가린다. 이것도 1 배로 놓는다.
 호미와 물뿌리개는 M11 에서 아이템이 없어져 그림도 뺐다 (CatVillage decisions §9 178).
-화풍이 납작한 색 + 굵은 검은 선이라 도형으로 그려도 어울린다.
-같은 원본이면 같은 바이트 (make_village 의 결정적 PNG 저장을 쓴다).
+같은 코드면 같은 바이트 (postprocess 의 결정적 PNG 저장을 쓴다).
 """
 import argparse
 import math
@@ -16,15 +18,12 @@ import os
 import sys
 
 import numpy as np
-from PIL import Image, ImageDraw
 from scipy.interpolate import CubicSpline
 
 import make_atelier as at
-import make_village as mv
 import postprocess as pp
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SRC = os.path.normpath(os.path.join(HERE, "..", "Icons"))
 GAME_OUT = os.path.normpath(os.path.join(HERE, "..", "..", "Games", "CatVillage", "Assets", "_Project", "Art", "Painted", "Icons"))
 GROUND_OUT = os.path.normpath(os.path.join(HERE, "..", "..", "Games", "CatVillage", "Assets", "_Project", "Art", "Painted", "Village"))
 
@@ -32,118 +31,7 @@ CANVAS = 128
 BOX = 112          # 아이콘이 들어갈 정사각형 (여백 8 px)
 OUTLINE_PX = 3.0   # 게임 크기에서의 검은 선 굵기 (고양이 256 그림의 선과 비슷하게 보이도록)
 
-# 원본 이름 → 게임 이름 (지금 임시 아이콘과 같은 이름이라 아이템 정의는 그림만 바꿔 끼운다)
-ICONS = {
-    "icon_radish_seeds": "RadishSeeds",
-    "icon_carrot_seeds": "CarrotSeeds",
-    "icon_carrot": "Carrot",
-    "icon_coin": "Coin",
-    "icon_catnip_seeds": "CatnipSeeds",
-    "icon_pumpkin_seeds": "PumpkinSeeds",
-    "icon_catnip": "Catnip",
-}
-
-
-def fit_center(rgb, alpha):
-    """잘라 둔 그림을 BOX 안에 비율을 지켜 맞추고 128² 가운데에 둔다."""
-    h, w = alpha.shape
-    side = "height" if h >= w else "width"
-    arr, _ = mv.place(rgb, alpha, [CANVAS, CANVAS], {side: BOX}, (CANVAS - BOX) // 2)
-    a = arr[..., 3]
-    ys = np.nonzero(a.max(axis=1))[0]
-    if len(ys):  # place 는 아래에 붙인다 → 세로 가운데로 옮긴다
-        top, bottom = ys[0], ys[-1]
-        shift = (CANVAS - (bottom - top + 1)) // 2 - top
-        arr = np.roll(arr, shift, axis=0)
-    return arr
-
-
-def gear():
-    """톱니 여덟, 가운데 구멍, 굵은 검은 선, 파스텔 회색. 4배로 그려 줄인다."""
-    s = 4
-    n = CANVAS * s
-    im = Image.new("RGBA", (n, n), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
-    c = n / 2
-    r_out, r_in, r_hole = 54 * s, 40 * s, 15 * s
-    teeth = 8
-    pts = []
-    for i in range(teeth * 4):
-        a = 2 * math.pi * i / (teeth * 4) - math.pi / 2
-        r = r_out if (i % 4) in (1, 2) else r_in
-        pts.append((c + r * math.cos(a), c + r * math.sin(a)))
-    line = int(OUTLINE_PX * s * 1.3)
-    d.polygon(pts, fill=(30, 30, 30, 255))
-    inner = [(c + (x - c) * (1 - line / r_out), c + (y - c) * (1 - line / r_out)) for x, y in pts]
-    d.polygon(inner, fill=(206, 212, 220, 255))
-    d.ellipse([c - r_in * 0.72, c - r_in * 0.72, c + r_in * 0.72, c + r_in * 0.72], outline=(170, 178, 190, 255), width=2 * s)
-    d.ellipse([c - r_hole - line, c - r_hole - line, c + r_hole + line, c + r_hole + line], fill=(30, 30, 30, 255))
-    d.ellipse([c - r_hole, c - r_hole, c + r_hole, c + r_hole], fill=(0, 0, 0, 0))
-    return np.asarray(im.resize((CANVAS, CANVAS), Image.LANCZOS))
-
-
-BLACK = (30, 30, 30, 255)
-
-
-def _canvas():
-    s = 4
-    return s, Image.new("RGBA", (CANVAS * s, CANVAS * s), (0, 0, 0, 0))
-
-
-def _done(im):
-    return np.asarray(im.resize((CANVAS, CANVAS), Image.LANCZOS))
-
-
-def _line_w(s):
-    return int(OUTLINE_PX * s * 1.3)
-
-
-def _stick(d, p0, p1, width, fill, s):
-    """굵은 검은 선을 두른 막대 (둥근 끝)."""
-    lw = _line_w(s)
-    for w, col in ((width + 2 * lw, BLACK), (width, fill)):
-        d.line([p0, p1], fill=col, width=int(w))
-        for (x, y) in (p0, p1):
-            d.ellipse([x - w / 2, y - w / 2, x + w / 2, y + w / 2], fill=col)
-
-
-def _blob(d, box, fill, s):
-    lw = _line_w(s)
-    x0, y0, x1, y1 = box
-    d.ellipse([x0 - lw, y0 - lw, x1 + lw, y1 + lw], fill=BLACK)
-    d.ellipse(box, fill=fill)
-
-
-def radish():
-    s, im = _canvas()
-    d = ImageDraw.Draw(im)
-    k = s
-    green = (120, 196, 120, 255)
-    for box in ((38 * k, 14 * k, 64 * k, 52 * k), (62 * k, 12 * k, 90 * k, 50 * k)):   # 잎 둘
-        _blob(d, box, green, s)
-    _stick(d, (64 * k, 104 * k), (64 * k, 118 * k), 4 * k, (250, 246, 240, 255), s)    # 꼬리
-    _blob(d, (28 * k, 40 * k, 100 * k, 108 * k), (238, 92, 120, 255), s)                # 뿌리
-    d.ellipse([42 * k, 54 * k, 56 * k, 66 * k], fill=(255, 190, 205, 255))             # 빛
-    d.line([(64 * k, 40 * k), (64 * k, 30 * k)], fill=BLACK, width=_line_w(s))
-    return _done(im)
-
-
-def fishing_rod():
-    s, im = _canvas()
-    d = ImageDraw.Draw(im)
-    k = s
-    pts = [(22 * k, 112 * k), (50 * k, 74 * k), (78 * k, 42 * k), (104 * k, 18 * k)]
-    for a, b in zip(pts, pts[1:]):
-        _stick(d, a, b, 7 * k, (176, 120, 78, 255), s)
-    _blob(d, (30 * k, 84 * k, 48 * k, 102 * k), (200, 206, 214, 255), s)                # 릴
-    d.line([(104 * k, 18 * k), (104 * k, 74 * k)], fill=BLACK, width=2 * k)              # 줄
-    bob = [92 * k, 70 * k, 116 * k, 94 * k]                                              # 찌
-    d.ellipse(bob, fill=BLACK)
-    inner = [bob[0] + 3 * k, bob[1] + 3 * k, bob[2] - 3 * k, bob[3] - 3 * k]
-    d.pieslice(inner, 180, 360, fill=(240, 80, 80, 255))
-    d.pieslice(inner, 0, 180, fill=(250, 250, 250, 255))
-    return _done(im)
-
+BLACK = (30, 30, 30, 255)   # 눈의 색
 
 # ---------- 축사·공방·부엌의 먹을 것 (M11b S16) ----------
 # 문법은 공방의 설비(make_atelier.Painter)와 같다: 납작한 색, 도형마다 굵은 겉선, 가는 안쪽 선. 좌표는 128² 의 게임 px 이고 그림은 8..120 안에 든다.
@@ -240,12 +128,38 @@ def ground(steps, visible_height, outline):
 
 
 GROUND_PAD = 2
+VISIBLE_ALPHA = 8   # 보인다고 치는 알파 (게임의 들여오기와 같다)
 # 땅에 놓이는 것: 게임 이름 → (겉선까지의 키 px, 겉선 px). 100 px 가 한 칸이다. 키는 전의 배율 (달걀 0.2, 우유 0.32) 로 보이던 크기와 같다:
-# 달걀은 닭 (0.33 칸) 보다, 우유는 소 (0.66 칸) 보다 작다.
+# 달걀은 닭 (0.5 칸) 보다, 우유는 소 (0.95 칸) 보다 작다.
 GROUND = {
     "Egg": (22, 2.0),
     "Milk": (36, 2.0),
+    # 들판의 두 가지 (M11c S22b): 0.5 배로 놓던 아이콘은 0.56 칸이라 닭 (0.5 칸) 보다 컸다. 그 0.7 배다.
+    "Clover": (39, 2.0),
+    "Mushroom": (38, 2.0),
 }
+
+
+def bite(steps, longest, outline):
+    """말풍선에 담기는 먹이: 겉선까지의 긴 변이 longest 게임 px 가 되게 줄인다. 키 큰 소품의 규격이지만 위의 빈 줄도 at.MARGIN 이라
+    보이는 범위의 가운데가 캔버스의 가운데다 (게임이 스프라이트의 가운데를 말풍선의 가운데에 놓는다)."""
+    x0, y0, x1, y1 = _paint(steps, CANVAS, CANVAS, FOOD_OUTLINE).extent
+    zoom = (longest - 2 * outline) / max(x1 - x0, y1 - y0)
+    width = int(math.ceil((x1 - x0) * zoom + 2 * outline)) + 2 * GROUND_PAD
+    width += width % 2
+    height = int(math.ceil((y1 - y0) * zoom + 2 * outline)) + 2 * at.MARGIN
+    height += height % 2
+    base = height - at.MARGIN - outline - 1 / at.SS
+    arr = _paint(steps, width, height, outline, (zoom, width / 2 - zoom * (x0 + x1) / 2, base - zoom * y1)).finish().copy()
+    arr[height - at.MARGIN:, :, 3] = 0
+
+    # 곡선의 조절점이 선보다 아래에 있는 그림 (메기) 은 몸이 떠 있다. 보이는 줄만 남기고 발바닥 줄과 위의 여백을 다시 맞춘다.
+    rows = np.where((arr[:, :, 3] >= VISIBLE_ALPHA).any(axis=1))[0]
+    body = arr[rows[0]:rows[-1] + 1]
+    top = at.MARGIN + len(body) % 2
+    fitted = np.zeros((top + len(body) + at.MARGIN, width, 4), arr.dtype)
+    fitted[top:top + len(body)] = body
+    return fitted
 
 
 def ring(cx, cy, pts):
@@ -519,6 +433,489 @@ def egg_salad():
         lambda p: half_egg(p, 91, 81, 18, 23, 14))
 
 
+# ---------- 첫날 것과 재료 (M11c S19b) ----------
+# 옛 생성 아이콘 열 (씨앗 봉투 넷, 무, 당근, 캣닢, 낚싯대, 동전, 톱니) 과 옛 16 px 그림 다섯 (피라미, 송어, 버섯, 클로버, 양배추) 을
+# 먹을 것과 같은 문법으로 그린다 (decisions §9 187: 부엌 창과 가방 한 판에 화풍이 섞이지 않게).
+# 서로의 실루엣: 피라미는 작고 가는 은빛에 줄 하나, 송어는 크고 통통한 몸에 점과 분홍 띠와 지느러미.
+# 초록 셋은 클로버가 짙은 청록의 하트 잎 셋, 캣닢이 줄기에 마주난 잎과 연보라 꽃이삭, 양배추가 옅은 둥근 통. 씨앗 봉투는 띠의 색과 가운데 그림으로 가른다.
+# 요리 속의 같은 재료와 색을 맞춘다: 당근은 CARROT 와 LEAF (당근 케이크), 양배추는 LEAF_LIGHT 에 LEAF 잎맥 (달걀 샐러드),
+# 피라미는 FISH (생선 꼬치), 캣닢과 클로버는 LEAF 계열 (샐러드).
+
+RADISH = (240, 100, 128)
+RADISH_LINE = (212, 70, 104)
+CARROT_LINE = (228, 118, 40)
+PUMPKIN = (248, 176, 84)
+PUMPKIN_LINE = (226, 142, 56)
+CLOVER = (86, 172, 110)
+LAVENDER = (204, 180, 238)
+LAVENDER_DARK = (170, 140, 214)
+PAPER = (252, 238, 206)
+TROUT = (140, 188, 152)
+TROUT_SPOT = (80, 124, 100)
+TROUT_BELLY = (252, 244, 226)
+CAP = (238, 112, 100)
+COIN = (255, 208, 88)
+COIN_LIGHT = (255, 228, 134)
+COIN_LINE = (234, 168, 60)
+GEAR = (206, 212, 220)
+GEAR_LINE = (170, 178, 190)
+ROD = (204, 150, 104)
+GRIP = (240, 212, 164)
+REEL = (182, 194, 208)
+REEL_LINE = (128, 140, 158)
+
+
+def oval_points(cx, cy, rx, ry, n=72):
+    return [(cx + rx * math.cos(a), cy + ry * math.sin(a)) for a in np.linspace(0, 2 * math.pi, n, endpoint=False)]
+
+
+def curve(p0, p1, p2, n=16):
+    """p0 에서 p2 로 가는 둥근 선 (p1 쪽으로 휜다)."""
+    return [((1 - t) ** 2 * p0[0] + 2 * t * (1 - t) * p1[0] + t * t * p2[0], (1 - t) ** 2 * p0[1] + 2 * t * (1 - t) * p1[1] + t * t * p2[1])
+            for t in np.linspace(0, 1, n)]
+
+
+def fill_poly(d, pts, color):
+    d.polygon([(x * at.SS, y * at.SS) for x, y in pts], fill=color)
+
+
+def heart_points(cx, cy, width, deg=0):
+    """뾰족한 끝이 (cx, cy) 이고 위로 벌어진 하트 잎 (deg 만큼 돌린다)."""
+    k = width / 32
+    pts = []
+    for i in range(96):
+        t = 2 * math.pi * i / 96
+        x = 16 * math.sin(t) ** 3
+        y = 13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t)
+        pts.append((cx + x * k, cy - (y + 17) * k))
+    return turned(pts, cx, cy, deg)
+
+
+def leaf(x0, y0, x1, y1, width, color, vein=LEAF_DARK):
+    """잎 하나와 가운데 잎맥."""
+    def mark(d):
+        at.line(d, [(x0, y0), (x0 + (x1 - x0) * 0.7, y0 + (y1 - y0) * 0.7)], vein, 2.4)
+    return lambda p: p.shape(at.poly(*leaf_points(x0, y0, x1, y1, width)), color, mark)
+
+
+def minnow():
+    """피라미: 작고 가는 은빛 물고기 (생선 꼬치의 그 생선). 옆줄 하나, 갈라진 꼬리."""
+    def t(pts):
+        return turned(pts, 64, 64, -14)
+
+    def marks(d):
+        fill_poly(d, t([(10, 70), (118, 70), (118, 100), (10, 100)]), FISH_BELLY)
+        at.line(d, t([(36, 62), (78, 62)]), FISH_DARK, 3.6)
+        at.line(d, t(curve((85, 53), (79, 64), (85, 75), 8)), FISH_DARK, 2.6)
+        at.dot(d, *t([(95, 59)])[0], 4.0, BLACK[:3])
+    return food(
+        lambda p: p.shape(at.poly(*t([(34, 64), (12, 45), (19, 64), (12, 83)])), FISH_DARK),
+        lambda p: p.shape(at.poly(*t([(52, 52), (72, 39), (79, 53)])), FISH_DARK),
+        lambda p: p.shape(at.poly(*t(oval_points(68, 64, 40, 18))), FISH, marks))
+
+
+def trout():
+    """송어: 크고 통통한 몸, 등의 점, 분홍 옆띠, 등과 배의 지느러미."""
+    def marks(d):
+        at.band(d, 0, 58, 128, 70, TOMATO_LIGHT)
+        at.band(d, 0, 70, 128, 128, TROUT_BELLY)
+        for x, y, r in ((40, 50, 3.6), (52, 43, 3.8), (57, 53, 2.8), (66, 47, 3.6), (73, 39, 3.0), (80, 51, 3.4), (31, 61, 2.8)):
+            at.dot(d, x, y, r, TROUT_SPOT)
+        at.line(d, curve((91, 45), (85, 60), (91, 76), 10), TROUT_SPOT, 2.6)
+        at.dot(d, 101, 56, 4.2, BLACK[:3])
+
+    def tail(d):
+        for x, y in ((14, 52), (15, 76), (21, 63)):
+            at.dot(d, x, y, 2.6, TROUT_SPOT)
+    return food(
+        lambda p: p.shape(at.poly((30, 64), (8, 40), (13, 64), (8, 88)), TROUT, tail),
+        lambda p: p.shape(at.poly((46, 42), (62, 25), (80, 31), (84, 44)), TROUT),
+        lambda p: p.shape(at.poly((52, 86), (60, 102), (74, 100), (76, 86)), TOMATO_LIGHT),
+        lambda p: p.shape(at.poly(*oval_points(68, 64, 46, 28)), TROUT, marks))
+
+
+def mushroom():
+    """버섯: 붉은 갓에 흰 점, 통통한 흰 대."""
+    cap = at.both(lambda d: d.pieslice(at.S(12, 14, 116, 122), 180, 360, fill=255), at.oval(20, 68, 8, 8), at.oval(108, 68, 8, 8),
+                  at.rect(20, 62, 108, 76))
+
+    def dots(d):
+        for x, y, r in ((38, 50, 8.5), (67, 34, 10), (94, 53, 7.5), (64, 64, 5)):
+            at.dot(d, x, y, r, EGG_WHITE)
+
+    def stem(d):
+        at.line(d, [(55, 94), (55, 104)], MUSHROOM_LINE, 2.4)
+    return food(
+        lambda p: p.shape(at.both(at.poly((50, 60), (78, 60), (84, 104), (44, 104)), at.oval(64, 104, 20, 11)), MUSHROOM, stem),
+        lambda p: p.shape(cap, CAP, dots))
+
+
+def clover():
+    """클로버: 하트 잎 셋에 밝은 갈매기 무늬, 짧은 줄기."""
+    cx, cy = 66, 62
+
+    def leaflet(deg):
+        def mark(d):
+            at.line(d, turned([(cx - 11, cy - 21), (cx, cy - 30), (cx + 11, cy - 21)], cx, cy, deg), LEAF_LIGHT, 3.4)
+        return lambda p: p.shape(at.poly(*heart_points(cx, cy, 52, deg)), CLOVER, mark)
+    return food(
+        lambda p: p.shape(lambda d: d.line([(x * at.SS, y * at.SS) for x, y in curve((cx, cy), (cx - 2, 96), (cx - 14, 116))],
+                                           fill=255, width=int(6 * at.SS), joint="curve"), LEAF_DARK),
+        leaflet(120), leaflet(-120), leaflet(0))
+
+
+def catnip():
+    """캣닢: 곧은 줄기에 마주난 뾰족한 잎 넷, 끝에 연보라 꽃이삭 (초록 셋 가운데 이것만 꽃이 있다)."""
+    def buds(d):
+        for x, y in ((59, 37), (69, 34), (63, 25), (66, 16)):
+            at.dot(d, x, y, 2.2, LAVENDER_DARK)
+    return food(
+        lambda p: p.shape(at.stick(64, 44, 64, 114, 5), LEAF_DARK),
+        leaf(64, 98, 22, 78, 27, LEAF), leaf(64, 98, 106, 78, 27, LEAF),
+        leaf(64, 74, 27, 50, 26, LEAF), leaf(64, 74, 101, 50, 26, LEAF),
+        lambda p: p.shape(at.both(at.oval(64, 36, 11, 9), at.oval(64, 25, 9, 8), at.oval(64, 15, 6.5, 6.5)), LAVENDER, buds))
+
+
+def cabbage():
+    """양배추: 옅은 둥근 통을 감싼 잎 한 장, 아래로 벌어진 겉잎 (달걀 샐러드에 깔린 그 잎의 색)."""
+    collar = [(x, 80 + (y - 80) * 0.74) for x, y in ring(64, 80, [52, 46] * 8)]
+
+    def collar_veins(d):
+        for x in (20, 40, 88, 108):
+            at.line(d, [(64 + (x - 64) * 0.5, 84), (x, 100 + abs(x - 64) * 0.1)], LEAF_DARK, 2.4)
+
+    def wrap(d):
+        """통의 왼쪽을 덮은 잎: 통의 원에서 오른쪽으로 비낀 큰 원의 밖을 지운다."""
+        at.oval(64, 58, 41, 39)(d)
+        d.ellipse(at.S(-16 - 300, 6 - 300, 84 + 300, 134 + 300), outline=0, width=300 * at.SS)
+
+    def veins(d):
+        at.line(d, curve((60, 28), (46, 54), (54, 90)), LEAF, 3.0)
+        at.line(d, [(51, 50), (38, 42)], LEAF, 2.6)
+        at.line(d, [(51, 68), (36, 64)], LEAF, 2.6)
+    return food(
+        lambda p: p.shape(at.poly(*collar), LEAF, collar_veins),
+        lambda p: p.shape(at.oval(64, 58, 41, 39), LEAF_LIGHT, lambda d: at.line(d, curve((92, 40), (101, 58), (93, 78)), LEAF, 3.0)),
+        lambda p: p.shape(wrap, LEAF_LIGHT, veins))
+
+
+def radish():
+    """무: 둥근 분홍 뿌리에 흰 꼬리 끝, 넓은 잎 셋."""
+    def root(d):
+        at.band(d, 0, 105, 128, 128, EGG_WHITE)
+        at.line(d, [(80, 58), (89, 62)], RADISH_LINE, 2.6)
+        at.line(d, [(40, 84), (49, 88)], RADISH_LINE, 2.6)
+    return food(
+        leaf(64, 46, 64, 9, 24, LEAF),
+        leaf(62, 46, 36, 14, 24, LEAF),
+        leaf(66, 46, 92, 14, 24, LEAF),
+        lambda p: p.shape(at.both(at.oval(64, 72, 35, 32), at.poly((45, 92), (83, 92), (66, 114), (62, 114))), RADISH, root))
+
+
+def carrot():
+    """당근: 비스듬히 누운 주황 뿌리에 잎 셋 (당근 케이크 위의 그 당근)."""
+    def t(pts):
+        return turned(pts, 64, 58, 40)
+
+    def tleaf(x1, y1, w):
+        pts = t([(64, 26), (x1, y1)])
+        return leaf(pts[0][0], pts[0][1], pts[1][0], pts[1][1], w, LEAF)
+
+    def marks(d):
+        for a, b in (((50, 50), (61, 52)), ((66, 70), (75, 68)), ((57, 88), (64, 89))):
+            at.line(d, t([a, b]), CARROT_LINE, 3.0)
+    return food(
+        tleaf(43, 2, 15), tleaf(85, 2, 15), tleaf(64, -6, 16),
+        lambda p: p.shape(at.both(at.poly(*t(oval_points(64, 36, 19, 14))), at.poly(*t([(45, 36), (83, 36), (67, 116), (61, 116)]))),
+                          CARROT, marks))
+
+
+def seed_packet(band, *emblem):
+    """씨앗 봉투: 접힌 윗단의 띠 색과 가운데의 작물 그림이 봉투마다 다르다."""
+    def paper(d):
+        at.band(d, 0, 0, 128, 31, band)
+        at.line(d, [(16, 31), (112, 31)], BLACK[:3], 1.2)
+    return food(lambda p: p.shape(at.rect(21, 12, 107, 116, 6), PAPER, paper), *emblem)
+
+
+def radish_seeds():
+    return seed_packet(
+        RADISH,
+        leaf(62, 64, 43, 42, 19, LEAF), leaf(66, 64, 85, 42, 19, LEAF),
+        lambda p: p.shape(at.both(at.oval(64, 80, 23, 20), at.poly((52, 92), (76, 92), (65.5, 107), (62.5, 107))), RADISH))
+
+
+def carrot_seeds():
+    return seed_packet(
+        CARROT,
+        leaf(62, 56, 46, 43, 13, LEAF), leaf(66, 56, 82, 43, 13, LEAF), leaf(64, 56, 64, 39, 13, LEAF),
+        lambda p: p.shape(at.both(at.oval(64, 62, 17, 11), at.poly((47, 62), (81, 62), (66.5, 108), (61.5, 108))), CARROT,
+                          lambda d: (at.line(d, [(56, 70), (64, 71)], CARROT_LINE, 2.8), at.line(d, [(63, 85), (69, 84)], CARROT_LINE, 2.8))))
+
+
+def catnip_seeds():
+    return seed_packet(
+        LEAF,
+        lambda p: p.shape(at.stick(64, 74, 64, 106, 4.5), LEAF_DARK),
+        leaf(64, 96, 35, 72, 23, LEAF), leaf(64, 96, 93, 72, 23, LEAF), leaf(64, 82, 64, 38, 25, LEAF))
+
+
+def pumpkin_seeds():
+    def ribs(d):
+        at.line(d, curve((53, 62), (43, 81), (53, 100)), PUMPKIN_LINE, 2.6)
+        at.line(d, curve((75, 62), (85, 81), (75, 100)), PUMPKIN_LINE, 2.6)
+    return seed_packet(
+        CUSTARD,
+        lambda p: p.shape(at.poly((60, 64), (58, 46), (68, 43), (69, 64)), LEAF_DARK),
+        lambda p: p.shape(at.oval(64, 81, 31, 21), PUMPKIN, ribs))
+
+
+def fishing_rod():
+    """낚싯대: 비스듬한 대와 손잡이, 릴, 끝에서 늘어진 줄과 빨갛고 흰 찌."""
+    def bob(d):
+        at.band(d, 0, 0, 128, 86, TOMATO)
+    return food(
+        lambda p: p.shape(at.stick(102, 16, 102, 76, 3.2), p.line, outline=False),
+        lambda p: p.shape(at.stick(40, 88, 102, 15, 6), ROD),
+        lambda p: p.shape(at.oval(56, 93, 11, 11), REEL, lambda d: at.dot(d, 56, 93, 3.6, REEL_LINE)),
+        lambda p: p.shape(at.stick(19, 112, 42, 85, 10), GRIP),
+        lambda p: p.shape(at.oval(102, 86, 14, 14), EGG_WHITE, bob))
+
+
+def coin():
+    """동전: 금빛 원에 안쪽 테와 발바닥 무늬. HUD 에 늘 떠 있다 (옛 그림과 같은 112² 꽉 찬 원)."""
+    def face(d):
+        at.dot(d, 64, 64, 41, COIN_LIGHT)
+        d.ellipse(at.S(64 - 41, 64 - 41, 64 + 41, 64 + 41), outline=COIN_LINE, width=int(2.6 * at.SS))
+        fill_poly(d, ring(64, 75, [15.5, 15, 13.5, 13.5, 15, 15.5, 13, 12.5]), COIN_LINE)
+        for x, y, r in ((43, 62, 6.6), (55.5, 48, 7.2), (72.5, 48, 7.2), (85, 62, 6.6)):
+            at.dot(d, x, y, r, COIN_LINE)
+    return food(lambda p: p.shape(at.oval(64, 64, 52.4, 52.4), COIN, face))
+
+
+def gear():
+    """톱니: 이 여덟에 가운데 구멍. HUD 에 늘 떠 있다 (옛 그림과 같은 106² 크기)."""
+    r_tip, r_root, r_hole = 49.4, 36.5, 18.6
+    pts = []
+    for i in range(8):
+        a = -math.pi / 2 + i * math.pi / 4
+        for r, da in ((r_root, -0.22), (r_tip, -0.14), (r_tip, 0.14), (r_root, 0.22)):
+            pts.append((64 + r * math.cos(a + da), 64 + r * math.sin(a + da)))
+        for da in np.linspace(0.3, math.pi / 4 - 0.3, 4):   # 이 사이의 둥근 뿌리
+            pts.append((64 + r_root * math.cos(a + da), 64 + r_root * math.sin(a + da)))
+
+    def mask(d):
+        at.poly(*pts)(d)
+        d.ellipse(at.S(64 - r_hole, 64 - r_hole, 64 + r_hole, 64 + r_hole), fill=0)
+
+    def groove(d):
+        d.ellipse(at.S(64 - 28, 64 - 28, 64 + 28, 64 + 28), outline=GEAR_LINE, width=int(2.2 * at.SS))
+    return food(lambda p: p.shape(mask, GEAR, groove))
+
+
+# 게임 이름 → 그리는 함수. 먹을 것이 아닌 것들이다 (M11c S19b). 땅에 놓이는 것은 없다.
+BASICS = {
+    "RadishSeeds": radish_seeds, "CarrotSeeds": carrot_seeds, "CatnipSeeds": catnip_seeds, "PumpkinSeeds": pumpkin_seeds,
+    "Radish": radish, "Carrot": carrot, "Catnip": catnip, "FishingRod": fishing_rod, "Coin": coin, "Gear": gear,
+    "Minnow": minnow, "Trout": trout, "Mushroom": mushroom, "Clover": clover, "Cabbage": cabbage,
+}
+
+
+# ---------- 말풍선에 담기는 먹이 (M11c S22b) ----------
+# 긴 변 24–28 px 에 겉선 2 px 다. 128² 판의 5 px 이 겨우 1 px 이므로 무늬는 굵게 한두 개만 둔다.
+# 물고기 다섯의 실루엣: 피라미는 비스듬한 작은 몸, 잉어는 높은 몸에 부채꼬리, 메기는 큰 머리에 수염, 송어는 등지느러미와 분홍 띠, 빙어는 휜 가는 몸.
+
+BITE_OUTLINE = 2.0
+DANDELION = (255, 214, 74)
+DANDELION_DARK = (240, 170, 50)
+BERRY = (226, 72, 104)
+BERRY_LIGHT = (255, 160, 176)
+ACORN = (222, 156, 92)
+ACORN_LIGHT = (244, 196, 136)
+ACORN_CAP = (142, 96, 62)
+CONE = (180, 122, 78)
+CONE_DARK = (120, 76, 50)
+CONE_LIGHT = (226, 170, 120)
+CARP = (250, 152, 70)
+CARP_LIGHT = (255, 226, 180)
+CATFISH = (122, 118, 130)
+CATFISH_LIGHT = (204, 200, 208)
+SMELT = (214, 232, 250)
+SMELT_LINE = (128, 166, 214)
+
+
+def bite_dandelion():
+    """민들레: 톱니 둘레의 노란 꽃과 짧은 줄기, 잎 하나."""
+    def heart(d):
+        at.dot(d, 64, 46, 17, DANDELION_DARK)
+    return food(
+        lambda p: p.shape(at.stick(64, 70, 64, 120, 11), LEAF_DARK),
+        lambda p: p.shape(at.poly(*leaf_points(64, 116, 104, 88, 26)), LEAF),
+        lambda p: p.shape(at.poly(*ring(64, 46, [44, 35] * 9)), DANDELION, heart))
+
+
+def bite_clover():
+    """클로버: 무늬 없는 하트 잎 셋과 굵은 줄기."""
+    cx, cy = 64, 62
+    return food(
+        lambda p: p.shape(at.stick(cx, cy, cx - 10, 120, 11), LEAF_DARK),
+        *[(lambda deg: lambda p: p.shape(at.poly(*heart_points(cx, cy, 58, deg)), CLOVER))(deg) for deg in (116, -116, 0)])
+
+
+def bite_berry():
+    """산딸기: 알 셋과 잎. 알마다 흰 점 하나."""
+    def ball(x, y, r):
+        return lambda p: p.shape(at.oval(x, y, r, r), BERRY, lambda d: at.dot(d, x - r * 0.32, y - r * 0.36, r * 0.3, BERRY_LIGHT))
+    return food(
+        lambda p: p.shape(at.poly(*leaf_points(64, 36, 22, 14, 30)), LEAF),
+        lambda p: p.shape(at.poly(*leaf_points(64, 36, 106, 14, 30)), LEAF),
+        ball(36, 80, 28), ball(92, 80, 28), ball(64, 56, 28))
+
+
+def bite_acorn():
+    """도토리: 짙은 모자와 꼭지, 뾰족한 밝은 열매."""
+    nut = at.both(lambda d: d.pieslice(at.S(26, 10, 102, 106), 0, 180, fill=255), at.poly((34, 76), (94, 76), (64, 118)))
+    cap = at.both(lambda d: d.pieslice(at.S(16, 18, 112, 98), 180, 360, fill=255), at.rect(16, 52, 112, 68, 8))
+    return food(
+        lambda p: p.shape(at.stick(64, 22, 70, 8, 12), ACORN_CAP),
+        lambda p: p.shape(nut, ACORN, lambda d: at.line(d, [(48, 74), (52, 92)], ACORN_LIGHT, 9)),
+        lambda p: p.shape(cap, ACORN_CAP))
+
+
+def bite_pinecone():
+    """솔방울: 위가 좁은 덩이에 엇갈린 비늘. 가장자리에도 비늘 끝이 조금씩 나온다."""
+    rows = ((28, 1, 15), (47, 2, 17), (70, 3, 15), (91, 3, 13), (107, 1, 15))   # 높이, 비늘의 수, 비늘의 반지름
+
+    def scales(d):
+        for y, n, r in rows:
+            for i in range(n):
+                yield d, 64 + (i - (n - 1) / 2) * r * 1.95, y, r
+
+    def cone(d):
+        at.poly(*egg_points(64, 66, 34, 46))(d)
+        for d, x, y, r in scales(d):
+            at.oval(x, y, r, r)(d)
+
+    def tips(d):
+        for d, x, y, r in scales(d):
+            d.arc(at.S(x - r, y - r, x + r, y + r), 15, 165, fill=CONE_DARK, width=int(6 * at.SS))
+            at.dot(d, x, y - 1, 4.5, CONE_LIGHT)
+    return food(
+        lambda p: p.shape(at.stick(64, 20, 70, 6, 12), CONE_DARK),
+        lambda p: p.shape(cone, CONE, tips))
+
+
+def bite_mushroom():
+    """버섯: 흰 점 셋의 붉은 갓과 굵은 대."""
+    cap = at.both(lambda d: d.pieslice(at.S(8, 10, 120, 126), 180, 360, fill=255), at.rect(8, 60, 120, 78, 9))
+
+    def dots(d):
+        for x, y, r in ((36, 52, 11), (66, 32, 12), (95, 54, 10)):
+            at.dot(d, x, y, r, EGG_WHITE)
+    return food(
+        lambda p: p.shape(at.rect(42, 66, 86, 118, 14), MUSHROOM),
+        lambda p: p.shape(cap, CAP, dots))
+
+
+def bite_carrot():
+    """당근: 비스듬한 굵은 뿌리와 잎 둘."""
+    def t(pts):
+        return turned(pts, 64, 64, 38)
+
+    def tleaf(x1, y1):
+        pts = t([(64, 32), (x1, y1)])
+        return lambda p: p.shape(at.poly(*leaf_points(pts[0][0], pts[0][1], pts[1][0], pts[1][1], 27)), LEAF)
+    root = at.both(at.poly(*t([(40, 44), (88, 44), (70, 118), (58, 118)])), at.oval(*t([(64, 44)])[0], 24, 24), at.oval(*t([(64, 117)])[0], 6, 6))
+    return food(
+        tleaf(44, -6), tleaf(86, -6),
+        lambda p: p.shape(root, CARROT, lambda d: at.line(d, t([(44, 64), (62, 68)]), CARROT_LINE, 6)))
+
+
+def _bite_eye(d, x, y):
+    at.dot(d, x, y, 6.5, BLACK[:3])
+
+
+def bite_minnow():
+    """피라미: 비스듬한 작은 몸, 파란 등과 흰 배."""
+    def t(pts):
+        return turned(pts, 64, 64, -24)
+
+    def marks(d):
+        fill_poly(d, t([(0, 72), (128, 72), (128, 120), (0, 120)]), FISH_BELLY)
+        _bite_eye(d, *t([(93, 60)])[0])
+    return food(
+        lambda p: p.shape(at.poly(*t([(40, 64), (6, 40), (14, 64), (6, 88)])), FISH_DARK),
+        lambda p: p.shape(at.poly(*t(oval_points(70, 64, 46, 24))), FISH, marks))
+
+
+def bite_carp():
+    """잉어: 높은 주황 몸, 밝은 배, 큰 부채꼬리."""
+    def marks(d):
+        at.band(d, 0, 80, 128, 128, CARP_LIGHT)
+        _bite_eye(d, 100, 60)
+    return food(
+        lambda p: p.shape(at.both(at.oval(18, 46, 14, 18), at.oval(18, 82, 14, 18), at.poly((14, 44), (50, 64), (14, 84))), CARP),
+        lambda p: p.shape(at.poly((48, 40), (60, 14), (88, 24), (90, 42)), CARP),
+        lambda p: p.shape(at.oval(76, 66, 44, 37), CARP, marks))
+
+
+def bite_catfish():
+    """메기: 크고 둥근 머리에서 가늘어지는 회색 몸, 앞으로 늘어진 긴 수염 둘."""
+    body = at.both(at.oval(70, 58, 34, 32), at.poly((70, 26), (14, 50), (14, 68), (70, 90)))
+
+    def marks(d):
+        at.band(d, 0, 74, 128, 128, CATFISH_LIGHT)
+        _bite_eye(d, 80, 48)
+
+    def whisker(*pts):
+        return lambda p: p.shape(lambda d: d.line([(x * at.SS, y * at.SS) for x, y in curve(*pts)], fill=255, width=int(8 * at.SS), joint="curve"),
+                                 p.line, outline=False)
+    return food(
+        lambda p: p.shape(at.both(at.oval(12, 46, 11, 15), at.oval(12, 72, 11, 15)), CATFISH),
+        lambda p: p.shape(body, CATFISH, marks),
+        whisker((100, 62), (124, 58), (122, 92)), whisker((90, 84), (104, 94), (96, 116)))
+
+
+def bite_trout():
+    """송어: 초록 등과 분홍 띠, 세모 등지느러미, 등의 점 둘."""
+    def marks(d):
+        at.band(d, 0, 60, 128, 76, TOMATO_LIGHT)
+        at.band(d, 0, 76, 128, 128, TROUT_BELLY)
+        at.dot(d, 52, 49, 6, TROUT_SPOT)
+        at.dot(d, 72, 46, 6, TROUT_SPOT)
+        _bite_eye(d, 100, 56)
+    return food(
+        lambda p: p.shape(at.poly((46, 64), (2, 32), (12, 64), (2, 96)), TROUT),
+        lambda p: p.shape(at.poly((48, 44), (58, 16), (84, 42)), TROUT),
+        lambda p: p.shape(at.oval(76, 64, 44, 29), TROUT, marks))
+
+
+def bite_smelt():
+    """빙어: 활처럼 휜 가는 몸, 옅은 하늘색에 파란 옆줄."""
+    spine = curve((30, 78), (70, 40), (114, 66), 24)
+
+    def body(d):
+        n = len(spine)
+        for i, (x, y) in enumerate(spine):
+            r = 7 + 11 * math.sin(math.pi * min(1.0, (i / (n - 1)) * 0.86 + 0.06)) ** 0.8
+            d.ellipse(at.S(x - r, y - r, x + r, y + r), fill=255)
+
+    def marks(d):
+        at.line(d, [(x, y + 3) for x, y in spine[3:15]], SMELT_LINE, 6)
+        _bite_eye(d, 100, 58)
+    return food(
+        lambda p: p.shape(at.poly((40, 72), (0, 70), (14, 88), (16, 112)), SMELT_LINE),
+        lambda p: p.shape(body, SMELT, marks))
+
+
+# 게임 이름 (ItemDefinition 의 뒷이름) → (그리는 함수, 겉선까지의 긴 변 px). 펫 셋이 먹는 것 전부다 (PlaceholderPets 의 먹이 목록).
+BITES = {
+    "Dandelion": (bite_dandelion, 28), "Clover": (bite_clover, 27), "Berry": (bite_berry, 26), "Acorn": (bite_acorn, 26),
+    "Pinecone": (bite_pinecone, 28), "Mushroom": (bite_mushroom, 26), "Carrot": (bite_carrot, 28), "Minnow": (bite_minnow, 27),
+    "Carp": (bite_carp, 28), "Catfish": (bite_catfish, 28), "Trout": (bite_trout, 28), "Smelt": (bite_smelt, 28),
+}
+
+
 # 게임 이름 → 그리는 함수 (전부 코드로 그린다)
 FOODS = {
     "Egg": egg, "Milk": milk, "Cheese": cheese, "PickledEgg": pickled_egg, "AgedCheese": aged_cheese,
@@ -528,26 +925,9 @@ FOODS = {
 
 
 def build(out_dir):
-    spec = mv.load_spec()
-    items, post = spec["village"]["items"], spec["post"]
     os.makedirs(out_dir, exist_ok=True)
-    old_src = mv.SRC
-    mv.SRC = SRC
     made = {}
-    try:
-        for src, name in ICONS.items():
-            rgb, alpha = mv.cut_prop(src, items[src], post, {"height": BOX}, OUTLINE_PX)
-            arr = fit_center(rgb, alpha)
-            p = os.path.join(out_dir, f"SPR_Icon_{name}.png")
-            pp.save_png(arr, p)
-            made[name] = p
-    finally:
-        mv.SRC = old_src
-    for name, draw in (("Gear", gear), ("Radish", radish), ("FishingRod", fishing_rod)):
-        p = os.path.join(out_dir, f"SPR_Icon_{name}.png")
-        pp.save_png(draw(), p)
-        made[name] = p
-    for name, draw in FOODS.items():
+    for name, draw in list(BASICS.items()) + list(FOODS.items()):
         p = os.path.join(out_dir, f"SPR_Icon_{name}.png")
         pp.save_png(icon(draw()), p)
         made[name] = p
@@ -560,7 +940,18 @@ def build_ground(out_dir):
     made = {}
     for name, (visible_height, outline) in GROUND.items():
         p = os.path.join(out_dir, f"SPR_Produce_{name}.png")
-        pp.save_png(ground(FOODS[name](), visible_height, outline), p)
+        pp.save_png(ground((FOODS.get(name) or BASICS[name])(), visible_height, outline), p)
+        made[name] = p
+    return made
+
+
+def build_bites(out_dir):
+    """말풍선에 담기는 먹이들 → out_dir/SPR_Food_<이름>.png."""
+    os.makedirs(out_dir, exist_ok=True)
+    made = {}
+    for name, (draw, longest) in BITES.items():
+        p = os.path.join(out_dir, f"SPR_Food_{name}.png")
+        pp.save_png(bite(draw(), longest, BITE_OUTLINE), p)
         made[name] = p
     return made
 
@@ -568,11 +959,11 @@ def build_ground(out_dir):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--out", default=GAME_OUT)
-    ap.add_argument("--ground-out", default=GROUND_OUT, help="땅에 놓는 작은 그림 (SPR_Produce_*) 을 둘 폴더")
+    ap.add_argument("--ground-out", default=GROUND_OUT, help="땅에 놓는 작은 그림 (SPR_Produce_*) 과 말풍선의 먹이 (SPR_Food_*) 를 둘 폴더")
     a = ap.parse_args(argv)
     made = build(a.out)
     print(f"{len(made)} 장 → {a.out}")
-    made = build_ground(a.ground_out)
+    made = dict(build_ground(a.ground_out), **{f"Food{k}": v for k, v in build_bites(a.ground_out).items()})
     print(f"{len(made)} 장 → {a.ground_out}")
     return 0
 

@@ -13,7 +13,9 @@ MonoBehaviour:
   m_Name: SO_Animal_Chicken
   m_EditorClassIdentifier: CatGames.CatVillage::CatGames.CatVillage.Data.AnimalDefinition
   _id: Chicken
-  _sprite: {fileID: 21300000, guid: d39dcfa1287d94b169ee97c7121eaca1, type: 3}
+  _sprite: {fileID: 21300000, guid: 60f68b65bfa954819b13dcd63158769f, type: 3}
   _product: {fileID: 11400000, guid: 9e82f6d3e977149318598bce56a1b564, type: 2}
-  _scale: 0.4375
+  _height: 0.5
+  _headOffset: 0.11
+  _poses: {fileID: 11400000, guid: 55f5321f61c264cb5a6fd278695c207f, type: 2}
   _productSprite: {fileID: 21300000, guid: d451e5e29159b42629ffa306ba016f80, type: 3}

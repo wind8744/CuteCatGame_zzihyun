@@ -758,10 +758,10 @@ def _sign_canvas(g, CW, H, ss=4):
     disc = (xx * xx + yy * yy) <= (ow * ss) ** 2
     canvas = np.zeros((H * ss, CW * ss, 4), np.float32)
 
-    def paste(mask, rgb_im):
-        """mask(L) 를 겉선으로 부풀려 깔고 그 위에 rgb_im(RGB, 같은 크기) 을 mask 만큼 얹는다."""
+    def paste(mask, rgb_im, grow=True):
+        """mask(L) 를 겉선으로 부풀려 깔고 그 위에 rgb_im(RGB, 같은 크기) 을 mask 만큼 얹는다. grow 가 False 면 부풀리지 않는다 (겉선 없이 얹는다)."""
         a = np.asarray(mask, np.float32) / 255
-        grown = ndimage.grey_dilation(a, footprint=disc)
+        grown = ndimage.grey_dilation(a, footprint=disc) if grow else a
         for alpha, col in ((grown, np.array(line, np.float32)), (a, np.asarray(rgb_im, np.float32))):
             al = alpha[..., None]
             canvas[..., :3] = canvas[..., :3] * (1 - al) + col * al

@@ -726,7 +726,7 @@ namespace CatGames.CatVillage.Editor
             Sprite badgeOnSprite = LoadRequiredAsset<Sprite>(PlaceholderExpansion.BadgeOnSpritePath);
             Sprite badgeOffSprite = LoadRequiredAsset<Sprite>(PlaceholderExpansion.BadgeOffSpritePath);
             List<Object> weedTiles = PlaceholderExpansion.LoadWeedTiles();
-            Sprite heartSprite = LoadRequiredAsset<Sprite>(PlaceholderRanch.HeartSpritePath);
+            Sprite heartSprite = LoadRequiredAsset<Sprite>(PaintedCreatures.HeartMarkPath);
             CookingSettings cookingSettings = LoadRequiredAsset<CookingSettings>(PlaceholderCooking.SettingsAssetPath);
             Sprite fedSprite = LoadRequiredAsset<Sprite>(PlaceholderCooking.FedIconPath);
             WorkSettings workSettings = LoadRequiredAsset<WorkSettings>(PlaceholderWork.SettingsAssetPath);
@@ -874,7 +874,6 @@ namespace CatGames.CatVillage.Editor
             {
                 SpriteRenderer spot = CreateWildSprite(
                     foragingObject.transform, SpotNamePrefix + i, null, PlaceholderWilds.WildSortingOrder);
-                spot.transform.localScale = new Vector3(PlaceholderWilds.ForageScale, PlaceholderWilds.ForageScale, 1f);
                 spotRenderers.Add(spot);
             }
 
@@ -887,9 +886,11 @@ namespace CatGames.CatVillage.Editor
             var ranchObject = new GameObject(RanchRootName);
             var ranchController = ranchObject.AddComponent<RanchController>();
             var ranchAnimals = new List<Object>();
+            CatPoseSet animalPoses = LoadRequiredAsset<CatPoseSet>(
+                PaintedCreatures.AnimalPoseSetPath(PlaceholderRanch.CreateAnimals()[0].Id));
             for (int i = 0; i < PlaceholderRanch.AnimalPoolSize; i++)
             {
-                ranchAnimals.Add(CreateAnimal(ranchObject.transform, i, ranchController, heartSprite));
+                ranchAnimals.Add(CreateAnimal(ranchObject.transform, i, ranchController, heartSprite, animalPoses, camera));
             }
 
             var ranchProducts = new List<Object>();
@@ -928,7 +929,7 @@ namespace CatGames.CatVillage.Editor
             var petObjects = new List<Object>();
             for (int i = 0; i < petSettings.PetCount; i++)
             {
-                petObjects.Add(CreatePet(petsObject.transform, i));
+                petObjects.Add(CreatePet(petsObject.transform, i, petSettings.GetPet(i).Poses, camera));
             }
 
             // 도감의 주인. 책장은 지역 프리팹(Home)에 있고 기록과 도감 창의 내용은 여기서 나온다.
@@ -1068,6 +1069,12 @@ namespace CatGames.CatVillage.Editor
             // 동작 버튼의 대상 표시 (꺾쇠). 플레이어의 제안을 LateUpdate 에 그린다.
             ActionTargetMark targetMark = PlaceholderTargetMark.CreateMark(worldObject.transform, controller, worldController, petController, controls);
 
+            // 먹이 말풍선 (M11c S21): 누르면 먹이를 주게 되는 애완동물의 머리 위에 먹힐 것을 보인다.
+            PetFoodBubble foodBubble = PaintedCreatures.CreateBubble(worldObject.transform, controller, worldController, petController);
+
+            // 애완동물의 머리에서 떠오르는 하트 (M11c S22): 쓰다듬기, 좋아하는 먹이, 하트 오름, 친구가 됨.
+            HeartPops hearts = PaintedCreatures.CreateHearts(worldObject.transform);
+
             // 빈 누름·거절의 갸웃, 밭일 칸마다의 통 튐과 흙·물 조각 (M10d R2).
             PlaceholderPlayerCues.CreateCues(worldObject.transform, controller, controls);
 
@@ -1124,6 +1131,7 @@ namespace CatGames.CatVillage.Editor
             SetObject(follow, "_settings", gameSettings);
             SetObject(follow, "_controls", controls);
             SetObject(follow, "_mark", targetMark);
+            SetObject(follow, "_bubble", foodBubble);
 
             SetObject(dayCycle, "_settings", settings);
             SetObject(dayCycle, "_world", worldController);
@@ -1181,12 +1189,14 @@ namespace CatGames.CatVillage.Editor
             SetObject(decor, "_panel", furniture);
 
             SetObject(petController, "_settings", petSettings);
+            SetObject(petController, "_feel", LoadRequiredAsset<CreatureFeelSettings>(PaintedCreatures.FeelSettingsPath));
             SetObject(petController, "_worldDefinition", world);
             SetObject(petController, "_world", worldController);
             SetObject(petController, "_inventory", inventory);
             SetObject(petController, "_decor", decor);
             SetObject(petController, "_player", player.GetComponent<CatMover>());
             SetObjectArray(petController, "_pets", petObjects);
+            SetObject(petController, "_hearts", hearts);
 
             SetObject(almanac, "_settings", almanacSettings);
             SetObject(almanac, "_decorSettings", decorSettings);
@@ -1269,6 +1279,7 @@ namespace CatGames.CatVillage.Editor
             SetObject(forage, "_world", worldController);
             SetObject(forage, "_inventory", inventory);
             SetObjectArray(forage, "_spotRenderers", spotRenderers);
+            SetFloat(forage, "_iconScale", PlaceholderWilds.ForageScale);
 
             UsePointerOnlyUi(CreateEventSystem());
             ApplyLocalizedFonts(scene);
@@ -1287,25 +1298,29 @@ namespace CatGames.CatVillage.Editor
             return spriteRenderer;
         }
 
-        // 목장의 동물 오브젝트 하나: 자식 Sprite 와 그 위에 뜨는 Heart. 그림은 RanchController 가 정의에서 읽어 놓는다.
+        // 목장의 동물 오브젝트 하나: 틀 Body 아래의 Sprite 와 그 머리 위에 뜨는 Heart. 그림은 RanchController 가 정의에서 읽어 놓는다.
         // 주민과 같이 기본 재질이라 낮밤의 조명을 함께 받는다. 첫 놓기가 Awake 보다 먼저이므로 참조를 여기서 넣어 둔다. 꺼진 채로 저장한다.
-        private static Animal CreateAnimal(Transform parent, int index, RanchController ranch, Sprite heartSprite)
+        private static Animal CreateAnimal(
+            Transform parent, int index, RanchController ranch, Sprite heartSprite, CatPoseSet defaultPoses, Camera view)
         {
             var animalObject = new GameObject(AnimalNamePrefix + index);
             animalObject.transform.SetParent(parent, false);
             var animal = animalObject.AddComponent<Animal>();
 
-            var spriteObject = new GameObject(AnimalSpriteName);
-            spriteObject.transform.SetParent(animalObject.transform, false);
-            var spriteRenderer = spriteObject.AddComponent<SpriteRenderer>();
-            PaintedArtRules.ApplyCharacterSorting(spriteRenderer);
+            // 몸: 틀 → 그림. 숨·기쁨의 트윈은 그림에 걸리고 (CatAnimator), 가만히 있는 동안 가끔 끄덕이고 돌아본다 (CreatureBody).
+            // 자세 모음은 놓일 때 종의 것으로 바뀐다. 번호가 씨앗이라 줄지어 선 동물이 다른 박자로 숨 쉰다.
+            CreatureBody body = PaintedCreatures.AddBody(animalObject, AnimalSpriteName, defaultPoses, view, index, true);
+            SpriteRenderer spriteRenderer = body.GetComponent<SpriteRenderer>();
 
+            // 하트는 그림의 자식이다: 몸이 튀면 함께 튄다.
             SpriteRenderer heart = CreateWildSprite(
                 animalObject.transform, AnimalHeartName, heartSprite, PlaceholderRanch.HeartSortingOrder);
-            heart.transform.localScale = new Vector3(PlaceholderRanch.HeartScale, PlaceholderRanch.HeartScale, 1f);
-
+            PaintedCreatures.AttachMark(body, heart.transform);
             SetObject(animal, "_ranch", ranch);
+            SetObject(animal, "_body", body);
             SetFloat(animal, "_heartLift", PlaceholderRanch.HeartLift);
+            SetFloat(animal, "_bodyScale", PaintedCreatures.BodyScale);
+            SetFloat(animal, "_feetLift", PaintedCreatures.FeetLift);
             SetInt(animal, "_index", index);
             SetObject(animal, "_sprite", spriteRenderer);
             SetObject(animal, "_heart", heart.gameObject);
@@ -1352,28 +1367,30 @@ namespace CatGames.CatVillage.Editor
             return sign;
         }
 
-        // 애완동물 오브젝트 하나: 자식 Sprite 와 그 위에 뜨는 Badge. 그림과 표시는 PetController 가 정해 놓는다.
+        // 애완동물 오브젝트 하나: 틀 Body 아래의 Sprite 와 그 머리 위에 뜨는 Badge. 그림과 표시는 PetController 가 정해 놓는다.
         // 주민과 같이 기본 재질이라 낮밤의 조명을 함께 받는다. 첫 놓기가 Awake 보다 먼저이므로 참조를 여기서 넣어 둔다. 꺼진 채로 저장한다.
-        private static Pet CreatePet(Transform parent, int index)
+        private static Pet CreatePet(Transform parent, int index, CatPoseSet poses, Camera view)
         {
             var petObject = new GameObject(PetNamePrefix + index);
             petObject.transform.SetParent(parent, false);
             var pet = petObject.AddComponent<Pet>();
 
-            var spriteObject = new GameObject(PetSpriteName);
-            spriteObject.transform.SetParent(petObject.transform, false);
-            var spriteRenderer = spriteObject.AddComponent<SpriteRenderer>();
-            PaintedArtRules.ApplyCharacterSorting(spriteRenderer);
+            // 몸: 틀 → 그림. 숨·걸음·기쁨·시무룩의 트윈은 그림에 걸린다 (CatAnimator). 혼자 돌아보지는 않는다: 볼 쪽은 주인이 정한다.
+            // 씨앗은 목장 동물의 번호와 겹치지 않게 띄운다.
+            CreatureBody body = PaintedCreatures.AddBody(petObject, PetSpriteName, poses, view, PlaceholderRanch.AnimalPoolSize + index, false);
+            SpriteRenderer spriteRenderer = body.GetComponent<SpriteRenderer>();
 
+            // 표시는 그림의 자식이다: 몸이 튀면 함께 튄다. 자리는 놓일 때 종의 키로 정한다.
             SpriteRenderer badge = CreateWildSprite(
                 petObject.transform, PetBadgeName, null, PlaceholderPets.BadgeSortingOrder);
-            badge.transform.localPosition = new Vector3(0f, PlaceholderPets.BadgeOffsetY, 0f);
-
-            // 표시는 하트와 같은 크기다. 배율 1 이면 위 칸에 선 것의 발을 덮는다.
-            badge.transform.localScale = new Vector3(PlaceholderPets.BadgeScale, PlaceholderPets.BadgeScale, 1f);
+            PaintedCreatures.AttachMark(body, badge.transform);
 
             SetObject(pet, "_sprite", spriteRenderer);
+            SetObject(pet, "_body", body);
             SetObject(pet, "_badge", badge);
+            SetFloat(pet, "_badgeLift", PlaceholderRanch.HeartLift);
+            SetFloat(pet, "_bodyScale", PaintedCreatures.BodyScale);
+            SetFloat(pet, "_feetLift", PaintedCreatures.FeetLift);
 
             pet.gameObject.SetActive(false);
             return pet;

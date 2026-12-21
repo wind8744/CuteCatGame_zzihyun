@@ -412,6 +412,55 @@ namespace CatGames.CatVillage.Editor.Tests
         }
 
         [Test]
+        public void Pick_SettledTarget_YieldsToEveryCellWithWork_AndIsSoft()
+        {
+            // M11c S22: 오늘 손길을 받은 목장 동물은 앞에 있어도 이웃의 안 돌본 동물·산출물·발밑의 밭일에 자리를 내준다.
+            ActionFacts settled = ActionFacts.Interactable | ActionFacts.Settled;
+            Vector2Int side = Stand + Vector2Int.down;
+            ActionCell front = Cell(ActionSlot.Front, settled, targetKind: ActionKind.Animal);
+            AssertOffer(
+                ActionKind.Animal, side,
+                Pick(front, Cell(ActionSlot.Neighbor, ActionFacts.Interactable, targetKind: ActionKind.Animal, cell: side, distanceSqr: 2f)));
+            AssertOffer(
+                ActionKind.Collect, side,
+                Pick(front, Cell(ActionSlot.Neighbor, ActionFacts.Interactable, targetKind: ActionKind.Collect, cell: side, distanceSqr: 2f)));
+            AssertOffer(ActionKind.Till, Stand, Pick(front, Cell(ActionSlot.Own, ActionFacts.Farm, FarmAction.Till, cell: Stand)));
+
+            // 할 일이 있는 것은 옅지 않고, 이것만 남으면 옅게 잡힌다. 앞 칸이 이웃보다 먼저다.
+            Assert.IsFalse(Pick(Cell(ActionSlot.Front, ActionFacts.Interactable, targetKind: ActionKind.Animal)).IsSoft);
+            ActionOffer alone = Pick(Cell(ActionSlot.Neighbor, settled, targetKind: ActionKind.Animal, cell: side), front);
+            AssertOffer(ActionKind.Animal, Stand + Right, alone);
+            Assert.IsTrue(alone.IsSoft, "할 일이 남지 않은 대상의 제안이 옅지 않다");
+            Assert.IsTrue(Pick(Cell(ActionSlot.Neighbor, settled, targetKind: ActionKind.Animal, cell: side)).IsSoft);
+        }
+
+        [Test]
+        public void Pick_SettledTarget_ComesBeforeEatingTurningAndTheCompanion()
+        {
+            // 동물을 쓰다듬은 손이 한 번 더 눌러도 든 요리를 먹지 않고, 멈춰 서 있어도 동반이 가로채지 않는다.
+            ActionCell front = Cell(ActionSlot.Front, ActionFacts.Interactable | ActionFacts.Settled, targetKind: ActionKind.Animal);
+            ActionCell companion = Cell(ActionSlot.Neighbor, ActionFacts.Pet | ActionFacts.Companion, cell: Stand + Vector2Int.down);
+            AssertOffer(ActionKind.Animal, Stand + Right, PickStanding(true, front, companion));
+            AssertOffer(ActionKind.Animal, Stand + Right, PickStanding(false, front, companion));
+        }
+
+        [Test]
+        public void Pick_SettledCornerTarget_DoesNotBeatTheFrontDecor()
+        {
+            // 대각선에서만 닿는 대상이 앞 칸의 가구를 이기는 것은 할 일이 있을 때뿐이다.
+            ActionCell decor = Cell(ActionSlot.Front, ActionFacts.Decor);
+            Vector2Int corner = Stand + Vector2Int.one;
+            Assert.AreEqual(
+                ActionKind.Animal,
+                Pick(decor, Cell(ActionSlot.Neighbor, ActionFacts.Interactable, targetKind: ActionKind.Animal, cell: corner, facingDot: 1, onlyDiagonal: true)).Kind);
+            Assert.AreEqual(
+                ActionKind.Place,
+                Pick(decor, Cell(
+                    ActionSlot.Neighbor, ActionFacts.Interactable | ActionFacts.Settled, targetKind: ActionKind.Animal, cell: corner, facingDot: 1,
+                    onlyDiagonal: true)).Kind);
+        }
+
+        [Test]
         public void Pick_Neighbors_NearestThenRankThenFacing()
         {
             ActionCell farForage = Cell(ActionSlot.Neighbor, ActionFacts.Forage, cell: new Vector2Int(4, 4), distanceSqr: 2f);
