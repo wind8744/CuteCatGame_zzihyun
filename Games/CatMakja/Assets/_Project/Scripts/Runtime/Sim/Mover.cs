@@ -35,5 +35,23 @@ namespace CatGames.CatMakja.Sim
         /// <summary>순찰이 지금 향하는 길점.</summary>
         internal int Goal { get; set; }
         internal int Step { get; set; }
+
+        /// <summary>상태 한 벌의 장치 몫 (M2 §3.1). 종류와 번호는 생성자가 정한다.</summary>
+        internal void Visit<TV>(ref TV v) where TV : struct, IStateVisitor
+        {
+            Phase = (HazardPhase)v.Int((int)Phase);
+            X = v.Float(X);
+            Y = v.Float(Y);
+            DirX = v.Float(DirX);
+            DirY = v.Float(DirY);
+            Speed = v.Float(Speed);
+            Radius = v.Float(Radius);
+            WarnLeft = v.Float(WarnLeft);
+            Serial = v.Int(Serial);
+            Power = v.Float(Power);
+            PauseTicks = v.Int(PauseTicks);
+            Goal = v.Int(Goal);
+            Step = v.Int(Step);
+        }
     }
 }

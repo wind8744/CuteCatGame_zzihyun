@@ -155,6 +155,18 @@ namespace CatGames.CatMakja.Sim
             }
         }
 
+        // 변형 규칙은 Begin 뒤에 거는 차림이라 견주기만 한다. 거대 털실 자리까지 모든 장치를 지난다.
+        private void VisitHazards<TV>(ref TV v) where TV : struct, IStateVisitor
+        {
+            v.Check(SimState.Print(_mutator));
+            _launchScale = v.Float(_launchScale);
+            _giants = v.Int(_giants);
+            for (int i = 0; i < _movers.Length; i++)
+            {
+                _movers[i].Visit(ref v);
+            }
+        }
+
         private uint FoldHazards(uint h)
         {
             for (int i = 0; i < MoverCount; i++)

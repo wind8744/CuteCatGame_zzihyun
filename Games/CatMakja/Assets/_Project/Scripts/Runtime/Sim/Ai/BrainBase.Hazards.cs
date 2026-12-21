@@ -32,18 +32,47 @@ namespace CatGames.CatMakja.Sim.Ai
         {
             _hazardRng = new SimRandom(SimRandom.Mix(seed ^ HazardStream, (uint)Me + 1u));
             _gazeUntil = 0;
+            _gazeStall = 0;
             Gazing = false;
-            if (!world.HasHazards) return;
-            if (_knownMover.Length != world.MoverCount)
+
+            // 장치가 없는 턴에도 이 턴의 길이로 맞추고 비운다: 앞 턴의 기억이 상태 한 벌에 남지 않게 (M2 §3.1). 판단은 그대로다.
+            int movers = world.HasHazards ? world.MoverCount : 0;
+            if (_knownMover.Length != movers)
             {
-                _knownMover = new int[world.MoverCount];
-                _missesMover = new bool[world.MoverCount];
-                _shiesMover = new bool[world.MoverCount];
+                _knownMover = movers == 0 ? Array.Empty<int>() : new int[movers];
+                _missesMover = movers == 0 ? Array.Empty<bool>() : new bool[movers];
+                _shiesMover = movers == 0 ? Array.Empty<bool>() : new bool[movers];
             }
 
-            if (_gazed.Length != world.Course.Stalls.Length) _gazed = new bool[world.Course.Stalls.Length];
+            int stalls = world.HasHazards ? world.Course.Stalls.Length : 0;
+            if (_gazed.Length != stalls) _gazed = stalls == 0 ? Array.Empty<bool>() : new bool[stalls];
             Array.Clear(_knownMover, 0, _knownMover.Length);
+            Array.Clear(_missesMover, 0, _missesMover.Length);
+            Array.Clear(_shiesMover, 0, _shiesMover.Length);
             Array.Clear(_gazed, 0, _gazed.Length);
+        }
+
+        // 길이는 Reset 이 이 턴의 장치 수로 맞춘다 (차림이라 견주기만 한다)
+        private void VisitHazards<TV>(ref TV v) where TV : struct, IStateVisitor
+        {
+            v.Check((uint)_knownMover.Length);
+            v.Check((uint)_gazed.Length);
+            for (int i = 0; i < _knownMover.Length; i++)
+            {
+                _knownMover[i] = v.Int(_knownMover[i]);
+                _missesMover[i] = v.Bool(_missesMover[i]);
+                _shiesMover[i] = v.Bool(_shiesMover[i]);
+            }
+
+            for (int i = 0; i < _gazed.Length; i++)
+            {
+                _gazed[i] = v.Bool(_gazed[i]);
+            }
+
+            _hazardRng.Visit(ref v);
+            _gazeUntil = v.Int(_gazeUntil);
+            _gazeStall = v.Int(_gazeStall);
+            Gazing = v.Bool(Gazing);
         }
 
         // 나비는 젖은 바닥이 깔린 틈을 꺼린다

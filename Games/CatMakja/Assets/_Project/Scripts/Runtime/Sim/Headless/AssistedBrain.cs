@@ -17,6 +17,11 @@ namespace CatGames.CatMakja.Sim.Headless
             _inner.Reset(world, catIndex, seed);
         }
 
+        public void Visit<TV>(ref TV v) where TV : struct, IStateVisitor
+        {
+            _inner.Visit(ref v);
+        }
+
         public SimInput Think(World world)
         {
             SimInput input = _inner.Think(world);

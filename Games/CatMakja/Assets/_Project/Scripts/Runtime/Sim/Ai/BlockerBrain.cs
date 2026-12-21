@@ -35,6 +35,25 @@ namespace CatGames.CatMakja.Sim.Ai
         public float PostX => _postX;
         public float PostY => _postY;
 
+        // 칠판은 함께 쓰는 것이라 담는 쪽 (TurnRunner) 이 한 번 지난다
+        protected override void VisitOwn<TV>(ref TV v)
+        {
+            _charging = v.Bool(_charging);
+            _staggerTicks = v.Int(_staggerTicks);
+            _waitTicks = v.Int(_waitTicks);
+            _yieldTicks = v.Int(_yieldTicks);
+            _wasTumbling = v.Bool(_wasTumbling);
+            _follow = v.Bool(_follow);
+            _retreatChoke = v.Int(_retreatChoke);
+            _retreat = v.Bool(_retreat);
+            _chargeChoke = v.Int(_chargeChoke);
+            _patienceChoke = v.Int(_patienceChoke);
+            _patient = v.Bool(_patient);
+            _postX = v.Float(_postX);
+            _postY = v.Float(_postY);
+            VisitPlans(ref v);
+        }
+
         protected override void OnReset(World world)
         {
             _charging = false;

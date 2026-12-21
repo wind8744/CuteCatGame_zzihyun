@@ -4,7 +4,7 @@ using CatGames.CatMakja.Sim.Ai;
 namespace CatGames.CatMakja.Sim.Headless
 {
     /// <summary>두뇌만으로 턴 하나를 끝까지 돌린다. 게임과 같은 세계, 같은 두뇌다 (허브 §14.1).</summary>
-    public sealed class TurnRunner
+    public sealed class TurnRunner : ISimState
     {
         private readonly SimConfig _config;
         private readonly World _world;
@@ -26,6 +26,7 @@ namespace CatGames.CatMakja.Sim.Headless
         }
 
         public World World => _world;
+        public TeamBoard Board => _board;
 
         /// <summary>자리를 정한다. blockers 의 앞에서 blockerCount 개를 쓴다.</summary>
         public void Setup(Seat runner, Seat[] blockers, int blockerCount)
@@ -66,6 +67,20 @@ namespace CatGames.CatMakja.Sim.Headless
             stats?.Observe(_world);
             stats?.Finish(_world);
             return _world.Record;
+        }
+
+        /// <summary>
+        /// 상태 한 벌 (M2 §3.1): 세계, 막는 편 칠판, 자리마다의 두뇌 (사람 자리의 손 포함). 자리와 소품은 Setup 이 정하는 설정이다.
+        /// 같은 Setup 으로 Begin 한 다른 TurnRunner 에 SimState.Copy 로 옮기면 그 뒤의 걸음이 바이트와 사건까지 같다.
+        /// </summary>
+        public void Visit<TV>(ref TV v) where TV : struct, IStateVisitor
+        {
+            _world.Visit(ref v);
+            _board.Visit(ref v);
+            for (int i = 0; i < _world.CatCount; i++)
+            {
+                _brains[i].Visit(ref v);
+            }
         }
 
         /// <summary>턴을 차린다. 그 뒤 Step 을 끝날 때까지 부른다.</summary>

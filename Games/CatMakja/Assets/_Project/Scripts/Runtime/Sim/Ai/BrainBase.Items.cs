@@ -110,6 +110,35 @@ namespace CatGames.CatMakja.Sim.Ai
             return false;
         }
 
+        private void VisitItems<TV>(ref TV v) where TV : struct, IStateVisitor
+        {
+            for (int i = 0; i < World.MaxFieldItems; i++)
+            {
+                _knownSerial[i] = v.Int(_knownSerial[i]);
+                _ignored[i] = v.Bool(_ignored[i]);
+                _returns[i] = v.Bool(_returns[i]);
+                _chases[i] = v.Bool(_chases[i]);
+            }
+
+            for (int i = 0; i < World.MaxCats; i++)
+            {
+                _fooledByBox[i] = v.Bool(_fooledByBox[i]);
+                _wasRiding[i] = v.Bool(_wasRiding[i]);
+                _shies[i] = v.Bool(_shies[i]);
+                _vacuumTiming[i] = v.Float(_vacuumTiming[i]);
+                _wasBoxed[i] = v.Bool(_wasBoxed[i]);
+            }
+
+            _itemRng.Visit(ref v);
+            _nextItemThink = v.Int(_nextItemThink);
+            _lastUseTick = v.Int(_lastUseTick);
+            _chaseUntil = v.Int(_chaseUntil);
+            _chaseSlot = v.Int(_chaseSlot);
+            _stuckTicks = v.Int(_stuckTicks);
+            _stuckX = v.Float(_stuckX);
+            _stuckY = v.Float(_stuckY);
+        }
+
         private void ResetItems(uint seed)
         {
             _itemRng = new SimRandom(SimRandom.Mix(seed ^ ItemStream, (uint)Me + 1u));

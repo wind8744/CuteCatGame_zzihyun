@@ -66,6 +66,26 @@ namespace CatGames.CatMakja.Sim
             _challenge = first;
         }
 
+        private void VisitRules<TV>(ref TV v) where TV : struct, IStateVisitor
+        {
+            _phase = (TurnPhase)v.Int((int)_phase);
+            _prepTicks = v.Int(_prepTicks);
+            _clockTicks = v.Int(_clockTicks);
+            _finished = v.Bool(_finished);
+            _bestY = v.Float(_bestY);
+            _chokesPassed = v.Int(_chokesPassed);
+            _grit = v.Int(_grit);
+            _stopsThisChoke = v.Int(_stopsThisChoke);
+            _armorTicks = v.Int(_armorTicks);
+            _stuckTicks = v.Int(_stuckTicks);
+            _stallAnchorY = v.Float(_stallAnchorY);
+            _stallTicks = v.Int(_stallTicks);
+            _maxStallTicks = v.Int(_maxStallTicks);
+            _watchdogCount = v.Int(_watchdogCount);
+            _hasChallenge = v.Bool(_hasChallenge);
+            _challenge = SimState.Visit(ref v, _challenge);
+        }
+
         private void ResetRules()
         {
             _phase = TurnPhase.Prep;

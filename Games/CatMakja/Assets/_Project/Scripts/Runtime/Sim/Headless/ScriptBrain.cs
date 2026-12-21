@@ -30,6 +30,12 @@ namespace CatGames.CatMakja.Sim.Headless
             _tick = (int)(seed % PhaseSpread);
         }
 
+        public void Visit<TV>(ref TV v) where TV : struct, IStateVisitor
+        {
+            _cat = v.Int(_cat);
+            _tick = v.Int(_tick);
+        }
+
         public SimInput Think(World world)
         {
             int t = _tick++;

@@ -45,6 +45,22 @@ namespace CatGames.CatMakja.Sim.Ai
             OnReset(world);
         }
 
+        /// <summary>상태 한 벌의 두뇌 몫 (M2 §3.1): 공통, 소품 앞, 장치 앞, 그리고 두뇌마다의 것 (VisitOwn). 수치와 성격은 설정이다.</summary>
+        public void Visit<TV>(ref TV v) where TV : struct, IStateVisitor
+        {
+            Me = v.Int(Me);
+            _rng.Visit(ref v);
+            _out = SimState.Visit(ref v, _out);
+            LapseUntil = v.Int(LapseUntil);
+            _nextLapseRoll = v.Int(_nextLapseRoll);
+            _mistakeUntil = v.Int(_mistakeUntil);
+            Mistake = (MistakeKind)v.Int((int)Mistake);
+            _bag.Visit(ref v);
+            VisitItems(ref v);
+            VisitHazards(ref v);
+            VisitOwn(ref v);
+        }
+
         public SimInput Think(World world)
         {
             _out = default;
@@ -78,6 +94,9 @@ namespace CatGames.CatMakja.Sim.Ai
         }
 
         protected abstract void OnReset(World world);
+
+        /// <summary>그 두뇌만의 틱 사이 상태를 지난다 (ISimState.Visit 의 끝).</summary>
+        protected abstract void VisitOwn<TV>(ref TV v) where TV : struct, IStateVisitor;
 
         protected abstract void OnThink(World world);
 

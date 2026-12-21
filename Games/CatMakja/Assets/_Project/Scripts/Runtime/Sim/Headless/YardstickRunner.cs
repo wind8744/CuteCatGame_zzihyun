@@ -22,6 +22,13 @@ namespace CatGames.CatMakja.Sim.Headless
             _mashes = mashes;
         }
 
+        protected override void VisitOwn<TV>(ref TV v)
+        {
+            _choke = v.Int(_choke);
+            _gap = v.Int(_gap);
+            _nextGapThink = v.Int(_nextGapThink);
+        }
+
         protected override void OnReset(World world)
         {
             _choke = -1;

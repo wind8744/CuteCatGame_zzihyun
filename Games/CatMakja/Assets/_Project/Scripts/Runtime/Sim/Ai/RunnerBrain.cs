@@ -37,6 +37,26 @@ namespace CatGames.CatMakja.Sim.Ai
         {
         }
 
+        protected override void VisitOwn<TV>(ref TV v)
+        {
+            _choke = v.Int(_choke);
+            _gap = v.Int(_gap);
+            _nextGapThink = v.Int(_nextGapThink);
+            _dodgeUntil = v.Int(_dodgeUntil);
+            _dodgeX = v.Float(_dodgeX);
+            _dodgeY = v.Float(_dodgeY);
+            _feintUntil = v.Int(_feintUntil);
+            _feintCool = v.Int(_feintCool);
+            _strikeTicks = v.Int(_strikeTicks);
+            _strikeDelay = v.Int(_strikeDelay);
+            _avoidChoke = v.Int(_avoidChoke);
+            _avoidGap = v.Int(_avoidGap);
+            _wasDown = v.Bool(_wasDown);
+            _zoneChoke = v.Int(_zoneChoke);
+            _zoneTicks = v.Int(_zoneTicks);
+            _dodgeRollTick = v.Int(_dodgeRollTick);
+        }
+
         protected override void OnReset(World world)
         {
             _choke = -1;

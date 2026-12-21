@@ -26,6 +26,13 @@ namespace CatGames.CatMakja.Sim.Ai
             _repeats = 0;
         }
 
+        /// <summary>상태 한 벌의 실수 주머니 몫. 무게는 성격이 정한다.</summary>
+        internal void Visit<TV>(ref TV v) where TV : struct, IStateVisitor
+        {
+            _last = (MistakeKind)v.Int((int)_last);
+            _repeats = v.Int(_repeats);
+        }
+
         /// <summary>roll (0..1) 로 하나를 뽑는다. 지금 할 수 없는 실수(놓은 소품이 없다, 달리는 쪽이다)는 빼고 뽑는다.</summary>
         public MistakeKind Draw(float roll, bool hasOwnItem, bool canOwnGoal)
         {

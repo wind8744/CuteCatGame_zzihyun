@@ -22,6 +22,17 @@ namespace CatGames.CatMakja.Sim.Ai
         /// <summary>졸고 있는가 (모찌의 버릇. 뷰가 졸음을 그린다).</summary>
         public bool Dozing { get; private set; }
 
+        private void VisitPlans<TV>(ref TV v) where TV : struct, IStateVisitor
+        {
+            _planning = v.Bool(_planning);
+            _planUntil = v.Int(_planUntil);
+            _planX = v.Float(_planX);
+            _planY = v.Float(_planY);
+            _dropX = v.Float(_dropX);
+            _wakeAt = v.Int(_wakeAt);
+            Dozing = v.Bool(Dozing);
+        }
+
         protected override void SteerVacuum(World world, CatBody me)
         {
             // 깃발 고양이를 향해 내려가며 밀고, 밀었거나 지나쳤으면 자리를 비우지 않게 바로 내린다

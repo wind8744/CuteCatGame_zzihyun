@@ -70,5 +70,42 @@ namespace CatGames.CatMakja.Sim
 
         /// <summary>날아가거나 구르거나 떨어지거나 일어나는 중인가 (조작 불가).</summary>
         public bool Tumbling => State == CatState.Air || State == CatState.Roll || State == CatState.GetUp || State == CatState.Fall;
+
+        /// <summary>상태 한 벌의 고양이 몫 (M2 §3.1). 몸의 값 (Spec) 은 차림이라 견주기만 한다.</summary>
+        internal void Visit<TV>(ref TV v) where TV : struct, IStateVisitor
+        {
+            v.Check(SimState.Print(Spec));
+            Team = v.Int(Team);
+            IsRunner = v.Bool(IsRunner);
+            X = v.Float(X);
+            Y = v.Float(Y);
+            Vx = v.Float(Vx);
+            Vy = v.Float(Vy);
+            PrevX = v.Float(PrevX);
+            PrevY = v.Float(PrevY);
+            State = (CatState)v.Int((int)State);
+            StateTicks = v.Int(StateTicks);
+            CooldownTicks = v.Int(CooldownTicks);
+            ImmuneTicks = v.Int(ImmuneTicks);
+            HoldTicks = v.Int(HoldTicks);
+            FaceX = v.Float(FaceX);
+            FaceY = v.Float(FaceY);
+            LungeX = v.Float(LungeX);
+            LungeY = v.Float(LungeY);
+            LungePower = v.Float(LungePower);
+            LungeCharged = v.Bool(LungeCharged);
+            HitDone = v.Bool(HitDone);
+            Chasing = v.Bool(Chasing);
+            ShoveConsumed = v.Bool(ShoveConsumed);
+            LaunchedBy = v.Int(LaunchedBy);
+            Item = (ItemKind)v.Int((int)Item);
+            ItemUses = v.Int(ItemUses);
+            ItemUsesFull = v.Int(ItemUsesFull);
+            ItemCooldownTicks = v.Int(ItemCooldownTicks);
+            ItemConsumed = v.Bool(ItemConsumed);
+            ItemAskTicks = v.Int(ItemAskTicks);
+            BoxTicks = v.Int(BoxTicks);
+            BoxHits = v.Int(BoxHits);
+        }
     }
 }

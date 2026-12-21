@@ -37,6 +37,12 @@ namespace CatGames.CatMakja.Sim
             while (_chokesPassed < _course.Chokes.Length && y > _course.Chokes[_chokesPassed].Y + clear) _chokesPassed++;
         }
 
+        private void VisitPractice<TV>(ref TV v) where TV : struct, IStateVisitor
+        {
+            _isPractice = v.Bool(_isPractice);
+            _hasPracticeGrit = v.Bool(_hasPracticeGrit);
+        }
+
         private void StepPractice()
         {
             _clockTicks++;

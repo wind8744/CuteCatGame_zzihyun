@@ -42,6 +42,12 @@ namespace CatGames.CatMakja.Sim
             return sigma * MathF.Sqrt(-2f * DetMath.Log(u)) * DetMath.Cos(TwoPi * v);
         }
 
+        /// <summary>상태 한 벌의 난수 몫 (M2 §3.1).</summary>
+        internal void Visit<TV>(ref TV v) where TV : struct, IStateVisitor
+        {
+            _state = v.UInt(_state);
+        }
+
         private static uint Scramble(uint x)
         {
             x ^= x >> 16;

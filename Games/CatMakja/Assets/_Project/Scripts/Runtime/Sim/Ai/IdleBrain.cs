@@ -11,5 +11,9 @@ namespace CatGames.CatMakja.Sim.Ai
         {
             return default;
         }
+
+        public void Visit<TV>(ref TV v) where TV : struct, IStateVisitor
+        {
+        }
     }
 }

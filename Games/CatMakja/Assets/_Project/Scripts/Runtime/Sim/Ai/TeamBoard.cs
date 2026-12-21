@@ -3,7 +3,7 @@ namespace CatGames.CatMakja.Sim.Ai
     /// <summary>
     /// 막는 편의 칠판 (허브 §10.1): 누가 앞을 맡는지, 누가 언제 밀쳤는지. 세계 상태만 읽으므로 사람이 낀 팀에서도 같다.
     /// </summary>
-    public sealed class TeamBoard
+    public sealed class TeamBoard : ISimState
     {
         private const int Never = -100000;
 
@@ -44,6 +44,24 @@ namespace CatGames.CatMakja.Sim.Ai
                 _prev[i] = CatState.Free;
                 _postChoke[i] = -1;
             }
+        }
+
+        /// <summary>상태 한 벌의 칠판 몫 (M2 §3.1). 거리 수치는 설정이다.</summary>
+        public void Visit<TV>(ref TV v) where TV : struct, IStateVisitor
+        {
+            for (int i = 0; i < World.MaxCats; i++)
+            {
+                _human[i] = v.Bool(_human[i]);
+                _rearGuard[i] = v.Bool(_rearGuard[i]);
+                _lastShove[i] = v.Int(_lastShove[i]);
+                _shoveChoke[i] = v.Int(_shoveChoke[i]);
+                _prev[i] = (CatState)v.Int((int)_prev[i]);
+                _postChoke[i] = v.Int(_postChoke[i]);
+            }
+
+            _tick = v.Int(_tick);
+            _front = v.Int(_front);
+            _frontChoke = v.Int(_frontChoke);
         }
 
         public void SetHuman(int cat, bool human)

@@ -7,7 +7,7 @@ namespace CatGames.CatMakja.Sim
     /// 한 턴의 고정 스텝(60 Hz) 세계: 깃발 고양이 하나와 막는 고양이들, 골목의 벽과 장치, 근성과 시계 (허브 §7.1).
     /// 같은 씨앗과 입력이면 같은 결과가 나오고, Step 은 할당하지 않는다.
     /// </summary>
-    public sealed partial class World
+    public sealed partial class World : ISimState
     {
         public const int MaxCats = 4;
         public const int MaxBlockers = MaxCats - 1;
@@ -243,7 +243,31 @@ namespace CatGames.CatMakja.Sim
             StepRules();
         }
 
-        /// <summary>결정성 검사용: 지금 상태를 한 수로 줄인다.</summary>
+        /// <summary>
+        /// 상태 한 벌의 세계 몫 (M2 §3.1): 고양이, 반응 지연이 보는 기록, 벽과 상자 더미, 규칙, 소품, 장치, 연습.
+        /// 생성자가 코스와 수치에서 정한 것은 지나지 않는다. 사건은 상태가 아니다 (Step 이 비운다).
+        /// </summary>
+        public void Visit<TV>(ref TV v) where TV : struct, IStateVisitor
+        {
+            v.Check((uint)_segments.Length);
+            v.Check((uint)_boxes.Length);
+            v.Check((uint)_movers.Length);
+            _catCount = v.Int(_catCount);
+            _tick = v.Int(_tick);
+            for (int i = 0; i < _catCount; i++)
+            {
+                _cats[i].Visit(ref v);
+            }
+
+            VisitHistory(ref v);
+            VisitWalls(ref v);
+            VisitRules(ref v);
+            VisitItems(ref v);
+            VisitHazards(ref v);
+            VisitPractice(ref v);
+        }
+
+        /// <summary>결정성 검사용: 지금 상태의 일부 (몸, 시계, 근성, 소품, 장치의 자리) 를 한 수로 줄인다. 모든 상태는 SimState.Hash 다.</summary>
         public uint StateHash()
         {
             uint h = 2166136261u;
@@ -323,6 +347,57 @@ namespace CatGames.CatMakja.Sim
                 FaceY = c.FaceY,
                 Boxed = c.Boxed,
             };
+        }
+
+        // 반응 지연이 볼 수 있는 것만 지난다: 있는 고양이의, 쌓인 만큼 (오래된 것부터). 나머지 칸은 읽히지 않는다.
+        private void VisitHistory<TV>(ref TV v) where TV : struct, IStateVisitor
+        {
+            _historyCount = v.Int(_historyCount);
+            _historyHead = v.Int(_historyHead);
+            for (int i = 0; i < _catCount; i++)
+            {
+                int row = i * HistoryLength;
+                for (int k = 0; k < _historyCount; k++)
+                {
+                    ref CatSnapshot s = ref _history[row + (_historyHead - _historyCount + k + HistoryLength) % HistoryLength];
+                    s.X = v.Float(s.X);
+                    s.Y = v.Float(s.Y);
+                    s.Vx = v.Float(s.Vx);
+                    s.Vy = v.Float(s.Vy);
+                    s.State = (CatState)v.Int((int)s.State);
+                    s.HoldTime = v.Float(s.HoldTime);
+                    s.Cooldown = v.Float(s.Cooldown);
+                    s.Immune = v.Float(s.Immune);
+                    s.FaceX = v.Float(s.FaceX);
+                    s.FaceY = v.Float(s.FaceY);
+                    s.Boxed = v.Bool(s.Boxed);
+                }
+            }
+        }
+
+        // 서 있는 벽, 상자 더미가 맞은 횟수, 길목마다 열린 틈. 무너진 더미는 무너진 차례로 틈 끝에 붙으므로 틈 자체도 지난다.
+        private void VisitWalls<TV>(ref TV v) where TV : struct, IStateVisitor
+        {
+            for (int i = 0; i < _segments.Length; i++)
+            {
+                _segments[i].Active = v.Bool(_segments[i].Active);
+            }
+
+            for (int i = 0; i < _boxes.Length; i++)
+            {
+                _boxes[i].Hits = v.Int(_boxes[i].Hits);
+                _boxes[i].LastHitTick = v.Int(_boxes[i].LastHitTick);
+            }
+
+            for (int c = 0; c < _gapCounts.Length; c++)
+            {
+                _gapCounts[c] = v.Int(_gapCounts[c]);
+                GapData[] gaps = _gaps[c];
+                for (int g = 0; g < gaps.Length; g++)
+                {
+                    gaps[g] = SimState.Visit(ref v, gaps[g]);
+                }
+            }
         }
 
         private void PushHistory()

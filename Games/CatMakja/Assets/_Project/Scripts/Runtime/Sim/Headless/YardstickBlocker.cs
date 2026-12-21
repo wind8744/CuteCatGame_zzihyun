@@ -26,6 +26,11 @@ namespace CatGames.CatMakja.Sim.Headless
             _mashes = mashes;
         }
 
+        protected override void VisitOwn<TV>(ref TV v)
+        {
+            _range = v.Float(_range);
+        }
+
         protected override void OnReset(World world)
         {
             _range = GuardRange;

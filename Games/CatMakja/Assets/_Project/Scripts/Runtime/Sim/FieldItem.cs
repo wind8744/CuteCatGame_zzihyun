@@ -46,5 +46,26 @@ namespace CatGames.CatMakja.Sim
         internal int AgeTicks { get; set; }
         internal int LifeTicks { get; set; }
         internal int ArmTicks { get; set; }
+
+        /// <summary>상태 한 벌의 소품 자리 몫 (M2 §3.1). 빈 자리도 지난다 (Serial 이 자리마다 이어진다).</summary>
+        internal void Visit<TV>(ref TV v) where TV : struct, IStateVisitor
+        {
+            Serial = v.Int(Serial);
+            Active = v.Bool(Active);
+            Kind = (ItemKind)v.Int((int)Kind);
+            Owner = v.Int(Owner);
+            X = v.Float(X);
+            Y = v.Float(Y);
+            DirX = v.Float(DirX);
+            DirY = v.Float(DirY);
+            Bounces = v.Int(Bounces);
+            UsesLeft = v.Int(UsesLeft);
+            Armed = v.Bool(Armed);
+            Loose = v.Bool(Loose);
+            IsReturned = v.Bool(IsReturned);
+            AgeTicks = v.Int(AgeTicks);
+            LifeTicks = v.Int(LifeTicks);
+            ArmTicks = v.Int(ArmTicks);
+        }
     }
 }

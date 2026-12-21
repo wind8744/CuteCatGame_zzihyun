@@ -147,6 +147,16 @@ namespace CatGames.CatMakja.Sim
             }
         }
 
+        private void VisitItems<TV>(ref TV v) where TV : struct, IStateVisitor
+        {
+            _hasItems = v.Bool(_hasItems);
+            _itemSerial = v.Int(_itemSerial);
+            for (int i = 0; i < _items.Length; i++)
+            {
+                _items[i].Visit(ref v);
+            }
+        }
+
         private uint FoldItems(uint h)
         {
             for (int i = 0; i < _catCount; i++)

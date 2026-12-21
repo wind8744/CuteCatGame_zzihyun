@@ -10,7 +10,8 @@ namespace CatGames.CatMakja.Tests.Editor
     {
         // 에디터 (Mono, Apple Silicon) 에서 잰 전체 해시. 시뮬의 규칙·수치·해시를 일부러 바꿨을 때만, 실패 메시지의 값으로 고친다.
         // Mono 는 float 의 중간값을 넓게 들고 가므로 (FloatProbe) IL2CPP 빌드의 값과 다르다. 다른 빌드의 값은 M2.md 진행 기록의 표에 있다.
-        private const string EditorTotal = "694a2baa";
+        // v2 (M2 S2): 해시가 상태 한 벌 (SimState.Hash) 이 되어 새로 쟀다. 판은 v1 과 같다.
+        private const string EditorTotal = "83417e2b";
 
         [Test]
         public void Trace_FromTheAssets_MatchesThePinnedEditorTotal()
@@ -48,6 +49,8 @@ namespace CatGames.CatMakja.Tests.Editor
 
             StringAssert.Contains(" human 0 ", trace);
             StringAssert.Contains(" human 1 ", trace);
+            StringAssert.Contains(" blockers 2\n", trace);
+            StringAssert.Contains(" blockers 3\n", trace);
         }
     }
 }
