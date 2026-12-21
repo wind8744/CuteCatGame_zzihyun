@@ -336,8 +336,30 @@ namespace CatGames.CatMakja.Sim.Ai
 
         private void PressAim(float ax, float ay, float sigma)
         {
-            float angle = MathF.Atan2(ay, ax) + (sigma > 0f ? RandomGauss(sigma) : 0f);
-            Press(MathF.Cos(angle), MathF.Sin(angle));
+            Swerve(ax, ay, sigma > 0f ? RandomGauss(sigma) : 0f, out float x, out float y);
+            Press(x, y);
+        }
+
+        // 겨눈 쪽을 angle 만큼 비튼 단위 벡터. 각으로 바꿨다 되돌리지 않고 회전으로 해, 초월함수는 작은 각의 cos·sin 둘이다 (M2 §3.2).
+        // 겨눈 쪽이 0 이면 옛 Atan2(0, 0) 처럼 +x 에서 비튼다.
+        private static void Swerve(float ax, float ay, float angle, out float x, out float y)
+        {
+            float m = MathF.Sqrt(ax * ax + ay * ay);
+            if (m > 0f)
+            {
+                ax /= m;
+                ay /= m;
+            }
+            else
+            {
+                ax = 1f;
+                ay = 0f;
+            }
+
+            float cos = DetMath.Cos(angle);
+            float sin = DetMath.Sin(angle);
+            x = ax * cos - ay * sin;
+            y = ax * sin + ay * cos;
         }
 
         // 한 틈 길목에서 다가오는 깃발 고양이를 보면 모으기 시작한다 (예고가 보인다).
@@ -368,8 +390,8 @@ namespace CatGames.CatMakja.Sim.Ai
             {
                 // 놓는다: 이 틱의 스틱 방향으로 돌진한다
                 _charging = false;
-                float angle = MathF.Atan2(dy, dx) + RandomGauss(Profile.AimSigma);
-                Move(MathF.Cos(angle), MathF.Sin(angle));
+                Swerve(dx, dy, RandomGauss(Profile.AimSigma), out float x, out float y);
+                Move(x, y);
                 return;
             }
 

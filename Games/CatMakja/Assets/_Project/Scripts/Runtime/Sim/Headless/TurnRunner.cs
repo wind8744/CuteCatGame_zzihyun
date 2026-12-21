@@ -46,6 +46,13 @@ namespace CatGames.CatMakja.Sim.Headless
             }
         }
 
+        /// <summary>Setup 뒤에 cat 자리를 사람 자리로 바꾸고 정해진 손을 앉힌다 (골든 트레이스의 대본 입력). 짝꿍 AI 가 양보한다.</summary>
+        public void SetHuman(int cat, IBrain hand)
+        {
+            _brains[cat] = hand ?? throw new ArgumentNullException(nameof(hand));
+            _human[cat] = true;
+        }
+
         /// <summary>턴 하나. challenge 가 있으면 후반이다 (결과가 정해지는 순간 끝난다).</summary>
         public TurnRecord Run(uint seed, TurnRecord? challenge, TurnStats stats)
         {

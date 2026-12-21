@@ -87,7 +87,7 @@ namespace CatGames.CatMakja.Sim
             _watchdogTicks = SimTuning.Ticks(tuning.WatchdogSeconds);
             _carryTicks = SimTuning.Ticks(tuning.WatchdogCarrySeconds);
             _boxGapTicks = SimTuning.Ticks(tuning.BoxHitGap);
-            _aimAssistCos = MathF.Cos(tuning.AimAssistDegrees * (MathF.PI / 180f));
+            _aimAssistCos = DetMath.Cos(tuning.AimAssistDegrees * (MathF.PI / 180f));
 
             InitItems(items);
             BuildWalls(course, out _segments, out _boxes, out _gaps, out _baseGapCounts);
@@ -302,6 +302,7 @@ namespace CatGames.CatMakja.Sim
             c.ItemUsesFull = 0;
             c.ItemCooldownTicks = 0;
             c.ItemConsumed = false;
+            c.ItemAskTicks = 0;
             c.BoxTicks = 0;
             c.BoxHits = 0;
         }

@@ -15,6 +15,12 @@ namespace CatGames.CatMakja.Sim
         /// <summary>소품 버튼이 눌려 있는가. 누른 틱에 한 번 쓴다 (누르고 있어도 다시 쓰지 않는다).</summary>
         public bool Item { get; set; }
 
+        /// <summary>
+        /// 사람이 이 틱에 소품 단추를 막 눌렀다. 세계가 ItemTuning.PressBufferSeconds 동안 기억했다가 쓸 수 있게 되면 쓴다.
+        /// AI 는 Item 을 쓴다 (기억하지 않는다).
+        /// </summary>
+        public bool ItemPress { get; set; }
+
         /// <summary>조준 보정을 쓰는가 (사람만, 허브 §6.1).</summary>
         public bool AimAssist { get; set; }
     }

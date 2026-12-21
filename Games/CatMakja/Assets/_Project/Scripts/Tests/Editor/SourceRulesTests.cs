@@ -17,6 +17,8 @@ namespace CatGames.CatMakja.Tests.Editor
         private const string ScriptsFolder = MakjaPaths.ProjectRoot + "/Scripts";
         private const string RuntimeFolder = ScriptsFolder + "/Runtime";
         private const string PlayModeFolder = ScriptsFolder + "/Tests/PlayMode";
+        private const string SimFolder = RuntimeFolder + "/Sim";
+        private const string HeadlessFolder = SimFolder + "/Headless";
 
         [Test]
         public void Runtime_DoesNotUsePlayerPrefsOrSystemLanguage()
@@ -82,6 +84,23 @@ namespace CatGames.CatMakja.Tests.Editor
         }
 
         [Test]
+        public void Sim_UsesNoLibraryTranscendentals()
+        {
+            // 초월함수는 런타임의 C 라이브러리를 불러 Mono·IL2CPP·기기마다 마지막 비트가 다를 수 있다 (M2 §3.2). 시뮬은 DetMath 만 쓴다.
+            // Sqrt·Abs·Min·Max·Floor 는 IEEE 754 가 정확히 반올림하므로 된다.
+            const string Pattern = @"\b(MathF|Mathf|Math)\s*\.\s*(Sin|Cos|Tan|Atan|Atan2|Asin|Acos|Sinh|Cosh|Tanh|Asinh|Acosh|Atanh|Log|Log10|Log2|Exp|Pow|Cbrt|FusedMultiplyAdd)\b";
+            CollectionAssert.IsEmpty(CodeLinesWith(SimFolder, Pattern, null));
+        }
+
+        [Test]
+        public void Sim_UsesNoUnorderedCollectionsClocksOrSharedRandom()
+        {
+            // 도는 차례가 정해지지 않은 모음, 시계, 밖의 난수는 기기마다 판을 가른다 (M2 §3.2). 헤드리스 보고서 (Headless) 만 Dictionary 를 쓴다.
+            const string Pattern = @"\b(Dictionary|HashSet|ConcurrentDictionary|DateTime|Stopwatch|Environment|Guid)\b|System\.Random|new Random\(|System\.Linq|\.GetHashCode\(";
+            CollectionAssert.IsEmpty(CodeLinesWith(SimFolder, Pattern, HeadlessFolder));
+        }
+
+        [Test]
         public void Runtime_ReadsDevOptions_OnlyBehindTheBuildSwitch()
         {
             // 출시 빌드에서 견줄 값이 경기에 닿는 길이 없다: 읽는 줄마다 BuildFeatures.HasDevOptions 가 앞에 있다
@@ -100,6 +119,25 @@ namespace CatGames.CatMakja.Tests.Editor
             CollectionAssert.AreEqual(new[] { "MatchRunner.cs: _config.Tuning.ShoveRecover = _config.Tuning.ShoveRecoverShort;" }, offenders, "MatchRunner 의 그 줄은 바로 위의 if 가 막는다");
             StringAssert.Contains("if (BuildFeatures.HasDevOptions && Services.TryGet(out DevOptions dev) && dev.IsWhiffShort)", File.ReadAllText(RuntimeFolder + "/Match/MatchRunner.cs"));
             StringAssert.Contains("_whiffButton.gameObject.SetActive(BuildFeatures.HasDevOptions);", File.ReadAllText(RuntimeFolder + "/UI/TitleMenu.cs"));
+        }
+
+        // 주석을 뺀 코드 줄에서 찾는다. skipFolder 아래는 보지 않는다.
+        private static List<string> CodeLinesWith(string folder, string pattern, string skipFolder)
+        {
+            var regex = new Regex(pattern);
+            var found = new List<string>();
+            foreach (string file in Directory.GetFiles(folder, "*.cs", SearchOption.AllDirectories))
+            {
+                if (skipFolder != null && file.Replace('\\', '/').StartsWith(skipFolder + "/", StringComparison.Ordinal)) continue;
+                foreach (string line in File.ReadAllLines(file))
+                {
+                    int comment = line.IndexOf("//", StringComparison.Ordinal);
+                    string code = comment < 0 ? line : line.Substring(0, comment);
+                    if (regex.IsMatch(code)) found.Add(Path.GetFileName(file) + ": " + line.Trim());
+                }
+            }
+
+            return found;
         }
 
         private static string[] FilesWith(string folder, string pattern)

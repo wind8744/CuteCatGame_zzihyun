@@ -60,7 +60,7 @@ namespace CatGames.CatMakja.Match
         private float _hitStop;
         private float _sinceHitStop;
         private bool _pressQueued;
-        private float _itemQueuedLeft;
+        private bool _itemQueued;
         private ItemKind _playerItem;
         private TurnRecord _first;
         private TurnRecord _second;
@@ -284,7 +284,7 @@ namespace CatGames.CatMakja.Match
         /// <summary>소품 단추가 눌렸다. 구르거나 날고 있으면 조금 기다렸다가 쓴다.</summary>
         public void QueueItem()
         {
-            if (_stage == MatchStage.Run) _itemQueuedLeft = _feel.ItemPressBuffer;
+            if (_stage == MatchStage.Run) _itemQueued = true;
         }
 
         /// <summary>
@@ -399,7 +399,6 @@ namespace CatGames.CatMakja.Match
             float worldDelta = deltaTime * _slow.Scale;
             _slow.Pass(deltaTime);
             _accumulator += worldDelta;
-            _itemQueuedLeft -= worldDelta;
             int steps = 0;
 
             // 누른 프레임에는 다음 틱을 당겨 돈다. 당겨 쓴 시간은 빚(음수)으로 남아 다음 프레임들이 갚으므로 시계는 빨라지지 않는다.
@@ -443,11 +442,13 @@ namespace CatGames.CatMakja.Match
                 _pressQueued = false;
             }
 
-            if (_itemQueuedLeft > 0f)
+            // 기억하는 것은 세계다 (ItemTuning.PressBufferSeconds). 여기서는 누른 틱 하나만 넘긴다.
+            if (_itemQueued)
             {
                 SimInput input = _inputs[me];
-                input.Item = true;
+                input.ItemPress = true;
                 _inputs[me] = input;
+                _itemQueued = false;
             }
 
             _trail.Keep();
@@ -461,7 +462,6 @@ namespace CatGames.CatMakja.Match
             for (int i = 0; i < events.Count; i++)
             {
                 SimEvent e = events[i];
-                if (e.Type == SimEventType.ItemUsed && e.Actor == me) _itemQueuedLeft = 0f;
                 AddHitStop(e);
                 SimEventRaised?.Invoke(e);
             }
@@ -591,7 +591,7 @@ namespace CatGames.CatMakja.Match
             _hitStop = 0f;
             _sinceHitStop = _feel.HitStopRepeatWindow;
             _pressQueued = false;
-            _itemQueuedLeft = 0f;
+            _itemQueued = false;
             _hasReplay = false;
             _slow.BeginTurn();
             _tape?.Clear();

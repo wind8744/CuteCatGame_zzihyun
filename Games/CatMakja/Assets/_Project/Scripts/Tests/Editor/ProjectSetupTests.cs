@@ -25,6 +25,13 @@ namespace CatGames.CatMakja.Tests.Editor
         }
 
         [Test]
+        public void Il2CppArguments_TurnOffFusedMultiplyAdd()
+        {
+            // 온라인 대전의 결정성 (M2 §3.2): IL2CPP 의 C++ 가 곱하고 더하기를 합치지 않는다
+            StringAssert.Contains("-ffp-contract=off", PlayerSettings.GetAdditionalIl2CppArgs());
+        }
+
+        [Test]
         public void IosScenes_DoNotContainTheProtoScene()
         {
             CollectionAssert.DoesNotContain(ProjectSetup.GameScenes(), MakjaPaths.ProtoScene);

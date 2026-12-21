@@ -32,6 +32,9 @@ namespace CatGames.CatMakja.Editor
         private const string TemplateSettingsFolder = "Assets/Settings";
         private const string TemplateScenesFolder = "Assets/Scenes";
         internal const string StatisticsSetting = "submitAnalytics";
+
+        // IL2CPP 가 뽑은 C++ 의 a·b+c 를 FMA 로 합치지 않는다 (M2 §3.2). 합쳐지면 같은 입력에서도 빌드·기기마다 시뮬이 갈린다.
+        internal const string Il2CppArguments = "--compiler-flags=-ffp-contract=off";
         private const string KeepFileName = ".gitkeep";
 
         /// <summary>플레이어에 들어가는 씬. Boot 가 0번이다. IosBuild 가 이 목록만 넘긴다.</summary>
@@ -171,6 +174,7 @@ namespace CatGames.CatMakja.Editor
 
             PlayerSettings.bundleVersion = Version;
             PlayerSettings.iOS.buildNumber = BuildNumber;
+            PlayerSettings.SetAdditionalIl2CppArgs(Il2CppArguments);
             ApplyIcons();
             ApplyLaunchScreen();
             TurnOffStatistics();

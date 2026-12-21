@@ -38,7 +38,8 @@ namespace CatGames.CatMakja.Sim
         {
             float u = 1f - Next();
             float v = Next();
-            return sigma * MathF.Sqrt(-2f * MathF.Log(u)) * MathF.Cos(TwoPi * v);
+            // 상자–뮬러. 로그와 코사인은 DetMath 라 기기마다 같다. 수를 둘 뽑는 것은 그대로라 씨앗의 흐름이 같다.
+            return sigma * MathF.Sqrt(-2f * DetMath.Log(u)) * DetMath.Cos(TwoPi * v);
         }
 
         private static uint Scramble(uint x)

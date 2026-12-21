@@ -11,6 +11,7 @@ namespace CatGames.CatMakja.Data
         [SerializeField] private int _usesPerTurn;
         [SerializeField] private int _vacuumUsesPerTurn;
         [SerializeField] private float _reuseSeconds;
+        [SerializeField] private float _pressBufferSeconds;
         [SerializeField] private float _frontDegrees;
 
         // 털실 뭉치
@@ -70,6 +71,7 @@ namespace CatGames.CatMakja.Data
                 UsesPerTurn = _usesPerTurn,
                 VacuumUsesPerTurn = _vacuumUsesPerTurn,
                 ReuseSeconds = _reuseSeconds,
+                PressBufferSeconds = _pressBufferSeconds,
                 FrontDegrees = _frontDegrees,
                 YarnThrowSeconds = _yarnThrowSeconds,
                 YarnSpeed = _yarnSpeed,

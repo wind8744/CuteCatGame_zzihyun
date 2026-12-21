@@ -104,9 +104,11 @@ namespace CatGames.CatMakja.Tests.Editor
         // S4: AI 의 실수 주머니(허브 §10.3)가 소품 없는 판에도 듣고 난이도와 모찌의 시작값이 바뀌어 새로 쟀다.
         // 맵이 넷이 되며 체급의 빠르기(통통 0.94, 날쌘 1.03)를 다시 맞춰 새로 쟀다. 장치가 없는 맵의 규칙은 그대로다.
         // 병합 전 리뷰 묶음 가: 헛친 회복 0.45 s, 헛친 상대 받아치기, 단계마다의 모아 치기를 넣어 새로 쟀다.
-        [TestCase(5u, true, 2364137839u)]
-        [TestCase(77u, false, 406211125u)]
-        [TestCase(4242u, true, 884876908u)]
+        // M2 S1 결정성 울타리: 초월함수를 DetMath 로, 청소기 돌기와 AI 의 조준 흔들림을 벡터 회전으로, 소품 누름 기억을 시뮬 안으로 옮겨 새로 쟀다
+        // (판의 느낌은 같고 궤적의 마지막 비트가 바뀐다. 밸런스 보고는 M2.md 진행 기록).
+        [TestCase(5u, true, 3131662803u)]
+        [TestCase(77u, false, 3528973299u)]
+        [TestCase(4242u, true, 3654989065u)]
         public void Match_KnownSeed_PlaysOutExactlyAsBefore(uint seed, bool playerRunsFirst, uint expected)
         {
             MatchDirector director = NewDirector(_feel);

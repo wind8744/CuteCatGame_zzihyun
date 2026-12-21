@@ -24,6 +24,7 @@ namespace CatGames.CatMakja.Sim
         private int _itemSerial;
 
         private int _reuseTicks;
+        private int _pressBufferTicks;
         private int _throwTicks;
         private int _placeTicks;
         private int _mountTicks;
@@ -42,7 +43,8 @@ namespace CatGames.CatMakja.Sim
         private int _rideTicks;
         private int _dizzyTicks;
         private float _frontCos;
-        private float _turnPerTick;
+        private float _turnCos;
+        private float _turnSin;
         private float _crashSin;
 
         public ItemTuning Items => _it;
@@ -108,6 +110,7 @@ namespace CatGames.CatMakja.Sim
             }
 
             _reuseTicks = SimTuning.Ticks(t.ReuseSeconds);
+            _pressBufferTicks = SimTuning.Ticks(t.PressBufferSeconds);
             _throwTicks = SimTuning.Ticks(t.YarnThrowSeconds);
             _placeTicks = SimTuning.Ticks(t.SpringPlaceSeconds);
             _mountTicks = SimTuning.Ticks(t.VacuumMountSeconds);
@@ -125,9 +128,11 @@ namespace CatGames.CatMakja.Sim
             _startleJumpTicks = SimTuning.Ticks(t.CucumberJumpSeconds);
             _rideTicks = SimTuning.Ticks(t.VacuumSeconds);
             _dizzyTicks = SimTuning.Ticks(t.VacuumDizzySeconds);
-            _frontCos = MathF.Cos(t.FrontDegrees * DegToRad);
-            _turnPerTick = t.VacuumTurnDegrees * DegToRad * Dt;
-            _crashSin = MathF.Sin(t.VacuumCrashDegrees * DegToRad);
+            _frontCos = DetMath.Cos(t.FrontDegrees * DegToRad);
+            float turnPerTick = t.VacuumTurnDegrees * DegToRad * Dt;
+            _turnCos = DetMath.Cos(turnPerTick);
+            _turnSin = DetMath.Sin(turnPerTick);
+            _crashSin = DetMath.Sin(t.VacuumCrashDegrees * DegToRad);
         }
 
         private void ResetItems()
@@ -165,6 +170,15 @@ namespace CatGames.CatMakja.Sim
         // 고양이의 틱에서 소품에 딸린 것. 이번 틱의 몸을 여기서 다 움직였으면 참이다.
         private bool StepCatItem(CatBody c, ref SimInput input)
         {
+            // 사람의 누름은 잠깐 기억했다가 쓸 수 있게 되면 쓴다 (구르거나 날다가 누른 것). 시뮬 안에 있어야 온라인에서
+            // 보내는 입력이 "누른 틱" 하나로 끝나고 모든 기기가 같은 틱에 쓴다 (M2 §3.2). 쓰면 UseItem 이 지운다.
+            if (input.ItemPress) c.ItemAskTicks = _pressBufferTicks;
+            if (c.ItemAskTicks > 0)
+            {
+                c.ItemAskTicks--;
+                input.Item = true;
+            }
+
             if (!input.Item) c.ItemConsumed = false;
             if (c.ItemCooldownTicks > 0) c.ItemCooldownTicks--;
             if (c.BoxTicks > 0)
@@ -223,6 +237,7 @@ namespace CatGames.CatMakja.Sim
         {
             c.ItemConsumed = true;
             c.ItemCooldownTicks = _reuseTicks;
+            c.ItemAskTicks = 0;
             c.ItemUses--;
             Aim(c, ref input, c.Item == ItemKind.Yarn ? _it.YarnAimRange : 0f);
             _events.Add(SimEventType.ItemUsed, c.Index, -1, c.X, c.Y, (float)c.Item, 0);
@@ -476,15 +491,20 @@ namespace CatGames.CatMakja.Sim
             if (m < MoveDeadZone) return;
             mx /= m;
             my /= m;
-            float cross = c.FaceX * my - c.FaceY * mx;
+
+            // 각을 거치지 않고 벡터로 돈다: 틱마다 초월함수가 없다 (M2 §3.2). 한 틱에 돌 수 있는 안이면 스틱 쪽을 바로 보고,
+            // 넘으면 외적의 부호 쪽으로 한 틱 몫만 돈다. 부호는 −0 까지 본다 (정반대를 볼 때 옛 Atan2 와 같은 쪽으로 돈다).
+            float fx = mx;
+            float fy = my;
             float dot = c.FaceX * mx + c.FaceY * my;
-            float angle = MathF.Atan2(cross, dot);
-            if (angle > _turnPerTick) angle = _turnPerTick;
-            else if (angle < -_turnPerTick) angle = -_turnPerTick;
-            float cos = MathF.Cos(angle);
-            float sin = MathF.Sin(angle);
-            float fx = c.FaceX * cos - c.FaceY * sin;
-            float fy = c.FaceX * sin + c.FaceY * cos;
+            if (dot < _turnCos)
+            {
+                float cross = c.FaceX * my - c.FaceY * mx;
+                float sin = BitConverter.SingleToInt32Bits(cross) < 0 ? -_turnSin : _turnSin;
+                fx = c.FaceX * _turnCos - c.FaceY * sin;
+                fy = c.FaceX * sin + c.FaceY * _turnCos;
+            }
+
             float n = MathF.Sqrt(fx * fx + fy * fy);
             c.FaceX = fx / n;
             c.FaceY = fy / n;

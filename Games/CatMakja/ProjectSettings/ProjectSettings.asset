@@ -720,7 +720,7 @@ PlayerSettings:
   suppressCommonWarnings: 1
   allowUnsafeCode: 0
   useDeterministicCompilation: 1
-  additionalIl2CppArgs: 
+  additionalIl2CppArgs: --compiler-flags=-ffp-contract=off
   scriptingRuntimeVersion: 1
   gcIncremental: 1
   gcWBarrierValidation: 0

@@ -80,6 +80,26 @@ namespace CatGames.CatMakja.Tests.Sim
             Assert.That(turn, Is.Not.AllocatingGCMemory());
         }
 
+        [TestCase(ItemKind.Spring)]
+        [TestCase(ItemKind.Vacuum)]
+        public void Step_WholeTurnWithAScriptedHumanPressingItems_DoesNotAllocate(ItemKind kind)
+        {
+            // 사람의 소품 누름 기억 (시뮬 안, M2 S1) 과 골든 트레이스의 대본 손도 틱에 할당이 없다
+            SimConfig config = SimBed.LoadConfig();
+            TurnRunner runner = NewRunner(config, kind);
+            runner.SetHuman(World.RunnerIndex, new ScriptBrain());
+            TestDelegate turn = () =>
+            {
+                runner.Begin(3u, null);
+                while (runner.Step())
+                {
+                }
+            };
+            turn();
+
+            Assert.That(turn, Is.Not.AllocatingGCMemory());
+        }
+
         [TestCase(ItemKind.Yarn)]
         [TestCase(ItemKind.Box)]
         [TestCase(ItemKind.Spring)]

@@ -160,6 +160,14 @@ namespace CatGames.CatMakja.Tests.Sim
             Step(1);
         }
 
+        /// <summary>사람이 소품 단추를 막 누른 한 틱 (ItemPress). 세계가 잠깐 기억했다가 쓸 수 있을 때 쓴다.</summary>
+        public void PressItem(int cat)
+        {
+            _inputs[cat] = new SimInput { ItemPress = true };
+            Step(1);
+            ClearInput(cat);
+        }
+
         /// <summary>골목에 놓인 그 종류의 첫 소품. 없으면 null.</summary>
         public FieldItem Field(ItemKind kind)
         {

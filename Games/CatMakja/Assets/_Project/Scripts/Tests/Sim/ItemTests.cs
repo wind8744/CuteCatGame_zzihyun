@@ -50,6 +50,50 @@ namespace CatGames.CatMakja.Tests.Sim
         }
 
         [Test]
+        public void Press_WhileNotReady_IsRememberedAndUsedWhenReady()
+        {
+            // 사람의 누름은 세계가 기억한다 (M2 §3.2): 쓸 수 없는 틱에 눌러도 PressBufferSeconds 안에 쓸 수 있게 되면 그때 쓴다
+            int buffer = SimTuning.Ticks(_bed.Items.PressBufferSeconds);
+            _bed.World.GiveItem(Runner, ItemKind.Cucumber, _bed.Items.UsesPerTurn);
+            _bed.Runner.ItemCooldownTicks = buffer - 2;
+
+            _bed.PressItem(Runner);
+            Assert.AreEqual(0, _bed.Count(SimEventType.ItemUsed), "전제: 누른 틱에는 아직 못 쓴다");
+            _bed.Step(buffer);
+
+            Assert.AreEqual(1, _bed.Count(SimEventType.ItemUsed), "기억했다가 한 번 쓴다");
+            _bed.StepSeconds(_bed.Items.ReuseSeconds + 0.1f);
+            Assert.AreEqual(1, _bed.Count(SimEventType.ItemUsed), "쓴 누름은 잊는다");
+        }
+
+        [Test]
+        public void Press_LongerThanTheBuffer_IsForgotten()
+        {
+            int buffer = SimTuning.Ticks(_bed.Items.PressBufferSeconds);
+            _bed.World.GiveItem(Runner, ItemKind.Cucumber, _bed.Items.UsesPerTurn);
+            _bed.Runner.ItemCooldownTicks = buffer + 2;
+
+            _bed.PressItem(Runner);
+            _bed.StepSeconds(_bed.Items.ReuseSeconds);
+
+            Assert.AreEqual(0, _bed.Count(SimEventType.ItemUsed));
+        }
+
+        [Test]
+        public void HeldItem_WhileNotReady_IsNotRemembered()
+        {
+            // AI 의 입력 (Item) 은 기억하지 않는다: 오프라인 AI 의 판이 그대로다
+            _bed.World.GiveItem(Runner, ItemKind.Cucumber, _bed.Items.UsesPerTurn);
+            _bed.Runner.ItemCooldownTicks = 2;
+
+            _bed.StepHoldingItem(Runner);
+            _bed.ClearInput(Runner);
+            _bed.Step(SimTuning.Ticks(_bed.Items.PressBufferSeconds));
+
+            Assert.AreEqual(0, _bed.Count(SimEventType.ItemUsed));
+        }
+
+        [Test]
         public void Use_DuringPrep_DoesNothing()
         {
             _bed.Begin(1);
@@ -531,6 +575,31 @@ namespace CatGames.CatMakja.Tests.Sim
 
             double turned = System.Math.Atan2(_bed.Runner.FaceX, _bed.Runner.FaceY) * 180.0 / System.Math.PI;
             Assert.AreEqual(_bed.Items.VacuumTurnDegrees * 0.25f, turned, 3.0);
+        }
+
+        [Test]
+        public void Vacuum_Steering_WithinOneTicksTurn_FacesTheStick()
+        {
+            Ride(0f, 1f);
+            float small = _bed.Items.VacuumTurnDegrees * SimTuning.Dt * 0.5f * (float)(System.Math.PI / 180.0);
+            float sx = (float)System.Math.Sin(small);
+            float sy = (float)System.Math.Cos(small);
+            _bed.SetInput(Runner, sx, sy, false);
+            _bed.Step(1);
+
+            Assert.AreEqual(sx, _bed.Runner.FaceX, 1e-6f, "한 틱에 돌 수 있는 안이면 스틱 쪽을 바로 본다");
+            Assert.AreEqual(sy, _bed.Runner.FaceY, 1e-6f);
+        }
+
+        [Test]
+        public void Vacuum_Steering_StraightBack_TurnsOneSideAtTheLimit()
+        {
+            Ride(0f, 1f);
+            _bed.SetInput(Runner, 0f, -1f, false);
+            _bed.Step(1);
+
+            double turned = System.Math.Atan2(_bed.Runner.FaceX, _bed.Runner.FaceY) * 180.0 / System.Math.PI;
+            Assert.AreEqual(_bed.Items.VacuumTurnDegrees * SimTuning.Dt, System.Math.Abs(turned), 1e-3, "정반대도 한 틱 몫만 돈다");
         }
 
         [Test]

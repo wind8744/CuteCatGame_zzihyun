@@ -67,9 +67,6 @@ namespace CatGames.CatMakja.Data
         // 카드는 이만큼 본 뒤에 눌러 넘길 수 있다 (치던 손이 넘겨 버리지 않게)
         [SerializeField] private float _cardSkipAfter = 1f;
 
-        // 구르거나 나는 동안 누른 소품 단추를 이만큼 기억한다
-        [SerializeField] private float _itemPressBuffer = 0.2f;
-
         // 계속을 누른 뒤의 3·2·1
         [SerializeField] private float _resumeSeconds = 1.5f;
 
@@ -155,9 +152,6 @@ namespace CatGames.CatMakja.Data
         public float MatchEndSeconds => _matchEndSeconds;
         public float EndLineSeconds => _endLineSeconds;
         public float CardSkipAfter => _cardSkipAfter;
-
-        /// <summary>소품 단추를 미리 누른 것을 기억하는 시간.</summary>
-        public float ItemPressBuffer => _itemPressBuffer;
         public float ResumeSeconds => _resumeSeconds;
         public float RushSeconds => _rushSeconds;
 

@@ -12,6 +12,9 @@ namespace CatGames.CatMakja.Sim
         /// <summary>한 번 쓴 뒤 다시 쓰기까지의 시간 (초). 두 번 누름에 둘 다 나가지 않게 한다.</summary>
         public float ReuseSeconds { get; set; }
 
+        /// <summary>구르거나 날다가 누른 소품 단추를 이만큼 기억한다 (초, 사람의 누름만).</summary>
+        public float PressBufferSeconds { get; set; }
+
         /// <summary>상자와 청소기의 정면: 바라보는 쪽에서 좌우로 이 각까지.</summary>
         public float FrontDegrees { get; set; }
 

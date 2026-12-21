@@ -50,6 +50,9 @@ namespace CatGames.CatMakja.Sim
         internal int BoxTicks { get; set; }
         internal int ItemCooldownTicks { get; set; }
         internal bool ItemConsumed { get; set; }
+
+        /// <summary>사람이 누른 소품 단추를 앞으로 몇 틱 더 기억하나 (ItemTuning.PressBufferSeconds).</summary>
+        internal int ItemAskTicks { get; set; }
         internal int StateTicks { get; set; }
         internal int CooldownTicks { get; set; }
         internal int ImmuneTicks { get; set; }

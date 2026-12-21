@@ -15,6 +15,7 @@ MonoBehaviour:
   _usesPerTurn: 2
   _vacuumUsesPerTurn: 1
   _reuseSeconds: 1
+  _pressBufferSeconds: 0.2
   _frontDegrees: 60
   _yarnThrowSeconds: 0.25
   _yarnSpeed: 9
