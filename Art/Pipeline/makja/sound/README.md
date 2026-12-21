@@ -1,10 +1,10 @@
 # 냥막자의 소리
 
-게임의 모든 소리를 이 폴더의 코드가 합성한다 (`Docs/CatMakja.md` §13). 받은 녹음도, 흉내 낸 선율도 없다. `numpy` 만 쓴다 (검사 그림만 Pillow).
+게임의 모든 소리를 이 폴더의 코드가 합성한다 (`Docs/CatMakja.md` §13). 받은 녹음도, 흉내 낸 선율도 없다. `numpy` 만 쓴다 (검사 그림만 Pillow). 거르개·악기·악보·고양이 성대·검사 함수는 공통 파이프라인 `Art/Pipeline/sound/` 에 있고 (그곳 README), 이 폴더는 냥막자의 소리 표와 곡만 갖는다.
 
 ```bash
 cd Art/Pipeline/makja/sound
-python3 make_sounds.py                                  # Games/CatMakja/Assets/_Project/Audio/{SFX,BGM} 에 전부 (10분쯤. 음악이 9분)
+python3 make_sounds.py                                  # Games/CatMakja/Assets/_Project/Audio/{SFX,BGM} 에 전부 (맥미니에서 46초)
 python3 make_sounds.py --only Hit_                      # 일부만
 python3 check_sounds.py --repeat --sheet <그림 폴더>      # 검사, 다시 합성해 바이트 비교, 스펙트로그램
 python3 make_sounds.py --alt --out <폴더>                # 고르지 않은 안 (리코더·멜로디언 학예회). 게임 폴더에는 넣지 않는다
@@ -13,13 +13,12 @@ python3 make_demo.py --out <폴더>                        # 2분 안에 들어 
 
 | 파일 | 하는 일 |
 |---|---|
-| `dsp.py` | 거르개, 배음 더하기, 크기 재기(BS.1770 의 귀 무게), 리미터, WAV |
-| `instruments.py` | 악기: 나팔·튜바·사각파·글로켄슈필·북, 둘째 안의 리코더·멜로디언 |
-| `sfx.py` | 효과음. `@sound(이름, 묶음, 목표 크기, 변형 수)` 하나가 소리 하나 |
-| `cats.py` | 고양이 넷의 목소리 (높이, 입 크기, 빠르기 표는 `CATS`) |
-| `music.py` | 악보와 편곡 |
+| `_path.py` | 공통 파이프라인을 가져올 수 있게 한다. 모든 모듈이 맨 먼저 가져온다 |
+| `sfx.py` | 효과음. `@sound(이름, 묶음, 목표 크기, 변형 수)` 하나가 소리 하나 (층은 공통 `layers.py`) |
+| `cats.py` | 고양이 넷의 목소리를 종류와 크기로 표에 건다 (성대와 `CATS` 는 공통 `catvoice.py`) |
+| `music.py` | 악보와 편곡. 냥막자의 편성 (쿵짝, 분산화음, 행진) 은 공통 `score.Song` 을 이은 `Song` 에 있다 |
 
-난수의 씨앗은 파일 이름이라, 같은 컴퓨터에서 다시 만들면 같은 바이트가 나온다. CPU 나 numpy 판이 다르면 마지막 자리(16비트의 1)가 달라질 수 있다. 소리는 같으니 그때는 커밋하지 않는다.
+난수의 씨앗은 파일 이름이라, 같은 컴퓨터에서 다시 만들면 같은 바이트가 나온다. CPU 나 numpy 판이 다르면 마지막 자리(16비트의 1)가 달라질 수 있다. 소리는 같으니 그때는 커밋하지 않는다. 공통 파이프라인으로 옮긴 뒤에도 219개 모두 같은 바이트다 (2026-12-22, numpy 2.6.0rc1).
 
 ## 게임에서 쓰는 법
 

@@ -1,0 +1,5 @@
+# 마을 소리의 라이선스 목록. 소리 파일마다 걸리는 첫 줄이 그 파일의 출처다 (파일 이름 패턴, fnmatch).
+# 칸: 패턴	라이선스(ours 또는 CC0-1.0)	출처(우리 것은 만든 코드, CC0 는 원 페이지 URL)	작가	받은 날	고친 것
+# CC0 를 받으면 그 파일의 줄을 우리 것 줄보다 위에 적는다. 재배포를 막는 라이선스(Sonniss 등)와 CC-BY 는 넣지 않는다 (공개 저장소).
+SFX_*	ours	Art/Pipeline/village/sound (sfx.py, music.py, voices.py)	CatGames (합성)	-	-
+BGM_*	ours	Art/Pipeline/village/sound (music.py)	CatGames (합성)	-	-

@@ -10,6 +10,7 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True
 
+import _path  # noqa: F401,E402  (공통 파이프라인 Art/Pipeline/sound)
 import cats  # noqa: F401,E402  (고양이 소리를 SFX 표에 더한다)
 from dsp import SR, master, write_wav  # noqa: E402
 from music import ALT, MUSIC  # noqa: E402
