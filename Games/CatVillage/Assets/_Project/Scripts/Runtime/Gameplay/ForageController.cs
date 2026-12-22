@@ -101,7 +101,7 @@ namespace CatGames.CatVillage.Gameplay
 
         /// <summary>
         /// 지금 지역의 그 칸에 난 것을 주워 가방에 넣는다. 거리는 보지 않는다.
-        /// 가방에 안 들어가면 InventoryFull 을 내고 자리는 그대로다. 주웠으면 true.
+        /// 가방에 안 들어가면 InventoryFull 을 내고 자리는 그대로다. 주웠으면 ForagePicked 를 내고 true.
         /// </summary>
         public bool PickAt(Vector2Int cell)
         {
@@ -127,6 +127,7 @@ namespace CatGames.CatVillage.Gameplay
             _ledger.MarkPicked(region.Id, cell, _day);
             _inventory.TryAdd(item, PickedPerTap);
             Paint();
+            _bus.Publish(new ForagePicked(item.Id, region.CellToWorld(cell)));
             return true;
         }
 

@@ -166,6 +166,7 @@ namespace CatGames.CatVillage.UI
             _picked = NoCard;
             _isOpen = true;
             _content.SetActive(true);
+            WindowAnnouncer.Opened();
             try
             {
                 while (_isOpen)
@@ -181,6 +182,7 @@ namespace CatGames.CatVillage.UI
                 if (this != null)
                 {
                     _content.SetActive(false);
+                    WindowAnnouncer.Closed();
                 }
             }
         }

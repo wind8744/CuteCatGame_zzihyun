@@ -2,7 +2,7 @@
 
 - 상태: 진행 중 (2026-12-22 시작, 브랜치 `feat/village-m10e-sound`, main 0f72bd2 위).
 - 모델: 장르 조사 genre-researcher (Opus high), 설계 Opus max (Fable 한도가 2026-12-24 19:00 까지라 Opus 로 바꿈). 구현 implementer-deep 도 그때까지 Opus high.
-- 범위 질문 R1–R3 와 취향 질문 Q1–Q3 는 사용자에게 물었다. 답을 기다리는 동안 추천안으로 간다.
+- 범위 질문 R1–R3 와 취향 질문 Q1–Q3 는 모두 추천안으로 정해졌다 (사용자 결정 2026-12-22, §9 189·190).
 
 ## 진행 기록
 
@@ -14,6 +14,15 @@
   - 고른 것: UI 와 거절의 첫머리를 10 ms 눕힌다. 버린 것: 7 ms. 0.1 초짜리 단추가 기울기 상한을 넘었다.
   - 고른 것: 두 음 거절에서 첫 음을 둘째 음이 나올 때 멈추고, 낮은 음에 옥타브를 작게 얹는다. 버린 것: 둘을 함께 울리기. C4·E4 가 함께 울려 65 Hz 맥놀이로 거칠어졌고, 휴대폰 검사 (350 Hz 아래를 자르면 −6 dB) 에 걸릴 뻔했다.
   - 고른 것: Q3 A 의 크기를 냥막자 종류마다의 값 그대로 (야옹·기쁨 −18, 시무룩 −20) 둔다. 처음에 −18 하나로 두어 시무룩이 냥막자 파일과 달랐고, 검사가 잡았다.
+- **S3 빠진 사건** (2026-12-22, implementer 를 Opus high 로). 행동을 바꾸지 않고 버스에 사건 열여섯을 더했다: `SleepStarted`, `DaySummaryShown` (`DaySummary.CoinsEarned` 를 싣는다), `DayShown` (`Entered`/`Slept`/`Away`), `FishingCast`, `FishBiting`, `FishingReeled`, `ForagePicked`, `AnimalTouched`, `AnimalProductCollected`, `PetPatted`, `DecorMoved`, `FestivalJudged`, `GiftReacted`, `FriendshipLevelRaised`, `WindowToggled`, `ShopBought`. `PetNotice` 에 `PetId` 를 더했다 (목소리가 종을 고른다). 순서와 규칙은 `structure-notes.md` 의 (M10e S3). 기존 시험은 고치지 않았다. 새 시험은 사건마다 "한 동작에 한 번" 과 "안 된 동작에는 없음" 을 센다 (`EventLog<T>`).
+  - 고른 것: §4.3 에 없던 `SleepStarted`·`ShopBought`·`PetNotice.PetId`·`DaySummary.CoinsEarned` 를 더했다. §2.5·§3.3 의 잠 소리·곡 줄임, 가게의 성공, 동반의 목소리, "번 것이 있을 때만" 의 징글이 기댈 곳이 없었다. 버린 것: `SleepRequested` (확인 전이라 아니오가 있다)·`DayEnded` (어두워진 뒤)·`CoinsChanged` (명세가 뺐다) 에 기대기.
+  - 고른 것: `DayShown` 을 흐름이 입력을 푼 뒤에 낸다. 버린 것: 밝아짐이 끝난 그 줄. 튜토리얼이 그 자리에서 창을 열면 아직 잠긴 흐름과 부딪친다.
+  - 고른 것: 선물의 취향은 새 사건 `GiftReacted` 로. 버린 것: `GiftGiven` 에 취향을 더하기. `GiftGiven` 은 도감만 듣는 규칙이 있고, 사실 (건넴) 과 반응 (취향) 은 듣는 쪽이 다르다.
+  - 고른 것: 목장은 누름 하나에 `AnimalTouched` 하나 (돌봄·첫 손길을 함께). 버린 것: 돌봄과 만짐을 따로. `Touch` 가 `Tend` 를 불러 한 누름에 둘이 났다.
+  - 고른 것: 축제는 주인이 등수를 정한 줄에서 `FestivalJudged` 를 내고, 창이 결과를 그리는 길은 그대로 둔다. 버린 것: 창이 사건을 듣고 그리기 (§4.3 의 "사건으로 바꾼다"). 다시 연 창도 결과를 그려야 해 사건 하나로는 모자라고, 행동을 바꾸지 않는다는 조건에 걸린다.
+  - 고른 것: `WindowToggled` 는 열림·닫힘만 싣는다. 버린 것: 창의 이름. 지금 듣는 쪽 (S4 의 창 소리) 은 모든 창이 같은 소리다. 창마다 다른 소리가 필요해지면 그때 더한다.
+  - 검증: EditMode 2208 가운데 2207 통과·건너뜀 1·실패 0 (새 시험 3). PlayMode 2040 가운데 1924 통과·건너뜀 116 (캡처 폴더가 없을 때의 캡처 시험)·실패 0 (새 시험 22). 실제 저장 폴더 그대로 (exit 0). 빌더·씬·화면은 바뀌지 않는다.
+- **S7 앞: 봄 곡** (2026-12-22, implementer-deep 을 Opus high 로). `spring.py` 가 악보 하나로 `BGM_Day_Spring_Full`·`_Light` (2:24, C 장조 96 BPM 56마디) 와 `SFX_Jingle_Morning_Spring` (3.0초) 를 만든다. 구조: Intro 4 · A 8 · B 8 · A' 8 · C 8 · 쉼 4 · B' 8 · A'' 8. 검사: 꼭대기 Full −7.6, Light −6.8 dBTP, −20.0 LUFS, 징글 −19.0. 음계 밖 0, 반음 걸림 0, 쉼이 가장 작고 (−23.6) B' 가 가장 크다 (−18.5). 다시 만든 5개가 같은 바이트. 보상 음 C 가 G·Em 위에서 반음 위가 되는 시간 23 % (알림만, 거슬리면 Gsus4). 공통 파이프라인에 `checks.roughness`, `rules.clashes`·`reward_clash`, `reel` 비트율 인자. 냥막자 219개와 S1 시안 101개 바이트 그대로. 찾은 것: `instruments.uke` 가 2.4초에서 자르므로 `music.Song.note` 가 2.2초를 넘게 쥐지 못하게 막는다. 버린 것: F 장조 구간 (음계 검사가 깨짐), 고주파 튐 검출기 (칼림바·셰이커 시작과 구별 못함). 사용자가 듣고 "이 결로 계속" 이라 했다 (2026-12-22).
 
 ## 설계
 

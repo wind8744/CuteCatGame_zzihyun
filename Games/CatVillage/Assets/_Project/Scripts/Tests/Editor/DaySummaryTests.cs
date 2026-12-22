@@ -53,5 +53,39 @@ namespace CatGames.CatVillage.Editor.Tests
             Assert.AreEqual("Note", summary.Lines[0].Label);
             Assert.AreEqual(string.Empty, summary.Lines[0].Value);
         }
+
+        [Test]
+        public void AddCoinsEarned_SeveralDays_SumsWithoutAddingLines()
+        {
+            DaySummary summary = CreateSummary();
+            Assert.AreEqual(0, summary.CoinsEarned, "새 정산에는 번 것이 없다");
+
+            summary.AddCoinsEarned(25);
+            summary.AddCoinsEarned(40);
+
+            Assert.AreEqual(65, summary.CoinsEarned);
+            Assert.AreEqual(0, summary.Lines.Count, "번 것은 줄이 아니다 (줄은 경제의 주인이 따로 더한다)");
+        }
+
+        [Test]
+        public void AddCoinsEarned_NotPositive_ThrowsAndKeepsSum()
+        {
+            DaySummary summary = CreateSummary();
+            summary.AddCoinsEarned(10);
+
+            Assert.Throws<ArgumentOutOfRangeException>(() => summary.AddCoinsEarned(0));
+            Assert.Throws<ArgumentOutOfRangeException>(() => summary.AddCoinsEarned(-5));
+            Assert.AreEqual(10, summary.CoinsEarned);
+        }
+
+        [Test]
+        public void AddCoinsEarned_PastIntMax_StopsAtIntMax()
+        {
+            DaySummary summary = CreateSummary();
+            summary.AddCoinsEarned(int.MaxValue);
+            summary.AddCoinsEarned(1);
+
+            Assert.AreEqual(int.MaxValue, summary.CoinsEarned);
+        }
     }
 }

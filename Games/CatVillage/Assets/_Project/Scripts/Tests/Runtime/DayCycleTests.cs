@@ -58,8 +58,18 @@ namespace CatGames.CatVillage.Tests
         private const int FarOutsideCellX = 20;
         private const int FarOutsideCellY = 3;
 
+        // M10e S3: 새 게임의 첫날과 일어나는 시각, 그동안으로 넘기는 날 수와 돌아온 날.
+        private const int FirstDay = 1;
+        private const int SecondDay = 2;
+        private const int WakeMinute = 360;
+        private const int ThreeAwayDays = 3;
+        private const int DayAfterThreeAway = 4;
+
         // Sleep_FlowThrows 가 열어 둔 패널의 취소 토큰. 정리 단계에서도 닿게 필드로 둔다.
         private CancellationTokenSource _pendingShow;
+
+        // DayShown 이 난 순간에 흐름이 잠겨 있었는가 (입력이 풀린 뒤에 나야 한다). 받기 전에는 null.
+        private bool? _wasBusyAtDayShown;
 
         [TearDown]
         public void TearDown()
@@ -68,6 +78,7 @@ namespace CatGames.CatVillage.Tests
             if (Services.TryGet(out EventBus bus))
             {
                 bus.Unsubscribe<DayEnded>(OnDayEnded);
+                bus.Unsubscribe<DayShown>(OnDayShownRecordBusy);
             }
 
             ReleasePendingShow();
@@ -471,6 +482,172 @@ namespace CatGames.CatVillage.Tests
                 // 단언이 실패해 패널이 열린 채 끝나도 기다림이 남지 않게 한다.
                 ReleasePendingShow();
             }
+        }
+
+        // ---- M10e S3: 하루의 사건 ----
+
+        [UnityTest]
+        public IEnumerator DayShown_EnteringGame_PublishedOnceWhenControlStarts()
+        {
+            // 씬보다 먼저 듣는다. 들어온 뒤 첫 프레임에 나간다.
+            using (var shown = new EventLog<DayShown>())
+            {
+                yield return LoadGameFrozen();
+                yield return null;
+                Cycle.Advance(GameMinuteSeconds);
+                Cycle.Advance(GameMinuteSeconds);
+
+                Assert.AreEqual(1, shown.Count, "들어와서 하루가 보인 수");
+                Assert.AreEqual(DayShownKind.Entered, shown.Last.Kind);
+                Assert.AreEqual(FirstDay, shown.Last.Day);
+                Assert.AreEqual(WakeMinute, shown.Last.MinuteOfDay, "들어온 그 시각이다");
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Sleep_Accepted_PublishesSleepSummaryMorningAndWindowsOnce()
+        {
+            yield return LoadGameFrozen();
+            Assert.IsTrue(World.WarpTo(HomeRegionId, BedSideSpawnId));
+            yield return null;
+
+            EventBus bus = Services.Get<EventBus>();
+            _wasBusyAtDayShown = null;
+            using (var started = new EventLog<SleepStarted>())
+            using (var summaries = new EventLog<DaySummaryShown>())
+            using (var shown = new EventLog<DayShown>())
+            using (var windows = new EventLog<WindowToggled>())
+            {
+                bus.Subscribe<DayShown>(OnDayShownRecordBusy);
+                try
+                {
+                    yield return OpenSleepConfirm();
+                    Assert.AreEqual(0, started.Count, "확인 창이 떴을 뿐인데 잠이 시작됐다");
+
+                    PlayModeTestHelpers.Click(SleepConfirm, PrimaryButtonName);
+                    yield return PlayModeTestHelpers.WaitUntil(() => SummaryPanel.IsOpen, "정산 패널이 뜸");
+
+                    Assert.AreEqual(1, started.Count, "잠이 시작된 수");
+                    Assert.IsFalse(started.Last.IsForced, "침대의 잠은 강제가 아니다");
+                    Assert.AreEqual(1, summaries.Count, "정산 창이 뜬 수");
+                    Assert.IsFalse(summaries.Last.Summary.IsAway, "잠의 정산이다");
+                    Assert.AreEqual(FirstDay, summaries.Last.Summary.EndedDay);
+                    Assert.AreEqual(0, summaries.Last.Summary.CoinsEarned, "판 것이 없는 날이다");
+                    Assert.AreEqual(0, shown.Count, "정산 창이 떠 있는데 하루가 보였다");
+
+                    yield return CloseSummary();
+
+                    Assert.AreEqual(1, shown.Count, "아침이 보인 수");
+                    Assert.AreEqual(DayShownKind.Slept, shown.Last.Kind);
+                    Assert.AreEqual(SecondDay, shown.Last.Day);
+                    Assert.AreEqual(WakeMinute, shown.Last.MinuteOfDay);
+                    Assert.AreEqual(false, _wasBusyAtDayShown, "입력이 풀리기 전에 아침이 보였다");
+
+                    // 그 뒤로는 더 나지 않는다.
+                    Cycle.Advance(GameMinuteSeconds);
+                    yield return null;
+                    Assert.AreEqual(1, started.Count);
+                    Assert.AreEqual(1, summaries.Count);
+                    Assert.AreEqual(1, shown.Count);
+
+                    // 확인 창이 뜨고 닫히고, 정산 창이 뜨고 닫혔다.
+                    AssertWindowSequence(windows, true, false, true, false);
+                }
+                finally
+                {
+                    bus.Unsubscribe<DayShown>(OnDayShownRecordBusy);
+                }
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Sleep_Declined_PublishesNoSleepOrMorning()
+        {
+            yield return LoadGameFrozen();
+            Assert.IsTrue(World.WarpTo(HomeRegionId, BedSideSpawnId));
+            yield return null;
+
+            using (var started = new EventLog<SleepStarted>())
+            using (var summaries = new EventLog<DaySummaryShown>())
+            using (var shown = new EventLog<DayShown>())
+            using (var windows = new EventLog<WindowToggled>())
+            {
+                yield return OpenSleepConfirm();
+                PlayModeTestHelpers.Click(SleepConfirm, SecondaryButtonName);
+                yield return PlayModeTestHelpers.WaitUntil(() => !Cycle.IsBusy, "No 를 누른 뒤 흐름이 끝남");
+
+                Assert.AreEqual(0, started.Count, "아니오인데 잠이 시작됐다");
+                Assert.AreEqual(0, summaries.Count, "아니오인데 정산 창이 떴다");
+                Assert.AreEqual(0, shown.Count, "아니오인데 아침이 보였다");
+                AssertWindowSequence(windows, true, false);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Midnight_PublishesForcedSleepOnce()
+        {
+            yield return LoadGameFrozen();
+            yield return null;
+
+            using (var started = new EventLog<SleepStarted>())
+            using (var shown = new EventLog<DayShown>())
+            {
+                ReachMidnight();
+                yield return WaitForSummaryWithoutConfirm();
+
+                Assert.AreEqual(1, started.Count, "강제 취침이 시작된 수");
+                Assert.IsTrue(started.Last.IsForced, "하루의 끝의 잠은 강제다");
+
+                yield return CloseSummary();
+                Assert.AreEqual(1, started.Count);
+                Assert.AreEqual(1, shown.Count, "아침이 보인 수");
+                Assert.AreEqual(DayShownKind.Slept, shown.Last.Kind);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Away_ThreeDays_PublishesOneSummaryAndOneMorning()
+        {
+            yield return LoadGameFrozen();
+            yield return null;
+
+            using (var started = new EventLog<SleepStarted>())
+            using (var newDays = new EventLog<DayStarted>())
+            using (var summaries = new EventLog<DaySummaryShown>())
+            using (var shown = new EventLog<DayShown>())
+            {
+                Assert.IsTrue(Cycle.SkipAhead(ThreeAwayDays, true), "한가한데 날을 넘기지 못했다");
+                yield return WaitForAwaySummary();
+
+                Assert.AreEqual(ThreeAwayDays, newDays.Count, "전제: 넘긴 날마다 새 날이 났다");
+                Assert.AreEqual(0, started.Count, "그동안은 잠이 아니다");
+                Assert.AreEqual(1, summaries.Count, "넘긴 날이 여럿이어도 그동안 창은 하나다");
+                Assert.IsTrue(summaries.Last.Summary.IsAway);
+                Assert.AreEqual(ThreeAwayDays, summaries.Last.Summary.AwayDays);
+                Assert.AreEqual(0, shown.Count, "그동안 창이 떠 있는데 아침이 보였다");
+
+                yield return CloseSummary();
+
+                Assert.AreEqual(1, shown.Count, "넘긴 날이 여럿이어도 아침은 하나다");
+                Assert.AreEqual(DayShownKind.Away, shown.Last.Kind);
+                Assert.AreEqual(DayAfterThreeAway, shown.Last.Day);
+                Assert.AreEqual(WakeMinute, shown.Last.MinuteOfDay);
+            }
+        }
+
+        // 창이 뜨고 닫힌 순서가 이것이다 (true 가 뜸).
+        private static void AssertWindowSequence(EventLog<WindowToggled> windows, params bool[] expected)
+        {
+            Assert.AreEqual(expected.Length, windows.Count, "창이 뜨고 닫힌 수");
+            for (int i = 0; i < expected.Length; i++)
+            {
+                Assert.AreEqual(expected[i], windows.Events[i].IsOpen, "창의 사건 " + i);
+            }
+        }
+
+        private void OnDayShownRecordBusy(DayShown message)
+        {
+            _wasBusyAtDayShown = Cycle.IsBusy;
         }
 
         private void ReleasePendingShow()

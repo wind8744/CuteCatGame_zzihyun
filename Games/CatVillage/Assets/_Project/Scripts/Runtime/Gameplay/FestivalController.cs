@@ -293,9 +293,13 @@ namespace CatGames.CatVillage.Gameplay
             int score = item.SellPrice;
             FillRivals(_day, festival);
             int rank = FestivalJudge.Rank(score, _rivalScores);
-            _ledger.Enter(_day, score, _settings.GetRankTickets(rank));
+            int tickets = _settings.GetRankTickets(rank);
+            _ledger.Enter(_day, score, tickets);
             _pick = NoPick;
             Refresh();
+
+            // 창이 결과를 보인 뒤에 한 번 낸다. 다시 열어 그리는 결과(Refresh)는 내지 않는다.
+            _bus.Publish(new FestivalJudged(rank, _rivalScores.Length + 1, tickets));
         }
 
         // 가게의 Buy 가 눌렸다. 순서: 값 → 자리 → 빼기 → 빈 선택 풀기 → 넣기 → 새로 그리기 → 알림.

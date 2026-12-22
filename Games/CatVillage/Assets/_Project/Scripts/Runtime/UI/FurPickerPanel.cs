@@ -88,6 +88,7 @@ namespace CatGames.CatVillage.UI
             _hasAnswer = false;
             _confirmed = false;
             gameObject.SetActive(true);
+            WindowAnnouncer.Opened();
             Select(0);
             try
             {
@@ -104,6 +105,7 @@ namespace CatGames.CatVillage.UI
                 if (this != null)
                 {
                     gameObject.SetActive(false);
+                    WindowAnnouncer.Closed();
                 }
             }
         }

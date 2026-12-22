@@ -93,6 +93,7 @@ namespace CatGames.CatVillage.UI
             _hasAnswer = false;
             _answer = false;
             gameObject.SetActive(true);
+            WindowAnnouncer.Opened();
             try
             {
                 while (!_hasAnswer)
@@ -108,6 +109,7 @@ namespace CatGames.CatVillage.UI
                 if (this != null)
                 {
                     gameObject.SetActive(false);
+                    WindowAnnouncer.Closed();
                 }
             }
         }

@@ -121,6 +121,7 @@ namespace CatGames.CatVillage.UI
             _leavesToTitle = false;
             _isTitleRequested = false;
             _content.SetActive(true);
+            WindowAnnouncer.Opened();
             RefreshMarks();
         }
 
@@ -134,6 +135,7 @@ namespace CatGames.CatVillage.UI
 
             _isOpen = false;
             _content.SetActive(false);
+            WindowAnnouncer.Closed();
         }
 
         /// <summary>

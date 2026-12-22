@@ -1,6 +1,8 @@
 using System.Collections;
 using UnityEngine;
 using UnityEngine.TestTools;
+using CatGames.CatVillage.Core;
+using CatGames.CatVillage.Data;
 using NUnit.Framework;
 
 namespace CatGames.CatVillage.Tests
@@ -53,6 +55,12 @@ namespace CatGames.CatVillage.Tests
 
         // 12번: 선물 하나로 상한을 넘는 점수.
         private const int PointsNearCap = 480;
+
+        // M10e S3: 단계 0 의 끝 가까이 (대화 하나로는 그대로, 아주 좋아하는 선물로 1 단계) 와 대화 하나로 1 단계가 되는 점수.
+        private const int PointsBelowLevelOne = 10;
+        private const int PointsOneTalkBelowLevelOne = 95;
+        private const int LevelOne = 1;
+        private const int MaxLevel = 5;
 
         // Village 의 스폰 Start.
         private readonly Vector2Int _start = new Vector2Int(7, 2);
@@ -399,6 +407,59 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(CarriedPumpkinCount, Bag.CountOf(PumpkinItemId), "보이지 않는 주민에게 선물이 빠졌다");
             Assert.AreEqual(0, Residents.GetPoints(MochiId), "보이지 않는 주민의 점수가 올랐다");
             Assert.IsFalse(Cycle.IsBusy, "보이지 않는 주민에게 한 요청이 흐름을 잠근 채다");
+        }
+
+        // ---- M10e S3: 선물 반응과 우정 단계 ----
+
+        [UnityTest]
+        public IEnumerator Gift_PublishesOneReactionWithTasteAndOneLevelUp()
+        {
+            yield return LoadWithGiftBag(true, WakeMinute, MochiAt(PointsBelowLevelOne));
+            SelectItem(PumpkinItemId);
+            using (var given = new EventLog<GiftGiven>())
+            using (var reacted = new EventLog<GiftReacted>())
+            using (var raised = new EventLog<FriendshipLevelRaised>())
+            {
+                // 대화의 점수 (10 → 20) 로는 단계가 그대로다.
+                RequestTalk(MochiId);
+                Assert.AreEqual(0, raised.Count, "단계가 오르지 않았는데 났다");
+                Assert.AreEqual(0, reacted.Count, "주기 전에 반응했다");
+
+                // 아주 좋아하는 선물 (20 → 100) 로 1 단계다.
+                yield return GiveInDialogue();
+                Assert.AreEqual(1, given.Count, "전제: 건넸다");
+                Assert.AreEqual(1, reacted.Count, "반응의 수");
+                Assert.AreEqual(MochiId, reacted.Last.ResidentId);
+                Assert.AreEqual(PumpkinItemId, reacted.Last.ItemId);
+                Assert.AreEqual(GiftTaste.Loved, reacted.Last.Taste);
+                Assert.AreEqual(1, raised.Count, "단계가 오른 수");
+                Assert.AreEqual(MochiId, raised.Last.ResidentId);
+                Assert.AreEqual(LevelOne, raised.Last.Level);
+                Assert.AreEqual(MaxLevel, raised.Last.MaxLevel);
+                yield return CloseDialogue();
+
+                // 같은 날 다시 말을 걸어도 점수가 없으니 나지 않는다.
+                RequestTalk(MochiId);
+                yield return CloseDialogue();
+                Assert.AreEqual(1, reacted.Count);
+                Assert.AreEqual(1, raised.Count);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Talk_CrossingALevel_PublishesOneLevelUp()
+        {
+            yield return LoadWithGiftBag(true, WakeMinute, MochiAt(PointsOneTalkBelowLevelOne));
+            using (var raised = new EventLog<FriendshipLevelRaised>())
+            using (var reacted = new EventLog<GiftReacted>())
+            {
+                RequestTalk(MochiId);
+
+                Assert.AreEqual(1, raised.Count, "그날의 첫 대화가 단계를 올렸다");
+                Assert.AreEqual(LevelOne, raised.Last.Level);
+                Assert.AreEqual(0, reacted.Count, "선물이 없는데 반응했다");
+                yield return CloseDialogue();
+            }
         }
 
         // 선물 가방을 들고 첫날의 그 분, Village 의 Start 에서 시작한다. residentsJson 이 null 이면 모두 0점이다.

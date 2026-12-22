@@ -174,7 +174,9 @@ namespace CatGames.CatVillage.Gameplay
             StringTable table = GameText.CurrentTable();
 
             // 평소의 대화. 그날 처음일 때만 점수가 늘고, 대사는 점수를 준 뒤의 단계로 고른다.
+            int levelBefore = _friendship.GetLevel(residentIndex);
             _friendship.Talk(residentIndex, day, _settings.TalkPoints);
+            PublishIfRaised(residentIndex, levelBefore);
             int lineIndex = definition.GetLineIndex(_friendship.GetLevel(residentIndex), day);
             string line = lineIndex < 0 ? string.Empty : GameText.Get(table, TextKeys.Dialogue(definition.Id, lineIndex));
             string title = GameText.Get(table, TextKeys.CatName(definition.Id));
@@ -261,10 +263,23 @@ namespace CatGames.CatVillage.Gameplay
                 return false;
             }
 
+            int levelBefore = _friendship.GetLevel(residentIndex);
             _friendship.Gift(residentIndex, day, points);
             _bus.Publish(new GiftGiven(definition.Id, held.Id));
+            _bus.Publish(new GiftReacted(definition.Id, held.Id, taste));
+            PublishIfRaised(residentIndex, levelBefore);
             giftLine = line;
             return true;
+        }
+
+        // 점수를 준 뒤에 부른다. 단계가 올랐으면 한 번 알린다 (두 단계를 넘어도 하나다).
+        private void PublishIfRaised(int residentIndex, int levelBefore)
+        {
+            int level = _friendship.GetLevel(residentIndex);
+            if (level > levelBefore)
+            {
+                _bus.Publish(new FriendshipLevelRaised(_friendship.GetId(residentIndex), level, _friendship.MaxLevel));
+            }
         }
 
         private string FormatBody(StringTable table, string line, int residentIndex)

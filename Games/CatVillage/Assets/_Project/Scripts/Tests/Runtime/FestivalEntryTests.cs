@@ -28,6 +28,7 @@ namespace CatGames.CatVillage.Tests
         private const int SecondTickets = 9;
         private const int ThirdTickets = 7;
         private const int FourthTickets = 5;
+        private const int ThirdRank = 3;
         private const string FirstReward = "+12";
         private const string SecondReward = "+9";
         private const string ThirdReward = "+7";
@@ -61,6 +62,30 @@ namespace CatGames.CatVillage.Tests
             AssertTickets(FirstTickets);
             Assert.IsTrue(Festival.HasEnteredToday, "출품했는데 오늘 출품한 것으로 적히지 않았다");
             yield return CloseFestival();
+        }
+
+        [UnityTest]
+        public IEnumerator Enter_PublishesFestivalJudgedOnce_NotOnReopen()
+        {
+            // M10e S3: 등수가 나온 그 순간에 하나. 창을 다시 열어 결과가 다시 보여도, 같은 날 다시 눌러도 나지 않는다.
+            yield return LoadOpenFair(PlayModeTestHelpers.SpringFairDay, SpringBag(), null);
+            yield return OpenFestival();
+            using (var judged = new EventLog<FestivalJudged>())
+            {
+                Enter(Season.Spring, RadishItemId);
+
+                Assert.AreEqual(1, judged.Count, "등수가 나온 수");
+                Assert.AreEqual(ThirdRank, judged.Last.Rank, "무는 셋째다");
+                Assert.AreEqual(ResultRowCount, judged.Last.EntrantCount, "겨룬 수");
+                Assert.AreEqual(ThirdTickets, judged.Last.Tickets, "받은 표");
+
+                ClickEnter();
+                yield return CloseFestival();
+                yield return OpenFestival();
+                Assert.IsTrue(FestivalWindow.IsShowingResults, "전제: 다시 연 창에 결과가 보인다");
+                Assert.AreEqual(1, judged.Count, "다시 열었는데 또 났다");
+                yield return CloseFestival();
+            }
         }
 
         [UnityTest]

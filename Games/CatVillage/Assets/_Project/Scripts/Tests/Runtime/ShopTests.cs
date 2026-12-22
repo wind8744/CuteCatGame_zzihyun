@@ -73,6 +73,9 @@ namespace CatGames.CatVillage.Tests
         // 고른 칸이 없는 저장의 값.
         private const int NoSelectedIndex = -1;
 
+        // M10e S3: Catnip 하나를 판 값 (정산의 "Earned: 25" 와 같다).
+        private const int OneCatnipCoins = 25;
+
         // 4번: 줄 0 의 값과 같고 줄 1 의 값보다 적은 재화.
         private const int CoinsBetweenPrices = 10;
         private const string CoinsBetweenPricesText = "10";
@@ -285,6 +288,80 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(SeedsAfterOneBoughtText, Hotbar.GetCountText(CarrotSeedsSlot), "핫바의 수량 글자");
 
             yield return CloseShop();
+        }
+
+        // ---- M10e S3: 가게와 창의 사건 ----
+
+        [UnityTest]
+        public IEnumerator ShopBuy_PublishesShopBoughtOnce_NotWhenRefused()
+        {
+            yield return LoadVillage(null, PlayModeTestHelpers.EconomyJson(PlentyCoins));
+            yield return OpenShop();
+            using (var bought = new EventLog<ShopBought>())
+            {
+                ClickBuy(CarrotSeedsRow);
+
+                Assert.AreEqual(1, bought.Count, "산 수");
+                Assert.AreEqual(CarrotSeedsItemId, bought.Last.ItemId);
+                Assert.AreEqual(1, bought.Last.Count);
+
+                // 팔지 않는 것은 조용히 무시한다.
+                RequestBuy(UnknownItemId);
+                Assert.AreEqual(1, bought.Count, "사지 못했는데 났다");
+            }
+
+            yield return CloseShop();
+        }
+
+        [UnityTest]
+        public IEnumerator ShopBuy_NotEnoughCoins_PublishesNoShopBought()
+        {
+            yield return LoadVillage(null, PlayModeTestHelpers.EconomyJson(CoinsBelowCarrotSeeds));
+            using (var bought = new EventLog<ShopBought>())
+            {
+                RequestBuy(CarrotSeedsItemId);
+
+                Assert.AreEqual(0, bought.Count, "값이 모자란데 났다");
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Shop_OpenAndClose_PublishesOneWindowEach()
+        {
+            yield return LoadGameFrozen();
+            using (var windows = new EventLog<WindowToggled>())
+            {
+                yield return OpenShop();
+                Assert.AreEqual(1, windows.Count, "창이 뜬 수");
+                Assert.IsTrue(windows.Last.IsOpen);
+
+                yield return CloseShop();
+                Assert.AreEqual(2, windows.Count, "창이 닫힌 수");
+                Assert.IsFalse(windows.Last.IsOpen);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Sleep_AfterShipping_SummaryShownCarriesCoinsEarned()
+        {
+            yield return LoadGameWithEconomy(
+                true,
+                FarmRegionId,
+                _besideSoil,
+                null,
+                PlayModeTestHelpers.InventoryJson(NoSelectedIndex, PlayModeTestHelpers.SlotJson(CatnipItemId, 1)),
+                PlayModeTestHelpers.EconomyJson(0));
+            RequestShip();
+            Assert.AreEqual(1, Economy.ShippedCount, "전제: 상자에 하나 넣었다");
+            using (var summaries = new EventLog<DaySummaryShown>())
+            {
+                yield return SleepToSummary();
+
+                Assert.AreEqual(1, summaries.Count, "정산 창이 뜬 수");
+                Assert.AreEqual(OneCatnipCoins, summaries.Last.Summary.CoinsEarned, "정산에 실린 번 것");
+            }
+
+            yield return DismissSummary();
         }
 
         [UnityTest]
