@@ -53,6 +53,9 @@ namespace CatGames.CatVillage.Editor
         private const float MidDipSeconds = 0.4f;
         private const float BigDipScale = 0.398f;
         private const float DipReturnSeconds = 1f;
+
+        // 진동의 틈 (§4.2). 냥막자의 MatchHaptics 와 같다
+        private const float HapticGapSeconds = 0.12f;
         private const int MorningLastMinute = PlaceholderWorldBuilder.WakeMinute + 30;
         private const float JingleCutSeconds = 0.5f;
 
@@ -347,6 +350,7 @@ namespace CatGames.CatVillage.Editor
             serialized.FindProperty("_midDipSeconds").floatValue = MidDipSeconds;
             serialized.FindProperty("_bigDipScale").floatValue = BigDipScale;
             serialized.FindProperty("_dipReturnSeconds").floatValue = DipReturnSeconds;
+            serialized.FindProperty("_hapticGapSeconds").floatValue = HapticGapSeconds;
             serialized.FindProperty("_morningFirstMinute").intValue = PlaceholderWorldBuilder.WakeMinute;
             serialized.FindProperty("_morningLastMinute").intValue = MorningLastMinute;
             serialized.FindProperty("_jingleCutSeconds").floatValue = JingleCutSeconds;

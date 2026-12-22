@@ -10,7 +10,7 @@ using NUnit.Framework;
 namespace CatGames.CatVillage.Tests
 {
     /// <summary>
-    /// 설정 창을 네 화면비로 PNG 에 남긴다 (M10e S4: 음량 줄이 든 넓은 창). 게임과 타이틀, 두 언어다.
+    /// 설정 창을 네 화면비로 PNG 에 남긴다 (M10e S4: 음량 줄이 든 넓은 창, S8: 진동 줄). 게임과 타이틀, 두 언어, 진동을 내는 기기와 못 내는 기기다.
     /// 환경 변수 CATVILLAGE_CAPTURE_DIR 이 없으면 건너뛴다.
     /// </summary>
     public sealed class SettingsCaptureTests : SceneTestBase
@@ -19,6 +19,7 @@ namespace CatGames.CatVillage.Tests
         private const string GearName = "Settings";
         private const string PanelName = "UI_Settings";
         private const string MusicRow = "Content/Window/MusicVolume";
+        private const string VibrationRow = "Content/Window/Vibration";
         private const string SfxRow = "Content/Window/SfxVolume";
 
         // 아이폰 SE (16:9), 가장 길쭉한 아이폰 (19.5:9), 11 인치 아이패드 (약 10:7), 아이패드 (4:3)
@@ -28,7 +29,7 @@ namespace CatGames.CatVillage.Tests
         };
 
         [UnityTest]
-        public IEnumerator Capture_SettingsWindow_OnFourScreens([Values("en", "ko")] string code)
+        public IEnumerator Capture_SettingsWindow_OnFourScreens([Values("en", "ko")] string code, [Values(true, false)] bool canVibrate)
         {
             string directory = Environment.GetEnvironmentVariable(PlayModeTestHelpers.CaptureDirectoryVariable);
             if (string.IsNullOrEmpty(directory))
@@ -38,23 +39,29 @@ namespace CatGames.CatVillage.Tests
 
             Directory.CreateDirectory(directory);
             UseDeviceLanguage(code == "ko" ? SystemLanguage.Korean : SystemLanguage.English);
+            UseHaptics(new RecordingHaptics(canVibrate));
+            string game = canVibrate ? "game" : "game-novib";
+            string title = canVibrate ? "title" : "title-novib";
             yield return LoadGameFrozen();
             Transform panel = OpenSettings(HudCanvasName);
             yield return PlayModeTestHelpers.WaitForWindowTapGuards();
             foreach (Vector2Int screen in s_screens)
             {
-                PlayModeTestHelpers.Capture(PathOf(directory, "game", code, screen), true, screen.x, screen.y);
+                PlayModeTestHelpers.Capture(PathOf(directory, game, code, screen), true, screen.x, screen.y);
             }
 
             PlayModeTestHelpers.Click(panel, CloseButtonName);
             yield return PlayModeTestHelpers.WaitUntil(() => !Cycle.IsBusy, "Close 를 누른 뒤 설정 흐름이 끝남");
 
             yield return PlayModeTestHelpers.LoadScene(SceneNames.Title);
-            OpenSettings(TitleCanvasName);
+            Transform titlePanel = OpenSettings(TitleCanvasName);
+
+            // 타이틀에서는 진동을 끈 모습을 남긴다 (게임의 것은 켜져 있다)
+            titlePanel.Find(VibrationRow).GetComponent<SettingToggle>().Show(false);
             yield return PlayModeTestHelpers.WaitForWindowTapGuards();
             foreach (Vector2Int screen in s_screens)
             {
-                PlayModeTestHelpers.CaptureTitle(PathOf(directory, "title", code, screen), screen.x, screen.y);
+                PlayModeTestHelpers.CaptureTitle(PathOf(directory, title, code, screen), screen.x, screen.y);
             }
         }
 
@@ -71,7 +78,7 @@ namespace CatGames.CatVillage.Tests
 
         private static string PathOf(string directory, string scene, string code, Vector2Int screen)
         {
-            return Path.Combine(directory, "m10e-s4-settings-" + scene + "-" + code + "-" + screen.x + "x" + screen.y + ".png");
+            return Path.Combine(directory, "m10e-s8-settings-" + scene + "-" + code + "-" + screen.x + "x" + screen.y + ".png");
         }
     }
 }

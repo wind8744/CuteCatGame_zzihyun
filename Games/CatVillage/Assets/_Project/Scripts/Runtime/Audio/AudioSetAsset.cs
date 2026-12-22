@@ -28,6 +28,10 @@ namespace CatGames.CatVillage.Audio
         [SerializeField, Range(0f, 1f)] private float _bigDipScale = 0.398f;
         [SerializeField, Min(0f)] private float _dipReturnSeconds = 1f;
 
+        [Header("Vibration (Mid sounds: light, Big jingles: success)")]
+        [Tooltip("Within this many real seconds only a stronger vibration comes through.")]
+        [SerializeField, Min(0f)] private float _hapticGapSeconds = 0.12f;
+
         [Header("Day")]
         [Tooltip("Entering the game plays the morning jingle only from this minute of the day...")]
         [SerializeField] private int _morningFirstMinute = 360;
@@ -92,6 +96,7 @@ namespace CatGames.CatVillage.Audio
         public float MidDipSeconds => _midDipSeconds;
         public float BigDipScale => _bigDipScale;
         public float DipReturnSeconds => _dipReturnSeconds;
+        public float HapticGapSeconds => _hapticGapSeconds;
         public int MorningFirstMinute => _morningFirstMinute;
         public int MorningLastMinute => _morningLastMinute;
         public float JingleCutSeconds => _jingleCutSeconds;

@@ -1,6 +1,8 @@
 using UnityEngine;
 using CatGames.Core;
 using CatGames.Core.Audio;
+using CatGames.Core.Settings;
+using CatGames.Haptics;
 
 namespace CatGames.CatVillage.Audio
 {
@@ -15,6 +17,7 @@ namespace CatGames.CatVillage.Audio
     ///   다만 누름에 답한 목소리가 난 프레임과 그 다음 프레임에는 UI 소리와 톡이 비켜 준다 (말을 걸면 창 여는 소리 대신 "브릅").
     /// - 걸음은 맨 뒤다: 같은 프레임에 다른 것이 나면 걸음이 빠지고, 걸음은 아무것도 밀어내지 않는다.
     /// - 정산의 징글은 자장가 위에 얹히고, 아침이 오면 둘 다 줄어 사라진다.
+    /// - 진동은 실제로 난 소리의 층을 따른다: 중간은 약하게, 큰 것은 성공, 나머지는 없다. 효과음 음량이 0 이어도 난다 (다른 설정이다).
     /// 시간은 실제 시간이라 멈춘 시계(창)에서도 난다. 할당이 없다.
     /// </summary>
     public sealed class SoundBoard : MonoBehaviour
@@ -31,6 +34,7 @@ namespace CatGames.CatVillage.Audio
 
         private SoundPlayer _player;
         private VoiceMouths _mouths;
+        private PacedHaptics _haptics;
         private SoundId _pick;
         private SoundId _extra;
         private SoundId _step;
@@ -56,6 +60,7 @@ namespace CatGames.CatVillage.Audio
             _player = Services.Get<SoundPlayer>();
             _audio.Prepare(_player);
             _mouths = new VoiceMouths(_player, _audio);
+            _haptics = new PacedHaptics(Services.Get<IHaptics>(), Services.Get<DeviceSettings>(), _audio.HapticGapSeconds);
         }
 
         // 이 프레임의 사건이 다 온 뒤에 고른다. 목소리가 먼저다: 답했는지에 따라 UI 소리가 비켜 준다
@@ -196,13 +201,24 @@ namespace CatGames.CatVillage.Audio
             if (entry.Tier == SoundTier.Mid)
             {
                 _player.DipMusic(_audio.MidDipScale, _audio.MidDipSeconds, _audio.DipReturnSeconds);
+                Vibrate(handle, HapticKind.Light);
             }
             else if (entry.Tier == SoundTier.Big)
             {
                 _player.DipMusic(_audio.BigDipScale, cue.GetClip(0).length, _audio.DipReturnSeconds);
+                Vibrate(handle, HapticKind.Success);
             }
 
             return handle;
+        }
+
+        // 연타에 걸러져 나지 않은 소리는 손에도 오지 않는다
+        private void Vibrate(SoundHandle handle, HapticKind kind)
+        {
+            if (handle.IsValid)
+            {
+                _haptics.Play(kind, Time.realtimeSinceStartupAsDouble);
+            }
         }
 
         // 거두다가 주워도 이어진다: 이어 하기는 종류를 가리지 않고 하나다

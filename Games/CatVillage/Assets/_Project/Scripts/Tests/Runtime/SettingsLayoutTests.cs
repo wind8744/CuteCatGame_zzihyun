@@ -37,7 +37,7 @@ namespace CatGames.CatVillage.Tests
         private const string HudDiscSpriteName = "SPR_UI_HudDisc";
         private const string WindowPath = "Content/Window";
 
-        // 창 안의 이름. 진동 줄 같은 다른 자식은 없다.
+        // 창 안의 이름.
         private const string WindowTitleName = "Title";
         private const string LanguageLabelName = "LanguageLabel";
         private const string LanguageButton0Name = "LanguageButton0";
@@ -45,9 +45,10 @@ namespace CatGames.CatVillage.Tests
         private const string LabelName = "Label";
         private const string MusicRowName = "MusicVolume";
         private const string SfxRowName = "SfxVolume";
+        private const string VibrationRowName = "Vibration";
         private const string LessButtonName = "LessButton";
         private const string MoreButtonName = "MoreButton";
-        private const int WindowChildCount = 11;
+        private const int WindowChildCount = 12;
         private const string TitleButtonName = "TitleButton";
         private const string TitleConfirmName = "UI_TitleConfirm";
         private const string ConfirmWindowName = "Window";
@@ -117,6 +118,9 @@ namespace CatGames.CatVillage.Tests
 
             _touchscreen = InputSystem.AddDevice<Touchscreen>(TouchscreenDeviceName);
             _requestCount = 0;
+
+            // 진동을 내는 기기(아이폰)의 창을 본다. 못 내는 기기는 Vibration_OnDeviceWithout… 이 본다.
+            UseHaptics(new RecordingHaptics());
         }
 
         [TearDown]
@@ -305,7 +309,7 @@ namespace CatGames.CatVillage.Tests
             string[] names =
             {
                 WindowTitleName, LanguageLabelName, CloseButtonName, LanguageButton0Name, LanguageButton1Name, HandButton0Name, HandButton1Name, TitleButtonName,
-                MusicRowName, SfxRowName,
+                MusicRowName, SfxRowName, VibrationRowName,
             };
             var corners = new List<Vector3[]>();
             for (int i = 0; i < names.Length; i++)
@@ -425,7 +429,7 @@ namespace CatGames.CatVillage.Tests
         [UnityTest]
         public IEnumerator TitleButton_OnTitle_IsAbsent()
         {
-            // 타이틀의 설정 창에는 타이틀로가 없다 (이미 타이틀이다). 창의 높이도 가게 창과 같은 540 그대로다.
+            // 타이틀의 설정 창에는 타이틀로가 없다 (이미 타이틀이다).
             yield return PlayModeTestHelpers.LoadScene(SceneNames.Title);
             Transform panel = FindChild(FindCanvas(TitleCanvasName), PanelName);
             Assert.IsNull(panel.Find(WindowPath + "/" + TitleButtonName), "타이틀의 설정 창에 타이틀로가 있다");
@@ -514,19 +518,19 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator Window_InGame_HasBothVolumeRows()
+        public IEnumerator Window_InGame_HasVolumeAndVibrationRows()
         {
             yield return LoadGameFrozen();
             Transform hud = FindCanvas(HudCanvasName);
             Transform panel = FindChild(hud, PanelName);
             Transform window = FindChild(panel, WindowPath);
 
-            // 창의 자식은 제목, 닫기, 언어 줄(글자와 버튼 둘), 조작 손 줄(글자와 버튼 둘, M10d R2), 음량 줄 둘 (M10e S4), 타이틀로(M10d R4) 뿐이다.
+            // 창의 자식은 제목, 닫기, 언어 줄(글자와 버튼 둘), 조작 손 줄(글자와 버튼 둘, M10d R2), 음량 줄 둘 (M10e S4), 진동 줄 (M10e S8), 타이틀로(M10d R4) 뿐이다.
             Assert.AreEqual(WindowChildCount, window.childCount, "창의 자식의 수");
             string[] expected =
             {
                 WindowTitleName, CloseButtonName, LanguageLabelName, LanguageButton0Name, LanguageButton1Name, "HandLabel", HandButton0Name, HandButton1Name,
-                MusicRowName, SfxRowName, TitleButtonName,
+                MusicRowName, SfxRowName, VibrationRowName, TitleButtonName,
             };
             for (int i = 0; i < expected.Length; i++)
             {
@@ -535,7 +539,7 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator VolumeButtons_OnBothScenes_AreFingerSizedAndApart()
+        public IEnumerator VolumeButtonsAndVibration_OnBothScenes_AreFingerSizedAndApart()
         {
             yield return PlayModeTestHelpers.LoadScene(SceneNames.Title);
             yield return AssertVolumeButtons(FindCanvas(TitleCanvasName), false);
@@ -544,7 +548,7 @@ namespace CatGames.CatVillage.Tests
             yield return AssertVolumeButtons(FindCanvas(HudCanvasName), true);
         }
 
-        // 네 단추의 누르는 영역이 가장 작은 화면에서도 44 pt 이상이고, 서로 겹치지 않고, 창 안이고, 가운데가 자기에게 맞는다.
+        // 음량의 네 단추와 진동 줄의 누르는 영역이 가장 작은 화면에서도 44 pt 이상이고, 서로 겹치지 않고, 창 안이고, 가운데가 자기에게 맞는다.
         private IEnumerator AssertVolumeButtons(Transform canvas, bool isGame)
         {
             yield return OpenWindow(canvas, isGame);
@@ -554,20 +558,27 @@ namespace CatGames.CatVillage.Tests
             Vector3[] windowCorners = CornersOf(FindChild(panel, WindowPath));
             float minTapSize = PlayModeTestHelpers.MinTapCanvasSize(canvas.GetComponent<CanvasScaler>());
             var hits = new List<Vector3[]>();
-            foreach (string row in new[] { MusicRowName, SfxRowName })
+            string[] targets =
             {
-                foreach (string button in new[] { LessButtonName, MoreButtonName })
-                {
-                    string where = canvas.name + "/" + row + "/" + button;
-                    Image image = FindChild(panel, WindowPath + "/" + row + "/" + button).GetComponent<Image>();
-                    Vector2 size = PlayModeTestHelpers.HitSize(image);
-                    Assert.GreaterOrEqual(size.x, minTapSize, where + " 의 누르는 영역의 폭");
-                    Assert.GreaterOrEqual(size.y, minTapSize, where + " 의 누르는 영역의 높이");
-                    AssertCornersInside(HitCornersOf(image), windowCorners, where, WindowPath);
-                    GameObject top = TopHit(CenterOnScreen(image.rectTransform));
-                    Assert.IsTrue(top == image.gameObject, where + " 의 가운데를 누르면 다른 것이 맞는다: " + NameOf(top));
-                    hits.Add(HitCornersOf(image));
-                }
+                MusicRowName + "/" + LessButtonName, MusicRowName + "/" + MoreButtonName, SfxRowName + "/" + LessButtonName, SfxRowName + "/" + MoreButtonName,
+                VibrationRowName,
+            };
+            foreach (string target in targets)
+            {
+                string where = canvas.name + "/" + target;
+                Image image = FindChild(panel, WindowPath + "/" + target).GetComponent<Image>();
+                Vector2 size = PlayModeTestHelpers.HitSize(image);
+                Assert.GreaterOrEqual(size.x, minTapSize, where + " 의 누르는 영역의 폭");
+                Assert.GreaterOrEqual(size.y, minTapSize, where + " 의 누르는 영역의 높이");
+                AssertCornersInside(HitCornersOf(image), windowCorners, where, WindowPath);
+                GameObject top = TopHit(CenterOnScreen(image.rectTransform));
+                Assert.IsTrue(top == image.gameObject, where + " 의 가운데를 누르면 다른 것이 맞는다: " + NameOf(top));
+                hits.Add(HitCornersOf(image));
+            }
+
+            if (isGame)
+            {
+                hits.Add(HitCornersOf(FindChild(panel, WindowPath + "/" + TitleButtonName).GetComponent<Image>()));
             }
 
             hits.Add(HitCornersOf(FindChild(panel, WindowPath + "/" + LanguageButton1Name).GetComponent<Image>()));
@@ -576,7 +587,7 @@ namespace CatGames.CatVillage.Tests
             {
                 for (int other = i + 1; other < hits.Count; other++)
                 {
-                    Assert.IsFalse(Overlaps(hits[i], hits[other]), canvas.name + " 의 음량 단추의 누르는 영역이 겹친다: " + i + ", " + other);
+                    Assert.IsFalse(Overlaps(hits[i], hits[other]), canvas.name + " 의 누르는 영역이 겹친다: " + i + ", " + other);
                 }
             }
 
@@ -585,6 +596,64 @@ namespace CatGames.CatVillage.Tests
             {
                 yield return PlayModeTestHelpers.WaitUntil(() => !Cycle.IsBusy, "Close 를 누른 뒤 설정 흐름이 끝남");
             }
+        }
+
+        [UnityTest]
+        public IEnumerator Window_OnTitle_FitsBetweenGearAndStartOnLowestCanvas()
+        {
+            yield return PlayModeTestHelpers.LoadScene(SceneNames.Title);
+            Transform canvas = FindCanvas(TitleCanvasName);
+            RectTransform window = FindChild(canvas, PanelName + "/" + WindowPath);
+            RectTransform start = FindChild(canvas, NewGameButtonName);
+            float top = window.anchoredPosition.y + window.sizeDelta.y * 0.5f;
+            float bottom = window.anchoredPosition.y - window.sizeDelta.y * 0.5f;
+
+            // 창과 Start 는 가운데에, 톱니는 위에 매달린다. 창이 Start 를 반쯤 덮으면 눌리지 않는 단추의 아랫도리만 보인다.
+            Assert.Less(top, TallestScreenCanvasHeight * 0.5f - GearTop - GearSize, "가장 낮은 캔버스에서 설정 창이 톱니에 닿는다");
+            Assert.Greater(bottom, start.anchoredPosition.y + start.sizeDelta.y * 0.5f, "설정 창이 Start 를 덮는다");
+        }
+
+        [UnityTest]
+        public IEnumerator Vibration_OnDeviceWithoutIt_HidesTheRowAndClosesTheGap()
+        {
+            // 타이틀: 창과 그림자가 한 줄만큼 낮아지고 내용은 윗변에서의 자리를 지킨다. 진동을 내는 기기로 바꿔 다시 열면 돌아온다.
+            yield return PlayModeTestHelpers.LoadScene(SceneNames.Title);
+            Transform canvas = FindCanvas(TitleCanvasName);
+            RectTransform window = FindChild(canvas, PanelName + "/" + WindowPath);
+            RectTransform shadow = FindChild(canvas, PanelName + "/" + WindowPath + "Shadow");
+            RectTransform music = FindChild(window, MusicRowName);
+            RectTransform sfx = FindChild(window, SfxRowName);
+            RectTransform vibration = FindChild(window, VibrationRowName);
+            float rowPitch = sfx.anchoredPosition.y - vibration.anchoredPosition.y;
+            float height = window.rect.height;
+            float shadowHeight = shadow.rect.height;
+            Vector2 place = window.anchoredPosition;
+            float musicFromTop = CornersOf(window)[TopLeft].y - CornersOf(music)[TopLeft].y;
+
+            foreach (bool isSupported in new[] { false, true, false })
+            {
+                UseHaptics(new RecordingHaptics(isSupported));
+                yield return OpenWindow(canvas, false);
+                Canvas.ForceUpdateCanvases();
+                float change = isSupported ? 0f : rowPitch;
+                Assert.AreEqual(isSupported, vibration.gameObject.activeSelf, "진동 줄이 보이는가");
+                Assert.AreEqual(height - change, window.rect.height, LayoutTolerance, "타이틀 창의 높이");
+                Assert.AreEqual(shadowHeight - change, shadow.rect.height, LayoutTolerance, "타이틀 창 그림자의 높이");
+                Assert.AreEqual(place, window.anchoredPosition, "타이틀 창의 자리");
+                Assert.AreEqual(musicFromTop, CornersOf(window)[TopLeft].y - CornersOf(music)[TopLeft].y, LayoutTolerance, "윗변에서 음악 줄까지");
+                PlayModeTestHelpers.Click(FindChild(canvas, PanelName), CloseButtonName);
+            }
+
+            // 게임: 타이틀로가 있어 창은 그대로이고, 옆이 빈 타이틀로가 가운데로 온다.
+            yield return LoadGameFrozen();
+            Transform hud = FindCanvas(HudCanvasName);
+            RectTransform titleButton = FindChild(hud, PanelName + "/" + WindowPath + "/" + TitleButtonName);
+            Assert.Less(titleButton.anchoredPosition.x, 0f, "전제: 진동 줄이 있으면 타이틀로는 왼쪽 열이다");
+            yield return OpenWindow(hud, true);
+            Assert.IsFalse(FindChild(hud, PanelName + "/" + WindowPath + "/" + VibrationRowName).gameObject.activeSelf);
+            Assert.AreEqual(0f, titleButton.anchoredPosition.x, LayoutTolerance, "진동 줄이 없을 때 타이틀로의 자리");
+            PlayModeTestHelpers.Click(FindChild(hud, PanelName), CloseButtonName);
+            yield return PlayModeTestHelpers.WaitUntil(() => !Cycle.IsBusy, "Close 를 누른 뒤 설정 흐름이 끝남");
         }
 
         private void OnSettingsRequested(SettingsRequested message)
@@ -748,6 +817,7 @@ namespace CatGames.CatVillage.Tests
                 WindowPath + "/" + HandButton1Name + "/" + LabelName,
                 WindowPath + "/" + MusicRowName + "/" + LabelName,
                 WindowPath + "/" + SfxRowName + "/" + LabelName,
+                WindowPath + "/" + VibrationRowName + "/" + LabelName,
                 isGame ? WindowPath + "/" + TitleButtonName + "/" + LabelName : WindowPath + "/" + HandButton1Name + "/" + LabelName,
             };
             for (int i = 0; i < paths.Length; i++)

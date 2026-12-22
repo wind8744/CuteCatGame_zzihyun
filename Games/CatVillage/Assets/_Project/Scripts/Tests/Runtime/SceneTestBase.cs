@@ -18,6 +18,7 @@ using CatGames.Core.Settings;
 using CatGames.Core;
 using CatGames.Core.Events;
 using CatGames.Core.Save;
+using CatGames.Haptics;
 using NUnit.Framework;
 using TMPro;
 using Object = UnityEngine.Object;
@@ -450,6 +451,9 @@ namespace CatGames.CatVillage.Tests
 
             // 이전 테스트가 바꾼 기기 언어를 이 테스트로 가져오지 않는다.
             _deviceLanguage = SystemLanguage.English;
+
+            // 이전 테스트가 끼운 가짜 진동도 마찬가지다. 다음 진입점이 에디터의 것(내지 못한다)을 올린다.
+            Services.Unregister<IHaptics>();
             RestartSaveSystem();
             yield break;
         }
@@ -538,6 +542,13 @@ namespace CatGames.CatVillage.Tests
             Services.Unregister<ISystemLanguageSource>();
             Services.Register<ISystemLanguageSource>(new FixedLanguageSource(_deviceLanguage));
             ResetLanguage();
+        }
+
+        /// <summary>기기의 진동을 바꿔 끼운다. 씬을 열기 전에 부르면 그 씬이 이것을 쓴다. 에디터의 기본은 진동을 못 내는 기기라 설정 창에 진동 줄이 없다.</summary>
+        protected static void UseHaptics(IHaptics haptics)
+        {
+            Services.Unregister<IHaptics>();
+            Services.Register(haptics);
         }
 
         /// <summary>테스트가 화면의 언어를 바꾸는 길 (SelectedLocale 에 대입). 그 언어의 Locale 이 없으면 실패한다.</summary>

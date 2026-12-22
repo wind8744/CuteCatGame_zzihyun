@@ -22,7 +22,7 @@
       "depth": 0,
       "source": "local",
       "dependencies": {
-        "com.catgames.core": "0.1.1"
+        "com.catgames.core": "0.4.0"
       }
     },
     "com.catgames.ui": {

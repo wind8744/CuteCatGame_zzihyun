@@ -1031,6 +1031,7 @@ MonoBehaviour:
   _midDipSeconds: 0.4
   _bigDipScale: 0.398
   _dipReturnSeconds: 1
+  _hapticGapSeconds: 0.12
   _morningFirstMinute: 360
   _morningLastMinute: 390
   _jingleCutSeconds: 0.5
