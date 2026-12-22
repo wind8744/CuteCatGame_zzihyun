@@ -1,6 +1,6 @@
 # 마을의 소리
 
-CatVillage 의 소리를 합성한다 (`Docs/CatVillage/milestones/M10e-sound.md`). 거르개·악기·악보·고양이 성대·검사는 공통 파이프라인 `Art/Pipeline/sound/` 에 있다. 시안 (S1), 효과음과 징글 (S4), 동물·펫의 목소리와 걸음 (S5), 완성 곡·환경음 (S7) 을 만든다. 게임 폴더에 든 것은 `Games/CatVillage/Assets/_Project/Audio/SFX/` 의 효과음 81, 생물과 걸음 40, 징글 10 이다. 고양이의 목소리는 여기서 만들지 않는다 (공통 패키지 `com.catgames.cats` 의 파일을 쓴다). 곡과 환경음은 아직 넣지 않았다.
+CatVillage 의 소리를 합성한다 (`Docs/CatVillage/milestones/M10e-sound.md`). 거르개·악기·악보·고양이 성대·검사는 공통 파이프라인 `Art/Pipeline/sound/` 에 있다. 시안 (S1), 효과음과 징글 (S4), 동물·펫의 목소리와 걸음 (S5), 완성 곡·환경음 (S7) 을 만든다. 게임 폴더에 든 것은 `Games/CatVillage/Assets/_Project/Audio/SFX/` 의 효과음 81, 생물과 걸음 40, 징글 10 과 `Audio/BGM/` 의 곡 12 (`BGM_*`), 환경음 12 (`BGM_Amb_*`) 다. 고양이의 목소리는 여기서 만들지 않는다 (공통 패키지 `com.catgames.cats` 의 파일을 쓴다).
 
 ```bash
 cd Art/Pipeline/village/sound

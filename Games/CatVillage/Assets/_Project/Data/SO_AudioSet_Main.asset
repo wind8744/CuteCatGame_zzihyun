@@ -1152,3 +1152,59 @@ MonoBehaviour:
   - _tile: {fileID: 11400000, guid: a22a32717a9ce44d5a26435be1a52477, type: 2}
     _step: 65
   _stepMinDistance: 0.3
+  _music:
+    _songs:
+    - {fileID: 8300000, guid: ab26cf33faf8c49968bd70d976e04443, type: 3}
+    - {fileID: 8300000, guid: 33971eb1e9f3346508c689466974eee4, type: 3}
+    - {fileID: 8300000, guid: 717cc88cb8a744b99b67d2fc11e694f6, type: 3}
+    - {fileID: 8300000, guid: 7c5fc4fc133a04f1f9093df1753f068a, type: 3}
+    - {fileID: 8300000, guid: 0397e1d880e274fb0ba79d6665cbd311, type: 3}
+    - {fileID: 8300000, guid: 55116f8181afd4c8a89ed9245d536a8e, type: 3}
+    - {fileID: 8300000, guid: 0c2216ae7ccc843bbb23532fcb24d62f, type: 3}
+    - {fileID: 8300000, guid: 00601a3eb720a4ef79c9e5b3b97097ac, type: 3}
+    - {fileID: 8300000, guid: ac503fc9fc7a44828b59f060ce697e29, type: 3}
+    - {fileID: 8300000, guid: 676899e2c510f465abfc8777205d4a1d, type: 3}
+    - {fileID: 8300000, guid: a36919a46ef524a7da7566d90517b0b9, type: 3}
+    - {fileID: 8300000, guid: 474b34baa5cf64ba9860357f631eb838, type: 3}
+    _ambiences:
+    - {fileID: 8300000, guid: 1b36fb787b8c042d1bf116f3845026a5, type: 3}
+    - {fileID: 8300000, guid: 87b36e367ade946c79e42c984f98c3ba, type: 3}
+    - {fileID: 8300000, guid: 4e44dad2aee1b4b788f8484c67fd2c3b, type: 3}
+    - {fileID: 8300000, guid: 57bb328fb62d248a98391b0400b01765, type: 3}
+    - {fileID: 8300000, guid: 4fab4ec5e1cbb4b5e97abb7d17d47218, type: 3}
+    - {fileID: 8300000, guid: cd96a8f93812c4bd0b6672e3142a7e4d, type: 3}
+    - {fileID: 8300000, guid: c2ee9aed5651d49d38fcb97c089f29af, type: 3}
+    - {fileID: 8300000, guid: 18800fb83818f4d0e9ac72f22faf0116, type: 3}
+    - {fileID: 8300000, guid: ac286a58a38ff4946846ce7f4d73ac3a, type: 3}
+    - {fileID: 8300000, guid: 115894b2e844d49fbb15b1e98cd40f4b, type: 3}
+    - {fileID: 8300000, guid: 4f883b88ecdec49ef9331f6d4046a7bc, type: 3}
+    - {fileID: 8300000, guid: 47567bd5753bb43e8aa2b84386a34c28, type: 3}
+    _songVolume: 0.37
+    _ambienceVolume: 0.37
+    _aloneScale: 1.413
+    _aloneSeconds: 3
+    _indoorSongScale: 0.631
+    _dayLastMinute: 660
+    _hasAfternoon: 0
+    _afternoonMinute: 780
+    _afternoonLastMinute: 900
+    _eveningMinute: 1020
+    _eveningLastMinute: 1200
+    _nightMinute: 1260
+    _restMorningPercent: 15
+    _seed: 12
+    _festivalRegion: {fileID: 11400000, guid: 53fda7e44066d41e0bdfe2f16d9de968, type: 2}
+    _heardSeconds: 20
+    _crossSeconds: 3
+    _songInSeconds: 1.5
+    _afterJingleSeconds: 1
+    _sleepSeconds: 1.5
+    _leaveSeconds: 1.5
+    _festivalLeaveSeconds: 2
+    _indoorSongSeconds: 0.8
+    _indoorBedSeconds: 1.5
+    _hourBedSeconds: 8
+    _regionBedSeconds: 2.5
+    _otherAudioSeconds: 1
+    _waterNear: 1.5
+    _waterFar: 8

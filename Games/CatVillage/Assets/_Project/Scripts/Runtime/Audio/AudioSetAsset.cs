@@ -1,12 +1,13 @@
 using System;
 using UnityEngine;
 using UnityEngine.Tilemaps;
+using CatGames.CatVillage.Core;
 using CatGames.Core.Audio;
 
 namespace CatGames.CatVillage.Audio
 {
     /// <summary>
-    /// 이 게임의 효과음과 목소리, 무엇이 어떻게 겹치는지의 수치 (M10e §3.5). 에셋 SO_AudioSet_Main 은 VillageAudioBuilder 가 만든다. 값의 원본은 그 빌더의 표다.
+    /// 이 게임의 효과음과 목소리, 곡과 환경음, 무엇이 어떻게 겹치는지의 수치 (M10e §3.5). 에셋 SO_AudioSet_Main 은 VillageAudioBuilder 가 만든다. 값의 원본은 그 빌더의 표다.
     /// </summary>
     [CreateAssetMenu(fileName = "SO_AudioSet_New", menuName = "CatGames/CatVillage/Audio Set")]
     public sealed class AudioSetAsset : ScriptableObject
@@ -81,6 +82,9 @@ namespace CatGames.CatVillage.Audio
         [Tooltip("Cells really walked since the last paw landing. Less than this (pushing a wall) is silent.")]
         [SerializeField, Min(0f)] private float _stepMinDistance = 0.3f;
 
+        [Header("Music and ambience")]
+        [SerializeField] private MusicSettings _music = new MusicSettings();
+
         public int SoundCount => _sounds.Length;
         public int ProductCount => _products.Length;
         public float ChainSeconds => _chainSeconds;
@@ -115,9 +119,18 @@ namespace CatGames.CatVillage.Audio
         public int FloorCount => _floors.Length;
         public float StepMinDistance => _stepMinDistance;
 
+        /// <summary>곡과 환경음, 그 시간표.</summary>
+        public MusicSettings Music => _music;
+
         public SoundEntry Get(SoundId id)
         {
             return _sounds[(int)id];
+        }
+
+        /// <summary>아침 징글이 나는 하루의 시작인가. 이어하기는 이른 아침에 들어왔을 때만 아침이다 (§3.4).</summary>
+        public bool IsMorning(in DayShown shown)
+        {
+            return shown.Kind != DayShownKind.Entered || (shown.MinuteOfDay >= _morningFirstMinute && shown.MinuteOfDay <= _morningLastMinute);
         }
 
         public ProductSound GetProduct(int index)

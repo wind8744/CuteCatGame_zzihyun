@@ -16,7 +16,7 @@ using Object = UnityEngine.Object;
 namespace CatGames.CatVillage.Editor
 {
     /// <summary>
-    /// 소리의 들여오기 설정을 이름과 길이로 정하고 (M10e §4.6), 효과음·목소리·걸음의 묶음 SO_AudioSet_Main 을 채운다.
+    /// 소리의 들여오기 설정을 이름과 길이로 정하고 (M10e §4.6), 효과음·목소리·걸음·곡·환경음의 묶음 SO_AudioSet_Main 을 채운다.
     /// 소리를 하나 더하려면 파일을 만들고 (Art/Pipeline/village/sound), SoundId 와 아래 표에 한 줄씩 더하고, 이 빌더를 돌린다.
     /// 다른 데이터처럼 값의 원본은 이 파일의 상수다. 돌릴 때마다 에셋의 모든 값을 다시 쓴다.
     /// </summary>
@@ -24,6 +24,7 @@ namespace CatGames.CatVillage.Editor
     {
         internal const string AudioFolder = PlaceholderWorldBuilder.ProjectRoot + "/Audio";
         internal const string SoundFolder = AudioFolder + "/SFX";
+        internal const string MusicFolder = AudioFolder + "/BGM";
         internal const string AudioSetPath = PlaceholderWorldBuilder.DataFolder + "/SO_AudioSet_Main.asset";
 
         // 효과음과 음악의 비율 (0.58 : 0.37) 은 냥막자와 같다 (§2.1). 크기 층은 파일에 구워 있어 모든 소리의 음량이 같다.
@@ -91,6 +92,61 @@ namespace CatGames.CatVillage.Editor
         private const float StepJitter = 0.05f;
         private const float StepInterval = 0.1f;
         private const int StepPriority = 0;
+
+        // 곡과 환경음의 들여오기 (§4.6): 곡은 디스크에서 흘려 읽고, 환경음은 쓸 때 뒤에서 읽어 누른 채 두었다가 다 쓰면 내린다
+        private const string AmbiencePrefix = "BGM_Amb_";
+        private const string SongPrefix = "BGM_";
+        private const string WaterClip = AmbiencePrefix + "Water";
+        private const float SongQuality = 0.55f;
+        private const float AmbienceQuality = 0.45f;
+
+        // 곡과 환경음의 크기 (§2.1). 파일이 −20 과 −28 로 구워져 있다
+        private const float SongVolume = 0.37f;
+        private const float AmbienceVolume = 0.37f;
+        private const float AmbienceAloneScale = 1.413f;
+        private const float AmbienceAloneSeconds = 3f;
+        private const float IndoorSongScale = 0.631f;
+
+        // 하루 시간표 (§3.1, §3.4). 오후 자리는 꺼 둔다: 빈 한낮이 편안한지는 플레이로 정한다
+        private const int DayLastMinute = 660;
+        private const bool HasAfternoon = false;
+        private const int AfternoonMinute = 780;
+        private const int AfternoonLastMinute = 900;
+        private const int EveningMinute = 1020;
+        private const int EveningLastMinute = 1200;
+        private const int RestMorningPercent = 15;
+
+        // 첫해의 쉬는 아침이 계절마다 3–4번으로 고르고, 첫날은 편성이 다 나오는 편곡이다
+        private const int MusicSeed = 12;
+        private const float SongHeardSeconds = 20f;
+
+        // 넘어가는 길이 (§3.5)
+        private const float CrossSeconds = 3f;
+        private const float SongInSeconds = 1.5f;
+        private const float AfterJingleSeconds = 1f;
+        private const float SleepMusicSeconds = 1.5f;
+        private const float LeaveSceneSeconds = 1.5f;
+        private const float FestivalLeaveSeconds = 2f;
+        private const float IndoorSongSeconds = 0.8f;
+        private const float IndoorBedSeconds = 1.5f;
+        private const float HourBedSeconds = 8f;
+        private const float RegionBedSeconds = 2.5f;
+        private const float OtherAudioSeconds = 1f;
+        private const float WaterNear = 1.5f;
+        private const float WaterFar = 8f;
+
+        // SongId 와 AmbienceId 의 순서 (None 다음부터)
+        private static readonly string[] s_songs =
+        {
+            "BGM_Title", "BGM_Day_Spring_Full", "BGM_Day_Spring_Light", "BGM_Day_Summer_Full", "BGM_Day_Summer_Light", "BGM_Day_Autumn_Full",
+            "BGM_Day_Autumn_Light", "BGM_Day_Winter_Full", "BGM_Day_Winter_Light", "BGM_Day_Rain", "BGM_Evening", "BGM_Festival",
+        };
+
+        private static readonly string[] s_ambiences =
+        {
+            "BGM_Amb_DaySpring", "BGM_Amb_DaySummer", "BGM_Amb_DayAutumn", "BGM_Amb_DayWinter", "BGM_Amb_NightWarm", "BGM_Amb_NightWinter",
+            "BGM_Amb_Rain", "BGM_Amb_Snow", "BGM_Amb_Home", "BGM_Amb_HomeRain", "BGM_Amb_Festival", WaterClip,
+        };
 
         // SoundId 의 순서. 칸이 있는 소리(isChain)는 파일 하나가 한 칸이고, 나머지는 파일들이 변형이다.
         private static readonly SoundSpec[] s_specs =
@@ -164,7 +220,7 @@ namespace CatGames.CatVillage.Editor
             Step(SoundId.StepPath, "SFX_Step_Path"),
         };
 
-        /// <summary>들여오기와 SO 를 함께 만든다. 아이템과 타일 에셋이 먼저 있어야 한다 (산출물의 소리와 바닥의 표가 가리킨다).</summary>
+        /// <summary>들여오기와 SO 를 함께 만든다. 아이템·타일·지역 에셋이 먼저 있어야 한다 (산출물의 소리, 바닥의 표, 축제의 지역이 가리킨다).</summary>
         [MenuItem("CatGames/Setup/Build Village Audio")]
         public static void Build()
         {
@@ -181,6 +237,19 @@ namespace CatGames.CatVillage.Editor
         /// <summary>그 소리의 설정: 이름과 길이만 본다. 짧은 소리는 풀어 두고 바로 틀고, 긴 소리와 징글은 누른 채 두고 틀 때 푼다.</summary>
         internal static AudioImporterSampleSettings SettingsFor(string clipName, float seconds)
         {
+            if (IsAmbience(clipName) || IsSong(clipName))
+            {
+                bool isAmbience = IsAmbience(clipName);
+                return new AudioImporterSampleSettings
+                {
+                    sampleRateSetting = AudioSampleRateSetting.PreserveSampleRate,
+                    loadType = isAmbience ? AudioClipLoadType.CompressedInMemory : AudioClipLoadType.Streaming,
+                    compressionFormat = AudioCompressionFormat.Vorbis,
+                    quality = isAmbience ? AmbienceQuality : SongQuality,
+                    preloadAudioData = false,
+                };
+            }
+
             bool isInstant = seconds <= InstantSeconds && !IsJingle(clipName);
             bool isPlainNoise = isInstant && !IsTone(clipName);
             return new AudioImporterSampleSettings
@@ -196,6 +265,22 @@ namespace CatGames.CatVillage.Editor
         internal static bool IsJingle(string clipName)
         {
             return clipName.StartsWith(JinglePrefix, StringComparison.Ordinal);
+        }
+
+        internal static bool IsAmbience(string clipName)
+        {
+            return clipName.StartsWith(AmbiencePrefix, StringComparison.Ordinal);
+        }
+
+        internal static bool IsSong(string clipName)
+        {
+            return clipName.StartsWith(SongPrefix, StringComparison.Ordinal) && !IsAmbience(clipName);
+        }
+
+        /// <summary>두 스피커로 들려줄 것인가: 곡, 징글, 바탕 환경음. 물은 한 자리에서 나는 소리라 모노다.</summary>
+        internal static bool IsStereo(string clipName)
+        {
+            return IsJingle(clipName) || (clipName.StartsWith(SongPrefix, StringComparison.Ordinal) && clipName != WaterClip);
         }
 
         /// <summary>음이 있는 소리인가 (표의 높이 흔들기가 0 이다). 표에 없는 소리는 음이 있는 것으로 본다: 더 곱게 누르는 쪽이다.</summary>
@@ -219,6 +304,12 @@ namespace CatGames.CatVillage.Editor
                 throw new InvalidOperationException("SoundId 와 소리 표의 수가 다르다");
             }
 
+            // 번호에는 None 이 하나 더 있다
+            if (s_songs.Length != Enum.GetValues(typeof(SongId)).Length - 1 || s_ambiences.Length != Enum.GetValues(typeof(AmbienceId)).Length - 1)
+            {
+                throw new InvalidOperationException("SongId 나 AmbienceId 와 파일 표의 수가 다르다");
+            }
+
             for (int i = 0; i < s_specs.Length; i++)
             {
                 if ((int)s_specs[i].Id != i)
@@ -231,7 +322,8 @@ namespace CatGames.CatVillage.Editor
         private static void Import(string path)
         {
             string clipName = Path.GetFileNameWithoutExtension(path);
-            SoundImport.Apply(path, SettingsFor(clipName, SoundImport.WavSeconds(path)), !IsJingle(clipName), false);
+            bool isBackdrop = IsSong(clipName) || IsAmbience(clipName);
+            SoundImport.Apply(path, SettingsFor(clipName, SoundImport.WavSeconds(path)), !IsStereo(clipName), isBackdrop);
         }
 
         private static void BuildAudioSet()
@@ -260,6 +352,7 @@ namespace CatGames.CatVillage.Editor
             serialized.FindProperty("_jingleCutSeconds").floatValue = JingleCutSeconds;
             FillVoices(serialized);
             FillFloors(serialized);
+            FillMusic(serialized.FindProperty("_music"));
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
@@ -309,6 +402,51 @@ namespace CatGames.CatVillage.Editor
             set.FindProperty("_greetRestSeconds").floatValue = GreetRestSeconds;
             set.FindProperty("_callMinSeconds").floatValue = CallMinSeconds;
             set.FindProperty("_callMaxSeconds").floatValue = CallMaxSeconds;
+        }
+
+        private static void FillMusic(SerializedProperty music)
+        {
+            FillClips(music.FindPropertyRelative("_songs"), s_songs);
+            FillClips(music.FindPropertyRelative("_ambiences"), s_ambiences);
+            music.FindPropertyRelative("_songVolume").floatValue = SongVolume;
+            music.FindPropertyRelative("_ambienceVolume").floatValue = AmbienceVolume;
+            music.FindPropertyRelative("_aloneScale").floatValue = AmbienceAloneScale;
+            music.FindPropertyRelative("_aloneSeconds").floatValue = AmbienceAloneSeconds;
+            music.FindPropertyRelative("_indoorSongScale").floatValue = IndoorSongScale;
+            music.FindPropertyRelative("_dayLastMinute").intValue = DayLastMinute;
+            music.FindPropertyRelative("_hasAfternoon").boolValue = HasAfternoon;
+            music.FindPropertyRelative("_afternoonMinute").intValue = AfternoonMinute;
+            music.FindPropertyRelative("_afternoonLastMinute").intValue = AfternoonLastMinute;
+            music.FindPropertyRelative("_eveningMinute").intValue = EveningMinute;
+            music.FindPropertyRelative("_eveningLastMinute").intValue = EveningLastMinute;
+            music.FindPropertyRelative("_nightMinute").intValue = NightMinute;
+            music.FindPropertyRelative("_restMorningPercent").intValue = RestMorningPercent;
+            music.FindPropertyRelative("_seed").intValue = MusicSeed;
+            music.FindPropertyRelative("_festivalRegion").objectReferenceValue = LoadRequiredAsset<RegionDefinition>(
+                PlaceholderWorldBuilder.DataFolder + "/SO_Region_" + PlaceholderRegions.VillageId + ".asset");
+            music.FindPropertyRelative("_heardSeconds").floatValue = SongHeardSeconds;
+            music.FindPropertyRelative("_crossSeconds").floatValue = CrossSeconds;
+            music.FindPropertyRelative("_songInSeconds").floatValue = SongInSeconds;
+            music.FindPropertyRelative("_afterJingleSeconds").floatValue = AfterJingleSeconds;
+            music.FindPropertyRelative("_sleepSeconds").floatValue = SleepMusicSeconds;
+            music.FindPropertyRelative("_leaveSeconds").floatValue = LeaveSceneSeconds;
+            music.FindPropertyRelative("_festivalLeaveSeconds").floatValue = FestivalLeaveSeconds;
+            music.FindPropertyRelative("_indoorSongSeconds").floatValue = IndoorSongSeconds;
+            music.FindPropertyRelative("_indoorBedSeconds").floatValue = IndoorBedSeconds;
+            music.FindPropertyRelative("_hourBedSeconds").floatValue = HourBedSeconds;
+            music.FindPropertyRelative("_regionBedSeconds").floatValue = RegionBedSeconds;
+            music.FindPropertyRelative("_otherAudioSeconds").floatValue = OtherAudioSeconds;
+            music.FindPropertyRelative("_waterNear").floatValue = WaterNear;
+            music.FindPropertyRelative("_waterFar").floatValue = WaterFar;
+        }
+
+        private static void FillClips(SerializedProperty list, string[] names)
+        {
+            list.arraySize = names.Length;
+            for (int i = 0; i < names.Length; i++)
+            {
+                list.GetArrayElementAtIndex(i).objectReferenceValue = LoadRequiredAsset<AudioClip>(MusicFolder + "/" + names[i] + ".wav");
+            }
         }
 
         private static void FillCatVoice(SerializedProperty entry, string id, float talkChance)

@@ -362,6 +362,17 @@ namespace CatGames.Core.Audio
         }
 
         /// <summary>
+        /// 지금 곡의 크기를 seconds 동안 volume 으로 옮긴다 (실내에 들어가 곡만 작아질 때). 환경음은 그대로다. PlayMusic 이 받은 크기를 바꾸는 것이라 새 곡은 제 크기로 시작한다.
+        /// </summary>
+        public void SetMusicVolume(float volume, float seconds)
+        {
+            ref MusicVoice current = ref _music[_currentMusic];
+            current.VolumeTarget = volume;
+            current.VolumeSpeed = seconds > 0f ? Mathf.Abs(volume - current.Volume) / seconds : 0f;
+            if (seconds <= 0f) current.Volume = volume;
+        }
+
+        /// <summary>
         /// 큰 소리에 자리를 내준다: 음악과 환경음을 곧바로 scale 배로 낮춰 holdSeconds 동안 두었다가 returnSeconds 에 걸쳐 저절로 돌아온다.
         /// 겹쳐 부르면 더 낮은 쪽과 더 긴 쪽을 따른다. SetMusicDuck, SetBackdropScale 과는 따로 곱한다.
         /// </summary>
@@ -488,10 +499,15 @@ namespace CatGames.Core.Audio
                 ref MusicVoice music = ref _music[i];
                 if (music.Source.clip == null) continue;
                 if (music.IsPending && !TryStart(ref music)) continue;
+                music.Volume = Approach(music.Volume, music.VolumeTarget, music.VolumeSpeed, deltaTime);
                 music.Level = Approach(music.Level, music.Target, music.Speed, deltaTime);
                 music.LayerLevel = Approach(music.LayerLevel, music.LayerTarget, music.LayerSpeed, deltaTime);
                 music.Pitch = Approach(music.Pitch, music.PitchTarget, music.PitchSpeed, deltaTime);
                 Apply(music);
+
+                // 소리 장치가 바뀌면 이 자리에서 잇는다 (OnAudioConfigurationChanged)
+                music.IsSounding = music.Source.isPlaying;
+                if (music.IsSounding) music.Sample = music.Source.timeSamples;
 
                 // 다 줄어든 곡은 놓아 준다 (스트리밍하던 파일을 닫는다)
                 if (music.Level <= 0f && music.Target <= 0f) ReleaseMusic(ref music);
@@ -518,6 +534,8 @@ namespace CatGames.Core.Audio
             ref MusicVoice next = ref _music[_currentMusic];
             ReleaseMusic(ref next);
             next.Volume = volume;
+            next.VolumeTarget = volume;
+            next.VolumeSpeed = 0f;
             next.Target = 1f;
             next.Level = fadeSeconds > 0f ? 0f : 1f;
             next.Speed = fadeSeconds > 0f ? 1f / fadeSeconds : 0f;
@@ -528,6 +546,8 @@ namespace CatGames.Core.Audio
             next.PitchTarget = 1f;
             next.PitchSpeed = 0f;
             next.Start = 0;
+            next.Sample = 0;
+            next.IsSounding = true;
             next.Source.clip = clip;
             next.Source.loop = loop;
             Apply(next);
@@ -644,13 +664,20 @@ namespace CatGames.Core.Audio
         }
 
         // 이어폰을 꽂거나 빼면 모든 소리가 멈춘 채 남는다. 음악은 멈춘 자리에서 층과 함께 이어 튼다 (고리 소리는 UpdateVoices 가, 환경음은 AmbientBed 가 잇는다).
+        // 고리가 아닌 곡은 이미 끝난 것이면 두고, 나던 중이었으면 잇는다.
         private void OnAudioConfigurationChanged(bool deviceWasChanged)
         {
             ref MusicVoice current = ref _music[_currentMusic];
             AudioSource source = current.Source;
-            if (CurrentMusic == null || current.IsPending || source.isPlaying || !source.loop) return;
-            if (current.Layer.clip != null) StartTogether(current, source.timeSamples);
-            else source.Play();
+            if (CurrentMusic == null || current.IsPending || source.isPlaying || (!source.loop && !current.IsSounding)) return;
+            if (current.Layer.clip != null)
+            {
+                StartTogether(current, current.Sample);
+                return;
+            }
+
+            source.Play();
+            source.timeSamples = current.Sample;
         }
 
         private static void Free(ref Voice voice)
@@ -677,6 +704,8 @@ namespace CatGames.Core.Audio
             public AudioSource Source;
             public AudioSource Layer;
             public float Volume;
+            public float VolumeTarget;
+            public float VolumeSpeed;
             public float Level;
             public float Target;
             public float Speed;
@@ -687,7 +716,9 @@ namespace CatGames.Core.Audio
             public float PitchTarget;
             public float PitchSpeed;
             public int Start;
+            public int Sample;
             public bool IsPending;
+            public bool IsSounding;
         }
 
         private sealed class CueMemory

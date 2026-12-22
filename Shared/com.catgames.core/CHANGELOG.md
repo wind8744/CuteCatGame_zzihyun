@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.10.0] - 2026-12-22
+- `SoundPlayer.SetMusicVolume`: 지금 곡의 크기만 시간을 두고 옮긴다 (실내에 들어가 곡만 작아질 때). 환경음과 다른 물러남은 그대로다
+- `SoundPlayer`: 소리 장치가 바뀌면 (이어폰을 꽂거나 뺌) 고리가 아닌 곡도 나던 자리에서 잇는다. 전에는 그 곡이 그대로 끝났다. 이미 끝난 곡은 다시 틀지 않는다
+
 ## [0.9.0] - 2026-12-22
 - `SoundPlayer` 의 환경음 자리: `PlayAmbient`·`StopAmbient`·`SetAmbientVolume`·`GetAmbient`·`GetAmbientVolume`·`AmbientSlots`. 자리(기본 셋, `Create` 의 `ambientSlots`)마다 고리 하나가 겹쳐 넘어가고, 줄던 소리로 돌아가면 처음부터가 아니라 그 자리에서 다시 커진다. 음악의 음량과 물러남을 따르고 효과음과 자리를 나눠 쓰지 않는다. 할당이 없다
 - `SoundPlayer.SetBackdropScale`·`BackdropScale`: 배경(음악과 환경음)을 통째로 비켜 준다 (다른 앱의 음악). `SetMusicDuck`, `DipMusic` 과 따로 곱한다. 두 가지는 이제 환경음도 함께 물린다 (환경음을 쓰지 않는 게임은 그대로다)

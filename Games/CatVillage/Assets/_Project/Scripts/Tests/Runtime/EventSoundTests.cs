@@ -492,9 +492,43 @@ namespace CatGames.CatVillage.Tests
                 }
             }
 
-            long bytes = clips.Sum(clip => UnityEngine.Profiling.Profiler.GetRuntimeMemorySizeLong(clip));
-            Debug.Log("[EventSoundTests] clips " + clips.Count + ", memory " + bytes / 1024 + " KB");
-            Assert.Less(bytes, budget, "효과음과 목소리의 메모리가 예산을 넘는다");
+            long effects = clips.Sum(MemoryOf);
+
+            // 환경음은 쓰는 동안만 실린다. 가장 많을 때는 바탕 둘이 넘어가는 중에 웅성거림과 물이 함께 날 때다. 곡은 디스크에서 흘려 읽는다
+            MusicSettings music = audio.Music;
+            var beds = new List<long>();
+            long places = 0L;
+            for (int i = 1; i <= music.AmbienceCount; i++)
+            {
+                var id = (AmbienceId)i;
+                AudioClip clip = music.GetAmbience(id);
+                bool wasLoaded = clip.loadState == AudioDataLoadState.Loaded;
+                clip.LoadAudioData();
+                yield return PlayModeTestHelpers.WaitUntil(() => clip.loadState == AudioDataLoadState.Loaded, clip.name + " 을 읽음");
+                if (id == AmbienceId.Festival || id == AmbienceId.Water)
+                {
+                    places += MemoryOf(clip);
+                }
+                else
+                {
+                    beds.Add(MemoryOf(clip));
+                }
+
+                if (!wasLoaded)
+                {
+                    clip.UnloadAudioData();
+                }
+            }
+
+            long backdrop = places + beds.OrderByDescending(bytes => bytes).Take(2).Sum();
+            for (int i = 1; i <= music.SongCount; i++)
+            {
+                backdrop += MemoryOf(music.GetSong((SongId)i));
+            }
+
+            Debug.Log("[EventSoundTests] clips " + clips.Count + ", effects " + effects / 1024 + " KB, backdrop " + backdrop / 1024
+                + " KB (beds " + string.Join(" ", beds.Select(bytes => bytes / 1024)) + ")");
+            Assert.Less(effects + backdrop, budget, "소리의 메모리가 예산을 넘는다");
         }
 
         private IEnumerator Enter(string regionId, bool isIndoor, string expected)
@@ -510,6 +544,11 @@ namespace CatGames.CatVillage.Tests
             {
                 AssertPlayed(expected);
             }
+        }
+
+        private static long MemoryOf(AudioClip clip)
+        {
+            return UnityEngine.Profiling.Profiler.GetRuntimeMemorySizeLong(clip);
         }
 
         // 효과음의 표만 본다: 목소리는 떼어 낸다 (VoiceSoundTests 가 함께 본다)

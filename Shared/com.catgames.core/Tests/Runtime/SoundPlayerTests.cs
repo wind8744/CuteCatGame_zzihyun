@@ -227,6 +227,55 @@ namespace CatGames.Core.Tests
         }
 
         [UnityTest]
+        public IEnumerator SetMusicVolume_MovesOnlyTheSongAndNextSongStartsAtItsOwn()
+        {
+            AudioClip song = Clip(Long);
+            AudioClip bed = Clip(Long);
+            _player.PlayMusic(song, 0.6f, true, 0f);
+            _player.PlayAmbient(0, bed, 0.4f, 0f);
+            _player.SetMusicVolume(0.3f, 0.2f);
+            yield return null;
+            Assert.Greater(SourceOf(song).volume, 0.3f, "바로 뛰지 않는다");
+            yield return Wait(0.4f);
+            Assert.AreEqual(0.3f, SourceOf(song).volume, Tolerance);
+            Assert.AreEqual(0.4f, SourceOf(bed).volume, Tolerance, "환경음은 그대로다");
+
+            AudioClip next = Clip(Long);
+            _player.PlayMusic(next, 0.6f, true, 0f);
+            yield return null;
+            Assert.AreEqual(0.6f, SourceOf(next).volume, Tolerance);
+        }
+
+        [UnityTest]
+        public IEnumerator DeviceChanged_ContinuesTheSongWhereItWasAndLeavesAFinishedOne()
+        {
+            AudioClip song = Clip(Long);
+            _player.PlayMusic(song, 0.6f, false, 0f);
+            yield return Wait(0.6f);
+            int at = SourceOf(song).timeSamples;
+            Assert.Greater(at, 0, "전제: 곡이 흘렀다");
+            ChangeDevice();
+            yield return Wait(0.1f);
+            Assert.IsTrue(_player.IsMusicPlaying, "이어폰을 빼자 고리가 아닌 곡이 끝났다");
+            Assert.GreaterOrEqual(SourceOf(song).timeSamples, at, "처음부터 다시 났다");
+
+            AudioClip brief = Clip(0.05f);
+            _player.PlayMusic(brief, 0.6f, false, 0f);
+            yield return Wait(0.4f);
+            Assert.IsFalse(_player.IsMusicPlaying, "전제: 짧은 곡이 끝났다");
+            ChangeDevice();
+            yield return Wait(0.1f);
+            Assert.IsFalse(_player.IsMusicPlaying, "끝난 곡이 다시 났다");
+        }
+
+        // 장치가 바뀌면 엔진이 모든 소스를 멈추고 알린다. AudioSettings.Reset 은 코드로 만든 클립의 내용까지 지워 여기서는 흉내만 낸다
+        private void ChangeDevice()
+        {
+            foreach (AudioSource source in _player.GetComponents<AudioSource>()) source.Stop();
+            _player.SendMessage("OnAudioConfigurationChanged", true);
+        }
+
+        [UnityTest]
         public IEnumerator Suspend_StopsEverythingAndUnsuspendContinues()
         {
             AudioClip song = Clip(Long);

@@ -1,0 +1,140 @@
+using System;
+using CatGames.CatVillage.Core;
+
+namespace CatGames.CatVillage.Audio
+{
+    /// <summary>
+    /// 곡과 환경음의 하루 시간표 (M10e §3). 상태가 없는 순수 함수이고 할당이 없다. 무엇이 났고 언제 넘어가는지는 MusicDirector 가 안다.
+    /// 편곡과 쉬는 아침은 날짜에서 나오므로 저장하지 않는다.
+    /// </summary>
+    public static class MusicPlan
+    {
+        // DailyRoll 의 자리. 서로 다른 주사위다
+        private const int RestSlot = 0;
+        private const int ArrangementSlot = 1;
+        private const int Arrangements = 2;
+
+        public static MusicRequest Decide(in MusicMoment moment, MusicSettings music)
+        {
+            SongTurn turn = PickTurn(moment, music);
+            return new MusicRequest(turn, PickSong(turn, moment, music), PickBed(moment, music), moment.IsAtFestival ? AmbienceId.Festival : AmbienceId.None);
+        }
+
+        /// <summary>곡 없이 환경음만 흐르는 아침인가. 계절의 첫날은 새 곡을 들려주려고 쉬지 않고, 이틀을 이어 쉬지 않는다.</summary>
+        public static bool IsRestMorning(int day, int dayOfSeason, MusicSettings music)
+        {
+            return dayOfSeason > 1 && RollsRest(day, music) && !RollsRest(day - 1, music);
+        }
+
+        private static SongTurn PickTurn(in MusicMoment moment, MusicSettings music)
+        {
+            if (moment.IsAtFestival)
+            {
+                return SongTurn.Festival;
+            }
+
+            int minute = moment.MinuteOfDay;
+            if (minute < music.DayLastMinute)
+            {
+                return IsRestMorning(moment.Day, moment.DayOfSeason, music) ? SongTurn.None : SongTurn.Day;
+            }
+
+            if (music.HasAfternoon && minute >= music.AfternoonMinute && minute < music.AfternoonLastMinute)
+            {
+                return SongTurn.Afternoon;
+            }
+
+            return minute >= music.EveningMinute && minute < music.EveningLastMinute ? SongTurn.Evening : SongTurn.None;
+        }
+
+        private static SongId PickSong(SongTurn turn, in MusicMoment moment, MusicSettings music)
+        {
+            switch (turn)
+            {
+                case SongTurn.None:
+                    return SongId.None;
+                case SongTurn.Day:
+                    return PickDaySong(moment, IsFullDay(moment.Day, music));
+                case SongTurn.Afternoon:
+                    // 아침에 들은 것의 다른 편곡
+                    return PickDaySong(moment, !IsFullDay(moment.Day, music));
+                case SongTurn.Evening:
+                    return SongId.Evening;
+                case SongTurn.Festival:
+                    return SongId.Festival;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(turn), turn, "곡이 없는 차례다");
+            }
+        }
+
+        private static SongId PickDaySong(in MusicMoment moment, bool isFull)
+        {
+            if (moment.Weather == Weather.Rain)
+            {
+                return SongId.DayRain;
+            }
+
+            switch (moment.Season)
+            {
+                case Season.Spring:
+                    return isFull ? SongId.DaySpringFull : SongId.DaySpringLight;
+                case Season.Summer:
+                    return isFull ? SongId.DaySummerFull : SongId.DaySummerLight;
+                case Season.Autumn:
+                    return isFull ? SongId.DayAutumnFull : SongId.DayAutumnLight;
+                case Season.Winter:
+                    return isFull ? SongId.DayWinterFull : SongId.DayWinterLight;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(moment), moment.Season, "곡이 없는 계절이다");
+            }
+        }
+
+        // 날씨의 소리가 낮과 밤을 대신한다. 눈은 소리가 없어 집 안에서는 맑은 날과 같다
+        private static AmbienceId PickBed(in MusicMoment moment, MusicSettings music)
+        {
+            if (moment.IsIndoor)
+            {
+                return moment.Weather == Weather.Rain ? AmbienceId.HomeRain : AmbienceId.Home;
+            }
+
+            switch (moment.Weather)
+            {
+                case Weather.Rain:
+                    return AmbienceId.Rain;
+                case Weather.Snow:
+                    return AmbienceId.Snow;
+            }
+
+            if (moment.MinuteOfDay >= music.NightMinute)
+            {
+                return moment.Season == Season.Winter ? AmbienceId.NightWinter : AmbienceId.NightWarm;
+            }
+
+            switch (moment.Season)
+            {
+                case Season.Spring:
+                    return AmbienceId.DaySpring;
+                case Season.Summer:
+                    return AmbienceId.DaySummer;
+                case Season.Autumn:
+                    return AmbienceId.DayAutumn;
+                case Season.Winter:
+                    return AmbienceId.DayWinter;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(moment), moment.Season, "환경음이 없는 계절이다");
+            }
+        }
+
+        private static bool RollsRest(int day, MusicSettings music)
+        {
+            return DailyRoll.Roll(day, RestSlot, music.Seed, GameCalendar.PercentScale) < music.RestMorningPercent;
+        }
+
+        // 이틀을 한 벌로 묶어 두 편곡을 하나씩 낸다. 날마다 따로 뽑으면 같은 편곡이 며칠씩 이어진다
+        private static bool IsFullDay(int day, MusicSettings music)
+        {
+            bool isEvenFull = DailyRoll.Roll(day / Arrangements, ArrangementSlot, music.Seed, Arrangements) == 0;
+            return day % Arrangements == 0 == isEvenFull;
+        }
+    }
+}

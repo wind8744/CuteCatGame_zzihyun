@@ -413,18 +413,14 @@ namespace CatGames.CatVillage.Audio
         private void OnDayShown(DayShown message)
         {
             _isDayTurning = false;
-            AudioSetAsset audio = _board.Audio;
-
-            // 이어하기는 이른 아침에 들어왔을 때만 아침이다 (§3.4)
-            bool isMorning = message.Kind != DayShownKind.Entered
-                || (message.MinuteOfDay >= audio.MorningFirstMinute && message.MinuteOfDay <= audio.MorningLastMinute);
-            if (isMorning)
+            if (_board.Audio.IsMorning(message))
             {
                 _board.Request(MorningOf(_seasons.GetSeason(message.Day)));
             }
         }
 
-        private static SoundId MorningOf(Season season)
+        /// <summary>그 계절의 아침 징글.</summary>
+        internal static SoundId MorningOf(Season season)
         {
             switch (season)
             {

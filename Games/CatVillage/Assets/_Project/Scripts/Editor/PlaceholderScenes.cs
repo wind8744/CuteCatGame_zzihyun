@@ -1313,7 +1313,7 @@ namespace CatGames.CatVillage.Editor
 
             UsePointerOnlyUi(CreateEventSystem());
             SoundBoard board = CreateAudio(seasons);
-            CreateWorldAudio(board, worldController, player, camera, ranchSettings, residents, ranchAnimals);
+            CreateWorldAudio(board, worldController, world, seasons, player, camera, ranchSettings, residents, ranchAnimals);
             ApplyButtonSounds(scene);
             ApplyLocalizedFonts(scene);
             SaveScene(scene);
@@ -3681,14 +3681,19 @@ namespace CatGames.CatVillage.Editor
         }
 
         // 소리의 뿌리 (M10e S4). 재생기는 씬의 진입점이 만들고, 여기 있는 것은 사건을 듣고 고르는 쪽이다.
-        // seasons 는 Game 만 준다: 게임의 사건을 듣는 EventSounds 와 EventVoices 는 Game 에만 있다. Title 은 단추와 창의 소리뿐이다.
+        // seasons 는 Game 만 준다: 게임의 사건을 듣는 EventSounds 와 EventVoices 는 Game 에만 있다. Title 은 단추와 창의 소리, 그리고 타이틀 곡뿐이다.
         private static SoundBoard CreateAudio(SeasonSettings seasons)
         {
             var audioObject = new GameObject(AudioRootName);
             var board = audioObject.AddComponent<SoundBoard>();
             SetObject(board, "_audio", LoadRequiredAsset<AudioSetAsset>(VillageAudioBuilder.AudioSetPath));
             audioObject.AddComponent<UiSounds>();
-            if (seasons != null)
+            audioObject.AddComponent<BackdropYield>();
+            if (seasons == null)
+            {
+                audioObject.AddComponent<TitleMusic>();
+            }
+            else
             {
                 SetObject(audioObject.AddComponent<EventSounds>(), "_seasons", seasons);
                 SetString(audioObject.AddComponent<EventVoices>(), "_heroId", VillageAudioBuilder.HeroId);
@@ -3697,11 +3702,26 @@ namespace CatGames.CatVillage.Editor
             return board;
         }
 
-        // 사건 없이 월드를 보고 내는 작은 소리들 (M10e S5): 가까이 온 고양이에게 하는 인사, 화면 안 동물의 가끔 소리, 주인공의 걸음.
+        // 월드를 보고 내는 소리들: 곡과 환경음 (M10e S6), 그리고 사건 없는 작은 소리 (S5) — 가까이 온 고양이에게 하는 인사, 화면 안 동물의 가끔 소리, 주인공의 걸음.
         private static void CreateWorldAudio(
-            SoundBoard board, WorldController world, GameObject player, Camera view, RanchSettings ranch, List<Object> residents, List<Object> animals)
+            SoundBoard board,
+            WorldController world,
+            WorldDefinition worldDefinition,
+            SeasonSettings seasons,
+            GameObject player,
+            Camera view,
+            RanchSettings ranch,
+            List<Object> residents,
+            List<Object> animals)
         {
             var audioObject = new GameObject(WorldAudioRootName);
+
+            var music = audioObject.AddComponent<MusicDirector>();
+            SetObject(music, "_board", board);
+            SetObject(music, "_world", world);
+            SetObject(music, "_worldDefinition", worldDefinition);
+            SetObject(music, "_player", player.transform);
+            SetObject(music, "_seasons", seasons);
 
             var greetings = audioObject.AddComponent<NeighborGreetings>();
             SetObject(greetings, "_board", board);

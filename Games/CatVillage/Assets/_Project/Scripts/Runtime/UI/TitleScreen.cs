@@ -7,6 +7,7 @@ using UnityEngine.UI;
 using CatGames.CatVillage.Audio;
 using CatGames.CatVillage.Core;
 using CatGames.Core;
+using CatGames.Core.Events;
 using CatGames.Core.Save;
 using CatGames.Core.Scenes;
 using TMPro;
@@ -32,6 +33,7 @@ namespace CatGames.CatVillage.UI
         [SerializeField] private SettingsPanel _settingsPanel;
 
         private SaveSystem _saves;
+        private EventBus _bus;
         private ISceneFlow _sceneFlow;
         private bool _isStarting;
 
@@ -41,6 +43,7 @@ namespace CatGames.CatVillage.UI
             GameServices.EnsureLanguage();
             GameAudio.EnsureStarted();
             _saves = Services.Get<SaveSystem>();
+            _bus = Services.Get<EventBus>();
             _sceneFlow = Services.Get<ISceneFlow>();
         }
 
@@ -99,6 +102,7 @@ namespace CatGames.CatVillage.UI
             _isStarting = true;
             try
             {
+                _bus.Publish(new GameStarting());
                 await _sceneFlow.LoadAsync(SceneNames.Game);
             }
             catch (Exception exception)
@@ -139,6 +143,7 @@ namespace CatGames.CatVillage.UI
                 _saves.Clear();
                 Services.Unregister<NewGameChoice>();
                 Services.Register(new NewGameChoice(furId));
+                _bus.Publish(new GameStarting());
                 await _sceneFlow.LoadAsync(SceneNames.Game);
             }
             catch (OperationCanceledException)

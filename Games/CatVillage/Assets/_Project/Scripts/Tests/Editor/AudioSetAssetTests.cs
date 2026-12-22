@@ -246,6 +246,65 @@ namespace CatGames.CatVillage.Editor.Tests
             }
         }
 
+        [Test]
+        public void Music_EveryId_HasItsFile_AndEveryFileIsUsedOnce()
+        {
+            MusicSettings music = _audio.Music;
+            var used = new List<string>();
+            foreach (SongId id in Enum.GetValues(typeof(SongId)))
+            {
+                AddMusic(used, id == SongId.None, id.ToString(), music.GetSong(id), "BGM_");
+            }
+
+            foreach (AmbienceId id in Enum.GetValues(typeof(AmbienceId)))
+            {
+                AddMusic(used, id == AmbienceId.None, id.ToString(), music.GetAmbience(id), "BGM_Amb_");
+            }
+
+            var files = new List<string>();
+            foreach (string guid in AssetDatabase.FindAssets("t:AudioClip", new[] { VillageAudioBuilder.MusicFolder }))
+            {
+                files.Add(AssetDatabase.GUIDToAssetPath(guid));
+            }
+
+            CollectionAssert.AreEquivalent(files, used);
+            Assert.AreEqual("Village", music.FestivalRegion.Id, "축제 곡이 나는 지역");
+        }
+
+        [Test]
+        public void MusicImports_StreamSongsAndLoadAmbienceOnDemand()
+        {
+            foreach (string guid in AssetDatabase.FindAssets("t:AudioClip", new[] { VillageAudioBuilder.MusicFolder }))
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                var importer = (AudioImporter)AssetImporter.GetAtPath(path);
+                var clip = AssetDatabase.LoadAssetAtPath<AudioClip>(path);
+                AudioImporterSampleSettings settings = importer.defaultSampleSettings;
+                bool isAmbience = clip.name.StartsWith("BGM_Amb_", StringComparison.Ordinal);
+                Assert.AreEqual(isAmbience ? AudioClipLoadType.CompressedInMemory : AudioClipLoadType.Streaming, settings.loadType, clip.name);
+                Assert.AreEqual(AudioCompressionFormat.Vorbis, settings.compressionFormat, clip.name);
+                Assert.IsFalse(settings.preloadAudioData, clip.name + " 을 미리 읽는다");
+                Assert.IsTrue(importer.loadInBackground, clip.name + " 을 앞에서 읽는다");
+                Assert.AreEqual(clip.name == "BGM_Amb_Water" ? 1 : 2, clip.channels, clip.name + " 의 채널");
+                Assert.AreEqual(44100, clip.frequency, clip.name + " 의 표본율");
+                Assert.AreEqual(SoundImport.WavSeconds(path), clip.length, 0.05f, clip.name + " 의 길이");
+            }
+        }
+
+        // 번호의 이름이 파일의 이름이다 (밑줄과 접두어를 뺀 것)
+        private static void AddMusic(List<string> used, bool isNone, string id, AudioClip clip, string prefix)
+        {
+            Assert.AreEqual(isNone, clip == null, id + " 의 파일");
+            if (isNone)
+            {
+                return;
+            }
+
+            StringAssert.StartsWith(prefix, clip.name);
+            Assert.AreEqual(id, clip.name.Substring(prefix.Length).Replace("_", string.Empty), id + " 에 다른 파일이 들었다");
+            used.Add(AssetDatabase.GetAssetPath(clip));
+        }
+
         private IEnumerable<(SoundId, SoundCue)> Cues()
         {
             foreach (SoundId id in Enum.GetValues(typeof(SoundId)))
