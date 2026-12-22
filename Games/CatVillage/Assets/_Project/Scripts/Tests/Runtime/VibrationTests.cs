@@ -51,7 +51,7 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator EverySound_VibratesByItsTier()
+        public IEnumerator EverySound_VibratesByTheTable()
         {
             yield return OpenAudioOnly();
             foreach (SoundId id in Enum.GetValues(typeof(SoundId)))
@@ -64,7 +64,7 @@ namespace CatGames.CatVillage.Tests
                 yield return Settle();
 
                 Assert.AreEqual(1, PlayedClips.Count, "전제: 소리가 하나 났다: " + id);
-                CollectionAssert.AreEqual(ExpectedFor(Board.Audio.Get(id).Tier), _haptics.Kinds, id.ToString());
+                CollectionAssert.AreEqual(ExpectedFor(id), _haptics.Kinds, id.ToString());
             }
         }
 
@@ -198,9 +198,15 @@ namespace CatGames.CatVillage.Tests
             _haptics.Kinds.Clear();
         }
 
-        private static IEnumerable<HapticKind> ExpectedFor(SoundTier tier)
+        private IEnumerable<HapticKind> ExpectedFor(SoundId id)
         {
-            switch (tier)
+            // 작은 소리지만 손이 알아야 하는 둘
+            if (id == SoundId.FishBite || id == SoundId.AlmanacNew)
+            {
+                return new[] { HapticKind.Light };
+            }
+
+            switch (Board.Audio.Get(id).Tier)
             {
                 case SoundTier.Mid:
                     return new[] { HapticKind.Light };

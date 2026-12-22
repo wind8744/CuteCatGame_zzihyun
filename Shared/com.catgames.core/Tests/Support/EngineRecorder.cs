@@ -34,7 +34,12 @@ namespace CatGames.Core.TestSupport
             Time.captureFramerate = FramesPerSecond;
             _file = new BinaryWriter(File.Create(path));
             _file.Write(new byte[HeaderBytes]);
-            if (!AudioRenderer.Start()) throw new InvalidOperationException("AudioRenderer 를 시작하지 못했다");
+            if (AudioRenderer.Start()) return;
+
+            // 만들다 던지면 Dispose 가 불리지 않는다. 묶은 프레임과 열린 파일이 다음 시험으로 넘어가지 않게 여기서 되돌린다
+            Time.captureFramerate = _previousFrameRate;
+            _file.Dispose();
+            throw new InvalidOperationException("AudioRenderer 를 시작하지 못했다");
         }
 
         /// <summary>지금까지 적은 길이 (초).</summary>

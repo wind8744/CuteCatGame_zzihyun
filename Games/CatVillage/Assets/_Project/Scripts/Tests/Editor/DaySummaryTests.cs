@@ -68,6 +68,20 @@ namespace CatGames.CatVillage.Editor.Tests
         }
 
         [Test]
+        public void SetItemsBrought_SeveralDays_KeepsTheLast()
+        {
+            DaySummary summary = CreateSummary();
+            Assert.AreEqual(0, summary.ItemsBrought);
+
+            summary.SetItemsBrought(3);
+            summary.SetItemsBrought(5);
+            Assert.AreEqual(5, summary.ItemsBrought);
+
+            summary.SetItemsBrought(-2);
+            Assert.AreEqual(0, summary.ItemsBrought, "상자가 줄었으면 새로 가져온 것이 없다");
+        }
+
+        [Test]
         public void AddCoinsEarned_NotPositive_ThrowsAndKeepsSum()
         {
             DaySummary summary = CreateSummary();

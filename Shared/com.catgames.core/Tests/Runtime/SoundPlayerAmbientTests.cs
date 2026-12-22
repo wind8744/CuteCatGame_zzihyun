@@ -12,7 +12,7 @@ using Object = UnityEngine.Object;
 
 namespace CatGames.Core.Tests
 {
-    /// <summary>재생기의 환경음과 배경 비켜 주기: 자리마다의 교차와 크기, 줄던 소리로 돌아가기, 음악 음량, 물러남 셋의 곱, 효과음과 나뉜 자리, 앱이 뒤로 갔다 오기, 할당 없음.</summary>
+    /// <summary>재생기의 환경음과 배경 비켜 주기: 자리마다의 교차와 크기, 줄던 소리로 돌아가기, 셋째와 짧은 멈춤, 시작 자리, 효과음 음량, 물러남 셋의 곱, 효과음과 나뉜 자리, 앱이 뒤로 갔다 오기, 할당 없음.</summary>
     public sealed class SoundPlayerAmbientTests
     {
         private const int Rate = 44100;
@@ -43,17 +43,17 @@ namespace CatGames.Core.Tests
         }
 
         [UnityTest]
-        public IEnumerator Ambient_LoopsAndFollowsTheMusicVolume()
+        public IEnumerator Ambient_LoopsAndFollowsTheEffectVolume()
         {
             AudioClip meadow = Clip(0.1f);
-            _settings.SetMusicVolume(0.5f);
-            _settings.SetSfxVolume(0f);
+            _settings.SetMusicVolume(0f);
+            _settings.SetSfxVolume(0.5f);
             _player.PlayAmbient(Base, meadow, 0.4f, 0f);
             yield return Wait(0.4f);
 
             Assert.AreSame(meadow, _player.GetAmbient(Base));
             Assert.IsTrue(SourceOf(meadow).isPlaying, "파일보다 오래 이어진다");
-            Assert.AreEqual(0.2f, SourceOf(meadow).volume, Tolerance, "부른 크기 × 음악 설정");
+            Assert.AreEqual(0.2f, SourceOf(meadow).volume, Tolerance, "부른 크기 × 효과음 설정. 음악을 꺼도 남는다");
             Assert.IsNull(_player.GetAmbient(Water), "다른 자리는 비어 있다");
         }
 
@@ -86,6 +86,8 @@ namespace CatGames.Core.Tests
             AudioClip meadow = Clip(Long);
             AudioClip room = Clip(Long);
             _player.PlayAmbient(Base, meadow, 0.4f, 0f);
+            yield return null;
+            Rewind(meadow);
             yield return Wait(0.3f);
             _player.PlayAmbient(Base, room, 0.4f, 1f);
             yield return Wait(0.1f);
@@ -116,6 +118,7 @@ namespace CatGames.Core.Tests
             yield return Wait(0.4f);
             Assert.AreEqual(0.5f, _player.GetAmbientVolume(Water), Tolerance);
 
+            Rewind(river);
             AudioSource source = SourceOf(river);
             int at = source.timeSamples;
             _player.PlayAmbient(Water, river, 0.2f, 0f);
@@ -137,6 +140,70 @@ namespace CatGames.Core.Tests
 
             _player.SetAmbientVolume(Base, 1f, 0f);
             Assert.AreEqual(0f, _player.GetAmbientVolume(Base), "빈 자리의 크기를 바꿔도 아무 일이 없다");
+        }
+
+        // 느린 교차 (밤으로 넘어가는 바탕) 가운데에 집으로 들어간 때다. 고리가 둘뿐이면 첫째가 그 프레임에 끊긴다
+        [UnityTest]
+        public IEnumerator Ambient_ThirdMidCrossfade_FadesBothWithoutCutting()
+        {
+            AudioClip day = Clip(Long);
+            AudioClip night = Clip(Long);
+            AudioClip home = Clip(Long);
+            _player.PlayAmbient(Base, day, 0.4f, 0f);
+            yield return null;
+            _player.PlayAmbient(Base, night, 0.4f, 4f);
+            yield return Wait(0.5f);
+            float loud = SourceOf(day).volume;
+            float rising = SourceOf(night).volume;
+            Assert.Greater(loud, 0.3f, "전제: 첫째가 아직 크다");
+
+            _player.PlayAmbient(Base, home, 0.4f, 0.6f);
+            yield return null;
+            Assert.AreSame(home, _player.GetAmbient(Base));
+            Assert.IsTrue(SourceOf(day) != null && SourceOf(day).isPlaying, "첫째가 뚝 끊겼다");
+            Assert.AreEqual(loud, SourceOf(day).volume, 0.12f, "첫째가 뛰었다");
+            Assert.AreEqual(rising, SourceOf(night).volume, 0.12f, "둘째가 뛰었다");
+
+            yield return Wait(0.8f);
+            Assert.IsNull(SourceOf(day), "첫째도 셋째의 시간 안에 끝난다");
+            Assert.IsNull(SourceOf(night));
+            Assert.AreEqual(0.4f, SourceOf(home).volume, Tolerance);
+        }
+
+        [UnityTest]
+        public IEnumerator Ambient_StoppedMidCrossfade_EndsBothInThatTime([Values(0f, 0.2f)] float seconds)
+        {
+            AudioClip day = Clip(Long);
+            AudioClip night = Clip(Long);
+            _player.PlayAmbient(Base, day, 0.4f, 0f);
+            yield return null;
+            _player.PlayAmbient(Base, night, 0.4f, 4f);
+            yield return Wait(0.3f);
+            Assert.IsNotNull(SourceOf(day), "전제: 앞의 것이 아직 난다");
+
+            _player.StopAmbient(Base, seconds);
+            Assert.IsNull(_player.GetAmbient(Base));
+            yield return Wait(seconds + 0.15f);
+            Assert.IsNull(SourceOf(day), "앞의 것이 제 느린 시간으로 남았다");
+            Assert.IsNull(SourceOf(night));
+        }
+
+        [UnityTest]
+        public IEnumerator Ambient_StartedAgain_DoesNotAlwaysBeginAtTheTop()
+        {
+            const int Starts = 8;
+            AudioClip meadow = Clip(Long);
+            int latest = 0;
+            for (int i = 0; i < Starts; i++)
+            {
+                _player.PlayAmbient(Base, meadow, 0.4f, 0f);
+                yield return null;
+                latest = Mathf.Max(latest, SourceOf(meadow).timeSamples);
+                _player.StopAmbient(Base, 0f);
+            }
+
+            // 여덟 번 모두 첫 1초 안일 확률은 백만분의 셋이 안 된다
+            Assert.Greater(latest, Rate, "늘 처음부터 난다");
         }
 
         [UnityTest]
@@ -205,6 +272,8 @@ namespace CatGames.Core.Tests
             AudioClip meadow = Clip(Long);
             AudioClip river = Clip(Long);
             _player.PlayAmbient(Base, meadow, 0.4f, 0f);
+            yield return null;
+            Rewind(meadow);
             yield return Wait(0.2f);
             _player.Suspend();
             _player.PlayAmbient(Water, river, 0.4f, 0f);
@@ -277,6 +346,12 @@ namespace CatGames.Core.Tests
             }
 
             return null;
+        }
+
+        // 고리는 아무 데서나 시작한다. 흐른 자리를 견주는 시험은 끝을 넘지 않게 처음으로 돌려 놓는다
+        private void Rewind(AudioClip clip)
+        {
+            SourceOf(clip).timeSamples = 0;
         }
 
         private static IEnumerator Wait(float seconds)

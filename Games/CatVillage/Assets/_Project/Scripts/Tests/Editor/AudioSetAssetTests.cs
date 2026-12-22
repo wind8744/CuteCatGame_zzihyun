@@ -149,6 +149,30 @@ namespace CatGames.CatVillage.Editor.Tests
         }
 
         [Test]
+        public void Vibration_OfSound_IsForRewardsAndTheTwoTheHandMustKnow()
+        {
+            foreach (SoundId id in Enum.GetValues(typeof(SoundId)))
+            {
+                SoundEntry entry = _audio.Get(id);
+                SoundVibration expected = entry.Tier == SoundTier.Big ? SoundVibration.Success
+                    : entry.Tier == SoundTier.Mid || id == SoundId.FishBite || id == SoundId.AlmanacNew ? SoundVibration.Light
+                    : SoundVibration.None;
+                Assert.AreEqual(expected, entry.Vibration, id.ToString());
+            }
+        }
+
+        [Test]
+        public void Volume_IsLoweredOnlyWhereHeldWorkOverlaps()
+        {
+            // 누른 채 걸으면 겹쳐 커지는 밭일 셋. 나머지의 크기는 파일에 구워 있다
+            foreach ((SoundId id, SoundCue cue) in Cues())
+            {
+                bool isHeldWork = id == SoundId.FarmTill || id == SoundId.FarmPlant || id == SoundId.FarmWater;
+                Assert.AreEqual(isHeldWork, cue.Volume < 1f, id + " 의 음량");
+            }
+        }
+
+        [Test]
         public void Extras_AreOnlyTheAlmanacSparkle()
         {
             foreach (SoundId id in Enum.GetValues(typeof(SoundId)))

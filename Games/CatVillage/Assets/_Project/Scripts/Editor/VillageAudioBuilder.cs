@@ -27,11 +27,14 @@ namespace CatGames.CatVillage.Editor
         internal const string MusicFolder = AudioFolder + "/BGM";
         internal const string AudioSetPath = PlaceholderWorldBuilder.DataFolder + "/SO_AudioSet_Main.asset";
 
-        // 재생기의 크기는 1 이 끝이라 효과음과 곡을 모두 끝에 두고, 둘의 비율은 파일의 크기로 지킨다 (§2.1, S9). 크기 층도 파일에 구워 있어 모든 소리의 음량이 같다.
+        // 재생기의 크기는 1 이 끝이라 효과음과 곡을 모두 끝에 두고, 둘의 비율은 파일의 크기로 지킨다 (§2.1, S9). 크기 층도 파일에 구워 있어, 겹쳐 커지는 밭일 셋 말고는 모든 소리의 음량이 같다.
         private const float SoundVolume = 1f;
 
         // 갈기와 심기만 작다 (−2.5 dB): 걸으며 누르고 있으면 둘이 거의 한꺼번에 1 초에 네 번 나서, 곡의 큰 자리에 얹히면 넘친다 (S9 의 녹음)
         private const float FieldPairVolume = 0.75f;
+
+        // 물 주기도 작다 (−3 dB): 걸으며 누르고 있으면 0.6초짜리 물소리 셋이 겹쳐, 거두기와 중간 보상보다 커진다 (S10a)
+        private const float WaterVolume = 0.7f;
 
         // 음이 있는 소리는 높이를 흔들지 않는다: 몇 % 만 흔들려도 음계 밖으로 나간다 (S1 의 결정)
         private const float NoiseJitter = 0.04f;
@@ -61,6 +64,7 @@ namespace CatGames.CatVillage.Editor
         private const float HapticGapSeconds = 0.12f;
         private const int MorningLastMinute = PlaceholderWorldBuilder.WakeMinute + 30;
         private const float JingleCutSeconds = 0.5f;
+        private const float DayJingleUnderScale = 0.25f;
 
         // 목소리 (§2.6). 고양이의 파일은 공통이라 (−18, 음량 0.58) 마을에서만 배율로 음량 1 까지 올려 작은 층 (−18) 에 맞추고, 동물과 펫의 파일은 −18 로 구웠다.
         internal const string HeroId = "Hero";
@@ -125,6 +129,10 @@ namespace CatGames.CatVillage.Editor
         private const int EveningMinute = 1020;
         private const int EveningLastMinute = 1200;
         private const int RestMorningPercent = 15;
+        private const int RestEveningPercent = 30;
+
+        // 하루를 1–5분에 끝내는 사람에게는 같은 가락이 날마다 온다. 실제 시간으로 이만큼은 비운다 (S10a)
+        private const float DaySongGapSeconds = 300f;
 
         // 첫해의 쉬는 아침이 계절마다 3–4번으로 고르고, 첫날은 편성이 다 나오는 편곡이다
         private const int MusicSeed = 12;
@@ -160,6 +168,9 @@ namespace CatGames.CatVillage.Editor
             "BGM_Amb_DaySpring", "BGM_Amb_DaySummer", "BGM_Amb_DayAutumn", "BGM_Amb_DayWinter", "BGM_Amb_NightWarm", "BGM_Amb_NightWinter",
             "BGM_Amb_Rain", "BGM_Amb_Snow", "BGM_Amb_Home", "BGM_Amb_HomeRain", "BGM_Amb_Festival", WaterClip,
         };
+
+        // AudioSetAsset 의 배열 전부
+        private static readonly string[] s_lists = { "_sounds", "_products", "_catVoices", "_creatureVoices", "_floors", "_music._songs", "_music._ambiences" };
 
         // SoundId 의 순서. 칸이 있는 소리(isChain)는 파일 하나가 한 칸이고, 나머지는 파일들이 변형이다.
         private static readonly SoundSpec[] s_specs =
@@ -343,6 +354,14 @@ namespace CatGames.CatVillage.Editor
         {
             var set = LoadOrCreateAsset<AudioSetAsset>(AudioSetPath);
             var serialized = new SerializedObject(set);
+
+            // 앞 값이 같은 채로 길이만 줄이면 적용되지 않는다 (실측, EditorAssetUtil.SetBoolArray). 배열은 모두 비우고 다시 채운다
+            foreach (string list in s_lists)
+            {
+                serialized.FindProperty(list).ClearArray();
+            }
+
+            serialized.ApplyModifiedPropertiesWithoutUndo();
             SerializedProperty sounds = serialized.FindProperty("_sounds");
             sounds.arraySize = s_specs.Length;
             for (int i = 0; i < s_specs.Length; i++)
@@ -364,6 +383,7 @@ namespace CatGames.CatVillage.Editor
             serialized.FindProperty("_morningFirstMinute").intValue = PlaceholderWorldBuilder.WakeMinute;
             serialized.FindProperty("_morningLastMinute").intValue = MorningLastMinute;
             serialized.FindProperty("_jingleCutSeconds").floatValue = JingleCutSeconds;
+            serialized.FindProperty("_dayJingleUnderScale").floatValue = DayJingleUnderScale;
             FillVoices(serialized);
             FillFloors(serialized);
             FillMusic(serialized.FindProperty("_music"));
@@ -435,6 +455,8 @@ namespace CatGames.CatVillage.Editor
             music.FindPropertyRelative("_eveningLastMinute").intValue = EveningLastMinute;
             music.FindPropertyRelative("_nightMinute").intValue = NightMinute;
             music.FindPropertyRelative("_restMorningPercent").intValue = RestMorningPercent;
+            music.FindPropertyRelative("_restEveningPercent").intValue = RestEveningPercent;
+            music.FindPropertyRelative("_daySongGapSeconds").floatValue = DaySongGapSeconds;
             music.FindPropertyRelative("_seed").intValue = MusicSeed;
             music.FindPropertyRelative("_festivalRegion").objectReferenceValue = LoadRequiredAsset<RegionDefinition>(
                 PlaceholderWorldBuilder.DataFolder + "/SO_Region_" + PlaceholderRegions.VillageId + ".asset");
@@ -530,6 +552,7 @@ namespace CatGames.CatVillage.Editor
             sound.FindPropertyRelative("_tier").enumValueIndex = (int)spec.Tier;
             sound.FindPropertyRelative("_isExtra").boolValue = spec.Id == SoundId.AlmanacNew;
             sound.FindPropertyRelative("_endsDayJingles").boolValue = spec.Id >= SoundId.JingleMorningSpring && spec.Id <= SoundId.JingleMorningWinter;
+            sound.FindPropertyRelative("_vibration").enumValueIndex = (int)VibrationOf(spec);
 
             List<AudioClip> clips = FindVariants(spec.Clip);
             SerializedProperty cues = sound.FindPropertyRelative("_cues");
@@ -549,12 +572,39 @@ namespace CatGames.CatVillage.Editor
                 list.GetArrayElementAtIndex(i).objectReferenceValue = clips[i];
             }
 
-            cue.FindPropertyRelative("_volume").floatValue = spec.Id == SoundId.FarmTill || spec.Id == SoundId.FarmPlant ? FieldPairVolume : SoundVolume;
+            cue.FindPropertyRelative("_volume").floatValue = VolumeOf(spec.Id);
             cue.FindPropertyRelative("_pitchJitter").floatValue = spec.Jitter;
             cue.FindPropertyRelative("_maxVoices").intValue = spec.MaxVoices;
             cue.FindPropertyRelative("_minInterval").floatValue = spec.MinInterval;
             cue.FindPropertyRelative("_priority").intValue = spec.Priority;
             cue.FindPropertyRelative("_loop").boolValue = false;
+        }
+
+        private static float VolumeOf(SoundId id)
+        {
+            switch (id)
+            {
+                case SoundId.FarmTill:
+                case SoundId.FarmPlant:
+                    return FieldPairVolume;
+                case SoundId.FarmWater:
+                    return WaterVolume;
+                default:
+                    return SoundVolume;
+            }
+        }
+
+        // 보상은 층을 따른다. 작은 소리 둘은 손도 알아야 한다: 곧 눌러야 하는 입질, 항목마다 한 번뿐인 첫 발견
+        private static SoundVibration VibrationOf(SoundSpec spec)
+        {
+            if (spec.Tier == SoundTier.Big)
+            {
+                return SoundVibration.Success;
+            }
+
+            return spec.Tier == SoundTier.Mid || spec.Id == SoundId.FishBite || spec.Id == SoundId.AlmanacNew
+                ? SoundVibration.Light
+                : SoundVibration.None;
         }
 
         private static void FillProduct(SerializedProperty product, string itemId, SoundId sound)

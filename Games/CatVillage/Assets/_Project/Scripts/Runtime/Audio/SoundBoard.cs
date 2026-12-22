@@ -12,13 +12,14 @@ namespace CatGames.CatVillage.Audio
     /// - 단추의 톡은 한 프레임 기다린다. 그 단추가 한 일(창, 동전, 거절)의 소리가 이 프레임이나 다음 프레임에 나면 톡은 나지 않는다
     ///   (확인 창은 답을 누른 다음 프레임에 닫힌다).
     /// - 큰 소리 바로 다음 프레임의 UI 소리도 같은 누름의 뒤끝이라 나지 않는다 (지도의 휙 뒤에 닫히는 창).
-    /// - 이어 하기는 짧은 틈 안의 다음 것이 한 칸 오른다.
+    /// - 이어 하기는 짧은 틈 안의 다음 것이 한 칸 오른다. 꼭대기에 닿은 뒤로는 위의 세 음을 오르내린다.
     /// - 목소리는 고르기에서 겨루지 않고 효과음 위에 얹힌다: 하트와 음메, 냠냠과 냐앙은 함께 난다. 입마다 하나씩 나는 규칙은 VoiceMouths 에 있다.
     ///   다만 누름에 답한 목소리가 난 프레임과 그 다음 프레임에는 UI 소리와 톡이 비켜 준다 (말을 걸면 창 여는 소리 대신 "브릅").
     /// - 걸음은 맨 뒤다: 같은 프레임에 다른 것이 나면 걸음이 빠지고, 걸음은 아무것도 밀어내지 않는다.
-    /// - 정산의 징글은 자장가 위에 얹히고, 아침이 오면 둘 다 줄어 사라진다.
+    /// - 정산의 징글이 나면 자장가가 크게 물러나고, 아침이 오면 둘 다 줄어 사라진다.
     /// - 큰 징글은 하나씩이다: 새것이 나면 앞의 것이 줄어 사라진다. 두 가락이 섞이지 않고, 겹쳐 넘치지도 않는다.
-    /// - 진동은 실제로 난 소리의 층을 따른다: 중간은 약하게, 큰 것은 성공, 나머지는 없다. 효과음 음량이 0 이어도 난다 (다른 설정이다).
+    /// - 중간과 큰 소리가 들리면 곡이 물러난다. 나지 않았거나 효과음 음량이 0 이면 그대로다.
+    /// - 진동은 실제로 난 소리의 값을 따른다 (SoundEntry.Vibration). 효과음 음량이 0 이어도 난다 (다른 설정이다).
     /// 시간은 실제 시간이라 멈춘 시계(창)에서도 난다. 할당이 없다.
     /// </summary>
     public sealed class SoundBoard : MonoBehaviour
@@ -29,6 +30,9 @@ namespace CatGames.CatVillage.Audio
         // 아침이 끊을 수 있는 것: 잠과 정산
         private const int DayJingleSlots = 2;
 
+        // 이어 하기가 꼭대기에 닿은 뒤 오르내리는 폭 (칸). 위의 세 음이다
+        private const int ChainSwing = 2;
+
         private readonly SoundHandle[] _dayJingles = new SoundHandle[DayJingleSlots];
 
         [SerializeField] private AudioSetAsset _audio;
@@ -37,11 +41,12 @@ namespace CatGames.CatVillage.Audio
         private SoundPlayer _player;
         private VoiceMouths _mouths;
         private PacedHaptics _haptics;
+        private DeviceSettings _settings;
         private SoundId _pick;
         private SoundId _extra;
         private SoundId _step;
         private double _chainTime;
-        private int _chainStep;
+        private int _chainCount;
         private int _tapFrame;
         private int _loudFrame;
         private int _voiceFrame;
@@ -62,7 +67,8 @@ namespace CatGames.CatVillage.Audio
             _player = Services.Get<SoundPlayer>();
             _audio.Prepare(_player);
             _mouths = new VoiceMouths(_player, _audio);
-            _haptics = new PacedHaptics(Services.Get<IHaptics>(), Services.Get<DeviceSettings>(), _audio.HapticGapSeconds);
+            _settings = Services.Get<DeviceSettings>();
+            _haptics = new PacedHaptics(Services.Get<IHaptics>(), _settings, _audio.HapticGapSeconds);
         }
 
         // 이 프레임의 사건이 다 온 뒤에 고른다. 목소리가 먼저다: 답했는지에 따라 UI 소리가 비켜 준다
@@ -104,6 +110,16 @@ namespace CatGames.CatVillage.Audio
                 {
                     Play(_step);
                 }
+            }
+        }
+
+        // 재생기는 씬을 넘어 산다. 끝내 줄 이가 사라지는 골골 고리가 타이틀까지 따라오지 않게 한다
+        private void OnDisable()
+        {
+            // 앱이 꺼지거나 시험이 치우는 중이면 재생기가 먼저 사라졌을 수 있다
+            if (_player != null)
+            {
+                _mouths.HushAll();
             }
         }
 
@@ -183,15 +199,21 @@ namespace CatGames.CatVillage.Audio
 
         private void PlayDayJingle()
         {
-            if (_audio.Get(_pick).EndsDayJingles)
+            bool isEnding = _audio.Get(_pick).EndsDayJingles;
+            SoundHandle jingle = Play(_pick);
+            for (int i = 0; i < _dayJingles.Length; i++)
             {
-                for (int i = 0; i < _dayJingles.Length; i++)
+                if (isEnding)
                 {
                     _player.Stop(_dayJingles[i], _audio.JingleCutSeconds);
                 }
+                else if (jingle.IsValid)
+                {
+                    _player.SetSoundVolume(_dayJingles[i], _audio.DayJingleUnderScale, _audio.JingleCutSeconds);
+                }
             }
 
-            _dayJingles[_nextDayJingle] = Play(_pick);
+            _dayJingles[_nextDayJingle] = jingle;
             _nextDayJingle = (_nextDayJingle + 1) % _dayJingles.Length;
         }
 
@@ -200,31 +222,46 @@ namespace CatGames.CatVillage.Audio
             SoundEntry entry = _audio.Get(id);
             SoundCue cue = entry.GetCue(entry.CueCount > 1 ? NextChainStep(entry.CueCount) : 0);
             SoundHandle handle = _player.Play(cue);
-            if (entry.Tier == SoundTier.Mid)
+            if (!handle.IsValid)
             {
-                _player.DipMusic(_audio.MidDipScale, _audio.MidDipSeconds, _audio.DipReturnSeconds);
-                Vibrate(handle, HapticKind.Light);
-            }
-            else if (entry.Tier == SoundTier.Big)
-            {
-                if (handle.IsValid)
-                {
-                    _player.Stop(_bigJingle, _audio.JingleCutSeconds);
-                    _bigJingle = handle;
-                }
-
-                _player.DipMusic(_audio.BigDipScale, cue.GetClip(0).length, _audio.DipReturnSeconds);
-                Vibrate(handle, HapticKind.Success);
+                // 연타에 걸러져 나지 않은 소리는 곡도 손도 건드리지 않는다
+                return handle;
             }
 
+            if (entry.Tier == SoundTier.Big)
+            {
+                _player.Stop(_bigJingle, _audio.JingleCutSeconds);
+                _bigJingle = handle;
+            }
+
+            MakeRoom(entry.Tier, cue);
+            Vibrate(entry.Vibration);
             return handle;
         }
 
-        // 연타에 걸러져 나지 않은 소리는 손에도 오지 않는다
-        private void Vibrate(SoundHandle handle, HapticKind kind)
+        // 들리지 않는 소리에 곡만 작아졌다 돌아오면 까닭을 알 수 없다
+        private void MakeRoom(SoundTier tier, SoundCue cue)
         {
-            if (handle.IsValid)
+            if (_settings.SfxVolume <= 0f)
             {
+                return;
+            }
+
+            if (tier == SoundTier.Mid)
+            {
+                _player.DipMusic(_audio.MidDipScale, _audio.MidDipSeconds, _audio.DipReturnSeconds);
+            }
+            else if (tier == SoundTier.Big)
+            {
+                _player.DipMusic(_audio.BigDipScale, cue.GetClip(0).length, _audio.DipReturnSeconds);
+            }
+        }
+
+        private void Vibrate(SoundVibration vibration)
+        {
+            if (vibration != SoundVibration.None)
+            {
+                HapticKind kind = vibration == SoundVibration.Success ? HapticKind.Success : HapticKind.Light;
                 _haptics.Play(kind, Time.realtimeSinceStartupAsDouble);
             }
         }
@@ -234,10 +271,19 @@ namespace CatGames.CatVillage.Audio
         {
             double now = Time.realtimeSinceStartupAsDouble;
             bool isLinked = _hasChain && now - _chainTime <= _audio.ChainSeconds;
-            _chainStep = isLinked ? Mathf.Min(_chainStep + 1, count - 1) : 0;
+            _chainCount = isLinked ? _chainCount + 1 : 0;
             _chainTime = now;
             _hasChain = true;
-            return _chainStep;
+
+            int top = count - 1;
+            if (_chainCount <= top)
+            {
+                return _chainCount;
+            }
+
+            // 꼭대기에서 같은 종소리만 되풀이되지 않게 내려갔다 올라온다: 6, 5, 4, 5, 6 …
+            int swing = Mathf.Min(ChainSwing, top);
+            return top - Mathf.RoundToInt(Mathf.PingPong(_chainCount - top, swing));
         }
     }
 }

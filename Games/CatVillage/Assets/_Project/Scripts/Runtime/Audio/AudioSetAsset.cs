@@ -28,7 +28,7 @@ namespace CatGames.CatVillage.Audio
         [SerializeField, Range(0f, 1f)] private float _bigDipScale = 0.398f;
         [SerializeField, Min(0f)] private float _dipReturnSeconds = 1f;
 
-        [Header("Vibration (Mid sounds: light, Big jingles: success)")]
+        [Header("Vibration (which sounds: see each entry)")]
         [Tooltip("Within this many real seconds only a stronger vibration comes through.")]
         [SerializeField, Min(0f)] private float _hapticGapSeconds = 0.12f;
 
@@ -39,6 +39,8 @@ namespace CatGames.CatVillage.Audio
         [SerializeField] private int _morningLastMinute = 390;
         [Tooltip("The morning fades out the lullaby and the summary, and a Big jingle the one before it, over this many seconds.")]
         [SerializeField, Min(0f)] private float _jingleCutSeconds = 0.5f;
+        [Tooltip("Scale on the lullaby once the summary jingle plays (-12 dB). It gets there over the same seconds.")]
+        [SerializeField, Range(0f, 1f)] private float _dayJingleUnderScale = 0.25f;
 
         [Header("Voices")]
         [SerializeField] private CatVoiceEntry[] _catVoices = Array.Empty<CatVoiceEntry>();
@@ -100,6 +102,7 @@ namespace CatGames.CatVillage.Audio
         public int MorningFirstMinute => _morningFirstMinute;
         public int MorningLastMinute => _morningLastMinute;
         public float JingleCutSeconds => _jingleCutSeconds;
+        public float DayJingleUnderScale => _dayJingleUnderScale;
         public int CatVoiceCount => _catVoices.Length;
         public int CreatureVoiceCount => _creatureVoices.Length;
         public float CatVoiceScale => _catVoiceScale;

@@ -220,6 +220,25 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(3, PlayedClips.Count, "골골이 또 났다");
         }
 
+        // 재생기는 씬을 넘어 산다. 골골을 멈춰 줄 이가 이 씬뿐이다
+        [UnityTest]
+        public IEnumerator LeavingTheScene_StopsThePurr()
+        {
+            yield return OpenVoices();
+            Sounds.StopAllSounds();
+            _bus.Publish(new GiftReacted(NabiId, AnyId, GiftTaste.Loved));
+            yield return PlayModeTestHelpers.WaitUntil(() => PlayedClips.Any(clip => clip.Contains("Purr")), "골골이 이어짐");
+
+            // 함께 난 반짝이 골골보다 먼저 끝난다. 고리 하나만 남은 뒤에 내린다
+            yield return PlayModeTestHelpers.WaitUntil(() => Sounds.ActiveVoices <= 1, "반짝이 끝남");
+            Assert.AreEqual(1, Sounds.ActiveVoices, "전제: 골골은 아직 돈다");
+
+            float hush = Board.Audio.VoiceHushSeconds;
+            UnityEngine.Object.Destroy(Board.gameObject);
+            yield return PlayModeTestHelpers.WaitForRealSeconds(hush + 0.2f);
+            Assert.AreEqual(0, Sounds.ActiveVoices, "씬이 내려갔는데 골골이 계속 돈다");
+        }
+
         [UnityTest]
         public IEnumerator LeavingTheRegion_HushesTheNeighbors()
         {

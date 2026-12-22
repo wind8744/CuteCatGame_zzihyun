@@ -41,8 +41,11 @@ namespace CatGames.CatVillage.Tests
         private const string MorningJingle = "SFX_Jingle_Morning_Spring";
         private const string GearName = "Settings";
 
-        // 맑은 봄날. 쉬는 아침이 아니다
+        // 맑은 봄날. 쉬는 아침도 쉬는 저녁도 아니다
         private const int ClearDay = 2;
+
+        // 저녁 곡이 나고, 그다음 날은 쉬는 아침이다
+        private const int DayBeforeRest = 15;
         private const int FestivalDay = 20;
         private const int Breakfast = 480;
         private const int Noon = 720;
@@ -59,6 +62,9 @@ namespace CatGames.CatVillage.Tests
         private readonly Vector2Int _shore = new Vector2Int(17, 12);
 
         private MusicSettings Music => Board.Audio.Music;
+
+        // 아침 징글의 끝에서 그날의 곡이 시작하기까지
+        private float MorningSeconds => Board.Audio.Get(SoundId.JingleMorningSpring).GetCue(0).GetClip(0).length + Music.AfterJingleSeconds;
 
         [TearDown]
         public void TearDown()
@@ -101,6 +107,69 @@ namespace CatGames.CatVillage.Tests
             yield return Wait(Music.SongInSeconds);
             Assert.AreEqual(Music.SongVolume * Music.IndoorSongScale, SongVolume(), Tolerance, "집 안의 곡");
             Assert.AreEqual(1, PlayingMusic().Count(), "곡이 겹쳐 남았다");
+        }
+
+        // 켜 둔 채 앱을 내렸다 돌아온 길 (AwayTests 와 같다)
+        [UnityTest]
+        public IEnumerator Away_FromASong_IsSilentUnderTheWindow_ThenOneJingleAndOneSong()
+        {
+            yield return Open(ClearDay, Evening, FarmRegionId, _field);
+            yield return Wait(Music.SongInSeconds);
+            AssertSong(EveningSong, Music.SongVolume, "전제: 노을");
+
+            yield return LeaveAndReturn();
+            yield return WaitForAwaySummary();
+            yield return AssertQuietUnderTheWindow();
+            yield return DismissSummary();
+            yield return AssertOneMorning(true);
+        }
+
+        [UnityTest]
+        public IEnumerator Away_IntoARestMorning_LeavesNoSongBehind()
+        {
+            yield return Open(DayBeforeRest, Evening, FarmRegionId, _field);
+            Assert.IsTrue(IsRestMorning(DayBeforeRest + 1), "전제: 쉬는 아침");
+            yield return Wait(Music.SongInSeconds);
+            AssertSong(EveningSong, Music.SongVolume, "전제: 노을");
+
+            yield return LeaveAndReturn();
+            yield return WaitForAwaySummary();
+            yield return AssertQuietUnderTheWindow();
+            yield return DismissSummary();
+            yield return AssertOneMorning(false);
+        }
+
+        [UnityTest]
+        public IEnumerator Away_WhileTheSummaryIsOpen_HasOnlyOneMorning()
+        {
+            yield return Open(ClearDay, Evening, FarmRegionId, _field);
+            yield return Wait(Slack);
+            yield return SleepToSummary();
+            yield return LeaveAndReturn();
+
+            // 정산을 닫으면 곧바로 그동안이다. 그 사이의 아침은 보이지 않는다
+            PlayModeTestHelpers.Click(SummaryPanel, PrimaryButtonName);
+            yield return WaitForAwaySummary();
+            yield return AssertQuietUnderTheWindow();
+            yield return DismissSummary();
+            yield return AssertOneMorning(true);
+        }
+
+        [UnityTest]
+        public IEnumerator ShortDays_RestTheMorning_AndKeepTheEvening()
+        {
+            yield return Open(ClearDay, Breakfast, FarmRegionId, _field);
+            yield return Wait(Music.SongInSeconds);
+            StringAssert.StartsWith(DaySongPrefix, Sounds.CurrentMusic.name);
+
+            // 곡을 들은 지 몇 초 만에 다음 날이다
+            Assert.IsFalse(IsRestMorning(ClearDay + 1), "전제: 날짜로는 쉬지 않는 아침");
+            yield return SleepToSummary();
+            yield return DismissSummary();
+            yield return AssertOneMorning(false);
+            Cycle.SetTime(ClearDay + 1, Evening);
+            yield return Wait(Slack);
+            Assert.AreEqual(EveningSong, Sounds.CurrentMusic.name, "아침을 쉰 날의 노을");
         }
 
         [UnityTest]
@@ -168,6 +237,8 @@ namespace CatGames.CatVillage.Tests
             yield return Wait(Music.HourBedSeconds - 1f);
             AssertBed(NightBed, alone, "밤");
             Assert.IsNull(SourceOf(ClipNamed(SpringBed)), "낮의 소리가 남았다");
+            yield return null;
+            Assert.AreEqual(AudioDataLoadState.Unloaded, ClipNamed(SpringBed).loadState, "다 쓴 낮의 소리가 메모리에 남았다");
         }
 
         [UnityTest]
@@ -375,7 +446,9 @@ namespace CatGames.CatVillage.Tests
                 () => Step(new RegionEntered(FarmRegionId, false)),
                 () => Step(new ClockChanged(ClearDay, Night)),
                 () => Step(new SleepStarted(false)),
-                () => Step(new DayShown(DayShownKind.Slept, ClearDay, Breakfast)),
+
+                // 계절의 첫날은 방금 들은 곡이 있어도 튼다: 둘째 바퀴도 곡을 시작하는 길을 지난다
+                () => Step(new DayShown(DayShownKind.Slept, SeededDay, Breakfast)),
             };
 
             // 첫 바퀴는 몸풀기다. 사이마다 기다린다: 다 읽지 못한 소리를 내리면 엔진이 로그를 남기며 할당한다
@@ -391,6 +464,44 @@ namespace CatGames.CatVillage.Tests
                 Assert.That(steps[i], Is.Not.AllocatingGCMemory(), i + " 번째 걸음");
                 yield return Settle();
             }
+        }
+
+        private IEnumerator LeaveAndReturn()
+        {
+            Cycle.Advance(0f);
+            Now += PlayModeTestHelpers.AwayDaySeconds;
+            Cycle.Advance(0f);
+            yield return null;
+        }
+
+        // 아침 징글과 그 뒤의 곡이 올 만큼 창을 띄워 둔다
+        private IEnumerator AssertQuietUnderTheWindow()
+        {
+            yield return Wait(Music.SleepSeconds);
+            AssertSilent("그동안 창이 떠 있는데");
+            yield return Wait(MorningSeconds);
+            AssertSilent("그동안 창을 오래 두었는데");
+            Assert.IsFalse(PlayedClips.Contains(MorningJingle), "창이 닫히기 전에 아침 징글이 났다");
+        }
+
+        private IEnumerator AssertOneMorning(bool hasSong)
+        {
+            yield return PlayModeTestHelpers.WaitUntil(() => PlayedClips.Contains(MorningJingle), "아침 징글이 남");
+            Assert.IsNull(Sounds.CurrentMusic, "징글과 곡이 겹친다");
+            Assert.AreEqual(HomeBed, BedName(), "아침이 보이면 환경음이 먼저다");
+            yield return Wait(MorningSeconds);
+            Assert.AreEqual(1, PlayedClips.Count(clip => clip == MorningJingle), "아침 징글이 한 번이 아니다");
+            Assert.AreEqual(hasSong ? 1 : 0, PlayingMusic().Count(), "아침 뒤의 곡의 수");
+            if (hasSong)
+            {
+                StringAssert.StartsWith(DaySongPrefix, Sounds.CurrentMusic.name);
+            }
+        }
+
+        private bool IsRestMorning(int day)
+        {
+            // 첫 계절이라 날짜가 곧 계절 안의 날이다
+            return MusicPlan.IsRestMorning(day, day, Music);
         }
 
         private IEnumerator Open(int day, int minute, string regionId, Vector2Int cell)

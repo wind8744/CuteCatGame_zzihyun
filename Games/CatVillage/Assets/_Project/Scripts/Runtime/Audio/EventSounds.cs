@@ -29,6 +29,10 @@ namespace CatGames.CatVillage.Audio
         // 하루가 끝나고 아침이 보이기까지. 그 사이의 지역 바뀜은 문이 아니다
         private bool _isDayTurning;
 
+        // 아침 징글이 끝나는 실제 시각. 그 전에 온 축제 전날의 종은 기다린다
+        private double _morningEnd;
+        private bool _hasChime;
+
         private void Awake()
         {
             _board = GetComponent<SoundBoard>();
@@ -79,6 +83,11 @@ namespace CatGames.CatVillage.Audio
             _bus.Subscribe<DayEnded>(OnDayEnded);
             _bus.Subscribe<DaySummaryShown>(OnDaySummaryShown);
             _bus.Subscribe<DayShown>(OnDayShown);
+        }
+
+        private void Update()
+        {
+            ChimeWhenMorningEnds();
         }
 
         private void OnDisable()
@@ -319,7 +328,8 @@ namespace CatGames.CatVillage.Audio
             switch (message.Kind)
             {
                 case FestivalNoticeKind.Eve:
-                    _board.Request(SoundId.FestivalChime);
+                    _hasChime = true;
+                    ChimeWhenMorningEnds();
                     break;
                 case FestivalNoticeKind.Bought:
                     _board.Request(SoundId.ShopCoin);
@@ -328,6 +338,18 @@ namespace CatGames.CatVillage.Audio
                     _board.Request(SoundId.UiSoftNo);
                     break;
             }
+        }
+
+        // 전날의 안내는 아침의 첫 분에 온다. 종이 아침 징글과 섞이지 않게 그 끝에 이어 낸다
+        private void ChimeWhenMorningEnds()
+        {
+            if (!_hasChime || _isDayTurning || Time.realtimeSinceStartupAsDouble < _morningEnd)
+            {
+                return;
+            }
+
+            _hasChime = false;
+            _board.Request(SoundId.FestivalChime);
         }
 
         private void OnFestivalJudged(FestivalJudged message)
@@ -399,12 +421,15 @@ namespace CatGames.CatVillage.Audio
         private void OnDayEnded(DayEnded message)
         {
             _isDayTurning = true;
+            _hasChime = false;
         }
 
         private void OnDaySummaryShown(DaySummaryShown message)
         {
-            // 자리를 비운 날들은 소리를 내지 않는다. 창이 닫힌 뒤의 아침 하나만 난다
-            if (!message.Summary.IsAway && message.Summary.CoinsEarned > 0)
+            // 자리를 비운 날들은 소리를 내지 않는다. 돌아와 받을 것이 있을 때 하나, 창이 닫힌 뒤의 아침 하나만 난다.
+            // 밤마다 일꾼이 가져온 것까지 울리면 일꾼을 둔 뒤로 조용한 밤이 없어진다
+            DaySummary summary = message.Summary;
+            if (summary.CoinsEarned > 0 || (summary.IsAway && summary.ItemsBrought > 0))
             {
                 _board.Request(SoundId.JingleSummary);
             }
@@ -415,7 +440,9 @@ namespace CatGames.CatVillage.Audio
             _isDayTurning = false;
             if (_board.Audio.IsMorning(message))
             {
-                _board.Request(MorningOf(_seasons.GetSeason(message.Day)));
+                SoundId morning = MorningOf(_seasons.GetSeason(message.Day));
+                _morningEnd = Time.realtimeSinceStartupAsDouble + _board.Audio.Get(morning).GetCue(0).GetClip(0).length;
+                _board.Request(morning);
             }
         }
 

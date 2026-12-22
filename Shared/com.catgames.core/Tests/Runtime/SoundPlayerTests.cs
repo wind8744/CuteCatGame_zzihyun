@@ -227,6 +227,26 @@ namespace CatGames.Core.Tests
         }
 
         [UnityTest]
+        public IEnumerator SetSoundVolume_GlidesOnlyThatSound()
+        {
+            AudioClip lullaby = Clip(Long);
+            AudioClip other = Clip(Long);
+            SoundHandle handle = _player.Play(new SoundCue(new[] { lullaby }, 0.8f), 1f, 1.5f);
+            _player.Play(new SoundCue(new[] { other }, 0.8f));
+            _player.SetSoundVolume(handle, 0.25f, 0.2f);
+            yield return null;
+            Assert.Greater(SourceOf(lullaby).volume, 0.3f, "바로 뛰지 않는다");
+            yield return Wait(0.4f);
+            Assert.AreEqual(0.2f, SourceOf(lullaby).volume, Tolerance, "소리의 음량 × 부른 크기");
+            Assert.AreEqual(1.5f, SourceOf(lullaby).pitch, Tolerance, "높이는 그대로다");
+            Assert.AreEqual(0.8f, SourceOf(other).volume, Tolerance);
+
+            _player.Stop(handle);
+            _player.SetSoundVolume(handle, 1f, 0f);
+            Assert.IsFalse(_player.IsPlaying(handle), "끝난 소리에 불러도 아무 일이 없다");
+        }
+
+        [UnityTest]
         public IEnumerator SetMusicVolume_MovesOnlyTheSongAndNextSongStartsAtItsOwn()
         {
             AudioClip song = Clip(Long);

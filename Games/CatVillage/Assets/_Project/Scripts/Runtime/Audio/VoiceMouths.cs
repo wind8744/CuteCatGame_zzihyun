@@ -63,17 +63,28 @@ namespace CatGames.CatVillage.Audio
         {
             for (int i = 0; i < _mouths.Count; i++)
             {
-                Mouth mouth = _mouths[i];
-                if (mouth.Id.Id == id)
+                if (_mouths[i].Id.Id != id)
                 {
-                    continue;
+                    Hush(_mouths[i]);
                 }
-
-                _player.Stop(mouth.Voice, _audio.VoiceHushSeconds);
-                mouth.HasNext = false;
-                mouth.Tail = null;
-                mouth.IsTailing = false;
             }
+        }
+
+        /// <summary>모든 입을 조용히 한다 (씬을 떠날 때). 골골도 끝난다.</summary>
+        public void HushAll()
+        {
+            for (int i = 0; i < _mouths.Count; i++)
+            {
+                Hush(_mouths[i]);
+            }
+        }
+
+        private void Hush(Mouth mouth)
+        {
+            _player.Stop(mouth.Voice, _audio.VoiceHushSeconds);
+            mouth.HasNext = false;
+            mouth.Tail = null;
+            mouth.IsTailing = false;
         }
 
         private bool TrySpeak(Mouth mouth, double now)

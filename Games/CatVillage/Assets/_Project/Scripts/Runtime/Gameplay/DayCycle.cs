@@ -463,10 +463,14 @@ namespace CatGames.CatVillage.Gameplay
                     SetPlayerAsleep(false);
 
                     // 끝까지 간 잠과 그동안만 남겨 둔다 (확인에서 아니오, 예외, 취소는 남기지 않는다). 입력이 풀린 뒤라 듣는 쪽이 흐름을 열 수 있다.
+                    // 창이 떠 있는 사이 넘길 날이 또 쌓였으면 내지 않는다: 다음 Advance 가 곧바로 "그동안"으로 넘기므로 이 아침은 보이지 않고, 그 흐름의 끝이 아침 하나를 낸다.
                     if (_isDayShownPending)
                     {
                         _isDayShownPending = false;
-                        PublishDayShown(_pendingDayShownKind);
+                        if (_away.PendingDays == 0)
+                        {
+                            PublishDayShown(_pendingDayShownKind);
+                        }
                     }
                 }
             }

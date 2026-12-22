@@ -18,6 +18,9 @@ namespace CatGames.CatVillage.Editor.Tests
         private const int Night = 1260;
         private const int LastMinute = 1439;
         private const int DaysPerSeason = 28;
+
+        // 쉬는 아침도 쉬는 저녁도 아닌 날
+        private const int PlainDay = 2;
         private const int YearDays = DaysPerSeason * GameCalendar.SeasonCount;
 
         private AudioSetAsset _audio;
@@ -149,10 +152,47 @@ namespace CatGames.CatVillage.Editor.Tests
                 Assert.AreNotEqual(1, DayOfSeason(day), day + " 일은 계절의 첫날이다");
                 Assert.IsFalse(IsRest(day + 1), day + " 일부터 이틀을 이어 쉰다");
                 Assert.AreEqual(SongTurn.None, Decide(Dawn, day: day).Turn);
-                Assert.AreEqual(SongTurn.Evening, Decide(Dusk, day: day).Turn, "쉬는 날에도 저녁 곡은 난다");
+                Assert.AreEqual(SongTurn.Evening, Decide(Dusk, day: day).Turn, "아침을 쉰 날에는 저녁 곡이 난다");
             }
 
             Assert.That(rests, Is.InRange(YearDays / 12, YearDays / 6), "한 해의 쉬는 아침");
+        }
+
+        [Test]
+        public void RestEvenings_AreAboutAThird_NeverThreeInARowNorOnAQuietDay()
+        {
+            int rests = 0;
+            for (int day = 1; day <= YearDays; day++)
+            {
+                if (Decide(Dusk, day: day).Turn != SongTurn.None)
+                {
+                    continue;
+                }
+
+                rests++;
+                Assert.AreNotEqual(1, DayOfSeason(day), day + " 일은 계절의 첫날이다");
+                Assert.AreEqual(SongTurn.Day, Decide(Dawn, day: day).Turn, day + " 일은 하루 내내 곡이 없다");
+                Assert.IsFalse(
+                    Decide(Dusk, day: day + 1).Turn == SongTurn.None && Decide(Dusk, day: day + 2).Turn == SongTurn.None, day + " 일부터 사흘 저녁을 이어 쉰다");
+            }
+
+            Assert.That(rests, Is.InRange(YearDays / 5, YearDays / 3), "한 해의 쉬는 저녁");
+        }
+
+        [Test]
+        public void RecentDaySong_QuietsTheMorning_ButNotTheEveningNorASeasonsFirstDay()
+        {
+            Assert.AreEqual(SongTurn.Day, Decide(Dawn, day: PlainDay).Turn, "전제: 평범한 날이다");
+            Assert.AreEqual(SongTurn.None, Decide(Dawn, day: PlainDay, isDaySongRecent: true).Turn, "방금 들은 곡이 또 난다");
+            Assert.AreEqual(SongTurn.Festival, Decide(Dawn, day: PlainDay, isAtFestival: true, isDaySongRecent: true).Turn, "축제는 쉬지 않는다");
+            for (int day = 1; day <= YearDays; day++)
+            {
+                Assert.AreEqual(SongTurn.Evening, Decide(Dusk, day: day, isDaySongRecent: true).Turn, day + " 일: 아침을 쉰 날에는 저녁 곡이 난다");
+                if (DayOfSeason(day) == 1)
+                {
+                    Assert.AreEqual(SongTurn.Day, Decide(Dawn, day: day, isDaySongRecent: true).Turn, day + " 일: 새 계절의 곡이 먼저다");
+                }
+            }
         }
 
         [Test]
@@ -187,9 +227,15 @@ namespace CatGames.CatVillage.Editor.Tests
         }
 
         private MusicRequest Decide(
-            int minute, Season season = Season.Spring, Weather weather = Weather.Clear, bool isIndoor = false, bool isAtFestival = false, int day = 1)
+            int minute,
+            Season season = Season.Spring,
+            Weather weather = Weather.Clear,
+            bool isIndoor = false,
+            bool isAtFestival = false,
+            int day = 1,
+            bool isDaySongRecent = false)
         {
-            return MusicPlan.Decide(new MusicMoment(day, DayOfSeason(day), minute, season, weather, isIndoor, isAtFestival), _music);
+            return MusicPlan.Decide(new MusicMoment(day, DayOfSeason(day), minute, season, weather, isIndoor, isAtFestival, isDaySongRecent), _music);
         }
 
         private static IEnumerable<int> DaysIn(Season season)

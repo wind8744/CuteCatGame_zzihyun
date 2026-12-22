@@ -20,9 +20,9 @@ namespace CatGames.CatVillage.Tests
 {
     /// <summary>
     /// 봄 맑은 날 하루를 타이틀부터 다음 날 아침까지 실제 시간으로 살며 게임이 섞은 소리를 그대로 녹음한다 (M10e S6. AudioRenderer: 장치로는 나가지 않는다).
-    /// 스틱과 동작 버튼으로 걷고, 밭을 갈고, 가게와 주민에게 들르고, 연못가에 서고, 집에서 잔다. 옆의 .tsv 에 난 소리와 곡·환경음의 바뀜, 반 초마다의 크기를 적는다.
+    /// 스틱과 동작 버튼으로 걷고, 밭을 갈고 심고 물 주고 거두고, 낚시하고, 가게와 주민에게 들르고, 출하하고, 집에서 자고 번 것을 정산한다. 옆의 .tsv 에 난 소리와 곡·환경음의 바뀜, 반 초마다의 크기를 적는다.
     /// 11 분쯤 걸리므로 환경 변수 CATVILLAGE_DAY_WAV (적을 파일) 가 있을 때만 돈다.
-    /// 하루에 나오지 않는 순간(여름 한낮, 비, 축제 전날 밤과 아침, 축제, 큰 소리의 연타)은 CATVILLAGE_TAKES_DIR (적을 폴더) 가 있을 때 1 분 안팎씩 따로 적는다 (S9).
+    /// 하루에 나오지 않는 순간(여름 한낮, 비, 축제 전날 밤과 아침, 축제, 큰 소리의 연타, 넓은 밭의 물 주기와 거두기, 자리를 비운 사이)은 CATVILLAGE_TAKES_DIR (적을 폴더) 가 있을 때 1 분 안팎씩 따로 적는다 (S9).
     /// </summary>
     public sealed class DayRecordingTests : SoundTestBase
     {
@@ -55,6 +55,7 @@ namespace CatGames.CatVillage.Tests
         private const int RainyMorning = 560;
         private const int SummerNoon = 690;
         private const int Night = 1265;
+        private const int Dusk = 1020;
         private const int Shipped = 3;
         private const int CrowdRounds = 5;
         private const int CrowdHands = 16;
@@ -62,6 +63,22 @@ namespace CatGames.CatVillage.Tests
         private const float QuickSeconds = 0.6f;
         private const float CrowdGap = 0.25f;
 
+        // 다 넓힌 밭 (10 × 4). 아래 두 줄은 마른 새싹, 위 두 줄은 다 자란 것이다
+        private const int WideFarmLevel = 2;
+        private const int WideLeft = 5;
+        private const int WideRight = 14;
+        private const int WideBottom = 9;
+        private const int WideHarvestRow = 11;
+        private const int WideTop = 12;
+        private const int CatnipDays = 2;
+        private const float BiteSeconds = 0.4f;
+        private const float SongSeconds = 12f;
+
+        // 하루의 밭: 맨 아랫줄은 갈 자리, 위의 두 줄은 다 자란 것이다
+        private const int DayRipeRow = 11;
+        private const int DayFieldRight = 10;
+
+        private readonly Vector2Int _shipBinFront = new Vector2Int(24, 3);
         private readonly Vector2Int _bedSide = new Vector2Int(1, 4);
         private readonly Vector2Int _rowLeft = new Vector2Int(4, 10);
         private readonly Vector2Int _rowEnd = new Vector2Int(9, 10);
@@ -89,6 +106,8 @@ namespace CatGames.CatVillage.Tests
             FestivalEve,
             Festival,
             Crowd,
+            WideField,
+            Away,
         }
 
         [UnityTest]
@@ -106,8 +125,10 @@ namespace CatGames.CatVillage.Tests
                 Now,
                 "clock", PlayModeTestHelpers.ClockJson(StartDay, DayStart),
                 "world", PlayModeTestHelpers.WorldJson(HomeId, _bedSide.x, _bedSide.y),
-                "inventory", PlayModeTestHelpers.InventoryJson(0, PlayModeTestHelpers.SlotJson(CatnipSeedsItemId, Seeds)),
-                "economy", PlayModeTestHelpers.EconomyJson(Coins));
+                "inventory", PlayModeTestHelpers.InventoryJson(
+                    0, PlayModeTestHelpers.SlotJson(CatnipSeedsItemId, Seeds), PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.RodItemId, 1)),
+                "economy", PlayModeTestHelpers.EconomyJson(Coins),
+                "farm", PlayModeTestHelpers.FarmJson(0, Plots(DayRipeRow, WideTop, DayFieldRight, CatnipDays)));
             RestartSaveSystem();
 
             // 녹음하는 기계에서 나는 음악에 비켜 주지 않는다
@@ -156,6 +177,20 @@ namespace CatGames.CatVillage.Tests
                 case Take.Crowd:
                     yield return LoadWild(false, FarmId, _rowLeft, ClearSpringDay, Breakfast, seeds);
                     yield return Record(path, LiveCrowd());
+                    break;
+                case Take.WideField:
+                    var plots = new List<string>(Plots(WideBottom, WideHarvestRow - 1, WideRight, 0));
+                    plots.AddRange(Plots(WideHarvestRow, WideTop, WideRight, CatnipDays));
+                    yield return LoadWild(
+                        false, FarmId, new Vector2Int(WideLeft - 1, WideBottom), ClearSpringDay, Breakfast, null,
+                        "farm", PlayModeTestHelpers.FarmLevelJson(WideFarmLevel, 0, plots.ToArray()));
+                    yield return Record(path, LiveWideField());
+                    break;
+                case Take.Away:
+                    yield return LoadWild(
+                        false, FarmId, _rowLeft, ClearSpringDay, Dusk, seeds,
+                        "economy", PlayModeTestHelpers.EconomyJson(Coins, PlayModeTestHelpers.SlotJson(CatnipItemId, Shipped)));
+                    yield return Record(path, LiveAway());
                     break;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(take), take, "녹음할 줄 모르는 순간이다");
@@ -210,20 +245,28 @@ namespace CatGames.CatVillage.Tests
             yield return Until(400);
             yield return WalkThrough(FarmId);
 
-            Mark("밭을 갈고 심고 물 주기");
+            Mark("밭을 갈고 심기");
             yield return Until(440);
             yield return WalkAndFace(_rowLeft, Vector2Int.right);
             HoldAct();
             yield return Walk(_rowEnd);
             yield return Rest(PauseSeconds);
-            yield return Walk(_rowLeft);
-            yield return Rest(PauseSeconds);
-            yield return Walk(_rowEnd);
             ReleaseAct();
+
+            // 누른 순간 한 일로 잠긴다 (RepeatLock): 갈던 손을 떼고 다시 눌러야 물이다
+            Mark("물 주기");
+            yield return WalkAndFace(_rowLeft, Vector2Int.right);
+            yield return WorkRow(_rowEnd, ActionKind.Water);
+            yield return Rest(PauseSeconds);
+            Mark("거두기");
+            yield return WalkAndFace(new Vector2Int(_rowLeft.x, DayRipeRow), Vector2Int.right);
+            yield return WorkRows(_rowLeft.x, DayFieldRight, DayRipeRow, ActionKind.Harvest);
+            yield return Rest(PauseSeconds);
+            Mark("밭을 거닐기");
             yield return Wander(_rowLeft, _rowEnd, 520);
 
-            Mark("연못가에 서기");
-            yield return Walk(_pondSide);
+            Mark("연못에서 낚시");
+            yield return Fish();
             yield return Until(590);
 
             Mark("마을로 걸어가기");
@@ -266,6 +309,10 @@ namespace CatGames.CatVillage.Tests
             yield return Walk(_pondSide);
             yield return Until(1330);
 
+            Mark("출하");
+            yield return Walk(_shipBinFront);
+            RequestShip();
+            yield return Rest(PauseSeconds);
             Mark("집에서 잠");
             yield return WalkThrough(HomeId);
             yield return Walk(_bedSide);
@@ -346,6 +393,90 @@ namespace CatGames.CatVillage.Tests
             }
 
             yield return Rest(WindowSeconds);
+        }
+
+        // 넓은 밭에 누른 채 물을 주고, 거두고, 이어 중간 보상: 셋의 크기를 한 자리에서 견준다
+        private IEnumerator LiveWideField()
+        {
+            Mark("곡만");
+            yield return Rest(SongSeconds);
+            Mark("물 주기");
+            yield return WalkAndFace(new Vector2Int(WideLeft - 1, WideBottom), Vector2Int.right);
+            yield return WorkRows(WideLeft - 1, WideRight, WideBottom, ActionKind.Water);
+            yield return Rest(PauseSeconds);
+            Mark("거두기");
+            yield return WalkAndFace(new Vector2Int(WideLeft - 1, WideHarvestRow), Vector2Int.right);
+            yield return WorkRows(WideLeft - 1, WideRight, WideHarvestRow, ActionKind.Harvest);
+            yield return Rest(PauseSeconds);
+            Mark("중간 보상");
+            Board.Request(SoundId.CookDone);
+            yield return Rest(PauseSeconds);
+            Board.Request(SoundId.QuestDeliver);
+            yield return Rest(WindowSeconds);
+        }
+
+        // 노을에 출하해 두고 앱을 내렸다가 하루 뒤에 돌아온다
+        private IEnumerator LiveAway()
+        {
+            Mark("노을");
+            yield return Rest(SongSeconds);
+            Mark("앱을 내렸다 돌아옴");
+            Now += PlayModeTestHelpers.AwayDaySeconds;
+            yield return WaitForAwaySummary();
+            Mark("그동안 창");
+            yield return Rest(WindowSeconds + PauseSeconds);
+            yield return DismissSummary();
+            Mark("돌아온 아침");
+            yield return Rest(QuietSeconds);
+        }
+
+        // 줄 하나를 누른 채 지난다
+        private IEnumerator WorkRow(Vector2Int end, ActionKind kind)
+        {
+            Assert.AreEqual(kind, Player.Offer.Kind, "전제: 앞 칸에 그 일이 있다");
+            HoldAct();
+            yield return Walk(end);
+            yield return Rest(BiteSeconds);
+            ReleaseAct();
+            yield return null;
+        }
+
+        // 아랫줄을 왼쪽에서 오른쪽으로, 윗줄을 되돌아오며 떼지 않고 지난다
+        private IEnumerator WorkRows(int left, int right, int row, ActionKind kind)
+        {
+            Assert.AreEqual(kind, Player.Offer.Kind, "전제: 앞 칸에 그 일이 있다");
+            HoldAct();
+            yield return Walk(new Vector2Int(right, row));
+            yield return Walk(new Vector2Int(right, row + 1));
+            yield return Walk(new Vector2Int(left, row + 1));
+            ReleaseAct();
+            yield return null;
+        }
+
+        private IEnumerator Fish()
+        {
+            yield return WalkAndFace(_pondSide, Vector2Int.right);
+            SelectRod();
+            Assert.IsTrue(Act(), "낚싯줄을 드리우지 못했다");
+            yield return Rest(PauseSeconds);
+            StartBite();
+            yield return Rest(BiteSeconds);
+            Assert.IsTrue(Act(), "입질을 놓쳤다");
+            yield return Rest(PauseSeconds);
+        }
+
+        private static string[] Plots(int bottom, int top, int right, int growthDays)
+        {
+            var plots = new List<string>();
+            for (int y = bottom; y <= top; y++)
+            {
+                for (int x = WideLeft; x <= right; x++)
+                {
+                    plots.Add(PlayModeTestHelpers.PlotJson(FarmId, x, y, CatnipItemId, growthDays, 0));
+                }
+            }
+
+            return plots.ToArray();
         }
 
         // 그 시각까지 두 칸 사이를 걷고 쉬기를 되풀이한다

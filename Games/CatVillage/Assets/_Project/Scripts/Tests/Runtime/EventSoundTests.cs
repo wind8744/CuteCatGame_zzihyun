@@ -95,6 +95,8 @@ namespace CatGames.CatVillage.Tests
                 ("SFX_Jingle_Sleep", () => _bus.Publish(new SleepStarted(false))),
                 ("SFX_Jingle_Sleep", () => _bus.Publish(new SleepStarted(true))),
                 ("SFX_Jingle_Summary", () => _bus.Publish(new DaySummaryShown(Earned(30)))),
+                ("SFX_Jingle_Summary", () => _bus.Publish(new DaySummaryShown(Away(30, 0)))),
+                ("SFX_Jingle_Summary", () => _bus.Publish(new DaySummaryShown(Away(0, 2)))),
                 ("SFX_Jingle_Morning_Spring", () => _bus.Publish(new DayShown(DayShownKind.Slept, springDay, Dawn))),
                 ("SFX_Jingle_Morning_Summer", () => _bus.Publish(new DayShown(DayShownKind.Slept, DayIn(Season.Summer), Dawn))),
                 ("SFX_Jingle_Morning_Autumn", () => _bus.Publish(new DayShown(DayShownKind.Slept, DayIn(Season.Autumn), Dawn))),
@@ -186,9 +188,10 @@ namespace CatGames.CatVillage.Tests
                 () => _bus.Publish(new FestivalNotice(FestivalNoticeKind.OpensAt, Season.Spring, 600)),
                 () => _bus.Publish(new FestivalNotice(FestivalNoticeKind.Over, Season.Spring, 0)),
 
-                // 번 것이 없는 정산, 자리를 비운 날들, 한낮의 이어하기
+                // 번 것이 없는 정산 (밤마다 오는 일꾼의 것은 세지 않는다), 받을 것 없이 비운 날들, 한낮의 이어하기
                 () => _bus.Publish(new DaySummaryShown(Earned(0))),
-                () => _bus.Publish(new DaySummaryShown(DaySummary.CreateAway(1, 600, 2))),
+                () => _bus.Publish(new DaySummaryShown(BroughtOvernight(3))),
+                () => _bus.Publish(new DaySummaryShown(Away(0, 0))),
                 () => _bus.Publish(new DayShown(DayShownKind.Entered, day, Dawn + 31)),
                 () => _bus.Publish(new DayShown(DayShownKind.Entered, day, Noon)),
             };
@@ -263,12 +266,12 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator Chain_WithinASecond_ClimbsAndStaysAtTop()
+        public IEnumerator Chain_WithinASecond_ClimbsThenSwaysNearTheTop()
         {
             yield return OpenAudioOnly();
 
-            // 거두다가 주워도 이어진다. 여섯 칸에서 멈춘다
-            for (int i = 0; i < 8; i++)
+            // 거두다가 주워도 이어진다. 꼭대기에 닿은 뒤로는 위의 세 음을 오르내린다
+            for (int i = 0; i < 11; i++)
             {
                 if (i == 3)
                 {
@@ -286,7 +289,8 @@ namespace CatGames.CatVillage.Tests
                 new[]
                 {
                     "SFX_Farm_Harvest_01", "SFX_Farm_Harvest_02", "SFX_Farm_Harvest_03", "SFX_Forage_Pick_04",
-                    "SFX_Farm_Harvest_05", "SFX_Farm_Harvest_06", "SFX_Farm_Harvest_06", "SFX_Farm_Harvest_06",
+                    "SFX_Farm_Harvest_05", "SFX_Farm_Harvest_06", "SFX_Farm_Harvest_05", "SFX_Farm_Harvest_04",
+                    "SFX_Farm_Harvest_05", "SFX_Farm_Harvest_06", "SFX_Farm_Harvest_05",
                 },
                 PlayedClips);
 
@@ -393,11 +397,41 @@ namespace CatGames.CatVillage.Tests
             yield return Settle();
             Assert.AreEqual(2, Sounds.ActiveVoices, "정산이 자장가 위에 얹히지 않았다");
 
+            // 자장가는 끊기지 않고 크게 물러난다
+            yield return PlayModeTestHelpers.WaitForRealSeconds(Board.Audio.JingleCutSeconds);
+            float full = Board.Audio.Get(SoundId.JingleSleep).GetCue(0).Volume;
+            Assert.AreEqual(full * Board.Audio.DayJingleUnderScale, VolumeOf("SFX_Jingle_Sleep"), 0.01f, "정산 밑의 자장가");
+            Assert.AreEqual(Board.Audio.Get(SoundId.JingleSummary).GetCue(0).Volume, VolumeOf("SFX_Jingle_Summary"), 0.01f, "정산");
+
             _bus.Publish(new DayShown(DayShownKind.Slept, DayIn(Season.Spring), Dawn));
             yield return PlayModeTestHelpers.WaitForRealSeconds(Board.Audio.JingleCutSeconds + 0.3f);
             Assert.AreEqual(1, Sounds.ActiveVoices, "아침이 왔는데 앞의 징글이 남아 있다");
             CollectionAssert.AreEqual(
                 new[] { "SFX_Jingle_Sleep", "SFX_Jingle_Summary", "SFX_Jingle_Morning_Spring" }, PlayedClips);
+        }
+
+        [UnityTest]
+        public IEnumerator EveChime_OnTheMorning_WaitsForTheJingleToEnd()
+        {
+            yield return OpenAudioOnly();
+            int day = DayIn(Season.Spring);
+            float jingle = Board.Audio.Get(SoundId.JingleMorningSpring).GetCue(0).GetClip(0).length;
+            var eve = new FestivalNotice(FestivalNoticeKind.Eve, Season.Spring, 1);
+            _bus.Publish(new DayShown(DayShownKind.Slept, day, Dawn));
+            _bus.Publish(eve);
+            yield return PlayModeTestHelpers.WaitForRealSeconds(jingle - 0.3f);
+            AssertPlayed("SFX_Jingle_Morning_Spring");
+            yield return PlayModeTestHelpers.WaitForRealSeconds(0.6f);
+            CollectionAssert.AreEqual(new[] { "SFX_Jingle_Morning_Spring", "SFX_Festival_Chime" }, PlayedClips);
+
+            // 기다리는 사이 하루가 끝났으면 어제의 종은 나지 않는다
+            ClearPlayed();
+            _bus.Publish(new DayShown(DayShownKind.Slept, day, Dawn));
+            _bus.Publish(eve);
+            yield return Settle();
+            _bus.Publish(new DayEnded(Earned(0)));
+            yield return PlayModeTestHelpers.WaitForRealSeconds(jingle + 0.3f);
+            AssertPlayed("SFX_Jingle_Morning_Spring");
         }
 
         [UnityTest]
@@ -436,6 +470,16 @@ namespace CatGames.CatVillage.Tests
             yield return Settle();
             Assert.IsNotEmpty(PlayedVolumes);
             Assert.IsTrue(PlayedVolumes.All(volume => volume <= 0f), "효과음 음량이 0 인데 소리가 났다");
+
+            // 들리지 않는 보상에 곡만 작아졌다 돌아오지 않는다
+            ClearPlayed();
+            _bus.Publish(new DishCooked());
+            yield return Settle();
+            Assert.AreEqual(1f, Sounds.MusicDip, "들리지 않는 중간 소리에 곡이 물러났다");
+            _bus.Publish(new HomeExpanded());
+            yield return Settle();
+            Assert.AreEqual(1f, Sounds.MusicDip, "들리지 않는 큰 소리에 곡이 물러났다");
+            Assert.AreEqual(2, PlayedClips.Count, "전제: 둘 다 틀었다");
         }
 
         [UnityTest]
@@ -570,6 +614,11 @@ namespace CatGames.CatVillage.Tests
             return Sounds.GetComponents<AudioSource>().Any(source => source.isPlaying && source.clip != null && source.clip.name == clip);
         }
 
+        private float VolumeOf(string clip)
+        {
+            return Sounds.GetComponents<AudioSource>().First(source => source.isPlaying && source.clip != null && source.clip.name == clip).volume;
+        }
+
         private static long MemoryOf(AudioClip clip)
         {
             return UnityEngine.Profiling.Profiler.GetRuntimeMemorySizeLong(clip);
@@ -598,7 +647,28 @@ namespace CatGames.CatVillage.Tests
         private void AssertPlayed(string clip)
         {
             Assert.AreEqual(1, PlayedClips.Count, clip + " 하나여야 한다: " + string.Join(", ", PlayedClips));
-            StringAssert.StartsWith(clip, PlayedClips[0]);
+
+            // 이름이 같거나 변형의 번호만 더 붙는다. 앞머리만 보면 1등의 징글 자리에 참가의 징글이 나도 모른다
+            StringAssert.IsMatch("^" + clip + "(_[0-9]+)?$", PlayedClips[0]);
+        }
+
+        private static DaySummary Away(int coins, int brought)
+        {
+            DaySummary summary = DaySummary.CreateAway(1, 600, 2);
+            summary.SetItemsBrought(brought);
+            if (coins > 0)
+            {
+                summary.AddCoinsEarned(coins);
+            }
+
+            return summary;
+        }
+
+        private static DaySummary BroughtOvernight(int brought)
+        {
+            DaySummary summary = Earned(0);
+            summary.SetItemsBrought(brought);
+            return summary;
         }
 
         private static DaySummary Earned(int coins)

@@ -5,7 +5,7 @@ namespace CatGames.CatVillage.Audio
 {
     /// <summary>
     /// 곡과 환경음의 하루 시간표 (M10e §3). 상태가 없는 순수 함수이고 할당이 없다. 무엇이 났고 언제 넘어가는지는 MusicDirector 가 안다.
-    /// 편곡과 쉬는 아침은 날짜에서 나오므로 저장하지 않는다.
+    /// 편곡과 쉬는 아침·저녁은 날짜에서 나오므로 저장하지 않는다. 방금 들었는가 (실제 시간) 만 MusicMoment 가 실어 온다.
     /// </summary>
     public static class MusicPlan
     {
@@ -14,16 +14,32 @@ namespace CatGames.CatVillage.Audio
         private const int ArrangementSlot = 1;
         private const int Arrangements = 2;
 
+        // 이 자리와 지금의 씨앗이면 첫해의 쉬는 저녁이 계절마다 6–11번이고 사흘을 잇지 않는다
+        private const int EveningRestSlot = 18;
+
         public static MusicRequest Decide(in MusicMoment moment, MusicSettings music)
         {
             SongTurn turn = PickTurn(moment, music);
             return new MusicRequest(turn, PickSong(turn, moment, music), PickBed(moment, music), moment.IsAtFestival ? AmbienceId.Festival : AmbienceId.None);
         }
 
-        /// <summary>곡 없이 환경음만 흐르는 아침인가. 계절의 첫날은 새 곡을 들려주려고 쉬지 않고, 이틀을 이어 쉬지 않는다.</summary>
+        /// <summary>날짜가 정한, 곡 없이 환경음만 흐르는 아침인가. 계절의 첫날은 새 곡을 들려주려고 쉬지 않고, 이틀을 이어 쉬지 않는다.</summary>
         public static bool IsRestMorning(int day, int dayOfSeason, MusicSettings music)
         {
             return dayOfSeason > 1 && RollsRest(day, music) && !RollsRest(day - 1, music);
+        }
+
+        // 하루를 짧게 사는 사람에게는 같은 가락이 몇 분마다 온다. 실제 시간으로 방금 들었으면 쉰다 (이틀을 이어 쉴 수도 있다). 계절의 첫날은 새 곡이라 앞선다
+        private static bool IsQuietMorning(in MusicMoment moment, MusicSettings music)
+        {
+            return moment.DayOfSeason > 1 && (moment.IsDaySongRecent || IsRestMorning(moment.Day, moment.DayOfSeason, music));
+        }
+
+        // 아침이 쉰 날의 저녁은 쉬지 않는다: 오래 머문 하루에는 적어도 한 곡이 흐른다
+        private static bool IsQuietEvening(in MusicMoment moment, MusicSettings music)
+        {
+            return moment.DayOfSeason > 1 && !IsQuietMorning(moment, music)
+                && DailyRoll.Roll(moment.Day, EveningRestSlot, music.Seed, GameCalendar.PercentScale) < music.RestEveningPercent;
         }
 
         private static SongTurn PickTurn(in MusicMoment moment, MusicSettings music)
@@ -36,7 +52,7 @@ namespace CatGames.CatVillage.Audio
             int minute = moment.MinuteOfDay;
             if (minute < music.DayLastMinute)
             {
-                return IsRestMorning(moment.Day, moment.DayOfSeason, music) ? SongTurn.None : SongTurn.Day;
+                return IsQuietMorning(moment, music) ? SongTurn.None : SongTurn.Day;
             }
 
             if (music.HasAfternoon && minute >= music.AfternoonMinute && minute < music.AfternoonLastMinute)
@@ -44,7 +60,8 @@ namespace CatGames.CatVillage.Audio
                 return SongTurn.Afternoon;
             }
 
-            return minute >= music.EveningMinute && minute < music.EveningLastMinute ? SongTurn.Evening : SongTurn.None;
+            bool isEvening = minute >= music.EveningMinute && minute < music.EveningLastMinute;
+            return isEvening && !IsQuietEvening(moment, music) ? SongTurn.Evening : SongTurn.None;
         }
 
         private static SongId PickSong(SongTurn turn, in MusicMoment moment, MusicSettings music)

@@ -36,7 +36,11 @@ namespace CatGames.CatVillage.Audio
         [SerializeField] private int _nightMinute = 1260;
         [Tooltip("Chance of a morning without a song. Never two in a row, never on the first day of a season.")]
         [SerializeField, Range(0, 100)] private int _restMorningPercent = 15;
-        [Tooltip("Changing the seed changes the rest mornings and arrangements of every day.")]
+        [Tooltip("Chance of an evening without its song. Never on a day whose morning had none, never on the first day of a season.")]
+        [SerializeField, Range(0, 100)] private int _restEveningPercent = 30;
+        [Tooltip("A morning also rests when the last day song started less than this many real seconds ago (short days). The first day of a season ignores it.")]
+        [SerializeField, Min(0f)] private float _daySongGapSeconds = 300f;
+        [Tooltip("Changing the seed changes the rests and arrangements of every day.")]
         [SerializeField] private int _seed;
         [Tooltip("The festival song plays in this region while the festival is open.")]
         [SerializeField] private RegionDefinition _festivalRegion;
@@ -82,6 +86,8 @@ namespace CatGames.CatVillage.Audio
         public int EveningLastMinute => _eveningLastMinute;
         public int NightMinute => _nightMinute;
         public int RestMorningPercent => _restMorningPercent;
+        public int RestEveningPercent => _restEveningPercent;
+        public float DaySongGapSeconds => _daySongGapSeconds;
         public int Seed => _seed;
         public RegionDefinition FestivalRegion => _festivalRegion;
         public float HeardSeconds => _heardSeconds;

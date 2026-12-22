@@ -11,7 +11,8 @@ namespace CatGames.CatVillage.Audio
     /// <summary>
     /// Game 씬의 곡과 환경음을 튼다 (M10e §3). 무엇이 나야 하는지는 MusicPlan 이 정하고, 여기서는 이미 튼 차례와 넘어가는 길이를 지킨다.
     /// - 곡은 차례마다 한 번 시작해 제 끝까지 난다. 지역을 옮기거나 창이 떠도 이어진다. 축제가 일찍 끊은 곡만 차례를 돌려받는다.
-    /// - 잠이 정해지면 모두 줄고, 하루가 보이면 (DayShown) 환경음이 먼저, 아침 징글이 끝난 뒤에 곡이 온다.
+    /// - 잠이 정해지거나 자리를 비운 날들이 넘어가면 모두 줄고, 하루가 보이면 (DayShown) 환경음이 먼저, 아침 징글이 끝난 뒤에 곡이 온다.
+    /// - 낮 곡을 언제 틀었는지는 이 씬만 기억한다: 타이틀을 다녀와 다시 들어온 사람은 곡으로 맞는다.
     /// - 환경음의 자리 셋: 바탕, 곳 (축제), 물. 곡이 없는 동안 조금 커진다.
     /// 재생기는 씬을 넘어 살므로 이 씬이 내려갈 때 모두 줄여 둔다. 월드를 읽기만 하고 아무것도 바꾸지 않는다. 할당이 없다.
     /// </summary>
@@ -50,6 +51,10 @@ namespace CatGames.CatVillage.Audio
         private SongTurn _spent;
         private SongTurn _playing;
         private double _songTime;
+
+        // 지난 낮 곡이 시작된 때와, 오늘이 보인 때에 그것이 방금이었는가. 하루에 한 번만 정한다: 아침 한가운데에 5분이 지나 곡이 튀어나오지 않는다
+        private double _daySongTime = double.NegativeInfinity;
+        private bool _isDaySongRecent;
         private double _nextSongTime;
         private float _songGain;
 
@@ -73,6 +78,7 @@ namespace CatGames.CatVillage.Audio
             _bus.Subscribe<RegionEntered>(OnRegionEntered);
             _bus.Subscribe<FestivalPhaseChanged>(OnFestivalPhaseChanged);
             _bus.Subscribe<SleepStarted>(OnSleepStarted);
+            _bus.Subscribe<DayEnded>(OnDayEnded);
             _bus.Subscribe<DayShown>(OnDayShown);
         }
 
@@ -88,6 +94,7 @@ namespace CatGames.CatVillage.Audio
             _bus.Unsubscribe<RegionEntered>(OnRegionEntered);
             _bus.Unsubscribe<FestivalPhaseChanged>(OnFestivalPhaseChanged);
             _bus.Unsubscribe<SleepStarted>(OnSleepStarted);
+            _bus.Unsubscribe<DayEnded>(OnDayEnded);
             _bus.Unsubscribe<DayShown>(OnDayShown);
 
             // 앱이 꺼지거나 시험이 치우는 중이면 재생기가 먼저 사라졌을 수 있다
@@ -121,7 +128,7 @@ namespace CatGames.CatVillage.Audio
         private MusicMoment Observe()
         {
             bool isAtFestival = _isFestivalOpen && _region == _music.FestivalRegion;
-            return new MusicMoment(_day, _dayOfSeason, _minute, _season, _weather, _isIndoor, isAtFestival);
+            return new MusicMoment(_day, _dayOfSeason, _minute, _season, _weather, _isIndoor, isAtFestival, _isDaySongRecent);
         }
 
         // 곡이 나고 있거나 곧 나올 것이면 true
@@ -164,6 +171,12 @@ namespace CatGames.CatVillage.Audio
             {
                 // 첫머리만 들은 곡이다. 시작할 수 있는 시각이 남아 있으면 마을을 떠난 뒤에 다시 튼다
                 _spent = SongTurn.None;
+                _daySongTime = double.NegativeInfinity;
+            }
+
+            if (request.Turn == SongTurn.Day || request.Turn == SongTurn.Afternoon)
+            {
+                _daySongTime = now;
             }
 
             // 재생기의 곡 자리는 둘이다. 앞 곡이 다 줄기 전에 셋째 곡을 부르면 줄던 곡이 뚝 끊긴다
@@ -312,6 +325,23 @@ namespace CatGames.CatVillage.Audio
 
         private void OnSleepStarted(SleepStarted message)
         {
+            Quiet();
+        }
+
+        // 자리를 비운 날들은 잠 없이 하루가 끝난다. 창이 뜨기 전에 온다 (잠에서는 이미 조용하다)
+        private void OnDayEnded(DayEnded message)
+        {
+            Quiet();
+        }
+
+        // 환경음은 다음 Follow 가 줄인다
+        private void Quiet()
+        {
+            if (!_isAwake)
+            {
+                return;
+            }
+
             _isAwake = false;
             _playing = SongTurn.None;
             _sounds.StopMusic(_music.SleepSeconds);
@@ -322,13 +352,15 @@ namespace CatGames.CatVillage.Audio
             SetDay(message.Day, message.MinuteOfDay);
             _isAwake = true;
             _spent = SongTurn.None;
+            double now = Time.realtimeSinceStartupAsDouble;
+            _isDaySongRecent = now - _daySongTime < _music.DaySongGapSeconds;
 
             // 아침 징글은 EventSounds 가 이 프레임의 끝에 튼다
             AudioSetAsset audio = _board.Audio;
             if (audio.IsMorning(message))
             {
                 float jingle = audio.Get(EventSounds.MorningOf(_season)).GetCue(0).GetClip(0).length;
-                _nextSongTime = Time.realtimeSinceStartupAsDouble + jingle + _music.AfterJingleSeconds;
+                _nextSongTime = now + jingle + _music.AfterJingleSeconds;
             }
         }
     }
