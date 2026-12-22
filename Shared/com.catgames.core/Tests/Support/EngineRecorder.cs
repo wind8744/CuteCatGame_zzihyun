@@ -31,8 +31,8 @@ namespace CatGames.Core.TestSupport
         {
             _channels = AudioSettings.speakerMode == AudioSpeakerMode.Mono ? 1 : 2;
             _previousFrameRate = Time.captureFramerate;
-            Time.captureFramerate = FramesPerSecond;
             _file = new BinaryWriter(File.Create(path));
+            Time.captureFramerate = FramesPerSecond;
             _file.Write(new byte[HeaderBytes]);
             if (AudioRenderer.Start()) return;
 

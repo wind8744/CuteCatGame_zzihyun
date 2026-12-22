@@ -128,7 +128,7 @@ namespace CatGames.UI.Tests
             Move(finger, PipX(3));
             Move(finger, PipX(3) + 2f);
             Move(finger, PipX(4) + Pitch * 5f);
-            Move(finger, PipX(0) - Pitch);
+            Move(finger, PipX(0) - Pitch * 1.5f);
             Assert.AreEqual(0, LitPips());
             Assert.That(_volumes, Is.EqualTo(new[] { 0.8f, 1f, 0f }).Within(Tolerance));
 
@@ -139,6 +139,38 @@ namespace CatGames.UI.Tests
             Up(finger);
             Move(finger, PipX(2));
             Assert.AreEqual(0, LitPips());
+        }
+
+        [Test]
+        public void Volume_PressThatSlips_KeepsItsPip()
+        {
+            _volume.Show(1f);
+            PointerEventData finger = Down(PipX(0), 0);
+            Move(finger, PipX(0) - Pitch * 0.9f);
+            Assert.AreEqual(1, LitPips(), "첫 칸을 누르다 밀린 엄지가 소리를 껐다");
+            Up(finger);
+
+            // 칸의 경계에서 떨어도 단계가 오가지 않는다
+            finger = Down(PipX(2) + Pitch * 0.45f, 0);
+            Move(finger, PipX(2) + Pitch * 0.7f);
+            Move(finger, PipX(2) + Pitch * 0.4f);
+            Assert.AreEqual(3, LitPips());
+            Move(finger, PipX(3));
+            Move(finger, PipX(2) + Pitch * 0.4f);
+            Assert.AreEqual(4, LitPips());
+            Up(finger);
+            Assert.That(_volumes, Is.EqualTo(new[] { 0.2f, 0.6f, 0.8f }).Within(Tolerance));
+        }
+
+        [TestCase("OnApplicationFocus", false)]
+        [TestCase("OnApplicationPause", true)]
+        public void Volume_AppInterrupted_TheNextFingerPicks(string message, bool value)
+        {
+            _volume.Show(0.4f);
+            Down(PipX(1), 0);
+            typeof(PipTouchArea).GetMethod(message, BindingFlags.Instance | BindingFlags.NonPublic).Invoke(Area(), new object[] { value });
+            Down(PipX(3), 1);
+            Assert.AreEqual(4, LitPips(), "놓지 못한 손가락이 다음 누름을 막는다");
         }
 
         [Test]

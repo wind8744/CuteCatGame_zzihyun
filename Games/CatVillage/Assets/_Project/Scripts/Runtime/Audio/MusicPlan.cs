@@ -14,7 +14,6 @@ namespace CatGames.CatVillage.Audio
         private const int ArrangementSlot = 1;
         private const int Arrangements = 2;
 
-        // 이 자리와 지금의 씨앗이면 첫해의 쉬는 저녁이 계절마다 6–11번이고 사흘을 잇지 않는다
         private const int EveningRestSlot = 18;
 
         public static MusicRequest Decide(in MusicMoment moment, MusicSettings music)
@@ -41,11 +40,11 @@ namespace CatGames.CatVillage.Audio
             return moment.DayOfSeason > 1 && (moment.IsDaySongRecent || IsRestMorning(moment.Day, moment.DayOfSeason, music));
         }
 
-        // 아침이 쉰 날의 저녁은 쉬지 않는다: 오래 머문 하루에는 적어도 한 곡이 흐른다
+        // 아침이 쉰 날의 저녁은 쉬지 않는다: 오래 머문 하루에는 적어도 한 곡이 흐른다. 앞의 이틀이 모두 쉬는 주사위였으면 쉬지 않아 사흘을 잇지 않는다
         private static bool IsQuietEvening(in MusicMoment moment, MusicSettings music)
         {
             return moment.DayOfSeason > 1 && !IsQuietMorning(moment, music)
-                && DailyRoll.Roll(moment.Day, EveningRestSlot, music.Seed, GameCalendar.PercentScale) < music.RestEveningPercent;
+                && RollsRestEvening(moment.Day, music) && !(RollsRestEvening(moment.Day - 1, music) && RollsRestEvening(moment.Day - 2, music));
         }
 
         private static SongTurn PickTurn(in MusicMoment moment, MusicSettings music)
@@ -151,6 +150,11 @@ namespace CatGames.CatVillage.Audio
         private static bool RollsRest(int day, MusicSettings music)
         {
             return DailyRoll.Roll(day, RestSlot, music.Seed, GameCalendar.PercentScale) < music.RestMorningPercent;
+        }
+
+        private static bool RollsRestEvening(int day, MusicSettings music)
+        {
+            return DailyRoll.Roll(day, EveningRestSlot, music.Seed, GameCalendar.PercentScale) < music.RestEveningPercent;
         }
 
         // 이틀을 한 벌로 묶어 두 편곡을 하나씩 낸다. 날마다 따로 뽑으면 같은 편곡이 며칠씩 이어진다

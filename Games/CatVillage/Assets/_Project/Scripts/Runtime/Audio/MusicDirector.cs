@@ -211,7 +211,10 @@ namespace CatGames.CatVillage.Audio
             {
                 // 첫머리만 들은 곡이다. 시작할 수 있는 시각이 남아 있으면 마을을 떠난 뒤에 다시 튼다
                 _spent = SongTurn.None;
-                _daySongTime = double.NegativeInfinity;
+                if (_playing == SongTurn.Day || _playing == SongTurn.Afternoon)
+                {
+                    _daySongTime = double.NegativeInfinity;
+                }
             }
 
             if (request.Turn == SongTurn.Day || request.Turn == SongTurn.Afternoon)

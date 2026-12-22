@@ -174,8 +174,9 @@ namespace CatGames.CatVillage.Editor.Tests
         [Test]
         public void RestEvenings_AreAboutAThird_NeverThreeInARowNorOnAQuietDay()
         {
+            const int Years = 10;
             int rests = 0;
-            for (int day = 1; day <= YearDays; day++)
+            for (int day = 1; day <= YearDays * Years; day++)
             {
                 if (Decide(Dusk, day: day).Turn != SongTurn.None)
                 {
@@ -189,7 +190,7 @@ namespace CatGames.CatVillage.Editor.Tests
                     Decide(Dusk, day: day + 1).Turn == SongTurn.None && Decide(Dusk, day: day + 2).Turn == SongTurn.None, day + " 일부터 사흘 저녁을 이어 쉰다");
             }
 
-            Assert.That(rests, Is.InRange(YearDays / 5, YearDays / 3), "한 해의 쉬는 저녁");
+            Assert.That(rests, Is.InRange(YearDays * Years / 5, YearDays * Years / 3), "열 해의 쉬는 저녁");
         }
 
         [Test]
