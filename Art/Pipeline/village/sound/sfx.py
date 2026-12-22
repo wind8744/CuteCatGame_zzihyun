@@ -12,13 +12,18 @@ import _path  # noqa: F401  (공통 파이프라인 Art/Pipeline/sound)
 import numpy as np
 
 import instruments as ins
-from dsp import SR, lowpass, master, mix, rng_for
+from dsp import SR, limit, loudness, lowpass, master, mix, rng_for
 from layers import bubble, pop, pour, rustle, soil, splash, thump, trim_tail, whoosh, wood
 from score import Song, parse
 
 # 크기 층 (M10e §2.1). 파일에 구워 넣고 검사가 순서를 본다
 TIERS = {"Step": -33, "UI": -27, "Small": -22, "Mid": -19, "Big": -17, "Day": -19}
 ORDER = ("Step", "UI", "Small", "Mid", "Big")
+
+# 게임에 넣는 파일은 모든 층이 이만큼 크다 (S9). 재생기의 음량은 1 이 끝이라, 하루가 −20 LUFS 쯤이 되려면 나머지를 파일이 맡아야 한다
+GAME_GAIN = 4
+GAME_TIERS = {k: v + GAME_GAIN for k, v in TIERS.items()}
+GAME_CEILING = 10 ** (-3 / 20)  # 흙과 나무의 짧은 딱만 여기에 닿는다 (첫머리가 6 dB 까지 깎이고 크기는 다시 채운다). 하나가 곡에 얹혀서는 넘치지 않는다
 CHAIN = (0, 2, 4, 7, 9, 12)  # 이어 하기: 장조 5음으로 한 칸씩 (반음)
 
 SFX = {}    # (색, 이름) → {fn, tier, target, soft, scale}
@@ -46,6 +51,19 @@ def render(entry):
         x = ease(x)
     x = master(x, entry["target"])
     return x, list(NOTES)
+
+
+def louder(x):
+    """다 만든 소리를 GAME_GAIN 만큼 키우고 GAME_CEILING 아래로 누른다. 누르면서 빠진 크기는 다시 채운다."""
+    target = loudness(x) + GAME_GAIN
+    gain = 10 ** (GAME_GAIN / 20)
+    for _ in range(6):
+        y = limit(x * gain, GAME_CEILING)
+        lost = target - loudness(y)
+        if lost < 0.05:
+            break
+        gain *= 10 ** (lost / 20)
+    return y
 
 
 def tone(inst, m, *a, **kw):

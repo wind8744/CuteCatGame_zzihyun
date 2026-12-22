@@ -13,7 +13,7 @@
   목표 크기 (곡 −20·환경음 −28 LUFS 전체, 징글은 층의 크기를 가장 큰 0.2 초로) 에서 0.5 dB 안, 길이, 지글거림·거친 곳 (checks.roughness),
   음계 (곡은 그 곡의 조, 징글은 C 장조 5음), 고리의 이음매 (타이틀·축제·환경음),
   긴 선율 음이 화음 음의 반음 위에 걸리지 않음 (rules.clashes), 구간마다의 크기 (곡마다 정한 가장 작은·큰 구간),
-  보상 음이 반음 위가 되는 시간의 몫 (알림만), 환경음의 튀는 소리 (꼭대기 − 전체 ≤ 20 dB) 와 3 초 크기의 고름 (알림)
+  보상 음이 반음 위가 되는 시간의 몫 (알림만), 환경음의 튀는 소리 (꼭대기 − 전체 ≤ 20 dB) 와 갑자기 뜀 (0.4 초에 10 dB 까지), 3 초 크기의 고름 (알림)
 """
 import argparse
 import hashlib
@@ -150,7 +150,7 @@ def check_effects(root, repeat, sheet_dir):
         r["name"] = part.name.replace("SFX_", "")
         items.append((part, r, x))
     print("\n층 순서 (가장 큰 0.2 초)")
-    lines, n = tier_report([(q.name, q.tier, r["lufs"]) for q, r, _ in items if q.tier in sfx.ORDER], sfx.TIERS, sfx.ORDER)
+    lines, n = tier_report([(q.name, q.tier, r["lufs"]) for q, r, _ in items if q.tier in sfx.ORDER], sfx.GAME_TIERS, sfx.ORDER)
     print("\n".join(lines))
     fail += n
     print("\n라이선스 목록")
@@ -190,6 +190,8 @@ def section_loudness(x, part):
 
 AMB_HISS = 0.04   # 환경음의 8 kHz 위 몫 상한. 비와 낙엽은 원래 높은 쪽에 힘이 있다 (8.5 kHz 위는 깎았다)
 AMB_OVER = 20.0   # 환경음의 꼭대기가 전체 크기보다 이만큼 넘게 튀지 않는다 (새 한 마리가 바탕을 찢지 않게)
+AMB_JUMP = 10.0   # 고리 어디서도 0.4 초 크기가 다음 0.4 초에 이보다 크게 뛰지 않는다. 곡 없이 이것만 들릴 때 새가 도드라지지 않게 (S9)
+UNDER_SONG = ("BGM_Amb_Festival",)  # 늘 축제 곡과 함께 나는 소리 (MusicPlan). 갑자기 뜀은 알리기만 한다
 EDGE = ("Intro", "Outro")  # 높낮이 검사에서 빼는 구간 (처음과 끝은 원래 작다)
 
 
@@ -199,6 +201,16 @@ def short_term(x, win=3.0, hop=0.5):
     w, h = secs(win), secs(hop)
     st = np.arange(0, len(c) - 1 - w, h)
     return -0.691 + 10 * np.log10((c[st + w] - c[st]) / w + 1e-12)
+
+
+def largest_jump(x, win=0.4, hop=0.05):
+    """이웃한 0.4 초 사이에 크기가 가장 크게 오른 양 (dB). 고리의 이음매도 지난다."""
+    p = k_power(x)
+    w, h = secs(win), secs(hop)
+    c = np.concatenate([[0.0], np.cumsum(np.concatenate([p, p[:2 * w]]))])
+    st = np.arange(0, len(p), h)
+    first, second = c[st + w] - c[st], c[st + 2 * w] - c[st + w]
+    return float(np.max(10 * np.log10((second + 1e-9) / (first + 1e-9))))
 
 
 def _notes(index):
@@ -236,6 +248,9 @@ def check_music(root, repeat, sheet_dir, jobs=1):
             bad.append("음계 밖 " + " ".join(wrong))
         if part.ambience and r["tp"] - r["lufs"] > AMB_OVER:
             bad.append(f"튀는 소리 {r['tp'] - r['lufs']:.1f} dB")
+        jump = largest_jump(x) if part.ambience else 0.0
+        if jump > AMB_JUMP and not any(name in str(part.path) for name in UNDER_SONG):
+            bad.append(f"갑자기 뜀 {jump:.1f} dB")
         print(f"{part.path:40s} {r['sec']:6.1f} {r['tp']:6.2f} {r['lufs']:6.1f} {hiss:7.5f} {click:5.3f}  {' '.join(bad)}")
         fail += bool(bad)
         extra = []
@@ -244,7 +259,7 @@ def check_music(root, repeat, sheet_dir, jobs=1):
         if part.ambience:
             st = short_term(x)
             extra.append(f"  3 초 크기: 가장 작은 {st.min():.1f}, 10 % {np.percentile(st, 10):.1f}, 90 % {np.percentile(st, 90):.1f}, "
-                         f"가장 큰 {st.max():.1f} LUFS")
+                         f"가장 큰 {st.max():.1f} LUFS. 0.4 초에 가장 크게 뛰는 곳 {jump:.1f} dB (≤{AMB_JUMP:.0f})")
         if part.form:
             sections, melody, prog = part.form.score()
             hit = clashes(melody, prog)

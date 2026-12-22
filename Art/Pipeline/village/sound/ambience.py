@@ -416,25 +416,27 @@ SECONDS = 40
 
 
 def day_spring():
+    """바닥 (바람) 과 가까운 새의 차이를 좁혀 둔다. 곡이 없는 한낮에는 이것만 들리므로 새가 갑자기 튀면 도드라진다 (S9)."""
     b = Bed("BGM_Amb_DaySpring", SECONDS)
-    wind(b, 0.06, 300, 900, 1.2, gusts=5, floor=0.6)
+    wind(b, 0.12, 300, 900, 1.2, gusts=5, floor=0.6)
     birds(b, sparrow, 2.0, 0.3, near=(0.1, 0.35), lp=(2200, 4000))  # 먼 새들이 빈틈을 메운다
     birds(b, tit, 0.4, 0.25, near=(0.1, 0.4), lp=(2200, 4500))
-    birds(b, sparrow, 0.45, 0.5)
-    birds(b, tit, 0.15, 0.4, near=(0.3, 0.8))
-    birds(b, whistler, 0.12, 0.45, near=(0.2, 0.6), lp=(2000, 6000))
-    birds(b, warbler, 0.08, 0.35, near=(0.3, 0.7))
+    birds(b, sparrow, 0.45, 0.3)
+    birds(b, tit, 0.15, 0.24, near=(0.3, 0.8))
+    birds(b, whistler, 0.12, 0.27, near=(0.2, 0.6), lp=(2000, 6000))
+    birds(b, warbler, 0.08, 0.21, near=(0.3, 0.7))
     return b.finish(wet=0.15, room=0.6)
 
 
 def day_summer():
+    """봄과 같은 까닭으로 바닥 (바람과 먼 매미) 을 올리고 멧비둘기와 가까운 새를 줄였다 (S9)."""
     b = Bed("BGM_Amb_DaySummer", SECONDS)
-    wind(b, 0.03, 250, 700, 1.2, gusts=4, floor=0.45)
-    cicada(b, 0.07)
-    birds(b, dove, 0.08, 0.5, near=(0.3, 0.6), lp=(1200, 1800))
+    wind(b, 0.065, 250, 700, 1.2, gusts=4, floor=0.45)
+    cicada(b, 0.08)
+    birds(b, dove, 0.08, 0.31, near=(0.3, 0.6), lp=(1200, 1800))
     birds(b, sparrow, 0.5, 0.25, near=(0.1, 0.35), lp=(2200, 4000))
-    birds(b, sparrow, 0.15, 0.4, near=(0.3, 0.8))
-    birds(b, whistler, 0.04, 0.3, near=(0.2, 0.5), lp=(2000, 5000))
+    birds(b, sparrow, 0.15, 0.26, near=(0.3, 0.8))
+    birds(b, whistler, 0.04, 0.2, near=(0.2, 0.5), lp=(2000, 5000))
     return b.finish(wet=0.15, room=0.6)
 
 

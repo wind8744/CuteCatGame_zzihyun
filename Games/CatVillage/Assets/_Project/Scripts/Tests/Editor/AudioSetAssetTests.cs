@@ -7,6 +7,7 @@ using UnityEngine.Tilemaps;
 using CatGames.CatVillage.Audio;
 using CatGames.CatVillage.Core;
 using CatGames.CatVillage.Data;
+using CatGames.Cats;
 using CatGames.Core.Audio;
 using CatGames.Core.Editor;
 using NUnit.Framework;
@@ -69,6 +70,28 @@ namespace CatGames.CatVillage.Editor.Tests
             }
 
             CollectionAssert.AreEquivalent(files, used);
+        }
+
+        [Test]
+        public void Volumes_AreNeverAboveOne()
+        {
+            // 재생기의 크기는 1 에서 잘린다. 넘으면 층과 비율이 소리 없이 어긋난다
+            foreach ((SoundId id, SoundCue cue) in Cues())
+            {
+                Assert.LessOrEqual(cue.Volume, 1f, id + " 의 음량");
+            }
+
+            for (int i = 0; i < _audio.CatVoiceCount; i++)
+            {
+                CatVoiceEntry cat = _audio.GetCatVoice(i);
+                foreach (CatVoiceId voice in Enum.GetValues(typeof(CatVoiceId)))
+                {
+                    Assert.LessOrEqual(cat.Voice.Get(voice).Volume * _audio.CatVoiceScale, 1f, cat.Id + " 의 " + voice);
+                }
+            }
+
+            Assert.LessOrEqual(_audio.Music.SongVolume, 1f, "곡");
+            Assert.LessOrEqual(_audio.Music.AmbienceVolume * _audio.Music.AloneScale, 1f, "곡이 없을 때의 환경음");
         }
 
         [Test]
@@ -274,6 +297,8 @@ namespace CatGames.CatVillage.Editor.Tests
         [Test]
         public void MusicImports_StreamSongsAndLoadAmbienceOnDemand()
         {
+            // 북과 셰이커가 든 세 곡은 다른 곡보다 덜 누른다 (S9)
+            string[] busySongs = { "BGM_Day_Spring_Full", "BGM_Day_Summer_Full", "BGM_Day_Autumn_Full" };
             foreach (string guid in AssetDatabase.FindAssets("t:AudioClip", new[] { VillageAudioBuilder.MusicFolder }))
             {
                 string path = AssetDatabase.GUIDToAssetPath(guid);
@@ -283,6 +308,7 @@ namespace CatGames.CatVillage.Editor.Tests
                 bool isAmbience = clip.name.StartsWith("BGM_Amb_", StringComparison.Ordinal);
                 Assert.AreEqual(isAmbience ? AudioClipLoadType.CompressedInMemory : AudioClipLoadType.Streaming, settings.loadType, clip.name);
                 Assert.AreEqual(AudioCompressionFormat.Vorbis, settings.compressionFormat, clip.name);
+                Assert.AreEqual(isAmbience || Array.IndexOf(busySongs, clip.name) >= 0 ? 0.45f : 0.4f, settings.quality, 0.001f, clip.name + " 의 품질");
                 Assert.IsFalse(settings.preloadAudioData, clip.name + " 을 미리 읽는다");
                 Assert.IsTrue(importer.loadInBackground, clip.name + " 을 앞에서 읽는다");
                 Assert.AreEqual(clip.name == "BGM_Amb_Water" ? 1 : 2, clip.channels, clip.name + " 의 채널");

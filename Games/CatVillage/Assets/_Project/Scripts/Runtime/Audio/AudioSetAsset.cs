@@ -37,14 +37,14 @@ namespace CatGames.CatVillage.Audio
         [SerializeField] private int _morningFirstMinute = 360;
         [Tooltip("...to this one.")]
         [SerializeField] private int _morningLastMinute = 390;
-        [Tooltip("The morning fades out the lullaby and the summary over this many seconds.")]
+        [Tooltip("The morning fades out the lullaby and the summary, and a Big jingle the one before it, over this many seconds.")]
         [SerializeField, Min(0f)] private float _jingleCutSeconds = 0.5f;
 
         [Header("Voices")]
         [SerializeField] private CatVoiceEntry[] _catVoices = Array.Empty<CatVoiceEntry>();
         [SerializeField] private CreatureVoiceEntry[] _creatureVoices = Array.Empty<CreatureVoiceEntry>();
-        [Tooltip("The village plays the shared cat voices this much quieter (-4 dB: from -18 to the Small tier).")]
-        [SerializeField, Range(0f, 1f)] private float _catVoiceScale = 0.631f;
+        [Tooltip("Scale on the shared cat voices. Brings their cue volume (0.58) up to 1: the Small tier of the village.")]
+        [SerializeField, Min(0f)] private float _catVoiceScale = 1.724f;
         [Tooltip("A small answer: full tummy, stays home (-6 dB).")]
         [SerializeField, Range(0f, 1f)] private float _softVoiceScale = 0.5f;
         [Tooltip("Unprompted calls: a neighbor's greeting, ranch animals (-11 dB: from Small to the Step tier).")]

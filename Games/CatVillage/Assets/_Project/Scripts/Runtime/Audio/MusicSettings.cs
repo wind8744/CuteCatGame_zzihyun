@@ -14,10 +14,10 @@ namespace CatGames.CatVillage.Audio
         [SerializeField] private AudioClip[] _ambiences = Array.Empty<AudioClip>();
 
         [Header("Loudness")]
-        [SerializeField, Range(0f, 1f)] private float _songVolume = 0.37f;
-        [SerializeField, Range(0f, 1f)] private float _ambienceVolume = 0.37f;
-        [Tooltip("Ambience scale while no song plays (+3 dB).")]
-        [SerializeField, Min(1f)] private float _aloneScale = 1.413f;
+        [SerializeField, Range(0f, 1f)] private float _songVolume = 1f;
+        [SerializeField, Range(0f, 1f)] private float _ambienceVolume = 0.55f;
+        [Tooltip("Ambience scale while no song plays (+5 dB).")]
+        [SerializeField, Min(1f)] private float _aloneScale = 1.8f;
         [SerializeField, Min(0f)] private float _aloneSeconds = 3f;
         [Tooltip("Song scale indoors (-4 dB).")]
         [SerializeField, Range(0f, 1f)] private float _indoorSongScale = 0.631f;

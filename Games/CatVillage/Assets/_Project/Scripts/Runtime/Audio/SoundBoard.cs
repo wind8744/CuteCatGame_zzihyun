@@ -17,6 +17,7 @@ namespace CatGames.CatVillage.Audio
     ///   다만 누름에 답한 목소리가 난 프레임과 그 다음 프레임에는 UI 소리와 톡이 비켜 준다 (말을 걸면 창 여는 소리 대신 "브릅").
     /// - 걸음은 맨 뒤다: 같은 프레임에 다른 것이 나면 걸음이 빠지고, 걸음은 아무것도 밀어내지 않는다.
     /// - 정산의 징글은 자장가 위에 얹히고, 아침이 오면 둘 다 줄어 사라진다.
+    /// - 큰 징글은 하나씩이다: 새것이 나면 앞의 것이 줄어 사라진다. 두 가락이 섞이지 않고, 겹쳐 넘치지도 않는다.
     /// - 진동은 실제로 난 소리의 층을 따른다: 중간은 약하게, 큰 것은 성공, 나머지는 없다. 효과음 음량이 0 이어도 난다 (다른 설정이다).
     /// 시간은 실제 시간이라 멈춘 시계(창)에서도 난다. 할당이 없다.
     /// </summary>
@@ -32,6 +33,7 @@ namespace CatGames.CatVillage.Audio
 
         [SerializeField] private AudioSetAsset _audio;
 
+        private SoundHandle _bigJingle;
         private SoundPlayer _player;
         private VoiceMouths _mouths;
         private PacedHaptics _haptics;
@@ -205,6 +207,12 @@ namespace CatGames.CatVillage.Audio
             }
             else if (entry.Tier == SoundTier.Big)
             {
+                if (handle.IsValid)
+                {
+                    _player.Stop(_bigJingle, _audio.JingleCutSeconds);
+                    _bigJingle = handle;
+                }
+
                 _player.DipMusic(_audio.BigDipScale, cue.GetClip(0).length, _audio.DipReturnSeconds);
                 Vibrate(handle, HapticKind.Success);
             }

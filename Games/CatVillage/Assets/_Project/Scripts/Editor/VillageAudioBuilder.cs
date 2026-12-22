@@ -27,8 +27,11 @@ namespace CatGames.CatVillage.Editor
         internal const string MusicFolder = AudioFolder + "/BGM";
         internal const string AudioSetPath = PlaceholderWorldBuilder.DataFolder + "/SO_AudioSet_Main.asset";
 
-        // 효과음과 음악의 비율 (0.58 : 0.37) 은 냥막자와 같다 (§2.1). 크기 층은 파일에 구워 있어 모든 소리의 음량이 같다.
-        private const float SoundVolume = 0.58f;
+        // 재생기의 크기는 1 이 끝이라 효과음과 곡을 모두 끝에 두고, 둘의 비율은 파일의 크기로 지킨다 (§2.1, S9). 크기 층도 파일에 구워 있어 모든 소리의 음량이 같다.
+        private const float SoundVolume = 1f;
+
+        // 갈기와 심기만 작다 (−2.5 dB): 걸으며 누르고 있으면 둘이 거의 한꺼번에 1 초에 네 번 나서, 곡의 큰 자리에 얹히면 넘친다 (S9 의 녹음)
+        private const float FieldPairVolume = 0.75f;
 
         // 음이 있는 소리는 높이를 흔들지 않는다: 몇 % 만 흔들려도 음계 밖으로 나간다 (S1 의 결정)
         private const float NoiseJitter = 0.04f;
@@ -59,14 +62,14 @@ namespace CatGames.CatVillage.Editor
         private const int MorningLastMinute = PlaceholderWorldBuilder.WakeMinute + 30;
         private const float JingleCutSeconds = 0.5f;
 
-        // 목소리 (§2.6). 고양이의 파일은 공통이라 (−18) 크기만 마을의 작은 층 (−22) 으로 줄이고, 동물과 펫의 파일은 −22 로 구웠다.
+        // 목소리 (§2.6). 고양이의 파일은 공통이라 (−18, 음량 0.58) 마을에서만 배율로 음량 1 까지 올려 작은 층 (−18) 에 맞추고, 동물과 펫의 파일은 −18 로 구웠다.
         internal const string HeroId = "Hero";
         private const string MochiId = "Mochi";
         private const string NabiId = "Nabi";
         private const string KkamiId = "Kkami";
         private const float AlwaysTalks = 1f;
         private const float KkamiTalkChance = 0.5f;
-        private const float CatVoiceScale = 0.631f;
+        private const float CatVoiceScale = 1.724f;
         private const float SoftVoiceScale = 0.5f;
         private const float CallScale = 0.282f;
         private const float VoiceRestSeconds = 1.5f;
@@ -100,13 +103,17 @@ namespace CatGames.CatVillage.Editor
         private const string AmbiencePrefix = "BGM_Amb_";
         private const string SongPrefix = "BGM_";
         private const string WaterClip = AmbiencePrefix + "Water";
-        private const float SongQuality = 0.55f;
+
+        // 앱에 실리는 소리의 예산이 30 MB 다. 0.40 아래는 잡음이 갑자기 늘어 여기가 끝이고, 북과 셰이커가 든 세 곡은 0.40 에서 높은 쪽의 잡음이 드러나 한 단계 위에 둔다 (S9)
+        private const float SongQuality = 0.4f;
+        private const float BusySongQuality = 0.45f;
         private const float AmbienceQuality = 0.45f;
 
-        // 곡과 환경음의 크기 (§2.1). 파일이 −20 과 −28 로 구워져 있다
-        private const float SongVolume = 0.37f;
-        private const float AmbienceVolume = 0.37f;
-        private const float AmbienceAloneScale = 1.413f;
+        // 곡과 환경음의 크기 (§2.1, S9). 파일이 −20 과 −28 로 구워져 있다. 환경음은 곡이 없을 때 (+5 dB) 가 재생기의 끝이고,
+        // 곡이 나는 동안에는 걸음이 묻히지 않게 그만큼 물러난다
+        private const float SongVolume = 1f;
+        private const float AmbienceVolume = 0.55f;
+        private const float AmbienceAloneScale = 1.8f;
         private const float AmbienceAloneSeconds = 3f;
         private const float IndoorSongScale = 0.631f;
 
@@ -144,6 +151,9 @@ namespace CatGames.CatVillage.Editor
             "BGM_Title", "BGM_Day_Spring_Full", "BGM_Day_Spring_Light", "BGM_Day_Summer_Full", "BGM_Day_Summer_Light", "BGM_Day_Autumn_Full",
             "BGM_Day_Autumn_Light", "BGM_Day_Winter_Full", "BGM_Day_Winter_Light", "BGM_Day_Rain", "BGM_Evening", "BGM_Festival",
         };
+
+        // 북과 셰이커가 든 편곡
+        private static readonly string[] s_busySongs = { "BGM_Day_Spring_Full", "BGM_Day_Summer_Full", "BGM_Day_Autumn_Full" };
 
         private static readonly string[] s_ambiences =
         {
@@ -248,7 +258,7 @@ namespace CatGames.CatVillage.Editor
                     sampleRateSetting = AudioSampleRateSetting.PreserveSampleRate,
                     loadType = isAmbience ? AudioClipLoadType.CompressedInMemory : AudioClipLoadType.Streaming,
                     compressionFormat = AudioCompressionFormat.Vorbis,
-                    quality = isAmbience ? AmbienceQuality : SongQuality,
+                    quality = isAmbience ? AmbienceQuality : Array.IndexOf(s_busySongs, clipName) >= 0 ? BusySongQuality : SongQuality,
                     preloadAudioData = false,
                 };
             }
@@ -539,7 +549,7 @@ namespace CatGames.CatVillage.Editor
                 list.GetArrayElementAtIndex(i).objectReferenceValue = clips[i];
             }
 
-            cue.FindPropertyRelative("_volume").floatValue = SoundVolume;
+            cue.FindPropertyRelative("_volume").floatValue = spec.Id == SoundId.FarmTill || spec.Id == SoundId.FarmPlant ? FieldPairVolume : SoundVolume;
             cue.FindPropertyRelative("_pitchJitter").floatValue = spec.Jitter;
             cue.FindPropertyRelative("_maxVoices").intValue = spec.MaxVoices;
             cue.FindPropertyRelative("_minInterval").floatValue = spec.MinInterval;

@@ -203,6 +203,25 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
+        public IEnumerator BigJingle_WhenAnotherStarts_FadesOut()
+        {
+            yield return OpenAudioOnly();
+            Board.Request(SoundId.JingleBig);
+            yield return Settle();
+            Assert.IsTrue(IsSounding("SFX_Jingle_Big"), "전제: 큰 징글이 난다");
+
+            // 중간 소리는 큰 징글을 거두지 않는다
+            Board.Request(SoundId.CraftDone);
+            yield return PlayModeTestHelpers.WaitForRealSeconds(Board.Audio.JingleCutSeconds + SettleSeconds);
+            Assert.IsTrue(IsSounding("SFX_Jingle_Big"), "중간 소리가 큰 징글을 끊었다");
+
+            Board.Request(SoundId.JingleFriend);
+            yield return PlayModeTestHelpers.WaitForRealSeconds(Board.Audio.JingleCutSeconds + SettleSeconds);
+            Assert.IsFalse(IsSounding("SFX_Jingle_Big"), "큰 징글 둘이 겹쳐 난다");
+            Assert.IsTrue(IsSounding("SFX_Jingle_Friend"), "새 징글까지 끊겼다");
+        }
+
+        [UnityTest]
         public IEnumerator Door_OnlyWhenWalkedThrough_Plays()
         {
             yield return OpenAudioOnly();
@@ -544,6 +563,11 @@ namespace CatGames.CatVillage.Tests
             {
                 AssertPlayed(expected);
             }
+        }
+
+        private bool IsSounding(string clip)
+        {
+            return Sounds.GetComponents<AudioSource>().Any(source => source.isPlaying && source.clip != null && source.clip.name == clip);
         }
 
         private static long MemoryOf(AudioClip clip)

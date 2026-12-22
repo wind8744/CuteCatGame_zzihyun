@@ -135,10 +135,15 @@ def moments():
 
 
 def effects():
-    """게임의 Audio/SFX 에 넣는 전부: 효과음 81, 생물과 걸음 40, 징글 10."""
-    out = [Part("SFX", name, (lambda e=e: sfx.render(e)), e["tier"], e["target"], soft=e["soft"], scale=PENTATONIC)
+    """게임의 Audio/SFX 에 넣는 전부: 효과음 81, 생물과 걸음 40, 징글 10. 시안과 릴의 같은 소리보다 sfx.GAME_GAIN 만큼 크다."""
+    def game(make):
+        x, notes = make()
+        return sfx.louder(x), notes
+
+    out = [Part("SFX", name, (lambda e=e: game(lambda: sfx.render(e))), e["tier"], sfx.GAME_TIERS[e["tier"]], soft=e["soft"], scale=PENTATONIC)
            for _, files in moments() for name, e in files]
-    return out + [Part("SFX", name, fn, tier, sfx.TIERS[tier], scale=PENTATONIC, length=length) for name, fn, tier, length in JINGLES]
+    return out + [Part("SFX", name, (lambda fn=fn: game(fn)), tier, sfx.GAME_TIERS[tier], scale=PENTATONIC, length=length)
+                  for name, fn, tier, length in JINGLES]
 
 
 def ambiences():
