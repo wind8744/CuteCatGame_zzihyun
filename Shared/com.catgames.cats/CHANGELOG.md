@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.11.0] - 2026-12-22
+- 고양이 목소리: 종류 `CatVoiceId`, 모음 `CatVoice` (에셋 `Runtime/Voices/SO_CatVoice_*`: 주인공, 모찌, 나비, 까미), 소리 파일 68개 (`Runtime/Voices/<Cat>/`, CatMakja 에서 바이트와 GUID 그대로 옮김)
+- 새 종류 둘: `Trill` (브릅, 둘씩)과 `Yawn` (하품, 하나씩). 소리 12개를 같은 성대 모델로 만들었다. 번호는 끝에 더했다
+- `CatVoiceBuilder` (메뉴 CatGames/Cats/Rebuild Voices): 들여오기와 모음 만들기. 에디터 어셈블리가 `CatGames.Core.Editor` 를 참조한다
+- `com.catgames.core` 의존을 0.9.0 으로 (`SoundCue`, 에디터의 `SoundImport`)
+
 ## [0.10.0] - 2026-12-18
 - `CatAnimator.StopOnce()`: 한 번만 그리던 것(`PlayOnce`)을 끝나기 전에 끊고 마지막에 정한 바탕 상태를 처음부터 그린다. 끊었으면 true, 한 번만 그리는 중이 아니거나 켜지기 전이면 아무것도 바꾸지 않고 false (매 프레임 불러도 되풀이하는 트윈이 끊기지 않는다, 할당 없음). 짧은 트윈(`Nudge`), 볼 쪽, 뒷모습의 걸음, 몸싸움 자세는 그대로다. 걷기 시작한 고양이가 기쁨 그림인 채로 미끄러지지 않게 게임이 부른다
 - 더하기만 했다: `SetState` (한 번만 그리는 중이면 끝난 뒤에 바뀐다), `PlayOnce`, 뒷모습·몸싸움 자세의 동작은 그대로다

@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.3.0] - 2026-12-22
+- 다른 앱의 소리 `IOtherAudio`·`OtherAudioFactory` (네임스페이스 `CatGames.OtherAudio`): iOS 는 `AVAudioSession` 의 secondary audio hint 와 그 알림 (`Plugins/iOS/CatGamesOtherAudio.mm`), 그 밖에는 늘 나지 않는다고 답하는 `NullOtherAudio`. 테스트는 `FixedOtherAudio` 를 끼운다. Unity 의 `AudioSettings.Mobile` 은 기기의 음량이 0 인지만 알려 주어 쓰지 못한다
+
 ## [0.2.0] - 2026-12-15
 - 진동 `IHaptics`·`HapticKind`·`HapticsFactory` (네임스페이스 `CatGames.Haptics`): iOS 는 UIKit 의 `UIFeedbackGenerator` (`Plugins/iOS/CatGamesHaptics.mm`), 그 밖에는 아무것도 하지 않는 `NullHaptics`
 

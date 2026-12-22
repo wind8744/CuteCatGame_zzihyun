@@ -9,6 +9,7 @@
     "CatGames.CatMakja.Editor",
     "Unity.InputSystem",
     "CatGames.Core",
+    "CatGames.Core.Editor",
     "CatGames.Cats",
     "CatGames.Cats.Editor",
     "CatGames.Core.Localization",

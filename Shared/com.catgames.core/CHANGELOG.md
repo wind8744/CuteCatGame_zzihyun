@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.9.0] - 2026-12-22
+- `SoundPlayer` 의 환경음 자리: `PlayAmbient`·`StopAmbient`·`SetAmbientVolume`·`GetAmbient`·`GetAmbientVolume`·`AmbientSlots`. 자리(기본 셋, `Create` 의 `ambientSlots`)마다 고리 하나가 겹쳐 넘어가고, 줄던 소리로 돌아가면 처음부터가 아니라 그 자리에서 다시 커진다. 음악의 음량과 물러남을 따르고 효과음과 자리를 나눠 쓰지 않는다. 할당이 없다
+- `SoundPlayer.SetBackdropScale`·`BackdropScale`: 배경(음악과 환경음)을 통째로 비켜 준다 (다른 앱의 음악). `SetMusicDuck`, `DipMusic` 과 따로 곱한다. 두 가지는 이제 환경음도 함께 물린다 (환경음을 쓰지 않는 게임은 그대로다)
+- 시험 도우미 어셈블리 `CatGames.Core.TestSupport` (시험 때만 컴파일): 엔진이 섞은 소리를 WAV 로 적는 `EngineRecorder` (CatMakja 의 시험에서 GUID 그대로 옮김)
+- 에디터 `SoundImport`: 소리의 들여오기 설정을 바뀐 것만 넣는 `Apply` (Normalize 는 늘 끈다), WAV 의 길이 `WavSeconds`
+
 ## [0.8.0] - 2026-12-16
 - `SaveSystem.IsFailing`: 마지막 쓰기가 실패한 채인가 (디스크가 찼거나 쓸 수 없다). 게임이 플레이어에게 알릴 수 있다. 쓰는 방식과 파일 형식은 그대로다
 

@@ -8,7 +8,7 @@ using CatGames.Core.Settings;
 
 namespace CatGames.Core.Tests
 {
-    /// <summary>소리 재생기: 같은 소리의 수와 틈, 변형 고르기, 자리 뺏기, 멈춤과 이어 틀기, 앱이 뒤로 갔다 오기, 곡 바꾸기, 곡의 층·높이·물러나기, 설정 음량.</summary>
+    /// <summary>소리 재생기: 같은 소리의 수와 틈, 변형 고르기, 자리 뺏기, 멈춤과 이어 틀기, 앱이 뒤로 갔다 오기, 곡 바꾸기, 곡의 층·높이·물러나기, 설정 음량. 환경음은 SoundPlayerAmbientTests 가 본다.</summary>
     public sealed class SoundPlayerTests
     {
         private const int Rate = 44100;

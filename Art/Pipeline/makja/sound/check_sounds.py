@@ -1,6 +1,6 @@
 """소리를 숫자와 그림으로 검사한다. 어긋나면 종료 코드 1.
 
-  python3 check_sounds.py                        # 게임 폴더
+  python3 check_sounds.py                        # 게임 폴더와 공통 패키지의 목소리
   python3 check_sounds.py --dir <폴더> --sheet <폴더>   # 다른 폴더, 스펙트로그램 그림까지 (그림만 Pillow 가 필요하다)
   python3 check_sounds.py --repeat               # 다시 합성해 바이트가 같은지까지
 
@@ -28,7 +28,7 @@ sys.dont_write_bytecode = True
 import _path  # noqa: F401,E402  (공통 파이프라인 Art/Pipeline/sound)
 import cats  # noqa: F401,E402
 from checks import check, likeness, overlap, sheet  # noqa: E402
-from make_sounds import AUDIO  # noqa: E402
+from make_sounds import AUDIO, voice_path  # noqa: E402
 from music import ALT, MUSIC  # noqa: E402
 from sfx import SFX  # noqa: E402
 
@@ -51,6 +51,8 @@ def main():
     a = p.parse_args()
     root = Path(a.dir)
     files = sorted(root.glob("*/*.wav"))
+    if root == AUDIO:  # 목소리는 패키지에 있다. 거기에는 마을이 더한 종류도 있어 이 표의 것만 읽는다
+        files += [f for f in map(voice_path, SFX) if f and f.exists()]
     known = {**{k: (v[1], v[3]) for k, v in SFX.items()}, **{k: ("BGM", v[1]) for k, v in {**MUSIC, **ALT}.items()}}
     items, groups, fail = [], defaultdict(list), 0
     print(f"{'이름':30s} {'초':>6s} {'꼭대기':>6s} {'크기':>6s} {'RMS':>6s} {'작은':>5s} {'첫머리ms':>6s} {'밝기Hz':>6s} 고리(이음매 걸음/딱)")
@@ -97,7 +99,7 @@ def main():
     if a.repeat:
         with tempfile.TemporaryDirectory() as t:
             subprocess.run([sys.executable, str(Path(__file__).with_name("make_sounds.py")), "--out", t], check=True)
-            diff = [f.name for f in files if hashlib.sha256(f.read_bytes()).digest() != hashlib.sha256((Path(t) / f.parent.name / f.name).read_bytes()).digest()]
+            diff = [f.name for f in files if hashlib.sha256(f.read_bytes()).digest() != hashlib.sha256((Path(t) / ("BGM" if f.stem in MUSIC else "SFX") / f.name).read_bytes()).digest()]
         print("다시 합성: " + ("모두 같은 바이트" if not diff else f"다름 {diff}"))
         fail += bool(diff)
     if a.sheet:

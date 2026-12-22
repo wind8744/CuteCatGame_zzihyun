@@ -39,9 +39,16 @@
 - 일시정지는 `PauseSounds`/`ResumeSounds` (그동안 트는 단추 소리는 납니다), 음악은 `SetMusicDuck` 으로 낮춥니다.
 - 막판처럼 겹치는 층이 있는 곡은 `PlayLayeredMusic(곡, 층, 음량, 겹치는 시간, 시작 초)` 로 틉니다. 두 파일은 표본 수가 같아야 하고 처음부터 함께 흐릅니다. 층은 `SetMusicLayer`, 높이와 빠르기는 `SetMusicPitch` 로 올립니다. 둘 다 메모리에 올라가므로 Compressed In Memory 에 미리 읽기를 끄기를 권합니다 (곡이 끝나면 재생기가 내립니다).
 - 큰 소리 앞에서 음악을 잠깐 낮추려면 `DipMusic(배율, 머무는 시간, 돌아오는 시간)` 을 부릅니다. 저절로 돌아옵니다.
+- 환경음은 자리(기본 셋)마다 고리 하나를 깝니다. `PlayAmbient(자리, 소리, 크기, 겹치는 시간)` 로 바꾸고, 같은 소리를 다시 부르면 크기만 옮깁니다. 거리를 따르는 크기는 `SetAmbientVolume`, 끝내기는 `StopAmbient` 입니다. 음악의 음량을 따릅니다. 미리 읽기를 끈 파일은 다 읽힌 뒤에 커지고, 끝나면 재생기가 내립니다.
+- 배경(음악과 환경음)을 물리는 길은 셋이고 따로 곱합니다: 일시정지 `SetMusicDuck`, 큰 소리 앞의 `DipMusic`, 다른 앱의 음악이 날 때의 `SetBackdropScale` (services 의 `IOtherAudio` 를 보고 부릅니다).
+- 음이 있는 소리(보상, 이어 하기)는 `SoundCue` 의 높이 흔들기를 0 으로 둡니다. 흔들면 곡의 음계에서 벗어납니다.
 - 앱이 뒤로 가면 소리를 전부 멈추고 돌아오면 그 자리에서 잇습니다 (`Suspend`/`Unsuspend`, `OnApplicationPause` 가 부릅니다).
 - 이어폰을 꽂거나 뺀 뒤에도 음악과 고리 소리를 이어 틉니다.
 - 무음 스위치는 Unity 의 iOS 기본(AVAudioSession Ambient)대로 따르고, 다른 앱의 음악과 섞입니다. Player Settings 의 Mute Other Audio Sources 를 켜면 달라집니다.
+
+소리의 빌더는 `CatGames.Core.Editor.SoundImport` 로 들여오기 설정을 넣습니다 (`Apply` 는 설정이 바뀐 파일만 다시 들여옵니다). 어떤 소리를 어떻게 들여올지는 빌더의 표가 정합니다.
+
+실제 게임을 돌리며 엔진이 섞은 소리를 WAV 로 남기는 시험은 `CatGames.Core.TestSupport` 어셈블리의 `EngineRecorder` 를 씁니다. 시험 asmdef 가 그 어셈블리를 참조해야 하고, 빌드에는 들어가지 않습니다.
 
 ## 현지화 (`CatGames.Core.Localization`, 따로 둔 어셈블리)
 

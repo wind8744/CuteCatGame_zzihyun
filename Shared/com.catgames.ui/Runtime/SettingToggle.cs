@@ -2,7 +2,7 @@ using System;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace CatGames.CatMakja.UI
+namespace CatGames.UI
 {
     /// <summary>켜고 끄는 설정 한 줄. 줄 전체를 누른다. 켜짐은 색과 손잡이의 자리 둘로 보인다.</summary>
     [RequireComponent(typeof(Button))]
@@ -19,6 +19,7 @@ namespace CatGames.CatMakja.UI
         /// <summary>눌려서 값이 바뀌었다.</summary>
         public event Action<bool> Changed;
 
+        /// <summary>지금 보이는 값.</summary>
         public bool IsOn { get; private set; }
 
         private void Awake()

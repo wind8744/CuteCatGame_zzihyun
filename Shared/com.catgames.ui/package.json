@@ -1,6 +1,6 @@
 {
   "name": "com.catgames.ui",
-  "version": "0.6.1",
+  "version": "0.7.0",
   "displayName": "Cat Games UI",
   "description": "공통 UI 키트: 팝업, 토스트, 버튼, 세이프에어리어",
   "unity": "6000.0",

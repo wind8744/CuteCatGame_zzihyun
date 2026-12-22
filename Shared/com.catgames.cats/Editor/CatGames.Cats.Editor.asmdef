@@ -1,7 +1,7 @@
 {
   "name": "CatGames.Cats.Editor",
   "rootNamespace": "CatGames.Cats.Editor",
-  "references": ["CatGames.Core","CatGames.Cats"],
+  "references": ["CatGames.Core","CatGames.Core.Editor","CatGames.Cats"],
   "includePlatforms": ["Editor"],
   "autoReferenced": true
 }

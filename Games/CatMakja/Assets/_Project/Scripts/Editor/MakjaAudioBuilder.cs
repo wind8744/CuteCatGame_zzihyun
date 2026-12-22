@@ -6,12 +6,15 @@ using CatGames.CatMakja.Audio;
 using CatGames.CatMakja.Data;
 using CatGames.CatMakja.Sim;
 using CatGames.CatMakja.Sim.Headless;
+using CatGames.Cats;
+using CatGames.Cats.Editor;
+using CatGames.Core.Editor;
 
 namespace CatGames.CatMakja.Editor
 {
     /// <summary>
     /// 소리의 들여오기 설정을 이름으로 정한다 (Art/Pipeline/makja/sound/README.md 의 표). 그리고 게임이 트는 소리의 SO 를 채운다 (BuildSets).
-    /// 설정이 이미 같은 소리는 다시 들여오지 않는다.
+    /// 고양이의 목소리는 고양이 패키지의 CatVoiceBuilder 가 맡고, 여기서는 성격에 이어 주기만 한다. 설정이 이미 같은 소리는 다시 들여오지 않는다.
     /// </summary>
     public static class MakjaAudioBuilder
     {
@@ -20,15 +23,11 @@ namespace CatGames.CatMakja.Editor
         private const float MusicQuality = 0.55f;
         private const float InstantSeconds = 0.4f;
 
-        // 우리 WAV 는 44.1 kHz 16 비트고 머리말이 44 바이트다 (dsp.write_wav). 효과음은 모노다.
-        private const int WavHeader = 44;
-        private const int SoundBytesPerSecond = 88200;
         private const string MusicPrefix = "BGM_";
         private const string MatchPrefix = "BGM_Match_";
         private const string LayerPrefix = "BGM_Rush_";
         private const string MusicFolder = "BGM";
         private const string SoundFolder = "SFX";
-        private const string NormalizeProperty = "m_Normalize";
 
         // 파일의 크기 그대로 다 겹치면 한 경기에서 0 dBFS 를 3.5 dB 넘긴다 (실측). 효과음과 음악(AudioSetAsset 의 0.37)을 같은 비율로 낮춰 찌그러지지 않게 한다.
         private const float Headroom = 0.58f;
@@ -73,7 +72,7 @@ namespace CatGames.CatMakja.Editor
             return clipName.StartsWith(MusicPrefix, StringComparison.Ordinal);
         }
 
-        /// <summary>소리의 SO: 게임의 효과음과 음악(`SO_AudioSet_Main`), 고양이마다의 목소리(`SO_CatVoice_*`). 크기와 겹침의 수는 처음에만 넣고, 있으면 사람이 고친 값을 지킨다.</summary>
+        /// <summary>소리의 SO: 게임의 효과음과 음악(`SO_AudioSet_Main`). 크기와 겹침의 수는 처음에만 넣고, 있으면 사람이 고친 값을 지킨다. 성격마다 제 고양이의 목소리도 잇는다.</summary>
         internal static void BuildSets()
         {
             var set = new SerializedObject(MakjaDataBuilder.LoadOrCreate<AudioSetAsset>(MakjaPaths.AudioSet));
@@ -91,35 +90,12 @@ namespace CatGames.CatMakja.Editor
 
             foreach (string cat in new[] { BalanceReport.Hero, BalanceReport.Mochi, BalanceReport.Nabi, BalanceReport.Kkami })
             {
-                CatVoiceAsset voice = MakjaDataBuilder.LoadOrCreate<CatVoiceAsset>(MakjaPaths.CatVoice(cat));
-                var serialized = new SerializedObject(voice);
-                SerializedProperty rest = SceneKit.Find(serialized, "_restSeconds");
-                if (SceneKit.Find(serialized, "_cues").arraySize <= (int)CatVoiceId.Purr) rest.floatValue = RestOf(cat);
-
-                // 목소리는 한 마리에 하나씩만, 잇달아 맞아도 말을 잇대지 않는다
-                Fill(SceneKit.Find(serialized, "_cues"), Enum.GetNames(typeof(CatVoiceId)),
-                    name => name == nameof(CatVoiceId.Purr)
-                        ? new CueStart("SFX_" + cat + "_" + name, 1f, 0f, 1, 0f, 0, true)
-                        : new CueStart("SFX_" + cat + "_" + name, 1f, 0.04f, 1, 0.5f, 1));
-                serialized.ApplyModifiedPropertiesWithoutUndo();
-
                 var persona = new SerializedObject(MakjaDataBuilder.LoadRequired<PersonaAsset>(MakjaPaths.Persona(cat)));
-                SceneKit.SetObject(persona, "_voice", voice);
+                SceneKit.SetObject(persona, "_voice", MakjaDataBuilder.LoadRequired<CatVoice>(CatVoiceBuilder.VoicePath(cat)));
                 persona.ApplyModifiedPropertiesWithoutUndo();
             }
 
             AssetDatabase.SaveAssets();
-        }
-
-        // 모찌는 느긋하고 까미는 드물게만 소리를 낸다 (Docs/cat-roster.md)
-        private static float RestOf(string cat)
-        {
-            switch (cat)
-            {
-                case BalanceReport.Mochi: return 0.9f;
-                case BalanceReport.Kkami: return 1.8f;
-                default: return 0.5f;
-            }
         }
 
         private static void Fill(SerializedProperty cues, string[] ids, Func<string, CueStart> startOf)
@@ -144,7 +120,7 @@ namespace CatGames.CatMakja.Editor
             }
         }
 
-        // 소리마다의 시작값. 크기는 파일에 맞춰져 있어 음량의 시작값은 전부 1 이다 (Art/Pipeline/makja/sound/README.md). 우선순위는 0 배경, 1 목소리, 2 판의 소리, 3 내 손에 닿는 소리와 신호다.
+        // 소리마다의 시작값. 크기는 파일에 맞춰져 있어 음량의 시작값은 전부 1 이다 (Art/Pipeline/makja/sound/README.md). 우선순위는 0 배경, 1 목소리 (CatVoiceBuilder), 2 판의 소리, 3 내 손에 닿는 소리와 신호다.
         private static CueStart CueOf(SoundId id)
         {
             switch (id)
@@ -267,18 +243,12 @@ namespace CatGames.CatMakja.Editor
             return MakjaPaths.AudioFolder + "/" + folder + "/" + name + ".wav";
         }
 
-        /// <summary>효과음 파일의 길이 (초).</summary>
-        internal static float SecondsOf(string path)
-        {
-            return (new System.IO.FileInfo(path).Length - WavHeader) / (float)SoundBytesPerSecond;
-        }
-
-        // 목소리와, ADPCM 으로 누르면 빈 대역에 남는 잡음이 −35 dB 보다 큰 맑은 소리들 (실측)
+        // ADPCM 으로 누르면 빈 대역에 남는 잡음이 −35 dB 보다 큰 맑은 소리들 (실측)
         private static bool IsTone(string clipName)
         {
             string[] tones =
             {
-                "SFX_Hero_", "SFX_Mochi_", "SFX_Nabi_", "SFX_Kkami_", "SFX_Cat_Fall", "SFX_Wind_Blow", "SFX_Sparrow", "SFX_Charge_Ready", "SFX_News_Record",
+                "SFX_Cat_Fall", "SFX_Wind_Blow", "SFX_Sparrow", "SFX_Charge_Ready", "SFX_News_Record",
                 "SFX_Boot_Warn", "SFX_Balloon_Fly", "SFX_Match_Tick", "SFX_Practice_",
             };
             return Array.Exists(tones, tone => clipName.StartsWith(tone, StringComparison.Ordinal));
@@ -286,23 +256,11 @@ namespace CatGames.CatMakja.Editor
 
         private static void Import(string path)
         {
-            var importer = AssetImporter.GetAtPath(path) as AudioImporter;
-            if (importer == null) throw new InvalidOperationException("소리로 들여올 수 없다: " + path);
             string clipName = System.IO.Path.GetFileNameWithoutExtension(path);
-            string before = EditorJsonUtility.ToJson(importer);
             bool music = IsMusic(clipName);
             bool layer = clipName.StartsWith(LayerPrefix, StringComparison.Ordinal);
-            AudioImporterSampleSettings settings = SettingsFor(clipName, SecondsOf(path));
-            importer.forceToMono = !music || layer;
-            importer.loadInBackground = music && !settings.preloadAudioData;
-            importer.ambisonic = false;
-            importer.defaultSampleSettings = settings;
-
-            // Force To Mono 가 켜면 함께 켜지는 Normalize 는 공개 프로퍼티가 없다. 소리끼리 맞춰 둔 크기를 지키게 끈다.
-            var serialized = new SerializedObject(importer);
-            SceneKit.Find(serialized, NormalizeProperty).boolValue = false;
-            serialized.ApplyModifiedPropertiesWithoutUndo();
-            if (EditorJsonUtility.ToJson(importer) != before) importer.SaveAndReimport();
+            AudioImporterSampleSettings settings = SettingsFor(clipName, SoundImport.WavSeconds(path));
+            SoundImport.Apply(path, settings, !music || layer, music && !settings.preloadAudioData);
         }
 
         /// <summary>소리 하나의 시작값.</summary>

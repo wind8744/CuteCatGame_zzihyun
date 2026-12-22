@@ -6,10 +6,13 @@ using System.Threading;
 using Unity.Collections;
 using UnityEngine;
 
-namespace CatGames.CatMakja.Tests.PlayMode
+namespace CatGames.Core.TestSupport
 {
-    /// <summary>엔진이 섞은 소리를 16 비트 WAV 로 적는다. 프레임을 60 으로 묶고 실제 시간보다 빨리 가지 않게 한다 (재생기의 틈과 페이드는 실제 시간으로 잰다).</summary>
-    internal sealed class EngineRecorder : IDisposable
+    /// <summary>
+    /// 엔진이 섞은 소리를 16 비트 WAV 로 적는다 (AudioRenderer: 장치로는 나가지 않는다). 프레임을 60 으로 묶고 실제 시간보다 빨리 가지 않게 한다 (재생기의 틈과 페이드는 실제 시간으로 잰다).
+    /// 만든 뒤 프레임마다 `yield return recorder.NextFrame()` 을 부르고, 끝나면 Dispose 한다. 게임의 녹음 시험이 함께 쓴다.
+    /// </summary>
+    public sealed class EngineRecorder : IDisposable
     {
         private const int FramesPerSecond = 60;
         private const int HeaderBytes = 44;
@@ -23,6 +26,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
         private long _samples;
         private long _frames;
 
+        /// <summary>path 에 적기 시작한다.</summary>
         public EngineRecorder(string path)
         {
             _channels = AudioSettings.speakerMode == AudioSpeakerMode.Mono ? 1 : 2;
@@ -33,8 +37,10 @@ namespace CatGames.CatMakja.Tests.PlayMode
             if (!AudioRenderer.Start()) throw new InvalidOperationException("AudioRenderer 를 시작하지 못했다");
         }
 
+        /// <summary>지금까지 적은 길이 (초).</summary>
         public float Seconds => _samples / (float)_rate;
 
+        /// <summary>한 프레임을 흘리고 그동안 난 소리를 적는다.</summary>
         public IEnumerator NextFrame()
         {
             yield return null;
@@ -53,6 +59,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
             while (_clock.Elapsed.TotalSeconds < _frames / (double)FramesPerSecond) Thread.Sleep(1);
         }
 
+        /// <summary>녹음을 멈추고 머리말을 채워 파일을 닫는다.</summary>
         public void Dispose()
         {
             AudioRenderer.Stop();

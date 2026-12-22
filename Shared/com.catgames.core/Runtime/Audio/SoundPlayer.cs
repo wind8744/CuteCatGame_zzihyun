@@ -10,7 +10,9 @@ namespace CatGames.Core.Audio
     /// 효과음과 음악을 튼다. 게임을 모른다: 무엇이 언제 나는지는 게임이 정하고 SoundCue 로 넘긴다.
     /// 효과음: 정해진 수의 자리를 돌려 쓴다. 같은 소리는 SoundCue 의 수와 틈으로 줄이고, 변형은 바로 앞의 것을 빼고 고르고, 높이를 조금 흔든다.
     /// 음악: 한 곡씩이고 다른 곡으로 바꾸면 겹쳐 넘어간다. 곡에 길이가 같은 층을 하나 얹어 나중에 올릴 수 있고, 높이를 올리거나 큰 소리 앞에서 잠깐 물러나게 할 수 있다.
-    /// 음량은 기기 설정(DeviceSettings)의 둘을 매 프레임 따른다.
+    /// 환경음: 정해진 수의 자리(기본 셋)에 고리를 하나씩 깔아 둔다. 자리마다 따로 겹쳐 넘어가고 크기를 바꾼다. 효과음과 자리를 나눠 쓰지 않아 끊기지 않는다.
+    /// 배경(음악과 환경음)을 물리는 길은 셋이고 따로 곱한다: SetMusicDuck (일시정지), DipMusic (큰 소리 앞에서 잠깐), SetBackdropScale (다른 앱의 음악).
+    /// 음량은 기기 설정(DeviceSettings)의 둘을 매 프레임 따른다. 환경음은 음악의 음량을 따른다.
     /// 씬을 넘어 살아 있는 오브젝트 하나다 (씬을 여는 단추의 소리가 잘리지 않게). Create 로 만들고 Services 에 올린다.
     /// Prepare 를 지난 소리를 트는 것은 할당하지 않는다. 시간은 배속(timeScale)을 따르지 않는다.
     /// </summary>
@@ -18,6 +20,9 @@ namespace CatGames.Core.Audio
     {
         /// <summary>효과음 자리의 기본 수.</summary>
         public const int DefaultVoices = 16;
+
+        /// <summary>환경음 자리의 기본 수 (바탕, 날씨, 가까운 것).</summary>
+        public const int DefaultAmbientSlots = 3;
 
         private const string ObjectName = "SoundPlayer";
         private const int MusicSources = 2;
@@ -34,6 +39,7 @@ namespace CatGames.Core.Audio
         private readonly Dictionary<SoundCue, CueMemory> _memory = new Dictionary<SoundCue, CueMemory>();
         private Voice[] _voices;
         private MusicVoice[] _music;
+        private AmbientBed _ambient;
         private DeviceSettings _settings;
         private System.Random _random;
         private int _currentMusic;
@@ -47,6 +53,9 @@ namespace CatGames.Core.Audio
         private float _duck = 1f;
         private float _duckTarget = 1f;
         private float _duckSpeed;
+        private float _backdrop = 1f;
+        private float _backdropTarget = 1f;
+        private float _backdropSpeed;
 
         /// <summary>효과음 하나가 실제로 나기 시작했다 (테스트와 자막이 듣는다): 소리, 변형, 설정을 곱한 음량, 높이.</summary>
         public event Action<SoundCue, AudioClip, float, float> Played;
@@ -65,6 +74,12 @@ namespace CatGames.Core.Audio
 
         /// <summary>음악이 잠깐 물러난 정도 (DipMusic). 1 이면 물러나지 않았다.</summary>
         public float MusicDip => _dip;
+
+        /// <summary>배경(음악과 환경음)을 통째로 줄여 둔 정도 (SetBackdropScale). 1 이면 줄이지 않았다.</summary>
+        public float BackdropScale => _backdrop;
+
+        /// <summary>환경음 자리의 수.</summary>
+        public int AmbientSlots => _ambient.Slots;
 
         /// <summary>앱이 뒤로 가 소리가 전부 멈춰 있으면 true.</summary>
         public bool IsSuspended => _isSuspended;
@@ -88,17 +103,18 @@ namespace CatGames.Core.Audio
         }
 
         /// <summary>씬을 넘어 사는 재생기를 만든다. 음량은 settings 를 따른다.</summary>
-        public static SoundPlayer Create(DeviceSettings settings, int voices = DefaultVoices)
+        public static SoundPlayer Create(DeviceSettings settings, int voices = DefaultVoices, int ambientSlots = DefaultAmbientSlots)
         {
             if (settings == null) throw new ArgumentNullException(nameof(settings));
             if (voices <= 0) throw new ArgumentOutOfRangeException(nameof(voices), voices, "효과음 자리는 하나 이상이어야 한다");
+            if (ambientSlots < 0) throw new ArgumentOutOfRangeException(nameof(ambientSlots), ambientSlots, "환경음 자리의 수는 0 이상이어야 한다");
             var player = new GameObject(ObjectName).AddComponent<SoundPlayer>();
             DontDestroyOnLoad(player.gameObject);
-            player.Init(settings, voices);
+            player.Init(settings, voices, ambientSlots);
             return player;
         }
 
-        private void Init(DeviceSettings settings, int voices)
+        private void Init(DeviceSettings settings, int voices, int ambientSlots)
         {
             _settings = settings;
             _random = new System.Random();
@@ -114,6 +130,8 @@ namespace CatGames.Core.Audio
                 _music[i].Source = AddSource();
                 _music[i].Layer = AddSource();
             }
+
+            _ambient = new AmbientBed(ambientSlots, AddSource, Unload);
         }
 
         private void OnEnable()
@@ -139,6 +157,7 @@ namespace CatGames.Core.Audio
             float deltaTime = Time.unscaledDeltaTime;
             UpdateVoices(deltaTime);
             UpdateMusic(deltaTime);
+            _ambient.Update(deltaTime, BackdropGain());
         }
 
         /// <summary>그 소리의 기억 자리를 미리 만든다. 씬을 차릴 때 부르면 처음 트는 순간에도 할당이 없다.</summary>
@@ -270,6 +289,8 @@ namespace CatGames.Core.Audio
                 _music[i].Source.Pause();
                 _music[i].Layer.Pause();
             }
+
+            _ambient.Suspend();
         }
 
         /// <summary>앱이 돌아왔다: 멈춘 자리에서 잇는다. 그 전에 일시정지로 멈춰 둔 효과음은 그대로 멈춰 있다.</summary>
@@ -287,6 +308,8 @@ namespace CatGames.Core.Audio
                 _music[i].Source.UnPause();
                 _music[i].Layer.UnPause();
             }
+
+            _ambient.Unsuspend();
         }
 
         /// <summary>곡을 바꾼다. 같은 곡이 이미 나고 있으면 아무것도 하지 않는다. 앞 곡은 fadeSeconds 동안 줄고 새 곡은 그동안 커진다.</summary>
@@ -339,8 +362,8 @@ namespace CatGames.Core.Audio
         }
 
         /// <summary>
-        /// 큰 소리에 자리를 내준다: 음악을 곧바로 scale 배로 낮춰 holdSeconds 동안 두었다가 returnSeconds 에 걸쳐 저절로 돌아온다.
-        /// 겹쳐 부르면 더 낮은 쪽과 더 긴 쪽을 따른다. SetMusicDuck (일시정지) 과는 따로 곱한다.
+        /// 큰 소리에 자리를 내준다: 음악과 환경음을 곧바로 scale 배로 낮춰 holdSeconds 동안 두었다가 returnSeconds 에 걸쳐 저절로 돌아온다.
+        /// 겹쳐 부르면 더 낮은 쪽과 더 긴 쪽을 따른다. SetMusicDuck, SetBackdropScale 과는 따로 곱한다.
         /// </summary>
         public void DipMusic(float scale, float holdSeconds, float returnSeconds)
         {
@@ -359,12 +382,58 @@ namespace CatGames.Core.Audio
             if (fadeSeconds <= 0f) ReleaseMusic(ref current);
         }
 
-        /// <summary>음악을 잠시 낮춘다 (일시정지, 결과). 1 이 원래 크기다.</summary>
+        /// <summary>음악과 환경음을 잠시 낮춘다 (일시정지, 결과). 1 이 원래 크기다.</summary>
         public void SetMusicDuck(float scale, float seconds)
         {
             _duckTarget = Mathf.Clamp01(scale);
             _duckSpeed = seconds > 0f ? Mathf.Abs(_duckTarget - _duck) / seconds : 0f;
             if (seconds <= 0f) _duck = _duckTarget;
+        }
+
+        /// <summary>
+        /// 배경(음악과 환경음)을 seconds 동안 scale (0..1) 로 줄이거나 되돌린다. 다른 앱의 음악이 나는 동안 0 으로 비켜 줄 때 쓴다. 효과음은 그대로다.
+        /// SetMusicDuck 과 DipMusic 과는 따로 곱해 서로를 풀지 않는다. 곡과 고리는 들리지 않는 채로 흘러, 되돌리면 이어진다.
+        /// </summary>
+        public void SetBackdropScale(float scale, float seconds)
+        {
+            _backdropTarget = Mathf.Clamp01(scale);
+            _backdropSpeed = seconds > 0f ? Mathf.Abs(_backdropTarget - _backdrop) / seconds : 0f;
+            if (seconds <= 0f) _backdrop = _backdropTarget;
+        }
+
+        /// <summary>
+        /// 그 자리(0 부터)의 환경음을 clip 의 고리로 바꾼다. 앞의 것은 fadeSeconds 동안 줄고 새것은 그동안 커진다.
+        /// 이미 그 소리면 끊지 않고 크기만 그동안 volume 으로 옮긴다. 아직 줄고 있는 앞의 소리로 돌아가면 그 자리에서 다시 커진다.
+        /// 미리 읽지 않은 파일이면 다 읽힌 뒤에 커지기 시작하고, 끝나면 메모리에서 내린다.
+        /// </summary>
+        public void PlayAmbient(int slot, AudioClip clip, float volume, float fadeSeconds)
+        {
+            if (clip == null) throw new ArgumentNullException(nameof(clip));
+            _ambient.Play(slot, clip, volume, fadeSeconds);
+        }
+
+        /// <summary>그 자리의 환경음의 크기를 seconds 동안 바꾼다 (물가에 다가갈 때). 비어 있는 자리면 아무 일도 없다.</summary>
+        public void SetAmbientVolume(int slot, float volume, float seconds)
+        {
+            _ambient.SetVolume(slot, volume, seconds);
+        }
+
+        /// <summary>그 자리의 환경음을 fadeSeconds 동안 줄여 끝낸다.</summary>
+        public void StopAmbient(int slot, float fadeSeconds)
+        {
+            _ambient.Stop(slot, fadeSeconds);
+        }
+
+        /// <summary>그 자리의 환경음. 없거나 끝나는 중이면 null.</summary>
+        public AudioClip GetAmbient(int slot)
+        {
+            return _ambient.GetClip(slot);
+        }
+
+        /// <summary>그 자리의 환경음이 지금 얼마나 큰가 (부른 크기 × 넘어가는 정도). 설정의 음량과 배경의 물러남은 곱하지 않았다.</summary>
+        public float GetAmbientVolume(int slot)
+        {
+            return _ambient.GetVolume(slot);
         }
 
         /// <summary>재생기를 없앤다 (Services 를 비운 뒤, 테스트의 뒷정리).</summary>
@@ -412,6 +481,7 @@ namespace CatGames.Core.Audio
         private void UpdateMusic(float deltaTime)
         {
             _duck = Mathf.MoveTowards(_duck, _duckTarget, _duckSpeed * deltaTime);
+            _backdrop = Mathf.MoveTowards(_backdrop, _backdropTarget, _backdropSpeed * deltaTime);
             UpdateDip(deltaTime);
             for (int i = 0; i < _music.Length; i++)
             {
@@ -485,9 +555,15 @@ namespace CatGames.Core.Audio
             music.Layer.PlayScheduled(at);
         }
 
+        // 음악과 환경음에 함께 곱하는 것 전부
+        private float BackdropGain()
+        {
+            return _duck * _dip * _backdrop * _settings.MusicVolume;
+        }
+
         private void Apply(in MusicVoice music)
         {
-            float gain = music.Volume * music.Level * _duck * _dip * _settings.MusicVolume;
+            float gain = music.Volume * music.Level * BackdropGain();
             music.Source.volume = gain;
             music.Source.pitch = music.Pitch;
             if (music.Layer.clip == null) return;
@@ -510,7 +586,7 @@ namespace CatGames.Core.Audio
             Unload(layer);
         }
 
-        // 층이 있는 곡은 통째로 메모리에 올린다. 미리 읽지 않는 파일이면 쓰고 나서 내린다 (같은 곡이 옆자리에서 다시 시작했으면 둔다).
+        // 층이 있는 곡과 환경음은 통째로 메모리에 올린다. 미리 읽지 않는 파일이면 쓰고 나서 내린다 (같은 소리가 옆자리에서 다시 시작했으면 둔다).
         private void Unload(AudioClip clip)
         {
             if (clip.preloadAudioData) return;
@@ -519,10 +595,11 @@ namespace CatGames.Core.Audio
                 if (music.Source.clip == clip || music.Layer.clip == clip) return;
             }
 
+            if (_ambient.Uses(clip)) return;
             clip.UnloadAudioData();
         }
 
-        private static float Approach(float value, float target, float speed, float deltaTime)
+        internal static float Approach(float value, float target, float speed, float deltaTime)
         {
             return speed > 0f ? Mathf.MoveTowards(value, target, speed * deltaTime) : target;
         }
@@ -566,7 +643,7 @@ namespace CatGames.Core.Audio
             return pick >= last ? pick + 1 : pick;
         }
 
-        // 이어폰을 꽂거나 빼면 모든 소리가 멈춘 채 남는다. 음악은 멈춘 자리에서 층과 함께 이어 튼다 (고리 소리는 UpdateVoices 가 잇는다).
+        // 이어폰을 꽂거나 빼면 모든 소리가 멈춘 채 남는다. 음악은 멈춘 자리에서 층과 함께 이어 튼다 (고리 소리는 UpdateVoices 가, 환경음은 AmbientBed 가 잇는다).
         private void OnAudioConfigurationChanged(bool deviceWasChanged)
         {
             ref MusicVoice current = ref _music[_currentMusic];

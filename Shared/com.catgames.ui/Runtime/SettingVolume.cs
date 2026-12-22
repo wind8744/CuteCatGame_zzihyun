@@ -2,7 +2,7 @@ using System;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace CatGames.CatMakja.UI
+namespace CatGames.UI
 {
     /// <summary>음량 한 줄: 작게, 크게 단추와 칸. 칸의 수가 단계의 수다. 켠 칸은 색과 키 둘로 보인다: 금색과 베이지는 밝기가 같아 색만으로는 갈리지 않는다.</summary>
     public sealed class SettingVolume : MonoBehaviour

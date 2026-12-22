@@ -10,6 +10,7 @@ using CatGames.CatMakja.Audio;
 using CatGames.CatMakja.Data;
 using CatGames.CatMakja.Editor;
 using CatGames.CatMakja.Sim;
+using CatGames.Core.Editor;
 
 namespace CatGames.CatMakja.Tests.Editor
 {
@@ -86,7 +87,7 @@ namespace CatGames.CatMakja.Tests.Editor
                 string path = AssetDatabase.GUIDToAssetPath(guid);
                 string name = Path.GetFileNameWithoutExtension(path);
                 var importer = (AudioImporter)AssetImporter.GetAtPath(path);
-                AudioImporterSampleSettings expected = MakjaAudioBuilder.SettingsFor(name, MakjaAudioBuilder.SecondsOf(path));
+                AudioImporterSampleSettings expected = MakjaAudioBuilder.SettingsFor(name, SoundImport.WavSeconds(path));
                 AudioImporterSampleSettings actual = importer.defaultSampleSettings;
                 Assert.AreEqual(expected.loadType, actual.loadType, path);
                 Assert.AreEqual(expected.compressionFormat, actual.compressionFormat, path);
@@ -99,8 +100,6 @@ namespace CatGames.CatMakja.Tests.Editor
 
         [TestCase("SFX_Shove_Dash_01", 0.3f, AudioClipLoadType.DecompressOnLoad, AudioCompressionFormat.ADPCM, true)]
         [TestCase("SFX_Hit_Heavy_01", 0.7f, AudioClipLoadType.CompressedInMemory, AudioCompressionFormat.ADPCM, true)]
-        [TestCase("SFX_Hero_Effort_01", 0.2f, AudioClipLoadType.DecompressOnLoad, AudioCompressionFormat.Vorbis, true)]
-        [TestCase("SFX_Hero_Meow_01", 0.6f, AudioClipLoadType.CompressedInMemory, AudioCompressionFormat.Vorbis, true)]
         [TestCase("BGM_Title", 34f, AudioClipLoadType.Streaming, AudioCompressionFormat.Vorbis, false)]
         [TestCase("BGM_Match_Alley", 53f, AudioClipLoadType.CompressedInMemory, AudioCompressionFormat.Vorbis, false)]
         [TestCase("BGM_Rush_Alley", 53f, AudioClipLoadType.CompressedInMemory, AudioCompressionFormat.Vorbis, false)]
