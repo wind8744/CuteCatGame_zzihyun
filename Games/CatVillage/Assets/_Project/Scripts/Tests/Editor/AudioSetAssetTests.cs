@@ -3,7 +3,10 @@ using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.Tilemaps;
 using CatGames.CatVillage.Audio;
+using CatGames.CatVillage.Core;
+using CatGames.CatVillage.Data;
 using CatGames.Core.Audio;
 using CatGames.Core.Editor;
 using NUnit.Framework;
@@ -81,12 +84,17 @@ namespace CatGames.CatVillage.Editor.Tests
         [Test]
         public void PitchJitter_IsZeroForTones()
         {
-            // 음이 있는 소리의 높이를 흔들면 음계 밖으로 나간다 (S1). 흔드는 것은 음이 없는 손일뿐이다
+            // 음이 있는 소리의 높이를 흔들면 음계 밖으로 나간다 (S1). 흔드는 것은 음이 없는 손일과 걸음, 음계가 없는 생물의 목소리다
             var noisy = new HashSet<SoundId>
             {
                 SoundId.FarmTill, SoundId.FarmPlant, SoundId.FarmWater, SoundId.AtelierLoad, SoundId.FishCast, SoundId.FishReel, SoundId.PetPat,
                 SoundId.EatMunch, SoundId.DecorPlace, SoundId.DecorTake, SoundId.ShipDrop, SoundId.DoorOpen, SoundId.DoorClose,
             };
+            for (SoundId id = SoundId.ChickenCluck; id <= SoundId.StepPath; id++)
+            {
+                noisy.Add(id);
+            }
+
             foreach ((SoundId id, SoundCue cue) in Cues())
             {
                 Assert.AreEqual(noisy.Contains(id), cue.PitchJitter > 0f, id + " 의 높이 흔들기");
@@ -95,6 +103,10 @@ namespace CatGames.CatVillage.Editor.Tests
 
         [TestCase(SoundId.FishReel, SoundTier.Step)]
         [TestCase(SoundId.UiSelect, SoundTier.Step)]
+        [TestCase(SoundId.StepGrass, SoundTier.Step)]
+        [TestCase(SoundId.StepPath, SoundTier.Step)]
+        [TestCase(SoundId.CowMoo, SoundTier.Small)]
+        [TestCase(SoundId.OtterHuff, SoundTier.Small)]
         [TestCase(SoundId.UiSoftNo, SoundTier.Ui)]
         [TestCase(SoundId.UiPage, SoundTier.Ui)]
         [TestCase(SoundId.FarmHarvest, SoundTier.Small)]
@@ -131,6 +143,82 @@ namespace CatGames.CatVillage.Editor.Tests
             }
 
             Assert.IsFalse(_audio.TryGetProductSound("Carrot", out SoundId _), "산출물이 아닌 것에 소리가 있다");
+        }
+
+        [Test]
+        public void CatVoices_AreTheVillageCats_AndOnlyKkamiIsShy()
+        {
+            var ids = new List<string>();
+            for (int i = 0; i < _audio.CatVoiceCount; i++)
+            {
+                CatVoiceEntry cat = _audio.GetCatVoice(i);
+                ids.Add(cat.Id);
+                Assert.AreEqual("SO_CatVoice_" + cat.Id, cat.Voice.name, cat.Id + " 의 목소리");
+                Assert.AreEqual(cat.Id == "Kkami" ? 0.5f : 1f, cat.TalkChance, cat.Id + " 의 말수");
+            }
+
+            CollectionAssert.AreEquivalent(new[] { "Hero", "Mochi", "Nabi", "Kkami" }, ids);
+            Assert.IsFalse(_audio.TryGetCatVoice("Ghost", out CatVoiceEntry _), "없는 고양이에게 목소리가 있다");
+        }
+
+        [Test]
+        public void CreatureVoices_CoverEveryAnimalAndPet()
+        {
+            // 에셋의 표가 원본이다: 동물이나 펫이 늘면 목소리도 있어야 한다
+            var ids = new List<string>();
+            RanchSettings ranch = AssetDatabase.LoadAssetAtPath<RanchSettings>("Assets/_Project/Data/SO_RanchSettings_Main.asset");
+            for (int i = 0; i < ranch.AnimalCount; i++)
+            {
+                ids.Add(ranch.GetAnimal(i).Id);
+            }
+
+            PetSettings pets = AssetDatabase.LoadAssetAtPath<PetSettings>("Assets/_Project/Data/SO_PetSettings_Main.asset");
+            for (int i = 0; i < pets.PetCount; i++)
+            {
+                ids.Add(pets.GetPet(i).Id);
+            }
+
+            Assert.IsNotEmpty(ids);
+            foreach (string id in ids)
+            {
+                Assert.IsTrue(_audio.TryGetCreatureVoice(id, out CreatureVoiceEntry voice), id + " 의 목소리가 없다");
+                foreach (SoundId sound in new[] { voice.Happy, voice.Beg, voice.Sulk, voice.Huff })
+                {
+                    StringAssert.StartsWith(id, sound.ToString(), id + " 가 남의 소리를 낸다");
+                }
+            }
+
+            Assert.IsFalse(_audio.TryGetCreatureVoice(null, out CreatureVoiceEntry _), "id 가 없는 알림에 목소리가 있다");
+        }
+
+        [TestCase("TILE_Path", SoundId.StepPath)]
+        [TestCase("TILE_Portal", SoundId.StepPath)]
+        [TestCase("TILE_Soil", SoundId.StepDirt)]
+        [TestCase("TILE_Floor", SoundId.StepWood)]
+        [TestCase("TILE_Door", SoundId.StepWood)]
+        public void Floor_OfTile_HasItsStep(string tile, SoundId expected)
+        {
+            AssertStep(PlaceholderArt.TilesFolder + "/" + tile + ".asset", expected);
+        }
+
+        [Test]
+        public void Floor_OfGrass_IsSnowOnlyInWinter()
+        {
+            for (int i = 0; i < GameCalendar.SeasonCount; i++)
+            {
+                var season = (Season)i;
+                AssertStep(PlaceholderSeasons.GetGrassTilePath(season), season == Season.Winter ? SoundId.StepSnow : SoundId.StepGrass);
+            }
+
+            Assert.IsFalse(_audio.TryGetStep(null, out SoundId _), "빈 칸에 걸음 소리가 있다");
+        }
+
+        private void AssertStep(string tilePath, SoundId expected)
+        {
+            var tile = AssetDatabase.LoadAssetAtPath<TileBase>(tilePath);
+            Assert.IsNotNull(tile, "타일이 없다: " + tilePath);
+            Assert.IsTrue(_audio.TryGetStep(tile, out SoundId step), "걸음 소리가 없다: " + tilePath);
+            Assert.AreEqual(expected, step, tilePath);
         }
 
         [Test]

@@ -11,6 +11,9 @@ namespace CatGames.CatVillage.Audio
     ///   (확인 창은 답을 누른 다음 프레임에 닫힌다).
     /// - 큰 소리 바로 다음 프레임의 UI 소리도 같은 누름의 뒤끝이라 나지 않는다 (지도의 휙 뒤에 닫히는 창).
     /// - 이어 하기는 짧은 틈 안의 다음 것이 한 칸 오른다.
+    /// - 목소리는 고르기에서 겨루지 않고 효과음 위에 얹힌다: 하트와 음메, 냠냠과 냐앙은 함께 난다. 입마다 하나씩 나는 규칙은 VoiceMouths 에 있다.
+    ///   다만 누름에 답한 목소리가 난 프레임과 그 다음 프레임에는 UI 소리와 톡이 비켜 준다 (말을 걸면 창 여는 소리 대신 "브릅").
+    /// - 걸음은 맨 뒤다: 같은 프레임에 다른 것이 나면 걸음이 빠지고, 걸음은 아무것도 밀어내지 않는다.
     /// - 정산의 징글은 자장가 위에 얹히고, 아침이 오면 둘 다 줄어 사라진다.
     /// 시간은 실제 시간이라 멈춘 시계(창)에서도 난다. 할당이 없다.
     /// </summary>
@@ -27,16 +30,20 @@ namespace CatGames.CatVillage.Audio
         [SerializeField] private AudioSetAsset _audio;
 
         private SoundPlayer _player;
+        private VoiceMouths _mouths;
         private SoundId _pick;
         private SoundId _extra;
+        private SoundId _step;
         private double _chainTime;
         private int _chainStep;
         private int _tapFrame;
         private int _loudFrame;
+        private int _voiceFrame;
         private int _nextDayJingle;
         private bool _hasPick;
         private bool _hasExtra;
         private bool _hasTap;
+        private bool _hasStep;
         private bool _hasChain;
 
         /// <summary>이 씬이 쓰는 소리와 수치.</summary>
@@ -45,22 +52,35 @@ namespace CatGames.CatVillage.Audio
         private void Awake()
         {
             _loudFrame = -SamePressFrames - 1;
+            _voiceFrame = -SamePressFrames - 1;
             _player = Services.Get<SoundPlayer>();
             _audio.Prepare(_player);
+            _mouths = new VoiceMouths(_player, _audio);
         }
 
-        // 이 프레임의 사건이 다 온 뒤에 고른다
+        // 이 프레임의 사건이 다 온 뒤에 고른다. 목소리가 먼저다: 답했는지에 따라 UI 소리가 비켜 준다
         private void LateUpdate()
         {
+            if (_mouths.Tick(Time.realtimeSinceStartupAsDouble))
+            {
+                _voiceFrame = Time.frameCount;
+            }
+
+            bool isQuiet = !_hasPick && !_hasExtra && _voiceFrame != Time.frameCount;
             if (_hasPick)
             {
                 _hasPick = false;
                 _hasTap = false;
                 PlayPick();
             }
+            else if (_hasTap && IsSamePress(_voiceFrame))
+            {
+                _hasTap = false;
+            }
             else if (_hasTap && Time.frameCount - _tapFrame >= SamePressFrames)
             {
                 _hasTap = false;
+                isQuiet = false;
                 Play(SoundId.UiTap);
             }
 
@@ -68,6 +88,15 @@ namespace CatGames.CatVillage.Audio
             {
                 _hasExtra = false;
                 Play(_extra);
+            }
+
+            if (_hasStep)
+            {
+                _hasStep = false;
+                if (isQuiet)
+                {
+                    Play(_step);
+                }
             }
         }
 
@@ -98,12 +127,36 @@ namespace CatGames.CatVillage.Audio
             _hasTap = true;
         }
 
+        /// <summary>그 입으로 말한다. 말하는 중이거나 쉬는 중이면 더 무거운 말만 나온다. 이 프레임의 끝이나, 미룬 만큼 뒤에 난다.</summary>
+        public void Say(in VoiceLine line)
+        {
+            _mouths.Say(line, Time.realtimeSinceStartupAsDouble);
+        }
+
+        /// <summary>그 id 의 입만 남기고 모두 조용히 한다.</summary>
+        public void HushExcept(string id)
+        {
+            _mouths.HushExcept(id);
+        }
+
+        /// <summary>걸음 하나를 청한다. 같은 프레임에 다른 소리가 나면 나지 않는다.</summary>
+        public void RequestStep(SoundId id)
+        {
+            _step = id;
+            _hasStep = true;
+        }
+
+        private static bool IsSamePress(int frame)
+        {
+            return Time.frameCount - frame <= SamePressFrames;
+        }
+
         private void PlayPick()
         {
             SoundTier tier = _audio.Get(_pick).Tier;
             if (tier <= SoundTier.Ui)
             {
-                if (Time.frameCount - _loudFrame > SamePressFrames)
+                if (!IsSamePress(_loudFrame) && !IsSamePress(_voiceFrame))
                 {
                     Play(_pick);
                 }

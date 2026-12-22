@@ -1,11 +1,12 @@
 using System;
 using UnityEngine;
+using UnityEngine.Tilemaps;
 using CatGames.Core.Audio;
 
 namespace CatGames.CatVillage.Audio
 {
     /// <summary>
-    /// 이 게임의 효과음과, 무엇이 어떻게 겹치는지의 수치 (M10e §3.5). 에셋 SO_AudioSet_Main 은 VillageAudioBuilder 가 만든다. 값의 원본은 그 빌더의 표다.
+    /// 이 게임의 효과음과 목소리, 무엇이 어떻게 겹치는지의 수치 (M10e §3.5). 에셋 SO_AudioSet_Main 은 VillageAudioBuilder 가 만든다. 값의 원본은 그 빌더의 표다.
     /// </summary>
     [CreateAssetMenu(fileName = "SO_AudioSet_New", menuName = "CatGames/CatVillage/Audio Set")]
     public sealed class AudioSetAsset : ScriptableObject
@@ -34,6 +35,52 @@ namespace CatGames.CatVillage.Audio
         [Tooltip("The morning fades out the lullaby and the summary over this many seconds.")]
         [SerializeField, Min(0f)] private float _jingleCutSeconds = 0.5f;
 
+        [Header("Voices")]
+        [SerializeField] private CatVoiceEntry[] _catVoices = Array.Empty<CatVoiceEntry>();
+        [SerializeField] private CreatureVoiceEntry[] _creatureVoices = Array.Empty<CreatureVoiceEntry>();
+        [Tooltip("The village plays the shared cat voices this much quieter (-4 dB: from -18 to the Small tier).")]
+        [SerializeField, Range(0f, 1f)] private float _catVoiceScale = 0.631f;
+        [Tooltip("A small answer: full tummy, stays home (-6 dB).")]
+        [SerializeField, Range(0f, 1f)] private float _softVoiceScale = 0.5f;
+        [Tooltip("Unprompted calls: a neighbor's greeting, ranch animals (-11 dB: from Small to the Step tier).")]
+        [SerializeField, Range(0f, 1f)] private float _callScale = 0.282f;
+        [Tooltip("A mouth rests this many real seconds after it starts speaking.")]
+        [SerializeField, Min(0f)] private float _voiceRestSeconds = 1.5f;
+        [SerializeField, Min(0f)] private float _voiceCutSeconds = 0.03f;
+        [Tooltip("Leaving the region fades out whoever was speaking.")]
+        [SerializeField, Min(0f)] private float _voiceHushSeconds = 0.3f;
+        [Tooltip("Share of meows among answers to a talk. The rest are trills.")]
+        [SerializeField, Range(0f, 1f)] private float _talkMeowShare = 0.3f;
+        [Tooltip("From this minute of the day a neighbor answers with a yawn.")]
+        [SerializeField] private int _nightMinute = 1260;
+        [Tooltip("The hero is happy after eating only this often.")]
+        [SerializeField, Range(0f, 1f)] private float _eatVoiceChance = 0.5f;
+        [Tooltip("The hero speaks after the munching.")]
+        [SerializeField, Min(0f)] private float _eatVoiceDelay = 0.45f;
+        [Tooltip("The hero yawns into the lullaby.")]
+        [SerializeField, Min(0f)] private float _sleepVoiceDelay = 0.35f;
+        [Tooltip("A new friend speaks after the jingle has started.")]
+        [SerializeField, Min(0f)] private float _friendVoiceDelay = 0.35f;
+        [Tooltip("A purr follows a loved gift for this long.")]
+        [SerializeField, Min(0f)] private float _purrSeconds = 2f;
+        [SerializeField, Min(0f)] private float _purrFadeSeconds = 0.4f;
+
+        [Header("Calls nobody asked for")]
+        [Tooltip("Cells. A neighbor greets when the player first comes this near...")]
+        [SerializeField, Min(0f)] private float _greetRadius = 1.6f;
+        [Tooltip("...and must be left this far behind before it can greet again.")]
+        [SerializeField, Min(0f)] private float _greetLeaveRadius = 2.2f;
+        [SerializeField, Min(0f)] private float _greetRestSeconds = 90f;
+        [Tooltip("One of the ranch animals in view calls after this many seconds...")]
+        [SerializeField, Min(0f)] private float _callMinSeconds = 25f;
+        [Tooltip("...up to this many.")]
+        [SerializeField, Min(0f)] private float _callMaxSeconds = 40f;
+
+        [Header("Footsteps (player only)")]
+        [SerializeField] private FloorSound[] _floors = Array.Empty<FloorSound>();
+        [Tooltip("Cells really walked since the last paw landing. Less than this (pushing a wall) is silent.")]
+        [SerializeField, Min(0f)] private float _stepMinDistance = 0.3f;
+
         public int SoundCount => _sounds.Length;
         public int ProductCount => _products.Length;
         public float ChainSeconds => _chainSeconds;
@@ -44,6 +91,29 @@ namespace CatGames.CatVillage.Audio
         public int MorningFirstMinute => _morningFirstMinute;
         public int MorningLastMinute => _morningLastMinute;
         public float JingleCutSeconds => _jingleCutSeconds;
+        public int CatVoiceCount => _catVoices.Length;
+        public int CreatureVoiceCount => _creatureVoices.Length;
+        public float CatVoiceScale => _catVoiceScale;
+        public float SoftVoiceScale => _softVoiceScale;
+        public float CallScale => _callScale;
+        public float VoiceRestSeconds => _voiceRestSeconds;
+        public float VoiceCutSeconds => _voiceCutSeconds;
+        public float VoiceHushSeconds => _voiceHushSeconds;
+        public float TalkMeowShare => _talkMeowShare;
+        public int NightMinute => _nightMinute;
+        public float EatVoiceChance => _eatVoiceChance;
+        public float EatVoiceDelay => _eatVoiceDelay;
+        public float SleepVoiceDelay => _sleepVoiceDelay;
+        public float FriendVoiceDelay => _friendVoiceDelay;
+        public float PurrSeconds => _purrSeconds;
+        public float PurrFadeSeconds => _purrFadeSeconds;
+        public float GreetRadius => _greetRadius;
+        public float GreetLeaveRadius => _greetLeaveRadius;
+        public float GreetRestSeconds => _greetRestSeconds;
+        public float CallMinSeconds => _callMinSeconds;
+        public float CallMaxSeconds => _callMaxSeconds;
+        public int FloorCount => _floors.Length;
+        public float StepMinDistance => _stepMinDistance;
 
         public SoundEntry Get(SoundId id)
         {
@@ -71,6 +141,69 @@ namespace CatGames.CatVillage.Audio
             return false;
         }
 
+        public CatVoiceEntry GetCatVoice(int index)
+        {
+            return _catVoices[index];
+        }
+
+        public CreatureVoiceEntry GetCreatureVoice(int index)
+        {
+            return _creatureVoices[index];
+        }
+
+        public FloorSound GetFloor(int index)
+        {
+            return _floors[index];
+        }
+
+        /// <summary>그 고양이의 목소리. 표에 없는 id 면 false.</summary>
+        public bool TryGetCatVoice(string id, out CatVoiceEntry voice)
+        {
+            for (int i = 0; i < _catVoices.Length; i++)
+            {
+                if (_catVoices[i].Id == id)
+                {
+                    voice = _catVoices[i];
+                    return true;
+                }
+            }
+
+            voice = default;
+            return false;
+        }
+
+        /// <summary>그 동물이나 펫의 목소리. 표에 없는 id (빈 id 포함) 면 false.</summary>
+        public bool TryGetCreatureVoice(string id, out CreatureVoiceEntry voice)
+        {
+            for (int i = 0; i < _creatureVoices.Length; i++)
+            {
+                if (_creatureVoices[i].Id == id)
+                {
+                    voice = _creatureVoices[i];
+                    return true;
+                }
+            }
+
+            voice = default;
+            return false;
+        }
+
+        /// <summary>그 타일을 밟는 소리. 바닥의 표에 없는 타일 (가구, 빈 칸의 null) 이면 false.</summary>
+        public bool TryGetStep(TileBase tile, out SoundId step)
+        {
+            for (int i = 0; i < _floors.Length; i++)
+            {
+                if (_floors[i].Tile == tile)
+                {
+                    step = _floors[i].Step;
+                    return true;
+                }
+            }
+
+            step = default;
+            return false;
+        }
+
         /// <summary>처음 트는 순간의 할당을 미리 치른다.</summary>
         public void Prepare(SoundPlayer player)
         {
@@ -80,6 +213,11 @@ namespace CatGames.CatVillage.Audio
                 {
                     player.Prepare(_sounds[i].GetCue(step));
                 }
+            }
+
+            for (int i = 0; i < _catVoices.Length; i++)
+            {
+                _catVoices[i].Voice.Prepare(player);
             }
         }
     }

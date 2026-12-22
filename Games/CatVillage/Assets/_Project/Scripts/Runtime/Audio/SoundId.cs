@@ -51,5 +51,28 @@ namespace CatGames.CatVillage.Audio
         JingleMorningSummer,
         JingleMorningAutumn,
         JingleMorningWinter,
+
+        // 동물과 펫의 목소리 (§2.6)
+        ChickenCluck,
+        CowMoo,
+        SparrowHappy,
+        SparrowBeg,
+        SparrowSulk,
+        SparrowHuff,
+        SquirrelHappy,
+        SquirrelBeg,
+        SquirrelSulk,
+        SquirrelHuff,
+        OtterHappy,
+        OtterBeg,
+        OtterSulk,
+        OtterHuff,
+
+        // 바닥별 걸음
+        StepGrass,
+        StepDirt,
+        StepWood,
+        StepSnow,
+        StepPath,
     }
 }

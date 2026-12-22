@@ -355,6 +355,18 @@ namespace CatGames.CatVillage.Gameplay
             }
         }
 
+        /// <summary>그 칸의 바닥 타일 (지금 계절의 것). 없으면 null. 걸음 소리가 읽는다. 할당이 없다.</summary>
+        public TileBase GetGroundTile(Vector2Int cell)
+        {
+            return _ground.GetTile(new Vector3Int(cell.x, cell.y, 0));
+        }
+
+        /// <summary>그 칸의 바닥 위에 놓인 꾸미기 타일 (잠긴 밭의 잡초 덮개, 가구). 없으면 null. 할당이 없다.</summary>
+        public TileBase GetDecorTile(Vector2Int cell)
+        {
+            return _decor.GetTile(new Vector3Int(cell.x, cell.y, 0));
+        }
+
         private void SwapPaintedTiles(TileBase from, TileBase to)
         {
             if (_paintedTerrain == null)

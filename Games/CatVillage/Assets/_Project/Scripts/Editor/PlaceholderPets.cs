@@ -46,9 +46,9 @@ namespace CatGames.CatVillage.Editor
         /// </summary>
         internal const float PetHeight = 0.42f;
 
-        private const string SparrowId = "Sparrow";
-        private const string SquirrelId = "Squirrel";
-        private const string OtterId = "Otter";
+        internal const string SparrowId = "Sparrow";
+        internal const string SquirrelId = "Squirrel";
+        internal const string OtterId = "Otter";
 
         // 고양이의 속도 (CatMover 의 기본값). 빌더가 쓰지 않는 값이라 상수로 둔다. 에셋 테스트가 프리팹의 값과 견준다.
         private const float CatSpeed = 4f;

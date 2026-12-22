@@ -3,12 +3,12 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.TestTools.Constraints;
 using CatGames.CatVillage.Core;
 using CatGames.CatVillage.Data;
 using CatGames.CatVillage.Audio;
+using CatGames.Cats;
 using CatGames.Core;
 using CatGames.Core.Audio;
 using CatGames.Core.Events;
@@ -21,11 +21,10 @@ namespace CatGames.CatVillage.Tests
 {
     /// <summary>
     /// 사건 → 소리 (M10e §2.5, §2.7). 실제 Game 씬의 소리 뿌리만 남기고 사건을 직접 낸다: 다른 주인이 듣고 하는 일이 소리에 섞이지 않는다.
-    /// 실제 조작이 그 사건을 한 번 낸다는 것은 M10e S3 의 시험들이, 실제 흐름의 소리는 SoundFlowTests 가 본다.
+    /// 실제 조작이 그 사건을 한 번 낸다는 것은 M10e S3 의 시험들이, 실제 흐름의 소리는 SoundFlowTests 가, 목소리는 VoiceSoundTests 가 본다.
     /// </summary>
     public sealed class EventSoundTests : SoundTestBase
     {
-        private const string AudioRootName = "Audio";
         private const string EggId = "Egg";
         private const string MilkId = "Milk";
         private const string AnyId = "Carrot";
@@ -171,13 +170,14 @@ namespace CatGames.CatVillage.Tests
                 () => _bus.Publish(new ProduceShipped(0)),
                 () => _bus.Publish(new QuestDelivered(0, 0, false)),
 
-                // 목소리의 몫 (S5)
+                // 목소리의 몫 (VoiceSoundTests)
                 () => _bus.Publish(new AnimalTouched("Cow", Vector3.zero, false, false)),
                 () => _bus.Publish(new PetNotice(PetNoticeKind.Hungry, 0, 0)),
                 () => _bus.Publish(new PetNotice(PetNoticeKind.Sulking, 0, 0)),
                 () => _bus.Publish(new PetNotice(PetNoticeKind.NotFood, 0, 0)),
                 () => _bus.Publish(new PetNotice(PetNoticeKind.AlreadyFed, 0, 0)),
                 () => _bus.Publish(new PetNotice(PetNoticeKind.Follows, 0, 0)),
+                () => _bus.Publish(new PetNotice(PetNoticeKind.Stays, 0, 0)),
                 () => _bus.Publish(new GiftReacted("Mochi", AnyId, GiftTaste.Neutral)),
                 () => _bus.Publish(new GiftReacted("Mochi", AnyId, GiftTaste.Liked)),
 
@@ -480,9 +480,21 @@ namespace CatGames.CatVillage.Tests
                 }
             }
 
+            for (int i = 0; i < audio.CatVoiceCount; i++)
+            {
+                foreach (CatVoiceId id in Enum.GetValues(typeof(CatVoiceId)))
+                {
+                    SoundCue cue = audio.GetCatVoice(i).Voice.Get(id);
+                    for (int clip = 0; clip < cue.ClipCount; clip++)
+                    {
+                        clips.Add(cue.GetClip(clip));
+                    }
+                }
+            }
+
             long bytes = clips.Sum(clip => UnityEngine.Profiling.Profiler.GetRuntimeMemorySizeLong(clip));
             Debug.Log("[EventSoundTests] clips " + clips.Count + ", memory " + bytes / 1024 + " KB");
-            Assert.Less(bytes, budget, "효과음의 메모리가 예산을 넘는다");
+            Assert.Less(bytes, budget, "효과음과 목소리의 메모리가 예산을 넘는다");
         }
 
         private IEnumerator Enter(string regionId, bool isIndoor, string expected)
@@ -500,22 +512,13 @@ namespace CatGames.CatVillage.Tests
             }
         }
 
-        // 실제 Game 씬을 열고 (사건 → 소리의 배선이 그 씬의 것이다) 소리 뿌리만 남긴다.
+        // 효과음의 표만 본다: 목소리는 떼어 낸다 (VoiceSoundTests 가 함께 본다)
         private IEnumerator OpenAudioOnly()
         {
-            yield return LoadGameFrozen();
-            GameObject audio = GameObject.Find(AudioRootName);
-            Assert.IsNotNull(audio, "Game 씬에 소리의 뿌리가 없다");
-            Object.DontDestroyOnLoad(audio);
-            yield return PlayModeTestHelpers.DestroySceneObjects(keepsSoundPlayer: true);
-            SceneManager.MoveGameObjectToScene(audio, SceneManager.GetActiveScene());
-
-            // 듣는 귀는 카메라와 함께 사라졌다
-            audio.AddComponent<AudioListener>();
+            yield return OpenAudioRoot();
+            Object.Destroy(Board.GetComponent<EventVoices>());
+            yield return null;
             _bus = Services.Get<EventBus>();
-            ListenToSounds();
-            yield return Settle();
-            ClearPlayed();
         }
 
         private int DayIn(Season season)

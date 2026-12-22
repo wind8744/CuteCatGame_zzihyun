@@ -47,8 +47,8 @@ namespace CatGames.CatVillage.Editor
         private const string QuestId = "Barn";
         private const int QuestCoins = 500;
         private const string ItemAssetPrefix = "/SO_Item_";
-        private const string ChickenId = "Chicken";
-        private const string CowId = "Cow";
+        internal const string ChickenId = "Chicken";
+        internal const string CowId = "Cow";
 
         // 축사를 넓힌 단계 (M11). 값은 PlaceholderExpansion 의 표에 있다.
         private const int FirstLevel = 1;

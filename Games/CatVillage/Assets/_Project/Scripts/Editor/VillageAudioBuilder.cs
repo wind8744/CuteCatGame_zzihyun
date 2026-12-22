@@ -3,15 +3,20 @@ using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.Tilemaps;
 using CatGames.CatVillage.Audio;
+using CatGames.CatVillage.Core;
 using CatGames.CatVillage.Data;
+using CatGames.Cats;
+using CatGames.Cats.Editor;
 using CatGames.Core.Editor;
 using static CatGames.CatVillage.Editor.EditorAssetUtil;
+using Object = UnityEngine.Object;
 
 namespace CatGames.CatVillage.Editor
 {
     /// <summary>
-    /// 소리의 들여오기 설정을 이름과 길이로 정하고 (M10e §4.6), 효과음의 묶음 SO_AudioSet_Main 을 채운다.
+    /// 소리의 들여오기 설정을 이름과 길이로 정하고 (M10e §4.6), 효과음·목소리·걸음의 묶음 SO_AudioSet_Main 을 채운다.
     /// 소리를 하나 더하려면 파일을 만들고 (Art/Pipeline/village/sound), SoundId 와 아래 표에 한 줄씩 더하고, 이 빌더를 돌린다.
     /// 다른 데이터처럼 값의 원본은 이 파일의 상수다. 돌릴 때마다 에셋의 모든 값을 다시 쓴다.
     /// </summary>
@@ -49,6 +54,43 @@ namespace CatGames.CatVillage.Editor
         private const float DipReturnSeconds = 1f;
         private const int MorningLastMinute = PlaceholderWorldBuilder.WakeMinute + 30;
         private const float JingleCutSeconds = 0.5f;
+
+        // 목소리 (§2.6). 고양이의 파일은 공통이라 (−18) 크기만 마을의 작은 층 (−22) 으로 줄이고, 동물과 펫의 파일은 −22 로 구웠다.
+        internal const string HeroId = "Hero";
+        private const string MochiId = "Mochi";
+        private const string NabiId = "Nabi";
+        private const string KkamiId = "Kkami";
+        private const float AlwaysTalks = 1f;
+        private const float KkamiTalkChance = 0.5f;
+        private const float CatVoiceScale = 0.631f;
+        private const float SoftVoiceScale = 0.5f;
+        private const float CallScale = 0.282f;
+        private const float VoiceRestSeconds = 1.5f;
+        private const float VoiceCutSeconds = 0.03f;
+        private const float VoiceHushSeconds = 0.3f;
+        private const float TalkMeowShare = 0.3f;
+        private const int NightMinute = 1260;
+        private const float EatVoiceChance = 0.5f;
+        private const float EatVoiceDelay = 0.45f;
+        private const float SleepVoiceDelay = 0.35f;
+        private const float FriendVoiceDelay = 0.35f;
+        private const float PurrSeconds = 2f;
+        private const float PurrFadeSeconds = 0.4f;
+        private const float GreetRadius = 1.6f;
+        private const float GreetLeaveRadius = 2.2f;
+        private const float GreetRestSeconds = 90f;
+        private const float CallMinSeconds = 25f;
+        private const float CallMaxSeconds = 40f;
+        private const int VoicePriority = 1;
+
+        // 쉬는 시간은 입마다 SoundBoard 가 지킨다. 이 틈은 여러 마리가 한꺼번에 우는 것만 거른다
+        private const float CreatureInterval = 0.1f;
+
+        // 걸음 (§4.2). 통 튐이 0.25초마다라 틈은 그보다 짧아야 한다
+        private const float StepMinDistance = 0.3f;
+        private const float StepJitter = 0.05f;
+        private const float StepInterval = 0.1f;
+        private const int StepPriority = 0;
 
         // SoundId 의 순서. 칸이 있는 소리(isChain)는 파일 하나가 한 칸이고, 나머지는 파일들이 변형이다.
         private static readonly SoundSpec[] s_specs =
@@ -101,9 +143,28 @@ namespace CatGames.CatVillage.Editor
             Tone(SoundId.JingleMorningSummer, "SFX_Jingle_Morning_Summer", SoundTier.Day),
             Tone(SoundId.JingleMorningAutumn, "SFX_Jingle_Morning_Autumn", SoundTier.Day),
             Tone(SoundId.JingleMorningWinter, "SFX_Jingle_Morning_Winter", SoundTier.Day),
+            Voice(SoundId.ChickenCluck, "SFX_Chicken_Cluck"),
+            Voice(SoundId.CowMoo, "SFX_Cow_Moo"),
+            Voice(SoundId.SparrowHappy, "SFX_Sparrow_Happy"),
+            Voice(SoundId.SparrowBeg, "SFX_Sparrow_Beg"),
+            Voice(SoundId.SparrowSulk, "SFX_Sparrow_Sulk"),
+            Voice(SoundId.SparrowHuff, "SFX_Sparrow_Huff"),
+            Voice(SoundId.SquirrelHappy, "SFX_Squirrel_Happy"),
+            Voice(SoundId.SquirrelBeg, "SFX_Squirrel_Beg"),
+            Voice(SoundId.SquirrelSulk, "SFX_Squirrel_Sulk"),
+            Voice(SoundId.SquirrelHuff, "SFX_Squirrel_Huff"),
+            Voice(SoundId.OtterHappy, "SFX_Otter_Happy"),
+            Voice(SoundId.OtterBeg, "SFX_Otter_Beg"),
+            Voice(SoundId.OtterSulk, "SFX_Otter_Sulk"),
+            Voice(SoundId.OtterHuff, "SFX_Otter_Huff"),
+            Step(SoundId.StepGrass, "SFX_Step_Grass"),
+            Step(SoundId.StepDirt, "SFX_Step_Dirt"),
+            Step(SoundId.StepWood, "SFX_Step_Wood"),
+            Step(SoundId.StepSnow, "SFX_Step_Snow"),
+            Step(SoundId.StepPath, "SFX_Step_Path"),
         };
 
-        /// <summary>들여오기와 SO 를 함께 만든다. 아이템 에셋이 먼저 있어야 한다 (산출물의 소리가 가리킨다).</summary>
+        /// <summary>들여오기와 SO 를 함께 만든다. 아이템과 타일 에셋이 먼저 있어야 한다 (산출물의 소리와 바닥의 표가 가리킨다).</summary>
         [MenuItem("CatGames/Setup/Build Village Audio")]
         public static void Build()
         {
@@ -197,7 +258,119 @@ namespace CatGames.CatVillage.Editor
             serialized.FindProperty("_morningFirstMinute").intValue = PlaceholderWorldBuilder.WakeMinute;
             serialized.FindProperty("_morningLastMinute").intValue = MorningLastMinute;
             serialized.FindProperty("_jingleCutSeconds").floatValue = JingleCutSeconds;
+            FillVoices(serialized);
+            FillFloors(serialized);
             serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void FillVoices(SerializedObject set)
+        {
+            SerializedProperty cats = set.FindProperty("_catVoices");
+            cats.arraySize = 4;
+            FillCatVoice(cats.GetArrayElementAtIndex(0), HeroId, AlwaysTalks);
+            FillCatVoice(cats.GetArrayElementAtIndex(1), MochiId, AlwaysTalks);
+            FillCatVoice(cats.GetArrayElementAtIndex(2), NabiId, AlwaysTalks);
+            FillCatVoice(cats.GetArrayElementAtIndex(3), KkamiId, KkamiTalkChance);
+
+            // 동물은 기분을 가르지 않는다: 네 칸이 같은 소리다
+            SerializedProperty creatures = set.FindProperty("_creatureVoices");
+            creatures.arraySize = 5;
+            FillCreatureVoice(
+                creatures.GetArrayElementAtIndex(0), PlaceholderRanch.ChickenId,
+                SoundId.ChickenCluck, SoundId.ChickenCluck, SoundId.ChickenCluck, SoundId.ChickenCluck);
+            FillCreatureVoice(
+                creatures.GetArrayElementAtIndex(1), PlaceholderRanch.CowId, SoundId.CowMoo, SoundId.CowMoo, SoundId.CowMoo, SoundId.CowMoo);
+            FillCreatureVoice(
+                creatures.GetArrayElementAtIndex(2), PlaceholderPets.SparrowId,
+                SoundId.SparrowHappy, SoundId.SparrowBeg, SoundId.SparrowSulk, SoundId.SparrowHuff);
+            FillCreatureVoice(
+                creatures.GetArrayElementAtIndex(3), PlaceholderPets.SquirrelId,
+                SoundId.SquirrelHappy, SoundId.SquirrelBeg, SoundId.SquirrelSulk, SoundId.SquirrelHuff);
+            FillCreatureVoice(
+                creatures.GetArrayElementAtIndex(4), PlaceholderPets.OtterId,
+                SoundId.OtterHappy, SoundId.OtterBeg, SoundId.OtterSulk, SoundId.OtterHuff);
+
+            set.FindProperty("_catVoiceScale").floatValue = CatVoiceScale;
+            set.FindProperty("_softVoiceScale").floatValue = SoftVoiceScale;
+            set.FindProperty("_callScale").floatValue = CallScale;
+            set.FindProperty("_voiceRestSeconds").floatValue = VoiceRestSeconds;
+            set.FindProperty("_voiceCutSeconds").floatValue = VoiceCutSeconds;
+            set.FindProperty("_voiceHushSeconds").floatValue = VoiceHushSeconds;
+            set.FindProperty("_talkMeowShare").floatValue = TalkMeowShare;
+            set.FindProperty("_nightMinute").intValue = NightMinute;
+            set.FindProperty("_eatVoiceChance").floatValue = EatVoiceChance;
+            set.FindProperty("_eatVoiceDelay").floatValue = EatVoiceDelay;
+            set.FindProperty("_sleepVoiceDelay").floatValue = SleepVoiceDelay;
+            set.FindProperty("_friendVoiceDelay").floatValue = FriendVoiceDelay;
+            set.FindProperty("_purrSeconds").floatValue = PurrSeconds;
+            set.FindProperty("_purrFadeSeconds").floatValue = PurrFadeSeconds;
+            set.FindProperty("_greetRadius").floatValue = GreetRadius;
+            set.FindProperty("_greetLeaveRadius").floatValue = GreetLeaveRadius;
+            set.FindProperty("_greetRestSeconds").floatValue = GreetRestSeconds;
+            set.FindProperty("_callMinSeconds").floatValue = CallMinSeconds;
+            set.FindProperty("_callMaxSeconds").floatValue = CallMaxSeconds;
+        }
+
+        private static void FillCatVoice(SerializedProperty entry, string id, float talkChance)
+        {
+            entry.FindPropertyRelative("_id").stringValue = id;
+            entry.FindPropertyRelative("_voice").objectReferenceValue = LoadRequiredAsset<CatVoice>(CatVoiceBuilder.VoicePath(id));
+            entry.FindPropertyRelative("_talkChance").floatValue = talkChance;
+        }
+
+        private static void FillCreatureVoice(SerializedProperty entry, string id, SoundId happy, SoundId beg, SoundId sulk, SoundId huff)
+        {
+            entry.FindPropertyRelative("_id").stringValue = id;
+            entry.FindPropertyRelative("_happy").enumValueIndex = (int)happy;
+            entry.FindPropertyRelative("_beg").enumValueIndex = (int)beg;
+            entry.FindPropertyRelative("_sulk").enumValueIndex = (int)sulk;
+            entry.FindPropertyRelative("_huff").enumValueIndex = (int)huff;
+        }
+
+        // 그려진 바닥을 따른다: 겨울에도 길과 밭흙은 눈에 덮이지 않으므로 제 소리다. 지역을 잇는 포털 칸은 길 위의 발자국으로 그린다
+        private static void FillFloors(SerializedObject set)
+        {
+            var floors = new List<(Object tile, SoundId step)>
+            {
+                (LoadTile("Path"), SoundId.StepPath),
+                (LoadTile("Portal"), SoundId.StepPath),
+                (LoadTile("Soil"), SoundId.StepDirt),
+                (LoadTile("Floor"), SoundId.StepWood),
+                (LoadTile("Door"), SoundId.StepWood),
+            };
+            for (int i = 0; i < GameCalendar.SeasonCount; i++)
+            {
+                floors.Add((LoadRequiredAsset<TileBase>(PlaceholderSeasons.GetGrassTilePath((Season)i)), GrassStep((Season)i)));
+            }
+
+            // 잠긴 밭의 잡초 덮개. 계절마다 같은 수가 이어진다
+            List<Object> weeds = PlaceholderExpansion.LoadWeedTiles();
+            int perSeason = weeds.Count / GameCalendar.SeasonCount;
+            for (int i = 0; i < weeds.Count; i++)
+            {
+                floors.Add((weeds[i], GrassStep((Season)(i / perSeason))));
+            }
+
+            SerializedProperty list = set.FindProperty("_floors");
+            list.arraySize = floors.Count;
+            for (int i = 0; i < floors.Count; i++)
+            {
+                SerializedProperty floor = list.GetArrayElementAtIndex(i);
+                floor.FindPropertyRelative("_tile").objectReferenceValue = floors[i].tile;
+                floor.FindPropertyRelative("_step").enumValueIndex = (int)floors[i].step;
+            }
+
+            set.FindProperty("_stepMinDistance").floatValue = StepMinDistance;
+        }
+
+        private static SoundId GrassStep(Season season)
+        {
+            return season == Season.Winter ? SoundId.StepSnow : SoundId.StepGrass;
+        }
+
+        private static TileBase LoadTile(string name)
+        {
+            return LoadRequiredAsset<TileBase>(PlaceholderArt.TilesFolder + "/TILE_" + name + ".asset");
         }
 
         private static void FillSound(SerializedProperty sound, SoundSpec spec)
@@ -282,6 +455,17 @@ namespace CatGames.CatVillage.Editor
         private static SoundSpec Tone(SoundId id, string clip, SoundTier tier)
         {
             return new SoundSpec(id, clip, tier, 0f, HandInterval, tier > SoundTier.Small ? RewardPriority : HandPriority);
+        }
+
+        // 동물과 펫. 높이를 조금 흔든다: 미끄러지는 소리라 음계가 없다
+        private static SoundSpec Voice(SoundId id, string clip)
+        {
+            return new SoundSpec(id, clip, SoundTier.Small, NoiseJitter, CreatureInterval, VoicePriority);
+        }
+
+        private static SoundSpec Step(SoundId id, string clip)
+        {
+            return new SoundSpec(id, clip, SoundTier.Step, StepJitter, StepInterval, StepPriority);
         }
 
         private static SoundSpec Ui(SoundId id, string clip, float minInterval)

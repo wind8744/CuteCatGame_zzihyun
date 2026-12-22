@@ -320,11 +320,12 @@ ORDER = ("Farm_Till", "Farm_Plant", "Farm_Water", "Farm_Harvest", "Forage_Pick",
 CHAINS = ("Farm_Harvest", "Forage_Pick", "Ranch_Egg", "Ranch_Milk")
 
 
-def table():
-    """[(순간, [(파일 이름, 표의 칸)])]. 표의 순서대로. 시안에서 만든 순간은 sfx.py 의 C 색을 쓴다."""
-    both = {name: e for (c, name), e in {**SFX, **EFFECTS}.items() if c == "C"}
+def table(order=ORDER, sounds=None):
+    """[(순간, [(파일 이름, 표의 칸)])]. order 의 순서대로. 시안에서 만든 순간은 sfx.py 의 C 색을 쓴다.
+    sounds 는 읽을 표다. 비면 이 파일의 효과음이고, 생물과 걸음은 catalog 가 creatures.py 의 표를 넣어 부른다."""
+    both = {name: e for (c, name), e in (sounds or {**SFX, **EFFECTS}).items() if c == "C"}
     out = []
-    for moment_name in ORDER:
+    for moment_name in order:
         full = f"SFX_{moment_name}"
         names = [full] if full in both else sorted(n for n in both if n.startswith(full + "_") and n[len(full) + 1:].isdigit())
         if not names:

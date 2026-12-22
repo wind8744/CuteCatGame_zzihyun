@@ -1,6 +1,6 @@
-"""게임에 넣는 효과음과 징글을 만든다 (M10e S4). 기본은 게임의 Audio/SFX 다. 곡과 환경음은 make_music.py 가 만든다 (들여오기는 S9).
+"""게임에 넣는 효과음과 징글을 만든다 (M10e S4, S5). 기본은 게임의 Audio/SFX 다. 곡과 환경음은 make_music.py 가 만든다 (들여오기는 S9).
 
-  python3 make_sounds.py                      # Games/CatVillage/Assets/_Project/Audio/SFX 에 91개 (효과음 81, 징글 10)
+  python3 make_sounds.py                      # Games/CatVillage/Assets/_Project/Audio/SFX 에 131개 (효과음 81, 생물과 걸음 40, 징글 10)
   python3 make_sounds.py --only Farm_         # 이름에 Farm_ 가 든 것만
   python3 make_sounds.py --out <폴더>          # 다른 폴더에
   python3 make_sounds.py --reel <폴더>         # 만든 뒤 효과음을 §2.5 표의 순서로 모은 릴 (S4_Effects.wav, .m4a, .txt) 을 낸다
@@ -31,6 +31,10 @@ TEXT = {
     "Festival_Chime": "축제 전날", "UI_SoftNo": "받아들였지만 안 된 일", "UI_Tap": "단추", "UI_Open": "창 열기", "UI_Close": "창 닫기",
     "UI_Page": "탭 넘김", "UI_Select": "핫바 고르기 (가장 작은 층)", "Map_Travel": "지도에서 지역을 고름", "Door_Open": "집 문 열기",
     "Door_Close": "집 문 닫기",
+    "Chicken_Cluck": "닭", "Cow_Moo": "소", "Sparrow_Happy": "참새 기쁨", "Sparrow_Beg": "참새 조름", "Sparrow_Sulk": "참새 삐침",
+    "Sparrow_Huff": "참새 흥", "Squirrel_Happy": "다람쥐 기쁨", "Squirrel_Beg": "다람쥐 조름", "Squirrel_Sulk": "다람쥐 삐침",
+    "Squirrel_Huff": "다람쥐 흥", "Otter_Happy": "수달 기쁨", "Otter_Beg": "수달 조름", "Otter_Sulk": "수달 삐침", "Otter_Huff": "수달 흥",
+    "Step_Grass": "걸음, 풀", "Step_Dirt": "걸음, 흙", "Step_Wood": "걸음, 마루", "Step_Snow": "걸음, 눈", "Step_Path": "걸음, 모랫길",
 }
 JINGLES = {
     "SFX_Jingle_Morning_Spring": "아침 (봄)", "SFX_Jingle_Morning_Summer": "아침 (여름)", "SFX_Jingle_Morning_Autumn": "아침 (가을)",
@@ -45,7 +49,7 @@ def reel(source, out):
     out.mkdir(parents=True, exist_ok=True)
     r = Reel(180)
     r.at = 0.4
-    for name, files in effects.table():
+    for name, files in catalog.moments():
         r.note(f"SFX_{name}  {TEXT[name]}, {files[0][1]['tier']} 층" + (f", {len(files)}개" if len(files) > 1 else ""))
         for full, _ in files:
             x = read_wav(source / f"{full}.wav")

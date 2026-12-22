@@ -5,6 +5,6 @@ SFX_Hero_*	ours	Art/Pipeline/sound (catvoice.py, 파일은 make_voices.py 와 ma
 SFX_Mochi_*	ours	Art/Pipeline/sound (catvoice.py, 파일은 make_voices.py 와 makja/sound/cats.py)	CatGames (합성)	-	-
 SFX_Nabi_*	ours	Art/Pipeline/sound (catvoice.py, 파일은 make_voices.py 와 makja/sound/cats.py)	CatGames (합성)	-	-
 SFX_Kkami_*	ours	Art/Pipeline/sound (catvoice.py, 파일은 make_voices.py 와 makja/sound/cats.py)	CatGames (합성)	-	-
-SFX_*	ours	Art/Pipeline/village/sound (sfx.py, effects.py, music.py, voices.py, jingles.py, spring.py, summer.py, autumn.py, winter.py)	CatGames (합성)	-	-
+SFX_*	ours	Art/Pipeline/village/sound (sfx.py, effects.py, creatures.py, music.py, voices.py, jingles.py, spring.py, summer.py, autumn.py, winter.py)	CatGames (합성)	-	-
 BGM_Amb_*	ours	Art/Pipeline/village/sound (ambience.py, 고양이 소리는 공통 catvoice.py)	CatGames (합성)	-	-
 BGM_*	ours	Art/Pipeline/village/sound (music.py, spring.py, summer.py, autumn.py, winter.py, rain.py, evening.py, festival.py, title.py)	CatGames (합성)	-	-

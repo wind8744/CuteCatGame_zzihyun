@@ -645,6 +645,7 @@ namespace CatGames.CatVillage.Editor
         private const float FurButtonHeight = 110f;
         private const string ResidentNamePrefix = "Resident_";
         private const string AudioRootName = "Audio";
+        private const string WorldAudioRootName = "WorldAudio";
         private const string LanguageButtonNamePrefix = "LanguageButton";
 
         internal static void BuildBootScene()
@@ -815,6 +816,7 @@ namespace CatGames.CatVillage.Editor
             RemoveRoot(scene, "UI_Hud");
             RemoveRoot(scene, "EventSystem");
             RemoveRoot(scene, AudioRootName);
+            RemoveRoot(scene, WorldAudioRootName);
 
             Camera camera = FindCamera(scene);
             camera.orthographic = true;
@@ -838,7 +840,7 @@ namespace CatGames.CatVillage.Editor
             SetObject(dayNight, "_camera", camera);
             SetObject(dayNight, "_seasons", seasons);
 
-            // 루트는 GameSession, P_CatPlayer, World, DayCycle, Farming, Economy, Residents, Fishing, Foraging, Quests, Ranch, Atelier, Cooking, Work, Decor, Pets, Almanac, Festival, Map, UI_Hud, EventSystem, Audio 순서로 만든다.
+            // 루트는 GameSession, P_CatPlayer, World, DayCycle, Farming, Economy, Residents, Fishing, Foraging, Quests, Ranch, Atelier, Cooking, Work, Decor, Pets, Almanac, Festival, Map, UI_Hud, EventSystem, Audio, WorldAudio 순서로 만든다.
             var sessionObject = new GameObject("GameSession");
             sessionObject.AddComponent<GameSession>();
 
@@ -1310,7 +1312,8 @@ namespace CatGames.CatVillage.Editor
             SetFloat(forage, "_iconScale", PlaceholderWilds.ForageScale);
 
             UsePointerOnlyUi(CreateEventSystem());
-            CreateAudio(seasons);
+            SoundBoard board = CreateAudio(seasons);
+            CreateWorldAudio(board, worldController, player, camera, ranchSettings, residents, ranchAnimals);
             ApplyButtonSounds(scene);
             ApplyLocalizedFonts(scene);
             SaveScene(scene);
@@ -3678,8 +3681,8 @@ namespace CatGames.CatVillage.Editor
         }
 
         // 소리의 뿌리 (M10e S4). 재생기는 씬의 진입점이 만들고, 여기 있는 것은 사건을 듣고 고르는 쪽이다.
-        // seasons 는 Game 만 준다: 게임의 사건을 듣는 EventSounds 는 Game 에만 있다. Title 은 단추와 창의 소리뿐이다.
-        private static void CreateAudio(SeasonSettings seasons)
+        // seasons 는 Game 만 준다: 게임의 사건을 듣는 EventSounds 와 EventVoices 는 Game 에만 있다. Title 은 단추와 창의 소리뿐이다.
+        private static SoundBoard CreateAudio(SeasonSettings seasons)
         {
             var audioObject = new GameObject(AudioRootName);
             var board = audioObject.AddComponent<SoundBoard>();
@@ -3688,7 +3691,34 @@ namespace CatGames.CatVillage.Editor
             if (seasons != null)
             {
                 SetObject(audioObject.AddComponent<EventSounds>(), "_seasons", seasons);
+                SetString(audioObject.AddComponent<EventVoices>(), "_heroId", VillageAudioBuilder.HeroId);
             }
+
+            return board;
+        }
+
+        // 사건 없이 월드를 보고 내는 작은 소리들 (M10e S5): 가까이 온 고양이에게 하는 인사, 화면 안 동물의 가끔 소리, 주인공의 걸음.
+        private static void CreateWorldAudio(
+            SoundBoard board, WorldController world, GameObject player, Camera view, RanchSettings ranch, List<Object> residents, List<Object> animals)
+        {
+            var audioObject = new GameObject(WorldAudioRootName);
+
+            var greetings = audioObject.AddComponent<NeighborGreetings>();
+            SetObject(greetings, "_board", board);
+            SetObject(greetings, "_world", world);
+            SetObject(greetings, "_player", player.transform);
+            SetObjectArray(greetings, "_residents", residents);
+
+            var calls = audioObject.AddComponent<AnimalCalls>();
+            SetObject(calls, "_board", board);
+            SetObject(calls, "_view", view);
+            SetObject(calls, "_settings", ranch);
+            SetObjectArray(calls, "_animals", animals);
+
+            var steps = audioObject.AddComponent<Footsteps>();
+            SetObject(steps, "_board", board);
+            SetObject(steps, "_world", world);
+            SetObject(steps, "_cat", player.GetComponent<CatAnimator>());
         }
 
         // 씬의 모든 단추가 눌림을 알리게 한다. 만들 때 갈래를 정해 붙인 단추(탭)는 그대로 둔다. 씬을 다 만든 뒤 한 번 돈다.

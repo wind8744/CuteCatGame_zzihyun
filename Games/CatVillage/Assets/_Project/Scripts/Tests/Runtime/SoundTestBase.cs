@@ -1,9 +1,11 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using CatGames.CatVillage.Audio;
 using CatGames.Core;
 using CatGames.Core.Audio;
+using NUnit.Framework;
 
 namespace CatGames.CatVillage.Tests
 {
@@ -12,6 +14,8 @@ namespace CatGames.CatVillage.Tests
     {
         /// <summary>한 소리의 틈(0.05초)과 단추가 기다리는 한 프레임보다 넉넉한 시간 (초).</summary>
         protected const float SettleSeconds = 0.08f;
+
+        private const string AudioRootName = "Audio";
 
         private readonly List<string> _played = new List<string>();
         private readonly List<float> _volumes = new List<float>();
@@ -57,6 +61,25 @@ namespace CatGames.CatVillage.Tests
             yield return PlayModeTestHelpers.WaitForRealSeconds(SettleSeconds);
             yield return null;
             yield return null;
+        }
+
+        /// <summary>
+        /// 실제 Game 씬을 열고 (사건 → 소리의 배선이 그 씬의 것이다) 소리의 뿌리만 남긴다: 다른 주인이 사건을 듣고 하는 일이 소리에 섞이지 않는다.
+        /// </summary>
+        protected IEnumerator OpenAudioRoot()
+        {
+            yield return LoadGameFrozen();
+            GameObject audio = GameObject.Find(AudioRootName);
+            Assert.IsNotNull(audio, "Game 씬에 소리의 뿌리가 없다");
+            Object.DontDestroyOnLoad(audio);
+            yield return PlayModeTestHelpers.DestroySceneObjects(keepsSoundPlayer: true);
+            SceneManager.MoveGameObjectToScene(audio, SceneManager.GetActiveScene());
+
+            // 듣는 귀는 카메라와 함께 사라졌다
+            audio.AddComponent<AudioListener>();
+            ListenToSounds();
+            yield return Settle();
+            ClearPlayed();
         }
 
         private void OnPlayed(SoundCue cue, AudioClip clip, float volume, float pitch)

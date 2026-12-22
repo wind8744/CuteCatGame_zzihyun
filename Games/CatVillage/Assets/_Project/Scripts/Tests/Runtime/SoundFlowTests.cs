@@ -21,6 +21,7 @@ namespace CatGames.CatVillage.Tests
         private const string SettingsName = "UI_Settings";
         private const string MusicRow = "Content/Window/MusicVolume";
         private const string SfxRow = "Content/Window/SfxVolume";
+        private const string HeroYawn = "SFX_Hero_Yawn";
         private const string TabPrefix = "Tab";
         private const float VolumeStep = 0.2f;
         private const float Tolerance = 0.001f;
@@ -82,10 +83,13 @@ namespace CatGames.CatVillage.Tests
             yield return Sleep();
             yield return Settle();
 
+            // 주인공의 하품은 자장가 뒤에 실제 시간으로 얹힌다. 창과의 앞뒤는 페이드에 달렸으므로 따로 센다
+            Assert.AreEqual(1, PlayedClips.Count(clip => clip == HeroYawn), "잠들 때의 하품: " + string.Join(", ", PlayedClips));
+
             // 정산을 닫는 단추는 창 닫힘이 답한다. 아침 징글은 그 뒤에 온다
             CollectionAssert.AreEqual(
                 new[] { "SFX_Jingle_Sleep", "SFX_UI_Open", "SFX_UI_Close", "SFX_Jingle_Morning_Spring" },
-                PlayedClips);
+                PlayedClips.Where(clip => clip != HeroYawn));
         }
 
         [UnityTest]

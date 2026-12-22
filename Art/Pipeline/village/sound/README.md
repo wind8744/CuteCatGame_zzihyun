@@ -1,12 +1,12 @@
 # 마을의 소리
 
-CatVillage 의 소리를 합성한다 (`Docs/CatVillage/milestones/M10e-sound.md`). 거르개·악기·악보·고양이 성대·검사는 공통 파이프라인 `Art/Pipeline/sound/` 에 있다. 시안 (S1), 효과음과 징글 (S4), 완성 곡·환경음 (S7) 을 만든다. 게임 폴더에 든 것은 `Games/CatVillage/Assets/_Project/Audio/SFX/` 의 효과음 81 과 징글 10 이다. 곡과 환경음은 아직 넣지 않았다.
+CatVillage 의 소리를 합성한다 (`Docs/CatVillage/milestones/M10e-sound.md`). 거르개·악기·악보·고양이 성대·검사는 공통 파이프라인 `Art/Pipeline/sound/` 에 있다. 시안 (S1), 효과음과 징글 (S4), 동물·펫의 목소리와 걸음 (S5), 완성 곡·환경음 (S7) 을 만든다. 게임 폴더에 든 것은 `Games/CatVillage/Assets/_Project/Audio/SFX/` 의 효과음 81, 생물과 걸음 40, 징글 10 이다. 고양이의 목소리는 여기서 만들지 않는다 (공통 패키지 `com.catgames.cats` 의 파일을 쓴다). 곡과 환경음은 아직 넣지 않았다.
 
 ```bash
 cd Art/Pipeline/village/sound
 python3 make_sketches.py --out <폴더>                             # parts/ 조각 98개, reels/ 릴 셋 (wav, m4a, 시간표 txt). 30초쯤
 python3 check_sounds.py --dir <폴더> --repeat --sheet <그림 폴더>   # 검사, 다시 만들어 바이트 비교, 스펙트로그램
-python3 make_sounds.py                                           # 효과음 81 과 징글 10 을 게임 폴더에 쓴다. 4초쯤. --reel <폴더> 는 표 순서대로 모은 릴 (m4a, 시간표 txt)
+python3 make_sounds.py                                           # 효과음 81, 생물과 걸음 40, 징글 10 을 게임 폴더에 쓴다. 4초쯤. --reel <폴더> 는 표 순서대로 모은 릴 (m4a, 시간표 txt)
 python3 check_sounds.py --set effects --repeat --sheet <그림 폴더>  # 게임 폴더의 효과음을 검사
 python3 make_music.py --out <폴더>                                # parts/{Music,Jingle,Ambience}/, listen/ 들어 볼 것 (m4a 160k, 시간표 txt). 네 갈래로 3분쯤
 python3 make_music.py --out <폴더> --only Summer                  # 이름에 Summer 가 든 것만 (곡을 고칠 때)
@@ -19,6 +19,7 @@ python3 check_sounds.py --set music --dir <폴더> --repeat --sheet <그림 폴�
 |---|---|
 | `sfx.py` | 효과음과 큰 징글. `@moment(이름, 층, 변형 수, 색)` 하나가 한 순간. 크기 층 `TIERS`, 이어 하기 음 `CHAIN` |
 | `effects.py` | 나머지 효과음 서른 순간 (C 색). 같은 `@moment` 로 표 `EFFECTS` 에 올린다. 설계 표의 순서 `ORDER`, 이어 하는 소리 `CHAINS` |
+| `creatures.py` | 닭·소의 소리, 참새·다람쥐·수달의 기쁨 둘·조름·삐침·"흥", 걸음 다섯 바닥 (풀, 흙, 마루, 눈, 모랫길) 의 네 변형 (S5). 같은 `@moment` 로 표 `CREATURES` 에 올린다. 순서는 그 파일의 `ORDER` |
 | `music.py` | S1 시안의 봄 주제와 아침 징글. 마을의 편성 (뜯는 화음, 둥근 저음, 펼친 화음, 일렉트릭 피아노, 셰이커) 은 `Song` 에. 완성 곡의 틀 `Form` (구간, 구간마다 크기, 끝의 느려짐, 고리) 과 `Piece` (왈츠 반주, 타악 박, 빗방울 음) |
 | `spring.py` | 완성 봄 곡 `BGM_Day_Spring_Full`·`_Light` (한 악보, 편곡 둘) 와 봄 아침 징글. 구조는 파일 머리에. 다른 곡의 본보기 (`Form` 보다 먼저 지어 제 함수를 쓴다) |
 | `summer.py`, `autumn.py`, `winter.py` | 계절 곡 (편곡 둘씩) 과 그 계절의 아침 징글. 구조는 파일 머리에 |
@@ -27,7 +28,7 @@ python3 check_sounds.py --set music --dir <폴더> --repeat --sheet <그림 폴�
 | `ambience.py` | 환경음 열둘. 고리 판 (`Bed`), 바람, 새 다섯 종, 귀뚜라미, 매미, 개구리, 비, 물방울, 졸졸, 고양이들의 웅성거림 |
 | `make_music.py` | 곡·징글·환경음과 들어 볼 것 (곡마다 m4a, 전체 훑기 릴, 아침 차례, 보상을 얹은 판) |
 | `voices.py` | 고양이 목소리 시안 둘. A 는 냥막자와 같은 바이트, B 는 같은 성대의 마을 판 |
-| `catalog.py` | 소리 목록. `parts()` 는 시안, `effects()` 는 게임의 효과음 81 과 징글 10, `songs()` 는 완성 곡 12 와 징글 10, `ambiences()` 는 환경음 12. 만들기와 검사가 이것만 본다 |
+| `catalog.py` | 소리 목록. `parts()` 는 시안, `effects()` 는 게임의 효과음 81, 생물과 걸음 40, 징글 10, `songs()` 는 완성 곡 12 와 징글 10, `ambiences()` 는 환경음 12. 만들기와 검사가 이것만 본다 |
 | `make_sounds.py` | 효과음과 징글을 게임 폴더에 쓰고 릴을 만든다. `--only <이름>` 은 그 이름이 든 것만 |
 | `make_sketches.py` | 조각과 릴 셋 |
 | `check_sounds.py` | 공통 검사 + 층 순서·부드러움·음계·라이선스 + Q3 A 가 냥막자 파일과 같은 바이트인지 |
@@ -36,10 +37,11 @@ python3 check_sounds.py --set music --dir <폴더> --repeat --sheet <그림 폴�
 ## 정한 것
 
 - **크기 층은 파일에 굽는다**: 걸음 −33, UI −27, 작은 −22, 중간 −19, 큰 −17, 하루 징글 −19 (가장 큰 0.2 초, 냥막자와 같은 잣대). 곡은 전체 −20. 검사가 층마다 1 dB 안인지와 순서를 본다.
-- **부드러움**: UI 와 거절, 놓침, 빈 거둠, 핫바 (나중에 걸음) 는 첫머리를 10 ms 눕힌다. 검사는 4 kHz 위 힘의 몫 ≤ 0.12, 5 ms 사이에 오르는 몫 ≤ 0.72 (바로 터지는 딱은 0.9 쯤) 를 본다.
+- **부드러움**: UI 와 거절, 놓침, 빈 거둠, 핫바, 걸음은 첫머리를 10 ms 눕힌다 (걸음은 `tread` 가 22 ms). 검사는 4 kHz 위 힘의 몫 ≤ 0.12, 5 ms 사이에 오르는 몫 ≤ 0.72 (바로 터지는 딱은 0.9 쯤) 를 본다.
 - **음계**: 음이 있는 효과음과 징글은 C 장조 5음 (C D E G A) 만, 곡은 그 곡의 조 안의 음만 낸다. 소리를 만들 때 낸 음을 적어 두었다가 (`sfx.tone`, `Song.notes`) 검사가 본다.
 - **이어 하기는 칸마다 파일이다** (`SFX_Farm_Harvest_01`–`06` 이 0, 2, 4, 7, 9, 12 반음). 실행 중에 한 파일의 높이를 올리면 흙 소리까지 올라가 +12 반음에서 다람쥐 소리가 되고, `SoundCue` 의 높이 흔들기 (±2–6 %, 즉 ±35–100 cents) 가 음을 음계 밖으로 민다. 그래서 **음이 있는 소리의 cue 는 높이 흔들기를 0 으로** 한다.
 - **소리를 하나 더하기**: `effects.py` 에 `@moment` 하나와 `ORDER` 한 줄 → `make_sounds.py`, 검사 → 게임의 `SoundId` 와 `VillageAudioBuilder` 의 표에 한 줄씩 → 빌더. 들여오기는 빌더가 이름과 길이로 정한다 (0.4 초까지는 풀어 두고, 음이 없는 짧은 소리만 ADPCM. 맑은 음은 지글거려 짧아도 Vorbis).
+- **생물의 소리는 음계 검사를 받지 않는다.** 새와 짐승의 높이는 미끄러져서 한 음에 머물지 않는다. 높이는 `SoundCue` 의 흔들기로 조금씩 달라진다.
 - 빈 꼬리는 −50 dB 에서 자른다 (`layers.trim_tail`).
 - **곡의 검사** (`--set music`, 곡·징글·환경음): 크기 (곡 −20, 환경음 −28 LUFS 전체, 징글은 층) 에서 0.5 dB 안, 꼭대기 −1 dBTP 아래, 곡마다 정한 길이, 지글거림 (8 kHz 위 몫 ≤ 0.002, 환경음은 ≤ 0.04) 과 거친 곳 (2 ms 안의 12 kHz 위 몫 ≤ 0.1, `checks.roughness`), 그 곡의 조 밖의 음 없음 (징글은 C 장조 5음), 한 박 넘게 머무는 선율 음이 화음 음의 반음 위에 걸리지 않음 (`rules.clashes`), 곡마다 정한 가장 작은 구간과 가장 큰 구간 (`Form.quiet`·`loud`, Intro·Outro 는 빼고), 고리의 이음매 (타이틀·축제·환경음), 환경음의 튀는 소리 (꼭대기 − 전체 ≤ 20 dB). 보상 음이 화음 음의 반음 위가 되는 몫 (`rules.reward_clash`) 과 환경음 3 초 크기의 고름은 알림만 한다.
 - **곡은 C 장조 아니면 F 장조**다 (설계는 C·F·G). 보상 음은 C 장조 5음이라 어느 곡과도 조가 같다. C 장조에서는 G·Em 화음 위의 C 가 B 의 반음 위가 되고 (봄 곡에서 23 % 의 시간), G 장조에서는 그 몫이 54 % 라 쓰지 않았다. F 장조에는 보상 음이 반음 위가 되는 화음 음이 없다 (0 %). 그래서 보상이 가장 잦은 여름·가을·비·저녁을 F 로 두었다.

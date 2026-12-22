@@ -8,7 +8,7 @@ using CatGames.Core.Events;
 namespace CatGames.CatVillage.Audio
 {
     /// <summary>
-    /// Game 씬의 사건을 소리로 바꾼다. 어떤 순간에 무엇이 나는지의 표가 이 파일이다 (M10e §2.5). 겹침과 틈은 SoundBoard 가 맡는다.
+    /// Game 씬의 사건을 소리로 바꾼다. 어떤 순간에 무엇이 나는지의 표가 이 파일이다 (M10e §2.5). 목소리의 표는 EventVoices 다. 겹침과 틈은 SoundBoard 가 맡는다.
     /// 여기 없는 사건은 일부러 조용하다 (§2.7): 시각과 날씨, 대상 꺾쇠, 일반 안내, ItemAdded·ItemSpent·CoinsChanged·FedChanged 그 자체.
     /// </summary>
     [RequireComponent(typeof(SoundBoard))]
@@ -183,7 +183,7 @@ namespace CatGames.CatVillage.Audio
 
         private void OnAnimalTouched(AnimalTouched message)
         {
-            // 하트가 뜨거나 동물이 기뻐하는 손길에만. 오늘 이미 만진 동물은 목소리만 낸다 (S5)
+            // 하트가 뜨거나 동물이 기뻐하는 손길에만. 오늘 이미 만진 동물은 목소리만 낸다 (EventVoices)
             if (message.IsTendedNow || message.IsFirstTouch)
             {
                 _board.Request(SoundId.HeartPop);
@@ -205,7 +205,7 @@ namespace CatGames.CatVillage.Audio
 
         private void OnPetNotice(PetNotice message)
         {
-            // 조름, 삐침, 안 먹음, 따라옴은 펫의 목소리다 (S5)
+            // 조름, 삐침, 안 먹음, 배부름, 따라옴, 집에 있음은 펫의 목소리만 난다 (EventVoices)
             switch (message.Kind)
             {
                 case PetNoticeKind.Liked:
@@ -221,7 +221,7 @@ namespace CatGames.CatVillage.Audio
 
         private void OnGiftReacted(GiftReacted message)
         {
-            // 나머지 취향은 주민의 목소리다 (S5)
+            // 나머지 취향은 주민의 목소리만 난다 (EventVoices)
             if (message.Taste == GiftTaste.Loved)
             {
                 _board.Request(SoundId.GiftLoved);
