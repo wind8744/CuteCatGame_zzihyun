@@ -3,6 +3,9 @@ using System.Threading;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.UI;
+using CatGames.CatVillage.Core;
+using CatGames.Core;
+using CatGames.Core.Events;
 
 namespace CatGames.CatVillage.UI
 {
@@ -230,6 +233,10 @@ namespace CatGames.CatVillage.UI
 
             _picked = _isHere[index] ? NoCard : index;
             _isOpen = false;
+            if (_picked != NoCard && Services.TryGet(out EventBus bus))
+            {
+                bus.Publish(new MapRegionPicked());
+            }
         }
 
         private void OnCloseButtonClicked()

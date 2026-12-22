@@ -4,12 +4,14 @@
 
 ```bash
 cd Art/Pipeline/makja/sound
-python3 make_sounds.py                                  # Games/CatMakja/Assets/_Project/Audio/{SFX,BGM} 에 전부 (맥미니에서 46초)
+python3 make_sounds.py                                  # Games/CatMakja/Assets/_Project/Audio/{SFX,BGM} 에 전부, 고양이 목소리만 공통 패키지에 (맥미니에서 46초)
 python3 make_sounds.py --only Hit_                      # 일부만
 python3 check_sounds.py --repeat --sheet <그림 폴더>      # 검사, 다시 합성해 바이트 비교, 스펙트로그램
 python3 make_sounds.py --alt --out <폴더>                # 고르지 않은 안 (리코더·멜로디언 학예회). 게임 폴더에는 넣지 않는다
-python3 make_demo.py --out <폴더>                        # 2분 안에 들어 보는 파일 하나와 목록
+python3 make_demo.py --out <폴더>                        # 2분 안에 들어 보는 파일 하나와 목록 (게임 폴더와 패키지의 소리로)
 ```
+
+고양이 목소리 (`SFX_{Hero,Mochi,Nabi,Kkami}_*`) 는 공통 패키지 `Shared/com.catgames.cats/Runtime/Voices/<Cat>/` 에 산다 (M10e S2). `make_sounds.py` 가 그곳에 쓰고 `make_demo.py` 가 그곳에서 읽는다. `--out` / `--dir` 로 다른 폴더를 주면 목소리도 그 폴더의 `SFX/` 에 있다.
 
 | 파일 | 하는 일 |
 |---|---|
@@ -43,13 +45,13 @@ python3 make_demo.py --out <폴더>                        # 2분 안에 들어 
 
 ## Unity 들여오기
 
-`MakjaAudioBuilder` 가 이름과 길이로 건다.
+`MakjaAudioBuilder` 가 이름과 길이로 건다. 고양이 목소리는 패키지의 `CatVoiceBuilder` 가 같은 규칙으로 건다.
 
 | 묶음 | Load Type | 압축 | 그 밖 |
 |---|---|---|---|
 | 효과음 0.4초까지 | Decompress On Load | ADPCM | Force To Mono, Preload |
 | 효과음 그보다 긴 것 | Compressed In Memory | ADPCM | 위와 같다 |
-| 목소리와 맑은 음 (`MakjaAudioBuilder.IsTone`) | 길이는 위와 같다 | Vorbis 70 | ADPCM 으로 누르면 빈 대역에 지글거림이 남는다 (실측) |
+| 맑은 음 (`MakjaAudioBuilder.IsTone`) 과 목소리 (`CatVoiceBuilder`) | 길이는 위와 같다 | Vorbis 70 | ADPCM 으로 누르면 빈 대역에 지글거림이 남는다 (실측) |
 | `BGM_Match_*`, `BGM_Rush_*` | Compressed In Memory | Vorbis 55 | 미리 읽지 않는다: 그 맵을 할 때 뒤에서 읽고 끝나면 내린다. 두 곡이 같은 표본에서 시작해야 해서 스트리밍하지 않는다 |
 | `BGM_Win_*`, `BGM_Lose_*` | Compressed In Memory | Vorbis 55 | Preload: 정해진 때에 바로 나와야 한다 |
 | `BGM_Title`, `BGM_Ending` | Streaming | Vorbis 55 | |

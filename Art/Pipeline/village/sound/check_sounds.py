@@ -2,11 +2,13 @@
 
   python3 check_sounds.py --dir <make_sketches 의 --out>                  # 조각 검사
   python3 check_sounds.py --dir <폴더> --repeat --sheet <그림 폴더>         # 다시 만들어 바이트 비교, 스펙트로그램
+  python3 check_sounds.py --set effects --repeat                          # 게임에 넣은 효과음과 징글 (S4). --dir 을 주면 그 폴더
   python3 check_sounds.py --set music --dir <make_music 의 --out> --repeat  # 완성 곡 (S7)
 
 보는 것 (공통 checks.py): 꼭대기, 치우침, 끝 처리, 잘림, 작은 스피커
 더한 것 (공통 rules.py): 층 순서, 부드러움, 음계, 라이선스 목록
 마을만의 것: Q3 A 의 냥막자 종류가 냥막자 파일과 같은 바이트인가
+효과음 (--set effects): 위의 것 모두 (냥막자 비교만 빼고) + 징글의 길이, 폴더에 목록 밖의 파일이 없는지
 곡 (--set music): 곡 12, 징글 10, 환경음 12.
   목표 크기 (곡 −20·환경음 −28 LUFS 전체, 징글은 층의 크기를 가장 큰 0.2 초로) 에서 0.5 dB 안, 길이, 지글거림·거친 곳 (checks.roughness),
   음계 (곡은 그 곡의 조, 징글은 C 장조 5음), 고리의 이음매 (타이틀·축제·환경음),
@@ -30,6 +32,7 @@ import numpy as np  # noqa: E402
 
 from checks import CLICK, HISS, check, roughness, sheet  # noqa: E402
 from dsp import k_power, secs  # noqa: E402
+from make_sounds import SFX_DIR  # noqa: E402
 from rules import clashes, license_report, off_scale, read_licenses, reward_clash, soft_bad, softness, tier_report  # noqa: E402
 from score import PENTATONIC  # noqa: E402
 
@@ -44,12 +47,16 @@ def digest(path):
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("--dir", required=True)
+    p.add_argument("--dir", default="")
     p.add_argument("--sheet", default="")
     p.add_argument("--repeat", action="store_true")
-    p.add_argument("--set", choices=("sketches", "music"), default="sketches")
+    p.add_argument("--set", choices=("sketches", "effects", "music"), default="sketches")
     p.add_argument("--jobs", type=int, default=1)
     a = p.parse_args()
+    if a.set == "effects":
+        return check_effects(Path(a.dir) if a.dir else SFX_DIR, a.repeat, a.sheet)
+    if not a.dir:
+        p.error("--dir 을 준다")
     if a.set == "music":
         return check_music(Path(a.dir), a.repeat, a.sheet, a.jobs)
     root = Path(a.dir)
@@ -108,6 +115,64 @@ def main():
         sheet(pick(lambda q: q.group.startswith("Q2") and not q.music), out / "sheet_q2_jingles.png", cols=2, w=500, h=200)
         sheet(pick(lambda q: q.music), out / "sheet_q2_music.png", cols=1, w=1400, h=260)
         sheet(pick(lambda q: q.group.startswith("Q3")), out / "sheet_q3.png", cols=10, px_per_sec=170)
+    print("통과" if not fail else f"어긋난 것 {fail}")
+    return 1 if fail else 0
+
+
+def check_effects(root, repeat, sheet_dir):
+    """게임의 Audio/SFX. 순간마다의 변형이 서로 다른 바이트인지, 폴더에 목록 밖의 파일이 없는지도 본다."""
+    fail, items, seen = 0, [], {}
+    parts = catalog.effects()
+    print(f"{'이름':32s} {'초':>5s} {'꼭대기':>6s} {'크기':>6s} {'작은':>5s} {'4k위':>5s} {'기울기':>5s}  어긋남")
+    for part in parts:
+        f = root / f"{part.name}.wav"
+        if not f.exists():
+            print(f"{part.name}: 파일 없음")
+            fail += 1
+            continue
+        r, x = check(f, (part.group, False), False)
+        hf, slope = softness(x)
+        bad = list(r["bad"]) + (soft_bad(hf, slope) if part.soft else [])
+        notes = part.make()[1]
+        wrong = off_scale(notes, part.scale)
+        if wrong:
+            bad.append("음계 밖 " + " ".join(wrong))
+        if part.length and not part.length[0] <= r["sec"] <= part.length[1]:
+            bad.append(f"길이 {r['sec']:.1f} (범위 {part.length})")
+        if part.tier not in sfx.ORDER and abs(r["lufs"] - part.target) > 0.5:
+            bad.append(f"크기 {r['lufs']:.1f} (목표 {part.target})")
+        same = seen.setdefault(digest(f), part.name)
+        if same != part.name:
+            bad.append("같은 바이트 " + same)
+        mark = ("*" if part.soft else " ") + ("♪" if notes else " ")
+        print(f"{part.name:32s} {r['sec']:5.2f} {r['tp']:6.2f} {r['lufs']:6.1f} {r['phone']:5.1f} {hf:5.2f} {slope:5.2f} {mark} {' '.join(bad)}")
+        fail += bool(bad)
+        r["name"] = part.name.replace("SFX_", "")
+        items.append((part, r, x))
+    print("\n층 순서 (가장 큰 0.2 초)")
+    lines, n = tier_report([(q.name, q.tier, r["lufs"]) for q, r, _ in items if q.tier in sfx.ORDER], sfx.TIERS, sfx.ORDER)
+    print("\n".join(lines))
+    fail += n
+    print("\n라이선스 목록")
+    lines, n = license_report([root / f"{q.name}.wav" for q in parts], read_licenses(LICENSES))
+    print("\n".join(lines))
+    fail += n
+    extra = sorted({f.stem for f in root.glob("*.wav")} - {q.name for q in parts})
+    if extra:
+        print("목록에 없는 파일: " + " ".join(extra))
+        fail += len(extra)
+    size = sum(r["kb"] for _, r, _ in items) / 1024
+    print(f"\n{len(items)}개, {sum(r['sec'] for _, r, _ in items):.1f}초, WAV {size:.1f} MB  (* 부드러움 검사, ♪ 음계 검사)")
+    if repeat:
+        with tempfile.TemporaryDirectory() as t:
+            subprocess.run([sys.executable, str(HERE / "make_sounds.py"), "--out", t], check=True, capture_output=True)
+            diff = [q.name for q, _, _ in items if digest(root / f"{q.name}.wav") != digest(Path(t) / f"{q.name}.wav")]
+        print(f"다시 만들기: {len(items)}개 " + ("모두 같은 바이트" if not diff else f"다름 {diff}"))
+        fail += bool(diff)
+    if sheet_dir:
+        out = Path(sheet_dir)
+        out.mkdir(parents=True, exist_ok=True)
+        sheet([(r, x) for q, r, x in items if "Jingle" not in q.name], out / "sheet_effects.png", cols=12, px_per_sec=170)
     print("통과" if not fail else f"어긋난 것 {fail}")
     return 1 if fail else 0
 

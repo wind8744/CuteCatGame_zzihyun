@@ -315,7 +315,7 @@ namespace CatGames.CatVillage.Editor.Tests
         }
 
         [Test]
-        public void FestivalNotice_InRuntime_HasOnePublisherFileAndOneSubscriber()
+        public void FestivalNotice_InRuntime_HasOnePublisherFileAndTwoSubscribers()
         {
             const string publishWord = "new FestivalNotice(";
             const string subscribeWord = "Subscribe<FestivalNotice>";
@@ -349,10 +349,10 @@ namespace CatGames.CatVillage.Editor.Tests
                 }
             }
 
-            // 새 안내는 축제의 주인 한 파일에서만 나고, 안내 하나만 듣는다. 단계는 깃발 하나만 듣는다.
+            // 새 안내는 축제의 주인 한 파일에서만 나고, 안내와 소리 (M10e S4) 만 듣는다. 단계는 깃발 하나만 듣는다.
             CollectionAssert.AreEqual(new[] { ControllerFileName }, publishers, "축제의 안내를 내는 파일");
-            CollectionAssert.AreEqual(new[] { NoticeFileName }, subscribers, "축제의 안내를 듣는 파일");
-            Assert.AreEqual(1, subscribeCount, "축제의 안내를 듣는 곳의 수");
+            CollectionAssert.AreEquivalent(new[] { NoticeFileName, "EventSounds.cs" }, subscribers, "축제의 안내를 듣는 파일");
+            Assert.AreEqual(2, subscribeCount, "축제의 안내를 듣는 곳의 수");
             CollectionAssert.AreEqual(new[] { HudFileName }, phaseSubscribers, "축제의 단계를 듣는 파일");
             Assert.AreEqual(1, phaseSubscribeCount, "축제의 단계를 듣는 곳의 수");
         }

@@ -9,14 +9,16 @@ using CatGames.CatVillage.Core;
 using CatGames.Core.Settings;
 using CatGames.Core;
 using CatGames.Core.Events;
+using CatGames.UI;
 
 namespace CatGames.CatVillage.UI
 {
     /// <summary>
-    /// 설정 창. 언어 버튼 둘, 조작 손 버튼 둘(오른손·왼손, M10d R2 좌우 반전), Close 다. Game 의 창에는 맨 아래에 "타이틀로" 버튼이 더 있다 (M10d R4).
+    /// 설정 창. 언어 버튼 둘, 조작 손 버튼 둘(오른손·왼손, M10d R2 좌우 반전), 음악과 효과음의 음량 줄(M10e S4), Close 다. Game 의 창에는 맨 아래에 "타이틀로" 버튼이 더 있다 (M10d R4).
     /// 타이틀로는 확인 창으로 한 번 묻고, 예면 창을 닫으며 ShowAsync 가 true 를 돌려준다. 저장과 씬 전환은 창을 띄운 쪽(DayCycle)이 한다. 아니오면 창은 그대로 떠 있다.
     /// 조작 손 버튼은 기기 설정에 저장하고 버스에 HandednessChanged 를 낸다 (Game 의 HUD 가 그 자리에서 배치를 바꾼다). 고른 칸은 기기 설정에서 읽어 칠한다. 언어 버튼은 먼저 기기 설정에 고른 언어를 저장하고, 그다음 패키지의 SelectedLocale 에 대입한다
     /// (런타임에서 그 대입은 이 파일 하나다). 화면은 같은 프레임에 새 언어로 바뀌고 창은 열린 채다.
+    /// 음량은 누를 때마다 기기 설정에 저장하고, 소리 재생기가 매 프레임 그 값을 따른다 (여기서 재생기를 부르지 않는다).
     /// 고른 칸은 SelectedLocale 에서 읽어 칠한다 (이 컴포넌트는 언어를 따로 기억하지 않는다).
     /// Game 에서는 DayCycle 이 ShowAsync 로 띄우고 (시계가 멈춘 독점 흐름), Title 에서는 TitleScreen 이 Open 으로 연다.
     /// </summary>
@@ -33,6 +35,8 @@ namespace CatGames.CatVillage.UI
         [Tooltip("Right-handed then left-handed.")]
         [SerializeField] private Button[] _handButtons = new Button[0];
         [SerializeField] private Image[] _handMarks = new Image[0];
+        [SerializeField] private SettingVolume _music;
+        [SerializeField] private SettingVolume _sfx;
         [Tooltip("Optional. Game only: asks once, then closes the window and makes ShowAsync return true.")]
         [SerializeField] private Button _titleButton;
         [SerializeField] private ModalPanel _titleConfirm;
@@ -80,6 +84,8 @@ namespace CatGames.CatVillage.UI
                 _handButtons[i].onClick.AddListener(_handActions[i]);
             }
 
+            _music.Changed += OnMusicVolumeChanged;
+            _sfx.Changed += OnSfxVolumeChanged;
             if (_titleButton != null)
             {
                 _titleButton.onClick.AddListener(OnTitleButtonClicked);
@@ -101,6 +107,8 @@ namespace CatGames.CatVillage.UI
                 _handButtons[i].onClick.RemoveListener(_handActions[i]);
             }
 
+            _music.Changed -= OnMusicVolumeChanged;
+            _sfx.Changed -= OnSfxVolumeChanged;
             if (_titleButton != null)
             {
                 _titleButton.onClick.RemoveListener(OnTitleButtonClicked);
@@ -123,6 +131,7 @@ namespace CatGames.CatVillage.UI
             _content.SetActive(true);
             WindowAnnouncer.Opened();
             RefreshMarks();
+            ShowVolumes();
         }
 
         /// <summary>창을 끈다. 떠 있지 않으면 아무것도 하지 않는다.</summary>
@@ -196,6 +205,25 @@ namespace CatGames.CatVillage.UI
             {
                 _handMarks[i].color = (i == LeftHandIndex) == isLeftHanded ? _pickedColor : _plateColor;
             }
+        }
+
+        private void ShowVolumes()
+        {
+            if (Services.TryGet(out DeviceSettings settings))
+            {
+                _music.Show(settings.MusicVolume);
+                _sfx.Show(settings.SfxVolume);
+            }
+        }
+
+        private void OnMusicVolumeChanged(float volume)
+        {
+            Services.Get<DeviceSettings>().SetMusicVolume(volume);
+        }
+
+        private void OnSfxVolumeChanged(float volume)
+        {
+            Services.Get<DeviceSettings>().SetSfxVolume(volume);
         }
 
         // 저장이 먼저다 (언어와 같은 까닭). 그다음 HUD 에 알린다.

@@ -15,6 +15,7 @@ using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
 using UnityEngine.Tilemaps;
 using UnityEngine.UI;
+using CatGames.CatVillage.Audio;
 using CatGames.CatVillage.Core;
 using CatGames.CatVillage.Data;
 using CatGames.CatVillage.Gameplay;
@@ -453,24 +454,46 @@ namespace CatGames.CatVillage.Editor
         private const string PrimaryButtonName = "PrimaryButton";
         private const string SecondaryButtonName = "SecondaryButton";
 
-        // 설정 창. 가게 창과 같은 틀(960 × 540, 아랫변은 안내의 윗변 위)이다. 창 안의 좌표는 창의 가운데가 원점이다:
-        // 머리줄(y ShopHeaderY)에 제목(-460..-140)과 Close(220..460), 그 아래 줄 둘: 언어(y 40)와 조작 손(y -130, M10d R2 좌우 반전).
-        // 줄마다 왼쪽에 글자(-440..-140), 오른쪽에 버튼 둘(270 × 110: -100..170, 190..460).
-        private const float SettingsTitleX = -300f;
+        // 설정 창. 가게 창과 같은 높이와 자리(540, 아랫변은 안내의 윗변 위)이고 폭만 넓다: 가장 낮은 캔버스에 줄을 더할 높이가 없어 소리의 줄을 오른쪽 열에 둔다 (M10e S4).
+        // 폭 1540 은 일꾼 창과 같고 가장 좁은 화면(4:3, 캔버스 폭 1662)에 든다. 창 안의 좌표는 창의 가운데가 원점이다:
+        // 머리줄(y ShopHeaderY)에 제목(-720..-400)과 Close(480..720). 그 아래 두 줄(y 40, -130) 의 왼쪽 열은 언어와 조작 손, 오른쪽 열은 음악과 효과음이다.
+        // 왼쪽 열은 글자(-720..-490)와 버튼 둘(272 × 110: -480..-208, -198..74), 오른쪽 열은 음량 줄 하나(96..734)다.
+        private const float SettingsWindowWidth = 1540f;
+        private const float SettingsTitleX = -560f;
         private const float SettingsTitleWidth = 320f;
         private const float SettingsHeaderHeight = 96f;
-        private const float SettingsCloseX = 340f;
+        private const float SettingsCloseX = 600f;
         private const float SettingsCloseWidth = 240f;
-        private const float SettingsRowLabelX = -290f;
-        private const float SettingsLanguageLabelWidth = 300f;
+        private const float SettingsRowLabelX = -605f;
+        private const float SettingsLanguageLabelWidth = 230f;
         private const float SettingsLanguageLabelFontSize = 48f;
         private const float SettingsLanguageRowY = 40f;
         private const float SettingsHandRowY = -130f;
-        private const float SettingsRowButtonFirstX = 35f;
-        private const float SettingsLanguageButtonPitch = 290f;
-        private const float SettingsLanguageButtonWidth = 270f;
+        private const float SettingsRowButtonFirstX = -344f;
+        private const float SettingsLanguageButtonPitch = 282f;
+        private const float SettingsLanguageButtonWidth = 272f;
         private const float SettingsLanguageButtonHeight = 110f;
         private const string HandButtonNamePrefix = "HandButton";
+
+        // 음량 줄 (M10e S4). 줄의 가운데가 원점이다: 글자(-319..-119), 덜 단추(-53), 칸 다섯(101 을 가운데로 36 간격), 더 단추(255).
+        // 두 단추는 그림(100 × 110)보다 누르는 영역이 넓어 MinHitSize 다. 칸 다섯이라 한 번에 20 % 씩 움직인다.
+        private const string SettingsMusicName = "MusicVolume";
+        private const string SettingsSfxName = "SfxVolume";
+        private const int SettingsVolumeSteps = 5;
+        private const float SettingsVolumeX = 415f;
+        private const float SettingsVolumeWidth = 638f;
+        private const float SettingsVolumeLabelX = -219f;
+        private const float SettingsVolumeLabelWidth = 200f;
+        private const float SettingsVolumeLessX = -53f;
+        private const float SettingsVolumeMoreX = 255f;
+        private const float SettingsVolumeButtonWidth = 100f;
+        private const float SettingsVolumePipX = 101f;
+        private const float SettingsVolumePipPitch = 36f;
+        private const float SettingsVolumePipWidth = 28f;
+        private const float SettingsVolumePipHeight = 72f;
+
+        // 칸은 창 안의 판(Plate)의 틀을 작게 그린 것이다. 모서리가 칸의 폭을 넘지 않게 줄인다.
+        private const float SettingsVolumePipBorderScale = 3f;
 
         // Game 의 설정 창은 맨 아래에 "타이틀로" 줄이 더 있어 그만큼 높다 (M10d R4). 가운데(WindowCenterY)는 같고 위·아래로 반씩 자란다:
         // 가장 낮은 캔버스(19.5:9, 높이 979)에서 위 시계 판·아래 안내와 32 씩 떨어진다. 위의 줄들은 창의 윗변에서 Title 의 창과 같은 거리에 있다.
@@ -621,6 +644,7 @@ namespace CatGames.CatVillage.Editor
         private const float FurButtonWidth = 360f;
         private const float FurButtonHeight = 110f;
         private const string ResidentNamePrefix = "Resident_";
+        private const string AudioRootName = "Audio";
         private const string LanguageButtonNamePrefix = "LanguageButton";
 
         internal static void BuildBootScene()
@@ -644,6 +668,7 @@ namespace CatGames.CatVillage.Editor
             Sprite gearSprite = PlaceholderArt.BuildGearIcon();
             RemoveRoot(scene, "UI_TitleScreen");
             RemoveRoot(scene, "EventSystem");
+            RemoveRoot(scene, AudioRootName);
 
             Color32 cream = UiStyle.Current.Background;
             FindCamera(scene).backgroundColor = cream;
@@ -697,6 +722,8 @@ namespace CatGames.CatVillage.Editor
             continueButton.gameObject.SetActive(false);
 
             CreateEventSystem();
+            CreateAudio(null);
+            ApplyButtonSounds(scene);
             ApplyLocalizedFonts(scene);
             SaveScene(scene);
         }
@@ -787,6 +814,7 @@ namespace CatGames.CatVillage.Editor
             RemoveRoot(scene, MapRootName);
             RemoveRoot(scene, "UI_Hud");
             RemoveRoot(scene, "EventSystem");
+            RemoveRoot(scene, AudioRootName);
 
             Camera camera = FindCamera(scene);
             camera.orthographic = true;
@@ -810,7 +838,7 @@ namespace CatGames.CatVillage.Editor
             SetObject(dayNight, "_camera", camera);
             SetObject(dayNight, "_seasons", seasons);
 
-            // 루트는 GameSession, P_CatPlayer, World, DayCycle, Farming, Economy, Residents, Fishing, Foraging, Quests, Ranch, Atelier, Cooking, Work, Decor, Pets, Almanac, Festival, Map, UI_Hud, EventSystem 순서로 만든다.
+            // 루트는 GameSession, P_CatPlayer, World, DayCycle, Farming, Economy, Residents, Fishing, Foraging, Quests, Ranch, Atelier, Cooking, Work, Decor, Pets, Almanac, Festival, Map, UI_Hud, EventSystem, Audio 순서로 만든다.
             var sessionObject = new GameObject("GameSession");
             sessionObject.AddComponent<GameSession>();
 
@@ -1282,6 +1310,8 @@ namespace CatGames.CatVillage.Editor
             SetFloat(forage, "_iconScale", PlaceholderWilds.ForageScale);
 
             UsePointerOnlyUi(CreateEventSystem());
+            CreateAudio(seasons);
+            ApplyButtonSounds(scene);
             ApplyLocalizedFonts(scene);
             SaveScene(scene);
         }
@@ -2612,6 +2642,7 @@ namespace CatGames.CatVillage.Editor
                     new Vector2(AlmanacTabWidth, AlmanacTabHeight));
                 TextMeshProUGUI tabLabel = tabButton.GetComponentInChildren<TextMeshProUGUI>(true);
                 tabLabel.fontSize = AlmanacTabFontSize;
+                SetEnumIndex(tabButton.gameObject.AddComponent<ButtonSound>(), "_kind", (int)ButtonKind.Page);
 
                 tabButtons.Add(tabButton);
                 tabImages.Add(tabButton.targetGraphic);
@@ -2957,8 +2988,8 @@ namespace CatGames.CatVillage.Editor
             return panel;
         }
 
-        // 설정 창. 가게 창과 같은 뼈대, 같은 자리, 같은 크기다 (두 씬이 같은 함수를 쓴다). UI_Settings 는 늘 켜져 있고 창의 내용인 Content 만 꺼진 채로 저장한다.
-        // 떠 있는 동안 Blocker 가 뒤의 탭을 막는다. 탭을 받는 것은 Blocker, Close 버튼, 언어 버튼 둘, 조작 손 버튼 둘, (Game 만) 타이틀로다. 소리 줄은 없다.
+        // 설정 창. 가게 창과 같은 뼈대, 같은 자리, 같은 높이다 (두 씬이 같은 함수를 쓴다). UI_Settings 는 늘 켜져 있고 창의 내용인 Content 만 꺼진 채로 저장한다.
+        // 떠 있는 동안 Blocker 가 뒤의 탭을 막는다. 탭을 받는 것은 Blocker, Close 버튼, 언어 버튼 둘, 조작 손 버튼 둘, 음량 줄 둘의 덜·더 단추, (Game 만) 타이틀로다.
         // 언어 버튼은 그 언어의 language.name 글자와 그 언어의 글꼴로 굽는다. 바인딩과 글꼴 컴포넌트를 붙이지 않는다 (어느 언어에서도 자기 표기로 남는다).
         // 어느 칸이 고른 것인지는 창이 열릴 때와 언어가 바뀔 때 SettingsPanel 이 칠한다. 씬에는 모두 고르지 않은 색으로 저장한다.
         // hasTitleButton: Game 의 창이다 (맨 아래 타이틀로 줄, 그만큼 높은 창). Title 의 창은 그 줄이 없다.
@@ -2984,7 +3015,7 @@ namespace CatGames.CatVillage.Editor
             Image window = CreateImage(contentObject.transform, "Window", Color.white);
             window.raycastTarget = false;
             float extra = hasTitleButton ? SettingsTitleRowExtra : 0f;
-            PlaceCenterWindow(window.rectTransform, ShopWindowWidth, ShopWindowHeight + extra);
+            PlaceCenterWindow(window.rectTransform, SettingsWindowWidth, ShopWindowHeight + extra);
             StyleWindow(window);
 
             // 줄들은 창의 윗변에서 같은 거리에 둔다. 창이 위·아래로 반씩 자랐으니 그만큼 올린다.
@@ -3038,6 +3069,10 @@ namespace CatGames.CatVillage.Editor
                 handMarks.Add(handButton.targetGraphic);
             }
 
+            // 음량 (M10e S4). 켠 칸의 수는 창이 열릴 때 SettingsPanel 이 기기 설정에서 읽어 칠한다.
+            SetObject(panel, "_music", CreateVolumeRow(window.transform, SettingsMusicName, TextKeys.SettingsMusic, SettingsLanguageRowY + lift));
+            SetObject(panel, "_sfx", CreateVolumeRow(window.transform, SettingsSfxName, TextKeys.SettingsSfx, SettingsHandRowY + lift));
+
             // 타이틀로 (M10d R4, Game 만). 확인 창은 Game 의 빌더가 설정 창보다 뒤에 만들어 잇는다.
             if (hasTitleButton)
             {
@@ -3060,6 +3095,53 @@ namespace CatGames.CatVillage.Editor
 
             contentObject.SetActive(false);
             return panel;
+        }
+
+        // 음량 줄 하나: 글자, 덜 단추, 칸 다섯, 더 단추. 움직임은 공통 패키지의 SettingVolume 이 맡는다.
+        private static SettingVolume CreateVolumeRow(Transform window, string name, string key, float y)
+        {
+            UiStyle style = UiStyle.Current;
+            var rowObject = new GameObject(name, typeof(RectTransform));
+            rowObject.transform.SetParent(window, false);
+            Place((RectTransform)rowObject.transform, new Vector2(SettingsVolumeX, y), new Vector2(SettingsVolumeWidth, MinHitSize));
+            var volume = rowObject.AddComponent<SettingVolume>();
+
+            CreateLocalizedText(rowObject.transform, "Label", key, SettingsLanguageLabelFontSize, style.Text,
+                new Vector2(SettingsVolumeLabelX, 0f), new Vector2(SettingsVolumeLabelWidth, SettingsHeaderHeight));
+            Button less = CreateVolumeButton(rowObject.transform, "LessButton", SettingsVolumeLessX, false);
+            Button more = CreateVolumeButton(rowObject.transform, "MoreButton", SettingsVolumeMoreX, true);
+            var pips = new List<Object>();
+            for (int i = 0; i < SettingsVolumeSteps; i++)
+            {
+                Image pip = CreatePlateImage(rowObject.transform, "Pip" + i);
+                pip.raycastTarget = false;
+                pip.pixelsPerUnitMultiplier = SettingsVolumePipBorderScale;
+                pip.color = style.Accent;
+                float x = SettingsVolumePipX + (i - (SettingsVolumeSteps - 1) * 0.5f) * SettingsVolumePipPitch;
+                Place(pip.rectTransform, new Vector2(x, 0f), new Vector2(SettingsVolumePipWidth, SettingsVolumePipHeight));
+                pips.Add(pip);
+            }
+
+            SetObject(volume, "_lessButton", less);
+            SetObject(volume, "_moreButton", more);
+            SetObjectArray(volume, "_pips", pips);
+            SetColor(volume, "_onColor", style.Accent);
+            SetColor(volume, "_offColor", style.SlotLine);
+            return volume;
+        }
+
+        // 음량 줄의 단추: 글자 대신 꺾쇠가 왼쪽(덜)이나 오른쪽(더)을 가리킨다. 꺾쇠의 그림은 위를 본다.
+        private static Button CreateVolumeButton(Transform row, string name, float x, bool isMore)
+        {
+            var size = new Vector2(SettingsVolumeButtonWidth, SettingsLanguageButtonHeight);
+            Button button = CreateButton(row, name, string.Empty, new Vector2(x, 0f), size);
+            EnsureHitSize(button.targetGraphic, size);
+            Image chevron = CreateImage(button.transform, "Icon", Color.white);
+            chevron.sprite = UiKit.Load(UiKit.Chevron);
+            chevron.raycastTarget = false;
+            Place(chevron.rectTransform, new Vector2(0f, UiStyle.Current.ButtonLip * 0.5f), new Vector2(UiKit.ChevronWidth, UiKit.ChevronHeight));
+            chevron.rectTransform.localRotation = Quaternion.Euler(0f, 0f, isMore ? -90f : 90f);
+            return button;
         }
 
         // 화면 아래 가운데에 잠깐 뜨는 안내. Notice 는 늘 켜져 버스를 듣고, 글자가 든 Plate 만 꺼진 채로 저장한다. 어느 것도 탭을 가리지 않는다.
@@ -3591,6 +3673,35 @@ namespace CatGames.CatVillage.Editor
                     }
 
                     localizedFont.AssetReference.SetReference(GameText.AssetTableName, GameText.FontKey);
+                }
+            }
+        }
+
+        // 소리의 뿌리 (M10e S4). 재생기는 씬의 진입점이 만들고, 여기 있는 것은 사건을 듣고 고르는 쪽이다.
+        // seasons 는 Game 만 준다: 게임의 사건을 듣는 EventSounds 는 Game 에만 있다. Title 은 단추와 창의 소리뿐이다.
+        private static void CreateAudio(SeasonSettings seasons)
+        {
+            var audioObject = new GameObject(AudioRootName);
+            var board = audioObject.AddComponent<SoundBoard>();
+            SetObject(board, "_audio", LoadRequiredAsset<AudioSetAsset>(VillageAudioBuilder.AudioSetPath));
+            audioObject.AddComponent<UiSounds>();
+            if (seasons != null)
+            {
+                SetObject(audioObject.AddComponent<EventSounds>(), "_seasons", seasons);
+            }
+        }
+
+        // 씬의 모든 단추가 눌림을 알리게 한다. 만들 때 갈래를 정해 붙인 단추(탭)는 그대로 둔다. 씬을 다 만든 뒤 한 번 돈다.
+        private static void ApplyButtonSounds(Scene scene)
+        {
+            foreach (GameObject root in scene.GetRootGameObjects())
+            {
+                foreach (Button button in root.GetComponentsInChildren<Button>(true))
+                {
+                    if (button.GetComponent<ButtonSound>() == null)
+                    {
+                        button.gameObject.AddComponent<ButtonSound>();
+                    }
                 }
             }
         }

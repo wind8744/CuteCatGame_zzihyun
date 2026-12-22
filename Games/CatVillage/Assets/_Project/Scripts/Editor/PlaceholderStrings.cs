@@ -655,6 +655,8 @@ namespace CatGames.CatVillage.Editor
             ("settings.hand", "Controls"),
             ("settings.hand.right", "Right hand"),
             ("settings.hand.left", "Left hand"),
+            ("settings.music", "Music"),
+            ("settings.sfx", "Effects"),
             ("settings.toTitle", "To Title"),
             ("settings.toTitleConfirm", "Save and go to the title?"),
             ("language.name", "English"),

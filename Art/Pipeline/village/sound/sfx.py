@@ -25,14 +25,15 @@ SFX = {}    # (색, 이름) → {fn, tier, target, soft, scale}
 NOTES = []  # 지금 만드는 소리가 낸 음
 
 
-def moment(name, tier, count=1, colors="ABC", soft=None):
-    """count 가 둘 이상이면 _01, _02 … 를 만든다. 함수는 (난수, 몇째, 색) 을 받는다. 씨앗은 파일 이름이라 색을 골라도 같은 바이트가 난다."""
+def moment(name, tier, count=1, colors="ABC", soft=None, table=SFX):
+    """count 가 둘 이상이면 _01, _02 … 를 만든다. 함수는 (난수, 몇째, 색) 을 받는다. 씨앗은 파일 이름이라 색을 골라도 같은 바이트가 난다.
+    table 은 적을 표다. 시안에 없던 순간은 effects.py 가 제 표에 적는다 (시안의 조각이 늘지 않게)."""
     def add(fn):
         for c in colors:
             for i in range(count):
                 full = f"SFX_{name}_{i + 1:02d}" if count > 1 else f"SFX_{name}"
-                SFX[(c, full)] = dict(fn=(lambda fn=fn, i=i, c=c, full=full: fn(rng_for(full), i, c)), tier=tier,
-                                      target=TIERS[tier], soft=tier in ("UI", "Step") if soft is None else soft)
+                table[(c, full)] = dict(fn=(lambda fn=fn, i=i, c=c, full=full: fn(rng_for(full), i, c)), tier=tier,
+                                        target=TIERS[tier], soft=tier in ("UI", "Step") if soft is None else soft)
         return fn
     return add
 

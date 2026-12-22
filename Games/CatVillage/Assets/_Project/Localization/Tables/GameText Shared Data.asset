@@ -1231,6 +1231,14 @@ MonoBehaviour:
     m_Key: notice.atelierBusy.nights
     m_Metadata:
       m_Items: []
+  - m_Id: 4744198535241728
+    m_Key: settings.music
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4744198543630336
+    m_Key: settings.sfx
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

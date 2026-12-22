@@ -1,0 +1,444 @@
+using System;
+using UnityEngine;
+using CatGames.CatVillage.Core;
+using CatGames.CatVillage.Data;
+using CatGames.Core;
+using CatGames.Core.Events;
+
+namespace CatGames.CatVillage.Audio
+{
+    /// <summary>
+    /// Game 씬의 사건을 소리로 바꾼다. 어떤 순간에 무엇이 나는지의 표가 이 파일이다 (M10e §2.5). 겹침과 틈은 SoundBoard 가 맡는다.
+    /// 여기 없는 사건은 일부러 조용하다 (§2.7): 시각과 날씨, 대상 꺾쇠, 일반 안내, ItemAdded·ItemSpent·CoinsChanged·FedChanged 그 자체.
+    /// </summary>
+    [RequireComponent(typeof(SoundBoard))]
+    public sealed class EventSounds : MonoBehaviour
+    {
+        private const int FirstRank = 1;
+
+        [SerializeField] private SeasonSettings _seasons;
+
+        private SoundBoard _board;
+        private EventBus _bus;
+        private int _selectedIndex;
+        private bool _hasSelection;
+        private bool _hasRegion;
+        private bool _isIndoor;
+        private bool _isTraveling;
+
+        // 하루가 끝나고 아침이 보이기까지. 그 사이의 지역 바뀜은 문이 아니다
+        private bool _isDayTurning;
+
+        private void Awake()
+        {
+            _board = GetComponent<SoundBoard>();
+            _bus = Services.Get<EventBus>();
+        }
+
+        private void OnEnable()
+        {
+            _bus.Subscribe<FieldWorked>(OnFieldWorked);
+            _bus.Subscribe<StationUsed>(OnStationUsed);
+            _bus.Subscribe<ForagePicked>(OnForagePicked);
+            _bus.Subscribe<FishingCast>(OnFishingCast);
+            _bus.Subscribe<FishBiting>(OnFishBiting);
+            _bus.Subscribe<FishingReeled>(OnFishingReeled);
+            _bus.Subscribe<FishCaught>(OnFishCaught);
+            _bus.Subscribe<FishEscaped>(OnFishEscaped);
+            _bus.Subscribe<AnimalTouched>(OnAnimalTouched);
+            _bus.Subscribe<AnimalProductCollected>(OnAnimalProductCollected);
+            _bus.Subscribe<PetPatted>(OnPetPatted);
+            _bus.Subscribe<PetNotice>(OnPetNotice);
+            _bus.Subscribe<GiftReacted>(OnGiftReacted);
+            _bus.Subscribe<FriendshipLevelRaised>(OnFriendshipLevelRaised);
+            _bus.Subscribe<DishEaten>(OnDishEaten);
+            _bus.Subscribe<DishCooked>(OnDishCooked);
+            _bus.Subscribe<FurnitureCrafted>(OnFurnitureCrafted);
+            _bus.Subscribe<FurnitureBought>(OnFurnitureBought);
+            _bus.Subscribe<ShopBought>(OnShopBought);
+            _bus.Subscribe<DecorMoved>(OnDecorMoved);
+            _bus.Subscribe<HomeExpanded>(OnHomeExpanded);
+            _bus.Subscribe<ProduceShipped>(OnProduceShipped);
+            _bus.Subscribe<QuestDelivered>(OnQuestDelivered);
+            _bus.Subscribe<WorkerHired>(OnWorkerHired);
+            _bus.Subscribe<WorkCrateTaken>(OnWorkCrateTaken);
+            _bus.Subscribe<ExpansionLevelRaised>(OnExpansionLevelRaised);
+            _bus.Subscribe<AlmanacItemDiscovered>(OnAlmanacItemDiscovered);
+            _bus.Subscribe<AlmanacRewardClaimed>(OnAlmanacRewardClaimed);
+            _bus.Subscribe<FestivalNotice>(OnFestivalNotice);
+            _bus.Subscribe<FestivalJudged>(OnFestivalJudged);
+            _bus.Subscribe<InventoryFull>(OnInventoryFull);
+            _bus.Subscribe<SeedOutOfSeason>(OnSeedOutOfSeason);
+            _bus.Subscribe<StationIngredientMissing>(OnStationIngredientMissing);
+            _bus.Subscribe<StationBusy>(OnStationBusy);
+            _bus.Subscribe<PlacementBlocked>(OnPlacementBlocked);
+            _bus.Subscribe<HotbarSelectionChanged>(OnHotbarSelectionChanged);
+            _bus.Subscribe<MapRegionPicked>(OnMapRegionPicked);
+            _bus.Subscribe<RegionEntered>(OnRegionEntered);
+            _bus.Subscribe<SleepStarted>(OnSleepStarted);
+            _bus.Subscribe<DayEnded>(OnDayEnded);
+            _bus.Subscribe<DaySummaryShown>(OnDaySummaryShown);
+            _bus.Subscribe<DayShown>(OnDayShown);
+        }
+
+        private void OnDisable()
+        {
+            _bus.Unsubscribe<FieldWorked>(OnFieldWorked);
+            _bus.Unsubscribe<StationUsed>(OnStationUsed);
+            _bus.Unsubscribe<ForagePicked>(OnForagePicked);
+            _bus.Unsubscribe<FishingCast>(OnFishingCast);
+            _bus.Unsubscribe<FishBiting>(OnFishBiting);
+            _bus.Unsubscribe<FishingReeled>(OnFishingReeled);
+            _bus.Unsubscribe<FishCaught>(OnFishCaught);
+            _bus.Unsubscribe<FishEscaped>(OnFishEscaped);
+            _bus.Unsubscribe<AnimalTouched>(OnAnimalTouched);
+            _bus.Unsubscribe<AnimalProductCollected>(OnAnimalProductCollected);
+            _bus.Unsubscribe<PetPatted>(OnPetPatted);
+            _bus.Unsubscribe<PetNotice>(OnPetNotice);
+            _bus.Unsubscribe<GiftReacted>(OnGiftReacted);
+            _bus.Unsubscribe<FriendshipLevelRaised>(OnFriendshipLevelRaised);
+            _bus.Unsubscribe<DishEaten>(OnDishEaten);
+            _bus.Unsubscribe<DishCooked>(OnDishCooked);
+            _bus.Unsubscribe<FurnitureCrafted>(OnFurnitureCrafted);
+            _bus.Unsubscribe<FurnitureBought>(OnFurnitureBought);
+            _bus.Unsubscribe<ShopBought>(OnShopBought);
+            _bus.Unsubscribe<DecorMoved>(OnDecorMoved);
+            _bus.Unsubscribe<HomeExpanded>(OnHomeExpanded);
+            _bus.Unsubscribe<ProduceShipped>(OnProduceShipped);
+            _bus.Unsubscribe<QuestDelivered>(OnQuestDelivered);
+            _bus.Unsubscribe<WorkerHired>(OnWorkerHired);
+            _bus.Unsubscribe<WorkCrateTaken>(OnWorkCrateTaken);
+            _bus.Unsubscribe<ExpansionLevelRaised>(OnExpansionLevelRaised);
+            _bus.Unsubscribe<AlmanacItemDiscovered>(OnAlmanacItemDiscovered);
+            _bus.Unsubscribe<AlmanacRewardClaimed>(OnAlmanacRewardClaimed);
+            _bus.Unsubscribe<FestivalNotice>(OnFestivalNotice);
+            _bus.Unsubscribe<FestivalJudged>(OnFestivalJudged);
+            _bus.Unsubscribe<InventoryFull>(OnInventoryFull);
+            _bus.Unsubscribe<SeedOutOfSeason>(OnSeedOutOfSeason);
+            _bus.Unsubscribe<StationIngredientMissing>(OnStationIngredientMissing);
+            _bus.Unsubscribe<StationBusy>(OnStationBusy);
+            _bus.Unsubscribe<PlacementBlocked>(OnPlacementBlocked);
+            _bus.Unsubscribe<HotbarSelectionChanged>(OnHotbarSelectionChanged);
+            _bus.Unsubscribe<MapRegionPicked>(OnMapRegionPicked);
+            _bus.Unsubscribe<RegionEntered>(OnRegionEntered);
+            _bus.Unsubscribe<SleepStarted>(OnSleepStarted);
+            _bus.Unsubscribe<DayEnded>(OnDayEnded);
+            _bus.Unsubscribe<DaySummaryShown>(OnDaySummaryShown);
+            _bus.Unsubscribe<DayShown>(OnDayShown);
+        }
+
+        private void OnFieldWorked(FieldWorked message)
+        {
+            switch (message.Kind)
+            {
+                case ActionKind.Till:
+                    _board.Request(SoundId.FarmTill);
+                    break;
+                case ActionKind.Plant:
+                    _board.Request(SoundId.FarmPlant);
+                    break;
+                case ActionKind.Water:
+                    _board.Request(SoundId.FarmWater);
+                    break;
+                case ActionKind.Harvest:
+                    _board.Request(SoundId.FarmHarvest);
+                    break;
+            }
+        }
+
+        private void OnStationUsed(StationUsed message)
+        {
+            _board.Request(message.Kind == ActionKind.Load ? SoundId.AtelierLoad : SoundId.AtelierCollect);
+        }
+
+        private void OnForagePicked(ForagePicked message)
+        {
+            _board.Request(SoundId.ForagePick);
+        }
+
+        private void OnFishingCast(FishingCast message)
+        {
+            _board.Request(SoundId.FishCast);
+        }
+
+        private void OnFishBiting(FishBiting message)
+        {
+            _board.Request(SoundId.FishBite);
+        }
+
+        private void OnFishingReeled(FishingReeled message)
+        {
+            _board.Request(SoundId.FishReel);
+        }
+
+        private void OnFishCaught(FishCaught message)
+        {
+            _board.Request(SoundId.FishCatch);
+        }
+
+        private void OnFishEscaped(FishEscaped message)
+        {
+            _board.Request(SoundId.FishEscape);
+        }
+
+        private void OnAnimalTouched(AnimalTouched message)
+        {
+            // 하트가 뜨거나 동물이 기뻐하는 손길에만. 오늘 이미 만진 동물은 목소리만 낸다 (S5)
+            if (message.IsTendedNow || message.IsFirstTouch)
+            {
+                _board.Request(SoundId.HeartPop);
+            }
+        }
+
+        private void OnAnimalProductCollected(AnimalProductCollected message)
+        {
+            if (_board.Audio.TryGetProductSound(message.ItemId, out SoundId sound))
+            {
+                _board.Request(sound);
+            }
+        }
+
+        private void OnPetPatted(PetPatted message)
+        {
+            _board.Request(SoundId.PetPat);
+        }
+
+        private void OnPetNotice(PetNotice message)
+        {
+            // 조름, 삐침, 안 먹음, 따라옴은 펫의 목소리다 (S5)
+            switch (message.Kind)
+            {
+                case PetNoticeKind.Liked:
+                case PetNoticeKind.Fed:
+                    _board.Request(SoundId.HeartPop);
+                    break;
+                case PetNoticeKind.Befriended:
+                case PetNoticeKind.BefriendedHome:
+                    _board.Request(SoundId.JingleFriend);
+                    break;
+            }
+        }
+
+        private void OnGiftReacted(GiftReacted message)
+        {
+            // 나머지 취향은 주민의 목소리다 (S5)
+            if (message.Taste == GiftTaste.Loved)
+            {
+                _board.Request(SoundId.GiftLoved);
+            }
+        }
+
+        private void OnFriendshipLevelRaised(FriendshipLevelRaised message)
+        {
+            _board.Request(SoundId.JingleFriend);
+        }
+
+        private void OnDishEaten(DishEaten message)
+        {
+            _board.Request(SoundId.EatMunch);
+        }
+
+        private void OnDishCooked(DishCooked message)
+        {
+            _board.Request(SoundId.CookDone);
+        }
+
+        private void OnFurnitureCrafted(FurnitureCrafted message)
+        {
+            _board.Request(SoundId.CraftDone);
+        }
+
+        private void OnFurnitureBought(FurnitureBought message)
+        {
+            _board.Request(SoundId.ShopCoin);
+        }
+
+        private void OnShopBought(ShopBought message)
+        {
+            _board.Request(SoundId.ShopCoin);
+        }
+
+        private void OnDecorMoved(DecorMoved message)
+        {
+            _board.Request(message.IsPlaced ? SoundId.DecorPlace : SoundId.DecorTake);
+        }
+
+        private void OnHomeExpanded(HomeExpanded message)
+        {
+            _board.Request(SoundId.JingleBig);
+        }
+
+        private void OnProduceShipped(ProduceShipped message)
+        {
+            // 0 이면 옮길 것이 없었다
+            if (message.Count > 0)
+            {
+                _board.Request(SoundId.ShipDrop);
+            }
+        }
+
+        private void OnQuestDelivered(QuestDelivered message)
+        {
+            if (message.IsCompleted)
+            {
+                _board.Request(SoundId.JingleBig);
+            }
+            else if (message.ItemCount > 0 || message.Coins > 0)
+            {
+                _board.Request(SoundId.QuestDeliver);
+            }
+        }
+
+        private void OnWorkerHired(WorkerHired message)
+        {
+            _board.Request(SoundId.WorkHire);
+        }
+
+        private void OnWorkCrateTaken(WorkCrateTaken message)
+        {
+            _board.Request(SoundId.WorkCrate);
+        }
+
+        private void OnExpansionLevelRaised(ExpansionLevelRaised message)
+        {
+            _board.Request(SoundId.JingleBig);
+        }
+
+        private void OnAlmanacItemDiscovered(AlmanacItemDiscovered message)
+        {
+            _board.Request(SoundId.AlmanacNew);
+        }
+
+        private void OnAlmanacRewardClaimed(AlmanacRewardClaimed message)
+        {
+            _board.Request(SoundId.JingleBig);
+        }
+
+        private void OnFestivalNotice(FestivalNotice message)
+        {
+            switch (message.Kind)
+            {
+                case FestivalNoticeKind.Eve:
+                    _board.Request(SoundId.FestivalChime);
+                    break;
+                case FestivalNoticeKind.Bought:
+                    _board.Request(SoundId.ShopCoin);
+                    break;
+                case FestivalNoticeKind.NoTickets:
+                    _board.Request(SoundId.UiSoftNo);
+                    break;
+            }
+        }
+
+        private void OnFestivalJudged(FestivalJudged message)
+        {
+            _board.Request(message.Rank == FirstRank ? SoundId.JingleFestival : SoundId.JingleFestivalThanks);
+        }
+
+        private void OnInventoryFull(InventoryFull message)
+        {
+            _board.Request(SoundId.UiSoftNo);
+        }
+
+        private void OnSeedOutOfSeason(SeedOutOfSeason message)
+        {
+            _board.Request(SoundId.UiSoftNo);
+        }
+
+        private void OnStationIngredientMissing(StationIngredientMissing message)
+        {
+            _board.Request(SoundId.UiSoftNo);
+        }
+
+        private void OnStationBusy(StationBusy message)
+        {
+            _board.Request(SoundId.UiSoftNo);
+        }
+
+        private void OnPlacementBlocked(PlacementBlocked message)
+        {
+            _board.Request(SoundId.UiSoftNo);
+        }
+
+        private void OnHotbarSelectionChanged(HotbarSelectionChanged message)
+        {
+            // 가방을 불러올 때도, 칸의 내용만 바뀔 때도 온다. 고른 칸이 바뀐 때만 소리를 낸다
+            bool isMoved = _hasSelection && message.SelectedIndex != _selectedIndex;
+            _hasSelection = true;
+            _selectedIndex = message.SelectedIndex;
+            if (isMoved)
+            {
+                _board.Request(SoundId.UiSelect);
+            }
+        }
+
+        private void OnMapRegionPicked(MapRegionPicked message)
+        {
+            _isTraveling = true;
+            _board.Request(SoundId.MapTravel);
+        }
+
+        private void OnRegionEntered(RegionEntered message)
+        {
+            // 문은 걸어서 드나들 때만 연다: 씬의 첫 지역, 지도로 건너간 곳, 잠과 그동안이 옮겨 놓은 침대 옆은 조용하다
+            bool isThroughDoor = _hasRegion && !_isTraveling && !_isDayTurning && message.IsIndoor != _isIndoor;
+            _hasRegion = true;
+            _isTraveling = false;
+            _isIndoor = message.IsIndoor;
+            if (isThroughDoor)
+            {
+                _board.Request(message.IsIndoor ? SoundId.DoorOpen : SoundId.DoorClose);
+            }
+        }
+
+        private void OnSleepStarted(SleepStarted message)
+        {
+            _board.Request(SoundId.JingleSleep);
+        }
+
+        private void OnDayEnded(DayEnded message)
+        {
+            _isDayTurning = true;
+        }
+
+        private void OnDaySummaryShown(DaySummaryShown message)
+        {
+            // 자리를 비운 날들은 소리를 내지 않는다. 창이 닫힌 뒤의 아침 하나만 난다
+            if (!message.Summary.IsAway && message.Summary.CoinsEarned > 0)
+            {
+                _board.Request(SoundId.JingleSummary);
+            }
+        }
+
+        private void OnDayShown(DayShown message)
+        {
+            _isDayTurning = false;
+            AudioSetAsset audio = _board.Audio;
+
+            // 이어하기는 이른 아침에 들어왔을 때만 아침이다 (§3.4)
+            bool isMorning = message.Kind != DayShownKind.Entered
+                || (message.MinuteOfDay >= audio.MorningFirstMinute && message.MinuteOfDay <= audio.MorningLastMinute);
+            if (isMorning)
+            {
+                _board.Request(MorningOf(_seasons.GetSeason(message.Day)));
+            }
+        }
+
+        private static SoundId MorningOf(Season season)
+        {
+            switch (season)
+            {
+                case Season.Spring:
+                    return SoundId.JingleMorningSpring;
+                case Season.Summer:
+                    return SoundId.JingleMorningSummer;
+                case Season.Autumn:
+                    return SoundId.JingleMorningAutumn;
+                case Season.Winter:
+                    return SoundId.JingleMorningWinter;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(season), season, "아침 징글이 없는 계절이다");
+            }
+        }
+    }
+}

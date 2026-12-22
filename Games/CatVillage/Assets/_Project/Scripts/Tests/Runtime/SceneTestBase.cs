@@ -509,6 +509,8 @@ namespace CatGames.CatVillage.Tests
             // 기기 언어와 기기 설정도 같은 꼴로 갈아 끼운다. 설정은 게임 저장과 다른 폴더의 파일이다.
             Services.Unregister<ISystemLanguageSource>();
             Services.Register<ISystemLanguageSource>(new FixedLanguageSource(_deviceLanguage));
+            // 소리 재생기는 만들 때 받은 기기 설정의 음량을 따른다. 설정과 함께 버리고, 다음 씬의 진입점이 새로 만든다.
+            PlayModeTestHelpers.ReleaseSoundPlayer();
             Services.Unregister<DeviceSettings>();
             Services.Register(new DeviceSettings(
                 new SaveSystem(Path.Combine(SaveDirectory, GameServices.SettingsFolderName), () => Now)));
@@ -552,6 +554,7 @@ namespace CatGames.CatVillage.Tests
         /// </summary>
         protected SaveSystem ResetServicesForColdStart()
         {
+            PlayModeTestHelpers.ReleaseSoundPlayer();
             Services.Clear();
             return RestartSaveSystem();
         }

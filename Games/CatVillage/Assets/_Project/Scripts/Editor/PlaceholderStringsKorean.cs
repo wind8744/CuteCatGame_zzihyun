@@ -203,6 +203,8 @@ namespace CatGames.CatVillage.Editor
             ("settings.hand", "조작 손"),
             ("settings.hand.right", "오른손"),
             ("settings.hand.left", "왼손"),
+            ("settings.music", "음악"),
+            ("settings.sfx", "효과음"),
             ("settings.toTitle", "타이틀로"),
             ("settings.toTitleConfirm", "저장하고 타이틀로 갈까요?"),
             ("language.name", "한국어"),

@@ -40,8 +40,8 @@ namespace CatGames.CatVillage.Editor
         /// <summary>하트의 발(그림의 맨 아래)이 동물의 머리 끝에서 위로 뜨는 높이 (칸). Animal.Show 가 동물마다 놓는다. 하트는 줄이지 않고 그린다.</summary>
         internal const float HeartLift = PaintedCreatures.MarkLift;
 
-        private const string EggId = "Egg";
-        private const string MilkId = "Milk";
+        internal const string EggId = "Egg";
+        internal const string MilkId = "Milk";
         private const int EggSellPrice = 30;
         private const int MilkSellPrice = 80;
         private const string QuestId = "Barn";

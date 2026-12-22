@@ -1,0 +1,787 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1200a797f93c4488bb89d29546080308, type: 3}
+  m_Name: SO_AudioSet_Main
+  m_EditorClassIdentifier: CatGames.CatVillage::CatGames.CatVillage.Audio.AudioSetAsset
+  _sounds:
+  - _tier: 2
+    _isExtra: 0
+    _endsDayJingles: 0
+    _cues:
+    - _clips:
+      - {fileID: 8300000, guid: c533afefa640e4fe09b45b39a9668679, type: 3}
+      - {fileID: 8300000, guid: 7a89336f1219947f5a8fbd54b415df68, type: 3}
+      - {fileID: 8300000, guid: ed3f17834adc14ccab8a6ae0bc1e7fb4, type: 3}
+      _volume: 0.58
+      _pitchJitter: 0.04
+      _maxVoices: 3
+      _minInterval: 0.05
+      _priority: 2
+      _loop: 0
+  - _tier: 2
+    _isExtra: 0
+    _endsDayJingles: 0
+    _cues:
+    - _clips:
+      - {fileID: 8300000, guid: 596f3d6a0f7404d33983f776f88c8fe1, type: 3}
+      - {fileID: 8300000, guid: e4ad06f4888a64353a1b8eae8f556979, type: 3}
+      - {fileID: 8300000, guid: ed3dfbbf1eac34935a3b16fa9cbf1d5d, type: 3}
+      _volume: 0.58
+      _pitchJitter: 0.04
+      _maxVoices: 3
+      _minInterval: 0.05
+      _priority: 2
+      _loop: 0
+  - _tier: 2
+    _isExtra: 0
+    _endsDayJingles: 0
+    _cues:
+    - _clips:
+      - {fileID: 8300000, guid: 476a5dcd9833d49bdaedb2baecd4049f, type: 3}
+      - {fileID: 8300000, guid: 063f13239fc7e4baa98489135983cbf7, type: 3}
+      - {fileID: 8300000, guid: 6b6a84befc6df4989831c6e233ba5a5e, type: 3}
+      _volume: 0.58
+      _pitchJitter: 0.04
+      _maxVoices: 3
+      _minInterval: 0.05
+      _priority: 2
+      _loop: 0
+  - _tier: 2
+    _isExtra: 0
+    _endsDayJingles: 0
+    _cues:
+    - _clips:
+      - {fileID: 8300000, guid: ac04a5ca7058949d9b9da71404ddb9ca, type: 3}
+      _volume: 0.58
+      _pitchJitter: 0
+      _maxVoices: 2
+      _minInterval: 0.05
+      _priority: 2
+      _loop: 0
+    - _clips:
+      - {fileID: 8300000, guid: 7570ae76026a24b29939e0bddb18cbee, type: 3}
+      _volume: 0.58
+      _pitchJitter: 0
+      _maxVoices: 2
+      _minInterval: 0.05
+      _priority: 2
+      _loop: 0
+    - _clips:
+      - {fileID: 8300000, guid: e0c2effa6dc0c4950ab7ca42bd5a81e1, type: 3}
+      _volume: 0.58
+      _pitchJitter: 0
+      _maxVoices: 2
+      _minInterval: 0.05
+      _priority: 2
+      _loop: 0
+    - _clips:
+      - {fileID: 8300000, guid: 7ba55f0414ef34e0d8b5347e9aaa2885, type: 3}
+      _volume: 0.58
+      _pitchJitter: 0
+      _maxVoices: 2
+      _minInterval: 0.05
+      _priority: 2
+      _loop: 0
+    - _clips:
+      - {fileID: 8300000, guid: e074d6c89dd5348c2b5f59bc0759ae6f, type: 3}
+      _volume: 0.58
+      _pitchJitter: 0
+      _maxVoices: 2
+      _minInterval: 0.05
+      _priority: 2
+      _loop: 0
+    - _clips:
+      - {fileID: 8300000, guid: 0fde07cb1aff248be8d84ffa99f93b61, type: 3}
+      _volume: 0.58
+      _pitchJitter: 0
+      _maxVoices: 2
+      _minInterval: 0.05
+      _priority: 2
+      _loop: 0
+  - _tier: 2
+    _isExtra: 0
+    _endsDayJingles: 0
+    _cues:
+    - _clips:
+      - {fileID: 8300000, guid: 78b2d6539153c4d79817279cdc676e04, type: 3}
+      _volume: 0.58
+      _pitchJitter: 0
+      _maxVoices: 2
+      _minInterval: 0.05
+      _priority: 2
+      _loop: 0
+    - _clips:
+      - {fileID: 8300000, guid: 18571ef8624424afc9d38275ceda0dd1, type: 3}
+      _volume: 0.58
+      _pitchJitter: 0
+      _maxVoices: 2
+      _minInterval: 0.05
+      _priority: 2
+      _loop: 0
+    - _clips:
+      - {fileID: 8300000, guid: 2574368e52a584998a2d3afd1b4ce37c, type: 3}
+      _volume: 0.58
+      _pitchJitter: 0
+      _maxVoices: 2
+      _minInterval: 0.05
+      _priority: 2
+      _loop: 0
+    - _clips:
+      - {fileID: 8300000, guid: 4d478f6b1fad24bd2881181c9b6a7b6b, type: 3}
+      _volume: 0.58
+      _pitchJitter: 0
+      _maxVoices: 2
+      _minInterval: 0.05
+      _priority: 2
+      _loop: 0
+    - _clips:
+      - {fileID: 8300000, guid: ebec2bbac88f247a7a9d0b9473c6e70e, type: 3}
+      _volume: 0.58
+      _pitchJitter: 0
+      _maxVoices: 2
+      _minInterval: 0.05
+      _priority: 2
+      _loop: 0
+    - _clips:
+      - {fileID: 8300000, guid: d0331f6f36df34bd1a990e16cfc2d586, type: 3}
+      _volume: 0.58
+      _pitchJitter: 0
+      _maxVoices: 2
+      _minInterval: 0.05
+      _priority: 2
+      _loop: 0
+  - _tier: 2
+    _isExtra: 0
+    _endsDayJingles: 0
+    _cues:
+    - _clips:
+      - {fileID: 8300000, guid: edc6b6e2126bd42808a6febda8ffdc09, type: 3}
+      - {fileID: 8300000, guid: 5cfae5ff0e6ce4a0c8adcd370eb5e8ed, type: 3}
+      _volume: 0.58
+      _pitchJitter: 0.04
+      _maxVoices: 3
+      _minInterval: 0.05
+      _priority: 2
+      _loop: 0
+  - _tier: 2
+    _isExtra: 0
+    _endsDayJingles: 0
+    _cues:
+    - _clips:
+      - {fileID: 8300000, guid: 7995949b48f2947518d0cfaf8bd9dd51, type: 3}
+      - {fileID: 8300000, guid: 98fcb1d874b38481a9c88a85e6f36c7e, type: 3}
+      _volume: 0.58
+      _pitchJitter: 0
+      _maxVoices: 2
+      _minInterval: 0.05
+      _priority: 2
+      _loop: 0
+  - _tier: 2
+    _isExtra: 0
+    _endsDayJingles: 0
+    _cues:
+    - _clips:
+      - {fileID: 8300000, guid: e765d1760b9594470a885f5bb3cf8b47, type: 3}
+      - {fileID: 8300000, guid: c1620635ccb724358a0967045397dff9, type: 3}
+      _volume: 0.58
+      _pitchJitter: 0.04
+      _maxVoices: 3
+      _minInterval: 0.05
+      _priority: 2
+      _loop: 0
+  - _tier: 2
+    _isExtra: 0
+    _endsDayJingles: 0
+    _cues:
+    - _clips:
+      - {fileID: 8300000, guid: 357a899b1ab714bf1bfb10d415dcb490, type: 3}
+      - {fileID: 8300000, guid: a943f88b3d1064af1b6ee3251262973c, type: 3}
+      _volume: 0.58
+      _pitchJitter: 0
+      _maxVoices: 2
+      _minInterval: 0.05
+      _priority: 2
+      _loop: 0
+  - _tier: 3
+    _isExtra: 0
+    _endsDayJingles: 0
+    _cues:
+    - _clips:
+      - {fileID: 8300000, guid: 286c3dc4adc4a4cdfbfaff7e0103be27, type: 3}
+      - {fileID: 8300000, guid: 5b62b5b13fe904022bd4dff48e7eadf6, type: 3}
+      _volume: 0.58
+      _pitchJitter: 0
+      _maxVoices: 2
+      _minInterval: 0.05
+      _priority: 3
+      _loop: 0
+  - _tier: 2
+    _isExtra: 0
+    _endsDayJingles: 0
+    _cues:
+    - _clips:
+      - {fileID: 8300000, guid: 033aedda4136a40efb45666302dcc27d, type: 3}
+      - {fileID: 8300000, guid: a1bccc4890ee74e17bd96d62246f01b8, type: 3}
+      _volume: 0.58
+      _pitchJitter: 0
+      _maxVoices: 2
+      _minInterval: 0.05
+      _priority: 2
+      _loop: 0
+  - _tier: 0
+    _isExtra: 0
+    _endsDayJingles: 0
+    _cues:
+    - _clips:
+      - {fileID: 8300000, guid: 1b16ec1205fc34842bbbe214e03b7515, type: 3}
+      _volume: 0.58
+      _pitchJitter: 0.04
+      _maxVoices: 2
+      _minInterval: 0.05
+      _priority: 2
+      _loop: 0
+  - _tier: 2
+    _isExtra: 0
+    _endsDayJingles: 0
+    _cues:
+    - _clips:
+      - {fileID: 8300000, guid: d4d611e7bd17246b7b676d0603dd7531, type: 3}
+      - {fileID: 8300000, guid: 42202d857acaa420ca9e8e3e6d33a38d, type: 3}
+      _volume: 0.58
+      _pitchJitter: 0
+      _maxVoices: 2
+      _minInterval: 0.05
+      _priority: 2
+      _loop: 0
+  - _tier: 2
+    _isExtra: 0
+    _endsDayJingles: 0
+    _cues:
+    - _clips:
+      - {fileID: 8300000, guid: 7810adfb7b8cb4836a69727fe7e5b0ef, type: 3}
+      _volume: 0.58
+      _pitchJitter: 0
+      _maxVoices: 2
+      _minInterval: 0.05
+      _priority: 2
+      _loop: 0
+    - _clips:
+      - {fileID: 8300000, guid: d596ad889e80e41998edc6b548ee666f, type: 3}
+      _volume: 0.58
+      _pitchJitter: 0
+      _maxVoices: 2
+      _minInterval: 0.05
+      _priority: 2
+      _loop: 0
+    - _clips:
+      - {fileID: 8300000, guid: 379829847b36a444ab49a92608129f41, type: 3}
+      _volume: 0.58
+      _pitchJitter: 0
+      _maxVoices: 2
+      _minInterval: 0.05
+      _priority: 2
+      _loop: 0
+    - _clips:
+      - {fileID: 8300000, guid: 0c3848b8a105f4887a7efe780f004700, type: 3}
+      _volume: 0.58
+      _pitchJitter: 0
+      _maxVoices: 2
+      _minInterval: 0.05
+      _priority: 2
+      _loop: 0
+    - _clips:
+      - {fileID: 8300000, guid: 864f1504124fa48d48ec6ce9aafd5daf, type: 3}
+      _volume: 0.58
+      _pitchJitter: 0
+      _maxVoices: 2
+      _minInterval: 0.05
+      _priority: 2
+      _loop: 0
+    - _clips:
+      - {fileID: 8300000, guid: cd2db387dc6bf44b1a47b01104b22063, type: 3}
+      _volume: 0.58
+      _pitchJitter: 0
+      _maxVoices: 2
+      _minInterval: 0.05
+      _priority: 2
+      _loop: 0
+  - _tier: 2
+    _isExtra: 0
+    _endsDayJingles: 0
+    _cues:
+    - _clips:
+      - {fileID: 8300000, guid: dc5e4183989784bcdb870cfe25e871ea, type: 3}
+      _volume: 0.58
+      _pitchJitter: 0
+      _maxVoices: 2
+      _minInterval: 0.05
+      _priority: 2
+      _loop: 0
+    - _clips:
+      - {fileID: 8300000, guid: 90d081042434c4a498e7e2183f5c8c33, type: 3}
+      _volume: 0.58
+      _pitchJitter: 0
+      _maxVoices: 2
+      _minInterval: 0.05
+      _priority: 2
+      _loop: 0
+    - _clips:
+      - {fileID: 8300000, guid: 522a8c10d2d504057ac9fb16f9987449, type: 3}
+      _volume: 0.58
+      _pitchJitter: 0
+      _maxVoices: 2
+      _minInterval: 0.05
+      _priority: 2
+      _loop: 0
+    - _clips:
+      - {fileID: 8300000, guid: 6b73c5cd6a21d4b58b29829a4c8f7268, type: 3}
+      _volume: 0.58
+      _pitchJitter: 0
+      _maxVoices: 2
+      _minInterval: 0.05
+      _priority: 2
+      _loop: 0
+    - _clips:
+      - {fileID: 8300000, guid: 72bddb55b4cb649eb97db9a15cda6642, type: 3}
+      _volume: 0.58
+      _pitchJitter: 0
+      _maxVoices: 2
+      _minInterval: 0.05
+      _priority: 2
+      _loop: 0
+    - _clips:
+      - {fileID: 8300000, guid: bbafe692e86df431abd599090e8bef46, type: 3}
+      _volume: 0.58
+      _pitchJitter: 0
+      _maxVoices: 2
+      _minInterval: 0.05
+      _priority: 2
+      _loop: 0
+  - _tier: 2
+    _isExtra: 0
+    _endsDayJingles: 0
+    _cues:
+    - _clips:
+      - {fileID: 8300000, guid: d99a75d247c6a4eb4a6bb7b0e8e08185, type: 3}
+      - {fileID: 8300000, guid: 72f7738a07fd84a39b7357b2a02510c8, type: 3}
+      _volume: 0.58
+      _pitchJitter: 0.04
+      _maxVoices: 3
+      _minInterval: 0.05
+      _priority: 2
+      _loop: 0
+  - _tier: 3
+    _isExtra: 0
+    _endsDayJingles: 0
+    _cues:
+    - _clips:
+      - {fileID: 8300000, guid: 4fe6c7708de814111b4a935a03b1086b, type: 3}
+      _volume: 0.58
+      _pitchJitter: 0
+      _maxVoices: 2
+      _minInterval: 0.05
+      _priority: 3
+      _loop: 0
+  - _tier: 2
+    _isExtra: 0
+    _endsDayJingles: 0
+    _cues:
+    - _clips:
+      - {fileID: 8300000, guid: c413d436d53b24c12aa1bc468e2cf397, type: 3}
+      - {fileID: 8300000, guid: 6752562e5b31a4072a99134e53209d2a, type: 3}
+      - {fileID: 8300000, guid: 5c38912071d254b2fb950466ec076fc0, type: 3}
+      _volume: 0.58
+      _pitchJitter: 0.04
+      _maxVoices: 3
+      _minInterval: 0.05
+      _priority: 2
+      _loop: 0
+  - _tier: 3
+    _isExtra: 0
+    _endsDayJingles: 0
+    _cues:
+    - _clips:
+      - {fileID: 8300000, guid: 74c0852d8d0a043fc8bd03be45cf903b, type: 3}
+      _volume: 0.58
+      _pitchJitter: 0
+      _maxVoices: 2
+      _minInterval: 0.05
+      _priority: 3
+      _loop: 0
+  - _tier: 3
+    _isExtra: 0
+    _endsDayJingles: 0
+    _cues:
+    - _clips:
+      - {fileID: 8300000, guid: 797951bf7fe9b4915add79230ad9785c, type: 3}
+      _volume: 0.58
+      _pitchJitter: 0
+      _maxVoices: 2
+      _minInterval: 0.05
+      _priority: 3
+      _loop: 0
+  - _tier: 2
+    _isExtra: 0
+    _endsDayJingles: 0
+    _cues:
+    - _clips:
+      - {fileID: 8300000, guid: 8427eb6edc8674b4884c6ffcc3b783dd, type: 3}
+      - {fileID: 8300000, guid: c8a228770275d487eb56673884305582, type: 3}
+      _volume: 0.58
+      _pitchJitter: 0
+      _maxVoices: 2
+      _minInterval: 0.05
+      _priority: 2
+      _loop: 0
+  - _tier: 2
+    _isExtra: 0
+    _endsDayJingles: 0
+    _cues:
+    - _clips:
+      - {fileID: 8300000, guid: 7269e6a30b5584be790f220d605c9a85, type: 3}
+      - {fileID: 8300000, guid: ffe47bb9262f6429da95843b5db61ec8, type: 3}
+      - {fileID: 8300000, guid: e8636751ff9c043818d40db5fb72023b, type: 3}
+      _volume: 0.58
+      _pitchJitter: 0.04
+      _maxVoices: 3
+      _minInterval: 0.05
+      _priority: 2
+      _loop: 0
+  - _tier: 2
+    _isExtra: 0
+    _endsDayJingles: 0
+    _cues:
+    - _clips:
+      - {fileID: 8300000, guid: 9b915632d720a471b8941e1b1a398868, type: 3}
+      - {fileID: 8300000, guid: 4501fbfc1a25842179cc7857dcea9d5e, type: 3}
+      _volume: 0.58
+      _pitchJitter: 0.04
+      _maxVoices: 3
+      _minInterval: 0.05
+      _priority: 2
+      _loop: 0
+  - _tier: 2
+    _isExtra: 0
+    _endsDayJingles: 0
+    _cues:
+    - _clips:
+      - {fileID: 8300000, guid: f1f2db8b555864f248eb9369648689bb, type: 3}
+      - {fileID: 8300000, guid: ff3f267f7361b428db6b6456320ca751, type: 3}
+      _volume: 0.58
+      _pitchJitter: 0.04
+      _maxVoices: 3
+      _minInterval: 0.05
+      _priority: 2
+      _loop: 0
+  - _tier: 3
+    _isExtra: 0
+    _endsDayJingles: 0
+    _cues:
+    - _clips:
+      - {fileID: 8300000, guid: c31fd5a45fc974306b7781d39e65f861, type: 3}
+      _volume: 0.58
+      _pitchJitter: 0
+      _maxVoices: 2
+      _minInterval: 0.05
+      _priority: 3
+      _loop: 0
+  - _tier: 3
+    _isExtra: 0
+    _endsDayJingles: 0
+    _cues:
+    - _clips:
+      - {fileID: 8300000, guid: 0d348e32e6da541b9b8695378d64c7a3, type: 3}
+      _volume: 0.58
+      _pitchJitter: 0
+      _maxVoices: 2
+      _minInterval: 0.05
+      _priority: 3
+      _loop: 0
+  - _tier: 2
+    _isExtra: 0
+    _endsDayJingles: 0
+    _cues:
+    - _clips:
+      - {fileID: 8300000, guid: 84f7973319e4644df9f857aa2db0e547, type: 3}
+      _volume: 0.58
+      _pitchJitter: 0
+      _maxVoices: 2
+      _minInterval: 0.05
+      _priority: 2
+      _loop: 0
+  - _tier: 2
+    _isExtra: 1
+    _endsDayJingles: 0
+    _cues:
+    - _clips:
+      - {fileID: 8300000, guid: e7d3323f0a9ec41ee8e3a7620d7c0724, type: 3}
+      _volume: 0.58
+      _pitchJitter: 0
+      _maxVoices: 2
+      _minInterval: 0.05
+      _priority: 2
+      _loop: 0
+  - _tier: 2
+    _isExtra: 0
+    _endsDayJingles: 0
+    _cues:
+    - _clips:
+      - {fileID: 8300000, guid: 3e996cf73625547d19aaf81a17d96238, type: 3}
+      _volume: 0.58
+      _pitchJitter: 0
+      _maxVoices: 2
+      _minInterval: 0.05
+      _priority: 2
+      _loop: 0
+  - _tier: 1
+    _isExtra: 0
+    _endsDayJingles: 0
+    _cues:
+    - _clips:
+      - {fileID: 8300000, guid: 82f71ed772cad4cfebeb4870c874639a, type: 3}
+      - {fileID: 8300000, guid: 65bbb4412bbcc49eab47dcf185e44c56, type: 3}
+      _volume: 0.58
+      _pitchJitter: 0
+      _maxVoices: 2
+      _minInterval: 0.6
+      _priority: 2
+      _loop: 0
+  - _tier: 1
+    _isExtra: 0
+    _endsDayJingles: 0
+    _cues:
+    - _clips:
+      - {fileID: 8300000, guid: eba6a6c59557749deb2cee38ca9e3e8f, type: 3}
+      - {fileID: 8300000, guid: e47108561b64d476885e8b74f3c201f7, type: 3}
+      _volume: 0.58
+      _pitchJitter: 0
+      _maxVoices: 2
+      _minInterval: 0.05
+      _priority: 2
+      _loop: 0
+  - _tier: 1
+    _isExtra: 0
+    _endsDayJingles: 0
+    _cues:
+    - _clips:
+      - {fileID: 8300000, guid: eb4ff2b6ced9f4a3e8252f2403b38412, type: 3}
+      _volume: 0.58
+      _pitchJitter: 0
+      _maxVoices: 2
+      _minInterval: 0.05
+      _priority: 2
+      _loop: 0
+  - _tier: 1
+    _isExtra: 0
+    _endsDayJingles: 0
+    _cues:
+    - _clips:
+      - {fileID: 8300000, guid: 565eebef75e14444b9cbf50d7fc5f6ee, type: 3}
+      _volume: 0.58
+      _pitchJitter: 0
+      _maxVoices: 2
+      _minInterval: 0.05
+      _priority: 2
+      _loop: 0
+  - _tier: 1
+    _isExtra: 0
+    _endsDayJingles: 0
+    _cues:
+    - _clips:
+      - {fileID: 8300000, guid: a04f9e5f0cbc649af9821415d046d471, type: 3}
+      _volume: 0.58
+      _pitchJitter: 0
+      _maxVoices: 2
+      _minInterval: 0.05
+      _priority: 2
+      _loop: 0
+  - _tier: 0
+    _isExtra: 0
+    _endsDayJingles: 0
+    _cues:
+    - _clips:
+      - {fileID: 8300000, guid: 562d8c36f526f446bb16c4f5f4001d9b, type: 3}
+      _volume: 0.58
+      _pitchJitter: 0
+      _maxVoices: 2
+      _minInterval: 0.05
+      _priority: 2
+      _loop: 0
+  - _tier: 2
+    _isExtra: 0
+    _endsDayJingles: 0
+    _cues:
+    - _clips:
+      - {fileID: 8300000, guid: 9e737f1d9a57043f8ae829a5aad45c8d, type: 3}
+      _volume: 0.58
+      _pitchJitter: 0
+      _maxVoices: 2
+      _minInterval: 0.05
+      _priority: 2
+      _loop: 0
+  - _tier: 2
+    _isExtra: 0
+    _endsDayJingles: 0
+    _cues:
+    - _clips:
+      - {fileID: 8300000, guid: f1af6f9ee3eba4fac86a76da8c34a94b, type: 3}
+      _volume: 0.58
+      _pitchJitter: 0.04
+      _maxVoices: 3
+      _minInterval: 0.05
+      _priority: 2
+      _loop: 0
+  - _tier: 2
+    _isExtra: 0
+    _endsDayJingles: 0
+    _cues:
+    - _clips:
+      - {fileID: 8300000, guid: c6a1940fefa19477d8c197bb88fb163a, type: 3}
+      _volume: 0.58
+      _pitchJitter: 0.04
+      _maxVoices: 3
+      _minInterval: 0.05
+      _priority: 2
+      _loop: 0
+  - _tier: 5
+    _isExtra: 0
+    _endsDayJingles: 0
+    _cues:
+    - _clips:
+      - {fileID: 8300000, guid: 9a6dc528cfd75475a8d53a7b66f4470c, type: 3}
+      _volume: 0.58
+      _pitchJitter: 0
+      _maxVoices: 2
+      _minInterval: 0.05
+      _priority: 3
+      _loop: 0
+  - _tier: 5
+    _isExtra: 0
+    _endsDayJingles: 0
+    _cues:
+    - _clips:
+      - {fileID: 8300000, guid: c202c0b1202ea4973aabb79350413fe8, type: 3}
+      _volume: 0.58
+      _pitchJitter: 0
+      _maxVoices: 2
+      _minInterval: 0.05
+      _priority: 3
+      _loop: 0
+  - _tier: 5
+    _isExtra: 0
+    _endsDayJingles: 0
+    _cues:
+    - _clips:
+      - {fileID: 8300000, guid: b73a9d34cf9e94f52b9747277e76b92d, type: 3}
+      _volume: 0.58
+      _pitchJitter: 0
+      _maxVoices: 2
+      _minInterval: 0.05
+      _priority: 3
+      _loop: 0
+  - _tier: 3
+    _isExtra: 0
+    _endsDayJingles: 0
+    _cues:
+    - _clips:
+      - {fileID: 8300000, guid: e9e2b0ff159484a8999b3d287d7641b9, type: 3}
+      _volume: 0.58
+      _pitchJitter: 0
+      _maxVoices: 2
+      _minInterval: 0.05
+      _priority: 3
+      _loop: 0
+  - _tier: 4
+    _isExtra: 0
+    _endsDayJingles: 0
+    _cues:
+    - _clips:
+      - {fileID: 8300000, guid: 38d0af879f68e431c86a6d00cb2066ae, type: 3}
+      _volume: 0.58
+      _pitchJitter: 0
+      _maxVoices: 2
+      _minInterval: 0.05
+      _priority: 3
+      _loop: 0
+  - _tier: 4
+    _isExtra: 0
+    _endsDayJingles: 0
+    _cues:
+    - _clips:
+      - {fileID: 8300000, guid: 2393fbabad2944fa7985d5a37006ebfc, type: 3}
+      _volume: 0.58
+      _pitchJitter: 0
+      _maxVoices: 2
+      _minInterval: 0.05
+      _priority: 3
+      _loop: 0
+  - _tier: 4
+    _isExtra: 0
+    _endsDayJingles: 1
+    _cues:
+    - _clips:
+      - {fileID: 8300000, guid: 137f4f3c591a0449682ccc3abc24e691, type: 3}
+      _volume: 0.58
+      _pitchJitter: 0
+      _maxVoices: 2
+      _minInterval: 0.05
+      _priority: 3
+      _loop: 0
+  - _tier: 4
+    _isExtra: 0
+    _endsDayJingles: 1
+    _cues:
+    - _clips:
+      - {fileID: 8300000, guid: 397bd1f66af4c4f0fa484d45c483ec5c, type: 3}
+      _volume: 0.58
+      _pitchJitter: 0
+      _maxVoices: 2
+      _minInterval: 0.05
+      _priority: 3
+      _loop: 0
+  - _tier: 4
+    _isExtra: 0
+    _endsDayJingles: 1
+    _cues:
+    - _clips:
+      - {fileID: 8300000, guid: ee2e8a839d4c4473ea709208256bcf64, type: 3}
+      _volume: 0.58
+      _pitchJitter: 0
+      _maxVoices: 2
+      _minInterval: 0.05
+      _priority: 3
+      _loop: 0
+  - _tier: 4
+    _isExtra: 0
+    _endsDayJingles: 1
+    _cues:
+    - _clips:
+      - {fileID: 8300000, guid: ba71ee29459f84235a153d1b6a00aedd, type: 3}
+      _volume: 0.58
+      _pitchJitter: 0
+      _maxVoices: 2
+      _minInterval: 0.05
+      _priority: 3
+      _loop: 0
+  _products:
+  - _item: {fileID: 11400000, guid: 9e82f6d3e977149318598bce56a1b564, type: 2}
+    _sound: 13
+  - _item: {fileID: 11400000, guid: 874e105c783f947b7986b0b4866a1624, type: 2}
+    _sound: 14
+  _chainSeconds: 1
+  _midDipScale: 0.708
+  _midDipSeconds: 0.4
+  _bigDipScale: 0.398
+  _dipReturnSeconds: 1
+  _morningFirstMinute: 360
+  _morningLastMinute: 390
+  _jingleCutSeconds: 0.5

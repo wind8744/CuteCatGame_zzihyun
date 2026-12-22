@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityEngine.Localization;
 using UnityEngine.Localization.Settings;
 using UnityEngine.UI;
+using CatGames.CatVillage.Audio;
 using CatGames.CatVillage.Core;
 using CatGames.Core;
 using CatGames.Core.Save;
@@ -38,6 +39,7 @@ namespace CatGames.CatVillage.UI
         {
             GameServices.EnsureRegistered();
             GameServices.EnsureLanguage();
+            GameAudio.EnsureStarted();
             _saves = Services.Get<SaveSystem>();
             _sceneFlow = Services.Get<ISceneFlow>();
         }

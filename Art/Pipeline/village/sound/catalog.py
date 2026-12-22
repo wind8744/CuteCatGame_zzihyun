@@ -1,6 +1,6 @@
-"""소리 목록. 만들기 (make_sketches.py, make_music.py) 와 검사 (check_sounds.py) 가 이 목록에서 나온다.
+"""소리 목록. 만들기 (make_sketches.py, make_sounds.py, make_music.py) 와 검사 (check_sounds.py) 가 이 목록에서 나온다.
 
-조각은 parts/<묶음>/<이름>.wav 다.
+게임에 넣는 효과음과 징글 (S4) 은 effects() 이고 게임의 Audio/SFX/<이름>.wav 다. 나머지 조각은 parts/<묶음>/<이름>.wav 다.
   parts()       S1 시안: Q1_A·Q1_B·Q1_C (효과음 색), Q2_A·Q2_B (곡의 결), Q3_A·Q3_B (울음)
   songs()       S7 완성 곡 12 (Music) 과 징글 10 (Jingle)
   ambiences()   S7 환경음 12 (Ambience)
@@ -12,6 +12,7 @@ from typing import Callable
 
 import ambience
 import autumn
+import effects as fx
 import evening
 import festival
 import jingles
@@ -125,6 +126,13 @@ def songs():
     for name, fn, tier, length in JINGLES:
         out.append(Part("Jingle", name, fn, tier, sfx.TIERS[tier], scale=PENTATONIC, length=length))
     return out
+
+
+def effects():
+    """게임의 Audio/SFX 에 넣는 전부: 효과음 81 (§2.5 표의 순서) 과 징글 10."""
+    out = [Part("SFX", name, (lambda e=e: sfx.render(e)), e["tier"], e["target"], soft=e["soft"], scale=PENTATONIC)
+           for _, files in fx.table() for name, e in files]
+    return out + [Part("SFX", name, fn, tier, sfx.TIERS[tier], scale=PENTATONIC, length=length) for name, fn, tier, length in JINGLES]
 
 
 def ambiences():

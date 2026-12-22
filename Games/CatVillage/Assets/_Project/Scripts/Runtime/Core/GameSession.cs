@@ -1,4 +1,5 @@
 using UnityEngine;
+using CatGames.CatVillage.Audio;
 
 namespace CatGames.CatVillage.Core
 {
@@ -15,6 +16,7 @@ namespace CatGames.CatVillage.Core
         {
             GameServices.EnsureRegistered();
             GameServices.EnsureLanguage();
+            GameAudio.EnsureStarted();
         }
     }
 }
