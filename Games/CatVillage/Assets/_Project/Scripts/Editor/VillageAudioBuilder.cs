@@ -141,6 +141,10 @@ namespace CatGames.CatVillage.Editor
         // 넘어가는 길이 (§3.5)
         private const float CrossSeconds = 3f;
         private const float SongInSeconds = 1.5f;
+
+        // 곡이 쉬는 동안 음량을 고를 때 (S10b). 두 마디쯤 들으면 크기를 고를 수 있고, 들어오는 길이는 누름의 답으로 느껴질 만큼 짧다
+        private const float PreviewSeconds = 4f;
+        private const float PreviewInSeconds = 0.3f;
         private const float AfterJingleSeconds = 1f;
         private const float SleepMusicSeconds = 1.5f;
         private const float LeaveSceneSeconds = 1.5f;
@@ -464,6 +468,8 @@ namespace CatGames.CatVillage.Editor
             music.FindPropertyRelative("_crossSeconds").floatValue = CrossSeconds;
             music.FindPropertyRelative("_songInSeconds").floatValue = SongInSeconds;
             music.FindPropertyRelative("_afterJingleSeconds").floatValue = AfterJingleSeconds;
+            music.FindPropertyRelative("_previewSeconds").floatValue = PreviewSeconds;
+            music.FindPropertyRelative("_previewInSeconds").floatValue = PreviewInSeconds;
             music.FindPropertyRelative("_sleepSeconds").floatValue = SleepMusicSeconds;
             music.FindPropertyRelative("_leaveSeconds").floatValue = LeaveSceneSeconds;
             music.FindPropertyRelative("_festivalLeaveSeconds").floatValue = FestivalLeaveSeconds;

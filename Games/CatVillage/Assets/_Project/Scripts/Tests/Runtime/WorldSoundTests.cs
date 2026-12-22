@@ -6,6 +6,8 @@ using UnityEngine.TestTools;
 using UnityEngine.TestTools.Constraints;
 using CatGames.CatVillage.Audio;
 using CatGames.CatVillage.Gameplay;
+using CatGames.Core;
+using CatGames.Core.Settings;
 using NUnit.Framework;
 using Is = UnityEngine.TestTools.Constraints.Is;
 using Object = UnityEngine.Object;
@@ -149,6 +151,8 @@ namespace CatGames.CatVillage.Tests
             StandAt(_besideMochi);
             yield return Settle();
             AssertGreeted(1, "가까이 왔는데 인사하지 않는다");
+            Assert.IsTrue(IsHopping(MochiId), "인사하는데 몸짓이 없다");
+            Assert.IsFalse(IsHopping(NabiId), "멀리 있는 이웃이 몸짓을 했다");
             Assert.IsTrue(Board.Audio.TryGetCatVoice(MochiId, out CatVoiceEntry mochi));
             float expected = mochi.Voice.Get(Cats.CatVoiceId.Trill).Volume * Board.Audio.CatVoiceScale * Board.Audio.CallScale;
             Assert.AreEqual(expected, PlayedVolumes[0], VolumeTolerance, "인사의 크기");
@@ -164,6 +168,16 @@ namespace CatGames.CatVillage.Tests
             Object.FindAnyObjectByType<NeighborGreetings>().Watch(Time.realtimeSinceStartupAsDouble + Board.Audio.GreetRestSeconds + 1f);
             yield return Settle();
             AssertGreeted(2, "쉬고 난 뒤에 인사하지 않는다");
+        }
+
+        [UnityTest]
+        public IEnumerator Neighbor_ComingNearWithSoundOff_StillHops()
+        {
+            yield return OpenVillage();
+            Services.Get<DeviceSettings>().SetSfxVolume(0f);
+            StandAt(_besideMochi);
+            yield return null;
+            Assert.IsTrue(IsHopping(MochiId), "소리를 끄면 인사가 없다");
         }
 
         [UnityTest]
@@ -253,6 +267,12 @@ namespace CatGames.CatVillage.Tests
         {
             yield return LoadRanch(isFrozen, cell, Day, null, null);
             yield return Listen();
+        }
+
+        // 시계를 멈춰 두어 몸짓이 끝나지 않는다
+        private static bool IsHopping(string residentId)
+        {
+            return Object.FindObjectsByType<Resident>().Single(resident => resident.Id == residentId).GetComponent<Cats.CatAnimator>().IsNudging;
         }
 
         private IEnumerator OpenVillage()

@@ -1269,6 +1269,8 @@ MonoBehaviour:
     _crossSeconds: 3
     _songInSeconds: 1.5
     _afterJingleSeconds: 1
+    _previewSeconds: 4
+    _previewInSeconds: 0.3
     _sleepSeconds: 1.5
     _leaveSeconds: 1.5
     _festivalLeaveSeconds: 2

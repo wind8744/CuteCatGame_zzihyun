@@ -79,6 +79,12 @@ namespace CatGames.CatMakja.UI
             return button != null && button.isActiveAndEnabled && button.IsInteractable();
         }
 
+        // 고른 단추가 눌러서 꺼졌어도 (음량이 끝에 닿았다) 고른 것은 그대로다: 거기서 옮겨 가고, Enter 가 큰 단추(닫기)로 새지 않는다
+        private bool IsStillPicked()
+        {
+            return _picked != null && _picked.isActiveAndEnabled;
+        }
+
         // 화면에 놓인 자리로 다음 단추를 찾는다: 씬마다 이웃을 손으로 잇지 않는다
         private Button FindNext(Vector2 direction)
         {
@@ -132,7 +138,7 @@ namespace CatGames.CatMakja.UI
             if (move == Vector2.zero) return;
 
             // 처음 누른 방향키는 큰 단추를 짚기만 한다
-            if (!IsUsable(_picked))
+            if (!IsStillPicked())
             {
                 Button first = IsUsable(_default) ? _default : Array.Find(_buttons, IsUsable);
                 if (first != null) Pick(first);
@@ -146,7 +152,7 @@ namespace CatGames.CatMakja.UI
 
         private void OnConfirmPerformed(InputAction.CallbackContext context)
         {
-            Press(IsUsable(_picked) ? _picked : _default);
+            Press(IsStillPicked() ? _picked : _default);
         }
 
         private void OnCancelPerformed(InputAction.CallbackContext context)

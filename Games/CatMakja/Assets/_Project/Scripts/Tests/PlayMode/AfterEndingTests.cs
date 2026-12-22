@@ -16,6 +16,7 @@ using CatGames.CatMakja.Sim.Stickers;
 using CatGames.CatMakja.UI;
 using CatGames.Core;
 using CatGames.Core.Save;
+using CatGames.Core.Settings;
 using TMPro;
 using Object = UnityEngine.Object;
 
@@ -295,6 +296,24 @@ namespace CatGames.CatMakja.Tests.PlayMode
             Assert.AreEqual(5, rules.Count, "변형 규칙");
             Assert.AreEqual(2, orders.Count, "차례");
             Assert.AreEqual(5, items.Count, "소품");
+        }
+
+        // 음량이 끝에 닿으면 그 단추가 꺼진다. 고른 것은 남아 있어 Enter 가 큰 단추(닫기)로 새지 않고 거기서 옮겨 간다
+        [UnityTest]
+        public IEnumerator Settings_VolumeReachesItsEndByKeys_StaysOnThatRow()
+        {
+            _keyboard = InputSystem.AddDevice<Keyboard>(KeyboardName);
+            yield return BootToTitle();
+            yield return Tap(SettingsButton);
+            yield return Tap(SettingsCard + "/Sfx/LessButton");
+            yield return PickByKeys(SettingsCard + "/Sfx/MoreButton");
+            yield return Press(Key.Enter);
+            Assert.AreEqual(1f, Services.Get<DeviceSettings>().SfxVolume, 0.001f);
+            yield return Press(Key.Enter);
+            Assert.IsTrue(IsShown(SettingsCard), "끝에서 한 번 더 누른 Enter 가 설정을 닫았다");
+            yield return Press(Key.LeftArrow);
+            yield return Press(Key.Enter);
+            Assert.AreEqual(0.8f, Services.Get<DeviceSettings>().SfxVolume, 0.001f);
         }
 
         [UnityTest]

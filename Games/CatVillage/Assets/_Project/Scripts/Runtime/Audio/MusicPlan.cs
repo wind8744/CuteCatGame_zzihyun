@@ -29,6 +29,12 @@ namespace CatGames.CatVillage.Audio
             return dayOfSeason > 1 && RollsRest(day, music) && !RollsRest(day - 1, music);
         }
 
+        /// <summary>곡이 쉬는 동안 음악의 음량을 고를 때 들려줄 곡: 저녁부터는 저녁 곡, 그 전에는 그날의 낮 곡이다. 쉬는 아침·저녁에도 있다.</summary>
+        public static SongId PickPreview(in MusicMoment moment, MusicSettings music)
+        {
+            return moment.MinuteOfDay >= music.EveningMinute ? SongId.Evening : PickDaySong(moment, IsFullDay(moment.Day, music));
+        }
+
         // 하루를 짧게 사는 사람에게는 같은 가락이 몇 분마다 온다. 실제 시간으로 방금 들었으면 쉰다 (이틀을 이어 쉴 수도 있다). 계절의 첫날은 새 곡이라 앞선다
         private static bool IsQuietMorning(in MusicMoment moment, MusicSettings music)
         {

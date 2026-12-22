@@ -1,8 +1,10 @@
 using System.Collections;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.TestTools;
 using CatGames.CatVillage.Core;
 using CatGames.CatVillage.Data;
+using CatGames.CatVillage.Gameplay;
 using NUnit.Framework;
 
 namespace CatGames.CatVillage.Tests
@@ -460,6 +462,47 @@ namespace CatGames.CatVillage.Tests
                 Assert.AreEqual(0, reacted.Count, "선물이 없는데 반응했다");
                 yield return CloseDialogue();
             }
+        }
+
+        [UnityTest]
+        public IEnumerator Talk_CrossingALevel_PopsHeartsAboveTheDialogue([Values(0, 1, -1)] int below)
+        {
+            // 곁에, 아래에, 위에 선 주민. 어디에 있어도 하트가 대사 창에 가려지지 않는다 (소리를 끈 사람에게 유일한 표시다, M10e S10b).
+            yield return LoadWithGiftBag(true, WakeMinute, MochiAt(PointsOneTalkBelowLevelOne));
+            StandAt(below == 0 ? _rightOfMochi : _mochiMorning + new Vector2Int(0, below));
+            Camera.main.GetComponent<CameraFollow>().SnapToTarget();
+            var hearts = Object.FindAnyObjectByType<HeartPops>();
+            int before = hearts.PopCount;
+            RequestTalk(MochiId);
+            Assert.Greater(hearts.PopCount, before, "호감도가 올랐는데 하트가 없다");
+
+            Transform mochi = Object.FindObjectsByType<Resident>().Single(resident => resident.Id == MochiId).transform;
+            var corners = new Vector3[4];
+            ((RectTransform)DialoguePanel.transform.Find("Window")).GetWorldCorners(corners);
+            float windowTop = corners[1].y;
+            int shown = 0;
+            foreach (SpriteRenderer heart in hearts.GetComponentsInChildren<SpriteRenderer>())
+            {
+                if (!heart.enabled)
+                {
+                    continue;
+                }
+
+                shown++;
+                Vector3 onScreen = Camera.main.WorldToScreenPoint(heart.transform.position);
+                Assert.GreaterOrEqual(onScreen.y, windowTop - 1f, "하트가 대사 창에 가려진다");
+                Assert.Less(onScreen.y, Screen.height * 0.9f, "하트가 화면 위로 나간다");
+                Assert.AreEqual(mochi.position.x, heart.transform.position.x, 0.5f, "하트가 그 주민의 위가 아니다");
+            }
+
+            Assert.AreEqual(hearts.PopCount - before, shown, "떠오르는 하트의 수");
+            yield return CloseDialogue();
+
+            // 같은 날의 다음 대화는 오르지 않으니 하트도 없다.
+            int popped = hearts.PopCount;
+            RequestTalk(MochiId);
+            Assert.AreEqual(popped, hearts.PopCount, "오르지 않았는데 하트가 떴다");
+            yield return CloseDialogue();
         }
 
         // 선물 가방을 들고 첫날의 그 분, Village 의 Start 에서 시작한다. residentsJson 이 null 이면 모두 0점이다.

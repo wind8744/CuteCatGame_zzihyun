@@ -16,6 +16,7 @@ namespace CatGames.CatVillage.Gameplay
     /// <summary>
     /// 세이브 섹션 "residents" 의 주인. 주민마다의 호감도를 갖고, 지금 지역과 시각에 맞춰 주민을 놓거나 걷게 하고,
     /// 대화와 선물을 실행해 대사 창을 띄운다. 주민의 위치는 저장하지 않는다: 시각과 일과에서 정해진다.
+    /// 호감도가 오르면 그 주민의 머리에서 하트가 떠오른다 (M10e S10b). 머리가 대사 창에 가려지면 창의 윗변에서 떠오른다: 소리를 끈 사람에게도 보인다.
     /// 규칙은 Friendship 과 ResidentRules 가, 복원 검증은 ResidentSaveCodec 이 갖는다.
     /// </summary>
     public sealed class ResidentController : MonoBehaviour, ISaveable
@@ -31,6 +32,13 @@ namespace CatGames.CatVillage.Gameplay
         [SerializeField] private InventoryController _inventory;
         [SerializeField] private ModalPanel _dialogue;
         [SerializeField] private Resident[] _residents;
+
+        [Header("Hearts when the friendship rises")]
+        [SerializeField] private HeartPops _hearts;
+        [SerializeField] private CreatureFeelSettings _feel;
+        [Tooltip("The dialogue plate. Hearts never start below its top edge.")]
+        [SerializeField] private RectTransform _dialogueWindow;
+        [SerializeField] private Camera _view;
 
         private readonly GridPathfinder _pathfinder = new GridPathfinder();
         private readonly List<Vector2Int> _cellPath = new List<Vector2Int>();
@@ -272,14 +280,24 @@ namespace CatGames.CatVillage.Gameplay
             return true;
         }
 
-        // 점수를 준 뒤에 부른다. 단계가 올랐으면 한 번 알린다 (두 단계를 넘어도 하나다).
+        // 점수를 준 뒤에 부른다. 단계가 올랐으면 한 번 알리고 하트를 띄운다 (두 단계를 넘어도 한 번이다).
         private void PublishIfRaised(int residentIndex, int levelBefore)
         {
             int level = _friendship.GetLevel(residentIndex);
             if (level > levelBefore)
             {
                 _bus.Publish(new FriendshipLevelRaised(_friendship.GetId(residentIndex), level, _friendship.MaxLevel));
+                PopHearts(_residents[residentIndex]);
             }
+        }
+
+        // 말을 건 고양이보다 아래에 선 주민과 지역의 아랫변에 선 주민은 창에 가려진다. 창은 화면 위의 캔버스(Overlay)라 월드 좌표가 곧 화면 픽셀이다.
+        private void PopHearts(Resident resident)
+        {
+            Vector3 at = resident.HeadTop;
+            Vector3 edge = _dialogueWindow.TransformPoint(new Vector3(0f, _dialogueWindow.rect.yMax, 0f));
+            at.y = Mathf.Max(at.y, _view.ScreenToWorldPoint(edge).y);
+            _hearts.Pop(at, _feel.FavoriteHearts, _feel.HeartUpScale);
         }
 
         private string FormatBody(StringTable table, string line, int residentIndex)

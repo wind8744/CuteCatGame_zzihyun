@@ -52,6 +52,10 @@ namespace CatGames.CatVillage.Audio
         [SerializeField, Min(0f)] private float _songInSeconds = 1.5f;
         [Tooltip("From the end of the morning jingle to the day song.")]
         [SerializeField, Min(0f)] private float _afterJingleSeconds = 1f;
+        [Tooltip("Picking a music volume while no song plays: the opening of the song of the hour is heard this long...")]
+        [SerializeField, Min(0f)] private float _previewSeconds = 4f;
+        [Tooltip("...and comes in this fast.")]
+        [SerializeField, Min(0f)] private float _previewInSeconds = 0.3f;
         [SerializeField, Min(0f)] private float _sleepSeconds = 1.5f;
         [Tooltip("Leaving the title or the game.")]
         [SerializeField, Min(0f)] private float _leaveSeconds = 1.5f;
@@ -94,6 +98,8 @@ namespace CatGames.CatVillage.Audio
         public float CrossSeconds => _crossSeconds;
         public float SongInSeconds => _songInSeconds;
         public float AfterJingleSeconds => _afterJingleSeconds;
+        public float PreviewSeconds => _previewSeconds;
+        public float PreviewInSeconds => _previewInSeconds;
         public float SleepSeconds => _sleepSeconds;
         public float LeaveSeconds => _leaveSeconds;
         public float FestivalLeaveSeconds => _festivalLeaveSeconds;

@@ -114,9 +114,18 @@ namespace CatGames.CatVillage.Editor
             float iconSize = UiKit.MapIconSize * HotbarHeldSize / UiKit.HudDiscSize;
             Place(icon.rectTransform, Vector2.zero, new Vector2(iconSize, iconSize));
 
+            // 꺼진 모습은 MapButton 이 원판과 그림을 바꿔 보인다 (비치는 원판은 배경 선이 비쳐 얼룩진다, M10d R3).
             var button = disc.gameObject.AddComponent<Button>();
             button.targetGraphic = disc;
-            disc.gameObject.AddComponent<MapButton>();
+            ColorBlock colors = button.colors;
+            colors.disabledColor = Color.white;
+            button.colors = colors;
+
+            var map = disc.gameObject.AddComponent<MapButton>();
+            SetObject(map, "_disc", disc);
+            SetObject(map, "_discSprite", disc.sprite);
+            SetObject(map, "_offDiscSprite", UiKit.Load(UiKit.HudDiscIdle));
+            SetObject(map, "_icon", icon);
             return button;
         }
 

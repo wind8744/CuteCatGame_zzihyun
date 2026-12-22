@@ -12,7 +12,8 @@ namespace CatGames.Core.Audio
     /// 음악: 한 곡씩이고 다른 곡으로 바꾸면 겹쳐 넘어간다. 곡에 길이가 같은 층을 하나 얹어 나중에 올릴 수 있고, 높이를 올리거나 큰 소리 앞에서 잠깐 물러나게 할 수 있다.
     /// 환경음: 정해진 수의 자리(기본 셋)에 고리를 하나씩 깔아 둔다. 자리마다 따로 겹쳐 넘어가고 크기를 바꾼다. 효과음과 자리를 나눠 쓰지 않아 끊기지 않는다. 부른 때마다 고리의 아무 데서나 시작한다.
     /// 배경(음악과 환경음)을 물리는 길은 셋이고 따로 곱한다: SetMusicDuck (일시정지), DipMusic (큰 소리 앞에서 잠깐), SetBackdropScale (다른 앱의 음악).
-    /// 음량은 기기 설정(DeviceSettings)의 둘을 매 프레임 따른다. 환경음은 효과음의 음량을 따른다 (음악을 꺼도 바람과 물은 남는다).
+    /// 음량은 기기 설정(DeviceSettings)의 둘을 매 프레임 따르고 제곱해서 곱한다: 귀는 곱으로 듣기 때문에 그대로 곱하면 5단계의 위 셋이 비슷하고 맨 아래에서 뚝 떨어진다.
+    /// 1 은 그대로 1, 0 은 0 이다. 환경음은 효과음의 음량을 따른다 (음악을 꺼도 바람과 물은 남는다).
     /// 씬을 넘어 살아 있는 오브젝트 하나다 (씬을 여는 단추의 소리가 잘리지 않게). Create 로 만들고 Services 에 올린다.
     /// Prepare 를 지난 소리를 트는 것은 할당하지 않는다. 시간은 배속(timeScale)을 따르지 않는다.
     /// </summary>
@@ -157,7 +158,7 @@ namespace CatGames.Core.Audio
             float deltaTime = Time.unscaledDeltaTime;
             UpdateVoices(deltaTime);
             UpdateMusic(deltaTime);
-            _ambient.Update(deltaTime, BackdropGain() * _settings.SfxVolume);
+            _ambient.Update(deltaTime, BackdropGain() * Gain(_settings.SfxVolume));
         }
 
         /// <summary>그 소리의 기억 자리를 미리 만든다. 씬을 차릴 때 부르면 처음 트는 순간에도 할당이 없다.</summary>
@@ -204,7 +205,7 @@ namespace CatGames.Core.Audio
             source.loop = cue.Loop;
             source.pitch = Mathf.Max(MinPitch, pitch * (1f + jitter));
             source.panStereo = pan;
-            source.volume = voice.Volume * _settings.SfxVolume;
+            source.volume = voice.Volume * Gain(_settings.SfxVolume);
             source.Play();
             Played?.Invoke(cue, source.clip, source.volume, source.pitch);
             return new SoundHandle(index, voice.Generation);
@@ -499,7 +500,7 @@ namespace CatGames.Core.Audio
                 }
 
                 voice.Volume = Approach(voice.Volume, voice.VolumeTarget, voice.VolumeSpeed, deltaTime);
-                voice.Source.volume = voice.Volume * voice.Fade * _settings.SfxVolume;
+                voice.Source.volume = voice.Volume * voice.Fade * Gain(_settings.SfxVolume);
             }
         }
 
@@ -589,6 +590,12 @@ namespace CatGames.Core.Audio
             music.Layer.PlayScheduled(at);
         }
 
+        // 설정의 음량(칸)이 실제로 곱하는 크기. 저장된 값은 칸 그대로다
+        private static float Gain(float setting)
+        {
+            return setting * setting;
+        }
+
         // 음악과 환경음에 함께 곱하는 것 전부 (설정의 음량은 서로 다르다)
         private float BackdropGain()
         {
@@ -597,7 +604,7 @@ namespace CatGames.Core.Audio
 
         private void Apply(in MusicVoice music)
         {
-            float gain = music.Volume * music.Level * BackdropGain() * _settings.MusicVolume;
+            float gain = music.Volume * music.Level * BackdropGain() * Gain(_settings.MusicVolume);
             music.Source.volume = gain;
             music.Source.pitch = music.Pitch;
             if (music.Layer.clip == null) return;

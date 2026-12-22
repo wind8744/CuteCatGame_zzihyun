@@ -10,6 +10,7 @@ using CatGames.CatVillage.Core;
 using CatGames.Core;
 using CatGames.Core.Audio;
 using CatGames.Core.Events;
+using CatGames.Core.Settings;
 using CatGames.OtherAudio;
 using NUnit.Framework;
 using Is = UnityEngine.TestTools.Constraints.Is;
@@ -413,6 +414,37 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
+        public IEnumerator VolumePicked_WhileNoSongPlays_LetsTheSongBeHeardForAWhile()
+        {
+            yield return Open(ClearDay, Noon, FarmRegionId, _field);
+            yield return Wait(0f);
+            Assert.IsNull(Sounds.CurrentMusic, "전제: 한낮에는 곡이 쉰다");
+
+            // 0 으로 내린 것에는 들려줄 것이 없다
+            Services.Get<EventBus>().Publish(new VolumeChanged(VolumeKind.Music, 0f));
+            yield return Settle();
+            Assert.IsNull(Sounds.CurrentMusic);
+
+            Services.Get<DeviceSettings>().SetMusicVolume(0.6f);
+            Services.Get<EventBus>().Publish(new VolumeChanged(VolumeKind.Music, 0.6f));
+            yield return Wait(Music.PreviewInSeconds);
+            StringAssert.StartsWith(DaySongPrefix, Sounds.CurrentMusic.name);
+            Assert.AreEqual(Music.SongVolume * 0.36f, SongVolume(), Tolerance, "고른 크기로 들린다");
+
+            // 다 들려주면 다시 쉰다. 저녁 곡의 차례는 그대로다
+            yield return Wait(Music.PreviewSeconds + Music.LeaveSeconds);
+            Assert.IsEmpty(PlayingMusic(), "들려준 곡이 끝나지 않는다");
+            Cycle.SetTime(ClearDay, Evening);
+            yield return Wait(Music.SongInSeconds);
+            AssertSong(EveningSong, Music.SongVolume * 0.36f, "저녁");
+
+            // 곡이 나고 있으면 그 곡이 들려준다
+            Services.Get<EventBus>().Publish(new VolumeChanged(VolumeKind.Music, 0.6f));
+            yield return Wait(Music.PreviewSeconds + Music.LeaveSeconds);
+            AssertSong(EveningSong, Music.SongVolume * 0.36f, "고른 뒤의 저녁");
+        }
+
+        [UnityTest]
         public IEnumerator Following_TheDay_DoesNotAllocate()
         {
             yield return Open(ClearDay, Breakfast, FarmRegionId, _shore);
@@ -441,6 +473,7 @@ namespace CatGames.CatVillage.Tests
             {
                 () => Step(new RegionEntered(FarmRegionId, false)),
                 () => Step(new ClockChanged(ClearDay, Noon)),
+                () => Step(new VolumeChanged(VolumeKind.Music, 0.6f)),
                 () => Step(new ClockChanged(ClearDay, Evening)),
                 () => Step(new RegionEntered(HomeRegionId, true)),
                 () => Step(new RegionEntered(FarmRegionId, false)),

@@ -2,15 +2,17 @@ using System.Collections.Generic;
 using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace CatGames.UI.Tests
 {
-    /// <summary>설정 창의 줄: 음량 줄은 단추로 한 칸씩 바뀌고 끝에서 멈추며, 켜고 끄는 줄은 누를 때마다 바뀐다. 보이기만 할 때는 알리지 않는다.</summary>
+    /// <summary>설정 창의 줄: 음량 줄은 단추로 한 칸씩, 칸을 누르거나 끌어 곧바로 바뀌고 끝에서 멈추며, 켜고 끄는 줄은 누를 때마다 바뀐다. 보이기만 할 때는 알리지 않는다.</summary>
     public sealed class SettingRowTests
     {
         private const int Steps = 5;
         private const float Tolerance = 0.0001f;
+        private const float Pitch = 36f;
 
         private readonly List<float> _volumes = new List<float>();
         private readonly List<bool> _toggles = new List<bool>();
@@ -27,10 +29,15 @@ namespace CatGames.UI.Tests
         {
             _root = new GameObject("Rows", typeof(RectTransform));
             _root.SetActive(false);
-            _less = Child("Less").AddComponent<Button>();
-            _more = Child("More").AddComponent<Button>();
+            _less = EndButton("Less");
+            _more = EndButton("More");
             _pips = new Image[Steps];
-            for (int i = 0; i < Steps; i++) _pips[i] = Child("Pip" + i).AddComponent<Image>();
+            for (int i = 0; i < Steps; i++)
+            {
+                _pips[i] = Child("Pip" + i).AddComponent<Image>();
+                _pips[i].rectTransform.localPosition = new Vector3((i - (Steps - 1) * 0.5f) * Pitch, 0f, 0f);
+            }
+
             _volume = Child("Volume").AddComponent<SettingVolume>();
             Set(_volume, "_lessButton", _less);
             Set(_volume, "_moreButton", _more);
@@ -82,6 +89,59 @@ namespace CatGames.UI.Tests
         }
 
         [Test]
+        public void Volume_AtAnEnd_TurnsThatButtonOffAndFadesIt()
+        {
+            _volume.Show(1f);
+            Assert.IsFalse(_more.interactable);
+            Assert.IsTrue(_less.interactable);
+            Assert.Less(_more.targetGraphic.color.a, 0.5f, "꺼진 그림이 따로 없는 단추도 꺼진 것이 보인다");
+
+            _less.onClick.Invoke();
+            Assert.IsTrue(_more.interactable);
+            Assert.AreEqual(1f, _more.targetGraphic.color.a, Tolerance);
+
+            _volume.Show(0f);
+            Assert.IsFalse(_less.interactable);
+            Assert.IsTrue(_more.interactable);
+        }
+
+        [Test]
+        public void Volume_PipPressed_LightsUpToThatPipAndNeverMutes()
+        {
+            _volume.Show(1f);
+            Press(PipX(2));
+            Assert.AreEqual(3, LitPips());
+
+            // 첫 칸을 두 번 눌러도, 그 칸의 왼쪽 끝을 눌러도 한 칸이다
+            Press(PipX(0));
+            Press(PipX(0));
+            Press(PipX(0) - Pitch * 0.5f - 1f);
+            Assert.AreEqual(1, LitPips());
+            Assert.That(_volumes, Is.EqualTo(new[] { 0.6f, 0.2f }).Within(Tolerance), "바뀐 때에만 알린다");
+        }
+
+        [Test]
+        public void Volume_Dragged_FollowsTheFingerDownToZeroAndPastTheTop()
+        {
+            _volume.Show(0.4f);
+            PointerEventData finger = Down(PipX(1), 0);
+            Move(finger, PipX(3));
+            Move(finger, PipX(3) + 2f);
+            Move(finger, PipX(4) + Pitch * 5f);
+            Move(finger, PipX(0) - Pitch);
+            Assert.AreEqual(0, LitPips());
+            Assert.That(_volumes, Is.EqualTo(new[] { 0.8f, 1f, 0f }).Within(Tolerance));
+
+            // 다른 손가락은 끼어들지 못하고, 뗀 손가락은 더 끌지 못한다
+            PointerEventData other = Down(PipX(4), 1);
+            Move(other, PipX(4));
+            Assert.AreEqual(0, LitPips());
+            Up(finger);
+            Move(finger, PipX(2));
+            Assert.AreEqual(0, LitPips());
+        }
+
+        [Test]
         public void Volume_WhenDisabled_DoesNotListen()
         {
             _volume.Show(0.4f);
@@ -109,6 +169,39 @@ namespace CatGames.UI.Tests
             Assert.That(_toggles, Is.EqualTo(new[] { false, true }));
         }
 
+        private static float PipX(int index)
+        {
+            return (index - (Steps - 1) * 0.5f) * Pitch;
+        }
+
+        private void Press(float x)
+        {
+            Up(Down(x, 0));
+        }
+
+        private PointerEventData Down(float x, int pointerId)
+        {
+            var data = new PointerEventData(null) { pointerId = pointerId, position = new Vector2(x, 0f) };
+            Area().OnPointerDown(data);
+            return data;
+        }
+
+        private void Move(PointerEventData data, float x)
+        {
+            data.position = new Vector2(x, 0f);
+            Area().OnDrag(data);
+        }
+
+        private void Up(PointerEventData data)
+        {
+            Area().OnPointerUp(data);
+        }
+
+        private PipTouchArea Area()
+        {
+            return _root.GetComponentInChildren<PipTouchArea>();
+        }
+
         // 켠 칸은 키로도 보인다
         private int LitPips()
         {
@@ -119,6 +212,14 @@ namespace CatGames.UI.Tests
             }
 
             return count;
+        }
+
+        private Button EndButton(string name)
+        {
+            Button button = Child(name).AddComponent<Button>();
+            button.targetGraphic = button.gameObject.AddComponent<Image>();
+            button.transition = Selectable.Transition.None;
+            return button;
         }
 
         private GameObject Child(string name)

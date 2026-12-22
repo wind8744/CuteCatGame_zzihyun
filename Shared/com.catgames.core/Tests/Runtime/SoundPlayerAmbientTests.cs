@@ -53,7 +53,7 @@ namespace CatGames.Core.Tests
 
             Assert.AreSame(meadow, _player.GetAmbient(Base));
             Assert.IsTrue(SourceOf(meadow).isPlaying, "파일보다 오래 이어진다");
-            Assert.AreEqual(0.2f, SourceOf(meadow).volume, Tolerance, "부른 크기 × 효과음 설정. 음악을 꺼도 남는다");
+            Assert.AreEqual(0.1f, SourceOf(meadow).volume, Tolerance, "부른 크기 × 효과음 설정의 제곱. 음악을 꺼도 남는다");
             Assert.IsNull(_player.GetAmbient(Water), "다른 자리는 비어 있다");
         }
 

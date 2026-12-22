@@ -1,5 +1,6 @@
 using UnityEngine;
 using CatGames.CatVillage.Core;
+using CatGames.CatVillage.Data;
 using CatGames.CatVillage.Gameplay;
 using CatGames.Cats;
 using CatGames.Core;
@@ -9,14 +10,16 @@ using Random = System.Random;
 namespace CatGames.CatVillage.Audio
 {
     /// <summary>
-    /// 이웃이 말 걸 거리에 처음 들어오면 작게 인사한다 (M10e §2.6). 고양이마다 한 번 하면 90초(SO)를 쉬고, 말을 걸었어도 쉰다.
-    /// 조작이 잠긴 동안(창, 대사, 지도, 전환)에는 하지 않는다. 자리를 읽기만 하고 아무것도 바꾸지 않는다. 할당이 없다.
+    /// 이웃이 말 걸 거리에 처음 들어오면 통 튀며 작게 인사한다 (M10e §2.6). 몸짓은 목소리가 나지 않아도 한다 (소리를 끈 사람에게도 인사가 있다, S10b). 고양이마다 한 번 하면 90초(SO)를 쉬고, 말을 걸었어도 쉰다.
+    /// 조작이 잠긴 동안(창, 대사, 지도, 전환)에는 하지 않는다. 자리를 읽기만 하고 옮기지 않는다. 할당이 없다.
     /// </summary>
     public sealed class NeighborGreetings : MonoBehaviour
     {
         [SerializeField] private SoundBoard _board;
         [SerializeField] private WorldController _world;
         [SerializeField] private Transform _player;
+        [Tooltip("The hop: the same one a pet at home greets with.")]
+        [SerializeField] private CreatureFeelSettings _feel;
         [SerializeField] private Resident[] _residents = new Resident[0];
 
         private readonly Random _dice = new Random();
@@ -78,8 +81,9 @@ namespace CatGames.CatVillage.Audio
 
         private void Greet(int index, AudioSetAsset audio)
         {
-            // 말수가 적은 고양이는 못 본 척하기도 한다. 그래도 인사한 것으로 친다
+            // 말수가 적은 고양이는 몸짓만 하기도 한다. 그래도 인사한 것으로 친다
             _nextTimes[index] = _now + audio.GreetRestSeconds;
+            _residents[index].Greet(_feel.GreetLift, _feel.GreetSeconds);
             if (audio.TryGetCatVoice(_residents[index].Id, out CatVoiceEntry cat) && _dice.NextDouble() < cat.TalkChance)
             {
                 _board.Say(new VoiceLine(

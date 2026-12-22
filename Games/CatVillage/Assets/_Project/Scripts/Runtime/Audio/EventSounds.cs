@@ -9,6 +9,7 @@ namespace CatGames.CatVillage.Audio
 {
     /// <summary>
     /// Game 씬의 사건을 소리로 바꾼다. 어떤 순간에 무엇이 나는지의 표가 이 파일이다 (M10e §2.5). 목소리의 표는 EventVoices 다. 겹침과 틈은 SoundBoard 가 맡는다.
+    /// 동작 버튼을 눌렀는데 할 것이 없어 안내만 뜨는 일도 부드러운 거절로 답한다 (M10e S10b): 눌린 것은 알아야 한다.
     /// 여기 없는 사건은 일부러 조용하다 (§2.7): 시각과 날씨, 대상 꺾쇠, 일반 안내, ItemAdded·ItemSpent·CoinsChanged·FedChanged 그 자체.
     /// </summary>
     [RequireComponent(typeof(SoundBoard))]
@@ -76,6 +77,7 @@ namespace CatGames.CatVillage.Audio
             _bus.Subscribe<StationIngredientMissing>(OnStationIngredientMissing);
             _bus.Subscribe<StationBusy>(OnStationBusy);
             _bus.Subscribe<PlacementBlocked>(OnPlacementBlocked);
+            _bus.Subscribe<EatConfirmNeeded>(OnEatConfirmNeeded);
             _bus.Subscribe<HotbarSelectionChanged>(OnHotbarSelectionChanged);
             _bus.Subscribe<MapRegionPicked>(OnMapRegionPicked);
             _bus.Subscribe<RegionEntered>(OnRegionEntered);
@@ -127,6 +129,7 @@ namespace CatGames.CatVillage.Audio
             _bus.Unsubscribe<StationIngredientMissing>(OnStationIngredientMissing);
             _bus.Unsubscribe<StationBusy>(OnStationBusy);
             _bus.Unsubscribe<PlacementBlocked>(OnPlacementBlocked);
+            _bus.Unsubscribe<EatConfirmNeeded>(OnEatConfirmNeeded);
             _bus.Unsubscribe<HotbarSelectionChanged>(OnHotbarSelectionChanged);
             _bus.Unsubscribe<MapRegionPicked>(OnMapRegionPicked);
             _bus.Unsubscribe<RegionEntered>(OnRegionEntered);
@@ -280,10 +283,7 @@ namespace CatGames.CatVillage.Audio
         private void OnProduceShipped(ProduceShipped message)
         {
             // 0 이면 옮길 것이 없었다
-            if (message.Count > 0)
-            {
-                _board.Request(SoundId.ShipDrop);
-            }
+            _board.Request(message.Count > 0 ? SoundId.ShipDrop : SoundId.UiSoftNo);
         }
 
         private void OnQuestDelivered(QuestDelivered message)
@@ -292,9 +292,10 @@ namespace CatGames.CatVillage.Audio
             {
                 _board.Request(SoundId.JingleBig);
             }
-            else if (message.ItemCount > 0 || message.Coins > 0)
+            else
             {
-                _board.Request(SoundId.QuestDeliver);
+                // 둘 다 0 이면 건넬 것이 없었다
+                _board.Request(message.ItemCount > 0 || message.Coins > 0 ? SoundId.QuestDeliver : SoundId.UiSoftNo);
             }
         }
 
@@ -335,6 +336,9 @@ namespace CatGames.CatVillage.Audio
                     _board.Request(SoundId.ShopCoin);
                     break;
                 case FestivalNoticeKind.NoTickets:
+                case FestivalNoticeKind.Next:
+                case FestivalNoticeKind.OpensAt:
+                case FestivalNoticeKind.Over:
                     _board.Request(SoundId.UiSoftNo);
                     break;
             }
@@ -380,6 +384,12 @@ namespace CatGames.CatVillage.Audio
         private void OnPlacementBlocked(PlacementBlocked message)
         {
             _board.Request(SoundId.UiSoftNo);
+        }
+
+        // 귀한 요리라 한 번 더 묻는다. 거절이 아니라 받아들인 첫 누름이다
+        private void OnEatConfirmNeeded(EatConfirmNeeded message)
+        {
+            _board.RequestTap();
         }
 
         private void OnHotbarSelectionChanged(HotbarSelectionChanged message)

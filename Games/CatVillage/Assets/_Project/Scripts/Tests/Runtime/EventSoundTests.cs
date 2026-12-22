@@ -107,6 +107,9 @@ namespace CatGames.CatVillage.Tests
                 ("SFX_UI_Close", () => _bus.Publish(new WindowToggled(false))),
                 ("SFX_UI_Tap", () => _bus.Publish(new ButtonPressed(ButtonKind.Tap))),
                 ("SFX_UI_Page", () => _bus.Publish(new ButtonPressed(ButtonKind.Page))),
+                ("SFX_UI_Tap", () => _bus.Publish(new EatConfirmNeeded())),
+                ("SFX_Heart_Pop", () => _bus.Publish(new VolumeChanged(VolumeKind.Sfx, 0.8f))),
+                ("SFX_UI_Tap", () => _bus.Publish(new VolumeChanged(VolumeKind.Music, 0.8f))),
                 ("SFX_Map_Travel", () => _bus.Publish(new MapRegionPicked())),
             };
 
@@ -132,6 +135,13 @@ namespace CatGames.CatVillage.Tests
                 () => _bus.Publish(new StationBusy("CheeseVat", 1)),
                 () => _bus.Publish(new PlacementBlocked()),
                 () => _bus.Publish(new FestivalNotice(FestivalNoticeKind.NoTickets, Season.Spring, 0)),
+
+                // 눌렀는데 할 것이 없어 안내만 뜨는 일 (S10b)
+                () => _bus.Publish(new ProduceShipped(0)),
+                () => _bus.Publish(new QuestDelivered(0, 0, false)),
+                () => _bus.Publish(new FestivalNotice(FestivalNoticeKind.Next, Season.Spring, 1)),
+                () => _bus.Publish(new FestivalNotice(FestivalNoticeKind.OpensAt, Season.Spring, 600)),
+                () => _bus.Publish(new FestivalNotice(FestivalNoticeKind.Over, Season.Spring, 0)),
             };
 
             foreach (Action refuse in refusals)
@@ -168,10 +178,6 @@ namespace CatGames.CatVillage.Tests
                 () => _bus.Publish(new FedChanged(true)),
                 () => _bus.Publish(new AlreadyFed()),
 
-                // 바뀐 것이 없는 일
-                () => _bus.Publish(new ProduceShipped(0)),
-                () => _bus.Publish(new QuestDelivered(0, 0, false)),
-
                 // 목소리의 몫 (VoiceSoundTests)
                 () => _bus.Publish(new AnimalTouched("Cow", Vector3.zero, false, false)),
                 () => _bus.Publish(new PetNotice(PetNoticeKind.Hungry, 0, 0)),
@@ -182,11 +188,6 @@ namespace CatGames.CatVillage.Tests
                 () => _bus.Publish(new PetNotice(PetNoticeKind.Stays, 0, 0)),
                 () => _bus.Publish(new GiftReacted("Mochi", AnyId, GiftTaste.Neutral)),
                 () => _bus.Publish(new GiftReacted("Mochi", AnyId, GiftTaste.Liked)),
-
-                // 일반 안내
-                () => _bus.Publish(new FestivalNotice(FestivalNoticeKind.Next, Season.Spring, 1)),
-                () => _bus.Publish(new FestivalNotice(FestivalNoticeKind.OpensAt, Season.Spring, 600)),
-                () => _bus.Publish(new FestivalNotice(FestivalNoticeKind.Over, Season.Spring, 0)),
 
                 // 번 것이 없는 정산 (밤마다 오는 일꾼의 것은 세지 않는다), 받을 것 없이 비운 날들, 한낮의 이어하기
                 () => _bus.Publish(new DaySummaryShown(Earned(0))),

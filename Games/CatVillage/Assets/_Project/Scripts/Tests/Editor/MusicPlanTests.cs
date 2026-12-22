@@ -89,6 +89,19 @@ namespace CatGames.CatVillage.Editor.Tests
             }
         }
 
+        [Test]
+        public void Preview_PicksTheHoursSong_EvenWhenItRests()
+        {
+            for (int day = 1; day <= YearDays; day++)
+            {
+                SongId atNoon = Preview(day, Noon);
+                Assert.AreNotEqual(SongId.None, atNoon);
+                SongId morning = Decide(Dawn, day: day).Song;
+                Assert.IsTrue(morning == SongId.None || morning == atNoon, day + " 일의 낮 곡이 아니다");
+                Assert.AreEqual(SongId.Evening, Preview(day, Night));
+            }
+        }
+
         [TestCase(Season.Spring)]
         [TestCase(Season.Summer)]
         [TestCase(Season.Autumn)]
@@ -219,6 +232,12 @@ namespace CatGames.CatVillage.Editor.Tests
             Assert.AreEqual(0f, _music.GetWaterLevel(_music.WaterFar));
             Assert.AreEqual(0f, _music.GetWaterLevel(_music.WaterFar + 10f));
             Assert.Greater(_music.GetWaterLevel(3f), _music.GetWaterLevel(5f));
+        }
+
+        private SongId Preview(int day, int minute)
+        {
+            var moment = new MusicMoment(day, DayOfSeason(day), minute, Season.Spring, Weather.Clear, false, false, false);
+            return MusicPlan.PickPreview(moment, _music);
         }
 
         private bool IsRest(int day)

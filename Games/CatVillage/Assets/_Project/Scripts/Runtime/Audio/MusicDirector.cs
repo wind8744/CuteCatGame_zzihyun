@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using CatGames.CatVillage.Core;
 using CatGames.CatVillage.Data;
@@ -13,6 +14,7 @@ namespace CatGames.CatVillage.Audio
     /// - 곡은 차례마다 한 번 시작해 제 끝까지 난다. 지역을 옮기거나 창이 떠도 이어진다. 축제가 일찍 끊은 곡만 차례를 돌려받는다.
     /// - 잠이 정해지거나 자리를 비운 날들이 넘어가면 모두 줄고, 하루가 보이면 (DayShown) 환경음이 먼저, 아침 징글이 끝난 뒤에 곡이 온다.
     /// - 낮 곡을 언제 틀었는지는 이 씬만 기억한다: 타이틀을 다녀와 다시 들어온 사람은 곡으로 맞는다.
+    /// - 곡이 쉬는 동안 설정에서 음악의 음량을 고르면 그 시각의 곡의 첫머리를 잠깐 들려준다 (S10b). 차례를 쓰지 않으므로 시간표는 그대로다.
     /// - 환경음의 자리 셋: 바탕, 곳 (축제), 물. 곡이 없는 동안 조금 커진다.
     /// 재생기는 씬을 넘어 살므로 이 씬이 내려갈 때 모두 줄여 둔다. 월드를 읽기만 하고 아무것도 바꾸지 않는다. 할당이 없다.
     /// </summary>
@@ -56,6 +58,11 @@ namespace CatGames.CatVillage.Audio
         private double _daySongTime = double.NegativeInfinity;
         private bool _isDaySongRecent;
         private double _nextSongTime;
+
+        // 들려주기만 하는 곡이 줄기 시작할 때. 들려주는 중이 아니면 쓰지 않는다
+        private double _previewEnd;
+        private bool _isPreviewing;
+        private bool _wantsPreview;
         private float _songGain;
 
         private AmbienceId _bed;
@@ -80,6 +87,7 @@ namespace CatGames.CatVillage.Audio
             _bus.Subscribe<SleepStarted>(OnSleepStarted);
             _bus.Subscribe<DayEnded>(OnDayEnded);
             _bus.Subscribe<DayShown>(OnDayShown);
+            _bus.Subscribe<VolumeChanged>(OnVolumeChanged);
         }
 
         // 이 프레임의 사건이 다 온 뒤에 본다
@@ -96,6 +104,7 @@ namespace CatGames.CatVillage.Audio
             _bus.Unsubscribe<SleepStarted>(OnSleepStarted);
             _bus.Unsubscribe<DayEnded>(OnDayEnded);
             _bus.Unsubscribe<DayShown>(OnDayShown);
+            _bus.Unsubscribe<VolumeChanged>(OnVolumeChanged);
 
             // 앱이 꺼지거나 시험이 치우는 중이면 재생기가 먼저 사라졌을 수 있다
             if (_sounds == null)
@@ -121,6 +130,7 @@ namespace CatGames.CatVillage.Audio
 
             MusicRequest request = _isAwake ? MusicPlan.Decide(Observe(), _music) : default;
             bool hasSong = Conduct(request, now);
+            Preview(now);
             Lay(request, hasSong, deltaTime);
             Flow(deltaTime);
         }
@@ -159,8 +169,38 @@ namespace CatGames.CatVillage.Audio
             return isDue || _sounds.IsMusicPlaying;
         }
 
+        // 곡이 나고 있으면 그 곡이 고른 크기를 들려준다. 쉬는 동안에만 첫머리를 틀고, 더 고르면 그만큼 더 들려준다
+        private void Preview(double now)
+        {
+            bool isWanted = _wantsPreview && _isAwake;
+            _wantsPreview = false;
+            if (isWanted && !_isPreviewing && !_sounds.IsMusicPlaying)
+            {
+                _isPreviewing = true;
+                _sounds.PlayMusic(_music.GetSong(MusicPlan.PickPreview(Observe(), _music)), _songGain, false, _music.PreviewInSeconds);
+            }
+
+            if (!_isPreviewing)
+            {
+                return;
+            }
+
+            if (isWanted)
+            {
+                _previewEnd = now + _music.PreviewSeconds;
+            }
+            else if (now >= _previewEnd)
+            {
+                _isPreviewing = false;
+                _nextSongTime = Math.Max(_nextSongTime, now + _music.LeaveSeconds);
+                _sounds.StopMusic(_music.LeaveSeconds);
+            }
+        }
+
         private void StartSong(in MusicRequest request, double now)
         {
+            // 들려주던 곡의 차례가 왔다. 같은 곡이면 재생기가 끊지 않고 잇는다
+            _isPreviewing = false;
             bool isFestival = request.Turn == SongTurn.Festival;
             bool isCrossing = _sounds.IsMusicPlaying;
             if (!isFestival)
@@ -343,8 +383,15 @@ namespace CatGames.CatVillage.Audio
             }
 
             _isAwake = false;
+            _isPreviewing = false;
             _playing = SongTurn.None;
             _sounds.StopMusic(_music.SleepSeconds);
+        }
+
+        private void OnVolumeChanged(VolumeChanged message)
+        {
+            // 0 으로 내린 것은 들려줄 것이 없다
+            _wantsPreview |= message.Kind == VolumeKind.Music && message.Volume > 0f;
         }
 
         private void OnDayShown(DayShown message)

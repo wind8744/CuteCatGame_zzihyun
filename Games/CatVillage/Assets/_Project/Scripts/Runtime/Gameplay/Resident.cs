@@ -42,6 +42,9 @@ namespace CatGames.CatVillage.Gameplay
         /// <summary>대상 표시가 감싸는 그림 (칸보다 크면 머리 쪽까지).</summary>
         public override SpriteRenderer Picture => _cat.Animator.Renderer;
 
+        /// <summary>머리 끝 (월드). 하트가 여기서 떠오른다.</summary>
+        public Vector3 HeadTop => new Vector3(transform.position.x, Picture.bounds.max.y, transform.position.z);
+
         private void Awake()
         {
             // 처음 켜질 때 불린다.
@@ -103,6 +106,12 @@ namespace CatGames.CatVillage.Gameplay
             {
                 _cat.Cheer();
             }
+        }
+
+        /// <summary>가까이 온 고양이에게 하는 작은 몸짓: 통 튄다. 걷는 중이어도 걸음이 끊기지 않는다. lift 는 그림의 단위다. 할당이 없다.</summary>
+        public void Greet(float lift, float seconds)
+        {
+            _cat.Animator.Nudge(lift, 0f, seconds);
         }
 
         /// <summary>true 면 걷던 자리에 서고 갈 길은 기억한다. false 면 이어서 걷는다.</summary>

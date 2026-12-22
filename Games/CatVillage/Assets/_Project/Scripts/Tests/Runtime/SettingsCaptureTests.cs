@@ -10,7 +10,7 @@ using NUnit.Framework;
 namespace CatGames.CatVillage.Tests
 {
     /// <summary>
-    /// 설정 창을 네 화면비로 PNG 에 남긴다 (M10e S4: 음량 줄이 든 넓은 창, S8: 진동 줄). 게임과 타이틀, 두 언어, 진동을 내는 기기와 못 내는 기기다.
+    /// 설정 창을 네 화면비로 PNG 에 남긴다 (M10e S4: 음량 줄이 든 넓은 창, S8: 진동 줄, S10b: 두 열과 끝 칸). 게임과 타이틀, 두 언어, 진동을 내는 기기와 못 내는 기기다.
     /// 환경 변수 CATVILLAGE_CAPTURE_DIR 이 없으면 건너뛴다.
     /// </summary>
     public sealed class SettingsCaptureTests : SceneTestBase
@@ -47,7 +47,10 @@ namespace CatGames.CatVillage.Tests
             yield return PlayModeTestHelpers.WaitForWindowTapGuards();
             foreach (Vector2Int screen in s_screens)
             {
-                PlayModeTestHelpers.Capture(PathOf(directory, game, code, screen), true, screen.x, screen.y);
+                ShowVolumes(panel, 1f, 1f);
+                PlayModeTestHelpers.Capture(PathOf(directory, game + "-full", code, screen), true, screen.x, screen.y);
+                ShowVolumes(panel, 0f, 0.6f);
+                PlayModeTestHelpers.Capture(PathOf(directory, game + "-low", code, screen), true, screen.x, screen.y);
             }
 
             PlayModeTestHelpers.Click(panel, CloseButtonName);
@@ -61,24 +64,30 @@ namespace CatGames.CatVillage.Tests
             yield return PlayModeTestHelpers.WaitForWindowTapGuards();
             foreach (Vector2Int screen in s_screens)
             {
-                PlayModeTestHelpers.CaptureTitle(PathOf(directory, title, code, screen), screen.x, screen.y);
+                ShowVolumes(titlePanel, 1f, 1f);
+                PlayModeTestHelpers.CaptureTitle(PathOf(directory, title + "-full", code, screen), screen.x, screen.y);
+                ShowVolumes(titlePanel, 0f, 0.6f);
+                PlayModeTestHelpers.CaptureTitle(PathOf(directory, title + "-low", code, screen), screen.x, screen.y);
             }
         }
 
-        // 켠 칸과 끈 칸이 함께 보이게 음량을 조금 줄여 보인다 (저장하지 않는다)
         private static Transform OpenSettings(string canvasName)
         {
             Transform canvas = GameObject.Find(canvasName).transform;
             PlayModeTestHelpers.Click(canvas, GearName);
-            Transform panel = canvas.Find(PanelName);
-            panel.Find(MusicRow).GetComponent<SettingVolume>().Show(0.6f);
-            panel.Find(SfxRow).GetComponent<SettingVolume>().Show(0.8f);
-            return panel;
+            return canvas.Find(PanelName);
+        }
+
+        // 처음 그대로의 다섯 칸, 끝에 닿은 칸과 가운데 칸을 보인다 (저장하지 않는다)
+        private static void ShowVolumes(Transform panel, float music, float sfx)
+        {
+            panel.Find(MusicRow).GetComponent<SettingVolume>().Show(music);
+            panel.Find(SfxRow).GetComponent<SettingVolume>().Show(sfx);
         }
 
         private static string PathOf(string directory, string scene, string code, Vector2Int screen)
         {
-            return Path.Combine(directory, "m10e-s8-settings-" + scene + "-" + code + "-" + screen.x + "x" + screen.y + ".png");
+            return Path.Combine(directory, "m10e-s10b-settings-" + scene + "-" + code + "-" + screen.x + "x" + screen.y + ".png");
         }
     }
 }

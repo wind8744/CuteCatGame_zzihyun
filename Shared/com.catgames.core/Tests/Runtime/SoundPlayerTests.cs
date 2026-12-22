@@ -97,10 +97,26 @@ namespace CatGames.Core.Tests
             _settings.SetSfxVolume(0.5f);
             _player.Played += (played, clip, volume, pitch) =>
             {
-                Assert.AreEqual(0.2f, volume, Tolerance, "소리 × 부른 값 × 설정");
+                Assert.AreEqual(0.1f, volume, Tolerance, "소리 × 부른 값 × 설정의 제곱");
                 Assert.That(pitch, Is.InRange(0.959f, 1.041f));
             };
             for (int i = 0; i < 30; i++) _player.Play(cue, 0.8f);
+        }
+
+        [Test]
+        public void SettingVolume_StepByStep_IsHeardAsItsSquare()
+        {
+            var cue = new SoundCue(new[] { Clip(Long) });
+            var heard = new List<float>();
+            _player.Played += (played, clip, volume, pitch) => heard.Add(volume);
+            foreach (float setting in new[] { 1f, 0.8f, 0.6f, 0.4f, 0.2f, 0f })
+            {
+                _settings.SetSfxVolume(setting);
+                _player.Play(cue);
+            }
+
+            Assert.That(heard, Is.EqualTo(new[] { 1f, 0.64f, 0.36f, 0.16f, 0.04f, 0f }).Within(Tolerance), "끝(1)은 예전과 같은 크기다");
+            Assert.AreEqual(0f, _settings.SfxVolume, "저장되는 값은 칸 그대로다");
         }
 
         [UnityTest]
@@ -152,7 +168,7 @@ namespace CatGames.Core.Tests
             _settings.SetMusicVolume(0.5f);
             _player.SetMusicDuck(0.5f, 0f);
             yield return null;
-            Assert.AreEqual(0.15f, LoudestSource(), Tolerance, "곡 × 설정 × 낮춤");
+            Assert.AreEqual(0.075f, LoudestSource(), Tolerance, "곡 × 설정의 제곱 × 낮춤");
 
             _player.StopMusic(0.05f);
             yield return Wait(0.2f);

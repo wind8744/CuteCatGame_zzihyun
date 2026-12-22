@@ -1,6 +1,8 @@
 using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
 using CatGames.CatVillage.Core;
@@ -134,6 +136,31 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(1f, Services.Get<DeviceSettings>().MusicVolume, Tolerance, "음악 음량이 함께 바뀌었다");
         }
 
+        [UnityTest]
+        public IEnumerator Volume_PipTouched_PreviewsThatLoudnessOnce()
+        {
+            yield return LoadNoon();
+            Transform hud = GameObject.Find(HudCanvasName).transform;
+            Transform panel = hud.Find(SettingsName);
+            PlayModeTestHelpers.Click(hud, GearName);
+            yield return Settle();
+            ClearPlayed();
+
+            // 0.4 의 칸을 손가락으로 누른 것과 같은 길이다
+            Transform pip = panel.Find(SfxRow).Find("Pip1");
+            Vector2 point = RectTransformUtility.WorldToScreenPoint(null, pip.position);
+            var pointer = new PointerEventData(EventSystem.current) { position = point };
+            var hits = new List<RaycastResult>();
+            yield return PlayModeTestHelpers.WaitForWindowTapGuards();
+            EventSystem.current.RaycastAll(pointer, hits);
+            ExecuteEvents.ExecuteHierarchy(hits[0].gameObject, pointer, ExecuteEvents.pointerDownHandler);
+            ExecuteEvents.ExecuteHierarchy(hits[0].gameObject, pointer, ExecuteEvents.pointerUpHandler);
+            yield return Settle();
+            Assert.AreEqual(0.4f, Services.Get<DeviceSettings>().SfxVolume, Tolerance);
+            Assert.AreEqual(1, PlayedClips.Count, string.Join(", ", PlayedClips));
+            StringAssert.StartsWith("SFX_Heart_Pop", PlayedClips[0]);
+        }
+
         // 연다 → 열림, 음량 단추 → 톡, 닫는다 → 닫힘. 저마다 하나다
         private IEnumerator AssertSettingsSounds(Transform canvas)
         {
@@ -162,7 +189,12 @@ namespace CatGames.CatVillage.Tests
             yield return Settle();
             PlayModeTestHelpers.Click(panel.Find(SfxRow), "LessButton");
             yield return Settle();
-            Assert.Less(PlayedVolumes[3], PlayedVolumes[1], "효과음을 줄였는데 단추 소리가 그대로다");
+
+            // 효과음의 단추는 톡 대신 고른 크기의 본보기를 들려준다. 칸의 제곱이 크기다
+            Assert.AreEqual(4, PlayedClips.Count, string.Join(", ", PlayedClips));
+            StringAssert.StartsWith("SFX_Heart_Pop", PlayedClips[2]);
+            StringAssert.StartsWith("SFX_Heart_Pop", PlayedClips[3]);
+            Assert.AreEqual(PlayedVolumes[2] * 0.36f / 0.64f, PlayedVolumes[3], Tolerance, "0.8 에서 0.6 으로");
             PlayModeTestHelpers.Click(panel, CloseButtonName);
             yield return PlayModeTestHelpers.WaitUntil(() => !Cycle.IsBusy, "설정 창이 닫힘");
         }

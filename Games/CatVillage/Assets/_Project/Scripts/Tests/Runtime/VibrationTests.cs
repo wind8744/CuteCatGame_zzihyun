@@ -182,10 +182,10 @@ namespace CatGames.CatVillage.Tests
             row = window.Find(VibrationName).GetComponent<SettingToggle>();
             Assert.IsFalse(row.IsOn, "타이틀의 진동 줄");
 
-            // 켜는 순간 한 번 울려 어떤 것인지 알린다 (냥막자와 같다)
+            // 켜는 순간 한 번 울려 어떤 것인지 알린다 (이 게임이 실제로 쓰는 진동이다)
             PlayModeTestHelpers.Click(window, VibrationName);
             Assert.IsTrue(Services.Get<DeviceSettings>().IsVibrationOn);
-            CollectionAssert.AreEqual(new[] { HapticKind.Medium }, _haptics.Kinds);
+            CollectionAssert.AreEqual(new[] { HapticKind.Success }, _haptics.Kinds);
         }
 
         private IEnumerator OpenAudioOnly()

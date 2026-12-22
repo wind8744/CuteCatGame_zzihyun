@@ -116,7 +116,7 @@ namespace CatGames.Core.Settings
 
         /// <summary>
         /// 음악 음량을 정하고 곧바로 저장한다. 0..1 밖은 죄고, 숫자가 아니면(NaN) ArgumentException.
-        /// 끌어서 바꾸는 막대는 끄는 동안 부르지 않고 손을 뗐을 때 한 번 부른다 (부를 때마다 파일을 쓴다).
+        /// 끌어서 바꾸는 매끄러운 막대는 끄는 동안 부르지 않고 손을 뗐을 때 한 번 부른다 (부를 때마다 파일을 쓴다). 단계가 몇 개뿐인 줄은 단계가 바뀔 때 부른다.
         /// </summary>
         public void SetMusicVolume(float volume)
         {
