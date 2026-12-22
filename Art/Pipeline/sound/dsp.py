@@ -220,6 +220,27 @@ def true_peak(x, over=4):
     return m
 
 
+def true_peak_fast(x, over=4, block=1 << 16, margin=2048):
+    """true_peak 의 값을 토막으로 잰다 (긴 곡용). 토막마다 2 의 거듭제곱 길이로 늘려 재므로 기억이 작다.
+    true_peak 는 전체를 한 번에 n×4 길이로 늘리는데, 길이가 큰 소수를 품으면 numpy 가 그 몇 배의 작업 기억을 쓴다
+    (2 분 곡에서 5 GB 넘게). 값은 0.01 dB 안에서 같다. 이 값으로 소리를 고치는 곳 (master, finish_reel) 은 바이트가
+    달라질 수 있으므로 fast 를 고른 새 소리에만 쓴다."""
+    ch = x[None, :] if x.ndim == 1 else x
+    m = float(np.max(np.abs(ch)))
+    size = block + 2 * margin
+    for c in ch:
+        n = len(c)
+        for a in range(0, n, block):
+            seg = np.zeros(size)
+            lo, hi = max(0, a - margin), min(n, a + block + margin)
+            seg[lo - (a - margin):hi - (a - margin)] = c[lo:hi]
+            spec = np.fft.rfft(seg)
+            spec[-1] *= 0.5
+            up = np.fft.irfft(spec, size * over) * over
+            m = max(m, float(np.max(np.abs(up[margin * over:(margin + min(block, n - a)) * over]))))
+    return m
+
+
 def limit(x, ceiling, look=0.003, loop=False):
     """앞을 내다보는 리미터. 창 안의 최댓값으로 정한 이득을 같은 창으로 고르면 천장을 넘지 않는다."""
     ch = x[None, :] if x.ndim == 1 else x
@@ -255,8 +276,9 @@ def lead(x):
 CEILING = 10 ** (-1.6 / 20)
 
 
-def master(x, target, loop=False, integrated=False):
-    """목표 크기로 맞추고 천장 아래로 누른다. 누르면 크기가 조금 빠지므로 몇 번 되풀이한다."""
+def master(x, target, loop=False, integrated=False, fast_peak=False):
+    """목표 크기로 맞추고 천장 아래로 누른다. 누르면 크기가 조금 빠지므로 몇 번 되풀이한다.
+    fast_peak 는 마지막 꼭대기를 true_peak_fast 로 잰다 (긴 곡의 기억을 줄인다. 기본값은 예전 그대로라 바이트가 같다)."""
     measure = loudness_integrated if integrated else loudness
     if x.ndim == 1:
         x = highpass(x, 45, loop=loop)  # 들리지 않는 밑바닥과 치우침을 걷어 낸다 (음악은 Song.finish 가 한다)
@@ -272,7 +294,7 @@ def master(x, target, loop=False, integrated=False):
         if abs(diff) < 0.05:
             break
         gain *= 10 ** (np.clip(diff, -12, 6) / 20)
-    tp = true_peak(z)
+    tp = true_peak_fast(z) if fast_peak else true_peak(z)
     if tp > 10 ** (-1.05 / 20):
         z = z * (10 ** (-1.05 / 20) / tp)
     return z

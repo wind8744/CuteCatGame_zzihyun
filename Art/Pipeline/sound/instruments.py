@@ -326,3 +326,86 @@ def soft_shaker(rng, vel=1.0):
     t = times(n)
     x = lowpass(highpass(rng.standard_normal(n), 2400), 8500)
     return vel * 0.3 * x * np.minimum(1, t / 0.004) * np.exp(-t / 0.028)
+
+
+# ---------------------------------------------------------------- 마을의 계절 곡에 더한 악기 (CatVillage M10e S7)
+
+def clarinet(m, dur, rng, bright=1.0):
+    """클라리넷 같은 관 (가을, 저녁). 관이 한쪽만 열려 홀수 배음이 크고 짝수 배음이 작다. 숨이 아주 조금, 길게 불면 느린 떨림."""
+    e = _hold(dur, 0.045, 0.12, 0.85, 0.07)
+    n = len(e)
+    t = times(n)
+    f = _wobble(n, hz(m), 12, 0.03, 7, 4.8, 0.35, rng.uniform(-3, 3))
+
+    def amps(k, fk):
+        return (1.0 if k % 2 else 0.12) * k ** -1.1 * np.exp(-fk / (2400 * bright)) * e ** (1 + 0.15 * (k - 1))
+    x = harmonics(f, amps, 7000)
+    breath = shaped_noise(n, rng, band(min(3500, 2.5 * hz(m)), 0.8)) * e * (0.02 + 0.08 * np.exp(-t / 0.05))
+    return 0.36 * (x + breath)
+
+
+def warm_pad(m, dur, rng, attack=0.35, release=0.9, bright=1.0):
+    """부드러운 패드 (겨울, 비). 배음을 1.2 kHz 위에서 깎은 줄 소리 둘을 조금 어긋나게 겹쳐 천천히 숨 쉬게 한다."""
+    n = secs(dur + release)
+    t = times(n)
+    env = curve(n, (0, 0), (attack, 1), (max(dur, attack + 0.01), 0.9), (dur + release, 0)) ** 1.5
+    out = np.zeros(n)
+    for detune in (-6, 7):
+        f = hz(m) * 2 ** ((detune + rng.uniform(-2, 2)) / 1200) * (1 + 0.0015 * np.sin(TAU * 0.3 * t + rng.uniform(0, TAU)))
+        out += harmonics(f, lambda k, fk: k ** -1.0 * np.exp(-fk / (1200 * bright)), 5000)
+    return 0.16 * out * env
+
+
+def bowed(m, dur, rng):
+    """낮은 활 줄 (저녁의 첼로 같은 소리). 활이 줄을 당겨 배음이 고루 있고, 몸통이 300 Hz·1 kHz 근처를 울린다. 늦게 떨린다."""
+    e = _hold(dur, 0.09, 0.18, 0.85, 0.1)
+    n = len(e)
+    t = times(n)
+    f = _wobble(n, hz(m), 15, 0.05, 11, 5.2, 0.35, rng.uniform(-3, 3))
+
+    def amps(k, fk):
+        body = 1 + 0.8 * np.exp(-0.5 * (np.log2(fk / 300) / 0.5) ** 2) + 0.5 * np.exp(-0.5 * (np.log2(fk / 1000) / 0.4) ** 2)
+        return k ** -1.0 * body * np.exp(-fk / 2600) * e ** (1 + 0.1 * (k - 1))
+    x = harmonics(f, amps, 6000)
+    rosin = shaped_noise(n, rng, band(1800, 1.0)) * e * 0.015
+    return 0.22 * (x + rosin)
+
+
+def hand_drum(rng, f=190.0, vel=1.0, slap=False):
+    """손 북 (여름, 축제). 가죽의 떨림 넷 (원형 막의 비율) 과 손바닥이 닿는 둔한 소리. slap 은 가장자리를 쳐 높은 떨림이 크다."""
+    n = secs(0.35)
+    t = times(n)
+    hi = 0.9 if slap else 0.35
+    x = modal(n, [(f, 0.11, 1.0), (f * 1.59, 0.06, 0.5 * hi + 0.2), (f * 2.14, 0.04, 0.4 * hi), (f * 2.65, 0.03, 0.3 * hi)], rng, attack=0.0015)
+    k = secs(0.03)
+    x[:k] += (0.5 if slap else 0.25) * lowpass(rng.standard_normal(k), 2400 if slap else 1200) * decay(k, 0.006, 0.001)
+    return vel * 0.5 * x * np.linspace(1, 0, n) ** 0.5
+
+
+def sleigh(rng, vel=1.0):
+    """작은 방울 묶음 (겨울). 구슬 든 방울 대여섯이 조금씩 어긋나 울린다. 8 kHz 위를 깎아 지글거리지 않는다."""
+    n = secs(0.4)
+    out = np.zeros(n)
+    for _ in range(6):
+        i = secs(rng.uniform(0, 0.025))
+        f = rng.uniform(2600, 5200)
+        out[i:] += modal(n - i, [(f, rng.uniform(0.05, 0.12), 1.0), (f * 1.48, 0.04, 0.3)], rng, attack=0.001) * rng.uniform(0.4, 1.0)
+    return vel * 0.16 * lowpass(out, 7000) * np.linspace(1, 0, n) ** 0.7
+
+
+def soft_tambourine(rng, vel=1.0):
+    """부드러운 탬버린 (축제). 쇠 방울의 짧은 쨍과 가죽의 툭. 7.5 kHz 위를 깎는다."""
+    n = secs(0.18)
+    t = times(n)
+    j = modal(n, [(f, rng.uniform(0.02, 0.06), 0.12) for f in rng.uniform(3500, 7000, 10)], rng, attack=0.001)
+    skin = lowpass(rng.standard_normal(n), 1500) * np.exp(-t / 0.01) * 0.2
+    return vel * lowpass(0.7 * j + skin, 7500) * np.minimum(1, t / 0.002)
+
+
+def brush(rng, vel=1.0, dur=0.22):
+    """솔 북 (가을). 솔이 가죽을 쓸어 사아 하고 지나간다. 첫머리가 눕고 6 kHz 위가 없다."""
+    n = secs(dur)
+    t = times(n)
+    x = lowpass(highpass(rng.standard_normal(n), 900), 6000)
+    env = np.minimum(1, t / 0.012) * np.exp(-t / (dur * 0.35))
+    return vel * 0.22 * x * env

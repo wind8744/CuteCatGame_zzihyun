@@ -142,3 +142,119 @@ def morning(kind):
         s.note(3, ins.soft_bass, 48, 1.0, 0.7, -0.05)
         s.put(3, ins.soft_shaker(s.rng, 0.8), 0.3, 0.35)
     return s.finish(-19, wet=0.18, room=0.4, integrated=False), s.notes
+
+
+# ================================================================ 완성 곡의 틀 (S7). 봄 곡 spring.py 의 틀을 다른 곡이 함께 쓴다
+
+class Form:
+    """구간이 있는 완성 곡의 틀.
+
+    sections: (이름, 마디, 화음, 선율 이름 또는 None, 설명). tunes: 선율 이름 → 악보 글. levels: 편곡 → 구간 → dB.
+    끝나는 곡은 마지막 rit[0] 박 동안 한 박이 1 → 1 + rit[1] 배로 늘어나고 tail 초 울린다 (spring.slowed 와 같은 셈).
+    고리 곡 (loop) 은 느려지지 않고, 끝을 넘는 울림이 처음으로 감긴다. quiet·loud 는 검사가 보는 높낮이 (가장 작은·큰 구간)."""
+
+    def __init__(self, bpm, sections, tunes, levels, bar=4, loop=False, rit=(6.0, 0.36), tail=3.5, quiet="Rest", loud="B'",
+                 texts=None):
+        self.bpm, self.beat, self.bar, self.loop = bpm, 44100 * 60 / bpm, bar, loop
+        self.sections, self.levels, self.quiet, self.loud = sections, levels, quiet, loud
+        self.tunes = {k: parse(v, bar) for k, v in tunes.items()}
+        self.total = sum(s[1] for s in sections) * bar
+        self.rit_len, self.rit_slow = (0.0, 0.0) if loop else rit
+        self.tail = 0.0 if loop else tail
+        self.texts = texts or {}  # 편곡 → 구간 → 설명 (없으면 sections 의 설명)
+
+    def slowed(self, beat):
+        if not self.rit_len:
+            return beat
+        start = self.total - self.rit_len
+        x = min(max(beat - start, 0.0), self.rit_len)
+        return beat + self.rit_slow * x * x / (2 * self.rit_len) + self.rit_slow * max(beat - start - self.rit_len, 0.0)
+
+    def seconds(self, beat):
+        """박 → 곡 안의 초."""
+        return self.slowed(beat) * self.beat / 44100
+
+    def starts(self):
+        out, at = {}, 0.0
+        for name, bars, _, _, _ in self.sections:
+            out[name] = at
+            at += bars * self.bar
+        return out
+
+    def chords(self):
+        return {name: chords(ch, self.bar) for name, _, ch, _, _ in self.sections}
+
+    def score(self):
+        """곡 전체를 박 위에: (구간들 [(이름, 시작 박, 마디, 설명)], 선율 [(박, 길이, 음)], 화음 [(박, 길이, 음들)])."""
+        sections, melody, prog, at = [], [], [], 0.0
+        for name, bars, ch, tune, text in self.sections:
+            sections.append((name, at, bars, text))
+            prog += [(at + b, l, pcs) for b, l, pcs in chords(ch, self.bar)]
+            if tune:
+                melody += [(at + b, d, m) for b, d, m in self.tunes[tune]]
+            at += bars * self.bar
+        return sections, melody, prog
+
+    def text(self, arrangement, name):
+        return self.texts.get(arrangement, {}).get(name) or next(s[4] for s in self.sections if s[0] == name)
+
+
+class Piece(Song):
+    """Form 위의 곡 하나 (편곡 하나). 구간마다 크기를 올리고 내리고, 끝의 박이 느려진다."""
+
+    def __init__(self, name, form, arrangement, swing=False):
+        super().__init__(name, form.beat, form.total + form.rit_slow * form.rit_len / 2, loop=form.loop, tail=form.tail, swing=swing)
+        self.form, self.arrangement, self.level = form, arrangement, 1.0
+
+    def section(self, name):
+        self.level = 10 ** (self.form.levels[self.arrangement][name] / 20)
+
+    def finish(self, target, wet=0.13, room=0.28, integrated=True, fast=True):
+        """긴 곡이라 기억을 줄이는 길로 마무리한다 (score.Song.finish 의 fast). 봄 곡 (spring.Spring) 은 예전 그대로다."""
+        return super().finish(target, wet, room, integrated, fast)
+
+    def put(self, beat, x, gain=1.0, pan=0.0):
+        super().put(beat, x, gain * self.level, pan)
+
+    def warp(self, beat):
+        return self.form.slowed(super().warp(beat))
+
+    def bars(self, prog, at, first, count):
+        """진행에서 first 마디부터 count 마디 (구간 안의 박으로)."""
+        lo, hi = first * self.form.bar, (first + count) * self.form.bar
+        return [(s - lo, l, p) for s, l, p in prog if lo <= s < hi], at + lo
+
+    def roots(self, prog, at=0.0, gain=0.6, length=0.95, low=36):
+        """마디마다 뿌리 하나를 길게 (조용한 구간)."""
+        for s, l, pcs in prog:
+            self.note(at + s, ins.soft_bass, voicing([pcs[0]], low, low + 12)[0], l * length, gain, -0.05)
+
+    def strums(self, prog, beats, at=0.0, gain=0.22, pan=0.35, low=60, high=73):
+        """정한 박에만 내려 친다 (가벼운 우쿨렐레)."""
+        self.strum(prog, at, gain, pan, low, high, pattern=tuple((b, 0.8 if b == 0 else 0.6, 1) for b in beats))
+
+    def hits(self, bars, at, pattern, fn, gain=1.0, pan=0.0):
+        """타악: 마디마다 pattern [(박, 세기)] 에 fn(rng, 세기) 를 놓는다."""
+        for b in range(bars):
+            for beat, vel in pattern:
+                self.put(at + self.form.bar * b + beat, fn(self.rng, vel), gain, pan)
+
+    def waltz(self, prog, at=0.0, gain=1.0, low=53, high=68, bass=0.7):
+        """세 박 반주: 첫 박에 저음 뿌리, 둘째·셋째 박에 짧은 일렉트릭 피아노 화음."""
+        for s, l, pcs in prog:
+            self.note(at + s, ins.soft_bass, voicing([pcs[0]], 36, 48)[0], min(l, 3) * 0.9, bass, -0.05)
+            v = voicing(pcs, low, high)[:3]
+            for b in (1, 2):
+                if b < l:
+                    for j, m in enumerate(v):
+                        self.note(at + s + b, ins.epiano, m, 0.6, gain * (0.9 if b == 1 else 0.75), -0.2 + 0.2 * j, bright=0.5)
+
+    def drops(self, prog, at, count, inst, gain, low, high, pan=0.3, **kw):
+        """빗방울처럼 드문드문 떨어지는 높은 음 (그 자리의 화음 음 가운데 하나). 박은 난수지만 씨앗이 곡 이름이라 늘 같다."""
+        span = max(s + l for s, l, _ in prog)
+        for b in sorted(self.rng.uniform(0, span, count)):
+            b = round(b * 2) / 2
+            pcs = next(p for s, l, p in prog if s <= b < s + l)
+            v = voicing(pcs, low, high)
+            self.note(at + b, inst, v[int(self.rng.integers(len(v)))], 1.0, gain * self.rng.uniform(0.6, 1.0),
+                      pan * self.rng.uniform(-1, 1), **kw)

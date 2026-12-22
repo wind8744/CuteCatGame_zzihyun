@@ -126,8 +126,10 @@ class Song:
         self.notes.append(m)
         self.put(beat, inst(m, self.held(beat, length), self.rng, **kw), gain, pan)
 
-    def finish(self, target, wet=0.13, room=0.28, integrated=True):
-        """작은 강당의 울림을 얹고 크기를 맞춘다. integrated 가 거짓이면 효과음처럼 가장 큰 0.2 초로 잰다 (징글)."""
+    def finish(self, target, wet=0.13, room=0.28, integrated=True, fast=False):
+        """작은 강당의 울림을 얹고 크기를 맞춘다. integrated 가 거짓이면 효과음처럼 가장 큰 0.2 초로 잰다 (징글).
+        fast 는 긴 곡의 기억을 줄인다: 울림의 FFT 길이를 2 의 거듭제곱으로 늘리고 (끝나는 곡만), 꼭대기를 토막으로 잰다
+        (dsp.master 의 fast_peak). 같은 소리지만 마지막 자리가 달라질 수 있어 기본값은 예전 그대로다. 섞은 판 (buf) 은 다 쓰고 버린다."""
         n = secs(room * 3.5)
         r = rng_for(self.name + "/room")
         out = self.buf.copy()
@@ -137,10 +139,13 @@ class Song:
             ir /= np.sqrt(np.sum(ir ** 2))
             src = 0.7 * self.buf[c] + 0.3 * self.buf[1 - c]
             size = self.n if self.loop else self.n + len(ir)
+            if fast and not self.loop:
+                size = 1 << int(np.ceil(np.log2(size)))
             wetted = np.fft.irfft(np.fft.rfft(src, size) * np.fft.rfft(ir, size), size)[:self.n]
             out[c] += wet * wetted
         out = np.stack([highpass(c, 45, loop=self.loop) for c in out])
         if not self.loop:
             k = secs(0.25)
             out[:, -k:] *= np.linspace(1, 0, k) ** 1.5
-        return master(out, target, loop=self.loop, integrated=integrated)
+        self.buf = None
+        return master(out, target, loop=self.loop, integrated=integrated, fast_peak=fast)

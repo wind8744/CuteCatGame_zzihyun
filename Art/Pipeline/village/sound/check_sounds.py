@@ -7,15 +7,18 @@
 보는 것 (공통 checks.py): 꼭대기, 치우침, 끝 처리, 잘림, 작은 스피커
 더한 것 (공통 rules.py): 층 순서, 부드러움, 음계, 라이선스 목록
 마을만의 것: Q3 A 의 냥막자 종류가 냥막자 파일과 같은 바이트인가
-곡 (--set music): 목표 크기 (곡 −20 LUFS 전체, 징글 −19 가장 큰 0.2 초) 에서 0.5 dB 안, 길이, 지글거림·거친 곳 (checks.roughness),
-  긴 선율 음이 화음 음의 반음 위에 걸리지 않음 (rules.clashes), 구간마다의 크기 (쉼이 가장 작고 B' 가 가장 크다),
-  보상 음이 반음 위가 되는 시간의 몫 (알림만)
+곡 (--set music): 곡 12, 징글 10, 환경음 12.
+  목표 크기 (곡 −20·환경음 −28 LUFS 전체, 징글은 층의 크기를 가장 큰 0.2 초로) 에서 0.5 dB 안, 길이, 지글거림·거친 곳 (checks.roughness),
+  음계 (곡은 그 곡의 조, 징글은 C 장조 5음), 고리의 이음매 (타이틀·축제·환경음),
+  긴 선율 음이 화음 음의 반음 위에 걸리지 않음 (rules.clashes), 구간마다의 크기 (곡마다 정한 가장 작은·큰 구간),
+  보상 음이 반음 위가 되는 시간의 몫 (알림만), 환경음의 튀는 소리 (꼭대기 − 전체 ≤ 20 dB) 와 3 초 크기의 고름 (알림)
 """
 import argparse
 import hashlib
 import subprocess
 import sys
 import tempfile
+from multiprocessing import Pool
 from pathlib import Path
 
 sys.dont_write_bytecode = True
@@ -31,7 +34,7 @@ from rules import clashes, license_report, off_scale, read_licenses, reward_clas
 from score import PENTATONIC  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
-MAKJA_SFX = HERE.parents[3] / "Games/CatMakja/Assets/_Project/Audio/SFX"
+VOICES = HERE.parents[3] / "Shared/com.catgames.cats/Runtime/Voices"  # 냥막자와 함께 쓰는 목소리
 LICENSES = HERE / "licenses.tsv"
 
 
@@ -45,9 +48,10 @@ def main():
     p.add_argument("--sheet", default="")
     p.add_argument("--repeat", action="store_true")
     p.add_argument("--set", choices=("sketches", "music"), default="sketches")
+    p.add_argument("--jobs", type=int, default=1)
     a = p.parse_args()
     if a.set == "music":
-        return check_music(Path(a.dir), a.repeat, a.sheet)
+        return check_music(Path(a.dir), a.repeat, a.sheet, a.jobs)
     root = Path(a.dir)
     parts = catalog.parts()
     fail = 0
@@ -69,7 +73,7 @@ def main():
             wrong = off_scale(x_notes, part.scale)
             if wrong:
                 bad.append("음계 밖 " + " ".join(wrong))
-        if part.makja and digest(f) != digest(MAKJA_SFX / f"{part.makja}.wav"):
+        if part.makja and digest(f) != digest(VOICES / part.makja.split("_")[1] / f"{part.makja}.wav"):
             bad.append("냥막자 파일과 다름")
         if part.tier in sfx.ORDER:
             tiers.setdefault(part.group, []).append((part.name, part.tier, r["lufs"]))
@@ -111,52 +115,81 @@ def main():
 def section_loudness(x, part):
     """[(구간, 전체 크기 LUFS)]. 구간 안의 짧은 토막을 다 모아 잰다 (문턱 없이)."""
     c = np.concatenate([[0.0], np.cumsum(k_power(x))])
-    sections, _, _ = part.score()
+    sections, _, _ = part.form.score()
     out = []
     for name, beat, bars, _ in sections:
-        i, j = secs(part.seconds(beat)), secs(part.seconds(beat + 4 * bars))
+        i, j = secs(part.form.seconds(beat)), secs(part.form.seconds(beat + part.form.bar * bars))
         out.append((name, -0.691 + 10 * np.log10((c[j] - c[i]) / (j - i) + 1e-12)))
     return out
 
 
-def check_music(root, repeat, sheet_dir):
-    parts = catalog.songs()
+AMB_HISS = 0.04   # 환경음의 8 kHz 위 몫 상한. 비와 낙엽은 원래 높은 쪽에 힘이 있다 (8.5 kHz 위는 깎았다)
+AMB_OVER = 20.0   # 환경음의 꼭대기가 전체 크기보다 이만큼 넘게 튀지 않는다 (새 한 마리가 바탕을 찢지 않게)
+EDGE = ("Intro", "Outro")  # 높낮이 검사에서 빼는 구간 (처음과 끝은 원래 작다)
+
+
+def short_term(x, win=3.0, hop=0.5):
+    """3 초 토막의 크기들 (환경음이 고른지)."""
+    c = np.concatenate([[0.0], np.cumsum(k_power(x))])
+    w, h = secs(win), secs(hop)
+    st = np.arange(0, len(c) - 1 - w, h)
+    return -0.691 + 10 * np.log10((c[st + w] - c[st]) / w + 1e-12)
+
+
+def _notes(index):
+    return (catalog.songs() + catalog.ambiences())[index].make()[1]
+
+
+def check_music(root, repeat, sheet_dir, jobs=1):
+    parts = catalog.songs() + catalog.ambiences()
+    pick = [i for i, q in enumerate(parts) if q.scale]
+    with Pool(jobs, maxtasksperchild=1) as pool:  # 낸 음은 소리를 다시 만들어야 알 수 있다
+        scored = {parts[i].name: n for i, n in zip(pick, pool.map(_notes, pick))}
     fail, items = 0, []
-    print(f"{'이름':34s} {'초':>6s} {'꼭대기':>6s} {'크기':>6s} {'8k위':>7s} {'거친':>5s}  어긋남")
+    print(f"{'이름':40s} {'초':>6s} {'꼭대기':>6s} {'크기':>6s} {'8k위':>7s} {'거친':>5s}  어긋남")
     for part in parts:
         f = root / "parts" / part.path
         if not f.exists():
             print(f"{part.path}: 파일 없음")
             fail += 1
             continue
-        r, x = check(f, (part.group, False), part.music)
+        r, x = check(f, (part.group, part.loop), part.music)
         hiss, click = roughness(x)
         bad = list(r["bad"])
         if abs(r["lufs"] - part.target) > 0.5:
             bad.append(f"크기 {r['lufs']:.1f} (목표 {part.target})")
         if part.length and not part.length[0] <= r["sec"] <= part.length[1]:
             bad.append(f"길이 {r['sec']:.1f} (범위 {part.length})")
-        if hiss > HISS:
-            bad.append(f"지글 {hiss:.4f}>{HISS}")
+        limit = AMB_HISS if part.ambience else HISS
+        if hiss > limit:
+            bad.append(f"지글 {hiss:.4f}>{limit}")
         if click > CLICK:
             bad.append(f"거친 곳 {click:.3f}>{CLICK}")
-        notes = part.make()[1]
-        wrong = off_scale(notes, part.scale)
+        notes = scored.get(part.name, [])
+        wrong = off_scale(notes, part.scale, part.tonic) if part.scale else []
         if wrong:
             bad.append("음계 밖 " + " ".join(wrong))
-        print(f"{part.path:34s} {r['sec']:6.1f} {r['tp']:6.2f} {r['lufs']:6.1f} {hiss:7.5f} {click:5.3f}  {' '.join(bad)}")
+        if part.ambience and r["tp"] - r["lufs"] > AMB_OVER:
+            bad.append(f"튀는 소리 {r['tp'] - r['lufs']:.1f} dB")
+        print(f"{part.path:40s} {r['sec']:6.1f} {r['tp']:6.2f} {r['lufs']:6.1f} {hiss:7.5f} {click:5.3f}  {' '.join(bad)}")
         fail += bool(bad)
         extra = []
-        if part.score:
-            sections, melody, prog = part.score()
+        if part.loop:
+            extra.append(f"  고리 이음매 {r['seam']:.2f} (≤1), 이음매의 높은 쪽 {r['edge']:.1f} dB (≤0)")
+        if part.ambience:
+            st = short_term(x)
+            extra.append(f"  3 초 크기: 가장 작은 {st.min():.1f}, 10 % {np.percentile(st, 10):.1f}, 90 % {np.percentile(st, 90):.1f}, "
+                         f"가장 큰 {st.max():.1f} LUFS")
+        if part.form:
+            sections, melody, prog = part.form.score()
             hit = clashes(melody, prog)
             extra.append("  긴 음의 반음 위 걸림: " + (", ".join(f"{b:.0f}박 {m}/{c}" for b, m, c in hit) if hit else "없음"))
             fail += bool(hit)
             loud = section_loudness(x, part)
             extra.append("  구간 크기: " + "  ".join(f"{n} {v:.1f}" for n, v in loud))
-            body = {n: v for n, v in loud if n != "Intro"}
-            if min(body, key=body.get) != "Rest" or max(body, key=body.get) != "B'":
-                extra.append("  ! 높낮이: 쉼이 가장 작고 B' 가 가장 커야 한다")
+            body = {n: v for n, v in loud if n not in EDGE}
+            if min(body, key=body.get) != part.form.quiet or max(body, key=body.get) != part.form.loud:
+                extra.append(f"  ! 높낮이: {part.form.quiet} 가 가장 작고 {part.form.loud} 가 가장 커야 한다")
                 fail += 1
             share = reward_clash(prog, PENTATONIC)
             extra.append("  보상 음이 화음 음의 반음 위가 되는 몫 (알림): " + ", ".join(f"{k} {v:.0%}" for k, v in share.items()))
@@ -164,13 +197,20 @@ def check_music(root, repeat, sheet_dir):
             print("\n".join(extra))
         r["name"] = part.name
         items.append((part, r, x))
+    tiers = [(q.name, q.tier, r["lufs"]) for q, r, _ in items if q.tier in sfx.ORDER]
+    if tiers:
+        print("\n징글의 층 (가장 큰 0.2 초)")
+        lines, n = tier_report(tiers, sfx.TIERS, sfx.ORDER)
+        print("\n".join(lines))
+        fail += n
     print("\n라이선스 목록")
     lines, n = license_report([root / "parts" / q.path for q in parts], read_licenses(LICENSES))
     print("\n".join(lines))
     fail += n
     if repeat:
         with tempfile.TemporaryDirectory() as t:
-            subprocess.run([sys.executable, str(HERE / "make_music.py"), "--out", t, "--no-m4a"], check=True, capture_output=True)
+            subprocess.run([sys.executable, str(HERE / "make_music.py"), "--out", t, "--no-m4a", "--jobs", str(jobs)], check=True,
+                           capture_output=True)
             files = sorted((root / "parts").rglob("*.wav")) + sorted((root / "listen").glob("*.wav"))
             diff = [str(f.relative_to(root)) for f in files if digest(f) != digest(Path(t) / f.relative_to(root))]
         print(f"다시 만들기: {len(files)}개 " + ("모두 같은 바이트" if not diff else f"다름 {diff}"))
@@ -178,8 +218,9 @@ def check_music(root, repeat, sheet_dir):
     if sheet_dir:
         out = Path(sheet_dir)
         out.mkdir(parents=True, exist_ok=True)
-        sheet([(r, x) for q, r, x in items if q.music], out / "sheet_music.png", cols=1, w=1600, h=280)
-        sheet([(r, x) for q, r, x in items if not q.music], out / "sheet_jingle.png", cols=1, w=600, h=220)
+        sheet([(r, x) for q, r, x in items if q.group == "Music"], out / "sheet_music.png", cols=1, w=1600, h=200)
+        sheet([(r, x) for q, r, x in items if q.group == "Jingle"], out / "sheet_jingle.png", cols=2, w=600, h=200)
+        sheet([(r, x[..., :secs(12)]) for q, r, x in items if q.group == "Ambience"], out / "sheet_ambience.png", cols=2, w=800, h=200)
     print("통과" if not fail else f"어긋난 것 {fail}")
     return 1 if fail else 0
 

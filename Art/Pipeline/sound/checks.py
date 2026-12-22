@@ -9,7 +9,9 @@ sheet     파형과 스펙트로그램을 한 장에 (Pillow 가 필요하다)
 """
 import numpy as np
 
-from dsp import SR, highpass, loudness, loudness_integrated, read_wav, secs, true_peak
+from dsp import SR, highpass, loudness, loudness_integrated, read_wav, secs, true_peak, true_peak_fast
+
+LONG = 1 << 20  # 이보다 긴 파일 (24 초 넘게) 은 꼭대기를 토막으로 잰다 (값은 0.01 dB 안에서 같고 기억이 작다)
 
 def overlap(a, b):
     """1/3 옥타브마다의 힘이 겹치는 몫 (1 이면 같은 음색)."""
@@ -68,7 +70,8 @@ def check(path, info, music, handoff=()):
     x = read_wav(path)
     mono = x if x.ndim == 1 else x.mean(axis=0)
     loop = info[-1]
-    r = {"name": path.stem, "sec": x.shape[-1] / SR, "kb": path.stat().st_size / 1024, "tp": db(true_peak(x)), "loop": loop}
+    r = {"name": path.stem, "sec": x.shape[-1] / SR, "kb": path.stat().st_size / 1024, "tp": db(true_peak_fast(x) if x.shape[-1] > LONG else true_peak(x)),
+         "loop": loop}
     r["lufs"] = loudness_integrated(x) if music else loudness(x)
     r["rms"] = loudest_rms(mono)
     bad = []

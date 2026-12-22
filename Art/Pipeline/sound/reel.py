@@ -4,7 +4,7 @@ from pathlib import Path
 
 import numpy as np
 
-from dsp import limit, loudness_integrated, secs, true_peak, write_wav
+from dsp import limit, loudness_integrated, secs, true_peak, true_peak_fast, write_wav
 
 
 class Reel:
@@ -37,16 +37,17 @@ def faster(x, rate):
     return np.stack([np.interp(t, np.arange(x.shape[1]), c) for c in x])
 
 
-def finish_reel(reel, path_, title="", m4a=True, bitrate=256000):
+def finish_reel(reel, path_, title="", m4a=True, bitrate=256000, fast_peak=False):
     """천장 아래로 눌러 WAV 로 쓰고, 시간표 txt 를 붙이고, 폰에서 들을 m4a(AAC, 기본 256k) 를 만든다 (macOS afconvert).
     m4a 는 인코더가 바이트를 정하므로 재현 비교는 WAV 로 한다."""
     path_ = Path(path_)
     x = limit(reel.buf[:, :secs(reel.at + 0.5)], 10 ** (-1.6 / 20))
-    x *= min(1.0, 10 ** (-1.1 / 20) / true_peak(x))
+    peak = true_peak_fast if fast_peak else true_peak  # 긴 릴은 fast (기억). 기본값은 예전 그대로라 바이트가 같다
+    x *= min(1.0, 10 ** (-1.1 / 20) / peak(x))
     write_wav(path_.with_suffix(".wav"), x)
     head = [title, ""] if title else []
     path_.with_suffix(".txt").write_text("\n".join(head + reel.lines) + "\n")
     if m4a:
         subprocess.run(["afconvert", "-f", "m4af", "-d", "aac", "-b", str(bitrate), "-q", "127",
                         str(path_.with_suffix(".wav")), str(path_.with_suffix(".m4a"))], check=True)
-    return x, 20 * np.log10(true_peak(x)), loudness_integrated(x)
+    return x, 20 * np.log10(peak(x)), loudness_integrated(x)
