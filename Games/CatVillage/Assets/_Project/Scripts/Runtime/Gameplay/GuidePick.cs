@@ -27,7 +27,7 @@ namespace CatGames.CatVillage.Gameplay
         /// <summary>목표 표의 줄 번호. 표의 줄이 아닌 상태면 NoIndex.</summary>
         public int Row { get; }
 
-        /// <summary>모으는 의뢰의 줄 번호. 그런 목표가 아니면 NoIndex.</summary>
+        /// <summary>줍고 낚고 씨앗을 살 의뢰의 줄 번호. 그런 목표가 아니거나 가장 싼 씨앗을 살 때면 NoIndex.</summary>
         public int Entry { get; }
 
         /// <summary>지금까지의 수.</summary>
@@ -38,6 +38,12 @@ namespace CatGames.CatVillage.Gameplay
 
         /// <summary>가리킬 대상.</summary>
         public GuideTarget Target { get; }
+
+        /// <summary>수만 바꾼 같은 답.</summary>
+        public GuidePick WithCount(int count, int total)
+        {
+            return new GuidePick(Goal, Row, Entry, count, total, Target);
+        }
 
         /// <summary>같은 목표면 true. 수와 가리킬 대상은 보지 않는다 (같은 목표 안에서 바뀐다).</summary>
         public bool IsSameGoal(GuidePick other)

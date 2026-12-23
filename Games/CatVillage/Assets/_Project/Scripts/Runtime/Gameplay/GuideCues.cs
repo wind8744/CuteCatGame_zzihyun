@@ -4,7 +4,7 @@ namespace CatGames.CatVillage.Gameplay
 {
     /// <summary>
     /// 안내의 가리킬 곳에서 나오는 두 가지 (M10f S4): 동작 버튼의 제안이 이미 그 일인가, 막혔을 때 할 말은 무엇인가. 순수 함수이고 할당이 없다.
-    /// 목표가 아니라 가리킬 곳으로 고른다. 같은 목표라도 지금 할 일이 다르면 할 말이 다르고 (의뢰의 당근: 가게, 심기, 물), 가방 비우기처럼 표의 줄이 아닌 목표도 저절로 든다.
+    /// 목표가 아니라 가리킬 곳으로 고른다. 가방 비우기처럼 표의 줄이 아닌 목표도 저절로 든다.
     /// </summary>
     public static class GuideCues
     {
@@ -80,16 +80,17 @@ namespace CatGames.CatVillage.Gameplay
                 return TextKeys.NoticeGuideAway;
             }
 
-            bool isQuest = pick.Goal == GuideGoalKind.GatherItem;
+            // 심는 법과 물 주는 법은 첫날에 해 봤다. 그 뒤로는 날마다 하는 일이라고 말한다.
+            bool isDaily = pick.Goal == GuideGoalKind.PlantSeeds || pick.Goal == GuideGoalKind.WaterCrops;
             switch (pick.Target)
             {
                 case GuideTarget.LeftoverCrop:
                 case GuideTarget.RipeCrop:
                     return TextKeys.NoticeGuideHarvest;
                 case GuideTarget.FreeSoil:
-                    return isQuest ? TextKeys.NoticeGuideCrop : TextKeys.NoticeGuidePlant;
+                    return isDaily ? TextKeys.NoticeGuideCrop : TextKeys.NoticeGuidePlant;
                 case GuideTarget.DryCrop:
-                    return isQuest ? TextKeys.NoticeGuideCrop : TextKeys.NoticeGuideWater;
+                    return isDaily ? TextKeys.NoticeGuideCrop : TextKeys.NoticeGuideWater;
                 case GuideTarget.ShippingBox:
                     return TextKeys.NoticeGuideBox;
                 case GuideTarget.Bed:

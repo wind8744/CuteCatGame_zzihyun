@@ -1267,7 +1267,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 5256411863834628
-    m_Localized: Buy some seeds
+    m_Localized: Buy {0} {1}
     m_Metadata:
       m_Items: []
   - m_Id: 5256411863834629
@@ -1279,7 +1279,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 5256411863834631
-    m_Localized: Deliver at the board
+    m_Localized: Take it to the board
     m_Metadata:
       m_Items: []
   - m_Id: 5256411863834632
@@ -1307,7 +1307,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 5256411863834638
-    m_Localized: Live as you like!
+    m_Localized: Enjoy! Ranch gifts tomorrow
     m_Metadata:
       m_Items: []
   - m_Id: 5268925007781888
@@ -1452,6 +1452,22 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 5341410336169985
     m_Localized: Coins come after you sleep
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5368895639642112
+    m_Localized: Pick crops {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5368895648030720
+    m_Localized: Pick {0} {1}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5368895648030721
+    m_Localized: Catch {0} {1}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5368895648030722
+    m_Localized: Barn {0}
     m_Metadata:
       m_Items: []
   references:

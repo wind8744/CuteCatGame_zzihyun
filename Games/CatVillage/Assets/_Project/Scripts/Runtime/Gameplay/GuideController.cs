@@ -54,6 +54,15 @@ namespace CatGames.CatVillage.Gameplay
         private GuideRules _rules;
         private GuideFacts _facts;
         private EntrySource[] _sources;
+        private GuideTally _tally;
+
+        // 지역마다 (WorldDefinition 의 순서) 빈 흙의 수와, 거기에 무엇이 자라는지. 읽을 때마다 값만 갈아 끼운다.
+        private int[] _freeSoil;
+        private bool[] _isFieldInUse;
+
+        // 게시판과 출하 상자가 있는 지역. 지역 프리팹에서 한 번만 찾는다.
+        private string _boardRegionId;
+        private string _boxRegionId;
 
         // 마지막 ClockChanged 의 날짜와 분. 아직 받지 못했으면 날짜가 NoDay 다.
         private int _day = NoDay;
@@ -80,8 +89,13 @@ namespace CatGames.CatVillage.Gameplay
         private bool _hasOpenedBoard;
         private bool _hasVisitedRanch;
 
+        // 게시판이 있는 지역에 마지막으로 들어간 날. 그날은 다른 지역의 채집 자리로 보내지 않는다: 주워도 내러 다시 와야 한다.
+        private int _errandDay = NoDay;
+
         private GuidePick _shown = GuidePick.None;
-        private int _deliveredWhenShown;
+        private int _finishedWhenShown;
+        private int _questDone;
+        private int _questTotal;
 
         // 지난번에 가리킨 칸이나 이웃. 비슷하게 가까운 둘 사이를 오가지 않게 한다.
         private GuideTarget _pointedKind;
@@ -136,6 +150,9 @@ namespace CatGames.CatVillage.Gameplay
         /// <summary>할 일이 다른 곳에 있다는 힌트를 주었고 아직 진전이 없으면 true. 지도의 한 줄이 같은 말을 잇따라 하지 않게 본다.</summary>
         public bool HasHintedElsewhere => _isHintGiven && _hintKey == TextKeys.NoticeGuideAway;
 
+        /// <summary>끝의 인사가 떠 있으면 true. 다 떠 있었던 것은 장부가 안다 (Shown 은 그 뒤에도 끝의 인사다).</summary>
+        public bool IsSayingFarewell => _shown.Goal == GuideGoalKind.Farewell && !_ledger.HasGoal(GuideGoal.FarewellId);
+
         /// <summary>자라는 작물이 있고 모두 젖어 있으면 true (마지막으로 읽은 사실).</summary>
         public bool IsFieldWatered => _facts.GrowingCrops > 0 && _facts.DryCrops == 0;
 
@@ -149,6 +166,7 @@ namespace CatGames.CatVillage.Gameplay
             _saves = Services.Get<SaveSystem>();
             _ledger = new GuideLedger();
             _rules = CreateRules();
+            _tally = new GuideTally();
             _hintTimer = new GuideHintTimer(_settings.HintIdleSeconds, _settings.HintRefusals, _settings.HintRefusalSeconds, _settings.LongFrameSeconds);
             PrepareFacts();
 
@@ -356,7 +374,7 @@ namespace CatGames.CatVillage.Gameplay
                 goals[i] = _settings.GetGoal(i);
             }
 
-            return new GuideRules(goals, _settings.SavingDays);
+            return new GuideRules(goals, _settings.SavingDays, _settings.SpareSeeds);
         }
 
         // 플레이어가 지난번에 본 뒤로 한 일. 무엇이든 하나 했으면 진전이고, 걷기만 한 것과 가방 판을 펼치기만 한 누름은 진전이 아니다.
@@ -475,7 +493,7 @@ namespace CatGames.CatVillage.Gameplay
 
         private void Show()
         {
-            GuidePick pick = _ledger.IsOn ? _rules.Pick(_facts, _ledger) : GuidePick.None;
+            GuidePick pick = _tally.Count(_ledger.IsOn ? _rules.Pick(_facts, _ledger) : GuidePick.None, _facts.Day);
 
             // 끝의 인사는 다 떠 있었을 때 장부에 적히고 그 뒤의 판정은 "없음" 이다. 언제 내릴지는 목표 판이 정한다.
             if (_shown.Goal == GuideGoalKind.Farewell && pick.Goal == GuideGoalKind.None)
@@ -484,12 +502,17 @@ namespace CatGames.CatVillage.Gameplay
             }
 
             bool isSame = pick.IsSameGoal(_shown);
-            if (!isSame || pick.Count != _shown.Count || pick.Total != _shown.Total)
+            int questTotal = _rules.HasQuestTail(_facts, _ledger) ? _facts.QuestRows : 0;
+            int questDone = questTotal > 0 ? _facts.CountFinishedRows() : 0;
+            bool isTailSame = questTotal == _questTotal && questDone == _questDone;
+            if (!isSame || !isTailSame || pick.Count != _shown.Count || pick.Total != _shown.Total)
             {
-                bool isReached = !isSame && _rules.IsReached(_shown, _deliveredWhenShown, _facts, _ledger);
+                _questTotal = questTotal;
+                _questDone = questDone;
+                bool isReached = !isSame && _rules.IsReached(_shown, _finishedWhenShown, pick, _facts, _ledger);
                 if (!isSame)
                 {
-                    _deliveredWhenShown = _facts.DeliveredTotal;
+                    _finishedWhenShown = _facts.CountFinishedRows();
                 }
 
                 Present(pick, isReached);
@@ -516,11 +539,24 @@ namespace CatGames.CatVillage.Gameplay
 
             OnProgress();
             _shown = pick;
-            string itemId = pick.Entry == GuidePick.NoIndex ? string.Empty : _quest.GetItem(pick.Entry).Id;
             ActionKind picture = pick.Row == GuidePick.NoIndex
                 ? _settings.GetStatePicture(pick.Goal)
                 : _settings.GetGoal(pick.Row).Picture;
-            _bus.Publish(new GuideGoalChanged(pick.Goal, itemId, pick.Count, pick.Total, picture, isPreviousReached));
+            _bus.Publish(new GuideGoalChanged(
+                pick.Goal, NamedItem(pick), pick.Count, pick.Total, picture, isPreviousReached, _questDone, _questTotal));
+        }
+
+        // 글에 이름이 드는 아이템: 줍고 낚을 것, 살 씨앗. 이름이 없는 목표면 빈 문자열이다.
+        private string NamedItem(GuidePick pick)
+        {
+            bool isPurchase = pick.Goal == GuideGoalKind.BuySeeds || pick.Goal == GuideGoalKind.BuyMore;
+            if (pick.Entry != GuidePick.NoIndex)
+            {
+                return isPurchase ? _sources[pick.Entry].Seed.Id : _sources[pick.Entry].Item.Id;
+            }
+
+            ItemDefinition cheapest = isPurchase ? _catalog.FindCheapestSeedSoldIn(_seasons.GetSeason(_day)) : null;
+            return cheapest != null ? cheapest.Id : string.Empty;
         }
 
         private void OnGuideSwitchRequested(GuideSwitchRequested message)
@@ -539,6 +575,7 @@ namespace CatGames.CatVillage.Gameplay
         private void OnRegionEntered(RegionEntered message)
         {
             _hasVisitedRanch |= _quests.IsComplete && message.RegionId == _ranchSettings.RegionId;
+            _errandDay = message.RegionId == _boardRegionId ? _day : _errandDay;
             OnProgress();
 
             // 앞 지역의 자리는 여기서 뜻이 없다. 화면이 다 걷히고 조작이 풀리면 이 지역의 자리로 다시 가리킨다.
@@ -656,6 +693,24 @@ namespace CatGames.CatVillage.Gameplay
             }
 
             _facts.RequiredQuestCoins = _quest.Coins;
+            _freeSoil = new int[_worldDefinition.RegionCount];
+            _isFieldInUse = new bool[_worldDefinition.RegionCount];
+            _boardRegionId = FindRegionOf<QuestBoard>();
+            _boxRegionId = FindRegionOf<ShippingBin>();
+        }
+
+        private string FindRegionOf<T>() where T : Interactable
+        {
+            for (int i = 0; i < _worldDefinition.RegionCount; i++)
+            {
+                RegionDefinition region = _worldDefinition.GetRegion(i);
+                if (region.Prefab.TryFindInteractable(out T _))
+                {
+                    return region.Id;
+                }
+            }
+
+            return null;
         }
 
         private EntrySource FindSource(ItemDefinition item)
@@ -706,7 +761,7 @@ namespace CatGames.CatVillage.Gameplay
             ReadQuest(season);
             ReadBag();
             ReadField();
-            ReadExpectedCoins();
+            ReadSoil();
             ReadForage();
             _facts.IsQuestComplete = _quests.IsComplete;
             _facts.AnimalCount = _ranch.AnimalCount;
@@ -727,7 +782,7 @@ namespace CatGames.CatVillage.Gameplay
                 entry.IsFoundNow = false;
                 entry.Ripe = 0;
                 entry.Growing = 0;
-                entry.Dry = 0;
+                entry.ClearRipening();
                 entry.Seeds = 0;
                 entry.SeedPrice = 0;
                 entry.CanRipen = false;
@@ -753,17 +808,6 @@ namespace CatGames.CatVillage.Gameplay
             }
         }
 
-        // 의뢰에 낼 몫은 팔 것이 아니다.
-        private void ReadExpectedCoins()
-        {
-            _facts.ExpectedCoins += _economy.ShippedCoins;
-            for (int i = 0; i < _facts.EntryCount; i++)
-            {
-                GuideQuestEntry entry = _facts.GetEntry(i);
-                _facts.ExpectedCoins -= Mathf.Min(entry.Remaining, entry.InBag + entry.Ripe + entry.Growing) * _sources[i].Item.SellPrice;
-            }
-        }
-
         private void ReadBag()
         {
             _facts.PlantableSeeds = 0;
@@ -771,7 +815,7 @@ namespace CatGames.CatVillage.Gameplay
             _facts.HasEmptySlot = false;
             _facts.CanEmptyBag = false;
             _facts.HasRod = false;
-            _facts.ExpectedCoins = 0;
+            _facts.IncomingCoins = _economy.ShippedCoins;
             for (int i = 0; i < _inventory.SlotCount; i++)
             {
                 int count = _inventory.GetCount(i);
@@ -790,7 +834,7 @@ namespace CatGames.CatVillage.Gameplay
                 {
                     case ItemKind.Produce:
                         _facts.ProduceInBag += count;
-                        _facts.ExpectedCoins += count * item.SellPrice;
+                        _facts.IncomingCoins += count * item.SellPrice;
                         _facts.CanEmptyBag = true;
                         break;
                     case ItemKind.Seed:
@@ -806,43 +850,42 @@ namespace CatGames.CatVillage.Gameplay
                 }
             }
 
+            for (int i = 0; i < _sources.Length; i++)
+            {
+                GuideQuestEntry entry = _facts.GetEntry(i);
+                _facts.IncomingCoins -= _sources[i].Wild != null ? Mathf.Min(entry.InBag, entry.Remaining) * _sources[i].Item.SellPrice : 0;
+            }
+
             CropDefinition leftover = _newGame.Crop;
             _facts.HasLeftoverRoom = leftover == null || _inventory.CanAdd(leftover.Produce, leftover.HarvestCount);
         }
 
         private void ReadField()
         {
+            string here = HereId();
             _facts.GrowingCrops = 0;
             _facts.DryCrops = 0;
+            _facts.DryHere = 0;
             _facts.PromisingCrops = 0;
             _facts.RipeCrops = 0;
-            int planted = 0;
+            _facts.HasHarvestRoom = false;
+            _facts.ClearRipeningCoins();
+            for (int i = 0; i < _freeSoil.Length; i++)
+            {
+                RegionDefinition region = _worldDefinition.GetRegion(i);
+                _freeSoil[i] = IsLocked(region.Id) ? 0 : region.GetSoilCellCount(_farm.Level);
+                _isFieldInUse[i] = false;
+            }
+
             for (int i = 0; i < _farm.PlotCount; i++)
             {
                 FarmPlot plot = _farm.GetPlot(i);
-                if (!plot.HasCrop)
+                if (plot.HasCrop)
                 {
-                    continue;
-                }
-
-                planted++;
-                bool isRipe = _farm.IsMature(plot);
-                _facts.RipeCrops += isRipe ? 1 : 0;
-                if (!isRipe)
-                {
-                    _facts.GrowingCrops++;
-                    _facts.DryCrops += plot.IsWatered ? 0 : 1;
-                }
-
-                if (isRipe || IsPromising(plot))
-                {
-                    _facts.PromisingCrops++;
-                    _facts.ExpectedCoins += ValueOf(plot);
-                    CountForQuest(plot, isRipe);
+                    ReadCrop(plot, here);
                 }
             }
 
-            _facts.FreeSoil = _worldDefinition.GetSoilCellCount(_farm.Level) - planted;
             _facts.LeftoverTotal = _newGame.CropRegion != null && _newGame.Crop != null ? _newGame.CropCellCount : 0;
             _facts.LeftoverRipe = 0;
             for (int i = 0; i < _facts.LeftoverTotal; i++)
@@ -851,27 +894,123 @@ namespace CatGames.CatVillage.Gameplay
             }
         }
 
-        private void CountForQuest(FarmPlot plot, bool isRipe)
+        private void ReadCrop(FarmPlot plot, string here)
         {
+            int region = IndexOfRegion(plot.RegionId);
+            if (region != GuidePick.NoIndex)
+            {
+                _freeSoil[region]--;
+                _isFieldInUse[region] = true;
+            }
+
+            bool isRipe = _farm.IsMature(plot);
+            bool isDry = !isRipe && !plot.IsWatered;
+            _facts.RipeCrops += isRipe ? 1 : 0;
+            _facts.GrowingCrops += isRipe ? 0 : 1;
+            _facts.DryCrops += isDry ? 1 : 0;
+            _facts.DryHere += isDry && plot.RegionId == here ? 1 : 0;
+            if (!_catalog.TryGetCrop(plot.CropId, out CropDefinition crop))
+            {
+                return;
+            }
+
+            _facts.HasHarvestRoom |= isRipe && _inventory.CanAdd(crop.Produce, crop.HarvestCount);
+            int daysToRipen = isRipe ? 0 : crop.DaysToGrow - plot.GrowthDays;
+            if (!isRipe && !CanRipen(crop, daysToRipen))
+            {
+                return;
+            }
+
+            _facts.PromisingCrops++;
+            _facts.AddRipeningCoins(daysToRipen, crop.HarvestCount * crop.Produce.SellPrice);
             for (int i = 0; i < _sources.Length; i++)
             {
-                if (!IsCropOf(_sources[i], plot))
+                if (IsCropOf(_sources[i], plot))
                 {
-                    continue;
+                    GuideQuestEntry entry = _facts.GetEntry(i);
+                    entry.Ripe += isRipe ? crop.HarvestCount : 0;
+                    entry.Growing += isRipe ? 0 : crop.HarvestCount;
+                    entry.AddRipening(daysToRipen, crop.HarvestCount);
                 }
+            }
+        }
 
-                GuideQuestEntry entry = _facts.GetEntry(i);
-                int yield = _sources[i].Seed.Crop.HarvestCount;
-                if (isRipe)
+        // 빈 흙을 어차피 날마다 가는 지역(집의 밭, 이미 무엇이 자라는 곳)의 것과 그 밖의 것으로 나눈다.
+        private void ReadSoil()
+        {
+            string here = HereId();
+            _facts.FreeSoil = 0;
+            _facts.SpareSoil = 0;
+            for (int i = 0; i < _freeSoil.Length; i++)
+            {
+                if (IsOwnField(i))
                 {
-                    entry.Ripe += yield;
+                    _facts.FreeSoil += _freeSoil[i];
                 }
                 else
                 {
-                    entry.Growing += yield;
-                    entry.Dry += plot.IsWatered ? 0 : yield;
+                    _facts.SpareSoil += _freeSoil[i];
                 }
             }
+
+            int region = FindSoilRegion(here);
+            _facts.IsSoilHere = region != GuidePick.NoIndex && _worldDefinition.GetRegion(region).Id == here;
+            _facts.IsSpareSoilHere = _facts.IsSoilHere && !IsOwnField(region);
+            _facts.IsBoxHere = _boxRegionId == here;
+            _facts.IsErrandHere = _boardRegionId == here;
+        }
+
+        private bool IsOwnField(int region)
+        {
+            return _isFieldInUse[region] || _newGame.CropRegion == null || _worldDefinition.GetRegion(region).Id == _newGame.CropRegion.Id;
+        }
+
+        // 다음 씨앗을 심을 지역. 집의 밭에 다 못 심을 만큼 들고 있으면 넘치는 것은 지금 있는 곳에 심고, 그 밖에는 집의 밭이 먼저다.
+        // 가까운 흙부터 가리키면 마을에 나온 김에 마을 흙에 심게 되고, 그 뒤로는 날마다 두 곳에 물을 줘야 한다 (S6 의 주행). 빈 흙이 없으면 NoIndex.
+        private int FindSoilRegion(string here)
+        {
+            int home = _newGame.CropRegion != null ? IndexOfRegion(_newGame.CropRegion.Id) : GuidePick.NoIndex;
+            int homeSoil = home != GuidePick.NoIndex ? _freeSoil[home] : 0;
+            int current = IndexOfRegion(here);
+            if (current != GuidePick.NoIndex && current != home && _freeSoil[current] > 0 && _facts.PlantableSeeds > homeSoil)
+            {
+                return current;
+            }
+
+            if (homeSoil > 0)
+            {
+                return home;
+            }
+
+            int best = GuidePick.NoIndex;
+            for (int i = 0; i < _freeSoil.Length; i++)
+            {
+                if (_freeSoil[i] > 0 && (best == GuidePick.NoIndex || (_isFieldInUse[i] && !_isFieldInUse[best])))
+                {
+                    best = i;
+                }
+            }
+
+            return best;
+        }
+
+        private int IndexOfRegion(string regionId)
+        {
+            for (int i = 0; i < _worldDefinition.RegionCount; i++)
+            {
+                if (_worldDefinition.GetRegion(i).Id == regionId)
+                {
+                    return i;
+                }
+            }
+
+            return GuidePick.NoIndex;
+        }
+
+        private string HereId()
+        {
+            Region here = _world.CurrentRegion;
+            return here != null ? here.Id : null;
         }
 
         private void ReadForage()
@@ -888,7 +1027,7 @@ namespace CatGames.CatVillage.Gameplay
                 _facts.ForageSpots++;
                 for (int i = 0; i < _sources.Length; i++)
                 {
-                    if (_sources[i].Item == item)
+                    if (_sources[i].Item == item && IsOnTheWay(_wild.GetForageRegionId(spot)))
                     {
                         _facts.GetEntry(i).IsFoundNow = true;
                     }
@@ -902,6 +1041,12 @@ namespace CatGames.CatVillage.Gameplay
                     _facts.GetEntry(i).IsFoundNow = _facts.HasRod && GuideSeasons.Contains(_sources[i].Seasons, _seasons.GetSeason(_day));
                 }
             }
+        }
+
+        // 게시판에 들르기 전이면 가는 길의 것까지, 들른 뒤에는 그 지역의 것만 줍는다. 집에 돌아와 주우면 내러 다시 가거나 이튿날 거둔 작물과 함께 팔린다.
+        private bool IsOnTheWay(string regionId)
+        {
+            return regionId == _boardRegionId || _errandDay != _day;
         }
 
         private int CountNeighborsOutdoors()
@@ -926,17 +1071,6 @@ namespace CatGames.CatVillage.Gameplay
         private bool IsLocked(string regionId)
         {
             return !_quests.IsComplete && regionId == _ranchSettings.RegionId;
-        }
-
-        private int ValueOf(FarmPlot plot)
-        {
-            return _catalog.TryGetCrop(plot.CropId, out CropDefinition crop) ? crop.HarvestCount * crop.Produce.SellPrice : 0;
-        }
-
-        // 자라는 그 작물이 철이 가기 전에 다 자란다.
-        private bool IsPromising(FarmPlot plot)
-        {
-            return _catalog.TryGetCrop(plot.CropId, out CropDefinition crop) && CanRipen(crop, crop.DaysToGrow - plot.GrowthDays);
         }
 
         private static bool IsCropOf(EntrySource source, FarmPlot plot)
@@ -1082,10 +1216,10 @@ namespace CatGames.CatVillage.Gameplay
                     AddFreeSoil(here, ref search);
                     break;
                 case GuideTarget.DryCrop:
-                    AddDryCrops(pick.Entry, ref search);
+                    AddDryCrops(ref search);
                     break;
                 case GuideTarget.RipeCrop:
-                    AddRipeCrops(pick.Entry, ref search);
+                    AddRipeCrops(ref search);
                     break;
                 case GuideTarget.ShippingBox:
                     AddFacility<ShippingBin>(here, ref search);
@@ -1100,14 +1234,14 @@ namespace CatGames.CatVillage.Gameplay
                     AddFacility<QuestBoard>(here, ref search);
                     break;
                 case GuideTarget.ForageSpot:
-                    AddForage(_sources[pick.Entry].Item, ref search);
+                    AddQuestForage(_sources[pick.Entry].Item, ref search);
                     break;
                 case GuideTarget.FishingWater:
                     AddWater(_sources[pick.Entry].Wild, ref search);
                     break;
                 case GuideTarget.Goods:
                     // 지금 지역에 난 것이 없으면 다른 지역의 꽃보다 여기의 물가다. 낚싯대가 없으면 꽃까지 간다.
-                    AddForage(null, ref search);
+                    AddForage(ref search);
                     if (!search.IsHere && _facts.HasRod)
                     {
                         AddWater(null, ref search);
@@ -1130,38 +1264,22 @@ namespace CatGames.CatVillage.Gameplay
             }
         }
 
-        // 이미 가꾸는 밭이 먼저다. 가까운 흙부터 가리키면 마을에 나온 김에 마을 흙에 심게 되고, 그 뒤로는 날마다 두 곳에 물을 줘야 한다 (S6 의 주행).
         private void AddFreeSoil(Region here, ref GuideTargetSearch search)
         {
-            AddFreeSoilIn(FindFieldRegion(here), ref search);
-            if (!search.IsFound)
+            int region = FindSoilRegion(here.Id);
+            if (region != GuidePick.NoIndex)
             {
-                AddFreeSoilIn(null, ref search);
+                AddFreeSoilIn(_worldDefinition.GetRegion(region), ref search);
             }
         }
 
-        private string FindFieldRegion(Region here)
-        {
-            string field = null;
-            for (int i = 0; i < _farm.PlotCount; i++)
-            {
-                FarmPlot plot = _farm.GetPlot(i);
-                if (plot.HasCrop)
-                {
-                    field = field == null || plot.RegionId == here.Id ? plot.RegionId : field;
-                }
-            }
-
-            return field ?? (_newGame.CropRegion != null ? _newGame.CropRegion.Id : null);
-        }
-
-        // 갈린 빈 흙이 있으면 그것이고 (바로 심는다), 없을 때만 맨흙이다. regionId 가 null 이면 모든 지역이다.
-        private void AddFreeSoilIn(string regionId, ref GuideTargetSearch search)
+        // 갈린 빈 흙이 있으면 그것이고 (바로 심는다), 없을 때만 맨흙이다.
+        private void AddFreeSoilIn(RegionDefinition region, ref GuideTargetSearch search)
         {
             for (int i = 0; i < _farm.PlotCount; i++)
             {
                 FarmPlot plot = _farm.GetPlot(i);
-                if (!plot.HasCrop && (regionId == null || plot.RegionId == regionId))
+                if (!plot.HasCrop && plot.RegionId == region.Id)
                 {
                     search.Add(plot.RegionId, plot.Cell);
                 }
@@ -1172,59 +1290,58 @@ namespace CatGames.CatVillage.Gameplay
                 return;
             }
 
-            for (int i = 0; i < _worldDefinition.RegionCount; i++)
+            int open = region.GetSoilCellCount(_farm.Level);
+            for (int i = 0; i < open; i++)
             {
-                RegionDefinition region = _worldDefinition.GetRegion(i);
-                if (regionId != null && region.Id != regionId)
+                Vector2Int cell = region.GetSoilCell(i);
+                if (!_farm.TryGetPlot(region.Id, cell, out _))
                 {
-                    continue;
-                }
-
-                int open = region.GetSoilCellCount(_farm.Level);
-                for (int j = 0; j < open; j++)
-                {
-                    Vector2Int cell = region.GetSoilCell(j);
-                    if (!_farm.TryGetPlot(region.Id, cell, out _))
-                    {
-                        search.Add(region.Id, cell);
-                    }
+                    search.Add(region.Id, cell);
                 }
             }
         }
 
-        // 의뢰의 줄이면 그 작물의, 아니면 모든 마른 작물이다. 의뢰는 철 안에 다 자랄 것만 센다 (CountForQuest 와 같은 판정).
-        private void AddDryCrops(int entry, ref GuideTargetSearch search)
+        private void AddDryCrops(ref GuideTargetSearch search)
         {
             for (int i = 0; i < _farm.PlotCount; i++)
             {
                 FarmPlot plot = _farm.GetPlot(i);
-                if (plot.HasCrop && !plot.IsWatered && !_farm.IsMature(plot)
-                    && (entry == GuidePick.NoIndex || (IsCropOf(_sources[entry], plot) && IsPromising(plot))))
+                if (plot.HasCrop && !plot.IsWatered && !_farm.IsMature(plot))
                 {
                     search.Add(plot.RegionId, plot.Cell);
                 }
             }
         }
 
-        // 의뢰의 줄이면 그 작물, 아니면 (재화) 다 자란 것 모두다.
-        private void AddRipeCrops(int entry, ref GuideTargetSearch search)
+        private void AddRipeCrops(ref GuideTargetSearch search)
         {
             for (int i = 0; i < _farm.PlotCount; i++)
             {
                 FarmPlot plot = _farm.GetPlot(i);
-                if (plot.HasCrop && _farm.IsMature(plot) && (entry == GuidePick.NoIndex || IsCropOf(_sources[entry], plot)))
+                if (plot.HasCrop && _farm.IsMature(plot))
                 {
                     search.Add(plot.RegionId, plot.Cell);
                 }
             }
         }
 
-        private void AddForage(ItemDefinition wanted, ref GuideTargetSearch search)
+        private void AddQuestForage(ItemDefinition wanted, ref GuideTargetSearch search)
         {
             for (int i = 0; i < _wild.ForageSpotCount; i++)
             {
-                ItemDefinition item = _forage.GetItemAtSpot(i);
-                if (item != null && (wanted == null || item == wanted) && !IsLocked(_wild.GetForageRegionId(i)))
+                string regionId = _wild.GetForageRegionId(i);
+                if (_forage.GetItemAtSpot(i) == wanted && IsOnTheWay(regionId) && !IsLocked(regionId))
+                {
+                    search.Add(regionId, _wild.GetForageCell(i));
+                }
+            }
+        }
+
+        private void AddForage(ref GuideTargetSearch search)
+        {
+            for (int i = 0; i < _wild.ForageSpotCount; i++)
+            {
+                if (_forage.GetItemAtSpot(i) != null && !IsLocked(_wild.GetForageRegionId(i)))
                 {
                     search.Add(_wild.GetForageRegionId(i), _wild.GetForageCell(i));
                 }

@@ -25,7 +25,7 @@ namespace CatGames.CatVillage.Tests
     /// 하는 것: 화면 조이스틱을 끌고 버튼과 칸을 누른다. 화면에 보이는 걸을 수 있는 칸으로만 걷는다. 목표의 종류에 따라 갈리는 코드는 없다: 갈리면 시험이 게임을 아는 것이다.
     /// 규칙은 셋이다. 가리킴이 있으면 그리로 걷고, 가리킴이 없고 버튼이 켜져 있으면 누르고, 고를 칸이 또렷하면 그 칸을 누른다.
     /// 배속은 걸음을 거칠게 해 결과를 바꾸므로 쓰지 않는다. 대신 한 프레임이 늘 30분의 1초인 게임을 컴퓨터가 그릴 수 있는 만큼 빨리 그린다.
-    /// 축사까지의 주행 (S6) 은 며칠을 가므로 사람의 상식을 넷 더한다: 버튼이 안내가 시킨 일일 때만 누른다, 가게에서는 목표 판에 이름이 있는 작물의 씨앗을 모자란 만큼 (이름이 없으면 맨 위의 것을 열 개까지) 산다,
+    /// 축사까지의 주행 (S6) 은 며칠을 가므로 사람의 상식을 넷 더한다: 버튼이 안내가 시킨 일일 때만 누른다, 가게에서는 목표 판에 적힌 씨앗을 적힌 수만큼 산다,
     /// 낚싯대를 들라는 말을 한 번 읽었으면 기억한다, 눈에 보이는 곳으로 걷던 중이면 가리킴이 옅어져도 마저 간다. 지도는 쓰지 않고 날은 침대에서 넘긴다.
     /// 안내의 시계 (가리킴이 보이는 시간, 늦은 힌트, 도장) 도 게임의 시간으로 흘린다. 그래서 가리킴이 너무 일찍 사라지면 여기서도 막힌다.
     /// CATVILLAGE_MEASURE_DIR 이 있으면 배속 없이 한 번 달려 first-session.csv 에 시간과 누름을 덧붙인다 (FirstSessionTests 와 같은 파일).
@@ -45,11 +45,15 @@ namespace CatGames.CatVillage.Tests
         private const string RanchFileName = "guide-ranch.txt";
         private const int MeasureTimeoutMilliseconds = 300000;
 
-        // 축사까지의 주행: 실제 시간의 한도, 넘으면 실패로 치는 날, 이름 없이 살 때 사는 수와 한 번 열어 누르는 한도.
+        // 축사까지의 주행: 실제 시간의 한도, 넘으면 멈추는 날, 안내를 따른 사람이 축사를 고쳐야 하는 날, 가게를 한 번 열어 누르는 한도.
         private const float LongRunSeconds = 150f;
         private const int MaxRanchDays = 12;
-        private const int FewSeeds = 10;
-        private const int MaxShopPresses = 12;
+        private const int RanchDay = 8;
+        private const float EndSeconds = 60f;
+        private const int MaxShopPresses = 14;
+
+        // 판의 그림과 버튼의 그림이 이만큼은 같아야 "그림을 보고 찾는다" 가 참이다.
+        private const float MinPictureMatch = 0.8f;
 
         // 캣닙이 다 자라는 날수.
         private const int CatnipDays = 2;
@@ -131,6 +135,10 @@ namespace CatGames.CatVillage.Tests
         private bool _isLongRun;
         private int _windowPresses;
         private int _bought;
+
+        // 동작 버튼을 누른 수와, 그때 목표 판의 그림이 버튼의 그림과 같았던 수.
+        private int _actions;
+        private int _matched;
         private float _freeSeconds;
         private int _barnDay;
         private int _barnPresses;
@@ -218,15 +226,26 @@ namespace CatGames.CatVillage.Tests
             _bus.Subscribe<QuestDelivered>(OnQuestDelivered);
             yield return Follow(true, "ranch", () => _plate.Goal == GuideGoalKind.Farewell || Cycle.Day > MaxRanchDays, LongRunSeconds);
 
-            // 첫 동물의 한 줄은 끝의 인사와 함께 떠 있다. 다 읽힐 때까지 본다.
+            // 첫 동물의 한 줄은 끝의 인사가 내려간 뒤에 뜬다. 다 읽힐 때까지 그 자리에서 본다.
             GuideGoalKind end = _plate.Goal;
             if (end == GuideGoalKind.Farewell)
             {
-                yield return PlayModeTestHelpers.WaitUntil(() => _lines.Contains("ranch"), "첫 동물의 한 줄이 읽힘");
+                SaveShot("ranch-farewell");
+                for (float started = _freeSeconds; !_lines.Contains("ranch") && _freeSeconds - started < EndSeconds;)
+                {
+                    bool wasUp = _plate.IsVisible;
+                    yield return Look();
+                    if (wasUp && !_plate.IsVisible)
+                    {
+                        Note("끝의 인사가 내려갔다");
+                    }
+                }
+
+                SaveShot("ranch-line");
             }
 
             string total = "축사 " + _barnDay + "일째·누름 " + _barnPresses + "·" + (_barnTime / 60f).ToString("F0", CultureInfo.InvariantCulture)
-                + "분, 동물까지 " + Cycle.Day + "일째·누름 " + _presses + ", 힌트 " + _hints.Count + ", 한 줄 " + _lines.Count + " (" + string.Join(" ", _lines) + ")";
+                + "분, 동물까지 " + Cycle.Day + "일째·누름 " + _presses + ", 힌트 " + _hints.Count + ", 한 줄 " + _lines.Count + " (" + string.Join(" ", _lines) + "), 그림 " + _matched + "/" + _actions;
             TestContext.Out.WriteLine(total);
             string directory = Environment.GetEnvironmentVariable(MeasureDirectoryVariable);
             if (!string.IsNullOrEmpty(directory))
@@ -237,8 +256,13 @@ namespace CatGames.CatVillage.Tests
 
             Assert.AreEqual(GuideGoalKind.Farewell, end, total + "\n" + Diary());
             Assert.Greater(_barnDay, 0, total);
+            Assert.LessOrEqual(_barnDay, RanchDay, total);
+            Assert.GreaterOrEqual(_matched, _actions * MinPictureMatch, "판의 그림과 누를 일의 그림이 다르다. " + total);
             CollectionAssert.AllItemsAreUnique(_lines, total);
-            CollectionAssert.IsSubsetOf(new[] { "sleep", "map", "repeat", "offline", "neighbor", "board", "forage", "fishing", "ranch" }, _lines, "길에서 만난 것의 한 줄이 빠졌다. " + total);
+
+            // 낚시의 한 줄은 스스로 낚으면 말하지 않고 본 것으로 적는다.
+            Assert.IsTrue(_guide.HasSeenLine("fishing"), total);
+            CollectionAssert.IsSubsetOf(new[] { "sleep", "map", "repeat", "offline", "neighbor", "board", "forage", "ranch" }, _lines, "길에서 만난 것의 한 줄이 빠졌다. " + total);
         }
 
         // ------------------------------------------------------------------ 막다른 상태 (§3.5)
@@ -402,29 +426,18 @@ namespace CatGames.CatVillage.Tests
             return ButtonNamed(Board, _windowPresses++ == 0 && !Board.IsCompletedShown ? DeliverButtonName : CloseButtonName);
         }
 
-        // 가게: 목표 판에 이름이 있는 작물의 씨앗을 모자란 만큼, 이름이 없으면 맨 위의 것을 열 개까지 사고 닫는다. 열 개가 필요하고 살 수 있으면 여러 개 버튼이다.
+        // 가게: 목표 판에 적힌 씨앗을 적힌 수만큼 사고 닫는다. 열 개가 필요하고 살 수 있으면 여러 개 버튼이다. 창이 떠 있는 동안 판의 수는 그대로다.
         private RectTransform ShopButton()
         {
             int row = -1;
-            int wanted = 0;
             for (int i = 0; i < Shop.RowCount; i++)
             {
-                CropDefinition crop = _catalog.TryGetItem(Shop.GetRowItemId(i), out ItemDefinition seed) ? seed.Crop : null;
-                if (crop != null && IsNamed(crop.Produce))
-                {
-                    row = i;
-                    wanted = CountMissing() - CountGrowing(crop) - Bag.CountOf(seed.Id);
-                }
+                row = _catalog.TryGetItem(Shop.GetRowItemId(i), out ItemDefinition seed) && IsNamed(seed) ? i : row;
             }
 
-            if (row < 0)
-            {
-                row = 0;
-                wanted = FewSeeds - _bought;
-            }
-
-            bool isMany = wanted >= Shop.BulkCount && Shop.IsRowBuyManyable(row);
-            if (wanted < 1 || !(isMany || Shop.IsRowBuyable(row)) || _windowPresses > MaxShopPresses)
+            int wanted = CountMissing() - _bought;
+            bool isMany = row >= 0 && wanted >= Shop.BulkCount && Shop.IsRowBuyManyable(row);
+            if (row < 0 || wanted < 1 || !(isMany || Shop.IsRowBuyable(row)) || _windowPresses > MaxShopPresses)
             {
                 return ButtonNamed(Shop, CloseButtonName);
             }
@@ -445,18 +458,6 @@ namespace CatGames.CatVillage.Tests
         {
             string[] parts = _plate.Text.Substring(_plate.Text.LastIndexOf(' ') + 1).Split('/');
             return parts.Length == 2 && int.TryParse(parts[0], out int have) && int.TryParse(parts[1], out int need) ? need - have : 0;
-        }
-
-        // 밭에 심어 둔 그 작물의 수 (사람은 심은 것을 보고 기억한다).
-        private int CountGrowing(CropDefinition crop)
-        {
-            int count = 0;
-            for (int i = 0; i < Farm.PlotCount; i++)
-            {
-                count += Farm.GetPlot(i).CropId == crop.Id ? crop.HarvestCount : 0;
-            }
-
-            return count;
         }
 
         // 버튼의 일이 안내가 시킨 일인지 (지나가는 이웃에게 말을 걸지 않는다), 줄을 드리웠으면 느낌표를 기다린다.
@@ -533,7 +534,7 @@ namespace CatGames.CatVillage.Tests
                 {
                     return false;
                 }
-                else if (Hotbar.HasIcon(i) && (slot == Inventory.NoSelection || (_isLongRun && !IsNamedSeed(slot) && IsNamedSeed(i))))
+                else if (Hotbar.HasIcon(i) && slot == Inventory.NoSelection)
                 {
                     slot = i;
                 }
@@ -542,18 +543,21 @@ namespace CatGames.CatVillage.Tests
             return hasDimmed && slot != Inventory.NoSelection;
         }
 
-        // 그 칸이 목표 판에 이름이 있는 작물의 씨앗이다.
-        private bool IsNamedSeed(int slot)
-        {
-            return _catalog.TryGetItem(Hotbar.GetItemId(slot), out ItemDefinition item) && item.Crop != null && IsNamed(item.Crop.Produce);
-        }
-
         private IEnumerator PressAction()
         {
             // 상자가 한 번 더 누르라고 한다. 글을 읽는 동안이 지나야 누른다.
             if (_button.ShownDetail == ActionDetail.Sell)
             {
                 yield return PlayModeTestHelpers.WaitForRealSeconds(ReadSeconds);
+            }
+
+            // 낚싯대 들기는 낚시의 첫 누름이고 씨앗 고르기는 심기의 첫 누름이다. 줄을 감는 누름은 가리킴이 없는 동안이라 세지 않는다.
+            if (_button.ShownKind != ActionKind.ReelBite)
+            {
+                bool isSame = _button.ShownIcon == _plate.Picture;
+                _actions++;
+                _matched += isSame ? 1 : 0;
+                Note((isSame ? "그림 같음 " : "그림 다름 ") + _plate.Goal + ", " + Cycle.MinuteOfDay + "분, 꼬리 '" + _plate.QuestText + "'");
             }
 
             yield return Press((RectTransform)_button.transform, _button.ShownKind.ToString());
@@ -814,6 +818,8 @@ namespace CatGames.CatVillage.Tests
             _windowPresses = 0;
             _isLongRun = false;
             _barnDay = 0;
+            _actions = 0;
+            _matched = 0;
             _freeSeconds = 0f;
             _lines.Clear();
             _isStickHeld = false;
@@ -919,7 +925,7 @@ namespace CatGames.CatVillage.Tests
             if (!string.IsNullOrEmpty(_shots))
             {
                 Directory.CreateDirectory(_shots);
-                _view.SaveAsIs(Path.Combine(_shots, (_isLongRun ? "m10f-s6-" : "m10f-s5-") + name + ".png"));
+                _view.SaveAsIs(Path.Combine(_shots, (_isLongRun ? "m10f-fix2-" : "m10f-s5-") + name + ".png"));
             }
         }
     }

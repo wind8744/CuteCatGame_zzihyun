@@ -250,7 +250,7 @@ namespace CatGames.CatVillage.Tests
         public IEnumerator OldSave_StaysAsItWas_AndStartsWhereItIsWhenTurnedOn([Values("first", "middle", "rich")] string save)
         {
             int day = save == "first" ? 1 : save == "middle" ? LaterDay : RichDay;
-            GuideGoalKind expected = save == "first" ? GuideGoalKind.Plant : save == "middle" ? GuideGoalKind.SeeBoard : GuideGoalKind.Farewell;
+            GuideGoalKind expected = save == "first" ? GuideGoalKind.Plant : save == "middle" ? GuideGoalKind.PlantSeeds : GuideGoalKind.Farewell;
             string[] sections = SectionsOf(save);
             yield return LoadWild(true, FarmId, s_farmSpot, day, Morning, null, sections);
             yield return Wait(3);

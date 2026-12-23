@@ -3,6 +3,8 @@ namespace CatGames.CatVillage.Gameplay
     /// <summary>의뢰의 아이템 한 줄에 대해 안내가 아는 사실. GuideController 가 채우고 GuideRules 가 읽는다. 판정할 때마다 새로 만들지 않고 값만 갈아 끼운다.</summary>
     public sealed class GuideQuestEntry
     {
+        private readonly int[] _ripening = new int[GuideFacts.PlanDays];
+
         /// <summary>필요한 수.</summary>
         public int Required { get; set; }
 
@@ -24,9 +26,6 @@ namespace CatGames.CatVillage.Gameplay
         /// <summary>자라는 중이고 철이 가기 전에 다 자랄 그 작물의 수 (거두면 들어올 아이템의 수).</summary>
         public int Growing { get; set; }
 
-        /// <summary>Growing 가운데 오늘 아직 마른 것 (거두면 들어올 아이템의 수). 비나 일꾼이 적신 칸은 들지 않는다.</summary>
-        public int Dry { get; set; }
-
         /// <summary>오늘 심어 날마다 물을 주면 철이 가기 전에 다 자라면 true.</summary>
         public bool CanRipen { get; set; }
 
@@ -47,5 +46,26 @@ namespace CatGames.CatVillage.Gameplay
 
         /// <summary>아직 내지 않은 수.</summary>
         public int Remaining => Required > Delivered ? Required - Delivered : 0;
+
+        /// <summary>날마다 물을 주면 오늘부터 days 일 뒤에 거둘 그 작물의 수 (0 이면 지금 거둘 것).</summary>
+        public int GetRipening(int days)
+        {
+            return _ripening[days];
+        }
+
+        /// <summary>days 일 뒤에 거둘 것을 더한다. 그보다 먼 날은 Growing 에만 든다.</summary>
+        public void AddRipening(int days, int count)
+        {
+            if (days < _ripening.Length)
+            {
+                _ripening[days] += count;
+            }
+        }
+
+        /// <summary>날마다 거둘 것을 비운다. 다시 읽기 전에 부른다.</summary>
+        public void ClearRipening()
+        {
+            System.Array.Clear(_ripening, 0, _ripening.Length);
+        }
     }
 }

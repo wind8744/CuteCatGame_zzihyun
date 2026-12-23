@@ -5,6 +5,7 @@ using System.IO;
 using System.Reflection;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.Localization.Tables;
 using UnityEngine.TestTools;
 using UnityEngine.TestTools.Constraints;
 using UnityEngine.UI;
@@ -16,6 +17,7 @@ using CatGames.Core;
 using CatGames.Core.Events;
 using CatGames.Core.Settings;
 using NUnit.Framework;
+using TMPro;
 using Is = UnityEngine.TestTools.Constraints.Is;
 using Object = UnityEngine.Object;
 
@@ -63,6 +65,7 @@ namespace CatGames.CatVillage.Tests
         private const float SweepY = 6f;
         private const float SweepStep = 0.75f;
 
+        private static readonly GuideGoalKind[] s_afterQuest = { GuideGoalKind.VisitRanch, GuideGoalKind.TendAnimal, GuideGoalKind.Farewell };
         private static readonly Vector2Int s_farmSpot = new Vector2Int(8, 9);
         private static readonly Vector2Int s_shore = new Vector2Int(19, 10);
         private static readonly Vector2Int s_water = new Vector2Int(19, 11);
@@ -352,9 +355,9 @@ namespace CatGames.CatVillage.Tests
                 PhoneView.ReportHudCorner();
                 yield return null;
 
-                // 글이 가장 긴 목표 (영어의 가방 비우기) 로 잰다.
-                ShowGoal(GuideGoalKind.MakeRoom, 0, 0, false);
+                // 꼬리까지 단 모든 글이 잘리지 않는지 보고, 그 가운데 가장 넓은 것으로 겹침을 잰다.
                 var plate = (RectTransform)Hud.Find(PlatePath);
+                ShowWidestGoal(plate, failures);
                 Dictionary<string, Rect> others = Others(view);
                 Rect plateRect = view.RectOf(plate);
                 CheckInside(plateRect, view.SafeArea, "목표 판", failures);
@@ -429,7 +432,7 @@ namespace CatGames.CatVillage.Tests
                 yield return null;
                 yield return null;
                 Assert.AreEqual(ActionKind.HoldRod, Object.FindAnyObjectByType<ActionPadButton>().ShownKind, "전제: 물 앞이다");
-                ShowGoal(GuideGoalKind.GatherCoins, 120, 500, false);
+                ShowGoal(GuideGoalKind.WaterCrops, 5, 14, false);
                 Services.Get<EventBus>().Publish(new GuideHint(true, TextKeys.NoticeGuideAway));
                 Notice.Advance(Step);
                 Assert.AreEqual(GameText.Get(GameText.CurrentTable(), TextKeys.NoticeGuideAway), Notice.IsVisible ? Notice.Text : string.Empty);
@@ -627,6 +630,46 @@ namespace CatGames.CatVillage.Tests
             return ((GuideHintTimer)field.GetValue(Guide)).IdleSeconds;
         }
 
+        // 뜰 수 있는 글을 하나씩 꼬리와 함께 띄워 보고, 가장 넓었던 글을 띄워 둔다. 글은 표에서 만든 것을 그대로 넣는다.
+        private static void ShowWidestGoal(RectTransform plate, List<string> failures)
+        {
+            Services.Get<EventBus>().Publish(
+                new GuideGoalChanged(GuideGoalKind.WaterCrops, string.Empty, 4, 14, ActionKind.Water, false, 4, 5));
+            Assert.IsNotEmpty(Plate.QuestText, "전제: 꼬리가 붙었다");
+            var label = plate.Find("Label").GetComponent<TMP_Text>();
+            var tail = plate.Find("Quest").GetComponent<TMP_Text>();
+            Action fit = (Action)Delegate.CreateDelegate(
+                typeof(Action), Plate, typeof(GuideGoalPlate).GetMethod("FitWidth", BindingFlags.Instance | BindingFlags.NonPublic));
+            string widest = string.Empty;
+            float width = 0f;
+            StringTable table = GameText.CurrentTable();
+            foreach (string text in KoreanLayoutTests.GuideGoalTexts(table))
+            {
+                // 의뢰를 마친 뒤의 셋에는 꼬리가 붙지 않는다.
+                tail.gameObject.SetActive(!Array.Exists(
+                    s_afterQuest, goal => GameText.Format(table, TextKeys.GuideGoal(goal), "44/44") == text));
+                label.text = text;
+                fit();
+                Canvas.ForceUpdateCanvases();
+                if (label.preferredWidth > label.rectTransform.rect.width + 0.5f || tail.preferredWidth > tail.rectTransform.rect.width + 0.5f)
+                {
+                    failures.Add("판에 다 들지 않는다: " + text);
+                }
+
+                if (plate.rect.width > width)
+                {
+                    width = plate.rect.width;
+                    widest = text;
+                }
+            }
+
+            TestContext.Out.WriteLine("가장 넓은 판 " + width + ": " + widest);
+            label.text = widest;
+            tail.gameObject.SetActive(!Array.Exists(s_afterQuest, goal => GameText.Get(table, TextKeys.GuideGoal(goal)) == widest));
+            fit();
+            Canvas.ForceUpdateCanvases();
+        }
+
         private static void ShowGoal(GuideGoalKind goal, int count, int total, bool isPreviousReached)
         {
             ActionKind picture = goal == GuideGoalKind.Harvest ? ActionKind.Harvest : goal == GuideGoalKind.Plant ? ActionKind.Plant : ActionKind.Ship;
@@ -742,7 +785,7 @@ namespace CatGames.CatVillage.Tests
             PointAt(CameraSpot(SweepX * 2f, -1f), false);
             Tick();
             Tick();
-            view.Save(Path.Combine(folder, "m10f-fix1-hud-" + name + ".png"));
+            view.Save(Path.Combine(folder, "m10f-fix2-hud-" + name + ".png"));
         }
     }
 }

@@ -23,15 +23,22 @@ namespace CatGames.CatVillage.Editor
         /// <summary>목표 판의 누르는 자리 (판의 자식이라 판의 폭을 따르고 판과 함께 꺼진다).</summary>
         internal const string GuideGoalTapName = "Tap";
 
+        /// <summary>목표 판의 꼬리: 의뢰에서 끝난 줄의 수.</summary>
+        internal const string GuideGoalQuestName = "Quest";
+
         // 목표 판: 위 띠(아랫변 108) 바로 아래, 왼쪽 가장자리. 화면마다 유일하게 늘 비어 있는 둘째 줄이다.
         private const float GuideGoalTop = 116f;
-        private const float GuideGoalWidth = 480f;
+        private const float GuideGoalWidth = 700f;
         private const float GuideGoalHeight = 60f;
         private const float GuideGoalIconSize = 48f;
         private const float GuideGoalIconInset = 14f;
         private const float GuideGoalFontSize = 40f;
         private const float GuideGoalLabelLeft = 72f;
         private const float GuideGoalLabelRight = 20f;
+
+        // 꼬리는 지금 할 일보다 작고 색이 다르다. 눈이 먼저 가는 것은 할 일이어야 한다.
+        private const float GuideGoalQuestFontSize = 30f;
+        private const float GuideGoalQuestGap = 20f;
 
         // 누르는 자리: SE 에서 44 pt (128) 이 되게 판의 윗변 위로 키운다. 아래는 조이스틱 구역의 윗변보다 위에서 끝난다
         // (구역은 화면 높이의 16% 아래부터라 19.5:9 폰에서 위에서 156 이다). 판의 아래쪽 20 은 구역의 것이다.
@@ -54,7 +61,7 @@ namespace CatGames.CatVillage.Editor
         private static readonly Color GuideDiscColor = new Color(1f, 0.87f, 0.52f, 1f);
 
         // 판은 글의 폭에 맞춰 줄어든다 (GuideGoalPlate). 여기의 폭은 가장 넓을 때다. 왼쪽 위에 붙어 있어 오른쪽 끝만 움직인다.
-        private static GuideGoalPlate CreateGuideGoal(Transform parent, ItemCatalog catalog, GuideSettings settings)
+        private static GuideGoalPlate CreateGuideGoal(Transform parent, GuideSettings settings)
         {
             var root = new GameObject(GuideGoalName, typeof(RectTransform));
             root.transform.SetParent(parent, false);
@@ -84,6 +91,16 @@ namespace CatGames.CatVillage.Editor
             label.rectTransform.offsetMax = new Vector2(-GuideGoalLabelRight, 0f);
             label.alignment = TextAlignmentOptions.Left;
 
+            TextMeshProUGUI quest = CreateText(
+                plate.transform, GuideGoalQuestName, GuideGoalSample, GuideGoalQuestFontSize, UiStyle.Current.AccentText, Vector2.zero, Vector2.zero);
+            RectTransform questRect = quest.rectTransform;
+            questRect.anchorMin = new Vector2(1f, 0f);
+            questRect.anchorMax = Vector2.one;
+            questRect.pivot = new Vector2(1f, 0.5f);
+            questRect.anchoredPosition = new Vector2(-GuideGoalLabelRight, 0f);
+            questRect.sizeDelta = Vector2.zero;
+            quest.alignment = TextAlignmentOptions.Right;
+
             Image tap = CreateImage(plate.transform, GuideGoalTapName, new Color(1f, 1f, 1f, 0f));
             tap.raycastTarget = true;
             Stretch(tap.rectTransform);
@@ -99,10 +116,11 @@ namespace CatGames.CatVillage.Editor
             SetObject(goal, "_plate", plate.gameObject);
             SetObject(goal, "_icon", icon);
             SetObject(goal, "_label", label);
+            SetObject(goal, "_questLabel", quest);
+            SetFloat(goal, "_questGap", GuideGoalQuestGap);
             SetFloat(goal, "_maxWidth", GuideGoalWidth);
             SetObjectArray(goal, "_kindIcons", icons);
             SetObject(goal, "_stamp", icon.sprite);
-            SetObject(goal, "_catalog", catalog);
             SetObject(goal, "_settings", settings);
             plate.gameObject.SetActive(false);
             return goal;

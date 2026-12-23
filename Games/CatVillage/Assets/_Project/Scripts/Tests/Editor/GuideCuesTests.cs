@@ -79,12 +79,12 @@ namespace CatGames.CatVillage.Editor.Tests
         }
 
         [Test]
-        public void HintKey_FollowsThePlaceNotTheGoal()
+        public void HintKey_FollowsThePlace_AndDailyWorkSaysEveryDay()
         {
             Assert.AreEqual(TextKeys.NoticeGuidePlant, GuideCues.HintKey(Pick(GuideGoalKind.Plant, GuideTarget.FreeSoil), false));
-            Assert.AreEqual(TextKeys.NoticeGuideCrop, GuideCues.HintKey(Pick(GuideGoalKind.GatherItem, GuideTarget.FreeSoil), false));
-            Assert.AreEqual(TextKeys.NoticeGuideCrop, GuideCues.HintKey(Pick(GuideGoalKind.GatherItem, GuideTarget.DryCrop), false));
-            Assert.AreEqual(TextKeys.NoticeGuideShop, GuideCues.HintKey(Pick(GuideGoalKind.GatherItem, GuideTarget.SeedShop), false));
+            Assert.AreEqual(TextKeys.NoticeGuideCrop, GuideCues.HintKey(Pick(GuideGoalKind.PlantSeeds, GuideTarget.FreeSoil), false));
+            Assert.AreEqual(TextKeys.NoticeGuideCrop, GuideCues.HintKey(Pick(GuideGoalKind.WaterCrops, GuideTarget.DryCrop), false));
+            Assert.AreEqual(TextKeys.NoticeGuideShop, GuideCues.HintKey(Pick(GuideGoalKind.BuyMore, GuideTarget.SeedShop), false));
         }
 
         [TestCase(GuideTarget.DryCrop, TextKeys.NoticeGuideAway)]
@@ -96,7 +96,7 @@ namespace CatGames.CatVillage.Editor.Tests
         [TestCase(GuideTarget.Bed, TextKeys.NoticeGuideSleep)]
         public void HintKey_Elsewhere_SaysWhereInsteadOfHow(GuideTarget target, string expected)
         {
-            Assert.AreEqual(expected, GuideCues.HintKey(Pick(GuideGoalKind.GatherCoins, target), true));
+            Assert.AreEqual(expected, GuideCues.HintKey(Pick(GuideGoalKind.BuyMore, target), true));
         }
 
         private static GuidePick Pick(GuideGoalKind goal, GuideTarget target)

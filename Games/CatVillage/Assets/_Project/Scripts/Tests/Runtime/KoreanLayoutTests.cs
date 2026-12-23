@@ -116,32 +116,68 @@ namespace CatGames.CatVillage.Tests
             yield return AssertProbesFit(RuntimeProbes(id, GameText.CurrentTable()), EnglishCode);
         }
 
-        // 목표 판의 모든 문구 (M10f S4). 수가 없는 목표는 그대로, 있는 목표는 가장 넓은 수로, 모을 아이템은 의뢰가 실제로 바라는 것 전부로 만든다.
-        private static string[] GuideGoalTexts(StringTable table)
+        // 목표 판의 모든 문구 (M10f S4). 수가 없는 목표는 그대로, 있는 목표는 가장 넓은 수로, 이름이 드는 목표는 실제로 뜰 수 있는 아이템 전부로 만든다. 꼬리까지 단 폭은 GuideHudTests 가 잰다.
+        internal static string[] GuideGoalTexts(StringTable table)
         {
             var texts = new List<string>();
+            QuestDefinition quest = PlayModeTestHelpers.FindLoadedAsset<QuestDefinition>();
+            ItemCatalog catalog = PlayModeTestHelpers.FindLoadedAsset<ItemCatalog>();
             foreach (GuideGoalKind kind in Enum.GetValues(typeof(GuideGoalKind)))
             {
-                if (kind == GuideGoalKind.None)
-                {
-                    continue;
-                }
-
                 string key = TextKeys.GuideGoal(kind);
-                if (kind != GuideGoalKind.GatherItem)
+                switch (kind)
                 {
-                    texts.Add(GameText.Format(table, key, kind == GuideGoalKind.GatherCoins ? "444/444" : "4/4"));
-                    continue;
-                }
+                    case GuideGoalKind.None:
+                        break;
+                    case GuideGoalKind.Forage:
+                    case GuideGoalKind.Fish:
+                        for (int i = 0; i < quest.EntryCount; i++)
+                        {
+                            texts.Add(GameText.Format(table, key, GameText.Get(table, TextKeys.ItemName(quest.GetItem(i).Id)), "4/4"));
+                        }
 
-                QuestDefinition quest = PlayModeTestHelpers.FindLoadedAsset<QuestDefinition>();
-                for (int i = 0; i < quest.EntryCount; i++)
-                {
-                    texts.Add(GameText.Format(table, key, GameText.Get(table, TextKeys.ItemName(quest.GetItem(i).Id)), "44/44"));
+                        break;
+                    case GuideGoalKind.BuySeeds:
+                    case GuideGoalKind.BuyMore:
+                        for (int i = 0; i < catalog.ItemCount; i++)
+                        {
+                            ItemDefinition item = catalog.GetItem(i);
+                            if (item.Kind == ItemKind.Seed && IsBoughtByGuide(item, quest, catalog))
+                            {
+                                texts.Add(GameText.Format(table, key, GameText.Get(table, TextKeys.ItemName(item.Id)), "44/44"));
+                            }
+                        }
+
+                        break;
+                    default:
+                        texts.Add(GameText.Format(table, key, "44/44"));
+                        break;
                 }
             }
 
             return texts.ToArray();
+        }
+
+        // 안내가 사라고 하는 씨앗: 의뢰의 작물과, 철마다 가장 싼 것.
+        private static bool IsBoughtByGuide(ItemDefinition seed, QuestDefinition quest, ItemCatalog catalog)
+        {
+            foreach (Season season in Enum.GetValues(typeof(Season)))
+            {
+                if (catalog.FindCheapestSeedSoldIn(season) == seed)
+                {
+                    return true;
+                }
+            }
+
+            for (int i = 0; i < quest.EntryCount; i++)
+            {
+                if (seed.Crop != null && seed.Crop.Produce == quest.GetItem(i))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         // ---- 씬의 바인딩 -------------------------------------------------------------------------------------------

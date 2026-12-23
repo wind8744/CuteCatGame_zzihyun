@@ -68,6 +68,8 @@ namespace CatGames.CatVillage.Data
         [Tooltip("No lines on day 1, and none while a first-day goal is still shown up to this day. Later they come anyway: someone who never ships still meets neighbors.")]
         [SerializeField, Min(1)] private int _lineHoldDays = 2;
         [SerializeField, Min(0)] private int _savingDays = 10;
+        [Tooltip("Fewer spare seeds than this are not worth opening a second field in another region.")]
+        [SerializeField, Min(1)] private int _spareSeeds = 6;
         [Tooltip("The same field job pressed one cell at a time this many times in a row.")]
         [SerializeField, Min(2)] private int _repeatPresses = 3;
 
@@ -148,6 +150,9 @@ namespace CatGames.CatVillage.Data
 
         /// <summary>의뢰의 작물을 심을 수 있는 날이 모두 이만큼 남아 있는 동안은 거둔 것을 내기보다 팔아 재화부터 모으라고 이끈다.</summary>
         public int SavingDays => _savingDays;
+
+        /// <summary>집의 밭에 다 심고도 이만큼 남아야 다른 지역의 빈 흙으로 보낸다. 거기에도 날마다 물을 주러 가야 한다.</summary>
+        public int SpareSeeds => _spareSeeds;
 
         /// <summary>첫날의 목표가 남아 있으면 이 날까지는 한 줄을 미룬다. 첫날에는 늘 미룬다.</summary>
         public int LineHoldDays => _lineHoldDays;

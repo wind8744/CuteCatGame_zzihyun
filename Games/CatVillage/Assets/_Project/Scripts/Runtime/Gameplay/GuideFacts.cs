@@ -8,7 +8,11 @@ namespace CatGames.CatVillage.Gameplay
     /// </summary>
     public sealed class GuideFacts
     {
+        /// <summary>앞을 내다보는 날의 수 (오늘 포함). 당근 하나가 자라는 사흘까지다.</summary>
+        public const int PlanDays = 4;
+
         private readonly GuideQuestEntry[] _entries;
+        private readonly int[] _ripeningCoins = new int[PlanDays];
 
         /// <summary>entryCount: 의뢰의 아이템 줄의 수. 음수면 ArgumentOutOfRangeException.</summary>
         public GuideFacts(int entryCount)
@@ -49,8 +53,26 @@ namespace CatGames.CatVillage.Gameplay
         /// <summary>팔 것이 될 작물의 수: 다 자란 것과, 철이 가기 전에 다 자랄 것.</summary>
         public int PromisingCrops { get; set; }
 
-        /// <summary>열린 흙 가운데 작물이 없는 칸의 수 (맨흙과 갈린 흙).</summary>
+        /// <summary>자는 집이 있는 지역과 이미 무엇이 자라는 지역의 빈 흙 (맨흙과 갈린 흙). 어차피 날마다 가는 곳이다.</summary>
         public int FreeSoil { get; set; }
+
+        /// <summary>아직 가꾸지 않는 다른 지역의 빈 흙. 여기에 심으면 날마다 한 곳을 더 돌아야 한다.</summary>
+        public int SpareSoil { get; set; }
+
+        /// <summary>지금 심을 흙이 고양이가 있는 지역에 있으면 true.</summary>
+        public bool IsSoilHere { get; set; }
+
+        /// <summary>그 흙이 아직 가꾸지 않는 지역의 것이면 true. 집의 밭에 다 못 심을 씨앗을 들고 거기 와 있을 때다.</summary>
+        public bool IsSpareSoilHere { get; set; }
+
+        /// <summary>고양이가 있는 지역의 마른 작물의 수.</summary>
+        public int DryHere { get; set; }
+
+        /// <summary>고양이가 게시판과 가게가 있는 지역에 있으면 true.</summary>
+        public bool IsErrandHere { get; set; }
+
+        /// <summary>출하 상자가 고양이가 있는 지역에 있으면 true.</summary>
+        public bool IsBoxHere { get; set; }
 
         /// <summary>가방의 씨앗 가운데 오늘 심으면 철이 가기 전에 다 자랄 것의 수.</summary>
         public int PlantableSeeds { get; set; }
@@ -79,13 +101,14 @@ namespace CatGames.CatVillage.Gameplay
         /// <summary>가진 재화.</summary>
         public int Coins { get; set; }
 
-        /// <summary>
-        /// 더 사지 않아도 들어올 재화: 찬 상자, 가방의 팔 것, 밭에서 다 자랄 것의 값에서 의뢰에 낼 몫을 뺀 것. 이것까지 합쳐 충분하면 씨앗을 더 사라고 하지 않는다.
-        /// </summary>
-        public int ExpectedCoins { get; set; }
+        /// <summary>오늘 상자에 넣으면 내일 들어올 재화: 이미 찬 상자와 가방의 팔 것. 의뢰의 채집물과 물고기는 팔 것이 아니다.</summary>
+        public int IncomingCoins { get; set; }
 
         /// <summary>다 자란 작물의 칸의 수 (의뢰의 것이 아니어도).</summary>
         public int RipeCrops { get; set; }
+
+        /// <summary>다 자란 작물 가운데 가방에 들어가는 것이 있으면 true.</summary>
+        public bool HasHarvestRoom { get; set; }
 
         /// <summary>가장 싼 씨앗을 오늘 심으면 철이 가기 전에 다 자라고, 그것이 들어갈 자리도 있으면 true.</summary>
         public bool IsCheapestSeedUseful { get; set; }
@@ -128,6 +151,42 @@ namespace CatGames.CatVillage.Gameplay
 
         /// <summary>의뢰의 아이템 줄의 수.</summary>
         public int EntryCount => _entries.Length;
+
+        /// <summary>의뢰의 줄의 수: 아이템 줄과, 재화를 바라면 그 한 줄.</summary>
+        public int QuestRows => _entries.Length + (RequiredQuestCoins > 0 ? 1 : 0);
+
+        /// <summary>날마다 물을 주면 오늘부터 days 일 뒤에 거둘 작물 전부의 값 (0 이면 지금 거둘 것).</summary>
+        public int GetRipeningCoins(int days)
+        {
+            return _ripeningCoins[days];
+        }
+
+        /// <summary>days 일 뒤에 거둘 것의 값을 더한다. PlanDays 보다 먼 날은 버린다.</summary>
+        public void AddRipeningCoins(int days, int coins)
+        {
+            if (days < _ripeningCoins.Length)
+            {
+                _ripeningCoins[days] += coins;
+            }
+        }
+
+        /// <summary>날마다 거둘 것의 값을 비운다. 다시 읽기 전에 부른다.</summary>
+        public void ClearRipeningCoins()
+        {
+            Array.Clear(_ripeningCoins, 0, _ripeningCoins.Length);
+        }
+
+        /// <summary>의뢰에서 다 낸 줄의 수.</summary>
+        public int CountFinishedRows()
+        {
+            int finished = RequiredQuestCoins > 0 && RemainingQuestCoins < 1 ? 1 : 0;
+            for (int i = 0; i < _entries.Length; i++)
+            {
+                finished += _entries[i].Remaining < 1 ? 1 : 0;
+            }
+
+            return finished;
+        }
 
         /// <summary>의뢰의 index 번째 아이템 줄. 돌려준 객체의 값을 그대로 고쳐 쓴다.</summary>
         public GuideQuestEntry GetEntry(int index)

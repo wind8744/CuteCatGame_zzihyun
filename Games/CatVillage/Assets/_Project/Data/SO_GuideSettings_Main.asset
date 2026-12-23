@@ -19,84 +19,140 @@ MonoBehaviour:
     _isOneTime: 1
     _isOpening: 1
     _picture: 10
+    _fromDay: 0
   - _id: plant
     _kind: 2
     _count: 4
     _isOneTime: 1
     _isOpening: 1
     _picture: 8
+    _fromDay: 0
   - _id: water
     _kind: 3
     _count: 0
     _isOneTime: 1
     _isOpening: 1
     _picture: 9
+    _fromDay: 0
   - _id: ship
     _kind: 4
     _count: 0
     _isOneTime: 1
     _isOpening: 1
     _picture: 4
+    _fromDay: 0
   - _id: sleep
     _kind: 5
     _count: 0
     _isOneTime: 1
     _isOpening: 1
     _picture: 3
+    _fromDay: 0
   - _id: waterAgain
     _kind: 6
     _count: 0
     _isOneTime: 1
     _isOpening: 1
     _picture: 9
+    _fromDay: 0
   - _id: buySeeds
     _kind: 7
     _count: 0
     _isOneTime: 1
     _isOpening: 1
     _picture: 2
+    _fromDay: 0
   - _id: greet
     _kind: 8
     _count: 0
     _isOneTime: 1
     _isOpening: 0
     _picture: 1
+    _fromDay: 0
+  - _id: pickCrops
+    _kind: 18
+    _count: 0
+    _isOneTime: 0
+    _isOpening: 0
+    _picture: 10
+    _fromDay: 0
+  - _id: sellGoods
+    _kind: 19
+    _count: 0
+    _isOneTime: 0
+    _isOpening: 0
+    _picture: 4
+    _fromDay: 0
+  - _id: plantSeeds
+    _kind: 20
+    _count: 0
+    _isOneTime: 0
+    _isOpening: 0
+    _picture: 8
+    _fromDay: 0
+  - _id: waterCrops
+    _kind: 21
+    _count: 0
+    _isOneTime: 0
+    _isOpening: 0
+    _picture: 9
+    _fromDay: 0
   - _id: seeBoard
     _kind: 9
     _count: 0
     _isOneTime: 1
     _isOpening: 0
     _picture: 2
+    _fromDay: 3
+  - _id: forage
+    _kind: 22
+    _count: 0
+    _isOneTime: 0
+    _isOpening: 0
+    _picture: 14
+    _fromDay: 4
+  - _id: fish
+    _kind: 23
+    _count: 0
+    _isOneTime: 0
+    _isOpening: 0
+    _picture: 11
+    _fromDay: 3
   - _id: deliver
     _kind: 10
     _count: 0
     _isOneTime: 0
     _isOpening: 0
     _picture: 2
-  - _id: gatherItem
-    _kind: 11
+    _fromDay: 3
+  - _id: buyMore
+    _kind: 24
     _count: 0
     _isOneTime: 0
     _isOpening: 0
-    _picture: 0
-  - _id: gatherCoins
-    _kind: 12
+    _picture: 2
+    _fromDay: 0
+  - _id: rest
+    _kind: 25
     _count: 0
     _isOneTime: 0
     _isOpening: 0
-    _picture: 4
+    _picture: 3
+    _fromDay: 0
   - _id: visitRanch
     _kind: 13
     _count: 0
     _isOneTime: 1
     _isOpening: 0
     _picture: 5
+    _fromDay: 0
   - _id: tendAnimal
     _kind: 14
     _count: 0
     _isOneTime: 1
     _isOpening: 0
     _picture: 5
+    _fromDay: 0
   _makeRoomPicture: 4
   _findGoodsPicture: 14
   _pointerStep: 0.25
@@ -164,4 +220,5 @@ MonoBehaviour:
   _lineReachCells: 6
   _lineHoldDays: 2
   _savingDays: 10
+  _spareSeeds: 6
   _repeatPresses: 3

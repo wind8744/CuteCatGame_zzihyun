@@ -222,6 +222,12 @@ namespace CatGames.CatVillage.Gameplay
                 return false;
             }
 
+            // 첫 동물을 돌본 순간에는 목표 판이 끝의 인사를 한다 (내일 목장을 비춘다). 같은 때에 두 말이 겹치지 않게 인사가 내려간 뒤에 한다.
+            if (kind == GuideLineKind.Ranch && (_guide.Shown.Goal == GuideGoalKind.TendAnimal || _guide.IsSayingFarewell))
+            {
+                return false;
+            }
+
             if (IsTiedToPlace(kind) && Vector2.Distance(_places[row], _player.transform.position) > _settings.LineReachCells)
             {
                 return false;

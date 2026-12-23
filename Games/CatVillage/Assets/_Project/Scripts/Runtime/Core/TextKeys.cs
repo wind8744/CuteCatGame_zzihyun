@@ -208,7 +208,7 @@ namespace CatGames.CatVillage.Core
         public const string RegionHome = "region.Home";
         public const string RegionRanch = "region.Ranch";
 
-        // 안내의 목표 (M10f). {0} 은 "1/4" 처럼 이미 만든 수다. 모을 아이템의 줄만 {0} 이 아이템의 이름이고 {1} 이 수다.
+        // 안내의 목표 (M10f). {0} 은 "1/4" 처럼 이미 만든 수다. 줍기, 낚기, 사기만 {0} 이 아이템의 이름이고 {1} 이 수다.
         public const string GuideGoalHarvest = "guide.goal.harvest";
         public const string GuideGoalPlant = "guide.goal.plant";
         public const string GuideGoalWater = "guide.goal.water";
@@ -218,13 +218,17 @@ namespace CatGames.CatVillage.Core
         public const string GuideGoalGreet = "guide.goal.greet";
         public const string GuideGoalSeeBoard = "guide.goal.seeBoard";
         public const string GuideGoalDeliver = "guide.goal.deliver";
-        public const string GuideGoalGatherItem = "guide.goal.gatherItem";
-        public const string GuideGoalGatherCoins = "guide.goal.gatherCoins";
+        public const string GuideGoalPickCrops = "guide.goal.pickCrops";
+        public const string GuideGoalForage = "guide.goal.forage";
+        public const string GuideGoalFish = "guide.goal.fish";
         public const string GuideGoalVisitRanch = "guide.goal.visitRanch";
         public const string GuideGoalTendAnimal = "guide.goal.tendAnimal";
         public const string GuideGoalMakeRoom = "guide.goal.makeRoom";
         public const string GuideGoalFindGoods = "guide.goal.findGoods";
         public const string GuideGoalFarewell = "guide.goal.farewell";
+
+        // 목표 판의 꼬리: 의뢰에서 끝난 줄의 수. {0} 은 "1/5" 다.
+        public const string GuideQuest = "guide.quest";
 
         private const string ItemNamePrefix = "name.item.";
         private const string PetNamePrefix = "name.pet.";
@@ -314,15 +318,20 @@ namespace CatGames.CatVillage.Core
                 case GuideGoalKind.Harvest:
                     return GuideGoalHarvest;
                 case GuideGoalKind.Plant:
+                case GuideGoalKind.PlantSeeds:
                     return GuideGoalPlant;
                 case GuideGoalKind.Water:
                 case GuideGoalKind.WaterAgain:
+                case GuideGoalKind.WaterCrops:
                     return GuideGoalWater;
                 case GuideGoalKind.Ship:
+                case GuideGoalKind.SellGoods:
                     return GuideGoalShip;
                 case GuideGoalKind.Sleep:
+                case GuideGoalKind.Rest:
                     return GuideGoalSleep;
                 case GuideGoalKind.BuySeeds:
+                case GuideGoalKind.BuyMore:
                     return GuideGoalBuySeeds;
                 case GuideGoalKind.Greet:
                     return GuideGoalGreet;
@@ -330,10 +339,12 @@ namespace CatGames.CatVillage.Core
                     return GuideGoalSeeBoard;
                 case GuideGoalKind.Deliver:
                     return GuideGoalDeliver;
-                case GuideGoalKind.GatherItem:
-                    return GuideGoalGatherItem;
-                case GuideGoalKind.GatherCoins:
-                    return GuideGoalGatherCoins;
+                case GuideGoalKind.PickCrops:
+                    return GuideGoalPickCrops;
+                case GuideGoalKind.Forage:
+                    return GuideGoalForage;
+                case GuideGoalKind.Fish:
+                    return GuideGoalFish;
                 case GuideGoalKind.VisitRanch:
                     return GuideGoalVisitRanch;
                 case GuideGoalKind.TendAnimal:

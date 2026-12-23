@@ -25,6 +25,7 @@ namespace CatGames.CatVillage.Editor.Tests
                 Assert.AreEqual(goals[i].IsOneTime, row.IsOneTime, row.Id);
                 Assert.AreEqual(goals[i].IsOpening, row.IsOpening, row.Id);
                 Assert.AreEqual(goals[i].Picture, row.Picture, row.Id);
+                Assert.AreEqual(goals[i].FromDay, row.FromDay, row.Id);
             }
 
             Assert.AreNotEqual(ActionKind.None, settings.GetStatePicture(GuideGoalKind.MakeRoom));
@@ -54,13 +55,13 @@ namespace CatGames.CatVillage.Editor.Tests
         public void GoalIds_AreFrozen()
         {
             // 저장에 남는 이름이다. 줄을 빼거나 더해도 되지만 남은 이름을 바꾸면 끝낸 목표가 다시 나온다.
-            string[] ids = Array.ConvertAll(PlaceholderGuide.CreateGoals(), goal => goal.Id);
+            // 날마다의 일은 저장되지 않으므로 보지 않는다.
+            string[] ids = Array.ConvertAll(Array.FindAll(PlaceholderGuide.CreateGoals(), goal => goal.IsOneTime), goal => goal.Id);
             CollectionAssert.IsSubsetOf(
                 ids,
                 new[]
                 {
-                    "harvest", "plant", "water", "ship", "sleep", "waterAgain", "buySeeds", "greet", "seeBoard", "deliver", "gatherItem", "gatherCoins",
-                    "visitRanch", "tendAnimal",
+                    "harvest", "plant", "water", "ship", "sleep", "waterAgain", "buySeeds", "greet", "seeBoard", "visitRanch", "tendAnimal",
                 });
             Assert.AreEqual("press", GuideGoal.PressedLineId);
             Assert.AreEqual("walk", GuideGoal.WalkedLineId);
@@ -110,6 +111,7 @@ namespace CatGames.CatVillage.Editor.Tests
             Assert.AreEqual(20f, settings.LineGapSeconds);
             Assert.AreEqual(3, settings.RepeatPresses);
             Assert.AreEqual(2, settings.LineHoldDays);
+            Assert.AreEqual(6, settings.SpareSeeds);
         }
 
         [Test]

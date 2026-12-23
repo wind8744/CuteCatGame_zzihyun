@@ -6,7 +6,7 @@ namespace CatGames.CatVillage.Core
     /// </summary>
     public readonly struct GuideGoalChanged
     {
-        public GuideGoalChanged(GuideGoalKind goal, string itemId, int count, int total, ActionKind picture, bool isPreviousReached)
+        public GuideGoalChanged(GuideGoalKind goal, string itemId, int count, int total, ActionKind picture, bool isPreviousReached, int questDone = 0, int questTotal = 0)
         {
             Goal = goal;
             ItemId = itemId;
@@ -14,12 +14,14 @@ namespace CatGames.CatVillage.Core
             Total = total;
             Picture = picture;
             IsPreviousReached = isPreviousReached;
+            QuestDone = questDone;
+            QuestTotal = questTotal;
         }
 
         /// <summary>지금 보일 목표.</summary>
         public GuideGoalKind Goal { get; }
 
-        /// <summary>GatherItem 이 모으는 아이템의 id. 이름과 그림이 이것에서 나온다. 다른 목표면 빈 문자열이다.</summary>
+        /// <summary>줍고 낚고 살 아이템의 id. 글의 이름이 이것에서 나온다. 다른 목표면 빈 문자열이다.</summary>
         public string ItemId { get; }
 
         /// <summary>지금까지의 수. Total 이 0 이면 뜻이 없다.</summary>
@@ -33,5 +35,11 @@ namespace CatGames.CatVillage.Core
 
         /// <summary>바로 앞에 보이던 목표가 이뤄져서 바뀐 것이면 true (도장을 찍는다). 건너뛰었거나 할 수 없게 되어 바뀐 것이면 false.</summary>
         public bool IsPreviousReached { get; }
+
+        /// <summary>판의 꼬리에 보일, 의뢰에서 끝난 줄의 수.</summary>
+        public int QuestDone { get; }
+
+        /// <summary>의뢰의 줄의 수. 0 이면 꼬리가 없다 (게시판을 아직 모르거나 의뢰를 마쳤다).</summary>
+        public int QuestTotal { get; }
     }
 }

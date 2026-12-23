@@ -1451,6 +1451,22 @@ MonoBehaviour:
     m_Key: notice.line.sleep
     m_Metadata:
       m_Items: []
+  - m_Id: 5368895639642112
+    m_Key: guide.goal.pickCrops
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5368895648030720
+    m_Key: guide.goal.forage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5368895648030721
+    m_Key: guide.goal.fish
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5368895648030722
+    m_Key: guide.quest
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

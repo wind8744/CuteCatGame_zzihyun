@@ -443,6 +443,24 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
+        public IEnumerator Ranch_WaitsUntilTheFarewellIsDown()
+        {
+            yield return LoadGuide(
+                PlayModeTestHelpers.RanchRegionId, new Vector2Int(5, 9), LaterDay, null, MetIds, AllBut("ranch"),
+                "quest", PlayModeTestHelpers.CompletedQuestJson(1));
+            yield return PlayModeTestHelpers.WaitUntil(() => Guide.Shown.Goal == GuideGoalKind.TendAnimal, "전제: 돌보라고 한다");
+            Assert.IsTrue(UseCell(RanchData.GetAnimalCell(0)));
+            yield return PlayModeTestHelpers.WaitUntil(() => Guide.Shown.Goal == GuideGoalKind.Farewell, "끝의 인사");
+            Lines.Advance(Settings.LineGapSeconds);
+            Notice.Advance(Tick);
+            Assert.IsTrue(IsWaiting("ranch"));
+            Assert.AreNotEqual(TextOf("ranch"), Notice.IsVisible ? Notice.Text : string.Empty, "인사와 한 줄이 함께 떴다");
+            _bus = Services.Get<EventBus>();
+            _bus.Publish(new GuideFarewellSeen());
+            yield return WaitForLine("ranch");
+        }
+
+        [UnityTest]
         public IEnumerator TurnedOff_StopsAtOnce_AndTurnedOnSaysThemAgain()
         {
             yield return LoadGuide(VillageId, s_villageSpot, LaterDay, null, MetIds, AllBut("board"));
@@ -541,9 +559,10 @@ namespace CatGames.CatVillage.Tests
                 case "pet":
                     return LoadGuide(VillageId, s_besideSparrow, PlayModeTestHelpers.SparrowVisitDay, null, MetIds, lineIds);
                 case "map":
-                    // 당근 씨앗이 없으니 마을의 가게를 가리킨다.
+                    // 씨앗이 없고 들의 것은 다 냈으니 마을의 가게를 가리킨다.
                     return LoadGuide(
-                        FarmId, s_farmSpot, LaterDay, PlayModeTestHelpers.InventoryJson(0, PlayModeTestHelpers.SlotJson("CatnipSeeds", 5)), MetIds, lineIds);
+                        FarmId, s_farmSpot, LaterDay, PlayModeTestHelpers.InventoryJson(0, PlayModeTestHelpers.SlotJson(string.Empty, 0)), MetIds, lineIds,
+                        "quest", PlayModeTestHelpers.QuestJson(0, 0, 5, 5, 0, 0));
                 case "festival":
                     return LoadGuide(VillageId, s_villageSpot, FestivalEveDay, null, MetIds, lineIds);
                 case "rain":
@@ -565,7 +584,8 @@ namespace CatGames.CatVillage.Tests
                     return LoadGuide(VillageId, s_villageSpot, LaterDay, null, MetIds, lineIds, "residents", PlayModeTestHelpers.FriendlyResidentsJson());
                 case "ranch":
                     return LoadGuide(
-                        PlayModeTestHelpers.RanchRegionId, new Vector2Int(5, 9), LaterDay, null, MetIds, lineIds, "quest", PlayModeTestHelpers.CompletedQuestJson(1));
+                        PlayModeTestHelpers.RanchRegionId, new Vector2Int(5, 9), LaterDay, null, MetIds + ",\"visitRanch\",\"tendAnimal\",\"farewell\"", lineIds,
+                        "quest", PlayModeTestHelpers.CompletedQuestJson(1));
                 case "almanac":
                 case "kitchen":
                 case "furniture":

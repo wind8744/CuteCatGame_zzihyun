@@ -36,11 +36,7 @@ namespace CatGames.CatVillage.Core
         /// <summary>게시판에 낸다.</summary>
         Deliver = 10,
 
-        /// <summary>의뢰의 모자란 아이템 하나를 모은다.</summary>
-        GatherItem = 11,
-
-        /// <summary>의뢰의 재화를 모은다.</summary>
-        GatherCoins = 12,
+        // 11 과 12 는 합계만 말하던 두 목표 (모자란 아이템, 모자란 재화)의 번호였다. 다시 쓰지 않는다.
 
         /// <summary>목장에 가 본다.</summary>
         VisitRanch = 13,
@@ -56,5 +52,29 @@ namespace CatGames.CatVillage.Core
 
         /// <summary>표의 줄이 아니다: 표가 다 끝난 뒤 한 번 보이는 인사.</summary>
         Farewell = 17,
+
+        /// <summary>날마다의 일: 다 자란 작물을 거둔다.</summary>
+        PickCrops = 18,
+
+        /// <summary>날마다의 일: 거둔 것을 출하 상자에 넣는다.</summary>
+        SellGoods = 19,
+
+        /// <summary>날마다의 일: 가방의 씨앗을 심는다.</summary>
+        PlantSeeds = 20,
+
+        /// <summary>날마다의 일: 마른 작물에 물을 준다.</summary>
+        WaterCrops = 21,
+
+        /// <summary>날마다의 일: 의뢰의 채집물을 줍는다.</summary>
+        Forage = 22,
+
+        /// <summary>날마다의 일: 의뢰의 물고기를 낚는다.</summary>
+        Fish = 23,
+
+        /// <summary>날마다의 일: 심을 만큼 씨앗을 산다.</summary>
+        BuyMore = 24,
+
+        /// <summary>날마다의 일: 오늘 할 일이 끝났다. 잔다.</summary>
+        Rest = 25,
     }
 }

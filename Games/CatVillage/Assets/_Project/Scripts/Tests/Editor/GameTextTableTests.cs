@@ -57,6 +57,9 @@ namespace CatGames.CatVillage.Editor.Tests
         private const int FinalConsonantCycle = 28;
         private const int MinItemNameLength = 2;
 
+        // 쓰지 않게 됐지만 표에 남은 키. 표에서 지우는 일은 사람이 정한다 (PlaceholderStrings 가 막는다). 지우면 여기서도 뺀다.
+        private static readonly string[] s_retiredKeys = { "guide.goal.gatherItem", "guide.goal.gatherCoins" };
+
         [Test]
         public void Keys_InTable_MatchKeyPattern()
         {
@@ -132,7 +135,7 @@ namespace CatGames.CatVillage.Editor.Tests
             var family = new Regex(FamilyPattern);
             foreach (string key in TestStrings.Texts(TestStrings.EnglishCode).Keys)
             {
-                Assert.IsTrue(constants.Contains(key) || family.IsMatch(key), "TextKeys 에도 알려진 무리에도 없는 키다: " + key);
+                Assert.IsTrue(constants.Contains(key) || family.IsMatch(key) || Array.IndexOf(s_retiredKeys, key) >= 0, "TextKeys 에도 알려진 무리에도 없는 키다: " + key);
             }
         }
 

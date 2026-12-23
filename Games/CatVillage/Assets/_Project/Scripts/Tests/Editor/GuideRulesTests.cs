@@ -27,9 +27,8 @@ namespace CatGames.CatVillage.Editor.Tests
         // 처음 며칠과 첫 만남이 끝난 봄의 하루.
         private const int LaterDay = 8;
 
-        // 철이 얼마 남았든 아이템부터 모으는 규칙. 재화부터 모으는 때는 Saving 시험들이 SavingDays 로 본다.
-        private const int ItemsFirst = int.MaxValue;
         private const int SavingDays = 10;
+        private const int SpareSeeds = 6;
 
         private GuideRules _rules;
         private GuideLedger _ledger;
@@ -38,7 +37,7 @@ namespace CatGames.CatVillage.Editor.Tests
         [SetUp]
         public void SetUp()
         {
-            _rules = new GuideRules(PlaceholderGuide.CreateGoals(), ItemsFirst);
+            _rules = new GuideRules(PlaceholderGuide.CreateGoals(), SavingDays, SpareSeeds);
             _ledger = new GuideLedger();
             _ledger.SetOn(true);
             _facts = NewGame();
@@ -72,13 +71,46 @@ namespace CatGames.CatVillage.Editor.Tests
             _facts.Coins = 60;
             AssertShown(GuideGoalKind.WaterAgain, 0, 4, GuideTarget.DryCrop);
             _facts.DryCrops = 0;
-            AssertShown(GuideGoalKind.BuySeeds, 0, 0, GuideTarget.SeedShop);
+            AssertShown(GuideGoalKind.BuySeeds, 0, 6, GuideTarget.SeedShop);
             _facts.HasOpenedShop = true;
             AssertShown(GuideGoalKind.Greet, 0, 0, GuideTarget.Neighbor);
             _facts.HasGreeted = true;
+
+            // 둘째 날에는 게시판을 모른다: 든 씨앗을 심고 물을 주고 잔다.
+            AssertShown(GuideGoalKind.PlantSeeds, 0, 6, GuideTarget.FreeSoil);
+            Plant(6);
+            AssertShown(GuideGoalKind.WaterCrops, 4, 10, GuideTarget.DryCrop);
+            _facts.DryCrops = 0;
+            _facts.Coins = 0;
+            AssertShown(GuideGoalKind.Rest, 0, 0, GuideTarget.Bed);
+
+            WakeNextDay();
+            _facts.DryCrops = 0;
             AssertShown(GuideGoalKind.SeeBoard, 0, 0, GuideTarget.Board);
             _facts.HasOpenedBoard = true;
-            Assert.AreEqual(GuideGoalKind.GatherItem, Judge().Goal);
+            AssertGather(GuideGoalKind.Fish, Minnow, 0);
+        }
+
+        [Test]
+        public void NewThings_ComeOneDayAfterAnother_ButEarlyOnesCount()
+        {
+            FinishOpeningExcept(null);
+            _ledger.MarkGoal("greet");
+            MakeBroke();
+            _facts.Coins = 100;
+            SetDay(2);
+            AssertShown(GuideGoalKind.BuyMore, 0, 10, GuideTarget.SeedShop);
+            _facts.Coins = 0;
+            _facts.IsBoxFilled = true;
+            AssertShown(GuideGoalKind.Rest, 0, 0, GuideTarget.Bed);
+
+            // 스스로 먼저 본 사람은 그대로 이룬 것이고, 이튿날 다시 시키지 않는다.
+            _facts.HasOpenedBoard = true;
+            Judge();
+            SetDay(3);
+            AssertGather(GuideGoalKind.Fish, Minnow, 0);
+            SetDay(4);
+            AssertGather(GuideGoalKind.Forage, Clover, 0);
         }
 
         [Test]
@@ -244,6 +276,7 @@ namespace CatGames.CatVillage.Editor.Tests
         public void BuySeeds_WinterShopSellsNone_Waits()
         {
             FinishOpeningExcept("buySeeds");
+            SetDay(LaterDay + 3 * DaysPerSeason);
             _facts.Coins = 1000;
             _facts.CheapestSeedPrice = 0;
             Assert.AreEqual(GuideGoalKind.Greet, Judge().Goal);
@@ -253,6 +286,7 @@ namespace CatGames.CatVillage.Editor.Tests
         public void Greet_EveryoneIndoors_ShowsTheNextRowAndComesBack()
         {
             FinishOpeningExcept(null);
+            MakeBroke();
             _facts.NeighborsOutdoors = 0;
             AssertShown(GuideGoalKind.SeeBoard, 0, 0, GuideTarget.Board);
             _facts.NeighborsOutdoors = 1;
@@ -261,301 +295,340 @@ namespace CatGames.CatVillage.Editor.Tests
 
         // ------------------------------------------------------------------ 의뢰
 
-        [TestCase(0, Carrot, GuideTarget.SeedShop, TestName = "Gather_Spring_CarrotFirst")]
-        [TestCase(1, Catnip, GuideTarget.SeedShop, TestName = "Gather_Summer_CatnipFirst")]
-        [TestCase(2, Carrot, GuideTarget.SeedShop, TestName = "Gather_Autumn_CarrotAgain")]
-        public void Gather_Season_AsksForWhatEndsFirst(int season, int entry, GuideTarget target)
-        {
-            FinishFirstMeetings(LaterDay + season * DaysPerSeason);
-            GuidePick pick = Judge();
-            Assert.AreEqual(GuideGoalKind.GatherItem, pick.Goal);
-            Assert.AreEqual(entry, pick.Entry);
-            Assert.AreEqual(target, pick.Target);
-        }
-
         [Test]
-        public void Gather_Winter_AsksForCoinsAndThenWaits()
-        {
-            FinishFirstMeetings(LaterDay + 3 * DaysPerSeason);
-            EmptyField();
-            AssertShown(GuideGoalKind.GatherCoins, 100, 500, GuideTarget.Goods);
-            _facts.HasRod = false;
-            _facts.ForageSpots = 0;
-            AssertShown(GuideGoalKind.GatherCoins, 100, 500, GuideTarget.None);
-
-            // 재화까지 다 냈다. 겨울에는 구할 것이 없으니 아무것도 시키지 않고, 봄에 돌아온다.
-            _facts.RemainingQuestCoins = 0;
-            AssertShown(GuideGoalKind.None, 0, 0, GuideTarget.None);
-            SetDay(LaterDay + 4 * DaysPerSeason);
-            Assert.AreEqual(Carrot, Judge().Entry);
-        }
-
-        [Test]
-        public void Gather_LastDaysOfSpring_SkipsCarrotThatCannotRipen()
-        {
-            FinishFirstMeetings(DaysPerSeason - 1);
-            Assert.AreEqual(Catnip, Judge().Entry, "봄이 이틀 남았는데 사흘 걸리는 당근을 심으라고 한다");
-        }
-
-        [Test]
-        public void Gather_CropSteps_RipeThenSeedThenShopThenNext()
+        public void Daily_Rows_ComeInTheOrderOfADay()
         {
             FinishFirstMeetings(LaterDay);
-            GuideQuestEntry carrot = _facts.GetEntry(Carrot);
-            carrot.Seeds = 3;
-            AssertGather(Carrot, 0, GuideTarget.FreeSoil);
-            carrot.Ripe = 1;
-            AssertGather(Carrot, 0, GuideTarget.RipeCrop);
-            carrot.Ripe = 0;
-
-            // 심어 둔 것으로 충분하면 다음 줄이다.
-            carrot.Growing = 10;
-            AssertGather(Catnip, 0, GuideTarget.SeedShop);
-            carrot.Growing = 9;
-            AssertGather(Carrot, 0, GuideTarget.FreeSoil);
-
-            // 흙이 없거나 씨앗 값이 없으면 작물은 건너뛰고 오늘 난 클로버다.
-            _facts.FreeSoil = 0;
-            AssertGather(Clover, 0, GuideTarget.ForageSpot);
-            _facts.GetEntry(Clover).IsFoundNow = false;
-            AssertGather(Minnow, 0, GuideTarget.FishingWater);
+            _facts.IsBoxHere = true;
+            _facts.IsSoilHere = true;
+            _facts.HasHarvestRoom = true;
+            _facts.RipeCrops = 2;
+            _facts.PlantableSeeds = 3;
+            _facts.GrowingCrops = 5;
+            _facts.DryCrops = 4;
+            _facts.PromisingCrops = 7;
+            AssertShown(GuideGoalKind.PickCrops, 0, 2, GuideTarget.RipeCrop);
+            _facts.RipeCrops = 0;
+            _facts.ProduceInBag = 2;
+            AssertShown(GuideGoalKind.SellGoods, 0, 0, GuideTarget.ShippingBox);
+            _facts.ProduceInBag = 0;
+            _facts.IsBoxFilled = true;
+            AssertShown(GuideGoalKind.PlantSeeds, 0, 3, GuideTarget.FreeSoil);
+            Plant(3);
+            AssertShown(GuideGoalKind.WaterCrops, 1, 8, GuideTarget.DryCrop);
+            _facts.DryCrops = 0;
+            AssertGather(GuideGoalKind.Forage, Clover, 0);
+            _facts.GetEntry(Clover).InBag = 5;
+            _facts.ProduceInBag = 5;
+            AssertGather(GuideGoalKind.Fish, Minnow, 0);
             _facts.GetEntry(Minnow).IsFoundNow = false;
-            Assert.AreEqual(GuideGoalKind.GatherCoins, Judge().Goal);
-        }
-
-        [Test]
-        public void Gather_EnoughPlantedButDry_PointsToTheDryCrop()
-        {
-            FinishFirstMeetings(LaterDay);
-            GuideQuestEntry carrot = _facts.GetEntry(Carrot);
-            carrot.Growing = 10;
-            carrot.Dry = 2;
-            AssertGather(Carrot, 0, GuideTarget.DryCrop);
-            carrot.Dry = 1;
-            AssertGather(Carrot, 0, GuideTarget.DryCrop);
-
-            // 물을 다 줬다. 비가 오거나 일꾼이 줘도 마른 칸이 없는 것은 같다.
-            carrot.Dry = 0;
-            AssertGather(Catnip, 0, GuideTarget.SeedShop);
-        }
-
-        [Test]
-        public void Gather_DryCrop_ComesAfterPlantingAndBeforeTheShop()
-        {
-            FinishFirstMeetings(LaterDay);
-            GuideQuestEntry carrot = _facts.GetEntry(Carrot);
-            carrot.Seeds = 2;
-            carrot.Growing = 3;
-            carrot.Dry = 3;
-            AssertGather(Carrot, 0, GuideTarget.FreeSoil);
-
-            // 심는 동안 마른 칸이 늘어도 씨앗이 다할 때까지 심기다.
-            carrot.Seeds = 1;
-            carrot.Growing = 4;
-            carrot.Dry = 4;
-            AssertGather(Carrot, 0, GuideTarget.FreeSoil);
-            carrot.Seeds = 0;
-            carrot.Growing = 5;
-            for (int dry = 5; dry > 0; dry--)
-            {
-                carrot.Dry = dry;
-                AssertGather(Carrot, 0, GuideTarget.DryCrop);
-            }
-
-            carrot.Dry = 0;
-            AssertGather(Carrot, 0, GuideTarget.SeedShop);
-        }
-
-        [Test]
-        public void Gather_CountsDeliveredAndBag()
-        {
-            FinishFirstMeetings(LaterDay);
-            _facts.GetEntry(Carrot).Delivered = 3;
-            _facts.GetEntry(Carrot).InBag = 4;
-            AssertGather(Carrot, 7, GuideTarget.SeedShop);
-        }
-
-        [Test]
-        public void Gather_BagFull_SendsQuestItemsToTheBoardNotTheBox()
-        {
-            FinishFirstMeetings(LaterDay);
-            GuideQuestEntry carrot = _facts.GetEntry(Carrot);
-            carrot.Ripe = 1;
-            carrot.HasRoom = false;
-            _facts.CanEmptyBag = true;
-            AssertShown(GuideGoalKind.MakeRoom, 0, 0, GuideTarget.ShippingBox);
-            _facts.GetEntry(Catnip).InBag = 5;
-            AssertShown(GuideGoalKind.MakeRoom, 0, 0, GuideTarget.Board);
-        }
-
-        [Test]
-        public void Deliver_OnlyWhenOneLineIsFull_DoesNotFlickerWithGathering()
-        {
-            FinishFirstMeetings(LaterDay);
-            GuideQuestEntry carrot = _facts.GetEntry(Carrot);
-            carrot.InBag = 9;
-            Assert.AreEqual(GuideGoalKind.GatherItem, Judge().Goal);
-            carrot.InBag = 10;
             AssertShown(GuideGoalKind.Deliver, 0, 0, GuideTarget.Board);
-
-            carrot.InBag = 0;
-            carrot.Delivered = 10;
-            Assert.AreEqual(Catnip, Judge().Entry);
+            _facts.GetEntry(Clover).InBag = 0;
+            _facts.GetEntry(Clover).Delivered = 5;
+            _facts.ProduceInBag = 0;
+            AssertShown(GuideGoalKind.BuyMore, 0, 10, GuideTarget.SeedShop);
+            _facts.Coins = 0;
+            AssertShown(GuideGoalKind.Rest, 0, 0, GuideTarget.Bed);
         }
 
         [Test]
-        public void Deliver_CoinsReached()
+        public void Daily_WaterHereBeforePlantingElsewhere()
+        {
+            // 마을에서 넘치는 넷을 심었다. 남은 씨앗의 흙은 농장이다.
+            FinishFirstMeetings(LaterDay);
+            _facts.PlantableSeeds = 5;
+            _facts.GrowingCrops = 4;
+            _facts.DryCrops = 4;
+            _facts.DryHere = 4;
+            _facts.IsSoilHere = false;
+            AssertShown(GuideGoalKind.WaterCrops, 0, 4, GuideTarget.DryCrop);
+            _facts.DryCrops = 0;
+            _facts.DryHere = 0;
+            AssertShown(GuideGoalKind.PlantSeeds, 0, 5, GuideTarget.FreeSoil);
+        }
+
+        [Test]
+        public void Water_AtHome_WaitsForTheErrandsHere()
         {
             FinishFirstMeetings(LaterDay);
+            _facts.GrowingCrops = 3;
+            _facts.DryCrops = 3;
+            _facts.DryHere = 1;
+            _facts.PromisingCrops = 3;
+            _facts.IsErrandHere = true;
+            AssertShown(GuideGoalKind.WaterCrops, 0, 3, GuideTarget.DryCrop);
+            _facts.DryCrops = 2;
+            _facts.DryHere = 0;
+            AssertGather(GuideGoalKind.Forage, Clover, 0);
+            WaitForWild();
+            _facts.Coins = 0;
+            AssertShown(GuideGoalKind.WaterCrops, 1, 3, GuideTarget.DryCrop);
+        }
+
+        [Test]
+        public void Plant_AtHome_WaitsForTheErrandsHere()
+        {
+            // 씨앗 셋을 사고 가게를 나왔다. 아직 살 것과 들의 것이 남았으면 여기서 마친다.
+            FinishFirstMeetings(LaterDay);
+            _facts.PlantableSeeds = 3;
+            _facts.GrowingCrops = 2;
+            _facts.DryCrops = 2;
+            _facts.IsErrandHere = true;
+            AssertGather(GuideGoalKind.Forage, Clover, 0);
+            WaitForWild();
+            Assert.AreEqual(GuideGoalKind.BuyMore, Judge().Goal);
+            _facts.Coins = 0;
+            AssertShown(GuideGoalKind.PlantSeeds, 0, 3, GuideTarget.FreeSoil);
+
+            _facts.Coins = 100;
+            _facts.IsErrandHere = false;
+            _facts.IsSoilHere = true;
+            AssertShown(GuideGoalKind.PlantSeeds, 0, 3, GuideTarget.FreeSoil);
+        }
+
+        [Test]
+        public void Plant_FewSeedsLeft_StayHome()
+        {
+            FinishFirstMeetings(LaterDay);
+            WaitForWild();
+            _facts.Coins = 0;
+            _facts.IsBoxFilled = true;
+            _facts.FreeSoil = 0;
+            _facts.SpareSoil = 8;
+            _facts.PlantableSeeds = SpareSeeds - 1;
+            AssertShown(GuideGoalKind.Rest, 0, 0, GuideTarget.Bed);
+            _facts.PlantableSeeds = SpareSeeds;
+            AssertShown(GuideGoalKind.PlantSeeds, 0, SpareSeeds, GuideTarget.FreeSoil);
+
+            // 이미 그 흙 앞에 와 있으면 몇 개여도 심고 간다.
+            _facts.PlantableSeeds = 1;
+            _facts.IsSoilHere = true;
+            _facts.IsSpareSoilHere = true;
+            AssertShown(GuideGoalKind.PlantSeeds, 0, 1, GuideTarget.FreeSoil);
+        }
+
+        [Test]
+        public void Sell_WaitsForTheRoadHome_WhenTheBoxIsElsewhere()
+        {
+            FinishFirstMeetings(LaterDay);
+            _facts.ProduceInBag = 3;
+            _facts.PromisingCrops = 1;
+            _facts.IsBoxHere = false;
+            AssertGather(GuideGoalKind.Forage, Clover, 0);
+            WaitForWild();
+            _facts.Coins = 0;
+            AssertShown(GuideGoalKind.SellGoods, 0, 0, GuideTarget.ShippingBox);
+        }
+
+        [Test]
+        public void Sell_NeverWhatTheBoardWants()
+        {
+            FinishFirstMeetings(LaterDay);
+            WaitForWild();
+            _facts.IsBoxHere = true;
+            _facts.GetEntry(Clover).InBag = 2;
+            _facts.ProduceInBag = 6;
+            AssertShown(GuideGoalKind.Deliver, 0, 0, GuideTarget.Board);
+        }
+
+        // ------------------------------------------------------------------ 무엇을 몇 개 살지, 팔지 낼지
+
+        [Test]
+        public void Buy_MoneyIsFarAway_FillsTheHomeFieldWithTheCheapest([Values(4, 40)] int coinsInSeeds)
+        {
+            FinishFirstMeetings(LaterDay);
+            WaitForWild();
+            _facts.FreeSoil = 12;
+            _facts.SpareSoil = 0;
+            _facts.PlantableSeeds = 0;
+            _facts.Coins = coinsInSeeds * SeedPrice;
+            AssertShown(GuideGoalKind.BuyMore, 0, Math.Min(12, coinsInSeeds), GuideTarget.SeedShop);
+            Assert.AreEqual(GuidePick.NoIndex, Judge().Entry);
+        }
+
+        [TestCase(17, 12, TestName = "Buy_FiveOver_StaysHome")]
+        [TestCase(18, 18, TestName = "Buy_SixOver_OpensTheSecondField")]
+        [TestCase(30, 20, TestName = "Buy_MoreThanAllSoil_StopsAtTheSoil")]
+        public void Buy_SecondField_OnlyWhenItIsWorthTheTrip(int coinsInSeeds, int expected)
+        {
+            FinishFirstMeetings(LaterDay);
+            WaitForWild();
+            _facts.FreeSoil = 12;
+            _facts.SpareSoil = 8;
+            _facts.Coins = coinsInSeeds * SeedPrice;
+            AssertShown(GuideGoalKind.BuyMore, 0, expected, GuideTarget.SeedShop);
+        }
+
+        [Test]
+        public void Buy_MoneyIsInSight_BuysTheMissingQuestCrop()
+        {
+            // 이틀 뒤면 모인다: 상자 460, 이틀 안에 거둘 것 200. 의뢰의 씨앗은 스무 개다. 마을에서 차례로 산다.
+            FinishFirstMeetings(LaterDay);
+            _facts.IsErrandHere = true;
+            WaitForWild();
+            _facts.FreeSoil = 10;
+            _facts.SpareSoil = 8;
+            _facts.Coins = 200;
+            _facts.IncomingCoins = 460;
+            _facts.AddRipeningCoins(1, 200);
+            AssertPurchase(Carrot, 10);
+            _facts.GetEntry(Carrot).Seeds = 10;
+            _facts.PlantableSeeds = 10;
+            _facts.Coins = 100;
+            AssertPurchase(Catnip, 8);
+
+            // 집에 돌아왔고 밭은 다 찼다. 몇 개 때문에 다시 마을에 보내지 않는다.
+            _facts.IsErrandHere = false;
+            _facts.PlantableSeeds = 0;
+            _facts.FreeSoil = 0;
+            _facts.SpareSoil = SpareSeeds - 1;
+            Assert.AreNotEqual(GuideGoalKind.BuyMore, Judge().Goal);
+            _facts.SpareSoil = SpareSeeds;
+            AssertPurchase(Catnip, SpareSeeds);
+
+            // 살 것이 없으면 더 사지 않는다. 남는 재화는 의뢰의 것이다.
+            _facts.GetEntry(Catnip).Seeds = 10;
+            Assert.AreNotEqual(GuideGoalKind.BuyMore, Judge().Goal);
+        }
+
+        [Test]
+        public void Buy_QuestSeedTooDear_GrowsTheCheapestInstead()
+        {
+            // 재화는 이미 냈고 당근만 남았는데 그 씨앗 값이 없다. 여기서 멈추면 다시 움직일 밑천이 없다.
+            FinishFirstMeetings(LaterDay);
+            FinishAllBut(Carrot);
+            _facts.GetEntry(Carrot).SeedPrice = 2 * SeedPrice;
+            _facts.Coins = SeedPrice;
+            AssertShown(GuideGoalKind.BuyMore, 0, 1, GuideTarget.SeedShop);
+            Assert.AreEqual(GuidePick.NoIndex, Judge().Entry);
+        }
+
+        [Test]
+        public void Crops_AreSoldUntilTheMoneyIsThere_ThenKept()
+        {
+            FinishFirstMeetings(LaterDay);
+            WaitForWild();
+            _facts.IsBoxHere = true;
+            _facts.GetEntry(Carrot).InBag = 10;
+            _facts.GetEntry(Catnip).Growing = 10;
+            _facts.ProduceInBag = 10;
             _facts.Coins = 499;
-            Assert.AreEqual(GuideGoalKind.GatherItem, Judge().Goal);
+            AssertShown(GuideGoalKind.SellGoods, 0, 0, GuideTarget.ShippingBox);
             _facts.Coins = 500;
             AssertShown(GuideGoalKind.Deliver, 0, 0, GuideTarget.Board);
         }
 
         [Test]
-        public void GatherCoins_QuestItemsInBag_PointsToTheBoardFirst()
+        public void Pay_WaitsUntilTheLastSeedsAreCoveredToo()
+        {
+            FinishFirstMeetings(LaterDay);
+            WaitForWild();
+            _facts.Coins = 500 + 20 * SeedPrice - 1;
+            Assert.AreEqual(GuideGoalKind.BuyMore, Judge().Goal);
+            _facts.Coins++;
+            AssertShown(GuideGoalKind.Deliver, 0, 0, GuideTarget.Board);
+
+            // 불릴 흙이 없으면 기다리지 않는다.
+            _facts.Coins = 500;
+            _facts.FreeSoil = 0;
+            AssertShown(GuideGoalKind.Deliver, 0, 0, GuideTarget.Board);
+        }
+
+        [Test]
+        public void SeasonEnding_KeepsQuestCropsAndBuysThemFirst()
+        {
+            FinishFirstMeetings(DaysPerSeason - 9);
+            WaitForWild();
+            AssertPurchase(Carrot, 10);
+            _facts.IsBoxHere = true;
+            _facts.GetEntry(Carrot).InBag = 1;
+            _facts.ProduceInBag = 1;
+            AssertShown(GuideGoalKind.Deliver, 0, 0, GuideTarget.Board);
+        }
+
+        [Test]
+        public void LastDaysOfSpring_SkipsCarrotThatCannotRipen()
+        {
+            // 캣닙은 여름에도 자라 급하지 않다. 재화부터 불린다 (가장 싼 씨앗).
+            FinishFirstMeetings(DaysPerSeason - 1);
+            WaitForWild();
+            AssertPurchase(GuidePick.NoIndex, 10);
+        }
+
+        [Test]
+        public void Winter_SellsWhatIsThere_ThenWaitsForSpring()
         {
             FinishFirstMeetings(LaterDay + 3 * DaysPerSeason);
-            EmptyField();
-            _facts.GetEntry(Clover).InBag = 3;
-            _facts.ProduceInBag = 3;
+            _facts.IsCheapestSeedUseful = false;
+            AssertShown(GuideGoalKind.FindGoods, 0, 0, GuideTarget.Goods);
             _facts.HasRod = false;
             _facts.ForageSpots = 0;
-            AssertShown(GuideGoalKind.Deliver, 0, 0, GuideTarget.Board);
-            _facts.ProduceInBag = 4;
-            AssertShown(GuideGoalKind.Deliver, 0, 0, GuideTarget.Board);
-            _facts.GetEntry(Clover).InBag = 0;
-            AssertShown(GuideGoalKind.GatherCoins, 100, 500, GuideTarget.ShippingBox);
+            AssertShown(GuideGoalKind.None, 0, 0, GuideTarget.None);
+            SetDay(LaterDay + 4 * DaysPerSeason);
+            Assert.AreNotEqual(GuideGoalKind.None, Judge().Goal);
         }
 
         [Test]
-        public void GatherCoins_AlwaysHasANextThingToDo()
+        public void Rest_NothingToWaitFor_FindsGoodsWithoutSellingQuestItems()
         {
             FinishFirstMeetings(LaterDay);
-            WaitForItems();
-            EmptyField();
-            _facts.IsCheapestSeedUseful = true;
-            _facts.FreeSoil = 18;
-            _facts.RipeCrops = 2;
-            _facts.PlantableSeeds = 3;
-            _facts.DryCrops = 4;
-            _facts.PromisingCrops = 6;
-            _facts.ProduceInBag = 1;
-            AssertCoins(GuideTarget.RipeCrop);
-            _facts.RipeCrops = 0;
-            AssertCoins(GuideTarget.ShippingBox);
-            _facts.ProduceInBag = 0;
-            _facts.RipeCrops = 0;
-            AssertCoins(GuideTarget.FreeSoil);
-            _facts.PlantableSeeds = 0;
-            AssertCoins(GuideTarget.DryCrop);
-            _facts.DryCrops = 0;
-
-            // 심어 둔 것까지 팔아도 모자라면 더 심고, 충분하면 오늘 할 일은 끝났다.
-            _facts.ExpectedCoins = 399;
-            AssertCoins(GuideTarget.SeedShop);
-            _facts.ExpectedCoins = 400;
-            AssertCoins(GuideTarget.Bed);
-            _facts.ExpectedCoins = 0;
-            _facts.IsCheapestSeedUseful = false;
-            AssertCoins(GuideTarget.Bed);
-
-            // 기다릴 것도 없으면 들에서 얻는다.
-            _facts.PromisingCrops = 0;
-            AssertCoins(GuideTarget.Goods);
-        }
-
-        [Test]
-        public void CoinsDone_ItemsStillGrowing_ShowsWhatIsAwaited()
-        {
-            FinishFirstMeetings(LaterDay);
-            WaitForItems();
-            _facts.RemainingQuestCoins = 0;
-            _facts.GetEntry(Carrot).Growing = 10;
-            AssertGather(Carrot, 0, GuideTarget.Bed);
-            _facts.GetEntry(Carrot).Delivered = 10;
-            AssertGather(Minnow, 0, GuideTarget.Bed);
-        }
-
-        [Test]
-        public void Saving_SpringIsLong_SellsCropsBeforeDelivering()
-        {
-            _rules = new GuideRules(PlaceholderGuide.CreateGoals(), SavingDays);
-            FinishFirstMeetings(LaterDay);
-            EmptyField();
-            _facts.FreeSoil = 18;
-            _facts.IsCheapestSeedUseful = true;
-            _facts.GetEntry(Carrot).InBag = 10;
-            _facts.ProduceInBag = 10;
-            AssertCoins(GuideTarget.ShippingBox);
-            _facts.GetEntry(Carrot).InBag = 0;
-            _facts.ProduceInBag = 0;
-            _facts.IsBoxFilled = true;
-
-            // 남은 재화와 의뢰의 씨앗 값까지 채울 만큼 심은 뒤에 들의 것이다.
-            _facts.ExpectedCoins = 400;
-            AssertCoins(GuideTarget.SeedShop);
-            _facts.ExpectedCoins = 400 + 20 * SeedPrice;
-            AssertGather(Clover, 0, GuideTarget.ForageSpot);
-            _facts.GetEntry(Clover).Delivered = 5;
-            AssertGather(Minnow, 0, GuideTarget.FishingWater);
-            _facts.GetEntry(Minnow).InBag = 5;
-            _facts.ProduceInBag = 5;
-            AssertShown(GuideGoalKind.Deliver, 0, 0, GuideTarget.Board);
-        }
-
-        [Test]
-        public void Saving_NothingElseToday_DropsOffWhatWasPicked()
-        {
-            _rules = new GuideRules(PlaceholderGuide.CreateGoals(), SavingDays);
-            FinishFirstMeetings(LaterDay);
-            EmptyField();
-            _facts.IsBoxFilled = true;
-            _facts.GetEntry(Minnow).Delivered = 5;
-            _facts.GetEntry(Clover).InBag = 2;
-            _facts.ProduceInBag = 2;
-            AssertGather(Clover, 2, GuideTarget.ForageSpot);
-            _facts.GetEntry(Clover).IsFoundNow = false;
-            AssertShown(GuideGoalKind.Deliver, 0, 0, GuideTarget.Board);
-            _facts.GetEntry(Clover).InBag = 0;
-            _facts.ProduceInBag = 0;
-            AssertCoins(GuideTarget.Bed);
-        }
-
-        [Test]
-        public void Saving_SeasonIsEndingOrCoinsAreIn_GathersItems()
-        {
-            _rules = new GuideRules(PlaceholderGuide.CreateGoals(), SavingDays);
-            FinishFirstMeetings(DaysPerSeason - 9);
-            Assert.AreEqual(GuideGoalKind.GatherItem, Judge().Goal);
-            Assert.AreEqual(Carrot, Judge().Entry);
-
-            SetDay(LaterDay);
-            _facts.RemainingQuestCoins = 0;
-            AssertGather(Carrot, 0, GuideTarget.SeedShop);
-        }
-
-        [Test]
-        public void CoinsDone_NoMoneyForTheLastSeeds_FindsGoodsWithoutSellingQuestItems()
-        {
-            FinishFirstMeetings(LaterDay);
-            EmptyField();
-            for (int i = 0; i < _facts.EntryCount; i++)
-            {
-                _facts.GetEntry(i).Delivered = i == Carrot ? 0 : _facts.GetEntry(i).Required;
-            }
-
-            _facts.RemainingQuestCoins = 0;
+            FinishAllBut(Carrot);
             _facts.Coins = SeedPrice - 1;
             _facts.GetEntry(Carrot).InBag = 9;
             _facts.ProduceInBag = 9;
-            AssertShown(GuideGoalKind.FindGoods, 0, 0, GuideTarget.Goods);
-            _facts.ProduceInBag = 10;
-            AssertShown(GuideGoalKind.FindGoods, 0, 0, GuideTarget.Board);
-            _facts.GetEntry(Carrot).Delivered = 9;
+            AssertShown(GuideGoalKind.Deliver, 0, 0, GuideTarget.Board);
             _facts.GetEntry(Carrot).InBag = 0;
+            _facts.GetEntry(Carrot).Delivered = 9;
+            _facts.ProduceInBag = 0;
+            AssertShown(GuideGoalKind.FindGoods, 0, 0, GuideTarget.Goods);
+            _facts.ProduceInBag = 1;
             AssertShown(GuideGoalKind.FindGoods, 0, 0, GuideTarget.ShippingBox);
+        }
+
+        [Test]
+        public void Rest_NoSeedMoneyAfterPaying_FindsOneThingADay()
+        {
+            FinishFirstMeetings(LaterDay);
+            FinishAllBut(Carrot);
+            _facts.Coins = SeedPrice - 1;
+            _facts.PromisingCrops = 1;
+            AssertShown(GuideGoalKind.FindGoods, 0, 0, GuideTarget.Goods);
+            _facts.IsBoxFilled = true;
+            AssertShown(GuideGoalKind.Rest, 0, 0, GuideTarget.Bed);
+
+            // 재화를 모으는 동안에는 시키지 않는다. 밭이 불려 준다.
+            _facts.IsBoxFilled = false;
+            _facts.RemainingQuestCoins = 500;
+            AssertShown(GuideGoalKind.Rest, 0, 0, GuideTarget.Bed);
+        }
+
+        [Test]
+        public void BagFull_SendsQuestItemsToTheBoardNotTheBox()
+        {
+            FinishFirstMeetings(LaterDay);
+            _facts.RipeCrops = 1;
+            _facts.HasHarvestRoom = false;
+            _facts.CanEmptyBag = true;
+            AssertShown(GuideGoalKind.MakeRoom, 0, 0, GuideTarget.ShippingBox);
+            _facts.GetEntry(Clover).InBag = 5;
+            AssertShown(GuideGoalKind.MakeRoom, 0, 0, GuideTarget.Board);
+        }
+
+        [Test]
+        public void Tally_CountsWhatIsDone_AndStartsOverWithTheGoalOrTheDay()
+        {
+            var tally = new GuideTally();
+            var buy = new GuidePick(GuideGoalKind.BuyMore, 1, Carrot, 0, 10, GuideTarget.SeedShop);
+            AssertCount(0, 10, tally.Count(buy, 5));
+            AssertCount(7, 10, tally.Count(buy.WithCount(0, 3), 5));
+
+            // 살 수 있는 수가 늘어도 이미 산 것은 그대로다.
+            AssertCount(7, 12, tally.Count(buy.WithCount(0, 5), 5));
+            AssertCount(0, 5, tally.Count(buy.WithCount(0, 5), 6));
+            AssertCount(0, 4, tally.Count(new GuidePick(GuideGoalKind.BuyMore, 1, Catnip, 0, 4, GuideTarget.SeedShop), 6));
+
+            var water = new GuidePick(GuideGoalKind.WaterCrops, 1, GuidePick.NoIndex, 3, 9, GuideTarget.DryCrop);
+            AssertCount(3, 9, tally.Count(water, 6));
         }
 
         [Test]
@@ -608,8 +681,8 @@ namespace CatGames.CatVillage.Editor.Tests
         public void ShorterTable_RowsRemoved_EndsWhereTheTableEnds()
         {
             GuideGoal[] goals = PlaceholderGuide.CreateGoals();
-            Array.Resize(ref goals, 9);
-            _rules = new GuideRules(goals, ItemsFirst);
+            Array.Resize(ref goals, 8);
+            _rules = new GuideRules(goals, SavingDays, SpareSeeds);
             FinishFirstMeetings(LaterDay);
             Assert.AreEqual(GuideGoalKind.Farewell, Judge().Goal);
         }
@@ -617,7 +690,7 @@ namespace CatGames.CatVillage.Editor.Tests
         [Test]
         public void EmptyTable_ShowsNothing()
         {
-            _rules = new GuideRules(Array.Empty<GuideGoal>(), ItemsFirst);
+            _rules = new GuideRules(Array.Empty<GuideGoal>(), SavingDays, SpareSeeds);
             Assert.AreEqual(GuideGoalKind.None, Judge().Goal);
         }
 
@@ -629,34 +702,80 @@ namespace CatGames.CatVillage.Editor.Tests
             GuidePick harvest = Judge();
             Harvest(4);
             Judge();
-            Assert.IsTrue(_rules.IsReached(harvest, 0, _facts, _ledger));
+            Assert.IsTrue(_rules.IsReached(harvest, 0, GuidePick.None, _facts, _ledger));
 
             // 심기를 보다가 씨앗이 사라져 건너뛰었다. 도장이 아니다.
             GuidePick plant = Judge();
             Assert.AreEqual(GuideGoalKind.Plant, plant.Goal);
             _facts.PlantableSeeds = 0;
             Judge();
-            Assert.IsFalse(_rules.IsReached(plant, 0, _facts, _ledger));
+            Assert.IsFalse(_rules.IsReached(plant, 0, GuidePick.None, _facts, _ledger));
 
             _facts.HasLeftoverRoom = false;
             Assert.IsFalse(_rules.IsReached(
-                new GuidePick(GuideGoalKind.MakeRoom, GuidePick.NoIndex, GuidePick.NoIndex, 0, 0, GuideTarget.ShippingBox), 0, _facts, _ledger));
+                new GuidePick(GuideGoalKind.MakeRoom, GuidePick.NoIndex, GuidePick.NoIndex, 0, 0, GuideTarget.ShippingBox), 0, GuidePick.None, _facts, _ledger));
         }
 
         [Test]
-        public void IsReached_QuestRows_FollowTheQuestNumbers()
+        public void IsReached_DailyWork_OnlyWhenAQuestRowOrTheDayIsDone()
         {
             FinishFirstMeetings(LaterDay);
-            GuidePick gather = Judge();
-            Assert.IsFalse(_rules.IsReached(gather, 0, _facts, _ledger));
-            _facts.GetEntry(Carrot).InBag = 10;
-            Assert.IsTrue(_rules.IsReached(gather, 0, _facts, _ledger));
+            var rest = new GuidePick(GuideGoalKind.Rest, 1, GuidePick.NoIndex, 0, 0, GuideTarget.Bed);
+            var plant = new GuidePick(GuideGoalKind.PlantSeeds, 1, GuidePick.NoIndex, 0, 3, GuideTarget.FreeSoil);
+            foreach (GuideGoal goal in PlaceholderGuide.CreateGoals())
+            {
+                if (goal.IsOneTime || goal.Kind == GuideGoalKind.WaterCrops || goal.Kind == GuideGoalKind.Deliver)
+                {
+                    continue;
+                }
 
-            GuidePick deliver = Judge();
-            Assert.AreEqual(GuideGoalKind.Deliver, deliver.Goal);
-            Assert.IsFalse(_rules.IsReached(deliver, 0, _facts, _ledger));
-            _facts.DeliveredTotal = 10;
-            Assert.IsTrue(_rules.IsReached(deliver, 0, _facts, _ledger));
+                var shown = new GuidePick(goal.Kind, 1, GuidePick.NoIndex, 0, 0, GuideTarget.None);
+                Assert.IsFalse(_rules.IsReached(shown, 0, rest, _facts, _ledger), "잦게 바뀌는 일마다 도장이 찍힌다: " + goal.Kind);
+            }
+
+            _facts.GrowingCrops = 4;
+            var water = new GuidePick(GuideGoalKind.WaterCrops, 1, GuidePick.NoIndex, 4, 4, GuideTarget.DryCrop);
+            Assert.IsTrue(_rules.IsReached(water, 0, rest, _facts, _ledger));
+            Assert.IsFalse(_rules.IsReached(water, 0, plant, _facts, _ledger));
+            _facts.DryCrops = 1;
+            Assert.IsFalse(_rules.IsReached(water, 0, rest, _facts, _ledger));
+
+            var deliver = new GuidePick(GuideGoalKind.Deliver, 1, GuidePick.NoIndex, 0, 0, GuideTarget.Board);
+            _facts.GetEntry(Clover).Delivered = 4;
+            Assert.IsFalse(_rules.IsReached(deliver, 0, plant, _facts, _ledger));
+            _facts.GetEntry(Clover).Delivered = 5;
+            Assert.IsTrue(_rules.IsReached(deliver, 0, plant, _facts, _ledger));
+        }
+
+        [Test]
+        public void IsReached_ShopSeenButNothingBought_IsNoStamp()
+        {
+            FinishOpeningExcept("buySeeds");
+            MakeBroke();
+            _facts.Coins = 60;
+            GuidePick buy = Judge();
+            Assert.AreEqual(GuideGoalKind.BuySeeds, buy.Goal);
+            _facts.HasOpenedShop = true;
+            Judge();
+            Assert.IsFalse(_rules.IsReached(buy, 0, Judge(), _facts, _ledger));
+            _facts.Coins = 0;
+            Assert.IsTrue(_rules.IsReached(buy, 0, Judge(), _facts, _ledger));
+        }
+
+        [Test]
+        public void QuestTail_FromTheBoardUntilTheQuestIsDone()
+        {
+            FinishOpeningExcept(null);
+            Judge();
+            Assert.IsFalse(_rules.HasQuestTail(_facts, _ledger));
+            _facts.HasOpenedBoard = true;
+            Judge();
+            Assert.IsTrue(_rules.HasQuestTail(_facts, _ledger));
+            Assert.AreEqual(5, _facts.QuestRows);
+            Assert.AreEqual(0, _facts.CountFinishedRows());
+            CompleteQuest();
+            Assert.AreEqual(5, _facts.CountFinishedRows());
+            Assert.IsFalse(_rules.HasQuestTail(_facts, _ledger));
         }
 
         [Test]
@@ -689,34 +808,37 @@ namespace CatGames.CatVillage.Editor.Tests
             Assert.AreEqual(target, pick.Target, "가리킬 곳: " + goal);
         }
 
-        private void AssertCoins(GuideTarget target)
+        // 들의 것은 오늘 나지 않았다.
+        private void WaitForWild()
         {
-            AssertShown(GuideGoalKind.GatherCoins, 100, 500, target);
+            _facts.GetEntry(Minnow).IsFoundNow = false;
+            _facts.GetEntry(Clover).IsFoundNow = false;
         }
 
-        // 아이템 줄에는 오늘 할 일이 없다: 작물은 심을 수 없고 들의 것은 나지 않았다.
-        private void WaitForItems()
+        private void FinishAllBut(int open)
         {
+            _facts.RemainingQuestCoins = 0;
             for (int i = 0; i < _facts.EntryCount; i++)
             {
-                _facts.GetEntry(i).IsFoundNow = false;
-                _facts.GetEntry(i).CanRipen = false;
+                _facts.GetEntry(i).Delivered = i == open ? 0 : _facts.GetEntry(i).Required;
             }
         }
 
-        private void EmptyField()
+        private void AssertGather(GuideGoalKind goal, int entry, int count)
         {
-            _facts.PlantableSeeds = 0;
-            _facts.PromisingCrops = 0;
-            _facts.GrowingCrops = 0;
-            _facts.DryCrops = 0;
-            _facts.IsBoxFilled = false;
+            AssertShown(goal, count, _facts.GetEntry(entry).Required, goal == GuideGoalKind.Fish ? GuideTarget.FishingWater : GuideTarget.ForageSpot);
+            Assert.AreEqual(entry, Judge().Entry);
         }
 
-        private void AssertGather(int entry, int count, GuideTarget target)
+        private void AssertPurchase(int entry, int count)
         {
-            AssertShown(GuideGoalKind.GatherItem, count, _facts.GetEntry(entry).Required, target);
-            Assert.AreEqual(entry, Judge().Entry);
+            AssertShown(GuideGoalKind.BuyMore, 0, count, GuideTarget.SeedShop);
+            Assert.AreEqual(entry, Judge().Entry, "살 씨앗");
+        }
+
+        private static void AssertCount(int count, int total, GuidePick pick)
+        {
+            Assert.AreEqual(count + "/" + total, pick.Count + "/" + pick.Total);
         }
 
         // 새 게임의 첫 순간: 다 자란 캣닙 넷, 씨앗 열, 흙 열여덟 칸 가운데 열넷이 비었다.
@@ -726,7 +848,7 @@ namespace CatGames.CatVillage.Editor.Tests
             {
                 Day = 1, LeftoverTotal = 4, LeftoverRipe = 4, HasLeftoverRoom = true, PromisingCrops = 4, FreeSoil = 14, PlantableSeeds = 10,
                 HasEmptySlot = true, CanEmptyBag = true, HasRod = true, CheapestSeedPrice = SeedPrice, NeighborsOutdoors = 2,
-                RequiredQuestCoins = 500, RemainingQuestCoins = 500, AnimalCount = 2, ForageSpots = 3,
+                RequiredQuestCoins = 500, RemainingQuestCoins = 500, AnimalCount = 2, ForageSpots = 3, IsCheapestSeedUseful = true,
             };
             int[] required = { 10, 10, 5, 5 };
             for (int i = 0; i < required.Length; i++)

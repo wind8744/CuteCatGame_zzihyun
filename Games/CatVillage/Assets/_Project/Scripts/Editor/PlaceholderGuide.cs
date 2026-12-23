@@ -20,6 +20,10 @@ namespace CatGames.CatVillage.Editor
         // 첫날 심을 칸. 가방의 시작 씨앗보다 적어 첫날 안에 끝난다 (모자라면 심을 수 있는 만큼으로 줄어든다).
         internal const int PlantCount = 4;
 
+        // 새것을 하루에 몰지 않는다: 둘째 날은 밭과 가게와 이웃, 셋째 날은 게시판과 낚시, 넷째 날은 줍기다.
+        private const int BoardDay = 3;
+        private const int ForageDay = 4;
+
         private const float PointerStep = 0.25f;
         private const float PointerSwitchCells = 1f;
 
@@ -56,6 +60,7 @@ namespace CatGames.CatVillage.Editor
 
         // 재화를 다 모은 뒤 의뢰의 작물 스물을 심어 거두기까지 닷새쯤이고, 그 배를 남긴다.
         private const int SavingDays = 10;
+        private const int SpareSeeds = 6;
         private const int RepeatPresses = 3;
 
         // 좌우, 아래, 위. 가리킴의 틀은 목표 판의 아랫변(176)과 획득 알약의 윗변(272) 밖이고, 대상의 틀은 위 띠의 아랫변(108)과 안내 판의 윗변(96) 밖이다.
@@ -75,10 +80,16 @@ namespace CatGames.CatVillage.Editor
                 Opening("waterAgain", GuideGoalKind.WaterAgain, 0, ActionKind.Water),
                 Opening("buySeeds", GuideGoalKind.BuySeeds, 0, ActionKind.Open),
                 Once("greet", GuideGoalKind.Greet, ActionKind.Talk),
-                Once("seeBoard", GuideGoalKind.SeeBoard, ActionKind.Open),
-                Always("deliver", GuideGoalKind.Deliver, ActionKind.Open),
-                Always("gatherItem", GuideGoalKind.GatherItem, ActionKind.None),
-                Always("gatherCoins", GuideGoalKind.GatherCoins, ActionKind.Ship),
+                Always("pickCrops", GuideGoalKind.PickCrops, ActionKind.Harvest),
+                Always("sellGoods", GuideGoalKind.SellGoods, ActionKind.Ship),
+                Always("plantSeeds", GuideGoalKind.PlantSeeds, ActionKind.Plant),
+                Always("waterCrops", GuideGoalKind.WaterCrops, ActionKind.Water),
+                Once("seeBoard", GuideGoalKind.SeeBoard, ActionKind.Open, BoardDay),
+                Always("forage", GuideGoalKind.Forage, ActionKind.Forage, ForageDay),
+                Always("fish", GuideGoalKind.Fish, ActionKind.Cast, BoardDay),
+                Always("deliver", GuideGoalKind.Deliver, ActionKind.Open, BoardDay),
+                Always("buyMore", GuideGoalKind.BuyMore, ActionKind.Open),
+                Always("rest", GuideGoalKind.Rest, ActionKind.Sleep),
                 Once("visitRanch", GuideGoalKind.VisitRanch, ActionKind.Animal),
                 Once("tendAnimal", GuideGoalKind.TendAnimal, ActionKind.Animal),
             };
@@ -163,10 +174,10 @@ namespace CatGames.CatVillage.Editor
                     throw Invalid("목표 표에 쓸 수 없거나 겹치는 목표다: " + goal.Id + " = " + goal.Kind);
                 }
 
-                // 의뢰의 진행은 의뢰가 저장한다. 안내도 적으면 두 저장이 어긋날 수 있다.
-                if (goal.IsOneTime == IsQuestRow(goal.Kind))
+                // 날마다의 일은 의뢰가 끝날 때까지 되풀이되고, 의뢰의 진행은 의뢰가 저장한다. 안내도 적으면 두 저장이 어긋날 수 있다.
+                if (goal.IsOneTime == IsDailyRow(goal.Kind))
                 {
-                    throw Invalid("의뢰의 줄만 늘 다시 판정한다: " + goal.Id);
+                    throw Invalid("날마다의 일만 늘 다시 판정한다: " + goal.Id);
                 }
 
                 if (goal.IsOpening && !goal.IsOneTime)
@@ -204,6 +215,7 @@ namespace CatGames.CatVillage.Editor
 
                 // 번호에 빈 곳이 있을 수 있어 순번이 아니라 값으로 쓴다.
                 row.FindPropertyRelative("_picture").intValue = (int)goals[i].Picture;
+                row.FindPropertyRelative("_fromDay").intValue = goals[i].FromDay;
             }
 
             GuideLine[] lines = CreateLines();
@@ -245,6 +257,7 @@ namespace CatGames.CatVillage.Editor
             SetFloat(settings, "_lineReadSeconds", LineReadSeconds);
             SetFloat(settings, "_lineReachCells", LineReachCells);
             SetInt(settings, "_savingDays", SavingDays);
+            SetInt(settings, "_spareSeeds", SpareSeeds);
             SetInt(settings, "_repeatPresses", RepeatPresses);
             SetFloat(settings, "_pointerStep", PointerStep);
             SetFloat(settings, "_pointerSwitchCells", PointerSwitchCells);
@@ -255,14 +268,14 @@ namespace CatGames.CatVillage.Editor
             return new GuideGoal(id, kind, count, true, true, picture);
         }
 
-        private static GuideGoal Once(string id, GuideGoalKind kind, ActionKind picture)
+        private static GuideGoal Once(string id, GuideGoalKind kind, ActionKind picture, int fromDay = 0)
         {
-            return new GuideGoal(id, kind, 0, true, false, picture);
+            return new GuideGoal(id, kind, 0, true, false, picture, fromDay);
         }
 
-        private static GuideGoal Always(string id, GuideGoalKind kind, ActionKind picture)
+        private static GuideGoal Always(string id, GuideGoalKind kind, ActionKind picture, int fromDay = 0)
         {
-            return new GuideGoal(id, kind, 0, false, false, picture);
+            return new GuideGoal(id, kind, 0, false, false, picture, fromDay);
         }
 
         private static bool IsRow(GuideGoalKind kind)
@@ -271,9 +284,9 @@ namespace CatGames.CatVillage.Editor
                 && kind != GuideGoalKind.FindGoods && kind != GuideGoalKind.Farewell;
         }
 
-        private static bool IsQuestRow(GuideGoalKind kind)
+        private static bool IsDailyRow(GuideGoalKind kind)
         {
-            return kind == GuideGoalKind.Deliver || kind == GuideGoalKind.GatherItem || kind == GuideGoalKind.GatherCoins;
+            return kind == GuideGoalKind.Deliver || (kind >= GuideGoalKind.PickCrops && kind <= GuideGoalKind.Rest);
         }
 
         private static InvalidOperationException Invalid(string message)

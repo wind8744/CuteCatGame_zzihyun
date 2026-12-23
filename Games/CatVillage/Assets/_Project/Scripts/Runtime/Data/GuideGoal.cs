@@ -28,12 +28,14 @@ namespace CatGames.CatVillage.Data
         [SerializeField] private bool _isOpening;
         [Tooltip("Picture on the goal plate: the action button's picture for this job.")]
         [SerializeField] private ActionKind _picture;
+        [Tooltip("Not asked before this day. Doing it earlier still counts.")]
+        [SerializeField, Min(0)] private int _fromDay;
 
         public GuideGoal()
         {
         }
 
-        public GuideGoal(string id, GuideGoalKind kind, int count, bool isOneTime, bool isOpening, ActionKind picture)
+        public GuideGoal(string id, GuideGoalKind kind, int count, bool isOneTime, bool isOpening, ActionKind picture, int fromDay = 0)
         {
             _id = id;
             _kind = kind;
@@ -41,6 +43,7 @@ namespace CatGames.CatVillage.Data
             _isOneTime = isOneTime;
             _isOpening = isOpening;
             _picture = picture;
+            _fromDay = fromDay;
         }
 
         /// <summary>저장에 남는 문자열 id. 표 안에서 겹치지 않는다.</summary>
@@ -60,5 +63,8 @@ namespace CatGames.CatVillage.Data
 
         /// <summary>목표 판의 그림.</summary>
         public ActionKind Picture => _picture;
+
+        /// <summary>이 날부터 시킨다. 먼저 한 사람의 것은 그대로 이룬 것으로 친다.</summary>
+        public int FromDay => _fromDay;
     }
 }
