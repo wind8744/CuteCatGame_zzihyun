@@ -459,7 +459,7 @@ namespace CatGames.CatVillage.Editor
         // 폭 1540 은 일꾼 창과 같고 가장 좁은 화면(4:3, 캔버스 폭 1662)에 든다. 창 안의 좌표는 창의 가운데가 원점이다:
         // 머리줄(y ShopHeaderY)에 제목(-720..-400)과 Close(480..720). 그 아래 두 줄(y 40, -120) 의 왼쪽 열은 언어와 조작 손, 오른쪽 열은 음악과 효과음이다.
         // 제목과 줄의 이름은 왼쪽으로 붙여 제 열의 왼변(-720, 126)에 맞추고, 두 열 사이에 가는 선을 긋는다: 가운데로 맞추면 짧은 이름이 두 열 어디에도 붙지 않고 뜬다 (S10b).
-        // 진동 (M10e S8) 은 오른쪽 열의 셋째 줄이다. Game 은 그 왼쪽에 타이틀로가 있고, Title 의 창은 줄의 간격이 다르다 (SettingsTitleSceneRowPitch).
+        // 진동 (M10e S8) 은 오른쪽 열의 셋째 줄이다. Game 은 그 왼쪽에 안내의 스위치와 타이틀로가 있고 (M10f S7), Title 의 창은 줄의 간격이 다르다 (SettingsTitleSceneRowPitch).
         // 왼쪽 열은 글자(-720..-490)와 버튼 둘(272 × 110: -480..-208, -198..74), 그 24 옆에 선(98..102), 다시 24 옆이 오른쪽 열의 글자다.
         private const float SettingsWindowWidth = 1540f;
         private const float SettingsTitleX = -560f;
@@ -479,7 +479,7 @@ namespace CatGames.CatVillage.Editor
         private const float SettingsLanguageButtonHeight = 110f;
         private const string HandButtonNamePrefix = "HandButton";
 
-        // 두 열을 가르는 선. 첫 줄의 버튼의 윗변에서 마지막 줄의 버튼의 아랫변까지이고, 진동 줄이 없는 기기에서는 그 줄만큼 짧다 (그때 타이틀로가 가운데로 온다).
+        // 두 열을 가르는 선. 첫 줄의 버튼의 윗변에서 마지막 줄의 버튼의 아랫변까지이고, 진동 줄이 없는 기기에서는 그 줄만큼 짧다.
         private const string SettingsDividerName = "Divider";
         private const float SettingsDividerX = 100f;
         private const float SettingsDividerWidth = 4f;
@@ -520,6 +520,11 @@ namespace CatGames.CatVillage.Editor
         private const float SettingsToggleX = SettingsVolumeMoreX + (SettingsVolumeButtonWidth - SettingsToggleWidth) * 0.5f;
         private const float SettingsToggleKnobX = (SettingsToggleWidth - SettingsToggleHeight) * 0.5f;
 
+        // 안내의 스위치 (M10f S7, Game 만): 맨 아랫줄의 왼쪽. 글자는 줄의 이름과, 스위치는 첫 버튼과 왼변이 같다. 누르는 영역은 줄 전체 (376 × MinHitSize) 다.
+        private const string SettingsGuideName = "Guide";
+        private const float SettingsGuideLeft = SettingsRowLabelX - SettingsLanguageLabelWidth * 0.5f;
+        private const float SettingsGuideWidth = SettingsRowButtonFirstX - SettingsLanguageButtonWidth * 0.5f + SettingsToggleWidth - SettingsGuideLeft;
+
         // Title 의 설정 창 (M10e S8). 줄이 셋이라 가게 창보다 72 높다. 아랫변은 그대로 두고 위로만 자란다: 아래에 Start 단추가 있고,
         // 위는 가장 낮은 캔버스(979)에서 톱니와 45 떨어진다. 줄의 간격은 누르는 영역(MinHitSize)이 겹치지 않는 136 이고 아래 여백은 55 다.
         // 진동을 못 내는 기기에서는 창이 한 줄만큼 낮아진다 (SettingsPanel). 내용은 그때 그대로 있게 창의 윗변에 매단다.
@@ -528,12 +533,14 @@ namespace CatGames.CatVillage.Editor
 
         // Game 의 설정 창은 맨 아래에 "타이틀로" 줄이 더 있어 그만큼 높다 (M10d R4). 가운데(WindowCenterY)는 같고 위·아래로 반씩 자란다:
         // 가장 낮은 캔버스(19.5:9, 높이 979)에서 위 시계 판·아래 안내와 32 씩 떨어진다. 위의 줄들은 창의 윗변에서 Title 의 창과 같은 거리에 있다.
-        // 버튼은 왼쪽 열의 두 버튼 밑 가운데 (오른쪽 열은 진동 줄이다. 진동 줄이 없는 기기에서는 창의 가운데로 온다), 줄의 간격은 위의 줄들과 같고 그림(110)보다 누르는 영역을 MinHitSize 까지 넓힌다. 아래 여백은 85 다.
+        // 버튼은 왼쪽 열의 둘째 버튼 밑 (그 왼쪽은 안내의 스위치, 오른쪽 열은 진동 줄이다), 줄의 간격은 위의 줄들과 같고 그림(110)보다 누르는 영역을 MinHitSize 까지 넓힌다. 아래 여백은 85 다.
         private const string SettingsTitleButtonName = "TitleButton";
         private const string SettingsTitleConfirmName = "UI_TitleConfirm";
         private const float SettingsTitleRowExtra = 150f;
-        private const float SettingsTitleButtonWidth = 400f;
-        private const float SettingsTitleButtonX = SettingsRowButtonFirstX + SettingsLanguageButtonPitch * 0.5f;
+
+        // 둘째 버튼과 같은 열, 같은 폭이다 (M10f S7. 안내의 스위치와 146 떨어져 그 줄의 선택지로 읽히지 않는다).
+        private const float SettingsTitleButtonWidth = SettingsLanguageButtonWidth;
+        private const float SettingsTitleButtonX = SettingsRowButtonFirstX + SettingsLanguageButtonPitch;
         private const float SettingsTitleButtonY = SettingsHandRowY - SettingsRowPitch;
 
         // 타이틀로 확인 창 (M10d R5): 창의 아랫변이 타이틀로 버튼의 누르는 영역(MinHitSize) 윗변보다 TitleConfirmClearance 위다.
@@ -3184,7 +3191,9 @@ namespace CatGames.CatVillage.Editor
             // 음량 (M10e S4). 켠 칸의 수는 창이 열릴 때 SettingsPanel 이 기기 설정에서 읽어 칠한다.
             SetObject(panel, "_music", CreateVolumeRow(window.transform, SettingsMusicName, TextKeys.SettingsMusic, languageY));
             SetObject(panel, "_sfx", CreateVolumeRow(window.transform, SettingsSfxName, TextKeys.SettingsSfx, handY));
-            SetObject(panel, "_vibration", CreateToggleRow(window.transform, SettingsVibrationName, TextKeys.SettingsVibration, vibrationY));
+            SetObject(panel, "_vibration", CreateToggleRow(
+                window.transform, SettingsVibrationName, TextKeys.SettingsVibration, new Vector2(SettingsVolumeX, vibrationY), SettingsVolumeWidth,
+                SettingsVolumeLabelLeft, SettingsToggleLabelWidth, SettingsToggleX));
 
             // 타이틀로 (M10d R4, Game 만). 확인 창은 Game 의 빌더가 설정 창보다 뒤에 만들어 잇는다.
             var frames = new List<Object> { divider.rectTransform };
@@ -3195,6 +3204,10 @@ namespace CatGames.CatVillage.Editor
                     new Vector2(SettingsTitleButtonX, SettingsTitleButtonY + lift), titleSize);
                 EnsureHitSize(titleButton.targetGraphic, titleSize);
                 SetObject(panel, "_titleButton", titleButton);
+                SetObject(panel, "_guide", CreateToggleRow(
+                    window.transform, SettingsGuideName, TextKeys.SettingsGuide,
+                    new Vector2(SettingsGuideLeft + SettingsGuideWidth * 0.5f, SettingsTitleButtonY + lift), SettingsGuideWidth,
+                    -SettingsGuideWidth * 0.5f, SettingsLanguageLabelWidth, (SettingsGuideWidth - SettingsToggleWidth) * 0.5f));
             }
             else
             {
@@ -3233,7 +3246,7 @@ namespace CatGames.CatVillage.Editor
             Place((RectTransform)rowObject.transform, new Vector2(SettingsVolumeX, y), new Vector2(SettingsVolumeWidth, MinHitSize));
             var volume = rowObject.AddComponent<SettingVolume>();
 
-            CreateSoundLabel(rowObject.transform, key, SettingsVolumeLabelWidth);
+            CreateRowLabel(rowObject.transform, key, SettingsVolumeLabelLeft, SettingsVolumeLabelWidth);
             Button less = CreateVolumeButton(rowObject.transform, "LessButton", SettingsVolumeLessX, false);
             Button more = CreateVolumeButton(rowObject.transform, "MoreButton", SettingsVolumeMoreX, true);
             var pips = new List<Object>();
@@ -3257,13 +3270,14 @@ namespace CatGames.CatVillage.Editor
         }
 
         // 켜고 끄는 줄 하나: 글자와 스위치. 줄 전체가 단추이고 눌림은 스위치가 어두워져 보인다. 움직임은 공통 패키지의 SettingToggle 이 맡는다.
-        private static SettingToggle CreateToggleRow(Transform window, string name, string key, float y)
+        private static SettingToggle CreateToggleRow(
+            Transform window, string name, string key, Vector2 position, float width, float labelLeft, float labelWidth, float switchX)
         {
             UiStyle style = UiStyle.Current;
             Image row = CreateImage(window, name, new Color(1f, 1f, 1f, 0f));
             row.raycastTarget = true;
-            Place(row.rectTransform, new Vector2(SettingsVolumeX, y), new Vector2(SettingsVolumeWidth, MinHitSize));
-            CreateSoundLabel(row.transform, key, SettingsToggleLabelWidth);
+            Place(row.rectTransform, position, new Vector2(width, MinHitSize));
+            CreateRowLabel(row.transform, key, labelLeft, labelWidth);
 
             // 버튼과 같은 갈색 테: 판의 테는 옅은 베이지라 바탕의 색과 함께 물든다. 테의 색으로 칠한 조금 큰 판을 밑에 깐다.
             var trackSize = new Vector2(SettingsToggleWidth, SettingsToggleHeight);
@@ -3272,13 +3286,13 @@ namespace CatGames.CatVillage.Editor
             rim.raycastTarget = false;
             rim.pixelsPerUnitMultiplier = style.SmallRadius / (rimSize.y * 0.5f);
             rim.color = style.Line;
-            Place(rim.rectTransform, new Vector2(SettingsToggleX, 0f), rimSize);
+            Place(rim.rectTransform, new Vector2(switchX, 0f), rimSize);
 
             Image track = CreatePlateImage(row.transform, "Track");
             track.raycastTarget = false;
             track.pixelsPerUnitMultiplier = style.SmallRadius / (SettingsToggleHeight * 0.5f);
             track.color = style.Accent;
-            Place(track.rectTransform, new Vector2(SettingsToggleX, 0f), trackSize);
+            Place(track.rectTransform, new Vector2(switchX, 0f), trackSize);
 
             Image knob = CreateImage(track.transform, "Knob", Color.white);
             knob.sprite = UiKit.Load(UiKit.HudDisc);
@@ -3296,11 +3310,11 @@ namespace CatGames.CatVillage.Editor
             return toggle;
         }
 
-        // 오른쪽 열의 줄의 이름. 폭이 달라도 왼변이 같다.
-        private static void CreateSoundLabel(Transform row, string key, float width)
+        // 줄 하나의 이름. 폭이 달라도 왼변이 같다.
+        private static void CreateRowLabel(Transform row, string key, float left, float width)
         {
             CreateLocalizedText(row, "Label", key, SettingsLanguageLabelFontSize, UiStyle.Current.Text,
-                new Vector2(SettingsVolumeLabelLeft + width * 0.5f, 0f), new Vector2(width, SettingsHeaderHeight)).alignment = TextAlignmentOptions.Left;
+                new Vector2(left + width * 0.5f, 0f), new Vector2(width, SettingsHeaderHeight)).alignment = TextAlignmentOptions.Left;
         }
 
         // 창의 내용을 창의 가운데 대신 윗변에 매단다. 보이는 자리는 그대로이고, 창의 높이가 바뀌어도 윗변에서의 거리가 같다.

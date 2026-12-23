@@ -690,6 +690,7 @@ namespace CatGames.CatVillage.Editor
             ("settings.music", "Music"),
             ("settings.sfx", "Effects"),
             ("settings.vibration", "Vibration"),
+            ("settings.guide", "Guide"),
             ("settings.toTitle", "To Title"),
             ("settings.toTitleConfirm", "Save and go to the title?"),
             ("language.name", "English"),

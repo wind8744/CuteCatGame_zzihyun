@@ -51,7 +51,6 @@ namespace CatGames.CatVillage.Gameplay
 
         // 종류의 번호 -> 표의 줄. 표에서 뺀 종류는 NoRow 다.
         private int[] _rows;
-        private bool _wasOn;
 
         // 맡긴 줄이 안내 판에 떴다. 떴으면 상태가 끝나도 거두지 않는다 (읽는 중이다).
         private bool _isGivenShown;
@@ -90,6 +89,7 @@ namespace CatGames.CatVillage.Gameplay
         private void OnEnable()
         {
             _guide.JoinedLate += OnJoinedLate;
+            _bus.Subscribe<GuideSwitched>(OnGuideSwitched);
             _bus.Subscribe<GuideLineShown>(OnGuideLineShown);
             _bus.Subscribe<ControlsLockChanged>(OnControlsLockChanged);
             _bus.Subscribe<ClockChanged>(OnClockChanged);
@@ -126,6 +126,7 @@ namespace CatGames.CatVillage.Gameplay
         private void OnDisable()
         {
             _guide.JoinedLate -= OnJoinedLate;
+            _bus.Unsubscribe<GuideSwitched>(OnGuideSwitched);
             _bus.Unsubscribe<GuideLineShown>(OnGuideLineShown);
             _bus.Unsubscribe<ControlsLockChanged>(OnControlsLockChanged);
             _bus.Unsubscribe<ClockChanged>(OnClockChanged);
@@ -159,19 +160,7 @@ namespace CatGames.CatVillage.Gameplay
         public void Advance(float realSeconds)
         {
             _requestedWindow = GuideLineKind.None;
-            if (!_guide.IsOn)
-            {
-                if (_wasOn)
-                {
-                    _wasOn = false;
-                    Withdraw(_queue.Clear());
-                }
-
-                return;
-            }
-
-            _wasOn = true;
-            if (!_guide.IsPlayerFree)
+            if (!_guide.IsOn || !_guide.IsPlayerFree)
             {
                 return;
             }
@@ -247,6 +236,17 @@ namespace CatGames.CatVillage.Gameplay
                 _isGivenShown = false;
                 _bus.Publish(GuideLineGiven.Withdrawn);
             }
+        }
+
+        // 끄면 기다리던 것을 버리고, 켤 때는 꺼 둔 동안의 밭일을 세지 않은 것으로 한다: 그동안 몰린 수가 켠 순간 "세 번 따로 눌렀다" 가 되지 않는다.
+        private void OnGuideSwitched(GuideSwitched message)
+        {
+            Withdraw(_queue.Clear());
+            _newWorks = 0;
+            _hasWorkMoved = false;
+            _seenRepeats = _player.RepeatCount;
+            _hasWatered = false;
+            _streak = 0;
         }
 
         private void OnGuideLineShown(GuideLineShown message)

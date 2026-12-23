@@ -238,6 +238,7 @@ namespace CatGames.CatVillage.Editor
             ("settings.music", "음악"),
             ("settings.sfx", "효과음"),
             ("settings.vibration", "진동"),
+            ("settings.guide", "안내"),
             ("settings.toTitle", "타이틀로"),
             ("settings.toTitleConfirm", "저장하고 타이틀로 갈까요?"),
             ("language.name", "한국어"),

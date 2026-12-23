@@ -1438,6 +1438,10 @@ MonoBehaviour:
     m_Localized: It won't ripen this season
     m_Metadata:
       m_Items: []
+  - m_Id: 5320930229215232
+    m_Localized: Guide
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

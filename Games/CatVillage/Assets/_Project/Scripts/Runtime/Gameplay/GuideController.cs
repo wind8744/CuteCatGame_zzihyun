@@ -65,7 +65,7 @@ namespace CatGames.CatVillage.Gameplay
         // 읽은 사실을 아직 보이지 않았다 (조작이 잠겨 있었다).
         private bool _isStale;
 
-        // 지내던 저장에서 처음 켰다 (또는 장부를 읽지 못했다). 첫날이 지났으면 처음 며칠의 줄을 끝난 것으로 친다.
+        // 지내던 저장에서 처음 켰다. 첫날이 지났으면 처음 며칠의 줄을 끝난 것으로 친다.
         private bool _isJoining;
 
         private bool _hasShownDay;
@@ -151,6 +151,7 @@ namespace CatGames.CatVillage.Gameplay
 
         private void OnEnable()
         {
+            _bus.Subscribe<GuideSwitchRequested>(OnGuideSwitchRequested);
             _bus.Subscribe<ClockChanged>(OnClockChanged);
             _bus.Subscribe<RegionEntered>(OnRegionEntered);
             _bus.Subscribe<DayShown>(OnDayShown);
@@ -163,6 +164,12 @@ namespace CatGames.CatVillage.Gameplay
             _bus.Subscribe<CoinsChanged>(OnCoinsChanged);
             _bus.Subscribe<QuestDelivered>(OnQuestDelivered);
             _bus.Subscribe<AnimalTouched>(OnAnimalTouched);
+        }
+
+        private void Start()
+        {
+            // 듣는 쪽은 모두 씬에 켜진 채 있어 이미 듣고 있다.
+            _bus.Publish(new GuideSwitched(_ledger.IsOn));
         }
 
         private void Update()
@@ -203,6 +210,7 @@ namespace CatGames.CatVillage.Gameplay
 
         private void OnDisable()
         {
+            _bus.Unsubscribe<GuideSwitchRequested>(OnGuideSwitchRequested);
             _bus.Unsubscribe<ClockChanged>(OnClockChanged);
             _bus.Unsubscribe<RegionEntered>(OnRegionEntered);
             _bus.Unsubscribe<DayShown>(OnDayShown);
@@ -223,8 +231,8 @@ namespace CatGames.CatVillage.Gameplay
         }
 
         /// <summary>
-        /// 안내를 켜거나 끈다 (설정의 스위치, S7). 끄면 그 자리에서 목표와 가리킴이 사라지고, 켜면 조작이 풀린 다음 프레임에 지금의 목표가 나온다.
-        /// 켤 때마다 본 한 줄은 잊는다 (다시 보기). 끝낸 목표는 다시 시키지 않는다. 저장은 다른 섹션과 함께 다음 저장 때 된다.
+        /// 안내를 켜거나 끈다 (설정의 스위치, S7). 끄면 그 자리에서 목표와 가리킴과 글이 사라지고, 켜면 조작이 풀린 다음 프레임에 지금의 목표가 나온다.
+        /// 켤 때마다 본 한 줄은 잊는다 (다시 보기). 끝낸 목표는 다시 시키지 않고, 눌러 봤고 걸어 봤다는 것도 잊지 않는다. 저장은 다른 섹션과 함께 다음 저장 때 된다.
         /// </summary>
         public void SetOn(bool isOn)
         {
@@ -235,8 +243,10 @@ namespace CatGames.CatVillage.Gameplay
 
             if (isOn)
             {
-                _isJoining |= !_ledger.HasStarted;
-                _ledger.ForgetLines();
+                // 본 것이 하나도 없는 장부는 안내와 지낸 적이 없는 장부다: 섹션이 없던 저장이거나, 섹션이 깨져 꺼진 새 장부로 바뀐 저장이다.
+                _isJoining |= _ledger.LineCount == 0;
+                ForgetLines();
+                SkipPlayer();
             }
 
             _ledger.SetOn(isOn);
@@ -246,6 +256,8 @@ namespace CatGames.CatVillage.Gameplay
                 Present(GuidePick.None, false);
                 PointAt(GuidePick.None);
             }
+
+            _bus.Publish(new GuideSwitched(isOn));
         }
 
         /// <summary>
@@ -309,11 +321,9 @@ namespace CatGames.CatVillage.Gameplay
             // 읽기 전에 꺼진 장부를 시작해 둔다. 시작하지 않은 채로 두면 다음 저장이 깨진 섹션을 그대로 두어 켤 때마다 저장이 상했다고 알린다.
             _ledger = new GuideLedger();
             _ledger.Start();
-            _isJoining = true;
 
             // 잘못된 JSON 이면 FromJson 이 던지고, 이 주인이 쓰지 않는 값이면 코덱이 던진다. 버전은 1 하나라 version 을 보지 않는다.
             _ledger = GuideSaveCodec.Restore(JsonUtility.FromJson<GuideSaveData>(json));
-            _isJoining = false;
         }
 
         private GuideRules CreateRules()
@@ -347,6 +357,37 @@ namespace CatGames.CatVillage.Gameplay
             {
                 _hintTimer.Refuse();
             }
+        }
+
+        // 처음처럼 다시 보일 것은 글뿐이다. 이미 누르고 걸어 다닌 사람에게 버튼과 스틱을 다시 튀기지 않는다.
+        private void ForgetLines()
+        {
+            bool hasPressed = _ledger.HasLine(GuideGoal.PressedLineId);
+            bool hasWalked = _ledger.HasLine(GuideGoal.WalkedLineId);
+            _ledger.ForgetLines();
+            MarkHabits(hasPressed, hasWalked);
+        }
+
+        private void MarkHabits(bool hasPressed, bool hasWalked)
+        {
+            if (hasPressed)
+            {
+                _ledger.MarkLine(GuideGoal.PressedLineId);
+            }
+
+            if (hasWalked)
+            {
+                _ledger.MarkLine(GuideGoal.WalkedLineId);
+            }
+        }
+
+        // 꺼 둔 동안의 누름은 재지 않는다. 그대로 두면 그동안의 빈 누름이 켠 순간 한꺼번에 세어져 곧바로 힌트가 나온다.
+        private void SkipPlayer()
+        {
+            int acts = _player.ActCount + _player.RepeatCount;
+            MarkHabits(acts != _seenActs, false);
+            _seenActs = acts;
+            _seenRefusals = _player.RefusedCount;
         }
 
         private void OnProgress()
@@ -389,11 +430,12 @@ namespace CatGames.CatVillage.Gameplay
         {
             _isDirty = false;
             ReadFacts();
-            if (_isJoining)
+            if (_isJoining && _ledger.IsOn)
             {
                 _isJoining = false;
                 if (_facts.Day > GameClock.FirstDay)
                 {
+                    MarkHabits(true, true);
                     _rules.SettleOpening(_ledger);
                     JoinedLate?.Invoke();
                     CatLog.Info("[Guide] JoinedLate: 지내던 저장이라 처음 며칠의 목표를 건너뛴다: " + _facts.Day.ToString(CultureInfo.InvariantCulture), this);
@@ -454,6 +496,11 @@ namespace CatGames.CatVillage.Gameplay
                 ? _settings.GetStatePicture(pick.Goal)
                 : _settings.GetGoal(pick.Row).Picture;
             _bus.Publish(new GuideGoalChanged(pick.Goal, itemId, pick.Count, pick.Total, picture, isPreviousReached));
+        }
+
+        private void OnGuideSwitchRequested(GuideSwitchRequested message)
+        {
+            SetOn(message.IsOn);
         }
 
         // 게임 분마다 온다. 사건이 없는 변화(이웃의 일과, 비, 일꾼의 물)는 여기서 다시 읽힌다.

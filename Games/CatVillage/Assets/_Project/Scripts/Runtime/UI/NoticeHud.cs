@@ -123,6 +123,7 @@ namespace CatGames.CatVillage.UI
             _bus.Subscribe<WorkHint>(OnWorkHint);
             _bus.Subscribe<GuideHint>(OnGuideHint);
             _bus.Subscribe<GuideLineGiven>(OnGuideLineGiven);
+            _bus.Subscribe<GuideSwitched>(OnGuideSwitched);
             _bus.Subscribe<PetNotice>(OnPetNotice);
             _bus.Subscribe<AlmanacItemDiscovered>(OnAlmanacItemDiscovered);
             _bus.Subscribe<AlmanacRewardClaimed>(OnAlmanacRewardClaimed);
@@ -164,6 +165,7 @@ namespace CatGames.CatVillage.UI
             _bus.Unsubscribe<WorkHint>(OnWorkHint);
             _bus.Unsubscribe<GuideHint>(OnGuideHint);
             _bus.Unsubscribe<GuideLineGiven>(OnGuideLineGiven);
+            _bus.Unsubscribe<GuideSwitched>(OnGuideSwitched);
             _bus.Unsubscribe<PetNotice>(OnPetNotice);
             _bus.Unsubscribe<AlmanacItemDiscovered>(OnAlmanacItemDiscovered);
             _bus.Unsubscribe<AlmanacRewardClaimed>(OnAlmanacRewardClaimed);
@@ -476,6 +478,22 @@ namespace CatGames.CatVillage.UI
 
             _waiting &= ~Waiting.GuideLine;
             if (_shownHint == Waiting.GuideLine && _plate.activeSelf)
+            {
+                _shownHint = Waiting.None;
+                HidePlate();
+            }
+        }
+
+        // 안내를 껐으면 떠 있는 안내의 글도 바로 내린다. 이미 읽혔거나 일이 풀려 주인이 더 거두지 않는 글도 판에는 남아 있을 수 있다 (힌트는 그때 종류를 잃으므로 키로 가린다).
+        private void OnGuideSwitched(GuideSwitched message)
+        {
+            if (message.IsOn)
+            {
+                return;
+            }
+
+            _waiting &= ~(Waiting.GuideHint | Waiting.GuideLine);
+            if (_plate.activeSelf && (_shownHint == Waiting.GuideLine || (_shownKey != null && _shownKey == _guideHintKey)))
             {
                 _shownHint = Waiting.None;
                 HidePlate();

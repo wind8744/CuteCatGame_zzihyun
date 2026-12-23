@@ -74,6 +74,7 @@ namespace CatGames.CatVillage.UI
         private void OnEnable()
         {
             _bus.Subscribe<GuideGoalChanged>(OnGuideGoalChanged);
+            _bus.Subscribe<DayShown>(OnDayShown);
             LocalizationSettings.SelectedLocaleChanged += OnLocaleChanged;
         }
 
@@ -89,6 +90,7 @@ namespace CatGames.CatVillage.UI
         private void OnDisable()
         {
             _bus.Unsubscribe<GuideGoalChanged>(OnGuideGoalChanged);
+            _bus.Unsubscribe<DayShown>(OnDayShown);
             LocalizationSettings.SelectedLocaleChanged -= OnLocaleChanged;
         }
 
@@ -141,6 +143,15 @@ namespace CatGames.CatVillage.UI
             }
 
             Show(message);
+        }
+
+        // 자리를 비웠다 돌아왔다. 하던 일이 무엇이었는지 눈이 가게 그림이 한 번 튄다. 가리킴도 이때 다시 보인다.
+        private void OnDayShown(DayShown message)
+        {
+            if (message.Kind == DayShownKind.Away && _plate.activeSelf && !IsStamping)
+            {
+                StartPop(_settings.CountScale);
+            }
         }
 
         private void OnLocaleChanged(Locale locale)

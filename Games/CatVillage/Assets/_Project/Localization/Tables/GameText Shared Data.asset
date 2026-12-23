@@ -1435,6 +1435,10 @@ MonoBehaviour:
     m_Key: notice.line.seasonEnd
     m_Metadata:
       m_Items: []
+  - m_Id: 5320930229215232
+    m_Key: settings.guide
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:
