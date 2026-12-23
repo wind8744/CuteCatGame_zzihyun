@@ -153,3 +153,5 @@
   - 실험: 옮기기 전(main c69213e)과 뒤 모두, 첫 줄을 걷는 중과 가게 창이 떠 있는 동안 `InputSystem.QueueConfigChangeEvent(키보드)` 를 한 번 넣으면 두 시험이 실제 실패와 같은 단언에서 실패한다. 실제 실패 두 번의 시각에도 시스템 로그에 입력기 신호가 있었다 (상관이지 직접 본 것은 아니다).
   - 까닭: UI 모듈이 쓰는 패키지의 `DefaultInputActions` 에 키보드 바인딩이 있어, 이 이벤트가 오면 에셋이 통째로 다시 묶이고 누르던 Click 이 취소돼 `OnPointerUp` 이 간다. M10d R2 는 같은 이벤트에서 `Move`·`Act` 만 막았다.
   - 고칠 방향: UI 모듈에 Point·Click·Scroll 만 있고 키보드 바인딩이 없는 우리 액션 에셋을 주고, 위의 두 주입을 시험으로 남긴다. 그때까지 전체 테스트를 돌리는 동안 한/영을 바꾸면 실패할 수 있다.
+- (M10f S6) 첫 만남의 한 줄은 셋으로 나뉜다: `GuideLines` (언제 말할지. 일어난 일은 기다리고, 지금의 상태는 그동안에만 말한다), `GuideLineQueue` (차례와 틈. 순수), `NoticeHud` (판의 맨 뒤 차례, 읽혔는지). 오가는 값은 `GuideLineGiven` 과 `GuideLineShown` 이고, 본 기록은 `GuideController` 의 장부에만 있다. `GuideLines` 는 실행 순서 -49 로 다른 주인보다 먼저 듣는다: 창의 요청 뒤 같은 호출 안에서 조작이 잠기면 그 창이 정말 열린 것이다. 선물과 축제 전날은 사건을 듣지 않고 주인의 상태를 읽는다 (그 사건을 듣는 파일이 시험으로 정해져 있다). 표의 차례가 급한 차례다.
+- (M10f S6) `GuideRules` 는 의뢰의 작물을 심을 철이 `SavingDays` 넘게 남았으면 재화부터 모으게 한다 (`IsSavingUp`). 그동안 작물은 의뢰의 것이 아니라 팔 것으로 센다: `HasFullRow`, `CountQuestItemsInBag`, `TryGather` 가 함께 본다. 하나만 고치면 게시판과 상자를 오간다.

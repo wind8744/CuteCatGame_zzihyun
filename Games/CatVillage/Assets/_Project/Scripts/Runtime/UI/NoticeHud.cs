@@ -13,7 +13,7 @@ using TMPro;
 namespace CatGames.CatVillage.UI
 {
     /// <summary>
-    /// 핫바 위에 잠깐 뜨는 안내. 가방이 가득 차 넣지 못했을 때(수확, 구매), 출하했을 때, 지금 계절에 심을 수 없는 씨앗을 썼을 때, 물고기를 잡았거나 놓쳤을 때, 요리를 만들었을 때, 먹었을 때, 비싼 요리를 먹거나 씨앗·가구를 팔기 전에 한 번 더 물을 때, 가득 찬 가방에서 팔 것을 고르라고 할 때, 일을 맡겼을 때, 받는 상자의 것을 가방에 넣었을 때, 길이 막혀 가구를 놓지 못했을 때, 가구를 샀거나 만들었을 때, 애완동물에게 먹이를 주거나 골랐을 때, 도감의 새 항목을 처음 얻었을 때, 도감의 기념 가구를 받았을 때, 축제 부스가 닫혀 있거나 축제 가게에서 샀거나 표가 모자랄 때, 축제의 전날에, 칸이 다 찬 설비를 들여다봤을 때, 일꾼에 대해 한 번 일러 줄 때 (WorkHint), 막힌 사람에게 어떻게 하는지 알려 줄 때 (GuideHint) 글자를 보이고, 실제 시간으로 잰 뒤 숨긴다.
+    /// 핫바 위에 잠깐 뜨는 안내. 가방이 가득 차 넣지 못했을 때(수확, 구매), 출하했을 때, 지금 계절에 심을 수 없는 씨앗을 썼을 때, 물고기를 잡았거나 놓쳤을 때, 요리를 만들었을 때, 먹었을 때, 비싼 요리를 먹거나 씨앗·가구를 팔기 전에 한 번 더 물을 때, 가득 찬 가방에서 팔 것을 고르라고 할 때, 일을 맡겼을 때, 받는 상자의 것을 가방에 넣었을 때, 길이 막혀 가구를 놓지 못했을 때, 가구를 샀거나 만들었을 때, 애완동물에게 먹이를 주거나 골랐을 때, 도감의 새 항목을 처음 얻었을 때, 도감의 기념 가구를 받았을 때, 축제 부스가 닫혀 있거나 축제 가게에서 샀거나 표가 모자랄 때, 축제의 전날에, 칸이 다 찬 설비를 들여다봤을 때, 일꾼에 대해 한 번 일러 줄 때 (WorkHint), 막힌 사람에게 어떻게 하는지 알려 줄 때 (GuideHint), 처음 만난 것을 한 줄로 알려 줄 때 (GuideLineGiven) 글자를 보이고, 실제 시간으로 잰 뒤 숨긴다.
     /// 이 컴포넌트는 늘 켜져 버스를 듣고, 글자가 든 판만 켰다 끈다.
     /// 새 항목의 안내와 축제의 전날 안내와 한 번 일러 주는 안내만은 온 자리에서 띄우지 않는다. 기다리게 두었다가 판이 비었을 때 띄운다 (떠 있는 안내를 덮지 않는다).
     /// 한 번 일러 주는 안내 (S18) 는 다시 볼 길이 없어 더 오래 떠 있고 (GameSettings.HintSeconds), HintMinSeconds 를 못 채우고 다른 안내에 덮이면 그 뒤에 다시 뜬다.
@@ -30,7 +30,7 @@ namespace CatGames.CatVillage.UI
         private const int TomorrowNights = 1;
 
         // 한 번 일러 주는 안내들 (더 오래 뜨고, 일찍 덮이면 다시 뜬다).
-        private const Waiting Hints = Waiting.GuideHint | Waiting.AtelierHire | Waiting.AtelierUses;
+        private const Waiting Hints = Waiting.GuideHint | Waiting.AtelierHire | Waiting.AtelierUses | Waiting.GuideLine;
 
         [SerializeField] private GameObject _plate;
         [SerializeField] private TMP_Text _label;
@@ -55,6 +55,10 @@ namespace CatGames.CatVillage.UI
         // 기다리는 (또는 덮여 돌아올) 늦은 힌트의 글자 키.
         private string _guideHintKey;
 
+        // 맡은 첫 만남의 한 줄의 id. 떠 있는 동안에도 갖고 있다 (일찍 덮이면 다시 뜬다). 읽혔다고 알렸으면 _isLineRead 다.
+        private string _lineId;
+        private bool _isLineRead;
+
         // 떠 있는 안내의 표의 키. 글자 대신 이것으로 어느 안내인지 가른다 (언어가 달라도 같다).
         private string _shownKey;
 
@@ -76,6 +80,9 @@ namespace CatGames.CatVillage.UI
             AtelierHire = 4,
             AtelierUses = 8,
             FestivalEve = 16,
+
+            // 급하지 않은 말이라 맨 뒤다. 축제의 한 줄이 "내일은 …" 뒤에 오는 것도 이 차례가 맡는다 (M10f S6).
+            GuideLine = 32,
         }
 
         /// <summary>안내가 떠 있으면 true.</summary>
@@ -115,6 +122,7 @@ namespace CatGames.CatVillage.UI
             _bus.Subscribe<StationBusy>(OnStationBusy);
             _bus.Subscribe<WorkHint>(OnWorkHint);
             _bus.Subscribe<GuideHint>(OnGuideHint);
+            _bus.Subscribe<GuideLineGiven>(OnGuideLineGiven);
             _bus.Subscribe<PetNotice>(OnPetNotice);
             _bus.Subscribe<AlmanacItemDiscovered>(OnAlmanacItemDiscovered);
             _bus.Subscribe<AlmanacRewardClaimed>(OnAlmanacRewardClaimed);
@@ -155,6 +163,7 @@ namespace CatGames.CatVillage.UI
             _bus.Unsubscribe<StationBusy>(OnStationBusy);
             _bus.Unsubscribe<WorkHint>(OnWorkHint);
             _bus.Unsubscribe<GuideHint>(OnGuideHint);
+            _bus.Unsubscribe<GuideLineGiven>(OnGuideLineGiven);
             _bus.Unsubscribe<PetNotice>(OnPetNotice);
             _bus.Unsubscribe<AlmanacItemDiscovered>(OnAlmanacItemDiscovered);
             _bus.Unsubscribe<AlmanacRewardClaimed>(OnAlmanacRewardClaimed);
@@ -183,6 +192,7 @@ namespace CatGames.CatVillage.UI
                 {
                     _shownSeconds += realSeconds;
                     _remainingSeconds -= realSeconds;
+                    ReportLineRead();
                     if (_remainingSeconds <= 0f)
                     {
                         // 내려간 안내가 다 쓰지 못한 시간은 이어서 뜨는 안내에 흐른다.
@@ -225,11 +235,29 @@ namespace CatGames.CatVillage.UI
             {
                 ShowHint(Waiting.AtelierUses, TextKeys.NoticeAtelierUses);
             }
+            else if ((_waiting & Waiting.FestivalEve) != 0)
+            {
+                // 남은 것은 뒤에 선 한 줄뿐이다.
+                _waiting &= Waiting.GuideLine;
+                StringTable table = GameText.CurrentTable();
+                ShowFormat(TextKeys.NoticeFestivalEve, GameText.Get(table, TextKeys.FestivalTitle(_waitingEveSeason)));
+            }
             else
             {
                 _waiting = Waiting.None;
-                StringTable table = GameText.CurrentTable();
-                ShowFormat(TextKeys.NoticeFestivalEve, GameText.Get(table, TextKeys.FestivalTitle(_waitingEveSeason)));
+                ShowHint(Waiting.GuideLine, TextKeys.GuideLine(_lineId));
+                _isLineRead = false;
+                _bus.Publish(new GuideLineShown(_lineId, false));
+            }
+        }
+
+        // 한 줄이 읽을 만큼 떠 있었으면 한 번 알린다.
+        private void ReportLineRead()
+        {
+            if (_shownHint == Waiting.GuideLine && !_isLineRead && _shownSeconds >= _settings.HintMinSeconds)
+            {
+                _isLineRead = true;
+                _bus.Publish(new GuideLineShown(_lineId, true));
             }
         }
 
@@ -433,6 +461,24 @@ namespace CatGames.CatVillage.UI
             if (_shownHint == Waiting.GuideHint)
             {
                 _shownHint = Waiting.None;
+            }
+        }
+
+        // 맡은 줄은 다른 안내가 다 지나간 뒤에 뜬다. 거두면 기다리던 것은 빠지고 떠 있던 것은 바로 내려간다.
+        private void OnGuideLineGiven(GuideLineGiven message)
+        {
+            if (message.Id != null)
+            {
+                _lineId = message.Id;
+                _waiting |= Waiting.GuideLine;
+                return;
+            }
+
+            _waiting &= ~Waiting.GuideLine;
+            if (_shownHint == Waiting.GuideLine && _plate.activeSelf)
+            {
+                _shownHint = Waiting.None;
+                HidePlate();
             }
         }
 

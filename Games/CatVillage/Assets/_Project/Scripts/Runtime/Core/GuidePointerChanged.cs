@@ -8,13 +8,14 @@ namespace CatGames.CatVillage.Core
     /// </summary>
     public readonly struct GuidePointerChanged
     {
-        public GuidePointerChanged(bool hasTarget, Vector3 position, float top, bool isExit, bool isMuted)
+        public GuidePointerChanged(bool hasTarget, Vector3 position, float top, bool isExit, bool isMuted, int step)
         {
             HasTarget = hasTarget;
             Position = position;
             Top = top;
             IsExit = isExit;
             IsMuted = isMuted;
+            Step = step;
         }
 
         /// <summary>가리킬 곳이 있으면 true.</summary>
@@ -31,5 +32,8 @@ namespace CatGames.CatVillage.Core
 
         /// <summary>지금은 가리킬 까닭이 없으면 true (S4): 동작 버튼이 이미 그 일을 하겠다고 하거나 낚싯줄을 드리우고 있다. 꺾쇠가 둘 뜨지 않게 한다.</summary>
         public bool IsMuted { get; }
+
+        /// <summary>할 일의 번호. 목표나 가리킬 것의 종류가 바뀔 때마다 는다: 같은 목표 안에서도 심기가 물 주기로 바뀌면 가리킴이 다시 잠깐 보인다 (S6).</summary>
+        public int Step { get; }
     }
 }

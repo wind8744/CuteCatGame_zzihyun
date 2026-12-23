@@ -235,6 +235,14 @@ namespace CatGames.CatVillage.Tests
             Tick();
             Assert.IsFalse(Pointer.IsShown, "거둔 힌트에 다시 보인다");
 
+            // 같은 목표 안에서 할 일이 바뀌었다 (심기 뒤의 물 주기).
+            Vector3 next = CameraSpot(2f, 0f);
+            bus.Publish(new GuidePointerChanged(true, next, next.y + 0.5f, false, false, 1));
+            Tick();
+            Assert.IsTrue(Pointer.IsShown, "할 일이 바뀌었는데 가리키지 않는다");
+            PassPointerSeconds();
+            Assert.IsFalse(Pointer.IsShown);
+
             ShowGoal(GuideGoalKind.Ship, 0, 0, false);
             Tick();
             PassPointerSeconds();
@@ -562,7 +570,7 @@ namespace CatGames.CatVillage.Tests
 
         private static void PointAt(Vector3 world, bool isMuted)
         {
-            Services.Get<EventBus>().Publish(new GuidePointerChanged(true, world, world.y + 0.5f, false, isMuted));
+            Services.Get<EventBus>().Publish(new GuidePointerChanged(true, world, world.y + 0.5f, false, isMuted, 0));
         }
 
         // 화면 가운데에서 그만큼 (칸) 떨어진 월드의 자리.

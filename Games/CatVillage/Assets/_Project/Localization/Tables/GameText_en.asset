@@ -1366,6 +1366,78 @@ MonoBehaviour:
     m_Localized: Press again to sell {0}
     m_Metadata:
       m_Items: []
+  - m_Id: 5301366728679424
+    m_Localized: The map takes you there
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5301366732873728
+    m_Localized: Hold and walk to go on
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5301366732873729
+    m_Localized: Watered crops grow offline
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5301366732873730
+    m_Localized: Say hi daily to get closer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5301366732873731
+    m_Localized: You can gift what you hold
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5301366732873732
+    m_Localized: You can deliver in parts
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5301366732873733
+    m_Localized: Wild finds change every day
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5301366732873734
+    m_Localized: Press when the ! pops up
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5301366732873735
+    m_Localized: 'Feed it 3 days: friends!'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5301366732873736
+    m_Localized: New finds go on the shelf
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5301366732873737
+    m_Localized: Eating a dish speeds you up
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5301366732873738
+    m_Localized: Place it inside your home
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5301366732873739
+    m_Localized: Make furniture from finds
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5301366732873740
+    m_Localized: Care today, gift tomorrow
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5301366732873741
+    m_Localized: Close friends help you work
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5301366732873742
+    m_Localized: Keep one thing for the fair
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5301366732873743
+    m_Localized: Rain waters the field
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5301366732873744
+    m_Localized: It won't ripen this season
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

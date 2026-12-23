@@ -84,6 +84,15 @@ namespace CatGames.CatVillage.Editor.Tests
         }
 
         [Test]
+        public void GuideLine_ForEveryLine_IsInTable()
+        {
+            foreach (GuideLine line in PlaceholderGuide.CreateLines())
+            {
+                AssertInTable(TextKeys.GuideLine(line.Id));
+            }
+        }
+
+        [Test]
         public void WorkJob_ForEveryJob_IsInTable()
         {
             var work = AssetDatabase.LoadAssetAtPath<WorkSettings>(WorkSettingsAssetPath);

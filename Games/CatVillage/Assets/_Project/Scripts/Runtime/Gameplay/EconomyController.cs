@@ -42,6 +42,21 @@ namespace CatGames.CatVillage.Gameplay
         /// <summary>출하 상자에 든 아이템의 수 (모든 종류의 합).</summary>
         public int ShippedCount => _shipment.TotalCount;
 
+        /// <summary>출하 상자에 든 것을 오늘 다 팔면 받을 재화. 할당이 없다.</summary>
+        public int ShippedCoins
+        {
+            get
+            {
+                int coins = 0;
+                for (int i = 0; i < _shipment.EntryCount; i++)
+                {
+                    coins += _shipment.GetCount(i) * _catalog.GetSellPrice(_shipment.GetItemId(i));
+                }
+
+                return coins;
+            }
+        }
+
         public string SaveId => SaveSectionId;
 
         public int SaveVersion => SaveSectionVersion;

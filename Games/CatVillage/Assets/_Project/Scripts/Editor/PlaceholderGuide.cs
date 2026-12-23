@@ -4,13 +4,14 @@ using UnityEditor;
 using UnityEngine;
 using CatGames.CatVillage.Core;
 using CatGames.CatVillage.Data;
+using CatGames.CatVillage.Gameplay;
 using static CatGames.CatVillage.Editor.EditorAssetUtil;
 
 namespace CatGames.CatVillage.Editor
 {
     /// <summary>
-    /// 안내의 목표 표와 수치 (M10f S3). 아래의 표가 SO_GuideSettings_Main 의 값의 원본이다. 반복 실행해도 같은 결과다.
-    /// 이끄는 범위를 줄이려면 CreateGoals 의 줄만 빼고 빌더를 다시 돌린다. 코드와 저장 형식은 그대로다 (저장에 남은 뺀 줄의 id 는 아무 일도 하지 않는다).
+    /// 안내의 목표 표와 첫 만남의 한 줄의 표와 수치 (M10f S3, S6). 아래의 표가 SO_GuideSettings_Main 의 값의 원본이다. 반복 실행해도 같은 결과다.
+    /// 이끄는 범위를 줄이려면 CreateGoals 나 CreateLines 의 줄만 빼고 빌더를 다시 돌린다. 코드와 저장 형식은 그대로다 (저장에 남은 뺀 줄의 id 는 아무 일도 하지 않는다).
     /// </summary>
     internal static class PlaceholderGuide
     {
@@ -30,8 +31,8 @@ namespace CatGames.CatVillage.Editor
         private const float PopSeconds = 0.3f;
         private const int SteadyGoals = 5;
 
-        // 상자에서 마을로 나가는 길 (24칸) 이 걸어서 8초쯤이다. 6초면 농장 가운데에서 사라져 다음 힌트까지 갈 곳이 없다 (S5 의 자동 주행).
-        private const float PointerSeconds = 10f;
+        // 마을 문에서 가게까지 (34칸) 가 걸어서 11초쯤이다. 그보다 짧으면 길 가운데에서 사라져 다음 힌트까지 갈 곳이 없다 (S5, S6 의 자동 주행).
+        private const float PointerSeconds = 13f;
         private const float PointerFadeSeconds = 0.2f;
         private const float PointerGap = 10f;
         private const float HopHeight = 12f;
@@ -42,6 +43,14 @@ namespace CatGames.CatVillage.Editor
         private const float HintRefusalSeconds = 6f;
         private const float LongFrameSeconds = 0.5f;
         private const float NudgeSeconds = 4f;
+
+        // 첫 만남의 한 줄 (S6, 시작값).
+        private const float LineGapSeconds = 20f;
+        private const int LineHoldDays = 2;
+
+        // 재화를 다 모은 뒤 의뢰의 작물 스물을 심어 거두기까지 닷새쯤이고, 그 배를 남긴다.
+        private const int SavingDays = 10;
+        private const int RepeatPresses = 3;
 
         // 좌우, 아래, 위. 가리킴의 틀은 목표 판의 아랫변(176)과 획득 알약의 윗변(272) 밖이고, 대상의 틀은 위 띠의 아랫변(108)과 안내 판의 윗변(96) 밖이다.
         private static readonly Vector3 s_pointerFrame = new Vector3(24f, 280f, 184f);
@@ -69,10 +78,64 @@ namespace CatGames.CatVillage.Editor
             };
         }
 
-        /// <summary>표가 맞는지 본다. 어긋나면 InvalidOperationException 이다. 에셋을 건드리지 않는다.</summary>
+        /// <summary>
+        /// 첫 만남의 한 줄의 표. 여럿이 기다리면 위의 것이 먼저다: 지금이 아니면 뜻이 없는 것, 오늘까지인 것, 언제든 되는 것의 차례다.
+        /// id 는 저장에 남고 글자 키의 끝이기도 하므로 (notice.line.&lt;id&gt;) 내보낸 뒤에는 바꾸지 않는다. 호출마다 새 배열이다.
+        /// </summary>
+        internal static GuideLine[] CreateLines()
+        {
+            return new[]
+            {
+                new GuideLine("fishing", GuideLineKind.Fishing),
+                new GuideLine("seasonEnd", GuideLineKind.SeasonEnd),
+                new GuideLine("pet", GuideLineKind.Pet),
+                new GuideLine("map", GuideLineKind.Map),
+                new GuideLine("festival", GuideLineKind.Festival),
+                new GuideLine("rain", GuideLineKind.Rain),
+                new GuideLine("repeat", GuideLineKind.Repeat),
+                new GuideLine("offline", GuideLineKind.Offline),
+                new GuideLine("neighbor", GuideLineKind.Neighbor),
+                new GuideLine("gift", GuideLineKind.Gift),
+                new GuideLine("board", GuideLineKind.Board),
+                new GuideLine("forage", GuideLineKind.Forage),
+                new GuideLine("ranch", GuideLineKind.Ranch),
+                new GuideLine("almanac", GuideLineKind.Almanac),
+                new GuideLine("kitchen", GuideLineKind.Kitchen),
+                new GuideLine("furniture", GuideLineKind.Furniture),
+                new GuideLine("craft", GuideLineKind.Craft),
+                new GuideLine("worker", GuideLineKind.Worker),
+            };
+        }
+
+        /// <summary>두 표가 맞는지 본다. 어긋나면 InvalidOperationException 이다. 에셋을 건드리지 않는다.</summary>
         internal static void Validate()
         {
             Validate(CreateGoals());
+            Validate(CreateLines());
+        }
+
+        /// <summary>받은 한 줄의 표를 본다. 테스트가 틀린 표를 넣어 본다.</summary>
+        internal static void Validate(GuideLine[] lines)
+        {
+            var ids = new HashSet<string> { GuideGoal.PressedLineId, GuideGoal.WalkedLineId };
+            var kinds = new HashSet<GuideLineKind>();
+            foreach (GuideLine line in lines)
+            {
+                if (string.IsNullOrEmpty(line.Id) || !ids.Add(line.Id))
+                {
+                    throw Invalid("한 줄의 id 가 비었거나 겹치거나 이미 다른 뜻으로 저장에 남는 id 다: " + line.Id);
+                }
+
+                if (line.Kind == GuideLineKind.None || !Enum.IsDefined(typeof(GuideLineKind), line.Kind) || !kinds.Add(line.Kind))
+                {
+                    throw Invalid("한 줄의 표에 쓸 수 없거나 겹치는 때다: " + line.Id + " = " + line.Kind);
+                }
+            }
+
+            if (lines.Length > GuideLineQueue.MaxRows)
+            {
+                throw Invalid("한 줄이 너무 많다: " + lines.Length);
+            }
         }
 
         /// <summary>받은 표로 같은 것을 본다. 테스트가 틀린 표를 넣어 본다.</summary>
@@ -136,6 +199,18 @@ namespace CatGames.CatVillage.Editor
                 row.FindPropertyRelative("_picture").intValue = (int)goals[i].Picture;
             }
 
+            GuideLine[] lines = CreateLines();
+            SerializedProperty lineRows = serialized.FindProperty("_lines");
+            lineRows.ClearArray();
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            lineRows.arraySize = lines.Length;
+            for (int i = 0; i < lines.Length; i++)
+            {
+                SerializedProperty row = lineRows.GetArrayElementAtIndex(i);
+                row.FindPropertyRelative("_id").stringValue = lines[i].Id;
+                row.FindPropertyRelative("_kind").intValue = (int)lines[i].Kind;
+            }
+
             serialized.FindProperty("_makeRoomPicture").intValue = (int)ActionKind.Ship;
             serialized.FindProperty("_findGoodsPicture").intValue = (int)ActionKind.Forage;
             serialized.FindProperty("_pointerFrame").vector3Value = s_pointerFrame;
@@ -158,6 +233,10 @@ namespace CatGames.CatVillage.Editor
             SetFloat(settings, "_hintRefusalSeconds", HintRefusalSeconds);
             SetFloat(settings, "_longFrameSeconds", LongFrameSeconds);
             SetFloat(settings, "_nudgeSeconds", NudgeSeconds);
+            SetFloat(settings, "_lineGapSeconds", LineGapSeconds);
+            SetInt(settings, "_lineHoldDays", LineHoldDays);
+            SetInt(settings, "_savingDays", SavingDays);
+            SetInt(settings, "_repeatPresses", RepeatPresses);
             SetFloat(settings, "_pointerStep", PointerStep);
             SetFloat(settings, "_pointerSwitchCells", PointerSwitchCells);
         }

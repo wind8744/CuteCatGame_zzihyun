@@ -56,6 +56,17 @@ namespace CatGames.CatVillage.Data
         [Tooltip("Before the first press (or step) ever, the button (or the stick) hops each time this long passes.")]
         [SerializeField, Min(0.5f)] private float _nudgeSeconds = 4f;
 
+        [Header("One line at the first meeting")]
+        [Tooltip("When several wait, the upper one is said first.")]
+        [SerializeField] private GuideLine[] _lines = Array.Empty<GuideLine>();
+        [Tooltip("From one line being read to the next one.")]
+        [SerializeField, Min(0f)] private float _lineGapSeconds = 20f;
+        [Tooltip("No lines on day 1, and none while a first-day goal is still shown up to this day. Later they come anyway: someone who never ships still meets neighbors.")]
+        [SerializeField, Min(1)] private int _lineHoldDays = 2;
+        [SerializeField, Min(0)] private int _savingDays = 10;
+        [Tooltip("The same field job pressed one cell at a time this many times in a row.")]
+        [SerializeField, Min(2)] private int _repeatPresses = 3;
+
         /// <summary>목표의 수.</summary>
         public int GoalCount => _goals.Length;
 
@@ -119,6 +130,21 @@ namespace CatGames.CatVillage.Data
         /// <summary>첫 누름과 첫 걸음 전에 버튼과 스틱이 튀는 간격.</summary>
         public float NudgeSeconds => _nudgeSeconds;
 
+        /// <summary>첫 만남의 한 줄의 수.</summary>
+        public int LineCount => _lines.Length;
+
+        /// <summary>한 줄을 읽은 뒤 다음 줄까지 (초).</summary>
+        public float LineGapSeconds => _lineGapSeconds;
+
+        /// <summary>의뢰의 작물을 심을 수 있는 날이 모두 이만큼 남아 있는 동안은 거둔 것을 내기보다 팔아 재화부터 모으라고 이끈다.</summary>
+        public int SavingDays => _savingDays;
+
+        /// <summary>첫날의 목표가 남아 있으면 이 날까지는 한 줄을 미룬다. 첫날에는 늘 미룬다.</summary>
+        public int LineHoldDays => _lineHoldDays;
+
+        /// <summary>같은 밭일을 이만큼 잇따라 한 칸씩 따로 누르면 이어서 하는 법을 말한다.</summary>
+        public int RepeatPresses => _repeatPresses;
+
         /// <summary>
         /// 가리킴이 늘 보이는 목표면 true: 표의 앞쪽 몇 줄 (첫날의 흐름)과, 막혀서 잠깐 바뀐 두 상태 (가방 비우기, 팔 것 모으기). 할당이 없다.
         /// 두 상태는 다른 할 일이 없을 때만 나온다. 밭에서 상자까지는 PointerSeconds 보다 오래 걸려, 숨기면 가는 길에 갈 곳을 잃는다 (S5 의 자동 주행).
@@ -145,6 +171,12 @@ namespace CatGames.CatVillage.Data
         public GuideGoal GetGoal(int index)
         {
             return _goals[index];
+        }
+
+        /// <summary>index 번째 한 줄. 위의 것이 먼저다.</summary>
+        public GuideLine GetGuideLine(int index)
+        {
+            return _lines[index];
         }
 
         /// <summary>표의 줄이 아닌 상태(가방 비우기, 팔 것 모으기)의 그림. 그 밖에는 None 이다.</summary>

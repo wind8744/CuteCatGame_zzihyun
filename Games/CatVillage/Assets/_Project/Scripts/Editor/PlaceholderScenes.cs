@@ -1012,6 +1012,7 @@ namespace CatGames.CatVillage.Editor
             // 안내의 주인 (M10f). 화면이 없다: 다른 주인들을 읽어 지금의 목표와 가리킬 곳을 알리기만 한다.
             var guideObject = new GameObject(GuideRootName);
             var guide = guideObject.AddComponent<GuideController>();
+            var guideLines = guideObject.AddComponent<GuideLines>();
 
             // 자식 순서가 그리는 순서다. 떨어지는 무늬는 맨 아래에 그려진다. 시계, 날씨, 재화, 핫바, 가게 창, 안내, 대사 창은 페이더에 함께 가려지고, 두 패널은 페이더 위에 그려진다.
             // 그래서 지역 전환과 잠자기 흐름 중에는 핫바가 눌리지 않는다 (페이더와 패널이 그 위에서 탭을 가로챈다).
@@ -1266,6 +1267,25 @@ namespace CatGames.CatVillage.Editor
             SetObject(guide, "_forage", forage);
             SetObject(guide, "_player", controller);
             SetObject(guide, "_playerMover", player.GetComponent<CatMover>());
+
+            SetObject(guideLines, "_guide", guide);
+            SetObject(guideLines, "_settings", guideSettings);
+            SetObject(guideLines, "_catalog", catalog);
+            SetObject(guideLines, "_seasons", seasons);
+            SetObject(guideLines, "_wild", wildSettings);
+            SetObject(guideLines, "_workSettings", workSettings);
+            SetObject(guideLines, "_decorSettings", decorSettings);
+            SetObject(guideLines, "_player", controller);
+            SetObject(guideLines, "_inventory", inventory);
+            SetObject(guideLines, "_residents", residentController);
+            SetObject(guideLines, "_quests", questController);
+            SetObject(guideLines, "_ranch", ranchController);
+            SetObject(guideLines, "_work", workController);
+            SetObject(guideLines, "_pets", petController);
+            SetObject(guideLines, "_almanac", almanac);
+            SetObject(guideLines, "_cooking", cooking);
+            SetObject(guideLines, "_decor", decor);
+            SetObject(guideLines, "_festival", festival);
 
             SetObject(questController, "_quest", quest);
             SetObject(questController, "_inventory", inventory);

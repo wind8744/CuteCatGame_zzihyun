@@ -1363,6 +1363,78 @@ MonoBehaviour:
     m_Key: notice.shipConfirm
     m_Metadata:
       m_Items: []
+  - m_Id: 5301366728679424
+    m_Key: notice.line.map
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5301366732873728
+    m_Key: notice.line.repeat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5301366732873729
+    m_Key: notice.line.offline
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5301366732873730
+    m_Key: notice.line.neighbor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5301366732873731
+    m_Key: notice.line.gift
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5301366732873732
+    m_Key: notice.line.board
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5301366732873733
+    m_Key: notice.line.forage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5301366732873734
+    m_Key: notice.line.fishing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5301366732873735
+    m_Key: notice.line.pet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5301366732873736
+    m_Key: notice.line.almanac
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5301366732873737
+    m_Key: notice.line.kitchen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5301366732873738
+    m_Key: notice.line.furniture
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5301366732873739
+    m_Key: notice.line.craft
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5301366732873740
+    m_Key: notice.line.ranch
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5301366732873741
+    m_Key: notice.line.worker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5301366732873742
+    m_Key: notice.line.festival
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5301366732873743
+    m_Key: notice.line.rain
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5301366732873744
+    m_Key: notice.line.seasonEnd
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

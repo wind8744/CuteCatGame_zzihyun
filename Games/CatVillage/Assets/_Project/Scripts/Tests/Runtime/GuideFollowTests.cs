@@ -25,6 +25,8 @@ namespace CatGames.CatVillage.Tests
     /// 하는 것: 화면 조이스틱을 끌고 버튼과 칸을 누른다. 화면에 보이는 걸을 수 있는 칸으로만 걷는다. 목표의 종류에 따라 갈리는 코드는 없다: 갈리면 시험이 게임을 아는 것이다.
     /// 규칙은 셋이다. 가리킴이 있으면 그리로 걷고, 가리킴이 없고 버튼이 켜져 있으면 누르고, 고를 칸이 또렷하면 그 칸을 누른다.
     /// 배속은 걸음을 거칠게 해 결과를 바꾸므로 쓰지 않는다. 대신 한 프레임이 늘 30분의 1초인 게임을 컴퓨터가 그릴 수 있는 만큼 빨리 그린다.
+    /// 축사까지의 주행 (S6) 은 며칠을 가므로 사람의 상식을 넷 더한다: 버튼이 안내가 시킨 일일 때만 누른다, 가게에서는 목표 판에 이름이 있는 작물의 씨앗을 모자란 만큼 (이름이 없으면 맨 위의 것을 열 개까지) 산다,
+    /// 낚싯대를 들라는 말을 한 번 읽었으면 기억한다, 눈에 보이는 곳으로 걷던 중이면 가리킴이 옅어져도 마저 간다. 지도는 쓰지 않고 날은 침대에서 넘긴다.
     /// 안내의 시계 (가리킴이 보이는 시간, 늦은 힌트, 도장) 도 게임의 시간으로 흘린다. 그래서 가리킴이 너무 일찍 사라지면 여기서도 막힌다.
     /// CATVILLAGE_MEASURE_DIR 이 있으면 배속 없이 한 번 달려 first-session.csv 에 시간과 누름을 덧붙인다 (FirstSessionTests 와 같은 파일).
     /// </summary>
@@ -40,7 +42,14 @@ namespace CatGames.CatVillage.Tests
         private const string TailName = "Tail";
         private const string MeasureDirectoryVariable = "CATVILLAGE_MEASURE_DIR";
         private const string MeasureFileName = "first-session.csv";
+        private const string RanchFileName = "guide-ranch.txt";
         private const int MeasureTimeoutMilliseconds = 300000;
+
+        // 축사까지의 주행: 실제 시간의 한도, 넘으면 실패로 치는 날, 이름 없이 살 때 사는 수와 한 번 열어 누르는 한도.
+        private const float LongRunSeconds = 150f;
+        private const int MaxRanchDays = 12;
+        private const int FewSeeds = 10;
+        private const int MaxShopPresses = 12;
 
         // 캣닙이 다 자라는 날수.
         private const int CatnipDays = 2;
@@ -97,10 +106,14 @@ namespace CatGames.CatVillage.Tests
         private readonly List<string> _diary = new List<string>();
         private readonly Dictionary<Vector2Int, int> _visits = new Dictionary<Vector2Int, int>();
 
+        private readonly List<string> _lines = new List<string>();
+
         private EventBus _bus;
         private PhoneView _view;
         private Transform _hud;
         private GuideController _guide;
+        private GuideLines _guideLines;
+        private ItemCatalog _catalog;
         private GuideGoalPlate _plate;
         private GuidePointer _pointer;
         private ActionPadButton _button;
@@ -113,6 +126,15 @@ namespace CatGames.CatVillage.Tests
         private bool _isLeftHanded;
         private int _presses;
         private float _runSeconds;
+
+        // 며칠의 주행 (S6): 지금 창에서 누른 수, 창에서 산 수, 조작할 수 있던 시간 (초), 축사를 고친 날과 그때까지의 누름과 시간.
+        private bool _isLongRun;
+        private int _windowPresses;
+        private int _bought;
+        private float _freeSeconds;
+        private int _barnDay;
+        private int _barnPresses;
+        private float _barnTime;
         private string _shots;
 
         private static IEnumerable<string> FirstDays()
@@ -132,6 +154,9 @@ namespace CatGames.CatVillage.Tests
             if (_bus != null)
             {
                 _bus.Unsubscribe<GuideHint>(OnHinted);
+                _bus.Unsubscribe<GuideLineShown>(OnLineShown);
+                _bus.Unsubscribe<DayShown>(OnDayShown);
+                _bus.Unsubscribe<QuestDelivered>(OnQuestDelivered);
                 _bus = null;
             }
 
@@ -177,6 +202,36 @@ namespace CatGames.CatVillage.Tests
                 Path.Combine(directory, MeasureFileName),
                 "guide,TOTAL-first-coins," + _presses + "," + _runSeconds.ToString("F2", CultureInfo.InvariantCulture) + "," + Cycle.Day + ","
                 + Cycle.MinuteOfDay + "\nguide,coins," + Economy.Coins + "\n" + Diary() + "\n");
+        }
+
+        // ------------------------------------------------------------------ 축사까지 (S6)
+
+        [UnityTest]
+        [Timeout(MeasureTimeoutMilliseconds)]
+        public IEnumerator NewGame_FollowingOnlyTheGuide_OpensTheRanch()
+        {
+            yield return StartNewGame();
+            yield return Open("se-right-ko");
+            _isLongRun = true;
+            _bus.Subscribe<GuideLineShown>(OnLineShown);
+            _bus.Subscribe<DayShown>(OnDayShown);
+            _bus.Subscribe<QuestDelivered>(OnQuestDelivered);
+            yield return Follow(true, "ranch", () => _plate.Goal == GuideGoalKind.Farewell || Cycle.Day > MaxRanchDays, LongRunSeconds);
+
+            string total = "축사 " + _barnDay + "일째·누름 " + _barnPresses + "·" + (_barnTime / 60f).ToString("F0", CultureInfo.InvariantCulture)
+                + "분, 동물까지 " + Cycle.Day + "일째·누름 " + _presses + ", 힌트 " + _hints.Count + ", 한 줄 " + _lines.Count + " (" + string.Join(" ", _lines) + ")";
+            TestContext.Out.WriteLine(total);
+            string directory = Environment.GetEnvironmentVariable(MeasureDirectoryVariable);
+            if (!string.IsNullOrEmpty(directory))
+            {
+                Directory.CreateDirectory(directory);
+                File.WriteAllText(Path.Combine(directory, RanchFileName), total + "\n" + Diary() + "\n");
+            }
+
+            Assert.AreEqual(GuideGoalKind.Farewell, _plate.Goal, total + "\n" + Diary());
+            Assert.Greater(_barnDay, 0, total);
+            CollectionAssert.AllItemsAreUnique(_lines, total);
+            CollectionAssert.IsSubsetOf(new[] { "map", "repeat", "offline", "neighbor", "board", "forage", "fishing", "ranch" }, _lines, "길에서 만난 것의 한 줄이 빠졌다. " + total);
         }
 
         // ------------------------------------------------------------------ 막다른 상태 (§3.5)
@@ -235,8 +290,9 @@ namespace CatGames.CatVillage.Tests
         // ------------------------------------------------------------------ 보고 움직이기
 
         // 재화의 글자가 0 이 아니게 될 때까지, 화면에 보이는 대로 한다.
-        private IEnumerator Follow(bool isFast, string name, Func<bool> isDone = null)
+        private IEnumerator Follow(bool isFast, string name, Func<bool> isDone = null, float limit = 0f)
         {
+            limit = limit > 0f ? limit : isFast ? RunSeconds : MeasureRunSeconds;
             if (isFast)
             {
                 Time.captureDeltaTime = FrameSeconds;
@@ -244,17 +300,18 @@ namespace CatGames.CatVillage.Tests
             }
 
             float started = Time.realtimeSinceStartup;
-            while (_coins.Text == NoCoinsText && (isDone == null || !isDone()))
+            while ((_isLongRun || _coins.Text == NoCoinsText) && (isDone == null || !isDone()))
             {
-                if (Time.realtimeSinceStartup - started > (isFast ? RunSeconds : MeasureRunSeconds))
+                if (Time.realtimeSinceStartup - started > limit)
                 {
                     SaveShot(name + "-stuck");
-                    Assert.Fail("안내만 보고는 첫 재화까지 가지 못했다. " + Diary());
+                    Assert.Fail("안내만 보고는 끝까지 가지 못했다. " + Diary());
                 }
 
                 if (_plate.IsVisible && !_plate.IsStamping && (_goals.Count == 0 || _goals[_goals.Count - 1] != _plate.Goal))
                 {
                     _goals.Add(_plate.Goal);
+                    ForgetPlaces();
                     Note(_plate.Goal + " '" + _plate.Text + "'");
 
                     // 새 목표를 읽는 동안 가리킴이 나타난다.
@@ -270,11 +327,15 @@ namespace CatGames.CatVillage.Tests
                 {
                     yield return Press((RectTransform)HotbarSlot(slot), "칸 " + slot);
                 }
+                else if (NeedsRod(out int rod))
+                {
+                    yield return HoldRod(rod);
+                }
                 else if (_pointer.IsShown)
                 {
                     yield return WalkWhereItPoints();
                 }
-                else if (_plate.IsVisible && !_plate.IsStamping && _button.ShownKind != ActionKind.None)
+                else if (_plate.IsVisible && !_plate.IsStamping && _button.ShownKind != ActionKind.None && IsWorthPressing())
                 {
                     yield return PressAction();
                 }
@@ -295,11 +356,16 @@ namespace CatGames.CatVillage.Tests
         {
             yield return null;
             float extra = Time.deltaTime - Time.unscaledDeltaTime;
+            bool isFree = _guide.IsPlayerFree;
+            _freeSeconds += isFree ? Time.deltaTime : 0f;
             if (extra > 0f)
             {
                 _plate.Advance(extra);
-                _pointer.Advance(extra);
+
+                // 창과 페이드는 실제 시간으로 돈다. 그동안의 가리킴까지 게임의 시간으로 흘리면 보이기도 전에 닳는다.
+                _pointer.Advance(isFree ? extra : 0f);
                 Notice.Advance(extra);
+                _guideLines.Advance(extra);
                 if (Player.enabled && !World.IsTransitioning)
                 {
                     _guide.Help(extra);
@@ -310,8 +376,134 @@ namespace CatGames.CatVillage.Tests
         private bool TryFindWindowButton(out RectTransform button)
         {
             button = SleepConfirm.IsOpen ? ButtonNamed(SleepConfirm, PrimaryButtonName)
-                : SummaryPanel.IsOpen ? ButtonNamed(SummaryPanel, PrimaryButtonName) : null;
+                : SummaryPanel.IsOpen ? ButtonNamed(SummaryPanel, PrimaryButtonName)
+                : DialoguePanel.IsOpen ? ButtonNamed(DialoguePanel, PrimaryButtonName)
+                : Board.IsOpen ? BoardButton()
+                : Shop.IsOpen ? ShopButton() : null;
+            if (button == null)
+            {
+                _windowPresses = 0;
+                _bought = 0;
+            }
+
             return button != null;
+        }
+
+        // 게시판: 내기를 한 번 누르고 닫는다.
+        private RectTransform BoardButton()
+        {
+            return ButtonNamed(Board, _windowPresses++ == 0 && !Board.IsCompletedShown ? DeliverButtonName : CloseButtonName);
+        }
+
+        // 가게: 목표 판에 이름이 있는 작물의 씨앗을 모자란 만큼, 이름이 없으면 맨 위의 것을 열 개까지 사고 닫는다. 열 개가 필요하고 살 수 있으면 여러 개 버튼이다.
+        private RectTransform ShopButton()
+        {
+            int row = -1;
+            int wanted = 0;
+            for (int i = 0; i < Shop.RowCount; i++)
+            {
+                CropDefinition crop = _catalog.TryGetItem(Shop.GetRowItemId(i), out ItemDefinition seed) ? seed.Crop : null;
+                if (crop != null && IsNamed(crop.Produce))
+                {
+                    row = i;
+                    wanted = CountMissing() - CountGrowing(crop) - Bag.CountOf(seed.Id);
+                }
+            }
+
+            if (row < 0)
+            {
+                row = 0;
+                wanted = FewSeeds - _bought;
+            }
+
+            bool isMany = wanted >= Shop.BulkCount && Shop.IsRowBuyManyable(row);
+            if (wanted < 1 || !(isMany || Shop.IsRowBuyable(row)) || _windowPresses > MaxShopPresses)
+            {
+                return ButtonNamed(Shop, CloseButtonName);
+            }
+
+            _windowPresses++;
+            _bought += isMany ? Shop.BulkCount : 1;
+            return ButtonNamed(ShopRow(row), isMany ? BuyManyButtonName : BuyButtonName);
+        }
+
+        // 목표 판의 글에 그 아이템의 이름이 있다.
+        private bool IsNamed(ItemDefinition item)
+        {
+            return item != null && _plate.Text.Contains(GameText.Get(GameText.CurrentTable(), TextKeys.ItemName(item.Id)));
+        }
+
+        // 목표 판의 "3/10" 에서 모자란 수.
+        private int CountMissing()
+        {
+            string[] parts = _plate.Text.Substring(_plate.Text.LastIndexOf(' ') + 1).Split('/');
+            return parts.Length == 2 && int.TryParse(parts[0], out int have) && int.TryParse(parts[1], out int need) ? need - have : 0;
+        }
+
+        // 밭에 심어 둔 그 작물의 수 (사람은 심은 것을 보고 기억한다).
+        private int CountGrowing(CropDefinition crop)
+        {
+            int count = 0;
+            for (int i = 0; i < Farm.PlotCount; i++)
+            {
+                count += Farm.GetPlot(i).CropId == crop.Id ? crop.HarvestCount : 0;
+            }
+
+            return count;
+        }
+
+        // 버튼의 일이 안내가 시킨 일인지 (지나가는 이웃에게 말을 걸지 않는다), 줄을 드리웠으면 느낌표를 기다린다.
+        private bool IsWorthPressing()
+        {
+            return !_isLongRun || (_button.ShownKind != ActionKind.Reel && (Pointed().IsMuted || _button.ShownKind == ActionKind.ReelBite));
+        }
+
+        // "낚싯대를 들고 물 앞에 서요" 를 읽은 뒤로는 물 앞에서 낚싯대를 고른다.
+        private bool NeedsRod(out int rod)
+        {
+            rod = Inventory.NoSelection;
+            if (!_hints.Contains(TextKeys.NoticeGuideFish) || !_pointer.IsShown || !_pointer.IsInside)
+            {
+                return false;
+            }
+
+            Region region = World.CurrentRegion;
+            Vector2Int water = region.WorldToCell(PointedThing());
+            if (!FindLoadedWorld().IsWater(region.Id, water) || (water - PlayerCell).sqrMagnitude > 2)
+            {
+                return false;
+            }
+
+            for (int i = 0; i < Hotbar.SlotCount; i++)
+            {
+                rod = Hotbar.GetItemId(i) == PlayModeTestHelpers.RodItemId ? i : rod;
+            }
+
+            return rod != Inventory.NoSelection && !Hotbar.IsSelected(rod);
+        }
+
+        private IEnumerator HoldRod(int rod)
+        {
+            if (!Hotbar.IsExpanded)
+            {
+                yield return Press((RectTransform)HotbarToggle(), "가방");
+            }
+
+            yield return Press((RectTransform)HotbarSlot(rod), "낚싯대");
+        }
+
+        // 다른 목표나 다른 지역이면 가 본 칸을 꺼릴 까닭이 없다.
+        private void ForgetPlaces()
+        {
+            if (_isLongRun)
+            {
+                _visits.Clear();
+            }
+        }
+
+        private static WorldDefinition FindLoadedWorld()
+        {
+            return PlayModeTestHelpers.FindLoadedAsset<WorldDefinition>();
         }
 
         // 펼친 판에 옅은 칸이 섞여 있으면 고르라는 것이다. 또렷한 첫 칸을 고르고, 이미 골랐으면 누르지 않는다.
@@ -334,13 +526,19 @@ namespace CatGames.CatVillage.Tests
                 {
                     return false;
                 }
-                else if (slot == Inventory.NoSelection && Hotbar.HasIcon(i))
+                else if (Hotbar.HasIcon(i) && (slot == Inventory.NoSelection || (_isLongRun && !IsNamedSeed(slot) && IsNamedSeed(i))))
                 {
                     slot = i;
                 }
             }
 
             return hasDimmed && slot != Inventory.NoSelection;
+        }
+
+        // 그 칸이 목표 판에 이름이 있는 작물의 씨앗이다.
+        private bool IsNamedSeed(int slot)
+        {
+            return _catalog.TryGetItem(Hotbar.GetItemId(slot), out ItemDefinition item) && item.Crop != null && IsNamed(item.Crop.Produce);
         }
 
         private IEnumerator PressAction()
@@ -391,7 +589,8 @@ namespace CatGames.CatVillage.Tests
         private string Seen()
         {
             return _plate.Text + _plate.IsStamping + _button.ShownKind + _button.ShownDetail + _pointer.IsShown + Hotbar.IsExpanded
-                + Hotbar.SelectedIndex + Notice.IsVisible + Notice.Text + SleepConfirm.IsOpen + SummaryPanel.IsOpen;
+                + Hotbar.SelectedIndex + Notice.IsVisible + Notice.Text + SleepConfirm.IsOpen + SummaryPanel.IsOpen
+                + DialoguePanel.IsOpen + Board.IsOpen + Shop.IsOpen + _coins.Text;
         }
 
         // 가리킴이 대상 곁에 떠 있으면 그 대상으로, 화면 가장자리에 서 있으면 그쪽으로 몇 칸 걷는다. 가리킴이 숨으면 (버튼에 할 일이 떴다) 바로 멈춘다.
@@ -445,8 +644,10 @@ namespace CatGames.CatVillage.Tests
 
         private bool HasToLookAgain(Region region, bool wasInside)
         {
-            return !_pointer.IsShown || _pointer.IsInside != wasInside || World.CurrentRegion != region
-                || SleepConfirm.IsOpen || SummaryPanel.IsOpen;
+            // 화면에 보이는 곳으로 걷던 사람은 가리킴이 옅어져도 마저 간다.
+            bool isFaded = _isLongRun && wasInside && Pointed().HasTarget && !Pointed().IsMuted;
+            return (!_pointer.IsShown && !isFaded) || _pointer.IsInside != wasInside || World.CurrentRegion != region
+                || SleepConfirm.IsOpen || SummaryPanel.IsOpen || DialoguePanel.IsOpen;
         }
 
         // 가장자리의 원판과 꼬리만 보고 고른 칸: 화면에 보이고 걸어 닿는 칸 가운데 원판이 가리키는 쪽에 가장 가까운 것. 가 본 칸은 꺼린다 (막힌 구석에서 돌아 나온다).
@@ -589,6 +790,8 @@ namespace CatGames.CatVillage.Tests
             SelectLocale(parts[2] == KoreanCode ? KoreanCode : EnglishCode);
             yield return _view.Settle(hasNotch);
             _guide = Object.FindAnyObjectByType<GuideController>();
+            _catalog = PlayModeTestHelpers.FindLoadedAsset<ItemCatalog>();
+            _guideLines = Object.FindAnyObjectByType<GuideLines>();
             _plate = Object.FindAnyObjectByType<GuideGoalPlate>();
             _pointer = Object.FindAnyObjectByType<GuidePointer>();
             _shots = Environment.GetEnvironmentVariable(PlayModeTestHelpers.CaptureDirectoryVariable);
@@ -601,6 +804,11 @@ namespace CatGames.CatVillage.Tests
             _bus = Services.Get<EventBus>();
             _bus.Subscribe<GuideHint>(OnHinted);
             _presses = 0;
+            _windowPresses = 0;
+            _isLongRun = false;
+            _barnDay = 0;
+            _freeSeconds = 0f;
+            _lines.Clear();
             _isStickHeld = false;
             _goals.Clear();
             _hints.Clear();
@@ -622,9 +830,42 @@ namespace CatGames.CatVillage.Tests
         // 가리킴이 대상 곁에 있을 때 사람은 그 밑의 것을 본다. 가장자리에 있을 때는 이 자리를 쓰지 않는다.
         private Vector3 PointedThing()
         {
+            return Pointed().Position;
+        }
+
+        private GuidePointerChanged Pointed()
+        {
             FieldInfo target = typeof(GuidePointer).GetField("_target", BindingFlags.Instance | BindingFlags.NonPublic);
             Assert.IsNotNull(target, "GuidePointer._target 이 없다");
-            return ((GuidePointerChanged)target.GetValue(_pointer)).Position;
+            return (GuidePointerChanged)target.GetValue(_pointer);
+        }
+
+        private void OnLineShown(GuideLineShown message)
+        {
+            if (message.IsRead)
+            {
+                _lines.Add(message.Id);
+                Note("한 줄 " + message.Id);
+            }
+        }
+
+        private void OnDayShown(DayShown message)
+        {
+            ForgetPlaces();
+            Note("== " + message.Day + "일, 누름 " + _presses + ", 재화 " + Economy.Coins);
+        }
+
+        private void OnQuestDelivered(QuestDelivered message)
+        {
+            if (!message.IsCompleted)
+            {
+                return;
+            }
+
+            _barnDay = Cycle.Day;
+            _barnPresses = _presses;
+            _barnTime = _freeSeconds;
+            Note("축사");
         }
 
         private void OnHinted(GuideHint message)
@@ -671,7 +912,7 @@ namespace CatGames.CatVillage.Tests
             if (!string.IsNullOrEmpty(_shots))
             {
                 Directory.CreateDirectory(_shots);
-                _view.SaveAsIs(Path.Combine(_shots, "m10f-s5-" + name + ".png"));
+                _view.SaveAsIs(Path.Combine(_shots, (_isLongRun ? "m10f-s6-" : "m10f-s5-") + name + ".png"));
             }
         }
     }

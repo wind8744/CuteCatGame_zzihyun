@@ -227,6 +227,7 @@ namespace CatGames.CatVillage.Core
         private const string PetNamePrefix = "name.pet.";
         private const string AnimalNamePrefix = "name.animal.";
         private const string AtelierNeedsPrefix = "notice.atelierNeeds.";
+        private const string GuideLinePrefix = "notice.line.";
         private const string CatNamePrefix = "name.cat.";
         private const string FurNamePrefix = "name.fur.";
         private const string AlmanacTabPrefix = "almanac.tab.";
@@ -361,6 +362,12 @@ namespace CatGames.CatVillage.Core
         public static string AtelierNeeds(string stationId)
         {
             return AtelierNeedsPrefix + RequireId(stationId);
+        }
+
+        /// <summary>첫 만남의 한 줄의 키 (notice.line.&lt;줄 id&gt;). 문자열을 만들므로 띄울 때만 부른다.</summary>
+        public static string GuideLine(string lineId)
+        {
+            return GuideLinePrefix + RequireId(lineId);
         }
 
         /// <summary>애완동물 이름의 키 (name.pet.&lt;id&gt;).</summary>

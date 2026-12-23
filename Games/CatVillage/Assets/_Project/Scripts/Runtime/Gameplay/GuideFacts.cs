@@ -79,6 +79,17 @@ namespace CatGames.CatVillage.Gameplay
         /// <summary>가진 재화.</summary>
         public int Coins { get; set; }
 
+        /// <summary>
+        /// 더 사지 않아도 들어올 재화: 찬 상자, 가방의 팔 것, 밭에서 다 자랄 것의 값에서 의뢰에 낼 몫을 뺀 것. 이것까지 합쳐 충분하면 씨앗을 더 사라고 하지 않는다.
+        /// </summary>
+        public int ExpectedCoins { get; set; }
+
+        /// <summary>다 자란 작물의 칸의 수 (의뢰의 것이 아니어도).</summary>
+        public int RipeCrops { get; set; }
+
+        /// <summary>가장 싼 씨앗을 오늘 심으면 철이 가기 전에 다 자라고, 그것이 들어갈 자리도 있으면 true.</summary>
+        public bool IsCheapestSeedUseful { get; set; }
+
         /// <summary>지금 가게가 파는 가장 싼 씨앗의 값. 파는 것이 없으면 0.</summary>
         public int CheapestSeedPrice { get; set; }
 

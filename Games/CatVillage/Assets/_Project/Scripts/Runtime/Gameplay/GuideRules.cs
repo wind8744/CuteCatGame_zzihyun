@@ -14,11 +14,16 @@ namespace CatGames.CatVillage.Gameplay
         private const int FirstDay = GameClock.FirstDay;
 
         private readonly GuideGoal[] _goals;
+        private readonly int _savingDays;
 
-        /// <summary>goals: 보일 차례대로의 목표 표. 배열을 그대로 쥔다. null 이면 ArgumentNullException.</summary>
-        public GuideRules(GuideGoal[] goals)
+        /// <summary>
+        /// goals: 보일 차례대로의 목표 표. 배열을 그대로 쥔다. null 이면 ArgumentNullException.
+        /// savingDays: 의뢰의 작물을 심을 수 있는 날이 이만큼 남아 있으면 재화부터 모은다 (IsSavingUp). int.MaxValue 면 늘 아이템부터다.
+        /// </summary>
+        public GuideRules(GuideGoal[] goals, int savingDays)
         {
             _goals = goals ?? throw new ArgumentNullException(nameof(goals));
+            _savingDays = savingDays;
         }
 
         /// <summary>
@@ -53,7 +58,7 @@ namespace CatGames.CatVillage.Gameplay
         }
 
         /// <summary>
-        /// 지금 보일 목표: 위에서부터 보아 끝나지 않았고 지금 할 수 있는 첫 줄. 할 수 있는 줄이 없으면 None (철을 기다린다).
+        /// 지금 보일 목표: 위에서부터 보아 끝나지 않았고 지금 할 수 있는 첫 줄. 할 수 있는 줄이 없으면 None (철을 기다린다. 내일 날 것을 기다릴 때는 그 줄과 침대다).
         /// 다 끝났으면 한 번 Farewell, 그것도 장부에 적혔으면 None 이다. 아무것도 바꾸지 않고 할당이 없다. Settle 을 부른 뒤에 부른다.
         /// </summary>
         public GuidePick Pick(GuideFacts facts, GuideLedger ledger)
@@ -198,7 +203,7 @@ namespace CatGames.CatVillage.Gameplay
                     return true;
                 case GuideGoalKind.Deliver:
                     pick = Plain(goal, row, GuideTarget.Board);
-                    return HasFullRow(facts);
+                    return HasFullRow(facts) || IsTimeToDropOff(facts);
                 case GuideGoalKind.GatherItem:
                     return TryGather(row, facts, out pick);
                 case GuideGoalKind.GatherCoins:
@@ -215,13 +220,20 @@ namespace CatGames.CatVillage.Gameplay
         }
 
         // 철이 먼저 끝나는 줄부터 (남은 날이 같으면 의뢰의 순서). 지금 할 일이 없는 줄(다 심어 두었다, 오늘 나지 않았다, 철이 아니다)은 다음 줄에 자리를 내준다.
-        private static bool TryGather(int row, GuideFacts facts, out GuidePick pick)
+        private bool TryGather(int row, GuideFacts facts, out GuidePick pick)
         {
             pick = GuidePick.None;
+            bool isSaving = IsSavingUp(facts);
+            if (isSaving && HasCoinWork(facts))
+            {
+                return false;
+            }
+
             int best = GuidePick.NoIndex;
             for (int i = 0; i < facts.EntryCount; i++)
             {
-                if (GatherStep(facts.GetEntry(i), facts) != GuideTarget.None
+                bool isLater = isSaving && facts.GetEntry(i).WildTarget == GuideTarget.None;
+                if (!isLater && GatherStep(facts.GetEntry(i), facts) != GuideTarget.None
                     && (best == GuidePick.NoIndex || facts.GetEntry(i).DaysLeft < facts.GetEntry(best).DaysLeft))
                 {
                     best = i;
@@ -285,12 +297,12 @@ namespace CatGames.CatVillage.Gameplay
             return wantsMore && entry.SeedPrice > 0 && facts.Coins >= entry.SeedPrice && entry.HasSeedRoom ? GuideTarget.SeedShop : GuideTarget.None;
         }
 
-        private static bool TryGatherCoins(int row, GuideFacts facts, out GuidePick pick)
+        private bool TryGatherCoins(int row, GuideFacts facts, out GuidePick pick)
         {
             pick = GuidePick.None;
             if (facts.RemainingQuestCoins < 1 || facts.Coins >= facts.RemainingQuestCoins)
             {
-                return false;
+                return TryWait(facts, out pick) || (NeedsSeedMoney(facts) && TryFindGoods(facts, out pick));
             }
 
             if (IsBroke(facts) && TryFindGoods(facts, out pick))
@@ -303,8 +315,61 @@ namespace CatGames.CatVillage.Gameplay
             return true;
         }
 
+        // 재화가 되는 다음 일 (S6: 줄마다의 할 일이 끝나면 갈 곳이 없어 날이 가지 않았다). 거둘 것 → 팔 것 → 든 씨앗 → 마른 작물 → 모자라면 씨앗, 오늘 할 일이 없으면 자고 나서다.
+        private GuideTarget CoinsTarget(GuideFacts facts)
+        {
+            // 다 거둔 뒤에 한 번에 넣는다. 팔 것이 먼저면 하나 거둘 때마다 상자를 오간다.
+            if (facts.RipeCrops > 0 && facts.HasEmptySlot)
+            {
+                return GuideTarget.RipeCrop;
+            }
+
+            GuideTarget sale = SaleTarget(facts);
+            if (sale != GuideTarget.None)
+            {
+                return sale;
+            }
+
+            if (CanPlant(facts))
+            {
+                return GuideTarget.FreeSoil;
+            }
+
+            if (facts.DryCrops > 0)
+            {
+                return GuideTarget.DryCrop;
+            }
+
+            bool isShort = (long)facts.Coins + facts.ExpectedCoins < (long)facts.RemainingQuestCoins + CountSeedMoney(facts);
+            if (isShort && facts.FreeSoil > 0 && facts.IsCheapestSeedUseful && facts.Coins >= facts.CheapestSeedPrice)
+            {
+                return GuideTarget.SeedShop;
+            }
+
+            if (facts.PromisingCrops > 0 || facts.IsBoxFilled)
+            {
+                return GuideTarget.Bed;
+            }
+
+            return facts.HasEmptySlot && (facts.ForageSpots > 0 || facts.HasRod) ? GuideTarget.Goods : GuideTarget.None;
+        }
+
+        // 의뢰에 낼 작물 가운데 아직 심지 않은 것의 씨앗 값. 재화를 내고 나서 심을 것이 없으면 거기서 다시 멈춘다.
+        private static int CountSeedMoney(GuideFacts facts)
+        {
+            int coins = 0;
+            for (int i = 0; i < facts.EntryCount; i++)
+            {
+                GuideQuestEntry entry = facts.GetEntry(i);
+                int missing = entry.Remaining - entry.InBag - entry.Ripe - entry.Growing - entry.Seeds;
+                coins += entry.CanRipen && missing > 0 ? missing * entry.SeedPrice : 0;
+            }
+
+            return coins;
+        }
+
         // 상자는 가방의 수확물을 전부 가져간다. 의뢰에 낼 것이 섞여 있으면 게시판에 먼저 들러야 방금 모은 것을 팔아 버리지 않는다.
-        private static GuideTarget CoinsTarget(GuideFacts facts)
+        private GuideTarget SaleTarget(GuideFacts facts)
         {
             int forQuest = CountQuestItemsInBag(facts);
             if (facts.ProduceInBag <= forQuest)
@@ -315,14 +380,36 @@ namespace CatGames.CatVillage.Gameplay
             return forQuest > 0 ? GuideTarget.Board : GuideTarget.ShippingBox;
         }
 
-        private static bool TryFindGoods(GuideFacts facts, out GuidePick pick)
+        // 재화는 됐고 남은 아이템은 내일 난다. 목표 판이 비면 무엇을 기다리는지 알 수 없으므로 그 줄을 보인 채 침대를 가리킨다. 철이 아닌 것만 남았으면 보이지 않는다.
+        private bool TryWait(GuideFacts facts, out GuidePick pick)
         {
-            GuideTarget target = GuideTarget.None;
-            if (facts.ProduceInBag > 0)
+            pick = GuidePick.None;
+            int row = Array.FindIndex(_goals, goal => goal.Kind == GuideGoalKind.GatherItem);
+            for (int i = 0; i < facts.EntryCount && row != GuidePick.NoIndex; i++)
             {
-                target = GuideTarget.ShippingBox;
+                GuideQuestEntry entry = facts.GetEntry(i);
+                bool isComing = entry.Growing > 0 || (entry.WildTarget != GuideTarget.None && entry.DaysLeft > 0);
+                if (entry.Remaining > entry.InBag && isComing)
+                {
+                    pick = new GuidePick(GuideGoalKind.GatherItem, row, i, entry.Delivered + entry.InBag, entry.Required, GuideTarget.Bed);
+                    return true;
+                }
             }
-            else if (facts.HasEmptySlot && (facts.ForageSpots > 0 || facts.HasRod))
+
+            return false;
+        }
+
+        private bool TryFindGoods(GuideFacts facts, out GuidePick pick)
+        {
+            // 의뢰에 낼 것은 팔 것으로 치지 않는다: 당근 아홉을 모으게 해 놓고 씨앗 값이 없다고 상자로 보내면 도로 0 이 된다 (S6 의 주행).
+            GuideTarget target = SaleTarget(facts);
+            if (target != GuideTarget.None)
+            {
+                pick = State(GuideGoalKind.FindGoods, target);
+                return true;
+            }
+
+            if (facts.HasEmptySlot && (facts.ForageSpots > 0 || facts.HasRod))
             {
                 target = GuideTarget.Goods;
             }
@@ -333,6 +420,70 @@ namespace CatGames.CatVillage.Gameplay
 
             pick = State(GuideGoalKind.FindGoods, target);
             return target != GuideTarget.None;
+        }
+
+        // 의뢰의 재화를 먼저 모을 때면 true: 재화가 남았고, 작물을 심을 철이 넉넉하다.
+        // 거둔 것을 차례로 다 내면 심을 밑천이 없어져 날마다 한두 개씩만 심게 된다 (S6 의 주행: 스무 날이 지나도 축사에 닿지 못했다). 판 재화로 밭을 채우면 두 줄이 함께 빨라진다.
+        private bool IsSavingUp(GuideFacts facts)
+        {
+            if (facts.RemainingQuestCoins < 1)
+            {
+                return false;
+            }
+
+            for (int i = 0; i < facts.EntryCount; i++)
+            {
+                GuideQuestEntry entry = facts.GetEntry(i);
+                if (entry.WildTarget == GuideTarget.None && entry.Remaining > 0 && entry.CanRipen && entry.DaysLeft < _savingDays)
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        // 재화를 위해 오늘 밭이나 가게나 상자에서 할 일이 있다. 들의 것은 그다음이다: 먼저 주우면 거둔 작물과 한 상자에 들어간다.
+        private bool HasCoinWork(GuideFacts facts)
+        {
+            GuideTarget target = CoinsTarget(facts);
+            return target == GuideTarget.ShippingBox || target == GuideTarget.RipeCrop || target == GuideTarget.FreeSoil
+                || target == GuideTarget.DryCrop || target == GuideTarget.SeedShop;
+        }
+
+        // 재화부터 모으는 동안 주운 클로버와 피라미는 다른 할 일이 없을 때 갖다 낸다. 가방에 두면 다음 날 거둔 작물과 함께 팔린다.
+        private bool IsTimeToDropOff(GuideFacts facts)
+        {
+            if (!IsSavingUp(facts) || !HasQuestItemInBag(facts) || HasCoinWork(facts))
+            {
+                return false;
+            }
+
+            for (int i = 0; i < facts.EntryCount; i++)
+            {
+                GuideQuestEntry entry = facts.GetEntry(i);
+                if (entry.WildTarget != GuideTarget.None && GatherStep(entry, facts) != GuideTarget.None)
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        // 낼 작물의 씨앗을 사야 하는데 재화가 모자란 줄이 있다.
+        private static bool NeedsSeedMoney(GuideFacts facts)
+        {
+            for (int i = 0; i < facts.EntryCount; i++)
+            {
+                GuideQuestEntry entry = facts.GetEntry(i);
+                if (entry.Remaining > entry.InBag && entry.CanRipen && facts.Coins < entry.SeedPrice)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private static bool TryMakeRoom(GuideFacts facts, GuideTarget target, out GuidePick pick)
@@ -378,13 +529,14 @@ namespace CatGames.CatVillage.Gameplay
         }
 
         // 게시판에 가면 줄 하나가 끝난다: 가방이 한 줄을 채우거나, 재화가 닿거나, 이미 다 냈는데 마무리만 남았다.
-        private static bool HasFullRow(GuideFacts facts)
+        private bool HasFullRow(GuideFacts facts)
         {
             if (facts.IsQuestComplete)
             {
                 return false;
             }
 
+            bool isSaving = IsSavingUp(facts);
             int open = 0;
             for (int i = 0; i < facts.EntryCount; i++)
             {
@@ -395,7 +547,7 @@ namespace CatGames.CatVillage.Gameplay
                 }
 
                 open++;
-                if (entry.InBag >= entry.Remaining)
+                if (entry.InBag >= entry.Remaining && !(isSaving && entry.WildTarget == GuideTarget.None))
                 {
                     return true;
                 }
@@ -404,17 +556,24 @@ namespace CatGames.CatVillage.Gameplay
             return facts.RemainingQuestCoins > 0 ? facts.Coins >= facts.RemainingQuestCoins : open == 0;
         }
 
-        private static bool HasQuestItemInBag(GuideFacts facts)
+        private bool HasQuestItemInBag(GuideFacts facts)
         {
             return CountQuestItemsInBag(facts) > 0;
         }
 
-        private static int CountQuestItemsInBag(GuideFacts facts)
+        private int CountQuestItemsInBag(GuideFacts facts)
         {
+            // 재화부터 모으는 동안 작물은 팔 것이다.
+            bool isSaving = IsSavingUp(facts);
             int count = 0;
             for (int i = 0; i < facts.EntryCount; i++)
             {
                 GuideQuestEntry entry = facts.GetEntry(i);
+                if (isSaving && entry.WildTarget == GuideTarget.None)
+                {
+                    continue;
+                }
+
                 count += Math.Min(entry.InBag, entry.Remaining);
             }
 

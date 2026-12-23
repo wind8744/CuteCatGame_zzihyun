@@ -107,7 +107,7 @@ MonoBehaviour:
   _countScale: 1.2
   _popSeconds: 0.3
   _steadyGoals: 5
-  _pointerSeconds: 10
+  _pointerSeconds: 13
   _pointerFadeSeconds: 0.2
   _pointerGap: 10
   _pointerFrame: {x: 24, y: 280, z: 184}
@@ -120,3 +120,44 @@ MonoBehaviour:
   _hintRefusalSeconds: 6
   _longFrameSeconds: 0.5
   _nudgeSeconds: 4
+  _lines:
+  - _id: fishing
+    _kind: 8
+  - _id: seasonEnd
+    _kind: 18
+  - _id: pet
+    _kind: 9
+  - _id: map
+    _kind: 2
+  - _id: festival
+    _kind: 16
+  - _id: rain
+    _kind: 17
+  - _id: repeat
+    _kind: 1
+  - _id: offline
+    _kind: 3
+  - _id: neighbor
+    _kind: 4
+  - _id: gift
+    _kind: 5
+  - _id: board
+    _kind: 6
+  - _id: forage
+    _kind: 7
+  - _id: ranch
+    _kind: 14
+  - _id: almanac
+    _kind: 10
+  - _id: kitchen
+    _kind: 11
+  - _id: furniture
+    _kind: 12
+  - _id: craft
+    _kind: 13
+  - _id: worker
+    _kind: 15
+  _lineGapSeconds: 20
+  _lineHoldDays: 2
+  _savingDays: 10
+  _repeatPresses: 3

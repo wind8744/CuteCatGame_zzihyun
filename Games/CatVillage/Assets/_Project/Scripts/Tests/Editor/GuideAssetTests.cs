@@ -6,7 +6,7 @@ using NUnit.Framework;
 
 namespace CatGames.CatVillage.Editor.Tests
 {
-    /// <summary>SO_GuideSettings_Main 이 빌더의 표와 같고, 빌더가 틀린 표를 막고, 모든 목표에 글자 키가 있다 (M10f S3).</summary>
+    /// <summary>SO_GuideSettings_Main 이 빌더의 표와 같고, 빌더가 틀린 표를 막고, 모든 목표에 글자 키가 있다 (M10f S3). 첫 만남의 한 줄의 표도 같다 (S6).</summary>
     public sealed class GuideAssetTests
     {
         [Test]
@@ -93,6 +93,64 @@ namespace CatGames.CatVillage.Editor.Tests
             var greet = new GuideGoal("greet", GuideGoalKind.Greet, 0, true, false, ActionKind.Talk);
             AssertInvalid(greet, greet);
             Assert.DoesNotThrow(() => PlaceholderGuide.Validate(new[] { greet }));
+        }
+
+        [Test]
+        public void Asset_MatchesBuilderLines_AndTheirNumbersAreUsable()
+        {
+            var settings = AssetDatabase.LoadAssetAtPath<GuideSettings>(PlaceholderGuide.SettingsAssetPath);
+            GuideLine[] lines = PlaceholderGuide.CreateLines();
+            Assert.AreEqual(lines.Length, settings.LineCount);
+            for (int i = 0; i < lines.Length; i++)
+            {
+                Assert.AreEqual(lines[i].Id, settings.GetGuideLine(i).Id);
+                Assert.AreEqual(lines[i].Kind, settings.GetGuideLine(i).Kind, lines[i].Id);
+            }
+
+            Assert.AreEqual(20f, settings.LineGapSeconds);
+            Assert.AreEqual(3, settings.RepeatPresses);
+            Assert.AreEqual(2, settings.LineHoldDays);
+        }
+
+        [Test]
+        public void LineIds_AreFrozen()
+        {
+            // 저장에 남는 이름이다. 바꾸면 이미 읽은 줄이 다시 나온다.
+            string[] ids = Array.ConvertAll(PlaceholderGuide.CreateLines(), line => line.Id);
+            CollectionAssert.IsSubsetOf(
+                ids,
+                new[]
+                {
+                    "fishing", "seasonEnd", "pet", "map", "festival", "rain", "repeat", "offline", "neighbor", "gift", "board", "forage", "ranch",
+                    "almanac", "kitchen", "furniture", "craft", "worker",
+                });
+        }
+
+        [Test]
+        public void PetLine_SaysTheRealNumber()
+        {
+            // "하루 한 번, 세 번이면 친구예요". 이 수를 고치면 두 언어의 notice.line.pet 도 고친다.
+            var pets = AssetDatabase.LoadAssetAtPath<PetSettings>(PlaceholderPets.SettingsAssetPath);
+            Assert.AreEqual(3, pets.TameFeeds);
+        }
+
+        [Test]
+        public void Validate_WrongLines_Throw()
+        {
+            var map = new GuideLine("map", GuideLineKind.Map);
+            AssertInvalid(new GuideLine("", GuideLineKind.Map));
+            AssertInvalid(new GuideLine(GuideGoal.PressedLineId, GuideLineKind.Map));
+            AssertInvalid(new GuideLine(GuideGoal.WalkedLineId, GuideLineKind.Map));
+            AssertInvalid(new GuideLine("map", GuideLineKind.None));
+            AssertInvalid(new GuideLine("map", (GuideLineKind)999));
+            AssertInvalid(map, new GuideLine("map", GuideLineKind.Gift));
+            AssertInvalid(map, new GuideLine("gift", GuideLineKind.Map));
+            Assert.DoesNotThrow(() => PlaceholderGuide.Validate(new[] { map }));
+        }
+
+        private static void AssertInvalid(params GuideLine[] lines)
+        {
+            Assert.Throws<InvalidOperationException>(() => PlaceholderGuide.Validate(lines));
         }
 
         private static void AssertInvalid(params GuideGoal[] goals)

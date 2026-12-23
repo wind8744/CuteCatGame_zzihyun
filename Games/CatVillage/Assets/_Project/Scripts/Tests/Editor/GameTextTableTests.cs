@@ -41,7 +41,7 @@ namespace CatGames.CatVillage.Editor.Tests
         private const int ExpectedDialogueCount = 15;
         private const string KeyPattern = @"^[a-z][A-Za-z0-9]*(\.[A-Za-z0-9]+)+$";
         private const string FamilyPattern =
-            @"^(name\.(item|pet|animal|cat|fur)\.[A-Za-z]+|dialogue\.[A-Z][A-Za-z]+(\.gift)?\.\d+|almanac\.tab\.\d+|work\.job\.[A-Za-z]+|notice\.atelierNeeds\.[A-Za-z]+)$";
+            @"^(name\.(item|pet|animal|cat|fur)\.[A-Za-z]+|dialogue\.[A-Z][A-Za-z]+(\.gift)?\.\d+|almanac\.tab\.\d+|work\.job\.[A-Za-z]+|notice\.atelierNeeds\.[A-Za-z]+|notice\.line\.[A-Za-z]+)$";
         private const string PlaceholderPattern = @"\{\d+\}";
         private const string RosterFolder = "Packages/com.catgames.cats/Runtime/Roster";
         private const string LatinPattern = "[A-Za-z]";

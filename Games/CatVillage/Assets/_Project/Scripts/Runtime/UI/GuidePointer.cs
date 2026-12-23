@@ -238,6 +238,11 @@ namespace CatGames.CatVillage.UI
 
         private void OnGuidePointerChanged(GuidePointerChanged message)
         {
+            if (message.Step != _target.Step)
+            {
+                _remaining = _settings.PointerSeconds;
+            }
+
             _target = message;
         }
 
