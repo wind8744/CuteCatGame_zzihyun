@@ -1234,6 +1234,18 @@ MonoBehaviour:
     m_Localized: Ready in {0} nights
     m_Metadata:
       m_Items: []
+  - m_Id: 4744198535241728
+    m_Localized: Music
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4744198543630336
+    m_Localized: Effects
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4803027432103936
+    m_Localized: Vibration
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

@@ -1,9 +1,11 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
+using UnityEngine.UI;
 using CatGames.CatMakja.Core;
 using CatGames.CatMakja.Data;
 using CatGames.CatMakja.Match;
@@ -36,6 +38,32 @@ namespace CatGames.CatMakja.Tests.PlayMode
             yield return Tap(SettingsCloseButton);
             yield return Tap(MapPickerButton);
             Assert.AreEqual(3, CountHeard("SFX_UI_Page"));
+        }
+
+        // 칸을 바로 누르고, 고른 칸의 제곱만큼 들린다 (공통 패키지 core 0.12.0 · ui 0.8.0). 끝의 크기는 예전 그대로다
+        [UnityTest]
+        public IEnumerator Settings_VolumePipTouched_IsSavedAndHeardAsItsSquare()
+        {
+            yield return BootToTitle();
+            Listen();
+            var volumes = new List<float>();
+            Player.Played += (cue, clip, volume, pitch) => volumes.Add(volume);
+            var settings = Services.Get<DeviceSettings>();
+            yield return Tap(SettingsButton);
+            var more = Find(SettingsCard + "/Sfx/MoreButton").GetComponent<Button>();
+            Assert.IsFalse(more.interactable, "처음 음량은 끝이다");
+
+            volumes.Clear();
+            yield return Tap(SettingsCard + "/LeftHanded");
+            yield return Tap(SettingsCard + "/Sfx/Pip3");
+            Assert.AreEqual(0.8f, settings.SfxVolume, 0.001f);
+            Assert.IsTrue(more.interactable);
+            yield return Tap(SettingsCard + "/LeftHanded");
+            Assert.AreEqual(2, volumes.Count, string.Join(", ", Heard));
+            Assert.AreEqual(volumes[0] * 0.64f, volumes[1], 0.001f);
+
+            yield return Tap(SettingsCard + "/Music/Pip0");
+            Assert.AreEqual(0.2f, settings.MusicVolume, 0.001f, "첫 칸은 0 이 아니다");
         }
 
         [UnityTest]

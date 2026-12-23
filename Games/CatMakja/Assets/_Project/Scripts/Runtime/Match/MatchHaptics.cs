@@ -19,18 +19,14 @@ namespace CatGames.CatMakja.Match
         // 이 안에 또 오면 앞의 것보다 센 것만 울린다 (초)
         [SerializeField] private float _minGap = 0.12f;
 
-        private IHaptics _haptics;
-        private DeviceSettings _settings;
+        private PacedHaptics _haptics;
         private EventBus _bus;
-        private HapticKind _lastKind;
-        private float _lastTime = float.NegativeInfinity;
         private bool _wasReady;
 
         private void OnEnable()
         {
             GameServices.EnsureRegistered();
-            _haptics = Services.Get<IHaptics>();
-            _settings = Services.Get<DeviceSettings>();
+            _haptics = new PacedHaptics(Services.Get<IHaptics>(), Services.Get<DeviceSettings>(), _minGap);
             _bus = Services.Get<EventBus>();
             _match.SimEventRaised += OnSimEventRaised;
             _match.Advanced += OnAdvanced;
@@ -46,15 +42,9 @@ namespace CatGames.CatMakja.Match
             _bus.Unsubscribe<RewardShown>(OnRewardShown);
         }
 
-        // HapticKind 의 번호가 세기의 순서다
         private void Play(HapticKind kind)
         {
-            if (!_settings.IsVibrationOn) return;
-            float now = Time.unscaledTime;
-            if (now - _lastTime < _minGap && kind <= _lastKind) return;
-            _lastTime = now;
-            _lastKind = kind;
-            _haptics.Play(kind);
+            _haptics.Play(kind, Time.unscaledTimeAsDouble);
         }
 
         private void OnSimEventRaised(SimEvent e)

@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.12.1] - 2026-12-22
+- 시험 도우미 `EngineRecorder`: 파일을 열지 못하면 프레임을 묶지 않는다
+- README: 환경음이 효과음의 음량을 따르는 것, 음량의 제곱, `SetSoundVolume`
+
+## [0.12.0] - 2026-12-22
+- `SoundPlayer` 가 설정의 음량을 제곱해서 곱한다 (효과음, 음악, 환경음). 칸 하나가 귀에 비슷한 걸음이 된다: 5단계면 0, −4, −9, −16, −28 dB 이고 전에는 0, −2, −4, −8, −14 dB 였다. 1 의 크기는 그대로고 저장되는 값과 섹션 버전도 그대로다. 음량을 줄여 둔 사람에게는 모든 게임(CatMakja 포함)이 전보다 작게 들린다
+
+## [0.11.0] - 2026-12-22
+- `SoundPlayer` 의 환경음이 음악이 아니라 효과음의 음량을 따른다. 물러남 셋은 그대로다. 환경음을 쓰지 않는 게임은 그대로다
+- 환경음: 넘어가는 중에 셋째를 불러도 끊기지 않는다 (자리마다 고리 셋). `StopAmbient` 와 더 짧은 `PlayAmbient` 가 줄던 앞의 고리도 그 시간 안에 거둔다. 고리는 부를 때마다 아무 데서나 시작한다
+- `SoundPlayer.SetSoundVolume`: 나고 있는 효과음의 크기를 시간을 두고 옮긴다 (긴 징글이 자리를 내줄 때)
+- 시험 도우미 `EngineRecorder`: 시작에 실패하면 묶은 프레임과 파일을 되돌린다
+
+## [0.10.0] - 2026-12-22
+- `SoundPlayer.SetMusicVolume`: 지금 곡의 크기만 시간을 두고 옮긴다 (실내에 들어가 곡만 작아질 때). 환경음과 다른 물러남은 그대로다
+- `SoundPlayer`: 소리 장치가 바뀌면 (이어폰을 꽂거나 뺌) 고리가 아닌 곡도 나던 자리에서 잇는다. 전에는 그 곡이 그대로 끝났다. 이미 끝난 곡은 다시 틀지 않는다
+
+## [0.9.0] - 2026-12-22
+- `SoundPlayer` 의 환경음 자리: `PlayAmbient`·`StopAmbient`·`SetAmbientVolume`·`GetAmbient`·`GetAmbientVolume`·`AmbientSlots`. 자리(기본 셋, `Create` 의 `ambientSlots`)마다 고리 하나가 겹쳐 넘어가고, 줄던 소리로 돌아가면 처음부터가 아니라 그 자리에서 다시 커진다. 음악의 음량과 물러남을 따르고 효과음과 자리를 나눠 쓰지 않는다. 할당이 없다
+- `SoundPlayer.SetBackdropScale`·`BackdropScale`: 배경(음악과 환경음)을 통째로 비켜 준다 (다른 앱의 음악). `SetMusicDuck`, `DipMusic` 과 따로 곱한다. 두 가지는 이제 환경음도 함께 물린다 (환경음을 쓰지 않는 게임은 그대로다)
+- 시험 도우미 어셈블리 `CatGames.Core.TestSupport` (시험 때만 컴파일): 엔진이 섞은 소리를 WAV 로 적는 `EngineRecorder` (CatMakja 의 시험에서 GUID 그대로 옮김)
+- 에디터 `SoundImport`: 소리의 들여오기 설정을 바뀐 것만 넣는 `Apply` (Normalize 는 늘 끈다), WAV 의 길이 `WavSeconds`
+
 ## [0.8.0] - 2026-12-16
 - `SaveSystem.IsFailing`: 마지막 쓰기가 실패한 채인가 (디스크가 찼거나 쓸 수 없다). 게임이 플레이어에게 알릴 수 있다. 쓰는 방식과 파일 형식은 그대로다
 

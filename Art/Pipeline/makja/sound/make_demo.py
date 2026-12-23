@@ -1,6 +1,7 @@
 """2분 안에 들어 보는 파일 하나를 만든다. 게임에는 넣지 않는다.
 
-  python3 make_demo.py --out <폴더>
+  python3 make_demo.py --out <폴더>                 # 게임 폴더의 소리와 공통 패키지의 고양이 목소리로
+  python3 make_demo.py --dir <폴더> --out <폴더>    # make_sounds.py --out 으로 만든 폴더의 소리로 (목소리도 그 폴더의 SFX 에 있다)
 
 demo.wav  음악(타이틀, 맵 넷과 막판의 층, 승패, 엔딩) → 예고와 작동 → 소품과 부딪침 → 고양이 넷 → 다시 보기·소식·연습·화면
 demo.txt  무엇이 몇 초에 나오는지
@@ -14,8 +15,10 @@ sys.dont_write_bytecode = True
 
 import numpy as np  # noqa: E402
 
+import _path  # noqa: F401,E402  (공통 파이프라인 Art/Pipeline/sound)
 from dsp import SR, limit, loudness_integrated, read_wav, secs, true_peak, write_wav  # noqa: E402
-from make_sounds import AUDIO  # noqa: E402
+from make_sounds import AUDIO, voice_path  # noqa: E402
+from reel import Reel, faded, faster  # noqa: E402
 
 MUSIC = 10 ** (-4 / 20)  # 게임의 비율: 효과음 0.58, 음악 0.37
 RUSH_PITCH = 1.0595
@@ -49,36 +52,6 @@ SCREENS = (
 )
 
 
-class Reel:
-    def __init__(self, seconds):
-        self.buf = np.zeros((2, secs(seconds)))
-        self.at = 0.2
-        self.lines = []
-
-    def note(self, text):
-        self.lines.append(f"{int(self.at // 60)}:{self.at % 60:04.1f}  {text}")
-
-    def put(self, at, x, gain=1.0):
-        st = np.stack([x, x]) if x.ndim == 1 else x
-        i = secs(at)
-        self.buf[:, i:i + st.shape[1]] += gain * st
-
-
-def faded(x, head=0.02, tail=0.35):
-    y = x.copy()
-    k = secs(head)
-    y[..., :k] *= np.linspace(0, 1, k)
-    k = secs(tail)
-    y[..., -k:] *= np.linspace(1, 0, k)
-    return y
-
-
-def faster(x, rate):
-    n = int(x.shape[1] / rate)
-    t = np.arange(n) * rate
-    return np.stack([np.interp(t, np.arange(x.shape[1]), c) for c in x])
-
-
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--dir", default=str(AUDIO))
@@ -87,8 +60,12 @@ def main():
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
 
+    # 고양이 목소리는 공통 패키지에 산다. make_sounds.py --out 으로 만든 폴더라면 목소리도 그 폴더에 있다
+    in_game = Path(a.dir).resolve() == AUDIO
+
     def sfx(name):
-        return read_wav(Path(a.dir) / "SFX" / f"SFX_{name}.wav")
+        full = f"SFX_{name}"
+        return read_wav((voice_path(full) if in_game else None) or Path(a.dir) / "SFX" / f"{full}.wav")
 
     def bgm(name):
         x = read_wav(Path(a.dir) / "BGM" / f"BGM_{name}.wav")

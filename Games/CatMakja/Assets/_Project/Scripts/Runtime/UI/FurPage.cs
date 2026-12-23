@@ -5,6 +5,7 @@ using UnityEngine.UI;
 using CatGames.CatMakja.Audio;
 using CatGames.CatMakja.Data;
 using CatGames.CatMakja.Progress;
+using CatGames.Cats;
 using CatGames.Core;
 using CatGames.Core.Audio;
 
@@ -24,7 +25,7 @@ namespace CatGames.CatMakja.UI
         [SerializeField] private float _pickedScale = 1.08f;
 
         // 고른 고양이가 대답한다 (주인공의 목소리)
-        [SerializeField] private CatVoiceAsset _voice;
+        [SerializeField] private CatVoice _voice;
 
         private PlayerProfile _profile;
         private UnityAction[] _picks;

@@ -434,6 +434,46 @@ namespace CatGames.CatVillage.Tests
             Assert.IsFalse(Forage.CanPickAt(_besideSpotZero), "자리가 아닌 칸");
         }
 
+        // ---- M10e S3: 채집의 사건 ----
+
+        [UnityTest]
+        public IEnumerator UseSpot_Picked_PublishesForagePickedOnce()
+        {
+            yield return LoadBesideSpotZero();
+            using (var picked = new EventLog<ForagePicked>())
+            using (var bagFull = new EventLog<InventoryFull>())
+            {
+                Assert.IsTrue(UseCell(_spotZero), "채집 자리의 동작이 받아들여지지 않았다");
+
+                Assert.AreEqual(1, picked.Count, "주운 수");
+                Assert.AreEqual(PlayModeTestHelpers.DandelionItemId, picked.Last.ItemId);
+                Assert.AreEqual(World.CurrentRegion.CellToWorld(_spotZero), picked.Last.Position, "주운 자리");
+
+                // 주운 자리는 더 할 일이 없다. 다시 눌러도 나지 않는다.
+                UseCell(_spotZero);
+                Assert.AreEqual(1, picked.Count, "주운 자리를 다시 눌렀는데 또 났다");
+                Assert.AreEqual(0, bagFull.Count);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator UseSpot_BagFull_PublishesNoForagePicked()
+        {
+            string bag = PlayModeTestHelpers.FullBagJson(
+                Inventory.NoSelection,
+                PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.RodItemId, ToolCount),
+                PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.RodItemId, ToolCount),
+                PlayModeTestHelpers.SlotJson(CatnipSeedsItemId, StarterSeedCount),
+                PlayModeTestHelpers.SlotJson(CarrotSeedsItemId, StarterSeedCount));
+            yield return LoadWild(true, VillageRegionId, _besideSpotZero, SeededDay, SeededMinute, bag);
+            using (var picked = new EventLog<ForagePicked>())
+            {
+                Assert.IsTrue(UseCell(_spotZero), "전제: 자리의 동작은 받아들여진다");
+
+                Assert.AreEqual(0, picked.Count, "가방이 가득 차 줍지 못했는데 주운 사건이 났다");
+            }
+        }
+
         // [정지] Village 의 자리 0 옆에 섰다 (날 1, 분 600, 진짜 시작 가방).
         private IEnumerator LoadBesideSpotZero()
         {

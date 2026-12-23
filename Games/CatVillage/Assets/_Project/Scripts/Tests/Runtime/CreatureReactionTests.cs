@@ -249,6 +249,48 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
+        public IEnumerator Pat_PublishesOnePetPattedAndTheNoticeCarriesThePet()
+        {
+            // M10e S3: 쓰다듬은 한 번에 PetPatted 하나. 같은 순간의 안내(하트)에도 누구인지가 실린다 (목소리가 종을 고른다).
+            yield return LoadFriend(FarmRegionId, _farmCat, PlainBond, ThirdDay, Food(PlayModeTestHelpers.CloverItemId), true);
+            Assert.IsTrue(FaceCell(CellOfSparrow()), "동반을 볼 자리가 없다");
+            using (var patted = new EventLog<PetPatted>())
+            using (var notices = new EventLog<PetNotice>())
+            {
+                Act();
+
+                Assert.AreEqual(1, patted.Count, "쓰다듬은 수");
+                Assert.AreEqual(PlayModeTestHelpers.SparrowPetId, patted.Last.PetId);
+                Assert.AreEqual(PetOf(PlayModeTestHelpers.SparrowPetId).transform.position, patted.Last.Position, "쓰다듬은 자리");
+                Assert.AreEqual(1, notices.Count, "전제: 안내 하나");
+                Assert.AreEqual(PetNoticeKind.Hearts, notices.Last.Kind);
+                Assert.AreEqual(PlayModeTestHelpers.SparrowPetId, notices.Last.PetId, "안내에 누구인지가 없다");
+
+                Act();
+                Assert.AreEqual(2, patted.Count, "둘째 쓰다듬기");
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Feed_IsNotAPat_AndTheNoticeCarriesThePet()
+        {
+            yield return LoadFriend(FarmRegionId, _farmCat, PlainBond, SecondDay, Food(PlayModeTestHelpers.CloverItemId), true);
+            SelectItem(PlayModeTestHelpers.CloverItemId);
+            Assert.IsTrue(FaceCell(CellOfSparrow()), "동반을 볼 자리가 없다");
+            yield return null;
+            using (var patted = new EventLog<PetPatted>())
+            using (var notices = new EventLog<PetNotice>())
+            {
+                Act();
+
+                Assert.AreEqual(FoodCount - 1, Bag.CountOf(PlayModeTestHelpers.CloverItemId), "전제: 먹였다");
+                Assert.AreEqual(0, patted.Count, "먹이 주기가 쓰다듬기로 났다");
+                Assert.AreEqual(1, notices.Count, "전제: 안내 하나");
+                Assert.AreEqual(PlayModeTestHelpers.SparrowPetId, notices.Last.PetId, "먹이의 안내에 누구인지가 없다");
+            }
+        }
+
+        [UnityTest]
         public IEnumerator Feed_AnswerGrows_PlainThenHeartUpThenFavorite_AndAPatDoesNotCutIt()
         {
             // 크기의 순서 (움직임 표): 쓰다듬기 < 먹이 < 좋아하는 먹이·하트 오름 < 친구가 됨. 꼼지락과 고개 들기는 그보다 작다.

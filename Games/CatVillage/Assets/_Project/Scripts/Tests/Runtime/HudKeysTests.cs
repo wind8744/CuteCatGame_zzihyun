@@ -2,6 +2,7 @@ using System.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.TestTools;
+using CatGames.CatVillage.Core;
 using CatGames.CatVillage.UI;
 using NUnit.Framework;
 
@@ -119,8 +120,13 @@ namespace CatGames.CatVillage.Tests
             yield return PressKey(Key.Q);
             Assert.AreEqual(0, Bag.SelectedIndex, "Q 로 앞 칸을 들지 않았다");
 
-            yield return PressKey(Key.I);
-            Assert.IsTrue(Hotbar.IsExpanded, "I 로 가방이 펼쳐지지 않았다");
+            using (var presses = new EventLog<ButtonPressed>())
+            {
+                yield return PressKey(Key.I);
+                Assert.IsTrue(Hotbar.IsExpanded, "I 로 가방이 펼쳐지지 않았다");
+                Assert.AreEqual(1, presses.Count, "손가락으로 펼칠 때 나는 톡이 I 에는 없다");
+            }
+
             yield return PressKey(Key.Escape);
             Assert.IsFalse(Hotbar.IsExpanded, "Esc 로 펼친 가방이 접히지 않았다");
             Assert.IsFalse(Settings().IsOpen, "가방을 접는 Esc 로 설정도 열렸다");

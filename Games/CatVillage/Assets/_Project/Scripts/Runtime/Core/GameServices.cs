@@ -8,6 +8,7 @@ using CatGames.Core;
 using CatGames.Core.Events;
 using CatGames.Core.Save;
 using CatGames.Core.Scenes;
+using CatGames.Haptics;
 
 namespace CatGames.CatVillage.Core
 {
@@ -21,7 +22,7 @@ namespace CatGames.CatVillage.Core
         public const string SettingsFolderName = "Settings";
 
         /// <summary>
-        /// 아직 등록되지 않은 서비스만 등록한다: ISceneFlow, EventBus, WallClock, SaveSystem, ISystemLanguageSource, DeviceSettings.
+        /// 아직 등록되지 않은 서비스만 등록한다: ISceneFlow, EventBus, WallClock, SaveSystem, ISystemLanguageSource, DeviceSettings, IHaptics.
         /// 씬마다 진입점 하나(GameBootstrap, TitleScreen, GameSession)가 Awake 에서 부른다.
         /// </summary>
         public static void EnsureRegistered()
@@ -32,7 +33,7 @@ namespace CatGames.CatVillage.Core
         }
 
         /// <summary>
-        /// 아직 등록되지 않은 서비스만 등록한다 (ISceneFlow, EventBus, WallClock, SaveSystem, ISystemLanguageSource, DeviceSettings). SaveSystem 이 없으면 dataRoot 아래 SaveFolderName 폴더의 것을 등록된 WallClock 의 시각으로 만든다.
+        /// 아직 등록되지 않은 서비스만 등록한다 (ISceneFlow, EventBus, WallClock, SaveSystem, ISystemLanguageSource, DeviceSettings, IHaptics). SaveSystem 이 없으면 dataRoot 아래 SaveFolderName 폴더의 것을 등록된 WallClock 의 시각으로 만든다.
         /// SaveSystem 이 이미 있어도 DeviceSettings 가 없으면 dataRoot 아래 SettingsFolderName 폴더의 것을 만든다 (dataRoot 가 없으면 파일 없는 설정).
         /// SaveSystem 이 이미 있으면 dataRoot 는 게임 저장에는 쓰이지 않는다. 테스트가 임시 폴더로 같은 등록 경로를 실행할 때 쓴다.
         /// </summary>
@@ -77,6 +78,11 @@ namespace CatGames.CatVillage.Core
                 Services.Register(string.IsNullOrEmpty(dataRoot)
                     ? DeviceSettings.CreateVolatile()
                     : new DeviceSettings(new SaveSystem(Path.Combine(dataRoot, SettingsFolderName), Services.Get<WallClock>().GetUtcNowUnix)));
+            }
+
+            if (!Services.IsRegistered<IHaptics>())
+            {
+                Services.Register(HapticsFactory.Create());
             }
         }
 

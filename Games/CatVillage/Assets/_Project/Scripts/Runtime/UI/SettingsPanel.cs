@@ -9,14 +9,18 @@ using CatGames.CatVillage.Core;
 using CatGames.Core.Settings;
 using CatGames.Core;
 using CatGames.Core.Events;
+using CatGames.Haptics;
+using CatGames.UI;
 
 namespace CatGames.CatVillage.UI
 {
     /// <summary>
-    /// 설정 창. 언어 버튼 둘, 조작 손 버튼 둘(오른손·왼손, M10d R2 좌우 반전), Close 다. Game 의 창에는 맨 아래에 "타이틀로" 버튼이 더 있다 (M10d R4).
+    /// 설정 창. 언어 버튼 둘, 조작 손 버튼 둘(오른손·왼손, M10d R2 좌우 반전), 음악과 효과음의 음량 줄(M10e S4), 진동 줄(M10e S8), Close 다. Game 의 창에는 맨 아래에 "타이틀로" 버튼이 더 있다 (M10d R4).
     /// 타이틀로는 확인 창으로 한 번 묻고, 예면 창을 닫으며 ShowAsync 가 true 를 돌려준다. 저장과 씬 전환은 창을 띄운 쪽(DayCycle)이 한다. 아니오면 창은 그대로 떠 있다.
     /// 조작 손 버튼은 기기 설정에 저장하고 버스에 HandednessChanged 를 낸다 (Game 의 HUD 가 그 자리에서 배치를 바꾼다). 고른 칸은 기기 설정에서 읽어 칠한다. 언어 버튼은 먼저 기기 설정에 고른 언어를 저장하고, 그다음 패키지의 SelectedLocale 에 대입한다
     /// (런타임에서 그 대입은 이 파일 하나다). 화면은 같은 프레임에 새 언어로 바뀌고 창은 열린 채다.
+    /// 음량은 한 칸 바뀔 때마다 기기 설정에 저장하고 버스에 VolumeChanged 를 낸다. 소리 재생기가 매 프레임 그 값을 따르고, 고른 크기는 소리 쪽이 들려준다 (여기서 재생기를 부르지 않는다).
+    /// 진동을 못 내는 기기(iPad)에서는 진동 줄이 없다 (IHaptics.IsSupported): 두 열 사이의 선이 그 줄만큼 짧아지고, Title 의 창은 그 줄만큼 낮아지고, Game 의 창은 옆의 타이틀로가 가운데로 온다.
     /// 고른 칸은 SelectedLocale 에서 읽어 칠한다 (이 컴포넌트는 언어를 따로 기억하지 않는다).
     /// Game 에서는 DayCycle 이 ShowAsync 로 띄우고 (시계가 멈춘 독점 흐름), Title 에서는 TitleScreen 이 Open 으로 연다.
     /// </summary>
@@ -33,6 +37,17 @@ namespace CatGames.CatVillage.UI
         [Tooltip("Right-handed then left-handed.")]
         [SerializeField] private Button[] _handButtons = new Button[0];
         [SerializeField] private Image[] _handMarks = new Image[0];
+        [SerializeField] private SettingVolume _music;
+        [SerializeField] private SettingVolume _sfx;
+        [SerializeField] private SettingToggle _vibration;
+
+        [Header("Devices without vibration")]
+        [Tooltip("They lose this much height with the row: the divider between the columns, and in Title also the window and its shadow. All hang from the top.")]
+        [SerializeField] private RectTransform[] _vibrationFrames = new RectTransform[0];
+        [SerializeField] private float _vibrationRowHeight;
+        [SerializeField] private SafeAreaFitter _fitter;
+
+        [Header("Back to title")]
         [Tooltip("Optional. Game only: asks once, then closes the window and makes ShowAsync return true.")]
         [SerializeField] private Button _titleButton;
         [SerializeField] private ModalPanel _titleConfirm;
@@ -44,6 +59,8 @@ namespace CatGames.CatVillage.UI
         private bool _isOpen;
         private bool _isTitleRequested;
         private bool _leavesToTitle;
+        private bool _isVibrationHidden;
+        private float _titleButtonX;
 
         /// <summary>창이 떠 있으면 true.</summary>
         public bool IsOpen => _isOpen;
@@ -65,6 +82,11 @@ namespace CatGames.CatVillage.UI
                 bool isLeft = i == LeftHandIndex;
                 _handActions[i] = () => OnHandButtonClicked(isLeft);
             }
+
+            if (_titleButton != null)
+            {
+                _titleButtonX = ((RectTransform)_titleButton.transform).anchoredPosition.x;
+            }
         }
 
         private void OnEnable()
@@ -80,6 +102,9 @@ namespace CatGames.CatVillage.UI
                 _handButtons[i].onClick.AddListener(_handActions[i]);
             }
 
+            _music.Changed += OnMusicVolumeChanged;
+            _sfx.Changed += OnSfxVolumeChanged;
+            _vibration.Changed += OnVibrationChanged;
             if (_titleButton != null)
             {
                 _titleButton.onClick.AddListener(OnTitleButtonClicked);
@@ -101,6 +126,9 @@ namespace CatGames.CatVillage.UI
                 _handButtons[i].onClick.RemoveListener(_handActions[i]);
             }
 
+            _music.Changed -= OnMusicVolumeChanged;
+            _sfx.Changed -= OnSfxVolumeChanged;
+            _vibration.Changed -= OnVibrationChanged;
             if (_titleButton != null)
             {
                 _titleButton.onClick.RemoveListener(OnTitleButtonClicked);
@@ -120,8 +148,11 @@ namespace CatGames.CatVillage.UI
             _isOpen = true;
             _leavesToTitle = false;
             _isTitleRequested = false;
+            FitVibrationRow();
             _content.SetActive(true);
+            WindowAnnouncer.Opened();
             RefreshMarks();
+            ShowFeedback();
         }
 
         /// <summary>창을 끈다. 떠 있지 않으면 아무것도 하지 않는다.</summary>
@@ -134,6 +165,7 @@ namespace CatGames.CatVillage.UI
 
             _isOpen = false;
             _content.SetActive(false);
+            WindowAnnouncer.Closed();
         }
 
         /// <summary>
@@ -193,6 +225,78 @@ namespace CatGames.CatVillage.UI
             for (int i = 0; i < _handMarks.Length; i++)
             {
                 _handMarks[i].color = (i == LeftHandIndex) == isLeftHanded ? _pickedColor : _plateColor;
+            }
+        }
+
+        private void ShowFeedback()
+        {
+            if (Services.TryGet(out DeviceSettings settings))
+            {
+                _music.Show(settings.MusicVolume);
+                _sfx.Show(settings.SfxVolume);
+                _vibration.Show(settings.IsVibrationOn);
+            }
+        }
+
+        // 눌러도 아무 일이 없는 줄을 두지 않는다 (냥막자와 같다). 열 때마다 보고, 바뀐 때만 고친다.
+        private void FitVibrationRow()
+        {
+            bool isHidden = !Services.Get<IHaptics>().IsSupported;
+            if (isHidden == _isVibrationHidden)
+            {
+                return;
+            }
+
+            _isVibrationHidden = isHidden;
+            _vibration.gameObject.SetActive(!isHidden);
+            if (_titleButton != null)
+            {
+                var button = (RectTransform)_titleButton.transform;
+                button.anchoredPosition = new Vector2(isHidden ? 0f : _titleButtonX, button.anchoredPosition.y);
+            }
+
+            if (_vibrationFrames.Length > 0)
+            {
+                _fitter.Rebase(ResizeFrames);
+            }
+        }
+
+        private void ResizeFrames()
+        {
+            var change = new Vector2(0f, _isVibrationHidden ? -_vibrationRowHeight : _vibrationRowHeight);
+            for (int i = 0; i < _vibrationFrames.Length; i++)
+            {
+                _vibrationFrames[i].sizeDelta += change;
+            }
+        }
+
+        private void OnMusicVolumeChanged(float volume)
+        {
+            Services.Get<DeviceSettings>().SetMusicVolume(volume);
+            PublishVolume(VolumeKind.Music, volume);
+        }
+
+        private void OnSfxVolumeChanged(float volume)
+        {
+            Services.Get<DeviceSettings>().SetSfxVolume(volume);
+            PublishVolume(VolumeKind.Sfx, volume);
+        }
+
+        private static void PublishVolume(VolumeKind kind, float volume)
+        {
+            if (Services.TryGet(out EventBus bus))
+            {
+                bus.Publish(new VolumeChanged(kind, volume));
+            }
+        }
+
+        // 켜는 순간 한 번 울려 어떤 것인지 알린다. 이 게임이 좋은 일에 실제로 쓰는 진동이다 (냥막자의 것은 여기서 나지 않는 세기다)
+        private void OnVibrationChanged(bool isOn)
+        {
+            Services.Get<DeviceSettings>().SetVibration(isOn);
+            if (isOn)
+            {
+                Services.Get<IHaptics>().Play(HapticKind.Success);
             }
         }
 

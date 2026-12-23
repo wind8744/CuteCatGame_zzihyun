@@ -37,6 +37,9 @@ namespace CatGames.CatVillage.Gameplay
         // 발이 칸의 아랫변에서 올라온 높이 (칸). 몸이 칸의 가운데쯤에 온다.
         [SerializeField] private float _feetLift;
 
+        /// <summary>목장의 몇째 자리인가 (RanchSettings 의 번호).</summary>
+        public int Index => _index;
+
         /// <summary>오늘 돌봤다는 하트가 켜져 있으면 true.</summary>
         public bool IsHeartShown => _heart.activeSelf;
 

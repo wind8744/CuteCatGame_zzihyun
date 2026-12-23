@@ -5,6 +5,7 @@ using CatGames.Cats;
 using CatGames.CatMakja.Audio;
 using CatGames.CatMakja.Sim.Headless;
 using CatGames.CatMakja.UI;
+using CatGames.Cats.Editor;
 using CatGames.UI;
 using TMPro;
 using Object = UnityEngine.Object;
@@ -150,7 +151,7 @@ namespace CatGames.CatMakja.Editor
             var component = canvas.gameObject.AddComponent<CutShow>();
             var show = new SerializedObject(component);
             SceneKit.SetObjects(show, "_cuts", System.Array.ConvertAll(cuts, cut => (Object)cut.gameObject));
-            SceneKit.SetObjects(show, "_voices", System.Array.ConvertAll(voices, cat => cat == null ? null : (Object)MakjaDataBuilder.LoadRequired<CatVoiceAsset>(MakjaPaths.CatVoice(cat))));
+            SceneKit.SetObjects(show, "_voices", System.Array.ConvertAll(voices, cat => cat == null ? null : (Object)MakjaDataBuilder.LoadRequired<CatVoice>(CatVoiceBuilder.VoicePath(cat))));
             SerializedProperty ids = SceneKit.Find(show, "_voiceIds");
             ids.arraySize = voiceIds.Length;
             for (int i = 0; i < voiceIds.Length; i++) ids.GetArrayElementAtIndex(i).intValue = (int)voiceIds[i];

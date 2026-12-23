@@ -471,10 +471,10 @@ namespace CatGames.CatVillage.Gameplay
                 // 수확물을 골랐으면 언제나 먹이 주기다. 먹지 않는 것과 오늘 이미 먹인 것은 줄지 않는다.
                 case Use.NotFood:
                     _pets[index].Body.ShakeHead();
-                    Publish(PetNoticeKind.NotFood, 0, 0);
+                    Publish(index, PetNoticeKind.NotFood, 0, 0);
                     return false;
                 case Use.AlreadyFed:
-                    Publish(PetNoticeKind.AlreadyFed, 0, 0);
+                    Publish(index, PetNoticeKind.AlreadyFed, 0, 0);
                     return false;
                 case Use.Feed:
                     return Feed(index, food);
@@ -490,17 +490,18 @@ namespace CatGames.CatVillage.Gameplay
             switch (use)
             {
                 case Use.Hungry:
-                    Publish(PetNoticeKind.Hungry, 0, 0);
+                    Publish(index, PetNoticeKind.Hungry, 0, 0);
                     return false;
                 case Use.WildFed:
-                    Publish(PetNoticeKind.AlreadyFed, 0, 0);
+                    Publish(index, PetNoticeKind.AlreadyFed, 0, 0);
                     return false;
 
                 // 지금 따라다니는 것이다. 집 밖에서는 쓰다듬을 뿐이고 (짧은 기쁨과 하트 하나), 집에서는 집에 둔다 (제 자리에서 끄덕인다).
                 case Use.Pat:
                     _pets[index].Pat();
                     PopHearts(index, 1, 1f);
-                    Publish(PetNoticeKind.Hearts, _roster.GetHearts(index), _roster.MaxHearts);
+                    Publish(index, PetNoticeKind.Hearts, _roster.GetHearts(index), _roster.MaxHearts);
+                    _bus.Publish(new PetPatted(_roster.GetId(index), _pets[index].transform.position));
                     return false;
                 case Use.KeepHome:
                     _roster.SetCompanion(PetRoster.NoPet);
@@ -512,12 +513,12 @@ namespace CatGames.CatVillage.Gameplay
                         _pets[index].Body.Nod();
                     }
 
-                    Publish(PetNoticeKind.Stays, 0, 0);
+                    Publish(index, PetNoticeKind.Stays, 0, 0);
                     return true;
 
                 // 집에 있는 친구다 (집에서만 보인다). 시무룩하면 따라오지 않는다.
                 case Use.Sulking:
-                    Publish(PetNoticeKind.Sulking, 0, 0);
+                    Publish(index, PetNoticeKind.Sulking, 0, 0);
                     return false;
                 default:
                     _roster.SetCompanion(index);
@@ -526,7 +527,7 @@ namespace CatGames.CatVillage.Gameplay
                     _keepHomeGuard = _feel.KeepHomeGuardSeconds;
                     PaintAll();
                     _pets[index].Cheer();
-                    Publish(PetNoticeKind.Follows, 0, 0);
+                    Publish(index, PetNoticeKind.Follows, 0, 0);
                     return true;
             }
         }
@@ -763,16 +764,17 @@ namespace CatGames.CatVillage.Gameplay
 
             if (result == PetFeedResult.Liked)
             {
-                Publish(PetNoticeKind.Liked, _roster.GetTameCount(index), _roster.TameFeeds);
+                Publish(index, PetNoticeKind.Liked, _roster.GetTameCount(index), _roster.TameFeeds);
             }
             else if (result == PetFeedResult.Befriended)
             {
                 Publish(
+                    index,
                     _roles[index] == Role.Companion ? PetNoticeKind.Befriended : PetNoticeKind.BefriendedHome, 0, 0);
             }
             else if (result == PetFeedResult.Fed)
             {
-                Publish(PetNoticeKind.Fed, _roster.GetHearts(index), _roster.MaxHearts);
+                Publish(index, PetNoticeKind.Fed, _roster.GetHearts(index), _roster.MaxHearts);
             }
 
             return true;
@@ -945,9 +947,10 @@ namespace CatGames.CatVillage.Gameplay
             return roster;
         }
 
-        private void Publish(PetNoticeKind kind, int value, int max)
+        // 그 종의 안내. 목소리가 종을 고르도록 id 를 싣는다.
+        private void Publish(int index, PetNoticeKind kind, int value, int max)
         {
-            _bus.Publish(new PetNotice(kind, value, max));
+            _bus.Publish(new PetNotice(kind, value, max, _roster.GetId(index)));
         }
 
         // 그 종이 지금 지역에서 맡을 역할. 지역과 날짜와 장부의 함수다.

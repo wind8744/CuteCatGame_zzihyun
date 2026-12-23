@@ -171,6 +171,9 @@ namespace CatGames.CatVillage.Core
         public const string SettingsHand = "settings.hand";
         public const string SettingsHandRight = "settings.hand.right";
         public const string SettingsHandLeft = "settings.hand.left";
+        public const string SettingsMusic = "settings.music";
+        public const string SettingsSfx = "settings.sfx";
+        public const string SettingsVibration = "settings.vibration";
         public const string SettingsToTitle = "settings.toTitle";
         public const string SettingsToTitleConfirm = "settings.toTitleConfirm";
         public const string LanguageName = "language.name";

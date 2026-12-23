@@ -204,6 +204,7 @@ namespace CatGames.CatVillage.Gameplay
                 if (earned > 0)
                 {
                     summary.AddCount(GameText.Get(table, TextKeys.SummaryLineEarned), earned, DaySummary.EconomyLineOrder);
+                    summary.AddCoinsEarned(earned);
                 }
             }
 
@@ -251,6 +252,7 @@ namespace CatGames.CatVillage.Gameplay
             _wallet.TrySpend((int)total);
             _inventory.TryAdd(item, count);
             PublishCoins();
+            _bus.Publish(new ShopBought(item.Id, count));
         }
     }
 }

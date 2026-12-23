@@ -3,9 +3,11 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text.RegularExpressions;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
+using CatGames.CatVillage.Core;
 using CatGames.CatVillage.Gameplay;
 using CatGames.CatVillage.UI;
 using CatGames.Core;
@@ -325,6 +327,40 @@ namespace CatGames.CatVillage.Tests
             Assert.IsFalse(panel.IsOpen, "낚시 중인데 지도가 떴다");
             Assert.IsFalse(Cycle.IsBusy, "낚시 중인데 지도 요청이 흐름을 잠갔다");
             Assert.IsTrue(Fishing.IsActive, "지도 요청이 줄을 거뒀다");
+        }
+
+        [UnityTest]
+        public IEnumerator MapButton_WhileFishing_LooksOffAndSwallowsTheTap()
+        {
+            yield return LoadWild(true, FarmId, _shore, SeededDay, SeededMinute, PlayModeTestHelpers.StarterBagJson());
+            Button button = MapButton().GetComponent<Button>();
+            var disc = button.GetComponent<Image>();
+            Image icon = button.transform.Find("Icon").GetComponent<Image>();
+            yield return null;
+            Assert.IsTrue(button.interactable, "전제: 줄을 드리우기 전");
+            Sprite usual = disc.sprite;
+            SelectRod();
+            Assert.IsTrue(UseCell(_waterEdge), "물 칸의 동작이 받아들여지지 않았다");
+            yield return null;
+            Assert.IsFalse(button.interactable, "낚시 중인데 지도 단추가 켜져 있다");
+            Assert.AreEqual("SPR_UI_HudDiscIdle", disc.sprite.name);
+            Assert.Less(icon.color.a, 0.5f, "꺼진 지도의 그림이 그대로다");
+            Assert.AreEqual(MapButtonName, TopHitName(RectTransformUtility.WorldToScreenPoint(null, icon.transform.position)), "꺼진 단추 밑의 월드가 눌린다");
+
+            // 진짜 누름은 톡도 요청도 내지 않는다
+            using (var presses = new EventLog<ButtonPressed>())
+            using (var requests = new EventLog<MapRequested>())
+            {
+                ExecuteEvents.Execute(button.gameObject, new PointerEventData(EventSystem.current), ExecuteEvents.pointerClickHandler);
+                Assert.AreEqual(0, presses.Count);
+                Assert.AreEqual(0, requests.Count);
+            }
+
+            Fishing.Cancel();
+            yield return null;
+            Assert.IsTrue(button.interactable, "줄을 거뒀는데 지도 단추가 꺼진 채다");
+            Assert.AreSame(usual, disc.sprite);
+            Assert.AreEqual(1f, icon.color.a);
         }
 
         [UnityTest]

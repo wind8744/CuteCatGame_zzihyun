@@ -651,7 +651,9 @@ namespace CatGames.CatVillage.Gameplay
 
             // 0 이하면 그 줄을 내지 않는다. 일당과 쉰 수는 비운 날들의 것이 같은 정산에서 합쳐진다.
             StringTable table = GameText.CurrentTable();
-            summary.SetCount(GameText.Get(table, TextKeys.SummaryLineBrought), _roster.CrateCount - _crateBeforeSummary, BroughtLineOrder);
+            int brought = _roster.CrateCount - _crateBeforeSummary;
+            summary.SetCount(GameText.Get(table, TextKeys.SummaryLineBrought), brought, BroughtLineOrder);
+            summary.SetItemsBrought(brought);
 
             if (wages > 0)
             {

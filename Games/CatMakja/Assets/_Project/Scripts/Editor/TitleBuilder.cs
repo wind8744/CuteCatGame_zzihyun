@@ -8,6 +8,7 @@ using CatGames.CatMakja.Data;
 using CatGames.CatMakja.Sim;
 using CatGames.CatMakja.Sim.Headless;
 using CatGames.CatMakja.UI;
+using CatGames.Cats.Editor;
 using CatGames.UI;
 using TMPro;
 using Object = UnityEngine.Object;
@@ -235,7 +236,7 @@ namespace CatGames.CatMakja.Editor
             SceneKit.SetObjects(page, "_buttons", buttons);
             SceneKit.SetObjects(page, "_plates", plates);
             SceneKit.SetObject(page, "_confirmButton", confirm);
-            SceneKit.SetObject(page, "_voice", MakjaDataBuilder.LoadRequired<CatVoiceAsset>(MakjaPaths.CatVoice(BalanceReport.Hero)));
+            SceneKit.SetObject(page, "_voice", MakjaDataBuilder.LoadRequired<CatVoice>(CatVoiceBuilder.VoicePath(BalanceReport.Hero)));
             SceneKit.Find(page, "_pickedColor").colorValue = UiPalette.Gold;
             page.ApplyModifiedPropertiesWithoutUndo();
             SceneKit.AddKeyMenu(canvas, confirm, null, buttons[0], buttons[1], buttons[2], confirm);

@@ -22,10 +22,16 @@ namespace CatGames.CatVillage.Tests
         private const int CarriedPumpkinCount = 2;
         private const int FirstDay = 1;
         private const int WakeMinute = 360;
+        private const int PointsBeforeLevelUp = 95;
+        private const int CaptureHeight = 750;
+
+        // 하트 셋이 다 떠 있고 아직 옅어지지 않은 때
+        private const float HeartSeconds = 0.5f;
 
         // Village 의 스폰 Start 와, Mochi 의 아침 칸 바로 오른쪽.
         private readonly Vector2Int _start = new Vector2Int(7, 2);
         private readonly Vector2Int _rightOfMochi = new Vector2Int(9, 16);
+        private readonly Vector2Int _aboveMochi = new Vector2Int(8, 17);
 
         [UnityTest]
         public IEnumerator Capture_GiveButton_InEnglish()
@@ -40,6 +46,26 @@ namespace CatGames.CatVillage.Tests
             string directory = RequireDirectory();
             UseDeviceLanguage(SystemLanguage.Korean);
             yield return CaptureAll(directory, KoreanPrefix);
+        }
+
+        /// <summary>
+        /// 대화로 우정이 한 단계 오른 순간의 하트 (M10e S10b): 이웃이 곁에 있을 때와, 주인공의 아래에 있어 대사 창에 가릴 때.
+        /// 하트의 자리는 지금 화면의 창에서 재므로 지금 화면의 비로 찍는다 (게임 화면의 크기를 코드로 바꾸면 그 크기가 에디터의 개인 설정에 남는다).
+        /// </summary>
+        [UnityTest]
+        public IEnumerator Capture_HeartUp_AboveTheDialogue([Values(true, false)] bool isBeside)
+        {
+            string directory = RequireDirectory();
+            string residents = PlayModeTestHelpers.ResidentsJson(PlayModeTestHelpers.ResidentJson(MochiId, PointsBeforeLevelUp, 0, 0));
+            yield return LoadGameWithResidents(false, FirstDay, WakeMinute, VillageRegionId, _start, null, residents);
+            StandAt(isBeside ? _rightOfMochi : _aboveMochi);
+            yield return null;
+            RequestTalk(MochiId);
+            float until = Time.time + HeartSeconds;
+            yield return PlayModeTestHelpers.WaitUntil(() => Time.time >= until, "하트가 다 뜸");
+            string path = Path.Combine(directory, isBeside ? "m10e-s10b-heart-beside.png" : "m10e-s10b-heart-below.png");
+            PlayModeTestHelpers.Capture(path, true, CaptureHeight * Screen.width / Screen.height, CaptureHeight);
+            yield return CloseDialogue();
         }
 
         private IEnumerator CaptureAll(string directory, string prefix)

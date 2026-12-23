@@ -8,6 +8,7 @@ using CatGames.Core.Settings;
 using CatGames.Core;
 using CatGames.Core.Events;
 using CatGames.Core.Save;
+using CatGames.Haptics;
 using CatGames.Core.Scenes;
 using NUnit.Framework;
 
@@ -59,6 +60,8 @@ namespace CatGames.CatVillage.Tests
             SaveSystem saves = Services.Get<SaveSystem>();
             Assert.AreEqual(Path.Combine(root, GameServices.SaveFolderName, SaveSystem.FileName), saves.FilePath);
             Assert.IsFalse(saves.HasSave);
+
+            Assert.IsTrue(Services.IsRegistered<IHaptics>(), "실제 앱의 등록 경로가 IHaptics 를 올리지 않았다");
 
             // 다시 불러도 이미 있는 것을 바꿔 끼우지 않는다. 이미 있으면 루트는 쓰이지 않는다.
             GameServices.EnsureRegistered(null);
