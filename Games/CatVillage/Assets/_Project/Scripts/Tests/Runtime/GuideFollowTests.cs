@@ -37,6 +37,7 @@ namespace CatGames.CatVillage.Tests
         private const string KoreanCode = "ko";
         private const string EnglishCode = "en";
         private const string CatnipItemId = "Catnip";
+        private const string CarrotSeedsItemId = "CarrotSeeds";
         private const string NoCoinsText = "0";
         private const string DiscPath = "GuidePointer/Disc";
         private const string TailName = "Tail";
@@ -50,6 +51,9 @@ namespace CatGames.CatVillage.Tests
         private const int MaxRanchDays = 12;
         private const int RanchDay = 8;
         private const float EndSeconds = 60f;
+
+        // 첫날에 당근부터 심은 주행이 멈추는 날. 고침 3 앞에서는 닷새째에 씨앗 값까지 게시판에 냈다.
+        private const int CarrotRunDays = 6;
         private const int MaxShopPresses = 14;
 
         // 판의 그림과 버튼의 그림이 이만큼은 같아야 "그림을 보고 찾는다" 가 참이다.
@@ -133,6 +137,8 @@ namespace CatGames.CatVillage.Tests
 
         // 며칠의 주행 (S6): 지금 창에서 누른 수, 창에서 산 수, 조작할 수 있던 시간 (초), 축사를 고친 날과 그때까지의 누름과 시간.
         private bool _isLongRun;
+        private string _firstSeedId;
+        private int _mostCoins;
         private int _windowPresses;
         private int _bought;
 
@@ -220,10 +226,7 @@ namespace CatGames.CatVillage.Tests
         {
             yield return StartNewGame();
             yield return Open("se-right-ko");
-            _isLongRun = true;
-            _bus.Subscribe<GuideLineShown>(OnLineShown);
-            _bus.Subscribe<DayShown>(OnDayShown);
-            _bus.Subscribe<QuestDelivered>(OnQuestDelivered);
+            StartLongRun();
             yield return Follow(true, "ranch", () => _plate.Goal == GuideGoalKind.Farewell || Cycle.Day > MaxRanchDays, LongRunSeconds);
 
             // 첫 동물의 한 줄은 끝의 인사가 내려간 뒤에 뜬다. 다 읽힐 때까지 그 자리에서 본다.
@@ -263,6 +266,21 @@ namespace CatGames.CatVillage.Tests
             // 낚시의 한 줄은 스스로 낚으면 말하지 않고 본 것으로 적는다.
             Assert.IsTrue(_guide.HasSeenLine("fishing"), total);
             CollectionAssert.IsSubsetOf(new[] { "sleep", "map", "repeat", "offline", "neighbor", "board", "forage", "ranch" }, _lines, "길에서 만난 것의 한 줄이 빠졌다. " + total);
+        }
+
+        [UnityTest]
+        [Timeout(MeasureTimeoutMilliseconds)]
+        public IEnumerator NewGame_CarrotFirst_FollowingTheGuide_KeepsTheMoneyForTheSeeds()
+        {
+            // 당근이 여문 다음 날에 의뢰의 몫만큼 재화가 모인다. 남은 의뢰의 씨앗 값이 아직 없으므로 안내는 게시판이 아니라 가게로 보낸다.
+            yield return StartNewGame();
+            yield return Open("se-left-en");
+            StartLongRun();
+            _firstSeedId = CarrotSeedsItemId;
+            yield return Follow(true, "carrot", () => Cycle.Day > CarrotRunDays, LongRunSeconds);
+            Assert.GreaterOrEqual(_mostCoins, PlayModeTestHelpers.FindLoadedAsset<QuestDefinition>().Coins, "전제: 의뢰의 몫만큼 모인 날이 있다\n" + Diary());
+            Assert.AreEqual(0, Quests.DeliveredCoins, "씨앗 값이 없는데 재화를 냈다\n" + Diary());
+            Assert.IsTrue(_guide.HasSeenLine("board"), "전제: 그사이 게시판에 들렀다\n" + Diary());
         }
 
         // ------------------------------------------------------------------ 막다른 상태 (§3.5)
@@ -311,6 +329,14 @@ namespace CatGames.CatVillage.Tests
             CollectionAssert.IsEmpty(_hints, "막혀서 힌트가 떴다. " + Diary());
             Assert.AreEqual(2, Cycle.Day, Diary());
             Assert.AreEqual(4, Economy.CountShipped(CatnipItemId), Diary());
+        }
+
+        private void StartLongRun()
+        {
+            _isLongRun = true;
+            _bus.Subscribe<GuideLineShown>(OnLineShown);
+            _bus.Subscribe<DayShown>(OnDayShown);
+            _bus.Subscribe<QuestDelivered>(OnQuestDelivered);
         }
 
         private bool IsInVillage()
@@ -514,7 +540,7 @@ namespace CatGames.CatVillage.Tests
             return PlayModeTestHelpers.FindLoadedAsset<WorldDefinition>();
         }
 
-        // 펼친 판에 옅은 칸이 섞여 있으면 고르라는 것이다. 또렷한 첫 칸을 고르고, 이미 골랐으면 누르지 않는다.
+        // 펼친 판에 옅은 칸이 섞여 있으면 고르라는 것이다. 또렷한 첫 칸을 (또는 마음먹은 씨앗이 또렷하면 그 칸을) 고르고, 이미 골랐으면 누르지 않는다.
         private bool TryFindSlotToChoose(out int slot)
         {
             slot = Inventory.NoSelection;
@@ -534,7 +560,7 @@ namespace CatGames.CatVillage.Tests
                 {
                     return false;
                 }
-                else if (Hotbar.HasIcon(i) && slot == Inventory.NoSelection)
+                else if (Hotbar.HasIcon(i) && (slot == Inventory.NoSelection || (_firstSeedId != null && Hotbar.GetItemId(i) == _firstSeedId)))
                 {
                     slot = i;
                 }
@@ -817,6 +843,8 @@ namespace CatGames.CatVillage.Tests
             _presses = 0;
             _windowPresses = 0;
             _isLongRun = false;
+            _firstSeedId = null;
+            _mostCoins = 0;
             _barnDay = 0;
             _actions = 0;
             _matched = 0;
@@ -865,6 +893,7 @@ namespace CatGames.CatVillage.Tests
         private void OnDayShown(DayShown message)
         {
             ForgetPlaces();
+            _mostCoins = Mathf.Max(_mostCoins, Economy.Coins);
             Note("== " + message.Day + "일, 누름 " + _presses + ", 재화 " + Economy.Coins);
         }
 
@@ -925,7 +954,7 @@ namespace CatGames.CatVillage.Tests
             if (!string.IsNullOrEmpty(_shots))
             {
                 Directory.CreateDirectory(_shots);
-                _view.SaveAsIs(Path.Combine(_shots, (_isLongRun ? "m10f-fix2-" : "m10f-s5-") + name + ".png"));
+                _view.SaveAsIs(Path.Combine(_shots, (_isLongRun ? "m10f-fix3-" : "m10f-s5-") + name + ".png"));
             }
         }
     }

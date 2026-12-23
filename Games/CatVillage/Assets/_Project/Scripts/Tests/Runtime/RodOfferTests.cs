@@ -90,6 +90,24 @@ namespace CatGames.CatVillage.Tests
             Assert.AreNotEqual(ActionKind.HoldRod, Player.Offer.Kind, "동반을 쓰다듬던 자리를 빼앗았다");
         }
 
+        [UnityTest]
+        public IEnumerator Water_StandingWithACompanion_OffersThePetting()
+        {
+            string pets = PlayModeTestHelpers.PetsJson(
+                PlayModeTestHelpers.SparrowPetId, PlayModeTestHelpers.FriendJson(PlayModeTestHelpers.SparrowPetId, 3, Day - 1));
+            yield return LoadPets(false, FarmId, _shore, Day, PlayModeTestHelpers.StarterBagJson(), pets);
+            Assert.IsTrue(Pets.IsFollowing, "전제: 동반이 곁에 있다");
+            StandFacing(_shore, Vector2Int.up);
+            yield return PlayModeTestHelpers.WaitUntil(
+                () =>
+                {
+                    Assert.AreNotEqual(ActionKind.HoldRod, Player.Offer.Kind, "동반을 쓰다듬던 자리를 빼앗았다");
+                    return Player.Offer.Kind == ActionKind.Pet;
+                },
+                "물가에 멈춰 서면 곁의 동반이 대상이 됨");
+            Assert.AreEqual(ActionKind.Pet, Button.ShownKind);
+        }
+
         private IEnumerator LoadAtWater(bool isFrozen, string bag)
         {
             yield return LoadWild(isFrozen, FarmId, _shore, Day, Morning, bag);

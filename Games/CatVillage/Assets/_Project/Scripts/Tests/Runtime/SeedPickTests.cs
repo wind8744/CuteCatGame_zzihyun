@@ -16,6 +16,7 @@ using CatGames.Core.Settings;
 using NUnit.Framework;
 using Is = UnityEngine.TestTools.Constraints.Is;
 using Object = UnityEngine.Object;
+using TouchPhase = UnityEngine.InputSystem.TouchPhase;
 
 namespace CatGames.CatVillage.Tests
 {
@@ -38,6 +39,7 @@ namespace CatGames.CatVillage.Tests
         private const int SeedCount = 5;
         private const int PressFrames = 2;
         private const int RowLength = 6;
+        private const int SlotFinger = 3;
         private const string PickText = "Pick a seed to plant";
 
         // 밭의 가운데 줄 (5..10, 11) 이 전부 갈린 빈 흙이다. 그 왼쪽 풀밭에 서서 본다 (발밑에 밭일이 없다).
@@ -170,6 +172,33 @@ namespace CatGames.CatVillage.Tests
             Services.Get<EventBus>().Publish(new ControlsLockChanged(true));
             Assert.IsFalse(Hotbar.IsExpanded, "창 뒤에 고르라는 판이 남았다");
             Assert.IsFalse(Notice.IsVisible, "창 위에 고르라는 글이 남았다");
+        }
+
+        [UnityTest]
+        public IEnumerator Choosing_WorkChangesUnderTheFinger_FoldsWhenItLetsGo([Values(false, true)] bool isOnSlot)
+        {
+            yield return LoadTilled(Inventory.NoSelection, Slot(CatnipSeeds), Slot(CarrotSeeds));
+            yield return TouchActionButton();
+            Vector2 slot = RectTransformUtility.WorldToScreenPoint(null, HotbarSlot(SlotOf(CarrotSeeds)).position);
+            PlayModeTestHelpers.QueueTouch(ControlTouch, SlotFinger, TouchPhase.Began, slot);
+            yield return null;
+            yield return null;
+
+            // 이웃이 앞에 왔다. 칸에 댄 손가락은 고르는 중이므로 두고 본다.
+            Services.Get<EventBus>().Publish(new ActionOfferChanged(ActionKind.Talk));
+            Assert.IsTrue(Hotbar.IsExpanded, "고르는 손가락 밑에서 판이 접혔다");
+            Vector2 end = isOnSlot ? slot : new Vector2(Screen.width * 0.5f, Screen.height * 0.5f);
+            PlayModeTestHelpers.QueueTouch(ControlTouch, SlotFinger, TouchPhase.Moved, end);
+            yield return null;
+            PlayModeTestHelpers.QueueTouch(ControlTouch, SlotFinger, TouchPhase.Ended, end);
+            for (int i = 0; i < 4; i++)
+            {
+                yield return null;
+            }
+
+            Assert.IsFalse(Hotbar.IsExpanded, "할 일이 달라졌는데 고르라는 판이 남았다");
+            Assert.IsFalse(Notice.IsVisible, "고르라는 글이 남았다");
+            Assert.AreEqual(isOnSlot ? SlotOf(CarrotSeeds) : Inventory.NoSelection, Bag.SelectedIndex);
         }
 
         [UnityTest]

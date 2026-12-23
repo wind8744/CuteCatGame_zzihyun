@@ -42,12 +42,16 @@ namespace CatGames.CatVillage.Gameplay
         [SerializeField] private CookingController _cooking;
         [SerializeField] private DecorController _decor;
         [SerializeField] private FestivalController _festival;
+        [SerializeField] private FishingController _fishing;
 
         private EventBus _bus;
         private GuideLineQueue _queue;
 
         // 종류의 번호 -> 표의 줄. 표에서 뺀 종류는 NoRow 다.
         private int[] _rows;
+
+        // 틈을 기다리지 않는 줄들의 비트.
+        private int _urgentRows;
 
         // 표의 줄마다, 그 일이 일어났을 때 고양이가 선 자리. 그 곁에서만 말한다.
         private Vector3[] _places;
@@ -60,7 +64,6 @@ namespace CatGames.CatVillage.Gameplay
         private GuideLineKind _openWindow;
 
         private int _day = NoDay;
-        private bool _isBiting;
 
         // 지난번에 본 뒤로 끝난 밭일의 수와 마지막 것, 잇따라 따로 누른 수.
         private int _newWorks;
@@ -83,7 +86,9 @@ namespace CatGames.CatVillage.Gameplay
             Array.Fill(_rows, GuideLineQueue.NoRow);
             for (int i = 0; i < _settings.LineCount; i++)
             {
-                _rows[(int)_settings.GetGuideLine(i).Kind] = i;
+                GuideLineKind kind = _settings.GetGuideLine(i).Kind;
+                _rows[(int)kind] = i;
+                _urgentRows |= IsUrgent(kind) ? GuideLineQueue.Bit(i) : 0;
             }
         }
 
@@ -178,7 +183,7 @@ namespace CatGames.CatVillage.Gameplay
                 Withdraw(_queue.TakeBack());
             }
 
-            if (_queue.TryGive(FindSayable(), out int row))
+            if (_queue.TryGive(FindSayable(), _urgentRows, out int row))
             {
                 _isGivenShown = false;
                 _bus.Publish(new GuideLineGiven(_settings.GetGuideLine(row).Id));
@@ -217,7 +222,7 @@ namespace CatGames.CatVillage.Gameplay
 
             // 첫날의 흐름 가운데 하는 말은 자면 돈이 들어온다는 것 하나고, 줄을 드리운 동안에는 낚시의 말만 한다.
             ActionKind offer = _player.Offer.Kind;
-            if ((_guide.IsFirstDayFlow && kind != GuideLineKind.Sleep) || (GuideCues.IsFishing(offer) && kind != GuideLineKind.Fishing))
+            if ((_guide.IsFirstDayFlow && kind != GuideLineKind.Sleep) || (_fishing.Phase != FishingPhase.Idle && kind != GuideLineKind.Fishing))
             {
                 return false;
             }
@@ -241,9 +246,18 @@ namespace CatGames.CatVillage.Gameplay
                     return _guide.IsFieldWatered;
                 case GuideLineKind.Gift:
                     return HoldsNoGiftButHasOne();
+                case GuideLineKind.Fishing:
+                    // 다 읽기 전에 입질이 올 만큼만 남았으면 이번에는 말하지 않는다: 글을 읽느라 놓친다. 다음에 드리울 때 말한다.
+                    return _fishing.Phase == FishingPhase.Waiting && _fishing.SecondsLeft >= _settings.LineReadSeconds;
                 default:
                     return true;
             }
+        }
+
+        // 지금이 아니면 뜻이 없는 줄: 느낌표의 뜻은 첫 입질 전에, 못 자란다는 말은 심기 전에 들어야 한다. 앞의 줄을 읽은 뒤의 틈을 기다리지 않는다.
+        private static bool IsUrgent(GuideLineKind kind)
+        {
+            return kind == GuideLineKind.Fishing || kind == GuideLineKind.SeasonEnd;
         }
 
         // 일어난 그 자리의 이야기인 줄. 나머지는 상태를 따라가거나 (Follow) 그날 내내, 또는 할 때까지 어디서든 맞다 (비, 축제 전날, 산 가구, 일꾼).
@@ -394,7 +408,7 @@ namespace CatGames.CatVillage.Gameplay
         private void ReadStates()
         {
             ActionOffer offer = _player.Offer;
-            Follow(GuideLineKind.Fishing, GuideCues.IsFishing(offer.Kind) && !_isBiting);
+            Follow(GuideLineKind.Fishing, _fishing.Phase == FishingPhase.Waiting);
             Follow(GuideLineKind.SeasonEnd, offer.Kind == ActionKind.Plant && IsTooLate(_inventory.SelectedItem));
             Follow(GuideLineKind.Pet, offer.Kind == ActionKind.Pet && _pets.IsWildAt(offer.Cell));
 
@@ -732,13 +746,22 @@ namespace CatGames.CatVillage.Gameplay
 
         private void OnFishingCast(FishingCast message)
         {
-            _isBiting = false;
+            // 떠 있던 다른 줄은 비켜 준다 (다 읽지 않았으면 나중에 다시 뜬다). 그 줄이 내려가기를 기다리면 느낌표의 뜻을 말할 때가 지난다.
+            if (!HasSeen(GuideLineKind.Fishing) && _queue.Given != _rows[(int)GuideLineKind.Fishing])
+            {
+                TakeDown();
+            }
         }
 
         // 물었으면 읽을 때가 아니라 누를 때다. 이미 읽힌 뒤라도 떠 있으면 내린다.
         private void OnFishBiting(FishBiting message)
         {
-            _isBiting = true;
+            TakeDown();
+        }
+
+        // 읽힌 뒤 판에 남아 있는 줄까지 내린다.
+        private void TakeDown()
+        {
             _queue.TakeBack();
             _isGivenShown = false;
             _bus.Publish(GuideLineGiven.Withdrawn);

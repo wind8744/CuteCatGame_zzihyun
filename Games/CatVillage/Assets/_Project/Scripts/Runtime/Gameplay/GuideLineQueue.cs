@@ -80,12 +80,12 @@ namespace CatGames.CatVillage.Gameplay
             }
         }
 
-        /// <summary>내보낼 차례인 줄이 있으면 내보낸다. allowed: 지금 떠도 되는 줄들의 비트.</summary>
-        public bool TryGive(int allowed, out int row)
+        /// <summary>내보낼 차례인 줄이 있으면 내보낸다. allowed: 지금 떠도 되는 줄들의 비트. urgent: 틈을 기다리지 않는 줄들의 비트 (때를 놓치면 뜻이 없다).</summary>
+        public bool TryGive(int allowed, int urgent, out int row)
         {
             row = NoRow;
-            int ready = _wanted & allowed;
-            if (_given != NoRow || _gapLeft > 0f || ready == 0)
+            int ready = _wanted & allowed & (_gapLeft > 0f ? urgent : allowed);
+            if (_given != NoRow || ready == 0)
             {
                 return false;
             }

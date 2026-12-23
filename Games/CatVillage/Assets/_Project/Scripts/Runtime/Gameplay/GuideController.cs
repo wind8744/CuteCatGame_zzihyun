@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using UnityEngine;
 using CatGames.CatVillage.Core;
@@ -54,6 +55,9 @@ namespace CatGames.CatVillage.Gameplay
         private GuideRules _rules;
         private GuideFacts _facts;
         private EntrySource[] _sources;
+
+        // 낚을 수 있는 모든 물고기 (의뢰의 것이 아니어도).
+        private readonly List<EntrySource> _fish = new List<EntrySource>();
         private GuideTally _tally;
 
         // 지역마다 (WorldDefinition 의 순서) 빈 흙의 수와, 거기에 무엇이 자라는지. 읽을 때마다 값만 갈아 끼운다.
@@ -143,9 +147,6 @@ namespace CatGames.CatVillage.Gameplay
 
         /// <summary>가리킴이 다른 지역으로 가는 문에 있으면 true.</summary>
         public bool IsPointingElsewhere => _pointer.HasTarget && _pointer.IsExit;
-
-        /// <summary>첫날의 거두기 목표가 떠 있으면 true. 그동안 동작 버튼은 씨앗을 고르라고 하지 않는다.</summary>
-        public bool IsHarvestOpen => _ledger.IsOn && _shown.Goal == GuideGoalKind.Harvest;
 
         /// <summary>할 일이 다른 곳에 있다는 힌트를 주었고 아직 진전이 없으면 true. 지도의 한 줄이 같은 말을 잇따라 하지 않게 본다.</summary>
         public bool HasHintedElsewhere => _isHintGiven && _hintKey == TextKeys.NoticeGuideAway;
@@ -322,6 +323,27 @@ namespace CatGames.CatVillage.Gameplay
             Nudge(realSeconds);
         }
 
+        /// <summary>
+        /// 첫날의 거두기 목표가 떠 있고, 지금 지역의 그 칸이 새 게임에 남은 작물의 칸이면 true. 그동안 그 칸에는 동작 버튼이 씨앗을 고르라고 하지 않는다. 할당이 없다.
+        /// </summary>
+        public bool IsHarvestSpot(Vector2Int cell)
+        {
+            if (!_ledger.IsOn || _shown.Goal != GuideGoalKind.Harvest || _newGame.CropRegion == null || _newGame.CropRegion.Id != HereId())
+            {
+                return false;
+            }
+
+            for (int i = 0; i < _newGame.CropCellCount; i++)
+            {
+                if (_newGame.GetCropCell(i) == cell)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         /// <summary>그 한 줄을 이미 보였으면 true (첫 만남의 한 줄, S6). 할당이 없다.</summary>
         public bool HasSeenLine(string lineId)
         {
@@ -493,7 +515,7 @@ namespace CatGames.CatVillage.Gameplay
 
         private void Show()
         {
-            GuidePick pick = _tally.Count(_ledger.IsOn ? _rules.Pick(_facts, _ledger) : GuidePick.None, _facts.Day);
+            GuidePick pick = _tally.Count(_ledger.IsOn ? _rules.Pick(_facts, _ledger) : GuidePick.None, _facts);
 
             // 끝의 인사는 다 떠 있었을 때 장부에 적히고 그 뒤의 판정은 "없음" 이다. 언제 내릴지는 목표 판이 정한다.
             if (_shown.Goal == GuideGoalKind.Farewell && pick.Goal == GuideGoalKind.None)
@@ -692,6 +714,15 @@ namespace CatGames.CatVillage.Gameplay
                     : _sources[i].IsFish ? GuideTarget.FishingWater : GuideTarget.ForageSpot;
             }
 
+            for (int i = 0; i < _catalog.ItemCount; i++)
+            {
+                ItemDefinition item = _catalog.GetItem(i);
+                if (item != null && _wild.TryFindWild(item.Id, out _, out bool isFish) && isFish)
+                {
+                    _fish.Add(FindSource(item));
+                }
+            }
+
             _facts.RequiredQuestCoins = _quest.Coins;
             _freeSoil = new int[_worldDefinition.RegionCount];
             _isFieldInUse = new bool[_worldDefinition.RegionCount];
@@ -756,8 +787,9 @@ namespace CatGames.CatVillage.Gameplay
             _facts.NeighborsOutdoors = CountNeighborsOutdoors();
             ItemDefinition cheapest = _catalog.FindCheapestSeedSoldIn(season);
             _facts.CheapestSeedPrice = cheapest != null ? cheapest.BuyPrice : 0;
-            _facts.IsCheapestSeedUseful = cheapest != null && cheapest.Crop != null && CanRipen(cheapest.Crop, cheapest.Crop.DaysToGrow)
-                && _inventory.CanAdd(cheapest, 1);
+            _facts.IsCheapestSeedUseful = cheapest != null && cheapest.Crop != null && CanRipen(cheapest.Crop, cheapest.Crop.DaysToGrow);
+            _facts.HasCheapestSeedRoom = cheapest != null && _inventory.CanAdd(cheapest, 1);
+            _facts.CheapestSeeds = cheapest != null ? _inventory.CountOf(cheapest.Id) : 0;
             ReadQuest(season);
             ReadBag();
             ReadField();
@@ -783,8 +815,10 @@ namespace CatGames.CatVillage.Gameplay
                 entry.Ripe = 0;
                 entry.Growing = 0;
                 entry.ClearRipening();
+                entry.DaysToGrow = 0;
                 entry.Seeds = 0;
                 entry.SeedPrice = 0;
+                entry.SeedCost = 0;
                 entry.CanRipen = false;
                 entry.HasSeedRoom = false;
                 _facts.DeliveredTotal += entry.Delivered;
@@ -799,8 +833,10 @@ namespace CatGames.CatVillage.Gameplay
                 CropDefinition crop = source.Seed.Crop;
                 entry.HasRoom = _inventory.CanAdd(source.Item, crop.HarvestCount);
                 entry.HasSeedRoom = _inventory.CanAdd(source.Seed, 1);
+                entry.DaysToGrow = crop.DaysToGrow;
                 entry.Seeds = _inventory.CountOf(source.Seed.Id);
                 entry.SeedPrice = source.Seed.IsSoldIn(season) ? source.Seed.BuyPrice : 0;
+                entry.SeedCost = source.Seed.BuyPrice;
                 entry.CanRipen = daysLeft >= crop.DaysToGrow;
 
                 // 심기를 시작할 수 있는 마지막 날까지다. 당근은 봄이 끝나기 사흘 전에 이미 늦다.
@@ -854,6 +890,13 @@ namespace CatGames.CatVillage.Gameplay
             {
                 GuideQuestEntry entry = _facts.GetEntry(i);
                 _facts.IncomingCoins -= _sources[i].Wild != null ? Mathf.Min(entry.InBag, entry.Remaining) * _sources[i].Item.SellPrice : 0;
+            }
+
+            _facts.HasFishRoom = true;
+            Season season = _seasons.GetSeason(_day);
+            for (int i = 0; i < _fish.Count; i++)
+            {
+                _facts.HasFishRoom &= !GuideSeasons.Contains(_fish[i].Seasons, season) || _inventory.CanAdd(_fish[i].Item, 1);
             }
 
             CropDefinition leftover = _newGame.Crop;
@@ -1313,12 +1356,13 @@ namespace CatGames.CatVillage.Gameplay
             }
         }
 
+        // 가방에 들어가는 것만이다. 안 들어가는 것을 가리키면 누를 때마다 가방이 가득 찼다는 말만 듣는다. 남은 것은 가방을 비운 뒤에 거둔다.
         private void AddRipeCrops(ref GuideTargetSearch search)
         {
             for (int i = 0; i < _farm.PlotCount; i++)
             {
                 FarmPlot plot = _farm.GetPlot(i);
-                if (plot.HasCrop && _farm.IsMature(plot))
+                if (plot.HasCrop && _farm.IsMature(plot) && (!_catalog.TryGetCrop(plot.CropId, out CropDefinition crop) || _inventory.CanAdd(crop.Produce, crop.HarvestCount)))
                 {
                     search.Add(plot.RegionId, plot.Cell);
                 }

@@ -26,7 +26,7 @@ namespace CatGames.CatVillage.Editor.Tests
             _queue.Want(5);
             _queue.Want(2);
             AssertGives(2);
-            Assert.IsFalse(_queue.TryGive(All, out _), "하나가 나가 있는데 또 나갔다");
+            Assert.IsFalse(_queue.TryGive(All, 0, out _), "하나가 나가 있는데 또 나갔다");
             _queue.NoteRead(2);
             _queue.Advance(Gap);
             AssertGives(5);
@@ -41,8 +41,24 @@ namespace CatGames.CatVillage.Editor.Tests
             _queue.NoteRead(0);
             Assert.IsFalse(_queue.IsWanted(0), "읽은 줄이 남았다");
             _queue.Advance(Gap - 1f);
-            Assert.IsFalse(_queue.TryGive(All, out _), "이르다");
+            Assert.IsFalse(_queue.TryGive(All, 0, out _), "이르다");
             _queue.Advance(1f);
+            AssertGives(1);
+        }
+
+        [Test]
+        public void Urgent_DoesNotWaitForTheGap_ButStartsItAgain()
+        {
+            _queue.Want(0);
+            AssertGives(0);
+            _queue.NoteRead(0);
+            _queue.Want(1);
+            _queue.Want(3);
+            Assert.IsTrue(_queue.TryGive(All, GuideLineQueue.Bit(3), out int row));
+            Assert.AreEqual(3, row);
+            _queue.NoteRead(3);
+            Assert.IsFalse(_queue.TryGive(All, GuideLineQueue.Bit(3), out _));
+            _queue.Advance(Gap);
             AssertGives(1);
         }
 
@@ -61,10 +77,10 @@ namespace CatGames.CatVillage.Editor.Tests
         {
             _queue.Want(1);
             _queue.Want(4);
-            Assert.IsTrue(_queue.TryGive(GuideLineQueue.Bit(4), out int row));
+            Assert.IsTrue(_queue.TryGive(GuideLineQueue.Bit(4), 0, out int row));
             Assert.AreEqual(4, row);
             _queue.TakeBack();
-            Assert.IsFalse(_queue.TryGive(0, out _));
+            Assert.IsFalse(_queue.TryGive(0, 0, out _));
             AssertGives(1);
         }
 
@@ -77,7 +93,7 @@ namespace CatGames.CatVillage.Editor.Tests
             Assert.IsFalse(_queue.Drop(2));
             Assert.IsTrue(_queue.Drop(1));
             Assert.AreEqual(GuideLineQueue.NoRow, _queue.Given);
-            Assert.IsFalse(_queue.TryGive(All, out _));
+            Assert.IsFalse(_queue.TryGive(All, 0, out _));
         }
 
         [Test]
@@ -110,7 +126,7 @@ namespace CatGames.CatVillage.Editor.Tests
             {
                 _queue.Want(7);
                 _queue.Advance(0.1f);
-                _queue.TryGive(All, out _);
+                _queue.TryGive(All, 0, out _);
                 _queue.TakeBack();
                 _queue.Drop(7);
             };
@@ -120,7 +136,7 @@ namespace CatGames.CatVillage.Editor.Tests
 
         private void AssertGives(int expected)
         {
-            Assert.IsTrue(_queue.TryGive(All, out int row));
+            Assert.IsTrue(_queue.TryGive(All, 0, out int row));
             Assert.AreEqual(expected, row);
             Assert.AreEqual(expected, _queue.Given);
         }

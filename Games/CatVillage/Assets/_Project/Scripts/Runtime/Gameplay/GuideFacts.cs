@@ -95,6 +95,9 @@ namespace CatGames.CatVillage.Gameplay
         /// <summary>낚싯대가 가방에 있으면 true.</summary>
         public bool HasRod { get; set; }
 
+        /// <summary>지금 철에 걸릴 수 있는 물고기가 무엇이든 가방에 들어가면 true. 무엇이 걸릴지는 드리워 봐야 안다.</summary>
+        public bool HasFishRoom { get; set; }
+
         /// <summary>오늘 나 있고 아직 줍지 않은 채집 자리의 수 (모든 지역).</summary>
         public int ForageSpots { get; set; }
 
@@ -110,8 +113,14 @@ namespace CatGames.CatVillage.Gameplay
         /// <summary>다 자란 작물 가운데 가방에 들어가는 것이 있으면 true.</summary>
         public bool HasHarvestRoom { get; set; }
 
-        /// <summary>가장 싼 씨앗을 오늘 심으면 철이 가기 전에 다 자라고, 그것이 들어갈 자리도 있으면 true.</summary>
+        /// <summary>가장 싼 씨앗을 오늘 심으면 철이 가기 전에 다 자라면 true.</summary>
         public bool IsCheapestSeedUseful { get; set; }
+
+        /// <summary>가방에 가장 싼 씨앗이 더 들어가면 true.</summary>
+        public bool HasCheapestSeedRoom { get; set; }
+
+        /// <summary>가방에 든 가장 싼 씨앗의 수.</summary>
+        public int CheapestSeeds { get; set; }
 
         /// <summary>지금 가게가 파는 가장 싼 씨앗의 값. 파는 것이 없으면 0.</summary>
         public int CheapestSeedPrice { get; set; }

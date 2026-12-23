@@ -1294,6 +1294,7 @@ namespace CatGames.CatVillage.Editor
             SetObject(guideLines, "_cooking", cooking);
             SetObject(guideLines, "_decor", decor);
             SetObject(guideLines, "_festival", festival);
+            SetObject(guideLines, "_fishing", fishing);
 
             SetObject(questController, "_quest", quest);
             SetObject(questController, "_inventory", inventory);

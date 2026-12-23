@@ -29,11 +29,17 @@ namespace CatGames.CatVillage.Gameplay
         /// <summary>오늘 심어 날마다 물을 주면 철이 가기 전에 다 자라면 true.</summary>
         public bool CanRipen { get; set; }
 
+        /// <summary>오늘 심어 날마다 물을 주면 거두기까지의 날의 수. 작물이 아니면 0.</summary>
+        public int DaysToGrow { get; set; }
+
         /// <summary>가방에 든 그 작물의 씨앗.</summary>
         public int Seeds { get; set; }
 
         /// <summary>지금 가게가 파는 그 씨앗의 값. 팔지 않으면 0.</summary>
         public int SeedPrice { get; set; }
+
+        /// <summary>그 씨앗의 값. 지금 팔지 않아도 (철이 아니어도) 있다. 작물이 아니면 0.</summary>
+        public int SeedCost { get; set; }
 
         /// <summary>가방에 그 아이템이 더 들어가면 true.</summary>
         public bool HasRoom { get; set; }

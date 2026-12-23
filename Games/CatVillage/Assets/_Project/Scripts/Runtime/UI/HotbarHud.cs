@@ -91,6 +91,10 @@ namespace CatGames.CatVillage.UI
         // 고르라고 펼친 판이 떠 있다 (심을 씨앗, 상자에 팔 것). 그동안 고를 칸의 그림이 숨 쉬듯 커진다.
         private bool _isChoosing;
         private float _pulseClock;
+
+        // 고르는 사이에 할 일이 달라졌는데 손가락이 칸에 있어 두었다. _isReleaseSeen: 그 손가락을 떼었다 (칸을 고른 누름은 같은 프레임의 늦은 때에 온다).
+        private bool _isChoiceStale;
+        private bool _isReleaseSeen;
         private DeviceSettings _device;
 
         // 찬 칸의 수 (빈 칸이 아닌 칸). 접힌 칸의 가방 글자가 이것을 보인다. 바뀔 때만 글자를 다시 만든다.
@@ -226,6 +230,7 @@ namespace CatGames.CatVillage.UI
             if (_isChoosing)
             {
                 Pulse(Time.unscaledDeltaTime);
+                DropStaleChoice();
             }
 
             if (_gainRemaining <= 0f && _bounceRemaining <= 0f)
@@ -650,6 +655,8 @@ namespace CatGames.CatVillage.UI
         private void EndChoice()
         {
             ScaleBrightIcons(1f);
+            _isChoiceStale = false;
+            _isReleaseSeen = false;
             if (_isChoosing)
             {
                 _isChoosing = false;
@@ -666,13 +673,32 @@ namespace CatGames.CatVillage.UI
             }
         }
 
-        // 고르는 사이에 할 일이 달라졌다 (이웃이 앞에 왔다). 버튼을 눌러도 접히지 않으므로 여기서 접는다. 고르는 손가락이 칸에 있으면 두고, 떼면 고르기로 끝난다.
+        // 고르는 사이에 할 일이 달라졌다 (이웃이 앞에 왔다). 버튼을 눌러도 접히지 않으므로 여기서 접는다. 고르는 손가락이 칸에 있으면 두고, 떼면 고르기로 끝난다. 칸 밖에서 떼었으면 그때 접는다 (DropStaleChoice).
         private void OnActionOfferChanged(ActionOfferChanged changed)
         {
-            if (_isChoosing && changed.Detail != ActionDetail.OpensBag && !IsHoldingInside())
+            _isChoiceStale = _isChoosing && changed.Detail != ActionDetail.OpensBag;
+            _isReleaseSeen = false;
+            if (_isChoiceStale && !IsHoldingInside())
             {
                 SetExpanded(false);
             }
+        }
+
+        // 칸에 있던 손가락이 칸 밖에서 떨어졌다: 고른 것이 없으니 아무도 판을 접지 않는다. 뗀 다음 프레임에 접는다 (그 프레임에 칸의 누름이 먼저 처리된다).
+        private void DropStaleChoice()
+        {
+            if (!_isChoiceStale || IsHoldingInside())
+            {
+                return;
+            }
+
+            if (_isReleaseSeen)
+            {
+                SetExpanded(false);
+                return;
+            }
+
+            _isReleaseSeen = true;
         }
 
         // 바뀐 때에만 색을 쓴다.

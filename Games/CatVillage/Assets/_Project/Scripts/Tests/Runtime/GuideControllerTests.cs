@@ -37,6 +37,13 @@ namespace CatGames.CatVillage.Tests
         private const string MapPicturePrefix = "SPR_Map_";
         private const int Morning = 600;
         private const int LaterDay = 8;
+
+        // 마을에 클로버가 난 날.
+        private const int CloverDay = 4;
+
+        // 캣닙이 다 자라는 날수.
+        private const int CatnipDays = 2;
+        private const int CarrotDays = 3;
         private const int SettleFrames = 600;
 
         // 철이 열흘 안에 끝나 의뢰의 아이템부터 모으는 날 (그 전에는 재화부터다).
@@ -397,6 +404,16 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(GuideGoalKind.Harvest, Guide.Shown.Goal, "전제: 아직 거두는 중이다");
             Assert.IsFalse(Player.Offer.HasAction, "목표는 거두기인데 버튼은 " + Player.Offer.Kind);
 
+            // 남은 작물이 없던 다른 흙을 스스로 갈았다. 거기서는 씨앗을 권한다.
+            Assert.IsTrue(UseCell(new Vector2Int(10, 11)));
+            StandFacing(new Vector2Int(11, 11), Vector2Int.left);
+            yield return null;
+            yield return null;
+            Assert.AreEqual(GuideGoalKind.Harvest, Guide.Shown.Goal, "전제: 아직 거두는 중이다");
+            Assert.AreEqual(ActionKind.PickSeed, Player.Offer.Kind, "거두는 동안 밭 전체에서 씨앗 고르기가 사라졌다");
+            StandFacing(s_farmSpot, Vector2Int.right);
+            yield return null;
+
             // 씨앗을 스스로 든 사람은 심는다.
             SelectItem("CatnipSeeds");
             yield return null;
@@ -559,10 +576,39 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(hops + 1, button.NudgeCount);
         }
 
+        [UnityTest]
+        public IEnumerator Pick_BagTakesOnlyOneKind_PointsAtThatCrop_ThenAsksForRoom()
+        {
+            // 바로 앞의 캣닙은 가방에 들어가지 않고, 먼 당근은 들어간다.
+            yield return LoadWild(
+                true, FarmId, s_farmSpot, LaterDay, Morning, FullBagWith("Carrot"),
+                "farm", PlayModeTestHelpers.FarmJson(
+                    0, PlayModeTestHelpers.PlotJson(FarmId, 5, 11, CatnipId, CatnipDays, 0), PlayModeTestHelpers.PlotJson(FarmId, 8, 11, "Carrot", CarrotDays, 0)),
+                SectionId, GuideJson(true, MetIds, string.Empty));
+            yield return WaitForGoal(GuideGoalKind.PickCrops);
+            yield return null;
+            Assert.AreEqual(new Vector2Int(8, 11), World.CurrentRegion.WorldToCell(Pointer().Position), "거둘 수 없는 작물을 가리킨다");
+
+            Assert.IsTrue(UseCell(new Vector2Int(8, 11)));
+            yield return WaitForGoal(GuideGoalKind.MakeRoom);
+        }
+
+        [UnityTest]
+        public IEnumerator Fish_BagCannotTakeEveryFish_AsksForRoomFirst()
+        {
+            // 피라미는 들어가지만 이 물에서 무는 다른 물고기는 들어가지 않는다. 그 물고기가 물면 낚고도 놓친다.
+            yield return LoadWild(
+                true, FarmId, s_farmSpot, LaterDay, Morning, FullBagWith("Minnow", PlayModeTestHelpers.RodItemId),
+                "economy", PlayModeTestHelpers.EconomyJson(100), "quest", PlayModeTestHelpers.QuestJson(0, 0, 0, 5, 0, 0),
+                SectionId, GuideJson(true, MetIds, string.Empty));
+            yield return WaitForGoal(GuideGoalKind.MakeRoom);
+        }
+
         // 가리키는 것의 종류마다 (밭의 칸, 문, 이웃, 게시판, 동물) 자리를 찾는 길이 다르다.
         [UnityTest]
         public IEnumerator Frame_DoesNotAllocate(
-            [Values(GuideTarget.Neighbor, GuideTarget.Board, GuideTarget.FreeSoil, GuideTarget.DryCrop, GuideTarget.ShippingBox, GuideTarget.Bed, GuideTarget.SeedShop, GuideTarget.Ranch, GuideTarget.Animal)] GuideTarget target)
+            [Values(GuideTarget.Neighbor, GuideTarget.Board, GuideTarget.FreeSoil, GuideTarget.DryCrop, GuideTarget.ShippingBox, GuideTarget.Bed, GuideTarget.SeedShop, GuideTarget.Ranch, GuideTarget.Animal,
+                GuideTarget.LeftoverCrop, GuideTarget.RipeCrop, GuideTarget.ForageSpot, GuideTarget.FishingWater, GuideTarget.Goods)] GuideTarget target)
         {
             yield return LoadPointingAt(target);
             yield return PlayModeTestHelpers.WaitUntil(() => Guide.Shown.Target == target && Pointer().HasTarget, "가리킴: " + target);
@@ -602,6 +648,22 @@ namespace CatGames.CatVillage.Tests
                     return LoadWild(
                         true, FarmId, s_farmSpot, 1, Morning, PlayModeTestHelpers.StarterBagJson(PlayModeTestHelpers.SlotJson(CatnipId, 4)),
                         SectionId, GuideJson(true, BeforeShip, string.Empty));
+                case GuideTarget.LeftoverCrop:
+                    return LoadWild(
+                        true, FarmId, s_farmSpot, 1, Morning, null,
+                        "farm", PlayModeTestHelpers.FarmJson(0, PlayModeTestHelpers.PlotJson(FarmId, 6, 11, CatnipId, CatnipDays, 0)),
+                        SectionId, GuideJson(true, string.Empty, string.Empty));
+                case GuideTarget.RipeCrop:
+                    return LoadWild(
+                        true, FarmId, s_farmSpot, LaterDay, Morning, NoSeedsJson(),
+                        "farm", PlayModeTestHelpers.FarmJson(0, PlayModeTestHelpers.PlotJson(FarmId, 6, 11, CatnipId, CatnipDays, 0)),
+                        SectionId, GuideJson(true, MetIds, string.Empty));
+                case GuideTarget.ForageSpot:
+                    return LoadNoSeeds(VillageId, s_villageSpot, CloverDay, MetIds, 0, "quest", PlayModeTestHelpers.QuestJson(0, 0, 5, 0, 0, 0));
+                case GuideTarget.FishingWater:
+                    return LoadWithRod("quest", PlayModeTestHelpers.QuestJson(0, 0, 0, 5, 0, 0));
+                case GuideTarget.Goods:
+                    return LoadWithRod("quest", PlayModeTestHelpers.QuestJson(0, 0, 5, 5, 0, 0));
                 case GuideTarget.Bed:
                     return LoadGuide(FarmId, s_farmSpot, 1, BeforeShip + ",\"ship\"", 0);
                 case GuideTarget.SeedShop:
@@ -731,6 +793,29 @@ namespace CatGames.CatVillage.Tests
                 "economy", PlayModeTestHelpers.EconomyJson(coins), SectionId, GuideJson(true, goalIds, string.Empty),
             };
             yield return LoadWild(true, regionId, cell, day, Morning, NoSeedsJson(), all.ToArray());
+        }
+
+        // 낚싯대뿐인 가방과 빈 밭, 재화 0.
+        private IEnumerator LoadWithRod(params string[] sections)
+        {
+            var all = new List<string>(sections)
+            {
+                "economy", PlayModeTestHelpers.EconomyJson(0), SectionId, GuideJson(true, MetIds, string.Empty),
+            };
+            string bag = PlayModeTestHelpers.InventoryJson(Inventory.NoSelection, PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.RodItemId, 1));
+            yield return LoadWild(true, FarmId, s_farmSpot, LaterDay, Morning, bag, all.ToArray());
+        }
+
+        // 그것들이 하나씩 들었고 나머지 칸은 이 철에 못 심는 씨앗으로 찬 가방.
+        private static string FullBagWith(params string[] itemIds)
+        {
+            var slots = new string[PlayModeTestHelpers.BagSlotCount];
+            for (int i = 0; i < slots.Length; i++)
+            {
+                slots[i] = PlayModeTestHelpers.SlotJson(i < itemIds.Length ? itemIds[i] : "PumpkinSeeds", 1);
+            }
+
+            return PlayModeTestHelpers.InventoryJson(Inventory.NoSelection, slots);
         }
 
         private IEnumerator LoadGuideJson(string regionId, Vector2Int cell, int day, string guideJson, int coins)

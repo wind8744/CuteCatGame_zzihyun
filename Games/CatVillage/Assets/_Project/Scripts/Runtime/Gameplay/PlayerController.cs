@@ -686,8 +686,9 @@ namespace CatGames.CatVillage.Gameplay
             // 심을 씨앗이 있는지는 가방을 다 보므로, 고를 수 있는 두 칸에만 묻는다.
             bool isInReach = cell == start || cell == start + _facing;
 
-            // 첫날 거두는 동안에는 씨앗을 권하지 않는다 (M10f): 하나 거둔 앞 칸이 빈 흙이 되어, 목표 판은 거두라는데 버튼은 심으라고 했다. 씨앗을 스스로 든 사람은 심을 수 있다.
-            facts |= isInReach && !_guide.IsHarvestOpen && _farm.CanPickSeedAt(cell) ? ActionFacts.SeedSpot : ActionFacts.None;
+            // 첫날 거두는 동안 남은 작물이 있던 칸에는 씨앗을 권하지 않는다 (M10f): 하나 거둔 앞 칸이 빈 흙이 되어, 목표 판은 거두라는데 버튼은 심으라고 했다.
+            // 스스로 간 다른 흙에는 권하고, 씨앗을 스스로 든 사람은 어디든 심을 수 있다.
+            facts |= isInReach && !_guide.IsHarvestSpot(cell) && _farm.CanPickSeedAt(cell) ? ActionFacts.SeedSpot : ActionFacts.None;
             facts |= _fishing.CanCastAt(cell) ? ActionFacts.Cast : ActionFacts.None;
 
             // 동반과 함께면 묻지 않는다: 물가에 멈춰 서면 곁의 동반이 대상이 되던 자리를 빼앗지 않는다 (낚싯대를 아는 사람이다).

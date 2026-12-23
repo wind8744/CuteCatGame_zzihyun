@@ -56,7 +56,7 @@ namespace CatGames.CatVillage.UI
         private int _suspendedPointerId = NoPointer;
         private Vector2 _suspendedLocal;
 
-        // 쥔 손가락이 닿은 때와, 그동안 스틱을 민 적이 있는지 (짧은 누름을 가른다).
+        // 쥔 손가락이 닿은 때와, 그동안 스틱을 민 적이 있는지 (짧은 누름을 가른다). 창이 닫혀 다시 잡은 손가락은 민 것으로 친다.
         private float _grabbedAt;
         private bool _hasPushed;
 
@@ -249,6 +249,9 @@ namespace CatGames.CatVillage.UI
                 int pointerId = _suspendedPointerId;
                 _suspendedPointerId = NoPointer;
                 Grab(pointerId, _suspendedLocal);
+
+                // 창이 뜨기 전부터 닿아 있던 손가락이다. 곧 떼어도 월드를 짧게 누른 것이 아니다.
+                _hasPushed = true;
             }
         }
 

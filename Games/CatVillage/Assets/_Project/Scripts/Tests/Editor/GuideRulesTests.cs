@@ -242,9 +242,15 @@ namespace CatGames.CatVillage.Editor.Tests
             _facts.HasRod = true;
             AssertShown(GuideGoalKind.FindGoods, 0, 0, GuideTarget.Goods);
 
-            // 하나 주워도 목표는 그대로고 상자를 가리킨다 (깜박이지 않는다).
+            // 주웠으면 글도 그림도 가리키는 곳도 상자에 넣기다.
             _facts.ProduceInBag = 1;
-            AssertShown(GuideGoalKind.FindGoods, 0, 0, GuideTarget.ShippingBox);
+            AssertShown(GuideGoalKind.SellGoods, 0, 0, GuideTarget.ShippingBox);
+
+            // 의뢰의 것이 섞여 있으면 게시판에 갖다준 뒤에 넣는다.
+            _facts.ProduceInBag = 2;
+            _facts.GetEntry(Clover).InBag = 1;
+            AssertShown(GuideGoalKind.Deliver, 0, 0, GuideTarget.Board);
+            _facts.GetEntry(Clover).InBag = 0;
 
             // 넣으면 내일 재화가 된다. 기다리는 동안 다음 목표다.
             Ship();
@@ -582,7 +588,7 @@ namespace CatGames.CatVillage.Editor.Tests
             _facts.ProduceInBag = 0;
             AssertShown(GuideGoalKind.FindGoods, 0, 0, GuideTarget.Goods);
             _facts.ProduceInBag = 1;
-            AssertShown(GuideGoalKind.FindGoods, 0, 0, GuideTarget.ShippingBox);
+            AssertShown(GuideGoalKind.SellGoods, 0, 0, GuideTarget.ShippingBox);
         }
 
         [Test]
@@ -603,6 +609,114 @@ namespace CatGames.CatVillage.Editor.Tests
         }
 
         [Test]
+        public void Ship_OnlyQuestGoodsInTheBag_IsNotAsked()
+        {
+            FinishOpeningExcept("ship");
+            _facts.GetEntry(Clover).InBag = 2;
+            _facts.ProduceInBag = 2;
+            Assert.AreNotEqual(GuideGoalKind.Ship, Judge().Goal);
+
+            // 팔 것이 함께 있으면 상자를 가르친다.
+            _facts.ProduceInBag = 3;
+            AssertShown(GuideGoalKind.Ship, 0, 0, GuideTarget.ShippingBox);
+        }
+
+        [Test]
+        public void MoneyWithoutSeedMoney_KeepsAwayFromTheBoard()
+        {
+            // 게시판은 무엇을 내러 가든 재화 500 을 함께 가져간다. 클로버 하나 때문에 가면 남은 씨앗 스무 개의 값이 없어진다.
+            FinishFirstMeetings(LaterDay);
+            _facts.Coins = 540;
+            _facts.FreeSoil = 0;
+            _facts.PromisingCrops = 18;
+            _facts.GetEntry(Clover).InBag = 1;
+            _facts.ProduceInBag = 1;
+            _facts.IsBoxHere = true;
+            AssertShown(GuideGoalKind.Rest, 0, 0, GuideTarget.Bed);
+            _facts.ProduceInBag = 4;
+            Assert.AreNotEqual(GuideTarget.ShippingBox, Judge().Target, "클로버까지 팔게 한다");
+
+            // 심을 흙이 있으면 씨앗부터 산다. 재화가 의뢰의 몫보다 적어지면 게시판은 아이템만 받는다.
+            _facts.FreeSoil = 10;
+            AssertShown(GuideGoalKind.BuyMore, 0, 10, GuideTarget.SeedShop);
+            _facts.Coins = 440;
+            Assert.AreEqual(GuideGoalKind.Forage, Judge().Goal);
+            WaitForWild();
+            AssertShown(GuideGoalKind.Deliver, 0, 0, GuideTarget.Board);
+        }
+
+        [Test]
+        public void MoneyWithoutSeedMoney_BoardNotSeenYet_Waits()
+        {
+            FinishOpeningExcept(null);
+            _ledger.MarkGoal("greet");
+            _facts.Coins = 540;
+            _facts.PlantableSeeds = 0;
+            _facts.PromisingCrops = 4;
+            WaitForWild();
+            Assert.AreEqual(GuideGoalKind.BuyMore, Judge().Goal);
+            _facts.Coins = 440;
+            AssertShown(GuideGoalKind.SeeBoard, 0, 0, GuideTarget.Board);
+        }
+
+        [Test]
+        public void MoneyWithoutSeedMoney_BagFull_EmptiesIntoTheBox()
+        {
+            FinishFirstMeetings(LaterDay);
+            _facts.Coins = 540;
+            _facts.RipeCrops = 2;
+            _facts.PromisingCrops = 2;
+            _facts.GetEntry(Clover).InBag = 1;
+            _facts.ProduceInBag = 1;
+            AssertShown(GuideGoalKind.MakeRoom, 0, 0, GuideTarget.ShippingBox);
+        }
+
+        [Test]
+        public void Buy_SeedThatRipensBeforePayday_IsNotBoughtForTheQuest()
+        {
+            // 사흘 뒤에야 모인다. 오늘 심은 캣닙은 이틀이면 익어 그 전에 팔린다: 의뢰의 몫으로 사면 심을 때마다 하나가 다시 모자란다.
+            FinishFirstMeetings(LaterDay);
+            WaitForWild();
+            _facts.FreeSoil = 10;
+            _facts.GetEntry(Carrot).Delivered = 10;
+            _facts.Coins = 100;
+            _facts.AddRipeningCoins(2, 500);
+            AssertPurchase(GuidePick.NoIndex, 10);
+            _facts.ClearRipeningCoins();
+            _facts.AddRipeningCoins(1, 500);
+            AssertPurchase(Catnip, 10);
+        }
+
+        [Test]
+        public void Buy_BagFull_AsksToMakeRoom([Values] bool isQuestSeed)
+        {
+            FinishFirstMeetings(LaterDay);
+            WaitForWild();
+            if (isQuestSeed)
+            {
+                FinishAllBut(Carrot);
+            }
+
+            _facts.HasCheapestSeedRoom = false;
+            _facts.GetEntry(Catnip).HasSeedRoom = false;
+            _facts.GetEntry(Carrot).HasSeedRoom = false;
+            AssertShown(GuideGoalKind.MakeRoom, 0, 0, GuideTarget.ShippingBox);
+            _facts.CanEmptyBag = false;
+            Assert.AreNotEqual(GuideGoalKind.BuyMore, Judge().Goal);
+        }
+
+        [Test]
+        public void Fish_AnotherFishWouldNotFit_AsksToMakeRoom()
+        {
+            FinishFirstMeetings(LaterDay);
+            _facts.GetEntry(Clover).IsFoundNow = false;
+            _facts.HasFishRoom = false;
+            AssertShown(GuideGoalKind.MakeRoom, 0, 0, GuideTarget.ShippingBox);
+            _facts.HasFishRoom = true;
+            AssertGather(GuideGoalKind.Fish, Minnow, 0);
+        }
+
+        [Test]
         public void BagFull_SendsQuestItemsToTheBoardNotTheBox()
         {
             FinishFirstMeetings(LaterDay);
@@ -618,17 +732,45 @@ namespace CatGames.CatVillage.Editor.Tests
         public void Tally_CountsWhatIsDone_AndStartsOverWithTheGoalOrTheDay()
         {
             var tally = new GuideTally();
+            GuideQuestEntry carrot = _facts.GetEntry(Carrot);
             var buy = new GuidePick(GuideGoalKind.BuyMore, 1, Carrot, 0, 10, GuideTarget.SeedShop);
-            AssertCount(0, 10, tally.Count(buy, 5));
-            AssertCount(7, 10, tally.Count(buy.WithCount(0, 3), 5));
+            _facts.Day = 5;
+            AssertCount(0, 10, tally.Count(buy, _facts));
+            carrot.Seeds = 7;
+            AssertCount(7, 10, tally.Count(buy.WithCount(0, 3), _facts));
 
             // 살 수 있는 수가 늘어도 이미 산 것은 그대로다.
-            AssertCount(7, 12, tally.Count(buy.WithCount(0, 5), 5));
-            AssertCount(0, 5, tally.Count(buy.WithCount(0, 5), 6));
-            AssertCount(0, 4, tally.Count(new GuidePick(GuideGoalKind.BuyMore, 1, Catnip, 0, 4, GuideTarget.SeedShop), 6));
+            AssertCount(7, 12, tally.Count(buy.WithCount(0, 5), _facts));
+            _facts.Day = 6;
+            AssertCount(0, 5, tally.Count(buy.WithCount(0, 5), _facts));
+            AssertCount(0, 4, tally.Count(new GuidePick(GuideGoalKind.BuyMore, 1, Catnip, 0, 4, GuideTarget.SeedShop), _facts));
 
             var water = new GuidePick(GuideGoalKind.WaterCrops, 1, GuidePick.NoIndex, 3, 9, GuideTarget.DryCrop);
-            AssertCount(3, 9, tally.Count(water, 6));
+            AssertCount(3, 9, tally.Count(water, _facts));
+        }
+
+        [Test]
+        public void Tally_CoinsSpentOrSeedsSoldElsewhere_AreNotDone()
+        {
+            var tally = new GuideTally();
+            var buy = new GuidePick(GuideGoalKind.BuyMore, 1, GuidePick.NoIndex, 0, 10, GuideTarget.SeedShop);
+            _facts.CheapestSeeds = 0;
+            AssertCount(0, 10, tally.Count(buy, _facts));
+            AssertCount(0, 6, tally.Count(buy.WithCount(0, 6), _facts));
+            _facts.CheapestSeeds = 2;
+            AssertCount(2, 6, tally.Count(buy.WithCount(0, 4), _facts));
+
+            var plant = new GuidePick(GuideGoalKind.PlantSeeds, 2, GuidePick.NoIndex, 0, 8, GuideTarget.FreeSoil);
+            AssertCount(0, 8, tally.Count(plant, _facts));
+            AssertCount(0, 5, tally.Count(plant.WithCount(0, 5), _facts));
+            _facts.GrowingCrops += 1;
+            AssertCount(1, 5, tally.Count(plant.WithCount(0, 4), _facts));
+
+            _facts.RipeCrops = 3;
+            var harvest = new GuidePick(GuideGoalKind.PickCrops, 3, GuidePick.NoIndex, 0, 3, GuideTarget.RipeCrop);
+            AssertCount(0, 3, tally.Count(harvest, _facts));
+            _facts.RipeCrops = 2;
+            AssertCount(1, 3, tally.Count(harvest.WithCount(0, 2), _facts));
         }
 
         [Test]
@@ -791,6 +933,18 @@ namespace CatGames.CatVillage.Editor.Tests
             Assert.That(judge, Is.Not.AllocatingGCMemory());
         }
 
+        [Test]
+        public void JudgeBrokeWithGoodsInTheBag_DoesNotAllocate()
+        {
+            FinishOpeningExcept("buySeeds");
+            MakeBroke();
+            _facts.ProduceInBag = 1;
+            Assert.AreEqual(GuideGoalKind.SellGoods, Judge().Goal, "전제");
+            TestDelegate judge = () => _rules.Pick(_facts, _ledger);
+            judge();
+            Assert.That(judge, Is.Not.AllocatingGCMemory());
+        }
+
         // ------------------------------------------------------------------ 도우미
 
         private GuidePick Judge()
@@ -849,6 +1003,7 @@ namespace CatGames.CatVillage.Editor.Tests
                 Day = 1, LeftoverTotal = 4, LeftoverRipe = 4, HasLeftoverRoom = true, PromisingCrops = 4, FreeSoil = 14, PlantableSeeds = 10,
                 HasEmptySlot = true, CanEmptyBag = true, HasRod = true, CheapestSeedPrice = SeedPrice, NeighborsOutdoors = 2,
                 RequiredQuestCoins = 500, RemainingQuestCoins = 500, AnimalCount = 2, ForageSpots = 3, IsCheapestSeedUseful = true,
+                HasCheapestSeedRoom = true, HasFishRoom = true,
             };
             int[] required = { 10, 10, 5, 5 };
             for (int i = 0; i < required.Length; i++)
@@ -876,8 +1031,10 @@ namespace CatGames.CatVillage.Editor.Tests
         private void SetCrop(int index, int seasons, int daysToGrow)
         {
             GuideQuestEntry entry = _facts.GetEntry(index);
+            entry.DaysToGrow = daysToGrow;
             entry.DaysLeft = GuideSeasons.CountDaysLeft(seasons, _facts.Day, DaysPerSeason) - daysToGrow;
             entry.CanRipen = GuideSeasons.CanRipen(seasons, _facts.Day, DaysPerSeason, daysToGrow);
+            entry.SeedCost = SeedPrice;
             entry.SeedPrice = GuideSeasons.CountDaysLeft(seasons, _facts.Day, DaysPerSeason) > 0 ? SeedPrice : 0;
         }
 

@@ -310,9 +310,9 @@ namespace CatGames.CatVillage.Tests
         [UnityTest]
         public IEnumerator FirstDayGoalLeft_HoldsLinesOnlyForTheFirstDays([Values(2, 3)] int day)
         {
-            // 상자에 아직 넣지 않았다.
+            // 상자에 아직 넣지 않았다. 의뢰의 것만 들었으면 넣으라고 하지 않으므로 민들레를 든다.
             yield return LoadGuide(
-                VillageId, s_villageSpot, day, PlayModeTestHelpers.StarterBagJson(PlayModeTestHelpers.SlotJson(CatnipId, 2)),
+                VillageId, s_villageSpot, day, PlayModeTestHelpers.StarterBagJson(PlayModeTestHelpers.SlotJson("Dandelion", 2)),
                 "\"harvest\",\"plant\",\"water\",\"sleep\"", AllBut("board"));
             yield return PlayModeTestHelpers.WaitUntil(() => Guide.Shown.Goal == GuideGoalKind.Ship, "전제: 첫날의 목표가 남아 있다");
             Listen();
@@ -436,10 +436,46 @@ namespace CatGames.CatVillage.Tests
 
             // 놓친 뒤 줄을 거두면 밀린 말이 나온다.
             Fishing.Cancel();
-            yield return null;
-            Notice.Advance(MinSeconds * 10f);
             Lines.Advance(Settings.LineGapSeconds);
             yield return WaitForLine("ranch");
+        }
+
+        [UnityTest]
+        public IEnumerator Fishing_FirstCastRightAfterAnotherLine_DoesNotWaitForTheGap([Values(false, true)] bool isOtherRead)
+        {
+            yield return LoadGuide(
+                FarmId, s_shore, LaterDay, PlayModeTestHelpers.StarterInventoryJson(PlayModeTestHelpers.RodSlot), MetIds, AllBut("fishing", "ranch"));
+            Services.Get<EventBus>().Publish(new AnimalTouched("Cow", Vector3.zero, true, true));
+            yield return WaitForLine("ranch");
+            Notice.Advance(isOtherRead ? MinSeconds : MinSeconds * 0.5f);
+            Assert.AreEqual(isOtherRead, Guide.HasSeenLine("ranch"), "전제");
+
+            // 느낌표의 뜻은 첫 입질 전에 들어야 쓸모가 있다. 떠 있던 말은 비키고, 다 읽지 않았으면 나중에 다시 뜬다.
+            Assert.IsTrue(UseCell(s_water));
+            yield return Wait(3);
+            Notice.Advance(Tick);
+            Assert.AreEqual(TextOf("fishing"), Notice.IsVisible ? Notice.Text : string.Empty, "첫 낚시의 한 줄이 다른 말의 틈에 밀렸다");
+            Notice.Advance(MinSeconds);
+            Assert.IsTrue(Guide.HasSeenLine("fishing"));
+            Assert.AreEqual(isOtherRead, Guide.HasSeenLine("ranch"));
+        }
+
+        [UnityTest]
+        public IEnumerator Fishing_BiteComesBeforeItCanBeRead_SaysNothingUntilTheNextCast()
+        {
+            yield return LoadGuide(
+                FarmId, s_shore, LaterDay, PlayModeTestHelpers.StarterInventoryJson(PlayModeTestHelpers.RodSlot), MetIds, AllBut("fishing"));
+            Listen();
+            Assert.IsTrue(UseCell(s_water));
+            Fishing.Advance(Fishing.SecondsLeft - MinSeconds + Tick);
+            Assert.AreEqual(FishingPhase.Waiting, Fishing.Phase, "전제: 아직 물지 않았다");
+            Lines.Advance(Tick);
+            yield return Wait(3);
+            CollectionAssert.DoesNotContain(_given, "fishing", "글을 읽느라 느낌표를 놓친다");
+            Fishing.Cancel();
+            yield return null;
+            Assert.IsTrue(UseCell(s_water));
+            yield return WaitForLine("fishing");
         }
 
         [UnityTest]
