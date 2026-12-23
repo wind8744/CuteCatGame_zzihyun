@@ -1,0 +1,657 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Reflection;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.TestTools;
+using UnityEngine.TestTools.Constraints;
+using CatGames.CatVillage.Core;
+using CatGames.CatVillage.Data;
+using CatGames.CatVillage.Gameplay;
+using CatGames.CatVillage.UI;
+using CatGames.Core;
+using CatGames.Core.Events;
+using CatGames.Core.Settings;
+using NUnit.Framework;
+using Is = UnityEngine.TestTools.Constraints.Is;
+using Object = UnityEngine.Object;
+
+namespace CatGames.CatVillage.Tests
+{
+    /// <summary>
+    /// 안내의 모양을 실제 씬에서 본다 (M10f S4). 전부 [정지] 다.
+    /// 앞의 묶음은 안내가 꺼진 저장에서 버스에 사건을 직접 내어 UI 만 본다: 목표 판의 도장과 끝의 인사, 가리킴의 자리와 보이는 때, 겹침.
+    /// 뒤의 묶음은 안내가 켜진 저장에서 주인과 UI 를 함께 본다: 첫 누름의 튐, 늦은 힌트, 창과 낚시 중에 멈추는 시계, 꺼진 안내.
+    /// 환경 변수 CATVILLAGE_CAPTURE_DIR 이 있으면 겹침 시험이 화면을 PNG 로 남긴다.
+    /// </summary>
+    public sealed class GuideHudTests : SceneTestBase
+    {
+        private const string SectionId = "guide";
+        private const string CatnipItemId = "Catnip";
+        private const string KoreanCode = "ko";
+        private const string EnglishCode = "en";
+        private const string CaptureVariable = "CATVILLAGE_CAPTURE_DIR";
+        private const string TitleCanvasName = "UI_TitleScreen";
+        private const string FarmId = PlayModeTestHelpers.FarmRegionId;
+        private const string VillageId = PlayModeTestHelpers.VillageRegionId;
+        private const string FirstThree = "\"harvest\",\"plant\",\"water\"";
+        private const string OpeningIds = FirstThree + ",\"ship\",\"sleep\",\"waterAgain\",\"buySeeds\"";
+        private const string PressedLine = "\"press\"";
+        private const string BothLines = "\"walk\",\"press\"";
+        private const string PlatePath = "GuideGoal/Plate";
+        private const string DiscPath = "GuidePointer/Disc";
+        private const string NoticePath = "Notice/Plate";
+        private const string GainName = "Gain";
+        private const string PictureName = "Picture";
+
+        private const int Morning = 600;
+        private const int TabletWidth = 2048;
+        private const int TabletHeight = 1536;
+        private const float Step = 0.25f;
+        private const float PixelTolerance = 1f;
+
+        // 가리킴의 대상을 화면 안팎으로 훑는 폭과 간격 (칸).
+        private const float SweepX = 9f;
+        private const float SweepY = 6f;
+        private const float SweepStep = 0.75f;
+
+        private static readonly Vector2Int s_farmSpot = new Vector2Int(8, 9);
+        private static readonly Vector2Int s_shore = new Vector2Int(19, 10);
+        private static readonly Vector2Int s_water = new Vector2Int(19, 11);
+
+        private readonly List<GuideHint> _hints = new List<GuideHint>();
+        private readonly List<GuideNudge> _nudges = new List<GuideNudge>();
+        private EventBus _bus;
+
+        private static GuideController Guide => Object.FindAnyObjectByType<GuideController>();
+
+        private static GuideGoalPlate Plate => Object.FindAnyObjectByType<GuideGoalPlate>();
+
+        private static GuidePointer Pointer => Object.FindAnyObjectByType<GuidePointer>();
+
+        private static GuideSettings Settings => PlayModeTestHelpers.FindLoadedAsset<GuideSettings>();
+
+        private static Transform Hud => GameObject.Find(HudCanvasName).transform;
+
+        [TearDown]
+        public void StopListening()
+        {
+            if (_bus != null)
+            {
+                _bus.Unsubscribe<GuideHint>(_hints.Add);
+                _bus.Unsubscribe<GuideNudge>(_nudges.Add);
+                _bus = null;
+            }
+
+            _hints.Clear();
+            _nudges.Clear();
+        }
+
+        // ------------------------------------------------------------------ 목표 판
+
+        [UnityTest]
+        public IEnumerator Plate_Reached_StampsThenShowsTheNextGoal()
+        {
+            yield return LoadGameFrozen();
+            GuideGoalPlate plate = Plate;
+            Assert.IsFalse(plate.IsVisible);
+            ShowGoal(GuideGoalKind.Harvest, 3, 4, false);
+            Assert.IsTrue(plate.IsVisible);
+            StringAssert.Contains("3/4", plate.Text);
+            Sprite basket = plate.Picture;
+
+            ShowGoal(GuideGoalKind.Plant, 0, 4, true);
+            Assert.IsTrue(plate.IsStamping);
+            Assert.AreEqual(GuideGoalKind.Harvest, plate.Goal, "도장은 이룬 목표에 찍힌다");
+            StringAssert.Contains("4/4", plate.Text, "마지막 하나가 차지 않은 채 도장이 찍혔다");
+            Assert.AreNotSame(basket, plate.Picture);
+
+            // 도장이 찍힌 동안 다음 목표의 수가 바뀌어도 도장은 그대로다.
+            ShowGoal(GuideGoalKind.Plant, 1, 4, false);
+            Assert.AreEqual(GuideGoalKind.Harvest, plate.Goal);
+            plate.Advance(Settings.StampSeconds + Step);
+            Assert.IsFalse(plate.IsStamping);
+            Assert.AreEqual(GuideGoalKind.Plant, plate.Goal);
+            StringAssert.Contains("1/4", plate.Text);
+        }
+
+        [UnityTest]
+        public IEnumerator Plate_SkippedOrTurnedOff_HasNoStamp()
+        {
+            yield return LoadGameFrozen();
+            GuideGoalPlate plate = Plate;
+            ShowGoal(GuideGoalKind.Plant, 1, 4, false);
+            ShowGoal(GuideGoalKind.Water, 0, 4, false);
+            Assert.IsFalse(plate.IsStamping, "건너뛴 목표에 도장이 찍혔다");
+            Assert.AreEqual(GuideGoalKind.Water, plate.Goal);
+
+            ShowGoal(GuideGoalKind.Ship, 0, 0, true);
+            Assert.IsTrue(plate.IsStamping);
+            ShowGoal(GuideGoalKind.None, 0, 0, false);
+            Assert.IsFalse(plate.IsVisible, "껐는데 도장이 남았다");
+            Assert.IsFalse(plate.IsStamping);
+        }
+
+        [UnityTest]
+        public IEnumerator Plate_Farewell_LeavesByItself()
+        {
+            yield return LoadGameFrozen();
+            GuideGoalPlate plate = Plate;
+            ShowGoal(GuideGoalKind.Farewell, 0, 0, false);
+            plate.Advance(Settings.FarewellSeconds * 0.5f);
+            Assert.IsTrue(plate.IsVisible, "읽기도 전에 내렸다");
+            plate.Advance(Settings.FarewellSeconds);
+            Assert.IsFalse(plate.IsVisible);
+        }
+
+        [UnityTest]
+        public IEnumerator Plate_LocaleChanged_IsWrittenAgainAndHugsTheText()
+        {
+            yield return LoadGameFrozen();
+            GuideGoalPlate plate = Plate;
+            ShowGoal(GuideGoalKind.Harvest, 1, 4, false);
+            string english = plate.Text;
+            SelectLocale(KoreanCode);
+            yield return null;
+            Assert.AreNotEqual(english, plate.Text);
+            var rect = (RectTransform)Hud.Find(PlatePath);
+            float harvest = rect.rect.width;
+            ShowGoal(GuideGoalKind.Sleep, 0, 0, false);
+            Assert.AreNotEqual(harvest, rect.rect.width, "판이 글의 폭을 따르지 않는다");
+        }
+
+        // ------------------------------------------------------------------ 가리킴
+
+        [UnityTest]
+        public IEnumerator Pointer_StandsByTheTargetOrAtTheEdge()
+        {
+            yield return LoadGameFrozen();
+            ShowGoal(GuideGoalKind.Ship, 0, 0, false);
+            PointAt(CameraSpot(0f, 0f), false);
+            Tick();
+            Assert.IsTrue(Pointer.IsShown);
+            Assert.IsTrue(Pointer.IsInside);
+            Assert.AreEqual(270f, TailAngle(), 1f, "대상 위에서 아래를 가리킨다");
+
+            PointAt(CameraSpot(20f, 0f), false);
+            Tick();
+            Assert.IsFalse(Pointer.IsInside);
+            Assert.AreEqual(0f, Mathf.DeltaAngle(0f, TailAngle()), 20f, "오른쪽 밖인데 오른쪽을 가리키지 않는다");
+
+            // 대상이 위 띠에 붙었다. 아래에 서서 위를 가리킨다.
+            PointAt(CameraSpot(0f, 2.8f), false);
+            Tick();
+            Assert.IsTrue(Pointer.IsInside);
+            Assert.AreEqual(90f, TailAngle(), 1f);
+        }
+
+        [UnityTest]
+        public IEnumerator Pointer_HidesWhenItWouldGetInTheWay()
+        {
+            yield return LoadGameFrozen();
+            ShowGoal(GuideGoalKind.Harvest, 0, 4, false);
+            PointAt(CameraSpot(1f, 0f), true);
+            Tick();
+            Assert.IsFalse(Pointer.IsShown, "버튼이 이미 그 일을 하겠다는데 가리킨다");
+
+            PointAt(CameraSpot(1f, 0f), false);
+            Tick();
+            Assert.IsTrue(Pointer.IsShown);
+            Services.Get<EventBus>().Publish(new ControlsLockChanged(true));
+            Tick();
+            Assert.IsFalse(Pointer.IsShown, "창이 떴는데 가리킨다");
+            Services.Get<EventBus>().Publish(new ControlsLockChanged(false));
+            Tick();
+            Assert.IsTrue(Pointer.IsShown);
+
+            ShowGoal(GuideGoalKind.Plant, 0, 4, true);
+            Tick();
+            Assert.IsFalse(Pointer.IsShown, "도장이 찍히는 동안 가리킨다");
+            Plate.Advance(Settings.StampSeconds + Step);
+            Tick();
+            Assert.IsTrue(Pointer.IsShown);
+        }
+
+        [UnityTest]
+        public IEnumerator Pointer_AfterTheFirstDay_ShowsForAWhileOnly()
+        {
+            yield return LoadGameFrozen();
+            ShowGoal(GuideGoalKind.SeeBoard, 0, 0, false);
+            PointAt(CameraSpot(1f, 0f), false);
+            Tick();
+            Assert.IsTrue(Pointer.IsShown);
+            PassPointerSeconds();
+            Assert.IsFalse(Pointer.IsShown, "첫날이 지났는데 계속 가리킨다");
+
+            EventBus bus = Services.Get<EventBus>();
+            bus.Publish(new GuideHint(true, null));
+            Tick();
+            Assert.IsTrue(Pointer.IsShown, "막혔는데 다시 보이지 않는다");
+            PassPointerSeconds();
+            Assert.IsFalse(Pointer.IsShown);
+            bus.Publish(GuideHint.Withdrawn);
+            Tick();
+            Assert.IsFalse(Pointer.IsShown, "거둔 힌트에 다시 보인다");
+
+            ShowGoal(GuideGoalKind.Ship, 0, 0, false);
+            Tick();
+            PassPointerSeconds();
+            Assert.IsTrue(Pointer.IsShown, "첫날의 목표는 늘 가리킨다");
+        }
+
+        [UnityTest]
+        public IEnumerator ReduceShake_NothingHops()
+        {
+            yield return LoadGameFrozen();
+            Services.Get<DeviceSettings>().SetReduceShake(true);
+            ShowGoal(GuideGoalKind.Ship, 0, 0, false);
+            PointAt(CameraSpot(0f, 0f), false);
+            Tick();
+            Tick();
+            var disc = (RectTransform)Hud.Find(DiscPath);
+            Vector2 place = disc.anchoredPosition;
+            Transform icon = Hud.Find(PlatePath + "/Icon");
+            for (int i = 0; i < 12; i++)
+            {
+                Pointer.Advance(0.05f);
+                Plate.Advance(0.05f);
+                Assert.AreEqual(0f, Vector2.Distance(place, disc.anchoredPosition), 0.01f);
+                Assert.AreEqual(Vector3.one, icon.localScale);
+            }
+
+            Services.Get<DeviceSettings>().SetReduceShake(false);
+            float farthest = 0f;
+            for (int i = 0; i < 30; i++)
+            {
+                Pointer.Advance(0.05f);
+                farthest = Mathf.Max(farthest, Vector2.Distance(place, disc.anchoredPosition));
+            }
+
+            Assert.Greater(farthest, Settings.HopHeight * 0.5f, "전제: 설정을 끄면 튄다");
+        }
+
+        [UnityTest]
+        public IEnumerator Frame_DoesNotAllocate()
+        {
+            yield return LoadGuide(FarmId, s_farmSpot, 1, FirstThree, BothLines, 4);
+            yield return WaitForGoal(GuideGoalKind.Ship);
+            GuideController guide = Guide;
+            GuidePointer pointer = Pointer;
+            GuideGoalPlate plate = Plate;
+            Tick();
+            Assert.IsTrue(pointer.IsShown, "전제: 가리키고 있다");
+            TestDelegate frame = () =>
+            {
+                guide.Help(0.01f);
+                plate.Advance(0.01f);
+                pointer.Advance(0.01f);
+            };
+            frame();
+            Assert.That(frame, Is.Not.AllocatingGCMemory());
+        }
+
+        // 화면 셋 × 양손 × 두 언어: 목표 판과 가리킴이 위 띠, 조작 뭉치, 안내 판, 쉬는 스틱과 겹치지 않고 Safe Area 안이다.
+        [UnityTest]
+        public IEnumerator Layout_NothingOverlaps(
+            [ValueSource(nameof(Screens))] Vector3Int screen, [Values(false, true)] bool isMirrored, [Values(KoreanCode, EnglishCode)] string locale)
+        {
+            yield return LoadGameFrozen();
+            PhoneView view = PhoneView.Begin(screen.x, screen.y);
+            var failures = new List<string>();
+            try
+            {
+                yield return view.Settle(screen.z != 0);
+                SelectLocale(locale);
+                Hud.GetComponent<HudMirror>().SetMirrored(isMirrored);
+                Canvas.ForceUpdateCanvases();
+                PhoneView.ReportHudCorner();
+                yield return null;
+
+                // 글이 가장 긴 목표 (영어의 가방 비우기) 로 잰다.
+                ShowGoal(GuideGoalKind.MakeRoom, 0, 0, false);
+                var plate = (RectTransform)Hud.Find(PlatePath);
+                Dictionary<string, Rect> others = Others(view);
+                Rect plateRect = view.RectOf(plate);
+                CheckInside(plateRect, view.SafeArea, "목표 판", failures);
+                foreach (KeyValuePair<string, Rect> other in others)
+                {
+                    CheckApart(plateRect, other.Value, "목표 판과 " + other.Key, failures);
+                }
+
+                // 훑는 동안에는 늘 가리키는 목표로 둔다. 목표 판의 자리는 위에서 잰 가장 넓은 것이다.
+                others.Add("목표 판", plateRect);
+                ShowGoal(GuideGoalKind.Ship, 0, 0, false);
+                Vector3 middle = CameraSpot(0f, 0f);
+                int seen = 0;
+                for (float y = -SweepY; y <= SweepY; y += SweepStep)
+                {
+                    for (float x = -SweepX; x <= SweepX; x += SweepStep)
+                    {
+                        PointAt(middle + new Vector3(x, y, 0f), false);
+                        Tick();
+                        Tick();
+                        Assert.IsTrue(Pointer.IsShown);
+                        seen++;
+                        CheckPointer(view, others, new Vector2(x, y), failures);
+                    }
+                }
+
+                Assert.Greater(seen, 0);
+                Capture(view, "layout-" + screen.x + (isMirrored ? "-left-" : "-right-") + locale);
+            }
+            finally
+            {
+                view.End();
+            }
+
+            Assert.IsEmpty(failures, failures.Count + " 곳: " + string.Join("\n", failures.GetRange(0, Mathf.Min(12, failures.Count))));
+        }
+
+        // 집은 화면보다 작아 카메라가 서 있다. 북쪽 벽의 시설 (침대, 작업대, 책장) 이 목표 판 밑에 들어가지 않는지 화면으로 남긴다.
+        [UnityTest]
+        public IEnumerator Home_LongestGoal_IsCaptured([ValueSource(nameof(Screens))] Vector3Int screen)
+        {
+            yield return LoadHome(true, new Vector2Int(2, 5), null);
+            PhoneView view = PhoneView.Begin(screen.x, screen.y);
+            try
+            {
+                yield return view.Settle(screen.z != 0);
+                SelectLocale(EnglishCode);
+                ShowGoal(GuideGoalKind.MakeRoom, 0, 0, false);
+                yield return null;
+                Assert.IsTrue(Plate.IsVisible);
+                Capture(view, "home-" + screen.x);
+            }
+            finally
+            {
+                view.End();
+            }
+        }
+
+        // ------------------------------------------------------------------ 주인과 함께
+
+        [UnityTest]
+        public IEnumerator FirstPress_ButtonHopsUntilItIsPressedOnce_AndNeverAgain()
+        {
+            FreezeTime();
+            yield return PlayModeTestHelpers.LoadScene(SceneNames.Title);
+            PlayModeTestHelpers.Click(GameObject.Find(TitleCanvasName).transform, "NewGameButton");
+            yield return PlayModeTestHelpers.PickFurAndWaitForGame();
+            yield return BindGame();
+            yield return WaitForGoal(GuideGoalKind.Harvest);
+            Listen();
+            Assert.IsTrue(UseCellIsOffered(), "전제: 버튼이 수확을 제안한다");
+            Pass(Settings.NudgeSeconds + Step);
+            Assert.AreEqual(1, CountNudges(GuideNudgeKind.Press));
+            Assert.AreEqual(0, CountNudges(GuideNudgeKind.Walk), "할 일이 버튼에 있는데 걸으라고 한다");
+            ActionPadButton button = Object.FindAnyObjectByType<ActionPadButton>();
+            Assert.AreEqual(1, button.NudgeCount);
+            Assert.IsFalse(Pointer.IsShown, "할 일이 버튼에 있는데 가리킴이 떴다");
+
+            Assert.IsTrue(UseCell(new Vector2Int(5, 11)));
+            yield return null;
+            Pass(Settings.NudgeSeconds * 3f);
+            Assert.AreEqual(1, CountNudges(GuideNudgeKind.Press), "눌렀는데 또 튄다");
+            Assert.IsTrue(Saver.SaveNow());
+            StringAssert.Contains(PressedLine, PlayModeTestHelpers.ReadSection(SaveDirectory, SectionId), "이어하면 다시 튄다");
+        }
+
+        [UnityTest]
+        public IEnumerator FirstStep_StickHopsWhenTheWorkIsAway()
+        {
+            yield return LoadGuide(FarmId, s_farmSpot, 1, FirstThree, PressedLine, 4);
+            yield return WaitForGoal(GuideGoalKind.Ship);
+            Listen();
+            Pass(Settings.NudgeSeconds + Step);
+            Assert.AreEqual(1, CountNudges(GuideNudgeKind.Walk));
+
+            // 스무 초를 서 있으면 걷는 법을 말로 한다.
+            Pass(Settings.HintIdleSeconds);
+            Assert.AreEqual(TextKeys.NoticeGuideWalk, _hints[0].Key);
+        }
+
+        [UnityTest]
+        public IEnumerator LateHint_ComesInWords_AndIsTakenBackOnProgress()
+        {
+            yield return LoadGuide(FarmId, s_farmSpot, 1, FirstThree, BothLines, 4);
+            yield return WaitForGoal(GuideGoalKind.Ship);
+            Listen();
+            Pass(Settings.HintIdleSeconds - 2f);
+            Assert.AreEqual(0, _hints.Count, "이르다");
+            Pass(4f);
+            Assert.AreEqual(1, _hints.Count);
+            Assert.AreEqual(TextKeys.NoticeGuideBox, _hints[0].Key);
+            NoticeHud notice = Object.FindAnyObjectByType<NoticeHud>();
+            yield return PlayModeTestHelpers.WaitUntil(() => notice.IsVisible, "늦은 힌트가 뜸");
+            Assert.AreEqual(GameText.Get(GameText.CurrentTable(), TextKeys.NoticeGuideBox), notice.Text);
+
+            RequestShip();
+            yield return null;
+            yield return null;
+            Assert.IsFalse(_hints[_hints.Count - 1].IsGiven, "풀렸는데 거두지 않았다");
+        }
+
+        [UnityTest]
+        public IEnumerator LateHint_ClockStopsInWindowsAndWhileFishing()
+        {
+            yield return LoadGuide(VillageId, new Vector2Int(6, 16), 8, OpeningIds, BothLines, 0);
+            yield return PlayModeTestHelpers.WaitUntil(() => Guide.Shown.Goal != GuideGoalKind.None, "목표가 뜸");
+            yield return PlayModeTestHelpers.WaitUntil(() => IdleSeconds() > 0f, "전제: 시계가 흐른다");
+            yield return OpenShop();
+            float before = IdleSeconds();
+            yield return PlayModeTestHelpers.WaitForRealSeconds(0.3f);
+            Assert.AreEqual(before, IdleSeconds(), "가게 창이 떠 있는데 센다");
+            yield return PlayModeTestHelpers.WaitForWindowTapGuards();
+            yield return CloseShop();
+
+            yield return LoadWild(
+                true, FarmId, s_shore, 8, Morning, PlayModeTestHelpers.StarterInventoryJson(PlayModeTestHelpers.RodSlot),
+                "economy", PlayModeTestHelpers.EconomyJson(0), SectionId, GuideJson(true, OpeningIds, BothLines));
+            yield return PlayModeTestHelpers.WaitUntil(() => Guide.Shown.Goal != GuideGoalKind.None, "목표가 뜸");
+            Assert.IsTrue(UseCell(s_water));
+            yield return null;
+            Assert.AreEqual(FishingPhase.Waiting, Fishing.Phase, "전제: 드리웠다");
+            Guide.Help(Step);
+            before = IdleSeconds();
+            Pass(Settings.HintIdleSeconds * 2f);
+            Assert.AreEqual(before, IdleSeconds(), "낚시 중인데 센다");
+            Tick();
+            Assert.IsFalse(Pointer.IsShown, "낚시 중인데 가리킨다");
+        }
+
+        [UnityTest]
+        public IEnumerator WalkHint_LastInputWasTheKeyboard_IsNotSaid()
+        {
+            yield return LoadGameFrozen();
+            NoticeHud notice = Object.FindAnyObjectByType<NoticeHud>();
+            HoldKeys(Key.LeftShift);
+            yield return null;
+            yield return null;
+            HoldKeys();
+            yield return null;
+            Assert.IsTrue(Object.FindAnyObjectByType<KeyHints>().IsShown, "전제: 키 표시가 보인다");
+            Services.Get<EventBus>().Publish(new GuideHint(true, TextKeys.NoticeGuideWalk));
+            yield return PlayModeTestHelpers.WaitForRealSeconds(0.2f);
+            Assert.IsFalse(notice.IsVisible, "키보드로 하는 사람에게 스틱을 밀라고 한다");
+            Services.Get<EventBus>().Publish(new GuideHint(true, TextKeys.NoticeGuideBox));
+            yield return PlayModeTestHelpers.WaitUntil(() => notice.IsVisible, "다른 힌트는 뜸");
+        }
+
+        [UnityTest]
+        public IEnumerator GuideOffOrNeverStarted_ShowsNothing([Values(false, true)] bool hasSection)
+        {
+            yield return hasSection
+                ? LoadWild(true, FarmId, s_farmSpot, 1, Morning, null, SectionId, GuideJson(false, FirstThree, string.Empty))
+                : LoadGameFrozen();
+            Listen();
+            yield return null;
+            yield return PlayModeTestHelpers.WaitForRealSeconds(0.3f);
+            Assert.IsFalse(Guide.IsOn);
+            Assert.IsFalse(Plate.IsVisible);
+            Assert.IsFalse(Pointer.IsShown);
+            Assert.AreEqual(0, _hints.Count + _nudges.Count);
+        }
+
+        /// <summary>폰 셋: x 폭, y 높이 (픽셀), z 노치(1)인가. SE 가로, 노치 19.5:9, 4:3.</summary>
+        public static IEnumerable<Vector3Int> Screens()
+        {
+            yield return new Vector3Int(PhoneView.SmallWidth, PhoneView.SmallHeight, 0);
+            yield return new Vector3Int(PhoneView.WideWidth, PhoneView.WideHeight, 1);
+            yield return new Vector3Int(TabletWidth, TabletHeight, 0);
+        }
+
+        // ------------------------------------------------------------------ 도우미
+
+        private void Listen()
+        {
+            _bus = Services.Get<EventBus>();
+            _bus.Subscribe<GuideHint>(_hints.Add);
+            _bus.Subscribe<GuideNudge>(_nudges.Add);
+        }
+
+        private int CountNudges(GuideNudgeKind kind)
+        {
+            return _nudges.FindAll(nudge => nudge.Kind == kind).Count;
+        }
+
+        private IEnumerator LoadGuide(string regionId, Vector2Int cell, int day, string goalIds, string lineIds, int catnip)
+        {
+            string bag = catnip > 0 ? PlayModeTestHelpers.StarterBagJson(PlayModeTestHelpers.SlotJson(CatnipItemId, catnip)) : null;
+            yield return LoadWild(
+                true, regionId, cell, day, Morning, bag, "economy", PlayModeTestHelpers.EconomyJson(0), SectionId, GuideJson(true, goalIds, lineIds));
+        }
+
+        private static string GuideJson(bool isOn, string goalIds, string lineIds)
+        {
+            return "{\"_isOn\":" + (isOn ? "true" : "false") + ",\"_goalIds\":[" + goalIds + "],\"_lineIds\":[" + lineIds + "]}";
+        }
+
+        private static IEnumerator WaitForGoal(GuideGoalKind goal)
+        {
+            yield return PlayModeTestHelpers.WaitUntil(() => Guide.Shown.Goal == goal && Plate.Goal == goal, "목표: " + goal);
+        }
+
+        private bool UseCellIsOffered()
+        {
+            return Object.FindAnyObjectByType<PlayerController>().Offer.Kind == ActionKind.Harvest;
+        }
+
+        // 막힌 때를 재는 시계로 실제 시간을 넘긴다.
+        private static void Pass(float seconds)
+        {
+            GuideController guide = Guide;
+            for (float passed = 0f; passed < seconds; passed += Step)
+            {
+                guide.Help(Step);
+            }
+        }
+
+        private static float IdleSeconds()
+        {
+            FieldInfo field = typeof(GuideController).GetField("_hintTimer", BindingFlags.Instance | BindingFlags.NonPublic);
+            return ((GuideHintTimer)field.GetValue(Guide)).IdleSeconds;
+        }
+
+        private static void ShowGoal(GuideGoalKind goal, int count, int total, bool isPreviousReached)
+        {
+            ActionKind picture = goal == GuideGoalKind.Harvest ? ActionKind.Harvest : goal == GuideGoalKind.Plant ? ActionKind.Plant : ActionKind.Ship;
+            Services.Get<EventBus>().Publish(new GuideGoalChanged(goal, string.Empty, count, total, picture, isPreviousReached));
+        }
+
+        private static void PointAt(Vector3 world, bool isMuted)
+        {
+            Services.Get<EventBus>().Publish(new GuidePointerChanged(true, world, world.y + 0.5f, false, isMuted));
+        }
+
+        // 화면 가운데에서 그만큼 (칸) 떨어진 월드의 자리.
+        private static Vector3 CameraSpot(float x, float y)
+        {
+            Vector3 middle = Camera.main.transform.position;
+            return new Vector3(middle.x + x, middle.y + y, 0f);
+        }
+
+        private static void Tick()
+        {
+            Pointer.Advance(Step);
+        }
+
+        private static void PassPointerSeconds()
+        {
+            for (float passed = 0f; passed < Settings.PointerSeconds + 1f; passed += Step)
+            {
+                Tick();
+            }
+        }
+
+        private static float TailAngle()
+        {
+            return Hud.Find(DiscPath + "/Tail").localEulerAngles.z;
+        }
+
+        // 가리킴이 덮으면 안 되는 것들. 안내 판은 꺼져 있어도 자리는 그대로다.
+        private Dictionary<string, Rect> Others(PhoneView view)
+        {
+            var others = new Dictionary<string, Rect>
+            {
+                { "동작 버튼", view.RectOf((RectTransform)Hud.Find(ActionButtonName + "/" + PictureName)) },
+                { "든 것 칸", view.RectOf((RectTransform)HotbarToggle().Find(HotbarHeldName)) },
+                { "지도", view.RectOf((RectTransform)Hud.Find("Map")) },
+                { "획득 알약", view.RectOf((RectTransform)Hotbar.transform.Find(GainName)) },
+                { "안내 판", view.RectOf((RectTransform)Hud.Find(NoticePath)) },
+            };
+            StickRestHint stick = Object.FindAnyObjectByType<StickRestHint>();
+            Assert.IsNotNull(stick);
+            if (stick.IsShown)
+            {
+                others.Add("쉬는 스틱", view.RectOf((RectTransform)stick.transform));
+            }
+
+            return others;
+        }
+
+        private static void CheckPointer(PhoneView view, Dictionary<string, Rect> others, Vector2 at, List<string> failures)
+        {
+            Rect disc = view.RectOf((RectTransform)Hud.Find(DiscPath));
+            CheckInside(disc, view.SafeArea, at + " 원판", failures);
+            foreach (KeyValuePair<string, Rect> other in others)
+            {
+                CheckApart(disc, other.Value, at + " 원판과 " + other.Key, failures);
+            }
+        }
+
+        private static void CheckInside(Rect inner, Rect outer, string what, List<string> failures)
+        {
+            if (inner.xMin < outer.xMin - PixelTolerance || inner.xMax > outer.xMax + PixelTolerance
+                || inner.yMin < outer.yMin - PixelTolerance || inner.yMax > outer.yMax + PixelTolerance)
+            {
+                failures.Add(what + ": Safe Area 밖 " + inner + " / " + outer);
+            }
+        }
+
+        private static void CheckApart(Rect a, Rect b, string what, List<string> failures)
+        {
+            float overlapX = Mathf.Min(a.xMax, b.xMax) - Mathf.Max(a.xMin, b.xMin);
+            float overlapY = Mathf.Min(a.yMax, b.yMax) - Mathf.Max(a.yMin, b.yMin);
+            if (overlapX > PixelTolerance && overlapY > PixelTolerance)
+            {
+                failures.Add(what + ": 겹침 " + a + " / " + b);
+            }
+        }
+
+        private static void Capture(PhoneView view, string name)
+        {
+            string folder = Environment.GetEnvironmentVariable(CaptureVariable);
+            if (string.IsNullOrEmpty(folder))
+            {
+                return;
+            }
+
+            PointAt(CameraSpot(SweepX * 2f, -1f), false);
+            Tick();
+            Tick();
+            view.Save(Path.Combine(folder, "GuideHud-" + name + ".png"));
+        }
+    }
+}

@@ -27,6 +27,9 @@ namespace CatGames.CatVillage.Data
         [SerializeField, Range(0.1f, 1f)] private float _softOfferAlpha = 0.55f;
         [SerializeField, Min(88f)] private float _actionButtonSize = 200f;
         [SerializeField, Min(88f)] private float _actionButtonHitSize = 250f;
+        [Tooltip("How much the action button grows when the guide points it out before the first press.")]
+        [SerializeField, Min(1f)] private float _nudgePopScale = 1.14f;
+        [SerializeField, Min(0.05f)] private float _nudgePopSeconds = 0.6f;
 
         [Header("Target mark (cells)")]
         [SerializeField, Range(0f, 0.5f)] private float _markPadding = 0.04f;
@@ -121,6 +124,12 @@ namespace CatGames.CatVillage.Data
         /// 보통의 제안보다 한 단계 옅고, 할 일이 없을 때의 흐린 발바닥보다는 또렷하다.
         /// </summary>
         public float SoftOfferAlpha => _softOfferAlpha;
+
+        /// <summary>안내가 첫 누름을 알릴 때 동작 버튼의 그림이 커졌다 돌아오는 배율 (M10f S4).</summary>
+        public float NudgePopScale => _nudgePopScale;
+
+        /// <summary>위의 튐 (두 번) 이 걸리는 실제 시간 (초).</summary>
+        public float NudgePopSeconds => _nudgePopSeconds;
 
         /// <summary>동작 버튼 그림의 지름 (캔버스 단위).</summary>
         public float ActionButtonSize => _actionButtonSize;

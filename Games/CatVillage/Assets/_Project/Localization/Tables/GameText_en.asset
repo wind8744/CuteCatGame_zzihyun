@@ -1310,6 +1310,54 @@ MonoBehaviour:
     m_Localized: Live as you like!
     m_Metadata:
       m_Items: []
+  - m_Id: 5268925007781888
+    m_Localized: Drag the paw to walk
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5268925011976192
+    m_Localized: Face a crop and press
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5268925011976193
+    m_Localized: Pick seeds, then plant
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5268925011976194
+    m_Localized: Press again on the sprout
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5268925011976195
+    m_Localized: The box is by your house
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5268925011976196
+    m_Localized: Cats may sleep any time
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5268925011976197
+    m_Localized: The shop is in the village
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5268925011976198
+    m_Localized: The map shows neighbors
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5268925011976199
+    m_Localized: It is above the seed shop
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5268925011976200
+    m_Localized: Plant and water it daily
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5268925011976201
+    m_Localized: Pick it up in the grass
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5268925011976202
+    m_Localized: Hold the rod by the water
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

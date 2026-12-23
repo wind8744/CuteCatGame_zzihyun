@@ -1307,6 +1307,54 @@ MonoBehaviour:
     m_Key: guide.goal.farewell
     m_Metadata:
       m_Items: []
+  - m_Id: 5268925007781888
+    m_Key: notice.guide.walk
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5268925011976192
+    m_Key: notice.guide.harvest
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5268925011976193
+    m_Key: notice.guide.plant
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5268925011976194
+    m_Key: notice.guide.water
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5268925011976195
+    m_Key: notice.guide.box
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5268925011976196
+    m_Key: notice.guide.sleep
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5268925011976197
+    m_Key: notice.guide.shop
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5268925011976198
+    m_Key: notice.guide.neighbor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5268925011976199
+    m_Key: notice.guide.board
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5268925011976200
+    m_Key: notice.guide.crop
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5268925011976201
+    m_Key: notice.guide.forage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5268925011976202
+    m_Key: notice.guide.fish
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

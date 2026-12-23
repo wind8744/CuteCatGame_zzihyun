@@ -316,6 +316,49 @@ namespace CatGames.CatVillage.Editor.Tests
         }
 
         [Test]
+        public void Gather_EnoughPlantedButDry_PointsToTheDryCrop()
+        {
+            FinishFirstMeetings(LaterDay);
+            GuideQuestEntry carrot = _facts.GetEntry(Carrot);
+            carrot.Growing = 10;
+            carrot.Dry = 2;
+            AssertGather(Carrot, 0, GuideTarget.DryCrop);
+            carrot.Dry = 1;
+            AssertGather(Carrot, 0, GuideTarget.DryCrop);
+
+            // 물을 다 줬다. 비가 오거나 일꾼이 줘도 마른 칸이 없는 것은 같다.
+            carrot.Dry = 0;
+            AssertGather(Catnip, 0, GuideTarget.SeedShop);
+        }
+
+        [Test]
+        public void Gather_DryCrop_ComesAfterPlantingAndBeforeTheShop()
+        {
+            FinishFirstMeetings(LaterDay);
+            GuideQuestEntry carrot = _facts.GetEntry(Carrot);
+            carrot.Seeds = 2;
+            carrot.Growing = 3;
+            carrot.Dry = 3;
+            AssertGather(Carrot, 0, GuideTarget.FreeSoil);
+
+            // 심는 동안 마른 칸이 늘어도 씨앗이 다할 때까지 심기다.
+            carrot.Seeds = 1;
+            carrot.Growing = 4;
+            carrot.Dry = 4;
+            AssertGather(Carrot, 0, GuideTarget.FreeSoil);
+            carrot.Seeds = 0;
+            carrot.Growing = 5;
+            for (int dry = 5; dry > 0; dry--)
+            {
+                carrot.Dry = dry;
+                AssertGather(Carrot, 0, GuideTarget.DryCrop);
+            }
+
+            carrot.Dry = 0;
+            AssertGather(Carrot, 0, GuideTarget.SeedShop);
+        }
+
+        [Test]
         public void Gather_CountsDeliveredAndBag()
         {
             FinishFirstMeetings(LaterDay);

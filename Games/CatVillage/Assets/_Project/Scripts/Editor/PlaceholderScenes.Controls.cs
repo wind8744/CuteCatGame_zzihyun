@@ -70,6 +70,10 @@ namespace CatGames.CatVillage.Editor
         private const float ActionButtonHitSize = 254f;
         private const float ActionPressedScale = 0.9f;
 
+        // 첫 누름 전에 안내가 버튼을 튀게 할 때 (M10f S4): 그림의 배율과 두 번 튀는 시간 (실제 시간, 초). 고리(바깥 16)에 닿지 않는다.
+        private const float NudgePopScale = 1.14f;
+        private const float NudgePopSeconds = 0.6f;
+
         // 대상 표시(꺾쇠)의 여백·숨쉬기·튐 (칸, 초).
         private const float MarkPadding = 0.04f;
         private const float MarkPulseDistance = 0.03f;
@@ -183,6 +187,8 @@ namespace CatGames.CatVillage.Editor
             SetFloat(settings, "_softOfferAlpha", SoftOfferAlpha);
             SetFloat(settings, "_actionButtonSize", ActionButtonSize);
             SetFloat(settings, "_actionButtonHitSize", ActionButtonHitSize);
+            SetFloat(settings, "_nudgePopScale", NudgePopScale);
+            SetFloat(settings, "_nudgePopSeconds", NudgePopSeconds);
             SetFloat(settings, "_markPadding", MarkPadding);
             SetFloat(settings, "_markPulseDistance", MarkPulseDistance);
             SetFloat(settings, "_markPulseSeconds", MarkPulseSeconds);

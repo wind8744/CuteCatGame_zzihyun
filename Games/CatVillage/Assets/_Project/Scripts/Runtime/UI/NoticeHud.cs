@@ -13,7 +13,7 @@ using TMPro;
 namespace CatGames.CatVillage.UI
 {
     /// <summary>
-    /// 핫바 위에 잠깐 뜨는 안내. 가방이 가득 차 넣지 못했을 때(수확, 구매), 출하했을 때, 지금 계절에 심을 수 없는 씨앗을 썼을 때, 물고기를 잡았거나 놓쳤을 때, 요리를 만들었을 때, 먹었을 때, 비싼 요리를 먹기 전에 한 번 더 물을 때, 일을 맡겼을 때, 받는 상자의 것을 가방에 넣었을 때, 길이 막혀 가구를 놓지 못했을 때, 가구를 샀거나 만들었을 때, 애완동물에게 먹이를 주거나 골랐을 때, 도감의 새 항목을 처음 얻었을 때, 도감의 기념 가구를 받았을 때, 축제 부스가 닫혀 있거나 축제 가게에서 샀거나 표가 모자랄 때, 축제의 전날에, 칸이 다 찬 설비를 들여다봤을 때, 일꾼에 대해 한 번 일러 줄 때 (WorkHint) 글자를 보이고, 실제 시간으로 잰 뒤 숨긴다.
+    /// 핫바 위에 잠깐 뜨는 안내. 가방이 가득 차 넣지 못했을 때(수확, 구매), 출하했을 때, 지금 계절에 심을 수 없는 씨앗을 썼을 때, 물고기를 잡았거나 놓쳤을 때, 요리를 만들었을 때, 먹었을 때, 비싼 요리를 먹기 전에 한 번 더 물을 때, 일을 맡겼을 때, 받는 상자의 것을 가방에 넣었을 때, 길이 막혀 가구를 놓지 못했을 때, 가구를 샀거나 만들었을 때, 애완동물에게 먹이를 주거나 골랐을 때, 도감의 새 항목을 처음 얻었을 때, 도감의 기념 가구를 받았을 때, 축제 부스가 닫혀 있거나 축제 가게에서 샀거나 표가 모자랄 때, 축제의 전날에, 칸이 다 찬 설비를 들여다봤을 때, 일꾼에 대해 한 번 일러 줄 때 (WorkHint), 막힌 사람에게 어떻게 하는지 알려 줄 때 (GuideHint) 글자를 보이고, 실제 시간으로 잰 뒤 숨긴다.
     /// 이 컴포넌트는 늘 켜져 버스를 듣고, 글자가 든 판만 켰다 끈다.
     /// 새 항목의 안내와 축제의 전날 안내와 한 번 일러 주는 안내만은 온 자리에서 띄우지 않는다. 기다리게 두었다가 판이 비었을 때 띄운다 (떠 있는 안내를 덮지 않는다).
     /// 한 번 일러 주는 안내 (S18) 는 다시 볼 길이 없어 더 오래 떠 있고 (GameSettings.HintSeconds), HintMinSeconds 를 못 채우고 다른 안내에 덮이면 그 뒤에 다시 뜬다.
@@ -30,12 +30,14 @@ namespace CatGames.CatVillage.UI
         private const int TomorrowNights = 1;
 
         // 한 번 일러 주는 안내들 (더 오래 뜨고, 일찍 덮이면 다시 뜬다).
-        private const Waiting Hints = Waiting.AtelierHire | Waiting.AtelierUses;
+        private const Waiting Hints = Waiting.GuideHint | Waiting.AtelierHire | Waiting.AtelierUses;
 
         [SerializeField] private GameObject _plate;
         [SerializeField] private TMP_Text _label;
         [SerializeField] private GameSettings _settings;
         [SerializeField] private FestivalSettings _festival;
+        [Tooltip("While the key hints show, the last input was the keyboard and the line about the stick is skipped.")]
+        [SerializeField] private KeyHints _keyHints;
 
         private EventBus _bus;
         private float _remainingSeconds;
@@ -49,6 +51,9 @@ namespace CatGames.CatVillage.UI
 
         // 기다리는 전날 안내의 계절.
         private Season _waitingEveSeason;
+
+        // 기다리는 (또는 덮여 돌아올) 늦은 힌트의 글자 키.
+        private string _guideHintKey;
 
         // 떠 있는 안내의 표의 키. 글자 대신 이것으로 어느 안내인지 가른다 (언어가 달라도 같다).
         private string _shownKey;
@@ -65,9 +70,12 @@ namespace CatGames.CatVillage.UI
 
             // 새로 얻은 것의 이름이 먼저고, 그것에 이어지는 말 (일꾼을 맡기는 곳) 이 뒤따른다.
             NewEntry = 1,
-            AtelierHire = 2,
-            AtelierUses = 4,
-            FestivalEve = 8,
+
+            // 막힌 사람에게 주는 말이 한 번 일러 주는 말보다 급하다 (M10f S4).
+            GuideHint = 2,
+            AtelierHire = 4,
+            AtelierUses = 8,
+            FestivalEve = 16,
         }
 
         /// <summary>안내가 떠 있으면 true.</summary>
@@ -104,6 +112,7 @@ namespace CatGames.CatVillage.UI
             _bus.Subscribe<StationIngredientMissing>(OnStationIngredientMissing);
             _bus.Subscribe<StationBusy>(OnStationBusy);
             _bus.Subscribe<WorkHint>(OnWorkHint);
+            _bus.Subscribe<GuideHint>(OnGuideHint);
             _bus.Subscribe<PetNotice>(OnPetNotice);
             _bus.Subscribe<AlmanacItemDiscovered>(OnAlmanacItemDiscovered);
             _bus.Subscribe<AlmanacRewardClaimed>(OnAlmanacRewardClaimed);
@@ -141,6 +150,7 @@ namespace CatGames.CatVillage.UI
             _bus.Unsubscribe<StationIngredientMissing>(OnStationIngredientMissing);
             _bus.Unsubscribe<StationBusy>(OnStationBusy);
             _bus.Unsubscribe<WorkHint>(OnWorkHint);
+            _bus.Unsubscribe<GuideHint>(OnGuideHint);
             _bus.Unsubscribe<PetNotice>(OnPetNotice);
             _bus.Unsubscribe<AlmanacItemDiscovered>(OnAlmanacItemDiscovered);
             _bus.Unsubscribe<AlmanacRewardClaimed>(OnAlmanacRewardClaimed);
@@ -198,6 +208,10 @@ namespace CatGames.CatVillage.UI
             {
                 _waiting &= ~Waiting.NewEntry;
                 ShowNewEntry();
+            }
+            else if ((_waiting & Waiting.GuideHint) != 0)
+            {
+                ShowHint(Waiting.GuideHint, _guideHintKey);
             }
             else if ((_waiting & Waiting.AtelierHire) != 0)
             {
@@ -377,6 +391,25 @@ namespace CatGames.CatVillage.UI
                 case WorkHintKind.AtelierUsesCrate:
                     _waiting |= Waiting.AtelierUses;
                     break;
+            }
+        }
+
+        // 떠 있는 결과나 거절을 덮지 않고 줄을 선다. 거두면 아직 못 뜬 것을 빼고, 떠 있는 것은 두되 덮여도 돌아오지 않는다 (이미 풀린 일이다).
+        // 키보드로 하는 사람에게는 스틱을 밀라고 하지 않는다.
+        private void OnGuideHint(GuideHint message)
+        {
+            bool isWalkByKeys = message.Key == TextKeys.NoticeGuideWalk && _keyHints != null && _keyHints.IsShown;
+            if (message.IsGiven && message.Key != null && !isWalkByKeys)
+            {
+                _guideHintKey = message.Key;
+                _waiting |= Waiting.GuideHint;
+                return;
+            }
+
+            _waiting &= ~Waiting.GuideHint;
+            if (_shownHint == Waiting.GuideHint)
+            {
+                _shownHint = Waiting.None;
             }
         }
 

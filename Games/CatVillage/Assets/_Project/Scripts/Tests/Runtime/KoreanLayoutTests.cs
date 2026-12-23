@@ -7,6 +7,7 @@ using UnityEngine.Localization.Components;
 using UnityEngine.Localization.Tables;
 using UnityEngine.TestTools;
 using CatGames.CatVillage.Core;
+using CatGames.CatVillage.Data;
 using CatGames.CatVillage.UI;
 using NUnit.Framework;
 using TMPro;
@@ -16,7 +17,7 @@ namespace CatGames.CatVillage.Tests
 {
     /// <summary>
     /// 한국어(와 영어)의 글자가 자기 칸에 들어가는지 실제 TMP 측정으로 본다. 세 묶음이다.
-    /// (1) 씬의 LocalizeStringEvent 라벨 전부, 두 언어로. (2) 런타임이 쓰는 문구의 가장 긴 것 27가지.
+    /// (1) 씬의 LocalizeStringEvent 라벨 전부, 두 언어로. (2) 런타임이 쓰는 문구의 가장 긴 것 28가지.
     /// (3) 숫자만 담는 칸 16곳 (Jua 의 숫자는 LiberationSans 보다 6-21% 넓다).
     /// 꺼져 있는 창의 라벨은 켜서 잰다 (측정은 켜진 오브젝트에서만 믿을 수 있다). 창을 켜는 것은 기존 배치 테스트와 같다.
     /// </summary>
@@ -87,7 +88,7 @@ namespace CatGames.CatVillage.Tests
                 "NoticeFestivalNext", "NoticeFestivalOpensAt", "NoticeFestivalEve", "ClockHud", "SummaryTitle", "SummaryBodyForced",
                 "SummaryBodyAway", "SummaryBodySlept", "DialogueLines", "DialogueGiftLines", "DialogueName", "WorkHint", "WorkCrate",
                 "WorkStatus", "WorkCellNames", "AlmanacDetail", "AlmanacCellNames", "AlmanacClaim", "FestivalTitle", "FestivalHint",
-                "FestivalYouAndCount")]
+                "FestivalYouAndCount", "GuideGoals")]
             string id)
         {
             yield return LoadGameFrozen();
@@ -105,7 +106,7 @@ namespace CatGames.CatVillage.Tests
                 "NoticeFestivalNext", "NoticeFestivalOpensAt", "NoticeFestivalEve", "ClockHud", "SummaryTitle", "SummaryBodyForced",
                 "SummaryBodyAway", "SummaryBodySlept", "DialogueLines", "DialogueGiftLines", "DialogueName", "WorkHint", "WorkCrate",
                 "WorkStatus", "WorkCellNames", "AlmanacDetail", "AlmanacCellNames", "AlmanacClaim", "FestivalTitle", "FestivalHint",
-                "FestivalYouAndCount")]
+                "FestivalYouAndCount", "GuideGoals")]
             string id)
         {
             yield return LoadGameFrozen();
@@ -113,6 +114,34 @@ namespace CatGames.CatVillage.Tests
             yield return null;
 
             yield return AssertProbesFit(RuntimeProbes(id, GameText.CurrentTable()), EnglishCode);
+        }
+
+        // 목표 판의 모든 문구 (M10f S4). 수가 없는 목표는 그대로, 있는 목표는 가장 넓은 수로, 모을 아이템은 의뢰가 실제로 바라는 것 전부로 만든다.
+        private static string[] GuideGoalTexts(StringTable table)
+        {
+            var texts = new List<string>();
+            foreach (GuideGoalKind kind in Enum.GetValues(typeof(GuideGoalKind)))
+            {
+                if (kind == GuideGoalKind.None)
+                {
+                    continue;
+                }
+
+                string key = TextKeys.GuideGoal(kind);
+                if (kind != GuideGoalKind.GatherItem)
+                {
+                    texts.Add(GameText.Format(table, key, kind == GuideGoalKind.GatherCoins ? "444/444" : "4/4"));
+                    continue;
+                }
+
+                QuestDefinition quest = PlayModeTestHelpers.FindLoadedAsset<QuestDefinition>();
+                for (int i = 0; i < quest.EntryCount; i++)
+                {
+                    texts.Add(GameText.Format(table, key, GameText.Get(table, TextKeys.ItemName(quest.GetItem(i).Id)), "44/44"));
+                }
+            }
+
+            return texts.ToArray();
         }
 
         // ---- 씬의 바인딩 -------------------------------------------------------------------------------------------
@@ -304,9 +333,15 @@ namespace CatGames.CatVillage.Tests
                         TextKeys.NoticeAtelierBuilt, TextKeys.NoticeAtelierHire, TextKeys.NoticeAtelierExpanded, TextKeys.AtelierNeeds("CheeseVat"),
                         TextKeys.AtelierNeeds("PickleJar"), TextKeys.AtelierNeeds("AgingShelf"), TextKeys.NoticeAtelierUses,
                         TextKeys.NoticeAtelierBusyTomorrow,
+                        TextKeys.NoticeGuideWalk, TextKeys.NoticeGuideHarvest, TextKeys.NoticeGuidePlant, TextKeys.NoticeGuideWater,
+                        TextKeys.NoticeGuideBox, TextKeys.NoticeGuideSleep, TextKeys.NoticeGuideShop, TextKeys.NoticeGuideNeighbor,
+                        TextKeys.NoticeGuideBoard, TextKeys.NoticeGuideCrop, TextKeys.NoticeGuideForage, TextKeys.NoticeGuideFish,
                     };
                     return One(NoticePath, Texts(table, keys));
                 }
+
+                case "GuideGoals":
+                    return One("^UI_Hud/GuideGoal/Plate/Label$", GuideGoalTexts(table));
 
                 case "NoticeShipped":
                     return One(NoticePath, GameText.Format(table, TextKeys.NoticeShipped, "444"));

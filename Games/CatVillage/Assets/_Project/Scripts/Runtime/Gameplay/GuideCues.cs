@@ -1,0 +1,86 @@
+using CatGames.CatVillage.Core;
+
+namespace CatGames.CatVillage.Gameplay
+{
+    /// <summary>
+    /// 안내의 가리킬 곳에서 나오는 두 가지 (M10f S4): 동작 버튼의 제안이 이미 그 일인가, 막혔을 때 할 말은 무엇인가. 순수 함수이고 할당이 없다.
+    /// 목표가 아니라 가리킬 곳으로 고른다. 같은 목표라도 지금 할 일이 다르면 할 말이 다르고 (의뢰의 당근: 가게, 심기, 물), 가방 비우기처럼 표의 줄이 아닌 목표도 저절로 든다.
+    /// </summary>
+    public static class GuideCues
+    {
+        /// <summary>
+        /// 지금 누르면 하는 일 (offer) 이 가리킬 일이면 true. isAtTarget: 제안의 칸이 가리키는 칸이다.
+        /// 밭일은 칸을 가리지 않는다 (옆 칸에 심어도 심은 것이다). 가게와 게시판, 클로버와 다른 꽃은 같은 종류라 칸까지 맞아야 한다.
+        /// </summary>
+        public static bool IsOffered(GuideTarget target, ActionKind offer, bool isAtTarget)
+        {
+            switch (target)
+            {
+                case GuideTarget.LeftoverCrop:
+                case GuideTarget.RipeCrop:
+                    return offer == ActionKind.Harvest;
+                case GuideTarget.FreeSoil:
+                    return offer == ActionKind.Plant || offer == ActionKind.PickSeed || offer == ActionKind.Till;
+                case GuideTarget.DryCrop:
+                    return offer == ActionKind.Water;
+                case GuideTarget.ShippingBox:
+                    return offer == ActionKind.Ship;
+                case GuideTarget.Bed:
+                    return offer == ActionKind.Sleep;
+                case GuideTarget.SeedShop:
+                case GuideTarget.Board:
+                    return offer == ActionKind.Open && isAtTarget;
+                case GuideTarget.Neighbor:
+                    return offer == ActionKind.Talk;
+                case GuideTarget.ForageSpot:
+                    return offer == ActionKind.Forage && isAtTarget;
+                case GuideTarget.FishingWater:
+                    return offer == ActionKind.Cast;
+                case GuideTarget.Goods:
+                    return offer == ActionKind.Forage || offer == ActionKind.Cast;
+                case GuideTarget.Animal:
+                    return offer == ActionKind.Animal;
+                default:
+                    return false;
+            }
+        }
+
+        /// <summary>낚싯줄을 드리우고 있으면 true. 그동안은 가리키지도 재촉하지도 않는다.</summary>
+        public static bool IsFishing(ActionKind offer)
+        {
+            return offer == ActionKind.Reel || offer == ActionKind.ReelBite;
+        }
+
+        /// <summary>막힌 사람에게 할 한 줄의 글자 키. 할 말이 없으면 null (가리킴만 다시 보인다).</summary>
+        public static string HintKey(GuidePick pick)
+        {
+            bool isQuest = pick.Goal == GuideGoalKind.GatherItem;
+            switch (pick.Target)
+            {
+                case GuideTarget.LeftoverCrop:
+                case GuideTarget.RipeCrop:
+                    return TextKeys.NoticeGuideHarvest;
+                case GuideTarget.FreeSoil:
+                    return isQuest ? TextKeys.NoticeGuideCrop : TextKeys.NoticeGuidePlant;
+                case GuideTarget.DryCrop:
+                    return isQuest ? TextKeys.NoticeGuideCrop : TextKeys.NoticeGuideWater;
+                case GuideTarget.ShippingBox:
+                    return TextKeys.NoticeGuideBox;
+                case GuideTarget.Bed:
+                    return TextKeys.NoticeGuideSleep;
+                case GuideTarget.SeedShop:
+                    return TextKeys.NoticeGuideShop;
+                case GuideTarget.Neighbor:
+                    return TextKeys.NoticeGuideNeighbor;
+                case GuideTarget.Board:
+                    return TextKeys.NoticeGuideBoard;
+                case GuideTarget.ForageSpot:
+                    return TextKeys.NoticeGuideForage;
+                case GuideTarget.FishingWater:
+                    return TextKeys.NoticeGuideFish;
+                default:
+                    return null;
+            }
+        }
+    }
+}

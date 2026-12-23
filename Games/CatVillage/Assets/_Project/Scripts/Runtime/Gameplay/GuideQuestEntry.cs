@@ -24,6 +24,9 @@ namespace CatGames.CatVillage.Gameplay
         /// <summary>자라는 중이고 철이 가기 전에 다 자랄 그 작물의 수 (거두면 들어올 아이템의 수).</summary>
         public int Growing { get; set; }
 
+        /// <summary>Growing 가운데 오늘 아직 마른 것 (거두면 들어올 아이템의 수). 비나 일꾼이 적신 칸은 들지 않는다.</summary>
+        public int Dry { get; set; }
+
         /// <summary>오늘 심어 날마다 물을 주면 철이 가기 전에 다 자라면 true.</summary>
         public bool CanRipen { get; set; }
 

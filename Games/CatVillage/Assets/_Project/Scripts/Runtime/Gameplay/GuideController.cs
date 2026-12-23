@@ -10,6 +10,7 @@ namespace CatGames.CatVillage.Gameplay
 {
     /// <summary>
     /// 세이브 섹션 "guide" 의 주인 (M10f). 다른 주인들의 상태를 읽어 사실을 모으고, 지금 보일 목표와 가리킬 곳이 바뀌면 알린다 (GuideGoalChanged, GuidePointerChanged).
+    /// 막힌 사람을 알아보는 것도 여기다 (S4): 진전 없는 시간과 빈 누름을 재어 늦은 힌트 (GuideHint) 를, 첫 누름과 첫 걸음 전에는 글 없는 알림 (GuideNudge) 을 낸다.
     /// 읽기만 하고 고치지 않는다. 판정은 GuideRules 가, 복원 검증은 GuideSaveCodec 이 갖고, 모양과 시간은 듣는 쪽(UI)의 몫이다.
     /// 타이틀에서 시작한 새 게임에서만 저절로 켜진다. 한 번도 켜지 않은 저장에는 섹션을 만들지 않는다. 한 번 켰으면 꺼 둔 동안에도 이룬 목표를 조용히 적는다.
     /// 목표는 조작이 풀려 있을 때만 바꾼다: 가게를 연 순간이나 정산이 뜨기 전에 바뀌면 도장이 창 뒤에서 찍힌다.
@@ -43,7 +44,8 @@ namespace CatGames.CatVillage.Gameplay
         [SerializeField] private ResidentController _residents;
         [SerializeField] private RanchController _ranch;
         [SerializeField] private ForageController _forage;
-        [SerializeField] private Transform _player;
+        [SerializeField] private PlayerController _player;
+        [SerializeField] private CatMover _playerMover;
 
         private EventBus _bus;
         private SaveSystem _saves;
@@ -88,6 +90,15 @@ namespace CatGames.CatVillage.Gameplay
 
         private GuidePointerChanged _pointer;
 
+        // 막힌 때를 재는 시계와, 지난 프레임에 본 플레이어의 횟수. 준 힌트를 아직 거두지 않았으면 _isHintGiven 이다.
+        private GuideHintTimer _hintTimer;
+        private int _seenActs;
+        private int _seenRefusals;
+        private bool _isHintGiven;
+
+        // 아직 해 보지 않은 조작을 알리기까지 흐른 시간 (초).
+        private float _nudgeWait;
+
         /// <summary>안내가 켜져 있으면 true.</summary>
         public bool IsOn => _ledger.IsOn;
 
@@ -104,6 +115,7 @@ namespace CatGames.CatVillage.Gameplay
             _saves = Services.Get<SaveSystem>();
             _ledger = new GuideLedger();
             _rules = CreateRules();
+            _hintTimer = new GuideHintTimer(_settings.HintIdleSeconds, _settings.HintRefusals, _settings.HintRefusalSeconds, _settings.LongFrameSeconds);
             PrepareFacts();
 
             // 등록하는 이 호출 안에서 RestoreState 가 불린다. 섹션이 없으면 (옛 저장, 게임 씬을 바로 연 때) 꺼진 채다.
@@ -161,6 +173,11 @@ namespace CatGames.CatVillage.Gameplay
                 // 이웃은 사건 없이 걸어 다닌다.
                 PointAt(_shown);
             }
+
+            if (_ledger.IsOn)
+            {
+                Help(Time.unscaledDeltaTime);
+            }
         }
 
         private void OnDisable()
@@ -208,6 +225,28 @@ namespace CatGames.CatVillage.Gameplay
                 Present(GuidePick.None, false);
                 PointAt(GuidePick.None);
             }
+        }
+
+        /// <summary>
+        /// 막힌 사람을 돕는 시계를 실제 시간으로 흘린다 (S4). 조작이 풀려 있는 동안 Update 가 부른다: 창, 대사, 정산, 지역 전환은 세지 않는다. 시험은 시간을 넘길 때 직접 부른다.
+        /// 낚싯줄을 드리운 동안에는 흐르지 않는다. 힌트를 주거나 버튼을 튀게 할 때 말고는 사건도 할당도 없다.
+        /// </summary>
+        public void Help(float realSeconds)
+        {
+            ReadPlayer();
+            UpdateMute();
+            if (_shown.Goal == GuideGoalKind.None || _shown.Goal == GuideGoalKind.Farewell || GuideCues.IsFishing(_player.Offer.Kind))
+            {
+                return;
+            }
+
+            if (_hintTimer.Advance(realSeconds))
+            {
+                _isHintGiven = true;
+                _bus.Publish(new GuideHint(true, HintKey()));
+            }
+
+            Nudge(realSeconds);
         }
 
         /// <summary>그 한 줄을 이미 보였으면 true (첫 만남의 한 줄, S6). 할당이 없다.</summary>
@@ -267,6 +306,63 @@ namespace CatGames.CatVillage.Gameplay
             return new GuideRules(goals);
         }
 
+        // 플레이어가 지난번에 본 뒤로 한 일. 무엇이든 하나 했으면 진전이고, 걷기만 한 것은 진전이 아니다.
+        private void ReadPlayer()
+        {
+            if (_playerMover.IsSteering && !_ledger.HasLine(GuideGoal.WalkedLineId))
+            {
+                _ledger.MarkLine(GuideGoal.WalkedLineId);
+            }
+
+            int acts = _player.ActCount + _player.RepeatCount;
+            if (acts != _seenActs)
+            {
+                _seenActs = acts;
+                _ledger.MarkLine(GuideGoal.PressedLineId);
+                OnProgress();
+            }
+
+            for (; _seenRefusals < _player.RefusedCount; _seenRefusals++)
+            {
+                _hintTimer.Refuse();
+            }
+        }
+
+        private void OnProgress()
+        {
+            _hintTimer.Progress();
+            _nudgeWait = 0f;
+            if (_isHintGiven)
+            {
+                _isHintGiven = false;
+                _bus.Publish(GuideHint.Withdrawn);
+            }
+        }
+
+        // 버튼이 이미 그 일을 하겠다는데 막혔으면 누르는 법, 한 번도 걷지 않았으면 걷는 법, 그 밖에는 목표의 "어떻게" 다.
+        private string HintKey()
+        {
+            return _pointer.HasTarget && !_pointer.IsMuted && !_ledger.HasLine(GuideGoal.WalkedLineId) ? TextKeys.NoticeGuideWalk : GuideCues.HintKey(_shown);
+        }
+
+        // 첫 누름과 첫 걸음을 하기 전에만: 할 일이 버튼에 떠 있으면 버튼이, 걸어가야 하면 스틱이 한 번씩 튄다.
+        private void Nudge(float realSeconds)
+        {
+            GuideNudgeKind kind = _pointer.IsMuted ? GuideNudgeKind.Press : GuideNudgeKind.Walk;
+            if (!_pointer.HasTarget || _ledger.HasLine(kind == GuideNudgeKind.Press ? GuideGoal.PressedLineId : GuideGoal.WalkedLineId))
+            {
+                _nudgeWait = 0f;
+                return;
+            }
+
+            _nudgeWait += realSeconds > 0f && realSeconds <= _settings.LongFrameSeconds ? realSeconds : 0f;
+            if (_nudgeWait >= _settings.NudgeSeconds)
+            {
+                _nudgeWait = 0f;
+                _bus.Publish(new GuideNudge(kind));
+            }
+        }
+
         // 지금의 사실을 읽어 이뤄진 목표를 적는다. 보이는 것은 바꾸지 않는다.
         private void Settle()
         {
@@ -322,6 +418,12 @@ namespace CatGames.CatVillage.Gameplay
 
         private void Present(GuidePick pick, bool isPreviousReached)
         {
+            if (!pick.IsSameGoal(_shown))
+            {
+                _hintTimer.Restart();
+            }
+
+            OnProgress();
             _shown = pick;
             string itemId = pick.Entry == GuidePick.NoIndex ? string.Empty : _quest.GetItem(pick.Entry).Id;
             ActionKind picture = pick.Row == GuidePick.NoIndex
@@ -341,6 +443,7 @@ namespace CatGames.CatVillage.Gameplay
         private void OnRegionEntered(RegionEntered message)
         {
             _hasVisitedRanch |= _quests.IsComplete && message.RegionId == _ranchSettings.RegionId;
+            OnProgress();
             _isDirty = true;
         }
 
@@ -491,6 +594,7 @@ namespace CatGames.CatVillage.Gameplay
                 entry.IsFoundNow = false;
                 entry.Ripe = 0;
                 entry.Growing = 0;
+                entry.Dry = 0;
                 entry.Seeds = 0;
                 entry.SeedPrice = 0;
                 entry.CanRipen = false;
@@ -576,15 +680,13 @@ namespace CatGames.CatVillage.Gameplay
 
                 planted++;
                 bool isRipe = _farm.IsMature(plot);
-                bool isPromising = isRipe;
                 if (!isRipe)
                 {
                     _facts.GrowingCrops++;
                     _facts.DryCrops += plot.IsWatered ? 0 : 1;
-                    isPromising = _catalog.TryGetCrop(plot.CropId, out CropDefinition crop) && CanRipen(crop, crop.DaysToGrow - plot.GrowthDays);
                 }
 
-                if (isPromising)
+                if (isRipe || IsPromising(plot))
                 {
                     _facts.PromisingCrops++;
                     CountForQuest(plot, isRipe);
@@ -618,6 +720,7 @@ namespace CatGames.CatVillage.Gameplay
                 else
                 {
                     entry.Growing += yield;
+                    entry.Dry += plot.IsWatered ? 0 : yield;
                 }
             }
         }
@@ -676,6 +779,12 @@ namespace CatGames.CatVillage.Gameplay
             return !_quests.IsComplete && regionId == _ranchSettings.RegionId;
         }
 
+        // 자라는 그 작물이 철이 가기 전에 다 자란다.
+        private bool IsPromising(FarmPlot plot)
+        {
+            return _catalog.TryGetCrop(plot.CropId, out CropDefinition crop) && CanRipen(crop, crop.DaysToGrow - plot.GrowthDays);
+        }
+
         private static bool IsCropOf(EntrySource source, FarmPlot plot)
         {
             return source.Seed != null && source.Seed.Crop.Id == plot.CropId;
@@ -702,29 +811,50 @@ namespace CatGames.CatVillage.Gameplay
         private void PointAt(GuidePick pick)
         {
             Vector3 position = default;
+            float top = 0f;
             bool isExit = false;
-            bool hasTarget = pick.Target != GuideTarget.None && TryLocate(pick, out position, out isExit);
+            bool hasTarget = pick.Target != GuideTarget.None && TryLocate(pick, out position, out top, out isExit);
             _pointedKind = hasTarget && !isExit ? pick.Target : GuideTarget.None;
+            bool isMuted = hasTarget && IsMuted(pick, isExit);
             float step = _settings.PointerStep;
-            if (hasTarget == _pointer.HasTarget && isExit == _pointer.IsExit && (position - _pointer.Position).sqrMagnitude < step * step)
+            if (hasTarget == _pointer.HasTarget && isExit == _pointer.IsExit && isMuted == _pointer.IsMuted
+                && (position - _pointer.Position).sqrMagnitude < step * step)
             {
                 return;
             }
 
-            _pointer = new GuidePointerChanged(hasTarget, position, isExit);
+            _pointer = new GuidePointerChanged(hasTarget, position, top, isExit, isMuted);
             _bus.Publish(_pointer);
         }
 
-        private bool TryLocate(GuidePick pick, out Vector3 position, out bool isExit)
+        // 제안은 사건 없이 바뀐다 (걷는 동안). 달라졌을 때만 알린다.
+        private void UpdateMute()
+        {
+            if (_pointer.HasTarget && IsMuted(_shown, _pointer.IsExit) != _pointer.IsMuted)
+            {
+                _pointer = new GuidePointerChanged(true, _pointer.Position, _pointer.Top, _pointer.IsExit, !_pointer.IsMuted);
+                _bus.Publish(_pointer);
+            }
+        }
+
+        private bool IsMuted(GuidePick pick, bool isExit)
+        {
+            ActionOffer offer = _player.Offer;
+            bool isAtTarget = offer.Slot != ActionSlot.Self && offer.Cell == _pointedCell;
+            return GuideCues.IsFishing(offer.Kind) || (!isExit && GuideCues.IsOffered(pick.Target, offer.Kind, isAtTarget));
+        }
+
+        private bool TryLocate(GuidePick pick, out Vector3 position, out float top, out bool isExit)
         {
             Region here = _world.CurrentRegion;
+            top = 0f;
             if (pick.Target == GuideTarget.Neighbor)
             {
-                return TryLocateNeighbor(here, out position, out isExit);
+                return TryLocateNeighbor(here, out position, out top, out isExit);
             }
 
             bool hasPrevious = _pointedKind == pick.Target && _pointedRegionId == here.Id;
-            Vector2 from = here.WorldToGrid(_player.position) - new Vector2(HalfCell, HalfCell);
+            Vector2 from = here.WorldToGrid(_player.transform.position) - new Vector2(HalfCell, HalfCell);
             var search = new GuideTargetSearch(here.Id, from, hasPrevious, _pointedCell, _settings.PointerSwitchCells);
             AddCandidates(pick, here, ref search);
             position = default;
@@ -736,13 +866,24 @@ namespace CatGames.CatVillage.Gameplay
 
             if (isExit)
             {
-                return here.TryGetExitToward(search.RegionId, out position);
+                return TryLocateExit(here, search.RegionId, out position, out top);
             }
 
             _pointedRegionId = here.Id;
             _pointedCell = search.Cell;
             position = here.CellToWorld(search.Cell);
+
+            // 시설과 동물은 그림이 칸보다 크다. 그림의 윗변 위를 가리켜야 문패와 지붕을 덮지 않는다.
+            Rect area = here.TryGetInteractableAt(search.Cell, out Interactable facility) ? here.TargetArea(facility) : here.CellArea(search.Cell);
+            top = area.yMax;
             return true;
+        }
+
+        private static bool TryLocateExit(Region here, string regionId, out Vector3 position, out float top)
+        {
+            bool isFound = here.TryGetExitToward(regionId, out position);
+            top = isFound ? here.CellArea(here.WorldToCell(position)).yMax : 0f;
+            return isFound;
         }
 
         private void AddCandidates(GuidePick pick, Region here, ref GuideTargetSearch search)
@@ -763,10 +904,10 @@ namespace CatGames.CatVillage.Gameplay
                     AddFreeSoil(ref search);
                     break;
                 case GuideTarget.DryCrop:
-                    AddCrops(GuidePick.NoIndex, ref search);
+                    AddDryCrops(pick.Entry, ref search);
                     break;
                 case GuideTarget.RipeCrop:
-                    AddCrops(pick.Entry, ref search);
+                    AddRipeCrops(pick.Entry, ref search);
                     break;
                 case GuideTarget.ShippingBox:
                     AddFacility<ShippingBin>(here, ref search);
@@ -843,19 +984,26 @@ namespace CatGames.CatVillage.Gameplay
             }
         }
 
-        // entry 가 없으면 마른 작물, 있으면 그 줄의 다 자란 작물이다.
-        private void AddCrops(int entry, ref GuideTargetSearch search)
+        // 의뢰의 줄이면 그 작물의, 아니면 모든 마른 작물이다. 의뢰는 철 안에 다 자랄 것만 센다 (CountForQuest 와 같은 판정).
+        private void AddDryCrops(int entry, ref GuideTargetSearch search)
         {
             for (int i = 0; i < _farm.PlotCount; i++)
             {
                 FarmPlot plot = _farm.GetPlot(i);
-                if (!plot.HasCrop)
+                if (plot.HasCrop && !plot.IsWatered && !_farm.IsMature(plot)
+                    && (entry == GuidePick.NoIndex || (IsCropOf(_sources[entry], plot) && IsPromising(plot))))
                 {
-                    continue;
+                    search.Add(plot.RegionId, plot.Cell);
                 }
+            }
+        }
 
-                bool isRipe = _farm.IsMature(plot);
-                if (entry == GuidePick.NoIndex ? !isRipe && !plot.IsWatered : isRipe && IsCropOf(_sources[entry], plot))
+        private void AddRipeCrops(int entry, ref GuideTargetSearch search)
+        {
+            for (int i = 0; i < _farm.PlotCount; i++)
+            {
+                FarmPlot plot = _farm.GetPlot(i);
+                if (plot.HasCrop && _farm.IsMature(plot) && IsCropOf(_sources[entry], plot))
                 {
                     search.Add(plot.RegionId, plot.Cell);
                 }
@@ -911,9 +1059,10 @@ namespace CatGames.CatVillage.Gameplay
         }
 
         // 이웃은 칸이 아니라 선 자리를 따라간다. 가리키던 이웃이 아직 있으면 거리 차만큼 가깝게 친다.
-        private bool TryLocateNeighbor(Region here, out Vector3 position, out bool isExit)
+        private bool TryLocateNeighbor(Region here, out Vector3 position, out float top, out bool isExit)
         {
             position = default;
+            top = 0f;
             isExit = false;
             string elsewhere = null;
             int best = GuidePick.NoIndex;
@@ -922,7 +1071,7 @@ namespace CatGames.CatVillage.Gameplay
             {
                 if (_residents.TryGetPosition(i, out Vector3 candidate))
                 {
-                    float distance = Vector2.Distance(_player.position, candidate);
+                    float distance = Vector2.Distance(_player.transform.position, candidate);
                     distance -= i == _pointedNeighbor ? _settings.PointerSwitchCells : 0f;
                     if (distance < bestDistance)
                     {
@@ -941,11 +1090,12 @@ namespace CatGames.CatVillage.Gameplay
             _pointedNeighbor = best;
             if (best != GuidePick.NoIndex)
             {
+                top = here.TargetArea(_residents.GetResident(best)).yMax;
                 return true;
             }
 
             isExit = elsewhere != null;
-            return isExit && here.TryGetExitToward(elsewhere, out position);
+            return isExit && TryLocateExit(here, elsewhere, out position, out top);
         }
 
         // 의뢰의 아이템 하나가 오는 곳. 작물이면 Seed 가, 들에서 나면 Wild 가 있다. 둘 다 없으면 안내가 시키지 않는 줄이다 (제철이 없어 얻을 수 없는 것으로 본다).

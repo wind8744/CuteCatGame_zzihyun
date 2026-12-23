@@ -101,3 +101,22 @@ MonoBehaviour:
   _findGoodsPicture: 14
   _pointerStep: 0.25
   _pointerSwitchCells: 1
+  _stampSeconds: 1.1
+  _farewellSeconds: 6
+  _stampScale: 1.5
+  _countScale: 1.2
+  _popSeconds: 0.3
+  _steadyGoals: 5
+  _pointerSeconds: 6
+  _pointerFadeSeconds: 0.2
+  _pointerGap: 10
+  _pointerFrame: {x: 24, y: 280, z: 184}
+  _targetFrame: {x: 40, y: 110, z: 112}
+  _hopHeight: 12
+  _hopSeconds: 0.32
+  _hopPeriod: 1.3
+  _hintIdleSeconds: 20
+  _hintRefusals: 3
+  _hintRefusalSeconds: 6
+  _longFrameSeconds: 0.5
+  _nudgeSeconds: 4

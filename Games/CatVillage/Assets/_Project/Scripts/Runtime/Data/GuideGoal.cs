@@ -11,6 +11,12 @@ namespace CatGames.CatVillage.Data
         /// <summary>끝의 인사를 보였다고 저장에 적는 id. 표의 줄이 쓸 수 없다.</summary>
         public const string FarewellId = "farewell";
 
+        /// <summary>동작 버튼을 한 번 눌러 봤다고 저장의 "본 한 줄" 목록에 적는 id. 첫 만남의 한 줄이 쓸 수 없고, 저장에 남으므로 바꾸지 않는다.</summary>
+        public const string PressedLineId = "press";
+
+        /// <summary>한 번 걸어 봤다고 저장의 "본 한 줄" 목록에 적는 id. PressedLineId 와 같은 조건이다.</summary>
+        public const string WalkedLineId = "walk";
+
         [Tooltip("Written to the save when the goal is finished. Never change it once released.")]
         [SerializeField] private string _id;
         [SerializeField] private GuideGoalKind _kind;

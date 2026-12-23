@@ -7,6 +7,7 @@ using CatGames.CatVillage.Core;
 using CatGames.CatVillage.Data;
 using CatGames.Core;
 using CatGames.Core.Events;
+using CatGames.Core.Settings;
 
 namespace CatGames.CatVillage.UI
 {
@@ -21,11 +22,16 @@ namespace CatGames.CatVillage.UI
     /// 게임플레이를 모른다: 버스의 값만 듣고, 켜질 때 지금 값을 묻는다 (ActionOfferRequested).
     /// 조작이 잠긴 동안(ControlsLockChanged, 창·대사·지도) 숨고 누름을 받지 않는다 (설계 2.7). 누르고 있던 손가락은 놓은 것으로 친다.
     /// 앱이 포커스를 잃거나 멈추면 누르던 손가락을 놓는다 (떼는 이벤트가 오지 않아 버튼이 눌린 채 굳지 않게, M10d R5. FloatingStick 과 같다).
+    /// 첫 누름을 하기 전에는 안내가 그림을 두 번 튀게 할 수 있다 (GuideNudge, M10f S4). 누르면 그 자리에서 멈춘다.
     /// 눌린 동안 그림 테두리 밖에 고리가 켜진다 (엄지에 가려도 가장자리로 보인다, M10d R2). 할 일이 없으면 원판이 불투명한 베이지 원판(옅은 테)으로 바뀐다 (M10d R3: 비치는 원판은 배경 선이 비쳐 얼룩졌다).
     /// </summary>
     public sealed class ActionPadButton : OnScreenControl, IPointerDownHandler, IPointerUpHandler
     {
         private const int NoPointer = int.MinValue;
+        private const float NoNudge = -1f;
+
+        // 한 번 알릴 때 두 번 튄다. 한 번은 눈의 가장자리에서 놓친다.
+        private const float NudgeBeats = 2f;
 
         [SerializeField] private RectTransform _picture;
         [SerializeField, Range(0.5f, 1f)] private float _pressedScale = 0.9f;
@@ -67,6 +73,13 @@ namespace CatGames.CatVillage.UI
         private ActionKind _kind;
         private ActionDetail _detail;
         private bool _isSoft;
+        private DeviceSettings _device;
+
+        // 첫 누름 전에 튀기 시작한 뒤로 흐른 실제 시간 (초). 튀고 있지 않으면 음수다.
+        private float _nudgeSeconds = NoNudge;
+
+        /// <summary>안내가 버튼을 튀게 한 횟수 (시험이 본다).</summary>
+        public int NudgeCount { get; private set; }
 
         /// <summary>손가락 하나가 누르고 있으면 true.</summary>
         public bool IsPressed => _pointerId != NoPointer;
@@ -107,6 +120,7 @@ namespace CatGames.CatVillage.UI
         private void Awake()
         {
             _bus = Services.Get<EventBus>();
+            Services.TryGet(out _device);
         }
 
         protected override void OnEnable()
@@ -115,6 +129,7 @@ namespace CatGames.CatVillage.UI
             Show(new ActionOfferChanged(ActionKind.None));
             _bus.Subscribe<ActionOfferChanged>(OnActionOfferChanged);
             _bus.Subscribe<ControlsLockChanged>(OnControlsLockChanged);
+            _bus.Subscribe<GuideNudge>(OnGuideNudge);
             _bus.Publish(new ActionOfferRequested());
         }
 
@@ -122,10 +137,35 @@ namespace CatGames.CatVillage.UI
         {
             _bus.Unsubscribe<ActionOfferChanged>(OnActionOfferChanged);
             _bus.Unsubscribe<ControlsLockChanged>(OnControlsLockChanged);
+            _bus.Unsubscribe<GuideNudge>(OnGuideNudge);
             _pointerId = NoPointer;
+            _nudgeSeconds = NoNudge;
             _picture.localScale = Vector3.one;
             ShowRing(false);
             base.OnDisable();
+        }
+
+        private void Update()
+        {
+            if (_nudgeSeconds < 0f)
+            {
+                return;
+            }
+
+            _nudgeSeconds += Time.unscaledDeltaTime;
+            float progress = _nudgeSeconds / _controls.NudgePopSeconds;
+            if (progress >= 1f)
+            {
+                StopNudge();
+                return;
+            }
+
+            // 흔들림을 줄이는 설정이면 크기는 그대로 두고 눌림 고리만 잠깐 켠다.
+            if (_device == null || !_device.IsReduceShakeOn)
+            {
+                float wave = Mathf.Abs(Mathf.Sin(progress * NudgeBeats * Mathf.PI));
+                _picture.localScale = Vector3.one * Mathf.Lerp(1f, _controls.NudgePopScale, wave);
+            }
         }
 
         // 앱을 떠나는 동안 뗀 손가락의 떼는 이벤트는 오지 않는다. 누르던 손가락을 놓아 Act 가 눌린 채 남지 않고 다음 손가락을 받게 한다.
@@ -153,6 +193,7 @@ namespace CatGames.CatVillage.UI
                 return;
             }
 
+            StopNudge();
             _pointerId = eventData.pointerId;
             _picture.localScale = Vector3.one * _pressedScale;
             ShowRing(true);
@@ -204,8 +245,34 @@ namespace CatGames.CatVillage.UI
 
             if (changed.IsLocked)
             {
+                StopNudge();
                 ReleaseHeld();
             }
+        }
+
+        // 할 일이 버튼에 떠 있는데 아직 한 번도 누르지 않았다 (M10f S4). 그림이 두 번 튀고 고리가 켜진다. 쥐고 있거나 숨어 있으면 하지 않는다.
+        private void OnGuideNudge(GuideNudge nudge)
+        {
+            if (nudge.Kind != GuideNudgeKind.Press || IsPressed || IsLocked)
+            {
+                return;
+            }
+
+            NudgeCount++;
+            _nudgeSeconds = 0f;
+            ShowRing(true);
+        }
+
+        private void StopNudge()
+        {
+            if (_nudgeSeconds < 0f)
+            {
+                return;
+            }
+
+            _nudgeSeconds = NoNudge;
+            _picture.localScale = Vector3.one;
+            ShowRing(false);
         }
 
         private void ShowRing(bool isShown)

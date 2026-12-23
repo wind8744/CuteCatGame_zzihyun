@@ -4,7 +4,7 @@ using CatGames.CatVillage.Core;
 
 namespace CatGames.CatVillage.Data
 {
-    /// <summary>안내의 목표 표와 수치 (M10f). 줄을 빼면 그 목표가 없는 안내가 된다: 판정과 저장은 그대로다. 안내의 모양과 시간 값은 S4 가 더한다.</summary>
+    /// <summary>안내의 목표 표와 수치 (M10f). 줄을 빼면 그 목표가 없는 안내가 된다: 판정과 저장은 그대로다. 시간은 모두 실제 시간(초)이고, 크기와 거리는 캔버스 단위(1920 × 1080 기준)다.</summary>
     [CreateAssetMenu(fileName = "SO_GuideSettings_New", menuName = "CatGames/CatVillage/Guide Settings")]
     public sealed class GuideSettings : ScriptableObject
     {
@@ -21,6 +21,41 @@ namespace CatGames.CatVillage.Data
         [Tooltip("Another cell takes over the pointer only when it is closer by this many cells.")]
         [SerializeField, Min(0f)] private float _pointerSwitchCells = 1f;
 
+        [Header("Goal plate")]
+        [Tooltip("How long the paw stamp stays before the next goal takes the plate.")]
+        [SerializeField, Min(0f)] private float _stampSeconds = 1.1f;
+        [Tooltip("How long the last words stay on the plate.")]
+        [SerializeField, Min(0f)] private float _farewellSeconds = 6f;
+        [SerializeField, Min(1f)] private float _stampScale = 1.5f;
+        [Tooltip("The small pop when the count goes up or a new goal appears.")]
+        [SerializeField, Min(1f)] private float _countScale = 1.2f;
+        [SerializeField, Min(0.01f)] private float _popSeconds = 0.3f;
+
+        [Header("Pointer look")]
+        [Tooltip("The pointer always stays for this many goals from the top. Later goals show it only for a moment.")]
+        [SerializeField, Min(0)] private int _steadyGoals = 5;
+        [SerializeField, Min(0f)] private float _pointerSeconds = 6f;
+        [SerializeField, Min(0.01f)] private float _pointerFadeSeconds = 0.2f;
+        [Tooltip("Gap between the target's picture and the tip of the pointer.")]
+        [SerializeField, Min(0f)] private float _pointerGap = 10f;
+        [Tooltip("The pointer never leaves this frame inside the safe area: x sides, y bottom, z top.")]
+        [SerializeField] private Vector3 _pointerFrame = new Vector3(24f, 280f, 184f);
+        [Tooltip("A target closer to the safe edge than this (or under the top bar) counts as off screen.")]
+        [SerializeField] private Vector3 _targetFrame = new Vector3(40f, 110f, 112f);
+        [SerializeField, Min(0f)] private float _hopHeight = 12f;
+        [SerializeField, Min(0.01f)] private float _hopSeconds = 0.32f;
+        [SerializeField, Min(0.01f)] private float _hopPeriod = 1.3f;
+
+        [Header("Late hints")]
+        [Tooltip("No progress for this long: one line and the pointer. Doubles each time until the goal changes.")]
+        [SerializeField, Min(1f)] private float _hintIdleSeconds = 20f;
+        [SerializeField, Min(1)] private int _hintRefusals = 3;
+        [SerializeField, Min(0.1f)] private float _hintRefusalSeconds = 6f;
+        [Tooltip("Frames longer than this (the app was away) are not counted.")]
+        [SerializeField, Min(0.05f)] private float _longFrameSeconds = 0.5f;
+        [Tooltip("Before the first press (or step) ever, the button (or the stick) hops each time this long passes.")]
+        [SerializeField, Min(0.5f)] private float _nudgeSeconds = 4f;
+
         /// <summary>목표의 수.</summary>
         public int GoalCount => _goals.Length;
 
@@ -29,6 +64,74 @@ namespace CatGames.CatVillage.Data
 
         /// <summary>가리키던 칸을 버리고 더 가까운 칸으로 옮기는 거리 차 (칸). 두 칸 사이에 서도 가리킴이 떨리지 않는다.</summary>
         public float PointerSwitchCells => _pointerSwitchCells;
+
+        /// <summary>발바닥 도장이 다음 목표에 자리를 내줄 때까지.</summary>
+        public float StampSeconds => _stampSeconds;
+
+        /// <summary>끝의 인사가 떠 있는 시간. 그 뒤로 목표 판은 다시 뜨지 않는다.</summary>
+        public float FarewellSeconds => _farewellSeconds;
+
+        /// <summary>도장이 찍힐 때 그림이 커졌다 돌아오는 배율.</summary>
+        public float StampScale => _stampScale;
+
+        /// <summary>수가 늘거나 새 목표가 나올 때의 작은 배율.</summary>
+        public float CountScale => _countScale;
+
+        /// <summary>한 번 커졌다 돌아오는 시간.</summary>
+        public float PopSeconds => _popSeconds;
+
+        /// <summary>목표가 바뀌거나 지역에 들어오거나 막혔을 때 가리킴이 보이는 시간.</summary>
+        public float PointerSeconds => _pointerSeconds;
+
+        /// <summary>가리킴이 나타나고 사라지는 시간. 화면 안팎을 오갈 때 자리를 옮기는 시간이기도 하다.</summary>
+        public float PointerFadeSeconds => _pointerFadeSeconds;
+
+        /// <summary>대상의 그림과 가리킴 사이의 틈.</summary>
+        public float PointerGap => _pointerGap;
+
+        /// <summary>가리킴 전체가 머무는 틀: Safe Area 의 좌우(x), 아래(y), 위(z)에서의 거리. 위 띠와 목표 판, 조작 뭉치, 안내 판을 피한다.</summary>
+        public Vector3 PointerFrame => _pointerFrame;
+
+        /// <summary>대상이 이 틀 안에 있으면 화면 안이다 (좌우 x, 아래 y, 위 z). 밖이면 가리킴이 가장자리에 선다.</summary>
+        public Vector3 TargetFrame => _targetFrame;
+
+        /// <summary>가리킴이 통 튀는 높이.</summary>
+        public float HopHeight => _hopHeight;
+
+        /// <summary>한 번 튀는 시간.</summary>
+        public float HopSeconds => _hopSeconds;
+
+        /// <summary>튀는 간격.</summary>
+        public float HopPeriod => _hopPeriod;
+
+        /// <summary>진전이 이만큼 없으면 늦은 힌트를 준다.</summary>
+        public float HintIdleSeconds => _hintIdleSeconds;
+
+        /// <summary>HintRefusalSeconds 안의 빈 누름이 이만큼이면 바로 준다.</summary>
+        public int HintRefusals => _hintRefusals;
+
+        /// <summary>빈 누름을 함께 세는 시간.</summary>
+        public float HintRefusalSeconds => _hintRefusalSeconds;
+
+        /// <summary>이보다 긴 프레임은 앱이 자리를 비운 것이라 세지 않는다.</summary>
+        public float LongFrameSeconds => _longFrameSeconds;
+
+        /// <summary>첫 누름과 첫 걸음 전에 버튼과 스틱이 튀는 간격.</summary>
+        public float NudgeSeconds => _nudgeSeconds;
+
+        /// <summary>가리킴이 늘 보이는 목표면 true: 표의 앞쪽 몇 줄 (첫날의 흐름). 할당이 없다.</summary>
+        public bool IsSteady(GuideGoalKind kind)
+        {
+            for (int i = 0; i < _steadyGoals && i < _goals.Length; i++)
+            {
+                if (_goals[i].Kind == kind)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
 
         /// <summary>index 번째 목표. 보이는 차례다.</summary>
         public GuideGoal GetGoal(int index)

@@ -33,6 +33,23 @@ namespace CatGames.CatVillage.Editor.Tests
         }
 
         [Test]
+        public void Asset_FirstFiveGoalsAreSteady_AndTimesAreUsable()
+        {
+            var settings = AssetDatabase.LoadAssetAtPath<GuideSettings>(PlaceholderGuide.SettingsAssetPath);
+            foreach (GuideGoalKind kind in Enum.GetValues(typeof(GuideGoalKind)))
+            {
+                bool isFirstDay = kind == GuideGoalKind.Harvest || kind == GuideGoalKind.Plant || kind == GuideGoalKind.Water
+                    || kind == GuideGoalKind.Ship || kind == GuideGoalKind.Sleep;
+                Assert.AreEqual(isFirstDay, settings.IsSteady(kind), kind.ToString());
+            }
+
+            Assert.Less(settings.PopSeconds, settings.StampSeconds, "도장이 튀다 말고 바뀐다");
+            Assert.LessOrEqual(settings.HopSeconds, settings.HopPeriod);
+            Assert.Greater(settings.HintIdleSeconds, settings.PointerSeconds, "가리킴이 사라지기도 전에 힌트가 온다");
+            Assert.Greater(settings.LongFrameSeconds, 0f);
+        }
+
+        [Test]
         public void GoalIds_AreFrozen()
         {
             // 저장에 남는 이름이다. 줄을 빼거나 더해도 되지만 남은 이름을 바꾸면 끝낸 목표가 다시 나온다.
@@ -44,6 +61,8 @@ namespace CatGames.CatVillage.Editor.Tests
                     "harvest", "plant", "water", "ship", "sleep", "waterAgain", "buySeeds", "greet", "seeBoard", "deliver", "gatherItem", "gatherCoins",
                     "visitRanch", "tendAnimal",
                 });
+            Assert.AreEqual("press", GuideGoal.PressedLineId);
+            Assert.AreEqual("walk", GuideGoal.WalkedLineId);
         }
 
         [Test]

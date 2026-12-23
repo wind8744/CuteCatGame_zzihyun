@@ -8,11 +8,13 @@ namespace CatGames.CatVillage.Core
     /// </summary>
     public readonly struct GuidePointerChanged
     {
-        public GuidePointerChanged(bool hasTarget, Vector3 position, bool isExit)
+        public GuidePointerChanged(bool hasTarget, Vector3 position, float top, bool isExit, bool isMuted)
         {
             HasTarget = hasTarget;
             Position = position;
+            Top = top;
             IsExit = isExit;
+            IsMuted = isMuted;
         }
 
         /// <summary>가리킬 곳이 있으면 true.</summary>
@@ -21,7 +23,13 @@ namespace CatGames.CatVillage.Core
         /// <summary>가리킬 곳의 월드 자리: 칸의 가운데이거나 이웃이 선 자리다.</summary>
         public Vector3 Position { get; }
 
+        /// <summary>대상의 그림이 끝나는 윗변의 월드 y (S4). 그림이 없는 칸이면 칸의 윗변이다. 표시가 대상을 덮지 않고 그 위에 뜬다.</summary>
+        public float Top { get; }
+
         /// <summary>대상이 다른 지역에 있어 그쪽으로 가는 문을 가리키면 true.</summary>
         public bool IsExit { get; }
+
+        /// <summary>지금은 가리킬 까닭이 없으면 true (S4): 동작 버튼이 이미 그 일을 하겠다고 하거나 낚싯줄을 드리우고 있다. 꺾쇠가 둘 뜨지 않게 한다.</summary>
+        public bool IsMuted { get; }
     }
 }

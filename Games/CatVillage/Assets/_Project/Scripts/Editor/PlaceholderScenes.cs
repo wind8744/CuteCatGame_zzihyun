@@ -1037,6 +1037,10 @@ namespace CatGames.CatVillage.Editor
             CreateFed(hud.transform, fedSprite);
             CreateFestivalFlag(hud.transform, festivalSprite);
             CreateSettingsGear(hud.transform, gearSprite, true);
+
+            // 안내의 목표 판과 가리킴 (M10f S4). 조작 뭉치와 창이 그 위에 그려진다.
+            GuideGoalPlate guideGoal = CreateGuideGoal(hud.transform, catalog, guideSettings);
+            CreateGuidePointer(hud.transform, guideGoal, guideSettings, camera);
             Button mapButton = CreateMapButton(hud.transform);
             ActionPadButton actionButton = CreateActionButton(hud.transform, controls);
             HotbarHud hotbar = CreateHotbar(hud.transform, catalog);
@@ -1120,6 +1124,7 @@ namespace CatGames.CatVillage.Editor
             keyWindows.Add(new KeyWindow(daySummary.gameObject, summaryClose, summaryClose, null));
             List<Object> keyHints = CreateKeyHints(actionButton, hotbar, mapButton);
             AddHudKeys(hud, hotbar, gameSettings, keyWindows, keyHints);
+            SetObject(notice, "_keyHints", hud.GetComponent<KeyHints>());
             AddHudCornerReporter(hud, actionButton, hotbar, mapButton);
             AddHudMirror(hud, actionButton, hotbar, mapButton, notice, keyHints);
 
@@ -1258,7 +1263,8 @@ namespace CatGames.CatVillage.Editor
             SetObject(guide, "_residents", residentController);
             SetObject(guide, "_ranch", ranchController);
             SetObject(guide, "_forage", forage);
-            SetObject(guide, "_player", player.transform);
+            SetObject(guide, "_player", controller);
+            SetObject(guide, "_playerMover", player.GetComponent<CatMover>());
 
             SetObject(questController, "_quest", quest);
             SetObject(questController, "_inventory", inventory);
@@ -2024,9 +2030,9 @@ namespace CatGames.CatVillage.Editor
             for (int i = 0; i < parent.childCount; i++)
             {
                 var child = (RectTransform)parent.GetChild(i);
-                if (child.name == StickZoneName)
+                if (child.name == StickZoneName || child.name == GuidePointerName)
                 {
-                    // 조이스틱의 누르는 판은 화면 끝까지다 (노치 폰의 왼쪽·아래 가장자리에서도 잡힌다). 원판 그림만 FloatingStick 이 Safe Area 안으로 죈다 (M10d R1).
+                    // 가리킴은 프레임마다 스스로 Safe Area 를 보고 놓인다 (GuidePointer). 조이스틱의 누르는 판은 화면 끝까지다 (노치 폰의 왼쪽·아래 가장자리에서도 잡힌다). 원판 그림만 FloatingStick 이 Safe Area 안으로 죈다 (M10d R1).
                     continue;
                 }
 

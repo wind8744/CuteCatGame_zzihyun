@@ -138,6 +138,12 @@ namespace CatGames.CatVillage.Gameplay
             return resident.gameObject.activeInHierarchy;
         }
 
+        /// <summary>그 번호의 주민. 안내가 그림의 윗변을 잴 때 쓴다 (Region.TargetArea). 범위 밖이면 IndexOutOfRangeException.</summary>
+        public Resident GetResident(int index)
+        {
+            return _residents[index];
+        }
+
         /// <summary>주민 누구와든 말한 적이 있으면 true. 할당이 없다.</summary>
         public bool HasTalkedToAnyone()
         {

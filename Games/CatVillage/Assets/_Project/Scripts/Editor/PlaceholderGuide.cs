@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEditor;
+using UnityEngine;
 using CatGames.CatVillage.Core;
 using CatGames.CatVillage.Data;
 using static CatGames.CatVillage.Editor.EditorAssetUtil;
@@ -20,6 +21,29 @@ namespace CatGames.CatVillage.Editor
 
         private const float PointerStep = 0.25f;
         private const float PointerSwitchCells = 1f;
+
+        // 안내의 모양과 시간 (S4, 시작값). 뜻은 GuideSettings 에 있다. 거리와 크기는 캔버스 단위다.
+        private const float StampSeconds = 1.1f;
+        private const float FarewellSeconds = 6f;
+        private const float StampScale = 1.5f;
+        private const float CountScale = 1.2f;
+        private const float PopSeconds = 0.3f;
+        private const int SteadyGoals = 5;
+        private const float PointerSeconds = 6f;
+        private const float PointerFadeSeconds = 0.2f;
+        private const float PointerGap = 10f;
+        private const float HopHeight = 12f;
+        private const float HopSeconds = 0.32f;
+        private const float HopPeriod = 1.3f;
+        private const float HintIdleSeconds = 20f;
+        private const int HintRefusals = 3;
+        private const float HintRefusalSeconds = 6f;
+        private const float LongFrameSeconds = 0.5f;
+        private const float NudgeSeconds = 4f;
+
+        // 좌우, 아래, 위. 가리킴의 틀은 목표 판의 아랫변(176)과 획득 알약의 윗변(272) 밖이고, 대상의 틀은 위 띠의 아랫변(108)과 안내 판의 윗변(96) 밖이다.
+        private static readonly Vector3 s_pointerFrame = new Vector3(24f, 280f, 184f);
+        private static readonly Vector3 s_targetFrame = new Vector3(40f, 110f, 112f);
 
         /// <summary>목표 표. 위에서부터 보일 차례다. id 는 저장에 남으므로 내보낸 뒤에는 바꾸지 않는다. 호출마다 새 배열이다.</summary>
         internal static GuideGoal[] CreateGoals()
@@ -112,7 +136,26 @@ namespace CatGames.CatVillage.Editor
 
             serialized.FindProperty("_makeRoomPicture").intValue = (int)ActionKind.Ship;
             serialized.FindProperty("_findGoodsPicture").intValue = (int)ActionKind.Forage;
+            serialized.FindProperty("_pointerFrame").vector3Value = s_pointerFrame;
+            serialized.FindProperty("_targetFrame").vector3Value = s_targetFrame;
             serialized.ApplyModifiedPropertiesWithoutUndo();
+            SetFloat(settings, "_stampSeconds", StampSeconds);
+            SetFloat(settings, "_farewellSeconds", FarewellSeconds);
+            SetFloat(settings, "_stampScale", StampScale);
+            SetFloat(settings, "_countScale", CountScale);
+            SetFloat(settings, "_popSeconds", PopSeconds);
+            SetInt(settings, "_steadyGoals", SteadyGoals);
+            SetFloat(settings, "_pointerSeconds", PointerSeconds);
+            SetFloat(settings, "_pointerFadeSeconds", PointerFadeSeconds);
+            SetFloat(settings, "_pointerGap", PointerGap);
+            SetFloat(settings, "_hopHeight", HopHeight);
+            SetFloat(settings, "_hopSeconds", HopSeconds);
+            SetFloat(settings, "_hopPeriod", HopPeriod);
+            SetFloat(settings, "_hintIdleSeconds", HintIdleSeconds);
+            SetInt(settings, "_hintRefusals", HintRefusals);
+            SetFloat(settings, "_hintRefusalSeconds", HintRefusalSeconds);
+            SetFloat(settings, "_longFrameSeconds", LongFrameSeconds);
+            SetFloat(settings, "_nudgeSeconds", NudgeSeconds);
             SetFloat(settings, "_pointerStep", PointerStep);
             SetFloat(settings, "_pointerSwitchCells", PointerSwitchCells);
         }

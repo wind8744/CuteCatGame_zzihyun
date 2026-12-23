@@ -30,6 +30,8 @@ MonoBehaviour:
   _softOfferAlpha: 0.55
   _actionButtonSize: 208
   _actionButtonHitSize: 254
+  _nudgePopScale: 1.14
+  _nudgePopSeconds: 0.6
   _markPadding: 0.04
   _markPulseDistance: 0.03
   _markPulseSeconds: 1.2

@@ -107,6 +107,21 @@ namespace CatGames.CatVillage.Core
         public const string NoticeAtelierUses = "notice.atelierUses";
         public const string NoticeAtelierBusyTomorrow = "notice.atelierBusy.tomorrow";
         public const string NoticeAtelierBusyNights = "notice.atelierBusy.nights";
+
+        // 안내의 늦은 힌트 (M10f S4).
+        public const string NoticeGuideWalk = "notice.guide.walk";
+        public const string NoticeGuideHarvest = "notice.guide.harvest";
+        public const string NoticeGuidePlant = "notice.guide.plant";
+        public const string NoticeGuideWater = "notice.guide.water";
+        public const string NoticeGuideBox = "notice.guide.box";
+        public const string NoticeGuideSleep = "notice.guide.sleep";
+        public const string NoticeGuideShop = "notice.guide.shop";
+        public const string NoticeGuideNeighbor = "notice.guide.neighbor";
+        public const string NoticeGuideBoard = "notice.guide.board";
+        public const string NoticeGuideCrop = "notice.guide.crop";
+        public const string NoticeGuideForage = "notice.guide.forage";
+        public const string NoticeGuideFish = "notice.guide.fish";
+
         public const string NoticePetHungry = "notice.pet.hungry";
         public const string NoticePetBefriended = "notice.pet.befriended";
         public const string NoticePetBefriendedHome = "notice.pet.befriendedHome";

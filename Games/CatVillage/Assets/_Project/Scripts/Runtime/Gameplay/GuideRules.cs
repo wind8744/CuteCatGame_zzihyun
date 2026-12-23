@@ -268,18 +268,21 @@ namespace CatGames.CatVillage.Gameplay
                 return GuideTarget.RipeCrop;
             }
 
-            // 심어 둔 것까지 합쳐 충분하면 물 주기 말고 할 일이 없다.
-            if (entry.Growing >= missing || !entry.CanRipen || facts.FreeSoil < 1)
-            {
-                return GuideTarget.None;
-            }
-
-            if (entry.Seeds > 0)
+            // 심어 둔 것까지 합쳐 충분하면 더 심지 않는다.
+            bool wantsMore = entry.Growing < missing && entry.CanRipen && facts.FreeSoil > 0;
+            if (wantsMore && entry.Seeds > 0)
             {
                 return GuideTarget.FreeSoil;
             }
 
-            return entry.SeedPrice > 0 && facts.Coins >= entry.SeedPrice && entry.HasSeedRoom ? GuideTarget.SeedShop : GuideTarget.None;
+            // 든 씨앗을 다 심은 뒤에 물이다 (첫날과 같은 차례). 하루를 말리면 그만큼 늦으므로 가게보다 먼저다.
+            // 심으면 마른 칸이 늘고 물을 주면 줄기만 해서 두 일 사이를 오가지 않는다. 비나 일꾼이 적셨으면 마른 칸이 없어 저절로 건너뛴다.
+            if (entry.Dry > 0)
+            {
+                return GuideTarget.DryCrop;
+            }
+
+            return wantsMore && entry.SeedPrice > 0 && facts.Coins >= entry.SeedPrice && entry.HasSeedRoom ? GuideTarget.SeedShop : GuideTarget.None;
         }
 
         private static bool TryGatherCoins(int row, GuideFacts facts, out GuidePick pick)
