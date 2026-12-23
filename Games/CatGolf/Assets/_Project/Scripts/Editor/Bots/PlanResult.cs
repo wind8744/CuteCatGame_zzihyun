@@ -17,5 +17,11 @@ namespace CatGames.CatGolf.Bots
 
         /// <summary>덮치기의 좋은 때의 길이 (시뮬레이션 시간, 초): 고른 것과 값이 거의 같은 순간들.</summary>
         public double PounceWindow { get; internal set; }
+
+        /// <summary>두 타로 끝낸 판에서, 한 타에 가장 많이 튕긴 수의 가운데값. 그런 판이 없으면 NaN.</summary>
+        public double TwoStrokeBounces { get; internal set; }
+
+        /// <summary>한 타에 못 끝낸 판에서 두 번째 톡부터 컵까지 공이 구른 시간의 가운데값 (s). 그런 판이 없으면 NaN.</summary>
+        public double LaterSeconds { get; internal set; }
     }
 }

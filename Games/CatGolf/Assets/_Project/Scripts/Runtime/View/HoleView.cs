@@ -9,7 +9,7 @@ using CatGames.Core.Settings;
 namespace CatGames.CatGolf.View
 {
     /// <summary>
-    /// 열린 홀을 그린다: 방, 겨눔, 공, 고양이, 덮치기의 표시, 손가락, 잠깐 나는 것, 다가가는 카메라. 상태를 읽기만 하므로 꺼도 결과가 같다.
+    /// 열린 홀을 그린다: 방, 장치, 겨눔, 공, 고양이들, 덮치기의 표시, 손가락, 잠깐 나는 것, 다가가는 카메라. 상태를 읽기만 하므로 꺼도 결과가 같다.
     /// 홀을 열 때 만들고 그 뒤로는 할당하지 않는다.
     /// </summary>
     public sealed class HoleView : MonoBehaviour
@@ -26,11 +26,17 @@ namespace CatGames.CatGolf.View
         [SerializeField] private HoleFraming _framing;
         [SerializeField] private FeelSettingsAsset _feel;
         [SerializeField] private PlayArtAsset _art;
+        [SerializeField] private GimmickArtAsset _gimmickArt;
         [SerializeField] private HeroLookAsset _look;
         [Tooltip("The player's cat. It stays when the hole changes.")]
         [SerializeField] private CatAnimator _hero;
         [Tooltip("Copied for each sleeping cat of the hole. Off in the scene.")]
         [SerializeField] private CatAnimator _mochi;
+        [Tooltip("Copied for the hole's Nabi and Kkami. Off in the scene.")]
+        [SerializeField] private CatAnimator _nabi;
+        [SerializeField] private CatAnimator _kkami;
+        [SerializeField] private CatActionSet _nabiActions;
+        [SerializeField] private CatActionSet _kkamiActions;
 
         private ShapeSprites _shapes;
         private Camera _camera;
@@ -42,6 +48,9 @@ namespace CatGames.CatGolf.View
         private BallView _ball;
         private HeroView _cat;
         private MochiView _mochis;
+        private GimmickView _gimmicks;
+        private PusherView _nabis;
+        private PusherView _kkamis;
         private WandView _wand;
         private PounceView _pounce;
         private GhostView _ghosts;
@@ -96,8 +105,11 @@ namespace CatGames.CatGolf.View
             _ball.Draw(pose, seconds);
             _cat.Draw(pose, _ball.Ground, seconds);
             _mochis.Draw(seconds);
+            _gimmicks.Draw(seconds);
+            _nabis.Draw(seconds);
+            _kkamis.Draw(seconds);
             _wand.Draw(seconds);
-            _effects.Draw(_cat.Feet, seconds);
+            _effects.Draw(_cat.Feet, _cat.IsDigging, pose.HasCatnip, seconds);
             bool isCalm = _settings.IsReduceShakeOn;
             bool isSlow = _play.TimeScale < 1f || _play.IsHitStopped;
             _ghosts.Draw(isSlow && !isCalm, _hero.Renderer, _ball.Renderer, seconds);
@@ -124,7 +136,10 @@ namespace CatGames.CatGolf.View
             _framing.LookAt(_play.Field.Hole);
             _zoom = 1f;
             _aceLeft = 0f;
-            new RoomView(_art, _shapes, _root, _play.Field.Hole, _play.Field.Tuning, picture);
+            new RoomView(_art, _shapes, _root, _play.Field.Hole, _play.Field.Tuning, picture, _gimmickArt.GetBackdrop(HoleNumbers.CourseOf(holeNumber)));
+            _gimmicks = new GimmickView(_art.SpriteMaterial, _gimmickArt, _shapes, _root, _play.Field.Hole);
+            _nabis = new PusherView(_nabi, _nabiActions, MomentKind.NabiBatted, _root, _play.Field.Hole.Nabis);
+            _kkamis = new PusherView(_kkami, _kkamiActions, MomentKind.KkamiPushed, _root, _play.Field.Hole.Kkamis);
             _aim = new AimView(_art, _look, _root, _play);
             _ball = new BallView(_art, _root, _play);
             _cat = new HeroView(_art, _look, _hero, _root, _play);
@@ -132,7 +147,7 @@ namespace CatGames.CatGolf.View
             _wand = new WandView(_art, _root, _play.Field.Hole);
             _pounce = new PounceView(_art, _shapes, _root, _play, _camera);
             _ghosts = new GhostView(_art, _root);
-            _effects = new EffectView(_art, _look, _root, _play);
+            _effects = new EffectView(_art, _gimmickArt, _shapes, _look, _root, _play);
             _coach = new GuideCoach(_play, Services.Get<GameFlow>(), holeNumber);
         }
 
@@ -144,6 +159,9 @@ namespace CatGames.CatGolf.View
             _ball.Hear(moment);
             _cat.Hear(moment);
             _mochis.Hear(moment);
+            _gimmicks.Hear(moment);
+            _nabis.Hear(moment);
+            _kkamis.Hear(moment);
             _wand.Hear(moment);
             _effects.Hear(moment, _cat.Feet);
             _coach.Hear(moment);

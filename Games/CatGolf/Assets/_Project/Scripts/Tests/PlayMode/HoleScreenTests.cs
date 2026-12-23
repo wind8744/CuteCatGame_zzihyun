@@ -351,7 +351,7 @@ namespace CatGames.CatGolf.Tests.PlayMode
             {
                 yield return null;
                 Assert.IsTrue(view.IsGuideShown, "두 바퀴를 돌기 전에 끝났다: " + rounds);
-                
+
                 // 카메라가 천천히 다가가므로 누른 자리는 프레임마다 다시 읽는다
                 Vector2 from = Camera.main.ScreenToWorldPoint(Middle);
                 float pulled = Vector2.Distance(view.Finger.GuideTip, from);

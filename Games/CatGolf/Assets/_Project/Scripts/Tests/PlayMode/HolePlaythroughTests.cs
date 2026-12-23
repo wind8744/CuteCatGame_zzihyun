@@ -8,7 +8,7 @@ using TouchPhase = UnityEngine.InputSystem.TouchPhase;
 
 namespace CatGames.CatGolf.Tests.PlayMode
 {
-    /// <summary>아홉 홀을 진짜 입력으로 끝까지 한다: 당겨서 톡, 눌러서 느려지면 골라서 치기, 홀인. 막히는 홀이 없는지 본다.</summary>
+    /// <summary>서른여섯 홀을 진짜 입력으로 끝까지 한다: 당겨서 톡, 눌러서 느려지면 골라서 치기, 홀인. 막히는 홀이 없는지 본다.</summary>
     public sealed class HolePlaythroughTests : HoleSceneTestBase
     {
         private const int Tries = 8;
@@ -16,7 +16,7 @@ namespace CatGames.CatGolf.Tests.PlayMode
         private const float WideEnough = 15f;
 
         [UnityTest]
-        public IEnumerator Hole_PlayedByTouch_IsHoled([Values(1, 2, 3, 4, 5, 6, 7, 8, 11, 20, 22, 36)] int number)
+        public IEnumerator Hole_PlayedByTouch_IsHoled([ValueSource(typeof(HoleBot), nameof(HoleBot.ShortHoles))] int number)
         {
             (double degrees, double range) = HoleBot.RouteOf(number);
             yield return LoadHole(number);
@@ -43,13 +43,12 @@ namespace CatGames.CatGolf.Tests.PlayMode
             TestContext.WriteLine("홀 " + number + ": " + tries + "번째 판, 덮친 틱 " + Stroke.ContactTick + ", 폭 " + bot.Width + "도");
         }
 
-        /// <summary>아홉째는 한 타로 못 넣는 긴 홀이다. 모퉁이를 돌고, 왼쪽 위로 올라가, 거기서 넣을 톡을 찾아 친다.</summary>
+        /// <summary>한 타로 못 넣는 긴 홀. 첫 타를 세울 곳에 세우고, 거기서 넣을 톡을 찾아 친다.</summary>
         [UnityTest]
-        public IEnumerator LongHole_PlayedByTouch_IsHoledWithinPar()
+        public IEnumerator LongHole_PlayedByTouch_IsHoledWithinPar([ValueSource(typeof(HoleBot), nameof(HoleBot.LongHoles))] int number)
         {
-            const int LongHole = 9;
-            var stops = new[] { new Vector2(2.6f, 6f), new Vector2(-2.7f, 11.5f) };
-            yield return LoadHole(LongHole);
+            Vector2[] stops = HoleBot.StopsOf(number);
+            yield return LoadHole(number);
             var bot = new HoleBot();
             for (int tries = 0; tries < Tries && !Play.Session.IsHoled; tries++)
             {
@@ -76,7 +75,7 @@ namespace CatGames.CatGolf.Tests.PlayMode
 
             Assert.IsTrue(Play.Session.IsHoled);
             Assert.LessOrEqual(Play.Session.Strokes, Play.Field.Hole.Par);
-            TestContext.WriteLine("홀 9: " + Play.Session.Strokes + "타");
+            TestContext.WriteLine("홀 " + number + ": " + Play.Session.Strokes + "타");
         }
 
         [UnityTest]

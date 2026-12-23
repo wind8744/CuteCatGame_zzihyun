@@ -14,6 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: CatGames.CatGolf::CatGames.CatGolf.Data.HoleAsset
   _number: 2
   _showsWholePath: 1
-  _stamp: 0xA43C75B1BED1087E
+  _stamp: 0x53ED1F1ECD104DD9
   _picture: {fileID: 21300000, guid: 618c813dd62b64d4881acb4584516047, type: 3}
   _text: "# \uD55C \uBC88 \uB354 / Once More\n# \uC815\uD558\uB294 \uAC83: \uAEBE\uC744 \uACF3\nsize 9 14\npar 2\ntee -1.8 1.6\ncup 1.9 7.0\nwall high -3.4 0.6 3.4 0.6 3.4 8.6 -3.4 8.6 close\nwall high -0.4 0.6 -0.4 5.0\n"

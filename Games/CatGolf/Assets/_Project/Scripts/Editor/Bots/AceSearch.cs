@@ -16,14 +16,6 @@ namespace CatGames.CatGolf.Bots
         private const double WeakestRange = 1.0;
         private const double GoodNominal = 0.5;
 
-        // 덮친 자리(0.25 u) × 방향(5도) × 빠르기마다 들어가는지의 표
-        private const double CellSize = 0.25;
-        private const int Directions = 72;
-        private const int Speeds = 10;
-        private const int SlowestSpeed = 2;
-        private const double SpeedStep = 0.75;
-        private const double CellClearance = 0.2;
-
         // 표와 어림으로 고른 덮치기에 매기는 확률
         private const double DunkChance = 0.6;
         private const double LetGoChance = 0.7;
@@ -48,26 +40,22 @@ namespace CatGames.CatGolf.Bots
         private readonly bool _canLetGo;
         private readonly int _leap;
         private readonly int _ready;
-        private readonly int _columns;
-        private readonly int _rows;
-        private readonly bool[] _drops;
+        private readonly DropTable _drops;
 
+        /// <param name="drops">같은 홀의 표. 덮치기를 안 쓰면 null 이다. 오차가 달라도 같은 표를 함께 쓴다.</param>
         /// <param name="isCatEverywhere">고양이가 어디에나 있다고 친다: 고양이의 길이 하는 일을 재는 시험.</param>
-        public AceSearch(Field field, WalkMap map, BotNoise noise, bool usesPounce, bool isCatEverywhere = false)
+        public AceSearch(Field field, WalkMap map, BotNoise noise, DropTable drops, bool isCatEverywhere = false)
         {
             _field = field;
             _map = map;
             _hole = field.Hole;
             _noise = noise;
-            _usesPounce = usesPounce;
+            _usesPounce = drops != null;
+            _drops = drops;
             _isCatEverywhere = isCatEverywhere;
             _canLetGo = _hole.Kkamis.Length > 0 || Array.Exists(_hole.Zones, zone => zone.Kind == ZoneKind.Slope);
             _leap = SimClock.ToTicks(field.Tuning.PounceLeapTime);
             _ready = SimClock.ToTicks(field.Tuning.PounceReadyTime);
-            _columns = (int)Math.Round(_hole.Width / CellSize);
-            _rows = (int)Math.Round(_hole.Height / CellSize);
-            _drops = new bool[_columns * _rows * Directions * Speeds];
-            if (usesPounce) BotDesk.ForEach(_columns * _rows, field, map, FillTable);
         }
 
         private double StrongestRange => _field.Tuning.MaxRange;
@@ -107,6 +95,61 @@ namespace CatGames.CatGolf.Bots
             return best;
         }
 
+        /// <summary>다른 판에서 찾은 길을 이 판에서 친다. 조금씩 다시 겨눠 가장 나은 것으로 재므로, 확률이 크게 다르면 그 길이 생기거나 사라진 것이다.</summary>
+        public AceRoute Reaim(AceRoute route)
+        {
+            const int AngleSteps = 9;
+            const int RangeSteps = 3;
+            const double AngleStep = 0.02;
+            const double RangeStep = 0.5;
+            var tries = new AceRoute[AngleSteps * RangeSteps];
+            BotDesk.ForEach(tries.Length, _field, _map, (i, desk) =>
+            {
+                double angle = route.Angle + (i / RangeSteps - AngleSteps / 2) * AngleStep;
+                double range = Math.Min(StrongestRange, route.Range + (i % RangeSteps - RangeSteps / 2) * RangeStep);
+                tries[i] = Polish(angle, range, desk, new BotRandom(i));
+            });
+            return Measure(Best(tries));
+        }
+
+        /// <summary>그 길을 손의 오차 없이 칠 때의 톡과 덮치기.</summary>
+        public AceAnswer AnswerOf(AceRoute route)
+        {
+            var desk = new BotDesk(_field, _map);
+            Roll(desk, route.Angle, route.Range, null);
+            Option best = ChooseOption(desk, desk.Stroke.Outcome == BallEnd.Holed, null);
+            return new AceAnswer(route.Angle, route.Range, best.Tick, best.IsCatch, best.Angle);
+        }
+
+        /// <summary>외운 답을 그대로 친다: 톡도, 덮치는 때와 방향도 다시 고르지 않는다. 손의 오차만 넣어 들어간 비율(0–1)을 준다.</summary>
+        public double Replay(AceAnswer answer)
+        {
+            int holed = 0;
+            var remembered = new Option(answer.PounceTick, answer.IsCatch, answer.PounceAngle, 1.0);
+            BotDesk.ForEach(MeasureTries, _field, _map, (i, desk) =>
+            {
+                if (Try(answer.Angle, answer.Range, desk, new BotRandom(MeasureSeed + i), out _, out _, null, remembered)) Interlocked.Increment(ref holed);
+            });
+            return holed / (double)MeasureTries;
+        }
+
+        /// <summary>티에서 어디로 어떻게 쳐도 고양이가 공까지 갈 수 없는 데서 끝나는 톡의 수 (은박지 위는 발끝으로 들어가므로 뺀다). 0 이어야 한다.</summary>
+        public int CountStranded()
+        {
+            const double Close = 0.6;
+            int stranded = 0;
+            BotDesk.ForEach(Angles * Ranges, _field, _map, (i, desk) =>
+            {
+                desk.Stroke.Begin(_hole.TeeX, _hole.TeeY, ShotInput.FromAngle(AngleOf(i), RangeOf(i), _field.Tuning));
+                if (desk.Stroke.Outcome != BallEnd.Stopped) return;
+                ref readonly BallState rest = ref desk.Stroke.BallAt(desk.Stroke.LastTick);
+                if (_field.IsForbiddenToCat(rest.X, rest.Y)) return;
+                int cell = _map.CellNear(rest.X, rest.Y);
+                if (Geometry.Distance(rest.X, rest.Y, _map.CellX(cell), _map.CellY(cell)) > Close) Interlocked.Increment(ref stranded);
+            });
+            return stranded;
+        }
+
         /// <summary>이 톡이 절반 넘게 들어갈 만한가를 방향과 세기마다 적는다.</summary>
         public bool[] FindGoodShots()
         {
@@ -122,7 +165,7 @@ namespace CatGames.CatGolf.Bots
             for (int i = 0; i < MeasureTries && traces.Count < count; i++)
             {
                 var trace = new AceTrace();
-                if (Try(route.Angle, route.Range, desk, new BotRandom(MeasureSeed + i), out _, trace)) traces.Add(trace);
+                if (Try(route.Angle, route.Range, desk, new BotRandom(MeasureSeed + i), out _, out _, trace)) traces.Add(trace);
             }
 
             return traces;
@@ -209,14 +252,12 @@ namespace CatGames.CatGolf.Bots
 
         private void AddFromTable(List<Option> options, int tick, in BallState ball, double speed)
         {
-            int column = (int)Math.Floor((ball.X + _hole.Width / 2.0) / CellSize);
-            int row = (int)Math.Floor(ball.Y / CellSize);
-            if (column < 0 || row < 0 || column >= _columns || row >= _rows) return;
-            int cell = row * _columns + column;
-            int s = Math.Min(Speeds - 1, Math.Max(0, (int)Math.Round(speed / SpeedStep - 1.0)));
+            int cell = _drops.CellOf(ball.X, ball.Y);
+            if (cell < 0) return;
+            int s = DropTable.SpeedOf(speed);
             double best = 0.0;
             int bestDirection = 0;
-            for (int d = 0; d < Directions; d++)
+            for (int d = 0; d < DropTable.Directions; d++)
             {
                 double chance = TableChance(cell, d, s) * TableTrust;
                 if (chance <= best) continue;
@@ -224,45 +265,28 @@ namespace CatGames.CatGolf.Bots
                 bestDirection = d;
             }
 
-            if (best > LeastTableChance) options.Add(new Option(tick, false, bestDirection * 2.0 * Math.PI / Directions, best));
+            if (best > LeastTableChance) options.Add(new Option(tick, false, DropTable.AngleOf(bestDirection), best));
         }
 
         // 방향 오차만큼 이웃한 방향을 섞는다
         private double TableChance(int cell, int direction, int speed)
         {
             const int Spread = 3;
-            double sigma = Math.Max(_noise.PounceAim, 0.02) / (2.0 * Math.PI / Directions);
+            double sigma = Math.Max(_noise.PounceAim, 0.02) / DropTable.AngleOf(1);
             double sum = 0.0;
             double weights = 0.0;
             for (int k = -Spread; k <= Spread; k++)
             {
                 double weight = Math.Exp(-0.5 * k * k / (sigma * sigma + 0.3));
-                int d = (direction + k + Directions) % Directions;
-                if (_drops[(cell * Directions + d) * Speeds + speed]) sum += weight;
+                if (_drops.Drops(cell, direction + k, speed)) sum += weight;
                 weights += weight;
             }
 
             return sum / weights;
         }
 
-        private void FillTable(int cell, BotDesk desk)
-        {
-            double x = -_hole.Width / 2.0 + (cell % _columns + 0.5) * CellSize;
-            double y = (cell / _columns + 0.5) * CellSize;
-            if (!BotMath.IsClearOfWalls(_field, x, y, CellClearance)) return;
-            for (int d = 0; d < Directions; d++)
-            {
-                for (int s = SlowestSpeed; s < Speeds; s++)
-                {
-                    BallState ball = BallState.At(x, y, (s + 1) * SpeedStep, 0.0);
-                    Stroke.Resolve(_field, ball, PounceInput.BatAtAngle(d * 2.0 * Math.PI / Directions), desk.Trial, 0);
-                    _drops[(cell * Directions + d) * Speeds + s] = desk.Trial.End == BallEnd.Holed;
-                }
-            }
-        }
-
         // 오차를 넣어 정말로 쳐 본다
-        private bool Try(double angle, double range, BotDesk desk, BotRandom random, out bool hasPounced, AceTrace trace = null)
+        private bool Try(double angle, double range, BotDesk desk, BotRandom random, out bool hasPounced, out int bounces, AceTrace trace = null, Option? remembered = null)
         {
             hasPounced = false;
             var noise = new BounceNoise(_noise.Bounce).With(random);
@@ -270,11 +294,13 @@ namespace CatGames.CatGolf.Bots
             double aimed = angle + random.Gauss() * _noise.Aim;
             Roll(desk, aimed, range * (1.0 + random.Gauss() * _noise.Power), noise);
             bool isIn = stroke.Outcome == BallEnd.Holed;
-            Option best = ChooseOption(desk, isIn, noise);
+            if (remembered.HasValue) stroke.RunTo(stroke.LastTick);
+            Option best = remembered ?? ChooseOption(desk, isIn, noise);
             int tick = best.Tick < 0 ? -1 : Shift(stroke, best.Tick + (int)Math.Round(random.Gauss() * _noise.Time * SimClock.TicksPerSecond));
             if (tick < 0)
             {
                 trace?.Copy(stroke, stroke.LastTick);
+                bounces = stroke.BallAt(stroke.LastTick).Bounces;
                 return isIn;
             }
 
@@ -288,6 +314,7 @@ namespace CatGames.CatGolf.Bots
                 trace.CopyAfter(desk.After, contact);
             }
 
+            bounces = stroke.BallAt(contact).Bounces + desk.After[desk.After.LastTick].Bounces;
             return desk.After.End == BallEnd.Holed;
         }
 
@@ -348,7 +375,7 @@ namespace CatGames.CatGolf.Bots
                 }
             }
 
-            return new AceRoute(angle, range, chance, 0.0);
+            return new AceRoute(angle, range, chance, 0.0, 0.0);
         }
 
         private double Rate(double angle, double range, BotDesk desk, BotRandom random)
@@ -356,7 +383,7 @@ namespace CatGames.CatGolf.Bots
             int holed = 0;
             for (int i = 0; i < LocalTries; i++)
             {
-                if (Try(angle, range, desk, random, out _)) holed++;
+                if (Try(angle, range, desk, random, out _, out _)) holed++;
             }
 
             return holed / (double)LocalTries;
@@ -364,15 +391,19 @@ namespace CatGames.CatGolf.Bots
 
         private AceRoute Measure(AceRoute route)
         {
-            int holed = 0;
+            const int Missed = -1;
             int pounced = 0;
+            var bounces = new int[MeasureTries];
             BotDesk.ForEach(MeasureTries, _field, _map, (i, desk) =>
             {
-                if (!Try(route.Angle, route.Range, desk, new BotRandom(MeasureSeed + i), out bool hasPounced)) return;
-                Interlocked.Increment(ref holed);
-                if (hasPounced) Interlocked.Increment(ref pounced);
+                bool isIn = Try(route.Angle, route.Range, desk, new BotRandom(MeasureSeed + i), out bool hasPounced, out int count);
+                bounces[i] = isIn ? count : Missed;
+                if (isIn && hasPounced) Interlocked.Increment(ref pounced);
             });
-            return new AceRoute(route.Angle, route.Range, holed / (double)MeasureTries, holed > 0 ? pounced / (double)holed : 0.0);
+            int[] kept = Array.FindAll(bounces, count => count != Missed);
+            Array.Sort(kept);
+            double chance = kept.Length / (double)MeasureTries;
+            return new AceRoute(route.Angle, route.Range, chance, kept.Length > 0 ? pounced / (double)kept.Length : 0.0, kept.Length > 0 ? kept[kept.Length / 2] : 0.0);
         }
 
         private static double Smooth(double[] map, int index)

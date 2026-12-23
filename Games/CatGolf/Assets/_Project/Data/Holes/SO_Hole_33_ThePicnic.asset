@@ -14,5 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: CatGames.CatGolf::CatGames.CatGolf.Data.HoleAsset
   _number: 33
   _showsWholePath: 0
-  _stamp: 0x029CA718AAD15FA2
+  _stamp: 0xC85230FF11A0ECAB
+  _picture: {fileID: 0}
   _text: "# \uB3C4\uC2DC\uB77D \uC790\uB9AC / The Picnic\n# \uC815\uD558\uB294 \uAC83: \uC5B4\uB290 \uAE38\nsize 9 14\npar 3\ntee -1.6 1.4\ncup -1.8 9.6\nwall high -3.8 0.4 3.8 0.4 3.8 11.4 -3.8 11.4 close\nwall high -3.8 7.6 0.6 7.6\nslope rect -3.8 3.0 3.8 6.4 2.0 0\n! foil rect -1.2 4.4 2.8 7.4\n"

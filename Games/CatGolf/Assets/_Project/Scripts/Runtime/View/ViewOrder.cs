@@ -10,6 +10,7 @@ namespace CatGames.CatGolf.View
         public const int Wall = 3;
         public const int Mat = 4;
         public const int Cup = 5;
+        public const int BoxMouth = 6;
         public const int OtherCat = 7;
         public const int Trail = 9;
         public const int Dim = 10;

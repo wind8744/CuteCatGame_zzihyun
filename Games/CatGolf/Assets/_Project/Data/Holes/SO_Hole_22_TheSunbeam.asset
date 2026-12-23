@@ -14,5 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: CatGames.CatGolf::CatGames.CatGolf.Data.HoleAsset
   _number: 22
   _showsWholePath: 0
-  _stamp: 0x6ED4E7C1B14169A8
-  _text: "# \uBCD5 / The Sunbeam\n# \uC815\uD558\uB294 \uAC83: \uACE0\uC591\uC774\uB97C \uB370\uB824\uAC08 \uACF3\nsize 9 13\npar 3\ntee 0 1.4\ncup 0.9 9.0\nwall high -3.8 0.4 3.8 0.4 3.8 10.6 -3.8 10.6 close\nbox high -1.4 4.4 2.3 7.0\n! sun rect -3.8 2.0 -0.4 9.0\n"
+  _stamp: 0x8135D884F9E2E1BD
+  _picture: {fileID: 0}
+  _text: "# \uBCD5 / The Sunbeam\n# \uC815\uD558\uB294 \uAC83: \uACE0\uC591\uC774\uB97C \uB370\uB824\uAC08 \uACF3\nsize 9 13\npar 3\ntee 0 1.4\ncup 0.8 8.6\nwall high -3.8 0.4 3.8 0.4 3.8 10.6 -3.8 10.6 close\nbox high -0.6 4.0 2.2 7.0\n! sun rect -3.8 3.2 -1.2 7.5\n"

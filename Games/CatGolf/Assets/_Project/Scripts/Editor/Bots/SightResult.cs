@@ -14,5 +14,8 @@ namespace CatGames.CatGolf.Bots
 
         /// <summary>한도 안에 못 끝낸 판의 수.</summary>
         public int Unfinished { get; internal set; }
+
+        /// <summary>끝냈거나 못 끝냈거나, 아홉 타를 넘긴 판의 수. 물에 거듭 빠진 운 나쁜 판이다.</summary>
+        public int Slow { get; internal set; }
     }
 }

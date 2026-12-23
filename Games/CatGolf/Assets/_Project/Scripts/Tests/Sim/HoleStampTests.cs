@@ -32,8 +32,8 @@ namespace CatGames.CatGolf.Tests.Sim
         public void Book_WrittenAndRead_KeepsStampsInOrder()
         {
             var book = new StampBook();
-            book.Set("02_B", "0x2", "파 3");
-            book.Set("01_A", "0x1", "파 2");
+            book.Set("02_B", "0x2", new HoleScore { Par = 3.0 });
+            book.Set("01_A", "0x1", new HoleScore { Par = 2.0, Human = 51.5 });
             string text = book.Format();
             StampBook read = StampBook.Parse(text);
 
@@ -42,6 +42,8 @@ namespace CatGames.CatGolf.Tests.Sim
             Assert.IsTrue(read.Has("01_A", "0x1"));
             Assert.IsFalse(read.Has("01_A", "0x2"));
             Assert.IsFalse(read.Has("03_C", "0x3"));
+            Assert.AreEqual(51.5, read.ScoreOf("01_A").Human);
+            Assert.IsNull(read.ScoreOf("03_C"));
             Assert.Throws<FormatException>(() => StampBook.Parse("01_A\n"));
         }
     }

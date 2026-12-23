@@ -108,13 +108,16 @@ namespace CatGames.CatGolf.Play
                 TellTouch(before, ball);
             }
 
+            TellCat(stroke.CatAt(tick - 1), stroke.CatAt(tick));
+
             if (!isHoled && ball.AirTicks == 0 && _play.Field.IsOverCup(before.X, before.Y) && !_play.Field.IsOverCup(ball.X, ball.Y))
             {
                 Tell(MomentKind.LippedOut, PlaceOf(ball), DirectionOf(ball), SpeedOf(ball));
             }
 
             if (!isLast) return;
-            if (!isHoled) Tell(MomentKind.Stopped, PlaceOf(ball), Vector2.zero, 0f);
+            if (stroke.Outcome == BallEnd.Water) Tell(MomentKind.Splashed, PlaceOf(ball), DirectionOf(before), SpeedOf(before));
+            else if (!isHoled) Tell(MomentKind.Stopped, PlaceOf(ball), Vector2.zero, 0f);
             else if (!isContact) Tell(MomentKind.Holed, PlaceOf(ball), Vector2.zero, 0f);
         }
 
@@ -135,6 +138,29 @@ namespace CatGames.CatGolf.Play
             else if ((ball.Touch & BallTouch.LowWall) != 0) Tell(MomentKind.BooksBounced, PlaceOf(ball), DirectionOf(ball), SpeedOf(before));
             if (before.HoldTicks == 0 && ball.HoldTicks > 0) Tell(MomentKind.BellyEntered, PlaceOf(ball), Vector2.zero, SpeedOf(before));
             else if (before.HoldTicks > 0 && ball.HoldTicks == 0) Tell(MomentKind.BellyLeft, PlaceOf(ball), DirectionOf(ball), SpeedOf(ball));
+            if ((ball.Touch & BallTouch.Nabi) != 0) Tell(MomentKind.NabiBatted, PlaceOf(ball), DirectionOf(ball), SpeedOf(ball));
+            if ((ball.Touch & BallTouch.Kkami) != 0) Tell(MomentKind.KkamiPushed, PlaceOf(ball), DirectionOf(ball), SpeedOf(ball));
+            if ((ball.Touch & BallTouch.Box) != 0)
+            {
+                Tell(MomentKind.BoxEntered, PlaceOf(before), DirectionOf(before), SpeedOf(before));
+                Tell(MomentKind.BoxLeft, PlaceOf(ball), DirectionOf(ball), SpeedOf(ball));
+            }
+
+            if (!IsRollingOnSand(before) && IsRollingOnSand(ball)) Tell(MomentKind.SandEntered, PlaceOf(ball), DirectionOf(ball), SpeedOf(before));
+        }
+
+        private bool IsRollingOnSand(in BallState ball)
+        {
+            return ball.AirTicks == 0 && _play.Field.IsOn(ZoneKind.Sand, ball.X, ball.Y);
+        }
+
+        private void TellCat(in CatState before, in CatState cat)
+        {
+            if (cat.HasCatnip && !before.HasCatnip) Tell(MomentKind.CatnipStepped, PlaceOf(cat), Vector2.zero, 0f);
+            if (cat.Mode == before.Mode) return;
+            if (cat.Mode == CatMode.Napping) Tell(MomentKind.SunNapped, PlaceOf(cat), Vector2.zero, 0f);
+            if (cat.Mode == CatMode.InBox) Tell(MomentKind.CatBoxed, PlaceOf(before), Vector2.zero, 0f);
+            else if (before.Mode == CatMode.InBox) Tell(MomentKind.CatUnboxed, PlaceOf(cat), Vector2.zero, 0f);
         }
 
         private void Tell(MomentKind kind, Vector2 place, Vector2 direction, float power)
@@ -145,6 +171,11 @@ namespace CatGames.CatGolf.Play
         private static Vector2 PlaceOf(in BallState ball)
         {
             return new Vector2((float)ball.X, (float)ball.Y);
+        }
+
+        private static Vector2 PlaceOf(in CatState cat)
+        {
+            return new Vector2((float)cat.X, (float)cat.Y);
         }
 
         private static Vector2 DirectionOf(in BallState ball)

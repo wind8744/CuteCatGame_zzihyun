@@ -25,8 +25,10 @@ namespace CatGames.CatGolf.Editor
         public const string CatAtlasPrefix = "ATL_Cat_";
         public const string IosPlatform = "iPhone";
 
-        /// <summary>코스마다 하나인 잠자는 고양이. 나비와 까미는 그 코스의 단계에서 더한다.</summary>
+        /// <summary>홀에 사는 고양이들.</summary>
         public const string Mochi = "Mochi";
+        public const string Nabi = "Nabi";
+        public const string Kkami = "Kkami";
 
         public const int MaxTextureSize = 2048;
 
@@ -53,9 +55,11 @@ namespace CatGames.CatGolf.Editor
             BuildAtlas(PlayAtlas, manifest.Sprites.Where(entry => entry.Group == PlayGroup && !entry.IsTiled).Select(entry => entry.Path), TextureImporterFormat.ASTC_6x6);
             BuildAtlas(UiAtlas, manifest.Sprites.Where(entry => entry.Group == UiGroup).Select(entry => entry.Path), TextureImporterFormat.ASTC_4x4);
             foreach (string fur in CatPoseSetBuilder.HeroFurIds()) BuildAtlas(CatAtlasPrefix + CatPoseSetBuilder.HeroName + fur, HeroSprites(fur), TextureImporterFormat.ASTC_4x4);
-            BuildAtlas(CatAtlasPrefix + Mochi, CatPoseSetBuilder.Poses().Select(pose => CatPoseSetBuilder.ResidentSpritePath(Mochi, pose)), TextureImporterFormat.ASTC_4x4);
+            BuildAtlas(CatAtlasPrefix + Mochi, ResidentSprites(Mochi), TextureImporterFormat.ASTC_4x4);
+            foreach (string cat in new[] { Nabi, Kkami }) BuildAtlas(CatAtlasPrefix + cat, ResidentSprites(cat).Concat(ResidentActions(cat)), TextureImporterFormat.ASTC_4x4);
 
             FillPlayArt();
+            FillGimmickArt();
             foreach (string fur in CatPoseSetBuilder.HeroFurIds()) FillHeroLook(fur);
             AssetDatabase.SaveAssets();
         }
@@ -63,6 +67,16 @@ namespace CatGames.CatGolf.Editor
         internal static string AtlasPath(string atlas)
         {
             return GolfPaths.AtlasFolder + "/" + atlas + AtlasExtension;
+        }
+
+        private static IEnumerable<string> ResidentSprites(string cat)
+        {
+            return CatPoseSetBuilder.Poses().Select(pose => CatPoseSetBuilder.ResidentSpritePath(cat, pose));
+        }
+
+        private static IEnumerable<string> ResidentActions(string cat)
+        {
+            return CatPoseSetBuilder.ActionPoses().Select(pose => CatPoseSetBuilder.ResidentActionPath(cat, pose));
         }
 
         private static IEnumerable<string> HeroSprites(string fur)
@@ -213,6 +227,42 @@ namespace CatGames.CatGolf.Editor
                 ("_feather", Play("SPR_Fx_Feather")));
             SceneFields.FillArray(art, "_ballRolls", Enumerable.Range(0, RollCount).Select(i => (Object)Play("SPR_BallBell_Roll" + i)).ToArray());
             SceneFields.FillArray(art, "_dust", Enumerable.Range(0, DustCount).Select(i => (Object)Play("SPR_Fx_Dust" + i)).ToArray());
+        }
+
+        // 아직 그리지 않은 장치는 비워 둔다: 도형으로 그린다. 그림이 이 이름으로 표에 들어오면 다음 빌드부터 쓴다.
+        private static void FillGimmickArt()
+        {
+            GimmickArtAsset art = GolfDataBuilder.LoadOrCreate<GimmickArtAsset>(GolfPaths.GimmickArt);
+            string[] courses = { "Living", "Backyard", "Alley", "Lawn" };
+            SceneFields.FillArray(art, "_backdrops", courses.Select(course => (Object)Find("Course/SPR_" + course + "_Backdrop")).ToArray());
+            var serialized = new SerializedObject(art);
+            foreach ((string field, string name) in new[]
+            {
+                ("_boxIn", "SPR_Box_In"),
+                ("_boxOut", "SPR_Box_Out"),
+                ("_boxArrow", "SPR_Box_Arrow"),
+                ("_catnip", "SPR_Catnip_Patch"),
+                ("_nabiPrint", "SPR_Nabi_Print"),
+                ("_nabiRing", "SPR_Nabi_Ring"),
+                ("_nabiCushion", "SPR_Nabi_Cushion"),
+                ("_kkamiPrint", "SPR_Kkami_Print"),
+                ("_kkamiRing", "SPR_Kkami_Ring"),
+                ("_kkamiCushion", "SPR_Kkami_Cushion"),
+                ("_waterDrop", "SPR_Fx_Drop"),
+                ("_sandGrain", "SPR_Fx_Grain"),
+                ("_catnipLeaf", "SPR_Fx_Leaf"),
+            })
+            {
+                SceneFields.Find(serialized, field).objectReferenceValue = Find(PlayGroup + "/" + name);
+            }
+
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        // 없으면 null
+        private static Sprite Find(string picture)
+        {
+            return AssetDatabase.LoadAssetAtPath<Sprite>(GolfPaths.ArtFolder + "/" + picture + ".png");
         }
 
         private static void FillHeroLook(string fur)

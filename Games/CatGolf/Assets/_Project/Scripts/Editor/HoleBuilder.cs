@@ -13,8 +13,8 @@ using CatGames.UI.SceneBuilding;
 namespace CatGames.CatGolf.Editor
 {
     /// <summary>
-    /// 홀의 글에서 홀 에셋을 만들고 홀마다 묶음 하나로 Addressables 에 올린다. 이미 맞으면 쓰지 않는다.
-    /// 이웃한 두 홀이 같은 것을 정하거나, 봇이 풀지 않은 배치가 있으면 아무것도 만들지 않고 던진다.
+    /// 홀의 글에서 홀 에셋과 오늘의 홀의 목록을 만들고 홀마다 묶음 하나로 Addressables 에 올린다. 이미 맞으면 쓰지 않는다.
+    /// 이웃한 두 홀이 같은 것을 정하거나, 봇이 풀지 않은 배치나 합격 기준을 못 넘은 홀이 있으면 아무것도 만들지 않고 던진다.
     /// </summary>
     internal static class HoleBuilder
     {
@@ -29,12 +29,16 @@ namespace CatGames.CatGolf.Editor
             string repeated = HoleSource.FindRepeatedDecision(holes);
             if (repeated != null) throw new InvalidDataException("이웃한 홀이 같은 것을 정한다: " + repeated);
             string tuning = File.ReadAllText(GolfPaths.ShotTuningText);
-            List<string> stale = HoleSource.FindStale(holes, StampBook.Parse(File.ReadAllText(GolfPaths.HoleStamps)), tuning);
+            StampBook stamps = StampBook.Parse(File.ReadAllText(GolfPaths.HoleStamps));
+            List<string> stale = HoleSource.FindStale(holes, stamps, tuning);
             if (stale.Count > 0) throw new InvalidDataException("봇이 다시 풀어야 한다. Tools/HoleRunner/run.sh stamp 를 돌린다: " + string.Join(", ", stale));
+            List<string> faults = HoleSource.FindFaults(holes, stamps);
+            if (faults.Count > 0) throw new InvalidDataException("합격 기준을 못 넘은 홀 (허브 §17.2): " + string.Join("; ", faults));
 
             if (!AssetDatabase.IsValidFolder(GolfPaths.HoleAssetsFolder)) AssetDatabase.CreateFolder(GolfPaths.DataFolder, Path.GetFileName(GolfPaths.HoleAssetsFolder));
             RemoveOrphans(holes);
             foreach (HoleSource hole in holes) Write(hole, HoleStamp.Of(hole.Text, tuning));
+            DailySource.Build(holes, tuning);
             AssetDatabase.SaveAssets();
             Register(holes);
         }

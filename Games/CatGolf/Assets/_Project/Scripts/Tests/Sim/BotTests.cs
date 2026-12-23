@@ -37,6 +37,21 @@ namespace CatGames.CatGolf.Tests.Sim
             Assert.AreEqual(route.Angle, again.Angle);
         }
 
+        // 오늘의 홀은 외운 답이 통하지 않아야 한다 (허브 §9.2)
+        [Test]
+        public void Replay_OfAnAnswer_WorksOnItsHole_NotOnAMovedCup()
+        {
+            AceSearch search = Search(Corner, true);
+            AceAnswer answer = search.AnswerOf(search.FindRoutes(1)[0]);
+            HoleData hole = HoleText.Parse(Corner);
+            HoleData moved = new HoleVariant(3, false, hole.TeeX, hole.TeeY, hole.CupX - 1.2, hole.CupY, hole.Par).Apply(hole);
+            HoleData mirrored = new HoleVariant(3, true, hole.TeeX, hole.TeeY, hole.CupX, hole.CupY, hole.Par).Apply(hole);
+
+            Assert.Greater(search.Replay(answer), 0.5);
+            Assert.Less(Search(moved).Replay(answer), 0.2);
+            Assert.Greater(Search(mirrored).Replay(answer.Mirrored), 0.5);
+        }
+
         [Test]
         public void SightBot_WithPounce_DoesBetter()
         {
@@ -59,16 +74,48 @@ namespace CatGames.CatGolf.Tests.Sim
             Assert.Less(Play(field, map, PlanPolicy.Full), Play(field, map, PlanPolicy.RecklessBat));
         }
 
+        // 배에 붙어 선 공은 옆 칸의 값을 빌리면 한도까지 제자리 톡만 되풀이했다
+        [Test]
+        public void PlannerBot_BesideMochisBelly_FindsItsWayOut()
+        {
+            Field field = GolfBed.Hole("size 9 12 / par 2 / tee -1.8 1.5 / cup 2.9 9.1 / wall high -3.8 0.4 3.8 0.4 3.8 10.1 2 10.1 2 2.7 -3.8 2.7 close / mochi 3.1 1.1 0.75");
+            var bot = new PlannerBot(field, new WalkMap(field), PlanPolicy.NoPounce, BotNoise.Human);
+            bot.Learn(3);
+
+            PlanResult result = bot.Play(60);
+
+            Assert.AreEqual(0, result.Unfinished);
+            Assert.Less(result.AverageStrokes, 3);
+        }
+
+        // 표의 값만 믿고 덮치면 물 쪽으로 쳐서, 덮칠 줄 아는 봇이 모르는 봇보다 한 타 가까이 나빴다
+        [Test]
+        public void PlannerBot_BeforeWater_PounceDoesNotMakeItWorse()
+        {
+            Field field = GolfBed.Hole("size 9 14 / par 3 / tee 1.6 1.4 / cup -2.6 10.2 / wall high -3.8 0.4 3.8 0.4 3.8 12.2 -3.8 12.2 close / sand rect -3.8 5.8 3.8 7.0 / water rect -3.8 7.9 1.8 8.6");
+            var map = new WalkMap(field);
+
+            Assert.Less(Play(field, map, PlanPolicy.Full, 3), Play(field, map, PlanPolicy.NoPounce, 3));
+        }
+
         private static AceSearch Search(string text, bool usesPounce)
         {
             Field field = GolfBed.Hole(text);
-            return new AceSearch(field, new WalkMap(field), BotNoise.Expert, usesPounce);
+            var map = new WalkMap(field);
+            return new AceSearch(field, map, BotNoise.Expert, usesPounce ? new DropTable(field, map) : null);
         }
 
-        private static double Play(Field field, WalkMap map, PlanPolicy policy)
+        // 표가 없어도 외운 답은 칠 수 있다
+        private static AceSearch Search(HoleData hole)
+        {
+            var field = new Field(hole, GolfBed.Tuning());
+            return new AceSearch(field, new WalkMap(field), BotNoise.Expert, null);
+        }
+
+        private static double Play(Field field, WalkMap map, PlanPolicy policy, int passes = 1)
         {
             var bot = new PlannerBot(field, map, policy, BotNoise.Human);
-            bot.Learn(1);
+            bot.Learn(passes);
             return bot.Play(60).AverageStrokes;
         }
     }

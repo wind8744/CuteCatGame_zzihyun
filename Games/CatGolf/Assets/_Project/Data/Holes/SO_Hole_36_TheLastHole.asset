@@ -14,5 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: CatGames.CatGolf::CatGames.CatGolf.Data.HoleAsset
   _number: 36
   _showsWholePath: 0
-  _stamp: 0x60B1E8B272397C6B
+  _stamp: 0x1FC932B3DF20D46A
+  _picture: {fileID: 0}
   _text: "# \uB9C8\uC9C0\uB9C9 \uD640 / The Last Hole\n# \uC815\uD558\uB294 \uAC83: \uAEBE\uC744 \uACF3\nsize 9 15\npar 2\ntee 0 1.4\ncup 0 13.2\nwall high -2.6 0.4 2.6 0.4 2.6 14.4 -2.6 14.4 close\n"

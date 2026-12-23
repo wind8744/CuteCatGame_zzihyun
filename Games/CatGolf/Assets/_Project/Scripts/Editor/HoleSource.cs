@@ -85,6 +85,22 @@ namespace CatGames.CatGolf.Editor
             return null;
         }
 
+        /// <summary>도장에 적힌 잰 값이 합격 기준(허브 §17.2)을 못 넘고 예외 표에도 없는 것들. 홀마다의 것과 서른여섯을 함께 본 것.</summary>
+        public static List<string> FindFaults(IReadOnlyList<HoleSource> holes, StampBook stamps)
+        {
+            var faults = new List<string>();
+            var scores = new List<HoleScore>();
+            foreach (HoleSource hole in holes)
+            {
+                HoleScore score = stamps.ScoreOf(hole.FileName) ?? new HoleScore();
+                scores.Add(score);
+                foreach (HoleFault fault in HoleVerdict.FindFaults(hole.FileName, hole.Number, score)) faults.Add(hole.FileName + " " + fault);
+            }
+
+            faults.AddRange(HoleVerdict.FindSetFaults(scores));
+            return faults;
+        }
+
         /// <summary>도장이 지금의 글과 수치에 맞지 않는 홀의 이름들.</summary>
         public static List<string> FindStale(IReadOnlyList<HoleSource> holes, StampBook stamps, string tuningText)
         {

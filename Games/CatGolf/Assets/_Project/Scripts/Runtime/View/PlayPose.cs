@@ -10,13 +10,14 @@ namespace CatGames.CatGolf.View
     /// </summary>
     public readonly struct PlayPose
     {
-        private PlayPose(Vector2 ball, float ballLift, Vector2 cat, float catLift, CatMode catMode)
+        private PlayPose(Vector2 ball, float ballLift, Vector2 cat, float catLift, CatMode catMode, bool hasCatnip)
         {
             Ball = ball;
             BallLift = ballLift;
             Cat = cat;
             CatLift = catLift;
             CatMode = catMode;
+            HasCatnip = hasCatnip;
         }
 
         public Vector2 Ball { get; }
@@ -29,11 +30,14 @@ namespace CatGames.CatGolf.View
         public float CatLift { get; }
         public CatMode CatMode { get; }
 
+        /// <summary>이번 타에 캣닢을 밟아 빠르다.</summary>
+        public bool HasCatnip { get; }
+
         public static PlayPose Read(HolePlay play)
         {
             HoleSession session = play.Session;
             Stroke stroke = session.Stroke;
-            if (!session.IsRolling && !session.IsHoled) return new PlayPose(ToVector(session.BallX, session.BallY), 0f, default, 0f, CatMode.Waiting);
+            if (!session.IsRolling && !session.IsHoled) return new PlayPose(ToVector(session.BallX, session.BallY), 0f, default, 0f, CatMode.Waiting, false);
 
             int tick = stroke.CurrentTick;
             int before = Mathf.Max(0, tick - 1);
@@ -52,7 +56,7 @@ namespace CatGames.CatGolf.View
             float airTicks = SimClock.ToTicks(play.Field.Tuning.BatAirTime);
             float air = Mathf.Lerp(from.AirTicks, to.AirTicks, blend) / airTicks;
             float leap = stroke.HasPounced ? (before + blend - (stroke.ContactTick - stroke.LeapTicks)) / stroke.LeapTicks : 0f;
-            return new PlayPose(ball, Arc(air), catPoint, Arc(leap), cat.Mode);
+            return new PlayPose(ball, Arc(air), catPoint, Arc(leap), cat.Mode, session.IsRolling && cat.HasCatnip);
         }
 
         // 0 에서 떠서 1 에 내려앉는 포물선

@@ -14,5 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: CatGames.CatGolf::CatGames.CatGolf.Data.HoleAsset
   _number: 24
   _showsWholePath: 0
-  _stamp: 0x5FC553123F926722
-  _text: "# \uBCD5\uACFC \uCEA3\uB2E2 / Sun and Catnip\n# \uC815\uD558\uB294 \uAC83: \uACE0\uC591\uC774\uB97C \uB370\uB824\uAC08 \uACF3\nsize 9 13\npar 3\ntee 0.4 1.3\ncup -2.6 7.8\nwall high -3.8 0.4 3.8 0.4 3.8 9.0 -3.8 9.0 close\nbox high -1.6 3.0 1.2 4.6\nwall high 1.2 4.6 1.2 6.0\nwall high -3.8 6.2 -1.6 6.2\n! nip circle 1.6 2.6 0.7\n! sun rect -3.8 2.2 -1.6 6.2\n"
+  _stamp: 0xC78034EA20E56BC1
+  _picture: {fileID: 0}
+  _text: "# \uBCD5\uACFC \uCEA3\uB2E2 / Sun and Catnip\n# \uC815\uD558\uB294 \uAC83: \uACE0\uC591\uC774\uB97C \uB370\uB824\uAC08 \uACF3\nsize 9 13\npar 3\ntee 1.2 1.3\ncup -3.0 8.0\nwall high -3.8 0.4 3.8 0.4 3.8 9.4 -3.8 9.4 close\nbox high -1.6 3.0 1.2 4.6\nwall high 1.2 4.6 1.2 5.6\nwall high -3.8 6.2 -2.0 6.2\n! nip circle 1.8 3.6 0.7\nsun rect -3.8 2.2 -1.6 6.2\n"

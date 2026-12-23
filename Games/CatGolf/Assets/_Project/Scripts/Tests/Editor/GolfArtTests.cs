@@ -10,7 +10,8 @@ namespace CatGames.CatGolf.Tests.Editor
     /// <summary>들여온 그림이 표(GolfArt.json)와 같은지, 뷰가 읽는 에셋이 다 찼는지 본다.</summary>
     public sealed class GolfArtTests
     {
-        private const int PaintedHoles = 9;
+        // 거실은 그림이 있어야 한다. 다른 코스는 그려지는 대로 붙는다.
+        private const int LivingRoomHoles = 9;
 
         [Test]
         public void Sprites_AreImportedAsTheTableSays()
@@ -59,12 +60,14 @@ namespace CatGames.CatGolf.Tests.Editor
         }
 
         [Test]
-        public void LivingRoomHoles_HaveAPicture()
+        public void Holes_HaveThePictureThatIsPainted()
         {
             foreach (HoleSource hole in HoleSource.ReadAll())
             {
                 var asset = AssetDatabase.LoadAssetAtPath<HoleAsset>(hole.AssetPath);
-                Assert.AreEqual(hole.Number <= PaintedHoles, asset.Picture != null, hole.FileName);
+                bool isPainted = System.IO.File.Exists(GolfPaths.HolePicture(hole.Number));
+                Assert.AreEqual(isPainted, asset.Picture != null, hole.FileName);
+                if (hole.Number <= LivingRoomHoles) Assert.IsTrue(isPainted, hole.FileName);
             }
         }
 

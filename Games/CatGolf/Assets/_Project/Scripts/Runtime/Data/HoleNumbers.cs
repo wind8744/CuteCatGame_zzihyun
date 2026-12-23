@@ -6,6 +6,9 @@ namespace CatGames.CatGolf.Data
         public const int First = 1;
         public const int Last = 36;
 
+        /// <summary>한 코스의 홀 수.</summary>
+        public const int CourseLength = 9;
+
         // 코스의 마지막 긴 홀 넷은 두 타가 가장 좋은 수다 (허브 §6.5)
         private const int BestOfLong = 2;
 
@@ -22,6 +25,12 @@ namespace CatGames.CatGolf.Data
                 default:
                     return 1;
             }
+        }
+
+        /// <summary>그 홀이 있는 코스 (0 거실, 1 마당, 2 골목, 3 골프장).</summary>
+        public static int CourseOf(int number)
+        {
+            return (number - First) / CourseLength;
         }
 
         /// <summary>그 번호에서 shift 만큼 간 홀. 끝에서 넘으면 처음으로 돈다.</summary>

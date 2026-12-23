@@ -16,6 +16,7 @@ namespace CatGames.CatGolf.Tests.Editor
     {
         private const float Frame = 1f / 60f;
         private static readonly Vector2 LongPull = new Vector2(16.5f, -14f);
+        private static readonly Vector2 StraightPull = new Vector2(0f, -20f);
         private static readonly Vector2 BatPull = new Vector2(-9f, 3f);
 
         private FeelSettingsAsset _feel;
@@ -49,6 +50,33 @@ namespace CatGames.CatGolf.Tests.Editor
             CollectionAssert.AreEqual(new[] { MomentKind.Tapped, MomentKind.PounceReady, MomentKind.Leaped, MomentKind.BallHit }, kinds.Take(4));
             Assert.AreEqual(1, kinds.Count(kind => kind == MomentKind.PounceReady));
             Assert.IsTrue(kinds.Last() == MomentKind.Stopped || kinds.Last() == MomentKind.Holed);
+        }
+
+        // 티에서 곧장 위로 치는 방에 장치 하나씩 (허브 §7, §12)
+        [TestCase("water rect -5 7 5 9", new[] { MomentKind.Splashed })]
+        [TestCase("sand rect -5 7 5 9", new[] { MomentKind.SandEntered })]
+        [TestCase("nabi 0 8 0.8 0 6", new[] { MomentKind.NabiBatted })]
+        [TestCase("sand rect -5 7 5 9 / kkami 0 7.6 0.8 0 6", new[] { MomentKind.SandEntered, MomentKind.KkamiPushed })]
+        [TestCase("wall high -6.8 9 6.8 9 / tele 0 7 4 11 90", new[] { MomentKind.BoxEntered, MomentKind.BoxLeft, MomentKind.CatBoxed, MomentKind.CatUnboxed })]
+        [TestCase("nip circle 0 5 0.7", new[] { MomentKind.CatnipStepped })]
+        [TestCase("sun rect -5 5 5 8", new[] { MomentKind.SunNapped })]
+        [TestCase("mochi 0 8 0.8", new[] { MomentKind.BellyEntered, MomentKind.BellyLeft })]
+        public void Step_ThroughAGimmick_TellsItOnceInOrder(string gimmick, MomentKind[] expected)
+        {
+            HoleData hole = HoleText.Parse("size 14 16 / par 2 / tee 0 2 / cup -6.4 15.4 / wall high -6.8 0.4 6.8 0.4 6.8 15.8 -6.8 15.8 close / " + gimmick);
+            var play = new HolePlay(hole, Tuning(), _feel, false);
+            var watch = new MomentWatch(play);
+            var told = new List<GolfMoment>();
+            watch.Happened += told.Add;
+            Tap(play, StraightPull);
+            for (watch.Step(); play.Session.IsRolling; watch.Step()) play.Advance(Frame);
+
+            CollectionAssert.AreEqual(expected, told.Select(moment => moment.Kind).Where(kind => expected.Contains(kind)));
+            Assert.AreEqual(expected[0] == MomentKind.Splashed ? 0 : 1, told.Count(moment => moment.Kind == MomentKind.Stopped));
+
+            var replay = new HoleSession(play.Field, new WalkMap(play.Field));
+            foreach (StrokeRecord record in play.Session.Records) Replay(replay, record);
+            Assert.AreEqual(play.Session.Hash, replay.Hash, "연출이 결과를 바꾸지 않는다");
         }
 
         [Test]
@@ -132,8 +160,12 @@ namespace CatGames.CatGolf.Tests.Editor
         private static HolePlay Open(int number, FeelSettingsAsset feel)
         {
             string file = Directory.GetFiles(GolfPaths.HolesFolder, number.ToString("00") + "_*.txt")[0];
-            ShotTuning tuning = ShotTuningText.Parse(File.ReadAllText(GolfPaths.ShotTuningText));
-            return new HolePlay(HoleText.Parse(File.ReadAllText(file)), tuning, feel, false);
+            return new HolePlay(HoleText.Parse(File.ReadAllText(file)), Tuning(), feel, false);
+        }
+
+        private static ShotTuning Tuning()
+        {
+            return ShotTuningText.Parse(File.ReadAllText(GolfPaths.ShotTuningText));
         }
 
         private List<GolfMoment> PlayWithPounce(HolePlay play, Vector2 pull)

@@ -155,10 +155,10 @@ namespace CatGames.CatGolf.Editor
 
             var view = new GameObject(nameof(HoleView)).AddComponent<HoleView>();
             CatAnimator hero = AddCat("Hero", Look().Poses, ViewOrder.Cat);
-            CatAnimator mochi = AddCat(GolfArtBuilder.Mochi, GolfArtBuilder.Load<CatPoseSet>(CatPoseSetBuilder.ResidentPoseSetPath(GolfArtBuilder.Mochi)), ViewOrder.OtherCat);
-            mochi.transform.SetParent(view.transform, false);
             hero.transform.SetParent(view.transform, false);
-            mochi.gameObject.SetActive(false);
+            CatAnimator mochi = AddResident(GolfArtBuilder.Mochi, view.transform);
+            CatAnimator nabi = AddResident(GolfArtBuilder.Nabi, view.transform);
+            CatAnimator kkami = AddResident(GolfArtBuilder.Kkami, view.transform);
             SceneFields.Fill(
                 view,
                 ("_runner", runner),
@@ -166,9 +166,14 @@ namespace CatGames.CatGolf.Editor
                 ("_framing", framing),
                 ("_feel", feel),
                 ("_art", GolfArtBuilder.Load<PlayArtAsset>(GolfPaths.PlayArt)),
+                ("_gimmickArt", GolfArtBuilder.Load<GimmickArtAsset>(GolfPaths.GimmickArt)),
                 ("_look", Look()),
                 ("_hero", hero),
-                ("_mochi", mochi));
+                ("_mochi", mochi),
+                ("_nabi", nabi),
+                ("_kkami", kkami),
+                ("_nabiActions", GolfArtBuilder.Load<CatActionSet>(CatPoseSetBuilder.ResidentActionSetPath(GolfArtBuilder.Nabi))),
+                ("_kkamiActions", GolfArtBuilder.Load<CatActionSet>(CatPoseSetBuilder.ResidentActionSetPath(GolfArtBuilder.Kkami))));
 
             var game = new GameObject(nameof(GameScreen)).AddComponent<GameScreen>();
             SceneFields.Fill(game, ("_runner", runner), ("_view", view), ("_audio", sound), ("_hud", hud), ("_card", card), ("_result", result), ("_pause", pause));
@@ -383,6 +388,15 @@ namespace CatGames.CatGolf.Editor
             var animator = root.AddComponent<CatAnimator>();
             SceneFields.Fill(animator, ("_renderer", body), ("_poses", poses), ("_motion", GolfArtBuilder.Load<CatMotion>(CatMotionPath)));
             return animator;
+        }
+
+        // 홀에 사는 고양이의 본. 꺼 두고 뷰가 홀마다 베껴 쓴다.
+        private static CatAnimator AddResident(string name, Transform parent)
+        {
+            CatAnimator cat = AddCat(name, GolfArtBuilder.Load<CatPoseSet>(CatPoseSetBuilder.ResidentPoseSetPath(name)), ViewOrder.OtherCat);
+            cat.transform.SetParent(parent, false);
+            cat.gameObject.SetActive(false);
+            return cat;
         }
 
         private static SpriteRenderer AddSprite(Transform parent, string name, Sprite sprite, Vector2 position, int order)

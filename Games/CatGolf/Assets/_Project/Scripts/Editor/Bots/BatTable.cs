@@ -11,7 +11,6 @@ namespace CatGames.CatGolf.Bots
         private const int Speeds = 8;
         private const double SpeedStep = 0.85;
         private const int PerCell = Directions * Speeds;
-        private const double WaterCost = 0.7;
 
         private readonly Field _field;
         private readonly WalkMap _map;
@@ -42,22 +41,25 @@ namespace CatGames.CatGolf.Bots
                 if (!_value.IsPlace[cell]) return;
                 for (int i = cell * PerCell; i < (cell + 1) * PerCell; i++)
                 {
-                    _left[i] = _ends[i] == BallEnd.Holed ? 0.0
-                        : _ends[i] == BallEnd.Water ? _value.Values[cell] + WaterCost
-                        : _value.At(_endX[i], _endY[i]);
+                    _left[i] = _ends[i] == BallEnd.Holed ? 0.0 : _value.At(_endX[i], _endY[i]);
                 }
             });
         }
 
-        /// <summary>그렇게 치면 몇 타가 남나.</summary>
-        public double Look(int cell, int direction, double speed)
+        /// <summary>그렇게 치면 몇 타가 남나. 물에 빠진 공은 덮친 자리가 아니라 톡을 친 자리로 돌아가므로 그 자리의 값(fromStart)을 받는다.</summary>
+        public double Look(int cell, int direction, double speed, double fromStart)
         {
             double f = Math.Min(Speeds - 1, Math.Max(0.0, speed / SpeedStep - 1.0));
             int slow = (int)f;
             int fast = Math.Min(Speeds - 1, slow + 1);
             double part = f - slow;
             int row = (cell * Directions + (direction % Directions + Directions) % Directions) * Speeds;
-            return _left[row + slow] * (1.0 - part) + _left[row + fast] * part;
+            return LeftOf(row + slow, fromStart) * (1.0 - part) + LeftOf(row + fast, fromStart) * part;
+        }
+
+        private double LeftOf(int index, double fromStart)
+        {
+            return _ends[index] == BallEnd.Water ? fromStart : _left[index];
         }
 
         private void Fill(int cell, BotDesk desk)

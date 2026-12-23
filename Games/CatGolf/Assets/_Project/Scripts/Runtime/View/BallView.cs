@@ -6,8 +6,8 @@ using CatGames.CatGolf.Sim;
 namespace CatGames.CatGolf.View
 {
     /// <summary>
-    /// 공: 가는 쪽으로 구르고, 뜨면 그림자와 떨어지고, 컵에 떨어진다. 홀이 열리면 티로 굴러 들어오고 다시 하기면 온 길을 거꾸로 돌아온다 (허브 §12).
-    /// 들어오기와 되감기는 그림뿐이다: 그동안에도 겨눌 수 있고, 누르면 바로 제자리에 온다.
+    /// 공: 가는 쪽으로 구르고, 뜨면 그림자와 떨어지고, 컵에 떨어진다. 물에 빠지면 가라앉았다가 친 자리로 통통 돌아온다. 홀이 열리면 티로 굴러 들어오고 다시 하기면 온 길을 거꾸로 돌아온다 (허브 §12).
+    /// 들어오기와 돌아오기, 되감기는 그림뿐이다: 그동안에도 겨눌 수 있고, 누르면 바로 제자리에 온다.
     /// </summary>
     internal sealed class BallView
     {
@@ -19,6 +19,10 @@ namespace CatGames.CatGolf.View
         private const float EnterDistance = 2.2f;
         private const float EnterHop = 0.8f;
         private const float RewindTime = 0.35f;
+        private const float DrownTime = 0.25f;
+        private const float ReturnTime = 0.45f;
+        private const int ReturnHops = 2;
+        private const float ReturnHop = 1.1f;
         private const float PathGap = 0.12f;
         private const int PathCapacity = 1024;
         private const float SinkTime = 0.28f;
@@ -38,6 +42,8 @@ namespace CatGames.CatGolf.View
         private int _pathCount;
         private float _enterLeft = EnterTime;
         private float _rewindLeft;
+        private float _splashLeft;
+        private Vector2 _splash;
         private float _rolled;
         private float _sinceHoled;
         private float _hitSquash;
@@ -66,7 +72,7 @@ namespace CatGames.CatGolf.View
         public SpriteRenderer Renderer => _ball;
 
         /// <summary>들어오거나 되감는 중이다. 아직 규칙의 자리에 있지 않다.</summary>
-        public bool IsArriving => _enterLeft > 0f || _rewindLeft > 0f;
+        public bool IsArriving => _enterLeft > 0f || _rewindLeft > 0f || _splashLeft > 0f;
 
         public void Hear(in GolfMoment moment)
         {
@@ -74,7 +80,12 @@ namespace CatGames.CatGolf.View
             {
                 case MomentKind.Restarted:
                     _enterLeft = 0f;
+                    _splashLeft = 0f;
                     _rewindLeft = _pathCount > 1 ? RewindTime : 0f;
+                    break;
+                case MomentKind.Splashed:
+                    _splashLeft = DrownTime + ReturnTime;
+                    _splash = moment.Place;
                     break;
                 case MomentKind.Tapped:
                 case MomentKind.BallHit:
@@ -92,25 +103,28 @@ namespace CatGames.CatGolf.View
                 if (_rewindLeft > 0f) _pathCount = 0;
                 _enterLeft = 0f;
                 _rewindLeft = 0f;
+                _splashLeft = 0f;
             }
 
             float lift = pose.BallLift;
             Vector2 ground = pose.Ball + RoundRim(pose);
             if (_enterLeft > 0f) ground = Enter(pose.Ball, seconds, out lift);
             else if (_rewindLeft > 0f) ground = Rewind(pose.Ball, seconds);
+            else if (_splashLeft > 0f) ground = Return(pose.Ball, seconds, out lift);
             else Remember(ground);
 
             _sinceHoled = _play.Session.IsHoled ? _sinceHoled + seconds : 0f;
             float sink = Mathf.Clamp01(_sinceHoled / SinkTime);
+            float drown = _splashLeft > ReturnTime ? 1f - (_splashLeft - ReturnTime) / DrownTime : 0f;
             if (_play.Session.IsHoled) ground = Vector2.Lerp(ground, _cup, sink);
             Roll(ground);
-            float scale = (1f + lift * LiftScale) * Mathf.Lerp(1f, SunkScale, sink * sink);
+            float scale = (1f + lift * LiftScale) * Mathf.Lerp(1f, SunkScale, Mathf.Max(sink * sink, drown));
             Ground = ground;
             Shown = ground + Vector2.up * (lift * LiftHeight);
             SpritePen.Put(_ball.transform, Shown, scale);
             Squash(scale, seconds);
             SpritePen.Show(_ball, sink < 1f);
-            SpritePen.Show(_shadow, sink <= 0f);
+            SpritePen.Show(_shadow, sink <= 0f && drown <= 0f);
             SpritePen.Put(_shadow.transform, ground + new Vector2(0.03f, -0.13f), 1f + lift * ShadowLiftScale);
         }
 
@@ -138,6 +152,18 @@ namespace CatGames.CatGolf.View
             lift = EnterHop * 4f * hop * (1f - hop);
             float left = (1f - part) * (1f - part);
             return tee + Vector2.down * (EnterDistance * left);
+        }
+
+        // 물에 잠겼다가 친 자리까지 두 번 튀어 돌아온다
+        private Vector2 Return(Vector2 from, float seconds, out float lift)
+        {
+            _splashLeft = Mathf.Max(0f, _splashLeft - seconds);
+            lift = 0f;
+            if (_splashLeft > ReturnTime) return _splash;
+            float part = 1f - _splashLeft / ReturnTime;
+            float hop = part * ReturnHops % 1f;
+            lift = part < 1f ? ReturnHop * 4f * hop * (1f - hop) * (1f - 0.5f * part) : 0f;
+            return Vector2.Lerp(_splash, from, part);
         }
 
         private Vector2 Rewind(Vector2 tee, float seconds)

@@ -7,7 +7,7 @@ using CatGames.Cats;
 namespace CatGames.CatGolf.View
 {
     /// <summary>
-    /// 내 고양이를 자세 그림으로 그린다 (허브 §12): 웅크려 씰룩이고, 톡 치고, 쫓고, 뛰어 덮치고, 넣으면 컵을 들여다본 뒤 기뻐한다.
+    /// 내 고양이를 자세 그림으로 그린다 (허브 §12): 웅크려 씰룩이고, 톡 치고, 쫓고, 뛰어 덮치고, 볕에는 눕고, 물가에서는 울상이고, 모래는 파고, 넣으면 컵을 들여다본 뒤 기뻐한다.
     /// 위로 갈 때는 뒷모습, 옆과 아래로는 옆모습이다. 걷기와 시무룩 그림은 쓰지 않고, 그림은 같은 비율로만 줄인다. 규칙의 자리는 CatPlace 가 준다.
     /// </summary>
     internal sealed class HeroView
@@ -39,6 +39,12 @@ namespace CatGames.CatGolf.View
         private const float AlertTime = 0.22f;
         private const float EarDegrees = 5f;
         private const float LookAwayTime = 0.9f;
+        private const float SadTime = 0.6f;
+        private const float DigTime = 0.8f;
+        private const float DigDistance = 0.9f;
+        private const float DigTurns = 7f;
+        private const float DigDegrees = 5f;
+        private const float StretchHop = 0.1f;
         private const float PeekTime = 0.3f;
         private const float LongestApproach = 0.45f;
         private const float CupSide = 0.85f;
@@ -50,6 +56,7 @@ namespace CatGames.CatGolf.View
         private static Vector2 StandFace => new Vector2(0f, 1.0f);
         private static Vector2 SideFace => new Vector2(0.2f, 1.04f);
         private static Vector2 ShoveFace => new Vector2(0.32f, 1.02f);
+        private static Vector2 TearFace => new Vector2(0f, 0.72f);
         private static Vector2 HappyFace => new Vector2(0f, 1.2f);
 
         // 옆으로 뻗은 앞발의 끝
@@ -75,6 +82,8 @@ namespace CatGames.CatGolf.View
         private float _tapLeft;
         private float _landLeft;
         private float _lookAwayLeft;
+        private float _sadLeft;
+        private float _digLeft;
         private bool _isCatch;
         private bool _isRunningUp;
         private bool _isPlaced;
@@ -94,6 +103,7 @@ namespace CatGames.CatGolf.View
             animator.SetRunBack(look.RunBack);
             animator.SetActions(look.Actions);
             animator.Renderer.sortingOrder = ViewOrder.Cat;
+            animator.Renderer.enabled = true;
             animator.StopOnce();
             Pose(CatAnimState.Idle, CatRunBackStep.None, CatActionPose.None);
             _shotDirection = (_cup - new Vector2((float)hole.TeeX, (float)hole.TeeY)).normalized;
@@ -101,6 +111,9 @@ namespace CatGames.CatGolf.View
 
         /// <summary>발이 놓인 규칙의 자리.</summary>
         public Vector2 Feet { get; private set; }
+
+        /// <summary>모래에 선 공 곁에서 모래를 파는 중이다.</summary>
+        public bool IsDigging { get; private set; }
 
         /// <summary>지금 자세에서 얼굴이 보이면 그 가운데와 true.</summary>
         public bool TryGetFace(out Vector2 face)
@@ -120,6 +133,8 @@ namespace CatGames.CatGolf.View
                     _shotDirection = moment.Direction;
                     _hitPlace = moment.Place;
                     _lookAwayLeft = 0f;
+                    _sadLeft = 0f;
+                    _digLeft = 0f;
                     break;
                 case MomentKind.PounceReady:
                     _animator.Nudge(AlertHop, 0f, AlertTime);
@@ -142,6 +157,14 @@ namespace CatGames.CatGolf.View
                 case MomentKind.Holed:
                     BeginFinish();
                     break;
+                case MomentKind.Splashed:
+                    _sadLeft = SadTime;
+                    break;
+                case MomentKind.Stopped:
+                    // 볕에서 자다가 기지개를 켠다
+                    if (_animator.State == CatAnimState.Sleep) _animator.Nudge(StretchHop, 0f, LandTime);
+                    if (_play.Field.IsOn(ZoneKind.Sand, moment.Place.x, moment.Place.y)) _digLeft = DigTime;
+                    break;
                 case MomentKind.LippedOut:
                     _lookAwayLeft = LookAwayTime;
                     break;
@@ -155,6 +178,8 @@ namespace CatGames.CatGolf.View
                     _lookAwayLeft = 0f;
                     _landLeft = 0f;
                     _tapLeft = 0f;
+                    _sadLeft = 0f;
+                    _digLeft = 0f;
                     _animator.StopOnce();
                     break;
             }
@@ -164,7 +189,9 @@ namespace CatGames.CatGolf.View
         {
             // 화면의 시간이 섰다 (일시정지). 하던 자세 그대로다.
             if (seconds <= 0f && _isPlaced) return;
-            _place.Step(pose, seconds);
+            // 공이 물에 빠졌다. 겨누기 앞까지는 물가에 잠깐 앉아 있는다.
+            _sadLeft = _play.IsHeld ? 0f : Mathf.Max(0f, _sadLeft - seconds);
+            if (_sadLeft <= 0f) _place.Step(pose, seconds);
             Feet = _play.Session.IsHoled && _sinceHoled >= 0f ? Finish(seconds) : _place.Position;
             if (!_isPlaced)
             {
@@ -181,17 +208,25 @@ namespace CatGames.CatGolf.View
 
             float degrees = 0f;
             float crouch = 0f;
+            IsDigging = false;
             bool isMoving = seconds > 0f && moved.magnitude > MovingSpeed * _play.TimeScale * seconds;
             if (_play.Session.IsHoled) ShowFinish(isMoving, moved);
             else if (pose.CatMode == CatMode.Leaping && _play.Session.IsRolling) degrees = ShowLeap(ball);
             else if (_landLeft > 0f) degrees = ShowLanding(ball);
             else if (_tapLeft > 0f) ShowTap();
             else if (_play.Session.IsRolling && pose.CatMode == CatMode.Napping) Pose(CatAnimState.Sleep, CatRunBackStep.None, CatActionPose.None);
+            else if (_sadLeft > 0f) ShowSad();
             else if (isMoving) ShowRun(moved);
             else if (_play.IsAiming && _play.HasShot) degrees = ShowAim(seconds, out crouch);
+            else if (_digLeft > 0f && (ball - Feet).sqrMagnitude < DigDistance * DigDistance) degrees = ShowDig(ball, seconds);
             else ShowRest(ball);
 
             Put(pose, ball, degrees, 1f - crouch, seconds);
+
+            // 상자 속을 지나는 동안은 보이지 않는다
+            bool isInBox = _play.Session.IsRolling && pose.CatMode == CatMode.InBox;
+            _animator.Renderer.enabled = !isInBox;
+            _shadow.enabled = !isInBox;
         }
 
         private void Put(in PlayPose pose, Vector2 ball, float degrees, float squat, float seconds)
@@ -252,6 +287,9 @@ namespace CatGames.CatGolf.View
                 case CatActionPose.ShoveSide:
                     offset = ShoveFace;
                     break;
+                case CatActionPose.Tearful:
+                    offset = TearFace;
+                    break;
                 default:
                     if (_animator.IsShowingRunBack || _animator.State == CatAnimState.Sleep) return false;
                     if (_animator.State == CatAnimState.Happy) offset = HappyFace;
@@ -269,6 +307,21 @@ namespace CatGames.CatGolf.View
             // 스쳐 나갔다. 못 본 척한다.
             bool isBallLeft = ball.x < Feet.x;
             Face(_lookAwayLeft > 0f ? !isBallLeft : isBallLeft);
+        }
+
+        private void ShowSad()
+        {
+            Pose(CatAnimState.Idle, CatRunBackStep.None, CatActionPose.Tearful);
+        }
+
+        // 모래에 빠지면 판다 (12조)
+        private float ShowDig(Vector2 ball, float seconds)
+        {
+            IsDigging = true;
+            _digLeft -= seconds;
+            Face(ball.x < Feet.x);
+            Pose(CatAnimState.Idle, CatRunBackStep.None, CatActionPose.RunSideB);
+            return DigDegrees * Mathf.Sin(_digLeft / DigTime * DigTurns * 2f * Mathf.PI);
         }
 
         private void ShowRun(Vector2 moved)

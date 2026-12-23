@@ -28,6 +28,8 @@ namespace CatGames.CatGolf.Editor
         public const string TextFolder = ScriptsFolder + "/Editor/Data";
         public const string HolesFolder = TextFolder + "/Holes";
         public const string HoleStamps = TextFolder + "/HoleStamps.txt";
+        public const string DailyHoles = TextFolder + "/DailyHoles.txt";
+        public const string DailyStamps = TextFolder + "/DailyStamps.txt";
         public const string Rulebook = TextFolder + "/Rulebook.txt";
         public const string ShotTuningText = TextFolder + "/ShotTuning.txt";
 
@@ -35,6 +37,8 @@ namespace CatGames.CatGolf.Editor
         public const string FeelSettings = DataFolder + "/SO_FeelSettings_Main.asset";
         public const string HoleAssetsFolder = DataFolder + "/Holes";
         public const string PlayArt = DataFolder + "/SO_PlayArt_Main.asset";
+        public const string GimmickArt = DataFolder + "/SO_GimmickArt_Main.asset";
+        public const string DailySet = DataFolder + "/SO_DailySet_Main.asset";
         public const string SoundSet = DataFolder + "/SO_SoundSet_Main.asset";
         public const string TrailMaterial = DataFolder + "/MAT_TrailChalk.mat";
         public const string UnlitMaterial = "Packages/com.unity.render-pipelines.universal/Runtime/Materials/Sprite-Unlit-Default.mat";

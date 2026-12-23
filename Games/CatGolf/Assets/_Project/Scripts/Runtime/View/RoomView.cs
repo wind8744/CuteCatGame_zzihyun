@@ -6,7 +6,7 @@ namespace CatGames.CatGolf.View
 {
     /// <summary>
     /// 홀의 움직이지 않는 것: 방 밖의 무늬, 바닥, 티, 컵, 모찌의 방석. 홀을 열 때 한 번 만든다.
-    /// 구운 그림이 없는 홀(거실 다음의 코스)은 바닥과 장치를 ShapeRoom 이 도형으로 그린다.
+    /// 구운 그림이 없는 홀은 바닥과 벽을 ShapeRoom 이 도형으로 그린다. 움직이는 장치는 GimmickView 가 그린다.
     /// </summary>
     internal sealed class RoomView
     {
@@ -14,13 +14,13 @@ namespace CatGames.CatGolf.View
         private const float BackdropSize = 48f;
         private const float BackdropTile = 4f;
 
-        public RoomView(PlayArtAsset art, ShapeSprites shapes, Transform parent, HoleData hole, ShotTuning tuning, Sprite picture)
+        public RoomView(PlayArtAsset art, ShapeSprites shapes, Transform parent, HoleData hole, ShotTuning tuning, Sprite picture, Sprite courseBackdrop)
         {
             var pen = new SpritePen(parent, art.SpriteMaterial, "Room");
             if (picture != null)
             {
                 Vector2 center = HoleFraming.BoundsOf(hole).center;
-                SpriteRenderer backdrop = pen.Add("Backdrop", art.Backdrop, ViewOrder.Backdrop);
+                SpriteRenderer backdrop = pen.Add("Backdrop", courseBackdrop != null ? courseBackdrop : art.Backdrop, ViewOrder.Backdrop);
                 backdrop.drawMode = SpriteDrawMode.Tiled;
                 backdrop.size = Vector2.one * BackdropSize;
                 backdrop.transform.localPosition = new Vector2(0f, Mathf.Round(center.y / BackdropTile) * BackdropTile);

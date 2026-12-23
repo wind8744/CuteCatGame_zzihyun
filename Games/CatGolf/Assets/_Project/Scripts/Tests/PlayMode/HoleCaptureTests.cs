@@ -25,6 +25,7 @@ namespace CatGames.CatGolf.Tests.PlayMode
 
         // 엄지가 처음 닿는 자리: 화면의 가운데 아래
         private const float ThumbHeight = 0.24f;
+        private const int MotionFrames = 24;
         private const int LeapFrames = 8;
 
         private PhoneScreen _screen;
@@ -33,7 +34,7 @@ namespace CatGames.CatGolf.Tests.PlayMode
 
         /// <summary>1 당기기 전, 2 당기는 중, 3 덮칠 수 있을 때, 4 덮치는 중, 5 홀인, 6 결과 띠, 7 다시 하기 뒤. 안내 손이 보이는 그대로다.</summary>
         [UnityTest]
-        public IEnumerator Capture_Hole_KeyMoments([Values(1, 2, 3, 4, 5, 6, 7, 8, 11, 20, 22, 36)] int number)
+        public IEnumerator Capture_Hole_KeyMoments([ValueSource(typeof(HoleBot), nameof(HoleBot.ShortHoles))] int number)
         {
             OpenFolder();
             _prefix = "h" + number + "_";
@@ -61,6 +62,28 @@ namespace CatGames.CatGolf.Tests.PlayMode
             yield return OpenPhoneHole(number, PhoneScreen.Of(1170, 2532));
             yield return new WaitForSeconds(1f);
             yield return PlayToHole(number, null, SaveLeap);
+        }
+
+        /// <summary>장치마다 덮치지 않은 톡 하나를 이어지는 그림으로 남긴다. 움직임과 효과가 읽히는지 눈으로 본다.</summary>
+        [UnityTest]
+        public IEnumerator Capture_Gimmick_InMotion([Values(7, 10, 11, 12, 19, 20, 21, 22, 28)] int number)
+        {
+            const float Step = 0.2f;
+            OpenFolder();
+            _prefix = "motion" + number.ToString("00") + "_";
+            yield return OpenPhoneHole(number, PhoneScreen.Of(585, 1266));
+            yield return new WaitForSeconds(1f);
+
+            (double degrees, double range) = GimmickTapOf(number);
+            Vector2 pull = PullFor(degrees, range);
+            yield return Touch(First, TouchPhase.Began, Vector2.zero);
+            yield return Touch(First, TouchPhase.Moved, pull);
+            yield return Touch(First, TouchPhase.Ended, pull);
+            for (int frame = 1; frame <= MotionFrames; frame++)
+            {
+                yield return Save(frame.ToString("00"));
+                yield return new WaitForSeconds(Step);
+            }
         }
 
         [UnityTest]
@@ -159,6 +182,18 @@ namespace CatGames.CatGolf.Tests.PlayMode
             }
 
             Assert.IsTrue(Play.Session.IsHoled);
+        }
+
+        // 물에 빠지고, 모래에 서고, 볕 쪽으로 가는 톡은 가장 나은 길이 아니라 따로 정한다
+        private static (double Degrees, double Range) GimmickTapOf(int number)
+        {
+            switch (number)
+            {
+                case 10: return (90.0, 4.5);
+                case 12: return (90.0, 5.0);
+                case 22: return (125.0, 8.2);
+                default: return HoleBot.RouteOf(number);
+            }
         }
 
         private IEnumerator SavePounce()

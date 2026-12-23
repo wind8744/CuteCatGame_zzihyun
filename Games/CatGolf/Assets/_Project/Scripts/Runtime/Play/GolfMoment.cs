@@ -15,7 +15,7 @@ namespace CatGames.CatGolf.Play
 
         public MomentKind Kind { get; }
 
-        /// <summary>공의 자리 (u).</summary>
+        /// <summary>일어난 자리 (u). 따로 적지 않은 종류는 공의 자리다.</summary>
         public Vector2 Place { get; }
 
         /// <summary>그 뒤에 공이 가는 쪽 (길이 1). 서 있으면 0 이다.</summary>

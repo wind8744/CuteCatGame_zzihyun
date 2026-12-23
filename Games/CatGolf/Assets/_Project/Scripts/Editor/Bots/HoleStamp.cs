@@ -7,8 +7,8 @@ namespace CatGames.CatGolf.Bots
     /// <summary>검증 도장: 봇이 푼 홀의 글과 그때 수치의 해시 (허브 §16.2). 배치의 숫자 하나, 수치 하나만 달라도 달라진다.</summary>
     public static class HoleStamp
     {
-        // 푸는 법이나 막는 기준을 바꿔 모든 홀을 다시 풀어야 할 때 올린다
-        private const long Version = 1;
+        // 재는 법을 바꿔 모든 홀을 다시 풀어야 할 때 올린다. 기준만 바꾸면 적힌 값으로 다시 판정하므로 올리지 않는다.
+        private const long Version = 2;
         private const char Comment = '#';
         private const string Prefix = "0x";
 

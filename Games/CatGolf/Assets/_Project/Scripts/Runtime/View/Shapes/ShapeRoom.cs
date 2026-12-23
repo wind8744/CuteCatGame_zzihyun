@@ -4,7 +4,7 @@ using CatGames.CatGolf.Sim;
 namespace CatGames.CatGolf.View
 {
     /// <summary>
-    /// 아직 구운 그림이 없는 홀의 바닥, 벽, 장치를 도형으로 그린다. 티, 컵, 모찌는 어느 홀에서나 진짜 그림이다 (RoomView, MochiView).
+    /// 아직 구운 그림이 없는 홀의 바닥, 벽, 구역을 도형으로 그린다. 티, 컵, 고양이는 어느 홀에서나 진짜 그림이고, 상자와 캣닢은 GimmickView 가 그린다.
     /// 코스의 그림이 들어올 때마다 쓰는 홀이 줄고, 마지막 코스에서 지운다.
     /// </summary>
     internal sealed class ShapeRoom
@@ -13,7 +13,6 @@ namespace CatGames.CatGolf.View
         private const float BookThickness = 0.3f;
         private const float StripeGap = 0.55f;
         private const float StripeWidth = 0.06f;
-        private const float OtherCatScale = 0.95f;
         private const float WaveGap = 0.5f;
         private const float WaveStep = 0.12f;
         private const float WaveInset = 0.15f;
@@ -25,8 +24,6 @@ namespace CatGames.CatGolf.View
 
         // 가파를수록 표시가 길다 (끄는 힘 1 u/s² 에)
         private const float SlopeMarkLength = 0.16f;
-        private const float BoxSize = 0.95f;
-        private const float BoxHole = 0.66f;
 
         private readonly ShapePen _pen;
 
@@ -36,9 +33,6 @@ namespace CatGames.CatGolf.View
             DrawFloor(hole);
             foreach (ZoneData zone in hole.Zones) DrawZone(zone);
             foreach (WallSegment wall in hole.Walls) DrawWall(wall, (float)tuning.WallHalfThickness);
-            foreach (BoxData box in hole.Boxes) DrawBoxes(box);
-            foreach (PusherData nabi in hole.Nabis) DrawPusher("Nabi", nabi, ShapePalette.OtherCat, ShapePalette.OtherCatEar);
-            foreach (PusherData kkami in hole.Kkamis) DrawPusher("Kkami", kkami, ShapePalette.Kkami, ShapePalette.KkamiEar);
         }
 
         private void DrawFloor(HoleData hole)
@@ -49,12 +43,8 @@ namespace CatGames.CatGolf.View
 
         private void DrawZone(ZoneData zone)
         {
-            if (zone.IsCircle)
-            {
-                DrawCatnip(new Vector2((float)zone.X1, (float)zone.Y1), (float)zone.X2);
-                return;
-            }
-
+            // 캣닢은 밟으면 흔들리므로 GimmickView 가 그린다
+            if (zone.Kind == ZoneKind.Catnip) return;
             var min = new Vector2((float)zone.X1, (float)zone.Y1);
             var max = new Vector2((float)zone.X2, (float)zone.Y2);
             _pen.Stamp(zone.Kind.ToString(), _pen.Shapes.Square, FillOf(zone.Kind), ShapePalette.ZoneOrder, (min + max) * 0.5f, max - min);
@@ -154,18 +144,6 @@ namespace CatGames.CatGolf.View
             line.SetPosition(1, min + b);
         }
 
-        private void DrawCatnip(Vector2 center, float radius)
-        {
-            const int Leaves = 5;
-            _pen.Stamp("Catnip", _pen.Shapes.Disc, ShapePalette.Catnip, ShapePalette.ZoneOrder, center, Vector2.one * radius * 2f);
-            for (int i = 0; i < Leaves; i++)
-            {
-                float degrees = i * 360f / Leaves;
-                Vector2 place = center + (Vector2)(Quaternion.Euler(0f, 0f, degrees) * Vector2.up) * radius * 0.5f;
-                _pen.Stamp("Leaf", _pen.Shapes.Disc, ShapePalette.Leaf, ShapePalette.ZoneMarkOrder, place, new Vector2(radius * 0.32f, radius * 0.72f), degrees);
-            }
-        }
-
         private void DrawWall(WallSegment wall, float half)
         {
             var from = new Vector2((float)wall.X1, (float)wall.Y1);
@@ -186,32 +164,6 @@ namespace CatGames.CatGolf.View
                 Vector2 place = from + along * ((i + 0.5f) / count);
                 _pen.Stamp("LowWall", _pen.Shapes.Square, ShapePalette.Book(i), ShapePalette.WallOrder, place, new Vector2(length / count * 0.88f, BookThickness), degrees);
             }
-        }
-
-        private void DrawPusher(string name, PusherData cat, Color fur, Color ears)
-        {
-            const int Prints = 3;
-            var place = new Vector2((float)cat.X, (float)cat.Y);
-            _pen.Stamp("PusherZone", _pen.Shapes.Ring, ShapePalette.Fade(fur, 0.8f), ShapePalette.ZoneMarkOrder, place, Vector2.one * (float)cat.Radius * 2f);
-            Transform body = _pen.AddCat(name, fur, ears, ShapePalette.OtherCatOrder, out _);
-            ShapePen.Put(body, place, OtherCatScale);
-            Vector2 toward = Quaternion.Euler(0f, 0f, (float)cat.DirectionDegrees) * Vector2.right;
-            for (int i = 0; i < Prints; i++)
-            {
-                Vector2 print = place + toward * ((float)cat.Radius + 0.35f + i * 0.5f);
-                _pen.Stamp("Print", _pen.Shapes.Triangle, fur, ShapePalette.ZoneMarkOrder, print, new Vector2(0.42f, 0.3f), (float)cat.DirectionDegrees - 90f);
-            }
-        }
-
-        // 들어가는 상자는 입이 검고, 나오는 상자에는 나올 쪽의 세모가 있다
-        private void DrawBoxes(BoxData box)
-        {
-            var enter = new Vector2((float)box.InX, (float)box.InY);
-            var exit = new Vector2((float)box.OutX, (float)box.OutY);
-            _pen.Stamp("BoxIn", _pen.Shapes.Square, ShapePalette.Box, ShapePalette.CupOrder, enter, Vector2.one * BoxSize);
-            _pen.Stamp("BoxMouth", _pen.Shapes.Disc, ShapePalette.BoxMouth, ShapePalette.CupOrder + 1, enter, Vector2.one * BoxHole);
-            _pen.Stamp("BoxOut", _pen.Shapes.Square, ShapePalette.Box, ShapePalette.CupOrder, exit, Vector2.one * BoxSize);
-            _pen.Stamp("BoxArrow", _pen.Shapes.Triangle, ShapePalette.BoxMouth, ShapePalette.CupOrder + 1, exit, Vector2.one * BoxHole, (float)box.OutDegrees - 90f);
         }
     }
 }

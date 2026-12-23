@@ -45,8 +45,38 @@ namespace CatGames.CatGolf.Play
         /// <summary>컵에 떨어졌다. 덩크는 Dunked 하나로 알린다.</summary>
         Holed,
 
-        /// <summary>들어가지 않고 섰다.</summary>
+        /// <summary>들어가지 않고 섰다. 물에 빠진 것은 Splashed 하나로 알린다.</summary>
         Stopped,
+
+        /// <summary>물에 빠졌다. 공은 친 자리로 돌아간다.</summary>
+        Splashed,
+
+        /// <summary>모래에 들어섰다. 크기는 들어선 빠르기다.</summary>
+        SandEntered,
+
+        /// <summary>나비가 지나가는 공을 쳤다. 크기는 나가는 빠르기다.</summary>
+        NabiBatted,
+
+        /// <summary>까미가 멈춘 공을 밀었다. 크기는 나가는 빠르기다.</summary>
+        KkamiPushed,
+
+        /// <summary>공이 상자로 들어갔다. 자리는 들어간 상자다.</summary>
+        BoxEntered,
+
+        /// <summary>공이 다른 상자에서 나왔다.</summary>
+        BoxLeft,
+
+        /// <summary>고양이가 공을 따라 상자로 들어갔다. 자리는 들어간 상자의 곁이다.</summary>
+        CatBoxed,
+
+        /// <summary>고양이가 다른 상자에서 나왔다.</summary>
+        CatUnboxed,
+
+        /// <summary>고양이가 캣닢을 밟았다. 자리는 고양이다.</summary>
+        CatnipStepped,
+
+        /// <summary>고양이가 볕에 누웠다. 자리는 고양이다.</summary>
+        SunNapped,
 
         /// <summary>첫 타로 되돌렸다. 자리는 되돌리기 앞의 공이고, 크기는 버린 타수다.</summary>
         Restarted,

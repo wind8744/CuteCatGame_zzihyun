@@ -14,5 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: CatGames.CatGolf::CatGames.CatGolf.Data.HoleAsset
   _number: 25
   _showsWholePath: 0
-  _stamp: 0x48D8CD9E5CC75DC0
+  _stamp: 0x7247DFE6D83D76AA
+  _picture: {fileID: 0}
   _text: "# \uB2F4 \uC704\uC758 \uAE4C\uBBF8 / Kkami on the Wall\n# \uC815\uD558\uB294 \uAC83: \uC138\uC6B8 \uACF3\nsize 9 14\npar 3\ntee -2.6 1.4\ncup 0.4 2.0\nwall high -3.8 0.4 3.8 0.4 3.8 9.6 -3.8 9.6 close\nwall high -1.2 0.4 -1.2 5.8\n! kkami -2.4 8.0 0.9 0 5.4\nwall high 1.8 0.4 1.8 4.2\n"

@@ -1,6 +1,8 @@
 #if UNITY_EDITOR
 using System;
+using System.Collections.Generic;
 using UnityEngine;
+using CatGames.CatGolf.Data;
 using CatGames.CatGolf.Play;
 using CatGames.CatGolf.Sim;
 
@@ -18,7 +20,36 @@ namespace CatGames.CatGolf.Tests.PlayMode
         public float Width { get; private set; }
         public float Degrees { get; private set; }
 
-        /// <summary>한 타로 넣을 수 있는 톡의 방향(도)과 세기(u). Tools/HoleRunner 의 plans 가 찾은 길이다.</summary>
+        /// <summary>한 타로 넣을 수 있는 홀 서른둘.</summary>
+        public static IEnumerable<int> ShortHoles
+        {
+            get
+            {
+                for (int number = HoleNumbers.First; number <= HoleNumbers.Last; number++)
+                {
+                    if (Array.IndexOf(LongHoles, number) < 0) yield return number;
+                }
+            }
+        }
+
+        /// <summary>두 타가 가장 적은 긴 홀.</summary>
+        public static int[] LongHoles => new[] { 9, 18, 27, 35 };
+
+        /// <summary>긴 홀에서 넣기 전에 차례로 세울 곳.</summary>
+        public static Vector2[] StopsOf(int number)
+        {
+            switch (number)
+            {
+                // 모퉁이를 돌고, 왼쪽 위로 올라간다
+                case 9: return new[] { new Vector2(2.6f, 6f), new Vector2(-2.7f, 11.5f) };
+                case 18: return new[] { new Vector2(-2.6f, 6f) };
+                case 27: return new[] { new Vector2(-2.4f, 8.1f) };
+                case 35: return new[] { new Vector2(-1.8f, 8.3f) };
+                default: throw new ArgumentOutOfRangeException(nameof(number), number, "긴 홀이 아니다");
+            }
+        }
+
+        /// <summary>한 타로 넣을 수 있는 톡의 방향(도)과 세기(u). Tools/HoleRunner 의 trace 가 찾은 가장 나은 길이다.</summary>
         public static (double Degrees, double Range) RouteOf(int number)
         {
             switch (number)
@@ -28,13 +59,34 @@ namespace CatGames.CatGolf.Tests.PlayMode
                 case 3: return (125.0, 9.3);
                 case 4: return (78.0, 7.1);
                 case 5: return (148.0, 8.8);
-                case 7: return (4.0, 10.1);
+                case 6: return (95.7, 10.4);
+                case 7: return (14.0, 10.4);
                 case 8: return (108.0, 9.3);
-                case 6: return (96.0, 10.4);
-                case 11: return (48.0, 8.2);
+                case 10: return (140.7, 9.9);
+                case 11: return (47.7, 8.2);
+                case 12: return (94.7, 10.4);
+                case 13: return (62.3, 10.4);
+                case 14: return (57.7, 10.4);
+                case 15: return (53.0, 11.0);
+                case 16: return (7.3, 9.5);
+                case 17: return (60.0, 9.9);
+                case 19: return (118.0, 10.4);
                 case 20: return (66.0, 10.8);
-                case 22: return (46.0, 10.8);
-                default: return (90.0, 10.4);
+                case 21: return (134.0, 11.0);
+                case 22: return (43.0, 10.8);
+                case 23: return (141.0, 9.3);
+                case 24: return (78.3, 10.4);
+                case 25: return (50.3, 9.0);
+                case 26: return (82.0, 9.9);
+                case 28: return (95.0, 7.7);
+                case 29: return (122.0, 9.9);
+                case 30: return (117.3, 11.0);
+                case 31: return (135.0, 6.6);
+                case 32: return (111.3, 11.0);
+                case 33: return (48.0, 10.4);
+                case 34: return (86.3, 9.9);
+                case 36: return (90.0, 10.4);
+                default: throw new ArgumentOutOfRangeException(nameof(number), number, "한 타 길이 없는 홀이다");
             }
         }
 

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using CatGames.CatGolf.Sim;
 
 namespace CatGames.CatGolf.Bots
@@ -9,7 +10,11 @@ namespace CatGames.CatGolf.Bots
     /// </summary>
     public sealed class SightBot
     {
-        private const int MaxStrokes = 9;
+        // 게임에는 한도가 없다. 여기까지 못 끝내면 운이 나쁜 것이 아니라 막힌 것이다.
+        private const int MaxStrokes = 20;
+
+        // 이보다 많이 치면 오래 걸린 판이다
+        private const int ManyStrokes = 9;
         private const int EpisodeSeed = 500;
         private const int Angles = 120;
         private const int Ranges = 10;
@@ -23,6 +28,10 @@ namespace CatGames.CatGolf.Bots
         private const double WaterCost = 0.3;
         private const double MissCost = 1.2;
         private const double Indifference = 0.03;
+
+        // 물에 빠진 톡과 이만큼 안에서 비슷한 톡은 또 빠질 것으로 본다 (방향은 라디안, 세기는 비율)
+        private const double SameAngle = 0.1;
+        private const double SameRange = 0.25;
 
         private const double LeastPounceChance = 0.2;
         private const double BoxCost = 1.0;
@@ -65,6 +74,7 @@ namespace CatGames.CatGolf.Bots
                 if (count == 1) one++;
                 if (count <= _hole.Par + 1) safe++;
                 if (count > MaxStrokes) result.Unfinished++;
+                if (count > ManyStrokes) result.Slow++;
             }
 
             result.AverageStrokes = sum / (double)episodes;
@@ -98,9 +108,12 @@ namespace CatGames.CatGolf.Bots
             double x = _hole.TeeX;
             double y = _hole.TeeY;
             Stroke stroke = desk.Stroke;
+
+            // 이 자리에서 물에 빠진 톡들. 화면에 지난번 길이 남으므로 (허브 §6.4) 처음 하는 사람도 같은 톡을 되풀이하지는 않는다.
+            var drowned = new List<ShotInput>();
             for (int count = 1; count <= MaxStrokes; count++)
             {
-                FindShot(x, y, desk, random, out double angle, out double range);
+                FindShot(x, y, drowned, desk, random, out double angle, out double range);
                 ShotInput shot = ShotInput.FromAngle(angle + random.Gauss() * _noise.Aim, range * (1.0 + random.Gauss() * _noise.Power), _field.Tuning);
                 stroke.Begin(x, y, shot, noise);
                 BallEnd end = stroke.Outcome;
@@ -116,7 +129,13 @@ namespace CatGames.CatGolf.Bots
                 }
 
                 if (end == BallEnd.Holed) return count;
-                if (end == BallEnd.Water) continue;
+                if (end == BallEnd.Water)
+                {
+                    drowned.Add(shot);
+                    continue;
+                }
+
+                drowned.Clear();
                 x = last.X;
                 y = last.Y;
             }
@@ -157,7 +176,7 @@ namespace CatGames.CatGolf.Bots
             return true;
         }
 
-        private void FindShot(double x, double y, BotDesk desk, BotRandom random, out double angle, out double range)
+        private void FindShot(double x, double y, List<ShotInput> drowned, BotDesk desk, BotRandom random, out double angle, out double range)
         {
             double best = double.MaxValue;
             angle = 0.0;
@@ -173,13 +192,30 @@ namespace CatGames.CatGolf.Bots
                 {
                     double tryRange = isAtCup ? distance + 0.25 * (r - 2) : AimGrid.RangeFromPull(r / (double)Ranges, _field.Tuning);
                     desk.Preview.Compute(x, y, ShotInput.FromAngle(tryAngle, tryRange, _field.Tuning));
-                    double value = Judge(desk.Preview) + Indifference * random.Next();
+                    double value = (IsLikeAny(drowned, tryAngle, tryRange) ? DrownedValue(x, y) : Judge(desk.Preview)) + Indifference * random.Next();
                     if (value >= best) continue;
                     best = value;
                     angle = tryAngle;
                     range = tryRange;
                 }
             }
+        }
+
+        private double DrownedValue(double x, double y)
+        {
+            return 1.0 + Look(x, y) + WaterCost;
+        }
+
+        private static bool IsLikeAny(List<ShotInput> shots, double angle, double range)
+        {
+            foreach (ShotInput shot in shots)
+            {
+                shot.GetDirection(out double dx, out double dy);
+                bool isSameWay = Math.Abs(BotMath.WrapAngle(Math.Atan2(dy, dx) - angle)) < SameAngle;
+                if (isSameWay && Math.Abs(shot.Range - range) < SameRange * shot.Range) return true;
+            }
+
+            return false;
         }
 
         // 미리보기에 보이는 것만으로 매긴 값 (남은 타수의 어림)
@@ -193,7 +229,7 @@ namespace CatGames.CatGolf.Bots
                     return 1.0;
                 case BallEnd.Water:
                     ref readonly BallState start = ref preview.BallAt(0);
-                    value = 1.0 + Look(start.X, start.Y) + WaterCost;
+                    value = DrownedValue(start.X, start.Y);
                     break;
                 case BallEnd.Stopped:
                     value = 1.0 + Look(seen.X, seen.Y);

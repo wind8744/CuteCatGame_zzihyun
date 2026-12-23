@@ -9,8 +9,6 @@ namespace CatGames.CatGolf.View
         public const int ZoneOrder = ViewOrder.Zone;
         public const int ZoneMarkOrder = ViewOrder.ZoneMark;
         public const int WallOrder = ViewOrder.Wall;
-        public const int CupOrder = ViewOrder.Cup;
-        public const int OtherCatOrder = ViewOrder.OtherCat;
 
         public static Color Outside => new Color32(0x2F, 0x4F, 0x47, 0xFF);
         public static Color Floor => new Color32(0x5F, 0x98, 0x84, 0xFF);
@@ -29,10 +27,8 @@ namespace CatGames.CatGolf.View
         public static Color SlopeMark => new Color32(0x4A, 0x78, 0x44, 0xFF);
         public static Color Box => new Color32(0xB8, 0x84, 0x50, 0xFF);
         public static Color BoxMouth => new Color32(0x4A, 0x30, 0x1C, 0xFF);
-        public static Color OtherCat => new Color32(0xD9, 0xD5, 0xE6, 0xFF);
-        public static Color OtherCatEar => new Color32(0x8E, 0x86, 0xA8, 0xFF);
+        public static Color Nabi => new Color32(0xD9, 0xD5, 0xE6, 0xFF);
         public static Color Kkami => new Color32(0x3A, 0x36, 0x44, 0xFF);
-        public static Color KkamiEar => new Color32(0x6E, 0x66, 0x80, 0xFF);
         public static Color Ink => new Color32(0x26, 0x20, 0x24, 0xFF);
 
         public static Color Book(int index)

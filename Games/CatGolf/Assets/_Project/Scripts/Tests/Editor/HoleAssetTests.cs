@@ -26,6 +26,36 @@ namespace CatGames.CatGolf.Tests.Editor
         }
 
         [Test]
+        public void Holes_AreAllInsideTheCriteria()
+        {
+            CollectionAssert.IsEmpty(HoleSource.FindFaults(HoleSource.ReadAll(), Stamps()), "허브 §17.2 를 못 넘은 홀. 까닭이 있으면 HoleExceptions 에 적는다");
+        }
+
+        [Test]
+        public void Exceptions_AreStillNeeded()
+        {
+            StampBook daily = StampBook.Parse(File.ReadAllText(GolfPaths.DailyStamps));
+            foreach (HoleException exception in HoleExceptions.All)
+            {
+                HoleSource hole = HoleSource.ReadAll().Find(source => source.FileName == exception.Name);
+                HoleScore score = hole != null ? Stamps().ScoreOf(hole.FileName) : daily.ScoreOf(exception.Name);
+                Assert.IsNotNull(score, "없는 홀의 예외다: " + exception.Name);
+                if (hole == null) continue;
+                Assert.IsTrue(HoleVerdict.Judge(hole.Number, score).Exists(fault => fault.Rule == exception.Rule), "이제 기준 안이다. 예외 표에서 지운다: " + exception.Name + " " + exception.Rule);
+            }
+        }
+
+        [Test]
+        public void MovingOneWall_BreaksTheStamp()
+        {
+            HoleSource hole = HoleSource.ReadAll()[2];
+            string moved = hole.Text.Replace("wall high ", "wall high 0 0 0.1 0.1\nwall high ");
+            var changed = HoleSource.Parse(hole.FileName, moved);
+
+            CollectionAssert.AreEqual(new[] { hole.FileName }, HoleSource.FindStale(new[] { changed }, Stamps(), Tuning));
+        }
+
+        [Test]
         public void Stamps_BelongToHolesThatExist()
         {
             CollectionAssert.AreEquivalent(HoleSource.ReadAll().Select(hole => hole.FileName), Stamps().Names);

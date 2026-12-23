@@ -14,5 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: CatGames.CatGolf::CatGames.CatGolf.Data.HoleAsset
   _number: 28
   _showsWholePath: 1
-  _stamp: 0x69080968E9357957
+  _stamp: 0xB8C297955BEC34D3
+  _picture: {fileID: 0}
   _text: "# \uAE30\uC6B8\uC5B4\uC9C4 \uB545 / Crooked Ground\n# \uC815\uD558\uB294 \uAC83: \uC5B4\uB290 \uAE38\nsize 9 13\npar 2\ntee 1.6 1.4\ncup -1.6 9.6\nwall high -3.8 0.4 3.8 0.4 3.8 11.2 -3.8 11.2 close\nwall high -3.8 6.8 -0.2 6.8\n! slope rect -3.8 2.6 3.8 6.6 -2.2 0\n"

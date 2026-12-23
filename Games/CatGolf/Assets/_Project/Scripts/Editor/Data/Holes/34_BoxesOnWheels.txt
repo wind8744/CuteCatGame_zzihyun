@@ -1,7 +1,7 @@
 # 카트의 상자 / Boxes on Wheels
 # 정하는 것: 맡길 고양이
 size 9 14
-par 4
+par 3
 tee -2.6 1.4
 cup -0.6 11.4
 wall high -3.8 0.4 3.8 0.4 3.8 12.6 -3.8 12.6 close

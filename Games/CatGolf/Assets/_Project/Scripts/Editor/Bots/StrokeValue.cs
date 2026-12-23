@@ -3,7 +3,11 @@ using CatGames.CatGolf.Sim;
 
 namespace CatGames.CatGolf.Bots
 {
-    /// <summary>공이 거기 서면 몇 타가 남았나. 0.5 u 칸마다 하나씩 두고 되풀이해 셈하며 고친다.</summary>
+    /// <summary>
+    /// 공이 거기 서면 몇 타가 남았나. 0.5 u 칸마다 하나씩 두고 되풀이해 셈하며 고친다.
+    /// 모찌의 배에 붙어 선 공은 칸이 따로다: 배 쪽으로는 칠 수 없어 반 걸음 옆의 칸보다 한 타가 더 든다. 옆 칸의 값을 빌려 쓰면
+    /// "한 타 남았다" 고 믿은 봇이 배에 붙은 채 제자리 톡만 되풀이한다 (모찌의 복도에서 겪었다).
+    /// </summary>
     internal sealed class StrokeValue
     {
         public const double CellSize = 0.5;
@@ -13,8 +17,13 @@ namespace CatGames.CatGolf.Bots
         private const double TapInDistance = 0.9;
         private const double ClearanceScale = 0.9;
 
+        // 모찌마다 배 둘레의 칸 수와, 붙어 있다고 볼 틈 (u)
+        private const int BellyCells = 24;
+        private const double BellyGap = 0.05;
+
         private readonly Field _field;
         private readonly double _left;
+        private readonly int _floorCells;
 
         public StrokeValue(Field field, WalkMap map)
         {
@@ -23,12 +32,13 @@ namespace CatGames.CatGolf.Bots
             Columns = (int)Math.Round(hole.Width / CellSize);
             Rows = (int)Math.Round(hole.Height / CellSize);
             _left = -hole.Width / 2.0;
-            IsPlace = new bool[Columns * Rows];
-            Values = new double[Columns * Rows];
+            _floorCells = Columns * Rows;
+            IsPlace = new bool[_floorCells + hole.Mochis.Length * BellyCells];
+            Values = new double[IsPlace.Length];
             for (int cell = 0; cell < Values.Length; cell++)
             {
                 double clearance = field.Tuning.BallRadius * ClearanceScale;
-                IsPlace[cell] = BotMath.IsClearOfWalls(field, X(cell), Y(cell), clearance) && BotMath.IsClearOfMochis(field, X(cell), Y(cell), clearance);
+                IsPlace[cell] = BotMath.IsClearOfWalls(field, X(cell), Y(cell), clearance) && (cell >= _floorCells || BotMath.IsClearOfMochis(field, X(cell), Y(cell), clearance));
                 double walk = map.CellDistance(map.CellNear(X(cell), Y(cell)), map.CellNear(hole.CupX, hole.CupY));
                 Values[cell] = Math.Min(Hopeless, 1.0 + walk / UsualShot);
             }
@@ -41,11 +51,13 @@ namespace CatGames.CatGolf.Bots
 
         public double X(int cell)
         {
+            if (cell >= _floorCells) return BellyOf(cell).X + BellyReach(BellyOf(cell)) * Math.Cos(BellyAngle(cell));
             return _left + (cell % Columns + 0.5) * CellSize;
         }
 
         public double Y(int cell)
         {
+            if (cell >= _floorCells) return BellyOf(cell).Y + BellyReach(BellyOf(cell)) * Math.Sin(BellyAngle(cell));
             return (cell / Columns + 0.5) * CellSize;
         }
 
@@ -55,6 +67,8 @@ namespace CatGames.CatGolf.Bots
             HoleData hole = _field.Hole;
             double toCup = Geometry.Distance(x, y, hole.CupX, hole.CupY);
             if (toCup < TapInDistance && BotMath.HasClearRoll(_field, x, y, hole.CupX, hole.CupY)) return 1.0 + 0.02 * toCup;
+
+            if (TryGetBellyValue(x, y, out double held)) return held;
 
             double fx = (x - _left) / CellSize - 0.5;
             double fy = y / CellSize - 0.5;
@@ -98,6 +112,41 @@ namespace CatGames.CatGolf.Bots
             }
 
             return bestCell;
+        }
+
+        private MochiData BellyOf(int cell)
+        {
+            return _field.Hole.Mochis[(cell - _floorCells) / BellyCells];
+        }
+
+        private double BellyReach(MochiData mochi)
+        {
+            return mochi.Radius + _field.Tuning.BallRadius;
+        }
+
+        private double BellyAngle(int cell)
+        {
+            return (cell - _floorCells) % BellyCells * 2.0 * Math.PI / BellyCells;
+        }
+
+        private bool TryGetBellyValue(double x, double y, out double value)
+        {
+            value = 0.0;
+            for (int i = 0; i < _field.Hole.Mochis.Length; i++)
+            {
+                MochiData mochi = _field.Hole.Mochis[i];
+                if (Geometry.Distance(x, y, mochi.X, mochi.Y) > BellyReach(mochi) + BellyGap) continue;
+                double turn = Math.Atan2(y - mochi.Y, x - mochi.X) / (2.0 * Math.PI);
+                double at = (turn - Math.Floor(turn)) * BellyCells;
+                int first = _floorCells + i * BellyCells + (int)at % BellyCells;
+                int second = _floorCells + i * BellyCells + ((int)at + 1) % BellyCells;
+                if (!IsPlace[first] && !IsPlace[second]) return false;
+                double part = !IsPlace[first] ? 1.0 : !IsPlace[second] ? 0.0 : at - Math.Floor(at);
+                value = Values[first] * (1.0 - part) + Values[second] * part;
+                return true;
+            }
+
+            return false;
         }
 
         private double NearestValue(double x, double y, int column, int row)
