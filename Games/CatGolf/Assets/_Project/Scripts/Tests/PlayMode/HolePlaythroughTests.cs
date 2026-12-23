@@ -1,0 +1,73 @@
+#if UNITY_EDITOR
+using System.Collections;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
+using CatGames.CatGolf.Sim;
+using TouchPhase = UnityEngine.InputSystem.TouchPhase;
+
+namespace CatGames.CatGolf.Tests.PlayMode
+{
+    /// <summary>아홉 홀을 진짜 입력으로 끝까지 한다: 당겨서 톡, 눌러서 느려지면 골라서 치기, 홀인. 막히는 홀이 없는지 본다.</summary>
+    public sealed class HolePlaythroughTests : HoleSceneTestBase
+    {
+        private const int Tries = 8;
+        private const float PounceLength = 12f;
+        private const float WideEnough = 15f;
+
+        [UnityTest]
+        public IEnumerator Hole_PlayedByTouch_IsHoled([Values(1, 2, 3, 4, 6, 11, 20, 22, 36)] int number)
+        {
+            (double degrees, double range) = HoleBot.RouteOf(number);
+            yield return LoadHole(number);
+            var bot = new HoleBot();
+            int tries = 0;
+            for (; tries < Tries && !Play.Session.IsHoled; tries++)
+            {
+                if (tries > 0) Runner.Restart();
+                yield return Pull(PullFor(degrees, range));
+                Assert.AreEqual(1, Play.Session.Strokes);
+                yield return Touch(First, TouchPhase.Began, Vector2.zero);
+
+                // 처음 몇 판은 넉넉한 때를 기다리고, 그래도 안 되면 좁은 때라도 친다
+                float width = tries < Tries / 2 ? WideEnough : 1f;
+                yield return WaitUntil(() => !Play.Session.IsRolling || bot.TryFind(Play) && bot.Width >= width, "좋은 때");
+                Vector2 pull = -Toward(bot.Degrees) * PounceLength;
+                yield return Touch(First, TouchPhase.Moved, pull);
+                yield return Touch(First, TouchPhase.Ended, pull);
+                yield return WaitUntil(() => !Play.Session.IsRolling, "공이 서기");
+            }
+
+            Assert.IsTrue(Play.Session.IsHoled, "못 넣은 홀 " + number);
+            Assert.AreEqual(1, Play.Session.Strokes);
+            TestContext.WriteLine("홀 " + number + ": " + tries + "번째 판, 덮친 틱 " + Stroke.ContactTick + ", 폭 " + bot.Width + "도");
+        }
+
+        [UnityTest]
+        public IEnumerator Touch_AfterHoled_OpensTheNextHoleOnlyAfterAWhile()
+        {
+            yield return LoadHole(1);
+            for (int i = 0; i < Tries && !Play.Session.IsHoled; i++)
+            {
+                if (i > 0) Runner.Restart();
+                yield return Pull(PullFor(StraightDegrees(), 7.0));
+                yield return WaitUntil(() => !Play.Session.IsRolling, "공이 서기");
+            }
+
+            Assert.IsTrue(Play.Session.IsHoled);
+            yield return Pull(Vector2.zero);
+            Assert.AreEqual(1, Game.HoleNumber);
+            yield return new WaitForSeconds(1.4f);
+            yield return Pull(Vector2.zero);
+            Assert.AreEqual(2, Game.HoleNumber);
+            Assert.AreEqual(0, Play.Session.Strokes, "넘긴 손가락이 다음 홀을 치지 않는다");
+        }
+
+        private double StraightDegrees()
+        {
+            HoleData hole = Play.Field.Hole;
+            return Mathf.Atan2((float)(hole.CupY - hole.TeeY), (float)(hole.CupX - hole.TeeX)) * Mathf.Rad2Deg;
+        }
+    }
+}
+#endif

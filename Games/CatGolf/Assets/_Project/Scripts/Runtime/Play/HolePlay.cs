@@ -1,0 +1,247 @@
+using System;
+using UnityEngine;
+using CatGames.CatGolf.Data;
+using CatGames.CatGolf.Sim;
+
+namespace CatGames.CatGolf.Play
+{
+    /// <summary>
+    /// 사람이 하는 한 홀: 손가락의 당김을 톡과 덮치기로 바꾸고, 화면의 시간을 틱으로 바꾼다.
+    /// 규칙은 HoleSession 이, 그림은 뷰가 맡는다. 씬도 입력 기기도 모른다. 만든 뒤에는 할당하지 않는다.
+    /// </summary>
+    public sealed class HolePlay
+    {
+        // 화면이 오래 멎었다 돌아와도 공이 뛰어넘지 않게 한다
+        private const float LongestFrame = 0.1f;
+        private const float TickTime = (float)SimClock.Dt;
+
+        private readonly ShotTuning _tuning;
+        private readonly SlowTime _slow;
+        private readonly bool _showsWholePath;
+        private readonly BallTrail _lastTrail = new BallTrail();
+        private readonly BallTrail _teeTrail = new BallTrail();
+        private Grip _grip;
+        private float _intoTick;
+
+        /// <param name="showsWholePath">흰 점을 끝까지 보인다 (가르치는 홀).</param>
+        public HolePlay(HoleData hole, ShotTuning tuning, FeelSettingsAsset feel, bool showsWholePath)
+        {
+            _tuning = tuning;
+            _slow = new SlowTime(feel);
+            _showsWholePath = showsWholePath;
+            Field = new Field(hole, tuning);
+            var map = new WalkMap(Field);
+            Session = new HoleSession(Field, map);
+            Preview = new ShotPreview(Field, map);
+            Gesture = new PullGesture(feel);
+            Trail = _teeTrail;
+        }
+
+        // 손가락이 하고 있는 일. 닿은 순간 정해지고 뗄 때까지 바뀌지 않는다.
+        private enum Grip
+        {
+            None,
+            Tap,
+            Pounce,
+        }
+
+        public Field Field { get; }
+
+        /// <summary>규칙의 상태. 뷰는 읽기만 한다.</summary>
+        public HoleSession Session { get; }
+
+        /// <summary>겨눈 톡의 미리보기. HasShot 일 때와 그 톡이 구르는 동안 맞다.</summary>
+        public ShotPreview Preview { get; }
+        public PullGesture Gesture { get; }
+
+        /// <summary>손가락이 톡이나 덮치기를 쥐고 있는가.</summary>
+        public bool IsHeld => _grip != Grip.None;
+
+        /// <summary>톡을 겨누는 중이다 (아직 덜 당겼을 수 있다).</summary>
+        public bool IsAiming => _grip == Grip.Tap;
+
+        /// <summary>떼면 칠 만큼 당겼다.</summary>
+        public bool HasShot { get; private set; }
+
+        /// <summary>겨눈 톡, 또는 마지막으로 친 톡.</summary>
+        public ShotInput Shot { get; private set; }
+
+        /// <summary>덮치기를 누르고 있다. 아직 안 닿을 수도 있다.</summary>
+        public bool IsPouncing => _grip == Grip.Pounce;
+
+        /// <summary>지금 떼면 나갈 덮치기.</summary>
+        public PounceInput Pounce { get; private set; }
+
+        /// <summary>지금 떼면 덮친다. 그때 공이 갈 길이 PounceTrack 이고 0 틱이 발이 닿는 순간이다.</summary>
+        public bool HasPounceTrack { get; private set; }
+        public BallTrack PounceTrack { get; } = new BallTrack();
+
+        /// <summary>바로 앞 타의 공이 지나간 길. 다시 하기 뒤에는 앞 판의 첫 타다: 다음에 칠 것이 첫 타라서다.</summary>
+        public BallTrail Trail { get; private set; }
+
+        /// <summary>앞 틱에서 지금 틱까지의 어디를 그릴까 (0–1).</summary>
+        public float Blend => Session.IsRolling ? Mathf.Clamp01(_intoTick / TickTime) : 1f;
+
+        /// <summary>화면의 시간이 흐르는 배율.</summary>
+        public float TimeScale => Session.IsRolling ? _slow.GetScale(Session.Stroke, out _) : 1f;
+
+        /// <summary>구르던 공이 멈춰 서 있다 (앱이 뒤로 갔다). 다음 누름이 풀고, 그 누름은 덮치기가 아니다.</summary>
+        public bool IsSuspended { get; private set; }
+
+        /// <summary>저절로 느려지기를 켰는가. 다음 톡부터 듣는다.</summary>
+        public bool IsAutoSlowOn
+        {
+            get => _slow.IsAutoOn;
+            set => _slow.IsAutoOn = value;
+        }
+
+        /// <summary>손가락이 닿았다 (mm, 초). 공이 서 있으면 겨누기, 구르고 있으면 덮치기다.</summary>
+        public void Press(Vector2 point, double time)
+        {
+            if (IsHeld) return;
+            if (IsSuspended)
+            {
+                IsSuspended = false;
+                return;
+            }
+
+            if (Session.CanTap)
+            {
+                _grip = Grip.Tap;
+            }
+            else if (Session.IsRolling && !Session.Stroke.HasPounced)
+            {
+                _grip = Grip.Pounce;
+                Session.Stroke.PressPounce();
+            }
+            else
+            {
+                return;
+            }
+
+            Gesture.Press(point, time);
+            Read(Gesture.Pull);
+        }
+
+        /// <summary>손가락이 움직였다.</summary>
+        public void Move(Vector2 point, double time)
+        {
+            if (!IsHeld) return;
+            Gesture.Move(point, time);
+            Read(Gesture.Pull);
+        }
+
+        /// <summary>손가락을 떼었다. 톡을 치거나 덮친다.</summary>
+        public void Release(Vector2 point, double time)
+        {
+            if (!IsHeld) return;
+            Read(Gesture.Release(point, time));
+            Grip grip = _grip;
+            _grip = Grip.None;
+            if (grip == Grip.Pounce) Session.ReleasePounce(Pounce);
+            else if (HasShot) Tap();
+            HasShot = false;
+            HasPounceTrack = false;
+        }
+
+        /// <summary>쥔 것을 없던 일로 한다. 덮칠 기회는 남는다.</summary>
+        public void Drop()
+        {
+            if (_grip == Grip.Pounce) Session.Stroke.CancelPounce();
+            _grip = Grip.None;
+            HasShot = false;
+            HasPounceTrack = false;
+        }
+
+        /// <summary>앱이 뒤로 갔다. 쥔 것을 놓고, 구르던 공은 그 자리에 멈춰 둔다.</summary>
+        public void Suspend()
+        {
+            Drop();
+            IsSuspended = Session.IsRolling;
+        }
+
+        /// <summary>첫 타로 되돌린다. 언제든 된다.</summary>
+        public void Restart()
+        {
+            Drop();
+            IsSuspended = false;
+            if (Session.IsRolling) KeepTrail();
+            Trail = _teeTrail;
+            Session.Restart();
+        }
+
+        /// <summary>실제 시간이 흘렀다. 배율이 바뀌는 순간마다 나눠 가므로 프레임의 길이가 결과를 바꾸지 않는다.</summary>
+        public void Advance(float seconds)
+        {
+            if (IsSuspended) return;
+            Stroke stroke = Session.Stroke;
+            float left = Math.Min(seconds, LongestFrame);
+            while (left > 0f && Session.IsRolling)
+            {
+                float scale = _slow.GetScale(stroke, out float scaleLeft);
+                float toTick = (TickTime - _intoTick) / scale;
+                float step = Math.Min(left, Math.Min(toTick, scaleLeft));
+                _slow.Pass(stroke, step);
+                left -= step;
+                if (step < toTick) _intoTick += step * scale;
+                else Tick();
+            }
+
+            if (IsPouncing) PreviewPounce();
+        }
+
+        private void Tap()
+        {
+            if (!Session.Tap(Shot)) return;
+            _intoTick = 0f;
+            _slow.Begin(Shot.Range);
+        }
+
+        private void Tick()
+        {
+            _intoTick = 0f;
+            Session.Tick();
+            if (Session.IsRolling)
+            {
+                _slow.Observe(Session.Stroke);
+                return;
+            }
+
+            // 누른 채 공이 서면 아무 일도 없다. 그 손가락은 떼었다 다시 대야 듣는다.
+            Drop();
+            KeepTrail();
+            Trail = _lastTrail;
+        }
+
+        private void KeepTrail()
+        {
+            _lastTrail.Record(Session.Stroke);
+            if (Session.Strokes == 1) _teeTrail.Record(Session.Stroke);
+        }
+
+        // 당김을 지금 하는 일의 입력으로 읽는다. 나가는 쪽은 당긴 쪽의 반대다.
+        private void Read(Vector2 pull)
+        {
+            bool isPulled = Gesture.IsPulled(pull);
+            if (_grip == Grip.Pounce)
+            {
+                Pounce = isPulled ? PounceInput.BatToward(-pull.x, -pull.y) : PounceInput.Catch;
+                PreviewPounce();
+                return;
+            }
+
+            bool hadShot = HasShot;
+            HasShot = isPulled;
+            if (!isPulled) return;
+            ShotInput shot = ShotInput.FromPull(-pull.x, -pull.y, Gesture.StrengthOf(pull), _tuning);
+            if (hadShot && shot.Equals(Shot)) return;
+            Shot = shot;
+            Preview.Compute(Session.BallX, Session.BallY, shot, _showsWholePath);
+        }
+
+        private void PreviewPounce()
+        {
+            HasPounceTrack = Session.Stroke.IsAimingPounce && Session.Stroke.TryPreviewPounce(Pounce, PounceTrack);
+        }
+    }
+}

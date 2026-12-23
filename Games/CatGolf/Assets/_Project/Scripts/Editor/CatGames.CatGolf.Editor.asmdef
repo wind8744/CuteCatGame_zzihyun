@@ -5,7 +5,10 @@
     "CatGames.CatGolf",
     "CatGames.CatGolf.Sim",
     "CatGames.CatGolf.Bots",
-    "CatGames.Core"
+    "CatGames.Core",
+    "CatGames.UI",
+    "UnityEngine.UI",
+    "Unity.InputSystem"
   ],
   "includePlatforms": [
     "Editor"

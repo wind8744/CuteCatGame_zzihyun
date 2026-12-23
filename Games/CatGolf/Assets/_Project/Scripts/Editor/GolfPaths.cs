@@ -20,5 +20,10 @@ namespace CatGames.CatGolf.Editor
         public const string ShotTuningText = TextFolder + "/ShotTuning.txt";
 
         public const string ShotTuning = DataFolder + "/SO_ShotTuning_Main.asset";
+        public const string FeelSettings = DataFolder + "/SO_FeelSettings_Main.asset";
+
+        // 임시 판 (S1b). 정식 씬과 홀 에셋이 들어오면 지운다. 빌드 목록에는 넣지 않는다.
+        public const string ProtoScene = ScenesFolder + "/ProtoHole.unity";
+        public const string ProtoHoles = DataFolder + "/SO_ProtoHoles_Main.asset";
     }
 }

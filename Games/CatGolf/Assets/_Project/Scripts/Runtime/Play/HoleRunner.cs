@@ -1,0 +1,117 @@
+using System;
+using UnityEngine;
+using CatGames.CatGolf.Data;
+using CatGames.CatGolf.Sim;
+
+namespace CatGames.CatGolf.Play
+{
+    /// <summary>한 홀을 씬에 잇는다: 누르는 판의 손가락, 화면의 시간, 앱의 수명. 진행은 HolePlay 가 한다.</summary>
+    [DefaultExecutionOrder(ExecutionOrder)]
+    public sealed class HoleRunner : MonoBehaviour
+    {
+        // EventSystem 이 이번 프레임의 손가락을 나눠 준 뒤에 시간을 보낸다. 그래야 누름이 한 프레임 늦지 않는다.
+        private const int ExecutionOrder = 100;
+
+        [SerializeField] private ShotTuningAsset _tuning;
+        [SerializeField] private FeelSettingsAsset _feel;
+        [SerializeField] private AimPad _pad;
+
+        private bool _isAutoSlowOn = true;
+
+        /// <summary>열린 홀. 열기 전에는 null 이다.</summary>
+        public HolePlay Play { get; private set; }
+
+        /// <summary>1 mm 의 픽셀 수. 테스트와 캡처가 폰의 촘촘함으로 바꿔 끼운다.</summary>
+        public float PixelsPerMillimeter { get; internal set; }
+
+        /// <summary>저절로 느려지기 (설정). 다음 홀에도 이어진다.</summary>
+        public bool IsAutoSlowOn
+        {
+            get => _isAutoSlowOn;
+            set
+            {
+                _isAutoSlowOn = value;
+                if (Play != null) Play.IsAutoSlowOn = value;
+            }
+        }
+
+        /// <summary>공이 들어간 뒤 판을 눌렀다.</summary>
+        public event Action TouchedAfterHole;
+
+        private void Awake()
+        {
+            PixelsPerMillimeter = ScreenRuler.PixelsPerMillimeter;
+        }
+
+        private void OnEnable()
+        {
+            _pad.Pressed += OnPadPressed;
+            _pad.Moved += OnPadMoved;
+            _pad.Released += OnPadReleased;
+            _pad.Lost += OnPadLost;
+        }
+
+        private void OnDisable()
+        {
+            _pad.Pressed -= OnPadPressed;
+            _pad.Moved -= OnPadMoved;
+            _pad.Released -= OnPadReleased;
+            _pad.Lost -= OnPadLost;
+        }
+
+        private void Update()
+        {
+            if (Play == null) return;
+            Play.Advance(Time.deltaTime);
+
+            // 쥔 채 공이 섰으면 그 손가락을 잊는다. 다른 손가락이 바로 겨눌 수 있다.
+            if (!Play.IsHeld) _pad.Forget();
+        }
+
+        private void OnApplicationFocus(bool hasFocus)
+        {
+            if (!hasFocus) Play?.Suspend();
+        }
+
+        private void OnApplicationPause(bool isPaused)
+        {
+            if (isPaused) Play?.Suspend();
+        }
+
+        /// <summary>홀을 연다. 고양이의 길 표를 만드느라 0.2초까지 걸린다.</summary>
+        public void Open(HoleData hole, bool showsWholePath)
+        {
+            _pad.Forget();
+            Play = new HolePlay(hole, _tuning.ToTuning(), _feel, showsWholePath) { IsAutoSlowOn = _isAutoSlowOn };
+        }
+
+        /// <summary>첫 타로 되돌린다. 쥐고 있던 손가락은 떼었다 다시 대야 듣는다.</summary>
+        public void Restart()
+        {
+            _pad.Forget();
+            Play.Restart();
+        }
+
+        private void OnPadPressed(Vector2 point)
+        {
+            if (Play == null) return;
+            if (Play.Session.IsHoled) TouchedAfterHole?.Invoke();
+            else Play.Press(point / PixelsPerMillimeter, Time.realtimeSinceStartupAsDouble);
+        }
+
+        private void OnPadMoved(Vector2 point)
+        {
+            Play?.Move(point / PixelsPerMillimeter, Time.realtimeSinceStartupAsDouble);
+        }
+
+        private void OnPadReleased(Vector2 point)
+        {
+            Play?.Release(point / PixelsPerMillimeter, Time.realtimeSinceStartupAsDouble);
+        }
+
+        private void OnPadLost()
+        {
+            Play?.Drop();
+        }
+    }
+}

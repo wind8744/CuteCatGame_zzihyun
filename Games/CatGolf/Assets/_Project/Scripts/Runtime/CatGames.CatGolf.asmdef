@@ -2,7 +2,11 @@
   "name": "CatGames.CatGolf",
   "rootNamespace": "CatGames.CatGolf",
   "references": [
-    "CatGames.CatGolf.Sim"
+    "CatGames.CatGolf.Sim",
+    "CatGames.Core",
+    "CatGames.UI",
+    "UnityEngine.UI",
+    "Unity.InputSystem"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],

@@ -24,10 +24,13 @@ namespace CatGames.CatGolf.Editor
             }
 
             serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            // 손가락과 시간의 시작값은 코드의 기본값이다
+            LoadOrCreate<FeelSettingsAsset>(GolfPaths.FeelSettings);
             AssetDatabase.SaveAssets();
         }
 
-        private static T LoadOrCreate<T>(string path) where T : ScriptableObject
+        internal static T LoadOrCreate<T>(string path) where T : ScriptableObject
         {
             var asset = AssetDatabase.LoadAssetAtPath<T>(path);
             if (asset != null) return asset;

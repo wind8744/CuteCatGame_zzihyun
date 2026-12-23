@@ -7,6 +7,7 @@ using UnityEditor.Build;
 using UnityEngine;
 using CatGames.CatGolf.Data;
 using CatGames.CatGolf.Editor;
+using CatGames.CatGolf.Proto;
 using CatGames.CatGolf.Sim;
 
 namespace CatGames.CatGolf.Tests.Editor
@@ -59,6 +60,19 @@ namespace CatGames.CatGolf.Tests.Editor
             foreach (PropertyInfo property in typeof(ShotTuning).GetProperties())
             {
                 Assert.AreEqual(property.GetValue(expected), property.GetValue(actual), property.Name + ". 글을 고쳤으면 Build Golf Data 를 다시 돌린다");
+            }
+        }
+
+        [Test]
+        public void ProtoHoles_HaveTheTextsOfTheFiles()
+        {
+            var holes = AssetDatabase.LoadAssetAtPath<ProtoHolesAsset>(GolfPaths.ProtoHoles);
+
+            Assert.AreEqual(9, holes.Count);
+            for (int i = 0; i < holes.Count; i++)
+            {
+                string file = Directory.GetFiles(GolfPaths.HolesFolder, holes[i].Number.ToString("00") + "_*.txt").Single();
+                Assert.AreEqual(File.ReadAllText(file), holes[i].Text, "CatGames > Setup > Rebuild Proto Hole Scene 을 다시 돌린다: " + file);
             }
         }
     }
