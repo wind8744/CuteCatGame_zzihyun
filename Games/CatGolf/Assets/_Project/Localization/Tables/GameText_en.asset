@@ -170,6 +170,186 @@ MonoBehaviour:
     m_Localized: The Last Hole
     m_Metadata:
       m_Items: []
+  - m_Id: 18941698105344
+    m_Localized: Resume
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941706493952
+    m_Localized: Restart
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941706493953
+    m_Localized: Title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941706493954
+    m_Localized: Hole in One
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941706493955
+    m_Localized: Eagle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941706493956
+    m_Localized: Birdie
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941706493957
+    m_Localized: Par
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941706493958
+    m_Localized: Bogey
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941706493959
+    m_Localized: In the Cup
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941870071808
+    m_Localized: The ball shall be tapped. Hitting comes later.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941870071809
+    m_Localized: A fleeing ball may be pounced upon. It started it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941870071810
+    m_Localized: One pounce per tap. We have our dignity.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941870071811
+    m_Localized: Low things are low so that they may be jumped.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941870071812
+    m_Localized: What the wall does is the wall's business.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941870071813
+    m_Localized: Foil shall not be stepped on. Do not ask.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941870071814
+    m_Localized: Mochi returns exactly what Mochi is given. Asleep.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941870071815
+    m_Localized: Where there are two ways, the fun one is correct.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941870071816
+    m_Localized: What happens under the table is unknown above it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941870071817
+    m_Localized: Water is for looking at. The ball may disagree.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941870071818
+    m_Localized: Any passing ball may be batted by anyone. Nabi made this rule.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941870071819
+    m_Localized: In sand, one digs. This is not a choice.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941870071820
+    m_Localized: Visit the island only on business. There is always business.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941870071821
+    m_Localized: A ball given to Nabi is not a gift. It comes back.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941870071822
+    m_Localized: Two streams, one jump. Think about the other.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941870071823
+    m_Localized: Do not wake Mochi at the pond. Merely borrow the belly.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941870071824
+    m_Localized: Nabi will bat toward water. Nabi accepts no liability.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941870071825
+    m_Localized: A fence is not for keeping out. It is for having a gap.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941870071826
+    m_Localized: If box, enter.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941870071827
+    m_Localized: Catnip is not cheating. Even if it is.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941870071828
+    m_Localized: What has stopped shall be pushed. Kkami has already pushed it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941870071829
+    m_Localized: Play is suspended in sunbeams. The ball has not been informed.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941870071830
+    m_Localized: Nothing outside the box is decided inside the box.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941870071831
+    m_Localized: Of two good things, the first one met wins.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941870071832
+    m_Localized: What happens on the wall is decided by the cat on the wall.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941870071833
+    m_Localized: Thanks are not given for help. It is understood.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941870071834
+    m_Localized: We are not lost. This was always the plan.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941870071835
+    m_Localized: It is the ground that is crooked.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941870071836
+    m_Localized: What is caught shall be let go. How else could it be caught again.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941870071837
+    m_Localized: The bunker is not a litter box. One checks anyway.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941870071838
+    m_Localized: The cat on higher ground is right.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941870071839
+    m_Localized: The sun rises in order to warm cats.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941870071840
+    m_Localized: There is foil even here. It was a picnic, they say. We do not forgive it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941870071841
+    m_Localized: A box with wheels is still a box.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941870071842
+    m_Localized: When four cats gather, this book is advisory.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941870071843
+    m_Localized: Put it in, and they roll it back to you. That is why.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

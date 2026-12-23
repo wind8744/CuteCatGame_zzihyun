@@ -4,7 +4,7 @@ using CatGames.UI.Editor;
 namespace CatGames.CatGolf.Editor
 {
     /// <summary>
-    /// 이 게임의 에셋을 한 번에 다시 만든다: 프로젝트 구성, 수치와 홀의 에셋, 현지화, 씬 셋. 두 번 돌려도 같다 (씬은 fileID 만 다르다).
+    /// 이 게임의 에셋을 한 번에 다시 만든다: 프로젝트 구성, 수치, 그림, 소리, 홀의 에셋, 현지화, 씬 셋. 두 번 돌려도 같다 (씬은 fileID 만 다르다).
     /// 배치 모드에서는 `-executeMethod CatGames.CatGolf.Editor.GolfWorldBuilder.Build` 로 부른다.
     /// TMP 필수 리소스가 없으면 TmpEssentials.ImportFromCommandLine 을 먼저 돌린다.
     /// </summary>
@@ -16,6 +16,8 @@ namespace CatGames.CatGolf.Editor
             ProjectSetup.Apply();
             TmpEssentials.BreakHangulAtSpaces();
             GolfDataBuilder.Build();
+            GolfArtBuilder.Build();
+            GolfAudioBuilder.Build();
             HoleBuilder.Build();
             GolfLocalization.Build();
             GolfSceneBuilder.Build();

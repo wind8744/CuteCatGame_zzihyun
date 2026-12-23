@@ -167,6 +167,186 @@ MonoBehaviour:
     m_Key: hole.36
     m_Metadata:
       m_Items: []
+  - m_Id: 18941698105344
+    m_Key: pause.resume
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941706493952
+    m_Key: pause.restart
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941706493953
+    m_Key: pause.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941706493954
+    m_Key: score.ace
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941706493955
+    m_Key: score.eagle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941706493956
+    m_Key: score.birdie
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941706493957
+    m_Key: score.par
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941706493958
+    m_Key: score.bogey
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941706493959
+    m_Key: score.done
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941870071808
+    m_Key: rule.01
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941870071809
+    m_Key: rule.02
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941870071810
+    m_Key: rule.03
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941870071811
+    m_Key: rule.04
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941870071812
+    m_Key: rule.05
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941870071813
+    m_Key: rule.06
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941870071814
+    m_Key: rule.07
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941870071815
+    m_Key: rule.08
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941870071816
+    m_Key: rule.09
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941870071817
+    m_Key: rule.10
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941870071818
+    m_Key: rule.11
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941870071819
+    m_Key: rule.12
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941870071820
+    m_Key: rule.13
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941870071821
+    m_Key: rule.14
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941870071822
+    m_Key: rule.15
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941870071823
+    m_Key: rule.16
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941870071824
+    m_Key: rule.17
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941870071825
+    m_Key: rule.18
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941870071826
+    m_Key: rule.19
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941870071827
+    m_Key: rule.20
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941870071828
+    m_Key: rule.21
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941870071829
+    m_Key: rule.22
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941870071830
+    m_Key: rule.23
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941870071831
+    m_Key: rule.24
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941870071832
+    m_Key: rule.25
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941870071833
+    m_Key: rule.26
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941870071834
+    m_Key: rule.27
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941870071835
+    m_Key: rule.28
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941870071836
+    m_Key: rule.29
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941870071837
+    m_Key: rule.30
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941870071838
+    m_Key: rule.31
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941870071839
+    m_Key: rule.32
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941870071840
+    m_Key: rule.33
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941870071841
+    m_Key: rule.34
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941870071842
+    m_Key: rule.35
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18941870071843
+    m_Key: rule.36
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

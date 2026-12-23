@@ -203,19 +203,68 @@ namespace CatGames.CatGolf.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Buttons_AndKeys_ChangeHoleAndSetting()
+        public IEnumerator DevelopmentTools_ChangeHoleAndSetting()
         {
             yield return LoadHole(1);
-            yield return TapButton("NextButton");
+            yield return TapButton("PauseButton");
+            yield return TapButton("SkipButton");
             Assert.AreEqual(2, Game.HoleNumber);
+            Assert.IsFalse(Game.IsPaused, "다른 홀을 열면 판이 닫힌다");
+            yield return TapButton("PauseButton");
             yield return TapButton("PreviousButton");
+            yield return TapButton("PauseButton");
             yield return TapButton("PreviousButton");
             Assert.AreEqual(36, Game.HoleNumber);
+            yield return TapButton("PauseButton");
             yield return TapButton("SlowButton");
             Assert.IsFalse(Play.IsAutoSlowOn);
             InputSystem.QueueStateEvent(Keyboard, new KeyboardState(Key.RightArrow));
             yield return WaitUntil(() => Game.HoleNumber == 1, "오른쪽 화살 키");
             Assert.IsFalse(Play.IsAutoSlowOn, "설정은 다음 홀에도 이어진다");
+        }
+
+        [UnityTest]
+        public IEnumerator DevelopmentTools_InAReleaseBuild_AreGone()
+        {
+            yield return LoadHole(1);
+            Game.HasTools = false;
+            InputSystem.QueueStateEvent(Keyboard, new KeyboardState(Key.RightArrow));
+            yield return null;
+            yield return null;
+            Assert.AreEqual(1, Game.HoleNumber);
+            yield return TapButton("PauseButton");
+            Assert.IsNotNull(GameObject.Find("ResumeButton"));
+            Assert.IsNull(GameObject.Find("Tools"));
+        }
+
+        [UnityTest]
+        public IEnumerator Pause_WhilePouncing_FreezesTheBallAndKeepsThePounce()
+        {
+            yield return LoadHole(2);
+            yield return Pull(PullFor(LongDegrees, LongRange));
+            yield return Touch(First, TouchPhase.Began, Vector2.zero);
+            yield return WaitUntil(() => Stroke.IsAimingPounce, "닿는 거리");
+            yield return TapButton("PauseButton");
+            int tick = Stroke.CurrentTick;
+            Assert.IsFalse(Play.IsHeld);
+            yield return Touch(First, TouchPhase.Ended, Vector2.zero);
+            yield return Pull(new Vector2(0f, -10f));
+            yield return new WaitForSecondsRealtime(0.2f);
+            Assert.AreEqual(tick, Stroke.CurrentTick, "멈춘 동안 뒤의 판은 듣지 않는다");
+            Assert.IsFalse(Stroke.HasPounced);
+
+            yield return TapButton("ResumeButton");
+            yield return Touch(First, TouchPhase.Began, Vector2.zero);
+            Assert.IsTrue(Play.IsPouncing, "덮칠 기회가 남아 있다");
+        }
+
+        [UnityTest]
+        public IEnumerator Paw_AtTheBottom_LetsAPullStartThere()
+        {
+            yield return LoadHole(1);
+            Middle = PixelOf(GameObject.Find("PounceLeft"));
+            yield return Pull(new Vector2(0f, 12f));
+            Assert.AreEqual(1, Play.Session.Strokes);
         }
 
         // 맥의 한/영 전환이나 하드웨어 키보드 연결은 키보드의 ConfigurationChanged 로 온다. 키보드가 든 액션은 그때 통째로 다시 묶인다.

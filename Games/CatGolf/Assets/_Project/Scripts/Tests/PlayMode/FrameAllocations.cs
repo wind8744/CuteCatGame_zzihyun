@@ -1,0 +1,95 @@
+#if UNITY_EDITOR
+using UnityEngine;
+using UnityEngine.Profiling;
+using CatGames.CatGolf.Play;
+
+namespace CatGames.CatGolf.Tests.PlayMode
+{
+    /// <summary>게임의 스크립트가 도는 동안(Update 의 처음부터 LateUpdate 의 끝까지) 난 관리 메모리 할당을 센다. 테스트의 코루틴과 가상 입력은 그 밖에서 돈다.</summary>
+    [DefaultExecutionOrder(-32000)]
+    internal sealed class FrameAllocations : MonoBehaviour
+    {
+        private Recorder _recorder;
+        private MomentKind _lastMoment;
+        private int _momentFrame;
+        private string _worst = string.Empty;
+
+        /// <summary>마지막에 일어난 일. 할당이 났을 때 어디였는지 적는다.</summary>
+        public MomentKind LastMoment
+        {
+            get => _lastMoment;
+            set
+            {
+                _lastMoment = value;
+                _momentFrame = Frames;
+            }
+        }
+
+        public bool IsOn { get; set; }
+        public int Frames { get; private set; }
+        public int Count { get; private set; }
+        public string Report => Frames + " 프레임, 할당 " + Count + "번. " + _worst;
+
+        private void Awake()
+        {
+            _recorder = Recorder.Get("GC.Alloc");
+            _recorder.enabled = false;
+            gameObject.AddComponent<FrameAllocationsEnd>().Owner = this;
+            gameObject.AddComponent<FrameAllocationsLate>().Owner = this;
+        }
+
+        private void Update()
+        {
+            Begin();
+        }
+
+        public void Begin()
+        {
+            if (!IsOn) return;
+            _recorder.FilterToCurrentThread();
+            _recorder.enabled = true;
+        }
+
+        public void End(string where)
+        {
+            if (!_recorder.enabled) return;
+            _recorder.enabled = false;
+            _recorder.CollectFromAllThreads();
+            int count = _recorder.sampleBlockCount;
+            if (where == "LateUpdate") Frames++;
+            if (count == 0) return;
+            Count += count;
+            if (_worst.Length < 200) _worst += "프레임 " + Frames + ": " + count + " (" + LastMoment + " 뒤 " + (Frames - _momentFrame) + "번째, " + where + "). ";
+        }
+    }
+
+    /// <summary>LateUpdate 의 맨 처음. 테스트의 코루틴이 Update 와 LateUpdate 사이에 돌아 그 사이는 재지 않는다.</summary>
+    [DefaultExecutionOrder(-32000)]
+    internal sealed class FrameAllocationsLate : MonoBehaviour
+    {
+        public FrameAllocations Owner { get; set; }
+
+        private void LateUpdate()
+        {
+            Owner.Begin();
+        }
+    }
+
+    /// <summary>Update 와 LateUpdate 의 맨 끝.</summary>
+    [DefaultExecutionOrder(32000)]
+    internal sealed class FrameAllocationsEnd : MonoBehaviour
+    {
+        public FrameAllocations Owner { get; set; }
+
+        private void Update()
+        {
+            Owner.End("Update");
+        }
+
+        private void LateUpdate()
+        {
+            Owner.End("LateUpdate");
+        }
+    }
+}
+#endif

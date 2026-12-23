@@ -1,0 +1,159 @@
+using UnityEngine;
+using CatGames.CatGolf.Core;
+using CatGames.CatGolf.Data;
+using CatGames.CatGolf.Play;
+using CatGames.Cats;
+using CatGames.Core;
+using CatGames.Core.Settings;
+
+namespace CatGames.CatGolf.View
+{
+    /// <summary>
+    /// 열린 홀을 그린다: 방, 겨눔, 공, 고양이, 덮치기의 표시, 손가락, 잠깐 나는 것, 다가가는 카메라. 상태를 읽기만 하므로 꺼도 결과가 같다.
+    /// 홀을 열 때 만들고 그 뒤로는 할당하지 않는다.
+    /// </summary>
+    public sealed class HoleView : MonoBehaviour
+    {
+        private const float PounceZoom = 1.05f;
+        private const float AceZoom = 1.15f;
+        private const float ZoomSharpness = 11f;
+        private const float AceZoomSharpness = 5f;
+        private const float AceTime = 1.2f;
+        private const float ZoomRest = 0.0005f;
+
+        [SerializeField] private HoleRunner _runner;
+        [SerializeField] private AimPad _pad;
+        [SerializeField] private HoleFraming _framing;
+        [SerializeField] private FeelSettingsAsset _feel;
+        [SerializeField] private PlayArtAsset _art;
+        [SerializeField] private HeroLookAsset _look;
+        [Tooltip("The player's cat. It stays when the hole changes.")]
+        [SerializeField] private CatAnimator _hero;
+        [Tooltip("Copied for each sleeping cat of the hole. Off in the scene.")]
+        [SerializeField] private CatAnimator _mochi;
+
+        private ShapeSprites _shapes;
+        private Camera _camera;
+        private DeviceSettings _settings;
+        private FingerView _finger;
+        private Transform _root;
+        private HolePlay _play;
+        private AimView _aim;
+        private BallView _ball;
+        private HeroView _cat;
+        private MochiView _mochis;
+        private WandView _wand;
+        private PounceView _pounce;
+        private GhostView _ghosts;
+        private EffectView _effects;
+        private GuideCoach _coach;
+        private float _zoom = 1f;
+        private float _aceLeft;
+        private Vector2 _focus;
+
+        /// <summary>안내 손이 보이는가.</summary>
+        public bool IsGuideShown => _finger.IsGuideShown;
+
+        /// <summary>그려진 고양이의 얼굴 가운데 (u). 얼굴이 안 보이는 자세면 false 다.</summary>
+        internal bool TryGetHeroFace(out Vector2 face)
+        {
+            return _cat.TryGetFace(out face);
+        }
+
+        /// <summary>그려진 공의 가운데 (u).</summary>
+        internal Vector2 ShownBall => _ball.Shown;
+
+        /// <summary>공이 아직 티로 들어오거나 되감기는 중이다.</summary>
+        internal bool IsBallArriving => _ball.IsArriving;
+        internal CatAnimator Hero => _hero;
+
+        private void Awake()
+        {
+            _shapes = new ShapeSprites();
+            _camera = _framing.GetComponent<Camera>();
+            _finger = new FingerView(_art, transform, _camera, _feel.CancelDistance);
+        }
+
+        private void OnEnable()
+        {
+            _runner.Happened += OnHappened;
+        }
+
+        private void OnDisable()
+        {
+            _runner.Happened -= OnHappened;
+        }
+
+        private void LateUpdate()
+        {
+            if (_play == null) return;
+            float seconds = Time.deltaTime;
+            PlayPose pose = PlayPose.Read(_play);
+            _aim.Draw();
+            _ball.Draw(pose, seconds);
+            _cat.Draw(pose, _ball.Ground, seconds);
+            _mochis.Draw(seconds);
+            _wand.Draw(seconds);
+            _effects.Draw(_cat.Feet, seconds);
+            bool isCalm = _settings.IsReduceShakeOn;
+            bool isSlow = _play.TimeScale < 1f || _play.IsHitStopped;
+            _ghosts.Draw(isSlow && !isCalm, _hero.Renderer, _ball.Renderer, seconds);
+            _pounce.Draw(pose, _cat.Feet, _ball.Shown, seconds);
+            _aceLeft = _play.Session.IsHoled ? Mathf.Max(0f, _aceLeft - seconds) : 0f;
+            Push(isSlow && !isCalm, !isCalm && _aceLeft > 0f, seconds);
+            _finger.Draw(_runner, _pad, _coach.Read(pose.Ball, seconds), seconds);
+        }
+
+        private void OnDestroy()
+        {
+            _shapes.Dispose();
+        }
+
+        /// <summary>막 연 홀을 그리기 시작한다. picture 가 없으면 방을 도형으로 그린다.</summary>
+        public void Show(int holeNumber, Sprite picture)
+        {
+            if (_root != null) Destroy(_root.gameObject);
+            _settings = Services.Get<DeviceSettings>();
+            _play = _runner.Play;
+            _root = new GameObject("Hole").transform;
+            _root.SetParent(transform, false);
+            _camera.backgroundColor = ShapePalette.Outside;
+            _framing.LookAt(_play.Field.Hole);
+            _zoom = 1f;
+            _aceLeft = 0f;
+            new RoomView(_art, _shapes, _root, _play.Field.Hole, _play.Field.Tuning, picture);
+            _aim = new AimView(_art, _look, _root, _play);
+            _ball = new BallView(_art, _root, _play);
+            _cat = new HeroView(_art, _look, _hero, _root, _play);
+            _mochis = new MochiView(_mochi, _root, _play.Field.Hole);
+            _wand = new WandView(_art, _root, _play.Field.Hole);
+            _pounce = new PounceView(_art, _shapes, _root, _play, _camera);
+            _ghosts = new GhostView(_art, _root);
+            _effects = new EffectView(_art, _look, _root, _play);
+            _coach = new GuideCoach(_play, Services.Get<GameFlow>(), holeNumber);
+        }
+
+        private void OnHappened(GolfMoment moment)
+        {
+            if (_play != _runner.Play) return;
+            bool isIn = moment.Kind == MomentKind.Holed || moment.Kind == MomentKind.Dunked;
+            if (isIn && _play.Session.Strokes == 1) _aceLeft = AceTime;
+            _ball.Hear(moment);
+            _cat.Hear(moment);
+            _mochis.Hear(moment);
+            _wand.Hear(moment);
+            _effects.Hear(moment, _cat.Feet);
+            _coach.Hear(moment);
+        }
+
+        private void Push(bool isPouncing, bool isAce, float seconds)
+        {
+            if (isPouncing) _focus = _ball.Ground;
+            else if (isAce) _focus = new Vector2((float)_play.Field.Hole.CupX, (float)_play.Field.Hole.CupY);
+            float target = isAce ? AceZoom : isPouncing ? PounceZoom : 1f;
+            _zoom = Mathf.Lerp(_zoom, target, 1f - Mathf.Exp(-(isAce ? AceZoomSharpness : ZoomSharpness) * seconds));
+            if (Mathf.Abs(_zoom - target) < ZoomRest) _zoom = target;
+            _framing.Push(_zoom, _focus);
+        }
+    }
+}

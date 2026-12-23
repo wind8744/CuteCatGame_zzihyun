@@ -15,6 +15,12 @@ MonoBehaviour:
   m_GroupName: Localization-Assets-Locale_en
   m_GUID: f6322f54f24734638aa91b4a089a99af
   m_SerializeEntries:
+  - m_GUID: ede4ad7093bc84539a1b69ee2b04cf78
+    m_Address: SPR_Logo_En
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-en
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: f6449c3b8f3464e3984e63a0f1b0e8c9
     m_Address: FNT_FredokaOne_SDF
     m_ReadOnly: 1

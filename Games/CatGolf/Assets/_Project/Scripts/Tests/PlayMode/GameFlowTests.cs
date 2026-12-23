@@ -5,6 +5,7 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
+using UnityEngine.UI;
 using CatGames.CatGolf.Core;
 using CatGames.CatGolf.Data;
 using CatGames.Core;
@@ -23,7 +24,7 @@ namespace CatGames.CatGolf.Tests.PlayMode
             ColdStart(language);
             yield return SceneManager.LoadSceneAsync(SceneNames.Boot, LoadSceneMode.Single);
             yield return WaitForScene(SceneNames.Title);
-            AssertLabel("Name", isKorean ? "홀인냥" : "Paw in One", isKorean);
+            Assert.AreEqual(isKorean ? "SPR_Logo_Ko" : "SPR_Logo_En", GameObject.Find("Logo").GetComponent<Image>().sprite.name);
             AssertLabel("Label", isKorean ? "시작" : "Start", isKorean);
 
             yield return TapButton("StartButton");
@@ -31,13 +32,28 @@ namespace CatGames.CatGolf.Tests.PlayMode
             yield return FindHole();
             Assert.AreEqual(HoleNumbers.First, Game.HoleNumber);
             Assert.AreEqual("1", LabelOf("HoleNumber").text);
-            Assert.AreEqual("0/2", LabelOf("Strokes").text);
+            Assert.AreEqual("0", LabelOf("Strokes").text);
+            Assert.AreEqual("2", LabelOf("Par").text);
             AssertLabel("HoleName", isKorean ? "첫 톡" : "First Tap", isKorean);
 
-            yield return TapButton("NextButton");
+            AssertLabel("Rule", isKorean ? "공은 톡 친다. 세게 치는 법은 나중에 배운다." : "The ball shall be tapped. Hitting comes later.", isKorean);
+            Game.Open(2);
+            yield return null;
             AssertLabel("HoleName", isKorean ? "한 번 더" : "Once More", isKorean);
             yield return Pull(new Vector2(0f, -10f));
             Assert.AreEqual(1, Play.Session.Strokes, "열린 홀을 바로 할 수 있다");
+        }
+
+        [UnityTest]
+        public IEnumerator Pause_ToTitle_GoesBackWithTimeRunning()
+        {
+            yield return LoadHole(2);
+            yield return TapButton("PauseButton");
+            Assert.IsTrue(Game.IsPaused);
+            Assert.AreEqual(0f, Time.timeScale);
+            yield return TapButton("TitleButton");
+            yield return WaitForScene(SceneNames.Title);
+            Assert.AreEqual(1f, Time.timeScale);
         }
 
         [UnityTest]

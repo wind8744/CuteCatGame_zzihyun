@@ -21,3 +21,4 @@ MonoBehaviour:
   _autoScale: 0.35
   _autoTime: 0.8
   _autoLeastRange: 3
+  _hitStopTime: 0.06

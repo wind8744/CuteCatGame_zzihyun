@@ -17,6 +17,7 @@ namespace CatGames.CatGolf.Play
         [SerializeField] private AimPad _pad;
 
         private bool _isAutoSlowOn = true;
+        private MomentWatch _watch;
 
         /// <summary>열린 홀. 열기 전에는 null 이다.</summary>
         public HolePlay Play { get; private set; }
@@ -34,6 +35,9 @@ namespace CatGames.CatGolf.Play
                 if (Play != null) Play.IsAutoSlowOn = value;
             }
         }
+
+        /// <summary>이번 프레임에 일어난 일. 시간이 흐른 바로 뒤, 그리기(LateUpdate) 앞에 알린다.</summary>
+        public event Action<GolfMoment> Happened;
 
         /// <summary>공이 들어간 뒤 판을 눌렀다.</summary>
         public event Action TouchedAfterHole;
@@ -63,6 +67,7 @@ namespace CatGames.CatGolf.Play
         {
             if (Play == null) return;
             Play.Advance(Time.deltaTime);
+            _watch.Step();
 
             // 쥔 채 공이 섰으면 그 손가락을 잊는다. 다른 손가락이 바로 겨눌 수 있다.
             if (!Play.IsHeld) _pad.Forget();
@@ -83,6 +88,15 @@ namespace CatGames.CatGolf.Play
         {
             _pad.Forget();
             Play = new HolePlay(hole, _tuning.ToTuning(), _feel, showsWholePath) { IsAutoSlowOn = _isAutoSlowOn };
+            _watch = new MomentWatch(Play);
+            _watch.Happened += OnHappened;
+        }
+
+        /// <summary>쥔 손가락을 놓는다 (일시정지). 톡도 덮치기도 나가지 않고 기회는 남는다.</summary>
+        public void Drop()
+        {
+            _pad.Forget();
+            Play?.Drop();
         }
 
         /// <summary>첫 타로 되돌린다. 쥐고 있던 손가락은 떼었다 다시 대야 듣는다.</summary>
@@ -90,6 +104,11 @@ namespace CatGames.CatGolf.Play
         {
             _pad.Forget();
             Play.Restart();
+        }
+
+        private void OnHappened(GolfMoment moment)
+        {
+            Happened?.Invoke(moment);
         }
 
         private void OnPadPressed(Vector2 point)

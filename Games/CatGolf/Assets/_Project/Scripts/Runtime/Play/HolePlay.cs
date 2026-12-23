@@ -17,17 +17,20 @@ namespace CatGames.CatGolf.Play
 
         private readonly ShotTuning _tuning;
         private readonly SlowTime _slow;
+        private readonly float _hitStopTime;
         private readonly bool _showsWholePath;
         private readonly BallTrail _lastTrail = new BallTrail();
         private readonly BallTrail _teeTrail = new BallTrail();
         private Grip _grip;
         private float _intoTick;
+        private float _hitStopLeft;
 
         /// <param name="showsWholePath">흰 점을 끝까지 보인다 (가르치는 홀).</param>
         public HolePlay(HoleData hole, ShotTuning tuning, FeelSettingsAsset feel, bool showsWholePath)
         {
             _tuning = tuning;
             _slow = new SlowTime(feel);
+            _hitStopTime = feel.HitStopTime;
             _showsWholePath = showsWholePath;
             Field = new Field(hole, tuning);
             var map = new WalkMap(Field);
@@ -84,6 +87,15 @@ namespace CatGames.CatGolf.Play
 
         /// <summary>화면의 시간이 흐르는 배율.</summary>
         public float TimeScale => Session.IsRolling ? _slow.GetScale(Session.Stroke, out _) : 1f;
+
+        /// <summary>치는 발이 공에 닿은 순간의 짧은 멈춤이다 (허브 §12). 화면의 시간만 서고 틱은 그대로다.</summary>
+        public bool IsHitStopped => _hitStopLeft > 0f;
+
+        /// <summary>다시 한 수. 첫 타의 수가 같은 두 판을 가려낸다.</summary>
+        public int Restarts { get; private set; }
+
+        /// <summary>당긴 정도 (0–1). 뗀 뒤에는 뗄 때의 것이다.</summary>
+        public float Strength => Gesture.StrengthOf(Gesture.Pull);
 
         /// <summary>구르던 공이 멈춰 서 있다 (앱이 뒤로 갔다). 다음 누름이 풀고, 그 누름은 덮치기가 아니다.</summary>
         public bool IsSuspended { get; private set; }
@@ -168,6 +180,8 @@ namespace CatGames.CatGolf.Play
             IsSuspended = false;
             if (Session.IsRolling) KeepTrail();
             Trail = _teeTrail;
+            _hitStopLeft = 0f;
+            Restarts++;
             Session.Restart();
         }
 
@@ -179,6 +193,14 @@ namespace CatGames.CatGolf.Play
             float left = Math.Min(seconds, LongestFrame);
             while (left > 0f && Session.IsRolling)
             {
+                if (_hitStopLeft > 0f)
+                {
+                    float held = Math.Min(left, _hitStopLeft);
+                    _hitStopLeft -= held;
+                    left -= held;
+                    continue;
+                }
+
                 float scale = _slow.GetScale(stroke, out float scaleLeft);
                 float toTick = (TickTime - _intoTick) / scale;
                 float step = Math.Min(left, Math.Min(toTick, scaleLeft));
@@ -195,6 +217,7 @@ namespace CatGames.CatGolf.Play
         {
             if (!Session.Tap(Shot)) return;
             _intoTick = 0f;
+            _hitStopLeft = 0f;
             _slow.Begin(Shot.Range);
         }
 
@@ -205,6 +228,7 @@ namespace CatGames.CatGolf.Play
             if (Session.IsRolling)
             {
                 _slow.Observe(Session.Stroke);
+                if (Session.Stroke.CurrentTick == Session.Stroke.ContactTick && Pounce.Kind == PounceKind.Bat) _hitStopLeft = _hitStopTime;
                 return;
             }
 

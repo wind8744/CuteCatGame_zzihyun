@@ -27,6 +27,10 @@ namespace CatGames.CatGolf.Data
         [Tooltip("Taps weaker than this (units) do not slow down by themselves.")]
         [SerializeField] private float _autoLeastRange = 3f;
 
+        [Header("Hit stop")]
+        [Tooltip("The screen's time stands still this long when the paw bats the ball, in seconds.")]
+        [SerializeField] private float _hitStopTime = 0.06f;
+
         public float CancelDistance => _cancelDistance;
         public float FullDistance => _fullDistance;
         public float SlipTime => _slipTime;
@@ -36,5 +40,6 @@ namespace CatGames.CatGolf.Data
         public float AutoScale => _autoScale;
         public float AutoTime => _autoTime;
         public float AutoLeastRange => _autoLeastRange;
+        public float HitStopTime => _hitStopTime;
     }
 }

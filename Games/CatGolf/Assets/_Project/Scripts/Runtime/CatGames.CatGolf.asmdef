@@ -3,6 +3,7 @@
   "rootNamespace": "CatGames.CatGolf",
   "references": [
     "CatGames.CatGolf.Sim",
+    "CatGames.Cats",
     "CatGames.Core",
     "CatGames.Core.Localization",
     "CatGames.Services",

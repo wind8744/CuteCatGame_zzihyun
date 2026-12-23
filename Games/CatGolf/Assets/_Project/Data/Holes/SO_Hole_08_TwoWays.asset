@@ -15,4 +15,5 @@ MonoBehaviour:
   _number: 8
   _showsWholePath: 0
   _stamp: 0x5EB16E1C90E60494
+  _picture: {fileID: 21300000, guid: 04919bbc11dbb4f7894a6bd5262f8e91, type: 3}
   _text: "# \uB450 \uAC08\uB798 / Two Ways\n# \uC815\uD558\uB294 \uAC83: \uC5B4\uB290 \uAE38\nsize 9 13\npar 3\ntee 0.2 1.4\ncup -2.4 10.2\nwall high -3.8 0.4 3.8 0.4 3.8 11.6 -3.8 11.6 close\nwall high -0.8 6.0 3.8 6.0\nwall low -3.8 6.0 -2.2 6.0\nwall high -2.2 6.0 -2.2 8.2\n"

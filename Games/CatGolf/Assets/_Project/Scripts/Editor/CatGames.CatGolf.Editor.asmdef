@@ -5,6 +5,8 @@
     "CatGames.CatGolf",
     "CatGames.CatGolf.Sim",
     "CatGames.CatGolf.Bots",
+    "CatGames.Cats",
+    "CatGames.Cats.Editor",
     "CatGames.Core",
     "CatGames.UI",
     "UnityEngine.UI",

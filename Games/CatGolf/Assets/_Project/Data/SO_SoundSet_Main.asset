@@ -1,0 +1,303 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 720360c76d6f6464b9100a85d8af1eaf, type: 3}
+  m_Name: SO_SoundSet_Main
+  m_EditorClassIdentifier: CatGames.CatGolf::CatGames.CatGolf.Audio.SoundSetAsset
+  _cues:
+  - _clips:
+    - {fileID: 8300000, guid: 461889330f652484aa7e6cbebf03f0ca, type: 3}
+    - {fileID: 8300000, guid: 8f370d3bd981d453fb48596f378806db, type: 3}
+    - {fileID: 8300000, guid: df0c96b18d7ad4d099d62390e7b034e6, type: 3}
+    _volume: 0.58
+    _pitchJitter: 0.03
+    _maxVoices: 2
+    _minInterval: 0.05
+    _priority: 6
+    _loop: 0
+  - _clips:
+    - {fileID: 8300000, guid: e8620a00a040f46faa2bec6cc3dd2b99, type: 3}
+    - {fileID: 8300000, guid: f2b47015814b0408599e32bde19a55bf, type: 3}
+    - {fileID: 8300000, guid: 2b361206af7fc49ed8d17a6e36c00b64, type: 3}
+    _volume: 0.58
+    _pitchJitter: 0.03
+    _maxVoices: 2
+    _minInterval: 0.05
+    _priority: 6
+    _loop: 0
+  - _clips:
+    - {fileID: 8300000, guid: 477a1195149c9452496507a068d87148, type: 3}
+    - {fileID: 8300000, guid: 9c9a8610fb9c04631b955e3046265efa, type: 3}
+    - {fileID: 8300000, guid: 7a2581957f9df4cb59a36deaafa2fd71, type: 3}
+    _volume: 0.58
+    _pitchJitter: 0.03
+    _maxVoices: 2
+    _minInterval: 0.05
+    _priority: 6
+    _loop: 0
+  - _clips:
+    - {fileID: 8300000, guid: 3731968d2d8014f169d92bb808ce3d29, type: 3}
+    - {fileID: 8300000, guid: 814b0341fcd4a4ab3bbbe8427789aba1, type: 3}
+    _volume: 0.58
+    _pitchJitter: 0
+    _maxVoices: 2
+    _minInterval: 0.03
+    _priority: 1
+    _loop: 0
+  - _clips:
+    - {fileID: 8300000, guid: dc730e37013f74cbda12132da3652d44, type: 3}
+    _volume: 0.58
+    _pitchJitter: 0
+    _maxVoices: 1
+    _minInterval: 0
+    _priority: 3
+    _loop: 1
+  - _clips:
+    - {fileID: 8300000, guid: ad0e8250a051c4d448bf15beaaff54f8, type: 3}
+    _volume: 0.58
+    _pitchJitter: 0
+    _maxVoices: 1
+    _minInterval: 0
+    _priority: 3
+    _loop: 1
+  - _clips:
+    - {fileID: 8300000, guid: ae2539e2a183b43bdad14a8d8ab7945e, type: 3}
+    _volume: 0.58
+    _pitchJitter: 0
+    _maxVoices: 1
+    _minInterval: 0
+    _priority: 4
+    _loop: 1
+  - _clips:
+    - {fileID: 8300000, guid: 4e98ad27226cd4469b62236f09544f9f, type: 3}
+    _volume: 0.58
+    _pitchJitter: 0
+    _maxVoices: 1
+    _minInterval: 0
+    _priority: 4
+    _loop: 1
+  - _clips:
+    - {fileID: 8300000, guid: 78599f4d23f2748fbb7623fbd49d1c6e, type: 3}
+    _volume: 0.58
+    _pitchJitter: 0
+    _maxVoices: 1
+    _minInterval: 0
+    _priority: 4
+    _loop: 1
+  - _clips:
+    - {fileID: 8300000, guid: 85222f2eedc954e0f8a297326509a1e7, type: 3}
+    - {fileID: 8300000, guid: 7ff68baecc5b740238e2175456c7653b, type: 3}
+    - {fileID: 8300000, guid: 7b26a2cd742f2471d8aa1720948ec2c0, type: 3}
+    _volume: 0.58
+    _pitchJitter: 0.04
+    _maxVoices: 2
+    _minInterval: 0.05
+    _priority: 5
+    _loop: 0
+  - _clips:
+    - {fileID: 8300000, guid: f6e30275e45fc4dd7874f6afa4d2e951, type: 3}
+    - {fileID: 8300000, guid: c522f38cdd204408592ed44f19efad0b, type: 3}
+    - {fileID: 8300000, guid: 2af10dec699654894ae3ef7f2695020b, type: 3}
+    _volume: 0.58
+    _pitchJitter: 0.04
+    _maxVoices: 2
+    _minInterval: 0.05
+    _priority: 5
+    _loop: 0
+  - _clips:
+    - {fileID: 8300000, guid: 62c2709b368a848a28d2c58b39760b9c, type: 3}
+    _volume: 0.58
+    _pitchJitter: 0
+    _maxVoices: 1
+    _minInterval: 0.3
+    _priority: 7
+    _loop: 0
+  - _clips:
+    - {fileID: 8300000, guid: 46e090d2732604ce88a96a6d35a2ae0f, type: 3}
+    _volume: 0.58
+    _pitchJitter: 0
+    _maxVoices: 1
+    _minInterval: 0
+    _priority: 6
+    _loop: 1
+  - _clips:
+    - {fileID: 8300000, guid: 20a13b4433e9042e1b9687448957350a, type: 3}
+    - {fileID: 8300000, guid: 14e7019733ce34fc29552a03b70a3bf4, type: 3}
+    _volume: 0.58
+    _pitchJitter: 0.03
+    _maxVoices: 1
+    _minInterval: 0.1
+    _priority: 7
+    _loop: 0
+  - _clips:
+    - {fileID: 8300000, guid: 3b5e4d854a19343c19464158ac9c4d6b, type: 3}
+    - {fileID: 8300000, guid: 8b868ca500c9e405ab600f3a1a410f94, type: 3}
+    - {fileID: 8300000, guid: 95e13a29cb5ac4fd08163381447e746b, type: 3}
+    _volume: 0.58
+    _pitchJitter: 0.02
+    _maxVoices: 1
+    _minInterval: 0.1
+    _priority: 9
+    _loop: 0
+  - _clips:
+    - {fileID: 8300000, guid: e5c6f72ff98424defabdeb53cafba531, type: 3}
+    - {fileID: 8300000, guid: 055d390afaa4f478bae416d356da1ce0, type: 3}
+    _volume: 0.58
+    _pitchJitter: 0.03
+    _maxVoices: 1
+    _minInterval: 0.1
+    _priority: 8
+    _loop: 0
+  - _clips:
+    - {fileID: 8300000, guid: c796d0b916fa24b639eb59909b01b6bf, type: 3}
+    _volume: 0.58
+    _pitchJitter: 0
+    _maxVoices: 1
+    _minInterval: 0.1
+    _priority: 9
+    _loop: 0
+  - _clips:
+    - {fileID: 8300000, guid: 7066d8b0a14f34a4fbbc045bea170bf2, type: 3}
+    - {fileID: 8300000, guid: 9cb4643d5ec4948b296d54ccebb369b7, type: 3}
+    _volume: 0.58
+    _pitchJitter: 0
+    _maxVoices: 1
+    _minInterval: 0.1
+    _priority: 9
+    _loop: 0
+  - _clips:
+    - {fileID: 8300000, guid: 4ab34f62885a44174b7a51affe1a6726, type: 3}
+    _volume: 0.58
+    _pitchJitter: 0
+    _maxVoices: 1
+    _minInterval: 0.2
+    _priority: 8
+    _loop: 0
+  - _clips:
+    - {fileID: 8300000, guid: 83198cc7cb9e546e395d255432c51314, type: 3}
+    _volume: 0.58
+    _pitchJitter: 0
+    _maxVoices: 1
+    _minInterval: 0.5
+    _priority: 9
+    _loop: 0
+  - _clips:
+    - {fileID: 8300000, guid: af908381e6e5c4a51b6d36c007997953, type: 3}
+    _volume: 0.58
+    _pitchJitter: 0
+    _maxVoices: 1
+    _minInterval: 0.05
+    _priority: 8
+    _loop: 0
+  - _clips:
+    - {fileID: 8300000, guid: 2b872c5a7b1eb40c68d9483eff8932e3, type: 3}
+    _volume: 0.58
+    _pitchJitter: 0
+    _maxVoices: 1
+    _minInterval: 0.05
+    _priority: 8
+    _loop: 0
+  - _clips:
+    - {fileID: 8300000, guid: ff6c4ad53640a460ea95fcab9a5e2a42, type: 3}
+    _volume: 0.58
+    _pitchJitter: 0
+    _maxVoices: 1
+    _minInterval: 0.05
+    _priority: 8
+    _loop: 0
+  - _clips:
+    - {fileID: 8300000, guid: 2ea49e1af56d248659930af245a1f4a6, type: 3}
+    _volume: 0.58
+    _pitchJitter: 0
+    _maxVoices: 1
+    _minInterval: 0.1
+    _priority: 7
+    _loop: 0
+  - _clips:
+    - {fileID: 8300000, guid: 194d79e0970324e76b3815bcbe768b64, type: 3}
+    _volume: 0.58
+    _pitchJitter: 0
+    _maxVoices: 1
+    _minInterval: 0.05
+    _priority: 5
+    _loop: 0
+  - _clips:
+    - {fileID: 8300000, guid: 5e37070161ad94ed3b9cc2c695ab6733, type: 3}
+    _volume: 0.58
+    _pitchJitter: 0
+    _maxVoices: 1
+    _minInterval: 0.05
+    _priority: 5
+    _loop: 0
+  - _clips:
+    - {fileID: 8300000, guid: dfbdd7ebd911240d18d515e122084b23, type: 3}
+    - {fileID: 8300000, guid: 5f57bd1b9214f410da95c254dc0369f0, type: 3}
+    _volume: 0.58
+    _pitchJitter: 0.03
+    _maxVoices: 1
+    _minInterval: 0.1
+    _priority: 7
+    _loop: 0
+  - _clips:
+    - {fileID: 8300000, guid: bc025f0f144644f3aa3c7ea2e5c6bec1, type: 3}
+    - {fileID: 8300000, guid: 0d1c7cae9d0f046a5a9e1c241a753cdb, type: 3}
+    _volume: 0.58
+    _pitchJitter: 0.02
+    _maxVoices: 1
+    _minInterval: 0.1
+    _priority: 8
+    _loop: 0
+  - _clips:
+    - {fileID: 8300000, guid: baa2131e2ecd649c5915d395f29e702c, type: 3}
+    - {fileID: 8300000, guid: 2df55086997434e80a72d28a7d99227a, type: 3}
+    _volume: 0.58
+    _pitchJitter: 0.02
+    _maxVoices: 1
+    _minInterval: 2
+    _priority: 2
+    _loop: 0
+  _heroVoice: {fileID: 11400000, guid: 393cfd0af34d4485796567912e02b692, type: 2}
+  _musicLow: {fileID: 8300000, guid: 9182436ce64424d2c8bbbcb6c10aa46d, type: 3}
+  _musicTop: {fileID: 8300000, guid: 7b309606bc37347fe81c507131c2e85e, type: 3}
+  _musicVolume: 0.42
+  _musicFadeSeconds: 0.6
+  _musicSlowSeconds: 0.12
+  _musicReturnSeconds: 0.4
+  _pausedMusicScale: 0.35
+  _rollPitchSpeed: 4
+  _rollLeastPitch: 0.6
+  _rollMostPitch: 1.3
+  _rollFullSpeed: 7.4
+  _rollVolumePower: 0.7
+  _slowRollScale: 0.45
+  _rollStopSeconds: 0.08
+  _floorChangeSeconds: 0.05
+  _bellSlowSpeed: 1.4
+  _bellMidSpeed: 3.4
+  _bellFastSpeed: 6.2
+  _midTapStrength: 0.34
+  _hardTapStrength: 0.72
+  _tickPitchRise: 0.35
+  _fullBumpSpeed: 6
+  _leastBumpVolume: 0.25
+  _purrInSeconds: 0.15
+  _purrOutSeconds: 0.12
+  _purrRestVolume: 0.7
+  _purrHeldScale: 1.4
+  _voiceEvery: 3
+  _voiceVolume: 0.6
+  _jingleDelay: 0.25
+  _jingleDip: 0.35
+  _jingleDipHold: 1.6
+  _jingleDipReturn: 0.8
+  _bellyHitVolume: 0.6
+  _sleepTalkDelay: 0.5
+  _sleepTalkEvery: 3

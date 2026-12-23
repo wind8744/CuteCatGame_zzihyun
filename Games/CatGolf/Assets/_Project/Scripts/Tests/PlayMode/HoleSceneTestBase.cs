@@ -14,6 +14,7 @@ using CatGames.CatGolf.Play;
 using CatGames.CatGolf.Sim;
 using CatGames.CatGolf.UI;
 using CatGames.Core;
+using CatGames.Core.Audio;
 using CatGames.Core.Save;
 using CatGames.Core.Scenes;
 using CatGames.Core.Settings;
@@ -88,6 +89,8 @@ namespace CatGames.CatGolf.Tests.PlayMode
                 yield return null;
             }
 
+            // 재생기는 씬을 넘어 산다. 두면 다음 테스트의 곡과 겹쳐 난다.
+            foreach (SoundPlayer player in Object.FindObjectsByType<SoundPlayer>(FindObjectsInactive.Include)) Object.Destroy(player.gameObject);
             Services.Clear();
             LocalizationSettings.Instance.ResetState();
             if (Directory.Exists(_dataRoot)) Directory.Delete(_dataRoot, true);
@@ -133,9 +136,18 @@ namespace CatGames.CatGolf.Tests.PlayMode
         {
             GameObject button = GameObject.Find(name);
             Assert.IsNotNull(button, name);
-            Vector2 pixel = button.transform.position;
+            Vector2 pixel = PixelOf(button);
             yield return TouchAt(Second, TouchPhase.Began, pixel);
             yield return TouchAt(Second, TouchPhase.Ended, pixel);
+        }
+
+        /// <summary>그 UI 의 가운데 (화면의 픽셀). 캔버스를 카메라에 건 화면에서도 맞다.</summary>
+        protected static Vector2 PixelOf(GameObject shown)
+        {
+            var rect = (RectTransform)shown.transform;
+            Canvas canvas = shown.GetComponentInParent<Canvas>().rootCanvas;
+            Camera camera = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
+            return RectTransformUtility.WorldToScreenPoint(camera, rect.TransformPoint(rect.rect.center));
         }
 
         private static bool IsGameScene(string name)

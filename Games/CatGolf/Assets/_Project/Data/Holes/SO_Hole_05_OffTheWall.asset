@@ -15,4 +15,5 @@ MonoBehaviour:
   _number: 5
   _showsWholePath: 1
   _stamp: 0x65EE81F72D35E5BA
+  _picture: {fileID: 21300000, guid: ac9fb3ac5d9af4c83bb4e74fcd837f48, type: 3}
   _text: "# \uBCBD \uCE58\uAE30 / Off the Wall\n# \uC815\uD558\uB294 \uAC83: \uAEBE\uC744 \uACF3\nsize 9 13\npar 3\ntee -2.8 1.4\ncup 1.8 6.6\nwall high -3.8 0.4 3.8 0.4 3.8 8.4 -3.8 8.4 close\nwall high -1.2 0.4 -1.2 3.2\nwall high -3.8 5.0 0.2 5.0\n"

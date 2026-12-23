@@ -3,7 +3,10 @@ using CatGames.CatGolf.Sim;
 
 namespace CatGames.CatGolf.View
 {
-    /// <summary>홀의 배치를 도형으로 그린다. 홀을 열 때 한 번 만들고 그 뒤로 바뀌지 않는다.</summary>
+    /// <summary>
+    /// 아직 구운 그림이 없는 홀의 바닥, 벽, 장치를 도형으로 그린다. 티, 컵, 모찌는 어느 홀에서나 진짜 그림이다 (RoomView, MochiView).
+    /// 코스의 그림이 들어올 때마다 쓰는 홀이 줄고, 마지막 코스에서 지운다.
+    /// </summary>
     internal sealed class ShapeRoom
     {
         private const float BookLength = 0.6f;
@@ -34,15 +37,9 @@ namespace CatGames.CatGolf.View
             foreach (ZoneData zone in hole.Zones) DrawZone(zone);
             foreach (WallSegment wall in hole.Walls) DrawWall(wall, (float)tuning.WallHalfThickness);
             foreach (BoxData box in hole.Boxes) DrawBoxes(box);
-            foreach (MochiData mochi in hole.Mochis) DrawMochi(mochi);
             foreach (PusherData nabi in hole.Nabis) DrawPusher("Nabi", nabi, ShapePalette.OtherCat, ShapePalette.OtherCatEar);
             foreach (PusherData kkami in hole.Kkamis) DrawPusher("Kkami", kkami, ShapePalette.Kkami, ShapePalette.KkamiEar);
-            DrawCup(hole, (float)tuning.CupRadius);
-            Vector2 tee = new Vector2((float)hole.TeeX, (float)hole.TeeY);
-            _pen.Stamp("Tee", shapes.Disc, ShapePalette.Fade(Color.white, 0.22f), ShapePalette.ZoneMarkOrder, tee, Vector2.one * 0.9f);
         }
-
-        public Transform Root => _pen.Root;
 
         private void DrawFloor(HoleData hole)
         {
@@ -206,19 +203,6 @@ namespace CatGames.CatGolf.View
             }
         }
 
-        // 자는 고양이: 배가 둥글고 눈을 감았다. 공을 품는 크기 그대로 그린다.
-        private void DrawMochi(MochiData cat)
-        {
-            var place = new Vector2((float)cat.X, (float)cat.Y);
-            float size = (float)cat.Radius * 2f;
-            _pen.Stamp("Mochi", _pen.Shapes.Disc, ShapePalette.Mochi, ShapePalette.OtherCatOrder, place, Vector2.one * size);
-            _pen.Stamp("MochiEarLeft", _pen.Shapes.Triangle, ShapePalette.MochiEar, ShapePalette.OtherCatOrder + 1, place + new Vector2(-0.2f, 0.42f) * size, Vector2.one * size * 0.2f, 20f);
-            _pen.Stamp("MochiEarRight", _pen.Shapes.Triangle, ShapePalette.MochiEar, ShapePalette.OtherCatOrder + 1, place + new Vector2(0.2f, 0.42f) * size, Vector2.one * size * 0.2f, -20f);
-            var eye = new Vector2(0.16f, 0.035f) * size;
-            _pen.Stamp("MochiEyeLeft", _pen.Shapes.Square, ShapePalette.Ink, ShapePalette.OtherCatOrder + 1, place + new Vector2(-0.15f, 0.2f) * size, eye);
-            _pen.Stamp("MochiEyeRight", _pen.Shapes.Square, ShapePalette.Ink, ShapePalette.OtherCatOrder + 1, place + new Vector2(0.15f, 0.2f) * size, eye);
-        }
-
         // 들어가는 상자는 입이 검고, 나오는 상자에는 나올 쪽의 세모가 있다
         private void DrawBoxes(BoxData box)
         {
@@ -228,16 +212,6 @@ namespace CatGames.CatGolf.View
             _pen.Stamp("BoxMouth", _pen.Shapes.Disc, ShapePalette.BoxMouth, ShapePalette.CupOrder + 1, enter, Vector2.one * BoxHole);
             _pen.Stamp("BoxOut", _pen.Shapes.Square, ShapePalette.Box, ShapePalette.CupOrder, exit, Vector2.one * BoxSize);
             _pen.Stamp("BoxArrow", _pen.Shapes.Triangle, ShapePalette.BoxMouth, ShapePalette.CupOrder + 1, exit, Vector2.one * BoxHole, (float)box.OutDegrees - 90f);
-        }
-
-        private void DrawCup(HoleData hole, float radius)
-        {
-            const float PoleHeight = 1.15f;
-            var cup = new Vector2((float)hole.CupX, (float)hole.CupY);
-            _pen.Stamp("CupRim", _pen.Shapes.Disc, Color.white, ShapePalette.CupOrder, cup, Vector2.one * (radius + 0.07f) * 2f);
-            _pen.Stamp("Cup", _pen.Shapes.Disc, ShapePalette.Cup, ShapePalette.CupOrder + 1, cup, Vector2.one * radius * 2f);
-            _pen.Stamp("Pole", _pen.Shapes.Square, Color.white, ShapePalette.CupOrder + 2, cup + Vector2.up * PoleHeight * 0.5f, new Vector2(0.07f, PoleHeight));
-            _pen.Stamp("Flag", _pen.Shapes.Triangle, ShapePalette.Flag, ShapePalette.CupOrder + 2, cup + new Vector2(0.3f, PoleHeight - 0.2f), new Vector2(0.46f, 0.6f), -90f);
         }
     }
 }

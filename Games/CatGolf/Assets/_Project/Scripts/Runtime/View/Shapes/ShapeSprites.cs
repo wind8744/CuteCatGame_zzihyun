@@ -4,16 +4,15 @@ using Object = UnityEngine.Object;
 
 namespace CatGames.CatGolf.View
 {
-    /// <summary>그림 에셋 없이 코드로 그린 흰 스프라이트 몇 장. 색은 쓰는 쪽이 입힌다. 정식 그림이 들어오면 지운다.</summary>
+    /// <summary>그림 에셋 없이 코드로 그린 흰 스프라이트 몇 장. 색은 쓰는 쪽이 입힌다. 어둠(Vignette)말고는 아직 그리지 않은 홀(ShapeRoom)만 쓴다.</summary>
     public sealed class ShapeSprites : IDisposable
     {
         private const int Size = 128;
         private const float Half = Size * 0.5f;
         private const float EdgeSoftness = 1.5f;
         private const float RingInner = 0.84f;
-        private const float ArcInner = 0.62f;
-        private const float ArcOuter = 0.86f;
-        private const float ArcGap = 0.17f;
+        private const float VignetteMiddle = 0.5f;
+        private const float VignetteInner = 0.45f;
         private const int ShapeCount = 5;
 
         private readonly Texture2D[] _textures = new Texture2D[ShapeCount];
@@ -26,12 +25,7 @@ namespace CatGames.CatGolf.View
             Disc = Make((x, y) => Edge(1f - Radius(x, y)));
             Ring = Make((x, y) => Edge(1f - Radius(x, y)) * Edge(Radius(x, y) - RingInner));
             Triangle = Make((x, y) => Edge((1f - y) * 0.5f - Mathf.Abs(x)));
-            Arc = Make((x, y) =>
-            {
-                float turn = Mathf.Atan2(y, x) / (2f * Mathf.PI);
-                bool isGap = turn > 0f && turn < ArcGap;
-                return isGap ? 0f : Edge(ArcOuter - Radius(x, y)) * Edge(Radius(x, y) - ArcInner);
-            });
+            Vignette = Make((x, y) => Mathf.SmoothStep(VignetteMiddle, 1f, (Radius(x, y) - VignetteInner) / (1f - VignetteInner)));
         }
 
         /// <summary>한 변이 1 인 네모.</summary>
@@ -44,8 +38,8 @@ namespace CatGames.CatGolf.View
         /// <summary>위를 가리키는 세모. 밑변과 높이가 1 이다.</summary>
         public Sprite Triangle { get; }
 
-        /// <summary>오른쪽 위가 트인 고리 (다시 하기).</summary>
-        public Sprite Arc { get; }
+        /// <summary>가운데보다 가장자리가 짙은 네모. 덮치는 동안의 어둠이다.</summary>
+        public Sprite Vignette { get; }
 
         public void Dispose()
         {

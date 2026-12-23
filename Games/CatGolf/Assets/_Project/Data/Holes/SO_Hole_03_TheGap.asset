@@ -15,4 +15,5 @@ MonoBehaviour:
   _number: 3
   _showsWholePath: 0
   _stamp: 0x3F1786B05B582247
+  _picture: {fileID: 21300000, guid: 99ad916379898454fb0e1a5f50b60c4a, type: 3}
   _text: "# \uBB38\uD2C8 / The Gap\n# \uC815\uD558\uB294 \uAC83: \uC5B4\uB290 \uAE38\nsize 9 13\npar 3\ntee 2.0 1.4\ncup 1.9 9.0\nwall high -3.8 0.4 3.8 0.4 3.8 10.8 -3.8 10.8 close\nwall high -0.4 5.6 3.8 5.6\nwall high -3.8 5.6 -3.0 5.6\n"

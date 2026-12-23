@@ -82,25 +82,6 @@ namespace CatGames.CatGolf.View
             return root;
         }
 
-        /// <summary>발바닥 하나: 큰 살 하나와 발가락 넷. 지름 1 쯤이다.</summary>
-        public Transform AddPaw(string name, Color color, int order)
-        {
-            var root = new GameObject(name).transform;
-            root.SetParent(_parent, false);
-            Stamp("Pad", Shapes.Disc, color, order, new Vector2(0f, -0.16f), new Vector2(0.62f, 0.5f), 0f, root);
-            var toe = new Vector2(0.24f, 0.3f);
-            Stamp("Toe0", Shapes.Disc, color, order, new Vector2(-0.4f, 0.12f), toe, 24f, root);
-            Stamp("Toe1", Shapes.Disc, color, order, new Vector2(-0.14f, 0.34f), toe, 8f, root);
-            Stamp("Toe2", Shapes.Disc, color, order, new Vector2(0.14f, 0.34f), toe, -8f, root);
-            Stamp("Toe3", Shapes.Disc, color, order, new Vector2(0.4f, 0.12f), toe, -24f, root);
-            return root;
-        }
-
-        public static void Show(Component shown, bool isShown)
-        {
-            if (shown.gameObject.activeSelf != isShown) shown.gameObject.SetActive(isShown);
-        }
-
         public static void Put(Transform target, Vector2 position, float size)
         {
             target.localPosition = position;

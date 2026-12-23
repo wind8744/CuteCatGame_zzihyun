@@ -28,10 +28,41 @@ namespace CatGames.CatGolf.Editor
         public const string TextFolder = ScriptsFolder + "/Editor/Data";
         public const string HolesFolder = TextFolder + "/Holes";
         public const string HoleStamps = TextFolder + "/HoleStamps.txt";
+        public const string Rulebook = TextFolder + "/Rulebook.txt";
         public const string ShotTuningText = TextFolder + "/ShotTuning.txt";
 
         public const string ShotTuning = DataFolder + "/SO_ShotTuning_Main.asset";
         public const string FeelSettings = DataFolder + "/SO_FeelSettings_Main.asset";
         public const string HoleAssetsFolder = DataFolder + "/Holes";
+        public const string PlayArt = DataFolder + "/SO_PlayArt_Main.asset";
+        public const string SoundSet = DataFolder + "/SO_SoundSet_Main.asset";
+        public const string BandMaterial = DataFolder + "/MAT_PounceBand.mat";
+        public const string TrailMaterial = DataFolder + "/MAT_TrailChalk.mat";
+        public const string UnlitMaterial = "Packages/com.unity.render-pipelines.universal/Runtime/Materials/Sprite-Unlit-Default.mat";
+
+        // 그림과 소리. 표는 만드는 스크립트의 옆에 있다 (게임에 실리지 않는다).
+        public const string ArtFolder = ProjectRoot + "/Art";
+        public const string AtlasFolder = ArtFolder + "/Atlases";
+        public const string AudioFolder = ProjectRoot + "/Audio";
+        public const string ArtManifest = "../../Art/Pipeline/golf/GolfArt.json";
+        public const string SoundManifest = "../../Art/Pipeline/golf/sound/sounds.json";
+
+        /// <summary>그 홀의 구운 바닥 그림. 아직 그리지 않은 홀은 파일이 없다.</summary>
+        public static string HolePicture(int number)
+        {
+            return ArtFolder + "/Holes/SPR_Hole_" + number.ToString("00") + ".png";
+        }
+
+        /// <summary>내 고양이의 털 하나에 딸린 그림의 에셋.</summary>
+        public static string HeroLook(string fur)
+        {
+            return DataFolder + "/SO_HeroLook_" + fur + ".asset";
+        }
+
+        /// <summary>타이틀의 로고 (임시: B 안). code 는 언어의 코드다.</summary>
+        public static string Logo(string code)
+        {
+            return ArtFolder + "/UI/Logo/SPR_Logo_" + char.ToUpperInvariant(code[0]) + code.Substring(1) + ".png";
+        }
     }
 }

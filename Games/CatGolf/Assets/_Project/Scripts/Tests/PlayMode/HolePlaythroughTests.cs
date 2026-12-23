@@ -16,7 +16,7 @@ namespace CatGames.CatGolf.Tests.PlayMode
         private const float WideEnough = 15f;
 
         [UnityTest]
-        public IEnumerator Hole_PlayedByTouch_IsHoled([Values(1, 2, 3, 4, 6, 11, 20, 22, 36)] int number)
+        public IEnumerator Hole_PlayedByTouch_IsHoled([Values(1, 2, 3, 4, 5, 6, 7, 8, 11, 20, 22, 36)] int number)
         {
             (double degrees, double range) = HoleBot.RouteOf(number);
             yield return LoadHole(number);
@@ -41,6 +41,42 @@ namespace CatGames.CatGolf.Tests.PlayMode
             Assert.IsTrue(Play.Session.IsHoled, "못 넣은 홀 " + number);
             Assert.AreEqual(1, Play.Session.Strokes);
             TestContext.WriteLine("홀 " + number + ": " + tries + "번째 판, 덮친 틱 " + Stroke.ContactTick + ", 폭 " + bot.Width + "도");
+        }
+
+        /// <summary>아홉째는 한 타로 못 넣는 긴 홀이다. 모퉁이를 돌고, 왼쪽 위로 올라가, 거기서 넣을 톡을 찾아 친다.</summary>
+        [UnityTest]
+        public IEnumerator LongHole_PlayedByTouch_IsHoledWithinPar()
+        {
+            const int LongHole = 9;
+            var stops = new[] { new Vector2(2.6f, 6f), new Vector2(-2.7f, 11.5f) };
+            yield return LoadHole(LongHole);
+            var bot = new HoleBot();
+            for (int tries = 0; tries < Tries && !Play.Session.IsHoled; tries++)
+            {
+                if (tries > 0) Runner.Restart();
+                foreach (Vector2 stop in stops)
+                {
+                    (double degrees, double range) = HoleBot.TapToward(Play, stop);
+                    yield return Pull(PullFor(degrees, range));
+                    yield return WaitUntil(() => !Play.Session.IsRolling, "공이 서기");
+                }
+
+                while (Play.Session.CanTap && Play.Session.Strokes < Play.Field.Hole.Par)
+                {
+                    (double degrees, double range) = HoleBot.PlanFrom(Play);
+                    yield return Pull(PullFor(degrees, range));
+                    yield return Touch(First, TouchPhase.Began, Vector2.zero);
+                    yield return WaitUntil(() => !Play.Session.IsRolling || bot.TryFind(Play), "좋은 때");
+                    Vector2 pull = Play.Session.IsRolling ? -Toward(bot.Degrees) * PounceLength : Vector2.zero;
+                    yield return Touch(First, TouchPhase.Moved, pull);
+                    yield return Touch(First, TouchPhase.Ended, pull);
+                    yield return WaitUntil(() => !Play.Session.IsRolling, "공이 서기");
+                }
+            }
+
+            Assert.IsTrue(Play.Session.IsHoled);
+            Assert.LessOrEqual(Play.Session.Strokes, Play.Field.Hole.Par);
+            TestContext.WriteLine("홀 9: " + Play.Session.Strokes + "타");
         }
 
         [UnityTest]

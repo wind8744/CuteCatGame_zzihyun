@@ -1,0 +1,37 @@
+# 규칙서의 조문. 홀 번호, 한국어, English 를 | 로 나눈다. 빌더가 문구 표를 여기에 맞춘다.
+01 | 공은 톡 친다. 세게 치는 법은 나중에 배운다. | The ball shall be tapped. Hitting comes later.
+02 | 도망가는 공은 덮친다. 공이 먼저 도망갔다. | A fleeing ball may be pounced upon. It started it.
+03 | 덮치기는 한 번 칠 때 한 번만 한다. 품위가 있으니까. | One pounce per tap. We have our dignity.
+04 | 낮은 것은 넘으라고 낮다. | Low things are low so that they may be jumped.
+05 | 벽이 한 일은 벽의 책임이다. | What the wall does is the wall's business.
+06 | 은박지는 밟지 않는다. 이유는 묻지 않는다. | Foil shall not be stepped on. Do not ask.
+07 | 모찌는 받은 만큼 돌려준다. 자면서. | Mochi returns exactly what Mochi is given. Asleep.
+08 | 길이 둘이면 재미있어 보이는 쪽이 맞다. | Where there are two ways, the fun one is correct.
+09 | 식탁 아래에서 한 일은 식탁 위에서 모른다. | What happens under the table is unknown above it.
+10 | 물은 보기만 한다. 공은 예외로 한다. | Water is for looking at. The ball may disagree.
+11 | 지나가는 공은 누구나 칠 수 있다. 나비가 정했다. | Any passing ball may be batted by anyone. Nabi made this rule.
+12 | 모래에 빠지면 판다. 본능이다. | In sand, one digs. This is not a choice.
+13 | 섬에는 볼일이 있을 때만 간다. 볼일은 늘 있다. | Visit the island only on business. There is always business.
+14 | 나비에게 준 공은 선물이 아니다. 돌아온다. | A ball given to Nabi is not a gift. It comes back.
+15 | 개울이 둘이면 하나만 뛴다. 나머지는 생각한다. | Two streams, one jump. Think about the other.
+16 | 넓은 물 앞에서는 모찌를 깨우지 않는다. 배만 빌린다. | Do not wake Mochi at the pond. Merely borrow the belly.
+17 | 나비는 물 쪽으로도 친다. 책임은 지지 않는다. | Nabi will bat toward water. Nabi accepts no liability.
+18 | 울타리는 막으라고 있는 것이 아니다. 틈이 있으라고 있다. | A fence is not for keeping out. It is for having a gap.
+19 | 상자에는 들어간다. | If box, enter.
+20 | 캣닢은 반칙이 아니다. 반칙이라도 한다. | Catnip is not cheating. Even if it is.
+21 | 멈춘 것은 민다. 까미가 이미 밀었다. | What has stopped shall be pushed. Kkami has already pushed it.
+22 | 볕이 들면 경기를 쉰다. 공에게는 알리지 않았다. | Play is suspended in sunbeams. The ball has not been informed.
+23 | 상자 밖의 일은 상자 안에서 정하지 않는다. | Nothing outside the box is decided inside the box.
+24 | 좋은 것이 둘이면 먼저 만난 것이 이긴다. | Of two good things, the first one met wins.
+25 | 담 위의 일은 담 위의 고양이가 정한다. | What happens on the wall is decided by the cat on the wall.
+26 | 도와준 고양이에게 고맙다고 하지 않는다. 서로 알고 있다. | Thanks are not given for help. It is understood.
+27 | 길을 잃은 것이 아니다. 처음부터 이리로 오려고 했다. | We are not lost. This was always the plan.
+28 | 기울어진 것은 땅이다. 고양이는 똑바르다. | It is the ground that is crooked.
+29 | 잡은 것은 놓아준다. 그래야 또 잡는다. | What is caught shall be let go. How else could it be caught again.
+30 | 벙커는 모래 상자가 아니다. 그래도 확인은 한다. | The bunker is not a litter box. One checks anyway.
+31 | 높은 데 있는 고양이가 옳다. | The cat on higher ground is right.
+32 | 해는 고양이를 데우려고 뜬다. | The sun rises in order to warm cats.
+33 | 여기에도 은박지가 있다. 도시락이었다고 한다. 용서하지 않는다. | There is foil even here. It was a picnic, they say. We do not forgive it.
+34 | 바퀴가 달려도 상자는 상자다. | A box with wheels is still a box.
+35 | 네 마리가 모이면 규칙서는 참고만 한다. | When four cats gather, this book is advisory.
+36 | 넣으면, 다시 굴려 준다. 그래서 넣는다. | Put it in, and they roll it back to you. That is why.

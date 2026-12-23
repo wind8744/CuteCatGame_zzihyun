@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4a18fb6c31b90448eadcefe0ebdce9b2, type: 3}
+  m_Name: SO_HeroLook_Tuxedo
+  m_EditorClassIdentifier: CatGames.CatGolf::CatGames.CatGolf.Data.HeroLookAsset
+  _poses: {fileID: 11400000, guid: 155ef3458df9e402796552edd6141ff3, type: 2}
+  _runBack: {fileID: 11400000, guid: 2aee7e28503654f2aaee0065562dbeae, type: 2}
+  _actions: {fileID: 11400000, guid: 5832e32b4a3b646faae4942049c09494, type: 2}
+  _pawPrint: {fileID: 21300000, guid: f067526fcc11e472eb8dac46cb6eb15d, type: 3}
+  _armReady: {fileID: 21300000, guid: 764f78063b63f42148dbc6f11010ac83, type: 3}
+  _armUsed: {fileID: 21300000, guid: 1d9fcf2ce67a94a02983b4f2e3052cc4, type: 3}
