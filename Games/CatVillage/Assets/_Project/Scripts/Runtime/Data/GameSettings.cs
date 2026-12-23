@@ -30,6 +30,7 @@ namespace CatGames.CatVillage.Data
         [SerializeField, Min(0.1f)] private float _gainShowSeconds = 1.2f;
         [SerializeField, Min(0.01f)] private float _gainBounceSeconds = 0.24f;
         [SerializeField, Range(1f, 1.5f)] private float _gainBounceScale = 1.12f;
+        [SerializeField, Range(0f, 1f)] private float _slotDimAlpha = 0.3f;
         [SerializeField, Min(2)] private int _shopBulkCount = 10;
 
         /// <summary>Game 씬에서 주기 저장 사이의 실제 시간 (초).</summary>
@@ -98,6 +99,9 @@ namespace CatGames.CatVillage.Data
 
         /// <summary>튈 때 접힌 칸이 가장 커지는 배율.</summary>
         public float GainBounceScale => _gainBounceScale;
+
+        /// <summary>심을 씨앗을 고르라고 펼친 가방 판에서, 고를 것이 아닌 칸의 그림과 수량의 비침 (M10f S1).</summary>
+        public float SlotDimAlpha => _slotDimAlpha;
 
         /// <summary>가게 줄의 여러 개 버튼이 한 번에 사는 수. 전부 살 수 있을 때만 켜진다 (몇 개만 사지 않는다).</summary>
         public int ShopBulkCount => _shopBulkCount;

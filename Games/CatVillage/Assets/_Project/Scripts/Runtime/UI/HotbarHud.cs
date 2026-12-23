@@ -17,6 +17,7 @@ namespace CatGames.CatVillage.UI
     /// 화면 오른쪽 아래의 접는 핫바 (M10c S5). 접혀 있으면 지금 든 것 한 칸(Toggle)만 보이고, 누르면 조작 뭉치 위에 4 × 3 칸의 판(Panel)이 펼쳐진다 (M10d R2, 오른손 엄지가 닿게).
     /// 칸을 고르거나 핫바 밖을 누르면 접힌다. 바깥 누름은 막지 않으므로 그 자리의 UI(조이스틱 구역, 동작 버튼)도 그대로 받는다. 조이스틱을 밀거나 동작을 눌러도 접힌다. 언제나 접힌 채 시작한다 (저장하지 않는다).
     /// 칸이 눌리면 HotbarSlotTapped 를 낸다. 가방의 값은 버스 이벤트로만 받는다 (가방을 직접 알지 못한다). 수량 글자는 값이 바뀔 때만 다시 만든다.
+    /// 심을 씨앗을 고르라고 하면 (SeedChoiceRequested, M10f S1) 판을 펼치고 고를 칸만 또렷하게 두고 나머지는 옅게 그린다. 옅은 칸도 고를 수 있다 (막지 않는다). 접으면 풀린다.
     /// 고른 것이 없으면 접힌 칸에 가방 그림과 "찬 칸/칸 수" 를 보인다. 가방에 무엇이 들면(ItemAdded) 접힌 칸 위에 그 그림과 "+N" 을 잠깐 띄우고 칸을 한 번 튀게 한다 (M10c R2).
     /// 같은 것이 떠 있는 동안 또 들면 수를 더한다. 펼친 동안은 띄우지 않는다.
     /// 동작 버튼이 확인 없이 가방의 것을 썼을 때 (ItemSpent: 공방의 설비에 넣기, M11b S18) 는 같은 자리에 그 그림과 "-N" 을 띄운다. 같은 것을 이어 쓰면 수를 더한다. 표시와 튐은 미리 만든 오브젝트를 다시 쓰고 Update 는 할당하지 않는다.
@@ -34,6 +35,9 @@ namespace CatGames.CatVillage.UI
 
         // 핫바 안에서 누른 채인 손가락을 기억하는 수. 두 엄지와 마우스면 넉넉하다.
         private const int MaxInsidePresses = 4;
+
+        // 모든 칸이 또렷하다 (씨앗을 고르는 중이 아니다).
+        private const int AllSlots = ~0;
 
         // 접힌 칸의 가방 글자와 든 것의 수 (숫자뿐이라 표를 지나지 않는다).
         private const string BagCountFormat = "{0}/{1}";
@@ -76,6 +80,9 @@ namespace CatGames.CatVillage.UI
         private int[] _shownCounts;
         private int _selectedIndex = NoSelection;
         private RectTransform _toggleRect;
+
+        // 또렷하게 그린 칸들 (i 번째 비트가 칸 i). 씨앗을 고르는 동안만 AllSlots 가 아니다.
+        private int _brightSlots = AllSlots;
 
         // 찬 칸의 수 (빈 칸이 아닌 칸). 접힌 칸의 가방 글자가 이것을 보인다. 바뀔 때만 글자를 다시 만든다.
         private int _filledCount;
@@ -168,6 +175,8 @@ namespace CatGames.CatVillage.UI
             _bus.Subscribe<HotbarSelectionChanged>(OnHotbarSelectionChanged);
             _bus.Subscribe<ItemAdded>(OnItemAdded);
             _bus.Subscribe<ItemSpent>(OnItemSpent);
+            _bus.Subscribe<SeedChoiceRequested>(OnSeedChoiceRequested);
+            _bus.Subscribe<ControlsLockChanged>(OnControlsLockChanged);
         }
 
         private void OnDisable()
@@ -188,6 +197,8 @@ namespace CatGames.CatVillage.UI
             _bus.Unsubscribe<HotbarSelectionChanged>(OnHotbarSelectionChanged);
             _bus.Unsubscribe<ItemAdded>(OnItemAdded);
             _bus.Unsubscribe<ItemSpent>(OnItemSpent);
+            _bus.Unsubscribe<SeedChoiceRequested>(OnSeedChoiceRequested);
+            _bus.Unsubscribe<ControlsLockChanged>(OnControlsLockChanged);
             HideGain();
         }
 
@@ -278,8 +289,15 @@ namespace CatGames.CatVillage.UI
             return _slotSelections[index].enabled;
         }
 
+        /// <summary>씨앗을 고르는 중이라 그 칸이 옅게 그려져 있으면 true.</summary>
+        public bool IsDimmed(int index)
+        {
+            return (_brightSlots & (1 << index)) == 0;
+        }
+
         private void SetExpanded(bool expanded)
         {
+            SetBrightSlots(AllSlots);
             if (expanded)
             {
                 HideGain();
@@ -528,6 +546,42 @@ namespace CatGames.CatVillage.UI
             _gain.SetActive(true);
             _gainRemaining = _settings.GainShowSeconds;
             _bounceRemaining = _settings.GainBounceSeconds;
+        }
+
+        // 심을 씨앗을 고르라고 한다: 판을 펼치고 고를 칸만 또렷하게 둔다. 소리는 손가락으로 펼친 것과 같다.
+        private void OnSeedChoiceRequested(SeedChoiceRequested message)
+        {
+            SetExpanded(true);
+            SetBrightSlots(message.SlotMask);
+            _bus.Publish(new ButtonPressed(ButtonKind.Tap));
+        }
+
+        // 창이나 잠이 끼어들면 고르기는 끝난 것이다 (하룻밤 뒤에는 계절이 바뀌어 옅은 칸이 틀릴 수 있다).
+        private void OnControlsLockChanged(ControlsLockChanged changed)
+        {
+            if (changed.IsLocked)
+            {
+                SetBrightSlots(AllSlots);
+            }
+        }
+
+        // 바뀐 때에만 색을 쓴다.
+        private void SetBrightSlots(int slotMask)
+        {
+            if (_brightSlots == slotMask)
+            {
+                return;
+            }
+
+            _brightSlots = slotMask;
+            for (int i = 0; i < _slotIcons.Length; i++)
+            {
+                float alpha = IsDimmed(i) ? _settings.SlotDimAlpha : 1f;
+                Color color = _slotIcons[i].color;
+                color.a = alpha;
+                _slotIcons[i].color = color;
+                _slotCounts[i].alpha = alpha;
+            }
         }
 
         private void HideGain()

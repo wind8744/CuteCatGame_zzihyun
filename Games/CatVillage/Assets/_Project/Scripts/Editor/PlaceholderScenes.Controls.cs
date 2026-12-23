@@ -320,7 +320,7 @@ namespace CatGames.CatVillage.Editor
             icon.raycastTarget = false;
             Place(icon.rectTransform, Vector2.zero, Vector2.one * settings.ActionButtonSize * ActionIconRatio);
 
-            // 먹일 아이템이나 빈 밥그릇의 딱지. 먹이 주기, 배고픔·삐침이 제안일 때만 켜진다 (그림은 ActionPadButton 이 넣는다).
+            // 먹일 아이템이나 빈 밥그릇, 가방의 딱지. 먹이 주기, 배고픔·삐침, 가방을 펼치는 씨앗 고르기가 제안일 때만 켜진다 (그림은 ActionPadButton 이 넣는다).
             Image badge = CreateImage(picture.transform, "ItemBadge", Color.white);
             badge.sprite = UiKit.Load(UiKit.HudDisc);
             badge.raycastTarget = false;
@@ -361,6 +361,7 @@ namespace CatGames.CatVillage.Editor
             SetObject(button, "_itemBadge", badge.gameObject);
             SetObject(button, "_itemIcon", badgeIcon);
             SetObject(button, "_emptyBowlIcon", UiKit.LoadActionIcon(UiKit.ActionBowl));
+            SetObject(button, "_bagIcon", UiKit.Load(UiKit.Bag));
             SetObject(button, "_catalog", LoadRequiredAsset<ItemCatalog>(PlaceholderFarming.CatalogAssetPath));
             SetObject(button, "_controls", settings);
             return button;

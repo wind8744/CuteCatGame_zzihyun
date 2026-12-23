@@ -99,6 +99,8 @@ namespace CatGames.CatVillage.Editor
                 case ActionKind.Till:
                     return ActionHoe;
                 case ActionKind.Plant:
+                case ActionKind.PickSeed:
+                    // 씨앗 고르기는 버튼이 그 씨앗의 그림으로 바꿔 그린다. 이것은 무슨 씨앗인지 모를 때의 그림이다 (고르면 심기다).
                     return ActionSprout;
                 case ActionKind.Water:
                     return ActionWater;

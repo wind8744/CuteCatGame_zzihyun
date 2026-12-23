@@ -32,4 +32,5 @@ MonoBehaviour:
   _gainShowSeconds: 1.2
   _gainBounceSeconds: 0.24
   _gainBounceScale: 1.12
+  _slotDimAlpha: 0.3
   _shopBulkCount: 10

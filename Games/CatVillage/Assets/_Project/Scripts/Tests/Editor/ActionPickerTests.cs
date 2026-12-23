@@ -258,7 +258,7 @@ namespace CatGames.CatVillage.Editor.Tests
         [Test]
         public void Pick_TurnWhileWalking_IsNotOffered()
         {
-            // S18 재리뷰: 돌아서기는 먹기처럼 멈춰 선 자리의 일이다. 걷는 동안 (offersTurn 이 꺼진다) 에는 곁의 설비가 있어도 뜨지 않는다.
+            // S18 재리뷰: 돌아서기는 먹기처럼 멈춰 선 자리의 일이다. 걷는 동안 (isStanding 이 꺼진다) 에는 곁의 설비가 있어도 뜨지 않는다.
             ActionFacts station = ActionFacts.Interactable | ActionFacts.Station;
             Vector2Int up = Stand + Vector2Int.up;
             ActionCell[] cells =
@@ -282,6 +282,64 @@ namespace CatGames.CatVillage.Editor.Tests
             };
             Assert.AreEqual(
                 ActionKind.Collect, ActionPicker.Pick(ready, ready.Length, false, false, false, ActionOffer.None, Stick, false, false).Kind);
+        }
+
+        [Test]
+        public void KindOf_SeedSpot_OnlyInFrontOrUnderfootWithoutOtherWork()
+        {
+            Assert.AreEqual(ActionKind.PickSeed, ActionPicker.KindOf(Cell(ActionSlot.Front, ActionFacts.SeedSpot)));
+            Assert.AreEqual(ActionKind.PickSeed, ActionPicker.KindOf(Cell(ActionSlot.Own, ActionFacts.SeedSpot)));
+            Assert.AreEqual(ActionKind.None, ActionPicker.KindOf(Cell(ActionSlot.Neighbor, ActionFacts.SeedSpot)));
+            Assert.AreEqual(ActionKind.None, ActionPicker.KindOf(Cell(ActionSlot.Ahead, ActionFacts.SeedSpot)));
+
+            // 같은 칸에 다른 일이 있으면 그 일이다.
+            Assert.AreEqual(ActionKind.Pet, ActionPicker.KindOf(Cell(ActionSlot.Front, ActionFacts.SeedSpot | ActionFacts.Pet)));
+            Assert.AreEqual(ActionKind.Forage, ActionPicker.KindOf(Cell(ActionSlot.Own, ActionFacts.SeedSpot | ActionFacts.Forage)));
+            Assert.AreEqual(ActionKind.Place, ActionPicker.KindOf(Cell(ActionSlot.Front, ActionFacts.SeedSpot | ActionFacts.Decor)));
+        }
+
+        [Test]
+        public void Pick_SeedSpot_OnlyWhenThereIsNothingElse()
+        {
+            // M10f S1: 있는 제안의 순서를 바꾸지 않는다. 씨앗 고르기는 먹기와 돌아서기보다도 뒤다.
+            ActionCell front = Cell(ActionSlot.Front, ActionFacts.SeedSpot);
+            ActionCell own = Cell(ActionSlot.Own, ActionFacts.SeedSpot, cell: Stand);
+            ActionOffer pick = Pick(front, own);
+            AssertOffer(ActionKind.PickSeed, Stand + Right, pick);
+            Assert.IsFalse(pick.IsSoft, "씨앗 고르기가 꺼진 버튼처럼 옅다");
+            Assert.IsTrue(ActionPicker.IsStillOffered(pick, front), "보인 씨앗 고르기를 누르지 못한다");
+            Assert.IsFalse(
+                ActionPicker.IsStillOffered(pick, Cell(ActionSlot.Front, ActionFacts.Farm, FarmAction.Plant)), "씨앗 고르기로 보인 누름이 심기를 한다");
+            AssertOffer(ActionKind.PickSeed, Stand, Pick(Empty(ActionSlot.Front), own));
+
+            Vector2Int far = Stand + Vector2Int.down + Vector2Int.left;
+            AssertOffer(
+                ActionKind.Forage, far, Pick(front, own, Cell(ActionSlot.Neighbor, ActionFacts.Forage, cell: far, distanceSqr: 2f)));
+            AssertOffer(
+                ActionKind.Water, Stand, Pick(front, Cell(ActionSlot.Own, ActionFacts.Farm, FarmAction.Water, cell: Stand)));
+            Vector2Int ahead = Stand + Right + Right;
+            AssertOffer(ActionKind.Cast, ahead, Pick(front, Cell(ActionSlot.Ahead, ActionFacts.Cast, cell: ahead)));
+            Assert.AreEqual(ActionKind.Eat, PickStanding(true, front, own).Kind, "든 요리의 먹기를 가렸다");
+            Vector2Int up = Stand + Vector2Int.up;
+            ActionCell station = Cell(
+                ActionSlot.Neighbor, ActionFacts.Interactable | ActionFacts.Station, targetKind: ActionKind.Load, cell: up, isBeside: true);
+            AssertOffer(ActionKind.Turn, up, Pick(front, own, station));
+        }
+
+        [Test]
+        public void Pick_SeedSpot_ComesBeforeCompanionAndNotWhileWalking()
+        {
+            // 동반은 늘 맨 마지막이다: 씨앗을 고르려는 손 밑에서 버튼이 하트로 바뀌지 않는다.
+            ActionCell front = Cell(ActionSlot.Front, ActionFacts.SeedSpot);
+            ActionCell companion = Cell(
+                ActionSlot.Neighbor, ActionFacts.Pet | ActionFacts.Companion, cell: Stand + Vector2Int.left);
+            AssertOffer(ActionKind.PickSeed, Stand + Right, PickStanding(false, front, companion));
+
+            // 먹기가 빠지는 걷는 동안에는 뜨지 않는다. 뜨면 멈추는 순간 먹기로 바뀐다.
+            ActionCell[] cells = { front };
+            Assert.IsFalse(
+                ActionPicker.Pick(cells, cells.Length, false, false, false, ActionOffer.None, Stick, false, false).HasAction,
+                "걷는 동안 씨앗 고르기가 떴다");
         }
 
         [Test]

@@ -204,15 +204,17 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator UseCell_EmptyHandOnTilledEmptySoil_HasNothingToDo()
+        public IEnumerator UseCell_EmptyHandOnTilledEmptySoil_OnlyOffersSeed()
         {
             // M10c: 갈린 빈 흙에는 씨앗을 들었을 때만 할 일(심기)이 있다. 물은 심은 칸에만 준다 (물 표시는 심어도 남아 결과가 같다).
             // M11 S6: 물뿌리개 대신 빈손이다. 빈 흙에 물만 주는 일이 없다는 것은 든 것과 무관하다.
             yield return LoadFarmFrozen(Plot(FarmRegionId, _soil, NoCrop, 0, Dry));
             Assert.AreEqual(Inventory.NoSelection, Bag.SelectedIndex, "전제: 빈손이다");
 
+            // M10f S1: 밭의 할 일은 여전히 없고, 버튼은 씨앗 고르기다. 눌러도 밭은 그대로다.
             Assert.IsFalse(Farm.CanUseAt(_soil), "갈린 빈 흙에 빈손으로 할 일이 있다고 답했다");
-            Assert.IsFalse(UseCell(_soil), "할 일이 없는 흙에 할 일이 있다");
+            Assert.IsTrue(UseCell(_soil), "가방에 씨앗이 있는데 씨앗 고르기가 없다");
+            Assert.AreEqual(ActionKind.PickSeed, Player.PickOffer().Kind);
 
             AssertPlot(PlotAt(FarmRegionId, _soil), NoCrop, 0, false);
             AssertFarmTiles(_soil, TilledTileName, null);
@@ -314,7 +316,7 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator UseCell_RodOnBareSoil_TillsThenHasNothingToDo()
+        public IEnumerator UseCell_RodOnBareSoil_TillsThenOnlyOffersSeed()
         {
             // M11 S7 (§9 171): 밭일은 손에 든 것과 무관하게 흙 상태로 정해진다. 밭일과 무관한 것(낚싯대)을 들어도 맨흙은 갈린다.
             // (M10c 부터 S6 까지는 낚싯대를 들면 흙에 할 일이 없었다. 그 규칙을 지키던 UseCell_NothingToDoOnSoil_WalksOntoCell 을 바꿨다.)
@@ -329,8 +331,10 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(PlayModeTestHelpers.RodItemId, Bag.GetItemId(Bag.SelectedIndex), "갈았더니 든 것이 바뀌었다");
 
             // 갈린 빈 흙의 할 일은 심기뿐이고 심기는 씨앗을 든 때만이다. 낚싯대로는 할 일이 없다.
+            // M10f S1: 버튼은 씨앗 고르기다. 눌러도 밭은 그대로다.
             Assert.IsFalse(Farm.CanUseAt(_soil), "갈린 빈 흙에 낚싯대로 할 일이 있다고 답했다");
-            Assert.IsFalse(UseCell(_soil), "할 일이 없는 흙에 할 일이 있다");
+            Assert.IsTrue(UseCell(_soil), "가방에 씨앗이 있는데 씨앗 고르기가 없다");
+            Assert.AreEqual(ActionKind.PickSeed, Player.PickOffer().Kind);
             AssertPlot(PlotAt(FarmRegionId, _soil), NoCrop, 0, false);
             Assert.AreEqual(1, Farm.PlotCount);
         }
