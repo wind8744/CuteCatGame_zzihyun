@@ -41,14 +41,10 @@ namespace CatGames.CatVillage.Gameplay
             // 등록하는 이 호출 안에서 RestoreState 가 불린다. 섹션이 없으면(새 게임, 옛 저장) 기본 털로 남는다.
             bool restored = _saves.Register(this);
 
-            // 새 게임이면 타이틀에서 고른 털을 쓴다. 한 번 읽고 내려, 뒤에 씬을 다시 불러도 다시 쓰이지 않게 한다.
-            if (Services.TryGet(out NewGameChoice choice))
+            // 새 게임이면 타이틀에서 고른 털을 쓴다. 읽기만 한다 (내리는 것은 GameSession 이다).
+            if (!restored && Services.TryGet(out NewGameChoice choice) && !SetFur(choice.FurId))
             {
-                Services.Unregister<NewGameChoice>();
-                if (!restored && !SetFur(choice.FurId))
-                {
-                    CatLog.Warn("[PlayerFurController] UnknownFur: 새 게임에서 고른 털이 후보에 없어 기본 털로 둔다: " + choice.FurId, this);
-                }
+                CatLog.Warn("[PlayerFurController] UnknownFur: 새 게임에서 고른 털이 후보에 없어 기본 털로 둔다: " + choice.FurId, this);
             }
         }
 

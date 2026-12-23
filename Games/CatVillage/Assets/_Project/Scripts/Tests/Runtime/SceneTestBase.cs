@@ -1740,6 +1740,25 @@ namespace CatGames.CatVillage.Tests
             return Inventory.NoSelection;
         }
 
+        /// <summary>
+        /// 타이틀에서 시작한 새 게임의 첫 자리에 서 있음을 단언한다 (SO_NewGameSettings_Main. 지역이 비었으면 월드의 시작 지점). 앞 판의 자리가 새지 않는지 볼 때 쓴다.
+        /// </summary>
+        protected void AssertAtNewGameStart()
+        {
+            var start = PlayModeTestHelpers.FindLoadedAsset<NewGameSettings>();
+            if (start.StartRegion != null)
+            {
+                Assert.AreEqual(start.StartRegion.Id, World.CurrentRegion.Id, "새 게임의 첫 지역");
+                Assert.AreEqual(start.StartCell, PlayerCell, "새 게임의 첫 칸");
+                return;
+            }
+
+            var world = PlayModeTestHelpers.FindLoadedAsset<WorldDefinition>();
+            Assert.AreEqual(world.StartRegion.Id, World.CurrentRegion.Id, "새 게임의 첫 지역");
+            Assert.IsTrue(World.CurrentRegion.TryGetSpawnPosition(world.StartSpawnId, out Vector3 spawn));
+            Assert.AreEqual(World.CurrentRegion.WorldToCell(spawn), PlayerCell, "새 게임의 첫 칸");
+        }
+
         /// <summary>그 칸의 밭 기록 (떠 있지 않은 지역도 찾는다). 없으면 실패한다.</summary>
         protected FarmPlot PlotAt(string regionId, Vector2Int cell)
         {

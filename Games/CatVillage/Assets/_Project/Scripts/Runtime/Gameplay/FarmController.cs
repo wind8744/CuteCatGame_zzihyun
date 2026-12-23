@@ -42,6 +42,7 @@ namespace CatGames.CatVillage.Gameplay
 
         [SerializeField] private ItemCatalog _catalog;
         [SerializeField] private WorldDefinition _worldDefinition;
+        [SerializeField] private NewGameSettings _newGame;
         [SerializeField] private WorldController _world;
         [SerializeField] private InventoryController _inventory;
         [SerializeField] private TileBase _tilledTile;
@@ -121,7 +122,13 @@ namespace CatGames.CatVillage.Gameplay
             _field = CreateField();
 
             // 등록하는 이 호출 안에서 RestoreState 가 불린다. 그릴 지역은 아직 없다. 그림은 첫 RegionEntered 가 그린다.
-            _saves.Register(this);
+            bool restored = _saves.Register(this);
+
+            // 타이틀에서 온 새 게임의 밭에는 전에 살던 고양이가 남긴 작물이 있다 (M10f S2).
+            if (!restored && Services.IsRegistered<NewGameChoice>())
+            {
+                AddLeftoverCrops();
+            }
         }
 
         private void OnEnable()
@@ -486,6 +493,27 @@ namespace CatGames.CatVillage.Gameplay
         {
             return new FarmField(
                 _worldDefinition.GetSoilLevel, _expansion.FarmLevelCount, _catalog.GetDaysToGrow, _catalog.CanGrowIn);
+        }
+
+        // 새 게임의 남은 작물을 다 자란 보통 밭 기록으로 더한다. 저장은 여느 기록과 같다.
+        // 다 자란 작물은 물을 받지 않으므로 마른 칸이다. 거두면 갈린 마른 흙으로 남아 심기와 물 주기로 이어진다.
+        private void AddLeftoverCrops()
+        {
+            RegionDefinition region = _newGame.CropRegion;
+            CropDefinition crop = _newGame.Crop;
+            if (region == null || crop == null)
+            {
+                return;
+            }
+
+            for (int i = 0; i < _newGame.CropCellCount; i++)
+            {
+                Vector2Int cell = _newGame.GetCropCell(i);
+                if (!_field.Add(new FarmPlot(region.Id, cell, crop.Id, crop.DaysToGrow, false)))
+                {
+                    CatLog.Warn("[Farm] LeftoverSkipped: 새 게임의 남은 작물을 놓을 수 없는 칸이다: " + region.Id + " " + cell, this);
+                }
+            }
         }
 
         // 지금 지역의 그 칸에 지금 고른 것으로 할 일을 고른다. 지역이 없거나 전환 중이면 None 이다.

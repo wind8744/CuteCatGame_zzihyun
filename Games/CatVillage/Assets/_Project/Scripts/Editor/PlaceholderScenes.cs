@@ -779,6 +779,7 @@ namespace CatGames.CatVillage.Editor
             RanchSettings ranchSettings = LoadRequiredAsset<RanchSettings>(PlaceholderRanch.SettingsAssetPath);
             AtelierSettings atelierSettings = LoadRequiredAsset<AtelierSettings>(PlaceholderAtelier.SettingsAssetPath);
             ExpansionSettings expansionSettings = LoadRequiredAsset<ExpansionSettings>(PlaceholderExpansion.SettingsAssetPath);
+            NewGameSettings newGameSettings = LoadRequiredAsset<NewGameSettings>(PlaceholderNewGame.SettingsAssetPath);
             Sprite farmSignSprite = LoadRequiredAsset<Sprite>(PlaceholderExpansion.FarmSignSpritePath);
             Sprite ranchSignSprite = LoadRequiredAsset<Sprite>(PlaceholderExpansion.RanchSignSpritePath);
             Sprite atelierSignSprite = LoadRequiredAsset<Sprite>(PlaceholderExpansion.AtelierSignSpritePath);
@@ -1116,6 +1117,7 @@ namespace CatGames.CatVillage.Editor
             AddHudMirror(hud, actionButton, hotbar, mapButton, notice, keyHints);
 
             SetObject(worldController, "_world", world);
+            SetObject(worldController, "_newGame", newGameSettings);
             SetObject(worldController, "_player", player.GetComponent<CatMover>());
             SetObject(worldController, "_cameraFollow", follow);
             SetObject(worldController, "_fader", fader);
@@ -1165,6 +1167,7 @@ namespace CatGames.CatVillage.Editor
 
             SetObject(farm, "_catalog", catalog);
             SetObject(farm, "_worldDefinition", world);
+            SetObject(farm, "_newGame", newGameSettings);
             SetObject(farm, "_world", worldController);
             SetObject(farm, "_inventory", inventory);
             SetObject(farm, "_tilledTile", tilledTile);

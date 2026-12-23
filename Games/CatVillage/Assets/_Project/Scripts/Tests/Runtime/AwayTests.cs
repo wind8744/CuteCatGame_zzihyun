@@ -25,7 +25,6 @@ namespace CatGames.CatVillage.Tests
         private const string FarmRegionId = "Farm";
         private const string VillageRegionId = "Village";
         private const string HomeRegionId = "Home";
-        private const string StartSpawnId = "Start";
         private const string FromFarmSpawnId = "FromFarm";
         private const string ClockSectionId = "clock";
         private const string WorldSectionId = "world";
@@ -366,9 +365,8 @@ namespace CatGames.CatVillage.Tests
 
             Assert.IsFalse(SummaryPanel.IsOpen, "새 게임인데 옛 저장의 저장 시각부터 세어 그동안 화면이 떴다");
             AssertClock(FirstDay, WakeMinute);
-            Assert.AreEqual(VillageRegionId, World.CurrentRegion.Id);
-            Assert.IsTrue(World.CurrentRegion.TryGetSpawnPosition(StartSpawnId, out Vector3 start));
-            Assert.AreEqual(World.CurrentRegion.WorldToCell(start), PlayerCell);
+            AssertAtNewGameStart();
+            Assert.AreNotEqual(_besideSoil, PlayerCell, "옛 저장의 자리에서 시작했다");
         }
 
         [UnityTest]

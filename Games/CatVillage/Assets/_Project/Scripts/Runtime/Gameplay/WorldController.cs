@@ -21,6 +21,7 @@ namespace CatGames.CatVillage.Gameplay
         private const int PlayerOccupantNumber = 0;
 
         [SerializeField] private WorldDefinition _world;
+        [SerializeField] private NewGameSettings _newGame;
         [SerializeField] private CatMover _player;
         [SerializeField] private CameraFollow _cameraFollow;
         [SerializeField] private ScreenFader _fader;
@@ -38,9 +39,11 @@ namespace CatGames.CatVillage.Gameplay
         private Region _currentRegion;
         private RegionDefinition _currentDefinition;
         private bool _isTransitioning;
-        private bool _hasSavedLocation;
-        private string _savedRegionId;
-        private Vector2Int _savedCell;
+
+        // Start 에서 놓을 자리: 저장된 자리, 타이틀에서 온 새 게임이면 새 게임의 첫 자리. 둘 다 없으면 월드의 시작 지점이다.
+        private bool _hasStartLocation;
+        private string _startRegionId;
+        private Vector2Int _startCell;
 
         // 다음에 띄울 때부터 넓힌 프리팹으로 띄우는 지역 (하나다). 저장하지 않는다: 넓혔는지는 그것을 정한 주인이 저장하고 다시 알린다.
         private RegionDefinition _expandedRegion;
@@ -65,7 +68,15 @@ namespace CatGames.CatVillage.Gameplay
             _saves = Services.Get<SaveSystem>();
 
             // 등록하는 이 호출 안에서 RestoreState 가 불린다. 값만 받아 두고 지역은 Start 에서 띄운다.
-            _saves.Register(this);
+            bool restored = _saves.Register(this);
+
+            // 타이틀에서 온 새 게임의 첫 자리 (M10f S2). 저장된 자리와 같은 길로 놓는다. 시작 지역이 비었으면 월드의 시작 지점이다.
+            if (!restored && _newGame.StartRegion != null && Services.IsRegistered<NewGameChoice>())
+            {
+                _startRegionId = _newGame.StartRegion.Id;
+                _startCell = _newGame.StartCell;
+                _hasStartLocation = true;
+            }
         }
 
         private void OnEnable()
@@ -75,14 +86,14 @@ namespace CatGames.CatVillage.Gameplay
 
         private void Start()
         {
-            if (_hasSavedLocation)
+            if (_hasStartLocation)
             {
-                if (_world.TryGetRegion(_savedRegionId, out RegionDefinition saved) && TryEnterSavedLocation(saved))
+                if (_world.TryGetRegion(_startRegionId, out RegionDefinition saved) && TryEnterStartLocation(saved))
                 {
                     return;
                 }
 
-                CatLog.Warn("[World] SavedLocationFallback: 저장된 지역을 쓸 수 없어 시작 지역에서 시작한다: " + _savedRegionId, this);
+                CatLog.Warn("[World] SavedLocationFallback: 저장된 지역을 쓸 수 없어 시작 지역에서 시작한다: " + _startRegionId, this);
             }
 
             EnterRegion(_world.StartRegion, _world.StartSpawnId);
@@ -227,9 +238,9 @@ namespace CatGames.CatVillage.Gameplay
                 throw new InvalidDataException("world 섹션에 지역 id 가 없다");
             }
 
-            _savedRegionId = data.RegionId;
-            _savedCell = new Vector2Int(data.CellX, data.CellY);
-            _hasSavedLocation = true;
+            _startRegionId = data.RegionId;
+            _startCell = new Vector2Int(data.CellX, data.CellY);
+            _hasStartLocation = true;
         }
 
         private async void OnPlayerArrived()
@@ -259,9 +270,9 @@ namespace CatGames.CatVillage.Gameplay
             }
         }
 
-        // 저장된 지역을 띄우고 저장된 칸(쓸 수 없으면 가까운 칸, 그것도 없으면 그 지역의 기본 스폰)에 놓는다.
+        // 저장된(새 게임이면 정해진) 지역을 띄우고 그 칸(쓸 수 없으면 가까운 칸, 그것도 없으면 그 지역의 기본 스폰)에 놓는다.
         // 그 지역에 기본 스폰이 없으면 false 를 돌려주고, 부른 쪽이 시작 지역으로 물러난다.
-        private bool TryEnterSavedLocation(RegionDefinition definition)
+        private bool TryEnterStartLocation(RegionDefinition definition)
         {
             SpawnRegion(definition);
             if (!_currentRegion.TryGetDefaultSpawnPosition(out Vector3 anchor))
@@ -272,17 +283,17 @@ namespace CatGames.CatVillage.Gameplay
             Vector3 position = anchor;
             Vector2Int anchorCell = _currentRegion.WorldToCell(anchor);
             if (SavedLocationResolver.TryResolve(
-                    _currentRegion.WalkGrid, _pathfinder, _savedCell, anchorCell, out Vector2Int cell))
+                    _currentRegion.WalkGrid, _pathfinder, _startCell, anchorCell, out Vector2Int cell))
             {
                 position = _currentRegion.CellToWorld(cell);
-                if (cell != _savedCell)
+                if (cell != _startCell)
                 {
-                    CatLog.Warn("[World] SavedLocationFallback: 저장된 칸을 쓸 수 없어 가까운 칸에 놓는다: " + _savedCell, this);
+                    CatLog.Warn("[World] SavedLocationFallback: 저장된 칸을 쓸 수 없어 가까운 칸에 놓는다: " + _startCell, this);
                 }
             }
             else
             {
-                CatLog.Warn("[World] SavedLocationFallback: 저장된 칸을 쓸 수 없어 기본 스폰에 놓는다: " + _savedCell, this);
+                CatLog.Warn("[World] SavedLocationFallback: 저장된 칸을 쓸 수 없어 기본 스폰에 놓는다: " + _startCell, this);
             }
 
             PlacePlayer(position);

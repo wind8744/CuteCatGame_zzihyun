@@ -90,6 +90,9 @@ namespace CatGames.CatVillage.Editor
 
             // 밭을 넓히는 값의 수가 지도의 단계의 수와 맞아야 한다.
             PlaceholderExpansion.Validate(specs);
+
+            // 새 게임의 첫 자리와 남은 작물은 지도의 걷는 칸과 흙, 작물 표를 읽는다.
+            PlaceholderNewGame.Validate(specs);
             PlaceholderResidents.Validate(specs);
             PlaceholderSeasons.Validate();
             PlaceholderWilds.Validate(specs);
@@ -176,6 +179,9 @@ namespace CatGames.CatVillage.Editor
 
             // 넓히기의 수치. 씬의 밭의 주인이 가리키므로 씬보다 먼저 만든다.
             PlaceholderExpansion.BuildDataAssets();
+
+            // 새 게임의 시작은 지역과 작물을 가리킨다. 둘이 만들어진 뒤, 씬보다 먼저 만든다.
+            PlaceholderNewGame.BuildDataAssets();
 
             // 물고기와 채집물의 정의는 아이템을 가리킨다. 주민의 선물 취향이 그 아이템을 읽으므로 주민보다 먼저 만든다.
             PlaceholderWilds.BuildDataAssets();

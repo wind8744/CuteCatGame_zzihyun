@@ -26,9 +26,7 @@ namespace CatGames.CatVillage.Tests
         private const string StartLabel = "Start";
         private const string NewGameLabel = "New Game";
         private const string NewGameQuestion = "Start a new game?";
-        private const string VillageRegionId = "Village";
         private const string FarmRegionId = "Farm";
-        private const string StartSpawnId = "Start";
         private const string ClockSectionId = "clock";
         private const string WorldSectionId = "world";
         private const string BackupSuffix = ".bak";
@@ -138,11 +136,10 @@ namespace CatGames.CatVillage.Tests
             yield return PlayModeTestHelpers.PickFurAndWaitForGame();
             yield return BindGame();
 
-            // 다시 묻지 않고 첫날 아침, 시작 지역의 시작 지점이다.
+            // 다시 묻지 않고 첫날 아침, 새 게임의 첫 자리다 (M10f S2. 심어 둔 저장의 자리와 다른 칸이다).
             AssertClock(FirstDay, WakeMinute);
-            Assert.AreEqual(VillageRegionId, World.CurrentRegion.Id);
-            Assert.IsTrue(World.CurrentRegion.TryGetSpawnPosition(StartSpawnId, out Vector3 start));
-            Assert.AreEqual(World.CurrentRegion.WorldToCell(start), PlayerCell);
+            AssertAtNewGameStart();
+            Assert.AreNotEqual(new Vector2Int(SavedCellX, SavedCellY), PlayerCell, "앞 저장의 자리에서 시작했다");
         }
 
         [UnityTest]
