@@ -1243,6 +1243,70 @@ MonoBehaviour:
     m_Key: settings.vibration
     m_Metadata:
       m_Items: []
+  - m_Id: 5256411859640320
+    m_Key: guide.goal.harvest
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5256411863834624
+    m_Key: guide.goal.plant
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5256411863834625
+    m_Key: guide.goal.water
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5256411863834626
+    m_Key: guide.goal.ship
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5256411863834627
+    m_Key: guide.goal.sleep
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5256411863834628
+    m_Key: guide.goal.buySeeds
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5256411863834629
+    m_Key: guide.goal.greet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5256411863834630
+    m_Key: guide.goal.seeBoard
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5256411863834631
+    m_Key: guide.goal.deliver
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5256411863834632
+    m_Key: guide.goal.gatherItem
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5256411863834633
+    m_Key: guide.goal.gatherCoins
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5256411863834634
+    m_Key: guide.goal.visitRanch
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5256411863834635
+    m_Key: guide.goal.tendAnimal
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5256411863834636
+    m_Key: guide.goal.makeRoom
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5256411863834637
+    m_Key: guide.goal.findGoods
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5256411863834638
+    m_Key: guide.goal.farewell
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

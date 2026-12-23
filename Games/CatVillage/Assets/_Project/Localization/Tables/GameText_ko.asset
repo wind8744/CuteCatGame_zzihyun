@@ -1246,6 +1246,70 @@ MonoBehaviour:
     m_Localized: "\uC9C4\uB3D9"
     m_Metadata:
       m_Items: []
+  - m_Id: 5256411859640320
+    m_Localized: "\uCEA3\uB2D9 \uAC70\uB450\uAE30 {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5256411863834624
+    m_Localized: "\uC528\uC557 \uC2EC\uAE30 {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5256411863834625
+    m_Localized: "\uBB3C \uC8FC\uAE30 {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5256411863834626
+    m_Localized: "\uCD9C\uD558 \uC0C1\uC790\uC5D0 \uB123\uAE30"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5256411863834627
+    m_Localized: "\uCE68\uB300\uC5D0\uC11C \uC790\uAE30"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5256411863834628
+    m_Localized: "\uC528\uC557 \uC0AC\uAE30"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5256411863834629
+    m_Localized: "\uC774\uC6C3\uC5D0\uAC8C \uC778\uC0AC\uD558\uAE30"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5256411863834630
+    m_Localized: "\uB9C8\uC744 \uAC8C\uC2DC\uD310 \uBCF4\uAE30"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5256411863834631
+    m_Localized: "\uAC8C\uC2DC\uD310\uC5D0 \uB0A9\uD488\uD558\uAE30"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5256411863834632
+    m_Localized: "\uCD95\uC0AC\uC5D0 \uB0BC {0} {1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5256411863834633
+    m_Localized: "\uCD95\uC0AC\uC5D0 \uB0BC \uB3C8 {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5256411863834634
+    m_Localized: "\uBAA9\uC7A5\uC5D0 \uAC00 \uBCF4\uAE30"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5256411863834635
+    m_Localized: "\uB3D9\uBB3C \uB3CC\uBCF4\uAE30"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5256411863834636
+    m_Localized: "\uAC00\uBC29 \uBE44\uC6B0\uAE30"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5256411863834637
+    m_Localized: "\uD314 \uAC83 \uBAA8\uC73C\uAE30"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5256411863834638
+    m_Localized: "\uC774\uC81C \uB9C8\uC74C\uB300\uB85C \uC9C0\uB0B4\uC694"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

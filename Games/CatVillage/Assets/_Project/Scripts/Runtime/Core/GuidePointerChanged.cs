@@ -1,0 +1,27 @@
+using UnityEngine;
+
+namespace CatGames.CatVillage.Core
+{
+    /// <summary>
+    /// 안내가 가리킬 곳이 바뀌었다 (M10f S3). 움직이는 대상(이웃)은 설정의 거리만큼 옮겨 갔을 때마다 다시 온다.
+    /// 언제 보일지(처음 몇 초, 막혔을 때)와 화면의 어디에 그릴지는 듣는 쪽이 정한다.
+    /// </summary>
+    public readonly struct GuidePointerChanged
+    {
+        public GuidePointerChanged(bool hasTarget, Vector3 position, bool isExit)
+        {
+            HasTarget = hasTarget;
+            Position = position;
+            IsExit = isExit;
+        }
+
+        /// <summary>가리킬 곳이 있으면 true.</summary>
+        public bool HasTarget { get; }
+
+        /// <summary>가리킬 곳의 월드 자리: 칸의 가운데이거나 이웃이 선 자리다.</summary>
+        public Vector3 Position { get; }
+
+        /// <summary>대상이 다른 지역에 있어 그쪽으로 가는 문을 가리키면 true.</summary>
+        public bool IsExit { get; }
+    }
+}

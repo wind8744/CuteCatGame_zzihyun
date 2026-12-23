@@ -1,0 +1,103 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 536e2849f17c44ef79819422beac761f, type: 3}
+  m_Name: SO_GuideSettings_Main
+  m_EditorClassIdentifier: CatGames.CatVillage::CatGames.CatVillage.Data.GuideSettings
+  _goals:
+  - _id: harvest
+    _kind: 1
+    _count: 0
+    _isOneTime: 1
+    _isOpening: 1
+    _picture: 10
+  - _id: plant
+    _kind: 2
+    _count: 4
+    _isOneTime: 1
+    _isOpening: 1
+    _picture: 8
+  - _id: water
+    _kind: 3
+    _count: 0
+    _isOneTime: 1
+    _isOpening: 1
+    _picture: 9
+  - _id: ship
+    _kind: 4
+    _count: 0
+    _isOneTime: 1
+    _isOpening: 1
+    _picture: 4
+  - _id: sleep
+    _kind: 5
+    _count: 0
+    _isOneTime: 1
+    _isOpening: 1
+    _picture: 3
+  - _id: waterAgain
+    _kind: 6
+    _count: 0
+    _isOneTime: 1
+    _isOpening: 1
+    _picture: 9
+  - _id: buySeeds
+    _kind: 7
+    _count: 0
+    _isOneTime: 1
+    _isOpening: 1
+    _picture: 2
+  - _id: greet
+    _kind: 8
+    _count: 0
+    _isOneTime: 1
+    _isOpening: 0
+    _picture: 1
+  - _id: seeBoard
+    _kind: 9
+    _count: 0
+    _isOneTime: 1
+    _isOpening: 0
+    _picture: 2
+  - _id: deliver
+    _kind: 10
+    _count: 0
+    _isOneTime: 0
+    _isOpening: 0
+    _picture: 2
+  - _id: gatherItem
+    _kind: 11
+    _count: 0
+    _isOneTime: 0
+    _isOpening: 0
+    _picture: 0
+  - _id: gatherCoins
+    _kind: 12
+    _count: 0
+    _isOneTime: 0
+    _isOpening: 0
+    _picture: 4
+  - _id: visitRanch
+    _kind: 13
+    _count: 0
+    _isOneTime: 1
+    _isOpening: 0
+    _picture: 5
+  - _id: tendAnimal
+    _kind: 14
+    _count: 0
+    _isOneTime: 1
+    _isOpening: 0
+    _picture: 5
+  _makeRoomPicture: 4
+  _findGoodsPicture: 14
+  _pointerStep: 0.25
+  _pointerSwitchCells: 1

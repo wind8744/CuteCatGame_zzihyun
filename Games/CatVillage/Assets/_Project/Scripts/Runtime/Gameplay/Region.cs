@@ -178,6 +178,32 @@ namespace CatGames.CatVillage.Gameplay
         }
 
         /// <summary>
+        /// 그 지역 쪽으로 나가는 포털의 자리. 바로 가는 문이 없으면 이 지역의 첫 문이다: 농장이 가운데이고 나머지 지역은 농장으로 가는 문 하나뿐이라 그 문이 곧 가는 길이다.
+        /// 문이 하나도 없으면 false. 길이 막혀 있는지는 보지 않는다. 할당이 없다.
+        /// </summary>
+        public bool TryGetExitToward(string targetRegionId, out Vector3 position)
+        {
+            position = default;
+            if (_portals.Length == 0)
+            {
+                return false;
+            }
+
+            RegionPortal exit = _portals[0];
+            for (int i = 0; i < _portals.Length; i++)
+            {
+                if (_portals[i].TargetRegionId == targetRegionId)
+                {
+                    exit = _portals[i];
+                    break;
+                }
+            }
+
+            position = CellToWorld(WorldToCell(exit.transform.position));
+            return true;
+        }
+
+        /// <summary>
         /// 그 지역으로 가는 포털의 칸에서 장애물 타일을 치운다 (막혀 있던 길을 연다). 바닥이 있으면 그 칸은 걸을 수 있는 칸이 된다.
         /// 이 인스턴스에만 일어나는 일이고 프리팹은 닫힌 채다. 그런 포털이 없으면 false 이고 아무것도 바꾸지 않는다. 이미 열려 있으면 true 다.
         /// </summary>
@@ -288,6 +314,22 @@ namespace CatGames.CatVillage.Gameplay
             }
 
             interactable = null;
+            return false;
+        }
+
+        /// <summary>이 지역의 프리팹에 있는 그 종류의 첫 대상 (침대, 출하 상자, 좌판, 게시판). 없으면 false. 띄우지 않은 프리팹에도 물을 수 있다. 할당이 없다.</summary>
+        public bool TryFindInteractable<T>(out T found) where T : Interactable
+        {
+            for (int i = 0; i < _interactables.Length; i++)
+            {
+                if (_interactables[i] is T match)
+                {
+                    found = match;
+                    return true;
+                }
+            }
+
+            found = null;
             return false;
         }
 

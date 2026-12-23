@@ -115,6 +115,20 @@ namespace CatGames.CatVillage.Gameplay
             return IsAnimal(index) && _ledger.IsTendedOn(index, _day);
         }
 
+        /// <summary>동물을 한 번이라도 돌본 적이 있으면 true (일꾼이 돌본 것도). 장부의 값이라 지역과 완수 여부를 보지 않는다. 할당이 없다.</summary>
+        public bool HasEverTended()
+        {
+            for (int i = 0; i < _ledger.ActiveCount; i++)
+            {
+                if (_ledger.GetTendedDay(i) != RanchLedger.NoDay)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         /// <summary>그 동물의 산출물이 오늘 놓여 있으면 true. 범위 밖이면 false. 장부의 값이라 지역과 완수 여부를 보지 않는다.</summary>
         public bool HasProduct(int index)
         {

@@ -351,6 +351,7 @@ namespace CatGames.CatVillage.Editor
         // 오른쪽 절반: 가게의 줄 둘 (가구 창의 줄과 같은 자리와 크기), 그 아래 발 글자.
         // 글자의 폭은 실측이다: 56pt "Snow Feast" 295.63 · "99" 62.52, 52pt "Enter" 124.56 · "Buy" 88.28, 40pt "Nothing to enter" 285.59 · "Kkami" 112.56 · "345" 66.98 · "+12" 67.91 · "2nd" 66.98 · "Today only" 189.53, 32pt "x99" 51.73.
         private const string FestivalRootName = "Festival";
+        private const string GuideRootName = "Guide";
         private const string FestivalFlagName = "Festival";
         private const string FestivalEntryNamePrefix = "Entry";
         private const string FestivalResultNamePrefix = "Result";
@@ -779,6 +780,7 @@ namespace CatGames.CatVillage.Editor
             RanchSettings ranchSettings = LoadRequiredAsset<RanchSettings>(PlaceholderRanch.SettingsAssetPath);
             AtelierSettings atelierSettings = LoadRequiredAsset<AtelierSettings>(PlaceholderAtelier.SettingsAssetPath);
             ExpansionSettings expansionSettings = LoadRequiredAsset<ExpansionSettings>(PlaceholderExpansion.SettingsAssetPath);
+            GuideSettings guideSettings = LoadRequiredAsset<GuideSettings>(PlaceholderGuide.SettingsAssetPath);
             NewGameSettings newGameSettings = LoadRequiredAsset<NewGameSettings>(PlaceholderNewGame.SettingsAssetPath);
             Sprite farmSignSprite = LoadRequiredAsset<Sprite>(PlaceholderExpansion.FarmSignSpritePath);
             Sprite ranchSignSprite = LoadRequiredAsset<Sprite>(PlaceholderExpansion.RanchSignSpritePath);
@@ -845,6 +847,7 @@ namespace CatGames.CatVillage.Editor
             RemoveRoot(scene, AlmanacRootName);
             RemoveRoot(scene, FestivalRootName);
             RemoveRoot(scene, MapRootName);
+            RemoveRoot(scene, GuideRootName);
             RemoveRoot(scene, "UI_Hud");
             RemoveRoot(scene, "EventSystem");
             RemoveRoot(scene, AudioRootName);
@@ -872,7 +875,7 @@ namespace CatGames.CatVillage.Editor
             SetObject(dayNight, "_camera", camera);
             SetObject(dayNight, "_seasons", seasons);
 
-            // 루트는 GameSession, P_CatPlayer, World, DayCycle, Farming, Economy, Residents, Fishing, Foraging, Quests, Ranch, Atelier, Cooking, Work, Decor, Pets, Almanac, Festival, Map, UI_Hud, EventSystem, Audio, WorldAudio 순서로 만든다.
+            // 루트는 GameSession, P_CatPlayer, World, DayCycle, Farming, Economy, Residents, Fishing, Foraging, Quests, Ranch, Atelier, Cooking, Work, Decor, Pets, Almanac, Festival, Map, Guide, UI_Hud, EventSystem, Audio, WorldAudio 순서로 만든다.
             var sessionObject = new GameObject("GameSession");
             sessionObject.AddComponent<GameSession>();
 
@@ -1005,6 +1008,10 @@ namespace CatGames.CatVillage.Editor
             // 지도의 주인. 상태가 없고, 지도 창에 지금 지역·잠김·주민 얼굴을 채워 띄우고 고른 지역으로 옮긴다.
             var mapObject = new GameObject(MapRootName);
             var mapController = mapObject.AddComponent<MapController>();
+
+            // 안내의 주인 (M10f). 화면이 없다: 다른 주인들을 읽어 지금의 목표와 가리킬 곳을 알리기만 한다.
+            var guideObject = new GameObject(GuideRootName);
+            var guide = guideObject.AddComponent<GuideController>();
 
             // 자식 순서가 그리는 순서다. 떨어지는 무늬는 맨 아래에 그려진다. 시계, 날씨, 재화, 핫바, 가게 창, 안내, 대사 창은 페이더에 함께 가려지고, 두 패널은 페이더 위에 그려진다.
             // 그래서 지역 전환과 잠자기 흐름 중에는 핫바가 눌리지 않는다 (페이더와 패널이 그 위에서 탭을 가로챈다).
@@ -1234,6 +1241,24 @@ namespace CatGames.CatVillage.Editor
             SetObject(mapController, "_residents", residentController);
             SetObject(mapController, "_playerCat", player.GetComponent<CatAnimator>());
             SetObject(mapController, "_panel", mapPanel);
+
+            SetObject(guide, "_settings", guideSettings);
+            SetObject(guide, "_newGame", newGameSettings);
+            SetObject(guide, "_quest", quest);
+            SetObject(guide, "_catalog", catalog);
+            SetObject(guide, "_seasons", seasons);
+            SetObject(guide, "_wild", wildSettings);
+            SetObject(guide, "_ranchSettings", ranchSettings);
+            SetObject(guide, "_worldDefinition", world);
+            SetObject(guide, "_world", worldController);
+            SetObject(guide, "_farm", farm);
+            SetObject(guide, "_inventory", inventory);
+            SetObject(guide, "_economy", economy);
+            SetObject(guide, "_quests", questController);
+            SetObject(guide, "_residents", residentController);
+            SetObject(guide, "_ranch", ranchController);
+            SetObject(guide, "_forage", forage);
+            SetObject(guide, "_player", player.transform);
 
             SetObject(questController, "_quest", quest);
             SetObject(questController, "_inventory", inventory);

@@ -1,0 +1,127 @@
+using System;
+
+namespace CatGames.CatVillage.Gameplay
+{
+    /// <summary>
+    /// 안내의 판정이 보는 사실의 묶음 (M10f §3.3). 전부 지금 상태에서 읽은 값이라 어떤 순서로 해도, 꺼 둔 사이에 바뀌어도 같은 답이 나온다.
+    /// GuideController 가 채우고 GuideRules 가 읽는다. 하나를 만들어 값만 갈아 끼우므로 판정에 할당이 없다.
+    /// </summary>
+    public sealed class GuideFacts
+    {
+        private readonly GuideQuestEntry[] _entries;
+
+        /// <summary>entryCount: 의뢰의 아이템 줄의 수. 음수면 ArgumentOutOfRangeException.</summary>
+        public GuideFacts(int entryCount)
+        {
+            if (entryCount < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(entryCount));
+            }
+
+            _entries = new GuideQuestEntry[entryCount];
+            for (int i = 0; i < entryCount; i++)
+            {
+                _entries[i] = new GuideQuestEntry();
+            }
+        }
+
+        /// <summary>날짜 (1 부터).</summary>
+        public int Day { get; set; }
+
+        /// <summary>오늘 비가 내리면 true.</summary>
+        public bool IsRaining { get; set; }
+
+        /// <summary>새 게임에 남긴 작물의 수.</summary>
+        public int LeftoverTotal { get; set; }
+
+        /// <summary>그 칸에 아직 서 있는 다 자란 그 작물의 수.</summary>
+        public int LeftoverRipe { get; set; }
+
+        /// <summary>가방에 남은 작물이 들어가면 true.</summary>
+        public bool HasLeftoverRoom { get; set; }
+
+        /// <summary>자라는 중인 작물의 수 (다 자란 것은 빼고).</summary>
+        public int GrowingCrops { get; set; }
+
+        /// <summary>자라는 중인 작물 가운데 오늘 마른 것의 수.</summary>
+        public int DryCrops { get; set; }
+
+        /// <summary>팔 것이 될 작물의 수: 다 자란 것과, 철이 가기 전에 다 자랄 것.</summary>
+        public int PromisingCrops { get; set; }
+
+        /// <summary>열린 흙 가운데 작물이 없는 칸의 수 (맨흙과 갈린 흙).</summary>
+        public int FreeSoil { get; set; }
+
+        /// <summary>가방의 씨앗 가운데 오늘 심으면 철이 가기 전에 다 자랄 것의 수.</summary>
+        public int PlantableSeeds { get; set; }
+
+        /// <summary>가방에 든 수확물의 수 (채집물, 물고기, 동물 산물 포함).</summary>
+        public int ProduceInBag { get; set; }
+
+        /// <summary>출하 상자에 무엇이든 들어 있으면 true. 내일 아침에 재화가 된다.</summary>
+        public bool IsBoxFilled { get; set; }
+
+        /// <summary>게임을 연 뒤 상자에 넣은 적이 있거나 상자가 차 있으면 true.</summary>
+        public bool HasShipped { get; set; }
+
+        /// <summary>가방에 빈 칸이 있으면 true.</summary>
+        public bool HasEmptySlot { get; set; }
+
+        /// <summary>상자에 넣어 가방을 비울 수 있으면 true (수확물, 씨앗, 가구가 있다).</summary>
+        public bool CanEmptyBag { get; set; }
+
+        /// <summary>낚싯대가 가방에 있으면 true.</summary>
+        public bool HasRod { get; set; }
+
+        /// <summary>오늘 나 있고 아직 줍지 않은 채집 자리의 수 (모든 지역).</summary>
+        public int ForageSpots { get; set; }
+
+        /// <summary>가진 재화.</summary>
+        public int Coins { get; set; }
+
+        /// <summary>지금 가게가 파는 가장 싼 씨앗의 값. 파는 것이 없으면 0.</summary>
+        public int CheapestSeedPrice { get; set; }
+
+        /// <summary>게임을 연 뒤 씨앗 가게를 열었거나 씨앗을 샀으면 true.</summary>
+        public bool HasOpenedShop { get; set; }
+
+        /// <summary>지금 집 밖에 있는 이웃의 수 (모든 지역).</summary>
+        public int NeighborsOutdoors { get; set; }
+
+        /// <summary>이웃 누구와든 말한 적이 있으면 true.</summary>
+        public bool HasGreeted { get; set; }
+
+        /// <summary>게임을 연 뒤 게시판을 열었으면 true.</summary>
+        public bool HasOpenedBoard { get; set; }
+
+        /// <summary>의뢰를 마쳤으면 true.</summary>
+        public bool IsQuestComplete { get; set; }
+
+        /// <summary>의뢰의 아직 내지 않은 재화.</summary>
+        public int RemainingQuestCoins { get; set; }
+
+        /// <summary>의뢰의 필요한 재화.</summary>
+        public int RequiredQuestCoins { get; set; }
+
+        /// <summary>지금까지 낸 아이템의 수와 재화의 합. 냈는지를 앞뒤로 견주는 데만 쓴다.</summary>
+        public int DeliveredTotal { get; set; }
+
+        /// <summary>열린 목장에 가 본 적이 있으면 true.</summary>
+        public bool HasVisitedRanch { get; set; }
+
+        /// <summary>목장의 동물을 한 번이라도 돌봤으면 true (일꾼이 돌본 것도).</summary>
+        public bool HasTendedAnimal { get; set; }
+
+        /// <summary>지금 있는 동물의 수.</summary>
+        public int AnimalCount { get; set; }
+
+        /// <summary>의뢰의 아이템 줄의 수.</summary>
+        public int EntryCount => _entries.Length;
+
+        /// <summary>의뢰의 index 번째 아이템 줄. 돌려준 객체의 값을 그대로 고쳐 쓴다.</summary>
+        public GuideQuestEntry GetEntry(int index)
+        {
+            return _entries[index];
+        }
+    }
+}

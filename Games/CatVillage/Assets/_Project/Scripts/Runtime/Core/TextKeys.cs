@@ -188,6 +188,24 @@ namespace CatGames.CatVillage.Core
         public const string RegionHome = "region.Home";
         public const string RegionRanch = "region.Ranch";
 
+        // 안내의 목표 (M10f). {0} 은 "1/4" 처럼 이미 만든 수다. 모을 아이템의 줄만 {0} 이 아이템의 이름이고 {1} 이 수다.
+        public const string GuideGoalHarvest = "guide.goal.harvest";
+        public const string GuideGoalPlant = "guide.goal.plant";
+        public const string GuideGoalWater = "guide.goal.water";
+        public const string GuideGoalShip = "guide.goal.ship";
+        public const string GuideGoalSleep = "guide.goal.sleep";
+        public const string GuideGoalBuySeeds = "guide.goal.buySeeds";
+        public const string GuideGoalGreet = "guide.goal.greet";
+        public const string GuideGoalSeeBoard = "guide.goal.seeBoard";
+        public const string GuideGoalDeliver = "guide.goal.deliver";
+        public const string GuideGoalGatherItem = "guide.goal.gatherItem";
+        public const string GuideGoalGatherCoins = "guide.goal.gatherCoins";
+        public const string GuideGoalVisitRanch = "guide.goal.visitRanch";
+        public const string GuideGoalTendAnimal = "guide.goal.tendAnimal";
+        public const string GuideGoalMakeRoom = "guide.goal.makeRoom";
+        public const string GuideGoalFindGoods = "guide.goal.findGoods";
+        public const string GuideGoalFarewell = "guide.goal.farewell";
+
         private const string ItemNamePrefix = "name.item.";
         private const string PetNamePrefix = "name.pet.";
         private const string AnimalNamePrefix = "name.animal.";
@@ -262,6 +280,51 @@ namespace CatGames.CatVillage.Core
                     return WorkStatusNoOneFree;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(status), status, "알 수 없는 일꾼의 상태다");
+            }
+        }
+
+        /// <summary>안내의 목표의 글자 키. None 은 보이는 글자가 없어 null 이다. 할당이 없다.</summary>
+        public static string GuideGoal(GuideGoalKind goal)
+        {
+            switch (goal)
+            {
+                case GuideGoalKind.None:
+                    return null;
+                case GuideGoalKind.Harvest:
+                    return GuideGoalHarvest;
+                case GuideGoalKind.Plant:
+                    return GuideGoalPlant;
+                case GuideGoalKind.Water:
+                case GuideGoalKind.WaterAgain:
+                    return GuideGoalWater;
+                case GuideGoalKind.Ship:
+                    return GuideGoalShip;
+                case GuideGoalKind.Sleep:
+                    return GuideGoalSleep;
+                case GuideGoalKind.BuySeeds:
+                    return GuideGoalBuySeeds;
+                case GuideGoalKind.Greet:
+                    return GuideGoalGreet;
+                case GuideGoalKind.SeeBoard:
+                    return GuideGoalSeeBoard;
+                case GuideGoalKind.Deliver:
+                    return GuideGoalDeliver;
+                case GuideGoalKind.GatherItem:
+                    return GuideGoalGatherItem;
+                case GuideGoalKind.GatherCoins:
+                    return GuideGoalGatherCoins;
+                case GuideGoalKind.VisitRanch:
+                    return GuideGoalVisitRanch;
+                case GuideGoalKind.TendAnimal:
+                    return GuideGoalTendAnimal;
+                case GuideGoalKind.MakeRoom:
+                    return GuideGoalMakeRoom;
+                case GuideGoalKind.FindGoods:
+                    return GuideGoalFindGoods;
+                case GuideGoalKind.Farewell:
+                    return GuideGoalFarewell;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(goal), goal, "알 수 없는 안내의 목표다");
             }
         }
 

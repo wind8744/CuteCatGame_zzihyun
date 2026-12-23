@@ -1246,6 +1246,70 @@ MonoBehaviour:
     m_Localized: Vibration
     m_Metadata:
       m_Items: []
+  - m_Id: 5256411859640320
+    m_Localized: Pick catnip {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5256411863834624
+    m_Localized: Plant seeds {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5256411863834625
+    m_Localized: Water crops {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5256411863834626
+    m_Localized: Fill the shipping box
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5256411863834627
+    m_Localized: Sleep in your bed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5256411863834628
+    m_Localized: Buy some seeds
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5256411863834629
+    m_Localized: Say hi to a neighbor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5256411863834630
+    m_Localized: See the village board
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5256411863834631
+    m_Localized: Deliver at the board
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5256411863834632
+    m_Localized: 'Barn: {0} {1}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5256411863834633
+    m_Localized: 'Barn: {0} coins'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5256411863834634
+    m_Localized: Visit the ranch
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5256411863834635
+    m_Localized: Care for an animal
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5256411863834636
+    m_Localized: Make room in the bag
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5256411863834637
+    m_Localized: Gather things to sell
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5256411863834638
+    m_Localized: Live as you like!
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

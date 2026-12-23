@@ -1,0 +1,966 @@
+using System.Globalization;
+using UnityEngine;
+using CatGames.CatVillage.Core;
+using CatGames.CatVillage.Data;
+using CatGames.Core;
+using CatGames.Core.Events;
+using CatGames.Core.Save;
+
+namespace CatGames.CatVillage.Gameplay
+{
+    /// <summary>
+    /// 세이브 섹션 "guide" 의 주인 (M10f). 다른 주인들의 상태를 읽어 사실을 모으고, 지금 보일 목표와 가리킬 곳이 바뀌면 알린다 (GuideGoalChanged, GuidePointerChanged).
+    /// 읽기만 하고 고치지 않는다. 판정은 GuideRules 가, 복원 검증은 GuideSaveCodec 이 갖고, 모양과 시간은 듣는 쪽(UI)의 몫이다.
+    /// 타이틀에서 시작한 새 게임에서만 저절로 켜진다. 한 번도 켜지 않은 저장에는 섹션을 만들지 않는다. 한 번 켰으면 꺼 둔 동안에도 이룬 목표를 조용히 적는다.
+    /// 목표는 조작이 풀려 있을 때만 바꾼다: 가게를 연 순간이나 정산이 뜨기 전에 바뀌면 도장이 창 뒤에서 찍힌다.
+    /// 다른 주인보다 먼저 깨어나 먼저 듣는다: 가게와 게시판의 요청을 들은 뒤, 같은 호출 안에서 조작이 잠기면 그 창이 정말 열린 것이다 (버려진 요청은 잠그지 않는다).
+    /// </summary>
+    [DefaultExecutionOrder(-50)]
+    public sealed class GuideController : MonoBehaviour, ISaveable
+    {
+        private const string SaveSectionId = "guide";
+        private const int SaveSectionVersion = 1;
+        private const int NoDay = 0;
+
+        // 칸의 번호는 왼쪽 아래 모서리이고 고양이의 자리는 연속 좌표다. 칸의 가운데끼리 재려고 뺀다.
+        private const float HalfCell = 0.5f;
+
+        [SerializeField] private GuideSettings _settings;
+        [SerializeField] private NewGameSettings _newGame;
+        [SerializeField] private QuestDefinition _quest;
+        [SerializeField] private ItemCatalog _catalog;
+        [SerializeField] private SeasonSettings _seasons;
+        [SerializeField] private WildSettings _wild;
+        [SerializeField] private RanchSettings _ranchSettings;
+        [SerializeField] private WorldDefinition _worldDefinition;
+
+        [Header("Owners it reads")]
+        [SerializeField] private WorldController _world;
+        [SerializeField] private FarmController _farm;
+        [SerializeField] private InventoryController _inventory;
+        [SerializeField] private EconomyController _economy;
+        [SerializeField] private QuestController _quests;
+        [SerializeField] private ResidentController _residents;
+        [SerializeField] private RanchController _ranch;
+        [SerializeField] private ForageController _forage;
+        [SerializeField] private Transform _player;
+
+        private EventBus _bus;
+        private SaveSystem _saves;
+        private GuideLedger _ledger;
+        private GuideRules _rules;
+        private GuideFacts _facts;
+        private EntrySource[] _sources;
+
+        // 마지막 ClockChanged 의 날짜와 분. 아직 받지 못했으면 날짜가 NoDay 다.
+        private int _day = NoDay;
+        private int _minute;
+
+        // 사실이 바뀌었을 수 있다. 다음 Update 에서 한 번 읽는다 (한 동작이 사건을 여럿 내므로 사건마다 읽지 않는다).
+        private bool _isDirty = true;
+
+        // 읽은 사실을 아직 보이지 않았다 (조작이 잠겨 있었다).
+        private bool _isStale;
+
+        // 지내던 저장에서 처음 켰다 (또는 장부를 읽지 못했다). 첫날이 지났으면 처음 며칠의 줄을 끝난 것으로 친다.
+        private bool _isJoining;
+
+        private bool _hasShownDay;
+        private bool _isLocked;
+
+        // 방금 요청된 창. 같은 호출 안에서 조작이 잠겨야 열린 것이다.
+        private GuideGoalKind _requestedWindow;
+
+        // 저장되지 않는 사실. 이 씬이 뜬 뒤에 일어난 일이고, 장부에 적힌 뒤에는 쓰이지 않는다.
+        private bool _hasShipped;
+        private bool _hasOpenedShop;
+        private bool _hasOpenedBoard;
+        private bool _hasVisitedRanch;
+
+        private GuidePick _shown = GuidePick.None;
+        private int _deliveredWhenShown;
+
+        // 지난번에 가리킨 칸이나 이웃. 비슷하게 가까운 둘 사이를 오가지 않게 한다.
+        private GuideTarget _pointedKind;
+        private string _pointedRegionId;
+        private Vector2Int _pointedCell;
+        private int _pointedNeighbor = GuidePick.NoIndex;
+
+        private GuidePointerChanged _pointer;
+
+        /// <summary>안내가 켜져 있으면 true.</summary>
+        public bool IsOn => _ledger.IsOn;
+
+        /// <summary>지금 목표 판에 보이는 것.</summary>
+        public GuidePick Shown => _shown;
+
+        public string SaveId => SaveSectionId;
+
+        public int SaveVersion => SaveSectionVersion;
+
+        private void Awake()
+        {
+            _bus = Services.Get<EventBus>();
+            _saves = Services.Get<SaveSystem>();
+            _ledger = new GuideLedger();
+            _rules = CreateRules();
+            PrepareFacts();
+
+            // 등록하는 이 호출 안에서 RestoreState 가 불린다. 섹션이 없으면 (옛 저장, 게임 씬을 바로 연 때) 꺼진 채다.
+            bool restored = _saves.Register(this);
+
+            // 타이틀에서 온 새 게임이면 켠다. GameSession.Start 가 내리므로 여기서 읽어야 한다.
+            if (!restored && Services.IsRegistered<NewGameChoice>())
+            {
+                _ledger.SetOn(true);
+            }
+        }
+
+        private void OnEnable()
+        {
+            _bus.Subscribe<ClockChanged>(OnClockChanged);
+            _bus.Subscribe<RegionEntered>(OnRegionEntered);
+            _bus.Subscribe<DayShown>(OnDayShown);
+            _bus.Subscribe<ControlsLockChanged>(OnControlsLockChanged);
+            _bus.Subscribe<ShopRequested>(OnShopRequested);
+            _bus.Subscribe<BoardRequested>(OnBoardRequested);
+            _bus.Subscribe<ProduceShipped>(OnProduceShipped);
+            _bus.Subscribe<HotbarSlotChanged>(OnHotbarSlotChanged);
+            _bus.Subscribe<FieldWorked>(OnFieldWorked);
+            _bus.Subscribe<CoinsChanged>(OnCoinsChanged);
+            _bus.Subscribe<QuestDelivered>(OnQuestDelivered);
+            _bus.Subscribe<AnimalTouched>(OnAnimalTouched);
+        }
+
+        private void Update()
+        {
+            _requestedWindow = GuideGoalKind.None;
+            if (!_ledger.HasStarted || _day == NoDay)
+            {
+                return;
+            }
+
+            if (_isDirty)
+            {
+                Settle();
+                _isStale = true;
+            }
+
+            if (!CanShow())
+            {
+                return;
+            }
+
+            if (_isStale)
+            {
+                _isStale = false;
+                Show();
+            }
+            else if (_shown.Target == GuideTarget.Neighbor)
+            {
+                // 이웃은 사건 없이 걸어 다닌다.
+                PointAt(_shown);
+            }
+        }
+
+        private void OnDisable()
+        {
+            _bus.Unsubscribe<ClockChanged>(OnClockChanged);
+            _bus.Unsubscribe<RegionEntered>(OnRegionEntered);
+            _bus.Unsubscribe<DayShown>(OnDayShown);
+            _bus.Unsubscribe<ControlsLockChanged>(OnControlsLockChanged);
+            _bus.Unsubscribe<ShopRequested>(OnShopRequested);
+            _bus.Unsubscribe<BoardRequested>(OnBoardRequested);
+            _bus.Unsubscribe<ProduceShipped>(OnProduceShipped);
+            _bus.Unsubscribe<HotbarSlotChanged>(OnHotbarSlotChanged);
+            _bus.Unsubscribe<FieldWorked>(OnFieldWorked);
+            _bus.Unsubscribe<CoinsChanged>(OnCoinsChanged);
+            _bus.Unsubscribe<QuestDelivered>(OnQuestDelivered);
+            _bus.Unsubscribe<AnimalTouched>(OnAnimalTouched);
+        }
+
+        private void OnDestroy()
+        {
+            _saves.Unregister(this);
+        }
+
+        /// <summary>
+        /// 안내를 켜거나 끈다 (설정의 스위치, S7). 끄면 그 자리에서 목표와 가리킴이 사라지고, 켜면 조작이 풀린 다음 프레임에 지금의 목표가 나온다.
+        /// 켤 때마다 본 한 줄은 잊는다 (다시 보기). 끝낸 목표는 다시 시키지 않는다. 저장은 다른 섹션과 함께 다음 저장 때 된다.
+        /// </summary>
+        public void SetOn(bool isOn)
+        {
+            if (isOn == _ledger.IsOn)
+            {
+                return;
+            }
+
+            if (isOn)
+            {
+                _isJoining |= !_ledger.HasStarted;
+                _ledger.ForgetLines();
+            }
+
+            _ledger.SetOn(isOn);
+            _isDirty = true;
+            if (!isOn)
+            {
+                Present(GuidePick.None, false);
+                PointAt(GuidePick.None);
+            }
+        }
+
+        /// <summary>그 한 줄을 이미 보였으면 true (첫 만남의 한 줄, S6). 할당이 없다.</summary>
+        public bool HasSeenLine(string lineId)
+        {
+            return _ledger.HasLine(lineId);
+        }
+
+        /// <summary>그 한 줄을 보였다고 적는다. 안내가 꺼져 있으면 아무것도 하지 않는다.</summary>
+        public void MarkLineSeen(string lineId)
+        {
+            if (_ledger.IsOn)
+            {
+                _ledger.MarkLine(lineId);
+            }
+        }
+
+        public string CaptureState()
+        {
+            // 한 번도 켜지 않았으면 섹션을 만들지 않는다.
+            if (!_ledger.HasStarted)
+            {
+                return null;
+            }
+
+            // 마지막 Update 뒤에 이룬 것도 같은 파일에 실린다. 상자에 넣고 바로 앱을 내려도 그 목표가 끝나 있다.
+            if (_isDirty && _day != NoDay)
+            {
+                Settle();
+                _isStale = true;
+            }
+
+            return JsonUtility.ToJson(GuideSaveCodec.Capture(_ledger));
+        }
+
+        public void RestoreState(int version, string json)
+        {
+            // 여기서 던지면 SaveSystem.Register 가 기록하고 원본 파일은 덮어쓰기 전에 보존된다. 안내는 꺼진 채다: 안내가 없는 쪽이 잘못된 안내보다 낫다.
+            // 읽기 전에 꺼진 장부를 시작해 둔다. 시작하지 않은 채로 두면 다음 저장이 깨진 섹션을 그대로 두어 켤 때마다 저장이 상했다고 알린다.
+            _ledger = new GuideLedger();
+            _ledger.Start();
+            _isJoining = true;
+
+            // 잘못된 JSON 이면 FromJson 이 던지고, 이 주인이 쓰지 않는 값이면 코덱이 던진다. 버전은 1 하나라 version 을 보지 않는다.
+            _ledger = GuideSaveCodec.Restore(JsonUtility.FromJson<GuideSaveData>(json));
+            _isJoining = false;
+        }
+
+        private GuideRules CreateRules()
+        {
+            var goals = new GuideGoal[_settings.GoalCount];
+            for (int i = 0; i < goals.Length; i++)
+            {
+                goals[i] = _settings.GetGoal(i);
+            }
+
+            return new GuideRules(goals);
+        }
+
+        // 지금의 사실을 읽어 이뤄진 목표를 적는다. 보이는 것은 바꾸지 않는다.
+        private void Settle()
+        {
+            _isDirty = false;
+            ReadFacts();
+            if (_isJoining)
+            {
+                _isJoining = false;
+                if (_facts.Day > GameClock.FirstDay)
+                {
+                    _rules.SettleOpening(_ledger);
+                    CatLog.Info("[Guide] JoinedLate: 지내던 저장이라 처음 며칠의 목표를 건너뛴다: " + _facts.Day.ToString(CultureInfo.InvariantCulture), this);
+                }
+            }
+
+            _rules.Settle(_facts, _ledger);
+        }
+
+        private bool CanShow()
+        {
+            return _hasShownDay && !_isLocked && !_world.IsTransitioning && _world.CurrentRegion != null;
+        }
+
+        private void Show()
+        {
+            GuidePick pick = _ledger.IsOn ? _rules.Pick(_facts, _ledger) : GuidePick.None;
+
+            // 끝의 인사는 보인 순간 장부에 적히므로 다음 판정은 "없음" 이다. 언제 내릴지는 목표 판이 정한다.
+            if (_shown.Goal == GuideGoalKind.Farewell && pick.Goal == GuideGoalKind.None)
+            {
+                return;
+            }
+
+            bool isSame = pick.IsSameGoal(_shown);
+            if (!isSame || pick.Count != _shown.Count || pick.Total != _shown.Total)
+            {
+                bool isReached = !isSame && _rules.IsReached(_shown, _deliveredWhenShown, _facts, _ledger);
+                if (!isSame)
+                {
+                    _deliveredWhenShown = _facts.DeliveredTotal;
+                }
+
+                Present(pick, isReached);
+                if (pick.Goal == GuideGoalKind.Farewell)
+                {
+                    _ledger.MarkGoal(GuideGoal.FarewellId);
+                }
+            }
+
+            _shown = pick;
+            PointAt(pick);
+        }
+
+        private void Present(GuidePick pick, bool isPreviousReached)
+        {
+            _shown = pick;
+            string itemId = pick.Entry == GuidePick.NoIndex ? string.Empty : _quest.GetItem(pick.Entry).Id;
+            ActionKind picture = pick.Row == GuidePick.NoIndex
+                ? _settings.GetStatePicture(pick.Goal)
+                : _settings.GetGoal(pick.Row).Picture;
+            _bus.Publish(new GuideGoalChanged(pick.Goal, itemId, pick.Count, pick.Total, picture, isPreviousReached));
+        }
+
+        // 게임 분마다 온다. 사건이 없는 변화(이웃의 일과, 비, 일꾼의 물)는 여기서 다시 읽힌다.
+        private void OnClockChanged(ClockChanged message)
+        {
+            _day = message.Day;
+            _minute = message.MinuteOfDay;
+            _isDirty = true;
+        }
+
+        private void OnRegionEntered(RegionEntered message)
+        {
+            _hasVisitedRanch |= _quests.IsComplete && message.RegionId == _ranchSettings.RegionId;
+            _isDirty = true;
+        }
+
+        private void OnDayShown(DayShown message)
+        {
+            _hasShownDay = true;
+            _isDirty = true;
+        }
+
+        private void OnControlsLockChanged(ControlsLockChanged message)
+        {
+            _isLocked = message.IsLocked;
+            _isDirty = true;
+            if (!message.IsLocked)
+            {
+                return;
+            }
+
+            _hasOpenedShop |= _requestedWindow == GuideGoalKind.BuySeeds;
+            _hasOpenedBoard |= _requestedWindow == GuideGoalKind.SeeBoard;
+            _requestedWindow = GuideGoalKind.None;
+        }
+
+        private void OnShopRequested(ShopRequested message)
+        {
+            _requestedWindow = GuideGoalKind.BuySeeds;
+        }
+
+        private void OnBoardRequested(BoardRequested message)
+        {
+            _requestedWindow = GuideGoalKind.SeeBoard;
+        }
+
+        private void OnProduceShipped(ProduceShipped message)
+        {
+            _hasShipped |= message.Count > 0;
+            _isDirty = true;
+        }
+
+        private void OnHotbarSlotChanged(HotbarSlotChanged message)
+        {
+            _isDirty = true;
+        }
+
+        private void OnFieldWorked(FieldWorked message)
+        {
+            _isDirty = true;
+        }
+
+        private void OnCoinsChanged(CoinsChanged message)
+        {
+            _isDirty = true;
+        }
+
+        private void OnQuestDelivered(QuestDelivered message)
+        {
+            _isDirty = true;
+        }
+
+        private void OnAnimalTouched(AnimalTouched message)
+        {
+            _isDirty = true;
+        }
+
+        // ------------------------------------------------------------------ 사실 모으기: 주인들의 상태를 GuideFacts 에 옮겨 적는다. 아무것도 바꾸지 않고 할당이 없다 (PrepareFacts 만 한 번 만든다)
+
+        // 의뢰의 줄마다 그 아이템이 어디서 오는지. 에셋에서 나오므로 한 번만 찾는다.
+        private void PrepareFacts()
+        {
+            _facts = new GuideFacts(_quest.EntryCount);
+            _sources = new EntrySource[_quest.EntryCount];
+            for (int i = 0; i < _sources.Length; i++)
+            {
+                _sources[i] = FindSource(_quest.GetItem(i));
+                GuideQuestEntry entry = _facts.GetEntry(i);
+                entry.Required = _quest.GetCount(i);
+                entry.WildTarget = _sources[i].Wild == null
+                    ? GuideTarget.None
+                    : _sources[i].IsFish ? GuideTarget.FishingWater : GuideTarget.ForageSpot;
+            }
+
+            _facts.RequiredQuestCoins = _quest.Coins;
+        }
+
+        private EntrySource FindSource(ItemDefinition item)
+        {
+            var source = new EntrySource { Item = item };
+            if (_wild.TryFindWild(item.Id, out WildItemDefinition wild, out bool isFish))
+            {
+                source.Wild = wild;
+                source.IsFish = isFish;
+                for (int i = 0; i < GameCalendar.SeasonCount; i++)
+                {
+                    source.Seasons = wild.IsInSeason((Season)i) ? GuideSeasons.Add(source.Seasons, (Season)i) : source.Seasons;
+                }
+
+                return source;
+            }
+
+            for (int i = 0; i < _catalog.ItemCount; i++)
+            {
+                ItemDefinition candidate = _catalog.GetItem(i);
+                if (candidate != null && candidate.Kind == ItemKind.Seed && candidate.Crop != null && candidate.Crop.Produce == item)
+                {
+                    source.Seed = candidate;
+                    source.Seasons = SeasonsOf(candidate.Crop);
+                    break;
+                }
+            }
+
+            return source;
+        }
+
+        private void ReadFacts()
+        {
+            Season season = _seasons.GetSeason(_day);
+            _facts.Day = _day;
+            _facts.IsRaining = _seasons.GetWeather(_day) == Weather.Rain;
+            _facts.Coins = _economy.Coins;
+            _facts.IsBoxFilled = _economy.ShippedCount > 0;
+            _facts.HasShipped = _hasShipped || _facts.IsBoxFilled;
+            _facts.HasOpenedShop = _hasOpenedShop;
+            _facts.HasOpenedBoard = _hasOpenedBoard;
+            _facts.HasGreeted = _residents.HasTalkedToAnyone();
+            _facts.NeighborsOutdoors = CountNeighborsOutdoors();
+            ItemDefinition cheapest = _catalog.FindCheapestSeedSoldIn(season);
+            _facts.CheapestSeedPrice = cheapest != null ? cheapest.BuyPrice : 0;
+            ReadQuest(season);
+            ReadBag();
+            ReadField();
+            ReadForage();
+            _facts.IsQuestComplete = _quests.IsComplete;
+            _facts.AnimalCount = _ranch.AnimalCount;
+            _facts.HasTendedAnimal = _ranch.HasEverTended();
+            _facts.HasVisitedRanch = _hasVisitedRanch || _facts.HasTendedAnimal;
+        }
+
+        private void ReadQuest(Season season)
+        {
+            _facts.RemainingQuestCoins = _quest.Coins - _quests.DeliveredCoins;
+            _facts.DeliveredTotal = _quests.DeliveredCoins;
+            for (int i = 0; i < _sources.Length; i++)
+            {
+                EntrySource source = _sources[i];
+                GuideQuestEntry entry = _facts.GetEntry(i);
+                entry.Delivered = _quests.GetDelivered(i);
+                entry.InBag = _inventory.CountOf(source.Item.Id);
+                entry.IsFoundNow = false;
+                entry.Ripe = 0;
+                entry.Growing = 0;
+                entry.Seeds = 0;
+                entry.SeedPrice = 0;
+                entry.CanRipen = false;
+                entry.HasSeedRoom = false;
+                _facts.DeliveredTotal += entry.Delivered;
+                int daysLeft = GuideSeasons.CountDaysLeft(source.Seasons, _day, _seasons.DaysPerSeason);
+                if (source.Seed == null)
+                {
+                    entry.HasRoom = _inventory.CanAdd(source.Item, 1);
+                    entry.DaysLeft = daysLeft;
+                    continue;
+                }
+
+                CropDefinition crop = source.Seed.Crop;
+                entry.HasRoom = _inventory.CanAdd(source.Item, crop.HarvestCount);
+                entry.HasSeedRoom = _inventory.CanAdd(source.Seed, 1);
+                entry.Seeds = _inventory.CountOf(source.Seed.Id);
+                entry.SeedPrice = source.Seed.IsSoldIn(season) ? source.Seed.BuyPrice : 0;
+                entry.CanRipen = daysLeft >= crop.DaysToGrow;
+
+                // 심기를 시작할 수 있는 마지막 날까지다. 당근은 봄이 끝나기 사흘 전에 이미 늦다.
+                entry.DaysLeft = daysLeft == GuideSeasons.Always ? daysLeft : daysLeft - crop.DaysToGrow;
+            }
+        }
+
+        private void ReadBag()
+        {
+            _facts.PlantableSeeds = 0;
+            _facts.ProduceInBag = 0;
+            _facts.HasEmptySlot = false;
+            _facts.CanEmptyBag = false;
+            _facts.HasRod = false;
+            for (int i = 0; i < _inventory.SlotCount; i++)
+            {
+                int count = _inventory.GetCount(i);
+                if (count < 1)
+                {
+                    _facts.HasEmptySlot = true;
+                    continue;
+                }
+
+                if (!_catalog.TryGetItem(_inventory.GetItemId(i), out ItemDefinition item))
+                {
+                    continue;
+                }
+
+                switch (item.Kind)
+                {
+                    case ItemKind.Produce:
+                        _facts.ProduceInBag += count;
+                        _facts.CanEmptyBag = true;
+                        break;
+                    case ItemKind.Seed:
+                        _facts.PlantableSeeds += item.Crop != null && CanRipen(item.Crop, item.Crop.DaysToGrow) ? count : 0;
+                        _facts.CanEmptyBag = true;
+                        break;
+                    case ItemKind.Furniture:
+                        _facts.CanEmptyBag = true;
+                        break;
+                    case ItemKind.FishingRod:
+                        _facts.HasRod = true;
+                        break;
+                }
+            }
+
+            CropDefinition leftover = _newGame.Crop;
+            _facts.HasLeftoverRoom = leftover == null || _inventory.CanAdd(leftover.Produce, leftover.HarvestCount);
+        }
+
+        private void ReadField()
+        {
+            _facts.GrowingCrops = 0;
+            _facts.DryCrops = 0;
+            _facts.PromisingCrops = 0;
+            int planted = 0;
+            for (int i = 0; i < _farm.PlotCount; i++)
+            {
+                FarmPlot plot = _farm.GetPlot(i);
+                if (!plot.HasCrop)
+                {
+                    continue;
+                }
+
+                planted++;
+                bool isRipe = _farm.IsMature(plot);
+                bool isPromising = isRipe;
+                if (!isRipe)
+                {
+                    _facts.GrowingCrops++;
+                    _facts.DryCrops += plot.IsWatered ? 0 : 1;
+                    isPromising = _catalog.TryGetCrop(plot.CropId, out CropDefinition crop) && CanRipen(crop, crop.DaysToGrow - plot.GrowthDays);
+                }
+
+                if (isPromising)
+                {
+                    _facts.PromisingCrops++;
+                    CountForQuest(plot, isRipe);
+                }
+            }
+
+            _facts.FreeSoil = _worldDefinition.GetSoilCellCount(_farm.Level) - planted;
+            _facts.LeftoverTotal = _newGame.CropRegion != null && _newGame.Crop != null ? _newGame.CropCellCount : 0;
+            _facts.LeftoverRipe = 0;
+            for (int i = 0; i < _facts.LeftoverTotal; i++)
+            {
+                _facts.LeftoverRipe += IsLeftover(_newGame.GetCropCell(i)) ? 1 : 0;
+            }
+        }
+
+        private void CountForQuest(FarmPlot plot, bool isRipe)
+        {
+            for (int i = 0; i < _sources.Length; i++)
+            {
+                if (!IsCropOf(_sources[i], plot))
+                {
+                    continue;
+                }
+
+                GuideQuestEntry entry = _facts.GetEntry(i);
+                int yield = _sources[i].Seed.Crop.HarvestCount;
+                if (isRipe)
+                {
+                    entry.Ripe += yield;
+                }
+                else
+                {
+                    entry.Growing += yield;
+                }
+            }
+        }
+
+        private void ReadForage()
+        {
+            _facts.ForageSpots = 0;
+            for (int spot = 0; spot < _wild.ForageSpotCount; spot++)
+            {
+                ItemDefinition item = _forage.GetItemAtSpot(spot);
+                if (item == null || IsLocked(_wild.GetForageRegionId(spot)))
+                {
+                    continue;
+                }
+
+                _facts.ForageSpots++;
+                for (int i = 0; i < _sources.Length; i++)
+                {
+                    if (_sources[i].Item == item)
+                    {
+                        _facts.GetEntry(i).IsFoundNow = true;
+                    }
+                }
+            }
+
+            for (int i = 0; i < _sources.Length; i++)
+            {
+                if (_sources[i].IsFish)
+                {
+                    _facts.GetEntry(i).IsFoundNow = _facts.HasRod && GuideSeasons.Contains(_sources[i].Seasons, _seasons.GetSeason(_day));
+                }
+            }
+        }
+
+        private int CountNeighborsOutdoors()
+        {
+            int count = 0;
+            for (int i = 0; i < _residents.ResidentCount; i++)
+            {
+                count += _residents.TryGetWhereabouts(i, _minute, out _, out bool isIndoors) && !isIndoors ? 1 : 0;
+            }
+
+            return count;
+        }
+
+        // 새 게임에 남은 작물의 칸에 그 작물이 아직 다 자란 채 서 있다.
+        private bool IsLeftover(Vector2Int cell)
+        {
+            return _farm.TryGetPlot(_newGame.CropRegion.Id, cell, out FarmPlot plot)
+                && plot.CropId == _newGame.Crop.Id && _farm.IsMature(plot);
+        }
+
+        // 의뢰를 마치기 전의 목장은 문이 잠겨 있다. 그 안의 꽃과 물을 가리키면 열리지 않는 문 앞에 세운다.
+        private bool IsLocked(string regionId)
+        {
+            return !_quests.IsComplete && regionId == _ranchSettings.RegionId;
+        }
+
+        private static bool IsCropOf(EntrySource source, FarmPlot plot)
+        {
+            return source.Seed != null && source.Seed.Crop.Id == plot.CropId;
+        }
+
+        private bool CanRipen(CropDefinition crop, int daysToRipen)
+        {
+            return GuideSeasons.CanRipen(SeasonsOf(crop), _day, _seasons.DaysPerSeason, daysToRipen);
+        }
+
+        private static int SeasonsOf(CropDefinition crop)
+        {
+            int seasons = 0;
+            for (int i = 0; i < GameCalendar.SeasonCount; i++)
+            {
+                seasons = crop.CanGrowIn((Season)i) ? GuideSeasons.Add(seasons, (Season)i) : seasons;
+            }
+
+            return seasons;
+        }
+
+        // ------------------------------------------------------------------ 가리킬 곳 찾기: 대상이 지금 지역에 있으면 그 자리, 다른 지역에 있으면 그쪽으로 가는 문이다. 할당이 없다
+
+        private void PointAt(GuidePick pick)
+        {
+            Vector3 position = default;
+            bool isExit = false;
+            bool hasTarget = pick.Target != GuideTarget.None && TryLocate(pick, out position, out isExit);
+            _pointedKind = hasTarget && !isExit ? pick.Target : GuideTarget.None;
+            float step = _settings.PointerStep;
+            if (hasTarget == _pointer.HasTarget && isExit == _pointer.IsExit && (position - _pointer.Position).sqrMagnitude < step * step)
+            {
+                return;
+            }
+
+            _pointer = new GuidePointerChanged(hasTarget, position, isExit);
+            _bus.Publish(_pointer);
+        }
+
+        private bool TryLocate(GuidePick pick, out Vector3 position, out bool isExit)
+        {
+            Region here = _world.CurrentRegion;
+            if (pick.Target == GuideTarget.Neighbor)
+            {
+                return TryLocateNeighbor(here, out position, out isExit);
+            }
+
+            bool hasPrevious = _pointedKind == pick.Target && _pointedRegionId == here.Id;
+            Vector2 from = here.WorldToGrid(_player.position) - new Vector2(HalfCell, HalfCell);
+            var search = new GuideTargetSearch(here.Id, from, hasPrevious, _pointedCell, _settings.PointerSwitchCells);
+            AddCandidates(pick, here, ref search);
+            position = default;
+            isExit = search.IsFound && !search.IsHere;
+            if (!search.IsFound)
+            {
+                return false;
+            }
+
+            if (isExit)
+            {
+                return here.TryGetExitToward(search.RegionId, out position);
+            }
+
+            _pointedRegionId = here.Id;
+            _pointedCell = search.Cell;
+            position = here.CellToWorld(search.Cell);
+            return true;
+        }
+
+        private void AddCandidates(GuidePick pick, Region here, ref GuideTargetSearch search)
+        {
+            switch (pick.Target)
+            {
+                case GuideTarget.LeftoverCrop:
+                    for (int i = 0; i < _newGame.CropCellCount; i++)
+                    {
+                        if (IsLeftover(_newGame.GetCropCell(i)))
+                        {
+                            search.Add(_newGame.CropRegion.Id, _newGame.GetCropCell(i));
+                        }
+                    }
+
+                    break;
+                case GuideTarget.FreeSoil:
+                    AddFreeSoil(ref search);
+                    break;
+                case GuideTarget.DryCrop:
+                    AddCrops(GuidePick.NoIndex, ref search);
+                    break;
+                case GuideTarget.RipeCrop:
+                    AddCrops(pick.Entry, ref search);
+                    break;
+                case GuideTarget.ShippingBox:
+                    AddFacility<ShippingBin>(here, ref search);
+                    break;
+                case GuideTarget.Bed:
+                    AddFacility<Bed>(here, ref search);
+                    break;
+                case GuideTarget.SeedShop:
+                    AddFacility<SeedShop>(here, ref search);
+                    break;
+                case GuideTarget.Board:
+                    AddFacility<QuestBoard>(here, ref search);
+                    break;
+                case GuideTarget.ForageSpot:
+                    AddForage(_sources[pick.Entry].Item, ref search);
+                    break;
+                case GuideTarget.FishingWater:
+                    AddWater(_sources[pick.Entry].Wild, ref search);
+                    break;
+                case GuideTarget.Goods:
+                    // 지금 지역에 난 것이 없으면 다른 지역의 꽃보다 여기의 물가다. 낚싯대가 없으면 꽃까지 간다.
+                    AddForage(null, ref search);
+                    if (!search.IsHere && _facts.HasRod)
+                    {
+                        AddWater(null, ref search);
+                    }
+
+                    break;
+                case GuideTarget.Ranch:
+                    search.Add(_ranchSettings.RegionId, default);
+                    break;
+                case GuideTarget.Animal:
+                    for (int i = 0; i < _ranch.AnimalCount; i++)
+                    {
+                        if (!_ranch.IsTendedToday(i))
+                        {
+                            search.Add(_ranchSettings.RegionId, _ranchSettings.GetAnimalCell(i));
+                        }
+                    }
+
+                    break;
+            }
+        }
+
+        // 갈린 빈 흙이 어디든 있으면 그것이고 (바로 심는다), 없을 때만 맨흙이다.
+        private void AddFreeSoil(ref GuideTargetSearch search)
+        {
+            for (int i = 0; i < _farm.PlotCount; i++)
+            {
+                FarmPlot plot = _farm.GetPlot(i);
+                if (!plot.HasCrop)
+                {
+                    search.Add(plot.RegionId, plot.Cell);
+                }
+            }
+
+            if (search.IsFound)
+            {
+                return;
+            }
+
+            for (int i = 0; i < _worldDefinition.RegionCount; i++)
+            {
+                RegionDefinition region = _worldDefinition.GetRegion(i);
+                int open = region.GetSoilCellCount(_farm.Level);
+                for (int j = 0; j < open; j++)
+                {
+                    Vector2Int cell = region.GetSoilCell(j);
+                    if (!_farm.TryGetPlot(region.Id, cell, out _))
+                    {
+                        search.Add(region.Id, cell);
+                    }
+                }
+            }
+        }
+
+        // entry 가 없으면 마른 작물, 있으면 그 줄의 다 자란 작물이다.
+        private void AddCrops(int entry, ref GuideTargetSearch search)
+        {
+            for (int i = 0; i < _farm.PlotCount; i++)
+            {
+                FarmPlot plot = _farm.GetPlot(i);
+                if (!plot.HasCrop)
+                {
+                    continue;
+                }
+
+                bool isRipe = _farm.IsMature(plot);
+                if (entry == GuidePick.NoIndex ? !isRipe && !plot.IsWatered : isRipe && IsCropOf(_sources[entry], plot))
+                {
+                    search.Add(plot.RegionId, plot.Cell);
+                }
+            }
+        }
+
+        private void AddForage(ItemDefinition wanted, ref GuideTargetSearch search)
+        {
+            for (int i = 0; i < _wild.ForageSpotCount; i++)
+            {
+                ItemDefinition item = _forage.GetItemAtSpot(i);
+                if (item != null && (wanted == null || item == wanted) && !IsLocked(_wild.GetForageRegionId(i)))
+                {
+                    search.Add(_wild.GetForageRegionId(i), _wild.GetForageCell(i));
+                }
+            }
+        }
+
+        private void AddWater(WildItemDefinition fish, ref GuideTargetSearch search)
+        {
+            for (int i = 0; i < _worldDefinition.RegionCount; i++)
+            {
+                RegionDefinition region = _worldDefinition.GetRegion(i);
+                if (IsLocked(region.Id) || (fish != null && !fish.IsFoundIn(region.Id)))
+                {
+                    continue;
+                }
+
+                for (int j = 0; j < region.WaterCellCount; j++)
+                {
+                    search.Add(region.Id, region.GetWaterCell(j));
+                }
+            }
+        }
+
+        // 시설은 지역 프리팹에 있다. 지금 지역이면 떠 있는 인스턴스에서 자리를 읽는다 (넓힌 집은 침대가 다른 칸이다).
+        private void AddFacility<T>(Region here, ref GuideTargetSearch search) where T : Interactable
+        {
+            if (here.TryFindInteractable(out T facility))
+            {
+                search.Add(here.Id, here.WorldToCell(facility.transform.position));
+                return;
+            }
+
+            for (int i = 0; i < _worldDefinition.RegionCount; i++)
+            {
+                RegionDefinition region = _worldDefinition.GetRegion(i);
+                if (region.Prefab.TryFindInteractable(out T _))
+                {
+                    search.Add(region.Id, default);
+                }
+            }
+        }
+
+        // 이웃은 칸이 아니라 선 자리를 따라간다. 가리키던 이웃이 아직 있으면 거리 차만큼 가깝게 친다.
+        private bool TryLocateNeighbor(Region here, out Vector3 position, out bool isExit)
+        {
+            position = default;
+            isExit = false;
+            string elsewhere = null;
+            int best = GuidePick.NoIndex;
+            float bestDistance = float.MaxValue;
+            for (int i = 0; i < _residents.ResidentCount; i++)
+            {
+                if (_residents.TryGetPosition(i, out Vector3 candidate))
+                {
+                    float distance = Vector2.Distance(_player.position, candidate);
+                    distance -= i == _pointedNeighbor ? _settings.PointerSwitchCells : 0f;
+                    if (distance < bestDistance)
+                    {
+                        best = i;
+                        bestDistance = distance;
+                        position = candidate;
+                    }
+                }
+                else if (elsewhere == null && _residents.TryGetWhereabouts(i, _minute, out string regionId, out bool isIndoors)
+                    && !isIndoors && regionId != here.Id)
+                {
+                    elsewhere = regionId;
+                }
+            }
+
+            _pointedNeighbor = best;
+            if (best != GuidePick.NoIndex)
+            {
+                return true;
+            }
+
+            isExit = elsewhere != null;
+            return isExit && here.TryGetExitToward(elsewhere, out position);
+        }
+
+        // 의뢰의 아이템 하나가 오는 곳. 작물이면 Seed 가, 들에서 나면 Wild 가 있다. 둘 다 없으면 안내가 시키지 않는 줄이다 (제철이 없어 얻을 수 없는 것으로 본다).
+        private struct EntrySource
+        {
+            public ItemDefinition Item { get; set; }
+
+            public ItemDefinition Seed { get; set; }
+
+            public WildItemDefinition Wild { get; set; }
+
+            public bool IsFish { get; set; }
+
+            // 얻을 수 있는 계절의 묶음 (GuideSeasons).
+            public int Seasons { get; set; }
+        }
+    }
+}

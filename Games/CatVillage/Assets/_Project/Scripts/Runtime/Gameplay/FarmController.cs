@@ -158,6 +158,12 @@ namespace CatGames.CatVillage.Gameplay
             return _field.TryGet(regionId, cell, out plot);
         }
 
+        /// <summary>만들어진 순서로 index 번째 기록 (0 부터 PlotCount 앞까지, 모든 지역). 할당이 없다. 범위 밖이면 ArgumentOutOfRangeException.</summary>
+        public FarmPlot GetPlot(int index)
+        {
+            return _field.GetPlot(index);
+        }
+
         /// <summary>작물이 다 자라 수확할 수 있으면 true.</summary>
         public bool IsMature(FarmPlot plot)
         {
