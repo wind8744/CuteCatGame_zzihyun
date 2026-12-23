@@ -14,6 +14,7 @@ using CatGames.CatGolf.View;
 using CatGames.Core;
 using CatGames.Core.Audio;
 using CatGames.Core.Settings;
+using TMPro;
 using Object = UnityEngine.Object;
 using TouchPhase = UnityEngine.InputSystem.TouchPhase;
 
@@ -54,7 +55,7 @@ namespace CatGames.CatGolf.Tests.PlayMode
                 Assert.GreaterOrEqual(hole.yMin, -1f, "홀 " + number);
                 Assert.LessOrEqual(hole.xMax, size.x + 1f, "홀 " + number);
                 Assert.LessOrEqual(hole.yMax, size.y + 1f, "홀 " + number);
-                foreach (string name in new[] { "NamePlate", "HoleBadge", "StrokePlate", "ParPlate", "PauseButton", "RestartButton", "PounceLeft" })
+                foreach (string name in new[] { "NamePlate", "HoleBadge", "StrokePlate", "ParPlate", "PauseButton", "RestartButton" })
                 {
                     Rect shown = ScreenRectOf(GameObject.Find(name));
                     Assert.IsFalse(shown.Overlaps(hole), name + " 이 홀 " + number + " 을 덮는다: " + shown + ", " + hole);
@@ -229,6 +230,141 @@ namespace CatGames.CatGolf.Tests.PlayMode
             Assert.AreEqual(0f, card.Alpha);
         }
 
+        /// <summary>창이 낮은 화면에서는 조문 카드가 방의 위 벽을 덮는다. 컵은 언제나 보여야 한다.</summary>
+        [UnityTest]
+        public IEnumerator Card_OnSixScreens_NeverCoversTheCup([ValueSource(typeof(PhoneScreen), nameof(PhoneScreen.Sizes))] Vector2Int size)
+        {
+            yield return LoadHole(1);
+            _screen = PhoneScreen.Of(size.x, size.y);
+            _screen.Attach();
+            yield return null;
+            _screen.Fit();
+            for (int number = HoleNumbers.First; number <= HoleNumbers.Last; number++)
+            {
+                Game.Open(number);
+                yield return null;
+                HoleData hole = Play.Field.Hole;
+                Vector2 room = Vector2.one * (float)Play.Field.Tuning.CupRadius;
+                Rect cup = ScreenRectOf(new Rect(new Vector2((float)hole.CupX, (float)hole.CupY) - room, 2f * room));
+                Rect card = ScreenRectOf(Object.FindAnyObjectByType<HoleCard>().gameObject);
+                Assert.IsFalse(card.Overlaps(cup), "홀 " + number + ": 카드 " + card + ", 컵 " + cup);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Card_WhenPaused_IsHiddenAtOnce()
+        {
+            yield return LoadHole(2);
+            var card = Object.FindAnyObjectByType<HoleCard>();
+            yield return WaitUntil(() => card.Alpha >= 1f, "조문");
+            yield return TapButton("PauseButton");
+            Assert.IsTrue(Game.IsPaused);
+            Assert.AreEqual(0f, card.Alpha, "같은 조문이 두 번 보이지 않는다");
+            yield return TapButton("ResumeButton");
+            yield return new WaitForSeconds(0.3f);
+            Assert.AreEqual(0f, card.Alpha);
+        }
+
+        [UnityTest]
+        public IEnumerator Rules_InBothLanguages_BreakIntoEvenLines([Values(SystemLanguage.Korean, SystemLanguage.English)] SystemLanguage language)
+        {
+            const float LeastShare = 0.55f;
+            ColdStart(language);
+            yield return LoadHole(1);
+            TMP_Text card = Object.FindAnyObjectByType<HoleCard>().GetComponentInChildren<TMP_Text>();
+            for (int number = HoleNumbers.First; number <= HoleNumbers.Last; number++)
+            {
+                Game.Open(number);
+                yield return null;
+                yield return null;
+                AssertEvenLines(card, LeastShare, number);
+                yield return TapButton("PauseButton");
+                yield return null;
+                EvenLines[] rules = Object.FindObjectsByType<EvenLines>();
+                Assert.AreEqual(2, rules.Length, "카드와 일시정지 판");
+                foreach (EvenLines rule in rules) AssertEvenLines(rule.GetComponent<TMP_Text>(), LeastShare, number);
+                yield return TapButton("ResumeButton");
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Arrow_WhilePouncing_StartsWhereTheSimulationHits()
+        {
+            yield return LoadHole(2);
+            var view = Object.FindAnyObjectByType<HoleView>();
+            yield return Touch(First, TouchPhase.Began, Vector2.zero);
+            yield return Touch(First, TouchPhase.Moved, PullFor(LongDegrees, LongRange));
+            yield return null;
+            Assert.Greater(view.Aim.ShownPaws, 0, "덮칠 수 있는 구간");
+            yield return Touch(First, TouchPhase.Ended, PullFor(LongDegrees, LongRange));
+            yield return Touch(First, TouchPhase.Began, Vector2.zero);
+            yield return WaitUntil(() => Stroke.IsAimingPounce, "닿는 거리");
+            yield return null;
+            Assert.IsTrue(view.Pounce.IsRingShown);
+            Assert.IsFalse(view.Pounce.IsArrowShown, "당기기 전에는 화살이 없다");
+            yield return Touch(First, TouchPhase.Moved, new Vector2(-9f, 3f));
+            for (int i = 0; i < 10; i++)
+            {
+                // 화면은 이 프레임의 끝에 그려진다. 지금의 길을 적어 두고 다음 프레임에 견준다.
+                BallState hit = Play.PounceTrack[0];
+                yield return null;
+                Assert.IsTrue(view.Pounce.IsArrowShown);
+                Assert.Less(Vector2.Distance(view.Pounce.ArrowStart, new Vector2((float)hit.X, (float)hit.Y)), 0.001f);
+                Assert.IsFalse(view.Pounce.IsLandingShown, "넘을 것이 없는 방이다");
+            }
+
+            yield return Touch(First, TouchPhase.Ended, new Vector2(-9f, 3f));
+            yield return null;
+            Assert.IsTrue(Stroke.HasPounced);
+            Assert.IsFalse(view.Pounce.IsRingShown, "한 번 덮쳤으면 고리가 없다");
+            Assert.IsFalse(view.Pounce.IsArrowShown);
+        }
+
+        [UnityTest]
+        public IEnumerator Arrow_OverTheBooks_ShowsWhereTheBallLands()
+        {
+            yield return LoadHole(4);
+            var view = Object.FindAnyObjectByType<HoleView>();
+            yield return Pull(PullFor(78.0, 7.1));
+            yield return Touch(First, TouchPhase.Began, Vector2.zero);
+            yield return WaitUntil(() => Stroke.IsAimingPounce, "닿는 거리");
+            yield return Touch(First, TouchPhase.Moved, new Vector2(3f, -9f));
+            yield return WaitUntil(() => view.Pounce.IsLandingShown, "책 너머의 내려앉을 고리");
+            Assert.IsTrue(view.Pounce.IsArrowShown);
+            yield return Touch(First, TouchPhase.Ended, new Vector2(3f, -9f));
+        }
+
+        [UnityTest]
+        public IEnumerator Guide_WhilePouncing_RepeatsPressPullAndLift()
+        {
+            const float PullLength = 1.5f;
+            yield return LoadHole(2);
+            var view = Object.FindAnyObjectByType<HoleView>();
+            yield return Pull(PullFor(LongDegrees, LongRange));
+
+            // 눌러 두면 느려져 두 바퀴를 볼 수 있다. 당기지 않았으니 손은 계속 보인다.
+            yield return Touch(First, TouchPhase.Began, Vector2.zero);
+            yield return WaitUntil(() => Stroke.IsAimingPounce && view.IsGuideShown, "안내 손");
+            int rounds = 0;
+            bool isOut = false;
+            while (rounds < 2)
+            {
+                yield return null;
+                Assert.IsTrue(view.IsGuideShown, "두 바퀴를 돌기 전에 끝났다: " + rounds);
+                
+                // 카메라가 천천히 다가가므로 누른 자리는 프레임마다 다시 읽는다
+                Vector2 from = Camera.main.ScreenToWorldPoint(Middle);
+                float pulled = Vector2.Distance(view.Finger.GuideTip, from);
+                if (pulled > 0.3f * PullLength) Assert.IsTrue(view.Finger.IsLineShown, "당기는 동안 줄이 함께 보인다");
+                if (!isOut && pulled > 0.95f * PullLength) isOut = true;
+                else if (isOut && pulled < 0.05f * PullLength)
+                {
+                    isOut = false;
+                    rounds++;
+                }
+            }
+        }
+
         [UnityTest]
         public IEnumerator SixHundredFrames_InAHole_AllocateNothing()
         {
@@ -294,6 +430,21 @@ namespace CatGames.CatGolf.Tests.PlayMode
 
             Assert.IsTrue(Play.Session.IsHoled, "못 넣은 홀 " + number);
             onFrame?.Invoke();
+        }
+
+        // 줄이 하나면 볼 것이 없다. 둘이 넘으면 가장 짧은 줄이 가장 긴 줄의 이만큼은 된다.
+        private static void AssertEvenLines(TMP_Text text, float leastShare, int number)
+        {
+            float shortest = float.MaxValue;
+            float longest = 0f;
+            for (int i = 0; i < text.textInfo.lineCount; i++)
+            {
+                Extents line = text.textInfo.lineInfo[i].lineExtents;
+                shortest = Mathf.Min(shortest, line.max.x - line.min.x);
+                longest = Mathf.Max(longest, line.max.x - line.min.x);
+            }
+
+            Assert.GreaterOrEqual(shortest, leastShare * longest, "홀 " + number + ": " + text.text);
         }
 
         private Rect ScreenRectOf(Rect world)

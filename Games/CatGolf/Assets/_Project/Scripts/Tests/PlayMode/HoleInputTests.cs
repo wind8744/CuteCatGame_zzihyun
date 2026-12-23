@@ -259,10 +259,12 @@ namespace CatGames.CatGolf.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Paw_AtTheBottom_LetsAPullStartThere()
+        public IEnumerator Bottom_InTheMiddle_IsEmptyAndLetsAPullStartThere()
         {
             yield return LoadHole(1);
-            Middle = PixelOf(GameObject.Find("PounceLeft"));
+            Assert.IsNull(GameObject.Find("PounceLeft"), "단추로 보이던 앞발은 없다");
+            Vector2 restart = PixelOf(GameObject.Find("RestartButton"));
+            Middle = new Vector2(UnityEngine.Screen.width * 0.5f, restart.y);
             yield return Pull(new Vector2(0f, 12f));
             Assert.AreEqual(1, Play.Session.Strokes);
         }

@@ -25,7 +25,7 @@ TABLE = os.path.join(HERE, "GolfArt.json")
 CREAM_D = "#e9d8bc"
 
 # 분홍은 "덮치기" 하나만 뜻한다. 다른 그림에 이 색을 쓰지 않는다.
-PINK, PINK_D, PINK_L = "#ff5c93", "#bf1d59", "#ffd0e0"
+PINK = "#ff5c93"
 
 # 주인공의 털 (자세 그림에서 읽은 색): 바탕, 무늬, 발자국에 쓰는 짙은 색
 FURS = {

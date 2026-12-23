@@ -16,7 +16,7 @@ from PIL import Image
 from scipy import ndimage
 
 import hole_text
-from golf_kit import ART, CATS, INK, PINK, PINK_D, TABLE, rgb
+from golf_kit import ART, CATS, INK, PINK, TABLE, rgb
 
 MOST = 2.0      # 벽의 어긋남 (px)
 FROM = 34       # 벽의 가운데 선에서 이만큼 떨어진 바닥에서 다가간다 (px)
@@ -180,7 +180,7 @@ def main():
             fail(f"{name}: 반지름이 {got:.3f} 이다")
 
     print("거실 바닥과의 명도 대비")
-    for label, c in (("먹선 (공, 컵, 점의 테)", rgb(INK)), ("공의 바탕", rgb("#ffd23f")), ("흰 점", (255, 255, 255)), ("분홍 띠의 테", rgb(PINK_D)), ("분홍", rgb(PINK))):
+    for label, c in (("먹선 (공, 컵, 점의 테)", rgb(INK)), ("공의 바탕", rgb("#ffd23f")), ("흰 점", (255, 255, 255)), ("분홍", rgb(PINK))):
         print(f"  {label} {contrast(c, floor):.1f} : 1")
 
     print("이음매 (이은 자리의 차이 / 안쪽의 가장 큰 차이)")

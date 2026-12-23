@@ -1,14 +1,14 @@
 """놀이 그림: 공, 컵, 깃털 낚싯대, 미리보기, 덮치기 표시, 손가락 안내, 방석, 효과.
 
 작은 그림이라 ppu 200 이다: 좌표는 1 u = 100 px 로 그리고 두 배로 낸다. 크기는 규칙의 수치와 같다 (공의 먹선 바깥 = 반지름 0.22 u, 컵 = 0.38 u).
-뜻마다 색과 모양이 하나씩이다: 흰 점 = 공, 털색 발자국 = 고양이, 분홍 빗금 띠와 분홍 발바닥 = 덮치기.
+뜻마다 색과 모양이 하나씩이다: 흰 점 = 공, 털색 발자국 = 고양이, 분홍 발바닥 = 덮치기.
 """
 import math
 
 import numpy as np
 
 import golf_living
-from golf_kit import CREAM, CREAM_D, FURS, INK, OL, PAD, PINK, PINK_D, PINK_L, SS, Art, blob, curve, ell, halo, paw, rect, sprite, star
+from golf_kit import CREAM, CREAM_D, FURS, INK, OL, PAD, PINK, SS, Art, blob, curve, ell, halo, paw, rect, sprite, star
 
 WHITE = "#ffffff"
 FEATHER, FEATHER_D, FEATHER_L = "#3f9fd0", "#2a7aa8", "#9fd6ee"
@@ -161,29 +161,7 @@ def chalk():
 
 # ---------- 덮치기 (분홍) ----------
 
-@sprite("SPR_Pounce_Band", "Play", tiled=True, ppu=200, note="가로로 되풀이 (0.56 u 마다). 굵기 0.56 u. 선으로 그리면 Texture Mode = Tile")
-def band():
-    """덮칠 수 있는 구간: 분홍 빗금 띠. 색을 몰라도 빗금으로 읽힌다."""
-    a = Art(56, 56, wrap="x", wob=0)
-    body = a.shape(rect(-20, 3, 76, 53))
-    a.flat(body, PINK_L, 0.82)
-    for x in range(-56, 112, 28):
-        a.flat(a.shape([(x, 56), (x + 11, 56), (x + 67, 0), (x + 56, 0)]), PINK, 0.8, clip=a.shape(rect(-20, 5, 76, 51)))
-    a.flat(a.shape(rect(-20, 1.5, 76, 6.5), rect(-20, 49.5, 76, 54.5)), PINK_D)
-    return a
-
-
-@sprite("SPR_Pounce_BandCap", "Play", pivot=(1.0, 0.5), ppu=200, note="띠의 왼쪽 끝. 오른쪽 끝은 180도 돌린다")
-def band_cap():
-    a = Art(28, 56, wob=0)
-    out, inn = a.shape(ell(28, 28, 26.5)), a.shape(ell(28, 28, 21.5))
-    a.flat(inn, PINK_L, 0.82)
-    a.flat(a.shape([(9, 47), (20, 47), (67, 0), (56, 0)], [(-19, 47), (-8, 47), (39, 0), (28, 0)]), PINK, 0.8, clip=inn)
-    a.flat(out & ~inn, PINK_D)
-    return a
-
-
-@sprite("SPR_Pounce_Paw", "Play", ppu=200, note="덮칠 수 있게 되는 첫 자리와, 덮쳐 치는 자리")
+@sprite("SPR_Pounce_Paw", "Play", ppu=200, note="덮칠 수 있는 자리마다 흰 점 대신 놓는다 (0.56 배, 처음 되는 곳은 0.88 배). 덮쳐 치는 자리는 0.72 배")
 def pounce_paw():
     a = Art(72, 72, wob=0)
     m = paw(Art(72, 72, wob=0), 36, 40, 26, WHITE)
@@ -216,7 +194,7 @@ def reach():
     return a
 
 
-@sprite("SPR_Arrow_Shaft", "Play", pivot=(0.0, 0.5), border=(8, 0, 8, 0), ppu=200, note="가로로 늘인다. 왼쪽 끝을 공의 가운데에 둔다 (공이 앞이라 공에서 나오는 것으로 보인다)")
+@sprite("SPR_Arrow_Shaft", "Play", pivot=(0.0, 0.5), border=(8, 0, 8, 0), ppu=200, note="가로로 늘인다. 왼쪽 끝을 발이 공에 닿을 자리에 둔다. 공에서 거기까지는 SPR_Aim_Dot 으로 잇는다")
 def shaft():
     a = Art(40, 24, wob=0)
     a.flat(a.shape(rect(-20, 1.5, 60, 22.5)), INK)
@@ -234,7 +212,7 @@ def arrow_head():
 
 @sprite("SPR_Arrow_Landing", "Play", ppu=200)
 def landing():
-    """뜬 공이 내려앉을 점."""
+    """뜬 공이 내려앉을 점. 뜬 동안 넘는 것이 있을 때만 보인다."""
     a = Art(72, 72, wob=0)
     a.lines(ell(36, 36, 25), 12.6, INK, closed=True)
     a.lines(ell(36, 36, 25), 6.2, WHITE, closed=True)

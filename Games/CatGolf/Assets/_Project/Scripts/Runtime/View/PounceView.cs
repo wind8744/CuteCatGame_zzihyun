@@ -6,32 +6,44 @@ using CatGames.CatGolf.Sim;
 namespace CatGames.CatGolf.View
 {
     /// <summary>
-    /// 덮칠 때의 표시 (허브 §6.4, §12): 가장자리의 어둠, 닿는 테두리, 공을 두른 고리, 그리고 공에서 이어지는 화살.
-    /// 화살은 두 도막이다: 공에서 발이 닿을 자리까지, 거기서 나갈 쪽으로. 이음매에 발바닥이, 내려앉을 자리에 고리가 있다.
+    /// 덮칠 때의 표시 (허브 §6.4, §12): 가장자리의 어둠, 닿는 테두리, 덮칠 수 있는 공을 두른 고리, 그리고 화살.
+    /// 공은 발이 닿을 때까지 더 구르므로 화살은 조금 앞의 맞는 자리(발바닥)에서 나간다. 공에서 거기까지를 흰 점이 잇는다.
+    /// 화살촉 뒤의 옅어지는 점은 공이 거기서 서지 않고 더 간다는 뜻이다.
     /// </summary>
     internal sealed class PounceView
     {
         private const float DarkAlpha = 0.55f;
         private const float DarkTime = 0.12f;
         private const float DarkMargin = 1.3f;
-        private const float ArrowLength = 3f;
         private const float WaitingArrow = 0.9f;
         private const float WaitingAlpha = 0.55f;
-        private const float LeadAlpha = 0.6f;
-        private const float LeastShaft = 0.2f;
+        private const float LeastShaft = 0.08f;
         private const float ContactPawScale = 0.72f;
+        // 화살촉까지 가리지 않게 조금 작게
+        private const float LandingScale = 0.8f;
+        private const float LeadScale = 0.8f;
+        private const float TailScale = 1.05f;
+        private const float TailShrink = 0.14f;
+        private const float TailAlpha = 0.85f;
+        private const float TailFade = 0.27f;
         private const float RingPulse = 0.07f;
         private const float RingPulseSpeed = 9f;
         private const float ReachAlpha = 0.55f;
         private const float ShaftHeight = 0.24f;
 
+        // 화살촉의 피벗에서 끝까지 (u). 좁은 데서는 촉을 줄여 길보다 앞서지 않게 한다.
+        private const float HeadLength = 0.47f;
+        private const float LeastHead = 0.6f;
+
         private readonly HolePlay _play;
         private readonly Camera _camera;
+        private readonly ArrowMarks _marks;
         private readonly SpriteRenderer _dark;
         private readonly SpriteRenderer _reach;
         private readonly SpriteRenderer _ring;
         private readonly SpriteRenderer _contactPaw;
-        private readonly SpriteRenderer _lead;
+        private readonly SpriteRenderer[] _leads;
+        private readonly SpriteRenderer[] _tails;
         private readonly SpriteRenderer _shaft;
         private readonly SpriteRenderer _head;
         private readonly SpriteRenderer _landing;
@@ -41,6 +53,7 @@ namespace CatGames.CatGolf.View
         {
             _play = play;
             _camera = camera;
+            _marks = new ArrowMarks(play.Field);
             var pen = new SpritePen(parent, art.SpriteMaterial, "Pounce");
             _dark = pen.Add("Dark", shapes.Vignette, ViewOrder.Dim);
             _dark.color = Color.clear;
@@ -48,14 +61,26 @@ namespace CatGames.CatGolf.View
             SpritePen.Fade(_reach, ReachAlpha);
             _ring = pen.Add("Ready", art.PounceRing, ViewOrder.Ball + 1);
             _contactPaw = pen.Add("Contact", art.PouncePaw, ViewOrder.Arrow + 1);
-            _lead = AddShaft(pen, "ArrowLead", art.ArrowShaft);
-            _shaft = AddShaft(pen, "ArrowShaft", art.ArrowShaft);
+            _leads = pen.AddMany("Lead", art.AimDot, ViewOrder.Arrow, ArrowMarks.MostLeads);
+            _tails = pen.AddMany("Tail", art.AimDot, ViewOrder.Arrow, ArrowMarks.MostTails);
+            for (int i = 0; i < _tails.Length; i++) SpritePen.Fade(_tails[i], TailAlpha - TailFade * i);
+            _shaft = pen.Add("ArrowShaft", art.ArrowShaft, ViewOrder.Arrow);
+            _shaft.drawMode = SpriteDrawMode.Sliced;
             _head = pen.Add("ArrowHead", art.ArrowHead, ViewOrder.Arrow);
-            _landing = pen.Add("Landing", art.ArrowLanding, ViewOrder.Arrow);
+            _landing = pen.Add("Landing", art.ArrowLanding, ViewOrder.Arrow + 1);
         }
 
         /// <summary>지금 화살이 보이는가.</summary>
         public bool IsArrowShown => _head.gameObject.activeSelf;
+
+        /// <summary>화살대가 시작하는 자리 (u).</summary>
+        public Vector2 ArrowStart => _shaft.transform.localPosition;
+
+        /// <summary>내려앉을 자리의 고리가 보이는가.</summary>
+        public bool IsLandingShown => _landing.gameObject.activeSelf;
+
+        /// <summary>덮칠 수 있다는 고리가 공을 두르고 있는가.</summary>
+        public bool IsRingShown => _ring.gameObject.activeSelf;
 
         public void Draw(in PlayPose pose, Vector2 feet, Vector2 shownBall, float seconds)
         {
@@ -71,18 +96,10 @@ namespace CatGames.CatGolf.View
 
             bool hasTrack = _play.HasPounceTrack;
             bool isBat = isHolding && _play.Pounce.Kind == PounceKind.Bat;
-            SpritePen.Show(_contactPaw, hasTrack);
-            if (hasTrack) SpritePen.Put(_contactPaw.transform, At(_play.PounceTrack, 0), ContactPawScale);
-            if (isBat && hasTrack) DrawTrack(shownBall);
+            DrawContact(hasTrack, stroke, shownBall);
+            if (isBat && hasTrack) DrawTrack();
             else if (isBat) DrawWaiting(shownBall);
             else HideArrow();
-        }
-
-        private static SpriteRenderer AddShaft(SpritePen pen, string name, Sprite sprite)
-        {
-            SpriteRenderer shaft = pen.Add(name, sprite, ViewOrder.Arrow);
-            shaft.drawMode = SpriteDrawMode.Sliced;
-            return shaft;
         }
 
         private void DrawDark(float seconds)
@@ -97,72 +114,72 @@ namespace CatGames.CatGolf.View
             _dark.transform.localScale = new Vector3(height * _camera.aspect, height, 1f);
         }
 
-        // 3 u 까지, 벽을 만나면 거기까지. 그 안에서 내려앉으면 그 자리에 고리를 둔다.
-        private void DrawTrack(Vector2 ball)
+        // 잡기에도 보인다: 공이 설 자리가 그 발바닥이다
+        private void DrawContact(bool isShown, Stroke stroke, Vector2 ball)
         {
-            BallTrack track = _play.PounceTrack;
-            Vector2 contact = At(track, 0);
-            Vector2 tip = contact;
-            float length = 0f;
-            int landing = -1;
-            for (int tick = 1; tick <= track.LastTick && length < ArrowLength; tick++)
+            SpritePen.Show(_contactPaw, isShown);
+            int count = 0;
+            if (isShown)
             {
-                Vector2 place = At(track, tick);
-                length += Vector2.Distance(tip, place);
-                tip = place;
-                if (landing < 0 && track[tick].AirTicks == 0) landing = tick;
-                if (track[tick].Touch != BallTouch.None) break;
+                _marks.ReadContact(stroke, _play.PounceTrack, ball);
+                SpritePen.Put(_contactPaw.transform, _marks.Contact, ContactPawScale);
+                count = _marks.LeadCount;
             }
 
-            PutShaft(_lead, ball, contact, LeadAlpha);
-            PutArrow(contact, tip, 1f);
-            SpritePen.Show(_landing, landing >= 0);
-            if (landing >= 0) SpritePen.Put(_landing.transform, At(track, landing));
+            for (int i = 0; i < _leads.Length; i++)
+            {
+                SpritePen.Show(_leads[i], i < count);
+                if (i < count) SpritePen.Put(_leads[i].transform, _marks.Lead(i), LeadScale);
+            }
+        }
+
+        private void DrawTrack()
+        {
+            _marks.ReadArrow(_play.PounceTrack);
+            PutArrow(_marks.Contact, _marks.Tip, 1f);
+            for (int i = 0; i < _tails.Length; i++)
+            {
+                SpritePen.Show(_tails[i], i < _marks.TailCount);
+                if (i < _marks.TailCount) SpritePen.Put(_tails[i].transform, _marks.Tail(i), TailScale - TailShrink * i);
+            }
+
+            SpritePen.Show(_landing, _marks.HasLanding);
+            if (_marks.HasLanding) SpritePen.Put(_landing.transform, _marks.Landing, LandingScale);
         }
 
         // 아직 안 닿는다. 고른 방향만 공에서 짧고 옅게 보인다.
         private void DrawWaiting(Vector2 ball)
         {
+            HideArrow();
             _play.Pounce.GetDirection(out double x, out double y);
-            SpritePen.Show(_lead, false);
-            SpritePen.Show(_landing, false);
-            PutArrow(ball, ball + new Vector2((float)x, (float)y) * WaitingArrow, WaitingAlpha);
+            PutArrow(ball, ball + new Vector2((float)x, (float)y) * (WaitingArrow + HeadLength), WaitingAlpha);
         }
 
         private void HideArrow()
         {
-            SpritePen.Show(_lead, false);
+            for (int i = 0; i < _tails.Length; i++) SpritePen.Show(_tails[i], false);
             SpritePen.Show(_shaft, false);
             SpritePen.Show(_head, false);
             SpritePen.Show(_landing, false);
         }
 
+        // 화살촉의 끝이 to 에 온다
         private void PutArrow(Vector2 from, Vector2 to, float alpha)
-        {
-            PutShaft(_shaft, from, to, alpha);
-            Vector2 along = to - from;
-            SpritePen.Show(_head, along != Vector2.zero);
-            SpritePen.Put(_head.transform, to);
-            SpritePen.Turn(_head.transform, along);
-            SpritePen.Fade(_head, alpha);
-        }
-
-        private static void PutShaft(SpriteRenderer shaft, Vector2 from, Vector2 to, float alpha)
         {
             Vector2 along = to - from;
             float length = along.magnitude;
-            SpritePen.Show(shaft, length >= LeastShaft);
-            if (length < LeastShaft) return;
-            shaft.size = new Vector2(length, ShaftHeight);
-            shaft.transform.localPosition = from;
-            SpritePen.Turn(shaft.transform, along);
-            SpritePen.Fade(shaft, alpha);
-        }
-
-        private static Vector2 At(BallTrack track, int tick)
-        {
-            ref readonly BallState ball = ref track[tick];
-            return new Vector2((float)ball.X, (float)ball.Y);
+            float headScale = Mathf.Clamp(length / HeadLength, LeastHead, 1f);
+            float shaft = Mathf.Max(0f, length - HeadLength * headScale);
+            SpritePen.Show(_head, length > 0f);
+            SpritePen.Show(_shaft, shaft >= LeastShaft);
+            _shaft.transform.localPosition = from;
+            if (length <= 0f) return;
+            SpritePen.Put(_head.transform, from + along * (shaft / length), headScale);
+            SpritePen.Turn(_head.transform, along);
+            SpritePen.Fade(_head, alpha);
+            _shaft.size = new Vector2(shaft, ShaftHeight);
+            SpritePen.Turn(_shaft.transform, along);
+            SpritePen.Fade(_shaft, alpha);
         }
     }
 }

@@ -37,7 +37,6 @@ namespace CatGames.CatGolf.Editor
         private const string UiGroup = "UI";
         private const string PlayGroup = "Play";
         private const string Backdrop = "SPR_Living_Backdrop";
-        private const string BandTile = "SPR_Pounce_Band";
         private const string TrailTile = "SPR_Trail_Chalk";
         private const string UnlitShader = "Universal Render Pipeline/2D/Sprite-Unlit-Default";
         private const float LogoPixelsPerUnit = 100f;
@@ -190,7 +189,6 @@ namespace CatGames.CatGolf.Editor
             SceneFields.Fill(
                 art,
                 ("_spriteMaterial", Load<Material>(GolfPaths.UnlitMaterial)),
-                ("_bandMaterial", TileMaterial(GolfPaths.BandMaterial, BandTile)),
                 ("_trailMaterial", TileMaterial(GolfPaths.TrailMaterial, TrailTile)),
                 ("_backdrop", Load<Sprite>(GolfPaths.ArtFolder + "/Course/" + Backdrop + ".png")),
                 ("_teeMat", Play("SPR_Tee_Mat")),
@@ -200,7 +198,6 @@ namespace CatGames.CatGolf.Editor
                 ("_ballShadow", Play("SPR_Ball_Shadow")),
                 ("_catShadow", Play("SPR_Cat_Shadow")),
                 ("_aimDot", Play("SPR_Aim_Dot")),
-                ("_bandCap", Play("SPR_Pounce_BandCap")),
                 ("_pouncePaw", Play("SPR_Pounce_Paw")),
                 ("_pounceRing", Play("SPR_Pounce_Ring")),
                 ("_pounceReach", Play("SPR_Pounce_Reach")),
@@ -220,14 +217,16 @@ namespace CatGames.CatGolf.Editor
 
         private static void FillHeroLook(string fur)
         {
+            HeroLookAsset look = GolfDataBuilder.LoadOrCreate<HeroLookAsset>(GolfPaths.HeroLook(fur));
             SceneFields.Fill(
-                GolfDataBuilder.LoadOrCreate<HeroLookAsset>(GolfPaths.HeroLook(fur)),
+                look,
                 ("_poses", Load<CatPoseSet>(CatPoseSetBuilder.HeroPoseSetPath(fur))),
                 ("_runBack", Load<CatRunBackSet>(CatPoseSetBuilder.HeroRunBackSetPath(fur))),
                 ("_actions", Load<CatActionSet>(CatPoseSetBuilder.HeroActionSetPath(fur))),
-                ("_pawPrint", Play("SPR_PawPrint_" + fur)),
-                ("_armReady", Ui("SPR_PounceArm" + fur + "_Ready")),
-                ("_armUsed", Ui("SPR_PounceArm_Used")));
+                ("_pawPrint", Play("SPR_PawPrint_" + fur)));
+
+            // 값이 그대로여도 다시 쓴다: 코드에서 지운 칸이 파일에 남아 없는 그림을 가리키지 않게
+            EditorUtility.SetDirty(look);
         }
 
         // 선(LineRenderer)을 따라 되풀이하는 그림의 재질. 텍스처가 아틀라스에 들면 되풀이할 수 없어 제 것을 가리킨다.

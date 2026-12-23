@@ -16,5 +16,3 @@ MonoBehaviour:
   _runBack: {fileID: 11400000, guid: b97dd4f40d2724fac9ce292d5dd73e51, type: 2}
   _actions: {fileID: 11400000, guid: e1527d9dbbeb34dd5a81efe030a2c40e, type: 2}
   _pawPrint: {fileID: 21300000, guid: f6c801973d7304dc2a9b7056f5e183d3, type: 3}
-  _armReady: {fileID: 21300000, guid: 00aa981feee8b4d70a81e21e632be670, type: 3}
-  _armUsed: {fileID: 21300000, guid: 1d9fcf2ce67a94a02983b4f2e3052cc4, type: 3}

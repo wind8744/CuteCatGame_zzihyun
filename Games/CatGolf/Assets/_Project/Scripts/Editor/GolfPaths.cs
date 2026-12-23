@@ -36,7 +36,6 @@ namespace CatGames.CatGolf.Editor
         public const string HoleAssetsFolder = DataFolder + "/Holes";
         public const string PlayArt = DataFolder + "/SO_PlayArt_Main.asset";
         public const string SoundSet = DataFolder + "/SO_SoundSet_Main.asset";
-        public const string BandMaterial = DataFolder + "/MAT_PounceBand.mat";
         public const string TrailMaterial = DataFolder + "/MAT_TrailChalk.mat";
         public const string UnlitMaterial = "Packages/com.unity.render-pipelines.universal/Runtime/Materials/Sprite-Unlit-Default.mat";
 

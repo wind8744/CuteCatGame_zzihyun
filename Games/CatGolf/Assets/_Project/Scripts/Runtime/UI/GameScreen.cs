@@ -186,6 +186,7 @@ namespace CatGames.CatGolf.UI
             _runner.Drop();
             Time.timeScale = 0f;
             _audio.SetPaused(true);
+            _card.Hide();
             _pause.Show(HoleNumber, HasTools, _runner.IsAutoSlowOn);
         }
 

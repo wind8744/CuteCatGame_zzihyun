@@ -5,7 +5,7 @@ using CatGames.CatGolf.Play;
 
 namespace CatGames.CatGolf.UI
 {
-    /// <summary>홀이 열릴 때 위의 이름 바로 밑에 잠깐 뜨는 규칙서 한 조 (허브 §4.1). 누름을 받지 않고, 당기기 시작하면 바로 물러난다.</summary>
+    /// <summary>홀이 열릴 때 위의 이름 바로 밑에 잠깐 뜨는 규칙서 한 조 (허브 §4.1). 누름을 받지 않고, 당기기 시작하면 바로 물러난다. 일시정지 판이 같은 조문을 보이면 숨는다.</summary>
     [RequireComponent(typeof(CanvasGroup))]
     public sealed class HoleCard : MonoBehaviour
     {
@@ -43,6 +43,13 @@ namespace CatGames.CatGolf.UI
             _play = play;
             _left = ShowTime;
             _rule.SetEntry(GameText.Rule(number));
+        }
+
+        /// <summary>바로 치운다. 다시 뜨지 않는다.</summary>
+        public void Hide()
+        {
+            _play = null;
+            _group.alpha = 0f;
         }
     }
 }

@@ -8,8 +8,6 @@ namespace CatGames.CatGolf.Data
     {
         [Header("Materials")]
         [SerializeField] private Material _spriteMaterial;
-        [Tooltip("The tiled stripes of the line where the pounce can land.")]
-        [SerializeField] private Material _bandMaterial;
         [SerializeField] private Material _trailMaterial;
 
         [Header("Course")]
@@ -26,7 +24,6 @@ namespace CatGames.CatGolf.Data
 
         [Header("Aim")]
         [SerializeField] private Sprite _aimDot;
-        [SerializeField] private Sprite _bandCap;
         [SerializeField] private Sprite _pouncePaw;
         [SerializeField] private Sprite _pounceRing;
         [SerializeField] private Sprite _pounceReach;
@@ -45,7 +42,6 @@ namespace CatGames.CatGolf.Data
         [SerializeField] private Sprite _feather;
 
         public Material SpriteMaterial => _spriteMaterial;
-        public Material BandMaterial => _bandMaterial;
         public Material TrailMaterial => _trailMaterial;
         public Sprite Backdrop => _backdrop;
         public Sprite TeeMat => _teeMat;
@@ -55,7 +51,6 @@ namespace CatGames.CatGolf.Data
         public Sprite BallShadow => _ballShadow;
         public Sprite CatShadow => _catShadow;
         public Sprite AimDot => _aimDot;
-        public Sprite BandCap => _bandCap;
         public Sprite PouncePaw => _pouncePaw;
         public Sprite PounceRing => _pounceRing;
         public Sprite PounceReach => _pounceReach;

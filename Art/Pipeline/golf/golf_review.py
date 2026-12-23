@@ -132,20 +132,6 @@ class Screen:
         self.im = Image.alpha_composite(self.im, Image.new("RGBA", self.im.size, (*rgb(INK), int(255 * alpha))))
 
     # ---------- 미리보기 ----------
-    def band(self, path):
-        """빗금 띠: 조각을 길을 따라 놓는다 (게임에서는 선에 무늬를 되풀이한다)."""
-        im, _, ppu = self.art("SPR_Pounce_Band")
-        cap, _, _ = self.art("SPR_Pounce_BandCap")
-        total = length(path)
-        n = int(total * ppu)
-        strip = Image.new("RGBA", (n + 2 * cap.width, im.height))
-        strip.paste(cap, (0, 0))
-        for x in range(0, n, im.width):
-            strip.paste(im.crop((0, 0, min(im.width, n - x), im.height)), (cap.width + x, 0))
-        strip.paste(cap.rotate(180), (cap.width + n, 0))
-        (x0, y0), (x1, y1) = path[0], path[-1]
-        self.paste(strip, (0.5, 0.5), *self.px((x0 + x1) / 2, (y0 + y1) / 2), self.u / ppu, math.degrees(math.atan2(y1 - y0, x1 - x0)))
-
     def feet(self, path):
         for i, ((x, y), deg) in enumerate(spaced(path, 0.42)):
             s = 0.15 if i % 2 else -0.15
@@ -155,6 +141,12 @@ class Screen:
     def dots(self, path, gap=0.36):
         for (x, y), _ in spaced(path, gap):
             self.put("SPR_Aim_Dot", x, y)
+
+    def paws(self, path):
+        """덮칠 수 있는 구간: 흰 점 대신 발바닥. 처음 되는 곳은 크다."""
+        self.put("SPR_Pounce_Paw", *path[0], k=0.88)
+        for (x, y), _ in spaced(path, 0.46):
+            self.put("SPR_Pounce_Paw", x, y, k=0.56)
 
     def trail(self, path):
         for (x, y), deg in spaced(path, 0.64):
@@ -209,7 +201,7 @@ class Screen:
         f = ImageFont.truetype(font, round(size * self.pt))
         ImageDraw.Draw(self.im).text((x * self.pt, y), s, font=f, fill=INK, anchor=anchor)
 
-    def hud(self, name, strokes, ready=True):
+    def hud(self, name, strokes):
         pt, w = self.pt, self.w / self.pt
         y = (66 if self.h / self.w > 1.9 else 30) * pt
         self.plate(26, 176, y)
@@ -224,7 +216,6 @@ class Screen:
         self.text(str(self.hole.par), 309, y + 0.5 * pt, 21, FREDOKA)
         self.ui("SPR_PauseButton_Normal", (w - 34) * pt, y, 0.94)
         self.ui("SPR_RestartButton_Normal", (w - 44) * pt, self.h - (62 if self.h / self.w > 1.9 else 34) * pt, 1.12)
-        self.ui(f"SPR_PounceArm{FUR}_Ready" if ready else "SPR_PounceArm_Used", self.w / 2, self.h, 1.0)
 
     def stage(self):
         h = self.hole
@@ -246,10 +237,9 @@ def aim_hole2(s):
     path = path[:end]
     s.stage()
     k = next(i for i, p in enumerate(path) if i > turns[0] and p[1] > 4.2)
-    s.band(path[k:])
     s.feet([(-1.45, 1.35), (-2.1, 2.6), (-2.2, 3.7), path[k]])
-    s.dots(path)
-    s.put("SPR_Pounce_Paw", *path[k])
+    s.dots(path[:k])
+    s.paws(path[k:])
     s.wand()
     s.cat("Stand", h.tee[0] + 0.34, h.tee[1] - 0.3)
     s.ball(*h.tee, 128)
@@ -281,10 +271,9 @@ def aim_hole6(s):
     path, turns = roll(h, *h.tee, 100, 8.4)
     s.stage()
     k = next(i for i, p in enumerate(path) if p[1] > 6.0)
-    s.band(path[k:])
     s.feet([(0.7, 0.9), (-0.6, 1.6), (-1.35, 2.6), (-1.35, 4.8), path[k]])
-    s.dots(path)
-    s.put("SPR_Pounce_Paw", *path[k])
+    s.dots(path[:k])
+    s.paws(path[k:])
     s.wand()
     s.cat("Stand", h.tee[0] + 0.1, h.tee[1] - 0.4)
     s.ball(*h.tee, 100)

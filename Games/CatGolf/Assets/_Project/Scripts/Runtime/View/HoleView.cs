@@ -66,6 +66,9 @@ namespace CatGames.CatGolf.View
         /// <summary>공이 아직 티로 들어오거나 되감기는 중이다.</summary>
         internal bool IsBallArriving => _ball.IsArriving;
         internal CatAnimator Hero => _hero;
+        internal AimView Aim => _aim;
+        internal PounceView Pounce => _pounce;
+        internal FingerView Finger => _finger;
 
         private void Awake()
         {

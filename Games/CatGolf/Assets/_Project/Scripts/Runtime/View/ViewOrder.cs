@@ -13,7 +13,6 @@ namespace CatGames.CatGolf.View
         public const int OtherCat = 7;
         public const int Trail = 9;
         public const int Dim = 10;
-        public const int Band = 11;
         public const int Foot = 13;
         public const int Dot = 14;
         public const int Mark = 15;

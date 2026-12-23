@@ -3,21 +3,17 @@ using UnityEngine;
 using UnityEngine.Localization.Components;
 using UnityEngine.UI;
 using CatGames.CatGolf.Core;
-using CatGames.CatGolf.Data;
 using CatGames.CatGolf.Play;
 using TMPro;
 
 namespace CatGames.CatGolf.UI
 {
     /// <summary>
-    /// 홀 화면의 띠 (허브 §11): 위에는 홀 번호와 이름, 타수, 파, 일시정지. 아래에는 덮치기가 남았는지 보이는 앞발과 다시 하기.
-    /// 앞발은 단추가 아니다: 누름을 받지 않으므로 거기서 당기기를 시작해도 된다.
+    /// 홀 화면의 띠 (허브 §11): 위에는 홀 번호와 이름, 타수, 파, 일시정지. 아래에는 다시 하기.
+    /// 덮칠 수 있는지는 여기서 말하지 않는다: 공을 두른 고리가 말한다.
     /// </summary>
     public sealed class HoleHud : MonoBehaviour
     {
-        // 화면의 그림은 3 px 이 1 pt 다
-        private const float PixelsPerPoint = 3f;
-
         [SerializeField] private TMP_Text _hole;
         [SerializeField] private TMP_Text _strokes;
         [SerializeField] private TMP_Text _par;
@@ -25,23 +21,14 @@ namespace CatGames.CatGolf.UI
         [SerializeField] private LocalizeStringEvent _name;
         [SerializeField] private Button _pause;
         [SerializeField] private Button _restart;
-        [Tooltip("The paw at the bottom: it reaches in while the pounce is left.")]
-        [SerializeField] private Image _arm;
         [SerializeField] private GameObject _suspended;
-        [SerializeField] private HeroLookAsset _look;
 
         private int _shownStrokes = -1;
         private int _shownPar = -1;
-        private bool _isArmReady;
         private bool _isBottomShown = true;
 
         public event Action RestartPressed;
         public event Action PausePressed;
-
-        private void Awake()
-        {
-            ShowArm(true);
-        }
 
         private void OnEnable()
         {
@@ -79,8 +66,6 @@ namespace CatGames.CatGolf.UI
                 _par.text = par.ToString();
             }
 
-            bool isPounceLeft = !play.Session.IsRolling || !play.Session.Stroke.HasPounced;
-            if (_isArmReady != isPounceLeft) ShowArm(isPounceLeft);
             if (_suspended.activeSelf != play.IsSuspended) _suspended.SetActive(play.IsSuspended);
         }
 
@@ -90,14 +75,6 @@ namespace CatGames.CatGolf.UI
             if (_isBottomShown == isShown) return;
             _isBottomShown = isShown;
             _restart.gameObject.SetActive(isShown);
-            _arm.enabled = isShown;
-        }
-
-        private void ShowArm(bool isReady)
-        {
-            _isArmReady = isReady;
-            _arm.sprite = isReady ? _look.ArmReady : _look.ArmUsed;
-            _arm.rectTransform.sizeDelta = _arm.sprite.rect.size / PixelsPerPoint;
         }
 
         private void OnRestartClicked()

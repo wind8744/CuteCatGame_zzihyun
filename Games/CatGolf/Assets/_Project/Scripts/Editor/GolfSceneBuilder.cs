@@ -44,7 +44,6 @@ namespace CatGames.CatGolf.Editor
 
         // 아래의 줄
         private const float BottomLine = 30f;
-        private const float ArmHeight = 250f / ArtScale;
 
         private const float RuleSize = 15f;
         private const float LeastRuleSize = 11f;
@@ -140,9 +139,8 @@ namespace CatGames.CatGolf.Editor
             RectTransform padRect = UiSceneKit.CreateFill(canvas, "AimPad");
             padRect.gameObject.AddComponent<Image>().color = Color.clear;
             var pad = padRect.gameObject.AddComponent<AimPad>();
-            Image arm = AddArm(canvas);
             HoleCard card = AddCard(canvas, out RectTransform cardArea);
-            HoleHud hud = AddHud(canvas, arm);
+            HoleHud hud = AddHud(canvas);
             ResultBand result = AddResult(canvas, out RectTransform resultArea);
             PausePanel pause = AddPause(canvas, out RectTransform pauseArea);
             UiSceneKit.FitSafeArea(canvas, cardArea, (RectTransform)hud.transform, resultArea, pauseArea);
@@ -177,23 +175,8 @@ namespace CatGames.CatGolf.Editor
             UiSceneKit.Save(scene);
         }
 
-        // 앞발은 안전 영역이 아니라 화면의 아래 끝에서 올라온다
-        private static Image AddArm(RectTransform canvas)
-        {
-            RectTransform area = UiSceneKit.CreateFill(canvas, "Arm");
-            RectTransform rect = UiSceneKit.CreateRect(area, "PounceLeft", Bottom, Vector2.zero, new Vector2(ButtonWidth, ArmHeight));
-            rect.pivot = Bottom;
-            Image arm = AddPicture(rect, Look().ArmReady);
-            var place = area.gameObject.AddComponent<ArmPlace>();
-            SceneFields.Fill(place, ("_canvas", canvas), ("_arm", rect));
-            var serialized = new SerializedObject(place);
-            SceneFields.Find(serialized, "_height").floatValue = ArmHeight;
-            serialized.ApplyModifiedPropertiesWithoutUndo();
-            return arm;
-        }
-
         // 이름, 타수, 파, 일시정지. 넓은 화면에서도 가운데에 모여 있다.
-        private static HoleHud AddHud(RectTransform canvas, Image arm)
+        private static HoleHud AddHud(RectTransform canvas)
         {
             RectTransform root = UiSceneKit.CreateFill(canvas, "Hud");
             RectTransform namePlate = AddPlate(root, "NamePlate", Top, new Vector2(-94f, TopLine), new Vector2(150f, PlateHeight));
@@ -227,9 +210,7 @@ namespace CatGames.CatGolf.Editor
                 ("_name", name.GetComponent<LocalizeStringEvent>()),
                 ("_pause", pause),
                 ("_restart", restart),
-                ("_arm", arm),
-                ("_suspended", suspended.gameObject),
-                ("_look", Look()));
+                ("_suspended", suspended.gameObject));
             return hud;
         }
 
@@ -327,6 +308,7 @@ namespace CatGames.CatGolf.Editor
             TMP_Text rule = Labels.AddLabel(rect, GameText.Rule(HoleNumbers.First), "공은 톡 친다.", RuleSize, LeastRuleSize, Ink);
             rule.textWrappingMode = TextWrappingModes.Normal;
             rule.alignment = TextAlignmentOptions.Center;
+            rect.gameObject.AddComponent<EvenLines>();
             return rule.GetComponent<LocalizeStringEvent>();
         }
 

@@ -47,12 +47,6 @@ namespace CatGames.CatGolf.View
             Apply();
         }
 
-        /// <summary>가장 큰 홀의 위나 아래에 남는 띠가 화면 높이에서 차지하는 몫. aspect 는 폭 나누기 높이다.</summary>
-        public static float BandShareOf(float aspect)
-        {
-            return (1f - BoardHeight / ViewHeightOf(aspect)) * 0.5f;
-        }
-
         /// <summary>벽이 둘러싼 네모 (u).</summary>
         public static Rect BoundsOf(HoleData hole)
         {
