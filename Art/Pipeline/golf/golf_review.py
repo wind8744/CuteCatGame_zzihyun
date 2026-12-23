@@ -1,6 +1,6 @@
 """실제 화면처럼 합친 견본. 게임에 넣는 파일이 아니다.
 
-  python golf_review.py OUT_DIR
+  python golf_review.py OUT_DIR [--out DIR]     DIR 은 golf_build.py --out 과 같다. 시트는 golf_sheets.py
 
 카메라는 HoleFraming 과 같다 (폭 9 u, 높이 17.6 u 가운데 큰 쪽에 맞추고 방의 가운데를 본다). 그리는 차례는 표시, 고양이, 화살, 공이다.
 미리보기의 선은 견본에서만 쓰는 간단한 셈(감속과 벽의 튕김)이고, 고양이의 길은 손으로 적었다. 규칙의 답이 아니다.
@@ -12,13 +12,19 @@ import sys
 
 from PIL import Image, ImageDraw, ImageFont
 
+import golf_kit
 import hole_text
-from golf_kit import ART, CATS, FREDOKA, INK, JUA, TABLE, rgb
+from courses import backdrop_of
+from golf_kit import CATS, FREDOKA, INK, JUA, rgb
 
-with open(TABLE, encoding="utf-8") as _f:
-    ROWS = {r["name"]: r for r in json.load(_f)["sprites"]}
+ROWS = {}
 TUNING = hole_text.tuning()
 FUR = "CheeseTabby"
+
+
+def read_table():
+    with open(golf_kit.TABLE, encoding="utf-8") as f:
+        ROWS.update((r["name"], r) for r in json.load(f)["sprites"])
 
 
 def roll(hole, x, y, deg, reach, air=0.0):
@@ -78,7 +84,7 @@ class Screen:
         self.cx, self.cy = (x0 + x1) / 2, (y0 + y1) / 2
         self.pt = min(w / 390, h / 693)  # 화면 글자와 단추의 1 pt
         self.im = Image.new("RGBA", (w, h))
-        self.tile("SPR_Living_Backdrop")
+        self.tile(backdrop_of(hole.number))
         self.put(f"SPR_Hole_{hole.number:02d}", 0, 0)
 
     def px(self, x, y):
@@ -86,7 +92,7 @@ class Screen:
 
     def art(self, name):
         r = ROWS[name]
-        return Image.open(os.path.join(ART, r["group"], name + ".png")).convert("RGBA"), r["pivot"], r["ppu"]
+        return Image.open(os.path.join(golf_kit.ART, r["group"], name + ".png")).convert("RGBA"), r["pivot"], r["ppu"]
 
     def paste(self, im, pivot, px, py, scale, deg=0.0, alpha=1.0, flip=False):
         """피벗을 (px, py) 에 두고 scale 배로 놓는다. deg 는 반시계."""
@@ -219,11 +225,32 @@ class Screen:
 
     def stage(self):
         h = self.hole
+        wheels = "_Wheels" if h.number >= 28 else ""
+        for z in h.zones:
+            if z.kind == "nip":
+                self.put("SPR_Catnip_Patch", z.values[0], z.values[1], k=z.values[2] / 0.5)
+        for spots, who in ((h.nabis, "Nabi"), (h.kkamis, "Kkami")):
+            for x, y, r, deg, _ in spots:
+                self.put(f"SPR_{who}_Ring", x, y, k=r / 0.5)
+                t = math.radians(deg)
+                for i in range(3):
+                    d = r + 0.35 + i * 0.5
+                    self.put(f"SPR_{who}_Print", x + d * math.cos(t), y + d * math.sin(t), deg - 90)
+        for x0, y0, x1, y1, deg in h.boxes:
+            self.put(f"SPR_Box_In{wheels}", x0, y0)
+            self.put(f"SPR_Box_Out{wheels}", x1, y1)
+            t = math.radians(deg)
+            self.put("SPR_Box_Arrow", x1 + 0.62 * math.cos(t), y1 + 0.62 * math.sin(t), deg - 90)
         self.put("SPR_Tee_Mat", *h.tee)
         self.put("SPR_Cup_Hole", *h.cup)
         for x, y, _ in h.mochis:
             self.put("SPR_Mochi_Cushion", x, y)
             self.cat("Sleep", x - 0.16, y - 0.5, "Mochi/SPR_CatMochi", 0.72, flip=True, shadow=False)
+        for spots, who in ((h.nabis, "Nabi"), (h.kkamis, "Kkami")):
+            for x, y, r, deg, _ in spots:
+                self.put(f"SPR_{who}_Cushion", x, y - 0.5)
+                left = math.cos(math.radians(deg)) < -0.1 or (abs(math.cos(math.radians(deg))) <= 0.1 and x > 0)
+                self.cat("Stand", x, y - 0.6, f"{who}/SPR_Cat{who}", 0.72, flip=left, shadow=False)
 
     def wand(self):
         self.put("SPR_Cup_Wand", *self.hole.cup)
@@ -300,7 +327,8 @@ SIZES = (("390x844", 1170, 2532), ("640x1136", 640, 1136))
 
 
 def main():
-    out = sys.argv[1]
+    out = golf_kit.use_output()[0]
+    read_table()
     os.makedirs(out, exist_ok=True)
     for tag, w, h in SIZES:
         shots = []

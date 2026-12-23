@@ -1,25 +1,30 @@
 """만든 그림을 다시 읽어 잰다. 어긋나면 0 이 아닌 값으로 끝난다.
 
-  python golf_check.py
+  python golf_check.py [--out DIR]     DIR 은 golf_build.py --out 과 같다
 
 벽의 자리는 굽는 코드를 거치지 않고 잰다: 홀의 글에서 규칙의 셈(선분까지의 거리 = WallHalfThickness)으로 부딪치는 자리를 구하고,
-PNG 에서 바닥 쪽으로부터 다가가 처음 만나는 먹선의 자리와 견준다.
+PNG 에서 그 언저리의 먹선이 바닥과 만나는 자리와 견준다.
 """
 import glob
 import json
 import os
 import re
 import sys
+from multiprocessing import get_context
 
 import numpy as np
 from PIL import Image
 from scipy import ndimage
 
 import hole_text
-from golf_kit import ART, CATS, INK, PINK, TABLE, rgb
+import golf_kit
+from golf_kit import CATS, CREAM, INK, PINK, rgb
 
 MOST = 2.0      # 벽의 어긋남 (px)
 FROM = 34       # 벽의 가운데 선에서 이만큼 떨어진 바닥에서 다가간다 (px)
+NIGHT = tuple(range(19, 31))  # 밤 홀: 골목 전부와 골프장의 앞 셋. 여기서는 공, 컵, 분홍이 바닥과 바로 3:1 이어야 한다
+LEAST = 3.0
+MEGABYTES = 40  # 홀 그림을 모두 합쳐
 bad = []
 
 
@@ -38,10 +43,12 @@ def inkness(p):
     return lum
 
 
-def distance(hole, x, y):
+def distance(hole, x, y, high_only=False):
     """벽의 가운데 선까지의 거리 (u)."""
     best = np.full(np.broadcast(x, y).shape, np.inf)
     for w in hole.walls:
+        if high_only and not w.high:
+            continue
         dx, dy = w.x2 - w.x1, w.y2 - w.y1
         n = dx * dx + dy * dy
         t = np.clip(((x - w.x1) * dx + (y - w.y1) * dy) / n, 0, 1) if n else 0
@@ -52,7 +59,7 @@ def distance(hole, x, y):
 def check_hole(row, half):
     number = int(row["name"][-2:])
     hole = hole_text.load(number)
-    image = pixels(os.path.join(ART, "Holes", row["name"] + ".png"))
+    image = pixels(os.path.join(golf_kit.ART, "Holes", row["name"] + ".png"))
     h, w = image.shape[:2]
     if [w, h] != row["size"]:
         fail(f"{row['name']}: 표의 크기와 다르다")
@@ -64,13 +71,14 @@ def check_hole(row, half):
     ys, xs = np.mgrid[0:h, 0:w]
     ux, uy = (xs + 0.5 - ox) / ppu, (oy - ys - 0.5) / ppu
     far = distance(hole, ux, uy)
-    label, _ = ndimage.label(far > half)
-    # 낮은 것도 구르는 공은 막는다. 넘어간 쪽도 바닥이므로 티와 컵, 그리고 그 사이의 모든 방을 모은다
+    # 공이 갈 수 있는 곳: 티, 컵, 상자에서 높은 벽에 막힐 때까지. 낮은 것은 뜬 공이 넘으므로 그 너머도 바닥이다. 벽으로 둘러싸인 덩이의 속은 바닥이 아니다
+    label, _ = ndimage.label(distance(hole, ux, uy, True) > half)
     ground = np.zeros_like(far, bool)
-    for k in range(1, label.max() + 1):
-        part = label == k
-        if not (part[0].any() or part[-1].any() or part[:, 0].any() or part[:, -1].any()):
-            ground |= part
+    for x, y in (hole.tee, hole.cup, *[q[:2] for q in hole.boxes], *[q[2:4] for q in hole.boxes]):
+        ground |= label == label[int(oy - y * ppu), int(ox + x * ppu)]
+    ground &= far > half
+    if ground[0].any() or ground[:, 0].any():
+        fail(f"{row['name']}: 방이 닫혀 있지 않다")
     if not ground[int(oy - hole.tee[1] * ppu), int(ox + hole.tee[0] * ppu)]:
         fail(f"{row['name']}: 티가 바닥 위가 아니다")
 
@@ -103,12 +111,20 @@ def check_hole(row, half):
                 continue
             seen = value(px, py)
             floor = seen[max(0, hit[0] - 40):max(1, hit[0] - 12)].min()
-            dark = np.flatnonzero(seen < (floor + ink) / 2)
-            errors.append(99.0 if len(dark) == 0 else (dark[0] - hit[0]) * 0.1)
+            # 둘레에서 가장 어두운 곳이 먹선이다. 거기서 바닥 쪽으로 되짚어 밝아지는 자리가 먹선의 바깥이다 (바닥의 어두운 무늬는 먹선만큼 어둡지 않다)
+            k0 = max(0, hit[0] - 60)
+            hx, hy = (px[hit[0]] - ox) / ppu, (oy - py[hit[0]]) / ppu
+            at_low = distance(hole, hx, hy, True) > half + 0.005  # 만난 것이 낮은 것이면 테가 가는 갈색이라 덜 어둡다
+            k = k0 + int(np.argmin(seen[k0:hit[0] + (25 if at_low else 60)]))
+            if seen[k] > ink + (60 if at_low else 6):
+                errors.append(99.0)
+                continue
+            light = np.flatnonzero(seen[:k] >= (floor + ink) / 2)
+            errors.append(((light[-1] + 1 if len(light) else 0) - hit[0]) * 0.1)
     e = np.abs(errors)
     low = [w for w in hole.walls if not w.high]
     # 바닥에는 먹선이 없다: 벽에서 떨어진 곳에 먹색이 있으면 부딪칠 것으로 보인다
-    stray = int(((lum < 80) & ground & (far * ppu > half * ppu + 3)).sum())
+    stray = int(((np.linalg.norm(image[..., :3] - np.asarray(rgb(INK), float), axis=-1) < 30) & ground & (far * ppu > half * ppu + 3)).sum())
     holes = int((image[..., 3][ground] < 255).sum())
     print(f"  {row['name']} {w}x{h}  잰 자리 {len(e):4d}  평균 {e.mean():.2f}  95% {np.percentile(e, 95):.2f}  최대 {e.max():.2f} px"
           f"  낮은 벽 {len(low)}  바닥의 먹색 {stray}  바닥의 구멍 {holes}")
@@ -116,13 +132,29 @@ def check_hole(row, half):
         fail(f"{row['name']}: 벽이 {e.max():.2f} px 어긋난다")
     if stray or holes:
         fail(f"{row['name']}: 바닥에 먹색 {stray}, 구멍 {holes}")
-    return e.max(), np.median(image[..., :3][ground], axis=0)
+    # 바닥 (구역까지) 의 밝기: 가운데 값, 분홍에 가장 나쁜 쪽, 테가 가장 약해지는 자리
+    v = image[..., :3][ground & (far * ppu > half * ppu + 3)][::7]
+    v = v / 255
+    lit = np.where(v <= 0.04045, v / 12.92, ((v + 0.055) / 1.055) ** 2.4) @ (0.2126, 0.7152, 0.0722)
+    return number, bad[:], e.max(), np.median(image[..., :3][ground], axis=0), lit
+
+
+def _ratio(color, lit):
+    c = luminance(rgb(color) if isinstance(color, str) else color)
+    return (np.maximum(lit, c) + 0.05) / (np.minimum(lit, c) + 0.05)
+
+
+def _check(args):
+    bad.clear()
+    found = check_hole(*args)
+    sys.stdout.flush()  # 일꾼은 말없이 끝나므로 적은 말이 사라지지 않게
+    return found
 
 
 def radius(name, rows, dark):
     """가운데를 지나는 먹선 바깥의 반지름 (u)."""
     r = rows[name]
-    p = pixels(os.path.join(ART, r["group"], name + ".png"))
+    p = pixels(os.path.join(golf_kit.ART, r["group"], name + ".png"))
     lum = inkness(p)
     solid = (lum < 90) & (p[..., 3] > 127) if dark else p[..., 3] > 127
     xs = np.flatnonzero(solid.any(0))
@@ -142,14 +174,14 @@ def contrast(a, b):
 
 def seam(name, rows, axis):
     """이어 붙인 자리의 차이가 안쪽 이웃의 차이보다 크지 않은가."""
-    p = pixels(os.path.join(ART, rows[name]["group"], name + ".png"))
+    p = pixels(os.path.join(golf_kit.ART, rows[name]["group"], name + ".png"))
     p = np.moveaxis(p, axis, 0)
     inner = np.abs(np.diff(p, axis=0)).mean((1, 2)).max()
     return float(np.abs(p[0] - p[-1]).mean()), float(inner)
 
 
 def main():
-    with open(TABLE, encoding="utf-8") as f:
+    with open(golf_kit.TABLE, encoding="utf-8") as f:
         table = json.load(f)["sprites"]
     rows = {r["name"]: r for r in table}
     t = hole_text.tuning()
@@ -164,13 +196,13 @@ def main():
     print(count, "개를 읽었다")
 
     print("벽의 자리")
-    floor = None
-    worst = 0
-    for r in table:
-        if r["group"] == "Holes":
-            e, floor = check_hole(r, t["WallHalfThickness"])
+    worst, shown = 0, []
+    with get_context("spawn").Pool(4, golf_kit.use_output, (sys.argv[1:],)) as pool:
+        for number, wrong, e, floor, lit in pool.imap(_check, [(r, t["WallHalfThickness"]) for r in table if r["group"] == "Holes"]):
+            bad.extend(wrong)
             worst = max(worst, e)
-    print(f"  가장 큰 어긋남 {worst:.2f} px")
+            shown.append((number, floor, lit))
+    print(f"  {len(shown)} 장, 가장 큰 어긋남 {worst:.2f} px")
 
     print("규칙과 같은 크기 (u)")
     for name, want in (("SPR_BallBell_Roll0", t["BallRadius"]), ("SPR_Cup_Hole", t["CupRadius"])):
@@ -179,9 +211,16 @@ def main():
         if abs(got - want) > 0.01:
             fail(f"{name}: 반지름이 {got:.3f} 이다")
 
-    print("거실 바닥과의 명도 대비")
-    for label, c in (("먹선 (공, 컵, 점의 테)", rgb(INK)), ("공의 바탕", rgb("#ffd23f")), ("흰 점", (255, 255, 255)), ("분홍", rgb(PINK))):
-        print(f"  {label} {contrast(c, floor):.1f} : 1")
+    print("바닥과의 명도 대비: 바닥의 가운데 값과 바로 견준 것, 그리고 테(먹선이나 흰 줄 가운데 나은 쪽)의 가장 나쁜 자리 (구역 위까지)")
+    for number, floor, lit in shown:
+        near = {k: contrast(c, floor) for k, c in (("공", rgb("#ffd23f")), ("컵", rgb(CREAM)), ("분홍", rgb(PINK)), ("먹선", rgb(INK)), ("흰 점", (255, 255, 255)))}
+        rim = np.maximum(_ratio(INK, lit), _ratio((255, 255, 255), lit)).min()
+        share = (_ratio(PINK, lit) >= LEAST).mean()
+        print(f"  홀 {number:02d}{' 밤' if number in NIGHT else '   '} " + "  ".join(f"{k} {v:.1f}" for k, v in near.items()) + f"  | 테의 최소 {rim:.1f}  분홍이 바로 3:1 인 바닥 {share:.0%}")
+        if rim < LEAST:
+            fail(f"홀 {number}: 테의 대비가 {rim:.2f} 이다")
+        if number in NIGHT and min(near["공"], near["컵"], near["분홍"]) < LEAST:
+            fail(f"홀 {number}: 밤 홀인데 공, 컵, 분홍 가운데 3:1 이 안 되는 것이 있다")
 
     print("이음매 (이은 자리의 차이 / 안쪽의 가장 큰 차이)")
     for r in table:
@@ -193,7 +232,7 @@ def main():
                     fail(f"{r['name']}: 이음매가 보인다")
 
     print("파일과 표")
-    files = {os.path.basename(p)[:-4]: p for p in glob.glob(os.path.join(ART, "*", "*.png"))}
+    files = {os.path.basename(p)[:-4]: p for p in glob.glob(os.path.join(golf_kit.ART, "*", "*.png"))}
     for name in sorted(set(files) ^ set(rows)):
         fail(f"{name}: 표와 폴더 가운데 한쪽에만 있다")
     for name, p in files.items():
@@ -203,6 +242,10 @@ def main():
             fail(f"{name}: 2048 을 넘는다")
     total = sum(os.path.getsize(p) for p in files.values())
     print(f"  {len(files)} 장, {total / 1024:.0f} KB")
+    holes = sum(os.path.getsize(files[r["name"]]) for r in table if r["group"] == "Holes" and r["name"] in files) / 1048576
+    print(f"  홀 그림 {len(shown)} 장 합쳐 {holes:.1f} MB (한도 {MEGABYTES})")
+    if holes > MEGABYTES:
+        fail(f"홀 그림이 {holes:.1f} MB 다")
 
     print("고양이 자세 그림:", len(glob.glob(os.path.join(CATS, '*', '*.png'))), "장 (읽기만 한다)")
     if bad:
@@ -212,4 +255,5 @@ def main():
 
 
 if __name__ == "__main__":
+    golf_kit.use_output()
     main()

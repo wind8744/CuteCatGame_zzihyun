@@ -4,7 +4,7 @@
 """
 import numpy as np
 
-from golf_kit import CREAM, CREAM_D, INK, OL, PAD, SS, Art, curve, ell, fish_body, mix, paw, rect  # makja 의 길도 여기서 열린다
+from golf_kit import CREAM, CREAM_D, INK, OL, PAD, SS, Art, curve, ell, fish_body, mix, paw, rect, strokes  # makja 의 길도 여기서 열린다
 
 import art_living
 
@@ -80,26 +80,39 @@ def foil(a, m, zone, rng):
     a.flat(m & ~a.grow(m, -3), FOIL_EDGE)
 
 
-def high_wall(a, m):
+def high_wall(a, m, segs=()):
     """높은 벽: 크림색 걸레받이. 먹선의 바깥이 곧 부딪치는 자리다."""
     a.flat(m, INK)
     a.flat(a.grow(m, -OL), CREAM)
 
 
 def low_wall(a, m, seg, rng):
-    """낮은 것: 바닥에 늘어놓은 책. 색이 토막토막 갈려 크림색 벽과 한눈에 다르다. seg 는 (x0, y0, 길이, 각도)."""
+    """낮은 것: 바닥에 눕혀 늘어놓은 책. 책장(종이)이 옆으로 비죽이 나오고 책마다 떨어져 있어 한 줄로 이어진 벽과 갈린다.
+
+    종이는 먹선도 그림자도 없는 납작한 바닥 무늬라 부딪치는 자리는 그대로 책등의 띠다. seg 는 (x0, y0, 길이, 각도).
+    """
     x, y, length, deg = seg
-    inner = a.grow(m, -OL)
-    a.flat(m, INK)
-    a.push(x, y, deg)
-    sizes, at, k = (58, 70, 50, 64, 76, 54), -12.0, int(rng.integers(0, 5))
-    while at < length + 12:
+    sizes, at, k, books = (58, 70, 50, 64, 76, 54), -10.0, int(rng.integers(0, 5)), []
+    while at < length + 10:
         w = sizes[k % 6]
-        color = BOOKS[k % 5]
-        a.flat(a.shape(rect(at + 1.6, -12, at + w - 1.6, 12)), color, clip=inner)
-        a.flat(a.shape(rect(at + 1.6, 2.6, at + w - 1.6, 12)), CREAM, clip=inner)  # 책장이 보이는 쪽
-        a.flat(a.shape(rect(at + 9, -12, at + 13, 2.6), rect(at + 16, -12, at + 18, 2.6)), mix(color, CREAM, 0.75), clip=inner)
+        if length + 10 - at - w < 26:
+            w = length + 10 - at
+        books.append((at, w, BOOKS[k % 5], -1 if k % 2 else 1))
         at, k = at + w, k + 1
+    a.push(x, y, deg)
+    out, lines = [], []
+    for at, w, _, s in books:  # 비죽 나온 책장
+        u0, u1 = max(at + 5, 2), min(at + w - 5, length - 2)
+        if u1 - u0 > 12:
+            out.append([(u0, 0), (u0 + 2, s * 21), (u1 - 3, s * 23), (u1, 0)])
+            lines += [[(u0 + 4, s * 15), (u1 - 5, s * 16.5)], [(u0 + 4, s * 18.4), (u1 - 5, s * 20)]]
+    a.flat(a.shape(*out), "#fff8e6")
+    a.flat(strokes(a, lines, 1.4), "#d9c39a")
+    a.flat(m, "#4a2f2a")
+    inner = a.grow(m, -2.6)
+    for at, w, color, s in books:
+        a.flat(a.shape(rect(at + 1.6, -7.6, at + w - 1.6, 7.6, 3)), color, clip=inner)
+        a.flat(a.shape(rect(at + 8, -7.6, at + 12, 7.6), rect(at + w - 12, -7.6, at + w - 8, 7.6)), mix(color, CREAM, 0.75), clip=inner)
     a.pop()
 
 

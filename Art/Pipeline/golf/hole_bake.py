@@ -1,8 +1,9 @@
 """홀의 글 한 덩이 → 홀 그림 한 장 (100 px/u).
 
-굽는 것: 바닥, 빛, 구역(은박지), 그림자, 벽, 벽 밖의 테와 가구. 티, 컵, 고양이, 모찌의 방석은 따로 놓는 그림이라 굽지 않는다.
+굽는 것: 바닥, 빛, 구역(물, 모래, 비탈, 은박지, 볕), 그림자, 벽, 벽 밖의 테와 가구.
+티, 컵, 상자, 캣닢, 고양이와 그 방석·발자국은 따로 놓는 그림이라 굽지 않는다.
 그림의 피벗은 홀의 원점 (0, 0) 이다: 스프라이트를 홀의 원점에 두면 벽이 충돌과 겹친다.
-벽의 먹선 바깥이 곧 부딪치는 자리(벽의 가운데 선에서 WallHalfThickness)다. check.py 가 잰다.
+벽의 먹선 바깥이 곧 부딪치는 자리(벽의 가운데 선에서 WallHalfThickness)다. golf_check.py 가 잰다.
 방 밖은 투명하고, 그 뒤에 코스의 바닥 무늬(SPR_<코스>_Backdrop)를 깐다.
 """
 import numpy as np
@@ -11,12 +12,14 @@ from scipy import ndimage
 
 import hole_text
 from courses import course_of
-from golf_kit import INK, OL, PAD, SS, Art, rect
+from golf_kit import INK, OL, PAD, SS, Art, rect, tinted
 
 U = 100
 HALF_WIDTH = 4.5       # 그림의 반 폭 (u). 가장 좁은 화면의 반 폭과 같다
 TOP, BOTTOM = 1.25, 0.75  # 벽의 가운데 선 위아래로 남기는 곳 (u)
-MOST_TALL = 1500
+MOST_TALL = 1600
+# 13 u 보다 긴 방은 벽의 앞면을 낮춘다: 390 × 844 에서 방의 가운데를 보므로 위쪽이 화면 위의 판(HUD)에 닿는다
+LONG_ROOM, LONG_TOP, LONG_BOTTOM, LONG_FACE = 13.1, 0.9, 0.6, 50
 
 
 class Frame:
@@ -24,8 +27,9 @@ class Frame:
 
     def __init__(self, hole):
         x0, y0, x1, y1 = hole.bounds()
-        self.top = y1 + TOP
-        self.bottom = y0 - BOTTOM
+        self.long = y1 - y0 > LONG_ROOM
+        self.top = y1 + (LONG_TOP if self.long else TOP)
+        self.bottom = y0 - (LONG_BOTTOM if self.long else BOTTOM)
         self.w = int(round(2 * HALF_WIDTH * U))
         self.h = int(round((self.top - self.bottom) * U))
         if self.h > MOST_TALL:
@@ -82,16 +86,65 @@ def _zone(a, f, z):
     return a.shape(rect(l, t, r, b))
 
 
+ORDER = ("slope", "sand", "water", "foil", "sun", "nip")  # 아래에서 위로
+MERGED = ("water", "sand", "sun")  # 맞닿은 네모를 한 덩이로 그리는 것 (연못은 네모 여럿으로 적는다)
+
+
+def _paint_zones(a, f, hole, c, ground, rng):
+    zones = sorted(hole.zones, key=lambda z: ORDER.index(z.kind))
+    done = set()
+    for z in zones:
+        if z.kind not in c["zones"]:
+            raise SystemExit(f"홀 {hole.number}: {z.kind} 의 붓이 코스의 표에 없다")
+        if z.kind in done:
+            continue
+        m = _zone(a, f, z) & ground
+        if z.kind in MERGED:
+            for other in zones:
+                if other.kind == z.kind and other is not z:
+                    m |= _zone(a, f, other) & ground
+            done.add(z.kind)
+        c["zones"][z.kind](a, m, z, rng)
+    # 비탈의 표시는 그 위에 깔린 것(은박지, 볕) 위로도 보인다: 거기서도 공은 흐른다
+    for z in zones:
+        if z.kind == "slope":
+            wet = np.zeros_like(ground)
+            for other in zones:
+                if other.kind == "water":
+                    wet |= _zone(a, f, other)
+            c["slope_marks"](a, _zone(a, f, z) & ground & ~wet, z)
+
+
+def _segments_around(a, body, wide):
+    """방을 두르는 테의 가운데 선: 이어진 점들 (px). 테에 무늬를 고르게 놓을 때 쓴다."""
+    step = 2 * SS
+    small = body[::step, ::step]
+    grown = ndimage.distance_transform_edt(~small) * 2 <= wide / 2
+    edge = grown & ~ndimage.binary_erosion(grown)
+    ys, xs = np.nonzero(edge)
+    left = {(int(y), int(x)) for y, x in zip(ys, xs)}
+    path, at = [], min(left)
+    while at is not None:
+        left.discard(at)
+        path.append((at[1] * 2 - PAD, at[0] * 2 - PAD))
+        near = [(dy * dy + dx * dx, (at[0] + dy, at[1] + dx)) for dy in (-2, -1, 0, 1, 2) for dx in (-2, -1, 0, 1, 2) if (at[0] + dy, at[1] + dx) in left]
+        at = min(near)[1] if near else None
+    return path
+
+
 def _furnish(image, keep_out, course, number):
     """벽 밖의 빈 곳에 가구를 놓는다. 벽의 테는 가려도 되고, 벽과 벽지와 바닥은 못 가린다."""
     rng = np.random.default_rng(9100 + number)
     taken = np.cumsum(np.cumsum(np.pad(keep_out, ((1, 0), (1, 0))).astype(np.int32), 0), 1)
     placed = []
+    suite, inside = course.get("suite", ("", ()))
     for name, make, most in course["furniture"]:
-        if any(p[4] == "lounge" for p in placed) and name in ("sofa", "lamp", "table", "yarn"):
-            continue  # 응접 자리에 이미 있다
+        if name in inside and any(p[4] == suite for p in placed):
+            continue  # 통째로 놓은 자리에 이미 있다
         art = make()
         art = art if isinstance(art, Image.Image) else art.render()
+        if "tint" in course:
+            art = tinted(art, course["tint"])
         box = art.getbbox()
         art = art.crop(box)
         w, h = art.size
@@ -117,7 +170,8 @@ def _furnish(image, keep_out, course, number):
     return [p[4] for p in placed]
 
 
-def bake(hole):
+def paint(hole):
+    """벽 안쪽과 테까지 그린 종이. (Art, Frame, 코스의 칸, 벽으로 둘러싸인 몸) 을 돌려준다. 가구는 bake 가 얹는다."""
     _, c = course_of(hole.number)
     f = Frame(hole)
     rng = np.random.default_rng(7000 + hole.number)
@@ -134,10 +188,12 @@ def bake(hole):
             high |= strip(w)
     lows = [(w, strip(w)) for w in hole.walls if not w.high]
 
-    # 공이 갈 수 있는 곳만 바닥이다: 티에서 높은 벽에 막힐 때까지 번진다
+    # 공이 갈 수 있는 곳만 바닥이다: 티, 컵, 상자에서 높은 벽에 막힐 때까지 번진다 (상자는 막힌 방을 잇는다)
     label, _ = ndimage.label(~high)
-    tx, ty = f.at(*hole.tee)
-    ground = label == label[int((ty + PAD) * SS), int((tx + PAD) * SS)]
+    ground = empty.copy()
+    for spot in (hole.tee, hole.cup, *[b[:2] for b in hole.boxes], *[b[2:4] for b in hole.boxes]):
+        tx, ty = f.at(*spot)
+        ground |= label == label[int((ty + PAD) * SS), int((tx + PAD) * SS)]
     if ground[0, 0]:
         raise SystemExit(f"홀 {hole.number}: 방이 닫혀 있지 않다")
     outside = label == label[0, 0]
@@ -146,12 +202,16 @@ def bake(hole):
     del label
 
     # 벽 밖: 테와 벽지
-    wall_face = (_raise(room, c["face_tall"]) & ~room) if c["face"] else empty
+    tall = LONG_FACE if f.long else c["face_tall"]
+    wall_face = (_raise(room, tall) & ~room) if c["face"] else empty
     body = room | wall_face
     rim = a.grow(body, c["rim"])
     a.flat(_smear(rim, 6, 10), INK, 0.16)
     a.flat(a.grow(rim, 1.4), INK)
-    a.flat(a.grow(rim, -OL + 1.4), c["rim_color"])
+    edge = a.flat(a.grow(rim, -OL + 1.4), c["rim_color"])
+    if "rim_paint" in c:
+        c["rim_paint"](a, edge & ~a.grow(body, 2.2), _segments_around(a, body, c["rim"]), rng)
+    del edge
     a.flat(a.grow(body, 2.2), INK)
     windows = []
     if c["face"]:
@@ -161,8 +221,8 @@ def bake(hole):
         for k, (sy, _) in enumerate(ndimage.find_objects(lab), 1):
             top = sy.start / SS - PAD
             part = lab[sy] == k
-            mid = _runs(part[min(part.shape[0] - 1, int(c["face_tall"] * SS / 2))])
-            windows += c["on_face"](a, mid, top, c["face_tall"], rng)
+            mid = _runs(part[min(part.shape[0] - 1, int(tall * SS / 2))])
+            windows += c["on_face"](a, mid, top, tall, rng)
         del lab
 
     # 바닥
@@ -171,12 +231,11 @@ def bake(hole):
     ground_all = ground | high
     c["floor"](a, ground_all, box, rng)
     c["light"](a, ground_all, windows, rng)
-    for z in hole.zones:
-        if z.kind not in c["zones"]:
-            raise SystemExit(f"홀 {hole.number}: {z.kind} 의 붓이 코스의 표에 없다")
-        c["zones"][z.kind](a, _zone(a, f, z) & ground_all, z, rng)
+    _paint_zones(a, f, hole, c, ground_all, rng)
     if blocks.any():
         a.flat(blocks, c["block_color"])
+        if "block_paint" in c:
+            c["block_paint"](a, blocks, rng)
 
     # 그림자, 벽
     shade = _smear(high, *c["shadow_high"]) & ground
@@ -185,10 +244,15 @@ def bake(hole):
     a.flat(shade, c["shade"][0], c["shade"][1])
     for w, m in lows:
         c["low"](a, m, _segment(f, w), rng)
-    c["high"](a, high)
+    c["high"](a, high, [_segment(f, w) for w in hole.walls if w.high])
 
+    return a, f, c, body
+
+
+def bake(hole):
+    a, f, c, body = paint(hole)
     image = a.render()
-    solid = (body[PAD * SS:-PAD * SS:SS, PAD * SS:-PAD * SS:SS])
+    solid = body[PAD * SS:-PAD * SS:SS, PAD * SS:-PAD * SS:SS]
     keep_out = ndimage.binary_dilation(solid, iterations=5)
     placed = _furnish(image, keep_out, c, hole.number)
     return image, f, placed
