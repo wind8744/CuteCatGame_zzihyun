@@ -78,6 +78,7 @@ namespace CatGames.CatVillage.Audio
             _bus.Subscribe<StationBusy>(OnStationBusy);
             _bus.Subscribe<PlacementBlocked>(OnPlacementBlocked);
             _bus.Subscribe<EatConfirmNeeded>(OnEatConfirmNeeded);
+            _bus.Subscribe<ShipConfirmChanged>(OnShipConfirmChanged);
             _bus.Subscribe<HotbarSelectionChanged>(OnHotbarSelectionChanged);
             _bus.Subscribe<MapRegionPicked>(OnMapRegionPicked);
             _bus.Subscribe<RegionEntered>(OnRegionEntered);
@@ -130,6 +131,7 @@ namespace CatGames.CatVillage.Audio
             _bus.Unsubscribe<StationBusy>(OnStationBusy);
             _bus.Unsubscribe<PlacementBlocked>(OnPlacementBlocked);
             _bus.Unsubscribe<EatConfirmNeeded>(OnEatConfirmNeeded);
+            _bus.Unsubscribe<ShipConfirmChanged>(OnShipConfirmChanged);
             _bus.Unsubscribe<HotbarSelectionChanged>(OnHotbarSelectionChanged);
             _bus.Unsubscribe<MapRegionPicked>(OnMapRegionPicked);
             _bus.Unsubscribe<RegionEntered>(OnRegionEntered);
@@ -390,6 +392,15 @@ namespace CatGames.CatVillage.Audio
         private void OnEatConfirmNeeded(EatConfirmNeeded message)
         {
             _board.RequestTap();
+        }
+
+        // 상자가 팔지 묻는다. 먹기의 물음과 같은 소리다. 물음이 풀릴 때는 소리가 없다
+        private void OnShipConfirmChanged(ShipConfirmChanged message)
+        {
+            if (message.IsAsked)
+            {
+                _board.RequestTap();
+            }
         }
 
         private void OnHotbarSelectionChanged(HotbarSelectionChanged message)

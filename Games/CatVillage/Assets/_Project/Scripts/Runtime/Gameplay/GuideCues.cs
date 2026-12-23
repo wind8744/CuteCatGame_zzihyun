@@ -45,6 +45,19 @@ namespace CatGames.CatVillage.Gameplay
             }
         }
 
+        /// <summary>
+        /// 밭의 칸을 가리키는데 버튼에도 밭일이 떠 있으면 true. 가리키는 칸이 고양이의 발밑인데 버튼이 앞 칸의 밭일을 하겠다고 하면, 그것을 해야 발밑의 차례가 온다.
+        /// 그때 발밑을 가리키면 더 갈 곳이 없는데 버튼은 다른 일을 보인다 (S5: 심고 돌아선 앞 칸의 물 주기가 발밑의 심기를 가렸다).
+        /// </summary>
+        public static bool IsFieldWorkFirst(GuideTarget target, ActionKind offer)
+        {
+            bool isField = target == GuideTarget.LeftoverCrop || target == GuideTarget.RipeCrop || target == GuideTarget.FreeSoil
+                || target == GuideTarget.DryCrop;
+            return isField
+                && (offer == ActionKind.Till || offer == ActionKind.Plant || offer == ActionKind.PickSeed || offer == ActionKind.Water
+                    || offer == ActionKind.Harvest);
+        }
+
         /// <summary>낚싯줄을 드리우고 있으면 true. 그동안은 가리키지도 재촉하지도 않는다.</summary>
         public static bool IsFishing(ActionKind offer)
         {

@@ -18,6 +18,7 @@ namespace CatGames.CatVillage.UI
     /// 애완동물의 하트가 하는 일은 그림으로 갈린다 (M11b S18): 먹이 주기면 하트 곁에 먹일 아이템의 그림이 붙고, 집에 두기와 데려가기는 하트 대신 제 그림이다.
     /// 배고프거나 삐친 애완동물이면 같은 딱지 자리에 빈 밥그릇이 붙고, 든 것을 먹지 않으면 하트가 옅다 (M11c S22b).
     /// 씨앗 고르기는 그 씨앗의 그림이고, 고를 것이 둘 이상이라 가방이 펼쳐지면 딱지에 가방이 붙는다 (M10f S1).
+    /// 출하 상자가 씨앗이나 가구를 팔지 물은 뒤에는, 한 번 더 누르면 팔리는 동안만 딱지에 그 아이템이 붙는다 (M10f S1 나).
     /// 옅은 제안 (멈춰 서 있어 뜬 곁의 동반, 곁의 설비로 돌아서기) 은 그림이 ControlSettings.SoftOfferAlpha 만큼 옅다.
     /// 게임플레이를 모른다: 버스의 값만 듣고, 켜질 때 지금 값을 묻는다 (ActionOfferRequested).
     /// 조작이 잠긴 동안(ControlsLockChanged, 창·대사·지도) 숨고 누름을 받지 않는다 (설계 2.7). 누르고 있던 손가락은 놓은 것으로 친다.
@@ -327,7 +328,7 @@ namespace CatGames.CatVillage.UI
             _icon.color = color;
         }
 
-        // 딱지에 그릴 그림: 먹이 주기면 그 아이템, 배고프거나 삐쳤으면 빈 밥그릇, 가방이 펼쳐지면 가방. 없거나 모르는 아이템이면 null.
+        // 딱지에 그릴 그림: 먹이 주기와 상자에 팔기면 그 아이템, 배고프거나 삐쳤으면 빈 밥그릇, 가방이 펼쳐지면 가방. 없거나 모르는 아이템이면 null.
         private Sprite BadgePictureOf(ActionOfferChanged changed)
         {
             if (changed.Detail == ActionDetail.WantsFood)
@@ -340,7 +341,7 @@ namespace CatGames.CatVillage.UI
                 return _bagIcon;
             }
 
-            return changed.Detail == ActionDetail.Feed && TryGetPicture(changed.ItemId, out Sprite picture) ? picture : null;
+            return (changed.Detail == ActionDetail.Feed || changed.Detail == ActionDetail.Sell) && TryGetPicture(changed.ItemId, out Sprite picture) ? picture : null;
         }
 
         // 그 아이템의 그림. 없거나 모르는 아이템이면 false.

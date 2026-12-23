@@ -45,6 +45,18 @@ namespace CatGames.CatVillage.Editor.Tests
             }
         }
 
+        [TestCase(GuideTarget.FreeSoil, ActionKind.Water, true)]
+        [TestCase(GuideTarget.LeftoverCrop, ActionKind.Water, true)]
+        [TestCase(GuideTarget.DryCrop, ActionKind.Harvest, true)]
+        [TestCase(GuideTarget.FreeSoil, ActionKind.Talk, false)]
+        [TestCase(GuideTarget.FreeSoil, ActionKind.None, false)]
+        [TestCase(GuideTarget.Neighbor, ActionKind.Water, false)]
+        [TestCase(GuideTarget.ShippingBox, ActionKind.Water, false)]
+        public void IsFieldWorkFirst_OnlyFieldWorkOnFieldTargets(GuideTarget target, ActionKind offer, bool expected)
+        {
+            Assert.AreEqual(expected, GuideCues.IsFieldWorkFirst(target, offer));
+        }
+
         [Test]
         public void IsFishing_OnlyWhileTheLineIsOut()
         {

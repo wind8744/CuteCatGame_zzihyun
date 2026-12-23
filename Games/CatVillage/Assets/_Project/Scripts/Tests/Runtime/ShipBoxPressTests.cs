@@ -1,0 +1,297 @@
+using System;
+using System.Collections;
+using System.IO;
+using System.Reflection;
+using UnityEngine;
+using UnityEngine.TestTools;
+using UnityEngine.TestTools.Constraints;
+using CatGames.CatVillage.Core;
+using CatGames.CatVillage.Data;
+using CatGames.CatVillage.Gameplay;
+using CatGames.CatVillage.UI;
+using NUnit.Framework;
+using Is = UnityEngine.TestTools.Constraints.Is;
+using Object = UnityEngine.Object;
+
+namespace CatGames.CatVillage.Tests
+{
+    /// <summary>
+    /// 출하 상자 앞에서 동작 버튼을 누른다 (M10f S1 나, 결정 195): 씨앗이나 가구는 무엇이 몇 개 팔리는지 보인 뒤 한 번 더 눌러야 간다.
+    /// 물음은 다른 칸을 고르거나 상자 앞을 떠나거나 시간이 지나면 풀리고, 연타는 답이 되지 않는다. 가득 찬 가방으로 고른 것 없이 누르면 팔 것을 고르게 한다.
+    /// 누름은 가상 손가락이다. 두 언어의 화면은 CATVILLAGE_CAPTURE_DIR 이 있을 때만 찍는다.
+    /// </summary>
+    public sealed class ShipBoxPressTests : SceneTestBase
+    {
+        private const string FarmRegionId = PlayModeTestHelpers.FarmRegionId;
+        private const string CatnipSeeds = "CatnipSeeds";
+        private const string CarrotSeeds = "CarrotSeeds";
+        private const string CatnipItemId = "Catnip";
+        private const string KoreanCode = "ko";
+        private const string EnglishCode = "en";
+        private const string CaptureFilePrefix = "m10f-s1b-";
+        private const string PngExtension = ".png";
+        private const string AskText = "Press again to sell 6";
+        private const string PickText = "Pick what goes in the box";
+        private const string NothingText = "Nothing to ship";
+        private const int SeedCount = 6;
+        private const int ProduceCount = 3;
+        private const int MashPresses = 8;
+
+        // 상자의 아래 칸에서 위를 본다. 옆으로 돌아선 칸은 상자의 일이 아니다.
+        private readonly Vector2Int _boxFront = new Vector2Int(24, 3);
+
+        private static ActionPadButton Button => Object.FindAnyObjectByType<ActionPadButton>();
+
+        [UnityTest]
+        public IEnumerator Press_HeldSeeds_ShowsWhatWillBeSoldThenSells()
+        {
+            yield return LoadAtBox(PlayModeTestHelpers.StarterBagJson());
+            SelectItem(CatnipSeeds);
+            yield return null;
+            AssertButton(ActionDetail.None, null, "묻기 전부터 딱지가 붙었다");
+
+            yield return TouchActionButton();
+            Assert.AreEqual(SeedCount, Bag.CountOf(CatnipSeeds), "한 번 눌렀는데 씨앗이 팔렸다");
+            Assert.AreEqual(AskText, Notice.Text);
+            AssertButton(ActionDetail.Sell, CatnipSeeds, "무엇이 팔릴지 버튼에 보이지 않는다");
+
+            yield return WaitForShipConfirmGap();
+            Assert.IsTrue(Notice.IsVisible, "답을 기다리는 동안 물음이 내려갔다");
+            yield return TouchActionButton();
+            Assert.AreEqual(SeedCount, Economy.CountShipped(CatnipSeeds));
+            Assert.AreEqual(SeedCount, Bag.CountOf(CarrotSeeds), "고르지 않은 씨앗까지 팔렸다");
+            Assert.AreEqual("Shipped 6", Notice.Text);
+            AssertButton(ActionDetail.None, null, "팔고도 딱지가 남았다");
+        }
+
+        [UnityTest]
+        public IEnumerator Press_ProduceWhileHoldingSeeds_KeepsTheSeeds()
+        {
+            // 첫날의 일: 씨앗을 심다가 그대로 상자에 온다. 연달아 눌러도 씨앗이 남는다.
+            yield return LoadAtBox(PlayModeTestHelpers.StarterBagJson(PlayModeTestHelpers.SlotJson(CatnipItemId, ProduceCount)));
+            SelectItem(CatnipSeeds);
+            yield return null;
+            for (int i = 0; i < MashPresses; i++)
+            {
+                Player.Act();
+                yield return null;
+            }
+
+            Assert.AreEqual(ProduceCount, Economy.CountShipped(CatnipItemId));
+            Assert.AreEqual(ProduceCount, Economy.ShippedCount, "연타가 씨앗을 팔았다");
+            Assert.AreEqual("Shipped 3", Notice.Text, "연타가 넣은 수의 안내를 덮었다");
+        }
+
+        [UnityTest]
+        public IEnumerator Press_MashingOnSeeds_SellsNothing()
+        {
+            yield return LoadAtBox(PlayModeTestHelpers.StarterBagJson());
+            SelectItem(CatnipSeeds);
+            yield return null;
+            float end = Time.realtimeSinceStartup + ShipConfirmSeconds() * 0.5f;
+            while (Time.realtimeSinceStartup < end)
+            {
+                Player.Act();
+                yield return null;
+            }
+
+            Assert.AreEqual(0, Economy.ShippedCount, "연타가 씨앗을 팔았다");
+        }
+
+        [UnityTest]
+        public IEnumerator Question_LeavingTheBox_IsWithdrawn()
+        {
+            yield return LoadAtBox(PlayModeTestHelpers.StarterBagJson());
+            SelectItem(CatnipSeeds);
+            yield return null;
+            yield return TouchActionButton();
+            Assert.AreEqual(AskText, Notice.Text, "전제: 물었다");
+
+            StandFacing(_boxFront + Vector2Int.down, Vector2Int.down);
+            yield return null;
+            yield return null;
+            Assert.AreNotEqual(ActionKind.Ship, Player.Offer.Kind, "전제: 상자 앞을 떠났다");
+            Assert.IsFalse(Notice.IsVisible, "떠났는데 한 번 더 누르라고 한다");
+
+            yield return FaceBox();
+            AssertButton(ActionDetail.None, null, "돌아왔더니 앞의 물음이 살아 있다");
+            yield return WaitForShipConfirmGap();
+            yield return TouchActionButton();
+            Assert.AreEqual(0, Economy.ShippedCount, "떠났다 돌아와 한 번 눌렀는데 팔렸다");
+        }
+
+        [UnityTest]
+        public IEnumerator Question_AnotherSlotChosen_AsksForThatOne()
+        {
+            yield return LoadAtBox(PlayModeTestHelpers.StarterBagJson());
+            SelectItem(CatnipSeeds);
+            yield return null;
+            yield return TouchActionButton();
+            SelectItem(CarrotSeeds);
+            yield return null;
+            Assert.IsFalse(Notice.IsVisible, "다른 씨앗을 들었는데 앞의 물음이 떠 있다");
+            AssertButton(ActionDetail.None, null, "다른 씨앗을 들었는데 앞의 딱지가 남았다");
+
+            yield return WaitForShipConfirmGap();
+            yield return TouchActionButton();
+            Assert.AreEqual(0, Economy.ShippedCount, "다른 씨앗의 첫 누름이 팔았다");
+            AssertButton(ActionDetail.Sell, CarrotSeeds, "새로 고른 씨앗을 묻지 않는다");
+        }
+
+        [UnityTest]
+        public IEnumerator Question_TimePassed_IsAskedAgain()
+        {
+            yield return LoadAtBox(PlayModeTestHelpers.StarterBagJson());
+            SelectItem(CatnipSeeds);
+            yield return null;
+            yield return TouchActionButton();
+            yield return PlayModeTestHelpers.WaitForRealSeconds(ShipConfirmSeconds());
+            yield return null;
+            AssertButton(ActionDetail.None, null, "시간이 지났는데 딱지가 남았다");
+            yield return TouchActionButton();
+            Assert.AreEqual(0, Economy.ShippedCount, "시간이 지난 뒤의 누름이 팔았다");
+            AssertButton(ActionDetail.Sell, CatnipSeeds, "다시 묻지 않는다");
+        }
+
+        [UnityTest]
+        public IEnumerator Press_FullBagNothingHeld_OpensBagToChooseThenSells()
+        {
+            yield return LoadAtBox(PlayModeTestHelpers.AllSeedsBagJson());
+            if (Bag.SelectedIndex != Inventory.NoSelection)
+            {
+                TapSlot(Bag.SelectedIndex);
+                yield return null;
+            }
+
+            Assert.IsTrue(Button.IsItemBadgeShown, "가방이 펼쳐질 것을 버튼이 알리지 않는다");
+            Assert.AreEqual(ActionDetail.OpensBag, Button.ShownDetail);
+            yield return TouchActionButton();
+            Assert.IsTrue(Hotbar.IsExpanded, "가득 찬 가방인데 팔 것을 고르게 하지 않는다");
+            Assert.AreEqual(PickText, Notice.Text);
+            for (int i = 0; i < Hotbar.SlotCount; i++)
+            {
+                Assert.AreEqual(Bag.GetItemId(i) == PlayModeTestHelpers.RodItemId, Hotbar.IsDimmed(i), "칸 " + i + " 의 옅기");
+            }
+
+            int chosen = SlotOf(CatnipSeeds);
+            int count = Bag.GetCount(chosen);
+            yield return PlayModeTestHelpers.TouchAt(ControlTouch, PlayModeTestHelpers.ScreenPointOfUi(HotbarSlot(chosen)));
+            yield return null;
+            Assert.AreEqual(chosen, Bag.SelectedIndex, "펼친 판에서 고른 것을 들지 않았다");
+            yield return TouchActionButton();
+            Assert.AreEqual(0, Economy.ShippedCount, "고르고 한 번 눌렀는데 팔렸다");
+            yield return WaitForShipConfirmGap();
+            yield return TouchActionButton();
+            Assert.AreEqual(count, Economy.ShippedCount);
+            Assert.AreEqual(0, Bag.GetCount(chosen), "팔았는데 칸이 비지 않았다");
+        }
+
+        [UnityTest]
+        public IEnumerator Press_RoomLeftNothingHeld_SaysNothingToShip()
+        {
+            yield return LoadAtBox(PlayModeTestHelpers.StarterBagJson());
+            AssertButton(ActionDetail.None, null, "자리가 있는데 가방을 펼치려 한다");
+            yield return TouchActionButton();
+            Assert.AreEqual(NothingText, Notice.Text);
+            Assert.IsFalse(Hotbar.IsExpanded);
+        }
+
+        [UnityTest]
+        public IEnumerator RefreshOffer_WhileAsking_DoesNotAllocate()
+        {
+            yield return LoadAtBox(PlayModeTestHelpers.StarterBagJson());
+            SelectItem(CatnipSeeds);
+            yield return null;
+            yield return TouchActionButton();
+            AssertButton(ActionDetail.Sell, CatnipSeeds, "전제: 물었다");
+            MethodInfo method = typeof(PlayerController).GetMethod("RefreshOffer", BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.IsNotNull(method, "PlayerController.RefreshOffer 가 없다");
+            var refresh = (Action)Delegate.CreateDelegate(typeof(Action), Player, method);
+            TestDelegate frame = () => refresh();
+            frame();
+            Assert.That(frame, Is.Not.AllocatingGCMemory());
+        }
+
+        [UnityTest]
+        public IEnumerator Capture_ShipBox_InBothPhonesAndLocales([Values(false, true)] bool isWide)
+        {
+            string directory = Environment.GetEnvironmentVariable(PlayModeTestHelpers.CaptureDirectoryVariable);
+            if (string.IsNullOrEmpty(directory))
+            {
+                Assert.Ignore(PlayModeTestHelpers.CaptureDirectoryVariable + " 환경 변수가 없어 화면 캡처를 건너뛴다");
+            }
+
+            Directory.CreateDirectory(directory);
+            yield return Shoot(directory, "ask-", isWide, PlayModeTestHelpers.StarterBagJson(), CatnipSeeds);
+            yield return Shoot(directory, "pick-", isWide, PlayModeTestHelpers.AllSeedsBagJson(), null);
+        }
+
+        // 한 번 누른 뒤의 화면을 두 언어로 찍는다. 글은 띄울 때 정해지므로 언어마다 새로 누른다.
+        private IEnumerator Shoot(string directory, string name, bool isWide, string bag, string heldItemId)
+        {
+            foreach (string code in new[] { KoreanCode, EnglishCode })
+            {
+                yield return LoadAtBox(bag);
+                SelectLocale(code);
+                yield return null;
+                if (heldItemId != null)
+                {
+                    SelectItem(heldItemId);
+                }
+                else if (Bag.SelectedIndex != Inventory.NoSelection)
+                {
+                    TapSlot(Bag.SelectedIndex);
+                }
+
+                yield return null;
+                yield return TouchActionButton();
+                PhoneView view = isWide
+                    ? PhoneView.Begin(PhoneView.WideWidth, PhoneView.WideHeight)
+                    : PhoneView.Begin(PhoneView.SmallWidth, PhoneView.SmallHeight);
+                try
+                {
+                    yield return view.Settle(isWide);
+                    view.Save(Path.Combine(directory, CaptureFilePrefix + name + (isWide ? "wide-" : "small-") + code + PngExtension));
+                }
+                finally
+                {
+                    view.End();
+                    SelectLocale(EnglishCode);
+                }
+            }
+        }
+
+        // [정지] 상자 아래 칸에서 상자를 본다. 밭은 비었고 재화는 0 이다.
+        private IEnumerator LoadAtBox(string inventoryJson)
+        {
+            yield return LoadGameWithEconomy(true, FarmRegionId, _boxFront, PlayModeTestHelpers.FarmJson(0), inventoryJson, null);
+            yield return FaceBox();
+        }
+
+        private IEnumerator FaceBox()
+        {
+            StandFacing(_boxFront, Vector2Int.up);
+            yield return null;
+            yield return null;
+            Assert.AreEqual(ActionKind.Ship, Player.Offer.Kind, "전제: 상자를 본다");
+        }
+
+        private static float ShipConfirmSeconds()
+        {
+            return PlayModeTestHelpers.FindLoadedAsset<GameSettings>().ShipConfirmSeconds;
+        }
+
+        private static void AssertButton(ActionDetail detail, string itemId, string message)
+        {
+            ActionPadButton button = Button;
+            Assert.AreEqual(ActionKind.Ship, button.ShownKind, "버튼이 상자가 아니다");
+            Assert.AreEqual(detail, button.ShownDetail, message);
+            Assert.AreEqual(itemId != null, button.IsItemBadgeShown, message);
+            if (itemId != null)
+            {
+                Assert.IsTrue(PlayModeTestHelpers.FindLoadedAsset<ItemCatalog>().TryGetItem(itemId, out ItemDefinition item));
+                Assert.AreSame(item.Icon, button.ItemBadgeIcon, message);
+            }
+        }
+    }
+}

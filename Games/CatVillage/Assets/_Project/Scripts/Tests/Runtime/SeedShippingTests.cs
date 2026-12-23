@@ -9,7 +9,7 @@ using NUnit.Framework;
 namespace CatGames.CatVillage.Tests
 {
     /// <summary>
-    /// 출하 상자가 씨앗을 받는 규칙을 Game 씬에서 확인한다: 가방의 수확물 전부에 더해 지금 고른 칸의 씨앗 묶음만 상자로 가고
+    /// 출하 상자가 씨앗을 받는 규칙을 Game 씬에서 확인한다 (결정 195): 수확물이 있으면 수확물만 가고, 없으면 한 번 더 물은 뒤 지금 고른 칸의 씨앗 묶음만 상자로 가고
     /// (고르지 않은 씨앗과 도구는 남는다), 하루가 끝나면 사는 값의 절반에 팔리고, 상자의 씨앗이 저장에 실린다.
     /// 씨앗으로 가득 찬 가방에서 한 묶음을 출하하면 칸이 비어 수확할 수 있다. 전부 [정지] 다:
     /// [정지] 에서는 고양이가 상자에 도착하지 못하므로 출하를 버스의 요청으로 낸다.
@@ -31,7 +31,6 @@ namespace CatGames.CatVillage.Tests
         private const string NothingToShipText = "Nothing to ship";
         private const string BagFullText = "Bag is full";
         private const string ShippedSixText = "Shipped 6";
-        private const string ShippedNineText = "Shipped 9";
         private const string ShippedThreeText = "Shipped 3";
 
         // 정산 본문에 찍히는 줄: 당근 씨앗 여섯이 파는 값 10 (사는 값 20 의 절반)에 팔린다.
@@ -47,9 +46,8 @@ namespace CatGames.CatVillage.Tests
         // 여섯 씨앗 가방(PlayModeTestHelpers.AllSeedsBagJson)에서 호박 씨앗이 든 칸.
         private const int PumpkinSeedsSlot = 4;
 
-        // 가방에 심어 두는 수확물의 수와, 그것과 씨앗 한 묶음을 함께 옮긴 수.
+        // 가방에 심어 두는 수확물의 수.
         private const int BagCatnipCount = 3;
-        private const int SeedsAndProduceCount = 9;
 
         // 씨앗의 파는 값 (사는 값 20 의 절반)과, 당근 씨앗 여섯을 판 재화.
         private const int CarrotSeedsSellPrice = 10;
@@ -69,7 +67,7 @@ namespace CatGames.CatVillage.Tests
         private readonly Vector2Int _besideSoil = new Vector2Int(4, 9);
 
         [UnityTest]
-        public IEnumerator ShipRequested_SeedSelected_MovesThatStackWithProduce()
+        public IEnumerator ShipRequested_SeedSelectedWithProduce_MovesOnlyProduceThenAsks()
         {
             yield return LoadBesideBin(
                 PlayModeTestHelpers.StarterBagJson(PlayModeTestHelpers.SlotJson(CatnipItemId, BagCatnipCount)));
@@ -78,14 +76,17 @@ namespace CatGames.CatVillage.Tests
 
             RequestShip();
 
-            // 그 호출 안에서 끝난다. 수확물 전부와 고른 칸의 씨앗 묶음이 상자에 든다.
-            Assert.AreEqual(SeedCount, Economy.CountShipped(CarrotSeedsItemId), "고른 씨앗의 묶음이 상자에 들지 않았다");
+            // 그 호출 안에서 끝난다. 씨앗을 들고 있어도 수확물만 간다 (결정 195).
             Assert.AreEqual(BagCatnipCount, Economy.CountShipped(CatnipItemId), "수확물이 상자에 들지 않았다");
-            Assert.AreEqual(SeedsAndProduceCount, Economy.ShippedCount, "상자에 든 수의 합");
-            Assert.AreEqual(0, Bag.CountOf(CarrotSeedsItemId), "출하한 씨앗이 가방에 남았다");
+            Assert.AreEqual(BagCatnipCount, Economy.ShippedCount, "수확물이 아닌 것이 함께 상자에 들었다");
             Assert.AreEqual(0, Bag.CountOf(CatnipItemId), "출하한 수확물이 가방에 남았다");
+            AssertSlot(CarrotSeedsSlot, CarrotSeedsItemId, SeedCount);
+            Assert.AreEqual(CarrotSeedsSlot, Bag.SelectedIndex, "출하했더니 선택이 바뀌었다");
+            Assert.AreEqual(ShippedThreeText, Notice.Text);
 
-            // 고른 칸이 비워져도 선택은 그 칸에 그대로다.
+            // 이어진 누름은 묻기만 하고, 한 번 더 누르면 고른 칸의 묶음만 간다.
+            yield return ShipSelected();
+            Assert.AreEqual(SeedCount, Economy.CountShipped(CarrotSeedsItemId), "고른 씨앗의 묶음이 상자에 들지 않았다");
             AssertSlot(CarrotSeedsSlot, NoItemId, EmptyCount);
             Assert.AreEqual(CarrotSeedsSlot, Bag.SelectedIndex, "출하했더니 선택이 바뀌었다");
             Assert.IsFalse(Hotbar.HasIcon(CarrotSeedsSlot), "비워진 칸에 아이콘이 남았다");
@@ -95,10 +96,9 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(0, Economy.CountShipped(CatnipSeedsItemId), "고르지 않은 씨앗이 상자에 들었다");
             AssertSlot(PlayModeTestHelpers.RodSlot, PlayModeTestHelpers.RodItemId, ToolCount);
 
-            // 상자에 넣었을 뿐 아직 팔리지 않았다. 안내의 수는 씨앗을 포함한다.
+            // 상자에 넣었을 뿐 아직 팔리지 않았다.
             Assert.AreEqual(0, Economy.Coins, "출하만 했는데 재화가 늘었다");
-            Assert.IsTrue(Notice.IsVisible, "출하했는데 안내가 뜨지 않았다");
-            Assert.AreEqual(ShippedNineText, Notice.Text);
+            Assert.AreEqual(ShippedSixText, Notice.Text);
         }
 
         [UnityTest]
@@ -106,7 +106,7 @@ namespace CatGames.CatVillage.Tests
         {
             yield return LoadBesideBin(null);
             SelectItem(CarrotSeedsItemId);
-            RequestShip();
+            yield return ShipSelected();
             Assert.AreEqual(SeedCount, Economy.ShippedCount, "전제: 씨앗 여섯이 상자에 들었다");
 
             yield return SleepToSummary();
@@ -160,13 +160,13 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator ShipRequested_SeedSelectedInSeedOnlyBag_ShowsShippedCount()
+        public IEnumerator ShipRequested_SeedSelectedInSeedOnlyBag_AsksThenShowsShippedCount()
         {
             yield return LoadBesideBin(null);
             Assert.AreEqual(0, Bag.CountOf(CatnipItemId), "전제: 가방에 수확물이 없다");
             SelectItem(CatnipSeedsItemId);
 
-            RequestShip();
+            yield return ShipSelected();
 
             // 수확물이 없어도 고른 씨앗이 갔으므로 옮긴 수를 알린다.
             Assert.AreEqual(SeedCount, Economy.CountShipped(CatnipSeedsItemId), "고른 씨앗의 묶음이 상자에 들지 않았다");
@@ -182,7 +182,7 @@ namespace CatGames.CatVillage.Tests
         {
             yield return LoadBesideBin(null);
             SelectItem(CarrotSeedsItemId);
-            RequestShip();
+            yield return ShipSelected();
             Assert.IsTrue(Saver.SaveNow(), "세이브 파일을 쓰지 못했다");
 
             // 디스크의 섹션에 씨앗의 항목이 수확물과 같은 모양으로 적힌다.
@@ -228,7 +228,7 @@ namespace CatGames.CatVillage.Tests
             // 씨앗 한 묶음을 골라 출하하면 그 칸이 빈다.
             SelectItem(PumpkinSeedsItemId);
             Assert.AreEqual(PumpkinSeedsSlot, Bag.SelectedIndex, "전제: 호박 씨앗은 칸 4 에 있다");
-            RequestShip();
+            yield return ShipSelected();
             Assert.AreEqual(ShippedSixText, Notice.Text);
             AssertSlot(PumpkinSeedsSlot, NoItemId, EmptyCount);
             Assert.AreEqual(SeedCount, Economy.CountShipped(PumpkinSeedsItemId), "고른 씨앗의 묶음이 상자에 들지 않았다");

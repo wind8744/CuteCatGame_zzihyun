@@ -58,6 +58,7 @@ namespace CatGames.CatVillage.Gameplay
         [SerializeField] private CookingController _cooking;
         [SerializeField] private DecorController _decor;
         [SerializeField] private PetController _pets;
+        [SerializeField] private EconomyController _economy;
         [SerializeField] private GameSettings _settings;
         [SerializeField] private InputActionReference _moveAction;
         [SerializeField] private InputActionReference _actAction;
@@ -615,7 +616,7 @@ namespace CatGames.CatVillage.Gameplay
                 || grid.IsWalkable(new Vector2Int(cell.x + 1, cell.y)) || grid.IsWalkable(new Vector2Int(cell.x - 1, cell.y));
         }
 
-        // 버튼 그림이 바뀔 때만 버스에 알린다: 종류, 애완동물의 하트가 하는 일과 먹일 아이템, 고를 씨앗과 가방을 펼치는지, 옅은 제안인가. 할당이 없다.
+        // 버튼 그림이 바뀔 때만 버스에 알린다: 종류, 애완동물의 하트가 하는 일과 먹일 아이템, 고를 씨앗과 가방을 펼치는지, 상자가 한 번 더 누르면 팔 것, 옅은 제안인가. 할당이 없다.
         private void PublishOffer()
         {
             string itemId = null;
@@ -627,6 +628,10 @@ namespace CatGames.CatVillage.Gameplay
             else if (_offer.Kind == ActionKind.PickSeed)
             {
                 detail = _farm.GetPickSeedDetail(out itemId);
+            }
+            else if (_offer.Kind == ActionKind.Ship)
+            {
+                detail = _economy.GetShipDetail(out itemId);
             }
 
             bool isSoft = _offer.IsSoft;

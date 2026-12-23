@@ -119,9 +119,17 @@ namespace CatGames.CatVillage.Data
         /// <summary>첫 누름과 첫 걸음 전에 버튼과 스틱이 튀는 간격.</summary>
         public float NudgeSeconds => _nudgeSeconds;
 
-        /// <summary>가리킴이 늘 보이는 목표면 true: 표의 앞쪽 몇 줄 (첫날의 흐름). 할당이 없다.</summary>
+        /// <summary>
+        /// 가리킴이 늘 보이는 목표면 true: 표의 앞쪽 몇 줄 (첫날의 흐름)과, 막혀서 잠깐 바뀐 두 상태 (가방 비우기, 팔 것 모으기). 할당이 없다.
+        /// 두 상태는 다른 할 일이 없을 때만 나온다. 밭에서 상자까지는 PointerSeconds 보다 오래 걸려, 숨기면 가는 길에 갈 곳을 잃는다 (S5 의 자동 주행).
+        /// </summary>
         public bool IsSteady(GuideGoalKind kind)
         {
+            if (kind == GuideGoalKind.MakeRoom || kind == GuideGoalKind.FindGoods)
+            {
+                return true;
+            }
+
             for (int i = 0; i < _steadyGoals && i < _goals.Length; i++)
             {
                 if (_goals[i].Kind == kind)

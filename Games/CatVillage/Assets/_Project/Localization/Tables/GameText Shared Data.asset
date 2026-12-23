@@ -1355,6 +1355,14 @@ MonoBehaviour:
     m_Key: notice.guide.fish
     m_Metadata:
       m_Items: []
+  - m_Id: 5282401155538944
+    m_Key: notice.shipPick
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5282401163927552
+    m_Key: notice.shipConfirm
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

@@ -841,7 +841,20 @@ namespace CatGames.CatVillage.Gameplay
         {
             ActionOffer offer = _player.Offer;
             bool isAtTarget = offer.Slot != ActionSlot.Self && offer.Cell == _pointedCell;
-            return GuideCues.IsFishing(offer.Kind) || (!isExit && GuideCues.IsOffered(pick.Target, offer.Kind, isAtTarget));
+            if (GuideCues.IsFishing(offer.Kind))
+            {
+                return true;
+            }
+
+            return !isExit
+                && (GuideCues.IsOffered(pick.Target, offer.Kind, isAtTarget)
+                    || (GuideCues.IsFieldWorkFirst(pick.Target, offer.Kind) && IsUnderfoot(_pointedCell)));
+        }
+
+        private bool IsUnderfoot(Vector2Int cell)
+        {
+            Region here = _world.CurrentRegion;
+            return here != null && here.WorldToCell(_player.transform.position) == cell;
         }
 
         private bool TryLocate(GuidePick pick, out Vector3 position, out float top, out bool isExit)

@@ -33,14 +33,15 @@ namespace CatGames.CatVillage.Editor.Tests
         }
 
         [Test]
-        public void Asset_FirstFiveGoalsAreSteady_AndTimesAreUsable()
+        public void Asset_FirstDayAndStuckGoalsAreSteady_AndTimesAreUsable()
         {
             var settings = AssetDatabase.LoadAssetAtPath<GuideSettings>(PlaceholderGuide.SettingsAssetPath);
             foreach (GuideGoalKind kind in Enum.GetValues(typeof(GuideGoalKind)))
             {
                 bool isFirstDay = kind == GuideGoalKind.Harvest || kind == GuideGoalKind.Plant || kind == GuideGoalKind.Water
                     || kind == GuideGoalKind.Ship || kind == GuideGoalKind.Sleep;
-                Assert.AreEqual(isFirstDay, settings.IsSteady(kind), kind.ToString());
+                bool isStuck = kind == GuideGoalKind.MakeRoom || kind == GuideGoalKind.FindGoods;
+                Assert.AreEqual(isFirstDay || isStuck, settings.IsSteady(kind), kind.ToString());
             }
 
             Assert.Less(settings.PopSeconds, settings.StampSeconds, "도장이 튀다 말고 바뀐다");

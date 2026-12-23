@@ -5,7 +5,7 @@ namespace CatGames.CatVillage.Data
     /// <summary>
     /// 하루와 무관한 수치: 주기 저장 간격, 가방 칸 수, 안내가 떠 있는 시간, 재화의 상한, 누른 채 갈고 심기의 쉼, 칸이 비기를 기다리는 시간,
     /// 바로 열린 창이 입력을 받지 않는 시간, 밭 가까이에서 카메라가 흙을 보이게 치우치는 범위(위아래와 좌우)와 화면 위아래의 가려진 띠, 치우쳐도 고양이가 남는 좌우 여유, 가방에 든 것을 접힌 핫바에 보이는 시간과 튐,
-    /// 가게에서 한 번에 여러 개를 사는 수.
+    /// 가게에서 한 번에 여러 개를 사는 수, 출하 상자가 씨앗이나 가구를 팔기 전에 묻는 시간.
     /// </summary>
     [CreateAssetMenu(fileName = "SO_GameSettings_New", menuName = "CatGames/CatVillage/Game Settings")]
     public sealed class GameSettings : ScriptableObject
@@ -32,6 +32,10 @@ namespace CatGames.CatVillage.Data
         [SerializeField, Range(1f, 1.5f)] private float _gainBounceScale = 1.12f;
         [SerializeField, Range(0f, 1f)] private float _slotDimAlpha = 0.3f;
         [SerializeField, Min(2)] private int _shopBulkCount = 10;
+        [Tooltip("How long the shipping box waits for the second press before it sells the held seeds or furniture.")]
+        [SerializeField, Min(0.1f)] private float _shipConfirmSeconds = 3f;
+        [Tooltip("Presses closer together than this are mashing: they neither ask nor answer.")]
+        [SerializeField, Min(0f)] private float _shipConfirmMinGapSeconds = 0.4f;
 
         /// <summary>Game 씬에서 주기 저장 사이의 실제 시간 (초).</summary>
         public float AutoSaveSeconds => _autoSaveSeconds;
@@ -105,5 +109,11 @@ namespace CatGames.CatVillage.Data
 
         /// <summary>가게 줄의 여러 개 버튼이 한 번에 사는 수. 전부 살 수 있을 때만 켜진다 (몇 개만 사지 않는다).</summary>
         public int ShopBulkCount => _shopBulkCount;
+
+        /// <summary>출하 상자가 고른 씨앗이나 가구를 팔지 묻고 답을 기다리는 실제 시간 (초, M10f S1 나). 묻는 글도 그동안 떠 있다.</summary>
+        public float ShipConfirmSeconds => _shipConfirmSeconds;
+
+        /// <summary>출하 상자를 앞의 누름에서 이 시간 (실제 시간, 초) 안에 또 누른 것은 연타로 보아 물음에도 답에도 치지 않는다.</summary>
+        public float ShipConfirmMinGapSeconds => _shipConfirmMinGapSeconds;
     }
 }

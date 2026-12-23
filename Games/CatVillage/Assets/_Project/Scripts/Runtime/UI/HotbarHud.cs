@@ -17,7 +17,7 @@ namespace CatGames.CatVillage.UI
     /// 화면 오른쪽 아래의 접는 핫바 (M10c S5). 접혀 있으면 지금 든 것 한 칸(Toggle)만 보이고, 누르면 조작 뭉치 위에 4 × 3 칸의 판(Panel)이 펼쳐진다 (M10d R2, 오른손 엄지가 닿게).
     /// 칸을 고르거나 핫바 밖을 누르면 접힌다. 바깥 누름은 막지 않으므로 그 자리의 UI(조이스틱 구역, 동작 버튼)도 그대로 받는다. 조이스틱을 밀거나 동작을 눌러도 접힌다. 언제나 접힌 채 시작한다 (저장하지 않는다).
     /// 칸이 눌리면 HotbarSlotTapped 를 낸다. 가방의 값은 버스 이벤트로만 받는다 (가방을 직접 알지 못한다). 수량 글자는 값이 바뀔 때만 다시 만든다.
-    /// 심을 씨앗을 고르라고 하면 (SeedChoiceRequested, M10f S1) 판을 펼치고 고를 칸만 또렷하게 두고 나머지는 옅게 그린다. 옅은 칸도 고를 수 있다 (막지 않는다). 접으면 풀린다.
+    /// 심을 씨앗이나 상자에 팔 것을 고르라고 하면 (SeedChoiceRequested, ShipChoiceRequested, M10f S1) 판을 펼치고 고를 칸만 또렷하게 두고 나머지는 옅게 그린다. 옅은 칸도 고를 수 있다 (막지 않는다). 접으면 풀린다.
     /// 고른 것이 없으면 접힌 칸에 가방 그림과 "찬 칸/칸 수" 를 보인다. 가방에 무엇이 들면(ItemAdded) 접힌 칸 위에 그 그림과 "+N" 을 잠깐 띄우고 칸을 한 번 튀게 한다 (M10c R2).
     /// 같은 것이 떠 있는 동안 또 들면 수를 더한다. 펼친 동안은 띄우지 않는다.
     /// 동작 버튼이 확인 없이 가방의 것을 썼을 때 (ItemSpent: 공방의 설비에 넣기, M11b S18) 는 같은 자리에 그 그림과 "-N" 을 띄운다. 같은 것을 이어 쓰면 수를 더한다. 표시와 튐은 미리 만든 오브젝트를 다시 쓰고 Update 는 할당하지 않는다.
@@ -80,6 +80,7 @@ namespace CatGames.CatVillage.UI
         private int[] _shownCounts;
         private int _selectedIndex = NoSelection;
         private RectTransform _toggleRect;
+        private Canvas _canvas;
 
         // 또렷하게 그린 칸들 (i 번째 비트가 칸 i). 씨앗을 고르는 동안만 AllSlots 가 아니다.
         private int _brightSlots = AllSlots;
@@ -134,6 +135,7 @@ namespace CatGames.CatVillage.UI
         {
             _bus = Services.Get<EventBus>();
             _toggleRect = (RectTransform)_toggleButton.transform;
+            _canvas = GetComponentInParent<Canvas>().rootCanvas;
             _press = _pressAction.action.Clone();
             _move = _moveAction.action.Clone();
             _act = _actAction.action.Clone();
@@ -176,6 +178,7 @@ namespace CatGames.CatVillage.UI
             _bus.Subscribe<ItemAdded>(OnItemAdded);
             _bus.Subscribe<ItemSpent>(OnItemSpent);
             _bus.Subscribe<SeedChoiceRequested>(OnSeedChoiceRequested);
+            _bus.Subscribe<ShipChoiceRequested>(OnShipChoiceRequested);
             _bus.Subscribe<ControlsLockChanged>(OnControlsLockChanged);
         }
 
@@ -198,6 +201,7 @@ namespace CatGames.CatVillage.UI
             _bus.Unsubscribe<ItemAdded>(OnItemAdded);
             _bus.Unsubscribe<ItemSpent>(OnItemSpent);
             _bus.Unsubscribe<SeedChoiceRequested>(OnSeedChoiceRequested);
+            _bus.Unsubscribe<ShipChoiceRequested>(OnShipChoiceRequested);
             _bus.Unsubscribe<ControlsLockChanged>(OnControlsLockChanged);
             HideGain();
         }
@@ -363,9 +367,9 @@ namespace CatGames.CatVillage.UI
                 return;
             }
 
-            // 화면 공간 오버레이 캔버스라 카메라 없이 화면 좌표로 묻는다.
-            if (RectTransformUtility.RectangleContainsScreenPoint(_panel, screenPosition)
-                || RectTransformUtility.RectangleContainsScreenPoint(_toggleRect, screenPosition))
+            Camera eventCamera = StickCover.EventCamera(_canvas);
+            if (RectTransformUtility.RectangleContainsScreenPoint(_panel, screenPosition, eventCamera)
+                || RectTransformUtility.RectangleContainsScreenPoint(_toggleRect, screenPosition, eventCamera))
             {
                 RememberInsidePress(button);
                 return;
@@ -548,11 +552,21 @@ namespace CatGames.CatVillage.UI
             _bounceRemaining = _settings.GainBounceSeconds;
         }
 
-        // 심을 씨앗을 고르라고 한다: 판을 펼치고 고를 칸만 또렷하게 둔다. 소리는 손가락으로 펼친 것과 같다.
         private void OnSeedChoiceRequested(SeedChoiceRequested message)
         {
+            OpenToChoose(message.SlotMask);
+        }
+
+        private void OnShipChoiceRequested(ShipChoiceRequested message)
+        {
+            OpenToChoose(message.SlotMask);
+        }
+
+        // 심을 씨앗이나 상자에 팔 것을 고르라고 한다: 판을 펼치고 고를 칸만 또렷하게 둔다. 소리는 손가락으로 펼친 것과 같다.
+        private void OpenToChoose(int slotMask)
+        {
             SetExpanded(true);
-            SetBrightSlots(message.SlotMask);
+            SetBrightSlots(slotMask);
             _bus.Publish(new ButtonPressed(ButtonKind.Tap));
         }
 

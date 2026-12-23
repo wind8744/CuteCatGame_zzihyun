@@ -13,7 +13,7 @@ using TMPro;
 namespace CatGames.CatVillage.UI
 {
     /// <summary>
-    /// 핫바 위에 잠깐 뜨는 안내. 가방이 가득 차 넣지 못했을 때(수확, 구매), 출하했을 때, 지금 계절에 심을 수 없는 씨앗을 썼을 때, 물고기를 잡았거나 놓쳤을 때, 요리를 만들었을 때, 먹었을 때, 비싼 요리를 먹기 전에 한 번 더 물을 때, 일을 맡겼을 때, 받는 상자의 것을 가방에 넣었을 때, 길이 막혀 가구를 놓지 못했을 때, 가구를 샀거나 만들었을 때, 애완동물에게 먹이를 주거나 골랐을 때, 도감의 새 항목을 처음 얻었을 때, 도감의 기념 가구를 받았을 때, 축제 부스가 닫혀 있거나 축제 가게에서 샀거나 표가 모자랄 때, 축제의 전날에, 칸이 다 찬 설비를 들여다봤을 때, 일꾼에 대해 한 번 일러 줄 때 (WorkHint), 막힌 사람에게 어떻게 하는지 알려 줄 때 (GuideHint) 글자를 보이고, 실제 시간으로 잰 뒤 숨긴다.
+    /// 핫바 위에 잠깐 뜨는 안내. 가방이 가득 차 넣지 못했을 때(수확, 구매), 출하했을 때, 지금 계절에 심을 수 없는 씨앗을 썼을 때, 물고기를 잡았거나 놓쳤을 때, 요리를 만들었을 때, 먹었을 때, 비싼 요리를 먹거나 씨앗·가구를 팔기 전에 한 번 더 물을 때, 가득 찬 가방에서 팔 것을 고르라고 할 때, 일을 맡겼을 때, 받는 상자의 것을 가방에 넣었을 때, 길이 막혀 가구를 놓지 못했을 때, 가구를 샀거나 만들었을 때, 애완동물에게 먹이를 주거나 골랐을 때, 도감의 새 항목을 처음 얻었을 때, 도감의 기념 가구를 받았을 때, 축제 부스가 닫혀 있거나 축제 가게에서 샀거나 표가 모자랄 때, 축제의 전날에, 칸이 다 찬 설비를 들여다봤을 때, 일꾼에 대해 한 번 일러 줄 때 (WorkHint), 막힌 사람에게 어떻게 하는지 알려 줄 때 (GuideHint) 글자를 보이고, 실제 시간으로 잰 뒤 숨긴다.
     /// 이 컴포넌트는 늘 켜져 버스를 듣고, 글자가 든 판만 켰다 끈다.
     /// 새 항목의 안내와 축제의 전날 안내와 한 번 일러 주는 안내만은 온 자리에서 띄우지 않는다. 기다리게 두었다가 판이 비었을 때 띄운다 (떠 있는 안내를 덮지 않는다).
     /// 한 번 일러 주는 안내 (S18) 는 다시 볼 길이 없어 더 오래 떠 있고 (GameSettings.HintSeconds), HintMinSeconds 를 못 채우고 다른 안내에 덮이면 그 뒤에 다시 뜬다.
@@ -93,6 +93,8 @@ namespace CatGames.CatVillage.UI
         {
             _bus.Subscribe<InventoryFull>(OnInventoryFull);
             _bus.Subscribe<ProduceShipped>(OnProduceShipped);
+            _bus.Subscribe<ShipConfirmChanged>(OnShipConfirmChanged);
+            _bus.Subscribe<ShipChoiceRequested>(OnShipChoiceRequested);
             _bus.Subscribe<SeedOutOfSeason>(OnSeedOutOfSeason);
             _bus.Subscribe<FishCaught>(OnFishCaught);
             _bus.Subscribe<FishEscaped>(OnFishEscaped);
@@ -131,6 +133,8 @@ namespace CatGames.CatVillage.UI
         {
             _bus.Unsubscribe<InventoryFull>(OnInventoryFull);
             _bus.Unsubscribe<ProduceShipped>(OnProduceShipped);
+            _bus.Unsubscribe<ShipConfirmChanged>(OnShipConfirmChanged);
+            _bus.Unsubscribe<ShipChoiceRequested>(OnShipChoiceRequested);
             _bus.Unsubscribe<SeedOutOfSeason>(OnSeedOutOfSeason);
             _bus.Unsubscribe<FishCaught>(OnFishCaught);
             _bus.Unsubscribe<FishEscaped>(OnFishEscaped);
@@ -245,6 +249,25 @@ namespace CatGames.CatVillage.UI
             {
                 ShowKey(TextKeys.NoticeNothingToShip);
             }
+        }
+
+        // 물음은 답할 수 있는 동안 떠 있고, 풀리면 함께 내려간다: 이미 떠난 상자의 "한 번 더" 가 남지 않는다. 그사이 다른 안내가 덮었으면 손대지 않는다.
+        private void OnShipConfirmChanged(ShipConfirmChanged message)
+        {
+            if (message.IsAsked)
+            {
+                ShowFormat(TextKeys.NoticeShipConfirm, message.Count.ToString(CultureInfo.InvariantCulture));
+                _remainingSeconds = _settings.ShipConfirmSeconds;
+            }
+            else if (_plate.activeSelf && _shownKey == TextKeys.NoticeShipConfirm)
+            {
+                HidePlate();
+            }
+        }
+
+        private void OnShipChoiceRequested(ShipChoiceRequested message)
+        {
+            ShowKey(TextKeys.NoticeShipPick);
         }
 
         private void OnSeedOutOfSeason(SeedOutOfSeason message)
@@ -508,6 +531,11 @@ namespace CatGames.CatVillage.UI
         private void OnLocaleChanged(Locale locale)
         {
             RequeueCoveredHint();
+            HidePlate();
+        }
+
+        private void HidePlate()
+        {
             _plate.SetActive(false);
             _remainingSeconds = 0f;
             _shownKey = null;

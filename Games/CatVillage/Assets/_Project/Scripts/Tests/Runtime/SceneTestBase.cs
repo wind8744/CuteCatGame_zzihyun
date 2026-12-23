@@ -79,6 +79,9 @@ namespace CatGames.CatVillage.Tests
 
         // UI_Hud 아래의 재화 표시와 가게 창. 가게 창의 줄은 UI_Shop/Content/Window/Row<번호> 다.
         protected const string CoinsName = "Coins";
+
+        // 출하 상자의 물음과 답 사이에 두는 틈의 여유 (초).
+        private const float ShipConfirmGapMarginSeconds = 0.05f;
         protected const string ShopName = "UI_Shop";
         protected const string ShopContentName = "Content";
         protected const string ShopWindowName = "Window";
@@ -834,6 +837,27 @@ namespace CatGames.CatVillage.Tests
         protected static void RequestShip()
         {
             Services.Get<EventBus>().Publish(new ShipRequested());
+        }
+
+        /// <summary>
+        /// 고른 씨앗이나 가구를 출하한다 (결정 195): 요청으로 묻게 하고, 연타로 치지 않을 만큼 기다렸다가 한 번 더 요청해 답한다. 수확물이 가방에 없어야 한다.
+        /// </summary>
+        protected IEnumerator ShipSelected()
+        {
+            // 앞에서 막 출하했으면 첫 요청도 연타로 치인다.
+            yield return WaitForShipConfirmGap();
+            int shipped = Economy.ShippedCount;
+            RequestShip();
+            Assert.AreEqual(shipped, Economy.ShippedCount, "묻지 않고 씨앗이나 가구를 팔았다");
+            yield return WaitForShipConfirmGap();
+            RequestShip();
+        }
+
+        /// <summary>출하 상자의 다음 누름이 연타로 치이지 않을 때까지 기다린다.</summary>
+        protected static IEnumerator WaitForShipConfirmGap()
+        {
+            float gap = PlayModeTestHelpers.FindLoadedAsset<GameSettings>().ShipConfirmMinGapSeconds;
+            yield return PlayModeTestHelpers.WaitForRealSeconds(gap + ShipConfirmGapMarginSeconds);
         }
 
         /// <summary>가게 창을 열어 달라고 요청한다 (좌판 옆에 도착한 것과 같다): 버스에 ShopRequested 를 낸다.</summary>

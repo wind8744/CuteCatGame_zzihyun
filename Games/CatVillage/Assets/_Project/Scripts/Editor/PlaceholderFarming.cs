@@ -93,6 +93,10 @@ namespace CatGames.CatVillage.Editor
         // 심을 씨앗을 고르라고 펼친 가방 판에서 고를 것이 아닌 칸의 비침 (M10f S1).
         internal const float SlotDimAlpha = 0.3f;
 
+        // 출하 상자가 고른 씨앗이나 가구를 팔기 전의 물음 (M10f S1 나, 실제 시간). 비싼 요리를 먹기 전의 물음과 같은 값이다.
+        private const float ShipConfirmSeconds = 3f;
+        private const float ShipConfirmMinGapSeconds = 0.4f;
+
         // 가게 줄의 여러 개 버튼이 한 번에 사는 수 (SO_GameSettings_Main, M11 S5). 넓힌 밭 40 칸의 씨앗을 네 누름에 산다.
         // 씨앗 한 묶음(99)에 들어가야 빈 칸 하나로 산다 (아래 검증).
         internal const int ShopBulkCount = 10;
@@ -443,6 +447,8 @@ namespace CatGames.CatVillage.Editor
             SetFloat(settings, "_gainBounceScale", GainBounceScale);
             SetFloat(settings, "_slotDimAlpha", SlotDimAlpha);
             SetInt(settings, "_shopBulkCount", ShopBulkCount);
+            SetFloat(settings, "_shipConfirmSeconds", ShipConfirmSeconds);
+            SetFloat(settings, "_shipConfirmMinGapSeconds", ShipConfirmMinGapSeconds);
         }
 
         private static void DeleteRetiredItemAssets()

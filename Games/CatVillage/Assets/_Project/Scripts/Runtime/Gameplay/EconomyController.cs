@@ -11,7 +11,7 @@ using CatGames.Core.Save;
 namespace CatGames.CatVillage.Gameplay
 {
     /// <summary>
-    /// 세이브 섹션 "economy" 의 주인. 재화와 출하 상자를 갖고, 가방의 수확물과 고른 칸의 씨앗을 상자로 옮기고, 하루가 끝나면 상자를 팔아 정산 줄을 더하고,
+    /// 세이브 섹션 "economy" 의 주인. 재화와 출하 상자를 갖고, 가방의 수확물을 (없으면 한 번 더 물어 고른 칸의 씨앗이나 가구를) 상자로 옮기고, 하루가 끝나면 상자를 팔아 정산 줄을 더하고,
     /// 가게에서 산 것을 가방에 넣는다. 재화가 바뀌면 버스로 알린다. 규칙은 Wallet 과 Shipment 가, 복원 검증은 EconomySaveCodec 이 갖는다.
     /// 출하와 구매는 버스의 요청으로만 일어난다. 가게는 지금 계절에 파는 것만 판다.
     /// </summary>
@@ -24,6 +24,9 @@ namespace CatGames.CatVillage.Gameplay
         [SerializeField] private GameSettings _settings;
         [SerializeField] private InventoryController _inventory;
         [SerializeField] private SeasonSettings _seasons;
+
+        // 고른 씨앗이나 가구를 팔기 전의 확인. 저장하지 않는다.
+        private readonly ShipConfirm _shipConfirm = new ShipConfirm();
 
         private EventBus _bus;
         private SaveSystem _saves;
@@ -63,6 +66,8 @@ namespace CatGames.CatVillage.Gameplay
         {
             _bus.Subscribe<DayEnded>(OnDayEnded);
             _bus.Subscribe<ShipRequested>(OnShipRequested);
+            _bus.Subscribe<HotbarSelectionChanged>(OnHotbarSelectionChanged);
+            _bus.Subscribe<ActionOfferChanged>(OnActionOfferChanged);
             _bus.Subscribe<ShopBuyRequested>(OnShopBuyRequested);
             _bus.Subscribe<ClockChanged>(OnClockChanged);
         }
@@ -77,6 +82,8 @@ namespace CatGames.CatVillage.Gameplay
         {
             _bus.Unsubscribe<DayEnded>(OnDayEnded);
             _bus.Unsubscribe<ShipRequested>(OnShipRequested);
+            _bus.Unsubscribe<HotbarSelectionChanged>(OnHotbarSelectionChanged);
+            _bus.Unsubscribe<ActionOfferChanged>(OnActionOfferChanged);
             _bus.Unsubscribe<ShopBuyRequested>(OnShopBuyRequested);
             _bus.Unsubscribe<ClockChanged>(OnClockChanged);
         }
@@ -90,6 +97,34 @@ namespace CatGames.CatVillage.Gameplay
         public int CountShipped(string itemId)
         {
             return _shipment.CountOf(itemId);
+        }
+
+        /// <summary>
+        /// 지금 출하 상자를 누르면 무엇을 하는지 (동작 버튼의 그림, M10f S1 나). 한 번 더 누르면 고른 씨앗이나 가구가 팔리는 동안에는 Sell 과 그 아이템의 id,
+        /// 가득 찬 가방을 펼치는 누름이면 OpensBag 이다. 그 밖에는 None (수확물을 넣거나, 팔지 묻거나, 넣을 것이 없다). 아무것도 바꾸지 않고 할당이 없다.
+        /// </summary>
+        public ActionDetail GetShipDetail(out string itemId)
+        {
+            itemId = null;
+            if (HasProduce())
+            {
+                return ActionDetail.None;
+            }
+
+            int selected = _inventory.SelectedIndex;
+            if (CanSellAt(selected))
+            {
+                string heldId = _inventory.GetItemId(selected);
+                if (!_shipConfirm.IsPending(selected, heldId, _inventory.GetCount(selected), Time.unscaledTime))
+                {
+                    return ActionDetail.None;
+                }
+
+                itemId = heldId;
+                return ActionDetail.Sell;
+            }
+
+            return FindSellableInFullBag() != 0 ? ActionDetail.OpensBag : ActionDetail.None;
         }
 
         /// <summary>재화를 amount 만큼 낸다. 모자라면 false 를 돌려주고 그대로다. 냈으면 CoinsChanged 를 낸다. amount 가 1 보다 작으면 ArgumentOutOfRangeException.</summary>
@@ -139,48 +174,142 @@ namespace CatGames.CatVillage.Gameplay
             _bus.Publish(new CoinsChanged(_wallet.Coins));
         }
 
-        // 가방의 수확물 전부와, 지금 고른 칸이 씨앗이나 가구면 그 칸의 묶음을 상자로 옮긴다.
+        // 수확물이 하나라도 있으면 수확물만 옮긴다. 없으면 고른 칸의 씨앗이나 가구를 한 번 더 눌러야 옮긴다 (결정 195): 씨앗을 든 채 온 손이 남은 씨앗을 말없이 팔지 않는다.
         // 잠금이 없다: 요청은 고양이가 상자 옆에 도착했을 때(입력이 살아 있을 때)만 오고,
         // await 가 없는 한 번의 호출이라 반쯤 옮긴 채로 저장될 틈이 없다.
         private void OnShipRequested(ShipRequested message)
         {
-            // 칸을 비워도 선택은 그대로라 고리 안에서 바뀌지 않는다. 고른 칸이 없으면 어느 칸의 번호와도 다르다.
-            int selectedIndex = _inventory.SelectedIndex;
-            int moved = 0;
-            int slotCount = _inventory.SlotCount;
-            for (int i = 0; i < slotCount; i++)
+            if (HasProduce())
             {
-                string itemId = _inventory.GetItemId(i);
-                int count = _inventory.GetCount(i);
-                if (count < 1)
-                {
-                    continue;
-                }
+                WithdrawShipConfirm();
+                _shipConfirm.NotePress(Time.unscaledTime);
+                _bus.Publish(new ProduceShipped(ShipProduce()));
+                return;
+            }
 
-                if (!_catalog.TryGetItem(itemId, out ItemDefinition item))
-                {
-                    continue;
-                }
+            int selected = _inventory.SelectedIndex;
+            if (CanSellAt(selected))
+            {
+                AskOrSell(selected);
+                return;
+            }
 
-                // 수확물은 전부, 씨앗과 가구는 고른 칸의 것만 옮긴다. 고르지 않은 씨앗과 가구, 도구는 가방에 남는다.
-                bool isSelectedStack = i == selectedIndex && (item.Kind == ItemKind.Seed || item.Kind == ItemKind.Furniture);
-                if (item.Kind != ItemKind.Produce && !isSelectedStack)
-                {
-                    continue;
-                }
-
-                // 가방에서 빠진 만큼만 상자에 넣는다. 아이템이 생기지도 사라지지도 않는다.
-                if (!_inventory.TryRemoveAt(i, count))
-                {
-                    continue;
-                }
-
-                _shipment.Add(itemId, count);
-                moved += count;
+            // 가방이 가득 찼는데 고른 것이 없다. "넣을 게 없어요" 로 끝내면 가방을 비우러 온 사람이 다음에 할 일을 모른다.
+            int sellable = FindSellableInFullBag();
+            if (sellable != 0)
+            {
+                _bus.Publish(new ShipChoiceRequested(sellable));
+                return;
             }
 
             // 0 이면 옮길 것이 없었다. 문장은 듣는 쪽이 만든다.
-            _bus.Publish(new ProduceShipped(moved));
+            _bus.Publish(new ProduceShipped(0));
+        }
+
+        // 고른 칸의 묶음: 처음이면 묻고, 물은 것에 답했으면 옮긴다.
+        private void AskOrSell(int slot)
+        {
+            int count = _inventory.GetCount(slot);
+            ShipConfirmResult result = _shipConfirm.Press(
+                slot, _inventory.GetItemId(slot), count, Time.unscaledTime, _settings.ShipConfirmSeconds, _settings.ShipConfirmMinGapSeconds);
+            if (result == ShipConfirmResult.Asked)
+            {
+                _bus.Publish(new ShipConfirmChanged(count));
+            }
+            else if (result == ShipConfirmResult.Confirmed)
+            {
+                _bus.Publish(new ProduceShipped(ShipSlot(slot)));
+            }
+        }
+
+        private int ShipProduce()
+        {
+            int moved = 0;
+            for (int i = 0; i < _inventory.SlotCount; i++)
+            {
+                moved += IsKindAt(i, ItemKind.Produce) ? ShipSlot(i) : 0;
+            }
+
+            return moved;
+        }
+
+        // 그 칸의 묶음을 상자로 옮기고 그 수를 돌려준다. 가방에서 빠진 만큼만 상자에 넣는다: 아이템이 생기지도 사라지지도 않는다. 칸을 비워도 선택은 그대로다.
+        private int ShipSlot(int slot)
+        {
+            string itemId = _inventory.GetItemId(slot);
+            int count = _inventory.GetCount(slot);
+            if (!_inventory.TryRemoveAt(slot, count))
+            {
+                return 0;
+            }
+
+            _shipment.Add(itemId, count);
+            return count;
+        }
+
+        private bool HasProduce()
+        {
+            for (int i = 0; i < _inventory.SlotCount; i++)
+            {
+                if (IsKindAt(i, ItemKind.Produce))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        // 고른 칸일 때만 상자가 받는 것: 씨앗과 가구. 도구는 받지 않는다.
+        private bool CanSellAt(int slot)
+        {
+            return slot != Inventory.NoSelection && (IsKindAt(slot, ItemKind.Seed) || IsKindAt(slot, ItemKind.Furniture));
+        }
+
+        private bool IsKindAt(int slot, ItemKind kind)
+        {
+            return _inventory.GetCount(slot) > 0 && _catalog.TryGetItem(_inventory.GetItemId(slot), out ItemDefinition item) && item.Kind == kind;
+        }
+
+        // 가방에 빈 칸이 없으면 팔 수 있는 칸들의 비트, 빈 칸이 있으면 0. 자리가 있는 사람에게는 팔 것을 고르라고 하지 않는다.
+        private int FindSellableInFullBag()
+        {
+            int slots = 0;
+            for (int i = 0; i < _inventory.SlotCount; i++)
+            {
+                if (_inventory.GetCount(i) < 1)
+                {
+                    return 0;
+                }
+
+                slots |= CanSellAt(i) ? 1 << i : 0;
+            }
+
+            return slots;
+        }
+
+        private void WithdrawShipConfirm()
+        {
+            if (_shipConfirm.IsAsked)
+            {
+                _shipConfirm.Clear();
+                _bus.Publish(ShipConfirmChanged.Withdrawn);
+            }
+        }
+
+        // 다른 칸을 골랐거나 선택을 풀었다. 되돌아와도 처음부터 다시 묻는다.
+        private void OnHotbarSelectionChanged(HotbarSelectionChanged message)
+        {
+            WithdrawShipConfirm();
+        }
+
+        // 상자 앞을 떠났거나 창이 떴다 (잠긴 동안의 제안은 "없음" 이다).
+        private void OnActionOfferChanged(ActionOfferChanged message)
+        {
+            if (message.Kind != ActionKind.Ship)
+            {
+                WithdrawShipConfirm();
+            }
         }
 
         // DayCycle 이 하루를 넘기는 동기 구간 안, 저장 전에 불린다. 판매와 정산 줄이 같은 저장에 실린다.

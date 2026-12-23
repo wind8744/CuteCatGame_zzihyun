@@ -83,6 +83,7 @@ namespace CatGames.CatVillage.Core
         public const string AlmanacFriendship = "almanac.friendship";
         public const string NoticeBagFull = "notice.bagFull";
         public const string NoticeNothingToShip = "notice.nothingToShip";
+        public const string NoticeShipPick = "notice.shipPick";
         public const string NoticeOutOfSeason = "notice.outOfSeason";
         public const string NoticeFishCaught = "notice.fishCaught";
         public const string NoticeFishEscaped = "notice.fishEscaped";
@@ -134,6 +135,7 @@ namespace CatGames.CatVillage.Core
         public const string NoticeFestivalOver = "notice.festival.over";
         public const string NoticeFestivalNoTickets = "notice.festival.noTickets";
         public const string NoticeShipped = "notice.shipped";
+        public const string NoticeShipConfirm = "notice.shipConfirm";
         public const string NoticeCrateTaken = "notice.crateTaken";
         public const string NoticePetLiked = "notice.pet.liked";
         public const string NoticePetFed = "notice.pet.fed";

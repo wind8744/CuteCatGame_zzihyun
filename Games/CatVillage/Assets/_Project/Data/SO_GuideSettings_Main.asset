@@ -107,7 +107,7 @@ MonoBehaviour:
   _countScale: 1.2
   _popSeconds: 0.3
   _steadyGoals: 5
-  _pointerSeconds: 6
+  _pointerSeconds: 10
   _pointerFadeSeconds: 0.2
   _pointerGap: 10
   _pointerFrame: {x: 24, y: 280, z: 184}

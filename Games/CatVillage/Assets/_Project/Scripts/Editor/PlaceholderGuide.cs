@@ -29,7 +29,9 @@ namespace CatGames.CatVillage.Editor
         private const float CountScale = 1.2f;
         private const float PopSeconds = 0.3f;
         private const int SteadyGoals = 5;
-        private const float PointerSeconds = 6f;
+
+        // 상자에서 마을로 나가는 길 (24칸) 이 걸어서 8초쯤이다. 6초면 농장 가운데에서 사라져 다음 힌트까지 갈 곳이 없다 (S5 의 자동 주행).
+        private const float PointerSeconds = 10f;
         private const float PointerFadeSeconds = 0.2f;
         private const float PointerGap = 10f;
         private const float HopHeight = 12f;

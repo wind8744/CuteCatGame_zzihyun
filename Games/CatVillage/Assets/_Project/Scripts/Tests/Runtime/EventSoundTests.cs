@@ -108,6 +108,7 @@ namespace CatGames.CatVillage.Tests
                 ("SFX_UI_Tap", () => _bus.Publish(new ButtonPressed(ButtonKind.Tap))),
                 ("SFX_UI_Page", () => _bus.Publish(new ButtonPressed(ButtonKind.Page))),
                 ("SFX_UI_Tap", () => _bus.Publish(new EatConfirmNeeded())),
+                ("SFX_UI_Tap", () => _bus.Publish(new ShipConfirmChanged(6))),
                 ("SFX_Heart_Pop", () => _bus.Publish(new VolumeChanged(VolumeKind.Sfx, 0.8f))),
                 ("SFX_UI_Tap", () => _bus.Publish(new VolumeChanged(VolumeKind.Music, 0.8f))),
                 ("SFX_Map_Travel", () => _bus.Publish(new MapRegionPicked())),

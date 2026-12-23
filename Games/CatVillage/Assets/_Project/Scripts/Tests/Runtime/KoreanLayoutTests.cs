@@ -322,7 +322,7 @@ namespace CatGames.CatVillage.Tests
                 {
                     string[] keys =
                     {
-                        TextKeys.NoticeBagFull, TextKeys.NoticeNothingToShip, TextKeys.NoticeOutOfSeason, TextKeys.NoticeFishCaught,
+                        TextKeys.NoticeBagFull, TextKeys.NoticeNothingToShip, TextKeys.NoticeShipPick, TextKeys.NoticeOutOfSeason, TextKeys.NoticeFishCaught,
                         TextKeys.NoticeFishEscaped, TextKeys.NoticeDelivered, TextKeys.NoticeNothingToDeliver,
                         TextKeys.NoticeQuestCompleted, TextKeys.NoticeCooked, TextKeys.NoticeEaten, TextKeys.NoticeAlreadyFed,
                         TextKeys.NoticeEatConfirm, TextKeys.NoticeWorkerHired, TextKeys.NoticeCantPlace, TextKeys.NoticeBought,
@@ -344,7 +344,8 @@ namespace CatGames.CatVillage.Tests
                     return One("^UI_Hud/GuideGoal/Plate/Label$", GuideGoalTexts(table));
 
                 case "NoticeShipped":
-                    return One(NoticePath, GameText.Format(table, TextKeys.NoticeShipped, "444"));
+                    return One(
+                        NoticePath, GameText.Format(table, TextKeys.NoticeShipped, "444"), GameText.Format(table, TextKeys.NoticeShipConfirm, "44"));
                 case "NoticeCrateTaken":
                     // 수 하나를 받는 안내들: 받는 상자에서 꺼낸 수, 익는 설비의 남은 밤의 수 (S18).
                     return One(

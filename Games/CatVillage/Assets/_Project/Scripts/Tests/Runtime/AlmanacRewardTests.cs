@@ -335,7 +335,7 @@ namespace CatGames.CatVillage.Tests
             yield return CloseAlmanac();
 
             SelectItem(PlayModeTestHelpers.TrophyCropsItemId);
-            RequestShip();
+            yield return ShipSelected();
 
             Assert.AreEqual(0, Bag.CountOf(PlayModeTestHelpers.TrophyCropsItemId), "출하했는데 가방에 남아 있다");
             Assert.AreEqual(1, Economy.CountShipped(PlayModeTestHelpers.TrophyCropsItemId), "출하 상자에 들지 않았다");
@@ -358,7 +358,7 @@ namespace CatGames.CatVillage.Tests
             yield return ClickAlmanacClaim();
             yield return CloseAlmanac();
             SelectItem(PlayModeTestHelpers.TrophyCropsItemId);
-            RequestShip();
+            yield return ShipSelected();
             Assert.AreEqual(1, Economy.CountShipped(PlayModeTestHelpers.TrophyCropsItemId), "전제: 출하 상자에 들었다");
             int coins = Economy.Coins;
 

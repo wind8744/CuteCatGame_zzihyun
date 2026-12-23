@@ -28,7 +28,6 @@ namespace CatGames.CatVillage.Tests
         private const string NothingToShipText = "Nothing to ship";
         private const string ShippedTwoText = "Shipped 2";
         private const string ShippedThreeText = "Shipped 3";
-        private const string ShippedFiveText = "Shipped 5";
         private const string ShippedFiveLine = "Shipped: 5";
         private const string EarnedChairsAndCatnipLine = "Earned: 225";
         private const string EarnedPillowsAndTanksLine = "Earned: 238";
@@ -609,9 +608,15 @@ namespace CatGames.CatVillage.Tests
             SelectItem(PlayModeTestHelpers.ChairItemId);
             Assert.AreEqual(FirstExtraSlot, Bag.SelectedIndex, "전제: 의자는 칸 4 에 있다");
 
+            // 가구를 들고 있어도 수확물이 있으면 수확물만 간다 (결정 195).
             RequestShip();
+            Assert.AreEqual(ShippedCatnip, Economy.ShippedCount, "수확물이 아닌 것이 함께 상자에 들었다");
+            Assert.AreEqual(ShippedChairs, Bag.CountOf(PlayModeTestHelpers.ChairItemId), "수확물을 넣었는데 가구가 줄었다");
+            Assert.AreEqual(ShippedThreeText, Notice.Text);
 
-            // 수확물 전부와 고른 칸의 가구 묶음이 상자에 든다. 고르지 않은 가구는 남는다.
+            yield return ShipSelected();
+
+            // 한 번 더 누르면 고른 칸의 가구 묶음이 든다. 고르지 않은 가구는 남는다.
             Assert.AreEqual(ShippedChairs, Economy.CountShipped(PlayModeTestHelpers.ChairItemId), "고른 가구의 묶음이 상자에 들지 않았다");
             Assert.AreEqual(ShippedCatnip, Economy.CountShipped(CatnipItemId), "수확물이 상자에 들지 않았다");
             Assert.AreEqual(ShippedChairs + ShippedCatnip, Economy.ShippedCount, "상자에 든 수의 합");
@@ -622,7 +627,7 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(0, Bag.GetCount(FirstExtraSlot), "고른 칸이 비지 않았다");
             Assert.AreEqual(0, Economy.Coins, "출하만 했는데 재화가 늘었다");
             Assert.IsTrue(Notice.IsVisible, "출하했는데 안내가 뜨지 않았다");
-            Assert.AreEqual(ShippedFiveText, Notice.Text);
+            Assert.AreEqual(ShippedTwoText, Notice.Text);
 
             yield return SleepToSummary();
 
@@ -870,7 +875,7 @@ namespace CatGames.CatVillage.Tests
                     PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.FishTankItemId, ShippedTanks)));
             SelectItem(PlayModeTestHelpers.CatnipPillowItemId);
 
-            RequestShip();
+            yield return ShipSelected();
 
             Assert.AreEqual(ShippedPillows, Economy.CountShipped(PlayModeTestHelpers.CatnipPillowItemId), "고른 가구의 묶음이 상자에 들지 않았다");
             Assert.AreEqual(ShippedTanks, Bag.CountOf(PlayModeTestHelpers.FishTankItemId), "고르지 않은 가구가 함께 출하됐다");
@@ -878,7 +883,7 @@ namespace CatGames.CatVillage.Tests
 
             // 같은 동작의 두 번째: 다른 가구를 고르고 출하한다.
             SelectItem(PlayModeTestHelpers.FishTankItemId);
-            RequestShip();
+            yield return ShipSelected();
 
             Assert.AreEqual(ShippedPillows + ShippedTanks, Economy.ShippedCount, "상자에 든 수의 합");
             Assert.AreEqual(0, Bag.CountOf(PlayModeTestHelpers.CatnipPillowItemId), "출하한 가구가 가방에 남았다");

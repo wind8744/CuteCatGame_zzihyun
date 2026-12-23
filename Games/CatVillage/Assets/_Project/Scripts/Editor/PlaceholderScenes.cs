@@ -1141,6 +1141,7 @@ namespace CatGames.CatVillage.Editor
             SetObject(controller, "_cooking", cooking);
             SetObject(controller, "_decor", decor);
             SetObject(controller, "_pets", petController);
+            SetObject(controller, "_economy", economy);
 
             // 동작 버튼의 대상 표시 (꺾쇠). 플레이어의 제안을 LateUpdate 에 그린다.
             ActionTargetMark targetMark = PlaceholderTargetMark.CreateMark(worldObject.transform, controller, worldController, petController, controls);

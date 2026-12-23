@@ -1358,6 +1358,14 @@ MonoBehaviour:
     m_Localized: Hold the rod by the water
     m_Metadata:
       m_Items: []
+  - m_Id: 5282401155538944
+    m_Localized: Pick what goes in the box
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5282401163927552
+    m_Localized: Press again to sell {0}
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []
