@@ -7,7 +7,6 @@ using UnityEditor.Build;
 using UnityEngine;
 using CatGames.CatGolf.Data;
 using CatGames.CatGolf.Editor;
-using CatGames.CatGolf.Proto;
 using CatGames.CatGolf.Sim;
 
 namespace CatGames.CatGolf.Tests.Editor
@@ -16,10 +15,10 @@ namespace CatGames.CatGolf.Tests.Editor
     public sealed class ProjectSetupTests
     {
         [Test]
-        public void BuildScenes_AreOnlyBoot()
+        public void BuildScenes_AreBootTitleAndGame()
         {
-            CollectionAssert.AreEqual(new[] { GolfPaths.BootScene }, EditorBuildSettings.scenes.Select(scene => scene.path));
-            Assert.IsTrue(File.Exists(GolfPaths.BootScene));
+            CollectionAssert.AreEqual(new[] { GolfPaths.BootScene, GolfPaths.TitleScene, GolfPaths.GameScene }, EditorBuildSettings.scenes.Select(scene => scene.path));
+            Assert.IsTrue(EditorBuildSettings.scenes.All(scene => scene.enabled && File.Exists(scene.path)));
         }
 
         [Test]
@@ -31,7 +30,7 @@ namespace CatGames.CatGolf.Tests.Editor
             Assert.AreEqual("15.0", PlayerSettings.iOS.targetOSVersionString);
             Assert.AreEqual(iOSTargetDevice.iPhoneAndiPad, PlayerSettings.iOS.targetDevice);
             Assert.AreEqual("com.catgames.catgolf", PlayerSettings.GetApplicationIdentifier(NamedBuildTarget.iOS));
-            Assert.AreEqual("고양이 골프", PlayerSettings.productName);
+            Assert.AreEqual(GameName.Korean, PlayerSettings.productName);
             Assert.IsFalse(PlayerSettings.SplashScreen.show);
             Assert.IsFalse(ProjectSetup.OpenPlayerSettings().FindProperty(ProjectSetup.StatisticsSetting).boolValue);
         }
@@ -64,16 +63,14 @@ namespace CatGames.CatGolf.Tests.Editor
         }
 
         [Test]
-        public void ProtoHoles_HaveTheTextsOfTheFiles()
+        public void FeelSettingsAsset_HasTheValuesOfTheCode()
         {
-            var holes = AssetDatabase.LoadAssetAtPath<ProtoHolesAsset>(GolfPaths.ProtoHoles);
+            var defaults = ScriptableObject.CreateInstance<FeelSettingsAsset>();
+            string expected = EditorJsonUtility.ToJson(defaults);
+            Object.DestroyImmediate(defaults);
+            var asset = AssetDatabase.LoadAssetAtPath<FeelSettingsAsset>(GolfPaths.FeelSettings);
 
-            Assert.AreEqual(9, holes.Count);
-            for (int i = 0; i < holes.Count; i++)
-            {
-                string file = Directory.GetFiles(GolfPaths.HolesFolder, holes[i].Number.ToString("00") + "_*.txt").Single();
-                Assert.AreEqual(File.ReadAllText(file), holes[i].Text, "CatGames > Setup > Rebuild Proto Hole Scene 을 다시 돌린다: " + file);
-            }
+            Assert.AreEqual(expected.Replace("\"m_Name\":\"\"", "\"m_Name\":\"" + asset.name + "\""), EditorJsonUtility.ToJson(asset), "GolfWorldBuilder 를 다시 돌린다");
         }
     }
 }

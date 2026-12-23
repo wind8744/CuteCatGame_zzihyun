@@ -1,0 +1,175 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e9620f8c34305754d8cc9a7e49e852d9, type: 3}
+  m_Name: GameText_en
+  m_EditorClassIdentifier: Unity.Localization::UnityEngine.Localization.Tables.StringTable
+  m_LocaleId:
+    m_Code: en
+  m_SharedData: {fileID: 11400000, guid: 9a416fc8ab76a4e2580d758b5c498b09, type: 2}
+  m_Metadata:
+    m_Items: []
+  m_TableData:
+  - m_Id: 1936711680
+    m_Localized: Start
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058346496
+    m_Localized: Paw in One
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058346497
+    m_Localized: First Tap
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058346498
+    m_Localized: Once More
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058346499
+    m_Localized: The Gap
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058346500
+    m_Localized: The Book Pile
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058346501
+    m_Localized: Off the Wall
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058346502
+    m_Localized: Foil
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058346503
+    m_Localized: Mochi's Hallway
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058346504
+    m_Localized: Two Ways
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058346505
+    m_Localized: Under the Table
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058346506
+    m_Localized: The Stream
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058346507
+    m_Localized: Nabi
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058346508
+    m_Localized: The Sandbox
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058346509
+    m_Localized: The Island
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058346510
+    m_Localized: To Nabi
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058346511
+    m_Localized: Two Streams
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058346512
+    m_Localized: The Wide Pond
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058346513
+    m_Localized: Nabi by the Water
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058346514
+    m_Localized: Along the Fence
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058346515
+    m_Localized: Two Boxes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058346516
+    m_Localized: Catnip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058346517
+    m_Localized: Kkami
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058346518
+    m_Localized: The Sunbeam
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058346519
+    m_Localized: Beyond the Box
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058346520
+    m_Localized: Sun and Catnip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058346521
+    m_Localized: Kkami on the Wall
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058346522
+    m_Localized: Relay
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058346523
+    m_Localized: The Long Alley
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058346524
+    m_Localized: Crooked Ground
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058346525
+    m_Localized: Let Go
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058346526
+    m_Localized: Bunker and Stream
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058346527
+    m_Localized: Kkami on the Hill
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058346528
+    m_Localized: Toward the Sunrise
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058346529
+    m_Localized: The Picnic
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058346530
+    m_Localized: Boxes on Wheels
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058346531
+    m_Localized: Everyone Is Here
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058346532
+    m_Localized: The Last Hole
+    m_Metadata:
+      m_Items: []
+  references:
+    version: 2
+    RefIds: []

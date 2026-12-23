@@ -1,0 +1,18 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dfdad5f4bb5c443ed899d7eff7531867, type: 3}
+  m_Name: SO_Hole_18_AlongTheFence
+  m_EditorClassIdentifier: CatGames.CatGolf::CatGames.CatGolf.Data.HoleAsset
+  _number: 18
+  _showsWholePath: 0
+  _stamp: 0x76FD18A9A147AD85
+  _text: "# \uC6B8\uD0C0\uB9AC \uAE38 / Along the Fence\n# \uC815\uD558\uB294 \uAC83: \uC138\uC6B8 \uACF3\nsize 9 14\npar 4\ntee 2.6 1.5\ncup 2.4 12.0\nwall high -3.8 0.4 3.8 0.4 3.8 13.4 -3.8 13.4 close\nwater rect -1.4 3.6 3.8 4.6\nwater rect -1.4 7.6 3.8 9.0\nwall high -1.4 9.8 0.8 9.8\nnabi -2.6 11.4 0.8 0 5.8\n"

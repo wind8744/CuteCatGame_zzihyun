@@ -113,6 +113,7 @@ namespace CatGames.CatGolf.Play
             {
                 _grip = Grip.Pounce;
                 Session.Stroke.PressPounce();
+                _slow.Hold();
             }
             else
             {
@@ -225,6 +226,7 @@ namespace CatGames.CatGolf.Play
             bool isPulled = Gesture.IsPulled(pull);
             if (_grip == Grip.Pounce)
             {
+                if (isPulled) _slow.Pull();
                 Pounce = isPulled ? PounceInput.BatToward(-pull.x, -pull.y) : PounceInput.Catch;
                 PreviewPounce();
                 return;

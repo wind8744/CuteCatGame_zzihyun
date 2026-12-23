@@ -1,4 +1,5 @@
 #if UNITY_EDITOR
+using System;
 using System.Collections;
 using NUnit.Framework;
 using UnityEngine;
@@ -7,6 +8,7 @@ using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.TestTools;
 using CatGames.CatGolf.Play;
 using CatGames.CatGolf.Sim;
+using Object = UnityEngine.Object;
 using TouchPhase = UnityEngine.InputSystem.TouchPhase;
 
 namespace CatGames.CatGolf.Tests.PlayMode
@@ -126,9 +128,12 @@ namespace CatGames.CatGolf.Tests.PlayMode
             Assert.AreEqual(1f, Play.TimeScale);
             yield return WaitUntil(() => Stroke.IsAimingPounce, "닿는 거리");
             yield return null;
-            Assert.Less(Play.TimeScale, 0.21f);
+            Assert.AreEqual(0.4f, Play.TimeScale, "누르기만 했다");
             Assert.IsTrue(Play.HasPounceTrack);
+            yield return Touch(First, TouchPhase.Moved, new Vector2(-9f, 3f));
+            Assert.AreEqual(0.2f, Play.TimeScale, "당기기 시작했다");
 
+            yield return Touch(First, TouchPhase.Moved, Vector2.zero);
             yield return Touch(First, TouchPhase.Ended, Vector2.zero);
             Assert.IsTrue(Stroke.HasPounced);
             yield return WaitUntil(() => !Play.Session.IsRolling, "공이 서기");
@@ -209,10 +214,49 @@ namespace CatGames.CatGolf.Tests.PlayMode
             yield return TapButton("SlowButton");
             Assert.IsFalse(Play.IsAutoSlowOn);
             InputSystem.QueueStateEvent(Keyboard, new KeyboardState(Key.RightArrow));
-            yield return null;
-            yield return null;
-            Assert.AreEqual(1, Game.HoleNumber);
+            yield return WaitUntil(() => Game.HoleNumber == 1, "오른쪽 화살 키");
             Assert.IsFalse(Play.IsAutoSlowOn, "설정은 다음 홀에도 이어진다");
+        }
+
+        // 맥의 한/영 전환이나 하드웨어 키보드 연결은 키보드의 ConfigurationChanged 로 온다. 키보드가 든 액션은 그때 통째로 다시 묶인다.
+        [UnityTest]
+        public IEnumerator KeyboardConfigurationChanges_WhileAimingAndPouncing_KeepTheFinger()
+        {
+            yield return LoadHole(2);
+            Vector2 pull = PullFor(LongDegrees, LongRange);
+            yield return Touch(First, TouchPhase.Began, Vector2.zero);
+            yield return Touch(First, TouchPhase.Moved, pull);
+            ShotInput aimed = Play.Shot;
+            yield return ChangeKeyboard(() => Play.IsAiming && Play.HasShot && Play.Shot.Equals(aimed), "겨누던 손가락");
+            yield return Touch(First, TouchPhase.Ended, pull);
+            Assert.AreEqual(1, Play.Session.Strokes);
+
+            yield return Touch(First, TouchPhase.Began, Vector2.zero);
+            yield return WaitUntil(() => Stroke.IsAimingPounce, "닿는 거리");
+            yield return Touch(First, TouchPhase.Moved, new Vector2(-9f, 3f));
+            yield return ChangeKeyboard(() => Play.IsPouncing && Play.Pounce.Kind == PounceKind.Bat, "덮치던 손가락");
+            yield return Touch(First, TouchPhase.Ended, new Vector2(-9f, 3f));
+            Assert.IsTrue(Stroke.HasPounced);
+        }
+
+        private IEnumerator ChangeKeyboard(Func<bool> isStillHeld, string what)
+        {
+            const int Changes = 3;
+            const int FramesAfterEach = 8;
+
+            // 공이 서기 전에 다 본다: 시간을 멈춰도 입력은 흐른다
+            Time.timeScale = 0f;
+            for (int change = 0; change < Changes; change++)
+            {
+                InputSystem.QueueConfigChangeEvent(Keyboard);
+                for (int frame = 0; frame < FramesAfterEach; frame++)
+                {
+                    yield return null;
+                    Assert.IsTrue(isStillHeld(), what + "이 풀렸다 (변경 " + change + ", 프레임 " + frame + ")");
+                }
+            }
+
+            Time.timeScale = 1f;
         }
 
         private IEnumerator MoveMouse(Vector2 offset, bool isDown)
@@ -220,15 +264,6 @@ namespace CatGames.CatGolf.Tests.PlayMode
             MouseState state = new MouseState { position = Middle + offset * Runner.PixelsPerMillimeter }.WithButton(MouseButton.Left, isDown);
             InputSystem.QueueStateEvent(Mouse, state);
             yield return null;
-        }
-
-        private IEnumerator TapButton(string name)
-        {
-            GameObject button = GameObject.Find(name);
-            Assert.IsNotNull(button, name);
-            Vector2 pixel = button.transform.position;
-            yield return TouchAt(Second, TouchPhase.Began, pixel);
-            yield return TouchAt(Second, TouchPhase.Ended, pixel);
         }
 
         // 배치 모드에는 앱이 뒤로 가는 일이 없다. Unity 가 부르는 메시지를 그대로 보낸다.

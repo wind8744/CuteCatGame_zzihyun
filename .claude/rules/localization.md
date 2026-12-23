@@ -29,4 +29,4 @@ Unity Localization 1.5.13 으로 한다. 근거는 ADR 0003 이다.
   - 시작 언어는 startup selector 로 정한다. `PlayerPrefLocaleSelector` 는 쓰지 않고 (실측), 고른 언어는 `core/Save` 로 저장한다.
   - 초기화와 데이터베이스는 동기(`ForceSynchronous`)로 둔다. 비동기면 13–15 프레임 동안 옛 글자가 남는다 (실측).
 - Localization 에셋은 빌더 에디터 스크립트로 만든다.
-- 시작 언어 선택기, `DeviceSettings`, `LocalizedFontAsset` 은 `com.catgames.core` (선택기와 글꼴 바꾸기는 `CatGames.Core.Localization` 어셈블리), 한글 글꼴 Jua 와 글리프 검사(`JuaFontBuilder.FindMissingGlyphs`)는 `com.catgames.ui` 에 있다. 표·Locale·글꼴 표를 만드는 빌더는 게임마다 둔다. 언어가 고정된 라벨의 `LocalizedFontAsset` 도 글꼴 표의 항목을 빌더가 넣는다.
+- 시작 언어 선택기, `DeviceSettings`, `LocalizedFontAsset` 은 `com.catgames.core` (선택기와 글꼴 바꾸기는 `CatGames.Core.Localization` 어셈블리), 한글 글꼴 Jua 와 글리프 검사(`JuaFontBuilder.FindMissingGlyphs`)는 `com.catgames.ui` 에 있다. 설정·Locale·표·글꼴 표는 `LocalizationProject.Ensure` 와 `TextTables` (`CatGames.Core.Localization.Editor`)가 만들고, 게임은 계획(`LocalizationPlan`)과 글만 둔다 (CatVillage 와 CatMakja 는 아직 자기 빌더를 쓴다). 언어가 고정된 라벨의 `LocalizedFontAsset` 도 글꼴 표의 항목을 빌더가 넣는다.

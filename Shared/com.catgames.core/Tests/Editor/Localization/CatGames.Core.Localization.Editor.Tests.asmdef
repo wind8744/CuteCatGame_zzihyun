@@ -6,6 +6,7 @@
     "UnityEditor.TestRunner",
     "CatGames.Core",
     "CatGames.Core.Localization",
+    "CatGames.Core.Localization.Editor",
     "Unity.Localization",
     "Unity.ResourceManager",
     "Unity.TextMeshPro"

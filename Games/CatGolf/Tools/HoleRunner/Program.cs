@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Text;
+using System.Threading.Tasks;
 using CatGames.CatGolf.Bots;
 using CatGames.CatGolf.Sim;
 
@@ -11,11 +12,13 @@ namespace CatGames.CatGolf.HoleRunner
 {
     /// <summary>
     /// Unity 밖에서 같은 Sim 과 봇을 돌리는 실행기. 쓰는 법은 옆의 run.sh 에 있다.
-    /// 일: solve (홀마다의 보고), plans (계획하는 봇 다섯까지), hash (지문), time (미리보기와 길 표의 값), trace (그림용 길).
+    /// 일: solve (홀마다의 보고), plans (계획하는 봇 다섯까지), hash (지문), time (미리보기와 길 표의 값), trace (그림용 길),
+    /// stamp (바뀐 홀만 풀어 검증 도장을 쓴다. 파일은 STAMPS 환경 변수).
     /// </summary>
     internal static class Program
     {
         private const string FirstTap = "01_";
+        private const string StampsVariable = "STAMPS";
         private const int WarmUps = 5;
 
         private static int Main(string[] args)
@@ -48,6 +51,8 @@ namespace CatGames.CatGolf.HoleRunner
                 case "trace":
                     ForEach(holes, tuning, Trace);
                     return 0;
+                case "stamp":
+                    return Stamp(holes, File.ReadAllText(args[1]), tuning);
                 default:
                     Console.Error.WriteLine("모르는 일: " + args[0]);
                     return 1;
@@ -67,6 +72,48 @@ namespace CatGames.CatGolf.HoleRunner
 
             Console.WriteLine(HoleReportText.FormatHoles(reports));
             if (withAllPlans) Console.WriteLine(HoleReportText.FormatPlans(reports, name => name.StartsWith(FirstTap, StringComparison.Ordinal)));
+        }
+
+        // 도장이 지금 글과 수치에 맞는 홀은 건너뛴다. 홀끼리는 나누는 상태가 없어 한꺼번에 풀어도 결과가 같다.
+        private static int Stamp(List<string> holes, string tuningText, ShotTuning tuning)
+        {
+            string path = Environment.GetEnvironmentVariable(StampsVariable) ?? throw new InvalidOperationException(StampsVariable + " 가 없다. run.sh 로 부른다");
+            StampBook book = StampBook.Parse(File.Exists(path) ? File.ReadAllText(path) : string.Empty);
+            int refused = 0;
+            int solved = 0;
+            Parallel.ForEach(holes, new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount / 2) }, file =>
+            {
+                string name = Path.GetFileNameWithoutExtension(file);
+                string text = File.ReadAllText(file);
+                string stamp = HoleStamp.Of(text, tuningText);
+                lock (book)
+                {
+                    if (book.Has(name, stamp)) return;
+                }
+
+                HoleReport report = HoleReport.Solve(name, text, tuning, new ReportOptions());
+                string fault = HoleVerdict.FindFault(report);
+                lock (book)
+                {
+                    solved++;
+                    Console.Error.WriteLine(HoleReportText.FormatHole(report));
+                    if (fault == null)
+                    {
+                        book.Set(name, stamp, HoleReportText.FormatNote(report));
+                    }
+                    else
+                    {
+                        refused++;
+                        book.Remove(name);
+                        Console.Error.WriteLine("도장을 주지 않는다: " + name + ". " + fault);
+                    }
+
+                    // 오래 걸리므로 하나 풀 때마다 적는다. 끊어도 푼 것은 남는다.
+                    File.WriteAllText(path, book.Format());
+                }
+            });
+            Console.WriteLine("푼 홀 " + solved + ", 도장을 못 받은 홀 " + refused + ", 도장 " + book.Count + "개: " + Path.GetFileName(path));
+            return refused == 0 ? 0 : 2;
         }
 
         private static void ForEach(List<string> holes, ShotTuning tuning, Action<string, Field, WalkMap> work)

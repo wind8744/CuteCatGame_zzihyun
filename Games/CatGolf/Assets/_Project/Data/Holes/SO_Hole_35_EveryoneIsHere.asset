@@ -1,0 +1,18 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dfdad5f4bb5c443ed899d7eff7531867, type: 3}
+  m_Name: SO_Hole_35_EveryoneIsHere
+  m_EditorClassIdentifier: CatGames.CatGolf::CatGames.CatGolf.Data.HoleAsset
+  _number: 35
+  _showsWholePath: 0
+  _stamp: 0xBCACE15446288A07
+  _text: "# \uBAA8\uB450 \uBAA8\uC778 \uD640 / Everyone Is Here\n# \uC815\uD558\uB294 \uAC83: \uC138\uC6B8 \uACF3\nsize 9 15\npar 3\ntee 2.6 1.5\ncup 2.6 13.0\nwall high -3.8 0.4 3.8 0.4 3.8 14.4 -3.8 14.4 close\nwall high 3.8 4.4 -1.4 4.4\nslope rect -3.8 4.4 3.8 6.6 1.6 0\nnabi 2.6 7.6 0.85 135 6.0\nwater rect 0.2 8.6 3.8 9.8\nwall high 0.2 9.8 0.2 11.6\nkkami -2.8 3.0 0.85 82 5.2\nmochi -2.6 12.6 0.8\n"

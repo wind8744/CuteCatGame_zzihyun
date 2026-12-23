@@ -485,6 +485,11 @@ wall high 0 0.4 0 5.6
 
 빌더가 읽어 SO 를 만들고, 홀의 글과 수치의 해시를 **검증 도장**으로 함께 적는다. 도장이 지금 글이나 수치와 다르면 테스트가 막는다 (§17.2).
 
+- 홀을 고치는 차례: `Scripts/Editor/Data/Holes/NN_Name.txt` 를 고친다 → `Games/CatGolf/Tools/HoleRunner/run.sh stamp` (바뀐 홀만 다시 푼다. 홀 하나에 30초 안팎) → 메뉴 `CatGames > Golf > Rebuild World`. 도장은 `Scripts/Editor/Data/HoleStamps.txt` 에 모인다. 주석과 빈칸은 도장에 들지 않아 이름은 다시 풀지 않고 고친다.
+- 지금 도장은 "한 타나 두 타의 답이 있다" 만 막고, §17.2 의 나머지 띠는 도장 옆에 숫자로 적는다.
+- 둘째 줄의 `# 정하는 것:` 이 그 홀의 결정이다. 이웃한 두 홀의 결정이 같으면 빌더와 테스트가 막는다.
+- 게임에서는 홀마다 Addressables 묶음 하나이고 (`Hole_NN`), `HoleShelf` 가 지금 하는 홀만 올려 둔다.
+
 ### 16.3 결정성
 
 - 60 Hz 고정 스텝, 공 하나, 난수 없음. Rigidbody2D 를 쓰지 않는다. 한 스텝에 가는 거리(0.12 u)가 공의 반지름보다 작아 벽을 뚫지 않는다.
@@ -582,7 +587,7 @@ wall high 0 0.4 0 5.6
 | 홀, 공, 장치, 화면, 아이콘 그림 | 이 저장소의 코드가 그림 (`Art/Pipeline/golf/`) | 저장소 자체 | |
 | 효과음, 고양이 소리, 음악 | 이 저장소의 코드가 합성 | 저장소 자체 | |
 | Jua 글꼴 | `com.catgames.ui` | SIL OFL 1.1 (`FNT_Jua_OFL.txt`) | 한국어 |
-| Fredoka One 글꼴 | github.com/hafontia/Fredoka-One (지금은 CatMakja 안에 있다. M1 §8 에서 패키지로 올린다) | SIL OFL 1.1 (`FNT_FredokaOne_OFL.txt`) | 영어 |
+| Fredoka One 글꼴 | github.com/hafontia/Fredoka-One (`com.catgames.ui` 의 `Runtime/Fonts`) | SIL OFL 1.1 (`FNT_FredokaOne_OFL.txt`) | 영어 |
 | Liberation Sans | TextMesh Pro 기본 | SIL OFL 1.1 | TMP 기본 글꼴이라 함께 실린다 |
 | (받은 것) | | | |
 

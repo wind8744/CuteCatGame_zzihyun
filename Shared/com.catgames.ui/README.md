@@ -1,6 +1,6 @@
 # com.catgames.ui
 
-Safe Area 맞춤, 공통 한글 글꼴, 떠 있는 스틱과 누름 단추, 설정 창의 줄. 예정: 팝업, 토스트
+Safe Area 맞춤, 공통 글꼴 둘, 씬 빌더의 도우미, 떠 있는 스틱과 누름 단추, 설정 창의 줄. 예정: 팝업, 토스트
 
 사용 규칙은 루트 CLAUDE.md를 따릅니다.
 
@@ -24,3 +24,13 @@ Safe Area 맞춤, 공통 한글 글꼴, 떠 있는 스틱과 누름 단추, 설�
 ## 글꼴 Jua (`Runtime/Fonts`)
 
 `FNT_Jua.ttf` (SIL Open Font License 1.1, 글은 `FNT_Jua_OFL.txt`, 글꼴과 함께 배포합니다)와 TMP 동적 다중 아틀라스 에셋 `FNT_Jua_SDF`. 에셋은 `JuaFontBuilder.Ensure` 가 없을 때만 만듭니다. 화면 문구에 글꼴에 없는 글자가 있는지는 `JuaFontBuilder.FindMissingGlyphs` (TTF cmap) 로 봅니다. 게임은 이 에셋을 언어별 글꼴 표에 넣어 씁니다.
+
+## 글꼴 Fredoka One (`Runtime/Fonts`)
+
+영어 글꼴입니다 (SIL Open Font License 1.1, `FNT_FredokaOne_OFL.txt`). `FNT_FredokaOne_SDF` 는 ASCII 와 이 글꼴에 있는 문장부호를 담은 정적 아틀라스이고 `FredokaFontBuilder.Ensure` 가 만듭니다. 빠진 글자는 `FredokaFontBuilder.FindMissingGlyphs` 로 봅니다. 한글이 없으니 언어가 바뀌는 라벨에는 글꼴 표를 거쳐 붙입니다.
+
+## 씬 빌더의 도우미 (에디터)
+
+- 새 게임은 먼저 `TmpEssentials` 로 TextMeshPro 의 리소스를 들여옵니다: `Unity -batchmode -projectPath … -executeMethod CatGames.UI.Editor.TmpEssentials.ImportFromCommandLine` (`-quit` 없이. 다 들여오면 스스로 끝납니다).
+- `CatGames.UI.SceneBuilding`: `UiSceneKit` 으로 씬을 비워 열고 이벤트 시스템·캔버스·단추를 만들고, `LabelKit` 으로 표의 글을 단 라벨을 만들고, `SceneFields.Fill` 로 직렬화 필드를 채웁니다. 없는 필드 이름은 던집니다.
+- `UiSceneKit.CreateEventSystem` 에는 게임의 UI 액션 에셋을 줍니다. 그 에셋에 키보드를 섞지 않습니다: 키보드의 ConfigurationChanged 에 쥔 손가락이 풀립니다.

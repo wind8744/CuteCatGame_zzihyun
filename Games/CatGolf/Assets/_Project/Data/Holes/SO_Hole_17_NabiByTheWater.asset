@@ -1,0 +1,18 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dfdad5f4bb5c443ed899d7eff7531867, type: 3}
+  m_Name: SO_Hole_17_NabiByTheWater
+  m_EditorClassIdentifier: CatGames.CatGolf::CatGames.CatGolf.Data.HoleAsset
+  _number: 17
+  _showsWholePath: 0
+  _stamp: 0x1DD839DBEF7E5D4D
+  _text: "# \uBB3C\uAC00\uC758 \uB098\uBE44 / Nabi by the Water\n# \uC815\uD558\uB294 \uAC83: \uB118\uC744 \uACF3\nsize 9 14\npar 4\ntee -2.6 1.4\ncup 2.9 9.0\nwall high -3.8 0.4 3.8 0.4 3.8 10.6 -3.8 10.6 close\nwall high -0.8 0.4 -0.8 5.6\n! nabi -2.4 7.8 0.8 0 6.0\nwater rect 0.6 6.8 1.6 10.6\n"

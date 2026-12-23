@@ -8,7 +8,19 @@
     "CatGames.Core",
     "CatGames.UI",
     "UnityEngine.UI",
-    "Unity.InputSystem"
+    "Unity.InputSystem",
+    "CatGames.Core.Editor",
+    "CatGames.Core.Localization",
+    "CatGames.Core.Localization.Editor",
+    "CatGames.UI.Editor",
+    "CatGames.UI.SceneBuilding",
+    "CatGames.Services",
+    "Unity.TextMeshPro",
+    "Unity.Localization",
+    "Unity.Localization.Editor",
+    "Unity.ResourceManager",
+    "Unity.Addressables",
+    "Unity.Addressables.Editor"
   ],
   "includePlatforms": [
     "Editor"

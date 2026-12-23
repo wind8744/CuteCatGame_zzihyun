@@ -1,0 +1,52 @@
+using System;
+using UnityEngine;
+using UnityEngine.UI;
+using CatGames.CatGolf.Core;
+using CatGames.CatGolf.Data;
+using CatGames.Core;
+using CatGames.Core.Scenes;
+
+namespace CatGames.CatGolf.UI
+{
+    /// <summary>Title 씬의 진입점: 이름과 시작 단추. 코스 고르기와 설정은 S5 에서 붙는다.</summary>
+    public sealed class TitleScreen : MonoBehaviour
+    {
+        [SerializeField] private Button _start;
+
+        private ISceneFlow _sceneFlow;
+        private GameFlow _flow;
+
+        private void Awake()
+        {
+            GameServices.EnsureRegistered();
+            GameServices.EnsureLanguage();
+            _sceneFlow = Services.Get<ISceneFlow>();
+            _flow = Services.Get<GameFlow>();
+        }
+
+        private void OnEnable()
+        {
+            _start.onClick.AddListener(OnStartClicked);
+        }
+
+        private void OnDisable()
+        {
+            _start.onClick.RemoveListener(OnStartClicked);
+        }
+
+        private async void OnStartClicked()
+        {
+            // 두 번 두드려도 씬은 한 번만 부른다
+            if (_sceneFlow.IsLoading) return;
+            try
+            {
+                _flow.HoleNumber = HoleNumbers.First;
+                await _sceneFlow.LoadAsync(SceneNames.Game);
+            }
+            catch (Exception exception)
+            {
+                CatLog.Exception(exception);
+            }
+        }
+    }
+}

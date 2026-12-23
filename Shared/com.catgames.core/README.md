@@ -56,6 +56,15 @@
 
 `com.unity.localization` 과 `com.unity.ugui` 가 있을 때만 컴파일됩니다. 게임의 Localization Settings 의 시작 언어 선택기를 `SavedLanguageSelector` → `DeviceLanguageSelector` → 기본 언어 순으로 둡니다. 라벨마다 `LocalizedFontAsset` 을 붙이고 글꼴 표(Asset Table)의 항목을 가리키게 합니다. 언어가 고정된 라벨(언어 고르기 단추)은 `_fixedLocaleCode` 를 정하고 같은 항목을 가리킵니다.
 
+에셋은 빌더 스크립트가 만듭니다 (`CatGames.Core.Localization.Editor`). 게임은 폴더·표 이름·언어마다의 글꼴을 적은 `LocalizationPlan` 하나를 두고 `LocalizationProject.Ensure(plan)` 을 부른 뒤 표를 채웁니다. 몇 번을 돌려도 같은 에셋이고, 있는 표는 지우지 않습니다.
+- `TextTables.AddMissing(표, 줄들)`: 화면 문구. 원천은 표이고, 코드의 글은 키가 없을 때의 시작 글일 뿐입니다.
+- `TextTables.Write(표, 줄들)`: 원천이 표 밖에 있는 글(게임 이름, 데이터에 적힌 이름). 다르면 덮어씁니다.
+
 ## iOS 빌드 (`CatGames.Core.Editor.IosPlayerBuild`)
 
 게임의 메뉴가 씬 목록과 출력 폴더를 넘겨 `IosPlayerBuild.Build(sdk, output, scenes)` 를 부릅니다. 활성 플랫폼을 iOS 로 바꿔 빌드한 뒤 (Addressables 가 활성 플랫폼으로 묶입니다) SDK 와 플랫폼을 되돌립니다.
+
+빌드가 바꾸는 설정 파일(URP 에셋 둘, `UnityConnectSettings.asset`)은 `using (new KeptFiles(경로…))` 로 감싸면 빌드가 실패해도 되돌아옵니다.
+
+- `IosStoreFiles.Apply(output, 이름들)`: `[PostProcessBuild]` 에서 불러 언어별 앱 이름(`IosAppName`), 개인정보 매니페스트, 수출 규정 답을 Xcode 프로젝트에 넣습니다.
+- `MacPlayerBuild.Build(output, scenes, 창 크기)`: 폰 화면 비율의 창으로 뜨는 맥 앱을 만듭니다. 실제 저장 폴더를 쓰므로 켜기 전에 게임 문서를 봅니다.

@@ -1,0 +1,39 @@
+{
+  "name": "CatGames.Core.Localization.Editor",
+  "rootNamespace": "CatGames.Core.Localization.Editor",
+  "references": [
+    "CatGames.Core",
+    "CatGames.Core.Localization",
+    "Unity.Localization",
+    "Unity.Localization.Editor",
+    "Unity.ResourceManager",
+    "Unity.Addressables",
+    "Unity.Addressables.Editor",
+    "Unity.TextMeshPro"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [
+    "CATGAMES_HAS_LOCALIZATION",
+    "CATGAMES_HAS_UGUI"
+  ],
+  "versionDefines": [
+    {
+      "name": "com.unity.localization",
+      "expression": "1.5.0",
+      "define": "CATGAMES_HAS_LOCALIZATION"
+    },
+    {
+      "name": "com.unity.ugui",
+      "expression": "2.0.0",
+      "define": "CATGAMES_HAS_UGUI"
+    }
+  ],
+  "noEngineReferences": false
+}

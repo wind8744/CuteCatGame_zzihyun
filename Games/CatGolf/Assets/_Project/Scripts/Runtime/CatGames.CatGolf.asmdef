@@ -4,9 +4,15 @@
   "references": [
     "CatGames.CatGolf.Sim",
     "CatGames.Core",
+    "CatGames.Core.Localization",
+    "CatGames.Services",
     "CatGames.UI",
     "UnityEngine.UI",
-    "Unity.InputSystem"
+    "Unity.InputSystem",
+    "Unity.TextMeshPro",
+    "Unity.Localization",
+    "Unity.ResourceManager",
+    "Unity.Addressables"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],

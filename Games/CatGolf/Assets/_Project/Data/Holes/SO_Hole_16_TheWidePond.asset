@@ -1,0 +1,18 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dfdad5f4bb5c443ed899d7eff7531867, type: 3}
+  m_Name: SO_Hole_16_TheWidePond
+  m_EditorClassIdentifier: CatGames.CatGolf::CatGames.CatGolf.Data.HoleAsset
+  _number: 16
+  _showsWholePath: 0
+  _stamp: 0x26C1DCE50BF06802
+  _text: "# \uB113\uC740 \uC5F0\uBABB / The Wide Pond\n# \uC815\uD558\uB294 \uAC83: \uB9E1\uAE38 \uACE0\uC591\uC774\nsize 9 13\npar 4\ntee -1.8 1.5\ncup 2.7 8.8\nwall high -3.8 0.4 3.8 0.4 3.8 9.8 -3.8 9.8 close\nwater rect 0.4 2.2 3.8 3.7\nwall high 1.6 4.8 1.6 9.8\n! mochi 3.0 1.2 0.75\n"

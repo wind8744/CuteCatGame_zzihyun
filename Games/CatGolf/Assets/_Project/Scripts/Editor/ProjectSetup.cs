@@ -6,15 +6,17 @@ using UnityEditor.Build;
 namespace CatGames.CatGolf.Editor
 {
     /// <summary>
-    /// 프로젝트 초기 구성을 코드로 재현한다: 폴더, 템플릿 설정의 자리, 빈 씬 하나와 빌드 등록, 플레이어 설정, 데이터 에셋.
-    /// 메뉴 또는 -executeMethod 로 부르고 여러 번 불러도 결과가 같다. Title·Game 씬, 아이콘, 언어는 S2b 에서 붙는다.
+    /// 프로젝트 초기 구성을 코드로 재현한다: 폴더, 템플릿 설정의 자리, 씬 셋과 빌드 등록, 플레이어 설정.
+    /// 메뉴 또는 -executeMethod 로 부르고 여러 번 불러도 결과가 같다. 씬의 내용은 GolfWorldBuilder 가 채운다. 아이콘은 S6 에서 붙는다.
     /// </summary>
     public static class ProjectSetup
     {
         internal const string CompanyName = "CatGames";
 
+        // 홈 화면의 이름은 언어마다 IosSubmission 이 넣는다
+        internal const string ProductName = GameName.Korean;
+
         // 가정값 (허브 머리말, M1 "가정과 정한 것"). 저장소 주인이 정하면 함께 고친다.
-        internal const string ProductName = "고양이 골프";
         internal const string BundleIdentifier = "com.catgames.catgolf";
         internal const string MinimumIosVersion = "15.0";
         internal const string Version = "1.0.0";
@@ -25,18 +27,23 @@ namespace CatGames.CatGolf.Editor
         private const string TemplateScenesFolder = "Assets/Scenes";
         private const string KeepFileName = ".gitkeep";
 
+        /// <summary>플레이어에 들어가는 씬. Boot 가 0번이다.</summary>
+        internal static string[] GameScenes()
+        {
+            return new[] { GolfPaths.BootScene, GolfPaths.TitleScene, GolfPaths.GameScene };
+        }
+
         [MenuItem("CatGames/Setup/Apply Project Setup")]
         public static void Apply()
         {
             foreach (string folder in ProjectFolders()) EnsureFolder(GolfPaths.ProjectRoot + "/" + folder);
             MoveTemplateSettings();
-            EnsureScene(GolfPaths.BootScene);
-            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(GolfPaths.BootScene, true) };
+            foreach (string path in GameScenes()) EnsureScene(path);
+            EditorBuildSettings.scenes = Array.ConvertAll(GameScenes(), path => new EditorBuildSettingsScene(path, true));
             if (AssetDatabase.IsValidFolder(TemplateScenesFolder)) AssetDatabase.DeleteAsset(TemplateScenesFolder);
 
             ApplyPlayerSettings();
             RemovePostProcessing();
-            GolfDataBuilder.Build();
             SyncKeepFiles();
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
@@ -114,7 +121,7 @@ namespace CatGames.CatGolf.Editor
         }
 
         // 빈 폴더는 .gitkeep 으로 git 에 남기고, 내용이 생긴 폴더에서는 지운다 (Unity 는 점으로 시작하는 파일을 무시한다)
-        private static void SyncKeepFiles()
+        internal static void SyncKeepFiles()
         {
             foreach (string folder in ProjectFolders())
             {

@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.13.0] - 2026-12-24
+- 에디터 어셈블리 `CatGames.Core.Localization.Editor` (Localization·Addressables·TMP 가 있을 때만): 현지화 설정·Locale·표·글꼴 표를 한 번에 갖추는 `LocalizationProject` 와 `LocalizationPlan`·`LocaleFont`, 표를 채우는 `TextTables` (`AddMissing` 은 없는 키만, `Write` 는 원천이 표 밖에 있는 글을 덮어쓴다)와 `TextLine`
+- 에디터 `KeptFiles`: 빌드가 멋대로 바꾸는 설정 파일을 끝난 뒤 되돌린다
+- 에디터 `MacPlayerBuild` (해 볼 맥 앱의 빌드 절차), `IosStoreFiles`·`IosAppName` (Xcode 프로젝트에 언어별 앱 이름, 개인정보 매니페스트, 수출 규정 답을 넣는다)
+- 있던 API 는 그대로다. CatMakja 의 같은 일을 하는 코드는 아직 옮기지 않았다
+
 ## [0.12.1] - 2026-12-22
 - 시험 도우미 `EngineRecorder`: 파일을 열지 못하면 프레임을 묶지 않는다
 - README: 환경음이 효과음의 음량을 따르는 것, 음량의 제곱, `SetSoundVolume`

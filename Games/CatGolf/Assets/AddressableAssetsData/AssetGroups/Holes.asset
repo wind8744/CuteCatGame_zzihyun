@@ -1,0 +1,203 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bbb281ee3bf0b054c82ac2347e9e782c, type: 3}
+  m_Name: Holes
+  m_EditorClassIdentifier: Unity.Addressables.Editor::UnityEditor.AddressableAssets.Settings.AddressableAssetGroup
+  m_GroupName: Holes
+  m_GUID: 4f0ccf23a95a4453b937d9cddfe607fd
+  m_SerializeEntries:
+  - m_GUID: 11b431be68f2a44b996acaddfab45090
+    m_Address: Hole_05
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 16b2ad67defe646cda6a7cc2ae4e9d81
+    m_Address: Hole_23
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 3038bff53a6fc4e9ca99ccd724770e4e
+    m_Address: Hole_35
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 305cf698f6cb9478eba68e321f0fa27f
+    m_Address: Hole_14
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 3efac4636c4ee4fefbd6a8bf235a836f
+    m_Address: Hole_34
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 44e962ddfdf3d448a9d5787b10ceb508
+    m_Address: Hole_31
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 4ae996718eb70461d813b97817e10c40
+    m_Address: Hole_15
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 4d4fac4e5bad44ab4a260caec23b9f0e
+    m_Address: Hole_03
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 530038e9e039743d1aa3604b6f1d0bfc
+    m_Address: Hole_16
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 5626f2ae02a174d68907a0587b6989fd
+    m_Address: Hole_09
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 5dade8b2828854adfb24ec34082ecdcd
+    m_Address: Hole_07
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 6c4c8a6ae69ae4767ad13ff12db76161
+    m_Address: Hole_11
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 6f55cef65d06b413eb326db44269a77d
+    m_Address: Hole_20
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 71f043c341c824e4286040e2e61f13bf
+    m_Address: Hole_04
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 7c5c0d6ff76434c7fa34eeeb991af2cc
+    m_Address: Hole_22
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 7d8cd63d8c8684304b96ca147a7cb981
+    m_Address: Hole_02
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 92117fe4ef1e84166b6b804dcbffaace
+    m_Address: Hole_29
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 921bed80cbaa8467aabfd33b40c7bdff
+    m_Address: Hole_27
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 9be5b6b2f44d5441896bfb391ac7f67e
+    m_Address: Hole_21
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 9fcbd0f5fa2644389b83ff83d2747444
+    m_Address: Hole_25
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a077c3b99500943d48a3a387dac29842
+    m_Address: Hole_30
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a51dc8f4c376f4c659858921375c574d
+    m_Address: Hole_24
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: ac90fe6c82ec84e599cb56d21fd0629c
+    m_Address: Hole_32
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: b2b34ddcfa018422b88cc41e41727c90
+    m_Address: Hole_26
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: bd568a8bbe5df4d7887a6aef1b3fe037
+    m_Address: Hole_19
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: cba92cc961d8a47f49b144de8d611773
+    m_Address: Hole_01
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e19f33b175bb34b4c8f3878f2bd97d94
+    m_Address: Hole_06
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e22d3d943a7e543ce93bb903c1500b4d
+    m_Address: Hole_18
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e3224058f5c224c75ba2054d04628c7c
+    m_Address: Hole_10
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e40cc34d4c93d4f92ae88568fd4461bd
+    m_Address: Hole_08
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e6a976f15037a497092ac6b44db8eb80
+    m_Address: Hole_13
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e7940d662a3714338b1f39e021089684
+    m_Address: Hole_33
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: eab0126f8946044868832089688d1ae5
+    m_Address: Hole_12
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: ec6242ed8e1b042b69080b9f5a414806
+    m_Address: Hole_36
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: f2be43cfe55344a8b98e7ddf1354e2e2
+    m_Address: Hole_17
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: f85ecc0363c7247dbbdd07a9b8128b1d
+    m_Address: Hole_28
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  m_ReadOnly: 0
+  m_Settings: {fileID: 11400000, guid: a605d51995309432bbb0938dfed244e8, type: 2}
+  m_SchemaSet:
+    m_Schemas:
+    - {fileID: 11400000, guid: 49195d1bdd2334e6193c61062122e1ea, type: 2}
+    - {fileID: 11400000, guid: 192bc1c003aab4f6887be3530faccfa9, type: 2}

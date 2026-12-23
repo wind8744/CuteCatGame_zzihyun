@@ -1,0 +1,33 @@
+{
+  "name": "CatGames.UI.SceneBuilding",
+  "rootNamespace": "CatGames.UI.SceneBuilding",
+  "references": [
+    "CatGames.Core",
+    "CatGames.Core.Localization",
+    "CatGames.UI",
+    "UnityEngine.UI",
+    "Unity.InputSystem",
+    "Unity.TextMeshPro",
+    "Unity.Localization",
+    "Unity.ResourceManager"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [
+    "CATGAMES_HAS_LOCALIZATION"
+  ],
+  "versionDefines": [
+    {
+      "name": "com.unity.localization",
+      "expression": "1.5.0",
+      "define": "CATGAMES_HAS_LOCALIZATION"
+    }
+  ],
+  "noEngineReferences": false
+}

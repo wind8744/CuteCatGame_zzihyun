@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.9.0] - 2026-12-24
+- 영어 글꼴 Fredoka One (`Runtime/Fonts/FNT_FredokaOne*`, TTF·TMP 정적 에셋·OFL)과 `FredokaFontBuilder`. CatMakja 안의 같은 글꼴은 그대로 두었다 (GUID 가 다르다)
+- 에디터 `TmpEssentials`: TextMeshPro 의 필수 리소스를 창 없이 들여오고 (배치 모드는 `ImportFromCommandLine`, `-quit` 없이) 한글을 띄어쓰기에서 끊게 한다
+- 에디터 어셈블리 `CatGames.UI.SceneBuilding` (Localization 이 있을 때만): 씬 빌더의 도우미 `UiSceneKit` (빈 씬 열기, 이벤트 시스템, 캔버스, 단추, 세이프에어리어)·`LabelKit` (표의 글과 언어별 글꼴을 단 라벨, 숫자 라벨)·`SceneFields` (직렬화 필드 채우기)
+
 ## [0.8.1] - 2026-12-22
 - `SettingVolume`: 첫 칸을 누르다 손가락이 조금 밀려도 0 이 되지 않고 (반 칸 넘게 나가야 0), 칸의 경계에서 단계가 떨지 않는다. 앱이 포커스를 잃으면 쥔 손가락을 놓는다
 

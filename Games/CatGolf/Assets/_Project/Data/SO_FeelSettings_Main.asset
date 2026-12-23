@@ -16,8 +16,8 @@ MonoBehaviour:
   _fullDistance: 24
   _slipTime: 0.07
   _slipDistance: 0.62
-  _holdScale: 0.2
-  _holdTime: 2.5
+  _holdScale: 0.4
+  _pullScale: 0.2
   _autoScale: 0.35
   _autoTime: 0.8
   _autoLeastRange: 3

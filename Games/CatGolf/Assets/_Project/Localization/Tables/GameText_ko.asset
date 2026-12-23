@@ -1,0 +1,175 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e9620f8c34305754d8cc9a7e49e852d9, type: 3}
+  m_Name: GameText_ko
+  m_EditorClassIdentifier: Unity.Localization::UnityEngine.Localization.Tables.StringTable
+  m_LocaleId:
+    m_Code: ko
+  m_SharedData: {fileID: 11400000, guid: 9a416fc8ab76a4e2580d758b5c498b09, type: 2}
+  m_Metadata:
+    m_Items: []
+  m_TableData:
+  - m_Id: 1936711680
+    m_Localized: "\uC2DC\uC791"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058346496
+    m_Localized: "\uD640\uC778\uB0E5"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058346497
+    m_Localized: "\uCCAB \uD1A1"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058346498
+    m_Localized: "\uD55C \uBC88 \uB354"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058346499
+    m_Localized: "\uBB38\uD2C8"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058346500
+    m_Localized: "\uCC45 \uB354\uBBF8"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058346501
+    m_Localized: "\uBCBD \uCE58\uAE30"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058346502
+    m_Localized: "\uC740\uBC15\uC9C0"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058346503
+    m_Localized: "\uBAA8\uCC0C\uC758 \uBCF5\uB3C4"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058346504
+    m_Localized: "\uB450 \uAC08\uB798"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058346505
+    m_Localized: "\uC2DD\uD0C1 \uC544\uB798"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058346506
+    m_Localized: "\uAC1C\uC6B8"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058346507
+    m_Localized: "\uB098\uBE44"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058346508
+    m_Localized: "\uBAA8\uB798\uBC2D"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058346509
+    m_Localized: "\uC12C"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058346510
+    m_Localized: "\uB098\uBE44\uC5D0\uAC8C"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058346511
+    m_Localized: "\uAC1C\uC6B8 \uB458"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058346512
+    m_Localized: "\uB113\uC740 \uC5F0\uBABB"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058346513
+    m_Localized: "\uBB3C\uAC00\uC758 \uB098\uBE44"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058346514
+    m_Localized: "\uC6B8\uD0C0\uB9AC \uAE38"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058346515
+    m_Localized: "\uC0C1\uC790 \uB458"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058346516
+    m_Localized: "\uCEA3\uB2E2"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058346517
+    m_Localized: "\uAE4C\uBBF8"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058346518
+    m_Localized: "\uBCD5"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058346519
+    m_Localized: "\uC0C1\uC790 \uB108\uBA38"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058346520
+    m_Localized: "\uBCD5\uACFC \uCEA3\uB2E2"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058346521
+    m_Localized: "\uB2F4 \uC704\uC758 \uAE4C\uBBF8"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058346522
+    m_Localized: "\uB9B4\uB808\uC774"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058346523
+    m_Localized: "\uAE34 \uACE8\uBAA9"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058346524
+    m_Localized: "\uAE30\uC6B8\uC5B4\uC9C4 \uB545"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058346525
+    m_Localized: "\uB193\uC544\uC8FC\uAE30"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058346526
+    m_Localized: "\uBC99\uCEE4\uC640 \uAC1C\uC6B8"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058346527
+    m_Localized: "\uC5B8\uB355 \uC704\uC758 \uAE4C\uBBF8"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058346528
+    m_Localized: "\uD574 \uB728\uB294 \uCABD"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058346529
+    m_Localized: "\uB3C4\uC2DC\uB77D \uC790\uB9AC"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058346530
+    m_Localized: "\uCE74\uD2B8\uC758 \uC0C1\uC790"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058346531
+    m_Localized: "\uBAA8\uB450 \uBAA8\uC778 \uD640"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2058346532
+    m_Localized: "\uB9C8\uC9C0\uB9C9 \uD640"
+    m_Metadata:
+      m_Items: []
+  references:
+    version: 2
+    RefIds: []

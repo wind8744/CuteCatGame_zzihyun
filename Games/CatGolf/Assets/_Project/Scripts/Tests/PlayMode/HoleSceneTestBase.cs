@@ -1,23 +1,29 @@
 #if UNITY_EDITOR
 using System;
 using System.Collections;
+using System.IO;
 using NUnit.Framework;
-using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
+using UnityEngine.Localization.Settings;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
+using CatGames.CatGolf.Core;
 using CatGames.CatGolf.Play;
-using CatGames.CatGolf.Proto;
 using CatGames.CatGolf.Sim;
+using CatGames.CatGolf.UI;
+using CatGames.Core;
+using CatGames.Core.Save;
+using CatGames.Core.Scenes;
+using CatGames.Core.Settings;
 using Object = UnityEngine.Object;
 using TouchPhase = UnityEngine.InputSystem.TouchPhase;
 
 namespace CatGames.CatGolf.Tests.PlayMode
 {
     /// <summary>
-    /// 임시 판의 씬을 실제로 불러와 가상 터치와 마우스로 하는 테스트의 바탕. 이 씬은 저장을 쓰지 않는다.
+    /// 실제 Boot·Title·Game 씬을 불러와 가상 터치와 마우스로 하는 테스트의 바탕. 씬을 열기 전에 게임의 등록 경로를 임시 폴더로 먼저 돌려 실제 저장 폴더에 닿지 않는다.
     /// 자리는 화면의 mm 로 준다: 화면이 어떤 크기든 폰을 쥔 손과 같은 거리다.
     /// </summary>
     public abstract class HoleSceneTestBase
@@ -25,17 +31,16 @@ namespace CatGames.CatGolf.Tests.PlayMode
         protected const int First = 1;
         protected const int Second = 2;
 
-        private const string ScenePath = "Assets/_Project/Scenes/ProtoHole.unity";
-
         // 390×844 pt 인 폰의 화면 높이 (mm)
         protected const float PhoneHeight = 131.5f;
         private const float TimeoutSeconds = 30f;
 
+        private string _dataRoot;
         private InputSettings.BackgroundBehavior _previousBackgroundBehavior;
         private InputSettings.EditorInputBehaviorInPlayMode _previousEditorBehavior;
 
         protected HoleRunner Runner { get; private set; }
-        protected ProtoGame Game { get; private set; }
+        protected GameScreen Game { get; private set; }
         protected Touchscreen Screen { get; private set; }
         protected Mouse Mouse { get; private set; }
         protected Keyboard Keyboard { get; private set; }
@@ -58,48 +63,84 @@ namespace CatGames.CatGolf.Tests.PlayMode
             Mouse = InputSystem.AddDevice<Mouse>("GolfTestMouse");
             Keyboard = InputSystem.AddDevice<Keyboard>("GolfTestKeyboard");
             Time.timeScale = 1f;
+            _dataRoot = Path.Combine(Application.temporaryCachePath, "PlayModeTests", Guid.NewGuid().ToString("N"));
+            ColdStart(SystemLanguage.English);
         }
 
         [UnityTearDown]
         public IEnumerator CleanUp()
         {
             Time.timeScale = 1f;
+            string savePath = Services.TryGet(out SaveSystem saves) ? saves.FilePath : null;
+            string settingsPath = Services.TryGet(out DeviceSettings device) ? device.FilePath : null;
+            if (Services.TryGet(out ISceneFlow flow)) yield return WaitUntil(() => !flow.IsLoading, "씬 로드의 끝");
             InputSystem.RemoveDevice(Screen);
             InputSystem.RemoveDevice(Mouse);
             InputSystem.RemoveDevice(Keyboard);
             InputSettings settings = InputSystem.settings;
             settings.backgroundBehavior = _previousBackgroundBehavior;
             settings.editorInputBehaviorInPlayMode = _previousEditorBehavior;
+
             // 씬을 열지 않고 건너뛴 테스트에서는 활성 씬이 테스트 실행기의 것이다. 지우면 실행기가 멎는다.
-            if (Runner == null) yield break;
-            foreach (GameObject root in SceneManager.GetActiveScene().GetRootGameObjects()) Object.Destroy(root);
-            yield return null;
+            if (IsGameScene(SceneManager.GetActiveScene().name))
+            {
+                foreach (GameObject root in SceneManager.GetActiveScene().GetRootGameObjects()) Object.Destroy(root);
+                yield return null;
+            }
+
+            Services.Clear();
+            LocalizationSettings.Instance.ResetState();
+            if (Directory.Exists(_dataRoot)) Directory.Delete(_dataRoot, true);
+
+            // 정리한 뒤에 단언한다. 여기서 실패해도 다음 테스트는 깨끗하게 시작한다.
+            StringAssert.StartsWith(_dataRoot, savePath, "게임 저장이 임시 폴더 밖에 있었다");
+            StringAssert.StartsWith(_dataRoot, settingsPath, "기기 설정이 임시 폴더 밖에 있었다");
         }
 
-        /// <summary>씬을 불러오고 그 번호의 홀을 연다.</summary>
+        /// <summary>앱을 새로 켠 상태로 만든다: 서비스를 비우고 임시 폴더로 등록하고 시작 언어를 다시 고르게 한다. 그다음 씬을 연다.</summary>
+        protected void ColdStart(SystemLanguage deviceLanguage)
+        {
+            Services.Clear();
+            Services.Register<ISystemLanguageSource>(new FixedLanguageSource(deviceLanguage));
+            GameServices.EnsureRegistered(_dataRoot);
+            LocalizationSettings.Instance.ResetState();
+        }
+
+        /// <summary>Game 씬을 그 번호의 홀로 연다.</summary>
         protected IEnumerator LoadHole(int number)
         {
-            yield return EditorSceneManager.LoadSceneAsyncInPlayMode(ScenePath, new LoadSceneParameters(LoadSceneMode.Single));
+            Services.Get<GameFlow>().HoleNumber = number;
+            yield return SceneManager.LoadSceneAsync(SceneNames.Game, LoadSceneMode.Single);
+            yield return FindHole();
+            Assert.AreEqual(number, Game.HoleNumber);
+        }
+
+        /// <summary>열려 있는 Game 씬의 홀을 잡는다. 화면의 크기와 상관없이 폰의 mm 로 재게 한다.</summary>
+        protected IEnumerator FindHole()
+        {
             yield return null;
             Runner = Object.FindAnyObjectByType<HoleRunner>();
-            Game = Object.FindAnyObjectByType<ProtoGame>();
-            Assert.IsNotNull(Runner, "씬에 HoleRunner 가 없다. CatGames > Setup > Rebuild Proto Hole Scene 을 돌린다");
+            Game = Object.FindAnyObjectByType<GameScreen>();
+            Assert.IsNotNull(Runner, "씬에 HoleRunner 가 없다. CatGames > Golf > Rebuild World 를 돌린다");
             yield return WaitUntil(() => Play != null, "첫 홀");
             Runner.PixelsPerMillimeter = UnityEngine.Screen.height / PhoneHeight;
             Middle = new Vector2(UnityEngine.Screen.width, UnityEngine.Screen.height) * 0.5f;
-            yield return OpenHole(number);
+            yield return null;
         }
 
-        protected IEnumerator OpenHole(int number)
+        /// <summary>그 이름의 UI 를 다른 손가락으로 짧게 누른다.</summary>
+        protected IEnumerator TapButton(string name)
         {
-            for (int i = 0; i < Game.HoleCount; i++)
-            {
-                Game.Open(i);
-                if (Game.HoleNumber == number) break;
-            }
+            GameObject button = GameObject.Find(name);
+            Assert.IsNotNull(button, name);
+            Vector2 pixel = button.transform.position;
+            yield return TouchAt(Second, TouchPhase.Began, pixel);
+            yield return TouchAt(Second, TouchPhase.Ended, pixel);
+        }
 
-            Assert.AreEqual(number, Game.HoleNumber);
-            yield return null;
+        private static bool IsGameScene(string name)
+        {
+            return name == SceneNames.Boot || name == SceneNames.Title || name == SceneNames.Game;
         }
 
         /// <summary>한 손가락의 일을 보내고 한 프레임 지낸다. offset 은 화면 가운데에서 mm 다.</summary>

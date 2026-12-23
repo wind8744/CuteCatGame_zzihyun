@@ -53,6 +53,17 @@ namespace CatGames.CatGolf.Bots
             return "| " + string.Join(" | ", cells) + " |";
         }
 
+        /// <summary>검증 도장 옆에 적는 잰 값 한 줄 (StampBook).</summary>
+        public static string FormatNote(HoleReport report)
+        {
+            PlanResult full = report.Plan(PlanPolicy.Full);
+            string ace = report.IsLong && full != null
+                ? "두 타 " + Percent(full.TwoStrokeShare)
+                : "한 수 " + Percent(report.ExpertAce) + "/" + Percent(report.HumanAce) + "/" + Percent(report.NoviceAce);
+            return "파 " + report.Par + ", " + ace + ", 덮치기 없이 " + Percent(report.HumanWithoutPounce) + ", 파+1 안 " + Percent(report.Sight.SafeShare)
+                + ", 못 끝낸 판 " + (report.SightWithoutPounce.Unfinished + report.Sight.Unfinished);
+        }
+
         /// <summary>덮치기가 하는 일 (M1 §7.3): 계획하는 봇 다섯의 평균. 첫 톡의 홀처럼 덮치기 없이도 한 타에 되는 홀은 names 로 뺀다.</summary>
         public static string FormatPlans(IReadOnlyList<HoleReport> reports, Predicate<string> isSkipped)
         {

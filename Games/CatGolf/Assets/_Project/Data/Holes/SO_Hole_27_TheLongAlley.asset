@@ -1,0 +1,18 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dfdad5f4bb5c443ed899d7eff7531867, type: 3}
+  m_Name: SO_Hole_27_TheLongAlley
+  m_EditorClassIdentifier: CatGames.CatGolf::CatGames.CatGolf.Data.HoleAsset
+  _number: 27
+  _showsWholePath: 0
+  _stamp: 0x9946413386DE20DA
+  _text: "# \uAE34 \uACE8\uBAA9 / The Long Alley\n# \uC815\uD558\uB294 \uAC83: \uC138\uC6B8 \uACF3\nsize 9 14\npar 5\ntee -2.6 1.5\ncup -2.6 12.3\nwall high -3.8 0.4 3.8 0.4 3.8 13.4 -3.8 13.4 close\nwall high -3.8 5.4 3.8 5.4\ntele 2.6 3.0 -2.4 6.4 90\nwall high -0.8 5.4 -0.8 8.6\nwall high -3.8 10.2 0.4 10.2\nkkami 2.6 12.0 0.9 180 6.0\nsun rect -0.8 5.4 3.8 8.4\n"

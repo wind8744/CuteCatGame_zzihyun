@@ -4,6 +4,7 @@ using UnityEditor;
 using UnityEngine;
 using CatGames.CatGolf.Data;
 using CatGames.CatGolf.Sim;
+using Object = UnityEngine.Object;
 
 namespace CatGames.CatGolf.Editor
 {
@@ -25,9 +26,18 @@ namespace CatGames.CatGolf.Editor
 
             serialized.ApplyModifiedPropertiesWithoutUndo();
 
-            // 손가락과 시간의 시작값은 코드의 기본값이다
-            LoadOrCreate<FeelSettingsAsset>(GolfPaths.FeelSettings);
+            ResetToDefaults(LoadOrCreate<FeelSettingsAsset>(GolfPaths.FeelSettings));
             AssetDatabase.SaveAssets();
+        }
+
+        // 손가락과 시간의 수치는 코드의 기본값이 원천이다. 에셋에 남은 옛 값과 없어진 칸을 지운다.
+        private static void ResetToDefaults(FeelSettingsAsset asset)
+        {
+            var defaults = ScriptableObject.CreateInstance<FeelSettingsAsset>();
+            defaults.name = asset.name;
+            EditorUtility.CopySerializedIfDifferent(defaults, asset);
+            Object.DestroyImmediate(defaults);
+            EditorUtility.SetDirty(asset);
         }
 
         internal static T LoadOrCreate<T>(string path) where T : ScriptableObject

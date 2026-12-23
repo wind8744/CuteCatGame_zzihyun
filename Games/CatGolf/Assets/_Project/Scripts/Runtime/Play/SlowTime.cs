@@ -6,14 +6,14 @@ namespace CatGames.CatGolf.Play
 {
     /// <summary>
     /// 덮칠 때의 느린 시간 (허브 §6.3 의 3, 7). 화면의 시간이 틱으로 바뀌는 빠르기만 정한다: 틱의 수와 결과는 그대로다.
-    /// 남은 시간은 모두 실제 시간(초)이고 한 타마다 새로 준다.
+    /// 누르고 있는 동안에는 한도가 없다. 저절로 느려지기만 실제 시간(초)으로 끝나고 한 타마다 새로 준다.
     /// </summary>
     public sealed class SlowTime
     {
         private readonly FeelSettingsAsset _feel;
-        private float _holdLeft;
         private float _autoLeft;
         private bool _canAuto;
+        private bool _hasPulled;
 
         public SlowTime(FeelSettingsAsset feel)
         {
@@ -26,9 +26,22 @@ namespace CatGames.CatGolf.Play
         /// <summary>톡을 쳤다.</summary>
         public void Begin(double range)
         {
-            _holdLeft = _feel.HoldTime;
             _autoLeft = 0f;
             _canAuto = IsAutoOn && range >= _feel.AutoLeastRange;
+        }
+
+        /// <summary>덮치기를 새로 눌렀다. 아직 당기지 않았다.</summary>
+        public void Hold()
+        {
+            _hasPulled = false;
+        }
+
+        /// <summary>
+        /// 쥔 손가락이 당겼다. 뗄 때까지 더 느리다: 다시 가운데로 돌아와도 그대로라 당김의 문턱에서 빠르기가 떨리지 않는다.
+        /// </summary>
+        public void Pull()
+        {
+            _hasPulled = true;
         }
 
         /// <summary>한 틱이 지났다. 이 타에서 처음 닿게 되는 순간이면 저절로 느려진다.</summary>
@@ -44,12 +57,6 @@ namespace CatGames.CatGolf.Play
         /// <summary>지금 시간이 흐르는 배율. left 는 이 배율이 저절로 끝날 때까지의 실제 시간이다.</summary>
         public float GetScale(Stroke stroke, out float left)
         {
-            if (IsHoldSlow(stroke))
-            {
-                left = _holdLeft;
-                return _feel.HoldScale;
-            }
-
             if (IsAutoSlow(stroke))
             {
                 left = _autoLeft;
@@ -57,19 +64,14 @@ namespace CatGames.CatGolf.Play
             }
 
             left = float.MaxValue;
-            return 1f;
+            if (!stroke.IsAimingPounce) return 1f;
+            return _hasPulled ? _feel.PullScale : _feel.HoldScale;
         }
 
         /// <summary>실제 시간이 흘렀다.</summary>
         public void Pass(Stroke stroke, float seconds)
         {
-            if (IsHoldSlow(stroke)) _holdLeft = Math.Max(0f, _holdLeft - seconds);
-            else if (IsAutoSlow(stroke)) _autoLeft = Math.Max(0f, _autoLeft - seconds);
-        }
-
-        private bool IsHoldSlow(Stroke stroke)
-        {
-            return stroke.IsAimingPounce && _holdLeft > 0f;
+            if (IsAutoSlow(stroke)) _autoLeft = Math.Max(0f, _autoLeft - seconds);
         }
 
         private bool IsAutoSlow(Stroke stroke)

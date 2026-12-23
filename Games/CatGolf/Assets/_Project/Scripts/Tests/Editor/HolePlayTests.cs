@@ -51,7 +51,7 @@ namespace CatGames.CatGolf.Tests.Editor
         }
 
         [Test]
-        public void Hold_InReach_SlowsForItsBudgetOnlyOncePerStroke()
+        public void Hold_InReach_IsSlowForAsLongAsItIsHeld()
         {
             HolePlay play = Open(2);
             Tap(play, LongPull);
@@ -59,18 +59,48 @@ namespace CatGames.CatGolf.Tests.Editor
             float slow = 0f;
             while (play.Session.IsRolling)
             {
-                if (play.TimeScale < 1f)
-                {
-                    Assert.AreEqual(_feel.HoldScale, play.TimeScale);
-                    slow += Frame;
-                }
-
+                bool isInReach = play.Session.Stroke.IsAimingPounce;
+                Assert.AreEqual(isInReach ? _feel.HoldScale : 1f, play.TimeScale);
+                if (isInReach) slow += Frame;
                 play.Advance(Frame);
             }
 
-            Assert.AreEqual(_feel.HoldTime, slow, 2f * Frame);
+            Assert.Greater(slow, 1f, "전제: 한참 닿아 있었다");
             Assert.IsFalse(play.IsHeld, "누른 채 공이 서면 그 손가락은 끝난다");
             Assert.IsFalse(play.Session.Stroke.HasPounced);
+        }
+
+        [Test]
+        public void Pull_WhileHeld_IsSlowerUntilTheFingerLifts()
+        {
+            HolePlay play = Open(2);
+            Tap(play, LongPull);
+            play.Press(Vector2.zero, _time);
+            while (!play.Session.Stroke.IsAimingPounce) play.Advance(Frame);
+            Assert.AreEqual(_feel.HoldScale, play.TimeScale);
+
+            play.Move(new Vector2(-9f, 3f), _time += 0.1);
+            Assert.AreEqual(_feel.PullScale, play.TimeScale);
+            play.Move(Vector2.zero, _time += 0.1);
+            Assert.AreEqual(PounceKind.Catch, play.Pounce.Kind);
+            Assert.AreEqual(_feel.PullScale, play.TimeScale, "당김의 문턱을 오가도 빠르기가 떨리지 않는다");
+
+            play.Drop();
+            play.Press(Vector2.zero, _time += 0.1);
+            Assert.AreEqual(_feel.HoldScale, play.TimeScale, "새로 누르면 처음부터다");
+        }
+
+        [Test]
+        public void Pull_BeforeInReach_IsSlowerFromTheFirstReach()
+        {
+            HolePlay play = Open(2);
+            Tap(play, LongPull);
+            play.Press(Vector2.zero, _time);
+            play.Move(new Vector2(-9f, 3f), _time += 0.1);
+            Assert.AreEqual(1f, play.TimeScale, "아직 안 닿으면 제 빠르기다");
+            while (!play.Session.Stroke.IsAimingPounce) play.Advance(Frame);
+
+            Assert.AreEqual(_feel.PullScale, play.TimeScale);
         }
 
         [Test]

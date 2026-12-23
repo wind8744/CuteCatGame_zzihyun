@@ -4,8 +4,11 @@ using System.Collections;
 using System.IO;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
-using UnityEngine.UI;
+using CatGames.CatGolf.Core;
+using CatGames.CatGolf.Data;
+using TMPro;
 using Object = UnityEngine.Object;
 using TouchPhase = UnityEngine.InputSystem.TouchPhase;
 
@@ -37,9 +40,7 @@ namespace CatGames.CatGolf.Tests.PlayMode
         [UnityTest]
         public IEnumerator Capture_Hole_KeyMoments([Values(1, 2, 3, 4, 6, 11, 20, 22, 36)] int number)
         {
-            _folder = Environment.GetEnvironmentVariable(DirVariable);
-            if (string.IsNullOrEmpty(_folder)) Assert.Ignore(DirVariable + " 이 없다");
-            Directory.CreateDirectory(_folder);
+            OpenFolder();
             _number = number;
             yield return LoadHole(number);
             UsePhoneScreen();
@@ -52,7 +53,7 @@ namespace CatGames.CatGolf.Tests.PlayMode
             for (int i = 0; i < Tries && !Play.Session.IsHoled; i++)
             {
                 // 앞 판의 길이 그림에 섞이지 않게 홀을 새로 연다
-                if (i > 0) Game.Open(Game.Index);
+                if (i > 0) Game.Open(Game.HoleNumber);
                 yield return Touch(First, TouchPhase.Began, Vector2.zero);
                 yield return Touch(First, TouchPhase.Moved, pull);
                 if (i == 0)
@@ -83,6 +84,27 @@ namespace CatGames.CatGolf.Tests.PlayMode
             yield return Save(6);
         }
 
+        /// <summary>타이틀 (두 언어)과 서른여섯 홀의 치기 전 모습. 도형이 빠진 장치와 넘치는 이름을 눈으로 찾는다.</summary>
+        [UnityTest]
+        public IEnumerator Capture_TitleAndEveryHole_AtRest([Values(SystemLanguage.Korean, SystemLanguage.English)] SystemLanguage language)
+        {
+            OpenFolder();
+            ColdStart(language);
+            yield return SceneManager.LoadSceneAsync(SceneNames.Title, LoadSceneMode.Single);
+            yield return null;
+            UsePhoneScreen();
+            yield return SavePicture("title_" + language);
+            _camera.targetTexture = null;
+            yield return LoadHole(HoleNumbers.First);
+            UsePhoneScreen();
+            for (int number = HoleNumbers.First; number <= HoleNumbers.Last; number++)
+            {
+                Game.Open(number);
+                yield return null;
+                yield return SavePicture("rest_" + language + "_" + number.ToString("00"));
+            }
+        }
+
         [TearDown]
         public void ReleaseTexture()
         {
@@ -92,11 +114,18 @@ namespace CatGames.CatGolf.Tests.PlayMode
             Object.Destroy(_texture);
         }
 
+        private void OpenFolder()
+        {
+            _folder = Environment.GetEnvironmentVariable(DirVariable);
+            if (string.IsNullOrEmpty(_folder)) Assert.Ignore(DirVariable + " 이 없다");
+            Directory.CreateDirectory(_folder);
+        }
+
         // 카메라와 캔버스를 폰 크기의 그림에 그린다. 손가락의 자리도 그 그림의 픽셀로 준다.
         private void UsePhoneScreen()
         {
             _camera = Camera.main;
-            _texture = new RenderTexture(Width, Height, DepthBits) { antiAliasing = 4 };
+            if (_texture == null) _texture = new RenderTexture(Width, Height, DepthBits) { antiAliasing = 4 };
             _camera.targetTexture = _texture;
             foreach (Canvas canvas in Object.FindObjectsByType<Canvas>())
             {
@@ -108,13 +137,18 @@ namespace CatGames.CatGolf.Tests.PlayMode
             }
 
             // 글자는 바뀐 배율로 다시 그려야 또렷하다
-            foreach (Text text in Object.FindObjectsByType<Text>()) text.FontTextureChanged();
+            foreach (TMP_Text text in Object.FindObjectsByType<TMP_Text>()) text.SetAllDirty();
 
-            Runner.PixelsPerMillimeter = Height / PhoneHeight;
+            if (Runner != null) Runner.PixelsPerMillimeter = Height / PhoneHeight;
             Middle = new Vector2(Width * 0.5f, Height * ThumbHeight);
         }
 
         private IEnumerator Save(int moment)
+        {
+            yield return SavePicture("h" + _number + "_" + moment);
+        }
+
+        private IEnumerator SavePicture(string name)
         {
             // 멈춘 채 두 프레임을 보내야 지금의 상태가 그려져 있다
             float speed = Time.timeScale;
@@ -128,7 +162,7 @@ namespace CatGames.CatGolf.Tests.PlayMode
             var picture = new Texture2D(Width, Height, TextureFormat.RGB24, false);
             picture.ReadPixels(new Rect(0, 0, Width, Height), 0, 0);
             picture.Apply();
-            File.WriteAllBytes(Path.Combine(_folder, "h" + _number + "_" + moment + ".png"), picture.EncodeToPNG());
+            File.WriteAllBytes(Path.Combine(_folder, name + ".png"), picture.EncodeToPNG());
             RenderTexture.active = previous;
             Object.Destroy(picture);
             Time.timeScale = speed;

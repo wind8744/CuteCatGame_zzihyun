@@ -8,5 +8,13 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/_Project/Scenes/Boot.unity
     guid: d2155ccdf2fe648d4ae05bef05504f85
+  - enabled: 1
+    path: Assets/_Project/Scenes/Title.unity
+    guid: 24474ed5dfbc6441e927b7cdda3b1565
+  - enabled: 1
+    path: Assets/_Project/Scenes/Game.unity
+    guid: 00597577bc6f34916a219d2ad3e439c2
   m_configObjects:
+    com.unity.addressableassets: {fileID: 11400000, guid: f6a6c809b7348454db811357f90133a7, type: 2}
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}
+    com.unity.localization.settings: {fileID: 11400000, guid: cf61a64ef00524f18ab735c49a201a13, type: 2}
