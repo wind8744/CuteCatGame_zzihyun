@@ -48,6 +48,12 @@ namespace CatGames.CatVillage.Editor
         private const float LineGapSeconds = 20f;
         private const int LineHoldDays = 2;
 
+        // 한 줄은 3초 (HintSeconds) 떠 있다. 거의 끝까지 떠 있어야 읽은 것이다.
+        private const float LineReadSeconds = 2.5f;
+
+        // 게시판 앞에서 할 말은 게시판이 화면에 있는 동안에만 말이 된다 (SE 의 화면 높이가 9칸쯤이다).
+        private const float LineReachCells = 6f;
+
         // 재화를 다 모은 뒤 의뢰의 작물 스물을 심어 거두기까지 닷새쯤이고, 그 배를 남긴다.
         private const int SavingDays = 10;
         private const int RepeatPresses = 3;
@@ -86,6 +92,7 @@ namespace CatGames.CatVillage.Editor
         {
             return new[]
             {
+                new GuideLine("sleep", GuideLineKind.Sleep),
                 new GuideLine("fishing", GuideLineKind.Fishing),
                 new GuideLine("seasonEnd", GuideLineKind.SeasonEnd),
                 new GuideLine("pet", GuideLineKind.Pet),
@@ -235,6 +242,8 @@ namespace CatGames.CatVillage.Editor
             SetFloat(settings, "_nudgeSeconds", NudgeSeconds);
             SetFloat(settings, "_lineGapSeconds", LineGapSeconds);
             SetInt(settings, "_lineHoldDays", LineHoldDays);
+            SetFloat(settings, "_lineReadSeconds", LineReadSeconds);
+            SetFloat(settings, "_lineReachCells", LineReachCells);
             SetInt(settings, "_savingDays", SavingDays);
             SetInt(settings, "_repeatPresses", RepeatPresses);
             SetFloat(settings, "_pointerStep", PointerStep);

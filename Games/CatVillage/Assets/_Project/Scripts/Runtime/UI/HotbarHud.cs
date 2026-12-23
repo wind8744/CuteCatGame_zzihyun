@@ -8,6 +8,7 @@ using CatGames.CatVillage.Core;
 using CatGames.CatVillage.Data;
 using CatGames.Core;
 using CatGames.Core.Events;
+using CatGames.Core.Settings;
 using TMPro;
 using TouchPhase = UnityEngine.InputSystem.TouchPhase;
 
@@ -73,6 +74,8 @@ namespace CatGames.CatVillage.UI
         [SerializeField] private TMP_Text _gainCount;
         [Tooltip("The collapsed slot picture that bounces when something goes into the bag.")]
         [SerializeField] private RectTransform _bounce;
+        [Tooltip("The touch area of the action button. While something is being picked, pressing it again does not fold the bag.")]
+        [SerializeField] private Graphic _actionArea;
 
         private EventBus _bus;
         private UnityAction[] _slotClickActions;
@@ -84,6 +87,11 @@ namespace CatGames.CatVillage.UI
 
         // 또렷하게 그린 칸들 (i 번째 비트가 칸 i). 씨앗을 고르는 동안만 AllSlots 가 아니다.
         private int _brightSlots = AllSlots;
+
+        // 고르라고 펼친 판이 떠 있다 (심을 씨앗, 상자에 팔 것). 그동안 고를 칸의 그림이 숨 쉬듯 커진다.
+        private bool _isChoosing;
+        private float _pulseClock;
+        private DeviceSettings _device;
 
         // 찬 칸의 수 (빈 칸이 아닌 칸). 접힌 칸의 가방 글자가 이것을 보인다. 바뀔 때만 글자를 다시 만든다.
         private int _filledCount;
@@ -110,6 +118,9 @@ namespace CatGames.CatVillage.UI
         /// <summary>칸의 판이 펼쳐져 있으면 true.</summary>
         public bool IsExpanded { get; private set; }
 
+        /// <summary>고르라고 펼친 판이 떠 있으면 true (심을 씨앗, 상자에 팔 것).</summary>
+        public bool IsChoosing => _isChoosing;
+
         /// <summary>접힌 칸(지금 든 것)에 보이는 아이콘. 든 것이 없으면 null.</summary>
         public Sprite HeldIcon => _heldIcon.enabled ? _heldIcon.sprite : null;
 
@@ -134,6 +145,7 @@ namespace CatGames.CatVillage.UI
         private void Awake()
         {
             _bus = Services.Get<EventBus>();
+            Services.TryGet(out _device);
             _toggleRect = (RectTransform)_toggleButton.transform;
             _canvas = GetComponentInParent<Canvas>().rootCanvas;
             _press = _pressAction.action.Clone();
@@ -171,7 +183,7 @@ namespace CatGames.CatVillage.UI
             _press.Enable();
             _move.started += OnControlStarted;
             _move.Enable();
-            _act.started += OnControlStarted;
+            _act.started += OnActStarted;
             _act.Enable();
             _bus.Subscribe<HotbarSlotChanged>(OnHotbarSlotChanged);
             _bus.Subscribe<HotbarSelectionChanged>(OnHotbarSelectionChanged);
@@ -180,6 +192,7 @@ namespace CatGames.CatVillage.UI
             _bus.Subscribe<SeedChoiceRequested>(OnSeedChoiceRequested);
             _bus.Subscribe<ShipChoiceRequested>(OnShipChoiceRequested);
             _bus.Subscribe<ControlsLockChanged>(OnControlsLockChanged);
+            _bus.Subscribe<ActionOfferChanged>(OnActionOfferChanged);
         }
 
         private void OnDisable()
@@ -194,7 +207,7 @@ namespace CatGames.CatVillage.UI
             _press.Disable();
             _move.started -= OnControlStarted;
             _move.Disable();
-            _act.started -= OnControlStarted;
+            _act.started -= OnActStarted;
             _act.Disable();
             _bus.Unsubscribe<HotbarSlotChanged>(OnHotbarSlotChanged);
             _bus.Unsubscribe<HotbarSelectionChanged>(OnHotbarSelectionChanged);
@@ -203,12 +216,18 @@ namespace CatGames.CatVillage.UI
             _bus.Unsubscribe<SeedChoiceRequested>(OnSeedChoiceRequested);
             _bus.Unsubscribe<ShipChoiceRequested>(OnShipChoiceRequested);
             _bus.Unsubscribe<ControlsLockChanged>(OnControlsLockChanged);
+            _bus.Unsubscribe<ActionOfferChanged>(OnActionOfferChanged);
             HideGain();
         }
 
-        // 떠 있는 "+N" 과 튐만 흘린다. 둘 다 없으면 비교 두 번으로 끝난다. 할당하지 않는다.
+        // 고를 칸의 숨쉬기와, 떠 있는 "+N" 과 튐만 흘린다. 셋 다 없으면 비교 세 번으로 끝난다. 할당하지 않는다.
         private void Update()
         {
+            if (_isChoosing)
+            {
+                Pulse(Time.unscaledDeltaTime);
+            }
+
             if (_gainRemaining <= 0f && _bounceRemaining <= 0f)
             {
                 return;
@@ -299,8 +318,15 @@ namespace CatGames.CatVillage.UI
             return (_brightSlots & (1 << index)) == 0;
         }
 
+        /// <summary>그 칸의 그림이 지금 커진 배율. 고르는 동안이 아니면 1.</summary>
+        public float GetIconScale(int index)
+        {
+            return _slotIcons[index].rectTransform.localScale.x;
+        }
+
         private void SetExpanded(bool expanded)
         {
+            EndChoice();
             SetBrightSlots(AllSlots);
             if (expanded)
             {
@@ -375,6 +401,13 @@ namespace CatGames.CatVillage.UI
                 return;
             }
 
+            // 고르라고 펼친 판은 동작 버튼을 다시 눌러도 그대로다: 접었다가 다음 프레임에 다시 펼치면 깜빡이기만 한다.
+            if (_isChoosing && _actionArea != null && RectTransformUtility.RectangleContainsScreenPoint(
+                    _actionArea.rectTransform, screenPosition, eventCamera, _actionArea.raycastPadding))
+            {
+                return;
+            }
+
             // 다른 손가락이 아직 칸을 누르고 있으면 그 손가락이 떼어 고를 수 있게 접지 않는다 (두 엄지로 번갈아 누를 때).
             if (IsHoldingInside())
             {
@@ -382,6 +415,15 @@ namespace CatGames.CatVillage.UI
             }
 
             SetExpanded(false);
+        }
+
+        // 동작이 시작됐다: 걷기와 같되, 고르라고 펼친 판은 접지 않는다 (그 누름은 다시 고르라는 말이 된다).
+        private void OnActStarted(InputAction.CallbackContext context)
+        {
+            if (!_isChoosing)
+            {
+                OnControlStarted(context);
+            }
         }
 
         // 걷기(Move)나 동작(Act)이 시작됐다: 키보드·게임패드도 화면 조이스틱·동작 버튼처럼 펼친 판을 접는다.
@@ -563,19 +605,73 @@ namespace CatGames.CatVillage.UI
         }
 
         // 심을 씨앗이나 상자에 팔 것을 고르라고 한다: 판을 펼치고 고를 칸만 또렷하게 둔다. 소리는 손가락으로 펼친 것과 같다.
+        // 이미 그렇게 펼쳐져 있으면 (버튼을 또 눌렀다) 판은 그대로 두고 고를 칸을 처음부터 다시 키운다.
         private void OpenToChoose(int slotMask)
         {
-            SetExpanded(true);
+            if (!_isChoosing || !IsExpanded)
+            {
+                // 고르기가 끝났다는 알림이 방금 뜬 고르라는 글을 내리지 않게, 앞의 고르기는 조용히 잇는다.
+                _isChoosing = false;
+                SetExpanded(true);
+            }
+
+            ScaleBrightIcons(1f);
             SetBrightSlots(slotMask);
+            _isChoosing = true;
+            _pulseClock = 0f;
             _bus.Publish(new ButtonPressed(ButtonKind.Tap));
         }
 
-        // 창이나 잠이 끼어들면 고르기는 끝난 것이다 (하룻밤 뒤에는 계절이 바뀌어 옅은 칸이 틀릴 수 있다).
+        // 고를 칸의 그림이 커졌다 돌아온다. 흔들림을 줄이는 설정이면 옅은 칸들 사이의 또렷함만으로 알린다.
+        private void Pulse(float seconds)
+        {
+            if (_device != null && _device.IsReduceShakeOn)
+            {
+                return;
+            }
+
+            _pulseClock = Mathf.Repeat(_pulseClock + seconds, _settings.SlotPulseSeconds);
+            ScaleBrightIcons(Mathf.Lerp(1f, _settings.SlotPulseScale, Mathf.Sin(_pulseClock / _settings.SlotPulseSeconds * Mathf.PI)));
+        }
+
+        private void ScaleBrightIcons(float scale)
+        {
+            var size = new Vector3(scale, scale, 1f);
+            for (int i = 0; i < _slotIcons.Length; i++)
+            {
+                if (!IsDimmed(i))
+                {
+                    _slotIcons[i].rectTransform.localScale = size;
+                }
+            }
+        }
+
+        // 판이 접히거나 새로 펼쳐진다. 고르는 중이었으면 끝났다고 알린다 (고르라는 글이 내려간다).
+        private void EndChoice()
+        {
+            ScaleBrightIcons(1f);
+            if (_isChoosing)
+            {
+                _isChoosing = false;
+                _bus.Publish(new BagChoiceEnded());
+            }
+        }
+
+        // 창이나 잠이 끼어들면 고르기는 끝난 것이다 (하룻밤 뒤에는 계절이 바뀌어 옅은 칸이 틀릴 수 있다). 창 뒤에 고르라는 판을 남기지 않는다.
         private void OnControlsLockChanged(ControlsLockChanged changed)
         {
-            if (changed.IsLocked)
+            if (changed.IsLocked && _isChoosing)
             {
-                SetBrightSlots(AllSlots);
+                SetExpanded(false);
+            }
+        }
+
+        // 고르는 사이에 할 일이 달라졌다 (이웃이 앞에 왔다). 버튼을 눌러도 접히지 않으므로 여기서 접는다. 고르는 손가락이 칸에 있으면 두고, 떼면 고르기로 끝난다.
+        private void OnActionOfferChanged(ActionOfferChanged changed)
+        {
+            if (_isChoosing && changed.Detail != ActionDetail.OpensBag && !IsHoldingInside())
+            {
+                SetExpanded(false);
             }
         }
 

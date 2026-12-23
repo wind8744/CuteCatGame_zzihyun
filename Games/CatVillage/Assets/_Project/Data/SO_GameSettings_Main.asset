@@ -33,6 +33,8 @@ MonoBehaviour:
   _gainBounceSeconds: 0.24
   _gainBounceScale: 1.12
   _slotDimAlpha: 0.3
+  _slotPulseScale: 1.16
+  _slotPulseSeconds: 0.9
   _shopBulkCount: 10
   _shipConfirmSeconds: 3
   _shipConfirmMinGapSeconds: 0.4

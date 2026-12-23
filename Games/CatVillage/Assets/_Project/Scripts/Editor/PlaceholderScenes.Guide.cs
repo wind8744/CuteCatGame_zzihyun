@@ -12,13 +12,16 @@ namespace CatGames.CatVillage.Editor
 {
     /// <summary>
     /// 안내의 모양 (M10f S4): 왼쪽 위의 목표 판과 가리킴 하나. 새 그림이 없다: HUD 의 알약과 원판, 동작 그림, 꺾쇠를 다시 쓴다.
-    /// 둘 다 톱니 다음, 조작 뭉치와 창보다 앞의 형제다: 버튼과 창이 그 위에 그려진다. 탭을 받지 않는다.
+    /// 둘 다 톱니 다음, 조작 뭉치와 창보다 앞의 형제다: 버튼과 창이 그 위에 그려진다. 탭은 목표 판의 누르는 자리만 받는다 (가리킴을 다시 보인다).
     /// </summary>
     internal static partial class PlaceholderScenes
     {
         /// <summary>목표 판과 가리킴의 이름 (테스트가 이 이름으로 찾는다).</summary>
         internal const string GuideGoalName = "GuideGoal";
         internal const string GuidePointerName = "GuidePointer";
+
+        /// <summary>목표 판의 누르는 자리 (판의 자식이라 판의 폭을 따르고 판과 함께 꺼진다).</summary>
+        internal const string GuideGoalTapName = "Tap";
 
         // 목표 판: 위 띠(아랫변 108) 바로 아래, 왼쪽 가장자리. 화면마다 유일하게 늘 비어 있는 둘째 줄이다.
         private const float GuideGoalTop = 116f;
@@ -29,6 +32,11 @@ namespace CatGames.CatVillage.Editor
         private const float GuideGoalFontSize = 40f;
         private const float GuideGoalLabelLeft = 72f;
         private const float GuideGoalLabelRight = 20f;
+
+        // 누르는 자리: SE 에서 44 pt (128) 이 되게 판의 윗변 위로 키운다. 아래는 조이스틱 구역의 윗변보다 위에서 끝난다
+        // (구역은 화면 높이의 16% 아래부터라 19.5:9 폰에서 위에서 156 이다). 판의 아래쪽 20 은 구역의 것이다.
+        private const float GuideGoalTapAbove = 88f;
+        private const float GuideGoalTapBottom = 20f;
 
         // 에디터에서만 보이는 견본. 글은 GuideGoalPlate 가 표에서 써 넣으므로 낱말을 두지 않는다.
         private const string GuideGoalSample = "0/4";
@@ -75,6 +83,12 @@ namespace CatGames.CatVillage.Editor
             label.rectTransform.offsetMin = new Vector2(GuideGoalLabelLeft, 0f);
             label.rectTransform.offsetMax = new Vector2(-GuideGoalLabelRight, 0f);
             label.alignment = TextAlignmentOptions.Left;
+
+            Image tap = CreateImage(plate.transform, GuideGoalTapName, new Color(1f, 1f, 1f, 0f));
+            tap.raycastTarget = true;
+            Stretch(tap.rectTransform);
+            tap.rectTransform.offsetMin = new Vector2(0f, GuideGoalTapBottom);
+            tap.rectTransform.offsetMax = new Vector2(0f, GuideGoalTapAbove);
 
             var icons = new List<Object>();
             foreach (ActionKind kind in System.Enum.GetValues(typeof(ActionKind)))

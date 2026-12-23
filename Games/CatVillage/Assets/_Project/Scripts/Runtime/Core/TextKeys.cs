@@ -84,6 +84,7 @@ namespace CatGames.CatVillage.Core
         public const string NoticeBagFull = "notice.bagFull";
         public const string NoticeNothingToShip = "notice.nothingToShip";
         public const string NoticeShipPick = "notice.shipPick";
+        public const string NoticeSeedPick = "notice.seedPick";
         public const string NoticeOutOfSeason = "notice.outOfSeason";
         public const string NoticeFishCaught = "notice.fishCaught";
         public const string NoticeFishEscaped = "notice.fishEscaped";
@@ -111,6 +112,7 @@ namespace CatGames.CatVillage.Core
 
         // 안내의 늦은 힌트 (M10f S4).
         public const string NoticeGuideWalk = "notice.guide.walk";
+        public const string NoticeGuideAway = "notice.guide.away";
         public const string NoticeGuideHarvest = "notice.guide.harvest";
         public const string NoticeGuidePlant = "notice.guide.plant";
         public const string NoticeGuideWater = "notice.guide.water";

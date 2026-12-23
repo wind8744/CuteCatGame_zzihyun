@@ -5,13 +5,14 @@ namespace CatGames.CatVillage.Gameplay
 {
     /// <summary>
     /// 동작 버튼의 대상 고르기 (M10d S2). 후보 칸마다 주인들에게 물은 답(ActionCell)만 보고 할 일 하나(ActionOffer)를 정한다.
-    /// 순서: 낚시 중이면 당기기 → 앞 칸 (그 일이 가구거나 없으면 먼저 바라보는 쪽 대각선의, 대각선에서만 닿는 대상) → 앞의 앞(낚싯대를 드리울 물만) → 발밑 → 이웃 일곱(가까운 순, 같으면 종류 우선순위, 그다음 바라보는 쪽) → 오늘 할 일이 남지 않은 대상(앞 칸, 발밑, 이웃) → 요리를 들었으면 먹기 → 곁(가로·세로 이웃)의 넣을 칸이 있는 공방 설비로 돌아서기 (S18) → 앞 칸·발밑의 갈린 빈 흙에 심을 씨앗 고르기 (M10f S1) → 멈춰 서 있었으면 이웃의 함께 다니는 애완동물 (맨 마지막, M11b S15).
+    /// 순서: 낚시 중이면 당기기 → 앞 칸 (그 일이 가구거나 없으면 먼저 바라보는 쪽 대각선의, 대각선에서만 닿는 대상) → 앞의 앞(낚싯대를 드리울 물만) → 발밑 → 이웃 일곱(가까운 순, 같으면 종류 우선순위, 그다음 바라보는 쪽) → 오늘 할 일이 남지 않은 대상(앞 칸, 발밑, 이웃) → 요리를 들었으면 먹기 → 곁(가로·세로 이웃)의 넣을 칸이 있는 공방 설비로 돌아서기 (S18) → 앞 칸·발밑의 갈린 빈 흙에 심을 씨앗 고르기 (M10f S1) → 앞 칸·앞의 앞의 물에 드리울 낚싯대 들기 (M10f) → 멈춰 서 있었으면 이웃의 함께 다니는 애완동물 (맨 마지막, M11b S15).
     /// 칸 안의 우선순위: 대상(주민·시설) > 애완동물 > 채집물 > 밭일 > 드리우기 > 가구(놓기·거두기). 다만 앞 칸의 애완동물보다 고른 가구 놓기가 먼저다. 밭일은 앞 칸과 발밑만, 가구와 드리우기는 앞 칸만이다.
     /// 출하 상자와 함께 다니는 애완동물은 이웃 물러서기로 고르지 않는다 (출하는 앞 칸만, 동반은 앞 칸·발밑만. M10d R1). 먹기는 부르는 쪽이 걷는 동안 holdsDish 를 끈다.
     /// 공방의 설비는 꺼내기만 곁에서도 고른다. 넣기와 들여다보기 (칸이 전부 익는 중인 설비의 Open) 는 앞 칸에서만이다: 이웃에서 꺼내기와 같은 순위로 비겨 옆 설비의 꺼내기를 가리지 않는다.
     /// 돌아서기 (Turn) 는 넣기가 앞 칸에서만 되기 때문에 있다: 설비를 등지거나 옆에 두고 선 손에게 "돌아서면 넣는다"를 옅게 보이고, 그 누름은 아무것도 쓰지 않는다.
     /// 먹기처럼 멈춰 선 자리의 일이라, 부르는 쪽이 걷는 동안 isStanding 을 끈다 (설비 곁을 지나가며 누른 버튼이 몸을 돌려세우지 않는다).
     /// 씨앗 고르기 (PickSeed) 도 멈춰 선 자리의 일이다: 걷는 동안에는 먹기가 빠져 있어, 그때 씨앗을 보이면 멈추는 순간 먹기로 바뀐다. 아무것도 쓰지 않고, 눌러도 심지 않는다.
+    /// 낚싯대 들기 (HoldRod) 도 같다. 물가를 걸어 지나가는 동안에는 뜨지 않는다. 동반과 함께면 부르는 쪽이 묻지 않는다 (물가에서 동반을 쓰다듬는 자리를 빼앗지 않는다).
     /// 설비가 곁에 있는 동안에는 동반을 올리지 않는다 (설비 곁에서 멈춘 손이 든 수확물을 동반에게 먹이지 않게).
     /// 오늘 할 일이 남지 않은 대상 (Settled: 오늘 손길을 받은 목장 동물) 은 옅게, 할 일이 있는 모든 칸의 뒤에 고른다: 안 돌본 이웃과 산출물이 먼저 잡힌다 (M11c S22).
     /// 먹기보다는 먼저다: 동물을 쓰다듬은 손이 한 번 더 누른 것이 든 요리를 먹지 않게.
@@ -37,7 +38,7 @@ namespace CatGames.CatVillage.Gameplay
         /// <summary>
         /// 후보 칸들에서 할 일 하나를 고른다. cells 의 앞 count 개만 본다. previous 는 지난 프레임에 보인 제안이고 stickCells 는 그것을 붙드는 거리 여유(칸)다 (이웃의 고정).
         /// offersCompanion 이면 다른 할 일이 하나도 없을 때 이웃에 선 함께 다니는 애완동물을 고른다.
-        /// isStanding 이 꺼져 있으면 (걷는 동안) 곁의 설비로 돌아서기와 씨앗 고르기를 고르지 않는다.
+        /// isStanding 이 꺼져 있으면 (걷는 동안) 곁의 설비로 돌아서기와 씨앗 고르기와 낚싯대 들기를 고르지 않는다.
         /// 아무 할 일이 없으면 ActionOffer.None.
         /// </summary>
         public static ActionOffer Pick(
@@ -90,8 +91,10 @@ namespace CatGames.CatVillage.Gameplay
 
             if (isStanding
                 && (TryPickTurn(cells, count, out offer)
-                    || TryPickSeedSpot(cells, count, ActionSlot.Front, out offer)
-                    || TryPickSeedSpot(cells, count, ActionSlot.Own, out offer)))
+                    || TryPickHold(cells, count, ActionKind.PickSeed, ActionSlot.Front, out offer)
+                    || TryPickHold(cells, count, ActionKind.PickSeed, ActionSlot.Own, out offer)
+                    || TryPickHold(cells, count, ActionKind.HoldRod, ActionSlot.Front, out offer)
+                    || TryPickHold(cells, count, ActionKind.HoldRod, ActionSlot.Ahead, out offer)))
             {
                 return offer;
             }
@@ -119,7 +122,7 @@ namespace CatGames.CatVillage.Gameplay
 
             if (slot == ActionSlot.Ahead)
             {
-                return Has(facts, ActionFacts.Cast) ? ActionKind.Cast : ActionKind.None;
+                return Has(facts, ActionFacts.Cast) ? ActionKind.Cast : Has(facts, ActionFacts.RodSpot) ? ActionKind.HoldRod : ActionKind.None;
             }
 
             if (Has(facts, ActionFacts.Interactable) && cell.TargetKind != ActionKind.None)
@@ -193,7 +196,12 @@ namespace CatGames.CatVillage.Gameplay
                 }
             }
 
-            return Has(facts, ActionFacts.SeedSpot) ? ActionKind.PickSeed : ActionKind.None;
+            if (Has(facts, ActionFacts.SeedSpot))
+            {
+                return ActionKind.PickSeed;
+            }
+
+            return slot == ActionSlot.Front && Has(facts, ActionFacts.RodSpot) ? ActionKind.HoldRod : ActionKind.None;
         }
 
         /// <summary>
@@ -248,9 +256,9 @@ namespace CatGames.CatVillage.Gameplay
                     continue;
                 }
 
-                // 씨앗 고르기는 여기서 고르지 않는다 (다른 할 일이 하나도 없을 때만, 아래에서).
+                // 씨앗 고르기와 낚싯대 들기는 여기서 고르지 않는다 (다른 할 일이 하나도 없을 때만, 아래에서).
                 ActionKind kind = KindOf(cells[i]);
-                if (kind != ActionKind.None && kind != ActionKind.PickSeed)
+                if (kind != ActionKind.None && kind != ActionKind.PickSeed && kind != ActionKind.HoldRod)
                 {
                     offer = new ActionOffer(kind, cells[i].Cell, slot, cells[i].Target, isSettled);
                     return true;
@@ -350,14 +358,14 @@ namespace CatGames.CatVillage.Gameplay
             return best >= 0;
         }
 
-        // 그 자리 (앞 칸, 발밑) 의 갈린 빈 흙에 심을 씨앗 고르기.
-        private static bool TryPickSeedSpot(ActionCell[] cells, int count, ActionSlot slot, out ActionOffer offer)
+        // 그 자리에서 다음 일에 쓸 것을 드는 일 (씨앗 고르기, 낚싯대 들기).
+        private static bool TryPickHold(ActionCell[] cells, int count, ActionKind kind, ActionSlot slot, out ActionOffer offer)
         {
             for (int i = 0; i < count; i++)
             {
-                if (cells[i].Slot == slot && KindOf(cells[i]) == ActionKind.PickSeed)
+                if (cells[i].Slot == slot && KindOf(cells[i]) == kind)
                 {
-                    offer = new ActionOffer(ActionKind.PickSeed, cells[i].Cell, slot, cells[i].Target);
+                    offer = new ActionOffer(kind, cells[i].Cell, slot, cells[i].Target);
                     return true;
                 }
             }

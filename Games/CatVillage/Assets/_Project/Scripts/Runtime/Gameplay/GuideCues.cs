@@ -35,9 +35,10 @@ namespace CatGames.CatVillage.Gameplay
                 case GuideTarget.ForageSpot:
                     return offer == ActionKind.Forage && isAtTarget;
                 case GuideTarget.FishingWater:
-                    return offer == ActionKind.Cast;
+                    return offer == ActionKind.Cast || offer == ActionKind.HoldRod;
                 case GuideTarget.Goods:
-                    return offer == ActionKind.Forage || offer == ActionKind.Cast;
+                    // 낚싯대 들기는 물가에 서기만 해도 뜬다. 꽃을 가리키는 중이면 그것 때문에 가리킴을 거두지 않는다.
+                    return offer == ActionKind.Forage || offer == ActionKind.Cast || (offer == ActionKind.HoldRod && isAtTarget);
                 case GuideTarget.Animal:
                     return offer == ActionKind.Animal;
                 default:
@@ -53,9 +54,13 @@ namespace CatGames.CatVillage.Gameplay
         {
             bool isField = target == GuideTarget.LeftoverCrop || target == GuideTarget.RipeCrop || target == GuideTarget.FreeSoil
                 || target == GuideTarget.DryCrop;
-            return isField
-                && (offer == ActionKind.Till || offer == ActionKind.Plant || offer == ActionKind.PickSeed || offer == ActionKind.Water
-                    || offer == ActionKind.Harvest);
+            return isField && (offer == ActionKind.PickSeed || IsFieldWork(offer));
+        }
+
+        /// <summary>밭의 칸에 하는 일이면 true (갈기, 심기, 물 주기, 거두기).</summary>
+        public static bool IsFieldWork(ActionKind offer)
+        {
+            return offer == ActionKind.Till || offer == ActionKind.Plant || offer == ActionKind.Water || offer == ActionKind.Harvest;
         }
 
         /// <summary>낚싯줄을 드리우고 있으면 true. 그동안은 가리키지도 재촉하지도 않는다.</summary>
@@ -64,9 +69,17 @@ namespace CatGames.CatVillage.Gameplay
             return offer == ActionKind.Reel || offer == ActionKind.ReelBite;
         }
 
-        /// <summary>막힌 사람에게 할 한 줄의 글자 키. 할 말이 없으면 null (가리킴만 다시 보인다).</summary>
-        public static string HintKey(GuidePick pick)
+        /// <summary>
+        /// 막힌 사람에게 할 한 줄의 글자 키. 할 말이 없으면 null (가리킴만 다시 보인다).
+        /// isElsewhere: 할 일이 다른 지역에 있다. 그때 "심은 칸에서 눌러요" 는 눈앞에 없는 것을 말하므로 곳을 말한다. 이미 곳을 말하는 줄과, 어디서든 맞는 잠의 줄은 그대로다.
+        /// </summary>
+        public static string HintKey(GuidePick pick, bool isElsewhere)
         {
+            if (isElsewhere && !SaysWhere(pick.Target))
+            {
+                return TextKeys.NoticeGuideAway;
+            }
+
             bool isQuest = pick.Goal == GuideGoalKind.GatherItem;
             switch (pick.Target)
             {
@@ -94,6 +107,11 @@ namespace CatGames.CatVillage.Gameplay
                 default:
                     return null;
             }
+        }
+
+        private static bool SaysWhere(GuideTarget target)
+        {
+            return target == GuideTarget.ShippingBox || target == GuideTarget.SeedShop || target == GuideTarget.Neighbor || target == GuideTarget.Bed;
         }
     }
 }

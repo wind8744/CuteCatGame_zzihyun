@@ -93,6 +93,10 @@ namespace CatGames.CatVillage.Editor
         // 심을 씨앗을 고르라고 펼친 가방 판에서 고를 것이 아닌 칸의 비침 (M10f S1).
         internal const float SlotDimAlpha = 0.3f;
 
+        // 고를 칸의 그림이 숨 쉬듯 커졌다 돌아온다 (M10f 고침 1): 옅은 칸들 사이에서 어디를 눌러야 하는지 눈이 간다.
+        internal const float SlotPulseScale = 1.16f;
+        internal const float SlotPulseSeconds = 0.9f;
+
         // 출하 상자가 고른 씨앗이나 가구를 팔기 전의 물음 (M10f S1 나, 실제 시간). 비싼 요리를 먹기 전의 물음과 같은 값이다.
         private const float ShipConfirmSeconds = 3f;
         private const float ShipConfirmMinGapSeconds = 0.4f;
@@ -446,6 +450,8 @@ namespace CatGames.CatVillage.Editor
             SetFloat(settings, "_gainBounceSeconds", GainBounceSeconds);
             SetFloat(settings, "_gainBounceScale", GainBounceScale);
             SetFloat(settings, "_slotDimAlpha", SlotDimAlpha);
+            SetFloat(settings, "_slotPulseScale", SlotPulseScale);
+            SetFloat(settings, "_slotPulseSeconds", SlotPulseSeconds);
             SetInt(settings, "_shopBulkCount", ShopBulkCount);
             SetFloat(settings, "_shipConfirmSeconds", ShipConfirmSeconds);
             SetFloat(settings, "_shipConfirmMinGapSeconds", ShipConfirmMinGapSeconds);

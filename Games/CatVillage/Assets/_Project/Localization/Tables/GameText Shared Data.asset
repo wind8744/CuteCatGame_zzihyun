@@ -1439,6 +1439,18 @@ MonoBehaviour:
     m_Key: settings.guide
     m_Metadata:
       m_Items: []
+  - m_Id: 5341410331975680
+    m_Key: notice.seedPick
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5341410336169984
+    m_Key: notice.guide.away
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5341410336169985
+    m_Key: notice.line.sleep
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

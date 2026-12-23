@@ -59,6 +59,7 @@ namespace CatGames.CatVillage.Gameplay
         [SerializeField] private DecorController _decor;
         [SerializeField] private PetController _pets;
         [SerializeField] private EconomyController _economy;
+        [SerializeField] private GuideController _guide;
         [SerializeField] private GameSettings _settings;
         [SerializeField] private InputActionReference _moveAction;
         [SerializeField] private InputActionReference _actAction;
@@ -558,6 +559,12 @@ namespace CatGames.CatVillage.Gameplay
                 _actionCells, count, (ownFacts & ActionFacts.Fishing) != 0, _fishing.Phase == FishingPhase.Biting,
                 offersEat, _offer, _controls.TargetStickCells, OffersCompanion(), isStanding);
 
+            // 넣을 수확물이 없는 상자는 옅게 보인다. 누르면 전과 같이 묻거나 넣을 것이 없다고 한다.
+            if (_offer.Kind == ActionKind.Ship && _economy.IsBoxIdle())
+            {
+                _offer = new ActionOffer(_offer.Kind, _offer.Cell, _offer.Slot, _offer.Target, true);
+            }
+
             // 방금 꺼낸 설비의 넣기는 손을 떼고 틈이 지날 때까지 제안이 아니다 (보이지 않는 일은 하지 않는다).
             if (_offer.Kind == ActionKind.Load && _loadPace.Blocks(_offer.Target))
             {
@@ -616,7 +623,7 @@ namespace CatGames.CatVillage.Gameplay
                 || grid.IsWalkable(new Vector2Int(cell.x + 1, cell.y)) || grid.IsWalkable(new Vector2Int(cell.x - 1, cell.y));
         }
 
-        // 버튼 그림이 바뀔 때만 버스에 알린다: 종류, 애완동물의 하트가 하는 일과 먹일 아이템, 고를 씨앗과 가방을 펼치는지, 상자가 한 번 더 누르면 팔 것, 옅은 제안인가. 할당이 없다.
+        // 버튼 그림이 바뀔 때만 버스에 알린다: 종류, 애완동물의 하트가 하는 일과 먹일 아이템, 고를 씨앗과 가방을 펼치는지, 들 낚싯대, 상자가 한 번 더 누르면 팔 것, 옅은 제안인가. 할당이 없다.
         private void PublishOffer()
         {
             string itemId = null;
@@ -628,6 +635,10 @@ namespace CatGames.CatVillage.Gameplay
             else if (_offer.Kind == ActionKind.PickSeed)
             {
                 detail = _farm.GetPickSeedDetail(out itemId);
+            }
+            else if (_offer.Kind == ActionKind.HoldRod)
+            {
+                _fishing.FindRod(out itemId);
             }
             else if (_offer.Kind == ActionKind.Ship)
             {
@@ -674,8 +685,14 @@ namespace CatGames.CatVillage.Gameplay
 
             // 심을 씨앗이 있는지는 가방을 다 보므로, 고를 수 있는 두 칸에만 묻는다.
             bool isInReach = cell == start || cell == start + _facing;
-            facts |= isInReach && _farm.CanPickSeedAt(cell) ? ActionFacts.SeedSpot : ActionFacts.None;
+
+            // 첫날 거두는 동안에는 씨앗을 권하지 않는다 (M10f): 하나 거둔 앞 칸이 빈 흙이 되어, 목표 판은 거두라는데 버튼은 심으라고 했다. 씨앗을 스스로 든 사람은 심을 수 있다.
+            facts |= isInReach && !_guide.IsHarvestOpen && _farm.CanPickSeedAt(cell) ? ActionFacts.SeedSpot : ActionFacts.None;
             facts |= _fishing.CanCastAt(cell) ? ActionFacts.Cast : ActionFacts.None;
+
+            // 동반과 함께면 묻지 않는다: 물가에 멈춰 서면 곁의 동반이 대상이 되던 자리를 빼앗지 않는다 (낚싯대를 아는 사람이다).
+            bool isAhead = cell == start + _facing || cell == start + _facing + _facing;
+            facts |= isAhead && !_pets.IsFollowing && _fishing.CanHoldRodAt(cell) ? ActionFacts.RodSpot : ActionFacts.None;
             facts |= _forage.CanPickAt(cell) ? ActionFacts.Forage : ActionFacts.None;
             facts |= cell == start ? ActionFacts.OwnCell : ActionFacts.None;
             facts |= _cooking.CanEat() ? ActionFacts.HoldsDish : ActionFacts.None;
@@ -741,6 +758,9 @@ namespace CatGames.CatVillage.Gameplay
                 case ActionKind.PickSeed:
                     _farm.PickSeed();
                     return true;
+
+                case ActionKind.HoldRod:
+                    return _fishing.HoldRod();
 
                 default:
                     // 그 밖의 종류(말걸기, 열기, 잠, 출하, 산출물…)는 대상 일반이다: 그 대상의 Interact.

@@ -106,6 +106,8 @@ namespace CatGames.CatVillage.Editor
                     return ActionWater;
                 case ActionKind.Cast:
                 case ActionKind.Reel:
+                case ActionKind.HoldRod:
+                    // 낚싯대 들기는 버튼이 가방의 낚싯대 그림으로 바꿔 그린다.
                     return ActionRod;
                 case ActionKind.ReelBite:
                     return ActionRodBite;

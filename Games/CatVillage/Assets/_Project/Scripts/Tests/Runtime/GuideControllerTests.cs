@@ -6,11 +6,14 @@ using System.Text.RegularExpressions;
 using UnityEngine;
 using UnityEngine.TestTools;
 using UnityEngine.TestTools.Constraints;
+using UnityEngine.UI;
 using CatGames.CatVillage.Core;
 using CatGames.CatVillage.Data;
 using CatGames.CatVillage.Gameplay;
+using CatGames.CatVillage.UI;
 using CatGames.Core;
 using CatGames.Core.Events;
+using CatGames.Core.Settings;
 using NUnit.Framework;
 using Is = UnityEngine.TestTools.Constraints.Is;
 using Object = UnityEngine.Object;
@@ -31,6 +34,8 @@ namespace CatGames.CatVillage.Tests
         private const string CatnipId = "Catnip";
         private const string OpeningIds = "\"harvest\",\"plant\",\"water\",\"ship\",\"sleep\",\"waterAgain\",\"buySeeds\"";
         private const string MetIds = OpeningIds + ",\"greet\",\"seeBoard\"";
+        private const float HelpStep = 0.05f;
+        private const string MapPicturePrefix = "SPR_Map_";
         private const int Morning = 600;
         private const int LaterDay = 8;
 
@@ -309,11 +314,28 @@ namespace CatGames.CatVillage.Tests
             yield return WaitForGoal(GuideGoalKind.Farewell);
             Watch();
             Assert.IsTrue(Saver.SaveNow());
-            StringAssert.Contains("\"farewell\"", Section());
+            StringAssert.DoesNotContain("\"farewell\"", Section(), "보기도 전에 본 것으로 적었다");
             PrivateAction(Guide, "Settle")();
             PrivateAction(Guide, "Show")();
             Assert.AreEqual(0, _goals.Count, "끝의 인사가 바로 지워졌다");
             StopWatching();
+
+            // 읽기 전에 껐다. 다음에 다시 나온다. 창이 떠 있는 동안에는 흘러가지 않는다.
+            yield return Relaunch(SceneNames.Game);
+            yield return WaitForGoal(GuideGoalKind.Farewell);
+            GuideGoalPlate plate = Object.FindAnyObjectByType<GuideGoalPlate>();
+            yield return PlayModeTestHelpers.WaitUntil(() => plate.Goal == GuideGoalKind.Farewell, "끝의 인사");
+            EventBus bus = Services.Get<EventBus>();
+            bus.Publish(new ControlsLockChanged(true));
+            plate.Advance(600f);
+            Assert.IsTrue(plate.IsVisible, "창에 가린 사이에 흘러갔다");
+            bus.Publish(new ControlsLockChanged(false));
+            plate.Advance(600f);
+            Assert.IsFalse(plate.IsVisible);
+            yield return null;
+            yield return null;
+            Assert.IsTrue(Saver.SaveNow());
+            StringAssert.Contains("\"farewell\"", Section(), "다 보았는데 적지 않았다");
 
             yield return Relaunch(SceneNames.Game);
             yield return null;
@@ -323,11 +345,187 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator Frame_DoesNotAllocate()
+        public IEnumerator Harvest_SoilInFront_DoesNotAskForSeedsUntilAllIsPicked()
         {
-            yield return LoadGuide(VillageId, s_villageSpot, LaterDay, OpeningIds, 0);
+            FreezeTime();
+            yield return StartNewGame();
+            yield return WaitForGoal(GuideGoalKind.Harvest);
+            Assert.IsTrue(UseCell(new Vector2Int(5, 11)));
+            StandFacing(s_farmSpot, Vector2Int.right);
             yield return null;
             yield return null;
+            Assert.AreEqual(GuideGoalKind.Harvest, Guide.Shown.Goal, "전제: 아직 거두는 중이다");
+            Assert.IsFalse(Player.Offer.HasAction, "목표는 거두기인데 버튼은 " + Player.Offer.Kind);
+
+            // 씨앗을 스스로 든 사람은 심는다.
+            SelectItem("CatnipSeeds");
+            yield return null;
+            Assert.AreEqual(ActionKind.Plant, Player.Offer.Kind);
+            Bag.ToggleSelection(Bag.SelectedIndex);
+
+            for (int x = 6; x <= 8; x++)
+            {
+                Assert.IsTrue(UseCell(new Vector2Int(x, 11)));
+            }
+
+            StandFacing(s_farmSpot, Vector2Int.right);
+            yield return PlayModeTestHelpers.WaitUntil(() => Guide.Shown.Goal == GuideGoalKind.Plant, "심기 목표");
+            yield return null;
+            Assert.AreEqual(ActionKind.PickSeed, Player.Offer.Kind, "심을 때인데 씨앗을 권하지 않는다");
+        }
+
+        [UnityTest]
+        public IEnumerator Harvest_GuideOff_SoilAsksForSeeds()
+        {
+            FreezeTime();
+            yield return StartNewGame();
+            yield return WaitForGoal(GuideGoalKind.Harvest);
+            Guide.SetOn(false);
+            Assert.IsTrue(UseCell(new Vector2Int(5, 11)));
+            StandFacing(s_farmSpot, Vector2Int.right);
+            yield return null;
+            yield return null;
+            Assert.AreEqual(ActionKind.PickSeed, Player.Offer.Kind);
+        }
+
+        [UnityTest]
+        public IEnumerator Press_ThatOnlyOpensTheBag_IsNotProgress()
+        {
+            yield return LoadWild(
+                true, FarmId, s_farmSpot, 1, Morning, null,
+                "farm", PlayModeTestHelpers.FarmJson(0, PlayModeTestHelpers.PlotJson(FarmId, 5, 11, string.Empty, 0, 0)),
+                SectionId, GuideJson(true, "\"harvest\"", "\"walk\""));
+            yield return WaitForGoal(GuideGoalKind.Plant);
+            StandFacing(s_farmSpot, Vector2Int.right);
+            yield return null;
+            yield return null;
+            Assert.AreEqual(ActionKind.PickSeed, Player.Offer.Kind, "전제: 씨앗을 고르라고 한다");
+            Pass(5f);
+            float idle = IdleSeconds();
+            Assert.Greater(idle, 4f, "전제: 막힌 시간이 쌓였다");
+            yield return TouchActionButton();
+            Assert.IsTrue(Hotbar.IsChoosing, "전제: 가방이 펼쳐졌다");
+            yield return TouchActionButton();
+            yield return null;
+            Assert.GreaterOrEqual(IdleSeconds(), idle, "펼치기만 했는데 진전으로 쳤다");
+            Assert.IsTrue(Guide.HasSeenLine("press"), "버튼을 아는 사람인데 적지 않았다");
+
+            // 고르면 (그리고 심으면) 진전이다.
+            TapSlot(SlotOf("CatnipSeeds"));
+            yield return null;
+            yield return TouchActionButton();
+            yield return null;
+            Assert.AreEqual(5, Bag.CountOf("CatnipSeeds"), "전제: 심었다");
+            Assert.Less(IdleSeconds(), idle, "심었는데 진전이 아니다");
+        }
+
+        // 문과 지도 (둘 다 TransitionToAsync 를 지난다). 새 지역에 들어선 뒤 화면이 다 걷힐 때까지 보이지 않고, 처음 그려질 때 제자리다.
+        [UnityTest]
+        public IEnumerator Region_Crossing_PointerWaitsAndStartsInPlace([Values(false, true)] bool byMap)
+        {
+            yield return LoadWild(
+                false, FarmId, s_farmSpot, LaterDay, Morning, null, "economy", PlayModeTestHelpers.EconomyJson(0),
+                SectionId, GuideJson(true, OpeningIds + ",\"greet\"", "\"walk\",\"press\""));
+            yield return WaitForGoal(GuideGoalKind.SeeBoard);
+            Services.Get<DeviceSettings>().SetReduceShake(true);
+            GuidePointer pointer = Object.FindAnyObjectByType<GuidePointer>();
+            yield return PlayModeTestHelpers.WaitUntil(() => pointer.IsShown, "전제: 문을 가리킨다");
+            if (byMap)
+            {
+                yield return OpenMapAndPick(VillageId);
+            }
+            else
+            {
+                PushIntoPortalTo(VillageId);
+            }
+
+            yield return PlayModeTestHelpers.WaitUntil(() => World.CurrentRegion.Id == VillageId, "마을로 넘어감");
+            ReleaseStick();
+
+            // 이 코루틴은 가리킴의 LateUpdate 앞에 깨어난다. 넘어간 프레임의 그림은 다음에 본다.
+            yield return null;
+            int hidden = 0;
+            while (World.IsTransitioning)
+            {
+                Assert.IsFalse(pointer.IsShown, "화면이 걷히는 동안 앞 지역의 자리를 가리킨다");
+                hidden++;
+                yield return null;
+            }
+
+            Assert.Greater(hidden, 0, "전제: 걷히는 동안을 보았다");
+            yield return PlayModeTestHelpers.WaitUntil(() => pointer.IsShown, "마을에서 다시 가리킴");
+            GuidePointerChanged target = Pointer();
+            Assert.IsFalse(target.IsExit);
+            Assert.AreEqual(new Vector2Int(6, 17), World.CurrentRegion.WorldToCell(target.Position), "처음 그려진 자리가 마을의 게시판이 아니다");
+            Assert.AreEqual(0f, SlideOf(pointer).magnitude, 0.01f, "다른 자리에서 미끄러져 온다");
+        }
+
+        [UnityTest]
+        public IEnumerator SameWork_LeftInAnotherRegion_IsPointedAtAgain_AndTheHintSaysWhere()
+        {
+            // 농장과 마을에 마른 작물이 하나씩 있다. 씨앗도 돈도 없다.
+            string farm = PlayModeTestHelpers.FarmJson(
+                0, PlayModeTestHelpers.PlotJson(FarmId, 5, 11, CatnipId, 0, 0),
+                PlayModeTestHelpers.PlotJson(VillageId, VillageSoil().x, VillageSoil().y, CatnipId, 0, 0));
+            yield return LoadWild(
+                true, FarmId, s_farmSpot, LaterDay, Morning, PlayModeTestHelpers.InventoryJson(0, PlayModeTestHelpers.SlotJson(string.Empty, 0)),
+                "farm", farm, "economy", PlayModeTestHelpers.EconomyJson(0), SectionId, GuideJson(true, MetIds, "\"walk\",\"press\",\"map\",\"offline\""));
+            yield return PlayModeTestHelpers.WaitUntil(() => Guide.Shown.Target == GuideTarget.DryCrop, "마른 작물을 가리킴");
+            Assert.IsFalse(Pointer().IsExit, "전제: 농장의 것부터다");
+            int step = Pointer().Step;
+            Assert.IsTrue(UseCell(new Vector2Int(5, 11)));
+            yield return PlayModeTestHelpers.WaitUntil(() => Pointer().IsExit, "마을의 것이 남음");
+            Assert.AreEqual(GuideTarget.DryCrop, Guide.Shown.Target, "전제: 같은 종류의 일이다");
+            Assert.Greater(Pointer().Step, step, "다른 지역의 일이 됐는데 다시 보이지 않는다");
+
+            using (var hints = new EventLog<GuideHint>())
+            {
+                Pass(PlayModeTestHelpers.FindLoadedAsset<GuideSettings>().HintIdleSeconds + 1f);
+                Assert.AreEqual(TextKeys.NoticeGuideAway, hints.Last.Key, "눈앞에 없는 칸에 물을 주라고 한다");
+            }
+
+            yield return PlayModeTestHelpers.WaitUntil(() => Notice.IsVisible, "힌트가 뜸");
+            Assert.AreEqual("Not here! Follow the mark", Notice.Text);
+            Assert.IsTrue(Guide.HasHintedElsewhere);
+        }
+
+        [UnityTest]
+        public IEnumerator WorldTap_BeforeTheFirstPress_HopsTheButtonNotTheStick([Values(false, true)] bool inStickZone)
+        {
+            FreezeTime();
+            yield return StartNewGame();
+            yield return WaitForGoal(GuideGoalKind.Harvest);
+            Assert.AreEqual(ActionKind.Harvest, Player.Offer.Kind, "전제: 할 일이 버튼에 있다");
+            ActionPadButton button = Object.FindAnyObjectByType<ActionPadButton>();
+            StickRestHint stick = Object.FindAnyObjectByType<StickRestHint>();
+            var spot = new Vector2(Screen.width * (inStickZone ? 0.2f : 0.62f), Screen.height * (inStickZone ? 0.35f : 0.55f));
+            int hops = button.NudgeCount;
+            int bounces = stick.BounceCount;
+            float tapped = Time.realtimeSinceStartup;
+            yield return PlayModeTestHelpers.TouchAt(ControlTouch, spot);
+            yield return PlayModeTestHelpers.WaitUntil(() => button.NudgeCount > hops, "동작 버튼이 튐");
+            Assert.Less(Time.realtimeSinceStartup - tapped, 1f, "누름의 답이 아니라 가만히 있어 튄 것이다");
+            yield return null;
+            Assert.AreEqual(hops + 1, button.NudgeCount);
+            Assert.AreEqual(bounces, stick.BounceCount, "작물을 눌렀는데 스틱이 답한다");
+
+            // 한 번 누른 뒤로는 버튼이 답하지 않는다.
+            yield return TouchActionButton();
+            yield return null;
+            Assert.IsTrue(Guide.HasSeenLine("press"), "전제: 눌렀다");
+            yield return PlayModeTestHelpers.TouchAt(ControlTouch, spot);
+            yield return null;
+            yield return null;
+            Assert.AreEqual(hops + 1, button.NudgeCount);
+        }
+
+        // 가리키는 것의 종류마다 (밭의 칸, 문, 이웃, 게시판, 동물) 자리를 찾는 길이 다르다.
+        [UnityTest]
+        public IEnumerator Frame_DoesNotAllocate(
+            [Values(GuideTarget.Neighbor, GuideTarget.Board, GuideTarget.FreeSoil, GuideTarget.DryCrop, GuideTarget.ShippingBox, GuideTarget.Bed, GuideTarget.SeedShop, GuideTarget.Ranch, GuideTarget.Animal)] GuideTarget target)
+        {
+            yield return LoadPointingAt(target);
+            yield return PlayModeTestHelpers.WaitUntil(() => Guide.Shown.Target == target && Pointer().HasTarget, "가리킴: " + target);
             GuideController guide = Guide;
             Action settle = PrivateAction(guide, "Settle");
             Action show = PrivateAction(guide, "Show");
@@ -343,6 +541,123 @@ namespace CatGames.CatVillage.Tests
         }
 
         // ---- 도우미 ----
+
+        private IEnumerator LoadPointingAt(GuideTarget target)
+        {
+            const string BeforeShip = "\"harvest\",\"plant\",\"water\"";
+            switch (target)
+            {
+                case GuideTarget.Neighbor:
+                    return LoadGuide(VillageId, s_villageSpot, LaterDay, OpeningIds, 0);
+                case GuideTarget.Board:
+                    return LoadGuide(VillageId, s_villageSpot, LaterDay, OpeningIds + ",\"greet\"", 0);
+                case GuideTarget.FreeSoil:
+                    return LoadGuide(FarmId, s_farmSpot, LaterDay, MetIds, 0);
+                case GuideTarget.DryCrop:
+                    return LoadWild(
+                        true, FarmId, s_farmSpot, 1, Morning, null,
+                        "farm", PlayModeTestHelpers.FarmJson(0, PlayModeTestHelpers.PlotJson(FarmId, 6, 11, CatnipId, 0, 0)),
+                        SectionId, GuideJson(true, "\"harvest\",\"plant\"", string.Empty));
+                case GuideTarget.ShippingBox:
+                    return LoadWild(
+                        true, FarmId, s_farmSpot, 1, Morning, PlayModeTestHelpers.StarterBagJson(PlayModeTestHelpers.SlotJson(CatnipId, 4)),
+                        SectionId, GuideJson(true, BeforeShip, string.Empty));
+                case GuideTarget.Bed:
+                    return LoadGuide(FarmId, s_farmSpot, 1, BeforeShip + ",\"ship\"", 0);
+                case GuideTarget.SeedShop:
+                    return LoadWild(
+                        true, FarmId, s_farmSpot, LateDay, Morning,
+                        PlayModeTestHelpers.InventoryJson(0, PlayModeTestHelpers.SlotJson("CatnipSeeds", 5)),
+                        "economy", PlayModeTestHelpers.EconomyJson(100), SectionId, GuideJson(true, MetIds, string.Empty));
+                case GuideTarget.Ranch:
+                    return LoadWild(
+                        true, FarmId, s_farmSpot, LaterDay, Morning, null,
+                        "quest", PlayModeTestHelpers.CompletedQuestJson(1), SectionId, GuideJson(true, MetIds, string.Empty));
+                default:
+                    return LoadWild(
+                        true, PlayModeTestHelpers.RanchRegionId, RanchData.GetAnimalCell(0) + Vector2Int.down, LaterDay, Morning, null,
+                        "quest", PlayModeTestHelpers.CompletedQuestJson(1), SectionId, GuideJson(true, MetIds, string.Empty));
+            }
+        }
+
+        // 막힌 때를 재는 시계로 실제 시간을 넘긴다 (한 번에 많이 넘기면 긴 프레임으로 친다).
+        private static void Pass(float seconds)
+        {
+            GuideController guide = Guide;
+            for (float passed = 0f; passed < seconds; passed += HelpStep)
+            {
+                guide.Help(HelpStep);
+            }
+        }
+
+        private static float IdleSeconds()
+        {
+            return ((GuideHintTimer)Field("_hintTimer").GetValue(Guide)).IdleSeconds;
+        }
+
+        // 마을에서 갈 수 있는 첫 흙 칸.
+        private static Vector2Int VillageSoil()
+        {
+            WorldDefinition world = PlayModeTestHelpers.FindLoadedAsset<WorldDefinition>();
+            for (int x = 0; x < 40; x++)
+            {
+                for (int y = 0; y < 40; y++)
+                {
+                    if (world.IsSoil(VillageId, new Vector2Int(x, y), 0))
+                    {
+                        return new Vector2Int(x, y);
+                    }
+                }
+            }
+
+            Assert.Fail("전제: 마을에 흙이 없다");
+            return default;
+        }
+
+        private IEnumerator OpenMapAndPick(string regionId)
+        {
+            MapPanel panel = Object.FindAnyObjectByType<MapPanel>(FindObjectsInactive.Include);
+            GameObject.Find(HudCanvasName).transform.Find("Map").GetComponent<Button>().onClick.Invoke();
+            yield return PlayModeTestHelpers.WaitUntil(() => panel.IsOpen, "지도가 뜸");
+            yield return PlayModeTestHelpers.WaitForWindowTapGuards();
+            foreach (Image picture in panel.GetComponentsInChildren<Image>(true))
+            {
+                if (picture.sprite != null && picture.sprite.name == MapPicturePrefix + regionId)
+                {
+                    picture.transform.parent.GetComponentInChildren<Button>(true).onClick.Invoke();
+                    yield break;
+                }
+            }
+
+            Assert.Fail("지도에 카드가 없다: " + regionId);
+        }
+
+        // 문 바로 안쪽 칸에 서서 문 쪽으로 민다.
+        private void PushIntoPortalTo(string regionId)
+        {
+            Region region = World.CurrentRegion;
+            RegionPortal portal = Array.Find(region.GetComponentsInChildren<RegionPortal>(true), item => item.TargetRegionId == regionId);
+            Assert.IsNotNull(portal, regionId + " 로 가는 문이 없다");
+            Vector2Int door = region.WorldToCell(portal.transform.position);
+            foreach (Vector2Int side in new[] { Vector2Int.left, Vector2Int.right, Vector2Int.up, Vector2Int.down })
+            {
+                if (region.WalkGrid.IsWalkable(door + side) && !region.TryGetPortalAt(door + side, out _))
+                {
+                    StandAt(door + side);
+                    HoldStick(-side);
+                    return;
+                }
+            }
+
+            Assert.Fail("문 앞에 설 칸이 없다");
+        }
+
+        private static Vector2 SlideOf(GuidePointer pointer)
+        {
+            FieldInfo field = typeof(GuidePointer).GetField("_slide", BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.IsNotNull(field);
+            return (Vector2)field.GetValue(pointer);
+        }
 
         private void Watch()
         {

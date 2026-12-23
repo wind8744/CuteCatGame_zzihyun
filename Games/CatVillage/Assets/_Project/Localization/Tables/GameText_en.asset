@@ -1387,7 +1387,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 5301366732873732
-    m_Localized: You can deliver in parts
+    m_Localized: Fix the barn, meet animals
     m_Metadata:
       m_Items: []
   - m_Id: 5301366732873733
@@ -1399,7 +1399,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 5301366732873735
-    m_Localized: 'Feed it 3 days: friends!'
+    m_Localized: Feed it to make a friend
     m_Metadata:
       m_Items: []
   - m_Id: 5301366732873736
@@ -1440,6 +1440,18 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 5320930229215232
     m_Localized: Guide
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5341410331975680
+    m_Localized: Pick a seed to plant
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5341410336169984
+    m_Localized: Not here! Follow the mark
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5341410336169985
+    m_Localized: Coins come after you sleep
     m_Metadata:
       m_Items: []
   references:

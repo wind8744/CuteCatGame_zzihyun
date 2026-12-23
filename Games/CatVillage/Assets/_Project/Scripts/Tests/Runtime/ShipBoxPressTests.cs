@@ -28,7 +28,7 @@ namespace CatGames.CatVillage.Tests
         private const string CatnipItemId = "Catnip";
         private const string KoreanCode = "ko";
         private const string EnglishCode = "en";
-        private const string CaptureFilePrefix = "m10f-s1b-";
+        private const string CaptureFilePrefix = "m10f-fix1-box-";
         private const string PngExtension = ".png";
         private const string AskText = "Press again to sell 6";
         private const string PickText = "Pick what goes in the box";
@@ -80,6 +80,24 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(ProduceCount, Economy.CountShipped(CatnipItemId));
             Assert.AreEqual(ProduceCount, Economy.ShippedCount, "연타가 씨앗을 팔았다");
             Assert.AreEqual("Shipped 3", Notice.Text, "연타가 넣은 수의 안내를 덮었다");
+        }
+
+        [UnityTest]
+        public IEnumerator Box_NothingToPutIn_IsShownSoftly()
+        {
+            yield return LoadAtBox(PlayModeTestHelpers.StarterBagJson(PlayModeTestHelpers.SlotJson(CatnipItemId, ProduceCount)));
+            Assert.IsFalse(Button.IsSoftShown, "넣을 수확물이 있는데 옅다");
+            SelectItem(CatnipSeeds);
+            yield return TouchActionButton();
+            Assert.AreEqual(ProduceCount, Economy.CountShipped(CatnipItemId), "전제: 수확물을 넣었다");
+            Assert.AreEqual(ActionKind.Ship, Button.ShownKind);
+            Assert.IsTrue(Button.IsSoftShown, "씨앗만 남았는데 상자가 할 일처럼 또렷하다");
+
+            // 옅어도 누르면 묻고, 묻는 동안에는 또렷하다.
+            yield return WaitForShipConfirmGap();
+            yield return TouchActionButton();
+            Assert.AreEqual(AskText, Notice.Text);
+            Assert.IsFalse(Button.IsSoftShown, "한 번 더 누르라면서 옅다");
         }
 
         [UnityTest]

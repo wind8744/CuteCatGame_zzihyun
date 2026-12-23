@@ -55,6 +55,8 @@ namespace CatGames.CatVillage.Data
         [SerializeField, Min(0f)] private float _stickHintBounceDistance = 36f;
         [SerializeField, Min(0.05f)] private float _stickHintBounceSeconds = 0.35f;
         [SerializeField, Min(0f)] private float _stickHintInset = 70f;
+        [Tooltip("A finger that leaves the stick zone sooner than this without pushing the stick was a tap on the world.")]
+        [SerializeField, Min(0.05f)] private float _stickTapSeconds = 0.3f;
 
         [Header("Stick over the cat (M10d R3)")]
         [SerializeField, Range(0f, 1f)] private float _stickCoverAlpha = 0.3f;
@@ -202,6 +204,9 @@ namespace CatGames.CatVillage.Data
 
         /// <summary>쉬는 자리 원판의 가장자리가 조이스틱 구역의 아래·바깥 모서리(Safe Area 안)에서 떨어진 거리 (캔버스 단위).</summary>
         public float StickHintInset => _stickHintInset;
+
+        /// <summary>조이스틱 구역에 댄 손가락이 스틱을 밀지 않고 이 시간 (초, 실제 시간) 안에 떨어지면 월드를 누른 것이다.</summary>
+        public float StickTapSeconds => _stickTapSeconds;
 
         /// <summary>
         /// 조이스틱 원판(진짜 원판과 첫 만남의 쉬는 자리 원판)이 고양이를 덮을 때 곱하는 비침 (M10d R3). 쉬는 자리 원판은 그동안 발바닥도 숨긴다.

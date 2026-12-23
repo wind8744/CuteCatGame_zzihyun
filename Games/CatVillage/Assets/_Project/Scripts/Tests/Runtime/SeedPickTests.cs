@@ -10,6 +10,9 @@ using CatGames.CatVillage.Core;
 using CatGames.CatVillage.Data;
 using CatGames.CatVillage.Gameplay;
 using CatGames.CatVillage.UI;
+using CatGames.Core;
+using CatGames.Core.Events;
+using CatGames.Core.Settings;
 using NUnit.Framework;
 using Is = UnityEngine.TestTools.Constraints.Is;
 using Object = UnityEngine.Object;
@@ -30,11 +33,12 @@ namespace CatGames.CatVillage.Tests
         private const string CarrotItemId = "Carrot";
         private const string KoreanCode = "ko";
         private const string EnglishCode = "en";
-        private const string CaptureFilePrefix = "m10f-s1-";
+        private const string CaptureFilePrefix = "m10f-fix1-seed-";
         private const string PngExtension = ".png";
         private const int SeedCount = 5;
         private const int PressFrames = 2;
         private const int RowLength = 6;
+        private const string PickText = "Pick a seed to plant";
 
         // 밭의 가운데 줄 (5..10, 11) 이 전부 갈린 빈 흙이다. 그 왼쪽 풀밭에 서서 본다 (발밑에 밭일이 없다).
         private readonly Vector2Int _stand = new Vector2Int(4, 11);
@@ -72,6 +76,7 @@ namespace CatGames.CatVillage.Tests
             }
 
             Assert.IsTrue(Hotbar.IsExpanded, "씨앗이 두 종류인데 가방이 펼쳐지지 않았다");
+            Assert.AreEqual(PickText, Notice.IsVisible ? Notice.Text : string.Empty, "가방만 펼쳐지고 말이 없다");
             Assert.AreEqual(Inventory.NoSelection, Bag.SelectedIndex, "고르기 전에 무언가를 들었다");
             AssertDimmedExcept(CatnipSeeds, CarrotSeeds);
 
@@ -81,6 +86,7 @@ namespace CatGames.CatVillage.Tests
             yield return null;
             Assert.AreEqual(SlotOf(CarrotSeeds), Bag.SelectedIndex, "펼친 판에서 고른 씨앗을 들지 않았다");
             Assert.AreEqual(ActionKind.Plant, Player.Offer.Kind, "고른 뒤 버튼이 심기가 아니다");
+            Assert.IsFalse(Notice.IsVisible, "골랐는데 고르라는 글이 남았다");
 
             // 다음 누름은 심고, 판을 접고, 옅기를 푼다.
             yield return TouchActionButton();
@@ -93,17 +99,77 @@ namespace CatGames.CatVillage.Tests
         public IEnumerator Press_Repeatedly_KeepsBagOpenAndHoldsNothing()
         {
             yield return LoadTilled(Inventory.NoSelection, Slot(CatnipSeeds), Slot(CarrotSeeds));
-            for (int i = 0; i < 3; i++)
+            using (var ends = new EventLog<BagChoiceEnded>())
             {
-                yield return TouchActionButton();
-                Assert.IsTrue(Hotbar.IsExpanded, "연달아 누르니 가방이 접혔다 (" + i + ")");
-                Assert.AreEqual(Inventory.NoSelection, Bag.SelectedIndex, "연달아 누르니 씨앗을 들었다");
+                for (int i = 0; i < 3; i++)
+                {
+                    yield return TouchActionButton();
+                    Assert.IsTrue(Hotbar.IsExpanded, "연달아 누르니 가방이 접혔다 (" + i + ")");
+                    Assert.AreEqual(Inventory.NoSelection, Bag.SelectedIndex, "연달아 누르니 씨앗을 들었다");
+                }
+
+                yield return PressKey(Key.Space);
+                Assert.IsTrue(Hotbar.IsExpanded, "스페이스로 다시 누르니 가방이 접혔다");
+                Assert.AreEqual(0, ends.Count, "다시 누를 때마다 접혔다 펼쳐진다 (깜빡인다)");
             }
 
             Hotbar.Collapse();
             AssertNothingDimmed();
             Hotbar.Expand();
             AssertNothingDimmed();
+        }
+
+        [UnityTest]
+        public IEnumerator Choosing_WordsStayUntilItEnds_AndSlotsPulse()
+        {
+            yield return LoadTilled(Inventory.NoSelection, Slot(CatnipSeeds), Slot(CarrotSeeds), Slot(CarrotItemId));
+            yield return TouchActionButton();
+            Notice.Advance(60f);
+            Assert.IsTrue(Notice.IsVisible, "고르는 중인데 글이 내려갔다");
+
+            // 고를 칸만 커졌다 돌아온다. 흔들림을 줄이면 가만히 있는다.
+            int bright = SlotOf(CatnipSeeds);
+            int dim = SlotOf(CarrotItemId);
+            yield return PlayModeTestHelpers.WaitUntil(() => Hotbar.GetIconScale(bright) > 1.08f, "고를 칸의 그림이 커짐");
+            Assert.AreEqual(1f, Hotbar.GetIconScale(dim), "옅은 칸도 커졌다");
+            Action update = (Action)Delegate.CreateDelegate(
+                typeof(Action), Hotbar, typeof(HotbarHud).GetMethod("Update", BindingFlags.Instance | BindingFlags.NonPublic));
+            TestDelegate frame = () => update();
+            frame();
+            Assert.That(frame, Is.Not.AllocatingGCMemory());
+
+            // 걸어가면 접히고 글도 내려간다.
+            HoldStick(Vector2.left);
+            yield return PlayModeTestHelpers.WaitUntil(() => !Hotbar.IsExpanded, "걸으면 접힘");
+            ReleaseStick();
+            Assert.IsFalse(Notice.IsVisible, "그만뒀는데 고르라는 글이 남았다");
+            Assert.AreEqual(1f, Hotbar.GetIconScale(bright), "접었는데 그림이 커진 채다");
+        }
+
+        [UnityTest]
+        public IEnumerator Choosing_ReduceShake_SlotsStayStill()
+        {
+            yield return LoadTilled(Inventory.NoSelection, Slot(CatnipSeeds), Slot(CarrotSeeds));
+            Services.Get<DeviceSettings>().SetReduceShake(true);
+            yield return TouchActionButton();
+            for (int i = 0; i < 20; i++)
+            {
+                yield return PlayModeTestHelpers.WaitForRealSeconds(0.02f);
+                Assert.AreEqual(1f, Hotbar.GetIconScale(SlotOf(CatnipSeeds)));
+            }
+
+            AssertDimmedExcept(CatnipSeeds, CarrotSeeds);
+        }
+
+        [UnityTest]
+        public IEnumerator Choosing_WindowOpens_FoldsTheBag()
+        {
+            yield return LoadTilled(Inventory.NoSelection, Slot(CatnipSeeds), Slot(CarrotSeeds));
+            yield return TouchActionButton();
+            Assert.IsTrue(Hotbar.IsChoosing, "전제: 고르는 중이다");
+            Services.Get<EventBus>().Publish(new ControlsLockChanged(true));
+            Assert.IsFalse(Hotbar.IsExpanded, "창 뒤에 고르라는 판이 남았다");
+            Assert.IsFalse(Notice.IsVisible, "창 위에 고르라는 글이 남았다");
         }
 
         [UnityTest]
@@ -217,6 +283,14 @@ namespace CatGames.CatVillage.Tests
                 {
                     SelectLocale(code);
                     yield return null;
+                    if (Hotbar.IsChoosing)
+                    {
+                        // 글은 띄울 때의 언어로 정해지고 언어를 바꾸면 내려간다. 그 언어로 다시 누른다.
+                        Player.Act();
+                        Notice.Advance(0f);
+                        Assert.AreEqual(GameText.Get(GameText.CurrentTable(), TextKeys.NoticeSeedPick), Notice.IsVisible ? Notice.Text : string.Empty);
+                    }
+
                     yield return null;
                     view.Save(Path.Combine(directory, CaptureFilePrefix + name + code + PngExtension));
                 }

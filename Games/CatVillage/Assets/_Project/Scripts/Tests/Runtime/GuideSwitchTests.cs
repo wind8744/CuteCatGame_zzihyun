@@ -200,7 +200,7 @@ namespace CatGames.CatVillage.Tests
                 "게시판의 한 줄");
             if (isRead)
             {
-                Notice.Advance(PlayModeTestHelpers.FindLoadedAsset<GameSettings>().HintMinSeconds);
+                Notice.Advance(Settings.LineReadSeconds);
                 Assert.IsTrue(Guide.HasSeenLine("board"), "전제: 읽었다");
                 Assert.IsTrue(Notice.IsVisible, "전제: 읽은 뒤에도 조금 더 떠 있다");
             }
@@ -277,7 +277,9 @@ namespace CatGames.CatVillage.Tests
             yield return Relaunch(SceneNames.Game);
             yield return Wait(3);
             Assert.IsTrue(Guide.IsOn);
-            Assert.AreEqual(expected == GuideGoalKind.Farewell ? GuideGoalKind.None : expected, Guide.Shown.Goal);
+
+            // 다 보지 못한 끝의 인사도 다시 나온다.
+            Assert.AreEqual(expected, Guide.Shown.Goal);
             Assert.IsTrue(Saver.SaveNow());
             Assert.AreEqual(section, Section(), "이어하기가 장부를 바꿨다");
         }

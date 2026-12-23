@@ -39,10 +39,11 @@ namespace CatGames.CatVillage.Gameplay
         public bool HasAction => Kind != ActionKind.None;
 
         /// <summary>
-        /// 다른 할 일이 없어 뜬, 눌러도 아무것도 쓰지 않는 제안이면 true (멈춰 서 있어 올라온 곁의 동반, 곁의 설비로 돌아서기. S18. 오늘 손길을 받은 목장 동물. M11c S22).
+        /// 다른 할 일이 없어 뜬, 눌러도 아무것도 쓰지 않는 제안이면 true (멈춰 서 있어 올라온 곁의 동반, 곁의 설비로 돌아서기. S18. 오늘 손길을 받은 목장 동물. M11c S22.
+        /// 물 앞에서 낚싯대 들기, 넣을 수확물이 없는 출하 상자. M10f).
         /// 대상 표시와 버튼의 그림이 보통의 제안보다 한 단계 옅다.
         /// </summary>
-        public bool IsSoft => Slot == ActionSlot.Companion || Kind == ActionKind.Turn || _isSettled;
+        public bool IsSoft => Slot == ActionSlot.Companion || Kind == ActionKind.Turn || Kind == ActionKind.HoldRod || _isSettled;
 
         /// <summary>종류·칸·대상이 같으면 true (자리나 옅기만 달라진 같은 일은 같다). 할 일이 없는 둘도 같다.</summary>
         public bool SameAs(in ActionOffer other)

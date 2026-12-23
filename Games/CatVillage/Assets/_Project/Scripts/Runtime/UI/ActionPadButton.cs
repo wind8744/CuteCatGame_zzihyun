@@ -19,7 +19,7 @@ namespace CatGames.CatVillage.UI
     /// 배고프거나 삐친 애완동물이면 같은 딱지 자리에 빈 밥그릇이 붙고, 든 것을 먹지 않으면 하트가 옅다 (M11c S22b).
     /// 씨앗 고르기는 그 씨앗의 그림이고, 고를 것이 둘 이상이라 가방이 펼쳐지면 딱지에 가방이 붙는다 (M10f S1).
     /// 출하 상자가 씨앗이나 가구를 팔지 물은 뒤에는, 한 번 더 누르면 팔리는 동안만 딱지에 그 아이템이 붙는다 (M10f S1 나).
-    /// 옅은 제안 (멈춰 서 있어 뜬 곁의 동반, 곁의 설비로 돌아서기) 은 그림이 ControlSettings.SoftOfferAlpha 만큼 옅다.
+    /// 옅은 제안 (멈춰 서 있어 뜬 곁의 동반, 곁의 설비로 돌아서기, 물 앞에서 낚싯대 들기, 넣을 수확물이 없는 상자) 은 그림이 ControlSettings.SoftOfferAlpha 만큼 옅다.
     /// 게임플레이를 모른다: 버스의 값만 듣고, 켜질 때 지금 값을 묻는다 (ActionOfferRequested).
     /// 조작이 잠긴 동안(ControlsLockChanged, 창·대사·지도) 숨고 누름을 받지 않는다 (설계 2.7). 누르고 있던 손가락은 놓은 것으로 친다.
     /// 앱이 포커스를 잃거나 멈추면 누르던 손가락을 놓는다 (떼는 이벤트가 오지 않아 버튼이 눌린 채 굳지 않게, M10d R5. FloatingStick 과 같다).
@@ -313,9 +313,9 @@ namespace CatGames.CatVillage.UI
             {
                 icon = _takeAlongIcon;
             }
-            else if (kind == ActionKind.PickSeed && TryGetPicture(changed.ItemId, out Sprite seed))
+            else if ((kind == ActionKind.PickSeed || kind == ActionKind.HoldRod) && TryGetPicture(changed.ItemId, out Sprite held))
             {
-                icon = seed;
+                icon = held;
             }
 
             Color color = kind == ActionKind.None ? _emptyColor : _iconColor;

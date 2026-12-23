@@ -12,7 +12,7 @@ namespace CatGames.CatVillage.Core
         /// <summary>그 줄의 id.</summary>
         public string Id { get; }
 
-        /// <summary>읽을 만큼 (GameSettings.HintMinSeconds) 떠 있었으면 true. 한 번 뜬 줄에 한 번만 온다.</summary>
+        /// <summary>읽을 만큼 (GuideSettings.LineReadSeconds) 떠 있었으면 true. 한 번 뜬 줄에 한 번만 온다.</summary>
         public bool IsRead { get; }
     }
 }

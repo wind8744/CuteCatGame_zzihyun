@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
@@ -54,6 +55,13 @@ namespace CatGames.CatVillage.UI
         // 잠금 때문에 놓은 손가락과 그 손가락이 마지막으로 있던 자리 (구역의 로컬). 떼기 전에 잠금이 풀리면 그 자리에서 다시 잡는다.
         private int _suspendedPointerId = NoPointer;
         private Vector2 _suspendedLocal;
+
+        // 쥔 손가락이 닿은 때와, 그동안 스틱을 민 적이 있는지 (짧은 누름을 가른다).
+        private float _grabbedAt;
+        private bool _hasPushed;
+
+        /// <summary>손가락이 스틱을 밀지 않고 짧게 닿았다 떨어졌다: 걸으려던 것이 아니라 그 자리의 월드를 누른 것이다.</summary>
+        public event Action Tapped;
 
         /// <summary>손가락 하나가 이 조이스틱을 쥐고 있으면 true.</summary>
         public bool IsHeld => _pointerId != NoPointer;
@@ -170,6 +178,7 @@ namespace CatGames.CatVillage.UI
             _center = StickShape.FollowCenter(_center, local, radius);
             Draw(local);
             Send(StickShape.Shape(local - _center, radius, _settings.StickDeadZone));
+            _hasPushed |= Value != Vector2.zero;
         }
 
         /// <summary>쥔 손가락을 떼면 0 을 쓰고 숨긴다.</summary>
@@ -185,7 +194,12 @@ namespace CatGames.CatVillage.UI
                 return;
             }
 
+            bool isTap = !_hasPushed && Time.unscaledTime - _grabbedAt <= _settings.StickTapSeconds;
             ReleaseHeld();
+            if (isTap)
+            {
+                Tapped?.Invoke();
+            }
         }
 
         /// <summary>
@@ -249,6 +263,8 @@ namespace CatGames.CatVillage.UI
         private void Grab(int pointerId, Vector2 local)
         {
             _pointerId = pointerId;
+            _grabbedAt = Time.unscaledTime;
+            _hasPushed = false;
             _center = local;
             Draw(local);
             SetVisible(true);

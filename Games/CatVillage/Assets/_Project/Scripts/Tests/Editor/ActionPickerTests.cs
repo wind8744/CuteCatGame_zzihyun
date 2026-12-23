@@ -343,6 +343,36 @@ namespace CatGames.CatVillage.Editor.Tests
         }
 
         [Test]
+        public void KindOf_RodSpot_OnlyAheadOfTheFace()
+        {
+            Assert.AreEqual(ActionKind.HoldRod, ActionPicker.KindOf(Cell(ActionSlot.Front, ActionFacts.RodSpot)));
+            Assert.AreEqual(ActionKind.HoldRod, ActionPicker.KindOf(Cell(ActionSlot.Ahead, ActionFacts.RodSpot)));
+            Assert.AreEqual(ActionKind.None, ActionPicker.KindOf(Cell(ActionSlot.Own, ActionFacts.RodSpot)));
+            Assert.AreEqual(ActionKind.None, ActionPicker.KindOf(Cell(ActionSlot.Neighbor, ActionFacts.RodSpot)));
+            Assert.AreEqual(ActionKind.Cast, ActionPicker.KindOf(Cell(ActionSlot.Ahead, ActionFacts.RodSpot | ActionFacts.Cast)));
+        }
+
+        [Test]
+        public void Pick_RodSpot_IsSoftAndOnlyWhenStandingWithNothingElse()
+        {
+            ActionCell water = Cell(ActionSlot.Front, ActionFacts.RodSpot);
+            ActionOffer pick = PickStanding(false, water);
+            AssertOffer(ActionKind.HoldRod, Stand + Right, pick);
+            Assert.IsTrue(pick.IsSoft, "물가를 볼 때마다 할 일처럼 또렷하다");
+            ActionCell[] cells = { water };
+            Assert.IsFalse(
+                ActionPicker.Pick(cells, cells.Length, false, false, false, ActionOffer.None, Stick, false, false).HasAction, "걷는 동안 떴다");
+
+            Vector2Int far = Stand + Vector2Int.down + Vector2Int.left;
+            AssertOffer(ActionKind.Forage, far, Pick(water, Cell(ActionSlot.Neighbor, ActionFacts.Forage, cell: far, distanceSqr: 2f)));
+            Assert.AreEqual(ActionKind.Eat, PickStanding(true, water).Kind, "든 요리의 먹기를 가렸다");
+            Vector2Int ahead = Stand + Right + Right;
+            AssertOffer(
+                ActionKind.PickSeed, Stand + Right,
+                PickStanding(false, Cell(ActionSlot.Front, ActionFacts.SeedSpot), Cell(ActionSlot.Ahead, ActionFacts.RodSpot, cell: ahead)));
+        }
+
+        [Test]
         public void KindOf_StationOpen_OnlyWhenFacingIt()
         {
             // S18 재리뷰: 칸이 전부 익는 중인 설비의 들여다보기 (Open) 는 넣기처럼 마주 볼 때(앞 칸)만이다.

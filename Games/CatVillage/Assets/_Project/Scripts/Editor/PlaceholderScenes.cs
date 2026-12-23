@@ -1051,7 +1051,7 @@ namespace CatGames.CatVillage.Editor
             CreateGuidePointer(hud.transform, guideGoal, guideSettings, camera);
             Button mapButton = CreateMapButton(hud.transform);
             ActionPadButton actionButton = CreateActionButton(hud.transform, controls);
-            HotbarHud hotbar = CreateHotbar(hud.transform, catalog);
+            HotbarHud hotbar = CreateHotbar(hud.transform, catalog, actionButton);
             ShopPanel shop = CreateShop(hud.transform, catalog, coinSprite, seasons, gameSettings);
             QuestBoardPanel questBoard = CreateQuestBoard(hud.transform, coinSprite);
             KitchenPanel kitchen = CreateKitchen(hud.transform);
@@ -1061,7 +1061,7 @@ namespace CatGames.CatVillage.Editor
             FestivalPanel festivalPanel = CreateFestival(hud.transform, ticketSprite);
             SettingsPanel settingsPanel = CreateSettings(hud.transform, true);
             MapPanel mapPanel = CreateMap(hud.transform, world, residentSpecs.Length);
-            NoticeHud notice = CreateNotice(hud.transform, gameSettings, festivalSettings);
+            NoticeHud notice = CreateNotice(hud.transform, gameSettings, festivalSettings, guideSettings);
             ModalPanel dialogue = CreateDialoguePanel(hud.transform, "UI_Dialogue");
 
             // 대사 창이 떠 있는 동안 그 아래의 안내를 숨긴다 (창의 어두운 막 밑에서 흐리게 남지 않게, M10c R2).
@@ -1150,6 +1150,7 @@ namespace CatGames.CatVillage.Editor
             SetObject(controller, "_decor", decor);
             SetObject(controller, "_pets", petController);
             SetObject(controller, "_economy", economy);
+            SetObject(controller, "_guide", guide);
 
             // 동작 버튼의 대상 표시 (꺾쇠). 플레이어의 제안을 LateUpdate 에 그린다.
             ActionTargetMark targetMark = PlaceholderTargetMark.CreateMark(worldObject.transform, controller, worldController, petController, controls);
@@ -1395,6 +1396,7 @@ namespace CatGames.CatVillage.Editor
             SetObjectArray(traffic, "_walkers", walkers);
 
             SetObject(fishing, "_settings", wildSettings);
+            SetObject(fishing, "_catalog", catalog);
             SetObject(fishing, "_seasons", seasons);
             SetObject(fishing, "_worldDefinition", world);
             SetObject(fishing, "_world", worldController);
@@ -1878,7 +1880,7 @@ namespace CatGames.CatVillage.Editor
 
         // 화면 아래 가운데의 핫바. 판과 칸만 탭을 받는다: 칸은 버튼이고, 판은 칸 사이의 틈을 누른 탭이 월드로 새지 않게 막는다.
         // 씬에 저장되는 모습은 빈 가방이다 (아이콘과 선택 표시는 꺼져 있고 수량 글자는 비어 있다). 내용은 플레이 중에 버스로 온다.
-        private static HotbarHud CreateHotbar(Transform parent, ItemCatalog catalog)
+        private static HotbarHud CreateHotbar(Transform parent, ItemCatalog catalog, ActionPadButton actionButton)
         {
             UiStyle style = UiStyle.Current;
             int slotCount = PlaceholderFarming.BagSlotCount;
@@ -2007,6 +2009,7 @@ namespace CatGames.CatVillage.Editor
             SetObject(hud, "_gainIcon", gainIcon);
             SetObject(hud, "_gainCount", gainCount);
             SetObject(hud, "_bounce", held.rectTransform);
+            SetObject(hud, "_actionArea", actionButton.GetComponent<Image>());
             SetObject(hud, "_heldIcon", heldParts.Icon);
             SetObject(hud, "_heldCount", heldParts.Count);
             SetObject(hud, "_heldSelection", heldParts.Selection);
@@ -3344,7 +3347,8 @@ namespace CatGames.CatVillage.Editor
 
         // 화면 아래 가운데에 잠깐 뜨는 안내. Notice 는 늘 켜져 버스를 듣고, 글자가 든 Plate 만 꺼진 채로 저장한다. 어느 것도 탭을 가리지 않는다.
         // 축제의 설정은 전날 안내의 글자(축제의 이름)를 읽는 데 쓴다.
-        private static NoticeHud CreateNotice(Transform parent, GameSettings gameSettings, FestivalSettings festivalSettings)
+        private static NoticeHud CreateNotice(
+            Transform parent, GameSettings gameSettings, FestivalSettings festivalSettings, GuideSettings guideSettings)
         {
             var noticeObject = new GameObject("Notice", typeof(RectTransform));
             noticeObject.transform.SetParent(parent, false);
@@ -3370,6 +3374,7 @@ namespace CatGames.CatVillage.Editor
             SetObject(hud, "_label", label);
             SetObject(hud, "_settings", gameSettings);
             SetObject(hud, "_festival", festivalSettings);
+            SetObject(hud, "_guide", guideSettings);
 
             plate.gameObject.SetActive(false);
             return hud;

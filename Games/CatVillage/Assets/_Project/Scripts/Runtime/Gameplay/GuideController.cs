@@ -95,11 +95,18 @@ namespace CatGames.CatVillage.Gameplay
         private int _step;
         private GuideTarget _stepTarget;
 
+        // 그 번호 동안 가리킨 것이 있던 지역. 같은 일이라도 다른 지역의 것이 되면 번호가 는다.
+        private string _stepRegionId;
+
         // 막힌 때를 재는 시계와, 지난 프레임에 본 플레이어의 횟수. 준 힌트를 아직 거두지 않았으면 _isHintGiven 이다.
         private GuideHintTimer _hintTimer;
         private int _seenActs;
         private int _seenRefusals;
         private bool _isHintGiven;
+        private string _hintKey;
+
+        // 가방 판을 펼치기만 한 누름의 수 (아직 _seenActs 에 넣지 않은 것). 고르기 전에는 한 일이 없다.
+        private int _newChoices;
 
         // 아직 해 보지 않은 조작을 알리기까지 흐른 시간 (초).
         private float _nudgeWait;
@@ -122,6 +129,12 @@ namespace CatGames.CatVillage.Gameplay
 
         /// <summary>가리킴이 다른 지역으로 가는 문에 있으면 true.</summary>
         public bool IsPointingElsewhere => _pointer.HasTarget && _pointer.IsExit;
+
+        /// <summary>첫날의 거두기 목표가 떠 있으면 true. 그동안 동작 버튼은 씨앗을 고르라고 하지 않는다.</summary>
+        public bool IsHarvestOpen => _ledger.IsOn && _shown.Goal == GuideGoalKind.Harvest;
+
+        /// <summary>할 일이 다른 곳에 있다는 힌트를 주었고 아직 진전이 없으면 true. 지도의 한 줄이 같은 말을 잇따라 하지 않게 본다.</summary>
+        public bool HasHintedElsewhere => _isHintGiven && _hintKey == TextKeys.NoticeGuideAway;
 
         /// <summary>자라는 작물이 있고 모두 젖어 있으면 true (마지막으로 읽은 사실).</summary>
         public bool IsFieldWatered => _facts.GrowingCrops > 0 && _facts.DryCrops == 0;
@@ -164,6 +177,10 @@ namespace CatGames.CatVillage.Gameplay
             _bus.Subscribe<CoinsChanged>(OnCoinsChanged);
             _bus.Subscribe<QuestDelivered>(OnQuestDelivered);
             _bus.Subscribe<AnimalTouched>(OnAnimalTouched);
+            _bus.Subscribe<SeedChoiceRequested>(OnSeedChoiceRequested);
+            _bus.Subscribe<ShipChoiceRequested>(OnShipChoiceRequested);
+            _bus.Subscribe<WorldTapped>(OnWorldTapped);
+            _bus.Subscribe<GuideFarewellSeen>(OnGuideFarewellSeen);
         }
 
         private void Start()
@@ -223,6 +240,10 @@ namespace CatGames.CatVillage.Gameplay
             _bus.Unsubscribe<CoinsChanged>(OnCoinsChanged);
             _bus.Unsubscribe<QuestDelivered>(OnQuestDelivered);
             _bus.Unsubscribe<AnimalTouched>(OnAnimalTouched);
+            _bus.Unsubscribe<SeedChoiceRequested>(OnSeedChoiceRequested);
+            _bus.Unsubscribe<ShipChoiceRequested>(OnShipChoiceRequested);
+            _bus.Unsubscribe<WorldTapped>(OnWorldTapped);
+            _bus.Unsubscribe<GuideFarewellSeen>(OnGuideFarewellSeen);
         }
 
         private void OnDestroy()
@@ -276,7 +297,8 @@ namespace CatGames.CatVillage.Gameplay
             if (_hintTimer.Advance(realSeconds))
             {
                 _isHintGiven = true;
-                _bus.Publish(new GuideHint(true, HintKey()));
+                _hintKey = HintKey();
+                _bus.Publish(new GuideHint(true, _hintKey));
             }
 
             Nudge(realSeconds);
@@ -337,7 +359,7 @@ namespace CatGames.CatVillage.Gameplay
             return new GuideRules(goals, _settings.SavingDays);
         }
 
-        // 플레이어가 지난번에 본 뒤로 한 일. 무엇이든 하나 했으면 진전이고, 걷기만 한 것은 진전이 아니다.
+        // 플레이어가 지난번에 본 뒤로 한 일. 무엇이든 하나 했으면 진전이고, 걷기만 한 것과 가방 판을 펼치기만 한 누름은 진전이 아니다.
         private void ReadPlayer()
         {
             if (_playerMover.IsSteering && !_ledger.HasLine(GuideGoal.WalkedLineId))
@@ -348,9 +370,14 @@ namespace CatGames.CatVillage.Gameplay
             int acts = _player.ActCount + _player.RepeatCount;
             if (acts != _seenActs)
             {
+                bool isWork = acts - _seenActs > _newChoices;
                 _seenActs = acts;
+                _newChoices = 0;
                 _ledger.MarkLine(GuideGoal.PressedLineId);
-                OnProgress();
+                if (isWork)
+                {
+                    OnProgress();
+                }
             }
 
             for (; _seenRefusals < _player.RefusedCount; _seenRefusals++)
@@ -387,6 +414,7 @@ namespace CatGames.CatVillage.Gameplay
             int acts = _player.ActCount + _player.RepeatCount;
             MarkHabits(acts != _seenActs, false);
             _seenActs = acts;
+            _newChoices = 0;
             _seenRefusals = _player.RefusedCount;
         }
 
@@ -404,7 +432,7 @@ namespace CatGames.CatVillage.Gameplay
         // 버튼이 이미 그 일을 하겠다는데 막혔으면 누르는 법, 한 번도 걷지 않았으면 걷는 법, 그 밖에는 목표의 "어떻게" 다.
         private string HintKey()
         {
-            return _pointer.HasTarget && !_pointer.IsMuted && !_ledger.HasLine(GuideGoal.WalkedLineId) ? TextKeys.NoticeGuideWalk : GuideCues.HintKey(_shown);
+            return _pointer.HasTarget && !_pointer.IsMuted && !_ledger.HasLine(GuideGoal.WalkedLineId) ? TextKeys.NoticeGuideWalk : GuideCues.HintKey(_shown, _pointer.IsExit);
         }
 
         // 첫 누름과 첫 걸음을 하기 전에만: 할 일이 버튼에 떠 있으면 버튼이, 걸어가야 하면 스틱이 한 번씩 튄다.
@@ -449,7 +477,7 @@ namespace CatGames.CatVillage.Gameplay
         {
             GuidePick pick = _ledger.IsOn ? _rules.Pick(_facts, _ledger) : GuidePick.None;
 
-            // 끝의 인사는 보인 순간 장부에 적히므로 다음 판정은 "없음" 이다. 언제 내릴지는 목표 판이 정한다.
+            // 끝의 인사는 다 떠 있었을 때 장부에 적히고 그 뒤의 판정은 "없음" 이다. 언제 내릴지는 목표 판이 정한다.
             if (_shown.Goal == GuideGoalKind.Farewell && pick.Goal == GuideGoalKind.None)
             {
                 return;
@@ -465,16 +493,13 @@ namespace CatGames.CatVillage.Gameplay
                 }
 
                 Present(pick, isReached);
-                if (pick.Goal == GuideGoalKind.Farewell)
-                {
-                    _ledger.MarkGoal(GuideGoal.FarewellId);
-                }
             }
 
             // 할 일이 달라졌다. 가리킴을 다시 보이고, 막힌 때도 처음부터 잰다 (한 목표가 며칠을 가면 늘어난 간격이 그대로 남는다).
             if (!isSame || pick.Target != _stepTarget)
             {
                 _stepTarget = pick.Target;
+                _stepRegionId = null;
                 _step++;
             }
 
@@ -515,6 +540,9 @@ namespace CatGames.CatVillage.Gameplay
         {
             _hasVisitedRanch |= _quests.IsComplete && message.RegionId == _ranchSettings.RegionId;
             OnProgress();
+
+            // 앞 지역의 자리는 여기서 뜻이 없다. 화면이 다 걷히고 조작이 풀리면 이 지역의 자리로 다시 가리킨다.
+            PointAt(GuidePick.None);
             _isDirty = true;
         }
 
@@ -578,6 +606,36 @@ namespace CatGames.CatVillage.Gameplay
         private void OnAnimalTouched(AnimalTouched message)
         {
             _isDirty = true;
+        }
+
+        private void OnSeedChoiceRequested(SeedChoiceRequested message)
+        {
+            _newChoices++;
+        }
+
+        private void OnShipChoiceRequested(ShipChoiceRequested message)
+        {
+            _newChoices++;
+        }
+
+        // 버튼에 할 일이 떠 있는데 월드를 직접 눌렀다. 누를 곳은 버튼이다. 물은 쪽이 답이 왔는지 보므로 이 호출 안에서 알린다.
+        private void OnWorldTapped(WorldTapped message)
+        {
+            if (!_ledger.IsOn || !IsPlayerFree || !_player.Offer.HasAction || _ledger.HasLine(GuideGoal.PressedLineId))
+            {
+                return;
+            }
+
+            _nudgeWait = 0f;
+            _bus.Publish(new GuideNudge(GuideNudgeKind.Press));
+        }
+
+        private void OnGuideFarewellSeen(GuideFarewellSeen message)
+        {
+            if (_ledger.IsOn)
+            {
+                _ledger.MarkGoal(GuideGoal.FarewellId);
+            }
         }
 
         // ------------------------------------------------------------------ 사실 모으기: 주인들의 상태를 GuideFacts 에 옮겨 적는다. 아무것도 바꾸지 않고 할당이 없다 (PrepareFacts 만 한 번 만든다)
@@ -909,7 +967,15 @@ namespace CatGames.CatVillage.Gameplay
             Vector3 position = default;
             float top = 0f;
             bool isExit = false;
-            bool hasTarget = pick.Target != GuideTarget.None && TryLocate(pick, out position, out top, out isExit);
+            string regionId = null;
+            bool hasTarget = pick.Target != GuideTarget.None && TryLocate(pick, out position, out top, out isExit, out regionId);
+            if (hasTarget && !string.Equals(regionId, _stepRegionId, StringComparison.Ordinal))
+            {
+                // 여기의 일이 끝나고 다른 지역의 것이 남았다. 어디로 가는지 다시 보인다.
+                _step += _stepRegionId != null ? 1 : 0;
+                _stepRegionId = regionId;
+            }
+
             _pointedKind = hasTarget && !isExit ? pick.Target : GuideTarget.None;
             bool isMuted = hasTarget && IsMuted(pick, isExit);
             float step = _settings.PointerStep;
@@ -953,13 +1019,15 @@ namespace CatGames.CatVillage.Gameplay
             return here != null && here.WorldToCell(_player.transform.position) == cell;
         }
 
-        private bool TryLocate(GuidePick pick, out Vector3 position, out float top, out bool isExit)
+        // regionId 는 대상이 있는 지역이다 (문을 가리킬 때는 문 너머).
+        private bool TryLocate(GuidePick pick, out Vector3 position, out float top, out bool isExit, out string regionId)
         {
             Region here = _world.CurrentRegion;
+            regionId = here.Id;
             top = 0f;
             if (pick.Target == GuideTarget.Neighbor)
             {
-                return TryLocateNeighbor(here, out position, out top, out isExit);
+                return TryLocateNeighbor(here, out position, out top, out isExit, ref regionId);
             }
 
             bool hasPrevious = _pointedKind == pick.Target && _pointedRegionId == here.Id;
@@ -975,7 +1043,8 @@ namespace CatGames.CatVillage.Gameplay
 
             if (isExit)
             {
-                return TryLocateExit(here, search.RegionId, out position, out top);
+                regionId = search.RegionId;
+                return TryLocateExit(here, regionId, out position, out top);
             }
 
             _pointedRegionId = here.Id;
@@ -1199,7 +1268,7 @@ namespace CatGames.CatVillage.Gameplay
         }
 
         // 이웃은 칸이 아니라 선 자리를 따라간다. 가리키던 이웃이 아직 있으면 거리 차만큼 가깝게 친다.
-        private bool TryLocateNeighbor(Region here, out Vector3 position, out float top, out bool isExit)
+        private bool TryLocateNeighbor(Region here, out Vector3 position, out float top, out bool isExit, ref string targetRegionId)
         {
             position = default;
             top = 0f;
@@ -1235,6 +1304,7 @@ namespace CatGames.CatVillage.Gameplay
             }
 
             isExit = elsewhere != null;
+            targetRegionId = isExit ? elsewhere : targetRegionId;
             return isExit && TryLocateExit(here, elsewhere, out position, out top);
         }
 

@@ -61,6 +61,10 @@ namespace CatGames.CatVillage.Data
         [SerializeField] private GuideLine[] _lines = Array.Empty<GuideLine>();
         [Tooltip("From one line being read to the next one.")]
         [SerializeField, Min(0f)] private float _lineGapSeconds = 20f;
+        [Tooltip("A line that was covered sooner than this was not read and comes again.")]
+        [SerializeField, Min(0f)] private float _lineReadSeconds = 2.5f;
+        [Tooltip("A line about something that just happened is only said this close to where it happened (cells).")]
+        [SerializeField, Min(0f)] private float _lineReachCells = 6f;
         [Tooltip("No lines on day 1, and none while a first-day goal is still shown up to this day. Later they come anyway: someone who never ships still meets neighbors.")]
         [SerializeField, Min(1)] private int _lineHoldDays = 2;
         [SerializeField, Min(0)] private int _savingDays = 10;
@@ -135,6 +139,12 @@ namespace CatGames.CatVillage.Data
 
         /// <summary>한 줄을 읽은 뒤 다음 줄까지 (초).</summary>
         public float LineGapSeconds => _lineGapSeconds;
+
+        /// <summary>한 줄이 이만큼 (초) 떠 있었으면 읽은 것이다. 못 채우고 덮이면 다시 뜬다. 공방의 안내들의 값 (GameSettings.HintMinSeconds) 과 따로다.</summary>
+        public float LineReadSeconds => _lineReadSeconds;
+
+        /// <summary>일어난 일에 붙은 한 줄은 그 일이 일어난 자리에서 이만큼 (칸) 안에 있을 때만 뜬다. 그 지역을 떠나면 버린다.</summary>
+        public float LineReachCells => _lineReachCells;
 
         /// <summary>의뢰의 작물을 심을 수 있는 날이 모두 이만큼 남아 있는 동안은 거둔 것을 내기보다 팔아 재화부터 모으라고 이끈다.</summary>
         public int SavingDays => _savingDays;

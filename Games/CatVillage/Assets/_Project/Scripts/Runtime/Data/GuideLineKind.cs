@@ -58,5 +58,8 @@ namespace CatGames.CatVillage.Data
 
         /// <summary>심으려는 씨앗이 철이 가기 전에 못 자란다.</summary>
         SeasonEnd = 18,
+
+        /// <summary>침대에서 자라는 첫 목표가 떠 있다. 첫날의 흐름 가운데 하는 말은 이것 하나다.</summary>
+        Sleep = 19,
     }
 }

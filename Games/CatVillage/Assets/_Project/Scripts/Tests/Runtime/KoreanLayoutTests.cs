@@ -322,7 +322,7 @@ namespace CatGames.CatVillage.Tests
                 {
                     string[] keys =
                     {
-                        TextKeys.NoticeBagFull, TextKeys.NoticeNothingToShip, TextKeys.NoticeShipPick, TextKeys.NoticeOutOfSeason, TextKeys.NoticeFishCaught,
+                        TextKeys.NoticeBagFull, TextKeys.NoticeNothingToShip, TextKeys.NoticeShipPick, TextKeys.NoticeSeedPick, TextKeys.NoticeOutOfSeason, TextKeys.NoticeFishCaught,
                         TextKeys.NoticeFishEscaped, TextKeys.NoticeDelivered, TextKeys.NoticeNothingToDeliver,
                         TextKeys.NoticeQuestCompleted, TextKeys.NoticeCooked, TextKeys.NoticeEaten, TextKeys.NoticeAlreadyFed,
                         TextKeys.NoticeEatConfirm, TextKeys.NoticeWorkerHired, TextKeys.NoticeCantPlace, TextKeys.NoticeBought,
@@ -333,14 +333,14 @@ namespace CatGames.CatVillage.Tests
                         TextKeys.NoticeAtelierBuilt, TextKeys.NoticeAtelierHire, TextKeys.NoticeAtelierExpanded, TextKeys.AtelierNeeds("CheeseVat"),
                         TextKeys.AtelierNeeds("PickleJar"), TextKeys.AtelierNeeds("AgingShelf"), TextKeys.NoticeAtelierUses,
                         TextKeys.NoticeAtelierBusyTomorrow,
-                        TextKeys.NoticeGuideWalk, TextKeys.NoticeGuideHarvest, TextKeys.NoticeGuidePlant, TextKeys.NoticeGuideWater,
+                        TextKeys.NoticeGuideWalk, TextKeys.NoticeGuideAway, TextKeys.NoticeGuideHarvest, TextKeys.NoticeGuidePlant, TextKeys.NoticeGuideWater,
                         TextKeys.NoticeGuideBox, TextKeys.NoticeGuideSleep, TextKeys.NoticeGuideShop, TextKeys.NoticeGuideNeighbor,
                         TextKeys.NoticeGuideBoard, TextKeys.NoticeGuideCrop, TextKeys.NoticeGuideForage, TextKeys.NoticeGuideFish,
                         TextKeys.GuideLine("fishing"), TextKeys.GuideLine("seasonEnd"), TextKeys.GuideLine("pet"), TextKeys.GuideLine("map"),
                         TextKeys.GuideLine("festival"), TextKeys.GuideLine("rain"), TextKeys.GuideLine("repeat"), TextKeys.GuideLine("offline"),
                         TextKeys.GuideLine("neighbor"), TextKeys.GuideLine("gift"), TextKeys.GuideLine("board"), TextKeys.GuideLine("forage"),
                         TextKeys.GuideLine("ranch"), TextKeys.GuideLine("almanac"), TextKeys.GuideLine("kitchen"), TextKeys.GuideLine("furniture"),
-                        TextKeys.GuideLine("craft"), TextKeys.GuideLine("worker"),
+                        TextKeys.GuideLine("craft"), TextKeys.GuideLine("worker"), TextKeys.GuideLine("sleep"),
                     };
                     return One(NoticePath, Texts(table, keys));
                 }

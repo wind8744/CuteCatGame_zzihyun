@@ -46,5 +46,8 @@ namespace CatGames.CatVillage.Gameplay
 
         /// <summary>그 칸이 갈린 빈 흙이고, 든 것으로는 심을 수 없지만 지금 계절에 자라는 씨앗이 가방에 있다 (씨앗 고르기, M10f S1). 앞 칸과 발밑에만 묻는다.</summary>
         SeedSpot = 1 << 12,
+
+        /// <summary>그 칸이 물이고, 낚싯대를 들지 않았지만 가방에 있다 (낚싯대 들기, M10f). 앞 칸과 앞의 앞에만 묻는다.</summary>
+        RodSpot = 1 << 13,
     }
 }

@@ -142,6 +142,15 @@ namespace CatGames.CatVillage.Gameplay
             return FindSellableInFullBag() != 0 ? ActionDetail.OpensBag : ActionDetail.None;
         }
 
+        /// <summary>
+        /// 지금 상자를 눌러도 아무것도 나가지 않으면 true: 넣을 수확물이 없고, 팔지 묻는 중도 아니고, 가방에 빈 칸이 있다 (M10f).
+        /// 수확물을 넣은 바로 뒤 씨앗을 든 손에게 상자가 여전히 "지금 할 일" 로 보이지 않게 버튼과 꺾쇠를 옅게 한다. 할당이 없다.
+        /// </summary>
+        public bool IsBoxIdle()
+        {
+            return !HasProduce() && GetShipDetail(out _) == ActionDetail.None && FindSellableInFullBag() == 0;
+        }
+
         /// <summary>재화를 amount 만큼 낸다. 모자라면 false 를 돌려주고 그대로다. 냈으면 CoinsChanged 를 낸다. amount 가 1 보다 작으면 ArgumentOutOfRangeException.</summary>
         public bool TrySpend(int amount)
         {

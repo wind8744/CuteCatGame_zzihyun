@@ -121,6 +121,8 @@ MonoBehaviour:
   _longFrameSeconds: 0.5
   _nudgeSeconds: 4
   _lines:
+  - _id: sleep
+    _kind: 19
   - _id: fishing
     _kind: 8
   - _id: seasonEnd
@@ -158,6 +160,8 @@ MonoBehaviour:
   - _id: worker
     _kind: 15
   _lineGapSeconds: 20
+  _lineReadSeconds: 2.5
+  _lineReachCells: 6
   _lineHoldDays: 2
   _savingDays: 10
   _repeatPresses: 3

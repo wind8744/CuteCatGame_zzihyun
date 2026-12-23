@@ -31,6 +31,9 @@ namespace CatGames.CatVillage.Data
         [SerializeField, Min(0.01f)] private float _gainBounceSeconds = 0.24f;
         [SerializeField, Range(1f, 1.5f)] private float _gainBounceScale = 1.12f;
         [SerializeField, Range(0f, 1f)] private float _slotDimAlpha = 0.3f;
+        [Tooltip("While a seed (or something to sell) is being picked, the slots to pick from keep swelling this much.")]
+        [SerializeField, Range(1f, 1.5f)] private float _slotPulseScale = 1.16f;
+        [SerializeField, Min(0.1f)] private float _slotPulseSeconds = 0.9f;
         [SerializeField, Min(2)] private int _shopBulkCount = 10;
         [Tooltip("How long the shipping box waits for the second press before it sells the held seeds or furniture.")]
         [SerializeField, Min(0.1f)] private float _shipConfirmSeconds = 3f;
@@ -106,6 +109,12 @@ namespace CatGames.CatVillage.Data
 
         /// <summary>심을 씨앗을 고르라고 펼친 가방 판에서, 고를 것이 아닌 칸의 그림과 수량의 비침 (M10f S1).</summary>
         public float SlotDimAlpha => _slotDimAlpha;
+
+        /// <summary>고르는 동안 고를 칸의 그림이 가장 커지는 배율. 칸의 테 안에 머문다.</summary>
+        public float SlotPulseScale => _slotPulseScale;
+
+        /// <summary>고를 칸의 그림이 한 번 커졌다 돌아오는 실제 시간 (초).</summary>
+        public float SlotPulseSeconds => _slotPulseSeconds;
 
         /// <summary>가게 줄의 여러 개 버튼이 한 번에 사는 수. 전부 살 수 있을 때만 켜진다 (몇 개만 사지 않는다).</summary>
         public int ShopBulkCount => _shopBulkCount;

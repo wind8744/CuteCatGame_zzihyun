@@ -122,7 +122,7 @@ namespace CatGames.CatVillage.Editor.Tests
                 new[]
                 {
                     "fishing", "seasonEnd", "pet", "map", "festival", "rain", "repeat", "offline", "neighbor", "gift", "board", "forage", "ranch",
-                    "almanac", "kitchen", "furniture", "craft", "worker",
+                    "almanac", "kitchen", "furniture", "craft", "worker", "sleep",
                 });
         }
 

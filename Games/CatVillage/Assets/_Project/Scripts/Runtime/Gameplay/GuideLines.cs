@@ -22,9 +22,6 @@ namespace CatGames.CatVillage.Gameplay
         // 방치의 한 줄은 이 날부터다. 첫날의 물 주기는 아직 하룻밤을 본 적이 없다.
         private const int SecondDay = 2;
 
-        // 표의 모든 줄.
-        private const int AllRows = -1;
-
         [SerializeField] private GuideController _guide;
         [SerializeField] private GuideSettings _settings;
         [SerializeField] private ItemCatalog _catalog;
@@ -52,6 +49,9 @@ namespace CatGames.CatVillage.Gameplay
         // 종류의 번호 -> 표의 줄. 표에서 뺀 종류는 NoRow 다.
         private int[] _rows;
 
+        // 표의 줄마다, 그 일이 일어났을 때 고양이가 선 자리. 그 곁에서만 말한다.
+        private Vector3[] _places;
+
         // 맡긴 줄이 안내 판에 떴다. 떴으면 상태가 끝나도 거두지 않는다 (읽는 중이다).
         private bool _isGivenShown;
 
@@ -78,7 +78,8 @@ namespace CatGames.CatVillage.Gameplay
         {
             _bus = Services.Get<EventBus>();
             _queue = new GuideLineQueue(_settings.LineGapSeconds);
-            _rows = new int[(int)GuideLineKind.SeasonEnd + 1];
+            _places = new Vector3[_settings.LineCount];
+            _rows = new int[(int)GuideLineKind.Sleep + 1];
             Array.Fill(_rows, GuideLineQueue.NoRow);
             for (int i = 0; i < _settings.LineCount; i++)
             {
@@ -93,6 +94,7 @@ namespace CatGames.CatVillage.Gameplay
             _bus.Subscribe<GuideLineShown>(OnGuideLineShown);
             _bus.Subscribe<ControlsLockChanged>(OnControlsLockChanged);
             _bus.Subscribe<ClockChanged>(OnClockChanged);
+            _bus.Subscribe<RegionEntered>(OnRegionEntered);
             _bus.Subscribe<DayStarted>(OnDayStarted);
             _bus.Subscribe<DayShown>(OnDayShown);
             _bus.Subscribe<TalkRequested>(OnTalkRequested);
@@ -130,6 +132,7 @@ namespace CatGames.CatVillage.Gameplay
             _bus.Unsubscribe<GuideLineShown>(OnGuideLineShown);
             _bus.Unsubscribe<ControlsLockChanged>(OnControlsLockChanged);
             _bus.Unsubscribe<ClockChanged>(OnClockChanged);
+            _bus.Unsubscribe<RegionEntered>(OnRegionEntered);
             _bus.Unsubscribe<DayStarted>(OnDayStarted);
             _bus.Unsubscribe<DayShown>(OnDayShown);
             _bus.Unsubscribe<TalkRequested>(OnTalkRequested);
@@ -169,16 +172,13 @@ namespace CatGames.CatVillage.Gameplay
             ReadStates();
             _queue.Advance(realSeconds);
 
-            // 줄을 드리운 동안에는 낚시의 말만 한다. 떠 있지 않은 다른 줄은 다시 줄에 세운다.
-            bool isFishing = GuideCues.IsFishing(_player.Offer.Kind);
-            int fishing = _rows[(int)GuideLineKind.Fishing];
-            if (isFishing && _queue.Given != fishing && _queue.Given != GuideLineQueue.NoRow && !_isGivenShown)
+            // 맡겼지만 아직 뜨지 못한 사이에 말이 안 되는 자리로 왔다. 다시 줄에 세운다.
+            if (_queue.Given != GuideLineQueue.NoRow && !_isGivenShown && !CanSayNow(_queue.Given))
             {
                 Withdraw(_queue.TakeBack());
             }
 
-            int allowed = !isFishing ? AllRows : fishing == GuideLineQueue.NoRow ? 0 : GuideLineQueue.Bit(fishing);
-            if (!_guide.IsFirstDayFlow && _queue.TryGive(allowed, out int row))
+            if (_queue.TryGive(FindSayable(), out int row))
             {
                 _isGivenShown = false;
                 _bus.Publish(new GuideLineGiven(_settings.GetGuideLine(row).Id));
@@ -193,7 +193,71 @@ namespace CatGames.CatVillage.Gameplay
             int row = _rows[(int)kind];
             if (row != GuideLineQueue.NoRow && _guide.IsOn && !_guide.HasSeenLine(_settings.GetGuideLine(row).Id))
             {
+                _places[row] = _player.transform.position;
                 _queue.Want(row);
+            }
+        }
+
+        // 기다리는 줄 가운데 지금 여기서 말이 되는 것들.
+        private int FindSayable()
+        {
+            int rows = 0;
+            for (int i = 0; i < _places.Length; i++)
+            {
+                rows |= _queue.IsWanted(i) && CanSayNow(i) ? GuideLineQueue.Bit(i) : 0;
+            }
+
+            return rows;
+        }
+
+        // 틈 (LineGapSeconds) 을 기다리는 사이에 자리를 떠났거나 상태가 바뀌었으면 말하지 않는다: 밭에서 할 말이 마을 어귀에서, 게시판에서 할 말이 밭에서 떴다 (M10f 의 자동 주행).
+        private bool CanSayNow(int row)
+        {
+            GuideLineKind kind = _settings.GetGuideLine(row).Kind;
+
+            // 첫날의 흐름 가운데 하는 말은 자면 돈이 들어온다는 것 하나고, 줄을 드리운 동안에는 낚시의 말만 한다.
+            ActionKind offer = _player.Offer.Kind;
+            if ((_guide.IsFirstDayFlow && kind != GuideLineKind.Sleep) || (GuideCues.IsFishing(offer) && kind != GuideLineKind.Fishing))
+            {
+                return false;
+            }
+
+            if (IsTiedToPlace(kind) && Vector2.Distance(_places[row], _player.transform.position) > _settings.LineReachCells)
+            {
+                return false;
+            }
+
+            switch (kind)
+            {
+                case GuideLineKind.Repeat:
+                    return GuideCues.IsFieldWork(offer);
+                case GuideLineKind.Offline:
+                    return _guide.IsFieldWatered;
+                case GuideLineKind.Gift:
+                    return HoldsNoGiftButHasOne();
+                default:
+                    return true;
+            }
+        }
+
+        // 일어난 그 자리의 이야기인 줄. 나머지는 상태를 따라가거나 (Follow) 그날 내내, 또는 할 때까지 어디서든 맞다 (비, 축제 전날, 산 가구, 일꾼).
+        private static bool IsTiedToPlace(GuideLineKind kind)
+        {
+            switch (kind)
+            {
+                case GuideLineKind.Repeat:
+                case GuideLineKind.Offline:
+                case GuideLineKind.Neighbor:
+                case GuideLineKind.Gift:
+                case GuideLineKind.Board:
+                case GuideLineKind.Forage:
+                case GuideLineKind.Almanac:
+                case GuideLineKind.Kitchen:
+                case GuideLineKind.Craft:
+                case GuideLineKind.Ranch:
+                    return true;
+                default:
+                    return false;
             }
         }
 
@@ -311,6 +375,9 @@ namespace CatGames.CatVillage.Gameplay
                     return _festival.HasEverEntered;
                 case GuideLineKind.Rain:
                     return HasRainedBefore();
+                case GuideLineKind.Sleep:
+                    // 둘째 날부터만 불린다. 이미 자 봤다.
+                    return true;
                 default:
                     return false;
             }
@@ -324,7 +391,12 @@ namespace CatGames.CatVillage.Gameplay
             Follow(GuideLineKind.Fishing, GuideCues.IsFishing(offer.Kind) && !_isBiting);
             Follow(GuideLineKind.SeasonEnd, offer.Kind == ActionKind.Plant && IsTooLate(_inventory.SelectedItem));
             Follow(GuideLineKind.Pet, offer.Kind == ActionKind.Pet && _pets.IsWildAt(offer.Cell));
-            Follow(GuideLineKind.Map, _guide.IsPointingElsewhere);
+
+            // "다른 곳이에요. 표시를 따라가요" 에 곧바로 이어 가는 길을 또 말하지 않는다. 다음에 다른 곳을 가리킬 때 말한다.
+            Follow(GuideLineKind.Map, _guide.IsPointingElsewhere && !_guide.HasHintedElsewhere);
+
+            // 자라는 까닭은 막힌 사람만이 아니라 누구에게나 처음에 한 번 말한다.
+            Follow(GuideLineKind.Sleep, _guide.Shown.Goal == GuideGoalKind.Sleep);
 
             // 물이 마지막 칸까지 갔는지는 안내의 주인이 다음에 읽는 사실로 안다. 그래서 누른 순간에 묻지 않고 적셔질 때까지 본다.
             if (_hasWatered && _guide.IsFieldWatered)
@@ -553,7 +625,11 @@ namespace CatGames.CatVillage.Gameplay
                 Want(GuideLineKind.Gift);
             }
 
-            Want(closed);
+            // 축사를 다 고친 뒤의 게시판에는 할 말이 없다.
+            if (closed != GuideLineKind.Board || !_quests.IsComplete)
+            {
+                Want(closed);
+            }
         }
 
         private void OnTalkRequested(TalkRequested message)
@@ -590,6 +666,18 @@ namespace CatGames.CatVillage.Gameplay
             if (_guide.IsOn && !HasSeen(GuideLineKind.Worker) && CanHireSomeone())
             {
                 Want(GuideLineKind.Worker);
+            }
+        }
+
+        // 떠난 지역의 이야기는 버린다. 다음에 같은 일을 하면 그 자리에서 다시 줄을 선다.
+        private void OnRegionEntered(RegionEntered message)
+        {
+            for (int i = 0; i < _places.Length; i++)
+            {
+                if (IsTiedToPlace(_settings.GetGuideLine(i).Kind))
+                {
+                    Withdraw(_queue.Drop(i));
+                }
             }
         }
 

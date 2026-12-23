@@ -12,7 +12,7 @@ namespace CatGames.CatVillage.UI
     /// <summary>
     /// 안내의 가리킴 하나 (M10f S4): 목표 판과 같은 그림이 든 작은 원판과 방향 꼬리. 대상이 화면 안이면 대상의 그림 위에 떠서 아래를, 밖이면 화면 가장자리에 서서 그쪽을 가리킨다.
     /// 대상이 화면 맨 위에 붙어 있어 위에 설 자리가 없으면 대상의 아래에 서서 위를 가리킨다. 안과 밖을 오갈 때는 짧게 미끄러진다.
-    /// 첫날의 목표에는 늘 보이고, 그 뒤에는 목표가 바뀌거나 지역에 들어오거나 아침이 오거나 막혔을 때(GuideHint) 잠깐만 보인다.
+    /// 첫날의 목표에는 늘 보이고, 그 뒤에는 목표가 바뀌거나 지역에 들어오거나 아침이 오거나 막혔을 때(GuideHint), 그리고 목표 판을 눌렀을 때(GuideGoalPressed) 잠깐만 보인다.
     /// 버튼이 이미 그 일을 하겠다고 하거나 낚시 중이면(IsMuted), 조작이 잠겼으면, 목표 판에 도장이 찍혀 있으면 숨는다.
     /// 게임플레이를 모른다: 버스가 준 월드 자리를 카메라로 옮기기만 한다. 탭을 받지 않고 프레임마다 할당하지 않는다.
     /// </summary>
@@ -77,6 +77,7 @@ namespace CatGames.CatVillage.UI
         {
             _bus.Subscribe<GuidePointerChanged>(OnGuidePointerChanged);
             _bus.Subscribe<GuideHint>(OnGuideHint);
+            _bus.Subscribe<GuideGoalPressed>(OnGuideGoalPressed);
             _bus.Subscribe<RegionEntered>(OnRegionEntered);
             _bus.Subscribe<DayShown>(OnDayShown);
             _bus.Subscribe<ControlsLockChanged>(OnControlsLockChanged);
@@ -91,6 +92,7 @@ namespace CatGames.CatVillage.UI
         {
             _bus.Unsubscribe<GuidePointerChanged>(OnGuidePointerChanged);
             _bus.Unsubscribe<GuideHint>(OnGuideHint);
+            _bus.Unsubscribe<GuideGoalPressed>(OnGuideGoalPressed);
             _bus.Unsubscribe<RegionEntered>(OnRegionEntered);
             _bus.Unsubscribe<DayShown>(OnDayShown);
             _bus.Unsubscribe<ControlsLockChanged>(OnControlsLockChanged);
@@ -252,6 +254,11 @@ namespace CatGames.CatVillage.UI
             {
                 _remaining = _settings.PointerSeconds;
             }
+        }
+
+        private void OnGuideGoalPressed(GuideGoalPressed message)
+        {
+            _remaining = _settings.PointerSeconds;
         }
 
         private void OnRegionEntered(RegionEntered message)

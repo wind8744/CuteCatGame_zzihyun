@@ -28,6 +28,8 @@ namespace CatGames.CatVillage.Tests
         private const string SectionId = "guide";
         private const string FarmId = PlayModeTestHelpers.FarmRegionId;
         private const string VillageId = PlayModeTestHelpers.VillageRegionId;
+        private const string FarmEntrance = "FromVillage";
+        private const string VillageEntrance = "Start";
         private const string HomeId = PlayModeTestHelpers.HomeRegionId;
         private const string CatnipId = "Catnip";
         private const string CarrotSeedsId = "CarrotSeeds";
@@ -48,6 +50,7 @@ namespace CatGames.CatVillage.Tests
         private static readonly Vector2Int s_farmSpot = new Vector2Int(4, 11);
         private static readonly Vector2Int s_field = new Vector2Int(5, 11);
         private static readonly Vector2Int s_villageSpot = new Vector2Int(6, 16);
+        private static readonly Vector2Int s_farFromBoard = new Vector2Int(19, 8);
         private static readonly Vector2Int s_homeSpot = new Vector2Int(6, 5);
         private static readonly Vector2Int s_shore = new Vector2Int(19, 10);
         private static readonly Vector2Int s_water = new Vector2Int(19, 11);
@@ -64,14 +67,14 @@ namespace CatGames.CatVillage.Tests
 
         private static GuideSettings Settings => PlayModeTestHelpers.FindLoadedAsset<GuideSettings>();
 
-        private static float MinSeconds => PlayModeTestHelpers.FindLoadedAsset<GameSettings>().HintMinSeconds;
+        private static float MinSeconds => Settings.LineReadSeconds;
 
         private static IEnumerable<string> LineIds()
         {
             return new[]
             {
                 "fishing", "seasonEnd", "pet", "map", "festival", "rain", "repeat", "offline", "neighbor", "gift", "board", "forage", "ranch",
-                "almanac", "kitchen", "furniture", "craft", "worker",
+                "almanac", "kitchen", "furniture", "craft", "worker", "sleep",
             };
         }
 
@@ -195,7 +198,7 @@ namespace CatGames.CatVillage.Tests
             yield return null;
             string[] known =
             {
-                "neighbor", "gift", "board", "forage", "fishing", "pet", "kitchen", "furniture", "craft", "ranch", "festival", "rain",
+                "neighbor", "gift", "board", "forage", "fishing", "pet", "kitchen", "furniture", "craft", "ranch", "festival", "rain", "sleep",
             };
             foreach (string id in LineIds())
             {
@@ -227,7 +230,81 @@ namespace CatGames.CatVillage.Tests
             Notice.Advance(Tick);
             CollectionAssert.IsEmpty(_given, "정산이 떠 있는데 말했다");
             yield return DismissSummary();
+            Assert.AreEqual(HomeId, World.CurrentRegion.Id, "전제: 집에서 깬다");
+            Assert.IsFalse(IsWaiting("board"), "집에서 게시판의 말을 기다린다");
+
+            // 둘째 날 게시판을 다시 보면 말한다.
+            Assert.IsTrue(World.WarpTo(VillageId, VillageEntrance));
+            StandAt(s_villageSpot);
+            yield return null;
+            yield return OpenBoard();
+            yield return CloseBoard();
+            Lines.Advance(Settings.LineGapSeconds);
             yield return WaitForLine("board");
+        }
+
+        // 첫날에도 하는 말 하나: 침대로 가라는 목표가 처음 뜰 때 자는 까닭을 말한다. 막혀야 나오는 힌트보다 먼저다.
+        [UnityTest]
+        public IEnumerator FirstDay_SleepGoal_SaysWhyAtOnce()
+        {
+            yield return Open("sleep", AllBut("sleep", "board"));
+            yield return PlayModeTestHelpers.WaitUntil(() => Guide.Shown.Goal == GuideGoalKind.Sleep, "잠의 목표");
+            yield return WaitForLine("sleep");
+            Assert.AreEqual("Coins come after you sleep", Notice.Text);
+        }
+
+        [UnityTest]
+        public IEnumerator Event_FarFromWhereItHappened_WaitsAndIsDroppedWithTheRegion()
+        {
+            yield return LoadGuide(VillageId, s_villageSpot, LaterDay, null, MetIds, AllBut("board"));
+            yield return OpenBoard();
+            yield return CloseBoard();
+            Assert.IsTrue(IsWaiting("board"));
+            StandAt(s_farFromBoard);
+            Listen();
+            for (int i = 0; i < 3; i++)
+            {
+                Lines.Advance(Settings.LineGapSeconds);
+                Notice.Advance(Tick);
+                yield return null;
+            }
+
+            CollectionAssert.IsEmpty(_given, "게시판에서 멀리 왔는데 게시판의 말을 한다");
+            StandAt(s_villageSpot);
+            yield return WaitForLine("board");
+
+            // 읽기 전에 멀어지면 떠 있던 것은 그대로 읽게 두고, 지역을 떠나면 버린다.
+            Assert.IsTrue(World.WarpTo(FarmId, FarmEntrance));
+            yield return null;
+            Assert.IsFalse(IsWaiting("board"), "떠난 지역의 말이 줄에 남았다");
+            Assert.IsFalse(Notice.IsVisible && Notice.Text == TextOf("board"), "다른 지역에서 게시판의 말이 떠 있다");
+            Assert.IsFalse(Guide.HasSeenLine("board"));
+
+            // 같은 일을 다시 하면 그 자리에서 뜬다.
+            Assert.IsTrue(World.WarpTo(VillageId, VillageEntrance));
+            StandAt(s_villageSpot);
+            yield return OpenBoard();
+            yield return CloseBoard();
+            Lines.Advance(Settings.LineGapSeconds);
+            yield return WaitForLine("board");
+        }
+
+        [UnityTest]
+        public IEnumerator Map_JustToldInAHint_IsNotSaidAgainAtOnce()
+        {
+            yield return Open("map", AllBut("map"));
+            yield return PlayModeTestHelpers.WaitUntil(() => Guide.IsPointingElsewhere, "전제: 다른 곳을 가리킨다");
+
+            // 창이 끼어들어 아직 읽지 않은 채 줄에 있다.
+            Services.Get<EventBus>().Publish(new ControlsLockChanged(true));
+            Services.Get<EventBus>().Publish(new ControlsLockChanged(false));
+            Assert.IsTrue(IsWaiting("map"), "전제: 지도의 말이 기다린다");
+            FieldInfo given = typeof(GuideController).GetField("_isHintGiven", BindingFlags.Instance | BindingFlags.NonPublic);
+            FieldInfo key = typeof(GuideController).GetField("_hintKey", BindingFlags.Instance | BindingFlags.NonPublic);
+            given.SetValue(Guide, true);
+            key.SetValue(Guide, TextKeys.NoticeGuideAway);
+            Lines.Advance(Tick);
+            Assert.IsFalse(IsWaiting("map"), "표시를 따라가라고 한 바로 뒤에 가는 길을 또 말한다");
         }
 
         [UnityTest]
@@ -482,6 +559,8 @@ namespace CatGames.CatVillage.Tests
                 case "gift":
                     return LoadGuide(
                         VillageId, s_villageSpot, LaterDay, PlayModeTestHelpers.StarterBagJson(PlayModeTestHelpers.SlotJson(CatnipId, 2)), MetIds, lineIds);
+                case "sleep":
+                    return LoadGuide(FarmId, s_farmSpot, 1, null, "\"harvest\",\"plant\",\"water\",\"ship\"", lineIds);
                 case "worker":
                     return LoadGuide(VillageId, s_villageSpot, LaterDay, null, MetIds, lineIds, "residents", PlayModeTestHelpers.FriendlyResidentsJson());
                 case "ranch":
@@ -717,7 +796,7 @@ namespace CatGames.CatVillage.Tests
             if (!string.IsNullOrEmpty(folder))
             {
                 Directory.CreateDirectory(folder);
-                _view.Save(Path.Combine(folder, "m10f-s6-" + name + ".png"));
+                _view.Save(Path.Combine(folder, "m10f-fix1-" + name + ".png"));
             }
         }
     }

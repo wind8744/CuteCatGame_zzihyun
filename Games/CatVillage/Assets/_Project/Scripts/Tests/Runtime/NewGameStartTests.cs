@@ -116,7 +116,10 @@ namespace CatGames.CatVillage.Tests
             Assert.IsFalse(plot.HasCrop, "거둔 칸에 작물이 남았다");
             Assert.IsFalse(plot.IsWatered, "거둔 칸이 젖어 있다");
             Assert.AreEqual(LeftoverCount, Farm.PlotCount, "거둔 칸의 흙이 사라졌다");
-            Assert.AreEqual(ActionKind.PickSeed, Player.Offer.Kind, "거둔 자리에서 심기로 이어지지 않는다");
+
+            // 나머지를 거두는 동안에는 씨앗을 권하지 않는다 (M10f 고침 1). 목표 판이 거두기 1/4 를 보이고 있다.
+            yield return null;
+            Assert.IsFalse(Player.Offer.HasAction, "목표는 거두기인데 버튼은 " + Player.Offer.Kind);
         }
 
         [UnityTest]
@@ -209,7 +212,8 @@ namespace CatGames.CatVillage.Tests
             FreezeTime();
             SeedOldRun();
 
-            // 고르기가 잘못 남았어도 복원된 섹션이 이긴다. 읽는 쪽마다의 조건이다.
+            // 고르기가 잘못 남았어도 복원된 섹션 (자리, 밭) 이 이긴다. 읽는 쪽마다의 조건이다.
+            // 안내는 여기서 보지 않는다: 이 옛 저장에는 안내의 섹션이 없어 남은 고르기를 새 게임으로 읽는다. 타이틀의 이어하기가 고르기를 먼저 내리므로 실제로 이 길로 오지는 않는다.
             Services.Register(new NewGameChoice("GreyTabby"));
             yield return LoadGame();
             AssertOldRun();
@@ -223,6 +227,7 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(VillageId, World.CurrentRegion.Id);
             Assert.AreEqual(_villageStart, PlayerCell);
             Assert.AreEqual(0, Farm.PlotCount, "타이틀을 거치지 않았는데 남은 작물이 있다");
+            Assert.IsFalse(Object.FindAnyObjectByType<GuideController>().IsOn, "타이틀을 거치지 않았는데 안내가 켜졌다");
         }
 
         [UnityTest]

@@ -18,6 +18,7 @@ namespace CatGames.CatVillage.Editor.Tests
         [TestCase(GuideTarget.Bed, ActionKind.Sleep)]
         [TestCase(GuideTarget.Neighbor, ActionKind.Talk)]
         [TestCase(GuideTarget.FishingWater, ActionKind.Cast)]
+        [TestCase(GuideTarget.FishingWater, ActionKind.HoldRod)]
         [TestCase(GuideTarget.Goods, ActionKind.Forage)]
         [TestCase(GuideTarget.Goods, ActionKind.Cast)]
         [TestCase(GuideTarget.Animal, ActionKind.Animal)]
@@ -30,6 +31,7 @@ namespace CatGames.CatVillage.Editor.Tests
         [TestCase(GuideTarget.SeedShop, ActionKind.Open)]
         [TestCase(GuideTarget.Board, ActionKind.Open)]
         [TestCase(GuideTarget.ForageSpot, ActionKind.Forage)]
+        [TestCase(GuideTarget.Goods, ActionKind.HoldRod)]
         public void IsOffered_SameKindOfThing_NeedsTheCell(GuideTarget target, ActionKind offer)
         {
             Assert.IsFalse(GuideCues.IsOffered(target, offer, false));
@@ -70,7 +72,7 @@ namespace CatGames.CatVillage.Editor.Tests
         {
             foreach (GuideTarget target in Enum.GetValues(typeof(GuideTarget)))
             {
-                string key = GuideCues.HintKey(Pick(GuideGoalKind.MakeRoom, target));
+                string key = GuideCues.HintKey(Pick(GuideGoalKind.MakeRoom, target), false);
                 bool isSilent = target == GuideTarget.None || target == GuideTarget.Goods || target == GuideTarget.Ranch || target == GuideTarget.Animal;
                 Assert.AreEqual(isSilent, key == null, target.ToString());
             }
@@ -79,10 +81,22 @@ namespace CatGames.CatVillage.Editor.Tests
         [Test]
         public void HintKey_FollowsThePlaceNotTheGoal()
         {
-            Assert.AreEqual(TextKeys.NoticeGuidePlant, GuideCues.HintKey(Pick(GuideGoalKind.Plant, GuideTarget.FreeSoil)));
-            Assert.AreEqual(TextKeys.NoticeGuideCrop, GuideCues.HintKey(Pick(GuideGoalKind.GatherItem, GuideTarget.FreeSoil)));
-            Assert.AreEqual(TextKeys.NoticeGuideCrop, GuideCues.HintKey(Pick(GuideGoalKind.GatherItem, GuideTarget.DryCrop)));
-            Assert.AreEqual(TextKeys.NoticeGuideShop, GuideCues.HintKey(Pick(GuideGoalKind.GatherItem, GuideTarget.SeedShop)));
+            Assert.AreEqual(TextKeys.NoticeGuidePlant, GuideCues.HintKey(Pick(GuideGoalKind.Plant, GuideTarget.FreeSoil), false));
+            Assert.AreEqual(TextKeys.NoticeGuideCrop, GuideCues.HintKey(Pick(GuideGoalKind.GatherItem, GuideTarget.FreeSoil), false));
+            Assert.AreEqual(TextKeys.NoticeGuideCrop, GuideCues.HintKey(Pick(GuideGoalKind.GatherItem, GuideTarget.DryCrop), false));
+            Assert.AreEqual(TextKeys.NoticeGuideShop, GuideCues.HintKey(Pick(GuideGoalKind.GatherItem, GuideTarget.SeedShop), false));
+        }
+
+        [TestCase(GuideTarget.DryCrop, TextKeys.NoticeGuideAway)]
+        [TestCase(GuideTarget.RipeCrop, TextKeys.NoticeGuideAway)]
+        [TestCase(GuideTarget.Goods, TextKeys.NoticeGuideAway)]
+        [TestCase(GuideTarget.ShippingBox, TextKeys.NoticeGuideBox)]
+        [TestCase(GuideTarget.SeedShop, TextKeys.NoticeGuideShop)]
+        [TestCase(GuideTarget.Neighbor, TextKeys.NoticeGuideNeighbor)]
+        [TestCase(GuideTarget.Bed, TextKeys.NoticeGuideSleep)]
+        public void HintKey_Elsewhere_SaysWhereInsteadOfHow(GuideTarget target, string expected)
+        {
+            Assert.AreEqual(expected, GuideCues.HintKey(Pick(GuideGoalKind.GatherCoins, target), true));
         }
 
         private static GuidePick Pick(GuideGoalKind goal, GuideTarget target)

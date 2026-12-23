@@ -111,6 +111,9 @@ namespace CatGames.CatVillage.Editor
         private const float StickHintBounceSeconds = 0.35f;
         private const float StickHintInset = 70f;
 
+        // 조이스틱 구역 안의 짧은 누름 (M10f 고침 1). 왼쪽 절반의 작물을 직접 누른 것과 걸으려고 댄 엄지를 가른다.
+        private const float StickTapSeconds = 0.3f;
+
         // 원판이 고양이를 덮을 때 곱하는 비침과, 덮는지 볼 고양이 몸의 가운데 높이 (칸, 발에서) (M10d R3).
         private const float StickCoverAlpha = 0.3f;
         private const float StickCoverHeight = 0.6f;
@@ -209,6 +212,7 @@ namespace CatGames.CatVillage.Editor
             SetFloat(settings, "_stickHintBounceDistance", StickHintBounceDistance);
             SetFloat(settings, "_stickHintBounceSeconds", StickHintBounceSeconds);
             SetFloat(settings, "_stickHintInset", StickHintInset);
+            SetFloat(settings, "_stickTapSeconds", StickTapSeconds);
             SetFloat(settings, "_stickCoverAlpha", StickCoverAlpha);
             SetFloat(settings, "_stickCoverHeight", StickCoverHeight);
         }

@@ -36,6 +36,7 @@ namespace CatGames.CatVillage.UI
         [SerializeField] private TMP_Text _label;
         [SerializeField] private GameSettings _settings;
         [SerializeField] private FestivalSettings _festival;
+        [SerializeField] private GuideSettings _guide;
         [Tooltip("While the key hints show, the last input was the keyboard and the line about the stick is skipped.")]
         [SerializeField] private KeyHints _keyHints;
 
@@ -102,6 +103,8 @@ namespace CatGames.CatVillage.UI
             _bus.Subscribe<ProduceShipped>(OnProduceShipped);
             _bus.Subscribe<ShipConfirmChanged>(OnShipConfirmChanged);
             _bus.Subscribe<ShipChoiceRequested>(OnShipChoiceRequested);
+            _bus.Subscribe<SeedChoiceRequested>(OnSeedChoiceRequested);
+            _bus.Subscribe<BagChoiceEnded>(OnBagChoiceEnded);
             _bus.Subscribe<SeedOutOfSeason>(OnSeedOutOfSeason);
             _bus.Subscribe<FishCaught>(OnFishCaught);
             _bus.Subscribe<FishEscaped>(OnFishEscaped);
@@ -144,6 +147,8 @@ namespace CatGames.CatVillage.UI
             _bus.Unsubscribe<ProduceShipped>(OnProduceShipped);
             _bus.Unsubscribe<ShipConfirmChanged>(OnShipConfirmChanged);
             _bus.Unsubscribe<ShipChoiceRequested>(OnShipChoiceRequested);
+            _bus.Unsubscribe<SeedChoiceRequested>(OnSeedChoiceRequested);
+            _bus.Unsubscribe<BagChoiceEnded>(OnBagChoiceEnded);
             _bus.Unsubscribe<SeedOutOfSeason>(OnSeedOutOfSeason);
             _bus.Unsubscribe<FishCaught>(OnFishCaught);
             _bus.Unsubscribe<FishEscaped>(OnFishEscaped);
@@ -256,7 +261,7 @@ namespace CatGames.CatVillage.UI
         // 한 줄이 읽을 만큼 떠 있었으면 한 번 알린다.
         private void ReportLineRead()
         {
-            if (_shownHint == Waiting.GuideLine && !_isLineRead && _shownSeconds >= _settings.HintMinSeconds)
+            if (_shownHint == Waiting.GuideLine && !_isLineRead && _shownSeconds >= _guide.LineReadSeconds)
             {
                 _isLineRead = true;
                 _bus.Publish(new GuideLineShown(_lineId, true));
@@ -297,7 +302,28 @@ namespace CatGames.CatVillage.UI
 
         private void OnShipChoiceRequested(ShipChoiceRequested message)
         {
-            ShowKey(TextKeys.NoticeShipPick);
+            ShowUntilChosen(TextKeys.NoticeShipPick);
+        }
+
+        private void OnSeedChoiceRequested(SeedChoiceRequested message)
+        {
+            ShowUntilChosen(TextKeys.NoticeSeedPick);
+        }
+
+        // 가방 판만 펼쳐지고 말이 없으면 무엇을 하라는 것인지 모른다. 고르는 동안 내내 떠 있고, 판이 접히면 (골랐거나 그만뒀다) 함께 내려간다.
+        private void ShowUntilChosen(string key)
+        {
+            ShowKey(key);
+            _remainingSeconds = float.PositiveInfinity;
+        }
+
+        // 그사이 다른 안내가 덮었으면 손대지 않는다.
+        private void OnBagChoiceEnded(BagChoiceEnded message)
+        {
+            if (_plate.activeSelf && (_shownKey == TextKeys.NoticeSeedPick || _shownKey == TextKeys.NoticeShipPick))
+            {
+                HidePlate();
+            }
         }
 
         private void OnSeedOutOfSeason(SeedOutOfSeason message)
@@ -676,10 +702,11 @@ namespace CatGames.CatVillage.UI
             _remainingSeconds = _settings.HintSeconds;
         }
 
-        // 떠 있는 것이 한 번 일러 주는 안내인데 읽을 시간을 못 채웠으면 다시 줄에 넣는다 (덮는 안내가 내려간 뒤에 다시 뜬다).
+        // 떠 있는 것이 한 번 일러 주는 안내인데 읽을 시간을 못 채웠으면 다시 줄에 넣는다 (덮는 안내가 내려간 뒤에 다시 뜬다). 첫 만남의 한 줄만 그 시간이 더 길다.
         private void RequeueCoveredHint()
         {
-            if (_plate.activeSelf && (_shownHint & Hints) != 0 && _shownSeconds < _settings.HintMinSeconds)
+            float readSeconds = _shownHint == Waiting.GuideLine ? _guide.LineReadSeconds : _settings.HintMinSeconds;
+            if (_plate.activeSelf && (_shownHint & Hints) != 0 && _shownSeconds < readSeconds)
             {
                 _waiting |= _shownHint;
             }

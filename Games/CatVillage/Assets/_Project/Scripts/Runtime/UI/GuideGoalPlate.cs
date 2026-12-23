@@ -1,5 +1,6 @@
 using System.Globalization;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.Localization;
 using UnityEngine.Localization.Settings;
 using UnityEngine.Localization.Tables;
@@ -16,10 +17,11 @@ namespace CatGames.CatVillage.UI
     /// <summary>
     /// 왼쪽 위의 목표 판 (M10f S4): 그림 하나, 짧은 글, 수. 그림은 그 일을 할 때 동작 버튼에 뜨는 바로 그 그림이라 글을 읽지 않아도 "이 그림이 버튼에 뜨는 곳" 을 찾는다.
     /// 이루면 수가 다 차고 그림이 발바닥 도장으로 바뀌며 튄 뒤, 잠시 있다가 다음 목표가 온다. 건너뛰었거나 할 수 없게 된 목표는 도장 없이 바뀐다.
-    /// 끝의 인사는 스스로 내린다 (그 뒤로 "없음" 이 오지 않는다). 탭을 받지 않고 게임플레이를 모른다: 버스의 값만 듣는다.
+    /// 끝의 인사는 스스로 내리고, 다 떠 있었으면 알린다 (GuideFarewellSeen). 조작이 잠긴 동안 (창, 대사, 정산) 에는 시간이 흐르지 않는다: 가려진 사이에 지나가지 않는다.
+    /// 판을 누르면 사라진 가리킴이 다시 보인다 (GuideGoalPressed). 누르는 자리는 위로 키운 빈 판이다. 게임플레이를 모른다: 버스의 값만 듣는다.
     /// 이 컴포넌트는 늘 켜져 있고 판만 켰다 끈다. 안내가 꺼진 저장과 게임 씬을 바로 연 때에는 사건이 오지 않아 끝까지 보이지 않는다.
     /// </summary>
-    public sealed class GuideGoalPlate : MonoBehaviour
+    public sealed class GuideGoalPlate : MonoBehaviour, IPointerClickHandler
     {
         [SerializeField] private GameObject _plate;
         [SerializeField] private Image _icon;
@@ -41,6 +43,7 @@ namespace CatGames.CatVillage.UI
         private GuideGoalChanged _next;
         private float _stampRemaining;
         private float _farewellRemaining;
+        private bool _isLocked;
 
         // 그림이 커졌다 돌아오는 중이면 흐른 시간과 배율. 배율이 1 이면 가만히 있다.
         private float _popElapsed;
@@ -75,6 +78,7 @@ namespace CatGames.CatVillage.UI
         {
             _bus.Subscribe<GuideGoalChanged>(OnGuideGoalChanged);
             _bus.Subscribe<DayShown>(OnDayShown);
+            _bus.Subscribe<ControlsLockChanged>(OnControlsLockChanged);
             LocalizationSettings.SelectedLocaleChanged += OnLocaleChanged;
         }
 
@@ -91,12 +95,35 @@ namespace CatGames.CatVillage.UI
         {
             _bus.Unsubscribe<GuideGoalChanged>(OnGuideGoalChanged);
             _bus.Unsubscribe<DayShown>(OnDayShown);
+            _bus.Unsubscribe<ControlsLockChanged>(OnControlsLockChanged);
             LocalizationSettings.SelectedLocaleChanged -= OnLocaleChanged;
         }
 
-        /// <summary>실제 시간을 흘린다: 도장, 끝의 인사, 그림의 튐. Update 와 같은 경로이고 시험이 시간을 넘길 때도 쓴다. 판이 바뀌는 때 말고는 할당이 없다.</summary>
+        /// <summary>판을 눌렀다. 그림이 한 번 튀고 가리킴이 다시 보인다.</summary>
+        public void OnPointerClick(PointerEventData eventData)
+        {
+            if (!_plate.activeSelf || _isLocked)
+            {
+                return;
+            }
+
+            if (!IsStamping)
+            {
+                StartPop(_settings.CountScale);
+            }
+
+            _bus.Publish(new GuideGoalPressed());
+            _bus.Publish(new ButtonPressed(ButtonKind.Tap));
+        }
+
+        /// <summary>실제 시간을 흘린다: 도장, 끝의 인사, 그림의 튐. 조작이 잠긴 동안에는 흐르지 않는다. Update 와 같은 경로이고 시험이 시간을 넘길 때도 쓴다. 판이 바뀌는 때 말고는 할당이 없다.</summary>
         public void Advance(float realSeconds)
         {
+            if (_isLocked)
+            {
+                return;
+            }
+
             Pop(realSeconds);
             if (_stampRemaining > 0f)
             {
@@ -116,6 +143,7 @@ namespace CatGames.CatVillage.UI
                 if (_farewellRemaining <= 0f)
                 {
                     Show(default);
+                    _bus.Publish(new GuideFarewellSeen());
                 }
             }
         }
@@ -152,6 +180,11 @@ namespace CatGames.CatVillage.UI
             {
                 StartPop(_settings.CountScale);
             }
+        }
+
+        private void OnControlsLockChanged(ControlsLockChanged message)
+        {
+            _isLocked = message.IsLocked;
         }
 
         private void OnLocaleChanged(Locale locale)

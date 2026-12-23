@@ -218,6 +218,13 @@ namespace CatGames.CatVillage.Tests
             _bus.Subscribe<QuestDelivered>(OnQuestDelivered);
             yield return Follow(true, "ranch", () => _plate.Goal == GuideGoalKind.Farewell || Cycle.Day > MaxRanchDays, LongRunSeconds);
 
+            // 첫 동물의 한 줄은 끝의 인사와 함께 떠 있다. 다 읽힐 때까지 본다.
+            GuideGoalKind end = _plate.Goal;
+            if (end == GuideGoalKind.Farewell)
+            {
+                yield return PlayModeTestHelpers.WaitUntil(() => _lines.Contains("ranch"), "첫 동물의 한 줄이 읽힘");
+            }
+
             string total = "축사 " + _barnDay + "일째·누름 " + _barnPresses + "·" + (_barnTime / 60f).ToString("F0", CultureInfo.InvariantCulture)
                 + "분, 동물까지 " + Cycle.Day + "일째·누름 " + _presses + ", 힌트 " + _hints.Count + ", 한 줄 " + _lines.Count + " (" + string.Join(" ", _lines) + ")";
             TestContext.Out.WriteLine(total);
@@ -228,10 +235,10 @@ namespace CatGames.CatVillage.Tests
                 File.WriteAllText(Path.Combine(directory, RanchFileName), total + "\n" + Diary() + "\n");
             }
 
-            Assert.AreEqual(GuideGoalKind.Farewell, _plate.Goal, total + "\n" + Diary());
+            Assert.AreEqual(GuideGoalKind.Farewell, end, total + "\n" + Diary());
             Assert.Greater(_barnDay, 0, total);
             CollectionAssert.AllItemsAreUnique(_lines, total);
-            CollectionAssert.IsSubsetOf(new[] { "map", "repeat", "offline", "neighbor", "board", "forage", "fishing", "ranch" }, _lines, "길에서 만난 것의 한 줄이 빠졌다. " + total);
+            CollectionAssert.IsSubsetOf(new[] { "sleep", "map", "repeat", "offline", "neighbor", "board", "forage", "fishing", "ranch" }, _lines, "길에서 만난 것의 한 줄이 빠졌다. " + total);
         }
 
         // ------------------------------------------------------------------ 막다른 상태 (§3.5)

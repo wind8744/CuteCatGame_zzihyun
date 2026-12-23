@@ -7,6 +7,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.TestTools;
 using UnityEngine.TestTools.Constraints;
+using UnityEngine.UI;
 using CatGames.CatVillage.Core;
 using CatGames.CatVillage.Data;
 using CatGames.CatVillage.Gameplay;
@@ -41,6 +42,7 @@ namespace CatGames.CatVillage.Tests
         private const string PressedLine = "\"press\"";
         private const string BothLines = "\"walk\",\"press\"";
         private const string PlatePath = "GuideGoal/Plate";
+        private const string TapPath = PlatePath + "/Tap";
         private const string DiscPath = "GuidePointer/Disc";
         private const string NoticePath = "Notice/Plate";
         private const string GainName = "Gain";
@@ -54,6 +56,10 @@ namespace CatGames.CatVillage.Tests
 
         // 가리킴의 대상을 화면 안팎으로 훑는 폭과 간격 (칸).
         private const float SweepX = 9f;
+
+        // SE 의 가로 (pt) 와 누르는 것의 가장 작은 크기 (pt).
+        private const float SmallScreenPoints = 667f;
+        private const float MinTapPoints = 44f;
         private const float SweepY = 6f;
         private const float SweepStep = 0.75f;
 
@@ -142,8 +148,37 @@ namespace CatGames.CatVillage.Tests
             ShowGoal(GuideGoalKind.Farewell, 0, 0, false);
             plate.Advance(Settings.FarewellSeconds * 0.5f);
             Assert.IsTrue(plate.IsVisible, "읽기도 전에 내렸다");
-            plate.Advance(Settings.FarewellSeconds);
-            Assert.IsFalse(plate.IsVisible);
+
+            // 창에 가린 동안에는 시간이 흐르지 않는다.
+            using (var seen = new EventLog<GuideFarewellSeen>())
+            {
+                EventBus bus = Services.Get<EventBus>();
+                bus.Publish(new ControlsLockChanged(true));
+                plate.Advance(Settings.FarewellSeconds * 10f);
+                Assert.IsTrue(plate.IsVisible, "창에 가린 사이에 흘러갔다");
+                Assert.AreEqual(0, seen.Count);
+                bus.Publish(new ControlsLockChanged(false));
+                plate.Advance(Settings.FarewellSeconds);
+                Assert.IsFalse(plate.IsVisible);
+                Assert.AreEqual(1, seen.Count, "다 보였다고 알리지 않았다");
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Plate_Touched_ShowsThePointerAgain()
+        {
+            yield return LoadGameFrozen();
+            ShowGoal(GuideGoalKind.SeeBoard, 0, 0, false);
+            PointAt(CameraSpot(1f, 0f), false);
+            Tick();
+            PassPointerSeconds();
+            Assert.IsFalse(Pointer.IsShown, "전제: 사라졌다");
+            Canvas.ForceUpdateCanvases();
+            var tap = (RectTransform)Hud.Find(TapPath);
+            yield return PlayModeTestHelpers.TouchAt(ControlTouch, RectTransformUtility.WorldToScreenPoint(null, tap.TransformPoint(tap.rect.center)));
+            yield return PlayModeTestHelpers.WaitUntil(() => Pointer.IsShown, "목표 판을 누르면 다시 가리킴");
+            PassPointerSeconds();
+            Assert.IsFalse(Pointer.IsShown, "누른 뒤로 계속 가리킨다");
         }
 
         [UnityTest]
@@ -323,6 +358,7 @@ namespace CatGames.CatVillage.Tests
                 Dictionary<string, Rect> others = Others(view);
                 Rect plateRect = view.RectOf(plate);
                 CheckInside(plateRect, view.SafeArea, "목표 판", failures);
+                CheckTap(view, screen, failures);
                 foreach (KeyValuePair<string, Rect> other in others)
                 {
                     CheckApart(plateRect, other.Value, "목표 판과 " + other.Key, failures);
@@ -371,6 +407,35 @@ namespace CatGames.CatVillage.Tests
                 yield return null;
                 Assert.IsTrue(Plate.IsVisible);
                 Capture(view, "home-" + screen.x);
+            }
+            finally
+            {
+                view.End();
+            }
+        }
+
+        // 말로 하는 것들이 실제로 판에 뜬 화면: 다른 곳의 힌트, 물 앞의 낚싯대. 글이 떠 있는지 확인한 뒤에 찍는다.
+        [UnityTest]
+        public IEnumerator Words_OnTheScreen_AreCaptured(
+            [ValueSource(nameof(Screens))] Vector3Int screen, [Values(KoreanCode, EnglishCode)] string locale)
+        {
+            yield return LoadWild(true, FarmId, s_shore, 8, Morning, PlayModeTestHelpers.StarterBagJson());
+            PhoneView view = PhoneView.Begin(screen.x, screen.y);
+            try
+            {
+                yield return view.Settle(screen.z != 0);
+                SelectLocale(locale);
+                StandFacing(s_shore, Vector2Int.up);
+                yield return null;
+                yield return null;
+                Assert.AreEqual(ActionKind.HoldRod, Object.FindAnyObjectByType<ActionPadButton>().ShownKind, "전제: 물 앞이다");
+                ShowGoal(GuideGoalKind.GatherCoins, 120, 500, false);
+                Services.Get<EventBus>().Publish(new GuideHint(true, TextKeys.NoticeGuideAway));
+                Notice.Advance(Step);
+                Assert.AreEqual(GameText.Get(GameText.CurrentTable(), TextKeys.NoticeGuideAway), Notice.IsVisible ? Notice.Text : string.Empty);
+                Canvas.ForceUpdateCanvases();
+                Capture(view, "away-" + screen.x + "-" + locale);
+                Assert.IsTrue(Notice.IsVisible);
             }
             finally
             {
@@ -629,6 +694,24 @@ namespace CatGames.CatVillage.Tests
             }
         }
 
+        // 판의 누르는 자리: SE 에서 44 pt 이상, 스틱 구역과도 다른 버튼과도 겹치지 않는다.
+        private static void CheckTap(PhoneView view, Vector3Int screen, List<string> failures)
+        {
+            Rect tap = view.RectOf((RectTransform)Hud.Find(TapPath));
+            CheckInside(tap, view.SafeArea, "판의 누르는 자리", failures);
+            float point = screen.x / SmallScreenPoints;
+            if (screen.x == PhoneView.SmallWidth && (tap.height < MinTapPoints * point - PixelTolerance || tap.width < MinTapPoints * point))
+            {
+                failures.Add("판의 누르는 자리가 44 pt 보다 작다: " + tap);
+            }
+
+            CheckApart(tap, view.RectOf((RectTransform)Object.FindAnyObjectByType<FloatingStick>().transform), "판의 누르는 자리와 스틱 구역", failures);
+            foreach (Button button in Hud.GetComponentsInChildren<Button>())
+            {
+                CheckApart(tap, view.RectOf((RectTransform)button.transform), "판의 누르는 자리와 " + button.name, failures);
+            }
+        }
+
         private static void CheckInside(Rect inner, Rect outer, string what, List<string> failures)
         {
             if (inner.xMin < outer.xMin - PixelTolerance || inner.xMax > outer.xMax + PixelTolerance
@@ -659,7 +742,7 @@ namespace CatGames.CatVillage.Tests
             PointAt(CameraSpot(SweepX * 2f, -1f), false);
             Tick();
             Tick();
-            view.Save(Path.Combine(folder, "GuideHud-" + name + ".png"));
+            view.Save(Path.Combine(folder, "m10f-fix1-hud-" + name + ".png"));
         }
     }
 }
