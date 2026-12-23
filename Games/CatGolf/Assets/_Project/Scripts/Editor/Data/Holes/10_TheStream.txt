@@ -1,0 +1,9 @@
+# 개울 / The Stream
+# 정하는 것: 넘을 곳
+size 9 14
+par 3
+tee -1.6 1.4
+cup -2.0 8.6
+wall high -3.8 0.4 3.8 0.4 3.8 10 -3.8 10 close
+! water rect -3.8 5.2 2.4 5.9
+? wall high -3.8 5.5 2.4 5.5

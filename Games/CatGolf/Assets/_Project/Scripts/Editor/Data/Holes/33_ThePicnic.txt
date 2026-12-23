@@ -1,0 +1,10 @@
+# 도시락 자리 / The Picnic
+# 정하는 것: 어느 길
+size 9 14
+par 3
+tee -1.6 1.4
+cup -1.8 9.6
+wall high -3.8 0.4 3.8 0.4 3.8 11.4 -3.8 11.4 close
+wall high -3.8 7.6 0.6 7.6
+slope rect -3.8 3.0 3.8 6.4 2.0 0
+! foil rect -1.2 4.4 2.8 7.4

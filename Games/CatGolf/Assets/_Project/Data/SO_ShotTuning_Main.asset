@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fbc0738c43339481b8aca9763e463dc8, type: 3}
+  m_Name: SO_ShotTuning_Main
+  m_EditorClassIdentifier: CatGames.CatGolf::CatGames.CatGolf.Data.ShotTuningAsset
+  _ballRadius: 0.22
+  _rollDecel: 2.5
+  _sandDecel: 9
+  _minRange: 0.4
+  _maxRange: 11
+  _pullExponent: 1.4
+  _stuckTime: 0.5
+  _wallHalfThickness: 0.1
+  _wallBounce: 0.75
+  _cupRadius: 0.38
+  _cupSpeed: 3.2
+  _cupEdgeSpeed: 2.08
+  _catSpeed: 6.8
+  _catStartDelay: 0.25
+  _catStanceDistance: 0.55
+  _catStopDistance: 0.42
+  _catnipBoost: 1.8
+  _pounceReadyTime: 0.35
+  _pounceReach: 2.3
+  _pounceLeapTime: 0.2
+  _batMinSpeed: 2.74
+  _batAirTime: 0.35
+  _mochiHoldTime: 0.8
+  _nabiRestTime: 1
+  _boxRadius: 0.42
+  _boxRestTime: 0.5
+  _previewLength: 8
+  _previewAfterBounce: 1.2

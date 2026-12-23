@@ -1,0 +1,42 @@
+# 공, 고양이, 덮치기, 미리보기의 수치 (허브 §6.1–6.4). 길이는 u, 시간은 초, 빠르기는 u/s.
+# SO_ShotTuning_Main 의 시작값이고, Unity 밖의 실행기와 테스트도 이 글을 읽는다.
+
+# 공
+BallRadius = 0.22
+RollDecel = 2.5
+SandDecel = 9
+MinRange = 0.4
+MaxRange = 11
+PullExponent = 1.4
+StuckTime = 0.5
+
+# 벽과 컵
+WallHalfThickness = 0.1
+WallBounce = 0.75
+CupRadius = 0.38
+CupSpeed = 3.2
+CupEdgeSpeed = 2.08
+
+# 고양이
+CatSpeed = 6.8
+CatStartDelay = 0.25
+CatStanceDistance = 0.55
+CatStopDistance = 0.42
+CatnipBoost = 1.8
+
+# 덮치기 (BatMinSpeed 는 1.5 u 를 굴러가는 빠르기다)
+PounceReadyTime = 0.35
+PounceReach = 2.3
+PounceLeapTime = 0.2
+BatMinSpeed = 2.74
+BatAirTime = 0.35
+
+# 다른 고양이와 상자
+MochiHoldTime = 0.8
+NabiRestTime = 1
+BoxRadius = 0.42
+BoxRestTime = 0.5
+
+# 미리보기 (허브 §6.4)
+PreviewLength = 8
+PreviewAfterBounce = 1.2

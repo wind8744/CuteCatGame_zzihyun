@@ -1,0 +1,9 @@
+# 문틈 / The Gap
+# 정하는 것: 어느 길
+size 9 13
+par 3
+tee 2.0 1.4
+cup 1.9 9.0
+wall high -3.8 0.4 3.8 0.4 3.8 10.8 -3.8 10.8 close
+wall high -0.4 5.6 3.8 5.6
+wall high -3.8 5.6 -3.0 5.6

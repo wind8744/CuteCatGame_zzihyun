@@ -1,0 +1,11 @@
+# 울타리 길 / Along the Fence
+# 정하는 것: 세울 곳
+size 9 14
+par 4
+tee 2.6 1.5
+cup 2.4 12.0
+wall high -3.8 0.4 3.8 0.4 3.8 13.4 -3.8 13.4 close
+water rect -1.4 3.6 3.8 4.6
+water rect -1.4 7.6 3.8 9.0
+wall high -1.4 9.8 0.8 9.8
+nabi -2.6 11.4 0.8 0 5.8

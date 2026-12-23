@@ -1,0 +1,10 @@
+# 넓은 연못 / The Wide Pond
+# 정하는 것: 맡길 고양이
+size 9 13
+par 4
+tee -1.8 1.5
+cup 2.7 8.8
+wall high -3.8 0.4 3.8 0.4 3.8 9.8 -3.8 9.8 close
+water rect 0.4 2.2 3.8 3.7
+wall high 1.6 4.8 1.6 9.8
+! mochi 3.0 1.2 0.75

@@ -1,0 +1,14 @@
+# 모두 모인 홀 / Everyone Is Here
+# 정하는 것: 세울 곳
+size 9 15
+par 3
+tee 2.6 1.5
+cup 2.6 13.0
+wall high -3.8 0.4 3.8 0.4 3.8 14.4 -3.8 14.4 close
+wall high 3.8 4.4 -1.4 4.4
+slope rect -3.8 4.4 3.8 6.6 1.6 0
+nabi 2.6 7.6 0.85 135 6.0
+water rect 0.2 8.6 3.8 9.8
+wall high 0.2 9.8 0.2 11.6
+kkami -2.8 3.0 0.85 82 5.2
+mochi -2.6 12.6 0.8

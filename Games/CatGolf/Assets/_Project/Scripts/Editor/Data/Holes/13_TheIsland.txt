@@ -1,0 +1,12 @@
+# 섬 / The Island
+# 정하는 것: 어느 길
+size 9 14
+par 3
+tee -1.4 1.4
+cup -0.8 10.2
+wall high -3.8 0.4 3.8 0.4 3.8 13 -3.8 13 close
+water rect -3.8 6.6 1.1 7.5
+water rect 2.3 6.6 3.8 7.5
+water rect -3.8 7.5 -2.4 13
+water rect 2.4 7.5 3.8 13
+water rect -2.4 11.9 2.4 13

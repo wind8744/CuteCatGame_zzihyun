@@ -1,0 +1,9 @@
+# 벽 치기 / Off the Wall
+# 정하는 것: 꺾을 곳
+size 9 13
+par 3
+tee -2.8 1.4
+cup 1.8 6.6
+wall high -3.8 0.4 3.8 0.4 3.8 8.4 -3.8 8.4 close
+wall high -1.2 0.4 -1.2 3.2
+wall high -3.8 5.0 0.2 5.0

@@ -1,0 +1,16 @@
+{
+  "name": "CatGames.CatGolf",
+  "rootNamespace": "CatGames.CatGolf",
+  "references": [
+    "CatGames.CatGolf.Sim"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

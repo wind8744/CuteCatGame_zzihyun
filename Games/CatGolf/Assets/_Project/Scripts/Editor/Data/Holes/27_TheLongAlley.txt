@@ -1,0 +1,13 @@
+# 긴 골목 / The Long Alley
+# 정하는 것: 세울 곳
+size 9 14
+par 5
+tee -2.6 1.5
+cup -2.6 12.3
+wall high -3.8 0.4 3.8 0.4 3.8 13.4 -3.8 13.4 close
+wall high -3.8 5.4 3.8 5.4
+tele 2.6 3.0 -2.4 6.4 90
+wall high -0.8 5.4 -0.8 8.6
+wall high -3.8 10.2 0.4 10.2
+kkami 2.6 12.0 0.9 180 6.0
+sun rect -0.8 5.4 3.8 8.4

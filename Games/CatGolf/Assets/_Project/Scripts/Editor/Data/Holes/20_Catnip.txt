@@ -1,0 +1,9 @@
+# 캣닢 / Catnip
+# 정하는 것: 고양이를 데려갈 곳
+size 9 13
+par 3
+tee -1.8 1.4
+cup 1.4 1.2
+wall high -3.2 0.4 2.4 0.4 2.4 8.3 -3.2 8.3 close
+wall high 0.4 0.4 0.4 5.3
+! nip circle -1.7 2.9 0.6

@@ -1,0 +1,21 @@
+{
+  "name": "CatGames.CatGolf.Editor",
+  "rootNamespace": "CatGames.CatGolf.Editor",
+  "references": [
+    "CatGames.CatGolf",
+    "CatGames.CatGolf.Sim",
+    "CatGames.CatGolf.Bots",
+    "CatGames.Core"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

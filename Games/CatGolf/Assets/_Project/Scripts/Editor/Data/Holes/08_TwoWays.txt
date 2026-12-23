@@ -1,0 +1,10 @@
+# 두 갈래 / Two Ways
+# 정하는 것: 어느 길
+size 9 13
+par 3
+tee 0.2 1.4
+cup -2.4 10.2
+wall high -3.8 0.4 3.8 0.4 3.8 11.6 -3.8 11.6 close
+wall high -0.8 6.0 3.8 6.0
+wall low -3.8 6.0 -2.2 6.0
+wall high -2.2 6.0 -2.2 8.2

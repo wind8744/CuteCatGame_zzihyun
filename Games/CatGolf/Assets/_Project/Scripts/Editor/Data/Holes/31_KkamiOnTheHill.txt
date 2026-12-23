@@ -1,0 +1,11 @@
+# 언덕 위의 까미 / Kkami on the Hill
+# 정하는 것: 맡길 고양이
+size 9 14
+par 3
+tee 2.4 1.4
+cup 2.6 11.6
+wall high -3.8 0.4 3.8 0.4 3.8 13 -3.8 13 close
+wall high -0.6 5.2 3.8 5.2
+wall high 0.8 5.2 0.8 9.4
+! kkami -2.6 5.6 0.85 70 6.6
+slope rect -3.8 7.6 0.8 9.6 1.6 0

@@ -1,0 +1,11 @@
+# 까미 / Kkami
+# 정하는 것: 맡길 고양이
+size 9 13
+par 4
+tee -2.6 1.4
+cup 2.8 9.8
+wall high -3.8 0.4 3.8 0.4 3.8 11.2 -3.8 11.2 close
+wall high -0.8 0.4 -0.8 7.4
+wall high 0.8 11.2 0.8 8.6
+! kkami -2.3 8.6 0.8 0 6.4
+water rect 0.8 5.4 3.8 7.4

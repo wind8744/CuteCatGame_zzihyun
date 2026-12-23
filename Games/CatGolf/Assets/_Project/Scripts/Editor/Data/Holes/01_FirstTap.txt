@@ -1,0 +1,7 @@
+# 첫 톡 / First Tap
+# 정하는 것: 세울 곳
+size 9 14
+par 2
+tee 0 2.4
+cup 0 7.6
+wall high -2.4 1.0 2.4 1.0 2.4 9.4 -2.4 9.4 close

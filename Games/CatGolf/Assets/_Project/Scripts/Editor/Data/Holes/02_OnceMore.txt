@@ -1,0 +1,8 @@
+# 한 번 더 / Once More
+# 정하는 것: 꺾을 곳
+size 9 14
+par 2
+tee -1.8 1.6
+cup 1.9 7.0
+wall high -3.4 0.6 3.4 0.6 3.4 8.6 -3.4 8.6 close
+wall high -0.4 0.6 -0.4 5.0

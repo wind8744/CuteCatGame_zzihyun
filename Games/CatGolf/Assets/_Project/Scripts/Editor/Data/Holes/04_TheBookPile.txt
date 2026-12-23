@@ -1,0 +1,9 @@
+# 책 더미 / The Book Pile
+# 정하는 것: 넘을 곳
+size 9 13
+par 3
+tee -1.4 1.4
+cup -2.2 9.0
+wall high -3.8 0.4 3.8 0.4 3.8 10.6 -3.8 10.6 close
+! wall low -3.8 6.4 2.2 6.4
+? wall high -3.8 6.4 2.2 6.4

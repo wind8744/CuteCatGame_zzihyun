@@ -1,0 +1,10 @@
+# 물가의 나비 / Nabi by the Water
+# 정하는 것: 넘을 곳
+size 9 14
+par 4
+tee -2.6 1.4
+cup 2.9 9.0
+wall high -3.8 0.4 3.8 0.4 3.8 10.6 -3.8 10.6 close
+wall high -0.8 0.4 -0.8 5.6
+! nabi -2.4 7.8 0.8 0 6.0
+water rect 0.6 6.8 1.6 10.6

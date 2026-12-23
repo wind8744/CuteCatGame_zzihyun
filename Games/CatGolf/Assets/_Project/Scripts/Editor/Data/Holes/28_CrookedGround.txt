@@ -1,0 +1,9 @@
+# 기울어진 땅 / Crooked Ground
+# 정하는 것: 어느 길
+size 9 13
+par 2
+tee 1.6 1.4
+cup -1.6 9.6
+wall high -3.8 0.4 3.8 0.4 3.8 11.2 -3.8 11.2 close
+wall high -3.8 6.8 -0.2 6.8
+! slope rect -3.8 2.6 3.8 6.6 -2.2 0

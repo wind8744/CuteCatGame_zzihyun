@@ -1,0 +1,10 @@
+# 담 위의 까미 / Kkami on the Wall
+# 정하는 것: 세울 곳
+size 9 14
+par 3
+tee -2.6 1.4
+cup 0.4 2.0
+wall high -3.8 0.4 3.8 0.4 3.8 9.6 -3.8 9.6 close
+wall high -1.2 0.4 -1.2 5.8
+! kkami -2.4 8.0 0.9 0 5.4
+wall high 1.8 0.4 1.8 4.2
