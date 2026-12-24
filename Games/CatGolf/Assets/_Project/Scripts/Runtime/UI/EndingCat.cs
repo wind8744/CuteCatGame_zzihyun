@@ -45,6 +45,7 @@ namespace CatGames.CatGolf.UI
             Draw();
         }
 
+        /// <param name="look">읽지 못했으면 null 이고, 고양이 없이 장면만 간다.</param>
         public void Dress(HeroLookAsset look)
         {
             _image = GetComponent<Image>();
@@ -55,7 +56,8 @@ namespace CatGames.CatGolf.UI
             _hopLeft = 0f;
             _batLeft = 0f;
             _happyLeft = 0f;
-            Draw();
+            _image.enabled = look != null;
+            if (look != null) Draw();
         }
 
         /// <summary>아직 칠 공이 없을 때의 손길.</summary>

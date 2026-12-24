@@ -60,7 +60,7 @@ namespace CatGames.CatGolf.Progress
             news.IsFirstTime = !before.IsHoled;
             news.IsNewBest = !before.IsHoled || after.BestStrokes < before.BestStrokes;
             news.Stamps = NewStamps(before, after);
-            news.Article = _rules.Add(number) ? number : 0;
+            _rules.Add(number);
             _saves.Save();
             return news;
         }
@@ -93,28 +93,19 @@ namespace CatGames.CatGolf.Progress
             return news;
         }
 
-        // 진행을 바꾸고, 그래서 새로 생긴 공과 끝난 코스를 앞뒤로 견주어 찾는다
+        // 진행을 바꾸고, 그래서 새로 생긴 공과 열린 오늘의 홀을 앞뒤로 견주어 찾는다
         private HoleNews Change(Action change)
         {
             bool wasDailyOpen = ProgressRules.IsDailyOpen(_course.Marks);
             List<BallKind> hadBalls = OwnedBalls();
-            var wasDone = new bool[ProgressRules.CourseCount];
-            for (int i = 0; i < wasDone.Length; i++) wasDone[i] = ProgressRules.IsCourseDone(_course.Marks, i);
-
             change();
             if (ProgressRules.HasEveryStamp(_course.Marks)) AddExtra(RuleExtra.EveryStamp);
-            var news = new HoleNews
+            return new HoleNews
             {
                 Extras = TakeExtras(),
                 Balls = OwnedBalls().FindAll(ball => !hadBalls.Contains(ball)),
                 OpensDaily = !wasDailyOpen && ProgressRules.IsDailyOpen(_course.Marks),
             };
-            for (int i = 0; i < wasDone.Length; i++)
-            {
-                if (!wasDone[i] && ProgressRules.IsCourseDone(_course.Marks, i)) news.FinishedCourse = i;
-            }
-
-            return news;
         }
 
         private List<BallKind> OwnedBalls()

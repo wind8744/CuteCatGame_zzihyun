@@ -17,6 +17,9 @@ namespace CatGames.CatGolf.Core
         private readonly GolfLedger _ledger;
         private readonly DayClock _clock;
 
+        // 크레딧이 시작될 때 적은 엔딩의 소식. 타이틀로 갈 때 함께 간다.
+        private HoleNews _endingNews;
+
         public GameFlow(CourseProgress course, Rulebook rules, GolfLedger ledger, DayClock clock)
         {
             _course = course ?? throw new ArgumentNullException(nameof(course));
@@ -66,6 +69,9 @@ namespace CatGames.CatGolf.Core
         /// <summary>오늘의 홀이나 엔딩을 막 끝내고 타이틀로 왔다. 타이틀이 한 번 읽고 지운다 (TakeArrival).</summary>
         public TitleArrival Arrival { get; private set; }
 
+        /// <summary>저장을 읽을 때 생긴 일을 이미 말했다. 켠 뒤 한 번이면 되므로 저장하지 않는다.</summary>
+        public bool IsLoadProblemTold { get; set; }
+
         private bool IsEndingDue => !_course.IsEndingSeen && ProgressRules.IsEveryHolePassed(_course.Marks);
 
         /// <summary>규칙서에서 그 홀을 고를 수 있는가.</summary>
@@ -84,11 +90,14 @@ namespace CatGames.CatGolf.Core
             else Enter(last);
         }
 
-        /// <summary>규칙서에서 고른 홀로 간다. 아직 안 열린 홀이면 false 이고 그대로다.</summary>
+        /// <summary>규칙서에서 고른 홀로 간다. 새 코스의 첫 홀이면 그 그림이 먼저다. 아직 안 열린 홀이면 false 이고 그대로다.</summary>
         public bool TryPick(int number)
         {
             if (!IsOpen(number)) return false;
-            Enter(number);
+
+            // 하던 홀이면 그림은 이미 보았다 (Continue 와 같다)
+            if (number == _course.LastHole) Enter(number);
+            else Advance(number);
             return true;
         }
 
@@ -133,9 +142,10 @@ namespace CatGames.CatGolf.Core
             _ledger.CountSplash();
         }
 
-        /// <summary>지금 홀을 넣었다. 적고 저장하고, 새로 얻은 것을 돌려준다. 단계는 Next 를 부를 때 바뀐다.</summary>
+        /// <summary>지금 홀을 넣었다. 적고 저장하고, 새로 얻은 것을 돌려준다. 단계는 Next 를 부를 때 바뀐다. 홀을 하는 중이 아니면 던진다: 떠난 판이 다음 홀의 기록이 되면 안 된다.</summary>
         public HoleNews Finish(in HoleResult result, string stamp, IReadOnlyList<StrokeRecord> records)
         {
+            if (Step != FlowStep.Hole) throw new InvalidOperationException("홀을 하는 중이 아니다: " + Step);
             if (IsDaily) Arrival = TitleArrival.FromDaily(DailyDay);
             return IsDaily ? _ledger.FinishDaily(DailyDay, result) : _ledger.FinishHole(HoleNumber, result, stamp, records);
         }
@@ -170,12 +180,20 @@ namespace CatGames.CatGolf.Core
             if (Step == FlowStep.Story) Enter(HoleNumber);
         }
 
-        /// <summary>엔딩을 다 보았다. 저장하고 타이틀로 간다. 새로 얻은 것(골프공)을 돌려준다.</summary>
-        public HoleNews EndEnding()
+        /// <summary>크레딧이 시작됐다: 마지막 장면을 보았다. 적고 저장한다. 크레딧을 넘기다 꺼도 엔딩과 골프공이 남는다.</summary>
+        public void SeeEnding()
         {
             if (Step != FlowStep.Ending) throw new InvalidOperationException("엔딩이 아니다: " + Step);
+            _endingNews ??= _ledger.FinishEnding();
+        }
+
+        /// <summary>엔딩을 다 보았다. 타이틀로 간다. 새로 얻은 것(골프공)을 돌려준다.</summary>
+        public HoleNews EndEnding()
+        {
+            SeeEnding();
+            HoleNews news = _endingNews;
+            _endingNews = null;
             GoToTitle();
-            HoleNews news = _ledger.FinishEnding();
             Arrival = TitleArrival.FromEnding(news);
             return news;
         }

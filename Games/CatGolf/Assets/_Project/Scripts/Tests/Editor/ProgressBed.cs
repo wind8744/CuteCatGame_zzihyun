@@ -30,6 +30,7 @@ namespace CatGames.CatGolf.Tests.Editor
         public BallChoice Balls { get; private set; }
         public GhostBook Ghosts { get; private set; }
         public DailyDiary Diary { get; private set; }
+        public SeenNews Seen { get; private set; }
         public DayClock Clock { get; private set; }
         public GolfLedger Ledger { get; private set; }
         public GameFlow Flow { get; private set; }
@@ -53,6 +54,7 @@ namespace CatGames.CatGolf.Tests.Editor
             Balls = new BallChoice(Saves, Course);
             Ghosts = new GhostBook(Saves);
             Diary = new DailyDiary(Saves);
+            Seen = new SeenNews(Saves, Course);
             Clock = new DayClock(() => Now, () => Zone);
             Ledger = new GolfLedger(Saves, Course, Rules, Ghosts, Diary);
             Flow = new GameFlow(Course, Rules, Ledger, Clock);

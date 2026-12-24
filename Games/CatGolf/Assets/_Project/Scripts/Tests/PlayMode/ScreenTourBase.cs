@@ -4,6 +4,7 @@ using System.Collections;
 using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.Localization.Components;
 using UnityEngine.SceneManagement;
 using CatGames.CatGolf.Core;
 using CatGames.CatGolf.Data;
@@ -50,6 +51,16 @@ namespace CatGames.CatGolf.Tests.PlayMode
             FillProgress(language);
             yield return OpenTitle(size);
             yield return onShown("title");
+            var notice = FindScreen<SaveNotice>();
+            notice.gameObject.SetActive(true);
+            foreach (string key in new[] { GameText.SaveFailed, GameText.SaveUsedBackup, GameText.SaveDamaged, GameText.SaveNewer })
+            {
+                LabelText.Show(notice.GetComponentInChildren<LocalizeStringEvent>(), key);
+                yield return null;
+                yield return onShown("title_" + key);
+            }
+
+            notice.gameObject.SetActive(false);
             yield return TapButton("CatButton");
             yield return new WaitForSeconds(Settled);
             yield return onShown("furs");
@@ -127,6 +138,8 @@ namespace CatGames.CatGolf.Tests.PlayMode
             yield return new WaitForSeconds(0.9f);
             yield return onShown("result_daily");
 
+            Services.Get<CourseProgress>().SeeEnding();
+            Assert.IsTrue(Services.Get<GameFlow>().TryReplayEnding());
             var ending = FindScreen<EndingScreen>();
             ending.Show(true);
             yield return WaitUntil(() => ending.IsWaiting, "첫 톡");

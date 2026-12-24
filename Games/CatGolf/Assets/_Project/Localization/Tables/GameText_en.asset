@@ -687,6 +687,22 @@ MonoBehaviour:
       The ball is still here.'
     m_Metadata:
       m_Items: []
+  - m_Id: 233202181464064
+    m_Localized: Couldn't save. Your phone may be full. Try freeing up some space.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233202189852672
+    m_Localized: Couldn't read the last save. Going on from the one before.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233202189852673
+    m_Localized: Couldn't read all of the save. The original file is kept.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233202189852674
+    m_Localized: This save is from a newer version. Please update the game.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

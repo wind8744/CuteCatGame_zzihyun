@@ -58,7 +58,7 @@ namespace CatGames.CatGolf.Tests.PlayMode
                 yield return PlayUntilHoled();
                 yield return null;
                 Assert.IsTrue(Course.MarkOf(number).IsHoled);
-                Assert.AreEqual(number, Game.News.Article);
+                Assert.IsTrue(Services.Get<Rulebook>().IsNew(number));
                 yield return new WaitForSeconds(UntilNext);
                 yield return Pull(Vector2.zero);
                 yield return null;
@@ -171,6 +171,8 @@ namespace CatGames.CatGolf.Tests.PlayMode
             yield return Pull(new Vector2(0f, -7f));
             yield return null;
             Assert.IsTrue(view.Yesterday.IsShown);
+            Assert.That(GameObject.Find("YesterdayBall").GetComponent<SpriteRenderer>().color.a, Is.InRange(0.2f, 0.5f), "사람의 공과 헷갈리지 않게 옅다");
+            Assert.AreEqual(1f, GameObject.Find("Ball/Ball").GetComponent<SpriteRenderer>().color.a, "전제: 사람의 공은 짙다");
             Assert.AreEqual(1, Runner.Ghost.Session.Strokes);
             Runner.Restart();
             yield return Pull(new Vector2(0f, -7f));
@@ -369,7 +371,7 @@ namespace CatGames.CatGolf.Tests.PlayMode
         private static string CaptureAll()
         {
             return string.Join("\n", Course.CaptureState(), Services.Get<Rulebook>().CaptureState(), Services.Get<BallChoice>().CaptureState(),
-                Services.Get<GhostBook>().CaptureState(), Services.Get<DailyDiary>().CaptureState());
+                Services.Get<GhostBook>().CaptureState(), Services.Get<DailyDiary>().CaptureState(), Services.Get<SeenNews>().CaptureState());
         }
 
         private static IEnumerator WaitForScene(string scene)

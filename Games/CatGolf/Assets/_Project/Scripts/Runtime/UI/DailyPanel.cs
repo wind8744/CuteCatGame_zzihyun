@@ -46,6 +46,7 @@ namespace CatGames.CatGolf.UI
         [SerializeField] private Sprite _none;
 
         private int _today;
+        private int? _stampDay;
         private int _stamped = NoStamp;
         private float _stampTime;
 
@@ -72,6 +73,7 @@ namespace CatGames.CatGolf.UI
             _days[_stamped].transform.localScale = new Vector3(size, size, 1f);
             if (part < 1f) return;
             _stamped = NoStamp;
+            _stampDay = null;
             Services.Get<SoundPlayer>().Play(_sounds.Get(GolfSoundId.StampBest));
         }
 
@@ -82,9 +84,31 @@ namespace CatGames.CatGolf.UI
             LocalizationSettings.SelectedLocaleChanged -= OnLocaleChanged;
         }
 
-        /// <summary>창을 연다. 날짜는 여는 순간의 것이다.</summary>
+        // 창을 연 채 뒤로 보냈다가 다른 날 돌아왔을 수 있다
+        private void OnApplicationPause(bool isPaused)
+        {
+            if (!isPaused) TryRenew();
+        }
+
+        /// <summary>창을 연다. 연 채로 날이 바뀌면 돌아올 때와 하러 갈 때 새 날로 다시 채운다.</summary>
         /// <param name="arrival">막 넣고 돌아온 길이면 그날의 자리에 발자국이 찍힌다.</param>
         public void Open(TitleArrival arrival)
+        {
+            Services.Get<SeenNews>().SeeDaily();
+            _stampDay = arrival.IsFromDaily ? arrival.Day : (int?)null;
+            _stampTime = 0f;
+            Fill();
+            _window.Open();
+        }
+
+        private bool TryRenew()
+        {
+            if (_today == Services.Get<DayClock>().Today) return false;
+            Fill();
+            return true;
+        }
+
+        private void Fill()
         {
             _today = Services.Get<DayClock>().Today;
             var diary = Services.Get<DailyDiary>();
@@ -95,10 +119,8 @@ namespace CatGames.CatGolf.UI
             _map.transform.localScale = new Vector3(variant.IsFlipped ? -1f : 1f, 1f, 1f);
             ShowRecord(diary);
             ShowDays(diary);
-            _stamped = arrival.IsFromDaily ? IndexOf(arrival.Day) : NoStamp;
-            _stampTime = 0f;
+            _stamped = _stampDay.HasValue ? IndexOf(_stampDay.Value) : NoStamp;
             if (_stamped != NoStamp) _days[_stamped].enabled = false;
-            _window.Open();
         }
 
         private int IndexOf(int day)
@@ -140,9 +162,10 @@ namespace CatGames.CatGolf.UI
             ShowDate(locale);
         }
 
+        // 보이던 홀과 다른 홀로 데려가지 않는다: 자정이 지났으면 새 날을 보이고, 한 번 더 눌러야 간다
         private void OnPlayClicked()
         {
-            PlayPressed?.Invoke();
+            if (!TryRenew()) PlayPressed?.Invoke();
         }
 
         private void OnCloseClicked()

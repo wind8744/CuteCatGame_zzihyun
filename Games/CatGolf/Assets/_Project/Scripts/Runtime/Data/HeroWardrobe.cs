@@ -1,3 +1,4 @@
+using System;
 using UnityEngine.AddressableAssets;
 using UnityEngine.ResourceManagement.AsyncOperations;
 using CatGames.Core;
@@ -12,8 +13,20 @@ namespace CatGames.CatGolf.Data
     {
         private const string AddressPrefix = "Look_";
 
+        private readonly Func<string, string> _addressOf;
         private AsyncOperationHandle<HeroLookAsset> _handle;
         private string _fur;
+
+        public HeroWardrobe()
+            : this(AddressOf)
+        {
+        }
+
+        /// <summary>주소를 바꿔 끼운다 (못 읽는 털을 만드는 테스트).</summary>
+        internal HeroWardrobe(Func<string, string> addressOf)
+        {
+            _addressOf = addressOf;
+        }
 
         /// <summary>그 털의 Addressables 주소.</summary>
         public static string AddressOf(string fur)
@@ -21,18 +34,33 @@ namespace CatGames.CatGolf.Data
             return AddressPrefix + fur;
         }
 
-        /// <summary>그 털의 그림을 그 자리에서 꺼낸다. 비었거나 모르는 이름이면 기본 털이다. 부른 쪽은 앞서 받은 그림을 그 프레임에 모두 바꿔야 한다.</summary>
+        /// <summary>
+        /// 그 털의 그림을 그 자리에서 꺼낸다. 비었거나 모르는 이름이면 기본 털이다. 부른 쪽은 앞서 받은 그림을 그 프레임에 모두 바꿔야 한다.
+        /// 읽지 못하면 입고 있던 털을, 그것도 없으면 기본 털을 준다. 기본 털도 읽지 못하면 null 이다.
+        /// </summary>
         public HeroLookAsset Take(string fur)
         {
             string known = HeroFurs.Known(fur);
             if (_handle.IsValid() && _fur == known) return _handle.Result;
-            AsyncOperationHandle<HeroLookAsset> last = _handle;
-            _fur = known;
-            _handle = Addressables.LoadAssetAsync<HeroLookAsset>(AddressOf(known));
-            HeroLookAsset look = _handle.WaitForCompletion();
-            if (last.IsValid()) Addressables.Release(last);
-            if (look == null) CatLog.Error("고양이의 그림을 읽지 못했다: " + AddressOf(known));
-            return look;
+            if (!TryWear(known) && !_handle.IsValid() && known != HeroFurs.Default) TryWear(HeroFurs.Default);
+            return _handle.IsValid() ? _handle.Result : null;
+        }
+
+        // 새 털을 다 읽은 뒤에만 앞의 것을 놓는다
+        private bool TryWear(string fur)
+        {
+            AsyncOperationHandle<HeroLookAsset> next = Addressables.LoadAssetAsync<HeroLookAsset>(_addressOf(fur));
+            if (next.WaitForCompletion() == null)
+            {
+                CatLog.Error("고양이의 그림을 읽지 못했다: " + _addressOf(fur));
+                if (next.IsValid()) Addressables.Release(next);
+                return false;
+            }
+
+            if (_handle.IsValid()) Addressables.Release(_handle);
+            _handle = next;
+            _fur = fur;
+            return true;
         }
     }
 }

@@ -30,6 +30,9 @@ namespace CatGames.CatGolf.Tests.PlayMode
         private const float Settled = 0.45f;
         private const int DailyStrokes = 30;
 
+        // 봇이 여덟 번 안에 못 넣고 넘길 수 있는 홀의 수. 잰 값은 둘이다. 이보다 많으면 여정이 홀을 해 본 것이 아니다.
+        private const int MostSkipped = 4;
+
         private static CourseProgress Course => Services.Get<CourseProgress>();
         private static GameFlow Flow => Services.Get<GameFlow>();
         private static TitleScreen Title => Object.FindAnyObjectByType<TitleScreen>();
@@ -75,6 +78,7 @@ namespace CatGames.CatGolf.Tests.PlayMode
             }
 
             TestContext.WriteLine("나중에로 넘긴 홀 " + skipped.Count + ": " + string.Join(", ", skipped));
+            Assert.LessOrEqual(skipped.Count, MostSkipped, "나중에로 넘긴 홀: " + string.Join(", ", skipped));
             yield return PlayEnding();
             Assert.IsTrue(Course.IsEndingSeen);
             Assert.IsTrue(Course.Owns(BallKind.Golf), "집사가 준 공");
@@ -205,26 +209,26 @@ namespace CatGames.CatGolf.Tests.PlayMode
             yield return WaitForScene(SceneNames.Game);
             yield return FindHole();
             StringAssert.Contains("Tuxedo", HeroSprite());
+            StringAssert.Contains(owned.ToString(), GameObject.Find("Ball/Ball").GetComponent<SpriteRenderer>().sprite.name);
         }
 
         [UnityTest]
-        public IEnumerator Settings_ByTouch_ChangeAtOnceAndStay()
+        public IEnumerator Settings_ByTouch_ChangeAtOnceAndStayAfterARelaunch()
         {
             yield return OpenTitle();
             yield return TapButton("SettingsButton");
             yield return new WaitForSeconds(Settled);
-            var golf = Services.Get<GolfSettings>();
-            var device = Services.Get<DeviceSettings>();
             (string Button, Func<bool> Read)[] switches =
             {
-                ("VibrationSwitch", () => device.IsVibrationOn),
-                ("CalmSwitch", () => device.IsReduceShakeOn),
-                ("LeftHandSwitch", () => device.IsLeftHanded),
-                ("PullSwitch", () => golf.IsPullForward),
-                ("AutoSlowSwitch", () => golf.IsAutoSlowOn),
-                ("SlowerSwitch", () => golf.IsSlowerOn),
-                ("GhostSwitch", () => golf.IsGhostOn),
+                ("VibrationSwitch", () => Services.Get<DeviceSettings>().IsVibrationOn),
+                ("CalmSwitch", () => Services.Get<DeviceSettings>().IsReduceShakeOn),
+                ("LeftHandSwitch", () => Services.Get<DeviceSettings>().IsLeftHanded),
+                ("PullSwitch", () => Services.Get<GolfSettings>().IsPullForward),
+                ("AutoSlowSwitch", () => Services.Get<GolfSettings>().IsAutoSlowOn),
+                ("SlowerSwitch", () => Services.Get<GolfSettings>().IsSlowerOn),
+                ("GhostSwitch", () => Services.Get<GolfSettings>().IsGhostOn),
             };
+            bool[] first = Array.ConvertAll(switches, one => one.Read());
             foreach ((string button, Func<bool> read) in switches)
             {
                 bool before = read();
@@ -232,21 +236,33 @@ namespace CatGames.CatGolf.Tests.PlayMode
                 Assert.AreEqual(!before, read(), button);
                 yield return TapButton(button);
                 Assert.AreEqual(before, read(), button);
+                yield return TapButton(button);
             }
 
-            yield return TapButton("KoreanButton");
-            yield return null;
-            Assert.AreEqual("설정", GameObject.Find("SettingsTitle").GetComponent<TMPro.TMP_Text>().text);
             yield return TapButton("EnglishButton");
             yield return null;
             Assert.AreEqual("Settings", GameObject.Find("SettingsTitle").GetComponent<TMPro.TMP_Text>().text);
+            yield return TapButton("KoreanButton");
+            yield return null;
+            Assert.AreEqual("설정", GameObject.Find("SettingsTitle").GetComponent<TMPro.TMP_Text>().text);
 
+            var device = Services.Get<DeviceSettings>();
             float music = device.MusicVolume;
             Vector2 middle = PixelOf(GameObject.Find("MusicSlider"));
             yield return TouchAt(First, TouchPhase.Began, middle);
             yield return TouchAt(First, TouchPhase.Ended, middle);
             Assert.AreEqual(0.5f, device.MusicVolume, 0.11f);
             Assert.AreNotEqual(music, device.MusicVolume);
+            music = device.MusicVolume;
+
+            // 정말 껐다 켠다: 창을 닫지 않고 죽은 것과 같다. 기기의 언어는 영어인데 고른 것은 한국어다.
+            ColdStart(SystemLanguage.English);
+            yield return OpenTitle();
+            for (int i = 0; i < switches.Length; i++) Assert.AreEqual(!first[i], switches[i].Read(), switches[i].Button);
+            Assert.AreEqual(music, Services.Get<DeviceSettings>().MusicVolume);
+            yield return TapButton("SettingsButton");
+            yield return new WaitForSeconds(Settled);
+            Assert.AreEqual("설정", GameObject.Find("SettingsTitle").GetComponent<TMPro.TMP_Text>().text);
         }
 
         [UnityTest]
@@ -255,9 +271,19 @@ namespace CatGames.CatGolf.Tests.PlayMode
             PassHoles(9);
             yield return OpenTitle();
             yield return TapTogether("StartButton", other);
-            yield return new WaitForSeconds(1.2f);
-            bool hasLeft = Title == null || Services.Get<ISceneFlow>().IsLoading;
-            Assert.AreNotEqual(hasLeft, !hasLeft && Title.IsWindowOpen, "떠나거나 창이 열리거나 하나만이다");
+
+            // 씬이 바뀌면 열렸던 창이 사라져 보이지 않는다. 떠나는 동안 프레임마다 본다.
+            bool hasOpened = false;
+            float until = Time.realtimeSinceStartup + 1.2f;
+            while (Time.realtimeSinceStartup < until && Title != null)
+            {
+                hasOpened |= Title.IsWindowOpen;
+                yield return null;
+            }
+
+            bool hasLeft = Flow.Step != FlowStep.Title;
+            Assert.IsFalse(hasLeft && hasOpened, "떠나면서 창도 열렸다");
+            Assert.IsTrue(hasLeft || hasOpened, "아무 일도 없었다");
             if (hasLeft) yield break;
             Assert.AreEqual(1f, GameObject.Find("Ball").transform.localScale.x, "놓은 공은 눌린 채가 아니다");
         }

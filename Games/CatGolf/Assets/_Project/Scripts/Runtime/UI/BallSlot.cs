@@ -18,6 +18,7 @@ namespace CatGames.CatGolf.UI
         [SerializeField] private Image _icon;
         [SerializeField] private Color _shadow = Color.black;
         [SerializeField] private LocalizeStringEvent _name;
+        [SerializeField] private GameObject _new;
 
         private Button _button;
 
@@ -38,10 +39,12 @@ namespace CatGames.CatGolf.UI
             _button.onClick.RemoveListener(OnClicked);
         }
 
-        public void Show(BallKind ball, bool isOwned, bool isChosen)
+        /// <param name="isNew">얻고 아직 보지 않은 공이다.</param>
+        public void Show(BallKind ball, bool isOwned, bool isChosen, bool isNew)
         {
             _plate.sprite = isChosen ? _chosen : isOwned ? _plain : _missing;
             _icon.color = isOwned ? Color.white : _shadow;
+            _new.SetActive(isNew);
             LabelText.Show(_name, GameText.Ball(ball));
         }
 

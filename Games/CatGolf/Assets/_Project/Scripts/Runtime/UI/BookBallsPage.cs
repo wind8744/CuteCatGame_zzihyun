@@ -8,18 +8,16 @@ using CatGames.Core;
 
 namespace CatGames.CatGolf.UI
 {
-    /// <summary>규칙서의 공 모음. 얻은 공을 누르면 그 공을 쓰고, 못 얻은 공을 누르면 얻는 법이 아래에 나온다. 처음에는 다음에 나올 공의 얻는 법이다.</summary>
+    /// <summary>규칙서의 공 모음. 얻은 공을 누르면 그 공을 쓰고, 못 얻은 공을 누르면 얻는 법이 아래에 나온다. 처음에는 다음에 나올 공의 얻는 법이다. 새 표시는 이 장을 보고 떠날 때 꺼진다 (조문과 같다).</summary>
     public sealed class BookBallsPage : MonoBehaviour
     {
-        // 거실, 마당, 골목. 골프장의 끝은 엔딩이고 골프공이 따로 있다 (BallRewards).
-        private const int RewardedCourses = 3;
-
         [Tooltip("In the order of BallKind.")]
         [SerializeField] private BallSlot[] _slots = Array.Empty<BallSlot>();
         [SerializeField] private LocalizeStringEvent _hint;
 
         private CourseProgress _course;
         private BallChoice _choice;
+        private bool _isSeen;
 
         /// <summary>얻은 공을 골랐다.</summary>
         public event Action Chosen;
@@ -32,22 +30,26 @@ namespace CatGames.CatGolf.UI
         private void OnDisable()
         {
             foreach (BallSlot slot in _slots) slot.Pressed -= OnSlotPressed;
+            if (_isSeen && Services.TryGet(out SeenNews seen)) seen.SeeBalls();
+            _isSeen = false;
         }
 
         public void Show()
         {
             _course = Services.Get<CourseProgress>();
             _choice = Services.Get<BallChoice>();
+            _isSeen = true;
             ShowSlots();
             ShowHint(NextBall());
         }
 
         private void ShowSlots()
         {
+            var seen = Services.Get<SeenNews>();
             for (int i = 0; i < _slots.Length; i++)
             {
                 var ball = (BallKind)i;
-                _slots[i].Show(ball, _course.Owns(ball), _choice.Ball == ball);
+                _slots[i].Show(ball, _course.Owns(ball), _choice.Ball == ball, seen.IsNew(ball));
             }
         }
 
@@ -74,11 +76,9 @@ namespace CatGames.CatGolf.UI
         private void ShowNextHint()
         {
             int step = BallRewards.NextStampStep(_course.Marks);
-            bool hasCourse = false;
-            for (int course = 0; course < RewardedCourses; course++) hasCourse |= !ProgressRules.IsCourseDone(_course.Marks, course);
             int left = step - ProgressRules.CountStamps(_course.Marks);
             if (step == 0) LabelText.Show(_hint, GameText.BallNextCourse);
-            else if (hasCourse) LabelText.Show(_hint, GameText.BallNext, left);
+            else if (BallRewards.HasCourseLeft(_course.Marks)) LabelText.Show(_hint, GameText.BallNext, left);
             else LabelText.Show(_hint, GameText.BallNextStamps, left);
         }
 

@@ -24,6 +24,9 @@ namespace CatGames.CatGolf.UI
         private const float FadeOutTime = 0.22f;
         private const float DeafTime = 0.35f;
         private const float ShowTime = 5.7f;
+
+        // 한 프레임이 보탤 수 있는 시간 (초). 앱이 뒤에 있던 시간은 본 시간이 아니다.
+        private const float MostStep = 0.25f;
         private const float HintTime = 1.4f;
         private const float HintSpeed = 4f;
         private const float BreathSpeed = 2.4f;
@@ -66,7 +69,7 @@ namespace CatGames.CatGolf.UI
 
         private void Update()
         {
-            _time += Time.unscaledDeltaTime;
+            _time += Mathf.Min(Time.unscaledDeltaTime, MostStep);
             if (_isLeaving)
             {
                 _group.alpha = 1f - _time / FadeOutTime;
@@ -100,7 +103,8 @@ namespace CatGames.CatGolf.UI
             cat.localScale = _catScale;
 
             // 울타리 틈을 들여다보는 그림에서만 뒷모습이다
-            _cat.sprite = page == StoryPage.AfterBackyard ? look.RunBack.GetSprite(CatRunBackStep.Left) : look.Poses.GetSprite(CatPose.Stand);
+            _cat.enabled = look != null;
+            if (look != null) _cat.sprite = page == StoryPage.AfterBackyard ? look.RunBack.GetSprite(CatRunBackStep.Left) : look.Poses.GetSprite(CatPose.Stand);
             _picture.sprite = _shelf.Take(PictureShelf.Story((int)page));
             LabelText.Show(_line, GameText.Story(page));
             gameObject.SetActive(true);

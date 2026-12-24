@@ -47,6 +47,11 @@ namespace CatGames.CatGolf.Core
         public const string NewsRule = "news.rule";
         public const string NewsDaily = "news.daily";
 
+        public const string SaveUsedBackup = "save.backup";
+        public const string SaveDamaged = "save.damaged";
+        public const string SaveNewer = "save.newer";
+        public const string SaveFailed = "save.failed";
+
         private const string HolePrefix = "hole.";
         private const string RulePrefix = "rule.";
         private const string ScorePrefix = "score.";

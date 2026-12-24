@@ -647,6 +647,22 @@ MonoBehaviour:
     m_Key: credit.3.body
     m_Metadata:
       m_Items: []
+  - m_Id: 233202181464064
+    m_Key: save.failed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233202189852672
+    m_Key: save.backup
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233202189852673
+    m_Key: save.damaged
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233202189852674
+    m_Key: save.newer
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

@@ -40,7 +40,9 @@ namespace CatGames.CatGolf.UI
         [SerializeField] private Button _book;
         [SerializeField] private GameObject _bookMark;
         [SerializeField] private Button _daily;
+        [SerializeField] private GameObject _dailyMark;
         [SerializeField] private NewsTag _news;
+        [SerializeField] private SaveNotice _notice;
 
         [Header("Windows")]
         [SerializeField] private SettingsPanel _settingsPanel;
@@ -53,6 +55,7 @@ namespace CatGames.CatGolf.UI
         private ISceneFlow _sceneFlow;
         private GameFlow _flow;
         private Rulebook _rules;
+        private SeenNews _seen;
         private SoundPlayer _player;
         private float _leaveLeft;
         private bool _isLeaving;
@@ -70,6 +73,7 @@ namespace CatGames.CatGolf.UI
             _sceneFlow = Services.Get<ISceneFlow>();
             _flow = Services.Get<GameFlow>();
             _rules = Services.Get<Rulebook>();
+            _seen = Services.Get<SeenNews>();
             _player = GameAudio.EnsureStarted();
             HoleAudio.PlayMusic(_player, _sounds);
         }
@@ -103,11 +107,13 @@ namespace CatGames.CatGolf.UI
             LabelText.Show(_label, isFirst ? GameText.TitleStart : GameText.HoleName(_flow.ResumeHole));
             _daily.gameObject.SetActive(_flow.IsDailyOpen);
             ShowArrival(_flow.TakeArrival());
+            _notice.Refresh();
         }
 
         private void Update()
         {
-            if (_bookMark.activeSelf != _rules.HasNew) _bookMark.SetActive(_rules.HasNew);
+            ShowMark(_bookMark, _rules.HasNew || _seen.HasNewBall);
+            ShowMark(_dailyMark, _seen.IsDailyNew);
             FadeUnderWindows();
             if (!_isLeaving || _leaveLeft <= 0f) return;
             _leaveLeft -= Time.deltaTime;
@@ -136,6 +142,12 @@ namespace CatGames.CatGolf.UI
         private void OnApplicationPause(bool isPaused)
         {
             if (isPaused) Services.Get<SaveSystem>().Save();
+            else _notice.Refresh();
+        }
+
+        private static void ShowMark(GameObject mark, bool isNew)
+        {
+            if (mark.activeSelf != isNew) mark.SetActive(isNew);
         }
 
         // 창에 반쯤 가린 이름표와 닫기 단추 밑의 단추들은 창이 떠 있는 동안 물러난다
@@ -226,6 +238,11 @@ namespace CatGames.CatGolf.UI
             catch (Exception exception)
             {
                 CatLog.Exception(exception);
+
+                // 아무것도 눌리지 않는 타이틀에 가두지 않는다
+                _isLeaving = false;
+                _flow.GoToTitle();
+                _room.PutBack();
             }
         }
     }

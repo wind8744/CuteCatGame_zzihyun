@@ -40,7 +40,7 @@ namespace CatGames.CatGolf.Editor
             BookBallsPage balls = AddBallsPage(sheet);
             CreditsSheet credits = AddCredits(sheet, 78f);
             Button replay = AddWideButton(credits.transform, "ReplayButton", Bottom, new Vector2(0f, 50f), new Vector2(270f, 60f), true, GolfStrings.EndingAgain, "마지막 장면 다시 보기", GolfSoundId.UiTap, 20f);
-            ChoiceButton[] tabs = AddTabs(body, out GameObject newMark);
+            ChoiceButton[] tabs = AddTabs(body, out GameObject newMark, out GameObject newBallMark);
 
             RectTransform bar = AddPlate(body, "BookBar", Bottom, new Vector2(0f, BarHeight * 0.5f + 2f), new Vector2(380f, BarHeight));
             Button close = AddArtButton(bar, "BookCloseButton", Middle, new Vector2(-154f, 0f), "SPR_CloseButton", GolfSoundId.UiBack);
@@ -65,6 +65,7 @@ namespace CatGames.CatGolf.Editor
                 ("_swipe", swipe),
                 ("_title", EventOf(title)),
                 ("_newMark", newMark),
+                ("_newBallMark", newBallMark),
                 ("_course", course),
                 ("_rules", rules),
                 ("_balls", balls),
@@ -195,6 +196,7 @@ namespace CatGames.CatGolf.Editor
                 AddSound(UiSceneKit.AddButton(rect.GetComponent<Image>()), GolfSoundId.UiTap);
                 Image icon = AddPicture(UiSceneKit.CreateRect(rect, "BallIcon", Middle, new Vector2(0f, 12f), Vector2.one * 62f), (Sprite)icons[i]);
                 TMP_Text name = AddLine(UiSceneKit.CreateRect(rect, "BallName", Bottom, new Vector2(0f, 21f), new Vector2(SlotWidth - 14f, 24f)), GameText.Ball((BallKind)i), "방울공", 15f, 9f);
+                RectTransform mark = AddPicture(rect, "BallNew", "SPR_New_Mark", Vector2.up, new Vector2(16f, -16f), 0.7f);
                 var slot = rect.gameObject.AddComponent<BallSlot>();
                 SceneFields.Fill(
                     slot,
@@ -203,7 +205,8 @@ namespace CatGames.CatGolf.Editor
                     ("_chosen", GolfArtBuilder.Ui("SPR_Book_Slot_Now")),
                     ("_missing", GolfArtBuilder.Ui("SPR_Book_Slot_Locked")),
                     ("_icon", icon),
-                    ("_name", EventOf(name)));
+                    ("_name", EventOf(name)),
+                    ("_new", mark.gameObject));
                 var serialized = new UnityEditor.SerializedObject(slot);
                 SceneFields.Find(serialized, "_shadow").colorValue = Shadow;
                 serialized.ApplyModifiedPropertiesWithoutUndo();
@@ -220,21 +223,28 @@ namespace CatGames.CatGolf.Editor
         }
 
         // 갈피의 평평한 아래는 줄의 바탕 뒤로 들어간다. 그래서 줄보다 먼저 만든다.
-        private static ChoiceButton[] AddTabs(RectTransform body, out GameObject newMark)
+        private static ChoiceButton[] AddTabs(RectTransform body, out GameObject newMark, out GameObject newBallMark)
         {
             const float Line = 86f;
             string[] arts = { "Living", "Backyard", "Alley", "Lawn", "Rules", "Balls", "Credits" };
             var tabs = new ChoiceButton[arts.Length];
             newMark = null;
+            newBallMark = null;
             for (int i = 0; i < arts.Length; i++)
             {
                 string art = "SPR_Book_Tab_" + arts[i];
                 RectTransform tab = AddPicture(body, "Tab" + arts[i], art, Bottom, new Vector2((i - (arts.Length - 1) * 0.5f) * 52f, Line));
                 tabs[i] = AddChoice(tab, art, art, 5f);
-                if (i == ProgressRules.CourseCount) newMark = AddPicture(tab, "TabNew", "SPR_New_Mark", Vector2.one, new Vector2(-7f, -5f), 0.8f).gameObject;
+                if (i == ProgressRules.CourseCount) newMark = AddTabMark(tab, "TabNew");
+                if (i == ProgressRules.CourseCount + 1) newBallMark = AddTabMark(tab, "TabBallsNew");
             }
 
             return tabs;
+        }
+
+        private static GameObject AddTabMark(RectTransform tab, string name)
+        {
+            return AddPicture(tab, name, "SPR_New_Mark", Vector2.one, new Vector2(-7f, -5f), 0.8f).gameObject;
         }
 
         // 첫 장과 마지막 장에서 갈 곳이 없는 단추는 옅어진다

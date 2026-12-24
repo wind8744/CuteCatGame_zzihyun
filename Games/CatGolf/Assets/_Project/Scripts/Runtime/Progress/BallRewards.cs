@@ -12,8 +12,7 @@ namespace CatGames.CatGolf.Progress
         // 골목까지다. 골프장의 끝은 엔딩이고 골프공이 따로 있다.
         private const int RewardedCourses = 3;
 
-        // 도장의 고비. 홀마다 도장을 둘쯤 모으는 첫 판에서 코스의 끝 사이에 고르게 떨어지는 수다 (ProgressRulesTests 가 잰다).
-        private static int[] StampSteps => new[] { 5, 12, 22, 30, 42, 52 };
+        private const int StampStepCount = 6;
 
         /// <summary>그 공을 얻었는가.</summary>
         public static bool Owns(BallKind ball, IReadOnlyList<HoleMark> marks, bool isEndingSeen)
@@ -30,26 +29,53 @@ namespace CatGames.CatGolf.Progress
         public static int NextStampStep(IReadOnlyList<HoleMark> marks)
         {
             int stamps = ProgressRules.CountStamps(marks);
-            foreach (int step in StampSteps)
+            for (int i = 0; i < StampStepCount; i++)
             {
-                if (stamps < step) return step;
+                if (stamps < StampStep(i)) return StampStep(i);
             }
 
             return 0;
         }
 
+        /// <summary>끝내면 공이 나오는 코스가 남았는가.</summary>
+        public static bool HasCourseLeft(IReadOnlyList<HoleMark> marks)
+        {
+            return CountCourses(marks) < RewardedCourses;
+        }
+
+        // 도장의 고비. 홀마다 도장을 둘쯤 모으는 첫 판에서 코스의 끝 사이에 고르게 떨어지는 수다 (ProgressRulesTests 가 잰다).
+        // 배열로 두지 않는다: 쓸 공을 물을 때마다 할당이 난다.
+        private static int StampStep(int index)
+        {
+            switch (index)
+            {
+                case 0: return 5;
+                case 1: return 12;
+                case 2: return 22;
+                case 3: return 30;
+                case 4: return 42;
+                default: return 52;
+            }
+        }
+
         private static int CountSteps(IReadOnlyList<HoleMark> marks)
+        {
+            int count = CountCourses(marks);
+            int stamps = ProgressRules.CountStamps(marks);
+            for (int i = 0; i < StampStepCount; i++)
+            {
+                if (stamps >= StampStep(i)) count++;
+            }
+
+            return count;
+        }
+
+        private static int CountCourses(IReadOnlyList<HoleMark> marks)
         {
             int count = 0;
             for (int course = 0; course < RewardedCourses; course++)
             {
                 if (ProgressRules.IsCourseDone(marks, course)) count++;
-            }
-
-            int stamps = ProgressRules.CountStamps(marks);
-            foreach (int step in StampSteps)
-            {
-                if (stamps >= step) count++;
             }
 
             return count;

@@ -104,8 +104,10 @@ namespace CatGames.CatGolf.Editor
             Button book = AddCaptioned(menu, "BookButton", Bottom, new Vector2(0f, 62f), "SPR_BookButton", GolfStrings.TitleBook, "규칙서");
             RectTransform mark = AddPicture(book.transform, "BookNew", "SPR_New_Mark", Vector2.one, new Vector2(-3f, -3f));
             Button daily = AddCaptioned(menu, "DailyButton", Bottom, new Vector2(118f, 62f), "SPR_DailyButton", GolfStrings.TitleDaily, "오늘의 홀");
+            RectTransform dailyMark = AddPicture(daily.transform, "DailyNew", "SPR_New_Mark", Vector2.one, new Vector2(-3f, -3f));
             SceneFields.FillArray(menu.gameObject.AddComponent<HandMirror>(), "_targets", settings.transform, daily.transform);
             NewsTag news = AddNews(content, Bottom, new Vector2(0f, 140f));
+            SaveNotice notice = AddSaveNotice(content);
             UiSceneKit.FitSafeArea(canvas, content);
 
             RectTransform windows = CreateCanvas("UI_Windows", WindowOrder);
@@ -129,13 +131,30 @@ namespace CatGames.CatGolf.Editor
                 ("_book", book),
                 ("_bookMark", mark.gameObject),
                 ("_daily", daily),
+                ("_dailyMark", dailyMark.gameObject),
                 ("_news", news),
+                ("_notice", notice),
                 ("_settingsPanel", settingsPanel),
                 ("_bookPanel", bookPanel),
                 ("_dailyPanel", dailyPanel),
                 ("_furPanel", furPanel));
-            SceneFields.FillArray(title, "_underWindows", menu.gameObject.AddComponent<CanvasGroup>(), plate.gameObject.AddComponent<CanvasGroup>());
+            SceneFields.FillArray(title, "_underWindows", menu.gameObject.AddComponent<CanvasGroup>(), plate.gameObject.AddComponent<CanvasGroup>(), notice.GetComponent<CanvasGroup>());
             UiSceneKit.Save(scene);
+        }
+
+        // 로고 위의 빈 자리. 아래쪽은 홀의 이름표를 덮는다. 누름을 받지 않는다.
+        private static SaveNotice AddSaveNotice(RectTransform content)
+        {
+            RectTransform plate = AddPlate(content, "SaveNotice", Top, new Vector2(0f, -30f), new Vector2(330f, 50f));
+            var group = plate.gameObject.AddComponent<CanvasGroup>();
+            group.interactable = false;
+            group.blocksRaycasts = false;
+            TMP_Text line = AddText(UiSceneKit.CreateRect(plate, "SaveLine", Middle, Vector2.zero, new Vector2(304f, 42f)), GameText.SaveFailed, "저장하지 못했다. 폰에 자리가 모자란 듯하니 조금 비워 보자.", 16f, TextAlignmentOptions.Center);
+            line.gameObject.AddComponent<EvenLines>();
+            var notice = plate.gameObject.AddComponent<SaveNotice>();
+            SceneFields.Fill(notice, ("_line", EventOf(line)));
+            plate.gameObject.SetActive(false);
+            return notice;
         }
 
         // 거실의 무늬 위에 고양이와 공. 카메라는 화면의 높이를 10 u 로 본다.

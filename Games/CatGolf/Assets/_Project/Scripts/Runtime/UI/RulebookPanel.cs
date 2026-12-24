@@ -38,6 +38,8 @@ namespace CatGames.CatGolf.UI
         [SerializeField] private ChoiceButton[] _tabs = Array.Empty<ChoiceButton>();
         [Tooltip("On the tab of the rules, while one is unread.")]
         [SerializeField] private GameObject _newMark;
+        [Tooltip("On the tab of the balls, while one is unseen.")]
+        [SerializeField] private GameObject _newBallMark;
 
         [Header("Pages")]
         [SerializeField] private BookCoursePage _course;
@@ -115,7 +117,7 @@ namespace CatGames.CatGolf.UI
             bool isBalls = Page == BallsPage;
             bool isCredits = Page >= FirstCredits;
 
-            // 조문의 장은 꺼질 때 새 표시를 끈다. 갈피의 표시는 그 뒤에 읽는다.
+            // 조문과 공의 장은 꺼질 때 새 표시를 끈다. 갈피의 표시는 그 뒤에 읽는다.
             _course.gameObject.SetActive(isCourse);
             _rules.gameObject.SetActive(isRules);
             _balls.gameObject.SetActive(isBalls);
@@ -139,6 +141,7 @@ namespace CatGames.CatGolf.UI
 
             for (int i = 0; i < _tabs.Length; i++) _tabs[i].SetChosen(i == chosen);
             _newMark.SetActive(Services.Get<Rulebook>().HasNew);
+            _newBallMark.SetActive(Services.Get<SeenNews>().HasNewBall);
             _previous.interactable = Page > 0;
             _next.interactable = Page < PageCount - 1;
             LabelText.Show(_title, TitleOf(Page));

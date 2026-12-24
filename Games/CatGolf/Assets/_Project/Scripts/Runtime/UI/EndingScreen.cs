@@ -115,6 +115,9 @@ namespace CatGames.CatGolf.UI
             Done,
         }
 
+        /// <summary>마지막 장면이 끝나고 규칙서의 마지막 장들이 펴졌다.</summary>
+        public event Action CreditsOpened;
+
         /// <summary>마지막 톡을 쳤다 (다시 볼 때는 뒤로를 눌렀을 때도).</summary>
         public event Action Finished;
 
@@ -344,6 +347,7 @@ namespace CatGames.CatGolf.UI
             _stageCat.Hop();
             PutStageHand(1f);
             Go(Beat.Turn);
+            CreditsOpened?.Invoke();
         }
 
         // 손이 나와 공을 다시 굴려 준다

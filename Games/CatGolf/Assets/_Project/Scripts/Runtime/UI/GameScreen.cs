@@ -59,8 +59,8 @@ namespace CatGames.CatGolf.UI
         /// <summary>방금 끝낸 홀(또는 엔딩)에서 새로 얻은 것. 다음에 끝낼 때까지 남고, 아직 끝낸 것이 없으면 null 이다.</summary>
         public HoleNews News { get; private set; }
 
-        /// <summary>"이 홀은 나중에" 를 보일 때인가.</summary>
-        public bool CanSkip => _flow.Step == FlowStep.Hole && _runner.Play != null && !_runner.Play.Session.IsHoled && _flow.CanSkip(_runner.Play.Session.Strokes);
+        /// <summary>"이 홀은 나중에" 를 보일 때인가. 공이 구르는 동안은 아니다: 덮치려는 손가락 밑에 단추가 나타나거나, 떠난 홀의 공이 다음 홀에서 들어가면 안 된다.</summary>
+        public bool CanSkip => _flow.Step == FlowStep.Hole && _runner.Play != null && _runner.Play.Session.CanTap && _flow.CanSkip(_runner.Play.Session.Strokes);
 
         /// <summary>일시정지 판이 떠 있다.</summary>
         public bool IsPaused => _pause.IsShown;
@@ -112,6 +112,7 @@ namespace CatGames.CatGolf.UI
             _book.BallChosen += OnBallChosen;
             _settingsPanel.Closed += _settingsPanel.Window.Close;
             _story.Finished += OnStoryFinished;
+            _ending.CreditsOpened += _flow.SeeEnding;
             _ending.Finished += OnEndingFinished;
             _pause.NextPressed += OnToolNextPressed;
             _pause.PreviousPressed += OnPreviousPressed;
@@ -161,6 +162,7 @@ namespace CatGames.CatGolf.UI
             _book.BallChosen -= OnBallChosen;
             _settingsPanel.Closed -= _settingsPanel.Window.Close;
             _story.Finished -= OnStoryFinished;
+            _ending.CreditsOpened -= _flow.SeeEnding;
             _ending.Finished -= OnEndingFinished;
             _pause.NextPressed -= OnToolNextPressed;
             _pause.PreviousPressed -= OnPreviousPressed;
@@ -210,6 +212,7 @@ namespace CatGames.CatGolf.UI
         private void ShowStep()
         {
             Resume();
+            if (_flow.Step != FlowStep.Hole) StopRound();
             switch (_flow.Step)
             {
                 case FlowStep.Hole:
@@ -219,8 +222,6 @@ namespace CatGames.CatGolf.UI
                     _story.Show(_flow.Story);
                     break;
                 case FlowStep.Ending:
-                    // 구르던 공의 소리가 장면 밑에 남지 않게 한다 (다시 보기는 판의 가운데에서도 고른다)
-                    if (_runner.Play != null && _runner.Play.Session.IsRolling) _runner.Restart();
                     _ending.Show(_flow.IsEndingSeen);
                     break;
                 default:
@@ -229,16 +230,24 @@ namespace CatGames.CatGolf.UI
             }
         }
 
+        // 홀을 떠난다. 구르던 공이 그림이나 타이틀로 가는 사이에 들어가거나 소리를 남기지 않게 되돌리고, 쥔 손가락은 놓는다.
+        private void StopRound()
+        {
+            if (_runner.Play == null) return;
+            _runner.Drop();
+            if (_runner.Play.Session.IsRolling) _runner.Restart();
+        }
+
         private void OpenHole()
         {
             HoleVariant variant = _flow.IsDaily ? _daily.VariantOf(_flow.DailyDay) : null;
             int number = variant?.Number ?? _flow.HoleNumber;
             HoleAsset hole = _shelf.Take(number);
-            if (hole == null)
+            if (hole == null || Services.Get<HeroWardrobe>().Take(Services.Get<BallChoice>().Fur) == null)
             {
-                // 못 읽은 홀 앞에 세워 두지 않는다: 타이틀에서 다른 홀로 갈 수 있다
+                // 홀이나 고양이를 못 읽었으면 그 앞에 세워 두지 않는다: 타이틀에서 다른 홀로 갈 수 있다
                 _flow.GoToTitle();
-                GoToTitle();
+                ShowStep();
                 return;
             }
 
@@ -275,9 +284,10 @@ namespace CatGames.CatGolf.UI
             if (!_runner.TryFollow(_ghosts.Find(HoleNumber, _stamp))) _ghosts.Discard(HoleNumber);
         }
 
-        // 넣은 판을 한 번 기록하고 저장한다. 판을 떠나거나 되돌리는 길은 모두 여기를 먼저 지난다.
+        // 넣은 판을 한 번 기록하고 저장한다. 판을 떠나거나 되돌리는 길은 모두 여기를 먼저 지난다. 이미 떠난 판은 적지 않는다.
         private void Settle()
         {
+            if (_flow.Step != FlowStep.Hole) return;
             HolePlay play = _runner.Play;
             if (_isSettled || play == null || !play.Session.IsHoled) return;
             _isSettled = true;
@@ -298,6 +308,7 @@ namespace CatGames.CatGolf.UI
 
         private void OnHappened(GolfMoment moment)
         {
+            if (_flow.Step != FlowStep.Hole) return;
             if (moment.Kind == MomentKind.Tapped) _flow.CountTap(_runner.Play.Session.Strokes);
             else if (moment.Kind == MomentKind.Splashed) _flow.CountSplash();
         }
@@ -338,6 +349,8 @@ namespace CatGames.CatGolf.UI
 
         private void OnRestartPressed()
         {
+            // 두 손가락이 "다음" 과 "다시" 를 함께 눌렀다. 떠난 판은 되돌릴 것이 없다.
+            if (_flow.Step != FlowStep.Hole) return;
             Resume();
             Settle();
             _runner.Restart();
@@ -381,13 +394,13 @@ namespace CatGames.CatGolf.UI
         private void OnHolePicked(int number)
         {
             Settle();
-            if (_flow.TryPick(number)) ShowStep();
+            if (_flow.Step == FlowStep.Hole && _flow.TryPick(number)) ShowStep();
         }
 
         private void OnEndingPicked()
         {
             Settle();
-            if (_flow.TryReplayEnding()) ShowStep();
+            if (_flow.Step == FlowStep.Hole && _flow.TryReplayEnding()) ShowStep();
         }
 
         private void OnBallChosen()

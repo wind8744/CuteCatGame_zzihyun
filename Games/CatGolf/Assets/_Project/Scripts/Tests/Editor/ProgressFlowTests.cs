@@ -5,6 +5,7 @@ using NUnit.Framework;
 using CatGames.CatGolf.Core;
 using CatGames.CatGolf.Data;
 using CatGames.CatGolf.Progress;
+using CatGames.CatGolf.Sim;
 
 namespace CatGames.CatGolf.Tests.Editor
 {
@@ -13,6 +14,9 @@ namespace CatGames.CatGolf.Tests.Editor
     {
         private const long Hour = 3600L;
         private const long Day = 24L * Hour;
+
+        // 홀마다 한 걸음, 그림 넷, 엔딩. 저장이나 차례가 깨지면 같은 홀을 끝없이 맴돈다.
+        private const int MostSteps = HoleNumbers.Last * 2;
 
         private ProgressBed _bed;
 
@@ -35,8 +39,9 @@ namespace CatGames.CatGolf.Tests.Editor
         {
             var steps = new List<string>();
             Flow.Continue();
-            while (Flow.Step != FlowStep.Title)
+            for (int i = 0; Flow.Step != FlowStep.Title; i++)
             {
+                Assert.Less(i, MostSteps, "맴돈다: 홀 " + Flow.HoleNumber);
                 switch (Flow.Step)
                 {
                     case FlowStep.Story:
@@ -159,7 +164,6 @@ namespace CatGames.CatGolf.Tests.Editor
 
             Assert.AreEqual(2, Flow.HoleNumber);
             Assert.AreEqual(0, news.Stamps.Count);
-            Assert.AreEqual(0, news.Article);
             _bed.Open();
             Assert.AreEqual(2, Flow.ResumeHole);
             Assert.IsTrue(_bed.Course.MarkOf(1).IsSkipped);
@@ -174,13 +178,12 @@ namespace CatGames.CatGolf.Tests.Editor
             HoleNews first = _bed.Finish(2);
             Assert.IsTrue(first.IsFirstTime && first.IsNewBest);
             CollectionAssert.AreEqual(new[] { StampKind.In, StampKind.Par }, first.Stamps);
-            Assert.AreEqual(1, first.Article);
+            Assert.IsTrue(_bed.Rules.IsNew(1), "넣으면 조문을 얻는다");
             CollectionAssert.AreEqual(new[] { RuleExtra.FirstSplash }, first.Extras);
 
             HoleNews worse = _bed.Finish(9);
             Assert.IsFalse(worse.IsFirstTime || worse.IsNewBest);
             Assert.AreEqual(0, worse.Stamps.Count);
-            Assert.AreEqual(0, worse.Article);
             CollectionAssert.AreEqual(new[] { RuleExtra.EighthStroke }, worse.Extras);
 
             HoleNews ace = _bed.Finish(1);
@@ -190,14 +193,13 @@ namespace CatGames.CatGolf.Tests.Editor
         }
 
         [Test]
-        public void News_TellsTheCourseTheDailyAndTheBalls()
+        public void News_TellsTheDailyAndTheBalls()
         {
             List<HoleNews> news = _bed.FinishThrough(HoleNumbers.Last, 1);
 
             for (int i = 0; i < news.Count; i++)
             {
                 int number = i + 1;
-                Assert.AreEqual(ProgressRules.IsCourseEnd(number) ? HoleNumbers.CourseOf(number) : HoleNews.NoCourse, news[i].FinishedCourse, "홀 " + number);
                 Assert.AreEqual(number == HoleNumbers.CourseLength, news[i].OpensDaily, "홀 " + number);
             }
 
@@ -214,7 +216,8 @@ namespace CatGames.CatGolf.Tests.Editor
             _bed.FinishThrough(2, 2);
             _bed.Rules.RestoreState(Rulebook.Version, "{\"_articles\":[],\"_extras\":[],\"_tap\":0,\"_pounce\":0}");
             Flow.GoTo(2);
-            Assert.AreEqual(2, _bed.Finish(5).Article);
+            _bed.Finish(5);
+            Assert.IsTrue(_bed.Rules.IsNew(2));
         }
 
         [Test]
@@ -387,6 +390,181 @@ namespace CatGames.CatGolf.Tests.Editor
             Assert.IsNull(Flow.TakeArrival().EndingNews);
         }
 
+        // 허브 §9.1: 코스를 처음 넘을 때 그림이 한 번이다. 규칙서로 앞질러 가도 놓치지 않는다.
+        [TestCase(10, StoryPage.AfterLiving)]
+        [TestCase(19, StoryPage.AfterBackyard)]
+        [TestCase(28, StoryPage.AfterAlley)]
+        public void Pick_TheFirstHoleOfANewCourse_TellsItsStoryOnce(int number, StoryPage page)
+        {
+            _bed.FinishThrough(number - 1, 2);
+            Flow.GoToTitle();
+            Assert.IsTrue(Flow.TryPick(number));
+            Assert.AreEqual(FlowStep.Story, Flow.Step);
+            Assert.AreEqual(page, Flow.Story);
+            Flow.EndStory();
+            Assert.AreEqual(FlowStep.Hole, Flow.Step);
+            Assert.AreEqual(number, Flow.HoleNumber);
+
+            // 못 넣고 나왔다가 다시 골라도 같은 그림을 되풀이하지 않는다 (이어 하기와 같다)
+            Flow.GoToTitle();
+            Assert.IsTrue(Flow.TryPick(number));
+            Assert.AreEqual(FlowStep.Hole, Flow.Step);
+            Assert.IsTrue(Flow.TryPick(number - 1));
+            Assert.AreEqual(FlowStep.Hole, Flow.Step, "이미 해 본 홀로 가는 길이다");
+        }
+
+        [Test]
+        public void Finish_WhenNoHoleIsOnTheScreen_ThrowsAndRecordsNothing()
+        {
+            _bed.FinishThrough(HoleNumbers.CourseLength, 2);
+            string before = _bed.Course.CaptureState();
+            Flow.Next();
+            Assert.AreEqual(FlowStep.Story, Flow.Step);
+            Assert.Throws<InvalidOperationException>(() => _bed.Finish(1), "그림 밑에서 들어간 공");
+            Assert.AreEqual(before, _bed.Course.CaptureState());
+
+            Flow.TryStartDaily();
+            Flow.GoToTitle();
+            Assert.Throws<InvalidOperationException>(() => _bed.Finish(1), "타이틀로 가는 사이에 들어간 공");
+            Assert.AreEqual(before, _bed.Course.CaptureState());
+        }
+
+        [Test]
+        public void Pick_FromTheDailyHole_IsAPlainHoleAgain_AndForgetsTheArrival()
+        {
+            StartDaily();
+            _bed.Finish(3);
+            Assert.IsTrue(Flow.TryPick(4));
+            Assert.IsFalse(Flow.IsDaily);
+            _bed.Finish(1);
+            Assert.AreEqual(1, _bed.Course.MarkOf(4).BestStrokes, "보통 홀의 기록이다");
+            Assert.AreEqual(3, MarkOf(_bed.Clock.Today).BestStrokes);
+            Flow.GoToTitle();
+            Assert.IsFalse(Flow.TakeArrival().IsFromDaily, "아까의 발자국을 지금 찍지 않는다");
+        }
+
+        // 크레딧을 넘기다 끈 사람: 마지막 장면은 이미 보았다
+        [Test]
+        public void Ending_ClosedDuringTheCredits_IsSeen_AndTellsTheBallOnlyOnce()
+        {
+            Assert.Throws<InvalidOperationException>(() => Flow.SeeEnding());
+            _bed.FinishThrough(HoleNumbers.Last, 2);
+            Flow.Next();
+            Assert.IsFalse(_bed.Course.IsEndingSeen, "그림이 뜬 것만으로는 아직이다");
+            Flow.SeeEnding();
+            Flow.SeeEnding();
+            HoleNews news = Flow.EndEnding();
+            CollectionAssert.AreEqual(new[] { BallKind.Golf }, news.Balls, "크레딧이 시작될 때 적은 소식이 타이틀까지 온다");
+            Assert.AreSame(news, Flow.TakeArrival().EndingNews);
+            Assert.IsTrue(Flow.TryReplayEnding());
+            Flow.SeeEnding();
+            Assert.AreEqual(0, Flow.EndEnding().Balls.Count);
+
+            _bed.Dispose();
+            _bed = new ProgressBed();
+            _bed.FinishThrough(HoleNumbers.Last, 2);
+            Flow.Next();
+            Flow.SeeEnding();
+            _bed.Open();
+            Assert.IsTrue(_bed.Course.IsEndingSeen);
+            Assert.IsTrue(_bed.Course.Owns(BallKind.Golf));
+            Flow.Continue();
+            Assert.AreEqual(FlowStep.Hole, Flow.Step);
+        }
+
+        [Test]
+        public void NewMarks_StayUntilSeen_HoweverTheyWereEarned()
+        {
+            Assert.IsFalse(_bed.Seen.HasNewBall || _bed.Seen.IsDailyNew, "방울공은 처음부터 있다");
+            _bed.Seen.SeeBalls();
+            _bed.Seen.SeeDaily();
+            Assert.IsNull(_bed.Seen.CaptureState(), "아직 새것이 없을 때 본 것은 세지 않는다");
+            for (int number = HoleNumbers.First; number <= HoleNumbers.CourseLength; number++)
+            {
+                Flow.GoTo(number);
+                Flow.Skip(ProgressRules.SkipStrokes);
+            }
+
+            _bed.Open();
+            Assert.IsTrue(_bed.Seen.IsNew(BallKind.Yarn));
+            Assert.IsFalse(_bed.Seen.IsNew(BallKind.PingPong), "못 얻은 공");
+            Assert.IsTrue(_bed.Seen.IsDailyNew);
+            _bed.Seen.SeeBalls();
+            _bed.Open();
+            Assert.IsFalse(_bed.Seen.HasNewBall);
+            Assert.IsTrue(_bed.Seen.IsDailyNew);
+            _bed.Seen.SeeDaily();
+            _bed.Open();
+            Assert.IsFalse(_bed.Seen.IsDailyNew);
+            Assert.IsFalse(_bed.Seen.IsNew(BallKind.Yarn));
+
+            // 다음 공은 다시 새것이다. 골프공도 같다.
+            _bed.FinishThrough(HoleNumbers.CourseLength, 2);
+            Assert.IsTrue(_bed.Seen.HasNewBall);
+            _bed.Seen.SeeBalls();
+            _bed.Course.SeeEnding();
+            Assert.IsTrue(_bed.Seen.IsNew(BallKind.Golf));
+        }
+
+        [Test]
+        public void Ending_ReplayedFromTheDailyHole_IsNoLongerTheDaily()
+        {
+            _bed.FinishThrough(HoleNumbers.Last, 2);
+            Flow.Next();
+            Flow.EndEnding();
+            Assert.IsTrue(Flow.TryStartDaily());
+            Assert.IsTrue(Flow.TryReplayEnding());
+            Assert.IsFalse(Flow.IsDaily);
+        }
+
+        [Test]
+        public void Ghost_SameStrokes_KeepsTheFirst_AndAnotherLayoutHasNone()
+        {
+            var first = new[] { new StrokeRecord(new ShotInput(1, 8800), 0, default) };
+            var second = new[] { new StrokeRecord(new ShotInput(2, 8800), 0, default) };
+            Assert.IsTrue(_bed.Ghosts.Offer(1, ProgressBed.Stamp, first));
+            Assert.IsFalse(_bed.Ghosts.Offer(1, ProgressBed.Stamp, second), "타수가 같으면 어제의 나는 그대로다");
+            CollectionAssert.AreEqual(first, _bed.Ghosts.Find(1, ProgressBed.Stamp));
+
+            Assert.IsNull(_bed.Ghosts.Find(1, "0x0"), "배치가 바뀐 홀에서는 따라 구르지 않는다");
+            Assert.IsTrue(_bed.Ghosts.Offer(1, "0x0", second));
+            CollectionAssert.AreEqual(second, _bed.Ghosts.Find(1, "0x0"));
+        }
+
+        [Test]
+        public void Diary_PastItsLimit_DropsTheFarthestDay()
+        {
+            int today = _bed.Clock.Today;
+            for (int i = 0; i <= DailyDiary.MaxDays; i++) _bed.Diary.Offer(today + i, 2);
+
+            Assert.IsFalse(_bed.Diary.TryGet(today, out _), "저장이 끝없이 커진다");
+            for (int i = 1; i <= DailyDiary.MaxDays; i++) Assert.IsTrue(_bed.Diary.TryGet(today + i, out _), "남아야 할 날 " + i);
+            Assert.AreEqual(84, DailyDiary.MaxDays);
+        }
+
+        [Test]
+        public void Rule_OnceRead_StaysRead_AndAMissingOneCannotBeRead()
+        {
+            _bed.Rules.MarkRead(2);
+            _bed.Rules.MarkRead(RuleExtra.FirstSplash);
+            Assert.IsFalse(_bed.Rules.Has(2), "펴 본 빈 자리가 조문이 되면 안 된다");
+            Assert.IsFalse(_bed.Rules.Has(RuleExtra.FirstSplash));
+
+            Assert.IsTrue(_bed.Rules.Add(2));
+            _bed.Rules.MarkRead(2);
+            Assert.IsFalse(_bed.Rules.Add(2));
+            Assert.IsFalse(_bed.Rules.IsNew(2), "다시 넣었다고 읽은 조문에 새 표시가 켜지면 안 된다");
+        }
+
+        [Test]
+        public void Ball_ChosenButNoLongerOwned_IsTheBell_AndTheChoiceStays()
+        {
+            _bed.Balls.RestoreState(BallChoice.Version, "{\"_ball\":2,\"_fur\":\"\"}");
+            Assert.AreEqual(BallKind.Bell, _bed.Balls.Ball, "진행만 잃은 저장");
+            _bed.FinishThrough(HoleNumbers.CourseLength, 2);
+            Assert.AreEqual(BallKind.PingPong, _bed.Balls.Ball);
+        }
+
         private static long At(int year, int month, int day, int hour, int minute)
         {
             return new DateTimeOffset(year, month, day, hour, minute, 0, TimeSpan.Zero).ToUnixTimeSeconds();
@@ -411,8 +589,9 @@ namespace CatGames.CatGolf.Tests.Editor
             _bed.Dispose();
             _bed = new ProgressBed();
             Flow.Continue();
-            while (Flow.Step != FlowStep.Title)
+            for (int i = 0; Flow.Step != FlowStep.Title; i++)
             {
+                Assert.Less(i, MostSteps, "맴돈다: 홀 " + Flow.HoleNumber);
                 _bed.Now += 60L;
                 if (Flow.Step == FlowStep.Story)
                 {

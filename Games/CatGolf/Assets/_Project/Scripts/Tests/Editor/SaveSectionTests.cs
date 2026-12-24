@@ -13,7 +13,7 @@ using CatGames.Core.Save;
 namespace CatGames.CatGolf.Tests.Editor
 {
     /// <summary>
-    /// 저장 섹션 다섯 (허브 §16.4). 깨진 경우를 먼저 본다: 빈 파일, 잘린 파일, 쓸 수 없는 값, 더 새 버전, 저장 도중 꺼짐. 실제 저장 폴더는 쓰지 않는다.
+    /// 저장 섹션 여섯 (허브 §16.4). 깨진 경우를 먼저 본다: 빈 파일, 잘린 파일, 쓸 수 없는 값, 더 새 버전, 저장 도중 꺼짐. 실제 저장 폴더는 쓰지 않는다.
     /// </summary>
     public sealed class SaveSectionTests
     {
@@ -164,7 +164,7 @@ namespace CatGames.CatGolf.Tests.Editor
             Assert.IsTrue(_bed.HasFileWith(Newer), "더 새 버전의 저장을 덮었다");
         }
 
-        // 섹션 하나가 더 새 버전이거나 읽을 수 없어도 나머지 넷은 살고, 원본은 남는다
+        // 섹션 하나가 더 새 버전이거나 읽을 수 없어도 나머지는 살고, 원본은 남는다
         [Test]
         public void Load_OneUnusableSection_KeepsTheOthersAndTheOriginal(
             [Values(CourseProgress.SectionId, Rulebook.SectionId, BallChoice.SectionId, GhostBook.SectionId, DailyDiary.SectionId)] string section,
@@ -287,6 +287,39 @@ namespace CatGames.CatGolf.Tests.Editor
 
             Assert.IsTrue(_bed.Diary.TryGet(GoldenDay, out _));
             Assert.IsFalse(_bed.Diary.TryGet(9000, out _));
+        }
+
+        [TestCase("{}")]
+        [TestCase("{\"_balls\":[1]}")]
+        [TestCase("{\"_daily\":1}")]
+        [TestCase("{\"_balls\":[1],\"_daily\":2}")]
+        [TestCase("{\"_balls\":[0],\"_daily\":1}")]
+        [TestCase("{\"_balls\":[12],\"_daily\":1}")]
+        [TestCase("{\"_balls\":[1,1],\"_daily\":1}")]
+        public void Seen_UnusableValues_ThrowAndLeaveTheStateAlone(string json)
+        {
+            _bed.FinishThrough(HoleNumbers.CourseLength, 2);
+            Assert.IsTrue(_bed.Seen.IsNew(BallKind.Yarn) && _bed.Seen.IsDailyNew, "전제");
+
+            Assert.Throws<FormatException>(() => _bed.Seen.RestoreState(SeenNews.Version, json));
+
+            Assert.IsTrue(_bed.Seen.IsNew(BallKind.Yarn));
+            Assert.IsTrue(_bed.Seen.IsDailyNew);
+        }
+
+        // 새 표시의 섹션은 본 것이 생긴 뒤에만 생긴다. 앞의 다섯과 그 글(골든)은 그대로다.
+        [Test]
+        public void Seen_IsWrittenOnlyOnceSomethingWasSeen_InItsOwnSection()
+        {
+            WriteGolden();
+            StringAssert.DoesNotContain(SeenNews.SectionId, _bed.ReadMain());
+            _bed.Seen.SeeBalls();
+
+            string text = _bed.ReadMain();
+            StringAssert.Contains("{\"_id\":\"seen\",\"_version\":1,\"_json\":\"{\\\"_balls\\\":[1],\\\"_daily\\\":0}\"}", text);
+            _bed.Open();
+            Assert.AreEqual(SaveLoadProblem.None, _bed.Saves.LoadProblem);
+            Assert.IsFalse(_bed.Seen.HasNewBall);
         }
 
         [Test]
